@@ -26,6 +26,7 @@ var reinforce_in: float = 0.0
 var outcome: String = ""                 # "", "clear", "wipe", "evacuated"
 var timeline: Array[Dictionary] = []     # what the debrief is built from
 var events: Array[Dictionary] = []       # this tick's happenings for the view; cleared every tick
+var _told: int = 0                       # how many of them the last tick already announced
 
 
 func setup(blueprint: FloorBlueprint, squad: Array[HeroData], leader_id: String, bond_manager: SocialBondManager,
@@ -231,7 +232,9 @@ func emergency_evacuate() -> Dictionary:
 
 ## One twentieth of a second of the player's time. During slow-mo the field moves a quarter as far.
 func tick() -> void:
-	events.clear()
+	# Orders arrive between ticks. Keep what they announced, or the view never hears of a flare.
+	events.assign(events.slice(_told))
+	_told = 0
 	if outcome != "":
 		return
 	ticks += 1
@@ -257,6 +260,7 @@ func tick() -> void:
 	_push_apart()
 	_tick_portal(dt)
 	_check_end(dt)
+	_told = events.size()
 
 
 func _spawn_due_waves() -> void:
