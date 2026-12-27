@@ -1,63 +1,110 @@
 @tool
 class_name ThreeTerraceCitadel extends Node3D
-## The compact settlement: three terraces climbing away from the camera, walls waist-high so nobody is
-## ever hidden. Built from code so that the layout is one readable list instead of a hundred nodes;
-## @tool makes it show in the editor too.
+## The settlement: three terraces climbing away from the camera, each narrower, lighter and better kept
+## than the one below, so the pecking order is visible without a word. This file holds the layout, the
+## paths and the light. TerraceBuilder and FacilityBuilder hold the stone.
 
 const LOW: float = 0.0
-const MID: float = 1.5
-const HIGH: float = 3.0
-const HALF_W: float = 14.0
-const Z_LOW_MID: float = 4.4        # the retaining wall between lower and middle
-const Z_MID_HIGH: float = -4.6
-const STAIR_LOW_X: float = -3.0     # stairs start on the lower level and run up toward -z
-const STAIR_HIGH_X: float = 3.2
-const STAIR_RUN: float = 2.4
-const STAIR_WIDTH: float = 2.6
+const MID: float = 2.2
+const HIGH: float = 4.6
+const HALF: Array[float] = [18.0, 17.0, 15.2]     # half width of each terrace
+const HALF_W: float = 18.0
+const Z_FRONT: float = 15.0
+const Z_LOW_MID: float = 5.0        # the retaining wall between lower and middle
+const Z_MID_HIGH: float = -5.0
+const Z_BACK: float = -14.6
+const STAIR_LOW_X: float = 0.0      # both stairs are on the middle line, so the way up leads past the Synthesis Pad
+const STAIR_HIGH_X: float = 0.0
+const STAIR_RUN: float = 3.2
+const STAIR_WIDTH: float = 4.2
 
-## Where each station is and how close a dropped hero must land.
-const PADS: Dictionary = {
-	"plaza": {"at": Vector3(-9.6, LOW, 9.2), "radius": 2.6},
-	"memorial": {"at": Vector3(-9.4, LOW, 5.7), "radius": 1.7},
-	"yard": {"at": Vector3(1.6, LOW, 9.0), "radius": 3.0},
-	"barracks": {"at": Vector3(9.6, LOW, 8.8), "radius": 3.4},
-	"mess": {"at": Vector3(-9.0, MID, 0.0), "radius": 2.6},
-	"infirmary": {"at": Vector3(-5.2, MID, -2.2), "radius": 1.7},
-	"synthesis": {"at": Vector3(0.6, MID, -0.4), "radius": 2.0},
-	"smithy": {"at": Vector3(9.0, MID, -0.2), "radius": 3.0},
-	"promotion": {"at": Vector3(-2.6, HIGH, -7.4), "radius": 2.6},
+## Where the camera starts and how far it may go. Main reads these.
+const HOME_FOCUS: Vector3 = Vector3(0, 0, 2.7)
+const HOME_DISTANCE: float = 38.0
+const CAMERA_LIMITS: Rect2 = Rect2(-13, -15, 26, 27)
+const CAMERA_NEAR: float = 13.0
+const CAMERA_FAR: float = 54.0
+
+## Where each station is and how close a dropped hero must land. "dig" moves to the ruin being dug.
+static var PADS: Dictionary = {
+	"plaza": {"at": Vector3(-12.4, LOW, 10.8), "radius": 2.9},
+	"memorial": {"at": Vector3(-7.0, LOW, 6.6), "radius": 1.9},
+	"yard": {"at": Vector3(5.0, LOW, 11.6), "radius": 3.1},
+	"barracks": {"at": Vector3(14.0, LOW, 10.8), "radius": 3.6},
+	"dig": {"at": Vector3(-14.6, LOW, 6.6), "radius": 1.8},
+	"mess": {"at": Vector3(-12.4, MID, -1.0), "radius": 3.0},
+	"infirmary": {"at": Vector3(-6.2, MID, -2.6), "radius": 1.8},
+	"altar": {"at": Vector3(-6.2, MID, 2.5), "radius": 1.8},
+	"synthesis": {"at": Vector3(0.0, MID, 1.7), "radius": 2.2},
+	"workshop": {"at": Vector3(6.0, MID, -1.4), "radius": 2.3},
+	"smithy": {"at": Vector3(12.4, MID, -1.0), "radius": 3.1},
+	"promotion": {"at": Vector3(0.0, HIGH, -9.6), "radius": 2.4},
+	"quarters": {"at": Vector3(-10.4, HIGH, -10.2), "radius": 3.3},
+	"tactics": {"at": Vector3(-4.7, HIGH, -7.3), "radius": 1.8},
+	"gifts": {"at": Vector3(4.9, HIGH, -7.5), "radius": 1.9},
+	"arena": {"at": Vector3(10.6, HIGH, -9.8), "radius": 3.2},
 }
 
-## Standing places by activity. Heroes take the first free one.
-const SPOTS: Dictionary = {
-	"Train": [Vector3(-0.4, LOW, 8.4), Vector3(1.6, LOW, 8.2), Vector3(3.6, LOW, 8.4), Vector3(1.0, LOW, 10.6)],
-	"Duel": [Vector3(0.6, LOW, 10.4), Vector3(2.4, LOW, 10.4)],
-	"Craft": [Vector3(8.0, MID, 0.4), Vector3(10.2, MID, 0.6), Vector3(9.0, MID, 1.6)],
-	"Cook": [Vector3(-10.2, MID, -1.0), Vector3(-8.4, MID, -1.0)],
-	"Eat": [Vector3(-10.4, MID, 1.0), Vector3(-9.4, MID, 1.9), Vector3(-8.2, MID, 1.0), Vector3(-7.4, MID, 1.9), Vector3(-11.2, MID, 1.9), Vector3(-6.8, MID, 0.8)],
-	"Heal": [Vector3(-5.8, MID, -2.0), Vector3(-4.6, MID, -2.0), Vector3(-5.2, MID, -1.0)],
-	"Rest": [Vector3(7.4, LOW, 7.8), Vector3(8.9, LOW, 7.8), Vector3(10.4, LOW, 7.8), Vector3(11.9, LOW, 7.8), Vector3(7.4, LOW, 10.6), Vector3(8.9, LOW, 10.6), Vector3(10.4, LOW, 10.6), Vector3(11.9, LOW, 10.6), Vector3(6.0, LOW, 9.4)],
-	"Talk": [Vector3(-3.8, LOW, 10.2), Vector3(-2.8, LOW, 10.6), Vector3(4.2, MID, 2.0), Vector3(5.2, MID, 2.4), Vector3(-4.6, LOW, 9.2), Vector3(-1.0, MID, 2.8), Vector3(6.0, LOW, 11.6), Vector3(5.0, LOW, 11.8)],
-	"Mourn": [Vector3(-10.4, LOW, 6.8), Vector3(-9.4, LOW, 7.0), Vector3(-8.4, LOW, 6.8), Vector3(-11.2, LOW, 7.2)],
-	"Brood": [Vector3(-13.0, LOW, 11.6), Vector3(13.0, MID, 3.4), Vector3(-13.0, MID, 3.2), Vector3(5.2, LOW, 5.6), Vector3(13.0, LOW, 5.6)],
-	"Petition": [Vector3(-1.2, HIGH, -5.6), Vector3(0.2, HIGH, -5.8), Vector3(1.4, HIGH, -5.6)],
+const RUINS: Dictionary = {
+	"stasis_crypt": Vector3(-14.6, LOW, 6.6),
+	"bloodline_altar": Vector3(6.0, LOW, 6.7),
+	"lost_forge": Vector3(-12.4, MID, 3.6),
+}
+
+## Buildings people enter by the door: the floor inside, and the points to pass on the way in.
+const ROOMS: Array[Dictionary] = [
+	{"rect": Rect2(10.5, 7.4, 7.2, 6.8), "door": [Vector3(9.4, LOW, 8.7), Vector3(9.4, LOW, 13.2)]},
+	{"rect": Rect2(1.6, 9.0, 6.8, 5.2), "door": [Vector3(0.6, LOW, 11.6)]},
+	{"rect": Rect2(-16.0, -3.9, 7.2, 5.6), "door": [Vector3(-12.0, MID, 2.1)]},
+	{"rect": Rect2(8.8, -3.8, 7.2, 5.4), "door": [Vector3(12.2, MID, 2.2)]},
+	{"rect": Rect2(3.6, -3.6, 4.8, 4.4), "door": [Vector3(6.0, MID, 1.8)]},
+	{"rect": Rect2(-14.7, -13.7, 8.6, 7.2), "door": [Vector3(-9.6, HIGH, -6.0)]},
+]
+
+## Things to walk around: middle and radius.
+const ROUND: Array[Dictionary] = [
+	{"at": Vector3(0.0, MID, 1.7), "r": 2.5}, {"at": Vector3(-6.2, MID, 2.5), "r": 1.7}, {"at": Vector3(-5.6, LOW, 12.0), "r": 1.0},
+	{"at": Vector3(-4.7, HIGH, -7.3), "r": 1.5}, {"at": Vector3(4.9, HIGH, -7.5), "r": 1.3},
+]
+
+const DAY_SKY: Dictionary = {
+	# sky at noon, light at noon, sky at dawn and dusk, light at dawn and dusk, night sky
+	"pale_gold": ["a9b4ae", "fff0d2", "d49a62", "ffbf80", "141c30"],
+	"dawn_rose": ["b3a9b6", "ffeadf", "d98a86", "ffab8c", "1f1a34"],
+	"storm_green": ["8b9f98", "e9f3de", "8f9a6a", "f0cf86", "10212a"],
+	"cold_blue": ["9db4c8", "eef4ff", "a58fa0", "ffc3a0", "0f1a36"],
+	"ash_violet": ["a59fb0", "f5e8ee", "a8748c", "ffaf90", "1c1630"],
 }
 
 var sun: DirectionalLight3D
 var env: Environment
-var forge_light: OmniLight3D
-var lamps: Array[OmniLight3D] = []
+var air: CitadelAir
+var night: float = 0.0
+var sun_tint: Color = Color.WHITE       # what daylight does to a sprite, for whoever draws people
+var levels: Dictionary = {}
+var sky: String = "pale_gold"
+var _ground: Array[CitadelKit] = []
+var _made: Array[MeshInstance3D] = [null, null, null]
+var _kits: Array[CitadelKit] = [null, null, null]
+var _ruin_sites: Array[Dictionary] = []
 var _relics: MeshInstance3D
 var _relic_count: int = 0
+var _hour: float = 9.0
+var _mist: ShaderMaterial
+var _lamps: Array[Dictionary] = []
 
 
 func _ready() -> void:
 	if get_child_count() == 0:
-		_build_terraces()
-		_build_facilities()
-		_build_lights()
-	set_hour(9.0)
+		air = CitadelAir.new()
+		add_child(air)
+		_ground = TerraceBuilder.build(self)
+		_build_light()
+		show_built({})
+	set_hour(_hour)
 
+
+# ------------------------------------------------------------------ the shape of the place
 
 static func terrace_of(p: Vector3) -> int:
 	return 0 if p.z > Z_LOW_MID else 1 if p.z > Z_MID_HIGH else 2
@@ -72,210 +119,123 @@ static func height_at(x: float, z: float) -> float:
 	return [LOW, MID, HIGH][terrace_of(Vector3(x, 0, z))]
 
 
-## Corner points to walk through, stairs included.
+static func _room_of(p: Vector3) -> int:
+	for i: int in ROOMS.size():
+		if (ROOMS[i]["rect"] as Rect2).has_point(Vector2(p.x, p.z)):
+			return i
+	return -1
+
+
+## Corner points to walk through: doors, stairs, and round the things in the way.
 static func path(from: Vector3, to: Vector3) -> Array[Vector3]:
-	var out: Array[Vector3] = []
-	var a: int = terrace_of(from)
-	var b: int = terrace_of(to)
+	var stops: Array[Vector3] = []
+	var a: int = _room_of(from)
+	var b: int = _room_of(to)
+	if a != b and a >= 0:
+		var out_by: Array = (ROOMS[a]["door"] as Array).duplicate()
+		out_by.reverse()
+		stops.append_array(out_by)
+	var enter: Array = ROOMS[b]["door"] if a != b and b >= 0 else []
 	var gates: Array = [
-		[Vector3(STAIR_LOW_X, LOW, Z_LOW_MID + STAIR_RUN + 0.3), Vector3(STAIR_LOW_X, MID, Z_LOW_MID - 0.3)],
-		[Vector3(STAIR_HIGH_X, MID, Z_MID_HIGH + STAIR_RUN + 0.3), Vector3(STAIR_HIGH_X, HIGH, Z_MID_HIGH - 0.3)],
+		[Vector3(STAIR_LOW_X, LOW, Z_LOW_MID + STAIR_RUN + 0.4), Vector3(STAIR_LOW_X, MID, Z_LOW_MID - 0.35)],
+		[Vector3(STAIR_HIGH_X, MID, Z_MID_HIGH + STAIR_RUN + 0.4), Vector3(STAIR_HIGH_X, HIGH, Z_MID_HIGH - 0.4)],
 	]
-	while a < b:
-		out.append_array([gates[a][0], gates[a][1]])
-		a += 1
-	while a > b:
-		a -= 1
-		out.append_array([gates[a][1], gates[a][0]])
-	out.append(to)
+	var lane: float = clampf((from.x + to.x) * 0.06, -1.3, 1.3)      # not everybody in the same rut
+	var at: int = terrace_of(from)
+	var goal: int = terrace_of(to)
+	while at < goal:
+		stops.append_array([gates[at][0] + Vector3(lane, 0, 0), gates[at][1] + Vector3(lane, 0, 0)])
+		at += 1
+	while at > goal:
+		at -= 1
+		stops.append_array([gates[at][1] + Vector3(lane, 0, 0), gates[at][0] + Vector3(lane, 0, 0)])
+	stops.append_array(enter)
+	stops.append(to)
+	var out: Array[Vector3] = []
+	var p: Vector3 = from
+	for s: Vector3 in stops:
+		if terrace_of(p) == terrace_of(s):
+			out.append_array(_round_things(p, s))
+		out.append(s)
+		p = s
 	return out
 
 
-func _build_terraces() -> void:
-	var k: BlockKit = BlockKit.new()
-	var w: float = HALF_W * 2.0
-	# Ground of each level
-	k.floor_rect(Rect2(-HALF_W, Z_LOW_MID, w, 13.0 - Z_LOW_MID), LOW, "dirt")
-	k.floor_rect(Rect2(-HALF_W, Z_MID_HIGH, w, Z_LOW_MID - Z_MID_HIGH), MID, "cobble")
-	k.floor_rect(Rect2(-HALF_W, -11.5, w, 11.5 + Z_MID_HIGH), HIGH, "flag")
-	# Retaining walls with a lip, cut for the stairs
-	for row: Array in [[Z_LOW_MID, LOW, MID, STAIR_LOW_X], [Z_MID_HIGH, MID, HIGH, STAIR_HIGH_X]]:
-		var gap0: float = float(row[3]) - STAIR_WIDTH / 2.0
-		var gap1: float = float(row[3]) + STAIR_WIDTH / 2.0
-		for seg: Array in [[-HALF_W, gap0], [gap1, HALF_W]]:
-			var mid_x: float = (float(seg[0]) + float(seg[1])) / 2.0
-			var len_x: float = float(seg[1]) - float(seg[0])
-			k.box(Vector3(mid_x, row[1], float(row[0]) + 0.1), Vector3(len_x, float(row[2]) - float(row[1]), 0.3), "wall", "wall_top", 0.0, 0.55)
-			k.box(Vector3(mid_x, row[2], float(row[0]) + 0.08), Vector3(len_x, 0.22, 0.42), "wall_top")
-		for x: float in [gap0 - 0.2, gap1 + 0.2]:
-			k.box(Vector3(x, row[1], float(row[0]) + 0.1), Vector3(0.55, float(row[2]) - float(row[1]) + 0.75, 0.55), "wall", "wall_top", 0.0, 0.55)
-	k.stairs(Vector3(STAIR_LOW_X, LOW, Z_LOW_MID + STAIR_RUN), STAIR_WIDTH, MID - LOW, STAIR_RUN, 6, "wall")
-	k.stairs(Vector3(STAIR_HIGH_X, MID, Z_MID_HIGH + STAIR_RUN), STAIR_WIDTH, HIGH - MID, STAIR_RUN, 6, "wall")
-	# Trodden paths and weeds
-	k.floor_rect(Rect2(-4.2, 6.8, 2.4, 5.2), 0.015, "path")
-	k.floor_rect(Rect2(-7.4, 8.4, 12.0, 1.6), 0.012, "path", 0.97)
-	k.floor_rect(Rect2(4.4, 9.0, 2.4, 1.6), 0.012, "path", 0.97)
-	k.floor_rect(Rect2(-4.2, -0.6, 2.4, 5.0), MID + 0.015, "path")
-	k.floor_rect(Rect2(-4.2, -0.9, 13.0, 1.7), MID + 0.012, "path", 0.96)
-	k.floor_rect(Rect2(2.1, -2.2, 2.2, 1.6), MID + 0.014, "path")
-	var spots: Array = [[-13.0, 12.0, 1.5], [-6.2, 12.4, 1.2], [5.4, 6.2, 1.3], [13.2, 12.3, 1.3], [-13.2, 7.6, 1.0], [-1.0, 12.6, 1.0], [6.4, 12.5, 0.9]]
-	for i: int in spots.size():
-		k.patch(Vector2(spots[i][0], spots[i][1]), spots[i][2], 0.02 + i * 0.001, "grass", 100 + i)
-	k.patch(Vector2(13.0, 3.2), 1.1, MID + 0.02, "grass", 120)
-	k.patch(Vector2(-13.0, 3.4), 1.0, MID + 0.02, "grass", 121)
-	k.patch(Vector2(10.4, -10.2), 1.6, HIGH + 0.02, "grass", 122)
-	k.patch(Vector2(-12.4, -6.2), 1.2, HIGH + 0.02, "grass", 123)
-	# The rock it all stands on, and the country around it
-	k.box(Vector3(0, -3.0, 13.2), Vector3(w + 1.0, 3.0, 0.5), "cliff", "grass", 0.0, 0.25)
-	for s: float in [-1.0, 1.0]:
-		k.box(Vector3(s * (HALF_W + 0.45), -3.0, 8.9), Vector3(0.9, 3.5, 9.2), "cliff", "wall_top", 0.0, 0.3)
-		k.box(Vector3(s * (HALF_W + 0.45), -3.0, -0.1), Vector3(0.9, 5.0, 9.4), "cliff", "wall_top", 0.0, 0.3)
-		k.box(Vector3(s * (HALF_W + 0.45), -3.0, -8.2), Vector3(0.9, 6.6, 7.2), "cliff", "wall_top", 0.0, 0.3)
-	k.box(Vector3(0, -3.0, -11.8), Vector3(w + 1.8, 7.4, 0.9), "cliff", "wall_top", 0.0, 0.3)
-	k.floor_rect(Rect2(-70, -60, 140, 120), -3.0, "grass", 0.62)
-	add_child(k.node())
-	var trees: BlockKit = BlockKit.new()
-	var rng: DeterministicStream = DeterministicStream.new(4812)
-	for i: int in 110:
-		var p: Vector2 = Vector2(rng.range_f(-44, 44), rng.range_f(-34, 26))
-		if absf(p.x) < 17.5 and p.y > -14.5 and p.y < 16.5:
+static func _round_things(p: Vector3, s: Vector3) -> Array[Vector3]:
+	var a: Vector2 = Vector2(p.x, p.z)
+	var b: Vector2 = Vector2(s.x, s.z)
+	for o: Dictionary in ROUND:
+		var c: Vector2 = Vector2(o["at"].x, o["at"].z)
+		var r: float = float(o["r"])
+		if terrace_of(o["at"]) != terrace_of(p) or a.distance_to(c) < r or b.distance_to(c) < r:
 			continue
-		trees.pine(Vector3(p.x, -3.0, p.y), rng.range_f(2.6, 4.8))
-	for i: int in 26:
-		var p: Vector2 = Vector2(rng.range_f(-34, 34), rng.range_f(-24, 24))
-		if absf(p.x) > 17.0 or p.y > 15.5:
-			trees.rock(Vector3(p.x, -3.0, p.y), rng.range_f(0.6, 1.8), 300 + i)
-	add_child(trees.node())
+		var near: Vector2 = Geometry2D.get_closest_point_to_segment(c, a, b)
+		if near.distance_to(c) >= r:
+			continue
+		var side: Vector2 = (near - c).normalized() if near.distance_to(c) > 0.05 else (b - a).orthogonal().normalized()
+		var q: Vector2 = c + side * (r + 0.45)
+		return [Vector3(q.x, s.y, q.y)]
+	return []
 
 
-## Low walls around three sides, open toward the camera.
-func _room(k: BlockKit, c: Vector3, w: float, d: float, floor_tile: String, wall: String, h: float = 0.95) -> void:
-	k.box(c + Vector3(0, 0, 0), Vector3(w, 0.06, d), floor_tile)
-	k.box(c + Vector3(0, 0, -d / 2.0), Vector3(w + 0.3, h, 0.3), wall, "wall_top")
-	for s: float in [-1.0, 1.0]:
-		k.box(c + Vector3(s * w / 2.0, 0, -d * 0.12), Vector3(0.3, h, d * 0.76), wall, "wall_top")
-		k.box(c + Vector3(s * w / 2.0, 0, -d / 2.0), Vector3(0.5, h + 0.9, 0.5), "logs", "planks")
-		k.box(c + Vector3(s * w / 2.0, 0, d * 0.28), Vector3(0.42, h + 0.25, 0.42), "logs", "planks")
+# ------------------------------------------------------------------ what stands
+
+## levels: facility id -> level. 0 is a staked-out foundation. Rebuilds only the terraces that changed.
+func show_built(now: Dictionary) -> void:
+	for t: int in 3:
+		var changed: bool = _made[t] == null
+		for id: String in FacilityBuilder.ON_TERRACE[t]:
+			changed = changed or int(now.get(id, FacilityBuilder.DEFAULT[id])) != int(levels.get(id, FacilityBuilder.DEFAULT[id]))
+		if changed:
+			_raise(t, now)
+	levels = now.duplicate()
+	_gather_light()
 
 
-func _build_facilities() -> void:
-	var k: BlockKit = BlockKit.new()
-	# Summoning Plaza
-	var p: Vector3 = PADS["plaza"]["at"]
-	k.drum(p, 2.9, 2.75, 0.14, "wall", "flag", 16)
-	k.drum(p + Vector3(0, 0.14, 0), 2.35, 2.25, 0.12, "wall", "flag", 16)
-	k.seal(p + Vector3(0, 0.275, 0), 1.7, "rune", 0.9)
-	for a: int in 4:
-		var q: Vector3 = p + Vector3(cos(TAU * (a + 0.5) / 4.0), 0, sin(TAU * (a + 0.5) / 4.0)) * 2.75
-		k.box(q, Vector3(0.5, 1.5, 0.5), "wall", "wall_top")
-		k.box(q + Vector3(0, 1.5, 0), Vector3(0.26, 0.26, 0.26), "rune", "rune", 1.0)
-	# Memorial Archive: a stone rack against the terrace wall
-	p = PADS["memorial"]["at"]
-	k.box(p + Vector3(0, 0, 0.2), Vector3(5.0, 0.12, 1.6), "flag")
-	k.box(p + Vector3(0, 0, -0.75), Vector3(5.0, 1.9, 0.4), "iron", "wall_top")
-	for i: int in 5:
-		k.box(p + Vector3(-2.0 + i, 0.55, -0.5), Vector3(0.62, 1.05, 0.12), "logs", "iron", 0.0, 0.4)
-	for s: float in [-1.0, 1.0]:
-		k.drum(p + Vector3(s * 2.7, 0, -0.1), 0.2, 0.14, 0.8, "iron", "gold", 6)
-		k.box(p + Vector3(s * 2.7, 0.8, -0.1), Vector3(0.14, 0.2, 0.14), "gold", "gold", 1.0)
-	# Training Yard
-	p = PADS["yard"]["at"]
-	k.floor_rect(Rect2(p.x - 3.4, p.z - 2.4, 6.8, 4.9), 0.03, "mud", 1.25)
-	for x: float in [-3.4, 3.4]:
-		for z: float in [-2.4, 0.0, 2.4]:
-			k.drum(p + Vector3(x, 0, z), 0.14, 0.12, 0.85, "logs", "planks", 6)
-		k.box(p + Vector3(x, 0.5, 0), Vector3(0.1, 0.12, 4.8), "planks")
-	k.box(p + Vector3(0, 0.5, -2.4), Vector3(6.8, 0.12, 0.1), "planks")
-	for i: int in 3:
-		var d: Vector3 = p + Vector3(-2.0 + i * 2.0, 0, -1.7)
-		k.drum(d, 0.1, 0.1, 1.5, "logs", "", 6)
-		k.drum(d + Vector3(0, 0.6, 0), 0.3, 0.26, 0.65, "canvas", "hay", 8)
-		k.drum(d + Vector3(0, 1.32, 0), 0.2, 0.17, 0.3, "canvas", "canvas", 8)
-		k.box(d + Vector3(0, 1.05, 0), Vector3(1.1, 0.1, 0.1), "planks")
-	k.box(p + Vector3(2.7, 0, 1.6), Vector3(0.8, 0.6, 0.6), "hay", "hay")
-	k.box(p + Vector3(2.2, 0, 2.0), Vector3(0.6, 0.5, 0.6), "hay", "hay")
-	# Barracks: eight beds
-	p = PADS["barracks"]["at"]
-	_room(k, p, 7.4, 6.4, "planks", "logs")
-	for i: int in 8:
-		var bed: Vector3 = p + Vector3(-2.7 + (i % 4) * 1.8, 0.06, -2.1 if i < 4 else 0.7)
-		k.box(bed, Vector3(1.0, 0.32, 1.9), "logs", "linen")
-		k.box(bed + Vector3(0, 0.32, 0.3), Vector3(1.04, 0.08, 1.2), "canvas_red" if i % 3 == 0 else "canvas", "")
-		k.box(bed + Vector3(0, 0.32, -0.7), Vector3(0.7, 0.14, 0.36), "linen")
-		k.box(bed + Vector3(0, 0, -0.98), Vector3(1.06, 0.72, 0.1), "planks")
-	# Mess Hall
-	p = PADS["mess"]["at"]
-	_room(k, p + Vector3(0.1, 0, 0.1), 7.0, 5.6, "planks", "wall")
-	for i: int in 2:
-		var t: Vector3 = p + Vector3(-1.6 + i * 3.0, 0.06, 1.45)
-		k.box(t + Vector3(0, 0.5, 0), Vector3(2.3, 0.1, 0.75), "planks")
-		for x: float in [-0.9, 0.9]:
-			k.box(t + Vector3(x, 0, 0), Vector3(0.12, 0.5, 0.5), "logs")
-		k.drum(t + Vector3(-0.4, 0.6, 0.1), 0.14, 0.18, 0.1, "linen", "hay", 6)
-		k.drum(t + Vector3(0.5, 0.6, -0.1), 0.14, 0.18, 0.1, "linen", "mud", 6)
-	k.box(p + Vector3(-0.4, 0.06, -2.1), Vector3(1.9, 0.85, 0.9), "wall", "iron")
-	k.box(p + Vector3(-0.4, 0.1, -1.66), Vector3(0.8, 0.45, 0.06), "coal", "", 1.0)
-	k.drum(p + Vector3(-0.4, 0.91, -2.1), 0.36, 0.44, 0.42, "iron", "mud", 8)
-	k.drum(p + Vector3(-2.6, 0.06, -2.0), 0.42, 0.42, 0.85, "logs", "planks", 8)
-	k.drum(p + Vector3(-1.9, 0.06, -2.3), 0.34, 0.34, 0.7, "logs", "water", 8)
-	for x: float in [-0.55, 0.65]:       # cots
-		var cot: Vector3 = PADS["infirmary"]["at"] + Vector3(x, 0, -0.9)
-		k.box(cot, Vector3(0.85, 0.3, 1.7), "logs", "linen")
-		k.box(cot + Vector3(0, 0.3, -0.6), Vector3(0.6, 0.12, 0.3), "linen")
-	# Synthesis Pad: in the middle of everything, on purpose
-	p = PADS["synthesis"]["at"]
-	k.drum(p, 2.1, 2.0, 0.16, "iron", "iron", 12)
-	k.seal(p + Vector3(0, 0.17, 0), 1.5, "rune_violet", 0.9)
-	for s: float in [-1.0, 1.0]:
-		k.box(p + Vector3(s * 1.95, 0, -0.5), Vector3(0.45, 2.1, 0.45), "iron", "iron")
-		k.box(p + Vector3(s * 1.65, 2.1, -0.5), Vector3(1.05, 0.3, 0.5), "iron", "iron")
-		k.box(p + Vector3(s * 1.95, 1.1, -0.26), Vector3(0.2, 0.5, 0.05), "rune_violet", "", 1.0)
-	# Smithy
-	p = PADS["smithy"]["at"]
-	_room(k, p, 7.2, 5.4, "flag", "wall")
-	k.box(p + Vector3(1.7, 0.06, -1.7), Vector3(2.2, 1.0, 1.4), "wall", "iron")
-	k.box(p + Vector3(1.7, 0.36, -0.98), Vector3(1.1, 0.5, 0.08), "coal", "", 1.0)
-	k.box(p + Vector3(1.7, 1.06, -1.7), Vector3(1.4, 0.06, 0.8), "coal", "coal", 1.0)
-	k.box(p + Vector3(1.7, 1.06, -2.2), Vector3(1.0, 1.9, 0.6), "wall", "coal")
-	k.drum(p + Vector3(-0.2, 0.06, 0.1), 0.34, 0.3, 0.45, "logs", "planks", 8)
-	k.box(p + Vector3(-0.2, 0.5, 0.1), Vector3(0.85, 0.24, 0.34), "iron", "wall_top")
-	k.box(p + Vector3(-0.2, 0.42, 0.1), Vector3(0.4, 0.12, 0.26), "iron")
-	k.box(p + Vector3(-2.6, 0.06, -2.2), Vector3(1.6, 1.3, 0.2), "planks")
-	for i: int in 4:
-		k.box(p + Vector3(-3.1 + i * 0.36, 0.5, -2.05), Vector3(0.09, 0.85, 0.05), "wall_top")
-	k.drum(p + Vector3(-1.2, 0.06, -2.0), 0.38, 0.38, 0.75, "logs", "water", 8)
-	k.box(p + Vector3(2.9, 0.06, 0.6), Vector3(0.8, 0.5, 0.8), "logs", "coal")
-	# Promotion Chamber: no window, one door
-	p = PADS["promotion"]["at"] + Vector3(0, 0, -1.6)
-	k.box(p, Vector3(5.6, 2.5, 3.0), "iron", "wall_top", 0.0, 0.5)
-	k.box(p + Vector3(0, 2.5, 0), Vector3(4.6, 0.5, 2.2), "iron", "wall_top")
-	k.box(p + Vector3(0, 0, 1.45), Vector3(2.6, 2.1, 0.3), "wall", "wall_top", 0.0, 0.6)
-	k.box(p + Vector3(-0.52, 0, 1.6), Vector3(0.98, 1.85, 0.12), "iron", "gold")
-	k.box(p + Vector3(0.52, 0, 1.6), Vector3(0.98, 1.85, 0.12), "iron", "gold")
-	k.box(p + Vector3(0, 0, 1.67), Vector3(0.06, 1.85, 0.04), "gold", "gold", 0.8)
-	for s: float in [-1.0, 1.0]:
-		k.drum(p + Vector3(s * 2.9, 0, 1.2), 0.5, 0.42, 3.0, "wall", "wall_top", 8)
-		k.box(p + Vector3(s * 2.9, 3.0, 1.2), Vector3(0.3, 0.3, 0.3), "gold", "gold", 1.0)
-		k.box(p + Vector3(s * 1.95, 0.6, 1.53), Vector3(0.5, 1.5, 0.06), "canvas_red")
-	k.floor_rect(Rect2(p.x - 1.1, p.z + 1.7, 2.2, 2.0), HIGH + 0.02, "canvas_red", 0.9)
-	# The rest of the High Keep is empty, and looks it
-	k.box(Vector3(8.6, HIGH, -8.6), Vector3(5.6, 0.5, 0.35), "wall", "wall_top")
-	k.box(Vector3(11.3, HIGH, -7.4), Vector3(0.35, 0.9, 2.6), "wall", "wall_top")
-	k.box(Vector3(5.9, HIGH, -7.7), Vector3(0.35, 0.35, 1.6), "wall", "wall_top")
-	for i: int in 7:
-		k.rock(Vector3(6.6 + (i * 37 % 40) / 9.0, HIGH, -6.0 - (i * 23 % 30) / 12.0), 0.22 + 0.05 * (i % 4), 40 + i)
-	k.box(Vector3(-9.8, HIGH, -8.4), Vector3(2.4, 0.6, 1.4), "planks", "canvas")
-	for i: int in 3:
-		k.box(Vector3(-10.5 + i * 0.7, HIGH + 0.6, -8.5), Vector3(0.16, 0.16 + 0.05 * i, 0.16), "gold" if i == 1 else "bone")
-	# Odds and ends that make it lived in
-	k.at(Vector3(4.6, LOW, 11.6), 20).box(Vector3.ZERO, Vector3(0.7, 0.7, 0.7), "planks").box(Vector3(0.8, 0, 0.1), Vector3(0.6, 0.5, 0.6), "planks").at(Vector3.ZERO)
-	k.drum(Vector3(-5.8, LOW, 5.6), 0.36, 0.36, 0.8, "logs", "water", 8)
-	k.tent(Vector3(-12.2, LOW, 11.4), 2.2, 2.6, 1.6, "canvas")
-	k.box(Vector3(4.6, MID, 1.6), Vector3(1.8, 0.4, 0.5), "logs", "planks")
-	k.drum(Vector3(6.0, MID, -3.4), 0.5, 0.5, 0.5, "logs", "bone", 8)
-	k.box(Vector3(12.6, MID, -3.4), Vector3(1.0, 0.8, 1.0), "planks")
-	k.box(Vector3(12.8, MID, -2.2), Vector3(0.7, 0.6, 0.7), "planks")
-	add_child(k.node())
+func _raise(t: int, now: Dictionary) -> void:
+	if _made[t] != null:
+		_made[t].queue_free()
+	var k: CitadelKit = CitadelKit.new()
+	for id: String in FacilityBuilder.ON_TERRACE[t]:
+		FacilityBuilder.build(k, id, int(now.get(id, FacilityBuilder.DEFAULT[id])))
+	for id: String in RUINS:
+		if terrace_of(RUINS[id]) == t:
+			FacilityBuilder.ruin(k, id, _site(id))
+	_kits[t] = k
+	_made[t] = k.node()
+	add_child(_made[t])
+
+
+func _site(id: String) -> Dictionary:
+	for s: Dictionary in _ruin_sites:
+		if s["id"] == id:
+			return s
+	return {"id": id, "state": "buried", "progress": 0.0}
+
+
+## Progress shows in four stages, so digging visibly moves earth without rebuilding every hour.
+static func _dig_stage(s: Dictionary) -> int:
+	return 9 if s["state"] == "open" else 0 if s["state"] == "buried" else 1 + int(float(s["progress"]) * 3.99)
+
+
+func show_ruins(sites: Array) -> void:
+	var touched: Array[int] = []
+	var before: Dictionary = {}
+	for id: String in RUINS:
+		before[id] = _dig_stage(_site(id))
+	_ruin_sites.assign(sites)
+	var aim: String = ""
+	for id: String in RUINS:
+		var s: Dictionary = _site(id)
+		if s["state"] == "digging" or (aim == "" and s["state"] == "buried"):
+			aim = id
+		if _dig_stage(s) != before[id] and not touched.has(terrace_of(RUINS[id])):
+			touched.append(terrace_of(RUINS[id]))
+	PADS["dig"] = {"at": RUINS[aim], "radius": 1.8} if aim != "" else {"at": Vector3(0, -50, 0), "radius": 0.01}
+	for t: int in touched:
+		_raise(t, levels)
+	if not touched.is_empty():
+		_gather_light()
 
 
 ## Puts one weapon in a niche for each enshrined relic.
@@ -288,22 +248,20 @@ func show_relics(count: int) -> void:
 		_relics = null
 	if count <= 0:
 		return
-	var k: BlockKit = BlockKit.new()
-	var p: Vector3 = PADS["memorial"]["at"]
-	for i: int in mini(count, 5):
-		var at: Vector3 = p + Vector3(-2.0 + i, 0.62, -0.40)
-		k.box(at, Vector3(0.12, 0.62, 0.06), "wall_top", "", 0.35)
-		k.box(at + Vector3(0, 0.62, 0), Vector3(0.36, 0.08, 0.08), "gold", "", 0.5)
-		k.box(at + Vector3(0, 0.70, 0), Vector3(0.08, 0.18, 0.06), "logs")
+	var k: CitadelKit = CitadelKit.new()
+	for i: int in mini(count, 10):
+		FacilityBuilder.relic(k, i)
 	_relics = k.node()
 	add_child(_relics)
 
 
-func _build_lights() -> void:
+# ------------------------------------------------------------------ light
+
+func _build_light() -> void:
 	sun = DirectionalLight3D.new()
 	sun.shadow_enabled = true
-	sun.shadow_opacity = 0.75
-	sun.directional_shadow_max_distance = 85.0
+	sun.shadow_opacity = 0.8
+	sun.directional_shadow_max_distance = 90.0
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	add_child(sun)
 	env = Environment.new()
@@ -311,47 +269,120 @@ func _build_lights() -> void:
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.fog_enabled = true
 	env.fog_mode = Environment.FOG_MODE_DEPTH
-	env.fog_depth_begin = 54.0
-	env.fog_depth_end = 92.0
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.tonemap_white = 1.6
+	env.tonemap_white = 1.7
+	env.adjustment_enabled = true
+	env.adjustment_saturation = 1.08
 	var we: WorldEnvironment = WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
-	# The phone renderer allows eight point lights per mesh, so there are five.
-	forge_light = _lamp(Vector3(10.7, MID + 1.6, -0.6), Color("ff8a3d"), 6.5, 2.2)
-	lamps = [forge_light,
-		_lamp(Vector3(-9.4, MID + 1.4, -0.8), Color("ffb060"), 6.0, 1.4),
-		_lamp(Vector3(-9.6, LOW + 1.8, 9.2), Color("4cc3f5"), 5.5, 1.2),
-		_lamp(Vector3(0.6, MID + 1.6, -0.2), Color("a78bfa"), 5.0, 1.2),
-		_lamp(Vector3(9.6, LOW + 2.2, 8.8), Color("ffc27a"), 7.0, 1.0)]
+	var plane: PlaneMesh = PlaneMesh.new()
+	plane.size = Vector2(150, 120)
+	_mist = ShaderMaterial.new()
+	_mist.shader = preload("res://render/shaders/citadel_mist.gdshader")
+	plane.material = _mist
+	var m: MeshInstance3D = MeshInstance3D.new()
+	m.mesh = plane
+	m.position = Vector3(0, -2.6, -14)
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(m)
 
 
-func _lamp(at: Vector3, color: Color, reach: float, energy: float) -> OmniLight3D:
-	var l: OmniLight3D = OmniLight3D.new()
-	l.position = at
-	l.light_color = color
-	l.omni_range = reach
-	l.light_energy = energy
-	l.set_meta("base", energy)
-	add_child(l)
-	return l
+## Collects every flame and window from the parts that stand now.
+func _gather_light() -> void:
+	_lamps.clear()
+	var fires: Array[Dictionary] = []
+	for k: CitadelKit in _ground + _kits:
+		if k != null:
+			_lamps.append_array(k.lamps)
+			fires.append_array(k.fires)
+	var all: Array[Dictionary] = _lamps.duplicate()
+	air.fill(fires, all, levels)
+	# The shader takes 28. The strongest win; a window's glow is still drawn when it lights nothing.
+	_lamps.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return _weight(a) > _weight(b))
+	_lamps.resize(mini(_lamps.size(), 28))
+	_send_lamps()
 
 
-## Moves the sun and the sky. hour is 0 to 24.
+static func _weight(l: Dictionary) -> float:
+	return float(l["strength"]) * float(l["reach"]) + (100.0 if l["always"] else 0.0)
+
+
+func _send_lamps() -> void:
+	var where: Array[Vector4] = []
+	var color: Array[Vector4] = []
+	for l: Dictionary in _lamps:
+		var at: Vector3 = l["at"]
+		var c: Color = (l["color"] as Color).srgb_to_linear()
+		var s: float = _strength(l)
+		where.append(Vector4(at.x, at.y, at.z, l["reach"]))
+		color.append(Vector4(c.r * s, c.g * s, c.b * s, 0))
+	while where.size() < 28:
+		where.append(Vector4.ZERO)
+		color.append(Vector4.ZERO)
+	var m: ShaderMaterial = CitadelKit.citadel_material()
+	m.set_shader_parameter("lamp_at", where)
+	m.set_shader_parameter("lamp_color", color)
+	m.set_shader_parameter("lamp_count", _lamps.size())
+
+
+func _strength(l: Dictionary) -> float:
+	return float(l["strength"]) * (lerpf(0.45, 1.5, night) if l["always"] else night * 1.6)
+
+
+## Lamplight at a point, for the people standing in it.
+func lamplight(p: Vector3) -> Color:
+	var out: Color = Color(0, 0, 0)
+	for l: Dictionary in _lamps:
+		var d: float = (l["at"] as Vector3).distance_squared_to(p) / (float(l["reach"]) * float(l["reach"]))
+		if d < 1.0:
+			out += (l["color"] as Color) * (_strength(l) * (1.0 - d) * (1.0 - d))
+	return out
+
+
+func set_sky(id: String) -> void:
+	sky = id if DAY_SKY.has(id) else "pale_gold"
+	set_hour(_hour)
+
+
+## Moves the sun and the sky. hour is 0 to 24. Sunrise is at 5, sunset at 20.
 func set_hour(hour: float) -> void:
+	_hour = hour
 	if sun == null:
 		return
-	var day: float = clampf(sin((hour - 4.6) / 15.4 * PI), 0.0, 1.0) if hour > 4.6 and hour < 20.0 else 0.0
-	var warm: float = 1.0 - smoothstep(0.0, 0.55, day)
-	var swing: float = lerpf(-62.0, 62.0, clampf((hour - 4.6) / 15.4, 0.0, 1.0)) if day > 0.0 else 30.0
-	sun.rotation_degrees = Vector3(-lerpf(34.0, 58.0, day), swing, 0.0)
-	sun.light_color = Color("8fb0ff").lerp(Color("ffd9a8"), clampf(day * 6.0, 0.0, 1.0)).lerp(Color("fff4e2"), 1.0 - warm)
-	sun.light_energy = lerpf(0.42, 1.35, smoothstep(0.0, 0.5, day))
-	env.ambient_light_color = Color("5a6ea8").lerp(Color("b9c3d6"), smoothstep(0.0, 0.5, day))
-	env.ambient_light_energy = lerpf(0.55, 0.50, day)
-	var sky: Color = Color("0e1422").lerp(Color("8a7a78"), clampf(day * 3.0, 0.0, 1.0)).lerp(Color("93a6b5"), smoothstep(0.3, 0.8, day))
-	env.background_color = sky
-	env.fog_light_color = sky
-	for l: OmniLight3D in lamps:
-		l.light_energy = float(l.get_meta("base")) * lerpf(1.5, 0.45, smoothstep(0.0, 0.4, day))
+	var up: float = (hour - 5.0) / 15.0
+	var day: float = clampf(sin(up * PI), 0.0, 1.0) if up > 0.0 and up < 1.0 else 0.0
+	var bright: float = smoothstep(0.02, 0.45, day)
+	var gold: float = smoothstep(0.0, 0.10, day) * (1.0 - smoothstep(0.20, 0.62, day))      # the low sun
+	night = 1.0 - smoothstep(0.02, 0.38, day)
+	var tint: Array = DAY_SKY[sky]
+	var moon: Color = Color("8aa6e8")
+	if day > 0.0:
+		sun.rotation_degrees = Vector3(-lerpf(22.0, 56.0, smoothstep(0.0, 0.8, day)), lerpf(-68.0, 68.0, up), 0.0)
+	else:
+		sun.rotation_degrees = Vector3(-48.0, 32.0, 0.0)
+	sun.light_color = moon.lerp(Color(tint[3]), smoothstep(0.0, 0.12, day)).lerp(Color(tint[1]), 1.0 - clampf(gold + night, 0.0, 1.0))
+	sun.light_energy = lerpf(0.40, 1.42, smoothstep(0.0, 0.35, day))
+	env.ambient_light_color = Color("48589a").lerp(Color("a7afd0"), bright).lerp(Color("c79a92"), gold * 0.45)
+	env.ambient_light_energy = lerpf(0.40, 0.46, bright)
+	var back: Color = Color(tint[4]).lerp(Color(tint[2]), smoothstep(0.0, 0.16, day)).lerp(Color(tint[0]), smoothstep(0.22, 0.62, day))
+	env.background_color = back
+	env.fog_light_color = back
+	env.fog_depth_begin = 52.0
+	env.fog_depth_end = 104.0
+	sun_tint = Color(0.50, 0.58, 0.92).lerp(Color.WHITE, bright).lerp(Color(1.08, 0.90, 0.78), gold * 0.7)
+	_mist.set_shader_parameter("mist", back.lightened(0.22 * bright + 0.05))
+	_mist.set_shader_parameter("amount", lerpf(0.55, 0.62, bright) + gold * 0.22)
+	CitadelKit.citadel_material().set_shader_parameter("night", night)
+	air.set_light(night, sun_tint * lerpf(0.42, 1.0, bright))
+	_send_lamps()
+
+
+## Tells the stone who is standing behind something, and where the camera is.
+func open_for(people: Array[Vector3], eye: Vector3) -> void:
+	var where: Array[Vector4] = []
+	for i: int in 8:
+		where.append(Vector4(people[i].x, people[i].y + 0.9, people[i].z, 1) if i < people.size() else Vector4.ZERO)
+	var m: ShaderMaterial = CitadelKit.citadel_material()
+	m.set_shader_parameter("cut", where)
+	m.set_shader_parameter("eye", eye)

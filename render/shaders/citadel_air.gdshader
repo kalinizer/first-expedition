@@ -1,0 +1,75 @@
+shader_type spatial;
+render_mode unshaded, cull_disabled, shadows_disabled;
+
+// Smoke, embers, leaves, birds, fireflies and motes. Each instance lives its whole looping life in here,
+// so a hundred of them cost the processor nothing.
+// INSTANCE_CUSTOM: x = kind, y = phase 0..1, z = life in seconds, w = size. The transform is where it starts.
+// Kinds: 0 smoke, 1 ember, 2 leaf, 3 bird, 4 firefly, 5 dust, 6 steam, 7 spray
+uniform float night : hint_range(0.0, 1.0) = 0.0;
+uniform vec3 sky_light : source_color = vec3(1.0);
+
+varying flat vec3 tint;
+varying flat float solid;
+
+float rnd(float n) { return fract(sin(n * 91.345) * 47453.5453); }
+
+void vertex() {
+	float kind = INSTANCE_CUSTOM.x;
+	float life = INSTANCE_CUSTOM.z;
+	float run = TIME / life + INSTANCE_CUSTOM.y;
+	float t = fract(run);
+	float n = rnd(floor(run) + INSTANCE_CUSTOM.y * 17.0);
+	float m = rnd(floor(run) * 1.7 + INSTANCE_CUSTOM.y * 31.0);
+	vec3 at = vec3(0.0);
+	float size = INSTANCE_CUSTOM.w;
+	float spin = 0.0;
+	vec3 base = pow(COLOR.rgb, vec3(2.2));
+	solid = 1.0;
+	tint = base * sky_light;
+	float flap = 1.0;
+	if (kind < 0.5 || kind > 5.5 && kind < 6.5) {                 // smoke and steam
+		float up = kind < 0.5 ? 4.6 : 1.5;
+		at = vec3((n - 0.5) * 0.25 + t * t * 1.5 + sin(t * 7.0 + n * 6.0) * 0.12, t * up, (m - 0.5) * 0.25);
+		size *= 0.45 + t * 1.5;
+		solid = (1.0 - t) * (kind < 0.5 ? 0.62 : 0.4) * smoothstep(0.0, 0.08, t);
+		spin = n * 1.57;
+	} else if (kind < 1.5) {                                      // ember
+		at = vec3((n - 0.5) * 0.4 + sin(t * 9.0 + n * 9.0) * 0.18 + t * 0.4, t * (1.3 + m * 1.6), (m - 0.5) * 0.4);
+		size *= 1.0 - t * 0.7;
+		tint = base * 2.2;
+		solid = step(t, 0.55 + n * 0.45);
+	} else if (kind < 2.5) {                                      // leaf
+		at = vec3(t * 13.0 + sin(t * 11.0 + n * 6.0) * 0.8, (1.0 - t) * (3.0 + m * 3.0) + abs(sin(t * 14.0 + n * 5.0)) * 0.35, (n - 0.5) * 9.0 + t * 3.0);
+		spin = t * 21.0 + n * 6.0;
+		flap = 0.35 + 0.65 * abs(cos(t * 24.0 + m * 6.0));
+	} else if (kind < 3.5) {                                      // bird
+		float a = run * 6.2831;
+		at = vec3(cos(a) * (9.0 + INSTANCE_CUSTOM.y * 6.0), sin(a * 2.0) * 0.8, sin(a) * 5.0);
+		flap = 1.0;
+		solid = 1.0 - step(0.55, night);
+	} else if (kind < 4.5) {                                      // firefly
+		at = vec3(sin(run * 6.28 + n) * 1.3, sin(run * 11.0) * 0.35, cos(run * 4.0) * 1.0);
+		solid = step(0.5, night) * step(0.35, fract(TIME * 0.45 + INSTANCE_CUSTOM.y * 3.0));
+		tint = base * 2.4;
+	} else if (kind < 5.5) {                                      // dust in the sun
+		at = vec3(t * 2.0 - 1.0 + n, sin(t * 5.0 + n * 6.0) * 0.5, m * 1.4);
+		solid = (1.0 - night) * 0.8 * sin(t * 3.14159);
+	} else {                                                       // spray at the foot of a spout
+		at = vec3((n - 0.5) * 1.4 * t, t * (1.0 - t) * 2.2 * m, (m - 0.2) * t);
+	}
+	vec2 q = VERTEX.xy * size;
+	if (kind > 2.5 && kind < 3.5) {                               // two wings hinged in the middle
+		q.y = q.y * 0.35 + abs(q.x) * 0.7 * sin(TIME * 11.0 + INSTANCE_CUSTOM.y * 40.0);
+	} else {
+		q = mat2(vec2(cos(spin), sin(spin)), vec2(-sin(spin), cos(spin))) * vec2(q.x * flap, q.y);
+	}
+	VERTEX = at + INV_VIEW_MATRIX[0].xyz * q.x + INV_VIEW_MATRIX[1].xyz * q.y;
+}
+
+void fragment() {
+	float dither = fract(52.9829189 * fract(dot(floor(FRAGCOORD.xy / 3.0), vec2(0.06711056, 0.00583715))));
+	if (solid <= dither) {
+		discard;
+	}
+	ALBEDO = tint;
+}
