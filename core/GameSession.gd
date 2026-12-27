@@ -1003,10 +1003,13 @@ func _finish_mock() -> Dictionary:
 ## Workshop goods on the shelf are used before gems are.
 func combat_shop() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	for i: Dictionary in Tables.table("shop")["items"]:
-		var row: Dictionary = i.duplicate()
-		row["in_stock"] = int(citadel.stock.get(i["stock"], 0))
-		row["price"] = 0 if row["in_stock"] > 0 else int(i["gems"])
+	var rows: Dictionary = Tables.table("shop")["items"]
+	for id: String in rows:
+		var row: Dictionary = (rows[id] as Dictionary).duplicate()
+		row["id"] = id
+		row["shelf"] = str(Tables.table("workshop")["in_the_tower"].get(id, ""))
+		row["in_stock"] = int(citadel.stock.get(row["shelf"], 0))
+		row["price"] = 0 if row["in_stock"] > 0 else int(row["gems"])
 		out.append(row)
 	return out
 
@@ -1016,18 +1019,18 @@ func buy_in_raid(item_id: String, at: Vector2) -> Dictionary:
 		return no("Nobody is in the Tower")
 	if not mock.is_empty():
 		return no("Not in a practice fight")
-	if not raid.has_method("shop_drop"):
+	if not raid.has_method("apply_shop"):
 		return no("Nothing can be delivered here")
 	for i: Dictionary in combat_shop():
 		if i["id"] != item_id:
 			continue
 		if citadel.gems < int(i["price"]):
 			return no("Needs %d Gems" % int(i["price"]))
-		var r: Dictionary = raid.call("shop_drop", item_id, at)
+		var r: Dictionary = raid.call("apply_shop", item_id, at)
 		if not r["ok"]:
 			return r
 		if int(i["in_stock"]) > 0:
-			citadel.stock[i["stock"]] = int(citadel.stock[i["stock"]]) - 1
+			citadel.stock[i["shelf"]] = int(citadel.stock[i["shelf"]]) - 1
 		else:
 			citadel.gems -= int(i["price"])
 		return r

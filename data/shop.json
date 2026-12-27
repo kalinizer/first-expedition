@@ -1,12 +1,12 @@
 {
-  "_note": "stock names a potion or barricade from the workshop. One of those is used first and costs no gems.",
-  "items": [
-    {"id": "healing_draught", "name": "Healing Draught", "icon": "potion_red", "gems": 60, "needs_target": true, "stock": "healing_potion", "text": "Heals whoever is nearest the drop."},
-    {"id": "nerve_draught", "name": "Nerve Draught", "icon": "potion_blue", "gems": 40, "needs_target": true, "stock": "calming_potion", "text": "Ends panic and takes 25 stress off everyone near the drop."},
-    {"id": "spare_weapons", "name": "Crate of Weapons", "icon": "crate", "gems": 50, "needs_target": true, "stock": "", "text": "Three plain weapons for whoever has lost theirs."},
-    {"id": "field_barricade", "name": "Field Barricade", "icon": "barricade", "gems": 50, "needs_target": true, "stock": "barricade", "text": "A wall where there was none."},
-    {"id": "torch_mastery", "name": "Torch Mastery", "icon": "book_red", "gems": 80, "needs_target": false, "stock": "", "text": "The squad learns to read the dark. Fear and cold bite less on this floor."},
-    {"id": "antidote_craft", "name": "Antidote Craft", "icon": "book_green", "gems": 80, "needs_target": false, "stock": "", "text": "Venom and acid stop working on this floor."},
-    {"id": "basic_riding", "name": "Basic Horse Riding", "icon": "book_gold", "gems": 100, "needs_target": false, "stock": "", "text": "Everyone moves faster on this floor. There is no horse. Do not ask."}
-  ]
+  "_note": "Mid-battle Combat Shop. One of each a raid. Paid in Gems by the session; the fight only applies the effect. radius is metres around the point tapped, 0 means the whole squad.",
+  "items": {
+    "healing_draught": {"name": "Healing draught",       "icon": "potion", "gems": 60, "needs_target": true,  "radius": 3.0, "heal": 0.40, "text": "Heals people near the drop for 40% of their health."},
+    "nerve_draught":   {"name": "Nerve draught",         "icon": "potion", "gems": 40, "needs_target": false, "radius": 0,   "stress": -18, "steady": 8.0, "text": "Ends every panic. Nobody panics for 8 seconds."},
+    "spare_weapons":   {"name": "Spare weapons",         "icon": "weapon", "gems": 50, "needs_target": false, "radius": 0,   "durability": 60, "text": "Broken weapons are replaced with plain ones at 60% durability."},
+    "field_barricade": {"name": "Field barricade",       "icon": "wood",   "gems": 40, "needs_target": true,  "radius": 0,   "hp": 420, "text": "Drops a barricade. Monsters must break it or walk round it."},
+    "torch_mastery":   {"name": "Skill book: Torch Mastery",      "icon": "book", "gems": 80, "needs_target": false, "radius": 0, "fire_power": 0.25, "text": "Fire hurts more, and the dark frightens nobody for the rest of this raid."},
+    "antidote_craft":  {"name": "Skill book: Antidote Craft",     "icon": "book", "gems": 80, "needs_target": false, "radius": 0, "text": "Poison and acid do nothing for the rest of this raid."},
+    "basic_riding":    {"name": "Skill book: Basic Horse Riding", "icon": "book", "gems": 70, "needs_target": false, "radius": 0, "speed": 0.30, "text": "Everyone moves 30% faster for the rest of this raid, and mud does not slow them."}
+  }
 }

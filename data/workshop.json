@@ -1,5 +1,6 @@
 {
-  "_note": "makes: a weapon kind goes to the rack, stock goes on the shelf.",
+  "_note": "makes: a weapon kind goes to the rack, stock goes on the shelf. in_the_tower: which shelf item the Combat Shop hands out before it charges Gems.",
+  "in_the_tower": {"healing_draught": "healing_potion", "nerve_draught": "calming_potion", "field_barricade": "barricade"},
   "items": [
     {"id": "hunting_bow", "name": "Hunting Bow", "icon": "bow", "gold": 450, "scrap": 1, "skill": "carpentry", "makes": "bow", "text": "Yew, if the carpenter found any."},
     {"id": "shield_set", "name": "Sword and Oak Shield", "icon": "shield", "gold": 550, "scrap": 2, "skill": "carpentry", "makes": "sword", "text": "A plain sword behind a very good shield. Takes 8% less damage."},
