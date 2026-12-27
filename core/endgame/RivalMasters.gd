@@ -33,6 +33,16 @@ static func renown_on(rival: Dictionary, day: int) -> int:
 		+ floorf(d / float(rival["good_week"])) * float(rival["rate"]))
 
 
+## Gold a day for standing at this place on the board. The last place pays nothing.
+static func stipend(rank: int) -> int:
+	return maxi(0, COUNT + 1 - rank) * int(Tables.economy("stipend_per_place"))
+
+
+## What one of them will pay for an Attribute Stone today.
+static func stone_price(root: int, day: int) -> int:
+	return DeterministicStream.derive(root, "RIVALS", 1000 + day).range_i(22, 38) * 10
+
+
 static func board(root: int, day: int, my_name: String, my_renown: int) -> Array[Dictionary]:
 	var rows: Array[Dictionary] = [{"name": my_name, "doctrine": "You", "line": "", "guild": "", "emblem": -1, "renown": my_renown, "you": true}]
 	for r: Dictionary in roster(root):

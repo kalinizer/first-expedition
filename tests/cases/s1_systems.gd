@@ -296,6 +296,20 @@ func _rivals_and_home() -> void:
 			grows = grows and RivalMasters.renown_on(r, d + 1) >= RivalMasters.renown_on(r, d)
 	check(grows, "nobody's renown ever falls")
 	same(var_to_str(account(101).rankings()), var_to_str(account(101).rankings()), "the same seed has the same rivals")
+	var t: GameSession = account(102)
+	calm(t)
+	t.citadel.gold = 1000
+	t.renown = 600
+	var paid: int = RivalMasters.stipend(RivalMasters.board(102, 2, "You", 600).filter(func(r: Dictionary) -> bool: return r["you"])[0]["rank"])
+	var owed: int = t.daily_upkeep()
+	t.wait_until_dawn()
+	same(t.citadel.gold, 1000 + paid - owed, "a place on the board pays every dawn")
+	check(paid > 0 and RivalMasters.stipend(25) == 0, "and the last place pays nothing")
+	t.decision = {}
+	t.citadel.stones = 2
+	var gold: int = t.citadel.gold
+	t.sell_stones(2)
+	check(t.citadel.gold == gold + 2 * t.stone_price() and not t.sell_stones(1)["ok"], "spare stones can be sold, once")
 	var skies: Dictionary = {}
 	var same_world: bool = true
 	for i: int in 60:

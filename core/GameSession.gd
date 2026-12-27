@@ -698,6 +698,28 @@ func rankings() -> Array[Dictionary]:
 	return RivalMasters.board(root, clock.day(), "You", renown)
 
 
+func my_rank() -> int:
+	for r: Dictionary in rankings():
+		if r["you"]:
+			return r["rank"]
+	return RivalMasters.COUNT + 1
+
+
+## Surplus stones go to another Master for gold. The price moves every day.
+func stone_price() -> int:
+	return RivalMasters.stone_price(root, clock.day())
+
+
+func sell_stones(count: int = 1) -> Dictionary:
+	if busy() != "":
+		return no(busy())
+	if count < 1 or citadel.stones < count:
+		return no("Not that many stones")
+	citadel.stones -= count
+	citadel.gold += count * stone_price()
+	return {"ok": true, "reason": "", "gold": count * stone_price()}
+
+
 # ------------------------------------------------------------------ the irreversible things
 
 func _panic_scale() -> float:
@@ -1539,6 +1561,7 @@ func _notice_potential(h: HeroData) -> void:
 
 
 func _dawn(rng: DeterministicStream) -> void:
+	citadel.gold += RivalMasters.stipend(my_rank())
 	var due: int = daily_upkeep()
 	if citadel.gold >= due:
 		citadel.gold -= due
