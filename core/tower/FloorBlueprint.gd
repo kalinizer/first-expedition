@@ -16,6 +16,7 @@ var boss_title: String = ""
 var boss_weak_point: String = ""     # a weapon kind
 var boss_affix: Dictionary = {}
 var reward: Dictionary = {}
+var patrol: bool = false
 
 
 func room_of(x: float) -> int:

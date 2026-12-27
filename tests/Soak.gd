@@ -1,6 +1,13 @@
 extends SceneTree
 ## Balance report, not a pass/fail test. Plays many accounts and prints how they went.
 ##   godot --headless --path . --script res://tests/Soak.gd -- [accounts] [difficulty] [from_seed]
+## "fresh" goes straight up the Tower whenever it has five people; "trained" patrols and drills first. "no orders" never touches the
+## fight, so the gap between the two is what the Master's orders are worth.
+
+const MODES: Array[Array] = [["fresh, no orders", false, false], ["fresh, orders", true, false],
+	["trained, no orders", false, true], ["trained, orders", true, true]]
+## Average squad level the trained bot waits for before trying each floor. The harder seeds need more.
+const READY_LEVEL: Dictionary = {"Standard": [0.0, 0.0, 3.0, 7.0], "Hardcore": [0.0, 0.0, 5.0, 11.0], "Unmeasurable": [0.0, 0.0, 5.0, 11.0]}
 
 
 func _initialize() -> void:
@@ -12,59 +19,87 @@ func _run() -> void:
 	var n: int = int(a[0]) if a.size() > 0 else 20
 	var diff: String = a[1] if a.size() > 1 else "Standard"
 	var from: int = int(a[2]) if a.size() > 2 else 1
-	var bot_script: GDScript = load("res://tests/Bot.gd")
-	var session_script: GDScript = load("res://core/GameSession.gd")
-	for mode: Array in [["first try, no orders", false, false], ["first try, orders", true, false], ["trained, no orders", false, true], ["trained, orders", true, true]]:
-		var stats: Dictionary = {}
-		var cleared: int = 0
-		var days: float = 0.0
-		var dead_all: int = 0
-		var promos: int = 0
-		var fused: int = 0
-		var awake: int = 0
-		var refusals: int = 0
+	for mode: Array in MODES:
+		var t: Dictionary = {}
 		for i: int in n:
-			var s: Object = session_script.create(from + i, diff)
-			var bot: Object = bot_script.new(s, mode[1])
-			bot.manage()
-			var tries: int = 0
-			while s.floors_cleared < 3 and tries < 25 and s.clock.day() < 30:
-				bot.manage()
-				var f: int = s.floors_cleared + 1
-				if mode[2] and bot.average_level() < [0, 0, 3, 7][f] and s.floors_cleared >= 1:
-					# Patrol one floor below and rest until ready
-					var p: Dictionary = bot.go(s.floors_cleared)
-					bot.manage()
-					s.wait_until_dawn()
-					tries += 1
-					if p.is_empty():
-						s.wait_until_dawn()
-					continue
-				var r: Dictionary = bot.go(f)
-				tries += 1
-				if not r.is_empty():
-					var k: Dictionary = stats.get_or_add(f, {"n": 0, "clear": 0, "wipe": 0, "evac": 0, "dead": 0, "sec": 0.0, "hurt": 0})
-					k["n"] += 1
-					k["sec"] += r["seconds"]
-					k["dead"] += r["dead"].size()
-					k["hurt"] += r["injured"].size()
-					k[{"clear": "clear", "wipe": "wipe", "evacuated": "evac"}[r["outcome"]]] += 1
-					for e: Dictionary in r["timeline"]:
-						fused += int(e["kind"] == "fusion")
-						awake += int(e["kind"] == "awaken")
-						refusals += int(e["kind"] == "refusal")
-				bot.manage()
-				s.wait_until_dawn()
-				for h: Object in s.heroes.duplicate():
-					if s.start_promotion(h.hero_id)["ok"]:
-						promos += 1
-						s.conclude_promotion()
-						break
-			cleared += int(s.floors_cleared >= 3)
-			days += s.clock.day()
-			dead_all += s.memorial.fallen.size()
-		print("== %s, %s: %d of %d accounts cleared Floor 3, %.1f days, %.1f dead each, %d promotions tried, %d fusions, %d engravings, %d refusals" % [diff, mode[0], cleared, n, days / n, float(dead_all) / n, promos, fused, awake, refusals])
-		for f: int in stats:
-			var k: Dictionary = stats[f]
-			print("   Floor %d: %3d runs  clear %3d%%  wipe %3d%%  evac %3d%%  dead/run %.2f  hurt/run %.2f  %.0f s" % [f, k["n"], 100 * k["clear"] / k["n"], 100 * k["wipe"] / k["n"], 100 * k["evac"] / k["n"], float(k["dead"]) / k["n"], float(k["hurt"]) / k["n"], k["sec"] / k["n"]])
+			_play(from + i, diff, mode, t)
+		_print(diff, mode[0], n, t)
+		print("JSON ", JSON.stringify({"mode": mode[0], "n": n, "t": t}))
 	quit()
+
+
+func _add(t: Dictionary, key: String, v: float = 1.0) -> void:
+	t[key] = float(t.get(key, 0.0)) + v
+
+
+func _play(seed_value: int, diff: String, mode: Array, t: Dictionary) -> void:
+	var s: Object = load("res://core/GameSession.gd").create(seed_value, diff)
+	var bot: Object = load("res://tests/Bot.gd").new(s, mode[1])
+	var tries: int = 0
+	var tried: Dictionary = {}
+	var broke_at: int = -1
+	var fused: bool = false
+	bot.manage()
+	while s.floors_cleared < 3 and tries < 30:
+		bot.manage()
+		if broke_at >= 0 and s.heroes.size() >= 5:
+			_add(t, "rebuilds")
+			_add(t, "rebuild_days", s.clock.day() - broke_at)
+			broke_at = -1
+		var f: int = s.floors_cleared + 1
+		tries += 1
+		var weak: bool = s.heroes.size() < 5
+		var patrol: bool = f > 1 and (weak or (mode[2] and bot.average_level() < READY_LEVEL[diff][f]))
+		var r: Dictionary = bot.go((1 if weak or bot.average_level() < 3.0 else f - 1) if patrol else f)
+		if not r.is_empty():
+			var p: String = "p" if patrol else "f%d" % f
+			var win: bool = r["outcome"] == "clear"
+			_add(t, p + "_n")
+			_add(t, p + "_" + str(r["outcome"]))
+			_add(t, p + "_dead", r["dead"].size())
+			_add(t, p + "_hurt", r["injured"].size())
+			if win:
+				_add(t, p + "_win_s", r["seconds"])
+			if not patrol and not tried.has(f):
+				tried[f] = true
+				_add(t, p + "_first_n")
+				_add(t, p + "_first_clear", float(win))
+				_add(t, p + "_first_dead", r["dead"].size())
+			for e: Dictionary in r["timeline"]:
+				match e["kind"]:
+					"refusal":
+						_add(t, "refuse " + str(e["tag"]))
+					"fusion", "awaken", "panic", "shatter", "ambush", "guard":
+						_add(t, e["kind"])
+						fused = fused or e["kind"] == "fusion"
+		if s.heroes.size() < 5 and broke_at < 0:
+			broke_at = s.clock.day()
+		bot.manage()
+		s.wait_until_dawn()
+		for h: Object in s.heroes.duplicate():
+			var g: float = load("res://core/citadel/PromotionEngine.gd").grit(h)
+			if g >= 0.55 and s.start_promotion(h.hero_id)["ok"]:
+				_add(t, "promo_n")
+				_add(t, "promo_ok", float(s.trial["success"]))
+				s.conclude_promotion()
+				break
+	for h: Object in s.heroes:
+		fused = fused or not h.fused_skills.is_empty()
+	_add(t, "cleared", float(s.floors_cleared >= 3))
+	_add(t, "cleared_fused", float(s.floors_cleared >= 3 and fused))
+	_add(t, "stuck", float(s.floors_cleared < 3 and s.heroes.is_empty()))
+	_add(t, "days", s.clock.day())
+	_add(t, "fallen", s.memorial.fallen.size())
+
+
+func _print(diff: String, mode: String, n: int, t: Dictionary) -> void:
+	print("== %s, %s: %d of %d accounts cleared Floor 3, %.1f days, %.1f dead each" % [
+		diff, mode, int(t.get("cleared", 0)), n, float(t["days"]) / n, float(t["fallen"]) / n])
+	for f: String in ["f1", "f2", "f3", "p"]:
+		var k: float = float(t.get(f + "_n", 0.0))
+		if k > 0.0:
+			var w: float = float(t.get(f + "_clear", 0.0))
+			print("   %s  runs %d  clear %d%%  wipe %d%%  evacuated %d%%  dead/run %.2f  hurt/run %.2f  %.0f s a win" % [
+				{"f1": "Floor 1", "f2": "Floor 2", "f3": "Floor 3", "p": "Patrols"}[f], int(k), roundi(100.0 * w / k),
+				roundi(100.0 * float(t.get(f + "_wipe", 0.0)) / k), roundi(100.0 * float(t.get(f + "_evacuated", 0.0)) / k),
+				float(t.get(f + "_dead", 0.0)) / k, float(t.get(f + "_hurt", 0.0)) / k, float(t.get(f + "_win_s", 0.0)) / maxf(w, 1.0)])

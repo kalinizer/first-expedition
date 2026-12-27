@@ -4,11 +4,11 @@
   "stat_base": [[6, 10], [10, 14], [15, 20], [22, 28]],
   "stat_growth_per_level": 0.55,
   "weapons": {
-    "sword": {"skill": "basic_swordsmanship", "stat": "strength",     "atk": 7,  "interval": 1.35, "range": 1.5, "style": "melee",  "anim": "weapon_swing", "shield": true},
-    "spear": {"skill": "basic_spear",         "stat": "strength",     "atk": 8,  "interval": 1.60, "range": 2.3, "style": "melee",  "anim": "attack"},
-    "axe":   {"skill": "basic_axe",           "stat": "strength",     "atk": 12, "interval": 2.00, "range": 1.6, "style": "melee",  "anim": "weapon_swing"},
-    "bow":   {"skill": "basic_archery",       "stat": "dexterity",    "atk": 7,  "interval": 1.70, "range": 8.0, "style": "ranged", "anim": "attack"},
-    "staff": {"skill": "lower_fire_magic",    "stat": "intelligence", "atk": 8,  "interval": 2.40, "range": 6.5, "style": "magic",  "anim": "attack"}
+    "sword": {"skill": "basic_swordsmanship", "stat": "strength",     "atk": 7,  "interval": 1.60, "range": 1.5, "style": "melee",  "anim": "weapon_swing", "shield": true},
+    "spear": {"skill": "basic_spear",         "stat": "strength",     "atk": 8,  "interval": 1.90, "range": 2.3, "style": "melee",  "anim": "attack"},
+    "axe":   {"skill": "basic_axe",           "stat": "strength",     "atk": 12, "interval": 2.35, "range": 1.6, "style": "melee",  "anim": "weapon_swing"},
+    "bow":   {"skill": "basic_archery",       "stat": "dexterity",    "atk": 7,  "interval": 2.00, "range": 8.0, "style": "ranged", "anim": "attack"},
+    "staff": {"skill": "lower_fire_magic",    "stat": "intelligence", "atk": 8,  "interval": 2.80, "range": 6.5, "style": "magic",  "anim": "attack"}
   },
   "class_by_weapon": {"sword": "Warrior", "spear": "Lancer", "axe": "Berserker", "bow": "Archer", "staff": "Mage"},
   "class_skill_level": 4,

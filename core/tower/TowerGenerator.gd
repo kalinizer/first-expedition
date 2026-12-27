@@ -7,8 +7,9 @@ static func top_floor() -> int:
 	return (Tables.table("floors_1_20")["floors"] as Dictionary).size()
 
 
-## Returns null above the floors that exist.
-static func blueprint(root: int, floor_num: int, difficulty: String) -> FloorBlueprint:
+## Returns null above the floors that exist. A patrol of a cleared floor meets one wave fewer, so three
+## rookies can earn their way back after a disaster. Boss floors have no lighter version.
+static func blueprint(root: int, floor_num: int, difficulty: String, patrol: bool = false) -> FloorBlueprint:
 	var t: Dictionary = Tables.table("floors_1_20")
 	if not t["floors"].has(str(floor_num)):
 		return null
@@ -41,6 +42,9 @@ static func blueprint(root: int, floor_num: int, difficulty: String) -> FloorBlu
 			for n: int in int(pair[1]):
 				wave["units"].append({"kind": pair[0], "at": _place(b, wave["side"], pair[0], rng)})
 		b.enemy_squad_definitions.append(wave)
+	if patrol and b.mission_mode != "Boss":
+		b.enemy_squad_definitions.pop_back()
+	b.patrol = patrol
 	if b.mission_mode == "Boss":
 		var titles: Dictionary = t["boss_titles"]
 		b.boss_title = "%s %s" % [rng.pick(titles["last"]), rng.pick(titles["first"])]

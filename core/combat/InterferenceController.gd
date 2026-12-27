@@ -2,7 +2,7 @@ class_name InterferenceController extends RefCounted
 ## Command Energy and the four things it buys. Costs come straight from the design document.
 
 const MAX_CE: float = 100.0
-const REGEN: float = 1.6              # per second of real time, paused during slow-mo
+const REGEN: float = 2.4              # per second of real time, paused during slow-mo
 const ARROW_COST: float = 25.0
 const FLARE_COST: float = 40.0
 const FLARE_COOLDOWN: float = 15.0
