@@ -23,22 +23,22 @@ func fight() -> Dictionary:
 
 
 func _command(sim: CombatSimulator) -> void:
-	var squad: Array[CombatUnit] = sim.living(0)
-	if squad.is_empty() or sim.ctl.evac_called:
+	var people: Array[CombatUnit] = sim.living(0)
+	if people.is_empty() or sim.ctl.evac_called:
 		return
 	var panicked: int = 0
 	var worst: float = 1.0
 	var middle: Vector2 = Vector2.ZERO
-	for u: CombatUnit in squad:
+	for u: CombatUnit in people:
 		panicked += int(u.panic > 0.0)
 		worst = minf(worst, u.ratio())
-		middle += u.pos / squad.size()
+		middle += u.pos / people.size()
 	var foes: Array[CombatUnit] = sim.living(1)
 	var threat: float = 0.0
 	for m: CombatUnit in foes:
 		threat += m.ratio() * float(MonsterFactory.row(m.kind)["threat"])
 	var strength: float = 0.0
-	for u: CombatUnit in squad:
+	for u: CombatUnit in people:
 		strength += u.ratio()
 	if evacuates and sim.ctl.ce >= 80.0 and strength < 1.5 and threat > strength * 1.6:
 		s.emergency_evacuate()
@@ -46,7 +46,7 @@ func _command(sim: CombatSimulator) -> void:
 	for t: Dictionary in sim.telegraphs:
 		if float(t["left"]) > float(t["total"]) - 0.35 or float(t["left"]) < 0.5:
 			continue
-		for u: CombatUnit in squad:
+		for u: CombatUnit in people:
 			if sim._inside(t, u.pos) and u.dodge_left <= 0.0 and u.panic <= 0.0 and sim.ctl.ce >= 25.0:
 				var away: Vector2 = (u.pos - (t["at"] as Vector2)).normalized() if t["shape"] == "circle" else (t["dir"] as Vector2).orthogonal()
 				s.issue_tactical_arrow(u.pos, u.pos + (away if away != Vector2.ZERO else Vector2.LEFT) * 4.2)
@@ -85,6 +85,28 @@ func manage() -> void:
 			smiths += 1
 		elif not s.assign_hero_to_station(h.hero_id, "yard")["ok"]:
 			s.assign_hero_to_station(h.hero_id, "barracks")
+	_forge()
+
+
+## One new weapon a visit, for whoever carries the plainest one, with a middling strike.
+func _forge() -> void:
+	if s.heroes.size() < 5 or s.citadel.gold < 1500 or s.citadel.scrap < 2:
+		return
+	var who: HeroData = null
+	for h: HeroData in s.heroes:
+		if who == null or float(h.weapon["quality"]) < float(who.weapon["quality"]):
+			who = h
+	if s.best_smith() == null:
+		var hand: HeroData = null
+		for h: HeroData in s.heroes:
+			if h.persistent_injuries.is_empty() and (hand == null or int(h.artisan_aptitudes["blacksmithing"]) > int(hand.artisan_aptitudes["blacksmithing"])):
+				hand = h
+		if hand == null or not s.assign_hero_to_station(hand.hero_id, "smithy")["ok"]:
+			return
+	if s.forge_weapon(who.weapon["kind"], 0.6)["ok"]:
+		var i: int = s.citadel.armory.size() - 1
+		if float(s.citadel.armory[i]["quality"]) > float(who.weapon["quality"]):
+			s.equip(who.hero_id, i)
 
 
 func _worn() -> bool:

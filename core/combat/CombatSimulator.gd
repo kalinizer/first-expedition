@@ -151,8 +151,10 @@ func issue_tactical_arrow(from: Vector2, to: Vector2) -> Dictionary:
 		if n != null:
 			called.append(n)
 	var out: Dictionary = {"ok": true, "reason": "", "obeyed": [], "refused": {}}
-	var danger: float = maxf(0.0, danger_at(goal) - _leader_calm())
+	var there: float = maxf(0.0, danger_at(goal) - _leader_calm())
 	for u: CombatUnit in called:
+		# Nobody argues about being sent somewhere safer than where they stand
+		var danger: float = there if there > danger_at(u.pos) else there * 0.3
 		var tag: String = Psyche.PANICKED if u.panic > 0.0 else Psyche.judge_order(
 			u.hero, u.fear, danger, _ally_in_need(u, goal, false), _ally_in_need(u, goal, true))
 		if tag == "":
@@ -344,7 +346,7 @@ func _tick_mind(u: CombatUnit, dt: float, calm: float) -> void:
 	u.special_cd["nerve"] = 1.0
 	if u.fear > 45.0:
 		_practise(u, "focus", 3)      # holding while afraid is how composure is trained
-	if u.fear > 60.0 and rng.chance((u.fear - 52.0) / 130.0):
+	if u.fear > 64.0 and rng.chance((u.fear - 58.0) / 140.0):
 		u.panic = rng.range_f(2.4, 4.2)
 		u.flees = h.has_trait("Timid") or rng.chance(0.4)
 		u.windup = -1.0
@@ -392,7 +394,8 @@ func _think_hero(u: CombatUnit, dt: float) -> void:
 	var t: CombatUnit = _choose_for_hero(u, foes)
 	u.target = t.uid
 	var gap: float = u.pos.distance_to(t.pos) - t.radius
-	if u.style != "melee" and gap < 2.4 and u.cooldown > 0.35:
+	# Step back from a blade, but only while there is time to: otherwise a chase never ends
+	if u.style != "melee" and gap < 2.4 and u.cooldown > u.interval * 0.55:
 		_walk(u, u.pos + (u.pos - t.pos).normalized() * 2.0, dt, 0.9)
 		return
 	if gap <= u.reach and bp.room_of(u.pos.x) == bp.room_of(t.pos.x) or (u.style != "melee" and gap <= u.reach):
@@ -497,8 +500,8 @@ func _think_monster(u: CombatUnit, dt: float) -> void:
 		elif u.state_time > 0.45 or not u.state in ["attack", "weapon_swing", "hit"]:
 			u.set_state("idle")
 		return
-	if u.style != "melee" and gap > 13.0:
-		u.set_state("idle")
+	if u.style != "melee" and bp.room_of(u.pos.x) != bp.room_of(best.pos.x):
+		u.set_state("idle")              # archers keep behind their wall until someone comes through it
 		return
 	_walk(u, best.pos, dt, 1.0)
 
@@ -565,7 +568,7 @@ func _telegraph(t: Dictionary, foes: Array[CombatUnit]) -> void:
 	for u: CombatUnit in foes:
 		if not _inside(t, u.pos) or u.panic > 0.0:
 			continue
-		var p: float = 0.28 + u.hero.composure * 0.0035 + u.hero.skill_level("combat_instinct") * 0.03 - u.fear * 0.003
+		var p: float = 0.10 + u.hero.composure * 0.0030 + u.hero.skill_level("combat_instinct") * 0.03 - u.fear * 0.003
 		if not rng.chance(p):
 			continue
 		var out: Vector2
@@ -890,7 +893,7 @@ func _tick_portal(dt: float) -> void:
 		return
 	for u: CombatUnit in living(0):
 		for d: Dictionary in drops:
-			if not d["taken"] and u.pos.distance_to(d["at"]) < 1.3:
+			if not d["taken"] and u.pos.distance_to(d["at"]) < 2.2:
 				d["taken"] = true
 				events.append({"t": "pickup", "uid": u.uid})
 		if u.pos.distance_to(ctl.portal) < 0.8:
@@ -933,7 +936,7 @@ func to_dict() -> Dictionary:
 		"floor": bp.floor_number, "rng": rng.state, "ctl": ctl.to_dict(), "units": list, "shots": shots.duplicate(true),
 		"telegraphs": telegraphs.duplicate(true), "drops": drops.duplicate(true), "time": time, "ticks": ticks, "next_uid": next_uid,
 		"next_wave": next_wave, "quiet": quiet, "reinforce_in": reinforce_in, "outcome": outcome, "timeline": timeline.duplicate(true),
-		"grief": grief,
+		"grief": grief, "patrol": bp.patrol,
 	}
 
 
