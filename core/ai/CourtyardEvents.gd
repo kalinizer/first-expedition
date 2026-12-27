@@ -69,7 +69,7 @@ static func _find(id: String, s: GameSession, rng: DeterministicStream) -> Dicti
 					return _event(h)
 		"breakthrough":
 			for h: HeroData in people:
-				if h.station == "yard" and h.stress > 35.0 and h.persistent_injuries.is_empty():
+				if h.station == "yard" and h.stress > 24.0 and h.persistent_injuries.is_empty():
 					return _event(h, null, {"skill": SkillFusionGraph.skill_name(h.main_skill())})
 		"fairy_alert":
 			if s.citadel.rations < s.heroes.size() * 3.0:

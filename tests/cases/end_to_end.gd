@@ -75,14 +75,14 @@ func _play(g: Node, seed_value: int) -> Dictionary:
 		g.summon("normal")
 	diary.append("Day %d: %s arrive" % [s.clock.day(), ", ".join(s.heroes.map(func(h: HeroData) -> String: return h.given_name()))])
 	_labour(g, s)
-	g.wait_until_dawn()
+	_dawn(g, s)
 	var guard: int = 0
 	while s.floors_cleared < 3 and guard < 14:
 		guard += 1
 		var ready: bool = s.floors_cleared < 2 or bot.average_level() >= 7.0
 		var r: Dictionary = _climb(g, s, bot, s.floors_cleared + 1 if ready else s.floors_cleared)
 		if r.is_empty():
-			g.wait_until_dawn()
+			_dawn(g, s)
 			continue
 		out["deaths"] += (r["dead"] as Array).size()
 		out["injuries"] += (r["injured"] as Dictionary).size()
@@ -91,7 +91,7 @@ func _play(g: Node, seed_value: int) -> Dictionary:
 		while s.beds_left() > 1 and s.citadel.gold >= 1500:
 			g.summon("normal")
 		_labour(g, s)
-		g.wait_until_dawn()
+		_dawn(g, s)
 	out["missing"] = "Floor 3" if s.floors_cleared < 3 else "a death" if int(out["deaths"]) == 0 else "an injury" if int(out["injuries"]) == 0 else "a relic" if s.memorial.relics.is_empty() else ""
 	if out["missing"] != "":
 		return out
@@ -103,7 +103,7 @@ func _play(g: Node, seed_value: int) -> Dictionary:
 		if candidate != null:
 			break
 		_labour(g, s)
-		g.wait_until_dawn()
+		_dawn(g, s)
 	if candidate == null or s.heroes.size() < 3:
 		out["missing"] = "someone ready for the Chamber" if candidate == null else "enough people left"
 		return out
@@ -115,9 +115,15 @@ func _play(g: Node, seed_value: int) -> Dictionary:
 	var fodder: HeroData = s.heroes[1]
 	g.commit_synthesis(host.hero_id, fodder.hero_id)
 	diary.append("Day %d: %s is used up for %s" % [s.clock.day(), fodder.given_name(), host.given_name()])
-	g.wait_until_dawn()
+	_dawn(g, s)
 	diary.append("Day %d: %d people left, panic %d" % [s.clock.day(), s.heroes.size(), roundi(s.citadel.lobby_panic)])
 	return out
+
+
+## Dawn may bring a choice of its own, and nothing moves until it is answered.
+func _dawn(g: Node, s: GameSession) -> void:
+	g.wait_until_dawn()
+	_decide(g, s)
 
 
 func _labour(g: Node, s: GameSession) -> void:

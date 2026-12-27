@@ -320,11 +320,11 @@ func _mornings() -> void:
 		if i % 13 == 0:
 			for k: int in 2:
 				s.summon("normal")
-		for t: Dictionary in s.bonds.ties:
-			t["settled"] = i % 2 == 0
 		s.heroes[1].station = "yard"
 		for day: int in 7:
-			s.heroes[1].stress = 45.0
+			s.heroes[1].stress = 70.0
+			for t: Dictionary in s.bonds.ties:
+				t["settled"] = i % 2 == 0
 			s.wait_until_dawn()
 			if s.decision.is_empty():
 				continue
