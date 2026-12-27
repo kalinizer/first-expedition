@@ -1,0 +1,98 @@
+{
+ "doctrines": {
+  "P2W Tyrant": {
+   "line": "Buys what others raise.",
+   "base": [
+    900,
+    2600
+   ],
+   "rate": [
+    34,
+    60
+   ],
+   "shape": 0.92
+  },
+  "Synthesis Grinder": {
+   "line": "One very strong hero, and nobody left to talk to.",
+   "base": [
+    300,
+    1200
+   ],
+   "rate": [
+    40,
+    75
+   ],
+   "shape": 0.78
+  },
+  "One-star Purist": {
+   "line": "Never pulled above one star on purpose.",
+   "base": [
+    60,
+    420
+   ],
+   "rate": [
+    14,
+    34
+   ],
+   "shape": 1.1
+  },
+  "Tactician": {
+   "line": "Loses nobody, and will tell you so.",
+   "base": [
+    150,
+    900
+   ],
+   "rate": [
+    22,
+    44
+   ],
+   "shape": 1.0
+  }
+ },
+ "first": [
+  "Grey",
+  "Lucky",
+  "Saint",
+  "Old",
+  "Zero",
+  "Quiet",
+  "Iron",
+  "Paper",
+  "Royal",
+  "Half",
+  "Night",
+  "Sunday",
+  "Glass",
+  "North",
+  "Second",
+  "Honest"
+ ],
+ "last": [
+  "Magpie",
+  "Ledger",
+  "Hammer",
+  "Orchid",
+  "Bishop",
+  "Kettle",
+  "Wolf",
+  "Tenant",
+  "Clerk",
+  "Comet",
+  "Butcher",
+  "Lantern",
+  "Tax",
+  "Heron",
+  "Anvil",
+  "Prince"
+ ],
+ "guilds": [
+  "",
+  "",
+  "",
+  "Unity",
+  "Unity",
+  "Low Tide",
+  "Nine Doors",
+  "Red Table"
+ ]
+}

@@ -5,6 +5,7 @@ class_name GameSession extends RefCounted
 ## Commands return {ok: bool, reason: String, ...}. reason is ready to show to the player.
 
 const RAID_HOURS: int = 3
+const DIG_SLOTS: int = 3
 const OK: Dictionary = {"ok": true, "reason": ""}
 const LOG_LIMIT: int = 80
 
@@ -28,10 +29,14 @@ var raid_start: Dictionary = {}           # what the squad looked like on the wa
 var report: Dictionary = {}               # the last debrief, until it has been read
 var decision: Dictionary = {}             # the choice waiting for the Master
 var trial: Dictionary = {}                # a finished Promotion trial not yet watched
+var ruins: Dictionary = {}                # ruin id -> {state, labour, uses, rested_until}
+var mock: Dictionary = {}                 # a practice fight: {side, people: [hero rows as they walked in]}
+var last_mock_day: int = 0
 
 # Rebuilt from the seed, never saved
 var atlas: Array[DimensionData] = []
 var worlds: Dictionary = {}
+var home: Dictionary = {}                 # see HomeWorld.gd
 
 
 static func create(seed_value: int, diff: String) -> GameSession:
@@ -47,6 +52,8 @@ func _build_atlas() -> void:
 	atlas = MultiverseGenerator.generate(root)
 	for w: DimensionData in atlas:
 		worlds[w.dimension_id] = w
+	home = HomeWorld.generate(root, worlds)
+	worlds[home["dimension"]] = home["world"]     # a world like the others, but never in the banner
 
 
 func world_of(h: HeroData) -> DimensionData:
@@ -91,11 +98,16 @@ func busy() -> String:
 # ------------------------------------------------------------------ people
 
 func beds_left() -> int:
-	return CitadelState.housing_cap() - heroes.size()
+	return citadel.housing_cap() - heroes.size()
 
 
 func overcrowded() -> bool:
-	return heroes.size() > CitadelState.housing_cap()
+	return heroes.size() > citadel.housing_cap()
+
+
+func summon_cost(banner: String) -> int:
+	var off: float = Tables.economy("plaza_discount") * (citadel.level("plaza") - 1)
+	return roundi(float(Tables.table("banners")[banner]["cost"]) * (1.0 - off))
 
 
 func can_summon(banner: String) -> String:
@@ -104,8 +116,8 @@ func can_summon(banner: String) -> String:
 	var b: Dictionary = Tables.table("banners")[banner]
 	if overcrowded():
 		return "Someone is sleeping on the floor. Make room first"
-	if int(citadel.get(b["currency"])) < int(b["cost"]):
-		return "Needs %d %s" % [int(b["cost"]), str(b["currency"]).capitalize()]
+	if int(citadel.get(b["currency"])) < summon_cost(banner):
+		return "Needs %d %s" % [summon_cost(banner), str(b["currency"]).capitalize()]
 	return ""
 
 
@@ -114,7 +126,7 @@ func summon(banner: String) -> Dictionary:
 	if why != "":
 		return no(why)
 	var b: Dictionary = Tables.table("banners")[banner]
-	citadel.set(b["currency"], int(citadel.get(b["currency"])) - int(b["cost"]))
+	citadel.set(b["currency"], int(citadel.get(b["currency"])) - summon_cost(banner))
 	var index: int = int(cursors.get("HERO", 0)) + 1
 	cursors["HERO"] = index
 	var h: HeroData = MoebiusSummoner.summon(root, difficulty, banner, index, atlas, taken_names)
@@ -126,8 +138,8 @@ func levy_available() -> bool:
 	var ready: int = 0
 	for h: HeroData in heroes:
 		ready += int(h.combat_ready() and Psyche.refuses_deployment(h) == "")
-	return busy() == "" and ready < 3 and heroes.size() < CitadelState.housing_cap() \
-		and citadel.gold < int(Tables.table("banners")["normal"]["cost"])
+	return busy() == "" and ready < 3 and heroes.size() < citadel.housing_cap() \
+		and citadel.gold < summon_cost("normal")
 
 
 func emergency_levy() -> Dictionary:
@@ -142,6 +154,9 @@ func emergency_levy() -> Dictionary:
 
 func _welcome(h: HeroData) -> void:
 	heroes.append(h)
+	if citadel.level("plaza") >= 2:
+		h.taste_known = true
+		h.trait_known = true
 	EventBus.hero_summoned.emit(h)
 	bonds.on_arrival(h, heroes, worlds)
 	if overcrowded():
@@ -174,9 +189,15 @@ func assign_hero_to_station(id: String, station: String) -> Dictionary:
 	if h == null:
 		return no("They are gone")
 	var places: Dictionary = {"barracks": 99, "yard": citadel.slots("yard"), "smithy": citadel.slots("smithy"),
-		"mess": citadel.slots("mess"), "infirmary": 3}
+		"mess": citadel.slots("mess"), "infirmary": 3,
+		"workshop": citadel.slots("workshop"), "altar": citadel.slots("altar"), "tactics": citadel.slots("tactics"),
+		"arena": citadel.slots("arena"), "dig": DIG_SLOTS}
 	if not places.has(station):
 		return no("Nobody works there")
+	if station == "dig" and _dig_site() == "":
+		return no("Nothing is being dug up. Choose a ruin first")
+	if citadel.levels.has(station) and not citadel.built(station):
+		return no("The %s is not built yet" % CitadelState.rows()[station]["name"])
 	if h.station == station:
 		return OK
 	var there: int = 0
@@ -185,7 +206,8 @@ func assign_hero_to_station(id: String, station: String) -> Dictionary:
 	if there >= int(places[station]):
 		return no("No room left there")
 	h.station = station
-	h.activity = {"barracks": "Rest", "yard": "Train", "smithy": "Craft", "mess": "Cook", "infirmary": "Heal"}[station]
+	h.activity = {"barracks": "Rest", "yard": "Train", "smithy": "Craft", "mess": "Cook", "infirmary": "Heal",
+		"workshop": "Build", "altar": "Compose", "dig": "Dig", "tactics": "Study", "arena": "Spar"}[station]
 	return OK
 
 
@@ -194,12 +216,16 @@ func assign_hero_to_station(id: String, station: String) -> Dictionary:
 func upgrade_facility(station: String) -> Dictionary:
 	if busy() != "":
 		return no(busy())
+	if not CitadelState.rows().has(station):
+		return no("There is no such building")
 	var cost: int = citadel.upgrade_cost(station)
 	if cost < 0:
 		return no("Nothing more to build here yet")
 	if not citadel.upgrade(station):
 		return no("Needs %d Gold" % cost)
-	say("%s raised to level %d." % [CitadelState.rows()[station]["name"], citadel.level(station)], "good")
+	memorial.extra_slots = 5 * (citadel.level("memorial") - 1)
+	say(("The %s is built." % CitadelState.rows()[station]["name"]) if citadel.level(station) == 1 else
+		"%s raised to level %d." % [CitadelState.rows()[station]["name"], citadel.level(station)], "good")
 	return OK
 
 
@@ -230,7 +256,7 @@ func forge_weapon(kind: String, heat: float) -> Dictionary:
 	citadel.gold -= int(Tables.economy("forge_gold"))
 	citadel.scrap -= int(Tables.economy("forge_scrap"))
 	var smith: HeroData = best_smith()
-	var w: Dictionary = ForgeEngine.forge(kind, smith, clampf(heat, 0.0, 1.0), citadel.power("smithy"), _next_stream("FORGE"))
+	var w: Dictionary = ForgeEngine.forge(kind, smith, clampf(heat, 0.0, 1.0), citadel.power("smithy"), _next_stream("FORGE"), citadel.blueprints.has(kind))
 	citadel.armory.append(w)
 	smith.fatigue = minf(100.0, smith.fatigue + 12.0)
 	return {"ok": true, "reason": "", "weapon": w}
@@ -256,7 +282,7 @@ func _hand_over(h: HeroData, w: Dictionary) -> void:
 	h.weapon = w
 	h.visual["main"] = "main_" + str(w["look"])
 	var shield: bool = bool(h.weapon_row().get("shield", false))
-	h.visual["off"] = ("off_kite" if h.star_rank >= 2 else "off_round") if shield else ""
+	h.visual["off"] = str(w.get("off", "off_kite" if h.star_rank >= 2 else "off_round")) if shield else ""
 
 
 func repair(id: String) -> Dictionary:
@@ -301,6 +327,375 @@ func treat(id: String, method: String) -> Dictionary:
 			h.braced.append(i)
 			return OK
 	return no("A brace only helps a broken limb")
+
+
+# ------------------------------------------------------------------ gifts
+
+## Every gift, with why it cannot be bought now in "locked" ("" when it can).
+func gift_catalog() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for g: Dictionary in GiftEngine.table()["gifts"]:
+		var row: Dictionary = g.duplicate()
+		row["locked"] = "" if citadel.level("gifts") >= int(g["pavilion"]) else \
+			"Needs the Gifting Pavilion" if int(g["pavilion"]) == 1 else "Needs the Gifting Pavilion, level %d" % int(g["pavilion"])
+		out.append(row)
+	return out
+
+
+func give_gift(hero_id: String, gift_id: String) -> Dictionary:
+	if busy() != "":
+		return no(busy())
+	var h: HeroData = hero(hero_id)
+	var g: Dictionary = {}
+	for row: Dictionary in gift_catalog():
+		if row["id"] == gift_id:
+			g = row
+	if h == null or g.is_empty():
+		return no("Choose a person and a gift")
+	if g["locked"] != "":
+		return no(g["locked"])
+	if h.last_gift_day == clock.day():
+		return no("One gift a day. More than that looks like a bribe")
+	if int(citadel.get(g["currency"])) < int(g["cost"]):
+		return no("Needs %d %s" % [int(g["cost"]), str(g["currency"]).capitalize()])
+	citadel.set(g["currency"], int(citadel.get(g["currency"])) - int(g["cost"]))
+	var r: Dictionary = GiftEngine.give(h, g, clock.day(), _next_stream("GIFT"))
+	say(r["line"], "good" if r["reaction"] == "loved" else "plain")
+	r["ok"] = true
+	r["reason"] = ""
+	return r
+
+
+# ------------------------------------------------------------------ stones, wood and glass
+
+## Whoever stands at the Composition Altar, or null.
+func alchemist() -> HeroData:
+	return _at_post("altar", "alchemy")
+
+
+func _at_post(station: String, aptitude: String) -> HeroData:
+	var best: HeroData = null
+	for h: HeroData in heroes:
+		if h.station == station and (best == null or int(h.artisan_aptitudes[aptitude]) > int(best.artisan_aptitudes[aptitude])):
+			best = h
+	return best
+
+
+func composition_chance() -> float:
+	return CompositionEngine.chance(alchemist(), citadel.level("altar"))
+
+
+func can_compose() -> String:
+	if busy() != "":
+		return busy()
+	if not citadel.built("altar"):
+		return "The Composition Altar is not built yet"
+	for e: String in CompositionEngine.ELEMENTS:
+		if int(citadel.elements[e]) < 1:
+			return "Needs one Lower %s Stone" % e.capitalize()
+	return ""
+
+
+## One of each goes in whether or not it works.
+func compose_stone() -> Dictionary:
+	if can_compose() != "":
+		return no(can_compose())
+	var p: float = composition_chance()
+	for e: String in CompositionEngine.ELEMENTS:
+		citadel.elements[e] = int(citadel.elements[e]) - 1
+	var worked: bool = _next_stream("COMPOSE").chance(p)
+	citadel.stones += int(worked)
+	say("The stones took. One Attribute Stone." if worked else "The stones went grey and fell apart.", "good" if worked else "bad")
+	return {"ok": true, "reason": "", "success": worked, "chance": p}
+
+
+## Workshop goods, each with "locked" and who would make it in "maker".
+func workshop_catalog() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for i: Dictionary in Tables.table("workshop")["items"]:
+		var row: Dictionary = i.duplicate()
+		var hand: HeroData = _at_post("workshop", i["skill"])
+		row["maker"] = hand.given_name() if hand != null else ""
+		row["count"] = int(citadel.stock.get(i["id"], 0))
+		row["locked"] = "The workshop is not built yet" if not citadel.built("workshop") else "Put someone in the workshop first" if hand == null else \
+			"Needs %d Gold" % int(i["gold"]) if citadel.gold < int(i["gold"]) else \
+			"Needs %d Scrap" % int(i["scrap"]) if citadel.scrap < int(i["scrap"]) else ""
+		out.append(row)
+	return out
+
+
+## A good pair of hands makes a better bow, and now and then a second potion from the same pot.
+func craft_item(id: String) -> Dictionary:
+	if busy() != "":
+		return no(busy())
+	for i: Dictionary in workshop_catalog():
+		if i["id"] != id:
+			continue
+		if i["locked"] != "":
+			return no(i["locked"])
+		citadel.gold -= int(i["gold"])
+		citadel.scrap -= int(i["scrap"])
+		var hand: HeroData = _at_post("workshop", i["skill"])
+		var rng: DeterministicStream = _next_stream("CRAFT")
+		var skill: float = float(hand.artisan_aptitudes[i["skill"]]) / 100.0
+		hand.fatigue = minf(100.0, hand.fatigue + 8.0)
+		_learn_trade(hand, i["skill"], 4)
+		if i["makes"] == "stock":
+			var made: int = 1 + int(rng.chance(skill * 0.3 * citadel.power("workshop")))
+			citadel.stock[id] = int(citadel.stock.get(id, 0)) + made
+			return {"ok": true, "reason": "", "item": id, "count": made, "weapon": {}}
+		var w: Dictionary = {
+			"name": i["name"], "kind": i["makes"], "look": ForgeEngine.NAMES[i["makes"]][0], "mark": "Made by " + hand.given_name(),
+			"quality": 1.05 + skill * 0.22 * citadel.power("workshop"), "maker": hand.hero_name, "history": "", "bosses": 0,
+			"durability": 100.0, "effects": {},
+		}
+		if id == "shield_set":
+			w["effects"] = {"damage_taken": -0.08}
+			w["off"] = "off_kite"
+		citadel.armory.append(w)
+		return {"ok": true, "reason": "", "item": id, "count": 1, "weapon": w}
+	return no("Nobody here can make that")
+
+
+## Potions in the base. In the Tower they go through the combat shop.
+func use_item(hero_id: String, item_id: String) -> Dictionary:
+	if busy() != "":
+		return no(busy())
+	var h: HeroData = hero(hero_id)
+	if h == null:
+		return no("They are gone")
+	if int(citadel.stock.get(item_id, 0)) < 1:
+		return no("There is none on the shelf")
+	match item_id:
+		"calming_potion":
+			if h.stress < 5.0:
+				return no("%s is calm already" % h.given_name())
+			h.add_stress(-25.0)
+		"healing_potion":
+			if h.persistent_injuries.is_empty():
+				return no("Nothing to treat")
+			h.heal_injuries(36.0)
+			h.add_loyalty(2.0)
+		_:
+			return no("That is for the Tower")
+	citadel.stock[item_id] = int(citadel.stock[item_id]) - 1
+	return OK
+
+
+## Work teaches the trade: a point of aptitude for every 20 hours.
+func _learn_trade(h: HeroData, trade: String, hours: int = 1) -> void:
+	var k: String = "hours_" + trade
+	h.add_feat(k, hours)
+	while int(h.feats[k]) >= 20:
+		h.feats[k] = int(h.feats[k]) - 20
+		h.artisan_aptitudes[trade] = mini(100, int(h.artisan_aptitudes.get(trade, 0)) + 1)
+
+
+# ------------------------------------------------------------------ what is under the terraces
+
+func ruin_state(id: String) -> Dictionary:
+	return ruins.get(id, RuinEngine.fresh())
+
+
+func _dig_site() -> String:
+	for id: String in ruins:
+		if ruins[id]["state"] == RuinEngine.DIGGING:
+			return id
+	return ""
+
+
+## {id, name, terrace, state, progress, cost, text, use, locked}. use says what use_ruin() would do now, locked why it cannot.
+func ruin_sites() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for r: Dictionary in RuinEngine.table()["sites"]:
+		var st: Dictionary = ruin_state(r["id"])
+		var row: Dictionary = {"id": r["id"], "name": r["name"], "terrace": int(r["terrace"]), "state": st["state"], "cost": int(r["cost"]),
+			"progress": clampf(float(st["labour"]) / float(r["labour"]), 0.0, 1.0), "text": r["text"], "use": "", "locked": ""}
+		if st["state"] == RuinEngine.OPEN:
+			row["use"] = _ruin_use(r["id"])
+			row["locked"] = _ruin_problem(r["id"])
+		out.append(row)
+	return out
+
+
+func start_dig(id: String) -> Dictionary:
+	if busy() != "":
+		return no(busy())
+	var r: Dictionary = RuinEngine.row(id)
+	if r.is_empty():
+		return no("There is nothing there")
+	if ruin_state(id)["state"] != RuinEngine.BURIED:
+		return no("That one is open already" if ruin_state(id)["state"] == RuinEngine.OPEN else "They are already digging there")
+	if _dig_site() != "":
+		return no("One hole at a time")
+	if citadel.gold < int(r["cost"]):
+		return no("Needs %d Gold" % int(r["cost"]))
+	citadel.gold -= int(r["cost"])
+	var st: Dictionary = RuinEngine.fresh()
+	st["state"] = RuinEngine.DIGGING
+	ruins[id] = st
+	say("Props and shovels bought. Send up to %d people to dig." % DIG_SLOTS)
+	return OK
+
+
+func _dig(h: HeroData, able: float) -> void:
+	var id: String = _dig_site()
+	if id == "":
+		h.station = "barracks"
+		return
+	var st: Dictionary = ruins[id]
+	st["labour"] = float(st["labour"]) + RuinEngine.labour_of(h, able)
+	if float(st["labour"]) < float(RuinEngine.row(id)["labour"]):
+		return
+	st["state"] = RuinEngine.OPEN
+	say("They have broken through. The %s is open." % RuinEngine.row(id)["name"], "good")
+	for o: HeroData in heroes:
+		if o.station == "dig":
+			o.station = "barracks"
+			o.add_loyalty(3.0)
+	if id == "lost_forge":
+		_read_plate()
+
+
+func _read_plate() -> void:
+	for kind: String in RuinEngine.plate_order(root):
+		if not citadel.blueprints.has(kind):
+			citadel.blueprints.append(kind)
+			say("A plate from the old forge can be read again: %s." % RuinEngine.table()["blueprints"][kind]["name"], "good")
+			return
+
+
+func _ruin_use(id: String) -> String:
+	match id:
+		"bloodline_altar":
+			return "Send one person in. It may wake what sleeps in them, and it hurts."
+		"lost_forge":
+			return "Clean another plate for %d Attribute Stone." % int(RuinEngine.table()["plate_stones"])
+	return "Open a door for %d Attribute Stones. Someone is asleep behind it." % int(RuinEngine.table()["pod_stones"])
+
+
+func _ruin_problem(id: String, h: HeroData = null) -> String:
+	var t: Dictionary = RuinEngine.table()
+	var st: Dictionary = ruin_state(id)
+	if st["state"] != RuinEngine.OPEN:
+		return "It is still buried"
+	match id:
+		"bloodline_altar":
+			if clock.hours < int(st["rested_until"]):
+				return "It has gone quiet. Try again in %d hours" % (int(st["rested_until"]) - clock.hours)
+			if h != null and h.engraving_awake:
+				return "Theirs is awake already"
+		"lost_forge":
+			if citadel.blueprints.size() >= (t["blueprints"] as Dictionary).size():
+				return "Every plate has been read"
+			if citadel.stones < int(t["plate_stones"]):
+				return "Needs %d Attribute Stone" % int(t["plate_stones"])
+		"stasis_crypt":
+			if int(st["uses"]) >= int(t["pods"]):
+				return "Both doors are open. Nobody else is down there"
+			if beds_left() < 1:
+				return "Nowhere for them to sleep"
+			if citadel.stones < int(t["pod_stones"]):
+				return "Needs %d Attribute Stones" % int(t["pod_stones"])
+	return ""
+
+
+## {result: "awake"|"stirred"|"nothing"|"blueprint"|"survivor", hero?, kind?}
+func use_ruin(id: String, hero_id: String = "") -> Dictionary:
+	if busy() != "":
+		return no(busy())
+	if RuinEngine.row(id).is_empty():
+		return no("There is nothing there")
+	var h: HeroData = hero(hero_id)
+	if id == "bloodline_altar" and h == null:
+		return no("Choose who goes in")
+	if _ruin_problem(id, h) != "":
+		return no(_ruin_problem(id, h))
+	var t: Dictionary = RuinEngine.table()
+	var st: Dictionary = ruins[id]
+	st["uses"] = int(st["uses"]) + 1
+	var out: Dictionary = {"ok": true, "reason": "", "result": ""}
+	match id:
+		"bloodline_altar":
+			st["rested_until"] = clock.hours + int(t["altar_rest_hours"])
+			h.add_stress(22.0)
+			h.add_sanity(-3.0)
+			if h.dormant_engraving == "":
+				h.trait_known = true
+				out["result"] = "nothing"
+				say("The altar stayed dark for %s. There is nothing in there but %s." % [h.given_name(), h.given_name()])
+			else:
+				var p: float = float(t["altar_chance"]) + float(t["altar_step"]) * int(h.feats.get("altar_visits", 0))
+				h.add_feat("altar_visits")
+				out["result"] = "awake" if _try_attune(h, p, _next_stream("DIG_USE")) else "stirred"
+		"lost_forge":
+			citadel.stones -= int(t["plate_stones"])
+			_read_plate()
+			out["result"] = "blueprint"
+			out["kind"] = citadel.blueprints[-1]
+		"stasis_crypt":
+			citadel.stones -= int(t["pod_stones"])
+			var index: int = int(cursors.get("HERO", 0)) + 1
+			cursors["HERO"] = index
+			var woken: HeroData = MoebiusSummoner.sleeper(root, int(st["uses"]), index, home["world"], taken_names)
+			_welcome(woken)
+			say("%s sat up, looked at the sky, and asked how long. Nobody answered." % woken.given_name(), "good")
+			out["result"] = "survivor"
+			out["hero"] = woken
+	return out
+
+
+# ------------------------------------------------------------------ who lives where, and who is watching
+
+## People on a terrace, against the beds there.
+func terrace_free(terrace: int) -> int:
+	var n: int = citadel.terrace_beds(terrace)
+	for h: HeroData in heroes:
+		n -= int(h.terrace == terrace)
+	return n
+
+
+func assign_terrace(hero_id: String, terrace: int) -> Dictionary:
+	if busy() != "":
+		return no(busy())
+	var h: HeroData = hero(hero_id)
+	if h == null:
+		return no("They are gone")
+	if terrace < 1 or terrace > 3:
+		return no("There are three terraces")
+	if h.terrace == terrace:
+		return OK
+	if terrace == 3 and not citadel.built("quarters"):
+		return no("The Vanguard Quarters are not built yet")
+	if terrace > 1 and terrace_free(terrace) < 1:
+		return no("No room left on the %s" % CitadelState.terrace_row(terrace)["name"])
+	var down: bool = terrace < h.terrace
+	h.terrace = terrace
+	h.add_loyalty(-9.0 if down else 4.0)
+	h.add_stress(6.0 if down else -4.0)
+	if down:
+		say("%s carried their things back down the stairs. Everyone found somewhere else to look." % h.given_name(), "bad")
+	return OK
+
+
+## Ids of rookies the Self-Aware Anomaly has marked: a high ceiling, or an Engraving still asleep.
+## The Anomaly has to be in the courtyard, the yard or the arena to look at anyone.
+func appraisal_eye() -> Array[String]:
+	var out: Array[String] = []
+	var watcher: HeroData = null
+	for h: HeroData in heroes:
+		if h.is_anomaly and h.station in ["barracks", "yard", "arena"]:
+			watcher = h
+	if watcher == null:
+		return out
+	for h: HeroData in heroes:
+		if h != watcher and h.star_rank <= 2 and (h.growth_ceiling - h.star_rank >= 3 or (h.dormant_engraving != "" and not h.engraving_awake)):
+			out.append(h.hero_id)
+	return out
+
+
+func rankings() -> Array[Dictionary]:
+	return RivalMasters.board(root, clock.day(), "You", renown)
 
 
 # ------------------------------------------------------------------ the irreversible things
@@ -390,6 +785,50 @@ func conclude_promotion() -> Dictionary:
 	return {"ok": true, "reason": "", "trial": t}
 
 
+## A formal bout. Any two people, no quarrel needed. What they really are shows in the arena.
+func spar(a_id: String, b_id: String) -> Dictionary:
+	if busy() != "":
+		return no(busy())
+	if not citadel.built("arena"):
+		return no("The Sparring Arena is not built yet")
+	var a: HeroData = hero(a_id)
+	var b: HeroData = hero(b_id)
+	if a == null or b == null or a == b:
+		return no("Choose two different people")
+	for h: HeroData in [a, b]:
+		if not h.persistent_injuries.is_empty():
+			return no("%s is hurt" % h.given_name())
+		if h.fatigue > 75.0:
+			return no("%s is too tired" % h.given_name())
+		if int(h.feats.get("spar_day", 0)) == clock.day():
+			return no("%s has already fought today" % h.given_name())
+	var known: Array = [a.trait_known, b.trait_known]
+	var feud: bool = bonds.feuding(a_id, b_id)
+	var r: Dictionary = _fight_duel(a, b, false)
+	var xp: int = roundi(45.0 * citadel.power("arena"))
+	r["revealed"] = []
+	for i: int in 2:
+		var h: HeroData = [a, b][i]
+		h.gain_xp(xp)
+		h.fatigue = minf(100.0, h.fatigue + 18.0)
+		h.feats["spar_day"] = clock.day()
+		h.add_composure(0.5)
+		if not known[i]:
+			h.trait_known = true
+			r["revealed"].append(h.hero_id)
+	var won: HeroData = hero(r["winner"])
+	var lost: HeroData = b if won == a else a
+	r["xp"] = xp
+	if won.star_rank < lost.star_rank:
+		won.add_loyalty(6.0)
+		won.add_stress(-6.0)
+		say("%s put %s on the sand, one star against %d. Nobody downstairs will talk about anything else." % [won.given_name(), lost.given_name(), lost.star_rank], "good")
+	else:
+		bonds.spend_time(a, b, 8.0)
+		say("%s beat %s in the arena. They shook hands%s" % [won.given_name(), lost.given_name(), ", which is new." if feud else "."])
+	return r
+
+
 func duel(a_id: String, b_id: String) -> Dictionary:
 	if busy() != "":
 		return no(busy())
@@ -400,7 +839,7 @@ func duel(a_id: String, b_id: String) -> Dictionary:
 	return _fight_duel(a, b)
 
 
-func _fight_duel(a: HeroData, b: HeroData) -> Dictionary:
+func _fight_duel(a: HeroData, b: HeroData, in_yard: bool = true) -> Dictionary:
 	var rng: DeterministicStream = _next_stream("DUEL")
 	var sa: float = a.strength + a.dexterity + a.stamina + a.level * 1.5 + a.skill_level(a.main_skill()) * 2.0
 	var sb: float = b.strength + b.dexterity + b.stamina + b.level * 1.5 + b.skill_level(b.main_skill()) * 2.0
@@ -410,10 +849,11 @@ func _fight_duel(a: HeroData, b: HeroData) -> Dictionary:
 	lost.add_stress(8.0)
 	won.gain_xp(25)
 	lost.gain_xp(25)
-	if rng.chance(0.3):
+	if rng.chance(0.3 if in_yard else 0.08):
 		lost.add_injury("deep_gash")
 	bonds.settle(a.hero_id, b.hero_id)
-	say("%s and %s fought it out in the yard. %s won. They will stand in one line now." % [a.given_name(), b.given_name(), won.given_name()], "feud")
+	if in_yard:
+		say("%s and %s fought it out in the yard. %s won. They will stand in one line now." % [a.given_name(), b.given_name(), won.given_name()], "feud")
 	return {"ok": true, "reason": "", "winner": won.hero_id}
 
 
@@ -440,9 +880,143 @@ func squad_objections(squad: Array[String], leader_id: String) -> Dictionary:
 	return out
 
 
-func start_expedition(floor_num: int, squad: Array[String], leader_id: String) -> Dictionary:
+## The floor as the Tactical Post knows it. Ambushes are only on the map when someone who has seen a
+## hundred floors reads it: the Self-Aware Anomaly, leading.
+func floor_preview(floor_num: int, leader_id: String = "") -> FloorBlueprint:
+	var bp: FloorBlueprint = TowerGenerator.blueprint(root, floor_num, difficulty, floor_num <= floors_cleared)
+	var leader: HeroData = hero(leader_id)
+	if bp != null and (leader == null or not leader.is_anomaly):
+		bp.enemy_squad_definitions.assign(bp.enemy_squad_definitions.filter(func(w: Dictionary) -> bool: return not w["ambush"]))
+	return bp
+
+
+func _plan_problem(plan: Dictionary, squad: Array[String]) -> String:
+	if plan.is_empty():
+		return ""
+	if not citadel.built("tactics"):
+		return "Plans need the Tactical Post"
+	for g: Dictionary in plan.get("groups", []):
+		for id: String in g["heroes"]:
+			if not squad.has(id):
+				return "The plan names someone who is not going"
+	return ""
+
+
+## Older simulators take fewer arguments, so only as many as this one knows are passed.
+func _set_up_raid(args: Array) -> void:
+	raid = CombatSimulator.new()
+	for m: Dictionary in raid.get_method_list():
+		if m["name"] == "setup":
+			args.resize(mini(args.size(), (m["args"] as Array).size()))
+	raid.callv("setup", args)
+	if "tactics_level" in raid.ctl:
+		raid.ctl.set("tactics_level", citadel.level("tactics"))
+
+
+## A practice fight on copies of real people. Nobody dies of it. side is who the Master commands.
+func start_mock(floor_num: int, squad: Array[String], leader_id: String, plan: Dictionary = {}, side: String = "heroes") -> Dictionary:
 	if busy() != "":
 		return no(busy())
+	if not citadel.built("tactics"):
+		return no("The Tactical Post is not built yet")
+	if floor_num > highest_open_floor() or floor_num < 1:
+		return no("Nobody has seen that floor yet")
+	if squad.is_empty() or squad.size() > 5:
+		return no("Choose one to five people")
+	if side != "heroes" and side != "monsters":
+		return no("Choose a side")
+	if _plan_problem(plan, squad) != "":
+		return no(_plan_problem(plan, squad))
+	var people: Array[HeroData] = []
+	mock = {"side": side, "people": []}
+	for id: String in squad:
+		var h: HeroData = hero(id)
+		if h == null:
+			mock = {}
+			return no("Someone on that list is not here")
+		people.append(HeroData.from_dict(h.to_dict()))
+		mock["people"].append(h.to_dict())
+	raid_squad.assign(squad)
+	raid_start = {}
+	_set_up_raid([TowerGenerator.blueprint(root, floor_num, difficulty, floor_num <= floors_cleared), people, leader_id, bonds,
+		difficulty, _next_stream("MOCK"), memorial.grief_factor(), plan, side])
+	raid.set("mock", true)
+	return OK
+
+
+## Ends a practice fight. Once a day it teaches something, and a thoughtful leader respects being asked.
+func _finish_mock() -> Dictionary:
+	var side: String = mock["side"]
+	var held: bool = raid.outcome == "clear"
+	var won: bool = held == (side == "heroes")
+	var r: Dictionary = {"mock": true, "side": side, "won": won, "floor": raid.bp.floor_number, "floor_name": raid.bp.floor_name,
+		"outcome": raid.outcome, "first_clear": false, "seconds": raid.time, "timeline": raid.timeline.duplicate(true), "dead": [],
+		"survivors": raid_squad.duplicate(), "injured": {}, "relics": [], "gains": {}, "rows": []}
+	var fresh: bool = last_mock_day != clock.day()
+	last_mock_day = clock.day()
+	for u: CombatUnit in raid.units:
+		if u.hero == null:
+			continue
+		var h: HeroData = hero(u.hero.hero_id)
+		if h == null:
+			continue
+		var trust: float = 0.0
+		if fresh:
+			h.add_composure(0.6)
+			if u.leader and (h.taste == "Scholarly" or h.has_trait("Cautious") or int(h.artisan_aptitudes.get("tactics", 0)) >= 50):
+				trust = 6.0 if won else 3.0
+				h.add_loyalty(trust)
+		r["rows"].append({"id": h.hero_id, "name": h.given_name(), "xp": 0, "levels": 0, "kills": u.hero.kills - h.kills,
+			"stress_from": h.stress, "stress_to": h.stress, "injury": "", "damage": roundi(u.damage_dealt), "loyalty": trust, "fell": u.dead})
+	raid = null
+	mock = {}
+	raid_squad.clear()
+	report = r
+	advance_hour()
+	return {"ok": true, "reason": "", "report": r}
+
+
+# ------------------------------------------------------------------ buying help in the middle of a fight
+
+## Workshop goods on the shelf are used before gems are.
+func combat_shop() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for i: Dictionary in Tables.table("shop")["items"]:
+		var row: Dictionary = i.duplicate()
+		row["in_stock"] = int(citadel.stock.get(i["stock"], 0))
+		row["price"] = 0 if row["in_stock"] > 0 else int(i["gems"])
+		out.append(row)
+	return out
+
+
+func buy_in_raid(item_id: String, at: Vector2) -> Dictionary:
+	if raid == null or raid.outcome != "":
+		return no("Nobody is in the Tower")
+	if not mock.is_empty():
+		return no("Not in a practice fight")
+	if not raid.has_method("shop_drop"):
+		return no("Nothing can be delivered here")
+	for i: Dictionary in combat_shop():
+		if i["id"] != item_id:
+			continue
+		if citadel.gems < int(i["price"]):
+			return no("Needs %d Gems" % int(i["price"]))
+		var r: Dictionary = raid.call("shop_drop", item_id, at)
+		if not r["ok"]:
+			return r
+		if int(i["in_stock"]) > 0:
+			citadel.stock[i["stock"]] = int(citadel.stock[i["stock"]]) - 1
+		else:
+			citadel.gems -= int(i["price"])
+		return r
+	return no("The shop does not carry that")
+
+
+func start_expedition(floor_num: int, squad: Array[String], leader_id: String, plan: Dictionary = {}) -> Dictionary:
+	if busy() != "":
+		return no(busy())
+	if _plan_problem(plan, squad) != "":
+		return no(_plan_problem(plan, squad))
 	if floor_num > highest_open_floor() or floor_num < 1:
 		return no("Clear Floor %d first" % highest_open_floor())
 	if squad.is_empty() or squad.size() > 5:
@@ -457,15 +1031,14 @@ func start_expedition(floor_num: int, squad: Array[String], leader_id: String) -
 	if not refusals.is_empty():
 		var first: String = refusals.keys()[0]
 		return {"ok": false, "reason": "%s will not go. %s" % [hero(first).given_name(), refusals[first]], "refusals": refusals}
-	raid = CombatSimulator.new()
 	raid_squad.assign(squad)
 	raid_start = {}
 	for h: HeroData in members:
 		h.activity = "Tower"
 		h.expeditions += 1
 		raid_start[h.hero_id] = {"level": h.level, "stress": h.stress, "kills": h.kills}
-	raid.setup(TowerGenerator.blueprint(root, floor_num, difficulty, floor_num <= floors_cleared), members, leader_id, bonds, difficulty,
-		_next_stream("RAID"), memorial.grief_factor())
+	_set_up_raid([TowerGenerator.blueprint(root, floor_num, difficulty, floor_num <= floors_cleared), members, leader_id, bonds,
+		difficulty, _next_stream("RAID"), memorial.grief_factor(), plan, ""])
 	return OK
 
 
@@ -485,6 +1058,8 @@ func emergency_evacuate() -> Dictionary:
 func finish_expedition() -> Dictionary:
 	if raid == null or raid.outcome == "":
 		return no("It is not over")
+	if not mock.is_empty():
+		return _finish_mock()
 	var floor_num: int = raid.bp.floor_number
 	var first_clear: bool = raid.outcome == "clear" and floor_num > floors_cleared
 	var rng: DeterministicStream = _next_stream("RAID")
@@ -581,6 +1156,11 @@ func _reward(bp: FloorBlueprint, first: bool, rng: DeterministicStream) -> Dicti
 			n = float(rng.chance(float(p["stones"]))) if k == "stones" and n > 0.0 else n * float(p.get(k, 0.0)) if k != "stones" else 0.0
 		g[k] = roundi(n)
 		citadel.set(k, citadel.get(k) + g[k])
+	var found: Dictionary = CompositionEngine.spoils(bp.floor_number, first, DeterministicStream.derive(root, "COMPOSE", -int(cursors["RAID"])))
+	for e: String in found:
+		var n: int = int(found[e]) + int((bp.reward.get("elements", {}) as Dictionary).get(e, 0)) * int(first)
+		g[e] = n
+		citadel.elements[e] = int(citadel.elements[e]) + n
 	return g
 
 
@@ -611,6 +1191,8 @@ func _next_decision(r: Dictionary) -> Dictionary:
 		if e["kind"] == "refusal" and survivors.has(e["hero"]):
 			refused = e
 	for ev: Dictionary in Tables.table("events")["events"]:
+		if ev["when"] == "dawn":
+			continue
 		var d: Dictionary = {"id": ev["id"], "subject": "", "friend": "", "values": {"fairy": Tables.word("fairy")}}
 		match ev["when"]:
 			"relic":
@@ -658,14 +1240,23 @@ func _closest_to(dead_id: String, survivors: Array) -> String:
 func decision_choices() -> Array:
 	for ev: Dictionary in Tables.table("events")["events"]:
 		if ev["id"] == decision.get("id", ""):
-			return ev["choices"]
+			return (ev["choices"] as Array).map(func(c: Dictionary) -> Dictionary:
+				var shown: Dictionary = c.duplicate()
+				shown["hint"] = str(c["hint"]).format(decision["values"])
+				return shown)
 	return []
+
+
+func _choice_gold(choice: Dictionary) -> int:
+	return int(choice.get("gold", 0)) + int(choice.get("gold_each", 0)) * int((decision["values"] as Dictionary).get("count", 0))
 
 
 ## "" when the choice can be made now, otherwise the reason it cannot.
 func choice_problem(choice: Dictionary) -> String:
-	if citadel.gold < int(choice.get("gold", 0)):
+	if citadel.gold < _choice_gold(choice):
 		return "Not enough Gold"
+	if citadel.scrap < int(choice.get("scrap", 0)):
+		return "Not enough scrap"
 	if citadel.rations < float(choice.get("rations", 0)):
 		return "Not enough rations"
 	if bool(choice["effects"].get("enshrine", false)) and memorial.relics.size() >= memorial.slots():
@@ -687,9 +1278,11 @@ func resolve_decision(choice_id: String) -> Dictionary:
 	var e: Dictionary = choice["effects"]
 	var subject: HeroData = hero(decision["subject"])
 	var friend: HeroData = hero(decision["friend"])
-	citadel.gold += int(e.get("gold", 0)) - int(choice.get("gold", 0))
+	citadel.gold += int(e.get("gold", 0)) - _choice_gold(choice)
 	citadel.rations = maxf(0.0, citadel.rations + float(e.get("rations", 0.0)))
-	citadel.scrap += int(e.get("scrap", 0))
+	citadel.scrap += int(e.get("scrap", 0)) - int(choice.get("scrap", 0))
+	renown = maxi(0, renown + int(e.get("renown", 0)))
+	citadel.lobby_panic = clampf(citadel.lobby_panic + float(e.get("panic", 0.0)), 0.0, 100.0)
 	if not memorial.recovered.is_empty():
 		var relic: Dictionary = memorial.recovered[0]
 		if e.has("enshrine"):
@@ -720,12 +1313,34 @@ func resolve_decision(choice_id: String) -> Dictionary:
 	for h: HeroData in heroes:
 		if e.has("xp_all"):
 			h.gain_xp(int(e["xp_all"]))
-		for who: String in ["subject", "friend", "all"]:
-			if e.has(who) and (who == "all" or (who == "subject" and h == subject) or (who == "friend" and h == friend)):
+		for who: String in ["subject", "friend", "all", "angry"]:
+			if e.has(who) and (who == "all" or (who == "angry" and h.loyalty < 28.0) or (who == "subject" and h == subject) or (who == "friend" and h == friend)):
 				for k: String in e[who]:
 					h.call("add_" + k, float(e[who][k]))
+	if e.has("duel") and subject != null and friend != null:
+		_fight_duel(subject, friend)
+	if e.has("practise") and subject != null:
+		SkillFusionGraph.practise(subject, subject.main_skill(), int(e["practise"]))
+	if e.has("attune") and subject != null:
+		_try_attune(subject, float(e["attune"]), _next_stream("EVENT_CHOICE"))
+	if e.has("leave") and subject != null:
+		_remove(subject)
+		bonds.forget(subject.hero_id)
+		say("%s walked out at first light and did not look back." % subject.given_name(), "bad")
 	decision = {}
 	return OK
+
+
+## Wakes a dormant Engraving with some chance. Returns what happened, for the log and the altar.
+func _try_attune(h: HeroData, chance: float, rng: DeterministicStream) -> bool:
+	if h.dormant_engraving == "" or h.engraving_awake or not rng.chance(chance):
+		say("%s reached for it and it was not there." % h.given_name())
+		return false
+	h.engraving_awake = true
+	var e: String = EngravingData.find(h.dormant_engraving).display_name
+	EventBus.engraving_awakened.emit(h, e)
+	say("%s: %s is awake." % [h.given_name(), e], "good")
+	return true
 
 
 ## Any weapon on the rack that once belonged to someone lost can still be enshrined.
@@ -781,7 +1396,9 @@ func advance_hour() -> void:
 	var rng: DeterministicStream = DeterministicStream.derive(root, "LOBBY", clock.hours)
 	citadel.lobby_panic = maxf(0.0, citadel.lobby_panic - 1.1)
 	var veteran: bool = false
+	var rested: bool = false
 	for h: HeroData in heroes:
+		rested = rested or h.terrace == 3
 		veteran = veteran or (h.station == "yard" and h.star_rank >= 3)
 	for h: HeroData in heroes.duplicate():
 		if raid != null and raid_squad.has(h.hero_id):
@@ -792,12 +1409,19 @@ func advance_hour() -> void:
 			"grieving": int(mourning.get(h.hero_id, 0)) > 0,
 		}
 		h.activity = LobbyUtilityAI.choose(h, ctx, rng)
-		_do_hour(h, veteran, rng)
+		_do_hour(h, veteran, rested, rng)
 	if clock.hour_of_day() == DilationClock.DAWN_HOUR:
 		_dawn(rng)
 
 
-func _do_hour(h: HeroData, veteran: bool, rng: DeterministicStream) -> void:
+## Under rested is whether anyone lives in the keep: those below work harder for it, or resent it.
+func _do_hour(h: HeroData, veteran: bool, rested: bool, rng: DeterministicStream) -> void:
+	var room: Dictionary = CitadelState.terrace_row(h.terrace)
+	var rest: float = float(room["rest"])
+	h.add_loyalty(float(room["loyalty"]) / 24.0)
+	var hopeful: bool = rested and h.terrace == 1 and h.loyalty >= 40.0
+	if rested and h.terrace == 1 and h.loyalty < 40.0:
+		h.add_loyalty(-0.8 / 24.0)
 	h.hunger = minf(100.0, h.hunger + 4.2)
 	if h.hunger >= 95.0:
 		h.add_stress(2.5)
@@ -813,7 +1437,7 @@ func _do_hour(h: HeroData, veteran: bool, rng: DeterministicStream) -> void:
 	able = maxf(able, 0.2)
 	match h.activity:
 		"Train":
-			var gain: float = 9.0 * citadel.power("yard") * able * (1.25 if h.has_trait("Quick Study") else 1.0)
+			var gain: float = 9.0 * citadel.power("yard") * able * (1.25 if h.has_trait("Quick Study") else 1.0) * (1.1 if hopeful else 1.0)
 			if veteran and h.star_rank <= 2:
 				gain *= 2.0
 			SkillFusionGraph.practise(h, h.main_skill(), roundi(gain))
@@ -849,8 +1473,8 @@ func _do_hour(h: HeroData, veteran: bool, rng: DeterministicStream) -> void:
 			h.hunger = maxf(0.0, h.hunger - 60.0)
 			h.add_stress(-1.0)
 		"Rest":
-			h.fatigue = maxf(0.0, h.fatigue - 12.0)
-			h.add_stress(-1.6)
+			h.fatigue = maxf(0.0, h.fatigue - 12.0 * rest)
+			h.add_stress(-1.6 * rest)
 		"Heal":
 			mended = 2.0 if h.station == "infirmary" else 1.4
 			mended *= citadel.power("mess")
@@ -872,6 +1496,17 @@ func _do_hour(h: HeroData, veteran: bool, rng: DeterministicStream) -> void:
 			h.add_stress(0.4)
 			h.add_loyalty(-0.4)
 			h.fatigue = maxf(0.0, h.fatigue - 4.0)
+		"Build", "Compose", "Study":
+			h.fatigue = minf(100.0, h.fatigue + 3.0)
+			_learn_trade(h, {"Build": ["carpentry", "alchemy"][clock.hours % 2], "Compose": "alchemy", "Study": "tactics"}[h.activity])
+		"Dig":
+			h.fatigue = minf(100.0, h.fatigue + 5.5)
+			_dig(h, able)
+		"Spar":
+			h.fatigue = minf(100.0, h.fatigue + 5.0)
+			SkillFusionGraph.practise(h, h.main_skill(), roundi(6.0 * citadel.power("arena") * able))
+			SkillFusionGraph.practise(h, "combat_instinct", roundi(3.0 * citadel.power("arena") * able))
+			_notice_potential(h)
 		"Petition":
 			h.add_stress(-0.8)
 			if rng.chance(0.2):
@@ -904,7 +1539,7 @@ func _notice_potential(h: HeroData) -> void:
 
 
 func _dawn(rng: DeterministicStream) -> void:
-	var due: int = int(Tables.economy("upkeep_per_hero")) * heroes.size()
+	var due: int = daily_upkeep()
 	if citadel.gold >= due:
 		citadel.gold -= due
 	else:
@@ -927,7 +1562,31 @@ func _dawn(rng: DeterministicStream) -> void:
 		var b: HeroData = rng.pick(heroes)
 		if a != b:
 			bonds.spend_time(a, b, 8.0)
+	if decision.is_empty() and trial.is_empty() and raid == null:
+		_morning()
 	EventBus.day_started.emit(clock.day())
+
+
+func _morning() -> void:
+	var found: Dictionary = CourtyardEvents.roll(self, clock.day())
+	if found.is_empty():
+		return
+	for ev: Dictionary in Tables.table("events")["events"]:
+		if ev["id"] == found["id"]:
+			decision = found
+			decision["title"] = str(ev["title"]).format(found["values"])
+			decision["text"] = str(ev["text"]).format(found["values"])
+
+
+## Gold due at the next dawn: wages, better rooms, and coal for what has been built.
+func daily_upkeep() -> int:
+	var due: int = int(Tables.economy("upkeep_per_hero")) * heroes.size()
+	for h: HeroData in heroes:
+		due += int(CitadelState.terrace_row(h.terrace)["upkeep"])
+	for id: String in CitadelState.rows():
+		if int(CitadelState.rows()[id]["build_cost"]) > 0:
+			due += int(Tables.economy("facility_upkeep")) * citadel.level(id)
+	return due
 
 
 # ------------------------------------------------------------------ save
@@ -942,7 +1601,7 @@ func to_dict() -> Dictionary:
 		"floors_cleared": floors_cleared, "renown": renown, "mourning": mourning.duplicate(), "collapsed": collapsed.duplicate(),
 		"notes": notes.duplicate(true), "raid": raid.to_dict() if raid != null else {}, "raid_squad": raid_squad.duplicate(),
 		"raid_start": raid_start.duplicate(true), "report": report.duplicate(true), "decision": decision.duplicate(true),
-		"trial": trial.duplicate(true),
+		"trial": trial.duplicate(true), "ruins": ruins.duplicate(true), "mock": mock.duplicate(true), "last_mock_day": last_mock_day,
 	}
 
 
@@ -954,8 +1613,10 @@ static func from_dict(d: Dictionary) -> GameSession:
 	s.memorial.from_dict(d["memorial"])
 	for row: Dictionary in d["heroes"]:
 		s.heroes.append(HeroData.from_dict(row))
-	for k: String in ["cursors", "taken_names", "mourning", "collapsed", "raid_start", "report", "decision", "trial"]:
-		s.set(k, (d[k] as Dictionary).duplicate(true))
+	for k: String in ["cursors", "taken_names", "mourning", "collapsed", "raid_start", "report", "decision", "trial", "ruins", "mock"]:
+		s.set(k, (d.get(k, {}) as Dictionary).duplicate(true))
+	s.last_mock_day = d.get("last_mock_day", 0)
+	s.memorial.extra_slots = 5 * (s.citadel.level("memorial") - 1)
 	s.floors_cleared = d["floors_cleared"]
 	s.renown = d["renown"]
 	s.notes.assign((d["notes"] as Array).duplicate(true))
@@ -964,5 +1625,7 @@ static func from_dict(d: Dictionary) -> GameSession:
 		var by_id: Dictionary = {}
 		for h: HeroData in s.heroes:
 			by_id[h.hero_id] = h
+		for row: Dictionary in s.mock.get("people", []):
+			by_id[row["hero_id"]] = HeroData.from_dict(row)      # a practice fight has its own bodies
 		s.raid = CombatSimulator.from_dict(d["raid"], TowerGenerator.blueprint(s.root, d["raid"]["floor"], s.difficulty, d["raid"]["patrol"]), by_id, s.bonds, s.difficulty)
 	return s
