@@ -1,0 +1,25 @@
+class_name Tables extends RefCounted
+## Loads the JSON balance tables once and hands them out read-only.
+## Nothing in core/ hard-codes a cost, a rate or a name.
+
+static var _cache: Dictionary = {}
+
+
+static func table(file: String) -> Dictionary:
+	if not _cache.has(file):
+		var path: String = "res://data/%s.json" % file
+		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+		if not parsed is Dictionary:
+			push_error("Could not read %s" % path)
+			return {}
+		(parsed as Dictionary).make_read_only()
+		_cache[file] = parsed
+	return _cache[file]
+
+
+static func word(key: String) -> String:
+	return str(table("names").get(key, key))
+
+
+static func economy(key: String) -> float:
+	return float(table("facilities")["economy"][key])

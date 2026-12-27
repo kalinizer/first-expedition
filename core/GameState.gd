@@ -1,0 +1,181 @@
+extends Node
+## Autoload. Owns the running account, saves after every command, and feeds it real time.
+## Screens call the methods here and nothing deeper.
+
+const SLOT: String = "user://ironman_slot_1.sav"
+const RAID_SNAPSHOT_TICKS: int = 20       # once a second
+
+var session: GameSession = null
+var slot: String = SLOT
+var autosave: bool = true
+var paused: bool = false
+var away_hours: int = 0                   # what catch_up() did on load, for the welcome line
+var _bank: float = 0.0
+
+
+func has_save() -> bool:
+	return IronmanSerializer.read(slot)["status"] == IronmanSerializer.Status.OK
+
+
+func save_status() -> int:
+	return IronmanSerializer.read(slot)["status"]
+
+
+func new_account(seed_value: int, difficulty: String) -> void:
+	SeedManager.set_root(seed_value)
+	session = GameSession.create(seed_value, difficulty)
+	session.clock.last_seen_unix = Time.get_unix_time_from_system()
+	commit()
+
+
+func load_account() -> bool:
+	var r: Dictionary = IronmanSerializer.read(slot)
+	if r["status"] != IronmanSerializer.Status.OK:
+		return false
+	session = GameSession.from_dict(r["data"])
+	SeedManager.set_root(session.root)
+	away_hours = session.catch_up(Time.get_unix_time_from_system())
+	commit()
+	return true
+
+
+func commit() -> void:
+	if session == null:
+		return
+	if autosave:
+		session.clock.last_seen_unix = Time.get_unix_time_from_system()
+		var err: Error = IronmanSerializer.write(slot, session.to_dict())
+		if err != OK:
+			push_error("Save failed: %s" % error_string(err))
+	EventBus.state_changed.emit()
+
+
+func _done(result: Dictionary) -> Dictionary:
+	if result["ok"]:
+		commit()
+	return result
+
+
+func _process(delta: float) -> void:
+	if session == null or paused:
+		return
+	if session.raid != null:
+		advance_raid(delta)
+	elif session.feed_time(delta) > 0:
+		commit()
+
+
+## Runs the fight in fixed steps, whatever the frame rate, and saves once a second and at every death.
+func advance_raid(delta: float) -> void:
+	var sim: CombatSimulator = session.raid
+	_bank = minf(_bank + delta, 0.25)       # after a hitch, slow down instead of skipping ahead
+	while _bank >= CombatSimulator.DT and sim.outcome == "":
+		_bank -= CombatSimulator.DT
+		var deaths: int = sim.drops.size()
+		sim.tick()
+		raid_ticked.emit(sim)
+		if autosave and (sim.ticks % RAID_SNAPSHOT_TICKS == 0 or sim.drops.size() != deaths or sim.outcome != ""):
+			IronmanSerializer.write(slot, session.to_dict())
+
+
+signal raid_ticked(sim: CombatSimulator)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST:
+		commit()
+	elif what == NOTIFICATION_APPLICATION_RESUMED and session != null:
+		session.catch_up(Time.get_unix_time_from_system())
+		commit()
+
+
+# ------------------------------------------------------------------ commands
+
+func summon(banner: String) -> Dictionary:
+	return _done(session.summon(banner))
+
+
+func emergency_levy() -> Dictionary:
+	return _done(session.emergency_levy())
+
+
+func dismiss(id: String) -> Dictionary:
+	return _done(session.dismiss(id))
+
+
+func assign_hero_to_station(id: String, station: String) -> Dictionary:
+	return _done(session.assign_hero_to_station(id, station))
+
+
+func upgrade_facility(station: String) -> Dictionary:
+	return _done(session.upgrade_facility(station))
+
+
+func forge_weapon(kind: String, heat: float) -> Dictionary:
+	return _done(session.forge_weapon(kind, heat))
+
+
+func equip(id: String, armory_index: int) -> Dictionary:
+	return _done(session.equip(id, armory_index))
+
+
+func repair(id: String) -> Dictionary:
+	return _done(session.repair(id))
+
+
+func treat(id: String, method: String) -> Dictionary:
+	return _done(session.treat(id, method))
+
+
+func commit_synthesis(host_id: String, fodder_id: String) -> Dictionary:
+	return _done(session.commit_synthesis(host_id, fodder_id))
+
+
+func start_promotion(id: String) -> Dictionary:
+	return _done(session.start_promotion(id))
+
+
+func conclude_promotion() -> Dictionary:
+	return _done(session.conclude_promotion())
+
+
+func duel(a: String, b: String) -> Dictionary:
+	return _done(session.duel(a, b))
+
+
+func start_expedition(floor_num: int, squad: Array[String], leader_id: String) -> Dictionary:
+	_bank = 0.0
+	return _done(session.start_expedition(floor_num, squad, leader_id))
+
+
+func issue_tactical_arrow(from: Vector2, to: Vector2) -> Dictionary:
+	return session.issue_tactical_arrow(from, to)
+
+
+func rally_flare(at: Vector2) -> Dictionary:
+	return session.rally_flare(at)
+
+
+func emergency_evacuate() -> Dictionary:
+	return session.emergency_evacuate()
+
+
+func finish_expedition() -> Dictionary:
+	return _done(session.finish_expedition())
+
+
+func resolve_decision(choice_id: String) -> Dictionary:
+	return _done(session.resolve_decision(choice_id))
+
+
+func enshrine_from_armory(index: int) -> Dictionary:
+	return _done(session.enshrine_from_armory(index))
+
+
+func wait_until_dawn() -> Dictionary:
+	return _done(session.wait_until_dawn())
+
+
+func clear_report() -> void:
+	session.report = {}
+	commit()

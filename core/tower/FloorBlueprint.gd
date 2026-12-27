@@ -1,0 +1,55 @@
+class_name FloorBlueprint extends RefCounted
+
+var floor_number: int
+var floor_name: String
+var intro: String
+var biome_type: String
+var mission_mode: String             # "Annihilation", "Siege", "Escort", "Infiltration", "Boss"
+var hazard_tag: String
+var time_limit_sec: float
+var size: Vector2
+var walls: Array[Dictionary] = []    # {x, gap_from, gap_to}: a wall across the field with one opening
+var mud: Array[Vector3] = []         # x, z, radius
+var enemy_squad_definitions: Array[Dictionary] = []
+var room_nav_graph: Dictionary = {}  # room index -> Array of {to, at: Vector2}
+var boss_title: String = ""
+var boss_weak_point: String = ""     # a weapon kind
+var boss_affix: Dictionary = {}
+var reward: Dictionary = {}
+
+
+func room_of(x: float) -> int:
+	var r: int = 0
+	for w: Dictionary in walls:
+		if x > float(w["x"]):
+			r += 1
+	return r
+
+
+func spawn_point() -> Vector2:
+	return Vector2(2.6, size.y / 2.0)
+
+
+func objective_point() -> Vector2:
+	return Vector2(size.x - 4.5, size.y / 2.0)
+
+
+## Breadth-first through the openings. Empty when there is no way.
+func route(from: Vector2, to: Vector2) -> Array[Vector2]:
+	var start: int = room_of(from.x)
+	var goal: int = room_of(to.x)
+	var came: Dictionary = {start: [-1, Vector2.ZERO]}
+	var queue: Array[int] = [start]
+	while not queue.is_empty():
+		var r: int = queue.pop_front()
+		if r == goal:
+			var path: Array[Vector2] = [to]
+			while r != start:
+				path.push_front(came[r][1])
+				r = came[r][0]
+			return path
+		for door: Dictionary in room_nav_graph.get(r, []):
+			if not came.has(door["to"]):
+				came[door["to"]] = [r, door["at"]]
+				queue.append(door["to"])
+	return []

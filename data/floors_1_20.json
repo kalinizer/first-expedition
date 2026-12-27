@@ -1,0 +1,45 @@
+{
+  "_note": "The file keeps the design document's name. Only Floors 1 to 3 are written, because Floors 4 and up are outside the Prototype 0.1 gate.",
+  "biome": {"id": "goblin_frontier", "name": "Goblin Frontier", "floors": [1, 10]},
+  "monsters": {
+    "goblin":   {"name": "Goblin",         "hp": 130,  "power": 9.5, "armor": 1, "interval": 1.7, "range": 1.4, "speed": 2.5, "style": "melee",  "anim": "weapon_swing", "layers": ["body_goblin", "head_goblin", "main_club"], "threat": 1.0},
+    "slinger":  {"name": "Goblin Bowman",  "hp": 90,  "power": 9.5,  "armor": 0, "interval": 2.1, "range": 7.5, "speed": 2.3, "style": "ranged", "anim": "attack", "layers": ["body_goblin_leather", "head_goblin_cap", "main_bow"], "threat": 1.1},
+    "raider":   {"name": "Goblin Raider",  "hp": 210,  "power": 13, "armor": 3, "interval": 1.8, "range": 1.5, "speed": 2.6, "style": "melee",  "anim": "weapon_swing", "layers": ["body_goblin_leather", "head_goblin_cap", "main_axe"], "threat": 1.5},
+    "shaman":   {"name": "Goblin Shaman",  "hp": 150,  "power": 11,  "armor": 0, "interval": 2.8, "range": 6.5, "speed": 2.0, "style": "magic",  "anim": "attack", "layers": ["body_goblin_robe", "head_goblin_skull", "main_staff"], "threat": 1.6, "fear": 9, "heals": 16},
+    "chieftain": {"name": "Hobgoblin Chieftain", "hp": 1900, "power": 22, "armor": 5, "interval": 2.2, "range": 2.3, "speed": 1.9, "style": "melee", "anim": "weapon_swing", "boss": true, "radius": 0.9, "threat": 8.0,
+                  "guard_hp": 420, "guard_name": "Gate Shield",
+                  "slam": {"radius": 2.5, "windup": 1.7, "power": 2.2, "cooldown": 9.0},
+                  "charge": {"width": 1.7, "length": 9.0, "windup": 1.4, "power": 1.6, "cooldown": 15.0},
+                  "roar": {"radius": 9.0, "stress": 14, "fear": 34, "cooldown": 22.0},
+                  "phase2_at": 0.5, "phase2_power": 1.2, "phase2_speed": 1.2, "adds": ["goblin", "goblin", "slinger"]}
+  },
+  "boss_titles": {"first": ["Gate-Eater", "Three-Tusk", "Mud King", "Bell-Breaker", "Toll-Taker", "Oxbiter"], "last": ["Vrog", "Harruk", "Moggash", "Dzur", "Krannok", "Oolg"]},
+  "boss_weak_points": {"sword": "a split seam under the left arm", "spear": "a gap at the throat", "axe": "a cracked knee", "bow": "one good eye", "staff": "oil-soaked furs"},
+  "hardcore_affixes": [{"id": "thick_hide", "name": "Thick Hide", "hp": 1.2}, {"id": "frenzied", "name": "Frenzied", "interval": 0.82}, {"id": "dread", "name": "Dreadful", "fear": 1.5}],
+  "floors": {
+    "1": {"name": "The Mud Road", "mode": "Annihilation", "hazard": "mud", "time_limit": 180,
+          "size": [24, 13], "walls": [], "mud": [[11.5, 8.6, 2.4], [16.5, 3.6, 1.9]],
+          "waves": [
+            {"at_x": 0, "spawn": [["goblin", 2]], "side": "front"},
+            {"at_x": 0, "after_clear": true, "spawn": [["goblin", 2], ["slinger", 1]], "side": "front"},
+            {"at_x": 0, "after_clear": true, "spawn": [["raider", 1], ["goblin", 2]], "side": "front"}],
+          "intro": "Two scouts and a handful of friends. A gentle start, as these things go.",
+          "reward": {"gold": 1500, "gems": 0, "stones": 0, "scrap": 3, "rations": 8, "xp": 150}},
+    "2": {"name": "The Palisade", "mode": "Annihilation", "hazard": "palisade", "time_limit": 180,
+          "size": [32, 13], "walls": [{"x": 15.0, "gap": [4.6, 8.4]}], "mud": [[8.5, 10.4, 1.8]],
+          "waves": [
+            {"at_x": 0, "spawn": [["goblin", 3]], "side": "front"},
+            {"at_x": 9, "spawn": [["slinger", 2], ["raider", 1]], "side": "far"},
+            {"at_x": 17, "spawn": [["goblin", 2]], "side": "rear", "ambush": true},
+            {"at_x": 0, "after_clear": true, "spawn": [["shaman", 1], ["raider", 1], ["goblin", 1]], "side": "front"}],
+          "intro": "One gap in the wall, bows on the far side. Goblins like a queue.",
+          "reward": {"gold": 2200, "gems": 0, "stones": 1, "scrap": 4, "rations": 10, "xp": 230}},
+    "3": {"name": "The Chieftain's Pit", "mode": "Boss", "hazard": "boss", "time_limit": 300,
+          "size": [26, 16], "walls": [], "mud": [],
+          "waves": [
+            {"at_x": 0, "spawn": [["chieftain", 1], ["goblin", 2]], "side": "front"}],
+          "intro": "The Chieftain carries a town gate as a shield. Someone used to live behind it.",
+          "reward": {"gold": 4000, "gems": 500, "stones": 2, "scrap": 6, "rations": 12, "xp": 420}}
+  },
+  "patrol": {"gold": 0.45, "gems": 0, "stones": 0.5, "scrap": 0.5, "rations": 0.5, "xp": 0.55, "_note": "Share of the first-clear reward when a cleared floor is repeated. stones is a chance to find one."}
+}

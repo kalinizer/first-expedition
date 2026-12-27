@@ -1,0 +1,123 @@
+class_name TestBot extends RefCounted
+## Plays the game through the same methods the buttons use. Good enough to finish, not clever.
+
+var s: GameSession
+var commands: bool = true          # false: never touches the fight, to measure what orders are worth
+var evacuates: bool = true
+
+
+func _init(session: GameSession, use_commands: bool = true) -> void:
+	s = session
+	commands = use_commands
+
+
+func fight() -> Dictionary:
+	var sim: CombatSimulator = s.raid
+	var guard: int = 0
+	while sim.outcome == "" and guard < 24000:
+		sim.tick()
+		guard += 1
+		if commands and guard % 6 == 0:
+			_command(sim)
+	return s.finish_expedition()
+
+
+func _command(sim: CombatSimulator) -> void:
+	var squad: Array[CombatUnit] = sim.living(0)
+	if squad.is_empty() or sim.ctl.evac_called:
+		return
+	var panicked: int = 0
+	var worst: float = 1.0
+	var middle: Vector2 = Vector2.ZERO
+	for u: CombatUnit in squad:
+		panicked += int(u.panic > 0.0)
+		worst = minf(worst, u.ratio())
+		middle += u.pos / squad.size()
+	var foes: Array[CombatUnit] = sim.living(1)
+	var threat: float = 0.0
+	for m: CombatUnit in foes:
+		threat += m.ratio() * float(MonsterFactory.row(m.kind)["threat"])
+	var strength: float = 0.0
+	for u: CombatUnit in squad:
+		strength += u.ratio()
+	if evacuates and sim.ctl.ce >= 80.0 and strength < 1.5 and threat > strength * 1.6:
+		s.emergency_evacuate()
+		return
+	for t: Dictionary in sim.telegraphs:
+		if float(t["left"]) > float(t["total"]) - 0.35 or float(t["left"]) < 0.5:
+			continue
+		for u: CombatUnit in squad:
+			if sim._inside(t, u.pos) and u.dodge_left <= 0.0 and u.panic <= 0.0 and sim.ctl.ce >= 25.0:
+				var away: Vector2 = (u.pos - (t["at"] as Vector2)).normalized() if t["shape"] == "circle" else (t["dir"] as Vector2).orthogonal()
+				s.issue_tactical_arrow(u.pos, u.pos + (away if away != Vector2.ZERO else Vector2.LEFT) * 4.2)
+				return
+	if panicked >= 2 and sim.ctl.ce >= 40.0:
+		s.rally_flare(middle)
+
+
+func manage() -> void:
+	if not s.trial.is_empty():
+		s.conclude_promotion()
+	if not s.decision.is_empty():
+		for c: Dictionary in s.decision_choices():
+			if s.choice_problem(c) == "" and s.resolve_decision(c["id"])["ok"]:
+				break
+	while s.beds_left() > 0 and s.citadel.gold >= 1700 or (s.heroes.size() < 5 and s.can_summon("normal") == ""):
+		if not s.summon("normal")["ok"]:
+			break
+	if s.beds_left() > 0 and s.citadel.gems >= 500:
+		s.summon("advanced")
+	if s.levy_available():
+		s.emergency_levy()
+	for t: Dictionary in s.bonds.ties:
+		if t["type"] == "sworn_enemies" and not t["settled"]:
+			s.duel(t["a"], t["b"])
+	var cooks: int = 0
+	var smiths: int = 0
+	for h: HeroData in s.heroes:
+		if not h.persistent_injuries.is_empty():
+			s.assign_hero_to_station(h.hero_id, "infirmary")
+		elif cooks < 1 and s.citadel.rations < s.heroes.size() * 4:
+			s.assign_hero_to_station(h.hero_id, "mess")
+			cooks += 1
+		elif smiths < 1 and _worn():
+			s.assign_hero_to_station(h.hero_id, "smithy")
+			smiths += 1
+		elif not s.assign_hero_to_station(h.hero_id, "yard")["ok"]:
+			s.assign_hero_to_station(h.hero_id, "barracks")
+
+
+func _worn() -> bool:
+	for h: HeroData in s.heroes:
+		if h.equipped_weapon_durability < 60.0:
+			return true
+	return false
+
+
+func squad() -> Array[String]:
+	var people: Array[HeroData] = s.heroes.duplicate()
+	people.sort_custom(func(a: HeroData, b: HeroData) -> bool: return a.level * 3 + a.star_rank * 12 - a.stress * 0.3 - a.persistent_injuries.size() * 20 > b.level * 3 + b.star_rank * 12 - b.stress * 0.3 - b.persistent_injuries.size() * 20)
+	var out: Array[String] = []
+	for h: HeroData in people:
+		if out.size() < 5:
+			var next: Array[String] = out.duplicate()
+			next.append(h.hero_id)
+			if s.squad_objections(next, "").is_empty():
+				out = next
+	return out
+
+
+func go(floor_num: int) -> Dictionary:
+	var q: Array[String] = squad()
+	if q.is_empty():
+		return {}
+	var r: Dictionary = s.start_expedition(floor_num, q, q[0])
+	return fight()["report"] if r["ok"] else {}
+
+
+func average_level() -> float:
+	var total: float = 0.0
+	var q: Array[String] = squad()
+	for id: String in q:
+		total += s.hero(id).level
+	return total / maxi(1, q.size())

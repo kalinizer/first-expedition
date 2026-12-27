@@ -1,0 +1,16 @@
+extends Node
+## Autoload. The simulation announces; the screens listen. The simulation never calls a screen.
+
+@warning_ignore_start("unused_signal")
+signal hero_summoned(hero: HeroData)
+signal hero_died(hero: HeroData, floor_num: int, killer_name: String)
+signal skill_fused(hero: HeroData, fused_skill_name: String)
+signal skill_leveled(hero: HeroData, skill_name: String, level: int)
+signal engraving_awakened(hero: HeroData, engraving_name: String)
+signal order_refused(hero: HeroData, reason_tag: String)
+signal promotion_completed(hero: HeroData, success: bool, new_star_rank: int)
+signal collapse_clock_expired(dimension_id: int)
+signal lobby_note(text: String, tone: String)
+signal day_started(day: int)
+signal state_changed()
+@warning_ignore_restore("unused_signal")

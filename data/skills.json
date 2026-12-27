@@ -1,0 +1,32 @@
+{
+  "curve": {"base": 12, "max_level": 10, "_note": "Total points for level L = base * L * (L + 1) / 2. L5 = 180, L10 = 660."},
+  "skills": {
+    "basic_swordsmanship": {"name": "Basic Swordsmanship", "weapon": "sword", "power_per_level": 0.04},
+    "basic_spear":         {"name": "Basic Spear", "weapon": "spear", "power_per_level": 0.04},
+    "basic_axe":           {"name": "Basic Axe", "weapon": "axe", "power_per_level": 0.04},
+    "basic_archery":       {"name": "Basic Archery", "weapon": "bow", "power_per_level": 0.04},
+    "lower_fire_magic":    {"name": "Lower Fire Magic", "weapon": "staff", "power_per_level": 0.04},
+    "basic_shield":        {"name": "Basic Shield", "block_per_level": 0.015},
+    "pain_tolerance":      {"name": "Pain Tolerance", "damage_taken_per_level": -0.015},
+    "focus":               {"name": "Focus", "composure_per_level": 1.5},
+    "combat_instinct":     {"name": "Combat Instinct", "dodge_per_level": 0.008}
+  },
+  "fusions": [
+    {"id": "sword_shield_technique", "name": "Sword-Shield Technique",
+     "needs": {"basic_swordsmanship": 5, "basic_shield": 5}, "feat": "blocks", "feat_count": 40, "design_count": 100,
+     "text": "Blocks can turn into an instant counter-slash.", "effects": {"counter_chance": 0.45, "power": 0.10}},
+    {"id": "pierce_point_mastery", "name": "Pierce-Point Mastery",
+     "needs": {"basic_spear": 5, "focus": 3}, "feat": "drill_hours", "feat_count": 40, "design_count": 200,
+     "text": "Thrusts ignore 40% of armor.", "effects": {"armor_pierce": 0.40, "power": 0.10}},
+    {"id": "gale_sniping", "name": "Gale Sniping",
+     "needs": {"basic_archery": 5, "combat_instinct": 3}, "feat": "long_shots", "feat_count": 30, "design_count": 50,
+     "text": "Arrows pass through the first target.", "effects": {"pierce_shots": 1, "power": 0.15}},
+    {"id": "advanced_formula", "name": "Advanced Magical Formula",
+     "needs": {"lower_fire_magic": 5, "focus": 3}, "feat": "casts", "feat_count": 60, "design_count": 60,
+     "text": "Fire bursts wider and hits harder.", "effects": {"burst_radius": 0.8, "power": 0.20}},
+    {"id": "reaping_arc", "name": "Reaping Arc",
+     "needs": {"basic_axe": 5, "pain_tolerance": 3}, "feat": "kills", "feat_count": 15, "design_count": 15,
+     "text": "Axe swings hit everything in front.", "effects": {"cleave": 1.0, "power": 0.10}}
+  ],
+  "_note": "design_count is the figure in the design document. feat_count is what this prototype uses, so a fusion can happen within three floors."
+}

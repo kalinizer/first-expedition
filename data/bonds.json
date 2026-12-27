@@ -1,0 +1,11 @@
+{
+  "_note": "Two relationships written by hand, tied to the first five recruits. Everything else between heroes comes from shared worlds and time spent together.",
+  "authored": [
+    {"id": "mentor_and_rookie", "type": "bonded", "first": 1, "second": 3, "traumas": ["Mentor", "Orphaned"], "traits": ["Protective", null],
+     "title": "The Teacher",
+     "text": "{a} corrected {b}'s grip without being asked, then did it again. By evening {b} was saving them a seat."},
+    {"id": "two_sides", "type": "sworn_enemies", "first": 2, "second": 5, "share_world": true, "polarities": ["Loyalist", "Rebel"],
+     "title": "Two Sides of One Siege",
+     "text": "{a} held a wall in {world}. {b} was outside it. They worked this out over soup, and the soup ended up on the floor."}
+  ]
+}

@@ -1,0 +1,68 @@
+class_name InterferenceController extends RefCounted
+## Command Energy and the four things it buys. Costs come straight from the design document.
+
+const MAX_CE: float = 100.0
+const REGEN: float = 1.6              # per second of real time, paused during slow-mo
+const ARROW_COST: float = 25.0
+const FLARE_COST: float = 40.0
+const FLARE_COOLDOWN: float = 15.0
+const FLARE_RADIUS: float = 4.0
+const FLARE_TIME: float = 6.0
+const EVAC_COST: float = 80.0
+const PORTAL_TIME: float = 4.0
+const SLOWMO_ACTIVATION: float = 5.0
+const SLOWMO_DRAIN: float = 8.0
+const SLOWMO_SCALE: float = 0.25
+const ARROW_REACH: float = 3.0        # heroes this close to the arrow's tail are the ones addressed
+
+var ce: float = MAX_CE
+var flare_cd: float = 0.0
+var slowmo: bool = false
+var portal: Vector2
+var portal_left: float = 0.0
+var evac_called: bool = false
+
+
+## real_dt is unscaled time. Returns the factor to run the battlefield at.
+func tick_real(real_dt: float) -> float:
+	if slowmo:
+		ce -= SLOWMO_DRAIN * real_dt
+		if ce <= 0.0:
+			ce = 0.0
+			slowmo = false
+	else:
+		ce = minf(MAX_CE, ce + REGEN * real_dt)
+	return SLOWMO_SCALE if slowmo else 1.0
+
+
+func start_slowmo() -> bool:
+	if slowmo:
+		return true
+	if ce < SLOWMO_ACTIVATION + 1.0:
+		return false
+	ce -= SLOWMO_ACTIVATION
+	slowmo = true
+	return true
+
+
+func stop_slowmo() -> void:
+	slowmo = false
+
+
+func spend(cost: float) -> bool:
+	if ce < cost:
+		return false
+	ce -= cost
+	return true
+
+
+func to_dict() -> Dictionary:
+	return {"ce": ce, "flare_cd": flare_cd, "portal": portal, "portal_left": portal_left, "evac": evac_called}
+
+
+func from_dict(d: Dictionary) -> void:
+	ce = d["ce"]
+	flare_cd = d["flare_cd"]
+	portal = d["portal"]
+	portal_left = d["portal_left"]
+	evac_called = d["evac"]

@@ -1,0 +1,24 @@
+{
+  "magic_systems": ["Mana Circuits", "Aura Breathing", "Spirit Pacts", "Runic Alchemy", "Bloodline Arts"],
+  "catastrophes": {
+    "Abyssal Rift": "a hole opened under the capital",
+    "Dragon Civil War": "the dragons chose sides",
+    "Eternal Blizzard": "the snow has not stopped for nine years",
+    "Clockwork Plague": "the machines began to breed",
+    "Mana Drought": "the wells of power ran dry",
+    "Celestial Harvest": "the stars come down to feed"
+  },
+  "polarities": ["Loyalist", "Rebel", "Exile"],
+  "cultures": [
+    {"id": "fjord",   "a": ["Bryn","Hal","Sig","Tor","Eir","Ulf","Ras","Gud","Ing","Ket","Vig","Yrs","Arn","Stig"], "m": ["","","da","ri","ve","lau"], "b": ["mar","vald","run","dis","grim","na","ulf","ka","stein","hild"], "f1": ["Ask","Holm","Skar","Dal","Ravn","Grim","Storm","Bjork","Lund","Vind"], "f2": ["vik","gaard","strand","heim","lund","fell","mark","dal"], "w1": ["Skjal","Hrim","Norr","Vetr","Ulfs","Draum"], "w2": ["heim","vang","dalr","mark","holt","garth"], "skins": [4,5,3], "hairs": [2,3,1,4], "cloths": [0,3,7]},
+    {"id": "vale",    "a": ["Al","Bea","Cor","Del","Emi","Fio","Lu","Mar","Ros","Teo","Val","Ori","Sal","Vin"], "m": ["","","li","ra","ve","mi"], "b": ["na","rio","ssa","dro","tta","no","ria","lio","ce","go"], "f1": ["Monte","Casa","Bel","Riva","Font","Torre","Campo","Val","Pietra","Ser"], "f2": ["rosso","verde","luna","nera","chiaro","sole","mora","dolce"], "w1": ["Sera","Alta","Vero","Lumi","Cala","Mira"], "w2": ["valle","terra","monte","riva","donna","porta"], "skins": [3,2,4], "hairs": [0,1,2], "cloths": [1,4,5]},
+    {"id": "steppe",  "a": ["Ay","Bat","Tem","Kho","Nar","Sar","Od","Tu","Yes","Gan","Al","Er","Bor","Cha"], "m": ["","","an","u","ta","ge"], "b": ["bek","gul","sar","dai","tai","ra","khan","lan","jin","mir"], "f1": ["Kara","Ak","Boz","Alt","Tash","Sary","Kok","Temir","Bek","Orm"], "f2": ["bash","su","dagh","kul","tau","jar","bulak","oba"], "w1": ["Tengri","Khar","Sary","Ulan","Altan","Boro"], "w2": ["gol","dala","tau","kum","nuur","shar"], "skins": [2,3,1], "hairs": [0,0,1], "cloths": [4,1,2]},
+    {"id": "island",  "a": ["Ali","Ba","Da","Hi","Isa","La","Ma","Pi","Sa","Ta","Lu","Ha","Ka","Bi"], "m": ["","","ga","li","wa","ma"], "b": ["ya","tan","gat","lo","ning","kas","han","ra","wen","no"], "f1": ["Dala","Maka","Ban","Hali","Luma","Sili","Pama","Kali","Bula","Tangi"], "f2": ["gat","wan","kan","han","ngan","lay","tan","ran"], "w1": ["Hiraya","Mayon","Sulu","Laya","Tala","Baha"], "w2": ["nan","han","ngan","laot","pulo","dagat"], "skins": [1,2,2], "hairs": [0,0,1], "cloths": [2,5,3]},
+    {"id": "highland","a": ["Aed","Bre","Cal","Dair","Eo","Fin","Gwen","Ia","Ma","Nia","Ro","Sor","Tav","Una"], "m": ["","","an","e","la","ri"], "b": ["mhe","nna","lan","can","nor","ra","gan","wyn","dric","sa"], "f1": ["Mac Ar","Glen","Dun","Caer","Pen","Kil","Aber","Tre","Loch","Bal"], "f2": ["ran","more","wen","dorn","bryde","allan","eth","carrow"], "w1": ["Dun","Caer","Glas","Mor","Aber","Tir"], "w2": ["wen","morrow","annan","gwyll","daire","lough"], "skins": [5,4,3], "hairs": [3,2,1], "cloths": [2,7,0]},
+    {"id": "delta",   "a": ["Am","Ba","Dja","Hen","Imo","Ka","Me","Nef","Se","Ta","Ru","Zah","Kho","Ani"], "m": ["","","ra","ne","ti","ho"], "b": ["ri","tep","sut","nes","mun","ra","ket","bi","set","hat"], "f1": ["Sen","Amen","Nub","Kem","Hor","Wen","Per","Min","Sob","Tjen"], "f2": ["hotep","nakht","mose","eref","dja","khau","usir","meru"], "w1": ["Kem","Desh","Iunu","Seshat","Nekh","Waset"], "w2": ["et","ra","neb","ta","amun","heb"], "skins": [0,1,0], "hairs": [0,0,5], "cloths": [5,6,1]}
+  ],
+  "skins": [["4a2a20","6f4430","8f5d42"],["6b3f2c","9a6240","c08a5c"],["8c5739","bd8053","dea878"],["9c5f45","d9966b","f2c08f"],["a8735c","e0ab88","f8d6b6"],["b08a80","eac6b4","fff0e0"]],
+  "hairs": [["15141c","2a2936","494a5e"],["2d1a14","523022","7d4d34"],["4a2618","8a4526","c1713a"],["7d6433","c4a255","efd890"],["5b5f66","9aa0a6","d8dcdd"],["3c2140","6a3a68","9c6496"]],
+  "cloths": [["27405e","3d6a91","6d9fc0"],["5e2430","96394a","c9646b"],["2f4f3a","4d7d54","86ad74"],["4a4438","7d745e","ada183"],["6b4218","a86c26","d69f48"],["57284f","86437a","b472a4"],["7a6a48","b5a071","e0d1a4"],["2b4a4d","40777a","74aca6"]],
+  "trims": [["3a3344","bba98f"],["4d3b33","c9b28a"],["2f3a40","9fb0ac"],["43372f","a88f6a"]]
+}

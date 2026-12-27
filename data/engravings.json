@@ -1,0 +1,12 @@
+{
+  "engravings": {
+    "ember_heart":   {"name": "Ember Heart",       "grade": "B", "text": "+25% power below half health.", "effects": {"low_hp_power": 0.25}},
+    "still_water":   {"name": "Still Water",       "grade": "B", "text": "+25 composure in battle.", "effects": {"composure": 25}},
+    "wind_read":     {"name": "Wind-Read",         "grade": "A", "text": "+15% dodge, +15% speed.", "effects": {"dodge": 0.15, "speed": 0.15}},
+    "iron_oath":     {"name": "Iron Oath",         "grade": "A", "text": "Takes 20% less damage. Allies nearby fear less.", "effects": {"damage_taken": -0.20, "steady_aura": 10}},
+    "hunters_mark":  {"name": "Hunter's Mark",     "grade": "A", "text": "+18% critical chance.", "effects": {"crit": 0.18}},
+    "last_harvest":  {"name": "Last Harvest",      "grade": "S", "text": "Heals 12% health on a kill.", "effects": {"kill_heal": 0.12, "power": 0.10}}
+  },
+  "dormant_chance_by_star": [0.22, 0.30, 0.55, 1.0],
+  "awaken": {"hp_below": 0.22, "stress_above": 45, "chance": 0.45, "heal": 0.35, "_note": "Rolled once per hero per expedition, at the moment they drop below hp_below."}
+}

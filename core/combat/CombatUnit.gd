@@ -1,0 +1,95 @@
+class_name CombatUnit extends RefCounted
+## One body on the field. Heroes also point at their HeroData, so skills, stress and loyalty have one home.
+
+var uid: int
+var team: int                  # 0 heroes, 1 monsters
+var hero: HeroData = null
+var kind: String = ""
+var label: String = ""
+var boss: bool = false
+var leader: bool = false
+
+var pos: Vector2
+var last_pos: Vector2          # position one tick ago, so the view can smooth between ticks
+var facing: Vector2 = Vector2.RIGHT
+var radius: float = 0.42
+
+var hp: float
+var max_hp: float
+var power: float
+var armor: float = 0.0
+var interval: float = 1.5
+var reach: float = 1.5
+var speed: float = 2.6
+var crit: float = 0.0
+var dodge: float = 0.0
+var block: float = 0.0
+var style: String = "melee"
+var swing: String = "attack"
+var guard: float = 0.0         # the boss's breakable shield
+var guard_max: float = 0.0
+
+var cooldown: float = 0.0
+var windup: float = -1.0       # seconds until the current swing lands, below 0 when not swinging
+var target: int = -1
+var stagger: float = 0.0
+var flare: float = 0.0         # seconds of Rally Flare left
+var panic: float = 0.0         # seconds of panic left
+var flees: bool = false
+var fear: float = 0.0
+var deaths_seen: int = 0
+var order_pos: Vector2
+var order_left: float = 0.0
+var order_was_scary: bool = false
+var tag: String = ""
+var tag_left: float = 0.0
+var state: String = "idle"
+var state_time: float = 0.0
+var dead: bool = false
+var gone: bool = false         # left through the portal
+var lowest: float = 1.0        # lowest health ratio this expedition
+var awaken_rolled: bool = false
+var enraged: bool = false
+var special_cd: Dictionary = {}
+var dodge_plan: Vector2
+var dodge_left: float = 0.0
+var damage_dealt: float = 0.0
+
+const FIELDS: Array[String] = [
+	"uid", "team", "kind", "label", "boss", "leader", "pos", "last_pos", "facing", "radius", "hp", "max_hp", "power",
+	"armor", "interval", "reach", "speed", "crit", "dodge", "block", "style", "swing", "guard", "guard_max", "cooldown",
+	"windup", "target", "stagger", "flare", "panic", "flees", "fear", "deaths_seen", "order_pos", "order_left",
+	"order_was_scary", "tag", "tag_left", "state", "state_time", "dead", "gone", "lowest", "awaken_rolled", "enraged",
+	"special_cd", "dodge_plan", "dodge_left", "damage_dealt",
+]
+
+
+func active() -> bool:
+	return not dead and not gone
+
+
+func ratio() -> float:
+	return hp / max_hp
+
+
+func set_state(s: String, restart: bool = false) -> void:
+	if state != s or restart:
+		state = s
+		state_time = 0.0
+
+
+func to_dict() -> Dictionary:
+	var d: Dictionary = {"hero": hero.hero_id if hero != null else ""}
+	for f: String in FIELDS:
+		var v: Variant = get(f)
+		d[f] = v.duplicate() if v is Dictionary else v
+	return d
+
+
+static func from_dict(d: Dictionary, heroes: Dictionary) -> CombatUnit:
+	var u: CombatUnit = CombatUnit.new()
+	for f: String in FIELDS:
+		var v: Variant = d[f]
+		u.set(f, v.duplicate() if v is Dictionary else v)
+	u.hero = heroes.get(d["hero"])
+	return u

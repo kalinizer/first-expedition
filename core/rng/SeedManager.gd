@@ -1,0 +1,29 @@
+extends Node
+## Autoload. Holds the account's root seed and splits it into independent streams.
+
+const STREAMS: Dictionary = {
+	"HOME_WORLD": 0, "MULTIVERSE_ATLAS": 1, "HERO": 2, "TOWER": 3, "RELIC": 4, "RIVALS": 5, "CODEX": 6,
+	# Prototype additions. Each needs a stream of its own so that it can never shift the seven above.
+	"RAID": 7, "PROMOTION": 8, "SYNTHESIS": 9, "FORGE": 10, "LOBBY": 11, "DUEL": 12,
+}
+
+var root_seed: int = 0
+
+
+func set_root(value: int) -> void:
+	root_seed = value
+
+
+func get_stream(tag: String, index: int = 0) -> DeterministicStream:
+	assert(STREAMS.has(tag), "Unknown stream: " + tag)
+	return DeterministicStream.derive(root_seed, tag, index)
+
+
+## Players type words as seeds, so any text works. Plain numbers are used as they are.
+func seed_from_text(text: String) -> int:
+	var t: String = text.strip_edges()
+	return t.to_int() if t.is_valid_int() else DeterministicStream.hash_text(t)
+
+
+func fresh_seed() -> int:
+	return Crypto.new().generate_random_bytes(8).decode_s64(0)

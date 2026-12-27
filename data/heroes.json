@@ -1,0 +1,70 @@
+{
+  "level_caps": [10, 25, 45, 70, 90, 99, 99],
+  "xp": {"base": 30, "per_level": 15},
+  "stat_base": [[6, 10], [10, 14], [15, 20], [22, 28]],
+  "stat_growth_per_level": 0.55,
+  "weapons": {
+    "sword": {"skill": "basic_swordsmanship", "stat": "strength",     "atk": 7,  "interval": 1.35, "range": 1.5, "style": "melee",  "anim": "weapon_swing", "shield": true},
+    "spear": {"skill": "basic_spear",         "stat": "strength",     "atk": 8,  "interval": 1.60, "range": 2.3, "style": "melee",  "anim": "attack"},
+    "axe":   {"skill": "basic_axe",           "stat": "strength",     "atk": 12, "interval": 2.00, "range": 1.6, "style": "melee",  "anim": "weapon_swing"},
+    "bow":   {"skill": "basic_archery",       "stat": "dexterity",    "atk": 7,  "interval": 1.70, "range": 8.0, "style": "ranged", "anim": "attack"},
+    "staff": {"skill": "lower_fire_magic",    "stat": "intelligence", "atk": 8,  "interval": 2.40, "range": 6.5, "style": "magic",  "anim": "attack"}
+  },
+  "class_by_weapon": {"sword": "Warrior", "spear": "Lancer", "axe": "Berserker", "bow": "Archer", "staff": "Mage"},
+  "class_skill_level": 4,
+  "professions": [
+    [
+      {"name": "Farmer", "weapon": "spear", "look": "fork", "weapon_name": "Hay Fork", "body": "tunic", "stats": [1, 0, -1, 2], "aptitude": "cooking", "line": "pulled out of a field at harvest"},
+      {"name": "Carpenter", "weapon": "axe", "look": "axe", "weapon_name": "Broad Hatchet", "body": "apron", "stats": [2, 0, 0, 0], "aptitude": "carpentry", "line": "taken halfway up a ladder"},
+      {"name": "Tavern Cook", "weapon": "sword", "look": "sword", "weapon_name": "Carving Knife", "body": "apron", "stats": [0, 1, 0, 1], "aptitude": "cooking", "line": "still holding a wet cloth"},
+      {"name": "Herbalist", "weapon": "staff", "look": "staff", "weapon_name": "Walking Stick", "body": "robe", "stats": [-1, 0, 3, 0], "aptitude": "alchemy", "line": "summoned with a basket of nettles"},
+      {"name": "Shepherd", "weapon": "bow", "look": "bow", "weapon_name": "Crook Bow", "body": "vest", "stats": [0, 2, 0, 0], "aptitude": "tactics", "line": "last seen counting sheep"},
+      {"name": "Miner", "weapon": "axe", "look": "axe", "weapon_name": "Ore Pick", "body": "vest", "stats": [2, -1, 0, 2], "aptitude": "blacksmithing", "line": "dragged up from a collapsed shaft"},
+      {"name": "Potter", "weapon": "sword", "look": "sword", "weapon_name": "Rusted Sword", "body": "tunic", "stats": [0, 1, 1, 0], "aptitude": "blacksmithing", "line": "hands still grey with clay"},
+      {"name": "Fisher", "weapon": "spear", "look": "spear", "weapon_name": "Eel Spear", "body": "vest", "stats": [1, 2, 0, 0], "aptitude": "cooking", "line": "soaked through and furious"}
+    ],
+    [
+      {"name": "Frontier Hunter", "weapon": "bow", "look": "bow", "weapon_name": "Hunting Bow", "body": "vest", "stats": [0, 3, 0, 1], "aptitude": "tactics", "line": "tracked something and was tracked back"},
+      {"name": "Caravan Guard", "weapon": "sword", "look": "sword", "weapon_name": "Guard's Sword", "body": "vest", "stats": [2, 1, 0, 1], "aptitude": "tactics", "line": "paid until the end of the month"},
+      {"name": "Militia Spear", "weapon": "spear", "look": "spear", "weapon_name": "Levy Spear", "body": "tunic", "stats": [2, 0, 0, 2], "aptitude": "carpentry", "line": "one of six left from the wall"},
+      {"name": "Hedge Mage", "weapon": "staff", "look": "staff", "weapon_name": "Ash Staff", "body": "robe", "stats": [-2, 0, 4, 0], "aptitude": "alchemy", "line": "self-taught, and it shows"}
+    ],
+    [
+      {"name": "Order Knight", "weapon": "sword", "look": "sword", "weapon_name": "Order Longsword", "body": "mail", "off": "kite", "stats": [3, 0, 0, 3], "aptitude": "tactics", "line": "knew what the light meant"},
+      {"name": "Battle Mage", "weapon": "staff", "look": "staff", "weapon_name": "War Staff", "body": "robe", "stats": [-2, 0, 6, 0], "aptitude": "alchemy", "line": "asked for a contract first"},
+      {"name": "Siege Engineer", "weapon": "axe", "look": "axe", "weapon_name": "Sapper's Axe", "body": "mail", "stats": [4, -1, 1, 2], "aptitude": "blacksmithing", "line": "already measuring the walls"},
+      {"name": "Guild Marksman", "weapon": "bow", "look": "bow", "weapon_name": "Recurve Bow", "body": "vest", "stats": [0, 5, 0, 1], "aptitude": "tactics", "line": "picked a perch before speaking"}
+    ],
+    [
+      {"name": "Knight Commander", "weapon": "sword", "look": "greatsword", "weapon_name": "Commander's Blade", "body": "plate", "off": "kite", "stats": [4, 2, 0, 4], "aptitude": "tactics", "line": "walked out of the light with sword drawn"},
+      {"name": "Archmage", "weapon": "staff", "look": "staff", "weapon_name": "Sealed Staff", "body": "robe", "stats": [-2, 1, 9, 0], "aptitude": "alchemy", "line": "greeted the fairy by an older name"}
+    ]
+  ],
+  "heads": ["crop", "spiky", "long", "pony", "bun", "bald", "bob", "braid", "hood"],
+  "traits": {
+    "Protective": "Stays with a wounded friend, even against orders.",
+    "Reckless": "Feels less fear and takes more damage.",
+    "Cautious": "Dodges well, and doubts risky orders.",
+    "Proud": "Strong at full loyalty. Hates being shouted at.",
+    "Timid": "Flees when panicked.",
+    "Stoic": "Slow to stress.",
+    "Loyal": "Gives the Master the benefit of the doubt.",
+    "Quick Study": "Learns 25% faster."
+  },
+  "traumas": {
+    "Orphaned": "lost everyone before the light came",
+    "Mentor": "taught children who did not get out",
+    "Deserter": "ran once, and has not forgiven it",
+    "Buried": "spent two days under rubble",
+    "Sole Survivor": "is the last of their village",
+    "Oathbroken": "swore to hold a gate that fell",
+    "Plague-marked": "nursed a town that died anyway"
+  },
+  "secrets": [
+    {"id": "dragon_hunter_heir", "text": "Third heir of a fallen dragon-hunting house.", "min_star": 1, "effects": {"fusion_ease": 0.20}},
+    {"id": "scorched_smith", "text": "Burned their own forge so invaders could not use it.", "min_star": 1, "effects": {"forge_crit": 0.20}},
+    {"id": "plague_apothecary", "text": "Tested every antidote on themselves.", "min_star": 1, "effects": {"heal_rate": 0.25}},
+    {"id": "gate_child", "text": "Was found as a baby outside a sealed gate.", "min_star": 1, "effects": {}},
+    {"id": "royal_bastard", "text": "Carries a crown's blood and tells no one.", "min_star": 3, "effects": {"power": 0.05}}
+  ]
+}

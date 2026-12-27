@@ -1,0 +1,54 @@
+class_name LobbyUtilityAI extends RefCounted
+## Every in-world hour each hero scores what they could do and does the best one.
+## A post raises the score of its work, it does not force it: a starving smith still leaves the anvil.
+
+const ACTIONS: Array[String] = ["Train", "Craft", "Cook", "Eat", "Rest", "Heal", "Talk", "Mourn", "Duel", "Brood", "Petition"]
+
+
+static func scores(h: HeroData, ctx: Dictionary) -> Dictionary:
+	var night: bool = ctx["hour"] >= 22 or ctx["hour"] < 6
+	var panic: float = ctx["panic"]
+	var s: Dictionary = {}
+	s["Eat"] = pow(h.hunger / 100.0, 2.0) * 1.7 if ctx["rations"] > 0.0 else 0.0
+	s["Rest"] = pow(h.fatigue / 100.0, 1.6) * 1.5 + (0.55 if night else 0.0)
+	s["Heal"] = (0.50 + 0.15 * h.persistent_injuries.size()) if not h.persistent_injuries.is_empty() else 0.0
+	# Fear of being next makes people practise harder
+	s["Train"] = 0.30 + panic * 0.0045 + (0.08 if h.has_trait("Quick Study") else 0.0) - h.fatigue * 0.003
+	s["Craft"] = 0.12 + float(h.artisan_aptitudes.get("blacksmithing", 0)) * 0.0015
+	s["Cook"] = 0.12 + float(h.artisan_aptitudes.get("cooking", 0)) * 0.0015
+	s["Talk"] = 0.28 + (0.12 if ctx["has_friend"] else 0.0) - (0.2 if night else 0.0)
+	s["Mourn"] = 0.75 if ctx["grieving"] else 0.0
+	s["Duel"] = 0.34 + h.stress * 0.003 if ctx["has_feud"] and not night else 0.0
+	s["Brood"] = pow(h.stress / 100.0, 2.0) * 0.9 + panic * 0.003
+	s["Petition"] = (0.55 if h.loyalty < 30.0 else 0.0) + (0.25 if ctx["overcrowded"] else 0.0)
+	match h.station:
+		"yard":
+			s["Train"] += 0.55
+		"smithy":
+			s["Craft"] += 0.75
+		"mess":
+			s["Cook"] += 0.75
+		"infirmary":
+			s["Heal"] += 0.70
+		"barracks":
+			s["Rest"] += 0.10
+	if h.station != "smithy":
+		s["Craft"] = 0.0
+	if h.station != "mess":
+		s["Cook"] = 0.0
+	if night:
+		for work: String in ["Train", "Craft", "Cook"]:
+			s[work] *= 0.45
+	return s
+
+
+static func choose(h: HeroData, ctx: Dictionary, rng: DeterministicStream) -> String:
+	var table: Dictionary = scores(h, ctx)
+	var best: String = "Rest"
+	var top: float = -1.0
+	for a: String in ACTIONS:
+		var v: float = float(table.get(a, 0.0)) + rng.range_f(0.0, 0.10)
+		if v > top:
+			top = v
+			best = a
+	return best

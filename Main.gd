@@ -1,0 +1,483 @@
+extends Node3D
+## Switches between the base and the Tower, and passes gestures to GameState. It decides which screen
+## is open and nothing about the rules.
+
+const CITADEL: PackedScene = preload("res://render/citadel/ThreeTerraceCitadel.tscn")
+const HUD: PackedScene = preload("res://ui/hud/MasterCommandHUD.tscn")
+const DOSSIER: PackedScene = preload("res://ui/dossier/HeroDossierPanel.tscn")
+
+var camera: MasterCamera
+var gestures: GestureReader
+var ui: CanvasLayer
+var root_control: Control
+var citadel: ThreeTerraceCitadel
+var crowd: CitadelCrowd
+var hud: MasterCommandHUD
+var dossier: HeroDossierPanel
+var arena: ArenaView
+var swipe: TacticalSwipeOverlay
+var combat_hud: CombatHUD
+var screen: Control                  # the one overlay that may be open
+var _lifted: String = ""
+var _pad: String = ""
+var _pad_label: Label
+var _sky_hour: float = 9.0
+var _sky_goal: float = 9.0
+var _ending: float = -1.0
+
+
+func _ready() -> void:
+	get_window().size_changed.connect(_fit_window)
+	_fit_window()
+	Sound.setup(self)
+	camera = MasterCamera.new()
+	add_child(camera)
+	camera.make_current()
+	gestures = GestureReader.new()
+	add_child(gestures)
+	gestures.tapped.connect(_on_tap)
+	gestures.held.connect(_on_hold)
+	gestures.swiped.connect(_on_swipe)
+	gestures.dragged.connect(_on_drag)
+	gestures.dropped.connect(_on_drop)
+	gestures.cancelled.connect(_on_cancel)
+	gestures.panned.connect(_on_pan)
+	gestures.pinched.connect(func(f: float) -> void: camera.zoom_by(f))
+	ui = CanvasLayer.new()
+	add_child(ui)
+	root_control = Control.new()
+	root_control.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root_control.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ui.add_child(root_control)
+	_fit_window()
+	_show_title()
+
+
+## One interface unit = one dp on phones. On a computer, whatever makes the window about 420 units tall.
+func _fit_window() -> void:
+	var w: Window = get_window()
+	var factor: float = w.size.y / 420.0
+	if OS.has_feature("mobile"):
+		var dpi: float = DisplayServer.screen_get_dpi()
+		factor = dpi / 160.0
+		if w.size.y / factor > 700.0:      # tablets are held further away
+			factor *= 1.35
+	# Never let the layout get smaller than it was drawn for
+	factor = clampf(factor, 0.5, minf(w.size.y / 360.0, w.size.x / 740.0))
+	w.content_scale_factor = maxf(factor, 0.5)
+	if root_control != null and OS.has_feature("mobile"):
+		var safe: Rect2i = DisplayServer.get_display_safe_area()
+		root_control.offset_left = safe.position.x / factor
+		root_control.offset_right = -maxf(0.0, w.size.x - safe.end.x) / factor
+		root_control.offset_top = safe.position.y / factor
+		root_control.offset_bottom = -maxf(0.0, w.size.y - safe.end.y) / factor
+
+
+# ------------------------------------------------------------------ screens
+
+func _show_title() -> void:
+	_open_citadel_world()
+	crowd.visible = false
+	camera.goal_focus = Vector3(-7.5, 0, 2.5)
+	camera.goal_distance = 38.0
+	camera.snap()
+	var t: TitleScreen = TitleScreen.new()
+	screen = t
+	root_control.add_child(t)
+	t.started.connect(func() -> void:
+		t.queue_free()
+		screen = null
+		if GameState.session.raid != null:
+			_enter_tower()
+		else:
+			_enter_base())
+
+
+func _open_citadel_world() -> void:
+	if citadel == null:
+		citadel = CITADEL.instantiate()
+		add_child(citadel)
+		crowd = CitadelCrowd.new()
+		add_child(crowd)
+
+
+func _enter_base() -> void:
+	_open_citadel_world()
+	crowd.visible = true
+	crowd.settle()
+	camera.limits = Rect2(-11, -8, 22, 17)
+	camera.min_distance = 13.0
+	camera.max_distance = 42.0
+	camera.goal_focus = Vector3(0, 0, 2.6)
+	camera.goal_distance = 36.0
+	camera.snap()
+	hud = HUD.instantiate()
+	root_control.add_child(hud)
+	hud.open_requested.connect(open_screen)
+	dossier = DOSSIER.instantiate()
+	root_control.add_child(dossier)
+	dossier.action_requested.connect(_on_dossier_action)
+	dossier.closed.connect(func() -> void:
+		crowd.selected = ""
+		camera.side_shift = 0.0)
+	_pad_label = UiKit.label("", 17, UiKit.CYAN, "strong")
+	_pad_label.visible = false
+	root_control.add_child(_pad_label)
+	_sky_goal = GameState.session.clock.smooth_hour()
+	_sky_hour = _sky_goal
+	var s: GameSession = GameState.session
+	if not s.report.is_empty():
+		_show_debrief()
+	elif not s.trial.is_empty():
+		open_screen("promotion")
+	elif not s.decision.is_empty():
+		open_screen("decision")
+	elif GameState.away_hours > 0:
+		hud.say("You were gone %d hours, by our clock. Everyone kept busy." % GameState.away_hours)
+		GameState.away_hours = 0
+	elif s.heroes.is_empty():
+		hud.say("Welcome, Master. I am %s. The beds are empty and the plaza is lit. Press Summoning Plaza when you are ready to meet someone." % Tables.word("fairy"))
+
+
+func _leave_base() -> void:
+	for n: Node in [hud, dossier, _pad_label, citadel, crowd]:
+		if n != null:
+			n.queue_free()
+	hud = null
+	dossier = null
+	citadel = null
+	crowd = null
+	_pad_label = null
+	camera.side_shift = 0.0
+
+
+func open_screen(which: String) -> void:
+	if screen != null:
+		return
+	if dossier != null and dossier.hero_id != "":
+		dossier.dismiss()
+	match which:
+		"summon":
+			var o: SummonOverlay = SummonOverlay.new()
+			_push(o)
+			camera.goal_focus = ThreeTerraceCitadel.PADS["plaza"]["at"] + Vector3(1.2, 0, -0.4)
+			camera.goal_distance = 15.0
+			o.summoned.connect(func(h: HeroData) -> void: crowd.welcome(h.hero_id))
+			o.closed.connect(_wide_shot)
+		"build":
+			var b: BuildOverlay = BuildOverlay.new()
+			_push(b)
+			b.forge_requested.connect(func() -> void: _open_forge.call_deferred())
+		"archive":
+			_push(ArchiveOverlay.new())
+		"expedition":
+			if GameState.session.busy() != "":
+				hud.say(GameState.session.busy() + ".")
+				return
+			var e: ExpeditionOverlay = ExpeditionOverlay.new()
+			_push(e)
+			e.departed.connect(func() -> void:
+				screen = null
+				_leave_base()
+				_enter_tower())
+		"promotion":
+			var p: PromotionOverlay = PromotionOverlay.new()
+			_push(p)
+			p.finished.connect(func() -> void: crowd.settle())
+		"synthesis":
+			_push(SynthesisOverlay.new())
+		"decision":
+			if not GameState.session.decision.is_empty():
+				_push(DecisionOverlay.new())
+		"dawn":
+			var r: Dictionary = GameState.wait_until_dawn()
+			if r["ok"]:
+				_sky_goal = _sky_hour + float(r["hours"])
+				crowd.settle()
+				hud.say("%s. %s" % [GameState.session.clock.label(), hud._advice()])
+			else:
+				hud.say(r["reason"] + ".")
+		"levy":
+			var l: Dictionary = GameState.emergency_levy()
+			if l["ok"]:
+				crowd.welcome(l["hero"].hero_id)
+				hud.say("%s came because the alternative was worse. They brought a stick." % l["hero"].given_name())
+
+
+func _open_forge() -> void:
+	camera.goal_focus = ThreeTerraceCitadel.PADS["smithy"]["at"] + Vector3(0, 0, 2.2)
+	camera.goal_distance = 16.0
+	var f: ForgeOverlay = ForgeOverlay.new()
+	_push(f)
+	f.closed.connect(_wide_shot)
+
+
+func _wide_shot() -> void:
+	camera.goal_focus = Vector3(0, 0, 2.6)
+	camera.goal_distance = 36.0
+
+
+func _push(c: Control) -> void:
+	screen = c
+	if hud != null:
+		hud.visible = false
+	root_control.add_child(c)
+	c.tree_exited.connect(func() -> void:
+		if screen == c:
+			screen = null
+			if hud != null:
+				hud.visible = true
+				hud.refresh())
+
+
+func _on_dossier_action(action: String, id: String) -> void:
+	var r: Dictionary = {"ok": true, "reason": ""}
+	match action:
+		"tonic", "brace":
+			r = GameState.treat(id, action)
+		"repair":
+			r = GameState.repair(id)
+		"dismiss":
+			r = GameState.dismiss(id)
+		"promote":
+			var p: PromotionOverlay = PromotionOverlay.new()
+			p.preselected = id
+			dossier.dismiss()
+			_push(p)
+			p.finished.connect(func() -> void: crowd.settle())
+		"synthesis":
+			var s: SynthesisOverlay = SynthesisOverlay.new()
+			s.host_id = id
+			dossier.dismiss()
+			_push(s)
+		_:
+			if action.begins_with("station:"):
+				r = GameState.assign_hero_to_station(id, action.get_slice(":", 1))
+	if not r["ok"]:
+		hud.say(r["reason"] + ".", "bad")
+
+
+# ------------------------------------------------------------------ the Tower
+
+func _enter_tower() -> void:
+	swipe = TacticalSwipeOverlay.new()
+	root_control.add_child(swipe)
+	arena = ArenaView.new()
+	add_child(arena)
+	swipe.view = arena
+	arena.open(GameState.session.raid, camera, swipe)
+	combat_hud = CombatHUD.new()
+	root_control.add_child(combat_hud)
+	combat_hud.open(GameState.session.raid, arena)
+	_ending = -1.0
+
+
+func _leave_tower() -> void:
+	GameState.finish_expedition()
+	for n: Node in [arena, swipe, combat_hud]:
+		n.queue_free()
+	arena = null
+	swipe = null
+	combat_hud = null
+	_enter_base()
+
+
+func _show_debrief() -> void:
+	var d: DebriefOverlay = DebriefOverlay.make(GameState.session.report)
+	_push(d)
+	d.done.connect(func() -> void:
+		screen = null
+		if not GameState.session.decision.is_empty():
+			open_screen.call_deferred("decision")
+		elif hud != null:
+			hud.visible = true)
+
+
+func _process(delta: float) -> void:
+	Sound.heartbeat((arena != null and arena.sim.ctl.slowmo) or (screen is PromotionOverlay and (screen as PromotionOverlay)._watching))
+	if arena != null:
+		if arena.sim.outcome != "":
+			_ending = _ending + delta if _ending >= 0.0 else 0.0
+			if _ending > 1.8:
+				_leave_tower()
+		return
+	if citadel != null and GameState.session != null:
+		var now: float = GameState.session.clock.smooth_hour()
+		if _sky_goal > _sky_hour + 0.05:
+			_sky_hour = move_toward(_sky_hour, _sky_goal, delta * 7.0)      # a skipped night passes in a couple of seconds
+		else:
+			_sky_goal = now
+			_sky_hour = now
+		citadel.set_hour(fmod(_sky_hour, 24.0))
+
+
+# ------------------------------------------------------------------ gestures
+
+func _in_base() -> bool:
+	return arena == null and screen == null and hud != null
+
+
+func _on_tap(at: Vector2) -> void:
+	if arena != null:
+		var p: Vector3 = camera.ground_point(at)
+		var r: Dictionary = GameState.rally_flare(Vector2(p.x, p.z))
+		combat_hud._arm(false)
+		if not r["ok"]:
+			combat_hud.flash_reason(r["reason"])
+		return
+	if not _in_base():
+		return
+	var id: String = crowd.pick(camera, at, 34.0)
+	if id != "":
+		_open_dossier(id)
+	elif dossier.hero_id != "":
+		dossier.dismiss()
+	else:
+		match _pad_at(at):
+			"plaza":
+				open_screen("summon")
+			"smithy", "yard", "mess":
+				open_screen("build")
+			"synthesis":
+				open_screen("synthesis")
+			"promotion":
+				open_screen("promotion")
+			"memorial":
+				open_screen("archive")
+
+
+func _open_dossier(id: String) -> void:
+	crowd.selected = id
+	dossier.show_hero(id)
+	camera.side_shift = 1.0
+
+
+func _on_hold(at: Vector2) -> void:
+	if arena != null:
+		_begin_arrow(at)
+	elif _in_base():
+		_lifted = crowd.pick(camera, at, 38.0)
+		if _lifted != "":
+			crowd.lifted = _lifted
+			_carry(at)
+			Sound.play("tap")
+
+
+func _on_swipe(from: Vector2, at: Vector2) -> void:
+	if arena != null:
+		_begin_arrow(from)
+		_on_drag(at)
+
+
+func _begin_arrow(at: Vector2) -> void:
+	if arena.sim.outcome != "" or arena.sim.ctl.evac_called:
+		return
+	if arena.sim.ctl.ce < InterferenceController.ARROW_COST:
+		combat_hud.flash_reason("Not enough Command Energy")
+		return
+	arena.sim.ctl.start_slowmo()
+	var p: Vector3 = camera.ground_point(at)
+	swipe.from_point = Vector2(p.x, p.z)
+	swipe.to_point = swipe.from_point
+	swipe.aiming = true
+	arena.follow = false
+
+
+func _on_drag(at: Vector2) -> void:
+	if arena != null:
+		if swipe.aiming:
+			var p: Vector3 = camera.ground_point(at)
+			swipe.to_point = Vector2(p.x, p.z).clamp(Vector2(1, 1), arena.sim.bp.size - Vector2(1, 1))
+	elif _lifted != "":
+		_carry(at)
+
+
+func _on_drop(at: Vector2) -> void:
+	if arena != null:
+		if swipe.aiming:
+			_on_drag(at)
+			swipe.aiming = false
+			arena.follow = true
+			arena.sim.ctl.stop_slowmo()
+			if swipe.from_point.distance_to(swipe.to_point) > 1.0:
+				var r: Dictionary = GameState.issue_tactical_arrow(swipe.from_point, swipe.to_point)
+				if not r["ok"]:
+					combat_hud.flash_reason(r["reason"])
+		return
+	if _lifted == "":
+		return
+	var id: String = _lifted
+	var pad: String = _pad
+	_on_cancel()
+	match pad:
+		"":
+			pass
+		"synthesis":
+			_on_dossier_action("synthesis", id)
+		"promotion":
+			_on_dossier_action("promote", id)
+		"plaza", "memorial":
+			hud.say("Nobody works there, Master.")
+		_:
+			var r: Dictionary = GameState.assign_hero_to_station(id, pad)
+			if r["ok"]:
+				hud.say("%s: %s." % [GameState.session.hero(id).given_name(), {"yard": "Training Yard", "smithy": "Smithy", "mess": "Mess Hall", "infirmary": "the cots", "barracks": "rest"}[pad]])
+			else:
+				hud.say(r["reason"] + ".", "bad")
+
+
+func _on_cancel() -> void:
+	if arena != null:
+		swipe.aiming = false
+		arena.follow = true
+		arena.sim.ctl.stop_slowmo()
+		return
+	if _lifted != "" and crowd != null:
+		var a: Dictionary = crowd.actors.get(_lifted, {})
+		if not a.is_empty():
+			a["pos"] = crowd.lifted_at
+			a["goal"] = ""
+	_lifted = ""
+	_pad = ""
+	if crowd != null:
+		crowd.lifted = ""
+	if _pad_label != null:
+		_pad_label.visible = false
+
+
+func _on_pan(d: Vector2) -> void:
+	camera.pan_pixels(d)
+	if arena != null:
+		arena.pan_offset.x = clampf(arena.pan_offset.x - d.x * 0.03, -8.0, 8.0)
+		arena.pan_offset.z = clampf(arena.pan_offset.z - d.y * 0.04, -5.0, 5.0)
+
+
+## Where a finger touches the terraces: try the highest level first.
+func _terrace_point(at: Vector2) -> Vector3:
+	for y: float in [ThreeTerraceCitadel.HIGH, ThreeTerraceCitadel.MID, ThreeTerraceCitadel.LOW]:
+		var p: Vector3 = camera.ground_point(at, y)
+		if is_equal_approx([ThreeTerraceCitadel.LOW, ThreeTerraceCitadel.MID, ThreeTerraceCitadel.HIGH][ThreeTerraceCitadel.terrace_of(p)], y):
+			return p
+	return camera.ground_point(at, 0.0)
+
+
+func _pad_at(at: Vector2) -> String:
+	var p: Vector3 = _terrace_point(at)
+	var best: String = ""
+	var top: float = 1.0
+	for id: String in ThreeTerraceCitadel.PADS:
+		var pad: Dictionary = ThreeTerraceCitadel.PADS[id]
+		var d: float = Vector2(p.x - pad["at"].x, p.z - pad["at"].z).length() / float(pad["radius"])
+		if absf(p.y - pad["at"].y) < 0.5 and d < top:
+			top = d
+			best = id
+	return best
+
+
+func _carry(at: Vector2) -> void:
+	crowd.lifted_at = _terrace_point(at)
+	_pad = _pad_at(at)
+	_pad_label.visible = true
+	_pad_label.text = {"": "", "infirmary": "Cots"}.get(_pad, CitadelState.rows().get(_pad, {}).get("name", ""))
+	_pad_label.reset_size()
+	_pad_label.position = at + Vector2(-_pad_label.size.x / 2.0, -74)

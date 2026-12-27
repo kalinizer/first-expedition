@@ -1,0 +1,71 @@
+{
+ "cell": 48,
+ "cols": 42,
+ "rows": 38,
+ "frames_per_view": 24,
+ "states": {
+  "idle": [
+   0,
+   4
+  ],
+  "walk": [
+   4,
+   4
+  ],
+  "attack": [
+   8,
+   4
+  ],
+  "weapon_swing": [
+   12,
+   4
+  ],
+  "block": [
+   16,
+   2
+  ],
+  "hit": [
+   18,
+   2
+  ],
+  "death": [
+   20,
+   4
+  ]
+ },
+ "variants": {
+  "body_tunic": 0,
+  "body_apron": 1,
+  "body_vest": 2,
+  "body_robe": 3,
+  "body_mail": 4,
+  "body_plate": 5,
+  "body_goblin": 6,
+  "body_goblin_leather": 7,
+  "body_goblin_robe": 8,
+  "head_crop": 9,
+  "head_spiky": 10,
+  "head_long": 11,
+  "head_pony": 12,
+  "head_bun": 13,
+  "head_bald": 14,
+  "head_bob": 15,
+  "head_braid": 16,
+  "head_hood": 17,
+  "head_goblin": 18,
+  "head_goblin_cap": 19,
+  "head_goblin_skull": 20,
+  "main_sword": 21,
+  "main_greatsword": 22,
+  "main_spear": 23,
+  "main_fork": 24,
+  "main_axe": 25,
+  "main_bow": 26,
+  "main_staff": 27,
+  "main_stub": 28,
+  "main_club": 29,
+  "off_round": 30,
+  "off_kite": 31,
+  "aura_rune": 32
+ }
+}

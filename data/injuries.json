@@ -1,0 +1,8 @@
+{
+  "fractured_rib":   {"name": "Fractured Rib",    "hours": 60, "effects": {"max_hp": -0.20}, "labor": -0.30, "brace": false, "text": "20% less health"},
+  "maimed_arm":      {"name": "Maimed Sword-Arm", "hours": 84, "effects": {"power": -0.30}, "labor": -0.50, "brace": true,  "text": "30% less power"},
+  "concussion":      {"name": "Concussion",       "hours": 48, "effects": {"composure": -18, "dodge": -0.05}, "labor": -0.30, "brace": false, "text": "18 less composure"},
+  "torn_leg":        {"name": "Torn Leg",         "hours": 72, "effects": {"speed": -0.28}, "labor": -0.40, "brace": true,  "text": "28% slower"},
+  "deep_gash":       {"name": "Deep Gash",        "hours": 36, "effects": {"max_hp": -0.12}, "labor": -0.20, "brace": false, "text": "12% less health"},
+  "mana_burn":       {"name": "Mana Burn",        "hours": 60, "effects": {"power": -0.30}, "labor": -0.20, "brace": false, "only_weapon": "staff", "text": "30% less power"}
+}

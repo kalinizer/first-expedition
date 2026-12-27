@@ -1,0 +1,34 @@
+{
+  "_note": "After every expedition, the first event whose condition holds is put to the Master. Effects apply to 'subject', 'friend' or 'all'.",
+  "events": [
+    {"id": "relic", "when": "relic", "title": "What the squad carried back",
+     "text": "{friend} puts {weapon} on the table. It was {subject}'s. Nobody sits down.",
+     "choices": [
+       {"id": "enshrine", "label": "Enshrine it", "hint": "Grief drops 5% for everyone, for good", "effects": {"enshrine": true, "all": {"loyalty": 3, "stress": -4}}},
+       {"id": "inherit",  "label": "Give it to {friend}", "hint": "A better weapon and a promise. No relief for the rest", "effects": {"inherit": true, "friend": {"loyalty": 6, "composure": 3}, "all": {"stress": 2}}},
+       {"id": "melt",     "label": "Melt it down", "hint": "+5 scrap. They will remember", "effects": {"scrap": 5, "all": {"loyalty": -7, "stress": 6}}}]},
+    {"id": "wipe", "when": "wipe", "title": "Nobody came back",
+     "text": "The portal closed on an empty square. The ones who stayed behind have been standing there since.",
+     "choices": [
+       {"id": "speak", "label": "Tell them the truth", "hint": "Loyalty up, stress up", "effects": {"all": {"loyalty": 6, "stress": 6}}},
+       {"id": "work",  "label": "Send them back to work", "hint": "Stress down, loyalty down", "effects": {"all": {"stress": -6, "loyalty": -8}}}]},
+    {"id": "refusal", "when": "refusal", "title": "An order was refused",
+     "text": "{subject} would not go where you pointed. {reason} The others saw.",
+     "choices": [
+       {"id": "ask",     "label": "Ask why", "hint": "They trust you more. Others learn that refusing is allowed", "effects": {"subject": {"loyalty": 9, "stress": -6}, "all": {"composure": -1}}},
+       {"id": "punish",  "label": "Cut their rations", "hint": "Others obey more. This one will not forget", "effects": {"subject": {"loyalty": -14, "stress": 10}, "all": {"loyalty": 2, "stress": 4}}},
+       {"id": "ignore",  "label": "Say nothing", "hint": "Nothing changes", "effects": {}}]},
+    {"id": "injury", "when": "injury", "title": "The cots are full",
+     "text": "{subject} came back with a {injury}. {fairy} has priced the tonic already.",
+     "choices": [
+       {"id": "tonic", "label": "Buy the tonic (180 gold)", "hint": "Heals 24 hours sooner, loyalty up", "gold": 180, "effects": {"tonic": true, "subject": {"loyalty": 7}}},
+       {"id": "rest",  "label": "Let it heal", "hint": "Free. They go to the cots", "effects": {"infirmary": true, "subject": {"loyalty": 2}}},
+       {"id": "work",  "label": "Back to work", "hint": "+200 gold. The injury lasts longer", "effects": {"gold": 200, "worsen": true, "subject": {"loyalty": -10, "stress": 8}}}]},
+    {"id": "clean", "when": "clean", "title": "Everyone came back",
+     "text": "All of them. {fairy} counts twice to be sure. The squad is waiting to hear what happens now.",
+     "choices": [
+       {"id": "feast", "label": "Open the stores (6 rations)", "hint": "Stress down for all", "rations": 6, "effects": {"rations": -6, "all": {"stress": -14, "loyalty": 3}}},
+       {"id": "drill", "label": "Straight to drills", "hint": "+40 XP each, stress up", "effects": {"xp_all": 40, "all": {"stress": 6}}},
+       {"id": "bank",  "label": "Say well done", "hint": "Costs nothing", "effects": {"all": {"stress": -4}}}]}
+  ]
+}

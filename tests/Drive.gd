@@ -1,0 +1,170 @@
+extends SceneTree
+## Runs the real client in a window and drives it with real input events, for screenshots and for the
+## play-through check. Needs a display (or xvfb-run).
+##   xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --script res://tests/Drive.gd -- <plan.txt> <out_dir>
+## Plan lines:
+##   new <seed> <difficulty>      load                    wait <seconds>      shot <name>
+##   tap <x> <y>                  drag <x> <y> <x> <y> [seconds]              press <button text>
+##   hero <n> | drop <n> <station>   pan <dx> <dy>        zoom <factor>       do <expression on session `s` / GameState `g`>
+##   until <expression>           dump                    size <w> <h>
+
+var _out: String
+var _main: Node
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	var a: PackedStringArray = OS.get_cmdline_user_args()
+	_out = a[1]
+	DirAccess.make_dir_recursive_absolute(_out)
+	var gs: Node = root.get_node("GameState")
+	gs.slot = "user://drive_%d.sav" % OS.get_process_id()
+	_main = load("res://Main.tscn").instantiate()
+	root.add_child(_main)
+	await _frames(3)
+	for line: String in FileAccess.get_file_as_string(a[0]).split("\n"):
+		var t: String = line.strip_edges()
+		if t == "" or t.begins_with("#"):
+			continue
+		print("> ", t)
+		await _step(t, gs)
+	load("res://core/save/IronmanSerializer.gd").erase(gs.slot)
+	quit()
+
+
+func _frames(n: int) -> void:
+	for i: int in n:
+		await process_frame
+
+
+func _step(t: String, gs: Node) -> void:
+	var w: PackedStringArray = t.split(" ", false)
+	match w[0]:
+		"new":
+			gs.new_account(root.get_node("SeedManager").seed_from_text(w[1]), w[2])
+			_main.screen.started.emit()
+			await _frames(3)
+		"load":
+			await _press("Continue")
+		"wait":
+			await create_timer(float(w[1])).timeout
+		"shot":
+			await _frames(2)
+			await RenderingServer.frame_post_draw
+			root.get_texture().get_image().save_png(_out.path_join(w[1] + ".png"))
+		"size":
+			root.size = Vector2i(int(w[1]), int(w[2]))
+			await _frames(4)
+		"tap":
+			await _touch_tap(_p(w, 1))
+		"drag":
+			await _touch_drag(_p(w, 1), _p(w, 3), float(w[5]) if w.size() > 5 else 0.5)
+		"press":
+			await _press(t.substr(6))
+		"hero":
+			await _touch_tap(_hero_px(int(w[1]), gs))
+			await create_timer(0.4).timeout
+		"drop":
+			var pad: Vector3 = load("res://render/citadel/ThreeTerraceCitadel.gd").PADS[w[2]]["at"]
+			await _touch_drag(_hero_px(int(w[1]), gs), _px(pad), 0.7, 0.3)
+		"pan":
+			_main.gestures.panned.emit(Vector2(float(w[1]), float(w[2])))
+		"zoom":
+			_main.camera.zoom_by(float(w[1]))
+		"do":
+			_eval(t.substr(3), gs)
+		"until":
+			var limit: int = Time.get_ticks_msec() + 240000
+			while not _eval(t.substr(6), gs) and Time.get_ticks_msec() < limit:
+				await process_frame
+			if Time.get_ticks_msec() >= limit:
+				printerr("TIMEOUT waiting for ", t)
+		"dump":
+			for b: Button in _buttons(root):
+				print("   [%s] %s%s" % [b.text, b.get_global_rect(), " (off)" if b.disabled else ""])
+		_:
+			printerr("Unknown step: ", t)
+
+
+func _eval(code: String, gs: Node) -> Variant:
+	var e: Expression = Expression.new()
+	if e.parse(code, ["s", "g", "m"]) != OK:
+		printerr("Bad expression: ", code, " ", e.get_error_text())
+		return null
+	var r: Variant = e.execute([gs.session, gs, _main], self)
+	if e.has_execute_failed():
+		printerr("Failed: ", code, " ", e.get_error_text())
+	return r
+
+
+## Plan coordinates are window pixels; events are sent the same way a touchscreen would send them.
+func _p(w: PackedStringArray, i: int) -> Vector2:
+	return Vector2(float(w[i]), float(w[i + 1]))
+
+
+func _px(world: Vector3) -> Vector2:
+	return _main.camera.unproject_position(world) * root.content_scale_factor
+
+
+func _hero_px(n: int, gs: Node) -> Vector2:
+	return _px(_main.crowd.position_of(gs.session.heroes[n].hero_id) + Vector3(0, 1.1, 0))
+
+
+func _touch(at: Vector2, down: bool, index: int = 0) -> void:
+	var e: InputEventScreenTouch = InputEventScreenTouch.new()
+	e.index = index
+	e.position = at
+	e.pressed = down
+	Input.parse_input_event(e)
+
+
+func _touch_tap(at: Vector2) -> void:
+	_touch(at, true)
+	await create_timer(0.05).timeout
+	_touch(at, false)
+	await _frames(2)
+
+
+func _touch_drag(from: Vector2, to: Vector2, seconds: float, hold: float = 0.0) -> void:
+	_touch(from, true)
+	if hold > 0.0:
+		await create_timer(hold).timeout
+	var start: int = Time.get_ticks_msec()
+	var last: Vector2 = from
+	while true:
+		var k: float = clampf((Time.get_ticks_msec() - start) / (seconds * 1000.0), 0.0, 1.0)
+		var d: InputEventScreenDrag = InputEventScreenDrag.new()
+		d.position = from.lerp(to, k)
+		d.relative = d.position - last
+		last = d.position
+		Input.parse_input_event(d)
+		await process_frame
+		if k >= 1.0:
+			break
+	if hold < 0.0:
+		return                      # leave the finger down, for a picture mid-gesture
+	_touch(to, false)
+	await _frames(2)
+
+
+func _buttons(n: Node) -> Array[Button]:
+	var out: Array[Button] = []
+	for c: Node in n.get_children():
+		if c is Button and (c as Button).is_visible_in_tree():
+			out.append(c)
+		out.append_array(_buttons(c))
+	return out
+
+
+func _press(text: String) -> void:
+	for b: Button in _buttons(root):
+		var words: String = b.text
+		for l: Node in b.find_children("*", "Label", true, false):
+			words += " " + (l as Label).text
+		if words.to_lower().contains(text.to_lower()) and not b.disabled:
+			await _touch_tap(b.get_global_rect().get_center() * root.content_scale_factor)
+			return
+	printerr("No button: ", text)

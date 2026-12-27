@@ -1,0 +1,210 @@
+class_name HeroData extends RefCounted
+## One person. The canonical fields come from the design document; the block below them is what the
+## prototype needed on top. Fear and obedience are not here on purpose: they are worked out when asked
+## (see Psyche.gd), so they can never disagree with the five attributes.
+
+var hero_id: String
+var hero_name: String
+var home_dimension_id: int
+var faction_polarity: String          # "Loyalist", "Rebel", "Exile"
+var star_rank: int = 1                # 1 to 7
+var growth_ceiling: int = 1           # 1 to 7, hidden from the player
+var level: int = 1
+var experience: int = 0
+var is_anomaly: bool = false
+var equipped_weapon_durability: float = 100.0
+
+var strength: float = 8.0
+var dexterity: float = 8.0
+var intelligence: float = 8.0
+var stamina: float = 8.0
+
+var loyalty: float = 50.0             # 0 to 100
+var stress: float = 0.0               # 0 to 100
+var composure: float = 50.0           # 0 to 100
+var sanity: float = 100.0             # 100 down to 0
+var origin_memory: float = 0.0        # 0.0 to 1.0
+
+var persistent_injuries: Array[String] = []
+var personality_traits: Array[String] = []
+var dormant_engraving: String = ""
+var artisan_lineage_hook: String = ""
+var artisan_aptitudes: Dictionary = {}     # String -> int
+var skill_proficiencies: Dictionary = {}   # String -> int, points and not levels
+
+# --- added for the prototype ---
+var summon_index: int = 0
+var profession: String = ""
+var hero_class: String = "Novice"
+var trauma: String = ""
+var bio: String = ""
+var secret: String = ""
+var engraving_awake: bool = false
+var trait_known: bool = false
+var weapon: Dictionary = {}                # {name, kind, look, quality, maker, history}
+var visual: Dictionary = {}                # sprite layer names and palette colours
+var injury_hours: Dictionary = {}          # injury id -> hours left
+var braced: Array[String] = []
+var fused_skills: Array[String] = []
+var feats: Dictionary = {}                 # feat name -> count, drives skill fusion
+var hunger: float = 10.0
+var fatigue: float = 10.0
+var station: String = "barracks"
+var activity: String = "Rest"
+var kills: int = 0
+var expeditions: int = 0
+
+const FIELDS: Array[String] = [
+	"hero_id", "hero_name", "home_dimension_id", "faction_polarity", "star_rank", "growth_ceiling", "level",
+	"experience", "is_anomaly", "equipped_weapon_durability", "strength", "dexterity", "intelligence", "stamina",
+	"loyalty", "stress", "composure", "sanity", "origin_memory", "persistent_injuries", "personality_traits",
+	"dormant_engraving", "artisan_lineage_hook", "artisan_aptitudes", "skill_proficiencies", "summon_index",
+	"profession", "hero_class", "trauma", "bio", "secret", "engraving_awake", "trait_known", "weapon", "visual",
+	"injury_hours", "braced", "fused_skills", "feats", "hunger", "fatigue", "station", "activity", "kills",
+	"expeditions",
+]
+
+
+func to_dict() -> Dictionary:
+	var out: Dictionary = {}
+	for f: String in FIELDS:
+		var v: Variant = get(f)
+		out[f] = v.duplicate(true) if v is Dictionary or v is Array else v
+	return out
+
+
+static func from_dict(d: Dictionary) -> HeroData:
+	var h: HeroData = HeroData.new()
+	for f: String in FIELDS:
+		var v: Variant = d[f]
+		if v is Array:
+			(h.get(f) as Array).assign(v)
+		else:
+			h.set(f, v.duplicate(true) if v is Dictionary else v)
+	return h
+
+
+func given_name() -> String:
+	return hero_name.get_slice(" ", 0)
+
+
+func has_trait(t: String) -> bool:
+	return personality_traits.has(t)
+
+
+func level_cap() -> int:
+	return int(Tables.table("heroes")["level_caps"][star_rank - 1])
+
+
+func weapon_row() -> Dictionary:
+	return Tables.table("heroes")["weapons"][weapon["kind"]]
+
+
+func weapon_broken() -> bool:
+	return equipped_weapon_durability <= 0.0
+
+
+func main_skill() -> String:
+	return weapon_row()["skill"]
+
+
+func skill_level(skill: String) -> int:
+	return SkillFusionGraph.level_for(int(skill_proficiencies.get(skill, 0)))
+
+
+func xp_to_next() -> int:
+	var x: Dictionary = Tables.table("heroes")["xp"]
+	return int(x["base"]) + int(x["per_level"]) * level
+
+
+func at_level_cap() -> bool:
+	return level >= level_cap()
+
+
+## Returns how many levels were gained.
+func gain_xp(amount: int) -> int:
+	if at_level_cap():
+		return 0
+	var gained: int = 0
+	experience += roundi(amount * (1.25 if has_trait("Quick Study") else 1.0))
+	while not at_level_cap() and experience >= xp_to_next():
+		experience -= xp_to_next()
+		level += 1
+		gained += 1
+		var g: float = float(Tables.table("heroes")["stat_growth_per_level"])
+		var main_stat: String = weapon_row()["stat"]
+		for s: String in ["strength", "dexterity", "intelligence", "stamina"]:
+			set(s, float(get(s)) + g * (1.6 if s == main_stat else 1.2 if s == "stamina" else 0.6))
+	if at_level_cap():
+		experience = 0
+	return gained
+
+
+func add_stress(amount: float) -> void:
+	var k: float = 1.0
+	if amount > 0.0:
+		k = 1.25 - composure / 200.0
+		if has_trait("Stoic"):
+			k *= 0.7
+	stress = clampf(stress + amount * k, 0.0, 100.0)
+
+
+func add_loyalty(amount: float) -> void:
+	loyalty = clampf(loyalty + amount, 0.0, 100.0)
+
+
+func add_sanity(amount: float) -> void:
+	sanity = clampf(sanity + amount, 0.0, 100.0)
+
+
+func add_composure(amount: float) -> void:
+	composure = clampf(composure + amount, 0.0, 100.0)
+
+
+## Sums one effect over injuries, the awakened engraving, fused skills and lineage.
+func effect(key: String) -> float:
+	var total: float = 0.0
+	var rows: Dictionary = Tables.table("injuries")
+	for i: String in persistent_injuries:
+		var v: float = float(rows[i]["effects"].get(key, 0.0))
+		total += v * (0.5 if braced.has(i) else 1.0)
+	if engraving_awake:
+		var e: EngravingData = EngravingData.find(dormant_engraving)
+		if e != null:
+			total += float(e.effects.get(key, 0.0))
+	for f: String in fused_skills:
+		total += float(SkillFusionGraph.fusion_row(f)["effects"].get(key, 0.0))
+	for s: Dictionary in Tables.table("heroes")["secrets"]:
+		if s["id"] == artisan_lineage_hook:
+			total += float(s["effects"].get(key, 0.0))
+	return total
+
+
+func max_hp() -> float:
+	return (48.0 + stamina * 6.5 + level * 4.0) * (1.0 + effect("max_hp"))
+
+
+func add_injury(id: String) -> void:
+	if not persistent_injuries.has(id):
+		persistent_injuries.append(id)
+	injury_hours[id] = maxf(float(injury_hours.get(id, 0.0)), float(Tables.table("injuries")[id]["hours"]))
+
+
+func heal_injuries(hours: float) -> Array[String]:
+	var healed: Array[String] = []
+	for id: String in persistent_injuries.duplicate():
+		injury_hours[id] = float(injury_hours[id]) - hours
+		if float(injury_hours[id]) <= 0.0:
+			persistent_injuries.erase(id)
+			injury_hours.erase(id)
+			braced.erase(id)
+			healed.append(id)
+	return healed
+
+
+func combat_ready() -> bool:
+	return persistent_injuries.size() < 2 and stress < 95.0
+
+
+func add_feat(feat: String, n: int = 1) -> void:
+	feats[feat] = int(feats.get(feat, 0)) + n

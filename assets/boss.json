@@ -1,0 +1,42 @@
+{
+ "cell": 96,
+ "cols": 16,
+ "rows": 12,
+ "frames_per_view": 24,
+ "states": {
+  "idle": [
+   0,
+   4
+  ],
+  "walk": [
+   4,
+   4
+  ],
+  "attack": [
+   8,
+   4
+  ],
+  "weapon_swing": [
+   12,
+   4
+  ],
+  "block": [
+   16,
+   2
+  ],
+  "hit": [
+   18,
+   2
+  ],
+  "death": [
+   20,
+   4
+  ]
+ },
+ "variants": {
+  "body_chief": 0,
+  "head_chief": 1,
+  "main_cleaver": 2,
+  "off_door": 3
+ }
+}
