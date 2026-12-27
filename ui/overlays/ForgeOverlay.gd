@@ -1,5 +1,6 @@
 class_name ForgeOverlay extends Control
-## Five seconds, one strike. A compact strip along the lower third, as the document asks.
+## Five seconds, one strike. A compact strip along the lower third, as the document asks. The smithy
+## stays in view above it, and the finished weapon is shown there with its maker's mark.
 
 signal closed
 
@@ -13,6 +14,11 @@ var _bar: Control
 var _result: Label
 var _strike: Button
 var _kinds: HBoxContainer
+var _made: PanelContainer
+var _hit_at: float = -1.0          # where the hammer fell, 0 to 1, until the next heating
+var _hit_good: float = 0.0
+var _hit_age: float = 9.0
+var _sparks: Array[Dictionary] = []
 
 
 func _ready() -> void:
@@ -21,35 +27,54 @@ func _ready() -> void:
 	theme = UiKit.theme()
 	var p: PanelContainer = PanelContainer.new()
 	p.add_theme_stylebox_override("panel", UiKit.box(UiKit.CARD, UiKit.LINE, 4, 14.0))
-	p.anchor_left = 0.12
-	p.anchor_right = 0.88
+	p.anchor_left = 0.10
+	p.anchor_right = 0.90
 	p.anchor_top = 1.0
 	p.anchor_bottom = 1.0
-	p.offset_bottom = -12
+	p.offset_bottom = -10
 	p.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	add_child(p)
-	_result = UiKit.label("Choose a shape, then strike while the mark is in the gold.", 15, UiKit.SOFT)
+	_result = UiKit.fit(_opening(), 15, UiKit.SOFT)
 	_kinds = UiKit.row([], 6)
 	_bar = Control.new()
-	_bar.custom_minimum_size = Vector2(0, 34)
+	_bar.custom_minimum_size = Vector2(0, 56)
 	_bar.draw.connect(_draw_bar)
 	_strike = UiKit.button("Heat the iron", "main", _press)
-	_strike.custom_minimum_size = Vector2(170, 56)
+	_strike.custom_minimum_size = Vector2(160, 56)
 	var done: Button = UiKit.button("Close", "", func() -> void:
 		closed.emit()
 		queue_free())
-	p.add_child(UiKit.col([UiKit.row([UiKit.label("Forge", 22, UiKit.TEXT, "title"), _result, UiKit.spacer(), done], 14), _kinds,
-		UiKit.row([UiKit.grow(_bar), _strike], 12)], 8))
+	p.add_child(UiKit.col([UiKit.row([UiKit.label("Forge", 22, UiKit.TEXT, "title"), _result, UiKit.cost("gold", str(int(Tables.economy("forge_gold")))),
+		UiKit.cost("scrap", str(int(Tables.economy("forge_scrap")))), done], 12), _kinds, UiKit.row([UiKit.grow(_bar), _strike], 12)], 8))
+	_made = PanelContainer.new()
+	_made.anchor_left = 0.5
+	_made.anchor_right = 0.5
+	_made.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_made.offset_top = 14
+	_made.visible = false
+	add_child(_made)
 	_show_kinds()
+
+
+func _opening() -> String:
+	var smith: HeroData = GameState.session.best_smith()
+	return "%s is at the anvil. Strike while the mark is in the gold." % smith.given_name() if smith != null else "Nobody is at the anvil."
 
 
 func _show_kinds() -> void:
 	UiKit.clear(_kinds)
 	for k: String in ForgeEngine.NAMES:
-		var b: Button = UiKit.button(str(ForgeEngine.NAMES[k][1]), "gold" if k == _kind else "", func() -> void:
+		var plate: bool = GameState.session.citadel.blueprints.has(k)
+		var text: String = str(RuinEngine.table()["blueprints"][k]["name"]) if plate else str(ForgeEngine.NAMES[k][1])
+		var b: Button = UiKit.button("", "gold" if k == _kind else "", func() -> void:
 			_kind = k
 			_show_kinds())
 		b.disabled = _running
+		var line: HBoxContainer = UiKit.row([UiKit.icon(k, 20), UiKit.fit(text, 15, UiKit.GOLD if plate or k == _kind else UiKit.TEXT, "strong")], 7)
+		line.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		line.offset_left = 9
+		line.offset_right = -6
+		b.add_child(line)
 		_kinds.add_child(UiKit.grow(b))
 
 
@@ -66,8 +91,10 @@ func _press() -> void:
 			return
 		_running = true
 		_t = 0.0
+		_hit_at = -1.0
+		_made.visible = false
 		_strike.text = "Strike"
-		_result.text = "Now."
+		_result.text = "It is hot. Now."
 		_show_kinds()
 		return
 	_finish(1.0 - clampf(absf(mark() - 0.5) / ZONE, 0.0, 1.0))
@@ -76,18 +103,61 @@ func _press() -> void:
 func _finish(centre: float) -> void:
 	_running = false
 	_strike.text = "Heat the iron"
+	_hit_at = mark()
+	_hit_good = centre
+	_hit_age = 0.0
+	for i: int in 10 + int(centre * 34.0):
+		_sparks.append({"at": Vector2(_hit_at * _bar.size.x, 24), "v": Vector2(randf_range(-150, 150), randf_range(-210, -40)) * (0.5 + centre * 0.7), "left": randf_range(0.25, 0.7)})
 	var heat: float = 0.35 + 0.65 * centre if centre > 0.0 else 0.0
 	var r: Dictionary = GameState.forge_weapon(_kind, heat)
 	if r["ok"]:
-		Sound.play("anvil")
-		_result.text = "%s, %d%%. %s" % [r["weapon"]["name"], roundi(float(r["weapon"]["quality"]) * 100.0),
-			"Clean strike, +%d%%." % roundi(ForgeEngine.strike_bonus(heat) * 100.0) if centre > 0.0 else "Missed the gold, no bonus."]
+		Sound.play("anvil", 0.0 if centre > 0.0 else -8.0)
+		if centre > 0.85:
+			Sound.play("chime", -10.0)
+		_result.text = ("Dead centre, +%d%%." if centre > 0.85 else "Clean strike, +%d%%.") % roundi(ForgeEngine.strike_bonus(heat) * 100.0) if centre > 0.0 else "Outside the gold, no bonus."
+		_show_weapon(r["weapon"])
 	else:
 		_result.text = r["reason"]
 	_show_kinds()
 
 
+func _show_weapon(w: Dictionary) -> void:
+	UiKit.clear(_made)
+	var fine: bool = bool(w.get("masterwork", false))
+	_made.add_theme_stylebox_override("panel", UiKit.box(Color(UiKit.SLATE, 0.94), UiKit.GOLD if fine else UiKit.LINE, 4, 14.0))
+	var words: VBoxContainer = UiKit.col([UiKit.label(w["name"], 22, UiKit.GOLD if fine else UiKit.TEXT, "title"),
+		UiKit.label(w.get("mark", "Forged by " + str(w["maker"])), 14, UiKit.SOFT)], 1)
+	if fine:
+		words.add_child(UiKit.label("Masterwork, +15%", 14, UiKit.GOLD, "strong"))
+	if bool(w.get("blueprint", false)):
+		words.add_child(UiKit.label(RuinEngine.table()["blueprints"][w["kind"]]["text"], 14, UiKit.VIOLET))
+	var line: HBoxContainer = UiKit.row([UiKit.icon(w["kind"], 48), words, UiKit.label("%d%%" % roundi(float(w["quality"]) * 100.0), 26, UiKit.GOLD, "mono")], 14)
+	var rack: Array[Dictionary] = GameState.session.citadel.armory
+	var best: HeroData = null                 # whoever would gain the most from it
+	for h: HeroData in GameState.session.heroes:
+		if h.weapon["kind"] == w["kind"] and float(h.weapon["quality"]) < float(w["quality"]) and (best == null or float(h.weapon["quality"]) < float(best.weapon["quality"])):
+			best = h
+	if best != null:
+		line.add_child(UiKit.button("Give to %s" % best.given_name(), "main", func() -> void:
+			var r: Dictionary = GameState.equip(best.hero_id, rack.size() - 1)
+			_result.text = "%s weighs it in one hand and nods." % best.given_name() if r["ok"] else str(r["reason"])
+			_made.visible = false))
+	line.add_child(UiKit.button("To the rack", "", func() -> void: _made.visible = false))
+	_made.add_child(line)
+	_made.visible = true
+	_made.reset_size()
+	_made.modulate.a = 0.0
+	create_tween().tween_property(_made, "modulate:a", 1.0, 0.25).set_delay(0.25)
+
+
 func _process(delta: float) -> void:
+	_hit_age += delta
+	for s: Dictionary in _sparks.duplicate():
+		s["left"] -= delta
+		s["v"] += Vector2(0, 520) * delta
+		s["at"] += s["v"] * delta
+		if s["left"] <= 0.0:
+			_sparks.erase(s)
 	if _running:
 		_t += delta
 		if _t >= ROUND:
@@ -95,12 +165,35 @@ func _process(delta: float) -> void:
 	_bar.queue_redraw()
 
 
+## The bar of iron itself: white hot in the middle of its length, dull at the ends, darker as it cools.
 func _draw_bar() -> void:
 	var w: float = _bar.size.x
-	var h: float = _bar.size.y
-	_bar.draw_rect(Rect2(0, 6, w, h - 12), UiKit.SLATE)
-	_bar.draw_rect(Rect2(w * (0.5 - ZONE), 6, w * ZONE * 2.0, h - 12), Color(UiKit.GOLD, 0.35))
-	_bar.draw_rect(Rect2(w * 0.5 - 1, 6, 2, h - 12), UiKit.GOLD)
+	var hot: float = 1.0 - _t / ROUND if _running else 0.0
+	var iron: Rect2 = Rect2(0, 12, w, 24)
+	var steps: int = 48
+	for i: int in steps:
+		var x: float = (i + 0.5) / steps
+		var near: float = 1.0 - absf(x - 0.5) * 2.0
+		var heat: float = clampf(near * 1.15 * (0.35 + hot * 0.65), 0.0, 1.0) if _running else 0.0
+		var c: Color = Color("2a313c").lerp(Color("8f2a1c"), clampf(heat * 2.2, 0.0, 1.0)).lerp(Color("f59e2c"), clampf(heat * 2.2 - 0.9, 0.0, 1.0)).lerp(Color("fff1c4"), clampf(heat * 3.0 - 2.1, 0.0, 1.0))
+		_bar.draw_rect(Rect2(w * i / steps, iron.position.y, w / steps + 1.0, iron.size.y), c)
+	_bar.draw_rect(iron, UiKit.LINE, false, 1.0)
+	var zone: Rect2 = Rect2(w * (0.5 - ZONE), 8, w * ZONE * 2.0, 32)
+	_bar.draw_rect(zone, UiKit.GOLD, false, 2.0)
+	for side: float in [-0.5, 0.5]:
+		_bar.draw_line(Vector2(w * (0.5 + ZONE * side), 8), Vector2(w * (0.5 + ZONE * side), 13), UiKit.GOLD, 1.0)
+	_bar.draw_line(Vector2(w * 0.5, 4), Vector2(w * 0.5, 13), UiKit.GOLD, 2.0)
 	if _running:
-		_bar.draw_rect(Rect2(w * mark() - 3, 0, 6, h), UiKit.TEXT)
-		_bar.draw_rect(Rect2(0, h - 3, w * (1.0 - _t / ROUND), 3), UiKit.RED)
+		var x: float = w * mark()
+		_bar.draw_rect(Rect2(x - 2, 4, 4, 40), UiKit.TEXT)
+		_bar.draw_colored_polygon(PackedVector2Array([Vector2(x - 7, 0), Vector2(x + 7, 0), Vector2(x, 9)]), UiKit.TEXT)
+		_bar.draw_rect(Rect2(0, 48, w, 4), UiKit.SLATE)
+		_bar.draw_rect(Rect2(0, 48, w * hot, 4), UiKit.RED if hot < 0.35 else UiKit.GOLD)
+	elif _hit_at >= 0.0:
+		var x: float = w * _hit_at
+		var tint: Color = UiKit.GOLD if _hit_good > 0.0 else UiKit.FAINT
+		_bar.draw_rect(Rect2(x - 2, 4, 4, 40), tint)
+		if _hit_age < 0.35:
+			_bar.draw_arc(Vector2(x, 24), 8.0 + _hit_age * 150.0, 0, TAU, 40, Color(tint, 1.0 - _hit_age / 0.35), 3.0, true)
+	for s: Dictionary in _sparks:
+		_bar.draw_rect(Rect2(s["at"], Vector2(3, 3)), Color(UiKit.GOLD.lerp(Color.WHITE, 0.4), clampf(s["left"] * 3.0, 0.0, 1.0)))
