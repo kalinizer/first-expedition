@@ -245,10 +245,7 @@ func _draw_unit(u: CombatUnit, blend: float, delta: float) -> void:
 		people.add(ModularSpriteAssembler.hero_layers(u.hero.visual, u.hero.star_rank, u.hero.engraving_awake, u.hero.weapon_broken()),
 			Palettes.hero_row(u.hero.visual), p, u.state, t, u.facing, white, fade, glow)
 	elif u.boss:
-		var layers: Array[String] = ["body_chief", "head_chief"]
-		if u.guard > 0.0:
-			layers.append("off_door")
-		layers.append("main_cleaver")
+		var layers: Array[String] = ModularSpriteAssembler.chief_layers(u.guard > 0.0)
 		bosses.add(layers, Palettes.row_for("chieftain"), p, u.state, t, u.facing, white, fade, 0.3 if u.enraged else 0.0)
 	else:
 		var parts: Array[String] = []

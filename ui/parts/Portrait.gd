@@ -1,6 +1,9 @@
 class_name Portrait extends Control
 ## The same paper-doll layers as the 3D world, drawn flat. Always scaled by a whole number.
 
+const BUST: Rect2 = Rect2(26, 22, 28, 26)        # the window onto the 80 pixel cell: head and shoulders
+const WHOLE: Rect2 = Rect2(16, 22, 50, 56)
+
 var visual: Dictionary = {}
 var star: int = 1
 var awake: bool = false
@@ -11,7 +14,7 @@ var bust: bool = false          # head and shoulders only
 var dim: float = 0.0
 var _t: float = 0.0
 var _parts: Array[TextureRect] = []
-static var _meta: Dictionary = {}
+var _layers: Array[String] = []
 
 
 static func make(v: Dictionary, star_rank: int, is_awake: bool, scale_by: int = 2, only_bust: bool = false, is_dim: bool = false) -> Portrait:
@@ -22,7 +25,7 @@ static func make(v: Dictionary, star_rank: int, is_awake: bool, scale_by: int = 
 	p.zoom = scale_by
 	p.bust = only_bust
 	p.dim = 1.0 if is_dim else 0.0
-	p.custom_minimum_size = Vector2(24, 22) * scale_by if only_bust else Vector2(44, 46) * scale_by
+	p.custom_minimum_size = (BUST if only_bust else WHOLE).size * scale_by
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	p.clip_contents = true
 	return p
@@ -35,26 +38,23 @@ static func of(h: HeroData, scale_by: int = 2, only_bust: bool = false) -> Portr
 
 
 func _ready() -> void:
-	if _meta.is_empty():
-		_meta = ModularSpriteAssembler.sheet_meta("sprites")
 	var m: ShaderMaterial = ShaderMaterial.new()
 	m.shader = preload("res://render/shaders/portrait_palette.gdshader")
 	m.set_shader_parameter("palette_lut", Palettes.texture())
 	m.set_shader_parameter("palette_row", float(Palettes.hero_row(visual)))
 	m.set_shader_parameter("dim", dim)
 	for layer: String in ModularSpriteAssembler.hero_layers(visual, star, awake, broken):
-		if bust and (layer.begins_with("main_") or layer.begins_with("off_")):
-			continue
+		if not (bust and (layer.begins_with("main_") or layer.begins_with("off_"))):
+			_layers.append(layer)
+	_layers.sort_custom(func(a: String, b: String) -> bool: return ModularSpriteAssembler.order_of(a, false) < ModularSpriteAssembler.order_of(b, false))
+	for layer: String in _layers:
 		var r: TextureRect = TextureRect.new()
 		var a: AtlasTexture = AtlasTexture.new()
 		a.atlas = load("res://assets/sprites.png")
 		r.texture = a
 		r.material = m
 		r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		r.size = Vector2(48, 48) * zoom
-		r.position = (Vector2(-12, -8) if bust else Vector2(-2, -2)) * zoom
 		r.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		r.set_meta("part", int(_meta["variants"][layer]))
 		add_child(r)
 		_parts.append(r)
 	_show_frame()
@@ -67,7 +67,10 @@ func _process(delta: float) -> void:
 
 
 func _show_frame() -> void:
-	var f: int = ModularSpriteAssembler.frame_of(_meta, state, _t)
-	for r: TextureRect in _parts:
-		var i: int = int(r.get_meta("part")) * int(_meta["frames_per_view"]) * 2 + f
-		(r.texture as AtlasTexture).region = Rect2(i % int(_meta["cols"]) * 48, i / int(_meta["cols"]) * 48, 48, 48)
+	var info: Dictionary = ModularSpriteAssembler.sheet_meta("sprites")
+	var f: int = ModularSpriteAssembler.frame_of(info, ModularSpriteAssembler.act(state, _layers), _t)
+	for i: int in _parts.size():
+		var where: Dictionary = ModularSpriteAssembler.frame_rect(info, _layers[i], f)
+		(_parts[i].texture as AtlasTexture).region = where["region"]
+		_parts[i].size = Vector2((where["region"] as Rect2i).size) * zoom
+		_parts[i].position = (Vector2(where["at"] as Vector2i) - (BUST if bust else WHOLE).position) * zoom
