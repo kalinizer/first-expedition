@@ -223,6 +223,10 @@ func buy_in_raid(item_id: String, at: Vector2) -> Dictionary:
 	return _order(session.buy_in_raid.bind(item_id, at))
 
 
+func sell_stones(count: int = 1) -> Dictionary:
+	return _done(session.sell_stones(count))
+
+
 func wait_until_dawn() -> Dictionary:
 	return _done(session.wait_until_dawn())
 

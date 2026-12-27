@@ -698,6 +698,28 @@ func rankings() -> Array[Dictionary]:
 	return RivalMasters.board(root, clock.day(), "You", renown)
 
 
+func my_rank() -> int:
+	for r: Dictionary in rankings():
+		if r["you"]:
+			return r["rank"]
+	return RivalMasters.COUNT + 1
+
+
+## Surplus stones go to another Master for gold. The price moves every day.
+func stone_price() -> int:
+	return RivalMasters.stone_price(root, clock.day())
+
+
+func sell_stones(count: int = 1) -> Dictionary:
+	if busy() != "":
+		return no(busy())
+	if count < 1 or citadel.stones < count:
+		return no("Not that many stones")
+	citadel.stones -= count
+	citadel.gold += count * stone_price()
+	return {"ok": true, "reason": "", "gold": count * stone_price()}
+
+
 # ------------------------------------------------------------------ the irreversible things
 
 func _panic_scale() -> float:
@@ -981,10 +1003,12 @@ func _finish_mock() -> Dictionary:
 ## Workshop goods on the shelf are used before gems are.
 func combat_shop() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	for id: String in Tables.table("shop")["items"]:
-		var row: Dictionary = (Tables.table("shop")["items"][id] as Dictionary).duplicate()
+	var rows: Dictionary = Tables.table("shop")["items"]
+	for id: String in rows:
+		var row: Dictionary = (rows[id] as Dictionary).duplicate()
 		row["id"] = id
-		row["in_stock"] = int(citadel.stock.get(row.get("stock", ""), 0))
+		row["shelf"] = str(Tables.table("workshop")["in_the_tower"].get(id, ""))
+		row["in_stock"] = int(citadel.stock.get(row["shelf"], 0))
 		row["price"] = 0 if row["in_stock"] > 0 else int(row["gems"])
 		out.append(row)
 	return out
@@ -1006,7 +1030,7 @@ func buy_in_raid(item_id: String, at: Vector2) -> Dictionary:
 		if not r["ok"]:
 			return r
 		if int(i["in_stock"]) > 0:
-			citadel.stock[i["stock"]] = int(citadel.stock[i["stock"]]) - 1
+			citadel.stock[i["shelf"]] = int(citadel.stock[i["shelf"]]) - 1
 		else:
 			citadel.gems -= int(i["price"])
 		return r
@@ -1541,6 +1565,7 @@ func _notice_potential(h: HeroData) -> void:
 
 
 func _dawn(rng: DeterministicStream) -> void:
+	citadel.gold += RivalMasters.stipend(my_rank())
 	var due: int = daily_upkeep()
 	if citadel.gold >= due:
 		citadel.gold -= due
