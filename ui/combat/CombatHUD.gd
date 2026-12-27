@@ -29,15 +29,31 @@ func _ready() -> void:
 	_edge.draw.connect(_draw_edge)
 	add_child(_edge)
 	_title = UiKit.label("", 17, UiKit.TEXT, "strong")
-	_clock = UiKit.label("", 18, UiKit.TEXT, "mono")
+	_clock = UiKit.label("", 20, UiKit.TEXT, "mono")
+	for l: Label in [_title, _clock]:
+		l.add_theme_constant_override("outline_size", 5)
+		l.add_theme_color_override("font_outline_color", Color(UiKit.SLATE, 0.85))
 	_boss = BossBar.new()
 	_pause = UiKit.button("Pause", "", _toggle_pause)
-	var top: HBoxContainer = UiKit.row([_title, UiKit.grow(_boss), _clock, _pause], 14)
-	top.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	top.offset_left = 14
-	top.offset_right = -12
-	top.offset_top = 8
-	add_child(top)
+	# Anchors go on before a node joins the tree. Afterwards Godot keeps the old size and moves the offsets.
+	_title.anchor_right = 0.0
+	_title.offset_left = 14
+	_title.offset_top = 20
+	_clock.anchor_left = 0.5
+	_clock.anchor_right = 0.5
+	_clock.offset_top = 16
+	_clock.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_pause.anchor_left = 1.0
+	_pause.anchor_right = 1.0
+	_pause.offset_right = -12
+	_pause.offset_top = 8
+	_pause.custom_minimum_size.x = 76
+	_pause.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_boss.anchor_left = 0.24
+	_boss.anchor_right = 0.76
+	_boss.offset_top = 8
+	for c: Control in [_title, _clock, _pause, _boss]:
+		add_child(c)
 	_cards = UiKit.row([], 6)
 	_cards.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	_cards.grow_vertical = Control.GROW_DIRECTION_BEGIN
@@ -57,10 +73,13 @@ func _ready() -> void:
 	right.offset_right = -12
 	right.offset_bottom = -12
 	add_child(right)
-	_hint.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	_hint.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_hint.add_theme_constant_override("outline_size", 5)
+	_hint.add_theme_color_override("font_outline_color", Color(UiKit.SLATE, 0.85))
+	_hint.anchor_top = 1.0
+	_hint.anchor_bottom = 1.0
+	_hint.offset_left = 14
+	_hint.offset_bottom = -94
 	_hint.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_hint.offset_bottom = -112
 	add_child(_hint)
 
 
@@ -75,6 +94,11 @@ func open(simulator: CombatSimulator, arena: ArenaView) -> void:
 			_cards.add_child(c)
 	_boss.sim = sim
 	_boss.visible = sim.bp.mission_mode == "Boss"
+	if _boss.visible:            # the bar takes the middle, so the clock moves beside the pause button
+		_clock.anchor_left = 1.0
+		_clock.anchor_right = 1.0
+		_clock.offset_right = -104
+		_clock.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_hint.visible = GameState.session.floors_cleared == 0
 
 

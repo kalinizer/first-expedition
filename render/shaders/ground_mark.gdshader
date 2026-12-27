@@ -13,7 +13,8 @@ void fragment() {
 	vec2 p = UV * 2.0 - 1.0;
 	float d = length(p);
 	float a = 0.0;
-	vec3 c = COLOR.rgb;
+	// Instance colours arrive as written, in sRGB; the renderer works in linear light
+	vec3 c = pow(COLOR.rgb, vec3(2.2));
 	if (info.x < 0.5) {
 		a = d < 0.92 ? 0.36 : 0.0;
 	} else if (info.x < 1.5) {
