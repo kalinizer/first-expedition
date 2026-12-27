@@ -15,6 +15,8 @@ var _elapsed: Label
 var _log: VBoxContainer
 var _watching: bool = false
 var preselected: String = ""
+var _armed: String = ""
+var _said: Array[String] = []
 
 
 func _ready() -> void:
@@ -35,7 +37,11 @@ func _list() -> void:
 	people.sort_custom(func(a: HeroData, b: HeroData) -> bool: return int(PromotionEngine.problem(a, s.citadel.stones) == "") * 100 + int(a.hero_id == preselected) * 1000 + a.level > int(PromotionEngine.problem(b, s.citadel.stones) == "") * 100 + int(b.hero_id == preselected) * 1000 + b.level)
 	for h: HeroData in people:
 		var why: String = PromotionEngine.problem(h, s.citadel.stones)
-		var go: Button = UiKit.button("Send in", "danger", func() -> void:
+		var go: Button = UiKit.button("Send in" if _armed != h.hero_id else "Press again", "danger", func() -> void:
+			if _armed != h.hero_id:        # they may not come back, so it takes two presses
+				_armed = h.hero_id
+				_list()
+				return
 			var r: Dictionary = GameState.start_promotion(h.hero_id)
 			if r["ok"]:
 				watch(r["trial"]))
@@ -96,7 +102,8 @@ func _process(delta: float) -> void:
 		_ecg.bpm = float(b["bpm"])
 		_ecg.strength = 1.0 if float(b["will"]) > 0.0 else 0.0
 		_mana.strength = 0.3 + float(b["mana"])
-		if _log.get_child_count() == 0 or (_log.get_child(-1) as Label).text != b["text"]:
+		if not _said.has(b["text"]):
+			_said.append(b["text"])
 			_log.add_child(UiKit.para(b["text"], 16, UiKit.SOFT))
 		if _log.get_child_count() > 6:
 			_log.get_child(0).queue_free()
