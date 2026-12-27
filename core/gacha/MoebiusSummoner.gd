@@ -36,9 +36,10 @@ static func summon(root: int, difficulty: String, banner: String, index: int, at
 	return build(rng, 1 if anomaly else star, world, index, anomaly, authored, taken_names)
 
 
-static func levy(root: int, index: int, atlas: Array[DimensionData], taken_names: Dictionary) -> HeroData:
+static func levy(root: int, difficulty: String, index: int, atlas: Array[DimensionData], taken_names: Dictionary) -> HeroData:
 	var rng: DeterministicStream = DeterministicStream.derive(root, "HERO", index * 2)
-	var h: HeroData = build(rng, 1, rng.pick(atlas), index, false, {}, taken_names)
+	var h: HeroData = build(rng, 1, rng.pick(atlas), index, index == anomaly_index(root, difficulty), {}, taken_names)
+	h.add_feat("levied")
 	h.loyalty = 18.0
 	h.equipped_weapon_durability = 45.0
 	h.weapon["name"] = "Ragged " + str(h.weapon["name"])

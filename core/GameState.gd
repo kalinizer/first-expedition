@@ -67,6 +67,8 @@ func _process(delta: float) -> void:
 
 ## Runs the fight in fixed steps, whatever the frame rate, and saves once a second and at every death.
 func advance_raid(delta: float) -> void:
+	if session == null or session.raid == null:
+		return
 	var sim: CombatSimulator = session.raid
 	_bank = minf(_bank + delta, 0.25)       # after a hitch, slow down instead of skipping ahead
 	while _bank >= CombatSimulator.DT and sim.outcome == "":
@@ -90,6 +92,14 @@ func _notification(what: int) -> void:
 
 
 # ------------------------------------------------------------------ commands
+
+## Orders cost energy, so a pause cannot be used to plan them for free, and each is saved at once,
+## so closing the app cannot take one back.
+func _order(call_it: Callable) -> Dictionary:
+	if paused:
+		return GameSession.no("Resume first")
+	return _done(call_it.call())
+
 
 func summon(banner: String) -> Dictionary:
 	return _done(session.summon(banner))
@@ -149,15 +159,15 @@ func start_expedition(floor_num: int, squad: Array[String], leader_id: String) -
 
 
 func issue_tactical_arrow(from: Vector2, to: Vector2) -> Dictionary:
-	return session.issue_tactical_arrow(from, to)
+	return _order(session.issue_tactical_arrow.bind(from, to))
 
 
 func rally_flare(at: Vector2) -> Dictionary:
-	return session.rally_flare(at)
+	return _order(session.rally_flare.bind(at))
 
 
 func emergency_evacuate() -> Dictionary:
-	return session.emergency_evacuate()
+	return _order(session.emergency_evacuate)
 
 
 func finish_expedition() -> Dictionary:

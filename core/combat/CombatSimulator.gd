@@ -299,8 +299,8 @@ func _spawn(kind: String, at: Vector2) -> CombatUnit:
 
 ## Past the time limit the portals open and do not close again.
 func _reinforce(dt: float) -> void:
-	if time < bp.time_limit_sec:
-		return
+	if time < bp.time_limit_sec or (next_wave >= bp.enemy_squad_definitions.size() and living(1).is_empty()):
+		return                           # nobody walks into a fight that is already won
 	reinforce_in -= dt
 	if reinforce_in <= 0.0:
 		reinforce_in = 8.0

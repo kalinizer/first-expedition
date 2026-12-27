@@ -25,7 +25,7 @@ static func forecast(host: HeroData, fodder: HeroData, bonds: SocialBondManager)
 	for s: String in STATS:
 		gains[s] = [float(fodder.get(s)) * SHARE_MIN * 0.5, float(fodder.get(s)) * SHARE_MAX * 0.5]
 	return {
-		"stats": gains, "xp": _xp(fodder), "sanity": sanity_cost(host, fodder, bonds), "panic": panic_cost(fodder),
+		"stats": gains, "xp": 0 if host.at_level_cap() else _xp(fodder), "sanity": sanity_cost(host, fodder, bonds), "panic": panic_cost(fodder),
 		"harmonised": fodder.home_dimension_id == host.home_dimension_id,
 	}
 

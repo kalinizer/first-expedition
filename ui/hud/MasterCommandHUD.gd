@@ -176,7 +176,7 @@ func _advice() -> String:
 			return "%s has stopped sleeping. I would leave them home." % h.given_name()
 	for h: HeroData in s.heroes:
 		if PromotionEngine.problem(h, s.citadel.stones) == "":
-			return "%s has gone as far as one star allows. The Chamber would take them. I am only reporting." % h.given_name()
+			return "%s has gone as far as they can like this. The Chamber would take them. I am only reporting." % h.given_name()
 	if best_untrained(s) != "":
 		return "%s is idle. Hold them, then drop them on the Training Yard." % best_untrained(s)
 	if s.floors_cleared == 0:

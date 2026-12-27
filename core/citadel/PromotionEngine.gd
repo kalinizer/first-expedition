@@ -28,7 +28,7 @@ static func problem(h: HeroData, stones: int) -> String:
 
 ## 0 to 1, how hard this person is to break. Each beat of the trial leans on it.
 static func grit(h: HeroData) -> float:
-	var g: float = 0.30 + h.composure * 0.0030 + h.sanity * 0.0022 + h.loyalty * 0.0008 - h.stress * 0.0022
+	var g: float = 0.16 + h.composure * 0.0030 + h.sanity * 0.0022 + h.loyalty * 0.0008 - h.stress * 0.0022
 	g += (h.skill_level(h.main_skill()) - 5) * 0.02 + h.skill_level("focus") * 0.01
 	g -= h.persistent_injuries.size() * 0.09
 	g += clampf((h.growth_ceiling - h.star_rank) * 0.035, 0.0, 0.10)
@@ -42,9 +42,9 @@ static func counsel(h: HeroData) -> String:
 	var g: float = grit(h)
 	if h.growth_ceiling <= h.star_rank:
 		g += 0.30
-	if g >= 0.72:
+	if g >= 0.76:
 		return "Steady hands, clear eyes. If anyone comes back out, it is this one."
-	if g >= 0.58:
+	if g >= 0.62:
 		return "It could go either way. I would not send them today if you like them."
 	return "Please don't. Look at them."
 

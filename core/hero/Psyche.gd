@@ -38,6 +38,8 @@ static func judge_order(h: HeroData, fear_now: float, danger: float, ally_in_nee
 	var trust: float = obedience(h)
 	if fear_now >= 70.0 and trust < 80.0:
 		return PANICKED
+	if fear_now > h.loyalty:
+		return PANICKED if h.composure < 50.0 else DISTRUSTS
 	if bonded_in_need or (ally_in_need and h.has_trait("Protective")):
 		return PROTECTING
 	if danger > trust + 22.0:

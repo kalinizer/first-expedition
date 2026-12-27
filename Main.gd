@@ -205,7 +205,7 @@ func open_screen(which: String) -> void:
 			var l: Dictionary = GameState.emergency_levy()
 			if l["ok"]:
 				crowd.welcome(l["hero"].hero_id)
-				hud.say("%s came because the alternative was worse. They brought a stick." % l["hero"].given_name())
+				hud.say("%s came because the alternative was worse. They brought a %s." % [l["hero"].given_name(), str(l["hero"].weapon["name"]).to_lower()])
 
 
 func _open_forge() -> void:
@@ -277,6 +277,7 @@ func _enter_tower() -> void:
 
 
 func _leave_tower() -> void:
+	GameState.paused = false
 	GameState.finish_expedition()
 	for n: Node in [arena, swipe, combat_hud]:
 		n.queue_free()
@@ -377,6 +378,9 @@ func _on_swipe(from: Vector2, at: Vector2) -> void:
 
 func _begin_arrow(at: Vector2) -> void:
 	if arena.sim.outcome != "" or arena.sim.ctl.evac_called:
+		return
+	if GameState.paused:
+		combat_hud.flash_reason("Resume first")
 		return
 	if arena.sim.ctl.ce < InterferenceController.ARROW_COST:
 		combat_hud.flash_reason("Not enough Command Energy")

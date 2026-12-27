@@ -49,7 +49,7 @@ func _forecast(s: GameSession) -> Control:
 	if host == null or fodder == null:
 		c.add_child(UiKit.para("Choose who stays and who does not. The second person is not wounded, or sent home. They stop existing.", 15))
 		return UiKit.card(c, UiKit.SLATE)
-	var f: Dictionary = SynthesisEngine.forecast(host, fodder, s.bonds)
+	var f: Dictionary = s.synthesis_forecast(host, fodder)
 	if s.bonds.bonded_partners(host.hero_id).has(fodder.hero_id):
 		c.add_child(UiKit.para("They are close. Everyone knows it.", 14, UiKit.RED))
 	elif f["harmonised"]:

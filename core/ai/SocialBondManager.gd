@@ -2,6 +2,7 @@ class_name SocialBondManager extends RefCounted
 ## Who matters to whom. A tie is {a, b, type, title, settled}; type is "bonded" or "sworn_enemies".
 
 var ties: Array[Dictionary] = []
+var announce: Callable = Callable()  # GameSession.say, so that ties reach the log
 var closeness: Dictionary = {}      # "idA|idB" -> hours spent on the same thing
 
 
@@ -41,7 +42,8 @@ func bind(a: HeroData, b: HeroData, type: String, title: String, text: String) -
 	if not between(a.hero_id, b.hero_id).is_empty():
 		return
 	ties.append({"a": a.hero_id, "b": b.hero_id, "type": type, "title": title, "text": text, "settled": false})
-	EventBus.lobby_note.emit(text, "bond" if type == "bonded" else "feud")
+	if announce.is_valid():
+		announce.call(text, "bond" if type == "bonded" else "feud")
 
 
 ## Called once for each arrival, after they are on the roster.

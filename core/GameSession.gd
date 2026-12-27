@@ -38,6 +38,7 @@ static func create(seed_value: int, diff: String) -> GameSession:
 	var s: GameSession = GameSession.new()
 	s.root = seed_value
 	s.difficulty = diff
+	s.bonds.announce = s.say
 	s._build_atlas()
 	return s
 
@@ -124,7 +125,7 @@ func summon(banner: String) -> Dictionary:
 func levy_available() -> bool:
 	var ready: int = 0
 	for h: HeroData in heroes:
-		ready += int(h.combat_ready())
+		ready += int(h.combat_ready() and Psyche.refuses_deployment(h) == "")
 	return busy() == "" and ready < 3 and heroes.size() < CitadelState.housing_cap() \
 		and citadel.gold < int(Tables.table("banners")["normal"]["cost"])
 
@@ -134,7 +135,7 @@ func emergency_levy() -> Dictionary:
 		return no("Only when fewer than three can fight and you cannot afford a summon")
 	var index: int = int(cursors.get("HERO", 0)) + 1
 	cursors["HERO"] = index
-	var h: HeroData = MoebiusSummoner.levy(root, index, atlas, taken_names)
+	var h: HeroData = MoebiusSummoner.levy(root, difficulty, index, atlas, taken_names)
 	_welcome(h)
 	return {"ok": true, "reason": "", "hero": h}
 
@@ -154,6 +155,7 @@ func dismiss(id: String) -> Dictionary:
 	if h == null:
 		return no("They are already gone")
 	_remove(h)
+	bonds.forget(id)
 	for o: HeroData in heroes:
 		o.add_loyalty(-3.0)
 	say("%s was sent out of the gate. There is nothing outside the gate." % h.given_name(), "bad")
@@ -303,6 +305,16 @@ func treat(id: String, method: String) -> Dictionary:
 
 # ------------------------------------------------------------------ the irreversible things
 
+func _panic_scale() -> float:
+	return 1.25 if difficulty != "Standard" else 1.0
+
+
+func synthesis_forecast(host: HeroData, fodder: HeroData) -> Dictionary:
+	var f: Dictionary = SynthesisEngine.forecast(host, fodder, bonds)
+	f["panic"] = float(f["panic"]) * _panic_scale()
+	return f
+
+
 func commit_synthesis(host_id: String, fodder_id: String) -> Dictionary:
 	if busy() != "":
 		return no(busy())
@@ -310,7 +322,9 @@ func commit_synthesis(host_id: String, fodder_id: String) -> Dictionary:
 	var fodder: HeroData = hero(fodder_id)
 	if host == null or fodder == null or host == fodder:
 		return no("Choose two different people")
-	var result: Dictionary = SynthesisEngine.commit(host, fodder, bonds, _next_stream("SYNTHESIS"), 1.25 if difficulty != "Standard" else 1.0)
+	if fodder.feats.has("levied"):
+		return no("The Pad does not take levies")      # they are free, so this would be free power
+	var result: Dictionary = SynthesisEngine.commit(host, fodder, bonds, _next_stream("SYNTHESIS"), _panic_scale())
 	var kept: Dictionary = fodder.weapon.duplicate()
 	kept["durability"] = fodder.equipped_weapon_durability
 	citadel.armory.append(kept)
@@ -450,7 +464,7 @@ func start_expedition(floor_num: int, squad: Array[String], leader_id: String) -
 		h.activity = "Tower"
 		h.expeditions += 1
 		raid_start[h.hero_id] = {"level": h.level, "stress": h.stress, "kills": h.kills}
-	raid.setup(TowerGenerator.blueprint(root, floor_num, difficulty), members, leader_id, bonds, difficulty,
+	raid.setup(TowerGenerator.blueprint(root, floor_num, difficulty, floor_num <= floors_cleared), members, leader_id, bonds, difficulty,
 		_next_stream("RAID"), memorial.grief_factor())
 	return OK
 
@@ -489,7 +503,7 @@ func finish_expedition() -> Dictionary:
 		r["gains"] = _reward(raid.bp, first_clear, rng)
 		if first_clear:
 			floors_cleared = floor_num
-	var share: float = 1.0 if raid.outcome == "clear" else 0.35
+	var share: float = 1.0 if raid.outcome == "clear" else 0.35 * _share_slain()
 	var xp: int = roundi(float(raid.bp.reward["xp"]) * share * (1.0 if first_clear or raid.outcome != "clear" else float(Tables.table("floors_1_20")["patrol"]["xp"])))
 	var rows: Array[Dictionary] = []
 	for u: CombatUnit in raid.units:
@@ -513,9 +527,21 @@ func finish_expedition() -> Dictionary:
 	raid_squad.clear()
 	report = r
 	decision = _next_decision(r)
+	for d: Dictionary in r["dead"]:
+		bonds.forget(d["id"])           # only now: the relic goes to whoever was closest
 	for i: int in RAID_HOURS:
 		advance_hour()
 	return {"ok": true, "reason": "", "report": r}
+
+
+## An evacuation in the first second taught nobody anything.
+func _share_slain() -> float:
+	var met: int = 0
+	var slain: int = 0
+	for u: CombatUnit in raid.units:
+		met += u.team
+		slain += int(u.team == 1 and u.dead)
+	return float(slain) / maxi(1, met)
 
 
 func _bury(u: CombatUnit, floor_num: int, r: Dictionary) -> void:
@@ -531,7 +557,6 @@ func _bury(u: CombatUnit, floor_num: int, r: Dictionary) -> void:
 			r["relics"].append(memorial.recover(h, world_of(h).world_name))
 	_grieve(h, killer)
 	_remove(h)
-	bonds.forget(h.hero_id)
 	EventBus.hero_died.emit(h, floor_num, killer)
 
 
@@ -611,7 +636,7 @@ func _next_decision(r: Dictionary) -> Dictionary:
 				d["subject"] = (r["injured"] as Dictionary).keys()[0]
 				d["values"].merge({"subject": hero(d["subject"]).given_name(), "injury": str(Tables.table("injuries")[r["injured"][d["subject"]]]["name"]).to_lower()})
 			"clean":
-				if r["outcome"] == "wipe" or not r["dead"].is_empty():
+				if r["outcome"] != "clear" or not r["dead"].is_empty():
 					continue
 		d["title"] = ev["title"]
 		d["text"] = (ev["text"] as String).format(d["values"])
@@ -677,6 +702,8 @@ func resolve_decision(choice_id: String) -> Dictionary:
 				_hand_over(friend, relic)
 			else:
 				citadel.armory.append(relic)
+				if friend != null:
+					say("%s cannot use a %s. It hangs on the rack with their name under it." % [friend.given_name(), relic["kind"]])
 		elif e.has("scrap"):
 			memorial.recovered.erase(relic)
 	# Anything else that came back goes on the rack, to be enshrined or used later
@@ -703,6 +730,8 @@ func resolve_decision(choice_id: String) -> Dictionary:
 
 ## Any weapon on the rack that once belonged to someone lost can still be enshrined.
 func enshrine_from_armory(index: int) -> Dictionary:
+	if busy() != "":
+		return no(busy())
 	if index < 0 or index >= citadel.armory.size() or not citadel.armory[index].has("owner"):
 		return no("That never belonged to one of the fallen")
 	if not memorial.enshrine(citadel.armory[index]):
@@ -935,5 +964,5 @@ static func from_dict(d: Dictionary) -> GameSession:
 		var by_id: Dictionary = {}
 		for h: HeroData in s.heroes:
 			by_id[h.hero_id] = h
-		s.raid = CombatSimulator.from_dict(d["raid"], TowerGenerator.blueprint(s.root, d["raid"]["floor"], s.difficulty), by_id, s.bonds, s.difficulty)
+		s.raid = CombatSimulator.from_dict(d["raid"], TowerGenerator.blueprint(s.root, d["raid"]["floor"], s.difficulty, d["raid"]["patrol"]), by_id, s.bonds, s.difficulty)
 	return s
