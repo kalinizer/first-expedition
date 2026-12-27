@@ -10,7 +10,7 @@ extends SceneTree
 
 const CASES: Array[String] = [
 	"node0_seeds", "node1_atlas", "node2_heroes", "node3_citadel", "node4_lobby", "node5_tower", "node6_combat",
-	"node7_save_time", "node8_9_client", "node10_gates", "review", "end_to_end",
+	"node7_save_time", "node8_9_client", "node10_gates", "review", "s1_combat", "end_to_end",
 ]
 
 const NOT_VERIFIED: Array[String] = [
