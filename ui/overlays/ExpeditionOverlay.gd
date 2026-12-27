@@ -7,6 +7,9 @@ var _floor: int = 1
 var _squad: Array[String] = []
 var _leader: String = ""
 var _cols: HBoxContainer
+var _plan: Dictionary = {}
+## Kept while the client runs, so a second look at the same floor starts where the last one ended.
+static var _last: Dictionary = {}     # {root, floor, squad, leader, plan}
 
 
 func _ready() -> void:
@@ -16,8 +19,31 @@ func _ready() -> void:
 	_cols = UiKit.row([], 12)
 	_cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.add_child(_cols)
-	_suggest()
+	if not _recall():
+		_suggest()
 	_refresh()
+
+
+## The squad, leader and plan of the last visit, if everybody in it is still here and fit.
+func _recall() -> bool:
+	var s: GameSession = GameState.session
+	if _last.get("root", null) != s.root:
+		return false
+	var who: Array[String] = []
+	who.assign(_last["squad"])
+	if who.is_empty() or who.any(func(id: String) -> bool: return s.hero(id) == null or not s.hero(id).persistent_injuries.is_empty()) or not s.squad_objections(who, _last["leader"]).is_empty():
+		return false
+	if who.size() < 5 and s.heroes.size() > who.size():
+		return false                     # there may be somebody better now
+	_squad = who
+	_leader = _last["leader"]
+	if int(_last["floor"]) == _floor:
+		_plan = (_last["plan"] as Dictionary).duplicate(true)
+	return true
+
+
+func _remember() -> void:
+	_last = {"root": GameState.session.root, "floor": _floor, "squad": _squad.duplicate(), "leader": _leader, "plan": _plan.duplicate(true)}
 
 
 ## Starts with the five healthiest who are willing to stand next to each other.
@@ -56,14 +82,8 @@ func _refresh() -> void:
 	var s: GameSession = GameState.session
 	var bp: FloorBlueprint = TowerGenerator.blueprint(s.root, _floor, s.difficulty)
 	var left: VBoxContainer = UiKit.col([], 7)
-	var pick: HBoxContainer = UiKit.row([], 6)
-	for f: int in range(1, TowerGenerator.top_floor() + 1):
-		var b: Button = UiKit.button("Floor %d" % f, "gold" if f == _floor else "", func() -> void:
-			_floor = f
-			_refresh())
-		b.disabled = f > s.highest_open_floor()
-		pick.add_child(UiKit.grow(b))
-	left.add_child(pick)
+	_plan = TacticsOverlay.fit(_plan, _squad)
+	left.add_child(_floor_picker())
 	left.add_child(UiKit.label(bp.floor_name, 22, UiKit.TEXT, "title"))
 	left.add_child(UiKit.label("%s. %s, %d minutes" % [bp.biome_type, "Boss" if bp.mission_mode == "Boss" else bp.mission_mode, int(bp.time_limit_sec / 60.0)], 14, UiKit.CYAN))
 	left.add_child(UiKit.para(bp.intro, 15))
@@ -90,7 +110,15 @@ func _refresh() -> void:
 		left.add_child(UiKit.para("%s will not go. %s" % [_h(id).given_name(), objections[id]], 14, UiKit.RED))
 	var go: Button = UiKit.button("Open the door (%d of 5)" % _squad.size(), "main", _depart)
 	go.disabled = _squad.is_empty() or not objections.is_empty()
-	left.add_child(go)
+	var line: HBoxContainer = UiKit.row([UiKit.grow(go, 2.2)], 6)
+	if s.citadel.built("tactics"):
+		if not _plan.is_empty():
+			left.add_child(UiKit.fit("Plan: %s" % TacticsOverlay.summary(_plan).to_lower(), 14, UiKit.CYAN))
+		var draw: Button = UiKit.button("Tactics", "gold" if not _plan.is_empty() else "", _open_tactics)
+		draw.disabled = go.disabled
+		line.add_child(UiKit.grow(draw))
+		line.move_child(line.get_child(1), 0)
+	left.add_child(line)
 	var list: VBoxContainer = UiKit.col([], 5)
 	for h: HeroData in s.heroes:
 		list.add_child(_person(h, objections))
@@ -151,8 +179,57 @@ func _enemy_in_squad(h: HeroData) -> HeroData:
 	return null
 
 
+func _choose_floor(f: int) -> void:
+	if f != _floor:
+		_plan = {}                       # a path through one floor means nothing on another
+	_floor = f
+	_refresh()
+
+
+## A few floors get a button each. A tall Tower gets a stepper.
+func _floor_picker() -> Control:
+	var s: GameSession = GameState.session
+	var pick: HBoxContainer = UiKit.row([], 6)
+	var top: int = TowerGenerator.top_floor()
+	if top <= 4:
+		for f: int in range(1, top + 1):
+			var b: Button = UiKit.button("Floor %d" % f, "gold" if f == _floor else "", _choose_floor.bind(f))
+			b.disabled = f > s.highest_open_floor()
+			pick.add_child(UiKit.grow(b))
+		return pick
+	for step: Array in [["1", 1 - _floor], ["Down", -1], ["", 0], ["Up", 1], [str(s.highest_open_floor()), s.highest_open_floor() - _floor]]:
+		if step[1] == 0 and step[0] == "":
+			var l: Label = UiKit.label("Floor %d" % _floor, 18, UiKit.GOLD, "title")
+			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			pick.add_child(UiKit.grow(l, 1.4))
+			continue
+		var goal: int = _floor + int(step[1])
+		var b: Button = UiKit.button(step[0], "", _choose_floor.bind(goal))
+		b.disabled = goal < 1 or goal > s.highest_open_floor() or goal == _floor
+		pick.add_child(UiKit.grow(b))
+	return pick
+
+
+func _open_tactics() -> void:
+	var t: TacticsOverlay = TacticsOverlay.make(_floor, _squad, _leader, _plan)
+	add_child(t)
+	t.planned.connect(func(p: Dictionary) -> void:
+		_plan = p
+		_refresh())
+	t.mock_requested.connect(func(p: Dictionary, side: String) -> void:
+		_plan = p
+		_remember()
+		var r: Dictionary = GameState.start_mock(_floor, _squad, _leader, _plan, side)
+		if r["ok"]:
+			departed.emit()
+			queue_free()
+		else:
+			t.map.note = r["reason"] + ".")
+
+
 func _depart() -> void:
-	var r: Dictionary = GameState.start_expedition(_floor, _squad, _leader)
+	_remember()
+	var r: Dictionary = GameState.start_expedition(_floor, _squad, _leader, _plan)
 	if r["ok"]:
 		departed.emit()
 		queue_free()
