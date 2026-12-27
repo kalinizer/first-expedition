@@ -104,13 +104,14 @@ On Linux, with Godot 4.8 stable compiled from its official source:
 
 ## What I would worry about
 
-1. **Scope is the main risk.** Three floors already needed about 40 rules that touch each other. A hundred floors, 150 skills and rival
+1. **Scope is the main risk.** Three floors already needed rules that keep touching each other: a review of my own
+   build found 12 faults, most of them where two systems met. A hundred floors, 150 skills and rival
    Masters is a studio's plan. I would aim for ten floors and one more biome, and only after strangers have played this.
-2. **Leaving and ordering share one energy bar.** On Floor 3 nobody in the simulations ever got out: by the time leaving made sense, the energy
-   was spent. I would give Evacuate its own single charge. I kept your costs so that you can feel it first.
+2. **Leaving and ordering share one energy bar.** In 290 simulated Floor 3 fights, one squad got out alive and 211 were wiped out. By the time
+   leaving makes sense, the energy is spent. That bot is simple, so a careful player may do better. I would give Evacuate its own single charge. I kept your costs so that you can feel it first.
 3. **The 1:3 clock does nothing in a 10 minute session.** Half an hour passes in the base. Every real decision goes through **Wait until dawn**.
    I would keep the clock as flavour and make days the real unit.
-4. **Waiting is too cheap.** Drilling for three days triples your odds and costs a little gold. Something has to push back, like a homeworld
+4. **Waiting is too cheap.** A few days of drills and patrols triple your odds and cost little. Something has to push back, like a homeworld
    that ends sooner.
 5. **1.25x enemy stats is closer to 1.5x,** because it raises both health and damage. Hardcore is harder than its label.
 6. **People hide behind people.** Upright sprites at this angle overlap when a squad bunches up in a gap. Six or more fighters would be
