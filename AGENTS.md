@@ -20,9 +20,9 @@
 7. Stop expansion when a vertical-slice requirement fails.
 8. Never claim mobile performance from headless tests.
 
-## 3. Scope: Prototype 0.1
-- One settlement, eight beds, Floors 1 to 3, one boss, one Promotion trial, Synthesis, permadeath, Memorial Archive.
-- Everything else sits behind `data/feature_gates.json`. Turning a gate on does not add content.
+## 3. Scope: past the 0.1 gate
+- The owner asked for the rest of the design document, in stages: 1 depth and look, 2 Floors 4 to 10, 3 Floors 11 and up.
+- `docs/STAGE1_CONTRACT.md` lists the gaps and the names every part uses. `docs/DEPARTURES.md` lists where we differ from the document.
 
 ## 4. How the code is laid out
 - `core/` is the whole game with no scene and no node. `GameSession` holds one account and every command. `core/GameState.gd` (autoload)
