@@ -63,7 +63,7 @@
   "secrets": [
     {"id": "dragon_hunter_heir", "text": "Third heir of a fallen dragon-hunting house.", "min_star": 1, "effects": {"fusion_ease": 0.20}},
     {"id": "scorched_smith", "text": "Burned their own forge so invaders could not use it.", "min_star": 1, "effects": {"forge_crit": 0.20}},
-    {"id": "plague_apothecary", "text": "Tested every antidote on themselves.", "min_star": 1, "effects": {"heal_rate": 0.25}},
+    {"id": "plague_apothecary", "text": "Tested every antidote on themselves.", "min_star": 1, "effects": {"heal_rate": 0.25, "compose_bonus": 0.05}},
     {"id": "gate_child", "text": "Was found as a baby outside a sealed gate.", "min_star": 1, "effects": {}},
     {"id": "royal_bastard", "text": "Carries a crown's blood and tells no one.", "min_star": 3, "effects": {"power": 0.05}}
   ]

@@ -153,9 +153,9 @@ func duel(a: String, b: String) -> Dictionary:
 	return _done(session.duel(a, b))
 
 
-func start_expedition(floor_num: int, squad: Array[String], leader_id: String) -> Dictionary:
+func start_expedition(floor_num: int, squad: Array[String], leader_id: String, plan: Dictionary = {}) -> Dictionary:
 	_bank = 0.0
-	return _done(session.start_expedition(floor_num, squad, leader_id))
+	return _done(session.start_expedition(floor_num, squad, leader_id, plan))
 
 
 func issue_tactical_arrow(from: Vector2, to: Vector2) -> Dictionary:
@@ -180,6 +180,47 @@ func resolve_decision(choice_id: String) -> Dictionary:
 
 func enshrine_from_armory(index: int) -> Dictionary:
 	return _done(session.enshrine_from_armory(index))
+
+
+func give_gift(hero_id: String, gift_id: String) -> Dictionary:
+	return _done(session.give_gift(hero_id, gift_id))
+
+
+func compose_stone() -> Dictionary:
+	return _done(session.compose_stone())
+
+
+func craft_item(id: String) -> Dictionary:
+	return _done(session.craft_item(id))
+
+
+func use_item(hero_id: String, item_id: String) -> Dictionary:
+	return _done(session.use_item(hero_id, item_id))
+
+
+func start_dig(id: String) -> Dictionary:
+	return _done(session.start_dig(id))
+
+
+func use_ruin(id: String, hero_id: String = "") -> Dictionary:
+	return _done(session.use_ruin(id, hero_id))
+
+
+func assign_terrace(hero_id: String, terrace: int) -> Dictionary:
+	return _done(session.assign_terrace(hero_id, terrace))
+
+
+func spar(a: String, b: String) -> Dictionary:
+	return _done(session.spar(a, b))
+
+
+func start_mock(floor_num: int, squad: Array[String], leader_id: String, plan: Dictionary = {}, side: String = "heroes") -> Dictionary:
+	_bank = 0.0
+	return _done(session.start_mock(floor_num, squad, leader_id, plan, side))
+
+
+func buy_in_raid(item_id: String, at: Vector2) -> Dictionary:
+	return _order(session.buy_in_raid.bind(item_id, at))
 
 
 func wait_until_dawn() -> Dictionary:

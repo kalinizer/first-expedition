@@ -133,7 +133,7 @@ func refresh() -> void:
 	_food.add_theme_color_override("font_color", UiKit.RED if s.citadel.rations < s.heroes.size() else UiKit.TEXT)
 	_scrap.text = str(s.citadel.scrap)
 	_stones.text = str(s.citadel.stones)
-	_beds.text = "%d/%d" % [s.heroes.size(), CitadelState.housing_cap()]
+	_beds.text = "%d/%d" % [s.heroes.size(), s.citadel.housing_cap()]
 	_beds.add_theme_color_override("font_color", UiKit.RED if s.overcrowded() else UiKit.GOLD if s.beds_left() == 0 else UiKit.TEXT)
 	_levy.visible = s.levy_available()
 	_decide.visible = not s.decision.is_empty()

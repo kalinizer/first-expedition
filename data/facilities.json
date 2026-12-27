@@ -1,19 +1,47 @@
 {
-  "housing_cap": 8,
   "facilities": {
-    "barracks":  {"name": "Barracks",          "terrace": 1, "slots": 8, "max_level": 1, "upgrade_cost": [],           "text": "Eight beds, and no more in this prototype. Heroes with no other post rest here."},
-    "plaza":     {"name": "Summoning Plaza",   "terrace": 1, "slots": 0, "max_level": 1, "upgrade_cost": [],           "text": "Where recruits arrive."},
-    "yard":      {"name": "Training Yard",     "terrace": 1, "slots": 4, "max_level": 3, "upgrade_cost": [1500, 3000], "text": "Weapon practice and duels. A 3-star or better doubles what rookies learn."},
-    "memorial":  {"name": "Memorial Archive",  "terrace": 1, "slots": 0, "max_level": 1, "upgrade_cost": [], "display_slots": 5, "text": "Each enshrined weapon cuts grief by 5%."},
-    "mess":      {"name": "Mess Hall",         "terrace": 2, "slots": 2, "max_level": 3, "upgrade_cost": [2500, 4000], "text": "Cooks turn gold into rations. The cots at the back heal the injured faster."},
-    "smithy":    {"name": "Smithy",            "terrace": 2, "slots": 2, "max_level": 3, "upgrade_cost": [3500, 5000], "text": "Forges, repairs, and makes braces for broken limbs."},
-    "synthesis": {"name": "Synthesis Pad",     "terrace": 2, "slots": 0, "max_level": 1, "upgrade_cost": [],           "text": "Feeds one hero to another. It cannot be undone."},
-    "promotion": {"name": "Promotion Chamber", "terrace": 3, "slots": 0, "max_level": 1, "upgrade_cost": [],           "text": "One goes in. The camera goes dark."}
+    "barracks": {"name": "Barracks", "terrace": 1, "slots": 8, "max_level": 4, "upgrade_cost": [3000, 6000, 9000], "text": "A bed for everyone, as long as you stop at the number of beds. Each level adds four.", "build_cost": 0, "beds": [8, 12, 16, 20]},
+    "plaza": {"name": "Summoning Plaza", "terrace": 1, "slots": 0, "max_level": 3, "upgrade_cost": [4000, 8000], "text": "Where recruits arrive. Level 2 tells you one thing about them that they would rather keep. Each level takes 5% off a summon.", "build_cost": 0},
+    "yard": {"name": "Training Yard", "terrace": 1, "slots": 4, "max_level": 5, "upgrade_cost": [1500, 3000, 4500, 6000], "text": "Weapon practice and duels. A 3-star or better doubles what rookies learn.", "build_cost": 0},
+    "memorial": {"name": "Memorial Archive", "terrace": 1, "slots": 0, "max_level": 3, "upgrade_cost": [2000, 4000], "display_slots": 5, "text": "Each enshrined weapon cuts grief by 5%. Each level adds five places on the wall.", "build_cost": 0},
+    "mess": {"name": "Mess Hall", "terrace": 2, "slots": 2, "max_level": 5, "upgrade_cost": [2500, 4000, 5500, 7000], "text": "Cooks turn gold into rations. The cots at the back heal the injured faster.", "build_cost": 0},
+    "smithy": {"name": "Smithy", "terrace": 2, "slots": 2, "max_level": 5, "upgrade_cost": [3500, 5000, 6500, 8000], "text": "Forges, repairs, and makes braces for broken limbs.", "build_cost": 0},
+    "synthesis": {"name": "Synthesis Pad", "terrace": 2, "slots": 0, "max_level": 1, "upgrade_cost": [], "text": "Feeds one hero to another. It cannot be undone.", "build_cost": 0},
+    "promotion": {"name": "Promotion Chamber", "terrace": 3, "slots": 0, "max_level": 1, "upgrade_cost": [], "text": "One goes in. The camera goes dark.", "build_cost": 0},
+    "workshop": {"name": "Woodworking and Alchemy", "terrace": 2, "slots": 2, "max_level": 5, "build_cost": 3500, "upgrade_cost": [3500, 5000, 6500, 8000], "text": "Bows, shield sets, barricades and potions. It needs a pair of hands in it."},
+    "altar": {"name": "Composition Altar", "terrace": 2, "slots": 1, "max_level": 5, "build_cost": 4000, "upgrade_cost": [4000, 5500, 7000, 8500], "text": "Fire, water and wind go in. An Attribute Stone comes out, most of the time."},
+    "quarters": {"name": "Vanguard Quarters", "terrace": 3, "slots": 0, "max_level": 3, "build_cost": 8000, "upgrade_cost": [9000, 12000], "text": "Five private rooms a level. Better sleep, and two more points of loyalty a day. Everyone below can see the windows."},
+    "arena": {"name": "Sparring Arena", "terrace": 3, "slots": 2, "max_level": 5, "build_cost": 6000, "upgrade_cost": [5000, 6500, 8000, 9500], "text": "Formal one on one bouts. They settle quarrels and show what someone has been hiding."},
+    "tactics": {"name": "Tactical Post", "terrace": 3, "slots": 2, "max_level": 5, "build_cost": 7500, "upgrade_cost": [6000, 7500, 9000, 10500], "text": "Draw the plan before the door opens, and practise it against a floor that cannot kill anyone."},
+    "gifts": {"name": "Gifting Pavilion", "terrace": 3, "slots": 0, "max_level": 3, "build_cost": 5000, "upgrade_cost": [5000, 7500], "text": "The full gift catalogue. Small gifts can be bought without it."}
+  },
+  "terraces": {
+    "_note": "Beds by terrace. The keep has 5 beds for each level of the Vanguard Quarters. rest multiplies recovery, loyalty is per day, upkeep is extra gold a day.",
+    "1": {"name": "Lower Courtyard", "beds": 20, "rest": 1.0, "loyalty": 0.0, "upkeep": 0},
+    "2": {"name": "Middle Terrace", "beds": 6, "rest": 1.1, "loyalty": 0.5, "upkeep": 10},
+    "3": {"name": "High Keep", "beds": 5, "rest": 1.2, "loyalty": 2.0, "upkeep": 30}
   },
   "economy": {
-    "start_gold": 6000, "start_gems": 500, "start_rations": 24, "start_scrap": 4, "start_stones": 0,
-    "upkeep_per_hero": 20, "ration_batch_gold": 10, "rations_per_cook_hour": 1.6,
-    "forge_gold": 500, "forge_scrap": 2, "repair_gold": 120, "brace_gold": 200, "brace_scrap": 1, "tonic_gold": 180,
-    "promotion_stones": 2, "relic_grief_cut": 0.05
+    "start_gold": 6000,
+    "start_gems": 500,
+    "start_rations": 24,
+    "start_scrap": 4,
+    "start_stones": 0,
+    "upkeep_per_hero": 20,
+    "ration_batch_gold": 10,
+    "rations_per_cook_hour": 1.6,
+    "forge_gold": 500,
+    "forge_scrap": 2,
+    "repair_gold": 120,
+    "brace_gold": 200,
+    "brace_scrap": 1,
+    "tonic_gold": 180,
+    "promotion_stones": 2,
+    "relic_grief_cut": 0.05,
+    "facility_upkeep": 10,
+    "compose_base": 0.87,
+    "compose_max": 0.98,
+    "element_patrol_chance": 0.55,
+    "plaza_discount": 0.05
   }
 }

@@ -47,6 +47,18 @@ static func levy(root: int, difficulty: String, index: int, atlas: Array[Dimensi
 	return h
 
 
+## Someone who has been asleep under the citadel since the home world ended. Three stars, rarely four.
+static func sleeper(root: int, pod: int, index: int, home: DimensionData, taken_names: Dictionary) -> HeroData:
+	var rng: DeterministicStream = DeterministicStream.derive(root, "DIG", 100 + pod)
+	var star: int = 4 if rng.chance(float(Tables.table("ruins")["legend_chance"])) else 3
+	var h: HeroData = build(rng, star, home, index, false, {}, taken_names)
+	h.add_feat("sleeper")
+	h.origin_memory = 1.0
+	h.loyalty = minf(100.0, h.loyalty + 12.0)       # you opened the door
+	h.stress = 45.0
+	return h
+
+
 static func _authored_for(index: int) -> Dictionary:
 	for b: Dictionary in Tables.table("bonds")["authored"]:
 		if index == int(b["first"]) or index == int(b["second"]):
@@ -143,4 +155,5 @@ static func build(rng: DeterministicStream, star: int, world: DimensionData, ind
 		"skin": rng.pick(c["skins"]), "hair": rng.pick(c["hairs"]), "cloth": rng.pick(c["cloths"]),
 		"trim": rng.range_i(0, 3),
 	}
+	h.taste = rng.pick(Tables.table("gifts")["tags"])     # rolled last, so nothing above it moved
 	return h

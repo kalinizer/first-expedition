@@ -54,6 +54,13 @@ var activity: String = "Rest"
 var kills: int = 0
 var expeditions: int = 0
 
+# --- stage 1 ---
+var favorability: float = 0.0              # 0 to 100, built by gifts and never lost
+var taste: String = ""                     # "Scholarly", "Martial", "Glutton" or "Pragmatic"
+var taste_known: bool = false
+var last_gift_day: int = 0
+var terrace: int = 1                       # 1 Lower Courtyard, 2 Middle Terrace, 3 High Keep
+
 const FIELDS: Array[String] = [
 	"hero_id", "hero_name", "home_dimension_id", "faction_polarity", "star_rank", "growth_ceiling", "level",
 	"experience", "is_anomaly", "equipped_weapon_durability", "strength", "dexterity", "intelligence", "stamina",
@@ -61,7 +68,7 @@ const FIELDS: Array[String] = [
 	"dormant_engraving", "artisan_lineage_hook", "artisan_aptitudes", "skill_proficiencies", "summon_index",
 	"profession", "hero_class", "trauma", "bio", "secret", "engraving_awake", "trait_known", "weapon", "visual",
 	"injury_hours", "braced", "fused_skills", "feats", "hunger", "fatigue", "station", "activity", "kills",
-	"expeditions",
+	"expeditions", "favorability", "taste", "taste_known", "last_gift_day", "terrace",
 ]
 
 
@@ -76,12 +83,22 @@ func to_dict() -> Dictionary:
 static func from_dict(d: Dictionary) -> HeroData:
 	var h: HeroData = HeroData.new()
 	for f: String in FIELDS:
+		if not d.has(f):
+			continue                     # a save from an older build: keep the default
 		var v: Variant = d[f]
 		if v is Array:
 			(h.get(f) as Array).assign(v)
 		else:
 			h.set(f, v.duplicate(true) if v is Dictionary else v)
+	if h.taste == "":
+		h.taste = taste_from_id(h.hero_id)
 	return h
+
+
+## For people who arrived before anybody asked what they liked.
+static func taste_from_id(id: String) -> String:
+	var tags: Array = Tables.table("gifts")["tags"]
+	return tags[posmod(DeterministicStream.hash_text(id), tags.size())]
 
 
 func given_name() -> String:
@@ -157,11 +174,15 @@ func add_sanity(amount: float) -> void:
 	sanity = clampf(sanity + amount, 0.0, 100.0)
 
 
+func add_fatigue(amount: float) -> void:
+	fatigue = clampf(fatigue + amount, 0.0, 100.0)
+
+
 func add_composure(amount: float) -> void:
 	composure = clampf(composure + amount, 0.0, 100.0)
 
 
-## Sums one effect over injuries, the awakened engraving, fused skills and lineage.
+## Sums one effect over injuries, the awakened engraving, fused skills, lineage and the weapon in hand.
 func effect(key: String) -> float:
 	var total: float = 0.0
 	var rows: Dictionary = Tables.table("injuries")
@@ -177,6 +198,8 @@ func effect(key: String) -> float:
 	for s: Dictionary in Tables.table("heroes")["secrets"]:
 		if s["id"] == artisan_lineage_hook:
 			total += float(s["effects"].get(key, 0.0))
+	if not weapon_broken():
+		total += float((weapon.get("effects", {}) as Dictionary).get(key, 0.0))
 	return total
 
 
