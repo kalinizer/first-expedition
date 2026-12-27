@@ -54,13 +54,18 @@ var special_cd: Dictionary = {}
 var dodge_plan: Vector2
 var dodge_left: float = 0.0
 var damage_dealt: float = 0.0
+var slot: int = -1             # which place around its target it is making for, see CombatSimulator.RING
+var slot_left: float = 0.0     # seconds until it thinks about that place again
+var scavenged: String = ""     # layer name of a weapon picked up from the ground, "" when none
+var hidden: bool = false       # waiting at an ambush point, unseen until it strikes
+var ambush: float = 0.0        # seconds of ambush bonus left
 
 const FIELDS: Array[String] = [
 	"uid", "team", "kind", "label", "boss", "leader", "pos", "last_pos", "facing", "radius", "hp", "max_hp", "power",
 	"armor", "interval", "reach", "speed", "crit", "dodge", "block", "style", "swing", "guard", "guard_max", "cooldown",
 	"windup", "target", "stagger", "flare", "panic", "flees", "fear", "deaths_seen", "order_pos", "order_left",
 	"order_was_scary", "tag", "tag_left", "state", "state_time", "dead", "gone", "lowest", "awaken_rolled", "enraged",
-	"special_cd", "dodge_plan", "dodge_left", "damage_dealt",
+	"special_cd", "dodge_plan", "dodge_left", "damage_dealt", "slot", "slot_left", "scavenged", "hidden", "ambush",
 ]
 
 
@@ -89,6 +94,8 @@ func to_dict() -> Dictionary:
 static func from_dict(d: Dictionary, heroes: Dictionary) -> CombatUnit:
 	var u: CombatUnit = CombatUnit.new()
 	for f: String in FIELDS:
+		if not d.has(f):
+			continue                     # written by an older build: the default stands
 		var v: Variant = d[f]
 		u.set(f, v.duplicate() if v is Dictionary else v)
 	u.hero = heroes.get(d["hero"])
