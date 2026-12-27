@@ -31,6 +31,7 @@ func _refresh() -> void:
 			_say(GameState.upgrade_facility(id))
 			_refresh())
 		act.disabled = cost < 0 or s.citadel.gold < cost
+		act.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		grid.add_child(UiKit.grow(UiKit.card(UiKit.row([UiKit.grow(UiKit.col([
 			UiKit.label("%s, level %d" % [row["name"], s.citadel.level(id)], 17, UiKit.TEXT, "strong"), UiKit.para(row["text"], 13),
 			UiKit.label("%d of %d posts: %s" % [here.size(), int(row["slots"]), ", ".join(here) if not here.is_empty() else "nobody"], 13, UiKit.FAINT)], 2)), act]), UiKit.SLATE)))
@@ -39,6 +40,8 @@ func _refresh() -> void:
 		forge_requested.emit()
 		close())
 	forge.disabled = why != ""
+	forge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	forge.custom_minimum_size.x = 92
 	grid.add_child(UiKit.grow(UiKit.card(UiKit.row([UiKit.grow(UiKit.col([UiKit.label("Forge a weapon", 17, UiKit.TEXT, "strong"),
 		UiKit.para("Your timing sets the bonus. The smith's hands set the rest.", 13), UiKit.label(why if why != "" else "500 Gold and 2 Scrap", 13, UiKit.GOLD if why != "" else UiKit.FAINT)], 2)), forge]), UiKit.SLATE)))
 	_list.add_child(grid)
@@ -52,7 +55,9 @@ func _refresh() -> void:
 func _rack_row(s: GameSession, i: int) -> Control:
 	var w: Dictionary = s.citadel.armory[i]
 	var about: String = "Belonged to %s" % w["owner"] if w.has("owner") else "Made by %s" % w["maker"] if w["maker"] != "" else "Left behind"
-	var line: HBoxContainer = UiKit.row([UiKit.grow(UiKit.col([UiKit.label("%s (%s)" % [w["name"], w["kind"]], 16, UiKit.TEXT, "strong"), UiKit.label(about, 13, UiKit.FAINT)], 1)),
+	var words: VBoxContainer = UiKit.col([UiKit.fit(w["name"], 16, UiKit.TEXT, "strong"), UiKit.fit("%s. %s" % [str(w["kind"]).capitalize(), about], 13, UiKit.FAINT)], 1)
+	words.alignment = BoxContainer.ALIGNMENT_CENTER
+	var line: HBoxContainer = UiKit.row([UiKit.grow(words),
 		UiKit.label("%d%%" % roundi(float(w["quality"]) * 100.0), 14, UiKit.GOLD, "mono")], 6)
 	if w.has("owner"):
 		line.add_child(UiKit.button("Enshrine", "gold", func() -> void:

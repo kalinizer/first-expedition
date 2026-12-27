@@ -70,7 +70,9 @@ func show_arrival(h: HeroData) -> void:
 	summoned.emit(h)
 	UiKit.clear(_id_card)
 	var w: DimensionData = GameState.session.world_of(h)
-	_id_card.add_child(UiKit.row([UiKit.card(Portrait.of(h, 2), UiKit.CARD, UiKit.LINE, 2.0), UiKit.grow(UiKit.col([
+	var face: PanelContainer = UiKit.card(Portrait.of(h, 2), UiKit.CARD, UiKit.LINE, 2.0)
+	face.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	_id_card.add_child(UiKit.row([face, UiKit.grow(UiKit.col([
 		UiKit.stars(h.star_rank, 16), UiKit.label(h.hero_name, 22, UiKit.TEXT, "title"),
 		UiKit.label("%s, %s" % [h.profession, str(h.weapon["name"]).to_lower()], 15, UiKit.SOFT),
 		UiKit.label("%s, Dimension %d" % [w.world_name, w.dimension_id], 14, UiKit.CYAN),

@@ -24,7 +24,7 @@ func _ready() -> void:
 	cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var people: VBoxContainer = UiKit.col([], 5)
 	for d: Dictionary in report["dead"]:
-		people.add_child(UiKit.row([Portrait.make(d["visual"], 1, false, 1, true, true), UiKit.para("%s is dead. %s." % [d["name"], str(d["killer"]).capitalize()], 15, UiKit.RED)], 8))
+		people.add_child(UiKit.row([Portrait.make(d["visual"], 1, false, 1, true, true), UiKit.para("%s is dead. Killed by %s." % [d["name"], d["killer"]], 15, UiKit.RED)], 8))
 	for r: Dictionary in report.get("rows", []):
 		people.add_child(_row(r))
 	cols.add_child(UiKit.grow(UiKit.scroll(people), 1.7))
@@ -94,10 +94,13 @@ func _row(r: Dictionary) -> Control:
 	var bits: Array[String] = ["%d damage" % int(r["damage"]), "%d kills" % int(r["kills"]) if int(r["kills"]) != 1 else "1 kill"]
 	if int(r["levels"]) > 0:
 		bits.append("level %d" % h.level if h != null else "level up")
-	var skills: Array[String] = []
+	var reached: Dictionary = {}          # skill -> highest level this time
 	for e: Dictionary in report["timeline"]:
 		if e["kind"] == "skill" and e["hero"] == r["id"]:
-			skills.append("%s %d" % [e["what"], int(e["level"])])
+			reached[e["what"]] = int(e["level"])
+	var skills: Array[String] = []
+	for name_of: String in reached:
+		skills.append("%s %d" % [name_of, reached[name_of]])
 	var c: VBoxContainer = UiKit.col([UiKit.row([UiKit.label(r["name"], 16, UiKit.TEXT, "strong"), UiKit.label(", ".join(bits), 14, UiKit.SOFT), UiKit.spacer(),
 		UiKit.label("stress %d to %d" % [roundi(float(r["stress_from"])), roundi(float(r["stress_to"]))], 13, UiKit.RED if float(r["stress_to"]) > 60.0 else UiKit.FAINT, "mono")], 8)], 1)
 	if not skills.is_empty():

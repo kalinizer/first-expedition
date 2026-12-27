@@ -50,6 +50,9 @@ func _ready() -> void:
 	root_control.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ui.add_child(root_control)
 	_fit_window()
+	EventBus.state_changed.connect(func() -> void:
+		if citadel != null:
+			citadel.show_relics(GameState.session.memorial.relics.size()))
 	_show_title()
 
 
@@ -107,9 +110,8 @@ func _enter_base() -> void:
 	crowd.settle()
 	camera.limits = Rect2(-11, -8, 22, 17)
 	camera.min_distance = 13.0
-	camera.max_distance = 42.0
-	camera.goal_focus = Vector3(0, 0, 2.6)
-	camera.goal_distance = 36.0
+	camera.max_distance = 52.0
+	_wide_shot()
 	camera.snap()
 	hud = HUD.instantiate()
 	root_control.add_child(hud)
@@ -118,6 +120,7 @@ func _enter_base() -> void:
 	root_control.add_child(dossier)
 	dossier.action_requested.connect(_on_dossier_action)
 	dossier.closed.connect(func() -> void:
+		hud.step_aside(false)
 		crowd.selected = ""
 		camera.side_shift = 0.0)
 	_pad_label = UiKit.label("", 17, UiKit.CYAN, "strong")
@@ -126,6 +129,7 @@ func _enter_base() -> void:
 	_sky_goal = GameState.session.clock.smooth_hour()
 	_sky_hour = _sky_goal
 	var s: GameSession = GameState.session
+	citadel.show_relics(s.memorial.relics.size())
 	if not s.report.is_empty():
 		_show_debrief()
 	elif not s.trial.is_empty():
@@ -160,7 +164,7 @@ func open_screen(which: String) -> void:
 		"summon":
 			var o: SummonOverlay = SummonOverlay.new()
 			_push(o)
-			camera.goal_focus = ThreeTerraceCitadel.PADS["plaza"]["at"] + Vector3(1.2, 0, -0.4)
+			camera.goal_focus = ThreeTerraceCitadel.PADS["plaza"]["at"] + Vector3(0.1, 0, -0.4)
 			camera.goal_distance = 15.0
 			o.summoned.connect(func(h: HeroData) -> void: crowd.welcome(h.hero_id))
 			o.closed.connect(_wide_shot)
@@ -194,7 +198,7 @@ func open_screen(which: String) -> void:
 			if r["ok"]:
 				_sky_goal = _sky_hour + float(r["hours"])
 				crowd.settle()
-				hud.say("%s. %s" % [GameState.session.clock.label(), hud._advice()])
+				hud.say("Day %d. %s" % [GameState.session.clock.day(), hud._advice()])
 			else:
 				hud.say(r["reason"] + ".")
 		"levy":
@@ -213,8 +217,8 @@ func _open_forge() -> void:
 
 
 func _wide_shot() -> void:
-	camera.goal_focus = Vector3(0, 0, 2.6)
-	camera.goal_distance = 36.0
+	camera.goal_focus = Vector3(0, 0, 1.0)
+	camera.goal_distance = 46.0
 
 
 func _push(c: Control) -> void:
@@ -290,7 +294,8 @@ func _show_debrief() -> void:
 		if not GameState.session.decision.is_empty():
 			open_screen.call_deferred("decision")
 		elif hud != null:
-			hud.visible = true)
+			hud.visible = true
+			hud.say(hud._advice()))
 
 
 func _process(delta: float) -> void:
@@ -349,6 +354,7 @@ func _on_tap(at: Vector2) -> void:
 func _open_dossier(id: String) -> void:
 	crowd.selected = id
 	dossier.show_hero(id)
+	hud.step_aside(true)
 	camera.side_shift = 1.0
 
 

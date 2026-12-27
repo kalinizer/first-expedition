@@ -11,6 +11,8 @@ var _panel: PanelContainer
 var _body: VBoxContainer
 var _slide: float = 1.0
 var _leaving: bool = false
+var _sure: bool = false
+var _scroll: ScrollContainer
 
 
 func _ready() -> void:
@@ -22,6 +24,7 @@ func _ready() -> void:
 	_panel.anchor_left = 1.0 - WIDTH
 	_panel.anchor_right = 1.0
 	_panel.anchor_bottom = 1.0
+	_panel.offset_top = 36.0       # the resource bar stays readable above it
 	add_child(_panel)
 	_body = VBoxContainer.new()
 	_panel.add_child(_body)
@@ -31,6 +34,8 @@ func _ready() -> void:
 
 func show_hero(id: String) -> void:
 	hero_id = id
+	_sure = false
+	_scroll = null
 	_leaving = false
 	visible = true
 	refresh()
@@ -59,22 +64,26 @@ func refresh() -> void:
 	if h == null:
 		dismiss()
 		return
+	var keep: int = _scroll.scroll_vertical if _scroll != null else 0
 	UiKit.clear(_body)
 	var world: DimensionData = s.world_of(h)
-	var head: VBoxContainer = UiKit.col([
-		UiKit.label(h.hero_name, 21, UiKit.TEXT, "title"),
-		UiKit.row([UiKit.stars(h.star_rank, 14), UiKit.label("%s, level %d/%d" % [h.hero_class, h.level, h.level_cap()], 15, UiKit.SOFT)], 8),
-		UiKit.label(Psyche.mood(h), 14, _mood_color(h))], 2)
-	_body.add_child(UiKit.row([_framed(Portrait.of(h, 2)), UiKit.grow(head), _close_button()], 10))
+	_body.add_child(UiKit.row([UiKit.fit(h.hero_name, 21, UiKit.TEXT, "title"), _close_button()], 10))
 	var c: VBoxContainer = UiKit.col([], 9)
-	c.add_child(UiKit.para(h.bio, 13))
+	var head: VBoxContainer = UiKit.col([
+		UiKit.row([UiKit.stars(h.star_rank, 14), UiKit.label(Psyche.mood(h), 15, _mood_color(h), "strong")], 8),
+		UiKit.label("%s, level %d of %d" % [h.hero_class, h.level, h.level_cap()], 15, UiKit.SOFT),
+		UiKit.para(h.bio, 13)], 3)
+	var face: PanelContainer = _framed(Portrait.of(h, 2))
+	face.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	c.add_child(UiKit.row([face, UiKit.grow(head)], 10))
 	if h.is_anomaly:
 		c.add_child(_fact("eye", "Self-aware. " + h.secret, UiKit.VIOLET))
 	c.add_child(_stats(h))
 	c.add_child(_two([Meter.make("Loyalty", h.loyalty, 100, UiKit.GREEN), Meter.make("Stress", h.stress, 100, UiKit.RED)]))
 	c.add_child(_two([Meter.make("Composure", h.composure, 100, UiKit.CYAN), Meter.make("Sanity", h.sanity, 100, UiKit.VIOLET)]))
-	c.add_child(_two([Meter.make("Origin memory sealed", 100.0 - h.origin_memory * 100.0, 100, UiKit.FAINT, "%d%%" % roundi(100.0 - h.origin_memory * 100.0)),
+	c.add_child(_two([Meter.make("Memory sealed", 100.0 - h.origin_memory * 100.0, 100, UiKit.FAINT, "%d%%" % roundi(100.0 - h.origin_memory * 100.0)),
 		Meter.make("Fatigue", h.fatigue, 100, UiKit.FAINT)]))
+	c.add_child(_stations(h))
 	c.add_child(_weapon(h))
 	c.add_child(_skills(h))
 	for i: String in h.persistent_injuries:
@@ -102,10 +111,19 @@ func refresh() -> void:
 					EventBus.lobby_note.emit(r["reason"], "bad")))
 	c.add_child(UiKit.label("%s. From %s, Dimension %d (%s). %s." % [h.profession, world.world_name, world.dimension_id, world.catastrophe_type, h.faction_polarity], 13, UiKit.FAINT))
 	(c.get_child(-1) as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	c.add_child(_stations(h))
 	c.add_child(UiKit.row([UiKit.grow(_act("Promotion", "promote")), UiKit.grow(_act("Synthesis", "synthesis"))]))
-	c.add_child(_act("Send away for good", "dismiss", "danger"))
-	_body.add_child(UiKit.scroll(c))
+	c.add_child(UiKit.button("Send away for good" if not _sure else "Press again. They cannot come back", "danger", func() -> void:
+		if _sure:
+			action_requested.emit("dismiss", hero_id)
+			return
+		_sure = true
+		refresh()))
+	_scroll = UiKit.scroll(c)
+	_body.add_child(_scroll)
+	if keep > 0:             # a press on a button far down must not jump back to the top
+		await get_tree().process_frame
+		if is_instance_valid(_scroll):
+			_scroll.scroll_vertical = keep
 
 
 func _close_button() -> Button:
@@ -136,8 +154,8 @@ func _stats(h: HeroData) -> HBoxContainer:
 func _weapon(h: HeroData) -> Control:
 	var maker: String = "Made by %s" % h.weapon["maker"] if h.weapon["maker"] != "" else str(h.weapon["history"]) if h.weapon["history"] != "" else "Brought from home"
 	var d: float = h.equipped_weapon_durability
-	var info: VBoxContainer = UiKit.col([UiKit.row([UiKit.label(h.weapon["name"], 16, UiKit.TEXT, "strong"), UiKit.spacer(), UiKit.label("%d%%" % roundi(float(h.weapon["quality"]) * 100.0), 13, UiKit.GOLD, "mono")]),
-		UiKit.label(maker, 13, UiKit.FAINT), Meter.make("Durability", d, 100, UiKit.RED if d < 25.0 else UiKit.CYAN)], 3)
+	var info: VBoxContainer = UiKit.col([UiKit.row([UiKit.fit(h.weapon["name"], 16, UiKit.TEXT, "strong"), UiKit.label("%d%%" % roundi(float(h.weapon["quality"]) * 100.0), 13, UiKit.GOLD, "mono")]),
+		UiKit.fit(maker, 13, UiKit.FAINT), Meter.make("Durability", d, 100, UiKit.RED if d < 25.0 else UiKit.CYAN)], 3)
 	var out: HBoxContainer = UiKit.row([UiKit.grow(info), _act("Repair", "repair")], 10)
 	return UiKit.card(out, UiKit.SLATE, UiKit.LINE, 8.0)
 
@@ -148,10 +166,18 @@ func _skills(h: HeroData) -> Control:
 	grid.add_theme_constant_override("h_separation", 12)
 	for id: String in h.skill_proficiencies:
 		var pts: int = h.skill_proficiencies[id]
-		grid.add_child(UiKit.grow(UiKit.row([SkillRing.make(SkillFusionGraph.level_for(pts), SkillFusionGraph.progress(pts)), UiKit.label(SkillFusionGraph.skill_name(id), 14, UiKit.SOFT)], 8)))
+		grid.add_child(UiKit.grow(UiKit.row([SkillRing.make(SkillFusionGraph.level_for(pts), SkillFusionGraph.progress(pts)), _wrapped(SkillFusionGraph.skill_name(id), UiKit.SOFT)], 8)))
 	for id: String in h.fused_skills:
-		grid.add_child(UiKit.grow(UiKit.row([UiKit.icon("star", 20), UiKit.label(SkillFusionGraph.skill_name(id), 14, UiKit.GOLD)], 8)))
+		grid.add_child(UiKit.grow(UiKit.row([UiKit.icon("star", 20), _wrapped(SkillFusionGraph.skill_name(id), UiKit.GOLD)], 8)))
 	return grid
+
+
+func _wrapped(text: String, color: Color) -> Label:
+	var l: Label = UiKit.label(text, 14, color)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	return l
 
 
 func _fact(icon_id: String, text: String, color: Color) -> HBoxContainer:

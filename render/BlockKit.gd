@@ -111,10 +111,13 @@ func drum(pos: Vector3, bottom_r: float, top_r: float, height: float, side: Stri
 
 ## A disc whose whole face shows one copy of a tile, for the rune circles.
 func seal(pos: Vector3, radius: float, tile: String, glow: float) -> BlockKit:
-	var r: float = radius
-	var m: float = METERS_PER_TILE
-	quad(pos + Vector3(-r, 0, r), pos + Vector3(-r, 0, -r), pos + Vector3(r, 0, -r), pos + Vector3(r, 0, r), tile,
-		[Vector2(0, m * 0.999), Vector2.ZERO, Vector2(m * 0.999, 0), Vector2(m * 0.999, m * 0.999)], 1.0, 1.0, glow)
+	var mid: Vector2 = Vector2.ONE * METERS_PER_TILE * 0.5
+	var reach: float = METERS_PER_TILE * 0.425      # just outside the drawn ring
+	for i: int in 24:
+		var d0: Vector2 = Vector2.from_angle(TAU * i / 24.0)
+		var d1: Vector2 = Vector2.from_angle(TAU * (i + 1) / 24.0)
+		quad(pos, pos + Vector3(d0.x, 0, d0.y) * radius, pos + Vector3(d1.x, 0, d1.y) * radius, pos, tile,
+			[mid, mid + d0 * reach, mid + d1 * reach, mid], 1.0, 1.0, glow)
 	return self
 
 

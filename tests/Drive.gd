@@ -3,9 +3,11 @@ extends SceneTree
 ## play-through check. Needs a display (or xvfb-run).
 ##   xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --script res://tests/Drive.gd -- <plan.txt> <out_dir>
 ## Plan lines:
+##   title
 ##   new <seed> <difficulty>      load                    wait <seconds>      shot <name>
 ##   tap <x> <y>                  drag <x> <y> <x> <y> [seconds]              press <button text>
 ##   hero <n> | drop <n> <station>   pan <dx> <dy>        zoom <factor>       do <expression on session `s` / GameState `g`>
+##   fingers <x1> <y1> <x2> <y2> <dx> <dy> <spread>
 ##   until <expression>           dump                    size <w> <h>
 
 var _out: String
@@ -47,6 +49,13 @@ func _step(t: String, gs: Node) -> void:
 			gs.new_account(root.get_node("SeedManager").seed_from_text(w[1]), w[2])
 			_main.screen.started.emit()
 			await _frames(3)
+		"title":                     # close the client and open it again, as after a restart
+			_main.queue_free()
+			gs.session = null
+			await _frames(2)
+			_main = load("res://Main.tscn").instantiate()
+			root.add_child(_main)
+			await _frames(4)
 		"load":
 			await _press("Continue")
 		"wait":
@@ -70,6 +79,24 @@ func _step(t: String, gs: Node) -> void:
 		"drop":
 			var pad: Vector3 = load("res://render/citadel/ThreeTerraceCitadel.gd").PADS[w[2]]["at"]
 			await _touch_drag(_hero_px(int(w[1]), gs), _px(pad), 0.7, 0.3)
+		"fingers":                   # two fingers at x1 y1 x2 y2, both moved by dx dy, spread by a factor
+			var a: Vector2 = _p(w, 1)
+			var b: Vector2 = _p(w, 3)
+			var mid: Vector2 = (a + b) / 2.0
+			var shift: Vector2 = _p(w, 5)
+			_touch(a, true, 0)
+			_touch(b, true, 1)
+			for i: int in 11:
+				var k: float = i / 10.0
+				for f: int in 2:
+					var d: InputEventScreenDrag = InputEventScreenDrag.new()
+					d.index = f
+					d.position = mid + shift * k + ([a, b][f] - mid) * lerpf(1.0, float(w[7]), k)
+					Input.parse_input_event(d)
+				await process_frame
+			_touch(a, false, 0)
+			_touch(b, false, 1)
+			await _frames(2)
 		"pan":
 			_main.gestures.panned.emit(Vector2(float(w[1]), float(w[2])))
 		"zoom":
