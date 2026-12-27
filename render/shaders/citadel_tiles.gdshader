@@ -77,6 +77,5 @@ void fragment() {
 	}
 	ALBEDO = c * COLOR.g;
 	ROUGHNESS = 1.0;
-	NORMAL = FRONT_FACING ? NORMAL : -NORMAL;
 	EMISSION = c * COLOR.g * lit + c * glow * (1.15 + 0.35 * night);
 }

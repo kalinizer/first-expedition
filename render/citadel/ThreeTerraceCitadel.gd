@@ -19,8 +19,8 @@ const STAIR_RUN: float = 3.2
 const STAIR_WIDTH: float = 4.2
 
 ## Where the camera starts and how far it may go. Main reads these.
-const HOME_FOCUS: Vector3 = Vector3(0, 0, 2.7)
-const HOME_DISTANCE: float = 38.0
+const HOME_FOCUS: Vector3 = Vector3(0, 0, 2.4)
+const HOME_DISTANCE: float = 47.0
 const CAMERA_LIMITS: Rect2 = Rect2(-13, -15, 26, 27)
 const CAMERA_NEAR: float = 13.0
 const CAMERA_FAR: float = 54.0
@@ -69,7 +69,7 @@ const ROUND: Array[Dictionary] = [
 
 const DAY_SKY: Dictionary = {
 	# sky at noon, light at noon, sky at dawn and dusk, light at dawn and dusk, night sky
-	"pale_gold": ["a9b4ae", "fff0d2", "d49a62", "ffbf80", "141c30"],
+	"pale_gold": ["a9b4ae", "fff0d2", "d49a62", "ffd09a", "141c30"],
 	"dawn_rose": ["b3a9b6", "ffeadf", "d98a86", "ffab8c", "1f1a34"],
 	"storm_green": ["8b9f98", "e9f3de", "8f9a6a", "f0cf86", "10212a"],
 	"cold_blue": ["9db4c8", "eef4ff", "a58fa0", "ffc3a0", "0f1a36"],
@@ -155,10 +155,50 @@ static func path(from: Vector3, to: Vector3) -> Array[Vector3]:
 	var p: Vector3 = from
 	for s: Vector3 in stops:
 		if terrace_of(p) == terrace_of(s):
+			for q: Vector3 in _round_walls(p, s):
+				out.append_array(_round_things(p, q))
+				out.append(q)
+				p = q
 			out.append_array(_round_things(p, s))
 		out.append(s)
 		p = s
 	return out
+
+
+## Corners to pass when a building stands between two points on the same level.
+static func _round_walls(p: Vector3, s: Vector3) -> Array[Vector3]:
+	var a: Vector2 = Vector2(p.x, p.z)
+	var b: Vector2 = Vector2(s.x, s.z)
+	for room: Dictionary in ROOMS:
+		var r: Rect2 = room["rect"]
+		if terrace_of(room["door"][0]) != terrace_of(p) or r.has_point(a) or r.has_point(b) or not _crosses(r, a, b):
+			continue
+		var g: Rect2 = r.grow(0.6)
+		var c: Array[Vector2] = [g.position, Vector2(g.end.x, g.position.y), g.end, Vector2(g.position.x, g.end.y)]
+		var best: Array[Vector2] = []
+		var top: float = INF
+		for i: int in 4:
+			for step: int in [0, 1, 3]:
+				var way: Array[Vector2] = [c[i]] if step == 0 else [c[i], c[(i + step) % 4]]
+				if _crosses(r, a, way[0]) or _crosses(r, way[-1], b):
+					continue
+				var l: float = a.distance_to(way[0]) + way[0].distance_to(way[-1]) + way[-1].distance_to(b)
+				if l < top:
+					top = l
+					best = way
+		var out: Array[Vector3] = []
+		for q: Vector2 in best:
+			out.append(Vector3(q.x, s.y, q.y))
+		return out
+	return []
+
+
+static func _crosses(r: Rect2, a: Vector2, b: Vector2) -> bool:
+	var c: Array[Vector2] = [r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]
+	for i: int in 4:
+		if Geometry2D.segment_intersects_segment(a, b, c[i], c[(i + 1) % 4]) != null:
+			return true
+	return false
 
 
 static func _round_things(p: Vector3, s: Vector3) -> Array[Vector3]:
@@ -327,7 +367,7 @@ func _send_lamps() -> void:
 
 
 func _strength(l: Dictionary) -> float:
-	return float(l["strength"]) * (lerpf(0.45, 1.5, night) if l["always"] else night * 1.6)
+	return float(l["strength"]) * (lerpf(0.45, 1.3, night) if l["always"] else night * 1.35)
 
 
 ## Lamplight at a point, for the people standing in it.
@@ -358,12 +398,12 @@ func set_hour(hour: float) -> void:
 	var tint: Array = DAY_SKY[sky]
 	var moon: Color = Color("8aa6e8")
 	if day > 0.0:
-		sun.rotation_degrees = Vector3(-lerpf(22.0, 56.0, smoothstep(0.0, 0.8, day)), lerpf(-68.0, 68.0, up), 0.0)
+		sun.rotation_degrees = Vector3(-lerpf(22.0, 56.0, smoothstep(0.0, 0.8, day)), lerpf(lerpf(-84.0, -52.0, clampf(up * 2.0, 0.0, 1.0)), lerpf(52.0, 84.0, clampf(up * 2.0 - 1.0, 0.0, 1.0)), smoothstep(0.40, 0.60, up)), 0.0)
 	else:
 		sun.rotation_degrees = Vector3(-48.0, 32.0, 0.0)
 	sun.light_color = moon.lerp(Color(tint[3]), smoothstep(0.0, 0.12, day)).lerp(Color(tint[1]), 1.0 - clampf(gold + night, 0.0, 1.0))
 	sun.light_energy = lerpf(0.40, 1.42, smoothstep(0.0, 0.35, day))
-	env.ambient_light_color = Color("48589a").lerp(Color("a7afd0"), bright).lerp(Color("c79a92"), gold * 0.45)
+	env.ambient_light_color = Color("48589a").lerp(Color("a7afd0"), bright).lerp(Color("8a86c0"), gold * 0.6)
 	env.ambient_light_energy = lerpf(0.40, 0.46, bright)
 	var back: Color = Color(tint[4]).lerp(Color(tint[2]), smoothstep(0.0, 0.16, day)).lerp(Color(tint[0]), smoothstep(0.22, 0.62, day))
 	env.background_color = back

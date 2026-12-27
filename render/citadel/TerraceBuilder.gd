@@ -70,7 +70,7 @@ static func _lower() -> CitadelKit:
 	# Mud and trodden ways: nobody paved anything down here
 	for r: Array in [[-1.7, 8.0, 3.0, 7.0], [-9.6, 8.3, 9.0, 1.7], [0.9, 8.0, 9.4, 1.3], [8.6, 8.0, 1.8, 5.9]]:
 		k.floor_rect(Rect2(r[0], r[1], r[2], r[3]), 0.012 + float(r[2]) * 0.0004, "path", 0.94)
-	var bare: Array = [[-5.6, 12.0, 2.5, "mud", 1.15], [-9.2, 13.8, 1.2, "mud", 1.0], [0.4, 12.6, 1.1, "mud", 1.05], [9.4, 14.2, 1.0, "mud", 1.0], [-16.6, 9.4, 1.0, "mud", 1.0]]
+	var bare: Array = [[-5.6, 12.0, 2.5, "mud", 1.15], [-9.2, 13.8, 1.2, "mud", 1.0], [9.4, 14.2, 1.0, "mud", 1.0], [-16.6, 9.4, 1.0, "mud", 1.0]]
 	for i: int in bare.size():
 		k.patch(Vector2(bare[i][0], bare[i][1]), bare[i][2], 0.022 + i * 0.001, bare[i][3], 60 + i, bare[i][4])
 	var weeds: Array = [[-17.0, 14.2, 1.1], [-9.6, 6.0, 0.8], [2.9, 6.0, 0.9], [9.6, 6.1, 1.1], [17.0, 6.2, 1.2], [-2.8, 14.6, 0.7], [-17.4, 7.6, 0.7], [1.0, 14.6, 0.6]]
@@ -83,8 +83,6 @@ static func _lower() -> CitadelKit:
 	for b: Array in [[-6.9, 12.4, 70.0], [-4.3, 12.5, -62.0], [-5.5, 10.8, 4.0]]:
 		k.at(Vector3(b[0], LOW, b[1]), b[2]).drum(Vector3.ZERO, 0.2, 0.2, 0.001, "logs").box(Vector3.ZERO, Vector3(1.5, 0.28, 0.32), "logs", "planks").at(Vector3.ZERO)
 	# Washing on a line between two posts
-	for x: float in [-3.0, -0.6]:
-		pass
 	k.drum(Vector3(-16.8, LOW, 10.6), 0.05, 0.05, 1.7, "logs", "", 5)
 	k.drum(Vector3(-14.9, LOW, 14.4), 0.05, 0.05, 1.7, "logs", "", 5)
 	for i: int in 4:
@@ -146,9 +144,7 @@ static func _middle() -> CitadelKit:
 	# The square: laid stone, worn in a ring round the Pad
 	k.floor_rect(Rect2(-3.6, -1.6, 7.2, 6.5), MID + 0.012, "flag", 0.96)
 	k.floor_rect(Rect2(-9.2, 1.75, 18.0, 2.2), MID + 0.010, "flag", 0.9)
-	for i: int in 12:
-		var a: float = TAU * i / 12.0
-		k.patch(Vector2(cos(a) * 2.95, 1.7 + sin(a) * 2.95), 0.62, MID + 0.02 + i * 0.0006, "path", 80 + i, 0.88)
+	k.patch(Vector2(0, 1.7), 3.25, MID + 0.02, "cobble", 80, 0.78)
 	k.patch(Vector2(-16.4, 3.4), 1.0, MID + 0.03, "grass", 121)
 	k.patch(Vector2(16.4, -4.2), 0.8, MID + 0.03, "grass", 122)
 	_spring(k, 3.4, z0, MID, 1.55, z0 + 1.0)
@@ -170,8 +166,6 @@ static func _middle() -> CitadelKit:
 	k.box(Vector3(3.4, MID, 4.2), Vector3(1.7, 0.36, 0.45), "wall", "wall_top")
 	k.box(Vector3(-3.6, MID, 4.3), Vector3(1.4, 0.36, 0.45), "wall", "wall_top")
 	k.torch(Vector3(-3.4, MID, -1.6), 1.5).torch(Vector3(3.4, MID, 0.4), 1.5).torch(Vector3(-9.0, MID, 4.3), 1.4).torch(Vector3(8.0, MID, 4.4), 1.4)
-	k.bunting(Vector3(-2.4, MID + 1.6, 4.9), Vector3(-9.0, MID + 1.7, 4.5), ["canvas_red", "banner_blue", "linen"], 11)
-	k.bunting(Vector3(2.4, MID + 1.6, 4.9), Vector3(8.0, MID + 1.7, 4.5), ["banner_blue", "canvas_red", "linen"], 9)
 	# Side cliffs
 	for s: float in [-1.0, 1.0]:
 		k.box(Vector3(s * (w + 1.4), VALLEY, 0.0), Vector3(0.9, MID - VALLEY + 0.62, 10.6), "cliff", "wall_top", 0.0, 0.35)

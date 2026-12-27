@@ -127,15 +127,6 @@ func flag(p: Vector3, h: float, tile: String, w: float = 1.1, d: float = 0.65) -
 	return self
 
 
-## Little pennants on a sagging line.
-func bunting(a: Vector3, b: Vector3, tiles: Array[String], n: int = 8) -> CitadelKit:
-	for i: int in n:
-		var t: float = (i + 0.5) / n
-		var p: Vector3 = a.lerp(b, t) - Vector3(0, sin(t * PI) * 0.45, 0)
-		hang(p, 0.26, 0.36, tiles[i % tiles.size()], 0.7)
-	return self
-
-
 ## A sloped sheet or roof between a high back edge and a low front edge.
 func slope(back_left: Vector3, back_right: Vector3, front_right: Vector3, front_left: Vector3, tile: String, sag: float = 0.0) -> CitadelKit:
 	_sway.assign([sag, 0.0, 0.0, sag])
@@ -173,7 +164,7 @@ func hall(c: Vector3, w: float, d: float, back_h: float, floor_tile: String, wal
 
 ## What a facility looks like before anybody has paid for it.
 func foundation(c: Vector3, w: float, d: float, seed_value: int) -> CitadelKit:
-	patch(Vector2(c.x, c.z), minf(w, d) * 0.55, c.y + 0.035, "fresh_earth", seed_value)
+	patch(Vector2(c.x, c.z), minf(w, d) * 0.46, c.y + 0.035, "fresh_earth", seed_value)
 	for s: float in [-1.0, 1.0]:
 		box(c + Vector3(s * w / 2.0, 0, -d * 0.08), Vector3(0.32, 0.2, d * 0.72), "wall", "wall_top")
 		drum(c + Vector3(s * w / 2.0, 0, d / 2.0), 0.06, 0.05, 0.75, "logs", "", 5)

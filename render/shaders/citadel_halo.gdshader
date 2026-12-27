@@ -16,6 +16,6 @@ void vertex() {
 void fragment() {
 	float d = length(UV * 2.0 - 1.0);
 	// Stepped, so it belongs with the pixels
-	float a = floor(clamp(1.0 - d, 0.0, 1.0) * 7.0) / 7.0;
-	ALBEDO = tint * a * a * 0.62;
+	float a = floor(clamp(1.0 - d, 0.0, 1.0) * 14.0) / 14.0;
+	ALBEDO = tint * a * a * a * 0.9;
 }

@@ -60,11 +60,11 @@ func fill(fires: Array[Dictionary], lamps: Array[Dictionary], levels: Dictionary
 				_bit("ember", at, Color("ffb050"), 2.0, 0.08, 5, k)
 			"campfire":
 				_bit("ember", at, Color("ffb050"), 2.2, 0.08, 9, k)
-				_bit("smoke", at + Vector3(0, 0.5, 0), Color("8f8a88"), 5.0, 0.32, 9, k)
+				_bit("smoke", at + Vector3(0, 0.5, 0), Color("d3cdc8"), 5.0, 0.30, 9, k)
 			"chimney":
-				_bit("smoke", at, Color("a39d9a"), 6.0, 0.42, 15, k)
+				_bit("smoke", at, Color("e2ddd8"), 6.0, 0.42, 15, k)
 			"forge":
-				_bit("smoke", at, Color("6f6868"), 5.0, 0.52, 18, k)
+				_bit("smoke", at, Color("9d9593"), 5.0, 0.52, 18, k)
 				_bit("ember", at, Color("ff8a35"), 2.2, 0.08, 8, k)
 			"steam":
 				_bit("steam", at, Color("dfe6ea"), 2.6, 0.22, 7, k)

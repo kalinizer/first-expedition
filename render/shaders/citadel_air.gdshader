@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode unshaded, cull_disabled, shadows_disabled;
+render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled;
 
 // Smoke, embers, leaves, birds, fireflies and motes. Each instance lives its whole looping life in here,
 // so a hundred of them cost the processor nothing.
@@ -10,6 +10,7 @@ uniform vec3 sky_light : source_color = vec3(1.0);
 
 varying flat vec3 tint;
 varying flat float solid;
+varying flat vec2 wing;       // 1 for a bird, and how far the wings are up
 
 float rnd(float n) { return fract(sin(n * 91.345) * 47453.5453); }
 
@@ -31,7 +32,7 @@ void vertex() {
 		float up = kind < 0.5 ? 4.6 : 1.5;
 		at = vec3((n - 0.5) * 0.25 + t * t * 1.5 + sin(t * 7.0 + n * 6.0) * 0.12, t * up, (m - 0.5) * 0.25);
 		size *= 0.45 + t * 1.5;
-		solid = (1.0 - t) * (kind < 0.5 ? 0.62 : 0.4) * smoothstep(0.0, 0.08, t);
+		solid = (1.0 - t) * (kind < 0.5 ? 0.42 : 0.3) * smoothstep(0.0, 0.08, t);
 		spin = n * 1.57;
 	} else if (kind < 1.5) {                                      // ember
 		at = vec3((n - 0.5) * 0.4 + sin(t * 9.0 + n * 9.0) * 0.18 + t * 0.4, t * (1.3 + m * 1.6), (m - 0.5) * 0.4);
@@ -58,8 +59,9 @@ void vertex() {
 		at = vec3((n - 0.5) * 1.4 * t, t * (1.0 - t) * 2.2 * m, (m - 0.2) * t);
 	}
 	vec2 q = VERTEX.xy * size;
-	if (kind > 2.5 && kind < 3.5) {                               // two wings hinged in the middle
-		q.y = q.y * 0.35 + abs(q.x) * 0.7 * sin(TIME * 11.0 + INSTANCE_CUSTOM.y * 40.0);
+	wing = vec2(0.0);
+	if (kind > 2.5 && kind < 3.5) {
+		wing = vec2(1.0, sin(TIME * 9.0 + INSTANCE_CUSTOM.y * 40.0) * step(0.3, fract(TIME * 0.11 + INSTANCE_CUSTOM.y * 5.0)));
 	} else {
 		q = mat2(vec2(cos(spin), sin(spin)), vec2(-sin(spin), cos(spin))) * vec2(q.x * flap, q.y);
 	}
@@ -67,9 +69,13 @@ void vertex() {
 }
 
 void fragment() {
-	float dither = fract(52.9829189 * fract(dot(floor(FRAGCOORD.xy / 3.0), vec2(0.06711056, 0.00583715))));
-	if (solid <= dither) {
-		discard;
+	if (wing.x > 0.5) {                                            // a thin V that opens and closes
+		vec2 p = floor(UV * 13.0) / 13.0 - 0.46;
+		float line = -abs(p.x) * wing.y * 0.75 - p.y * 0.9;
+		if (abs(line) > 0.085 - abs(p.x) * 0.07) {
+			discard;
+		}
 	}
 	ALBEDO = tint;
+	ALPHA = floor(solid * 8.0 + 0.5) / 8.0;       // in steps, like everything else here
 }
