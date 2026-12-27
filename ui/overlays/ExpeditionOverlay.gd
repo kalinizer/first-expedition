@@ -117,9 +117,20 @@ func _person(h: HeroData, objections: Dictionary) -> Control:
 		state = "%s, %s" % [str(Tables.table("injuries")[h.persistent_injuries[0]]["name"]), Psyche.mood(h).to_lower()]
 	if h.equipped_weapon_durability < 25.0:
 		state = "Weapon nearly broken. " + state
+	var enemy: HeroData = _enemy_in_squad(h) if not going else null
+	if enemy != null:
+		state = "Will not stand beside %s" % enemy.given_name()
 	UiKit.face_line(b, Portrait.of(h, 2, true), UiKit.col([
 		UiKit.row([UiKit.label(h.given_name(), 17, UiKit.TEXT, "strong"), UiKit.stars(h.star_rank, 10), UiKit.label("Lv %d %s" % [h.level, h.hero_class], 14, UiKit.SOFT)], 7),
-		UiKit.fit(state, 14, UiKit.RED if objections.has(h.hero_id) or not h.persistent_injuries.is_empty() or h.stress > 65.0 else UiKit.FAINT)], 0))
+		UiKit.fit(state, 14, UiKit.RED if objections.has(h.hero_id) or enemy != null or not h.persistent_injuries.is_empty() or h.stress > 65.0 else UiKit.FAINT)], 0))
+	if enemy != null:
+		var fight: Button = UiKit.button("Duel", "danger", func() -> void:
+			if GameState.duel(h.hero_id, enemy.hero_id)["ok"]:
+				_squad.clear()
+				_suggest()
+			_refresh())
+		fight.custom_minimum_size = Vector2(70, 56)
+		return UiKit.row([b, fight], 5)
 	if not going:
 		return b
 	var lead: Button = UiKit.button("Leader" if _leader == h.hero_id else "Lead", "gold" if _leader == h.hero_id else "", func() -> void:
@@ -127,6 +138,17 @@ func _person(h: HeroData, objections: Dictionary) -> Control:
 		_refresh())
 	lead.custom_minimum_size = Vector2(70, 56)
 	return UiKit.row([b, lead], 5)
+
+
+## Somebody already chosen whom this person refuses to fight beside. A duel in the yard settles it.
+func _enemy_in_squad(h: HeroData) -> HeroData:
+	var leader: HeroData = _h(_leader)
+	if leader != null and leader.loyalty >= 75.0:
+		return null
+	for id: String in GameState.session.bonds.feuds_of(h.hero_id):
+		if _squad.has(id):
+			return _h(id)
+	return null
 
 
 func _depart() -> void:

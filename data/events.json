@@ -2,7 +2,7 @@
   "_note": "After every expedition, the first event whose condition holds is put to the Master. Effects apply to 'subject', 'friend' or 'all'.",
   "events": [
     {"id": "relic", "when": "relic", "title": "What the squad carried back",
-     "text": "{friend} puts {weapon} on the table. It was {subject}'s. Nobody sits down.",
+     "text": "{friend} puts the {weapon} on the table. It was {subject}'s. Nobody sits down.",
      "choices": [
        {"id": "enshrine", "label": "Enshrine it", "hint": "Grief drops 5% for everyone, for good", "effects": {"enshrine": true, "all": {"loyalty": 3, "stress": -4}}},
        {"id": "inherit",  "label": "Give it to {friend}", "hint": "A better weapon and a promise. No relief for the rest", "effects": {"inherit": true, "friend": {"loyalty": 6, "composure": 3}, "all": {"stress": 2}}},

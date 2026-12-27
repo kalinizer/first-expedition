@@ -8,6 +8,7 @@ extends SceneTree
 ##   tap <x> <y>                  drag <x> <y> <x> <y> [seconds]              press <button text>
 ##   hero <n> | drop <n> <station>   pan <dx> <dy>        zoom <factor>       do <expression on session `s` / GameState `g`>
 ##   fingers <x1> <y1> <x2> <y2> <dx> <dy> <spread>
+##   fight | manage               the bot plays the raid on screen, or runs the base for a day
 ##   until <expression>           dump                    size <w> <h>
 
 var _out: String
@@ -122,6 +123,15 @@ func _step(t: String, gs: Node) -> void:
 				await process_frame
 			if Time.get_ticks_msec() >= limit:
 				printerr("TIMEOUT waiting for ", t)
+		"fight":                        # the bot plays the raid that is on screen, in real time
+			var bot: Object = load("res://tests/Bot.gd").new(gs.session, true)
+			while gs.session.raid != null and gs.session.raid.outcome == "":
+				bot._command(gs.session.raid)
+				await create_timer(0.3).timeout
+			await create_timer(2.6).timeout
+		"manage":                       # the bot sees to posts and summons
+			load("res://tests/Bot.gd").new(gs.session, true).manage()
+			gs.commit()
 		"dump":
 			for b: Button in _buttons(root):
 				print("   [%s] %s%s" % [b.text, b.get_global_rect(), " (off)" if b.disabled else ""])
@@ -193,16 +203,17 @@ func _touch_drag(from: Vector2, to: Vector2, seconds: float, hold: float = 0.0) 
 	_touch(from, true)
 	if hold > 0.0:
 		await create_timer(hold).timeout
-	var start: int = Time.get_ticks_msec()
+	var spent: float = 0.0
 	var last: Vector2 = from
 	while true:
-		var k: float = clampf((Time.get_ticks_msec() - start) / (seconds * 1000.0), 0.0, 1.0)
+		var k: float = clampf(spent / seconds, 0.0, 1.0)
 		var d: InputEventScreenDrag = InputEventScreenDrag.new()
 		d.position = from.lerp(to, k)
 		d.relative = d.position - last
 		last = d.position
 		Input.parse_input_event(d)
 		await process_frame
+		spent += root.get_process_delta_time()
 		if k >= 1.0:
 			break
 	if hold < 0.0:
