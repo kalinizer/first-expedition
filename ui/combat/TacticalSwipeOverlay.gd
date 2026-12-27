@@ -48,6 +48,7 @@ func _draw() -> void:
 	var cam: Camera3D = view.camera
 	var strong: Font = UiKit.font("strong")
 	_draw_names(cam, strong)
+	var tags: Array[Rect2] = []
 	for u: CombatUnit in view.sim.units:
 		if not u.active() or u.boss:
 			continue
@@ -60,7 +61,15 @@ func _draw() -> void:
 			if u.team == 0:
 				draw_rect(Rect2(head.x - w / 2, head.y + 4, w * u.fear / 100.0, 1.5), UiKit.VIOLET)
 		if u.tag != "":
-			_outlined(strong, head + Vector2(-90, -20), u.tag, 16, UiKit.VIOLET if u.tag == Psyche.PANICKED else UiKit.RED if u.tag == Psyche.DISTRUSTS else UiKit.GOLD, 180, HORIZONTAL_ALIGNMENT_CENTER)
+			# Two people refusing side by side: the second tag moves up a line
+			var tw: float = strong.get_string_size(u.tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+			var r: Rect2 = Rect2(head.x - tw / 2.0, head.y - 22, tw, 16)
+			for i: int in tags.size():
+				for o: Rect2 in tags:
+					if r.intersects(o):
+						r.position.y = o.position.y - 17
+			tags.append(r)
+			_outlined(strong, r.position + Vector2(0, 14), u.tag, 16, UiKit.VIOLET if u.tag == Psyche.PANICKED else UiKit.RED if u.tag == Psyche.DISTRUSTS else UiKit.GOLD)
 	for n: Dictionary in _numbers:
 		var t: float = float(n["t"])
 		var p: Vector2 = cam.unproject_position((n["at"] as Vector3) + Vector3(0, t * 1.3, 0))

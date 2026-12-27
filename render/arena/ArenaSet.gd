@@ -10,7 +10,7 @@ var _w: float
 var _d: float
 
 
-static func build(host: Node3D, bp: FloorBlueprint) -> void:
+static func build(host: Node3D, bp: FloorBlueprint) -> Environment:
 	var s: ArenaSet = ArenaSet.new()
 	s._bp = bp
 	s._w = bp.size.x
@@ -28,7 +28,7 @@ static func build(host: Node3D, bp: FloorBlueprint) -> void:
 	s._entrance()
 	s._woods(boss)
 	host.add_child(s._k.node())
-	s._light(host, boss)
+	return s._light(host, boss)
 
 
 # ------------------------------------------------------------------ ground
@@ -259,8 +259,10 @@ func _palisade_line() -> void:
 		# Trodden bare where everyone has to pass
 		_k.patch(Vector2(x, (g0 + g1) / 2.0), (g1 - g0) * 0.62, 0.012, "mud", 31, 1.25)
 		for z: float in [g0, g1]:
-			_k.drum(Vector3(x, 0, z), 0.34, 0.30, 2.3, "logs", "planks", 8)
-			_skull_post(Vector3(x, 1.4, z), 0.9)
+			# The near post is short, or it would hide whoever walks through behind it
+			var far: bool = z == g0
+			_k.drum(Vector3(x, 0, z), 0.34, 0.30, 2.3 if far else 1.0, "logs", "planks", 8)
+			_skull_post(Vector3(x, 1.4 if far else 0.4, z), 0.9)
 		_banner(Vector3(x - 0.45, 0, g0 - 2.2), 2.9)
 		# Stakes that make the point on the outside
 		for i: int in 5:
@@ -277,6 +279,12 @@ func _palisade_line() -> void:
 	_torch(Vector3(_w - 0.4, 0, _d * 0.5 - 2.6))
 	_bones(Vector2(_w - 5.0, 1.0), 6, 0.9)
 	_planks_down(Vector2(wall_x + 2.6, _d - 0.9), 4)
+	# Where they sleep, and what is left of supper
+	for m: Vector3 in [Vector3(5.2, 2.0, 0.8), Vector3(7.0, 1.6, 0.7), Vector3(9.4, _d - 2.4, 0.9), Vector3(6.6, _d - 2.0, 0.7)]:
+		_k.patch(Vector2(wall_x + m.x, m.y), m.z, 0.018, "hay", int(m.x * 10.0), 0.85)
+	_k.patch(Vector2(_w - 4.2, _d * 0.5 + 0.6), 1.25, 0.018, "mud", 77, 0.75)
+	_k.patch(Vector2(_w - 4.2, _d * 0.5 + 0.6), 0.55, 0.024, "coal", 78, 0.9)
+	_bones(Vector2(_w - 5.8, _d * 0.5 + 1.6), 4, 0.6)
 	_k.box(Vector3(wall_x + 5.0, 0, _d + 0.9), Vector3(0.8, 0.55, 0.7), "planks")
 	_k.box(Vector3(wall_x + 5.9, 0, _d + 1.0), Vector3(0.6, 0.4, 0.6), "planks")
 
@@ -325,7 +333,7 @@ func _woods(boss: bool) -> void:
 			_k.rock(Vector3(p.x, 0, p.y), _rng.range_f(0.6, 1.3), 800 + i)
 
 
-func _light(host: Node3D, boss: bool) -> void:
+func _light(host: Node3D, boss: bool) -> Environment:
 	var camp: bool = not _bp.walls.is_empty()
 	var sun: DirectionalLight3D = DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-38, -52, 0) if boss else Vector3(-42, 46, 0) if camp else Vector3(-50, -36, 0)
@@ -360,3 +368,4 @@ func _light(host: Node3D, boss: bool) -> void:
 			l.omni_range = 7.0
 			l.light_energy = 1.7
 			host.add_child(l)
+	return env

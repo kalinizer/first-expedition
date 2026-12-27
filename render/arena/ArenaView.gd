@@ -18,6 +18,7 @@ var _shown: Dictionary = {}         # uid -> smoothed Vector3
 var _since_tick: float = 0.0
 var _fade: Dictionary = {}          # uid -> 0..1 for leaving through the portal
 var _flares: Array[Dictionary] = []
+var _env: Environment
 
 
 func _ready() -> void:
@@ -38,7 +39,7 @@ func open(simulator: CombatSimulator, cam: MasterCamera, over: TacticalSwipeOver
 	sim = simulator
 	camera = cam
 	overlay = over
-	ArenaSet.build(self, sim.bp)
+	_env = ArenaSet.build(self, sim.bp)
 	camera.limits = Rect2(5, sim.bp.size.y * 0.5 - 2.2, sim.bp.size.x - 10, 3.8)
 	camera.min_distance = 14.0
 	camera.max_distance = 34.0
@@ -182,6 +183,9 @@ func _process(delta: float) -> void:
 	if follow and sim.outcome == "":
 		_aim_camera()
 	_since_tick += delta
+	# The haze starts behind the field at any zoom
+	_env.fog_depth_begin = camera.distance + 8.0
+	_env.fog_depth_end = camera.distance + 25.0
 	var blend: float = clampf(_since_tick / STEP, 0.0, 1.0)
 	marks.begin()
 	people.begin()
@@ -221,13 +225,13 @@ func _draw_unit(u: CombatUnit, blend: float, delta: float) -> void:
 		_fade[u.uid] = float(_fade.get(u.uid, 1.0)) + delta * 2.5
 		if float(_fade[u.uid]) >= 1.0:
 			return
-	if u.dead and u.team == 1 and u.state_time > 2.2:
+	if u.dead and u.team == 1 and not u.boss and u.state_time > 2.2:
 		return
 	var p: Vector3 = to3(u.last_pos.lerp(u.pos, blend) if u.active() else u.pos)
 	_shown[u.uid] = p
 	_flash[u.uid] = maxf(0.0, float(_flash.get(u.uid, 0.0)) - delta)
 	var white: float = 0.85 if float(_flash[u.uid]) > 0.0 else 0.0
-	var fade: float = float(_fade.get(u.uid, 0.0)) if u.gone else clampf((u.state_time - 1.2), 0.0, 1.0) if u.dead and u.team == 1 else 0.0
+	var fade: float = float(_fade.get(u.uid, 0.0)) if u.gone else clampf((u.state_time - 1.2), 0.0, 1.0) if u.dead and u.team == 1 and not u.boss else 0.0
 	if not u.dead:
 		marks.shadow(p, 0.44 if not u.boss else 1.0)
 	var glow: float = 0.0

@@ -139,7 +139,7 @@ func _process(_delta: float) -> void:
 	if sim == null:
 		return
 	var left: float = sim.bp.time_limit_sec - sim.time
-	_clock.text = "%d:%02d" % [int(left) / 60, int(left) % 60] if left > 0.0 else "overrun"
+	_clock.text = "%d:%02d" % [int(left) / 60, int(left) % 60] if left > 0.0 else "0:00"
 	_clock.add_theme_color_override("font_color", UiKit.TEXT if left > 30.0 else UiKit.RED)
 	var foes: int = sim.living(1).size()
 	_title.text = "Floor %d" % sim.bp.floor_number if sim.bp.mission_mode == "Boss" else "Floor %d, %s" % [sim.bp.floor_number, "%d in sight" % foes if foes > 0 else "push on"]
