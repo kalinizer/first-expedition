@@ -40,7 +40,8 @@ func open(simulator: CombatSimulator, cam: MasterCamera, over: TacticalSwipeOver
 	camera = cam
 	overlay = over
 	_env = ArenaSet.build(self, sim.bp)
-	camera.limits = Rect2(5, sim.bp.size.y * 0.5 - 2.2, sim.bp.size.x - 10, 3.8)
+	# The lower fifth of the screen belongs to the squad cards, so the camera may look past the near edge
+	camera.limits = Rect2(5, sim.bp.size.y * 0.5 - 2.2, sim.bp.size.x - 10, sim.bp.size.y * 0.5 + 2.6)
 	camera.min_distance = 14.0
 	camera.max_distance = 34.0
 	# Close enough to read faces. A narrower screen steps back so the same width of field fits.
@@ -167,7 +168,7 @@ func _aim_camera() -> void:
 		mid = mid.lerp(f, 0.38) if mid.distance_to(f) < 16.0 else mid + (f - mid).normalized() * 4.5
 	else:
 		mid.x += 2.0
-	var p: Vector3 = to3(mid) + pan_offset + Vector3(0, 0, 0.1)
+	var p: Vector3 = to3(mid) + pan_offset + Vector3(0, 0, 1.1)
 	p.x = clampf(p.x, camera.limits.position.x, camera.limits.end.x)
 	p.z = clampf(p.z, camera.limits.position.y, camera.limits.end.y)
 	camera.goal_focus = p
