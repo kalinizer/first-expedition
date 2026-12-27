@@ -29,7 +29,7 @@ static func play(sound: String, volume_db: float = 0.0) -> void:
 	var p: AudioStreamPlayer = _pool[_next]
 	_next = (_next + 1) % _pool.size()
 	p.stream = load("res://assets/audio/%s.wav" % sound)
-	p.volume_db = volume_db - 5.0
+	p.volume_db = volume_db - 9.0
 	p.pitch_scale = randf_range(0.94, 1.06)
 	p.play()
 

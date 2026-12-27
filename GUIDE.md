@@ -80,9 +80,44 @@ both under the SIL Open Font License; the licence files are in `assets/fonts/`.
 
 ## What I tested
 
-TESTRESULTS
+On Linux, with Godot 4.8 stable compiled from its official source:
+
+- **Automatic checks:** 384 pass, none fail, on a fresh copy of the project. They cover the seed streams, 10,000 summons without a repeat,
+  every banner's exact odds, synthesis, promotion, the three refusal reasons, saves, the clock, every screen and button size, and one full
+  run from first summon to boss, funeral, promotion and sacrifice.
+- **Forced shutdowns:** the running game was killed 14 times at random moments and resumed. The final result matched an untouched run
+  exactly. Saves happen after every command and once a second in a fight.
+- **The real client:** I pressed through all three floors with simulated touches, and looked at every screen in pictures. The video is that
+  client, played by a simple bot. Its last squad does not make it.
+- **Difficulty,** 28 simulated accounts on Standard, played by the same bot:
+
+| | Floor 1 | Floor 2 | Floor 3, no orders | Floor 3, with orders |
+|---|---|---|---|---|
+| Straight up the Tower | 100% | 100% | 6% | 23% |
+| After drills and patrols | 100% | 100% | 45% | 72% |
+
+  About one person in four runs dies on Floor 1, and one in two runs on Floor 2. A win on Floor 3 takes about a minute and a half.
+- **Drawing:** the world takes 8 draw calls with 40 people, under your limit of 30. With the interface on top it was 49 in the base and 78 in
+  the boss fight, so the limit holds for the world only.
 
 **Not tested:** any phone or tablet, frame rate on real hardware, a Mac, and how the sounds actually sound. I could not listen to them.
+
+## What I would worry about
+
+1. **Scope is the main risk.** Three floors already needed about 40 rules that touch each other. A hundred floors, 150 skills and rival
+   Masters is a studio's plan. I would aim for ten floors and one more biome, and only after strangers have played this.
+2. **Leaving and ordering share one energy bar.** On Floor 3 nobody in the simulations ever got out: by the time leaving made sense, the energy
+   was spent. I would give Evacuate its own single charge. I kept your costs so that you can feel it first.
+3. **The 1:3 clock does nothing in a 10 minute session.** Half an hour passes in the base. Every real decision goes through **Wait until dawn**.
+   I would keep the clock as flavour and make days the real unit.
+4. **Waiting is too cheap.** Drilling for three days triples your odds and costs a little gold. Something has to push back, like a homeworld
+   that ends sooner.
+5. **1.25x enemy stats is closer to 1.5x,** because it raises both health and damage. Hardcore is harder than its label.
+6. **People hide behind people.** Upright sprites at this angle overlap when a squad bunches up in a gap. Six or more fighters would be
+   unreadable, so the optional second squad of five in Part VIII worries me.
+
+**My advice:** give this to three or four friends and watch one thing, whether they are upset when someone dies. If they are, build more.
+If they are not, more floors will not fix it.
 
 ## Run the checks yourself
 
