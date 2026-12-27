@@ -114,9 +114,9 @@ func _refresh() -> void:
 	if s.citadel.built("tactics"):
 		if not _plan.is_empty():
 			left.add_child(UiKit.fit("Plan: %s" % TacticsOverlay.summary(_plan).to_lower(), 14, UiKit.CYAN))
-		var draw: Button = UiKit.button("Tactics", "gold" if not _plan.is_empty() else "", _open_tactics)
-		draw.disabled = go.disabled
-		line.add_child(UiKit.grow(draw))
+		var table: Button = UiKit.button("Tactics", "gold" if not _plan.is_empty() else "", _open_tactics)
+		table.disabled = go.disabled
+		line.add_child(UiKit.grow(table))
 		line.move_child(line.get_child(1), 0)
 	left.add_child(line)
 	var list: VBoxContainer = UiKit.col([], 5)

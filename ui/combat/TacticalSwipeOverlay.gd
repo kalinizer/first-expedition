@@ -10,6 +10,7 @@ var placing: Dictionary = {}       # a shop item looking for its spot, at to_poi
 var keep_clear: Callable           # -> Array[Rect2], the parts of the screen that belong to the HUD
 var _numbers: Array[Dictionary] = []
 var _banners: Array[Dictionary] = []
+var _late: Array[Array] = []
 var _name_alpha: Dictionary = {}   # uid -> 0..1, so names fade instead of flickering
 
 
@@ -56,6 +57,22 @@ func _draw() -> void:
 	if sim.ctl.slowmo:
 		_draw_slow_time()
 	var taken: Array[Rect2] = keep_clear.call() if keep_clear.is_valid() else [] as Array[Rect2]
+	_late.clear()
+	# News first: everything else makes room for it
+	var top: float = 84.0
+	for i: int in _banners.size():
+		var b: Dictionary = _banners[i]
+		var a: float = clampf(float(b["t"]) * 6.0, 0.0, 1.0) * clampf((2.2 - float(b["t"])) * 2.5, 0.0, 1.0)
+		var w: float = UiKit.font("title").get_string_size(b["text"], HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x
+		var y: float = top + i * 32.0
+		var dark: Color = Color(0.03, 0.04, 0.06, 0.72 * a)
+		var none: Color = Color(dark, 0.0)
+		for side: float in [-1.0, 1.0]:          # a band that fades out at both ends
+			var x: float = size.x / 2.0
+			draw_polygon(PackedVector2Array([Vector2(x, y), Vector2(x + side * w * 0.5, y), Vector2(x + side * (w * 0.5 + 70), y), Vector2(x + side * (w * 0.5 + 70), y + 31), Vector2(x + side * w * 0.5, y + 31), Vector2(x, y + 31)]),
+				PackedColorArray([dark, dark, none, none, dark, dark]))
+		taken.append(Rect2(size.x / 2.0 - w / 2.0 - 6, y, w + 12, 31))
+		_late.append([Vector2(0, y + 24), b["text"], Color(b["color"], a)])
 	_draw_structures(cam)
 	for u: CombatUnit in sim.units:
 		if not u.active() or u.boss or u.hidden:
@@ -77,10 +94,8 @@ func _draw() -> void:
 		var t: float = float(n["t"])
 		var p: Vector2 = cam.unproject_position((n["at"] as Vector3) + Vector3(0, t * 1.3, 0))
 		_outlined(UiKit.font("title"), p + Vector2(-40, 0), n["text"], int(17 * float(n["size"])), Color(n["color"], clampf(1.6 - t * 2.0, 0.0, 1.0)), 80, HORIZONTAL_ALIGNMENT_CENTER)
-	for i: int in _banners.size():
-		var b: Dictionary = _banners[i]
-		var a: float = clampf(float(b["t"]) * 6.0, 0.0, 1.0) * clampf((2.2 - float(b["t"])) * 2.5, 0.0, 1.0)
-		_outlined(UiKit.font("title"), Vector2(0, size.y * 0.24 + i * 32), b["text"], 26, Color(b["color"], a), size.x, HORIZONTAL_ALIGNMENT_CENTER)
+	for l: Array in _late:             # but the words themselves go over the flying numbers
+		_outlined(UiKit.font("title"), l[0], l[1], 26, l[2], size.x, HORIZONTAL_ALIGNMENT_CENTER)
 	if not placing.is_empty():
 		_draw_spot(cam)
 	elif aiming:
@@ -133,17 +148,17 @@ func _draw_tags(taken: Array[Rect2]) -> void:
 		draw_string(f, r.position + Vector2(6, 15), u.tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, c)
 
 
-## Above the head if there is room, else under the feet, else not at all.
+## Over the head, or slid a little to one side but still above their own bar. With no room there is no
+## name: under the feet it would read as the name of whoever stands in front.
 func _draw_names(taken: Array[Rect2]) -> void:
 	var f: Font = UiKit.font("strong")
 	var squad: Array[CombatUnit] = view.sim.living(0)
 	squad.sort_custom(func(a: CombatUnit, b: CombatUnit) -> bool: return a.pos.y > b.pos.y)
 	for u: CombatUnit in squad:
 		var head: Vector2 = _head(u)
-		var foot: float = view.camera.unproject_position(view.shown_position(u.uid)).y
 		var w: float = f.get_string_size(u.label, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 4.0
 		var r: Rect2 = Rect2(head.x - w / 2.0, head.y - 18, w, 15)
-		var found: Array = settle(r, [Vector2.ZERO, Vector2(0, foot + 6.0 - r.position.y)], taken, size)
+		var found: Array = settle(r, [Vector2.ZERO, Vector2(w * 0.35, 0), Vector2(-w * 0.35, 0), Vector2(0, -5)], taken, size)
 		var clear: bool = found[0] and u.tag == ""
 		if clear:
 			r = found[1]

@@ -35,7 +35,7 @@ func refresh() -> void:
 		var why: String = problem(s, item)
 		var chosen: bool = _picked == str(item["id"])
 		if chosen:
-			words = str(item["text"]) if why == "" else "%s %s." % [item["text"], why]
+			words = "%s %s." % [item["text"], why if why != "" else "You choose where it lands" if bool(item["needs_target"]) else "It reaches everyone"]
 		_grid.add_child(_cell(item, why, chosen))
 	var shut: Button = UiKit.button("Close", "", func() -> void: closed.emit())
 	shut.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -68,7 +68,7 @@ func _cell(item: Dictionary, why: String, chosen: bool) -> Button:
 		second.add_child(UiKit.icon("gem", 12))
 		second.move_child(second.get_child(1), 0)
 	if chosen and why == "":
-		second.add_child(UiKit.label("press again" if not bool(item["needs_target"]) else "press, then tap the ground", 13, UiKit.GOLD))
+		second.add_child(UiKit.label("press again", 13, UiKit.GOLD))
 	var known: Dictionary = {"potion": "flare", "weapon": "hammer", "wood": "tower"}
 	UiKit.face_line(b, UiKit.icon(safe_icon(str(item["icon"]), known.get(item["icon"], "star")), 22), UiKit.col([UiKit.fit(name_text, 15, UiKit.TEXT if why == "" else UiKit.FAINT, "strong"), second], 0))
 	(b.get_child(0).get_child(0) as Control).size_flags_vertical = Control.SIZE_SHRINK_CENTER

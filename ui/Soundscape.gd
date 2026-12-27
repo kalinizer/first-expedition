@@ -33,8 +33,8 @@ func _process(delta: float) -> void:
 	if watching:
 		pass                           # the chamber runs its own heartbeat and its own silence
 	else:
-		for name: String in Sound.LOOPS:
-			Sound.loop(name, wanted.has(name), wanted.get(name, 0.0))
+		for id: String in Sound.LOOPS:
+			Sound.loop(id, wanted.has(id), wanted.get(id, 0.0))
 	Sound.advance(delta)
 
 

@@ -318,10 +318,10 @@ func _draw_foes(small: Font) -> void:
 	for i: int in bp.enemy_squad_definitions.size():
 		var w: Dictionary = bp.enemy_squad_definitions[i]
 		var c: Color = Color(UiKit.VIOLET if w["ambush"] else UiKit.RED, 1.0 if i == 0 else 0.62 if w["ambush"] else 0.42)
-		var mid: Vector2 = Vector2.ZERO
+		var mid: Vector2 = Vector2(0, INF)       # over the middle of the group, above its highest member
 		for u: Dictionary in w["units"]:
 			var p: Vector2 = to_screen(u["at"])
-			mid += p / (w["units"] as Array).size()
+			mid = Vector2(mid.x + p.x / (w["units"] as Array).size(), minf(mid.y, p.y))
 			var row: Dictionary = MonsterFactory.row(u["kind"])
 			var r: float = 11.0 if bool(row.get("boss", false)) else 6.0
 			match str(row["style"]):
@@ -368,6 +368,19 @@ func _draw_route(i: int) -> void:
 		draw_colored_polygon(PackedVector2Array([tip + d * 10.0, tip - d * 6.0 + d.orthogonal() * 9.0, tip - d * 6.0 - d.orthogonal() * 9.0]), c)
 
 
+## Two letters, chosen so that no two people on the table share them.
+func short_name(id: String) -> String:
+	var n: String = names[id]
+	for i: int in range(1, n.length()):
+		var two: String = n[0] + n[i]
+		var free: bool = true
+		for o: String in names:
+			free = free and (o == id or str(names[o]).left(1) != n[0] or (names[o] as String).find(n[i]) < 0)
+		if free:
+			return two
+	return n.left(2)
+
+
 func _draw_token(id: String) -> void:
 	var i: int = group_of(id)
 	var c: Color = COLORS[i % COLORS.size()]
@@ -376,6 +389,6 @@ func _draw_token(id: String) -> void:
 	if on:
 		draw_arc(p, 15.0 + sin(_pulse * 4.0), 0, TAU, 28, Color(c, 0.8), 2.0, true)
 	draw_circle(p, 11.0, c if on else Color(c, 0.62))
-	draw_string(UiKit.font("title"), p + Vector2(-11, 5.5), str(names[id]).left(2), HORIZONTAL_ALIGNMENT_CENTER, 22, 15, UiKit.SLATE)
+	draw_string(UiKit.font("title"), p + Vector2(-11, 5.5), short_name(id), HORIZONTAL_ALIGNMENT_CENTER, 22, 15, UiKit.SLATE)
 	if id == leader:
 		draw_texture_rect(UiKit.icon_texture("crown"), Rect2(p + Vector2(-7, -24), Vector2(14, 14)), false)
