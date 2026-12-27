@@ -1,0 +1,12 @@
+{
+  "_note": "stock names a potion or barricade from the workshop. One of those is used first and costs no gems.",
+  "items": [
+    {"id": "healing_draught", "name": "Healing Draught", "icon": "potion_red", "gems": 60, "needs_target": true, "stock": "healing_potion", "text": "Heals whoever is nearest the drop."},
+    {"id": "nerve_draught", "name": "Nerve Draught", "icon": "potion_blue", "gems": 40, "needs_target": true, "stock": "calming_potion", "text": "Ends panic and takes 25 stress off everyone near the drop."},
+    {"id": "spare_weapons", "name": "Crate of Weapons", "icon": "crate", "gems": 50, "needs_target": true, "stock": "", "text": "Three plain weapons for whoever has lost theirs."},
+    {"id": "field_barricade", "name": "Field Barricade", "icon": "barricade", "gems": 50, "needs_target": true, "stock": "barricade", "text": "A wall where there was none."},
+    {"id": "torch_mastery", "name": "Torch Mastery", "icon": "book_red", "gems": 80, "needs_target": false, "stock": "", "text": "The squad learns to read the dark. Fear and cold bite less on this floor."},
+    {"id": "antidote_craft", "name": "Antidote Craft", "icon": "book_green", "gems": 80, "needs_target": false, "stock": "", "text": "Venom and acid stop working on this floor."},
+    {"id": "basic_riding", "name": "Basic Horse Riding", "icon": "book_gold", "gems": 100, "needs_target": false, "stock": "", "text": "Everyone moves faster on this floor. There is no horse. Do not ask."}
+  ]
+}

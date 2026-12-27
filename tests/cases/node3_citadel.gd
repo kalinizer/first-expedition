@@ -17,7 +17,7 @@ func run() -> void:
 
 
 func _housing() -> void:
-	same(CitadelState.housing_cap(), 8, "the Barracks have 8 beds")
+	same(CitadelState.new().housing_cap(), 8, "the Barracks have 8 beds")
 	var s: GameSession = account(11, 8)
 	check(s.heroes.size() == 8 and not s.overcrowded(), "eight people fit")
 	s.citadel.gold = 5000

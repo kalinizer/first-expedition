@@ -1,5 +1,5 @@
 {
-  "_note": "After every expedition, the first event whose condition holds is put to the Master. Effects apply to 'subject', 'friend' or 'all'.",
+  "_note": "After every expedition, the first event whose condition holds is put to the Master. Events marked dawn come from CourtyardEvents.gd instead. Effects apply to 'subject', 'friend' or 'all'.",
   "events": [
     {"id": "relic", "when": "relic", "title": "What the squad carried back",
      "text": "{friend} puts the {weapon} on the table. It was {subject}'s. Nobody sits down.",
@@ -29,6 +29,42 @@
      "choices": [
        {"id": "feast", "label": "Open the stores (6 rations)", "hint": "Stress down for all", "rations": 6, "effects": {"rations": -6, "all": {"stress": -14, "loyalty": 3}}},
        {"id": "drill", "label": "Straight to drills", "hint": "+40 XP each, stress up", "effects": {"xp_all": 40, "all": {"stress": 6}}},
-       {"id": "bank",  "label": "Say well done", "hint": "Costs nothing", "effects": {"all": {"stress": -4}}}]}
+       {"id": "bank",  "label": "Say well done", "hint": "Costs nothing", "effects": {"all": {"stress": -4}}}]},
+    {"id": "mutiny", "when": "dawn", "title": "Nobody is at their post", "text": "{count} of them are sitting in the middle of the courtyard. {subject} speaks for the rest. They will not lift a thing until something changes.",
+     "choices": [
+       {"id": "pay", "label": "Pay them", "hint": "100 gold for each of them. Loyalty up", "gold_each": 100, "effects": {"angry": {"loyalty": 14, "stress": -6}}},
+       {"id": "listen", "label": "Sit down with them", "hint": "Costs 60 renown and a day's respect. Loyalty up for everyone", "effects": {"renown": -60, "all": {"loyalty": 9, "stress": -4, "composure": -1}}},
+       {"id": "break", "label": "Point at the Synthesis Pad", "hint": "They stand up. Nobody forgets", "effects": {"panic": 28, "all": {"loyalty": -5, "stress": 14}}}]},
+    {"id": "desertion", "when": "dawn", "title": "The gate was open last night", "text": "They found {subject} a hundred steps outside, sitting on a pack. There is nothing out there. {subject} knew that.",
+     "choices": [
+       {"id": "talk", "label": "Bring them back inside", "hint": "150 gold for a hot meal and a better blanket. Loyalty up", "gold": 150, "effects": {"subject": {"loyalty": 16, "stress": -10}}},
+       {"id": "lock", "label": "Lock the gate", "hint": "They stay. They hate it", "effects": {"subject": {"loyalty": -3, "stress": 12}, "panic": 6}},
+       {"id": "let_go", "label": "Let them walk", "hint": "They leave for good. The others respect it", "effects": {"leave": true, "all": {"loyalty": 3, "stress": 4}}}]},
+    {"id": "brawl", "when": "dawn", "title": "Too many people, too few beds", "text": "{subject} and {friend} both wanted the same mattress. It is no longer a mattress.",
+     "choices": [
+       {"id": "part", "label": "Move everyone up a little", "hint": "Stress up a little for all", "effects": {"all": {"stress": 4}}},
+       {"id": "fight", "label": "Let them settle it", "hint": "A bout in the yard. Someone may get hurt", "effects": {"duel": true}}]},
+    {"id": "bullying", "when": "dawn", "title": "Trouble in the yard", "text": "{subject} made {friend} carry the water, twice, and then kicked it over. The others watched, and then watched you.",
+     "choices": [
+       {"id": "step_in", "label": "Step in", "hint": "{friend} trusts you. {subject} does not enjoy it", "effects": {"friend": {"loyalty": 9, "stress": -6}, "subject": {"loyalty": -6, "stress": 4}}},
+       {"id": "duel", "label": "Let them duel in the open", "hint": "Settles who stands where. Someone may get hurt", "effects": {"duel": true, "friend": {"composure": 4}}},
+       {"id": "look_away", "label": "Look away", "hint": "{friend} remembers", "effects": {"friend": {"loyalty": -8, "stress": 12}, "subject": {"loyalty": 1}}}]},
+    {"id": "night_duel", "when": "dawn", "title": "Swords behind the Mess Hall", "text": "{subject} and {friend} did not wait for the yard. {fairy} heard the third blow and has them both by the sleeve.",
+     "choices": [
+       {"id": "finish", "label": "Let them finish it", "hint": "The feud ends. Someone may get hurt", "effects": {"duel": true}},
+       {"id": "stop", "label": "Send them to bed", "hint": "Nobody is hurt, and nothing is settled", "effects": {"subject": {"stress": 7}, "friend": {"stress": 7}}}]},
+    {"id": "engraving_stirs", "when": "dawn", "title": "Something under the skin", "text": "{subject} woke up with a mark on one hand that was not there yesterday. It fades when anyone looks straight at it.",
+     "choices": [
+       {"id": "push", "label": "Tell them to chase it", "hint": "It may wake for good. It will hurt either way", "effects": {"attune": 0.35, "subject": {"stress": 20}}},
+       {"id": "rest", "label": "Tell them to rest", "hint": "Stress down. The mark goes back to sleep", "effects": {"subject": {"stress": -10, "loyalty": 2}}}]},
+    {"id": "breakthrough", "when": "dawn", "title": "Still at it at dawn", "text": "{subject} has been in the yard all night, doing one movement over and over. It is starting to look right.",
+     "choices": [
+       {"id": "on", "label": "Tell them not to stop", "hint": "{skill} improves. Tired and tense afterwards", "effects": {"practise": 70, "subject": {"stress": 9, "fatigue": 35}}},
+       {"id": "sleep", "label": "Send them to sleep", "hint": "Loyalty up, stress down", "effects": {"subject": {"loyalty": 4, "stress": -10}}}]},
+    {"id": "fairy_alert", "when": "dawn", "title": "{fairy} has a list", "text": "{line} There is a cart at the gate, and the driver knows exactly how hungry you look.",
+     "choices": [
+       {"id": "buy", "label": "Buy the lot (300 gold)", "hint": "+16 rations", "gold": 300, "effects": {"rations": 16}},
+       {"id": "barter", "label": "Offer scrap", "hint": "3 scrap for 9 rations", "scrap": 3, "effects": {"rations": 9}},
+       {"id": "wave_off", "label": "Wave the cart on", "hint": "The cooks will have to manage", "effects": {"all": {"stress": 3}}}]}
   ]
 }

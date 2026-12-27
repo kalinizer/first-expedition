@@ -1,13 +1,14 @@
 class_name MemorialArchive extends RefCounted
 ## The dead, and what came back of them.
 
+var extra_slots: int = 0                 # from the building's level, set by GameSession
 var fallen: Array[Dictionary] = []      # {name, star, class, world, day, cause, kills, floor}
 var relics: Array[Dictionary] = []      # enshrined weapons
 var recovered: Array[Dictionary] = []   # carried home, waiting for the Master to decide
 
 
 func slots() -> int:
-	return int(Tables.table("facilities")["facilities"]["memorial"]["display_slots"])
+	return int(Tables.table("facilities")["facilities"]["memorial"]["display_slots"]) + extra_slots
 
 
 func record_death(h: HeroData, world: String, day: int, cause: String, floor_num: int) -> void:
