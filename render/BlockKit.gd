@@ -80,7 +80,7 @@ func patch(center: Vector2, radius: float, y: float, tile: String, seed_value: i
 	var rng: DeterministicStream = DeterministicStream.new(seed_value)
 	var ring: Array[Vector2] = []
 	for i: int in 14:
-		var a: float = -TAU * i / 14.0
+		var a: float = TAU * i / 14.0
 		ring.append(center + Vector2(cos(a), sin(a)) * radius * rng.range_f(0.82, 1.08))
 	for i: int in 14:
 		var p: Vector2 = ring[i]

@@ -50,7 +50,7 @@ func shadow(at: Vector3, radius: float) -> void:
 
 ## kind: 1 disc warning, 3 ring, 4 portal
 func disc(at: Vector3, radius: float, color: Color, kind: int, fill: float = 0.0) -> void:
-	_put(Transform3D(Basis.from_scale(Vector3(radius, 1, radius)), at + Vector3(0, 0.05, 0)), color, Color(float(kind), fill, 1))
+	_put(Transform3D(Basis.from_scale(Vector3(radius, 1, radius)), at + Vector3(0, 0.05, 0)), color, Color(float(kind), 1.0 - 0.08 / radius if kind == 3 else fill, 1))
 
 
 func bar(from: Vector3, dir: Vector2, length: float, width: float, color: Color, fill: float) -> void:

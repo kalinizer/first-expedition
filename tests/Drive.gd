@@ -12,6 +12,7 @@ extends SceneTree
 
 var _out: String
 var _main: Node
+var _last_touch: Vector2
 
 
 func _initialize() -> void:
@@ -73,6 +74,18 @@ func _step(t: String, gs: Node) -> void:
 			await _touch_drag(_p(w, 1), _p(w, 3), float(w[5]) if w.size() > 5 else 0.5)
 		"press":
 			await _press(t.substr(6))
+		"arrow":         # arrow <x> <z> <x> <z> [seconds]: a real drag between two field positions, in metres
+			await _touch_drag(_field(w, 1), _field(w, 3), float(w[5]) if w.size() > 5 else 0.6)
+		"arrowhold":     # the same, but the finger stays down until "release"
+			await _touch_drag(_field(w, 1), _field(w, 3), 0.5, -1.0)
+			_last_touch = _field(w, 3)
+		"release":
+			_touch(_last_touch, false)
+			await _frames(2)
+		"field":         # field <x> <z>: tap that spot on the field
+			await _touch_tap(_field(w, 1))
+		"pinch":         # pinch <from_px> <to_px>: two real fingers around the middle of the screen
+			await _pinch(float(w[1]), float(w[2]))
 		"hero":
 			await _touch_tap(_hero_px(int(w[1]), gs))
 			await create_timer(0.4).timeout
@@ -134,6 +147,27 @@ func _p(w: PackedStringArray, i: int) -> Vector2:
 
 func _px(world: Vector3) -> Vector2:
 	return _main.camera.unproject_position(world) * root.content_scale_factor
+
+
+func _field(w: PackedStringArray, i: int) -> Vector2:
+	return _px(Vector3(float(w[i]), 0.0, float(w[i + 1])))
+
+
+func _pinch(from: float, to: float) -> void:
+	var mid: Vector2 = Vector2(root.size) / 2.0
+	for f: int in 2:
+		_touch(mid + Vector2(from if f == 0 else -from, 0), true, f)
+	for i: int in 12:
+		var r: float = lerpf(from, to, (i + 1) / 12.0)
+		for f: int in 2:
+			var d: InputEventScreenDrag = InputEventScreenDrag.new()
+			d.index = f
+			d.position = mid + Vector2(r if f == 0 else -r, 0)
+			Input.parse_input_event(d)
+		await process_frame
+	for f: int in 2:
+		_touch(mid, false, f)
+	await _frames(2)
 
 
 func _hero_px(n: int, gs: Node) -> Vector2:

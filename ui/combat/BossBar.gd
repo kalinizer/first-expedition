@@ -17,8 +17,9 @@ func _draw() -> void:
 	if sim == null or sim.the_boss() == null:
 		return
 	var b: CombatUnit = sim.the_boss()
+	draw_rect(Rect2(-8, -2, size.x + 16, 45), Color(UiKit.SLATE, 0.72))
 	draw_string(UiKit.font("title"), Vector2(0, 16), b.label, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, UiKit.TEXT)
-	draw_string(UiKit.font("label"), Vector2(0, 16), "Gate shield" if b.guard > 0.0 else "Shield broken", HORIZONTAL_ALIGNMENT_RIGHT, size.x, 14, UiKit.FAINT if b.guard > 0.0 else UiKit.GREEN)
+	draw_string(UiKit.font("label"), Vector2(0, 16), "Gate shield" if b.guard > 0.0 else "Shield broken", HORIZONTAL_ALIGNMENT_RIGHT, size.x, 14, UiKit.SOFT if b.guard > 0.0 else UiKit.GREEN)
 	draw_rect(Rect2(0, 22, size.x, 10), Color(UiKit.SLATE, 0.9))
 	draw_rect(Rect2(0, 22, size.x * clampf(b.ratio(), 0.0, 1.0), 10), UiKit.RED)
 	draw_rect(Rect2(size.x * 0.5 - 1, 20, 2, 14), UiKit.SLATE)

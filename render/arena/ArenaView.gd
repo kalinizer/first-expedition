@@ -18,6 +18,7 @@ var _shown: Dictionary = {}         # uid -> smoothed Vector3
 var _since_tick: float = 0.0
 var _fade: Dictionary = {}          # uid -> 0..1 for leaving through the portal
 var _flares: Array[Dictionary] = []
+var _env: Environment
 
 
 func _ready() -> void:
@@ -38,11 +39,13 @@ func open(simulator: CombatSimulator, cam: MasterCamera, over: TacticalSwipeOver
 	sim = simulator
 	camera = cam
 	overlay = over
-	_build_ground(sim.bp)
-	camera.limits = Rect2(4, 3, sim.bp.size.x - 8, sim.bp.size.y - 5)
-	camera.min_distance = 15.0
+	_env = ArenaSet.build(self, sim.bp)
+	camera.limits = Rect2(5, sim.bp.size.y * 0.5 - 2.2, sim.bp.size.x - 10, 3.8)
+	camera.min_distance = 14.0
 	camera.max_distance = 34.0
-	camera.goal_distance = 27.0 if sim.bp.mission_mode == "Boss" else 24.5
+	# Close enough to read faces. A narrower screen steps back so the same width of field fits.
+	var shape: Vector2 = get_viewport().get_visible_rect().size
+	camera.goal_distance = (26.5 if sim.bp.mission_mode == "Boss" else 22.0) * clampf(1.62 / (shape.x / shape.y), 0.95, 1.25)
 	_aim_camera()
 	camera.snap()
 	GameState.raid_ticked.connect(_on_tick)
@@ -55,89 +58,6 @@ func _exit_tree() -> void:
 
 static func to3(p: Vector2, y: float = 0.0) -> Vector3:
 	return Vector3(p.x, y, p.y)
-
-
-func _build_ground(bp: FloorBlueprint) -> void:
-	var k: BlockKit = BlockKit.new()
-	var rng: DeterministicStream = DeterministicStream.new(bp.floor_number * 77)
-	var w: float = bp.size.x
-	var d: float = bp.size.y
-	var boss: bool = bp.mission_mode == "Boss"
-	k.floor_rect(Rect2(-40, -30, w + 80, d + 60), -0.02, "grass", 0.70)
-	k.floor_rect(Rect2(-1.0, -1.0, w + 2, d + 2), 0.0, "dirt")
-	if boss:
-		k.patch(Vector2(w / 2.0 + 2.0, d / 2.0), 6.6, 0.012, "mud", 5, 1.2)
-		for i: int in 22:
-			k.box(Vector3(rng.range_f(2, w - 2), 0.01, rng.range_f(1, d - 1)), Vector3(0.34, 0.07, 0.09), "bone")
-	else:
-		k.floor_rect(Rect2(-1.0, d / 2.0 - 1.5, w + 2, 3.0), 0.01, "path", 0.97)
-	for i: int in 9:
-		k.patch(Vector2(rng.range_f(0, w), rng.pick([rng.range_f(-0.5, 2.0), rng.range_f(d - 2.0, d + 0.5)])), rng.range_f(0.7, 1.7), 0.014 + i * 0.001, "grass", 60 + i)
-	for i: int in bp.mud.size():
-		var m: Vector3 = bp.mud[i]
-		k.patch(Vector2(m.x, m.y), m.z * 1.04, 0.03, "mud", 90 + i, 0.92)
-		k.patch(Vector2(m.x + 0.3, m.y - 0.2), m.z * 0.4, 0.035, "water", 95 + i, 0.8)
-	# The edge of the field
-	k.palisade(Vector3(-1.0, 0, -1.1), w + 2.0, 2.1 if not boss else 2.8)
-	for x: float in [2.0, w * 0.5, w - 2.5]:
-		k.drum(Vector3(x, 0, -1.6), 0.24, 0.2, 3.2, "logs", "planks", 6)
-		k.box(Vector3(x, 2.2, -1.32), Vector3(0.8, 1.2, 0.05), "canvas_red")
-	for w_row: Dictionary in bp.walls:
-		var x: float = w_row["x"]
-		k.at(Vector3(x, 0, float(w_row["gap_from"])), 90).palisade(Vector3.ZERO, float(w_row["gap_from"]) + 1.0, 1.7)
-		k.at(Vector3(x, 0, d + 1.0), 90).palisade(Vector3.ZERO, d + 1.0 - float(w_row["gap_to"]), 1.7)
-		k.at(Vector3.ZERO)
-		for z: float in [w_row["gap_from"], w_row["gap_to"]]:
-			k.drum(Vector3(x, 0, z), 0.32, 0.28, 2.5, "logs", "planks", 7)
-			k.box(Vector3(x, 2.5, z), Vector3(0.34, 0.34, 0.34), "bone")
-	# Camp clutter along the far side, out of the way
-	for i: int in int(w / 4.5):
-		var x: float = 2.6 + i * 4.5 + rng.range_f(-0.8, 0.8)
-		match rng.range_i(0, 3):
-			0:
-				k.tent(Vector3(x, 0, -3.4), 2.6, 2.2, 1.9, "canvas" if i % 2 == 0 else "canvas_red")
-			1:
-				k.box(Vector3(x, 0, -2.6), Vector3(0.9, 0.8, 0.8), "planks")
-				k.box(Vector3(x + 0.7, 0, -2.4), Vector3(0.6, 0.5, 0.6), "planks")
-			2:
-				k.drum(Vector3(x, 0, -2.6), 0.4, 0.4, 0.9, "logs", "planks", 8)
-			_:
-				k.rock(Vector3(x, 0, -2.8), 0.8, i)
-	for i: int in 34:
-		var p: Vector2 = Vector2(rng.range_f(-14, w + 14), rng.range_f(-16, d + 9))
-		if p.y < -4.8 or p.x < -3.0 or p.x > w + 3.0:
-			k.pine(Vector3(p.x, 0, p.y), rng.range_f(3.0, 5.0))
-	for i: int in 10:
-		k.rock(Vector3(rng.range_f(-2, w + 2), 0, d + rng.range_f(1.6, 3.0)), rng.range_f(0.25, 0.6), 20 + i)
-	# Where they came in
-	k.drum(Vector3(0.9, 0, d / 2.0), 1.5, 1.45, 0.05, "wall", "flag", 12)
-	k.seal(Vector3(0.9, 0.056, d / 2.0), 1.0, "rune", 0.6)
-	add_child(k.node())
-	var sun: DirectionalLight3D = DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-46, 38, 0) if not boss else Vector3(-36, -48, 0)
-	sun.light_color = Color("ffe9c9") if not boss else Color("ffb48a")
-	sun.light_energy = 1.15 if not boss else 0.95
-	sun.shadow_enabled = true
-	sun.shadow_opacity = 0.7
-	sun.directional_shadow_max_distance = 60.0
-	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
-	add_child(sun)
-	var env: Environment = Environment.new()
-	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color("6f7f78") if not boss else Color("4c3b45")
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("a9b8c4") if not boss else Color("8d86a8")
-	env.ambient_light_energy = 0.6
-	env.fog_enabled = true
-	env.fog_mode = Environment.FOG_MODE_DEPTH
-	env.fog_light_color = env.background_color
-	env.fog_depth_begin = 32.0
-	env.fog_depth_end = 58.0
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.tonemap_white = 1.6
-	var we: WorldEnvironment = WorldEnvironment.new()
-	we.environment = env
-	add_child(we)
 
 
 func _on_tick(s: CombatSimulator) -> void:
@@ -247,7 +167,7 @@ func _aim_camera() -> void:
 		mid = mid.lerp(f, 0.38) if mid.distance_to(f) < 16.0 else mid + (f - mid).normalized() * 4.5
 	else:
 		mid.x += 2.0
-	var p: Vector3 = to3(mid) + pan_offset + Vector3(0, 0, 0.9)
+	var p: Vector3 = to3(mid) + pan_offset + Vector3(0, 0, 0.1)
 	p.x = clampf(p.x, camera.limits.position.x, camera.limits.end.x)
 	p.z = clampf(p.z, camera.limits.position.y, camera.limits.end.y)
 	camera.goal_focus = p
@@ -263,6 +183,9 @@ func _process(delta: float) -> void:
 	if follow and sim.outcome == "":
 		_aim_camera()
 	_since_tick += delta
+	# The haze starts behind the field at any zoom
+	_env.fog_depth_begin = camera.distance + 8.0
+	_env.fog_depth_end = camera.distance + 25.0
 	var blend: float = clampf(_since_tick / STEP, 0.0, 1.0)
 	marks.begin()
 	people.begin()
@@ -302,13 +225,13 @@ func _draw_unit(u: CombatUnit, blend: float, delta: float) -> void:
 		_fade[u.uid] = float(_fade.get(u.uid, 1.0)) + delta * 2.5
 		if float(_fade[u.uid]) >= 1.0:
 			return
-	if u.dead and u.team == 1 and u.state_time > 2.2:
+	if u.dead and u.team == 1 and not u.boss and u.state_time > 2.2:
 		return
 	var p: Vector3 = to3(u.last_pos.lerp(u.pos, blend) if u.active() else u.pos)
 	_shown[u.uid] = p
 	_flash[u.uid] = maxf(0.0, float(_flash.get(u.uid, 0.0)) - delta)
 	var white: float = 0.85 if float(_flash[u.uid]) > 0.0 else 0.0
-	var fade: float = float(_fade.get(u.uid, 0.0)) if u.gone else clampf((u.state_time - 1.2), 0.0, 1.0) if u.dead and u.team == 1 else 0.0
+	var fade: float = float(_fade.get(u.uid, 0.0)) if u.gone else clampf((u.state_time - 1.2), 0.0, 1.0) if u.dead and u.team == 1 and not u.boss else 0.0
 	if not u.dead:
 		marks.shadow(p, 0.44 if not u.boss else 1.0)
 	var glow: float = 0.0

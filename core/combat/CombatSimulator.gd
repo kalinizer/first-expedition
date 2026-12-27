@@ -26,6 +26,7 @@ var reinforce_in: float = 0.0
 var outcome: String = ""                 # "", "clear", "wipe", "evacuated"
 var timeline: Array[Dictionary] = []     # what the debrief is built from
 var events: Array[Dictionary] = []       # this tick's happenings for the view; cleared every tick
+var _told: int = 0                       # how many of them the last tick already announced
 
 
 func setup(blueprint: FloorBlueprint, squad: Array[HeroData], leader_id: String, bond_manager: SocialBondManager,
@@ -51,7 +52,8 @@ func setup(blueprint: FloorBlueprint, squad: Array[HeroData], leader_id: String,
 		u.swing = w["anim"]
 		u.reach = float(w["range"])
 		if u.style == "melee":
-			u.pos = start + Vector2(1.4, [0.0, 1.6, -1.6, 3.0, -3.0][front])
+			# Zigzag, not a straight file: seen from above and in front, a file hides everyone but the first
+			u.pos = start + Vector2([1.9, 0.9, 0.9, 1.9, 1.9][front], [0.0, 1.6, -1.6, 3.0, -3.0][front])
 			front += 1
 		else:
 			u.pos = start + Vector2(-0.8, [0.9, -0.9, 2.5, -2.5, 0.0][back])
@@ -231,7 +233,9 @@ func emergency_evacuate() -> Dictionary:
 
 ## One twentieth of a second of the player's time. During slow-mo the field moves a quarter as far.
 func tick() -> void:
-	events.clear()
+	# Orders arrive between ticks. Keep what they announced, or the view never hears of a flare.
+	events.assign(events.slice(_told))
+	_told = 0
 	if outcome != "":
 		return
 	ticks += 1
@@ -257,6 +261,7 @@ func tick() -> void:
 	_push_apart()
 	_tick_portal(dt)
 	_check_end(dt)
+	_told = events.size()
 
 
 func _spawn_due_waves() -> void:
@@ -434,7 +439,7 @@ func _choose_for_hero(u: CombatUnit, foes: Array[CombatUnit]) -> CombatUnit:
 func _advance(u: CombatUnit, dt: float) -> void:
 	var last: bool = next_wave >= bp.enemy_squad_definitions.size()
 	var slot: float = (u.uid - 2) * 1.5
-	var goal: Vector2 = bp.objective_point() + Vector2(0.0 if u.style == "melee" else -2.4, slot)
+	var goal: Vector2 = bp.objective_point() + Vector2((0.6 if u.uid % 2 == 0 else -0.6) + (0.0 if u.style == "melee" else -2.4), slot)
 	# Do not leave the slow ones behind
 	var rear: float = INF
 	for a: CombatUnit in living(0):
@@ -864,6 +869,8 @@ func _push_apart() -> void:
 				continue
 			var v: Vector2 = b.pos - a.pos
 			var need: float = (a.radius + b.radius) * (0.85 if a.team == b.team else 1.0)
+			if a.team == b.team:
+				v.y *= 0.62              # friends keep more room in depth, where sprites cover each other
 			var d: float = v.length()
 			if d >= need:
 				continue

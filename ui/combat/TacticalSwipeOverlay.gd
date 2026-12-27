@@ -8,6 +8,7 @@ var from_point: Vector2            # on the ground, in metres
 var to_point: Vector2
 var _numbers: Array[Dictionary] = []
 var _banners: Array[Dictionary] = []
+var _name_alpha: Dictionary = {}   # uid -> 0..1, so names fade instead of flickering
 
 
 func _ready() -> void:
@@ -46,6 +47,8 @@ func _draw() -> void:
 		return
 	var cam: Camera3D = view.camera
 	var strong: Font = UiKit.font("strong")
+	_draw_names(cam, strong)
+	var tags: Array[Rect2] = []
 	for u: CombatUnit in view.sim.units:
 		if not u.active() or u.boss:
 			continue
@@ -57,10 +60,16 @@ func _draw() -> void:
 			draw_rect(Rect2(head.x - w / 2, head.y, w * maxf(u.ratio(), 0.0), 3), c)
 			if u.team == 0:
 				draw_rect(Rect2(head.x - w / 2, head.y + 4, w * u.fear / 100.0, 1.5), UiKit.VIOLET)
-		if u.team == 0:
-			_outlined(strong, head + Vector2(-60, -5), u.label, 13, UiKit.TEXT, 120, HORIZONTAL_ALIGNMENT_CENTER)
 		if u.tag != "":
-			_outlined(strong, head + Vector2(-90, -20), u.tag, 16, UiKit.VIOLET if u.tag == Psyche.PANICKED else UiKit.RED if u.tag == Psyche.DISTRUSTS else UiKit.GOLD, 180, HORIZONTAL_ALIGNMENT_CENTER)
+			# Two people refusing side by side: the second tag moves up a line
+			var tw: float = strong.get_string_size(u.tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+			var r: Rect2 = Rect2(head.x - tw / 2.0, head.y - 22, tw, 16)
+			for i: int in tags.size():
+				for o: Rect2 in tags:
+					if r.intersects(o):
+						r.position.y = o.position.y - 17
+			tags.append(r)
+			_outlined(strong, r.position + Vector2(0, 14), u.tag, 16, UiKit.VIOLET if u.tag == Psyche.PANICKED else UiKit.RED if u.tag == Psyche.DISTRUSTS else UiKit.GOLD)
 	for n: Dictionary in _numbers:
 		var t: float = float(n["t"])
 		var p: Vector2 = cam.unproject_position((n["at"] as Vector3) + Vector3(0, t * 1.3, 0))
@@ -77,6 +86,30 @@ func _draw() -> void:
 			draw_rect(Rect2(0, y, size.x, 1), Color(UiKit.CYAN, 0.05))
 			y += 4.0
 		draw_rect(Rect2(2, 2, size.x - 4, size.y - 4), Color(UiKit.CYAN, 0.55), false, 2.0)
+
+
+## Names only where there is room: nearest to the camera first, and none that would cover another.
+func _draw_names(cam: Camera3D, f: Font) -> void:
+	var squad: Array[CombatUnit] = view.sim.living(0)
+	squad.sort_custom(func(a: CombatUnit, b: CombatUnit) -> bool: return a.pos.y > b.pos.y)
+	var used: Array[Rect2] = []
+	for u: CombatUnit in squad:
+		var head: Vector2 = cam.unproject_position(view.shown_position(u.uid) + Vector3(0, 2.45, 0))
+		var w: float = f.get_string_size(u.label, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+		var r: Rect2 = Rect2(head.x - w / 2.0, head.y - 17, w, 14)
+		var clear: bool = u.tag == ""
+		for o: Rect2 in used:
+			clear = clear and not o.intersects(r.grow(3.0))
+		for o: CombatUnit in squad:     # nor over a neighbour's health bar
+			if clear and o != u:
+				var h: Vector2 = cam.unproject_position(view.shown_position(o.uid) + Vector3(0, 2.45, 0))
+				clear = not r.intersects(Rect2(h.x - 18, h.y - 1, 36, 6))
+		if clear:
+			used.append(r)
+		var a: float = move_toward(float(_name_alpha.get(u.uid, 1.0)), 1.0 if clear else 0.0, get_process_delta_time() * 6.0)
+		_name_alpha[u.uid] = a
+		if a > 0.02:
+			_outlined(f, head + Vector2(-60, -5), u.label, 13, Color(UiKit.GOLD if u.leader else UiKit.TEXT, a), 120, HORIZONTAL_ALIGNMENT_CENTER)
 
 
 func _draw_arrow(cam: Camera3D) -> void:
