@@ -1,0 +1,30 @@
+extends TestCase
+
+
+func title() -> String:
+	return "Node 10: what comes later is behind gates"
+
+
+func run() -> void:
+	var s: GameSession = account(3)
+	var shut: bool = true
+	for r: Dictionary in [RiftRaidManager.rivals(s.root), RiftRaidManager.open_rift(s, 0), ReverseHeavenQuest.stage(s), ReverseHeavenQuest.advance(s, "")]:
+		shut = shut and r["ok"] == false and r["reason"] != ""
+	check(shut, "rifts and the Book of Reverse Heaven answer that they are locked")
+	for f: String in ["floors_4_to_100", "crack_of_time_and_space", "trainee_dispatch", "book_of_reverse_heaven"]:
+		check(not FeatureGates.open(f), "gate shut: " + f)
+	s.floors_cleared = 3
+	check(not s.start_expedition(4, ids(s), "")["ok"], "Floor 4 cannot be entered even after the boss")
+	var h: HeroData = s.heroes[0]
+	h.level = 14
+	h.star_rank = 2
+	check(TraineeDispatch.problem(h, 100, -1) != "", "dispatch refuses level 14")
+	h.level = 15
+	h.star_rank = 1
+	check(TraineeDispatch.problem(h, 100, -1) != "", "dispatch refuses 1 star")
+	h.star_rank = 2
+	same(TraineeDispatch.problem(h, 100, -1), "", "dispatch accepts level 15 with 2 stars")
+	check(TraineeDispatch.problem(h, 171, 100) != "" and TraineeDispatch.problem(h, 172, 100) == "", "one contract every 72 in-world hours, to the hour")
+	var gems: int = s.citadel.gems
+	check(not TraineeDispatch.dispatch(s, h.hero_id, -1)["ok"] and s.citadel.gems == gems and s.hero(h.hero_id) != null, "and while the gate is shut nobody is sold")
+	finished = true

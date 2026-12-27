@@ -1,0 +1,80 @@
+extends SceneTree
+## The acceptance suite for Prototype 0.1. No window, no display, no simulated clicks by pixel.
+##   godot --headless --path . --import
+##   godot --headless --path . --script res://tests/HeadlessSuite.gd
+## Exit code 0 means every check passed and the engine reported no error or warning while they ran.
+## Add  -- node6  (any part of a case name) to run only some cases.
+##
+## This file must not name any project class: it is compiled before the autoloads exist. The cases are
+## loaded once the tree is running.
+
+const CASES: Array[String] = [
+	"node0_seeds", "node1_atlas", "node2_heroes", "node3_citadel", "node4_lobby", "node5_tower", "node6_combat",
+	"node7_save_time", "node8_9_client", "node10_gates", "end_to_end",
+]
+
+const NOT_VERIFIED: Array[String] = [
+	"Frame rate, frame time, heat and memory on a real phone or tablet. See docs for the profiling steps.",
+	"The limit of 30 draw calls with 40 recruits: headless has no GPU, so nothing is drawn here.",
+	"How anything looks, sounds or feels. Pictures come from tests/Drive.gd; sounds need ears.",
+	"Real multi-touch hardware. Gestures are tested with synthetic touch events in tests/Drive.gd.",
+	"A power cut between the write and the disk. tests/kill_test.sh covers a killed process, not a dead battery.",
+]
+
+
+## Collects everything the engine complains about, from any thread.
+class Ears extends Logger:
+	var lines: Array[String] = []
+	var _lock: Mutex = Mutex.new()
+
+	func _log_error(function: String, file: String, line: int, code: String, rationale: String, _editor: bool, type: int, _traces: Array[ScriptBacktrace]) -> void:
+		_lock.lock()
+		lines.append("%s %s (%s:%d %s)" % [["error", "warning", "script error", "shader error"][type], rationale if rationale != "" else code, file, line, function])
+		_lock.unlock()
+
+
+var _passed: int = 0
+var _failed: Array[String] = []
+var _ears: Ears = Ears.new()
+
+
+func _initialize() -> void:
+	OS.add_logger(_ears)
+	_run.call_deferred()
+
+
+func _run() -> void:
+	var only: PackedStringArray = OS.get_cmdline_user_args()
+	var began: int = Time.get_ticks_msec()
+	for id: String in CASES:
+		if only.size() > 0 and not id.contains(only[0]):
+			continue
+		var script: GDScript = load("res://tests/cases/%s.gd" % id)
+		if script == null or not script.can_instantiate():
+			_failed.append(id + " does not compile")
+			continue
+		var case: Object = script.new()
+		case.suite = self
+		print("\n", case.title())
+		var heard: int = _ears.lines.size()
+		var t0: int = Time.get_ticks_msec()
+		await case.run()
+		# A script error stops the function it happens in, so a case must say that it reached its end
+		report(case.finished, "case ran to its end (%.1f s)" % ((Time.get_ticks_msec() - t0) / 1000.0))
+		report(_ears.lines.size() == heard, "no engine errors or warnings", "\n       ".join(_ears.lines.slice(heard, heard + 8)))
+	print("\nNot verified by this suite:")
+	for line: String in NOT_VERIFIED:
+		print("  - ", line)
+	print("\n%d passed, %d failed, %.1f s" % [_passed, _failed.size(), (Time.get_ticks_msec() - began) / 1000.0])
+	for f: String in _failed:
+		print("  FAILED: ", f)
+	quit(0 if _failed.is_empty() and _passed > 0 else 1)
+
+
+func report(ok: bool, what: String, detail: String = "") -> void:
+	if ok:
+		_passed += 1
+		print("  ok    ", what)
+	else:
+		_failed.append(what)
+		print("  FAIL  ", what, "" if detail == "" else "\n       " + detail)
