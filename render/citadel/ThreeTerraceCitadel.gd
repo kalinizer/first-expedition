@@ -47,6 +47,8 @@ var sun: DirectionalLight3D
 var env: Environment
 var forge_light: OmniLight3D
 var lamps: Array[OmniLight3D] = []
+var _relics: MeshInstance3D
+var _relic_count: int = 0
 
 
 func _ready() -> void:
@@ -162,7 +164,7 @@ func _build_facilities() -> void:
 	var p: Vector3 = PADS["plaza"]["at"]
 	k.drum(p, 2.9, 2.75, 0.14, "wall", "flag", 16)
 	k.drum(p + Vector3(0, 0.14, 0), 2.35, 2.25, 0.12, "wall", "flag", 16)
-	k.seal(p + Vector3(0, 0.275, 0), 1.5, "rune", 0.9)
+	k.seal(p + Vector3(0, 0.275, 0), 1.7, "rune", 0.9)
 	for a: int in 4:
 		var q: Vector3 = p + Vector3(cos(TAU * (a + 0.5) / 4.0), 0, sin(TAU * (a + 0.5) / 4.0)) * 2.75
 		k.box(q, Vector3(0.5, 1.5, 0.5), "wall", "wall_top")
@@ -172,7 +174,7 @@ func _build_facilities() -> void:
 	k.box(p + Vector3(0, 0, 0.2), Vector3(5.0, 0.12, 1.6), "flag")
 	k.box(p + Vector3(0, 0, -0.75), Vector3(5.0, 1.9, 0.4), "iron", "wall_top")
 	for i: int in 5:
-		k.box(p + Vector3(-2.0 + i, 0.55, -0.5), Vector3(0.62, 1.05, 0.12), "coal", "iron")
+		k.box(p + Vector3(-2.0 + i, 0.55, -0.5), Vector3(0.62, 1.05, 0.12), "logs", "iron", 0.0, 0.4)
 	for s: float in [-1.0, 1.0]:
 		k.drum(p + Vector3(s * 2.7, 0, -0.1), 0.2, 0.14, 0.8, "iron", "gold", 6)
 		k.box(p + Vector3(s * 2.7, 0.8, -0.1), Vector3(0.14, 0.2, 0.14), "gold", "gold", 1.0)
@@ -223,7 +225,7 @@ func _build_facilities() -> void:
 	# Synthesis Pad: in the middle of everything, on purpose
 	p = PADS["synthesis"]["at"]
 	k.drum(p, 2.1, 2.0, 0.16, "iron", "iron", 12)
-	k.seal(p + Vector3(0, 0.17, 0), 1.35, "rune_violet", 0.9)
+	k.seal(p + Vector3(0, 0.17, 0), 1.5, "rune_violet", 0.9)
 	for s: float in [-1.0, 1.0]:
 		k.box(p + Vector3(s * 1.95, 0, -0.5), Vector3(0.45, 2.1, 0.45), "iron", "iron")
 		k.box(p + Vector3(s * 1.65, 2.1, -0.5), Vector3(1.05, 0.3, 0.5), "iron", "iron")
@@ -276,11 +278,32 @@ func _build_facilities() -> void:
 	add_child(k.node())
 
 
+## Puts one weapon in a niche for each enshrined relic.
+func show_relics(count: int) -> void:
+	if count == _relic_count:
+		return
+	_relic_count = count
+	if _relics != null:
+		_relics.queue_free()
+		_relics = null
+	if count <= 0:
+		return
+	var k: BlockKit = BlockKit.new()
+	var p: Vector3 = PADS["memorial"]["at"]
+	for i: int in mini(count, 5):
+		var at: Vector3 = p + Vector3(-2.0 + i, 0.62, -0.40)
+		k.box(at, Vector3(0.12, 0.62, 0.06), "wall_top", "", 0.35)
+		k.box(at + Vector3(0, 0.62, 0), Vector3(0.36, 0.08, 0.08), "gold", "", 0.5)
+		k.box(at + Vector3(0, 0.70, 0), Vector3(0.08, 0.18, 0.06), "logs")
+	_relics = k.node()
+	add_child(_relics)
+
+
 func _build_lights() -> void:
 	sun = DirectionalLight3D.new()
 	sun.shadow_enabled = true
 	sun.shadow_opacity = 0.75
-	sun.directional_shadow_max_distance = 75.0
+	sun.directional_shadow_max_distance = 85.0
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	add_child(sun)
 	env = Environment.new()
@@ -288,8 +311,8 @@ func _build_lights() -> void:
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.fog_enabled = true
 	env.fog_mode = Environment.FOG_MODE_DEPTH
-	env.fog_depth_begin = 44.0
-	env.fog_depth_end = 78.0
+	env.fog_depth_begin = 54.0
+	env.fog_depth_end = 92.0
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.tonemap_white = 1.6
 	var we: WorldEnvironment = WorldEnvironment.new()
@@ -324,9 +347,9 @@ func set_hour(hour: float) -> void:
 	var swing: float = lerpf(-62.0, 62.0, clampf((hour - 4.6) / 15.4, 0.0, 1.0)) if day > 0.0 else 30.0
 	sun.rotation_degrees = Vector3(-lerpf(34.0, 58.0, day), swing, 0.0)
 	sun.light_color = Color("8fb0ff").lerp(Color("ffd9a8"), clampf(day * 6.0, 0.0, 1.0)).lerp(Color("fff4e2"), 1.0 - warm)
-	sun.light_energy = lerpf(0.42, 1.25, smoothstep(0.0, 0.5, day))
+	sun.light_energy = lerpf(0.42, 1.35, smoothstep(0.0, 0.5, day))
 	env.ambient_light_color = Color("5a6ea8").lerp(Color("b9c3d6"), smoothstep(0.0, 0.5, day))
-	env.ambient_light_energy = lerpf(0.55, 0.62, day)
+	env.ambient_light_energy = lerpf(0.55, 0.50, day)
 	var sky: Color = Color("0e1422").lerp(Color("8a7a78"), clampf(day * 3.0, 0.0, 1.0)).lerp(Color("93a6b5"), smoothstep(0.3, 0.8, day))
 	env.background_color = sky
 	env.fog_light_color = sky

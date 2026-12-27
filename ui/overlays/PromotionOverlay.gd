@@ -96,7 +96,8 @@ func _process(delta: float) -> void:
 		_ecg.bpm = float(b["bpm"])
 		_ecg.strength = 1.0 if float(b["will"]) > 0.0 else 0.0
 		_mana.strength = 0.3 + float(b["mana"])
-		_log.add_child(UiKit.para(b["text"], 16, UiKit.SOFT))
+		if _log.get_child_count() == 0 or (_log.get_child(-1) as Label).text != b["text"]:
+			_log.add_child(UiKit.para(b["text"], 16, UiKit.SOFT))
 		if _log.get_child_count() > 6:
 			_log.get_child(0).queue_free()
 	elif i >= beats.size() and i > _beat:
@@ -118,7 +119,7 @@ func _open_doors() -> void:
 		remove_child(c)
 		c.queue_free()
 	var won: bool = t["success"]
-	setup("The doors open", 0.64, 0.8, false)
+	setup("The doors open", 0.64, 0.8 if won else 0.56, false)
 	if won:
 		Sound.play("chime")
 		var h: HeroData = GameState.session.hero(t["hero_id"])

@@ -91,6 +91,28 @@ static func label(text: String, size: int = 16, color: Color = TEXT, which: Stri
 	return l
 
 
+## A one-line label that gives way instead of pushing its neighbours out: long names end in dots.
+static func fit(text: String, size: int = 16, color: Color = TEXT, which: String = "label") -> Label:
+	var l: Label = label(text, size, color, which)
+	l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return l
+
+
+## Fills a list button with a face standing on its bottom edge and centred text beside it.
+static func face_line(b: Button, face: Control, text: Control) -> Button:
+	face.size_flags_vertical = Control.SIZE_SHRINK_END
+	text.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var line: HBoxContainer = row([face, text], 8)
+	line.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	line.offset_left = 8
+	line.offset_right = -8
+	line.offset_bottom = -1
+	b.add_child(line)
+	return b
+
+
 static func para(text: String, size: int = 14, color: Color = SOFT) -> Label:
 	var l: Label = label(text, size, color, "body")
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -106,9 +128,9 @@ static func button(text: String, kind: String = "", on_press: Callable = Callabl
 	b.focus_mode = Control.FOCUS_NONE
 	var tint: Color = {"main": CYAN, "danger": RED, "gold": GOLD}.get(kind, Color.TRANSPARENT)
 	if kind != "":
-		b.add_theme_stylebox_override("normal", box(tint if kind == "main" else Color(tint, 0.14).blend(Color(tint, 0.0)), tint))
-		b.add_theme_stylebox_override("hover", box(tint.lightened(0.12) if kind == "main" else Color(tint, 0.26), tint))
-		b.add_theme_stylebox_override("pressed", box(tint.darkened(0.25) if kind == "main" else Color(tint, 0.36), tint))
+		b.add_theme_stylebox_override("normal", box(tint if kind == "main" else CARD.lerp(tint, 0.15), tint))
+		b.add_theme_stylebox_override("hover", box(tint.lightened(0.12) if kind == "main" else CARD.lerp(tint, 0.26), tint))
+		b.add_theme_stylebox_override("pressed", box(tint.darkened(0.25) if kind == "main" else CARD.lerp(tint, 0.36), tint))
 		for c: String in ["font_color", "font_hover_color", "font_pressed_color"]:
 			b.add_theme_color_override(c, SLATE if kind == "main" else tint.lightened(0.25))
 	b.pressed.connect(func() -> void: Sound.play("tap"))

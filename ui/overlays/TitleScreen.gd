@@ -4,7 +4,7 @@ class_name TitleScreen extends Control
 signal started
 
 const BLURB: Dictionary = {
-	"Standard": "Normal odds. The fairy warns you when she can.",
+	"Standard": "Normal odds. The fairy warns you when it matters.",
 	"Hardcore": "Enemies 25% stronger. The Chieftain has a twist. Panic spreads faster.",
 	"Unmeasurable": "As Hardcore, and stars almost never fall. One recruit in your first five has done this before.",
 }
@@ -36,7 +36,8 @@ func _ready() -> void:
 	var c: VBoxContainer = UiKit.col([], 9)
 	c.add_child(UiKit.label("%s client" % Tables.word("client"), 15, UiKit.CYAN))
 	c.add_child(UiKit.label(Tables.word("game_title"), 46, UiKit.TEXT, "title"))
-	c.add_child(UiKit.para("Prototype 0.1. Every recruit is one of a kind, and nobody comes back twice.", 15))
+	if status != IronmanSerializer.Status.OK:
+		c.add_child(UiKit.para("Prototype 0.1. Every recruit is one of a kind, and nobody comes back twice.", 15))
 	if status == IronmanSerializer.Status.OK:
 		c.add_child(UiKit.button("Continue", "main", func() -> void:
 			if GameState.load_account():
@@ -45,7 +46,7 @@ func _ready() -> void:
 		c.add_child(UiKit.para("The saved account is damaged and cannot be opened. Registering a new one replaces it.", 14, UiKit.RED))
 	c.add_child(UiKit.label("New account", 17, UiKit.TEXT, "strong"))
 	_seed = LineEdit.new()
-	_seed.placeholder_text = "Seed: any word or number, or leave empty"
+	_seed.placeholder_text = "Seed: a word, a number, or nothing"
 	_seed.custom_minimum_size.y = UiKit.TOUCH
 	_seed.max_length = 40
 	c.add_child(_seed)

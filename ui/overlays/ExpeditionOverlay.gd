@@ -117,13 +117,9 @@ func _person(h: HeroData, objections: Dictionary) -> Control:
 		state = "%s, %s" % [str(Tables.table("injuries")[h.persistent_injuries[0]]["name"]), Psyche.mood(h).to_lower()]
 	if h.equipped_weapon_durability < 25.0:
 		state = "Weapon nearly broken. " + state
-	var line: HBoxContainer = UiKit.row([Portrait.of(h, 2, true), UiKit.grow(UiKit.col([
+	UiKit.face_line(b, Portrait.of(h, 2, true), UiKit.col([
 		UiKit.row([UiKit.label(h.given_name(), 17, UiKit.TEXT, "strong"), UiKit.stars(h.star_rank, 10), UiKit.label("Lv %d %s" % [h.level, h.hero_class], 14, UiKit.SOFT)], 7),
-		UiKit.label(state, 14, UiKit.RED if objections.has(h.hero_id) or not h.persistent_injuries.is_empty() or h.stress > 65.0 else UiKit.FAINT)], 0))], 8)
-	line.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	line.offset_left = 8
-	line.offset_right = -8
-	b.add_child(line)
+		UiKit.fit(state, 14, UiKit.RED if objections.has(h.hero_id) or not h.persistent_injuries.is_empty() or h.stress > 65.0 else UiKit.FAINT)], 0))
 	if not going:
 		return b
 	var lead: Button = UiKit.button("Leader" if _leader == h.hero_id else "Lead", "gold" if _leader == h.hero_id else "", func() -> void:

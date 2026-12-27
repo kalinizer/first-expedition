@@ -20,6 +20,7 @@ var _dawn: Button
 var _levy: Button
 var _decide: Button
 var _fairy_left: float = 0.0
+var _bottom: Array[Control] = []
 
 
 func _ready() -> void:
@@ -55,7 +56,7 @@ func _top_bar() -> void:
 	_beds = UiKit.label("", 14, UiKit.TEXT, "mono")
 	_beds_card = UiKit.card(UiKit.row([UiKit.icon("bed", 16), _beds], 5), UiKit.RAISED, UiKit.LINE, 6.0)
 	_beds_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var seed_text: String = "%s  %s" % [Tables.word("settlement"), _rank()]
+	var seed_text: String = "%s, %s" % [Tables.word("settlement"), _rank()]
 	bar.add_child(UiKit.row([
 		UiKit.label(seed_text, 15, UiKit.SOFT, "strong"), _day, UiKit.spacer(),
 		UiKit.row([UiKit.icon("gold", 16), _gold], 5), UiKit.row([UiKit.icon("gem", 16), _gems], 5),
@@ -81,13 +82,13 @@ func _left_dock() -> void:
 	_fairy_card.visible = false
 	add_child(_fairy_card)
 	var archive: Button = UiKit.button("Archive", "", func() -> void: open_requested.emit("archive"))
-	archive.icon = UiKit.icon_texture("book")
 	archive.anchor_top = 1.0
 	archive.anchor_bottom = 1.0
 	archive.offset_left = 12
 	archive.offset_top = -60
 	archive.offset_bottom = -12
 	add_child(archive)
+	_bottom.append(archive)
 
 
 func _thumb_cluster() -> void:
@@ -100,10 +101,10 @@ func _thumb_cluster() -> void:
 	_dawn = UiKit.button("Wait until dawn", "", func() -> void: open_requested.emit("dawn"))
 	_levy = UiKit.button("Emergency levy", "gold", func() -> void: open_requested.emit("levy"))
 	_decide = UiKit.button("They are waiting", "gold", func() -> void: open_requested.emit("decision"))
-	var c: VBoxContainer = UiKit.col([UiKit.row([_levy, _decide, _dawn], 8), UiKit.row([build, plaza, tower], 8)], 8)
+	var c: VBoxContainer = UiKit.col([UiKit.row([_levy, _decide], 8), UiKit.row([_dawn, build, plaza, tower], 8)], 8)
 	(c.get_child(0) as HBoxContainer).alignment = BoxContainer.ALIGNMENT_END
 	(c.get_child(1) as HBoxContainer).alignment = BoxContainer.ALIGNMENT_END
-	for b: Button in [plaza, build]:
+	for b: Button in [plaza, build, _dawn]:
 		b.size_flags_vertical = Control.SIZE_SHRINK_END
 	c.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	c.grow_horizontal = Control.GROW_DIRECTION_BEGIN
@@ -111,6 +112,15 @@ func _thumb_cluster() -> void:
 	c.offset_right = -12
 	c.offset_bottom = -12
 	add_child(c)
+	_bottom.append(c)
+
+
+## While the dossier is open the bottom buttons step aside, so nothing is half covered.
+func step_aside(on: bool) -> void:
+	for c: Control in _bottom:
+		c.visible = not on
+	if on:
+		_fairy_card.visible = false
 
 
 func refresh() -> void:
