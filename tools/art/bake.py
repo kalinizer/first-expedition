@@ -104,6 +104,8 @@ def main():
             if key not in index:
                 index[key] = len(unique); unique.append(px)
             frames.append((index[key], x, y))
+    for i, x, y in frames:
+        assert x >= 0 and y >= 0 and x + unique[i].shape[1] <= CELL and y + unique[i].shape[0] <= CELL, 'a part reaches outside its cell'
     where, height = pack([(u.shape[1], u.shape[0]) for u in unique])
     height = (height + 3) // 4 * 4
     img = np.zeros((height, WIDTH), np.uint8)

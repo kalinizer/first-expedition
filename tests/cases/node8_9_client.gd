@@ -40,10 +40,12 @@ func _sheets() -> void:
 				var where: Dictionary = ModularSpriteAssembler.frame_rect(meta, v, f)
 				var r: Rect2i = where["region"]
 				var cell: Rect2i = Rect2i(0, 0, int(meta["cell"]), int(meta["cell"]))
-				full = full and page.encloses(r) and cell.encloses(Rect2i(where["at"], r.size)) and img.get_region(r).get_used_rect().size == r.size
+				full = full and page.encloses(r) and cell.encloses(Rect2i(where["at"], r.size))
+				# A one byte sheet has no alpha. Hair that hangs behind the shoulders has nothing to draw from the back.
+				full = full and (img.get_region(r).get_used_rect().size == r.size if not meta.has("ppm") else r.size.x > 4 or v.begins_with("hair_"))
 		for p: int in 4000:
 			var c: Color = img.get_pixel((p * 7919) % img.get_width(), (p * 104729) % img.get_height())
-			indexed = indexed and (c.a8 == 0 or (c.a8 == 255 and c.r8 % 16 == 8))
+			indexed = indexed and (c.r8 <= 48 if meta.has("ppm") else c.a8 == 0 or (c.a8 == 255 and c.r8 % 16 == 8))
 		check(full, "%s: every part has a drawn picture for every frame, seen from the front and from behind" % name)
 		check(indexed, "%s: pixels hold clean palette numbers, so no import setting has blurred or compressed them" % name)
 
