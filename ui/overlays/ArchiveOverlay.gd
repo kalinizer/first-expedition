@@ -148,7 +148,7 @@ func _codex() -> void:
 	var s: GameSession = GameState.session
 	var figures: HBoxContainer = UiKit.row([], 5)
 	for n: int in Codex.coordinates(s):
-		var l: Label = UiKit.label(str(n) if n >= 0 else "", 24, UiKit.GOLD, "mono")
+		var l: Label = UiKit.label(str(n) if n >= 0 else "?", 24, UiKit.GOLD if n >= 0 else UiKit.LINE, "mono")
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		var p: PanelContainer = _niche(l, n >= 0)
 		p.custom_minimum_size = Vector2(38, 44)

@@ -47,7 +47,7 @@ func _ready() -> void:
 
 func _refresh() -> void:
 	UiKit.clear(_tabs)
-	for t: Array in [["buildings", "Buildings"], ["ruins", "Ruins"], ["rack", "Weapon rack"]]:
+	for t: Array in [["buildings", "Buildings"], ["ruins", "Ruins"], ["rack", "Rack"]]:
 		if t[0] == "ruins" and not Onboarding.revealed(GameState.session, "dig"):
 			continue
 		_tabs.add_child(UiKit.tab(t[1], tab == t[0], func() -> void:
