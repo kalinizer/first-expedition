@@ -123,6 +123,7 @@ func _company() -> Control:
 	for i: int in [1, 2, 0]:                       # the first one stands in front
 		var tall: float = room.y * [0.92, 0.72, 0.72][i]
 		var p: Portrait = Portrait.make(who[i]["visual"], who[i]["star"], false, 4, true)
+		p.cut_out = true
 		p.custom_minimum_size = Vector2(tall, tall)
 		p.size = p.custom_minimum_size
 		p.clip_contents = false

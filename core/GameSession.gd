@@ -163,6 +163,13 @@ func emergency_levy() -> Dictionary:
 
 
 func _welcome(h: HeroData) -> void:
+	var others: Array[Dictionary] = []                # nobody new looks like somebody you have, or somebody you lost
+	for o: HeroData in heroes:
+		others.append(o.visual)
+	for f: Dictionary in memorial.fallen:
+		others.append(f["visual"])
+	h.visual["face"] = FaceGenes.settle(h.visual, DeterministicStream.derive(root, "FACE", h.summon_index).next_u64(), others)
+	h.visual["mark"] = FaceGenes.mark_for(int(h.visual["face"]))
 	heroes.append(h)
 	h.arrived_day = clock.day()
 	if citadel.level("plaza") >= 2:

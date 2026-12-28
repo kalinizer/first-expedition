@@ -1,39 +1,42 @@
 extends TestCase
-## The portrait atlas: everyone the sheet can draw has a face for every expression, and the face follows real state.
+## Painted portraits: everybody can be drawn in every mood, nobody new looks like somebody already here, the same person always
+## comes out the same, and the face follows real state.
 
 
 func title() -> String:
-	return "Portraits: layers for everyone, fallbacks, expressions from state, atlas size"
+	return "Portraits: every head, outfit and mood, no lookalikes, the same person twice, expressions from state"
 
 
 func run() -> void:
-	var meta: Dictionary = Portrait.portrait_meta()
-	var known: Dictionary = meta["parts"]
-	var sheet: Dictionary = ModularSpriteAssembler.sheet_meta("sprites")["variants"]
-	var missing: Array[String] = []
-	for part: String in sheet:
-		if not part.begins_with("head_") or part.begins_with("head_goblin") or part.begins_with("head_chief"):
-			continue
-		var head: String = part.trim_prefix("head_")
-		for e: String in Portrait.EXPRESSIONS:
-			if not known.has("face_%s_%s" % [head, e]):
-				missing.append(head + " " + e)
-		if not known.has("head_" + head) or not known.has("hair_" + head):
-			missing.append(head)
-	same(missing, [] as Array[String], "every head on the sheet has a portrait with every expression")
-	var worn: Array[String] = []
-	for part: String in sheet:
-		if (part.begins_with("body_") and not part.contains("goblin") and part != "body_chief") or part.begins_with("gear_") or part.begins_with("cape_"):
-			if not known.has(part):
-				worn.append(part)
-	same(worn, [] as Array[String], "every outfit, armour and cape on the sheet is in the portrait atlas")
-	var strange: Dictionary = {"head": "head_nobody_drew", "body": "body_nothing", "skin": 0, "hair": 0, "cloth": 0, "trim": 0, "main": "main_sword", "off": ""}
-	var layers: Array[String] = Portrait.portrait_layers(strange, 1, false, "neutral")
-	check(layers.has("head_crop") and layers.has("body_tunic"), "unknown ids fall back to a whole person", str(layers))
-	var size: Vector2 = (load("res://assets/portraits.png") as Texture2D).get_size()
-	check(size.x <= 4096 and size.y <= 4096, "the portrait atlas fits 4096", str(size))
-	var sheet_size: Vector2 = (load("res://assets/sprites.png") as Texture2D).get_size()
-	check(sheet_size.x <= 8192 and sheet_size.y <= 8192 and sheet_size.x * sheet_size.y <= 6144.0 * 5496.0 * 1.1, "the sheet grew by less than a tenth", str(sheet_size))
+	var bad: Array[String] = []
+	var i: int = 0
+	for head: String in Tables.table("heroes")["heads"]:
+		for body: String in ["tunic", "coat", "leather", "robe", "mail", "plate", "dress"]:
+			i += 1
+			var v: Dictionary = {"head": "head_" + head, "body": "body_" + body, "skin": i % 6, "hair": i % 6, "cloth": i % 8, "trim": i % 4, "main": "main_sword", "off": "", "face": i * 7919}
+			var s: FaceSketch = FaceSketch.make(v, 1 + i % 5, Portrait.EXPRESSIONS[i % 8], {"scars": i % 5, "bandage": i % 9 == 0})
+			if not _sound(s):
+				bad.append("%s in %s" % [head, body])
+	same(bad, [] as Array[String], "every head in every outfit is drawn whole")
+	var strange: Dictionary = {"head": "head_nobody_drew", "body": "body_nothing", "skin": 99, "hair": -3, "cloth": 40, "trim": 9, "main": "main_sword", "off": ""}
+	check(_sound(FaceSketch.make(strange, 1, "no such mood")), "unknown looks still give a whole person")
+	var s1: GameSession = account(4812, 12)
+	var one: Dictionary = s1.heroes[0].visual
+	same(FaceSketch.make(one, 2, "sad").paint_points, FaceSketch.make(one.duplicate(), 2, "sad").paint_points, "the same person is drawn the same way twice")
+	check(FaceSketch.make(one, 2, "sad").paint_points != FaceSketch.make(one, 2, "happy").paint_points, "and moods differ")
+	var closest: float = 99.0
+	for a: int in s1.heroes.size():
+		for b: int in a:
+			closest = minf(closest, FaceGenes.apart(s1.heroes[a].visual, s1.heroes[b].visual))
+	check(closest >= FaceGenes.ENOUGH * 0.75, "twelve recruits, and no two could be taken for each other", str(closest))
+	var again: GameSession = account(4812, 12)
+	same(again.heroes[7].visual, s1.heroes[7].visual, "the same account gives the same faces")
+	var old: Dictionary = one.duplicate()
+	old.erase("face")
+	old.erase("mark")
+	check(FaceGenes.seed_of(old) == FaceGenes.seed_of(old.duplicate()) and _sound(FaceSketch.make(old, 1, "neutral")), "a save from before faces were written down still has one")
+	var plain: int = FaceSketch.make(one, 1, "neutral").paint_points.size()
+	check(FaceSketch.make(one, 1, "neutral", {"scars": 2}).paint_points.size() > plain, "wounds that closed badly show")
 	var h: HeroData = account(4812, 1).heroes[0]
 	h.loyalty = 60.0
 	h.stress = 10.0
@@ -52,4 +55,19 @@ func run() -> void:
 	same(Portrait.expression_of(h), "afraid", "near breaking shows")
 	h.add_injury("fractured_rib", Wounds.GRAVE)
 	same(Portrait.expression_of(h), "hurt", "a bad wound shows first")
+	check(not Portrait.worn_by(h)["bandage"], "nobody has dressed it")
+	h.see_to_wounds()
+	check(Portrait.worn_by(h)["bandage"], "now somebody has")
 	finished = true
+
+
+func _sound(s: FaceSketch) -> bool:
+	if s.paint_points.size() < 2000 or s.paint_points.size() != s.paint_colors.size() or s.ink_points.size() != s.ink_colors.size():
+		return false
+	for p: Vector2 in s.paint_points:
+		if not p.is_finite() or absf(p.x) > 700.0 or absf(p.y) > 900.0:
+			return false
+	for k: int in s.paint_index:
+		if k < 0 or k >= s.paint_points.size():
+			return false
+	return s.paint_index.size() % 3 == 0 and s.ink_index.size() % 3 == 0

@@ -3,7 +3,7 @@ class_name HeroPlate extends Control
 ## per star; wide cards have a blade of light per star instead. So the rank can be read before the stars are. The words go in the shade below.
 
 const DEEP: Array[Color] = [Color("382c2c"), Color("382c2c"), Color("24414f"), Color("3f3168"), Color("6e4412"), Color("7d2a1a"), Color("6b2038"), Color("6a5f58")]
-const HEAD_TOP: float = 0.15           # how far down a bust the hair begins
+const HEAD_TOP: float = 0.03           # how far down a bust the hair begins
 const HAIR: float = 0.055
 
 var hero: HeroData
@@ -120,7 +120,7 @@ func _stand() -> void:
 	if at.y + box.y < size.y and _words == null:
 		at.y = size.y - box.y                      # nothing below hides where the bust ends, so it stands on the edge
 	var card: bool = not _wide() and not plain
-	if card:
+	if card or plain:
 		box = size
 		at = Vector2.ZERO
 	if _face == null or not box.is_equal_approx(_box):
@@ -130,6 +130,9 @@ func _stand() -> void:
 		var awake: bool = hero != null and hero.engraving_awake and not dark
 		_face = Portrait.make(look, star, awake, maxi(1, roundi(box.y / 26.0)), true, dark,
 			Portrait.expression_of(hero) if hero != null and not dark else "neutral")
+		_face.cut_out = not plain
+		if hero != null:
+			_face.worn = Portrait.worn_by(hero)
 		_face.broken = hero != null and hero.weapon_broken()
 		_face.custom_minimum_size = box
 		if card:

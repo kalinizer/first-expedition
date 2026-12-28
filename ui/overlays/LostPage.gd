@@ -75,6 +75,7 @@ func _show() -> void:
 func _person(f: Dictionary, asked: bool) -> Control:
 	var face: Portrait = Portrait.make(f["visual"], int(f["star"]), false, 1, true)
 	face.on_paper = true
+	face.worn = {"scars": (f.get("marks", []) as Array).size(), "years": int(f.get("age", 0))}
 	face.custom_minimum_size = Vector2(200, clampf(get_viewport_rect().size.y * 0.37, 122.0, 300.0))
 	face.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	var rule: ColorRect = ColorRect.new()

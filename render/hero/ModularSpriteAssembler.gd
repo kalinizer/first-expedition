@@ -201,6 +201,11 @@ func finish() -> void:
 	_xray_node.visible = _hidden > 0
 
 
+## The mark on somebody's face, from the rest of their looks.
+static func mark_of(visual: Dictionary) -> String:
+	return MARKS[posmod(hash("%s%s%s%s%s" % [visual["head"], visual["skin"], visual["hair"], visual["cloth"], visual["main"]]), MARKS.size())]
+
+
 ## Everything one hero wears. Rank changes the outline: a leather shoulder at 2, steel at 3, breastplate and cape at 4, more after that.
 static func hero_layers(visual: Dictionary, star: int, awake: bool, broken: bool = false) -> Array[String]:
 	var known: Dictionary = sheet_meta("sprites")["variants"]
@@ -216,7 +221,7 @@ static func hero_layers(visual: Dictionary, star: int, awake: bool, broken: bool
 	if awake and star >= 2:
 		out.append("aura_rune_high" if star >= 5 else "aura_rune")
 	out.append(visual["head"])
-	var mark: String = visual.get("mark", MARKS[posmod(hash("%s%s%s%s%s" % [visual["head"], visual["skin"], visual["hair"], visual["cloth"], visual["main"]]), MARKS.size())])
+	var mark: String = str(visual.get("mark", mark_of(visual)))
 	if mark != "" and visual["head"] != "head_helm":
 		out.append(mark)
 	if visual["off"] != "":

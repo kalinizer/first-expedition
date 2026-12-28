@@ -1,21 +1,19 @@
 class_name Portrait extends Control
-## A person drawn flat in the interface.
-##
-## Head and shoulders are smooth ink drawings with a face for each expression, from one of two atlases: assets/portraits.png
-## for small ones and portraits_large.png, three times as fine. A whole figure, and a face too small for a drawing, use the
-## sprite sheet like the 3D world, and there one sheet pixel is a whole number of screen pixels.
+## A person in the interface. Head and shoulders are an oil portrait from PortraitStudio, painted for this one person and for how
+## they feel now. A whole figure, and a face too small to paint, use the sprite sheet like the 3D world, and there one sheet pixel
+## is a whole number of screen pixels.
 
-## Windows onto the cell, in halves of a sprite pixel's old size: the art has twice the detail it had when the screens were laid out.
+## Windows onto the sprite cell, in halves of a sprite pixel's old size.
 const BUST: Rect2 = Rect2(100, 88, 56, 52)        # head and shoulders
 const WHOLE: Rect2 = Rect2(74, 88, 104, 144)
 
 const EXPRESSIONS: Array[String] = ["neutral", "happy", "angry", "sad", "afraid", "exhausted", "hurt", "determined"]
-const FACE_AT: Vector2 = Vector2(80, 89)          # between the eyes, in portrait pixels
-const EYES_DOWN: float = 0.48                     # and how far down the box they are put
-const TALL: float = 165.0                         # a box this high, in screen pixels, shows the small atlas at its own size
-const CLOSEST: float = 0.62                       # smaller boxes crop closer to the face instead of shrinking it further
-const SMALLEST: float = 48.0                      # below this lines run together, so the sprite is shown
-const LARGE_FROM: float = 1.25                    # from this scale on the large atlas is used
+const EYES_DOWN: float = 0.45                     # how far down the box the eyes are put
+const TALL: float = 430.0                         # how much of the picture a tall box shows, in picture pixels
+const TALL_SMALL: float = 330.0                   # a small one comes closer to the face
+const SMALLEST: float = 30.0                      # below this, in screen pixels, the sprite reads better
+const CHIN: float = 375.0                         # from the top of the hair to under the chin, in picture pixels
+const CARD_WIDE: float = 380.0                    # and how much of its width fills a card
 
 var visual: Dictionary = {}
 var star: int = 1
@@ -28,14 +26,13 @@ var dim: float = 0.0
 var on_paper: bool = false      # brown ink on a page, for somebody who is gone
 var expression: String = "neutral"
 var _t: float = 0.0
+var worn: Dictionary = {}       # what the Tower has done to them, see worn_by()
 var _parts: Array[TextureRect] = []
 var _layers: Array[String] = []
 var _art: Control               # holds the layers, so they can be nudged onto whole screen pixels
-var _detailed: bool = false     # drawing from the portrait atlas
+var _detailed: bool = false     # painted, not a sprite
+var cut_out: bool = false       # without the wall behind them
 var covered: float = -1.0       # on a card: how much of the bottom lies under words. The whole head is then shown, hair and all
-
-static var _meta: Dictionary = {}
-static var _meta_large: Dictionary = {}
 
 
 static func make(v: Dictionary, star_rank: int, is_awake: bool, scale_by: int = 2, only_bust: bool = false, is_dim: bool = false,
@@ -58,7 +55,13 @@ static func make(v: Dictionary, star_rank: int, is_awake: bool, scale_by: int = 
 static func of(h: HeroData, scale_by: int = 2, only_bust: bool = false, face: String = "") -> Portrait:
 	var p: Portrait = make(h.visual, h.star_rank, h.engraving_awake, scale_by, only_bust, false, face if face != "" else expression_of(h))
 	p.broken = h.weapon_broken()
+	p.worn = worn_by(h)
 	return p
+
+
+## Old wounds that never closed right stay on the face, and a dressed one is under a bandage.
+static func worn_by(h: HeroData) -> Dictionary:
+	return {"years": h.age(), "scars": h.lasting_marks.size(), "bandage": h.worst_wound() >= Wounds.SERIOUS and h.injury_care.values().has(true)}
 
 
 ## What shows on somebody's face, from what is true of them now. The first thing that applies wins.
@@ -96,49 +99,7 @@ func set_expression(face: String) -> void:
 		return
 	expression = face
 	if _art != null and _detailed:
-		_build()
-
-
-static func portrait_meta() -> Dictionary:
-	if _meta.is_empty():
-		_meta = JSON.parse_string(FileAccess.get_file_as_string("res://assets/portraits.json"))
-	return _meta
-
-
-static func large_meta() -> Dictionary:
-	if _meta_large.is_empty():
-		_meta_large = JSON.parse_string(FileAccess.get_file_as_string("res://assets/portraits_large.json"))
-	return _meta_large
-
-
-## The layers of one portrait, back to front. Ids nobody has drawn fall back to a plain head and tunic.
-static func portrait_layers(v: Dictionary, star_rank: int, is_awake: bool, face: String) -> Array[String]:
-	var known: Dictionary = portrait_meta()["parts"]
-	var head: String = str(v.get("head", "")).trim_prefix("head_")
-	if not known.has("head_" + head):
-		head = "crop"
-	var slight: bool = ModularSpriteAssembler.SLIGHT_HEADS.has("head_" + head)
-	var worn: Array[String] = ModularSpriteAssembler.hero_layers(v, star_rank, is_awake)
-	var cape: String = ""
-	var body: String = ""
-	var over: Array[String] = []
-	var mark: String = ""
-	for layer: String in worn:
-		var plain: String = layer.trim_suffix("_slim")
-		if plain.begins_with("cape_"):
-			cape = layer
-		elif plain.begins_with("body_"):
-			body = layer
-		elif plain.begins_with("gear_"):
-			over.append(layer)
-		elif plain.begins_with("mark_"):
-			mark = plain
-	if not known.has(body):
-		body = "body_tunic_slim" if slight else "body_tunic"
-	var out: Array[String] = [cape, "back_" + head, "neck_w" if slight else "neck_m", body]
-	out.append_array(over)
-	out.append_array(["head_" + head, "face_%s_%s" % [head, face], mark, "hair_" + head, "brow_%s_%s" % [head, face]])
-	return out.filter(func(n: String) -> bool: return known.has(n))
+		_ask()
 
 
 func _ready() -> void:
@@ -158,22 +119,20 @@ func _build() -> void:
 	_parts.clear()
 	_layers.clear()
 	_detailed = bust and custom_minimum_size.y * _screen_scale() >= SMALLEST
+	if _detailed:
+		_ask()
+		return
 	var m: ShaderMaterial = ShaderMaterial.new()
-	m.shader = preload("res://render/shaders/portrait_ink.gdshader") if _detailed else preload("res://render/shaders/portrait_palette.gdshader")
+	m.shader = preload("res://render/shaders/portrait_palette.gdshader")
 	m.set_shader_parameter("paper", 1.0 if on_paper else 0.0)
 	m.set_shader_parameter("palette_lut", Palettes.texture())
 	m.set_shader_parameter("palette_row", float(Palettes.hero_row(visual)))
 	m.set_shader_parameter("dim", dim)
-	if _detailed:
-		_layers = portrait_layers(visual, star, awake, expression)
-	else:
-		for layer: String in ModularSpriteAssembler.hero_layers(visual, star, awake, broken):
-			if ModularSpriteAssembler.sheet_meta("sprites")["variants"].has(layer) and not (bust and (layer.begins_with("main_") or layer.begins_with("off_"))):
-				_layers.append(layer)
-		_layers.sort_custom(func(a: String, b: String) -> bool: return ModularSpriteAssembler.order_of(a, false) < ModularSpriteAssembler.order_of(b, false))
+	for layer: String in ModularSpriteAssembler.hero_layers(visual, star, awake, broken):
+		if ModularSpriteAssembler.sheet_meta("sprites")["variants"].has(layer) and not (bust and (layer.begins_with("main_") or layer.begins_with("off_"))):
+			_layers.append(layer)
+	_layers.sort_custom(func(a: String, b: String) -> bool: return ModularSpriteAssembler.order_of(a, false) < ModularSpriteAssembler.order_of(b, false))
 	var atlas: Texture2D = load("res://assets/sprites.png")
-	if _detailed:
-		atlas = load("res://assets/portraits_large.png" if _scale() >= LARGE_FROM else "res://assets/portraits.png")
 	for layer: String in _layers:
 		var r: TextureRect = TextureRect.new()
 		var a: AtlasTexture = AtlasTexture.new()
@@ -186,6 +145,39 @@ func _build() -> void:
 		_art.add_child(r)
 		_parts.append(r)
 	_show_frame()
+
+
+## Asks for the picture. What is on screen stays until the new one is ready.
+func _ask() -> void:
+	var studio: PortraitStudio = PortraitStudio.get_one()
+	if studio != null:
+		studio.ask(visual, star, expression, on_paper, worn, _hang.bind(expression))
+
+
+func _hang(picture: ImageTexture, face: String) -> void:
+	if face != expression:                         # they changed their mind while it was being painted
+		return
+	var first: bool = _parts.is_empty()
+	for r: TextureRect in _parts:
+		r.queue_free()
+	_parts.clear()
+	var r: TextureRect = TextureRect.new()
+	var m: ShaderMaterial = ShaderMaterial.new()
+	m.shader = preload("res://render/shaders/portrait_show.gdshader")
+	m.set_shader_parameter("cut", 0.0 if on_paper else 1.0 if cut_out else 0.0)
+	m.set_shader_parameter("paper", 1.0 if on_paper else 0.0)
+	m.set_shader_parameter("dim", dim)
+	r.texture = picture
+	r.material = m
+	r.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_art.add_child(r)
+	_parts.append(r)
+	_show_portrait()
+	if first and is_inside_tree():
+		_art.modulate.a = 0.0
+		_art.create_tween().tween_property(_art, "modulate:a", 1.0, 0.16)
 
 
 func _process(delta: float) -> void:
@@ -205,33 +197,40 @@ func _show_frame() -> void:
 		_show_sprite()
 
 
-## How far down a card the eyes are when covered of it lies under words. See _show_portrait().
+## How far down a card the eyes are when `under` of it lies under words.
 static func eyes_on_card(card: Vector2, under: float) -> float:
-	var k: float = card.x / float(portrait_meta()["cell"][0])
-	return maxf(4.0, card.y - under * 0.7 - float(portrait_meta()["cell"][1]) * k) + FACE_AT.y * k
+	var k: float = _card_scale(card, under)
+	return _card_top(card, under, k) + PortraitStudio.EYES.y * k
 
 
-## Screen pixels to one pixel of the small atlas.
-func _scale() -> float:
-	var box: Vector2 = custom_minimum_size * _screen_scale()
-	return maxf(box.y / TALL, CLOSEST) if covered < 0.0 else box.x / float(portrait_meta()["cell"][0])
+## As large as the card is wide, unless the words would then cover the mouth.
+static func _card_scale(card: Vector2, under: float) -> float:
+	return clampf((card.y - under) / CHIN, card.x / float(PortraitStudio.SIZE.x), card.x / CARD_WIDE)
+
+
+## The picture ends behind the words, and the hair stays on the card.
+static func _card_top(card: Vector2, under: float, k: float) -> float:
+	return maxf(4.0 - 40.0 * k, card.y - under * 0.7 - PortraitStudio.SIZE.y * k)
 
 
 func _show_portrait() -> void:
-	var n: float = _scale()
-	var info: Dictionary = large_meta() if n >= LARGE_FROM else portrait_meta()
-	var f: float = _screen_scale()
-	var box: Vector2 = custom_minimum_size * f                                  # in screen pixels
-	var tall: float = float(portrait_meta()["cell"][1]) * n
-	var origin: Vector2 = Vector2(box.x * 0.5 - FACE_AT.x * n, maxf(box.y * EYES_DOWN - FACE_AT.y * n, box.y - tall)).round()
+	if _parts.is_empty():
+		return
+	var box: Vector2 = custom_minimum_size
+	var k: float = box.y / lerpf(TALL_SMALL, TALL, smoothstep(60.0, 150.0, box.y))      # units of the interface to one picture pixel
+	var at: Vector2
 	if covered >= 0.0:
-		origin.y = roundf(maxf(4.0, box.y - covered * f * 0.7 - tall))
-	var k: float = n / float(info["scale"])                                     # screen pixels to one pixel of the atlas in use
-	for i: int in _parts.size():
-		var at: Array = info["parts"][_layers[i]]
-		(_parts[i].texture as AtlasTexture).region = Rect2(at[0], at[1], at[2], at[3])
-		_parts[i].size = Vector2(at[2], at[3]) * k / f
-		_parts[i].position = (origin + Vector2(at[4], at[5]) * k) / f
+		k = _card_scale(box, covered)
+		at = Vector2(box.x * 0.5 - PortraitStudio.EYES.x * k, _card_top(box, covered, k))
+	else:
+		if on_paper:
+			k = box.y / 470.0
+		k = maxf(k, box.x / float(PortraitStudio.SIZE.x)) if not cut_out and not on_paper else k
+		at = Vector2(box.x * 0.5 - PortraitStudio.EYES.x * k, box.y * (0.56 if on_paper else EYES_DOWN) - PortraitStudio.EYES.y * k)
+		at.y = clampf(at.y, box.y - PortraitStudio.SIZE.y * k, 0.0) if not cut_out and not on_paper else maxf(at.y, box.y - PortraitStudio.SIZE.y * k)
+		at.x = clampf(at.x, box.x - PortraitStudio.SIZE.x * k, 0.0) if not cut_out and not on_paper else at.x
+	_parts[0].size = Vector2(PortraitStudio.SIZE) * k
+	_parts[0].position = at
 
 
 func _show_sprite() -> void:
