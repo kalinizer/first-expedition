@@ -172,12 +172,6 @@ func _kit(c: VBoxContainer, h: HeroData) -> void:
 func _story(c: VBoxContainer, s: GameSession, h: HeroData) -> void:
 	var world: DimensionData = s.world_of(h)
 	c.add_child(UiKit.para(h.bio, 15, UiKit.TEXT))
-	c.add_child(_fact("world", "%s of %s, Dimension %d (%s). %s." % [h.profession, world.world_name, world.dimension_id, world.catastrophe_type, h.faction_polarity], UiKit.MARK))
-	if h.is_anomaly:
-		c.add_child(_fact("eye", "Self-aware. " + h.secret, UiKit.VIOLET))
-	c.add_child(_fact("gift", "Likes: %s" % h.taste if h.taste_known else "Has not said what they like", UiKit.GOLD if h.taste_known else UiKit.FAINT))
-	for t: String in h.personality_traits:
-		c.add_child(_fact("person", "%s. %s" % [t, Tables.table("heroes")["traits"][t]], UiKit.SOFT))
 	c.add_child(UiKit.section("Who they are"))
 	c.add_child(UiKit.para("\n".join(Nature.lines(s, h)), 15))
 	var heard: Array[String] = []
@@ -187,6 +181,12 @@ func _story(c: VBoxContainer, s: GameSession, h: HeroData) -> void:
 	if not heard.is_empty():
 		c.add_child(UiKit.section("What they say happened"))
 		c.add_child(UiKit.para("\n\n".join(heard), 15))
+	c.add_child(_fact("world", "%s of %s, Dimension %d (%s). %s." % [h.profession, world.world_name, world.dimension_id, world.catastrophe_type, h.faction_polarity], UiKit.MARK))
+	if h.is_anomaly:
+		c.add_child(_fact("eye", "Self-aware. " + h.secret, UiKit.VIOLET))
+	c.add_child(_fact("gift", "Likes: %s" % h.taste if h.taste_known else "Has not said what they like", UiKit.GOLD if h.taste_known else UiKit.FAINT))
+	for t: String in h.personality_traits:
+		c.add_child(_fact("person", "%s. %s" % [t, Tables.table("heroes")["traits"][t]], UiKit.SOFT))
 	_seen(c, s, h)
 	_before(c, s, h)
 	for tie: Dictionary in s.bonds.ties:

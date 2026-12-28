@@ -1,14 +1,14 @@
 {
   "_note": "What is said when someone dies. {dead} and {who} are given names. {world} is where the dead person came from. Nothing here rolls dice for the game: the lines are chosen from the person's id.",
   "last_words": {
-    "Protective":  ["Get behind me. I said behind me.", "Is everyone out?"],
-    "Reckless":    ["One more. I can take one more.", "Did anybody see that?"],
-    "Cautious":    ["I counted wrong.", "There were supposed to be three."],
-    "Proud":       ["Don't look at me like that.", "Tell them I was standing."],
-    "Timid":       ["I stayed. Write that down.", "I'm not running this time."],
-    "Stoic":       ["It's fine. It's fine.", "Mind the left side."],
-    "Loyal":       ["Did we hold?", "It was a good order. Say I said so."],
-    "Quick Study": ["Oh. So that's how they do it.", "I nearly had it."]
+    "Protective":  ["Get behind me. I said behind me.", "Is everyone out?", "Don't let them see this.", "Who's watching the left?", "Go on. I've got it."],
+    "Reckless":    ["One more. I can take one more.", "Did anybody see that?", "That one was mine.", "I almost had him.", "Worth a try."],
+    "Cautious":    ["I counted wrong.", "There were supposed to be three.", "We should have waited.", "I saw it coming. Late.", "Check the door again."],
+    "Proud":       ["Don't look at me like that.", "Tell them I was standing.", "I didn't fall. I knelt.", "Make it a good story.", "Not like this."],
+    "Timid":       ["I stayed. Write that down.", "I'm not running this time.", "Is it over?", "I didn't want to be first.", "Don't leave me out here."],
+    "Stoic":       ["It's fine. It's fine.", "Mind the left side.", "Carry on.", "Take the sword.", "No need to stop."],
+    "Loyal":       ["Did we hold?", "It was a good order. Say I said so.", "Still with you.", "Tell the Master I came.", "Was that right?"],
+    "Quick Study": ["Oh. So that's how they do it.", "I nearly had it.", "Left, then left again. Remember that.", "I see it now.", "Show the others how."]
   },
   "last_words_past": {
     "Orphaned": "They kept a chair for me.",

@@ -137,7 +137,14 @@ func _lost(d: Dictionary) -> Control:
 	var words: VBoxContainer = UiKit.col([UiKit.fit(d["name"], 17, UiKit.FAINT, "title"), UiKit.fit("Dead", 24, UiKit.RED, "title")], -5)
 	var plate: HeroPlate = HeroPlate.of(d["visual"], int(d.get("star", 1)), null, Vector2(64, 96), words, true)
 	plate.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	return UiKit.col([plate, _line("skull", str(d["killer"]), UiKit.RED)], 5)
+	var c: VBoxContainer = UiKit.col([plate, _line("skull", str(d["killer"]), UiKit.RED)], 5)
+	var said: String = str(GameState.session.memorial.of(str(d["id"])).get("last_words", ""))
+	if said != "":                  # the last thing anybody heard, before the numbers take over
+		var words_said: Label = UiKit.para("\u201c%s\u201d" % said, 13, UiKit.TEXT)
+		words_said.max_lines_visible = 3
+		words_said.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		c.add_child(words_said)
+	return c
 
 
 static func _line(sign: String, text: String, color: Color) -> Control:
