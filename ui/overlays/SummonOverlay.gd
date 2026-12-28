@@ -40,10 +40,8 @@ func _refresh() -> void:
 		var row: Dictionary = Tables.table("banners")[b]
 		var gems: bool = row["currency"] == "gems"
 		var why: String = s.can_summon(b)
-		var go: Button = _pull_button("Summon", b)
+		var go: Button = _pull_button("Summon" if why == "" else why, b)
 		var part: VBoxContainer = UiKit.col([UiKit.label(row["title"], 20, UiKit.GOLD if gems else UiKit.TEXT, "title"), _odds(Tables.table("banners")["rates"][s.difficulty][b]), go], 7)
-		if why != "":
-			part.add_child(UiKit.para(why, 15, UiKit.FAINT))
 		body.add_child(UiKit.pad(part, 0, 2, 0, 10))
 	foot.add_child(UiKit.para("%d summoned so far. No two alike, and none returned." % int(s.cursors.get("HERO", 0)), 15, UiKit.FAINT))
 
@@ -57,7 +55,7 @@ func _pull_button(text: String, banner: String) -> Button:
 	b.custom_minimum_size = Vector2(150, 54)
 	b.disabled = not can
 	var ink: Color = Color("5d6a7e") if not can else UiKit.GOLD.lightened(0.3) if gems else UiKit.SLATE
-	var line: HBoxContainer = UiKit.row([UiKit.label(text, 20, ink, "title"), UiKit.spacer(), UiKit.icon("gem" if gems else "gold", 16), UiKit.label(UiKit.commas(s.summon_cost(banner)), 17, ink, "mono")], 6)
+	var line: HBoxContainer = UiKit.row([UiKit.fit(text, 20 if can else 16, ink, "title"), UiKit.icon("gem" if gems else "gold", 16), UiKit.label(UiKit.commas(s.summon_cost(banner)), 17, ink, "mono")], 6)
 	line.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	line.offset_left = 14
 	line.offset_right = -14
@@ -203,7 +201,7 @@ func _ring_at() -> Vector2:
 	var cam: Camera3D = get_viewport().get_camera_3d()
 	if cam == null:
 		return Vector2(size.x * 0.32, size.y * 0.62)
-	return cam.unproject_position(ThreeTerraceCitadel.PADS["plaza"]["at"] + Vector3(0, 0.25, 0))
+	return cam.unproject_position(ThreeTerraceCitadel.PADS["plaza"]["at"] + Vector3(0, 0.25, 0)) - _stage.global_position
 
 
 func _draw_light() -> void:

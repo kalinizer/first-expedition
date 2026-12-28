@@ -22,6 +22,7 @@ var _lifted: String = ""
 var _carried_to: Vector2 = Vector2.ZERO
 var _ward: int = 0                    # the ward the camera was last in, and whether it is over the whole island
 var _whole: bool = false
+var _quit_until: int = 0
 var _pad: String = ""
 var _pad_label: Label
 var _sky_hour: float = 9.0
@@ -197,8 +198,8 @@ func open_screen(which: String) -> void:
 		"people":
 			var who: RosterOverlay = RosterOverlay.new()
 			_push(who)
-			who.chosen.connect(func(id: String) -> void: _meet.call_deferred(id))
-			who.summon_requested.connect(func() -> void: open_screen.call_deferred("summon"))
+			who.chosen.connect(func(id: String) -> void: _next(_meet.bind(id)))
+			who.summon_requested.connect(func() -> void: _next(open_screen.bind("summon")))
 		"build":
 			_open_build()
 		"archive", "ranking", "home":
@@ -253,8 +254,8 @@ func _open_build(focus: String = "", tab: String = "buildings") -> void:
 		camera.side_shift = 0.0
 		_wide_shot())
 	_push(b)
-	b.forge_requested.connect(func() -> void: _open_forge.call_deferred())
-	b.room_requested.connect(func(id: String) -> void: open_room.call_deferred(id))
+	b.forge_requested.connect(func() -> void: _next(_open_forge))
+	b.room_requested.connect(func(id: String) -> void: _next(open_room.bind(id)))
 
 
 ## The inside of one building. hero is someone already chosen for it, or "".
@@ -336,6 +337,15 @@ func show_ward(ward: int) -> void:
 	_wide_shot()
 
 
+## Opens something once the page in front has really gone. A page still counts as open until the end of the frame it is
+## closed in, and nothing opens over it.
+func _next(what: Callable) -> void:
+	if screen == null:
+		what.call_deferred()
+	else:
+		screen.tree_exited.connect(func() -> void: what.call_deferred(), CONNECT_ONE_SHOT)
+
+
 func _push(c: Control) -> void:
 	screen = c
 	if hud != null:
@@ -357,7 +367,10 @@ func _on_dossier_action(action: String, id: String) -> void:
 		"repair":
 			r = GameState.repair(id)
 		"dismiss":
+			var who: String = GameState.session.hero(id).hero_name
 			r = GameState.dismiss(id)
+			if r["ok"]:
+				Notice.tell(root_control, "%s has been sent away" % who)
 		"promote":
 			var p: PromotionOverlay = PromotionOverlay.new()
 			p.preselected = id
@@ -461,6 +474,45 @@ func _in_base() -> bool:
 	return arena == null and screen == null and hud != null
 
 
+## Android's back button takes one step back. It never closes the game in the middle of something.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		_go_back()
+
+
+func _go_back() -> void:
+	for c: Node in root_control.get_children():
+		if c is SettingsOverlay:
+			(c as SettingsOverlay).close()
+			return
+	if arena != null:
+		if arena.sim.outcome == "":
+			combat_hud._toggle_pause()
+	elif screen is TitleScreen or hud == null:
+		get_tree().quit()
+	elif screen is Sheet:
+		if (screen as Sheet).closable:
+			(screen as Sheet).close()
+	elif screen is SidePanel:
+		(screen as SidePanel).close()
+	elif dossier.hero_id != "":
+		dossier.dismiss()
+	elif not _whole:
+		show_ward(-1)
+	else:
+		_on_quit_asked()
+
+
+## Nothing left to step back from. The first press says so, the second one within three seconds leaves.
+func _on_quit_asked() -> void:
+	if Time.get_ticks_msec() < _quit_until:
+		get_tree().root.propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST)
+		get_tree().quit()
+		return
+	_quit_until = Time.get_ticks_msec() + 3000
+	hud.say("Press back again to leave. Everything is saved.")
+
+
 func _on_tap(at: Vector2) -> void:
 	if arena != null:
 		var p: Vector3 = camera.ground_point(at)
@@ -469,7 +521,6 @@ func _on_tap(at: Vector2) -> void:
 			swipe.placing = {}
 			return
 		var r: Dictionary = GameState.rally_flare(Vector2(p.x, p.z))
-		combat_hud._arm(false)
 		if not r["ok"]:
 			combat_hud.flash_reason(r["reason"])
 		return
@@ -690,4 +741,4 @@ func _carry(at: Vector2) -> void:
 	_pad_label.visible = true
 	_pad_label.text = {"": "", "infirmary": "Cots", "dig": "Dig"}.get(_pad, CitadelState.rows().get(_pad, {}).get("name", ""))
 	_pad_label.reset_size()
-	_pad_label.position = at + Vector2(-_pad_label.size.x / 2.0, -74)
+	_pad_label.global_position = at + Vector2(-_pad_label.size.x / 2.0, -74)

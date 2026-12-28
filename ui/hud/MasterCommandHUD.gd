@@ -270,7 +270,8 @@ func refresh() -> void:
 
 
 func _show_goal() -> void:
-	_goal_card.visible = _goal.text != "" and not _fairy_card.visible and not _aside
+	_goal_card.visible = _goal.text != "" and not _aside
+	_goal_card.position.y = 98.0 if _fairy_card.visible else 58.0
 
 
 func _process(delta: float) -> void:
@@ -291,9 +292,9 @@ func _process(delta: float) -> void:
 
 func say(text: String, tone: String = "plain") -> void:
 	_lines = _captions(text)
-	_goal_card.visible = false
 	_orb.alert(tone)
 	_next_line()
+	_show_goal()
 
 
 ## Shows the next caption, if there is one.

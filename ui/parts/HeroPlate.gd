@@ -1,7 +1,7 @@
 class_name HeroPlate extends Control
 ## A person as a card, and the star of it. Wide and square cards show head and shoulders filling the frame.
-## Tall ones show the whole figure standing on a line of light. Behind them one blade of light per star, so
-## the rank can be read before the stars are. The words go in the shade below.
+## Tall ones show the whole figure in a metal frame, before a round wall with one lit stone per star; wide ones have
+## a blade of light per star instead. So the rank can be read before the stars are. The words go in the shade below.
 
 const DEEP: Array[Color] = [Color("313c4d"), Color("313c4d"), Color("1b5475"), Color("4a3a96"), Color("9a5c0c"), Color("9c3420"), Color("8a2350"), Color("5c6b86")]
 const HEAD_TOP: float = 0.15           # how far down a bust the hair begins
@@ -46,9 +46,9 @@ static func of(visual: Dictionary, star_rank: int, h: HeroData, at_size: Vector2
 	if words != null:
 		words.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 		words.grow_vertical = Control.GROW_DIRECTION_BEGIN
-		words.offset_left = 8
-		words.offset_right = -8
-		words.offset_bottom = -8
+		words.offset_left = 11
+		words.offset_right = -10
+		words.offset_bottom = -10
 		if words is BoxContainer:
 			(words as BoxContainer).alignment = BoxContainer.ALIGNMENT_END
 		p.add_child(words)
@@ -170,6 +170,15 @@ func _draw() -> void:
 	draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(size.x, 0), size, Vector2(0, size.y)]), PackedColorArray([high.darkened(0.30), high.darkened(0.12), low, low]))
 	if plain:
 		return
+	if _tall():
+		var r: float = minf(size.x * 0.43, _floor * 0.40)
+		Frame.ward(self, Vector2(size.x * lean, maxf(r + 10.0, _floor * 0.36)), r, 0 if dark else star, Frame.metal(star, dark), c)
+		_ground(c)
+		return
+	if not _wide():
+		var over: float = size.x * 0.47
+		Frame.ward(self, Vector2(size.x * lean, over + 9.0), over, 0 if dark else star, Frame.metal(star, dark), c)
+		return
 	# Blades of light, leaning the way the light falls. One for every star, the widest behind the head
 	var slope: float = size.y * 0.34
 	var mid: float = size.x * lean
@@ -180,12 +189,16 @@ func _draw() -> void:
 		var side: float = 1.0 if i % 2 == 1 else -1.0
 		var off: float = wide * (0.52 + 0.24 * ceilf(i / 2.0))
 		_blade(mid + (off if side > 0.0 else -off - thin - wide * 0.05), thin, slope, Color(c, 0.60 - i * 0.07))
-	if _tall():
-		var warm: Color = Color(c, 0.55)
-		var none: Color = Color(c, 0.0)
-		for s: float in [-1.0, 1.0]:                # where they stand
-			draw_polygon(PackedVector2Array([Vector2(mid, _floor), Vector2(mid + s * size.x * 0.52, _floor), Vector2(mid + s * size.x * 0.40, _floor + 1.5), Vector2(mid, _floor + 1.5)]), PackedColorArray([warm, none, none, warm]))
-			draw_polygon(PackedVector2Array([Vector2(mid, _floor - 7), Vector2(mid + s * 40.0, _floor - 1), Vector2(mid, _floor + 5)]), PackedColorArray([Color(0, 0, 0, 0.55), Color(0, 0, 0, 0.0), Color(0, 0, 0, 0.55)]))
+
+
+## A line of light where they stand, and the shadow under them.
+func _ground(c: Color) -> void:
+	var mid: float = size.x * lean
+	var warm: Color = Color(c, 0.55)
+	var none: Color = Color(c, 0.0)
+	for s: float in [-1.0, 1.0]:
+		draw_polygon(PackedVector2Array([Vector2(mid, _floor), Vector2(mid + s * size.x * 0.52, _floor), Vector2(mid + s * size.x * 0.40, _floor + 1.5), Vector2(mid, _floor + 1.5)]), PackedColorArray([warm, none, none, warm]))
+		draw_polygon(PackedVector2Array([Vector2(mid, _floor - 7), Vector2(mid + s * 40.0, _floor - 1), Vector2(mid, _floor + 5)]), PackedColorArray([Color(0, 0, 0, 0.55), Color(0, 0, 0, 0.0), Color(0, 0, 0, 0.55)]))
 
 
 func _blade(x: float, wide: float, slope: float, c: Color) -> void:
@@ -215,5 +228,12 @@ func _draw_veil() -> void:
 	var edge: Color = UiKit.rank_color(star) if not dark else UiKit.LINE
 	if plain:
 		_veil.draw_rect(Rect2(0, size.y - 2, size.x, 2), edge)
+	elif _tall():
+		var metal: Color = Frame.metal(star, dark)
+		if _words != null:
+			Frame.rule(_veil, minf(size.y - 10.0, _floor + 6.0), 9.0, size.x - 9.0, metal)
+		Frame.edge(_veil, Rect2(Vector2.ZERO, size), metal, clampf(size.x * 0.06, 6.0, 11.0))
+	elif not _wide():
+		Frame.edge(_veil, Rect2(Vector2.ZERO, size), Frame.metal(star, dark), clampf(size.x * 0.05, 5.0, 8.0))
 	else:
 		_veil.draw_rect(Rect2(0, 0, size.x, 2), edge)

@@ -26,6 +26,7 @@ func _run() -> void:
 	DirAccess.make_dir_recursive_absolute(_out)
 	var gs: Node = root.get_node("GameState")
 	gs.slot = "user://drive_%d.sav" % OS.get_process_id()
+	Input.emulate_touch_from_mouse = true      # lists only follow a finger where Godot believes there is a touchscreen
 	_main = load("res://Main.tscn").instantiate()
 	root.add_child(_main)
 	await _frames(3)

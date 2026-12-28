@@ -45,6 +45,7 @@ var follow: bool = true
 var pan_offset: Vector3 = Vector3.ZERO
 
 var _flash: Dictionary = {}         # uid -> seconds of white left
+var _struck: Dictionary = {}       # uid -> when it last flashed
 var _shown: Dictionary = {}         # uid -> smoothed Vector3
 var _since_tick: float = 0.0
 var _fade: Dictionary = {}          # uid -> 0..1 for leaving through the portal
@@ -226,7 +227,10 @@ func _react(e: Dictionary) -> void:
 	var at: Vector3 = to3(u.pos, chest(u)) + Vector3(float(_aside.get(u.uid, 0.0)), 0, 0) if u != null else Vector3.ZERO
 	match e["t"]:
 		"hit":
-			_flash[u.uid] = 0.09
+			var again: bool = _age - float(_struck.get(u.uid, -1.0)) < 0.25      # five people on one goblin must not turn it into light
+			if not again:
+				_flash[u.uid] = 0.09
+				_struck[u.uid] = _age
 			var by: CombatUnit = sim.unit(int(e["by"]))
 			var from: Vector2 = (u.pos - by.pos).normalized() if by != null else Vector2.RIGHT
 			var crit: bool = e["crit"]
@@ -236,7 +240,8 @@ func _react(e: Dictionary) -> void:
 			if by != null and by.style == "melee":
 				_bite(by.uid, 0.09 if crit else 0.05)
 			var where: Vector3 = at - to3(from) * u.radius * 0.7 + Vector3(0, 0, 0.2)
-			fx.play(Fx.SPARK, where, Vector2.ONE * (2.5 if crit else 1.6), Color("ffab2e") if crit else Color("ffd98a"), 0.22 if crit else 0.14)
+			if crit or not again:
+				fx.play(Fx.SPARK, where, Vector2.ONE * (1.9 if crit else 1.05), Color("ffab2e") if crit else Color("ffd98a"), 0.22 if crit else 0.14)
 			sparks.burst(where, Color("ffe08a") if crit else Color("e8edf4"), Quality.some(10 if crit else 3), 5.2, 0.35, 9.0, 1.2)
 			if not u.boss:
 				_drops_of_blood(where, from, 4 if crit else 2)
@@ -249,7 +254,7 @@ func _react(e: Dictionary) -> void:
 				_stop(0.06)
 			elif by != null and by.style == "melee":
 				_kick(from, 0.05)
-			overlay.number(at, str(e["amount"]), Color("ffd45e") if crit else Color("ffffff"), 1.3 if crit else 1.0, screen_dir(from))
+			overlay.number(u.uid, at, str(e["amount"]), Color("ffd45e") if crit else Color("ffffff"), 1.3 if crit else 1.0, screen_dir(from))
 			Sound.play("crit" if crit else "hit")
 		"hurt":
 			var hard: float = clampf(float(e["amount"]) / maxf(1.0, u.max_hp) * 5.0, 0.0, 1.0)
@@ -262,7 +267,7 @@ func _react(e: Dictionary) -> void:
 			if hard > 0.5:
 				_kick(-u.facing, 0.16)
 				_dust(u.pos, 3, 0.7, 0.5)
-			overlay.number(at, str(e["amount"]), Color("ff6b81"), 1.0, screen_dir(-u.facing))
+			overlay.number(u.uid, at, str(e["amount"]), Color("ff6b81"), 1.0, screen_dir(-u.facing))
 			Sound.play("hurt")
 		"block":
 			var front: Vector3 = at + to3(u.facing) * 0.5
@@ -271,12 +276,12 @@ func _react(e: Dictionary) -> void:
 			fx.play(Fx.ARC, front, Vector2.ONE * 2.2, Color("5cb8ff"), 0.18, 0.0, "face", screen_angle(u.facing))
 			fx.play(Fx.SPARK, front + Vector3(0, 0, 0.2), Vector2.ONE * 1.6, Color("7cc8ff"), 0.14)
 			sparks.burst(front, Color("ffe7b0"), Quality.some(8), 5.4, 0.3, 9.0, 1.2)
-			overlay.number(at, "block", Color("9fc3dd"), 0.8, screen_dir(-u.facing))
+			overlay.number(u.uid, at, "block", Color("9fc3dd"), 0.8, screen_dir(-u.facing))
 			Sound.play("block")
 		"dodge":
 			_dust(u.pos, 3, 0.7, 0.6)
 			_shove[u.uid] = -u.facing * 0.4
-			overlay.number(at, "miss", Color("9fb0c3"), 0.8, screen_dir(-u.facing))
+			overlay.number(u.uid, at, "miss", Color("9fb0c3"), 0.8, screen_dir(-u.facing))
 		"guard":
 			sparks.debris(at + to3(u.facing) * 0.7, WOOD, 3, 3.0, 1.2)
 			Sound.play("block")
@@ -328,7 +333,7 @@ func _react(e: Dictionary) -> void:
 				camera.shake = maxf(camera.shake, 0.4))
 			_after(LIES + 0.5, func() -> void:
 				fx.play(Fx.BEAM, to3(u.pos + fall * SLIDE, 3.4), Vector2(1.5, 6.8), Color("c8d4ff"), 1.6, 0.0, "up"))
-			overlay.banner("%s is gone" % u.label, "bad")
+			overlay.banner("%s is gone" % u.label, "grave")
 			camera.shake = 0.55
 			_stop(0.12)
 			_startle()
@@ -341,7 +346,7 @@ func _react(e: Dictionary) -> void:
 		"heal":
 			fx.play(Fx.SPARKLE, to3(u.pos, 1.2), Vector2(1.2, 2.4), Color("93e06a"), 0.9, 0.0, "up")
 			fx.play(Fx.GLOW, at, Vector2.ONE * 2.4, Color("6fbf4a", 0.6), 0.6)
-			overlay.number(at, "+", Color("93e06a"), 1.2)
+			overlay.number(u.uid, at, "+", Color("93e06a"), 1.2)
 		"burst":
 			var r: float = float(e.get("radius", 1.3))
 			fx.play(Fx.GLOW, to3(e["at"], 0.8), Vector2.ONE * r * 3.4, Color("ff7a2e", 0.8), 0.28)
@@ -867,12 +872,14 @@ func _draw_unit(u: CombatUnit, blend: float, delta: float) -> void:
 	if u.dead and not u.boss:
 		var gone: float = clampf(u.state_time / LIES, 0.0, 1.0)
 		p += to3((_blow.get(u.uid, -u.facing) as Vector2) * SLIDE * (1.0 - (1.0 - gone) * (1.0 - gone)))
-	var white: float = (0.14 if u.boss else 0.38) if float(_flash[u.uid]) > 0.0 else 0.0
+	var white: float = (0.12 if u.boss else 0.24) if float(_flash[u.uid]) > 0.0 else 0.0
 	var fade: float = float(_fade.get(u.uid, 0.0)) if u.gone else clampf((u.state_time - 1.2), 0.0, 1.0) if u.dead and u.team == 1 and not u.boss else 0.0
 	if not u.dead:
 		marks.shadow(p, 0.52 if u.team == 0 else 0.46 if not u.boss else 0.95)
 		if u.team == 0:
 			marks.disc(p, 0.66, Color("fbbf24", 0.75) if u.leader else Color("7dd3fc", 0.55), 5)
+		elif not u.boss:
+			marks.disc(p, 0.54, Color("ff5d73", 0.42), 5)
 	var glow: float = 0.0
 	if u.flare > 0.0:
 		glow = 0.35

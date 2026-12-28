@@ -93,7 +93,7 @@ func _draw_front() -> void:
 	var dark: Color = Color(UiKit.SLATE, 0.9)
 	c.draw_polygon(PackedVector2Array([Vector2(0, HEAD - 9), Vector2(s.x, HEAD - 9), Vector2(s.x, HEAD), Vector2(0, HEAD)]), PackedColorArray([none, none, dark, dark]))
 	c.draw_rect(Rect2(0, HEAD, s.x, 16), dark)
-	c.draw_rect(Rect2(0, 0, s.x, 2), UiKit.GOLD if unit.leader else UiKit.rank_color(h.star_rank))
+	Frame.edge(c, Rect2(Vector2.ZERO, s), UiKit.GOLD if unit.leader else Frame.metal(h.star_rank, unit.dead), 5.0)
 	var gone: bool = unit.dead
 	c.draw_string(UiKit.font("title"), Vector2(6, 62), unit.label, HORIZONTAL_ALIGNMENT_LEFT, s.x - 10, 16, UiKit.FAINT if gone else UiKit.TEXT)
 	if unit.leader:

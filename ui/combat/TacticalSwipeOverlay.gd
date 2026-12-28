@@ -18,6 +18,7 @@ var _faces: Array[Rect2] = []      # the squad's faces, which nothing may cover
 
 const NAME_SIZE: int = 13
 const NUMBER_SIZE: int = 19
+const MOST_NUMBERS: int = 7            # more than this at once is noise, and the oldest gives way
 
 
 func _ready() -> void:
@@ -25,15 +26,15 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
-## Hits on the same body inside a third of a second add up in one number, and what cannot be added takes
+## Hits on the same body inside half a second add up in one number, and what cannot be added takes
 ## the next lane up. So there is never one number on top of another. away: the direction on screen the blow went;
 ## the number leaves on that side, clear of the two who are fighting.
-func number(at: Vector3, text: String, color: Color, scale_by: float, away: Vector2 = Vector2.ZERO) -> void:
+func number(uid: int, at: Vector3, text: String, color: Color, scale_by: float, away: Vector2 = Vector2.ZERO) -> void:
 	var lanes: Array[int] = []
 	for n: Dictionary in _numbers:
-		if Vector2(n["at"].x - at.x, n["at"].z - at.z).length() > 1.7:
+		if int(n["uid"]) != uid and Vector2(n["at"].x - at.x, n["at"].z - at.z).length() > 1.7:
 			continue
-		if float(n["t"]) < 0.34 and n["color"] == color and text.is_valid_int() and str(n["text"]).is_valid_int():
+		if int(n["uid"]) == uid and float(n["t"]) < 0.45 and n["color"] == color and text.is_valid_int() and str(n["text"]).is_valid_int():
 			n["text"] = str(int(n["text"]) + int(text))
 			n["size"] = minf(1.6, maxf(float(n["size"]), scale_by) + 0.04)
 			n["t"] = minf(float(n["t"]), 0.05)
@@ -46,13 +47,13 @@ func number(at: Vector3, text: String, color: Color, scale_by: float, away: Vect
 		lane += 1
 	if lane > 3:
 		return
-	_numbers.append({"at": at, "text": text, "color": color, "size": scale_by, "t": 0.0, "lane": lane, "side": 1.0 if away.x >= 0.0 else -1.0})
-	if _numbers.size() > 16:
+	_numbers.append({"uid": uid, "at": at, "text": text, "color": color, "size": scale_by, "t": 0.0, "lane": lane, "side": 1.0 if away.x >= 0.0 else -1.0})
+	if _numbers.size() > MOST_NUMBERS:
 		_numbers.pop_front()
 
 
 func banner(text: String, tone: String) -> void:
-	_banners.append({"text": text, "color": {"bad": UiKit.RED, "good": UiKit.GREEN, "star": UiKit.GOLD, "portal": UiKit.GREEN}.get(tone, UiKit.TEXT), "t": 0.0})
+	_banners.append({"text": text, "color": {"bad": UiKit.RED, "good": UiKit.GREEN, "star": UiKit.GOLD, "portal": UiKit.GREEN}.get(tone, UiKit.TEXT), "grave": tone == "grave", "t": 0.0})
 	if _banners.size() > 3:
 		_banners.pop_front()
 
@@ -63,6 +64,13 @@ func _process(delta: float) -> void:
 			n["t"] = float(n["t"]) + delta
 			if float(n["t"]) > (0.8 if list == _numbers else 2.2):
 				list.erase(n)
+	# Everything here is placed where the camera says, so this covers the whole screen even when the rest of the
+	# interface keeps clear of a camera notch
+	var shift: Vector2 = -(get_parent() as Control).global_position if get_parent() is Control else Vector2.ZERO
+	var whole: Vector2 = get_viewport_rect().size
+	if position != shift or size != whole:
+		position = shift
+		size = whole
 	queue_redraw()
 
 
@@ -89,6 +97,13 @@ func _draw() -> void:
 		var y: float = top + i * 32.0
 		var dark: Color = Color(0.03, 0.04, 0.06, 0.72 * a)
 		var none: Color = Color(dark, 0.0)
+		if b["grave"]:                           # somebody died. This one is not a passing remark
+			var r: Rect2 = Rect2(size.x / 2.0 - w / 2.0 - 30.0, y - 5.0, w + 60.0, 42.0)
+			Frame.plate(self, r, Frame.METAL[1], a)
+			taken.append(r)
+			top += 14.0
+			_late.append([Vector2(0, y + 25), b["text"], Color(b["color"], a)])
+			continue
 		for side: float in [-1.0, 1.0]:          # a band that fades out at both ends
 			var x: float = size.x / 2.0
 			draw_polygon(PackedVector2Array([Vector2(x, y), Vector2(x + side * w * 0.5, y), Vector2(x + side * (w * 0.5 + 70), y), Vector2(x + side * (w * 0.5 + 70), y + 31), Vector2(x + side * w * 0.5, y + 31), Vector2(x, y + 31)]),
@@ -109,7 +124,7 @@ func _draw() -> void:
 	_draw_tags(taken)
 	var flying: Array[Rect2] = []
 	for n: Dictionary in _numbers:
-		_draw_number(cam, n, flying)
+		_draw_number(cam, n, flying, taken)
 	draw_set_transform(Vector2.ZERO)
 	for l: Array in _late:             # but the words themselves go over the flying numbers
 		_outlined(UiKit.font("title"), l[0], l[1], 26, l[2], size.x, HORIZONTAL_ALIGNMENT_CENTER)
@@ -168,8 +183,8 @@ func _draw_plate(u: CombatUnit, plate: Dictionary) -> void:
 		_outlined(UiKit.font("strong"), Vector2(at.x - wide / 2.0 + 2.0, at.y - 5.5), u.label, NAME_SIZE, Color(UiKit.GOLD if u.leader else UiKit.TEXT, a))
 
 
-## Out to the side the blow went and up in a short arc, wherever it covers neither a face nor another number.
-func _draw_number(cam: Camera3D, n: Dictionary, flying: Array[Rect2]) -> void:
+## Out to the side the blow went and up in a short arc, wherever it covers no face, no name and no other number.
+func _draw_number(cam: Camera3D, n: Dictionary, flying: Array[Rect2], taken: Array[Rect2]) -> void:
 	var t: float = float(n["t"])
 	var m: float = view.metre(n["at"])
 	var size_by: float = float(n["size"])
@@ -184,7 +199,7 @@ func _draw_number(cam: Camera3D, n: Dictionary, flying: Array[Rect2]) -> void:
 			var r: Rect2 = Rect2(p + try * m - Vector2(wide / 2.0, tall), Vector2(wide, tall + 0.35 * m))
 			r.position.y -= 0.35 * m
 			var free: bool = true
-			for o: Rect2 in _faces + flying:
+			for o: Rect2 in _faces + flying + taken:
 				free = free and not o.intersects(r)
 			if free:
 				n["shift"] = try * m

@@ -53,7 +53,7 @@ func _memorial() -> void:
 		if i < m.relics.size():
 			place = _niche(_shrink(UiKit.icon(m.relics[i]["kind"], 36)), true)
 		else:
-			place = _niche(Control.new(), false)
+			place = _niche(_shrink(UiKit.glyph("duel", 20, UiKit.LINE)), false)
 		place.custom_minimum_size.y = 58
 		shelf.add_child(UiKit.grow(place))
 	_content.add_child(shelf)
@@ -68,9 +68,13 @@ func _memorial() -> void:
 		_content.add_child(UiKit.section("Lost", str(m.fallen.size())))
 	for i: int in range(m.fallen.size() - 1, -1, -1):
 		var f: Dictionary = m.fallen[i]
-		_content.add_child(UiKit.pad(UiKit.row([HeroPlate.face_of(f["visual"], int(f["star"]), null, Vector2(70, 74), true), UiKit.grow(UiKit.col([
-			UiKit.row([UiKit.fit(f["name"], 17, UiKit.TEXT, "strong"), UiKit.stars(int(f["star"]), 11)], 8),
-			UiKit.para("%s of %s. %s, day %d." % [f["profession"], f["world"], f["cause"], int(f["day"])], 15)], 0))], 12), 0, 2, 0, 4))
+		var words: VBoxContainer = UiKit.col([UiKit.row([UiKit.fit(f["name"], 17, UiKit.TEXT, "strong"), UiKit.stars(int(f["star"]), 11)], 8),
+			UiKit.fit("%s of %s, day %d" % [f["profession"], f["world"], int(f["day"])], 15, UiKit.SOFT)], 0)
+		words.alignment = BoxContainer.ALIGNMENT_CENTER
+		_content.add_child(UiKit.line_button(UiKit.row([HeroPlate.face_of(f["visual"], int(f["star"]), null, Vector2(56, 58), true), UiKit.grow(words)], 12), lost == i, func() -> void:
+			lost = i
+			_scroll.scroll_vertical = 0
+			_show(), 64.0))
 
 
 ## Everything that was written down about one person. Older saves kept less, so any of it may be missing.
@@ -88,7 +92,12 @@ static func _remembered(f: Dictionary) -> Control:
 	for one: Dictionary in (f.get("mourners", []) as Array).slice(0, 2):
 		if one["kind"] != "settlement":
 			out.add_child(UiKit.para(str(one["line"]), 15, UiKit.FAINT))
-	return UiKit.pad(out, 0, 0, 0, 12)
+	var framed: PanelContainer = PanelContainer.new()
+	framed.add_theme_stylebox_override("panel", UiKit.box(Color("0a0d12"), UiKit.LINE, 0, 16.0, 0))
+	framed.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	framed.add_child(UiKit.pad(out, 0, 6))
+	framed.draw.connect(func() -> void: Frame.edge(framed, Rect2(Vector2.ZERO, framed.size), Frame.metal(int(f["star"]))))
+	return UiKit.pad(framed, 0, 0, 0, 10)
 
 
 static func _times(n: int) -> String:

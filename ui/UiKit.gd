@@ -162,6 +162,7 @@ static func button(text: String, kind: String = "", on_press: Callable = Callabl
 	b.text = text
 	b.custom_minimum_size = Vector2(TOUCH, TOUCH)
 	b.focus_mode = Control.FOCUS_NONE
+	b.tree_entered.connect(_let_lists_scroll.bind(b))
 	var tint: Color = {"main": CYAN, "on": CYAN, "danger": RED, "gold": GOLD}.get(kind, Color.TRANSPARENT)
 	var ink: Color = TEXT
 	if kind == "main":
@@ -456,6 +457,17 @@ static func spacer() -> Control:
 	c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return c
+
+
+## A button in a list hands the finger on to the list, or a drag that starts on it would never scroll. Anywhere else it
+## keeps the touch to itself, so nothing behind it reacts.
+static func _let_lists_scroll(b: Button) -> void:
+	var up: Node = b.get_parent()
+	while up is Control:
+		if up is ScrollContainer:
+			b.mouse_filter = Control.MOUSE_FILTER_PASS
+			return
+		up = up.get_parent()
 
 
 static func scroll(child: Control) -> ScrollContainer:

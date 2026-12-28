@@ -88,7 +88,7 @@ func _buildings() -> void:
 	if later > 0:
 		list.add_child(UiKit.para("There is room for %d more when the Tower has been climbed a little." % later, 13, UiKit.FAINT))
 	_left = UiKit.scroll(UiKit.pad(list, 0, 0, 8, 0))
-	_content.add_child(UiKit.grow(_left, 0.74))
+	_content.add_child(UiKit.grow(_left, 0.88))
 	_content.add_child(UiKit.grow(_detail(s, picked), 1.0))
 	_restore.call_deferred(_left)
 

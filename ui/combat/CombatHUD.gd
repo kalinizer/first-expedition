@@ -4,12 +4,10 @@ class_name CombatHUD extends Control
 const HINT_TOP: float = 48.0           # under the clock; under the boss bar when there is one
 const HINT_TOP_BOSS: float = 82.0
 
-signal flare_armed(on: bool)
 signal settings_requested()
 
 var sim: CombatSimulator
 var view: ArenaView
-var flare_ready: bool = false
 var placing: Dictionary = {}          # the shop item waiting for a place on the ground
 var _title: Label
 var _clock: Label
@@ -76,7 +74,7 @@ func _ready() -> void:
 	_cards.offset_bottom = -12
 	add_child(_cards)
 	_arc = CeArc.new()
-	_flare = UiKit.button("Flare 40", "on", func() -> void: _arm(not flare_ready), "flare")
+	_flare = UiKit.button("Flare 40", "on", _flare_now, "flare")
 	_evac = UiKit.button("Evacuate 80", "", _evacuate, "exit")
 	_shop = UiKit.button("Shop drop", "", _open_shop, "drop")
 	for b: Button in [_flare, _evac]:
@@ -87,7 +85,7 @@ func _ready() -> void:
 	_shop.size_flags_horizontal = Control.SIZE_SHRINK_END
 	_hint_text = UiKit.label("", 15, UiKit.TEXT)
 	_hint = PanelContainer.new()
-	_hint.add_theme_stylebox_override("panel", UiKit.cut(Color(UiKit.SLATE, 0.90), UiKit.LINE, 11.0))
+	_hint.add_theme_stylebox_override("panel", UiKit.box(Color(UiKit.SLATE, 0.90), UiKit.LINE, 0, 11.0, 0))
 	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hint.add_child(_hint_text)
 	_right = UiKit.col([_shop, UiKit.row([UiKit.col([_flare, _evac], 6), _arc], 10)], 6)
@@ -149,9 +147,21 @@ func _focus(u: CombatUnit) -> void:
 		view.look_at_unit(u.uid) if view.has_method("look_at_unit") else view.camera.set("goal_focus", ArenaView.to3(u.pos))
 
 
-func _arm(on: bool) -> void:
-	flare_ready = on
-	flare_armed.emit(on)
+## The button drops the flare where it is needed most: on whoever is panicking, or else in the middle of the squad.
+## A tap on the ground still puts it exactly there.
+func _flare_now() -> void:
+	if GameState.paused:
+		flash_reason("Resume first")
+		return
+	var at: Vector2 = _squad_middle()
+	var worst: float = 0.0
+	for u: CombatUnit in sim.living(0):
+		if u.panic > 0.0 and u.fear >= worst:
+			worst = u.fear
+			at = u.pos
+	var r: Dictionary = GameState.rally_flare(at)
+	if not r["ok"]:
+		flash_reason(r["reason"])
 
 
 func flash_reason(text: String, stay: float = 1.6) -> void:
@@ -267,11 +277,11 @@ func _toggle_pause() -> void:
 
 
 func _build_pause_card() -> Control:
-	var words: String = "No orders while time stands still."
+	var words: String = "No orders while time stands still.\n\nOn each card: the large bar is health, the thin blue one is breath, violet is fear, and the five marks are what is left of the weapon.\n\nAn arrow costs 25 Command, a flare 40, evacuation 80."
 	var text: Label = UiKit.para(words, 14)
-	text.custom_minimum_size.x = 240
+	text.custom_minimum_size.x = 280
 	var card: PanelContainer = UiKit.card(UiKit.col([UiKit.label("Paused", 34, UiKit.TEXT, "title"), text,
-		UiKit.row([UiKit.grow(UiKit.button("Sound", "", func() -> void: settings_requested.emit(), "sound")), UiKit.grow(UiKit.button("Resume", "main", _toggle_pause, "play"))], 8)], 10), Color(UiKit.SLATE, 0.96), UiKit.LINE, 18.0)
+		UiKit.row([UiKit.grow(UiKit.button("Settings and help", "", func() -> void: settings_requested.emit())), UiKit.grow(UiKit.button("Resume", "main", _toggle_pause, "play"))], 8)], 10), Color(UiKit.SLATE, 0.96), UiKit.LINE, 18.0)
 	card.set_anchors_preset(Control.PRESET_CENTER)
 	card.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	card.grow_vertical = Control.GROW_DIRECTION_BOTH
@@ -288,7 +298,7 @@ func _process(_delta: float) -> void:
 	_clock.add_theme_color_override("font_color", UiKit.TEXT if left > 30.0 else UiKit.RED)
 	_title.text = objective(sim)
 	_flare.disabled = sim.ctl.flare_cd > 0.0 or sim.ctl.ce < InterferenceController.FLARE_COST or sim.ctl.evac_called
-	_flare.text = "%d s" % ceili(sim.ctl.flare_cd) if sim.ctl.flare_cd > 0.0 else "Tap ground" if flare_ready else "Flare 40"
+	_flare.text = "%d s" % ceili(sim.ctl.flare_cd) if sim.ctl.flare_cd > 0.0 else "Flare 40"
 	_evac.disabled = sim.ctl.ce < InterferenceController.EVAC_COST or sim.ctl.evac_called
 	_evac.text = "Press again" if Time.get_ticks_msec() < _sure_until and not sim.ctl.evac_called else "Evacuate 80"
 	_shop.disabled = sim.outcome != "" or sim.ctl.evac_called

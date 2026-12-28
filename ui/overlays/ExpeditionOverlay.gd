@@ -142,7 +142,9 @@ func _people(s: GameSession, objections: Dictionary) -> Control:
 		bench.add_theme_constant_override(gap, 6)
 	for h: HeroData in s.heroes:
 		if not _squad.has(h.hero_id):
-			bench.add_child(UiKit.grow(_waiting(h)))
+			var chip: Control = UiKit.grow(_waiting(h))
+			chip.custom_minimum_size.x = 158.0             # one person alone on the bench keeps their name
+			bench.add_child(chip)
 	var strip: ScrollContainer = UiKit.scroll(bench)
 	strip.size_flags_vertical = Control.SIZE_FILL
 	strip.custom_minimum_size.y = 54.0 if bench.get_child_count() <= bench.columns else 72.0      # the next row peeks out

@@ -133,9 +133,9 @@ func _orders(c: VBoxContainer, s: GameSession, h: HeroData) -> void:
 	for m: Meter in [Meter.make("Loyalty", h.loyalty, 100, UiKit.GREEN), Meter.make("Stress", h.stress, 100, UiKit.RED), Meter.make("Composure", h.composure, 100, UiKit.CYAN), Meter.make("Sanity", h.sanity, 100, UiKit.VIOLET),
 		Meter.make("Fatigue", h.fatigue, 100, UiKit.SOFT), Meter.make("Fond of you", h.favorability, 100, UiKit.GOLD)] as Array[Meter]:
 		meters.add_child(m)
+	c.add_child(_stations(h))
 	c.add_child(meters)
 	c.add_child(_care(s, h))
-	c.add_child(_stations(h))
 	c.add_child(_beds(s, h))
 
 
