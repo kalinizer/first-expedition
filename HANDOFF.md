@@ -10,7 +10,10 @@ dead. The design is the owner's own document: `docs/DESIGN_DOCUMENT.md`. Prototy
 3. **No floor work at all.** Floors 1 to 3 stay exactly as they are, as the place to try mechanics. No new floors.
 4. **Sprites and UI come first**, mechanics beside them.
 5. The next build must come with old and new pictures side by side, a playable zip and a short video.
-6. The owner prefers this build over an earlier attempt by another agent. Do not merge from other repositories.
+6. The owner prefers this build over another agent's attempt (`moebius-first-expedition`). A piece of it may be reused if it is clearly better.
+7. Sprites should look like anime: readable faces and eyes, distinct hair, clean lines, cel shading. This wins over the document's art rules.
+   Original designs only, nothing traced from the novel, the webtoon or another artist. The style is shown to the owner on one hero and one
+   enemy before every sprite is redone.
 
 They want direct answers, criticism when it is deserved, tested claims only, and nothing that looks generically AI-made.
 Where you disagree with the document, keep the document's rule and note it in `docs/DEPARTURES.md`.
