@@ -67,13 +67,13 @@ func _forecast(s: GameSession) -> Control:
 			return
 		_commit(), "alert")
 	go.custom_minimum_size.y = 56
-	go.add_theme_font_size_override("font_size", 19)
+	go.add_theme_font_size_override("font_size", 20)
 	c.add_child(go)
 	return c
 
 
 func _half(h: HeroData, word: String, goes: bool) -> Control:
-	var words: VBoxContainer = UiKit.col([UiKit.stars(h.star_rank, 14), UiKit.fit(h.given_name(), 22, UiKit.TEXT, "title"), UiKit.fit(word, 14, UiKit.RED if goes else UiKit.GREEN, "strong")], -3)
+	var words: VBoxContainer = UiKit.col([UiKit.stars(h.star_rank, 14), UiKit.fit(h.given_name(), 24, UiKit.TEXT, "title"), UiKit.fit(word, 15, UiKit.RED if goes else UiKit.GREEN, "strong")], -3)
 	return UiKit.grow(HeroPlate.of(h.visual, h.star_rank, h, Vector2(90, 90), words, goes))
 
 
@@ -83,16 +83,16 @@ func _commit() -> void:
 	var r: Dictionary = GameState.commit_synthesis(host_id, fodder_id)
 	UiKit.clear(_cols)
 	if not r["ok"]:
-		_cols.add_child(UiKit.para(r["reason"], 16, UiKit.RED))
+		_cols.add_child(UiKit.para(r["reason"], 15, UiKit.RED))
 		return
 	Sound.play("synth")
-	var c: VBoxContainer = UiKit.col([UiKit.label("%s is gone." % gone, 38, UiKit.VIOLET, "title"),
+	var c: VBoxContainer = UiKit.col([UiKit.label("%s is gone." % gone, 40, UiKit.VIOLET, "title"),
 		UiKit.para("%s took %d%% of what they were%s." % [kept, roundi(float(r["share"]) * 100.0),
-			", and some of their %s" % SkillFusionGraph.skill_name(r["fragment"]) if r["fragment"] != "" else ""], 16)], 10)
+			", and some of their %s" % SkillFusionGraph.skill_name(r["fragment"]) if r["fragment"] != "" else ""], 15)], 10)
 	if r["note"] == "Ego Fracture":
-		c.add_child(UiKit.para("Ego Fracture. There are two voices now, and only one of them is calm.", 16, UiKit.RED))
+		c.add_child(UiKit.para("Ego Fracture. There are two voices now, and only one of them is calm.", 15, UiKit.RED))
 	elif r["note"] == "Inherited Will":
-		c.add_child(UiKit.para("Inherited Will. %s stands the way they used to." % kept, 16, UiKit.GOLD))
+		c.add_child(UiKit.para("Inherited Will. %s stands the way they used to." % kept, 15, UiKit.GOLD))
 	c.alignment = BoxContainer.ALIGNMENT_CENTER
 	for l: Node in c.get_children():
 		(l as Label).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

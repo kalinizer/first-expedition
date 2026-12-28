@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""12x12 interface icons, drawn as text so they are easy to edit. Needs numpy + Pillow.
+"""Interface icons. The small ones are 12x12, drawn as text so they are easy to edit, and stored twice as large.
+Weapons are shown large beside people, so they are drawn on 24x24 with shapes (FINE). Needs numpy + Pillow.
     python3 tools/gen_icons.py
 """
 import json
@@ -69,6 +70,39 @@ ICONS = {
     "crate": ["............", ".nnnnnnnnnn.", ".ntttttttmn.", ".nnnnnnnnnn.", ".nttttttmtn.", ".ntttttmttn.", ".nttttmtttn.", ".ntttmttttn.", ".nttmtttttn.", ".nnnnnnnnnn.", ".mmmmmmmmmm.", "............"],
 }
 
+# Shapes on a 24 grid, painted in order, hard edges: (colour, [x, y, x, y, ...]) fills, ("l", colour, points, width) lines
+STEEL, LIT, DIM, EDGE = "aebccd", "f1f5fa", "66758b", "2a3342"
+WOOD, WOOD_LIT, WOOD_DIM = "8a5a34", "c08a55", "4b2f1c"
+FINE = {
+    "sword": [(EDGE, [22, 0, 23, 1, 22, 6, 9, 19, 5, 15, 17, 2]), (STEEL, [22, 1, 21, 6, 9, 17, 7, 15, 17, 3]), (LIT, [22, 1, 17, 3, 7, 14, 8, 15]), ("l", DIM, [10, 14, 20, 4], 1),
+        ("l", EDGE, [4, 12, 12, 20], 4), ("l", "d9a441", [4, 12, 12, 20], 2), ("l", "ffe08a", [4, 12, 7, 15], 1), ("l", WOOD_DIM, [2, 22, 7, 17], 3), ("l", WOOD_LIT, [3, 21, 6, 18], 1), (EDGE, [0, 21, 3, 21, 3, 23, 0, 23]), ("d9a441", [1, 21, 2, 21, 2, 22, 1, 22])],
+    "spear": [("l", WOOD_DIM, [1, 22, 16, 7], 3), ("l", WOOD, [1, 22, 16, 7], 1), ("l", "b3324a", [13, 7, 17, 11], 3), ("l", "f2607a", [13, 7, 15, 9], 1),
+        (EDGE, [23, 0, 23, 5, 17, 12, 12, 7, 18, 1]), (STEEL, [22, 1, 22, 5, 17, 10, 14, 7, 18, 2]), (LIT, [22, 1, 18, 2, 14, 7, 15, 8]), ("l", DIM, [16, 8, 21, 3], 1)],
+    "axe": [("l", WOOD_DIM, [3, 22, 17, 3], 4), ("l", WOOD, [3, 22, 17, 3], 2), ("l", WOOD_LIT, [3, 21, 16, 3], 1),
+        (EDGE, [15, 3, 7, 1, 2, 6, 3, 13, 8, 15, 13, 11]), (STEEL, [14, 4, 8, 3, 4, 7, 4, 12, 8, 13, 12, 10]), (LIT, [8, 2, 3, 6, 4, 12, 6, 13, 6, 7]), ("l", DIM, [11, 5, 10, 10], 1), ("l", "d9a441", [14, 4, 12, 10], 1)],
+    "bow": [("l", "cfd8e4", [5, 3, 5, 20], 1), ("l", WOOD_DIM, [5, 1, 12, 3, 17, 8, 17, 15, 12, 20, 5, 22], 4), ("l", WOOD, [5, 1, 12, 3, 17, 8, 17, 15, 12, 20, 5, 22], 2), ("l", WOOD_LIT, [6, 1, 12, 3, 16, 7], 1),
+        ("l", "b3324a", [17, 9, 17, 14], 4), ("l", "f2607a", [16, 9, 16, 12], 1), ("l", "e3c08c", [2, 11, 20, 11], 1), (LIT, [20, 9, 23, 11, 20, 13]), ("l", "f1f5fa", [1, 9, 4, 11], 1), ("l", "aebccd", [1, 13, 4, 11], 1)],
+    "staff": [("l", WOOD_DIM, [3, 22, 15, 8], 4), ("l", WOOD, [3, 22, 15, 8], 2), ("l", WOOD_LIT, [3, 21, 14, 8], 1), ("l", "d9a441", [10, 12, 13, 15], 2),
+        ("l", WOOD_DIM, [12, 9, 11, 3, 14, 1], 3), ("l", WOOD_DIM, [15, 11, 21, 11, 23, 8], 3), ("l", WOOD, [12, 9, 11, 3, 14, 1], 1), ("l", WOOD, [15, 11, 21, 11, 23, 8], 1),
+        ("1b5f86", [17, 1, 22, 4, 20, 9, 15, 8, 14, 4]), ("38bdf8", [17, 2, 20, 4, 19, 8, 16, 7, 15, 4]), ("d9f3ff", [17, 2, 18, 4, 16, 6, 15, 4])],
+    "shield": [(EDGE, [2, 2, 21, 2, 21, 13, 17, 19, 12, 23, 11, 23, 6, 19, 2, 13]), (WOOD, [4, 4, 19, 4, 19, 13, 16, 17, 12, 21, 11, 21, 7, 17, 4, 13]), (WOOD_LIT, [4, 4, 10, 4, 10, 19, 7, 17, 4, 13]),
+        ("l", WOOD_DIM, [7, 4, 7, 16], 1), ("l", WOOD_DIM, [16, 4, 16, 16], 1), (STEEL, [10, 4, 13, 4, 13, 20, 10, 20]), (STEEL, [4, 9, 19, 9, 19, 11, 4, 11]), ("l", LIT, [10, 4, 10, 19], 1), ("l", LIT, [4, 9, 19, 9], 1), ("d9a441", [9, 8, 14, 8, 14, 12, 9, 12]), ("ffe08a", [9, 8, 11, 8, 11, 10, 9, 10])],
+}
+
+
+def fine(shapes):
+    from PIL import ImageDraw
+    im = Image.new("RGBA", (24, 24), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    tint = lambda h: tuple(int(h[k:k + 2], 16) for k in (0, 2, 4)) + (255,)
+    for s in shapes:
+        if s[0] == "l":
+            d.line(s[2], fill=tint(s[1]), width=s[3])
+        else:
+            d.polygon(s[1], fill=tint(s[0]))
+    return np.array(im)
+
+
 if __name__ == "__main__":
     n = len(ICONS)
     img = np.zeros((12, 12 * n, 4), np.uint8)
@@ -78,6 +112,10 @@ if __name__ == "__main__":
             for x, ch in enumerate(r):
                 if PAL[ch]:
                     img[y, i * 12 + x] = [int(PAL[ch][k:k + 2], 16) for k in (0, 2, 4)] + [255]
+    img = img.repeat(2, 0).repeat(2, 1)
+    for i, name in enumerate(ICONS):
+        if name in FINE:
+            img[:, i * 24:i * 24 + 24] = fine(FINE[name])
     Image.fromarray(img).save(OUT / "icons.png")
     json.dump({name: i for i, name in enumerate(ICONS)}, open(OUT / "icons.json", "w"))
     print(n, "icons")
@@ -132,6 +170,8 @@ GLYPHS = {
     "eye": [("l", [2, 12, 7, 6, 17, 6, 22, 12, 17, 18, 7, 18], 1), ("o", 12, 12, 2.6)],
     "chain": [("l", [10, 8, 3, 8, 3, 16, 10, 16], 0), ("l", [14, 8, 21, 8, 21, 16, 14, 16], 0), ("l", [8, 12, 16, 12], 0)],
     # The client's mark: one strip, one twist, one side
+    "gear": [("o", 12, 12, 3), ("l", [10, 2.5, 14, 2.5, 14.8, 5.6, 17.6, 7, 20.4, 5.8, 22, 9, 19.6, 11.2, 19.6, 13, 22, 15.2, 20.4, 18.4, 17.6, 17.2, 14.8, 18.6, 14, 21.5, 10, 21.5, 9.2, 18.6, 6.4, 17.2, 3.6, 18.4, 2, 15.2, 4.4, 13, 4.4, 11.2, 2, 9, 3.6, 5.8, 6.4, 7, 9.2, 5.6], 1)],
+    "hand": [("l", [9, 21, 5, 15, 4, 11.5, 6, 11, 8, 14, 8, 4, 10.5, 4, 10.5, 10, 18, 11.5, 19, 13, 18, 18, 17, 21], 1), ("a", 9.2, 5, 6, 200, 340)],
     "mark": [("l", [2, 12, 6, 6, 10, 9, 14, 15, 18, 18, 22, 12, 18, 6, 14, 9], 0), ("l", [2, 12, 6, 18, 10, 15], 0)],
 }
 

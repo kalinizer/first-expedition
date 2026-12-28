@@ -35,18 +35,18 @@ func _ready() -> void:
 	p.offset_bottom = 1
 	p.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	add_child(p)
-	_result = UiKit.fit(_opening(), 16, UiKit.SOFT)
+	_result = UiKit.fit(_opening(), 15, UiKit.SOFT)
 	_kinds = UiKit.row([], 6)
 	_bar = Control.new()
 	_bar.custom_minimum_size = Vector2(0, 56)
 	_bar.draw.connect(_draw_bar)
 	_strike = UiKit.button("Heat the iron", "main", _press, "flare")
 	_strike.custom_minimum_size = Vector2(176, 64)
-	_strike.add_theme_font_size_override("font_size", 21)
+	_strike.add_theme_font_size_override("font_size", 20)
 	var done: Button = UiKit.sign_button("close", "Close", func() -> void:
 		closed.emit()
 		queue_free())
-	p.add_child(UiKit.col([UiKit.row([UiKit.glyph("anvil", 22, UiKit.CYAN), UiKit.label("Forge", 23, UiKit.TEXT, "title"), _result, UiKit.cost("gold", str(int(Tables.economy("forge_gold")))),
+	p.add_child(UiKit.col([UiKit.row([UiKit.glyph("anvil", 22, UiKit.CYAN), UiKit.label("Forge", 24, UiKit.TEXT, "title"), _result, UiKit.cost("gold", str(int(Tables.economy("forge_gold")))),
 		UiKit.cost("scrap", str(int(Tables.economy("forge_scrap")))), done], 12), _kinds, UiKit.row([UiKit.grow(_bar), _strike], 12)], 8))
 	_made = PanelContainer.new()
 	_made.anchor_left = 0.5
@@ -128,12 +128,12 @@ func _show_weapon(w: Dictionary) -> void:
 	UiKit.clear(_made)
 	var fine: bool = bool(w.get("masterwork", false))
 	_made.add_theme_stylebox_override("panel", UiKit.box(Color(UiKit.SLATE, 0.96), UiKit.GOLD if fine else UiKit.LINE, 2, 14.0))
-	var words: VBoxContainer = UiKit.col([UiKit.label(w["name"], 22, UiKit.GOLD if fine else UiKit.TEXT, "title"),
-		UiKit.label(w.get("mark", "Forged by " + str(w["maker"])), 14, UiKit.SOFT)], 1)
+	var words: VBoxContainer = UiKit.col([UiKit.label(w["name"], 24, UiKit.GOLD if fine else UiKit.TEXT, "title"),
+		UiKit.label(w.get("mark", "Forged by " + str(w["maker"])), 15, UiKit.SOFT)], 1)
 	if fine:
-		words.add_child(UiKit.label("Masterwork, +15%", 14, UiKit.GOLD, "strong"))
+		words.add_child(UiKit.label("Masterwork, +15%", 15, UiKit.GOLD, "strong"))
 	if bool(w.get("blueprint", false)):
-		words.add_child(UiKit.label(RuinEngine.table()["blueprints"][w["kind"]]["text"], 14, UiKit.VIOLET))
+		words.add_child(UiKit.label(RuinEngine.table()["blueprints"][w["kind"]]["text"], 15, UiKit.VIOLET))
 	var line: HBoxContainer = UiKit.row([UiKit.icon(w["kind"], 48), words, _quality(w)], 14)
 	var rack: Array[Dictionary] = GameState.session.citadel.armory
 	var best: HeroData = null                 # whoever would gain the most from it
@@ -154,7 +154,7 @@ func _show_weapon(w: Dictionary) -> void:
 
 ## The number that matters runs up from what an ordinary weapon has.
 func _quality(w: Dictionary) -> Label:
-	var l: Label = UiKit.label("", 34, UiKit.GOLD, "mono")
+	var l: Label = UiKit.label("", 40, UiKit.GOLD, "mono")
 	l.ready.connect(func() -> void: UiKit.count(l, 100.0, float(w["quality"]) * 100.0, func(v: float) -> String: return "%d%%" % roundi(v), 0.6, 0.4))
 	l.text = "%d%%" % roundi(float(w["quality"]) * 100.0)
 	return l

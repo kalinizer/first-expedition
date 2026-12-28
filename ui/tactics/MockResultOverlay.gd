@@ -17,7 +17,7 @@ func _ready() -> void:
 	var goblins: bool = report["side"] == "monsters"
 	var head_line: String = ("You held the floor" if goblins else "It would have worked") if report["won"] else ("They got past you" if goblins else "It would have been a funeral")
 	setup(head_line, 1.0, 1.0, false, "plan")
-	head(UiKit.label("Mock battle, Floor %d, %d s" % [int(report["floor"]), roundi(float(report["seconds"]))], 16, UiKit.FAINT), true)
+	head(UiKit.label("Mock battle, Floor %d, %d s" % [int(report["floor"]), roundi(float(report["seconds"]))], 15, UiKit.FAINT), true)
 	body.add_child(DebriefOverlay.timeline_strip(report["timeline"], float(report["seconds"])))
 	var people: HBoxContainer = UiKit.row([], 6)
 	people.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -27,7 +27,7 @@ func _ready() -> void:
 		UiKit.slide_in(people.get_child(i), Vector2(0, 26), 0.26, 0.12 + 0.09 * i)
 	body.add_child(people)
 	var fell: int = (report["rows"] as Array).filter(func(r: Dictionary) -> bool: return r.get("fell", false)).size()
-	var said: Label = UiKit.para(_lesson(fell), 16, UiKit.GOLD if fell > 0 and not goblins else UiKit.SOFT)
+	var said: Label = UiKit.para(_lesson(fell), 15, UiKit.GOLD if fell > 0 and not goblins else UiKit.SOFT)
 	said.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	var home: Button = UiKit.button("Back to the base", "", func() -> void:
 		GameState.clear_report()

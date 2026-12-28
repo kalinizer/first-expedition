@@ -103,7 +103,7 @@ func refresh() -> void:
 func _card(h: HeroData) -> Control:
 	var tall: float = clampf(get_viewport_rect().size.y * 0.37, 118.0, 230.0)
 	var words: VBoxContainer = UiKit.col([UiKit.row([UiKit.stars(h.star_rank, 17), UiKit.fit(Psyche.mood(h), 15, _mood_color(h), "strong")], 7),
-		UiKit.fit(h.hero_name, 25, UiKit.TEXT, "title"), UiKit.label("%s, level %d of %d" % [h.hero_class, h.level, h.level_cap()], 15, UiKit.SOFT)], -2)
+		UiKit.fit(h.hero_name, 24, UiKit.TEXT, "title"), UiKit.label("%s, level %d of %d" % [h.hero_class, h.level, h.level_cap()], 15, UiKit.SOFT)], -2)
 	var plate: HeroPlate = HeroPlate.make(h, Vector2(0, tall), words)
 	plate.lean = 0.79
 	words.offset_left = 14
@@ -196,14 +196,14 @@ static func _mood_color(h: HeroData) -> Color:
 func _stats(h: HeroData) -> HBoxContainer:
 	var out: HBoxContainer = UiKit.row([], 6)
 	for p: Array in [["Strength", h.strength], ["Dexterity", h.dexterity], ["Intellect", h.intelligence], ["Stamina", h.stamina]]:
-		out.add_child(UiKit.grow(UiKit.figure(p[0], str(roundi(p[1])), 28)))
+		out.add_child(UiKit.grow(UiKit.figure(p[0], str(roundi(p[1])), 30)))
 	return out
 
 
 func _weapon(h: HeroData) -> Control:
 	var maker: String = str(h.weapon["mark"]) if h.weapon.has("mark") else "Made by %s" % h.weapon["maker"] if h.weapon["maker"] != "" else str(h.weapon["history"]) if h.weapon["history"] != "" else "Brought from home"
 	var d: float = h.equipped_weapon_durability
-	var info: VBoxContainer = UiKit.col([UiKit.fit(h.weapon["name"], 18, UiKit.TEXT, "strong"), UiKit.fit(maker, 14, UiKit.FAINT)], -2)
+	var info: VBoxContainer = UiKit.col([UiKit.fit(h.weapon["name"], 17, UiKit.TEXT, "strong"), UiKit.fit(maker, 15, UiKit.FAINT)], -2)
 	return UiKit.col([UiKit.section("Weapon", "%d%%" % roundi(float(h.weapon["quality"]) * 100.0)),
 		UiKit.row([UiKit.icon(h.weapon["kind"], 36), UiKit.grow(info), UiKit.button("Repair", "", func() -> void: action_requested.emit("repair", hero_id), "wrench")], 10),
 		Meter.make("Durability", d, 100, UiKit.RED if d < 25.0 else UiKit.CYAN)], 6)
@@ -223,7 +223,7 @@ func _skills(h: HeroData) -> Control:
 
 
 func _wrapped(text: String, color: Color) -> Label:
-	var l: Label = UiKit.label(text, 14, color)
+	var l: Label = UiKit.label(text, 15, color)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -233,7 +233,7 @@ func _wrapped(text: String, color: Color) -> Label:
 func _fact(icon_id: String, text: String, color: Color) -> HBoxContainer:
 	var i: TextureRect = UiKit.glyph(icon_id, 18, color)
 	i.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	return UiKit.row([i, UiKit.para(text, 14, color.lerp(UiKit.TEXT, 0.35))], 8)
+	return UiKit.row([i, UiKit.para(text, 15, color.lerp(UiKit.TEXT, 0.35))], 8)
 
 
 func _engraving_text(h: HeroData) -> String:
@@ -278,7 +278,7 @@ func _care(s: GameSession, h: HeroData) -> Control:
 		if n < 1:
 			continue
 		var b: Button = UiKit.button("", "", func() -> void: action_requested.emit("item:" + str(p[0]), hero_id))
-		var words: VBoxContainer = UiKit.col([UiKit.label("Calming" if p[0] == "calming_potion" else "Healing", 14, UiKit.TEXT, "strong"), UiKit.label("%d left" % n, 13, UiKit.FAINT)], -4)
+		var words: VBoxContainer = UiKit.col([UiKit.label("Calming" if p[0] == "calming_potion" else "Healing", 15, UiKit.TEXT, "strong"), UiKit.label("%d left" % n, 13, UiKit.FAINT)], -4)
 		words.alignment = BoxContainer.ALIGNMENT_CENTER
 		var face: HBoxContainer = UiKit.row([UiKit.icon(p[1], 24), words], 6)
 		face.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

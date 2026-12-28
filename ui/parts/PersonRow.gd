@@ -8,8 +8,8 @@ static func make(h: HeroData, picked: bool, on_press: Callable, about: String = 
 	var first: HBoxContainer = UiKit.row([UiKit.fit(h.given_name(), 17, UiKit.TEXT, "strong")], 6)
 	if not narrow:
 		first.add_child(UiKit.stars(h.star_rank, 11))
-		first.add_child(UiKit.label("Lv %d" % h.level, 14, UiKit.SOFT, "mono"))
-	var second: HBoxContainer = UiKit.row([UiKit.fit(about if about != "" else h.profession, 14, about_color)], 6)
+		first.add_child(UiKit.label("Lv %d" % h.level, 15, UiKit.SOFT, "mono"))
+	var second: HBoxContainer = UiKit.row([UiKit.fit(about if about != "" else h.profession, 15, about_color)], 6)
 	if not narrow and Wounds.hurt(h):
 		second.add_child(UiKit.glyph("cross", 12, UiKit.RED))
 		second.add_child(UiKit.label(Wounds.left(h), 13, UiKit.RED, "mono"))

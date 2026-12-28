@@ -104,7 +104,7 @@ func _building_row(s: GameSession, id: String, row: Dictionary) -> Button:
 	var up: bool = s.citadel.built(id)
 	var line: HBoxContainer = UiKit.row([UiKit.glyph(SIGNS[id], 22, UiKit.CYAN if picked == id else UiKit.SOFT if up else UiKit.FAINT), UiKit.fit(row["name"], 17, UiKit.TEXT if up else UiKit.FAINT, "strong")], 10)
 	if up and int(row["max_level"]) > 1:
-		line.add_child(UiKit.label(str(s.citadel.level(id)), 18, UiKit.CYAN if picked == id else UiKit.SOFT, "mono"))
+		line.add_child(UiKit.label(str(s.citadel.level(id)), 17, UiKit.CYAN if picked == id else UiKit.SOFT, "mono"))
 	elif not up:
 		line.add_child(UiKit.cost("gold", UiKit.commas(cost), s.citadel.gold >= cost))
 	return UiKit.line_button(line, picked == id, func() -> void:
@@ -130,7 +130,7 @@ func _detail(s: GameSession, id: String) -> Control:
 	var up: bool = s.citadel.built(id)
 	var cost: int = s.citadel.upgrade_cost(id)
 	var c: VBoxContainer = UiKit.col([], 10)
-	c.add_child(UiKit.col([UiKit.para(row["name"], 27, UiKit.TEXT), UiKit.row([_pips(s.citadel.level(id), int(row["max_level"])), UiKit.label("Level %d of %d" % [s.citadel.level(id), int(row["max_level"])] if up else "Not built", 15, UiKit.CYAN if up else UiKit.FAINT, "strong")], 8)], 1))
+	c.add_child(UiKit.col([UiKit.para(row["name"], 30, UiKit.TEXT), UiKit.row([_pips(s.citadel.level(id), int(row["max_level"])), UiKit.label("Level %d of %d" % [s.citadel.level(id), int(row["max_level"])] if up else "Not built", 15, UiKit.CYAN if up else UiKit.FAINT, "strong")], 8)], 1))
 	(c.get_child(0).get_child(0) as Label).add_theme_font_override("font", UiKit.font("title"))
 	c.add_child(UiKit.para(row["text"], 15))
 	if id == "barracks":
@@ -140,7 +140,7 @@ func _detail(s: GameSession, id: String) -> Control:
 	var act: VBoxContainer = UiKit.col([], 7)
 	if up and cost >= 0 and int(row["slots"]) > 0 and id != "barracks":
 		var now: int = roundi(s.citadel.power(id) * 100.0)
-		act.add_child(UiKit.row([UiKit.label("Work speed", 14, UiKit.FAINT), UiKit.label("%d%%" % now, 17, UiKit.TEXT, "mono"), UiKit.glyph("next", 14, UiKit.CYAN), UiKit.label("%d%%" % (now + 25), 17, UiKit.CYAN, "mono")], 7))
+		act.add_child(UiKit.row([UiKit.label("Work speed", 15, UiKit.FAINT), UiKit.label("%d%%" % now, 17, UiKit.TEXT, "mono"), UiKit.glyph("next", 14, UiKit.CYAN), UiKit.label("%d%%" % (now + 25), 17, UiKit.CYAN, "mono")], 7))
 	var line: HBoxContainer = UiKit.row([], 8)
 	if cost >= 0:
 		var buy: Button = UiKit.button("Raise to level %d" % (s.citadel.level(id) + 1) if up else "Build it", "" if up else "main", func() -> void:
@@ -149,7 +149,7 @@ func _detail(s: GameSession, id: String) -> Control:
 		buy.disabled = s.citadel.gold < cost
 		buy.custom_minimum_size.y = 52
 		var price: HBoxContainer = UiKit.cost("gold", UiKit.commas(cost), s.citadel.gold >= cost)
-		act.add_child(UiKit.row([UiKit.label("Costs", 14, UiKit.FAINT), price] + ([UiKit.label("%s short" % UiKit.commas(cost - s.citadel.gold), 14, UiKit.RED)] if s.citadel.gold < cost else []), 7))
+		act.add_child(UiKit.row([UiKit.label("Costs", 15, UiKit.FAINT), price] + ([UiKit.label("%s short" % UiKit.commas(cost - s.citadel.gold), 15, UiKit.RED)] if s.citadel.gold < cost else []), 7))
 		line.add_child(UiKit.grow(buy))
 	if up and ROOMS.has(id):
 		var enter: Button = UiKit.button(ROOMS[id], "main", func() -> void: _enter(id), "door")
@@ -182,27 +182,22 @@ func _posts(s: GameSession, id: String, count: int, narrow: bool = false) -> Con
 	for i: int in count:
 		if i < here.size():
 			var h: HeroData = here[i]
-			var b: Button = UiKit.button("", "", func() -> void:
-				_say(GameState.assign_hero_to_station(h.hero_id, "barracks"))
-				_refresh())
-			b.custom_minimum_size = Vector2(62, 74)
-			b.tooltip_text = "Send %s to rest" % h.given_name()
-			var face: Portrait = Portrait.of(h, 2, true)
 			var tag: Label = UiKit.fit(h.given_name(), 13, UiKit.TEXT, "strong")
 			tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			face.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-			var stack: VBoxContainer = UiKit.col([face, tag], -2)
-			stack.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-			stack.offset_top = 3
-			stack.offset_left = 3
-			stack.offset_right = -3
-			b.add_child(stack)
+			var plate: HeroPlate = HeroPlate.make(h, Vector2(66, 82), tag)
+			tag.offset_left = 2
+			tag.offset_right = -2
+			tag.offset_bottom = -3
+			var b: Button = HeroPlate.pressable(plate, false, func() -> void:
+				_say(GameState.assign_hero_to_station(h.hero_id, "barracks"))
+				_refresh())
+			b.tooltip_text = "Send %s to rest" % h.given_name()
 			line.add_child(b)
 		elif i == here.size():
 			var add: Button = UiKit.tile("plus", "Put someone here" if here.is_empty() else "Add", "on" if _hiring else "", func() -> void:
 				_hiring = not _hiring
-				_refresh(), 62 if not here.is_empty() else 112)
-			add.custom_minimum_size.y = 74 if not here.is_empty() else 54
+				_refresh(), 66 if not here.is_empty() else 124)
+			add.custom_minimum_size.y = 82 if not here.is_empty() else 54
 			line.add_child(add)
 	var out: VBoxContainer = UiKit.col([UiKit.section("Digging" if narrow else "At work", "%d of %d" % [here.size(), count]), line], 7)
 	if _hiring:
@@ -241,8 +236,8 @@ func _site(s: GameSession, site: Dictionary, digging: bool) -> Control:
 	var c: VBoxContainer = UiKit.col([], 7)
 	var view: Control = RuinView.make(site["id"], float(site["progress"]), state == "open")
 	c.add_child(view)
-	c.add_child(UiKit.col([UiKit.fit(site["name"], 20, UiKit.GOLD if state == "open" else UiKit.TEXT, "title"), UiKit.label(TERRACES[int(site["terrace"])], 14, UiKit.FAINT)], -3))
-	c.add_child(UiKit.para(site["text"], 14))
+	c.add_child(UiKit.col([UiKit.fit(site["name"], 20, UiKit.GOLD if state == "open" else UiKit.TEXT, "title"), UiKit.label(TERRACES[int(site["terrace"])], 15, UiKit.FAINT)], -3))
+	c.add_child(UiKit.para(site["text"], 15))
 	var act: VBoxContainer = UiKit.col([], 6)
 	match state:
 		"buried":
@@ -250,15 +245,15 @@ func _site(s: GameSession, site: Dictionary, digging: bool) -> Control:
 				_say(GameState.start_dig(site["id"]))
 				_refresh(), "shovel")
 			go.disabled = s.citadel.gold < int(site["cost"]) or digging
-			act.add_child(UiKit.label("One dig at a time", 14, UiKit.FAINT) if digging else UiKit.cost("gold", UiKit.commas(int(site["cost"])), s.citadel.gold >= int(site["cost"])))
+			act.add_child(UiKit.label("One dig at a time", 15, UiKit.FAINT) if digging else UiKit.cost("gold", UiKit.commas(int(site["cost"])), s.citadel.gold >= int(site["cost"])))
 			act.add_child(go)
 		"digging":
 			c.add_child(Meter.make("Cleared", float(site["progress"]) * 100.0, 100, UiKit.GOLD, "%d%%" % int(float(site["progress"]) * 100.0)))
 			c.add_child(_posts(s, "dig", GameSession.DIG_SLOTS, true))
 		"open":
-			c.add_child(UiKit.para(site["use"], 14, UiKit.GOLD))
+			c.add_child(UiKit.para(site["use"], 15, UiKit.GOLD))
 			if site["id"] == "lost_forge":
-				c.add_child(UiKit.label("%d of %d plates read" % [s.citadel.blueprints.size(), ForgeEngine.NAMES.size()], 14, UiKit.FAINT))
+				c.add_child(UiKit.label("%d of %d plates read" % [s.citadel.blueprints.size(), ForgeEngine.NAMES.size()], 15, UiKit.FAINT))
 			if site["locked"] != "":
 				act.add_child(UiKit.para(site["locked"], 13, UiKit.FAINT))
 			var use: Button = UiKit.button({"bloodline_altar": "Send someone in", "lost_forge": "Clean a plate", "stasis_crypt": "Open a door"}[site["id"]], "main", func() -> void: _use(site["id"]))
@@ -304,7 +299,7 @@ func _rack_row(s: GameSession, i: int) -> Control:
 	if str(w.get("history", "")) != "":
 		about += ". " + str(w["history"])
 	var fine: bool = bool(w.get("masterwork", false)) or w.has("owner")
-	var words: VBoxContainer = UiKit.col([UiKit.fit(w["name"], 18, UiKit.GOLD if fine else UiKit.TEXT, "strong"), UiKit.fit(about, 14, UiKit.FAINT)], -2)
+	var words: VBoxContainer = UiKit.col([UiKit.fit(w["name"], 17, UiKit.GOLD if fine else UiKit.TEXT, "strong"), UiKit.fit(about, 15, UiKit.FAINT)], -2)
 	words.alignment = BoxContainer.ALIGNMENT_CENTER
 	var line: HBoxContainer = UiKit.row([UiKit.icon(w["kind"], 36), UiKit.grow(words),
 		UiKit.label("%d%%" % roundi(float(w["quality"]) * 100.0), 20, UiKit.GOLD, "mono")], 10)

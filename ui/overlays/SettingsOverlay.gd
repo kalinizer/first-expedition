@@ -1,28 +1,65 @@
 class_name SettingsOverlay extends Sheet
-## Volume and mute. Kept outside the save, so they belong to the device and not to the account.
+## Sound and motion on the left, what the hands do on the right. Kept outside the save, so the choices
+## belong to the device and not to the account.
+
+const HOW: Array[Array] = [
+	["In the base", [["hand", "Tap someone to read about them. Hold them, then drop them on a building to give them work."], ["world", "Drag to look around. Pinch to come closer."]]],
+	["In the Tower", [["next", "Hold the ground near your people, then drag to where they should go. It costs Command Energy."], ["flare", "Tap the ground for a flare. They gather there."]]],
+	["What lasts", [["cross", "Wounds take days. The cots make them shorter."], ["skull", "The dead stay dead. Their names go to the Archive."]]],
+]
 
 
 func _ready() -> void:
-	setup("Sound", 0.52, 0.66, true, "sound")
-	body.add_theme_constant_override("separation", 14)
+	setup("Settings", 0.86, 0.90, true, "gear")
+	var left: VBoxContainer = UiKit.col([UiKit.section("Sound")], 8)
 	for row: Array in [["Music", "music"], ["Effects", "effects"]]:
-		body.add_child(_slider(row[0], row[1]))
-	var push: Control = Control.new()
-	push.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	body.add_child(push)
-	var b: Button = UiKit.button(_mute_text(), "", Callable(), "mute")
+		left.add_child(_slider(row[0], row[1]))
+	left.add_child(_switch("All sound", func() -> bool: return not Sound.mute, func() -> void: Sound.set_mute(not Sound.mute), "sound", "mute"))
+	left.add_child(UiKit.pad(UiKit.section("Screen"), 0, 6, 0, 0))
+	left.add_child(_switch("Moving menus", func() -> bool: return UiKit.motion, func() -> void:
+		UiKit.motion = not UiKit.motion
+		_save_motion(), "play", "pause"))
+	var right: VBoxContainer = UiKit.col([], 8)
+	for part: Array in HOW:
+		right.add_child(UiKit.pad(UiKit.section(part[0]), 0, 4 if right.get_child_count() > 0 else 0, 0, 0))
+		for line: Array in part[1]:
+			var g: TextureRect = UiKit.glyph(line[0], 18, UiKit.CYAN)
+			g.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+			right.add_child(UiKit.row([g, UiKit.para(line[1], 15, UiKit.TEXT)], 10))
+	var cols: HBoxContainer = UiKit.row([UiKit.grow(UiKit.scroll(UiKit.pad(left, 0, 0, 4, 0)), 0.62), UiKit.hairline(true), UiKit.grow(UiKit.scroll(UiKit.pad(right, 0, 0, 8, 0)))], 18)
+	cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body.add_child(cols)
+
+
+## A name, and a button that says what it is now.
+func _switch(text: String, now: Callable, flip: Callable, sign_on: String, sign_off: String) -> Control:
+	var b: Button = UiKit.button("", "", Callable(), sign_on)
+	b.custom_minimum_size.x = 84
+	var show_it: Callable = func() -> void:
+		b.text = "On" if now.call() else "Off"
+		b.icon = UiKit.glyph_texture(sign_on if now.call() else sign_off)
 	b.pressed.connect(func() -> void:
-		Sound.set_mute(not Sound.mute)
-		b.text = _mute_text())
-	body.add_child(b)
+		flip.call()
+		show_it.call())
+	show_it.call()
+	return UiKit.row([UiKit.fit(text, 17, UiKit.TEXT, "strong"), b], 12)
 
 
-static func _mute_text() -> String:
-	return "Sound is off. Turn it on" if Sound.mute else "Turn all sound off"
+## Whether menus slide and fade, from the same file as the volumes.
+static func load_motion() -> void:
+	var c: ConfigFile = ConfigFile.new()
+	if c.load(Sound.settings_path) == OK and c.has_section_key("client", "motion"):
+		UiKit.motion = bool(c.get_value("client", "motion"))
 
+
+static func _save_motion() -> void:
+	var c: ConfigFile = ConfigFile.new()
+	c.load(Sound.settings_path)
+	c.set_value("client", "motion", UiKit.motion)
+	c.save(Sound.settings_path)
 
 func _slider(text: String, which: String) -> Control:
-	var number: Label = UiKit.label("", 20, UiKit.TEXT, "mono")
+	var number: Label = UiKit.label("", 17, UiKit.TEXT, "mono")
 	number.custom_minimum_size.x = 44
 	number.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	var name_label: Label = UiKit.label(text, 17, UiKit.TEXT, "strong")

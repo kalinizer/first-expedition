@@ -6,7 +6,7 @@ var _said: Label
 
 func _ready() -> void:
 	setup("Workshop", "flask", 0.5)
-	_said = UiKit.para("", 14, UiKit.GOLD)
+	_said = UiKit.para("", 15, UiKit.GOLD)
 	foot.add_child(_said)
 	_refresh()
 
@@ -28,8 +28,8 @@ func _refresh() -> void:
 			price.add_child(UiKit.cost("scrap", str(int(i["scrap"])), GameState.session.citadel.scrap >= int(i["scrap"])))
 		if i["makes"] == "stock":
 			price.add_child(UiKit.label("%d in stock" % int(i["count"]), 15, UiKit.CYAN if int(i["count"]) > 0 else UiKit.FAINT))
-		body.add_child(UiKit.pad(UiKit.row([UiKit.icon(i["icon"], 42), UiKit.grow(UiKit.col([UiKit.label(i["name"], 19, UiKit.TEXT, "title"),
-			UiKit.para(i["text"], 14), price], 2)), make], 13), 0, 2, 0, 6))
+		body.add_child(UiKit.pad(UiKit.row([UiKit.icon(i["icon"], 42), UiKit.grow(UiKit.col([UiKit.label(i["name"], 20, UiKit.TEXT, "title"),
+			UiKit.para(i["text"], 15), price], 2)), make], 13), 0, 2, 0, 6))
 	if _said.text == "":
 		for i: Dictionary in GameState.session.workshop_catalog():
 			if i["maker"] == "":

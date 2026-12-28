@@ -46,7 +46,7 @@ func _ring() -> Control:
 	var go: Button = UiKit.button("Begin", "main", _fight, "duel")
 	go.disabled = a == null or b == null
 	go.custom_minimum_size.y = 60
-	go.add_theme_font_size_override("font_size", 21)
+	go.add_theme_font_size_override("font_size", 20)
 	if a == null or b == null:
 		c.alignment = BoxContainer.ALIGNMENT_CENTER
 		c.add_child(UiKit.para("Any two people, no quarrel needed. Both learn from it, a feud ends in it, and whatever they have been hiding shows.", 17))
@@ -55,7 +55,7 @@ func _ring() -> Control:
 		facing.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		c.add_child(facing)
 		if s.bonds.feuding(left_id, right_id):
-			c.add_child(UiKit.para("They have been waiting for this. Whoever wins, it ends here.", 14, UiKit.VIOLET))
+			c.add_child(UiKit.para("They have been waiting for this. Whoever wins, it ends here.", 15, UiKit.VIOLET))
 	if _said != "":
 		c.add_child(UiKit.para(_said, 15, UiKit.RED))
 	return UiKit.col([c, go], 9)
@@ -80,8 +80,8 @@ func _fight() -> void:
 	var won: HeroData = GameState.session.hero(r["winner"])
 	var lost: HeroData = b if won == a else a
 	UiKit.clear(_cols)
-	var c: VBoxContainer = UiKit.col([UiKit.label("%s wins" % won.given_name(), 38, UiKit.GOLD, "title"),
-		UiKit.para("%s got up, and took the hand." % lost.given_name(), 16), UiKit.label("+%d experience each" % int(r["xp"]), 15, UiKit.GREEN, "strong")], 8)
+	var c: VBoxContainer = UiKit.col([UiKit.label("%s wins" % won.given_name(), 40, UiKit.GOLD, "title"),
+		UiKit.para("%s got up, and took the hand." % lost.given_name(), 15), UiKit.label("+%d experience each" % int(r["xp"]), 15, UiKit.GREEN, "strong")], 8)
 	for id: String in r["revealed"]:
 		var h: HeroData = GameState.session.hero(id)
 		c.add_child(UiKit.row([UiKit.glyph("eye", 20, UiKit.CYAN), UiKit.para("%s: %s" % [h.given_name(), HeroDossierPanel.potential(h)], 15, UiKit.CYAN)], 8))

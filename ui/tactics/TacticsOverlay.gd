@@ -148,7 +148,7 @@ func _refresh() -> void:
 	wipe.disabled = no_path
 	_side.add_child(UiKit.row([UiKit.grow(wait), UiKit.grow(wipe)], 5))
 	var now: String = _shared_aggro(g["heroes"])
-	_side.add_child(UiKit.fit("They %s" % AGGRO_TEXT[now] if now != "" else "They choose their own targets", 14, UiKit.SOFT))
+	_side.add_child(UiKit.fit("They %s" % AGGRO_TEXT[now] if now != "" else "They choose their own targets", 15, UiKit.SOFT))
 	var grid: GridContainer = GridContainer.new()
 	grid.columns = 3
 	grid.add_theme_constant_override("h_separation", 5)
@@ -182,7 +182,7 @@ func _choose_side() -> void:
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var note: Label = UiKit.para("The same people against the same floor, on the table. Nobody is hurt and nothing is won, but a careful leader likes to be asked. It takes an hour.", 15)
 	note.custom_minimum_size.x = 400
-	var card: PanelContainer = UiKit.card(UiKit.col([UiKit.label("Mock battle", 22, UiKit.TEXT, "title"), note,
+	var card: PanelContainer = UiKit.card(UiKit.col([UiKit.label("Mock battle", 24, UiKit.TEXT, "title"), note,
 		UiKit.row([UiKit.grow(UiKit.button("Lead your people", "main", _go_mock.bind("heroes"), "person")), UiKit.grow(UiKit.button("Lead the monsters", "danger", _go_mock.bind("monsters"), "skull"))], 8),
 		UiKit.button("Back to the plan", "", func() -> void:
 			_chooser.queue_free()

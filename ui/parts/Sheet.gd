@@ -40,7 +40,7 @@ func setup(title: String, width: float = 1.0, height: float = 1.0, can_close: bo
 	title_row = UiKit.row([], 12)
 	if sign != "":
 		title_row.add_child(UiKit.glyph(sign, 22, UiKit.CYAN))
-	title_row.add_child(UiKit.label(title, 23, UiKit.TEXT, "title"))
+	title_row.add_child(UiKit.label(title, 24, UiKit.TEXT, "title"))
 	title_row.add_child(UiKit.spacer())
 	title_row.custom_minimum_size.y = UiKit.TOUCH if can_close else 38.0
 	if can_close:

@@ -12,6 +12,7 @@ signal changed()
 const COLORS: Array[Color] = [Color("38bdf8"), Color("fbbf24"), Color("34d399"), Color("a78bfa"), Color("e6ebf2")]
 const GRAB: float = 27.0             # how far from a token or a line's end a finger may land
 const MAX_POINTS: int = 7
+const FACE: Vector2 = Vector2(27, 27)
 
 enum Doing { NOTHING, PATH, LASSO }
 
@@ -26,6 +27,7 @@ var _doing: Doing = Doing.NOTHING
 var _trace: PackedVector2Array = []  # screen points of the drag
 var _line: Array[Vector2] = []       # field points of the path being drawn
 var _pulse: float = 0.0
+var _faces: Dictionary = {}           # hero id -> the small picture that stands for them
 
 
 func _ready() -> void:
@@ -36,7 +38,23 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_pulse += delta
+	_place_faces()
 	queue_redraw()
+
+
+## Everybody on the table is their own face. The lines are drawn underneath.
+func _place_faces() -> void:
+	for id: String in seats:
+		if not _faces.has(id):
+			var h: HeroData = GameState.session.hero(id) if GameState.session != null else null
+			if h == null:
+				continue
+			_faces[id] = HeroPlate.face(h, FACE)
+			add_child(_faces[id])
+		var f: HeroPlate = _faces[id]
+		f.position = (to_screen(seats[id]) - FACE / 2.0).round()
+		f.size = FACE
+		f.modulate = Color.WHITE if group_of(id) == picked else Color(0.62, 0.66, 0.74)
 
 
 # ------------------------------------------------------------------ groups and plan
@@ -368,27 +386,16 @@ func _draw_route(i: int) -> void:
 		draw_colored_polygon(PackedVector2Array([tip + d * 10.0, tip - d * 6.0 + d.orthogonal() * 9.0, tip - d * 6.0 - d.orthogonal() * 9.0]), c)
 
 
-## Two letters, chosen so that no two people on the table share them.
-func short_name(id: String) -> String:
-	var n: String = names[id]
-	for i: int in range(1, n.length()):
-		var two: String = n[0] + n[i]
-		var free: bool = true
-		for o: String in names:
-			free = free and (o == id or str(names[o]).left(1) != n[0] or (names[o] as String).find(n[i]) < 0)
-		if free:
-			return two
-	return n.left(2)
-
-
 func _draw_token(id: String) -> void:
 	var i: int = group_of(id)
 	var c: Color = COLORS[i % COLORS.size()]
 	var p: Vector2 = to_screen(seats[id])
 	var on: bool = i == picked
+	var r: Rect2 = Rect2((p - FACE / 2.0).round(), FACE)
 	if on:
-		draw_arc(p, 15.0 + sin(_pulse * 4.0), 0, TAU, 28, Color(c, 0.8), 2.0, true)
-	draw_circle(p, 11.0, c if on else Color(c, 0.62))
-	draw_string(UiKit.font("title"), p + Vector2(-11, 5.5), short_name(id), HORIZONTAL_ALIGNMENT_CENTER, 22, 15, UiKit.SLATE)
-	if id == leader:
-		draw_texture_rect(UiKit.icon_texture("crown"), Rect2(p + Vector2(-7, -24), Vector2(14, 14)), false)
+		draw_rect(r.grow(4.0 + sin(_pulse * 4.0) * 0.8), Color(c, 0.35), false, 1.5)
+	draw_rect(r.grow(2.0), c if on else Color(c, 0.55))
+	if not _faces.has(id):
+		draw_string(UiKit.font("title"), p + Vector2(-12, 5.5), str(names[id]).left(2), HORIZONTAL_ALIGNMENT_CENTER, 24, 15, UiKit.SLATE)
+	if id == leader:                     # beside them, clear of whoever stands behind
+		draw_texture_rect(UiKit.icon_texture("crown"), Rect2(r.position + Vector2(-20, 6), Vector2(14, 14)), false)

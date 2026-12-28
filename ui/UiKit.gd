@@ -98,7 +98,7 @@ static func theme() -> Theme:
 	t.set_color("font_pressed_color", "Button", CYAN)
 	t.set_color("font_disabled_color", "Button", Color("5d6a7e"))
 	t.set_font("font", "Button", font("strong"))
-	t.set_font_size("font_size", "Button", 16)
+	t.set_font_size("font_size", "Button", 15)
 	t.set_stylebox("normal", "LineEdit", box(SLATE))
 	t.set_stylebox("focus", "LineEdit", box(SLATE, CYAN))
 	t.set_font("font", "LineEdit", font("label"))
@@ -116,7 +116,7 @@ static func theme() -> Theme:
 	return t
 
 
-static func label(text: String, size: int = 16, color: Color = TEXT, which: String = "label") -> Label:
+static func label(text: String, size: int = 15, color: Color = TEXT, which: String = "label") -> Label:
 	var l: Label = Label.new()
 	l.text = text
 	l.add_theme_font_override("font", font(which))
@@ -127,7 +127,7 @@ static func label(text: String, size: int = 16, color: Color = TEXT, which: Stri
 
 
 ## A one-line label that gives way instead of pushing its neighbours out: long names end in dots.
-static func fit(text: String, size: int = 16, color: Color = TEXT, which: String = "label") -> Label:
+static func fit(text: String, size: int = 15, color: Color = TEXT, which: String = "label") -> Label:
 	var l: Label = label(text, size, color, which)
 	l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -148,7 +148,7 @@ static func face_line(b: Button, face: Control, text: Control) -> Button:
 	return b
 
 
-static func para(text: String, size: int = 14, color: Color = SOFT) -> Label:
+static func para(text: String, size: int = 15, color: Color = SOFT) -> Label:
 	var l: Label = label(text, size, color, "body")
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -288,9 +288,9 @@ static func section(title: String, right: String = "", color: Color = SOFT) -> C
 	rule.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	rule.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var line: HBoxContainer = row([label(title, 14, color, "strong"), rule], 9)
+	var line: HBoxContainer = row([label(title, 15, color, "strong"), rule], 9)
 	if right != "":
-		line.add_child(label(right, 14, FAINT, "mono"))
+		line.add_child(label(right, 15, FAINT, "mono"))
 	return line
 
 
@@ -305,7 +305,7 @@ static func hairline(upright: bool = false) -> ColorRect:
 
 ## A name over its number: how every quantity is written.
 static func figure(name_of: String, amount: String, size: int = 20, color: Color = TEXT) -> VBoxContainer:
-	return col([label(name_of, 12, FAINT), label(amount, size, color, "mono")], -3)
+	return col([label(name_of, 13, FAINT), label(amount, size, color, "mono")], -3)
 
 
 static func pad(child: Control, left: float, top: float = 0.0, right: float = -1.0, bottom: float = -1.0) -> MarginContainer:
@@ -388,11 +388,13 @@ static func _picture(texture: Texture2D, size: float) -> TextureRect:
 	return t
 
 
-## Twelve drawn pixels need a whole number of screen pixels each, or some come out fatter than others.
+## Drawn pixels need a whole number of screen pixels each, or some come out fatter than others. Small signs
+## are twelve across, and the large ones have twenty four.
 static func whole(size: float) -> float:
 	var tree: SceneTree = Engine.get_main_loop() as SceneTree
 	var k: float = tree.root.content_scale_factor if tree != null else 1.0
-	return maxf(1.0, roundf(size * k / 12.0)) * 12.0 / k
+	var across: float = 12.0 if size * k < 40.0 else 24.0
+	return maxf(1.0, roundf(size * k / across)) * across / k
 
 
 static func icon_texture(id: String) -> AtlasTexture:
@@ -401,7 +403,7 @@ static func icon_texture(id: String) -> AtlasTexture:
 	if not _icon_cache.has(id):
 		var a: AtlasTexture = AtlasTexture.new()
 		a.atlas = load("res://assets/icons.png")
-		a.region = Rect2(int(_icon_index[id]) * 12, 0, 12, 12)
+		a.region = Rect2(int(_icon_index[id]) * 24, 0, 24, 24)
 		_icon_cache[id] = a
 	return _icon_cache[id]
 
@@ -467,7 +469,7 @@ static func scroll(child: Control) -> ScrollContainer:
 
 
 static func cost(icon_id: String, amount: String, enough: bool = true) -> HBoxContainer:
-	return row([icon(icon_id, 16), label(amount, 14, TEXT if enough else RED, "mono")], 5)
+	return row([icon(icon_id, 16), label(amount, 15, TEXT if enough else RED, "mono")], 5)
 
 
 static func commas(n: int) -> String:

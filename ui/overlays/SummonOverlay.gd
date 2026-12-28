@@ -41,11 +41,11 @@ func _refresh() -> void:
 		var gems: bool = row["currency"] == "gems"
 		var why: String = s.can_summon(b)
 		var go: Button = _pull_button("Summon", b)
-		var part: VBoxContainer = UiKit.col([UiKit.label(row["title"], 19, UiKit.GOLD if gems else UiKit.TEXT, "title"), _odds(Tables.table("banners")["rates"][s.difficulty][b]), go], 7)
+		var part: VBoxContainer = UiKit.col([UiKit.label(row["title"], 20, UiKit.GOLD if gems else UiKit.TEXT, "title"), _odds(Tables.table("banners")["rates"][s.difficulty][b]), go], 7)
 		if why != "":
-			part.add_child(UiKit.para(why, 14, UiKit.FAINT))
+			part.add_child(UiKit.para(why, 15, UiKit.FAINT))
 		body.add_child(UiKit.pad(part, 0, 2, 0, 10))
-	foot.add_child(UiKit.para("%d summoned so far. No two alike, and none returned." % int(s.cursors.get("HERO", 0)), 14, UiKit.FAINT))
+	foot.add_child(UiKit.para("%d summoned so far. No two alike, and none returned." % int(s.cursors.get("HERO", 0)), 15, UiKit.FAINT))
 
 
 func _pull_button(text: String, banner: String) -> Button:
@@ -57,7 +57,7 @@ func _pull_button(text: String, banner: String) -> Button:
 	b.custom_minimum_size = Vector2(150, 54)
 	b.disabled = not can
 	var ink: Color = Color("5d6a7e") if not can else UiKit.GOLD.lightened(0.3) if gems else UiKit.SLATE
-	var line: HBoxContainer = UiKit.row([UiKit.label(text, 19, ink, "title"), UiKit.spacer(), UiKit.icon("gem" if gems else "gold", 16), UiKit.label(UiKit.commas(s.summon_cost(banner)), 18, ink, "mono")], 6)
+	var line: HBoxContainer = UiKit.row([UiKit.label(text, 20, ink, "title"), UiKit.spacer(), UiKit.icon("gem" if gems else "gold", 16), UiKit.label(UiKit.commas(s.summon_cost(banner)), 17, ink, "mono")], 6)
 	line.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	line.offset_left = 14
 	line.offset_right = -14
@@ -161,22 +161,22 @@ func _identity(h: HeroData) -> Control:
 	var s: GameSession = GameState.session
 	var w: DimensionData = s.world_of(h)
 	var tint: Color = UiKit.rank_color(h.star_rank)
-	var name_part: VBoxContainer = UiKit.col([UiKit.stars(h.star_rank, 26), UiKit.para(h.hero_name, 26, UiKit.TEXT)], 0)
+	var name_part: VBoxContainer = UiKit.col([UiKit.stars(h.star_rank, 26), UiKit.para(h.hero_name, 24, UiKit.TEXT)], 0)
 	(name_part.get_child(1) as Label).add_theme_font_override("font", UiKit.font("title"))
 	(name_part.get_child(1) as Label).add_theme_constant_override("line_spacing", -4)
 	var tall: float = clampf(get_viewport_rect().size.y - 40.0, 280.0, 470.0)
 	var plate: HeroPlate = HeroPlate.make(h, Vector2(clampf(tall * 0.56, 160.0, 250.0), tall), name_part)
 	var facts: VBoxContainer = UiKit.col([
 		UiKit.row([UiKit.glyph("world", 16, UiKit.CYAN), UiKit.fit("%s, Dimension %d" % [w.world_name, w.dimension_id], 15, UiKit.CYAN, "strong")], 6),
-		UiKit.fit(h.profession, 21, UiKit.TEXT, "title"),
-		UiKit.para(h.bio, 14)], 5)
+		UiKit.fit(h.profession, 20, UiKit.TEXT, "title"),
+		UiKit.para(h.bio, 15)], 5)
 	if h.taste_known:
-		facts.add_child(UiKit.para("%s. %s" % [h.taste, GiftEngine.table()["taste_lines"][h.taste]], 14, UiKit.GOLD))
+		facts.add_child(UiKit.para("%s. %s" % [h.taste, GiftEngine.table()["taste_lines"][h.taste]], 15, UiKit.GOLD))
 	facts.add_child(UiKit.section("Brought"))
-	facts.add_child(UiKit.row([UiKit.icon(h.weapon["kind"], 30), UiKit.fit(h.weapon["name"], 16, UiKit.TEXT, "strong")], 9))
+	facts.add_child(UiKit.row([UiKit.icon(h.weapon["kind"], 30), UiKit.fit(h.weapon["name"], 15, UiKit.TEXT, "strong")], 9))
 	var marks: HBoxContainer = UiKit.row([], 4)
 	for p: Array in [["STR", h.strength], ["DEX", h.dexterity], ["INT", h.intelligence], ["STA", h.stamina]]:
-		marks.add_child(UiKit.grow(UiKit.figure(p[0], str(roundi(p[1])), 22)))
+		marks.add_child(UiKit.grow(UiKit.figure(p[0], str(roundi(p[1])), 24)))
 	facts.add_child(marks)
 	var act: VBoxContainer = UiKit.col([], 6)
 	if _banner != "":

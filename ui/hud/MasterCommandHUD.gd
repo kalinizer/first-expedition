@@ -19,6 +19,9 @@ var _goal_card: Control
 var _tower_note: Label
 var _lines: Array[String] = []     # what the fairy still has to say, a sentence or two at a time
 var _archive: Button
+var _people: Button
+var _hurt: Control                  # how many are hurt, on the corner of People
+var _left_tiles: HBoxContainer
 var _build: Button
 var _tower: Button
 var _plaza: Button
@@ -71,7 +74,7 @@ func _top_bar() -> void:
 	_place_card = UiKit.row([UiKit.glyph("rank", 18, UiKit.GOLD), _place], 4)
 	var hard: Color = {"Hardcore": UiKit.GOLD, "Unmeasurable": UiKit.RED}.get(GameState.session.difficulty if GameState.session != null else "", UiKit.FAINT)
 	_seal = UiKit.row([UiKit.label("%s #%04d" % [Tables.word("settlement"), int(GameState.session.home["dimension"]) if GameState.session != null else 0], 17, UiKit.TEXT, "title"),
-		UiKit.label(_rank(), 14, hard)], 7)
+		UiKit.label(_rank(), 15, hard)], 7)
 	bar.add_child(UiKit.row([_seal, _day, UiKit.spacer(),
 		UiKit.row([UiKit.icon("gold", 16), _gold], 5), UiKit.row([UiKit.icon("gem", 16), _gems], 5),
 		UiKit.row([UiKit.icon("ration", 16), _food], 5), UiKit.row([UiKit.icon("scrap", 16), _scrap], 5),
@@ -128,17 +131,27 @@ func _left_dock() -> void:
 	_fairy.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_fairy_card = _caption(_fairy, 330, 46)
 	_fairy_card.position = Vector2(58, 49)
-	_goal = UiKit.label("", 16, UiKit.TEXT, "strong")
+	_goal = UiKit.label("", 15, UiKit.TEXT, "strong")
 	_goal_card = _caption(UiKit.row([UiKit.glyph("next", 14, UiKit.CYAN), _goal], 5), 270, 28)
 	_goal_card.position = Vector2(58, 58)
 	move_child(_orb, -1)
 	_archive = UiKit.tile("archive", "Archive", "", func() -> void: open_requested.emit("archive"), 62, true)
-	_archive.anchor_top = 1.0
-	_archive.anchor_bottom = 1.0
-	_archive.offset_left = 12
-	_archive.offset_top = -64
-	_archive.offset_bottom = -12
-	add_child(_archive)
+	_people = UiKit.tile("person", "People", "", func() -> void: open_requested.emit("people"), 62, true)
+	_hurt = PanelContainer.new()
+	_hurt.add_theme_stylebox_override("panel", UiKit.box(Color("a3183a"), Color(0, 0, 0, 0), 0, 5.0, 0))
+	_hurt.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hurt.add_child(UiKit.label("", 13, Color.WHITE, "mono"))
+	_hurt.anchor_left = 1.0
+	_hurt.anchor_right = 1.0
+	_hurt.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_people.add_child(_hurt)
+	_left_tiles = UiKit.row([_people, _archive], 8)
+	_left_tiles.anchor_top = 1.0
+	_left_tiles.anchor_bottom = 1.0
+	_left_tiles.offset_left = 12
+	_left_tiles.offset_bottom = -12
+	_left_tiles.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	add_child(_left_tiles)
 
 
 func _caption(words: Control, wide: float, tall: float) -> Control:
@@ -162,8 +175,8 @@ func _caption(words: Control, wide: float, tall: float) -> Control:
 func _thumb_cluster() -> void:
 	_tower = UiKit.button("", "main", func() -> void: open_requested.emit("expedition"))
 	_tower.custom_minimum_size = Vector2(214, 64)
-	_tower_note = UiKit.label("", 14, Color(UiKit.SLATE, 0.8), "strong")
-	var words: VBoxContainer = UiKit.col([UiKit.label("Tower Expedition", 21, UiKit.SLATE, "title"), _tower_note], -4)
+	_tower_note = UiKit.label("", 15, Color(UiKit.SLATE, 0.8), "strong")
+	var words: VBoxContainer = UiKit.col([UiKit.label("Tower Expedition", 20, UiKit.SLATE, "title"), _tower_note], -4)
 	words.alignment = BoxContainer.ALIGNMENT_CENTER
 	var face: HBoxContainer = UiKit.row([UiKit.glyph("tower", 36, UiKit.SLATE), words], 9)
 	face.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -216,7 +229,12 @@ func refresh() -> void:
 	_tower.visible = started or not s.heroes.is_empty()
 	_build.visible = started
 	_dawn.visible = started
-	_archive.visible = started and not _aside
+	_archive.visible = started
+	_people.visible = not s.heroes.is_empty()
+	_left_tiles.visible = not _aside
+	var hurt: int = s.heroes.filter(Wounds.hurt).size()
+	_hurt.visible = hurt > 0
+	(_hurt.get_child(0) as Label).text = str(hurt)
 	_place_card.visible = Onboarding.revealed(s, "ranking")
 	if _place_card.visible:
 		for row: Dictionary in s.rankings():

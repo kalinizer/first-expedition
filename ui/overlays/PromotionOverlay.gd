@@ -38,7 +38,7 @@ func _list() -> void:
 	var people: Array[HeroData] = s.heroes.duplicate()
 	people.sort_custom(func(a: HeroData, b: HeroData) -> bool: return int(PromotionEngine.problem(a, s.citadel.stones) == "") * 100 + a.level > int(PromotionEngine.problem(b, s.citadel.stones) == "") * 100 + b.level)
 	if people.is_empty():
-		_cols.add_child(UiKit.para("There is nobody to send in.", 16, UiKit.FAINT))
+		_cols.add_child(UiKit.para("There is nobody to send in.", 15, UiKit.FAINT))
 		return
 	if s.hero(preselected) == null:
 		preselected = people[0].hero_id
@@ -57,7 +57,7 @@ func _chosen(s: GameSession, h: HeroData) -> Control:
 	var why: String = PromotionEngine.problem(h, s.citadel.stones)
 	var need: int = int(Tables.economy("promotion_stones"))
 	var rise: HBoxContainer = UiKit.row([UiKit.stars(h.star_rank, 20), UiKit.glyph("next", 18, UiKit.SOFT), UiKit.stars(h.star_rank + 1, 20)], 8)
-	var plate: HeroPlate = HeroPlate.make(h, Vector2(0, 120), UiKit.col([rise, UiKit.fit(h.hero_name, 26, UiKit.TEXT, "title")], -2))
+	var plate: HeroPlate = HeroPlate.make(h, Vector2(0, 120), UiKit.col([rise, UiKit.fit(h.hero_name, 24, UiKit.TEXT, "title")], -2))
 	plate.lean = 0.74
 	plate.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var go: Button = UiKit.button("Send in" if _armed != h.hero_id else "Press again. They may not come back", "danger", func() -> void:
@@ -70,10 +70,10 @@ func _chosen(s: GameSession, h: HeroData) -> Control:
 			watch(r["trial"]), "door")
 	go.disabled = why != "" or s.busy() != ""
 	go.custom_minimum_size.y = 58
-	go.add_theme_font_size_override("font_size", 19)
-	return UiKit.col([plate, UiKit.para(why if why != "" else "%s: \"%s\"" % [Tables.word("fairy"), PromotionEngine.counsel(h)], 16, UiKit.SOFT if why != "" else UiKit.CYAN),
+	go.add_theme_font_size_override("font_size", 20)
+	return UiKit.col([plate, UiKit.para(why if why != "" else "%s: \"%s\"" % [Tables.word("fairy"), PromotionEngine.counsel(h)], 15, UiKit.SOFT if why != "" else UiKit.CYAN),
 		UiKit.para("They go in alone. They come back with one more star, or the room is empty.", 15),
-		UiKit.row([UiKit.label("Costs, either way", 14, UiKit.FAINT), UiKit.cost("stone", "%d of your %d" % [need, s.citadel.stones], s.citadel.stones >= need)], 8), go], 8)
+		UiKit.row([UiKit.label("Costs, either way", 15, UiKit.FAINT), UiKit.cost("stone", "%d of your %d" % [need, s.citadel.stones], s.citadel.stones >= need)], 8), go], 8)
 
 
 func watch(t: Dictionary) -> void:
@@ -89,7 +89,7 @@ func watch(t: Dictionary) -> void:
 	panel.add_theme_stylebox_override("panel", UiKit.box(Color("07090d"), Color("07090d"), 0, 26.0))
 	_elapsed = UiKit.label("00:00", 20, UiKit.FAINT, "term")
 	title_row.add_child(_elapsed)
-	body.add_child(UiKit.label("[ CAMERA SIGNAL BLOCKED ]", 26, UiKit.RED, "term"))
+	body.add_child(UiKit.label("[ CAMERA SIGNAL BLOCKED ]", 24, UiKit.RED, "term"))
 	_bpm = UiKit.label("88", 54, UiKit.GREEN, "mono")
 	_ecg = EcgTrace.make(UiKit.GREEN)
 	_ecg.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -100,7 +100,7 @@ func watch(t: Dictionary) -> void:
 	_log = UiKit.col([], 6)
 	_log.alignment = BoxContainer.ALIGNMENT_END
 	_log.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	var left: VBoxContainer = UiKit.col([UiKit.row([_bpm, UiKit.label("beats a minute", 16, UiKit.FAINT)], 8), _ecg, UiKit.label("Mana density", 15, UiKit.FAINT), _mana], 6)
+	var left: VBoxContainer = UiKit.col([UiKit.row([_bpm, UiKit.label("beats a minute", 15, UiKit.FAINT)], 8), _ecg, UiKit.label("Mana density", 15, UiKit.FAINT), _mana], 6)
 	var cols: HBoxContainer = UiKit.row([UiKit.grow(left, 1.3), UiKit.grow(_log)], 28)
 	cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.add_child(cols)
@@ -130,7 +130,7 @@ func _process(delta: float) -> void:
 		_mana.strength = 0.3 + float(b["mana"])
 		if not _said.has(b["text"]):
 			_said.append(b["text"])
-			_log.add_child(UiKit.para(b["text"], 16, UiKit.SOFT))
+			_log.add_child(UiKit.para(b["text"], 15, UiKit.SOFT))
 		if _log.get_child_count() > 6:
 			_log.get_child(0).queue_free()
 	elif i >= beats.size() and i > _beat:
@@ -139,7 +139,7 @@ func _process(delta: float) -> void:
 		_ecg.strength = 0.0
 		_mana.strength = 0.0
 		_bpm.text = "--"
-		_log.add_child(UiKit.para("Signal lost.", 16, UiKit.FAINT))
+		_log.add_child(UiKit.para("Signal lost.", 15, UiKit.FAINT))
 	elif i > beats.size() and _watching:
 		_watching = false
 		_open_doors()
@@ -180,12 +180,12 @@ func _open_doors() -> void:
 		cols.add_child(UiKit.grow(plate, 0.8))
 		UiKit.slide_in(plate, Vector2(-40, 0), 0.7)
 		c.add_child(UiKit.stars(int(t["star"]), 34))
-		c.add_child(UiKit.fit(t["name"], 38, UiKit.TEXT, "title"))
+		c.add_child(UiKit.fit(t["name"], 40, UiKit.TEXT, "title"))
 		c.add_child(UiKit.para("They walk out by themselves. They look at the camera, which they have never done before.", 17))
 		c.add_child(UiKit.para("Engraving awake: %s." % t["engraving"] if t["engraving"] != "" else "Three more in every attribute. A new level cap. A longer memory.", 17, UiKit.GOLD))
 	else:
 		c.add_child(UiKit.label("The room is empty", 40, UiKit.TEXT, "title"))
-		c.add_child(UiKit.para("%s lasted %d seconds. There is nothing to bring to the Archive. The name has been added." % [t["name"], roundi(float(t["seconds"]))], 18))
+		c.add_child(UiKit.para("%s lasted %d seconds. There is nothing to bring to the Archive. The name has been added." % [t["name"], roundi(float(t["seconds"]))], 17))
 	UiKit.fade_in(c, 0.8, 0.5)
 	cols.add_child(UiKit.grow(c))
 	var back: Button = UiKit.button("Go back", "main" if won else "", func() -> void:
