@@ -16,7 +16,8 @@ import rig, heads                                                               
 from pix import paint, clean, edge, UNIT, ID                                            # noqa: E402
 from cast import PARTS, BORROW                                                          # noqa: E402
 
-CELL, FOOT, WIDTH = 252, 28, 4096
+CELL, FOOT, WIDTH = 252, 28, 6144
+LIMIT = 8192            # many phone GPUs refuse a texture with a longer side
 CACHE = HERE / '.cache'
 
 
@@ -69,6 +70,8 @@ def draw(name):
                 key = (back, s.head, s.wind, s.lean, s.mouth, s.blink); at = s.neck
             if key and key in seen and not s.shift[0]:
                 x, y, px, at0 = seen[key]
+                if not px.any():                    # nothing to see from here, so there is nothing to move
+                    out.append((0, 0, px)); continue
                 out.append((x + round((at[0] - at0[0]) / UNIT), y + round((at[1] - at0[1]) / UNIT), px)); continue
         x, y, px = picture(fn, s, opt)
         out.append((x, y, px))
@@ -108,6 +111,7 @@ def main():
         assert x >= 0 and y >= 0 and x + unique[i].shape[1] <= CELL and y + unique[i].shape[0] <= CELL, 'a part reaches outside its cell'
     where, height = pack([(u.shape[1], u.shape[0]) for u in unique])
     height = (height + 3) // 4 * 4
+    assert max(WIDTH, height) <= LIMIT, 'the sheet is too large for a phone: %d x %d' % (WIDTH, height)
     img = np.zeros((height, WIDTH), np.uint8)
     for i, u in enumerate(unique):
         x, y = where[i]; img[y:y + u.shape[0], x:x + u.shape[1]] = u
