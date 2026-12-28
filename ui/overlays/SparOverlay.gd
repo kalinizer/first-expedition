@@ -51,7 +51,7 @@ func _ring() -> Control:
 		c.alignment = BoxContainer.ALIGNMENT_CENTER
 		c.add_child(UiKit.para("Any two people, no quarrel needed. Both learn from it, a feud ends in it, and whatever they have been hiding shows.", 17))
 	else:
-		var facing: HBoxContainer = UiKit.row([_corner(a), _corner(b)], 4)
+		var facing: HBoxContainer = UiKit.row([_corner(a), _corner(b, true)], 4)
 		facing.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		c.add_child(facing)
 		if s.bonds.feuding(left_id, right_id):
@@ -61,9 +61,11 @@ func _ring() -> Control:
 	return UiKit.col([c, go], 9)
 
 
-func _corner(h: HeroData) -> Control:
+func _corner(h: HeroData, facing_left: bool = false) -> Control:
 	var words: VBoxContainer = UiKit.col([UiKit.stars(h.star_rank, 15), UiKit.fit(h.given_name(), 24, UiKit.TEXT, "title"), UiKit.label("Level %d" % h.level, 15, UiKit.SOFT)], -3)
-	return UiKit.grow(HeroPlate.make(h, Vector2(100, 150), words))
+	var plate: HeroPlate = HeroPlate.make(h, Vector2(100, 150), words)
+	plate.mirror = facing_left
+	return UiKit.grow(plate)
 
 
 func _fight() -> void:
