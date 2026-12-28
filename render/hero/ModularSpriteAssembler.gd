@@ -195,6 +195,8 @@ func finish() -> void:
 static func hero_layers(visual: Dictionary, star: int, awake: bool, broken: bool = false) -> Array[String]:
 	var known: Dictionary = sheet_meta("sprites")["variants"]
 	var body: String = visual["body"]
+	if body == "body_dress" and not SLIGHT_HEADS.has(visual["head"]):
+		body = "body_tunic"          # the smock is drawn for a slight build only
 	if SLIGHT_HEADS.has(visual["head"]) and known.has(body + "_slim"):
 		body += "_slim"
 	var out: Array[String] = []
