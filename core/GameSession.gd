@@ -1848,8 +1848,31 @@ func advance_hour() -> void:
 		}
 		h.activity = LobbyUtilityAI.choose(h, ctx, rng)
 		_do_hour(h, veteran, rested, rng)
+	_side_by_side()
 	if clock.hour_of_day() == DilationClock.DAWN_HOUR:
 		_dawn(rng)
+
+
+## People posted together and both at work grow close, or, if they are enemies, worse.
+func _side_by_side() -> void:
+	var posts: Dictionary = {}          # station -> who is working there this hour
+	for h: HeroData in heroes:
+		if h.station != "barracks" and h.activity in ["Train", "Craft", "Cook", "Build", "Compose", "Dig", "Study", "Spar"] \
+				and not (raid != null and raid_squad.has(h.hero_id)):
+			posts.get_or_add(h.station, []).append(h)
+	var hours: float = float(Tables.table("bonds")["work_hours"])
+	for station: String in posts:
+		var people: Array = posts[station]
+		for i: int in people.size():
+			for j: int in range(i + 1, people.size()):
+				var a: HeroData = people[i]
+				var b: HeroData = people[j]
+				if bonds.feuding(a.hero_id, b.hero_id):
+					bonds.grate(a.hero_id, b.hero_id, 1.0)
+					a.add_stress(float(SocialBondManager.rules()["work_stress"]))
+					b.add_stress(float(SocialBondManager.rules()["work_stress"]))
+				else:
+					bonds.spend_time(a, b, hours / (people.size() - 1))
 
 
 ## Under rested is whether anyone lives in the keep: those below work harder for it, or resent it.
