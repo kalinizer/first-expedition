@@ -297,6 +297,7 @@ func _process(_delta: float) -> void:
 	_clock.text = "%d:%02d" % [int(left) / 60, int(left) % 60] if left > 0.0 else "0:00"
 	_clock.add_theme_color_override("font_color", UiKit.TEXT if left > 30.0 else UiKit.RED)
 	_title.text = objective(sim)
+	_title.offset_top = 72 if sim.ctl.portal_left > 0.0 and _boss.visible else 18      # below the boss bar, not under it
 	_flare.disabled = sim.ctl.flare_cd > 0.0 or sim.ctl.ce < InterferenceController.FLARE_COST or sim.ctl.evac_called
 	_flare.text = "%d s" % ceili(sim.ctl.flare_cd) if sim.ctl.flare_cd > 0.0 else "Flare 40"
 	_evac.disabled = sim.ctl.ce < InterferenceController.EVAC_COST or sim.ctl.evac_called

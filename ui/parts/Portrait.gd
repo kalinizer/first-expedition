@@ -29,6 +29,7 @@ var _parts: Array[TextureRect] = []
 var _layers: Array[String] = []
 var _art: Control               # holds the layers, so they can be nudged onto whole screen pixels
 var _detailed: bool = false     # drawing from the portrait atlas
+var covered: float = -1.0       # on a card: how much of the bottom lies under words. The whole head is then shown, hair and all
 
 static var _meta: Dictionary = {}
 
@@ -195,9 +196,11 @@ func _show_portrait() -> void:
 	var info: Dictionary = portrait_meta()
 	var f: float = _screen_scale()
 	var box: Vector2 = custom_minimum_size * f                                  # in screen pixels
-	var n: int = maxi(1, roundi(box.y / PIXELS_PER_STEP))
+	var n: int = maxi(1, roundi(box.y / PIXELS_PER_STEP if covered < 0.0 else box.x / float(info["cell"][0])))
 	var tall: float = float(info["cell"][1]) * n
 	var origin: Vector2 = Vector2(box.x * 0.5 - FACE_AT.x * n, maxf(box.y * EYES_DOWN - FACE_AT.y * n, box.y - tall)).round()
+	if covered >= 0.0:
+		origin.y = roundf(maxf(4.0, box.y - covered * f * 0.7 - tall))
 	for i: int in _parts.size():
 		var at: Array = info["parts"][_layers[i]]
 		(_parts[i].texture as AtlasTexture).region = Rect2(at[0], at[1], at[2], at[3])

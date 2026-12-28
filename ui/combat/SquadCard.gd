@@ -58,11 +58,23 @@ func _process(delta: float) -> void:
 	_shake = maxf(0.0, _shake - delta)
 	_trail = maxf(unit.ratio(), move_toward(_trail, unit.ratio(), delta * 0.5))
 	var look: Array = [ceili(unit.hp), snappedf(_trail, 0.01), snappedf(unit.fear, 1.0), snappedf(unit.hero.fatigue, 1.0), unit.tag, unit.dead, unit.gone, unit.scavenged, pips(unit.hero.equipped_weapon_durability), _shake > 0.1]
+	_portrait.set_expression(face_now())
 	if look != _now:
 		_now = look
 		_portrait.modulate = Color(0.32, 0.35, 0.42) if unit.dead or unit.gone else Color(1.7, 0.9, 0.9) if _shake > 0.1 else Color.WHITE
 		_back.queue_redraw()
 		_front.queue_redraw()
+
+
+## What the fight is doing to them, on their face.
+func face_now() -> String:
+	if unit.panic > 0.0 or unit.fear >= 70.0:
+		return "afraid"
+	if unit.ratio() < 0.35:
+		return "hurt"
+	if unit.hero.fatigue > 75.0:
+		return "exhausted"
+	return "angry" if float(unit.sway.get("power", 0.0)) > 0.0 else "determined"
 
 
 static func pips(durability: float) -> int:

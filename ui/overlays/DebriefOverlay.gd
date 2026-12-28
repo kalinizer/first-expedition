@@ -116,7 +116,9 @@ func _survivor(r: Dictionary) -> Control:
 		c.add_child(_line("up", "Level %d" % h.level if h != null else "Level up", UiKit.GREEN))
 	for l: String in learned.slice(-1):
 		c.add_child(_line("star", l, UiKit.CYAN))
-	c.add_child(_line("alert", "Stress %d to %d" % [roundi(float(r["stress_from"])), roundi(float(r["stress_to"]))], UiKit.RED if float(r["stress_to"]) > 60.0 else UiKit.FAINT))
+	var before: int = roundi(float(r["stress_from"]))
+	var now: int = roundi(float(r["stress_to"]))
+	c.add_child(_line("alert", "Stress %d to %d" % [before, now] if before != now else "Stress still %d" % now, UiKit.RED if float(r["stress_to"]) > 60.0 else UiKit.FAINT))
 	return tally(h, r, c)
 
 
@@ -155,7 +157,7 @@ func _haul() -> Control:
 		for r: Dictionary in GameState.session.rankings():
 			if r["you"]:
 				c.add_child(UiKit.label("Rank %d of all Masters" % int(r["rank"]), 13, UiKit.FAINT))
-	if g.is_empty() and report["relics"].is_empty():
+	if g.is_empty() and report["relics"].is_empty() and int(report.get("renown", 0)) <= 0:
 		c.add_child(UiKit.para("Nothing.", 15, UiKit.FAINT))
 	return c
 

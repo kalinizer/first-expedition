@@ -138,14 +138,21 @@ func _stand() -> void:
 		at = Vector2(size.x * lean - box.x * 0.5, size.y * HAIR - box.y * HEAD_TOP + (0.0 if plain else 3.0))
 		if at.y + box.y < size.y and _words == null:
 			at.y = size.y - box.y                  # nothing below hides where the bust ends, so it stands on the edge
+	var card: bool = not _tall() and not _wide() and not plain
+	if card:
+		box = size
+		at = Vector2.ZERO
 	if _face == null or not box.is_equal_approx(_box):
 		_box = box
 		if _face != null:
 			_face.queue_free()
 		var awake: bool = hero != null and hero.engraving_awake and not dark
-		_face = Portrait.make(look, star, awake, maxi(1, roundi(box.y / 26.0)), not _tall(), dark)
+		_face = Portrait.make(look, star, awake, maxi(1, roundi(box.y / 26.0)), not _tall(), dark,
+			Portrait.expression_of(hero) if hero != null and not dark else "neutral")
 		_face.broken = hero != null and hero.weapon_broken()
 		_face.custom_minimum_size = box
+		if card:
+			_face.covered = under
 		_face.clip_contents = false                # this card cuts them, not their own window
 		add_child(_face)
 		move_child(_face, 0)

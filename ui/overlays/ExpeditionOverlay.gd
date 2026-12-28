@@ -144,7 +144,7 @@ func _people(s: GameSession, objections: Dictionary) -> Control:
 	for h: HeroData in s.heroes:
 		if not _squad.has(h.hero_id):
 			var chip: Control = UiKit.grow(_waiting(h))
-			chip.custom_minimum_size.x = 158.0             # one person alone on the bench keeps their name
+			chip.custom_minimum_size.x = 158.0 if _enemy_in_squad(h) == null else 218.0             # one person alone on the bench keeps their name
 			bench.add_child(chip)
 	var strip: ScrollContainer = UiKit.scroll(bench)
 	strip.size_flags_vertical = Control.SIZE_FILL
@@ -245,7 +245,7 @@ static func _empty_place() -> Control:
 ## Somebody who is staying, as a chip in the row below.
 func _waiting(h: HeroData) -> Control:
 	var enemy: HeroData = _enemy_in_squad(h)
-	var state: String = "Will not stand beside %s" % enemy.given_name() if enemy != null else _warning(h)
+	var state: String = "Not beside %s" % enemy.given_name() if enemy != null else _warning(h)
 	var words: VBoxContainer = UiKit.col([UiKit.row([UiKit.fit(h.given_name(), 15, UiKit.TEXT, "strong"), UiKit.stars(h.star_rank, 11)], 5),
 		UiKit.fit(state if state != "" else "Lv %d, %s" % [h.level, Psyche.mood(h).to_lower()], 13, UiKit.RED if state != "" else UiKit.FAINT)], -3)
 	var line: HBoxContainer = PersonRow.line(h, words)
