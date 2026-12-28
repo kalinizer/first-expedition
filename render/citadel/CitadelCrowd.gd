@@ -4,7 +4,9 @@ class_name CitadelCrowd extends Node3D
 
 const WALK: float = 2.3
 const SIZE: float = 1.18               # a little larger than life, or nobody can be told apart on a phone
-const PIPS: Dictionary = {"sweat": 0, "spark": 1, "eye": 2, "quarrel": 3}
+const PIPS: Dictionary = {"sweat": 0, "spark": 1, "eye": 2, "quarrel": 3, "sleep": 4}
+const NO_OPTS: Dictionary = {}
+const ABED: float = 0.80               # a head on a pillow, smaller than one on its feet, because beds are
 
 const LOW: float = ThreeTerraceCitadel.LOW
 const MID: float = ThreeTerraceCitadel.MID
@@ -54,7 +56,9 @@ var arrivals: Dictionary = {}          # hero id -> seconds since the light brou
 var _pips: MultiMesh
 var _pip_rows: Array[Array] = []
 var _night: bool = false
-var _takes_opts: bool = false
+var _chin_at: float = 0.0
+var _worn: Dictionary = {}             # hero id -> {until, row, base, by_job}: what they wear, worked out twice a second, not sixty times
+var _feuds_in: float = 0.0
 
 
 func _ready() -> void:
@@ -125,8 +129,9 @@ func _beds(h: HeroData) -> Array:
 	var out: Array = []
 	var s: GameSession = GameState.session
 	if h.terrace >= 3 and s.citadel.level("quarters") > 0:
-		for i: int in mini(10, 5 * s.citadel.level("quarters")):
-			out.append([FacilityBuilder.suite_at(i), Vector2(0.1, 1), "sleep"])
+		var places: int = mini(10, 5 * s.citadel.level("quarters"))
+		for i: int in places:            # the bunks above first, where people can be seen
+			out.append([FacilityBuilder.suite_at((i + 5) % 10 if places > 5 else i), Vector2(0.1, 1), "sleep"])
 	var cap: int = mini(20, s.citadel.housing_cap())
 	var rough: Array = []
 	for i: int in cap:
@@ -182,6 +187,7 @@ func _process(delta: float) -> void:
 		for id: String in actors.keys():
 			if s.hero(id) == null:
 				actors.erase(id)
+				_worn.erase(id)
 		for h: HeroData in s.heroes:
 			if h.activity == "Tower":
 				actors.erase(h.hero_id)
@@ -190,7 +196,10 @@ func _process(delta: float) -> void:
 				actors[h.hero_id] = _actor(Vector3(0, LOW, 11))
 				actors[h.hero_id]["snap"] = true
 			_step(h, actors[h.hero_id], delta)
-		_pair_up(s)
+		_feuds_in -= delta
+		if _feuds_in <= 0.0:                 # forty people are 780 pairs: often enough four times a second
+			_feuds_in = 0.25
+			_pair_up(s)
 		for h: HeroData in s.heroes:
 			if actors.has(h.hero_id):
 				_draw(s, h, actors[h.hero_id], delta)
@@ -377,44 +386,44 @@ func _draw(s: GameSession, h: HeroData, a: Dictionary, delta: float) -> void:
 		fade = clampf(1.0 - t / 0.8, 0.0, 1.0)
 		if t > 2.0:
 			arrivals.erase(h.hero_id)
-	var layers: Array[String] = ModularSpriteAssembler.hero_layers(h.visual, h.star_rank, h.engraving_awake, h.weapon_broken())
+	var worn: Dictionary = _wardrobe(h)
+	var layers: Array[String] = _dressed_for(worn, doing)
 	var draw_at: Vector3 = pos
 	var head: Vector3 = pos + Vector3(0, 2.35 * SIZE, 0)
+	var size: float = SIZE
+	var look: Vector2 = a["face"]
 	match doing:
 		"sleep", "cot":
 			# Only the head shows; the blanket has the rest
-			layers = _only(layers, ["head_"])
-			draw_at = pos + Vector3(0, -1.38, -0.46)
+			size = ABED * SIZE
+			draw_at = pos + Vector3(0, 0.30 - _chin() * size, -0.42)
 			state = "idle"
-			head = pos + Vector3(0, 1.4, -0.4)
+			a["t"] = 0.85                # the frame with the eyes closed
+			look = Vector2(1.0 if absi(hash(h.hero_id)) % 2 == 0 else -1.0, 1.0)
+			head = pos + Vector3(0, 1.5, -0.4)
 			# breathing
-			draw_at.y += 0.02 * sin(Time.get_ticks_msec() / 900.0 + pos.x * 3.0)
+			draw_at.y += 0.025 * sin(Time.get_ticks_msec() / 900.0 + pos.x * 3.0)
 		"sleep_rough":
-			layers = _unarmed(layers)
 			state = "death"
 			a["t"] = 9.0
 		"sit", "eat":
-			layers = _unarmed(layers)
 			draw_at = pos + Vector3(0, -0.22, 0.0)
 			head.y -= 0.22
 		"kneel":
-			layers = _unarmed(layers)
 			draw_at = pos + Vector3(0, -0.34, 0.0)
 			head.y -= 0.34
-		"talk", "read", "chant", "stand", "stir":
-			layers = _unarmed(layers)
-		"hammer", "chop", "stoke", "saw":
-			layers = _with_tool(layers, "main_axe")
-		"dig":
-			layers = _with_tool(layers, "main_fork")
 	if not doing in ["sleep", "cot"]:
 		marks.shadow(Vector3(pos.x, pos.y if still else ThreeTerraceCitadel.height_at(pos.x, pos.z), pos.z) if h.hero_id != lifted else lifted_at, 0.48)
-	_put(layers, h, draw_at, state, float(a["t"]), a["face"], flash, fade)
+	var mood: String = _face_of(h, a, doing)
+	assembler.add(layers, worn["row"], draw_at, state, float(a["t"]), look, flash, fade, 0.0, size, {"mood": mood} if mood != "" else NO_OPTS)
 	# Marks over a head only when the Master can do something about it
 	if h.stress >= 85.0:
 		_pip_rows.append([head, "sweat"])
 	elif a["mate"] != "" and still:
 		_pip_rows.append([head, "quarrel"])
+	elif doing in ["sleep", "sleep_rough"]:
+		if fmod(Time.get_ticks_msec() / 1000.0 + pos.x * 1.7, 6.0) < 1.6:
+			_pip_rows.append([head, "sleep"])
 	elif doing in ["hammer", "stoke"]:
 		_pip_rows.append([head, "spark"])
 	elif h.trait_known and h.star_rank <= 2 and h.growth_ceiling - h.star_rank >= 3 and _anomaly_here(s, h):
@@ -428,8 +437,58 @@ static func _anomaly_here(s: GameSession, h: HeroData) -> bool:
 	return false
 
 
-func _put(layers: Array[String], h: HeroData, at: Vector3, state: String, t: float, face: Vector2, flash: float, fade: float) -> void:
-	assembler.add(layers, Palettes.hero_row(h.visual), at, state, t, face, flash, fade, 0.0, SIZE)
+func _wardrobe(h: HeroData) -> Dictionary:
+	var now: int = Time.get_ticks_msec()
+	var w: Dictionary = _worn.get(h.hero_id, {})
+	if w.is_empty() or now > int(w["until"]):
+		w = {"until": now + 500, "row": Palettes.hero_row(h.visual), "by_job": {},
+			"base": ModularSpriteAssembler.hero_layers(h.visual, h.star_rank, h.engraving_awake, h.weapon_broken())}
+		_worn[h.hero_id] = w
+	return w
+
+
+## Nobody eats with a shield on, and a smith holds a tool.
+static func _dressed_for(worn: Dictionary, doing: String) -> Array[String]:
+	var known: Dictionary = worn["by_job"]
+	if not known.has(doing):
+		var base: Array[String] = worn["base"]
+		match doing:
+			"sleep", "cot":
+				base = _only(base, ["head_"])          # only the head shows; the blanket has the rest
+			"sleep_rough", "sit", "eat", "kneel", "talk", "read", "chant", "stand", "stir":
+				base = _unarmed(base)
+			"hammer", "chop", "stoke", "saw":
+				base = _with_tool(base, "main_axe")
+			"dig":
+				base = _with_tool(base, "main_fork")
+		known[doing] = base
+	return known[doing]
+
+
+## What their face says while they stand still, for sheets that can draw it.
+static func _face_of(h: HeroData, a: Dictionary, doing: String) -> String:
+	if a["mate"] != "":
+		return "angry"
+	if doing == "lifted":
+		return "shocked"
+	if h.stress >= 70.0 or doing in ["kneel", "cot"]:
+		return "worried"
+	if h.fatigue >= 75.0:
+		return "tired"
+	return "glad" if doing in ["eat", "talk"] and h.stress < 40.0 else ""
+
+
+## How high the chin is above the feet on this sheet, drawn at size 1. Read from the head with the shortest hair.
+func _chin() -> float:
+	if _chin_at <= 0.0:
+		var m: Dictionary = assembler.meta
+		for part: String in m["variants"]:
+			if part.begins_with("head_"):
+				var r: Dictionary = ModularSpriteAssembler.frame_rect(m, part, 4)
+				var low: int = (r["at"] as Vector2i).y + (r["region"] as Rect2i).size.y
+				_chin_at = maxf(_chin_at, float(int(m["cell"]) - int(m["foot"]) - low) / float(m.get("ppm", ModularSpriteAssembler.PIXELS_PER_METER)))
+		_chin_at *= lerpf(1.0, 1.0 / cos(deg_to_rad(MasterCamera.PITCH)), 0.85)
+	return _chin_at
 
 
 static func _only(layers: Array[String], starts: Array) -> Array[String]:

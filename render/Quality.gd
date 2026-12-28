@@ -59,6 +59,7 @@ static func apply() -> void:
 	_ensure()
 	var tree: SceneTree = Engine.get_main_loop() as SceneTree
 	if tree != null and tree.root != null:
+		tree.root.positional_shadow_atlas_size = 0      # no torch casts shadows, and the map for it is 8 to 32 MB
 		tree.root.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
 		tree.root.scaling_3d_scale = get_value("scale")
 	var size: int = get_value("sun_shadow")

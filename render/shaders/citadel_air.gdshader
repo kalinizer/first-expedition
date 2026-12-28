@@ -11,6 +11,7 @@ uniform vec3 sky_light : source_color = vec3(1.0);
 varying flat vec3 tint;
 varying flat float solid;
 varying flat vec2 wing;       // 1 for a bird, and how far the wings are up
+varying flat vec2 puff;       // 1 for smoke, and which puff
 
 float rnd(float n) { return fract(sin(n * 91.345) * 47453.5453); }
 
@@ -28,12 +29,14 @@ void vertex() {
 	solid = 1.0;
 	tint = base * sky_light;
 	float flap = 1.0;
+	vec2 drift = vec2(0.0);
 	if (kind < 0.5 || kind > 5.5 && kind < 6.5) {                 // smoke and steam
 		float up = kind < 0.5 ? 4.6 : 1.5;
 		at = vec3((n - 0.5) * 0.25 + t * t * 1.5 + sin(t * 7.0 + n * 6.0) * 0.12, t * up, (m - 0.5) * 0.25);
 		size *= 0.45 + t * 1.5;
-		solid = (1.0 - t) * (kind < 0.5 ? 0.42 : 0.3) * smoothstep(0.0, 0.08, t);
-		spin = n * 1.57;
+		solid = (1.0 - t) * (kind < 0.5 ? 0.55 : 0.4) * smoothstep(0.0, 0.08, t);
+		size *= 1.35;
+		drift = vec2(1.0, n);
 	} else if (kind < 1.5) {                                      // ember
 		at = vec3((n - 0.5) * 0.4 + sin(t * 9.0 + n * 9.0) * 0.18 + t * 0.4, t * (1.3 + m * 1.6), (m - 0.5) * 0.4);
 		size *= 1.0 - t * 0.7;
@@ -60,6 +63,8 @@ void vertex() {
 	}
 	vec2 q = VERTEX.xy * size;
 	wing = vec2(0.0);
+	puff = drift;
+	tint = max(tint, base * 0.22);       // a leaf in the dark is a dark leaf, not a hole
 	if (kind > 2.5 && kind < 3.5) {
 		wing = vec2(1.0, sin(TIME * 9.0 + INSTANCE_CUSTOM.y * 40.0) * step(0.3, fract(TIME * 0.11 + INSTANCE_CUSTOM.y * 5.0)));
 	} else {
@@ -77,5 +82,16 @@ void fragment() {
 		}
 	}
 	ALBEDO = tint;
+	if (puff.x > 0.5) {                                            // three round lobes, lit from above: a cloud, not a square
+		vec2 p = (floor(UV * 14.0) + 0.5) / 14.0 * 2.0 - 1.0;
+		float turn = puff.y * 6.28;
+		float a = length(p - vec2(cos(turn), sin(turn)) * 0.30) / 0.62;
+		float b = length(p + vec2(cos(turn + 0.9), sin(turn + 0.9)) * 0.36) / 0.52;
+		float c = length(p - vec2(cos(turn + 2.2), sin(turn + 2.2)) * 0.34) / 0.50;
+		if (min(a, min(b, c)) > 1.0) {
+			discard;
+		}
+		ALBEDO = tint * (p.y < -0.18 ? 1.0 : p.y < 0.32 ? 0.84 : 0.68);
+	}
 	ALPHA = floor(solid * 8.0 + 0.5) / 8.0;       // in steps, like everything else here
 }

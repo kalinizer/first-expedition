@@ -236,6 +236,7 @@ func _ground() -> MeshInstance3D:
 	m.set_shader_parameter("sky", light["sky"])
 	m.set_shader_parameter("deep", Color("1d3644").lerp((light["sky"] as Color).darkened(0.75), 0.4))
 	var node: MeshInstance3D = MeshInstance3D.new()
+	st.index()
 	node.mesh = st.commit()
 	node.material_override = m
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

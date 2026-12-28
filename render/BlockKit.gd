@@ -184,6 +184,7 @@ func palisade(from: Vector3, length: float, height: float) -> BlockKit:
 
 func node(casts_shadow: bool = true) -> MeshInstance3D:
 	var m: MeshInstance3D = MeshInstance3D.new()
+	_st.index()                      # shared corners: the lamp loop runs once for each, not once per triangle
 	m.mesh = _st.commit()
 	m.material_override = material()
 	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if casts_shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

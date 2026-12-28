@@ -211,7 +211,8 @@ func _react(e: Dictionary) -> void:
 			fx.play(Fx.SPARK, at + Vector3(0, 0, 0.4), Vector2.ONE * 4.2, Color("ffb45e"), 0.26)
 			_speed_lines(at)
 			_dust(u.pos + u.facing, 9, 1.2, 1.8)
-			overlay.banner("The gate shield breaks", "good")
+			if sim.boss_parts.is_empty():         # otherwise the part says so itself, a moment later
+				overlay.banner("The gate shield breaks", "good")
 			camera.shake = 0.7
 			_stop(0.10)
 			Sound.play("slam")

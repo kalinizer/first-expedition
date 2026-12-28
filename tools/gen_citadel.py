@@ -138,8 +138,9 @@ PIPS = {
     "spark": ["............", ".....y......", "..y..y..y...", "...y.y.y....", "............", "kkkkkkkkkk..", ".kiiiiiiikk.", "...kiiik....", "...kiiik....", "..kiiiiik...", "..kkkkkkk...", "............"],
     "eye": ["............", "............", "...vvvvvv...", "..vwwwwwwv..", ".vwwvvvvwwv.", "vwwvvkkvvwwv", "vwwvvkkvvwwv", ".vwwvvvvwwv.", "..vwwwwwwv..", "...vvvvvv...", "............", "............"],
     "quarrel": ["............", "....rrrr....", "...rrrrrr...", "...rrwwrr...", "...rrwwrr...", "...rrwwrr...", "...rrwwrr...", "...rrrrrr...", "...rrwwrr...", "...rrwwrr...", "...rrrrrr...", "....rrrr...."],
+    "sleep": ["......oooooo", "......owwwwo", "......ooowwo", ".......owwo.", "......owwooo", "ooooo.owwwwo", "owwwo.oooooo", "ooowo.......", ".owo........", ".owooo......", ".owwwo......", ".ooooo......"],
 }
-INK = {"b": "123a5a", "c": "58bdf0", "d": "2f86bd", "w": "f4fbff", "y": "ffd34d", "k": "1a1420", "i": "9aa6b5", "v": "8b6df0", "r": "e23b52"}
+INK = {"b": "123a5a", "c": "58bdf0", "d": "2f86bd", "w": "f4fbff", "y": "ffd34d", "k": "1a1420", "i": "9aa6b5", "v": "8b6df0", "r": "e23b52", "o": "2b3a66"}
 
 if __name__ == "__main__":
     all_tiles = TILES[:24] + MINE

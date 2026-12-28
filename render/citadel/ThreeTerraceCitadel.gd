@@ -19,8 +19,8 @@ const STAIR_RUN: float = 3.2
 const STAIR_WIDTH: float = 4.2
 
 ## Where the camera starts and how far it may go. Main reads these.
-const HOME_FOCUS: Vector3 = Vector3(0, 0, 2.4)
-const HOME_DISTANCE: float = 47.0
+const HOME_FOCUS: Vector3 = Vector3(0, 0, 1.3)
+const HOME_DISTANCE: float = 50.0
 const CAMERA_LIMITS: Rect2 = Rect2(-13, -15, 26, 27)
 const CAMERA_NEAR: float = 13.0
 const CAMERA_FAR: float = 54.0
@@ -69,11 +69,11 @@ const ROUND: Array[Dictionary] = [
 
 const DAY_SKY: Dictionary = {
 	# sky at noon, light at noon, sky at dawn and dusk, light at dawn and dusk, night sky
-	"pale_gold": ["a9b4ae", "fff0d2", "d49a62", "ffd09a", "141c30"],
-	"dawn_rose": ["b3a9b6", "ffeadf", "d98a86", "ffab8c", "1f1a34"],
-	"storm_green": ["8b9f98", "e9f3de", "8f9a6a", "f0cf86", "10212a"],
-	"cold_blue": ["9db4c8", "eef4ff", "a58fa0", "ffc3a0", "0f1a36"],
-	"ash_violet": ["a59fb0", "f5e8ee", "a8748c", "ffaf90", "1c1630"],
+	"pale_gold": ["a6c6cf", "ffe9c0", "dc9a5c", "ffc283", "141c30"],
+	"dawn_rose": ["bcaed0", "ffeadf", "d98a86", "ffab8c", "1f1a34"],
+	"storm_green": ["86aca2", "e9f3de", "8f9a6a", "f0cf86", "10212a"],
+	"cold_blue": ["94bade", "eef4ff", "a58fa0", "ffc3a0", "0f1a36"],
+	"ash_violet": ["a99cc4", "f5e8ee", "a8748c", "ffaf90", "1c1630"],
 }
 
 var sun: DirectionalLight3D
@@ -304,6 +304,7 @@ func _build_light() -> void:
 	sun.directional_shadow_max_distance = 90.0
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	add_child(sun)
+	Quality.follow(sun, "sun")
 	env = Environment.new()
 	env.background_mode = Environment.BG_COLOR
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
@@ -312,10 +313,14 @@ func _build_light() -> void:
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.tonemap_white = 1.7
 	env.adjustment_enabled = true
-	env.adjustment_saturation = 1.08
+	env.adjustment_saturation = 1.14
+	env.adjustment_contrast = 1.04
 	var we: WorldEnvironment = WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
+	we.set_meta("glows", false)          # the halos do it here
+	Quality.follow(we, "sky")
+	Quality.apply()
 	var plane: PlaneMesh = PlaneMesh.new()
 	plane.size = Vector2(150, 120)
 	_mist = ShaderMaterial.new()
@@ -326,6 +331,7 @@ func _build_light() -> void:
 	m.position = Vector3(0, -2.6, -14)
 	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(m)
+	Quality.follow(m, "mist")
 
 
 ## Collects every flame and window from the parts that stand now.
@@ -355,15 +361,18 @@ func _send_lamps() -> void:
 		var at: Vector3 = l["at"]
 		var c: Color = (l["color"] as Color).srgb_to_linear()
 		var s: float = _strength(l)
+		if s < 0.02:                     # by day most lamps are out, and every vertex would still ask them
+			continue
 		where.append(Vector4(at.x, at.y, at.z, l["reach"]))
 		color.append(Vector4(c.r * s, c.g * s, c.b * s, 0))
+	var burning: int = where.size()
 	while where.size() < 28:
 		where.append(Vector4.ZERO)
 		color.append(Vector4.ZERO)
 	var m: ShaderMaterial = CitadelKit.citadel_material()
 	m.set_shader_parameter("lamp_at", where)
 	m.set_shader_parameter("lamp_color", color)
-	m.set_shader_parameter("lamp_count", _lamps.size())
+	m.set_shader_parameter("lamp_count", burning)
 
 
 func _strength(l: Dictionary) -> float:
@@ -393,7 +402,7 @@ func set_hour(hour: float) -> void:
 	var up: float = (hour - 5.0) / 15.0
 	var day: float = clampf(sin(up * PI), 0.0, 1.0) if up > 0.0 and up < 1.0 else 0.0
 	var bright: float = smoothstep(0.02, 0.45, day)
-	var gold: float = smoothstep(0.0, 0.10, day) * (1.0 - smoothstep(0.20, 0.62, day))      # the low sun
+	var gold: float = smoothstep(0.0, 0.10, day) * (1.0 - smoothstep(0.36, 0.80, day))      # the low sun
 	night = 1.0 - smoothstep(0.02, 0.38, day)
 	var tint: Array = DAY_SKY[sky]
 	var moon: Color = Color("8aa6e8")
@@ -402,14 +411,14 @@ func set_hour(hour: float) -> void:
 	else:
 		sun.rotation_degrees = Vector3(-48.0, 32.0, 0.0)
 	sun.light_color = moon.lerp(Color(tint[3]), smoothstep(0.0, 0.12, day)).lerp(Color(tint[1]), 1.0 - clampf(gold + night, 0.0, 1.0))
-	sun.light_energy = lerpf(0.40, 1.42, smoothstep(0.0, 0.35, day))
-	env.ambient_light_color = Color("48589a").lerp(Color("a7afd0"), bright).lerp(Color("8a86c0"), gold * 0.6)
-	env.ambient_light_energy = lerpf(0.40, 0.46, bright)
-	var back: Color = Color(tint[4]).lerp(Color(tint[2]), smoothstep(0.0, 0.16, day)).lerp(Color(tint[0]), smoothstep(0.22, 0.62, day))
+	sun.light_energy = lerpf(0.40, 1.46, smoothstep(0.0, 0.40, day))
+	env.ambient_light_color = Color("48589a").lerp(Color("8496dc"), bright).lerp(Color("8078c8"), gold * 0.7)
+	env.ambient_light_energy = lerpf(0.42, 0.48, bright)
+	var back: Color = Color(tint[4]).lerp(Color(tint[2]), smoothstep(0.0, 0.16, day)).lerp(Color(tint[0]), smoothstep(0.38, 0.80, day))
 	env.background_color = back
 	env.fog_light_color = back
-	env.fog_depth_begin = 52.0
-	env.fog_depth_end = 104.0
+	env.fog_depth_begin = 58.0
+	env.fog_depth_end = 112.0
 	sun_tint = Color(0.50, 0.58, 0.92).lerp(Color.WHITE, bright).lerp(Color(1.08, 0.90, 0.78), gold * 0.7)
 	_mist.set_shader_parameter("mist", back.lightened(0.22 * bright + 0.05))
 	_mist.set_shader_parameter("amount", lerpf(0.55, 0.62, bright) + gold * 0.22)
