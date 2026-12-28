@@ -2,7 +2,7 @@ class_name Fx extends Node3D
 ## Flat, animated cards for everything that flashes, burns or smokes in a fight. One pool, one draw call, and a
 ## few real lights that travel with the brightest of them.
 
-enum { GLOW, ARC, SPARK, SMOKE, FLAME, BEAM, RING, STREAK, CRACK, SPARKLE, DOOR }
+enum { GLOW, ARC, SPARK, SMOKE, FLAME, BEAM, RING, STREAK, CRACK, SPARKLE, DOOR, LINES, CUT }
 
 const CAPACITY: int = 260
 const LIGHTS: int = 3

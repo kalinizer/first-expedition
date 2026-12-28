@@ -3,8 +3,13 @@ class_name ArenaView extends Node3D
 
 const STEP: float = CombatSimulator.DT
 const CHEST: float = 1.15
-const SCREEN_TOP: float = 70.0           # what the interface leaves free of a 720 pixel tall screen
-const SCREEN_BOTTOM: float = 560.0
+const SCREEN_TOP: float = 78.0           # what the interface leaves free of a 720 pixel tall screen
+const SCREEN_TOP_BOSS: float = 128.0     # his bar takes more
+const SCREEN_BOTTOM: float = 528.0
+const TALL: float = 2.35                 # how high a person reaches on screen, name included, in metres across the view
+const TALL_BOSS: float = 4.7
+const TEAM: Color = Color("5fd0ff")
+const LEAD: Color = Color("ffc94d")
 const WOOD: Array[Color] = [Color("8a6442"), Color("6c4c30"), Color("a87346"), Color("4b3423")]
 const EARTH: Array[Color] = [Color("6b5442"), Color("4f3f31"), Color("8a7258")]
 const STEEL: Array[Color] = [Color("b9c4cf"), Color("7d8896"), Color("e6edf3")]
@@ -33,6 +38,9 @@ var _zoom: float = 1.0              # what the player pinched, on top of the aut
 var _set_distance: float = 0.0
 var _age: float = 0.0
 var _scared: float = -1.0
+var _behind: Dictionary = {}        # uid -> true while somebody stands in front of this person
+var _aside: Dictionary = {}         # uid -> metres the picture steps sideways, see _spread
+var _boss_thin: float = 0.0         # how far the boss has dimmed while he hides someone
 var _breath: float = 0.0            # paces embers, dust and smoke
 var _bolt_lamp: OmniLight3D
 var _gate_lamp: OmniLight3D
@@ -76,7 +84,7 @@ func open(simulator: CombatSimulator, cam: MasterCamera, over: TacticalSwipeOver
 	for crowd: ModularSpriteAssembler in [people, bosses]:
 		_cast_shadows(crowd)
 	# The lower fifth of the screen belongs to the squad cards, so the camera may look past the near edge
-	camera.limits = Rect2(5, sim.bp.size.y * 0.5 - 2.8, sim.bp.size.x - 10, sim.bp.size.y * 0.5 + 3.0)
+	camera.limits = Rect2(4, sim.bp.size.y * 0.5 - 4.6, sim.bp.size.x - 8, sim.bp.size.y * 0.5 + 7.2)
 	camera.min_distance = 13.0
 	camera.max_distance = 36.0
 	_aim_camera(0.0)
@@ -127,6 +135,15 @@ func _stop(seconds: float) -> void:
 		_hold = maxf(_hold, seconds)
 
 
+## Anime punctuation for the few blows that matter: lines rushing in from the edges, toward the place it happened.
+func _speed_lines(at: Vector3, color: Color = Color("fff6e4"), life: float = 0.24, strength: float = 0.5) -> void:
+	var eye: Vector3 = camera.global_position
+	var shape: Vector2 = get_viewport().get_visible_rect().size
+	var near: float = 5.0            # close to the lens, or the ground would cut the card in half
+	var wide: float = 2.0 * near * tan(deg_to_rad(camera.fov / 2.0)) * shape.x / shape.y
+	fx.play(Fx.LINES, eye + (at - eye).normalized() * near, Vector2.ONE * wide * 2.4, Color(color, strength), life)
+
+
 func _startle() -> void:
 	if _scared < 0.0:
 		_scared = 0.0
@@ -141,11 +158,12 @@ func _on_tick(s: CombatSimulator) -> void:
 
 
 func _dust(at: Vector2, n: int, size: float, reach: float, color: Color = Color("9a8468")) -> void:
+	n = Quality.some(n)
 	for i: int in n:
 		var a: float = TAU * i / n + randf() * 0.6
 		var d: Vector3 = Vector3(cos(a), 0, sin(a))
-		fx.play(Fx.SMOKE, to3(at, 0.25) + d * reach * 0.45, Vector2.ONE * size * randf_range(0.8, 1.25), color, randf_range(0.5, 0.9), 1.0, "face", 0.0,
-			d * reach * 0.8 + Vector3(0, 0.5, 0), 0.7)
+		fx.play(Fx.SMOKE, to3(at, 0.22) + d * reach * 0.8, Vector2.ONE * size * randf_range(0.6, 1.0), color, randf_range(0.35, 0.6), 1.0, "face", 0.0,
+			d * reach * 1.7 + Vector3(0, 0.35, 0), 0.5)
 
 
 func _react(e: Dictionary) -> void:
@@ -157,25 +175,28 @@ func _react(e: Dictionary) -> void:
 			var by: CombatUnit = sim.unit(int(e["by"]))
 			var from: Vector2 = (u.pos - by.pos).normalized() if by != null else Vector2.RIGHT
 			_shove[u.uid] = from * (0.05 if u.boss else 0.16)
-			var where: Vector3 = at - to3(from) * u.radius
-			fx.play(Fx.SPARK, where, Vector2.ONE * (2.1 if e["crit"] else 1.15), Color("ffd45e") if e["crit"] else Color("fff3d0"), 0.20 if e["crit"] else 0.13)
-			sparks.burst(where, Color("ffe08a") if e["crit"] else Color("e8edf4"), 9 if e["crit"] else 3, 4.6, 0.35)
-			if e["crit"]:
-				fx.light(where, Color("ffd070"), 3.5, 2.0, 0.18)
-				_stop(0.05)
+			var where: Vector3 = at - to3(from) * u.radius + Vector3(0, 0, 0.15)
+			var crit: bool = e["crit"]
+			fx.play(Fx.SPARK, where, Vector2.ONE * (1.9 if crit else 1.25), Color("ffab2e") if crit else Color("ffd98a"), 0.22 if crit else 0.14)
+			sparks.burst(where, Color("ffe08a") if crit else Color("e8edf4"), Quality.some(9 if crit else 3), 4.6, 0.35)
+			if crit:
+				fx.play(Fx.CUT, at + Vector3(0, 0, 0.2), Vector2(4.4, 0.26), Color("ffb23e"), 0.24, 0.0, "face", screen_angle(from) + (0.5 if u.uid % 2 == 0 else -0.5))
+				fx.light(where, Color("ffd070"), 3.5, 1.6, 0.16)
+				camera.shake = maxf(camera.shake, 0.22)
+				_stop(0.06)
 			overlay.number(at, str(e["amount"]), Color("ffd45e") if e["crit"] else Color("ffffff"), 1.35 if e["crit"] else 1.0)
 			Sound.play("crit" if e["crit"] else "hit")
 		"hurt":
 			_flash[u.uid] = 0.09
 			_shove[u.uid] = -u.facing * 0.14
 			sparks.burst(at, Color("d8364f"), 6, 3.4, 0.45)
-			fx.play(Fx.SPARK, at + to3(u.facing) * 0.3, Vector2.ONE * 1.0, Color("ff5d73"), 0.14)
+			fx.play(Fx.SPARK, at + to3(u.facing) * 0.3 + Vector3(0, 0, 0.15), Vector2.ONE * 1.25, Color("ff4a62"), 0.16)
 			overlay.number(at, str(e["amount"]), Color("ff6b81"), 1.0)
 			Sound.play("hurt")
 		"block":
 			var front: Vector3 = at + to3(u.facing) * 0.45
-			fx.play(Fx.ARC, front, Vector2.ONE * 1.5, Color("9fd8ff"), 0.22, 0.0, "face", screen_angle(u.facing))
-			fx.play(Fx.SPARK, front, Vector2.ONE * 1.3, Color("dff3ff"), 0.14)
+			fx.play(Fx.ARC, front, Vector2.ONE * 1.7, Color("5cb8ff"), 0.18, 0.0, "face", screen_angle(u.facing))
+			fx.play(Fx.SPARK, front + Vector3(0, 0, 0.15), Vector2.ONE * 1.3, Color("7cc8ff"), 0.14)
 			sparks.burst(front, Color("ffe7b0"), 7, 5.0, 0.3)
 			overlay.number(at, "block", Color("9fc3dd"), 0.8)
 			Sound.play("block")
@@ -187,15 +208,17 @@ func _react(e: Dictionary) -> void:
 			Sound.play("block")
 		"guard_break":
 			sparks.debris(at + to3(u.facing) * 0.6, WOOD, 34, 7.0, 3.4, 0.8)
-			fx.play(Fx.SPARK, at, Vector2.ONE * 4.2, Color("ffd8a0"), 0.28)
-			_dust(u.pos + u.facing, 9, 1.4, 1.8)
+			fx.play(Fx.SPARK, at + Vector3(0, 0, 0.4), Vector2.ONE * 4.2, Color("ffb45e"), 0.26)
+			_speed_lines(at)
+			_dust(u.pos + u.facing, 9, 1.2, 1.8)
 			overlay.banner("The gate shield breaks", "good")
 			camera.shake = 0.7
 			_stop(0.10)
 			Sound.play("slam")
 		"part_break":
 			sparks.debris(at + Vector3(0, 0.6, 0), [Color("e4dabd"), Color("8f8468"), Color("7a2f38")] as Array[Color], 20, 6.5, 2.8, 0.5)
-			fx.play(Fx.SPARK, at + Vector3(0, 0.5, 0), Vector2.ONE * 3.4, Color("ffe08a"), 0.26)
+			fx.play(Fx.SPARK, at + Vector3(0, 0.5, 0.4), Vector2.ONE * 3.4, Color("ffb93e"), 0.26)
+			_speed_lines(at)
 			overlay.banner("%s broken" % str(e["name"]), "good")
 			camera.shake = 0.6
 			_stop(0.09)
@@ -205,7 +228,8 @@ func _react(e: Dictionary) -> void:
 			sparks.burst(to3(u.pos, 0.5), tone, 14 if not u.boss else 60, 3.4, 0.6)
 			_dust(u.pos, 5 if not u.boss else 14, 0.8 if not u.boss else 1.8, 0.9 if not u.boss else 2.6)
 			if u.boss:
-				fx.play(Fx.RING, to3(u.pos, 0.08), Vector2.ONE * 11.0, Color("ffd08a"), 0.9, 0.0, "flat")
+				_speed_lines(at, Color("fff6e4"), 0.5, 0.8)
+				fx.play(Fx.RING, to3(u.pos, 0.08), Vector2.ONE * 11.0, Color("ffb054"), 0.9, 0.0, "flat")
 				fx.light(at, Color("ffb060"), 10.0, 4.0, 0.9)
 				overlay.banner("%s is down" % u.label, "good")
 				camera.shake = 1.0
@@ -231,15 +255,16 @@ func _react(e: Dictionary) -> void:
 			overlay.number(at, "+", Color("93e06a"), 1.2)
 		"burst":
 			var r: float = float(e.get("radius", 1.3))
-			fx.play(Fx.GLOW, to3(e["at"], 0.8), Vector2.ONE * r * 3.4, Color("ff8a3d"), 0.35)
-			fx.play(Fx.RING, to3(e["at"], 0.08), Vector2.ONE * r * 2.3, Color("ffb45e"), 0.4, 0.0, "flat")
-			fx.play(Fx.SPARK, to3(e["at"], 0.9), Vector2.ONE * r * 1.9, Color("ffe2a0"), 0.18)
-			for i: int in 5:
-				fx.play(Fx.SMOKE, to3(e["at"], 0.6) + Vector3(randf_range(-0.6, 0.6), 0, randf_range(-0.4, 0.4)), Vector2.ONE * randf_range(0.8, 1.4), Color("4a3d3d"), randf_range(0.6, 1.1), 1.0,
-					"face", 0.0, Vector3(randf_range(-0.5, 0.5), 1.3, 0), 0.8, 0.08)
-			sparks.burst(to3(e["at"], 0.4), Color("ff9a3d"), 20, 5.4, 0.55, 4.0, 1.3)
+			fx.play(Fx.GLOW, to3(e["at"], 0.8), Vector2.ONE * r * 3.4, Color("ff7a2e", 0.8), 0.28)
+			fx.play(Fx.RING, to3(e["at"], 0.08), Vector2.ONE * r * 2.4, Color("ff9a3d"), 0.34, 0.0, "flat")
+			fx.play(Fx.SPARK, to3(e["at"], 0.9) + Vector3(0, 0, 0.3), Vector2.ONE * r * 2.2, Color("ff8a2a"), 0.20)
+			for i: int in Quality.some(4):
+				var out: float = randf_range(-1.0, 1.0)
+				fx.play(Fx.SMOKE, to3(e["at"], 0.5) + Vector3(out * 0.8, 0, randf_range(-0.7, -0.1)), Vector2.ONE * randf_range(0.6, 1.0), Color("4a3a44"), randf_range(0.4, 0.7), 1.0,
+					"face", 0.0, Vector3(out * 1.6, 1.4, 0), 0.6, 0.06)
+			sparks.burst(to3(e["at"], 0.4), Color("ff9a3d"), Quality.some(16), 5.4, 0.5, 4.0, 1.2)
 			sparks.burst(to3(e["at"], 0.4), Color("ffe2a0"), 8, 3.4, 0.35, 2.0)
-			fx.light(to3(e["at"], 1.2), Color("ff8a3d"), 6.0, 4.0, 0.4)
+			fx.light(to3(e["at"], 1.2), Color("ff8a3d"), 5.5, 2.4, 0.3)
 			camera.shake = maxf(camera.shake, 0.28)
 			Sound.play("burst")
 		"shoot":
@@ -249,22 +274,24 @@ func _react(e: Dictionary) -> void:
 		"impact":
 			var spot: Vector2 = e["at"]
 			fx.play(Fx.CRACK, to3(spot, 0.055), Vector2.ONE * 5.4, Color("1c1413"), 3.2, 1.0, "flat")
-			fx.play(Fx.RING, to3(spot, 0.09), Vector2.ONE * 7.5, Color("ffc890"), 0.5, 0.0, "flat")
-			fx.play(Fx.SPARK, to3(spot, 0.6), Vector2.ONE * 3.0, Color("fff0c8"), 0.16)
-			_dust(spot, 14, 1.5, 2.6)
-			sparks.debris(to3(spot, 0.2), EARTH, 30, 7.5, 2.8, 0.9)
-			fx.light(to3(spot, 1.2), Color("ffb070"), 6.0, 2.6, 0.25)
+			fx.play(Fx.RING, to3(spot, 0.09), Vector2.ONE * 8.0, Color("ffb060"), 0.42, 0.0, "flat")
+			fx.play(Fx.SPARK, to3(spot, 0.5), Vector2.ONE * 3.4, Color("ff9b45"), 0.18)
+			_speed_lines(to3(spot, 0.6))
+			_dust(spot, 12, 1.1, 2.6)
+			sparks.debris(to3(spot, 0.2), EARTH, Quality.some(22), 7.5, 2.2, 0.9)
+			fx.light(to3(spot, 1.2), Color("ffb070"), 6.0, 1.8, 0.2)
 			camera.shake = 0.95
 			_stop(0.08)
 			_startle()
 			Sound.play("slam")
 		"roar", "phase":
 			for i: int in 3:
-				fx.play(Fx.RING, to3(u.pos, 0.10), Vector2.ONE * (6.0 + i * 5.0), Color("f43f5e") if e["t"] == "roar" else Color("ff9a45"), 0.7, 0.0, "flat", 0.0, Vector3.ZERO, 0.0, i * 0.14)
+				fx.play(Fx.RING, to3(u.pos, 0.10), Vector2.ONE * (6.0 + i * 4.0), Color("f43f5e") if e["t"] == "roar" else Color("ff7a35"), 0.55, 0.0, "flat", 0.0, Vector3.ZERO, 0.0, i * 0.13)
+			_speed_lines(to3(u.pos, 2.4), Color("ffd9d0"), 0.4, 0.55)
 			camera.shake = 0.9
 			_startle()
 			if e["t"] == "phase":
-				fx.play(Fx.GLOW, at, Vector2.ONE * 6.0, Color("ff5a3d"), 0.8)
+				fx.play(Fx.GLOW, at, Vector2.ONE * 6.0, Color("ff5a3d", 0.7), 0.6)
 				overlay.banner("%s has stopped being careful" % u.label, "bad")
 			Sound.play("roar")
 		"flare":
@@ -283,7 +310,8 @@ func _react(e: Dictionary) -> void:
 			fx.play(Fx.SPARKLE, to3(u.pos, 1.9), Vector2(2.4, 3.8), Color("ffe08a"), 1.6, 0.0, "up")
 			fx.play(Fx.RING, to3(u.pos, 0.08), Vector2.ONE * 6.0, Color("fbbf24"), 0.8, 0.0, "flat")
 			fx.light(at, Color("fbbf24"), 8.0, 4.5, 1.2)
-			sparks.burst(at, Color("fbbf24"), 46, 5.0, 1.1, 1.0)
+			_speed_lines(at, Color("fff0c0"), 0.4, 0.7)
+			sparks.burst(at, Color("fbbf24"), Quality.some(40), 5.0, 1.1, 1.0)
 			overlay.banner("%s: %s" % [u.label, e["name"]], "star")
 			_stop(0.14)
 			Sound.play("fusion")
@@ -354,31 +382,34 @@ func _aim_camera(delta: float) -> void:
 		return
 	if _set_distance > 0.0 and absf(camera.goal_distance - _set_distance) > 0.01:
 		_zoom = clampf(_zoom * camera.goal_distance / _set_distance, 0.6, 1.7)       # the player pinched
-	var box: Rect2 = Rect2(squad[0].pos, Vector2.ZERO)
+	# Everything is measured across the view: x as it is, y downward as the 50 degree camera sees it, so that
+	# somebody's head counts as much as their feet and the boss's horns stay out from under his own health bar.
+	var tilt: float = sin(deg_to_rad(MasterCamera.PITCH))
+	var boss: bool = sim.the_boss() != null
+	var box: Rect2 = _on_view(squad[0], tilt)
 	for u: CombatUnit in squad:
-		box = box.expand(u.pos)
+		box = box.merge(_on_view(u, tilt))
 	var own: Rect2 = box
 	for m: CombatUnit in sim.living(1):
 		var away: float = INF
 		for u: CombatUnit in squad:
 			away = minf(away, m.pos.distance_to(u.pos))
 		if away < 9.0 or m.boss:
-			box = box.expand(m.pos)
+			box = box.merge(_on_view(m, tilt))
 		elif away < 16.0:
-			box = box.expand(own.get_center() + (m.pos - own.get_center()).normalized() * 7.0)
+			box = box.expand(own.get_center() + (Vector2(m.pos.x, m.pos.y * tilt) - own.get_center()).normalized() * 7.0)
 	if sim.living(1).is_empty():
 		box = box.expand(own.get_center() + Vector2(5.0, 0.0))
 	for t: Dictionary in sim.telegraphs:
-		box = box.expand(t["at"])
+		box = box.expand(Vector2((t["at"] as Vector2).x, (t["at"] as Vector2).y * tilt))
 	var shape: Vector2 = get_viewport().get_visible_rect().size
 	var half: float = tan(deg_to_rad(camera.fov / 2.0))
-	var usable: float = (SCREEN_BOTTOM - SCREEN_TOP) / 720.0
-	var wide: float = (box.size.x / 2.0 + 1.7) / (half * shape.x / shape.y * 0.90)
-	var deep: float = (box.size.y / 2.0 + 1.5) * sin(deg_to_rad(MasterCamera.PITCH)) / (half * usable)
-	var boss: bool = sim.the_boss() != null
-	var distance: float = clampf(maxf(wide, deep), 20.5 if boss else 18.5, 28.0 if boss else 25.0) * _zoom
-	var middle: float = (0.5 - (SCREEN_TOP + SCREEN_BOTTOM) / 2.0 / 720.0) * 2.0 * half * distance / sin(deg_to_rad(MasterCamera.PITCH))
-	var p: Vector3 = to3(box.get_center(), 0.0) + pan_offset + Vector3(0, 0, middle - 0.55)     # people stand up from their feet, so aim a little above them
+	var top: float = SCREEN_TOP_BOSS if boss else SCREEN_TOP
+	var wide: float = (box.size.x / 2.0 + 1.3) / (half * shape.x / shape.y * 0.90)
+	var deep: float = (box.size.y / 2.0 + 0.35) / (half * (SCREEN_BOTTOM - top) / 720.0)
+	var distance: float = clampf(maxf(wide, deep), 20.0 if boss else 18.5, 29.0 if boss else 25.0) * _zoom
+	var middle: float = (0.5 - (top + SCREEN_BOTTOM) / 2.0 / 720.0) * 2.0 * half * distance
+	var p: Vector3 = Vector3(box.get_center().x, 0.0, (box.get_center().y + middle) / tilt) + pan_offset
 	p.x = clampf(p.x, camera.limits.position.x, camera.limits.end.x)
 	p.z = clampf(p.z, camera.limits.position.y, camera.limits.end.y)
 	# Slow to change its mind: the frame should breathe with the fight, not chase it
@@ -386,6 +417,63 @@ func _aim_camera(delta: float) -> void:
 	camera.goal_focus = camera.goal_focus.lerp(p, 1.0 if delta <= 0.0 else 1.0 - exp(-delta * 3.2))
 	camera.goal_distance = clampf(lerpf(camera.goal_distance, distance, k), camera.min_distance, camera.max_distance)
 	_set_distance = camera.goal_distance
+
+
+## The place somebody takes up in the picture, from the feet to the name over the head.
+static func _on_view(u: CombatUnit, tilt: float) -> Rect2:
+	var side: float = 1.7 if u.boss else 0.5
+	var tall: float = TALL_BOSS if u.boss else TALL
+	return Rect2(u.pos.x - side, u.pos.y * tilt - tall, side * 2.0, tall)
+
+
+## How much of somebody is hidden behind the enemies in front, 0 to 1. Friends are nudged apart instead (_spread).
+func _hidden_part(u: CombatUnit) -> float:
+	var worst: float = 0.0
+	for v: CombatUnit in sim.units:
+		if v.team == u.team or not v.active() or v.pos.y <= u.pos.y + 0.01:
+			continue
+		var tall: float = 4.4 if v.boss else 1.5
+		var side: float = 1.35 if v.boss else 0.42
+		var up: float = clampf((tall - (v.pos.y - u.pos.y) * 0.77) / 1.8, 0.0, 1.0)
+		var across: float = clampf((side + 0.40 - absf(v.pos.x - u.pos.x)) / 0.80, 0.0, 1.0)
+		worst = maxf(worst, up * across)
+	return worst
+
+
+## 1 while the boss stands in front of one of the squad. He goes dim then, so that whoever is behind him stands out.
+func _boss_hides() -> float:
+	var b: CombatUnit = sim.the_boss()
+	if b == null or not b.active():
+		return 0.0
+	for u: CombatUnit in sim.living(0):
+		if b.pos.y > u.pos.y and b.pos.y - u.pos.y < 3.6 and absf(b.pos.x - u.pos.x) < 1.5:
+			return 1.0
+	return 0.0
+
+
+## Two people one behind the other are drawn a little to either side of the line between them. Only the picture
+## moves, never more than half a pace, and nobody notices it except that both faces can be seen.
+func _spread(delta: float) -> void:
+	var want: Dictionary = {}
+	var all: Array[CombatUnit] = []
+	for u: CombatUnit in sim.units:
+		if u.active() and not u.boss:
+			all.append(u)
+			want[u.uid] = 0.0
+	for i: int in all.size():
+		for j: int in range(i + 1, all.size()):
+			var a: CombatUnit = all[i]
+			var b: CombatUnit = all[j]
+			var dx: float = a.pos.x - b.pos.x
+			var dz: float = absf(a.pos.y - b.pos.y)
+			if absf(dx) >= 0.85 or dz >= 2.0 or a.windup >= 0.0 and b.windup >= 0.0 and a.team != b.team:
+				continue
+			var push: float = (0.85 - absf(dx)) * 0.5 * (1.0 - smoothstep(1.1, 2.0, dz))
+			var side: float = signf(dx) if absf(dx) > 0.04 else (1.0 if a.uid < b.uid else -1.0)
+			want[a.uid] += push * side
+			want[b.uid] -= push * side
+	for id: int in want:
+		_aside[id] = move_toward(float(_aside.get(id, 0.0)), clampf(want[id], -0.45, 0.45), delta * 1.2)
 
 
 func shown_position(uid: int) -> Vector3:
@@ -437,6 +525,7 @@ func _process(delta: float) -> void:
 	if _scared >= 0.0 and _scared < 9.0:
 		_scared += delta
 		place.move_crows(_scared)
+	place.set_focus(camera.focus, camera.distance)
 	fx.begin(delta * pace)
 	_ambient(delta * pace)
 	if _hold > 0.0:
@@ -480,6 +569,8 @@ func _draw_field(delta: float, pace: float) -> void:
 	marks.begin()
 	people.begin()
 	bosses.begin()
+	_spread(delta)
+	_boss_thin = move_toward(_boss_thin, _boss_hides(), delta * 3.0)
 	for f: Dictionary in _flares.duplicate():
 		f["t"] = float(f["t"]) - delta * pace
 		var left: float = f["t"]
@@ -532,8 +623,10 @@ func _look_of(hero_id: String) -> String:
 
 
 func _weapon_on_ground(at: Vector3, layer: String, color: Color) -> void:
-	marks.disc(at, 0.55, Color(color, 0.7), 3)
-	fx.hold(Fx.BEAM, at + Vector3(0, 1.2, 0), Vector2(0.5, 2.4), Color(color, 0.35 + 0.10 * sin(_age * 3.0)), 0.3, 0.0, "up")
+	marks.disc(at, 0.42, Color(color, 0.5), 5)
+	var wink: float = fmod(_age * 0.55 + at.x * 0.37, 1.0)
+	if wink < 0.22:                  # a glint now and then says "take me" without shouting
+		fx.hold(Fx.SPARK, at + Vector3(0.12, 0.62, 0.1), Vector2.ONE * 0.6, color, wink / 0.22)
 	var parts: Array[String] = [layer if layer.begins_with("main_") else "main_" + layer]
 	people.add(parts, Palettes.row_for("goblin"), at + Vector3(0, -0.45, 0), "idle", 0.0, Vector2.RIGHT, 0.0, 0.0, 0.25)
 
@@ -568,12 +661,12 @@ func _draw_unit(u: CombatUnit, blend: float, delta: float) -> void:
 			return
 	if u.dead and u.team == 1 and not u.boss and u.state_time > 2.2:
 		return
-	var p: Vector3 = to3(u.last_pos.lerp(u.pos, blend) if u.active() else u.pos)
+	var p: Vector3 = to3(u.last_pos.lerp(u.pos, blend) if u.active() else u.pos) + Vector3(float(_aside.get(u.uid, 0.0)), 0, 0)
 	_shown[u.uid] = p
 	_flash[u.uid] = maxf(0.0, float(_flash.get(u.uid, 0.0)) - delta)
 	_shove[u.uid] = (_shove.get(u.uid, Vector2.ZERO) as Vector2).move_toward(Vector2.ZERO, delta * 1.3)
 	p += to3(_shove[u.uid])
-	var white: float = 0.85 if float(_flash[u.uid]) > 0.0 else 0.0
+	var white: float = (0.14 if u.boss else 0.38) if float(_flash[u.uid]) > 0.0 else 0.0
 	var fade: float = float(_fade.get(u.uid, 0.0)) if u.gone else clampf((u.state_time - 1.2), 0.0, 1.0) if u.dead and u.team == 1 and not u.boss else 0.0
 	if not u.dead:
 		marks.shadow(p, 0.40 if not u.boss else 0.95)
@@ -585,13 +678,27 @@ func _draw_unit(u: CombatUnit, blend: float, delta: float) -> void:
 	if u.panic > 0.0:
 		p.x += sin(Time.get_ticks_msec() * 0.06) * 0.04
 	_swing_arc(u, p)
+	var opts: Dictionary = {}
+	if u.team == 0 and u.active():
+		# In a crowd the squad stays readable: whoever is covered shows through, in the colour of the ring underfoot
+		var part: float = _hidden_part(u)
+		if part > (0.28 if _behind.has(u.uid) else 0.45):
+			_behind[u.uid] = true
+			opts["xray"] = LEAD if u.leader else TEAM
+		else:
+			_behind.erase(u.uid)
+		if u.panic > 0.0:
+			opts["outline"] = Color("b49bff")
+		elif u.hp < u.max_hp * 0.25:
+			opts["outline"] = Color("ff5d73").lerp(Color("7a1f30"), 0.5 + 0.5 * sin(_age * 8.0))
 	var t: float = u.state_time + (_since_tick if not u.dead else 0.0)
 	if u.team == 0:
 		people.add(ModularSpriteAssembler.hero_layers(u.hero.visual, u.hero.star_rank, u.hero.engraving_awake, u.hero.weapon_broken()),
-			Palettes.hero_row(u.hero.visual), p, u.state, t, u.facing, white, fade, glow)
+			Palettes.hero_row(u.hero.visual), p, u.state, t, u.facing, white, fade, glow, 1.0, opts)
 	elif u.boss:
 		var layers: Array[String] = ModularSpriteAssembler.chief_layers(u.guard > 0.0)
-		bosses.add(layers, Palettes.row_for("chieftain"), p, u.state, t, u.facing, white, fade, 0.3 if u.enraged else 0.0)
+		bosses.add(layers, Palettes.row_for("chieftain"), p, u.state, t, u.facing, white, fade, 0.3 if u.enraged else 0.0, 1.0,
+			{"tint": Color.WHITE.lerp(Color(0.52, 0.52, 0.74), _boss_thin)} if _boss_thin > 0.0 else {})
 	else:
 		var parts: Array[String] = []
 		parts.assign(MonsterFactory.row(u.kind)["layers"])
@@ -607,16 +714,16 @@ func _swing_arc(u: CombatUnit, p: Vector3) -> void:
 		return
 	_swung[u.uid] = true
 	var turn: float = screen_angle(u.facing)
-	var color: Color = Color("cfeaff", 0.85) if u.team == 0 else Color("ffb27a", 0.8)
+	var color: Color = Color("4fb4ff") if u.team == 0 else Color("ff7a3a")
 	if u.hero != null and not u.hero.fused_skills.is_empty():
-		color = Color("ffd873")
+		color = Color("ffc02e")
 	elif u.enraged:
-		color = Color("ff6a4a")
+		color = Color("ff3d2e")
 	var up: float = CHEST if not u.boss else 1.7
 	if u.swing == "attack":
 		fx.play(Fx.STREAK, p + Vector3(0, up, 0.1) + to3(u.facing) * (u.reach * 0.62), Vector2(u.reach * 1.15, 0.42), color, 0.16, 0.0, "face", turn)
 	else:
-		fx.play(Fx.ARC, p + Vector3(0, up, 0.1) + to3(u.facing) * 0.25, Vector2.ONE * (u.reach + 0.45) * (1.7 if not u.boss else 2.0), color, 0.24 if not u.boss else 0.34, 0.0, "face", turn)
+		fx.play(Fx.ARC, p + Vector3(0, up, 0.1) + to3(u.facing) * 0.25, Vector2.ONE * (u.reach + 0.45) * (1.7 if not u.boss else 2.0), color, 0.20 if not u.boss else 0.28, 0.0, "face", turn)
 		if u.facing.x < 0.0:
 			fx.flip_last()
 
