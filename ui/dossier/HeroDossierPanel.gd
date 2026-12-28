@@ -105,7 +105,7 @@ func _card(h: HeroData) -> Control:
 	var words: VBoxContainer = UiKit.col([UiKit.row([UiKit.stars(h.star_rank, 17), UiKit.fit(Psyche.mood(h), 15, _mood_color(h), "strong")], 7),
 		UiKit.fit(h.hero_name, 25, UiKit.TEXT, "title"), UiKit.label("%s, level %d of %d" % [h.hero_class, h.level, h.level_cap()], 15, UiKit.SOFT)], -2)
 	var plate: HeroPlate = HeroPlate.make(h, Vector2(0, tall), words)
-	plate.lean = 0.74
+	plate.lean = 0.77
 	words.offset_left = 14
 	words.offset_bottom = -8
 	var x: Button = UiKit.sign_button("close", "Close", dismiss)

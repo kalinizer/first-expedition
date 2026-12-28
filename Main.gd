@@ -179,8 +179,12 @@ func open_screen(which: String) -> void:
 			_push(o)
 			camera.goal_focus = ThreeTerraceCitadel.PADS["plaza"]["at"] + Vector3(0.1, 0, -0.4)
 			camera.goal_distance = 15.0
+			camera.side_shift = -1.0
 			o.summoned.connect(func(h: HeroData) -> void: crowd.welcome(h.hero_id))
-			o.closed.connect(_wide_shot)
+			o.framed.connect(func(shift: float) -> void: camera.side_shift = shift * (1.0 if shift < 0.0 else 1.35))
+			o.closed.connect(func() -> void:
+				camera.side_shift = 0.0
+				_wide_shot())
 		"build":
 			_open_build()
 		"archive", "ranking", "home":

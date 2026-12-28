@@ -3,6 +3,7 @@ class_name SummonOverlay extends SidePanel
 ## The arrival is its own moment: the screen darkens, the light climbs one star at a time, and stops.
 
 signal summoned(hero: HeroData)
+signal framed(shift: float)            # where the ring should stand: -1 beside the panel, 0 in the middle, 1 beside the card
 
 const FIRST: float = 0.55              # seconds of plain light before the first star
 const STEP: float = 0.42               # and between one star and the next
@@ -111,6 +112,7 @@ func show_arrival(h: HeroData) -> void:
 	if not UiKit.motion:
 		_land()
 		return
+	framed.emit(0.0)
 	panel.visible = false
 
 
@@ -135,12 +137,14 @@ func _land() -> void:
 	_lit = _who.star_rank
 	_t = maxf(_t, _charge())
 	summoned.emit(_who)
+	framed.emit(1.0)
 	_card = _identity(_who)
 	_stage.add_child(_card)
 	UiKit.slide_in(_card, Vector2(60, 0), 0.34, 0.45)
 
 
 func _done() -> void:
+	framed.emit(-1.0)
 	_t = -1.0
 	_stage.visible = false
 	_stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
