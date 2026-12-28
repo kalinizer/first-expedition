@@ -4,7 +4,7 @@ class_name Meter extends Control
 var caption: String = ""
 var value: float = 0.0
 var top: float = 100.0
-var color: Color = UiKit.CYAN
+var color: Color = UiKit.MARK
 var shown: String = ""
 
 

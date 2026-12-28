@@ -4,22 +4,28 @@ class_name UiKit extends RefCounted
 ##
 ## The rules every screen follows:
 ##   A hairline border and one cut corner mean "you can press this". Nothing else gets a border.
-##   Cyan is the client speaking: the one main action, and whatever is selected. Gold is value and stars.
+##   Black ink and bone. Bone is the client speaking, and whatever is selected. Gold is value and stars.
+##   Red is spent in two places only: the slab for the one main action, and somebody in danger. Health is bone until it is low.
+##   Violet is fear, wherever it is shown. The page for the dead is the only thing on paper.
 ##   Things in the world are pixel art (icon). Things the phone does are line signs (glyph).
 ##   Groups are told apart by space and one hairline (section), not by putting boxes in boxes.
 
-const SLATE: Color = Color("0e1218")
-const CARD: Color = Color("161c26")
-const RAISED: Color = Color("1f2733")
-const LINE: Color = Color("2b3544")
-const TEXT: Color = Color("e6ebf2")
-const SOFT: Color = Color("a3b0c2")
-const FAINT: Color = Color("8290a5")
-const CYAN: Color = Color("38bdf8")
-const GOLD: Color = Color("fbbf24")
-const GREEN: Color = Color("34d399")
-const RED: Color = Color("f43f5e")
-const VIOLET: Color = Color("a78bfa")
+const SLATE: Color = Color("0b090c")
+const CARD: Color = Color("151114")
+const RAISED: Color = Color("1f191c")
+const LINE: Color = Color("43363a")
+const TEXT: Color = Color("ede2cb")
+const SOFT: Color = Color("bdae95")
+const FAINT: Color = Color("998b76")
+const MARK: Color = Color("f6e3b4")       # the client's own voice, and what is selected
+const EMBER: Color = Color("cf4429")      # the slab under the one main action
+const BLUE: Color = Color("86b4cc")       # breath, frost and water: cold things
+const GOLD: Color = Color("dfb050")
+const GREEN: Color = Color("a3bd8a")
+const RED: Color = Color("ff6a50")        # danger, bright enough to read as words
+const VIOLET: Color = Color("a893ea")
+const PAPER: Color = Color("ece0c8")      # only for the dead
+const SEPIA: Color = Color("2b1c18")
 const TOUCH: float = 48.0
 ## The only text sizes there are: a note, reading text, a name in a list, a name on a card, a page title, a headline,
 ## and a figure meant to be seen from across the room. Gaps between things are 4, 8, 12 or 16.
@@ -42,13 +48,18 @@ static func font(which: String) -> Font:
 			"body": load("res://assets/fonts/barlow-latin-500-normal.woff2"),
 			"label": load("res://assets/fonts/barlow-condensed-latin-500-normal.woff2"),
 			"strong": load("res://assets/fonts/barlow-condensed-latin-600-normal.woff2"),
-			"title": load("res://assets/fonts/barlow-condensed-latin-700-normal.woff2"),
+			"heavy": load("res://assets/fonts/barlow-condensed-latin-700-normal.woff2"),
+			"quote": load("res://assets/fonts/grenze-latin-400-italic.woff2"),
 			"term": load("res://assets/fonts/jetbrains-mono-latin-500-normal.woff2"),
 		}
 		var num: FontVariation = FontVariation.new()      # every digit equally wide, so counters do not shiver
 		num.base_font = _fonts["strong"]
 		num.opentype_features = {"tnum": 1, "lnum": 1}
 		_fonts["mono"] = num
+		var name_of: FontVariation = FontVariation.new()  # Grenze: carved letters for names and headlines, with figures of one height
+		name_of.base_font = load("res://assets/fonts/grenze-latin-600-normal.woff2")
+		name_of.opentype_features = {"lnum": 1}
+		_fonts["title"] = name_of
 	return _fonts[which]
 
 
@@ -82,7 +93,7 @@ static func bare(pad: float = 0.0) -> StyleBoxEmpty:
 
 ## Star ranks have a light of their own. It is on the plate behind a face and in the column at the plaza.
 static func rank_color(star: int) -> Color:
-	return [Color("8593a8"), Color("8593a8"), Color("5fb0d9"), Color("a78bfa"), GOLD, Color("ff7a59"), Color("ff5c8a"), Color("f4f7ff")][clampi(star, 0, 7)]
+	return [Color("8f8478"), Color("8f8478"), Color("7fa3b8"), Color("a893ea"), GOLD, Color("f08a5a"), Color("e8708c"), Color("fbf3e2")][clampi(star, 0, 7)]
 
 
 static func theme() -> Theme:
@@ -93,23 +104,23 @@ static func theme() -> Theme:
 	t.default_font_size = 16
 	t.set_color("font_color", "Label", TEXT)
 	t.set_stylebox("panel", "PanelContainer", box(CARD))
-	for state: Array in [["normal", RAISED, LINE], ["hover", Color("263140"), Color("3a4759")], ["pressed", Color("0f1620"), CYAN], ["disabled", Color("131922"), Color("1e2733")]]:
+	for state: Array in [["normal", RAISED, LINE], ["hover", Color("2b2326"), Color("5d4c4c")], ["pressed", Color("0d0a0c"), MARK], ["disabled", Color("141113"), Color("2a2224")]]:
 		t.set_stylebox(state[0], "Button", cut(state[1], state[2]))
-	t.set_stylebox("focus", "Button", cut(Color(0, 0, 0, 0), CYAN))
+	t.set_stylebox("focus", "Button", cut(Color(0, 0, 0, 0), MARK))
 	t.set_color("font_color", "Button", TEXT)
 	t.set_color("font_hover_color", "Button", Color.WHITE)
-	t.set_color("font_pressed_color", "Button", CYAN)
-	t.set_color("font_disabled_color", "Button", Color("5d6a7e"))
+	t.set_color("font_pressed_color", "Button", MARK)
+	t.set_color("font_disabled_color", "Button", Color("75695a"))
 	t.set_font("font", "Button", font("strong"))
 	t.set_font_size("font_size", "Button", 15)
 	t.set_stylebox("normal", "LineEdit", box(SLATE))
-	t.set_stylebox("focus", "LineEdit", box(SLATE, CYAN))
+	t.set_stylebox("focus", "LineEdit", box(SLATE, MARK))
 	t.set_font("font", "LineEdit", font("label"))
 	t.set_font_size("font_size", "LineEdit", 17)
 	t.set_color("font_color", "LineEdit", TEXT)
 	t.set_color("font_placeholder_color", "LineEdit", FAINT)
 	t.set_stylebox("panel", "ScrollContainer", StyleBoxEmpty.new())
-	var grab: StyleBoxFlat = box(Color("3a4759"), Color("3a4759"), 2, 2.0, 0)
+	var grab: StyleBoxFlat = box(Color("5d4c4c"), Color("5d4c4c"), 2, 2.0, 0)
 	for state: String in ["grabber", "grabber_highlight", "grabber_pressed"]:
 		t.set_stylebox(state, "VScrollBar", grab)
 	t.set_stylebox("scroll", "VScrollBar", box(Color(0, 0, 0, 0), Color(0, 0, 0, 0), 2, 2.0, 0))
@@ -166,13 +177,16 @@ static func button(text: String, kind: String = "", on_press: Callable = Callabl
 	b.custom_minimum_size = Vector2(TOUCH, TOUCH)
 	b.focus_mode = Control.FOCUS_NONE
 	b.tree_entered.connect(_let_lists_scroll.bind(b))
-	var tint: Color = {"main": CYAN, "on": CYAN, "danger": RED, "gold": GOLD}.get(kind, Color.TRANSPARENT)
+	var tint: Color = {"main": MARK, "on": MARK, "danger": RED, "gold": GOLD}.get(kind, Color.TRANSPARENT)
 	var ink: Color = TEXT
 	if kind == "main":
-		b.add_theme_stylebox_override("normal", cut(CYAN, CYAN))
-		b.add_theme_stylebox_override("hover", cut(CYAN.lightened(0.14), CYAN.lightened(0.14)))
-		b.add_theme_stylebox_override("pressed", cut(CYAN.darkened(0.22), CYAN.darkened(0.22)))
-		ink = SLATE
+		b.add_theme_stylebox_override("normal", Slab.of(EMBER))
+		b.add_theme_stylebox_override("hover", Slab.of(EMBER.lightened(0.10)))
+		b.add_theme_stylebox_override("pressed", Slab.of(EMBER.darkened(0.25)))
+		b.add_theme_stylebox_override("disabled", Slab.of(Color("33272a")))
+		b.add_theme_font_override("font", font("title"))
+		b.add_theme_font_size_override("font_size", 17)
+		ink = Color("100a0b")
 	elif kind != "":
 		b.add_theme_stylebox_override("normal", cut(CARD.lerp(tint, 0.13), Color(tint, 0.75)))
 		b.add_theme_stylebox_override("hover", cut(CARD.lerp(tint, 0.22), tint))
@@ -189,7 +203,7 @@ static func button(text: String, kind: String = "", on_press: Callable = Callabl
 		b.add_theme_constant_override("h_separation", 7)
 		for c: String in ["icon_normal_color", "icon_hover_color", "icon_pressed_color"]:
 			b.add_theme_color_override(c, ink)
-		b.add_theme_color_override("icon_disabled_color", Color("5d6a7e"))
+		b.add_theme_color_override("icon_disabled_color", Color("75695a"))
 	b.pressed.connect(func() -> void: Sound.play("tap"))
 	b.button_down.connect(_give.bind(b))
 	b.button_up.connect(_spring.bind(b))
@@ -203,7 +217,7 @@ static func sign_button(sign: String, word: String, on_press: Callable, size: fl
 	var b: Button = button("", "", on_press)
 	for state: String in ["normal", "hover", "disabled"]:
 		b.add_theme_stylebox_override(state, StyleBoxEmpty.new())
-	b.add_theme_stylebox_override("pressed", cut(Color(CYAN, 0.16), Color(CYAN, 0.0)))
+	b.add_theme_stylebox_override("pressed", cut(Color(MARK, 0.16), Color(MARK, 0.0)))
 	b.tooltip_text = word
 	b.accessibility_name = word
 	var g: TextureRect = glyph(sign, size, SOFT)
@@ -233,7 +247,7 @@ static func tile(sign: String, text: String, kind: String, on_press: Callable, w
 	b.custom_minimum_size = Vector2(maxf(wide, TOUCH), 50)
 	if over_world and kind == "":
 		b.add_theme_stylebox_override("normal", cut(Color(SLATE, 0.88)))
-	var ink: Color = SLATE if kind == "main" else {"on": CYAN, "danger": RED, "gold": GOLD}.get(kind, SOFT)
+	var ink: Color = SLATE if kind == "main" else {"on": MARK, "danger": RED, "gold": GOLD}.get(kind, SOFT)
 	var sign_of: TextureRect = glyph(sign, 22, ink)
 	sign_of.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	var word: Label = label(text, 13, ink.lerp(TEXT, 0.0 if kind == "main" else 0.55), "strong")
@@ -245,8 +259,8 @@ static func tile(sign: String, text: String, kind: String, on_press: Callable, w
 	return b
 
 
-## A list line: no fill until it is chosen, one hairline under it. chosen lays a cyan bar down its left side.
-static func line_button(content: Control, chosen: bool, on_press: Callable, tall: float = 52.0, tint: Color = CYAN) -> Button:
+## A list line: no fill until it is chosen, one hairline under it. chosen lays a bone bar down its left side.
+static func line_button(content: Control, chosen: bool, on_press: Callable, tall: float = 52.0, tint: Color = MARK) -> Button:
 	var b: Button = button("", "", on_press)
 	b.custom_minimum_size.y = tall
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -273,7 +287,7 @@ static func tab(text: String, on: bool, on_press: Callable) -> Button:
 	var b: Button = button(text, "", on_press)
 	var idle: StyleBoxFlat = box(Color(0, 0, 0, 0), LINE, 0, 12.0, 0)
 	idle.border_width_bottom = 1
-	var lit: StyleBoxFlat = box(Color(CYAN, 0.08), CYAN, 0, 12.0, 0)
+	var lit: StyleBoxFlat = box(Color(MARK, 0.08), MARK, 0, 12.0, 0)
 	lit.border_width_bottom = 2
 	b.add_theme_stylebox_override("normal", lit if on else idle)
 	b.add_theme_stylebox_override("hover", lit if on else idle)

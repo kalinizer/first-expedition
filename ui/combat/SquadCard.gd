@@ -85,7 +85,7 @@ func _draw_back() -> void:
 	var s: Vector2 = size
 	var deep: Color = HeroPlate.DEEP[clampi(unit.hero.star_rank, 0, 7)]
 	if unit.dead:
-		deep = Color("20252e")
+		deep = Color("241d1f")
 	var low: Color = Color(UiKit.SLATE, 0.92)
 	var high: Color = Color(deep, 0.92)
 	_back.draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(s.x, 0), Vector2(s.x, HEAD), Vector2(0, HEAD)]), PackedColorArray([high, high.darkened(0.35), low, low]))
@@ -111,13 +111,13 @@ func _draw_front() -> void:
 	if unit.leader:
 		c.draw_texture_rect(UiKit.glyph_texture("crown"), Rect2(s.x - 19, 5, 14, 14), false, UiKit.GOLD if not gone else UiKit.FAINT)
 	if gone or unit.gone:
-		c.draw_string(UiKit.font("title"), Vector2(6, 82), "Gone" if gone else "Out", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, UiKit.RED if gone else UiKit.GREEN)
+		c.draw_string(UiKit.font("title"), Vector2(6, 82), "Gone" if gone else "Out", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, UiKit.FAINT if gone else UiKit.GREEN)
 		return
 	var low: bool = unit.ratio() < 0.25
 	c.draw_string(UiKit.font("mono"), Vector2(0, 24 if not unit.leader else 37), str(ceili(unit.hp)), HORIZONTAL_ALIGNMENT_RIGHT, s.x - 6, 22, UiKit.RED if low else UiKit.TEXT)
-	_bar(67, 8, _trail, Color("ffd0d8"))
-	c.draw_rect(Rect2(6, 67, (s.x - 12) * clampf(unit.ratio(), 0.0, 1.0), 8), UiKit.RED if low else UiKit.GOLD if unit.ratio() < 0.5 else UiKit.GREEN)
-	_bar(77, 3, 1.0 - h.fatigue / 100.0, UiKit.CYAN)
+	_bar(67, 8, _trail, Color("ff9a80"))
+	c.draw_rect(Rect2(6, 67, (s.x - 12) * clampf(unit.ratio(), 0.0, 1.0), 8), UiKit.RED if low else UiKit.TEXT)
+	_bar(77, 3, 1.0 - h.fatigue / 100.0, UiKit.BLUE)
 	# Left the weapon, right the fear
 	if h.weapon_broken():
 		c.draw_string(UiKit.font("label"), Vector2(6, 90), "picked up" if unit.scavenged != "" else "bare hands", HORIZONTAL_ALIGNMENT_LEFT, s.x * 0.55, 11, UiKit.GOLD if unit.scavenged != "" else UiKit.RED)

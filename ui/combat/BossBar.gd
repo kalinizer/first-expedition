@@ -53,7 +53,7 @@ func _draw() -> void:
 		draw_string(UiKit.font("strong"), Vector2(0, 16), "Raging", HORIZONTAL_ALIGNMENT_RIGHT, w, 17, UiKit.RED)
 	var bar: Rect2 = Rect2(0, 22, w, 13)
 	draw_rect(bar, Color(0.02, 0.03, 0.05, 0.95))
-	draw_rect(Rect2(bar.position, Vector2(w * clampf(_trail, 0.0, 1.0), 13)), Color("ffd0d8"))
+	draw_rect(Rect2(bar.position, Vector2(w * clampf(_trail, 0.0, 1.0), 13)), Color("ff9a80"))
 	draw_rect(Rect2(bar.position, Vector2(w * clampf(b.ratio(), 0.0, 1.0), 13)), UiKit.RED)
 	draw_rect(Rect2(0, 22, w * clampf(b.ratio(), 0.0, 1.0), 3), UiKit.RED.lightened(0.3))
 	for i: int in range(1, 10):

@@ -23,7 +23,7 @@ func _ready() -> void:
 	for part: Array in HOW:
 		right.add_child(UiKit.pad(UiKit.section(part[0]), 0, 4 if right.get_child_count() > 0 else 0, 0, 0))
 		for line: Array in part[1]:
-			var g: TextureRect = UiKit.glyph(line[0], 18, UiKit.CYAN)
+			var g: TextureRect = UiKit.glyph(line[0], 18, UiKit.MARK)
 			g.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 			right.add_child(UiKit.row([g, UiKit.para(line[1], 15, UiKit.TEXT)], 10))
 	var cols: HBoxContainer = UiKit.row([UiKit.grow(UiKit.scroll(UiKit.pad(left, 0, 0, 4, 0)), 0.62), UiKit.hairline(true), UiKit.grow(UiKit.scroll(UiKit.pad(right, 0, 0, 8, 0)))], 18)
@@ -72,8 +72,8 @@ func _slider(text: String, which: String) -> Control:
 	s.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	s.focus_mode = Control.FOCUS_NONE
 	s.add_theme_stylebox_override("slider", UiKit.box(UiKit.SLATE, UiKit.LINE, 3, 5.0))
-	s.add_theme_stylebox_override("grabber_area", UiKit.box(UiKit.CYAN.darkened(0.35), UiKit.CYAN, 3, 5.0))
-	s.add_theme_stylebox_override("grabber_area_highlight", UiKit.box(UiKit.CYAN.darkened(0.2), UiKit.CYAN, 3, 5.0))
+	s.add_theme_stylebox_override("grabber_area", UiKit.box(UiKit.MARK.darkened(0.35), UiKit.MARK, 3, 5.0))
+	s.add_theme_stylebox_override("grabber_area_highlight", UiKit.box(UiKit.MARK.darkened(0.2), UiKit.MARK, 3, 5.0))
 	for state: String in ["grabber", "grabber_highlight", "grabber_disabled"]:
 		s.add_theme_icon_override(state, _knob())
 	s.value = float(Sound.levels[which]) * 100.0
@@ -92,7 +92,7 @@ static var _knob_image: ImageTexture
 static func _knob() -> ImageTexture:
 	if _knob_image == null:
 		var i: Image = Image.create(18, 34, false, Image.FORMAT_RGBA8)
-		i.fill(UiKit.CYAN)
+		i.fill(UiKit.MARK)
 		i.fill_rect(Rect2i(2, 2, 14, 30), UiKit.TEXT)
 		i.fill_rect(Rect2i(8, 9, 2, 16), UiKit.LINE)
 		_knob_image = ImageTexture.create_from_image(i)

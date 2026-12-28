@@ -19,7 +19,7 @@ static func make(id: String, chosen: bool, on_press: Callable) -> FormationButto
 	b.custom_minimum_size = Vector2(UiKit.TOUCH, UiKit.TOUCH)
 	b.focus_mode = Control.FOCUS_NONE
 	if chosen:
-		b.add_theme_stylebox_override("normal", UiKit.box(UiKit.CARD.lerp(UiKit.CYAN, 0.18), UiKit.CYAN))
+		b.add_theme_stylebox_override("normal", UiKit.box(UiKit.CARD.lerp(UiKit.MARK, 0.18), UiKit.MARK))
 	b.pressed.connect(func() -> void: Sound.play("tap"))
 	b.pressed.connect(on_press)
 	return b
@@ -27,4 +27,4 @@ static func make(id: String, chosen: bool, on_press: Callable) -> FormationButto
 
 func _draw() -> void:
 	for d: Vector2 in DOTS[shape]:
-		draw_circle(size / 2.0 + d, 3.4, UiKit.CYAN if on else UiKit.SOFT)
+		draw_circle(size / 2.0 + d, 3.4, UiKit.MARK if on else UiKit.SOFT)

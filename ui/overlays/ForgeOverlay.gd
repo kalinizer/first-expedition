@@ -46,7 +46,7 @@ func _ready() -> void:
 	var done: Button = UiKit.sign_button("close", "Close", func() -> void:
 		closed.emit()
 		queue_free())
-	p.add_child(UiKit.col([UiKit.row([UiKit.glyph("anvil", 22, UiKit.CYAN), UiKit.label("Forge", 24, UiKit.TEXT, "title"), _result, UiKit.cost("gold", str(int(Tables.economy("forge_gold")))),
+	p.add_child(UiKit.col([UiKit.row([UiKit.glyph("anvil", 22, UiKit.MARK), UiKit.label("Forge", 24, UiKit.TEXT, "title"), _result, UiKit.cost("gold", str(int(Tables.economy("forge_gold")))),
 		UiKit.cost("scrap", str(int(Tables.economy("forge_scrap")))), done], 12), _kinds, UiKit.row([UiKit.grow(_bar), _strike], 12)], 8))
 	_made = PanelContainer.new()
 	_made.anchor_left = 0.5
@@ -185,7 +185,7 @@ func _draw_bar() -> void:
 		var x: float = (i + 0.5) / steps
 		var near: float = 1.0 - absf(x - 0.5) * 2.0
 		var heat: float = clampf(near * 1.15 * (0.35 + hot * 0.65), 0.0, 1.0) if _running else 0.0
-		var c: Color = Color("2a313c").lerp(Color("8f2a1c"), clampf(heat * 2.2, 0.0, 1.0)).lerp(Color("f59e2c"), clampf(heat * 2.2 - 0.9, 0.0, 1.0)).lerp(Color("fff1c4"), clampf(heat * 3.0 - 2.1, 0.0, 1.0))
+		var c: Color = Color("2b2326").lerp(Color("8f2a1c"), clampf(heat * 2.2, 0.0, 1.0)).lerp(Color("f59e2c"), clampf(heat * 2.2 - 0.9, 0.0, 1.0)).lerp(Color("fff1c4"), clampf(heat * 3.0 - 2.1, 0.0, 1.0))
 		_bar.draw_rect(Rect2(w * i / steps, iron.position.y, w / steps + 1.0, iron.size.y), c)
 	_bar.draw_rect(iron, UiKit.LINE, false, 1.0)
 	var zone: Rect2 = Rect2(w * (0.5 - ZONE), 8, w * ZONE * 2.0, 32)

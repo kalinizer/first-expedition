@@ -99,7 +99,7 @@ func _about_floor(s: GameSession) -> Control:
 	var name_of: Label = UiKit.para(bp.floor_name, 30, UiKit.TEXT)
 	name_of.add_theme_font_override("font", UiKit.font("title"))
 	name_of.add_theme_constant_override("line_spacing", -6)
-	c.add_child(UiKit.col([UiKit.fit(bp.biome_type, 15, UiKit.CYAN, "strong"), name_of,
+	c.add_child(UiKit.col([UiKit.fit(bp.biome_type, 15, UiKit.MARK, "strong"), name_of,
 		UiKit.fit("%s, %d minutes" % ["Boss" if bp.mission_mode == "Boss" else bp.mission_mode, int(bp.time_limit_sec / 60.0)], 15, UiKit.SOFT)], -1))
 	c.add_child(UiKit.para(bp.intro, 15))
 	if bp.mission_mode == "Boss":
@@ -160,7 +160,7 @@ func _people(s: GameSession, objections: Dictionary) -> Control:
 		words = "There is nobody to send. Summon someone first."
 	elif words == "" and not _plan.is_empty():
 		words = "Plan: %s" % TacticsOverlay.summary(_plan).to_lower()
-		tone = UiKit.CYAN
+		tone = UiKit.MARK
 	elif words == "" and _carried(s) != "":
 		words = _carried(s)
 		tone = UiKit.VIOLET.lerp(UiKit.TEXT, 0.25)
@@ -221,7 +221,7 @@ func _place(h: HeroData, objections: Dictionary) -> Control:
 	var crown: Button = UiKit.sign_button("crown", "Leader" if leads else "Lead", func() -> void:
 		_leader = h.hero_id
 		_refresh(), 26.0)
-	(crown.get_child(0) as Control).self_modulate = UiKit.GOLD if leads else Color("4a5668")
+	(crown.get_child(0) as Control).self_modulate = UiKit.GOLD if leads else Color("5a4b4b")
 	if leads:
 		var under: StyleBoxFlat = UiKit.box(Color(UiKit.GOLD, 0.10), UiKit.GOLD, 0, 0.0, 0)
 		under.border_width_bottom = 2

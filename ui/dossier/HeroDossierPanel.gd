@@ -130,7 +130,7 @@ func _orders(c: VBoxContainer, s: GameSession, h: HeroData) -> void:
 	meters.columns = 2
 	meters.add_theme_constant_override("h_separation", 18)
 	meters.add_theme_constant_override("v_separation", 7)
-	for m: Meter in [Meter.make("Loyalty", h.loyalty, 100, UiKit.GREEN), Meter.make("Stress", h.stress, 100, UiKit.RED), Meter.make("Composure", h.composure, 100, UiKit.CYAN), Meter.make("Sanity", h.sanity, 100, UiKit.VIOLET),
+	for m: Meter in [Meter.make("Loyalty", h.loyalty, 100, UiKit.GREEN), Meter.make("Stress", h.stress, 100, UiKit.RED), Meter.make("Composure", h.composure, 100, UiKit.MARK), Meter.make("Sanity", h.sanity, 100, UiKit.VIOLET),
 		Meter.make("Fatigue", h.fatigue, 100, UiKit.SOFT), Meter.make("Fond of you", h.favorability, 100, UiKit.GOLD)] as Array[Meter]:
 		meters.add_child(m)
 	c.add_child(_stations(h))
@@ -160,14 +160,14 @@ func _kit(c: VBoxContainer, h: HeroData) -> void:
 func _story(c: VBoxContainer, s: GameSession, h: HeroData) -> void:
 	var world: DimensionData = s.world_of(h)
 	c.add_child(UiKit.para(h.bio, 15, UiKit.TEXT))
-	c.add_child(_fact("world", "%s of %s, Dimension %d (%s). %s." % [h.profession, world.world_name, world.dimension_id, world.catastrophe_type, h.faction_polarity], UiKit.CYAN))
+	c.add_child(_fact("world", "%s of %s, Dimension %d (%s). %s." % [h.profession, world.world_name, world.dimension_id, world.catastrophe_type, h.faction_polarity], UiKit.MARK))
 	if h.is_anomaly:
 		c.add_child(_fact("eye", "Self-aware. " + h.secret, UiKit.VIOLET))
 	c.add_child(_fact("gift", "Likes: %s" % h.taste if h.taste_known else "Has not said what they like", UiKit.GOLD if h.taste_known else UiKit.FAINT))
 	for t: String in h.personality_traits:
 		c.add_child(_fact("person", "%s. %s" % [t, Tables.table("heroes")["traits"][t]], UiKit.SOFT))
 	if h.trait_known:
-		c.add_child(_fact("up", potential(h), UiKit.CYAN))
+		c.add_child(_fact("up", potential(h), UiKit.MARK))
 	for tie: Dictionary in s.bonds.ties:
 		if tie["a"] != h.hero_id and tie["b"] != h.hero_id:
 			continue
@@ -217,7 +217,7 @@ func _weapon(h: HeroData) -> Control:
 	var info: VBoxContainer = UiKit.col([UiKit.fit(h.weapon["name"], 17, UiKit.TEXT, "strong"), UiKit.fit(maker, 15, UiKit.FAINT)], -2)
 	return UiKit.col([UiKit.section("Weapon", "%d%%" % roundi(float(h.weapon["quality"]) * 100.0)),
 		UiKit.row([UiKit.icon(h.weapon["kind"], 36), UiKit.grow(info), UiKit.button("Repair", "", func() -> void: action_requested.emit("repair", hero_id), "wrench")], 10),
-		Meter.make("Durability", d, 100, UiKit.RED if d < 25.0 else UiKit.CYAN)], 6)
+		Meter.make("Durability", d, 100, UiKit.RED if d < 25.0 else UiKit.MARK)], 6)
 
 
 func _skills(h: HeroData) -> Control:

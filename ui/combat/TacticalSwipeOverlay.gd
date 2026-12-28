@@ -138,13 +138,13 @@ func _draw() -> void:
 func _draw_slow_time() -> void:
 	var y: float = 0.0
 	while y < size.y:
-		draw_rect(Rect2(0, y, size.x, 1), Color(UiKit.CYAN, 0.075))
+		draw_rect(Rect2(0, y, size.x, 1), Color(UiKit.MARK, 0.075))
 		y += 3.0
 	var sweep: float = fposmod(Time.get_ticks_msec() * 0.05, size.y + 60.0) - 60.0
 	draw_polygon(PackedVector2Array([Vector2(0, sweep), Vector2(size.x, sweep), Vector2(size.x, sweep + 60), Vector2(0, sweep + 60)]),
-		PackedColorArray([Color(UiKit.CYAN, 0.0), Color(UiKit.CYAN, 0.0), Color(UiKit.CYAN, 0.07), Color(UiKit.CYAN, 0.07)]))
+		PackedColorArray([Color(UiKit.MARK, 0.0), Color(UiKit.MARK, 0.0), Color(UiKit.MARK, 0.07), Color(UiKit.MARK, 0.07)]))
 	CombatHUD.frame(self, Color(0.02, 0.10, 0.16, 0.55), 70.0)
-	draw_rect(Rect2(2, 2, size.x - 4, size.y - 4), Color(UiKit.CYAN, 0.55), false, 2.0)
+	draw_rect(Rect2(2, 2, size.x - 4, size.y - 4), Color(UiKit.MARK, 0.55), false, 2.0)
 
 
 ## Moves a rectangle to the first of a few places where it covers nothing. Returns false if there is none.
@@ -166,7 +166,7 @@ func _draw_plate(u: CombatUnit, plate: Dictionary) -> void:
 	var w: float = ArenaView.PLATE.x if own else ArenaView.PLATE_FOE.x
 	var share: float = clampf(u.ratio(), 0.0, 1.0)
 	draw_rect(Rect2(at.x - w / 2 - 1, at.y - 2.5, w + 2, 7 if own else 5), Color(0.04, 0.05, 0.08, 0.85))
-	var c: Color = UiKit.RED if not own or share < 0.25 else UiKit.GOLD if share < 0.5 else UiKit.GREEN
+	var c: Color = UiKit.RED if not own or share < 0.25 else UiKit.TEXT
 	draw_rect(Rect2(at.x - w / 2, at.y - 1.5, w * share, 3), c)
 	if not own:
 		return
@@ -277,19 +277,19 @@ func _draw_spot(cam: Camera3D) -> void:
 func _draw_arrow(cam: Camera3D) -> void:
 	var a: Vector2 = cam.unproject_position(ArenaView.to3(from_point, 0.05))
 	var b: Vector2 = cam.unproject_position(ArenaView.to3(to_point, 0.05))
-	draw_polyline(_ground_ring(cam, from_point, InterferenceController.ARROW_REACH), Color(UiKit.CYAN, 0.45), 1.5, true)
+	draw_polyline(_ground_ring(cam, from_point, InterferenceController.ARROW_REACH), Color(UiKit.MARK, 0.45), 1.5, true)
 	var goblins: bool = view.sim.mock_side == "monsters"
 	for u: CombatUnit in view.sim.living(1 if goblins else 0):
 		if u.pos.distance_to(from_point) <= InterferenceController.ARROW_REACH:
-			draw_polyline(_ground_ring(cam, _feet(u), 0.72), UiKit.CYAN, 2.0, true)
+			draw_polyline(_ground_ring(cam, _feet(u), 0.72), UiKit.MARK, 2.0, true)
 	if a.distance_to(b) < 14.0:
 		return
 	var d: Vector2 = (b - a).normalized()
 	var n: Vector2 = d.orthogonal()
 	var neck: Vector2 = b - d * 20.0
-	draw_line(a, neck, Color(UiKit.CYAN, 0.28), 12.0, true)
-	draw_line(a, neck, UiKit.CYAN, 4.0, true)
-	draw_colored_polygon(PackedVector2Array([b, neck + n * 13.0, neck - n * 13.0]), UiKit.CYAN)
+	draw_line(a, neck, Color(UiKit.MARK, 0.28), 12.0, true)
+	draw_line(a, neck, UiKit.MARK, 4.0, true)
+	draw_colored_polygon(PackedVector2Array([b, neck + n * 13.0, neck - n * 13.0]), UiKit.MARK)
 	var danger: float = 0.0 if goblins else view.sim.danger_at(to_point)
 	if danger >= 25.0:
 		_outlined(UiKit.font("strong"), b + Vector2(16, -8), "Dangerous" if danger < 60.0 else "Very dangerous", 15, UiKit.GOLD if danger < 60.0 else UiKit.RED)

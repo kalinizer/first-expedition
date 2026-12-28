@@ -20,9 +20,9 @@ static func make(id: String, progress: float, is_open: bool) -> RuinView:
 func _draw() -> void:
 	var w: float = size.x
 	var c: float = floorf(w / 2.0)
-	draw_rect(Rect2(0, 0, w, 74), Color("0a0d12"))
+	draw_rect(Rect2(0, 0, w, 74), Color("0b090c"))
 	var stone: Color = Color("4d5866") if opened else Color("333c48")
-	var glow: Color = {"bloodline_altar": UiKit.RED, "lost_forge": UiKit.GOLD, "stasis_crypt": UiKit.CYAN}[site]
+	var glow: Color = {"bloodline_altar": UiKit.RED, "lost_forge": UiKit.GOLD, "stasis_crypt": UiKit.BLUE}[site]
 	var lit: float = 1.0 if opened else 0.25 + part * 0.4
 	draw_rect(Rect2(c - 62, 68, 124, 6), stone.darkened(0.3))
 	match site:
@@ -37,7 +37,7 @@ func _draw() -> void:
 		"lost_forge":
 			draw_rect(Rect2(c - 34, 30, 68, 38), stone)
 			draw_rect(Rect2(c + 8, 4, 16, 28), stone.lightened(0.06))
-			draw_rect(Rect2(c - 18, 44, 36, 24), Color("0a0d12"))
+			draw_rect(Rect2(c - 18, 44, 36, 24), Color("0b090c"))
 			draw_rect(Rect2(c - 15, 56, 30, 12), Color(glow, lit))
 			draw_rect(Rect2(c - 22, 40, 44, 4), stone.lightened(0.15))
 			for i: int in 3:

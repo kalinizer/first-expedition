@@ -106,10 +106,10 @@ func _building_row(s: GameSession, id: String, row: Dictionary) -> Button:
 	if not up:
 		under = UiKit.cost("gold", UiKit.commas(cost), s.citadel.gold >= cost)
 	elif int(row["max_level"]) > 1:
-		under = UiKit.label("Level %d" % s.citadel.level(id), 13, UiKit.CYAN if picked == id else UiKit.SOFT)
+		under = UiKit.label("Level %d" % s.citadel.level(id), 13, UiKit.MARK if picked == id else UiKit.SOFT)
 	var words: VBoxContainer = UiKit.col([UiKit.fit(row["name"], 17, UiKit.TEXT if up else UiKit.SOFT, "strong"), under], -2)
 	words.alignment = BoxContainer.ALIGNMENT_CENTER
-	var line: HBoxContainer = UiKit.row([UiKit.glyph(SIGNS[id], 22, UiKit.CYAN if picked == id else UiKit.SOFT if up else UiKit.FAINT), UiKit.grow(words)], 10)
+	var line: HBoxContainer = UiKit.row([UiKit.glyph(SIGNS[id], 22, UiKit.MARK if picked == id else UiKit.SOFT if up else UiKit.FAINT), UiKit.grow(words)], 10)
 	return UiKit.line_button(line, picked == id, func() -> void:
 		picked = id
 		_hiring = false
@@ -124,7 +124,7 @@ func _pips(n: int, most: int) -> Control:
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	c.draw.connect(func() -> void:
 		for i: int in most:
-			c.draw_rect(Rect2(i * 8, 0, 5, 10), UiKit.CYAN if i < n else UiKit.LINE))
+			c.draw_rect(Rect2(i * 8, 0, 5, 10), UiKit.MARK if i < n else UiKit.LINE))
 	return c
 
 
@@ -133,7 +133,7 @@ func _detail(s: GameSession, id: String) -> Control:
 	var up: bool = s.citadel.built(id)
 	var cost: int = s.citadel.upgrade_cost(id)
 	var c: VBoxContainer = UiKit.col([], 10)
-	c.add_child(UiKit.col([UiKit.para(row["name"], 30, UiKit.TEXT), UiKit.row([_pips(s.citadel.level(id), int(row["max_level"])), UiKit.label("Level %d of %d" % [s.citadel.level(id), int(row["max_level"])] if up else "Not built", 15, UiKit.CYAN if up else UiKit.FAINT, "strong")], 8)], 1))
+	c.add_child(UiKit.col([UiKit.para(row["name"], 30, UiKit.TEXT), UiKit.row([_pips(s.citadel.level(id), int(row["max_level"])), UiKit.label("Level %d of %d" % [s.citadel.level(id), int(row["max_level"])] if up else "Not built", 15, UiKit.MARK if up else UiKit.FAINT, "strong")], 8)], 1))
 	(c.get_child(0).get_child(0) as Label).add_theme_font_override("font", UiKit.font("title"))
 	c.add_child(UiKit.para(row["text"], 15))
 	if id == "barracks":
@@ -143,7 +143,7 @@ func _detail(s: GameSession, id: String) -> Control:
 	var act: VBoxContainer = UiKit.col([], 7)
 	if up and cost >= 0 and int(row["slots"]) > 0 and id != "barracks":
 		var now: int = roundi(s.citadel.power(id) * 100.0)
-		act.add_child(UiKit.row([UiKit.label("Work speed", 15, UiKit.FAINT), UiKit.label("%d%%" % now, 17, UiKit.TEXT, "mono"), UiKit.glyph("next", 14, UiKit.CYAN), UiKit.label("%d%%" % (now + 25), 17, UiKit.CYAN, "mono")], 7))
+		act.add_child(UiKit.row([UiKit.label("Work speed", 15, UiKit.FAINT), UiKit.label("%d%%" % now, 17, UiKit.TEXT, "mono"), UiKit.glyph("next", 14, UiKit.MARK), UiKit.label("%d%%" % (now + 25), 17, UiKit.MARK, "mono")], 7))
 	var line: HBoxContainer = UiKit.row([], 8)
 	if cost >= 0:
 		var buy: Button = UiKit.button("Raise to level %d" % (s.citadel.level(id) + 1) if up else "Build it", "" if up else "main", func() -> void:

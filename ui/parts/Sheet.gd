@@ -19,7 +19,7 @@ func setup(title: String, width: float = 1.0, height: float = 1.0, can_close: bo
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	theme = UiKit.theme()
 	backdrop = ColorRect.new()
-	backdrop.color = Color("0b0f15") if page else Color(0.03, 0.045, 0.07, 0.74)
+	backdrop.color = Color("0b090c") if page else Color(0.03, 0.045, 0.07, 0.74)
 	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(backdrop)
 	panel = PanelContainer.new()
@@ -39,7 +39,7 @@ func setup(title: String, width: float = 1.0, height: float = 1.0, can_close: bo
 	panel.add_child(body)
 	title_row = UiKit.row([], 12)
 	if sign != "":
-		title_row.add_child(UiKit.glyph(sign, 22, UiKit.CYAN))
+		title_row.add_child(UiKit.glyph(sign, 22, UiKit.MARK))
 	title_row.add_child(UiKit.label(title, 24, UiKit.TEXT, "title"))
 	title_row.add_child(UiKit.spacer())
 	title_row.custom_minimum_size.y = UiKit.TOUCH if can_close else 38.0

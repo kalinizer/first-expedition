@@ -27,7 +27,7 @@ func _refresh() -> void:
 		if int(i["scrap"]) > 0:
 			price.add_child(UiKit.cost("scrap", str(int(i["scrap"])), GameState.session.citadel.scrap >= int(i["scrap"])))
 		if i["makes"] == "stock":
-			price.add_child(UiKit.label("%d in stock" % int(i["count"]), 15, UiKit.CYAN if int(i["count"]) > 0 else UiKit.FAINT))
+			price.add_child(UiKit.label("%d in stock" % int(i["count"]), 15, UiKit.MARK if int(i["count"]) > 0 else UiKit.FAINT))
 		body.add_child(UiKit.pad(UiKit.row([UiKit.icon(i["icon"], 42), UiKit.grow(UiKit.col([UiKit.label(i["name"], 20, UiKit.TEXT, "title"),
 			UiKit.para(i["text"], 15), price], 2)), make], 13), 0, 2, 0, 6))
 	if _said.text == "":

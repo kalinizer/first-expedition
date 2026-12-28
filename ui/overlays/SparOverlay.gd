@@ -31,7 +31,7 @@ func _picker(mine: String, other: String, on_pick: Callable) -> Control:
 		var b: Button = PersonRow.make(h, h.hero_id == mine, func() -> void:
 			on_pick.call(h.hero_id)
 			_said = ""
-			_refresh(), about, UiKit.VIOLET if about == "Old enemies" else UiKit.CYAN if about == "Unproven" else UiKit.FAINT, true)
+			_refresh(), about, UiKit.VIOLET if about == "Old enemies" else UiKit.MARK if about == "Unproven" else UiKit.FAINT, true)
 		b.disabled = h.hero_id == other
 		list.add_child(b)
 	return UiKit.scroll(UiKit.pad(list, 0, 0, 8, 0))
@@ -84,7 +84,7 @@ func _fight() -> void:
 		UiKit.para("%s %s got up, and took the hand." % [r["decided"], lost.given_name()], 15), UiKit.label("+%d experience each" % int(r["xp"]), 15, UiKit.GREEN, "strong")], 8)
 	for id: String in r["revealed"]:
 		var h: HeroData = GameState.session.hero(id)
-		c.add_child(UiKit.row([UiKit.glyph("eye", 20, UiKit.CYAN), UiKit.para("%s: %s" % [h.given_name(), HeroDossierPanel.potential(h)], 15, UiKit.CYAN)], 8))
+		c.add_child(UiKit.row([UiKit.glyph("eye", 20, UiKit.MARK), UiKit.para("%s: %s" % [h.given_name(), HeroDossierPanel.potential(h)], 15, UiKit.MARK)], 8))
 	if not lost.persistent_injuries.is_empty():
 		c.add_child(UiKit.para("%s will need the cots." % lost.given_name(), 15, UiKit.RED))
 	c.alignment = BoxContainer.ALIGNMENT_CENTER

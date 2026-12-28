@@ -54,7 +54,7 @@ func _pull_button(text: String, banner: String) -> Button:
 	var b: Button = UiKit.button("", "gold" if gems else "main", _pull.bind(banner))
 	b.custom_minimum_size = Vector2(150, 54)
 	b.disabled = not can
-	var ink: Color = Color("5d6a7e") if not can else UiKit.GOLD.lightened(0.3) if gems else UiKit.SLATE
+	var ink: Color = Color("75695a") if not can else UiKit.GOLD.lightened(0.3) if gems else UiKit.SLATE
 	var line: HBoxContainer = UiKit.row([UiKit.fit(text, 20 if can else 16, ink, "title"), UiKit.icon("gem" if gems else "gold", 16), UiKit.label(UiKit.commas(s.summon_cost(banner)), 17, ink, "mono")], 6)
 	line.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	line.offset_left = 14
@@ -165,7 +165,7 @@ func _identity(h: HeroData) -> Control:
 	var tall: float = clampf(get_viewport_rect().size.y - 40.0, 280.0, 470.0)
 	var plate: HeroPlate = HeroPlate.make(h, Vector2(clampf(tall * 0.56, 160.0, 250.0), tall), name_part)
 	var facts: VBoxContainer = UiKit.col([
-		UiKit.row([UiKit.glyph("world", 16, UiKit.CYAN), UiKit.fit("%s, Dimension %d" % [w.world_name, w.dimension_id], 15, UiKit.CYAN, "strong")], 6),
+		UiKit.row([UiKit.glyph("world", 16, UiKit.MARK), UiKit.fit("%s, Dimension %d" % [w.world_name, w.dimension_id], 15, UiKit.MARK, "strong")], 6),
 		UiKit.fit(h.profession, 20, UiKit.TEXT, "title"),
 		UiKit.para(h.bio, 15)], 5)
 	if h.taste_known:
@@ -215,7 +215,7 @@ func _draw_light() -> void:
 	_stage.draw_rect(Rect2(Vector2.ZERO, s), Color(0.02, 0.03, 0.05, 0.80 * into if after < 0.0 else lerpf(0.80, 0.42, clampf(after / 0.6, 0.0, 1.0))))
 	# The colour of the last star reached, blending over from the one before
 	var since: float = clampf((_t - FIRST - STEP * (_lit - 1)) / 0.14, 0.0, 1.0)
-	var c: Color = UiKit.CYAN if _lit == 0 else (UiKit.CYAN if _lit == 1 else UiKit.rank_color(_lit - 1)).lerp(UiKit.rank_color(_lit), since)
+	var c: Color = UiKit.MARK if _lit == 0 else (UiKit.MARK if _lit == 1 else UiKit.rank_color(_lit - 1)).lerp(UiKit.rank_color(_lit), since)
 	var hum: float = 1.0 + 0.05 * sin(_t * 31.0)
 	var wide: float = (7.0 + 15.0 * _lit + 10.0 * (1.0 - since) * signf(_lit)) * into * hum
 	var glow: float = 1.0

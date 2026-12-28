@@ -4,11 +4,11 @@ class_name Frame extends RefCounted
 ## on every corner, and one lit stone for each star.
 
 const BLOCKS: int = 20                 # stones in the round wall behind a person
-const METAL: Array[Color] = [Color("5c6778"), Color("76808f"), Color("7fa6bd"), Color("a99bd6"), Color("d8b25a"), Color("d98a63"), Color("d87a98"), Color("e4e8f2")]
+const METAL: Array[Color] = [Color("5e5450"), Color("7a6f66"), Color("7f97a3"), Color("9688bd"), Color("cda14c"), Color("cc7f58"), Color("c4687c"), Color("ebe1cf")]
 
 
 static func metal(star: int, dark: bool = false) -> Color:
-	return Color("3b4452") if dark else METAL[clampi(star, 0, 7)]
+	return Color("463b3d") if dark else METAL[clampi(star, 0, 7)]
 
 
 ## Two lines and a cap on every corner. cap: how large the corners are.

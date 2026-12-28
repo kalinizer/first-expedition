@@ -29,7 +29,7 @@ func _ready() -> void:
 	var name_of: Label = UiKit.para(s.decision["title"], 30, UiKit.TEXT)
 	name_of.add_theme_font_override("font", UiKit.font("title"))
 	name_of.add_theme_constant_override("line_spacing", -6)
-	var words: VBoxContainer = UiKit.col([UiKit.label(_when(s), 15, UiKit.CYAN, "strong"), name_of, UiKit.para(s.decision["text"], 15, UiKit.TEXT)], 4)
+	var words: VBoxContainer = UiKit.col([UiKit.label(_when(s), 15, UiKit.MARK, "strong"), name_of, UiKit.para(s.decision["text"], 15, UiKit.TEXT)], 4)
 	words.alignment = BoxContainer.ALIGNMENT_CENTER
 	words.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var right: VBoxContainer = UiKit.col([UiKit.scroll(words)], 7)

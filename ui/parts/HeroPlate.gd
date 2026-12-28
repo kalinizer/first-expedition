@@ -3,7 +3,7 @@ class_name HeroPlate extends Control
 ## Tall ones show the whole figure in a metal frame, before a round wall with one lit stone per star; wide ones have
 ## a blade of light per star instead. So the rank can be read before the stars are. The words go in the shade below.
 
-const DEEP: Array[Color] = [Color("313c4d"), Color("313c4d"), Color("1b5475"), Color("4a3a96"), Color("9a5c0c"), Color("9c3420"), Color("8a2350"), Color("5c6b86")]
+const DEEP: Array[Color] = [Color("382c2c"), Color("382c2c"), Color("24414f"), Color("3f3168"), Color("6e4412"), Color("7d2a1a"), Color("6b2038"), Color("6a5f58")]
 const HEAD_TOP: float = 0.15           # how far down a bust the hair begins
 const FEET: float = 0.944              # and where in a whole figure the soles are
 const HAIR: float = 0.055
@@ -69,7 +69,7 @@ static func face_of(visual: Dictionary, star_rank: int, h: HeroData, at_size: Ve
 	return p
 
 
-## The same card, as something to press. on draws a cyan frame around it.
+## The same card, as something to press. on draws a bone frame around it.
 static func pressable(plate: HeroPlate, on: bool, on_press: Callable) -> Button:
 	var b: Button = UiKit.button("", "", on_press)
 	b.custom_minimum_size = plate.custom_minimum_size
@@ -80,7 +80,7 @@ static func pressable(plate: HeroPlate, on: bool, on_press: Callable) -> Button:
 	b.add_child(plate)
 	if on:
 		var frame: Panel = Panel.new()
-		frame.add_theme_stylebox_override("panel", UiKit.box(Color(0, 0, 0, 0), UiKit.CYAN, 0, 0.0, 2))
+		frame.add_theme_stylebox_override("panel", UiKit.box(Color(0, 0, 0, 0), UiKit.MARK, 0, 0.0, 2))
 		frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		b.add_child(frame)
@@ -171,8 +171,8 @@ func _snap(k: float) -> float:
 
 
 func _draw() -> void:
-	var c: Color = Color("3b4452") if dark else UiKit.rank_color(star)
-	var high: Color = Color("252d39") if dark else DEEP[clampi(star, 0, 7)]
+	var c: Color = Color("463b3d") if dark else UiKit.rank_color(star)
+	var high: Color = Color("2a2224") if dark else DEEP[clampi(star, 0, 7)]
 	var low: Color = UiKit.SLATE.lerp(high, 0.12)
 	draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(size.x, 0), size, Vector2(0, size.y)]), PackedColorArray([high.darkened(0.30), high.darkened(0.12), low, low]))
 	if plain:

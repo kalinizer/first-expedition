@@ -17,10 +17,10 @@ static func tag(h: HeroData) -> Control:
 	if not hurt(h):
 		return null
 	var p: PanelContainer = PanelContainer.new()
-	var s: StyleBoxFlat = UiKit.cut(Color("7f1530"), Color(UiKit.RED, 0.0), 6.0, 5)
+	var s: StyleBoxFlat = UiKit.cut(Color("6e1f16"), Color(UiKit.RED, 0.0), 6.0, 5)
 	s.content_margin_top = 1
 	s.content_margin_bottom = 1
 	p.add_theme_stylebox_override("panel", s)
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	p.add_child(UiKit.row([UiKit.glyph("cross", 13, Color("ffd9df")), UiKit.label(left(h), 13, Color("ffe9ec"), "mono")], 4))
+	p.add_child(UiKit.row([UiKit.glyph("cross", 13, Color("ffd2c4")), UiKit.label(left(h), 13, Color("ffe6da"), "mono")], 4))
 	return p

@@ -3,10 +3,10 @@ class_name SkillRing extends Control
 
 var level: int = 0
 var part: float = 0.0
-var color: Color = UiKit.CYAN
+var color: Color = UiKit.MARK
 
 
-static func make(l: int, p: float, c: Color = UiKit.CYAN) -> SkillRing:
+static func make(l: int, p: float, c: Color = UiKit.MARK) -> SkillRing:
 	var r: SkillRing = SkillRing.new()
 	r.level = l
 	r.part = p

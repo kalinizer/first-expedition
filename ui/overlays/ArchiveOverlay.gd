@@ -93,7 +93,7 @@ static func _remembered(f: Dictionary) -> Control:
 		if one["kind"] != "settlement":
 			out.add_child(UiKit.para(str(one["line"]), 15, UiKit.FAINT))
 	var framed: PanelContainer = PanelContainer.new()
-	framed.add_theme_stylebox_override("panel", UiKit.box(Color("0a0d12"), UiKit.LINE, 0, 16.0, 0))
+	framed.add_theme_stylebox_override("panel", UiKit.box(Color("0b090c"), UiKit.LINE, 0, 16.0, 0))
 	framed.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	framed.add_child(UiKit.pad(out, 0, 6))
 	framed.draw.connect(func() -> void: Frame.edge(framed, Rect2(Vector2.ZERO, framed.size), Frame.metal(int(f["star"]))))
@@ -107,7 +107,7 @@ static func _times(n: int) -> String:
 ## A place on the shelf: a dark recess with a lit sill, or an empty one.
 static func _niche(c: Control, held: bool) -> PanelContainer:
 	var p: PanelContainer = PanelContainer.new()
-	var s: StyleBoxFlat = UiKit.box(Color("070a0e"), UiKit.GOLD if held else UiKit.LINE, 0, 6.0, 0)
+	var s: StyleBoxFlat = UiKit.box(Color("070507"), UiKit.GOLD if held else UiKit.LINE, 0, 6.0, 0)
 	s.border_width_bottom = 2
 	p.add_theme_stylebox_override("panel", s)
 	p.add_child(c)
@@ -140,7 +140,7 @@ func _home() -> void:
 		globe.draw_arc(c, 41, -0.5, 2.4, 40, Color(tint, 0.6), 1.5, true))
 	var words: VBoxContainer = UiKit.col([UiKit.label("%s, Dimension #%04d" % [h["name"], int(h["dimension"])], 20, UiKit.TEXT, "title"),
 		UiKit.para("Your home. The seal on the gate is %s." % h["seal"], 15),
-		UiKit.para("%s %s." % [Tables.word("fairy"), h["fairy_quirk"]], 15, UiKit.CYAN)], 3)
+		UiKit.para("%s %s." % [Tables.word("fairy"), h["fairy_quirk"]], 15, UiKit.MARK)], 3)
 	_content.add_child(UiKit.row([globe, UiKit.grow(words)], 14))
 	_content.add_child(UiKit.section("Ending"))
 
@@ -159,7 +159,7 @@ func _atlas() -> void:
 			UiKit.row([UiKit.fit("%s, Dimension #%04d" % [w.world_name, w.dimension_id], 17, UiKit.TEXT, "title"),
 				UiKit.label("%d days left" % ceili(left / 24.0) if left > 0 else "Gone", 15, UiKit.GOLD if left > 0 else UiKit.RED, "mono")], 8),
 			UiKit.para("%s: %s. They fight with %s." % [w.catastrophe_type, w.catastrophe_text, w.magic_system.to_lower()], 15),
-			UiKit.para("Home of %s." % here[w.dimension_id], 15, UiKit.CYAN)], 1), 0, 2, 0, 5))
+			UiKit.para("Home of %s." % here[w.dimension_id], 15, UiKit.MARK)], 1), 0, 2, 0, 5))
 
 
 func _ranking() -> void:
@@ -183,9 +183,9 @@ func _ranking() -> void:
 		if you:
 			arms.custom_minimum_size = Vector2(32, 32)
 		var guild: String = ", %s" % r["guild"] if str(r["guild"]) != "" else ""
-		var words: VBoxContainer = UiKit.col([UiKit.fit(r["name"], 17, UiKit.CYAN if you else UiKit.TEXT, "strong"),
+		var words: VBoxContainer = UiKit.col([UiKit.fit(r["name"], 17, UiKit.MARK if you else UiKit.TEXT, "strong"),
 			UiKit.fit("%s%s. %s" % [r["doctrine"], guild, r["line"]] if not you else "%s, Dimension #%04d" % [Tables.word("settlement"), int(GameState.session.home["dimension"])], 15, UiKit.FAINT)], -2)
-		var card: PanelContainer = _rank_line(UiKit.row([place, arms, UiKit.grow(words), UiKit.label(UiKit.commas(int(r["renown"])), 20, UiKit.CYAN if you else UiKit.TEXT, "mono")], 11), you)
+		var card: PanelContainer = _rank_line(UiKit.row([place, arms, UiKit.grow(words), UiKit.label(UiKit.commas(int(r["renown"])), 20, UiKit.MARK if you else UiKit.TEXT, "mono")], 11), you)
 		_content.add_child(card)
 		if you:
 			mine = card
@@ -196,7 +196,7 @@ func _ranking() -> void:
 
 static func _rank_line(c: Control, you: bool) -> PanelContainer:
 	var p: PanelContainer = PanelContainer.new()
-	var s: StyleBoxFlat = UiKit.box(Color(UiKit.CYAN, 0.13 if you else 0.0), UiKit.CYAN if you else UiKit.LINE, 0, 6.0, 0)
+	var s: StyleBoxFlat = UiKit.box(Color(UiKit.MARK, 0.13 if you else 0.0), UiKit.MARK if you else UiKit.LINE, 0, 6.0, 0)
 	s.border_width_left = 3 if you else 0
 	s.border_width_bottom = 0 if you else 1
 	p.add_theme_stylebox_override("panel", s)

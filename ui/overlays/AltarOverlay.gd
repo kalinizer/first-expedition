@@ -60,7 +60,7 @@ func _process(delta: float) -> void:
 		if before < 1.3 and _t >= 1.3:
 			Sound.play("chime" if _won else "block", 0.0 if _won else -4.0)
 			_said.text = "It took. One Attribute Stone, still warm." if _won else "Grey, and then dust. All three are gone."
-			_said.add_theme_color_override("font_color", UiKit.CYAN if _won else UiKit.RED)
+			_said.add_theme_color_override("font_color", UiKit.MARK if _won else UiKit.RED)
 		if _t > 3.0:
 			_t = -1.0
 			_go.disabled = GameState.session.can_compose() != ""
@@ -72,13 +72,13 @@ func _draw_ring() -> void:
 	var s: GameSession = GameState.session
 	var now: float = Time.get_ticks_msec() / 1000.0
 	var pull: float = clampf(_t / 1.3, 0.0, 1.0) if _t >= 0.0 else 0.0
-	var tints: Dictionary = {"fire": Color("f9623f"), "water": UiKit.CYAN, "wind": UiKit.GREEN}
+	var tints: Dictionary = {"fire": Color("f9623f"), "water": UiKit.BLUE, "wind": UiKit.GREEN}
 	_ring.draw_arc(c, 66, 0, TAU, 72, UiKit.LINE, 1.5, true)
 	_ring.draw_arc(c, 50, 0, TAU, 72, Color(UiKit.LINE, 0.6), 1.0, true)
 	for i: int in 3:                    # the triangle cut into the stone
 		var a: Vector2 = Vector2.from_angle(-PI / 2.0 + i * TAU / 3.0) * 66.0
 		var b: Vector2 = Vector2.from_angle(-PI / 2.0 + (i + 1) * TAU / 3.0) * 66.0
-		_ring.draw_line(c + a, c + b, Color(UiKit.LINE.lerp(UiKit.CYAN, pull), 0.9), 1.5, true)
+		_ring.draw_line(c + a, c + b, Color(UiKit.LINE.lerp(UiKit.MARK, pull), 0.9), 1.5, true)
 	var after: float = maxf(0.0, _t - 1.3)
 	if _t < 1.3:
 		for i: int in 3:
@@ -97,10 +97,10 @@ func _draw_ring() -> void:
 		return
 	if _won:
 		var k: float = clampf(after / 0.5, 0.0, 1.0)
-		_ring.draw_arc(c, 20.0 + k * 58.0, 0, TAU, 72, Color(UiKit.CYAN, 1.0 - k), 4.0, true)
+		_ring.draw_arc(c, 20.0 + k * 58.0, 0, TAU, 72, Color(UiKit.MARK, 1.0 - k), 4.0, true)
 		for i: int in 12:
 			var d: Vector2 = Vector2.from_angle(i * TAU / 12.0 + 0.2)
-			_ring.draw_line(c + d * (24.0 + k * 14.0), c + d * (32.0 + k * 30.0), Color(UiKit.CYAN, 0.8 * (1.0 - clampf(after / 1.2, 0.0, 1.0))), 2.0, true)
+			_ring.draw_line(c + d * (24.0 + k * 14.0), c + d * (32.0 + k * 30.0), Color(UiKit.MARK, 0.8 * (1.0 - clampf(after / 1.2, 0.0, 1.0))), 2.0, true)
 		var side: float = 60.0 + 14.0 * sin(minf(after * 7.0, PI))
 		_ring.draw_texture_rect(UiKit.icon_texture("stone"), Rect2(c - Vector2.ONE * side / 2.0, Vector2.ONE * side), false)
 	else:

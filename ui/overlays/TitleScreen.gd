@@ -54,7 +54,7 @@ func _ready() -> void:
 	add_child(gear)
 	var status: int = GameState.save_status()
 	var c: VBoxContainer = UiKit.col([], 8)
-	c.add_child(UiKit.row([UiKit.glyph("mark", 26, UiKit.CYAN), UiKit.label("%s client" % Tables.word("client"), 17, UiKit.CYAN, "strong")], 8))
+	c.add_child(UiKit.row([UiKit.glyph("mark", 26, UiKit.MARK), UiKit.label("%s client" % Tables.word("client"), 17, UiKit.MARK, "strong")], 8))
 	var small: bool = get_viewport_rect().size.y < 400.0
 	var big: Label = UiKit.label(Tables.word("game_title"), 48 if small else 60, UiKit.TEXT, "title")
 	big.add_theme_constant_override("line_spacing", 0)
@@ -131,7 +131,7 @@ func _company() -> Control:
 		if i == 2:
 			p.pivot_offset = p.size / 2.0
 			p.scale.x = -1.0
-		p.modulate = Color.WHITE if i == 0 else Color("8f9ab0")
+		p.modulate = Color.WHITE if i == 0 else Color("a89c8a")
 		stage.add_child(p)
 		UiKit.slide_in(p, Vector2(30.0 + 14.0 * i, 0), 0.24, 0.05 * (2 - i))
 	return stage

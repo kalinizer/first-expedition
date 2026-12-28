@@ -3,6 +3,7 @@ class_name MasterCommandHUD extends Control
 
 signal open_requested(screen: String)
 signal ward_requested(ward: int)
+signal person_requested(hero_id: String)
 
 var _day: Label
 var _gold: Label
@@ -28,6 +29,7 @@ var _tower: Button
 var _plaza: Button
 var _cluster: Control
 var _map: WardMap
+var _roster: Roster
 var _aside: bool = false
 var _listen: bool = true           # something changed since the fairy last looked for news
 var _fairy: Label
@@ -49,18 +51,28 @@ func _ready() -> void:
 	_map = WardMap.new()
 	_map.anchor_left = 1.0
 	_map.anchor_right = 1.0
-	_map.offset_left = -_map.custom_minimum_size.x - 10
-	_map.offset_right = -10
+	_map.offset_left = -_map.custom_minimum_size.x - 10 - Roster.WIDE
+	_map.offset_right = -10 - Roster.WIDE
 	_map.offset_top = 46
 	_map.offset_bottom = 46 + _map.custom_minimum_size.y
 	add_child(_map)
 	_map.picked.connect(func(ward: int) -> void: ward_requested.emit(ward))
+	_roster = Roster.new()
+	_roster.anchor_left = 1.0
+	_roster.anchor_right = 1.0
+	_roster.anchor_bottom = 1.0
+	_roster.offset_left = -Roster.WIDE
+	_roster.offset_top = 36
+	_roster.offset_bottom = -88               # the button to the Tower stands under it
+	add_child(_roster)
+	_roster.picked.connect(func(id: String) -> void: person_requested.emit(id))
+	_roster.graves_asked.connect(func() -> void: open_requested.emit("archive"))
 	EventBus.state_changed.connect(refresh)
 	EventBus.lobby_note.connect(_on_note)
 	refresh()
 
 
-## Left: who you are, which world, what time it is. Right: what you own, how full it is, where you stand.
+## Left: who you are, which world, what time it is. Right: what you own and where you stand.
 func _top_bar() -> void:
 	var bar: PanelContainer = PanelContainer.new()
 	var s: StyleBoxFlat = UiKit.box(Color(UiKit.SLATE, 0.92), UiKit.LINE, 0, 14.0)
@@ -73,7 +85,7 @@ func _top_bar() -> void:
 	bar.custom_minimum_size.y = 36
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bar)
-	_day = UiKit.label("", 17, UiKit.CYAN, "mono")
+	_day = UiKit.label("", 17, UiKit.MARK, "mono")
 	_gold = UiKit.label("", 17, UiKit.TEXT, "mono")
 	_gems = UiKit.label("", 17, UiKit.TEXT, "mono")
 	_food = UiKit.label("", 17, UiKit.TEXT, "mono")
@@ -143,13 +155,13 @@ func _left_dock() -> void:
 	_fairy_card = _caption(_fairy, 330, 46)
 	_fairy_card.position = Vector2(58, 49)
 	_goal = UiKit.label("", 15, UiKit.TEXT, "strong")
-	_goal_card = _caption(UiKit.row([UiKit.glyph("next", 14, UiKit.CYAN), _goal], 5), 270, 28)
+	_goal_card = _caption(UiKit.row([UiKit.glyph("next", 14, UiKit.MARK), _goal], 5), 270, 28)
 	_goal_card.position = Vector2(58, 58)
 	move_child(_orb, -1)
 	_archive = UiKit.tile("archive", "Archive", "", func() -> void: open_requested.emit("archive"), 62, true)
 	_people = UiKit.tile("person", "People", "", func() -> void: open_requested.emit("people"), 62, true)
 	_hurt = PanelContainer.new()
-	_hurt.add_theme_stylebox_override("panel", UiKit.box(Color("a3183a"), Color(0, 0, 0, 0), 0, 5.0, 0))
+	_hurt.add_theme_stylebox_override("panel", UiKit.box(Color("b03420"), Color(0, 0, 0, 0), 0, 5.0, 0))
 	_hurt.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hurt.add_child(UiKit.label("", 13, Color.WHITE, "mono"))
 	_hurt.anchor_left = 1.0
@@ -217,6 +229,7 @@ func step_aside(on: bool) -> void:
 	_aside = on
 	_cluster.visible = not on
 	_map.visible = not on
+	_roster.visible = not on and GameState.session != null and not GameState.session.heroes.is_empty()
 	if on:
 		_fairy_card.visible = false
 	refresh()
@@ -255,6 +268,8 @@ func refresh() -> void:
 	_archive.visible = started
 	_people.visible = not s.heroes.is_empty()
 	_left_tiles.visible = not _aside
+	_roster.visible = not _aside and not s.heroes.is_empty()
+	_roster.refresh(s)
 	var hurt: int = s.heroes.filter(WoundTag.hurt).size()
 	_hurt.visible = hurt > 0
 	(_hurt.get_child(0) as Label).text = str(hurt)

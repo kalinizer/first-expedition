@@ -126,6 +126,7 @@ func _enter_base() -> void:
 	root_control.add_child(hud)
 	hud.open_requested.connect(open_screen)
 	hud.ward_requested.connect(show_ward)
+	hud.person_requested.connect(_open_dossier)
 	dossier = DOSSIER.instantiate()
 	root_control.add_child(dossier)
 	dossier.action_requested.connect(_on_dossier_action)
@@ -133,7 +134,7 @@ func _enter_base() -> void:
 		hud.step_aside(false)
 		crowd.selected = ""
 		camera.side_shift = 0.0)
-	_pad_label = UiKit.label("", 17, UiKit.CYAN, "strong")
+	_pad_label = UiKit.label("", 17, UiKit.MARK, "strong")
 	_pad_label.visible = false
 	root_control.add_child(_pad_label)
 	_sky_goal = GameState.session.clock.smooth_hour()

@@ -71,7 +71,7 @@ func _chosen(s: GameSession, h: HeroData) -> Control:
 	go.disabled = why != "" or s.busy() != ""
 	go.custom_minimum_size.y = 58
 	go.add_theme_font_size_override("font_size", 20)
-	return UiKit.col([plate, UiKit.para(why if why != "" else "%s: \"%s\"" % [Tables.word("fairy"), PromotionEngine.counsel(h)], 15, UiKit.SOFT if why != "" else UiKit.CYAN),
+	return UiKit.col([plate, UiKit.para(why if why != "" else "%s: \"%s\"" % [Tables.word("fairy"), PromotionEngine.counsel(h)], 15, UiKit.SOFT if why != "" else UiKit.MARK),
 		UiKit.para("They go in alone. They come back with one more star, or the room is empty.", 15),
 		UiKit.row([UiKit.label("Costs, either way", 15, UiKit.FAINT), UiKit.cost("stone", "%d of your %d" % [need, s.citadel.stones], s.citadel.stones >= need)], 8), go], 8)
 
@@ -85,8 +85,8 @@ func watch(t: Dictionary) -> void:
 	_t = 0.0
 	_beat = -1
 	setup("Chamber sealed", 1.0, 1.0, false)
-	backdrop.color = Color("05070a")
-	panel.add_theme_stylebox_override("panel", UiKit.box(Color("07090d"), Color("07090d"), 0, 26.0))
+	backdrop.color = Color("060507")
+	panel.add_theme_stylebox_override("panel", UiKit.box(Color("080609"), Color("080609"), 0, 26.0))
 	_elapsed = UiKit.label("00:00", 20, UiKit.FAINT, "term")
 	title_row.add_child(_elapsed)
 	body.add_child(UiKit.label("[ CAMERA SIGNAL BLOCKED ]", 24, UiKit.RED, "term"))
@@ -166,7 +166,7 @@ func _open_doors() -> void:
 	var won: bool = t["success"]
 	setup("", 1.0, 1.0, false)
 	body.get_child(0).visible = false
-	backdrop.color = Color("05070a")
+	backdrop.color = Color("060507")
 	var c: VBoxContainer = UiKit.col([], 10)
 	c.alignment = BoxContainer.ALIGNMENT_CENTER
 	var cols: HBoxContainer = UiKit.row([], 26)

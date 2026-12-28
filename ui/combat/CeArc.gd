@@ -17,7 +17,7 @@ func _draw() -> void:
 	draw_circle(c, 50, Color(UiKit.SLATE, 0.86))
 	draw_arc(c, 42, a0, a0 + sweep, 60, UiKit.LINE, 7.0, true)
 	if ce > 0.5:
-		draw_arc(c, 42, a0, a0 + sweep * ce / 100.0, 60, UiKit.CYAN if not slow else UiKit.TEXT, 7.0, true)
+		draw_arc(c, 42, a0, a0 + sweep * ce / 100.0, 60, UiKit.MARK if not slow else UiKit.TEXT, 7.0, true)
 	for mark: float in [25.0, 40.0, 80.0]:
 		var d: Vector2 = Vector2.from_angle(a0 + sweep * mark / 100.0)
 		draw_line(c + d * 36, c + d * 48, UiKit.SLATE if ce >= mark else UiKit.FAINT, 2.0)

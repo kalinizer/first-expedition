@@ -9,7 +9,7 @@ class_name TacticsMap extends Control
 
 signal changed()
 
-const COLORS: Array[Color] = [Color("38bdf8"), Color("fbbf24"), Color("34d399"), Color("a78bfa"), Color("e6ebf2")]
+const COLORS: Array[Color] = [Color("86b4cc"), Color("dfb050"), Color("a3bd8a"), Color("a893ea"), Color("ede2cb")]
 const GRAB: float = 27.0             # how far from a token or a line's end a finger may land
 const MAX_POINTS: int = 7
 const FACE: Vector2 = Vector2(27, 27)
@@ -283,20 +283,20 @@ static func _keep_corners(p: Array[Vector2], slack: float) -> Array[Vector2]:
 func _draw() -> void:
 	if bp == null:
 		return
-	draw_rect(Rect2(Vector2.ZERO, size), Color("0a0e14"))
+	draw_rect(Rect2(Vector2.ZERO, size), Color("0a080b"))
 	var k: float = _scale_of()
 	var o: Vector2 = to_screen(Vector2.ZERO)
 	var field: Rect2 = Rect2(o, bp.size * k)
-	draw_rect(field, Color("141b26"))
+	draw_rect(field, Color("171215"))
 	for x: int in range(0, int(bp.size.x) + 1, 2):
-		draw_line(o + Vector2(x * k, 0), o + Vector2(x * k, field.size.y), Color(UiKit.CYAN, 0.10 if x % 10 else 0.2), 1.0)
+		draw_line(o + Vector2(x * k, 0), o + Vector2(x * k, field.size.y), Color(UiKit.MARK, 0.10 if x % 10 else 0.2), 1.0)
 	for z: int in range(0, int(bp.size.y) + 1, 2):
-		draw_line(o + Vector2(0, z * k), o + Vector2(field.size.x, z * k), Color(UiKit.CYAN, 0.10 if z % 10 else 0.2), 1.0)
+		draw_line(o + Vector2(0, z * k), o + Vector2(field.size.x, z * k), Color(UiKit.MARK, 0.10 if z % 10 else 0.2), 1.0)
 	for m: Vector3 in bp.mud:
 		_patch(Vector2(m.x, m.y), m.z, Color("8a6440"), "mud", field)
 	if "hazards" in bp:
 		for h: Dictionary in bp.get("hazards"):
-			_patch(h["pos"], float(h["radius"]), {"acid": UiKit.GREEN, "poison": UiKit.VIOLET, "magma": UiKit.RED, "frost": UiKit.CYAN}.get(h["kind"], UiKit.GOLD), str(h["kind"]), field)
+			_patch(h["pos"], float(h["radius"]), {"acid": UiKit.GREEN, "poison": UiKit.VIOLET, "magma": UiKit.RED, "frost": UiKit.BLUE}.get(h["kind"], UiKit.GOLD), str(h["kind"]), field)
 	for w: Dictionary in bp.walls:
 		var x: float = to_screen(Vector2(float(w["x"]), 0)).x
 		for part: Array in [[0.0, float(w["gap_from"])], [float(w["gap_to"]), bp.size.y]]:
@@ -378,7 +378,7 @@ func _draw_route(i: int) -> void:
 		draw_circle(line[j], 3.5, c)
 	var tip: Vector2 = line[-1]
 	if bool(groups[i]["ambush"]):
-		draw_circle(tip, 13.0, Color("0a0e14"))
+		draw_circle(tip, 13.0, Color("0a080b"))
 		draw_arc(tip, 13.0, 0, TAU, 28, c, 2.0, true)
 		draw_texture_rect(UiKit.icon_texture("eye"), Rect2(tip - Vector2(9, 9), Vector2(18, 18)), false)
 	else:

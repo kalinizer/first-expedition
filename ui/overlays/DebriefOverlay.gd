@@ -79,15 +79,15 @@ static func describe(e: Dictionary) -> Array:
 		"phase":
 			return ["crown", "%s rages" % str(e.get("name", "The boss")).get_slice(" ", 0), UiKit.RED]
 		"ambush":
-			return ["eye", "Ambush" if not e.get("foreseen", false) else "Ambush, seen coming", UiKit.RED if not e.get("foreseen", false) else UiKit.CYAN]
+			return ["eye", "Ambush" if not e.get("foreseen", false) else "Ambush, seen coming", UiKit.RED if not e.get("foreseen", false) else UiKit.MARK]
 		"ambush_sprung":
-			return ["eye", "Your ambush", UiKit.CYAN]
+			return ["eye", "Your ambush", UiKit.MARK]
 		"part":
 			return ["build", "%s breaks the %s" % [who, str(e["what"]).to_lower()], UiKit.TEXT]
 		"scavenge":
 			return ["again", "%s picks up a %s" % [who, str(e.get("what", "weapon")).to_lower()], UiKit.GOLD]
 		"shop":
-			return ["drop", "%s dropped in" % str(e["what"]).trim_prefix("Skill book: "), UiKit.CYAN]
+			return ["drop", "%s dropped in" % str(e["what"]).trim_prefix("Skill book: "), UiKit.MARK]
 	return ["exit", "Evacuation called", UiKit.GREEN]
 
 
@@ -115,7 +115,7 @@ func _survivor(r: Dictionary) -> Control:
 	if int(r["levels"]) > 0:
 		c.add_child(_line("up", "Level %d" % h.level if h != null else "Level up", UiKit.GREEN))
 	for l: String in learned.slice(-1):
-		c.add_child(_line("star", l, UiKit.CYAN))
+		c.add_child(_line("star", l, UiKit.MARK))
 	var before: int = roundi(float(r["stress_from"]))
 	var now: int = roundi(float(r["stress_to"]))
 	c.add_child(_line("alert", "Stress %d to %d" % [before, now] if before != now else "Stress still %d" % now, UiKit.RED if float(r["stress_to"]) > 60.0 else UiKit.FAINT))

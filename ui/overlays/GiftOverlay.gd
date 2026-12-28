@@ -44,7 +44,7 @@ func _refresh() -> void:
 		_room.add_child(UiKit.para("There is nobody to give anything to yet. Summon someone first.", 15))
 		return
 	var words: VBoxContainer = UiKit.col([UiKit.stars(h.star_rank, 15), UiKit.fit(h.given_name(), 24, UiKit.TEXT, "title"),
-		UiKit.fit(h.taste if h.taste_known else "Has not said what they like", 13, UiKit.CYAN if h.taste_known else UiKit.SOFT), UiKit.pad(Meter.make("Fond of you", h.favorability, 100, UiKit.GOLD), 0, 3, 0, 0)], -1)
+		UiKit.fit(h.taste if h.taste_known else "Has not said what they like", 13, UiKit.MARK if h.taste_known else UiKit.SOFT), UiKit.pad(Meter.make("Fond of you", h.favorability, 100, UiKit.GOLD), 0, 3, 0, 0)], -1)
 	var plate: HeroPlate = HeroPlate.make(h, Vector2(158, 0), words)
 	var choice: HBoxContainer = UiKit.row([plate], 12)
 	choice.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -106,7 +106,7 @@ func _give(gift_id: String) -> void:
 		var found: String = str(r["unlocked"])
 		var name_of: String = found.get_slice(": ", 1)
 		var about: String = Tables.table("heroes")["traits"].get(name_of, GiftEngine.table()["taste_lines"].get(name_of, ""))
-		words.add_child(UiKit.row([UiKit.icon("eye", 18), UiKit.para("You learned something. %s. %s" % [name_of, about], 15, UiKit.CYAN)], 8))
+		words.add_child(UiKit.row([UiKit.icon("eye", 18), UiKit.para("You learned something. %s. %s" % [name_of, about], 15, UiKit.MARK)], 8))
 	var said: Control = UiKit.row([UiKit.glyph({"loved": "star", "liked": "check", "cold": "log"}[_shown], 30, tint), UiKit.grow(words)], 12)
 	foot.add_child(UiKit.col([UiKit.hairline(), said], 8))
 	UiKit.slide_in(said, Vector2(0, 16), 0.25)

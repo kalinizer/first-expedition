@@ -69,7 +69,7 @@ func _draw() -> void:
 		var c: Vector2 = Vector2(r.x, r.y)
 		var here: bool = i == ward
 		draw_circle(c, r.z - 1.0, Color(UiKit.SLATE, 0.90 if here else 0.72))
-		draw_arc(c, r.z - 1.5, 0, TAU, 48, UiKit.CYAN if here else UiKit.SOFT, 2.0 if here else 1.0, true)
+		draw_arc(c, r.z - 1.5, 0, TAU, 48, UiKit.MARK if here else UiKit.SOFT, 2.0 if here else 1.0, true)
 		var words: String = str(people[i])
 		var f: Font = UiKit.font("mono")
 		var wide: float = f.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
