@@ -82,7 +82,10 @@ def upper(p, s, far, ramp, r=(38, 31), end=1.0, cuff=None, folds=SLEEVE):
     sh, el, ha = (s.far_sh, s.far_elbow, s.far_hand) if far else (s.near_sh, s.near_elbow, s.near_hand)
     a, e = A(sh), A(el); k = .93 if far else 1
     b = a + (e - a) * min(end, 1)
-    limb(p, a, b, r[0] * k, r[1] * k, ramp, far, folds=folds)
+    limb(p, a, b, r[0] * k, r[1] * k, ramp, far, folds=folds if far else folds[1:], cut=.15 if far else .40, line=2.6 if far else 3.2)
+    if not far:                                                              # the light along the top parts it from the chest behind
+        u = unit(b - a); n = np.array([u[1], -u[0]]); n = n if n @ np.array([.62, .78]) < 0 else -n; L = np.hypot(*(b - a))
+        p.stroke([tuple(a + u * L * q + n * (r[0] + (r[1] - r[0]) * q) * o) for q, o in ((.05, .62), (.45, .50), (.9, .66))], 15, M.__getattr__(ramp)[3], taper=(.5, .3))
     if end > 1:
         q = e + (A(wrist(el, ha)) - e) * (end - 1); limb(p, e, q, r[1] * k, r[1] * k * .98, ramp, far, folds=()); b, v = q, unit(q - e)
     else:
@@ -176,17 +179,17 @@ def tunic(p, s):
     skin_arm(p, s, True); hand(p, s.far_hand, hand_rot(s, True), 'skin', True, open_=not s.two and s.state in ('idle', 'walk', 'hit', 'death'), s=.95)
     upper(p, s, True, 'cloth', (40, 33), 1.06, 'cloth')
     tunic_leg(p, s, False)
-    drape(p, s, 'cloth', (-72, 72), (.60, .60), (64, 60), sag=26, slits=(.36,) if not b else (.5,), seed=4 if not b else 8, folds=4, trim='accent')
+    drape(p, s, 'cloth', (-72, 72), (.62, .62), (78, 72), sag=24, slits=(.36,) if not b else (.5,), seed=4 if not b else 8, folds=4, trim='accent')
     space(p, s)
     if b:
         p.part([(-96, 8), (-42, -26), (42, -26), (96, 8), (88, 116), (70, 206), (74, 240, 1), (-74, 240, 1), (-70, 206), (-88, 116)], C[2], shadow=C[1], lit=C[3], line=3,
-               shade=[[(60, -30), (110, 0), (110, 250), (50, 250), (56, 180), (66, 90)], [(14, 60), (52, 74), (40, 110), (22, 100)], [(-70, 172), (-20, 196), (50, 170), (70, 214), (0, 222), (-72, 208)], [(-6, 34), (6, 30), (4, 150), (-3, 150)]],
+               shade=[[(60, -30), (110, 0), (110, 250), (50, 250), (56, 180), (66, 90)], [(14, 60), (52, 74), (40, 110), (22, 100)], [(-70, 172), (-20, 196), (50, 170), (70, 214), (0, 222), (-72, 208)], [(-6, 34, 1), (6, 30, 1), (4, 150, 1), (-3, 150, 1)]],
                light=[[(-84, 14), (-52, -8), (-46, 8), (-76, 44)], [(-66, 90), (-54, 88), (-50, 150), (-60, 150)]])
         panel(p, [(-44, -34, 1), (44, -34, 1), (50, -8), (0, 8), (-50, -8)], 'accent', shade=[[(8, -40), (60, -40), (60, 10), (10, 14)]])
         panel(p, [(78, 4, 1), (96, 22, 1), (-56, 214, 1), (-72, 198, 1)], 'lea', shade=[[(90, 18), (96, 28), (-54, 220), (-62, 208)]], light=[[(60, 28), (66, 34), (10, 100), (4, 94)]])
     else:
         p.part([(-94, 8), (-40, -24), (42, -24), (90, 6), (82, 116), (66, 206), (72, 240, 1), (-72, 240, 1), (-68, 206), (-90, 116)], C[2], shadow=C[1], lit=C[3], line=3,
-               shade=[[(66, -26), (100, 0), (100, 250), (44, 250), (52, 170), (62, 90)], [(20, 104), (50, 112), (90, 96), (80, 130), (40, 126)], [(-70, 170), (-30, 188), (10, 180), (50, 196), (60, 224), (-80, 224)], [(-84, 96), (-54, 116), (-28, 118), (-50, 132), (-86, 122)], [(10, 60), (22, 60), (14, 168), (8, 168)]],
+               shade=[[(66, -26), (100, 0), (100, 250), (44, 250), (52, 170), (62, 90)], [(20, 104), (50, 112), (90, 96), (80, 130), (40, 126)], [(-70, 170), (-30, 188), (10, 180), (50, 196), (60, 224), (-80, 224)], [(-84, 96), (-54, 116), (-28, 118), (-50, 132), (-86, 122)], [(10, 60, 1), (22, 60, 1), (14, 168, 1), (8, 168, 1)]],
                light=[[(-80, 18), (-54, 4), (-50, 60), (-74, 80)], [(-60, 140), (-44, 142), (-40, 172), (-56, 166)]])
         neck_skin(p, b, 74, 30)
         for x0, x1 in ((-30, 8), (42, 8)):                                  # the open neck, edged and laced
@@ -205,7 +208,7 @@ def tunic(p, s):
 
 
 # -- vest: a scout. Short open waistcoat, wide shirt sleeves caught in long bracers, narrow hips, boots over the knee ---------------------
-def shirt_sleeve(p, s, far, ramp='under', r=(37, 38), into=.30):
+def shirt_sleeve(p, s, far, ramp='under', r=(39, 45), into=.32):
     """A loose linen sleeve: it widens to the elbow, bags over it and is gathered into whatever sits on the forearm."""
     sh, el, ha = (s.far_sh, s.far_elbow, s.far_hand) if far else (s.near_sh, s.near_elbow, s.near_hand)
     a, e = A(sh), A(el); w = A(wrist(el, ha)); k = .92 if far else 1; b = e + (w - e) * into
@@ -235,7 +238,7 @@ def long_bracer(p, e, w, far=False, ramp='lea'):
             q = e + v * L * t; n = np.array([v[1], -v[0]]); p.stroke([tuple(q - n * 9 - v * 5), tuple(q + n * 9 + v * 5)], 7, M.gold[2], taper=(1, 1))
 
 
-def tall_leg(p, s, far, ramp='cloth', boot='lea', r=(43, 31), flare=15):
+def tall_leg(p, s, far, ramp='cloth', boot='lea', r=(42, 31), flare=22):
     """Tight breeches and a boot that ends in a wide turned cuff above the knee."""
     h, k, a = (s.far_hip, s.far_knee, s.far_foot) if far else (s.near_hip, s.near_knee, s.near_foot); rot = s.far_foot_rot if far else s.near_foot_rot
     h, k, a = A(h), A(k), A(a); v = unit(k - h); L = np.hypot(*(k - h)); u = unit(a - k); D = np.hypot(*(a - k))
@@ -251,8 +254,24 @@ def tall_leg(p, s, far, ramp='cloth', boot='lea', r=(43, 31), flare=15):
     p.stroke([tuple(m - n * 34), tuple(m + u * 7), tuple(m + n * 34)], 11, d, taper=(1, 1)); p.part([(*(m - n * 4 - u * 5), 1), (*(m + n * 9 - u * 5), 1), (*(m + n * 9 + u * 14), 1), (*(m - n * 4 + u * 14), 1)], M.steel[2 if not far else 1], line=1.8)
 
 
+def bedroll(p, s):
+    """A blanket rolled up and strapped across the small of the back."""
+    a = M.accent; g = M.lea; p.push(*at_waist(s, 0, 186), s.lean + (4 if not s.back else -4)); p.c.scale(s.build['wide'], 1)
+    if s.back:
+        p.part([(-84, -26, 1), (84, -28, 1), (94, 0), (86, 28, 1), (-84, 30, 1), (-94, 2)], a[2], shadow=a[1], lit=a[3], line=3, shade=[[(-100, 8), (0, 12), (100, 4), (100, 40), (-100, 40)], [(-70, -4, 1), (10, 2), (40, -4, 1), (10, 8)]], light=[[(-80, -20), (-10, -20), (-10, -12), (-80, -11)]])
+        for x in (-46, 46):
+            panel(p, [(x - 8, -31, 1), (x + 8, -31, 1), (x + 9, 33, 1), (x - 8, 33, 1)], 'lea', step=3, shade=[[(x + 2, -40), (x + 20, -40), (x + 20, 40), (x + 2, 40)]]); p.part([(x - 6, -4, 1), (x + 6, -4, 1), (x + 6, 10, 1), (x - 6, 10, 1)], M.steel[3], line=1.8)
+    else:
+        for x, q in ((-74, 1), (70, 0)):
+            p.part([(x - 26, 0), (x, -30), (x + 26, 0), (x, 31)], a[1 + q], shadow=a[q], lit=a[2 + q], line=3, shade=[[(x + 4, -40), (x + 40, -10), (x + 30, 50), (x - 20, 40), (x + 6, 14)]])
+            p.stroke([(x - 14, 8), (x - 6, -14), (x + 10, -10), (x + 8, 8), (x - 3, 8)], 8, a[q], taper=(1, .8))
+    p.pop()
+
+
 def vest(p, s):
-    b = s.back; C, U = M.cloth, M.under; pale = U
+    b = s.back; C, U = M.cloth, M.under
+    if not b:
+        bedroll(p, s)
     tall_leg(p, s, True)
     e, h = shirt_sleeve(p, s, True); long_bracer(p, e, h, True); hand(p, s.far_hand, hand_rot(s, True), 'skin', True, open_=not s.two and s.state in ('idle', 'walk', 'hit', 'death'), s=.95)
     tall_leg(p, s, False)
@@ -261,13 +280,13 @@ def vest(p, s):
     if b:
         p.part([(-88, 8), (-38, -24), (38, -24), (88, 8), (78, 116), (60, 206), (64, 246, 1), (-64, 246, 1), (-60, 206), (-78, 116)], U[3], shadow=U[2], line=3, line_col=U[0], shade=[[(20, 0), (100, 0), (100, 250), (30, 250)], [(-70, 190), (70, 186), (70, 222), (-70, 222)]])
         p.part([(-70, -8, 1), (-34, -26), (34, -26), (70, -8, 1), (62, 70), (68, 176, 1), (0, 206, 1), (-68, 176, 1), (-62, 70)], C[2], shadow=C[1], lit=C[3], line=3,
-               shade=[[(46, -30), (90, -30), (90, 210), (34, 210), (50, 90)], [(-30, 30), (-8, 60), (-10, 110), (-34, 80)], [(-5, 20), (5, 20), (4, 212), (-4, 212)], [(-60, 120), (-10, 150), (-4, 170), (-70, 150)]], light=[[(-58, 0), (-36, -10), (-36, 40), (-54, 60)], [(-56, 160), (-36, 164), (-36, 180), (-60, 184)]])
+               shade=[[(46, -30), (90, -30), (90, 210), (34, 210), (50, 90)], [(-30, 30), (-8, 60), (-10, 110), (-34, 80)], [(-5, 20, 1), (5, 20, 1), (4, 212, 1), (-4, 212, 1)], [(-60, 120), (-10, 150), (-4, 170), (-70, 150)]], light=[[(-58, 0), (-36, -10), (-36, 40), (-54, 60)], [(-56, 160), (-36, 164), (-36, 180), (-60, 184)]])
         p.stroke([(-68, 170), (0, 199), (68, 170)], 9, C[3], taper=(1, 1))
         p.stroke([(-34, 118), (34, 116)], 11, M.lea[2], taper=(1, 1)); p.part([(-8, 106, 1), (8, 106, 1), (8, 128, 1), (-8, 128, 1)], M.steel[2], line=2)
         p.part([(-46, -34, 1), (46, -34, 1), (54, -4), (18, 12), (4, 44, 1), (-20, 14), (-54, -2)], M.accent[2], shadow=M.accent[1], lit=M.accent[3], line=2.8, shade=[[(10, -40), (60, -40), (60, 20), (2, 60), (14, 4)]], light=[[(-44, -18), (-20, -14), (-20, -4), (-46, -8)]])
     else:
         p.part([(-88, 8), (-38, -24), (42, -24), (86, 6), (76, 110), (58, 206), (62, 246, 1), (-60, 246, 1), (-58, 206), (-80, 112)], U[3], shadow=U[2], lit=U[4], line=3, line_col=U[0],
-               shade=[[(30, -20), (90, 0), (90, 250), (30, 250), (40, 180), (30, 100)], [(-60, 176), (0, 196), (60, 176), (60, 224), (-60, 224)], [(6, 60), (14, 60), (4, 196), (-3, 196)]], light=[[(-30, 60), (-8, 70), (-10, 120), (-26, 116)]])
+               shade=[[(30, -20), (90, 0), (90, 250), (30, 250), (40, 180), (30, 100)], [(-60, 176), (0, 196), (60, 176), (60, 224), (-60, 224)], [(6, 60, 1), (14, 60, 1), (4, 196, 1), (-3, 196, 1)]], light=[[(-30, 60), (-8, 70), (-10, 120), (-26, 116)]])
         neck_skin(p, b, 70, 30)
         p.stroke([(-26, -14), (-16, 26), (6, 72)], 6, U[1], taper=(1, .7)); p.stroke([(42, -14), (32, 26), (8, 72)], 6, U[1], taper=(1, .7))
         p.stroke([(-6, 44), (20, 52)], 6, M.lea[2], taper=(1, 1))
@@ -281,6 +300,8 @@ def vest(p, s):
                shade=[[(20, 0), (60, -40), (70, 0), (20, 40), (0, 40)], [(-40, -30), (0, 8), (0, 18), (-46, -14)]], light=[[(-46, -4), (-30, 8), (-16, 14), (-20, 22), (-50, 6)]])
     p.pop()
     wide_belt(p, s, 64, 214, 26, 'lea', 'steel')
+    if b:
+        bedroll(p, s)
     q = at_waist(s, 0, 230)
     a, o, v = [x for x in thighs(s, .46)][0 if not b else 1]                                                          # a pouch strapped to the near thigh
     n = o; r = 41 * s.build['wide']
@@ -309,7 +330,7 @@ def hammer(p, at, rot):
 
 
 def apron(p, s):
-    b = s.back; C, L_ = M.cloth, M.lea; dx = 1 if not b else -1
+    b = s.back; C, L_ = M.cloth, M.lea
     work_leg(p, s, True)
     if b:
         drape(p, s, 'lea', (-74, 74), (.80, .80), (62, 62), sag=20, seed=3, folds=2, far=True, wind=.4, most=330)
@@ -320,7 +341,7 @@ def apron(p, s):
     space(p, s)
     if b:
         p.part([(-98, 8), (-42, -26), (42, -26), (98, 8), (92, 116), (72, 206), (76, 262, 1), (-76, 262, 1), (-72, 206), (-92, 116)], C[2], shadow=C[1], lit=C[3], line=3,
-               shade=[[(56, -30), (110, 0), (110, 270), (50, 270), (60, 180), (64, 90)], [(-76, 180), (0, 200), (76, 176), (76, 222), (0, 226), (-76, 220)], [(-6, 40), (5, 36), (4, 180), (-4, 180)], [(-70, 60), (-26, 90), (-20, 110), (-66, 90)]],
+               shade=[[(56, -30), (110, 0), (110, 270), (50, 270), (60, 180), (64, 90)], [(-76, 180), (0, 200), (76, 176), (76, 222), (0, 226), (-76, 220)], [(-6, 40, 1), (5, 36, 1), (4, 180, 1), (-4, 180, 1)], [(-70, 60), (-26, 90), (-20, 110), (-66, 90)]],
                light=[[(-86, 16), (-54, -8), (-50, 10), (-78, 50)]])
         for q in ([(-66, -14, 1), (-44, -24, 1), (74, 196, 1), (50, 204, 1)], [(66, -14, 1), (44, -24, 1), (-74, 196, 1), (-50, 204, 1)]):
             panel(p, q, 'lea', shade=[[(q[1][0], q[1][1]), (q[2][0], q[2][1]), (q[2][0], q[2][1] + 30), (q[1][0] + 8, q[1][1] + 30)]] if q[0][0] < 0 else [], step=2)
@@ -344,11 +365,9 @@ def apron(p, s):
     p.pop()
     if not b:
         drape(p, s, 'lea', (-76, 70), (.92, .92), (44, 40), sag=26, slits=(.5,), seed=6, folds=2, wind=.35, most=310, line=3.4, y=222)
-        k = s.build['wide']; (a, na, va), (c, nc, vc) = thighs(s, .5)
-        m = (a + c) / 2                                                                                                    # a scorched patch, riveted on
     wide_belt(p, s, 80, 214, 32, 'lea', 'steel', tail=False)
-    x = -50 if not b else 50
-    hammer(p, at_waist(s, x, 256), s.lean * .5 + (6 if not b else -6)); pouch(p, at_waist(s, -x * .9, 238), s.lean * .5, .82)
+    x = -72 if not b else 72
+    pouch(p, at_waist(s, -x * .62, 238), s.lean * .5, .82); hammer(p, at_waist(s, x, 262), s.lean * .4 + (16 if not b else -16))
     if b:                                                                                                                  # the apron is tied behind
         q = at_waist(s, -4, 232)
         for a_, L in ((22, 86), (-14, 104)):
@@ -359,7 +378,298 @@ def apron(p, s):
     upper(p, s, False, 'cloth', (45, 42), .44, 'cloth', folds=())
 
 
+# -- rags: a wanderer. Torn half cloak over one shoulder, bandaged arms, one bare shoulder, trousers in holes --------------------------------
+def torn(p, top, low, ramp, seed=1, depth=36, tears=4, step=2, far=False, bow=20):
+    """A torn sheet between two ends of an edge above and two below; the lower edge hangs in uneven shreds."""
+    R = np.random.default_rng(seed); r = M.__getattr__(ramp); d, c, l = (r[0], r[1], r[2]) if far else (r[step - 1], r[step], r[min(4, step + 1)])
+    a, b, e, f = map(A, (*top, *low)); hem, n = [], tears * 2                                                    # a, b: upper left and right; e, f: lower left and right
+    dn = unit((e + f) / 2 - (a + b) / 2)
+    for i in range(n + 1):
+        u = (i + (R.uniform(-.25, .25) if 0 < i < n else 0)) / n
+        hem.append((*(f + (e - f) * u + dn * depth * ((R.uniform(.3, 1.0) if i % 2 == 0 else -R.uniform(.5, 1.1)))), 1))
+    side = lambda q, w, o: [tuple(q + (w - q) * .35 + np.array([o, 0])), tuple(q + (w - q) * .7 + np.array([o * .5, 0]))]
+    pts = [(*a, 1), (*((a + b) / 2 - dn * 5),), (*b, 1)] + side(b, f, bow * .5) + hem + side(a, e, -bow)[::-1]
+    sh, li = [], []
+    for i in range(tears):
+        u = (i + .5 + R.uniform(-.2, .2)) / tears; T, B = a + (b - a) * (.1 + .8 * u), e + (f - e) * u + dn * depth; L = B - T; g = unit(np.array([L[1], -L[0]])); w = np.hypot(*(f - e)) / tears * R.uniform(.24, .46); t0 = R.uniform(0, .3)
+        P = lambda q, o: tuple(T + L * q + g * o)
+        sh.append([(*P(t0, 0), 1), P(.6, w * .35), (*P(1.1, w), 1), (*P(1.1, -w * .4), 1), P(.7, -w * .15)])
+        if u < .75 and not far:
+            li.append(([P(t0 + .1, w * .2 + 8), P(.6, w * .45 + 10), P(.95, w * .8 + 12)] if u < .3 else [P(t0 + .1, -10), P(.6, -w * .3 - 9), P(.9, -w * .5 - 10)], 10))
+    sh.append([tuple(b - (b - a) * .16), tuple(b + (f - b) * .5 - (f - e) * .22), tuple(f - (f - e) * .2 + dn * 60), tuple(f + (90, 60)), tuple(b + (60, 0))])
+
+    def inner(p):
+        for q, w in li:
+            p.stroke(q, w, l, taper=(0, .4), peak=.6)
+    return p.part(pts, c, shade=sh, shadow=d, line=2.9, inner=inner)
+
+
+def ragged_leg(p, s, far):
+    h, k, a = (s.far_hip, s.far_knee, s.far_foot) if far else (s.near_hip, s.near_knee, s.near_foot); h, k, a = A(h), A(k), A(a)
+    rot = s.far_foot_rot if far else s.near_foot_rot; u, v = unit(a - k), unit(k - h); D = np.hypot(*(a - k)); n = np.array([v[1], -v[0]]); n = n if n[0] > 0 else -n; m = np.array([u[1], -u[0]]); m = m if m[0] > 0 else -m
+    limb(p, k, a, 31, 20, 'skin', far, bulge=.16, lit=not far)
+    limb(p, h, k, 47, 39, 'lea', far, lit=not far, folds=((.10, -.9, .5, .10), (.30, .9, -.3, .10), (.72, -.8, .7, .09)))
+    d, c, l = tone('lea', far); P = lambda t, o: tuple(k + u * D * t + m * o)
+    if far:                                                                                                                   # torn off under the knee
+        p.part([(*P(-.06, -39), 1), P(-.10, 0), (*P(-.06, 39), 1), (*P(.20, 36), 1), (*P(.13, 20), 1), (*P(.27, 8), 1), (*P(.12, -8), 1), (*P(.22, -24), 1), (*P(.10, -38), 1)], c, shadow=d, line=2.6, shade=[[P(-.2, 4), P(-.2, 60), P(.4, 60), P(.3, 6)]])
+    else:
+        p.part([(*P(-.08, -39), 1), P(-.12, 0), (*P(-.08, 39), 1), P(.2, 40), (*P(.42, 33), 1), (*P(.33, 18), 1), (*P(.47, 4), 1), (*P(.34, -10), 1), (*P(.43, -26), 1), (*P(.28, -38), 1)], c, shadow=d, line=2.6, shade=[[P(-.2, 8), P(-.2, 60), P(.6, 60), P(.5, 4), P(.2, 14)]], light=[[P(-.05, -36), P(.05, -20), P(.24, -28), P(.24, -44)]], lit=l)
+        q = lambda x, y: tuple(k + n * x + v * y)                                                                            # the knee has gone through
+        p.part([(*q(-24, -20), 1), q(-4, -30), (*q(18, -18), 1), q(20, 2), (*q(8, 14), 1), q(-14, 12)], M.skin[2], shadow=M.skin[1], line=2.4, shade=[[q(2, -34), q(30, -30), q(30, 20), q(0, 20)]])
+        p.stroke([q(-20, -8), q(0, -3), q(18, -8)], 6, M.lea[3], taper=(1, 1))
+    wraps(p, k + u * D * (.50 if not far else .34), a - u * 6, 28, 23, 'under', far, 5 if not far else 6, seed=6 + far, loose=0 if far else 46)
+    foot(p, a, rot, 'lea', far); wraps(p, a - u * 26, a + u * 6, 25, 25, 'under', far, 2, seed=2)
+
+
+def cloak_back(p, s):
+    """The part of the half cloak that hangs behind the body."""
+    k = s.build['wide']; w = s.wind; a, b = at_waist(s, -100, 20), at_waist(s, 40, 0)
+    y = min(-120, s.hip[1] + 130)
+    torn(p, (a, b), ((a[0] - 34 * k - w * 2.4 - max(0, s.lean) * 4, y - abs(w) * .5), (s.hip[0] + 10 - w * 1.2, y - 40)), 'cloth', 21, 44, 4, far=True)
+
+
+def rags(p, s):
+    b = s.back; C, U, S = M.cloth, M.under, M.skin; k = s.build['wide']; w = s.wind
+    if not b:
+        cloak_back(p, s)
+    ragged_leg(p, s, True)
+    e, h = skin_arm(p, s, True, (34, 27, 19), True); wraps(p, A(e) + (A(h) - A(e)) * .02, h, 25, 21, 'under', True, 5, seed=4)
+    sh, el = A(s.far_sh), A(s.far_elbow); wraps(p, sh + (el - sh) * .46, sh + (el - sh) * .74, 30, 28, 'under', True, 3, seed=9)
+    hand(p, s.far_hand, hand_rot(s, True), 'skin', True, open_=not s.two and s.state in ('idle', 'walk', 'hit', 'death'), s=.95)
+    ragged_leg(p, s, False)
+    drape(p, s, 'under', (-66, 66), (.30, .12) if not b else (.14, .34), (52, 50), sag=22, seed=9, folds=3, ragged=34, wind=.6)
+    space(p, s)
+    if b:
+        p.part([(-90, 14), (-40, -24), (40, -24), (90, 14), (82, 116), (64, 206), (70, 246, 1), (-70, 246, 1), (-64, 206), (-82, 116)], U[2], shadow=U[1], lit=U[3], line=3,
+               shade=[[(50, -30), (110, 0), (110, 260), (40, 260), (54, 160)], [(-70, 180), (0, 200), (70, 178), (70, 224), (-70, 222)]], light=[[(-80, 30), (-60, 20), (-56, 90), (-74, 100)]])
+        p.part([(-96, 16, 1), (-66, -6), (-42, -22, 1), (-52, 40), (-74, 78, 1)], S[2], shadow=S[1], line=2.6, shade=[[(-60, 20), (-30, -20), (-50, 60), (-80, 90), (-76, 50)]])                   # the bare shoulder
+    else:
+        p.part([(-88, 12), (-38, -22), (42, -22), (88, 10), (80, 112), (62, 206), (68, 246, 1), (-66, 246, 1), (-62, 206), (-84, 112)], U[2], shadow=U[1], lit=U[3], line=3,
+               shade=[[(56, -20), (110, 0), (110, 260), (40, 260), (52, 170), (58, 90)], [(-70, 176), (0, 200), (70, 176), (70, 224), (-70, 224)], [(-30, 100), (10, 122), (50, 104), (44, 132), (4, 142), (-34, 124)]], light=[[(-70, 100), (-48, 104), (-46, 150), (-62, 150)]])
+        p.part([(96, 12, 1), (66, -8), (40, -28, 1), (-30, -30, 1), (-16, 10), (10, 56, 1), (24, 40, 1), (42, 74, 1), (56, 50, 1), (76, 84, 1)], S[2], shadow=S[1], line=2.6,
+               shade=[[(60, -16), (100, 0), (90, 100), (56, 90), (62, 40), (50, 10)], [(-40, -40), (50, -40), (44, 0), (20, -2), (4, -14), (-30, -20)], [(6, 34), (40, 20), (44, 30), (16, 46)]])
+        panel(p, [(-10, 142, 1), (30, 136, 1), (36, 182, 1), (-4, 190, 1)], 'cloth', line=2.4, shade=[[(16, 130), (50, 130), (50, 200), (18, 200)]])                                # a patch, sewn on in haste
+        for q in ([(-16, 156), (-2, 154)], [(6, 134), (8, 146)], [(12, 182), (14, 194)]):
+            p.stroke(q, 8, U[4], taper=(1, 1))
+    p.pop()
+    q = at_waist(s, 0, 216); p.push(q[0], q[1], s.lean); p.c.scale(k, 1)                                                         # a rope for a belt
+    for y in (0, 15):
+        p.stroke([(-72, y), (0, y + 12), (72, y - 2)], 13, U[3 if y else 4], taper=(1, 1)); p.stroke([(-72, y + 6), (0, y + 18), (72, y + 4)], 5, U[1], taper=(1, 1))
+    if not b:
+        for x, L in ((26, 74), (40, 58)):
+            p.stroke([(x, 14), (x + 6 - w * .1, L * .6), (x - w * .3, L + 12)], 10, U[3], taper=(1, .8))
+        p.part([(18, 2), (34, -2), (46, 10), (40, 28), (22, 28)], U[4], shadow=U[2], line=2.4, shade=[[(30, 8), (50, 4), (50, 34), (20, 34)]])
+    p.pop()
+    if b:                                                                                                                      # the cloak falls from the near shoulder across the back
+        a, c = at_waist(s, -54, -18), at_waist(s, 104, 14); y = min(-130, s.hip[1] + 112)
+        torn(p, (a, c), ((s.hip[0] - 100 * k - w * 2.0, y - 66), (s.hip[0] + 92 * k - w * 1.1, y)), 'cloth', 33, 46, 4, bow=10)
+    e, h = skin_arm(p, s, False, (35, 28, 20), True); wraps(p, A(e) + (A(h) - A(e)) * .02, h, 27, 22, 'under', False, 5, seed=5, loose=52 if not s.two else 0)
+    hand(p, s.near_hand, s.wa, 'skin', s=.97)
+    # the cloak on the shoulder and the wound cowl, over the arm
+    x, y = s.near_sh; g = angle(s); i = 1 if not b else -1
+    p.push(x, y, g * .5); p.c.scale(i * (.94 if k < .9 else 1), 1)
+    p.part([(-50, 30), (-42, -22), (0, -52), (50, -46, 1), (60, 10), (50, 70, 1), (34, 52, 1), (24, 100, 1), (6, 74, 1), (-8, 118, 1), (-26, 82, 1), (-42, 96, 1)], C[2], shadow=C[1], lit=C[3], line=3,
+           shade=[[(16, -40), (70, -50), (70, 120), (14, 120), (28, 40)] if i > 0 else [(-60, -10), (-22, -10), (-26, 50), (-12, 130), (-70, 130)], [(-6, 10, 1), (4, 60), (2, 120, 1), (-16, 120, 1), (-10, 60)]], light=[[(-34, -14), (-6, -36), (0, -26), (-28, 6)]] if i > 0 else [[(8, -40), (40, -40), (36, -20), (10, -20)]])
+    p.pop()
+    space(p, s)
+    if b:
+        p.part([(-58, -18), (-40, -44), (0, -36), (42, -46), (66, -14), (30, 20), (-20, 22)], C[3], shadow=C[1], lit=C[4], line=3, shade=[[(0, -30), (50, -50), (80, -10), (30, 30), (-30, 34), (20, 0)], [(-50, -16), (-10, -4), (30, -10), (-10, 6), (-50, -2)]])
+    else:
+        p.part([(-70, 2), (-52, -40, 1), (-32, -34), (-10, 2), (12, 10), (40, -28), (54, -36, 1), (64, -8), (36, 34), (0, 52), (-40, 40)], C[3], shadow=C[1], lit=C[4], line=3,
+               shade=[[(10, 6), (44, -40), (76, -20), (40, 44), (-4, 60), (-30, 52), (20, 26)], [(-50, -24), (-24, 8), (4, 26), (-4, 34), (-40, 18), (-60, -6)]], light=[[(-62, 2), (-52, -8), (-30, 18), (-40, 24)]])
+    p.pop()
+
+
+# -- dress: made for fighting. High collar, tight waist, a long panel before and behind, open hips, breeches and high slim boots -------------
+def fall(p, s, x, length, w0, w1, ramp, seed=1, step=2, far=False, trim='gold', tip=40, follow=.6, wind=1.0, folds=3):
+    """A long panel sewn to the waist at x, w0 wide there and w1 at the bottom, cut to a point."""
+    k = s.build['wide']; c = A(at_waist(s, x, 222)); ax = np.array([math.cos(math.radians(s.lean)), math.sin(math.radians(s.lean))])
+    kn = (A(s.near_knee) + A(s.far_knee)) / 2; blow = -s.wind * wind
+    m = np.array([c[0] + (kn[0] - s.hip[0]) * follow + blow * 1.5 - max(0, s.lean) * 2.2 * wind, min(-150, c[1] + length - abs(blow) * .5 - abs(s.lean) * 1.0)])
+    a, b = c - ax * w0 * k, c + ax * w0 * k; e, f = m + np.array([-w1 * k, -tip * .2]), m + np.array([w1 * k, -tip * .5]); t = m + np.array([-w1 * .15 * k, tip])
+    v = unit(m - c); R = np.random.default_rng(seed); r = M.__getattr__(ramp); d, col, l = (r[0], r[1], r[2]) if far else (r[step - 1], r[step], r[min(4, step + 1)])
+    bend = np.array([blow * .35, 0]); M1 = lambda p0, p1, t_, o: tuple(p0 + (p1 - p0) * t_ - bend * math.sin(t_ * 3.1) + np.array([o, 0]))
+    pts = [(*a, 1), (*b, 1), M1(b, f, .35, 5), M1(b, f, .72, 4), (*f, 1), (*t, 1), (*e, 1), M1(a, e, .72, -4), M1(a, e, .35, -5)]
+    sh = [[tuple(b - (b - a) * .10), M1(b - (b - a) * .28, f - (f - e) * .3, .5, 0), tuple(f - (f - e) * .26 + v * 70), tuple(f + (70, 70)), tuple(b + (40, 0))]]
+    li = []
+    for i in range(folds):
+        u = (i + .4 + R.uniform(-.15, .15)) / folds; T = a + (b - a) * u; B = e + (f - e) * u + v * tip; L = B - T; g = unit(np.array([L[1], -L[0]])); w = w1 * 2 * k / folds * R.uniform(.24, .46); t0 = R.uniform(0, .35)
+        P = lambda q, o: tuple(T + L * q + g * o - bend * math.sin(q * 3.1))
+        sh.append([(*P(t0, 0), 1), P(.6, w * .3), (*P(1.1, w * .8), 1), (*P(1.1, -w * .5), 1), P(.7, -w * .2)])
+        if u < .7 and not far:
+            li.append([P(t0 + .06, -9), P(.55, -w * .3 - 9), P(.92, -w * .55 - 10)])
+    sh.append([tuple(a - v * 10), tuple(b - v * 10), tuple(b + v * 18), tuple(c + v * 26), tuple(a + v * 14)])
+
+    def inner(p):
+        for q in li:
+            p.stroke(q, 11, l, taper=(0, .4), peak=.6)
+        if trim:
+            p.stroke([q[:2] for q in pts[2:]], 16, M.__getattr__(trim)[1 if far else 2], taper=(1, 1))
+    return p.part(pts, col, shade=sh, shadow=d, line=2.9, inner=inner)
+
+
+def slim_leg(p, s, far):
+    h, k, a = (s.far_hip, s.far_knee, s.far_foot) if far else (s.near_hip, s.near_knee, s.near_foot); h, k, a = A(h), A(k), A(a); u = unit(a - k); D = np.hypot(*(a - k)); q = s.build['wide'] ** .4
+    leg(p, s, far, 'under', r=(45 * q, 31 * q), boot_top=-.02)
+    m = np.array([u[1], -u[0]]); m = m if m[0] > 0 else -m; P = lambda t, o: tuple(k + u * D * t + m * o * q); d, c, l = tone('lea', far)
+    p.part([(*P(-.03, -37), 1), P(-.17, -4), (*P(-.02, 37), 1), (*P(.09, 35), 1), P(.04, 0), (*P(.09, -35), 1)], c, shadow=d, lit=l, line=2.6, shade=[[P(-.3, 8), P(-.3, 60), P(.3, 60), P(.2, 4)]], light=[] if far else [[P(-.06, -34), P(-.13, -8), P(-.08, -4), P(.0, -32)]])     # the boot rises to a point over the knee
+    p.stroke([P(.02, -36), P(-.03, 0), P(.02, 36)], 8, M.gold[1 if far else 2], taper=(1, 1))
+    if not far:
+        p.stroke([P(.14, 6), P(.45, 10), P(.84, 4)], 7, d, taper=(1, .6))
+        for t in (.24, .40, .56):
+            p.stroke([P(t, -4), P(t + .03, 18)], 7, M.gold[2], taper=(1, 1))
+
+
+def dress(p, s):
+    b = s.back; C, U = M.cloth, M.under; k = s.build['wide']; girl = k < .95
+    if not b:
+        fall(p, s, -26, 336, 60, 96, 'accent', seed=5, far=False, step=1, trim=None, tip=30, follow=.35, wind=1.2, folds=3)
+    slim_leg(p, s, True)
+    open_ = not s.two and s.state in ('idle', 'walk', 'hit', 'death')
+    e, h = arm(p, s, True, 'under', (30, 24, 18)); bracer(p, e, h, 'lea', True, .40, .97, (23, 19)); hand(p, s.far_hand, hand_rot(s, True), 'skin', True, open_=open_, s=.9)
+    puff(p, s, True)
+    slim_leg(p, s, False)
+    hip_flare(p, s)
+    space(p, s)
+    w = 60 if not girl else 58                                                                                                # half the waist
+    if b:
+        p.part([(-88, 10), (-36, -26), (36, -26), (88, 10), (80, 90), (w, 196), (w + 14, 250, 1), (-w - 14, 250, 1), (-w, 196), (-80, 90)], C[2], shadow=C[1], lit=C[3], line=3,
+               shade=[[(44, -30), (100, 0), (100, 260), (34, 260), (40, 180), (54, 90)], [(-70, 178), (0, 200), (70, 176), (70, 214), (-70, 214)]], light=[[(-78, 16), (-50, -6), (-44, 12), (-68, 50)]])
+        for y in (56, 84, 112, 140, 168):                                                                                    # laced down the spine
+            p.stroke([(-15, y), (13, y + 16)], 7, M.gold[2], taper=(1, 1)); p.stroke([(15, y), (-13, y + 16)], 6, M.gold[1], taper=(1, 1))
+        p.stroke([(-20, 40), (-19, 194)], 6, C[0], taper=(1, 1)); p.stroke([(20, 40), (19, 194)], 6, C[0], taper=(1, 1))
+        p.part([(-36, -52, 1), (36, -52, 1), (46, -14, 1), (0, 0), (-46, -14, 1)], C[3], shadow=C[1], lit=C[4], line=2.8, shade=[[(6, -60), (60, -60), (60, 10), (12, 10)]])
+        p.stroke([(-46, -16), (0, -3), (46, -16)], 8, M.gold[2], taper=(1, 1))
+    else:
+        p.part([(-84, 10), (-36, -24), (40, -24), (82, 8), (78, 88), (w - 2, 196), (w + 14, 250, 1), (-w - 14, 250, 1), (-w, 196), (-80, 92)], C[2], shadow=C[1], lit=C[3], line=3,
+               shade=[[(62, -20), (100, 0), (100, 260), (34, 260), (42, 186), (58, 110)], ([(-66, 118), (-30, 132), (4, 124), (40, 134), (70, 112), (70, 140), (30, 152), (-30, 150), (-70, 140)] if girl else [(10, 110), (40, 120), (70, 104), (64, 140), (24, 132)]), [(-70, 180), (0, 198), (70, 178), (70, 216), (-70, 216)]],
+               light=[[(-70, 34), (-50, 24), (-44, 78), (-62, 86)], [(-54, 146), (-40, 150), (-40, 178), (-52, 176)]])
+        # a long front closing that runs from the collar over the chest to the side
+        p.stroke([(8, -6), (24, 40), (52, 84), (46, 150), (34, 200)], 10, M.gold[2], taper=(1, 1))
+        for x, y in ((14, 24), (38, 66), (48, 112), (42, 158)):
+            p.part([(x - 20, y - 6, 1), (x + 5, y - 4, 1), (x + 5, y + 7, 1), (x - 20, y + 5, 1)], M.gold[3], line=2.2)
+        p.part([(-34, -58, 1), (4, -46), (44, -58, 1), (50, -16, 1), (10, 6), (-42, -14, 1)], C[3], shadow=C[1], lit=C[4], line=2.8, shade=[[(14, -60), (60, -60), (60, 10), (10, 14)]], light=[[(-32, -52), (-14, -46), (-18, -14), (-36, -20)]])
+        p.stroke([(-42, -16), (8, 4), (50, -18)], 8, M.gold[2], taper=(1, 1))
+    p.pop()
+    sash(p, s)
+    e, h = arm(p, s, False, 'under', (31, 25, 19)); bracer(p, e, h, 'lea', False, .40, .97, (25, 20)); hand(p, s.near_hand, s.wa, 'lea', s=.92)
+    puff(p, s, False)
+
+
+def puff(p, s, far):
+    """A gathered sleeve head, banded above the elbow."""
+    sh, el = (A(s.far_sh), A(s.far_elbow)) if far else (A(s.near_sh), A(s.near_elbow)); v = unit(el - sh); L = np.hypot(*(el - sh)); n = np.array([v[1], -v[0]]); dk = 1 if n @ np.array([.62, .78]) > 0 else -1
+    k = (.92 if far else 1) * s.build['wide'] ** .5; d, c, l = tone('cloth', far); P = lambda t, o: tuple(sh + v * L * t + n * o * dk * k)
+    p.part([P(-.24, 0), P(-.16, 46), P(.24, 60), (*P(.60, 33), 1), P(.66, 0), (*P(.60, -33), 1), P(.24, -62), P(-.18, -48)], c, shadow=d, lit=l, line=2.9,
+           shade=[[P(-.3, 16), P(.2, 22), P(.7, 8), P(.7, 80), P(-.3, 80)], [(*P(.62, -14), 1), P(.3, -24), (*P(.05, -20), 1), P(.3, -14), (*P(.62, -4), 1)]], light=[] if far else [[P(-.1, -34), P(.2, -46), P(.44, -40), P(.2, -30)]])
+    roll(p, sh + v * L * .62, v, 32 * k, 'gold', far, 14)
+
+
+def hip_flare(p, s):
+    """Two short rounded skirts on the hips, open before and behind."""
+    b = s.back
+    drape(p, s, 'cloth', (-60, 60), (.34, .34), (60, 58), sag=-16, slits=(), seed=12, folds=4, trim='gold', y=216, wind=.6)
+    if b:
+        fall(p, s, -4, 318, 44, 76, 'cloth', seed=18, tip=60, follow=.5, wind=1.0, folds=4)
+    else:
+        fall(p, s, 10, 288, 38, 54, 'cloth', seed=8, tip=66, follow=.75, wind=.8, folds=3)
+
+
+def sash(p, s):
+    """A broad sash wound twice, knotted on the near hip, its ends hanging."""
+    b = s.back; a = M.accent; x = -46 if not b else 46; w = s.wind; q = at_waist(s, x, 226)
+    for dx, L, o in ((-16, 150, 26), (10, 118, 20)):
+        z = (q[0] + dx - w * 1.1 - max(0, s.lean) * 1.5, q[1] + L)
+        p.part([(q[0] - 9, q[1], 1), (q[0] + 12, q[1], 1), (q[0] + 14 + dx * .5 - w * .3, q[1] + L * .5), (z[0] + o * .7, z[1] - 10, 1), (z[0] - o * .2, z[1] + 16, 1), (z[0] - o * .8, z[1] - 6, 1), (q[0] - 14 + dx * .5 - w * .3, q[1] + L * .5)], a[2], shadow=a[1], lit=a[3], line=2.6,
+               shade=[[(q[0] + 2, q[1]), (q[0] + 4 + dx * .5 - w * .3, q[1] + L * .5), (z[0] + 2, z[1] + 20), (z[0] + 60, z[1] + 10), (q[0] + 40, q[1])]])
+    p.push(*at_waist(s, 0, 194), s.lean); p.c.scale(s.build['wide'], 1)
+    p.part([(-61, -4, 1), (0, 8), (61, -6, 1), (67, 40, 1), (0, 56), (-68, 42, 1)], a[2], shadow=a[1], lit=a[3], line=2.8, shade=[[(30, -10), (80, -10), (80, 60), (22, 60)], [(-70, 22), (0, 34), (70, 20), (70, 27), (0, 42), (-70, 29)]], light=[[(-56, 2), (-20, 9), (-20, 17), (-57, 12)]])
+    p.pop()
+    p.part([(q[0] - 18, q[1] - 20), (q[0] + 12, q[1] - 22), (q[0] + 20, q[1]), (q[0] + 4, q[1] + 14), (q[0] - 18, q[1] + 8)], a[3], shadow=a[1], line=2.6, shade=[[(q[0], q[1] - 6), (q[0] + 30, q[1] - 10), (q[0] + 20, q[1] + 30), (q[0] - 14, q[1] + 20)]])
+
+
+# -- leather: studded cuirass, layered guards on both shoulders and thighs, gorget, knee cops -------------------------------------------------
+def studs(p, pts, r=6, col=None):
+    for x, y in pts:
+        p.part([(x - r, y - r), (x + r, y - r), (x + r, y + r), (x - r, y + r)], col or M.steel[3], line=1.6)
+
+
+def plate_leg(p, s, far):
+    h, k, a = (s.far_hip, s.far_knee, s.far_foot) if far else (s.near_hip, s.near_knee, s.near_foot); h, k, a = A(h), A(k), A(a)
+    leg(p, s, far, 'cloth', r=(45, 34), boot_top=.20)
+    v, u = unit(k - h), unit(a - k); D = np.hypot(*(a - k)); m = np.array([u[1], -u[0]]); m = m if m[0] > 0 else -m; d, c, l = tone('lea', far)
+    P = lambda t, o: tuple(k + u * D * t + m * o)                                                                               # a shin guard strapped over the boot
+    p.part([(*P(.14, -20), 1), P(.10, 10), (*P(.14, 38), 1), P(.45, 36), (*P(.80, 22), 1), P(.84, 2), (*P(.76, -14), 1), P(.45, -22)], l if far else M.lea[3], shadow=c if far else M.lea[2], lit=M.lea[4], line=2.7, shade=[[P(.05, 14), P(.4, 16), P(.9, 6), P(.9, 60), P(.05, 60)]], light=[] if far else [[P(.18, -14), P(.45, -14), P(.45, -4), P(.18, -2)]])
+    for t in (.30, .62):
+        p.stroke([P(t, -34), P(t + .02, 0), P(t, 40)], 9, M.lea[0 if far else 1], taper=(1, 1)); q = P(t + .02, 6); studs(p, [q], 6, M.steel[2 if far else 3])
+    x, y = k; d, c, l = tone('steel', far)
+    p.part([(x - 34, y - 14), (x + 2, y - 36), (x + 36, y - 12), (x + 32, y + 16), (x + 4, y + 34, 1), (x - 28, y + 14)], c, shadow=d, lit=l, line=2.7, shade=[[(x + 6, y - 40), (x + 50, y - 20), (x + 50, y + 40), (x + 4, y + 40)]], light=[[(x - 22, y - 12), (x - 2, y - 26), (x, y - 16), (x - 16, y - 4)]])
+
+
+def thigh_guard(p, s, far, plates=3):
+    """Overlapping leather plates that hang from the belt along the thigh."""
+    h, k = (A(s.far_hip), A(s.far_knee)) if far else (A(s.near_hip), A(s.near_knee)); v = unit(k - h); L = np.hypot(*(k - h)); o = np.array([-v[1], v[0]]); side = -1 if (far == s.back) else 1             # o points left for a leg that hangs down
+    side = 1 if (not far) != s.back else -1; d, c, l = tone('lea', far); wd = s.build['wide'] ** .5
+    P = lambda t, x: tuple(h + v * L * t + o * side * x * wd)
+    for i in range(plates - 1, -1, -1):
+        t = -.15 + i * .21; e = i * 4; right = -1 if side > 0 else 1                                                             # which way is away from the light
+        p.part([(*P(t, 56 + e), 1), P(t - .02, 10), (*P(t, -32), 1), (*P(t + .22, -34), 1), P(t + .30, 8), (*P(t + .25, 62 + e), 1)], c, shadow=d, lit=l, line=3,
+               shade=[[P(t - .1, right * 12 + 8), P(t + .2, right * 16 + 8), P(t + .4, right * 14 + 8), P(t + .4, right * 90 + 8), P(t - .1, right * 90 + 8)], [P(t - .05, 80), P(t + .02, 10), P(t - .05, -60), P(t + .03, -60), P(t + .08, 10), P(t + .04, 80)]] if i else [[P(t - .1, right * 12 + 8), P(t + .2, right * 16 + 8), P(t + .4, right * 14 + 8), P(t + .4, right * 90 + 8), P(t - .1, right * 90 + 8)]],
+               light=[] if far else [[P(t + .17, 54 + e), P(t + .22, 12), P(t + .17, 8), P(t + .12, 52 + e)]])
+        if not far:
+            studs(p, [P(t + .15, 42), P(t + .15, -20)], 5.5, M.steel[2])
+
+
+def shoulder_guard(p, s, far, plates=3):
+    b = s.back; x, y = s.far_sh if far else s.near_sh; i = 1 if (not far) != b else -1; k = (1.0 if far else 1.14) * (.90 if s.build['wide'] < .9 else 1); r = M.lea; q = 1 if far else 2
+    p.push(x - i * 12, y - 12, max(-62, min(62, angle(s, far) * .72))); p.c.scale(i * k, k)
+    lit = i > 0
+    for j in range(plates - 1, -1, -1):
+        y_ = j * 27; w = 60 - j * 5
+        p.part([(-w, 30 + y_, 1), (-w + 2, -8 + y_), (-6, -44 + y_), (40, -30 + y_, 1), (48 - j * 3, 12 + y_), (46 - j * 5, 28 + y_, 1), (0, 22 + y_)], r[q], shadow=r[q - 1], lit=r[q + 1] if j else r[q + 2], line=3,
+               shade=[[(10, -50 + y_), (70, -50 + y_), (70, 40 + y_), (16, 40 + y_), (22, -6 + y_)] if lit else [(-80, -20 + y_), (-26, -20 + y_), (-22, 40 + y_), (-80, 40 + y_)]], light=[[(-46, 0 + y_), (-10, -32 + y_), (-2, -24 + y_), (-36, 10 + y_)] if lit else [(6, -34 + y_), (30, -30 + y_), (30, -18 + y_), (4, -20 + y_)]])
+        p.stroke([(-w + 2, 24 + y_), (0, 15 + y_), (46 - j * 5, 22 + y_)], 7, r[q - 1], taper=(1, 1)); 
+        if j == 0:
+            studs(p, [(-w + 16, 12), (-6, 4), (30, 8)], 6, M.steel[q + (0 if far else 1)])
+    p.pop()
+
+
+def leather(p, s):
+    b = s.back; C, L_, K = M.cloth, M.lea, M.steel
+    plate_leg(p, s, True)
+    e, h = arm(p, s, True, 'cloth', (38, 31, 23)); bracer(p, e, h, 'lea', True, .10, .97, (30, 22)); hand(p, s.far_hand, hand_rot(s, True), 'lea', True, open_=not s.two and s.state in ('idle', 'walk', 'hit', 'death'))
+    shoulder_guard(p, s, True)
+    plate_leg(p, s, False)
+    drape(p, s, 'cloth', (-68, 68), (.42, .42), (48, 48), sag=18, seed=14, folds=5, wind=.5)
+    thigh_guard(p, s, True, 3); thigh_guard(p, s, False, 3)
+    space(p, s)
+    if b:
+        p.part([(-96, 10), (-42, -26), (42, -26), (96, 10), (88, 110), (68, 200), (76, 244, 1), (-76, 244, 1), (-68, 200), (-88, 110)], L_[2], shadow=L_[1], lit=L_[3], line=3.2,
+               shade=[[(52, -30), (110, 0), (110, 260), (40, 260), (52, 180), (60, 90)], [(-76, 176), (0, 196), (76, 174), (76, 216), (-76, 216)]], light=[[(-84, 18), (-52, -4), (-48, 20), (-74, 50)]])
+        for y, w in ((78, 84), (128, 76), (178, 66)):                                                                             # bands riveted across the back
+            p.stroke([(-w, y - 6), (0, y + 9), (w, y - 8)], 9, L_[0], taper=(1, 1)); p.stroke([(-w, y - 14), (0, y + 1), (w * .4, y - 6)], 7, L_[3], taper=(1, 1)); studs(p, [(x, y - 24 + (w - abs(x)) * .14) for x in (-w + 18, w - 20)], 6, K[2])
+        p.part([(-50, -46, 1), (0, -40), (50, -46, 1), (60, -8), (0, 14), (-60, -8)], L_[3], shadow=L_[1], lit=L_[4], line=2.9, shade=[[(8, -50), (70, -50), (70, 10), (14, 20)]])
+    else:
+        p.part([(-94, 10), (-40, -24), (44, -24), (90, 8), (84, 108), (66, 200), (74, 244, 1), (-74, 244, 1), (-68, 200), (-90, 110)], L_[2], shadow=L_[1], lit=L_[3], line=3.2,
+               shade=[[(62, -20), (110, 0), (110, 260), (38, 260), (50, 180), (62, 90)], [(-70, 118), (-20, 132), (8, 122), (40, 132), (80, 112), (60, 146), (8, 140), (-30, 150)], [(-72, 184), (0, 202), (72, 180), (72, 216), (-72, 216)]], light=[[(-76, 34), (-50, 26), (-20, 40), (-26, 72), (-66, 84)], [(-58, 150), (-38, 156), (-38, 180), (-56, 176)]])
+        p.stroke([(8, 20), (12, 110), (8, 206)], 7, L_[0], taper=(1, 1))                                                             # the cuirass opens down the front
+        for y in (62, 104, 146, 188):
+            p.part([(-20, y - 7, 1), (34, y - 5, 1), (34, y + 8, 1), (-20, y + 6, 1)], L_[4], shadow=L_[2], line=2.3, shade=[[(16, y - 10), (40, y - 10), (40, y + 12), (16, y + 12)]]); studs(p, [(14, y + 1)], 6, K[3])
+        studs(p, [(-68, 96), (-46, 104), (56, 98), (-56, 164), (48, 164)], 6, K[2])
+        p.part([(-50, -44, 1), (-30, -34), (6, -4), (46, -36), (60, -44, 1), (70, -6), (40, 26), (8, 42), (-34, 28), (-62, -4)], L_[3], shadow=L_[1], lit=L_[4], line=3,
+               shade=[[(16, 2), (50, -44), (80, -20), (44, 34), (4, 50)], [(-36, -36), (4, 2), (0, 14), (-46, -20)]], light=[[(-52, -6), (-36, -8), (-14, 14), (-24, 20)]])
+        p.stroke([(-60, -2), (-34, 24), (8, 38), (40, 22), (68, -4)], 7, K[2], taper=(1, 1))
+    p.pop()
+    wide_belt(p, s, 77, 212, 34, 'lea', 'steel', tail=False)
+    e, h = arm(p, s, False, 'cloth', (39, 32, 24)); bracer(p, e, h, 'lea', False, .10, .97, (32, 23))
+    hand(p, s.near_hand, s.wa, 'lea')
+    shoulder_guard(p, s, False)
+
+
 def register(cast):
     cast.body('tunic', tunic)
     cast.body('vest', vest)
     cast.body('apron', apron)
+    cast.body('rags', rags)
+    cast.body('dress', dress)
+    cast.body('leather', leather)
