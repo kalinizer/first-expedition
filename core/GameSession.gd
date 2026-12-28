@@ -39,6 +39,8 @@ var last_dispatch: int = -1               # in-world hour of the last Trainee Di
 var sent_away: Array[Dictionary] = []     # {id, name, rival, doctrine, day, friend, wrote}: people who left for another lobby
 var haunted: Dictionary = {}              # hero id -> {name, nights}: who a fractured mind still talks to
 var last_rank: int = 0                    # my place on the board at the last dawn, 0 before the first
+var patrol_day: int = 0                   # the day patrols_today counts for
+var patrols_today: int = 0                # patrols that brought something home on that day
 
 # Rebuilt from the seed, never saved
 var atlas: Array[DimensionData] = []
@@ -1312,6 +1314,17 @@ func emergency_evacuate() -> Dictionary:
 	return raid.emergency_evacuate() if raid != null else no("Nobody is in the Tower")
 
 
+## Patrols that have already paid today.
+func _patrols() -> int:
+	return patrols_today if patrol_day == clock.day() else 0
+
+
+## What the next patrol of a cleared floor pays today, in percent of a first patrol: gold, XP and rations.
+func patrol_percent() -> int:
+	var steps: Array = Tables.table("floors_1_20")["patrol"]["repeat"]
+	return roundi(float(steps[mini(_patrols(), steps.size() - 1)]) * 100.0)
+
+
 ## Turns a finished fight into rewards, wounds, funerals and one decision.
 func finish_expedition() -> Dictionary:
 	if raid == null or raid.outcome == "":
@@ -1332,12 +1345,16 @@ func finish_expedition() -> Dictionary:
 			_bury(u, floor_num, r)
 		else:
 			r["survivors"].append(u.hero.hero_id)
+	var patrol: bool = raid.bp.patrol
+	var pay: float = patrol_percent() / 100.0 if patrol else 1.0
+	var repeat: bool = patrol and _patrols() > 0
+	r["pay"] = roundi(pay * 100.0)
 	if raid.outcome == "clear":
-		r["gains"] = _reward(raid.bp, first_clear, rng)
+		r["gains"] = _reward(raid.bp, first_clear, rng, pay)
 		if first_clear:
 			floors_cleared = floor_num
 	var share: float = 1.0 if raid.outcome == "clear" else 0.35 * _share_slain()
-	var xp: int = roundi(float(raid.bp.reward["xp"]) * share * (1.0 if first_clear or raid.outcome != "clear" else float(Tables.table("floors_1_20")["patrol"]["xp"])))
+	var xp: int = roundi(float(raid.bp.reward["xp"]) * share * (1.0 if first_clear or raid.outcome != "clear" else float(Tables.table("floors_1_20")["patrol"]["xp"])) * pay)
 	var rows: Array[Dictionary] = []
 	for u: CombatUnit in raid.units:
 		if u.hero == null or u.dead:
@@ -1359,7 +1376,12 @@ func finish_expedition() -> Dictionary:
 	r["rows"] = rows
 	_after_the_fight(r)
 	r["renown"] = {"clear": 100 * floor_num if first_clear else 15, "evacuated": 5, "wipe": 0}[raid.outcome]
+	if repeat:
+		r["renown"] = 0                  # the board hears about the first one
 	renown += int(r["renown"])
+	if patrol and share > 0.0:
+		patrols_today = _patrols() + 1
+		patrol_day = clock.day()
 	raid = null
 	raid_squad.clear()
 	report = r
@@ -1430,13 +1452,15 @@ func _grieve(h: HeroData, _killer: String) -> Array[Dictionary]:
 	return Grief.spread(self, h)
 
 
-func _reward(bp: FloorBlueprint, first: bool, rng: DeterministicStream) -> Dictionary:
+func _reward(bp: FloorBlueprint, first: bool, rng: DeterministicStream, pay: float = 1.0) -> Dictionary:
 	var p: Dictionary = Tables.table("floors_1_20")["patrol"]
 	var g: Dictionary = {}
 	for k: String in ["gold", "gems", "stones", "scrap", "rations"]:
 		var n: float = float(bp.reward[k])
 		if not first:
 			n = float(rng.chance(float(p["stones"]))) if k == "stones" and n > 0.0 else n * float(p.get(k, 0.0)) if k != "stones" else 0.0
+			if k in ["gold", "rations"]:
+				n *= pay                 # after the same draws as ever
 		g[k] = roundi(n)
 		citadel.set(k, citadel.get(k) + g[k])
 	var found: Dictionary = CompositionEngine.spoils(bp.floor_number, first, DeterministicStream.derive(root, "COMPOSE", -int(cursors["RAID"])))
@@ -2008,6 +2032,7 @@ func to_dict() -> Dictionary:
 		"trial": trial.duplicate(true), "ruins": ruins.duplicate(true), "mock": mock.duplicate(true), "last_mock_day": last_mock_day,
 		"told": told.duplicate(true),
 		"last_dispatch": last_dispatch, "sent_away": sent_away.duplicate(true), "last_rank": last_rank,
+		"patrol_day": patrol_day, "patrols_today": patrols_today,
 		"haunted": haunted.duplicate(true),
 	}
 
@@ -2025,6 +2050,8 @@ static func from_dict(d: Dictionary) -> GameSession:
 	s.last_mock_day = d.get("last_mock_day", 0)
 	s.last_dispatch = d.get("last_dispatch", -1)
 	s.last_rank = d.get("last_rank", 0)
+	s.patrol_day = d.get("patrol_day", 0)
+	s.patrols_today = d.get("patrols_today", 0)
 	s.sent_away.assign((d.get("sent_away", []) as Array).duplicate(true))
 	s.memorial.extra_slots = 5 * (s.citadel.level("memorial") - 1)
 	s.heroes.assign(s.heroes.filter(func(h: HeroData) -> bool: return s.memorial.of(h.hero_id).is_empty()))     # nobody is both
