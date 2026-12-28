@@ -170,7 +170,10 @@ def shoulder(p, s, far, kind, k=1.0):
     a = math.degrees(math.atan2(el[1] - sh[1], el[0] - sh[0])) - 90
     a = (a + 180) % 360 - 180; p.raised = abs(a) > 84                          # an arm held high turns the plates up and drops the neck guard behind them
     q = 84 if p.raised else 52
-    p.push(sh[0], sh[1] - 4, max(-q, min(q, a * (.8 if p.raised else .62))), k)
+    a = max(-q, min(q, a * (.8 if p.raised else .62)))
+    if a * o > 0 and not p.raised:
+        a = max(-20, min(20, a * .5))                                                # an arm across the body slides under the plates; they stay on the shoulder
+    p.push(sh[0], sh[1] - 4, a, k)
     X = lambda pts: [(x * -o, *r) for x, *r in pts]
     dark = [(12, -140), (140, -120), (140, 160), (30, 160), (22, 30), (30, -10)]
     under = lambda y: [(-150, y + 14), (0, y), (150, y + 14), (150, y + 60), (-150, y + 60)]
@@ -182,8 +185,8 @@ def shoulder(p, s, far, kind, k=1.0):
 def _lames(p, X, far, dark, n, y0, w, step=24, trim=False, ramp='steel'):
     for i in range(n - 1, -1, -1):
         y = y0 + i * step; q = w - i * 6
-        metal(p, X([(-q, y - 26, 1), (-q - 4, y + 14, 1), (-q * .4, y + 27), (q * .45, y + 22), (q * .86, y + 8, 1), (q * .8, y - 26, 1)]), far, ramp=ramp, shade=[dark, [(-120, y - 12), (0, y + 6), (120, y - 12), (120, y - 40), (-120, y - 40)]],
-              light=[[(-q * .72, y - 4), (-q * .2, y + 6), (-q * .2, y + 16), (-q * .7, y + 8)]] if o_left(X) else [], trim=[X([(-q - 4, y + 13), (-q * .4, y + 26), (q * .45, y + 21), (q * .86, y + 8)])] if trim else None, tw=7)
+        metal(p, X([(-q, y - 26, 1), (-q - 4, y + 14, 1), (-q * .4, y + 27), (q * .30, y + 22), (q * .62, y + 8, 1), (q * .6, y - 26, 1)]), far, ramp=ramp, shade=[dark, [(-120, y - 12), (0, y + 6), (120, y - 12), (120, y - 40), (-120, y - 40)]],
+              light=[[(-q * .72, y - 4), (-q * .2, y + 6), (-q * .2, y + 16), (-q * .7, y + 8)]] if o_left(X) else [], trim=[X([(-q - 4, y + 13), (-q * .4, y + 26), (q * .30, y + 21), (q * .62, y + 8)])] if trim else None, tw=7)
 
 
 def o_left(X):
@@ -222,16 +225,16 @@ def _knight(p, X, far, dark, under):
     _lames(p, X, far, dark, 3 if not far else 2, 40, 74, 25)
     if not far and not p.raised:
         metal(p, X([(26, -40, 1), (18, -96, 1), (50, -112), (76, -56), (62, 0, 1)]), far, shade=[[(44, -130), (100, -130), (100, 20), (46, 20)]], trim=[X([(20, -95), (50, -110), (74, -56)])], tw=8)
-    metal(p, X([(-78, 32, 1), (-94, -10), (-60, -52), (-6, -68), (42, -50), (64, -12), (60, 24, 1), (0, 38)]), far, shade=[dark, under(18)], light=[[(-72, -10), (-36, -48), (6, -56), (-10, -26), (-56, 10)]], glint=[[(-52, -14), (-20, -42), (-8, -36), (-36, -4)]],
-          trim=[X([(-78, 29), (0, 35), (60, 21)])])
+    metal(p, X([(-78, 32, 1), (-94, -10), (-60, -52), (-6, -68), (38, -52), (56, -12), (52, 24, 1), (0, 38)]), far, shade=[dark, under(18)], light=[[(-72, -10), (-36, -48), (6, -56), (-10, -26), (-56, 10)]], glint=[[(-52, -14), (-20, -42), (-8, -36), (-36, -4)]],
+          trim=[X([(-78, 29), (0, 35), (52, 21)])])
 
 
 def _lord(p, X, far, dark, under):
     _lames(p, X, far, dark, 3 if not far else 2, 46, 80, 26, trim=True)
     if not p.raised:
         metal(p, X([(20, -44, 1), (14, -104, 1), (54, -118), (78, -56), (62, 0, 1)]), far, shade=[[(44, -140), (100, -130), (100, 20), (46, 20)]], trim=[X([(16, -102), (52, -116), (76, -56)])], tw=9)
-    metal(p, X([(-80, 40, 1), (-134, -34, 1), (-74, -48), (-8, -76), (46, -56), (70, -12), (64, 28, 1), (0, 42)]), far, shade=[dark, under(20)], light=[[(-104, -24), (-60, -40), (2, -64), (-14, -30), (-66, 10)]], glint=[[(-58, -14), (-22, -46), (-8, -40), (-40, 0)]],
-          trim=[X([(-132, -33), (-80, 38), (0, 40), (64, 25)]), ], tw=11)
+    metal(p, X([(-80, 40, 1), (-134, -34, 1), (-74, -48), (-8, -76), (38, -58), (56, -14), (50, 28, 1), (0, 42)]), far, shade=[dark, under(20)], light=[[(-104, -24), (-60, -40), (2, -64), (-14, -30), (-66, 10)]], glint=[[(-58, -14), (-22, -46), (-8, -40), (-40, 0)]],
+          trim=[X([(-132, -33), (-80, 38), (0, 40), (50, 25)]), ], tw=11)
 
 
 def _king(p, X, far, dark, under):
@@ -239,10 +242,9 @@ def _king(p, X, far, dark, under):
     if not p.raised:
         metal(p, X([(18, -44, 1), (6, -128, 1), (50, -108), (84, -56), (66, 0, 1)]), far, shade=[[(40, -140), (110, -130), (110, 20), (46, 20)]], trim=[X([(8, -124), (50, -108), (82, -56)])], tw=9)
     _lames(p, X, far, dark, 3 if not far else 2, 50, 84, 27, trim=True)
-    metal(p, X([(-60, 40, 1), (-128, 34, 1), (-104, 6), (-40, -10)]), far, shade=[dark, under(22)], trim=[X([(-126, 32), (-60, 40)])])                    # lower fin
-    metal(p, X([(-74, 36, 1), (-168, -84, 1), (-84, -62), (-10, -84), (50, -62), (74, -12), (66, 30, 1), (0, 44)]), far, shade=[dark, under(22)], light=[[(-140, -68), (-70, -50), (2, -72), (-14, -34), (-76, 4)]], glint=[[(-58, -18), (-22, -52), (-8, -46), (-40, -4)]],
-          trim=[X([(-166, -83), (-76, 34), (0, 42), (66, 27)])], tw=11)
-    q = X([(-120, -56), (-66, -14), (-6, 2), (44, -8)])
+    metal(p, X([(-74, 36, 1), (-168, -84, 1), (-84, -62), (-10, -84), (40, -64), (58, -14), (52, 30, 1), (0, 44)]), far, shade=[dark, under(22)], light=[[(-140, -68), (-70, -50), (2, -72), (-14, -34), (-76, 4)]], glint=[[(-58, -18), (-22, -52), (-8, -46), (-40, -4)]],
+          trim=[X([(-166, -83), (-76, 34), (0, 42), (52, 27)])], tw=11)
+    q = X([(-120, -56), (-66, -14), (-6, 2), (36, -8)])
     p.stroke(q, 17, g[0], taper=(.2, .3), peak=.6); p.stroke(q, 11, g[2 if far else 3], taper=(.2, .3), peak=.6)
 
 
@@ -285,9 +287,7 @@ def breast(p, back=False, full=True, trim=True, glow=False):
               trim=[[(-68, 134), (-44, 112), (-10, 104), (18, 72), (38, 106), (64, 112), (76, 128)]] if trim else None, tw=8)
     if glow:
         g = M.glow
-        for q in ([(-62, 72), (-34, 58), (-8, 84), (14, 60)], [(24, 60), (44, 82), (66, 60), (80, 66)]):
-            p.stroke(q, 16, g[0], taper=(.3, .5)); p.stroke(q, 9.5, g[3], taper=(.3, .5))
-        p.part([(18, 22, 1), (36, 46, 1), (18, 78, 1), (0, 46, 1)], g[2], shade=[[(20, 10), (50, 46), (20, 90)]], shadow=g[1], light=[[(6, 46), (16, 30), (16, 50)]], lit=g[4], line=2.6, line_col=M.gold[0])
+        p.part([(16, 20, 1), (36, 42, 1), (16, 68, 1), (-4, 42, 1)], g[2], shade=[[(18, 10), (50, 42), (18, 80)]], shadow=g[1], light=[[(3, 42), (15, 27), (15, 47)]], lit=g[4], line=2.6, line_col=M.gold[0])
 
 
 def gorget(p, back=False):
@@ -413,8 +413,8 @@ def gear_4(p, s):
 def grand(p, s, kind, k, glow):
     b = s.back; w = s.build['wide']; far_k, near_k = k * .92, k
     if b:
-        forearm(p, s, True, flare=1.14, trim=True); shoulder(p, s, True, kind, far_k); wipe_torso(p, s); wipe_cape(p, s, 6 if glow else 5)
-        thigh_plate(p, s, False, 3, 46 * w, glow=glow)
+        forearm(p, s, True, flare=1.14, trim=True); shoulder(p, s, True, kind, far_k); wipe_torso(p, s)
+        thigh_plate(p, s, False, 3, 46 * w, glow=glow); wipe_cape(p, s, 6 if glow else 5)
         wipe_arm(p, s, upper=False)
     else:
         forearm(p, s, True, flare=1.14, trim=True); wipe_torso(p, s); shoulder(p, s, True, kind, far_k)
@@ -435,6 +435,9 @@ def gear_6(p, s):
 
 # ---------------------------------------------------------------- capes
 
+TORN = (0, -96, -14, -46, -4, -150, -22, -64, 8, -110, -30)              # the hem of the oldest cape, right to left: long tatters, short bites
+
+
 def cape_shape(s, tier):
     """Points of the cloth, its folds and its hem. It hangs from the shoulders, falls straight however far the body leans, and trails."""
     b = s.back; T = s.on_torso; w = s.build['wide']; m = 1 if b else -1                        # m: the side of the weapon arm
@@ -443,15 +446,18 @@ def cape_shape(s, tier):
     else:
         a0, a1 = T(m * 94 * w, 22), T(-m * 90 * w, 22)
     l, r = (a0, a1) if a0[0] < a1[0] else (a1, a0)
-    drop = {4: 400, 5: 600, 6: 640}[tier]; spread = {4: (46, 34), 5: (92, 58), 6: (120, 78)}[tier]
+    drop = {4: 400, 5: 600, 6: 640}[tier]; spread = {4: (46, 34), 5: (92, 58), 6: (118, 80)}[tier]
+    if not b:
+        spread = (spread[0] + (40 if tier > 4 else 26), spread[1] + (48 if tier > 4 else 0))
     speed = s.wind * 2.0 + max(s.lean, 0) * 5.2; lift = speed * .55
     bot = min(min(l[1], r[1]) + drop - lift, -26.0)
     x0, x1 = l[0] - spread[0] - speed * 1.15, r[0] + spread[1] - speed * .62
-    n = {4: 4, 5: 6, 6: 8}[tier]; R = np.random.default_rng(60 + tier); low = []
+    n = {4: 4, 5: 6, 6: len(TORN) - 1}[tier]; R = np.random.default_rng(60 + tier); low = []
     for i in range(n + 1):
         t = 1 - i / n; x = x0 + (x1 - x0) * t
-        notch = (0 if i % 2 == 0 else -1) * ({4: 34, 5: 26, 6: 74}[tier] + R.uniform(-6, 18)); up = -lift * (1 - t) * .55
-        low.append((x + R.uniform(-9, 9), min(bot + notch + up + R.uniform(-12, 12), -14), 1))
+        up = -lift * (1 - t) * .55
+        notch = TORN[i] if tier == 6 else (0 if i % 2 == 0 else -1) * ({4: 34, 5: 26}[tier] + R.uniform(-6, 18)) + R.uniform(-12, 12)
+        low.append((x + (R.uniform(-9, 9) if tier < 6 else (0, 22, -14, 6, -8, 20, -4, 12, -16, 8, 0)[i]), min(bot + notch + up, -14), 1))
     mid = lambda a, c, t, o: (a[0] + (c[0] - a[0]) * t + o, a[1] + (c[1] - a[1]) * t)
     right = [mid(r, low[0], .22, 12), mid(r, low[0], .6, 8)]; left = [mid(low[-1], l, .4, 6), mid(low[-1], l, .78, -14)]
     pts = [(*l, 1), (*r, 1)] + right + low + left
@@ -474,13 +480,15 @@ def cape(tier):
         edge_ = [q[:2] for q in low]
         for (x0, y0), (x1, y1) in zip(edge_, edge_[1:]):
             if tier == 6:
-                p.stroke([(x0, y0), (x1, y1)], 40, M.glow[0], taper=(1, 1)); p.stroke([(x0, y0), (x1, y1)], 20, M.glow[2 if b else 1], taper=(1, 1))
+                p.stroke([(x0, y0), (x1, y1)], 22, M.glow[0], taper=(1, .6))
             elif tier == 5:
                 p.stroke([(x0, y0 - 26), (x1, y1 - 26)], 11, M.gold[2 if b else 1], taper=(1, 1))
-        p.c.restore()
         if tier == 6:
-            for x, y in edge_[1::2]:
-                p.stroke([(x, y + 6), (x + 4, y - 40), (x - 4, y - 96)], 11, M.glow[3 if b else 2], taper=(1, 0), peak=.1)
+            for i, (x, y) in enumerate(edge_):                               # the tatters burn from the tips
+                if i % 2 == 0:
+                    p.part([(x - 44, y + 20), (x - 12, y - 30), (x + 2, y - 74 - 9 * (i % 3), 1), (x + 14, y - 26), (x + 44, y + 20)], M.glow[1], line=0)
+                    p.part([(x - 28, y + 16), (x - 7, y - 24), (x + 2, y - 52, 1), (x + 9, y - 20), (x + 28, y + 16)], M.glow[3 if b else 2], line=0)
+        p.c.restore()
         in_torso(p, s)
         if tier == 6:                                                    # a high collar that frames the head
             if b:
@@ -501,7 +509,102 @@ def cape(tier):
     return fn
 
 
+# ---------------------------------------------------------------- runes, wear, blood
+
+def lines(p, paths, w=11, far=False):
+    """Bold strokes of light: a thin dark bed first, then the bright core. Strokes need three clear pixels between them or they melt together."""
+    g = M.glow
+    for q in paths:
+        p.stroke(q, w * 2.0, g[0], taper=(.8, .8))
+    for q in paths:
+        p.stroke(q, w, g[2 if far else 3], taper=(1, 1))
+
+
+def arm_runes(p, s, far, high):
+    """Three slanted bars across the forearm, and a hooked one above the elbow for the highest ranks."""
+    sh, el, ha = arm_of(s, far); f, g = bone(el, wrist(el, ha)), bone(sh, el)
+    q = [[(*f(t - .07, 19), 1), (*f(t + .10, -17), 1)] for t in (.16, .50, .84)]
+    if high:
+        q += [[(*g(.60, 26), 1), (*g(.82, 2), 1), (*g(.60, -22), 1)]]
+    lines(p, q, far=far)
+
+
+def aura(high):
+    def fn(p, s):
+        b = s.back; x = 0 if b else 12
+        if high:
+            arm_runes(p, s, True, False); wipe_torso(p, s)
+        in_torso(p, s)                                                   # a spear pointing down, held between open wings
+        q = [[(x, 84, 1), (x, 184, 1)], [(x - 38, 50, 1), (x, 92, 1), (x + 38, 50, 1)]]
+        if high:
+            q += [[(x - 46, 104, 1), (x - 26, 126, 1), (x - 26, 166, 1)], [(x + 46, 104, 1), (x + 26, 126, 1), (x + 26, 166, 1)]]
+        lines(p, q)
+        p.part([(x, 14, 1), (x + 15, 34, 1), (x, 56, 1), (x - 15, 34, 1)], M.glow[4], shade=[[(x + 2, 0), (x + 30, 34), (x + 2, 70)]], shadow=M.glow[2], line=2.4, line_col=M.glow[0]); p.pop()
+        wipe_arm(p, s); arm_runes(p, s, False, high)
+    return fn
+
+
+def slit(p, f, t, o, w, lean=.10):
+    """A tear: an open eye of dark with one lifted lip."""
+    p.part([(*f(t - lean, o - w), 1), f(t - .03, o - w * .1), (*f(t + lean, o + w), 1), f(t + .045, o + w * .1)], M.under[0], line=0)
+    p.stroke([f(t + lean * .4 + .02, o - w * .3), f(t + lean + .02, o + w)], 7, M.lea[3], taper=(.2, .6))
+
+
+def smear(p, f, t, o, w, h, col, seed):
+    """An uneven flat patch with a bite taken out of it."""
+    R = np.random.default_rng(seed); q = []
+    for i in range(9):
+        a = i / 9 * math.tau; r = R.uniform(.55, 1.1); q.append(f(t + math.cos(a) * r * h, o + math.sin(a) * r * w))
+    p.fill(q, col)
+
+
+def wrap(p, f, t0, t1, w):
+    """Three turns of bandage with a loose end."""
+    c = M.gold; n = 3
+    for i in range(n):
+        a = t0 + (t1 - t0) * i / n; b = a + (t1 - t0) / n * 1.05; k = (t1 - t0) * .16
+        p.part([(*f(a + k, w), 1), (*f(a - k, -w), 1), (*f(b - k, -w), 1), (*f(b + k, w), 1)], M.gold[4], shade=[[f(a - .2, -w * .15), f(b + .2, -w * .35), f(b + .2, -w * 3), f(a - .2, -w * 3)]], shadow=M.steel[3], line=2.6, line_col=M.steel[1])
+    p.part([(*f(t1 - .02, -w * .2), 1), (*f(t1 + .02, -w), 1), (*f(t1 + .22, -w * 1.5), 1), (*f(t1 + .17, -w * .8), 1)], M.gold[4], shade=[[f(t1, -w * .7), f(t1 + .3, -w * 1.1), f(t1 + .3, -w * 3), f(t1, -w * 3)]], shadow=M.steel[3], line=2.4, line_col=M.steel[1])
+
+
+def torso_bone(s):
+    k = s.build['wide']; a, b = s.on_torso(0, 0), s.on_torso(0, 279 * s.build['spine']); f = bone(a, b); g = f(0, 1)[0] < f(0, 0)[0]
+    return lambda t, x: f(t, (-x if g else x) * k)                       # x to the right, t down the chest
+
+
+def grime_worn(p, s):
+    b = s.back; m = -1 if b else 1; c = torso_bone(s); far = bone(s.far_hip, s.far_knee); near = bone(s.near_hip, s.near_knee)
+    smear(p, bone(s.near_knee, s.near_foot), .34, 2, 19, .16, M.lea[1], 5); smear(p, bone(s.far_knee, s.far_foot), .70, 0, 15, .15, M.lea[0], 8)
+    slit(p, near, .60, 4, 30, .13); smear(p, far, .72, 2, 20, .12, M.lea[1], 3)
+    slit(p, c, .56, m * 30, 34, .08); smear(p, c, .30, m * -36, 22, .10, M.lea[1], 11); smear(p, c, .74, m * -20, 26, .06, M.lea[1], 14)
+    wipe_arm(p, s); f = bone(s.near_sh, s.near_elbow); wrap(p, f, .52, .92, 33)
+    g = bone(s.near_elbow, wrist(s.near_elbow, s.near_hand)); smear(p, g, .55, 3, 13, .16, M.lea[1], 9)
+
+
+def splash(p, f, t, o, r, seed, drip=0.0):
+    """A blow's worth of blood: one torn blob, a darker heart, a few drops thrown the same way."""
+    R = np.random.default_rng(seed); q = []
+    n = 11
+    for i in range(n):
+        a = i / n * math.tau; k = r * (1.2 if i % 2 else .86) * R.uniform(.85, 1.2); x, y = f(t, o); q.append((x + math.cos(a) * k * 1.15, y + math.sin(a) * k * .85))
+    x, y = f(t, o); p.part(q, BLOOD, shade=[[(x + dx * r, y + dy * r) for dx, dy in ((-.1, -.1), (.5, -.3), (.9, .4), (.2, .9), (-.4, .5))]], shadow=GORE, line=0)
+    for i in range(3):
+        d = r * (1.5 + .5 * i); a = -.7 + R.uniform(-.5, .5); u, v = x + math.cos(a) * d, y + math.sin(a) * d; k = 8 - i
+        p.fill([(u - k, v - k, 1), (u + k, v - k, 1), (u + k, v + k, 1), (u - k, v + k, 1)], BLOOD)
+    if drip:
+        p.stroke([(x - r * .2, y), (x - r * .25, y + drip * .5), (x - r * .1, y + drip)], 11, BLOOD, taper=(1, .7)); p.stroke([(x + r * .4, y), (x + r * .42, y + drip * .6)], 10, GORE, taper=(1, .8))
+
+
+def grime_blood(p, s):
+    b = s.back; m = -1 if b else 1; c = torso_bone(s); near, far = bone(s.near_hip, s.near_knee), bone(s.far_hip, s.far_knee)
+    splash(p, far, .62, 0, 20, 5); splash(p, near, .52, 2, 26, 21, 58)
+    splash(p, c, .34, m * 24, 30, 7, 74); splash(p, c, .70, m * -28, 19, 12)
+    wipe_arm(p, s); f = bone(s.near_elbow, wrist(s.near_elbow, s.near_hand)); g = bone(s.near_sh, s.near_elbow)
+    splash(p, g, .74, 2, 22, 33); q = [f(.1, -4), f(.5, 4), f(.95, 0)]; p.stroke(q, 13, BLOOD, taper=(.7, .7)); p.stroke([f(.3, -10), f(.8, -8)], 9, GORE, taper=(.6, .6))
+
+
 def register(cast):
     cast.body('mail', body_mail); cast.body('plate', body_plate)
-    for name, fn in dict(gear_2=gear_2, gear_3=gear_3, gear_4=gear_4, gear_5=gear_5, gear_6=gear_6, cape_4=cape(4), cape_5=cape(5), cape_6=cape(6)).items():
+    for name, fn in dict(gear_2=gear_2, gear_3=gear_3, gear_4=gear_4, gear_5=gear_5, gear_6=gear_6, cape_4=cape(4), cape_5=cape(5), cape_6=cape(6),
+                         aura_rune=aura(False), aura_rune_high=aura(True), grime_worn=grime_worn, grime_blood=grime_blood).items():
         cast.PARTS[name] = (fn, cast.MAN, {}); cast.PARTS[name + '_slim'] = (fn, cast.WOMAN, {})
