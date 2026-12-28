@@ -8,6 +8,7 @@ extends SceneTree
 ##   tap <x> <y>                  drag <x> <y> <x> <y> [seconds]              press <button text>
 ##   hero <n> | drop <n> <station>   pan <dx> <dy>        zoom <factor>       do <expression on session `s` / GameState `g`>
 ##   fingers <x1> <y1> <x2> <y2> <dx> <dy> <spread>
+##   lose <n>                     a death with witnesses
 ##   fight | manage               the bot plays the raid on screen, or runs the base for a day
 ##   until <expression>           dump                    size <w> <h>
 
@@ -152,6 +153,14 @@ func _step(t: String, gs: Node) -> void:
 			await create_timer(2.6).timeout
 		"manage":                       # the bot sees to posts and summons
 			load("res://tests/Bot.gd").new(gs.session, true).manage()
+			gs.commit()
+		"lose":                         # lose <n>: that person dies, seen by up to three others
+			var s = gs.session
+			var h = s.heroes[int(t.get_slice(" ", 1))]
+			var saw: Array = s.heroes.filter(func(o) -> bool: return o != h).slice(0, 3).map(func(o) -> String: return o.hero_id)
+			s.memorial.record_death(h, "Ashfall", 1, "a goblin", s.clock.day(), {"last_words": "Is everyone out?", "how": "A goblin, 40 seconds in."})
+			load("res://core/ai/Witness.gd").death(s, h.hero_id, h.given_name(), "Goblin Raider", 1, "Is everyone out?", saw)
+			s.heroes.erase(h)
 			gs.commit()
 		"dump":
 			for b: Button in _buttons(root):

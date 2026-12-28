@@ -48,6 +48,197 @@
   },
   "taken_up": "Has taken up what {dead} left unfinished: {what}.",
   "story": {
+  "voices": {
+ "Timid": {
+  "order": [
+   "open",
+   "foe",
+   "words",
+   "stance",
+   "blame"
+  ],
+  "saw": "I saw it. I wish I hadn't.",
+  "told": "{from} told me, and I keep hearing it.",
+  "foe": {
+   "1": "{By} on Floor {floor}. It was so fast with {dead}.",
+   "3": "Three of them. Three, and only {dead} where they were looking.",
+   "9": "They kept coming. {dead} just... went under them, on Floor {floor}."
+  },
+  "portal": "The portal shut and {dead} was still in there. I watched it shut.",
+  "stance": {
+   "standing": "{dead} didn't even back away. I would have.",
+   "alone": "There was nobody next to {dead}. Nobody.",
+   "running": "{dead} was looking for the way out.",
+   "first": "{dead} was in front before I had my feet.",
+   "shielding": "{dead} got in front of it. In front of me, maybe."
+  },
+  "blame_master": "You sent us. You sent {dead}. Did you know?",
+  "blame_one": "{name} was right there. I don't know why {name} didn't move.",
+  "words": "\"{words}\" That's what {dead} said. I hear it at night."
+ },
+ "Proud": {
+  "order": [
+   "open",
+   "stance",
+   "foe",
+   "words",
+   "blame"
+  ],
+  "saw": "I was there. Get it right when you repeat it.",
+  "told": "{from} says so, and {from} saw enough.",
+  "foe": {
+   "1": "It took {aby} on Floor {floor} to do it.",
+   "3": "It needed three of them. One would never have managed.",
+   "9": "It needed the whole floor to bring {dead} down."
+  },
+  "portal": "Nothing beat {dead}. The portal closed, that's all.",
+  "stance": {
+   "standing": "{dead} never gave a step.",
+   "alone": "{dead} held that spot alone and asked for no one.",
+   "running": "{dead} chose to fall back. That is not running.",
+   "first": "{dead} went first, as was right.",
+   "shielding": "{dead} took the blow meant for somebody lesser."
+  },
+  "blame_master": "You spent {dead} on a floor you had not looked at.",
+  "blame_one": "{name} should have been at that side, and was not.",
+  "words": "At the end: \"{words}\""
+ },
+ "Stoic": {
+  "order": [
+   "open",
+   "foe",
+   "stance",
+   "words",
+   "blame"
+  ],
+  "saw": "Saw it.",
+  "told": "From {from}:",
+  "foe": {
+   "1": "Floor {floor}. {By}. {dead} is dead.",
+   "3": "Floor {floor}. Three on one.",
+   "9": "Floor {floor}. Too many to count."
+  },
+  "portal": "Portal closed. {dead} was behind it.",
+  "stance": {
+   "standing": "Stood their ground.",
+   "alone": "No one near.",
+   "running": "Was making for the way out.",
+   "first": "Went in first.",
+   "shielding": "Stepped in front."
+  },
+  "blame_master": "The order was yours.",
+  "blame_one": "{name} was near enough.",
+  "words": "Said: \"{words}\""
+ },
+ "Protective": {
+  "order": [
+   "open",
+   "stance",
+   "foe",
+   "blame",
+   "words"
+  ],
+  "saw": "I was there and I did not get to {dead}.",
+  "told": "I had it out of {from}. I should have been there.",
+  "foe": {
+   "1": "I was still crossing to {dead} when {aby} got there, Floor {floor}.",
+   "3": "Three closed round {dead} and I could not get through.",
+   "9": "The whole floor got between us and {dead}."
+  },
+  "portal": "I reached for {dead} and the portal was already closed.",
+  "stance": {
+   "standing": "{dead} stood there waiting for someone to come.",
+   "alone": "Nobody was covering {dead}.",
+   "running": "{dead} was trying to get back to us.",
+   "first": "{dead} went ahead where none of us could cover.",
+   "shielding": "{dead} put themselves between it and the rest of us."
+  },
+  "blame_master": "You sent {dead} up there with nobody to hold the side.",
+  "blame_one": "{name} was close enough to help.",
+  "words": "The last I got from {dead} was \"{words}\" I could not answer in time."
+ },
+ "Reckless": {
+  "order": [
+   "open",
+   "stance",
+   "foe",
+   "words",
+   "blame"
+  ],
+  "saw": "Yeah, I was there.",
+  "told": "{from} says it went like this.",
+  "foe": {
+   "1": "Then {aby} got lucky on Floor {floor}. That's all it was.",
+   "3": "Three jumped {dead}. Cowards.",
+   "9": "Whole floor piled on. What a fight."
+  },
+  "portal": "Portal slammed with {dead} still swinging, I'd bet.",
+  "stance": {
+   "standing": "{dead} stood there and dared them.",
+   "alone": "{dead} ran off on their own. I'd have done it too.",
+   "running": "{dead} was legging it for the door.",
+   "first": "{dead} charged first. Of course.",
+   "shielding": "{dead} dove in the way like an idiot. A good one."
+  },
+  "blame_master": "You pointed and we ran in. That's on you too.",
+  "blame_one": "{name} hung back. I saw how far back.",
+  "words": "Last thing out of {dead}: \"{words}\""
+ },
+ "Cautious": {
+  "order": [
+   "open",
+   "foe",
+   "stance",
+   "blame",
+   "words"
+  ],
+  "saw": "I was there. I counted.",
+  "told": "{from} told it twice. The same both times, nearly.",
+  "foe": {
+   "1": "One enemy, {aby}, Floor {floor}. It should not have been enough.",
+   "3": "Three on {dead}. We never checked the flank.",
+   "9": "More on Floor {floor} than anyone had reported."
+  },
+  "portal": "The timer was plain to see. The portal closed on {dead} anyway.",
+  "stance": {
+   "standing": "{dead} held a position that could not be held.",
+   "alone": "{dead} had drifted out of reach of all of us.",
+   "running": "{dead} saw it was lost and tried to get out.",
+   "first": "{dead} went in before anyone had looked.",
+   "shielding": "{dead} stepped in front, and it was not planned."
+  },
+  "blame_master": "The signs were there. You read them and sent us regardless.",
+  "blame_one": "{name} had room to reach {dead}.",
+  "words": "The words, as near as I have them: \"{words}\""
+ },
+ "Loyal": {
+  "order": [
+   "open",
+   "foe",
+   "stance",
+   "words",
+   "blame"
+  ],
+  "saw": "I was there, Master. You should hear it from me.",
+  "told": "{from} told me, and I believe it.",
+  "foe": {
+   "1": "{dead} fell to {aby} on Floor {floor}.",
+   "3": "{dead} fell to three of them on Floor {floor}.",
+   "9": "{dead} fell with the whole floor against them."
+  },
+  "portal": "The portal closed before {dead} reached it. No one could hold it.",
+  "stance": {
+   "standing": "{dead} held, the way you asked of us.",
+   "alone": "{dead} was alone at the end.",
+   "running": "{dead} was coming back to report, I think.",
+   "first": "{dead} led. Somebody has to.",
+   "shielding": "{dead} kept the rest of us alive by standing in the way."
+  },
+  "blame_master": "Even I think you knew, Master.",
+  "blame_one": "I will not say {name} failed. {name} was close.",
+  "words": "{dead} left this: \"{words}\""
+ }
+},
     "saw": "I was there.",
     "told": "{from} told me.",
     "foe": {"1": "{By} got {dead} on Floor {floor}.", "3": "There were three of them on {dead} before the end.", "9": "It was the whole floor against {dead}. Nobody could have counted them."},

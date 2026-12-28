@@ -12,6 +12,7 @@ var _row: HBoxContainer
 var _earlier: Button
 var _later: Button
 var _first: int = 0
+var _alone: int = -1                  # whose accounts are open beside them, on a page that is otherwise full
 
 
 func _ready() -> void:
@@ -58,21 +59,67 @@ static func _pen(text: String, on_press: Callable) -> Button:
 func _turn(by: int) -> void:
 	_first = clampi(_first + by * AT_ONCE, 0, maxi(0, _people().size() - AT_ONCE))
 	index = -1
+	_alone = -1
 	_show()
 
 
 func _show() -> void:
 	var all: Array[Dictionary] = _people()
-	_earlier.visible = _first > 0
-	_later.visible = _first + AT_ONCE < all.size()
+	var shown: Array[int] = []
+	if _alone >= 0:
+		shown.append(_alone)
+	else:
+		for i: int in range(_first, mini(_first + AT_ONCE, all.size())):
+			shown.append(i)
+	_earlier.visible = _alone < 0 and _first > 0
+	_later.visible = _alone < 0 and _first + AT_ONCE < all.size()
 	UiKit.clear(_row)
-	for i: int in AT_ONCE:
-		var one: Control = _person(all[_first + i], _first + i == index and all.size() > 1) if _first + i < all.size() else Control.new()
-		_row.add_child(UiKit.grow(one))
+	var beside: bool = shown.size() < AT_ONCE and not shown.is_empty()      # room to spare: the accounts get it
+	var whose: int = -1
+	if beside:
+		whose = index if shown.has(index) else shown[-1]
+	for i: int in shown:
+		_row.add_child(UiKit.grow(_person(all[i], i == index and all.size() > 1 and _alone < 0, i, not beside)))
+	if beside:
+		var told: Control = UiKit.grow(_accounts(all[whose]))
+		told.size_flags_stretch_ratio = AT_ONCE - shown.size()
+		_row.add_child(told)
+	else:
+		for i: int in AT_ONCE - shown.size():
+			_row.add_child(UiKit.grow(Control.new()))
+
+
+## What the living say about one death, each in their own way.
+func _accounts(f: Dictionary) -> Control:
+	var s: GameSession = GameState.session
+	var list: VBoxContainer = UiKit.col([], 10)
+	var story: Dictionary = Witness.of(s, f["id"])
+	var ids: Array[String] = Witness.differing(s, story, 4)
+	if not story.is_empty():
+		list.add_child(UiKit.label("What they say happened" if not ids.is_empty() else "Nobody left can say what happened.", 20, UiKit.SEPIA, "quote"))
+	var said: Dictionary = {}              # the same words from two people are printed once, under both names
+	for id: String in ids:
+		var v: Dictionary = story["versions"][id]
+		var line: String = Witness.text(story, v)
+		if not said.has(line):
+			said[line] = []
+		(said[line] as Array).append(s.hero(id).given_name() + ("" if v["saw"] else ", who was told"))
+	for line: String in said:
+		list.add_child(UiKit.col([UiKit.label(" and ".join(said[line]), 15, RUST, "title"), _line(line, Color("4a382e"))], 1))
+	if _alone >= 0:
+		list.add_child(_pen("Back to the page", _open.bind(-1)))
+	var rest: ScrollContainer = UiKit.scroll(list)
+	rest.get_v_scroll_bar().modulate = Color(UiKit.SEPIA, 0.5)
+	return rest
+
+
+func _open(who: int) -> void:
+	_alone = who
+	_show()
 
 
 ## Everything that was written down about one person. Older saves kept less, so any of it may be missing.
-func _person(f: Dictionary, asked: bool) -> Control:
+func _person(f: Dictionary, asked: bool, at: int, offer: bool) -> Control:
 	var face: Portrait = Portrait.make(f["visual"], int(f["star"]), false, 1, true)
 	face.on_paper = true
 	face.worn = {"scars": (f.get("marks", []) as Array).size(), "years": int(f.get("age", 0))}
@@ -104,13 +151,9 @@ func _person(f: Dictionary, asked: bool) -> Control:
 	var s: GameSession = GameState.session
 	if str(f.get("unfinished", "")) != "":
 		words.add_child(_line(str(f["unfinished"]), RUST))
-	var story: Dictionary = Witness.of(s, f["id"])
-	var told: int = 0
-	for id: String in (story.get("versions", {}) as Dictionary):
-		var who: HeroData = s.hero(id)
-		if who != null and told < 3:
-			told += 1
-			words.add_child(_line("%s: %s" % [who.given_name(), Witness.text(story, story["versions"][id])], Color("6b5548")))
+	if offer and not Witness.differing(s, Witness.of(s, f["id"]), 1).is_empty():
+		words.add_child(_pen("How they tell it", _open.bind(at)))
+		words.move_child(words.get_child(-1), 2)
 	var held: float = Witness.held(s, f["id"])
 	face.forgotten = 1.0 - held
 	if held <= 0.0:

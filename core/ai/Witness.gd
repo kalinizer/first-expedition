@@ -21,7 +21,7 @@ static func first_version(s: GameSession, story: Dictionary, h: HeroData, saw: b
 	var pick: DeterministicStream = DeterministicStream.derive(DeterministicStream.hash_text(h.hero_id + str(story["id"])), "STORY", 0)
 	var friend: bool = s.bonds.bonded_partners(h.hero_id).has(story["about_id"])
 	var v: Dictionary = {"saw": saw, "from": "", "many": 1, "stance": str(pick.pick(["", "standing", "alone", "first"])), "blame": "",
-		"words": str(story["words"]) if friend or (saw and pick.chance(0.4)) else ""}     # only a friend is sure to have caught it
+		"words": str(story["words"]) if friend or (saw and pick.chance(0.4)) else "", "voice": _temper(h)}     # only a friend is sure to have caught it
 	match _temper(h):
 		"Timid":
 			v["many"] = 3
@@ -46,6 +46,7 @@ static func retold(v: Dictionary, listener: HeroData, teller: String, rng: Deter
 	var out: Dictionary = v.duplicate()
 	out["saw"] = false
 	out["from"] = teller
+	out["voice"] = _temper(listener)
 	match rng.range_i(0, 3):
 		0:
 			out["many"] = 3 if int(v["many"]) == 1 else 9
@@ -149,19 +150,52 @@ static func text(story: Dictionary, v: Dictionary) -> String:
 	var values: Dictionary = {"dead": story["about"], "by": story["by"], "floor": int(story["floor"]), "from": v["from"], "words": v["words"]}
 	var by: String = str(story["by"])
 	values["By"] = by.left(1).to_upper() + by.substr(1) if by.begins_with("the ") else Tables.a_or_an(by).left(1).to_upper() + Tables.a_or_an(by).substr(1)
+	values["aby"] = by if by.begins_with("the ") else Tables.a_or_an(by)
 	if story["kind"] == "rescue":
 		return str(t["rescue_saw" if v["saw"] else "rescue_told"]).format(values)
-	var out: Array[String] = [str(t["saw" if v["saw"] else "told"])]
-	out.append(str(t["portal"] if by == "the closing portal" else t["foe"][str(int(v["many"]))]))
-	if v["stance"] != "":
-		out.append(str(t["stance"][v["stance"]]))
+	var say: Dictionary = t["voices"].get(str(v.get("voice", "")), t)    # a version from an older save has no voice
+	var parts: Dictionary = {
+		"open": str(say["saw" if v["saw"] else "told"]),
+		"foe": str(say["portal"] if by == "the closing portal" else say["foe"][str(int(v["many"]))]),
+		"stance": "" if v["stance"] == "" else str(say["stance"][v["stance"]]),
+		"blame": "",
+		"words": "" if v["words"] == "" else str(say["words"])}
 	if v["blame"] == "master":
-		out.append(str(t["blame_master"]))
+		parts["blame"] = str(say["blame_master"])
 	elif v["blame"] != "" and v["blame"] != story["about"]:
-		out.append(str(t["blame_one"]).replace("{name}", str(v["blame"])))
-	if v["words"] != "":
-		out.append(str(t["words"]))
+		parts["blame"] = str(say["blame_one"]).replace("{name}", str(v["blame"]))
+	var out: Array[String] = []
+	for key: String in say.get("order", ["open", "foe", "stance", "blame", "words"]):
+		if parts[key] != "":
+			out.append(parts[key])
 	return " ".join(out).format(values)
+
+
+## The few holders whose accounts are furthest apart, so a page does not print the same thing three times.
+static func differing(s: GameSession, story: Dictionary, most: int) -> Array[String]:
+	var versions: Dictionary = story.get("versions", {})
+	var left: Array = versions.keys().filter(func(id: String) -> bool: return s.hero(id) != null)
+	var out: Array[String] = []
+	while out.size() < most and not left.is_empty():
+		var best: String = left[0]
+		var best_score: int = -1
+		for id: String in left:
+			var v: Dictionary = versions[id]
+			var score: int = 100                  # nobody chosen yet: an eyewitness goes first
+			for other: String in out:
+				var o: Dictionary = versions[other]
+				var apart: int = 3 if str(v.get("voice", "")) != str(o.get("voice", "")) else 0
+				for key: String in ["saw", "many", "stance", "blame"]:
+					apart += 1 if v[key] != o[key] else 0
+				score = mini(score, apart)
+			if out.is_empty() and v["saw"]:
+				score += 1
+			if score > best_score:
+				best = id
+				best_score = score
+		out.append(best)
+		left.erase(best)
+	return out
 
 
 static func of(s: GameSession, about_id: String) -> Dictionary:

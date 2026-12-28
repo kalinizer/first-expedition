@@ -37,9 +37,22 @@ func _five_witnesses() -> void:
 		check(not line.contains("{"), "every gap in the line is filled", line)
 		said[line] = true
 	check(said.size() >= 4, "five witnesses tell at least four different versions", str(said.size()))
+	var sentences: Dictionary = {}
+	var total: int = 0
+	for line: String in said:
+		for one: String in line.split(". ", false):
+			sentences[one.trim_suffix(".")] = true
+			total += 1
+	check(sentences.size() >= total - 3, "and they hardly share a sentence", "%d of %d" % [sentences.size(), total])
+	var picked: Array[String] = Witness.differing(s, story, 3)
+	check(picked.size() == 3, "a page takes three of them", str(picked))
 	check(not Witness.blames_master(s, s.heroes[3].hero_id).is_empty(), "a cautious, doubting witness holds it against the Master")
 	check(Witness.blames_master(s, s.heroes[4].hero_id).is_empty(), "a loyal one does not")
 	check(Witness.parts(s, s.heroes[3], []).any(func(p: Dictionary) -> bool: return float(p.get("obey", 0.0)) < 0.0), "and takes orders worse for it")
+	var plain: Dictionary = (story["versions"][s.heroes[0].hero_id] as Dictionary).duplicate()
+	plain.erase("voice")                              # a version from a save made before voices
+	var old_line: String = Witness.text(story, plain)
+	check(old_line.begins_with("I was there.") and not old_line.contains("{"), "an older version still reads", old_line)
 	var teller: Dictionary = story["versions"][s.heroes[0].hero_id]
 	var rng: DeterministicStream = DeterministicStream.new(4)
 	var heard: Dictionary = Witness.retold(teller, s.heroes[1], s.heroes[0].given_name(), rng)
