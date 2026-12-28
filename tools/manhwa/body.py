@@ -48,10 +48,10 @@ def sword(p, x, y, rot, L=560, glow='8fd0ff', power=0.5, s=1.0, line=2.6):
     if power:
         p.glow([(-16, -40), (0, -L - 60), (16, -40)], glow, .45 * power, 22)
     blade = [(-13, -46, 1), (-12, -L * .5), (-10, -L * .86), (2, -L - 26, 1), (11, -L * .84), (13, -L * .5), (13, -46, 1)]
-    p.part(blade, 'b9c2cf', shade=[[(1, -30), (1, -L), (2, -L - 40), (30, -L * .8), (30, -30)]], shadow='66708a', line=line,
+    p.part(blade, 'eef6ff' if power else 'b7c4d6', shade=[[(1, -30), (1, -L), (2, -L - 40), (30, -L * .8), (30, -30)]], shadow='a9dcff' if power else '7f8ba5', line=line, line_col='2b5fb8' if power else None,
            light=[[(-13, -46), (-12, -L * .8), (-7, -L * .9), (-8, -46)]], lit='f4f8ff',
            soft=[([(-20, -L * .55), (20, -L * .62), (20, -L * .70), (-20, -L * .63)], 'ffffff', .8, 3)])
-    p.stroke([(0, -52), (0, -L * .62)], 4.0, '4c5570', .8, taper=(1, .1), peak=.1)
+    p.stroke([(0, -52), (0, -L * .62)], 4.0, '5aa8f0' if power else '4c5570', .8, taper=(1, .1), peak=.1)
     if power:
         p.stroke([(-13, -60), (-12, -L * .6), (1, -L - 24)], 3.2, 'e4f6ff', .95 * min(1, power * 1.6))
     p.part([(-7, -46, 1), (7, -46, 1), (8, 60, 1), (-8, 60, 1)], '35241f', line=line * .8, shade=[[(1, -50), (12, -50), (12, 70), (1, 70)]])
@@ -62,24 +62,36 @@ def sword(p, x, y, rot, L=560, glow='8fd0ff', power=0.5, s=1.0, line=2.6):
     p.pop()
 
 
-COAT = dict(base='414a4e', shade='1f222c', lite='7d8c92', lining='5d2328', trim='9a7b4c')
-LEA = dict(base='5a3d2e', shade='2c1b1a')
-STEEL = dict(base='8f98a8', shade='454b61', lite='eaf1fb')
+COAT = dict(base='33444d', shade='1b2230', lite='4c6266', lining='6e2029', trim='b08a4a')
+LEA = dict(base='6b4030', shade='3b2224')
+STEEL = dict(base='7f8ba5', shade='4c5570', lite='eef6ff')
 
 
-def cloth_panel(p, pts, col, folds, shadow, line=2.8, lite=None, rim=None, hem=None):
-    """folds: (top point, bottom point, width at the bottom): wedges of shadow running down the cloth."""
-    sh = []
+def cloth_panel(p, pts, col, folds, shadow, line=2.8, lite=None, rim=None, hem=None, seed=1, sway=0.0):
+    """folds: (top point, bottom point, width at the bottom). Each becomes a wedge of shadow that bends, forks and sometimes
+    stops halfway, because cloth under its own weight never folds evenly."""
+    R = np.random.default_rng(seed)
+    sh, li, ed = [], [], []
     for (x0, y0), (x1, y1), w in folds:
-        mx, my = (x0 + x1) / 2, (y0 + y1) / 2
-        sh.append([(x0, y0, 1), (mx - w * .22, my), (x1 - w * .5, y1, 1), (x1 + w * .5, y1 + 4, 1), (mx + w * .38, my)])
-    path = p.part(pts, col, shade=sh, shadow=shadow, line=line, rim=rim)
-    p.c.save(); p.c.clipPath(path, doAntiAlias=True)
-    for (x0, y0), (x1, y1), w in folds:
-        mx, my = (x0 + x1) / 2, (y0 + y1) / 2
-        p.stroke([(x0, y0), (mx - w * .22, my), (x1 - w * .5, y1)], line * .7, mix(col, '08060c', .8), .85, taper=(0, .8), peak=.7)
-        p.stroke([(x0 - w * .3, y0 + 20), (mx - w * .62, my), (x1 - w * .95, y1 - 6)], line * 1.6, lite or mix(col, 'ffffff', .25), .35, taper=(0, .3), peak=.6)
+        dx, dy = x1 - x0, y1 - y0
+        L = math.hypot(dx, dy); nx, ny = -dy / L, dx / L
+        b1, b2 = R.uniform(-.10, .10) * L + sway * .5, R.uniform(-.07, .07) * L + sway
+        at = lambda t, o: (x0 + dx * t + nx * (b1 * 4 * t * (1 - t) + b2 * t * t * (1 - t) * 3 + o), y0 + dy * t + ny * (b1 * 4 * t * (1 - t) + b2 * t * t * (1 - t) * 3 + o))
+        w0 = w * R.uniform(.7, 1.35)
+        sh.append([(*at(0, 0), 1), at(.3, w0 * .10), at(.65, w0 * .30), (*at(1.02, w0 * .55), 1), (*at(1.02, -w0 * .55), 1), at(.7, -w0 * .22), at(.35, -w0 * .16)])
+        ed.append([at(t, w0 * o) for t, o in ((0, 0), (.3, .10), (.65, .30), (.98, .53))])
+        li.append(([at(t, w0 * o) for t, o in ((.12, .2), (.4, .38), (.7, .62), (.95, .9))], w0))
+        if R.random() < .7:                      # a short fork near the top
+            t0 = R.uniform(.05, .2); s = R.choice([-1, 1])
+            sh.append([(*at(t0, s * w0 * .5), 1), at(t0 + .14, s * w0 * .62), (*at(t0 + .34, s * w0 * .95), 1), at(t0 + .16, s * w0 * .86)])
+    path = p.part(pts, col, shade=sh, shadow=shadow, line=line, rim=rim,
+                  soft=[([(q[0], q[1] + 0) for q in pts], mix(shadow, '000000', .2), .0, 1)])
+    p.c.save(); p.c.clipPath(path, doAntiAlias=not p.flat)
+    for e in ed:
+        p.stroke(e, line * .8, mix(col, '08060c', .8), .85, taper=(0, .8), peak=.7)
+    for e, w0 in li:
+        p.stroke(e, w0 * .34, lite or mix(col, 'ffffff', .25), .46 if p.flat else .30, taper=(0, .5), peak=.7)
     if hem:
-        p.stroke(hem, 7, COAT['trim'], .95, taper=(1, 1)); p.stroke(hem, 2, mix(COAT['trim'], '000000', .6), .8, taper=(1, 1))
+        p.stroke(hem, 7, COAT['trim'], .95, taper=(1, 1)); p.stroke([(x + 3, y) for x, y in hem], 2, mix(COAT['trim'], '000000', .6), .8, taper=(1, 1))
     p.c.restore()
     return path

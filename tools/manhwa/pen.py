@@ -65,6 +65,7 @@ class Pen:
         self.ink = '15121c'
         self.lw = 1.0
         self.detail = 1.0
+        self.flat = False          # hard edges and plain colours only, for turning a drawing into pixels
 
     # -- state
     def push(self, x=0, y=0, rot=0, sx=1, sy=None):
@@ -82,6 +83,8 @@ class Pen:
 
     # -- paint
     def paint(self, col, a=1.0, blur=0, grad=None, mode=None, radial=None):
+        if self.flat:
+            return skia.Paint(AntiAlias=False, Color4f=rgb(col, 1.0 if a > .45 and not blur else 0.0))
         p = skia.Paint(AntiAlias=True, Color4f=rgb(col, a))
         if grad:
             (x0, y0), (x1, y1), stops = grad
@@ -141,8 +144,8 @@ class Pen:
         c = self.c
         c.drawPath(path, self.paint(col))
         c.save()
-        c.clipPath(path, doAntiAlias=True)
-        if grad:
+        c.clipPath(path, doAntiAlias=not self.flat)
+        if grad and not self.flat:
             c.drawPath(path, self.paint(col, grad=(grad[0], grad[1], [(0, grad[2], 0.0), (1, grad[2], grad[3] if len(grad) > 3 else 1.0)])))
         dark = shadow or mix(col, '1b1430', 0.45)
         for s in shade:
@@ -158,7 +161,7 @@ class Pen:
             q = skia.Path(path); q.offset(dx, dy)
             band = skia.Op(path, q, skia.PathOp.kDifference_PathOp)
             if band:
-                c.drawPath(band, self.paint(rc, 0.9, blur=rw))
+                c.drawPath(band, self.paint(rc, 0.9, blur=0 if self.flat else rw))
         c.restore()
         if line:
             self.outline(path, line, line_col)

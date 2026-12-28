@@ -38,13 +38,17 @@ def eye(p, x, y, w, far=False, iris='9a8f86', female=False, anger=0.6):
     p.pop()
 
 
-def head_male(p, skin=SKIN, hair=HAIR, iris='9a8f86', mouth=0, blood=True):
+def neck_male(p, skin=SKIN):
     S = skin
-    ink = p.ink
     # neck
     p.part([(-62, 250, 1), (-58, 360), (-84, 470), (-110, 560, 1), (110, 560, 1), (78, 455), (66, 340, 1)], S['base'], shadow=S['shade'],
            shade=[[(-70, 300), (-10, 392), (60, 380), (70, 300), (90, 330), (74, 452), (20, 470), (-14, 430), (-50, 400)]], line=3.2, line_col=S['line'])
     p.stroke([(-30, 400), (-8, 455), (6, 500)], 3, S['line'], .7); p.stroke([(52, 402), (40, 450), (22, 498)], 2.4, S['line'], .6)
+
+
+def head_male(p, skin=SKIN, hair=HAIR, iris='9a8f86', mouth=0, blood=True):
+    S = skin
+    ink = p.ink
     # ear
     p.part([(-112, 190), (-134, 178), (-144, 205), (-134, 248), (-116, 262), (-104, 240)], S['base'], shade=[[(-128, 196), (-134, 214), (-122, 244), (-108, 240), (-112, 204)]], shadow=S['shade'], line=3, line_col=S['line'])
     face = [(-118, 140), (-117, 215), (-108, 268), (-88, 312), (-42, 366), (4, 398), (30, 402), (54, 392), (88, 344), (108, 296), (119, 248), (112, 208), (122, 168), (118, 92), (60, 24), (-30, 14), (-100, 66)]
