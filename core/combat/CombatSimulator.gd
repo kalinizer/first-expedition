@@ -35,6 +35,7 @@ const FRIEND_REACH: float = 4.0          # a bonded friend this near is worth th
 const FRIEND_CALM: float = 8.0
 const DREAD_REACH: float = 6.0          # how close the thing that hurt them has to be, a boss is felt anywhere
 const PERIL: float = 0.3                # under this share of health, help that arrives is remembered
+const KEEPER_REACH: float = 6.0          # how far from the closing portal somebody can still be grabbed
 const BACKSTAB: float = 1.35             # what an Assassin does to somebody who is busy
 const SLY_LOST: float = 2.5              # and how much further away they seem
 const MEND_REACH: float = 7.0            # what a Priest does
@@ -67,6 +68,7 @@ var next_uid: int = 0
 var next_wave: int = 0
 var quiet: float = 0.0                   # seconds since the last monster died
 var reinforce_in: float = 0.0
+var keepers: Array[String] = []          # who holds the portal: Party 2. Each can reach one person who would be left behind
 var outcome: String = ""                 # "", "clear", "wipe", "evacuated"
 var timeline: Array[Dictionary] = []     # what the debrief is built from
 var events: Array[Dictionary] = []       # this tick's happenings for the view; cleared every tick
@@ -431,13 +433,7 @@ func still_outside() -> Array[Dictionary]:
 	if ctl.portal_left <= 0.0:
 		return out
 	for u: CombatUnit in living(0):
-		var metres: float = 0.0
-		var from: Vector2 = u.pos
-		for p: Vector2 in bp.route(u.pos, ctl.portal):
-			metres += from.distance_to(p)
-			from = p
-		if metres <= 0.0:
-			metres = u.pos.distance_to(ctl.portal)
+		var metres: float = _portal_metres(u)
 		var run: float = maxf(0.0, metres - 0.8)
 		var frozen: bool = u.panic > 0.0 and not u.flees
 		var seconds: float = run / (u.speed * PORTAL_PACE)
@@ -449,6 +445,11 @@ func still_outside() -> Array[Dictionary]:
 		out.append({"id": u.hero.hero_id, "name": u.label, "metres": metres, "seconds": seconds, "panicked": u.panic > 0.0,
 			"frozen": frozen, "will_make_it": seconds <= ctl.portal_left})
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["seconds"] > b["seconds"])
+	var hands: int = keepers.size()
+	for i: int in range(out.size() - 1, -1, -1):          # the nearest first, as in _tick_portal
+		if hands > 0 and not out[i]["will_make_it"] and out[i]["metres"] <= KEEPER_REACH:
+			out[i]["will_make_it"] = true
+			hands -= 1
 	return out
 
 
@@ -1726,12 +1727,33 @@ func _tick_portal(dt: float) -> void:
 	ctl.portal_left -= dt
 	if ctl.portal_left <= 0.0 or living(0).is_empty():
 		ctl.portal_left = 0.0
+		_reach_out()
 		for u: CombatUnit in living(0):
 			_kill_hero(u, "the closing portal")
 		outcome = "wipe"
 		for u: CombatUnit in units:
 			if u.gone:
 				outcome = "evacuated"
+
+
+## The people at the portal lean out for whoever is close enough, the nearest first.
+func _reach_out() -> void:
+	var near: Array[CombatUnit] = living(0).filter(func(u: CombatUnit) -> bool: return _portal_metres(u) <= KEEPER_REACH)
+	near.sort_custom(func(a: CombatUnit, b: CombatUnit) -> bool: return _portal_metres(a) < _portal_metres(b))
+	for i: int in mini(near.size(), keepers.size()):
+		near[i].gone = true
+		near[i].saved_by = keepers[i]
+		events.append({"t": "escape", "uid": near[i].uid})
+		timeline.append({"at": time, "kind": "pulled", "hero": near[i].hero.hero_id, "by": keepers[i]})
+
+
+func _portal_metres(u: CombatUnit) -> float:
+	var metres: float = 0.0
+	var from: Vector2 = u.pos
+	for p: Vector2 in bp.route(u.pos, ctl.portal):
+		metres += from.distance_to(p)
+		from = p
+	return metres if metres > 0.0 else u.pos.distance_to(ctl.portal)
 
 
 func _check_end(dt: float) -> void:
@@ -1757,7 +1779,7 @@ func to_dict() -> Dictionary:
 	for u: CombatUnit in units:
 		list.append(u.to_dict())
 	return {
-		"floor": bp.floor_number, "rng": rng.state, "ctl": ctl.to_dict(), "units": list, "shots": shots.duplicate(true),
+		"floor": bp.floor_number, "keepers": keepers.duplicate(), "rng": rng.state, "ctl": ctl.to_dict(), "units": list, "shots": shots.duplicate(true),
 		"telegraphs": telegraphs.duplicate(true), "drops": drops.duplicate(true), "time": time, "ticks": ticks, "next_uid": next_uid,
 		"next_wave": next_wave, "quiet": quiet, "reinforce_in": reinforce_in, "rush": rush, "outcome": outcome, "timeline": timeline.duplicate(true),
 		"grief": grief, "patrol": bp.patrol, "plan": plan.duplicate(true), "mock": mock, "mock_side": mock_side,
@@ -1774,6 +1796,7 @@ static func from_dict(d: Dictionary, blueprint: FloorBlueprint, heroes: Dictiona
 	s.bonds = bond_manager
 	s.rng = DeterministicStream.new(d["rng"])
 	s.ctl.from_dict(d["ctl"])
+	s.keepers.assign(d.get("keepers", []))
 	var cast: Dictionary = heroes
 	if d.get("mock", false):
 		cast = {}                        # copies, or the wargame would wound the real people

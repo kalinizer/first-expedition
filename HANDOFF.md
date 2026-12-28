@@ -33,6 +33,10 @@ Where you disagree with the document, keep the document's rule and note it in `d
 
 The `s1-*` branches are kept as history. Do not build on them.
 
+## State of `lobby-rings` (newest, not merged, not pushed)
+Built on `work`: the round base, black, bone and red screens, painted portraits (`render/portrait/`, why in `docs/research/engine_direction.md`), and nearly every missing rule of
+the document. `docs/GAPS.md` lists what is left. New cases: `x_people`, `x_craft`, `x_portal`, `x_portraits`. A new case must be added to the list in `tests/HeadlessSuite.gd`.
+
 ## State of `work`
 All seven parts are merged and the suite passes (643 checks). Split now, each on its own branch from `work`:
 - `w-anime`: the anime sprites (`tools/sprites/`, `tools/gen_sprites.py`, `render/hero/`, `ui/parts/Portrait.gd`).

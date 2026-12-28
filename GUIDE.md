@@ -96,6 +96,9 @@ On Linux, with Godot 4.8 stable compiled from its official source:
 | Straight up the Tower | 100% | 100% | 6% | 23% |
 | After drills and patrols | 100% | 100% | 45% | 72% |
 
+  That was version 0.1. On `lobby-rings`, 30 accounts of each kind, share that clear Floor 3 within 30 expeditions (patrols count): 17% straight up without orders, 67% with
+  orders, 67% drilled without orders, 100% drilled with orders. This bot forges no armour and sends nobody to the portal.
+
   About one person in four runs dies on Floor 1, and one in two runs on Floor 2. A win on Floor 3 takes about a minute and a half.
 - **Drawing:** the world takes 8 draw calls with 40 people, under your limit of 30. With the interface on top it was 49 in the base and 78 in
   the boss fight, so the limit holds for the world only.

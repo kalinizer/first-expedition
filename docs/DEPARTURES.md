@@ -27,6 +27,6 @@
 - **Party 2 holds the portal and does not fight.** The document only calls it optional. Ten fighters would undo the balance of three tuned floors, and the cards, arrows and marks are made for five. Each keeper can grab one person within 6 m when the portal closes and binds one wound; they come home tired and shaken by every death.
 - Homeland hazards (15% less stress in weather like home) are left out: Floors 1 to 3 have none of those hazards, so the rule would never do anything.
 - "Facility blueprints" from the seed: the document gives the phrase and no rule. Here two buildings per seed cost 30% less.
-- The Assassin's numbers (35% from behind, monsters see them as 2.5 m further away) and the armour's (0.8, 1.6, 2.6 off each blow for 0, 4, 10% speed) are ours. The document names both and gives none.
+- The Assassin's numbers (35% from behind, monsters see them as 2.5 m further away) and the armour's (0.8, 1.6, 2.6 off each blow for 0, 4, 10% speed, at one, two and three times a sword's price) are ours. The document names both and gives none.
 - **The interface is black, bone and red**, not the document's slate and cyan, by the owner's choice. Paper is only for the dead.
 - **Portraits are painted, the world is pixels.** The owner chose oil over pencil for faces. A living person is painted; a dead one is only the pencil drawing.

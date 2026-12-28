@@ -36,6 +36,12 @@ static func is_armour(kind: String) -> bool:
 	return (Tables.table("heroes")["armours"] as Dictionary).has(kind)
 
 
+## {gold, scrap}. More metal, more of both.
+static func price(kind: String) -> Dictionary:
+	var times: int = int(Tables.table("heroes")["armours"][kind]["price"]) if is_armour(kind) else 1
+	return {"gold": int(Tables.economy("forge_gold")) * times, "scrap": int(Tables.economy("forge_scrap")) * times}
+
+
 ## The same hands and the same strike, only it is worn.
 static func forge_armour(kind: String, smith: HeroData, heat: float, shop_power: float, rng: DeterministicStream) -> Dictionary:
 	var w: Dictionary = forge("sword", smith, heat, shop_power, rng)

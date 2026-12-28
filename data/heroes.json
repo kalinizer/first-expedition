@@ -12,9 +12,9 @@
     "staff": {"skill": "lower_fire_magic",    "stat": "intelligence", "atk": 8,  "interval": 2.80, "range": 6.5, "style": "magic",  "anim": "attack"}
   },
   "armours": {
-    "leather": {"name": "Stitched Jerkin", "body": "leather", "armor": 0.8, "drag": 0.0,  "text": "Turns a glancing blow."},
-    "mail":    {"name": "Riveted Mail",    "body": "mail",    "armor": 1.6, "drag": 0.04, "text": "Turns a knife. 4% slower."},
-    "plate":   {"name": "Fitted Plate",    "body": "plate",   "armor": 2.6, "drag": 0.10, "text": "Turns nearly anything. 10% slower."}
+    "leather": {"name": "Stitched Jerkin", "body": "leather", "price": 1, "armor": 0.8, "drag": 0.0,  "text": "Turns a glancing blow."},
+    "mail":    {"name": "Riveted Mail",    "body": "mail",    "price": 2, "armor": 1.6, "drag": 0.04, "text": "Turns a knife. 4% slower."},
+    "plate":   {"name": "Fitted Plate",    "body": "plate",   "price": 3, "armor": 2.6, "drag": 0.10, "text": "Turns nearly anything. 10% slower."}
   },
   "class_by_weapon": {"dagger": "Cutpurse", "sword": "Warrior", "spear": "Lancer", "axe": "Berserker", "bow": "Archer", "staff": "Mage"},
   "class_skill_level": 4,

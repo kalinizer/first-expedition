@@ -156,8 +156,10 @@ func _detail(s: GameSession, id: String) -> Control:
 		buy.disabled = s.citadel.gold < cost
 		buy.custom_minimum_size.y = 52
 		var price: HBoxContainer = UiKit.cost("gold", UiKit.commas(cost), s.citadel.gold >= cost)
-		var saved: int = s.citadel.upgrade_cost(id) - cost
-		if saved > 0:
+		if s.old_plans().has(id):
+			c.add_child(UiKit.para("The old plans for this were in the rubble. It costs 30% less.", 15, UiKit.GOLD))
+		var saved: int = roundi(s.citadel.upgrade_cost(id) * (0.7 if s.old_plans().has(id) else 1.0)) - cost
+		if saved >= 10:
 			c.add_child(UiKit.para("%s knows wood. That saves %s Gold." % [s.carpenter().given_name(), UiKit.commas(saved)], 15, UiKit.GOLD))
 		act.add_child(UiKit.row([UiKit.label("Costs", 15, UiKit.FAINT), price] + ([UiKit.label("%s short" % UiKit.commas(cost - s.citadel.gold), 15, UiKit.RED)] if s.citadel.gold < cost else []), 7))
 		line.add_child(UiKit.grow(buy))

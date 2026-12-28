@@ -36,6 +36,7 @@ var last_mock_day: int = 0
 var told: Dictionary = {}                 # event id, or "id hero_id" -> {day, times}, so that nothing comes round too soon
 
 # --- what came after stage 1 ---
+var support: Array[String] = []          # Party 2, while an expedition is out
 var codex: Array[Dictionary] = []        # pages of the Archive: {id, day, and from for an Engraving}. See Codex.gd
 var last_dispatch: int = -1               # in-world hour of the last Trainee Dispatch contract
 var sent_away: Array[Dictionary] = []     # {id, name, rival, doctrine, day, friend, wrote}: people who left for another lobby
@@ -270,10 +271,21 @@ func carpenter() -> HeroData:
 	return best
 
 
+## Two buildings whose plans survived in this account's rubble. They cost 30% less, always. Which two is the seed's choice.
+func old_plans() -> Array[String]:
+	var all: Array = CitadelState.rows().keys().filter(func(k: String) -> bool: return int(CitadelState.rows()[k]["build_cost"]) > 0)
+	all.sort()
+	var out: Array[String] = []
+	out.assign(DeterministicStream.derive(root, "PLANS", 0).shuffled(all).slice(0, 2))
+	return out
+
+
 ## What building costs today. A good carpenter saves up to a quarter of it. -1 when there is nothing left to buy.
 func build_cost(station: String) -> int:
 	var cost: int = citadel.upgrade_cost(station)
 	var hands: HeroData = carpenter()
+	if cost > 0 and old_plans().has(station):
+		cost = roundi(cost * 0.07) * 10
 	if cost <= 0 or hands == null:
 		return cost
 	return roundi(cost * (1.0 - 0.25 * float(hands.artisan_aptitudes["carpentry"]) / 100.0 * able_to_work(hands)) / 10.0) * 10
@@ -287,24 +299,25 @@ func best_smith() -> HeroData:
 	return best
 
 
-func can_forge() -> String:
+func can_forge(kind: String = "sword") -> String:
 	if busy() != "":
 		return busy()
 	if best_smith() == null:
 		return "Put someone in the Smithy first"
-	if citadel.gold < int(Tables.economy("forge_gold")):
-		return "Needs %d Gold" % int(Tables.economy("forge_gold"))
-	if citadel.scrap < int(Tables.economy("forge_scrap")):
-		return "Needs %d Scrap" % int(Tables.economy("forge_scrap"))
+	var price: Dictionary = ForgeEngine.price(kind)
+	if citadel.gold < int(price["gold"]):
+		return "Needs %d Gold" % int(price["gold"])
+	if citadel.scrap < int(price["scrap"]):
+		return "Needs %d Scrap" % int(price["scrap"])
 	return ""
 
 
 func forge_weapon(kind: String, heat: float) -> Dictionary:
-	var why: String = can_forge()
+	var why: String = can_forge(kind)
 	if why != "":
 		return no(why)
-	citadel.gold -= int(Tables.economy("forge_gold"))
-	citadel.scrap -= int(Tables.economy("forge_scrap"))
+	citadel.gold -= int(ForgeEngine.price(kind)["gold"])
+	citadel.scrap -= int(ForgeEngine.price(kind)["scrap"])
 	var smith: HeroData = best_smith()
 	if ForgeEngine.is_armour(kind):
 		var a: Dictionary = ForgeEngine.forge_armour(kind, smith, clampf(heat, 0.0, 1.0), citadel.power("smithy"), _next_stream("FORGE"))
@@ -1405,7 +1418,19 @@ func buy_in_raid(item_id: String, at: Vector2) -> Dictionary:
 	return no("The shop does not carry that")
 
 
-func start_expedition(floor_num: int, squad: Array[String], leader_id: String, plan: Dictionary = {}) -> Dictionary:
+## Why somebody cannot hold the portal, or "". They do not fight, so they need no courage, only two good arms.
+func support_objection(id: String) -> String:
+	var h: HeroData = hero(id)
+	if h == null:
+		return "Not here"
+	if not h.persistent_injuries.is_empty():
+		return "Wounded"
+	return "Too tired" if h.fatigue > 80.0 else ""
+
+
+## second is Party 2: up to five who hold the portal. They reach people who would be left behind and bind one wound each, and
+## come home tired, having seen who did not come back. See docs/DEPARTURES.md for why they do not fight.
+func start_expedition(floor_num: int, squad: Array[String], leader_id: String, plan: Dictionary = {}, second: Array[String] = []) -> Dictionary:
 	if busy() != "":
 		return no(busy())
 	if _plan_problem(plan, squad) != "":
@@ -1424,13 +1449,24 @@ func start_expedition(floor_num: int, squad: Array[String], leader_id: String, p
 	if not refusals.is_empty():
 		var first: String = refusals.keys()[0]
 		return {"ok": false, "reason": "%s will not go. %s" % [hero(first).given_name(), refusals[first]], "refusals": refusals}
+	if second.size() > 5:
+		return no("Five at the portal at most")
+	for id: String in second:
+		if squad.has(id) or second.count(id) > 1:
+			return no("Nobody can be in two places")
+		if support_objection(id) != "":
+			return no("Somebody at the portal cannot go: %s" % support_objection(id).to_lower())
 	raid_squad.assign(squad)
+	support.assign(second)
 	raid_start = {}
+	for id: String in second:
+		hero(id).activity = "Tower"
 	for h: HeroData in members:
 		h.activity = "Tower"
 		h.expeditions += 1
 		raid_start[h.hero_id] = {"level": h.level, "stress": h.stress, "kills": h.kills, "bosses": int(h.weapon.get("bosses", 0)), "wounds": h.persistent_injuries.duplicate()}
 	_set_up_raid(floor_num, members, leader_id, "RAID", plan, "")
+	raid.keepers.assign(second)
 	return OK
 
 
@@ -1493,6 +1529,7 @@ func finish_expedition() -> Dictionary:
 			floors_cleared = floor_num
 	var share: float = 1.0 if raid.outcome == "clear" else 0.35 * _share_slain()
 	var xp: int = roundi(float(raid.bp.reward["xp"]) * share * (1.0 if first_clear or raid.outcome != "clear" else float(Tables.table("floors_1_20")["patrol"]["xp"])) * pay)
+	var bandages: int = support.size()
 	var rows: Array[Dictionary] = []
 	for u: CombatUnit in raid.units:
 		if u.hero == null or u.dead:
@@ -1510,6 +1547,9 @@ func finish_expedition() -> Dictionary:
 		var hurt: String = _wound(u, rng)
 		if hurt != "":
 			r["injured"][h.hero_id] = hurt
+			if bandages > 0 and h.wound_grade(hurt) > Wounds.LIGHT:      # bound at the portal, before the walk home
+				bandages -= 1
+				h.injury_grade[hurt] = h.wound_grade(hurt) - 1
 			if h.wound_grade(hurt) >= Wounds.SERIOUS and u.worst_by != "":
 				var boss: bool = raid.units.any(func(m: CombatUnit) -> bool: return m.boss and m.kind == u.worst_by)
 				h.remember({"kind": "wounded", "day": clock.day(), "floor": floor_num, "foe": u.worst_by, "boss": boss,
@@ -1518,6 +1558,7 @@ func finish_expedition() -> Dictionary:
 			"stress_from": raid_start[h.hero_id]["stress"], "stress_to": h.stress, "injury": hurt, "damage": roundi(u.damage_dealt),
 			"grade": h.wound_grade(hurt) if hurt != "" else 0, "worse": strain["worse"], "mark": strain["mark"]})
 	r["rows"] = rows
+	_portal_party(r, xp)
 	_after_the_fight(r)
 	_mend_feuds(r)
 	_remember_the_fight(r, floor_num)
@@ -1530,6 +1571,7 @@ func finish_expedition() -> Dictionary:
 		patrol_day = clock.day()
 	raid = null
 	raid_squad.clear()
+	support.clear()
 	report = r
 	_read_pages()
 	decision = _next_decision(r)
@@ -1540,6 +1582,20 @@ func finish_expedition() -> Dictionary:
 		advance_hour()
 	r["fairy"] = fairy_says(FairyVoice.moment_of(r), "bad" if not r["dead"].is_empty() else "good" if r["outcome"] == "clear" else "plain")
 	return {"ok": true, "reason": "", "report": r}
+
+
+## Party 2 comes home: a little wiser, tired, and shaken by every face that did not come through.
+func _portal_party(r: Dictionary, xp: int) -> void:
+	r["pulled"] = raid.timeline.filter(func(e: Dictionary) -> bool: return e["kind"] == "pulled")
+	for id: String in support:
+		var h: HeroData = hero(id)
+		h.gain_xp(roundi(xp * 0.25))
+		h.fatigue = minf(100.0, h.fatigue + 20.0)
+		h.hunger = minf(100.0, h.hunger + 10.0)
+		h.activity = "Rest"
+		h.add_stress(8.0 * (r["dead"] as Array).size())
+	for e: Dictionary in r["pulled"]:
+		say("%s pulled %s through as it closed." % [hero(e["by"]).given_name(), hero(e["hero"]).given_name()], "good")
 
 
 ## What a fight leaves behind besides wounds: people who held next to each other, what each of them turned
@@ -2339,7 +2395,7 @@ func to_dict() -> Dictionary:
 		"raid_start": raid_start.duplicate(true), "report": report.duplicate(true), "decision": decision.duplicate(true),
 		"trial": trial.duplicate(true), "ruins": ruins.duplicate(true), "mock": mock.duplicate(true), "last_mock_day": last_mock_day,
 		"told": told.duplicate(true),
-		"codex": codex.duplicate(true), "last_dispatch": last_dispatch, "sent_away": sent_away.duplicate(true), "last_rank": last_rank,
+		"support": support.duplicate(), "codex": codex.duplicate(true), "last_dispatch": last_dispatch, "sent_away": sent_away.duplicate(true), "last_rank": last_rank,
 		"patrol_day": patrol_day, "patrols_today": patrols_today,
 		"haunted": haunted.duplicate(true),
 	}
@@ -2356,6 +2412,7 @@ static func from_dict(d: Dictionary) -> GameSession:
 	for k: String in ["cursors", "taken_names", "mourning", "grief_for", "collapsed", "raid_start", "report", "decision", "trial", "ruins", "mock", "told", "haunted"]:
 		s.set(k, (d.get(k, {}) as Dictionary).duplicate(true))
 	s.last_mock_day = d.get("last_mock_day", 0)
+	s.support.assign(d.get("support", []))
 	s.codex.assign((d.get("codex", []) as Array).duplicate(true))
 	s.last_dispatch = d.get("last_dispatch", -1)
 	s.last_rank = d.get("last_rank", 0)

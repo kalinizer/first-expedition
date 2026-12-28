@@ -25,6 +25,7 @@ func _armour() -> void:
 	s.assign_hero_to_station(smith.hero_id, "smithy")
 	var r: Dictionary = s.forge_weapon("plate", 1.0)
 	check(r["ok"] and s.citadel.armours.size() == 1 and s.citadel.armory.is_empty(), "the Smithy makes armour, and it hangs apart from the weapons")
+	same([s.citadel.gold, s.citadel.scrap], [18500, 44], "plate costs three times what a sword does")
 	check(str(r["weapon"]["mark"]).contains(smith.given_name()), "with its maker's mark")
 	var h: HeroData = s.heroes[0]
 	h.armour = {}

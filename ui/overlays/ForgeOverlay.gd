@@ -8,6 +8,7 @@ const ROUND: float = 5.0
 const ZONE: float = 0.16           # half-width of the golden part
 
 var _kind: String = "sword"
+var _price: HBoxContainer = UiKit.row([], 12)
 var _worn: bool = false            # the row shows armour rather than weapons
 var _running: bool = false
 var _t: float = 0.0
@@ -47,8 +48,7 @@ func _ready() -> void:
 	var done: Button = UiKit.sign_button("close", "Close", func() -> void:
 		closed.emit()
 		queue_free())
-	p.add_child(UiKit.col([UiKit.row([UiKit.glyph("anvil", 22, UiKit.MARK), UiKit.label("Forge", 24, UiKit.TEXT, "title"), _result, UiKit.cost("gold", str(int(Tables.economy("forge_gold")))),
-		UiKit.cost("scrap", str(int(Tables.economy("forge_scrap")))), done], 12), _kinds, UiKit.row([UiKit.grow(_bar), _strike], 12)], 8))
+	p.add_child(UiKit.col([UiKit.row([UiKit.glyph("anvil", 22, UiKit.MARK), UiKit.label("Forge", 24, UiKit.TEXT, "title"), _result, _price, done], 12), _kinds, UiKit.row([UiKit.grow(_bar), _strike], 12)], 8))
 	_made = PanelContainer.new()
 	_made.anchor_left = 0.5
 	_made.anchor_right = 0.5
@@ -65,11 +65,19 @@ func _opening() -> String:
 	return "%s is at the anvil. Strike while the mark is in the gold." % smith.given_name() if smith != null else "Nobody is at the anvil."
 
 
+func _about_kind() -> String:
+	return str(Tables.table("heroes")["armours"][_kind]["text"]) if _worn else _opening()
+
+
 func _show_kinds() -> void:
 	UiKit.clear(_kinds)
+	UiKit.clear(_price)
+	for k: String in ["gold", "scrap"]:
+		_price.add_child(UiKit.cost(k, UiKit.commas(int(ForgeEngine.price(_kind)[k]))))
 	var swap: Button = UiKit.button("Weapons" if _worn else "Armour", "", func() -> void:
 		_worn = not _worn
 		_kind = "leather" if _worn else "sword"
+		_result.text = _about_kind()
 		_show_kinds(), "next")
 	swap.disabled = _running
 	var armours: Dictionary = Tables.table("heroes")["armours"]
@@ -78,6 +86,7 @@ func _show_kinds() -> void:
 		var text: String = str(armours[k]["name"]) if _worn else str(RuinEngine.table()["blueprints"][k]["name"]) if plate else str(ForgeEngine.NAMES[k][1])
 		var b: Button = UiKit.button("", "on" if k == _kind else "", func() -> void:
 			_kind = k
+			_result.text = _about_kind()
 			_show_kinds())
 		b.disabled = _running
 		var line: HBoxContainer = UiKit.row([UiKit.icon("armour" if _worn else k, 24), UiKit.fit(text, 15, UiKit.GOLD if plate else UiKit.TEXT, "strong")], 7)
@@ -96,7 +105,7 @@ func mark() -> float:
 
 func _press() -> void:
 	if not _running:
-		var why: String = GameState.session.can_forge()
+		var why: String = GameState.session.can_forge(_kind)
 		if why != "":
 			_result.text = why
 			return

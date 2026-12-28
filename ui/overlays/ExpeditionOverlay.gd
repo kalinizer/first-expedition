@@ -6,6 +6,7 @@ signal departed
 var _floor: int = 1
 var _squad: Array[String] = []
 var _leader: String = ""
+var _support: Array[String] = []     # Party 2, who hold the portal
 var _cols: HBoxContainer
 var _tabs: Control
 var _plan: Dictionary = {}
@@ -86,6 +87,7 @@ func _refresh() -> void:
 	UiKit.clear(_cols)
 	var s: GameSession = GameState.session
 	_plan = TacticsOverlay.fit(_plan, _squad)
+	_support = _support.filter(func(id: String) -> bool: return not _squad.has(id) and s.support_objection(id) == "")
 	var objections: Dictionary = s.squad_objections(_squad, _leader)
 	_cols.add_child(UiKit.grow(_about_floor(s), 0.52))
 	_cols.add_child(UiKit.hairline(true))
@@ -131,6 +133,15 @@ static func _note(sign: String, text: String, color: Color) -> Control:
 	return UiKit.row([g, UiKit.para(text, 13, color)], 8)
 
 
+## One line over the row of those who stay: what a tap does now, and who holds the portal.
+func _portal_line() -> Control:
+	var names: Array[String] = []
+	for id: String in _support:
+		names.append(_h(id).given_name())
+	return UiKit.section("At the portal: " + ", ".join(names) if not names.is_empty() else "Tap for the portal" if _squad.size() >= 5 else "Staying home",
+		"%d of 5" % _support.size() if _squad.size() >= 5 or not names.is_empty() else "")
+
+
 ## Right: five places, everybody else below them, and the door.
 func _people(s: GameSession, objections: Dictionary) -> Control:
 	var places: HBoxContainer = UiKit.row([], 6)
@@ -164,6 +175,8 @@ func _people(s: GameSession, objections: Dictionary) -> Control:
 	elif words == "":
 		var worries: Array[String] = s.squad_advice(_floor, _squad)
 		var lines: Array[String] = []
+		if not _support.is_empty():
+			lines.append("At the portal nobody fights. Each can grab one straggler and bind one wound.")
 		if not worries.is_empty():
 			lines.append("%s: %s%s" % [Tables.word("fairy"), worries[0], "" if worries.size() == 1 else " And %d more like it." % (worries.size() - 1)])
 			tone = UiKit.RED.lerp(UiKit.TEXT, 0.45)
@@ -186,7 +199,9 @@ func _people(s: GameSession, objections: Dictionary) -> Control:
 		table.custom_minimum_size = Vector2(104, 58)
 		act.add_child(table)
 	act.add_child(go)
-	return UiKit.col([places, strip, act], 8)
+	var over: Control = _portal_line()
+	over.visible = strip.visible
+	return UiKit.col([places, over, strip, act], 6)
 
 
 ## What somebody in this squad brings along from what happened to them, or from who stands beside them.
@@ -213,7 +228,7 @@ func _place(h: HeroData, objections: Dictionary) -> Control:
 	var trouble: String = "Will not go" if objections.has(h.hero_id) else _warning(h)
 	var words: VBoxContainer = UiKit.col([UiKit.stars(h.star_rank, 13), UiKit.fit(h.given_name(), 20, UiKit.TEXT, "title"),
 		UiKit.fit(trouble if trouble != "" else "Lv %d, %s" % [h.level, SkillFusionGraph.skill_name(h.main_skill()).trim_prefix("Basic ")], 13, UiKit.RED if trouble != "" else UiKit.SOFT)], -4)
-	var plate: HeroPlate = HeroPlate.make(h, Vector2(70, 110), words)
+	var plate: HeroPlate = HeroPlate.make(h, Vector2(70, 94), words)
 	if trouble != "":
 		var mark: TextureRect = UiKit.glyph("alert", 20, UiKit.RED)
 		mark.position = Vector2(6, 8)
@@ -254,8 +269,16 @@ func _waiting(h: HeroData) -> Control:
 	var words: VBoxContainer = UiKit.col([UiKit.row([UiKit.fit(h.given_name(), 15, UiKit.TEXT, "strong"), UiKit.stars(h.star_rank, 11)], 5),
 		UiKit.fit(state if state != "" else "Lv %d, %s" % [h.level, Psyche.mood(h).to_lower()], 13, UiKit.RED if state != "" else UiKit.FAINT)], -3)
 	var line: HBoxContainer = PersonRow.line(h, words)
-	var b: Button = UiKit.button("", "", func() -> void:
-		if _squad.size() < 5:
+	var holds: bool = _support.has(h.hero_id)
+	var able: bool = _squad.size() < 5 or holds or (_support.size() < 5 and GameState.session.support_objection(h.hero_id) == "")
+	var b: Button = UiKit.button("", "on" if holds else "", func() -> void:
+		if holds:
+			_support.erase(h.hero_id)
+			_refresh()
+		elif _squad.size() >= 5:
+			_support.append(h.hero_id)
+			_refresh()
+		else:
 			_squad.append(h.hero_id)
 			_pick_leader()
 			_refresh())
@@ -265,8 +288,8 @@ func _waiting(h: HeroData) -> Control:
 	line.offset_bottom = -1
 	b.add_child(line)
 	b.custom_minimum_size = Vector2(110, 54)
-	b.disabled = _squad.size() >= 5
-	line.modulate.a = 1.0 if _squad.size() < 5 else 0.55
+	b.disabled = not able
+	line.modulate.a = 1.0 if able else 0.55
 	if enemy == null:
 		return b
 	return UiKit.row([UiKit.grow(b), UiKit.sign_button("duel", "Duel", func() -> void:
@@ -337,7 +360,7 @@ func _open_tactics() -> void:
 
 func _depart() -> void:
 	_remember()
-	var r: Dictionary = GameState.start_expedition(_floor, _squad, _leader, _plan)
+	var r: Dictionary = GameState.start_expedition(_floor, _squad, _leader, _plan, _support)
 	if r["ok"]:
 		departed.emit()
 		queue_free()
