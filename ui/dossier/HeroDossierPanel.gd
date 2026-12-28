@@ -157,6 +157,8 @@ func _orders(c: VBoxContainer, s: GameSession, h: HeroData) -> void:
 func _kit(c: VBoxContainer, h: HeroData) -> void:
 	c.add_child(_stats(h))
 	c.add_child(_weapon(h))
+	if not h.armour.is_empty():
+		c.add_child(UiKit.row([UiKit.icon("armour", 36), UiKit.grow(UiKit.col([UiKit.fit(h.armour["name"], 17, UiKit.TEXT, "strong"), UiKit.fit("Was %s's" % h.armour["owner"] if h.armour.has("owner") else str(h.armour["mark"]), 15, UiKit.FAINT)], -2)), UiKit.label("%d%%" % roundi(float(h.armour["quality"]) * 100.0), 17, UiKit.GOLD, "mono")], 10))
 	var bonus: Dictionary = h.class_bonus()
 	if not bonus.is_empty():
 		c.add_child(_fact("star", "%s. %s%s" % [bonus["class"], bonus["text"], " " + bonus["why"] + "." if bonus["dormant"] else ""], UiKit.FAINT if bonus["dormant"] else UiKit.GOLD))

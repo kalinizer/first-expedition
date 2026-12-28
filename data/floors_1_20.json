@@ -37,7 +37,7 @@
             {"at_x": 0, "after_clear": true, "spawn": [["goblin", 2], ["slinger", 1]], "side": "front"},
             {"at_x": 0, "after_clear": true, "spawn": [["raider", 1], ["goblin", 2]], "side": "front"}],
           "intro": "Two scouts and a handful of friends. A gentle start, as these things go.",
-          "reward": {"gold": 1500, "gems": 0, "stones": 0, "scrap": 3, "rations": 8, "xp": 150}},
+          "reward": {"gold": 1500, "gems": 100, "stones": 0, "scrap": 3, "rations": 8, "xp": 150}},
     "2": {"name": "The Palisade", "mode": "Annihilation", "hazard": "palisade", "time_limit": 180,
           "size": [32, 13], "walls": [{"x": 15.0, "gap": [4.6, 8.4]}], "mud": [[8.5, 10.4, 1.8]],
           "waves": [
@@ -46,7 +46,7 @@
             {"at_x": 17, "spawn": [["goblin", 2]], "side": "rear", "ambush": true},
             {"at_x": 0, "after_clear": true, "spawn": [["shaman", 1], ["raider", 1], ["goblin", 1]], "side": "front"}],
           "intro": "One gap in the wall, bows on the far side. Goblins like a queue.",
-          "reward": {"gold": 2200, "gems": 0, "stones": 1, "scrap": 4, "rations": 10, "xp": 230}},
+          "reward": {"gold": 2200, "gems": 150, "stones": 1, "scrap": 4, "rations": 10, "xp": 230}},
     "3": {"name": "The Chieftain's Pit", "mode": "Boss", "hazard": "boss", "time_limit": 300,
           "size": [26, 16], "walls": [], "mud": [],
           "waves": [

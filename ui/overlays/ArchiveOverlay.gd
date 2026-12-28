@@ -22,7 +22,7 @@ func _ready() -> void:
 
 func _show() -> void:
 	UiKit.clear(_tabs)
-	for t: Array in [["memorial", "Memorial"], ["atlas", "Worlds"], ["ranking", "Ranking"], ["log", "Log"]]:
+	for t: Array in [["memorial", "Memorial"], ["atlas", "Worlds"], ["codex", "Codex"], ["ranking", "Ranking"], ["log", "Log"]]:
 		if t[0] == "ranking" and not Onboarding.revealed(GameState.session, "ranking"):
 			continue
 		_tabs.add_child(UiKit.grow(UiKit.tab(t[1], tab == t[0], func() -> void:
@@ -36,6 +36,8 @@ func _show() -> void:
 		"atlas":
 			_home()
 			_atlas()
+		"codex":
+			_codex()
 		"ranking":
 			_ranking()
 		"log":
@@ -139,6 +141,27 @@ func _atlas() -> void:
 				UiKit.label("%d days left" % ceili(left / 24.0) if left > 0 else "Gone", 15, UiKit.GOLD if left > 0 else UiKit.RED, "mono")], 8),
 			UiKit.para("%s: %s. They fight with %s." % [w.catastrophe_type, w.catastrophe_text, w.magic_system.to_lower()], 15),
 			UiKit.para("Home of %s." % here[w.dimension_id], 15, UiKit.MARK)], 1), 0, 2, 0, 5))
+
+
+## What the client never meant you to read, as far as you have it.
+func _codex() -> void:
+	var s: GameSession = GameState.session
+	var figures: HBoxContainer = UiKit.row([], 5)
+	for n: int in Codex.coordinates(s):
+		var l: Label = UiKit.label(str(n) if n >= 0 else "", 24, UiKit.GOLD, "mono")
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		var p: PanelContainer = _niche(l, n >= 0)
+		p.custom_minimum_size = Vector2(38, 44)
+		figures.add_child(p)
+	_content.add_child(figures)
+	_content.add_child(UiKit.para("Seven figures, and nobody at the client will say what they open. Each different Engraving that wakes gives one.", 15, UiKit.FAINT))
+	_content.add_child(UiKit.section("Pages", "%d of %d" % [s.codex.size(), Codex.total()]))
+	if s.codex.is_empty():
+		_content.add_child(UiKit.para("Empty. A floor cleared for the first time, an Engraving waking, or a third star would each put a page here.", 15))
+	for i: int in range(s.codex.size() - 1, -1, -1):
+		var e: Dictionary = Codex.entry(s, s.codex[i]["id"])
+		_content.add_child(UiKit.col([UiKit.row([UiKit.fit(e["name"], 17, UiKit.TEXT, "title"), UiKit.label("Day %d" % int(s.codex[i]["day"]), 15, UiKit.FAINT, "mono")], 8),
+			UiKit.para(e["text"], 15), UiKit.para("Compare: %s." % e["see"] if e["see"] != "" else "It refers to a page you do not have.", 13, UiKit.MARK if e["see"] != "" else UiKit.FAINT)], 2))
 
 
 func _ranking() -> void:

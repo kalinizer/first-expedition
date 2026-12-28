@@ -36,6 +36,7 @@ var last_mock_day: int = 0
 var told: Dictionary = {}                 # event id, or "id hero_id" -> {day, times}, so that nothing comes round too soon
 
 # --- what came after stage 1 ---
+var codex: Array[Dictionary] = []        # pages of the Archive: {id, day, and from for an Engraving}. See Codex.gd
 var last_dispatch: int = -1               # in-world hour of the last Trainee Dispatch contract
 var sent_away: Array[Dictionary] = []     # {id, name, rival, doctrine, day, friend, wrote}: people who left for another lobby
 var haunted: Dictionary = {}              # hero id -> {name, nights}: who a fractured mind still talks to
@@ -244,17 +245,38 @@ func upgrade_facility(station: String) -> Dictionary:
 		return no(busy())
 	if not CitadelState.rows().has(station):
 		return no("There is no such building")
-	var cost: int = citadel.upgrade_cost(station)
+	var cost: int = build_cost(station)
 	if cost < 0:
 		return no("Nothing more to build here yet")
-	if not citadel.upgrade(station):
+	if not citadel.upgrade(station, cost):
 		return no("Needs %d Gold" % cost)
+	var hands: HeroData = carpenter()
+	if hands != null:
+		hands.fatigue = minf(100.0, hands.fatigue + 15.0)
 	memorial.extra_slots = 5 * (citadel.level("memorial") - 1)
 	renown += int(Tables.economy("renown_building"))
 	var called: String = CitadelState.rows()[station]["name"]
 	say(("%s%s is built." % ["" if called.contains(" and ") else "The ", called]) if citadel.level(station) == 1 else
 		"%s raised to level %d." % [called, citadel.level(station)], "good")
 	return OK
+
+
+## Whoever is at the Workshop and knows most about wood, or null.
+func carpenter() -> HeroData:
+	var best: HeroData = null
+	for h: HeroData in heroes:
+		if h.station == "workshop" and (best == null or int(h.artisan_aptitudes["carpentry"]) > int(best.artisan_aptitudes["carpentry"])):
+			best = h
+	return best
+
+
+## What building costs today. A good carpenter saves up to a quarter of it. -1 when there is nothing left to buy.
+func build_cost(station: String) -> int:
+	var cost: int = citadel.upgrade_cost(station)
+	var hands: HeroData = carpenter()
+	if cost <= 0 or hands == null:
+		return cost
+	return roundi(cost * (1.0 - 0.25 * float(hands.artisan_aptitudes["carpentry"]) / 100.0 * able_to_work(hands)) / 10.0) * 10
 
 
 func best_smith() -> HeroData:
@@ -284,6 +306,11 @@ func forge_weapon(kind: String, heat: float) -> Dictionary:
 	citadel.gold -= int(Tables.economy("forge_gold"))
 	citadel.scrap -= int(Tables.economy("forge_scrap"))
 	var smith: HeroData = best_smith()
+	if ForgeEngine.is_armour(kind):
+		var a: Dictionary = ForgeEngine.forge_armour(kind, smith, clampf(heat, 0.0, 1.0), citadel.power("smithy"), _next_stream("FORGE"))
+		citadel.armours.append(a)
+		smith.fatigue = minf(100.0, smith.fatigue + 12.0)
+		return {"ok": true, "reason": "", "weapon": a}
 	var w: Dictionary = ForgeEngine.forge(kind, smith, clampf(heat, 0.0, 1.0), citadel.power("smithy"), _next_stream("FORGE"), citadel.blueprints.has(kind))
 	citadel.armory.append(w)
 	smith.fatigue = minf(100.0, smith.fatigue + 12.0)
@@ -300,6 +327,29 @@ func equip(id: String, armory_index: int) -> Dictionary:
 	citadel.armory.remove_at(armory_index)
 	_hand_over(h, w)
 	return OK
+
+
+## Puts something from the rack on somebody. What they wore before goes back on it.
+func wear(id: String, index: int) -> Dictionary:
+	if busy() != "":
+		return no(busy())
+	var h: HeroData = hero(id)
+	if h == null or index < 0 or index >= citadel.armours.size():
+		return no("That is not on the rack")
+	var a: Dictionary = citadel.armours[index]
+	citadel.armours.remove_at(index)
+	if not h.armour.is_empty():
+		citadel.armours.append(h.armour)
+	h.armour = a
+	h.visual["body"] = "body_" + str(Tables.table("heroes")["armours"][a["kind"]]["body"])
+	return OK
+
+
+## New pages in the Archive, if anything that happened is worth one.
+func _read_pages() -> void:
+	var fresh: Array[String] = Codex.catch_up(self)
+	if not fresh.is_empty():
+		say("The Archive has a page it did not have before: %s." % fresh[0] if fresh.size() == 1 else "The Archive has %d pages it did not have before." % fresh.size(), "good")
 
 
 func _hand_over(h: HeroData, w: Dictionary) -> void:
@@ -1064,6 +1114,7 @@ func conclude_promotion() -> Dictionary:
 		"good" if t["success"] else "bad")
 	if t.get("rival", "") != "":
 		say("%s heard about it before the doors were shut again, and has gone to practise." % t["rival"])
+	_read_pages()
 	fairy_says("promotion_ok" if t["success"] else "promotion_lost", "good" if t["success"] else "bad")
 	return {"ok": true, "reason": "", "trial": t}
 
@@ -1417,6 +1468,7 @@ func finish_expedition() -> Dictionary:
 		return no("It is not over")
 	if not mock.is_empty():
 		return _finish_mock()
+	_read_pages()                        # an Engraving can wake in the fight that kills its owner
 	var floor_num: int = raid.bp.floor_number
 	var first_clear: bool = raid.outcome == "clear" and floor_num > floors_cleared
 	var rng: DeterministicStream = _next_stream("RAID")
@@ -1479,6 +1531,7 @@ func finish_expedition() -> Dictionary:
 	raid = null
 	raid_squad.clear()
 	report = r
+	_read_pages()
 	decision = _next_decision(r)
 	_fill_cots(r["injured"], str(decision.get("subject", "")))
 	for d: Dictionary in r["dead"]:
@@ -1594,6 +1647,9 @@ func _bury(u: CombatUnit, floor_num: int, r: Dictionary) -> void:
 	for d: Dictionary in raid.drops:
 		if d["hero"] == h.hero_id and d["taken"] and raid.outcome != "wipe":
 			r["relics"].append(memorial.recover(h, world_of(h).world_name))
+			if not h.armour.is_empty():          # carried home with them, and it still fits somebody
+				h.armour["owner"] = h.hero_name
+				citadel.armours.append(h.armour.duplicate())
 	_remove(h)
 	EventBus.hero_died.emit(h, floor_num, killer)
 
@@ -2156,6 +2212,7 @@ func _dawn(rng: DeterministicStream) -> void:
 	_new_rivals(rng)
 	_ghosts(rng)
 	_told_you()
+	_read_pages()
 	_weekly_board()
 	_board_moved()
 	if decision.is_empty() and trial.is_empty() and raid == null:
@@ -2282,7 +2339,7 @@ func to_dict() -> Dictionary:
 		"raid_start": raid_start.duplicate(true), "report": report.duplicate(true), "decision": decision.duplicate(true),
 		"trial": trial.duplicate(true), "ruins": ruins.duplicate(true), "mock": mock.duplicate(true), "last_mock_day": last_mock_day,
 		"told": told.duplicate(true),
-		"last_dispatch": last_dispatch, "sent_away": sent_away.duplicate(true), "last_rank": last_rank,
+		"codex": codex.duplicate(true), "last_dispatch": last_dispatch, "sent_away": sent_away.duplicate(true), "last_rank": last_rank,
 		"patrol_day": patrol_day, "patrols_today": patrols_today,
 		"haunted": haunted.duplicate(true),
 	}
@@ -2299,6 +2356,7 @@ static func from_dict(d: Dictionary) -> GameSession:
 	for k: String in ["cursors", "taken_names", "mourning", "grief_for", "collapsed", "raid_start", "report", "decision", "trial", "ruins", "mock", "told", "haunted"]:
 		s.set(k, (d.get(k, {}) as Dictionary).duplicate(true))
 	s.last_mock_day = d.get("last_mock_day", 0)
+	s.codex.assign((d.get("codex", []) as Array).duplicate(true))
 	s.last_dispatch = d.get("last_dispatch", -1)
 	s.last_rank = d.get("last_rank", 0)
 	s.patrol_day = d.get("patrol_day", 0)

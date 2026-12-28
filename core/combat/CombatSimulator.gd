@@ -35,6 +35,8 @@ const FRIEND_REACH: float = 4.0          # a bonded friend this near is worth th
 const FRIEND_CALM: float = 8.0
 const DREAD_REACH: float = 6.0          # how close the thing that hurt them has to be, a boss is felt anywhere
 const PERIL: float = 0.3                # under this share of health, help that arrives is remembered
+const BACKSTAB: float = 1.35             # what an Assassin does to somebody who is busy
+const SLY_LOST: float = 2.5              # and how much further away they seem
 const MEND_REACH: float = 7.0            # what a Priest does
 const MEND_REST: float = 6.0
 const MEND_SHARE: float = 1.4
@@ -164,9 +166,9 @@ func _refresh(u: CombatUnit) -> void:
 	if u.style == "magic" and bought.has("torch_mastery"):
 		u.power *= 1.0 + float(shop_rows()["torch_mastery"]["fire_power"])
 	var shield: bool = bool(w.get("shield", false))
-	u.armor = h.star_rank * 1.2 + (1.5 if shield else 0.0)
+	u.armor = h.star_rank * 1.2 + (1.5 if shield else 0.0) + h.armour_worth()
 	u.interval = float(w["interval"]) / (1.0 + h.dexterity * 0.010)
-	u.speed = (2.7 + h.dexterity * 0.02) * (1.0 + h.effect("speed") + (float(shop_rows()["basic_riding"]["speed"]) if bought.has("basic_riding") else 0.0)) * (1.0 - TIRED_SPEED * h.tired())
+	u.speed = (2.7 + h.dexterity * 0.02) * (1.0 + h.effect("speed") + (float(shop_rows()["basic_riding"]["speed"]) if bought.has("basic_riding") else 0.0)) * (1.0 - TIRED_SPEED * h.tired()) * (1.0 - h.armour_drag())
 	u.crit = 0.04 + h.dexterity * 0.004 + h.effect("crit")
 	u.dodge = 0.02 + h.dexterity * 0.004 + h.skill_level("combat_instinct") * 0.008 + h.effect("dodge") + (0.05 if h.has_trait("Cautious") else 0.0)
 	u.block = 0.20 + h.skill_level("basic_shield") * 0.015 if shield else 0.0
@@ -183,6 +185,11 @@ static func hand_row(u: CombatUnit) -> Dictionary:
 ## A Knight is only a Knight with a sword in hand, their own or one off the ground.
 static func _knightly(u: CombatUnit) -> bool:
 	return u.hero.hero_class == "Knight" and hand_kind(u) == "sword"
+
+
+## An Assassin is only one with a dagger in hand.
+static func _sly(u: CombatUnit) -> bool:
+	return u.hero.hero_class == "Assassin" and hand_kind(u) == "dagger"
 
 
 ## The kind of weapon in hand, for weak points. "none" when bare.
@@ -1061,7 +1068,7 @@ func _think_monster(u: CombatUnit, dt: float) -> void:
 	var top: float = INF
 	for h: CombatUnit in foes:
 		var s: float = u.pos.distance_to(h.pos) - (1.4 if h.uid == u.target else 0.0) - (1.6 if h.block > 0.0 else 0.0) \
-			- (KNIGHT_PULL if _knightly(h) else 0.0)
+			- (KNIGHT_PULL if _knightly(h) else 0.0) + (SLY_LOST if _sly(h) else 0.0)
 		if bp.room_of(u.pos.x) != bp.room_of(h.pos.x):
 			s += 4.0
 		if u.style == "ranged":
@@ -1402,6 +1409,9 @@ func _strike(u: CombatUnit, t: CombatUnit, factor: float) -> void:
 		dmg *= 1.7
 	if u.ambush > 0.0:
 		dmg *= AMBUSH_POWER
+	if _sly(u) and t.target >= 0 and t.target != u.uid:
+		dmg *= BACKSTAB + h.effect("backstab")
+		h.add_feat("backstabs")
 	if rush > 0.0:
 		dmg *= _shape("rush")
 	if t.flare > 0.0:

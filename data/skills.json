@@ -3,6 +3,7 @@
   "skills": {
     "basic_swordsmanship": {"name": "Basic Swordsmanship", "weapon": "sword", "power_per_level": 0.04},
     "basic_spear":         {"name": "Basic Spear", "weapon": "spear", "power_per_level": 0.04},
+    "basic_dagger":        {"name": "Basic Dagger", "weapon": "dagger", "power_per_level": 0.04},
     "basic_axe":           {"name": "Basic Axe", "weapon": "axe", "power_per_level": 0.04},
     "basic_archery":       {"name": "Basic Archery", "weapon": "bow", "power_per_level": 0.04},
     "lower_fire_magic":    {"name": "Lower Fire Magic", "weapon": "staff", "power_per_level": 0.04},
@@ -27,6 +28,9 @@
     {"id": "reaping_arc", "name": "Reaping Arc",
      "needs": {"basic_axe": 5, "pain_tolerance": 3}, "feat": "kills", "feat_count": 15, "design_count": 15,
      "text": "Axe swings hit everything in front.", "effects": {"cleave": 1.0, "power": 0.10}},
+    {"id": "phantom_step", "name": "Phantom Step",
+     "needs": {"basic_dagger": 5, "combat_instinct": 4}, "feat": "backstabs", "feat_count": 25, "design_count": 100,
+     "text": "Steps through the gap before it closes. Strikes from behind hit another 25% harder.", "effects": {"backstab": 0.25, "dodge": 0.08}},
     {"id": "intermediate_sword", "name": "Intermediate Sword Technique",
      "needs": {"combat_instinct": 3}, "fused": ["sword_shield_technique"], "feat": "ambush_survived", "feat_count": 1, "design_count": 1,
      "text": "One swing in three lands twice.", "effects": {"double_strike": 0.33, "power": 0.10}},

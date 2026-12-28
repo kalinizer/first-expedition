@@ -68,12 +68,18 @@ ICONS = {
     "book_green": ["............", "..eeeeeeee..", ".efeeeeeeee.", ".efeeggggee.", ".efeegwwgee.", ".efeeggggee.", ".efeeeeeeee.", ".efeeeeeeee.", ".efeeeeeeee.", ".efffffffff.", "..wwwwwwww..", "............"],
     "book_red": ["............", "..rrrrrrrr..", ".rsrrrrrrrr.", ".rsrrggggrr.", ".rsrrgwwgrr.", ".rsrrggggrr.", ".rsrrrrrrrr.", ".rsrrrrrrrr.", ".rsrrrrrrrr.", ".rsssssssss.", "..wwwwwwww..", "............"],
     "crate": ["............", ".nnnnnnnnnn.", ".ntttttttmn.", ".nnnnnnnnnn.", ".nttttttmtn.", ".ntttttmttn.", ".nttttmtttn.", ".ntttmttttn.", ".nttmtttttn.", ".nnnnnnnnnn.", ".mmmmmmmmmm.", "............"],
+    "dagger": ["............"] * 12,        # both drawn in FINE below
+    "armour": ["............"] * 12,
 }
 
 # Shapes on a 24 grid, painted in order, hard edges: (colour, [x, y, x, y, ...]) fills, ("l", colour, points, width) lines
 STEEL, LIT, DIM, EDGE = "aebccd", "f1f5fa", "66758b", "2a3342"
 WOOD, WOOD_LIT, WOOD_DIM = "8a5a34", "c08a55", "4b2f1c"
 FINE = {
+    "dagger": [(EDGE, [19, 2, 21, 2, 21, 6, 11, 16, 7, 12]), (STEEL, [19, 3, 20, 3, 20, 6, 11, 14, 9, 12]), (LIT, [19, 3, 9, 12, 10, 13]), ("l", EDGE, [5, 11, 12, 18], 3), ("l", "d9a441", [5, 11, 12, 18], 1),
+        ("l", WOOD_DIM, [3, 20, 8, 15], 4), ("l", WOOD_LIT, [4, 19, 7, 16], 1), ("d9a441", [2, 20, 4, 20, 4, 22, 2, 22])],
+    "armour": [(EDGE, [3, 3, 8, 1, 15, 1, 20, 3, 23, 9, 19, 11, 19, 22, 4, 22, 4, 11, 0, 9]), (STEEL, [4, 4, 8, 2, 11, 6, 12, 6, 15, 2, 19, 4, 21, 8, 18, 9, 17, 20, 6, 20, 5, 9, 2, 8]),
+        (LIT, [4, 4, 8, 3, 10, 7, 9, 19, 6, 19, 6, 9, 3, 8]), ("l", DIM, [12, 7, 12, 20], 1), ("l", DIM, [6, 14, 17, 14], 1), ("l", "d9a441", [6, 18, 17, 18], 1), ("l", DIM, [18, 9, 17, 5], 1)],
     "sword": [(EDGE, [22, 0, 23, 1, 22, 6, 9, 19, 5, 15, 17, 2]), (STEEL, [22, 1, 21, 6, 9, 17, 7, 15, 17, 3]), (LIT, [22, 1, 17, 3, 7, 14, 8, 15]), ("l", DIM, [10, 14, 20, 4], 1),
         ("l", EDGE, [4, 12, 12, 20], 4), ("l", "d9a441", [4, 12, 12, 20], 2), ("l", "ffe08a", [4, 12, 7, 15], 1), ("l", WOOD_DIM, [2, 22, 7, 17], 3), ("l", WOOD_LIT, [3, 21, 6, 18], 1), (EDGE, [0, 21, 3, 21, 3, 23, 0, 23]), ("d9a441", [1, 21, 2, 21, 2, 22, 1, 22])],
     "spear": [("l", WOOD_DIM, [1, 22, 16, 7], 3), ("l", WOOD, [1, 22, 16, 7], 1), ("l", "b3324a", [13, 7, 17, 11], 3), ("l", "f2607a", [13, 7, 15, 9], 1),

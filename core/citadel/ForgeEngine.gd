@@ -5,7 +5,7 @@ const THOUSAND_HAND: float = 0.85        # smiths this good make a masterwork fa
 
 const NAMES: Dictionary = {
 	"sword": ["sword", "Iron Longsword"], "spear": ["spear", "Leaf Spear"], "axe": ["axe", "Bearded Axe"],
-	"bow": ["bow", "Yew Bow"], "staff": ["staff", "Ember Staff"],
+	"bow": ["bow", "Yew Bow"], "staff": ["staff", "Ember Staff"], "dagger": ["knife", "Narrow Dagger"],
 }
 
 
@@ -30,6 +30,17 @@ static func forge(kind: String, smith: HeroData, heat: float, shop_power: float,
 		"effects": (plate.get("effects", {}) as Dictionary).duplicate(),
 		"quality": quality, "maker": smith.hero_name, "history": "", "bosses": 0, "durability": 100.0,
 	}
+
+
+static func is_armour(kind: String) -> bool:
+	return (Tables.table("heroes")["armours"] as Dictionary).has(kind)
+
+
+## The same hands and the same strike, only it is worn.
+static func forge_armour(kind: String, smith: HeroData, heat: float, shop_power: float, rng: DeterministicStream) -> Dictionary:
+	var w: Dictionary = forge("sword", smith, heat, shop_power, rng)
+	return {"slot": "armour", "kind": kind, "name": ("Fine " if w["masterwork"] else "") + str(Tables.table("heroes")["armours"][kind]["name"]),
+		"mark": w["mark"], "maker": w["maker"], "masterwork": w["masterwork"], "quality": w["quality"], "history": ""}
 
 
 const RESONANCE: int = 4                 # boss kills that still teach a weapon something

@@ -8,6 +8,7 @@ const ROUND: float = 5.0
 const ZONE: float = 0.16           # half-width of the golden part
 
 var _kind: String = "sword"
+var _worn: bool = false            # the row shows armour rather than weapons
 var _running: bool = false
 var _t: float = 0.0
 var _bar: Control
@@ -66,19 +67,26 @@ func _opening() -> String:
 
 func _show_kinds() -> void:
 	UiKit.clear(_kinds)
-	for k: String in ForgeEngine.NAMES:
+	var swap: Button = UiKit.button("Weapons" if _worn else "Armour", "", func() -> void:
+		_worn = not _worn
+		_kind = "leather" if _worn else "sword"
+		_show_kinds(), "next")
+	swap.disabled = _running
+	var armours: Dictionary = Tables.table("heroes")["armours"]
+	for k: String in armours if _worn else ForgeEngine.NAMES:
 		var plate: bool = GameState.session.citadel.blueprints.has(k)
-		var text: String = str(RuinEngine.table()["blueprints"][k]["name"]) if plate else str(ForgeEngine.NAMES[k][1])
+		var text: String = str(armours[k]["name"]) if _worn else str(RuinEngine.table()["blueprints"][k]["name"]) if plate else str(ForgeEngine.NAMES[k][1])
 		var b: Button = UiKit.button("", "on" if k == _kind else "", func() -> void:
 			_kind = k
 			_show_kinds())
 		b.disabled = _running
-		var line: HBoxContainer = UiKit.row([UiKit.icon(k, 24), UiKit.fit(text, 15, UiKit.GOLD if plate else UiKit.TEXT, "strong")], 7)
+		var line: HBoxContainer = UiKit.row([UiKit.icon("armour" if _worn else k, 24), UiKit.fit(text, 15, UiKit.GOLD if plate else UiKit.TEXT, "strong")], 7)
 		line.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		line.offset_left = 9
 		line.offset_right = -6
 		b.add_child(line)
 		_kinds.add_child(UiKit.grow(b))
+	_kinds.add_child(swap)
 
 
 ## Position of the mark, 0 to 1. It speeds up as the iron cools.
@@ -134,11 +142,20 @@ func _show_weapon(w: Dictionary) -> void:
 		words.add_child(UiKit.label("Masterwork, +15%", 15, UiKit.GOLD, "strong"))
 	if bool(w.get("blueprint", false)):
 		words.add_child(UiKit.label(RuinEngine.table()["blueprints"][w["kind"]]["text"], 15, UiKit.VIOLET))
-	var line: HBoxContainer = UiKit.row([UiKit.icon(w["kind"], 48), words, _quality(w)], 14)
+	var worn: bool = w.has("slot")
+	var line: HBoxContainer = UiKit.row([UiKit.icon("armour" if worn else str(w["kind"]), 48), words, _quality(w)], 14)
+	if worn:
+		words.add_child(UiKit.label(Tables.table("heroes")["armours"][w["kind"]]["text"], 15, UiKit.SOFT))
+		var to: HeroData = BuildOverlay.wearer_for(GameState.session, w)
+		if to != null:
+			line.add_child(UiKit.button("Give to %s" % to.given_name(), "main", func() -> void:
+				var r: Dictionary = GameState.wear(to.hero_id, GameState.session.citadel.armours.size() - 1)
+				_result.text = "%s rolls their shoulders in it, and stands a little straighter." % to.given_name() if r["ok"] else str(r["reason"])
+				_made.visible = false))
 	var rack: Array[Dictionary] = GameState.session.citadel.armory
 	var best: HeroData = null                 # whoever would gain the most from it
 	for h: HeroData in GameState.session.heroes:
-		if h.weapon["kind"] == w["kind"] and float(h.weapon["quality"]) < float(w["quality"]) and (best == null or float(h.weapon["quality"]) < float(best.weapon["quality"])):
+		if not worn and h.weapon["kind"] == w["kind"] and float(h.weapon["quality"]) < float(w["quality"]) and (best == null or float(h.weapon["quality"]) < float(best.weapon["quality"])):
 			best = h
 	if best != null:
 		line.add_child(UiKit.button("Give to %s" % best.given_name(), "main", func() -> void:

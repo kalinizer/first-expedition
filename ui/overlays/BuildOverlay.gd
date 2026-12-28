@@ -100,7 +100,7 @@ func _restore(at: ScrollContainer) -> void:
 
 
 func _building_row(s: GameSession, id: String, row: Dictionary) -> Button:
-	var cost: int = s.citadel.upgrade_cost(id)
+	var cost: int = s.build_cost(id)
 	var up: bool = s.citadel.built(id)
 	var under: Control = UiKit.label("Always open", 13, UiKit.FAINT)
 	if not up:
@@ -131,7 +131,7 @@ func _pips(n: int, most: int) -> Control:
 func _detail(s: GameSession, id: String) -> Control:
 	var row: Dictionary = CitadelState.rows()[id]
 	var up: bool = s.citadel.built(id)
-	var cost: int = s.citadel.upgrade_cost(id)
+	var cost: int = s.build_cost(id)
 	var c: VBoxContainer = UiKit.col([], 10)
 	c.add_child(UiKit.col([UiKit.para(row["name"], 30, UiKit.TEXT), UiKit.row([_pips(s.citadel.level(id), int(row["max_level"])), UiKit.label("Level %d of %d" % [s.citadel.level(id), int(row["max_level"])] if up else "Not built", 15, UiKit.MARK if up else UiKit.FAINT, "strong")], 8)], 1))
 	(c.get_child(0).get_child(0) as Label).add_theme_font_override("font", UiKit.font("title"))
@@ -156,6 +156,9 @@ func _detail(s: GameSession, id: String) -> Control:
 		buy.disabled = s.citadel.gold < cost
 		buy.custom_minimum_size.y = 52
 		var price: HBoxContainer = UiKit.cost("gold", UiKit.commas(cost), s.citadel.gold >= cost)
+		var saved: int = s.citadel.upgrade_cost(id) - cost
+		if saved > 0:
+			c.add_child(UiKit.para("%s knows wood. That saves %s Gold." % [s.carpenter().given_name(), UiKit.commas(saved)], 15, UiKit.GOLD))
 		act.add_child(UiKit.row([UiKit.label("Costs", 15, UiKit.FAINT), price] + ([UiKit.label("%s short" % UiKit.commas(cost - s.citadel.gold), 15, UiKit.RED)] if s.citadel.gold < cost else []), 7))
 		line.add_child(UiKit.grow(buy))
 	if up and ROOMS.has(id):
@@ -260,7 +263,7 @@ func _site(s: GameSession, site: Dictionary, digging: bool) -> Control:
 		"open":
 			c.add_child(UiKit.para(site["use"], 15, UiKit.GOLD))
 			if site["id"] == "lost_forge":
-				c.add_child(UiKit.label("%d of %d plates read" % [s.citadel.blueprints.size(), ForgeEngine.NAMES.size()], 15, UiKit.FAINT))
+				c.add_child(UiKit.label("%d of %d plates read" % [s.citadel.blueprints.size(), (RuinEngine.table()["blueprints"] as Dictionary).size()], 15, UiKit.FAINT))
 			if site["locked"] != "":
 				act.add_child(UiKit.para(site["locked"], 13, UiKit.FAINT))
 			var use: Button = UiKit.button({"bloodline_altar": "Send someone in", "lost_forge": "Clean a plate", "stasis_crypt": "Open a door"}[site["id"]], "main", func() -> void: _use(site["id"]))
@@ -293,11 +296,40 @@ func _use(id: String) -> void:
 func _rack() -> void:
 	var s: GameSession = GameState.session
 	var list: VBoxContainer = UiKit.col([], 2)
-	if s.citadel.armory.is_empty():
+	if s.citadel.armory.is_empty() and s.citadel.armours.is_empty():
 		list.add_child(UiKit.para("The rack is empty. Forged weapons, and the ones people leave behind, hang here.", 15, UiKit.FAINT))
+	for i: int in range(s.citadel.armours.size() - 1, -1, -1):
+		list.add_child(_armour_row(s, i))
 	for i: int in range(s.citadel.armory.size() - 1, -1, -1):
 		list.add_child(_rack_row(s, i))
 	_content.add_child(UiKit.scroll(UiKit.pad(list, 0, 4, 8, 0)))
+
+
+func _armour_row(s: GameSession, i: int) -> Control:
+	var a: Dictionary = s.citadel.armours[i]
+	var about: String = ("Was %s's. " % a["owner"] if a.has("owner") else "") + str(a["mark"]) + ". " + str(Tables.table("heroes")["armours"][a["kind"]]["text"])
+	var words: VBoxContainer = UiKit.col([UiKit.fit(a["name"], 17, UiKit.GOLD if a["masterwork"] or a.has("owner") else UiKit.TEXT, "strong"), UiKit.fit(about, 15, UiKit.FAINT)], -2)
+	words.alignment = BoxContainer.ALIGNMENT_CENTER
+	var line: HBoxContainer = UiKit.row([UiKit.icon("armour", 36), UiKit.grow(words), UiKit.label("%d%%" % roundi(float(a["quality"]) * 100.0), 20, UiKit.GOLD, "mono")], 10)
+	var to: HeroData = wearer_for(s, a)
+	if to != null:
+		line.add_child(UiKit.button("Give to %s" % to.given_name(), "", func() -> void:
+			_say(GameState.wear(to.hero_id, i))
+			_refresh()))
+	return UiKit.col([line, UiKit.hairline()], 6)
+
+
+## Whoever would gain the most from it. The ones who stand in front come first.
+static func wearer_for(s: GameSession, a: Dictionary) -> HeroData:
+	var worth: float = float(Tables.table("heroes")["armours"][a["kind"]]["armor"]) * float(a["quality"])
+	var best: HeroData = null
+	var top: float = 0.0
+	for h: HeroData in s.heroes:
+		var gain: float = (worth - h.armour_worth()) * (1.0 if h.weapon_row()["style"] == "melee" else 0.5)
+		if gain > top:
+			top = gain
+			best = h
+	return best
 
 
 func _rack_row(s: GameSession, i: int) -> Control:

@@ -6,14 +6,21 @@
   "weapons": {
     "sword": {"skill": "basic_swordsmanship", "stat": "strength",     "atk": 7,  "interval": 1.60, "range": 1.5, "style": "melee",  "anim": "weapon_swing", "shield": true},
     "spear": {"skill": "basic_spear",         "stat": "strength",     "atk": 8,  "interval": 1.90, "range": 2.3, "style": "melee",  "anim": "attack"},
+    "dagger": {"skill": "basic_dagger",        "stat": "dexterity",    "atk": 5,  "interval": 1.15, "range": 1.3, "style": "melee",  "anim": "weapon_swing"},
     "axe":   {"skill": "basic_axe",           "stat": "strength",     "atk": 12, "interval": 2.35, "range": 1.6, "style": "melee",  "anim": "weapon_swing"},
     "bow":   {"skill": "basic_archery",       "stat": "dexterity",    "atk": 7,  "interval": 2.00, "range": 8.0, "style": "ranged", "anim": "attack"},
     "staff": {"skill": "lower_fire_magic",    "stat": "intelligence", "atk": 8,  "interval": 2.80, "range": 6.5, "style": "magic",  "anim": "attack"}
   },
-  "class_by_weapon": {"sword": "Warrior", "spear": "Lancer", "axe": "Berserker", "bow": "Archer", "staff": "Mage"},
+  "armours": {
+    "leather": {"name": "Stitched Jerkin", "body": "leather", "armor": 0.8, "drag": 0.0,  "text": "Turns a glancing blow."},
+    "mail":    {"name": "Riveted Mail",    "body": "mail",    "armor": 1.6, "drag": 0.04, "text": "Turns a knife. 4% slower."},
+    "plate":   {"name": "Fitted Plate",    "body": "plate",   "armor": 2.6, "drag": 0.10, "text": "Turns nearly anything. 10% slower."}
+  },
+  "class_by_weapon": {"dagger": "Cutpurse", "sword": "Warrior", "spear": "Lancer", "axe": "Berserker", "bow": "Archer", "staff": "Mage"},
   "class_skill_level": 4,
   "_advanced_note": "Formal classes that ask for a second skill and an attribute. Knights draw blows and take 8% less. Priests mend the worst wounded person near them every six seconds.",
   "advanced_classes": [
+    {"class": "Assassin", "weapon": "dagger", "skill": "combat_instinct", "level": 4, "stat": "dexterity", "min": 16, "bonus": "Monsters look past them. Hits 35% harder on anything busy with somebody else.", "needs": "a dagger"},
     {"class": "Knight", "weapon": "sword", "skill": "basic_shield", "level": 6, "stat": "stamina", "min": 16, "bonus": "Draws monsters to them and takes 8% less damage.", "needs": "a sword"},
     {"class": "Priest", "weapon": "staff", "skill": "focus", "level": 4, "stat": "composure", "min": 60, "bonus": "Mends the worst wounded person near them.", "needs": "a staff"}
   ],

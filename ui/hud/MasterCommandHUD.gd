@@ -362,7 +362,7 @@ func _advice() -> String:
 	if s.floors_cleared < 3:
 		return "Floor %d is open. Two patrols first would not hurt anyone. Well." % (s.floors_cleared + 1)
 	for id: String in ["tactics", "arena", "altar", "workshop", "quarters", "gifts"]:
-		if not s.citadel.built(id) and s.citadel.gold >= s.citadel.upgrade_cost(id):
+		if not s.citadel.built(id) and s.citadel.gold >= s.build_cost(id):
 			return "We have the gold for the %s. It is in Build, if you want it." % CitadelState.rows()[id]["name"]
 	return str(s.home["fairy_lines"]["idle"])
 

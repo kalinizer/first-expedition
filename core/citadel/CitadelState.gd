@@ -10,6 +10,7 @@ var stones: int = 0
 var lobby_panic: float = 0.0     # 0 to 100, fear of the Master. Synthesis raises it, days lower it.
 var levels: Dictionary = {}
 var armory: Array[Dictionary] = []
+var armours: Array[Dictionary] = []
 var elements: Dictionary = {"fire": 0, "water": 0, "wind": 0}
 var stock: Dictionary = {"calming_potion": 0, "healing_potion": 0, "barricade": 0}
 var blueprints: Array[String] = []   # weapon kinds the Lost Forge has taught
@@ -84,8 +85,9 @@ func upgrade_cost(station: String) -> int:
 	return int(costs[level(station) - 1]) if level(station) <= costs.size() else -1
 
 
-func upgrade(station: String) -> bool:
-	var cost: int = upgrade_cost(station)
+## price is what the session agreed on, when somebody who knows wood has brought it down.
+func upgrade(station: String, price: int = -1) -> bool:
+	var cost: int = upgrade_cost(station) if price < 0 else price
 	if cost < 0 or gold < cost:
 		return false
 	gold -= cost
@@ -95,7 +97,7 @@ func upgrade(station: String) -> bool:
 
 func to_dict() -> Dictionary:
 	return {"gold": gold, "gems": gems, "rations": rations, "fare": fare, "scrap": scrap, "stones": stones, "panic": lobby_panic,
-		"levels": levels.duplicate(), "armory": armory.duplicate(true),
+		"levels": levels.duplicate(), "armory": armory.duplicate(true), "armours": armours.duplicate(true),
 		"elements": elements.duplicate(), "stock": stock.duplicate(), "blueprints": blueprints.duplicate()}
 
 
@@ -109,6 +111,7 @@ func from_dict(d: Dictionary) -> void:
 	lobby_panic = d["panic"]
 	levels.merge(d["levels"], true)      # rows added since the save was written keep their starting level
 	armory.assign((d["armory"] as Array).duplicate(true))
+	armours.assign((d.get("armours", []) as Array).duplicate(true))
 	elements.merge(d.get("elements", {}), true)
 	stock.merge(d.get("stock", {}), true)
 	blueprints.assign(d.get("blueprints", []))
