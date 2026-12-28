@@ -21,6 +21,7 @@ var taken_names: Dictionary = {}
 var floors_cleared: int = 0
 var renown: int = 0
 var mourning: Dictionary = {}             # hero id -> hours of grief left
+var grief_for: Dictionary = {}            # hero id -> {id, name, kind, weight}: who the grief is for, see Grief.mourn()
 var collapsed: Dictionary = {}            # dimension id -> true
 var notes: Array[Dictionary] = []         # {at, text, tone}
 var raid: CombatSimulator = null
@@ -193,6 +194,7 @@ func _remove(h: HeroData) -> void:
 		if k.ends_with(h.hero_id):
 			told.erase(k)
 	mourning.erase(h.hero_id)
+	grief_for.erase(h.hero_id)
 	haunted.erase(h.hero_id)
 
 
@@ -916,7 +918,7 @@ func send_away(h: HeroData, rival: String, doctrine: String) -> void:
 		if o != null:
 			o.add_stress(12.0)
 			o.add_loyalty(-8.0)
-			mourning[id] = maxi(int(mourning.get(id, 0)), 12)
+			Grief.mourn(self, o, h, "squad", "gone")
 	bonds.forget(h.hero_id)
 
 
@@ -986,7 +988,7 @@ func commit_synthesis(host_id: String, fodder_id: String) -> Dictionary:
 		o.add_loyalty(-28.0 if close else -8.0)
 		o.add_sanity(-10.0 if close else -2.0)
 		if close:
-			mourning[o.hero_id] = 30
+			Grief.mourn(self, o, fodder, "friend")
 	bonds.forget(fodder.hero_id)
 	say("%s went into the Synthesis Pad. %s came out." % [fodder.given_name(), host.given_name()], "bad")
 	if result["trait"] != "":
@@ -1167,11 +1169,31 @@ func _plan_problem(plan: Dictionary, squad: Array[String]) -> String:
 	return ""
 
 
+## What each of them would carry into this fight, see Bearing.
+func _sways(floor_num: int, people: Array[HeroData]) -> Dictionary:
+	var squad: Array = people.map(func(h: HeroData) -> String: return h.hero_id)
+	var out: Dictionary = {}
+	for h: HeroData in people:
+		out[h.hero_id] = Bearing.sway(self, h, squad, floor_num)
+	return out
+
+
+## Why somebody will fight differently just now, ready to show: "Grieving Tomas: slower to obey, more afraid".
+## Give the squad being picked to see what going together would add.
+func reasons(hero_id: String, squad: Array[String] = [], floor_num: int = 0) -> Array[String]:
+	var h: HeroData = hero(hero_id)
+	var out: Array[String] = []
+	if h != null:
+		for part: Dictionary in Bearing.parts(self, h, squad, floor_num):
+			out.append(part["text"])
+	return out
+
+
 func _set_up_raid(floor_num: int, people: Array[HeroData], leader_id: String, stream: String, plan: Dictionary, side: String) -> void:
 	raid = CombatSimulator.new()
 	raid.ctl.tactics_level = citadel.level("tactics")
 	raid.setup(TowerGenerator.blueprint(root, floor_num, difficulty, floor_num <= floors_cleared), people, leader_id, bonds,
-		difficulty, _next_stream(stream), memorial.grief_factor(), plan, side)
+		difficulty, _next_stream(stream), memorial.grief_factor(), plan, side, _sways(floor_num, people))
 
 
 ## A practice fight on copies of real people. Nobody dies of it. side is who the Master commands.
@@ -1860,6 +1882,8 @@ func _do_hour(h: HeroData, veteran: bool, rested: bool, rng: DeterministicStream
 					int(told["petition"]["times"]) % 3] % [h.given_name(), Tables.word("fairy")], "bad")
 	if int(mourning.get(h.hero_id, 0)) > 0:
 		mourning[h.hero_id] = int(mourning[h.hero_id]) - 1
+	if int(mourning.get(h.hero_id, 0)) <= 0:
+		grief_for.erase(h.hero_id)
 	if not h.persistent_injuries.is_empty():
 		_mend(h, healing_rate(h), h.station == "infirmary")
 	if h.stress >= 100.0:
@@ -2026,7 +2050,7 @@ func to_dict() -> Dictionary:
 	return {
 		"root": root, "difficulty": difficulty, "clock": clock.to_dict(), "citadel": citadel.to_dict(), "bonds": bonds.to_dict(),
 		"memorial": memorial.to_dict(), "heroes": people, "cursors": cursors.duplicate(), "taken_names": taken_names.duplicate(),
-		"floors_cleared": floors_cleared, "renown": renown, "mourning": mourning.duplicate(), "collapsed": collapsed.duplicate(),
+		"floors_cleared": floors_cleared, "renown": renown, "mourning": mourning.duplicate(), "grief_for": grief_for.duplicate(true), "collapsed": collapsed.duplicate(),
 		"notes": notes.duplicate(true), "raid": raid.to_dict() if raid != null else {}, "raid_squad": raid_squad.duplicate(),
 		"raid_start": raid_start.duplicate(true), "report": report.duplicate(true), "decision": decision.duplicate(true),
 		"trial": trial.duplicate(true), "ruins": ruins.duplicate(true), "mock": mock.duplicate(true), "last_mock_day": last_mock_day,
@@ -2045,7 +2069,7 @@ static func from_dict(d: Dictionary) -> GameSession:
 	s.memorial.from_dict(d["memorial"])
 	for row: Dictionary in d["heroes"]:
 		s.heroes.append(HeroData.from_dict(row))
-	for k: String in ["cursors", "taken_names", "mourning", "collapsed", "raid_start", "report", "decision", "trial", "ruins", "mock", "told", "haunted"]:
+	for k: String in ["cursors", "taken_names", "mourning", "grief_for", "collapsed", "raid_start", "report", "decision", "trial", "ruins", "mock", "told", "haunted"]:
 		s.set(k, (d.get(k, {}) as Dictionary).duplicate(true))
 	s.last_mock_day = d.get("last_mock_day", 0)
 	s.last_dispatch = d.get("last_dispatch", -1)

@@ -65,6 +65,7 @@ var hidden: bool = false       # waiting at an ambush point, unseen until it str
 var ambush: float = 0.0        # seconds of ambush bonus left
 var lurker: bool = false       # a monster that came with an ambush
 var cornered: bool = false     # fell below a fifth of their health while an ambush was on
+var sway: Dictionary = {}      # what they brought in with them, see Bearing. Read, never changed
 
 const FIELDS: Array[String] = [
 	"uid", "team", "kind", "label", "boss", "leader", "pos", "last_pos", "facing", "radius", "hp", "max_hp", "power",
@@ -72,7 +73,7 @@ const FIELDS: Array[String] = [
 	"windup", "target", "stagger", "flare", "panic", "flees", "fear", "deaths_seen", "order_pos", "order_left",
 	"order_was_scary", "tag", "tag_left", "state", "state_time", "dead", "gone", "lowest", "awaken_rolled", "enraged",
 	"special_cd", "dodge_plan", "dodge_left", "damage_dealt", "slot", "slot_left", "scavenged", "hidden", "ambush",
-	"scavenged_hits", "path_i", "waited", "block_id", "lurker", "cornered",
+	"scavenged_hits", "path_i", "waited", "block_id", "lurker", "cornered", "sway",
 ]
 
 

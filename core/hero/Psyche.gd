@@ -34,11 +34,12 @@ static func obedience(h: HeroData) -> float:
 
 ## Empty string when the order is accepted, otherwise the tag that says why not.
 ## danger is 0 to 100. High loyalty with low composure still obeys here; the price is stress afterwards.
-static func judge_order(h: HeroData, fear_now: float, danger: float, ally_in_need: bool, bonded_in_need: bool) -> String:
-	var trust: float = obedience(h)
+## sway is what Bearing adds or takes: it moves both how far they trust the order and how much fear it outlasts.
+static func judge_order(h: HeroData, fear_now: float, danger: float, ally_in_need: bool, bonded_in_need: bool, sway: float = 0.0) -> String:
+	var trust: float = clampf(obedience(h) + sway, 0.0, 100.0)
 	if fear_now >= 70.0 and trust < 80.0:
 		return PANICKED
-	if fear_now > h.loyalty:
+	if fear_now > h.loyalty + sway:
 		return PANICKED if h.composure < 50.0 else DISTRUSTS
 	if bonded_in_need or (ally_in_need and h.has_trait("Protective")):
 		return PROTECTING

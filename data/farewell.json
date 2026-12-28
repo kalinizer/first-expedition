@@ -30,23 +30,32 @@
     "first": "The others kept their line."
   },
   "grief": {
-    "friend":     {"stress": 20, "loyalty": -9.0, "hours": 30, "composure": 0, "lines": [
+    "friend":     {"stress": 20, "loyalty": -9.0, "hours": 72, "weight": 1.0, "composure": 0, "lines": [
       "{who} is sitting on {dead}'s bed and will not be moved.",
       "{who} has not come in from the gate yet.",
       "{who} folded {dead}'s blanket, unfolded it, and folded it again."]},
-    "rival":      {"stress": 4,  "loyalty": -1.0, "hours": 6, "composure": -2, "lines": [
+    "rival":      {"stress": 4,  "loyalty": -1.0, "hours": 24, "weight": 0.35, "composure": -2, "lines": [
       "{who} had an argument ready. There is nobody left to have it with.",
       "{who} says it should have been settled properly, and says it twice."]},
-    "compatriot": {"stress": 10, "loyalty": -4.0, "hours": 16, "composure": 0, "lines": [
+    "compatriot": {"stress": 10, "loyalty": -4.0, "hours": 48, "weight": 0.6, "composure": 0, "lines": [
       "{who} said the words they say in {world}. Nobody else here knew them.",
       "{who} is writing down the names of streets in {world} before they go too."]},
-    "squad":      {"stress": 0,  "loyalty": -2.5, "hours": 12, "composure": 0, "lines": [
+    "squad":      {"stress": 0,  "loyalty": -2.5, "hours": 36, "weight": 0.5, "composure": 0, "lines": [
       "{who} carried {dead}'s pack home and has not put it down.",
       "{who} keeps going over who stood where.",
       "{who} was close enough to hear it."]},
-    "settlement": {"stress": 7,  "loyalty": -2.5, "hours": 8, "composure": 0, "lines": [
+    "settlement": {"stress": 7,  "loyalty": -2.5, "hours": 12, "weight": 0.0, "composure": 0, "lines": [
       "{who} set one bowl too many at supper.",
       "{who} moved {dead}'s boots out of the rain."]}
+  },
+  "_tower_note": "What mourning does in the Tower. Strength is the weight above, plus a little for hours spent together, fading over the last fade_hours of the mourning. Stoic people and very composed ones hold steady, Reckless and Proud ones turn angry, the rest are shaken.",
+  "tower": {
+    "fade_hours": 48, "least": 0.08, "steady_composure": 72, "together_full": 40.0, "together_most": 0.3,
+    "manners": {
+      "shaken": {"fear": 16, "obey": -16},
+      "angry":  {"fear": -6, "obey": -18, "power": 0.15, "hunt": 1.0},
+      "steady": {"fear": -8}
+    }
   },
   "funeral": {
     "honours": {"label": "Hold a funeral", "hint": "4 rations. Everybody stops work and stands together", "rations": 4, "stress": -8, "loyalty": 4, "hours": 0.5},

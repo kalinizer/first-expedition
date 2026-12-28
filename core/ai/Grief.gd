@@ -37,12 +37,25 @@ static func spread(s: GameSession, dead: HeroData) -> Array[Dictionary]:
 			o.add_stress(float(row["stress"]) * s.memorial.grief_factor())
 		o.add_loyalty(float(row["loyalty"]))
 		o.add_composure(float(row["composure"]))
-		s.mourning[o.hero_id] = maxi(int(s.mourning.get(o.hero_id, 0)), int(row["hours"]))
+		mourn(s, o, dead, kind)
 		out.append({"id": o.hero_id, "name": o.given_name(), "kind": kind, "visual": o.visual.duplicate(), "star": o.star_rank,
 			"line": _choose(row["lines"], o.hero_id + dead.hero_id).format({"who": o.given_name(), "dead": dead.given_name(), "world": s.world_of(dead).world_name})})
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return ORDER.find(a["kind"]) < ORDER.find(b["kind"]) if a["kind"] != b["kind"] else a["id"] < b["id"])
 	return out
+
+
+## Starts somebody mourning, and remembers for whom: the closest loss they are still carrying.
+## as is "gone" for somebody alive and sent away, "" for the dead.
+static func mourn(s: GameSession, o: HeroData, other: HeroData, kind: String, as_kind: String = "") -> void:
+	var row: Dictionary = rules()["grief"][kind]
+	var t: Dictionary = rules()["tower"]
+	var weight: float = float(row["weight"])
+	var together: float = float(s.bonds.closeness.get(SocialBondManager._key(o.hero_id, other.hero_id), 0.0))
+	weight = minf(1.0, weight + minf(1.0, together / float(t["together_full"])) * float(t["together_most"]))
+	if int(s.mourning.get(o.hero_id, 0)) <= 0 or weight >= float((s.grief_for.get(o.hero_id, {}) as Dictionary).get("weight", 0.0)):
+		s.grief_for[o.hero_id] = {"id": other.hero_id, "name": other.given_name(), "kind": as_kind if as_kind != "" else kind, "weight": weight}
+	s.mourning[o.hero_id] = maxi(int(s.mourning.get(o.hero_id, 0)), int(row["hours"]))
 
 
 static func last_words(h: HeroData) -> String:

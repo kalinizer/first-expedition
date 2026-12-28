@@ -78,7 +78,8 @@ var _told: int = 0                       # how many of them the last tick alread
 
 
 func setup(blueprint: FloorBlueprint, squad: Array[HeroData], leader_id: String, bond_manager: SocialBondManager,
-		diff: String, stream: DeterministicStream, grief_factor: float, battle_plan: Dictionary = {}, side: String = "") -> void:
+		diff: String, stream: DeterministicStream, grief_factor: float, battle_plan: Dictionary = {}, side: String = "",
+		sways: Dictionary = {}) -> void:
 	bp = blueprint
 	difficulty = diff
 	rng = stream
@@ -96,6 +97,7 @@ func setup(blueprint: FloorBlueprint, squad: Array[HeroData], leader_id: String,
 		u.hero = h
 		u.label = h.given_name()
 		u.leader = h.hero_id == leader_id
+		u.sway = sways.get(h.hero_id, {})
 		_refresh(u)
 		u.hp = u.max_hp
 		units.append(u)
@@ -154,7 +156,7 @@ func _refresh(u: CombatUnit) -> void:
 		u.power = (float(w["atk"]) + float(h.get(w["stat"]))) * float(w.get("power", 0.8))
 		if u.scavenged == "":
 			u.power *= 1.0 + h.effect("bare_power")
-	u.power *= (1.0 + h.effect("power") + (RESOLVE_POWER if h.feats.has("world_lost") else 0.0)) * (1.0 - TIRED_POWER * h.tired())
+	u.power *= (1.0 + h.effect("power") + (RESOLVE_POWER if h.feats.has("world_lost") else 0.0) + float(u.sway.get("power", 0.0))) * (1.0 - TIRED_POWER * h.tired())
 	if u.style == "magic" and bought.has("torch_mastery"):
 		u.power *= 1.0 + float(shop_rows()["torch_mastery"]["fire_power"])
 	var shield: bool = bool(w.get("shield", false))
@@ -309,7 +311,7 @@ func issue_tactical_arrow(from: Vector2, to: Vector2) -> Dictionary:
 		# Nobody argues about being sent somewhere safer than where they stand
 		var danger: float = there if there > danger_at(u.pos) else there * 0.3
 		var tag: String = Psyche.PANICKED if u.panic > 0.0 else Psyche.judge_order(
-			u.hero, u.fear, danger, _ally_in_need(u, goal, false), _ally_in_need(u, goal, true))
+			u.hero, u.fear, danger, _ally_in_need(u, goal, false), _ally_in_need(u, goal, true), float(u.sway.get("obey", 0.0)))
 		if tag == "":
 			var spread: Vector2 = (u.pos - from).limit_length(1.6)
 			u.order_pos = (goal + spread).clamp(Vector2(0.8, 0.8), bp.size - Vector2(0.8, 0.8))
@@ -625,7 +627,7 @@ func _tick_timers(u: CombatUnit, dt: float) -> void:
 
 func _tick_mind(u: CombatUnit, dt: float, calm: float) -> void:
 	var h: HeroData = u.hero
-	var menace: float = -calm
+	var menace: float = float(u.sway.get("fear", 0.0)) - calm
 	var boss: CombatUnit = the_boss()
 	if boss != null and boss.active():
 		menace += 12.0 if boss.pos.distance_to(u.pos) < 6.0 else 6.0
@@ -914,6 +916,8 @@ func _choose_for_hero(u: CombatUnit, foes: Array[CombatUnit]) -> CombatUnit:
 			s -= 2.5
 		if u.hero.has_trait("Reckless") and m.boss:
 			s -= 3.0
+		if u.sway.get("hunt", 0.0) > 0.0:
+			s -= float(MonsterFactory.row(m.kind)["threat"]) * 2.0 * float(u.sway["hunt"])
 		var victim: CombatUnit = unit(m.target)
 		if victim != null and victim.team == 0 and victim != u:
 			if partners.has(victim.hero.hero_id):
