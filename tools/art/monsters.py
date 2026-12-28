@@ -190,16 +190,18 @@ EAR = [(-6, -6), (-11, -13), (-18, -18), (-27, -23, 1), (-26, -16, 1), (-24, -16
 FAR_EAR = [(7, -8), (13, -14), (22, -18, 1), (21, -11), (18, -6), (13, -3)]
 
 
-def ears(p, s, near=True, far=True, ring=True):
+def ears(p, s, near=True, far=True, ring=True, size=1.0):
     f = -s.wind / 24.0
     if far:
         p.part(FAR_EAR, G[1], shadow=G[0], shade=[[(10, -7), (14, -11), (20, -15), (18, -9), (14, -5)]], line=.3)
     if near:
+        p.push(-6 * (1 - size), -1 * (1 - size), 0, size)
         e = [(x + f * max(0, -8 - x) * .06, y - f * max(0, -8 - x) * .07, *c) for x, y, *c in EAR]
         p.part(e, G[2], shadow=G[1], line=.32, lit=G[3], light=[[(-6, -7), (-11, -13.6), (-18, -18.6), (-27, -23.4), (-19, -16.6), (-12, -11)]])
         p.part([(-8, -3.4), (-12.6, -8.6), (-18.6, -13), (-24, -17.6, 1), (-22, -12), (-17, -6), (-11, -1.8)], M.accent[1], line=0, shade=[[(-8, -3), (-14, -8), (-24, -17), (-20, -14), (-12, -8.6), (-7, -4)]], shadow=G[0])
         if ring:
             p.part([(-21, -7, 1), (-18.8, -7, 1), (-18.8, -3, 1), (-21, -3, 1)], M.gold[3], line=0)
+        p.pop()
 
 
 def skull(p, s):
@@ -244,7 +246,7 @@ def nape(p, s):
            shade=[[(5, -16), (14, -10), (16, 14), (2, 14), (6, 4), (7, -6)], [(-12, 4), (0, 8), (12, 6), (10, 16), (-10, 16)]], light=[[(-8, -6), (-4, -11), (2, -12.6), (0, -9), (-5, -5)]])
     e = [(-8, -5), (-12, -11), (-19, -17), (-27, -21, 1), (-25, -14, 1), (-23, -14.4, 1), (-23, -9, 1), (-17, -3), (-12, 1.4), (-9, 1)]
     p.part([(x + f * max(0, -8 - x) * .05, y, *c) for x, y, *c in e], G[2], shadow=G[1], line=.32, shade=[[(-9, 3), (-9.4, -4), (-14, -8), (-23, -14), (-24, -4), (-14, 6)]], light=[[(-9, -7), (-13, -12), (-26, -20.6), (-20, -15), (-13, -9)]], lit=G[3])
-    p.stroke([(-9.6, 1), (-8.6, -3), (-8.8, -6)], 1.2, G[0], taper=(.5, .5)); p.stroke([(-4, 7), (0, 10), (5, 8)], 1.2, G[0], taper=(.3, .3)); p.stroke([(1, -2), (2, 3), (1, 7)], 1.2, G[1], taper=(.3, .3))
+    p.stroke([(-9.6, 1), (-8.6, -3), (-8.8, -6)], 1.2, G[0], taper=(.5, .5)); p.stroke([(-4, 12), (-3, 7), (-4, 3)], 1.2, G[0], taper=(.8, .2)); p.stroke([(3, 12), (2.6, 7), (4, 2)], 1.2, G[0], taper=(.8, .2)); p.stroke([(0, -10), (1, -5), (.4, 0)], 1.2, G[1], taper=(.2, .2))
 
 
 def head(p, s):
@@ -276,4 +278,6 @@ WEAPONS['cleaver'] = cleaver
 
 
 def held_by_goblin(p, s, kind):
+    if kind in ('staff', 'spear', 'crook', 'fork') and round(s.wa / 9) * 9 in (207, 153):
+        s.wa = 6 if not s.back else -6                     # at rest a long shaft stands on the ground beside him
     stance(s); x, y = s.near_hand; p.push(x, y, s.wa); WEAPONS[kind](p); p.pop(); claw(p, s.near_hand, s.wa, grip=True, s=1.12)

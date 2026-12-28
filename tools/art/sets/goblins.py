@@ -6,11 +6,12 @@ import monsters as mo
 
 # ---------------------------------------------------------------- the bowman
 def quiver(p, s, front):
-    x, y = s.on_torso(-66 if front else 0, 60 if front else 86)
-    p.push(x, y, s.lean * .5 + (-36 if front else 26))
-    for ax, ay, q in ((-16, -92, -7), (0, -112, 2), (15, -88, 9)):
-        p.push(ax * .6, -40, q); box(p, -4, ay + 40, 9, 60, BONE[3])
-        p.part([(-14, ay + 36, 1), (0, ay + 24, 1), (14, ay + 34, 1), (13, ay + 72, 1), (0, ay + 62, 1), (-13, ay + 74, 1)], M.accent[3], shadow=M.accent[2], line=2.2, shade=[[(1, ay), (20, ay), (20, ay + 90), (1, ay + 90)]]); p.pop()
+    x, y = s.on_torso(-104 if front else -34, 84 if front else 132)
+    p.push(x, y, s.lean * .45 + (-52 if front else -46), 1.12)
+    for i, (ax, ay, q) in enumerate(((-24, -112, -20), (0, -142, 0), (24, -106, 20))):
+        fl = BONE if i != 1 else M.accent
+        p.push(ax * .6, -40, q); box(p, -4, ay + 40, 9, 90, BONE[3])
+        p.part([(-12, ay + 34, 1), (0, ay + 22, 1), (12, ay + 34, 1), (12, ay + 74, 1), (0, ay + 62, 1), (-12, ay + 74, 1)], fl[4 if i != 1 else 3], shadow=fl[3 if i != 1 else 2], line=2.2, line_col=INK, shade=[[(1, ay), (20, ay), (20, ay + 90), (1, ay + 90)]]); p.pop()
     panel(p, [(-24, -50, 1), (24, -54, 1), (20, 74), (10, 92, 1), (-12, 92, 1), (-20, 70)], 'lea', step=2, shade=[[(4, -60), (30, -60), (30, 96), (0, 96), (8, 20)]], light=[[(-20, -44), (-10, -45), (-9, 60), (-17, 60)]])
     panel(p, [(-28, -54, 1), (28, -58, 1), (27, -36, 1), (-27, -32, 1)], 'cloth', step=3)
     p.pop()
@@ -111,7 +112,7 @@ def brute(p, s):
     cord(p, s, 78, trophies=(('skull', -10), ('skull', 34)) if not b else (('skull', -40), ('bag', 20)))
     arm_raw(p, s, False, r=(48, 31, 43, 23)); e, w = s.near_elbow, wrist(s.near_elbow, s.near_hand)
     bracer(p, e, w, 'steel', False, .30, .92, (39, 30)); bands(p, e, w, (.46, .76), False, 36, 'lea', 3, 12)
-    x, y = s.near_sh; scrap(p, x - (12 if not b else -12), y - 10, max(-50, min(46, turn(s.near_sh, s.near_elbow) * .5 + (6 if not b else 0))), 1.12)
+    x, y = s.near_sh; scrap(p, x - (26 if not b else -22), y - 14, max(-50, min(46, turn(s.near_sh, s.near_elbow) * .5 + (-8 if not b else 0))), 1.36)
 
 
 def helm_head(p, s):
@@ -124,9 +125,9 @@ def helm_head(p, s):
     else:
         ears(p, s, near=False); skull(p, s); eyes(p, s); maw(p, s)
         red = M.accent[3]                                                                  # war paint: a hand dragged down the cheek
-        for a, q in (((-5, 0), (-7.6, 6)), ((-1.4, 1.8), (-3, 8.4))):
-            p.stroke([a, mid(a, q, .5), q], 1.9, red, taper=(.7, .2))
-        p.fill([(13.4, 1.2, 1), (16.4, 3, 1), (17.6, 5, 1), (14, 4.6)], red)
+        for a, q in (((-7, .6), (-4.4, 8)), ((-3.4, .8), (-1, 7)), ((.4, 2), (2.4, 6.6))):
+            p.stroke([a, mid(a, q, .5), q], 2.0, red, taper=(.9, .25), peak=.2)
+        p.stroke([(9.4, 2), (11, 4), (10.6, 6.6)], 1.8, red, taper=(.9, .3), peak=.2)
         # half a helmet: the front was hacked away on one side
         p.part([(-13, 1, 1), (-13, -7), (-8, -14), (0, -17), (8, -14.6), (13, -8), (13.6, -5, 1), (9.4, -5.6, 1), (4, -7.6, 1), (-2, -7.4, 1), (-4, -2, 1), (-6, 4, 1), (-10, 5, 1)], r[2], shadow=r[1], lit=r[4], line=.36,
                shade=[[(-14, 0), (-9, -1), (-5, -8), (4, -9.6), (14, -7), (14, 0), (-4, 6), (-14, 8)]], light=[[(-10, -8), (-6, -13), (0, -15), (4, -14), (-3, -11), (-8, -5)]])
@@ -135,7 +136,7 @@ def helm_head(p, s):
             box(p, x, y, 1.6, 1.6, r[4])
         p.part([(-3, -15.4, 1), (4, -15.6, 1), (-2 - s.wind * .02, -26, 1)], r[3], shadow=r[1], line=.32, shade=[[(1, -14), (6, -14), (-1.4, -28)]])
         p.stroke([(5, -14), (3, -11), (4.4, -8)], 1.1, r[0], taper=(.5, .3))
-        ears(p, s, far=False)
+        ears(p, s, far=False, size=.66)
     off_head(p); p.lw = lw
 
 
