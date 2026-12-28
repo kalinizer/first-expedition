@@ -123,7 +123,7 @@ func _night(tree: SceneTree, out: String) -> void:
 		lamp.omni_range = 6.0
 		_stage.add_child(lamp)
 	for i: int in 9:
-		_hero(_look(["mail", "coat", "leather", "tunic", "plate", "vest", "dress", "robe", "rags"][i], ["bob", "topknot", "bald", "crop", "helm", "bandana", "braid", "hood", "curly"][i],
+		_hero(_look(["mail", "coat", "leather", "tunic", "plate", "vest", "dress", "robe", "apron"][i], ["bob", "topknot", "bald", "crop", "helm", "bandana", "braid", "hood", "curly"][i],
 			["sword", "bow", "hammer", "knife", "greatsword", "spear", "knife", "staff", "fork"][i], "kite" if i in [0, 4] else "", i + 1), [3, 1, 2, 1, 4, 2, 1, 5, 1][i],
 			Vector3(i * 1.7 - 6.8, 0, 0.6 if i % 2 == 0 else -1.0), "idle", 0.0, Vector2(1 if i < 5 else -1, 0.4))
 	await _shoot(tree, out.path_join("night.png"), Vector3(0, 0, -0.6), 17.0)

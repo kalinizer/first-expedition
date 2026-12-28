@@ -87,7 +87,7 @@ class AHead:
         self.eyes, self.brow, self.jaw, self.mouth, self.extra = FACES.get(kind, FACES["crop"])
         self.x = round((CX + p["lean"] + p["hx"] + (0.6 if not back else -0.4)) * 2) / 2
         self.y = round((SH + p["bob"] - 10.0 + p["hy"] + dy) * 2) / 2
-        self.s = round(p["sway"] * 5) / 5 * 2.0            # a few steps are enough, and equal frames are stored once
+        self.s = round(p["sway"] * 2.5) / 2.5 * 2.0        # a few steps are enough, and equal frames are stored once
         c.at(lambda a, b: (self.x + a / 2.0, self.y + b / 2.0))
 
     def stamp(self, x, y, rows, swap=None):

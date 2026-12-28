@@ -32,10 +32,10 @@ for k in ("tunic", "apron", "vest", "robe", "mail", "plate"):
     PEOPLE["body_" + k] = people.dress_up(k)
 for k in ("goblin", "goblin_leather", "goblin_robe", "goblin_raider"):
     PEOPLE["body_" + k] = monsters.goblin({"goblin": "plain"}.get(k, k.split("_")[-1]))
-for k in ("coat", "dress", "rags", "leather"):
+for k in ("coat", "leather"):
     PEOPLE["body_" + k] = people.dress_up(k)
-for k in ("tunic", "vest", "robe", "coat", "mail", "plate", "leather"):
-    PEOPLE["body_%s_slim" % k] = people.dress_up(k, True)
+for k in ("tunic", "vest", "robe", "coat", "mail", "plate", "leather", "apron", "dress"):
+    PEOPLE["body_%s_slim" % k if k != "dress" else "body_dress"] = people.dress_up(k, True)
 for k in anime.HAIR:
     PEOPLE["head_" + k] = anime.head(k)
     PEOPLE["head_%s_b" % k] = anime.head(k + "_b")
