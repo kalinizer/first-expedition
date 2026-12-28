@@ -53,9 +53,7 @@ func _ready() -> void:
 	root_control.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ui.add_child(root_control)
 	_fit_window()
-	EventBus.state_changed.connect(func() -> void:
-		if citadel != null:
-			citadel.show_relics(GameState.session.memorial.relics.size()))
+	EventBus.state_changed.connect(_dress_citadel)
 	_show_title()
 
 
@@ -84,8 +82,8 @@ func _fit_window() -> void:
 func _show_title() -> void:
 	_open_citadel_world()
 	crowd.visible = false
-	camera.goal_focus = Vector3(-7.5, 0, 2.5)
-	camera.goal_distance = 38.0
+	camera.goal_focus = Vector3(-7.0, 0, 1.0)
+	camera.goal_distance = 41.0
 	camera.snap()
 	var t: TitleScreen = TitleScreen.new()
 	screen = t
@@ -111,9 +109,9 @@ func _enter_base() -> void:
 	_open_citadel_world()
 	crowd.visible = true
 	crowd.settle()
-	camera.limits = Rect2(-11, -8, 22, 17)
-	camera.min_distance = 13.0
-	camera.max_distance = 52.0
+	camera.limits = ThreeTerraceCitadel.CAMERA_LIMITS
+	camera.min_distance = ThreeTerraceCitadel.CAMERA_NEAR
+	camera.max_distance = ThreeTerraceCitadel.CAMERA_FAR
 	_wide_shot()
 	camera.snap()
 	hud = HUD.instantiate()
@@ -132,7 +130,7 @@ func _enter_base() -> void:
 	_sky_goal = GameState.session.clock.smooth_hour()
 	_sky_hour = _sky_goal
 	var s: GameSession = GameState.session
-	citadel.show_relics(s.memorial.relics.size())
+	_dress_citadel()
 	if not s.report.is_empty():
 		_show_debrief()
 	elif not s.trial.is_empty():
@@ -144,6 +142,18 @@ func _enter_base() -> void:
 		GameState.away_hours = 0
 	elif s.heroes.is_empty():
 		hud.say("I am %s. %s Press Summoning Plaza when you are ready to meet someone." % [Tables.word("fairy"), s.home["fairy_lines"]["welcome"]])
+
+
+## The base shows what the session says: what is built, dug out and remembered, and whose sky it is.
+func _dress_citadel() -> void:
+	if citadel == null or GameState.session == null:
+		return
+	var s: GameSession = GameState.session
+	citadel.show_relics(s.memorial.relics.size())
+	citadel.show_built(s.citadel.levels)
+	citadel.show_ruins(s.ruin_sites())
+	if citadel.sky != str(s.home["sky"]):
+		citadel.set_sky(str(s.home["sky"]))
 
 
 func _leave_base() -> void:
@@ -281,8 +291,8 @@ func _open_forge() -> void:
 
 
 func _wide_shot() -> void:
-	camera.goal_focus = Vector3(0, 0, 1.0)
-	camera.goal_distance = 46.0
+	camera.goal_focus = ThreeTerraceCitadel.HOME_FOCUS
+	camera.goal_distance = ThreeTerraceCitadel.HOME_DISTANCE
 
 
 func _push(c: Control) -> void:
