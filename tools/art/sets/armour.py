@@ -168,10 +168,11 @@ def body_mail(p, s):
 def shoulder(p, s, far, kind, k=1.0):
     sh, el, _ = arm_of(s, far); o = outer(s, far); k *= .9 if far else 1
     a = math.degrees(math.atan2(el[1] - sh[1], el[0] - sh[0])) - 90
-    a = (a + 180) % 360 - 180; p.raised = abs(a) > 84                          # an arm held high turns the plates up and drops the neck guard behind them
+    a = (a + 180) % 360 - 180; across = a * o > 0; p.most = 1 if across and abs(a) > 66 else 9
+    p.raised = abs(a) > 84 and not across            # an arm held high turns the plates up and drops the neck guard behind them
     q = 84 if p.raised else 52
     a = max(-q, min(q, a * (.8 if p.raised else .62)))
-    if a * o > 0 and not p.raised:
+    if across:
         a = max(-20, min(20, a * .5))                                                # an arm across the body slides under the plates; they stay on the shoulder
     p.push(sh[0], sh[1] - 4, a, k)
     X = lambda pts: [(x * -o, *r) for x, *r in pts]
@@ -183,7 +184,7 @@ def shoulder(p, s, far, kind, k=1.0):
 
 
 def _lames(p, X, far, dark, n, y0, w, step=24, trim=False, ramp='steel'):
-    for i in range(n - 1, -1, -1):
+    for i in range(min(n, p.most) - 1, -1, -1):
         y = y0 + i * step; q = w - i * 6
         metal(p, X([(-q, y - 26, 1), (-q - 4, y + 14, 1), (-q * .4, y + 27), (q * .30, y + 22), (q * .62, y + 8, 1), (q * .6, y - 26, 1)]), far, ramp=ramp, shade=[dark, [(-120, y - 12), (0, y + 6), (120, y - 12), (120, y - 40), (-120, y - 40)]],
               light=[[(-q * .72, y - 4), (-q * .2, y + 6), (-q * .2, y + 16), (-q * .7, y + 8)]] if o_left(X) else [], trim=[X([(-q - 4, y + 13), (-q * .4, y + 26), (q * .30, y + 21), (q * .62, y + 8)])] if trim else None, tw=7)
@@ -537,7 +538,7 @@ def aura(high):
         in_torso(p, s)                                                   # a spear pointing down, held between open wings
         q = [[(x, 84, 1), (x, 184, 1)], [(x - 38, 50, 1), (x, 92, 1), (x + 38, 50, 1)]]
         if high:
-            q += [[(x - 46, 104, 1), (x - 26, 126, 1), (x - 26, 166, 1)], [(x + 46, 104, 1), (x + 26, 126, 1), (x + 26, 166, 1)]]
+            q += [[(x - 46, 104, 1), (x - 24, 130, 1)], [(x + 46, 104, 1), (x + 24, 130, 1)]]
         lines(p, q)
         p.part([(x, 14, 1), (x + 15, 34, 1), (x, 56, 1), (x - 15, 34, 1)], M.glow[4], shade=[[(x + 2, 0), (x + 30, 34), (x + 2, 70)]], shadow=M.glow[2], line=2.4, line_col=M.glow[0]); p.pop()
         wipe_arm(p, s); arm_runes(p, s, False, high)
@@ -560,10 +561,10 @@ def smear(p, f, t, o, w, h, col, seed):
 
 def wrap(p, f, t0, t1, w):
     """Three turns of bandage with a loose end."""
-    c = M.gold; n = 3
-    for i in range(n):
-        a = t0 + (t1 - t0) * i / n; b = a + (t1 - t0) / n * 1.05; k = (t1 - t0) * .16
-        p.part([(*f(a + k, w), 1), (*f(a - k, -w), 1), (*f(b - k, -w), 1), (*f(b + k, w), 1)], M.gold[4], shade=[[f(a - .2, -w * .15), f(b + .2, -w * .35), f(b + .2, -w * 3), f(a - .2, -w * 3)]], shadow=M.steel[3], line=2.6, line_col=M.steel[1])
+    c = M.steel; k = (t1 - t0) * .16
+    p.part([(*f(t0 + k, w), 1), (*f(t0 - k, -w), 1), (*f(t1 - k, -w), 1), (*f(t1 + k, w), 1)], M.gold[4], shade=[[f(t0 - .3, w * .1), f(t1 + .3, -w * .15), f(t1 + .3, -w * 3), f(t0 - .3, -w * 3)]], shadow=c[3], line=2.6, line_col=c[1])
+    for i in (1, 2):
+        t = t0 + (t1 - t0) * i / 3; p.stroke([f(t + k, w), f(t - k, -w)], 9, c[2], taper=(1, 1))
     p.part([(*f(t1 - .02, -w * .2), 1), (*f(t1 + .02, -w), 1), (*f(t1 + .22, -w * 1.5), 1), (*f(t1 + .17, -w * .8), 1)], M.gold[4], shade=[[f(t1, -w * .7), f(t1 + .3, -w * 1.1), f(t1 + .3, -w * 3), f(t1, -w * 3)]], shadow=M.steel[3], line=2.4, line_col=M.steel[1])
 
 
