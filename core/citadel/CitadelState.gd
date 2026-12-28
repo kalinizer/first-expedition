@@ -9,6 +9,7 @@ var scrap: int = 0
 var stones: int = 0
 var lobby_panic: float = 0.0     # 0 to 100, fear of the Master. Synthesis raises it, days lower it.
 var levels: Dictionary = {}
+var dimension: String = ""       # where the settlement floats, see HomeDimension. "" is the first layout
 var plots: Dictionary = {}       # building -> the ground the Master chose for it, named after whoever stands there by default
 var armory: Array[Dictionary] = []
 var armours: Array[Dictionary] = []
@@ -147,7 +148,7 @@ func upgrade(station: String, price: int = -1) -> bool:
 func to_dict() -> Dictionary:
 	return {"gold": gold, "gems": gems, "rations": rations, "fare": fare, "scrap": scrap, "stones": stones, "panic": lobby_panic,
 		"levels": levels.duplicate(), "plots": plots.duplicate(), "armory": armory.duplicate(true), "armours": armours.duplicate(true),
-		"elements": elements.duplicate(), "stock": stock.duplicate(), "blueprints": blueprints.duplicate()}
+		"elements": elements.duplicate(), "stock": stock.duplicate(), "blueprints": blueprints.duplicate(), "dimension": dimension}
 
 
 func from_dict(d: Dictionary) -> void:
@@ -160,6 +161,7 @@ func from_dict(d: Dictionary) -> void:
 	lobby_panic = d["panic"]
 	levels.merge(d["levels"], true)      # rows added since the save was written keep their starting level
 	plots = (d.get("plots", {}) as Dictionary).duplicate()
+	dimension = d.get("dimension", "")
 	armory.assign((d["armory"] as Array).duplicate(true))
 	armours.assign((d.get("armours", []) as Array).duplicate(true))
 	elements.merge(d.get("elements", {}), true)

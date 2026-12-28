@@ -2137,6 +2137,7 @@ func advance_hour() -> void:
 	_company()
 	if clock.hour_of_day() == DilationClock.DAWN_HOUR:
 		_dawn(rng)
+	HomeDimension.hour(self)
 	note_openings()
 
 

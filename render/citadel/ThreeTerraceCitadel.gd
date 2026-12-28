@@ -7,28 +7,34 @@ class_name ThreeTerraceCitadel extends Node3D
 const LOW: float = 0.0
 const MID: float = 5.0
 const HIGH: float = 10.0
+## Where everything below stands in the first settlement. Another dimension moves whole wards (see apply_layout), so
+## each of these has a copy without HOME that the rest of the game reads.
+const RING_HOME: Array[Vector3] = [Vector3(0, 14, 22.0), Vector3(21, -21, 19.0), Vector3(-19, -24, 17.5)]
+const FLIGHTS_HOME: Array[Array] = [[Vector3(8.0, LOW, 0.7), Vector3(12.0, MID, -6.0)], [Vector3(5.2, MID, -13.2), Vector3(-6.6, HIGH, -16.8)]]
 ## The wards are round, and each stands on its own drum of rock: middle (x, z) and radius.
-const RING: Array[Vector3] = [Vector3(0, 14, 22.0), Vector3(21, -21, 19.0), Vector3(-19, -24, 17.5)]
+static var RING: Array[Vector3] = RING_HOME.duplicate()
 ## Two more that nobody lives in any longer. Height of the floor is the last number.
 const DEAD_RING: Array[Vector4] = [Vector4(-35, 6, 10.5, 1.5), Vector4(37, 9, 11.5, 1.0)]
 ## The way up: where each flight starts and where it ends. Lower ward to middle ward, middle ward to keep.
-const FLIGHTS: Array[Array] = [[Vector3(8.0, LOW, 0.7), Vector3(12.0, MID, -6.0)], [Vector3(5.2, MID, -13.2), Vector3(-6.6, HIGH, -16.8)]]
+static var FLIGHTS: Array[Array] = FLIGHTS_HOME.duplicate(true)
 const STAIR_WIDTH: float = 4.2
 ## The round plaza in front, where the lanterns stand.
-const LANTERN_PLAZA: Vector2 = Vector2(0, 25.6)
+const LANTERN_PLAZA_HOME: Vector2 = Vector2(0, 25.6)
+static var LANTERN_PLAZA: Vector2 = LANTERN_PLAZA_HOME
 
 ## Where the camera starts and how far it may go. Main reads these.
-const CAMERA_LIMITS: Rect2 = Rect2(-46, -44, 92, 74)
+static var CAMERA_LIMITS: Rect2 = Rect2(-46, -44, 92, 74)
 const CAMERA_NEAR: float = 13.0
 const CAMERA_FAR: float = 160.0
-const ISLAND_FOCUS: Vector3 = Vector3(-3.0, 3.0, -5.0)
-const ISLAND_DISTANCE: float = 154.0
+static var ISLAND_FOCUS: Vector3 = Vector3(-3.0, 3.0, -5.0)
+static var ISLAND_DISTANCE: float = 154.0
 ## Close enough to see every station of all three wards, for carrying somebody from one to another.
-const CARRY_FOCUS: Vector3 = Vector3(1.0, 3.0, -9.0)
-const CARRY_DISTANCE: float = 88.0
+static var CARRY_FOCUS: Vector3 = Vector3(1.0, 3.0, -9.0)
+static var CARRY_DISTANCE: float = 88.0
 ## Past this distance people are too small to touch, so a tap picks a ward instead.
 const OVERVIEW_FROM: float = 70.0
-const WARD_VIEW: Array[Vector3] = [Vector3(0, LOW, 11.5), Vector3(21, MID, -19.5), Vector3(-19, HIGH, -23.0)]
+const WARD_VIEW_HOME: Array[Vector3] = [Vector3(0, LOW, 11.5), Vector3(21, MID, -19.5), Vector3(-19, HIGH, -23.0)]
+static var WARD_VIEW: Array[Vector3] = WARD_VIEW_HOME.duplicate()
 const WARD_DISTANCE: float = 46.0
 
 ## Where each station is and how close a dropped hero must land. "dig" moves to the ruin being dug.
@@ -51,14 +57,16 @@ static var PADS: Dictionary = {
 	"arena": {"at": Vector3(-8.4, HIGH, -24.3), "radius": 3.2},
 }
 
-const RUINS: Dictionary = {
+static var RUINS: Dictionary = RUINS_HOME.duplicate()
+const RUINS_HOME: Dictionary = {
 	"stasis_crypt": Vector3(-14.6, LOW, 6.6),
 	"bloodline_altar": Vector3(6.0, LOW, 6.7),
 	"lost_forge": Vector3(8.6, MID, -17.4),
 }
 
 ## Where each piece of tradeable ground is, by the building that stands there by default.
-const GROUND: Dictionary = {"altar": Vector3(14.8, MID, -18.5), "workshop": Vector3(27.0, MID, -22.4), "arena": Vector3(-8.4, HIGH, -24.3),
+static var GROUND: Dictionary = GROUND_HOME.duplicate()
+const GROUND_HOME: Dictionary = {"altar": Vector3(14.8, MID, -18.5), "workshop": Vector3(27.0, MID, -22.4), "arena": Vector3(-8.4, HIGH, -24.3),
 	"quarters": Vector3(-29.4, HIGH, -24.7), "gifts": Vector3(-14.1, HIGH, -22.0), "tactics": Vector3(-23.7, HIGH, -21.8)}
 
 ## Buildings people enter by the door: the floor inside, and the points to pass on the way in.
@@ -110,16 +118,138 @@ var _lost_count: int = 0
 var _beds: Node3D
 var _bed_names: String = ""
 var _lamps: Array[Dictionary] = []
+var _laid: Array = ["", 0]              # dimension and seed of what stands
 
 
 func _ready() -> void:
 	if get_child_count() == 0:
-		air = CitadelAir.new()
-		add_child(air)
-		_ground = TerraceBuilder.build(self)
-		_build_light()
-		show_built({})
+		_laid = _wanted()
+		apply_layout(_laid[0], _laid[1])
+		_laid_by = get_instance_id()
+		_stand_up()
 	set_hour(_hour)
+
+
+func _exit_tree() -> void:
+	if _laid_by == get_instance_id() and dimension != "":
+		apply_layout("", 0)
+
+
+static func _wanted() -> Array:
+	var s: GameSession = null if Engine.is_editor_hint() else GameState.session
+	return ["", 0] if s == null or s.citadel.dimension == "" else [s.citadel.dimension, s.root]
+
+
+## Lays the island out for the account that is open, and builds it again if that is not what stands.
+func fit_layout() -> void:
+	var want: Array = _wanted()
+	_laid_by = get_instance_id()
+	if want == _laid:
+		apply_layout(want[0], want[1])
+		return
+	_laid = want
+	apply_layout(want[0], want[1])
+	for c: Node in get_children():
+		remove_child(c)
+		c.queue_free()
+	_made = [null, null, null]
+	_kits = [null, null, null]
+	_relics = null
+	_relic_count = 0
+	_lost = null
+	_lost_node = null
+	_lost_count = 0
+	_beds = null
+	_bed_names = ""
+	_spots = {}
+	levels = {}
+	_ruin_sites.clear()
+	_stand_up()
+	set_hour(_hour)
+
+
+func _stand_up() -> void:
+	air = CitadelAir.new()
+	add_child(air)
+	_ground = TerraceBuilder.build(self) if dimension == "" else DimensionBuilder.build(self)
+	_build_light()
+	show_built({})
+
+
+# ------------------------------------------------------------------ which layout
+
+## The dimension laid out now, "" for the first settlement, and what the seed changed inside it.
+static var dimension: String = ""
+static var variant: Dictionary = {}
+static var _offset: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]
+static var _pads_home: Dictionary = {}
+static var _rooms_home: Array[Dictionary] = []
+static var _round_home: Array[Dictionary] = []
+static var _laid_by: int = 0             # the citadel that moved things, so that it alone puts them back
+
+
+## How far the ward a point of the first settlement lies on has moved.
+static func ward_offset(home: Vector3) -> Vector3:
+	var best: int = 0
+	var top: float = INF
+	for i: int in RING_HOME.size():
+		var d: float = Vector2(home.x - RING_HOME[i].x, home.z - RING_HOME[i].y).length() / RING_HOME[i].z
+		if d < top:
+			top = d
+			best = i
+	return _offset[best]
+
+
+## Moves the wards to where this dimension has them. Everything on a ward goes with it. "" puts it all back.
+static func apply_layout(id: String, root: int) -> void:
+	if _pads_home.is_empty():
+		_pads_home = PADS.duplicate(true)
+		_rooms_home = ROOMS.duplicate(true)
+		_round_home = ROUND.duplicate(true)
+	var row: Dictionary = HomeDimension.row(id)
+	dimension = id if not row.is_empty() else ""
+	variant = HomeDimension.variant(root, dimension) if dimension != "" else {}
+	_offset.assign([Vector3.ZERO, Vector3.ZERO, Vector3.ZERO])
+	RING.assign(RING_HOME)
+	FLIGHTS.assign(FLIGHTS_HOME.duplicate(true))
+	if dimension != "":
+		for i: int in 3:
+			var middle: Vector2 = Vector2(row["rings"][i][0], row["rings"][i][1]) + (variant["nudge"][i] as Vector2)
+			_offset[i] = Vector3(middle.x - RING_HOME[i].x, 0, middle.y - RING_HOME[i].y)
+			RING[i] = Vector3(middle.x, middle.y, RING_HOME[i].z)
+		for f: int in 2:
+			for e: int in 2:
+				var at: Array = row["flights"][f][e]
+				var ward: Vector3 = RING[f + e]
+				FLIGHTS[f][e] = Vector3(ward.x + float(at[0]), [LOW, MID, HIGH][f + e], ward.y + float(at[1]))
+	for k: String in _pads_home:
+		PADS[k] = {"at": (_pads_home[k]["at"] as Vector3) + ward_offset(_pads_home[k]["at"]), "radius": _pads_home[k]["radius"]}
+	for k: String in RUINS_HOME:
+		RUINS[k] = (RUINS_HOME[k] as Vector3) + ward_offset(RUINS_HOME[k])
+	for k: String in GROUND_HOME:
+		GROUND[k] = (GROUND_HOME[k] as Vector3) + ward_offset(GROUND_HOME[k])
+	ROOMS.assign(_rooms_home.duplicate(true))
+	for room: Dictionary in ROOMS:
+		var by: Vector3 = ward_offset(room["door"][0])
+		room["rect"] = Rect2((room["rect"] as Rect2).position + Vector2(by.x, by.z), (room["rect"] as Rect2).size)
+		room["door"] = (room["door"] as Array).map(func(d: Vector3) -> Vector3: return d + by)
+	ROUND.assign(_round_home.duplicate(true))
+	for thing: Dictionary in ROUND:
+		thing["at"] += ward_offset(thing["at"])
+	LANTERN_PLAZA = LANTERN_PLAZA_HOME + Vector2(_offset[0].x, _offset[0].z)
+	for i: int in 3:
+		WARD_VIEW[i] = WARD_VIEW_HOME[i] + _offset[i]
+		EMPTY_BEDS[i] = EMPTY_BEDS_HOME[i] + _offset[i]
+	var v: Dictionary = row.get("island", {"focus": [-3, 3, -5], "distance": 154, "carry_focus": [1, 3, -9], "carry_distance": 88, "limits": [-46, -44, 92, 74]})
+	ISLAND_FOCUS = Vector3(v["focus"][0], v["focus"][1], v["focus"][2])
+	ISLAND_DISTANCE = v["distance"]
+	CARRY_FOCUS = Vector3(v["carry_focus"][0], v["carry_focus"][1], v["carry_focus"][2])
+	CARRY_DISTANCE = v["carry_distance"]
+	CAMERA_LIMITS = Rect2(v["limits"][0], v["limits"][1], v["limits"][2], v["limits"][3])
+	var m: ShaderMaterial = CitadelKit.citadel_material()
+	var wash: Array = row.get("wash", [1, 1, 1])
+	m.set_shader_parameter("wash", Vector3(wash[0], wash[1], wash[2]))
+	m.set_shader_parameter("saturation", float(row.get("saturation", 1.0)))
 
 
 # ------------------------------------------------------------------ the shape of the place
@@ -385,7 +515,8 @@ func show_lost(count: int) -> void:
 
 
 ## Where an empty bed is set out in the open on each ward, the first of a row.
-const EMPTY_BEDS: Array[Vector3] = [Vector3(-3.6, LOW, 16.0), Vector3(17.0, MID, -10.0), Vector3(-22.0, HIGH, -14.0)]
+const EMPTY_BEDS_HOME: Array[Vector3] = [Vector3(-3.6, LOW, 16.0), Vector3(17.0, MID, -10.0), Vector3(-22.0, HIGH, -14.0)]
+static var EMPTY_BEDS: Array[Vector3] = EMPTY_BEDS_HOME.duplicate()
 const MOST_EMPTY: int = 4
 
 
@@ -495,6 +626,9 @@ func _build_light() -> void:
 	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(m)
 	Quality.follow(m, "mist")
+	if dimension != "":
+		_build_below()
+		return
 	var below: PlaneMesh = PlaneMesh.new()
 	below.size = Vector2(900, 760)
 	_lattice = ShaderMaterial.new()
@@ -503,6 +637,22 @@ func _build_light() -> void:
 	var g: MeshInstance3D = MeshInstance3D.new()
 	g.mesh = below
 	g.position = Vector3(0, -40.0, -140)
+	g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(g)
+
+
+## What lies under a dimension that is not the first: water just under the wards, or burnt ground a long way down.
+func _build_below() -> void:
+	var row: Dictionary = HomeDimension.row(dimension)["below"]
+	var plane: PlaneMesh = PlaneMesh.new()
+	plane.size = Vector2(900, 760)
+	_lattice = ShaderMaterial.new()
+	_lattice.shader = preload("res://render/shaders/citadel_below.gdshader")
+	_lattice.set_shader_parameter("mode", int(row["mode"]))
+	plane.material = _lattice
+	var g: MeshInstance3D = MeshInstance3D.new()
+	g.mesh = plane
+	g.position = Vector3(0, -3.0 if int(row["mode"]) == 0 else -30.0, -100)
 	g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(g)
 
@@ -567,7 +717,8 @@ func set_hour(hour: float) -> void:
 	var bright: float = smoothstep(0.02, 0.45, day)
 	var gold: float = smoothstep(0.0, 0.10, day) * (1.0 - smoothstep(0.36, 0.80, day))      # the low sun
 	night = 1.0 - smoothstep(0.02, 0.38, day)
-	var tint: Array = DAY_SKY[sky]
+	var row: Dictionary = HomeDimension.row(dimension)
+	var tint: Array = DAY_SKY[sky] if dimension == "" else row["skies"][variant["sky"]]
 	var moon: Color = Color("8aa6e8")
 	if day > 0.0:
 		sun.rotation_degrees = Vector3(-lerpf(22.0, 56.0, smoothstep(0.0, 0.8, day)), lerpf(lerpf(-84.0, -52.0, clampf(up * 2.0, 0.0, 1.0)), lerpf(52.0, 84.0, clampf(up * 2.0 - 1.0, 0.0, 1.0)), smoothstep(0.40, 0.60, up)), 0.0)
@@ -581,14 +732,25 @@ func set_hour(hour: float) -> void:
 	env.background_color = back
 	env.fog_light_color = back
 	sun_tint = Color(0.50, 0.58, 0.92).lerp(Color.WHITE, bright).lerp(Color(1.08, 0.90, 0.78), gold * 0.7)
-	# The lattice belongs to the client, not to the weather: it takes a little of the hour and stays blue
-	var cell: Color = Color("0a2036").lerp(Color("2a6f92"), bright).lerp(Color("4a5480"), gold * 0.7)
-	_lattice.set_shader_parameter("deep", cell.lerp(back, 0.06))
-	_lattice.set_shader_parameter("line", Color("43c4e2").lerp(Color("a5f3f7"), bright).lerp(Color("ffd9ae"), gold * 0.55))
-	_lattice.set_shader_parameter("haze", cell.lerp(back, 0.55))
-	_lattice.set_shader_parameter("power", lerpf(0.8, 0.95, bright))
-	_mist.set_shader_parameter("mist", cell.lerp(back, 0.5).lightened(0.15 * bright))
-	_mist.set_shader_parameter("amount", 0.26)
+	if dimension == "":
+		# The lattice belongs to the client, not to the weather: it takes a little of the hour and stays blue
+		var cell: Color = Color("0a2036").lerp(Color("2a6f92"), bright).lerp(Color("4a5480"), gold * 0.7)
+		_lattice.set_shader_parameter("deep", cell.lerp(back, 0.06))
+		_lattice.set_shader_parameter("line", Color("43c4e2").lerp(Color("a5f3f7"), bright).lerp(Color("ffd9ae"), gold * 0.55))
+		_lattice.set_shader_parameter("haze", cell.lerp(back, 0.55))
+		_lattice.set_shader_parameter("power", lerpf(0.8, 0.95, bright))
+		_mist.set_shader_parameter("mist", cell.lerp(back, 0.5).lightened(0.15 * bright))
+		_mist.set_shader_parameter("amount", 0.26)
+	else:
+		var under: Dictionary = row["below"]
+		var dim: float = lerpf(0.45 if int(under["mode"]) == 1 else 0.9, 1.0, bright)
+		if int(under["mode"]) == 0:        # no fire underneath, and a black deck on black water cannot be read
+			env.ambient_light_energy += 0.45 * night
+		for part: String in ["deep", "haze"]:
+			_lattice.set_shader_parameter(part, (Color(under[part]) * dim).lerp(back, 0.18 if part == "deep" else 0.6))
+		_lattice.set_shader_parameter("line", Color(under["line"]) * (dim if int(under["mode"]) == 0 else lerpf(1.0, 0.8, bright)))
+		_mist.set_shader_parameter("mist", back.lightened(0.12 * bright))
+		_mist.set_shader_parameter("amount", 0.20)
 	CitadelKit.citadel_material().set_shader_parameter("night", night)
 	air.set_light(night, sun_tint * lerpf(0.42, 1.0, bright))
 	_send_lamps()

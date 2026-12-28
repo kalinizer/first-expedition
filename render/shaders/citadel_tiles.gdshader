@@ -16,6 +16,9 @@ uniform int lamp_count = 0;
 uniform float night : hint_range(0.0, 1.0) = 0.0;
 uniform vec4 cut[8];                         // xyz of people who may be hidden, w = 1 when in use
 uniform vec3 eye = vec3(0.0, 40.0, 40.0);
+// What the dimension's weather has done to every stone and plank. Flames, runes and lit windows keep their colour.
+uniform vec3 wash = vec3(1.0);
+uniform float saturation = 1.0;
 
 varying flat float tile;
 varying vec3 lit;
@@ -74,6 +77,9 @@ void fragment() {
 				}
 			}
 		}
+	}
+	if (glow < 0.05) {
+		c = mix(vec3(dot(c, vec3(0.3, 0.55, 0.15))), c, saturation) * wash;
 	}
 	ALBEDO = c * COLOR.g;
 	ROUGHNESS = 1.0;

@@ -117,6 +117,7 @@ func _open_citadel_world() -> void:
 
 func _enter_base() -> void:
 	_open_citadel_world()
+	citadel.fit_layout()           # before anything reads where the wards are
 	crowd.visible = true
 	crowd.settle()
 	camera.limits = ThreeTerraceCitadel.CAMERA_LIMITS

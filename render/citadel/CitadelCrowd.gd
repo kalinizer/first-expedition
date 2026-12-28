@@ -154,7 +154,7 @@ static func moved(table: Dictionary, wish: String) -> Array:
 		var by: Vector3 = ThreeTerraceCitadel.shift(str(BELONGS.get(wish, "")))
 		if table == KEEP_SPOTS and at.x < -24.0:              # the seats and the doorstep of the Quarters
 			by = ThreeTerraceCitadel.shift("quarters")
-		out.append([at + by, s[1], s[2]])
+		out.append([at + by + ThreeTerraceCitadel.ward_offset(at), s[1], s[2]])
 	return out
 
 
@@ -167,7 +167,7 @@ func _places(h: HeroData, wish: String) -> Array:
 	if wish == "Dig":
 		var c: Vector3 = ThreeTerraceCitadel.PADS["dig"]["at"]
 		if c.y < -1.0:
-			return SPOTS["Lounge"]
+			return moved(SPOTS, "Lounge")
 		for s: Array in SPOTS["Dig"]:
 			out.append([c + (s[0] as Vector3), s[1], s[2]])
 		return out
@@ -185,7 +185,8 @@ func _spot_for(h: HeroData, wish: String) -> Array:
 			return s
 	# No place left: stand about in the courtyard
 	var n: int = absi(hash(h.hero_id))
-	return [Vector3(-8.0 + (n % 13) * 1.35, LOW, 8.6 + (n / 13 % 5) * 1.25), Vector2(1.0 if n % 2 == 0 else -1.0, 0.6), "sleep_rough" if wish == "Sleep" else "stand"]
+	var home: Vector3 = Vector3(-8.0 + (n % 13) * 1.35, LOW, 8.6 + (n / 13 % 5) * 1.25)
+	return [home + ThreeTerraceCitadel.ward_offset(home), Vector2(1.0 if n % 2 == 0 else -1.0, 0.6), "sleep_rough" if wish == "Sleep" else "stand"]
 
 
 # ------------------------------------------------------------------ every frame
@@ -208,7 +209,7 @@ func _process(delta: float) -> void:
 				actors.erase(h.hero_id)
 				continue
 			if not actors.has(h.hero_id):
-				actors[h.hero_id] = _actor(Vector3(0, LOW, 11))
+				actors[h.hero_id] = _actor(Vector3(0, LOW, 11) + ThreeTerraceCitadel.ward_offset(Vector3(0, LOW, 11)))
 				actors[h.hero_id]["snap"] = true
 			_step(h, actors[h.hero_id], delta)
 		_feuds_in -= delta

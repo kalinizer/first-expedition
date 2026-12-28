@@ -1,0 +1,74 @@
+class_name HomeDimension extends RefCounted
+## Which dimension an account's settlement floats in: its layout and look, and one rule. The id is kept in
+## CitadelState.dimension. "" is the first settlement, which every save from before this keeps and which has no rule.
+## Everything that varies inside a dimension comes from the seed and is never saved.
+
+
+static func row(id: String) -> Dictionary:
+	return Tables.table("dimensions").get(id, {}) if not id.begins_with("_") else {}
+
+
+static func ids() -> Array:
+	return Tables.table("dimensions").keys().filter(func(k: String) -> bool: return not k.begins_with("_"))
+
+
+static func roll(root: int) -> String:
+	return DeterministicStream.derive(root, "DIMENSION").pick(ids())
+
+
+## For a new account, once. Loading never calls this.
+static func begin(s: GameSession) -> void:
+	s.citadel.dimension = roll(s.root)
+	s.say("%s. %s" % [row(s.citadel.dimension)["name"], row(s.citadel.dimension)["begin"]])
+
+
+## The small differences inside one dimension: {nudge: per ward, sky, lamp, landmark, scatter}
+static func variant(root: int, id: String) -> Dictionary:
+	var rng: DeterministicStream = DeterministicStream.derive(root, "DIMENSION", 1)
+	var nudge: Array[Vector2] = []
+	for i: int in 3:
+		nudge.append(Vector2(rng.range_f(-1.2, 1.2), rng.range_f(-1.2, 1.2)))
+	return {"nudge": nudge, "sky": rng.range_i(0, (row(id)["skies"] as Array).size() - 1),
+		"lamp": rng.range_i(0, (row(id)["lamps"] as Array).size() - 1), "landmark": rng.range_i(0, 1), "scatter": rng.next_u64()}
+
+
+## The rule of the place, after an hour has passed.
+static func hour(s: GameSession) -> void:
+	match s.citadel.dimension:
+		"stillwater":
+			if s.clock.hour_of_day() == int(Tables.table("bonds")["company"]["supper_hour"]):
+				_vigil(s)
+		"cinder":
+			if s.clock.hour_of_day() == DilationClock.DAWN_HOUR:
+				_morning(s)
+
+
+## Those still grieving for the same person sit together, and that is time spent.
+static func _vigil(s: GameSession) -> void:
+	var by_lost: Dictionary = {}
+	for h: HeroData in s.heroes:
+		if int(s.mourning.get(h.hero_id, 0)) > 0 and s.grief_for.has(h.hero_id) and not (s.raid != null and s.raid_squad.has(h.hero_id)):
+			by_lost.get_or_add(s.grief_for[h.hero_id]["id"], []).append(h)
+	var r: Dictionary = row("stillwater")
+	for lost: String in by_lost:
+		var people: Array = by_lost[lost]
+		var told: bool = false
+		for i: int in people.size():
+			for j: int in range(i + 1, people.size()):
+				var a: HeroData = people[i]
+				var b: HeroData = people[j]
+				if s.bonds.feuding(a.hero_id, b.hero_id):
+					continue
+				if not told:
+					told = true
+					s.say(str(r["vigil"]).format({"a": a.given_name(), "b": b.given_name(), "who": s.grief_for[a.hero_id]["name"]}), "bond")
+				s.bonds.spend_time(a, b, float(r["vigil_hours"]) / (people.size() - 1))
+
+
+## By the first dawn after somebody arrives, their taste and their trait are known.
+static func _morning(s: GameSession) -> void:
+	for h: HeroData in s.heroes:
+		if h.arrived_day < s.clock.day() and not (h.taste_known and h.trait_known) and not (s.raid != null and s.raid_squad.has(h.hero_id)):
+			h.taste_known = true
+			h.trait_known = true
+			s.say(str(row("cinder")["morning"]).format({"name": h.given_name()}))

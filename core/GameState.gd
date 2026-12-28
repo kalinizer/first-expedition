@@ -24,6 +24,7 @@ func save_status() -> int:
 func new_account(seed_value: int, difficulty: String) -> void:
 	SeedManager.set_root(seed_value)
 	session = GameSession.create(seed_value, difficulty)
+	HomeDimension.begin(session)
 	session.clock.last_seen_unix = Time.get_unix_time_from_system()
 	commit()
 

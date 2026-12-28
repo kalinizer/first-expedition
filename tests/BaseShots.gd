@@ -7,7 +7,7 @@ extends SceneTree
 const JOBS: Array[String] = ["Train", "Train", "Craft", "Cook", "Talk", "Talk", "Rest", "Eat", "Eat", "Dig", "Spar", "Spar", "Build", "Study", "Compose",
 	"Heal", "Mourn", "Petition", "Brood", "Duel", "Duel", "Train", "Eat", "Craft", "Rest", "Cook", "Rest", "Talk", "Talk", "Heal", "Mourn", "Study", "Build", "Rest",
 	"Dig", "Eat", "Eat", "Rest", "Brood", "Petition"]
-const VIEW: Dictionary = {"island": [ThreeTerraceCitadel.ISLAND_FOCUS, ThreeTerraceCitadel.ISLAND_DISTANCE], "carry": [ThreeTerraceCitadel.CARRY_FOCUS, ThreeTerraceCitadel.CARRY_DISTANCE], "rim": [Vector3(0, 0, 24.0), 28.0],
+var VIEW: Dictionary = {"island": [ThreeTerraceCitadel.ISLAND_FOCUS, ThreeTerraceCitadel.ISLAND_DISTANCE], "carry": [ThreeTerraceCitadel.CARRY_FOCUS, ThreeTerraceCitadel.CARRY_DISTANCE], "rim": [Vector3(0, 0, 24.0), 28.0],
 	"1": [Vector3(0, 0, 11.5), 46.0], "2": [Vector3(21, 5, -19.5), 46.0], "3": [Vector3(-19, 10, -23.0), 46.0],
 	"1l": [Vector3(-9, 0, 10.0), 20.0], "1r": [Vector3(9.5, 0, 10.0), 20.0], "2l": [Vector3(12, 5, -20.8), 20.0], "2r": [Vector3(30, 5, -20.8), 20.0],
 	"3l": [Vector3(-27, 10, -23.0), 20.0], "3r": [Vector3(-11, 10, -23.0), 20.0]}
