@@ -221,7 +221,7 @@ STYLES = {"spiky": (spiky, spiky_front, "sharp", False), "long": (long_, long_fr
 
 def head(kind):
     def draw(c, p, back):
-        behind, front, eyes, girl = STYLES[kind]
+        behind, front, eyes, girl = STYLES.get(kind) or STYLES["long" if kind in ("pony", "bun", "braid", "bob") else "spiky"]
         h = AHead(c, p, back, eyes, girl)
         behind(h)
         if not back:

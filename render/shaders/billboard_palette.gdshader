@@ -9,8 +9,7 @@ render_mode cull_disabled, specular_disabled, shadows_disabled;
 uniform sampler2D sprite_atlas : filter_nearest, repeat_disable;
 uniform sampler2D palette_lut : source_color, filter_nearest, repeat_disable;
 uniform sampler2D frame_table : filter_nearest, repeat_disable;
-uniform vec2 cell_foot = vec2(80.0, 6.0);
-uniform float pixels_per_meter = 28.0;
+uniform vec2 cell_foot = vec2(160.0, 12.0);
 uniform float palette_rows = 64.0;
 uniform float backward_tilt_rad = 0.0;
 // An upright sprite seen from 50 degrees up is squashed to cos(50) = 64% of its height.
@@ -23,6 +22,7 @@ uniform float relief : hint_range(0.0, 1.5) = 0.75;      // how much the painted
 varying flat vec3 view_right;
 varying flat vec3 view_up;
 varying flat vec3 view_front;
+varying flat float line_wide;
 
 void vertex() {
 	vec3 to_cam = normalize(vec3(INV_VIEW_MATRIX[2].x, 0.0, INV_VIEW_MATRIX[2].z));
@@ -31,8 +31,9 @@ void vertex() {
 	bool outline = INSTANCE_CUSTOM.w > 50.0;
 	vec4 box;
 	vec2 tex;
-	vec2 at = place_corner(frame_table, INSTANCE_CUSTOM, COLOR, UV, cell_foot, pixels_per_meter, outline ? 1.0 : 0.0, box, tex);
+	vec2 at = place_corner(frame_table, INSTANCE_CUSTOM, COLOR, UV, cell_foot, outline ? 1.0 : 0.0, box, tex);
 	rect = box;
+	line_wide = max(1.0, floor(texelFetch(frame_table, ivec2(int(INSTANCE_CUSTOM.y + 0.5), int(INSTANCE_CUSTOM.x + 0.5)), 0).w / REFERENCE + 0.5));
 	texel = tex;
 	mods = COLOR;
 	pick = vec2(INSTANCE_CUSTOM.z, outline ? 1.0 : 0.0);
@@ -46,8 +47,11 @@ void vertex() {
 
 void fragment() {
 	if (pick.y > 0.5) {
-		float near = fetch(sprite_atlas, texel).a + fetch(sprite_atlas, texel + vec2(1.0, 0.0)).a + fetch(sprite_atlas, texel - vec2(1.0, 0.0)).a
-			+ fetch(sprite_atlas, texel + vec2(0.0, 1.0)).a + fetch(sprite_atlas, texel - vec2(0.0, 1.0)).a;
+		float near = fetch(sprite_atlas, texel).a;
+		for (int i = 0; i < 8; i++) {
+			float turn = float(i) * 0.7853982;
+			near += fetch(sprite_atlas, texel + vec2(cos(turn), sin(turn)) * line_wide).a;
+		}
 		if (near < 0.5) {
 			discard;
 		}
@@ -63,8 +67,8 @@ void fragment() {
 		vec4 m = fetch(sprite_atlas, texel);
 		vec3 c;
 		vec2 wide = fwidth(texel);
-		if (max(wide.x, wide.y) > 1.25) {
-			// Smaller than one screen pixel per sprite pixel: average four, or faces turn to grit
+		if (max(wide.x, wide.y) > 0.6) {
+			// Not clearly larger than a screen pixel: average four, or thin lines drop out and faces turn to grit
 			c = vec3(0.0);
 			float n = 0.0;
 			vec4 keep = m;

@@ -6,7 +6,8 @@ or right and away from it (back). Their right hand, the main hand, is the near o
 import math
 
 STATES = [("idle", 6), ("walk", 8), ("attack", 7), ("weapon_swing", 7), ("block", 3), ("hit", 3), ("death", 7),
-          ("shoot", 7), ("cast", 7), ("chop", 7)]
+          ("shoot", 7), ("cast", 7), ("chop", 7), ("panic", 4), ("rest", 2), ("mood", 5)]
+MOODS = ("glad", "worried", "angry", "tired", "shocked")           # the five frames of "mood": one look each, standing still
 FPV = sum(n for _, n in STATES)
 FOOT = 60
 CX = 32
@@ -14,7 +15,7 @@ CX = 32
 
 def rest():
     return dict(bob=0, lean=0.0, hx=0, hy=0, mh=(23.0, 43.5), oh=(39.0, 45.4), wa=-112.0, nf=(28.0, 0.0), ff=(35.6, 0.0),
-                blink=False, mouth=0, sway=0.0, rot=0.0, shift=(0, 0), smear=None, glow=0.0, pull=0.0, nock=False, hip=0, two=False)
+                blink=False, mouth=0, look="", sway=0.0, rot=0.0, shift=(0, 0), smear=None, glow=0.0, pull=0.0, nock=False, hip=0, two=False)
 
 
 def table(f, **rows):
@@ -79,6 +80,16 @@ def pose(state, f):
         p.update(table(f, lean=[-3.4, -4.2, -1.8], bob=[0, 1, 1], hx=[-1, -2, 0], hy=[0, 1, 0], mh=[(20, 40), (18.5, 38), (21, 42)],
                        oh=[(39, 38), (38, 36), (40, 40)], wa=[-128, -140, -120], sway=[1.6, 2.4, 0.8], mouth=[2, 2, 1]))
         p.update(blink=True, nf=(25.5, 0), ff=(36.5, 1.0 if f == 1 else 0))
+    elif state == "panic":                       # running with the arms thrown up and the head turned back
+        a = 2 * math.pi * f / 4
+        c, s = math.cos(a + 0.4), math.sin(a + 0.4)
+        p.update(bob=[1, 0, 1, 0][f], lean=2.6, nf=(31 + 7.5 * c, max(0.0, -s) * 4.6), ff=(32.6 - 7.5 * c, max(0.0, s) * 4.6),
+                 mh=[(20, 30), (22, 27), (20.5, 30), (23, 28)][f], oh=[(45, 28), (43, 31), (45, 28.5), (42.5, 30)][f], wa=-118 - 10 * (f % 2),
+                 sway=-2.4 - 0.8 * s, hx=0, mouth=2, look="shocked")
+    elif state == "rest":                        # sitting on the ground, knees up
+        p.update(bob=9 + (f % 2) * 0.5, lean=-1.0, nf=(39.5, 0.0), ff=(43.5, 0.0), mh=(33.5, 49.0), oh=(41.0, 48.5), sway=0.3 * f, look="calm", wa=-70)
+    elif state == "mood":
+        p["look"] = MOODS[f]
     elif state == "death":
         d = math.radians
         p.update(table(f, lean=[-3.2, -1, 1.5, 0, 0, 0, 0], bob=[1, 4, 8, 4, 1, 1, 1], hx=[-1, 1, 2, 0, 0, 0, 0], hy=[0, 1, 2, 0, 0, 0, 0],

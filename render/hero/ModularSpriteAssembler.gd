@@ -5,12 +5,14 @@ class_name ModularSpriteAssembler extends Node3D
 ##
 ## A second MultiMesh holds the silhouettes of people who asked for opts.xray. It costs one more draw call, and none when nobody asked.
 
-const PIXELS_PER_METER: float = 28.0
+const PIXELS_PER_METER: float = 28.0      # of the first sheets, and what a portrait's zoom counts in. Each sheet's own number is "ppm" in its JSON.
 const CAPACITY: int = 640
 const PALETTE_ROWS: int = 64
 const FPS: Dictionary = {"idle": 5.0, "walk": 11.0, "attack": 12.0, "weapon_swing": 12.0, "block": 9.0, "hit": 9.0, "death": 10.0,
-	"shoot": 12.0, "cast": 12.0, "chop": 12.0}
-const LOOPS: Array[String] = ["idle", "walk"]
+	"shoot": 12.0, "cast": 12.0, "chop": 12.0, "panic": 9.0, "rest": 0.8, "mood": 1.0}
+const LOOPS: Array[String] = ["idle", "walk", "panic", "rest"]
+## The frames of the state "mood". opts.mood puts that face on somebody who stands still.
+const MOODS: Array[String] = ["glad", "worried", "angry", "tired", "shocked"]
 ## Two of the seven states look different depending on what is in the hand.
 const BY_WEAPON: Dictionary = {
 	"attack": {"main_bow": "shoot", "main_staff": "cast", "main_crook": "shoot"},
@@ -57,7 +59,6 @@ func _dress(shader: Shader) -> ShaderMaterial:
 	m.set_shader_parameter("sprite_atlas", load("res://assets/%s.png" % sheet))
 	m.set_shader_parameter("frame_table", frame_table(sheet))
 	m.set_shader_parameter("cell_foot", Vector2(meta["cell"], meta["foot"]))
-	m.set_shader_parameter("pixels_per_meter", PIXELS_PER_METER)
 	return m
 
 
@@ -94,6 +95,7 @@ static func frame_rect(sheet_info: Dictionary, part: String, frame: int) -> Dict
 
 
 ## The same numbers as a small texture, one row per part, so the vertex shader can trim its quad.
+## Fourth number: pixels per metre.
 static func frame_table(sheet_name: String) -> ImageTexture:
 	if not _tables.has(sheet_name):
 		var info: Dictionary = sheet_meta(sheet_name)
@@ -105,6 +107,7 @@ static func frame_table(sheet_name: String) -> ImageTexture:
 			data[i * 4] = float(r[i * 6]) + float(r[i * 6 + 1]) * 2048.0
 			data[i * 4 + 1] = float(r[i * 6 + 2]) + float(r[i * 6 + 3]) * 256.0
 			data[i * 4 + 2] = float(r[i * 6 + 4]) + float(r[i * 6 + 5]) * 256.0
+			data[i * 4 + 3] = float(info.get("ppm", PIXELS_PER_METER))
 		_tables[sheet_name] = ImageTexture.create_from_image(
 			Image.create_from_data(wide, r.size() / 6 / wide, false, Image.FORMAT_RGBAF, data.to_byte_array()))
 	return _tables[sheet_name]
@@ -146,6 +149,7 @@ func begin() -> void:
 
 ## face: direction on the ground; toward +y (the camera) shows the front.
 ## opts, all optional:
+##   mood: String     one of MOODS, for somebody who stands still
 ##   outline: Color   a one pixel line around the whole figure
 ##   xray: Color      (or true for cyan) shows as a flat shape through anyone standing in front
 ##   tint: Color      multiplies the art, for frost, poison or a corpse
@@ -159,6 +163,10 @@ func add(layers: Array[String], palette_row: int, at: Vector3, state: String, t:
 	var tint: Color = opts.get("tint", Color.WHITE)
 	var packed: int = roundi(clampf(tint.r, 0, 1) * 7.0) + roundi(clampf(tint.g, 0, 1) * 7.0) * 8 + roundi(clampf(tint.b, 0, 1) * 7.0) * 64
 	var body: Color = Color(flash, mirrored + 2.0 * packed, clampf(fade, 0.0, 0.99) * 7.0 + 8.0 * roundi(clampf(float(opts.get("light", 1.0)), 0.0, 3.0) * 8.0), glow)
+	var mood: int = MOODS.find(str(opts.get("mood", "")))
+	var face_frame: int = frame
+	if mood >= 0 and state == "idle" and frame % int(meta["frames_per_view"]) != 4:      # the fifth idle frame is the blink
+		face_frame = int(meta["states"]["mood"][0]) + mood + (int(meta["frames_per_view"]) if back else 0)
 	var ring: Variant = opts.get("outline")
 	var seen_through: Variant = opts.get("xray")
 	for layer: String in layers:
@@ -166,22 +174,23 @@ func add(layers: Array[String], palette_row: int, at: Vector3, state: String, t:
 			continue
 		var part: float = float(meta["variants"][layer])
 		var order: float = order_of(layer, back)
+		var shot: int = face_frame if layer.begins_with("head_") or layer.begins_with("mark_") else frame
 		_mesh.set_instance_transform(_used, where)
 		_mesh.set_instance_color(_used, body)
-		_mesh.set_instance_custom_data(_used, Color(part, frame, palette_row, order))
+		_mesh.set_instance_custom_data(_used, Color(part, shot, palette_row, order))
 		_used += 1
 		if ring is Color and fade < 0.5:
 			var c: Color = (ring as Color).srgb_to_linear()
 			_mesh.set_instance_transform(_used, where)
 			_mesh.set_instance_color(_used, Color(c.r, c.g, c.b, mirrored))
-			_mesh.set_instance_custom_data(_used, Color(part, frame, palette_row, 94.0))
+			_mesh.set_instance_custom_data(_used, Color(part, shot, palette_row, 94.0))
 			_used += 1
 		if seen_through is Color or (seen_through is bool and seen_through):
 			var x: Color = (seen_through as Color if seen_through is Color else Color("38bdf8")).srgb_to_linear()
 			if _hidden < CAPACITY:
 				_xray.set_instance_transform(_hidden, where)
 				_xray.set_instance_color(_hidden, Color(x.r, x.g, x.b, mirrored))
-				_xray.set_instance_custom_data(_hidden, Color(part, frame, palette_row, 100.0))
+				_xray.set_instance_custom_data(_hidden, Color(part, shot, palette_row, 100.0))
 				_hidden += 1
 
 
@@ -208,7 +217,7 @@ static func hero_layers(visual: Dictionary, star: int, awake: bool, broken: bool
 	if awake and star >= 2:
 		out.append("aura_rune_high" if star >= 5 else "aura_rune")
 	out.append(visual["head"])
-	var mark: String = visual.get("mark", MARKS[posmod(hash("%s%s%s%s%s" % [visual["head"], visual["skin"], visual["hair"], visual["cloth"], visual["main"]]), MARKS.size())])
+	var mark: String = visual.get("mark", MARKS[Palettes.trait_of(visual, "mark", MARKS.size())])
 	if mark != "" and visual["head"] != "head_helm":
 		out.append(mark)
 	if visual["off"] != "":

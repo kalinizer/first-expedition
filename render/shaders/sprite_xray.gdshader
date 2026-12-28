@@ -7,8 +7,7 @@ stencil_mode read, write, compare_not_equal, 7;
 
 uniform sampler2D sprite_atlas : filter_nearest, repeat_disable;
 uniform sampler2D frame_table : filter_nearest, repeat_disable;
-uniform vec2 cell_foot = vec2(80.0, 6.0);
-uniform float pixels_per_meter = 28.0;
+uniform vec2 cell_foot = vec2(160.0, 12.0);
 uniform float height_stretch = 1.0;
 uniform float strength = 0.62;
 uniform float reach = 0.30;       // metres toward the camera, so nobody is hidden by their own sword
@@ -20,7 +19,7 @@ void vertex() {
 	vec3 right = normalize(cross(vec3(0.0, 1.0, 0.0), to_cam));
 	vec4 box;
 	vec2 tex;
-	vec2 at = place_corner(frame_table, INSTANCE_CUSTOM, COLOR, UV, cell_foot, pixels_per_meter, 0.0, box, tex);
+	vec2 at = place_corner(frame_table, INSTANCE_CUSTOM, COLOR, UV, cell_foot, 0.0, box, tex);
 	rect = box;
 	texel = tex;
 	mods = COLOR;

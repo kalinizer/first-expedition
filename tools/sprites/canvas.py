@@ -194,19 +194,15 @@ class Canvas:
         s = self.slot
         o = s >= 0
         n = self.n
-        dark = {1: (1, 1), 2: (1, 1), 3: (1, 1), 4: (4, 1), 5: (4, 1), 6: (4, 1)}
-        new = []
-        for y, x in zip(*np.nonzero(~o & self._grow(o))):
-            col = (0, 8)
-            for dy, dx in ((1, 0), (0, 1), (0, -1), (-1, 0)):     # the pixel under or right of it is the lit side
-                yy, xx = y + dy, x + dx
-                if 0 <= yy < n and 0 <= xx < n and o[yy, xx]:
-                    if (dy, dx) in ((1, 0), (0, 1)):
-                        col = dark.get(int(s[yy, xx]), (0, 8))
-                    break
-            new.append((y, x, col))
-        for y, x, (a, b) in new:
-            self.slot[y, x], self.shade[y, x] = a, b
+        ring = ~o & self._grow(o)
+        pad = np.pad(s, 1, constant_values=-1)
+        below, right = pad[2:, 1:-1], pad[1:-1, 2:]          # the pixel under or right of the line is the lit side
+        side = np.where(below >= 0, below, right)
+        tone = np.zeros((n, n), np.int8), np.full((n, n), 8, np.int8)
+        for at, slot in ((1, 1), (2, 1), (3, 1), (4, 4), (5, 4), (6, 4)):
+            m = side == at
+            tone[0][m], tone[1][m] = slot, 1
+        s[ring], self.shade[ring] = tone[0][ring], tone[1][ring]
 
     @staticmethod
     def _grow(o):
@@ -216,14 +212,23 @@ class Canvas:
 
     def normals(self, reach=5):
         """Puffs every shape up from its edges, as Laigter does, and reads the slope."""
-        o = self.slot >= 0
-        n = self.n
-        height = np.zeros((n, n))
-        p = np.pad(self.part, 1, constant_values=-1)
+        full = np.full((self.n, self.n), 119, np.uint8)
+        on = self.slot >= 0
+        if not on.any():
+            return full
+        ys, xs = np.nonzero(on.any(1))[0], np.nonzero(on.any(0))[0]
+        box = (slice(max(ys[0] - 2, 0), ys[-1] + 3), slice(max(xs[0] - 2, 0), xs[-1] + 3))
+        full[box] = self._slopes(on[box], self.part[box], reach)
+        return full
+
+    def _slopes(self, o, part, reach):
+        n, w = o.shape
+        height = np.zeros((n, w))
+        p = np.pad(part, 1, constant_values=-1)
         q = np.pad(o, 1)
         inner = o.copy()
-        for sl in ((slice(0, n), slice(1, n + 1)), (slice(2, n + 2), slice(1, n + 1)), (slice(1, n + 1), slice(0, n)), (slice(1, n + 1), slice(2, n + 2))):
-            inner &= q[sl] & (p[sl] == self.part)
+        for sl in ((slice(0, n), slice(1, w + 1)), (slice(2, n + 2), slice(1, w + 1)), (slice(1, n + 1), slice(0, w)), (slice(1, n + 1), slice(2, w + 2))):
+            inner &= q[sl] & (p[sl] == part)
         whole = o.copy()
         for k in range(reach):
             height += whole * 1.0 + inner * 0.8
