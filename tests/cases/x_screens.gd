@@ -31,6 +31,7 @@ func run() -> void:
 	await _fight(main, g)
 	main.queue_free()
 	await _wait()
+	await _resumed(g)
 	g.paused = false
 	g.session = null
 	IronmanSerializer.erase(g.slot)
@@ -130,6 +131,24 @@ func _back(main: Node) -> void:
 	main.notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
 	await _wait()
 	check(main.screen == null and not ProjectSettings.get_setting("application/config/quit_on_go_back"), "Back closes the page in front and not the game")
+
+
+## Closed during a fight and opened again: Continue goes back into the fight, and only the fight.
+func _resumed(g: Node) -> void:
+	g.new_account(4, "Standard")
+	for i: int in 5:
+		g.summon("normal")
+	calm(g.session)
+	g.start_expedition(1, ids(g.session), g.session.heroes[0].hero_id)
+	g.session = null
+	var main: Node = (load("res://Main.tscn") as PackedScene).instantiate()
+	suite.root.add_child(main)
+	await _wait()
+	_press(main, "Continue")
+	await _wait()
+	check(main.arena != null and main.citadel == null and main.crowd == null, "a fight taken up again does not have the settlement standing in it")
+	main.queue_free()
+	await _wait()
 
 
 ## Back closes what is on top: a setting over the title, the war table over the doors.

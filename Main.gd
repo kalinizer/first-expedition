@@ -100,6 +100,7 @@ func _show_title() -> void:
 		t.queue_free()
 		screen = null
 		if GameState.session.raid != null:
+			_leave_base()          # the title stands in front of the settlement, and the fight must not
 			_enter_tower()
 		else:
 			_enter_base())
