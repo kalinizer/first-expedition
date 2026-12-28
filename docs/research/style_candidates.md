@@ -41,3 +41,14 @@ One review says that Pick Me Up shows its game mechanics in a plainer, more diag
 ## Not proven
 The pictures are mock screens over real game scenes. Fonts are stand-ins that cannot ship. Fight mocks leave out names over heads, the command meter and the shop drop.
 Scene treatments were made in Python; 2, 3 and 4 need an outline filter on the phone, not measured. Portraits at this size need a new atlas and a smooth-edge palette shader.
+
+## Second round: mixes (29 December 2026)
+| Mix | Portraits | World | Interface | The dead |
+|---|---|---|---|---|
+| A | 1 | 5, darker | 1, with 4's room labels while assigning | 2 |
+| B | 1 | 5, darker | 2 | 2 |
+| C | 3 | 3 lifted with 1 | 3 | 2 |
+| D | 1 | 5, darker | 4 | 4 |
+| E | 5 | 5, darker | 1 | 2 |
+
+Recommended: A. The world is a colour grade in A, B, D and E; only C still needs the outline filter.
