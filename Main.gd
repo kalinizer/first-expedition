@@ -565,7 +565,7 @@ func _on_tap(at: Vector2) -> void:
 			"workshop", "altar", "arena", "quarters", "gifts":
 				if GameState.session.citadel.built(_pad_at(at)):
 					open_room(_pad_at(at))
-				elif Onboarding.revealed(GameState.session, _pad_at(at)):
+				elif Onboarding.revealed(GameState.session, _pad_at(at)) or Onboarding.been_up(GameState.session):
 					_open_build(_pad_at(at))
 			"dig":
 				if Onboarding.revealed(GameState.session, "dig"):

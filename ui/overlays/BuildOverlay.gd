@@ -78,7 +78,7 @@ func _buildings() -> void:
 	var later: int = 0
 	for id: String in ORDER:
 		var row: Dictionary = CitadelState.rows()[id]
-		if not Onboarding.revealed(s, id):
+		if not Onboarding.revealed(s, id) and not (int(row["build_cost"]) > 0 and Onboarding.been_up(s)):
 			later += 1
 			continue
 		if int(row["terrace"]) != terrace:
@@ -103,7 +103,9 @@ func _building_row(s: GameSession, id: String, row: Dictionary) -> Button:
 	var cost: int = s.build_cost(id)
 	var up: bool = s.citadel.built(id)
 	var under: Control = UiKit.label("Always open", 13, UiKit.FAINT)
-	if not up:
+	if not up and s.build_lock(id) != "":
+		under = UiKit.label("Locked", 13, UiKit.FAINT)
+	elif not up:
 		under = UiKit.cost("gold", UiKit.commas(cost), s.citadel.gold >= cost)
 	elif int(row["max_level"]) > 1:
 		under = UiKit.label("Level %d" % s.citadel.level(id), 13, UiKit.MARK if picked == id else UiKit.SOFT)
@@ -149,7 +151,10 @@ func _detail(s: GameSession, id: String) -> Control:
 		var now: int = roundi(s.citadel.power(id) * 100.0)
 		act.add_child(UiKit.row([UiKit.label("Work speed", 15, UiKit.FAINT), UiKit.label("%d%%" % now, 17, UiKit.TEXT, "mono"), UiKit.glyph("next", 14, UiKit.MARK), UiKit.label("%d%%" % (now + 25), 17, UiKit.MARK, "mono")], 7))
 	var line: HBoxContainer = UiKit.row([], 8)
-	if cost >= 0:
+	var lock: String = s.build_lock(id)
+	if lock != "":
+		c.add_child(UiKit.para(lock, 15, UiKit.GOLD))
+	elif cost >= 0:
 		var buy: Button = UiKit.button("Raise to level %d" % (s.citadel.level(id) + 1) if up else "Build it", "" if up else "main", func() -> void:
 			_say(GameState.upgrade_facility(id))
 			_refresh(), "up" if up else "build")

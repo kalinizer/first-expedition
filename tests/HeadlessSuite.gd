@@ -11,7 +11,7 @@ extends SceneTree
 const CASES: Array[String] = [
 	"node0_seeds", "node1_atlas", "node2_heroes", "node3_citadel", "node4_lobby", "node5_tower", "node6_combat", "node7_save_time",
 	"node8_9_client", "node10_gates", "x_wounds", "review", "s1_systems", "s1_combat", "s1_fight_screens", "s1_base_screens",
-	"x_systems", "x_lobby", "x_screens", "x_depth", "x_portraits", "x_people", "x_craft", "x_portal", "x_witness", "x_fight_bonds",
+	"x_systems", "x_lobby", "x_screens", "x_depth", "x_portraits", "x_people", "x_craft", "x_portal", "x_witness", "x_fight_bonds", "x_areas",
 	"end_to_end",
 ]
 

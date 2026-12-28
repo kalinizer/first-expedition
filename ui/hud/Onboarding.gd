@@ -35,8 +35,8 @@ static func been_up(s: GameSession) -> bool:
 static func revealed(s: GameSession, id: String) -> bool:
 	if ["plaza", "barracks", "infirmary"].has(id):
 		return true
-	if CitadelState.rows().has(id) and int(CitadelState.rows()[id]["build_cost"]) > 0 and s.citadel.built(id):
-		return true
+	if CitadelState.rows().has(id) and int(CitadelState.rows()[id]["build_cost"]) > 0:
+		return s.build_lock(id) == ""            # built, or open to build: data/facilities.json says when
 	match id:
 		"yard", "mess", "memorial":
 			return been_up(s)
@@ -46,7 +46,7 @@ static func revealed(s: GameSession, id: String) -> bool:
 			return s.floors_cleared >= 1 and s.heroes.size() >= 4 or s.floors_cleared >= 2
 		"promotion":
 			return s.floors_cleared >= 2 or s.heroes.any(func(h: HeroData) -> bool: return h.at_level_cap())
-		"dig", "workshop", "altar":
+		"dig":
 			return s.floors_cleared >= 2
 	return s.floors_cleared >= 3
 
@@ -61,6 +61,8 @@ static func next_news(s: GameSession) -> String:
 				if revealed(s, row[0]):
 					_told[s.root][row[0]] = true
 	for row: Array in SYSTEMS:
+		if CitadelState.rows().has(row[0]) and int(CitadelState.rows()[row[0]]["build_cost"]) > 0 and not been_up(s):
+			continue                             # the first day is for the five people, not for carpentry
 		if revealed(s, row[0]) and not _told[s.root].has(row[0]):
 			_told[s.root][row[0]] = true
 			return row[1]

@@ -83,7 +83,7 @@ func _keep_house(s: GameSession, bot: TestBot, day: int) -> void:
 		_do(s, "sell stones", s.sell_stones.bind(1))
 	for b: String in WISHES:
 		var cost: int = s.citadel.upgrade_cost(b)
-		if cost > 0 and s.citadel.gold > cost + 1200 and (not s.citadel.built(b) or b in ["barracks", "yard"] or day > 25):
+		if cost > 0 and s.build_lock(b) == "" and s.citadel.gold > cost + 1200 and (not s.citadel.built(b) or b in ["barracks", "yard"] or day > 25):
 			if _do(s, "build", s.upgrade_facility.bind(b))["ok"] and s.citadel.level(b) == 1:
 				(built_on.get_or_add(b, []) as Array).append(day)
 			break

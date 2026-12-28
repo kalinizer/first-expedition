@@ -20,6 +20,7 @@ var cursors: Dictionary = {}              # stream name -> how many times it has
 var taken_names: Dictionary = {}
 var floors_cleared: int = 0
 var renown: int = 0
+var opened: Array[String] = []          # buildings whose condition has been met once. It stays met if the numbers drop again
 var mourning: Dictionary = {}             # hero id -> hours of grief left
 var stories: Array[Dictionary] = []       # deaths and rescues as the living tell them, see Witness
 var grief_for: Dictionary = {}            # hero id -> {id, name, kind, weight}: who the grief is for, see Grief.mourn()
@@ -185,6 +186,7 @@ func _welcome(h: HeroData) -> void:
 		say("%s %s%s" % [h.given_name(), habit.left(1).to_lower(), habit.substr(1)])
 	if overcrowded():
 		say("%s has no bed. The floor will do for one night, and everyone knows whose fault it is." % h.given_name(), "bad")
+	note_openings()
 
 
 func dismiss(id: String) -> Dictionary:
@@ -250,6 +252,8 @@ func upgrade_facility(station: String) -> Dictionary:
 		return no(busy())
 	if not CitadelState.rows().has(station):
 		return no("There is no such building")
+	if build_lock(station) != "":
+		return no(build_lock(station))
 	var cost: int = build_cost(station)
 	if cost < 0:
 		return no("Nothing more to build here yet")
@@ -264,6 +268,69 @@ func upgrade_facility(station: String) -> Dictionary:
 	say(("%s%s is built." % ["" if called.contains(" and ") else "The ", called]) if citadel.level(station) == 1 else
 		"%s raised to level %d." % [called, citadel.level(station)], "good")
 	return OK
+
+
+# ------------------------------------------------------------------ what opens a building
+
+func _count(what: String) -> int:
+	match what:
+		"floors":
+			return floors_cleared
+		"people":
+			return heroes.size()
+		"three_stars":
+			return heroes.filter(func(h: HeroData) -> bool: return h.star_rank >= 3).size()
+		"deaths":
+			return memorial.fallen.size()
+		"finds":
+			return ruins.values().filter(func(r: Dictionary) -> bool: return r["state"] == RuinEngine.OPEN).size()
+	push_error("Unknown opening condition: " + what)
+	return 0
+
+
+## The first way of opening it that is true now, or {}.
+func _way_open(station: String) -> Dictionary:
+	for way: Dictionary in CitadelState.rows()[station].get("opens", []):
+		if way.keys().all(func(k: String) -> bool: return _count(k) >= int(way[k])):
+			return way
+	return {}
+
+
+func _way_words(way: Dictionary, progress: bool) -> String:
+	var parts: PackedStringArray = []
+	for k: String in way:
+		var n: int = int(way[k])
+		match k:
+			"floors":
+				parts.append("Floor %d is cleared" % n)
+			"people":
+				parts.append("%d people live here%s" % [n, " (%d now)" % heroes.size() if progress and heroes.size() < n else ""])
+			"three_stars":
+				parts.append("someone here has three stars")
+			"deaths":
+				parts.append("someone here has died")
+			"finds":
+				parts.append("something under the terraces is dug out")
+	return " and ".join(parts)
+
+
+## Why it cannot be built yet, in words, or "". What already stands is never locked.
+func build_lock(station: String) -> String:
+	var ways: Array = CitadelState.rows()[station].get("opens", [])
+	if ways.is_empty() or citadel.built(station) or opened.has(station) or not _way_open(station).is_empty():
+		return ""
+	return "Opens once %s." % ", or once ".join(PackedStringArray(ways.map(func(w: Dictionary) -> String: return _way_words(w, true))))
+
+
+## Remembers what has opened, and says so once somebody has been up the Tower or been lost.
+func note_openings() -> void:
+	for id: String in CitadelState.rows():
+		var way: Dictionary = _way_open(id)
+		if way.is_empty() or opened.has(id):
+			continue
+		opened.append(id)
+		if not citadel.built(id) and (floors_cleared > 0 or not memorial.fallen.is_empty()):
+			say("The %s can be built now: %s." % [CitadelState.rows()[id]["name"], _way_words(way, false)], "good")
 
 
 ## Whoever is at the Workshop and knows most about wood, or null.
@@ -1135,6 +1202,7 @@ func conclude_promotion() -> Dictionary:
 		say("%s heard about it before the doors were shut again, and has gone to practise." % t["rival"])
 	_read_pages()
 	fairy_says("promotion_ok" if t["success"] else "promotion_lost", "good" if t["success"] else "bad")
+	note_openings()
 	return {"ok": true, "reason": "", "trial": t}
 
 
@@ -2053,6 +2121,7 @@ func advance_hour() -> void:
 	_company()
 	if clock.hour_of_day() == DilationClock.DAWN_HOUR:
 		_dawn(rng)
+	note_openings()
 
 
 ## People posted together and both at work grow close, or, if they are enemies, worse.
@@ -2428,7 +2497,7 @@ func to_dict() -> Dictionary:
 	return {
 		"root": root, "difficulty": difficulty, "clock": clock.to_dict(), "citadel": citadel.to_dict(), "bonds": bonds.to_dict(),
 		"memorial": memorial.to_dict(), "heroes": people, "cursors": cursors.duplicate(), "taken_names": taken_names.duplicate(),
-		"floors_cleared": floors_cleared, "renown": renown, "mourning": mourning.duplicate(), "grief_for": grief_for.duplicate(true), "collapsed": collapsed.duplicate(),
+		"floors_cleared": floors_cleared, "renown": renown, "opened": opened.duplicate(), "mourning": mourning.duplicate(), "grief_for": grief_for.duplicate(true), "collapsed": collapsed.duplicate(),
 		"notes": notes.duplicate(true), "raid": raid.to_dict() if raid != null else {}, "raid_squad": raid_squad.duplicate(),
 		"raid_start": raid_start.duplicate(true), "report": report.duplicate(true), "decision": decision.duplicate(true),
 		"trial": trial.duplicate(true), "ruins": ruins.duplicate(true), "mock": mock.duplicate(true), "last_mock_day": last_mock_day,
@@ -2461,6 +2530,7 @@ static func from_dict(d: Dictionary) -> GameSession:
 	s.memorial.extra_slots = 5 * (s.citadel.level("memorial") - 1)
 	s.heroes.assign(s.heroes.filter(func(h: HeroData) -> bool: return s.memorial.of(h.hero_id).is_empty()))     # nobody is both
 	s.floors_cleared = d["floors_cleared"]
+	s.opened.assign(d.get("opened", []))
 	s.renown = d["renown"]
 	s.notes.assign((d["notes"] as Array).duplicate(true))
 	s.raid_squad.assign(d["raid_squad"])
