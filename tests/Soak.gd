@@ -1,6 +1,7 @@
 extends SceneTree
 ## Balance report, not a pass/fail test. Plays many accounts and prints how they went.
-##   godot --headless --path . --script res://tests/Soak.gd -- [accounts] [difficulty] [from_seed]
+##   godot --headless --path . --script res://tests/Soak.gd -- [accounts] [difficulty] [from_seed] [modes]
+## A fourth argument picks modes by number, for example 13 for the two with orders.
 ## "fresh" goes straight up the Tower whenever it has five people; "trained" patrols and drills first. "no orders" never touches the
 ## fight, so the gap between the two is what the Master's orders are worth.
 
@@ -19,7 +20,10 @@ func _run() -> void:
 	var n: int = int(a[0]) if a.size() > 0 else 20
 	var diff: String = a[1] if a.size() > 1 else "Standard"
 	var from: int = int(a[2]) if a.size() > 2 else 1
-	for mode: Array in MODES:
+	for m: int in MODES.size():
+		if a.size() > 3 and not a[3].contains(str(m)):
+			continue
+		var mode: Array = MODES[m]
 		var t: Dictionary = {}
 		for i: int in n:
 			_play(from + i, diff, mode, t)
