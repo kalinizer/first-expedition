@@ -246,6 +246,15 @@ func order_problem() -> String:
 	return "Not enough Command Energy"
 
 
+## Starts aiming an arrow: "" when it can be sent, otherwise the reason it cannot. Slows time only with the
+## energy the arrow does not need, so whatever could be aimed can be sent. ctl.stop_slowmo() ends it.
+func begin_aim() -> String:
+	var why: String = order_problem()
+	if why == "":
+		ctl.start_aim(arrow_cost())
+	return why
+
+
 ## With no energy left, the Anomaly can still pass one order on, and then needs a while.
 func relay_ready() -> bool:
 	return anomaly_leads() and ctl.relay_cd <= 0.0
@@ -480,6 +489,8 @@ func tick() -> void:
 	if outcome != "":
 		return
 	ticks += 1
+	if ctl.reserve > 0.0:
+		ctl.reserve = arrow_cost()       # the price changes if the Anomaly falls while the finger is down
 	var dt: float = DT * ctl.tick_real(DT)
 	time += dt
 	ctl.flare_cd = maxf(0.0, ctl.flare_cd - dt)

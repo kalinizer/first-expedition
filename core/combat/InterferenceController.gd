@@ -25,6 +25,7 @@ var ce: float = MAX_CE
 var flare_cd: float = 0.0
 var relay_cd: float = 0.0
 var slowmo: bool = false
+var reserve: float = 0.0             # while an arrow is aimed: the energy slow-mo may not touch, see start_aim()
 var portal: Vector2
 var portal_left: float = 0.0
 var evac_called: bool = false
@@ -43,10 +44,12 @@ func flare_rest() -> float:
 ## real_dt is unscaled time. Returns the factor to run the battlefield at.
 func tick_real(real_dt: float) -> float:
 	if slowmo:
-		ce -= SLOWMO_DRAIN * real_dt
-		if ce <= 0.0:
-			ce = 0.0
-			slowmo = false
+		var left: float = ce - SLOWMO_DRAIN * real_dt
+		if left <= reserve:
+			ce = minf(ce, reserve)       # never below what the arrow itself needs
+			stop_slowmo()
+		else:
+			ce = left
 	else:
 		ce = minf(MAX_CE, ce + REGEN * real_dt)
 	return SLOWMO_SCALE if slowmo else 1.0
@@ -62,8 +65,19 @@ func start_slowmo() -> bool:
 	return true
 
 
+## Slow-mo for aiming an order that costs `price`: it ends by itself before it eats into that. False when
+## there is not enough spare energy to slow anything down; the order can still be aimed at full speed.
+func start_aim(price: float) -> bool:
+	if not slowmo and ce - SLOWMO_ACTIVATION <= price:
+		return false
+	start_slowmo()
+	reserve = price
+	return true
+
+
 func stop_slowmo() -> void:
 	slowmo = false
+	reserve = 0.0
 
 
 func spend(cost: float) -> bool:
