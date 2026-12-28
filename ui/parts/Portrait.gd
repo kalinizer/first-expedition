@@ -1,9 +1,9 @@
 class_name Portrait extends Control
 ## A person drawn flat in the interface.
 ##
-## Head and shoulders come from their own atlas (assets/portraits.png, four times the detail of the sheet) with a face for
-## each expression. A whole figure, and a face too small to hold a real portrait, use the sprite sheet like the 3D world.
-## Either way one sheet or atlas pixel is a whole number of screen pixels.
+## Head and shoulders are smooth ink drawings with a face for each expression, from one of two atlases: assets/portraits.png
+## for small ones and portraits_large.png, three times as fine. A whole figure, and a face too small for a drawing, use the
+## sprite sheet like the 3D world, and there one sheet pixel is a whole number of screen pixels.
 
 ## Windows onto the cell, in halves of a sprite pixel's old size: the art has twice the detail it had when the screens were laid out.
 const BUST: Rect2 = Rect2(100, 88, 56, 52)        # head and shoulders
@@ -12,8 +12,10 @@ const WHOLE: Rect2 = Rect2(74, 88, 104, 144)
 const EXPRESSIONS: Array[String] = ["neutral", "happy", "angry", "sad", "afraid", "exhausted", "hurt", "determined"]
 const FACE_AT: Vector2 = Vector2(80, 89)          # between the eyes, in portrait pixels
 const EYES_DOWN: float = 0.48                     # and how far down the box they are put
-const PIXELS_PER_STEP: float = 165.0              # box height, in screen pixels, for each whole step of portrait scale
-const SMALLEST: float = 72.0                      # below this a portrait pixel would not fit a face, so the sprite is shown
+const TALL: float = 165.0                         # a box this high, in screen pixels, shows the small atlas at its own size
+const CLOSEST: float = 0.62                       # smaller boxes crop closer to the face instead of shrinking it further
+const SMALLEST: float = 48.0                      # below this lines run together, so the sprite is shown
+const LARGE_FROM: float = 1.25                    # from this scale on the large atlas is used
 
 var visual: Dictionary = {}
 var star: int = 1
@@ -23,6 +25,7 @@ var state: String = "idle"
 var zoom: int = 2
 var bust: bool = false          # head and shoulders only
 var dim: float = 0.0
+var on_paper: bool = false      # brown ink on a page, for somebody who is gone
 var expression: String = "neutral"
 var _t: float = 0.0
 var _parts: Array[TextureRect] = []
@@ -32,6 +35,7 @@ var _detailed: bool = false     # drawing from the portrait atlas
 var covered: float = -1.0       # on a card: how much of the bottom lies under words. The whole head is then shown, hair and all
 
 static var _meta: Dictionary = {}
+static var _meta_large: Dictionary = {}
 
 
 static func make(v: Dictionary, star_rank: int, is_awake: bool, scale_by: int = 2, only_bust: bool = false, is_dim: bool = false,
@@ -101,6 +105,12 @@ static func portrait_meta() -> Dictionary:
 	return _meta
 
 
+static func large_meta() -> Dictionary:
+	if _meta_large.is_empty():
+		_meta_large = JSON.parse_string(FileAccess.get_file_as_string("res://assets/portraits_large.json"))
+	return _meta_large
+
+
 ## The layers of one portrait, back to front. Ids nobody has drawn fall back to a plain head and tunic.
 static func portrait_layers(v: Dictionary, star_rank: int, is_awake: bool, face: String) -> Array[String]:
 	var known: Dictionary = portrait_meta()["parts"]
@@ -149,7 +159,8 @@ func _build() -> void:
 	_layers.clear()
 	_detailed = bust and custom_minimum_size.y * _screen_scale() >= SMALLEST
 	var m: ShaderMaterial = ShaderMaterial.new()
-	m.shader = preload("res://render/shaders/portrait_palette.gdshader")
+	m.shader = preload("res://render/shaders/portrait_ink.gdshader") if _detailed else preload("res://render/shaders/portrait_palette.gdshader")
+	m.set_shader_parameter("paper", 1.0 if on_paper else 0.0)
 	m.set_shader_parameter("palette_lut", Palettes.texture())
 	m.set_shader_parameter("palette_row", float(Palettes.hero_row(visual)))
 	m.set_shader_parameter("dim", dim)
@@ -160,7 +171,9 @@ func _build() -> void:
 			if ModularSpriteAssembler.sheet_meta("sprites")["variants"].has(layer) and not (bust and (layer.begins_with("main_") or layer.begins_with("off_"))):
 				_layers.append(layer)
 		_layers.sort_custom(func(a: String, b: String) -> bool: return ModularSpriteAssembler.order_of(a, false) < ModularSpriteAssembler.order_of(b, false))
-	var atlas: Texture2D = load("res://assets/portraits.png" if _detailed else "res://assets/sprites.png")
+	var atlas: Texture2D = load("res://assets/sprites.png")
+	if _detailed:
+		atlas = load("res://assets/portraits_large.png" if _scale() >= LARGE_FROM else "res://assets/portraits.png")
 	for layer: String in _layers:
 		var r: TextureRect = TextureRect.new()
 		var a: AtlasTexture = AtlasTexture.new()
@@ -192,20 +205,27 @@ func _show_frame() -> void:
 		_show_sprite()
 
 
+## Screen pixels to one pixel of the small atlas.
+func _scale() -> float:
+	var box: Vector2 = custom_minimum_size * _screen_scale()
+	return maxf(box.y / TALL, CLOSEST) if covered < 0.0 else box.x / float(portrait_meta()["cell"][0])
+
+
 func _show_portrait() -> void:
-	var info: Dictionary = portrait_meta()
+	var n: float = _scale()
+	var info: Dictionary = large_meta() if n >= LARGE_FROM else portrait_meta()
 	var f: float = _screen_scale()
 	var box: Vector2 = custom_minimum_size * f                                  # in screen pixels
-	var n: int = maxi(1, roundi(box.y / PIXELS_PER_STEP if covered < 0.0 else box.x / float(info["cell"][0])))
-	var tall: float = float(info["cell"][1]) * n
+	var tall: float = float(portrait_meta()["cell"][1]) * n
 	var origin: Vector2 = Vector2(box.x * 0.5 - FACE_AT.x * n, maxf(box.y * EYES_DOWN - FACE_AT.y * n, box.y - tall)).round()
 	if covered >= 0.0:
 		origin.y = roundf(maxf(4.0, box.y - covered * f * 0.7 - tall))
+	var k: float = n / float(info["scale"])                                     # screen pixels to one pixel of the atlas in use
 	for i: int in _parts.size():
 		var at: Array = info["parts"][_layers[i]]
 		(_parts[i].texture as AtlasTexture).region = Rect2(at[0], at[1], at[2], at[3])
-		_parts[i].size = Vector2(at[2], at[3]) * n / f
-		_parts[i].position = (origin + Vector2(at[4], at[5]) * n) / f
+		_parts[i].size = Vector2(at[2], at[3]) * k / f
+		_parts[i].position = (origin + Vector2(at[4], at[5]) * k) / f
 
 
 func _show_sprite() -> void:

@@ -1,38 +1,85 @@
-"""Portraits: head and shoulders, drawn from the same vector heads and outfits as the sprites at four times their detail.
-    python3 tools/art/portraits.py            packs assets/portraits.png and .json (bake.py does this too)
+"""Portraits: head and shoulders in ink, drawn from the same vector heads and outfits as the sprites.
+    python3 tools/art/portraits.py            packs assets/portraits.png and portraits_large.png with their .json (bake.py does this too)
 
-One byte a pixel, the same as the sheet. A portrait is a stack of layers, back to front:
+One byte a pixel, the same as the sheet, so one drawing serves every colour of hair, skin and cloth. A portrait is a stack
+of layers, back to front:
     cape_N, back_<head>, neck_m or neck_w, body_*, gear_N, head_<head>, face_<head>_<expression>, mark_*, hair_<head>, brow_<head>_<expression>
 Clothes, armour, capes and hair are the sprite's own drawing functions painted larger, so a portrait cannot drift from its sprite.
-Only the face is drawn again, because eyes, brows and mouth are set by hand on the sprite and need real shapes here."""
+Only the face is drawn again, because eyes, brows and mouth are set by hand on the sprite and need real shapes here.
+The inking happens here too: shadow on cloth and hair is solid black, its edge is hatched on clothes, and faces stay clean.
+The large atlas has three times the detail of the small one. The game takes whichever is nearer to the size on screen."""
 import json, sys
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 import numpy as np
-from PIL import Image
+import skia
+from PIL import Image, ImageFilter
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE)); sys.dont_write_bytecode = True
 import rig, heads                                                        # noqa: E402
+from pen import Pen                                                      # noqa: E402
+from mats import RAMPS, RAMP_OF, STEP_OF                                 # noqa: E402
 from parts import M, INK                                                 # noqa: E402
-from pix import paint, clean, edge, ID                                       # noqa: E402
+from pix import ID, _exact, _lut                                       # noqa: E402
 from cast import PARTS                                                   # noqa: E402
 
 CELL_W, CELL_H = 156, 200
 U = 5.3                              # head units in one portrait pixel; the sheet has 21
 X0, Y0 = -405.0, -262.0              # head units at the top left corner of the cell
-WIDTH, LIMIT = 2048, 4096
+WIDTH, LIMIT, GAP = 2048, 4096, 3
+LINE = 1.7                           # how heavy the pen is
 EXPRESSIONS = ['neutral', 'happy', 'angry', 'sad', 'afraid', 'exhausted', 'hurt', 'determined']
 S = M.skin
 WHITE, DIM = M.steel[4], M.steel[3]
 MOUTH_DARK, BLOOD = '4a0a14', '8a1420'
 
 
-def render(draw, outline=True):
-    """draw(pen) works in head units."""
-    def d(p):
-        p.c.translate(-X0, -Y0); p.lw = 2.4; draw(p)
-    a = paint(d, CELL_W, CELL_H + 4, unit=U, lw=2.4, ink_at=.34)       # a little taller, so no outline runs along the bottom cut
-    return (edge(clean(a, 1)) if outline else a)[:CELL_H]
+FINE = 6                             # drawn this many times larger than the small cell, then reduced
+LARGE = 3
+SKIN = list(RAMPS).index('skin')
+
+
+def raw(draw, lw):
+    """draw(pen) works in head units. Gives palette numbers, -1 where nothing is."""
+    w, h = CELL_W * FINE, CELL_H * FINE
+    p = Pen(CELL_W * U, CELL_H * U, FINE / U); p.flat = True
+    p.c.translate(-X0, -Y0); p.lw = lw; draw(p)
+    im = p.image().toarray(colorType=skia.kRGBA_8888_ColorType)[:h, :w]
+    k = im[..., 0].astype(np.int32) << 16 | im[..., 1].astype(np.int32) << 8 | im[..., 2]
+    u, inv = np.unique(k, return_inverse=True)
+    t = np.array([_exact.get(int(c), _lut[(int(c) >> 19 & 31) << 10 | (int(c) >> 11 & 31) << 5 | (int(c) >> 3 & 31)]) for c in u])
+    return np.where(im[..., 3] > 127, t[inv].reshape(k.shape), -1).astype(np.int16)
+
+
+def blur(m, r):
+    return np.asarray(Image.fromarray((m * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(r)), np.float32) / 255
+
+
+def inked(a, hatched=False):
+    """Shadow becomes solid black, small gaps in it close, and a pen line runs round the whole layer."""
+    k = FINE / U / 2.4                                                     # the brush sizes below were set at 2.4 pixels a unit
+    m = a >= 0; q = np.maximum(a, 0); step = STEP_OF[q]; skin = RAMP_OF[q] == SKIN
+    dark = m & ((q == 0) | (step == 0) | ((step <= 1) & ~skin))
+    black = dark | ((blur(dark, 13 * k) > .52) & m & ~skin)
+    if hatched:
+        Y, X = np.mgrid[0:a.shape[0], 0:a.shape[1]]
+        near = blur(dark & ~skin, 16 * k)
+        black |= m & ~skin & (near > .10) & ((X + Y * 1.25) % (44 * k) < 15 * k * np.clip(near * 2.2, 0, 1))
+        black |= m & ~skin & (step < 4) & (X - Y * .35 > 1330 * k)         # the side away from the light
+    out = np.where(black, 0, a)
+    return np.where((blur(m, 7.2 * k) > .10) & ~m, 0, out)
+
+
+def reduce(a, by):
+    """The commonest number in each block; ink wins from a third on, so thin lines survive."""
+    h, w = a.shape[0] // by, a.shape[1] // by
+    b = a[:h * by, :w * by].reshape(h, by, w, by).swapaxes(1, 2).reshape(h, w, -1)
+    best = np.full((h, w), -1, np.int16); most = (b < 0).sum(-1) * 1.0
+    for v in np.unique(a[a >= 0]):
+        n = (b == v).sum(-1) * (1.5 if v == 0 else 1.0)
+        best = np.where(n > most, v, best); most = np.maximum(most, n)
+    return best
 
 
 def standing(build):
@@ -75,9 +122,8 @@ def clothes(name):
     def d(p):
         k = 1 / heads.SIZE
         p.c.save(); p.c.translate(6, 448); p.c.scale(k, k); p.c.translate(-s.neck[0], -s.neck[1])
-        p.lw = .8
         fn(p, s); p.c.restore()
-    return render(d)
+    return d
 
 
 # ---------------------------------------------------------------- the head without a face
@@ -302,57 +348,77 @@ def face(p, style, look, expr):
 
 
 # ---------------------------------------------------------------- packing
-def layers():
-    """name -> pixels, in head space at portrait detail."""
+def jobs():
+    """What to draw: (kind, name of the head or part)."""
     from sets import hair as wardrobe
-    out = {}
-    for woman, k in ((False, 'm'), (True, 'w')):
-        out['neck_' + k] = render(lambda p, w=woman: neck(p, w))
-    for name, style in heads.STYLES.items():
-        look = heads.look_of(style)
-        wind = standing(rig.WOMAN if style.woman else rig.MAN).wind * 1.6
-        if hasattr(style, 'behind'):
-            out['back_' + name] = render(lambda p: style.behind(p, wind))
-        out['head_' + name] = render(lambda p: head(p, style, look))
-        out['hair_' + name] = render(lambda p: curls(p, wind) if name == 'curly' else style.front(p, wind))
-        for e in EXPRESSIONS:
-            out['face_%s_%s' % (name, e)] = render(lambda p: face(p, style, look, e), outline=False)
-            brow = render(lambda p: (setattr(p, 'lw', 1.0), brows(p, look, e)), outline=False)
-            hair = out['hair_' + name]
-            brow[(hair >= 0) & ((hair < ID['hair0']) | (hair > ID['hair4']))] = -1
-            out['brow_%s_%s' % (name, e)] = brow
-    for name, m in wardrobe.MARKS.items():
-        out['mark_' + name] = render(lambda p, m=m: m.big(p), outline=False)
+    out = [('neck', 'm'), ('neck', 'w')] + [('head', n) for n in heads.STYLES] + [('mark', n) for n in wardrobe.MARKS]
     for name in PARTS:
         plain = name[:-5] if name.endswith('_slim') else name
         if (plain.startswith('body_') and 'goblin' not in plain and plain != 'body_chief') or plain.startswith(('gear_', 'cape_')):
-            out[name] = clothes(name)
+            out.append(('worn', name))
     return out
 
 
-def bake():
-    drawn = layers()
+def drawn(job):
+    """name -> palette numbers at full size, for one job."""
+    from sets import hair as wardrobe
+    kind, name = job
+    if kind == 'neck':
+        return {'neck_' + name: inked(raw(lambda p: neck(p, name == 'w'), LINE))}
+    if kind == 'worn':
+        return {name: inked(raw(clothes(name), LINE * .4), True)}
+    if kind == 'mark':
+        return {'mark_' + name: raw(wardrobe.MARKS[name].big, 1.0)}
+    style = heads.STYLES[name]; look = heads.look_of(style); out = {}
+    wind = standing(rig.WOMAN if style.woman else rig.MAN).wind * 1.6
+    if hasattr(style, 'behind'):
+        out['back_' + name] = inked(raw(lambda p: style.behind(p, wind), LINE))
+    out['head_' + name] = inked(raw(lambda p: head(p, style, look), LINE))
+    hair = raw(lambda p: curls(p, wind) if name == 'curly' else style.front(p, wind), LINE)
+    out['hair_' + name] = inked(hair)
+    for e in EXPRESSIONS:
+        out['face_%s_%s' % (name, e)] = raw(lambda p: face(p, style, look, e), 1.0)
+        brow = raw(lambda p: brows(p, look, e), 1.0)
+        brow[(hair >= 0) & ((hair < ID['hair0']) | (hair > ID['hair4']))] = -1
+        out['brow_%s_%s' % (name, e)] = brow
+    return out
+
+
+def both(job):
+    return {k: (reduce(a, FINE), reduce(a, FINE // LARGE)) for k, a in drawn(job).items()}
+
+
+def pack(layers, file, width, scale):
     trimmed = {}
-    for k, a in drawn.items():
+    for k, a in layers.items():
         ys, xs = np.nonzero(a >= 0)
         if len(ys):
             trimmed[k] = (int(xs.min()), int(ys.min()), (a[ys.min():ys.max() + 1, xs.min():xs.max() + 1] + 1).astype(np.uint8))
-    x, y, shelf, where = 1, 1, 0, {}
+    x, y, shelf, where = 2, 2, 0, {}
     for k in sorted(trimmed, key=lambda k: (-trimmed[k][2].shape[0], -trimmed[k][2].shape[1], k)):
         h, w = trimmed[k][2].shape
-        if x + w + 1 > WIDTH:
-            x, y, shelf = 1, y + shelf + 1, 0
-        where[k] = (x, y); x += w + 1; shelf = max(shelf, h)
+        if x + w + GAP > width:
+            x, y, shelf = 2, y + shelf + GAP, 0
+        where[k] = (x, y); x += w + GAP; shelf = max(shelf, h)
     height = (y + shelf + 4) // 4 * 4
-    assert max(WIDTH, height) <= LIMIT, 'the portrait atlas is too large: %d x %d' % (WIDTH, height)
-    img = np.zeros((height, WIDTH), np.uint8); parts = {}
+    assert max(width, height) <= LIMIT, '%s is too large: %d x %d' % (file, width, height)
+    img = np.zeros((height, width), np.uint8); parts = {}
     for k, (l, t, px) in trimmed.items():
         x, y = where[k]; h, w = px.shape
         img[y:y + h, x:x + w] = px; parts[k] = [x, y, w, h, l, t]
     out = HERE.parent.parent / 'assets'
-    Image.fromarray(img).save(out / 'portraits.png', optimize=True)
-    (out / 'portraits.json').write_text(json.dumps({'cell': [CELL_W, CELL_H], 'expressions': EXPRESSIONS, 'parts': parts}, separators=(',', ':')))
-    print('portraits', img.shape, len(parts), 'layers')
+    Image.fromarray(img).save(out / (file + '.png'), optimize=True)
+    (out / (file + '.json')).write_text(json.dumps({'cell': [CELL_W * scale, CELL_H * scale], 'scale': scale, 'expressions': EXPRESSIONS, 'parts': parts}, separators=(',', ':')))
+    print(file, img.shape, len(parts), 'layers')
+
+
+def bake():
+    small, large = {}, {}
+    with ProcessPoolExecutor(3) as pool:
+        for done in pool.map(both, jobs()):
+            for k, (s, l) in done.items():
+                small[k] = s; large[k] = l
+    pack(small, 'portraits', WIDTH, 1); pack(large, 'portraits_large', LIMIT, LARGE)
 
 
 if __name__ == '__main__':
