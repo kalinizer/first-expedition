@@ -394,7 +394,7 @@ func _build_light() -> void:
 	env.fog_mode = Environment.FOG_MODE_DEPTH
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.tonemap_white = 1.7
-	env.adjustment_enabled = true
+	Ink.dress(env)
 	env.adjustment_saturation = 1.14
 	env.adjustment_contrast = 1.04
 	var we: WorldEnvironment = WorldEnvironment.new()

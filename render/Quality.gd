@@ -8,14 +8,14 @@ class_name Quality extends RefCounted
 const SETTINGS: String = "user://settings.cfg"
 const LEVELS: Array[String] = ["low", "medium", "high"]
 ## scale: resolution of the 3D picture; the interface is always sharp. sun_shadow: size of the shadow map, 0 for none.
-## lamps: real lights near the fighters. particles: how many sparks, embers and puffs. mist and rim: see where they are used.
+## lamps: real lights near the fighters. particles: how many sparks, embers and puffs. mist and rim: see where they are used. ink: pen lines, see Ink.gd.
 const TABLE: Dictionary = {
-	"low": {"scale": 0.7, "glow": false, "sun_shadow": 0, "lamps": 1, "particles": 0.45, "mist": false, "rim": false},
-	"medium": {"scale": 0.85, "glow": false, "sun_shadow": 1024, "lamps": 3, "particles": 0.75, "mist": true, "rim": true},
-	"high": {"scale": 1.0, "glow": true, "sun_shadow": 2048, "lamps": 5, "particles": 1.0, "mist": true, "rim": true},
+	"low": {"scale": 0.7, "glow": false, "sun_shadow": 0, "lamps": 1, "particles": 0.45, "mist": false, "rim": false, "ink": false},
+	"medium": {"scale": 0.85, "glow": false, "sun_shadow": 1024, "lamps": 3, "particles": 0.75, "mist": true, "rim": true, "ink": true},
+	"high": {"scale": 1.0, "glow": true, "sun_shadow": 2048, "lamps": 5, "particles": 1.0, "mist": true, "rim": true, "ink": true},
 }
 const LABELS: Dictionary = {
-	"low": "Low. Softer picture, no cast shadows. For older phones or a hot day.",
+	"low": "Low. Softer picture, no cast shadows or pen lines. For older phones or a hot day.",
 	"medium": "Medium. Shadows without glow.",
 	"high": "High. Everything on.",
 }
@@ -75,7 +75,7 @@ static func apply() -> void:
 
 
 ## For whoever builds a scene: hands over a node that should follow the level from now on.
-## kind: "sun", "sky" (a WorldEnvironment), "lamp" (rank: 0 is the most important), "mist" or "rim".
+## kind: "sun", "sky" (a WorldEnvironment), "lamp" (rank: 0 is the most important), "mist", "rim" or "ink".
 static func follow(node: Node, kind: String, rank: int = 0) -> void:
 	node.set_meta("quality_kind", kind)
 	node.set_meta("quality_rank", rank)
@@ -91,7 +91,7 @@ static func _dress(n: Object) -> void:
 			(n as WorldEnvironment).environment.glow_enabled = bool(get_value("glow")) and bool(n.get_meta("glows", true))
 		"lamp":
 			(n as Node3D).visible = int(n.get_meta("quality_rank")) < int(get_value("lamps"))
-		"mist", "rim":
+		"mist", "rim", "ink":
 			(n as Node3D).visible = bool(get_value(str(n.get_meta("quality_kind"))))
 
 

@@ -22,6 +22,7 @@ func _ready() -> void:
 	keep_aspect = Camera3D.KEEP_HEIGHT
 	near = 1.0
 	far = 520.0
+	Ink.lines(self)
 	snap()
 
 

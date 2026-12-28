@@ -360,7 +360,7 @@ func _lights(host: Node3D) -> void:
 	env.glow_bloom = 0.0
 	env.glow_hdr_threshold = 1.05
 	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE
-	env.adjustment_enabled = true
+	Ink.dress(env)
 	env.adjustment_saturation = float(light["saturation"]) * 1.08
 	env.adjustment_contrast = 1.06
 	var we: WorldEnvironment = WorldEnvironment.new()
