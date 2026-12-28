@@ -26,7 +26,7 @@ func _new_sources() -> void:
 	check(guilty.is_empty(), "the new commands are only called through GameState, which saves", ", ".join(guilty))
 	var known: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/icons.json"))
 	var missing: Array[String] = []
-	for row: Dictionary in Tables.table("gifts")["gifts"] + Tables.table("workshop")["items"] + Tables.table("shop")["items"]:
+	for row: Dictionary in Tables.table("gifts")["gifts"] + Tables.table("workshop")["items"] + (Tables.table("shop")["items"] as Dictionary).values():
 		if not known.has(row["icon"]):
 			missing.append(row["icon"])
 	check(missing.is_empty(), "every gift, workshop and shop item has a drawn icon", ", ".join(missing))

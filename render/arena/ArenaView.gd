@@ -96,8 +96,9 @@ func _cast_shadows(crowd: ModularSpriteAssembler) -> void:
 	var m: ShaderMaterial = ShaderMaterial.new()
 	m.shader = load("res://render/shaders/sprite_shadow.gdshader")
 	m.set_shader_parameter("sprite_atlas", load("res://assets/%s.png" % crowd.sheet))
-	m.set_shader_parameter("atlas_cells", Vector2(crowd.meta["cols"], crowd.meta["rows"]))
-	m.set_shader_parameter("frames_per_part", float(crowd.meta["frames_per_view"]) * 2.0)
+	m.set_shader_parameter("frame_table", ModularSpriteAssembler.frame_table(crowd.sheet))
+	m.set_shader_parameter("cell_foot", Vector2(crowd.meta["cell"], crowd.meta["foot"]))
+	m.set_shader_parameter("pixels_per_meter", ModularSpriteAssembler.PIXELS_PER_METER)
 	m.set_shader_parameter("lean", place.shadow_lean)
 	m.render_priority = -1
 	var node: MultiMeshInstance3D = MultiMeshInstance3D.new()

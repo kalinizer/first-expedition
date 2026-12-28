@@ -33,6 +33,17 @@ Where you disagree with the document, keep the document's rule and note it in `d
 
 The `s1-*` branches are kept as history. Do not build on them.
 
+## State of `work`
+All seven parts are merged and the suite passes (643 checks). Split now, each on its own branch from `work`:
+- `w-anime`: the anime sprites (`tools/sprites/`, `tools/gen_sprites.py`, `render/hero/`, `ui/parts/Portrait.gd`).
+- `w-combat`: finishing the mechanics in fights (`core/combat/`, `tests/Overlap*.gd`, `tests/Soak.gd`, `tests/Bot.gd`).
+- `w-screens`: every screen, the fight controls, icons, type and motion (`ui/`, `Main.gd`, `tools/gen_icons.py`).
+- `w-world`: base and arena drawing, draw calls, frame cost (`render/` except `render/hero/`).
+
+## Next steps, in order
+1. Merge those four when they are green. 2. Old and new pictures side by side. 3. A playable build with a video.
+4. Go through `docs/STAGE1_CONTRACT.md` again for whatever is still thin.
+
 ## Set up
 - **Godot 4.8 stable**, standard version, from godotengine.org. No add-ons. `godot` must be on the PATH for the scripts.
 - Open: `godot --path . --import` once, then `godot --path .`
