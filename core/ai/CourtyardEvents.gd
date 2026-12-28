@@ -7,7 +7,7 @@ const CHANCE: float = 0.38
 ## Days before the same thing can happen again at all, and to the same person.
 const REST: Dictionary = {"mutiny": 3, "desertion": 2, "brawl": 2, "bullying": 5, "night_duel": 3, "engraving_stirs": 4, "breakthrough": 5,
 	"fairy_alert": 4, "rival_letter": 9, "nightmare": 6, "bench": 8, "homesick": 9,
-	"buyout": 12, "spare_people": 14, "pupil_match": 10, "war_table": 11, "trainee_letter": 3, "trainee_silence": 3}
+	"buyout": 12, "spare_people": 14, "pupil_match": 10, "war_table": 11, "trainee_letter": 3, "trainee_silence": 3, "rivals_race": 8, "homeland_supper": 10}
 const REST_PERSON: int = 7
 const URGENT: Array[String] = ["mutiny", "desertion", "brawl"]
 
@@ -20,7 +20,7 @@ static func roll(s: GameSession, day: int) -> Dictionary:
 	var fits: Array[Dictionary] = []
 	for id: String in ["mutiny", "desertion", "brawl", "bullying", "night_duel", "engraving_stirs", "breakthrough", "fairy_alert",
 			"rival_letter", "nightmare", "bench", "homesick", "buyout", "spare_people", "pupil_match", "war_table", "trainee_letter",
-			"trainee_silence"]:
+			"trainee_silence", "rivals_race", "homeland_supper"]:
 		if s.days_since(id) < int(REST[id]):
 			continue
 		var e: Dictionary = _find(id, s, rng)
@@ -103,6 +103,16 @@ static func _find(id: String, s: GameSession, rng: DeterministicStream) -> Dicti
 			for h: HeroData in people:
 				if h.origin_memory >= 0.3:
 					return _event(h, null, {"world": s.world_of(h).world_name})
+		"rivals_race":
+			for h: HeroData in people:
+				var other: HeroData = s.hero(s.bonds.rival_of(h.hero_id))
+				if other != null and h.persistent_injuries.is_empty() and other.persistent_injuries.is_empty():
+					return _event(h, other)
+		"homeland_supper":
+			for h: HeroData in people:
+				for id2: String in s.bonds.bonded_partners(h.hero_id):
+					if s.hero(id2) != null and s.hero(id2).home_dimension_id == h.home_dimension_id:
+						return _event(h, s.hero(id2), {"world": s.world_of(h).world_name})
 		"buyout", "spare_people", "pupil_match", "war_table":
 			return _rival_calls(id, s, people)
 		"trainee_letter", "trainee_silence":

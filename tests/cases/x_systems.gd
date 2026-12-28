@@ -42,6 +42,12 @@ func run() -> void:
 	_fairy()
 	_rivals()
 	_dispatch()
+	_talent()
+	_ties()
+	_bleed()
+	_classes()
+	_names()
+	_worlds_end()
 	finished = true
 
 
@@ -130,3 +136,159 @@ func _dispatch() -> void:
 	check(not force(s, letter), "and only once")
 	var back: GameSession = GameSession.from_dict(bytes_to_var(bytes(s)))
 	check(bytes(back) == bytes(s), "contracts and letters survive a save")
+
+
+func _talent() -> void:
+	var s: GameSession = account(431)
+	calm(s)
+	var h: HeroData = s.heroes[0]
+	h.is_anomaly = false
+	for o: HeroData in s.heroes:
+		o.is_anomaly = false
+		o.trait_known = false
+	h.growth_ceiling = 5
+	h.dormant_engraving = "ember_heart"
+	h.artisan_aptitudes["blacksmithing"] = 80
+	var a: Dictionary = s.appraise(h.hero_id)
+	check(a["found"] == 0 and a["trades"]["blacksmithing"] == -1 and a["engraving"] == "unknown" and a["hint"] != "", "at first nothing is known, and the game says how to learn more")
+	s._learn_trade(h, "blacksmithing", 8)
+	a = s.appraise(h.hero_id)
+	check(a["trades"]["blacksmithing"] >= 80 and a["best_trade"] == "blacksmithing" and s.notes[-1]["text"].contains("the forge"), "a day at the anvil shows a born smith")
+	h.trait_known = true
+	a = s.appraise(h.hero_id)
+	check(a["ceiling"].size() == 2 and a["ceiling"][0] <= 5 and a["ceiling"][1] >= 5 and a["ceiling"][0] != a["ceiling"][1] and a["engraving"] == "asleep", "the yard shows about how far they can go")
+	s.heroes[1].is_anomaly = true
+	same(s.appraise(h.hero_id)["ceiling"], [5, 5], "the Anomaly knows exactly")
+	var r: GameSession = raid(432)
+	for u: CombatUnit in r.raid.living(0):
+		u.lowest = 0.1
+		u.hero.trait_known = false
+	r.raid.outcome = "clear"
+	var rep: Dictionary = r.finish_expedition()["report"]
+	check(rep["seen"].size() == rep["survivors"].size() and r.heroes[0].trait_known and r.appraise(r.heroes[0].hero_id)["danger"] != "", "coming home from the edge shows what somebody is made of")
+
+
+func _ties() -> void:
+	var s: GameSession = rich(441, 6)
+	s.bonds.ties.clear()
+	s.bonds.closeness.clear()
+	var a: HeroData = s.heroes[0]
+	var b: HeroData = s.heroes[1]
+	a.trauma = "Orphaned"
+	b.trauma = "Mentor"
+	s.bonds.spend_time(a, b, 20.0)
+	check(s.bonds.between(a.hero_id, b.hero_id).get("title", "") == "The Teacher" and s.bonds.ties[0]["a"] == b.hero_id, "a teacher and an orphan find each other in half the time")
+	var c: HeroData = s.heroes[2]
+	var d: HeroData = s.heroes[3]
+	d.weapon = c.weapon.duplicate()
+	c.star_rank = 1
+	d.star_rank = 1
+	c.level = 4
+	d.level = 5
+	check(s.bonds.may_be_rivals(c, d), "same weapon, same rank: they could be rivals")
+	s.bonds.bind(c, d, "rivals", "Rivals", "x")
+	check(not s.bonds.feuding(c.hero_id, d.hero_id) and s.bonds.rival_of(c.hero_id) == d.hero_id, "rivals are not enemies")
+	check(force(s, "rivals_race") and s.resolve_decision("go")["ok"], "they race before breakfast")
+	for i: int in 3:
+		for h: HeroData in [c, d]:
+			h.fatigue = 0.0
+			h.persistent_injuries.clear()
+			h.feats.erase("spar_day")
+		check(s.spar(c.hero_id, d.hero_id)["ok"], "bout %d" % (i + 1))
+	same(s.bonds.between(c.hero_id, d.hero_id)["title"], "Old Rivals", "three bouts make friends of them")
+	var r: GameSession = raid(442)
+	r.bonds.ties.clear()
+	r.bonds.bind(r.heroes[0], r.heroes[1], "bonded", "x", "x")
+	var u: CombatUnit = r.raid.unit(0)
+	var o: CombatUnit = r.raid.unit(1)
+	u.hero.stress = 90.0
+	u.hero.composure = 20.0
+	o.pos = u.pos + Vector2(1, 0)
+	r.raid._tick_mind(u, 0.05, 0.0)
+	var near_fear: float = u.fear
+	o.pos = u.pos + Vector2(12, 0)
+	u.panic = 0.0
+	r.raid._tick_mind(u, 0.05, 0.0)
+	near(u.fear - near_fear, 8.0, "a friend at your shoulder takes 8 points off fear", 0.01)
+	var t: GameSession = rich(443, 6)
+	t.bonds.ties.clear()
+	var feuds: int = 0
+	for i: int in 30:
+		t.bonds.ties.clear()
+		t.decision = {"id": "bullying", "subject": t.heroes[0].hero_id, "friend": t.heroes[1].hero_id, "values": {"subject": "A", "friend": "B"}, "title": "", "text": ""}
+		t.resolve_decision("look_away")
+		feuds += int(t.bonds.feuding(t.heroes[0].hero_id, t.heroes[1].hero_id))
+	check(feuds > 3 and feuds < 20, "looking away from bullying sometimes makes enemies", str(feuds))
+
+
+func _bleed() -> void:
+	var habits: int = 0
+	var haunted_once: GameSession = null
+	for i: int in 40:
+		var s: GameSession = rich(2000 + i, 3)
+		var host: HeroData = s.heroes[0]
+		var fodder: HeroData = s.heroes[1]
+		host.personality_traits.assign(["Stoic"])
+		fodder.personality_traits.assign(["Proud"])
+		host.sanity = 40.0
+		fodder.feats.erase("levied")
+		var r: Dictionary = s.commit_synthesis(host.hero_id, fodder.hero_id)
+		habits += int(host.has_trait("Proud"))
+		if r["note"] == "Ego Fracture":
+			haunted_once = s
+	check(habits > 6 and habits < 28, "about four times in ten a habit comes through the Pad", str(habits))
+	check(haunted_once != null and haunted_once.haunted.size() == 1, "a fractured mind is haunted")
+	var h: HeroData = haunted_once.heroes[0]
+	for i: int in 13:
+		haunted_once._ghosts(DeterministicStream.new(i))
+	check(haunted_once.haunted.is_empty() and h.sanity < 40.0 and haunted_once.notes.any(func(n: Dictionary) -> bool: return n["text"].contains("two places")), "for twelve nights, and it costs them")
+
+
+func _classes() -> void:
+	var r: GameSession = raid(451)
+	var h: HeroData = r.heroes[0]
+	h.weapon["kind"] = "sword"
+	h.hero_class = "Warrior"
+	h.stamina = 20.0
+	h.skill_proficiencies["basic_shield"] = 12 * 6 * 7 / 2
+	SkillFusionGraph.update_class(h)
+	same(h.hero_class, "Knight", "a Warrior who lives behind a shield becomes a Knight")
+	var p: HeroData = r.heroes[1]
+	p.weapon["kind"] = "staff"
+	p.equipped_weapon_durability = 100.0
+	p.hero_class = "Mage"
+	p.composure = 80.0
+	p.skill_proficiencies["focus"] = 12 * 4 * 5 / 2
+	SkillFusionGraph.update_class(p)
+	same(p.hero_class, "Priest", "a calm Mage becomes a Priest")
+	var u: CombatUnit = r.raid.unit(1)
+	r.raid._refresh(u)
+	u.cooldown = 0.0
+	var hurt: CombatUnit = r.raid.unit(0)
+	hurt.pos = u.pos + Vector2(1, 0)
+	hurt.hp = hurt.max_hp * 0.3
+	var before: float = hurt.hp
+	check(r.raid._mend(u) and hurt.hp > before and not r.raid._mend(u), "and mends whoever is worst off, then has to wait")
+
+
+func _names() -> void:
+	var w: Dictionary = {"name": "Iron Longsword", "bosses": 1, "effects": {}}
+	check(ForgeEngine.resonate(w, DeterministicStream.new(3)) and w["name"].begins_with("Iron Longsword, ") and float(w["effects"]["crit"]) == 0.02, "a weapon that kills a boss earns a name: %s" % w["name"])
+	var named: String = w["name"]
+	w["bosses"] = 9
+	check(not ForgeEngine.resonate(w, DeterministicStream.new(4)) and w["name"] == named and float(w["effects"]["crit"]) == 0.02, "only one name, and it stops learning after four")
+
+
+func _worlds_end() -> void:
+	var s: GameSession = rich(461, 5)
+	var w: DimensionData = s.world_of(s.heroes[0])
+	s.heroes[0].composure = 80.0
+	var stress: float = s.heroes[0].stress
+	s.clock.hours = w.collapse_clock_ticks - 60
+	s._dawn(DeterministicStream.new(1))
+	check(s.notes.any(func(n: Dictionary) -> bool: return n["text"].contains("three days left") and n["text"].contains(w.world_name)), "three days before a world ends there is news of it")
+	s.decision = {}
+	s.clock.hours = w.collapse_clock_ticks
+	s._dawn(DeterministicStream.new(2))
+	check(s.heroes[0].stress > stress + 15.0 and s.heroes[0].feats.has("world_lost"), "its people are shaken, and the steady ones take it personally")
+	check(bytes(GameSession.from_dict(bytes_to_var(bytes(s)))) == bytes(s), "and all of it survives a save")

@@ -7,5 +7,17 @@
     {"id": "two_sides", "type": "sworn_enemies", "first": 2, "second": 5, "share_world": true, "polarities": ["Loyalist", "Rebel"],
      "title": "Two Sides of One Siege",
      "text": "{a} held a wall in {world}. {b} was outside it. They worked this out over soup, and the soup ended up on the floor."}
+  ],
+  "_complements_note": "Pasts that fit together. Two such people become close in half the time, and in these words. a is whoever has the first past.",
+  "complements": [
+    {"traumas": ["Mentor", "Orphaned"], "title": "The Teacher", "text": "{b} asked {a} how to tie the knot, and already knew how. {a} showed them anyway."},
+    {"traumas": ["Deserter", "Oathbroken"], "title": "Two Gates", "text": "{a} told {b} about the road. {b} told {a} about the gate. Neither of them has said it to anyone else."},
+    {"traumas": ["Plague-marked", "Buried"], "title": "The Lamp", "text": "{b} cannot sleep in the dark. {a} used to sit with people who could not sleep. There is a lamp now."},
+    {"traumas": ["Sole Survivor", "Orphaned"], "title": "Someone Left", "text": "{a} had nobody left to look after, and {b} had nobody left. It took them a week to notice."}
+  ],
+  "rivalries": [
+    "{a} and {b} carry the same weapon, and each has noticed how the other holds it.",
+    "{a} did fifty this morning. {b} did fifty-one. It is going to be a long week.",
+    "{b} asked who the best with that thing was. {a} did not look up. {b} did not like that."
   ]
 }

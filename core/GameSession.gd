@@ -37,6 +37,7 @@ var told: Dictionary = {}                 # event id, or "id hero_id" -> {day, t
 # --- what came after stage 1 ---
 var last_dispatch: int = -1               # in-world hour of the last Trainee Dispatch contract
 var sent_away: Array[Dictionary] = []     # {id, name, rival, doctrine, day, friend, wrote}: people who left for another lobby
+var haunted: Dictionary = {}              # hero id -> {name, nights}: who a fractured mind still talks to
 var last_rank: int = 0                    # my place on the board at the last dawn, 0 before the first
 
 # Rebuilt from the seed, never saved
@@ -189,6 +190,7 @@ func _remove(h: HeroData) -> void:
 		if k.ends_with(h.hero_id):
 			told.erase(k)
 	mourning.erase(h.hero_id)
+	haunted.erase(h.hero_id)
 
 
 func assign_hero_to_station(id: String, station: String) -> Dictionary:
@@ -497,6 +499,11 @@ func use_item(hero_id: String, item_id: String) -> Dictionary:
 func _learn_trade(h: HeroData, trade: String, hours: int = 1) -> void:
 	var k: String = "hours_" + trade
 	h.add_feat(k, hours)
+	var tried: int = int(h.feats.get("tried_" + trade, 0))
+	if tried < Appraisal.TRADE_HOURS:
+		h.add_feat("tried_" + trade, hours)
+		if tried + hours >= Appraisal.TRADE_HOURS and Appraisal.trade_news(h, trade) != "":
+			say(Appraisal.trade_news(h, trade), "good")
 	while int(h.feats[k]) >= 20:
 		h.feats[k] = int(h.feats[k]) - 20
 		h.artisan_aptitudes[trade] = mini(100, int(h.artisan_aptitudes.get(trade, 0)) + 1)
@@ -694,6 +701,16 @@ func assign_terrace(hero_id: String, terrace: int) -> Dictionary:
 	return OK
 
 
+## What has been found out about somebody so far. See Appraisal.read().
+func appraise(hero_id: String) -> Dictionary:
+	var h: HeroData = hero(hero_id)
+	return Appraisal.read(h, _anomaly_watching(h)) if h != null else {}
+
+
+func _anomaly_watching(h: HeroData) -> bool:
+	return heroes.any(func(o: HeroData) -> bool: return o.is_anomaly and o != h and o.station in ["barracks", "yard", "arena"])
+
+
 ## Ids of rookies the Self-Aware Anomaly has marked: a high ceiling, or an Engraving still asleep.
 ## The Anomaly has to be in the courtyard, the yard or the arena to look at anyone.
 func appraisal_eye() -> Array[String]:
@@ -826,7 +843,10 @@ func commit_synthesis(host_id: String, fodder_id: String) -> Dictionary:
 			mourning[o.hero_id] = 30
 	bonds.forget(fodder.hero_id)
 	say("%s went into the Synthesis Pad. %s came out." % [fodder.given_name(), host.given_name()], "bad")
+	if result["trait"] != "":
+		say("%s has a new habit. It used to be %s's." % [host.given_name(), fodder.given_name()])
 	if result["note"] == "Ego Fracture":
+		haunted[host.hero_id] = {"name": fodder.given_name(), "nights": 12}
 		say("%s answers to two names now." % host.given_name(), "bad")
 	fairy_says("synthesis", "bad")
 	result["ok"] = true
@@ -852,6 +872,10 @@ func start_promotion(id: String) -> Dictionary:
 		trial["star"] = h.star_rank
 		trial["visual_after"] = h.visual.duplicate()
 		renown += int(Tables.economy("renown_star")) * h.star_rank
+		var second: HeroData = hero(bonds.rival_of(h.hero_id))
+		if second != null:
+			second.add_stress(8.0)
+			trial["rival"] = second.given_name()
 		trial["engraving"] = EngravingData.find(h.dormant_engraving).display_name if h.engraving_awake else ""
 	else:
 		trial["star"] = h.star_rank
@@ -872,6 +896,8 @@ func conclude_promotion() -> Dictionary:
 	EventBus.promotion_completed.emit(h, t["success"], t["star"])
 	say(("%s walked out with a new star." if t["success"] else "The doors opened on an empty room. %s is gone.") % t["name"],
 		"good" if t["success"] else "bad")
+	if t.get("rival", "") != "":
+		say("%s heard about it before the doors were shut again, and has gone to practise." % t["rival"])
 	fairy_says("promotion_ok" if t["success"] else "promotion_lost", "good" if t["success"] else "bad")
 	return {"ok": true, "reason": "", "trial": t}
 
@@ -895,8 +921,10 @@ func spar(a_id: String, b_id: String) -> Dictionary:
 			return no("%s has already fought today" % h.given_name())
 	var known: Array = [a.trait_known, b.trait_known]
 	var feud: bool = bonds.feuding(a_id, b_id)
+	var rivals: bool = bonds.rival_of(a_id) == b_id
 	var r: Dictionary = _fight_duel(a, b, false)
-	var xp: int = roundi(45.0 * citadel.power("arena"))
+	var xp: int = roundi(45.0 * citadel.power("arena") * (1.5 if rivals else 1.0))
+	r["friends_now"] = bonds.bout(a, b)
 	r["revealed"] = []
 	for i: int in 2:
 		var h: HeroData = [a, b][i]
@@ -1123,7 +1151,7 @@ func start_expedition(floor_num: int, squad: Array[String], leader_id: String, p
 	for h: HeroData in members:
 		h.activity = "Tower"
 		h.expeditions += 1
-		raid_start[h.hero_id] = {"level": h.level, "stress": h.stress, "kills": h.kills}
+		raid_start[h.hero_id] = {"level": h.level, "stress": h.stress, "kills": h.kills, "bosses": int(h.weapon.get("bosses", 0))}
 	_set_up_raid(floor_num, members, leader_id, "RAID", plan, "")
 	return OK
 
@@ -1183,6 +1211,7 @@ func finish_expedition() -> Dictionary:
 		rows.append({"id": h.hero_id, "name": h.given_name(), "xp": xp, "levels": ups, "kills": h.kills - int(raid_start[h.hero_id]["kills"]),
 			"stress_from": raid_start[h.hero_id]["stress"], "stress_to": h.stress, "injury": hurt, "damage": roundi(u.damage_dealt)})
 	r["rows"] = rows
+	_after_the_fight(r)
 	r["renown"] = {"clear": 100 * floor_num if first_clear else 15, "evacuated": 5, "wipe": 0}[raid.outcome]
 	renown += int(r["renown"])
 	raid = null
@@ -1195,6 +1224,32 @@ func finish_expedition() -> Dictionary:
 		advance_hour()
 	r["fairy"] = fairy_says(FairyVoice.moment_of(r), "bad" if not r["dead"].is_empty() else "good" if r["outcome"] == "clear" else "plain")
 	return {"ok": true, "reason": "", "report": r}
+
+
+## What a fight leaves behind besides wounds: people who held next to each other, what each of them turned
+## out to be made of, and a name for the weapon that did it.
+func _after_the_fight(r: Dictionary) -> void:
+	r["seen"] = []
+	r["named"] = []
+	var home_again: Array[CombatUnit] = raid.units.filter(func(u: CombatUnit) -> bool: return u.hero != null and not u.dead)
+	for i: int in home_again.size():
+		var u: CombatUnit = home_again[i]
+		for j: int in range(i + 1, home_again.size()):
+			var close: bool = minf(u.lowest, home_again[j].lowest) < Appraisal.EDGE
+			bonds.spend_time(u.hero, home_again[j].hero, 6.0 if close else 2.0)
+		if u.lowest < Appraisal.EDGE:
+			var ran: bool = raid.timeline.any(func(e: Dictionary) -> bool: return e["kind"] == "panic" and e["hero"] == u.hero.hero_id)
+			var first: bool = not (u.hero.feats.has("edge_held") or u.hero.feats.has("edge_broke"))
+			u.hero.add_feat("edge_broke" if ran else "edge_held")
+			u.hero.trait_known = true
+			if first:
+				var line: String = ("%s lost their head up there, and came home anyway." if ran else "%s had nothing left and did not take one step back.") % u.hero.given_name()
+				r["seen"].append({"id": u.hero.hero_id, "line": line})
+				say(line, "plain" if ran else "good")
+		if int(u.hero.weapon.get("bosses", 0)) > int(raid_start[u.hero.hero_id].get("bosses", 0)):
+			if ForgeEngine.resonate(u.hero.weapon, _next_stream("RELIC")):
+				r["named"].append({"id": u.hero.hero_id, "name": u.hero.weapon["name"]})
+				say("They have given %s's weapon a name. %s." % [u.hero.given_name(), u.hero.weapon["epithet"]], "good")
 
 
 ## An evacuation in the first second taught nobody anything.
@@ -1409,6 +1464,15 @@ func resolve_decision(choice_id: String) -> Dictionary:
 					h.call("add_" + k, float(e[who][k]))
 	if e.has("duel") and subject != null and friend != null:
 		_fight_duel(subject, friend)
+	if e.has("feud") and subject != null and friend != null and _next_stream("EVENT_CHOICE").chance(float(e["feud"])):
+		bonds.bind(subject, friend, "sworn_enemies", "Bad Blood", "%s has not forgotten the water, and %s has not stopped smiling about it." % [friend.given_name(), subject.given_name()])
+	if e.has("xp_pair"):
+		for h: HeroData in [subject, friend]:
+			if h != null:
+				h.gain_xp(int(e["xp_pair"]))
+	if e.has("closer") and subject != null and friend != null:
+		bonds.bout(subject, friend)
+		bonds.spend_time(subject, friend, float(e["closer"]))
 	if e.has("practise") and subject != null:
 		SkillFusionGraph.practise(subject, subject.main_skill(), int(e["practise"]))
 	if e.has("attune") and subject != null:
@@ -1559,6 +1623,9 @@ func _do_hour(h: HeroData, veteran: bool, rested: bool, rng: DeterministicStream
 			var gain: float = 9.0 * citadel.power("yard") * able * (1.25 if h.has_trait("Quick Study") else 1.0) * (1.1 if hopeful else 1.0)
 			if veteran and h.star_rank <= 2:
 				gain *= 2.0
+			var second: HeroData = hero(bonds.rival_of(h.hero_id))
+			if second != null and second.station == "yard":
+				gain *= 1.2                  # nobody goes home first
 			SkillFusionGraph.practise(h, h.main_skill(), roundi(gain))
 			if h.visual["off"] != "":
 				SkillFusionGraph.practise(h, "basic_shield", roundi(gain * 0.7))
@@ -1571,6 +1638,7 @@ func _do_hour(h: HeroData, veteran: bool, rested: bool, rng: DeterministicStream
 			_notice_potential(h)
 		"Craft":
 			h.fatigue = minf(100.0, h.fatigue + 5.0)
+			_learn_trade(h, "blacksmithing")
 			var worst: HeroData = null
 			for o: HeroData in heroes:
 				if o.equipped_weapon_durability < 100.0 and (worst == null or o.equipped_weapon_durability < worst.equipped_weapon_durability):
@@ -1582,6 +1650,7 @@ func _do_hour(h: HeroData, veteran: bool, rested: bool, rng: DeterministicStream
 				citadel.scrap += 1
 		"Cook":
 			h.fatigue = minf(100.0, h.fatigue + 4.0)
+			_learn_trade(h, "cooking")
 			var made: float = Tables.economy("rations_per_cook_hour") * able * (0.5 + float(h.artisan_aptitudes["cooking"]) / 100.0) * citadel.power("mess")
 			var cost: int = int(Tables.economy("ration_batch_gold"))
 			if citadel.gold >= cost and citadel.rations < 60.0:
@@ -1681,11 +1750,19 @@ func _dawn(rng: DeterministicStream) -> void:
 				if h.home_dimension_id == w.dimension_id:
 					h.add_stress(35.0)
 					say("%s is gone. %s felt it before the message came." % [w.world_name, h.given_name()], "bad")
+					if h.composure >= 60.0:
+						h.add_feat("world_lost")
+						h.add_composure(6.0)
+						say("%s asked for the whetstone, and has not put it down." % h.given_name(), "good")
+		elif w.collapse_clock_ticks - clock.hours in range(48, 72) and heroes.any(func(h: HeroData) -> bool: return h.home_dimension_id == w.dimension_id):
+			say("The client has three days left on the clock for %s. Somebody here was born there." % w.world_name, "bad")
 	if heroes.size() >= 2 and rng.chance(0.25):
 		var a: HeroData = rng.pick(heroes)
 		var b: HeroData = rng.pick(heroes)
 		if a != b:
 			bonds.spend_time(a, b, 8.0)
+	_new_rivals(rng)
+	_ghosts(rng)
 	_weekly_board()
 	_board_moved()
 	if decision.is_empty() and trial.is_empty() and raid == null:
@@ -1705,6 +1782,33 @@ func _morning() -> void:
 			decision["title"] = str(ev["title"]).format(found["values"])
 			decision["text"] = _words_for(ev).format(found["values"])
 	_note_event(decision)
+
+
+## Now and then two people with the same weapon notice each other.
+func _new_rivals(rng: DeterministicStream) -> void:
+	if not rng.chance(0.22):
+		return
+	var people: Array = rng.shuffled(heroes)
+	for i: int in people.size():
+		for j: int in range(i + 1, people.size()):
+			var a: HeroData = people[i]
+			var b: HeroData = people[j]
+			if a.station == "yard" and b.station == "yard" and bonds.may_be_rivals(a, b):
+				bonds.bind(a, b, "rivals", "Rivals", str(rng.pick(Tables.table("bonds")["rivalries"])).format({"a": a.given_name(), "b": b.given_name()}))
+				return
+
+
+## A fractured mind keeps the other one company for some nights.
+func _ghosts(rng: DeterministicStream) -> void:
+	for id: String in haunted.keys():
+		var h: HeroData = hero(id)
+		haunted[id]["nights"] = int(haunted[id]["nights"]) - 1
+		if h == null or int(haunted[id]["nights"]) <= 0:
+			haunted.erase(id)
+		elif rng.chance(0.35):
+			h.add_stress(9.0)
+			h.add_sanity(-2.0)
+			say("%s set two places at breakfast. The other one was for %s." % [h.given_name(), haunted[id]["name"]], "bad")
 
 
 ## Somebody passed you in the night, or you passed them. Only ever one name, the nearest.
@@ -1771,6 +1875,7 @@ func to_dict() -> Dictionary:
 		"trial": trial.duplicate(true), "ruins": ruins.duplicate(true), "mock": mock.duplicate(true), "last_mock_day": last_mock_day,
 		"told": told.duplicate(true),
 		"last_dispatch": last_dispatch, "sent_away": sent_away.duplicate(true), "last_rank": last_rank,
+		"haunted": haunted.duplicate(true),
 	}
 
 
@@ -1782,7 +1887,7 @@ static func from_dict(d: Dictionary) -> GameSession:
 	s.memorial.from_dict(d["memorial"])
 	for row: Dictionary in d["heroes"]:
 		s.heroes.append(HeroData.from_dict(row))
-	for k: String in ["cursors", "taken_names", "mourning", "collapsed", "raid_start", "report", "decision", "trial", "ruins", "mock", "told"]:
+	for k: String in ["cursors", "taken_names", "mourning", "collapsed", "raid_start", "report", "decision", "trial", "ruins", "mock", "told", "haunted"]:
 		s.set(k, (d.get(k, {}) as Dictionary).duplicate(true))
 	s.last_mock_day = d.get("last_mock_day", 0)
 	s.last_dispatch = d.get("last_dispatch", -1)

@@ -12,6 +12,11 @@
   },
   "class_by_weapon": {"sword": "Warrior", "spear": "Lancer", "axe": "Berserker", "bow": "Archer", "staff": "Mage"},
   "class_skill_level": 4,
+  "_advanced_note": "Formal classes that ask for a second skill and an attribute. Knights draw blows and take 8% less. Priests mend the worst wounded person near them every six seconds.",
+  "advanced_classes": [
+    {"class": "Knight", "weapon": "sword", "skill": "basic_shield", "level": 6, "stat": "stamina", "min": 16},
+    {"class": "Priest", "weapon": "staff", "skill": "focus", "level": 4, "stat": "composure", "min": 60}
+  ],
   "professions": [
     [
       {"name": "Farmer", "weapon": "spear", "look": "fork", "weapon_name": "Hay Fork", "body": "tunic", "stats": [1, 0, -1, 2], "aptitude": "cooking", "line": "pulled out of a field at harvest"},

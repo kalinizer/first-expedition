@@ -5,6 +5,8 @@ class_name SynthesisEngine extends RefCounted
 const STATS: Array[String] = ["strength", "dexterity", "intelligence", "stamina"]
 const SHARE_MIN: float = 0.35
 const SHARE_MAX: float = 0.60
+const TRAIT_CHANCE: float = 0.40        # that a habit of theirs comes through as well
+const MOST_TRAITS: int = 4
 
 
 static func sanity_cost(host: HeroData, fodder: HeroData, bonds: SocialBondManager) -> float:
@@ -27,7 +29,12 @@ static func forecast(host: HeroData, fodder: HeroData, bonds: SocialBondManager)
 	return {
 		"stats": gains, "xp": 0 if host.at_level_cap() else _xp(fodder), "sanity": sanity_cost(host, fodder, bonds), "panic": panic_cost(fodder),
 		"harmonised": fodder.home_dimension_id == host.home_dimension_id,
+		"traits": _new_traits(host, fodder), "trait_chance": TRAIT_CHANCE,
 	}
+
+
+static func _new_traits(host: HeroData, fodder: HeroData) -> Array:
+	return fodder.personality_traits.filter(func(t: String) -> bool: return not host.has_trait(t)) if host.personality_traits.size() < MOST_TRAITS else []
 
 
 static func _xp(fodder: HeroData) -> int:
@@ -57,5 +64,11 @@ static func commit(host: HeroData, fodder: HeroData, bonds: SocialBondManager, r
 	elif rng.chance(0.25 + (100.0 - host.sanity) / 200.0):
 		note = "Ego Fracture"
 		host.add_composure(-10.0)
-	return {"share": share, "stats": gained, "xp": f["xp"], "levels": levels, "fragment": fragment, "note": note,
+	var habit: String = ""
+	if not (f["traits"] as Array).is_empty() and rng.chance(TRAIT_CHANCE):
+		habit = rng.pick(f["traits"])
+		host.personality_traits.append(habit)
+	# They remember a childhood that was not theirs
+	host.origin_memory = clampf(host.origin_memory + 0.05 * fodder.star_rank, 0.0, 1.0)
+	return {"share": share, "trait": habit, "stats": gained, "xp": f["xp"], "levels": levels, "fragment": fragment, "note": note,
 		"sanity": f["sanity"], "panic": float(f["panic"]) * panic_scale}
