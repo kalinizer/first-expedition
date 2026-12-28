@@ -26,6 +26,12 @@ def staff(p, L=470):
 
 
 WEAPONS = dict(sword=sword, staff=staff)
+SHIELDS = {}                    # name -> draw(pen, back); origin at the far hand, upright
+
+
+def shield(p, s, kind):
+    x, y = s.far_hand; p.push(x, y, s.lean * .5); SHIELDS[kind](p, s.back); p.pop()
+
 
 
 def draw(p, s, kind):

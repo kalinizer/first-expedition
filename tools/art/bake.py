@@ -20,9 +20,11 @@ CELL, FOOT, WIDTH = 252, 28, 4096
 CACHE = HERE / '.cache'
 
 
-def quantise(s, weapon):
+def quantise(s, weapon, off=False):
     """Rounds what a head or a weapon depends on, and puts its anchor on a whole pixel."""
-    if weapon:
+    if off:
+        s.lean = round(s.lean / 14) * 14; s.far_hand = tuple(round(v / UNIT) * UNIT for v in s.far_hand)
+    elif weapon:
         s.wa = round(s.wa / 9) * 9
         px = lambda v: round(v / UNIT) * UNIT
         dx, dy = px(s.near_hand[0]) - s.near_hand[0], px(s.near_hand[1]) - s.near_hand[1]
@@ -56,9 +58,11 @@ def draw(name):
     for back, st, f in rig.FRAMES:
         s = rig.pose(st, f, back, build)
         if opt.get('snap'):
-            quantise(s, opt.get('weapon'))
-            if s.two or s.pull or s.nock or s.rot:
+            quantise(s, opt.get('weapon'), opt.get('off'))
+            if (s.two or s.pull or s.nock) and opt.get('weapon') or s.rot:
                 key = None
+            elif opt.get('off'):
+                key = (back, s.lean); at = s.far_hand
             elif opt.get('weapon'):
                 key = (back, s.wa, st if s.smear else ''); at = s.near_hand
             else:
@@ -87,8 +91,8 @@ def pack(sizes):
 
 
 def main():
-    want = sys.argv[1:] or list(PARTS)
-    todo = [k for k in PARTS if k in want or any(w.endswith('*') and k.startswith(w[:-1]) for w in want) or not (CACHE / (k + '.pkl')).exists()]
+    want = sys.argv[1:]
+    todo = [k for k in PARTS if not want or k in want or any(w.endswith('*') and k.startswith(w[:-1]) for w in want) or not (CACHE / (k + '.pkl')).exists()]
     with Pool(4) as pool:
         for name, n in pool.imap_unordered(draw, todo, chunksize=1):
             print('%-22s %3d pictures' % (name, n), flush=True)

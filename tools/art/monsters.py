@@ -3,6 +3,7 @@ from parts import *
 from held import WEAPONS
 import heads
 
+GH = .47           # a big head on a small body
 G = M.skin        # the palette row makes it green
 
 
@@ -80,10 +81,10 @@ def raider(p, s):
 
 
 def head(p, s):
-    x, y = s.on_torso(28, -64) if not s.back else s.on_torso(6, -50)
-    lw = p.lw; p.push(x, y, s.head * .8 + (6 if not s.back else 0), .37)
+    x, y = s.on_torso(44, -58) if not s.back else s.on_torso(6, -44)
+    lw = p.lw; p.push(x, y, s.head * .8 + (6 if not s.back else 0), GH)
     if p.flat:
-        p.lw = .8 / .37
+        p.lw = .8 / GH
     ear = lambda pts, sh, far=False: p.part(pts, G[1 if far else 2], shade=[sh], shadow=G[0 if far else 1], line=2.6)
     if s.back:
         ear([(110, -60), (190, -150), (300, -190, 1), (250, -90), (190, -10)], [(130, -70), (200, -140), (290, -186), (230, -90), (180, -30)], True)

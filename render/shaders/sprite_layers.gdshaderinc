@@ -12,8 +12,8 @@ varying vec2 texel;
 // Upright, yaw only. Returns the corner of the trimmed quad for this frame, relative to the feet.
 vec2 place_corner(sampler2D table, vec4 custom, vec4 color, vec2 corner, vec2 cell, float ppm, float grow, out vec4 box, out vec2 tex) {
 	vec4 t = texelFetch(table, ivec2(int(custom.y + 0.5), int(custom.x + 0.5)), 0);
-	box = vec4(t.x, t.w, mod(t.y, 256.0), floor(t.y / 256.0));
-	vec2 origin = vec2(mod(t.z, 256.0), floor(t.z / 256.0));
+	box = vec4(t.x, t.w, mod(t.y, 1024.0), floor(t.y / 1024.0));
+	vec2 origin = vec2(mod(t.z, 1024.0), floor(t.z / 1024.0));
 	vec2 p = corner * (box.zw + 2.0 * grow) - grow;
 	tex = box.xy + p;
 	bool outline = custom.w > 50.0;

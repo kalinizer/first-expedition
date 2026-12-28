@@ -5,3 +5,5 @@
 - Night events are told in the morning, because time that runs while the app is closed must not take anyone without a choice.
 - Housing stops at 20 beds, the document's starting figure in Part II. The 20 to 50 range is for after launch.
 - Stage 1 facilities stop at level 3 to 5 instead of 10 to 20. The later levels need the gold of later floors.
+
+- **Characters are 128 pixel tall webtoon figures** (docs/ART_STYLE.md), not the document's small sprites, because the owner asked for the Korean manhwa look in pixel art and approved the sample. The palette strip stays 16 colours wide, with three strips a person.

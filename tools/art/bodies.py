@@ -41,19 +41,19 @@ def coat(p, s):
     n = s.on_torso(-34 if not b else 20, 6)
     if not b:
         scarf(p, [(n[0], n[1]), (n[0] - 78, n[1] + 26 - w * .5), (n[0] - 150, n[1] - 6 + w * .2), (n[0] - 236 - w, n[1] + 30), (n[0] - 316 - w, n[1] - 8 - w * .3)], w=38)
-        skirt(p, s, 0, (-76, 76), 452, 270, 'accent', seed=5, tails=4)
+        skirt(p, s, 0, (-76, 76), 400, 250, 'accent', seed=5, tails=4)
     leg(p, s, True, 'under', plate='steel')
     arm(p, s, True)
     e, h = s.far_elbow, wrist(s.far_elbow, s.far_hand); bracer(p, e, h, far=True); hand(p, s.far_hand, hand_rot(s, True), far=True, open_=not s.two and s.state in ('idle', 'walk', 'hit', 'death'))
     leg(p, s, False, 'under', plate='steel')
     torso_space(p, s); coat_chest(p, b); p.pop()
     if b:
-        skirt(p, s, 0, (-78, 78), 462, 250, 'cloth', seed=12, tails=5)
+        skirt(p, s, 0, (-78, 78), 392, 230, 'cloth', seed=12, tails=5)
         belt(p, *s.on_torso(0, 224), s.lean, back=True)
         scarf(p, [(n[0] - 20, n[1] - 16), (n[0] - 70, n[1] + 40), (n[0] - 90 - w * .6, n[1] + 130), (n[0] - 130 - w, n[1] + 210)], w=36)
     else:
-        skirt(p, s, 1, (32, 76), 440, 80, 'cloth', seed=9, far=False, tails=2, hem=True)
-        skirt(p, s, -1, (-78, -24), 446, 150, 'cloth', seed=11, tails=3, hem=True)
+        skirt(p, s, 1, (48, 80), 372, 70, 'cloth', seed=9, far=False, tails=2, hem=True)
+        skirt(p, s, -1, (-80, -38), 384, 140, 'cloth', seed=11, tails=3, hem=True)
         belt(p, *s.on_torso(0, 218), s.lean)
     e, h = arm(p, s, False); bracer(p, e, h)
     hand(p, s.near_hand, s.wa, open_=False)
@@ -117,9 +117,9 @@ def robe(p, s):
     if b:
         skirt(p, s, 0, (-66 * k, 66 * k), 496, 230, 'cloth', seed=16, tails=6)
     else:
-        skirt(p, s, 0, (-40 * k, 44 * k), 420, 70, 'under', seed=17, tails=3, wind=.5)
-        skirt(p, s, 1, (30 * k, 66 * k), 480, 90, 'cloth', seed=18, tails=2, hem=True)
-        skirt(p, s, -1, (-68 * k, -26 * k), 486, 150, 'cloth', seed=19, tails=3, hem=True)
+        skirt(p, s, 0, (-30 * k, 36 * k), 250, 30, 'under', seed=17, tails=2, wind=.5)
+        skirt(p, s, 1, (46 * k, 68 * k), 440, 80, 'cloth', seed=18, tails=2, hem=True)
+        skirt(p, s, -1, (-68 * k, -36 * k), 450, 140, 'cloth', seed=19, tails=3, hem=True)
     belt(p, *s.on_torso(0, 206), s.lean, 64 * k, 'gold', None, back=b)
     bell_sleeve(p, s, False)
     hand(p, s.near_hand, s.wa, 'skin', s=.9)

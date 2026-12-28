@@ -9,8 +9,8 @@ const PIXELS_PER_METER: float = 56.0
 const CAPACITY: int = 640
 const PALETTE_ROWS: int = 64
 const FPS: Dictionary = {"idle": 5.0, "walk": 11.0, "attack": 12.0, "weapon_swing": 12.0, "block": 9.0, "hit": 9.0, "death": 10.0,
-	"shoot": 12.0, "cast": 12.0, "chop": 12.0}
-const LOOPS: Array[String] = ["idle", "walk"]
+	"shoot": 12.0, "cast": 12.0, "chop": 12.0, "ready": 6.0}
+const LOOPS: Array[String] = ["idle", "walk", "ready"]
 ## Two of the seven states look different depending on what is in the hand.
 const BY_WEAPON: Dictionary = {
 	"attack": {"main_bow": "shoot", "main_staff": "cast", "main_crook": "shoot"},
@@ -106,8 +106,8 @@ static func frame_table(sheet_name: String) -> ImageTexture:
 		for i: int in r.size() / 6:
 			data[i * 4] = float(r[i * 6])
 			data[i * 4 + 3] = float(r[i * 6 + 1])
-			data[i * 4 + 1] = float(r[i * 6 + 2]) + float(r[i * 6 + 3]) * 256.0
-			data[i * 4 + 2] = float(r[i * 6 + 4]) + float(r[i * 6 + 5]) * 256.0
+			data[i * 4 + 1] = float(r[i * 6 + 2]) + float(r[i * 6 + 3]) * 1024.0
+			data[i * 4 + 2] = float(r[i * 6 + 4]) + float(r[i * 6 + 5]) * 1024.0
 		_tables[sheet_name] = ImageTexture.create_from_image(
 			Image.create_from_data(wide, r.size() / 6 / wide, false, Image.FORMAT_RGBAF, data.to_byte_array()))
 	return _tables[sheet_name]

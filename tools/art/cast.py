@@ -27,14 +27,28 @@ def weapon(name):
         PARTS['main_%s%s' % (name, suffix)] = (lambda p, s, d=d: d(p, s, name), b, dict(snap=True, weapon=True))
 
 
+def monster(name, fn, build=GOB, **opt):
+    """name is the whole part name: body_goblin_robe, head_goblin_cap."""
+    PARTS[name] = (fn, build, opt)
+
+
 body('coat', bodies.coat)
 body('robe', bodies.robe)
 head('spiky', heads.Spiky)
 head('long', heads.Long)
+monster('body_goblin', monsters.raider)
+monster('head_goblin', monsters.head, snap=True)
+
+# The wardrobe. Every file in sets/ defines register(cast) and adds its own parts with body(), head(), monster(), or PARTS directly;
+# weapons and shields go into held.WEAPONS and held.SHIELDS.
+import importlib, pkgutil, sets, sys                                                       # noqa: E402
+for m in sorted(x.name for x in pkgutil.iter_modules(sets.__path__)):
+    importlib.import_module('sets.' + m).register(sys.modules[__name__])
 for k in held.WEAPONS:
     weapon(k)
-PARTS['body_goblin'] = (monsters.raider, GOB, {})
-PARTS['head_goblin'] = (monsters.head, GOB, dict(snap=True))
+for k in held.SHIELDS:
+    for suffix, b in (('', MAN), ('_slim', WOMAN)):
+        PARTS['off_%s%s' % (k, suffix)] = (lambda p, s, k=k: held.shield(p, s, k), b, dict(snap=True, off=True))
 
 # Still to draw. Each line goes away when the real thing is registered above.
 for k, v in dict(tunic='coat', apron='coat', vest='coat', mail='coat', plate='coat', rags='coat', dress='robe', leather='coat').items():

@@ -682,6 +682,12 @@ func _draw_unit(u: CombatUnit, blend: float, delta: float) -> void:
 	_swing_arc(u, p)
 	var opts: Dictionary = {}
 	var act: String = u.state
+	var look: Vector2 = u.facing
+	if act == "idle" and u.active() and sim.outcome == "" and not u.boss:
+		act = "ready"                    # between blows people stay on guard, turned to whoever is closest
+		var foe: CombatUnit = _closest_foe(u)
+		if foe != null:
+			look = (foe.pos - u.pos).normalized()
 	if u.team == 0 and u.active():
 		# In a crowd the squad stays readable: whoever is covered shows through, in the colour of the ring underfoot
 		var part: float = _hidden_part(u)
@@ -703,7 +709,7 @@ func _draw_unit(u: CombatUnit, blend: float, delta: float) -> void:
 	var t: float = u.state_time + (_since_tick if not u.dead else 0.0)
 	if u.team == 0:
 		people.add(ModularSpriteAssembler.hero_layers(u.hero.visual, u.hero.star_rank, u.hero.engraving_awake, u.hero.weapon_broken()),
-			Palettes.hero_row(u.hero.visual), p, act, t, u.facing, white, fade, glow, 1.0, opts)
+			Palettes.hero_row(u.hero.visual), p, act, t, look, white, fade, glow, 1.0, opts)
 	elif u.boss:
 		var layers: Array[String] = ModularSpriteAssembler.chief_layers(u.guard > 0.0)
 		bosses.add(layers, Palettes.row_for("chieftain"), p, u.state, t, u.facing, white, fade, 0.3 if u.enraged else 0.0, 1.0,
@@ -711,7 +717,15 @@ func _draw_unit(u: CombatUnit, blend: float, delta: float) -> void:
 	else:
 		var parts: Array[String] = []
 		parts = ModularSpriteAssembler.monster_layers(MonsterFactory.row(u.kind)["layers"])
-		people.add(parts, Palettes.row_for(u.kind), p, u.state, t, u.facing, white, fade, 0.0)
+		people.add(parts, Palettes.row_for(u.kind), p, act, t, look, white, fade, 0.0)
+
+
+func _closest_foe(u: CombatUnit) -> CombatUnit:
+	var best: CombatUnit = null
+	for o: CombatUnit in sim.living(1 - u.team):
+		if best == null or o.pos.distance_squared_to(u.pos) < best.pos.distance_squared_to(u.pos):
+			best = o
+	return best
 
 
 ## The arc belongs to the last tenth of the wind-up, so steel and light arrive together.

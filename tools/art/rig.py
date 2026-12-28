@@ -6,7 +6,8 @@ pose(state, frame, back) gives a Skel: every joint as a point, plus the mood of 
 import math
 import oldposes as old
 
-STATES, FPV = old.STATES, old.FPV
+STATES = old.STATES + [('ready', 6)]          # ready: weight low, weapon toward the enemy; what people do in a fight between blows
+FPV = sum(n for _, n in STATES)
 SPINE, UPPER, LOWER, THIGH, SHIN, ANKLE = 279, 142, 130, 244, 236, 43
 HIP = 514
 
@@ -51,17 +52,17 @@ SMEAR = {3: (-96, 26), 4: (-10, 86), 5: (70, 136)}
 
 MAN = dict(leg=1.0, spine=1.0, arm=1.0, hunch=0.0, wide=1.0)
 WOMAN = dict(leg=.985, spine=.955, arm=.94, hunch=0.0, wide=.86)
-GOBLIN = dict(leg=.74, spine=.80, arm=1.12, hunch=27.0, wide=.98)
+GOBLIN = dict(leg=.68, spine=.80, arm=1.24, hunch=40.0, wide=1.04)
 
 
 def pose(state, f, back=False, build=MAN):
     HIP, SPINE, UPPER, LOWER, THIGH, SHIN = 43 + 471 * build['leg'], 279 * build['spine'], 142 * build['arm'], 130 * build['arm'], 244 * build['leg'], 236 * build['leg']
     wide, tall = build['wide'], (43 + 471 * build['leg'] + 279 * build['spine']) / 793
-    o = old.pose(state, f)
+    o = old.pose('idle' if state == 'ready' else state, f)
     k = 21.0
     tuned = state == 'weapon_swing' and not back
     if back:
-        o = old.turned(o, state)
+        o = old.turned(o, 'idle' if state == 'ready' else state)
     lean = o['lean'] * (5.5 if not back else 3.2) + build['hunch'] * (1 if not back else .6)
     hx = o['lean'] * (11 if state in old.ACTIONS else 3)
     tw = 0.0
@@ -76,6 +77,9 @@ def pose(state, f, back=False, build=MAN):
         near[0], far[0] = -72, 100
         if back:
             near[0], far[0] = 78, -84
+    if state == 'ready':
+        near[0], far[0], near[2] = (-150, 142, 4) if not back else (128, -120, 0)
+        lean, hx = build['hunch'] * (1 if not back else .6) + (9 if not back else 5), -6
     if tuned:
         t = SWING[f]; hx, lean, tw = t['hx'], t['lean'] + build['hunch'], t['tw']; near, far = list(t['nf']), list(t['ff'])
     depth = 22
@@ -83,7 +87,7 @@ def pose(state, f, back=False, build=MAN):
     if back:
         na, fa = (na[0], na[1] - depth * .5), (fa[0], fa[1] + depth * .5)
     # the hip hangs as high as both legs allow, with a little spring left in the knees
-    top = HIP - o['bob'] * 9
+    top = HIP - o['bob'] * 9 - (26 * build['leg'] if state == 'ready' else 0)
     for a, s in ((na, -1), (fa, 1)):
         reach = (THIGH + SHIN) * .975
         dx = a[0] - hx - s * (42 if not back else -42) * wide
@@ -113,6 +117,12 @@ def pose(state, f, back=False, build=MAN):
         k = build['arm']; s.near_hand = (s.near_sh[0] - 60 * k, s.near_sh[1] + 262 * k); s.far_hand = (s.far_sh[0] + 40 * k, s.far_sh[1] + 256 * k); s.wa = 206
     if state == 'idle' and back:
         k = build['arm']; s.near_hand = (s.near_sh[0] + 56 * k, s.near_sh[1] + 260 * k); s.far_hand = (s.far_sh[0] - 40 * k, s.far_sh[1] + 254 * k); s.wa = 154
+    if state == 'ready':
+        k, d = build['arm'], (0, 1, 2, 3, 2, 1)[f] * 3
+        if not back:
+            s.near_hand = (s.near_sh[0] + 96 * k, s.near_sh[1] + 150 * k + d); s.far_hand = (s.far_sh[0] + 86 * k, s.far_sh[1] + 116 * k + d); s.wa = 48
+        else:
+            s.near_hand = (s.near_sh[0] + 70 * k, s.near_sh[1] + 140 * k + d); s.far_hand = (s.far_sh[0] - 50 * k, s.far_sh[1] + 130 * k + d); s.wa = 40
     s.near_elbow = two_bones(s.near_sh, s.near_hand, UPPER, LOWER, 1 if not back else (-1 if state in ('idle', 'walk', 'block', 'hit', 'death') else 1))
     s.far_elbow = two_bones(s.far_sh, s.far_hand, UPPER, LOWER, 1 if not back else (-1 if state in ('idle', 'walk', 'block', 'hit', 'death') else 1))
     s.near_hip = (hip[0] + side * 42 * wide, hip[1] + 18); s.far_hip = (hip[0] - side * 42 * wide, hip[1] + 14)
