@@ -211,7 +211,7 @@ def _leather(p, X, far, dark, under):
     p.stroke(X([(-84, 12), (-46, 24), (4, 22), (54, 5)]), 13, M.steel[1 if far else 2], taper=(1, 1))
     p.stroke(X([(20, -110), (44, -102), (64, -48)]), 11, M.steel[1 if far else 2], taper=(1, 1))
     for x, y in ((-50, -6), (-6, -8)):
-        g = X([(x, y)])[0]; p.part([(g[0] - 9, g[1] - 9, 1), (g[0] + 9, g[1] - 9, 1), (g[0] + 9, g[1] + 9, 1), (g[0] - 9, g[1] + 9, 1)], M.gold[3 if not far else 1], line=0)
+        g = X([(x, y)])[0]; p.part([(g[0] - 8, g[1], 1), (g[0], g[1] - 8, 1), (g[0] + 8, g[1], 1), (g[0], g[1] + 8, 1)], M.gold[3 if not far else 1], line=0)
 
 
 def _steel(p, X, far, dark, under):

@@ -295,7 +295,7 @@ class Bun:
 
     def knot(p, x, y):
         curl(p, x - 8, y + 6, 100, 1, False); curl(p, x, y, 84, 2, True, -20)
-        p.stroke([(x - 30, y + 24), (x - 4, y + 8), (x + 26, y - 18)], 6, H[0], taper=(.2, .2)); p.stroke([(x - 160, y - 80), (x, y + 2), (x + 96, y + 46)], 24, M.gold[2], taper=(1, 1))
+        p.stroke([(x - 30, y + 24), (x - 4, y + 8), (x + 26, y - 18)], 6, H[0], taper=(.2, .2)); p.stroke([(x - 160, y - 80), (x, y + 2), (x + 96, y + 46)], 13, M.gold[2], taper=(1, 1))
         p.part([(x - 188, y - 92), (x - 160, y - 112), (x - 136, y - 84), (x - 160, y - 56)], M.gold[3], line=2, line_col=M.gold[0])
 
     def behind(p, w):
@@ -363,6 +363,9 @@ class Braid:
             t = i / (n - 1); j = int(t * (len(P) - 1)); x, y = P[j]; r = r0 + (r1 - r0) * t
             a = math.degrees(math.atan2(T[j][1], T[j][0])) - 90
             curl(p, x, y, r, 2, i % 2 == 0, a + (30 if i % 2 else -30))
+            k = 1 if i % 2 else -1                                              # the crossing strands that make it a braid and not beads
+            p.stroke([(x - k * r * .8, y - r * .5), (x - k * r * .1, y + r * .1), (x + k * r * .5, y + r * .75)], 6, H[0], taper=(.3, .2))
+            p.stroke([(x - k * r * .5, y - r * .7), (x + k * r * .2, y - r * .1), (x + k * r * .75, y + r * .35)], 4.5, H[3], taper=(.2, .2))
         x, y = P[-1]; a = math.degrees(math.atan2(T[-1][1], T[-1][0])) - 90
         p.push(x, y, a)
         lock(p, (0, 20), (-6, 50), (4, 96), 40, None, 2)
