@@ -134,6 +134,10 @@ func _orders(c: VBoxContainer, s: GameSession, h: HeroData) -> void:
 		Meter.make("Fatigue", h.fatigue, 100, UiKit.SOFT), Meter.make("Fond of you", h.favorability, 100, UiKit.GOLD)] as Array[Meter]:
 		meters.add_child(m)
 	c.add_child(_stations(h))
+	var why: Array[String] = s.reasons(h.hero_id)
+	if not why.is_empty():
+		c.add_child(UiKit.section("Carries into the Tower"))
+		c.add_child(UiKit.para(".\n".join(why.slice(0, 3)) + ".", 15, UiKit.VIOLET.lerp(UiKit.TEXT, 0.35)))
 	c.add_child(meters)
 	c.add_child(_care(s, h))
 	c.add_child(_beds(s, h))
@@ -143,6 +147,9 @@ func _orders(c: VBoxContainer, s: GameSession, h: HeroData) -> void:
 func _kit(c: VBoxContainer, h: HeroData) -> void:
 	c.add_child(_stats(h))
 	c.add_child(_weapon(h))
+	var bonus: Dictionary = h.class_bonus()
+	if not bonus.is_empty():
+		c.add_child(_fact("star", "%s. %s%s" % [bonus["class"], bonus["text"], " " + bonus["why"] + "." if bonus["dormant"] else ""], UiKit.FAINT if bonus["dormant"] else UiKit.GOLD))
 	c.add_child(UiKit.section("Skills"))
 	c.add_child(_skills(h))
 	c.add_child(UiKit.section("Engraving"))
@@ -174,6 +181,10 @@ func _story(c: VBoxContainer, s: GameSession, h: HeroData) -> void:
 				var r: Dictionary = GameState.duel(h.hero_id, other.hero_id)
 				if not r["ok"]:
 					EventBus.lobby_note.emit(r["reason"], "bad"), "duel"))
+	var kept: Array[String] = s.memory_lines(h.hero_id)
+	if not kept.is_empty():
+		c.add_child(UiKit.section("Remembers"))
+		c.add_child(UiKit.para("\n".join(kept), 15))
 	c.add_child(Meter.make("Memory sealed", 100.0 - h.origin_memory * 100.0, 100, UiKit.VIOLET, "%d%%" % roundi(100.0 - h.origin_memory * 100.0)))
 	var rooms: HBoxContainer = UiKit.row([])
 	for room: Array in [["promotion", "Promotion", "promote", "door"], ["synthesis", "Synthesis", "synthesis", "chain"]]:

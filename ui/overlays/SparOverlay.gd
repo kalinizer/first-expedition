@@ -81,7 +81,7 @@ func _fight() -> void:
 	var lost: HeroData = b if won == a else a
 	UiKit.clear(_cols)
 	var c: VBoxContainer = UiKit.col([UiKit.label("%s wins" % won.given_name(), 40, UiKit.GOLD, "title"),
-		UiKit.para("%s got up, and took the hand." % lost.given_name(), 15), UiKit.label("+%d experience each" % int(r["xp"]), 15, UiKit.GREEN, "strong")], 8)
+		UiKit.para("%s %s got up, and took the hand." % [r["decided"], lost.given_name()], 15), UiKit.label("+%d experience each" % int(r["xp"]), 15, UiKit.GREEN, "strong")], 8)
 	for id: String in r["revealed"]:
 		var h: HeroData = GameState.session.hero(id)
 		c.add_child(UiKit.row([UiKit.glyph("eye", 20, UiKit.CYAN), UiKit.para("%s: %s" % [h.given_name(), HeroDossierPanel.potential(h)], 15, UiKit.CYAN)], 8))

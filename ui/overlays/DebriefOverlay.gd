@@ -19,7 +19,7 @@ func _ready() -> void:
 	var word: Dictionary = {"clear": "Floor %d cleared" % int(report["floor"]), "evacuated": "Pulled out of Floor %d" % int(report["floor"]), "wipe": "Floor %d took them all" % int(report["floor"])}
 	setup(word[report["outcome"]], 1.0, 1.0, false, {"clear": "check", "evacuated": "exit", "wipe": "skull"}[report["outcome"]])
 	(title_row.get_child(0) as Control).self_modulate = {"clear": UiKit.GREEN, "evacuated": UiKit.GOLD, "wipe": UiKit.RED}[report["outcome"]]
-	head(UiKit.label("%s, %d s" % [report["floor_name"], roundi(float(report["seconds"]))], 16, UiKit.FAINT), true)
+	head(UiKit.label("%s, %d s" % [report["floor_name"], roundi(float(report["seconds"]))], 15, UiKit.FAINT), true)
 	body.add_child(timeline_strip(report["timeline"], float(report["seconds"])))
 	var cols: HBoxContainer = UiKit.row([], 16)
 	cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -143,7 +143,7 @@ static func _line(sign: String, text: String, color: Color) -> Control:
 
 
 func _haul() -> Control:
-	var c: VBoxContainer = UiKit.col([UiKit.section("Brought back")], 5)
+	var c: VBoxContainer = UiKit.col([UiKit.section("Brought back", "%d%% pay" % int(report["pay"]) if int(report.get("pay", 100)) < 100 else "")], 5)
 	var g: Dictionary = report["gains"]
 	for p: Array in [["gold", "Gold", "gold"], ["gems", "Gems", "gem"], ["stones", "Stones", "stone"], ["scrap", "Scrap", "scrap"], ["rations", "Rations", "ration"]]:
 		if int(g.get(p[0], 0)) > 0:

@@ -319,6 +319,13 @@ func _process(_delta: float) -> void:
 
 ## One line top left: where this is, and what is left to do.
 static func objective(s: CombatSimulator) -> String:
+	if s.ctl.portal_left > 0.0:
+		var out: Array[Dictionary] = s.still_outside()
+		var late: Array[Dictionary] = out.filter(func(o: Dictionary) -> bool: return not o["will_make_it"])
+		var who: String = "Everyone is through" if out.is_empty() else "%d still outside" % out.size()
+		if not late.is_empty():
+			who = "%s %s" % [late[0]["name"], "cannot move" if late[0]["frozen"] else "will not make it"]
+		return "Portal closes in %d s. %s" % [ceili(s.ctl.portal_left), who]
 	var foes: int = s.living(1).size()
 	var where: String = "Mock battle, Floor %d" % s.bp.floor_number if s.mock else "Floor %d" % s.bp.floor_number
 	for b: Dictionary in s.structures:

@@ -17,7 +17,7 @@ const HIGH: float = ThreeTerraceCitadel.HIGH
 const SPOTS: Dictionary = {
 	"Train": [[Vector3(2.1, LOW, 10.35), Vector2(1, -0.15), "dummy"], [Vector3(4.1, LOW, 10.35), Vector2(1, -0.15), "dummy"], [Vector3(7.9, LOW, 10.35), Vector2(-1, -0.15), "dummy"],
 		[Vector3(3.2, LOW, 13.0), Vector2(1, 0.1), "pair"], [Vector3(4.7, LOW, 13.0), Vector2(-1, 0.1), "pair"], [Vector3(6.0, LOW, 12.6), Vector2(1, 0.1), "pair"], [Vector3(7.4, LOW, 12.6), Vector2(-1, 0.1), "pair"]],
-	"Duel": [[Vector3(4.0, LOW, 12.2), Vector2(1, 0.1), "pair"], [Vector3(5.6, LOW, 12.2), Vector2(-1, 0.1), "pair"]],
+	"Duel": [[Vector3(4.4, LOW, 12.2), Vector2(1, 0.1), "stand"], [Vector3(5.2, LOW, 12.2), Vector2(-1, 0.1), "stand"]],      # they square up; nobody swings
 	"Spar": [[Vector3(-9.3, HIGH + 0.15, -24.1), Vector2(1, 0.1), "pair"], [Vector3(-7.6, HIGH + 0.15, -24.1), Vector2(-1, 0.1), "pair"],
 		[Vector3(-9.6, HIGH, -27.5), Vector2(0.4, 1), "sit"], [Vector3(-7.4, HIGH, -27.5), Vector2(-0.4, 1), "sit"]],
 	"Craft": [[Vector3(32.3, MID, -21.7), Vector2(1, 0.15), "hammer"], [Vector3(34.4, MID, -22.5), Vector2(0.2, -1), "stoke"], [Vector3(31.1, MID, -20.6), Vector2(-1, 0.2), "hammer"], [Vector3(34.6, MID, -20.6), Vector2(1, 0.15), "hammer"]],

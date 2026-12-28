@@ -113,15 +113,16 @@ func _about_floor(s: GameSession) -> Control:
 				c.add_child(_note("eye", "%s has seen this one. They come from behind once you pass the gap." % _h(_leader).given_name(), UiKit.VIOLET))
 	var cleared: bool = _floor <= s.floors_cleared
 	var share: Dictionary = Tables.table("floors_1_20")["patrol"]
+	var part: float = s.patrol_percent() / 100.0 if cleared else 1.0
 	var pays: HFlowContainer = HFlowContainer.new()
 	pays.add_theme_constant_override("h_separation", 14)
-	pays.add_child(UiKit.cost("gold", UiKit.commas(roundi(float(bp.reward["gold"]) * (float(share["gold"]) if cleared else 1.0)))))
+	pays.add_child(UiKit.cost("gold", UiKit.commas(roundi(float(bp.reward["gold"]) * (float(share["gold"]) if cleared else 1.0) * part))))
 	pays.add_child(UiKit.cost("scrap", str(roundi(float(bp.reward["scrap"]) * (float(share["scrap"]) if cleared else 1.0)))))
 	if int(bp.reward["gems"]) > 0 and not cleared:
 		pays.add_child(UiKit.cost("gem", str(int(bp.reward["gems"]))))
 	if int(bp.reward["stones"]) > 0:
 		pays.add_child(UiKit.cost("stone", str(int(bp.reward["stones"])) if not cleared else "maybe"))
-	return UiKit.col([UiKit.scroll(c), UiKit.section("Patrol pays" if cleared else "First clear pays"), pays], 8)
+	return UiKit.col([UiKit.scroll(c), UiKit.section("Patrol pays" if cleared else "First clear pays", "%d%% today" % roundi(part * 100.0) if part < 1.0 else ""), pays], 8)
 
 
 static func _note(sign: String, text: String, color: Color) -> Control:
@@ -160,6 +161,9 @@ func _people(s: GameSession, objections: Dictionary) -> Control:
 	elif words == "" and not _plan.is_empty():
 		words = "Plan: %s" % TacticsOverlay.summary(_plan).to_lower()
 		tone = UiKit.CYAN
+	elif words == "" and _carried(s) != "":
+		words = _carried(s)
+		tone = UiKit.VIOLET.lerp(UiKit.TEXT, 0.25)
 	elif words == "":
 		words = "The crown leads. Tap a face to leave them at home."
 	var said: Label = UiKit.para(words, 13, tone)
@@ -178,6 +182,16 @@ func _people(s: GameSession, objections: Dictionary) -> Control:
 		act.add_child(table)
 	act.add_child(go)
 	return UiKit.col([places, strip, act], 8)
+
+
+## What somebody in this squad brings along from what happened to them, or from who stands beside them.
+func _carried(s: GameSession) -> String:
+	var all: Array[String] = []
+	for id: String in _squad:
+		var why: Array[String] = s.reasons(id, _squad, _floor)
+		if not why.is_empty():
+			all.append("%s. %s" % [_h(id).given_name(), why[0]])
+	return "" if all.is_empty() else all[0] + ("." if all.size() == 1 else ". %d more carry something too." % (all.size() - 1))
 
 
 func _warning(h: HeroData) -> String:

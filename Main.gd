@@ -616,10 +616,10 @@ func _begin_arrow(at: Vector2) -> void:
 	if GameState.paused:
 		combat_hud.flash_reason("Resume first")
 		return
-	if arena.sim.ctl.ce < InterferenceController.ARROW_COST:
-		combat_hud.flash_reason("Not enough Command Energy")
+	var why: String = arena.sim.begin_aim()
+	if why != "":
+		combat_hud.flash_reason(why)
 		return
-	arena.sim.ctl.start_slowmo()
 	var p: Vector3 = camera.ground_point(at)
 	swipe.from_point = Vector2(p.x, p.z)
 	swipe.to_point = swipe.from_point
