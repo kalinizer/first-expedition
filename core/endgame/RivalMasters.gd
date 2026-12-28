@@ -38,6 +38,11 @@ static func stipend(rank: int) -> int:
 	return maxi(0, COUNT + 1 - rank) * int(Tables.economy("stipend_per_place"))
 
 
+## Gems a week for standing there. Even the last place gets something for turning up.
+static func prize(rank: int) -> int:
+	return (int(Tables.economy("prize_per_place")) * maxi(1, COUNT + 2 - rank))
+
+
 ## What one of them will pay for an Attribute Stone today.
 static func stone_price(root: int, day: int) -> int:
 	return DeterministicStream.derive(root, "RIVALS", 1000 + day).range_i(22, 38) * 10

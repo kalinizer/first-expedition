@@ -32,6 +32,7 @@ var trial: Dictionary = {}                # a finished Promotion trial not yet w
 var ruins: Dictionary = {}                # ruin id -> {state, labour, uses, rested_until}
 var mock: Dictionary = {}                 # a practice fight: {side, people: [hero rows as they walked in]}
 var last_mock_day: int = 0
+var told: Dictionary = {}                 # event id, or "id hero_id" -> {day, times}, so that nothing comes round too soon
 
 # Rebuilt from the seed, never saved
 var atlas: Array[DimensionData] = []
@@ -179,6 +180,9 @@ func dismiss(id: String) -> Dictionary:
 
 func _remove(h: HeroData) -> void:
 	heroes.erase(h)
+	for k: String in told.keys():
+		if k.ends_with(h.hero_id):
+			told.erase(k)
 	mourning.erase(h.hero_id)
 
 
@@ -224,8 +228,10 @@ func upgrade_facility(station: String) -> Dictionary:
 	if not citadel.upgrade(station):
 		return no("Needs %d Gold" % cost)
 	memorial.extra_slots = 5 * (citadel.level("memorial") - 1)
-	say(("The %s is built." % CitadelState.rows()[station]["name"]) if citadel.level(station) == 1 else
-		"%s raised to level %d." % [CitadelState.rows()[station]["name"], citadel.level(station)], "good")
+	renown += int(Tables.economy("renown_building"))
+	var called: String = CitadelState.rows()[station]["name"]
+	say(("%s%s is built." % ["" if called.contains(" and ") else "The ", called]) if citadel.level(station) == 1 else
+		"%s raised to level %d." % [called, citadel.level(station)], "good")
 	return OK
 
 
@@ -548,6 +554,7 @@ func _dig(h: HeroData, able: float) -> void:
 	if float(st["labour"]) < float(RuinEngine.row(id)["labour"]):
 		return
 	st["state"] = RuinEngine.OPEN
+	renown += int(Tables.economy("renown_ruin"))
 	say("They have broken through. The %s is open." % RuinEngine.row(id)["name"], "good")
 	for o: HeroData in heroes:
 		if o.station == "dig":
@@ -585,6 +592,8 @@ func _ruin_problem(id: String, h: HeroData = null) -> String:
 				return "It has gone quiet. Try again in %d hours" % (int(st["rested_until"]) - clock.hours)
 			if h != null and h.engraving_awake:
 				return "Theirs is awake already"
+			if h != null and h.feats.has("altar_dark"):
+				return "It stayed dark for %s, and it will again" % h.given_name()
 		"lost_forge":
 			if citadel.blueprints.size() >= (t["blueprints"] as Dictionary).size():
 				return "Every plate has been read"
@@ -622,8 +631,10 @@ func use_ruin(id: String, hero_id: String = "") -> Dictionary:
 			h.add_sanity(-3.0)
 			if h.dormant_engraving == "":
 				h.trait_known = true
+				h.add_feat("altar_dark")
 				out["result"] = "nothing"
-				say("The altar stayed dark for %s. There is nothing in there but %s." % [h.given_name(), h.given_name()])
+				say((["The altar stayed dark for {who}. There is nothing in there but {who}.", "{who} came back up and said it was a cellar.",
+					"{who} stood in there until the lamp went out. Nothing answered."][int(st["uses"]) % 3] as String).format({"who": h.given_name()}))
 			else:
 				var p: float = float(t["altar_chance"]) + float(t["altar_step"]) * int(h.feats.get("altar_visits", 0))
 				h.add_feat("altar_visits")
@@ -784,6 +795,7 @@ func start_promotion(id: String) -> Dictionary:
 		PromotionEngine.ascend(h)
 		trial["star"] = h.star_rank
 		trial["visual_after"] = h.visual.duplicate()
+		renown += int(Tables.economy("renown_star")) * h.star_rank
 		trial["engraving"] = EngravingData.find(h.dormant_engraving).display_name if h.engraving_awake else ""
 	else:
 		trial["star"] = h.star_rank
@@ -924,15 +936,11 @@ func _plan_problem(plan: Dictionary, squad: Array[String]) -> String:
 	return ""
 
 
-## Older simulators take fewer arguments, so only as many as this one knows are passed.
-func _set_up_raid(args: Array) -> void:
+func _set_up_raid(floor_num: int, people: Array[HeroData], leader_id: String, stream: String, plan: Dictionary, side: String) -> void:
 	raid = CombatSimulator.new()
-	for m: Dictionary in raid.get_method_list():
-		if m["name"] == "setup":
-			args.resize(mini(args.size(), (m["args"] as Array).size()))
-	raid.callv("setup", args)
-	if "tactics_level" in raid.ctl:
-		raid.ctl.set("tactics_level", citadel.level("tactics"))
+	raid.ctl.tactics_level = citadel.level("tactics")
+	raid.setup(TowerGenerator.blueprint(root, floor_num, difficulty, floor_num <= floors_cleared), people, leader_id, bonds,
+		difficulty, _next_stream(stream), memorial.grief_factor(), plan, side)
 
 
 ## A practice fight on copies of real people. Nobody dies of it. side is who the Master commands.
@@ -960,9 +968,7 @@ func start_mock(floor_num: int, squad: Array[String], leader_id: String, plan: D
 		mock["people"].append(h.to_dict())
 	raid_squad.assign(squad)
 	raid_start = {}
-	_set_up_raid([TowerGenerator.blueprint(root, floor_num, difficulty, floor_num <= floors_cleared), people, leader_id, bonds,
-		difficulty, _next_stream("MOCK"), memorial.grief_factor(), plan, side])
-	raid.set("mock", true)
+	_set_up_raid(floor_num, people, leader_id, "MOCK", plan, side)
 	return OK
 
 
@@ -1000,7 +1006,7 @@ func _finish_mock() -> Dictionary:
 
 # ------------------------------------------------------------------ buying help in the middle of a fight
 
-## Workshop goods on the shelf are used before gems are.
+## Workshop goods on the shelf are used before gems are. "locked" says why an item would be wasted now.
 func combat_shop() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var rows: Dictionary = Tables.table("shop")["items"]
@@ -1010,6 +1016,7 @@ func combat_shop() -> Array[Dictionary]:
 		row["shelf"] = str(Tables.table("workshop")["in_the_tower"].get(id, ""))
 		row["in_stock"] = int(citadel.stock.get(row["shelf"], 0))
 		row["price"] = 0 if row["in_stock"] > 0 else int(row["gems"])
+		row["locked"] = raid.shop_use(id) if raid != null else ""
 		out.append(row)
 	return out
 
@@ -1019,14 +1026,12 @@ func buy_in_raid(item_id: String, at: Vector2) -> Dictionary:
 		return no("Nobody is in the Tower")
 	if not mock.is_empty():
 		return no("Not in a practice fight")
-	if not raid.has_method("apply_shop"):
-		return no("Nothing can be delivered here")
 	for i: Dictionary in combat_shop():
 		if i["id"] != item_id:
 			continue
 		if citadel.gems < int(i["price"]):
 			return no("Needs %d Gems" % int(i["price"]))
-		var r: Dictionary = raid.call("apply_shop", item_id, at)
+		var r: Dictionary = raid.apply_shop(item_id, at)
 		if not r["ok"]:
 			return r
 		if int(i["in_stock"]) > 0:
@@ -1062,8 +1067,7 @@ func start_expedition(floor_num: int, squad: Array[String], leader_id: String, p
 		h.activity = "Tower"
 		h.expeditions += 1
 		raid_start[h.hero_id] = {"level": h.level, "stress": h.stress, "kills": h.kills}
-	_set_up_raid([TowerGenerator.blueprint(root, floor_num, difficulty, floor_num <= floors_cleared), members, leader_id, bonds,
-		difficulty, _next_stream("RAID"), memorial.grief_factor(), plan, ""])
+	_set_up_raid(floor_num, members, leader_id, "RAID", plan, "")
 	return OK
 
 
@@ -1244,10 +1248,11 @@ func _next_decision(r: Dictionary) -> Dictionary:
 				d["subject"] = (r["injured"] as Dictionary).keys()[0]
 				d["values"].merge({"subject": hero(d["subject"]).given_name(), "injury": str(Tables.table("injuries")[r["injured"][d["subject"]]]["name"]).to_lower()})
 			"clean":
-				if r["outcome"] != "clear" or not r["dead"].is_empty():
+				if r["outcome"] != "clear" or not r["dead"].is_empty() or days_since("clean") < 2:
 					continue
 		d["title"] = ev["title"]
-		d["text"] = (ev["text"] as String).format(d["values"])
+		d["text"] = _words_for(ev).format(d["values"])
+		_note_event(d)
 		return d
 	return {}
 
@@ -1322,7 +1327,7 @@ func resolve_decision(choice_id: String) -> Dictionary:
 			else:
 				citadel.armory.append(relic)
 				if friend != null:
-					say("%s cannot use a %s. It hangs on the rack with their name under it." % [friend.given_name(), relic["kind"]])
+					say("%s cannot use %s. It hangs on the rack with their name under it." % [friend.given_name(), Tables.a_or_an(relic["kind"])])
 		elif e.has("scrap"):
 			memorial.recovered.erase(relic)
 	# Anything else that came back goes on the rack, to be enshrined or used later
@@ -1348,7 +1353,8 @@ func resolve_decision(choice_id: String) -> Dictionary:
 	if e.has("practise") and subject != null:
 		SkillFusionGraph.practise(subject, subject.main_skill(), int(e["practise"]))
 	if e.has("attune") and subject != null:
-		_try_attune(subject, float(e["attune"]), _next_stream("EVENT_CHOICE"))
+		_try_attune(subject, float(e["attune"]) + 0.2 * int(subject.feats.get("mark_visits", 0)), _next_stream("EVENT_CHOICE"))
+		subject.add_feat("mark_visits")
 	if e.has("leave") and subject != null:
 		_remove(subject)
 		bonds.forget(subject.hero_id)
@@ -1535,8 +1541,10 @@ func _do_hour(h: HeroData, veteran: bool, rested: bool, rng: DeterministicStream
 			_notice_potential(h)
 		"Petition":
 			h.add_stress(-0.8)
-			if rng.chance(0.2):
-				say("%s asked %s when they can go home." % [h.given_name(), Tables.word("fairy")], "bad")
+			if days_since("petition") >= 3 and rng.chance(0.2):
+				_note_event({"id": "petition", "subject": ""})
+				say([ "%s asked %s when they can go home.", "%s has written another letter to you and given it to %s.", "%s wants to know what the contract says. %s says there is no contract."][
+					int(told["petition"]["times"]) % 3] % [h.given_name(), Tables.word("fairy")], "bad")
 	if int(mourning.get(h.hero_id, 0)) > 0:
 		mourning[h.hero_id] = int(mourning[h.hero_id]) - 1
 	for healed: String in h.heal_injuries(mended * (1.0 + h.effect("heal_rate"))):
@@ -1589,6 +1597,7 @@ func _dawn(rng: DeterministicStream) -> void:
 		var b: HeroData = rng.pick(heroes)
 		if a != b:
 			bonds.spend_time(a, b, 8.0)
+	_weekly_board()
 	if decision.is_empty() and trial.is_empty() and raid == null:
 		_morning()
 	EventBus.day_started.emit(clock.day())
@@ -1602,7 +1611,35 @@ func _morning() -> void:
 		if ev["id"] == found["id"]:
 			decision = found
 			decision["title"] = str(ev["title"]).format(found["values"])
-			decision["text"] = str(ev["text"]).format(found["values"])
+			decision["text"] = _words_for(ev).format(found["values"])
+	_note_event(decision)
+
+
+## Every seventh dawn the board is read out. A place on it is worth Gems, the only steady source of them.
+func _weekly_board() -> void:
+	if clock.day() % 7 != 1 or clock.day() < 7:
+		return
+	var rows: Array[Dictionary] = rankings()
+	var me: int = my_rank()
+	var gems: int = RivalMasters.prize(me)
+	citadel.gems += gems
+	say("The week's board is out. You are number %d of %d, %s. %d Gems came with it." % [me, rows.size(),
+		"just ahead of %s" % rows[me]["name"] if me < rows.size() else "behind %s" % rows[me - 2]["name"], gems], "good" if me < rows.size() else "plain")
+
+
+func days_since(event: String) -> int:
+	return clock.day() - int(told[event]["day"]) if told.has(event) else 9999
+
+
+## The next way of saying it. The first time is always the main text.
+func _words_for(ev: Dictionary) -> String:
+	var ways: Array = [ev["text"]] + (ev.get("more", []) as Array)
+	return ways[int((told.get(ev["id"], {}) as Dictionary).get("times", 0)) % ways.size()]
+
+
+func _note_event(d: Dictionary) -> void:
+	for k: String in [d["id"], "%s %s" % [d["id"], d["subject"]]] if d["subject"] != "" else [d["id"]]:
+		told[k] = {"day": clock.day(), "times": int((told.get(k, {}) as Dictionary).get("times", 0)) + 1}
 
 
 ## Gold due at the next dawn: wages, better rooms, and coal for what has been built.
@@ -1629,6 +1666,7 @@ func to_dict() -> Dictionary:
 		"notes": notes.duplicate(true), "raid": raid.to_dict() if raid != null else {}, "raid_squad": raid_squad.duplicate(),
 		"raid_start": raid_start.duplicate(true), "report": report.duplicate(true), "decision": decision.duplicate(true),
 		"trial": trial.duplicate(true), "ruins": ruins.duplicate(true), "mock": mock.duplicate(true), "last_mock_day": last_mock_day,
+		"told": told.duplicate(true),
 	}
 
 
@@ -1640,7 +1678,7 @@ static func from_dict(d: Dictionary) -> GameSession:
 	s.memorial.from_dict(d["memorial"])
 	for row: Dictionary in d["heroes"]:
 		s.heroes.append(HeroData.from_dict(row))
-	for k: String in ["cursors", "taken_names", "mourning", "collapsed", "raid_start", "report", "decision", "trial", "ruins", "mock"]:
+	for k: String in ["cursors", "taken_names", "mourning", "collapsed", "raid_start", "report", "decision", "trial", "ruins", "mock", "told"]:
 		s.set(k, (d.get(k, {}) as Dictionary).duplicate(true))
 	s.last_mock_day = d.get("last_mock_day", 0)
 	s.memorial.extra_slots = 5 * (s.citadel.level("memorial") - 1)

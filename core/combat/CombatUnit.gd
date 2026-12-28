@@ -63,6 +63,8 @@ var waited: float = 0.0        # seconds spent lying in ambush
 var block_id: int = -1         # the barricade this monster is hacking at, -1 when none
 var hidden: bool = false       # waiting at an ambush point, unseen until it strikes
 var ambush: float = 0.0        # seconds of ambush bonus left
+var lurker: bool = false       # a monster that came with an ambush
+var cornered: bool = false     # fell below a fifth of their health while an ambush was on
 
 const FIELDS: Array[String] = [
 	"uid", "team", "kind", "label", "boss", "leader", "pos", "last_pos", "facing", "radius", "hp", "max_hp", "power",
@@ -70,7 +72,7 @@ const FIELDS: Array[String] = [
 	"windup", "target", "stagger", "flare", "panic", "flees", "fear", "deaths_seen", "order_pos", "order_left",
 	"order_was_scary", "tag", "tag_left", "state", "state_time", "dead", "gone", "lowest", "awaken_rolled", "enraged",
 	"special_cd", "dodge_plan", "dodge_left", "damage_dealt", "slot", "slot_left", "scavenged", "hidden", "ambush",
-	"scavenged_hits", "path_i", "waited", "block_id",
+	"scavenged_hits", "path_i", "waited", "block_id", "lurker", "cornered",
 ]
 
 

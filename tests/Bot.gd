@@ -4,6 +4,8 @@ class_name TestBot extends RefCounted
 var s: GameSession
 var commands: bool = true          # false: never touches the fight, to measure what orders are worth
 var evacuates: bool = true
+var forges: bool = true
+var purse: int = 1700              # Gold it wants to see before it summons someone it does not need
 
 
 func _init(session: GameSession, use_commands: bool = true) -> void:
@@ -62,7 +64,7 @@ func manage() -> void:
 		for c: Dictionary in s.decision_choices():
 			if s.choice_problem(c) == "" and s.resolve_decision(c["id"])["ok"]:
 				break
-	while s.beds_left() > 0 and s.citadel.gold >= 1700 or (s.heroes.size() < 5 and s.can_summon("normal") == ""):
+	while s.beds_left() > 0 and s.citadel.gold >= purse or (s.heroes.size() < 5 and s.can_summon("normal") == ""):
 		if not s.summon("normal")["ok"]:
 			break
 	if s.beds_left() > 0 and s.citadel.gems >= 500:
@@ -90,6 +92,8 @@ func manage() -> void:
 
 ## One new weapon a visit, for whoever carries the plainest one, with a middling strike.
 func _forge() -> void:
+	if not forges:
+		return
 	if s.heroes.size() < 5 or s.citadel.gold < 1500 or s.citadel.scrap < 2:
 		return
 	var who: HeroData = null

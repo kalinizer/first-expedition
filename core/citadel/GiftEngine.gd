@@ -45,8 +45,7 @@ static func give(h: HeroData, gift: Dictionary, day: int, rng: DeterministicStre
 	if before < devoted and h.favorability >= devoted and not h.has_trait("Loyal"):
 		h.personality_traits.append("Loyal")
 		unlocked = "Trait: Loyal"
-	var line: String = {
-		"loved": "%s held it for a long time before saying thank you.",
-		"liked": "%s thanked you, and meant it.",
-		"cold": "%s thanked you. It was on a shelf by evening, facing the wall."}[how] % h.given_name()
+	var ways: Array = table()["lines"][how]
+	h.add_feat("gifts")
+	var line: String = str(ways[(int(h.feats["gifts"]) + h.summon_index) % ways.size()]) % h.given_name()
 	return {"reaction": how, "loyalty": worth, "unlocked": unlocked, "line": line}

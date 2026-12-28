@@ -13,8 +13,12 @@ const PORTAL_TIME: float = 4.0
 const SLOWMO_ACTIVATION: float = 5.0
 const SLOWMO_DRAIN: float = 8.0
 const SLOWMO_SCALE: float = 0.25
-const RELAY_COST: float = 18.0        # an arrow, when the Self-Aware Anomaly passes it on
+const RELAY_SHARE: float = 0.72       # of the price of an arrow, when the Self-Aware Anomaly passes it on
+const RELAY_CALM: float = 18.0        # danger people overlook when the Anomaly gives the order unasked
 const RELAY_COOLDOWN: float = 12.0    # between orders the Anomaly gives when there is no energy at all
+## What each level of the Tactical Post above the first takes off.
+const POST_ARROW: float = 1.5
+const POST_FLARE: float = 1.0
 const ARROW_REACH: float = 3.0        # heroes this close to the arrow's tail are the ones addressed
 
 var ce: float = MAX_CE
@@ -24,6 +28,16 @@ var slowmo: bool = false
 var portal: Vector2
 var portal_left: float = 0.0
 var evac_called: bool = false
+var tactics_level: int = 0            # of the Tactical Post, on the day the squad left
+
+
+## 25, or as little as 19 with the best Tactical Post.
+func arrow_price() -> float:
+	return ARROW_COST - POST_ARROW * maxi(0, tactics_level - 1)
+
+
+func flare_rest() -> float:
+	return FLARE_COOLDOWN - POST_FLARE * maxi(0, tactics_level - 1)
 
 
 ## real_dt is unscaled time. Returns the factor to run the battlefield at.
@@ -60,7 +74,7 @@ func spend(cost: float) -> bool:
 
 
 func to_dict() -> Dictionary:
-	return {"ce": ce, "flare_cd": flare_cd, "portal": portal, "portal_left": portal_left, "evac": evac_called, "relay_cd": relay_cd}
+	return {"ce": ce, "flare_cd": flare_cd, "portal": portal, "portal_left": portal_left, "evac": evac_called, "relay_cd": relay_cd, "tactics_level": tactics_level}
 
 
 func from_dict(d: Dictionary) -> void:
@@ -70,3 +84,4 @@ func from_dict(d: Dictionary) -> void:
 	portal_left = d["portal_left"]
 	evac_called = d["evac"]
 	relay_cd = d.get("relay_cd", 0.0)
+	tactics_level = d.get("tactics_level", 0)

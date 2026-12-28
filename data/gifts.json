@@ -3,6 +3,10 @@
   "tags": ["Scholarly", "Martial", "Glutton", "Pragmatic"],
   "likes": {"Scholarly": "Pragmatic", "Martial": "Glutton", "Glutton": "Martial", "Pragmatic": "Scholarly"},
   "taste_lines": {"Scholarly": "Reads anything with writing on it, labels included.", "Martial": "Counts the swords in every room.", "Glutton": "Knows what is for supper before the cook does.", "Pragmatic": "Mends things nobody asked them to mend."},
+  "lines": {
+    "loved": ["%s held it for a long time before saying thank you.", "%s has shown it to everyone, twice.", "%s asked how you knew.", "%s sleeps with it next to the bed now."],
+    "liked": ["%s thanked you, and meant it.", "%s turned it over and nodded. It will be used.", "%s says it is the second best thing anyone has brought them here."],
+    "cold": ["%s thanked you. It was on a shelf by evening, facing the wall.", "%s asked whether it was meant for somebody else.", "%s gave it to the first person who said they liked it."]},
   "reveal_trait_at": 60,
   "devoted_at": 90,
   "gifts": [

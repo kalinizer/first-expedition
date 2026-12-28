@@ -110,6 +110,11 @@ func has_trait(t: String) -> bool:
 
 
 func level_cap() -> int:
+	return promotion_level() + int(effect("level_cap"))
+
+
+## The level the Promotion Chamber asks for. Exceed goes past it, the Chamber does not.
+func promotion_level() -> int:
 	return int(Tables.table("heroes")["level_caps"][star_rank - 1])
 
 
@@ -201,6 +206,11 @@ func effect(key: String) -> float:
 	if not weapon_broken():
 		total += float((weapon.get("effects", {}) as Dictionary).get(key, 0.0))
 	return total
+
+
+## 0 to 1. Above 60 fatigue the arms get heavy: at 100 they hit 18% softer and walk 15% slower.
+func tired() -> float:
+	return clampf((fatigue - 60.0) / 40.0, 0.0, 1.0)
 
 
 func max_hp() -> float:

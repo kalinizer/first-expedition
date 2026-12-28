@@ -7,3 +7,17 @@
 - Stage 1 facilities stop at level 3 to 5 instead of 10 to 20. The later levels need the gold of later floors.
 
 - **Characters are 128 pixel tall webtoon figures** (docs/ART_STYLE.md), not the document's small sprites, because the owner asked for the Korean manhwa look in pixel art and approved the sample. The palette strip stays 16 colours wide, with three strips a person.
+- Tactical Post: the document gives it no levels in a fight. Each level above the first takes 1.5 off the 25 CE of an arrow and 1 second off the 15 of a flare, so level 5 gives 19 and 11.
+- The Self-Aware Anomaly passes an arrow on for 72% of its price. At no energy they give one order themselves, then need 12 seconds.
+- Formations carry a small rule each (`CombatSimulator.FORMATIONS`). The document only names them, and position alone was worth nothing in simulated fights.
+- An ambush needs somebody in plain sight. A squad that hides altogether gets no bonus, because hiding everyone won every fight on Floor 2.
+- Berserk has no recipe in the document, only a place in the one for Exceed. Here: Pain Tolerance 4, Combat Instinct 2, and four kills below 35% health.
+- Indomitability has no recipe either. Here: Pain Tolerance 3 and two kills with bare hands. It makes bare hands stronger.
+- Exceed asks for Pain Tolerance 5 and Focus 3 instead of the maximum, and adds five levels instead of removing the cap. The Promotion Chamber still asks for the old level.
+- Intermediate Sword Technique: the ambush need not be survived alone, because Floor 2 never splits the squad.
+- Phantom Step and Dragon Slayer are left out. They need a dagger, an infiltration floor and a dragon, and none of those exist within three floors.
+- The Combat Shop refuses an item that would do nothing, such as Antidote Craft on a floor without poison, and takes no Gems for it.
+- Fatigue above 60 costs up to 18% power and 15% speed in the Tower. The document only uses it in the base, where it stopped nobody from patrolling without pause.
+- Rankings pay Gems every seventh day (12 a place, 300 for the first). Without dispatch contracts nothing else gives Gems after Floor 3.
+- Renown also comes from stars, buildings and opened ruins, and rivals grow at two thirds of the first pace, because the Tower stops at three floors for now.
+- "Everyone came back" is asked at most every second day. The document has a decision after every raid.
