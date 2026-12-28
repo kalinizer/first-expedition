@@ -55,6 +55,9 @@ func _lists(n: Node, out: Array[Button] = []) -> Array[Button]:
 
 ## The living, at the side of the base: touched with a finger, because something lying over a row would not stop a signal.
 func _living(main: Node, g: Node) -> void:
+	var window: Vector2i = main.get_window().size
+	main.get_window().size = Vector2i(1280, 720)      # the bare test window is 64 across, and the list would lie outside it
+	await _wait()
 	var side: Roster = main.hud._roster
 	var h: HeroData = g.session.heroes[2]
 	h.stress = 99.0
@@ -83,6 +86,7 @@ func _living(main: Node, g: Node) -> void:
 	check(main.screen is ArchiveOverlay and not main.screen.find_children("*", "LostPage", true, false).is_empty(), "and lead to the page for the dead")
 	main.screen.close()
 	g.session.memorial.fallen.clear()
+	main.get_window().size = window
 	g.commit()
 	await _wait()
 
