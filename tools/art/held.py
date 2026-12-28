@@ -64,10 +64,19 @@ def hold(s, kind):
     lance = kind in ('spear', 'fork')
     if kind in POLES and s.state == 'idle':                       # at rest a pole stands on its butt
         return (4 if not s.back else -4), max(0.0, -near[1] - 326), None
+    if s.state == 'idle' and s.build['hunch']:                    # a goblin's hands hang so low that its weapon has to point backward
+        a = 90 - math.degrees(math.asin(min(.9, max(0.0, -near[1] - 30) / 400)))
+        wa = 180 + a if not s.back else 180 - a
+    if s.state == 'ready' and s.build['hunch'] and kind != 'bow':
+        wa = 82 if not s.back else 60                              # under the chin, not through it
     if kind == 'crook' and s.state == 'shoot':
         wa = 40
-    if kind == 'bow' and s.state in ('ready', 'block'):
-        wa = 14
+    if kind == 'bow' and s.state == 'ready':
+        wa = 66 if not s.back else 52                              # low across the body, clear of the face
+    if kind == 'pick' and s.state == 'death' and abs(s.rot) > 80:
+        wa = 6                                                     # its point would dig out of the picture
+    if kind == 'greatsword' and s.state == 'weapon_swing' and s.frame in (1, 2):
+        slide = -84                                                # choked down to the pommel, so the long grip stays off the face
     two = s.two
     if lance and s.state == 'ready':
         if s.back:
@@ -94,6 +103,7 @@ def draw_bow(p, s):
     k = 1.0 if not s.back else .72
     bend = min(1.0, max(0.0, (s.pull or 0) / 11))
     rot = direction(s.near_hand, s.far_hand) - 90 if bend > .3 and math.hypot(x - nx, y - ny) > 90 else (s.wa - 90) * .5
+    rot = max(-24.0, min(24.0, rot))
     r = math.radians(-rot); dx, dy = nx - x, ny - y
     pull = (dx * math.cos(r) - dy * math.sin(r), dx * math.sin(r) + dy * math.cos(r))
     p.push(x, y, rot); BOW(p, bend, pull if bend > .02 else None, s.nock and (bend > .02 or s.frame > 0), k); p.pop()

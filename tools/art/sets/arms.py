@@ -76,8 +76,8 @@ def spear(p, L=470):
     shaft(p, -L + 130, 318, 10, 'under', step=3)
     panel(p, [(-10, 286, 1), (10, 286, 1), (0, 330, 1)], 'steel', line=2)
     a = M.accent
-    p.part([(-15, -L + 146, 1), (15, -L + 146, 1), (28, -L + 186), (22, -L + 234, 1), (12, -L + 208, 1), (2, -L + 250, 1), (-8, -L + 212, 1), (-20, -L + 238, 1), (-27, -L + 184)], a[2],
-           shade=[[(3, -L + 140), (40, -L + 150), (34, -L + 250), (4, -L + 260), (8, -L + 190)]], shadow=a[1], light=[[(-20, -L + 172), (-8, -L + 152), (-12, -L + 214)]], lit=a[3], line=2.4)
+    p.part([(-11, -L + 146, 1), (11, -L + 146, 1), (15, -L + 176), (34, -L + 206), (44, -L + 252, 1), (28, -L + 232, 1), (22, -L + 268, 1), (10, -L + 238, 1), (-2, -L + 284, 1), (-10, -L + 236, 1), (-26, -L + 256, 1), (-26, -L + 212), (-14, -L + 178)], a[2],
+           shade=[[(4, -L + 140), (50, -L + 150), (60, -L + 270), (16, -L + 290), (12, -L + 210)], [(-14, -L + 262, 1), (-4, -L + 196, 1), (0, -L + 262, 1)]], shadow=a[1], light=[[(-30, -L + 210), (-12, -L + 170), (-6, -L + 176), (-18, -L + 224)]], lit=a[3], line=2.4)
     b = [(-10, -L + 128, 1), (-13, -L + 104), (-29, -L + 74), (0, -L, 1), (29, -L + 74), (13, -L + 104), (10, -L + 128, 1)]
     blade(p, b, [[(2, -L + 140), (2, -L - 6), (50, -L), (50, -L + 140)]], [[(-22, -L + 78), (0, -L - 2), (-6, -L + 60), (-12, -L + 92)]])
     for s in (-1, 1):
@@ -178,7 +178,7 @@ def bow(p, bend=0.0, string=None, nock=False, squeeze=1.0):
     r = M.under; g = M.gold
     if string is None or bend < .02:
         string = None
-    a, b = tip(-1), tip(1); st = lambda q0, q1: p.stroke([q0, q1], 5.5, S[3], taper=(1, 1))
+    a, b = tip(-1), tip(1); st = lambda q0, q1: p.stroke([q0, q1], 8.5, S[0], taper=(1, 1))
     if string:
         st(a, string); st(string, b)
     else:
@@ -199,9 +199,9 @@ def bow(p, bend=0.0, string=None, nock=False, squeeze=1.0):
         head = 66 if x > -90 else 58
         yy = lambda q: y0 * (q - 8) / (x - 8) if abs(x - 8) > 1 else 0
         p.stroke([(x, y0), (head, 0)], 9, M.under[4], taper=(1, 1))
-        p.part([(head - 6, -14, 1), (head + 42, 0, 1), (head - 6, 14, 1), (head + 4, 0, 1)], S[3], shade=[[(head - 10, 1), (head + 50, 1), (head + 50, 20), (head - 10, 20)]], shadow=S[1], line=2.2)
+        p.part([(head - 8, -17, 1), (head + 44, 0, 1), (head - 8, 17, 1), (head + 4, 0, 1)], S[3], shade=[[(head - 10, 1), (head + 50, 1), (head + 50, 20), (head - 10, 20)]], shadow=S[1], line=2.2)
         for s in (-1, 1):
-            p.part([(x + 8, y0, 1), (x - 2, y0 + s * 17, 1), (x + 36, y0 + s * 15, 1), (x + 48, y0, 1)], M.accent[3 if s < 0 else 2], line=1.8)
+            p.part([(x + 8, y0, 1), (x - 2, y0 + s * 21, 1), (x + 34, y0 + s * 20, 1), (x + 52, y0, 1)], M.accent[3 if s < 0 else 2], line=1.8)
 
 
 # ------------------------------------------------------------------ shields
@@ -332,3 +332,6 @@ def register(cast):
     held.WEAPONS.update(greatsword=greatsword, knife=knife, spear=spear, fork=fork, axe=axe, pick=pick, hammer=hammer, bow=bow, crook=crook, stub=stub, club=club)
     held.SHIELDS.update(round=round_, buckler=buckler, kite=kite, tower=tower)
     held.BOW = bow
+    # a goblin holds and draws the same things with its own claws
+    g = cast.monsters
+    g.held_by_goblin = lambda p, s, kind: held.draw(p, s, kind, lambda p, at, a: g.claw(p, at, a, grip=True), second=False)
