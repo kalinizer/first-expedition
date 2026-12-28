@@ -151,16 +151,17 @@ func _person(f: Dictionary, asked: bool, at: int, offer: bool) -> Control:
 	var s: GameSession = GameState.session
 	if str(f.get("unfinished", "")) != "":
 		words.add_child(_line(str(f["unfinished"]), RUST))
-	if offer and not Witness.differing(s, Witness.of(s, f["id"]), 1).is_empty():
-		words.add_child(_pen("How they tell it", _open.bind(at)))
-		words.move_child(words.get_child(-1), 2)
 	var held: float = Witness.held(s, f["id"])
 	face.forgotten = 1.0 - held
 	if held <= 0.0:
 		face.modulate.a = 0.0             # nobody left who knew them: only the name
 	var rest: ScrollContainer = UiKit.scroll(words)
 	rest.get_v_scroll_bar().modulate = Color(UiKit.SEPIA, 0.5)
-	return UiKit.col([face, rule, name_of, rest], 0)
+	var page: VBoxContainer = UiKit.col([face, rule, name_of, rest], 0)
+	if offer and not Witness.differing(s, Witness.of(s, f["id"]), 1).is_empty():
+		face.custom_minimum_size.y *= 0.82              # make room under the words, not among them
+		page.add_child(_pen("How they tell it", _open.bind(at)))
+	return page
 
 
 static func _line(text: String, color: Color) -> Label:
