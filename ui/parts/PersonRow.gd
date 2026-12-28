@@ -10,9 +10,9 @@ static func make(h: HeroData, picked: bool, on_press: Callable, about: String = 
 		first.add_child(UiKit.stars(h.star_rank, 11))
 		first.add_child(UiKit.label("Lv %d" % h.level, 15, UiKit.SOFT, "mono"))
 	var second: HBoxContainer = UiKit.row([UiKit.fit(about if about != "" else h.profession, 15, about_color)], 6)
-	if not narrow and Wounds.hurt(h):
+	if not narrow and WoundTag.hurt(h):
 		second.add_child(UiKit.glyph("cross", 12, UiKit.RED))
-		second.add_child(UiKit.label(Wounds.left(h), 13, UiKit.RED, "mono"))
+		second.add_child(UiKit.label(WoundTag.left(h), 13, UiKit.RED, "mono"))
 	var b: Button = UiKit.line_button(line(h, UiKit.col([first, second], -2), Vector2(46, TALL - 1.0) if narrow else Vector2(62, TALL - 1.0)), picked, on_press, TALL)
 	(b.get_child(0) as Control).offset_left = 3
 	return b

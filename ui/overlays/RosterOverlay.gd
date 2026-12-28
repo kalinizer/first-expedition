@@ -21,7 +21,7 @@ func _ready() -> void:
 func _refresh() -> void:
 	UiKit.clear(_tabs)
 	var s: GameSession = GameState.session
-	var sets: Dictionary = {"all": s.heroes.duplicate(), "rest": s.heroes.filter(func(h: HeroData) -> bool: return h.station == "barracks" and not Wounds.hurt(h)), "hurt": s.heroes.filter(Wounds.hurt)}
+	var sets: Dictionary = {"all": s.heroes.duplicate(), "rest": s.heroes.filter(func(h: HeroData) -> bool: return h.station == "barracks" and not WoundTag.hurt(h)), "hurt": s.heroes.filter(WoundTag.hurt)}
 	for t: Array in [["all", "Everyone"], ["rest", "Resting"], ["hurt", "Hurt"]]:
 		var n: int = (sets[t[0]] as Array).size()
 		_tabs.add_child(UiKit.tab("%s %d" % [t[1], n] if t[0] != "all" else str(t[1]), tab == t[0], func() -> void:
@@ -71,7 +71,7 @@ func _nobody(s: GameSession) -> Control:
 
 
 func _card(h: HeroData) -> Control:
-	var hurt: bool = Wounds.hurt(h)
+	var hurt: bool = WoundTag.hurt(h)
 	var mood: Color = UiKit.RED if h.stress >= 65.0 or h.loyalty < 25.0 else UiKit.SOFT
 	var work: String = BuildOverlay.SIGNS.get(h.station, {"infirmary": "cross", "dig": "shovel"}.get(h.station, "bed"))
 	var words: VBoxContainer = UiKit.col([UiKit.stars(h.star_rank, 13), UiKit.fit(h.given_name(), 20, UiKit.TEXT, "title"),

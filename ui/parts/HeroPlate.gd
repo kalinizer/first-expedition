@@ -92,7 +92,7 @@ func _ready() -> void:
 	if _words != null:
 		_words.resized.connect(_stand)
 	if hero != null and not plain and not dark:
-		var hurt: Control = Wounds.tag(hero)
+		var hurt: Control = WoundTag.tag(hero)
 		if hurt != null:
 			if lean <= 0.6:
 				hurt.anchor_left = 1.0

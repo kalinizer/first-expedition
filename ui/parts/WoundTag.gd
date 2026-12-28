@@ -1,26 +1,15 @@
-class_name Wounds extends RefCounted
+class_name WoundTag extends RefCounted
 ## How the client shows that somebody is hurt: a red tag with the time that is left. What a wound is and
-## how long it takes is up to core. It may offer recovery_text(hero) and wounds_of(hero).
+## how long it takes is up to core: see Wounds.gd and GameSession.recovery_hours().
 
 
 static func hurt(h: HeroData) -> bool:
-	var s: GameSession = GameState.session
-	if s != null and s.has_method("wounds_of"):
-		return not (s.call("wounds_of", h) as Array).is_empty()
 	return not h.persistent_injuries.is_empty()
 
 
-## How long until they are well, in a few words: "18 h", "2 days".
+## How long until they are well, in a few words: "9 hours", "2 days".
 static func left(h: HeroData) -> String:
-	var s: GameSession = GameState.session
-	if s != null and s.has_method("recovery_text"):
-		var said: String = str(s.call("recovery_text", h))
-		if said != "":
-			return said
-	var most: float = 0.0
-	for i: String in h.persistent_injuries:
-		most = maxf(most, float(h.injury_hours.get(i, 0.0)))
-	return "%d h" % ceili(most) if most < 48.0 else "%d days" % ceili(most / 24.0)
+	return Wounds.span(GameState.session.recovery_hours(h))
 
 
 ## A small red tag for the corner of a card, or null for somebody who is well.

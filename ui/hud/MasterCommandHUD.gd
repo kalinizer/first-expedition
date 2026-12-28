@@ -232,7 +232,7 @@ func refresh() -> void:
 	_archive.visible = started
 	_people.visible = not s.heroes.is_empty()
 	_left_tiles.visible = not _aside
-	var hurt: int = s.heroes.filter(Wounds.hurt).size()
+	var hurt: int = s.heroes.filter(WoundTag.hurt).size()
 	_hurt.visible = hurt > 0
 	(_hurt.get_child(0) as Label).text = str(hurt)
 	_place_card.visible = Onboarding.revealed(s, "ranking")
