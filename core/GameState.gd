@@ -14,11 +14,11 @@ var _bank: float = 0.0
 
 
 func has_save() -> bool:
-	return IronmanSerializer.read(slot)["status"] == IronmanSerializer.Status.OK
+	return IronmanSerializer.newest(slot)["status"] == IronmanSerializer.Status.OK
 
 
 func save_status() -> int:
-	return IronmanSerializer.read(slot)["status"]
+	return IronmanSerializer.newest(slot)["status"]
 
 
 func new_account(seed_value: int, difficulty: String) -> void:
@@ -29,11 +29,13 @@ func new_account(seed_value: int, difficulty: String) -> void:
 
 
 func load_account() -> bool:
-	var r: Dictionary = IronmanSerializer.read(slot)
+	var r: Dictionary = IronmanSerializer.newest(slot)
 	if r["status"] != IronmanSerializer.Status.OK:
 		return false
 	session = GameSession.from_dict(r["data"])
 	SeedManager.set_root(session.root)
+	if r["put_back"]:
+		session.say("Somebody put an old day back in the drawer. It did not take. What happened here has happened.", "bad")
 	away_hours = session.catch_up(Time.get_unix_time_from_system())
 	commit()
 	return true
@@ -44,7 +46,7 @@ func commit() -> void:
 		return
 	if autosave:
 		session.clock.last_seen_unix = Time.get_unix_time_from_system()
-		var err: Error = IronmanSerializer.write(slot, session.to_dict())
+		var err: Error = IronmanSerializer.keep(slot, session.to_dict(), true)
 		if err != OK:
 			push_error("Save failed: %s" % error_string(err))
 	EventBus.state_changed.emit()
@@ -76,8 +78,9 @@ func advance_raid(delta: float) -> void:
 		var deaths: int = sim.drops.size()
 		sim.tick()
 		raid_ticked.emit(sim)
-		if autosave and (sim.ticks % RAID_SNAPSHOT_TICKS == 0 or sim.drops.size() != deaths or sim.outcome != ""):
-			IronmanSerializer.write(slot, session.to_dict())
+		var final: bool = sim.drops.size() != deaths or sim.outcome != ""
+		if autosave and (final or sim.ticks % RAID_SNAPSHOT_TICKS == 0):
+			IronmanSerializer.keep(slot, session.to_dict(), final)
 
 
 signal raid_ticked(sim: CombatSimulator)
@@ -233,6 +236,10 @@ func dispatch_trainee(id: String) -> Dictionary:
 
 func wait_until_dawn() -> Dictionary:
 	return _done(session.wait_until_dawn())
+
+
+func hold_funeral(kind: String) -> Dictionary:
+	return _done(session.hold_funeral(kind))
 
 
 func clear_report() -> void:

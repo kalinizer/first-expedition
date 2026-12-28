@@ -1,0 +1,23 @@
+{
+  "_note": "How bad a wound is, what weapon causes which kind, how fast it closes, and what it can leave behind for good. The wounds themselves are in injuries.json; their numbers are those of a serious one.",
+  "grades": [
+    {"name": "Light",   "scale": 0.5,  "hours": 0.5, "worse": 0.15},
+    {"name": "Serious", "scale": 1.0,  "hours": 1.0, "worse": 0.30},
+    {"name": "Grave",   "scale": 1.35, "hours": 1.6, "worse": 0.45}
+  ],
+  "brace_worse": -0.10,
+  "rates": {"cot": 2.0, "rest": 1.0, "work": 0.6, "healer": 0.25, "healer_skill": 0.005},
+  "cots": 3,
+  "marks_after": 3,
+  "from_weapon": {"main_club": "blow", "main_hammer": "blow", "main_cleaver": "cut", "main_axe": "cut", "main_sword": "cut", "main_knife": "cut", "main_spear": "cut", "main_bow": "arrow", "main_staff": "fire"},
+  "from_monster": {"chieftain": "blow", "wolf": "bite"},
+  "marks": {
+    "old_scar":     {"name": "Old scar",        "effects": {"max_hp": -0.04, "composure": 3},  "text": "4% less health, and a little harder to frighten"},
+    "weak_grip":    {"name": "Weak grip",       "effects": {"power": -0.07},                  "text": "7% less power, for good"},
+    "short_breath": {"name": "Short of breath", "effects": {"max_hp": -0.08},                 "text": "8% less health, for good"},
+    "limp":         {"name": "Limp",            "effects": {"speed": -0.08},                  "text": "8% slower, for good"},
+    "lost_nerve":   {"name": "Lost nerve",      "effects": {"composure": -10},                "text": "10 less composure, for good"},
+    "burn_scars":   {"name": "Burn scars",      "effects": {"max_hp": -0.04, "composure": -4}, "text": "4% less health and 4 less composure, for good"},
+    "dim_spark":    {"name": "Dimmed spark",    "effects": {"power": -0.06},                  "text": "6% less power, for good"}
+  }
+}

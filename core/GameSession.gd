@@ -161,6 +161,7 @@ func emergency_levy() -> Dictionary:
 
 func _welcome(h: HeroData) -> void:
 	heroes.append(h)
+	h.arrived_day = clock.day()
 	if citadel.level("plaza") >= 2:
 		h.taste_known = true
 		h.trait_known = true
@@ -200,7 +201,7 @@ func assign_hero_to_station(id: String, station: String) -> Dictionary:
 	if h == null:
 		return no("They are gone")
 	var places: Dictionary = {"barracks": 99, "yard": citadel.slots("yard"), "smithy": citadel.slots("smithy"),
-		"mess": citadel.slots("mess"), "infirmary": 3,
+		"mess": citadel.slots("mess"), "infirmary": 99,
 		"workshop": citadel.slots("workshop"), "altar": citadel.slots("altar"), "tactics": citadel.slots("tactics"),
 		"arena": citadel.slots("arena"), "dig": DIG_SLOTS}
 	if not places.has(station):
@@ -211,6 +212,9 @@ func assign_hero_to_station(id: String, station: String) -> Dictionary:
 		return no("The %s is not built yet" % CitadelState.rows()[station]["name"])
 	if h.station == station:
 		return OK
+	var held_back: String = _post_problem(h, station)
+	if held_back != "":
+		return no(held_back)
 	var there: int = 0
 	for o: HeroData in heroes:
 		there += int(o.station == station)
@@ -326,7 +330,7 @@ func treat(id: String, method: String) -> Dictionary:
 		if citadel.gold < int(Tables.economy("tonic_gold")):
 			return no("Needs %d Gold" % int(Tables.economy("tonic_gold")))
 		citadel.gold -= int(Tables.economy("tonic_gold"))
-		h.heal_injuries(24.0)
+		_mend(h, 24.0, true)
 		h.add_loyalty(2.0)
 		return OK
 	for i: String in h.persistent_injuries:
@@ -338,8 +342,148 @@ func treat(id: String, method: String) -> Dictionary:
 			citadel.gold -= int(Tables.economy("brace_gold"))
 			citadel.scrap -= int(Tables.economy("brace_scrap"))
 			h.braced.append(i)
+			h.injury_care[i] = true
 			return OK
 	return no("A brace only helps a broken limb")
+
+
+# ------------------------------------------------------------------ wounds: who lies where, how fast it closes
+
+## Cots at the back of the Mess Hall. One more for each level of it.
+func cots() -> int:
+	return int(Wounds.rules()["cots"]) + citadel.level("mess") - 1
+
+
+func patients() -> Array[HeroData]:
+	var out: Array[HeroData] = []
+	for h: HeroData in heroes:
+		if h.station == "infirmary" and not h.persistent_injuries.is_empty():
+			out.append(h)
+	return out
+
+
+## Whoever is posted to the cots without a wound of their own, or null.
+func healer() -> HeroData:
+	for h: HeroData in heroes:
+		if h.station == "infirmary" and h.persistent_injuries.is_empty():
+			return h
+	return null
+
+
+## Hours of healing in one hour. station asks what it would be somewhere else.
+func healing_rate(h: HeroData, station: String = "") -> float:
+	var r: Dictionary = Wounds.rules()["rates"]
+	var at: String = station if station != "" else h.station
+	var rate: float = float(r["work"])
+	if at == "infirmary":
+		rate = float(r["cot"]) * maxf(1.0, citadel.power("mess"))
+		var tends: HeroData = healer()
+		if tends != null:
+			rate *= 1.0 + float(r["healer"]) + float(r["healer_skill"]) * float(tends.artisan_aptitudes.get("alchemy", 0))
+	elif at == "barracks":
+		rate = float(r["rest"])
+	return rate * maxf(0.2, 1.0 + h.effect("heal_rate"))
+
+
+## In-world hours until the last wound has closed.
+func recovery_hours(h: HeroData, station: String = "") -> float:
+	var most: float = 0.0
+	for id: String in h.persistent_injuries:
+		most = maxf(most, float(h.injury_hours[id]))
+	return most / healing_rate(h, station)
+
+
+## "Back on their feet in 2 days", or "" for someone who is well. Every list that names a person can show it.
+func recovery_text(h: HeroData) -> String:
+	return "Back on their feet in %s" % Wounds.span(recovery_hours(h)) if not h.persistent_injuries.is_empty() else ""
+
+
+## Everything wrong with someone, worst first: {id, name, kind, severity, grade, hours_left, days_left, effect, treated, braced, from, stops}.
+func wounds_of(h: HeroData) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for id: String in h.persistent_injuries:
+		var row: Dictionary = Wounds.row(id)
+		var hours: float = float(h.injury_hours[id]) / healing_rate(h)
+		var grade: int = h.wound_grade(id)
+		out.append({"id": id, "name": row["name"], "kind": row["kind"], "severity": Wounds.grade_row(grade)["name"], "grade": grade,
+			"hours_left": hours, "days_left": ceili(hours / 24.0), "effect": Wounds.words(row["effects"], Wounds.scale(h, id)),
+			"treated": h.injury_care.has(id), "braced": h.braced.has(id), "from": str(h.injury_from.get(id, "")),
+			"stops": row["stops"] if grade >= Wounds.SERIOUS else []})
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return a["grade"] > b["grade"] if a["grade"] != b["grade"] else a["hours_left"] > b["hours_left"])
+	return out
+
+
+## 0.2 to 1: how much work the body still allows.
+func able_to_work(h: HeroData) -> float:
+	var able: float = 1.0
+	for id: String in h.persistent_injuries:
+		able += float(Wounds.row(id)["labor"]) * float(Wounds.grade_row(h.wound_grade(id))["scale"])
+	return maxf(able, 0.2)
+
+
+## Why a wounded person cannot take this post, or why there is no cot for them. "" when they can.
+func _post_problem(h: HeroData, station: String) -> String:
+	if station == "infirmary":
+		if h.persistent_injuries.is_empty():
+			return "One pair of hands at the cots is enough" if healer() != null else ""
+		return "Every cot is taken" if patients().size() >= cots() else ""
+	for w: Dictionary in wounds_of(h):
+		if (w["stops"] as Array).has(station):
+			return "%s cannot do that with %s" % [h.given_name(), Tables.a_or_an(str(w["name"]).to_lower())]
+	return ""
+
+
+func _to_cot(h: HeroData) -> void:
+	h.station = "infirmary" if patients().size() < cots() else "barracks"
+
+
+## Free cots go to whoever was hurt worst. The one the Master is about to be asked about waits for the answer.
+func _fill_cots(hurt: Dictionary, asked: String) -> void:
+	var line: Array[HeroData] = []
+	for id: String in hurt:
+		if id != asked and hero(id) != null:
+			line.append(hero(id))
+	line.sort_custom(func(a: HeroData, b: HeroData) -> bool: return recovery_hours(a, "barracks") > recovery_hours(b, "barracks"))
+	for h: HeroData in line:
+		_to_cot(h)
+
+
+func _mend(h: HeroData, hours: float, cared: bool) -> void:
+	if cared:
+		h.see_to_wounds()
+	var had: int = h.lasting_marks.size()
+	for id: String in h.heal_injuries(hours):
+		say("%s's %s has healed." % [h.given_name(), str(Wounds.row(id)["name"]).to_lower()], "good")
+	for m: String in h.lasting_marks.slice(had):
+		say("%s will carry it for good. %s: %s." % [h.given_name(), Wounds.mark_row(m)["name"], Wounds.mark_row(m)["text"]], "bad")
+	if h.persistent_injuries.is_empty() and h.station == "infirmary":
+		h.station = "barracks"
+		say("%s is back on their feet." % h.given_name(), "good")
+
+
+## What going up hurt did to the wounds they went up with: {worse: injury id or "", mark: id or ""}.
+func _strain(h: HeroData, rng: DeterministicStream) -> Dictionary:
+	var out: Dictionary = {"worse": "", "mark": ""}
+	for id: String in raid_start[h.hero_id].get("wounds", []):
+		if h.persistent_injuries.has(id) and rng.chance(Wounds.strain_risk(h, id)):
+			out["worse"] = id
+			var m: String = Wounds.worsen(h, id)
+			out["mark"] = m if m != "" else out["mark"]
+			say("%s's %s tore open on the way." % [h.given_name(), str(Wounds.row(id)["name"]).to_lower()], "bad")
+	return out
+
+
+## Once after each expedition that cost somebody. kind: "honours", "words" or "none".
+func hold_funeral(kind: String) -> Dictionary:
+	var row: Dictionary = Grief.funeral_row(kind)
+	if row.is_empty() or report.is_empty() or (report["dead"] as Array).is_empty() or report.has("funeral"):
+		return no("There is nobody to bury")
+	if citadel.rations < float(row["rations"]):
+		return no("Needs %d rations" % int(row["rations"]))
+	Grief.hold(self, kind)
+	report["funeral"] = kind
+	return OK
 
 
 # ------------------------------------------------------------------ gifts
@@ -487,7 +631,7 @@ func use_item(hero_id: String, item_id: String) -> Dictionary:
 		"healing_potion":
 			if h.persistent_injuries.is_empty():
 				return no("Nothing to treat")
-			h.heal_injuries(36.0)
+			_mend(h, 36.0, true)
 			h.add_loyalty(2.0)
 		_:
 			return no("That is for the Tower")
@@ -879,8 +1023,8 @@ func start_promotion(id: String) -> Dictionary:
 		trial["engraving"] = EngravingData.find(h.dormant_engraving).display_name if h.engraving_awake else ""
 	else:
 		trial["star"] = h.star_rank
-		memorial.record_death(h, world_of(h).world_name, clock.day(), "Did not come out of the Promotion Chamber", 0)
-		_grieve(h, "")
+		memorial.record_death(h, world_of(h).world_name, clock.day(), "Did not come out of the Promotion Chamber", 0,
+			{"how": "The doors opened on an empty room.", "mourners": _grieve(h, "")})
 		_remove(h)
 		bonds.forget(h.hero_id)
 	return {"ok": true, "reason": "", "trial": trial}
@@ -969,7 +1113,7 @@ func _fight_duel(a: HeroData, b: HeroData, in_yard: bool = true) -> Dictionary:
 	won.gain_xp(25)
 	lost.gain_xp(25)
 	if rng.chance(0.3 if in_yard else 0.08):
-		lost.add_injury("deep_gash")
+		lost.add_injury("deep_gash", Wounds.SERIOUS if in_yard else Wounds.LIGHT, "%s, in the %s" % [won.given_name(), "yard" if in_yard else "arena"])
 	bonds.settle(a.hero_id, b.hero_id)
 	if in_yard:
 		say("%s and %s fought it out in the yard. %s won. They will stand in one line now." % [a.given_name(), b.given_name(), won.given_name()], "feud")
@@ -1151,7 +1295,7 @@ func start_expedition(floor_num: int, squad: Array[String], leader_id: String, p
 	for h: HeroData in members:
 		h.activity = "Tower"
 		h.expeditions += 1
-		raid_start[h.hero_id] = {"level": h.level, "stress": h.stress, "kills": h.kills, "bosses": int(h.weapon.get("bosses", 0))}
+		raid_start[h.hero_id] = {"level": h.level, "stress": h.stress, "kills": h.kills, "bosses": int(h.weapon.get("bosses", 0)), "wounds": h.persistent_injuries.duplicate()}
 	_set_up_raid(floor_num, members, leader_id, "RAID", plan, "")
 	return OK
 
@@ -1205,11 +1349,13 @@ func finish_expedition() -> Dictionary:
 		h.activity = "Rest"
 		if raid.outcome == "clear":
 			h.add_loyalty(3.0)
+		var strain: Dictionary = _strain(h, rng)
 		var hurt: String = _wound(u, rng)
 		if hurt != "":
 			r["injured"][h.hero_id] = hurt
 		rows.append({"id": h.hero_id, "name": h.given_name(), "xp": xp, "levels": ups, "kills": h.kills - int(raid_start[h.hero_id]["kills"]),
-			"stress_from": raid_start[h.hero_id]["stress"], "stress_to": h.stress, "injury": hurt, "damage": roundi(u.damage_dealt)})
+			"stress_from": raid_start[h.hero_id]["stress"], "stress_to": h.stress, "injury": hurt, "damage": roundi(u.damage_dealt),
+			"grade": h.wound_grade(hurt) if hurt != "" else 0, "worse": strain["worse"], "mark": strain["mark"]})
 	r["rows"] = rows
 	_after_the_fight(r)
 	r["renown"] = {"clear": 100 * floor_num if first_clear else 15, "evacuated": 5, "wipe": 0}[raid.outcome]
@@ -1218,6 +1364,7 @@ func finish_expedition() -> Dictionary:
 	raid_squad.clear()
 	report = r
 	decision = _next_decision(r)
+	_fill_cots(r["injured"], str(decision.get("subject", "")))
 	for d: Dictionary in r["dead"]:
 		bonds.forget(d["id"])           # only now: the relic goes to whoever was closest
 	for i: int in RAID_HOURS:
@@ -1268,26 +1415,19 @@ func _bury(u: CombatUnit, floor_num: int, r: Dictionary) -> void:
 	for e: Dictionary in raid.timeline:
 		if e["kind"] == "death" and e["hero"] == h.hero_id:
 			killer = e["killer"]
-	r["dead"].append({"id": h.hero_id, "name": h.hero_name, "killer": killer, "visual": h.visual.duplicate()})
-	memorial.record_death(h, world_of(h).world_name, clock.day(), "Killed by %s, Floor %d" % [killer, floor_num], floor_num)
+	r["dead"].append({"id": h.hero_id, "name": h.hero_name, "killer": killer, "visual": h.visual.duplicate(), "star": h.star_rank})
+	memorial.record_death(h, world_of(h).world_name, clock.day(), "Killed by %s, Floor %d" % [killer, floor_num], floor_num, {
+		"killer": killer, "how": Grief.how(h, killer, raid), "last_words": Grief.last_words(h), "mourners": _grieve(h, killer)})
 	for d: Dictionary in raid.drops:
 		if d["hero"] == h.hero_id and d["taken"] and raid.outcome != "wipe":
 			r["relics"].append(memorial.recover(h, world_of(h).world_name))
-	_grieve(h, killer)
 	_remove(h)
 	EventBus.hero_died.emit(h, floor_num, killer)
 
 
-func _grieve(h: HeroData, _killer: String) -> void:
-	var close: Array[String] = bonds.bonded_partners(h.hero_id)
-	for o: HeroData in heroes:
-		if o == h:
-			continue
-		var near: bool = close.has(o.hero_id)
-		if not raid_squad.has(o.hero_id):
-			o.add_stress((20.0 if near else 7.0) * memorial.grief_factor())
-		o.add_loyalty(-9.0 if near else -2.5)
-		mourning[o.hero_id] = maxi(int(mourning.get(o.hero_id, 0)), 30 if near else 8)
+## Returns who took it how, for the death scene.
+func _grieve(h: HeroData, _killer: String) -> Array[Dictionary]:
+	return Grief.spread(self, h)
 
 
 func _reward(bp: FloorBlueprint, first: bool, rng: DeterministicStream) -> Dictionary:
@@ -1310,17 +1450,12 @@ func _reward(bp: FloorBlueprint, first: bool, rng: DeterministicStream) -> Dicti
 func _wound(u: CombatUnit, rng: DeterministicStream) -> String:
 	if u.lowest > 0.34 or not rng.chance(remap(clampf(u.lowest, 0.05, 0.34), 0.34, 0.05, 0.40, 0.95)):
 		return ""
-	var fits: Array = []
-	for id: String in Tables.table("injuries"):
-		var only: String = Tables.table("injuries")[id].get("only_weapon", "")
-		if (only == "" or only == u.hero.weapon["kind"]) and not u.hero.persistent_injuries.has(id):
-			fits.append(id)
-	if fits.is_empty():
+	var got: Dictionary = Wounds.roll(u.hero, u.lowest, Wounds.causes(raid.units), rng)
+	if got.is_empty():
 		return ""
-	var id: String = rng.pick(fits)
-	u.hero.add_injury(id)
+	u.hero.add_injury(got["id"], got["grade"], "%s, Floor %d" % [got["by"], raid.bp.floor_number])
 	u.hero.station = "barracks"
-	return id
+	return got["id"]
 
 
 # ------------------------------------------------------------------ the decision afterwards
@@ -1449,9 +1584,9 @@ func resolve_decision(choice_id: String) -> Dictionary:
 		memorial.recovered.erase(w)
 		citadel.armory.append(w)
 	if subject != null and e.has("tonic"):
-		subject.heal_injuries(24.0)
+		_mend(subject, 24.0, true)
 	if subject != null and e.has("infirmary"):
-		subject.station = "infirmary"
+		_to_cot(subject)
 	if subject != null and e.has("worsen"):
 		for i: String in subject.injury_hours:
 			subject.injury_hours[i] = float(subject.injury_hours[i]) + 24.0
@@ -1613,11 +1748,7 @@ func _do_hour(h: HeroData, veteran: bool, rested: bool, rng: DeterministicStream
 		h.add_stress(1.2)
 	if citadel.lobby_panic > 30.0:
 		h.add_stress(0.4)
-	var mended: float = 1.0
-	var able: float = 1.0
-	for i: String in h.persistent_injuries:
-		able += float(Tables.table("injuries")[i]["labor"])
-	able = maxf(able, 0.2)
+	var able: float = able_to_work(h)
 	match h.activity:
 		"Train":
 			var gain: float = 9.0 * citadel.power("yard") * able * (1.25 if h.has_trait("Quick Study") else 1.0) * (1.1 if hopeful else 1.0)
@@ -1664,10 +1795,12 @@ func _do_hour(h: HeroData, veteran: bool, rested: bool, rng: DeterministicStream
 			h.fatigue = maxf(0.0, h.fatigue - 12.0 * rest)
 			h.add_stress(-1.6 * rest)
 		"Heal":
-			mended = 2.0 if h.station == "infirmary" else 1.4
-			mended *= citadel.power("mess")
-			h.fatigue = maxf(0.0, h.fatigue - 8.0)
-			h.add_stress(-1.2)
+			if h.persistent_injuries.is_empty():      # no wound of their own: they are the one with the bandages
+				h.fatigue = minf(100.0, h.fatigue + 3.0)
+				_learn_trade(h, "alchemy")
+			else:
+				h.fatigue = maxf(0.0, h.fatigue - 8.0)
+				h.add_stress(-1.2)
 		"Talk":
 			h.add_stress(-1.8)
 			var other: HeroData = rng.pick(heroes)
@@ -1703,8 +1836,8 @@ func _do_hour(h: HeroData, veteran: bool, rested: bool, rng: DeterministicStream
 					int(told["petition"]["times"]) % 3] % [h.given_name(), Tables.word("fairy")], "bad")
 	if int(mourning.get(h.hero_id, 0)) > 0:
 		mourning[h.hero_id] = int(mourning[h.hero_id]) - 1
-	for healed: String in h.heal_injuries(mended * (1.0 + h.effect("heal_rate"))):
-		say("%s's %s has healed." % [h.given_name(), str(Tables.table("injuries")[healed]["name"]).to_lower()], "good")
+	if not h.persistent_injuries.is_empty():
+		_mend(h, healing_rate(h), h.station == "infirmary")
 	if h.stress >= 100.0:
 		h.stress = 68.0
 		h.add_sanity(-10.0)
@@ -1894,6 +2027,7 @@ static func from_dict(d: Dictionary) -> GameSession:
 	s.last_rank = d.get("last_rank", 0)
 	s.sent_away.assign((d.get("sent_away", []) as Array).duplicate(true))
 	s.memorial.extra_slots = 5 * (s.citadel.level("memorial") - 1)
+	s.heroes.assign(s.heroes.filter(func(h: HeroData) -> bool: return s.memorial.of(h.hero_id).is_empty()))     # nobody is both
 	s.floors_cleared = d["floors_cleared"]
 	s.renown = d["renown"]
 	s.notes.assign((d["notes"] as Array).duplicate(true))

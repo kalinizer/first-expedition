@@ -2,7 +2,7 @@ class_name MemorialArchive extends RefCounted
 ## The dead, and what came back of them.
 
 var extra_slots: int = 0                 # from the building's level, set by GameSession
-var fallen: Array[Dictionary] = []      # {name, star, class, world, day, cause, kills, floor}
+var fallen: Array[Dictionary] = []      # see record_death(). A name on this list never comes off it
 var relics: Array[Dictionary] = []      # enshrined weapons
 var recovered: Array[Dictionary] = []   # carried home, waiting for the Master to decide
 
@@ -11,11 +11,15 @@ func slots() -> int:
 	return int(Tables.table("facilities")["facilities"]["memorial"]["display_slots"]) + extra_slots
 
 
-func record_death(h: HeroData, world: String, day: int, cause: String, floor_num: int) -> void:
-	fallen.append({
+func record_death(h: HeroData, world: String, day: int, cause: String, floor_num: int, story: Dictionary = {}) -> void:
+	var row: Dictionary = {
 		"id": h.hero_id, "name": h.hero_name, "star": h.star_rank, "class": h.hero_class, "profession": h.profession,
 		"world": world, "day": day, "cause": cause, "floor": floor_num, "kills": h.kills, "visual": h.visual.duplicate(),
-	})
+		"level": h.level, "age": h.age(), "expeditions": h.expeditions, "days": day - h.arrived_day + 1 if h.arrived_day > 0 else 0,
+		"trauma": h.trauma, "marks": h.lasting_marks.duplicate(), "killer": "", "how": "", "last_words": "", "mourners": [],
+	}
+	row.merge(story, true)
+	fallen.append(row)
 
 
 func recover(h: HeroData, world: String) -> Dictionary:
@@ -35,6 +39,14 @@ func enshrine(relic: Dictionary) -> bool:
 	recovered.erase(relic)
 	relics.append(relic)
 	return true
+
+
+## The row of one lost person, or {}. Rows written by older builds have fewer fields: read them with get().
+func of(id: String) -> Dictionary:
+	for f: Dictionary in fallen:
+		if f["id"] == id:
+			return f
+	return {}
 
 
 ## Multiplies every grief-type stress gain. Five relics make it 0.75.

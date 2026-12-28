@@ -1,0 +1,56 @@
+{
+  "_note": "What is said when someone dies. {dead} and {who} are given names. {world} is where the dead person came from. Nothing here rolls dice for the game: the lines are chosen from the person's id.",
+  "last_words": {
+    "Protective":  ["Get behind me. I said behind me.", "Is everyone out?"],
+    "Reckless":    ["One more. I can take one more.", "Did anybody see that?"],
+    "Cautious":    ["I counted wrong.", "There were supposed to be three."],
+    "Proud":       ["Don't look at me like that.", "Tell them I was standing."],
+    "Timid":       ["I stayed. Write that down.", "I'm not running this time."],
+    "Stoic":       ["It's fine. It's fine.", "Mind the left side."],
+    "Loyal":       ["Did we hold?", "It was a good order. Say I said so."],
+    "Quick Study": ["Oh. So that's how they do it.", "I nearly had it."]
+  },
+  "last_words_past": {
+    "Orphaned": "They kept a chair for me.",
+    "Mentor": "Weight on the back foot. Go on, without me.",
+    "Deserter": "I didn't run.",
+    "Buried": "At least there's sky.",
+    "Sole Survivor": "That's everyone, then.",
+    "Oathbroken": "The gate held. Tell them it held.",
+    "Plague-marked": "Wash your hands after. All of you."
+  },
+  "how": {
+    "portal": "The portal was open. {dead} did not reach it before it closed.",
+    "boss": "{killer} killed {dead} {when}.",
+    "plain": "{killer} killed {dead} {when}.",
+    "ground": "{Killer} took {dead} {when}.",
+    "panic": "{dead} had stopped hearing orders by then.",
+    "refusal": "{dead} had refused one order and stayed for the rest.",
+    "alone": "There was nobody left to help.",
+    "first": "The others kept their line."
+  },
+  "grief": {
+    "friend":     {"stress": 20, "loyalty": -9.0, "hours": 30, "composure": 0, "lines": [
+      "{who} is sitting on {dead}'s bed and will not be moved.",
+      "{who} has not come in from the gate yet.",
+      "{who} folded {dead}'s blanket, unfolded it, and folded it again."]},
+    "rival":      {"stress": 4,  "loyalty": -1.0, "hours": 6, "composure": -2, "lines": [
+      "{who} had an argument ready. There is nobody left to have it with.",
+      "{who} says it should have been settled properly, and says it twice."]},
+    "compatriot": {"stress": 10, "loyalty": -4.0, "hours": 16, "composure": 0, "lines": [
+      "{who} said the words they say in {world}. Nobody else here knew them.",
+      "{who} is writing down the names of streets in {world} before they go too."]},
+    "squad":      {"stress": 0,  "loyalty": -2.5, "hours": 12, "composure": 0, "lines": [
+      "{who} carried {dead}'s pack home and has not put it down.",
+      "{who} keeps going over who stood where.",
+      "{who} was close enough to hear it."]},
+    "settlement": {"stress": 7,  "loyalty": -2.5, "hours": 8, "composure": 0, "lines": [
+      "{who} set one bowl too many at supper.",
+      "{who} moved {dead}'s boots out of the rain."]}
+  },
+  "funeral": {
+    "honours": {"label": "Hold a funeral", "hint": "4 rations. Everybody stops work and stands together", "rations": 4, "stress": -8, "loyalty": 4, "hours": 0.5},
+    "words":   {"label": "Say a few words", "hint": "Free. It is something", "rations": 0, "stress": -2, "loyalty": 1, "hours": 0.85},
+    "none":    {"label": "Back to work", "hint": "Nobody stops. Loyalty down", "rations": 0, "stress": 2, "loyalty": -4, "hours": 1.0}
+  }
+}
