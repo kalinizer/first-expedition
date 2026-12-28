@@ -7,6 +7,8 @@ const WIDE: float = 86.0
 const TALL: float = 92.0
 const HEAD: float = 49.0               # the part with the face
 
+const FACE_AT: Vector2 = Vector2(-17, -8)    # where the big portrait sits so that the face is in the window
+
 var unit: CombatUnit
 var wide: float = WIDE
 var _trail: float = 1.0
@@ -25,9 +27,16 @@ func _ready() -> void:
 		add_theme_stylebox_override(state, StyleBoxEmpty.new())
 	accessibility_name = unit.label
 	_back = _layer(_draw_back)
-	_portrait = Portrait.of(unit.hero, 2, true)
-	_portrait.position = Vector2(-5, HEAD - _portrait.custom_minimum_size.y + 1.0)
-	add_child(_portrait)
+	# Close enough to know the face at arm's length: three times, and the window cuts off what is below the collar
+	var window: Control = Control.new()
+	window.clip_contents = true
+	window.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	window.position = Vector2(0, 2)
+	window.size = Vector2(wide, HEAD - 2)
+	add_child(window)
+	_portrait = Portrait.of(unit.hero, 3, true)
+	_portrait.position = FACE_AT
+	window.add_child(_portrait)
 	_front = _layer(_draw_front)
 	_trail = unit.ratio()
 

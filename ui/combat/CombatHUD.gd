@@ -1,6 +1,9 @@
 class_name CombatHUD extends Control
 ## Boss bar or objective on top, five cards bottom left, Command Energy, orders and the shop bottom right.
 
+const HINT_TOP: float = 48.0           # under the clock; under the boss bar when there is one
+const HINT_TOP_BOSS: float = 82.0
+
 signal flare_armed(on: bool)
 signal settings_requested()
 
@@ -20,7 +23,9 @@ var _shop: Button
 var _tray: ShopTray
 var _boss: BossBar
 var _edge: Control
-var _hint: Label
+var _hint: PanelContainer            # one line on a plate of its own, under the top row
+var _hint_text: Label
+var _teaching: bool = false          # the first hint of all stays until it has been followed
 var _hint_fade: Tween
 var _pause_card: Control
 var _sure_until: int = 0
@@ -80,7 +85,11 @@ func _ready() -> void:
 	for b: Button in [_evac, _shop]:
 		b.add_theme_stylebox_override("normal", UiKit.cut(Color(UiKit.SLATE, 0.86)))
 	_shop.size_flags_horizontal = Control.SIZE_SHRINK_END
-	_hint = UiKit.label("", 15, UiKit.TEXT)
+	_hint_text = UiKit.label("", 15, UiKit.TEXT)
+	_hint = PanelContainer.new()
+	_hint.add_theme_stylebox_override("panel", UiKit.cut(Color(UiKit.SLATE, 0.90), UiKit.LINE, 11.0))
+	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hint.add_child(_hint_text)
 	_right = UiKit.col([_shop, UiKit.row([UiKit.col([_flare, _evac], 6), _arc], 10)], 6)
 	_right.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	_right.grow_horizontal = Control.GROW_DIRECTION_BEGIN
@@ -88,13 +97,11 @@ func _ready() -> void:
 	_right.offset_right = -12
 	_right.offset_bottom = -12
 	add_child(_right)
-	_hint.add_theme_constant_override("outline_size", 5)
-	_hint.add_theme_color_override("font_outline_color", Color(UiKit.SLATE, 0.85))
-	_hint.anchor_top = 1.0
-	_hint.anchor_bottom = 1.0
-	_hint.offset_left = 14
-	_hint.offset_bottom = -SquadCard.TALL - 34
-	_hint.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_hint.anchor_left = 0.5
+	_hint.anchor_right = 0.5
+	_hint.offset_top = HINT_TOP
+	_hint.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_hint.visible = false
 	add_child(_hint)
 
 
@@ -115,12 +122,14 @@ func open(simulator: CombatSimulator, arena: ArenaView) -> void:
 		_clock.anchor_right = 1.0
 		_clock.offset_right = -72
 		_clock.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_hint.offset_top = HINT_TOP_BOSS if _boss.visible else HINT_TOP
 	_shop.visible = not sim.mock
 	_evac.visible = not sim.mock
 	_flare.size_flags_vertical = Control.SIZE_SHRINK_END if sim.mock else Control.SIZE_FILL
 	_hint.visible = false
 	if GameState.session.floors_cleared == 0 and not sim.mock:
-		flash_reason("Drag from your people to order them. Tap the ground for a flare.", 9.0)
+		flash_reason("Drag from your people to order them. Tap the ground for a flare.", 40.0)
+		_teaching = true
 	if sim.mock:
 		flash_reason("A practice fight. Nobody is hurt by it." if sim.mock_side != "monsters" else "You lead the monsters. Drag from them to send them.", 4.0)
 
@@ -146,13 +155,16 @@ func _arm(on: bool) -> void:
 
 
 func flash_reason(text: String, stay: float = 1.6) -> void:
-	_hint.text = text
+	_teaching = false
+	_hint_text.text = text
+	_hint.reset_size()
 	_hint.visible = true
 	_hint.modulate.a = 1.0
 	if _hint_fade != null:
 		_hint_fade.kill()              # an older line must not take the new one with it
 	_hint_fade = create_tween()
-	_hint_fade.tween_property(_hint, "modulate:a", 0.0, 0.6).set_delay(stay)
+	_hint_fade.tween_property(_hint, "modulate:a", 0.0, 0.4).set_delay(stay)
+	_hint_fade.tween_callback(_hint.hide)
 
 
 func _evacuate() -> void:
@@ -284,6 +296,11 @@ func _process(_delta: float) -> void:
 		_shop_slow = false               # the energy ran out while they were reading
 	if sim.outcome != "" and _tray != null:
 		close_shop()
+	if _teaching and is_instance_valid(view) and view.orders_given > 0:
+		flash_reason(_hint_text.text, 0.0)       # they know now
+	# The camera keeps heads out from under the hint while it is up
+	if is_instance_valid(view):
+		view.hint_room = _hint.size.y + 4.0 if _hint.visible and _hint.modulate.a > 0.5 else 0.0
 	_arc.ce = sim.ctl.ce
 	_arc.slow = sim.ctl.slowmo
 	_arc.queue_redraw()

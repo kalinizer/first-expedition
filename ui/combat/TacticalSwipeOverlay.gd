@@ -12,6 +12,12 @@ var _numbers: Array[Dictionary] = []
 var _banners: Array[Dictionary] = []
 var _late: Array[Array] = []
 var _name_alpha: Dictionary = {}   # uid -> 0..1, so names fade instead of flickering
+var _name_wide: Dictionary = {}    # uid -> how wide the name is
+var _plates: Dictionary = {}       # this frame's ArenaView.plates()
+var _faces: Array[Rect2] = []      # the squad's faces, which nothing may cover
+
+const NAME_SIZE: int = 13
+const NUMBER_SIZE: int = 19
 
 
 func _ready() -> void:
@@ -20,8 +26,9 @@ func _ready() -> void:
 
 
 ## Hits on the same body inside a third of a second add up in one number, and what cannot be added takes
-## the next lane up. So there is never one number on top of another.
-func number(at: Vector3, text: String, color: Color, scale_by: float) -> void:
+## the next lane up. So there is never one number on top of another. away: the direction on screen the blow went;
+## the number leaves on that side, clear of the two who are fighting.
+func number(at: Vector3, text: String, color: Color, scale_by: float, away: Vector2 = Vector2.ZERO) -> void:
 	var lanes: Array[int] = []
 	for n: Dictionary in _numbers:
 		if Vector2(n["at"].x - at.x, n["at"].z - at.z).length() > 1.7:
@@ -39,7 +46,7 @@ func number(at: Vector3, text: String, color: Color, scale_by: float) -> void:
 		lane += 1
 	if lane > 3:
 		return
-	_numbers.append({"at": at + Vector3(0, 0.6, 0), "text": text, "color": color, "size": scale_by, "t": 0.0, "lane": lane})
+	_numbers.append({"at": at, "text": text, "color": color, "size": scale_by, "t": 0.0, "lane": lane, "side": 1.0 if away.x >= 0.0 else -1.0})
 	if _numbers.size() > 16:
 		_numbers.pop_front()
 
@@ -64,10 +71,6 @@ func _outlined(f: Font, at: Vector2, text: String, size_px: int, color: Color, w
 	draw_string(f, at, text, align, width, size_px, color)
 
 
-func _head(u: CombatUnit) -> Vector2:
-	return view.camera.unproject_position(view.shown_position(u.uid) + Vector3(0, 3.35 if u.team == 0 else 2.55, 0))
-
-
 func _draw() -> void:
 	if view == null or view.sim == null:
 		return
@@ -78,7 +81,7 @@ func _draw() -> void:
 	var taken: Array[Rect2] = keep_clear.call() if keep_clear.is_valid() else [] as Array[Rect2]
 	_late.clear()
 	# News first: everything else makes room for it
-	var top: float = 84.0
+	var top: float = 84.0 + (view.hint_room if view.sim.the_boss() != null else 0.0)
 	for i: int in _banners.size():
 		var b: Dictionary = _banners[i]
 		var a: float = clampf(float(b["t"]) * 6.0, 0.0, 1.0) * clampf((2.2 - float(b["t"])) * 2.5, 0.0, 1.0)
@@ -93,28 +96,20 @@ func _draw() -> void:
 		taken.append(Rect2(size.x / 2.0 - w / 2.0 - 6, y, w + 12, 31))
 		_late.append([Vector2(0, y + 24), b["text"], Color(b["color"], a)])
 	_draw_structures(cam)
-	for u: CombatUnit in sim.units:
-		if not u.active() or u.boss or u.hidden:
-			continue
-		var head: Vector2 = _head(u)
-		var w: float = 34.0 if u.team == 0 else 24.0
-		if u.team == 0 or u.hp < u.max_hp:
-			var plate: Rect2 = Rect2(head.x - w / 2 - 1, head.y - 1, w + 2, 7 if u.team == 0 else 5)
-			draw_rect(plate, Color(0.04, 0.05, 0.08, 0.85))
-			var c: Color = UiKit.RED if u.team == 1 or u.ratio() < 0.25 else UiKit.GOLD if u.ratio() < 0.5 else UiKit.GREEN
-			draw_rect(Rect2(head.x - w / 2, head.y, w * maxf(u.ratio(), 0.0), 3), c)
-			if u.team == 0:
-				draw_rect(Rect2(head.x - w / 2, head.y + 4, w * u.fear / 100.0, 1.5), UiKit.VIOLET)
-				taken.append(plate)
-	# Refusals first, because they matter more than names
+	_faces.clear()
+	for u: CombatUnit in sim.living(0):
+		_faces.append(view.face(u))
+		if not _name_wide.has(u.uid):
+			_name_wide[u.uid] = UiKit.font("strong").get_string_size(u.label, HORIZONTAL_ALIGNMENT_LEFT, -1, NAME_SIZE).x + 4.0
+	_plates = view.plates(_name_wide, taken)
+	for uid: int in _plates:
+		_draw_plate(sim.unit(uid), _plates[uid])
+	for uid: int in _plates:
+		taken.append(_plates[uid]["rect"])
 	_draw_tags(taken)
-	_draw_names(taken)
+	var flying: Array[Rect2] = []
 	for n: Dictionary in _numbers:
-		var t: float = float(n["t"])
-		var p: Vector2 = cam.unproject_position((n["at"] as Vector3) + Vector3(0, t * 0.3, 0)) - Vector2(0, int(n["lane"]) * 25.0)
-		var pop: float = 1.0 + 0.7 * pow(1.0 - clampf(t / 0.12, 0.0, 1.0), 2.0)
-		draw_set_transform(p, 0.0, Vector2.ONE * pop * float(n["size"]))
-		_outlined(UiKit.font("mono"), Vector2(-40, 0), n["text"], 19, Color(n["color"], clampf((0.8 - t) * 4.0, 0.0, 1.0)), 80, HORIZONTAL_ALIGNMENT_CENTER)
+		_draw_number(cam, n, flying)
 	draw_set_transform(Vector2.ZERO)
 	for l: Array in _late:             # but the words themselves go over the flying numbers
 		_outlined(UiKit.font("title"), l[0], l[1], 26, l[2], size.x, HORIZONTAL_ALIGNMENT_CENTER)
@@ -149,46 +144,82 @@ static func settle(r: Rect2, tries: Array[Vector2], taken: Array[Rect2], inside:
 	return [false, r]
 
 
+## A bar over the head, and for the squad the name on top of it and fear below.
+func _draw_plate(u: CombatUnit, plate: Dictionary) -> void:
+	var at: Vector2 = plate["at"]
+	var own: bool = u.team == 0
+	var w: float = ArenaView.PLATE.x if own else ArenaView.PLATE_FOE.x
+	var share: float = clampf(u.ratio(), 0.0, 1.0)
+	draw_rect(Rect2(at.x - w / 2 - 1, at.y - 2.5, w + 2, 7 if own else 5), Color(0.04, 0.05, 0.08, 0.85))
+	var c: Color = UiKit.RED if not own or share < 0.25 else UiKit.GOLD if share < 0.5 else UiKit.GREEN
+	draw_rect(Rect2(at.x - w / 2, at.y - 1.5, w * share, 3), c)
+	if not own:
+		return
+	draw_rect(Rect2(at.x - w / 2, at.y + 2.0, w * clampf(u.fear / 100.0, 0.0, 1.0), 1.5), UiKit.VIOLET)
+	var head: Vector2 = plate["anchor"]
+	if plate["moved"]:                 # a hair line back to whom it belongs
+		var from: Vector2 = Vector2(clampf(head.x, at.x - w / 2, at.x + w / 2), at.y + 4.5)
+		if head.y - from.y > 3.0 or absf(head.x - from.x) > 3.0:
+			draw_line(from, head, Color(UiKit.GOLD if u.leader else UiKit.TEXT, 0.55), 1.0, true)
+	var a: float = move_toward(float(_name_alpha.get(u.uid, 1.0)), 1.0 if plate["named"] else 0.0, get_process_delta_time() * 6.0)
+	_name_alpha[u.uid] = a
+	if a > 0.02 and plate["named"]:
+		var wide: float = _name_wide[u.uid]
+		_outlined(UiKit.font("strong"), Vector2(at.x - wide / 2.0 + 2.0, at.y - 5.5), u.label, NAME_SIZE, Color(UiKit.GOLD if u.leader else UiKit.TEXT, a))
+
+
+## Out to the side the blow went and up in a short arc, wherever it covers neither a face nor another number.
+func _draw_number(cam: Camera3D, n: Dictionary, flying: Array[Rect2]) -> void:
+	var t: float = float(n["t"])
+	var m: float = view.metre(n["at"])
+	var size_by: float = float(n["size"])
+	var wide: float = UiKit.font("mono").get_string_size(n["text"], HORIZONTAL_ALIGNMENT_LEFT, -1, NUMBER_SIZE).x * size_by
+	var tall: float = NUMBER_SIZE * size_by * 0.8
+	var p: Vector2 = cam.unproject_position(n["at"])
+	if not n.has("shift"):               # chosen once, when it appears; after that it only flies
+		var side: float = n["side"]
+		n["shift"] = Vector2(side * 0.75 * m, 0.0)
+		for try: Vector2 in [Vector2(side * 0.75, 0.0), Vector2(side * 0.95, -0.55), Vector2(side * 0.95, 0.5), Vector2(-side * 0.95, 0.1), Vector2(side * 1.3, 0.0),
+				Vector2(0.0, -1.7), Vector2(-side * 1.1, -0.6), Vector2(side * 0.5, 0.9), Vector2(side * 1.4, -1.0)]:
+			var r: Rect2 = Rect2(p + try * m - Vector2(wide / 2.0, tall), Vector2(wide, tall + 0.35 * m))
+			r.position.y -= 0.35 * m
+			var free: bool = true
+			for o: Rect2 in _faces + flying:
+				free = free and not o.intersects(r)
+			if free:
+				n["shift"] = try * m
+				break
+	var out: float = 1.0 - pow(1.0 - clampf(t / 0.5, 0.0, 1.0), 2.0)
+	p += (n["shift"] as Vector2) * (0.55 + 0.45 * out) - Vector2(0, (0.35 * out) * m)
+	flying.append(Rect2(p - Vector2(wide / 2.0, tall), Vector2(wide, tall)))
+	var pop: float = 1.0 + 0.6 * pow(1.0 - clampf(t / 0.12, 0.0, 1.0), 2.0)
+	draw_set_transform(p, 0.0, Vector2.ONE * pop * size_by)
+	_outlined(UiKit.font("mono"), Vector2(-40, 0), n["text"], NUMBER_SIZE, Color(n["color"], clampf((0.8 - t) * 4.0, 0.0, 1.0)), 80, HORIZONTAL_ALIGNMENT_CENTER)
+	draw_set_transform(Vector2.ZERO)
+
+
+## What somebody will not do, over their plate. These matter more than names, so they search farther for a place.
 func _draw_tags(taken: Array[Rect2]) -> void:
 	var f: Font = UiKit.font("strong")
+	var full: Array[Rect2] = taken + _faces
 	for u: CombatUnit in view.sim.units:
 		if not u.active() or u.tag == "" or u.boss:
 			continue
-		var head: Vector2 = _head(u)
-		var w: float = f.get_string_size(u.tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 12.0
-		var r: Rect2 = Rect2(head.x - w / 2.0, head.y - 25, w, 20)
+		var plate: Dictionary = _plates.get(u.uid, {})
+		var head: Vector2 = Vector2((plate["rect"] as Rect2).get_center().x, (plate["rect"] as Rect2).position.y) if not plate.is_empty() else view.head(u)
+		var w: float = f.get_string_size(u.tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 12.0
+		var r: Rect2 = Rect2(head.x - w / 2.0, head.y - 21, w, 19)
 		var spots: Array[Vector2] = []
 		for i: int in 7:
-			spots.append_array([Vector2(0, -22.0 * i), Vector2(w * 0.55, -22.0 * i), Vector2(-w * 0.55, -22.0 * i)])
-		r = settle(r, spots, taken, size)[1]
-		taken.append(r)
+			spots.append_array([Vector2(0, -20.0 * i), Vector2(w * 0.55, -20.0 * i), Vector2(-w * 0.55, -20.0 * i)])
+		r = settle(r, spots, full, size)[1]
+		full.append(r)
 		var c: Color = SquadCard.tag_color(u.tag)
-		draw_rect(r, Color(0.04, 0.05, 0.08, 0.88))
-		draw_rect(r, c, false, 1.5)
+		draw_rect(r, Color(0.04, 0.05, 0.08, 0.9))
+		draw_rect(Rect2(r.position.x, r.end.y - 2.0, r.size.x, 2.0), c)
 		if absf(r.get_center().x - head.x) > 4.0 or r.end.y < head.y - 8.0:
-			draw_line(Vector2(clampf(head.x, r.position.x, r.end.x), r.end.y), head - Vector2(0, 2), Color(c, 0.8), 1.5)
-		draw_string(f, r.position + Vector2(6, 15), u.tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, c)
-
-
-## Over the head, or slid a little to one side but still above their own bar. With no room there is no
-## name: under the feet it would read as the name of whoever stands in front.
-func _draw_names(taken: Array[Rect2]) -> void:
-	var f: Font = UiKit.font("strong")
-	var squad: Array[CombatUnit] = view.sim.living(0)
-	squad.sort_custom(func(a: CombatUnit, b: CombatUnit) -> bool: return a.pos.y > b.pos.y)
-	for u: CombatUnit in squad:
-		var head: Vector2 = _head(u)
-		var w: float = f.get_string_size(u.label, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 4.0
-		var r: Rect2 = Rect2(head.x - w / 2.0, head.y - 18, w, 15)
-		var found: Array = settle(r, [Vector2.ZERO, Vector2(w * 0.35, 0), Vector2(-w * 0.35, 0), Vector2(0, -5)], taken, size)
-		var clear: bool = found[0] and u.tag == ""
-		if clear:
-			r = found[1]
-			taken.append(r.grow(1.0))
-		var a: float = move_toward(float(_name_alpha.get(u.uid, 1.0)), 1.0 if clear else 0.0, get_process_delta_time() * 6.0) if clear else 0.0
-		_name_alpha[u.uid] = a
-		if a > 0.02:
-			_outlined(f, r.position + Vector2(2, 12), u.label, 13, Color(UiKit.GOLD if u.leader else UiKit.TEXT, a))
+			draw_line(Vector2(clampf(head.x, r.position.x, r.end.x), r.end.y), head - Vector2(0, 2), Color(c, 0.8), 1.0, true)
+		draw_string(f, r.position + Vector2(6, 14), u.tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, c)
 
 
 ## Barricades and whatever else the squad has to keep standing.
@@ -196,7 +227,7 @@ func _draw_structures(cam: Camera3D) -> void:
 	for b: Dictionary in view.sim.structures:
 		if float(b["hp"]) <= 0.0 or float(b["hp"]) >= float(b["max_hp"]):
 			continue
-		var p: Vector2 = cam.unproject_position(ArenaView.to3(b["pos"], 1.5))
+		var p: Vector2 = cam.unproject_position(ArenaView.to3(b["pos"], 1.9))
 		draw_rect(Rect2(p.x - 21, p.y - 1, 42, 6), Color(0.04, 0.05, 0.08, 0.85))
 		draw_rect(Rect2(p.x - 20, p.y, 40.0 * float(b["hp"]) / float(b["max_hp"]), 4), Color("d9ab78"))
 
@@ -206,6 +237,11 @@ func _ground_ring(cam: Camera3D, at: Vector2, radius: float) -> PackedVector2Arr
 	for i: int in 41:
 		ring.append(cam.unproject_position(ArenaView.to3(at + Vector2.from_angle(TAU * i / 40.0) * radius, 0.05)))
 	return ring
+
+
+func _feet(u: CombatUnit) -> Vector2:
+	var p: Vector3 = view.shown_position(u.uid)
+	return Vector2(p.x, p.z)
 
 
 ## Where a shop item will land, and whom it will reach.
@@ -220,7 +256,7 @@ func _draw_spot(cam: Camera3D) -> void:
 	if radius > 0.0:
 		for u: CombatUnit in view.sim.living(0):
 			if u.pos.distance_to(to_point) <= radius:
-				draw_arc(cam.unproject_position(view.shown_position(u.uid)), 13, 0, TAU, 24, UiKit.GOLD, 2.0, true)
+				draw_polyline(_ground_ring(cam, _feet(u), 0.72), UiKit.GOLD, 2.0, true)
 
 
 func _draw_arrow(cam: Camera3D) -> void:
@@ -230,7 +266,7 @@ func _draw_arrow(cam: Camera3D) -> void:
 	var goblins: bool = view.sim.mock_side == "monsters"
 	for u: CombatUnit in view.sim.living(1 if goblins else 0):
 		if u.pos.distance_to(from_point) <= InterferenceController.ARROW_REACH:
-			draw_arc(cam.unproject_position(view.shown_position(u.uid)), 13, 0, TAU, 24, UiKit.CYAN, 2.0, true)
+			draw_polyline(_ground_ring(cam, _feet(u), 0.72), UiKit.CYAN, 2.0, true)
 	if a.distance_to(b) < 14.0:
 		return
 	var d: Vector2 = (b - a).normalized()

@@ -47,6 +47,15 @@ func debris(at: Vector3, colors: Array[Color], count: int, speed: float = 5.0, s
 			"turn": randf() * TAU, "rate": randf_range(6, 16), "long": randf_range(1.0, 3.0)})
 
 
+## Drops: they fly one way, fall quickly and stay where they land for a second.
+func drops(at: Vector3, dir: Vector3, color: Color, count: int) -> void:
+	for i: int in count:
+		if _live.size() >= CAPACITY - 40:
+			return
+		_live.append({"p": at, "v": dir * randf_range(1.2, 3.4) + Vector3(randf_range(-0.7, 0.7), randf_range(0.8, 2.2), randf_range(-0.5, 0.5)),
+			"t": randf_range(0.9, 1.5), "g": 12.0, "c": color.lightened(randf() * 0.12), "s": randf_range(0.7, 1.2)})
+
+
 ## One glowing speck that drifts upward.
 func ember(at: Vector3, color: Color = Color("ff9a45")) -> void:
 	if _live.size() < CAPACITY - 120:

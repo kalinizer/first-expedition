@@ -4,6 +4,8 @@ extends SceneTree
 ## moments, separated by commas: a number is a time in the fight in seconds; a word is an event, taken a
 ## moment after it happens ("slam", "burst", "hit", "flare", "portal", "telegraph" ...). "word+0.4" waits longer.
 ## "crowd" puts two of the squad behind the boss (or behind the enemies) and one friend behind another.
+## "out" and "in" pinch the camera to its ends, "bare" hides the interface; each keeps its effect for the pictures after it.
+## "melee" puts the whole squad and eight goblins in one heap.
 ## look: draws the floor with another set from data/arena_looks.json.
 
 var _seen: Dictionary = {}
@@ -62,9 +64,17 @@ func _run() -> void:
 		_seen.erase(word)
 		if word == "crowd":
 			_crowd(s.raid)
+		elif word == "melee":
+			_melee(s.raid)
+		elif word in ["out", "in"]:
+			main.arena._zoom = 1.5 if word == "out" else 0.55
+			main.arena._set_distance = 0.0
+		elif word == "bare":
+			main.combat_hud.visible = false
+			main.swipe.visible = false
 		# Nothing is drawn until just before the moment, so a picture costs seconds even on a slow machine
 		var until: float = float(word) - 0.5 if word.is_valid_float() else INF
-		while s.raid.outcome == "" and s.raid.time < until and not _seen.has(word) and word != "crowd":
+		while s.raid.outcome == "" and s.raid.time < until and not _seen.has(word) and word not in ["crowd", "melee", "out", "in", "bare"]:
 			main.arena.fx._live.clear()          # or everything since the start would still be in the air
 			main.arena.sparks._live.clear()
 			main.swipe._numbers.clear()
@@ -88,6 +98,26 @@ func _run() -> void:
 			"+", RenderingServer.viewport_get_render_info(root.get_viewport_rid(), RenderingServer.VIEWPORT_RENDER_INFO_TYPE_SHADOW, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME), " at ", snappedf(s.raid.time, 0.1) if s.raid != null else -1.0,
 			"  calls ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
 	quit()
+
+
+## The worst case a phone has to show: five heroes and eight goblins within three metres.
+func _melee(sim: Object) -> void:
+	var foes: Array = sim.living(1)
+	var factory: Object = load("res://core/tower/MonsterFactory.gd")
+	while foes.size() < 8 and factory != null:
+		sim._spawn(foes[0].kind if not foes[0].boss else "goblin", Vector2(12, 7)) if sim.has_method("_spawn") else null
+		if sim.living(1).size() == foes.size():
+			break
+		foes = sim.living(1)
+	var own: Array = sim.living(0)
+	var mid: Vector2 = Vector2(9, 6.5)
+	for i: int in own.size():
+		own[i].pos = mid + Vector2(-0.5 + 0.5 * (i % 2), -1.6 + 0.8 * i)
+		own[i].last_pos = own[i].pos
+	for i: int in foes.size():
+		foes[i].pos = mid + (Vector2(1.2 + 0.7 * (i % 2), -2.0 + 0.55 * i) if not foes[i].boss else Vector2(3.4, 0))
+		foes[i].last_pos = foes[i].pos
+		foes[i].hp = foes[i].max_hp * 0.8
 
 
 func _crowd(sim: Object) -> void:
