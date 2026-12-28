@@ -47,6 +47,15 @@ const KNIGHT_PULL: float = 1.4           # metres nearer than they are, in the e
 const KNIGHT_TAKEN: float = 0.92
 const RESOLVE_POWER: float = 0.05        # for people whose world has ended, and who decided to mind
 const WARN_REST: float = 25.0
+## What people do for each other. Each is rare or short, so the odds of a fight barely move.
+const SHIELD_REACH: float = 2.4          # how near a friend has to be to step in
+const SHIELD_PERIL: float = 0.45         # under this share of health they need it
+const SHIELD_SHARE: float = 0.8          # what the blow is worth to the one who saw it coming
+const SHIELD_HOLD: float = 0.9
+const FREEZE_TIME: float = 1.5           # where somebody died in front of them
+const FREEZE_SIGHT: float = 6.0          # it takes hold when the fighting gets this close
+const KNEEL_TIME: float = 1.4
+const MOURN_WAIT: float = 9.0            # a won fight waits this long, at most, for somebody to reach a body
 const SLOT_THINK: float = 0.5
 const EDGE_SPEED: float = 0.9            # metres a second that people edge apart
 const EDGE_WALKING: float = 1.7          # more while walking, so that nobody marches behind somebody else
@@ -808,7 +817,10 @@ func _think_hero(u: CombatUnit, dt: float) -> void:
 		return
 	if ctl.portal_left > 0.0:
 		u.windup = -1.0
-		_walk(u, ctl.portal, dt, PORTAL_PACE)
+		if not _go_back(u, dt, true):
+			_walk(u, ctl.portal, dt, PORTAL_PACE)
+		return
+	if _frozen(u):
 		return
 	if u.stagger > 0.0:
 		u.set_state("hit")
@@ -820,6 +832,9 @@ func _think_hero(u: CombatUnit, dt: float) -> void:
 		return
 	if u.dodge_left > 0.0 and u.pos.distance_to(u.dodge_plan) > 0.3:
 		_walk(u, u.dodge_plan, dt, 1.25)
+		return
+	if float(u.special_cd.get("shielding", 0.0)) > 0.0:
+		u.set_state("block")
 		return
 	if u.order_left > 0.0:
 		if u.pos.distance_to(u.order_pos) > 0.7:
@@ -839,6 +854,8 @@ func _think_hero(u: CombatUnit, dt: float) -> void:
 	if u.order_left <= 0.0 and _scavenge(u, dt):
 		return
 	if foes.is_empty():
+		if next_wave >= bp.enemy_squad_definitions.size() and _go_back(u, dt, false):
+			return
 		_advance(u, dt)
 		return
 	var t: CombatUnit = _choose_for_hero(u, foes)
@@ -861,6 +878,128 @@ func _think_hero(u: CombatUnit, dt: float) -> void:
 		u.set_state("idle")              # told to hold here, so hold
 		return
 	_walk(u, _place_at(u, t, dt), dt, 1.0)
+
+
+# ------------------------------------------------------------------ what they do for each other
+
+## Something said on the field, over the head of whoever does it. Only the view reads it.
+func _callout(u: CombatUnit, key: String, words: Dictionary, extra: Dictionary = {}) -> void:
+	words["who"] = u.label
+	var e: Dictionary = {"t": "callout", "kind": key, "uid": u.uid, "text": str(Tables.table("farewell")["fight"][key]).format(words)}
+	e.merge(extra)
+	events.append(e)
+
+
+## Whether this hero is somebody u would risk something for.
+func _dear(u: CombatUnit, id: String) -> bool:
+	return bonds.bonded_partners(u.hero.hero_id).has(id) or (u.sway.get("guard", []) as Array).has(id) or u.saved_by == id
+
+
+## Somebody where they lost a friend: they stop, once, when the fighting reaches them. An order or a flare ends it.
+func _frozen(u: CombatUnit) -> bool:
+	var haunt: Dictionary = u.sway.get("haunt", {})
+	if haunt.is_empty():
+		return false
+	if not u.special_cd.has("froze"):
+		var near: CombatUnit = _nearest(u.pos, living(1))
+		if near == null or near.pos.distance_to(u.pos) > FREEZE_SIGHT or u.order_left > 0.0 or u.flare > 0.0:
+			return false
+		u.special_cd["froze"] = 0.0
+		u.special_cd["frozen"] = FREEZE_TIME
+		_step_out(u)
+		_callout(u, "freeze", {"friend": haunt["name"]})
+	if u.order_left > 0.0 or u.flare > 0.0:
+		u.special_cd["frozen"] = 0.0
+	if float(u.special_cd.get("frozen", 0.0)) <= 0.0:
+		return false
+	u.windup = -1.0
+	u.set_state("idle")
+	return true
+
+
+## A friend steps into a blow meant for somebody badly hurt. Once a fight each. True when somebody did.
+func _shielded(t: CombatUnit, raw: float, by: CombatUnit) -> bool:
+	if t.ratio() >= SHIELD_PERIL or ctl.portal_left > 0.0:
+		return false
+	for a: CombatUnit in living(0):
+		if a == t or a.special_cd.has("shield_used") or _estranged(a, t) or a.hidden or a.panic > 0.0 or a.stagger > 0.0 \
+				or float(a.special_cd.get("frozen", 0.0)) > 0.0 or a.ratio() < t.ratio() + 0.2 or a.pos.distance_to(t.pos) > SHIELD_REACH \
+				or bp.room_of(a.pos.x) != bp.room_of(t.pos.x) or not (_dear(a, t.hero.hero_id) or a.hero.has_trait("Protective")):
+			continue
+		var from: Vector2 = a.pos
+		a.special_cd["shield_used"] = 0.0
+		a.special_cd["shielding"] = SHIELD_HOLD
+		a.windup = -1.0
+		a.pos = t.pos.lerp(by.pos, 0.5).clamp(Vector2(0.8, 0.8), bp.size - Vector2(0.8, 0.8))
+		_face(a, by.pos)
+		a.set_state("block", true)
+		_callout(a, "shield", {"friend": t.label}, {"from": from, "over": t.uid})
+		if t.ratio() < PERIL and t.saved_by == "":
+			t.saved_by = a.hero.hero_id
+		_hurt(a, raw * SHIELD_SHARE, by, true)
+		if a.active():
+			a.set_state("block", true)        # guard up, not reeling: they chose this
+		return true
+	return false
+
+
+## Going back for a friend who fell, to bring home what they carried. With the portal open they only try when
+## there is time to do it and still get out. False when there is nobody for them to go to.
+func _go_back(u: CombatUnit, dt: float, leaving: bool) -> bool:
+	if float(u.special_cd.get("kneel", 0.0)) > 0.0:
+		u.set_state("idle")
+		return true
+	for d: Dictionary in drops:
+		if d["taken"] or not _dear(u, d["hero"]):
+			continue
+		var other: CombatUnit = unit(int(d.get("by", -1)))
+		if other != null and other != u and other.active() and other.panic <= 0.0:
+			continue
+		var at: Vector2 = d["at"]
+		if leaving:
+			var metres: float = maxf(0.0, u.pos.distance_to(at) - 2.0) + at.distance_to(ctl.portal)
+			if bp.room_of(at.x) != bp.room_of(u.pos.x) or metres / (u.speed * PORTAL_PACE) > ctl.portal_left - 0.4:
+				continue
+		if int(d.get("by", -1)) != u.uid:
+			d["by"] = u.uid
+			_step_out(u)
+			_callout(u, "go_back", {"friend": _name_of(d["hero"])})
+		if u.pos.distance_to(at) > 0.8:
+			_walk(u, at, dt, PORTAL_PACE if leaving else 1.15)
+		else:
+			_take(u, d)
+			u.special_cd["kneel"] = KNEEL_TIME
+			_face(u, at)
+			u.set_state("idle")
+		return true
+	return false
+
+
+func _name_of(hero_id: String) -> String:
+	for u: CombatUnit in units:
+		if u.hero != null and u.hero.hero_id == hero_id:
+			return u.label
+	return "them"
+
+
+func _take(u: CombatUnit, d: Dictionary) -> void:
+	d["taken"] = true
+	events.append({"t": "pickup", "uid": u.uid})
+	if not _dear(u, d["hero"]):
+		return
+	for f: CombatUnit in units:
+		if f.hero != null and f.hero.hero_id == d["hero"]:
+			_callout(u, "has", {"friend": f.label, "what": f.hero.weapon["name"]})
+
+
+## Whether a won fight should wait a moment longer: somebody is still on the way to a body, or kneeling by one.
+func _mourning() -> bool:
+	for u: CombatUnit in living(0):
+		if float(u.special_cd.get("kneel", 0.0)) > 0.0:
+			return true
+		if u.panic <= 0.0 and drops.any(func(d: Dictionary) -> bool: return not d["taken"] and _dear(u, d["hero"])):
+			return true
+	return false
 
 
 # ------------------------------------------------------------------ the plan
@@ -1499,6 +1638,8 @@ func _kill_monster(t: CombatUnit, by: CombatUnit) -> void:
 
 func _hurt(t: CombatUnit, raw: float, by: CombatUnit, heavy: bool) -> void:
 	var h: HeroData = t.hero
+	if not heavy and _shielded(t, raw, by):
+		return
 	if not heavy and t.panic <= 0.0 and rng.chance(t.dodge):
 		events.append({"t": "dodge", "uid": t.uid})
 		_practise(t, "combat_instinct", 5)
@@ -1719,8 +1860,7 @@ func _tick_portal(dt: float) -> void:
 	for u: CombatUnit in living(0):
 		for d: Dictionary in drops:
 			if not d["taken"] and u.pos.distance_to(d["at"]) < 2.2:
-				d["taken"] = true
-				events.append({"t": "pickup", "uid": u.uid})
+				_take(u, d)
 		if u.pos.distance_to(ctl.portal) < 0.8:
 			u.gone = true
 			events.append({"t": "escape", "uid": u.uid})
@@ -1764,7 +1904,7 @@ func _check_end(dt: float) -> void:
 		return
 	if living(1).is_empty():
 		quiet += dt
-		if next_wave >= bp.enemy_squad_definitions.size() and quiet > 1.6:
+		if next_wave >= bp.enemy_squad_definitions.size() and quiet > 1.6 and (quiet > MOURN_WAIT or not _mourning()):
 			outcome = "clear"
 			for d: Dictionary in drops:
 				d["taken"] = true

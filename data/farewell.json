@@ -57,6 +57,13 @@
       "steady": {"fear": -8}
     }
   },
+  "empty_bed_days": 3,
+  "fight": {
+    "shield": "{who} covers {friend}!",
+    "freeze": "{who} stops. {friend} fell here.",
+    "go_back": "{who} goes back for {friend}",
+    "has": "{who} has {friend}'s {what}"
+  },
   "funeral": {
     "honours": {"label": "Hold a funeral", "hint": "4 rations. Everybody stops work and stands together", "rations": 4, "sanity": 3, "stress": -8, "loyalty": 4, "hours": 0.5},
     "words":   {"label": "Say a few words", "hint": "Free. It is something", "rations": 0, "sanity": 1, "stress": -2, "loyalty": 1, "hours": 0.85},

@@ -11,6 +11,8 @@ var keep_clear: Callable           # -> Array[Rect2], the parts of the screen th
 var _numbers: Array[Dictionary] = []
 var _banners: Array[Dictionary] = []
 var _late: Array[Array] = []
+var _said_at: Array[Array] = []    # this frame's [rect, head, line], placed early and drawn late
+var _said: Dictionary = {}         # uid -> {text, color, t}: what somebody is doing for somebody, over their head
 var _name_alpha: Dictionary = {}   # uid -> 0..1, so names fade instead of flickering
 var _name_wide: Dictionary = {}    # uid -> how wide the name is
 var _plates: Dictionary = {}       # this frame's ArenaView.plates()
@@ -18,6 +20,8 @@ var _faces: Array[Rect2] = []      # the squad's faces, which nothing may cover
 
 const NAME_SIZE: int = 13
 const NUMBER_SIZE: int = 19
+const SAID_FOR: float = 3.0
+const SAID_SIZE: int = 15
 const MOST_NUMBERS: int = 7            # more than this at once is noise, and the oldest gives way
 
 
@@ -52,6 +56,11 @@ func number(uid: int, at: Vector3, text: String, color: Color, scale_by: float, 
 		_numbers.pop_front()
 
 
+## Stays with the person who does it. A newer line replaces the older one.
+func say(uid: int, text: String, color: Color) -> void:
+	_said[uid] = {"text": text, "color": color, "t": 0.0}
+
+
 func banner(text: String, tone: String) -> void:
 	_banners.append({"text": text, "color": {"bad": UiKit.RED, "good": UiKit.GREEN, "star": UiKit.GOLD, "portal": UiKit.GREEN}.get(tone, UiKit.TEXT), "grave": tone == "grave", "t": 0.0})
 	if _banners.size() > 3:
@@ -64,6 +73,10 @@ func _process(delta: float) -> void:
 			n["t"] = float(n["t"]) + delta
 			if float(n["t"]) > (0.8 if list == _numbers else 2.2):
 				list.erase(n)
+	for uid: int in _said.keys():
+		_said[uid]["t"] = float(_said[uid]["t"]) + delta
+		if float(_said[uid]["t"]) > SAID_FOR:
+			_said.erase(uid)
 	# Everything here is placed where the camera says, so this covers the whole screen even when the rest of the
 	# interface keeps clear of a camera notch
 	var shift: Vector2 = -(get_parent() as Control).global_position if get_parent() is Control else Vector2.ZERO
@@ -116,6 +129,7 @@ func _draw() -> void:
 		_faces.append(view.face(u))
 		if not _name_wide.has(u.uid):
 			_name_wide[u.uid] = UiKit.font("strong").get_string_size(u.label, HORIZONTAL_ALIGNMENT_LEFT, -1, NAME_SIZE).x + 4.0
+	_place_said(taken)
 	_plates = view.plates(_name_wide, taken)
 	for uid: int in _plates:
 		_draw_plate(sim.unit(uid), _plates[uid])
@@ -126,6 +140,7 @@ func _draw() -> void:
 	for n: Dictionary in _numbers:
 		_draw_number(cam, n, flying, taken)
 	draw_set_transform(Vector2.ZERO)
+	_draw_said()                       # over the numbers: a name matters more than how hard the hit was
 	for l: Array in _late:             # but the words themselves go over the flying numbers
 		_outlined(UiKit.font("title"), l[0], l[1], 26, l[2], size.x, HORIZONTAL_ALIGNMENT_CENTER)
 	if not placing.is_empty():
@@ -211,6 +226,40 @@ func _draw_number(cam: Camera3D, n: Dictionary, flying: Array[Rect2], taken: Arr
 	draw_set_transform(p, 0.0, Vector2.ONE * pop * size_by)
 	_outlined(UiKit.font("mono"), Vector2(-40, 0), n["text"], NUMBER_SIZE, Color(n["color"], clampf((0.8 - t) * 4.0, 0.0, 1.0)), 80, HORIZONTAL_ALIGNMENT_CENTER)
 	draw_set_transform(Vector2.ZERO)
+
+
+## Placed before the health bars, so that the bars move out of its way and not the other way round.
+func _place_said(taken: Array[Rect2]) -> void:
+	var f: Font = UiKit.font("strong")
+	_said_at.clear()
+	for uid: int in _said:
+		var u: CombatUnit = view.sim.unit(uid)
+		if u == null or u.dead:
+			continue
+		var line: Dictionary = _said[uid]
+		var head: Vector2 = view.head(u)
+		var w: float = f.get_string_size(line["text"], HORIZONTAL_ALIGNMENT_LEFT, -1, SAID_SIZE).x + 14.0
+		var r: Rect2 = Rect2(clampf(head.x - w / 2.0, 4.0, maxf(4.0, size.x - w - 4.0)), head.y - 46, w, 21)
+		var spots: Array[Vector2] = [Vector2.ZERO]
+		for i: int in range(1, 5):
+			spots.append_array([Vector2(0, -23.0 * i), Vector2(-w * 0.6, -23.0 * (i - 1)), Vector2(w * 0.6, -23.0 * (i - 1)), Vector2(0, 46.0 + 23.0 * i)])
+		r = settle(r, spots, taken + _faces, size)[1]
+		taken.append(r)
+		_said_at.append([r, head, line])
+
+
+func _draw_said() -> void:
+	var f: Font = UiKit.font("strong")
+	for said: Array in _said_at:
+		var r: Rect2 = said[0]
+		var head: Vector2 = said[1]
+		var line: Dictionary = said[2]
+		var a: float = clampf(float(line["t"]) * 8.0, 0.0, 1.0) * clampf((SAID_FOR - float(line["t"])) * 3.0, 0.0, 1.0)
+		var c: Color = line["color"]
+		draw_rect(r, Color(0.04, 0.05, 0.08, 0.92 * a))
+		draw_rect(Rect2(r.position.x, r.position.y, 3.0, r.size.y), Color(c, a))
+		draw_line(Vector2(clampf(head.x, r.position.x + 4.0, r.end.x - 4.0), r.end.y), head + Vector2(0, 2), Color(c, 0.7 * a), 1.0, true)
+		draw_string(f, r.position + Vector2(9, 15), line["text"], HORIZONTAL_ALIGNMENT_LEFT, -1, SAID_SIZE, Color(UiKit.TEXT, a))
 
 
 ## What somebody will not do, over their plate. These matter more than names, so they search farther for a place.

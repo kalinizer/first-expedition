@@ -102,6 +102,8 @@ var _lattice: ShaderMaterial
 var _lost: CitadelKit
 var _lost_node: MeshInstance3D
 var _lost_count: int = 0
+var _beds: Node3D
+var _bed_names: String = ""
 var _lamps: Array[Dictionary] = []
 
 
@@ -331,6 +333,7 @@ func show_relics(count: int) -> void:
 ## One lantern for everybody who died, in the order they went, round the plaza at the front of the island. They are
 ## never taken away. It is the emptiest place there is on the first day, and the only one that fills by itself.
 func show_lost(count: int) -> void:
+	_show_empty_beds()               # these run out with the days, not with the count
 	if count == _lost_count:
 		return
 	_lost_count = count
@@ -345,6 +348,50 @@ func show_lost(count: int) -> void:
 		_lost_node = _lost.node()
 		add_child(_lost_node)
 	_gather_light()
+
+
+## Where an empty bed is set out in the open on each ward, the first of a row.
+const EMPTY_BEDS: Array[Vector3] = [Vector3(-3.6, LOW, 16.0), Vector3(17.0, MID, -10.0), Vector3(-22.0, HIGH, -14.0)]
+const MOST_EMPTY: int = 4
+
+
+## Somebody's bed, carried out and left made, with their name over it, for a few days after they die.
+func _show_empty_beds() -> void:
+	var s: GameSession = GameState.session
+	if s == null:
+		return
+	var names: String = ""
+	var rows: Array[Array] = []
+	for t: int in [1, 2, 3]:
+		rows.append(Bearing.empty_beds(s, t).slice(-MOST_EMPTY))
+		for f: Dictionary in rows[t - 1]:
+			names += "%d%s;" % [t, f["id"]]
+	if names == _bed_names:
+		return
+	_bed_names = names
+	if _beds != null:
+		_beds.queue_free()
+		_beds = null
+	if names == "":
+		return
+	_beds = Node3D.new()
+	add_child(_beds)
+	var k: CitadelKit = CitadelKit.new()
+	for t: int in 3:
+		for i: int in rows[t].size():
+			var at: Vector3 = EMPTY_BEDS[t] + Vector3(i * 1.9, 0, 0)
+			k.bed(at, "linen", "dark_wood")
+			var tag: Label3D = Label3D.new()
+			tag.text = str(rows[t][i]["name"]).get_slice(" ", 0)
+			tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+			tag.font_size = 48
+			tag.outline_size = 14
+			tag.pixel_size = 0.011
+			tag.modulate = Color("f2e9df")
+			tag.outline_modulate = Color("120e10")
+			tag.position = at + Vector3(0, 1.3 + 0.55 * (i % 2), 0)     # every other one higher, so names do not run together
+			_beds.add_child(tag)
+	_beds.add_child(k.node())
 
 
 const LANTERNS: int = 48

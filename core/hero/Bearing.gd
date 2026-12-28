@@ -89,6 +89,7 @@ static func _remembered(s: GameSession, h: HeroData, squad: Array, floor_num: in
 				if floor_num > 0 and floor_num != int(m["floor"]):
 					continue
 				part["fear"] = float(row["fear"])
+				part["haunt"] = {"name": m["who"], "id": m["who_id"]}       # in the fight they stop there, once
 			"wounded":
 				part["dread"] = {m["foe"]: float(row["boss_dread"] if bool(m.get("boss", false)) else row["dread"])}
 			_:
@@ -135,7 +136,20 @@ static func sway(s: GameSession, h: HeroData, squad: Array, floor_num: int, lead
 		for k: String in ["guard", "estranged"]:
 			if part.has(k):
 				out[k].append(part[k])
+		if part.has("haunt") and not out.has("haunt"):
+			out["haunt"] = part["haunt"]
 		out["why"].append(part["text"])
 	var most: float = float(Tables.table("memories")["fear_most"])
 	out["fear"] = float(out.get("fear", 0.0)) + clampf(remembered, -most, most)
+	return out
+
+
+## The beds left empty on a terrace: rows of the dead who slept there, for a few days after. Rows from older
+## builds do not say where anybody slept.
+static func empty_beds(s: GameSession, terrace: int) -> Array[Dictionary]:
+	var days: int = int(Tables.table("farewell")["empty_bed_days"])
+	var out: Array[Dictionary] = []
+	for f: Dictionary in s.memorial.fallen:
+		if int(f.get("bed", 0)) == terrace and s.clock.day() - int(f["day"]) < days:
+			out.append(f)
 	return out

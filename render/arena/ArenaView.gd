@@ -25,6 +25,7 @@ const PLATE: Vector2 = Vector2(36, 21)   # a hero's plate, name and bar, in inte
 const PLATE_FOE: Vector2 = Vector2(24, 5)
 const LANDS: float = 4.0 / 12.0          # the frame of a swing that touches, in seconds of the drawn animation
 const SLIDE: float = 0.55                 # metres a body goes on in the direction of the last blow
+const KNEEL_POSE: float = 0.40
 const LIES: float = 0.42                 # when a falling body meets the ground
 const TEAM: Color = Color("5fd0ff")
 const LEAD: Color = Color("ffc94d")
@@ -338,6 +339,17 @@ func _react(e: Dictionary) -> void:
 			_stop(0.12)
 			_startle()
 			Sound.play("death")
+		"callout":
+			var tone: Color = {"shield": Color("5cb8ff"), "freeze": Color("a78bfa"), "go_back": Color("fbbf24"), "has": Color("fbbf24")}[e["kind"]]
+			overlay.say(u.uid, str(e["text"]), tone)
+			if e["kind"] == "shield":
+				_shove[u.uid] = (e["from"] as Vector2) - u.pos        # seen crossing the gap, not appearing there
+				fx.play(Fx.ARC, at + to3(u.facing) * 0.6, Vector2.ONE * 3.2, tone, 0.5, 0.0, "face", screen_angle(u.facing))
+				fx.play(Fx.RING, to3(u.pos, 0.08), Vector2.ONE * 2.6, tone, 0.7, 0.0, "flat")
+				_dust(e["from"], 5, 0.9, 0.9)
+				Sound.play("block")
+			else:
+				fx.play(Fx.RING, to3(u.pos, 0.08), Vector2.ONE * 2.8, tone, 0.9, 0.0, "flat")
 		"refuse":
 			Sound.play("refuse")
 		"panic":
@@ -913,6 +925,18 @@ func _draw_unit(u: CombatUnit, blend: float, delta: float) -> void:
 			elif u.hp < u.max_hp * 0.4:
 				opts["mood"] = "worried"
 	var t: float = _anim_time(u, act, held, delta)
+	if u.team == 0 and u.active() and float(u.special_cd.get("frozen", 0.0)) > 0.0:
+		# Stopped dead: no breathing, the colour gone out of them, only a shake
+		act = "idle"
+		t = 0.0
+		p.x += sin(Time.get_ticks_msec() * 0.045) * 0.035
+		opts["tint"] = Color(0.45, 0.5, 0.75)
+		opts["mood"] = "shocked"
+		opts["outline"] = Color("a78bfa")
+	elif u.team == 0 and u.active() and float(u.special_cd.get("kneel", 0.0)) > 0.0:
+		act = "chop"                     # the end of a chop, held, is somebody bent over what lies there
+		t = KNEEL_POSE
+		opts["mood"] = "worried"
 	if u.team == 0:
 		people.add(ModularSpriteAssembler.hero_layers(u.hero.visual, u.hero.star_rank, u.hero.engraving_awake, u.hero.weapon_broken()),
 			Palettes.hero_row(u.hero.visual), p, act, t, look, white, fade, glow, 1.0, opts)
