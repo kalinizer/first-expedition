@@ -56,6 +56,13 @@ def blur(m, r):
     return np.asarray(Image.fromarray((m * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(r)), np.float32) / 255
 
 
+def tapered(a):
+    """Shoulders and capes run past the left of the cell. They end in a drawn, leaning edge there instead of a straight cut."""
+    Y, X = np.mgrid[0:a.shape[0], 0:a.shape[1]] / FINE
+    edge = 5 + 5 * np.clip((Y - 125) / 75, 0, 1) ** 2 + 1.1 * np.sin(Y * .55) + .7 * np.sin(Y * 1.7 + 1)
+    return np.where(X < edge, -1, a)
+
+
 def inked(a, hatched=False):
     """Shadow becomes solid black, small gaps in it close, and a pen line runs round the whole layer."""
     k = FINE / U / 2.4                                                     # the brush sizes below were set at 2.4 pixels a unit
@@ -366,7 +373,7 @@ def drawn(job):
     if kind == 'neck':
         return {'neck_' + name: inked(raw(lambda p: neck(p, name == 'w'), LINE))}
     if kind == 'worn':
-        return {name: inked(raw(clothes(name), LINE * .4), True)}
+        return {name: inked(tapered(raw(clothes(name), LINE * .4)), True)}
     if kind == 'mark':
         return {'mark_' + name: raw(wardrobe.MARKS[name].big, 1.0)}
     style = heads.STYLES[name]; look = heads.look_of(style); out = {}

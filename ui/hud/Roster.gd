@@ -10,7 +10,6 @@ const ROW: float = 50.0
 
 var _head: Label
 var _list: VBoxContainer
-var _graves: Button
 var _shown: Array = []               # what the rows were last made of
 
 
@@ -20,10 +19,8 @@ func _ready() -> void:
 	add_theme_stylebox_override("panel", s)
 	_head = UiKit.label("", 15, UiKit.FAINT, "mono")
 	_list = UiKit.col([], 0)
-	_graves = UiKit.tab("", false, func() -> void: graves_asked.emit())
-	_graves.add_theme_font_size_override("font_size", 15)
 	add_child(UiKit.col([UiKit.pad(UiKit.row([UiKit.label("The living", 17, UiKit.TEXT, "title"), UiKit.spacer(), _head], 6), 10, 3, 10, 0),
-		UiKit.scroll(_list), _graves], 0))
+		UiKit.scroll(_list)], 0))
 
 
 ## The worst off first: badly hurt, then the most afraid, then the most tired.
@@ -46,20 +43,22 @@ static func dread(h: HeroData) -> float:
 
 
 func refresh(s: GameSession) -> void:
-	_head.text = "%d/%d" % [s.heroes.size(), s.citadel.housing_cap()]
-	_head.add_theme_color_override("font_color", UiKit.RED if s.overcrowded() else UiKit.GOLD if s.beds_left() == 0 else UiKit.FAINT)
 	var dead: int = s.memorial.fallen.size()
-	_graves.visible = dead > 0
-	_graves.text = "%d in the ground" % dead
+	_head.text = str(s.heroes.size())
 	var people: Array[HeroData] = order(s.heroes)
 	var now: Array = people.map(func(h: HeroData) -> Array:
 		return [h.hero_id, h.star_rank, roundi(h.fatigue / 4.0), roundi(dread(h) / 4.0), Portrait.expression_of(h), WoundTag.left(h) if WoundTag.hurt(h) else ""])
+	now.append(dead)
 	if now == _shown:
 		return
 	_shown = now
 	UiKit.clear(_list)
 	for h: HeroData in people:
 		_list.add_child(_row(h))
+	if dead > 0:
+		var graves: Button = UiKit.tab("%d in the ground" % dead, false, func() -> void: graves_asked.emit())
+		graves.add_theme_font_size_override("font_size", 15)
+		_list.add_child(graves)
 
 
 func _row(h: HeroData) -> Button:
@@ -72,7 +71,7 @@ func _row(h: HeroData) -> Button:
 		var left: float = 1.0 - h.fatigue / 100.0
 		words.add_child(_bar(left, UiKit.RED if left < 0.25 else UiKit.TEXT, 5.0))
 	words.add_child(_bar(dread(h) / 100.0, UiKit.VIOLET, 3.0))
-	var b: Button = UiKit.line_button(Control.new(), false, func() -> void: picked.emit(id), ROW)
+	var b: Button = UiKit.line_button(UiKit.push(), false, func() -> void: picked.emit(id), ROW)
 	b.accessibility_name = "%s, strength %d, fear %d" % [h.given_name(), roundi(100.0 - h.fatigue), roundi(dread(h))]
 	var line: Button = UiKit.face_line(b, HeroPlate.face(h, Vector2(46, 49)), words)
 	(line.get_child(-1) as Control).offset_left = 0

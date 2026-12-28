@@ -22,6 +22,7 @@ func run() -> void:
 		g.summon("normal")
 	calm(g.session)
 	await _wait()
+	await _living(main, g)
 	await _pages(main, g)
 	await _back(main)
 	await _fight(main, g)
@@ -50,6 +51,40 @@ func _lists(n: Node, out: Array[Button] = []) -> Array[Button]:
 				out.append(k)
 		_lists(k, out)
 	return out
+
+
+## The living, at the side of the base: touched with a finger, because something lying over a row would not stop a signal.
+func _living(main: Node, g: Node) -> void:
+	var side: Roster = main.hud._roster
+	var h: HeroData = g.session.heroes[2]
+	h.stress = 99.0
+	g.commit()
+	await _wait()
+	same(Roster.order(g.session.heroes)[0].hero_id, h.hero_id, "whoever is worst off stands first among the living")
+	var first: Button = _lists(side)[0]
+	for down: bool in [true, false]:
+		var t: InputEventMouseButton = InputEventMouseButton.new()
+		t.button_index = MOUSE_BUTTON_LEFT
+		t.pressed = down
+		t.position = first.get_global_rect().get_center() * main.get_window().content_scale_factor
+		t.global_position = t.position
+		main.get_viewport().push_input(t, false)
+		await _wait(2)
+	same(main.dossier.hero_id, h.hero_id, "and a finger on them opens their page")
+	check(not side.visible, "the list steps aside for it")
+	main.dossier.dismiss()
+	h.stress = 20.0
+	await _wait(30)
+	g.session.memorial.record_death(g.session.heroes[3], "Ashfall", 1, "a goblin", 1)
+	g.commit()
+	await _wait()
+	check(_press(side, "1 in the ground"), "the dead are counted under the living")
+	await _wait()
+	check(main.screen is ArchiveOverlay and not main.screen.find_children("*", "LostPage", true, false).is_empty(), "and lead to the page for the dead")
+	main.screen.close()
+	g.session.memorial.fallen.clear()
+	g.commit()
+	await _wait()
 
 
 func _pages(main: Node, g: Node) -> void:

@@ -119,19 +119,18 @@ func _company() -> Control:
 	stage.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stage.clip_contents = true
-	var f: float = get_tree().root.content_scale_factor
 	var room: Vector2 = get_viewport_rect().size
 	for i: int in [1, 2, 0]:                       # the first one stands in front
-		var k: float = maxf(1.0, floorf(room.y * [0.90, 0.74, 0.74][i] / 129.0 * f)) / f
-		var p: Portrait = Portrait.make(who[i]["visual"], who[i]["star"], false, 4)
-		p.custom_minimum_size = Portrait.WHOLE.size * k
+		var tall: float = room.y * [0.92, 0.72, 0.72][i]
+		var p: Portrait = Portrait.make(who[i]["visual"], who[i]["star"], false, 4, true)
+		p.custom_minimum_size = Vector2(tall, tall)
 		p.size = p.custom_minimum_size
 		p.clip_contents = false
-		p.position = Vector2(room.x * [0.77, 0.55, 0.94][i] - p.size.x / 2.0, room.y * [0.965, 0.90, 0.90][i] - p.size.y * HeroPlate.FEET).round()
+		p.position = Vector2(room.x * [0.75, 0.53, 0.93][i] - p.size.x / 2.0, room.y - tall).round()
 		if i == 2:
 			p.pivot_offset = p.size / 2.0
 			p.scale.x = -1.0
-		p.modulate = Color.WHITE if i == 0 else Color("a89c8a")
+		p.modulate = Color.WHITE if i == 0 else Color("6e6266")
 		stage.add_child(p)
 		UiKit.slide_in(p, Vector2(30.0 + 14.0 * i, 0), 0.24, 0.05 * (2 - i))
 	return stage

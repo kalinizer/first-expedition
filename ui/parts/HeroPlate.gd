@@ -1,11 +1,9 @@
 class_name HeroPlate extends Control
-## A person as a card, and the star of it. Wide and square cards show head and shoulders filling the frame.
-## Tall ones show the whole figure in a metal frame, before a round wall with one lit stone per star; wide ones have
-## a blade of light per star instead. So the rank can be read before the stars are. The words go in the shade below.
+## A person as a card, and the star of it. Head and shoulders in a metal frame, before a round wall with one lit stone
+## per star; wide cards have a blade of light per star instead. So the rank can be read before the stars are. The words go in the shade below.
 
 const DEEP: Array[Color] = [Color("382c2c"), Color("382c2c"), Color("24414f"), Color("3f3168"), Color("6e4412"), Color("7d2a1a"), Color("6b2038"), Color("6a5f58")]
 const HEAD_TOP: float = 0.15           # how far down a bust the hair begins
-const FEET: float = 0.944              # and where in a whole figure the soles are
 const HAIR: float = 0.055
 
 var hero: HeroData
@@ -14,14 +12,12 @@ var star: int = 1
 var dark: bool = false                 # gone, or not chosen
 var lean: float = 0.5                  # where across the card the person stands
 var shade: float = 0.55                # how much of the lower half darkens for words
-var whole: bool = false                # the whole figure, whatever the shape of the card
 var mirror: bool = false               # looks to the left
 var plain: bool = false                # a small face: no blades, no shade
 var _face: Portrait
 var _veil: Control
 var _words: Control
 var _box: Vector2 = Vector2.ZERO
-var _floor: float = 0.0
 
 
 static func make(h: HeroData, at_size: Vector2, words: Control = null) -> HeroPlate:
@@ -106,13 +102,9 @@ func _ready() -> void:
 	_stand()
 
 
-func _tall() -> bool:
-	return whole or (size.y >= 200.0 and size.y >= size.x * 1.75)
-
-
 ## Words on the left and the person on the right, rather than words below them.
 func _wide() -> bool:
-	return not plain and not whole and size.x > size.y * 1.4
+	return not plain and size.x > size.y * 1.4
 
 
 ## Works out how large the person is on this card, and builds the picture again when that changes.
@@ -120,25 +112,14 @@ func _stand() -> void:
 	if size.x < 4.0 or size.y < 4.0:
 		return
 	var under: float = _words.get_combined_minimum_size().y + 8.0 if _words != null else 0.0
-	var box: Vector2
-	var at: Vector2
-	if _tall():
-		_floor = size.y - maxf(under + 7.0, size.y * 0.05)
-		var figure: Vector2 = Portrait.WHOLE.size
-		var k: float = _snap(minf((_floor - maxf(12.0, size.y * 0.07)) / 129.0, size.x / 42.0))
-		box = figure * k
-		at = Vector2(size.x * lean - box.x * 0.5, _floor - box.y * FEET)
-	else:
-		_floor = 0.0
-		var wide: float = size.x * (1.9 if plain else 1.72)
-		var room: float = 1.8 if plain else 1.30 if _wide() else 1.06
-		var bust: Vector2 = Portrait.BUST.size
-		var k: float = _snap(minf(wide / bust.x, size.y * room / bust.y))
-		box = bust * k
-		at = Vector2(size.x * lean - box.x * 0.5, size.y * HAIR - box.y * HEAD_TOP + (0.0 if plain else 3.0))
-		if at.y + box.y < size.y and _words == null:
-			at.y = size.y - box.y                  # nothing below hides where the bust ends, so it stands on the edge
-	var card: bool = not _tall() and not _wide() and not plain
+	var wide: float = size.x * (1.9 if plain else 1.72)
+	var room: float = 1.8 if plain else 1.30 if _wide() else 1.06
+	var bust: Vector2 = Portrait.BUST.size
+	var box: Vector2 = bust * minf(wide / bust.x, size.y * room / bust.y)
+	var at: Vector2 = Vector2(size.x * lean - box.x * 0.5, size.y * HAIR - box.y * HEAD_TOP + (0.0 if plain else 3.0))
+	if at.y + box.y < size.y and _words == null:
+		at.y = size.y - box.y                      # nothing below hides where the bust ends, so it stands on the edge
+	var card: bool = not _wide() and not plain
 	if card:
 		box = size
 		at = Vector2.ZERO
@@ -147,7 +128,7 @@ func _stand() -> void:
 		if _face != null:
 			_face.queue_free()
 		var awake: bool = hero != null and hero.engraving_awake and not dark
-		_face = Portrait.make(look, star, awake, maxi(1, roundi(box.y / 26.0)), not _tall(), dark,
+		_face = Portrait.make(look, star, awake, maxi(1, roundi(box.y / 26.0)), true, dark,
 			Portrait.expression_of(hero) if hero != null and not dark else "neutral")
 		_face.broken = hero != null and hero.weapon_broken()
 		_face.custom_minimum_size = box
@@ -164,12 +145,6 @@ func _stand() -> void:
 	queue_redraw()
 
 
-## Drawn pixels need a whole number of screen pixels each, once there are enough to choose from.
-func _snap(k: float) -> float:
-	var f: float = get_tree().root.content_scale_factor
-	return roundf(k * f) / f if k * f >= 1.75 else k
-
-
 func _draw() -> void:
 	var c: Color = Color("463b3d") if dark else UiKit.rank_color(star)
 	var high: Color = Color("2a2224") if dark else DEEP[clampi(star, 0, 7)]
@@ -177,14 +152,11 @@ func _draw() -> void:
 	draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(size.x, 0), size, Vector2(0, size.y)]), PackedColorArray([high.darkened(0.30), high.darkened(0.12), low, low]))
 	if plain:
 		return
-	if _tall():
-		var r: float = minf(size.x * 0.43, _floor * 0.40)
-		Frame.ward(self, Vector2(size.x * lean, maxf(r + 10.0, _floor * 0.36)), r, 0 if dark else star, Frame.metal(star, dark), c)
-		_ground(c)
-		return
 	if not _wide():
 		var over: float = size.x * 0.47
-		Frame.ward(self, Vector2(size.x * lean, over + 9.0), over, 0 if dark else star, Frame.metal(star, dark), c)
+		var under: float = _words.get_combined_minimum_size().y + 8.0 if _words != null else 0.0
+		var eyes: float = Portrait.eyes_on_card(size, under)      # on a tall card the wall comes down to stand behind the head
+		Frame.ward(self, Vector2(size.x * lean, maxf(over + 9.0, eyes)), over, 0 if dark else star, Frame.metal(star, dark), c)
 		return
 	# Blades of light, leaning the way the light falls. One for every star, the widest behind the head
 	var slope: float = size.y * 0.34
@@ -196,16 +168,6 @@ func _draw() -> void:
 		var side: float = 1.0 if i % 2 == 1 else -1.0
 		var off: float = wide * (0.52 + 0.24 * ceilf(i / 2.0))
 		_blade(mid + (off if side > 0.0 else -off - thin - wide * 0.05), thin, slope, Color(c, 0.60 - i * 0.07))
-
-
-## A line of light where they stand, and the shadow under them.
-func _ground(c: Color) -> void:
-	var mid: float = size.x * lean
-	var warm: Color = Color(c, 0.55)
-	var none: Color = Color(c, 0.0)
-	for s: float in [-1.0, 1.0]:
-		draw_polygon(PackedVector2Array([Vector2(mid, _floor), Vector2(mid + s * size.x * 0.52, _floor), Vector2(mid + s * size.x * 0.40, _floor + 1.5), Vector2(mid, _floor + 1.5)]), PackedColorArray([warm, none, none, warm]))
-		draw_polygon(PackedVector2Array([Vector2(mid, _floor - 7), Vector2(mid + s * 40.0, _floor - 1), Vector2(mid, _floor + 5)]), PackedColorArray([Color(0, 0, 0, 0.55), Color(0, 0, 0, 0.0), Color(0, 0, 0, 0.55)]))
 
 
 func _blade(x: float, wide: float, slope: float, c: Color) -> void:
@@ -225,21 +187,16 @@ func _draw_veil() -> void:
 		var none: Color = Color(UiKit.SLATE, 0.0)
 		var under: float = _words.get_combined_minimum_size().y + 14.0 if _words != null else size.y * shade * 0.4
 		var solid: float = maxf(0.0, size.y - under)
-		var full: Color = Color(UiKit.SLATE, 0.93)
-		var from: float = maxf(0.0, solid - (size.y * 0.12 if _tall() else size.y * 0.26))
-		if _tall():
-			from = _floor
-			solid = minf(size.y, _floor + 6.0)
-		_veil.draw_polygon(PackedVector2Array([Vector2(0, from), Vector2(size.x, from), Vector2(size.x, solid), Vector2(0, solid)]), PackedColorArray([none, none, Color(UiKit.SLATE, 0.80), Color(UiKit.SLATE, 0.80)]))
-		_veil.draw_polygon(PackedVector2Array([Vector2(0, solid), Vector2(size.x, solid), size, Vector2(0, size.y)]), PackedColorArray([Color(UiKit.SLATE, 0.80), Color(UiKit.SLATE, 0.80), full, full]))
+		var from: float = maxf(0.0, solid - size.y * 0.26)
+		var chest: float = size.y - (under - 14.0 + 8.0) * 0.7      # where the drawing ends, see Portrait.eyes_on_card()
+		var deep: Color = Color(UiKit.SLATE, 1.0 if _words != null and not plain else 0.8)
+		solid = minf(solid, chest - 6.0) if deep.a > 0.9 else solid
+		from = minf(from, solid - size.y * 0.16)
+		_veil.draw_polygon(PackedVector2Array([Vector2(0, from), Vector2(size.x, from), Vector2(size.x, solid), Vector2(0, solid)]), PackedColorArray([none, none, deep, deep]))
+		_veil.draw_polygon(PackedVector2Array([Vector2(0, solid), Vector2(size.x, solid), size, Vector2(0, size.y)]), PackedColorArray([deep, deep, deep, deep]))
 	var edge: Color = UiKit.rank_color(star) if not dark else UiKit.LINE
 	if plain:
 		_veil.draw_rect(Rect2(0, size.y - 2, size.x, 2), edge)
-	elif _tall():
-		var metal: Color = Frame.metal(star, dark)
-		if _words != null:
-			Frame.rule(_veil, minf(size.y - 10.0, _floor + 6.0), 9.0, size.x - 9.0, metal)
-		Frame.edge(_veil, Rect2(Vector2.ZERO, size), metal, clampf(size.x * 0.06, 6.0, 11.0))
 	elif not _wide():
 		Frame.edge(_veil, Rect2(Vector2.ZERO, size), Frame.metal(star, dark), clampf(size.x * 0.05, 5.0, 8.0))
 	else:

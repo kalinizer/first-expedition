@@ -66,7 +66,7 @@ func _ready() -> void:
 	_roster.offset_bottom = -88               # the button to the Tower stands under it
 	add_child(_roster)
 	_roster.picked.connect(func(id: String) -> void: person_requested.emit(id))
-	_roster.graves_asked.connect(func() -> void: open_requested.emit("archive"))
+	_roster.graves_asked.connect(func() -> void: open_requested.emit("lost"))
 	EventBus.state_changed.connect(refresh)
 	EventBus.lobby_note.connect(_on_note)
 	refresh()

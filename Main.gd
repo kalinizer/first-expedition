@@ -209,6 +209,8 @@ func open_screen(which: String) -> void:
 			_push(a)
 			camera.side_shift = -1.0
 			a.closed.connect(func() -> void: camera.side_shift = 0.0)
+		"lost":
+			_remember(GameState.session.memorial.fallen.size() - 1)
 		"expedition":
 			if GameState.session.busy() != "":
 				hud.say(GameState.session.busy() + ".")
@@ -559,7 +561,7 @@ func _on_tap(at: Vector2) -> void:
 				open_screen("archive")
 
 
-## A lantern on the plaza is one person. Touching it opens the archive at their name.
+## A lantern on the plaza is one person. Touching it opens the page for the dead at their name.
 func _remember(index: int) -> void:
 	var a: ArchiveOverlay = ArchiveOverlay.new()
 	a.lost = index

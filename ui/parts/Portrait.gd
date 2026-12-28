@@ -205,6 +205,12 @@ func _show_frame() -> void:
 		_show_sprite()
 
 
+## How far down a card the eyes are when covered of it lies under words. See _show_portrait().
+static func eyes_on_card(card: Vector2, under: float) -> float:
+	var k: float = card.x / float(portrait_meta()["cell"][0])
+	return maxf(4.0, card.y - under * 0.7 - float(portrait_meta()["cell"][1]) * k) + FACE_AT.y * k
+
+
 ## Screen pixels to one pixel of the small atlas.
 func _scale() -> float:
 	var box: Vector2 = custom_minimum_size * _screen_scale()
