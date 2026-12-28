@@ -179,8 +179,12 @@ func open_screen(which: String) -> void:
 			_push(o)
 			camera.goal_focus = ThreeTerraceCitadel.PADS["plaza"]["at"] + Vector3(0.1, 0, -0.4)
 			camera.goal_distance = 15.0
+			camera.side_shift = -1.0
 			o.summoned.connect(func(h: HeroData) -> void: crowd.welcome(h.hero_id))
-			o.closed.connect(_wide_shot)
+			o.framed.connect(func(shift: float) -> void: camera.side_shift = shift * (1.0 if shift < 0.0 else 1.35))
+			o.closed.connect(func() -> void:
+				camera.side_shift = 0.0
+				_wide_shot())
 		"build":
 			_open_build()
 		"archive", "ranking", "home":
@@ -230,6 +234,10 @@ func _open_build(focus: String = "", tab: String = "buildings") -> void:
 	if focus != "":
 		b.picked = focus
 	b.tab = tab
+	b.looked_at.connect(_look_beside.bind(0.32))
+	b.closed.connect(func() -> void:
+		camera.side_shift = 0.0
+		_wide_shot())
 	_push(b)
 	b.forge_requested.connect(func() -> void: _open_forge.call_deferred())
 	b.room_requested.connect(func(id: String) -> void: open_room.call_deferred(id))
@@ -270,13 +278,18 @@ func open_room(id: String, hero: String = "") -> void:
 				(screen as SummonOverlay).show_arrival(GameState.session.hero(id.get_slice(":", 1)))
 
 
+## Puts the camera on a building so that it shows in what is left of the screen beside a panel.
+func _look_beside(pad: String, room: float) -> void:
+	if ThreeTerraceCitadel.PADS.has(pad) and ThreeTerraceCitadel.PADS[pad]["at"].y > -10.0:
+		camera.goal_focus = ThreeTerraceCitadel.PADS[pad]["at"] + Vector3(0, 0, 0.6)
+		camera.goal_distance = 17.0 if room > 0.5 else 22.0
+		camera.side_shift = -1.0 if room > 0.5 else -1.45
+
+
 ## A panel on the left, with the camera on the building so it shows on the right.
 func _beside(p: SidePanel, pad: String) -> void:
 	_push(p)
-	if ThreeTerraceCitadel.PADS.has(pad):
-		camera.goal_focus = ThreeTerraceCitadel.PADS[pad]["at"] + Vector3(0, 0, 0.6)
-		camera.goal_distance = 17.0
-		camera.side_shift = -1.0
+	_look_beside(pad, 0.55)
 	p.closed.connect(func() -> void:
 		camera.side_shift = 0.0
 		_wide_shot())

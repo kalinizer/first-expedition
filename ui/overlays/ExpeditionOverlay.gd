@@ -7,16 +7,17 @@ var _floor: int = 1
 var _squad: Array[String] = []
 var _leader: String = ""
 var _cols: HBoxContainer
+var _tabs: Control
 var _plan: Dictionary = {}
 ## Kept while the client runs, so a second look at the same floor starts where the last one ended.
 static var _last: Dictionary = {}     # {root, floor, squad, leader, plan}
 
 
 func _ready() -> void:
-	setup("Tower Expedition")
+	setup("Tower Expedition", 1.0, 1.0, true, "tower")
 	var s: GameSession = GameState.session
 	_floor = s.highest_open_floor()
-	_cols = UiKit.row([], 12)
+	_cols = UiKit.row([], 16)
 	_cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.add_child(_cols)
 	if not _recall():
@@ -78,94 +79,180 @@ func _h(id: String) -> HeroData:
 
 
 func _refresh() -> void:
+	if _tabs != null:
+		_tabs.queue_free()
+	_tabs = _floor_picker()
+	head(_tabs)
 	UiKit.clear(_cols)
 	var s: GameSession = GameState.session
-	var bp: FloorBlueprint = TowerGenerator.blueprint(s.root, _floor, s.difficulty)
-	var left: VBoxContainer = UiKit.col([], 7)
 	_plan = TacticsOverlay.fit(_plan, _squad)
-	left.add_child(_floor_picker())
-	left.add_child(UiKit.label(bp.floor_name, 22, UiKit.TEXT, "title"))
-	left.add_child(UiKit.label("%s. %s, %d minutes" % [bp.biome_type, "Boss" if bp.mission_mode == "Boss" else bp.mission_mode, int(bp.time_limit_sec / 60.0)], 14, UiKit.CYAN))
-	left.add_child(UiKit.para(bp.intro, 15))
+	var objections: Dictionary = s.squad_objections(_squad, _leader)
+	_cols.add_child(UiKit.grow(_about_floor(s), 0.52))
+	_cols.add_child(UiKit.hairline(true))
+	_cols.add_child(UiKit.grow(_people(s, objections), 1.6))
+
+
+## Left: what is behind the door, and what it pays.
+func _about_floor(s: GameSession) -> Control:
+	var bp: FloorBlueprint = TowerGenerator.blueprint(s.root, _floor, s.difficulty)
+	var c: VBoxContainer = UiKit.col([], 8)
+	var name_of: Label = UiKit.para(bp.floor_name, 28, UiKit.TEXT)
+	name_of.add_theme_font_override("font", UiKit.font("title"))
+	name_of.add_theme_constant_override("line_spacing", -6)
+	c.add_child(UiKit.col([UiKit.fit(bp.biome_type, 15, UiKit.CYAN, "strong"), name_of,
+		UiKit.fit("%s, %d minutes" % ["Boss" if bp.mission_mode == "Boss" else bp.mission_mode, int(bp.time_limit_sec / 60.0)], 15, UiKit.SOFT)], -1))
+	c.add_child(UiKit.para(bp.intro, 15))
 	if bp.mission_mode == "Boss":
 		var lead: HeroData = _h(_leader)
 		var affix: String = ", %s" % str(bp.boss_affix["name"]).to_lower() if not bp.boss_affix.is_empty() else ""
-		left.add_child(UiKit.para("%s%s. %s" % [bp.boss_title, affix, "Your leader sees %s: use a %s." % [Tables.table("floors_1_20")["boss_weak_points"][bp.boss_weak_point], bp.boss_weak_point]
-			if lead != null and (lead.is_anomaly or int(lead.artisan_aptitudes["tactics"]) >= 45) else "A leader with an eye for tactics might spot a weakness."], 14, UiKit.GOLD))
+		c.add_child(_note("crown", "%s%s. %s" % [bp.boss_title, affix, "Your leader sees %s: use a %s." % [Tables.table("floors_1_20")["boss_weak_points"][bp.boss_weak_point], bp.boss_weak_point]
+			if lead != null and (lead.is_anomaly or int(lead.artisan_aptitudes["tactics"]) >= 45) else "A leader with an eye for tactics might spot a weakness."], UiKit.GOLD))
 	elif _h(_leader) != null and _h(_leader).is_anomaly:
 		for w: Dictionary in bp.enemy_squad_definitions:
 			if w["ambush"]:
-				left.add_child(UiKit.para("%s has seen this one. They come from behind once you pass the gap." % _h(_leader).given_name(), 14, UiKit.VIOLET))
+				c.add_child(_note("eye", "%s has seen this one. They come from behind once you pass the gap." % _h(_leader).given_name(), UiKit.VIOLET))
 	var cleared: bool = _floor <= s.floors_cleared
 	var share: Dictionary = Tables.table("floors_1_20")["patrol"]
-	left.add_child(UiKit.row([UiKit.label("Patrol" if cleared else "First clear", 14, UiKit.FAINT), UiKit.cost("gold", UiKit.commas(roundi(float(bp.reward["gold"]) * (float(share["gold"]) if cleared else 1.0)))),
-		UiKit.cost("scrap", str(roundi(float(bp.reward["scrap"]) * (float(share["scrap"]) if cleared else 1.0)))),
-		UiKit.cost("gem", str(int(bp.reward["gems"]))) if int(bp.reward["gems"]) > 0 and not cleared else Control.new(),
-		UiKit.cost("stone", str(int(bp.reward["stones"])) if not cleared else "maybe") if int(bp.reward["stones"]) > 0 else Control.new()], 12))
-	var push: Control = Control.new()
-	push.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	left.add_child(push)
-	var objections: Dictionary = s.squad_objections(_squad, _leader)
-	for id: String in objections:
-		left.add_child(UiKit.para("%s will not go. %s" % [_h(id).given_name(), objections[id]], 14, UiKit.RED))
-	var go: Button = UiKit.button("Open the door (%d of 5)" % _squad.size(), "main", _depart)
-	go.disabled = _squad.is_empty() or not objections.is_empty()
-	var line: HBoxContainer = UiKit.row([UiKit.grow(go, 2.2)], 6)
-	if s.citadel.built("tactics"):
-		if not _plan.is_empty():
-			left.add_child(UiKit.fit("Plan: %s" % TacticsOverlay.summary(_plan).to_lower(), 14, UiKit.CYAN))
-		var table: Button = UiKit.button("Tactics", "gold" if not _plan.is_empty() else "", _open_tactics)
-		table.disabled = go.disabled
-		line.add_child(UiKit.grow(table))
-		line.move_child(line.get_child(1), 0)
-	left.add_child(line)
-	var list: VBoxContainer = UiKit.col([], 5)
+	var pays: HFlowContainer = HFlowContainer.new()
+	pays.add_theme_constant_override("h_separation", 14)
+	pays.add_child(UiKit.cost("gold", UiKit.commas(roundi(float(bp.reward["gold"]) * (float(share["gold"]) if cleared else 1.0)))))
+	pays.add_child(UiKit.cost("scrap", str(roundi(float(bp.reward["scrap"]) * (float(share["scrap"]) if cleared else 1.0)))))
+	if int(bp.reward["gems"]) > 0 and not cleared:
+		pays.add_child(UiKit.cost("gem", str(int(bp.reward["gems"]))))
+	if int(bp.reward["stones"]) > 0:
+		pays.add_child(UiKit.cost("stone", str(int(bp.reward["stones"])) if not cleared else "maybe"))
+	return UiKit.col([UiKit.scroll(c), UiKit.section("Patrol pays" if cleared else "First clear pays"), pays], 8)
+
+
+static func _note(sign: String, text: String, color: Color) -> Control:
+	var g: TextureRect = UiKit.glyph(sign, 18, color)
+	g.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	return UiKit.row([g, UiKit.para(text, 14, color)], 8)
+
+
+## Right: five places, everybody else below them, and the door.
+func _people(s: GameSession, objections: Dictionary) -> Control:
+	var places: HBoxContainer = UiKit.row([], 6)
+	places.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	for i: int in 5:
+		places.add_child(UiKit.grow(_place(_h(_squad[i]), objections) if i < _squad.size() else _empty_place()))
+	var bench: GridContainer = GridContainer.new()
+	bench.columns = 4 if size.x > 860.0 else 3
+	for gap: String in ["h_separation", "v_separation"]:
+		bench.add_theme_constant_override(gap, 6)
 	for h: HeroData in s.heroes:
-		list.add_child(_person(h, objections))
-	if s.heroes.is_empty():
-		list.add_child(UiKit.para("There is nobody to send. Summon someone first.", 15, UiKit.FAINT))
-	_cols.add_child(UiKit.grow(UiKit.scroll(left)))
-	left.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_cols.add_child(UiKit.grow(UiKit.scroll(list), 1.35))
+		if not _squad.has(h.hero_id):
+			bench.add_child(UiKit.grow(_waiting(h)))
+	var strip: ScrollContainer = UiKit.scroll(bench)
+	strip.size_flags_vertical = Control.SIZE_FILL
+	strip.custom_minimum_size.y = 54.0 if bench.get_child_count() <= bench.columns else 72.0      # the next row peeks out
+	strip.visible = bench.get_child_count() > 0
+	var act: HBoxContainer = UiKit.row([], 8)
+	var words: String = ""
+	var tone: Color = UiKit.FAINT
+	for id: String in objections:
+		words = "%s will not go. %s" % [_h(id).given_name(), objections[id]]
+		tone = UiKit.RED
+	if words == "" and s.heroes.is_empty():
+		words = "There is nobody to send. Summon someone first."
+	elif words == "" and not _plan.is_empty():
+		words = "Plan: %s" % TacticsOverlay.summary(_plan).to_lower()
+		tone = UiKit.CYAN
+	elif words == "":
+		words = "The crown leads. Tap a face to leave them at home."
+	var said: Label = UiKit.para(words, 14, tone)
+	said.max_lines_visible = 2
+	said.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	said.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	act.add_child(said)
+	var go: Button = UiKit.button("Open the door", "main", _depart, "door")
+	go.custom_minimum_size = Vector2(186, 58)
+	go.add_theme_font_size_override("font_size", 20)
+	go.disabled = _squad.is_empty() or not objections.is_empty()
+	if s.citadel.built("tactics"):
+		var table: Button = UiKit.button("Tactics", "on" if not _plan.is_empty() else "", _open_tactics, "plan")
+		table.disabled = go.disabled
+		table.custom_minimum_size = Vector2(104, 58)
+		act.add_child(table)
+	act.add_child(go)
+	return UiKit.col([places, strip, act], 8)
 
 
-func _person(h: HeroData, objections: Dictionary) -> Control:
-	var going: bool = _squad.has(h.hero_id)
-	var b: Button = UiKit.button("", "gold" if going else "", func() -> void:
-		if going:
-			_squad.erase(h.hero_id)
-		elif _squad.size() < 5:
-			_squad.append(h.hero_id)
+func _warning(h: HeroData) -> String:
+	if not h.persistent_injuries.is_empty():
+		return str(Tables.table("injuries")[h.persistent_injuries[0]]["name"])
+	if h.equipped_weapon_durability < 25.0:
+		return "Weapon nearly broken"
+	return Psyche.mood(h) if h.stress > 65.0 else ""
+
+
+## Somebody who is going: a tall picture to press, and the crown under it.
+func _place(h: HeroData, objections: Dictionary) -> Control:
+	var leads: bool = _leader == h.hero_id
+	var trouble: String = "Will not go" if objections.has(h.hero_id) else _warning(h)
+	var words: VBoxContainer = UiKit.col([UiKit.stars(h.star_rank, 13), UiKit.fit(h.given_name(), 19, UiKit.TEXT, "title"),
+		UiKit.fit(trouble if trouble != "" else "Lv %d, %s" % [h.level, SkillFusionGraph.skill_name(h.main_skill()).trim_prefix("Basic ")], 13, UiKit.RED if trouble != "" else UiKit.SOFT)], -4)
+	var plate: HeroPlate = HeroPlate.make(h, Vector2(70, 110), words)
+	if trouble != "":
+		var mark: TextureRect = UiKit.glyph("alert", 20, UiKit.RED)
+		mark.position = Vector2(6, 8)
+		plate.add_child(mark)
+	var b: Button = HeroPlate.pressable(plate, false, func() -> void:
+		_squad.erase(h.hero_id)
 		_pick_leader()
 		_refresh())
-	b.custom_minimum_size.y = 56
-	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var state: String = "%s, %s %d" % [Psyche.mood(h), SkillFusionGraph.skill_name(h.main_skill()), h.skill_level(h.main_skill())]
-	if not h.persistent_injuries.is_empty():
-		state = "%s, %s" % [str(Tables.table("injuries")[h.persistent_injuries[0]]["name"]), Psyche.mood(h).to_lower()]
-	if h.equipped_weapon_durability < 25.0:
-		state = "Weapon nearly broken. " + state
-	var enemy: HeroData = _enemy_in_squad(h) if not going else null
-	if enemy != null:
-		state = "Will not stand beside %s" % enemy.given_name()
-	UiKit.face_line(b, Portrait.of(h, 2, true), UiKit.col([
-		UiKit.row([UiKit.label(h.given_name(), 17, UiKit.TEXT, "strong"), UiKit.stars(h.star_rank, 10), UiKit.label("Lv %d %s" % [h.level, h.hero_class], 14, UiKit.SOFT)], 7),
-		UiKit.fit(state, 14, UiKit.RED if objections.has(h.hero_id) or enemy != null or not h.persistent_injuries.is_empty() or h.stress > 65.0 else UiKit.FAINT)], 0))
-	if enemy != null:
-		var fight: Button = UiKit.button("Duel", "danger", func() -> void:
-			if GameState.duel(h.hero_id, enemy.hero_id)["ok"]:
-				_squad.clear()
-				_suggest()
-			_refresh())
-		fight.custom_minimum_size = Vector2(70, 56)
-		return UiKit.row([b, fight], 5)
-	if not going:
-		return b
-	var lead: Button = UiKit.button("Leader" if _leader == h.hero_id else "Lead", "gold" if _leader == h.hero_id else "", func() -> void:
+	b.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var crown: Button = UiKit.sign_button("crown", "Leader" if leads else "Lead", func() -> void:
 		_leader = h.hero_id
-		_refresh())
-	lead.custom_minimum_size = Vector2(70, 56)
-	return UiKit.row([b, lead], 5)
+		_refresh(), 26.0)
+	(crown.get_child(0) as Control).self_modulate = UiKit.GOLD if leads else Color("4a5668")
+	if leads:
+		var under: StyleBoxFlat = UiKit.box(Color(UiKit.GOLD, 0.10), UiKit.GOLD, 0, 0.0, 0)
+		under.border_width_bottom = 2
+		crown.add_theme_stylebox_override("normal", under)
+		crown.add_theme_stylebox_override("hover", under)
+	return UiKit.col([b, crown], 2)
+
+
+static func _empty_place() -> Control:
+	var p: Control = Control.new()
+	p.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	p.draw.connect(func() -> void:
+		var r: Rect2 = Rect2(Vector2.ONE, p.size - Vector2.ONE * 2.0)
+		for side: Array in [[r.position, Vector2(r.end.x, r.position.y)], [Vector2(r.end.x, r.position.y), r.end], [r.end, Vector2(r.position.x, r.end.y)], [Vector2(r.position.x, r.end.y), r.position]]:
+			p.draw_dashed_line(side[0], side[1], UiKit.LINE, 1.0, 5.0)
+		p.draw_texture_rect(UiKit.glyph_texture("person"), Rect2(p.size / 2.0 - Vector2(14, 14), Vector2(28, 28)), false, UiKit.LINE))
+	p.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	return p
+
+
+## Somebody who is staying, as a chip in the row below.
+func _waiting(h: HeroData) -> Control:
+	var enemy: HeroData = _enemy_in_squad(h)
+	var state: String = "Will not stand beside %s" % enemy.given_name() if enemy != null else _warning(h)
+	var words: VBoxContainer = UiKit.col([UiKit.row([UiKit.fit(h.given_name(), 16, UiKit.TEXT, "strong"), UiKit.stars(h.star_rank, 11)], 5),
+		UiKit.fit(state if state != "" else "Lv %d, %s" % [h.level, Psyche.mood(h).to_lower()], 13, UiKit.RED if state != "" else UiKit.FAINT)], -3)
+	var line: HBoxContainer = PersonRow.line(h, words)
+	var b: Button = UiKit.button("", "", func() -> void:
+		if _squad.size() < 5:
+			_squad.append(h.hero_id)
+			_pick_leader()
+			_refresh())
+	line.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	line.offset_left = 3
+	line.offset_right = -8
+	line.offset_bottom = -1
+	b.add_child(line)
+	b.custom_minimum_size = Vector2(110, 54)
+	b.disabled = _squad.size() >= 5
+	line.modulate.a = 1.0 if _squad.size() < 5 else 0.55
+	if enemy == null:
+		return b
+	return UiKit.row([UiKit.grow(b), UiKit.sign_button("duel", "Duel", func() -> void:
+		if GameState.duel(h.hero_id, enemy.hero_id)["ok"]:
+			_squad.clear()
+			_suggest()
+		_refresh())], 0)
 
 
 ## Somebody already chosen whom this person refuses to fight beside. A duel in the yard settles it.
@@ -189,13 +276,13 @@ func _choose_floor(f: int) -> void:
 ## A few floors get a button each. A tall Tower gets a stepper.
 func _floor_picker() -> Control:
 	var s: GameSession = GameState.session
-	var pick: HBoxContainer = UiKit.row([], 6)
+	var pick: HBoxContainer = UiKit.row([], 0)
 	var top: int = TowerGenerator.top_floor()
 	if top <= 4:
 		for f: int in range(1, top + 1):
-			var b: Button = UiKit.button("Floor %d" % f, "gold" if f == _floor else "", _choose_floor.bind(f))
+			var b: Button = UiKit.tab("Floor %d" % f, f == _floor, _choose_floor.bind(f))
 			b.disabled = f > s.highest_open_floor()
-			pick.add_child(UiKit.grow(b))
+			pick.add_child(b)
 		return pick
 	for step: Array in [["1", 1 - _floor], ["Down", -1], ["", 0], ["Up", 1], [str(s.highest_open_floor()), s.highest_open_floor() - _floor]]:
 		if step[1] == 0 and step[0] == "":

@@ -21,4 +21,4 @@ func _draw() -> void:
 	draw_arc(c, 14, 0, TAU, 40, UiKit.LINE, 3.0, true)
 	if part > 0.0:
 		draw_arc(c, 14, -PI / 2.0, -PI / 2.0 + TAU * part, 40, color, 3.0, true)
-	draw_string(UiKit.font("mono"), Vector2(0, 22), str(level), HORIZONTAL_ALIGNMENT_CENTER, 34, 13, UiKit.TEXT)
+	draw_string(UiKit.font("mono"), Vector2(0, 22.5), str(level), HORIZONTAL_ALIGNMENT_CENTER, 34, 16, UiKit.TEXT)

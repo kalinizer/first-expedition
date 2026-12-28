@@ -1,6 +1,12 @@
 class_name UiKit extends RefCounted
 ## Colours, type and small builders for the Moebius client. One unit is one dp: Main sets the window's
 ## content scale from the screen density, so the 48 below really is 48 dp on a phone.
+##
+## The rules every screen follows:
+##   A hairline border and one cut corner mean "you can press this". Nothing else gets a border.
+##   Cyan is the client speaking: the one main action, and whatever is selected. Gold is value and stars.
+##   Things in the world are pixel art (icon). Things the phone does are line signs (glyph).
+##   Groups are told apart by space and one hairline (section), not by putting boxes in boxes.
 
 const SLATE: Color = Color("0e1218")
 const CARD: Color = Color("161c26")
@@ -16,7 +22,12 @@ const RED: Color = Color("f43f5e")
 const VIOLET: Color = Color("a78bfa")
 const TOUCH: float = 48.0
 
+## Off in the test suite, where a layout is measured at rest, and for people who asked for less motion.
+static var motion: bool = true
+
 static var _theme: Theme
+static var _glyph_index: Dictionary = {}
+static var _glyph_cache: Dictionary = {}
 static var _fonts: Dictionary = {}
 static var _icon_index: Dictionary = {}
 static var _icon_cache: Dictionary = {}
@@ -29,8 +40,12 @@ static func font(which: String) -> Font:
 			"label": load("res://assets/fonts/barlow-condensed-latin-500-normal.woff2"),
 			"strong": load("res://assets/fonts/barlow-condensed-latin-600-normal.woff2"),
 			"title": load("res://assets/fonts/barlow-condensed-latin-700-normal.woff2"),
-			"mono": load("res://assets/fonts/jetbrains-mono-latin-500-normal.woff2"),
+			"term": load("res://assets/fonts/jetbrains-mono-latin-500-normal.woff2"),
 		}
+		var num: FontVariation = FontVariation.new()      # every digit equally wide, so counters do not shiver
+		num.base_font = _fonts["strong"]
+		num.opentype_features = {"tnum": 1, "lnum": 1}
+		_fonts["mono"] = num
 	return _fonts[which]
 
 
@@ -47,6 +62,26 @@ static func box(fill: Color, border: Color = LINE, radius: int = 3, pad: float =
 	return s
 
 
+## The shape of everything that can be pressed: a hairline and one cut corner.
+static func cut(fill: Color, border: Color = LINE, pad: float = 10.0, notch: int = 9) -> StyleBoxFlat:
+	var s: StyleBoxFlat = box(fill, border, 1, pad)
+	s.corner_radius_bottom_right = notch
+	s.corner_detail = 1
+	return s
+
+
+## Only space around something, for groups that need no box.
+static func bare(pad: float = 0.0) -> StyleBoxEmpty:
+	var s: StyleBoxEmpty = StyleBoxEmpty.new()
+	s.set_content_margin_all(pad)
+	return s
+
+
+## Star ranks have a light of their own. It is on the plate behind a face and in the column at the plaza.
+static func rank_color(star: int) -> Color:
+	return [Color("8593a8"), Color("8593a8"), Color("5fb0d9"), Color("a78bfa"), GOLD, Color("ff7a59"), Color("ff5c8a"), Color("f4f7ff")][clampi(star, 0, 7)]
+
+
 static func theme() -> Theme:
 	if _theme != null:
 		return _theme
@@ -55,19 +90,19 @@ static func theme() -> Theme:
 	t.default_font_size = 16
 	t.set_color("font_color", "Label", TEXT)
 	t.set_stylebox("panel", "PanelContainer", box(CARD))
-	for state: Array in [["normal", RAISED, LINE], ["hover", Color("263140"), Color("3a4759")], ["pressed", Color("0f1620"), CYAN], ["disabled", Color("141a23"), Color("212a36")]]:
-		t.set_stylebox(state[0], "Button", box(state[1], state[2]))
-	t.set_stylebox("focus", "Button", box(Color(0, 0, 0, 0), CYAN))
+	for state: Array in [["normal", RAISED, LINE], ["hover", Color("263140"), Color("3a4759")], ["pressed", Color("0f1620"), CYAN], ["disabled", Color("131922"), Color("1e2733")]]:
+		t.set_stylebox(state[0], "Button", cut(state[1], state[2]))
+	t.set_stylebox("focus", "Button", cut(Color(0, 0, 0, 0), CYAN))
 	t.set_color("font_color", "Button", TEXT)
 	t.set_color("font_hover_color", "Button", Color.WHITE)
 	t.set_color("font_pressed_color", "Button", CYAN)
-	t.set_color("font_disabled_color", "Button", Color("66748a"))
+	t.set_color("font_disabled_color", "Button", Color("5d6a7e"))
 	t.set_font("font", "Button", font("strong"))
 	t.set_font_size("font_size", "Button", 16)
 	t.set_stylebox("normal", "LineEdit", box(SLATE))
 	t.set_stylebox("focus", "LineEdit", box(SLATE, CYAN))
-	t.set_font("font", "LineEdit", font("mono"))
-	t.set_font_size("font_size", "LineEdit", 14)
+	t.set_font("font", "LineEdit", font("label"))
+	t.set_font_size("font_size", "LineEdit", 17)
 	t.set_color("font_color", "LineEdit", TEXT)
 	t.set_color("font_placeholder_color", "LineEdit", FAINT)
 	t.set_stylebox("panel", "ScrollContainer", StyleBoxEmpty.new())
@@ -120,23 +155,244 @@ static func para(text: String, size: int = 14, color: Color = SOFT) -> Label:
 	return l
 
 
-## kind: "" quiet, "main" the one action to take, "danger" cannot be undone, "gold"
-static func button(text: String, kind: String = "", on_press: Callable = Callable()) -> Button:
+## kind: "" quiet, "main" the one action to take, "on" selected, "danger" cannot be undone, "gold" costs or gives value.
+## sign: a glyph in front of the words.
+static func button(text: String, kind: String = "", on_press: Callable = Callable(), sign: String = "") -> Button:
 	var b: Button = Button.new()
 	b.text = text
 	b.custom_minimum_size = Vector2(TOUCH, TOUCH)
 	b.focus_mode = Control.FOCUS_NONE
-	var tint: Color = {"main": CYAN, "danger": RED, "gold": GOLD}.get(kind, Color.TRANSPARENT)
+	var tint: Color = {"main": CYAN, "on": CYAN, "danger": RED, "gold": GOLD}.get(kind, Color.TRANSPARENT)
+	var ink: Color = TEXT
+	if kind == "main":
+		b.add_theme_stylebox_override("normal", cut(CYAN, CYAN))
+		b.add_theme_stylebox_override("hover", cut(CYAN.lightened(0.14), CYAN.lightened(0.14)))
+		b.add_theme_stylebox_override("pressed", cut(CYAN.darkened(0.22), CYAN.darkened(0.22)))
+		ink = SLATE
+	elif kind != "":
+		b.add_theme_stylebox_override("normal", cut(CARD.lerp(tint, 0.13), Color(tint, 0.75)))
+		b.add_theme_stylebox_override("hover", cut(CARD.lerp(tint, 0.22), tint))
+		b.add_theme_stylebox_override("pressed", cut(CARD.lerp(tint, 0.34), tint))
+		ink = tint.lightened(0.3)
 	if kind != "":
-		b.add_theme_stylebox_override("normal", box(tint if kind == "main" else CARD.lerp(tint, 0.15), tint))
-		b.add_theme_stylebox_override("hover", box(tint.lightened(0.12) if kind == "main" else CARD.lerp(tint, 0.26), tint))
-		b.add_theme_stylebox_override("pressed", box(tint.darkened(0.25) if kind == "main" else CARD.lerp(tint, 0.36), tint))
 		for c: String in ["font_color", "font_hover_color", "font_pressed_color"]:
-			b.add_theme_color_override(c, SLATE if kind == "main" else tint.lightened(0.25))
+			b.add_theme_color_override(c, ink)
+	if sign != "":
+		b.icon = glyph_texture(sign)
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		b.add_theme_constant_override("icon_max_width", 20)
+		b.add_theme_constant_override("h_separation", 7)
+		for c: String in ["icon_normal_color", "icon_hover_color", "icon_pressed_color"]:
+			b.add_theme_color_override(c, ink)
+		b.add_theme_color_override("icon_disabled_color", Color("5d6a7e"))
 	b.pressed.connect(func() -> void: Sound.play("tap"))
+	b.button_down.connect(_give.bind(b))
+	b.button_up.connect(_spring.bind(b))
 	if on_press.is_valid():
 		b.pressed.connect(on_press)
 	return b
+
+
+## A sign on its own, for actions everybody knows. The word stays with it for screen readers.
+static func sign_button(sign: String, word: String, on_press: Callable, size: float = 22.0) -> Button:
+	var b: Button = button("", "", on_press)
+	for state: String in ["normal", "hover", "disabled"]:
+		b.add_theme_stylebox_override(state, StyleBoxEmpty.new())
+	b.add_theme_stylebox_override("pressed", cut(Color(CYAN, 0.16), Color(CYAN, 0.0)))
+	b.tooltip_text = word
+	b.accessibility_name = word
+	var g: TextureRect = glyph(sign, size, SOFT)
+	g.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	var name_of: Label = label(word)
+	name_of.visible = false
+	b.add_child(g)
+	b.add_child(name_of)
+	return b
+
+
+## A button gives a little under the thumb. The offset transform moves only the picture, never the layout.
+static func _give(b: Button) -> void:
+	if motion and b.is_inside_tree():
+		b.offset_transform_enabled = true
+		b.create_tween().tween_property(b, "offset_transform_scale", Vector2.ONE * 0.965, 0.05)
+
+
+static func _spring(b: Button) -> void:
+	if b.is_inside_tree() and b.offset_transform_enabled:
+		b.create_tween().tween_property(b, "offset_transform_scale", Vector2.ONE, 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+## A sign with its word under it, for the places a thumb goes to all the time.
+static func tile(sign: String, text: String, kind: String, on_press: Callable, wide: float = 48.0, over_world: bool = false) -> Button:
+	var b: Button = button("", kind, on_press)
+	b.custom_minimum_size = Vector2(maxf(wide, TOUCH), 50)
+	if over_world and kind == "":
+		b.add_theme_stylebox_override("normal", cut(Color(SLATE, 0.88)))
+	var ink: Color = SLATE if kind == "main" else {"on": CYAN, "danger": RED, "gold": GOLD}.get(kind, SOFT)
+	var sign_of: TextureRect = glyph(sign, 22, ink)
+	sign_of.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var word: Label = label(text, 13, ink.lerp(TEXT, 0.0 if kind == "main" else 0.55), "strong")
+	word.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var c: VBoxContainer = col([sign_of, word], -1)
+	c.alignment = BoxContainer.ALIGNMENT_CENTER
+	c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	b.add_child(c)
+	return b
+
+
+## A list line: no fill until it is chosen, one hairline under it. chosen lays a cyan bar down its left side.
+static func line_button(content: Control, chosen: bool, on_press: Callable, tall: float = 52.0, tint: Color = CYAN) -> Button:
+	var b: Button = button("", "", on_press)
+	b.custom_minimum_size.y = tall
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var idle: StyleBoxFlat = box(Color(1, 1, 1, 0.0), LINE, 0, 10.0, 0)
+	idle.border_width_bottom = 1
+	var on: StyleBoxFlat = box(Color(tint, 0.13), tint, 0, 10.0, 0)
+	on.border_width_left = 3
+	var under: StyleBoxFlat = idle.duplicate()
+	under.bg_color = Color(1, 1, 1, 0.06)
+	b.add_theme_stylebox_override("normal", on if chosen else idle)
+	b.add_theme_stylebox_override("hover", on if chosen else under)
+	b.add_theme_stylebox_override("pressed", on)
+	b.add_theme_stylebox_override("disabled", idle)
+	content.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	content.offset_left = 11
+	content.offset_right = -10
+	content.offset_bottom = -1
+	b.add_child(content)
+	return b
+
+
+## One choice out of a few, as words on a hairline. The chosen one is underlined.
+static func tab(text: String, on: bool, on_press: Callable) -> Button:
+	var b: Button = button(text, "", on_press)
+	var idle: StyleBoxFlat = box(Color(0, 0, 0, 0), LINE, 0, 12.0, 0)
+	idle.border_width_bottom = 1
+	var lit: StyleBoxFlat = box(Color(CYAN, 0.08), CYAN, 0, 12.0, 0)
+	lit.border_width_bottom = 2
+	b.add_theme_stylebox_override("normal", lit if on else idle)
+	b.add_theme_stylebox_override("hover", lit if on else idle)
+	b.add_theme_stylebox_override("pressed", lit)
+	b.add_theme_stylebox_override("disabled", idle)
+	b.add_theme_color_override("font_color", TEXT if on else FAINT)
+	b.add_theme_font_size_override("font_size", 17)
+	return b
+
+
+## The head of a group: a few words, then a hairline to the edge, and a number at its end if there is one.
+static func section(title: String, right: String = "", color: Color = SOFT) -> Control:
+	var rule: ColorRect = ColorRect.new()
+	rule.color = LINE
+	rule.custom_minimum_size = Vector2(12, 1)
+	rule.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rule.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var line: HBoxContainer = row([label(title, 14, color, "strong"), rule], 9)
+	if right != "":
+		line.add_child(label(right, 14, FAINT, "mono"))
+	return line
+
+
+static func hairline(upright: bool = false) -> ColorRect:
+	var r: ColorRect = ColorRect.new()
+	r.color = LINE
+	r.custom_minimum_size = Vector2(1, 0) if upright else Vector2(0, 1)
+	r.size_flags_vertical = Control.SIZE_FILL
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return r
+
+
+## A name over its number: how every quantity is written.
+static func figure(name_of: String, amount: String, size: int = 20, color: Color = TEXT) -> VBoxContainer:
+	return col([label(name_of, 12, FAINT), label(amount, size, color, "mono")], -3)
+
+
+static func pad(child: Control, left: float, top: float = 0.0, right: float = -1.0, bottom: float = -1.0) -> MarginContainer:
+	var m: MarginContainer = MarginContainer.new()
+	m.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	m.add_theme_constant_override("margin_left", int(left))
+	m.add_theme_constant_override("margin_top", int(top))
+	m.add_theme_constant_override("margin_right", int(right if right >= 0.0 else left))
+	m.add_theme_constant_override("margin_bottom", int(bottom if bottom >= 0.0 else top))
+	if child != null:
+		m.add_child(child)
+	return m
+
+
+static func push() -> Control:
+	var c: Control = Control.new()
+	c.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return c
+
+
+# ------------------------------------------------------------------ motion: short, and only position, scale and alpha
+
+## Slides something in from an edge. Only the picture moves: the layout is already where it will end.
+static func slide_in(c: Control, from: Vector2, seconds: float = 0.2, delay: float = 0.0) -> void:
+	if not motion:
+		return
+	c.offset_transform_enabled = true
+	c.offset_transform_position = from
+	c.modulate.a = 0.0
+	var t: Tween = c.create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	t.tween_property(c, "offset_transform_position", Vector2.ZERO, seconds).set_delay(delay)
+	t.tween_property(c, "modulate:a", 1.0, seconds * 0.7).set_delay(delay)
+
+
+static func fade_in(c: CanvasItem, seconds: float = 0.18, delay: float = 0.0) -> void:
+	if not motion:
+		return
+	c.modulate.a = 0.0
+	c.create_tween().tween_property(c, "modulate:a", 1.0, seconds).set_delay(delay)
+
+
+## Counts a number up. form turns the value into the words to show.
+static func count(l: Label, from: float, to: float, form: Callable, seconds: float = 0.5, delay: float = 0.0) -> void:
+	l.text = form.call(to)
+	if not motion or is_equal_approx(from, to) or not l.is_inside_tree():
+		return
+	l.text = form.call(from)
+	l.create_tween().tween_method(func(v: float) -> void: l.text = form.call(v), from, to, seconds).set_delay(delay).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+
+# ------------------------------------------------------------------ pictures
+
+static func glyph_texture(id: String) -> AtlasTexture:
+	if _glyph_index.is_empty():
+		_glyph_index = JSON.parse_string(FileAccess.get_file_as_string("res://assets/glyphs.json"))
+	if not _glyph_cache.has(id):
+		var a: AtlasTexture = AtlasTexture.new()
+		a.atlas = load("res://assets/glyphs.png")
+		a.region = Rect2(int(_glyph_index[id]) * 72, 0, 72, 72)
+		_glyph_cache[id] = a
+	return _glyph_cache[id]
+
+
+static func glyph(id: String, size: float = 20.0, color: Color = TEXT) -> TextureRect:
+	var t: TextureRect = _picture(glyph_texture(id), size)
+	t.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	t.self_modulate = color
+	return t
+
+
+static func _picture(texture: Texture2D, size: float) -> TextureRect:
+	var t: TextureRect = TextureRect.new()
+	t.texture = texture
+	t.custom_minimum_size = Vector2(size, size)
+	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return t
+
+
+## Twelve drawn pixels need a whole number of screen pixels each, or some come out fatter than others.
+static func whole(size: float) -> float:
+	var tree: SceneTree = Engine.get_main_loop() as SceneTree
+	var k: float = tree.root.content_scale_factor if tree != null else 1.0
+	return maxf(1.0, roundf(size * k / 12.0)) * 12.0 / k
 
 
 static func icon_texture(id: String) -> AtlasTexture:
@@ -151,20 +407,14 @@ static func icon_texture(id: String) -> AtlasTexture:
 
 
 static func icon(id: String, size: float = 18.0) -> TextureRect:
-	var t: TextureRect = TextureRect.new()
-	t.texture = icon_texture(id)
-	t.custom_minimum_size = Vector2(size, size)
-	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return t
+	return _picture(icon_texture(id), whole(size))
 
 
-static func stars(count: int, size: float = 12.0) -> HBoxContainer:
-	var line: HBoxContainer = row([], 1)
-	for i: int in count:
-		line.add_child(icon("star", size))
+## Stars stand close together, in the light of their rank from the fourth on.
+static func stars(count_of: int, size: float = 12.0) -> HBoxContainer:
+	var line: HBoxContainer = row([], int(-size * 0.08))
+	for i: int in count_of:
+		line.add_child(glyph("star", size, GOLD))
 	return line
 
 

@@ -3,14 +3,14 @@ class_name SettingsOverlay extends Sheet
 
 
 func _ready() -> void:
-	setup("Sound", 0.56, 0.72)
+	setup("Sound", 0.52, 0.66, true, "sound")
 	body.add_theme_constant_override("separation", 14)
 	for row: Array in [["Music", "music"], ["Effects", "effects"]]:
 		body.add_child(_slider(row[0], row[1]))
 	var push: Control = Control.new()
 	push.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.add_child(push)
-	var b: Button = UiKit.button(_mute_text(), "")
+	var b: Button = UiKit.button(_mute_text(), "", Callable(), "mute")
 	b.pressed.connect(func() -> void:
 		Sound.set_mute(not Sound.mute)
 		b.text = _mute_text())
@@ -22,7 +22,7 @@ static func _mute_text() -> String:
 
 
 func _slider(text: String, which: String) -> Control:
-	var number: Label = UiKit.label("", 16, UiKit.TEXT, "mono")
+	var number: Label = UiKit.label("", 20, UiKit.TEXT, "mono")
 	number.custom_minimum_size.x = 44
 	number.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	var name_label: Label = UiKit.label(text, 17, UiKit.TEXT, "strong")

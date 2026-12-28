@@ -5,7 +5,7 @@ var _said: Label
 
 
 func _ready() -> void:
-	setup("Woodworking and Alchemy", "potion_blue", 0.5)
+	setup("Workshop", "flask", 0.5)
 	_said = UiKit.para("", 14, UiKit.GOLD)
 	foot.add_child(_said)
 	_refresh()
@@ -17,19 +17,19 @@ func _refresh() -> void:
 	for i: Dictionary in GameState.session.workshop_catalog():
 		if i["skill"] != trade:
 			trade = i["skill"]
-			body.add_child(UiKit.label({"carpentry": "At the bench", "alchemy": "On the fire"}[trade] + (", %s" % i["maker"] if i["maker"] != "" else ", nobody yet"), 14, UiKit.FAINT))
+			body.add_child(UiKit.section({"carpentry": "At the bench", "alchemy": "On the fire"}[trade], i["maker"] if i["maker"] != "" else "nobody yet"))
 		var why: String = i["locked"]
-		var make: Button = UiKit.button("Make", "main", _make.bind(i["id"]))
+		var make: Button = UiKit.button("Make", "", _make.bind(i["id"]))
 		make.disabled = why != ""
 		make.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		make.custom_minimum_size.x = 64
+		make.custom_minimum_size.x = 72
 		var price: HBoxContainer = UiKit.row([UiKit.cost("gold", str(int(i["gold"])), GameState.session.citadel.gold >= int(i["gold"]))], 10)
 		if int(i["scrap"]) > 0:
 			price.add_child(UiKit.cost("scrap", str(int(i["scrap"])), GameState.session.citadel.scrap >= int(i["scrap"])))
 		if i["makes"] == "stock":
-			price.add_child(UiKit.label("%d on the shelf" % int(i["count"]), 14, UiKit.CYAN if int(i["count"]) > 0 else UiKit.FAINT))
-		body.add_child(UiKit.card(UiKit.row([UiKit.icon(i["icon"], 36), UiKit.grow(UiKit.col([UiKit.label(i["name"], 17, UiKit.TEXT, "strong"),
-			UiKit.para(i["text"], 13), price], 2)), make], 11), UiKit.SLATE))
+			price.add_child(UiKit.label("%d in stock" % int(i["count"]), 15, UiKit.CYAN if int(i["count"]) > 0 else UiKit.FAINT))
+		body.add_child(UiKit.pad(UiKit.row([UiKit.icon(i["icon"], 42), UiKit.grow(UiKit.col([UiKit.label(i["name"], 19, UiKit.TEXT, "title"),
+			UiKit.para(i["text"], 14), price], 2)), make], 13), 0, 2, 0, 6))
 	if _said.text == "":
 		for i: Dictionary in GameState.session.workshop_catalog():
 			if i["maker"] == "":

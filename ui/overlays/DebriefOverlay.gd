@@ -16,24 +16,31 @@ static func make(r: Dictionary) -> DebriefOverlay:
 
 
 func _ready() -> void:
-	var head: Dictionary = {"clear": "Floor %d cleared" % int(report["floor"]), "evacuated": "Pulled out of Floor %d" % int(report["floor"]), "wipe": "Floor %d took them all" % int(report["floor"])}
-	setup(head[report["outcome"]], 0.94, 0.94, false)
-	title_row.add_child(UiKit.label("%s in %d s" % [report["floor_name"], roundi(float(report["seconds"]))], 15, UiKit.FAINT))
-	body.add_child(timeline_strip(report["timeline"]))
-	var cols: HBoxContainer = UiKit.row([], 14)
+	var word: Dictionary = {"clear": "Floor %d cleared" % int(report["floor"]), "evacuated": "Pulled out of Floor %d" % int(report["floor"]), "wipe": "Floor %d took them all" % int(report["floor"])}
+	setup(word[report["outcome"]], 1.0, 1.0, false, {"clear": "check", "evacuated": "exit", "wipe": "skull"}[report["outcome"]])
+	(title_row.get_child(0) as Control).self_modulate = {"clear": UiKit.GREEN, "evacuated": UiKit.GOLD, "wipe": UiKit.RED}[report["outcome"]]
+	head(UiKit.label("%s, %d s" % [report["floor_name"], roundi(float(report["seconds"]))], 16, UiKit.FAINT), true)
+	body.add_child(timeline_strip(report["timeline"], float(report["seconds"])))
+	var cols: HBoxContainer = UiKit.row([], 16)
 	cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	var people: VBoxContainer = UiKit.col([], 5)
-	for d: Dictionary in report["dead"]:
-		people.add_child(UiKit.row([Portrait.make(d["visual"], 1, false, 1, true, true), UiKit.para("%s is dead. Killed by %s." % [d["name"], d["killer"]], 15, UiKit.RED)], 8))
+	var people: HBoxContainer = UiKit.row([], 6)
+	people.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	for r: Dictionary in report.get("rows", []):
-		people.add_child(_row(r))
-	cols.add_child(UiKit.grow(UiKit.scroll(people), 1.7))
-	cols.add_child(UiKit.grow(_haul()))
-	body.add_child(cols)
-	body.add_child(UiKit.button("Go home", "main", func() -> void:
+		people.add_child(UiKit.grow(_survivor(r)))
+	for d: Dictionary in report["dead"]:
+		people.add_child(UiKit.grow(_lost(d)))
+	for i: int in people.get_child_count():
+		UiKit.slide_in(people.get_child(i), Vector2(0, 26), 0.26, 0.12 + 0.09 * i)
+	cols.add_child(UiKit.grow(people, 3.2))
+	cols.add_child(UiKit.hairline(true))
+	var go: Button = UiKit.button("Go home", "main", func() -> void:
 		GameState.clear_report()
 		done.emit()
-		close()))
+		close(), "next")
+	go.custom_minimum_size.y = 58
+	go.add_theme_font_size_override("font_size", 20)
+	cols.add_child(UiKit.grow(UiKit.col([UiKit.scroll(_haul()), go], 8)))
+	body.add_child(cols)
 
 
 static func pick_marks(timeline: Array) -> Array[Dictionary]:
@@ -51,89 +58,109 @@ static func pick_marks(timeline: Array) -> Array[Dictionary]:
 
 
 static func describe(e: Dictionary) -> Array:
+	var who: String = str(e.get("name", ""))
 	match e["kind"]:
 		"death":
-			return ["skull", "%s falls" % e["name"], UiKit.RED]
+			return ["skull", "%s falls" % who, UiKit.RED]
 		"boss_kill":
-			return ["crown", "%s ends it" % e["name"], UiKit.GOLD]
+			return ["crown", "%s ends it" % who, UiKit.GOLD]
 		"last_kill":
-			return ["star", "%s lands the last blow" % e["name"], UiKit.GOLD]
+			return ["star", "%s, last blow" % who, UiKit.GOLD]
 		"guard":
-			return ["hammer", "%s breaks the shield" % e["name"], UiKit.TEXT]
+			return ["build", "%s breaks the shield" % who, UiKit.TEXT]
 		"fusion", "awaken":
-			return ["star", "%s: %s" % [e["name"], e["what"]], UiKit.GOLD]
+			return ["star", "%s: %s" % [who, e["what"]], UiKit.GOLD]
 		"refusal":
-			return ["lock", "%s refuses" % e["name"], UiKit.VIOLET]
+			return ["mute", "%s refuses" % who, UiKit.VIOLET]
 		"shatter":
-			return ["scrap", "%s's weapon breaks" % e["name"], UiKit.RED]
+			return ["alert", "%s's weapon breaks" % who, UiKit.RED]
 		"panic":
-			return ["eye", "%s panics" % e["name"], UiKit.VIOLET]
+			return ["alert", "%s panics" % who, UiKit.VIOLET]
 		"phase":
 			return ["crown", "%s rages" % str(e.get("name", "The boss")).get_slice(" ", 0), UiKit.RED]
 		"ambush":
 			return ["eye", "Ambush" if not e.get("foreseen", false) else "Ambush, seen coming", UiKit.RED if not e.get("foreseen", false) else UiKit.CYAN]
 		"ambush_sprung":
-			return ["eye", "Your ambush is sprung", UiKit.CYAN]
+			return ["eye", "Your ambush", UiKit.CYAN]
 		"part":
-			return ["hammer", "%s breaks the %s" % [e["name"], str(e["what"]).to_lower()], UiKit.TEXT]
+			return ["build", "%s breaks the %s" % [who, str(e["what"]).to_lower()], UiKit.TEXT]
 		"scavenge":
-			return ["scrap", "%s fights on with a %s" % [e["name"], str(e.get("what", "picked-up weapon")).to_lower()], UiKit.GOLD]
+			return ["again", "%s picks up a %s" % [who, str(e.get("what", "weapon")).to_lower()], UiKit.GOLD]
 		"shop":
-			return ["gem", "%s dropped in" % str(e["what"]).trim_prefix("Skill book: "), UiKit.CYAN]
-	return ["portal", "Evacuation called", UiKit.GREEN]
+			return ["drop", "%s dropped in" % str(e["what"]).trim_prefix("Skill book: "), UiKit.CYAN]
+	return ["exit", "Evacuation called", UiKit.GREEN]
 
 
-static func timeline_strip(events: Array) -> Control:
-	var marks: Array[Dictionary] = pick_marks(events)
-	var line: HBoxContainer = UiKit.row([], 6)
-	for i: int in marks.size():
-		var d: Array = describe(marks[i])
-		var c: Control = UiKit.grow(UiKit.card(UiKit.col([UiKit.row([UiKit.icon(d[0], 18), UiKit.label("%d s" % roundi(float(marks[i]["at"])), 13, UiKit.FAINT, "mono")], 6), UiKit.para(d[1], 14, d[2])], 3), UiKit.SLATE, UiKit.LINE, 8.0))
-		line.add_child(c)
-		c.modulate.a = 0.0
-		c.ready.connect(func() -> void: c.create_tween().tween_property(c, "modulate:a", 1.0, 0.25).set_delay(0.3 + i * 0.45))
-	if marks.is_empty():
-		line.add_child(UiKit.para("Quiet, start to finish.", 15, UiKit.FAINT))
-	return line
+static func timeline_strip(events: Array, seconds: float) -> Control:
+	var marks: Array[Dictionary] = []
+	for e: Dictionary in pick_marks(events):
+		var d: Array = describe(e)
+		marks.append({"at": float(e["at"]), "sign": d[0], "text": d[1], "color": d[2]})
+	return Timeline.make(marks, seconds)
 
 
-func _row(r: Dictionary) -> Control:
+## Somebody who came home: what they did, large, and what it did to them, below.
+func _survivor(r: Dictionary) -> Control:
 	var h: HeroData = GameState.session.hero(r["id"])
-	var bits: Array[String] = ["%d damage" % int(r["damage"]), "%d kills" % int(r["kills"]) if int(r["kills"]) != 1 else "1 kill"]
-	if int(r["levels"]) > 0:
-		bits.append("level %d" % h.level if h != null else "level up")
 	var reached: Dictionary = {}          # skill -> highest level this time
 	for e: Dictionary in report["timeline"]:
 		if e["kind"] == "skill" and e["hero"] == r["id"]:
 			reached[e["what"]] = int(e["level"])
-	var skills: Array[String] = []
+	var learned: Array[String] = []
 	for name_of: String in reached:
-		skills.append("%s %d" % [name_of, reached[name_of]])
-	var c: VBoxContainer = UiKit.col([UiKit.row([UiKit.label(r["name"], 16, UiKit.TEXT, "strong"), UiKit.label(", ".join(bits), 14, UiKit.SOFT), UiKit.spacer(),
-		UiKit.label("stress %d to %d" % [roundi(float(r["stress_from"])), roundi(float(r["stress_to"]))], 13, UiKit.RED if float(r["stress_to"]) > 60.0 else UiKit.FAINT, "mono")], 8)], 1)
-	if not skills.is_empty():
-		c.add_child(UiKit.para("Learned: " + ", ".join(skills.slice(-3)), 13, UiKit.CYAN))
+		learned.append("%s %d" % [name_of, reached[name_of]])
+	var c: VBoxContainer = UiKit.col([], -2)
 	if r["injury"] != "":
-		c.add_child(UiKit.para("Injured: %s" % Tables.table("injuries")[r["injury"]]["name"], 13, UiKit.RED))
-	return UiKit.card(c, UiKit.SLATE, UiKit.LINE, 8.0)
+		c.add_child(_line("cross", str(Tables.table("injuries")[r["injury"]]["name"]), UiKit.RED))
+	if int(r["levels"]) > 0:
+		c.add_child(_line("up", "Level %d" % h.level if h != null else "Level up", UiKit.GREEN))
+	for l: String in learned.slice(-1):
+		c.add_child(_line("star", l, UiKit.CYAN))
+	c.add_child(_line("alert", "Stress %d to %d" % [roundi(float(r["stress_from"])), roundi(float(r["stress_to"]))], UiKit.RED if float(r["stress_to"]) > 60.0 else UiKit.FAINT))
+	return tally(h, r, c)
+
+
+## The card both kinds of fight end with: picture, name, and the damage counted up.
+static func tally(h: HeroData, r: Dictionary, below: Control, dark: bool = false) -> Control:
+	var hit: Label = UiKit.label("0", 26, UiKit.TEXT if not dark else UiKit.FAINT, "mono")
+	hit.ready.connect(func() -> void: UiKit.count(hit, 0.0, float(r["damage"]), func(v: float) -> String: return str(roundi(v)), 0.7, 0.5))
+	var kills: String = "1 kill" if int(r["kills"]) == 1 else "%d kills" % int(r["kills"])
+	var words: VBoxContainer = UiKit.col([UiKit.fit(r["name"], 18, UiKit.TEXT, "title"), UiKit.row([hit, UiKit.fit("dmg", 13, UiKit.FAINT)], 4), UiKit.fit(kills, 14, UiKit.SOFT)], -6)
+	var plate: Control = HeroPlate.of(h.visual, h.star_rank, h, Vector2(64, 96), words, dark) if h != null else words
+	plate.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	return UiKit.col([plate, below], 5)
+
+
+func _lost(d: Dictionary) -> Control:
+	var words: VBoxContainer = UiKit.col([UiKit.fit(d["name"], 18, UiKit.FAINT, "title"), UiKit.fit("Dead", 24, UiKit.RED, "title")], -5)
+	var plate: HeroPlate = HeroPlate.of(d["visual"], int(d.get("star", 1)), null, Vector2(64, 96), words, true)
+	plate.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	return UiKit.col([plate, _line("skull", str(d["killer"]), UiKit.RED)], 5)
+
+
+static func _line(sign: String, text: String, color: Color) -> Control:
+	return UiKit.row([UiKit.glyph(sign, 14, color), UiKit.fit(text, 14, color)], 5)
 
 
 func _haul() -> Control:
-	var c: VBoxContainer = UiKit.col([UiKit.label("Brought back", 16, UiKit.SOFT, "strong")], 6)
+	var c: VBoxContainer = UiKit.col([UiKit.section("Brought back")], 5)
 	var g: Dictionary = report["gains"]
-	for p: Array in [["gold", "Gold"], ["gems", "Gems"], ["stones", "Attribute Stones"], ["scrap", "Scrap"], ["rations", "Rations"]]:
+	for p: Array in [["gold", "Gold", "gold"], ["gems", "Gems", "gem"], ["stones", "Stones", "stone"], ["scrap", "Scrap", "scrap"], ["rations", "Rations", "ration"]]:
 		if int(g.get(p[0], 0)) > 0:
-			c.add_child(UiKit.row([UiKit.icon({"gold": "gold", "gems": "gem", "stones": "stone", "scrap": "scrap", "rations": "ration"}[p[0]], 18), UiKit.label(p[1], 15, UiKit.SOFT), UiKit.spacer(), UiKit.label("+%s" % UiKit.commas(int(g[p[0]])), 15, UiKit.TEXT, "mono")]))
+			c.add_child(_gain(UiKit.icon(p[2], 18), p[1], int(g[p[0]])))
 	for w: Dictionary in report["relics"]:
 		c.add_child(UiKit.para("%s's %s" % [str(w["owner"]).get_slice(" ", 0), w["name"]], 15, UiKit.GOLD))
 	if int(report.get("renown", 0)) > 0:
-		var place: Dictionary = {}
+		c.add_child(_gain(UiKit.glyph("rank", 18, UiKit.GOLD), "Renown", int(report["renown"])))
 		for r: Dictionary in GameState.session.rankings():
 			if r["you"]:
-				place = r
-		c.add_child(UiKit.row([UiKit.icon("crown", 18), UiKit.label("Renown", 15, UiKit.SOFT), UiKit.spacer(), UiKit.label("+%d" % int(report["renown"]), 15, UiKit.TEXT, "mono")]))
-		if not place.is_empty():
-			c.add_child(UiKit.para("Rank %d of all Masters" % int(place["rank"]), 13, UiKit.FAINT))
+				c.add_child(UiKit.label("Rank %d of all Masters" % int(r["rank"]), 14, UiKit.FAINT))
 	if g.is_empty() and report["relics"].is_empty():
 		c.add_child(UiKit.para("Nothing.", 15, UiKit.FAINT))
-	return UiKit.card(c, UiKit.SLATE)
+	return c
+
+
+static func _gain(picture: Control, name_of: String, n: int) -> Control:
+	var l: Label = UiKit.label("", 19, UiKit.TEXT, "mono")
+	l.ready.connect(func() -> void: UiKit.count(l, 0.0, float(n), func(v: float) -> String: return "+" + UiKit.commas(roundi(v)), 0.7, 0.6))
+	return UiKit.row([picture, UiKit.label(name_of, 15, UiKit.SOFT), UiKit.spacer(), l], 8)

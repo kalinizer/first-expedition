@@ -8,6 +8,7 @@ func title() -> String:
 
 func run() -> void:
 	Sound.muted = true
+	UiKit.motion = false            # layouts are measured at rest
 	_new_sources()
 	_tour()
 	for at: Vector2i in SIZES:
