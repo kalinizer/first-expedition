@@ -118,7 +118,7 @@ func _formations() -> void:
 		var from: float = t.hp
 		sim._hurt(t, 50.0, by, true)
 		hurt[f] = from - t.hp
-	near(hurt["line"] / hurt["loose"], 0.88, "a line takes 12% less", 0.001)
+	near(hurt["line"] / hurt["loose"], 0.82, "a line takes 18% less", 0.001)
 	var dealt: Dictionary = {}
 	for f: String in ["loose", "wedge"]:
 		var sim: CombatSimulator = planned(154, 1, shape(f)).raid

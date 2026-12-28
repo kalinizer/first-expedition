@@ -21,5 +21,10 @@ static func word(key: String) -> String:
 	return str(table("names").get(key, key))
 
 
+## "a sword", "an axe".
+static func a_or_an(noun: String) -> String:
+	return ("an " if noun.left(1).to_lower() in ["a", "e", "i", "o", "u"] else "a ") + noun
+
+
 static func economy(key: String) -> float:
 	return float(table("facilities")["economy"][key])

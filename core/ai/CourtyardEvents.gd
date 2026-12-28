@@ -4,6 +4,11 @@ class_name CourtyardEvents extends RefCounted
 
 const FIRST_DAY: int = 3
 const CHANCE: float = 0.38
+## Days before the same thing can happen again at all, and to the same person.
+const REST: Dictionary = {"mutiny": 3, "desertion": 2, "brawl": 2, "bullying": 5, "night_duel": 3, "engraving_stirs": 4, "breakthrough": 5,
+	"fairy_alert": 4, "rival_letter": 9, "nightmare": 6, "bench": 8, "homesick": 9}
+const REST_PERSON: int = 7
+const URGENT: Array[String] = ["mutiny", "desertion", "brawl"]
 
 
 ## {} or {id, subject, friend, values}. Reads the session, changes nothing.
@@ -12,15 +17,18 @@ static func roll(s: GameSession, day: int) -> Dictionary:
 		return {}
 	var rng: DeterministicStream = DeterministicStream.derive(s.root, "EVENT", day)
 	var fits: Array[Dictionary] = []
-	for id: String in ["mutiny", "desertion", "brawl", "bullying", "night_duel", "engraving_stirs", "breakthrough", "fairy_alert"]:
+	for id: String in ["mutiny", "desertion", "brawl", "bullying", "night_duel", "engraving_stirs", "breakthrough", "fairy_alert",
+			"rival_letter", "nightmare", "bench", "homesick"]:
+		if s.days_since(id) < int(REST[id]):
+			continue
 		var e: Dictionary = _find(id, s, rng)
-		if not e.is_empty():
+		if not e.is_empty() and (URGENT.has(id) or e["subject"] == "" or s.days_since(id + " " + str(e["subject"])) >= REST_PERSON):
 			e["id"] = id
 			fits.append(e)
 	if fits.is_empty():
 		return {}
 	# Trouble does not wait its turn
-	var urgent: bool = fits[0]["id"] in ["mutiny", "desertion", "brawl"]
+	var urgent: bool = URGENT.has(fits[0]["id"])
 	if not rng.chance(0.75 if urgent else CHANCE):
 		return {}
 	return fits[0] if urgent else rng.pick(fits)
@@ -65,8 +73,9 @@ static func _find(id: String, s: GameSession, rng: DeterministicStream) -> Dicti
 						return _event(a, s.hero(foe))
 		"engraving_stirs":
 			for h: HeroData in people:
-				if h.dormant_engraving != "" and not h.engraving_awake:
-					return _event(h)
+				if h.dormant_engraving != "" and not h.engraving_awake and s.days_since("engraving_stirs " + h.hero_id) >= REST_PERSON:
+					var tries: int = int(h.feats.get("mark_visits", 0))
+					return _event(h, null, {"odds": ["It may wake for good.", "It is closer than last time.", "It is very close."][mini(tries, 2)]})
 		"breakthrough":
 			for h: HeroData in people:
 				if h.station == "yard" and h.stress > 24.0 and h.persistent_injuries.is_empty():
@@ -74,4 +83,22 @@ static func _find(id: String, s: GameSession, rng: DeterministicStream) -> Dicti
 		"fairy_alert":
 			if s.citadel.rations < s.heroes.size() * 3.0:
 				return _event(null, null, {"line": s.home["fairy_lines"]["low_food"]})
+		"rival_letter":
+			if s.citadel.rations >= s.heroes.size() * 3.0 + 8.0:
+				var others: Array = s.rankings().filter(func(row: Dictionary) -> bool: return not row["you"])
+				var from: Dictionary = rng.pick(others)
+				return _event(null, null, {"rival": from["name"], "rank": from["rank"]})
+		"nightmare":
+			for h: HeroData in people:
+				if h.sanity < 70.0 or h.stress > 55.0:
+					return _event(h)
+		"bench":
+			for h: HeroData in people:
+				for other: String in s.bonds.bonded_partners(h.hero_id):
+					if s.hero(other) != null and h.loyalty > 45.0 and s.hero(other).loyalty > 45.0:
+						return _event(h, s.hero(other))
+		"homesick":
+			for h: HeroData in people:
+				if h.origin_memory >= 0.3:
+					return _event(h, null, {"world": s.world_of(h).world_name})
 	return {}

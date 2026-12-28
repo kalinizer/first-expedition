@@ -1,31 +1,36 @@
 {
-  "_note": "After every expedition, the first event whose condition holds is put to the Master. Events marked dawn come from CourtyardEvents.gd instead. Effects apply to 'subject', 'friend' or 'all'.",
+  "_note": "After every expedition, the first event whose condition holds is put to the Master. Events marked dawn come from CourtyardEvents.gd instead. Effects apply to 'subject', 'friend' or 'all'. more holds other ways to say text, used in turn when the event comes back.",
   "events": [
     {"id": "relic", "when": "relic", "title": "What the squad carried back",
      "text": "{friend} puts the {weapon} on the table. It was {subject}'s. Nobody sits down.",
+     "more": ["{friend} carried two weapons home. One of them is {subject}'s {weapon}.", "The {weapon} is still wet from the road. {friend} has cleaned it anyway. {subject} always did."],
      "choices": [
        {"id": "enshrine", "label": "Enshrine it", "hint": "Grief drops 5% for everyone, for good", "effects": {"enshrine": true, "all": {"loyalty": 3, "stress": -4}}},
        {"id": "inherit",  "label": "Give it to {friend}", "hint": "A better weapon and a promise. No relief for the rest", "effects": {"inherit": true, "friend": {"loyalty": 6, "composure": 3}, "all": {"stress": 2}}},
        {"id": "melt",     "label": "Melt it down", "hint": "+5 scrap. They will remember", "effects": {"scrap": 5, "all": {"loyalty": -7, "stress": 6}}}]},
     {"id": "wipe", "when": "wipe", "title": "Nobody came back",
      "text": "The portal closed on an empty square. The ones who stayed behind have been standing there since.",
+     "more": ["{fairy} had set the table for all of them. She is putting the plates back one at a time.", "The portal stayed open for its full four seconds. Nobody used them."],
      "choices": [
        {"id": "speak", "label": "Tell them the truth", "hint": "Loyalty up, stress up", "effects": {"all": {"loyalty": 6, "stress": 6}}},
        {"id": "work",  "label": "Send them back to work", "hint": "Stress down, loyalty down", "effects": {"all": {"stress": -6, "loyalty": -8}}}]},
     {"id": "refusal", "when": "refusal", "title": "An order was refused",
      "text": "{subject} would not go where you pointed. {reason} The others saw.",
+     "more": ["You drew the line. {subject} looked at it and stayed where they were. {reason}", "Everyone else moved. {subject} did not. {reason}"],
      "choices": [
        {"id": "ask",     "label": "Ask why", "hint": "They trust you more. Others learn that refusing is allowed", "effects": {"subject": {"loyalty": 9, "stress": -6}, "all": {"composure": -1}}},
        {"id": "punish",  "label": "Cut their rations", "hint": "Others obey more. This one will not forget", "effects": {"subject": {"loyalty": -14, "stress": 10}, "all": {"loyalty": 2, "stress": 4}}},
        {"id": "ignore",  "label": "Say nothing", "hint": "Nothing changes", "effects": {}}]},
     {"id": "injury", "when": "injury", "title": "The cots are full",
      "text": "{subject} came back with a {injury}. {fairy} has priced the tonic already.",
+     "more": ["{subject} walked in without help and then sat down very suddenly. A {injury}, says {fairy}.", "{subject} says it is nothing. It is a {injury}."],
      "choices": [
        {"id": "tonic", "label": "Buy the tonic (180 gold)", "hint": "Heals 24 hours sooner, loyalty up", "gold": 180, "effects": {"tonic": true, "subject": {"loyalty": 7}}},
        {"id": "rest",  "label": "Let it heal", "hint": "Free. They go to the cots", "effects": {"infirmary": true, "subject": {"loyalty": 2}}},
        {"id": "work",  "label": "Back to work", "hint": "+200 gold. The injury lasts longer", "effects": {"gold": 200, "worsen": true, "subject": {"loyalty": -10, "stress": 8}}}]},
     {"id": "clean", "when": "clean", "title": "Everyone came back",
      "text": "All of them. {fairy} counts twice to be sure. The squad is waiting to hear what happens now.",
+     "more": ["Same number out, same number in. {fairy} has started a tally on the wall.", "They came back arguing about who did the most. Everybody did the most.", "Nobody is carried in tonight. Somebody is already asking about supper.", "They are muddy, loud and all here."],
      "choices": [
        {"id": "feast", "label": "Open the stores (6 rations)", "hint": "Stress down for all", "rations": 6, "effects": {"rations": -6, "all": {"stress": -14, "loyalty": 3}}},
        {"id": "drill", "label": "Straight to drills", "hint": "+40 XP each, stress up", "effects": {"xp_all": 40, "all": {"stress": 6}}},
@@ -54,8 +59,9 @@
        {"id": "finish", "label": "Let them finish it", "hint": "The feud ends. Someone may get hurt", "effects": {"duel": true}},
        {"id": "stop", "label": "Send them to bed", "hint": "Nobody is hurt, and nothing is settled", "effects": {"subject": {"stress": 7}, "friend": {"stress": 7}}}]},
     {"id": "engraving_stirs", "when": "dawn", "title": "Something under the skin", "text": "{subject} woke up with a mark on one hand that was not there yesterday. It fades when anyone looks straight at it.",
+     "more": ["{subject}'s mark is back, and it has grown past the wrist.", "The candle by {subject}'s bed lit itself. {subject} is looking at their hand."],
      "choices": [
-       {"id": "push", "label": "Tell them to chase it", "hint": "It may wake for good. It will hurt either way", "effects": {"attune": 0.35, "subject": {"stress": 20}}},
+       {"id": "push", "label": "Tell them to chase it", "hint": "{odds} It will hurt either way", "effects": {"attune": 0.35, "subject": {"stress": 20}}},
        {"id": "rest", "label": "Tell them to rest", "hint": "Stress down. The mark goes back to sleep", "effects": {"subject": {"stress": -10, "loyalty": 2}}}]},
     {"id": "breakthrough", "when": "dawn", "title": "Still at it at dawn", "text": "{subject} has been in the yard all night, doing one movement over and over. It is starting to look right.",
      "choices": [
@@ -65,6 +71,26 @@
      "choices": [
        {"id": "buy", "label": "Buy the lot (300 gold)", "hint": "+16 rations", "gold": 300, "effects": {"rations": 16}},
        {"id": "barter", "label": "Offer scrap", "hint": "3 scrap for 9 rations", "scrap": 3, "effects": {"rations": 9}},
-       {"id": "wave_off", "label": "Wave the cart on", "hint": "The cooks will have to manage", "effects": {"all": {"stress": 3}}}]}
+       {"id": "wave_off", "label": "Wave the cart on", "hint": "The cooks will have to manage", "effects": {"all": {"stress": 3}}}]},
+    {"id": "rival_letter", "when": "dawn", "title": "A letter from {rival}", "text": "{rival} is number {rank} on the board and short of food. The letter calls it a business matter. The handwriting does not.",
+     "choices": [
+       {"id": "send", "label": "Send 8 rations", "hint": "+35 renown. They will tell people", "rations": 8, "effects": {"rations": -8, "renown": 35}},
+       {"id": "sell", "label": "Sell them 8 rations", "hint": "+320 gold", "rations": 8, "effects": {"rations": -8, "gold": 320}},
+       {"id": "ignore", "label": "Leave it unanswered", "hint": "Nothing changes", "effects": {}}]},
+    {"id": "nightmare", "when": "dawn", "title": "Shouting in the night", "text": "{subject} woke half the building. They say they do not remember what it was about. {fairy} says it was a name.",
+     "choices": [
+       {"id": "sit", "label": "Sit with them until it is light", "hint": "They trust you more. The rest notice you are tired", "effects": {"subject": {"loyalty": 8, "stress": -14}, "all": {"composure": -1}}},
+       {"id": "draught", "label": "Send for a sleeping draught (120 gold)", "hint": "Stress down a lot", "gold": 120, "effects": {"subject": {"stress": -26}}},
+       {"id": "leave", "label": "Leave them to it", "hint": "Stress up for everyone, theirs most", "effects": {"all": {"stress": 2}, "subject": {"stress": 6}}}]},
+    {"id": "bench", "when": "dawn", "title": "Somebody has mended the bench", "text": "{subject} and {friend} did it before sunrise, with wood from somewhere. They are standing next to it, not saying anything.",
+     "choices": [
+       {"id": "morning_off", "label": "Give them the morning off", "hint": "Both rest, and like you for it", "effects": {"subject": {"loyalty": 6, "stress": -8, "fatigue": -25}, "friend": {"loyalty": 6, "stress": -8, "fatigue": -25}}},
+       {"id": "another", "label": "Ask for a longer one (2 scrap)", "hint": "Everyone gets somewhere to sit. Stress down for all", "scrap": 2, "effects": {"all": {"stress": -6}, "subject": {"fatigue": 15}, "friend": {"fatigue": 15}}},
+       {"id": "nod", "label": "Nod and walk on", "hint": "Composure up a little for both", "effects": {"subject": {"composure": 2}, "friend": {"composure": 2}}}]},
+    {"id": "homesick", "when": "dawn", "title": "A question about home", "text": "{subject} remembers more of {world} every week. This morning they ask you, quite politely, whether it is still there.",
+     "choices": [
+       {"id": "truth", "label": "Tell them what the client says", "hint": "They will trust your word. It will weigh on them", "effects": {"subject": {"loyalty": 12, "sanity": -4, "stress": 10}}},
+       {"id": "unknown", "label": "Say you do not know", "hint": "Loyalty up a little", "effects": {"subject": {"loyalty": 3}}},
+       {"id": "work", "label": "Say there is work to do", "hint": "Composure up, loyalty down", "effects": {"subject": {"composure": 4, "loyalty": -7}}}]}
   ]
 }

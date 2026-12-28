@@ -14,7 +14,7 @@ const LANES: Array[float] = [0.0, 1.7, -1.7, 3.4, -3.4, 5.1, -5.1]
 const ROOM_X: float = 1.05
 const ROOM_Z: float = 1.55
 const AMBUSH_TIME: float = 5.0            # how long the bonus of a sprung ambush lasts
-const AMBUSH_POWER: float = 1.4
+const AMBUSH_POWER: float = 1.4          # only while somebody else has the enemy's attention
 const AMBUSH_PATIENCE: float = 25.0
 const SCAVENGE_REACH: float = 8.0
 ## Each second inside: share of full health lost, and durability lost.
@@ -24,9 +24,11 @@ const HAZARDS: Dictionary = {"acid": {"hurt": 0.02, "wear": 3.0}, "magma": {"hur
 ## saves people when the boss swings.
 const FORMATIONS: Dictionary = {
 	"loose": {"sidestep": 0.10, "text": "Loose: room to move. More people step out of a big swing by themselves."},
-	"line":  {"taken": 0.88, "text": "Line: 12% less damage for anyone with a friend close by."},
+	"line":  {"taken": 0.82, "text": "Line: 18% less damage for anyone with a friend close by."},
 	"wedge": {"rush": 1.25, "text": "Wedge: 25% more damage in the first seconds of every wave."},
 	"column": {"shots": 0.70, "march": 1.2, "text": "Column: narrow and quick. Arrows and fire do 30% less to it."}}
+const TIRED_POWER: float = 0.18           # what complete exhaustion costs, see HeroData.tired()
+const TIRED_SPEED: float = 0.15
 const RUSH_TIME: float = 7.0
 const SHOULDER: float = 2.8              # how close a friend has to be for the line to hold
 const SLOT_THINK: float = 0.5
@@ -115,7 +117,7 @@ func _formation_place(u: CombatUnit) -> Vector2:
 			var row: int = seat
 			for o: CombatUnit in units:
 				row += int(not melee and o.team == 0 and o.style == "melee")
-			return Vector2(1.6 if melee else 0.2, [0.0, 1.6, -1.6, 3.2, -3.2][mini(row, 4)])
+			return Vector2(1.6 if melee else -0.6, [0.0, 1.6, -1.6, 3.2, -3.2][mini(row, 4)])
 		"wedge":       # the first fighter at the tip
 			return Vector2([2.6, 1.3, 1.3, 0.0, 0.0][seat], [0.0, 1.5, -1.5, 3.0, -3.0][seat]) if melee else Vector2(-1.2, [0.0, 1.7, -1.7, 3.4, -3.4][seat])
 		"column":      # narrow, for gaps
@@ -141,13 +143,13 @@ func _refresh(u: CombatUnit) -> void:
 		u.power = (float(w["atk"]) + float(h.get(w["stat"]))) * float(w.get("power", 0.8))
 		if u.scavenged == "":
 			u.power *= 1.0 + h.effect("bare_power")
-	u.power *= 1.0 + h.effect("power")
+	u.power *= (1.0 + h.effect("power")) * (1.0 - TIRED_POWER * h.tired())
 	if u.style == "magic" and bought.has("torch_mastery"):
 		u.power *= 1.0 + float(shop_rows()["torch_mastery"]["fire_power"])
 	var shield: bool = bool(w.get("shield", false))
 	u.armor = h.star_rank * 1.2 + (1.5 if shield else 0.0)
 	u.interval = float(w["interval"]) / (1.0 + h.dexterity * 0.010)
-	u.speed = (2.7 + h.dexterity * 0.02) * (1.0 + h.effect("speed") + (float(shop_rows()["basic_riding"]["speed"]) if bought.has("basic_riding") else 0.0))
+	u.speed = (2.7 + h.dexterity * 0.02) * (1.0 + h.effect("speed") + (float(shop_rows()["basic_riding"]["speed"]) if bought.has("basic_riding") else 0.0)) * (1.0 - TIRED_SPEED * h.tired())
 	u.crit = 0.04 + h.dexterity * 0.004 + h.effect("crit")
 	u.dodge = 0.02 + h.dexterity * 0.004 + h.skill_level("combat_instinct") * 0.008 + h.effect("dodge") + (0.05 if h.has_trait("Cautious") else 0.0)
 	u.block = 0.20 + h.skill_level("basic_shield") * 0.015 if shield else 0.0
@@ -742,13 +744,15 @@ func _follow_plan(u: CombatUnit, foes: Array[CombatUnit], dt: float) -> bool:
 		friend_fights = friend_fights or (not a.hidden and a.hp < a.max_hp and a.pos.distance_to(u.pos) < 6.0)
 	if gap < maxf(3.2, u.reach * 0.7) or friend_fights and gap < 9.0 or u.waited > AMBUSH_PATIENCE or u.hp < u.max_hp * 0.9:
 		var uids: Array[int] = []
+		# Without anyone in plain sight the enemy comes in looking for them, and nobody is surprised
+		var bait: bool = living(0).any(func(a: CombatUnit) -> bool: return not a.hidden)
 		for a: CombatUnit in living(0):
 			if a == u or a.hidden and _group_of(a) == g:
 				a.hidden = false
 				a.path_i = -1
-				a.ambush = AMBUSH_TIME if gap < 9.0 else 0.0
+				a.ambush = AMBUSH_TIME if gap < 9.0 and bait else 0.0
 				uids.append(a.uid)
-		if gap < 9.0:
+		if gap < 9.0 and bait:
 			events.append({"t": "ambush_sprung", "uids": uids})
 			timeline.append({"at": time, "kind": "ambush_sprung", "name": u.label, "hero": u.hero.hero_id, "count": uids.size()})
 			for m: CombatUnit in foes:
@@ -832,7 +836,7 @@ func _choose_for_hero(u: CombatUnit, foes: Array[CombatUnit]) -> CombatUnit:
 			"weakest":
 				s += m.hp / m.max_hp * 5.0
 			"boss":
-				s -= 6.0 if m.boss else 0.0
+				s -= 4.0 if m.boss else 0.0
 			"guard":
 				s -= 4.0 if victim != null and victim.team == 0 and victim != u else 0.0
 				s += (m.pos.distance_to(leader_at) * 0.4)

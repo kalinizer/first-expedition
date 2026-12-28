@@ -31,6 +31,9 @@ func run() -> void:
 	_practice()
 	_rivals_and_home()
 	_mornings()
+	_not_again()
+	_the_board()
+	_weary()
 	_saves()
 	finished = true
 
@@ -355,13 +358,89 @@ func _mornings() -> void:
 					break
 			twice = twice or (not s.decision.is_empty() and s.decision["id"] == held)
 	check(solved and not twice, "every morning can be answered, and reads as a sentence")
-	for id: String in ["mutiny", "desertion", "brawl", "bullying", "night_duel", "engraving_stirs", "breakthrough", "fairy_alert"]:
+	for id: String in ["mutiny", "desertion", "brawl", "bullying", "night_duel", "engraving_stirs", "breakthrough", "fairy_alert", "rival_letter", "bench", "nightmare", "homesick"]:
 		check(seen.has(id), "it happens: %s" % id)
 	var w: GameSession = rich(5)
 	w.decision = {"id": "clean", "subject": "", "friend": "", "values": {}, "title": "", "text": ""}
 	for i: int in 24 * 6:
 		w.advance_hour()
 	same(w.decision["id"], "clean", "a morning never talks over a choice that is waiting")
+
+
+func _not_again() -> void:
+	var s: GameSession = rich(301, 7)
+	var days: Dictionary = {}
+	var close: Array[String] = []
+	var texts: Dictionary = {}
+	for i: int in 60:
+		s.citadel.rations = 200.0
+		s.citadel.gold = 20000
+		for h: HeroData in s.heroes:
+			h.loyalty = maxf(h.loyalty, 50.0)
+		s.wait_until_dawn()
+		if s.decision.is_empty():
+			continue
+		var id: String = s.decision["id"]
+		if days.has(id) and s.clock.day() - int(days[id]) < int(CourtyardEvents.REST[id]):
+			close.append(id)
+		days[id] = s.clock.day()
+		texts.get_or_add(id, {})[s.decision["text"]] = true
+		for c: Dictionary in s.decision_choices():
+			if s.choice_problem(c) == "" and s.resolve_decision(c["id"])["ok"]:
+				break
+	check(close.is_empty() and days.size() >= 4, "no morning repeats itself within days", str(close) + str(days))
+	s.told["clean"] = {"day": 1, "times": 0}
+	var clean: Dictionary = Tables.table("events")["events"].filter(func(e: Dictionary) -> bool: return e["id"] == "clean")[0]
+	var first: String = s._words_for(clean)
+	s._note_event({"id": "clean", "subject": ""})
+	check(first == clean["text"] and s._words_for(clean) != first, "and the next time it is said another way")
+	for e: Dictionary in Tables.table("events")["events"]:
+		for way: String in e.get("more", []):
+			var holes: bool = true
+			for hole: String in ["{subject}", "{friend}", "{weapon}", "{injury}", "{reason}"]:
+				holes = holes and (not way.contains(hole) or str(e["text"]).contains(hole))
+			check(holes, "%s: another way of saying it needs nothing new" % e["id"])
+	check(GameSession.from_dict(s.to_dict()).told == s.told, "a save remembers what has been told")
+
+
+func _the_board() -> void:
+	var s: GameSession = account(311)
+	calm(s)
+	while s.clock.day() < 7:
+		s.decision = {}
+		s.wait_until_dawn()
+	s.decision = {}
+	s.renown = 700
+	var gems: int = s.citadel.gems
+	s.wait_until_dawn()
+	same(s.citadel.gems - gems, RivalMasters.prize(s.my_rank()), "every seventh dawn a place on the board pays Gems")
+	check(RivalMasters.prize(25) > 0 and RivalMasters.prize(1) == 300, "the last place pays a little, the first 300")
+	check(s.notes.any(func(n: Dictionary) -> bool: return (n["text"] as String).begins_with("The week's board")), "and the log says so")
+	var r: int = s.renown
+	s.decision = {}
+	s.citadel.gold = 5000
+	s.upgrade_facility("workshop")
+	check(s.renown > r, "building something makes a name for you")
+
+
+func _weary() -> void:
+	var s: GameSession = raid(321)
+	var u: CombatUnit = s.raid.unit(0)
+	u.hero.fatigue = 50.0
+	s.raid._refresh(u)
+	var power: float = u.power
+	var speed: float = u.speed
+	u.hero.fatigue = 100.0
+	s.raid._refresh(u)
+	near(u.power / power, 0.82, "someone worn out hits 18% softer")
+	near(u.speed / speed, 0.85, "and walks 15% slower")
+	var t: GameSession = rich(322)
+	t.ruins["bloodline_altar"] = {"state": RuinEngine.OPEN, "labour": 99.0, "uses": 0, "rested_until": 0}
+	var h: HeroData = t.heroes[0]
+	h.dormant_engraving = ""
+	same(t.use_ruin("bloodline_altar", h.hero_id)["result"], "nothing", "the altar has nothing for them")
+	t.clock.hours += 48
+	check(not t.use_ruin("bloodline_altar", h.hero_id)["ok"], "and does not take their time twice")
 
 
 func _saves() -> void:

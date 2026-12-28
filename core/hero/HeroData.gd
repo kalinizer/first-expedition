@@ -208,6 +208,11 @@ func effect(key: String) -> float:
 	return total
 
 
+## 0 to 1. Above 60 fatigue the arms get heavy: at 100 they hit 18% softer and walk 15% slower.
+func tired() -> float:
+	return clampf((fatigue - 60.0) / 40.0, 0.0, 1.0)
+
+
 func max_hp() -> float:
 	return (48.0 + stamina * 6.5 + level * 4.0) * (1.0 + effect("max_hp"))
 
