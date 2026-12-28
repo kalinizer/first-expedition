@@ -17,6 +17,14 @@ uniform float tile_rock = 24.0;
 uniform vec3 sky : source_color = vec3(0.5, 0.6, 0.7);
 uniform vec3 deep : source_color = vec3(0.10, 0.16, 0.22);
 uniform float flicker = 1.0;
+// The average colour of each tile. Inside the field the drawn detail is mixed toward it, so that grit and pebbles
+// do not compete with faces; outside, where nobody stands, the ground keeps all of it.
+uniform vec3 mean_earth : source_color = vec3(0.3);
+uniform vec3 mean_path : source_color = vec3(0.3);
+uniform vec3 mean_grass : source_color = vec3(0.3);
+uniform vec3 mean_wet : source_color = vec3(0.3);
+uniform vec2 field = vec2(28.0, 12.0);
+uniform vec3 focus = vec3(0.0, 0.0, 1000.0);      // x, z of the fight, and how far its light reaches
 
 varying vec3 world;
 varying vec3 face;
@@ -52,10 +60,13 @@ void fragment() {
 	} else {
 		float grass = m.g + fray;
 		float path = m.r + fray * 0.9;
-		c = tile_at(path > 0.5 ? tile_path : tile_earth, px);
+		vec2 beyond = max(-px, px - field);
+		float calm = 0.58 * (1.0 - smoothstep(-0.4, 1.6, max(beyond.x, beyond.y)));
+		vec3 road = mix(mean_path, mean_earth, calm * 0.55);      // two soils closer to each other underfoot
+		c = path > 0.5 ? mix(tile_at(tile_path, px), road, calm) : mix(tile_at(tile_earth, px), mean_earth, calm);
 		c *= path > 0.5 && path < 0.56 ? 0.90 : 1.0;
 		if (grass > 0.5) {
-			c = tile_at(tile_grass, px);
+			c = mix(tile_at(tile_grass, px), mean_grass, calm);
 			// The sod stands a little proud: a dark lip where it ends toward the camera, a light one behind
 			vec4 below = texture(area_map, (px + vec2(0.0, 0.09) - area.xy) / area.zw);
 			vec4 nb = texture(noise, (px + vec2(0.0, 0.08)) * 25.0 / 128.0);
@@ -64,22 +75,26 @@ void fragment() {
 		}
 		float wet = m.b + fray * 0.34;
 		if (wet > 0.42) {
-			c = tile_at(tile_wet, px) * (wet < 0.47 ? 0.80 : 1.0);
+			c = mix(mix(tile_at(tile_wet, px), mean_wet, calm), mean_earth, 0.45) * 0.62 * (wet < 0.47 ? 0.80 : 1.0);
 			rough = 0.75;
 			spec = 0.15;
 			if (wet > 0.70) {
 				float wave = texture(noise, px * 0.10 + vec2(TIME * 0.012, TIME * 0.007)).r - texture(noise, px * 0.13 - vec2(TIME * 0.009, 0.0)).r;
-				float glint = step(0.24, wave);
-				c = mix(deep, sky, 0.06 + 0.16 * n.a) * (wet < 0.745 ? 0.62 : 1.0) + sky * glint * 0.30;
-				rough = 0.40;
-				spec = 0.5;
-				NORMAL = normalize(NORMAL + (VIEW_MATRIX * vec4(wave * 0.35, 0.0, (n.g - 0.5) * 0.12, 0.0)).xyz);
+				// Two flat tones and a few thin lines of sky, the way still water is painted
+				float glint = step(0.20, wave) - step(0.245, wave);
+				c = mix(deep, sky, wet > 0.92 ? 0.15 : 0.08) * (wet < 0.745 ? 0.55 : 1.0) + sky * glint * 0.38;
+				rough = 0.55;
+				spec = 0.25;
+				NORMAL = normalize(NORMAL + (VIEW_MATRIX * vec4(wave * 0.10, 0.0, 0.0, 0.0)).xyz);
 			}
 		}
 		// Loose dark and light specks, larger than one texture repeat
-		c *= 0.93 + 0.14 * step(0.55, texture(noise, px * 0.045).a);
+		c *= 0.95 + 0.10 * step(0.55, texture(noise, px * 0.045).a) * (1.0 - calm);
 	}
-	ALBEDO = c * m.a * 1.15;
+	// Shade beyond the fight, leaning to blue
+	float away = smoothstep(0.75, 1.75, length((px - focus.xy) * vec2(0.62, 1.0)) / focus.z);
+	c *= mix(vec3(1.0), vec3(0.58, 0.62, 0.78), away);
+	ALBEDO = c * m.a * 1.08;
 	ROUGHNESS = rough;
 	SPECULAR = spec;
 	EMISSION = c * texture(light_map, at).rgb * flicker;

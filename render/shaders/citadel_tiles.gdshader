@@ -69,7 +69,7 @@ void fragment() {
 				vec3 to_eye = normalize(eye - cut[i].xyz);
 				vec3 rel = world - cut[i].xyz;
 				float along = dot(rel, to_eye);
-				if (along > 0.4 && length(rel - to_eye * along) < 1.25 && dither > 0.22) {
+				if (along > 0.4 && length(rel - to_eye * along) < 0.95 + 0.30 * dither) {
 					discard;
 				}
 			}

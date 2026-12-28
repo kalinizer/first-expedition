@@ -75,6 +75,24 @@ func set_flicker(v: float) -> void:
 		m.set_shader_parameter("flicker", v)
 
 
+## Where the fight is. The ground beyond it falls into shade, so the eye stays with the people.
+func set_focus(at: Vector3, distance: float) -> void:
+	_materials[0].set_shader_parameter("focus", Vector3(at.x, at.z, distance * 0.36))
+
+
+## The average colour of a tile, for calming the ground under the fighters.
+func _mean(tile: String) -> Color:
+	var img: Image = _tiles.get_image()
+	if img.is_compressed():
+		img.decompress()
+	var id: int = BlockKit.tile_id(tile)
+	var sum: Color = Color(0, 0, 0)
+	for y: int in range(0, 32, 2):
+		for x: int in range(0, 32, 2):
+			sum += img.get_pixel(id % 8 * 32 + x, floori(id / 8.0) * 32 + y).srgb_to_linear()
+	return Color(sum.r / 256.0, sum.g / 256.0, sum.b / 256.0).linear_to_srgb()
+
+
 ## A material for things added during the fight, so barricades and crates share the light of the place.
 func prop_material() -> ShaderMaterial:
 	return _materials[1]
@@ -212,9 +230,13 @@ func _ground() -> MeshInstance3D:
 	m.set_shader_parameter("noise", load("res://assets/noise.png"))
 	for part: String in ["earth", "path", "grass", "wet", "rock"]:
 		m.set_shader_parameter("tile_" + part, float(BlockKit.tile_id(_t(part))))
+	for part: String in ["earth", "path", "grass", "wet"]:
+		m.set_shader_parameter("mean_" + part, _mean(_t(part)))
+	m.set_shader_parameter("field", Vector2(_w, _d))
 	m.set_shader_parameter("sky", light["sky"])
 	m.set_shader_parameter("deep", Color("1d3644").lerp((light["sky"] as Color).darkened(0.75), 0.4))
 	var node: MeshInstance3D = MeshInstance3D.new()
+	st.index()
 	node.mesh = st.commit()
 	node.material_override = m
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -274,6 +296,7 @@ func _lights(host: Node3D) -> void:
 	sun.directional_shadow_max_distance = 52.0
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	host.add_child(sun)
+	Quality.follow(sun, "sun")
 	var fall: Vector3 = -sun.basis.z
 	shadow_lean = (Vector2(fall.x, fall.z) / maxf(0.35, -fall.y)).limit_length(1.05)
 	# The sun stands behind the scene for the sake of long shadows. People are lit from the front of the same
@@ -284,9 +307,18 @@ func _lights(host: Node3D) -> void:
 	key.light_energy = 0.55 + 0.42 * float(light["sun_energy"])
 	key.light_cull_mask = 2
 	host.add_child(key)
+	# The cool half of a warm and cool split: a thin blue edge from behind, on the side the sun is not
+	var back: DirectionalLight3D = DirectionalLight3D.new()
+	back.rotation_degrees = Vector3(-24, 180.0 - 52.0 * signf(sin(deg_to_rad(float(tilt[1])))), 0)
+	back.light_color = Color("8fb8ff")
+	back.light_energy = 0.55
+	back.light_cull_mask = 2
+	host.add_child(back)
+	Quality.follow(back, "rim")
 	# People need real lights. The mobile renderer gives one mesh eight, so the nearest six fires get one
 	var near: Array[Dictionary] = fires.duplicate()
 	near.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return _to_field(a["at"]) < _to_field(b["at"]))
+	var rank: int = 0
 	for f: Dictionary in near.slice(0, 5):
 		var l: OmniLight3D = OmniLight3D.new()
 		l.position = (f["at"] as Vector3) + Vector3(0, 0.9, 0.7)
@@ -295,6 +327,8 @@ func _lights(host: Node3D) -> void:
 		l.light_energy = 1.5
 		l.light_cull_mask = 2
 		host.add_child(l)
+		Quality.follow(l, "lamp", rank)
+		rank += 1
 	env = Environment.new()
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = light["haze"]
@@ -314,11 +348,13 @@ func _lights(host: Node3D) -> void:
 	env.glow_hdr_threshold = 1.05
 	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE
 	env.adjustment_enabled = true
-	env.adjustment_saturation = float(light["saturation"])
+	env.adjustment_saturation = float(light["saturation"]) * 1.08
 	env.adjustment_contrast = 1.06
 	var we: WorldEnvironment = WorldEnvironment.new()
 	we.environment = env
 	host.add_child(we)
+	Quality.follow(we, "sky")
+	Quality.apply()
 
 
 func _to_field(p: Vector3) -> float:
@@ -349,6 +385,7 @@ func _mist() -> MeshInstance3D:
 	node.mesh = st.commit()
 	node.material_override = m
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	Quality.follow(node, "mist")
 	return node
 
 

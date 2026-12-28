@@ -152,10 +152,10 @@ static func _barracks(k: CitadelKit, level: int) -> void:
 			k.box(b + Vector3(0, 0.16, -0.7), Vector3(0.66, 0.1, 0.32), "linen")
 
 
-## Where bed n stands, and where its pillow is. 0 to 7 the floor, 8 to 15 the bunks above, 16 to 19 outside by the wall.
+## Where bed n stands, and where its pillow is. 0 to 7 the floor, 8 to 15 the bunks above, 16 to 19 outside, where there is room.
 static func bed_at(n: int) -> Vector3:
 	if n >= 16:
-		return Vector3(11.6 + (n - 16) * 1.35, LOW, 6.2) if n < 18 else Vector3(-12.9 + (n - 18) * 1.5, LOW, 14.0)
+		return [Vector3(3.3, LOW, 6.3), Vector3(-14.4, LOW, 14.0), Vector3(-12.9, LOW, 14.0), Vector3(-11.4, LOW, 14.0)][mini(n - 16, 3)]
 	var p: Vector3 = at("barracks")
 	var i: int = n % 8
 	return Vector3(p.x - 2.62 + (i % 4) * 1.74, 0.05 + (1.0 if n >= 8 else 0.0), p.z - 2.1 if i < 4 else p.z + 1.45)
