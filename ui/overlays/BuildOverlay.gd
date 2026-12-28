@@ -151,9 +151,28 @@ func _detail(s: GameSession, id: String) -> Control:
 		var now: int = roundi(s.citadel.power(id) * 100.0)
 		act.add_child(UiKit.row([UiKit.label("Work speed", 15, UiKit.FAINT), UiKit.label("%d%%" % now, 17, UiKit.TEXT, "mono"), UiKit.glyph("next", 14, UiKit.MARK), UiKit.label("%d%%" % (now + 25), 17, UiKit.MARK, "mono")], 7))
 	var line: HBoxContainer = UiKit.row([], 8)
+	var choose: Array[String] = s.citadel.spots_for(id)
+	var side: String = s.citadel.side_of(id) if up else CitadelState.side_of_spot(s.ground_for(id))
+	if side != "":
+		c.add_child(UiKit.para(_ground_words(id, side), 15, UiKit.GOLD))
 	var lock: String = s.build_lock(id)
 	if lock != "":
 		c.add_child(UiKit.para(lock, 15, UiKit.GOLD))
+	elif choose.size() == 2 and s.ground_for(id) == "":
+		act.add_child(UiKit.para("Choose its ground. It stays there, and the %s gets the other." % CitadelState.rows()[CitadelState.partner(id)]["name"], 13, UiKit.SOFT))
+		for spot: String in choose:
+			var there: String = CitadelState.side_of_spot(spot)
+			var price: int = s.build_cost(id, spot)
+			var at: Button = UiKit.button("Stairs" if there == "stairs" else "Far side", "main", func() -> void:
+				_say(GameState.upgrade_facility(id, spot))
+				_refresh())
+			at.disabled = s.citadel.gold < price
+			at.custom_minimum_size.y = 44
+			var about: VBoxContainer = UiKit.col([at, UiKit.cost("gold", UiKit.commas(price), s.citadel.gold >= price),
+				UiKit.para(_ground_short(id, there), 13, UiKit.GOLD)], 3)
+			line.add_child(UiKit.grow(about))
+		if s.old_plans().has(id):
+			c.add_child(UiKit.para("The old plans for this were in the rubble. It costs 30% less.", 15, UiKit.GOLD))
 	elif cost >= 0:
 		var buy: Button = UiKit.button("Raise to level %d" % (s.citadel.level(id) + 1) if up else "Build it", "" if up else "main", func() -> void:
 			_say(GameState.upgrade_facility(id))
@@ -163,8 +182,9 @@ func _detail(s: GameSession, id: String) -> Control:
 		var price: HBoxContainer = UiKit.cost("gold", UiKit.commas(cost), s.citadel.gold >= cost)
 		if s.old_plans().has(id):
 			c.add_child(UiKit.para("The old plans for this were in the rubble. It costs 30% less.", 15, UiKit.GOLD))
-		var saved: int = roundi(s.citadel.upgrade_cost(id) * (0.7 if s.old_plans().has(id) else 1.0)) - cost
-		if saved >= 10:
+		var saved: int = roundi(s.citadel.upgrade_cost(id) * (0.7 if s.old_plans().has(id) else 1.0)
+			* (1.0 - float(CitadelState.ground()["stairs_discount"]) if side == "stairs" else 1.0)) - cost
+		if saved >= 10 and s.carpenter() != null:
 			c.add_child(UiKit.para("%s knows wood. That saves %s Gold." % [s.carpenter().given_name(), UiKit.commas(saved)], 15, UiKit.GOLD))
 		act.add_child(UiKit.row([UiKit.label("Costs", 15, UiKit.FAINT), price] + ([UiKit.label("%s short" % UiKit.commas(cost - s.citadel.gold), 15, UiKit.RED)] if s.citadel.gold < cost else []), 7))
 		line.add_child(UiKit.grow(buy))
@@ -175,6 +195,24 @@ func _detail(s: GameSession, id: String) -> Control:
 	act.add_child(line)
 	act.visible = not _hiring              # while someone is being chosen, the list needs the room
 	return UiKit.pad(UiKit.col([UiKit.scroll(c), act], 8), 0, 4, 4, 0)
+
+
+## The one thing position does, said where it stands.
+static func _ground_words(id: String, side: String) -> String:
+	if side == "stairs":
+		return "By the stairs: stone has less far to go, so it is %s to build and raise." % _ground_short(id, side).to_lower()
+	if _ground_short(id, side) == "No effect here":
+		return "Far side: nobody walks past. Nobody works here, so it changes nothing."
+	return "Far side: nobody walks past. Whoever %s here slowly loses stress." % ("sleeps" if id == "quarters" else "works")
+
+
+## The same, under a button.
+static func _ground_short(id: String, side: String) -> String:
+	if side == "stairs":
+		return "%d%% cheaper" % roundi(float(CitadelState.ground()["stairs_discount"]) * 100.0)
+	if int(CitadelState.rows()[id]["slots"]) == 0 and id != "quarters":
+		return "No effect here"
+	return "Calmer to %s in" % ("sleep" if id == "quarters" else "work")
 
 
 func _enter(id: String) -> void:

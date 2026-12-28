@@ -120,8 +120,8 @@ func assign_hero_to_station(id: String, station: String) -> Dictionary:
 	return _done(session.assign_hero_to_station(id, station))
 
 
-func upgrade_facility(station: String) -> Dictionary:
-	return _done(session.upgrade_facility(station))
+func upgrade_facility(station: String, plot: String = "") -> Dictionary:
+	return _done(session.upgrade_facility(station, plot))
 
 
 func forge_weapon(kind: String, heat: float) -> Dictionary:

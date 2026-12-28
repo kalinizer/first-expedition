@@ -163,7 +163,10 @@ func _dress_citadel() -> void:
 	var s: GameSession = GameState.session
 	citadel.show_relics(s.memorial.relics.size())
 	citadel.show_lost(s.memorial.fallen.size())
-	citadel.show_built(s.citadel.levels)
+	var spots: Dictionary = {}
+	for id: String in ThreeTerraceCitadel.GROUND:
+		spots[id] = s.citadel.spot_of(id)
+	citadel.show_built(s.citadel.levels, spots)
 	citadel.show_ruins(s.ruin_sites())
 	if citadel.sky != str(s.home["sky"]):
 		citadel.set_sky(str(s.home["sky"]))

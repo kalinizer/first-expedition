@@ -247,18 +247,24 @@ func assign_hero_to_station(id: String, station: String) -> Dictionary:
 
 # ------------------------------------------------------------------ building, forging, mending
 
-func upgrade_facility(station: String) -> Dictionary:
+## plot is the ground to raise a new building on, from citadel.spots_for(). "" leaves it where it always stood.
+func upgrade_facility(station: String, plot: String = "") -> Dictionary:
 	if busy() != "":
 		return no(busy())
 	if not CitadelState.rows().has(station):
 		return no("There is no such building")
 	if build_lock(station) != "":
 		return no(build_lock(station))
-	var cost: int = build_cost(station)
+	if plot != "" and not citadel.spots_for(station).has(plot):
+		return no("That ground is taken")
+	plot = ground_for(station, plot)
+	var cost: int = build_cost(station, plot)
 	if cost < 0:
 		return no("Nothing more to build here yet")
 	if not citadel.upgrade(station, cost):
 		return no("Needs %d Gold" % cost)
+	if plot != "":
+		citadel.plots[station] = plot
 	var hands: HeroData = carpenter()
 	if hands != null:
 		hands.fatigue = minf(100.0, hands.fatigue + 15.0)
@@ -351,12 +357,22 @@ func old_plans() -> Array[String]:
 	return out
 
 
+## The ground a new building would go on: the one asked for, or, once the neighbour has chosen, the one left over.
+func ground_for(station: String, plot: String = "") -> String:
+	if plot == "" and not citadel.built(station) and citadel.plots.has(CitadelState.partner(station)):
+		return citadel.spots_for(station)[0]
+	return plot
+
+
 ## What building costs today. A good carpenter saves up to a quarter of it. -1 when there is nothing left to buy.
-func build_cost(station: String) -> int:
+func build_cost(station: String, plot: String = "") -> int:
 	var cost: int = citadel.upgrade_cost(station)
+	plot = ground_for(station, plot)
 	var hands: HeroData = carpenter()
 	if cost > 0 and old_plans().has(station):
 		cost = roundi(cost * 0.07) * 10
+	if cost > 0 and (CitadelState.side_of_spot(plot) if plot != "" else citadel.side_of(station)) == "stairs":
+		cost = roundi(cost * (1.0 - float(CitadelState.ground()["stairs_discount"])) / 10.0) * 10      # the stone does not have to be carried far
 	if cost <= 0 or hands == null:
 		return cost
 	return roundi(cost * (1.0 - 0.25 * float(hands.artisan_aptitudes["carpentry"]) / 100.0 * able_to_work(hands)) / 10.0) * 10
@@ -2210,6 +2226,8 @@ func _do_hour(h: HeroData, veteran: bool, rested: bool, rng: DeterministicStream
 		h.add_stress(1.2)
 	if citadel.lobby_panic > 30.0:
 		h.add_stress(0.4)
+	if citadel.side_of("quarters" if h.terrace == 3 and h.activity == "Rest" else h.station) == "far":
+		h.add_stress(-float(CitadelState.ground()["far_calm"]))      # nobody walks past out here
 	var able: float = able_to_work(h)
 	if h.overtime and LobbyUtilityAI.LONG_WORK.has(h.activity):
 		able *= 1.35

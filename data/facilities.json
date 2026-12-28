@@ -15,6 +15,12 @@
     "tactics": {"opens": [{"deaths": 1, "floors": 1}, {"floors": 3}], "name": "Tactical Post", "terrace": 3, "slots": 2, "max_level": 5, "build_cost": 7500, "upgrade_cost": [6000, 7500, 9000, 10500], "text": "Draw the plan before the door opens, and practise it against a floor that cannot kill anyone."},
     "gifts": {"opens": [{"deaths": 1}, {"floors": 3}], "name": "Gifting Pavilion", "terrace": 3, "slots": 0, "max_level": 3, "build_cost": 5000, "upgrade_cost": [5000, 7500], "text": "The full gift catalogue. Small gifts can be bought without it."}
   },
+  "plots": {
+    "_note": "Buildings bought on the same ward can trade ground. In each pair the first name is the ground nearer the stairs. Building there is cheaper; on the far ground people are left in peace.",
+    "pairs": [["altar", "workshop"], ["arena", "quarters"], ["gifts", "tactics"]],
+    "stairs_discount": 0.15,
+    "far_calm": 0.25
+  },
   "terraces": {
     "_note": "Beds by terrace. The keep has 5 beds for each level of the Vanguard Quarters. rest multiplies recovery, loyalty is per day, upkeep is extra gold a day.",
     "1": {"name": "Lower Courtyard", "beds": 20, "rest": 1.0, "loyalty": 0.0, "upkeep": 0},

@@ -44,6 +44,9 @@ const KEEP_SPOTS: Dictionary = {
 	"Talk": [[Vector3(-28.6, HIGH, -20.4), Vector2(1, 0.3), "talk"], [Vector3(-27.4, HIGH, -20.3), Vector2(-1, 0.3), "talk"], [Vector3(-12.6, HIGH, -20.4), Vector2(1, 0.4), "talk"], [Vector3(-9.8, HIGH, -20.5), Vector2(-1, 0.4), "talk"]],
 }
 
+## Whose ground each kind of standing place belongs to.
+const BELONGS: Dictionary = {"Build": "workshop", "Compose": "altar", "Study": "tactics", "Spar": "arena"}
+
 var assembler: ModularSpriteAssembler
 var marks: GroundMarks
 var sparks: Sparks
@@ -143,12 +146,24 @@ func _beds(h: HeroData) -> Array:
 	return out + rough
 
 
+## A list of standing places, moved along with whatever building it belongs to.
+static func moved(table: Dictionary, wish: String) -> Array:
+	var out: Array = []
+	for s: Array in table.get(wish, []):
+		var at: Vector3 = s[0]
+		var by: Vector3 = ThreeTerraceCitadel.shift(str(BELONGS.get(wish, "")))
+		if table == KEEP_SPOTS and at.x < -24.0:              # the seats and the doorstep of the Quarters
+			by = ThreeTerraceCitadel.shift("quarters")
+		out.append([at + by, s[1], s[2]])
+	return out
+
+
 func _places(h: HeroData, wish: String) -> Array:
 	if wish == "Sleep":
 		return _beds(h)
 	var out: Array = []
 	if h.terrace >= 3 and KEEP_SPOTS.has(wish):
-		out.append_array(KEEP_SPOTS[wish])
+		out.append_array(moved(KEEP_SPOTS, wish))
 	if wish == "Dig":
 		var c: Vector3 = ThreeTerraceCitadel.PADS["dig"]["at"]
 		if c.y < -1.0:
@@ -156,7 +171,7 @@ func _places(h: HeroData, wish: String) -> Array:
 		for s: Array in SPOTS["Dig"]:
 			out.append([c + (s[0] as Vector3), s[1], s[2]])
 		return out
-	out.append_array(SPOTS.get(wish, SPOTS["Lounge"]))
+	out.append_array(moved(SPOTS, wish if SPOTS.has(wish) else "Lounge"))
 	return out
 
 

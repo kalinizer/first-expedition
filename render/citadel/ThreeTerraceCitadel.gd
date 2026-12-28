@@ -57,20 +57,24 @@ const RUINS: Dictionary = {
 	"lost_forge": Vector3(8.6, MID, -17.4),
 }
 
+## Where each piece of tradeable ground is, by the building that stands there by default.
+const GROUND: Dictionary = {"altar": Vector3(14.8, MID, -18.5), "workshop": Vector3(27.0, MID, -22.4), "arena": Vector3(-8.4, HIGH, -24.3),
+	"quarters": Vector3(-29.4, HIGH, -24.7), "gifts": Vector3(-14.1, HIGH, -22.0), "tactics": Vector3(-23.7, HIGH, -21.8)}
+
 ## Buildings people enter by the door: the floor inside, and the points to pass on the way in.
-const ROOMS: Array[Dictionary] = [
+static var ROOMS: Array[Dictionary] = [
 	{"rect": Rect2(10.5, 7.4, 7.2, 6.8), "door": [Vector3(9.4, LOW, 8.7), Vector3(9.4, LOW, 13.2)]},
 	{"rect": Rect2(1.6, 9.0, 6.8, 5.2), "door": [Vector3(0.6, LOW, 11.6)]},
 	{"rect": Rect2(5.0, -24.9, 7.2, 5.6), "door": [Vector3(9.0, MID, -18.9)]},
 	{"rect": Rect2(29.8, -24.8, 7.2, 5.4), "door": [Vector3(33.2, MID, -18.8)]},
-	{"rect": Rect2(24.6, -24.6, 4.8, 4.4), "door": [Vector3(27.0, MID, -19.2)]},
-	{"rect": Rect2(-33.7, -28.2, 8.6, 7.2), "door": [Vector3(-28.6, HIGH, -20.5)]},
+	{"rect": Rect2(24.6, -24.6, 4.8, 4.4), "door": [Vector3(27.0, MID, -19.2)], "of": "workshop"},
+	{"rect": Rect2(-33.7, -28.2, 8.6, 7.2), "door": [Vector3(-28.6, HIGH, -20.5)], "of": "quarters"},
 ]
 
 ## Things to walk around: middle and radius.
-const ROUND: Array[Dictionary] = [
-	{"at": Vector3(21.0, MID, -19.3), "r": 2.5}, {"at": Vector3(14.8, MID, -18.5), "r": 1.7}, {"at": Vector3(-5.6, LOW, 12.0), "r": 1.0},
-	{"at": Vector3(-23.7, HIGH, -21.8), "r": 1.5}, {"at": Vector3(-14.1, HIGH, -22.0), "r": 1.3},
+static var ROUND: Array[Dictionary] = [
+	{"at": Vector3(21.0, MID, -19.3), "r": 2.5}, {"at": Vector3(14.8, MID, -18.5), "r": 1.7, "of": "altar"}, {"at": Vector3(-5.6, LOW, 12.0), "r": 1.0},
+	{"at": Vector3(-23.7, HIGH, -21.8), "r": 1.5, "of": "tactics"}, {"at": Vector3(-14.1, HIGH, -22.0), "r": 1.3, "of": "gifts"},
 ]
 
 const DAY_SKY: Dictionary = {
@@ -90,6 +94,7 @@ var sun_tint: Color = Color.WHITE       # what daylight does to a sprite, for wh
 var levels: Dictionary = {}
 var burning_lamps: Dictionary = {}      # what the stone is lit with, for whoever draws people
 var sky: String = "pale_gold"
+var _spots: Dictionary = {}
 var _ground: Array[CitadelKit] = []
 var _made: Array[MeshInstance3D] = [null, null, null]
 var _kits: Array[CitadelKit] = [null, null, null]
@@ -255,10 +260,39 @@ static func _round_things(p: Vector3, s: Vector3) -> Array[Vector3]:
 
 # ------------------------------------------------------------------ what stands
 
+## How far a building stands from where it would by default.
+static func shift(id: String) -> Vector3:
+	return PADS[id]["at"] - GROUND[id] if GROUND.has(id) else Vector3.ZERO
+
+
+## spots: building -> the ground it stands on, see CitadelState.spot_of(). Anything left out is at home.
+## Everything that reads PADS, ROOMS or ROUND follows.
+static func apply_plots(spots: Dictionary) -> void:
+	for id: String in GROUND:
+		var spot: String = spots.get(id, id)
+		var at: Vector3 = GROUND[spot]
+		if id == "quarters" and spot == "arena":
+			at.x += 0.5                    # a wider house than the sand it takes, and the pavilion is next door
+		var by: Vector3 = at - (PADS[id]["at"] as Vector3)
+		if by == Vector3.ZERO:
+			continue
+		for room: Dictionary in ROOMS:
+			if room.get("of", "") == id:
+				room["rect"] = Rect2((room["rect"] as Rect2).position + Vector2(by.x, by.z), (room["rect"] as Rect2).size)
+				room["door"] = (room["door"] as Array).map(func(d: Vector3) -> Vector3: return d + by)
+		for thing: Dictionary in ROUND:
+			if thing.get("of", "") == id:
+				thing["at"] += by
+		PADS[id] = {"at": at, "radius": PADS[id]["radius"]}
+
+
 ## levels: facility id -> level. 0 is a staked-out foundation. Rebuilds only the terraces that changed.
-func show_built(now: Dictionary) -> void:
+func show_built(now: Dictionary, spots: Dictionary = {}) -> void:
+	apply_plots(spots)
+	var moved: bool = spots != _spots
+	_spots = spots.duplicate()
 	for t: int in 3:
-		var changed: bool = _made[t] == null
+		var changed: bool = _made[t] == null or (moved and t > 0)
 		for id: String in FacilityBuilder.ON_TERRACE[t]:
 			changed = changed or int(now.get(id, FacilityBuilder.DEFAULT[id])) != int(levels.get(id, FacilityBuilder.DEFAULT[id]))
 		if changed:

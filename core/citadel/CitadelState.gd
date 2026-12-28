@@ -9,6 +9,7 @@ var scrap: int = 0
 var stones: int = 0
 var lobby_panic: float = 0.0     # 0 to 100, fear of the Master. Synthesis raises it, days lower it.
 var levels: Dictionary = {}
+var plots: Dictionary = {}       # building -> the ground the Master chose for it, named after whoever stands there by default
 var armory: Array[Dictionary] = []
 var armours: Array[Dictionary] = []
 var elements: Dictionary = {"fire": 0, "water": 0, "wind": 0}
@@ -77,6 +78,54 @@ static func fare_name(good: float) -> String:
 	return "Thin gruel" if good < 0.2 else "Plain stew" if good < 0.4 else "A proper supper" if good < 0.6 else "Roast and fresh bread" if good < 0.8 else "A feast"
 
 
+# ------------------------------------------------------------------ ground
+
+static func ground() -> Dictionary:
+	return Tables.table("facilities")["plots"]
+
+
+## The building that shares ground with this one, or "".
+static func partner(station: String) -> String:
+	for pair: Array in ground()["pairs"]:
+		if pair.has(station):
+			return pair[1] if pair[0] == station else pair[0]
+	return ""
+
+
+## Where it stands, or would stand.
+func spot_of(station: String) -> String:
+	if plots.has(station):
+		return plots[station]
+	var other: String = partner(station)
+	return other if other != "" and plots.get(other, "") == station else station
+
+
+## "stairs" or "far" for a piece of ground.
+static func side_of_spot(spot: String) -> String:
+	for pair: Array in ground()["pairs"]:
+		if pair.has(spot):
+			return "stairs" if pair[0] == spot else "far"
+	return ""
+
+
+## The side that counts for a building. Only ground the Master chose does anything, so older accounts are as they were.
+func side_of(station: String) -> String:
+	return side_of_spot(plots[station]) if plots.has(station) else ""
+
+
+## Ground still open to a building that is not up yet: two choices, or one once its neighbour has taken the other.
+func spots_for(station: String) -> Array[String]:
+	var out: Array[String] = []
+	var other: String = partner(station)
+	if other == "" or built(station):
+		return out
+	for spot: String in [station, other]:
+		if not ((built(other) or plots.has(other)) and spot_of(other) == spot):
+			out.append(spot)
+	out.sort_custom(func(a: String, _b: String) -> bool: return side_of_spot(a) == "stairs")
+	return out
+
+
 ## The price of building it, or of the next level. -1 when there is nothing left to buy.
 func upgrade_cost(station: String) -> int:
 	if not built(station):
@@ -97,7 +146,7 @@ func upgrade(station: String, price: int = -1) -> bool:
 
 func to_dict() -> Dictionary:
 	return {"gold": gold, "gems": gems, "rations": rations, "fare": fare, "scrap": scrap, "stones": stones, "panic": lobby_panic,
-		"levels": levels.duplicate(), "armory": armory.duplicate(true), "armours": armours.duplicate(true),
+		"levels": levels.duplicate(), "plots": plots.duplicate(), "armory": armory.duplicate(true), "armours": armours.duplicate(true),
 		"elements": elements.duplicate(), "stock": stock.duplicate(), "blueprints": blueprints.duplicate()}
 
 
@@ -110,6 +159,7 @@ func from_dict(d: Dictionary) -> void:
 	stones = d["stones"]
 	lobby_panic = d["panic"]
 	levels.merge(d["levels"], true)      # rows added since the save was written keep their starting level
+	plots = (d.get("plots", {}) as Dictionary).duplicate()
 	armory.assign((d["armory"] as Array).duplicate(true))
 	armours.assign((d.get("armours", []) as Array).duplicate(true))
 	elements.merge(d.get("elements", {}), true)

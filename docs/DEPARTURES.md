@@ -39,3 +39,7 @@
 - Five dawn choices come from real events (`core/ai/Dilemma.gd`).
 - In fights a friend may shield, freeze or go back for a body (`CombatSimulator`). Named beds stay empty for 3 days.
 - Settings has "Larger text".
+- Bought buildings open by mixed conditions (`opens` in `data/facilities.json`). Each still opens at the floor it used to appear at. A condition
+  that was met stays met. What is built is never locked.
+- On each upper ward, pairs of buildings can trade ground (`plots`): by the stairs is 15% cheaper, the far side eases stress. Only ground that
+  was chosen has an effect, so older accounts are unchanged.

@@ -9,6 +9,8 @@ func title() -> String:
 func run() -> void:
 	_locks()
 	_stays()
+	_ground()
+	_walking()
 	finished = true
 
 
@@ -69,3 +71,71 @@ func _stays() -> void:
 	old.erase("opened")
 	var from_old: GameSession = GameSession.from_dict(old)
 	check(from_old.citadel.level("tactics") == 3 and from_old.opened.is_empty(), "a save from before this loads with what it had")
+
+
+## Two buildings on a ward can trade ground, and it matters in one way.
+func _ground() -> void:
+	var s: GameSession = account(8810, 5)
+	s.floors_cleared = 3
+	s.citadel.gold = 100000
+	same(s.citadel.spots_for("workshop"), ["altar", "workshop"] as Array[String], "two pieces of ground, the stair side first")
+	var near: int = s.build_cost("workshop", "altar")
+	var far: int = s.build_cost("workshop", "workshop")
+	check(near < far and far == s.build_cost("workshop"), "the stair side is cheaper, the far side is the old price", "%d %d" % [near, far])
+	check(not s.upgrade_facility("workshop", "arena")["ok"], "not on another ward's ground")
+	var gold: int = s.citadel.gold
+	check(s.upgrade_facility("workshop", "altar")["ok"] and gold - s.citadel.gold == near, "built by the stairs at that price")
+	check(s.citadel.spot_of("workshop") == "altar" and s.citadel.spot_of("altar") == "workshop", "and the altar has the other")
+	same(s.citadel.spots_for("altar"), ["workshop"] as Array[String], "which is the only ground left to it")
+	check(not s.upgrade_facility("altar", "altar")["ok"], "the taken ground is refused")
+	var back: GameSession = GameSession.from_dict(s.to_dict())
+	check(back.citadel.spot_of("workshop") == "altar" and bytes(back) == bytes(s), "the choice is saved")
+
+	var last: GameSession = account(8812, 5)
+	last.floors_cleared = 3
+	last.citadel.gold = 100000
+	last.upgrade_facility("quarters", "quarters")
+	var list: int = last.citadel.upgrade_cost("arena")
+	check(last.ground_for("arena") == "arena" and last.build_cost("arena") < (list if not last.old_plans().has("arena") else roundi(list * 0.7)), "the ground left over counts too")
+	last.upgrade_facility("arena")
+	check(last.citadel.side_of("arena") == "stairs", "and is remembered as chosen")
+
+	var h: HeroData = s.heroes[0]
+	calm(s)
+	check(s.upgrade_facility("altar", "workshop")["ok"], "the altar goes on the far side")
+	var twin: GameSession = GameSession.from_dict(s.to_dict())
+	twin.citadel.plots.erase("altar")
+	for g: GameSession in [s, twin]:
+		g.assign_hero_to_station(h.hero_id, "altar")
+		g.hero(h.hero_id).stress = 50.0
+		g.advance_hour()
+	check(s.hero(h.hero_id).stress < twin.hero(h.hero_id).stress, "working out there is calmer", "%f %f" % [s.hero(h.hero_id).stress, twin.hero(h.hero_id).stress])
+
+	var old: GameSession = GameSession.create(8811, "Standard")
+	old.citadel.levels["arena"] = 1
+	var d: Dictionary = old.to_dict()
+	(d["citadel"] as Dictionary).erase("plots")
+	var loaded: GameSession = GameSession.from_dict(d)
+	check(loaded.citadel.spot_of("arena") == "arena" and loaded.citadel.side_of("arena") == "", "an older save keeps its layout and gains no effect")
+	same(loaded.build_cost("arena"), old.citadel.upgrade_cost("arena") if not loaded.old_plans().has("arena") else loaded.build_cost("arena"), "and its prices")
+	same(loaded.citadel.spots_for("quarters"), ["quarters"] as Array[String], "the neighbour takes what is left")
+
+
+## With every pair traded, everyone can still get everywhere and nobody stands off the island.
+func _walking() -> void:
+	ThreeTerraceCitadel.apply_plots({"altar": "workshop", "workshop": "altar", "arena": "quarters", "quarters": "arena", "gifts": "tactics", "tactics": "gifts"})
+	check(ThreeTerraceCitadel.PADS["workshop"]["at"] == ThreeTerraceCitadel.GROUND["altar"], "the workshop's pad follows it")
+	var lost: Array[String] = []
+	for table: Dictionary in [CitadelCrowd.SPOTS, CitadelCrowd.KEEP_SPOTS]:
+		for wish: String in table:
+			if wish != "Dig":
+				for spot: Array in CitadelCrowd.moved(table, wish):
+					var p: Vector3 = spot[0]
+					if not ThreeTerraceCitadel.on_ward(p, ThreeTerraceCitadel.terrace_of(p)):
+						lost.append("%s %s" % [wish, p])
+	check(lost.is_empty(), "every seat and station is still on a ward", ", ".join(lost.slice(0, 4)))
+	var walks: TestCase = (load("res://tests/cases/x_lobby.gd") as GDScript).new()
+	walks.suite = suite
+	walks._ways()
+	ThreeTerraceCitadel.apply_plots({})
+	check(ThreeTerraceCitadel.PADS["workshop"]["at"] == ThreeTerraceCitadel.GROUND["workshop"], "and goes home again")
