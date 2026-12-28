@@ -8,6 +8,12 @@ static func row(id: String) -> Dictionary:
 	return Tables.table("dimensions").get(id, {}) if not id.begins_with("_") else {}
 
 
+## What the top of the screen and the Atlas call the place.
+static func place(s: GameSession) -> String:
+	var name_of: String = str(row(s.citadel.dimension).get("name", ""))
+	return Tables.word("settlement") if name_of == "" else name_of.trim_prefix("The ")
+
+
 static func ids() -> Array:
 	return Tables.table("dimensions").keys().filter(func(k: String) -> bool: return not k.begins_with("_"))
 

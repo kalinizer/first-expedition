@@ -119,9 +119,12 @@ func _home() -> void:
 		globe.draw_circle(c + Vector2(-9, -9), 30, Color(tint.lightened(0.3), 0.10))
 		globe.draw_arc(c, 32, 0, TAU, 64, tint, 1.5, true)
 		globe.draw_arc(c, 41, -0.5, 2.4, 40, Color(tint, 0.6), 1.5, true))
-	var words: VBoxContainer = UiKit.col([UiKit.label("%s, Dimension #%04d" % [h["name"], int(h["dimension"])], 20, UiKit.TEXT, "title"),
+	var words: VBoxContainer = UiKit.col([UiKit.label("%s, Dimension #%04d" % [HomeDimension.place(GameState.session), int(h["dimension"])], 20, UiKit.TEXT, "title"),
 		UiKit.para("Your home. The seal on the gate is %s." % h["seal"], 15),
 		UiKit.para("%s %s." % [Tables.word("fairy"), h["fairy_quirk"]], 15, UiKit.MARK)], 3)
+	var begin: String = str(HomeDimension.row(GameState.session.citadel.dimension).get("begin", ""))
+	if begin != "":                                    # the rule of the place, where it can be read again
+		words.add_child(UiKit.para(begin, 15, UiKit.GOLD))
 	_content.add_child(UiKit.row([globe, UiKit.grow(words)], 14))
 	_content.add_child(UiKit.section("Ending"))
 
@@ -186,7 +189,7 @@ func _ranking() -> void:
 			arms.custom_minimum_size = Vector2(32, 32)
 		var guild: String = ", %s" % r["guild"] if str(r["guild"]) != "" else ""
 		var words: VBoxContainer = UiKit.col([UiKit.fit(r["name"], 17, UiKit.MARK if you else UiKit.TEXT, "strong"),
-			UiKit.para("%s%s. %s" % [r["doctrine"], guild, r["line"]] if not you else "%s, Dimension #%04d" % [Tables.word("settlement"), int(GameState.session.home["dimension"])], 13, UiKit.FAINT)], -2)
+			UiKit.para("%s%s. %s" % [r["doctrine"], guild, r["line"]] if not you else "%s, Dimension #%04d. %s" % [HomeDimension.place(GameState.session), int(GameState.session.home["dimension"]), str(HomeDimension.row(GameState.session.citadel.dimension).get("begin", ""))], 13, UiKit.FAINT)], -2)
 		var card: PanelContainer = _rank_line(UiKit.row([place, arms, UiKit.grow(words), UiKit.label(UiKit.commas(int(r["renown"])), 20, UiKit.MARK if you else UiKit.TEXT, "mono")], 11), you)
 		_content.add_child(card)
 		if you:

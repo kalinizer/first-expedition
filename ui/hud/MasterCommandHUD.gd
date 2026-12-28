@@ -96,7 +96,7 @@ func _top_bar() -> void:
 	_place = UiKit.label("", 17, UiKit.GOLD, "mono")
 	_place_card = UiKit.row([UiKit.glyph("rank", 18, UiKit.GOLD), _place], 4)
 	var hard: Color = {"Hardcore": UiKit.GOLD, "Unmeasurable": UiKit.RED}.get(GameState.session.difficulty if GameState.session != null else "", UiKit.FAINT)
-	_seal = UiKit.row([UiKit.label("%s #%04d" % [Tables.word("settlement"), int(GameState.session.home["dimension"]) if GameState.session != null else 0], 17, UiKit.TEXT, "title"),
+	_seal = UiKit.row([UiKit.label("%s #%04d" % [HomeDimension.place(GameState.session) if GameState.session != null else Tables.word("settlement"), int(GameState.session.home["dimension"]) if GameState.session != null else 0], 17, UiKit.TEXT, "title"),
 		UiKit.label(_rank(), 15, hard)], 7)
 	bar.add_child(UiKit.row([_seal, _day, UiKit.spacer(),
 		UiKit.row([UiKit.icon("gold", 16), _gold], 5), UiKit.row([UiKit.icon("gem", 16), _gems], 5),
