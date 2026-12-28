@@ -1936,6 +1936,7 @@ func resolve_decision(choice_id: String) -> Dictionary:
 			subject.artisan_aptitudes[trade] = mini(100, int(subject.artisan_aptitudes.get(trade, 0)) + int(e["teach"][trade]))
 	if e.has("match") and subject != null:
 		_match(subject)
+	Dilemma.answer(self, e, subject, str((decision["values"] as Dictionary).get("dead", "")))
 	if e.has("wrote"):
 		for gone: Dictionary in sent_away:
 			if gone["rival"] == decision["values"]["rival"] and str(gone["name"]).begins_with(str(decision["values"]["who"])):
@@ -2333,7 +2334,8 @@ func _morning() -> void:
 	for ev: Dictionary in Tables.table("events")["events"]:
 		if ev["id"] == found["id"]:
 			decision = found
-			decision["title"] = str(ev["title"]).format(found["values"])
+			var title: String = str(ev["title"]).format(found["values"])
+			decision["title"] = title.left(1).to_upper() + title.substr(1)
 			decision["text"] = _words_for(ev).format(found["values"])
 	_note_event(decision)
 

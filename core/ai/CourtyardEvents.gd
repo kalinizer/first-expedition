@@ -7,7 +7,8 @@ const CHANCE: float = 0.38
 ## Days before the same thing can happen again at all, and to the same person.
 const REST: Dictionary = {"mutiny": 3, "desertion": 2, "brawl": 2, "bullying": 5, "night_duel": 3, "engraving_stirs": 4, "breakthrough": 5,
 	"fairy_alert": 4, "rival_letter": 9, "nightmare": 6, "bench": 8, "homesick": 9,
-	"buyout": 12, "spare_people": 14, "pupil_match": 10, "war_table": 11, "trainee_letter": 3, "trainee_silence": 3, "rivals_race": 8, "homeland_supper": 10}
+	"buyout": 12, "spare_people": 14, "pupil_match": 10, "war_table": 11, "trainee_letter": 3, "trainee_silence": 3, "rivals_race": 8, "homeland_supper": 10,
+	"sit_out": 2, "why_them": 3, "their_thing": 4, "two_accounts": 4, "empty_bed": 3}
 const REST_PERSON: int = 7
 const URGENT: Array[String] = ["mutiny", "desertion", "brawl"]
 ## Told before any ordinary event, because the Master can still do something about it.
@@ -22,7 +23,7 @@ static func roll(s: GameSession, day: int) -> Dictionary:
 	var fits: Array[Dictionary] = []
 	for id: String in ["mutiny", "desertion", "brawl", "bullying", "night_duel", "engraving_stirs", "breakthrough", "fairy_alert",
 			"rival_letter", "nightmare", "bench", "homesick", "buyout", "spare_people", "pupil_match", "war_table", "trainee_letter",
-			"trainee_silence", "rivals_race", "homeland_supper"]:
+			"trainee_silence", "rivals_race", "homeland_supper"] + Dilemma.IDS:
 		if s.days_since(id) < int(REST[id]):
 			continue
 		var e: Dictionary = _find(id, s, rng)
@@ -41,6 +42,11 @@ static func roll(s: GameSession, day: int) -> Dictionary:
 			# Two enemies squared up since yesterday: that one does not wait for chance
 			if e["id"] == "night_duel" and [e["subject"], e["friend"]].any(func(id: String) -> bool: return int(s.hero(id).feats.get("squared_day", 0)) >= day - 1):
 				return e
+	# Something that happened to them comes before anything that merely happens
+	if not urgent:
+		var hard: Array = fits.filter(func(e: Dictionary) -> bool: return Dilemma.IDS.has(e["id"]))
+		if not hard.is_empty() and rng.chance(0.8):
+			return rng.pick(hard)
 	if not rng.chance(0.75 if urgent else CHANCE):
 		return {}
 	return fits[0] if urgent else rng.pick(fits)
@@ -58,6 +64,8 @@ static func _event(subject: HeroData, friend: HeroData = null, more: Dictionary 
 
 static func _find(id: String, s: GameSession, rng: DeterministicStream) -> Dictionary:
 	var people: Array = rng.shuffled(s.heroes)
+	if Dilemma.IDS.has(id):
+		return Dilemma.find(id, s, people)
 	match id:
 		"mutiny":
 			var angry: Array = people.filter(func(h: HeroData) -> bool: return h.loyalty < 28.0)

@@ -131,6 +131,10 @@ static func opinion_band(s: GameSession, h: HeroData) -> String:
 	for m: Dictionary in h.memories:
 		if m["kind"] == "funeral" or m["kind"] == "gift" or m["kind"] == "saved":
 			score += 0.5
+		elif m["kind"] == "heard":
+			score += 0.5
+		elif m["kind"] == "unheard":
+			score -= 0.75
 		elif m["kind"] == "left":
 			score -= 1.0
 	score -= 1.5 * Witness.blames_master(s, h.hero_id).size()

@@ -10,6 +10,8 @@
     "promoted":   {"weight": 6, "line": "Promoted to {star} stars", "why": "Promoted: {effects}", "obey": 4},
     "funeral":    {"weight": 5, "line": "Stood at {who}'s funeral", "grief": 0.75},
     "first_kill": {"weight": 4, "line": "First kill, on Floor {floor}", "why": "Has killed before: {effects}", "fear": -3},
+    "heard":      {"weight": 3, "line": "You listened, about {who}"},
+    "unheard":    {"weight": 4, "line": "You would not hear it, about {who}"},
     "gift":       {"weight": 3, "line": "Was given the {what} by you", "why": "Remembers the {what}: {effects}", "obey": 3}
   }
 }

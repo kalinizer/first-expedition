@@ -10,6 +10,7 @@ func run() -> void:
 	_five_witnesses()
 	_portraits()
 	_natures()
+	_dilemmas()
 	_saves()
 	finished = true
 
@@ -76,6 +77,29 @@ func _natures() -> void:
 	for i: int in finished_hours:
 		Nature.work_on_goal(h)
 	check(Nature.goal_done(h), "resting hours finish it")
+
+
+func _dilemmas() -> void:
+	var s: GameSession = account(9001, 6)
+	var story: Dictionary = _story(s)
+	s.heroes.remove_at(5)
+	var doubter: HeroData = s.heroes[3]
+	var found: Dictionary = Dilemma.find("why_them", s, [doubter])
+	same(str(found.get("subject", "")), doubter.hero_id, "the one who blames you comes to ask")
+	found["id"] = "why_them"
+	s.decision = found
+	for choice: Dictionary in s.decision_choices():
+		check(not str(choice["label"]).contains("{") and not str(choice["hint"]).contains("{"), "the answer reads cleanly", str(choice))
+	check(s.resolve_decision("truth")["ok"], "and can be answered")
+	check(not Witness.blames_master(s, doubter.hero_id).has(story["about"]), "the truth lets it go")
+	check(doubter.memories.any(func(m: Dictionary) -> bool: return m["kind"] == "heard"), "and is remembered")
+	check(not s.memory_lines(doubter.hero_id).is_empty(), "where the Master can read it")
+	var seen: Dictionary = {}
+	for id: String in Dilemma.IDS:
+		var one: Dictionary = Dilemma.find(id, s, s.heroes.duplicate())
+		if not one.is_empty():
+			seen[id] = true
+	print("   dilemmas open now: ", seen.keys())
 
 
 func _saves() -> void:
