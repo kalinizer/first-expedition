@@ -8,6 +8,10 @@ class_name Bearing extends RefCounted
 ##   obey  added to how readily they take an order (see Psyche.obedience)
 ##   power share added to how hard they hit
 ##   hunt  0 to 1, how much they go for the most dangerous enemy instead of the nearest
+##   near  {hero id: calm}: less afraid while that person fights beside them
+##   guard hero id they step in for
+##   dread {monster kind: fear}: more afraid while one of those is close
+##   memory true when it comes from a memory, whose fear together has a ceiling
 
 const NUMBERS: Array[String] = ["fear", "obey", "power", "hunt"]
 
@@ -34,10 +38,14 @@ static func grief(s: GameSession, h: HeroData) -> Dictionary:
 	var strength: float = float(g["weight"]) * minf(1.0, hours / float(rules()["fade_hours"]))
 	if strength < float(rules()["least"]):
 		return {}
+	for m: Dictionary in h.memories:
+		if m["kind"] == "funeral" and m.get("who_id", "") == g["id"]:
+			strength *= float(Tables.table("memories")["kinds"]["funeral"]["grief"])
 	return {"name": g["name"], "id": g["id"], "kind": g["kind"], "manner": manner(h), "strength": strength}
 
 
-static func parts(s: GameSession, h: HeroData, _squad: Array = [], _floor: int = 0) -> Array[Dictionary]:
+## squad is who goes with them and floor where to; empty and 0 give everything they carry.
+static func parts(s: GameSession, h: HeroData, squad: Array = [], floor_num: int = 0) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var g: Dictionary = grief(s, h)
 	if not g.is_empty():
@@ -47,6 +55,36 @@ static func parts(s: GameSession, h: HeroData, _squad: Array = [], _floor: int =
 			if row.has(k):
 				part[k] = float(row[k]) * float(g["strength"])
 		part["text"] = "%s %s: %s" % ["Missing" if g["kind"] == "gone" else "Grieving", g["name"], words(part)]
+		out.append(part)
+	out.append_array(_remembered(s, h, squad, floor_num))
+	return out
+
+
+static func _remembered(s: GameSession, h: HeroData, squad: Array, floor_num: int) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for i: int in range(h.memories.size() - 1, -1, -1):       # the latest first
+		var m: Dictionary = h.memories[i]
+		var row: Dictionary = Tables.table("memories")["kinds"][m["kind"]]
+		if not row.has("why") or bool(m.get("faced", false)):
+			continue
+		var part: Dictionary = {"memory": true}
+		match m["kind"]:
+			"saved":
+				if s.hero(m["who_id"]) == null or (not squad.is_empty() and not squad.has(m["who_id"])):
+					continue
+				part["near"] = {m["who_id"]: float(row["calm_beside"])}
+				part["guard"] = m["who_id"]
+			"saw_die":
+				if floor_num > 0 and floor_num != int(m["floor"]):
+					continue
+				part["fear"] = float(row["fear"])
+			"wounded":
+				part["dread"] = {m["foe"]: float(row["boss_dread"] if bool(m.get("boss", false)) else row["dread"])}
+			_:
+				for k: String in NUMBERS:
+					if row.has(k):
+						part[k] = float(row[k])
+		part["text"] = str(row["why"]).format(m.merged({"effects": words(part)}))
 		out.append(part)
 	return out
 
@@ -73,9 +111,19 @@ static func words(part: Dictionary) -> String:
 
 ## What the fight needs, added up, with the words kept beside the numbers.
 static func sway(s: GameSession, h: HeroData, squad: Array, floor_num: int) -> Dictionary:
-	var out: Dictionary = {"why": []}
+	var out: Dictionary = {"why": [], "near": {}, "guard": [], "dread": {}}
+	var remembered: float = 0.0
 	for part: Dictionary in parts(s, h, squad, floor_num):
 		for k: String in NUMBERS:
-			out[k] = float(out.get(k, 0.0)) + float(part.get(k, 0.0))
+			if k == "fear" and part.has("memory"):
+				remembered += float(part.get(k, 0.0))
+			else:
+				out[k] = float(out.get(k, 0.0)) + float(part.get(k, 0.0))
+		out["near"].merge(part.get("near", {}))
+		out["dread"].merge(part.get("dread", {}))
+		if part.has("guard"):
+			out["guard"].append(part["guard"])
 		out["why"].append(part["text"])
+	var most: float = float(Tables.table("memories")["fear_most"])
+	out["fear"] = float(out.get("fear", 0.0)) + clampf(remembered, -most, most)
 	return out

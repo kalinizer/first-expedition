@@ -486,6 +486,11 @@ func hold_funeral(kind: String) -> Dictionary:
 	if citadel.rations < float(row["rations"]):
 		return no("Needs %d rations" % int(row["rations"]))
 	Grief.hold(self, kind)
+	if kind == "honours":
+		for d: Dictionary in report["dead"]:
+			for h: HeroData in heroes:
+				if (grief_for.get(h.hero_id, {}) as Dictionary).get("id", "") == d["id"]:
+					h.remember({"kind": "funeral", "day": clock.day(), "who": str(d["name"]).get_slice(" ", 0), "who_id": d["id"]})
 	report["funeral"] = kind
 	return OK
 
@@ -521,6 +526,8 @@ func give_gift(hero_id: String, gift_id: String) -> Dictionary:
 		return no("Needs %d %s" % [int(g["cost"]), str(g["currency"]).capitalize()])
 	citadel.set(g["currency"], int(citadel.get(g["currency"])) - int(g["cost"]))
 	var r: Dictionary = GiftEngine.give(h, g, clock.day(), _next_stream("GIFT"))
+	if r["reaction"] == "loved":
+		h.remember({"kind": "gift", "day": clock.day(), "what": g["name"]})
 	say(r["line"], "good" if r["reaction"] == "loved" else "plain")
 	r["ok"] = true
 	r["reason"] = ""
@@ -1017,6 +1024,7 @@ func start_promotion(id: String) -> Dictionary:
 	trial["visual"] = h.visual.duplicate()
 	if trial["success"]:
 		PromotionEngine.ascend(h)
+		h.remember({"kind": "promoted", "day": clock.day(), "star": h.star_rank})
 		trial["star"] = h.star_rank
 		trial["visual_after"] = h.visual.duplicate()
 		renown += int(Tables.economy("renown_star")) * h.star_rank
@@ -1383,6 +1391,8 @@ func finish_expedition() -> Dictionary:
 			continue
 		var h: HeroData = u.hero
 		var ups: int = h.gain_xp(xp)
+		if raid.outcome == "clear":
+			_faced(h, floor_num)         # before today's memories: a wound is not beaten by the fight that gave it
 		h.fatigue = minf(100.0, h.fatigue + 35.0)
 		h.hunger = minf(100.0, h.hunger + 20.0)
 		h.activity = "Rest"
@@ -1392,11 +1402,15 @@ func finish_expedition() -> Dictionary:
 		var hurt: String = _wound(u, rng)
 		if hurt != "":
 			r["injured"][h.hero_id] = hurt
+			if h.wound_grade(hurt) >= Wounds.SERIOUS and u.worst_by != "":
+				h.remember({"kind": "wounded", "day": clock.day(), "floor": floor_num, "foe": u.worst_by, "foe_name": u.worst_name,
+					"boss": raid.units.any(func(m: CombatUnit) -> bool: return m.boss and m.kind == u.worst_by)})
 		rows.append({"id": h.hero_id, "name": h.given_name(), "xp": xp, "levels": ups, "kills": h.kills - int(raid_start[h.hero_id]["kills"]),
 			"stress_from": raid_start[h.hero_id]["stress"], "stress_to": h.stress, "injury": hurt, "damage": roundi(u.damage_dealt),
 			"grade": h.wound_grade(hurt) if hurt != "" else 0, "worse": strain["worse"], "mark": strain["mark"]})
 	r["rows"] = rows
 	_after_the_fight(r)
+	_remember_the_fight(r, floor_num)
 	r["renown"] = {"clear": 100 * floor_num if first_clear else 15, "evacuated": 5, "wipe": 0}[raid.outcome]
 	if repeat:
 		r["renown"] = 0                  # the board hears about the first one
@@ -1441,6 +1455,46 @@ func _after_the_fight(r: Dictionary) -> void:
 			if ForgeEngine.resonate(u.hero.weapon, _next_stream("RELIC")):
 				r["named"].append({"id": u.hero.hero_id, "name": u.hero.weapon["name"]})
 				say("They have given %s's weapon a name. %s." % [u.hero.given_name(), u.hero.weapon["epithet"]], "good")
+
+
+## Winning a fight puts to rest the fear of what was in it, and of the place itself.
+func _faced(h: HeroData, floor_num: int) -> void:
+	for m: Dictionary in h.memories:
+		if (m["kind"] == "saw_die" and int(m["floor"]) == floor_num) \
+				or (m["kind"] == "wounded" and raid.units.any(func(u: CombatUnit) -> bool: return u.team == 1 and u.kind == m["foe"])):
+			m["faced"] = true
+
+
+## What the people who came home will not forget.
+func _remember_the_fight(r: Dictionary, floor_num: int) -> void:
+	for u: CombatUnit in raid.units:
+		if u.hero == null or u.dead:
+			continue
+		var h: HeroData = u.hero
+		var day: int = clock.day()
+		if int(raid_start[h.hero_id]["kills"]) == 0 and h.kills > 0:
+			h.remember({"kind": "first_kill", "day": day, "floor": floor_num})
+		var saver: HeroData = hero(u.saved_by) if u.saved_by != "" else null
+		if saver != null:
+			h.remember({"kind": "saved", "day": day, "floor": floor_num, "who": saver.given_name(), "who_id": saver.hero_id})
+		for d: Dictionary in r["dead"]:
+			var who: String = str(d["name"]).get_slice(" ", 0)
+			if u.saw.has(d["id"]):
+				h.remember({"kind": "saw_die", "day": day, "floor": floor_num, "who": who, "who_id": d["id"], "faced": raid.outcome == "clear"})
+			if u.gone and d["killer"] == "the closing portal":
+				h.remember({"kind": "left", "day": day, "floor": floor_num, "who": who, "who_id": d["id"]})
+
+
+## Their memories as sentences for the dossier, latest first: "Day 4: Saved by Lena on Floor 2."
+func memory_lines(hero_id: String) -> Array[String]:
+	var h: HeroData = hero(hero_id)
+	var out: Array[String] = []
+	if h == null:
+		return out
+	for i: int in range(h.memories.size() - 1, -1, -1):
+		var m: Dictionary = h.memories[i]
+		out.append("Day %d: %s." % [int(m["day"]), str(Tables.table("memories")["kinds"][m["kind"]]["line"]).format(m)])
+	return out
 
 
 ## An evacuation in the first second taught nobody anything.
@@ -1499,7 +1553,8 @@ func _wound(u: CombatUnit, rng: DeterministicStream) -> String:
 	var got: Dictionary = Wounds.roll(u.hero, u.lowest, Wounds.causes(raid.units), rng)
 	if got.is_empty():
 		return ""
-	u.hero.add_injury(got["id"], got["grade"], "%s, Floor %d" % [got["by"], raid.bp.floor_number])
+	# The wound names whoever really brought them that low, so the dossier and their memory agree
+	u.hero.add_injury(got["id"], got["grade"], "%s, Floor %d" % [u.worst_name if u.worst_name != "" else got["by"], raid.bp.floor_number])
 	u.hero.station = "barracks"
 	return got["id"]
 

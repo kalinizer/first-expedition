@@ -33,6 +33,8 @@ const RUSH_TIME: float = 7.0
 const SHOULDER: float = 2.8              # how close a friend has to be for the line to hold
 const FRIEND_REACH: float = 4.0          # a bonded friend this near is worth this much less to be afraid of
 const FRIEND_CALM: float = 8.0
+const DREAD_REACH: float = 6.0          # how close the thing that hurt them has to be, a boss is felt anywhere
+const PERIL: float = 0.3                # under this share of health, help that arrives is remembered
 const MEND_REACH: float = 7.0            # what a Priest does
 const MEND_REST: float = 6.0
 const MEND_SHARE: float = 1.4
@@ -643,6 +645,15 @@ func _tick_mind(u: CombatUnit, dt: float, calm: float) -> void:
 			menace -= a.hero.effect("steady_aura")
 	if _friend_beside(u):
 		menace -= FRIEND_CALM
+	var near_calm: Dictionary = u.sway.get("near", {})
+	var dread: Dictionary = u.sway.get("dread", {})
+	if not near_calm.is_empty():
+		for a: CombatUnit in living(0):
+			if a != u and near_calm.has(a.hero.hero_id) and a.pos.distance_to(u.pos) < FRIEND_REACH:
+				menace -= float(near_calm[a.hero.hero_id])
+	for foe: String in dread:
+		if living(1).any(func(m: CombatUnit) -> bool: return m.kind == foe and (m.boss or m.pos.distance_to(u.pos) < DREAD_REACH)):
+			menace += float(dread[foe])
 	u.fear = Psyche.fear(h, u.ratio(), u.deaths_seen, menace)
 	if u.panic > 0.0:
 		u.panic = maxf(0.0, u.panic - dt)
@@ -688,6 +699,8 @@ func _mend(u: CombatUnit) -> bool:
 	u.special_cd["mend"] = MEND_REST
 	u.cooldown = u.interval
 	_refresh(u)
+	if worst != u and worst.ratio() < PERIL and worst.saved_by == "":
+		worst.saved_by = u.hero.hero_id
 	worst.hp = minf(worst.max_hp, worst.hp + u.power * MEND_SHARE)
 	_face(u, worst.pos)
 	u.set_state(u.swing, true)
@@ -920,7 +933,7 @@ func _choose_for_hero(u: CombatUnit, foes: Array[CombatUnit]) -> CombatUnit:
 			s -= float(MonsterFactory.row(m.kind)["threat"]) * 2.0 * float(u.sway["hunt"])
 		var victim: CombatUnit = unit(m.target)
 		if victim != null and victim.team == 0 and victim != u:
-			if partners.has(victim.hero.hero_id):
+			if partners.has(victim.hero.hero_id) or (u.sway.get("guard", []) as Array).has(victim.hero.hero_id):
 				s -= 2.5
 			elif u.hero.has_trait("Protective") and victim.ratio() < 0.5:
 				s -= 2.0
@@ -1384,6 +1397,10 @@ func _kill_monster(t: CombatUnit, by: CombatUnit) -> void:
 	by.hero.add_feat("kills")
 	by.hero.add_stress(-1.5)
 	events.append({"t": "die", "uid": t.uid})
+	var prey: CombatUnit = unit(t.target)
+	if prey != null and prey.team == 0 and prey != by and prey.active() and prey.saved_by == "" and prey.ratio() < PERIL \
+			and t.pos.distance_to(prey.pos) - prey.radius <= t.reach + 0.7:
+		prey.saved_by = by.hero.hero_id
 	for l: String in MonsterFactory.row(t.kind).get("layers", ["main_cleaver"]):
 		if l.begins_with("main_") and (Tables.table("floors_1_20")["scavenged"] as Dictionary).has(l):
 			ground_weapons.append({"kind": Tables.table("floors_1_20")["scavenged"][l]["kind"], "look": l, "pos": t.pos})
@@ -1451,6 +1468,9 @@ func _hurt(t: CombatUnit, raw: float, by: CombatUnit, heavy: bool) -> void:
 	events.append({"t": "hurt", "uid": t.uid, "amount": roundi(dmg)})
 	h.add_stress(dmg / t.max_hp * 15.0)
 	_practise(t, "pain_tolerance", 2)
+	if t.ratio() < t.lowest:
+		t.worst_by = by.kind
+		t.worst_name = by.label
 	t.lowest = minf(t.lowest, maxf(t.ratio(), 0.0))
 	if t.ratio() < 0.2 and not t.cornered:
 		t.cornered = living(1).any(func(m: CombatUnit) -> bool: return m.lurker)
@@ -1490,6 +1510,7 @@ func _kill_hero(t: CombatUnit, killer: String) -> void:
 	var boss: CombatUnit = the_boss()
 	for a: CombatUnit in living(0):
 		a.deaths_seen += 1
+		a.saw[t.hero.hero_id] = t.label
 		if partners.has(a.hero.hero_id) and boss != null and boss.active():
 			_deed(a, "bond_fell")
 		var close: bool = partners.has(a.hero.hero_id)
