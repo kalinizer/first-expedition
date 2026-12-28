@@ -46,7 +46,7 @@ func commit() -> void:
 		return
 	if autosave:
 		session.clock.last_seen_unix = Time.get_unix_time_from_system()
-		var err: Error = IronmanSerializer.keep(slot, session.to_dict(), true)
+		var err: Error = IronmanSerializer.keep(slot, session.to_dict())
 		if err != OK:
 			push_error("Save failed: %s" % error_string(err))
 	EventBus.state_changed.emit()
@@ -78,9 +78,8 @@ func advance_raid(delta: float) -> void:
 		var deaths: int = sim.drops.size()
 		sim.tick()
 		raid_ticked.emit(sim)
-		var final: bool = sim.drops.size() != deaths or sim.outcome != ""
-		if autosave and (final or sim.ticks % RAID_SNAPSHOT_TICKS == 0):
-			IronmanSerializer.keep(slot, session.to_dict(), final)
+		if autosave and (sim.ticks % RAID_SNAPSHOT_TICKS == 0 or sim.drops.size() != deaths or sim.outcome != ""):
+			IronmanSerializer.keep(slot, session.to_dict())
 
 
 signal raid_ticked(sim: CombatSimulator)

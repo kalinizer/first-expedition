@@ -61,7 +61,7 @@ var taste_known: bool = false
 var last_gift_day: int = 0
 var terrace: int = 1                       # 1 Lower Courtyard, 2 Middle Terrace, 3 High Keep
 
-# --- wounds and days, see Wounds.gd ---
+# --- wounds and days, see WoundRules.gd ---
 var injury_grade: Dictionary = {}          # injury id -> 1 light, 2 serious, 3 grave
 var injury_care: Dictionary = {}           # injury id -> true once a cot, a tonic, a potion or a brace has seen to it
 var injury_from: Dictionary = {}           # injury id -> who did it
@@ -201,9 +201,9 @@ func effect(key: String) -> float:
 	var total: float = 0.0
 	var rows: Dictionary = Tables.table("injuries")
 	for i: String in persistent_injuries:
-		total += float(rows[i]["effects"].get(key, 0.0)) * Wounds.scale(self, i)
+		total += float(rows[i]["effects"].get(key, 0.0)) * WoundRules.scale(self, i)
 	for m: String in lasting_marks:
-		total += float(Wounds.mark_row(m)["effects"].get(key, 0.0))
+		total += float(WoundRules.mark_row(m)["effects"].get(key, 0.0))
 	if engraving_awake:
 		var e: EngravingData = EngravingData.find(dormant_engraving)
 		if e != null:
@@ -227,18 +227,18 @@ func max_hp() -> float:
 	return (48.0 + stamina * 6.5 + level * 4.0) * (1.0 + effect("max_hp"))
 
 
-func add_injury(id: String, grade: int = Wounds.SERIOUS, from: String = "") -> void:
+func add_injury(id: String, grade: int = WoundRules.SERIOUS, from: String = "") -> void:
 	if not persistent_injuries.has(id):
 		persistent_injuries.append(id)
 		wound_count[id] = int(wound_count.get(id, 0)) + 1
 	injury_grade[id] = maxi(grade, int(injury_grade.get(id, 0)))
-	injury_hours[id] = maxf(float(injury_hours.get(id, 0.0)), Wounds.full_hours(id, wound_grade(id)))
+	injury_hours[id] = maxf(float(injury_hours.get(id, 0.0)), WoundRules.full_hours(id, wound_grade(id)))
 	if from != "":
 		injury_from[id] = from
 
 
 func wound_grade(id: String) -> int:
-	return int(injury_grade.get(id, Wounds.SERIOUS))
+	return int(injury_grade.get(id, WoundRules.SERIOUS))
 
 
 ## The worst wound they carry, 0 when there is none.
@@ -261,9 +261,9 @@ func heal_injuries(hours: float) -> Array[String]:
 	for id: String in persistent_injuries.duplicate():
 		injury_hours[id] = float(injury_hours[id]) - hours
 		if float(injury_hours[id]) <= 0.0:
-			var crooked: bool = wound_grade(id) == Wounds.GRAVE and not injury_care.has(id)
-			if crooked or int(wound_count.get(id, 1)) >= int(Wounds.rules()["marks_after"]):
-				Wounds.leave_mark(self, id)
+			var crooked: bool = wound_grade(id) == WoundRules.GRAVE and not injury_care.has(id)
+			if crooked or int(wound_count.get(id, 1)) >= int(WoundRules.rules()["marks_after"]):
+				WoundRules.leave_mark(self, id)
 			persistent_injuries.erase(id)
 			for d: Dictionary in [injury_hours, injury_grade, injury_care, injury_from]:
 				d.erase(id)
@@ -278,9 +278,9 @@ func wound_layers() -> Array[String]:
 	if fatigue > 70.0 or not persistent_injuries.is_empty():
 		out.append("grime_worn")
 	for id: String in persistent_injuries:
-		if wound_grade(id) >= Wounds.SERIOUS and not injury_care.has(id) and not out.has("grime_blood"):
+		if wound_grade(id) >= WoundRules.SERIOUS and not injury_care.has(id) and not out.has("grime_blood"):
 			out.append("grime_blood")
-		var wrap: String = "wound_" + str(Wounds.row(id)["part"])
+		var wrap: String = "wound_" + str(WoundRules.row(id)["part"])
 		if not out.has(wrap):
 			out.append(wrap)
 	return out
@@ -288,7 +288,7 @@ func wound_layers() -> Array[String]:
 
 ## For the face on a portrait: "calm", "worried" or "hurt".
 func mood() -> String:
-	if worst_wound() >= Wounds.SERIOUS:
+	if worst_wound() >= WoundRules.SERIOUS:
 		return "hurt"
 	return "worried" if stress >= 60.0 or worst_wound() > 0 or sanity < 45.0 else "calm"
 
@@ -302,7 +302,7 @@ func age() -> int:
 
 
 func combat_ready() -> bool:
-	return persistent_injuries.size() < 2 and worst_wound() < Wounds.GRAVE and stress < 95.0
+	return persistent_injuries.size() < 2 and worst_wound() < WoundRules.GRAVE and stress < 95.0
 
 
 func add_feat(feat: String, n: int = 1) -> void:

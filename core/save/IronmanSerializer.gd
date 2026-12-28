@@ -7,8 +7,7 @@ class_name IronmanSerializer extends RefCounted
 ## The binary form matters: JSON would turn 64-bit random states into floats and lose their low bits.
 
 ##
-## Beside the slot lies a second copy, the seal, written at every moment that cannot be taken back: a death,
-## a pull, an order, a purchase. Every save carries a number that only goes up. If the slot is older than the
+## Beside the slot lies a second copy, the seal. Every save carries a number that only goes up. If the slot is older than the
 ## seal, somebody put an old file back, and the seal is what counts. A phone backup that restores the whole
 ## folder cannot be told from an honest one, and is not fought.
 
@@ -49,14 +48,14 @@ static func write(path: String, data: Dictionary, number: int = 0) -> Error:
 	return DirAccess.rename_absolute(ProjectSettings.globalize_path(tmp), ProjectSettings.globalize_path(path))
 
 
-## The next save of a slot. sealed: this moment is final, so the seal gets it too. The slot goes first; a kill
-## between the two leaves the slot newer, which newest() reads correctly.
-static func keep(path: String, data: Dictionary, sealed: bool) -> Error:
+## The next save of a slot, and its seal. The slot goes first; a kill between the two leaves the slot newer,
+## which newest() reads correctly.
+static func keep(path: String, data: Dictionary) -> Error:
 	if not _number.has(path):
 		newest(path)
 	_number[path] = int(_number[path]) + 1
 	var err: Error = write(path, data, _number[path])
-	if err == OK and sealed:
+	if err == OK:
 		err = write(path + SEAL, data, _number[path])
 	return err
 

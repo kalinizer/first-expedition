@@ -344,7 +344,7 @@ func treat(id: String, method: String) -> Dictionary:
 
 ## Cots at the back of the Mess Hall. One more for each level of it.
 func cots() -> int:
-	return int(Wounds.rules()["cots"]) + citadel.level("mess") - 1
+	return int(WoundRules.rules()["cots"]) + citadel.level("mess") - 1
 
 
 func patients() -> Array[HeroData]:
@@ -365,7 +365,7 @@ func healer() -> HeroData:
 
 ## Hours of healing in one hour. station asks what it would be somewhere else.
 func healing_rate(h: HeroData, station: String = "") -> float:
-	var r: Dictionary = Wounds.rules()["rates"]
+	var r: Dictionary = WoundRules.rules()["rates"]
 	var at: String = station if station != "" else h.station
 	var rate: float = float(r["work"])
 	if at == "infirmary":
@@ -388,20 +388,20 @@ func recovery_hours(h: HeroData, station: String = "") -> float:
 
 ## "Back on their feet in 2 days", or "" for someone who is well. Every list that names a person can show it.
 func recovery_text(h: HeroData) -> String:
-	return "Back on their feet in %s" % Wounds.span(recovery_hours(h)) if not h.persistent_injuries.is_empty() else ""
+	return "Back on their feet in %s" % WoundRules.span(recovery_hours(h)) if not h.persistent_injuries.is_empty() else ""
 
 
 ## Everything wrong with someone, worst first: {id, name, kind, severity, grade, hours_left, days_left, effect, treated, braced, from, stops}.
 func wounds_of(h: HeroData) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for id: String in h.persistent_injuries:
-		var row: Dictionary = Wounds.row(id)
+		var row: Dictionary = WoundRules.row(id)
 		var hours: float = float(h.injury_hours[id]) / healing_rate(h)
 		var grade: int = h.wound_grade(id)
-		out.append({"id": id, "name": row["name"], "kind": row["kind"], "severity": Wounds.grade_row(grade)["name"], "grade": grade,
-			"hours_left": hours, "days_left": ceili(hours / 24.0), "effect": Wounds.words(row["effects"], Wounds.scale(h, id)),
+		out.append({"id": id, "name": row["name"], "kind": row["kind"], "severity": WoundRules.grade_row(grade)["name"], "grade": grade,
+			"hours_left": hours, "days_left": ceili(hours / 24.0), "effect": WoundRules.words(row["effects"], WoundRules.scale(h, id)),
 			"treated": h.injury_care.has(id), "braced": h.braced.has(id), "from": str(h.injury_from.get(id, "")),
-			"stops": row["stops"] if grade >= Wounds.SERIOUS else []})
+			"stops": row["stops"] if grade >= WoundRules.SERIOUS else []})
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return a["grade"] > b["grade"] if a["grade"] != b["grade"] else a["hours_left"] > b["hours_left"])
 	return out
@@ -411,7 +411,7 @@ func wounds_of(h: HeroData) -> Array[Dictionary]:
 func able_to_work(h: HeroData) -> float:
 	var able: float = 1.0
 	for id: String in h.persistent_injuries:
-		able += float(Wounds.row(id)["labor"]) * float(Wounds.grade_row(h.wound_grade(id))["scale"])
+		able += float(WoundRules.row(id)["labor"]) * float(WoundRules.grade_row(h.wound_grade(id))["scale"])
 	return maxf(able, 0.2)
 
 
@@ -447,9 +447,9 @@ func _mend(h: HeroData, hours: float, cared: bool) -> void:
 		h.see_to_wounds()
 	var had: int = h.lasting_marks.size()
 	for id: String in h.heal_injuries(hours):
-		say("%s's %s has healed." % [h.given_name(), str(Wounds.row(id)["name"]).to_lower()], "good")
+		say("%s's %s has healed." % [h.given_name(), str(WoundRules.row(id)["name"]).to_lower()], "good")
 	for m: String in h.lasting_marks.slice(had):
-		say("%s will carry it for good. %s: %s." % [h.given_name(), Wounds.mark_row(m)["name"], Wounds.mark_row(m)["text"]], "bad")
+		say("%s will carry it for good. %s: %s." % [h.given_name(), WoundRules.mark_row(m)["name"], WoundRules.mark_row(m)["text"]], "bad")
 	if h.persistent_injuries.is_empty() and h.station == "infirmary":
 		h.station = "barracks"
 		say("%s is back on their feet." % h.given_name(), "good")
@@ -459,11 +459,11 @@ func _mend(h: HeroData, hours: float, cared: bool) -> void:
 func _strain(h: HeroData, rng: DeterministicStream) -> Dictionary:
 	var out: Dictionary = {"worse": "", "mark": ""}
 	for id: String in raid_start[h.hero_id].get("wounds", []):
-		if h.persistent_injuries.has(id) and rng.chance(Wounds.strain_risk(h, id)):
+		if h.persistent_injuries.has(id) and rng.chance(WoundRules.strain_risk(h, id)):
 			out["worse"] = id
-			var m: String = Wounds.worsen(h, id)
+			var m: String = WoundRules.worsen(h, id)
 			out["mark"] = m if m != "" else out["mark"]
-			say("%s's %s tore open on the way." % [h.given_name(), str(Wounds.row(id)["name"]).to_lower()], "bad")
+			say("%s's %s tore open on the way." % [h.given_name(), str(WoundRules.row(id)["name"]).to_lower()], "bad")
 	return out
 
 
@@ -1028,7 +1028,7 @@ func _fight_duel(a: HeroData, b: HeroData, in_yard: bool = true) -> Dictionary:
 	won.gain_xp(25)
 	lost.gain_xp(25)
 	if rng.chance(0.3 if in_yard else 0.08):
-		lost.add_injury("deep_gash", Wounds.SERIOUS if in_yard else Wounds.LIGHT, "%s, in the %s" % [won.given_name(), "yard" if in_yard else "arena"])
+		lost.add_injury("deep_gash", WoundRules.SERIOUS if in_yard else WoundRules.LIGHT, "%s, in the %s" % [won.given_name(), "yard" if in_yard else "arena"])
 	bonds.settle(a.hero_id, b.hero_id)
 	if in_yard:
 		say("%s and %s fought it out in the yard. %s won. They will stand in one line now." % [a.given_name(), b.given_name(), won.given_name()], "feud")
@@ -1337,7 +1337,7 @@ func _reward(bp: FloorBlueprint, first: bool, rng: DeterministicStream) -> Dicti
 func _wound(u: CombatUnit, rng: DeterministicStream) -> String:
 	if u.lowest > 0.34 or not rng.chance(remap(clampf(u.lowest, 0.05, 0.34), 0.34, 0.05, 0.40, 0.95)):
 		return ""
-	var got: Dictionary = Wounds.roll(u.hero, u.lowest, Wounds.causes(raid.units), rng)
+	var got: Dictionary = WoundRules.roll(u.hero, u.lowest, WoundRules.causes(raid.units), rng)
 	if got.is_empty():
 		return ""
 	u.hero.add_injury(got["id"], got["grade"], "%s, Floor %d" % [got["by"], raid.bp.floor_number])

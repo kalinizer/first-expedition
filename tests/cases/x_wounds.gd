@@ -44,13 +44,13 @@ func _grades() -> void:
 	var burnt: bool = true
 	for low: float in count:
 		for i: int in 600:
-			var r: Dictionary = Wounds.roll(s.heroes[2], low, [{"kind": "fire", "by": "Goblin Shaman"}] as Array[Dictionary], DeterministicStream.derive(9, "RAID", i))
+			var r: Dictionary = WoundRules.roll(s.heroes[2], low, [{"kind": "fire", "by": "Goblin Shaman"}] as Array[Dictionary], DeterministicStream.derive(9, "RAID", i))
 			count[low][int(r["grade"]) - 1] += 1
-			burnt = burnt and Wounds.row(r["id"])["kind"] == "fire"
+			burnt = burnt and WoundRules.row(r["id"])["kind"] == "fire"
 	check(burnt, "a shaman leaves burns")
 	check(count[0.05][2] > count[0.33][2] * 3 and count[0.33][0] > count[0.05][0], "the closer it was, the worse the wound", str(count))
 	for id: String in Tables.table("injuries"):
-		if not (Wounds.rules()["marks"] as Dictionary).has(Wounds.row(id)["mark"]) or Wounds.words(Wounds.row(id)["effects"]) == "":
+		if not (WoundRules.rules()["marks"] as Dictionary).has(WoundRules.row(id)["mark"]) or WoundRules.words(WoundRules.row(id)["effects"]) == "":
 			check(false, "%s has a mark and an effect in words" % id)
 	var post: HeroData = s.heroes[3]
 	post.add_injury("broken_arm")
@@ -101,10 +101,10 @@ func _going_up_hurt() -> void:
 	var s: GameSession = account(303)
 	calm(s)
 	var h: HeroData = s.heroes[0]
-	h.add_injury("torn_leg", Wounds.GRAVE)
-	near(Wounds.risk(h), 0.45, "the warning before the door states the risk", 0.001)
+	h.add_injury("torn_leg", WoundRules.GRAVE)
+	near(WoundRules.risk(h), 0.45, "the warning before the door states the risk", 0.001)
 	h.braced.append("torn_leg")
-	near(Wounds.risk(h), 0.35, "a brace lowers it", 0.001)
+	near(WoundRules.risk(h), 0.35, "a brace lowers it", 0.001)
 	h.braced.clear()
 	check(not h.combat_ready(), "a grave wound does not count as fit to fight")
 	var worse: int = 0
@@ -127,15 +127,15 @@ func _marks() -> void:
 	var h: HeroData = account(304).heroes[0]
 	h.artisan_lineage_hook = ""
 	h.engraving_awake = false
-	h.add_injury("broken_arm", Wounds.GRAVE)
+	h.add_injury("broken_arm", WoundRules.GRAVE)
 	h.heal_injuries(1000.0)
 	check(h.lasting_marks == (["weak_grip"] as Array[String]) and is_equal_approx(h.effect("power"), -0.07 + float((h.weapon.get("effects", {}) as Dictionary).get("power", 0.0))), "a grave wound nobody treated leaves a mark for good")
-	h.add_injury("concussion", Wounds.GRAVE)
+	h.add_injury("concussion", WoundRules.GRAVE)
 	h.see_to_wounds()
 	h.heal_injuries(1000.0)
 	same(h.lasting_marks.size(), 1, "a grave wound that was treated does not")
 	for i: int in 3:
-		h.add_injury("concussion", Wounds.LIGHT)
+		h.add_injury("concussion", WoundRules.LIGHT)
 		h.heal_injuries(1000.0)
 	check(h.lasting_marks.has("lost_nerve"), "being hit on the head again and again does")
 	var back: HeroData = HeroData.from_dict(h.to_dict())
@@ -143,13 +143,13 @@ func _marks() -> void:
 
 
 func _words() -> void:
-	same(Wounds.span(24.0), "1 day", "a day is a day")
-	same(Wounds.span(24.5), "2 days", "a little more is two")
-	same(Wounds.span(0.4), "1 hour", "the last stretch is an hour")
+	same(WoundRules.span(24.0), "1 day", "a day is a day")
+	same(WoundRules.span(24.5), "2 days", "a little more is two")
+	same(WoundRules.span(0.4), "1 hour", "the last stretch is an hour")
 	var s: GameSession = account(305)
 	var h: HeroData = s.heroes[0]
-	h.add_injury("deep_gash", Wounds.LIGHT, "Goblin Raider, Floor 2")
-	h.add_injury("mauled_leg", Wounds.GRAVE)
+	h.add_injury("deep_gash", WoundRules.LIGHT, "Goblin Raider, Floor 2")
+	h.add_injury("mauled_leg", WoundRules.GRAVE)
 	var w: Array[Dictionary] = s.wounds_of(h)
 	check(w.size() == 2 and w[0]["id"] == "mauled_leg" and w[0]["severity"] == "Grave" and w[1]["from"] == "Goblin Raider, Floor 2" and int(w[0]["days_left"]) >= 5 and not w[0]["treated"], "wounds are listed worst first, with days, cause and care", str(w))
 	check(h.wound_layers() == (["grime_worn", "wound_body", "grime_blood", "wound_leg"] as Array[String]) and h.mood() == "hurt", "they show on the body and on the face", str(h.wound_layers()))
@@ -257,7 +257,7 @@ func _no_way_back() -> void:
 	check(g.load_account() and g.session.raid != null and g.session.raid.outcome != "", "closed after the last blow, the finished fight is still there")
 	g.finish_expedition()
 	g.session = null
-	check(g.load_account() and g.session.hero(id) == null and not g.session.memorial.of(id).is_empty() and not g.session.report.has("mourned"),
+	check(g.load_account() and g.session.hero(id) == null and not g.session.memorial.of(id).is_empty() and not g.session.report.has("funeral"),
 		"closed during the death scene: they are gone, their name is on the wall, and the scene comes back")
 	_copy(alive_copy, path_)
 	g.session = null

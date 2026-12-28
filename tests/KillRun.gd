@@ -28,6 +28,8 @@ func _run() -> void:
 		_pulls(g, nap)
 	var d: Dictionary = g.session.to_dict()
 	d["clock"] = g.session.clock.hours    # wall-clock fields differ between any two runs
+	# The log mentions it when an old file was put back. Everything else has to be the same
+	d["notes"] = (d["notes"] as Array).filter(func(n: Dictionary) -> bool: return not str(n["text"]).contains("It did not take"))
 	var f: FileAccess = FileAccess.open(a[3], FileAccess.WRITE)
 	f.store_buffer(var_to_bytes(d))
 	f.close()

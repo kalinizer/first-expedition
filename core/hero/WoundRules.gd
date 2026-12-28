@@ -1,4 +1,4 @@
-class_name Wounds extends RefCounted
+class_name WoundRules extends RefCounted
 ## What a wound costs, how long it takes, and what it leaves behind. HeroData holds the facts, GameSession
 ## knows where people sleep and who looks after them, and the rules are here.
 ##
