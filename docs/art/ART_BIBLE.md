@@ -16,7 +16,7 @@ between them is the story: someone alive, seen through a tool that lists them.
 |---|---|---|
 | People and goblins | 56 px a metre, a grown man is 128 px | darkest step of the ramp it borders, open where light falls |
 | World tiles and ground | 25 px a metre | none; edges come from bevels and light |
-| Portraits | four times the detail of the sheet, always a whole number of screen pixels | as the figure |
+| Portraits | painted, not pixels: 512 x 576, drawn once per person and mood | pencil under oil |
 | Chieftain | 28 px a metre. **Target:** redraw at 56, keep the helm and cleaver | full black. **Target:** as people |
 
 The world stays at 25. Matching 56 would cost about five times the texels, and at ward distance a figure pixel is already smaller than a screen pixel.
@@ -28,10 +28,11 @@ A man is seven and a quarter heads; women have narrower shoulders and a smaller 
 
 ## 4. Faces and heads
 - Turned 35 degrees. Eye line at half the skull, nose base .72, mouth .83.
-- Small: two-pixel lash line, one bright iris pixel, brow, short mouth. Large: the portrait draws eyes, brow and mouth as real shapes.
-- Fourteen face constructions. Brow, eye shape, jaw and nose differ, not only hair. Irises vary; blue is not the default.
+- Small: two-pixel lash line, one bright iris pixel, brow, short mouth. Large: the portrait is painted from the same person's genes (`docs/research/engine_direction.md`).
+- Faces come from numbers, so no two are the same. Head, brow, eye shape, jaw and nose differ, not only hair. Irises vary; blue is not the default.
 - Eight expressions: neutral, happy, angry, sad, afraid, exhausted, hurt, determined. The face shows a true state from the rules, never a random mood.
 - The portrait and the sprite are the same person: same hair shape, colours, scars and clothes.
+- **The living are painted in oil over pencil on a dark ground. The dead are only the pencil, on paper.** Never mix the two.
 
 ## 5. Hair
 Hair carries recognition at a distance, so it must break the skull's outline in front and behind. Draw three to five large locks with one shadow and one lit

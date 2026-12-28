@@ -3,24 +3,26 @@
 The code is the source: `ui/UiKit.gd` (tokens and builders), `ui/parts/Frame.gd` (metalwork), `ui/parts/`. One unit is one dp. The smallest supported screen is 640 x 360.
 
 ## The idea
-The document asks for a clean, minimal, dark slate client and not for ornate fantasy. The owner's reference has framed character cards. Both hold with one rule:
+The document asks for a clean, minimal, dark client and not for ornate fantasy. The owner's reference has framed character cards. Both hold with one rule:
 
-**Metalwork belongs to people and to what cannot be undone. Everything pressed all day is plain slate.**
+**Metalwork belongs to people and to what cannot be undone. Everything pressed all day is plain.**
 
 If frames spread to ordinary panels, they stop meaning anything. Noted in `../DEPARTURES.md`.
 
 ## Colour
 | Token | Value | Use |
 |---|---|---|
-| SLATE / CARD / RAISED | 0e1218 / 161c26 / 1f2733 | page / something on it / hovered |
-| LINE | 2b3544 | hairlines and idle borders |
-| TEXT / SOFT / FAINT | e6ebf2 / a3b0c2 / 8290a5 | read this / supporting / notes and disabled |
-| CYAN | 38bdf8 | the client speaking: the one main action, and what is selected |
-| GOLD | fbbf24 | value, stars, the leader |
-| GREEN / RED / VIOLET | 34d399 / f43f5e / a78bfa | health and gain / danger and cost you cannot pay / fear, magic, synthesis |
+| SLATE / CARD / RAISED | 0b090c / 151114 / 1f191c | page / something on it / hovered |
+| LINE | 43363a | hairlines and idle borders |
+| TEXT / SOFT / FAINT | ede2cb / bdae95 / 998b76 | read this / supporting / notes and disabled |
+| MARK | f6e3b4 | the client's own voice, and what is selected |
+| EMBER | cf4429 | the slab under the one main action |
+| GOLD | dfb050 | value, stars, the leader |
+| GREEN / RED / VIOLET / BLUE | a3bd8a / ff6a50 / a893ea / 86b4cc | health and gain / danger and cost you cannot pay / fear, magic, synthesis / breath, frost, water |
+| PAPER / SEPIA | ece0c8 / 2b1c18 | only for the dead |
 
-Contrast, computed on SLATE, CARD and RAISED: every text token is 4.5 : 1 or better, except RED on RAISED (4.1). So no red words on a hovered surface.
-Colour is never the only sign: red text also says what is wrong, a low bar also has its number. One cyan-filled button on a screen, at most.
+Contrast, computed on SLATE, CARD and RAISED: every text token is 5.2 : 1 or better.
+Colour is never the only sign: red text also says what is wrong, a low bar also has its number. One ember-filled button on a screen, at most.
 
 ## Type
 Barlow for sentences, Barlow Condensed for labels and names, its tabular figures for numbers.
@@ -39,8 +41,8 @@ Gaps are 4, 8, 12 or 16. Groups are told apart by space and one hairline with a 
 | Part | Builder | Rules |
 |---|---|---|
 | Button | `button` | 48 high or more, hairline and one cut corner. The cut corner means "you can press this" and appears nowhere else |
-| Main button | `button(.., "main")` | cyan, one on a screen, says what will happen: "Open the door", not "OK" |
-| Row in a list | `line_button` | hairline below; chosen has a cyan left edge. Hands drags on to the list |
+| Main button | `button(.., "main")` | ember slab, one on a screen, says what will happen: "Open the door", not "OK" |
+| Row in a list | `line_button` | hairline below; chosen has a lit left edge. Hands drags on to the list |
 | Tab | `tab` | words on a hairline, the chosen one underlined |
 | Page | `Sheet` | covers the base; title, tabs, close at the top right |
 | Side panel | `SidePanel` | when the place it talks about should stay visible |
@@ -53,7 +55,7 @@ Gaps are 4, 8, 12 or 16. Groups are told apart by space and one hairline with a 
 There are no tooltips: a phone has no hover. A disabled button says why, in the button or right beside it.
 
 ## States
-Idle, hover (desktop only), pressed (darker, springs back), chosen (cyan edge or underline), disabled (faint, with its reason), and empty (one sentence and the
+Idle, hover (desktop only), pressed (darker, springs back), chosen (lit edge or underline), disabled (faint, with its reason), and empty (one sentence and the
 action that fills it). A price you cannot pay is red and says how much is missing.
 
 ## Movement

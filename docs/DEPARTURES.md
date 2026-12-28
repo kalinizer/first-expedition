@@ -15,7 +15,7 @@
 - Indomitability has no recipe either. Here: Pain Tolerance 3 and two kills with bare hands. It makes bare hands stronger.
 - Exceed asks for Pain Tolerance 5 and Focus 3 instead of the maximum, and adds five levels instead of removing the cap. The Promotion Chamber still asks for the old level.
 - Intermediate Sword Technique: the ambush need not be survived alone, because Floor 2 never splits the squad.
-- Phantom Step and Dragon Slayer are left out. They need a dagger, an infiltration floor and a dragon, and none of those exist within three floors.
+- Phantom Step asks for Basic Dagger 5, Combat Instinct 4 and 25 blows from behind (the document: 100), without the infiltration floor. Dragon Slayer is left out: there is no dragon within three floors.
 - The Combat Shop refuses an item that would do nothing, such as Antidote Craft on a floor without poison, and takes no Gems for it.
 - Fatigue above 60 costs up to 18% power and 15% speed in the Tower. The document only uses it in the base, where it stopped nobody from patrolling without pause.
 - Rankings pay Gems every seventh day (12 a place, 300 for the first). Without dispatch contracts nothing else gives Gems after Floor 3.
@@ -24,3 +24,9 @@
 - **The base is round walled wards on a floating rock**, not three straight terraces, because the owner chose that reference. The three terraces, their rooms and rules are unchanged; two further wards stand in ruins and open nothing.
 - **Character cards and irreversible notices have metal frames.** The document asks for a slate client rather than ornate fantasy. Everything pressed all day stays plain slate (docs/art/UI_SYSTEM.md).
 - The Flare button drops the flare at once, on whoever is panicking, else in the middle of the squad. A tap on the ground still places it, as the document says.
+- **Party 2 holds the portal and does not fight.** The document only calls it optional. Ten fighters would undo the balance of three tuned floors, and the cards, arrows and marks are made for five. Each keeper can grab one person within 6 m when the portal closes and binds one wound; they come home tired and shaken by every death.
+- Homeland hazards (15% less stress in weather like home) are left out: Floors 1 to 3 have none of those hazards, so the rule would never do anything.
+- "Facility blueprints" from the seed: the document gives the phrase and no rule. Here two buildings per seed cost 30% less.
+- The Assassin's numbers (35% from behind, monsters see them as 2.5 m further away) and the armour's (0.8, 1.6, 2.6 off each blow for 0, 4, 10% speed) are ours. The document names both and gives none.
+- **The interface is black, bone and red**, not the document's slate and cyan, by the owner's choice. Paper is only for the dead.
+- **Portraits are painted, the world is pixels.** The owner chose oil over pencil for faces. A living person is painted; a dead one is only the pencil drawing.
