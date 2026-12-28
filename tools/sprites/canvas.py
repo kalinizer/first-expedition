@@ -175,6 +175,21 @@ class Canvas:
         self.slot[m] = -1
 
     # -- finishing
+    def whole(self, least=14):
+        """Crumbs that lost touch with the rest go."""
+        todo = set(zip(*np.nonzero(self.slot >= 0)))
+        while todo:
+            heap = [todo.pop()]
+            piece = list(heap)
+            while heap:
+                y, x = heap.pop()
+                for q in ((y + 1, x), (y - 1, x), (y, x + 1), (y, x - 1), (y + 1, x + 1), (y - 1, x - 1), (y + 1, x - 1), (y - 1, x + 1)):
+                    if q in todo:
+                        todo.discard(q); heap.append(q); piece.append(q)
+            if len(piece) < least:
+                for y, x in piece:
+                    self.slot[y, x] = -1
+
     def tidy(self):
         """Lone pixels are noise, not detail."""
         s, h = self.slot, self.shade

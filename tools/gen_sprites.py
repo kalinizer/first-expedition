@@ -36,8 +36,9 @@ for k in ("coat", "dress", "rags", "leather"):
     PEOPLE["body_" + k] = people.dress_up(k)
 for k in ("tunic", "vest", "robe", "coat", "mail", "plate", "leather"):
     PEOPLE["body_%s_slim" % k] = people.dress_up(k, True)
-for k in people.HAIR:
+for k in anime.HAIR:
     PEOPLE["head_" + k] = anime.head(k)
+    PEOPLE["head_%s_b" % k] = anime.head(k + "_b")
 for k in ("goblin", "goblin_cap", "goblin_skull", "goblin_raider"):
     PEOPLE["head_" + k] = anime_gob.goblin_head({"goblin": "plain"}.get(k, k.split("_")[-1]))
 for k in ("sword", "greatsword", "knife", "spear", "fork", "axe", "pick", "hammer", "bow", "staff", "crook", "stub", "club", "cleaver"):
@@ -51,7 +52,7 @@ for k in range(4, 7):
 PEOPLE["aura_rune"] = people.rune(False)
 PEOPLE["aura_rune_high"] = people.rune(True)
 for k in ("scar", "paint", "patch", "freckles", "burn", "ink"):
-    PEOPLE["mark_" + k] = people.mark(k)
+    PEOPLE["mark_" + k] = anime.mark(k)
 PEOPLE["grime_worn"] = people.grime(1)
 PEOPLE["grime_blood"] = people.grime(2)
 BOSS = {"body_chief": monsters.chief_body, "head_chief": monsters.chief_head("on"), "main_cleaver": monsters.chief_cleaver, "off_door": monsters.door,

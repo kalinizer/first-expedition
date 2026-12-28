@@ -22,7 +22,10 @@ const BY_WEAPON: Dictionary = {
 const ORDER: Dictionary = {"cape": [-2.0, 2.5], "body": [0.0, 0.0], "aura": [3.5, 2.0], "grime": [1.0, 1.0], "gear": [3.0, 3.0], "head": [4.0, 4.0],
 	"mark": [5.0, 5.0], "off": [6.0, -3.0], "main": [7.0, 7.0]}
 const BLADES: Array[String] = ["main_sword", "main_greatsword", "main_knife", "main_axe", "main_pick", "main_hammer", "main_spear", "main_fork", "main_cleaver"]
-const SLIGHT_HEADS: Array[String] = ["head_long", "head_pony", "head_bun", "head_braid", "head_bob"]
+## Who is drawn slim: these styles, and the ones whose second version is a woman.
+const SLIGHT_HEADS: Array[String] = ["head_long", "head_pony", "head_bun", "head_bun_b", "head_braid", "head_braid_b", "head_bob", "head_bob_b", "head_crop_b", "head_spiky_b",
+	"head_curly_b", "head_topknot_b", "head_undercut_b", "head_bandana_b", "head_hood_b", "head_helm_b"]
+const BEARDED: Array[String] = ["head_bald", "head_beard", "head_beard_b"]
 const MARKS: Array[String] = ["", "", "mark_scar", "", "mark_freckles", "", "mark_paint", "", "mark_patch", "", "mark_burn", "mark_ink"]
 
 ## "sprites" for people and goblins, "boss" for the chieftain's larger sheet.
@@ -170,7 +173,7 @@ func add(layers: Array[String], palette_row: int, at: Vector3, state: String, t:
 	var ring: Variant = opts.get("outline")
 	var seen_through: Variant = opts.get("xray")
 	for layer: String in layers:
-		if not meta["variants"].has(layer) or _used >= CAPACITY - 1:
+		if not meta["variants"].has(layer) or _used >= CAPACITY - 1 or (back and layer.begins_with("mark_")):
 			continue
 		var part: float = float(meta["variants"][layer])
 		var order: float = order_of(layer, back)
@@ -204,9 +207,10 @@ func finish() -> void:
 static func hero_layers(visual: Dictionary, star: int, awake: bool, broken: bool = false) -> Array[String]:
 	var known: Dictionary = sheet_meta("sprites")["variants"]
 	var body: String = visual["body"]
-	if body == "body_dress" and not SLIGHT_HEADS.has(visual["head"]):
+	var head: String = head_of(visual)
+	if body == "body_dress" and not SLIGHT_HEADS.has(head):
 		body = "body_tunic"          # the smock is drawn for a slight build only
-	if SLIGHT_HEADS.has(visual["head"]) and known.has(body + "_slim"):
+	if SLIGHT_HEADS.has(head) and known.has(body + "_slim"):
 		body += "_slim"
 	var out: Array[String] = []
 	if star >= 4:
@@ -216,14 +220,20 @@ static func hero_layers(visual: Dictionary, star: int, awake: bool, broken: bool
 		out.append("gear_%d" % mini(star, 6))
 	if awake and star >= 2:
 		out.append("aura_rune_high" if star >= 5 else "aura_rune")
-	out.append(visual["head"])
+	out.append(head)
 	var mark: String = visual.get("mark", MARKS[Palettes.trait_of(visual, "mark", MARKS.size())])
-	if mark != "" and visual["head"] != "head_helm":
+	if mark != "" and not (BEARDED.has(head) and not mark in ["mark_scar", "mark_patch"]):
 		out.append(mark)
 	if visual["off"] != "":
 		out.append(visual["off"])
 	out.append("main_stub" if broken and BLADES.has(visual["main"]) else visual["main"])
 	return out
+
+
+## Every hair style is drawn for two different people. Which one somebody is never changes.
+static func head_of(visual: Dictionary) -> String:
+	var other: String = str(visual["head"]) + "_b"
+	return other if Palettes.trait_of(visual, "face", 2) == 1 and (sheet_meta("sprites")["variants"] as Dictionary).has(other) else str(visual["head"])
 
 
 ## The Chieftain, minus whatever has been broken off him.
