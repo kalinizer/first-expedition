@@ -13,10 +13,13 @@ const PORTAL_TIME: float = 4.0
 const SLOWMO_ACTIVATION: float = 5.0
 const SLOWMO_DRAIN: float = 8.0
 const SLOWMO_SCALE: float = 0.25
+const RELAY_COST: float = 18.0        # an arrow, when the Self-Aware Anomaly passes it on
+const RELAY_COOLDOWN: float = 12.0    # between orders the Anomaly gives when there is no energy at all
 const ARROW_REACH: float = 3.0        # heroes this close to the arrow's tail are the ones addressed
 
 var ce: float = MAX_CE
 var flare_cd: float = 0.0
+var relay_cd: float = 0.0
 var slowmo: bool = false
 var portal: Vector2
 var portal_left: float = 0.0
@@ -57,7 +60,7 @@ func spend(cost: float) -> bool:
 
 
 func to_dict() -> Dictionary:
-	return {"ce": ce, "flare_cd": flare_cd, "portal": portal, "portal_left": portal_left, "evac": evac_called}
+	return {"ce": ce, "flare_cd": flare_cd, "portal": portal, "portal_left": portal_left, "evac": evac_called, "relay_cd": relay_cd}
 
 
 func from_dict(d: Dictionary) -> void:
@@ -66,3 +69,4 @@ func from_dict(d: Dictionary) -> void:
 	portal = d["portal"]
 	portal_left = d["portal_left"]
 	evac_called = d["evac"]
+	relay_cd = d.get("relay_cd", 0.0)
