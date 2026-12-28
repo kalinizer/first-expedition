@@ -178,6 +178,11 @@ static func hand_row(u: CombatUnit) -> Dictionary:
 	return t["scavenged"][u.scavenged] if u.scavenged != "" else t["barehanded"]
 
 
+## A Knight is only a Knight with a sword in hand, their own or one off the ground.
+static func _knightly(u: CombatUnit) -> bool:
+	return u.hero.hero_class == "Knight" and hand_kind(u) == "sword"
+
+
 ## The kind of weapon in hand, for weak points. "none" when bare.
 static func hand_kind(u: CombatUnit) -> String:
 	return u.hero.weapon["kind"] if not u.hero.weapon_broken() else str(hand_row(u)["kind"])
@@ -1024,7 +1029,7 @@ func _think_monster(u: CombatUnit, dt: float) -> void:
 	var top: float = INF
 	for h: CombatUnit in foes:
 		var s: float = u.pos.distance_to(h.pos) - (1.4 if h.uid == u.target else 0.0) - (1.6 if h.block > 0.0 else 0.0) \
-			- (KNIGHT_PULL if h.hero.hero_class == "Knight" else 0.0)
+			- (KNIGHT_PULL if _knightly(h) else 0.0)
 		if bp.room_of(u.pos.x) != bp.room_of(h.pos.x):
 			s += 4.0
 		if u.style == "ranged":
@@ -1470,7 +1475,7 @@ func _hurt(t: CombatUnit, raw: float, by: CombatUnit, heavy: bool) -> void:
 	elif t.windup < 0.0:
 		t.set_state("hit", true)
 	dmg *= 1.0 + h.effect("damage_taken") - h.skill_level("pain_tolerance") * 0.015 + (0.12 if h.has_trait("Reckless") else 0.0)
-	if h.hero_class == "Knight":
+	if _knightly(t):
 		dmg *= KNIGHT_TAKEN
 	if t.flare > 0.0:
 		dmg *= 0.7

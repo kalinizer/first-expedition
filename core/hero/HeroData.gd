@@ -147,6 +147,18 @@ func skill_level(skill: String) -> int:
 	return SkillFusionGraph.level_for(int(skill_proficiencies.get(skill, 0)))
 
 
+## {} for a class with no rule of its own, otherwise {class, text, dormant, why}. The rule sleeps without the
+## weapon the class was made with.
+func class_bonus() -> Dictionary:
+	for row: Dictionary in Tables.table("heroes")["advanced_classes"]:
+		if row["class"] != hero_class:
+			continue
+		var armed: bool = weapon["kind"] == row["weapon"] and not weapon_broken()
+		return {"class": hero_class, "text": row["bonus"], "dormant": not armed, "why": "" if armed else
+			"Needs %s in hand. %s" % [row["needs"], "Theirs is broken" if weapon_broken() else "They carry %s" % Tables.a_or_an(weapon["kind"])]}
+	return {}
+
+
 func xp_to_next() -> int:
 	var x: Dictionary = Tables.table("heroes")["xp"]
 	return int(x["base"]) + int(x["per_level"]) * level

@@ -14,8 +14,8 @@
   "class_skill_level": 4,
   "_advanced_note": "Formal classes that ask for a second skill and an attribute. Knights draw blows and take 8% less. Priests mend the worst wounded person near them every six seconds.",
   "advanced_classes": [
-    {"class": "Knight", "weapon": "sword", "skill": "basic_shield", "level": 6, "stat": "stamina", "min": 16},
-    {"class": "Priest", "weapon": "staff", "skill": "focus", "level": 4, "stat": "composure", "min": 60}
+    {"class": "Knight", "weapon": "sword", "skill": "basic_shield", "level": 6, "stat": "stamina", "min": 16, "bonus": "Draws monsters to them and takes 8% less damage.", "needs": "a sword"},
+    {"class": "Priest", "weapon": "staff", "skill": "focus", "level": 4, "stat": "composure", "min": 60, "bonus": "Mends the worst wounded person near them.", "needs": "a staff"}
   ],
   "professions": [
     [
