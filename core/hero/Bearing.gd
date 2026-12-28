@@ -12,6 +12,7 @@ class_name Bearing extends RefCounted
 ##   guard hero id they step in for
 ##   dread {monster kind: fear}: more afraid while one of those is close
 ##   memory true when it comes from a memory, whose fear together has a ceiling
+##   estranged hero id of an enemy in the same squad: they do not step in for each other
 
 const NUMBERS: Array[String] = ["fear", "obey", "power", "hunt"]
 
@@ -56,6 +57,14 @@ static func parts(s: GameSession, h: HeroData, squad: Array = [], floor_num: int
 				part[k] = float(row[k]) * float(g["strength"])
 		part["text"] = "%s %s: %s" % ["Missing" if g["kind"] == "gone" else "Grieving", g["name"], words(part)]
 		out.append(part)
+	for id: String in s.bonds.feuds_of(h.hero_id):
+		var foe: HeroData = s.hero(id)
+		if foe == null or (not squad.is_empty() and not squad.has(id)):
+			continue
+		var fear: float = float(SocialBondManager.rules()["fear"]) + s.bonds.grating(h.hero_id, id)
+		out.append({"fear": fear, "estranged": id,
+			"text": ("In one squad with %s: %s, and neither will step in for the other" if not squad.is_empty() else
+				"Sworn enemy of %s: in one squad, %s, and neither will step in for the other") % [foe.given_name(), words({"fear": fear})]})
 	out.append_array(_remembered(s, h, squad, floor_num))
 	return out
 
@@ -111,7 +120,7 @@ static func words(part: Dictionary) -> String:
 
 ## What the fight needs, added up, with the words kept beside the numbers.
 static func sway(s: GameSession, h: HeroData, squad: Array, floor_num: int) -> Dictionary:
-	var out: Dictionary = {"why": [], "near": {}, "guard": [], "dread": {}}
+	var out: Dictionary = {"why": [], "near": {}, "guard": [], "dread": {}, "estranged": []}
 	var remembered: float = 0.0
 	for part: Dictionary in parts(s, h, squad, floor_num):
 		for k: String in NUMBERS:
@@ -121,8 +130,9 @@ static func sway(s: GameSession, h: HeroData, squad: Array, floor_num: int) -> D
 				out[k] = float(out.get(k, 0.0)) + float(part.get(k, 0.0))
 		out["near"].merge(part.get("near", {}))
 		out["dread"].merge(part.get("dread", {}))
-		if part.has("guard"):
-			out["guard"].append(part["guard"])
+		for k: String in ["guard", "estranged"]:
+			if part.has(k):
+				out[k].append(part[k])
 		out["why"].append(part["text"])
 	var most: float = float(Tables.table("memories")["fear_most"])
 	out["fear"] = float(out.get("fear", 0.0)) + clampf(remembered, -most, most)

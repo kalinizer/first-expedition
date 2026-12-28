@@ -1410,6 +1410,7 @@ func finish_expedition() -> Dictionary:
 			"grade": h.wound_grade(hurt) if hurt != "" else 0, "worse": strain["worse"], "mark": strain["mark"]})
 	r["rows"] = rows
 	_after_the_fight(r)
+	_mend_feuds(r)
 	_remember_the_fight(r, floor_num)
 	r["renown"] = {"clear": 100 * floor_num if first_clear else 15, "evacuated": 5, "wipe": 0}[raid.outcome]
 	if repeat:
@@ -1455,6 +1456,23 @@ func _after_the_fight(r: Dictionary) -> void:
 			if ForgeEngine.resonate(u.hero.weapon, _next_stream("RELIC")):
 				r["named"].append({"id": u.hero.hero_id, "name": u.hero.weapon["name"]})
 				say("They have given %s's weapon a name. %s." % [u.hero.given_name(), u.hero.weapon["epithet"]], "good")
+
+
+## Enemies sent up together come home strained. A hard one shared, at each other's side, is how it ends.
+func _mend_feuds(r: Dictionary) -> void:
+	var rule: Dictionary = SocialBondManager.rules()
+	var home_again: Array[CombatUnit] = raid.units.filter(func(u: CombatUnit) -> bool: return u.hero != null and not u.dead)
+	for i: int in home_again.size():
+		var a: CombatUnit = home_again[i]
+		for j: int in range(i + 1, home_again.size()):
+			var b: CombatUnit = home_again[j]
+			if not bonds.feuding(a.hero.hero_id, b.hero.hero_id):
+				continue
+			for u: CombatUnit in [a, b]:
+				u.hero.add_stress(float(rule["stress"]))
+			var hard: bool = not (r["dead"] as Array).is_empty() or minf(a.lowest, b.lowest) < float(rule["mend_hard"])
+			if raid.outcome != "wipe" and hard and float(a.beside.get(b.hero.hero_id, 0.0)) >= float(rule["mend_seconds"]):
+				bonds.held_together(a.hero, b.hero)
 
 
 ## Winning a fight puts to rest the fear of what was in it, and of the place itself.
@@ -1824,7 +1842,8 @@ func advance_hour() -> void:
 			continue
 		var ctx: Dictionary = {
 			"hour": clock.hour_of_day(), "panic": citadel.lobby_panic, "rations": citadel.rations, "overcrowded": overcrowded(),
-			"has_friend": not bonds.bonded_partners(h.hero_id).is_empty(), "has_feud": not bonds.feuds_of(h.hero_id).is_empty(),
+			"has_friend": not bonds.bonded_partners(h.hero_id).is_empty(),
+			"has_feud": not bonds.feuds_of(h.hero_id).is_empty() and int(h.feats.get("squared_day", 0)) != clock.day(),
 			"grieving": int(mourning.get(h.hero_id, 0)) > 0,
 		}
 		h.activity = LobbyUtilityAI.choose(h, ctx, rng)
@@ -1911,9 +1930,12 @@ func _do_hour(h: HeroData, veteran: bool, rested: bool, rng: DeterministicStream
 			mourning[h.hero_id] = int(mourning.get(h.hero_id, 0)) - 2
 			h.add_stress(-1.5 - memorial.relics.size() * 0.3)
 		"Duel":
+			# Nobody settles it behind the Master's back. They square up, and at dawn it is brought to you
 			var foe: HeroData = hero(bonds.feuds_of(h.hero_id)[0])
 			if foe != null and not (raid != null and raid_squad.has(foe.hero_id)):
-				_fight_duel(h, foe)
+				h.feats["squared_day"] = clock.day()
+				h.add_stress(3.0)
+				say("%s and %s stood nose to nose in the yard until somebody walked between them." % [h.given_name(), foe.given_name()], "feud")
 		"Brood":
 			h.add_stress(0.4)
 			h.add_loyalty(-0.4)

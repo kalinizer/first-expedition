@@ -350,7 +350,7 @@ func _order_monsters(from: Vector2, goal: Vector2) -> Dictionary:
 func _ally_in_need(u: CombatUnit, goal: Vector2, bonded_only: bool) -> bool:
 	var partners: Array[String] = bonds.bonded_partners(u.hero.hero_id)
 	for a: CombatUnit in living(0):
-		if a == u or (bonded_only and not partners.has(a.hero.hero_id)):
+		if a == u or _estranged(u, a) or (bonded_only and not partners.has(a.hero.hero_id)):
 			continue
 		if a.ratio() < 0.4 and a.pos.distance_to(u.pos) < 5.0 and a.pos.distance_to(goal) > 3.5:
 			return true
@@ -513,6 +513,7 @@ func tick() -> void:
 		_tick_timers(u, dt)
 		if u.team == 0:
 			_tick_mind(u, dt, calm)
+			_count_beside(u, dt)
 			_think_hero(u, dt)
 		else:
 			_think_monster(u, dt)
@@ -675,6 +676,19 @@ func _tick_mind(u: CombatUnit, dt: float, calm: float) -> void:
 		timeline.append({"at": time, "kind": "panic", "hero": h.hero_id, "name": u.label})
 
 
+## Whether this is somebody they are at war with, and were made to share a line with anyway.
+static func _estranged(u: CombatUnit, o: CombatUnit) -> bool:
+	return (u.sway.get("estranged", []) as Array).has(o.hero.hero_id)
+
+
+func _count_beside(u: CombatUnit, dt: float) -> void:
+	if (u.sway.get("estranged", []) as Array).is_empty() or living(1).is_empty():
+		return
+	for a: CombatUnit in living(0):
+		if a != u and _estranged(u, a) and a.pos.distance_to(u.pos) < FRIEND_REACH:
+			u.beside[a.hero.hero_id] = float(u.beside.get(a.hero.hero_id, 0.0)) + dt
+
+
 ## Whether somebody they are bonded to is fighting next to them.
 func _friend_beside(u: CombatUnit) -> bool:
 	if not _friends.has(u.uid):
@@ -692,7 +706,7 @@ func _mend(u: CombatUnit) -> bool:
 		return false
 	var worst: CombatUnit = null
 	for a: CombatUnit in living(0):
-		if a.ratio() < 0.55 and a.pos.distance_to(u.pos) < MEND_REACH and (worst == null or a.ratio() < worst.ratio()):
+		if not _estranged(u, a) and a.ratio() < 0.55 and a.pos.distance_to(u.pos) < MEND_REACH and (worst == null or a.ratio() < worst.ratio()):
 			worst = a
 	if worst == null:
 		return false
@@ -935,7 +949,7 @@ func _choose_for_hero(u: CombatUnit, foes: Array[CombatUnit]) -> CombatUnit:
 		if victim != null and victim.team == 0 and victim != u:
 			if partners.has(victim.hero.hero_id) or (u.sway.get("guard", []) as Array).has(victim.hero.hero_id):
 				s -= 2.5
-			elif u.hero.has_trait("Protective") and victim.ratio() < 0.5:
+			elif u.hero.has_trait("Protective") and victim.ratio() < 0.5 and not _estranged(u, victim):
 				s -= 2.0
 		match want:
 			"ranged":

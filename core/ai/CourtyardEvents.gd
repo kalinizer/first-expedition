@@ -37,6 +37,10 @@ static func roll(s: GameSession, day: int) -> Dictionary:
 		for e: Dictionary in fits:
 			if e["id"] == WARNING:
 				return e
+		for e: Dictionary in fits:
+			# Two enemies squared up since yesterday: that one does not wait for chance
+			if e["id"] == "night_duel" and [e["subject"], e["friend"]].any(func(id: String) -> bool: return int(s.hero(id).feats.get("squared_day", 0)) >= day - 1):
+				return e
 	if not rng.chance(0.75 if urgent else CHANCE):
 		return {}
 	return fits[0] if urgent else rng.pick(fits)

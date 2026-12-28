@@ -126,6 +126,42 @@ func spend_time(a: HeroData, b: HeroData, hours: float) -> void:
 		bind(a, b, "bonded", "Shared Work", "%s and %s have started finishing each other's work." % [a.given_name(), b.given_name()])
 
 
+static func rules() -> Dictionary:
+	return Tables.table("bonds")["feud"]
+
+
+## Hours two enemies have been made to work side by side. It only ever makes things worse.
+func grate(a: String, b: String, hours: float) -> void:
+	var t: Dictionary = between(a, b)
+	if not t.is_empty() and feuding(a, b):
+		t["grated"] = float(t.get("grated", 0.0)) + hours
+		t["mended"] = 0
+
+
+## How much more on edge than the plain quarrel, from all those hours.
+func grating(a: String, b: String) -> float:
+	var r: Dictionary = rules()
+	return minf(float(r["grate_most"]), float(between(a, b).get("grated", 0.0)) / float(r["grate_step"]))
+
+
+## Two enemies held together through a hard one. Returns true when that was enough to end it.
+func held_together(a: HeroData, b: HeroData) -> bool:
+	var t: Dictionary = between(a.hero_id, b.hero_id)
+	if not feuding(a.hero_id, b.hero_id):
+		return false
+	t["mended"] = int(t.get("mended", 0)) + 1
+	if int(t["mended"]) < int(rules()["mend_fights"]):
+		if announce.is_valid():
+			announce.call("%s and %s came down the stairs not speaking, but side by side." % [a.given_name(), b.given_name()], "feud")
+		return false
+	t["settled"] = true
+	t["title"] = "Made Peace"
+	t["text"] = "%s and %s stood their ground together once too often to stay enemies." % [a.given_name(), b.given_name()]
+	if announce.is_valid():
+		announce.call(t["text"], "bond")
+	return true
+
+
 func settle(a: String, b: String) -> void:
 	var t: Dictionary = between(a, b)
 	if not t.is_empty():
