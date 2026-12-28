@@ -8,6 +8,15 @@ const TILE: Dictionary = {
 	"water": 19, "leaf": 20, "gold": 21, "linen": 22, "cliff": 23,
 }
 const METERS_PER_TILE: float = 1.28
+## Tiles 24 and up are only in assets/arena_tiles.png, which repeats the first 24 in the same places.
+const ARENA_TILE: Dictionary = {
+	"rock": 24, "rock_warm": 25, "rock_night": 26, "turf": 27, "turf_dry": 28, "turf_night": 29, "gravel": 30, "ash": 31, "hide": 32,
+	"planks_old": 33, "logs_old": 34, "carpet": 35, "stone_dark": 36, "clay": 37, "clay_light": 38, "rope": 39,
+	"earth": 40, "track": 41, "sludge": 42, "red_earth": 43, "pale_track": 44, "meadow": 45, "straw_grass": 46,
+}
+
+## How far the top of what is added next swings in the wind, 0 to 1. Only the arena's material reads it.
+var sway: float = 0.0
 
 var _st: SurfaceTool = SurfaceTool.new()
 var _turn: Transform3D = Transform3D.IDENTITY
@@ -16,6 +25,10 @@ static var _material: ShaderMaterial
 
 func _init() -> void:
 	_st.begin(Mesh.PRIMITIVE_TRIANGLES)
+
+
+static func tile_id(tile: String) -> int:
+	return int(TILE[tile]) if TILE.has(tile) else int(ARENA_TILE[tile])
 
 
 static func material() -> ShaderMaterial:
@@ -35,13 +48,13 @@ func at(pos: Vector3, yaw: float = 0.0) -> BlockKit:
 ## Corners in clockwise order seen from outside. uv in metres. low/high are the baked shade at the bottom and top edges.
 func quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3, tile: String, uv: Array[Vector2], low: float = 1.0, high: float = 1.0, glow: float = 0.0) -> void:
 	var n: Vector3 = (_turn.basis * (c - a).cross(b - a)).normalized()
-	var id: float = float(TILE[tile]) / 255.0
+	var id: float = float(tile_id(tile)) / 255.0
 	var pts: Array[Vector3] = [a, b, c, d]
 	var shade: Array[float] = [low, high, high, low]
 	for i: int in [0, 1, 2, 0, 2, 3]:
 		_st.set_normal(n)
 		_st.set_uv(uv[i] / METERS_PER_TILE)
-		_st.set_color(Color(id, shade[i], glow))
+		_st.set_color(Color(id, shade[i], glow, 1.0 - sway))
 		_st.add_vertex(_turn * pts[i])
 
 

@@ -1,7 +1,7 @@
 class_name GroundMarks extends Node3D
 ## Flat shapes on the floor in one draw call: shadows, warnings, rings and the portal.
 
-const CAPACITY: int = 128
+const CAPACITY: int = 160
 
 var _mesh: MultiMesh
 var _used: int = 0
@@ -48,12 +48,13 @@ func shadow(at: Vector3, radius: float) -> void:
 	_put(Transform3D(Basis.from_scale(Vector3(radius, 1, radius * 0.62)), at + Vector3(0, 0.03, 0)), Color(0.03, 0.02, 0.06), Color(0, 0, 0))
 
 
-## kind: 1 disc warning, 3 ring, 4 portal
+## kind: 1 disc warning, 3 ring, 4 portal, 5 footing (the thin ring under someone's feet)
 func disc(at: Vector3, radius: float, color: Color, kind: int, fill: float = 0.0) -> void:
-	_put(Transform3D(Basis.from_scale(Vector3(radius, 1, radius)), at + Vector3(0, 0.05, 0)), color, Color(float(kind), 1.0 - 0.08 / radius if kind == 3 else fill, 1))
+	_put(Transform3D(Basis.from_scale(Vector3(radius, 1, radius * (0.62 if kind == 5 else 1.0))), at + Vector3(0, 0.05, 0)), color,
+		Color(float(kind), 1.0 - 0.08 / radius if kind == 3 else fill, 1, radius))
 
 
 func bar(from: Vector3, dir: Vector2, length: float, width: float, color: Color, fill: float) -> void:
 	var x: Vector3 = Vector3(dir.x, 0, dir.y)
 	var b: Basis = Basis(x * length / 2.0, Vector3.UP, x.cross(Vector3.UP) * width / 2.0)
-	_put(Transform3D(b, from + x * length / 2.0 + Vector3(0, 0.05, 0)), color, Color(2, fill, length / width))
+	_put(Transform3D(b, from + x * length / 2.0 + Vector3(0, 0.05, 0)), color, Color(2, fill, length / width, 0))
