@@ -50,5 +50,221 @@
    "win": "See? See!",
    "idle": "Tomorrow will be a big day. I can tell."
   }
+ },
+ "voices_note": "What the fairy says at each moment, by her quirk. The short lines in quirks come first, then these in turn. warm is used by every quirk once she has grown fond of the place.",
+ "voices": {
+  "counts everything": {
+   "win": [
+    "All present. I will stop at that number.",
+    "Five up, five down. I like a sum that comes out."
+   ],
+   "death": [
+    "I had a place laid for each of them. I have moved one plate.",
+    "The count is wrong and it is going to stay wrong."
+   ],
+   "wipe": [
+    "Zero. I did not think I would have to write that one."
+   ],
+   "refusal": [
+    "That is one order given and none obeyed.",
+    "I will put it in the column with the others. There is a column."
+   ],
+   "hurt": [
+    "Two arms went up. One came down the way it should.",
+    "All of them walked in. One of them walked in sideways."
+   ],
+   "promotion_ok": [
+    "The same person, plus one."
+   ],
+   "promotion_lost": [
+    "One went in. I waited for one."
+   ],
+   "synthesis": [
+    "Two went in. I am told that one is the correct answer."
+   ],
+   "dispatch": [
+    "One bed free. Five hundred on the table. I do not like that they fit on the same line."
+   ],
+   "breakdown": [
+    "That is the third cup this week. I am counting cups now."
+   ],
+   "dawn": [
+    "Sunrise. Everyone answered to their name.",
+    "Nobody lost overnight. That is the good kind of zero."
+   ]
+  },
+  "apologises for you": {
+   "win": [
+    "They did it. I said you would be proud. You are, are you not?",
+    "I had an apology ready. I will keep it for later."
+   ],
+   "death": [
+    "I said it was quick. I am sorry, I do not know if it was.",
+    "I told them you were looking away. I hope that is true."
+   ],
+   "wipe": [
+    "There is nobody left to apologise to."
+   ],
+   "refusal": [
+    "I am sure they meant no offence. I am less sure about you.",
+    "I told them you would understand. Please understand."
+   ],
+   "hurt": [
+    "I have said sorry to the arm as well."
+   ],
+   "promotion_ok": [
+    "I am sorry I doubted you. I did, though."
+   ],
+   "promotion_lost": [
+    "I am so sorry. I say it so often. I mean this one."
+   ],
+   "synthesis": [
+    "I told the others it was not up to me. It was not."
+   ],
+   "dispatch": [
+    "I said they were chosen because they were good. It is even true."
+   ],
+   "breakdown": [
+    "I told them it was the weather."
+   ],
+   "dawn": [
+    "Good morning. I am sorry about the hour.",
+    "They slept. I apologised to the ones who did not."
+   ]
+  },
+  "quotes the manual": {
+   "win": [
+    "Section two, paragraph two: do not let it go to your head.",
+    "The manual calls this a satisfactory outcome. It does not have a better word."
+   ],
+   "death": [
+    "Section four again. The page falls open there by itself now.",
+    "The manual says to update the register. I have updated the register."
+   ],
+   "wipe": [
+    "Section four, footnote: see also section four."
+   ],
+   "refusal": [
+    "Section six: heroes may appear to have opinions. It says appear.",
+    "Section six has a paragraph on trust. It has been torn out."
+   ],
+   "hurt": [
+    "Section five: keep dry, keep upright, do not press."
+   ],
+   "promotion_ok": [
+    "Section eight: the unit may seem taller."
+   ],
+   "promotion_lost": [
+    "Section eight ends rather suddenly."
+   ],
+   "synthesis": [
+    "Section seven has a picture. I would not look at the picture."
+   ],
+   "dispatch": [
+    "Section eleven: transferred units are to be thanked. I thanked them."
+   ],
+   "breakdown": [
+    "The manual says to restart them. I made tea."
+   ],
+   "dawn": [
+    "Section one of the day: open the shutters.",
+    "The manual recommends a brisk tone in the morning. Good morning."
+   ]
+  },
+  "keeps the gossip": {
+   "win": [
+    "Every one of them says they struck the last blow. I counted four last blows.",
+    "They are being insufferable about it. Let them."
+   ],
+   "death": [
+    "They have stopped using the name already. That is how they do it here.",
+    "Someone left flowers. Someone else asked where they got flowers."
+   ],
+   "wipe": [
+    "It is so quiet that I can hear the kitchen think."
+   ],
+   "refusal": [
+    "By supper everyone will know who said no to you. I would eat early.",
+    "They are saying it was brave. I am only telling you what they are saying."
+   ],
+   "hurt": [
+    "The limp gets worse whenever someone pretty walks by. It is still a real limp."
+   ],
+   "promotion_ok": [
+    "They are already standing differently. People have noticed."
+   ],
+   "promotion_lost": [
+    "Nobody will say it to you, so I will. They are blaming the doors, for now."
+   ],
+   "synthesis": [
+    "They have started sleeping with the lamp lit. All of them."
+   ],
+   "dispatch": [
+    "Half of them are jealous. The other half have hidden their boots."
+   ],
+   "breakdown": [
+    "It happened by the well. Everyone was very busy looking at the well."
+   ],
+   "dawn": [
+    "Two of them came back to their beds from the same direction. I say nothing.",
+    "The cook hummed this morning. Make of it what you like."
+   ]
+  },
+  "hopes too much": {
+   "win": [
+    "I knew it! I did not know it at all. But I hoped it very hard.",
+    "One more and I shall start planning the party."
+   ],
+   "death": [
+    "I kept looking at the portal. Sometimes it is slow.",
+    "I had already thought of what to say when they came back."
+   ],
+   "wipe": [
+    "They might still. No. No, they will not."
+   ],
+   "refusal": [
+    "They will come round! People come round.",
+    "Perhaps they did not hear. We could decide that they did not hear."
+   ],
+   "hurt": [
+    "It will heal straight. It will. Look, it is nearly the right colour."
+   ],
+   "promotion_ok": [
+    "Did you see? You could not see. But did you see?"
+   ],
+   "promotion_lost": [
+    "I listened at the door for an hour. In case."
+   ],
+   "synthesis": [
+    "Perhaps they are both in there. Perhaps they are happy."
+   ],
+   "dispatch": [
+    "They might write. People do write."
+   ],
+   "breakdown": [
+    "A good sleep and they will be right again. Two good sleeps."
+   ],
+   "dawn": [
+    "Nothing bad has happened yet today!",
+    "Smell that? That is a good day starting."
+   ]
+  }
+ },
+ "warm": [
+  "I am not supposed to have a favourite lobby. I am not supposed to.",
+  "I left the client's report blank today. Nothing in it was theirs to know.",
+  "They asked me to eat with them. I do not eat. I sat down anyway.",
+  "If Moebius asks, the lights were off and I saw nothing.",
+  "I used to say units. I have stopped. Please do not mention it to anyone."
+ ],
+ "fight_warnings": {
+  "slam": "Big swing coming. Get them out of the ring, Master.",
+  "low": "{name} will not take another one.",
+  "weapon": "{name}'s weapon is nearly through.",
+  "ambush": "Behind them! Something came up the road behind them.",
+  "late": "Half a minute left on this floor.",
+  "dead": "Two down. You have the energy for the portal. I am only mentioning it.",
+  "shaman": "The one with the skull is mending the others. Send someone.",
+  "panic": "They are losing their nerve. A flare would help."
  }
 }

@@ -34,6 +34,11 @@ var mock: Dictionary = {}                 # a practice fight: {side, people: [he
 var last_mock_day: int = 0
 var told: Dictionary = {}                 # event id, or "id hero_id" -> {day, times}, so that nothing comes round too soon
 
+# --- what came after stage 1 ---
+var last_dispatch: int = -1               # in-world hour of the last Trainee Dispatch contract
+var sent_away: Array[Dictionary] = []     # {id, name, rival, doctrine, day, friend, wrote}: people who left for another lobby
+var last_rank: int = 0                    # my place on the board at the last dawn, 0 before the first
+
 # Rebuilt from the seed, never saved
 var atlas: Array[DimensionData] = []
 var worlds: Dictionary = {}
@@ -716,6 +721,56 @@ func my_rank() -> int:
 	return RivalMasters.COUNT + 1
 
 
+func rank_of(who: String) -> int:
+	for r: Dictionary in rankings():
+		if r["name"] == who and not r["you"]:
+			return r["rank"]
+	return 0
+
+
+## What the other Masters did in the last days, newest first. See RivalMasters.news().
+func rival_news(days: int = 7) -> Array[Dictionary]:
+	return RivalMasters.news(root, clock.day() - days + 1, clock.day())
+
+
+## The Trainee Dispatch contract on the table. See TraineeDispatch.offer().
+func dispatch_offer() -> Dictionary:
+	return TraineeDispatch.offer(self)
+
+
+func dispatch_trainee(id: String) -> Dictionary:
+	return no(busy()) if busy() != "" else TraineeDispatch.dispatch(self, id)
+
+
+## Takes somebody off the roster who is alive and somewhere else. Their weapon goes with them, and whoever loved them stays.
+func send_away(h: HeroData, rival: String, doctrine: String) -> void:
+	var friends: Array[String] = bonds.bonded_partners(h.hero_id)
+	sent_away.append({"id": h.hero_id, "name": h.hero_name, "rival": rival, "doctrine": doctrine, "day": clock.day(),
+		"friend": friends[0] if not friends.is_empty() else "", "wrote": false})
+	_remove(h)
+	for id: String in friends:
+		var o: HeroData = hero(id)
+		if o != null:
+			o.add_stress(12.0)
+			o.add_loyalty(-8.0)
+			mourning[id] = maxi(int(mourning.get(id, 0)), 12)
+	bonds.forget(h.hero_id)
+
+
+## The fairy's own view of a squad, before the door opens. See FairyVoice.advice().
+func squad_advice(floor_num: int, squad: Array[String]) -> Array[String]:
+	return FairyVoice.advice(self, floor_num, squad)
+
+
+## Lets her say something about what just happened, and remembers that she did.
+func fairy_says(moment: String, tone: String = "plain") -> String:
+	var words: String = FairyVoice.line(self, moment)
+	if words != "":
+		_note_event({"id": "fairy " + moment, "subject": ""})
+		say(words, tone)
+	return words
+
+
 ## Surplus stones go to another Master for gold. The price moves every day.
 func stone_price() -> int:
 	return RivalMasters.stone_price(root, clock.day())
@@ -773,6 +828,7 @@ func commit_synthesis(host_id: String, fodder_id: String) -> Dictionary:
 	say("%s went into the Synthesis Pad. %s came out." % [fodder.given_name(), host.given_name()], "bad")
 	if result["note"] == "Ego Fracture":
 		say("%s answers to two names now." % host.given_name(), "bad")
+	fairy_says("synthesis", "bad")
 	result["ok"] = true
 	result["reason"] = ""
 	return result
@@ -816,6 +872,7 @@ func conclude_promotion() -> Dictionary:
 	EventBus.promotion_completed.emit(h, t["success"], t["star"])
 	say(("%s walked out with a new star." if t["success"] else "The doors opened on an empty room. %s is gone.") % t["name"],
 		"good" if t["success"] else "bad")
+	fairy_says("promotion_ok" if t["success"] else "promotion_lost", "good" if t["success"] else "bad")
 	return {"ok": true, "reason": "", "trial": t}
 
 
@@ -1136,6 +1193,7 @@ func finish_expedition() -> Dictionary:
 		bonds.forget(d["id"])           # only now: the relic goes to whoever was closest
 	for i: int in RAID_HOURS:
 		advance_hour()
+	r["fairy"] = fairy_says(FairyVoice.moment_of(r), "bad" if not r["dead"].is_empty() else "good" if r["outcome"] == "clear" else "plain")
 	return {"ok": true, "reason": "", "report": r}
 
 
@@ -1274,6 +1332,7 @@ func decision_choices() -> Array:
 			return (ev["choices"] as Array).map(func(c: Dictionary) -> Dictionary:
 				var shown: Dictionary = c.duplicate()
 				shown["hint"] = str(c["hint"]).format(decision["values"])
+				shown["label"] = str(c["label"]).format(decision["values"])
 				return shown)
 	return []
 
@@ -1355,12 +1414,40 @@ func resolve_decision(choice_id: String) -> Dictionary:
 	if e.has("attune") and subject != null:
 		_try_attune(subject, float(e["attune"]) + 0.2 * int(subject.feats.get("mark_visits", 0)), _next_stream("EVENT_CHOICE"))
 		subject.add_feat("mark_visits")
+	if e.has("stones"):
+		citadel.stones += int(e["stones"])
+	if e.has("teach") and subject != null:
+		for trade: String in e["teach"]:
+			subject.artisan_aptitudes[trade] = mini(100, int(subject.artisan_aptitudes.get(trade, 0)) + int(e["teach"][trade]))
+	if e.has("match") and subject != null:
+		_match(subject)
+	if e.has("wrote"):
+		for gone: Dictionary in sent_away:
+			if gone["rival"] == decision["values"]["rival"] and str(gone["name"]).begins_with(str(decision["values"]["who"])):
+				gone["wrote"] = true
+	if (e.has("sold") or e.has("sent")) and subject != null:
+		if e.has("sold"):
+			citadel.gold += int(decision["values"]["price"])
+		send_away(subject, decision["values"]["rival"], "P2W Tyrant" if e.has("sold") else "Synthesis Grinder")
+		say("%s packed in silence. %s sent a cart." % [subject.given_name(), decision["values"]["rival"]], "bad")
 	if e.has("leave") and subject != null:
 		_remove(subject)
 		bonds.forget(subject.hero_id)
 		say("%s walked out at first light and did not look back." % subject.given_name(), "bad")
 	decision = {}
 	return OK
+
+
+## A bout against a Purist's one-star, in front of everybody.
+func _match(h: HeroData) -> void:
+	var won: bool = _next_stream("DUEL").chance(CourtyardEvents.match_odds(h, clock.day()))
+	h.gain_xp(60)
+	h.fatigue = minf(100.0, h.fatigue + 15.0)
+	renown = maxi(0, renown + (50 if won else -15))
+	h.add_loyalty(6.0 if won else 1.0)
+	h.add_stress(-6.0 if won else 10.0)
+	say(("%s won, and helped them up. They bowed all the way to the gate." if won else "%s lost to somebody with a wooden sword and very good feet.") % h.given_name(),
+		"good" if won else "bad")
 
 
 ## Wakes a dormant Engraving with some chance. Returns what happened, for the log and the altar.
@@ -1555,6 +1642,8 @@ func _do_hour(h: HeroData, veteran: bool, rested: bool, rng: DeterministicStream
 		h.add_loyalty(-6.0)
 		h.add_composure(-3.0)
 		say("%s broke down in the courtyard and would not say why." % h.given_name(), "bad")
+		if days_since("fairy breakdown") >= 2:
+			fairy_says("breakdown", "bad")
 
 
 ## Talent shows with time in the yard. The Anomaly sees it at once.
@@ -1598,6 +1687,7 @@ func _dawn(rng: DeterministicStream) -> void:
 		if a != b:
 			bonds.spend_time(a, b, 8.0)
 	_weekly_board()
+	_board_moved()
 	if decision.is_empty() and trial.is_empty() and raid == null:
 		_morning()
 	EventBus.day_started.emit(clock.day())
@@ -1606,6 +1696,8 @@ func _dawn(rng: DeterministicStream) -> void:
 func _morning() -> void:
 	var found: Dictionary = CourtyardEvents.roll(self, clock.day())
 	if found.is_empty():
+		if days_since("fairy dawn") >= FairyVoice.CHATTER_DAYS and heroes.size() > 0:
+			fairy_says("dawn")
 		return
 	for ev: Dictionary in Tables.table("events")["events"]:
 		if ev["id"] == found["id"]:
@@ -1613,6 +1705,17 @@ func _morning() -> void:
 			decision["title"] = str(ev["title"]).format(found["values"])
 			decision["text"] = _words_for(ev).format(found["values"])
 	_note_event(decision)
+
+
+## Somebody passed you in the night, or you passed them. Only ever one name, the nearest.
+func _board_moved() -> void:
+	var rows: Array[Dictionary] = rankings()
+	var me: int = my_rank()
+	if last_rank > 0 and me != last_rank and renown > 0:
+		var other: Dictionary = rows[me - 2] if me > last_rank else rows[me]
+		say(("%s is past you on the board. %s You are number %d." if me > last_rank else "You are past %s on the board. %s You are number %d.") % [
+			other["name"], other["line"], me], "bad" if me > last_rank else "good")
+	last_rank = me
 
 
 ## Every seventh dawn the board is read out. A place on it is worth Gems, the only steady source of them.
@@ -1667,6 +1770,7 @@ func to_dict() -> Dictionary:
 		"raid_start": raid_start.duplicate(true), "report": report.duplicate(true), "decision": decision.duplicate(true),
 		"trial": trial.duplicate(true), "ruins": ruins.duplicate(true), "mock": mock.duplicate(true), "last_mock_day": last_mock_day,
 		"told": told.duplicate(true),
+		"last_dispatch": last_dispatch, "sent_away": sent_away.duplicate(true), "last_rank": last_rank,
 	}
 
 
@@ -1681,6 +1785,9 @@ static func from_dict(d: Dictionary) -> GameSession:
 	for k: String in ["cursors", "taken_names", "mourning", "collapsed", "raid_start", "report", "decision", "trial", "ruins", "mock", "told"]:
 		s.set(k, (d.get(k, {}) as Dictionary).duplicate(true))
 	s.last_mock_day = d.get("last_mock_day", 0)
+	s.last_dispatch = d.get("last_dispatch", -1)
+	s.last_rank = d.get("last_rank", 0)
+	s.sent_away.assign((d.get("sent_away", []) as Array).duplicate(true))
 	s.memorial.extra_slots = 5 * (s.citadel.level("memorial") - 1)
 	s.floors_cleared = d["floors_cleared"]
 	s.renown = d["renown"]

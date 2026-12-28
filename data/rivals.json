@@ -10,7 +10,18 @@
     24,
     42
    ],
-   "shape": 0.92
+   "shape": 0.92,
+   "acts": [
+    "bought nine recruits before breakfast, and named none of them.",
+    "paid another Master to lose.",
+    "replaced a whole squad because the colours clashed.",
+    "has put up a statue. It is of the receipt."
+   ],
+   "contract": {
+    "loyalty": -2,
+    "panic": 0,
+    "line": "They will be paid well, and replaced by spring."
+   }
   },
   "Synthesis Grinder": {
    "line": "One very strong hero, and nobody left to talk to.",
@@ -22,7 +33,18 @@
     28,
     52
    ],
-   "shape": 0.78
+   "shape": 0.78,
+   "acts": [
+    "went from thirty people to twenty in one night. The one at the top is stronger.",
+    "asked the board whether anyone had spare people.",
+    "has a hero who answers to eleven names.",
+    "closed the second dormitory. It was not needed any more."
+   ],
+   "contract": {
+    "loyalty": -7,
+    "panic": 10,
+    "line": "Everyone here knows what happens to people in that lobby."
+   }
   },
   "One-star Purist": {
    "line": "Never pulled above one star on purpose.",
@@ -34,7 +56,18 @@
     10,
     24
    ],
-   "shape": 1.1
+   "shape": 1.1,
+   "acts": [
+    "took a floor with five farmers and a rake.",
+    "sent a four-star home with a packed lunch.",
+    "spent a week teaching one person to hold a shield.",
+    "threw a party for somebody's level ten."
+   ],
+   "contract": {
+    "loyalty": 2,
+    "panic": 0,
+    "line": "It is a small lobby, and they learn the names."
+   }
   },
   "Tactician": {
    "line": "Loses nobody, and will tell you so.",
@@ -46,7 +79,18 @@
     15,
     31
    ],
-   "shape": 1.0
+   "shape": 1.0,
+   "acts": [
+    "cleared a floor without a scratch and published the diagram.",
+    "corrected somebody else's diagram.",
+    "evacuated on purpose, twice, to look at the other door.",
+    "has not lost anyone in sixty days, and mentioned it."
+   ],
+   "contract": {
+    "loyalty": 1,
+    "panic": 0,
+    "line": "Nobody has died there in sixty days."
+   }
   }
  },
  "first": [

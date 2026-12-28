@@ -6,7 +6,8 @@ const FIRST_DAY: int = 3
 const CHANCE: float = 0.38
 ## Days before the same thing can happen again at all, and to the same person.
 const REST: Dictionary = {"mutiny": 3, "desertion": 2, "brawl": 2, "bullying": 5, "night_duel": 3, "engraving_stirs": 4, "breakthrough": 5,
-	"fairy_alert": 4, "rival_letter": 9, "nightmare": 6, "bench": 8, "homesick": 9}
+	"fairy_alert": 4, "rival_letter": 9, "nightmare": 6, "bench": 8, "homesick": 9,
+	"buyout": 12, "spare_people": 14, "pupil_match": 10, "war_table": 11, "trainee_letter": 3, "trainee_silence": 3}
 const REST_PERSON: int = 7
 const URGENT: Array[String] = ["mutiny", "desertion", "brawl"]
 
@@ -18,7 +19,8 @@ static func roll(s: GameSession, day: int) -> Dictionary:
 	var rng: DeterministicStream = DeterministicStream.derive(s.root, "EVENT", day)
 	var fits: Array[Dictionary] = []
 	for id: String in ["mutiny", "desertion", "brawl", "bullying", "night_duel", "engraving_stirs", "breakthrough", "fairy_alert",
-			"rival_letter", "nightmare", "bench", "homesick"]:
+			"rival_letter", "nightmare", "bench", "homesick", "buyout", "spare_people", "pupil_match", "war_table", "trainee_letter",
+			"trainee_silence"]:
 		if s.days_since(id) < int(REST[id]):
 			continue
 		var e: Dictionary = _find(id, s, rng)
@@ -101,4 +103,54 @@ static func _find(id: String, s: GameSession, rng: DeterministicStream) -> Dicti
 			for h: HeroData in people:
 				if h.origin_memory >= 0.3:
 					return _event(h, null, {"world": s.world_of(h).world_name})
+		"buyout", "spare_people", "pupil_match", "war_table":
+			return _rival_calls(id, s, people)
+		"trainee_letter", "trainee_silence":
+			for gone: Dictionary in s.sent_away:
+				if gone["wrote"] or s.clock.day() - int(gone["day"]) < 4 or (gone["doctrine"] == "Synthesis Grinder") != (id == "trainee_silence"):
+					continue
+				var friend: HeroData = people[0]
+				for h: HeroData in people:
+					if h.hero_id == gone["friend"]:
+						friend = h
+				return _event(friend, null, {"who": str(gone["name"]).get_slice(" ", 0), "rival": gone["rival"]})
 	return {}
+
+
+## Each doctrine wants something else from you, and none of them bother with a lobby that has done nothing.
+static func _rival_calls(id: String, s: GameSession, people: Array) -> Dictionary:
+	if s.floors_cleared < 2 or people.size() < 4:
+		return {}
+	var kind: String = {"buyout": "P2W Tyrant", "spare_people": "Synthesis Grinder", "pupil_match": "One-star Purist", "war_table": "Tactician"}[id]
+	var from: Dictionary = RivalMasters.one_of(s.root, kind, s.clock.day())
+	var fits: Array = people.filter(func(h: HeroData) -> bool: return not h.feats.has("levied"))
+	match id:
+		"buyout":
+			fits = fits.filter(func(h: HeroData) -> bool: return h.star_rank >= 2 or h.level >= 8)
+			fits.sort_custom(func(a: HeroData, b: HeroData) -> bool: return price_of(a) > price_of(b))
+		"spare_people":
+			fits = fits.filter(func(h: HeroData) -> bool: return h.star_rank == 1)
+			fits.sort_custom(func(a: HeroData, b: HeroData) -> bool: return a.level < b.level)
+		"pupil_match":
+			fits = fits.filter(func(h: HeroData) -> bool: return h.star_rank == 1 and h.persistent_injuries.is_empty())
+			fits.sort_custom(func(a: HeroData, b: HeroData) -> bool: return a.level > b.level)
+		"war_table":
+			fits.sort_custom(func(a: HeroData, b: HeroData) -> bool: return int(a.artisan_aptitudes["tactics"]) > int(b.artisan_aptitudes["tactics"]))
+	if fits.is_empty():
+		return {}
+	var h: HeroData = fits[0]
+	var odds: float = match_odds(h, s.clock.day())
+	return _event(h, null, {"rival": from["name"], "rank": s.rank_of(from["name"]), "price": price_of(h),
+		"odds": "They should win." if odds >= 0.66 else "It is close." if odds >= 0.45 else "They will probably lose."})
+
+
+## What a Tyrant pays for somebody ready made.
+static func price_of(h: HeroData) -> int:
+	return 700 * h.star_rank + 70 * h.level
+
+
+## Against a Purist's one-star, who gets better as the weeks go by and stops at level ten like everybody else.
+static func match_odds(h: HeroData, day: int) -> float:
+	var theirs: float = 34.0 + mini(10, 2 + day / 3) * 4.2
+	var ours: float = h.strength + h.dexterity + h.stamina + h.level * 1.5 + h.skill_level(h.main_skill()) * 2.0
+	return clampf(ours / (ours + theirs) + (h.composure - 50.0) * 0.003, 0.1, 0.9)
