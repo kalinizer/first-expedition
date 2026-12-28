@@ -226,9 +226,18 @@ func _warning(h: HeroData) -> String:
 func _place(h: HeroData, objections: Dictionary) -> Control:
 	var leads: bool = _leader == h.hero_id
 	var trouble: String = "Will not go" if objections.has(h.hero_id) else _warning(h)
-	var words: VBoxContainer = UiKit.col([UiKit.stars(h.star_rank, 13), UiKit.fit(h.given_name(), 20, UiKit.TEXT, "title"),
-		UiKit.fit(trouble if trouble != "" else "Lv %d, %s" % [h.level, SkillFusionGraph.skill_name(h.main_skill()).trim_prefix("Basic ")], 13, UiKit.RED if trouble != "" else UiKit.SOFT)], -4)
+	# The level stands with the stars: a card is too narrow for "Lv 1, Swordsmanship", and a fourth line would cover the face
+	var rank: HBoxContainer = UiKit.row([UiKit.stars(h.star_rank, 13 if h.star_rank < 5 else 10), UiKit.label("Lv %d" % h.level, 13, UiKit.SOFT)], 5)
+	var words: VBoxContainer = UiKit.col([rank, UiKit.named(h.given_name(), 20)], -4)
+	if trouble != "":
+		var said: Label = UiKit.label(trouble, 13, UiKit.RED)
+		said.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		words.add_child(said)
+	else:
+		words.add_child(UiKit.named(SkillFusionGraph.skill_name(h.main_skill()).trim_prefix("Basic "), 13, UiKit.SOFT, 13, "label"))
 	var plate: HeroPlate = HeroPlate.make(h, Vector2(70, 86), words)
+	words.offset_left = 8              # five abreast, every unit of width counts
+	words.offset_right = -6
 	if trouble != "":
 		var mark: TextureRect = UiKit.glyph("alert", 20, UiKit.RED)
 		mark.position = Vector2(6, 8)

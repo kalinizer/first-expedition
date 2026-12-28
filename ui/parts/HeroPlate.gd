@@ -14,6 +14,7 @@ var lean: float = 0.5                  # where across the card the person stands
 var shade: float = 0.55                # how much of the lower half darkens for words
 var mirror: bool = false               # looks to the left
 var plain: bool = false                # a small face: no blades, no shade
+var upright: bool = false              # keeps the whole head over the words however wide it is made
 var _face: Portrait
 var _veil: Control
 var _words: Control
@@ -104,7 +105,7 @@ func _ready() -> void:
 
 ## Words on the left and the person on the right, rather than words below them.
 func _wide() -> bool:
-	return not plain and size.x > size.y * 1.4
+	return not plain and not upright and size.x > size.y * 1.4
 
 
 ## Works out how large the person is on this card, and builds the picture again when that changes.

@@ -52,11 +52,11 @@ func _forecast(s: GameSession) -> Control:
 		c.add_child(UiKit.fit("They are close. Everyone knows it.", 15, UiKit.RED, "strong"))
 	elif f["harmonised"]:
 		c.add_child(UiKit.fit("They come from the same world. It takes better.", 15, UiKit.GOLD, "strong"))
-	var gains: HBoxContainer = UiKit.row([], 6)
+	var gains: HBoxContainer = UiKit.row([], 4)      # this row sets how much is left for the two lists of names
 	for row: Array in [["Strength", "strength"], ["Dexterity", "dexterity"], ["Intellect", "intelligence"], ["Stamina", "stamina"]]:
 		var g: Array = f["stats"][row[1]]
-		gains.add_child(UiKit.grow(UiKit.figure(row[0], "+%.1f to %.1f" % [g[0], g[1]], 17, UiKit.GREEN)))
-	gains.add_child(UiKit.grow(UiKit.figure("Experience", "+%d" % int(f["xp"]), 17, UiKit.GREEN)))
+		gains.add_child(UiKit.grow(UiKit.figure(row[0], "+%.1f to %.1f" % [g[0], g[1]], 15, UiKit.GREEN)))
+	gains.add_child(UiKit.grow(UiKit.figure("Experience", "+%d" % int(f["xp"]), 15, UiKit.GREEN)))
 	c.add_child(gains)
 	c.add_child(UiKit.row([Meter.make("%s's sanity" % host.given_name(), host.sanity - float(f["sanity"]), 100, UiKit.VIOLET, "%d to %d" % [roundi(host.sanity), maxi(0, roundi(host.sanity - float(f["sanity"])))]),
 		Meter.make("Panic in the base", minf(100.0, s.citadel.lobby_panic + float(f["panic"])), 100, UiKit.RED, "+%d" % roundi(f["panic"]))], 18))
@@ -73,7 +73,7 @@ func _forecast(s: GameSession) -> Control:
 
 
 func _half(h: HeroData, word: String, goes: bool) -> Control:
-	var words: VBoxContainer = UiKit.col([UiKit.stars(h.star_rank, 14), UiKit.fit(h.given_name(), 24, UiKit.TEXT, "title"), UiKit.fit(word, 15, UiKit.RED if goes else UiKit.GREEN, "strong")], -3)
+	var words: VBoxContainer = UiKit.col([UiKit.stars(h.star_rank, 14), UiKit.named(h.given_name(), 24, UiKit.TEXT, 17), UiKit.fit(word, 15, UiKit.RED if goes else UiKit.GREEN, "strong")], -3)
 	return UiKit.grow(HeroPlate.of(h.visual, h.star_rank, h, Vector2(90, 90), words, goes))
 
 

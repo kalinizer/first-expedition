@@ -109,7 +109,10 @@ func _building_row(s: GameSession, id: String, row: Dictionary) -> Button:
 		under = UiKit.cost("gold", UiKit.commas(cost), s.citadel.gold >= cost)
 	elif int(row["max_level"]) > 1:
 		under = UiKit.label("Level %d" % s.citadel.level(id), 13, UiKit.MARK if picked == id else UiKit.SOFT)
-	var words: VBoxContainer = UiKit.col([UiKit.fit(row["name"], 17, UiKit.TEXT if up else UiKit.SOFT, "strong"), under], -2)
+	var called: Label = UiKit.label(row["name"], 17, UiKit.TEXT if up else UiKit.SOFT, "strong")
+	called.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART        # the long ones take a second line
+	called.add_theme_constant_override("line_spacing", -2)
+	var words: VBoxContainer = UiKit.col([called, under], -2)
 	words.alignment = BoxContainer.ALIGNMENT_CENTER
 	var line: HBoxContainer = UiKit.row([UiKit.glyph(SIGNS[id], 22, UiKit.MARK if picked == id else UiKit.SOFT if up else UiKit.FAINT), UiKit.grow(words)], 10)
 	return UiKit.line_button(line, picked == id, func() -> void:

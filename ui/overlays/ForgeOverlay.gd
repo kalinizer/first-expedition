@@ -89,11 +89,22 @@ func _show_kinds() -> void:
 			_result.text = _about_kind()
 			_show_kinds())
 		b.disabled = _running
-		var line: HBoxContainer = UiKit.row([UiKit.icon("armour" if _worn else k, 24), UiKit.fit(text, 15, UiKit.GOLD if plate else UiKit.TEXT, "strong")], 7)
+		var picture: TextureRect = UiKit.icon("armour" if _worn else k, 24)     # over the name: seven abreast leaves no room beside it
+		picture.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		var said: Label = UiKit.label(text, 13, UiKit.GOLD if plate else UiKit.TEXT, "strong")
+		said.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		said.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		said.add_theme_constant_override("line_spacing", -2)
+		var line: VBoxContainer = UiKit.col([picture, said], 0)
+		line.alignment = BoxContainer.ALIGNMENT_CENTER
 		line.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		line.offset_left = 9
-		line.offset_right = -6
+		line.offset_left = 4
+		line.offset_right = -4
+		line.offset_top = 3
+		line.offset_bottom = -3
 		b.add_child(line)
+		b.custom_minimum_size.y = 62
+		UiKit.grow_to(b, line, 62.0)
 		_kinds.add_child(UiKit.grow(b))
 	_kinds.add_child(swap)
 

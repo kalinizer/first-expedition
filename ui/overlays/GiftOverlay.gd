@@ -68,11 +68,14 @@ func _refresh() -> void:
 		var hit: bool = h.taste_known and h.taste == g["tag"]
 		var line: HBoxContainer = UiKit.row([UiKit.icon(g["icon"], 32), UiKit.grow(UiKit.col([
 			UiKit.row([UiKit.fit(g["name"], 17, UiKit.GOLD if hit else UiKit.TEXT if afford else UiKit.FAINT, "strong"), UiKit.cost("gem" if g["currency"] == "gems" else "gold", UiKit.commas(int(g["cost"])), afford)]),
-			UiKit.fit(g["text"], 13, UiKit.SOFT)], -3))], 10)
+			UiKit.para(g["text"], 13, UiKit.SOFT)], -3))], 10)
 		line.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		line.offset_left = 10
 		line.offset_right = -12
+		line.offset_top = 3
+		line.offset_bottom = -3
 		(line.get_child(1) as BoxContainer).alignment = BoxContainer.ALIGNMENT_CENTER
+		UiKit.grow_to(b, line, 54.0)
 		if had:
 			line.modulate.a = 0.45
 		b.add_child(line)

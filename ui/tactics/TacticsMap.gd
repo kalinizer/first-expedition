@@ -333,6 +333,7 @@ func _patch(at: Vector2, radius: float, c: Color, word: String, field: Rect2) ->
 
 ## The enemy as far as anyone knows: the first ones where they stand, the later ones fainter, in their turn.
 func _draw_foes(small: Font) -> void:
+	var taken: Array[Rect2] = []             # where a wave's word already stands
 	for i: int in bp.enemy_squad_definitions.size():
 		var w: Dictionary = bp.enemy_squad_definitions[i]
 		var c: Color = Color(UiKit.VIOLET if w["ambush"] else UiKit.RED, 1.0 if i == 0 else 0.62 if w["ambush"] else 0.42)
@@ -356,7 +357,12 @@ func _draw_foes(small: Font) -> void:
 				draw_string(UiKit.font("strong"), p + Vector2(-80, 28), bp.boss_title, HORIZONTAL_ALIGNMENT_CENTER, 160, 14, UiKit.TEXT)
 		if i > 0:
 			var word: String = "Ambush" if w["ambush"] else ["", "second wave", "third wave", "fourth wave", "fifth wave"][mini(i, 4)]
-			draw_string(small, mid + Vector2(-50, -14), word, HORIZONTAL_ALIGNMENT_CENTER, 100, 13, Color(c, 0.95))
+			var wide: float = small.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+			var box: Rect2 = Rect2(mid + Vector2(-wide / 2.0, -26), Vector2(wide, 14))
+			while taken.any(func(r: Rect2) -> bool: return r.intersects(box)):
+				box.position.y -= 14.0           # two waves that come from nearly the same place are written one over the other
+			taken.append(box)
+			draw_string(small, Vector2(mid.x - 50, box.position.y + 12), word, HORIZONTAL_ALIGNMENT_CENTER, 100, 13, Color(c, 0.95))
 
 
 func _draw_route(i: int) -> void:

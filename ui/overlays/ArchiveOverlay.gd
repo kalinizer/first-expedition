@@ -186,7 +186,7 @@ func _ranking() -> void:
 			arms.custom_minimum_size = Vector2(32, 32)
 		var guild: String = ", %s" % r["guild"] if str(r["guild"]) != "" else ""
 		var words: VBoxContainer = UiKit.col([UiKit.fit(r["name"], 17, UiKit.MARK if you else UiKit.TEXT, "strong"),
-			UiKit.fit("%s%s. %s" % [r["doctrine"], guild, r["line"]] if not you else "%s, Dimension #%04d" % [Tables.word("settlement"), int(GameState.session.home["dimension"])], 15, UiKit.FAINT)], -2)
+			UiKit.para("%s%s. %s" % [r["doctrine"], guild, r["line"]] if not you else "%s, Dimension #%04d" % [Tables.word("settlement"), int(GameState.session.home["dimension"])], 13, UiKit.FAINT)], -2)
 		var card: PanelContainer = _rank_line(UiKit.row([place, arms, UiKit.grow(words), UiKit.label(UiKit.commas(int(r["renown"])), 20, UiKit.MARK if you else UiKit.TEXT, "mono")], 11), you)
 		_content.add_child(card)
 		if you:

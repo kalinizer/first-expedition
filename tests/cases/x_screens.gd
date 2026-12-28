@@ -35,6 +35,7 @@ func run() -> void:
 	await _wait()
 	await _resumed(g)
 	await _larger_text(g)
+	await _cards(g)
 	g.paused = false
 	g.session = null
 	IronmanSerializer.erase(g.slot)
@@ -255,13 +256,6 @@ func _fight(main: Node, g: Node) -> void:
 	main.root_control.position = home
 
 
-## Still wrong with larger text, in screens that need their own change. Narrow rows cut the widest names,.
-const KNOWN: Dictionary = {
-	"synthesis 420": ["trimmed: Gwenrinna"],
-	"synthesis 360": ["trimmed: Gwenrinna", "trimmed: Temtamir"],
-}
-
-
 ## Larger text: it grows what is on screen, it is remembered, and no page gets a new cut-off or overlapping word from it.
 func _larger_text(g: Node) -> void:
 	var path: String = Sound.settings_path
@@ -312,6 +306,7 @@ func _larger_text(g: Node) -> void:
 		["workshop", func() -> Control: return WorkshopOverlay.new()],
 		["gifts", func() -> Control: return GiftOverlay.new()],
 		["spar", func() -> Control: return SparOverlay.new()],
+		["debrief", func() -> Control: return DebriefOverlay.make(_report(g.session, 4, 1))],
 		["bloodline", func() -> Control: return BloodlineOverlay.new()],
 	]
 	g.autosave = false
@@ -324,13 +319,7 @@ func _larger_text(g: Node) -> void:
 			UiKit.set_large(true)
 			var after: Array[String] = await _words(page[1], at)
 			var had: Array = before.map(func(t: String) -> String: return t.get_slice(" (", 0))
-			var known: Array = KNOWN.get("%s %d" % [page[0], at.y], [])
-			var new: Array = after.filter(func(t: String) -> bool:
-				var what: String = t.get_slice(" (", 0)
-				if known.any(func(k: String) -> bool: return what.begins_with(k)):
-					print("  known ", page[0], ": ", t)
-					return false
-				return not had.has(what))
+			var new: Array = after.filter(func(t: String) -> bool: return not had.has(t.get_slice(" (", 0)))
 			check(new.is_empty(), "larger text, %s at %dx%d: nothing newly cut off or overlapping" % [page[0], at.x, at.y], "; ".join(new.slice(0, 8)))
 	UiKit.set_large(false)
 	g.session = null
@@ -338,8 +327,69 @@ func _larger_text(g: Node) -> void:
 	g.autosave = true
 
 
+## The cards, with the longest words that can stand on them: nothing may be trimmed or covered at either size of text,
+## which the comparison above would let through where it was already so with small text. A card left on its own stays a card.
+func _cards(g: Node) -> void:
+	var s: GameSession = _busy()
+	for i: int in [0, 1, 2]:
+		s.heroes[i].hero_name = ["Gwenanmhe Mac Arcarrow", "Gudlaustein Brynlauvald", "Brynlauvald Mac Arcarrow"][i]
+		s.heroes[i].weapon["kind"] = "sword"
+	calm(s)
+	g.session = s
+	g.autosave = false
+	g.paused = true
+	var five: Dictionary = _report(s, 4, 1)
+	var alone: Dictionary = _report(s, 0, 1)
+	var solo: Dictionary = _report(s, 1, 0)
+	var pages: Array[Array] = [
+		["expedition", func() -> Control:
+			ExpeditionOverlay._last = {"root": s.root, "floor": 1, "squad": ids(s), "leader": s.heroes[0].hero_id, "plan": {}}
+			return ExpeditionOverlay.new()],
+		["synthesis", func() -> Control: return _synthesis_picked()],
+		["debrief of five", func() -> Control: return DebriefOverlay.make(five)],
+		["debrief of one dead", func() -> Control: return DebriefOverlay.make(alone)],
+		["debrief of one survivor", func() -> Control: return DebriefOverlay.make(solo)],
+		["dossier", func() -> Control: return (load("res://ui/dossier/HeroDossierPanel.tscn") as PackedScene).instantiate()],
+		["forge", func() -> Control: return ForgeOverlay.new()],
+		["title", func() -> Control: return TitleScreen.new()],
+	]
+	for at: Vector2i in [Vector2i(747, 420), Vector2i(740, 360)]:
+		for large: bool in [false, true]:
+			UiKit.set_large(large)
+			for page: Array in pages:
+				var wide: Array[String] = []
+				var bad: Array = (await _words(page[1], at, func(p: Control) -> void:
+					for n: Node in p.find_children("*", "Control", true, false):
+						if n is HeroPlate and (n as HeroPlate)._wide() and str(page[0]).begins_with("debrief"):
+							wide.append(str((n as Control).size)))).filter(func(t: String) -> bool:
+					# The lines on a card are set tighter than their boxes on purpose (_larger_text still looks for new overlaps),
+					# and the explanation under the doors ends in dots on purpose
+					return not t.begins_with("overlap: ") and not t.begins_with("trimmed: Gwenanmhe. "))
+				var where: String = "%s at %dx%d%s" % [page[0], at.x, at.y, ", larger text" if large else ""]
+				check(bad.is_empty(), "%s: every name and line on it can be read" % where, "; ".join(bad.slice(0, 8)))
+				if str(page[0]).begins_with("debrief"):
+					check(wide.is_empty(), "%s: no card is stretched into a banner" % where, ", ".join(wide))
+	ExpeditionOverlay._last = {}
+	UiKit.set_large(false)
+	g.session = null
+	g.paused = false
+	g.autosave = true
+
+
+func _report(s: GameSession, rows: int, dead: int) -> Dictionary:
+	var r: Dictionary = {"floor": 1, "floor_name": "The Mud Road", "outcome": "wipe" if rows == 0 else "clear", "seconds": 61.0,
+		"timeline": [], "dead": [], "relics": [], "gains": {"gold": 1200}, "rows": []}
+	for i: int in rows:
+		var h: HeroData = s.heroes[i]
+		r["rows"].append({"id": h.hero_id, "name": h.given_name(), "levels": 1, "kills": 12, "injury": "maimed_arm", "stress_from": 100, "stress_to": 90, "damage": 1234})
+	for i: int in dead:
+		var h: HeroData = s.heroes[rows + i]
+		r["dead"].append({"id": h.hero_id, "name": h.given_name(), "visual": h.visual, "star": h.star_rank, "killer": "Killed by Goblin Shaman, Floor 1"})
+	return r
+
+
 ## Every word on a page that is off the screen, trimmed, outside its button or lying over another word.
-func _words(make: Callable, at: Vector2i) -> Array[String]:
+func _words(make: Callable, at: Vector2i, look: Callable = Callable()) -> Array[String]:
 	var port: SubViewport = SubViewport.new()
 	port.size = at
 	suite.root.add_child(port)
@@ -353,6 +403,8 @@ func _words(make: Callable, at: Vector2i) -> Array[String]:
 		(page as HeroDossierPanel).show_hero(_game().session.heroes[0].hero_id)
 		(page as HeroDossierPanel)._slide = 0.0
 	await _wait(8)
+	if look.is_valid():
+		look.call(page)
 	var out: Array[String] = []
 	var shown: Array[Array] = []          # text, the part of it that can be seen
 	for n: Node in page.find_children("*", "Control", true, false):

@@ -74,7 +74,7 @@ func _card(h: HeroData) -> Control:
 	var hurt: bool = WoundTag.hurt(h)
 	var mood: Color = UiKit.RED if h.stress >= 65.0 or h.loyalty < 25.0 else UiKit.SOFT
 	var work: String = BuildOverlay.SIGNS.get(h.station, {"infirmary": "cross", "dig": "shovel"}.get(h.station, "bed"))
-	var words: VBoxContainer = UiKit.col([UiKit.stars(h.star_rank, 13), UiKit.fit(h.given_name(), 20, UiKit.TEXT, "title"),
+	var words: VBoxContainer = UiKit.col([UiKit.stars(h.star_rank, 13), UiKit.named(h.given_name(), 20),
 		UiKit.row([UiKit.glyph(work, 14, UiKit.RED if hurt else UiKit.SOFT), UiKit.fit(Psyche.mood(h), 13, mood), UiKit.label("Lv %d" % h.level, 13, UiKit.TEXT, "mono")], 5)], -2)
 	return HeroPlate.pressable(HeroPlate.make(h, Vector2(104, 172), words), false, func() -> void:
 		chosen.emit(h.hero_id)

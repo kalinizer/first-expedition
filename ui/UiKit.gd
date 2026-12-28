@@ -126,7 +126,8 @@ static func _resize_one(n: Node) -> void:
 static func _squeeze(l: Label) -> void:
 	var font_of: Font = l.get_theme_font("font")
 	var size: int = pt(l.get_meta("pt"))
-	while size > int(l.get_meta("pt")) and font_of.get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > l.size.x:
+	var least: int = int(l.get_meta("least", l.get_meta("pt")))
+	while size > least and font_of.get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > l.size.x:
 		size -= 1
 	if size != l.get_theme_font_size("font_size"):
 		l.add_theme_font_size_override("font_size", size)
@@ -206,6 +207,21 @@ static func fit(text: String, size: int = 15, color: Color = TEXT, which: String
 	l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	return l
+
+
+## A name on a card or in a narrow row: it gives up size, down to least, before it gives up letters.
+static func named(text: String, size: int, color: Color = TEXT, least: int = 15, which: String = "title") -> Label:
+	var l: Label = fit(text, pt(size), color, which)
+	l.set_meta("pt", size)
+	l.set_meta("least", least)
+	l.draw.connect(_squeeze.bind(l))
+	return l
+
+
+## Makes a button as tall as what is laid over it needs, so words that wrap are not cut.
+static func grow_to(b: Button, content: Control, tall: float) -> void:
+	content.minimum_size_changed.connect(func() -> void:
+		b.custom_minimum_size.y = maxf(tall, content.get_combined_minimum_size().y + content.offset_top - content.offset_bottom))
 
 
 ## Fills a list button with a face standing on its bottom edge and centred text beside it.
@@ -339,6 +355,7 @@ static func line_button(content: Control, chosen: bool, on_press: Callable, tall
 	content.offset_right = -10
 	content.offset_bottom = -1
 	b.add_child(content)
+	grow_to(b, content, tall)
 	return b
 
 

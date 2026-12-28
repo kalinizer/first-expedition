@@ -29,6 +29,7 @@ func _ready() -> void:
 		people.add_child(UiKit.grow(_survivor(r)))
 	for d: Dictionary in report["dead"]:
 		people.add_child(UiKit.grow(_lost(d)))
+	keep_width(people)
 	for i: int in people.get_child_count():
 		UiKit.slide_in(people.get_child(i), Vector2(0, 26), 0.26, 0.12 + 0.09 * i)
 	cols.add_child(UiKit.grow(people, 3.2))
@@ -122,20 +123,29 @@ func _survivor(r: Dictionary) -> Control:
 	return tally(h, r, c)
 
 
+## One or two people do not stretch across the page: a short row keeps the width of its cards.
+static func keep_width(people: HBoxContainer) -> void:
+	while people.get_child_count() < 3:
+		people.add_child(UiKit.grow(Control.new()))
+
+
 ## The card both kinds of fight end with: picture, name, and the damage counted up.
 static func tally(h: HeroData, r: Dictionary, below: Control, dark: bool = false) -> Control:
 	var hit: Label = UiKit.label("0", 24, UiKit.TEXT if not dark else UiKit.FAINT, "mono")
 	hit.ready.connect(func() -> void: UiKit.count(hit, 0.0, float(r["damage"]), func(v: float) -> String: return str(roundi(v)), 0.7, 0.5))
 	var kills: String = "1 kill" if int(r["kills"]) == 1 else "%d kills" % int(r["kills"])
-	var words: VBoxContainer = UiKit.col([UiKit.fit(r["name"], 17, UiKit.TEXT, "title"), UiKit.row([hit, UiKit.fit("dmg", 13, UiKit.FAINT)], 4), UiKit.fit(kills, 13, UiKit.SOFT)], -6)
+	var words: VBoxContainer = UiKit.col([UiKit.named(r["name"], 17), UiKit.row([hit, UiKit.fit("dmg", 13, UiKit.FAINT)], 4), UiKit.fit(kills, 13, UiKit.SOFT)], -6)
 	var plate: Control = HeroPlate.of(h.visual, h.star_rank, h, Vector2(64, 96), words, dark) if h != null else words
+	if h != null:
+		(plate as HeroPlate).upright = true
 	plate.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	return UiKit.col([plate, below], 5)
 
 
 func _lost(d: Dictionary) -> Control:
-	var words: VBoxContainer = UiKit.col([UiKit.fit(d["name"], 17, UiKit.FAINT, "title"), UiKit.fit("Dead", 24, UiKit.RED, "title")], -5)
+	var words: VBoxContainer = UiKit.col([UiKit.named(d["name"], 17, UiKit.FAINT), UiKit.fit("Dead", 24, UiKit.RED, "title")], -5)
 	var plate: HeroPlate = HeroPlate.of(d["visual"], int(d.get("star", 1)), null, Vector2(64, 96), words, true)
+	plate.upright = true
 	plate.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var c: VBoxContainer = UiKit.col([plate, _line("skull", str(d["killer"]), UiKit.RED)], 5)
 	var said: String = str(GameState.session.memorial.of(str(d["id"])).get("last_words", ""))
@@ -148,7 +158,12 @@ func _lost(d: Dictionary) -> Control:
 
 
 static func _line(sign: String, text: String, color: Color) -> Control:
-	return UiKit.row([UiKit.glyph(sign, 14, color), UiKit.fit(text, 13, color)], 5)
+	var g: TextureRect = UiKit.glyph(sign, 14, color)
+	g.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	var l: Label = UiKit.label(text, 13, color)         # wraps: who killed them does not fit beside the other four
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return UiKit.row([g, l], 5)
 
 
 func _haul() -> Control:

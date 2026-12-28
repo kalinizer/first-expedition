@@ -23,6 +23,7 @@ func _ready() -> void:
 	people.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	for r: Dictionary in report["rows"]:
 		people.add_child(UiKit.grow(_row(r)))
+	DebriefOverlay.keep_width(people)
 	for i: int in people.get_child_count():
 		UiKit.slide_in(people.get_child(i), Vector2(0, 26), 0.26, 0.12 + 0.09 * i)
 	body.add_child(people)

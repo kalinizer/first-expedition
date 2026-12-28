@@ -55,7 +55,7 @@ func _ready() -> void:
 	var status: int = GameState.save_status()
 	var c: VBoxContainer = UiKit.col([], 8)
 	c.add_child(UiKit.row([UiKit.glyph("mark", 26, UiKit.MARK), UiKit.label("%s client" % Tables.word("client"), 17, UiKit.MARK, "strong")], 8))
-	var small: bool = get_viewport_rect().size.y < 400.0
+	var small: bool = get_viewport_rect().size.y < 400.0 or UiKit.large     # or Register ends up under the edge
 	var big: Label = UiKit.label(Tables.word("game_title"), 48 if small else 60, UiKit.TEXT, "title")
 	big.add_theme_constant_override("line_spacing", 0)
 	c.add_child(big)
