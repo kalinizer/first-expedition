@@ -1,8 +1,12 @@
 {
-  "fractured_rib":   {"name": "Fractured Rib",    "hours": 60, "effects": {"max_hp": -0.20}, "labor": -0.30, "brace": false, "text": "20% less health"},
-  "maimed_arm":      {"name": "Maimed Sword-Arm", "hours": 84, "effects": {"power": -0.30}, "labor": -0.50, "brace": true,  "text": "30% less power"},
-  "concussion":      {"name": "Concussion",       "hours": 48, "effects": {"composure": -18, "dodge": -0.05}, "labor": -0.30, "brace": false, "text": "18 less composure"},
-  "torn_leg":        {"name": "Torn Leg",         "hours": 72, "effects": {"speed": -0.28}, "labor": -0.40, "brace": true,  "text": "28% slower"},
-  "deep_gash":       {"name": "Deep Gash",        "hours": 36, "effects": {"max_hp": -0.12}, "labor": -0.20, "brace": false, "text": "12% less health"},
-  "mana_burn":       {"name": "Mana Burn",        "hours": 60, "effects": {"power": -0.30}, "labor": -0.20, "brace": false, "only_weapon": "staff", "text": "30% less power"}
+  "deep_gash":       {"name": "Deep Gash",        "kind": "cut",    "part": "body", "hours": 36, "effects": {"max_hp": -0.12}, "labor": -0.20, "brace": false, "mark": "old_scar", "stops": [], "text": "12% less health"},
+  "maimed_arm":      {"name": "Maimed Sword-Arm", "kind": "cut",    "part": "arm",  "hours": 84, "effects": {"power": -0.30}, "labor": -0.50, "brace": true,  "mark": "weak_grip", "stops": ["smithy", "workshop", "dig", "yard", "arena"], "text": "30% less power"},
+  "fractured_rib":   {"name": "Fractured Rib",    "kind": "blow",   "part": "body", "hours": 60, "effects": {"max_hp": -0.20}, "labor": -0.30, "brace": false, "mark": "short_breath", "stops": ["dig", "arena"], "text": "20% less health"},
+  "broken_arm":      {"name": "Broken Arm",       "kind": "blow",   "part": "arm",  "hours": 90, "effects": {"power": -0.26, "dodge": -0.02}, "labor": -0.50, "brace": true, "mark": "weak_grip", "stops": ["smithy", "workshop", "dig", "yard", "arena"], "text": "26% less power"},
+  "concussion":      {"name": "Concussion",       "kind": "blow",   "part": "head", "hours": 48, "effects": {"composure": -18, "dodge": -0.05}, "labor": -0.30, "brace": false, "mark": "lost_nerve", "stops": ["tactics", "altar", "arena"], "text": "18 less composure"},
+  "torn_leg":        {"name": "Torn Leg",         "kind": "cut",    "part": "leg",  "hours": 72, "effects": {"speed": -0.28}, "labor": -0.40, "brace": true,  "mark": "limp", "stops": ["dig", "yard", "arena"], "text": "28% slower"},
+  "arrow_wound":     {"name": "Arrow Wound",      "kind": "arrow",  "part": "arm",  "hours": 48, "effects": {"power": -0.12, "max_hp": -0.08}, "labor": -0.25, "brace": false, "mark": "old_scar", "stops": ["arena"], "text": "12% less power"},
+  "mauled_leg":      {"name": "Mauled Leg",       "kind": "bite",   "part": "leg",  "hours": 84, "effects": {"speed": -0.24, "max_hp": -0.08}, "labor": -0.45, "brace": true, "mark": "limp", "stops": ["dig", "yard", "arena"], "text": "24% slower"},
+  "burn":            {"name": "Burn",             "kind": "fire",   "part": "body", "hours": 54, "effects": {"max_hp": -0.10, "composure": -8}, "labor": -0.30, "brace": false, "mark": "burn_scars", "stops": ["smithy", "arena"], "text": "10% less health"},
+  "mana_burn":       {"name": "Mana Burn",        "kind": "fire",   "part": "arm",  "hours": 60, "effects": {"power": -0.30}, "labor": -0.20, "brace": false, "mark": "dim_spark", "stops": ["altar"], "only_weapon": "staff", "text": "30% less power"}
 }
