@@ -29,6 +29,7 @@ func run() -> void:
 	await _back_on_top(main)
 	await _sent_twice(main, g)
 	await _waiting_on_you(main, g)
+	await _wargame_over(main, g)
 	await _fight(main, g)
 	main.queue_free()
 	await _wait()
@@ -167,6 +168,26 @@ func _waiting_on_you(main: Node, g: Node) -> void:
 	EventBus.state_changed.emit()
 	main.get_window().size = window
 	await _wait()
+
+
+## A practice fight ends on a page with one way out, and that way leads back to a base with its buttons.
+func _wargame_over(main: Node, g: Node) -> void:
+	g.session.citadel.levels["tactics"] = 1
+	calm(g.session)
+	var r: Dictionary = g.start_mock(1, ids(g.session), g.session.heroes[0].hero_id)
+	check(r["ok"], "a practice fight starts", r["reason"])
+	if not r["ok"]:
+		return
+	main._leave_base()
+	main._enter_tower()
+	await _wait()
+	while g.session.raid.outcome == "":
+		g.session.raid.tick()
+	main._leave_tower()
+	await _wait(10)
+	_press(main, "Back to the base")
+	await _wait(10)
+	check(main.screen == null and main.hud.visible, "leaving the practice result brings the base's buttons back")
 
 
 ## Back closes what is on top: a setting over the title, the war table over the doors.

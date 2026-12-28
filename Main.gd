@@ -447,7 +447,11 @@ func _show_debrief() -> void:
 func _show_mock_result() -> void:
 	var m: MockResultOverlay = MockResultOverlay.make(GameState.session.report)
 	_push(m)
-	m.done.connect(func() -> void: screen = null)
+	m.done.connect(func() -> void:
+		screen = null           # so the page leaving the tree will not do this for us
+		if hud != null:
+			hud.visible = true
+			hud.refresh())
 	m.again.connect(func() -> void:
 		screen = null
 		open_screen.call_deferred("expedition"))
