@@ -363,6 +363,8 @@ func _push(c: Control) -> void:
 
 
 func _on_dossier_action(action: String, id: String) -> void:
+	if GameState.session.hero(id) == null:
+		return                      # the panel is still sliding out after they were sent away, and its buttons with it
 	var r: Dictionary = {"ok": true, "reason": ""}
 	match action:
 		"tonic", "brace":
@@ -487,6 +489,12 @@ func _go_back() -> void:
 	for c: Node in root_control.get_children():
 		if c is SettingsOverlay:
 			(c as SettingsOverlay).close()
+			return
+	if screen != null:          # something opened on top of a page: Settings over the title, the war table over the doors
+		var over: Array[Node] = screen.get_children().filter(func(c: Node) -> bool: return c is Sheet)
+		if not over.is_empty():
+			if (over[-1] as Sheet).closable or over[-1] is TacticsOverlay:
+				(over[-1] as Sheet).close()
 			return
 	if arena != null:
 		if arena.sim.outcome == "":

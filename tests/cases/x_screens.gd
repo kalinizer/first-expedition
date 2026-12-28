@@ -16,6 +16,7 @@ func run() -> void:
 	var main: Node = (load("res://Main.tscn") as PackedScene).instantiate()
 	suite.root.add_child(main)
 	await _wait()
+	await _title_back(main)
 	_press(main, "Register")
 	await _wait()
 	for i: int in 4:
@@ -25,6 +26,8 @@ func run() -> void:
 	await _living(main, g)
 	await _pages(main, g)
 	await _back(main)
+	await _back_on_top(main)
+	await _sent_twice(main, g)
 	await _fight(main, g)
 	main.queue_free()
 	await _wait()
@@ -127,6 +130,39 @@ func _back(main: Node) -> void:
 	main.notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
 	await _wait()
 	check(main.screen == null and not ProjectSettings.get_setting("application/config/quit_on_go_back"), "Back closes the page in front and not the game")
+
+
+## Back closes what is on top: a setting over the title, the war table over the doors.
+func _title_back(main: Node) -> void:
+	main.screen.add_child(SettingsOverlay.new())
+	await _wait()
+	main.notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+	await _wait()
+	check(main.screen.get_children().filter(func(c: Node) -> bool: return c is SettingsOverlay).is_empty(), "Back closes Settings over the title and not the game")
+
+
+func _back_on_top(main: Node) -> void:
+	main.open_screen("expedition")
+	await _wait()
+	main.screen._open_tactics()
+	await _wait()
+	main.notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+	await _wait()
+	check(main.screen is ExpeditionOverlay and main.screen.get_children().filter(func(c: Node) -> bool: return c is TacticsOverlay).is_empty(), "Back closes the war table and keeps the squad")
+	if main.screen != null:
+		main.screen.close()
+	await _wait()
+
+
+## The button that sends somebody away stays under the finger while the panel slides out.
+func _sent_twice(main: Node, g: Node) -> void:
+	g.summon("normal")
+	var id: String = g.session.heroes[-1].hero_id
+	var before: int = g.session.heroes.size()
+	main._on_dossier_action("dismiss", id)
+	main._on_dossier_action("dismiss", id)
+	await _wait()
+	check(g.session.heroes.size() == before - 1, "sending somebody away twice sends one person, once")
 
 
 func _fight(main: Node, g: Node) -> void:
