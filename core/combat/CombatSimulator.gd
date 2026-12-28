@@ -38,6 +38,8 @@ const PERIL: float = 0.3                # under this share of health, help that 
 const MEND_REACH: float = 7.0            # what a Priest does
 const MEND_REST: float = 6.0
 const MEND_SHARE: float = 1.4
+const PORTAL_PACE: float = 1.35          # running for the way out
+const PANIC_PACE: float = 1.1            # running without thinking
 const KNIGHT_PULL: float = 1.4           # metres nearer than they are, in the eyes of a monster
 const KNIGHT_TAKEN: float = 0.92
 const RESOLVE_POWER: float = 0.05        # for people whose world has ended, and who decided to mind
@@ -415,6 +417,34 @@ func emergency_evacuate() -> Dictionary:
 	return {"ok": true, "reason": ""}
 
 
+## While the portal is open, everyone who has not reached it, the furthest first:
+## {id, name, metres, seconds, panicked, frozen, will_make_it}. seconds is what they need if nothing stops them.
+func still_outside() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if ctl.portal_left <= 0.0:
+		return out
+	for u: CombatUnit in living(0):
+		var metres: float = 0.0
+		var from: Vector2 = u.pos
+		for p: Vector2 in bp.route(u.pos, ctl.portal):
+			metres += from.distance_to(p)
+			from = p
+		if metres <= 0.0:
+			metres = u.pos.distance_to(ctl.portal)
+		var run: float = maxf(0.0, metres - 0.8)
+		var frozen: bool = u.panic > 0.0 and not u.flees
+		var seconds: float = run / (u.speed * PORTAL_PACE)
+		if frozen:
+			seconds += u.panic
+		elif u.panic > 0.0:
+			var while_panicked: float = minf(run, u.speed * PANIC_PACE * u.panic)
+			seconds = while_panicked / (u.speed * PANIC_PACE) + (run - while_panicked) / (u.speed * PORTAL_PACE)
+		out.append({"id": u.hero.hero_id, "name": u.label, "metres": metres, "seconds": seconds, "panicked": u.panic > 0.0,
+			"frozen": frozen, "will_make_it": seconds <= ctl.portal_left})
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["seconds"] > b["seconds"])
+	return out
+
+
 ## A Combat Shop item. The session has checked and takes the Gems only when this says ok.
 func apply_shop(item_id: String, at: Vector2) -> Dictionary:
 	var row: Dictionary = shop_rows().get(item_id, {})
@@ -761,14 +791,16 @@ func _look_out() -> void:
 func _think_hero(u: CombatUnit, dt: float) -> void:
 	if u.panic > 0.0:
 		var threat: CombatUnit = _nearest(u.pos, living(1))
-		if u.flees and threat != null:
-			_walk(u, u.pos + (u.pos - threat.pos).normalized() * 3.0, dt, 1.1)
+		if u.flees and ctl.portal_left > 0.0:
+			_walk(u, ctl.portal, dt, PANIC_PACE)     # even out of their mind they know which way is home
+		elif u.flees and threat != null:
+			_walk(u, u.pos + (u.pos - threat.pos).normalized() * 3.0, dt, PANIC_PACE)
 		else:
 			u.set_state("hit")
 		return
 	if ctl.portal_left > 0.0:
 		u.windup = -1.0
-		_walk(u, ctl.portal, dt, 1.35)
+		_walk(u, ctl.portal, dt, PORTAL_PACE)
 		return
 	if u.stagger > 0.0:
 		u.set_state("hit")

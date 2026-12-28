@@ -1393,6 +1393,11 @@ func patrol_percent() -> int:
 	return roundi(float(steps[mini(_patrols(), steps.size() - 1)]) * 100.0)
 
 
+## Who has not reached the portal yet. See CombatSimulator.still_outside().
+func still_outside() -> Array[Dictionary]:
+	return raid.still_outside() if raid != null else [] as Array[Dictionary]
+
+
 ## Turns a finished fight into rewards, wounds, funerals and one decision.
 func finish_expedition() -> Dictionary:
 	if raid == null or raid.outcome == "":
