@@ -33,12 +33,12 @@ class Fig:
         return self.c.at(lambda x, y: (x, y))
 
     def shoulder(self, near):
-        s = 5.6 if near else -5.4
+        s = 4.7 if near else -4.6
         x = CX + self.lean + (-s if not self.back else s)
         return x, self.sy + 2.2
 
     # -- limbs
-    def leg(self, near, ramp="P", levels=(1, 2, 3), boot="W", boot_h=6.0, r=2.6, thigh=None, foot=True):
+    def leg(self, near, ramp="P", levels=(1, 2, 3), boot="W", boot_h=6.0, r=2.05, thigh=None, foot=True):
         c = self.abs()
         fx, lift = self.p["nf"] if near else self.p["ff"]
         hx = CX + self.lean * 0.25 + (-2.8 if near != self.back else 2.8)
@@ -62,7 +62,7 @@ class Fig:
         elif foot:
             c.poly([(ax - 2.2, ay), (ax + 1.6, ay - 0.2), (ax + 4.4, ay + 1.8), (ax + 4.4, ay + 3.0), (ax - 2.4, ay + 3.0)], ramp + str(lv[1]))
 
-    def arm(self, near, sleeve="C", fore="S", glove=None, r=2.35, cuff=None, long=True, puff=0.0, hand=True):
+    def arm(self, near, sleeve="C", fore="S", glove=None, r=1.85, cuff=None, long=True, puff=0.0, hand=True):
         """Upper arm, elbow, forearm, fist. long: the sleeve reaches the wrist."""
         c = self.abs()
         sx, sy = self.shoulder(near)
@@ -80,7 +80,7 @@ class Fig:
         lv = (1, 2, 3) if near else (0, 1, 2)
         f = sleeve if long else fore
         fl = lv if f != "S" or near else (1, 2, 3)
-        c.limb(sx, sy, ex, ey, r + 0.35 + puff, r + puff * 0.6, sleeve, lv, edge="K1")
+        c.limb(sx, sy, ex, ey, r + 0.35 + puff, r + puff * 0.6, sleeve, lv, edge=sleeve + "0" if sleeve in "CWMT" else "K1")
         c.limb(ex, ey, hx, hy, r - 0.05 + puff * 0.8, r - 0.45 + (puff * 0.9 if long else 0), f, fl)
         if not long:
             qx, qy = ex + (hx - ex) * 0.12, ey + (hy - ey) * 0.12
@@ -90,7 +90,7 @@ class Fig:
             rx, ry = ex + (hx - ex) * 0.78, ey + (hy - ey) * 0.78
             c.limb(qx, qy, rx, ry, r + 0.25, r + 0.05, cuff, lv)
         if hand:
-            c.limb(hx, hy, hx, hy, 2.15, 2.15, glove or "S", lv if glove else (1, 2, 3), edge="K1" if near else None)
+            c.limb(hx, hy, hx, hy, 1.7, 1.7, glove or "S", lv if glove else (1, 2, 3), edge="K1" if near else None)
         return ex, ey
 
 
@@ -116,7 +116,7 @@ def trousers(g, ramp="P", levels=(1, 2, 3), **k):
     g.leg(True, ramp, levels, **k)
 
 
-def chest(g, w, ramp, waist=5.2, broad=6.4, long=14, neck=True):
+def chest(g, w, ramp, waist=4.1, broad=5.5, long=14, neck=True):
     c = g.torso()
     b, v = broad + w * 0.6, waist + w
     c.blob([(-b + 0.6, 0.2), (-2.6, -1.4), (2.6, -1.4), (b - 0.6, 0.2), (b, 3), (v + 0.4, 9), (v, long), (-v, long), (-v - 0.4, 9), (-b, 3)], ramp + "2")

@@ -159,6 +159,15 @@ class Canvas:
                     s, h_ = TONES[tone]
                     self.slot[py, px], self.shade[py, px], self.lock[py, px] = s, h_, True
 
+    def pix2(self, x, y, tone):
+        """One fine pixel, for faces. x, y are in the caller's own coordinates; a turned head fills a little more so no gaps show."""
+        s, h = TONES[tone]
+        for ox, oy in (((0.5, 0.5),) if not self.rot else ((0.25, 0.25), (0.75, 0.25), (0.25, 0.75), (0.75, 0.75))):
+            px, py = self.go(x + ox, y + oy)
+            px, py = int(math.floor(px)), int(math.floor(py))
+            if 0 <= px < self.n and 0 <= py < self.n:
+                self.slot[py, px], self.shade[py, px], self.lock[py, px] = s, h, True
+
     def erase(self, x, y, r):
         x, y = self.go(x, y)
         ys, xs = np.mgrid[0:self.n, 0:self.n] + 0.5
