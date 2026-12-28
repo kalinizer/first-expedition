@@ -182,7 +182,10 @@ func _open_doors() -> void:
 		c.add_child(UiKit.stars(int(t["star"]), 34))
 		c.add_child(UiKit.fit(t["name"], 40, UiKit.TEXT, "title"))
 		c.add_child(UiKit.para("They walk out by themselves. They look at the camera, which they have never done before.", 17))
-		c.add_child(UiKit.para("Engraving awake: %s." % t["engraving"] if t["engraving"] != "" else "Three more in every attribute. A new level cap. A longer memory.", 17, UiKit.GOLD))
+		c.add_child(UiKit.para("Engraving awake: %s." % t["engraving"] if t["engraving"] != "" else "Three more in every attribute. A new level cap.", 17, UiKit.GOLD))
+		if t.get("recall", "") != "":
+			c.add_child(UiKit.section("They remember"))
+			c.add_child(UiKit.para(t["recall"], 17, UiKit.VIOLET.lerp(UiKit.TEXT, 0.35)))
 	else:
 		c.add_child(UiKit.label("The room is empty", 40, UiKit.TEXT, "title"))
 		c.add_child(UiKit.para("%s lasted %d seconds. There is nothing to bring to the Archive. The name has been added." % [t["name"], roundi(float(t["seconds"]))], 17))

@@ -13,6 +13,7 @@ var _slide: float = 1.0
 var _placed: float = -1.0
 var _leaving: bool = false
 var _sure: bool = false
+var _signed: bool = false              # the contract button has been pressed once
 var _scroll: ScrollContainer
 var _tab: String = "orders"
 
@@ -80,6 +81,7 @@ func refresh() -> void:
 		tabs.add_child(UiKit.grow(UiKit.tab(t[1], _tab == t[0], func() -> void:
 			_tab = t[0]
 			_sure = false
+			_signed = false
 			_scroll = null
 			refresh())))
 	_body.add_child(tabs)
@@ -134,6 +136,14 @@ func _orders(c: VBoxContainer, s: GameSession, h: HeroData) -> void:
 		Meter.make("Fatigue", h.fatigue, 100, UiKit.SOFT), Meter.make("Fond of you", h.favorability, 100, UiKit.GOLD)] as Array[Meter]:
 		meters.add_child(m)
 	c.add_child(_stations(h))
+	if h.station in ["smithy", "mess", "workshop", "altar", "tactics", "dig"]:
+		c.add_child(UiKit.button("Long shifts: on" if h.overtime else "Ask for long shifts", "on" if h.overtime else "", func() -> void:
+			var r: Dictionary = GameState.set_overtime(h.hero_id, not h.overtime)
+			if not r["ok"]:
+				EventBus.lobby_note.emit(r["reason"], "bad")
+			refresh()))
+		if h.overtime:
+			c.add_child(UiKit.para("35% more done. They sleep less, like you less, and past 80 fatigue they get hurt.", 15, UiKit.RED.lerp(UiKit.TEXT, 0.4)))
 	var why: Array[String] = s.reasons(h.hero_id)
 	if not why.is_empty():
 		c.add_child(UiKit.section("Carries into the Tower"))
@@ -166,8 +176,8 @@ func _story(c: VBoxContainer, s: GameSession, h: HeroData) -> void:
 	c.add_child(_fact("gift", "Likes: %s" % h.taste if h.taste_known else "Has not said what they like", UiKit.GOLD if h.taste_known else UiKit.FAINT))
 	for t: String in h.personality_traits:
 		c.add_child(_fact("person", "%s. %s" % [t, Tables.table("heroes")["traits"][t]], UiKit.SOFT))
-	if h.trait_known:
-		c.add_child(_fact("up", potential(h), UiKit.MARK))
+	_seen(c, s, h)
+	_before(c, s, h)
 	for tie: Dictionary in s.bonds.ties:
 		if tie["a"] != h.hero_id and tie["b"] != h.hero_id:
 			continue
@@ -185,19 +195,73 @@ func _story(c: VBoxContainer, s: GameSession, h: HeroData) -> void:
 	if not kept.is_empty():
 		c.add_child(UiKit.section("Remembers"))
 		c.add_child(UiKit.para("\n".join(kept), 15))
-	c.add_child(Meter.make("Memory sealed", 100.0 - h.origin_memory * 100.0, 100, UiKit.VIOLET, "%d%%" % roundi(100.0 - h.origin_memory * 100.0)))
 	var rooms: HBoxContainer = UiKit.row([])
 	for room: Array in [["promotion", "Promotion", "promote", "door"], ["synthesis", "Synthesis", "synthesis", "chain"]]:
 		if Onboarding.revealed(s, room[0]):
 			rooms.add_child(UiKit.grow(UiKit.button(room[1], "", func() -> void: action_requested.emit(room[2], hero_id), room[3])))
 	rooms.visible = rooms.get_child_count() > 0
 	c.add_child(rooms)
+	var deal: Control = _contract(s, h)
+	if deal != null:
+		c.add_child(deal)
 	c.add_child(UiKit.button("Send away for good" if not _sure else "Press again. They cannot come back", "danger", func() -> void:
 		if _sure:
 			action_requested.emit("dismiss", hero_id)
 			return
 		_sure = true
 		refresh()))
+
+
+## What watching them has shown so far, and what would show more.
+func _seen(c: VBoxContainer, s: GameSession, h: HeroData) -> void:
+	var a: Dictionary = s.appraise(h.hero_id)
+	c.add_child(UiKit.section("What you have seen", "%d of 5" % int(a["found"])))
+	if not (a["ceiling"] as Array).is_empty():
+		c.add_child(_fact("up", "Could reach " + str(a["ceiling_text"]), UiKit.MARK))
+	if a["danger"] != "":
+		c.add_child(_fact("cross", a["danger"], UiKit.SOFT))
+	if a["best_trade"] != "":
+		var hand: int = int(a["trades"][a["best_trade"]])
+		c.add_child(_fact("wrench", "%s hands for %s" % ["Rare" if hand >= 70 else "Good" if hand >= 45 else "Ordinary" if hand >= 20 else "Clumsy", Appraisal.TRADES[a["best_trade"]]], UiKit.GOLD if hand >= 70 else UiKit.SOFT))
+	if a["engraving"] == "asleep":
+		c.add_child(_fact("star", "Something is asleep under the skin", UiKit.GOLD))
+	if a["hint"] != "":
+		c.add_child(UiKit.para(str(a["hint"]) + ".", 15, UiKit.FAINT))
+
+
+## The life they were pulled out of, as much of it as they have back.
+func _before(c: VBoxContainer, s: GameSession, h: HeroData) -> void:
+	var kept: Array[String] = s.recollections(h.hero_id)
+	c.add_child(UiKit.section("Before the light", "Memory %d%% open" % roundi(h.origin_memory * 100.0)))
+	for line: String in kept:
+		c.add_child(UiKit.para(line, 15, UiKit.VIOLET.lerp(UiKit.TEXT, 0.45)))
+	if kept.is_empty():
+		c.add_child(UiKit.para("They know they had a life. A promotion would open the first door to it.", 15, UiKit.FAINT))
+	if h.feats.has("secret_told"):
+		c.add_child(_fact("eye", ("%s %s" % [h.secret, Recollection.secret_effect(h)]).strip_edges(), UiKit.GOLD))
+	elif h.artisan_lineage_hook != "" and h.trait_known:
+		c.add_child(_fact("eye", "There is something they are not telling you. They would have to trust you more.", UiKit.FAINT))
+
+
+## A place in somebody else's lobby. It pays well, which is the trouble with it.
+func _contract(s: GameSession, h: HeroData) -> Control:
+	var deal: Dictionary = s.dispatch_offer()
+	if deal["rival"] == "" or not (deal["ready"] as Array).has(h.hero_id):
+		return null
+	var c: VBoxContainer = UiKit.col([UiKit.section("Contract", str(deal["rival"])), UiKit.para(deal["line"], 15)], 8)
+	if not deal["open"]:
+		c.add_child(UiKit.para(str(deal["reason"]) + ".", 15, UiKit.FAINT))
+		return c
+	c.add_child(UiKit.button("Send for %d Gems" % int(deal["gems"]) if not _signed else "Press again. They will not be yours any more", "danger" if _signed else "gold", func() -> void:
+		if _signed:
+			var r: Dictionary = GameState.dispatch_trainee(h.hero_id)
+			if not r["ok"]:
+				EventBus.lobby_note.emit(r["reason"], "bad")
+			_signed = false
+		else:
+			_signed = true
+		refresh(), "world"))
+	return c
 
 
 static func _mood_color(h: HeroData) -> Color:
@@ -213,6 +277,8 @@ func _stats(h: HeroData) -> HBoxContainer:
 
 func _weapon(h: HeroData) -> Control:
 	var maker: String = str(h.weapon["mark"]) if h.weapon.has("mark") else "Made by %s" % h.weapon["maker"] if h.weapon["maker"] != "" else str(h.weapon["history"]) if h.weapon["history"] != "" else "Brought from home"
+	if h.inherited():
+		maker = "Was %s's. They drill a quarter harder with it" % str(h.weapon.get("owner", "somebody else"))
 	var d: float = h.equipped_weapon_durability
 	var info: VBoxContainer = UiKit.col([UiKit.fit(h.weapon["name"], 17, UiKit.TEXT, "strong"), UiKit.fit(maker, 15, UiKit.FAINT)], -2)
 	return UiKit.col([UiKit.section("Weapon", "%d%%" % roundi(float(h.weapon["quality"]) * 100.0)),

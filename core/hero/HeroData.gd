@@ -59,6 +59,8 @@ var favorability: float = 0.0              # 0 to 100, built by gifts and never 
 var taste: String = ""                     # "Scholarly", "Martial", "Glutton" or "Pragmatic"
 var taste_known: bool = false
 var last_gift_day: int = 0
+var overtime: bool = false                 # long shifts: more done, and it comes out of them
+var fed: float = 0.3                       # how good the last meal was, see CitadelState.fare
 var terrace: int = 1                       # 1 Lower Courtyard, 2 Middle Terrace, 3 High Keep
 
 # --- wounds and days, see Wounds.gd ---
@@ -80,7 +82,7 @@ const FIELDS: Array[String] = [
 	"dormant_engraving", "artisan_lineage_hook", "artisan_aptitudes", "skill_proficiencies", "summon_index",
 	"profession", "hero_class", "trauma", "bio", "secret", "engraving_awake", "trait_known", "weapon", "visual",
 	"injury_hours", "braced", "fused_skills", "feats", "hunger", "fatigue", "station", "activity", "kills",
-	"expeditions", "favorability", "taste", "taste_known", "last_gift_day", "terrace",
+	"expeditions", "favorability", "taste", "taste_known", "last_gift_day", "terrace", "overtime", "fed",
 	"injury_grade", "injury_care", "injury_from", "wound_count", "lasting_marks", "arrived_day", "memories",
 ]
 
@@ -133,6 +135,11 @@ func promotion_level() -> int:
 
 func weapon_row() -> Dictionary:
 	return Tables.table("heroes")["weapons"][weapon["kind"]]
+
+
+## Whether what they carry belonged to somebody the Tower kept.
+func inherited() -> bool:
+	return str(weapon.get("owner_id", hero_id)) != hero_id
 
 
 func weapon_broken() -> bool:

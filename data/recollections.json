@@ -1,0 +1,29 @@
+{
+  "_note": "What comes back when the seal on somebody's memory opens. at is how much of origin_memory it takes. home goes by what ended their world, family by their trauma, crown by which side they were on. {who} is a relative with a name from the same world, {given} the hero, {world} the world, {work} the profession.",
+  "at": [0.3, 0.6, 0.9],
+  "home": {
+    "Abyssal Rift": ["The street in {world} sloped towards the capital, and one morning it sloped more.", "They used to drop coins into the hole under {world}'s capital and listen. Nobody ever heard one land."],
+    "Dragon Civil War": ["In {world} you painted your roof the colour of the dragon you hoped would win.", "The two dragons over {world} had been brothers. The older people still called them by one name."],
+    "Eternal Blizzard": ["Nine winters in {world} without a spring between them. They remember the smell of wet earth, and what it cost to forget it.", "In {world} the doors opened inwards, so the snow could not keep you in. It learned."],
+    "Clockwork Plague": ["The mill in {world} went on grinding after the miller died, and nobody dared to bring it corn.", "There was a clock in the square of {world}. One day it had young."],
+    "Mana Drought": ["The lamps in {world} went out one street at a time, and theirs was the last but two.", "In {world} children were taught one spell, and told to save it."],
+    "Celestial Harvest": ["In {world} they stopped wishing on falling stars the year the stars began to fall on purpose.", "Every night there were fewer lights over {world}, above and below."]
+  },
+  "home_other": ["The road home in {world}, every stone of it, and the gate at the end standing open."],
+  "family": {
+    "Orphaned": ["{who} sang while cooking, always the wrong words. That was their mother.", "There were six bowls on the shelf. The smallest was for {who}, who was four."],
+    "Mentor": ["{who} always sat by the window and never had a pencil. {given} kept a spare one, and still looks for it.", "Eleven names on the school list. {given} can say them in order now, and the last is {who}."],
+    "Deserter": ["{who} was on the wall beside them and said: go, I will say you were never here. {who} was a brother.", "They remember what they ran towards: a door, and {who} behind it, counting to a hundred."],
+    "Buried": ["The voice on the other side of the stones was {who}. It told jokes for two days, and then one more.", "{who} dug from outside with a soup ladle. It was the only thing left to dig with."],
+    "Sole Survivor": ["The village had a name, and {who} had carved it over the well. {given} said it aloud today.", "{who} had sent them up the hill for the goat. That is all. That is why."],
+    "Oathbroken": ["{who} took the oath the same morning, one place to the left, and held the gate longer.", "The captain was {who}, their father. He never told the others, and neither did they."],
+    "Plague-marked": ["{who} was the last one in the ward. They played cards. {given} let them win, and they knew.", "{who} asked for the window open. It was against the rules, and {given} opened it."]
+  },
+  "family_other": ["{who}. Only the name, and that it was somebody they would have died for."],
+  "crown": {
+    "Loyalist": ["{world} had a queen who knew the {work}s by name. {given} knelt to her once and has not knelt since, and will think about that the next time you give an order.", "They wore {world}'s colours at the end, when there was nobody left to see them."],
+    "Rebel": ["They remember who shut the granaries of {world}, and who stood in front of the crowd. It was {given}.", "There was a price on {given}'s head in {world}. It was a good price. They seem rather proud of it."],
+    "Exile": ["{world} had already sent {given} away once before the light did. They had been walking home.", "A letter with {world}'s seal, telling them they could come back. It is dated the last day."]
+  },
+  "crown_other": ["What {world} was called by the people who lived there. It is not what the client calls it."]
+}

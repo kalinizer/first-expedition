@@ -138,6 +138,10 @@ func _detail(s: GameSession, id: String) -> Control:
 	c.add_child(UiKit.para(row["text"], 15))
 	if id == "barracks":
 		c.add_child(UiKit.section("Beds taken", "%d of %d" % [s.heroes.size(), s.citadel.housing_cap()], UiKit.RED if s.overcrowded() else UiKit.SOFT))
+	if id == "mess" and up:
+		c.add_child(UiKit.section("On the table", CitadelState.fare_name(s.citadel.fare)))
+		var k: int = roundi(35.0 * (s.citadel.fare - 0.3))
+		c.add_child(UiKit.para("%d meals. %s" % [int(s.citadel.rations * 2.0), "Sleep is %d%% %s for it." % [absi(k), "better" if k > 0 else "worse"] if k != 0 else "A better cook would let people sleep better."], 15))
 	if up and int(row["slots"]) > 0 and id != "barracks":
 		c.add_child(_posts(s, id, int(row["slots"])))
 	var act: VBoxContainer = UiKit.col([], 7)

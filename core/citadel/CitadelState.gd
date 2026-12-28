@@ -4,6 +4,7 @@ class_name CitadelState extends RefCounted
 var gold: int = 0
 var gems: int = 0
 var rations: float = 0.0
+var fare: float = 0.3            # how good the food in the larder is, 0 to 1. 0.3 is plain and does nothing either way
 var scrap: int = 0
 var stones: int = 0
 var lobby_panic: float = 0.0     # 0 to 100, fear of the Master. Synthesis raises it, days lower it.
@@ -59,6 +60,22 @@ func power(station: String) -> float:
 	return 1.0 + 0.25 * (level(station) - 1) if built(station) else 0.0
 
 
+## A batch goes in with what is there, so one good cook lifts the larder slowly.
+func stock_larder(made: float, skill: float) -> void:
+	var good: float = clampf(0.10 + 0.55 * skill + 0.08 * (level("mess") - 1), 0.0, 1.0)
+	fare = (fare * rations + good * made) / maxf(0.01, rations + made)
+	rations += made
+
+
+## The best cuts go up the stairs.
+static func plate_for(good: float, terrace: int) -> float:
+	return clampf(good + (0.15 if terrace == 3 else 0.0), 0.0, 1.0)
+
+
+static func fare_name(good: float) -> String:
+	return "Thin gruel" if good < 0.2 else "Plain stew" if good < 0.4 else "A proper supper" if good < 0.6 else "Roast and fresh bread" if good < 0.8 else "A feast"
+
+
 ## The price of building it, or of the next level. -1 when there is nothing left to buy.
 func upgrade_cost(station: String) -> int:
 	if not built(station):
@@ -77,7 +94,7 @@ func upgrade(station: String) -> bool:
 
 
 func to_dict() -> Dictionary:
-	return {"gold": gold, "gems": gems, "rations": rations, "scrap": scrap, "stones": stones, "panic": lobby_panic,
+	return {"gold": gold, "gems": gems, "rations": rations, "fare": fare, "scrap": scrap, "stones": stones, "panic": lobby_panic,
 		"levels": levels.duplicate(), "armory": armory.duplicate(true),
 		"elements": elements.duplicate(), "stock": stock.duplicate(), "blueprints": blueprints.duplicate()}
 
@@ -86,6 +103,7 @@ func from_dict(d: Dictionary) -> void:
 	gold = d["gold"]
 	gems = d["gems"]
 	rations = d["rations"]
+	fare = d.get("fare", 0.3)
 	scrap = d["scrap"]
 	stones = d["stones"]
 	lobby_panic = d["panic"]

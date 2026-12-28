@@ -230,6 +230,10 @@ func sell_stones(count: int = 1) -> Dictionary:
 	return _done(session.sell_stones(count))
 
 
+func set_overtime(id: String, on: bool) -> Dictionary:
+	return _done(session.set_overtime(id, on))
+
+
 func dispatch_trainee(id: String) -> Dictionary:
 	return _done(session.dispatch_trainee(id))
 

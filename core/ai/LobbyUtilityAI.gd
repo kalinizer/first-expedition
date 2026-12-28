@@ -5,6 +5,10 @@ class_name LobbyUtilityAI extends RefCounted
 const ACTIONS: Array[String] = ["Train", "Craft", "Cook", "Eat", "Rest", "Heal", "Talk", "Mourn", "Duel", "Brood", "Petition",
 	"Build", "Compose", "Dig", "Study", "Spar"]
 
+## What long shifts apply to. Drill is not on the list: nobody learns anything asleep on their feet.
+const LONG_WORK: Array[String] = ["Craft", "Cook", "Build", "Compose", "Dig", "Study"]
+const OVERTIME_END: float = 96.0
+
 ## Work that only exists at one post.
 const POST_WORK: Dictionary = {"workshop": "Build", "altar": "Compose", "dig": "Dig", "tactics": "Study", "arena": "Spar"}
 
@@ -44,7 +48,11 @@ static func scores(h: HeroData, ctx: Dictionary) -> Dictionary:
 		s["Cook"] = 0.0
 	if night:
 		for work: String in ["Train", "Craft", "Cook", "Build", "Compose", "Dig", "Study", "Spar"]:
-			s[work] *= 0.45
+			s[work] *= 0.45 if not h.overtime else 0.85
+	if h.overtime and h.fatigue < OVERTIME_END:         # they stay until they cannot
+		for work: String in LONG_WORK:
+			if float(s[work]) > 0.4:
+				s[work] += 1.05
 	return s
 
 

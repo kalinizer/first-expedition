@@ -66,10 +66,10 @@
     "Plague-marked": "nursed a town that died anyway"
   },
   "secrets": [
-    {"id": "dragon_hunter_heir", "text": "Third heir of a fallen dragon-hunting house.", "min_star": 1, "effects": {"fusion_ease": 0.20}},
-    {"id": "scorched_smith", "text": "Burned their own forge so invaders could not use it.", "min_star": 1, "effects": {"forge_crit": 0.20}},
-    {"id": "plague_apothecary", "text": "Tested every antidote on themselves.", "min_star": 1, "effects": {"heal_rate": 0.25, "compose_bonus": 0.05}},
-    {"id": "gate_child", "text": "Was found as a baby outside a sealed gate.", "min_star": 1, "effects": {}},
-    {"id": "royal_bastard", "text": "Carries a crown's blood and tells no one.", "min_star": 3, "effects": {"power": 0.05}}
+    {"id": "dragon_hunter_heir", "does": "Needs 20% less practice to join two skills into one.", "text": "Third heir of a fallen dragon-hunting house.", "min_star": 1, "effects": {"fusion_ease": 0.20}},
+    {"id": "scorched_smith", "does": "20% more likely to forge something remarkable.", "text": "Burned their own forge so invaders could not use it.", "min_star": 1, "effects": {"forge_crit": 0.20}},
+    {"id": "plague_apothecary", "does": "Their own wounds close 25% faster, and stones join 5% more often.", "text": "Tested every antidote on themselves.", "min_star": 1, "effects": {"heal_rate": 0.25, "compose_bonus": 0.05}},
+    {"id": "gate_child", "does": "", "text": "Was found as a baby outside a sealed gate.", "min_star": 1, "effects": {}},
+    {"id": "royal_bastard", "does": "Hits 5% harder.", "text": "Carries a crown's blood and tells no one.", "min_star": 3, "effects": {"power": 0.05}}
   ]
 }

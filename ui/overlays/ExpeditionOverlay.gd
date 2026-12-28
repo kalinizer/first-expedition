@@ -161,13 +161,18 @@ func _people(s: GameSession, objections: Dictionary) -> Control:
 	elif words == "" and not _plan.is_empty():
 		words = "Plan: %s" % TacticsOverlay.summary(_plan).to_lower()
 		tone = UiKit.MARK
-	elif words == "" and _carried(s) != "":
-		words = _carried(s)
-		tone = UiKit.VIOLET.lerp(UiKit.TEXT, 0.25)
 	elif words == "":
-		words = "The crown leads. Tap a face to leave them at home."
+		var worries: Array[String] = s.squad_advice(_floor, _squad)
+		var lines: Array[String] = []
+		if not worries.is_empty():
+			lines.append("%s: %s%s" % [Tables.word("fairy"), worries[0], "" if worries.size() == 1 else " And %d more like it." % (worries.size() - 1)])
+			tone = UiKit.RED.lerp(UiKit.TEXT, 0.45)
+		if _carried(s) != "":
+			lines.append(_carried(s))
+			tone = tone if not worries.is_empty() else UiKit.VIOLET.lerp(UiKit.TEXT, 0.25)
+		words = "\n".join(lines) if not lines.is_empty() else "The crown leads. Tap a face to leave them at home."
 	var said: Label = UiKit.para(words, 13, tone)
-	said.max_lines_visible = 2
+	said.max_lines_visible = 3
 	said.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	said.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	act.add_child(said)

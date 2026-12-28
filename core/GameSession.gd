@@ -1030,7 +1030,10 @@ func start_promotion(id: String) -> Dictionary:
 	trial["name"] = h.hero_name
 	trial["visual"] = h.visual.duplicate()
 	if trial["success"]:
+		var before: int = Recollection.open_count(h)
 		PromotionEngine.ascend(h)
+		if Recollection.open_count(h) > before:
+			trial["recall"] = Recollection.line(h, world_of(h), Recollection.open_count(h) - 1)
 		h.remember({"kind": "promoted", "day": clock.day(), "star": h.star_rank})
 		trial["star"] = h.star_rank
 		trial["visual_after"] = h.visual.duplicate()
@@ -1946,6 +1949,36 @@ func _company() -> void:
 			h.add_sanity(float(c["supper"]))
 
 
+## An hour of a long shift. Past a point the hands stop listening, and tools are sharp.
+func _long_hour(h: HeroData, rng: DeterministicStream) -> void:
+	h.fatigue = minf(100.0, h.fatigue + 2.0)
+	h.add_stress(0.8)
+	h.add_loyalty(-0.25)
+	if h.fatigue < 80.0 or h.activity == "Study" or not rng.chance(0.05):
+		return
+	var wound: String = "burn" if h.activity in ["Craft", "Cook", "Compose"] else "deep_gash"
+	if h.persistent_injuries.has(wound):
+		return
+	h.add_injury(wound, Wounds.LIGHT)
+	_to_cot(h)
+	h.overtime = false
+	h.add_loyalty(-4.0)
+	say("%s was too tired to hold the tools, and was hurt. The long shifts are over for them." % h.given_name(), "bad")
+
+
+## Long shifts, on or off.
+func set_overtime(id: String, on: bool) -> Dictionary:
+	if busy() != "":
+		return no(busy())
+	var h: HeroData = hero(id)
+	if h == null:
+		return no("They are gone")
+	if on and not h.persistent_injuries.is_empty():
+		return no("%s is hurt" % h.given_name())
+	h.overtime = on
+	return OK
+
+
 ## Under rested is whether anyone lives in the keep: those below work harder for it, or resent it.
 func _do_hour(h: HeroData, veteran: bool, rested: bool, rng: DeterministicStream) -> void:
 	var room: Dictionary = CitadelState.terrace_row(h.terrace)
@@ -1963,9 +1996,12 @@ func _do_hour(h: HeroData, veteran: bool, rested: bool, rng: DeterministicStream
 	if citadel.lobby_panic > 30.0:
 		h.add_stress(0.4)
 	var able: float = able_to_work(h)
+	if h.overtime and LobbyUtilityAI.LONG_WORK.has(h.activity):
+		able *= 1.35
+		_long_hour(h, rng)
 	match h.activity:
 		"Train":
-			var gain: float = 9.0 * citadel.power("yard") * able * (1.25 if h.has_trait("Quick Study") else 1.0) * (1.1 if hopeful else 1.0)
+			var gain: float = 9.0 * citadel.power("yard") * able * (1.25 if h.inherited() else 1.0) * (1.25 if h.has_trait("Quick Study") else 1.0) * (1.1 if hopeful else 1.0)
 			if veteran and h.star_rank <= 2:
 				gain *= 2.0
 			var second: HeroData = hero(bonds.rival_of(h.hero_id))
@@ -2000,12 +2036,15 @@ func _do_hour(h: HeroData, veteran: bool, rested: bool, rng: DeterministicStream
 			var cost: int = int(Tables.economy("ration_batch_gold"))
 			if citadel.gold >= cost and citadel.rations < 60.0:
 				citadel.gold -= cost
-				citadel.rations += made
+				citadel.stock_larder(made, float(h.artisan_aptitudes["cooking"]) / 100.0)
 		"Eat":
 			citadel.rations = maxf(0.0, citadel.rations - 0.5)
 			h.hunger = maxf(0.0, h.hunger - 60.0)
-			h.add_stress(-1.0)
+			h.fed = CitadelState.plate_for(citadel.fare, h.terrace)
+			h.add_stress(-1.0 - 2.0 * (h.fed - 0.3))
+			h.add_loyalty(0.6 * (h.fed - 0.3))
 		"Rest":
+			rest *= 1.0 + 0.35 * (h.fed - 0.3)         # a good supper is half the night's sleep
 			h.fatigue = maxf(0.0, h.fatigue - 12.0 * rest)
 			h.add_stress(-1.6 * rest)
 		"Heal":
@@ -2116,11 +2155,27 @@ func _dawn(rng: DeterministicStream) -> void:
 			bonds.spend_time(a, b, 8.0)
 	_new_rivals(rng)
 	_ghosts(rng)
+	_told_you()
 	_weekly_board()
 	_board_moved()
 	if decision.is_empty() and trial.is_empty() and raid == null:
 		_morning()
 	EventBus.day_started.emit(clock.day())
+
+
+## One secret a morning at most, and only from somebody who has decided you may have it.
+func _told_you() -> void:
+	for h: HeroData in heroes:
+		if Recollection.ready_to_tell(h) and not (raid != null and raid_squad.has(h.hero_id)):
+			h.add_feat("secret_told")
+			say("%s told you something, and asked you not to repeat it: %s" % [h.given_name(), h.secret], "good")
+			return
+
+
+## What somebody remembers of home so far. See Recollection.
+func recollections(hero_id: String) -> Array[String]:
+	var h: HeroData = hero(hero_id)
+	return Recollection.known(h, world_of(h)) if h != null else [] as Array[String]
 
 
 func _morning() -> void:
