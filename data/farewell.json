@@ -58,8 +58,8 @@
     }
   },
   "funeral": {
-    "honours": {"label": "Hold a funeral", "hint": "4 rations. Everybody stops work and stands together", "rations": 4, "stress": -8, "loyalty": 4, "hours": 0.5},
-    "words":   {"label": "Say a few words", "hint": "Free. It is something", "rations": 0, "stress": -2, "loyalty": 1, "hours": 0.85},
+    "honours": {"label": "Hold a funeral", "hint": "4 rations. Everybody stops work and stands together", "rations": 4, "sanity": 3, "stress": -8, "loyalty": 4, "hours": 0.5},
+    "words":   {"label": "Say a few words", "hint": "Free. It is something", "rations": 0, "sanity": 1, "stress": -2, "loyalty": 1, "hours": 0.85},
     "none":    {"label": "Back to work", "hint": "Nobody stops. Loyalty down", "rations": 0, "stress": 2, "loyalty": -4, "hours": 1.0}
   }
 }

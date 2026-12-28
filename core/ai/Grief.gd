@@ -113,6 +113,7 @@ static func hold(s: GameSession, kind: String) -> void:
 	s.citadel.rations -= float(row["rations"])
 	for h: HeroData in s.heroes:
 		h.add_stress(float(row["stress"]))
+		h.add_sanity(float(row.get("sanity", 0.0)))
 		h.add_loyalty(float(row["loyalty"]))
 		if s.mourning.has(h.hero_id):
 			s.mourning[h.hero_id] = roundi(int(s.mourning[h.hero_id]) * float(row["hours"]))

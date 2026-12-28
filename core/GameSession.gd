@@ -1849,6 +1849,7 @@ func advance_hour() -> void:
 		h.activity = LobbyUtilityAI.choose(h, ctx, rng)
 		_do_hour(h, veteran, rested, rng)
 	_side_by_side()
+	_company()
 	if clock.hour_of_day() == DilationClock.DAWN_HOUR:
 		_dawn(rng)
 
@@ -1873,6 +1874,22 @@ func _side_by_side() -> void:
 					b.add_stress(float(SocialBondManager.rules()["work_stress"]))
 				else:
 					bonds.spend_time(a, b, hours / (people.size() - 1))
+
+
+## The only way sanity comes back: not being alone.
+func _company() -> void:
+	var c: Dictionary = Tables.table("bonds")["company"]
+	var supper: bool = clock.hour_of_day() == int(c["supper_hour"]) and citadel.rations > 0.5
+	for h: HeroData in heroes:
+		if raid != null and raid_squad.has(h.hero_id):
+			continue
+		var near: bool = bonds.bonded_partners(h.hero_id).any(func(id: String) -> bool: return hero(id) != null and not (raid != null and raid_squad.has(id)))
+		if not near:
+			continue
+		if h.activity == "Rest":
+			h.add_sanity(float(c["rest"]))
+		if supper:
+			h.add_sanity(float(c["supper"]))
 
 
 ## Under rested is whether anyone lives in the keep: those below work harder for it, or resent it.
