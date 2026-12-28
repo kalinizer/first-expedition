@@ -32,6 +32,23 @@ static func covered(u: CombatUnit, all: Array[CombatUnit]) -> float:
 	return hit / 80.0
 
 
+## Share of moments in which somebody's hero is more than half covered, for one fight.
+static func hero_share(s: GameSession) -> float:
+	var sim: CombatSimulator = s.raid
+	var people: int = 0
+	var hidden: int = 0
+	while sim.outcome == "" and sim.ticks < 12000:
+		sim.tick()
+		if sim.ticks % 5 != 0 or sim.living(1).is_empty():
+			continue
+		var all: Array[CombatUnit] = sim.living(0)
+		all.append_array(sim.living(1))
+		for u: CombatUnit in sim.living(0):
+			people += 1
+			hidden += int(covered(u, all) > 0.5)
+	return float(hidden) / maxi(1, people)
+
+
 func run(a: PackedStringArray) -> void:
 	var n: int = int(a[0]) if a.size() > 0 else 8
 	var from: int = int(a[1]) if a.size() > 1 else 1

@@ -22,6 +22,7 @@ const HAZARDS: Dictionary = {"acid": {"hurt": 0.02, "wear": 3.0}, "magma": {"hur
 	"poison": {"hurt": 0.03, "wear": 0.0}, "frost": {"hurt": 0.015, "wear": 0.5}}
 const SLOT_THINK: float = 0.5
 const EDGE_SPEED: float = 0.9            # metres a second that people edge apart
+const EDGE_WALKING: float = 1.7          # more while walking, so that nobody marches behind somebody else
 
 var bp: FloorBlueprint
 var difficulty: String = "Standard"
@@ -1337,9 +1338,13 @@ func _walk(u: CombatUnit, goal: Vector2, dt: float, pace: float) -> void:
 	var path: Array[Vector2] = bp.route(u.pos, goal)
 	var next: Vector2 = path[0] if not path.is_empty() else goal
 	if path.size() > 1:
+		# Through the opening wherever they happen to be, not all through the middle of it
+		for w: Dictionary in bp.walls:
+			if is_equal_approx(float(w["x"]), next.x):
+				next.y = clampf(lerpf(u.pos.y, goal.y, 0.3), float(w["gap_from"]) + 0.7, float(w["gap_to"]) - 0.7)
 		next.x += 0.8 * signf(next.x - u.pos.x if absf(next.x - u.pos.x) > 0.01 else goal.x - u.pos.x)
 		if absf(u.pos.x - path[0].x) > 1.6:
-			next = path[0]
+			next.x = path[0].x
 	var step: float = u.speed * pace * dt
 	for m: Vector3 in bp.mud:
 		if u.pos.distance_to(Vector2(m.x, m.y)) < m.z and not u.boss and not (u.team == 0 and bought.has("basic_riding")):
@@ -1405,14 +1410,14 @@ func _give_room() -> void:
 				continue
 			var v: Vector2 = b.pos - a.pos
 			var push: Vector2 = Vector2(v.x / ROOM_X, v.y / ROOM_Z).normalized() if v.length() > 0.01 else Vector2(0, 1)
-			push *= minf(c * 2.0, 1.0) * EDGE_SPEED * DT * (InterferenceController.SLOWMO_SCALE if ctl.slowmo else 1.0)
+			push *= minf(c * 2.0, 1.0) * DT * (InterferenceController.SLOWMO_SCALE if ctl.slowmo else 1.0)
 			var pa: Vector2 = a.pos
 			var pb: Vector2 = b.pos
 			if a.windup < 0.0 and a.stagger <= 0.0:
-				a.pos -= push
+				a.pos -= push * (EDGE_WALKING if a.state == "walk" else EDGE_SPEED)
 				_keep_inside(a, pa)
 			if b.windup < 0.0 and b.stagger <= 0.0:
-				b.pos += push
+				b.pos += push * (EDGE_WALKING if b.state == "walk" else EDGE_SPEED)
 				_keep_inside(b, pb)
 
 
