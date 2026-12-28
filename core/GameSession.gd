@@ -1310,6 +1310,9 @@ func combat_shop() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var rows: Dictionary = Tables.table("shop")["items"]
 	for id: String in rows:
+		# A cure for poison is only on the shelf where there is poison. The id stays, for raids saved with it
+		if id == "antidote_craft" and not (raid != null and raid.shop_use(id) == ""):
+			continue
 		var row: Dictionary = (rows[id] as Dictionary).duplicate()
 		row["id"] = id
 		row["shelf"] = str(Tables.table("workshop")["in_the_tower"].get(id, ""))
