@@ -180,6 +180,9 @@ func _welcome(h: HeroData) -> void:
 		h.trait_known = true
 	EventBus.hero_summoned.emit(h)
 	bonds.on_arrival(h, heroes, worlds)
+	if heroes.size() == 1 and memorial.fallen.is_empty():     # the first one arrives as somebody, not as a number
+		var habit: String = Nature.habit(h)
+		say("%s %s%s" % [h.given_name(), habit.left(1).to_lower(), habit.substr(1)])
 	if overcrowded():
 		say("%s has no bed. The floor will do for one night, and everyone knows whose fault it is." % h.given_name(), "bad")
 

@@ -77,6 +77,8 @@ static func goal(s: GameSession) -> String:
 	if not s.decision.is_empty():
 		return "They are waiting for your answer"
 	if not been_up(s):
+		if s.heroes.size() == 1 and not _looked.has(s.root):     # one person first, before there are five of them
+			return "Tap %s and see who they are" % s.heroes[0].given_name()
 		if s.heroes.size() < 5 and s.can_summon("normal") == "":
 			return "Summon five people, %d of 5" % s.heroes.size()
 		return "Open the door to Floor 1"

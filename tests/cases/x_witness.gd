@@ -12,6 +12,7 @@ func run() -> void:
 	_natures()
 	_dilemmas()
 	_saves()
+	_first_minutes()
 	finished = true
 
 
@@ -100,6 +101,15 @@ func _dilemmas() -> void:
 		if not one.is_empty():
 			seen[id] = true
 	print("   dilemmas open now: ", seen.keys())
+
+
+func _first_minutes() -> void:
+	var s: GameSession = account(9010, 1)
+	var h: HeroData = s.heroes[0]
+	check(s.notes.any(func(n: Dictionary) -> bool: return str(n["text"]).begins_with(h.given_name() + " ")), "the first arrival comes with one thing about them")
+	same(Onboarding.goal(s), "Tap %s and see who they are" % h.given_name(), "and the first thing asked is to look at them")
+	Onboarding.read_someone(s)
+	check(Onboarding.goal(s).begins_with("Summon five"), "then the rest are called")
 
 
 func _saves() -> void:
