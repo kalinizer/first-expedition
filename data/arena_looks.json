@@ -1,5 +1,5 @@
 {
-  "_note": "How a floor looks. A biome names its tiles and says which look each floor or mission takes; a look names a builder in render/arena/ArenaSet.gd and its light. relief: [where it starts beyond the edge, height in metres, number of steps, how wide the climb is]. A look may override any biome tile.",
+  "_note": "How a floor looks. A biome names its tiles and says which look each floor or mission takes; a look names a builder in render/arena/ArenaSet.gd and its light. relief: [where it starts beyond the edge, height in metres, number of steps, how wide the climb is]. A look may override any biome tile. beyond: how many things stand past the near scenery, and how tall the trees are.",
   "biomes": {
     "Goblin Frontier": {
       "tiles": {"earth": "earth", "path": "track", "grass": "meadow", "wet": "sludge", "rock": "rock", "wood": "logs", "tree": "leaf"},
@@ -9,33 +9,33 @@
   },
   "looks": {
     "road": {
-      "builder": "road", "relief": {"north": [0.7, 3.0, 2, 3.0], "south": [1.0, -1.7, 1, 1.4], "west": [3.0, 1.2, 1, 3.0], "east": [3.2, 2.0, 2, 4.0]},
+      "builder": "road", "beyond": {"tree": 58, "bush": 34, "boulder": 16, "dead": 3}, "relief": {"north": [0.7, 3.0, 2, 3.0], "south": [1.0, -1.7, 1, 1.4], "west": [3.0, 1.2, 1, 3.0], "east": [3.2, 2.0, 2, 4.0]},
       "light": {"sun": [-38, 150], "sun_color": "ffe9cc", "sun_energy": 1.65, "ambient": "8fa4c8", "ambient_energy": 0.62, "haze": "a9b7b4", "mist": 0.40, "sky": "a9c4d2", "saturation": 0.96}},
     "palisade": {
-      "builder": "palisade", "relief": {"north": [0.9, 2.4, 2, 3.0], "south": [1.6, -1.6, 1, 1.4], "west": [3.0, 1.4, 1, 3.0], "east": [3.2, 1.0, 1, 3.0]},
+      "builder": "palisade", "beyond": {"tree": 52, "bush": 26, "boulder": 14, "dead": 4, "tent": 4, "torch": 3}, "relief": {"north": [0.9, 2.4, 2, 3.0], "south": [1.6, -1.6, 1, 1.4], "west": [3.0, 1.4, 1, 3.0], "east": [3.2, 1.0, 1, 3.0]},
       "light": {"sun": [-32, 118], "sun_color": "ffcf98", "sun_energy": 1.8, "ambient": "8890b8", "ambient_energy": 0.60, "haze": "b59c86", "mist": 0.30, "sky": "e0b48c", "saturation": 0.98}},
     "pit": {
-      "builder": "pit", "tiles": {"earth": "red_earth", "path": "pale_track", "grass": "straw_grass", "rock": "rock_warm"},
+      "builder": "pit", "beyond": {"dead": 16, "boulder": 46, "tent": 5, "torch": 6, "tall": [2.8, 4.6]}, "tiles": {"earth": "red_earth", "path": "pale_track", "grass": "straw_grass", "rock": "rock_warm"},
       "relief": {"north": [0.7, 3.4, 2, 2.0], "south": [1.0, -1.8, 1, 1.4], "west": [1.2, 2.2, 2, 2.6], "east": [1.4, 3.0, 2, 2.4]},
       "light": {"sun": [-30, 160], "sun_color": "e58a62", "sun_energy": 1.05, "ambient": "6a62a0", "ambient_energy": 0.72, "haze": "4a3550", "mist": 0.45, "sky": "8a5a78", "saturation": 1.08}},
     "siege_gate": {
-      "builder": "siege_gate", "tiles": {"path": "gravel", "rock": "rock_night"},
+      "builder": "siege_gate", "beyond": {"tree": 30, "dead": 14, "boulder": 26, "bush": 16, "tent": 4}, "tiles": {"path": "gravel", "rock": "rock_night"},
       "relief": {"north": [3.0, 1.4, 1, 2.6], "south": [1.4, -1.6, 1, 1.4], "west": [3.0, 1.0, 1, 3.0], "east": [4.0, 1.6, 2, 4.0]},
       "light": {"sun": [-44, 140], "sun_color": "c9d3e6", "sun_energy": 1.25, "ambient": "7f8db4", "ambient_energy": 0.74, "haze": "7c8896", "mist": 0.55, "sky": "9fb0c4", "saturation": 0.98}},
     "night_camp": {
-      "builder": "night_camp", "clock": false, "tiles": {"grass": "turf_night", "rock": "rock_night", "tree": "turf_night"},
+      "builder": "night_camp", "beyond": {"tree": 56, "bush": 20, "boulder": 14, "tent": 6, "torch": 4, "tall": [3.6, 6.0]}, "clock": false, "tiles": {"grass": "turf_night", "rock": "rock_night", "tree": "turf_night"},
       "relief": {"north": [0.7, 2.6, 2, 3.4], "south": [1.0, -1.7, 1, 1.4], "west": [2.4, 1.6, 1, 2.6], "east": [2.6, 2.0, 2, 3.0]},
       "light": {"sun": [-48, 155], "sun_color": "8fb2ff", "sun_energy": 0.72, "ambient": "5668a8", "ambient_energy": 0.66, "haze": "202a48", "mist": 0.45, "sky": "4a6aa8", "saturation": 1.05}},
     "canyon": {
-      "builder": "canyon", "tiles": {"earth": "pale_track", "path": "gravel", "grass": "straw_grass", "wet": "red_earth", "rock": "rock_warm"},
+      "builder": "canyon", "beyond": {"boulder": 60, "dead": 14, "bush": 10, "tall": [2.4, 3.8]}, "tiles": {"earth": "pale_track", "path": "gravel", "grass": "straw_grass", "wet": "red_earth", "rock": "rock_warm"},
       "relief": {"north": [0.6, 5.0, 3, 2.6], "south": [0.9, -2.4, 1, 1.4], "west": [5.0, 1.0, 1, 3.0], "east": [5.0, 1.0, 1, 3.0]},
       "light": {"sun": [-54, 148], "sun_color": "fff0cf", "sun_energy": 1.75, "ambient": "8e98c0", "ambient_energy": 0.62, "haze": "d0aa84", "mist": 0.22, "sky": "a8c8d8", "saturation": 1.06}},
     "trench": {
-      "builder": "trench", "tiles": {"path": "sludge", "grass": "straw_grass"},
+      "builder": "trench", "beyond": {"dead": 22, "boulder": 22, "tree": 12, "bush": 12, "tent": 3, "tall": [2.8, 4.6]}, "tiles": {"path": "sludge", "grass": "straw_grass"},
       "relief": {"north": [0.5, 1.5, 1, 1.0], "south": [0.7, -1.5, 1, 1.2], "west": [2.6, 1.5, 1, 1.4], "east": [2.6, 1.5, 1, 1.4]},
       "light": {"sun": [-36, 170], "sun_color": "cfd6c0", "sun_energy": 1.15, "ambient": "8b98a4", "ambient_energy": 0.78, "haze": "8f998f", "mist": 0.80, "sky": "a8b4b0", "saturation": 0.92}},
     "warlord_hall": {
-      "builder": "warlord_hall", "clock": false, "tiles": {"earth": "stone_dark", "path": "carpet", "grass": "ash", "rock": "stone_dark", "tree": "ash"},
+      "builder": "warlord_hall", "beyond": {}, "clock": false, "tiles": {"earth": "stone_dark", "path": "carpet", "grass": "ash", "rock": "stone_dark", "tree": "ash"},
       "relief": {"north": [0.8, 0.0, 1, 1.0], "south": [1.2, -2.0, 1, 1.0], "west": [2.0, 0.0, 1, 1.0], "east": [2.0, 0.0, 1, 1.0]},
       "light": {"sun": [-60, 165], "sun_color": "7f86c8", "sun_energy": 0.55, "ambient": "5a5488", "ambient_energy": 0.72, "haze": "15121f", "mist": 0.30, "sky": "5a4a78", "saturation": 1.08}}
   }

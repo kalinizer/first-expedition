@@ -4,7 +4,7 @@ class_name ArenaSet extends RefCounted
 ## at the bottom. The field itself is always flat and clear, and anything taller than a boot stays outside
 ## its lines, so nobody is hidden and nothing looks solid that you can walk through.
 
-const MARGIN: Vector4 = Vector4(17.0, 13.0, 17.0, 9.0)     # west, north, east, south, in metres beyond the field
+const MARGIN: Vector4 = Vector4(25.0, 18.0, 25.0, 14.0)    # west, north, east, south, in metres beyond the field
 const CELL: float = 0.64
 const MAP_STEP: float = 0.36                               # metres per texel of the area map
 const LIGHT_STEP: float = 0.5
@@ -58,6 +58,7 @@ static func build(host: Node3D, bp: FloorBlueprint, hour: float) -> ArenaSet:
 	s.light = ArenaLooks.light_at(s.look, hour)
 	s._tiles = load("res://assets/arena_tiles.png")
 	s.call("_dress_" + str(s.look["builder"]))
+	s._beyond()
 	s._mud()
 	s._arrival()
 	s._light_map = s._bake_lights()
@@ -116,6 +117,8 @@ func height(p: Vector2) -> float:
 	var r: Dictionary = look["relief"]
 	var sway: float = _coarse.get_noise_2d(p.x, p.y) * 0.9
 	var up: float = maxf(_climb(-p.y + sway, r["north"]), maxf(_climb(-p.x + sway, r["west"]), _climb(p.x - _w + sway, r["east"])))
+	if str(look["builder"]) == "road":            # the road goes on through the banks at both ends
+		up *= smoothstep(1.6, 3.6, absf(p.y - _road(p.x))) if _outside(Vector2(_w * 0.5, p.y)) < 2.0 else 1.0
 	var h: float = up + _climb(p.y - _d + sway * 0.5, r["south"])
 	if up > 0.4:
 		h += _coarse.get_noise_2d(p.x * 1.7 + 90.0, p.y * 1.7) * 0.5
@@ -203,17 +206,20 @@ func _ground() -> MeshInstance3D:
 			var h: float = height(p)
 			# Dark in the ditches and at the foot of a bank, and darker the farther from the fight
 			var bank: float = maxf(0.0, maxf(height(p + Vector2(0, -1.1)), maxf(height(p + Vector2(1.1, 0)), height(p + Vector2(-1.1, 0)))) - h)
-			var s: float = 0.90 + 0.13 * _coarse.get_noise_2d(p.x * 0.8 + 50.0, p.y * 0.8) - minf(bank * 0.34, 0.42) - clampf(-h * 0.20, 0.0, 0.32)
+			var s: float = 0.90 + 0.13 * _coarse.get_noise_2d(p.x * 0.8 + 50.0, p.y * 0.8) - minf(bank * 0.26, 0.32) - clampf(-h * 0.20, 0.0, 0.32)
 			s *= lerpf(1.0, 0.58, clampf((_outside(p) - 0.5) / 8.0, 0.0, 1.0))
 			img.set_pixel(x, z, Color(c.x, c.y, c.z, clampf(s, 0.0, 1.0)))
 	var st: SurfaceTool = SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var nx: int = ceili(_area.size.x / CELL)
-	var nz: int = ceili(_area.size.y / CELL)
+	# Fine near the field, coarse where it is only background
+	var xs: PackedFloat32Array = _rows(_area.position.x, _area.end.x, -9.0, _w + 9.0)
+	var zs: PackedFloat32Array = _rows(_area.position.y, _area.end.y, -7.0, _d + 5.0)
+	var nx: int = xs.size() - 1
+	var nz: int = zs.size() - 1
 	var points: Array[Vector3] = []
-	for z: int in nz + 1:
-		for x: int in nx + 1:
-			points.append(_on(_area.position + Vector2(x, z) * CELL))
+	for z: float in zs:
+		for x: float in xs:
+			points.append(_on(Vector2(x, z)))
 	for z: int in nz:
 		for x: int in nx:
 			var a: Vector3 = points[z * (nx + 1) + x]
@@ -241,6 +247,13 @@ func _ground() -> MeshInstance3D:
 	node.material_override = m
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return node
+
+
+static func _rows(from: float, to: float, near_from: float, near_to: float) -> PackedFloat32Array:
+	var out: PackedFloat32Array = [from]
+	while out[-1] < to:
+		out.append(minf(to, out[-1] + (CELL if out[-1] > near_from - CELL and out[-1] < near_to else CELL * 2.0)))
+	return out
 
 
 func _shader(file: String) -> ShaderMaterial:
@@ -367,12 +380,14 @@ func _mist() -> MeshInstance3D:
 	# [corners from the thin side to the thick side], each a strip that thins toward the field
 	var x0: float = _area.position.x
 	var x1: float = _area.end.x
+	var z0: float = _area.position.y
+	var z1: float = _area.end.y
 	for strip: Array in [
-			[Vector3(x0, 0.9, 1.2), Vector3(x1, 0.9, 1.2), Vector3(x1, 1.9, -5.0), Vector3(x0, 1.9, -5.0), 0.0, 1.0],
-			[Vector3(x0, 1.9, -5.0), Vector3(x1, 1.9, -5.0), Vector3(x1, 3.6, -11.0), Vector3(x0, 3.6, -11.0), 1.0, 1.3],
-			[Vector3(x1, 0.2, _d - 0.3), Vector3(x0, 0.2, _d - 0.3), Vector3(x0, -0.1, _d + 5.0), Vector3(x1, -0.1, _d + 5.0), 0.0, 1.2],
-			[Vector3(0.6, 0.35, _d), Vector3(0.6, 0.35, 0), Vector3(-7, 1.1, 0), Vector3(-7, 1.1, _d), 0.0, 1.1],
-			[Vector3(_w - 0.6, 0.35, 0), Vector3(_w - 0.6, 0.35, _d), Vector3(_w + 7, 1.1, _d), Vector3(_w + 7, 1.1, 0), 0.0, 1.1]]:
+			[Vector3(x0, 0.9, 1.2), Vector3(x1, 0.9, 1.2), Vector3(x1, 1.9, -5.0), Vector3(x0, 1.9, -5.0), 0.0, 0.8],
+			[Vector3(x0, 1.9, -5.0), Vector3(x1, 1.9, -5.0), Vector3(x1, 3.6, z0), Vector3(x0, 3.6, z0), 0.8, 1.3],
+			[Vector3(x1, 0.2, _d + 1.0), Vector3(x0, 0.2, _d + 1.0), Vector3(x0, 0.4, z1), Vector3(x1, 0.4, z1), 0.0, 1.0],
+			[Vector3(-1.5, 0.4, z1), Vector3(-1.5, 0.4, z0), Vector3(x0, 2.2, z0), Vector3(x0, 2.2, z1), 0.0, 1.2],
+			[Vector3(_w + 1.5, 0.4, z0), Vector3(_w + 1.5, 0.4, z1), Vector3(x1, 2.2, z1), Vector3(x1, 2.2, z0), 0.0, 1.2]]:
 		for i: int in [0, 1, 2, 0, 2, 3]:
 			st.set_color(Color(1, 1, 1, clampf(float(strip[4] if i < 2 else strip[5]) * 0.75, 0.0, 1.0)))
 			st.add_vertex(strip[i])
@@ -400,8 +415,9 @@ func _grow() -> void:
 	var dry: bool = _t("grass") == "turf_dry"
 	var night: Color = Color("7fb0b0") if _t("grass") == "turf_night" else Color.WHITE
 	var sorts: Array = ["dry_a", "dry_b", "dry_a", "twigs"] if dry else ["grass_a", "grass_b", "grass_c", "grass_b", "flower_white", "fern", "flower_red"]
-	for i: int in 900:
-		var p: Vector2 = Vector2(_rng.range_f(-9.0, _w + 9.0), _rng.range_f(-7.0, _d + 4.0))
+	for i: int in 1500:
+		var p: Vector2 = Vector2(_rng.range_f(-9.0, _w + 9.0), _rng.range_f(-7.0, _d + 4.0)) if i < 900 \
+			else Vector2(_rng.range_f(-20.0, _w + 20.0), _rng.range_f(-13.0, _d + 9.0))
 		var c: Vector3 = _cover(p)
 		var inside: bool = _outside(p) < 0.0
 		if absf(height(p + Vector2(0, 0.5)) - height(p)) > 0.25:
@@ -847,6 +863,40 @@ func _log_wall(w: Dictionary) -> void:
 		for z: float in [0.4 + i * 0.7, _d - 0.4 - i * 0.7]:
 			if z < g0 - 0.6 or z > g1 + 0.6:
 				_stakes(Vector2(x - 0.55, z), 1, Vector2.ZERO, 0.62)
+
+
+## Everything past the near scenery, so that a camera that stands farther back never shows bare ground. What grows there
+## is in data/arena_looks.json under "beyond": how many of each, and how tall the trees. Growth comes in stands and
+## clearings, not evenly. Nothing here is near enough to hide anybody: what stands on the camera's side stays low.
+func _beyond() -> void:
+	var b: Dictionary = look.get("beyond", {})
+	var tall: Array = b.get("tall", [3.2, 5.4])
+	for sort: String in ["tree", "dead", "boulder", "bush", "tent", "torch"]:
+		var left: int = int(b.get(sort, 0))
+		var tries: int = 0
+		while left > 0 and tries < 900:
+			tries += 1
+			var p: Vector2 = Vector2(_rng.range_f(_area.position.x + 2.0, _area.end.x - 2.0), _rng.range_f(_area.position.y + 3.0, _area.end.y - 1.0))
+			var north: float = -p.y
+			var south: float = p.y - _d
+			var side: float = maxf(-p.x, p.x - _w)
+			if south > 0.0 and south < 3.2 or maxf(north, side) < 5.0 and south < 0.0:
+				continue
+			if sort in ["tree", "bush"] and _coarse.get_noise_2d(p.x * 0.6 + 300.0, p.y * 0.6) < -0.06 or _cover(p).x > 0.5 and str(look["builder"]) in ["road", "palisade"]:
+				continue
+			var h: float = _rng.range_f(float(tall[0]), float(tall[1]))
+			if south > 0.0:
+				h = minf(h, (south - 1.0) * 0.8)
+				if h < 1.6 and sort in ["tree", "dead", "tent", "torch"]:
+					continue
+			left -= 1
+			match sort:
+				"tree": _tree(p, h)
+				"dead": _dead_tree(p, h)
+				"boulder": _boulder(p, _rng.range_f(0.6, 1.7) if south < 0.0 else _rng.range_f(0.5, 1.0))
+				"bush": _bush(p, _rng.range_f(0.7, 1.3))
+				"tent": _tent(p, _rng.range_f(0.9, 1.15), _rng.pick(["hide", "hide", "canvas_red"]))
+				"torch": _torch(p, 1.8)
 
 
 ## A sunken ring of rock, torches, bones, and a seat for one.
