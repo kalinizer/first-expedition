@@ -302,7 +302,7 @@ func _draw_edge() -> void:
 	if sim == null or sim.mock or not alarm(sim):
 		return
 	var beat: float = pow(0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.0062), 2.0)
-	frame(_edge, Color(UiKit.RED, 0.16 + 0.34 * beat), 46.0)
+	frame(_edge, Color(UiKit.RED, 0.10 + 0.24 * beat), 36.0)
 
 
 ## A coloured edge that fades towards the middle, drawn as four slopes.
