@@ -183,10 +183,10 @@ def shoulder(p, s, far, kind, k=1.0):
     p.pop()
 
 
-def _lames(p, X, far, dark, n, y0, w, step=24, trim=False, ramp='steel'):
+def _lames(p, X, far, dark, n, y0, w, step=24, trim=False, ramp='steel', spike=0):
     for i in range(min(n, p.most) - 1, -1, -1):
         y = y0 + i * step; q = w - i * 6
-        metal(p, X([(-q, y - 26, 1), (-q - 4, y + 14, 1), (-q * .4, y + 27), (q * .30, y + 22), (q * .62, y + 8, 1), (q * .6, y - 26, 1)]), far, ramp=ramp, shade=[dark, [(-120, y - 12), (0, y + 6), (120, y - 12), (120, y - 40), (-120, y - 40)]],
+        metal(p, X([(-q, y - 26, 1), (-q - 4 - spike, y + 14 + spike * .3, 1), (-q * .4, y + 27), (q * .30, y + 22), (q * .62, y + 8, 1), (q * .6, y - 26, 1)]), far, ramp=ramp, shade=[dark, [(-120, y - 12), (0, y + 6), (120, y - 12), (120, y - 40), (-120, y - 40)]],
               light=[[(-q * .72, y - 4), (-q * .2, y + 6), (-q * .2, y + 16), (-q * .7, y + 8)]] if o_left(X) else [], trim=[X([(-q - 4, y + 13), (-q * .4, y + 26), (q * .30, y + 21), (q * .62, y + 8)])] if trim else None, tw=7)
 
 
@@ -210,10 +210,10 @@ def _leather(p, X, far, dark, under):
 
 
 def _steel(p, X, far, dark, under):
-    _lames(p, X, far, dark, 3, 34, 62)
+    _lames(p, X, far, dark, 3, 36, 60, 27, spike=24)
     if not p.raised:
         metal(p, X([(30, -34, 1), (26, -84, 1), (52, -92), (66, -40), (54, 0, 1)]), far, shade=[[(44, -120), (90, -120), (90, 20), (40, 20)]], dim=0)                  # guards the neck
-    metal(p, X([(-64, 26, 1), (-88, -14, 1), (-56, -40), (-14, -58), (32, -48), (56, -16), (54, 20, 1), (0, 32)]), far, shade=[dark, under(16)], light=[[(-60, -16), (-24, -46), (6, -48), (-10, -22), (-48, 4)]], glint=[[(-40, -20), (-14, -40), (-8, -30), (-32, -8)]])
+    metal(p, X([(-58, 28, 1), (-112, -62, 1), (-58, -50), (-10, -62), (32, -50), (54, -16), (50, 22, 1), (0, 34)]), far, shade=[dark, under(16)], light=[[(-92, -46), (-50, -38), (4, -52), (-10, -24), (-50, 6)]], glint=[[(-44, -18), (-16, -40), (-8, -32), (-34, -4)]])
 
 
 def _light(p, X, far, dark, under):
@@ -263,6 +263,13 @@ def forearm(p, s, far, ramp='steel', flare=1.0, trim=False, fin=0, glow=False):
             p.stroke([f(t, 28), f(t + .03, 0), f(t, -28)], 6, M.__getattr__(ramp)[0 if far else 1], taper=(1, 1))
     if glow:
         p.stroke([f(.22, 2), f(.84, 2)], 15, M.glow[0], taper=(.5, .5)); p.stroke([f(.22, 2), f(.84, 2)], 9, M.glow[2 if far else 3], taper=(.5, .5))
+
+
+def elbow_spike(p, s, far, size=62):
+    """A cop over the elbow that ends in a point away from the bend."""
+    sh, el, ha = (A(v) for v in arm_of(s, far)); d = el - (sh + ha) / 2; L = np.hypot(*d)
+    d = d / L if L > 12 else np.array([float(outer(s, far)), .2]); n = np.array([-d[1], d[0]]); q = lambda a, b: tuple(el + d * a + n * b)
+    metal(p, [(*q(-6, 33), 1), (*q(size, -4), 1), (*q(-6, -33), 1), q(-24, 0)], far, shade=[[(el[0] + 6, el[1] - 90), (el[0] + 120, el[1] - 90), (el[0] + 120, el[1] + 120), (el[0] - 20, el[1] + 120)]], light=[[(el[0] - 18, el[1] - 14), (el[0], el[1] - 24), (el[0] + 2, el[1] - 8), (el[0] - 14, el[1] + 4)]])
 
 
 def breast(p, back=False, full=True, trim=True, glow=False):
@@ -369,13 +376,6 @@ def wipe_torso(p, s):
     in_torso(p, s); wipe(p, [(-90, 20), (-40, -20), (40, -20), (90, 20), (84, 120), (66, 215), (74, 300, 1), (-74, 300, 1), (-66, 215), (-84, 120)]); p.pop()
 
 
-def straps(p, s, back):
-    in_torso(p, s)
-    if back:
-        panel(p, [(-86, 40, 1), (-74, 26, 1), (84, 150, 1), (78, 172, 1)], 'lea', shade=[[(-90, 50), (80, 176), (70, 180), (-90, 60)]])
-    p.pop()
-
-
 def gear_2(p, s):
     b = s.back; m = 1 if not b else -1
     in_torso(p, s)
@@ -383,7 +383,7 @@ def gear_2(p, s):
     if not b:
         panel(p, [(2, 54, 1), (24, 70, 1), (14, 92, 1), (-10, 74, 1)], 'gold', shade=[[(14, 50), (30, 70), (10, 100)]], line=2.2)
     p.pop()
-    wipe_arm(p, s); shoulder(p, s, False, 'leather', 1.12)
+    wipe_arm(p, s); shoulder(p, s, False, 'leather', 1.02)
     forearm(p, s, False, 'lea', 1.0)
     f = bone(s.near_elbow, wrist(s.near_elbow, s.near_hand))
     for t_ in (.28, .82):
@@ -393,7 +393,7 @@ def gear_2(p, s):
 def gear_3(p, s):
     b = s.back; m = 1 if not b else -1
     in_torso(p, s); panel(p, [(m * -80, 16, 1), (m * -70, 0, 1), (m * 78, 112, 1), (m * 82, 138, 1)], 'lea', shade=[[(m * -84, 22), (m * 84, 146), (m * 80, 130)]]); p.pop()
-    wipe_arm(p, s); shoulder(p, s, False, 'steel', 1.18); forearm(p, s, False, flare=1.12, fin=26)
+    wipe_arm(p, s); shoulder(p, s, False, 'steel', 1.16); elbow_spike(p, s, False); forearm(p, s, False, flare=1.12)
 
 
 def gear_4(p, s):
@@ -447,9 +447,9 @@ def cape_shape(s, tier):
     else:
         a0, a1 = T(m * 94 * w, 22), T(-m * 90 * w, 22)
     l, r = (a0, a1) if a0[0] < a1[0] else (a1, a0)
-    drop = {4: 400, 5: 600, 6: 640}[tier]; spread = {4: (46, 34), 5: (92, 58), 6: (118, 80)}[tier]
+    drop = {4: 420, 5: 590, 6: 670}[tier]; spread = {4: (84, 60), 5: (92, 58), 6: (140, 92)}[tier]
     if not b:
-        spread = (spread[0] + (40 if tier > 4 else 26), spread[1] + (48 if tier > 4 else 0))
+        spread = (spread[0] + (40 if tier > 4 else 10), spread[1] + (48 if tier > 4 else -26))
     speed = s.wind * 2.0 + max(s.lean, 0) * 5.2; lift = speed * .55
     bot = min(min(l[1], r[1]) + drop - lift, -26.0)
     x0, x1 = l[0] - spread[0] - speed * 1.15, r[0] + spread[1] - speed * .62
