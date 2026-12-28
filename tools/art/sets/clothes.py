@@ -204,7 +204,8 @@ def tunic(p, s):
     pouch(p, at_waist(s, -52 if not b else 44, 238), s.lean * .6 + (4 if not b else -4), .98)
     skin_arm(p, s, False); hand(p, s.near_hand, s.wa, 'skin', s=.97)
     upper(p, s, False, 'cloth', (42, 34), 1.06, 'cloth')
-    pauldron(p, s.near_sh[0] + (-4 if not b else 4), s.near_sh[1] - 4, angle(s) * .7, .86 * (.92 if s.build['wide'] < .9 else 1), 'lea', 2)
+    behind_arm(p, s, False); seat(p, s, False)
+    pauldron(p, s.near_sh[0] + (10 if not b else -10), s.near_sh[1] - 14, max(-30, min(30, angle(s) * .45)), .80 * (.92 if s.build['wide'] < .9 else 1), 'lea', 2); p.c.restore()
 
 
 # -- vest: a scout. Short open waistcoat, wide shirt sleeves caught in long bracers, narrow hips, boots over the knee ---------------------

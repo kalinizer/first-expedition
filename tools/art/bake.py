@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draws every part in every pose and packs the sheet the game loads.   python3 tools/art/bake.py [part ...]
+"""Draws every part in every pose and packs the sheet the game loads, then the portrait atlas (portraits.py).   python3 tools/art/bake.py [part ...]
 With part names it redraws only those and keeps the rest (drawings are cached in tools/art/.cache).
 
 One byte per pixel: 0 is empty, otherwise the material number + 1 (mats.NAMES). The JSON holds, for every part, view and frame, where the
@@ -116,7 +116,7 @@ def main():
     for i, u in enumerate(unique):
         x, y = where[i]; img[y:y + u.shape[0], x:x + u.shape[1]] = u
     out = HERE.parent.parent / 'assets'
-    Image.fromarray(img, 'L').save(out / 'sprites.png', optimize=True)
+    Image.fromarray(img).save(out / 'sprites.png', optimize=True)
     states, s0 = {}, 0
     for st, n in rig.STATES:
         states[st] = [s0, n]; s0 += n
@@ -124,6 +124,8 @@ def main():
     (out / 'sprites.json').write_text(json.dumps({'cell': CELL, 'foot': FOOT, 'ppm': 56, 'atlas': [WIDTH, height], 'frames_per_view': rig.FPV, 'states': states,
                                                   'variants': {k: i for i, k in enumerate(names)}, 'rects': rects}, separators=(',', ':')))
     print(img.shape, len(names), 'parts', len(frames), 'frames', len(unique), 'different')
+    import portraits
+    portraits.bake()                  # the faces are drawn from the same code, so they are packed together
 
 
 if __name__ == '__main__':

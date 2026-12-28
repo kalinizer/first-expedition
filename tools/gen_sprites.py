@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Draws every character as palette-index pixel art and packs it. Needs numpy + Pillow.
+"""Draws the boss as palette-index pixel art and packs assets/boss.png and .json. Needs numpy + Pillow.
+
+People and goblins are not drawn here any more: see tools/art/bake.py.
 
     python3 tools/gen_sprites.py            (about two minutes)
     python3 tools/gen_sprites.py --sheet    (also writes a coloured contact sheet to /tmp/contact.png)
@@ -57,7 +59,8 @@ BOSS = {"body_chief": monsters.chief_body, "head_chief": monsters.chief_head("on
         "head_chief_bare": monsters.chief_head("bare")}
 
 # name -> parts, cell, detail, where the 64-unit rig sits in the cell, pixels below the ground
-SHEETS = {"sprites": (PEOPLE, 80, 1.0, (8, 14), 6), "boss": (BOSS, 176, 2.0, (12, 23), 10)}
+# Only the boss is still drawn here. People and goblins are tools/art/bake.py's; this script must never write sprites.png again.
+SHEETS = {"boss": (BOSS, 176, 2.0, (12, 23), 10)}
 FRAMES = [(back, st, f) for back in (False, True) for st, n in rig.STATES for f in range(n)]
 
 
@@ -108,7 +111,7 @@ def bake(name, pool):
                 index[key] = len(unique)
                 unique.append(px)
             frames.append((index[key], x0, y0))
-    width = 1024 if name == "sprites" else 1536
+    width = 1536
     where, height = pack([(u.shape[1], u.shape[0]) for u in unique], width)
     height = (height + 3) // 4 * 4
     img = np.zeros((height, width, 4), np.uint8)
