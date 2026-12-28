@@ -59,7 +59,8 @@ def coat(p, s):
     hand(p, s.near_hand, s.wa, open_=False)
     x, y = s.near_sh
     a = math.degrees(math.atan2(s.near_elbow[1] - y, s.near_elbow[0] - x)) - 90
-    pauldron(p, x + (-4 if not b else 4), y - 6, max(-60, min(60, a * .7)) * (1 if not b else 1) - (0 if b else 4), .92)
+    behind_arm(p, s, False); seat(p, s, False)
+    pauldron(p, x + (10 if not b else -10), y - 16, max(-34, min(34, a * .45)) - (0 if b else 8), .80, plates=2); p.c.restore()
 
 
 def hand_rot(s, far):

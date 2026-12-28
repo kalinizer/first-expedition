@@ -174,13 +174,16 @@ def shoulder(p, s, far, kind, k=1.0):
     a = max(-q, min(q, a * (.8 if p.raised else .62)))
     if across:
         a = max(-20, min(20, a * .5))                                                # an arm across the body slides under the plates; they stay on the shoulder
-    p.push(sh[0], sh[1] - 4, a, k)
+    behind_arm(p, s, far)
+    if kind != 'cap':
+        seat(p, s, far, 'lea' if kind == 'leather' else 'steel', 2)
+    p.push(sh[0] - o * 14, sh[1] - 18, a, k * .84)
     X = lambda pts: [(x * -o, *r) for x, *r in pts]
     dark = [(12, -140), (140, -120), (140, 160), (30, 160), (22, 30), (30, -10)]
     under = lambda y: [(-150, y + 14), (0, y), (150, y + 14), (150, y + 60), (-150, y + 60)]
     SH = {'cap': _cap, 'leather': _leather, 'steel': _steel, 'light': _light, 'knight': _knight, 'lord': _lord, 'king': _king}
     SH[kind](p, X, far, dark, under)
-    p.pop()
+    p.pop(); p.c.restore()
 
 
 def _lames(p, X, far, dark, n, y0, w, step=24, trim=False, ramp='steel', spike=0):
@@ -199,14 +202,16 @@ def _cap(p, X, far, dark, under):
 
 
 def _leather(p, X, far, dark, under):
-    r = M.lea
-    for i in (2, 1, 0):
-        y = i * 27; q = 66 - i * 6
-        p.part(X([(-q, -20 + y, 1), (-q - 12, 20 + y, 1), (-q * .4, 36 + y), (q * .5, 28 + y), (q * .8, 10 + y, 1), (q * .7, -24 + y, 1)]), r[1 if far else 2], shade=[dark], shadow=r[0 if far else 1],
-                   light=[[(-90, 6 + y), (-20, 24 + y), (60, 16 + y), (60, 40 + y), (-90, 40 + y)]], lit=r[2 if far else 3], line=2.8)
-    p.part(X([(-74, 8, 1), (-82, -28, 1), (-34, -56), (18, -52), (52, -26), (54, 10, 1), (0, 24)]), r[1 if far else 2], shade=[dark, under(12)], shadow=r[0 if far else 1], light=[[(-62, -18), (-28, -46), (4, -44), (-14, -24), (-50, 2)]], lit=r[2 if far else 3], line=3)
-    for x, y in ((-54, -4), (-18, 6), (22, 4)):
-        g = X([(x, y)])[0]; p.part([(g[0] - 7, g[1] - 7, 1), (g[0] + 7, g[1] - 7, 1), (g[0] + 7, g[1] + 7, 1), (g[0] - 7, g[1] + 7, 1)], M.gold[3 if not far else 1], line=0)
+    """Rank two: a standing flange against the neck, one broad hide plate with a steel rim, and a pointed tab. Nobody at rank one has any of these."""
+    r = M.lea; k = 1 if far else 0
+    p.part(X([(8, -44, 1), (20, -112, 1), (44, -104), (66, -46), (50, 0, 1)]), r[2 - k], shade=[[X([(40, -130)])[0], X([(100, -130)])[0], X([(100, 20)])[0], X([(36, 20)])[0]]], shadow=r[1 - k], line=3)
+    p.part(X([(-64, -4, 1), (-84, 54, 1), (-46, 36, 1), (-24, 70, 1), (6, 24, 1)]), r[1], shade=[dark], shadow=r[0], line=3)
+    p.part(X([(-86, 14, 1), (-78, -32), (-36, -60), (24, -58), (58, -28), (56, 6, 1), (6, 22), (-44, 26)]), r[2 - k], shadow=r[1 - k], lit=r[3 - k], line=3.4,
+           shade=[dark, under(8)], light=[[(-70, -20), (-40, -48), (-4, -52), (-18, -30), (-56, -2)]])
+    p.stroke(X([(-84, 12), (-46, 24), (4, 22), (54, 5)]), 13, M.steel[1 if far else 2], taper=(1, 1))
+    p.stroke(X([(20, -110), (44, -102), (64, -48)]), 11, M.steel[1 if far else 2], taper=(1, 1))
+    for x, y in ((-50, -6), (-6, -8)):
+        g = X([(x, y)])[0]; p.part([(g[0] - 9, g[1] - 9, 1), (g[0] + 9, g[1] - 9, 1), (g[0] + 9, g[1] + 9, 1), (g[0] - 9, g[1] + 9, 1)], M.gold[3 if not far else 1], line=0)
 
 
 def _steel(p, X, far, dark, under):
@@ -383,7 +388,7 @@ def gear_2(p, s):
     if not b:
         panel(p, [(2, 54, 1), (24, 70, 1), (14, 92, 1), (-10, 74, 1)], 'gold', shade=[[(14, 50), (30, 70), (10, 100)]], line=2.2)
     p.pop()
-    wipe_arm(p, s); shoulder(p, s, False, 'leather', 1.02)
+    wipe_arm(p, s); shoulder(p, s, False, 'leather', 1.08)
     forearm(p, s, False, 'lea', 1.0)
     f = bone(s.near_elbow, wrist(s.near_elbow, s.near_hand))
     for t_ in (.28, .82):

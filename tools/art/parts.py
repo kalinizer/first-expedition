@@ -1,7 +1,7 @@
 """Pieces shared by everybody's clothes. Everything takes points in drawing units (see rig.py) and colours from mats.M.
 Shadow falls to the right and down; light comes from the upper left."""
 import math
-import numpy as np
+import numpy as np, skia
 from pen import curve, sample, SHADOW_DIR
 from mats import M, INK
 
@@ -198,6 +198,33 @@ def scarf(p, pts, ramp='accent', w=34, seed=3):
             if len(L) > 2:
                 p.stroke([tuple(v) for v in L], w * .34, d, taper=(0, .3), peak=.6)
     p.part(q, c, inner=fold, line=2.6)
+
+
+def seat(p, s, far, ramp='lea', step=1):
+    """A strap of the shoulder piece from the collar over the top of the shoulder to under the arm, so the plate is worn and not floating."""
+    sh = s.far_sh if far else s.near_sh; o = -1 if far == s.back else 1
+    r = M.__getattr__(ramp); k = max(0, step - (1 if far else 0))
+    a, e = s.on_torso(o * 30, -12), s.on_torso(o * 40, 34)
+    p.part([(*a, 1), (sh[0] - o * 8, sh[1] - 40), (sh[0] + o * 22, sh[1] - 30), (sh[0] + o * 34, sh[1] - 4, 1), (sh[0] - o * 4, sh[1] + 30, 1), (*e, 1)], r[k], shadow=r[max(0, k - 1)], line=2.6,
+           shade=[[(sh[0] - 120, sh[1] + 2), (sh[0] + 120, sh[1] + 2), (sh[0] + 120, sh[1] + 90), (sh[0] - 120, sh[1] + 90)]])
+
+
+def behind_arm(p, s, far):
+    """Until p.c.restore(), nothing is painted where the forearm and hand are: an arm brought forward passes in front of its shoulder."""
+    p.c.save()
+    if s.back:
+        return
+    el, ha = (s.far_elbow, s.far_hand) if far else (s.near_elbow, s.near_hand)
+    sh = s.far_sh if far else s.near_sh
+    q = skia.Path(); o = -1 if far == s.back else 1
+    m = ((sh[0] + el[0]) / 2, (sh[1] + el[1]) / 2)
+    pts = [el, ha] if (el[0] - sh[0]) * o > -30 and el[1] > sh[1] - 40 else [m, el, ha]          # reaching across or up: the upper arm too
+    line = skia.Path(); line.moveTo(*map(float, pts[0]))
+    for v in pts[1:]:
+        line.lineTo(*map(float, v))
+    skia.Paint(Style=skia.Paint.kStroke_Style, StrokeWidth=44, StrokeCap=skia.Paint.kRound_Cap, StrokeJoin=skia.Paint.kRound_Join).getFillPath(line, q)
+    q.addCircle(float(ha[0]), float(ha[1]), 28)
+    p.c.clipPath(q, skia.ClipOp.kDifference, False)
 
 
 def pauldron(p, x, y, rot, s=1.0, ramp='steel', plates=3):
