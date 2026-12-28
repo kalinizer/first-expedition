@@ -21,7 +21,7 @@ func _ready() -> void:
 	fov = 30.0
 	keep_aspect = Camera3D.KEEP_HEIGHT
 	near = 1.0
-	far = 160.0
+	far = 260.0
 	snap()
 
 

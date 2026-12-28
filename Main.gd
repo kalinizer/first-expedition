@@ -151,6 +151,7 @@ func _dress_citadel() -> void:
 		return
 	var s: GameSession = GameState.session
 	citadel.show_relics(s.memorial.relics.size())
+	citadel.show_lost(s.memorial.fallen.size())
 	citadel.show_built(s.citadel.levels)
 	citadel.show_ruins(s.ruin_sites())
 	if citadel.sky != str(s.home["sky"]):
@@ -314,6 +315,12 @@ func _wide_shot() -> void:
 	camera.goal_distance = ThreeTerraceCitadel.HOME_DISTANCE
 
 
+## From the whole island down to one ward, leaning toward the side that was touched.
+func _visit_ward(ward: int, at: Vector2) -> void:
+	camera.goal_focus = ThreeTerraceCitadel.WARD_VIEW[ward] + Vector3(clampf(_terrace_point(at).x, -9.0, 9.0), 0, 0)
+	camera.goal_distance = ThreeTerraceCitadel.WARD_DISTANCE
+
+
 func _push(c: Control) -> void:
 	screen = c
 	if hud != null:
@@ -448,6 +455,11 @@ func _on_tap(at: Vector2) -> void:
 			combat_hud.flash_reason(r["reason"])
 		return
 	if not _in_base():
+		return
+	if camera.goal_distance > ThreeTerraceCitadel.OVERVIEW_FROM:
+		if dossier.hero_id != "":
+			dossier.dismiss()
+		_visit_ward(ThreeTerraceCitadel.terrace_of(_terrace_point(at)), at)
 		return
 	var id: String = crowd.pick(camera, at, 34.0)
 	if id != "":

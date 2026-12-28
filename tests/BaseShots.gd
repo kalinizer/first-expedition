@@ -1,13 +1,13 @@
 extends SceneTree
 ## Pictures of the base. Needs a window (or xvfb-run).
-##   godot --path . --script res://tests/BaseShots.gd -- <out_dir> <shots...>
+##   godot --path . --script res://tests/BaseShots.gd -- <out_dir> <shots...>      LOST=7 before it adds seven dead
 ## A shot is name:hour:people:built:terrace[:hud], for example  noon:12:20:max:all  or  keep:18:8:max:3
 ## built: 0 = as an account starts, max = everything at its highest level. terrace: 1, 2, 3 or all.
 
 const JOBS: Array[String] = ["Train", "Train", "Craft", "Cook", "Talk", "Talk", "Rest", "Eat", "Eat", "Dig", "Spar", "Spar", "Build", "Study", "Compose",
 	"Heal", "Mourn", "Petition", "Brood", "Duel", "Duel", "Train", "Eat", "Craft", "Rest", "Cook", "Rest", "Talk", "Talk", "Heal", "Mourn", "Study", "Build", "Rest",
 	"Dig", "Eat", "Eat", "Rest", "Brood", "Petition"]
-const VIEW: Dictionary = {"all": [Vector3(0, 0, 1.3), 50.0], "1": [Vector3(0, 0, 10.0), 27.0], "2": [Vector3(0, 2.2, 0.2), 27.0], "3": [Vector3(0, 4.6, -8.5), 27.0],
+const VIEW: Dictionary = {"all": [Vector3(0, 0, 1.3), 50.0], "island": [Vector3(0, 0, 3.0), 86.0], "rim": [Vector3(0, 0, 17.0), 24.0], "1": [Vector3(0, 0, 10.0), 27.0], "2": [Vector3(0, 2.2, 0.2), 27.0], "3": [Vector3(0, 4.6, -8.5), 27.0],
 	"1l": [Vector3(-9, 0, 10.0), 18.0], "1r": [Vector3(9.5, 0, 10.0), 18.0], "2l": [Vector3(-9, 2.2, 0.2), 18.0], "2r": [Vector3(9, 2.2, 0.2), 18.0],
 	"3l": [Vector3(-8, 4.6, -8.5), 18.0], "3r": [Vector3(8, 4.6, -8.5), 18.0]}
 
@@ -34,6 +34,8 @@ func _run() -> void:
 		h.star_rank = 1 + (i * 7) % 6 if i % 3 == 0 else h.star_rank
 		s.heroes.append(h)
 	var all: Array = s.heroes.duplicate()
+	for i: int in int(OS.get_environment("LOST")):
+		s.memorial.record_death(all[39 - i], "somewhere", 3, "a goblin", 2)
 	var start: Dictionary = s.citadel.levels.duplicate()
 	for shot: String in a.slice(1):
 		var p: PackedStringArray = shot.split(":")

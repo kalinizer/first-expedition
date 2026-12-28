@@ -1,18 +1,15 @@
 @tool
 class_name ThreeTerraceCitadel extends Node3D
-## The settlement: three terraces climbing away from the camera, each narrower, lighter and better kept
-## than the one below, so the pecking order is visible without a word. This file holds the layout, the
-## paths and the light. TerraceBuilder and FacilityBuilder hold the stone.
+## The settlement: a floating island of three round wards climbing away from the camera, each lighter and better
+## kept than the one below, so the pecking order is visible without a word. This file holds the layout, the paths
+## and the light. IslandBuilder has the outline and the rock, TerraceBuilder and FacilityBuilder what stands on it.
 
 const LOW: float = 0.0
 const MID: float = 2.2
 const HIGH: float = 4.6
-const HALF: Array[float] = [18.0, 17.0, 15.2]     # half width of each terrace
-const HALF_W: float = 18.0
-const Z_FRONT: float = 15.0
+const HALF: Array[float] = [17.6, 18.6, 15.2]     # half width of each retaining wall
 const Z_LOW_MID: float = 5.0        # the retaining wall between lower and middle
 const Z_MID_HIGH: float = -5.0
-const Z_BACK: float = -14.6
 const STAIR_LOW_X: float = 0.0      # both stairs are on the middle line, so the way up leads past the Synthesis Pad
 const STAIR_HIGH_X: float = 0.0
 const STAIR_RUN: float = 3.2
@@ -21,9 +18,13 @@ const STAIR_WIDTH: float = 4.2
 ## Where the camera starts and how far it may go. Main reads these.
 const HOME_FOCUS: Vector3 = Vector3(0, 0, 1.3)
 const HOME_DISTANCE: float = 50.0
-const CAMERA_LIMITS: Rect2 = Rect2(-13, -15, 26, 27)
+const CAMERA_LIMITS: Rect2 = Rect2(-16, -16, 32, 34)
 const CAMERA_NEAR: float = 13.0
-const CAMERA_FAR: float = 54.0
+const CAMERA_FAR: float = 88.0
+## Past this distance people are too small to touch, so a tap picks a ward instead. Main reads these too.
+const OVERVIEW_FROM: float = 60.0
+const WARD_VIEW: Array[Vector3] = [Vector3(0, LOW, 11.5), Vector3(0, MID, 0.2), Vector3(0, HIGH, -9.0)]
+const WARD_DISTANCE: float = 30.0
 
 ## Where each station is and how close a dropped hero must land. "dig" moves to the ruin being dug.
 static var PADS: Dictionary = {
@@ -91,6 +92,10 @@ var _relics: MeshInstance3D
 var _relic_count: int = 0
 var _hour: float = 9.0
 var _mist: ShaderMaterial
+var _lattice: ShaderMaterial
+var _lost: CitadelKit
+var _lost_node: MeshInstance3D
+var _lost_count: int = 0
 var _lamps: Array[Dictionary] = []
 
 
@@ -295,6 +300,45 @@ func show_relics(count: int) -> void:
 	add_child(_relics)
 
 
+## One lantern on the rim for everybody who died, in the order they went, from the middle outward. They are never
+## taken away. The rim is the first thing the camera sees, and the only thing down here that grows by itself.
+func show_lost(count: int) -> void:
+	if count == _lost_count:
+		return
+	_lost_count = count
+	if _lost_node != null:
+		_lost_node.queue_free()
+		_lost_node = null
+	_lost = null
+	if count > 0:
+		_lost = CitadelKit.new()
+		for i: int in mini(count, LANTERNS):
+			_lantern(_lost, lantern_at(i))
+		_lost_node = _lost.node()
+		add_child(_lost_node)
+	_gather_light()
+
+
+const LANTERNS: int = 48
+
+static func lantern_at(i: int) -> Vector3:
+	var row: int = i / 24                       # a second row behind the first when the first is full
+	var n: int = i % 24
+	var side: float = 1.0 if n % 2 == 0 else -1.0
+	var t: float = 0.5 - side * (0.030 + (n / 2) * 0.026 + (0.030 if side < 0.0 else 0.0))     # wider on the gutter's side
+	var at: Vector2 = IslandBuilder.rim_at(0, t, 0.945 - row * 0.045)
+	return Vector3(at.x, LOW + 0.03, at.y)
+
+
+static func _lantern(k: CitadelKit, p: Vector3) -> void:
+	# Open at the top: this camera looks down, and a roof would hide the only thing that matters about it
+	k.box(p, Vector3(0.66, 0.2, 0.66), "wall", "wall_top")
+	k.box(p + Vector3(0, 0.2, 0), Vector3(0.3, 0.5, 0.3), "ashlar", "marble")
+	k.drum(p + Vector3(0, 0.7, 0), 0.2, 0.34, 0.2, "marble", "coal", 8)
+	k.drum(p + Vector3(0, 0.86, 0), 0.19, 0.0, 0.52, "flame", "", 6, 1.0)
+	k.lamp(p + Vector3(0, 1.05, 0), 3.0, Color("ffc27a"), 0.8)
+
+
 # ------------------------------------------------------------------ light
 
 func _build_light() -> void:
@@ -328,17 +372,27 @@ func _build_light() -> void:
 	plane.material = _mist
 	var m: MeshInstance3D = MeshInstance3D.new()
 	m.mesh = plane
-	m.position = Vector3(0, -2.6, -14)
+	m.position = Vector3(0, -9.0, -14)
 	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(m)
 	Quality.follow(m, "mist")
+	var below: PlaneMesh = PlaneMesh.new()
+	below.size = Vector2(460, 380)
+	_lattice = ShaderMaterial.new()
+	_lattice.shader = preload("res://render/shaders/citadel_lattice.gdshader")
+	below.material = _lattice
+	var g: MeshInstance3D = MeshInstance3D.new()
+	g.mesh = below
+	g.position = Vector3(0, -34.0, -70)
+	g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(g)
 
 
 ## Collects every flame and window from the parts that stand now.
 func _gather_light() -> void:
 	_lamps.clear()
 	var fires: Array[Dictionary] = []
-	for k: CitadelKit in _ground + _kits:
+	for k: CitadelKit in _ground + _kits + ([_lost] as Array[CitadelKit]):
 		if k != null:
 			_lamps.append_array(k.lamps)
 			fires.append_array(k.fires)
@@ -417,11 +471,15 @@ func set_hour(hour: float) -> void:
 	var back: Color = Color(tint[4]).lerp(Color(tint[2]), smoothstep(0.0, 0.16, day)).lerp(Color(tint[0]), smoothstep(0.38, 0.80, day))
 	env.background_color = back
 	env.fog_light_color = back
-	env.fog_depth_begin = 58.0
-	env.fog_depth_end = 112.0
 	sun_tint = Color(0.50, 0.58, 0.92).lerp(Color.WHITE, bright).lerp(Color(1.08, 0.90, 0.78), gold * 0.7)
-	_mist.set_shader_parameter("mist", back.lightened(0.22 * bright + 0.05))
-	_mist.set_shader_parameter("amount", lerpf(0.55, 0.62, bright) + gold * 0.22)
+	# The lattice belongs to the client, not to the weather: it takes a little of the hour and stays blue
+	var cell: Color = Color("0a2036").lerp(Color("2a6f92"), bright).lerp(Color("4a5480"), gold * 0.7)
+	_lattice.set_shader_parameter("deep", cell.lerp(back, 0.06))
+	_lattice.set_shader_parameter("line", Color("43c4e2").lerp(Color("a5f3f7"), bright).lerp(Color("ffd9ae"), gold * 0.55))
+	_lattice.set_shader_parameter("haze", cell.lerp(back, 0.55))
+	_lattice.set_shader_parameter("power", lerpf(0.8, 0.95, bright))
+	_mist.set_shader_parameter("mist", cell.lerp(back, 0.5).lightened(0.15 * bright))
+	_mist.set_shader_parameter("amount", 0.26)
 	CitadelKit.citadel_material().set_shader_parameter("night", night)
 	air.set_light(night, sun_tint * lerpf(0.42, 1.0, bright))
 	_send_lamps()
@@ -435,3 +493,8 @@ func open_for(people: Array[Vector3], eye: Vector3) -> void:
 	var m: ShaderMaterial = CitadelKit.citadel_material()
 	m.set_shader_parameter("cut", where)
 	m.set_shader_parameter("eye", eye)
+	# Haze and shadows keep their distance when the camera backs off to show the whole island
+	var away: float = maxf(30.0, eye.y / sin(deg_to_rad(MasterCamera.PITCH)))
+	env.fog_depth_begin = away + 24.0
+	env.fog_depth_end = away + 100.0
+	sun.directional_shadow_max_distance = maxf(90.0, away + 34.0)
