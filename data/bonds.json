@@ -15,6 +15,14 @@
     {"traumas": ["Plague-marked", "Buried"], "title": "The Lamp", "text": "{b} cannot sleep in the dark. {a} used to sit with people who could not sleep. There is a lamp now."},
     {"traumas": ["Sole Survivor", "Orphaned"], "title": "Someone Left", "text": "{a} had nobody left to look after, and {b} had nobody left. It took them a week to notice."}
   ],
+  "_work_note": "Closeness for each hour two people work at the same post, shared out: a pair alone gets all of it, in a crowd of six each pair gets a fifth. 40 makes friends.",
+  "work_hours": 0.4,
+  "_company_note": "Sanity comes back only through company, and slowly: an hour of rest while somebody they are bonded to is at home, and supper with them in the evening. A funeral gives its own, see farewell.json.",
+  "company": {"rest": 0.05, "supper": 0.4, "supper_hour": 19},
+  "_duel_note": "A bout is arms and training, times what each brings on the day: composure for each point above or below 50, share lost when fully exhausted, share lost for each grade of each wound.",
+  "duel": {"composure": 0.004, "tired": 0.3, "wound": 0.08},
+  "_feud_note": "Enemies only end it when the Master says so, or by holding together: mend_fights hard fights (somebody died, or one of the two fell under mend_hard of their health) in which they spent mend_seconds within reach of each other. In one squad each is more afraid by fear, plus one for every grate_step hours they have worked side by side up to grate_most, and comes home with stress more. Working at one post costs each work_stress an hour.",
+  "feud": {"fear": 8, "grate_step": 8, "grate_most": 8, "stress": 10, "work_stress": 0.4, "mend_fights": 2, "mend_hard": 0.5, "mend_seconds": 6},
   "rivalries": [
     "{a} and {b} carry the same weapon, and each has noticed how the other holds it.",
     "{a} did fifty this morning. {b} did fifty-one. It is going to be a long week.",

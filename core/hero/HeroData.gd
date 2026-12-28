@@ -69,6 +69,10 @@ var wound_count: Dictionary = {}           # injury id -> how many times in thei
 var lasting_marks: Array[String] = []      # what never healed quite right
 var arrived_day: int = 0                   # 0 in saves from before anybody counted
 
+## What has happened to them that they still carry, see data/memories.json: {kind, day, and who, who_id,
+## floor, foe, foe_name, star, what, faced as the kind needs}. Only real events put anything here.
+var memories: Array[Dictionary] = []
+
 const FIELDS: Array[String] = [
 	"hero_id", "hero_name", "home_dimension_id", "faction_polarity", "star_rank", "growth_ceiling", "level",
 	"experience", "is_anomaly", "equipped_weapon_durability", "strength", "dexterity", "intelligence", "stamina",
@@ -77,7 +81,7 @@ const FIELDS: Array[String] = [
 	"profession", "hero_class", "trauma", "bio", "secret", "engraving_awake", "trait_known", "weapon", "visual",
 	"injury_hours", "braced", "fused_skills", "feats", "hunger", "fatigue", "station", "activity", "kills",
 	"expeditions", "favorability", "taste", "taste_known", "last_gift_day", "terrace",
-	"injury_grade", "injury_care", "injury_from", "wound_count", "lasting_marks", "arrived_day",
+	"injury_grade", "injury_care", "injury_from", "wound_count", "lasting_marks", "arrived_day", "memories",
 ]
 
 
@@ -143,6 +147,18 @@ func skill_level(skill: String) -> int:
 	return SkillFusionGraph.level_for(int(skill_proficiencies.get(skill, 0)))
 
 
+## {} for a class with no rule of its own, otherwise {class, text, dormant, why}. The rule sleeps without the
+## weapon the class was made with.
+func class_bonus() -> Dictionary:
+	for row: Dictionary in Tables.table("heroes")["advanced_classes"]:
+		if row["class"] != hero_class:
+			continue
+		var armed: bool = weapon["kind"] == row["weapon"] and not weapon_broken()
+		return {"class": hero_class, "text": row["bonus"], "dormant": not armed, "why": "" if armed else
+			"Needs %s in hand. %s" % [row["needs"], "Theirs is broken" if weapon_broken() else "They carry %s" % Tables.a_or_an(weapon["kind"])]}
+	return {}
+
+
 func xp_to_next() -> int:
 	var x: Dictionary = Tables.table("heroes")["xp"]
 	return int(x["base"]) + int(x["per_level"]) * level
@@ -169,6 +185,28 @@ func gain_xp(amount: int) -> int:
 	if at_level_cap():
 		experience = 0
 	return gained
+
+
+## Keeps the most telling ones: a second memory of the same thing replaces the first, and past the cap the
+## lightest and oldest goes.
+func remember(m: Dictionary) -> void:
+	var rules: Dictionary = Tables.table("memories")
+	for old: Dictionary in memories:
+		if old["kind"] == m["kind"] and old.get("who_id", "") == m.get("who_id", "") and old.get("foe", "") == m.get("foe", ""):
+			memories.erase(old)
+			break
+	memories.append(m)
+	while memories.size() > int(rules["cap"]):
+		var drop: int = 0
+		for i: int in range(1, memories.size()):
+			if memory_weight(memories[i]) < memory_weight(memories[drop]):
+				drop = i
+		memories.remove_at(drop)
+
+
+static func memory_weight(m: Dictionary) -> float:
+	var row: Dictionary = Tables.table("memories")["kinds"][m["kind"]]
+	return float(row["boss_weight"]) if bool(m.get("boss", false)) else float(row["weight"])
 
 
 func add_stress(amount: float) -> void:

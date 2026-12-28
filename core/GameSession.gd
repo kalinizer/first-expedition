@@ -21,6 +21,7 @@ var taken_names: Dictionary = {}
 var floors_cleared: int = 0
 var renown: int = 0
 var mourning: Dictionary = {}             # hero id -> hours of grief left
+var grief_for: Dictionary = {}            # hero id -> {id, name, kind, weight}: who the grief is for, see Grief.mourn()
 var collapsed: Dictionary = {}            # dimension id -> true
 var notes: Array[Dictionary] = []         # {at, text, tone}
 var raid: CombatSimulator = null
@@ -39,6 +40,8 @@ var last_dispatch: int = -1               # in-world hour of the last Trainee Di
 var sent_away: Array[Dictionary] = []     # {id, name, rival, doctrine, day, friend, wrote}: people who left for another lobby
 var haunted: Dictionary = {}              # hero id -> {name, nights}: who a fractured mind still talks to
 var last_rank: int = 0                    # my place on the board at the last dawn, 0 before the first
+var patrol_day: int = 0                   # the day patrols_today counts for
+var patrols_today: int = 0                # patrols that brought something home on that day
 
 # Rebuilt from the seed, never saved
 var atlas: Array[DimensionData] = []
@@ -191,6 +194,7 @@ func _remove(h: HeroData) -> void:
 		if k.ends_with(h.hero_id):
 			told.erase(k)
 	mourning.erase(h.hero_id)
+	grief_for.erase(h.hero_id)
 	haunted.erase(h.hero_id)
 
 
@@ -482,6 +486,11 @@ func hold_funeral(kind: String) -> Dictionary:
 	if citadel.rations < float(row["rations"]):
 		return no("Needs %d rations" % int(row["rations"]))
 	Grief.hold(self, kind)
+	if kind == "honours":
+		for d: Dictionary in report["dead"]:
+			for h: HeroData in heroes:
+				if (grief_for.get(h.hero_id, {}) as Dictionary).get("id", "") == d["id"]:
+					h.remember({"kind": "funeral", "day": clock.day(), "who": str(d["name"]).get_slice(" ", 0), "who_id": d["id"]})
 	report["funeral"] = kind
 	return OK
 
@@ -517,6 +526,8 @@ func give_gift(hero_id: String, gift_id: String) -> Dictionary:
 		return no("Needs %d %s" % [int(g["cost"]), str(g["currency"]).capitalize()])
 	citadel.set(g["currency"], int(citadel.get(g["currency"])) - int(g["cost"]))
 	var r: Dictionary = GiftEngine.give(h, g, clock.day(), _next_stream("GIFT"))
+	if r["reaction"] == "loved":
+		h.remember({"kind": "gift", "day": clock.day(), "what": g["name"]})
 	say(r["line"], "good" if r["reaction"] == "loved" else "plain")
 	r["ok"] = true
 	r["reason"] = ""
@@ -914,7 +925,7 @@ func send_away(h: HeroData, rival: String, doctrine: String) -> void:
 		if o != null:
 			o.add_stress(12.0)
 			o.add_loyalty(-8.0)
-			mourning[id] = maxi(int(mourning.get(id, 0)), 12)
+			Grief.mourn(self, o, h, "squad", "gone")
 	bonds.forget(h.hero_id)
 
 
@@ -984,7 +995,7 @@ func commit_synthesis(host_id: String, fodder_id: String) -> Dictionary:
 		o.add_loyalty(-28.0 if close else -8.0)
 		o.add_sanity(-10.0 if close else -2.0)
 		if close:
-			mourning[o.hero_id] = 30
+			Grief.mourn(self, o, fodder, "friend")
 	bonds.forget(fodder.hero_id)
 	say("%s went into the Synthesis Pad. %s came out." % [fodder.given_name(), host.given_name()], "bad")
 	if result["trait"] != "":
@@ -1013,6 +1024,7 @@ func start_promotion(id: String) -> Dictionary:
 	trial["visual"] = h.visual.duplicate()
 	if trial["success"]:
 		PromotionEngine.ascend(h)
+		h.remember({"kind": "promoted", "day": clock.day(), "star": h.star_rank})
 		trial["star"] = h.star_rank
 		trial["visual_after"] = h.visual.duplicate()
 		renown += int(Tables.economy("renown_star")) * h.star_rank
@@ -1085,10 +1097,10 @@ func spar(a_id: String, b_id: String) -> Dictionary:
 	if won.star_rank < lost.star_rank:
 		won.add_loyalty(6.0)
 		won.add_stress(-6.0)
-		say("%s put %s on the sand, one star against %d. Nobody downstairs will talk about anything else." % [won.given_name(), lost.given_name(), lost.star_rank], "good")
+		say("%s put %s on the sand, one star against %d. %s Nobody downstairs will talk about anything else." % [won.given_name(), lost.given_name(), lost.star_rank, r["decided"]], "good")
 	else:
 		bonds.spend_time(a, b, 8.0)
-		say("%s beat %s in the arena. They shook hands%s" % [won.given_name(), lost.given_name(), ", which is new." if feud else "."])
+		say("%s beat %s in the arena. %s They shook hands%s" % [won.given_name(), lost.given_name(), r["decided"], ", which is new." if feud else "."])
 	return r
 
 
@@ -1102,12 +1114,50 @@ func duel(a_id: String, b_id: String) -> Dictionary:
 	return _fight_duel(a, b)
 
 
+## What each thing multiplies somebody's chance in a bout by. "skill" is what they are on a good day.
+func _duel_form(h: HeroData) -> Dictionary:
+	var d: Dictionary = Tables.table("bonds")["duel"]
+	var grades: int = 0
+	for id: String in h.persistent_injuries:
+		grades += h.wound_grade(id)
+	return {
+		"skill": h.strength + h.dexterity + h.stamina + h.level * 1.5 + h.skill_level(h.main_skill()) * 2.0,
+		"composure": 1.0 + (h.composure - 50.0) * float(d["composure"]),
+		"fatigue": 1.0 - float(d["tired"]) * h.fatigue / 100.0,
+		"wounds": maxf(0.3, 1.0 - float(d["wound"]) * grades),
+	}
+
+
+## The thing that told most in the winner's favour, as a sentence.
+func _decided(won: HeroData, lost: HeroData, mine: Dictionary, theirs: Dictionary) -> String:
+	var best: String = ""
+	var top: float = 1.02                # less than 2% either way decides nothing
+	for k: String in mine:
+		var edge: float = float(mine[k]) / float(theirs[k])
+		if edge > top:
+			top = edge
+			best = k
+	match best:
+		"skill":
+			return "%s is simply the better fighter." % won.given_name()
+		"composure":
+			return "%s kept a cooler head." % won.given_name()
+		"fatigue":
+			return "%s was too tired to keep it up." % lost.given_name()
+		"wounds":
+			return "%s was already hurt." % lost.given_name()
+	return "It could have gone either way."
+
+
 func _fight_duel(a: HeroData, b: HeroData, in_yard: bool = true) -> Dictionary:
 	var rng: DeterministicStream = _next_stream("DUEL")
-	var sa: float = a.strength + a.dexterity + a.stamina + a.level * 1.5 + a.skill_level(a.main_skill()) * 2.0
-	var sb: float = b.strength + b.dexterity + b.stamina + b.level * 1.5 + b.skill_level(b.main_skill()) * 2.0
+	var fa: Dictionary = _duel_form(a)
+	var fb: Dictionary = _duel_form(b)
+	var sa: float = fa.values().reduce(func(x: float, y: float) -> float: return x * y, 1.0)
+	var sb: float = fb.values().reduce(func(x: float, y: float) -> float: return x * y, 1.0)
 	var won: HeroData = a if rng.chance(sa / (sa + sb)) else b
 	var lost: HeroData = b if won == a else a
+	var why: String = _decided(won, lost, fa if won == a else fb, fb if won == a else fa)
 	won.add_stress(-6.0)
 	lost.add_stress(8.0)
 	won.gain_xp(25)
@@ -1116,8 +1166,8 @@ func _fight_duel(a: HeroData, b: HeroData, in_yard: bool = true) -> Dictionary:
 		lost.add_injury("deep_gash", Wounds.SERIOUS if in_yard else Wounds.LIGHT, "%s, in the %s" % [won.given_name(), "yard" if in_yard else "arena"])
 	bonds.settle(a.hero_id, b.hero_id)
 	if in_yard:
-		say("%s and %s fought it out in the yard. %s won. They will stand in one line now." % [a.given_name(), b.given_name(), won.given_name()], "feud")
-	return {"ok": true, "reason": "", "winner": won.hero_id}
+		say("%s and %s fought it out in the yard. %s won: %s They will stand in one line now." % [a.given_name(), b.given_name(), won.given_name(), why], "feud")
+	return {"ok": true, "reason": "", "winner": won.hero_id, "decided": why}
 
 
 # ------------------------------------------------------------------ the Tower
@@ -1165,11 +1215,31 @@ func _plan_problem(plan: Dictionary, squad: Array[String]) -> String:
 	return ""
 
 
+## What each of them would carry into this fight, see Bearing.
+func _sways(floor_num: int, people: Array[HeroData]) -> Dictionary:
+	var squad: Array = people.map(func(h: HeroData) -> String: return h.hero_id)
+	var out: Dictionary = {}
+	for h: HeroData in people:
+		out[h.hero_id] = Bearing.sway(self, h, squad, floor_num)
+	return out
+
+
+## Why somebody will fight differently just now, ready to show: "Grieving Tomas: slower to obey, more afraid".
+## Give the squad being picked to see what going together would add.
+func reasons(hero_id: String, squad: Array[String] = [], floor_num: int = 0) -> Array[String]:
+	var h: HeroData = hero(hero_id)
+	var out: Array[String] = []
+	if h != null:
+		for part: Dictionary in Bearing.parts(self, h, squad, floor_num):
+			out.append(part["text"])
+	return out
+
+
 func _set_up_raid(floor_num: int, people: Array[HeroData], leader_id: String, stream: String, plan: Dictionary, side: String) -> void:
 	raid = CombatSimulator.new()
 	raid.ctl.tactics_level = citadel.level("tactics")
 	raid.setup(TowerGenerator.blueprint(root, floor_num, difficulty, floor_num <= floors_cleared), people, leader_id, bonds,
-		difficulty, _next_stream(stream), memorial.grief_factor(), plan, side)
+		difficulty, _next_stream(stream), memorial.grief_factor(), plan, side, _sways(floor_num, people))
 
 
 ## A practice fight on copies of real people. Nobody dies of it. side is who the Master commands.
@@ -1240,6 +1310,9 @@ func combat_shop() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var rows: Dictionary = Tables.table("shop")["items"]
 	for id: String in rows:
+		# A cure for poison is only on the shelf where there is poison. The id stays, for raids saved with it
+		if id == "antidote_craft" and not (raid != null and raid.shop_use(id) == ""):
+			continue
 		var row: Dictionary = (rows[id] as Dictionary).duplicate()
 		row["id"] = id
 		row["shelf"] = str(Tables.table("workshop")["in_the_tower"].get(id, ""))
@@ -1312,6 +1385,22 @@ func emergency_evacuate() -> Dictionary:
 	return raid.emergency_evacuate() if raid != null else no("Nobody is in the Tower")
 
 
+## Patrols that have already paid today.
+func _patrols() -> int:
+	return patrols_today if patrol_day == clock.day() else 0
+
+
+## What the next patrol of a cleared floor pays today, in percent of a first patrol: gold, XP and rations.
+func patrol_percent() -> int:
+	var steps: Array = Tables.table("floors_1_20")["patrol"]["repeat"]
+	return roundi(float(steps[mini(_patrols(), steps.size() - 1)]) * 100.0)
+
+
+## Who has not reached the portal yet. See CombatSimulator.still_outside().
+func still_outside() -> Array[Dictionary]:
+	return raid.still_outside() if raid != null else [] as Array[Dictionary]
+
+
 ## Turns a finished fight into rewards, wounds, funerals and one decision.
 func finish_expedition() -> Dictionary:
 	if raid == null or raid.outcome == "":
@@ -1332,18 +1421,24 @@ func finish_expedition() -> Dictionary:
 			_bury(u, floor_num, r)
 		else:
 			r["survivors"].append(u.hero.hero_id)
+	var patrol: bool = raid.bp.patrol
+	var pay: float = patrol_percent() / 100.0 if patrol else 1.0
+	var repeat: bool = patrol and _patrols() > 0
+	r["pay"] = roundi(pay * 100.0)
 	if raid.outcome == "clear":
-		r["gains"] = _reward(raid.bp, first_clear, rng)
+		r["gains"] = _reward(raid.bp, first_clear, rng, pay)
 		if first_clear:
 			floors_cleared = floor_num
 	var share: float = 1.0 if raid.outcome == "clear" else 0.35 * _share_slain()
-	var xp: int = roundi(float(raid.bp.reward["xp"]) * share * (1.0 if first_clear or raid.outcome != "clear" else float(Tables.table("floors_1_20")["patrol"]["xp"])))
+	var xp: int = roundi(float(raid.bp.reward["xp"]) * share * (1.0 if first_clear or raid.outcome != "clear" else float(Tables.table("floors_1_20")["patrol"]["xp"])) * pay)
 	var rows: Array[Dictionary] = []
 	for u: CombatUnit in raid.units:
 		if u.hero == null or u.dead:
 			continue
 		var h: HeroData = u.hero
 		var ups: int = h.gain_xp(xp)
+		if raid.outcome == "clear":
+			_faced(h, floor_num)         # before today's memories: a wound is not beaten by the fight that gave it
 		h.fatigue = minf(100.0, h.fatigue + 35.0)
 		h.hunger = minf(100.0, h.hunger + 20.0)
 		h.activity = "Rest"
@@ -1353,13 +1448,24 @@ func finish_expedition() -> Dictionary:
 		var hurt: String = _wound(u, rng)
 		if hurt != "":
 			r["injured"][h.hero_id] = hurt
+			if h.wound_grade(hurt) >= Wounds.SERIOUS and u.worst_by != "":
+				var boss: bool = raid.units.any(func(m: CombatUnit) -> bool: return m.boss and m.kind == u.worst_by)
+				h.remember({"kind": "wounded", "day": clock.day(), "floor": floor_num, "foe": u.worst_by, "boss": boss,
+					"foe_name": "the " + u.worst_name if boss else Tables.a_or_an(u.worst_name)})
 		rows.append({"id": h.hero_id, "name": h.given_name(), "xp": xp, "levels": ups, "kills": h.kills - int(raid_start[h.hero_id]["kills"]),
 			"stress_from": raid_start[h.hero_id]["stress"], "stress_to": h.stress, "injury": hurt, "damage": roundi(u.damage_dealt),
 			"grade": h.wound_grade(hurt) if hurt != "" else 0, "worse": strain["worse"], "mark": strain["mark"]})
 	r["rows"] = rows
 	_after_the_fight(r)
+	_mend_feuds(r)
+	_remember_the_fight(r, floor_num)
 	r["renown"] = {"clear": 100 * floor_num if first_clear else 15, "evacuated": 5, "wipe": 0}[raid.outcome]
+	if repeat:
+		r["renown"] = 0                  # the board hears about the first one
 	renown += int(r["renown"])
+	if patrol and share > 0.0:
+		patrols_today = _patrols() + 1
+		patrol_day = clock.day()
 	raid = null
 	raid_squad.clear()
 	report = r
@@ -1399,6 +1505,63 @@ func _after_the_fight(r: Dictionary) -> void:
 				say("They have given %s's weapon a name. %s." % [u.hero.given_name(), u.hero.weapon["epithet"]], "good")
 
 
+## Enemies sent up together come home strained. A hard one shared, at each other's side, is how it ends.
+func _mend_feuds(r: Dictionary) -> void:
+	var rule: Dictionary = SocialBondManager.rules()
+	var home_again: Array[CombatUnit] = raid.units.filter(func(u: CombatUnit) -> bool: return u.hero != null and not u.dead)
+	for i: int in home_again.size():
+		var a: CombatUnit = home_again[i]
+		for j: int in range(i + 1, home_again.size()):
+			var b: CombatUnit = home_again[j]
+			if not bonds.feuding(a.hero.hero_id, b.hero.hero_id):
+				continue
+			for u: CombatUnit in [a, b]:
+				u.hero.add_stress(float(rule["stress"]))
+			var hard: bool = not (r["dead"] as Array).is_empty() or minf(a.lowest, b.lowest) < float(rule["mend_hard"])
+			if raid.outcome != "wipe" and hard and float(a.beside.get(b.hero.hero_id, 0.0)) >= float(rule["mend_seconds"]):
+				bonds.held_together(a.hero, b.hero)
+
+
+## Winning a fight puts to rest the fear of what was in it, and of the place itself.
+func _faced(h: HeroData, floor_num: int) -> void:
+	for m: Dictionary in h.memories:
+		if (m["kind"] == "saw_die" and int(m["floor"]) == floor_num) \
+				or (m["kind"] == "wounded" and raid.units.any(func(u: CombatUnit) -> bool: return u.team == 1 and u.kind == m["foe"])):
+			m["faced"] = true
+
+
+## What the people who came home will not forget.
+func _remember_the_fight(r: Dictionary, floor_num: int) -> void:
+	for u: CombatUnit in raid.units:
+		if u.hero == null or u.dead:
+			continue
+		var h: HeroData = u.hero
+		var day: int = clock.day()
+		if int(raid_start[h.hero_id]["kills"]) == 0 and h.kills > 0:
+			h.remember({"kind": "first_kill", "day": day, "floor": floor_num})
+		var saver: HeroData = hero(u.saved_by) if u.saved_by != "" else null
+		if saver != null:
+			h.remember({"kind": "saved", "day": day, "floor": floor_num, "who": saver.given_name(), "who_id": saver.hero_id})
+		for d: Dictionary in r["dead"]:
+			var who: String = str(d["name"]).get_slice(" ", 0)
+			if u.saw.has(d["id"]):
+				h.remember({"kind": "saw_die", "day": day, "floor": floor_num, "who": who, "who_id": d["id"], "faced": raid.outcome == "clear"})
+			if u.gone and d["killer"] == "the closing portal":
+				h.remember({"kind": "left", "day": day, "floor": floor_num, "who": who, "who_id": d["id"]})
+
+
+## Their memories as sentences for the dossier, latest first: "Day 4: Saved by Lena on Floor 2."
+func memory_lines(hero_id: String) -> Array[String]:
+	var h: HeroData = hero(hero_id)
+	var out: Array[String] = []
+	if h == null:
+		return out
+	for i: int in range(h.memories.size() - 1, -1, -1):
+		var m: Dictionary = h.memories[i]
+		out.append("Day %d: %s." % [int(m["day"]), str(Tables.table("memories")["kinds"][m["kind"]]["line"]).format(m)])
+	return out
+
+
 ## An evacuation in the first second taught nobody anything.
 func _share_slain() -> float:
 	var met: int = 0
@@ -1430,13 +1593,15 @@ func _grieve(h: HeroData, _killer: String) -> Array[Dictionary]:
 	return Grief.spread(self, h)
 
 
-func _reward(bp: FloorBlueprint, first: bool, rng: DeterministicStream) -> Dictionary:
+func _reward(bp: FloorBlueprint, first: bool, rng: DeterministicStream, pay: float = 1.0) -> Dictionary:
 	var p: Dictionary = Tables.table("floors_1_20")["patrol"]
 	var g: Dictionary = {}
 	for k: String in ["gold", "gems", "stones", "scrap", "rations"]:
 		var n: float = float(bp.reward[k])
 		if not first:
 			n = float(rng.chance(float(p["stones"]))) if k == "stones" and n > 0.0 else n * float(p.get(k, 0.0)) if k != "stones" else 0.0
+			if k in ["gold", "rations"]:
+				n *= pay                 # after the same draws as ever
 		g[k] = roundi(n)
 		citadel.set(k, citadel.get(k) + g[k])
 	var found: Dictionary = CompositionEngine.spoils(bp.floor_number, first, DeterministicStream.derive(root, "COMPOSE", -int(cursors["RAID"])))
@@ -1453,7 +1618,8 @@ func _wound(u: CombatUnit, rng: DeterministicStream) -> String:
 	var got: Dictionary = Wounds.roll(u.hero, u.lowest, Wounds.causes(raid.units), rng)
 	if got.is_empty():
 		return ""
-	u.hero.add_injury(got["id"], got["grade"], "%s, Floor %d" % [got["by"], raid.bp.floor_number])
+	# The wound names whoever really brought them that low, so the dossier and their memory agree
+	u.hero.add_injury(got["id"], got["grade"], "%s, Floor %d" % [u.worst_name if u.worst_name != "" else got["by"], raid.bp.floor_number])
 	u.hero.station = "barracks"
 	return got["id"]
 
@@ -1723,13 +1889,54 @@ func advance_hour() -> void:
 			continue
 		var ctx: Dictionary = {
 			"hour": clock.hour_of_day(), "panic": citadel.lobby_panic, "rations": citadel.rations, "overcrowded": overcrowded(),
-			"has_friend": not bonds.bonded_partners(h.hero_id).is_empty(), "has_feud": not bonds.feuds_of(h.hero_id).is_empty(),
+			"has_friend": not bonds.bonded_partners(h.hero_id).is_empty(),
+			"has_feud": not bonds.feuds_of(h.hero_id).is_empty() and int(h.feats.get("squared_day", 0)) != clock.day(),
 			"grieving": int(mourning.get(h.hero_id, 0)) > 0,
 		}
 		h.activity = LobbyUtilityAI.choose(h, ctx, rng)
 		_do_hour(h, veteran, rested, rng)
+	_side_by_side()
+	_company()
 	if clock.hour_of_day() == DilationClock.DAWN_HOUR:
 		_dawn(rng)
+
+
+## People posted together and both at work grow close, or, if they are enemies, worse.
+func _side_by_side() -> void:
+	var posts: Dictionary = {}          # station -> who is working there this hour
+	for h: HeroData in heroes:
+		if h.station != "barracks" and h.activity in ["Train", "Craft", "Cook", "Build", "Compose", "Dig", "Study", "Spar"] \
+				and not (raid != null and raid_squad.has(h.hero_id)):
+			posts.get_or_add(h.station, []).append(h)
+	var hours: float = float(Tables.table("bonds")["work_hours"])
+	for station: String in posts:
+		var people: Array = posts[station]
+		for i: int in people.size():
+			for j: int in range(i + 1, people.size()):
+				var a: HeroData = people[i]
+				var b: HeroData = people[j]
+				if bonds.feuding(a.hero_id, b.hero_id):
+					bonds.grate(a.hero_id, b.hero_id, 1.0)
+					a.add_stress(float(SocialBondManager.rules()["work_stress"]))
+					b.add_stress(float(SocialBondManager.rules()["work_stress"]))
+				else:
+					bonds.spend_time(a, b, hours / (people.size() - 1))
+
+
+## The only way sanity comes back: not being alone.
+func _company() -> void:
+	var c: Dictionary = Tables.table("bonds")["company"]
+	var supper: bool = clock.hour_of_day() == int(c["supper_hour"]) and citadel.rations > 0.5
+	for h: HeroData in heroes:
+		if raid != null and raid_squad.has(h.hero_id):
+			continue
+		var near: bool = bonds.bonded_partners(h.hero_id).any(func(id: String) -> bool: return hero(id) != null and not (raid != null and raid_squad.has(id)))
+		if not near:
+			continue
+		if h.activity == "Rest":
+			h.add_sanity(float(c["rest"]))
+		if supper:
+			h.add_sanity(float(c["supper"]))
 
 
 ## Under rested is whether anyone lives in the keep: those below work harder for it, or resent it.
@@ -1810,9 +2017,13 @@ func _do_hour(h: HeroData, veteran: bool, rested: bool, rng: DeterministicStream
 			mourning[h.hero_id] = int(mourning.get(h.hero_id, 0)) - 2
 			h.add_stress(-1.5 - memorial.relics.size() * 0.3)
 		"Duel":
+			# Nobody settles it behind the Master's back. They square up, and at dawn it is brought to you
 			var foe: HeroData = hero(bonds.feuds_of(h.hero_id)[0])
 			if foe != null and not (raid != null and raid_squad.has(foe.hero_id)):
-				_fight_duel(h, foe)
+				h.feats["squared_day"] = clock.day()
+				foe.feats["squared_day"] = clock.day()
+				h.add_stress(3.0)
+				say("%s and %s stood nose to nose in the yard until somebody walked between them." % [h.given_name(), foe.given_name()], "feud")
 		"Brood":
 			h.add_stress(0.4)
 			h.add_loyalty(-0.4)
@@ -1836,6 +2047,8 @@ func _do_hour(h: HeroData, veteran: bool, rested: bool, rng: DeterministicStream
 					int(told["petition"]["times"]) % 3] % [h.given_name(), Tables.word("fairy")], "bad")
 	if int(mourning.get(h.hero_id, 0)) > 0:
 		mourning[h.hero_id] = int(mourning[h.hero_id]) - 1
+	if int(mourning.get(h.hero_id, 0)) <= 0:
+		grief_for.erase(h.hero_id)
 	if not h.persistent_injuries.is_empty():
 		_mend(h, healing_rate(h), h.station == "infirmary")
 	if h.stress >= 100.0:
@@ -2002,12 +2215,13 @@ func to_dict() -> Dictionary:
 	return {
 		"root": root, "difficulty": difficulty, "clock": clock.to_dict(), "citadel": citadel.to_dict(), "bonds": bonds.to_dict(),
 		"memorial": memorial.to_dict(), "heroes": people, "cursors": cursors.duplicate(), "taken_names": taken_names.duplicate(),
-		"floors_cleared": floors_cleared, "renown": renown, "mourning": mourning.duplicate(), "collapsed": collapsed.duplicate(),
+		"floors_cleared": floors_cleared, "renown": renown, "mourning": mourning.duplicate(), "grief_for": grief_for.duplicate(true), "collapsed": collapsed.duplicate(),
 		"notes": notes.duplicate(true), "raid": raid.to_dict() if raid != null else {}, "raid_squad": raid_squad.duplicate(),
 		"raid_start": raid_start.duplicate(true), "report": report.duplicate(true), "decision": decision.duplicate(true),
 		"trial": trial.duplicate(true), "ruins": ruins.duplicate(true), "mock": mock.duplicate(true), "last_mock_day": last_mock_day,
 		"told": told.duplicate(true),
 		"last_dispatch": last_dispatch, "sent_away": sent_away.duplicate(true), "last_rank": last_rank,
+		"patrol_day": patrol_day, "patrols_today": patrols_today,
 		"haunted": haunted.duplicate(true),
 	}
 
@@ -2020,11 +2234,13 @@ static func from_dict(d: Dictionary) -> GameSession:
 	s.memorial.from_dict(d["memorial"])
 	for row: Dictionary in d["heroes"]:
 		s.heroes.append(HeroData.from_dict(row))
-	for k: String in ["cursors", "taken_names", "mourning", "collapsed", "raid_start", "report", "decision", "trial", "ruins", "mock", "told", "haunted"]:
+	for k: String in ["cursors", "taken_names", "mourning", "grief_for", "collapsed", "raid_start", "report", "decision", "trial", "ruins", "mock", "told", "haunted"]:
 		s.set(k, (d.get(k, {}) as Dictionary).duplicate(true))
 	s.last_mock_day = d.get("last_mock_day", 0)
 	s.last_dispatch = d.get("last_dispatch", -1)
 	s.last_rank = d.get("last_rank", 0)
+	s.patrol_day = d.get("patrol_day", 0)
+	s.patrols_today = d.get("patrols_today", 0)
 	s.sent_away.assign((d.get("sent_away", []) as Array).duplicate(true))
 	s.memorial.extra_slots = 5 * (s.citadel.level("memorial") - 1)
 	s.heroes.assign(s.heroes.filter(func(h: HeroData) -> bool: return s.memorial.of(h.hero_id).is_empty()))     # nobody is both

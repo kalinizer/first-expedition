@@ -33,9 +33,13 @@ const RUSH_TIME: float = 7.0
 const SHOULDER: float = 2.8              # how close a friend has to be for the line to hold
 const FRIEND_REACH: float = 4.0          # a bonded friend this near is worth this much less to be afraid of
 const FRIEND_CALM: float = 8.0
+const DREAD_REACH: float = 6.0          # how close the thing that hurt them has to be, a boss is felt anywhere
+const PERIL: float = 0.3                # under this share of health, help that arrives is remembered
 const MEND_REACH: float = 7.0            # what a Priest does
 const MEND_REST: float = 6.0
 const MEND_SHARE: float = 1.4
+const PORTAL_PACE: float = 1.35          # running for the way out
+const PANIC_PACE: float = 1.1            # running without thinking
 const KNIGHT_PULL: float = 1.4           # metres nearer than they are, in the eyes of a monster
 const KNIGHT_TAKEN: float = 0.92
 const RESOLVE_POWER: float = 0.05        # for people whose world has ended, and who decided to mind
@@ -78,7 +82,8 @@ var _told: int = 0                       # how many of them the last tick alread
 
 
 func setup(blueprint: FloorBlueprint, squad: Array[HeroData], leader_id: String, bond_manager: SocialBondManager,
-		diff: String, stream: DeterministicStream, grief_factor: float, battle_plan: Dictionary = {}, side: String = "") -> void:
+		diff: String, stream: DeterministicStream, grief_factor: float, battle_plan: Dictionary = {}, side: String = "",
+		sways: Dictionary = {}) -> void:
 	bp = blueprint
 	difficulty = diff
 	rng = stream
@@ -96,6 +101,7 @@ func setup(blueprint: FloorBlueprint, squad: Array[HeroData], leader_id: String,
 		u.hero = h
 		u.label = h.given_name()
 		u.leader = h.hero_id == leader_id
+		u.sway = sways.get(h.hero_id, {})
 		_refresh(u)
 		u.hp = u.max_hp
 		units.append(u)
@@ -154,7 +160,7 @@ func _refresh(u: CombatUnit) -> void:
 		u.power = (float(w["atk"]) + float(h.get(w["stat"]))) * float(w.get("power", 0.8))
 		if u.scavenged == "":
 			u.power *= 1.0 + h.effect("bare_power")
-	u.power *= (1.0 + h.effect("power") + (RESOLVE_POWER if h.feats.has("world_lost") else 0.0)) * (1.0 - TIRED_POWER * h.tired())
+	u.power *= (1.0 + h.effect("power") + (RESOLVE_POWER if h.feats.has("world_lost") else 0.0) + float(u.sway.get("power", 0.0))) * (1.0 - TIRED_POWER * h.tired())
 	if u.style == "magic" and bought.has("torch_mastery"):
 		u.power *= 1.0 + float(shop_rows()["torch_mastery"]["fire_power"])
 	var shield: bool = bool(w.get("shield", false))
@@ -172,6 +178,11 @@ static func hand_row(u: CombatUnit) -> Dictionary:
 		return u.hero.weapon_row()
 	var t: Dictionary = Tables.table("floors_1_20")
 	return t["scavenged"][u.scavenged] if u.scavenged != "" else t["barehanded"]
+
+
+## A Knight is only a Knight with a sword in hand, their own or one off the ground.
+static func _knightly(u: CombatUnit) -> bool:
+	return u.hero.hero_class == "Knight" and hand_kind(u) == "sword"
 
 
 ## The kind of weapon in hand, for weak points. "none" when bare.
@@ -246,6 +257,15 @@ func order_problem() -> String:
 	return "Not enough Command Energy"
 
 
+## Starts aiming an arrow: "" when it can be sent, otherwise the reason it cannot. Slows time only with the
+## energy the arrow does not need, so whatever could be aimed can be sent. ctl.stop_slowmo() ends it.
+func begin_aim() -> String:
+	var why: String = order_problem()
+	if why == "":
+		ctl.start_aim(arrow_cost())
+	return why
+
+
 ## With no energy left, the Anomaly can still pass one order on, and then needs a while.
 func relay_ready() -> bool:
 	return anomaly_leads() and ctl.relay_cd <= 0.0
@@ -300,7 +320,7 @@ func issue_tactical_arrow(from: Vector2, to: Vector2) -> Dictionary:
 		# Nobody argues about being sent somewhere safer than where they stand
 		var danger: float = there if there > danger_at(u.pos) else there * 0.3
 		var tag: String = Psyche.PANICKED if u.panic > 0.0 else Psyche.judge_order(
-			u.hero, u.fear, danger, _ally_in_need(u, goal, false), _ally_in_need(u, goal, true))
+			u.hero, u.fear, danger, _ally_in_need(u, goal, false), _ally_in_need(u, goal, true), float(u.sway.get("obey", 0.0)))
 		if tag == "":
 			var spread: Vector2 = (u.pos - from).limit_length(1.6)
 			u.order_pos = (goal + spread).clamp(Vector2(0.8, 0.8), bp.size - Vector2(0.8, 0.8))
@@ -337,7 +357,7 @@ func _order_monsters(from: Vector2, goal: Vector2) -> Dictionary:
 func _ally_in_need(u: CombatUnit, goal: Vector2, bonded_only: bool) -> bool:
 	var partners: Array[String] = bonds.bonded_partners(u.hero.hero_id)
 	for a: CombatUnit in living(0):
-		if a == u or (bonded_only and not partners.has(a.hero.hero_id)):
+		if a == u or _estranged(u, a) or (bonded_only and not partners.has(a.hero.hero_id)):
 			continue
 		if a.ratio() < 0.4 and a.pos.distance_to(u.pos) < 5.0 and a.pos.distance_to(goal) > 3.5:
 			return true
@@ -395,6 +415,34 @@ func emergency_evacuate() -> Dictionary:
 	events.append({"t": "portal", "at": ctl.portal})
 	timeline.append({"at": time, "kind": "evac"})
 	return {"ok": true, "reason": ""}
+
+
+## While the portal is open, everyone who has not reached it, the furthest first:
+## {id, name, metres, seconds, panicked, frozen, will_make_it}. seconds is what they need if nothing stops them.
+func still_outside() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if ctl.portal_left <= 0.0:
+		return out
+	for u: CombatUnit in living(0):
+		var metres: float = 0.0
+		var from: Vector2 = u.pos
+		for p: Vector2 in bp.route(u.pos, ctl.portal):
+			metres += from.distance_to(p)
+			from = p
+		if metres <= 0.0:
+			metres = u.pos.distance_to(ctl.portal)
+		var run: float = maxf(0.0, metres - 0.8)
+		var frozen: bool = u.panic > 0.0 and not u.flees
+		var seconds: float = run / (u.speed * PORTAL_PACE)
+		if frozen:
+			seconds += u.panic
+		elif u.panic > 0.0:
+			var while_panicked: float = minf(run, u.speed * PANIC_PACE * u.panic)
+			seconds = while_panicked / (u.speed * PANIC_PACE) + (run - while_panicked) / (u.speed * PORTAL_PACE)
+		out.append({"id": u.hero.hero_id, "name": u.label, "metres": metres, "seconds": seconds, "panicked": u.panic > 0.0,
+			"frozen": frozen, "will_make_it": seconds <= ctl.portal_left})
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["seconds"] > b["seconds"])
+	return out
 
 
 ## A Combat Shop item. The session has checked and takes the Gems only when this says ok.
@@ -480,6 +528,8 @@ func tick() -> void:
 	if outcome != "":
 		return
 	ticks += 1
+	if ctl.reserve > 0.0:
+		ctl.reserve = arrow_cost()       # the price changes if the Anomaly falls while the finger is down
 	var dt: float = DT * ctl.tick_real(DT)
 	time += dt
 	ctl.flare_cd = maxf(0.0, ctl.flare_cd - dt)
@@ -498,6 +548,7 @@ func tick() -> void:
 		_tick_timers(u, dt)
 		if u.team == 0:
 			_tick_mind(u, dt, calm)
+			_count_beside(u, dt)
 			_think_hero(u, dt)
 		else:
 			_think_monster(u, dt)
@@ -614,7 +665,7 @@ func _tick_timers(u: CombatUnit, dt: float) -> void:
 
 func _tick_mind(u: CombatUnit, dt: float, calm: float) -> void:
 	var h: HeroData = u.hero
-	var menace: float = -calm
+	var menace: float = float(u.sway.get("fear", 0.0)) - calm
 	var boss: CombatUnit = the_boss()
 	if boss != null and boss.active():
 		menace += 12.0 if boss.pos.distance_to(u.pos) < 6.0 else 6.0
@@ -630,6 +681,15 @@ func _tick_mind(u: CombatUnit, dt: float, calm: float) -> void:
 			menace -= a.hero.effect("steady_aura")
 	if _friend_beside(u):
 		menace -= FRIEND_CALM
+	var near_calm: Dictionary = u.sway.get("near", {})
+	var dread: Dictionary = u.sway.get("dread", {})
+	if not near_calm.is_empty():
+		for a: CombatUnit in living(0):
+			if a != u and near_calm.has(a.hero.hero_id) and a.pos.distance_to(u.pos) < FRIEND_REACH:
+				menace -= float(near_calm[a.hero.hero_id])
+	for foe: String in dread:
+		if living(1).any(func(m: CombatUnit) -> bool: return m.kind == foe and (m.boss or m.pos.distance_to(u.pos) < DREAD_REACH)):
+			menace += float(dread[foe])
 	u.fear = Psyche.fear(h, u.ratio(), u.deaths_seen, menace)
 	if u.panic > 0.0:
 		u.panic = maxf(0.0, u.panic - dt)
@@ -651,6 +711,19 @@ func _tick_mind(u: CombatUnit, dt: float, calm: float) -> void:
 		timeline.append({"at": time, "kind": "panic", "hero": h.hero_id, "name": u.label})
 
 
+## Whether this is somebody they are at war with, and were made to share a line with anyway.
+static func _estranged(u: CombatUnit, o: CombatUnit) -> bool:
+	return (u.sway.get("estranged", []) as Array).has(o.hero.hero_id)
+
+
+func _count_beside(u: CombatUnit, dt: float) -> void:
+	if (u.sway.get("estranged", []) as Array).is_empty() or living(1).is_empty():
+		return
+	for a: CombatUnit in living(0):
+		if a != u and _estranged(u, a) and a.pos.distance_to(u.pos) < FRIEND_REACH:
+			u.beside[a.hero.hero_id] = float(u.beside.get(a.hero.hero_id, 0.0)) + dt
+
+
 ## Whether somebody they are bonded to is fighting next to them.
 func _friend_beside(u: CombatUnit) -> bool:
 	if not _friends.has(u.uid):
@@ -668,13 +741,15 @@ func _mend(u: CombatUnit) -> bool:
 		return false
 	var worst: CombatUnit = null
 	for a: CombatUnit in living(0):
-		if a.ratio() < 0.55 and a.pos.distance_to(u.pos) < MEND_REACH and (worst == null or a.ratio() < worst.ratio()):
+		if not _estranged(u, a) and a.ratio() < 0.55 and a.pos.distance_to(u.pos) < MEND_REACH and (worst == null or a.ratio() < worst.ratio()):
 			worst = a
 	if worst == null:
 		return false
 	u.special_cd["mend"] = MEND_REST
 	u.cooldown = u.interval
 	_refresh(u)
+	if worst != u and worst.ratio() < PERIL and worst.saved_by == "":
+		worst.saved_by = u.hero.hero_id
 	worst.hp = minf(worst.max_hp, worst.hp + u.power * MEND_SHARE)
 	_face(u, worst.pos)
 	u.set_state(u.swing, true)
@@ -716,14 +791,16 @@ func _look_out() -> void:
 func _think_hero(u: CombatUnit, dt: float) -> void:
 	if u.panic > 0.0:
 		var threat: CombatUnit = _nearest(u.pos, living(1))
-		if u.flees and threat != null:
-			_walk(u, u.pos + (u.pos - threat.pos).normalized() * 3.0, dt, 1.1)
+		if u.flees and ctl.portal_left > 0.0:
+			_walk(u, ctl.portal, dt, PANIC_PACE)     # even out of their mind they know which way is home
+		elif u.flees and threat != null:
+			_walk(u, u.pos + (u.pos - threat.pos).normalized() * 3.0, dt, PANIC_PACE)
 		else:
 			u.set_state("hit")
 		return
 	if ctl.portal_left > 0.0:
 		u.windup = -1.0
-		_walk(u, ctl.portal, dt, 1.35)
+		_walk(u, ctl.portal, dt, PORTAL_PACE)
 		return
 	if u.stagger > 0.0:
 		u.set_state("hit")
@@ -903,11 +980,13 @@ func _choose_for_hero(u: CombatUnit, foes: Array[CombatUnit]) -> CombatUnit:
 			s -= 2.5
 		if u.hero.has_trait("Reckless") and m.boss:
 			s -= 3.0
+		if u.sway.get("hunt", 0.0) > 0.0:
+			s -= float(MonsterFactory.row(m.kind)["threat"]) * 2.0 * float(u.sway["hunt"])
 		var victim: CombatUnit = unit(m.target)
 		if victim != null and victim.team == 0 and victim != u:
-			if partners.has(victim.hero.hero_id):
+			if partners.has(victim.hero.hero_id) or (u.sway.get("guard", []) as Array).has(victim.hero.hero_id):
 				s -= 2.5
-			elif u.hero.has_trait("Protective") and victim.ratio() < 0.5:
+			elif u.hero.has_trait("Protective") and victim.ratio() < 0.5 and not _estranged(u, victim):
 				s -= 2.0
 		match want:
 			"ranged":
@@ -982,7 +1061,7 @@ func _think_monster(u: CombatUnit, dt: float) -> void:
 	var top: float = INF
 	for h: CombatUnit in foes:
 		var s: float = u.pos.distance_to(h.pos) - (1.4 if h.uid == u.target else 0.0) - (1.6 if h.block > 0.0 else 0.0) \
-			- (KNIGHT_PULL if h.hero.hero_class == "Knight" else 0.0)
+			- (KNIGHT_PULL if _knightly(h) else 0.0)
 		if bp.room_of(u.pos.x) != bp.room_of(h.pos.x):
 			s += 4.0
 		if u.style == "ranged":
@@ -1369,6 +1448,10 @@ func _kill_monster(t: CombatUnit, by: CombatUnit) -> void:
 	by.hero.add_feat("kills")
 	by.hero.add_stress(-1.5)
 	events.append({"t": "die", "uid": t.uid})
+	var prey: CombatUnit = unit(t.target)
+	if prey != null and prey.team == 0 and prey != by and prey.active() and prey.saved_by == "" and prey.ratio() < PERIL \
+			and t.pos.distance_to(prey.pos) - prey.radius <= t.reach + 0.7:
+		prey.saved_by = by.hero.hero_id
 	for l: String in MonsterFactory.row(t.kind).get("layers", ["main_cleaver"]):
 		if l.begins_with("main_") and (Tables.table("floors_1_20")["scavenged"] as Dictionary).has(l):
 			ground_weapons.append({"kind": Tables.table("floors_1_20")["scavenged"][l]["kind"], "look": l, "pos": t.pos})
@@ -1424,7 +1507,7 @@ func _hurt(t: CombatUnit, raw: float, by: CombatUnit, heavy: bool) -> void:
 	elif t.windup < 0.0:
 		t.set_state("hit", true)
 	dmg *= 1.0 + h.effect("damage_taken") - h.skill_level("pain_tolerance") * 0.015 + (0.12 if h.has_trait("Reckless") else 0.0)
-	if h.hero_class == "Knight":
+	if _knightly(t):
 		dmg *= KNIGHT_TAKEN
 	if t.flare > 0.0:
 		dmg *= 0.7
@@ -1436,6 +1519,9 @@ func _hurt(t: CombatUnit, raw: float, by: CombatUnit, heavy: bool) -> void:
 	events.append({"t": "hurt", "uid": t.uid, "amount": roundi(dmg)})
 	h.add_stress(dmg / t.max_hp * 15.0)
 	_practise(t, "pain_tolerance", 2)
+	if t.ratio() < t.lowest:
+		t.worst_by = by.kind
+		t.worst_name = by.label
 	t.lowest = minf(t.lowest, maxf(t.ratio(), 0.0))
 	if t.ratio() < 0.2 and not t.cornered:
 		t.cornered = living(1).any(func(m: CombatUnit) -> bool: return m.lurker)
@@ -1475,6 +1561,7 @@ func _kill_hero(t: CombatUnit, killer: String) -> void:
 	var boss: CombatUnit = the_boss()
 	for a: CombatUnit in living(0):
 		a.deaths_seen += 1
+		a.saw[t.hero.hero_id] = t.label
 		if partners.has(a.hero.hero_id) and boss != null and boss.active():
 			_deed(a, "bond_fell")
 		var close: bool = partners.has(a.hero.hero_id)
