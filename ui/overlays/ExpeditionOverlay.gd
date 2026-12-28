@@ -185,7 +185,7 @@ func _people(s: GameSession, objections: Dictionary) -> Control:
 			tone = tone if not worries.is_empty() else UiKit.VIOLET.lerp(UiKit.TEXT, 0.25)
 		words = "\n".join(lines) if not lines.is_empty() else "The crown leads. Tap a face to leave them at home."
 	var said: Label = UiKit.para(words, 13, tone)
-	said.max_lines_visible = 3
+	said.max_lines_visible = 3 if get_viewport_rect().size.y > 380.0 else 2
 	said.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	said.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	act.add_child(said)
@@ -228,7 +228,7 @@ func _place(h: HeroData, objections: Dictionary) -> Control:
 	var trouble: String = "Will not go" if objections.has(h.hero_id) else _warning(h)
 	var words: VBoxContainer = UiKit.col([UiKit.stars(h.star_rank, 13), UiKit.fit(h.given_name(), 20, UiKit.TEXT, "title"),
 		UiKit.fit(trouble if trouble != "" else "Lv %d, %s" % [h.level, SkillFusionGraph.skill_name(h.main_skill()).trim_prefix("Basic ")], 13, UiKit.RED if trouble != "" else UiKit.SOFT)], -4)
-	var plate: HeroPlate = HeroPlate.make(h, Vector2(70, 94), words)
+	var plate: HeroPlate = HeroPlate.make(h, Vector2(70, 86), words)
 	if trouble != "":
 		var mark: TextureRect = UiKit.glyph("alert", 20, UiKit.RED)
 		mark.position = Vector2(6, 8)

@@ -57,7 +57,7 @@ func _chosen(s: GameSession, h: HeroData) -> Control:
 	var why: String = PromotionEngine.problem(h, s.citadel.stones)
 	var need: int = int(Tables.economy("promotion_stones"))
 	var rise: HBoxContainer = UiKit.row([UiKit.stars(h.star_rank, 20), UiKit.glyph("next", 18, UiKit.SOFT), UiKit.stars(h.star_rank + 1, 20)], 8)
-	var plate: HeroPlate = HeroPlate.make(h, Vector2(0, 120), UiKit.col([rise, UiKit.fit(h.hero_name, 24, UiKit.TEXT, "title")], -2))
+	var plate: HeroPlate = HeroPlate.make(h, Vector2(0, 108), UiKit.col([rise, UiKit.fit(h.hero_name, 24, UiKit.TEXT, "title")], -2))
 	plate.lean = 0.74
 	plate.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var go: Button = UiKit.button("Send in" if _armed != h.hero_id else "Press again. They may not come back", "danger", func() -> void:

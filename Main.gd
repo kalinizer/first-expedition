@@ -512,6 +512,9 @@ func _go_back() -> void:
 			(screen as Sheet).close()
 	elif screen is SidePanel:
 		(screen as SidePanel).close()
+	elif screen is ForgeOverlay:              # not a sheet or a side panel, so it needs its own way out
+		(screen as ForgeOverlay).closed.emit()
+		screen.queue_free()
 	elif dossier.hero_id != "":
 		dossier.dismiss()
 	elif not _whole:

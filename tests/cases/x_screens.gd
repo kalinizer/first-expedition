@@ -134,6 +134,11 @@ func _back(main: Node) -> void:
 	main.notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
 	await _wait()
 	check(main.screen == null and not ProjectSettings.get_setting("application/config/quit_on_go_back"), "Back closes the page in front and not the game")
+	main._open_forge()
+	await _wait()
+	main.notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+	await _wait()
+	check(main.screen == null or not is_instance_valid(main.screen), "Back closes the Forge too")
 
 
 ## Closed during a fight and opened again: Continue goes back into the fight, and only the fight.
@@ -250,13 +255,10 @@ func _fight(main: Node, g: Node) -> void:
 	main.root_control.position = home
 
 
-## Still wrong with larger text, in screens that need their own change. Narrow rows cut the widest names, and on the
-## smallest layout (360 units tall) two pages push the foot of their main button past the edge by 1 to 7 units.
+## Still wrong with larger text, in screens that need their own change. Narrow rows cut the widest names,.
 const KNOWN: Dictionary = {
 	"synthesis 420": ["trimmed: Gwenrinna"],
 	"synthesis 360": ["trimmed: Gwenrinna", "trimmed: Temtamir"],
-	"promotion 360": ["off the screen: Send in"],
-	"expedition 360": ["off the screen: Open the door"],
 }
 
 
