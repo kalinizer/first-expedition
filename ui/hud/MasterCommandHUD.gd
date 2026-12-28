@@ -260,6 +260,7 @@ func refresh() -> void:
 	_beds.add_theme_color_override("font_color", UiKit.RED if s.overcrowded() else UiKit.GOLD if s.beds_left() == 0 else UiKit.TEXT)
 	_levy.visible = s.levy_available()
 	_decide.visible = not s.decision.is_empty()
+	_roster.offset_bottom = -88.0 - (56.0 if _levy.visible or _decide.visible else 0.0)      # and the row above it, when there is one
 	# On the first day there is one thing to press, and then two. The rest arrives with something to use it on
 	var started: bool = Onboarding.been_up(s) or s.heroes.size() >= 5
 	_tower.visible = started or not s.heroes.is_empty()
@@ -280,7 +281,8 @@ func refresh() -> void:
 				_place.text = "#%d" % int(row["rank"])
 	_listen = true
 	_goal.text = Onboarding.goal(s)
-	_tower_note.text = s.busy() if s.busy() != "" else "Floor %d" % s.highest_open_floor()
+	# Short words of its own: the session's reason is a sentence, and ran off the edge of the screen
+	_tower_note.text = "Floor %d" % s.highest_open_floor() if s.busy() == "" else "Answer them first" if not s.decision.is_empty() else "Chamber sealed"
 	_show_goal()
 
 

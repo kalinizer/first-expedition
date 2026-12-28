@@ -28,6 +28,7 @@ func run() -> void:
 	await _back(main)
 	await _back_on_top(main)
 	await _sent_twice(main, g)
+	await _waiting_on_you(main, g)
 	await _fight(main, g)
 	main.queue_free()
 	await _wait()
@@ -148,6 +149,23 @@ func _resumed(g: Node) -> void:
 	await _wait()
 	check(main.arena != null and main.citadel == null and main.crowd == null, "a fight taken up again does not have the settlement standing in it")
 	main.queue_free()
+	await _wait()
+
+
+## With a choice unmade, the way back to it is not under the list of the living, and the door's note fits.
+func _waiting_on_you(main: Node, g: Node) -> void:
+	var window: Vector2i = main.get_window().size
+	main.get_window().size = Vector2i(1280, 720)
+	g.session.decision = {"id": "x", "subject": "", "friend": "", "values": {}, "title": "t", "text": "t"}
+	EventBus.state_changed.emit()
+	await _wait(30)
+	var hud: Node = main.hud
+	check(hud._decide.is_visible_in_tree() and not hud._roster.get_global_rect().intersects(hud._decide.get_global_rect()), "'They are waiting' is not under the list of the living",
+		"%s and %s" % [hud._decide.get_global_rect(), hud._roster.get_global_rect()])
+	check(hud._tower_note.get_global_rect().end.x <= hud._tower.get_global_rect().end.x, "why the door is shut fits on the button", "%s in %s" % [hud._tower_note.get_global_rect(), hud._tower.get_global_rect()])
+	g.session.decision = {}
+	EventBus.state_changed.emit()
+	main.get_window().size = window
 	await _wait()
 
 
