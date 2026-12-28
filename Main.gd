@@ -30,6 +30,7 @@ func _ready() -> void:
 	get_window().size_changed.connect(_fit_window)
 	_fit_window()
 	Sound.setup(self)
+	SettingsOverlay.load_motion()
 	var ears: Soundscape = Soundscape.new()
 	ears.main = self
 	add_child(ears)
@@ -185,6 +186,11 @@ func open_screen(which: String) -> void:
 			o.closed.connect(func() -> void:
 				camera.side_shift = 0.0
 				_wide_shot())
+		"people":
+			var who: RosterOverlay = RosterOverlay.new()
+			_push(who)
+			who.chosen.connect(func(id: String) -> void: _meet.call_deferred(id))
+			who.summon_requested.connect(func() -> void: open_screen.call_deferred("summon"))
 		"build":
 			_open_build()
 		"archive", "ranking", "home":
@@ -468,6 +474,16 @@ func _on_tap(at: Vector2) -> void:
 				open_screen("promotion")
 			"memorial":
 				open_screen("archive")
+
+
+## From the list of people to one of them, with the camera on where they stand.
+func _meet(id: String) -> void:
+	if not _in_base():
+		return
+	var there: Dictionary = crowd.actors.get(id, {})
+	if there.has("pos"):
+		camera.goal_focus = there["pos"]
+	_open_dossier(id)
 
 
 func _open_dossier(id: String) -> void:

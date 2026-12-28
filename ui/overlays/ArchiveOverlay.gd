@@ -8,7 +8,7 @@ var _tabs: HBoxContainer
 
 func _ready() -> void:
 	setup("Archive", "archive", 0.56)
-	title_row.add_child(UiKit.sign_button("sound", "Sound", func() -> void: get_parent().add_child(SettingsOverlay.new())))
+	title_row.add_child(UiKit.sign_button("gear", "Settings", func() -> void: get_parent().add_child(SettingsOverlay.new())))
 	title_row.move_child(title_row.get_child(-1), title_row.get_child_count() - 2)
 	_tabs = UiKit.row([], 0)
 	panel.get_child(0).add_child(_tabs)
@@ -55,19 +55,19 @@ func _memorial() -> void:
 		shelf.add_child(UiKit.grow(place))
 	_content.add_child(shelf)
 	for r: Dictionary in m.relics:
-		_content.add_child(UiKit.col([UiKit.fit(r["name"], 18, UiKit.GOLD, "title"),
-			UiKit.para("%s of %s, %d kills. %s" % [r["owner"], r["owner_world"], int(r["owner_kills"]), str(r.get("history", ""))], 14)], 0))
+		_content.add_child(UiKit.col([UiKit.fit(r["name"], 17, UiKit.GOLD, "title"),
+			UiKit.para("%s of %s, %d kills. %s" % [r["owner"], r["owner_world"], int(r["owner_kills"]), str(r.get("history", ""))], 15)], 0))
 	_content.add_child(UiKit.para("Grief weighs %d%% less because of what is on this shelf." % roundi((1.0 - m.grief_factor()) * 100.0) if not m.relics.is_empty()
-		else "When a squad carries a weapon home, it can rest here. Each one makes grief 5% lighter for everyone.", 14, UiKit.FAINT))
+		else "When a squad carries a weapon home, it can rest here. Each one makes grief 5% lighter for everyone.", 15, UiKit.FAINT))
 	if m.fallen.is_empty():
-		_content.add_child(UiKit.para("No names yet.", 16))
+		_content.add_child(UiKit.para("No names yet. Whoever dies in the Tower is kept here, and nowhere else.", 15))
 	else:
 		_content.add_child(UiKit.section("Lost", str(m.fallen.size())))
 	for i: int in range(m.fallen.size() - 1, -1, -1):
 		var f: Dictionary = m.fallen[i]
-		_content.add_child(UiKit.pad(UiKit.row([Portrait.make(f["visual"], int(f["star"]), false, 2, true, true), UiKit.grow(UiKit.col([
+		_content.add_child(UiKit.pad(UiKit.row([HeroPlate.face_of(f["visual"], int(f["star"]), null, Vector2(70, 74), true), UiKit.grow(UiKit.col([
 			UiKit.row([UiKit.fit(f["name"], 17, UiKit.TEXT, "strong"), UiKit.stars(int(f["star"]), 11)], 8),
-			UiKit.para("%s of %s. %s, day %d." % [f["profession"], f["world"], f["cause"], int(f["day"])], 14)], 0))], 12), 0, 2, 0, 4))
+			UiKit.para("%s of %s. %s, day %d." % [f["profession"], f["world"], f["cause"], int(f["day"])], 15)], 0))], 12), 0, 2, 0, 4))
 
 
 ## A place on the shelf: a dark recess with a lit sill, or an empty one.
@@ -116,16 +116,16 @@ func _atlas() -> void:
 	var here: Dictionary = {}
 	for h: HeroData in s.heroes:
 		here[h.home_dimension_id] = str(here.get(h.home_dimension_id, "")) + ("" if not here.has(h.home_dimension_id) else ", ") + h.given_name()
-	_content.add_child(UiKit.para("%d other worlds are ending at once. These are the ones your people came from." % s.atlas.size(), 14))
+	_content.add_child(UiKit.para("%d other worlds are ending at once. These are the ones your people came from." % s.atlas.size(), 15))
 	for w: DimensionData in s.atlas:
 		if not here.has(w.dimension_id):
 			continue
 		var left: int = w.collapse_clock_ticks - s.clock.hours
 		_content.add_child(UiKit.pad(UiKit.col([
-			UiKit.row([UiKit.fit("%s, Dimension #%04d" % [w.world_name, w.dimension_id], 18, UiKit.TEXT, "title"),
-				UiKit.label("%d days left" % ceili(left / 24.0) if left > 0 else "Gone", 16, UiKit.GOLD if left > 0 else UiKit.RED, "mono")], 8),
-			UiKit.para("%s: %s. They fight with %s." % [w.catastrophe_type, w.catastrophe_text, w.magic_system.to_lower()], 14),
-			UiKit.para("Home of %s." % here[w.dimension_id], 14, UiKit.CYAN)], 1), 0, 2, 0, 5))
+			UiKit.row([UiKit.fit("%s, Dimension #%04d" % [w.world_name, w.dimension_id], 17, UiKit.TEXT, "title"),
+				UiKit.label("%d days left" % ceili(left / 24.0) if left > 0 else "Gone", 15, UiKit.GOLD if left > 0 else UiKit.RED, "mono")], 8),
+			UiKit.para("%s: %s. They fight with %s." % [w.catastrophe_type, w.catastrophe_text, w.magic_system.to_lower()], 15),
+			UiKit.para("Home of %s." % here[w.dimension_id], 15, UiKit.CYAN)], 1), 0, 2, 0, 5))
 
 
 func _ranking() -> void:
@@ -137,7 +137,7 @@ func _ranking() -> void:
 	var line: String = "You are at the top. They are all looking down the list for your name."
 	if me > 0:
 		line = "%s Renown behind %s." % [UiKit.commas(int(rows[me - 1]["renown"]) - int(rows[me]["renown"]) + 1), rows[me - 1]["name"]]
-	_content.add_child(UiKit.para("Renown comes from first clears. " + line, 14))
+	_content.add_child(UiKit.para("Renown comes from first clears. " + line, 15))
 	var mine: Control = null
 	for i: int in rows.size():
 		var r: Dictionary = rows[i]
@@ -149,9 +149,9 @@ func _ranking() -> void:
 		if you:
 			arms.custom_minimum_size = Vector2(32, 32)
 		var guild: String = ", %s" % r["guild"] if str(r["guild"]) != "" else ""
-		var words: VBoxContainer = UiKit.col([UiKit.fit(r["name"], 18, UiKit.CYAN if you else UiKit.TEXT, "strong"),
-			UiKit.fit("%s%s. %s" % [r["doctrine"], guild, r["line"]] if not you else "%s, Dimension #%04d" % [Tables.word("settlement"), int(GameState.session.home["dimension"])], 14, UiKit.FAINT)], -2)
-		var card: PanelContainer = _rank_line(UiKit.row([place, arms, UiKit.grow(words), UiKit.label(UiKit.commas(int(r["renown"])), 19, UiKit.CYAN if you else UiKit.TEXT, "mono")], 11), you)
+		var words: VBoxContainer = UiKit.col([UiKit.fit(r["name"], 17, UiKit.CYAN if you else UiKit.TEXT, "strong"),
+			UiKit.fit("%s%s. %s" % [r["doctrine"], guild, r["line"]] if not you else "%s, Dimension #%04d" % [Tables.word("settlement"), int(GameState.session.home["dimension"])], 15, UiKit.FAINT)], -2)
+		var card: PanelContainer = _rank_line(UiKit.row([place, arms, UiKit.grow(words), UiKit.label(UiKit.commas(int(r["renown"])), 20, UiKit.CYAN if you else UiKit.TEXT, "mono")], 11), you)
 		_content.add_child(card)
 		if you:
 			mine = card

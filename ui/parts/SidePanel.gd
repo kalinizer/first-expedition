@@ -30,7 +30,7 @@ func setup(title: String, sign: String = "", width: float = 0.44) -> void:
 	title_row.custom_minimum_size.y = UiKit.TOUCH
 	if sign != "":
 		title_row.add_child(UiKit.glyph(sign, 22, UiKit.CYAN))
-	title_row.add_child(UiKit.fit(title, 23, UiKit.TEXT, "title"))
+	title_row.add_child(UiKit.fit(title, 24, UiKit.TEXT, "title"))
 	title_row.add_child(UiKit.sign_button("close", "Close", close))
 	body = UiKit.col([], 9)
 	foot = UiKit.col([], 8)

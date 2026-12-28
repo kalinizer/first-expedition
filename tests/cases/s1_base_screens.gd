@@ -98,6 +98,9 @@ func _rooms(at: Vector2i) -> void:
 	var list: Array[Array] = [
 		["full HUD", s, func() -> Control: return (load("res://ui/hud/MasterCommandHUD.tscn") as PackedScene).instantiate()],
 		["full dossier", s, func() -> Control: return (load("res://ui/dossier/HeroDossierPanel.tscn") as PackedScene).instantiate()],
+		["people", s, func() -> Control: return RosterOverlay.new()],
+		["nobody hurt", dawn, func() -> Control: return _opened(RosterOverlay.new(), {"tab": "hurt"})],
+		["settings", s, func() -> Control: return SettingsOverlay.new()],
 		["altar", s, func() -> Control: return AltarOverlay.new()],
 		["workshop", s, func() -> Control: return WorkshopOverlay.new()],
 		["gifts", s, func() -> Control: return _opened(GiftOverlay.new(), {"hero_id": a})],
@@ -174,6 +177,13 @@ func _working_the_rooms() -> void:
 	_press(gift, "Honey Cakes")
 	check(s.heroes[2].favorability > fond and not _press(gift, "Whetstone"), "a gift is taken, and a second one the same day is not offered")
 	gift.queue_free()
+
+	var people: RosterOverlay = RosterOverlay.new()
+	host.add_child(people)
+	var met: Array[String] = []
+	people.chosen.connect(func(id: String) -> void: met.append(id))
+	_press(people, s.heroes[3].given_name())
+	same(met, [s.heroes[3].hero_id] as Array[String], "pressing a card in the list of people goes to that person")
 
 	var beds: QuartersOverlay = QuartersOverlay.new()
 	beds.picked = s.heroes[1].hero_id

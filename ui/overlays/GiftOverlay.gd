@@ -3,49 +3,55 @@ class_name GiftOverlay extends SidePanel
 
 var hero_id: String = ""
 var _said: Label
+var _room: VBoxContainer
 var _shown: String = ""          # the reaction to the last gift, "" before the first one
 
 
 func _ready() -> void:
-	setup("Give something", "gift", 0.54)
+	setup("Choose a gift", "gift", 0.62)
 	if hero_id == "" and not GameState.session.heroes.is_empty():
 		hero_id = GameState.session.heroes[0].hero_id
+	_room = UiKit.col([], 8)
+	_room.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var stack: Node = panel.get_child(0)
+	stack.add_child(_room)
+	stack.move_child(_room, 1)
+	_scroll.visible = false          # only the gifts move, not the person they are for
 	_refresh()
 
 
 func _refresh() -> void:
-	UiKit.clear(body)
+	UiKit.clear(_room)
 	UiKit.clear(foot)
 	var s: GameSession = GameState.session
-	var faces: HBoxContainer = UiKit.row([], 5)
+	var faces: HBoxContainer = UiKit.row([], 4)
 	for h: HeroData in s.heroes:
-		var b: Button = UiKit.button("", "on" if h.hero_id == hero_id else "", func() -> void:
+		var b: Button = HeroPlate.pressable(HeroPlate.face(h, Vector2(54, 50)), h.hero_id == hero_id, func() -> void:
 			hero_id = h.hero_id
 			_shown = ""
 			_refresh())
-		b.custom_minimum_size = Vector2(58, 52)
-		var p: Portrait = Portrait.of(h, 2, true)
-		p.position = Vector2(5, 7)
-		b.add_child(p)
+		b.tooltip_text = h.given_name()
+		b.modulate.a = 1.0 if h.hero_id == hero_id else 0.72
 		faces.add_child(b)
 	var strip: ScrollContainer = ScrollContainer.new()
 	strip.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	strip.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	strip.custom_minimum_size.y = 58
+	strip.custom_minimum_size.y = 50
 	strip.add_child(faces)
-	body.add_child(strip)
+	_room.add_child(strip)
 	var h: HeroData = s.hero(hero_id)
 	if h == null:
-		body.add_child(UiKit.para("There is nobody to give anything to.", 15))
+		_room.add_child(UiKit.para("There is nobody to give anything to yet. Summon someone first.", 15))
 		return
-	var words: VBoxContainer = UiKit.col([UiKit.stars(h.star_rank, 15), UiKit.fit(h.hero_name, 24, UiKit.TEXT, "title")], -2)
-	var plate: HeroPlate = HeroPlate.make(h, Vector2(0, 108), words)
-	plate.lean = 0.8
-	body.add_child(plate)
-	body.add_child(UiKit.row([UiKit.para("%s. %s" % [h.taste, GiftEngine.table()["taste_lines"][h.taste]] if h.taste_known else "Has not said what they like", 14, UiKit.CYAN if h.taste_known else UiKit.FAINT), Meter.make("Fond of you", h.favorability, 100, UiKit.GOLD)], 14))
+	var words: VBoxContainer = UiKit.col([UiKit.stars(h.star_rank, 15), UiKit.fit(h.given_name(), 24, UiKit.TEXT, "title"),
+		UiKit.fit(h.taste if h.taste_known else "Has not said what they like", 13, UiKit.CYAN if h.taste_known else UiKit.SOFT), UiKit.pad(Meter.make("Fond of you", h.favorability, 100, UiKit.GOLD), 0, 3, 0, 0)], -1)
+	var plate: HeroPlate = HeroPlate.make(h, Vector2(158, 0), words)
+	var choice: HBoxContainer = UiKit.row([plate], 12)
+	choice.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_room.add_child(choice)
 	var had: bool = h.last_gift_day == s.clock.day()
 	var grid: GridContainer = GridContainer.new()
-	grid.columns = 2
+	grid.columns = 1
 	grid.add_theme_constant_override("h_separation", 6)
 	grid.add_theme_constant_override("v_separation", 6)
 	var shut: Array[String] = []
@@ -58,21 +64,23 @@ func _refresh() -> void:
 		var b: Button = UiKit.button("", "", _give.bind(g["id"]))
 		b.disabled = had or not afford
 		b.tooltip_text = g["text"]
-		b.custom_minimum_size.y = 56
+		b.custom_minimum_size.y = 54
 		var hit: bool = h.taste_known and h.taste == g["tag"]
-		var line: HBoxContainer = UiKit.row([UiKit.icon(g["icon"], 36), UiKit.grow(UiKit.col([UiKit.fit(g["name"], 16, UiKit.GOLD if hit else UiKit.TEXT if afford else UiKit.FAINT, "strong"),
-			UiKit.cost("gem" if g["currency"] == "gems" else "gold", UiKit.commas(int(g["cost"])), afford)], 0))], 9)
+		var line: HBoxContainer = UiKit.row([UiKit.icon(g["icon"], 32), UiKit.grow(UiKit.col([
+			UiKit.row([UiKit.fit(g["name"], 17, UiKit.GOLD if hit else UiKit.TEXT if afford else UiKit.FAINT, "strong"), UiKit.cost("gem" if g["currency"] == "gems" else "gold", UiKit.commas(int(g["cost"])), afford)]),
+			UiKit.fit(g["text"], 13, UiKit.SOFT)], -3))], 10)
 		line.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		line.offset_left = 9
-		line.offset_right = -6
+		line.offset_left = 10
+		line.offset_right = -12
 		(line.get_child(1) as BoxContainer).alignment = BoxContainer.ALIGNMENT_CENTER
 		if had:
 			line.modulate.a = 0.45
 		b.add_child(line)
 		grid.add_child(UiKit.grow(b))
-	body.add_child(grid)
+	var shelf: VBoxContainer = UiKit.col([grid], 8)
+	choice.add_child(UiKit.scroll(UiKit.pad(shelf, 0, 0, 8, 0)))
 	if not shut.is_empty():
-		body.add_child(UiKit.para("Better gifts: %s." % shut[0].to_lower(), 13, UiKit.FAINT))
+		shelf.add_child(UiKit.para("Better gifts: %s." % shut[0].to_lower(), 13, UiKit.FAINT))
 	_said = UiKit.para("", 15)
 	foot.add_child(_said)
 	if _shown == "":
@@ -92,7 +100,7 @@ func _give(gift_id: String) -> void:
 	var h: HeroData = GameState.session.hero(hero_id)
 	UiKit.clear(foot)
 	var tint: Color = {"loved": UiKit.GOLD, "liked": UiKit.GREEN, "cold": UiKit.FAINT}[_shown]
-	var words: VBoxContainer = UiKit.col([UiKit.row([UiKit.label({"loved": "They loved it", "liked": "They liked it", "cold": "They were polite"}[_shown], 22, tint, "title"), UiKit.spacer(),
+	var words: VBoxContainer = UiKit.col([UiKit.row([UiKit.label({"loved": "They loved it", "liked": "They liked it", "cold": "They were polite"}[_shown], 24, tint, "title"), UiKit.spacer(),
 		UiKit.label("Loyalty +%d" % roundi(float(r["loyalty"])), 15, UiKit.GREEN, "strong")]), UiKit.para(r["line"], 15, UiKit.TEXT)], 3)
 	if r["unlocked"] != "":
 		var found: String = str(r["unlocked"])

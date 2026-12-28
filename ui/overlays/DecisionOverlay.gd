@@ -21,7 +21,7 @@ func _ready() -> void:
 		var faces: HBoxContainer = UiKit.row([], 4)
 		for i: int in people.size():
 			var h: HeroData = people[i]
-			var words: VBoxContainer = UiKit.col([UiKit.stars(h.star_rank, 14), UiKit.fit(h.given_name(), 22, UiKit.TEXT, "title"), UiKit.fit(Psyche.mood(h), 14, UiKit.SOFT)], -3)
+			var words: VBoxContainer = UiKit.col([UiKit.stars(h.star_rank, 14), UiKit.fit(h.given_name(), 24, UiKit.TEXT, "title"), UiKit.fit(Psyche.mood(h), 15, UiKit.SOFT)], -3)
 			var plate: HeroPlate = HeroPlate.make(h, Vector2(100, 200), words)
 			faces.add_child(UiKit.grow(plate))
 			UiKit.slide_in(plate, Vector2(0, 30), 0.28, 0.1 * i)
@@ -29,7 +29,7 @@ func _ready() -> void:
 	var name_of: Label = UiKit.para(s.decision["title"], 30, UiKit.TEXT)
 	name_of.add_theme_font_override("font", UiKit.font("title"))
 	name_of.add_theme_constant_override("line_spacing", -6)
-	var words: VBoxContainer = UiKit.col([UiKit.label(_when(s), 15, UiKit.CYAN, "strong"), name_of, UiKit.para(s.decision["text"], 16, UiKit.TEXT)], 4)
+	var words: VBoxContainer = UiKit.col([UiKit.label(_when(s), 15, UiKit.CYAN, "strong"), name_of, UiKit.para(s.decision["text"], 15, UiKit.TEXT)], 4)
 	words.alignment = BoxContainer.ALIGNMENT_CENTER
 	words.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var right: VBoxContainer = UiKit.col([UiKit.scroll(words)], 7)
@@ -41,8 +41,8 @@ func _ready() -> void:
 				close())
 		b.custom_minimum_size.y = 56
 		b.disabled = why != ""
-		var line: VBoxContainer = UiKit.col([UiKit.fit((c["label"] as String).format(s.decision["values"]), 19, UiKit.TEXT if why == "" else UiKit.FAINT, "title"),
-			UiKit.fit(why if why != "" else (c["hint"] as String).format(s.decision["values"]), 14, UiKit.FAINT)], -4)
+		var line: VBoxContainer = UiKit.col([UiKit.fit((c["label"] as String).format(s.decision["values"]), 20, UiKit.TEXT if why == "" else UiKit.FAINT, "title"),
+			UiKit.fit(why if why != "" else (c["hint"] as String).format(s.decision["values"]), 15, UiKit.FAINT)], -4)
 		line.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		line.offset_left = 14
 		line.offset_right = -14

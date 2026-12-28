@@ -24,7 +24,7 @@ func _ready() -> void:
 	body.add_child(_note)
 	_go = UiKit.button("Compose", "main", _compose, "stone")
 	_go.custom_minimum_size = Vector2(120, 60)
-	foot.add_child(UiKit.row([UiKit.col([_odds, UiKit.label("chance it takes", 14, UiKit.FAINT)], -8), UiKit.grow(_go)], 16))
+	foot.add_child(UiKit.row([UiKit.col([_odds, UiKit.label("chance it takes", 15, UiKit.FAINT)], -8), UiKit.grow(_go)], 16))
 	_refresh()
 
 
@@ -38,7 +38,7 @@ func _refresh() -> void:
 		_said.add_theme_color_override("font_color", UiKit.GOLD if why != "" else UiKit.SOFT)
 	UiKit.clear(_note)
 	var hand: HeroData = s.alchemist()
-	_note.add_child(UiKit.para("%s is at the altar, and it shows in the odds." % hand.given_name() if hand != null else "Nobody is at the altar. Someone clever with powders would raise the odds.", 14, UiKit.FAINT))
+	_note.add_child(UiKit.para("%s is at the altar, and it shows in the odds." % hand.given_name() if hand != null else "Nobody is at the altar. Someone clever with powders would raise the odds.", 15, UiKit.FAINT))
 
 
 func _compose() -> void:
