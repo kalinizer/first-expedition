@@ -1,5 +1,7 @@
 # AGENTS.md: rules for coding agents in this repository
 
+**Read `HANDOFF.md` first.** It has the owner's decisions, the state of each branch and the next steps.
+
 ## 1. Engine and checks
 - Target: Godot 4.8 stable, Mobile renderer, typed GDScript.
 - After every change, run both, in this order:
@@ -21,7 +23,7 @@
 8. Never claim mobile performance from headless tests.
 
 ## 3. Scope: past the 0.1 gate
-- The owner asked for the rest of the design document, in stages: 1 depth and look, 2 Floors 4 to 10, 3 Floors 11 and up.
+- The owner asked for the rest of the design document, except floors: no work on floors at all. Sprites and UI first, mechanics beside them.
 - `docs/STAGE1_CONTRACT.md` lists the gaps and the names every part uses. `docs/DEPARTURES.md` lists where we differ from the document.
 
 ## 4. How the code is laid out
