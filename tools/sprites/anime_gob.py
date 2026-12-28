@@ -88,6 +88,8 @@ class Head:
 
     def ear(self, s, pts, inside, near):
         c = self.c
+        if self.dead and s < 0:                      # the ear he is lying on is crushed under him
+            pts, inside = ([(s * (11 + max(0, abs(x) - 11) * .3) if abs(x) > 11 else x, y) for x, y in q] for q in (pts, inside))
         tone = ("S2" if near else "S1") if not self.back else ("S1" if near else "S2")
         c.blob(pts, tone, edge="K")
         if not self.back:
@@ -129,7 +131,8 @@ def plain(h):
         h.ear(s, [(s * 11, -7), (s * 20, -13 + d * .3), tip, (s * 27, -4 + d * .7), (s * 23, -5 + d * .5), (s * 21, 0 + d * .3), (s * 11, 6)],
               [(s * 13, -3), (s * 21, -9 + d * .3), (s * 29, -12.6 - f * s + d), (s * 22, -3 + d * .4), (s * 13, 3)], near)
     ring = round(d * .4)
-    h.stamp(-25, -1 + ring, [".TT.", "T..T", "T..T", ".TT."])
+    if not h.dead:
+        h.stamp(-25, -1 + ring, [".TT.", "T..T", "T..T", ".TT."])
     if back:
         c.blob([(-15, -2), (-12, -13), (0, -17), (13, -12), (16, -2), (11, 9), (0, 13), (-11, 9)], "S2", edge="K")
         c.poly([(-14, -2), (-10, -12), (0, -16), (-2, -10), (-9, -3), (-11, 5)], "S3", only="S")
@@ -239,7 +242,7 @@ def skull(h):
         y = -2 + d * .8 - f * s
         h.ear(s, [(s * 11, -6), (s * 19, -7 + d * .3), (s * 30, y - 5), (s * 34, y + 2), (s * 28, y + 1), (s * 21, 3 + d * .4), (s * 10, 6)],
               [(s * 13, -2), (s * 20, -4 + d * .3), (s * 28, y - 2), (s * 20, 1 + d * .3), (s * 12, 3)], near)
-    for s in (-1, 1):                                                        # beads on wire
+    for s in (-1, 1) if not h.dead else (1,):                                # beads on wire
         x, y = s * 25, 3 + d * .6
         c.line(x, y, x - f * .4, y + 6, "K", 0.5)
         c.blob([(x - 2 - f * .4, y + 7), (x - f * .4, y + 5), (x + 2 - f * .4, y + 7), (x - f * .4, y + 9.4)], "X1" if s < 0 else "G2", edge="K")

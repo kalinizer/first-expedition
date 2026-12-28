@@ -11,7 +11,7 @@ from anime_gob import leaf
 EDGED = ("sword", "greatsword", "knife", "axe", "pick", "cleaver")
 BLUNT = ("hammer", "club")
 POLES = ("spear", "fork", "staff", "crook")
-REACH = {"sword": 20, "greatsword": 24.6, "knife": 11.6, "axe": 17.6, "pick": 14.5, "cleaver": 19, "hammer": 15, "club": 16}
+REACH = {"sword": 20, "greatsword": 23.6, "knife": 11.6, "axe": 17.6, "pick": 14.5, "cleaver": 19, "hammer": 15, "club": 16}
 GRADES = ("rough", "", "fine")
 GRADED = ("sword", "greatsword", "knife", "spear", "axe", "hammer", "bow", "staff")     # what a smith or a bowyer makes
 
@@ -169,17 +169,17 @@ def w_sword(c, p, g):
 
 
 def w_greatsword(c, p, g):
-    pts = [(3, -2.4), (5, -3.1), (6.4, -2.4), (18.4, -2.3), (21.6, -1.5), (24.6, .3), (21, 2.0), (17.8, 2.5), (6.4, 2.6), (5, 3.3), (3, 2.5)]
+    pts = [(3, -2.4), (5, -3.1), (6.4, -2.4), (18.4, -2.3), (20.8, -1.5), (23.7, .3), (20.2, 2.0), (17.8, 2.5), (6.4, 2.6), (5, 3.3), (3, 2.5)]
     if g == 0:
         pts = [(3, -2.2), (9, -2.4), (10, -1.3), (11.2, -2.5), (18, -2.3), (19.4, -1.2), (22.8, -.4), (21, 1.8), (16.6, 2.4), (15.4, 1.4), (14.4, 2.5), (3, 2.4)]
-    steel(c, pts, [(3, .5), (17, .5), (24 if g else 22.4, .3)], g)
+    steel(c, pts, [(3, .5), (17, .5), (23.2 if g else 22.4, .3)], g)
     c.poly([(5, -.5), (15.4, -.4), (16.6, .1), (15.4, .7), (5, .8)], ("M0", "M1", "G2")[g], only="M")
     if g == 2:
         c.line(6, .1, 14.6, .1, "G4", .25, only="G")
         for d in (7, 9.6, 12.2):
             c.line(d, -.9, d + .8, .9, "G4", .22)
     if g:
-        gleam(c, 7.4, 15.4, -1.6, .5); gleam(c, 18, 21, -1.0, .4)
+        gleam(c, 7.4, 15.4, -1.6, .5); gleam(c, 17.6, 20.4, -1.0, .4)
     else:
         rust(c, [(7, 1.2, 1.4), (13, -1.2, 1.2), (19, .8, 1.1)])
     t = ("M1", "T3", "T4")[g]
@@ -399,6 +399,8 @@ def weapon(kind):
             return
         if pole and -170 < a < -60 and not p["rot"] and not p["glow"]:
             a = -92 if a < -90 else -88
+        if abs(p["rot"]) > 1:                                       # it lies along the ground beside them
+            a = -80 if kind in ("hammer", "club", "pick") else -84
         ox, oy = p["oh"][0], p["oh"][1] + p["bob"] * 0.5
         if p["two"] and pole and not back:                         # both hands on the shaft
             a = math.degrees(math.atan2(oy - hy, ox - hx)) if abs(ox - hx) > 2 else a

@@ -384,12 +384,31 @@ def chief_pose(p, back):
     q["nf"] = (CX + (p["nf"][0] - CX) * wide, p["nf"][1] * 1.3)
     q["ff"] = (CX + (p["ff"][0] - CX) * wide, p["ff"][1] * 1.3)
     q["H"] = (p["mh"][0] + s * 2.8, p["mh"][1] + q["B"] * 0.5)                # the hand with the cleaver
-    q["O"] = (p["oh"][0] - s * 2.8, p["oh"][1] + q["B"] * 0.5)               # the hand with the gate
+    q["O"] = (p["oh"][0] - s * (5.0 if not p["two"] else 2.8), p["oh"][1] + q["B"] * 0.5)               # the hand with the gate
     q["yell"] = p["mouth"] == 2 and not p["blink"]
     q["hurt"] = p["mouth"] == 2 and p["blink"]
     q["dead"] = bool(p["rot"])
-    q["tx"], q["sy"] = CX + q["L"], 26.4 + q["B"]
+    q["wa"] = p["wa"]
+    (hx, hy), (ox, oy) = q["H"], q["O"]
+    if p["smear"]:
+        if p["wa"] < -45:                                                    # over the top: the slab clears his own horns
+            hx, hy = hx + 4, hy - 6
+        ox, oy = ox - 3, oy + 2.5                 # and the gate drops out of the way of the shout
+    if not p["rot"] and p["wa"] > 25 and not p["blink"]:                      # it stops in the ground, not under it
+        hy, q["wa"] = hy - 3, 15
+    if back and p["wa"] > -60 and not p["blink"]:
+        hx = min(hx, 45.6)
+    q["H"], q["O"] = (hx, hy), (ox, oy)
+    q["tx"], q["sy"] = CX + q["L"], 24.6 + q["B"]
     return q
+
+
+def settle(c, p, more=0.0):
+    """Someone this thick falls onto the ground, not halfway through it."""
+    d = abs(math.degrees(p["rot"]))
+    if d > 1:
+        k = min(1.0, d / 80)
+        c.shift = (c.shift[0] + min(9, 14 * k), c.shift[1] - 4 - (6.5 + more) * k)
 
 
 def chief_arm(c, q, back, near):
@@ -458,6 +477,7 @@ def banner(c, q, back):
 
 
 def chief_body(c, p, back):
+    settle(c, p)
     q = chief_pose(p, back)
     tx, sy, B = q["tx"], q["sy"], q["B"]
     if not back:
@@ -550,8 +570,8 @@ def chief_body(c, p, back):
 
 
 # -- the face. Fine pixels again.
-GLARE_N = ["KKKKK..........", ".KKKKKKKK......", "..KKKKKKKKKKK..", "..KlLGKKGGKKKKK", "...KLLGKKGGgKK.", "...KKlGKKGggK..", ".....KKGGgKK...", ".......KKK....."]
-GLARE_F = [".......KKK", "....KKKKK.", "..KKKKKKK.", "KKKKKGLK..", ".KGGKLlK..", ".KgGKGlK..", "..KgGKK...", "...KKK...."]
+GLARE_N = ["KKKKK..........", ".KKKKKKKK......", "..KKKKKKKKKKK..", "..KLLLGKKGGKKKK", "...KLLGKKGGGKK.", "...KKLLKKGGgK..", ".....KKGGgKK...", ".......KKK....."]
+GLARE_F = [".......KKK", "....KKKKK.", "..KKKKKKK.", "KKKKKGLLK.", ".KGGKKLLK.", ".KgGKKLK..", "..KgGKK...", "...KKK...."]
 FURY_N = ["KKKKK..........", "KKKKKKKKK......", ".KKKKKKKKKKK...", "KKLLLGKKKKKKKK.", "KLLwLLKKlGGGKK.", ".KLwwLKKLlGGK..", ".KLLwLKKLlGK...", "..KKLLLLGGKK...", "....KKKKKK....."]
 FURY_F = [".......KKK", "....KKKKKK", "..KKKKKKKK", "KKKKKGLLLK", "KGGlKLwLLK", ".KGLKLwwK.", ".KGLKLLLK.", "..KGLLKK..", "...KKKK..."]
 C_WINCE_N = ["...............", "KKK............", ".KKKKKK........", "...KKKKKKK.....", "......KKKKKK...", "....KKKKKK.....", "..KKKKK........", "..KK..........."]
@@ -575,6 +595,7 @@ def horn(c, s, near, f):
 
 def chief_head(helm):
     def draw(c, p, back):
+        settle(c, p)
         q = chief_pose(p, back)
         push = 2.0 if q["yell"] else 0.0
         cx = round((q["tx"] + p["hx"] + (3.0 if not back else 1.0) + push * .6) * 2) / 2
@@ -626,7 +647,8 @@ def chief_head(helm):
                 e = C_SHUT_N, C_SHUT_F
             else:
                 e = (FURY_N, FURY_F) if rage or helm == "bare" else (GLARE_N, GLARE_F)
-            stamp(-13, -7, e[0]); stamp(9, -7, e[1])
+            low = 2 if helm != "bare" else 0
+            stamp(-13, -7 + low, e[0]); stamp(9, -7 + low, e[1])
             # a wide broken nose with a ring through it
             c.blob([(1, 3), (4, -3), (8, -3), (12, 2.6), (12.6, 6), (9, 8), (3, 7.6), (.4, 6)], "S3", edge="K"); c.poly([(7, -3), (13, 3), (12, 9), (7.4, 8), (8, 3)], "S1", only="S")
             stamp(3, 4, [".KK", "KKK"]); stamp(9, 4, ["KK.", "KKK"]); c.line(4.4, -1, 6, 2.4, "S6", .7, only="S")
@@ -643,7 +665,7 @@ def chief_head(helm):
             c.poly([(-15, 11 + jaw), (-6, 16 + jaw), (4, 18 + jaw), (14, 16 + jaw), (23, 8 + jaw), (20, 24 + jaw), (-12, 24 + jaw)], "S2", only="S"); c.poly([(8, 24 + jaw), (12, 18 + jaw), (23, 9 + jaw), (22, 24 + jaw)], "S1", only="S")
             for x in (-3, 1.4, 5.8, 10.2):
                 c.poly([(x - 2, 12.4 + jaw), (x - .4, 8.8 + jaw), (x + .6, 8.8 + jaw), (x + 2, 12.4 + jaw)], "X3", edge="K")
-            for x, u, iron in ((-8, 15, False), (15.4, 12.6, True)):                          # two tusks, one capped after a disagreement
+            for x, u, iron in ((-10.6, 12, False), (16.4, 9, True)):                          # two tusks, one capped after a disagreement
                 c.poly([(x - 3.4, 13 + jaw), (x - 3.4, 6 + jaw), (x - 1.8, 11 + jaw - u), (x + 2.4, 5 + jaw), (x + 3.2, 13 + jaw)], "T4", edge="K")
                 c.poly([(x + .8, 14 + jaw), (x, 8 + jaw), (x - 1.6, 11.6 + jaw - u), (x + 2.6, 5 + jaw), (x + 3.4, 14 + jaw)], "T3", only="T")
                 c.poly([(x - 4, 13.6 + jaw), (x + 4, 13.6 + jaw), (x + 4, 11.6 + jaw), (x - 4, 11.2 + jaw)], "S1", only="T")
@@ -651,7 +673,7 @@ def chief_head(helm):
                     c.poly([(x - 3, 5.6 + jaw), (x - 1.8, 10.4 + jaw - u), (x + 2.2, 5 + jaw), (x + 1.6, 6.6 + jaw)], "M3", edge="K")
             for x, l in ((1, 7), (6, 9), (10.6, 6)):                                       # a beard in three knots
                 tuft(c, (x - 2, 20 + jaw), (x + 2.2, 20 + jaw), (x - f * .8, 22 + jaw + l), bow=.6)
-                stamp(round(x) - 1, round(22 + jaw), ["GGG", "ggg"])
+                stamp(round(x) - 1, round(22 + jaw), ["TTT", "vvv"])
             c.poly([(-17, 3), (-9, 6), (-9, 8.4), (-16, 6)], "X1", only="S"); c.poly([(-16, 8), (-10, 10), (-11, 12.4), (-14.6, 10.6)], "X1", only="S")
         if helm == "bare":
             c.poly([(-9, -17), (0, -20), (3, -19), (1, -23.4), (-7, -25)], "T4", edge="K"); c.line(-6, -21, 1, -21, "T1", .7, only="T")
@@ -659,7 +681,7 @@ def chief_head(helm):
         horn(c, 1 if not back else -1, False, f); horn(c, -1 if not back else 1, True, f)
         # iron bowl with an angry brow beaten into it
         rim = [(-20, 2), (-20.6, -8), (-16, -20), (-6, -27), (6, -27.4), (17, -21), (22.6, -9), (22, 1)]
-        brow = [(18.6, -6), (13, -5.6), (7.6, -1), (5, 1.6), (2, -1), (-6, -6.6), (-15, -8), (-16.4, 0)] if not back else [(18, -2), (6, 1), (-6, 1), (-16, -2)]
+        brow = [(18.8, -8), (13, -7.6), (7.4, -3.4), (5, -1.4), (2, -3.4), (-6, -8.4), (-15, -10), (-16.6, 0)] if not back else [(18, -2), (6, 1), (-6, 1), (-16, -2)]
         c.poly([*rim, *brow], "M1", edge="K")
         c.poly([(-20.6, 0), (-20.6, -8), (-16, -20), (-6, -27), (2, -27.4), (-2, -17), (-9, -9), (-16, -8)], "M2", only="M")
         c.poly([(-15, -12), (-11, -19.6), (-4, -24), (-1.6, -23.4), (-7, -17), (-10.6, -11)], "M4", only="M"); c.poly([(-13, -13), (-9.6, -19), (-5, -21.6), (-8.4, -16.6), (-11, -12)], "M6", only="M")
@@ -667,14 +689,14 @@ def chief_head(helm):
         if not back:
             for s, x in ((-1, -20), (1, 22)):                                # cheek plates
                 near = s < 0
-                c.poly([(x, -7), (x - s * 6, -7), (x - s * 7, 2), (x - s * 4.6, 11), (x - s * .6, 7)], "M2" if near else "M0", edge="K")
+                c.poly([(x, -7), (x - s * (5 if near else 3), -7), (x - s * (6 if near else 2.6), 2), (x - s * 3.6, 11), (x - s * .6, 7)], "M2" if near else "M0", edge="K")
                 if near:
                     c.poly([(x + 1, -6), (x + 3.4, -6), (x + 3.4, 6), (x + 1.4, 6)], "M3", only="M")
-            c.poly([(2, -30), (8, -30), (9, -14), (8.6, -3), (7, 5), (5, 6.6), (3, 5), (1.6, -3), (1.4, -14)], "M2", edge="K")        # ridge and nose guard
-            c.poly([(2.4, -29), (4.4, -29), (4.6, -4), (4.4, 4), (3, 3), (2, -8)], "M4", only="M"); c.poly([(6.6, -30), (9, -30), (9, -3), (6, 5.4)], "M1", only="M")
-            for a, b in (((-15.6, -9.4), (-6.4, -8.4)), ((-6.4, -8.4), (1.4, -2.8)), ((8.8, -2.8), (13, -7.2)), ((13, -7.2), (20, -7.6))):   # brass over the brow
+            c.poly([(2, -30), (8, -30), (8.6, -14), (7.8, -5), (6.6, .6), (5, 2.4), (3.6, .6), (2.4, -5), (1.6, -14)], "M2", edge="K")        # ridge and nose guard
+            c.poly([(2.4, -29), (4.4, -29), (4.6, -6), (4.4, .6), (3, -6)], "M4", only="M"); c.poly([(6.6, -30), (9, -30), (8.6, -6), (6, 1)], "M1", only="M")
+            for a, b in (((-15.6, -11.4), (-6.4, -10.4)), ((-6.4, -10.4), (1.6, -5.2)), ((8.6, -5.2), (13, -9.2)), ((13, -9.2), (20, -9.6))):   # brass over the brow
                 c.line(*a, *b, "T3", 1.5, only="M"); c.line(a[0], a[1] - .8, b[0], b[1] - .8, "T4", .6, only="T")
-            for x, y in ((-12, -10), (-4, -7), (15.6, -8.6)):
+            for x, y in ((-12, -12), (-4, -9), (15.6, -10.6)):
                 stamp(x, y, ["Mm", "mK"])
             c.line(12, -24, 15, -18, "K", .8, only="M"); c.line(15, -18, 12.4, -15.6, "K", .7, only="M"); c.line(15, -18, 17.4, -15, "K", .6, only="M")   # a dent from a better day
         else:
@@ -685,6 +707,7 @@ def chief_head(helm):
 
 def door(c, p, back):
     """The town gate he carries. Someone used to live behind it."""
+    settle(c, p, 8 if back else 0)
     q = chief_pose(p, back)
     ox, oy = q["O"][0] + (1.6 if not back else -1.0), q["O"][1]
     c.at(lambda x, y: (ox + x, oy + y))
@@ -726,9 +749,10 @@ def door(c, p, back):
 def chief_cleaver(c, p, back):
     """A ship's door sharpened on one side."""
     from held import frame, slash
+    settle(c, p)
     q = chief_pose(p, back)
     hx, hy = q["H"]
-    frame(c, hx, hy, p["wa"])
+    frame(c, hx, hy, q["wa"])
     c.poly([(-5.4, -1.6), (6, -1.6), (6, 1.6), (-5.4, 1.6)], "W2", edge="K")
     for d in range(-5, 6, 2):
         c.line(d, -1.6, d + 1.2, 1.6, "T2", .38, only="W"); c.line(d + 1, -1.6, d + 2.2, 1.6, "W0", .25, only="W")
@@ -747,12 +771,15 @@ def chief_cleaver(c, p, back):
         c.poly([(x - .6, y - .6), (x + .6, y - .6), (x + .6, y + .6), (x - .6, y + .6)], "M4", edge="K")
     c.blob([(21.6, -2.4), (23, -4), (24.4, -2.4), (23, -.8)], "K")
     c.line(12.6, -3.4, 13.8, .6, "K", .3, only="M"); c.line(13.8, .6, 13.0, 2.6, "K", .26, only="M")
-    c.poly([(14.4, 9.4), (15.2, 5.0), (17, 3.4), (19.6, 4.2), (21, 3.2), (23, 5.2), (22.6, 9.4), (20.4, 6.4), (18.4, 9), (17, 6.2)], "X0", only="M"); c.poly([(16, 6), (17, 4.4), (19, 5.4), (17.6, 7)], "X1", only="K")
+    c.poly([(12.6, 9.4), (13.4, 7.6), (15.4, 7.2), (16, 4.6), (16.8, 7.2), (18.4, 6.4), (19.4, 3.8), (20.2, 6.4), (22, 5.6), (23.4, 7), (25.6, 5), (24, 11), (18, 11)], "X0", only="M")      # not his
+    c.poly([(16.4, 9.8), (17.4, 8.4), (19, 8.8), (21.6, 7.4), (22.4, 8.4), (20.4, 10.4)], "X1", only="K")
+    for x, y, r in ((9.4, 5.2, .8), (12.4, 4.6, .55), (22.4, 1.0, .7)):
+        c.poly([(x - r, y), (x, y - r), (x + r, y), (x, y + r)], "X0", only="M")
     c.erase(0, 0, 2.7)
     c.tidy(); c.outline()
     if p["smear"]:
-        r = dict(p); r["mh"] = (hx, hy - p["bob"] * .5)
-        slash(c, r, 25.5, "chief", 1.55)
+        r = dict(p); r["wa"] = q["wa"]; r["mh"] = (hx, hy - p["bob"] * .5)
+        slash(c, r, 25.5, "chief", 1.2)
 
 
 chief_cleaver.bare = True
