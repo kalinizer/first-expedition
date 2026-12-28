@@ -680,6 +680,7 @@ func _draw_unit(u: CombatUnit, blend: float, delta: float) -> void:
 		p.x += sin(Time.get_ticks_msec() * 0.06) * 0.04
 	_swing_arc(u, p)
 	var opts: Dictionary = {}
+	var act: String = u.state
 	if u.team == 0 and u.active():
 		# In a crowd the squad stays readable: whoever is covered shows through, in the colour of the ring underfoot
 		var part: float = _hidden_part(u)
@@ -692,10 +693,16 @@ func _draw_unit(u: CombatUnit, blend: float, delta: float) -> void:
 			opts["outline"] = Color("b49bff")
 		elif u.hp < u.max_hp * 0.25:
 			opts["outline"] = Color("ff5d73").lerp(Color("7a1f30"), 0.5 + 0.5 * sin(_age * 8.0))
+		if u.state in ["idle", "walk"]:
+			if u.panic > 0.0:
+				act = "panic" if (people.meta["states"] as Dictionary).has("panic") else act
+				opts["mood"] = "shocked"
+			elif u.hp < u.max_hp * 0.4:
+				opts["mood"] = "worried"
 	var t: float = u.state_time + (_since_tick if not u.dead else 0.0)
 	if u.team == 0:
 		people.add(ModularSpriteAssembler.hero_layers(u.hero.visual, u.hero.star_rank, u.hero.engraving_awake, u.hero.weapon_broken()),
-			Palettes.hero_row(u.hero.visual), p, u.state, t, u.facing, white, fade, glow, 1.0, opts)
+			Palettes.hero_row(u.hero.visual), p, act, t, u.facing, white, fade, glow, 1.0, opts)
 	elif u.boss:
 		var layers: Array[String] = ModularSpriteAssembler.chief_layers(u.guard > 0.0)
 		bosses.add(layers, Palettes.row_for("chieftain"), p, u.state, t, u.facing, white, fade, 0.3 if u.enraged else 0.0, 1.0,
