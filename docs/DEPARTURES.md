@@ -30,3 +30,12 @@
 - The Assassin's numbers (35% from behind, monsters see them as 2.5 m further away) and the armour's (0.8, 1.6, 2.6 off each blow for 0, 4, 10% speed, at one, two and three times a sword's price) are ours. The document names both and gives none.
 - **The interface is black, bone and red**, not the document's slate and cyan, by the owner's choice. Paper is only for the dead.
 - **Portraits are painted, the world is pixels.** The owner chose oil over pencil for faces. A living person is painted; a dead one is only the pencil drawing.
+
+## Added on the night of 29 December (not in the document)
+- People have a voice, a habit, a favourite spot, a want that can clash with an order, a small unfinished goal and a way of mourning. They follow
+  from their id (`core/hero/Nature.gd`, `data/people.json`).
+- Each witness keeps their own version of a death or rescue and it changes as it is retold (`core/ai/Witness.gd`). The pencil portrait of the dead
+  fades as those who knew them die or, after 30 days, forget.
+- Five dawn choices come from real events (`core/ai/Dilemma.gd`).
+- In fights a friend may shield, freeze or go back for a body (`CombatSimulator`). Named beds stay empty for 3 days.
+- Settings has "Larger text".
