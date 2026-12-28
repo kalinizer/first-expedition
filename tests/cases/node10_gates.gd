@@ -11,7 +11,7 @@ func run() -> void:
 	for r: Dictionary in [RiftRaidManager.rivals(s.root), RiftRaidManager.open_rift(s, 0), ReverseHeavenQuest.stage(s), ReverseHeavenQuest.advance(s, "")]:
 		shut = shut and r["ok"] == false and r["reason"] != ""
 	check(shut, "rifts and the Book of Reverse Heaven answer that they are locked")
-	for f: String in ["floors_4_to_100", "crack_of_time_and_space", "trainee_dispatch", "book_of_reverse_heaven"]:
+	for f: String in ["floors_4_to_100", "crack_of_time_and_space", "book_of_reverse_heaven"]:
 		check(not FeatureGates.open(f), "gate shut: " + f)
 	s.floors_cleared = 3
 	check(not s.start_expedition(4, ids(s), "")["ok"], "Floor 4 cannot be entered even after the boss")
@@ -25,6 +25,8 @@ func run() -> void:
 	h.star_rank = 2
 	same(TraineeDispatch.problem(h, 100, -1), "", "dispatch accepts level 15 with 2 stars")
 	check(TraineeDispatch.problem(h, 171, 100) != "" and TraineeDispatch.problem(h, 172, 100) == "", "one contract every 72 in-world hours, to the hour")
+	# The owner asked for the rest of the specs, and dispatch needs no floor above the third, so its gate is open now
 	var gems: int = s.citadel.gems
-	check(not TraineeDispatch.dispatch(s, h.hero_id, -1)["ok"] and s.citadel.gems == gems and s.hero(h.hero_id) != null, "and while the gate is shut nobody is sold")
+	s.floors_cleared = 2
+	check(not s.dispatch_trainee(h.hero_id)["ok"] and s.citadel.gems == gems and s.hero(h.hero_id) != null, "before the boss is down there is no contract, and nobody is sold")
 	finished = true

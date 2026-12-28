@@ -72,3 +72,6 @@ static func update_class(h: HeroData) -> void:
 	var t: Dictionary = Tables.table("heroes")
 	if h.hero_class == "Novice" and h.skill_level(h.main_skill()) >= int(t["class_skill_level"]):
 		h.hero_class = t["class_by_weapon"][h.weapon["kind"]]
+	for row: Dictionary in t["advanced_classes"]:
+		if h.hero_class != "Novice" and h.weapon["kind"] == row["weapon"] and h.skill_level(row["skill"]) >= int(row["level"]) and float(h.get(row["stat"])) >= float(row["min"]):
+			h.hero_class = row["class"]

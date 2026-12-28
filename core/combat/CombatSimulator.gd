@@ -31,6 +31,15 @@ const TIRED_POWER: float = 0.18           # what complete exhaustion costs, see 
 const TIRED_SPEED: float = 0.15
 const RUSH_TIME: float = 7.0
 const SHOULDER: float = 2.8              # how close a friend has to be for the line to hold
+const FRIEND_REACH: float = 4.0          # a bonded friend this near is worth this much less to be afraid of
+const FRIEND_CALM: float = 8.0
+const MEND_REACH: float = 7.0            # what a Priest does
+const MEND_REST: float = 6.0
+const MEND_SHARE: float = 1.4
+const KNIGHT_PULL: float = 1.4           # metres nearer than they are, in the eyes of a monster
+const KNIGHT_TAKEN: float = 0.92
+const RESOLVE_POWER: float = 0.05        # for people whose world has ended, and who decided to mind
+const WARN_REST: float = 25.0
 const SLOT_THINK: float = 0.5
 const EDGE_SPEED: float = 0.9            # metres a second that people edge apart
 const EDGE_WALKING: float = 1.7          # more while walking, so that nobody marches behind somebody else
@@ -63,6 +72,8 @@ var ground_weapons: Array[Dictionary] = []   # {kind, look, pos}
 var boss_parts: Array[Dictionary] = []   # {id, name, hp, max_hp, broken, effect}
 var bought: Array[String] = []           # Combat Shop items already used in this raid
 var rush: float = 0.0                    # seconds left of a wedge's first charge
+var _friends: Dictionary = {}            # uid -> the units of whoever they are bonded to; worked out when first needed
+var _warned: Dictionary = {}             # what the fairy has already called out -> when
 var _told: int = 0                       # how many of them the last tick already announced
 
 
@@ -143,7 +154,7 @@ func _refresh(u: CombatUnit) -> void:
 		u.power = (float(w["atk"]) + float(h.get(w["stat"]))) * float(w.get("power", 0.8))
 		if u.scavenged == "":
 			u.power *= 1.0 + h.effect("bare_power")
-	u.power *= (1.0 + h.effect("power")) * (1.0 - TIRED_POWER * h.tired())
+	u.power *= (1.0 + h.effect("power") + (RESOLVE_POWER if h.feats.has("world_lost") else 0.0)) * (1.0 - TIRED_POWER * h.tired())
 	if u.style == "magic" and bought.has("torch_mastery"):
 		u.power *= 1.0 + float(shop_rows()["torch_mastery"]["fire_power"])
 	var shield: bool = bool(w.get("shield", false))
@@ -495,6 +506,7 @@ func tick() -> void:
 	_push_apart()
 	_tick_portal(dt)
 	_check_end(dt)
+	_look_out()
 	_told = events.size()
 
 
@@ -517,6 +529,7 @@ func _spawn_due_waves() -> void:
 			var foreseen: bool = anomaly_leads()
 			events.append({"t": "ambush", "foreseen": foreseen})
 			timeline.append({"at": time, "kind": "ambush", "foreseen": foreseen})
+			_warn("ambush")
 			for u: CombatUnit in living(0):
 				u.hero.add_stress(1.0 if foreseen else 5.0)
 		next_wave += 1
@@ -615,6 +628,8 @@ func _tick_mind(u: CombatUnit, dt: float, calm: float) -> void:
 	for a: CombatUnit in living(0):
 		if a != u and a.hero.effect("steady_aura") > 0.0 and a.pos.distance_to(u.pos) < 5.0:
 			menace -= a.hero.effect("steady_aura")
+	if _friend_beside(u):
+		menace -= FRIEND_CALM
 	u.fear = Psyche.fear(h, u.ratio(), u.deaths_seen, menace)
 	if u.panic > 0.0:
 		u.panic = maxf(0.0, u.panic - dt)
@@ -634,6 +649,68 @@ func _tick_mind(u: CombatUnit, dt: float, calm: float) -> void:
 		_step_out(u)
 		events.append({"t": "panic", "uid": u.uid})
 		timeline.append({"at": time, "kind": "panic", "hero": h.hero_id, "name": u.label})
+
+
+## Whether somebody they are bonded to is fighting next to them.
+func _friend_beside(u: CombatUnit) -> bool:
+	if not _friends.has(u.uid):
+		var ids: Array[String] = bonds.bonded_partners(u.hero.hero_id)
+		_friends[u.uid] = units.filter(func(a: CombatUnit) -> bool: return a.team == 0 and a != u and ids.has(a.hero.hero_id))
+	for a: CombatUnit in _friends[u.uid]:
+		if a.active() and a.pos.distance_to(u.pos) < FRIEND_REACH:
+			return true
+	return false
+
+
+## A Priest mends whoever is worst off within reach, instead of throwing fire.
+func _mend(u: CombatUnit) -> bool:
+	if u.hero.hero_class != "Priest" or u.style != "magic" or u.cooldown > 0.0 or float(u.special_cd.get("mend", 0.0)) > 0.0:
+		return false
+	var worst: CombatUnit = null
+	for a: CombatUnit in living(0):
+		if a.ratio() < 0.55 and a.pos.distance_to(u.pos) < MEND_REACH and (worst == null or a.ratio() < worst.ratio()):
+			worst = a
+	if worst == null:
+		return false
+	u.special_cd["mend"] = MEND_REST
+	u.cooldown = u.interval
+	_refresh(u)
+	worst.hp = minf(worst.max_hp, worst.hp + u.power * MEND_SHARE)
+	_face(u, worst.pos)
+	u.set_state(u.swing, true)
+	events.append({"t": "heal", "uid": worst.uid, "from": u.uid})
+	_practise(u, "focus", 3)
+	return true
+
+
+## The fairy calls things out during a fight, on a Standard seed only. Changes nothing but the view.
+func _warn(kind: String, words: Dictionary = {}) -> void:
+	if difficulty != "Standard" or mock or time - float(_warned.get(kind, -99.0)) < WARN_REST:
+		return
+	_warned[kind] = time
+	events.append({"t": "fairy", "kind": kind, "line": str(Tables.table("home")["fight_warnings"][kind]).format(words)})
+
+
+func _look_out() -> void:
+	if ticks % 10 != 0 or outcome != "":
+		return
+	var up: Array[CombatUnit] = living(0)
+	var down: int = 0
+	for u: CombatUnit in units:
+		down += int(u.team == 0 and u.dead)
+	if down >= 2 and ctl.ce >= InterferenceController.EVAC_COST and not ctl.evac_called:
+		_warn("dead")
+	if bp.time_limit_sec - time < 30.0:
+		_warn("late")
+	if up.filter(func(u: CombatUnit) -> bool: return u.panic > 0.0).size() >= 2 and ctl.ce >= InterferenceController.FLARE_COST and ctl.flare_cd <= 0.0:
+		_warn("panic")
+	for u: CombatUnit in up:
+		if u.ratio() < 0.2:
+			_warn("low", {"name": u.label})
+		elif not u.hero.weapon_broken() and u.hero.equipped_weapon_durability < 8.0:
+			_warn("weapon", {"name": u.label})
+	if living(1).any(func(m: CombatUnit) -> bool: return m.kind == "shaman"):
+		_warn("shaman")
 
 
 func _think_hero(u: CombatUnit, dt: float) -> void:
@@ -681,6 +758,8 @@ func _think_hero(u: CombatUnit, dt: float) -> void:
 		return
 	var t: CombatUnit = _choose_for_hero(u, foes)
 	u.target = t.uid
+	if _mend(u):
+		return
 	var gap: float = u.pos.distance_to(t.pos) - t.radius
 	# Step back from a blade, but only while there is time to: otherwise a chase never ends
 	if u.style != "melee" and gap < 2.4 and u.cooldown > u.interval * 0.55:
@@ -902,7 +981,8 @@ func _think_monster(u: CombatUnit, dt: float) -> void:
 	var best: CombatUnit = null
 	var top: float = INF
 	for h: CombatUnit in foes:
-		var s: float = u.pos.distance_to(h.pos) - (1.4 if h.uid == u.target else 0.0) - (1.6 if h.block > 0.0 else 0.0)
+		var s: float = u.pos.distance_to(h.pos) - (1.4 if h.uid == u.target else 0.0) - (1.6 if h.block > 0.0 else 0.0) \
+			- (KNIGHT_PULL if h.hero.hero_class == "Knight" else 0.0)
 		if bp.room_of(u.pos.x) != bp.room_of(h.pos.x):
 			s += 4.0
 		if u.style == "ranged":
@@ -1105,6 +1185,7 @@ func _inside(t: Dictionary, p: Vector2) -> bool:
 func _telegraph(t: Dictionary, foes: Array[CombatUnit]) -> void:
 	telegraphs.append(t)
 	events.append({"t": "telegraph"})
+	_warn("slam")
 	for u: CombatUnit in foes:
 		if not _inside(t, u.pos) or u.panic > 0.0:
 			continue
@@ -1310,7 +1391,8 @@ func _kill_monster(t: CombatUnit, by: CombatUnit) -> void:
 			by.hero.add_feat("bare_boss_kills")
 		by.hero.weapon["bosses"] = int(by.hero.weapon.get("bosses", 0)) + 1
 		by.hero.weapon["history"] = "Killed %s" % t.label
-		by.hero.weapon["quality"] = float(by.hero.weapon["quality"]) + 0.05
+		if int(by.hero.weapon["bosses"]) <= ForgeEngine.RESONANCE:
+			by.hero.weapon["quality"] = float(by.hero.weapon["quality"]) + 0.05
 		timeline.append({"at": time, "kind": "boss_kill", "hero": by.hero.hero_id, "name": by.label, "target": t.label})
 		# The rest have seen enough
 		for m: CombatUnit in living(1):
@@ -1342,6 +1424,8 @@ func _hurt(t: CombatUnit, raw: float, by: CombatUnit, heavy: bool) -> void:
 	elif t.windup < 0.0:
 		t.set_state("hit", true)
 	dmg *= 1.0 + h.effect("damage_taken") - h.skill_level("pain_tolerance") * 0.015 + (0.12 if h.has_trait("Reckless") else 0.0)
+	if h.hero_class == "Knight":
+		dmg *= KNIGHT_TAKEN
 	if t.flare > 0.0:
 		dmg *= 0.7
 	if by.style != "melee":

@@ -21,7 +21,7 @@ static func roster(root: int) -> Array[Dictionary]:
 		out.append({
 			"index": i, "name": called, "doctrine": kind, "line": d["line"], "guild": rng.pick(t["guilds"]), "emblem": rng.range_i(0, 7),
 			"base": rng.range_f(float(d["base"][0]), float(d["base"][1])), "rate": rng.range_f(float(d["rate"][0]), float(d["rate"][1])),
-			"shape": float(d["shape"]), "good_week": rng.range_i(3, 9),
+			"shape": float(d["shape"]), "good_week": rng.range_i(3, 9), "acts": d["acts"],
 		})
 	return out
 
@@ -58,3 +58,23 @@ static func board(root: int, day: int, my_name: String, my_renown: int) -> Array
 	for i: int in rows.size():
 		rows[i]["rank"] = i + 1
 	return rows
+
+
+## What the others have been doing, newest first: {day, name, doctrine, text, gained}. A rival does something
+## worth telling on the days their renown jumps, so the news and the board never disagree.
+static func news(root: int, from_day: int, to_day: int) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var all: Array[Dictionary] = roster(root)
+	for day: int in range(to_day, maxi(1, from_day - 1), -1):
+		for r: Dictionary in all:
+			if (day - 1) % int(r["good_week"]) == 0:
+				var nth: int = (day - 1) / int(r["good_week"]) + int(r["index"])
+				out.append({"day": day, "name": r["name"], "doctrine": r["doctrine"], "text": r["acts"][nth % (r["acts"] as Array).size()],
+					"gained": renown_on(r, day) - renown_on(r, day - 1)})
+	return out
+
+
+## One of a doctrine, the same one all week, so that a Master who writes twice is the same person.
+static func one_of(root: int, doctrine: String, day: int) -> Dictionary:
+	var fits: Array = roster(root).filter(func(r: Dictionary) -> bool: return r["doctrine"] == doctrine)
+	return fits[DeterministicStream.derive(root, "RIVALS", 3000 + day / 7).range_i(0, fits.size() - 1)]

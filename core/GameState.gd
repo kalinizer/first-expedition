@@ -227,6 +227,10 @@ func sell_stones(count: int = 1) -> Dictionary:
 	return _done(session.sell_stones(count))
 
 
+func dispatch_trainee(id: String) -> Dictionary:
+	return _done(session.dispatch_trainee(id))
+
+
 func wait_until_dawn() -> Dictionary:
 	return _done(session.wait_until_dawn())
 

@@ -30,3 +30,19 @@ static func forge(kind: String, smith: HeroData, heat: float, shop_power: float,
 		"effects": (plate.get("effects", {}) as Dictionary).duplicate(),
 		"quality": quality, "maker": smith.hero_name, "history": "", "bosses": 0, "durability": 100.0,
 	}
+
+
+const RESONANCE: int = 4                 # boss kills that still teach a weapon something
+
+
+## A weapon that has killed a boss gets a name of its own, once, and rings a little truer for each of the first few.
+static func resonate(w: Dictionary, rng: DeterministicStream) -> bool:
+	var fresh: bool = not w.has("epithet")
+	if fresh:
+		w["epithet"] = rng.pick(Tables.table("workshop")["epithets"])
+		w["name"] = "%s, %s" % [w["name"], w["epithet"]]
+	if int(w.get("bosses", 0)) <= RESONANCE:
+		var e: Dictionary = (w.get("effects", {}) as Dictionary).duplicate()
+		e["crit"] = float(e.get("crit", 0.0)) + 0.02
+		w["effects"] = e
+	return fresh

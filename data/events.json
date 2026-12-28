@@ -53,7 +53,7 @@
      "choices": [
        {"id": "step_in", "label": "Step in", "hint": "{friend} trusts you. {subject} does not enjoy it", "effects": {"friend": {"loyalty": 9, "stress": -6}, "subject": {"loyalty": -6, "stress": 4}}},
        {"id": "duel", "label": "Let them duel in the open", "hint": "Settles who stands where. Someone may get hurt", "effects": {"duel": true, "friend": {"composure": 4}}},
-       {"id": "look_away", "label": "Look away", "hint": "{friend} remembers", "effects": {"friend": {"loyalty": -8, "stress": 12}, "subject": {"loyalty": 1}}}]},
+       {"id": "look_away", "label": "Look away", "hint": "{friend} remembers, and it may turn into a feud", "effects": {"feud": 0.35, "friend": {"loyalty": -8, "stress": 12}, "subject": {"loyalty": 1}}}]},
     {"id": "night_duel", "when": "dawn", "title": "Swords behind the Mess Hall", "text": "{subject} and {friend} did not wait for the yard. {fairy} heard the third blow and has them both by the sleeve.",
      "choices": [
        {"id": "finish", "label": "Let them finish it", "hint": "The feud ends. Someone may get hurt", "effects": {"duel": true}},
@@ -91,6 +91,43 @@
      "choices": [
        {"id": "truth", "label": "Tell them what the client says", "hint": "They will trust your word. It will weigh on them", "effects": {"subject": {"loyalty": 12, "sanity": -4, "stress": 10}}},
        {"id": "unknown", "label": "Say you do not know", "hint": "Loyalty up a little", "effects": {"subject": {"loyalty": 3}}},
-       {"id": "work", "label": "Say there is work to do", "hint": "Composure up, loyalty down", "effects": {"subject": {"composure": 4, "loyalty": -7}}}]}
+       {"id": "work", "label": "Say there is work to do", "hint": "Composure up, loyalty down", "effects": {"subject": {"composure": 4, "loyalty": -7}}}]},
+    {"id": "buyout", "when": "dawn", "title": "{rival} has seen {subject}", "text": "{rival} is number {rank} on the board and buys what others raise. The offer is for {subject}: {price} gold, today, no questions. {subject} is standing in the doorway while {fairy} reads it out.",
+     "choices": [
+       {"id": "refuse", "label": "Tear it up", "hint": "{subject} saw you do it. Loyalty up", "effects": {"subject": {"loyalty": 12}, "all": {"loyalty": 2}}},
+       {"id": "sell", "label": "Take the {price} gold", "hint": "{subject} leaves for good. The rest work out their own price", "effects": {"sold": true, "all": {"loyalty": -7, "stress": 6}}},
+       {"id": "brag", "label": "Send back a list of what they have done", "hint": "+30 renown. {subject} has to live up to it", "effects": {"renown": 30, "subject": {"stress": 9, "composure": 2}}}]},
+    {"id": "spare_people", "when": "dawn", "title": "{rival} asks for leftovers", "text": "{rival} has one very strong hero and nobody left to feed them. The letter offers an Attribute Stone for {subject}, who is described as surplus.",
+     "choices": [
+       {"id": "refuse", "label": "Answer in one word", "hint": "+10 renown. Everyone sleeps a little better", "effects": {"renown": 10, "all": {"loyalty": 2, "stress": -2}}},
+       {"id": "trade", "label": "Send {subject}", "hint": "+1 Attribute Stone. {subject} is gone, and they all know where", "effects": {"stones": 1, "sent": true, "panic": 14, "all": {"loyalty": -9, "stress": 10}}}]},
+    {"id": "pupil_match", "when": "dawn", "title": "A one-star at the gate", "text": "{rival} never keeps anyone above one star, and is proud of it. A thin person with a very straight back is waiting in the yard. The challenge is for {subject}.",
+     "choices": [
+       {"id": "accept", "label": "Send {subject} out", "hint": "{odds} +50 renown for a win, 15 lost with a defeat", "effects": {"match": true}},
+       {"id": "breakfast", "label": "Offer them breakfast instead (2 rations)", "hint": "They swap stories. Stress down for all", "rations": 2, "effects": {"rations": -2, "all": {"stress": -5}}},
+       {"id": "decline", "label": "Send them home", "hint": "Nothing changes, except what {subject} thinks", "effects": {"subject": {"loyalty": -3}}}]},
+    {"id": "war_table", "when": "dawn", "title": "{rival} disagrees with you", "text": "Four pages came from {rival}, with diagrams, about the last fight you led. Most of it is right. {subject} has read it twice already.",
+     "choices": [
+       {"id": "lesson", "label": "Pay for the rest of it (200 gold)", "hint": "{subject} learns tactics. Composure up for all", "gold": 200, "effects": {"teach": {"tactics": 6}, "all": {"composure": 1.5}}},
+       {"id": "answer", "label": "Let {subject} write the answer", "hint": "{subject} learns a little tactics, and enjoys it", "effects": {"teach": {"tactics": 3}, "subject": {"loyalty": 4, "fatigue": 12}}},
+       {"id": "burn", "label": "Light the stove with it", "hint": "Everyone laughs. Stress down a little", "effects": {"all": {"stress": -4}}}]},
+    {"id": "trainee_letter", "when": "dawn", "title": "A letter from {who}", "text": "{who} writes from the lobby of {rival}. The food is worse. The beds are better. They ask whether {subject} still snores, and they enclose their first pay.",
+     "choices": [
+       {"id": "read_out", "label": "Read it out at breakfast", "hint": "+150 gold. Stress down for all", "effects": {"gold": 150, "wrote": true, "all": {"stress": -6, "loyalty": 2}}},
+       {"id": "send_back", "label": "Send the money back with a parcel", "hint": "You keep none of it. Loyalty up for all", "effects": {"wrote": true, "all": {"loyalty": 5}}}]},
+    {"id": "trainee_silence", "when": "dawn", "title": "No answer from {rival}", "text": "{subject} wrote to {who} twice. This morning the lobby of {rival} replied. It says there is nobody of that name, and that their champion is stronger than ever.",
+     "choices": [
+       {"id": "tell", "label": "Tell them what it means", "hint": "Stress up for all. They will believe you next time", "effects": {"wrote": true, "all": {"stress": 9, "loyalty": 3}}},
+       {"id": "lie", "label": "Say the letter got lost", "hint": "Nothing now. {subject} does not believe you", "effects": {"wrote": true, "subject": {"loyalty": -10, "sanity": -4}}}]},
+    {"id": "rivals_race", "when": "dawn", "title": "Both of them, before breakfast", "text": "{subject} says first to the gate and back. {friend} says first to the gate and back in armour. They are looking at you to say go.",
+     "choices": [
+       {"id": "go", "label": "Say go", "hint": "+60 XP for both. Tired afterwards", "effects": {"subject": {"fatigue": 22}, "friend": {"fatigue": 22}, "xp_pair": 60}},
+       {"id": "together", "label": "Give them one job to do together", "hint": "They grow closer, and grumble", "effects": {"closer": 16, "subject": {"stress": 3}, "friend": {"stress": 3}}},
+       {"id": "breakfast", "label": "Say breakfast", "hint": "Stress down for both", "effects": {"subject": {"stress": -7}, "friend": {"stress": -7}}}]},
+    {"id": "homeland_supper", "when": "dawn", "title": "It smells of {world} in here", "text": "{subject} and {friend} found something at the market that is nearly the right spice. They have been arguing about the recipe in a language nobody else speaks.",
+     "choices": [
+       {"id": "cook", "label": "Let them cook for everyone (4 rations)", "hint": "Stress down for all, theirs most", "rations": 4, "effects": {"rations": -4, "all": {"stress": -6}, "subject": {"stress": -8, "loyalty": 4}, "friend": {"stress": -8, "loyalty": 4}}},
+       {"id": "ask", "label": "Ask them what it is called", "hint": "They remember a little more of home. Loyalty up for both", "effects": {"subject": {"loyalty": 6, "composure": 2}, "friend": {"loyalty": 6, "composure": 2}}},
+       {"id": "ration", "label": "Remind them it is rationed", "hint": "Loyalty down for both", "effects": {"subject": {"loyalty": -5}, "friend": {"loyalty": -5}}}]}
   ]
 }
