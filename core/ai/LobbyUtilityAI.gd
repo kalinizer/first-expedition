@@ -2,7 +2,11 @@ class_name LobbyUtilityAI extends RefCounted
 ## Every in-world hour each hero scores what they could do and does the best one.
 ## A post raises the score of its work, it does not force it: a starving smith still leaves the anvil.
 
-const ACTIONS: Array[String] = ["Train", "Craft", "Cook", "Eat", "Rest", "Heal", "Talk", "Mourn", "Duel", "Brood", "Petition"]
+const ACTIONS: Array[String] = ["Train", "Craft", "Cook", "Eat", "Rest", "Heal", "Talk", "Mourn", "Duel", "Brood", "Petition",
+	"Build", "Compose", "Dig", "Study", "Spar"]
+
+## Work that only exists at one post.
+const POST_WORK: Dictionary = {"workshop": "Build", "altar": "Compose", "dig": "Dig", "tactics": "Study", "arena": "Spar"}
 
 
 static func scores(h: HeroData, ctx: Dictionary) -> Dictionary:
@@ -32,12 +36,14 @@ static func scores(h: HeroData, ctx: Dictionary) -> Dictionary:
 			s["Heal"] += 0.70
 		"barracks":
 			s["Rest"] += 0.10
+	for post: String in POST_WORK:
+		s[POST_WORK[post]] = 0.90 if h.station == post else 0.0
 	if h.station != "smithy":
 		s["Craft"] = 0.0
 	if h.station != "mess":
 		s["Cook"] = 0.0
 	if night:
-		for work: String in ["Train", "Craft", "Cook"]:
+		for work: String in ["Train", "Craft", "Cook", "Build", "Compose", "Dig", "Study", "Spar"]:
 			s[work] *= 0.45
 	return s
 

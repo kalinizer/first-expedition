@@ -134,7 +134,7 @@ func _react(e: Dictionary) -> void:
 		"awaken", "fusion":
 			sparks.burst(at, Color("fbbf24"), 46, 5.0, 1.1, 1.0)
 			overlay.banner("%s: %s" % [u.label, e["name"]], "star")
-			Sound.play("chime")
+			Sound.play("fusion")
 		"shatter":
 			sparks.burst(at, Color("b9c4cf"), 18, 5.0, 0.7)
 			overlay.banner("%s's weapon shatters" % u.label, "bad")
@@ -142,7 +142,7 @@ func _react(e: Dictionary) -> void:
 		"ambush":
 			overlay.banner("Behind them", "bad")
 			camera.shake = 0.4
-			Sound.play("roar")
+			Sound.play("ambush")
 		"overrun":
 			overlay.banner("Reinforcements. Get them out", "bad")
 		"portal":

@@ -9,6 +9,9 @@ var stones: int = 0
 var lobby_panic: float = 0.0     # 0 to 100, fear of the Master. Synthesis raises it, days lower it.
 var levels: Dictionary = {}
 var armory: Array[Dictionary] = []
+var elements: Dictionary = {"fire": 0, "water": 0, "wind": 0}
+var stock: Dictionary = {"calming_potion": 0, "healing_potion": 0, "barricade": 0}
+var blueprints: Array[String] = []   # weapon kinds the Lost Forge has taught
 
 
 func _init() -> void:
@@ -18,15 +21,29 @@ func _init() -> void:
 	scrap = int(Tables.economy("start_scrap"))
 	stones = int(Tables.economy("start_stones"))
 	for id: String in rows():
-		levels[id] = 1
+		levels[id] = 0 if int(rows()[id]["build_cost"]) > 0 else 1
 
 
 static func rows() -> Dictionary:
 	return Tables.table("facilities")["facilities"]
 
 
-static func housing_cap() -> int:
-	return int(Tables.table("facilities")["housing_cap"])
+func housing_cap() -> int:
+	return int(rows()["barracks"]["beds"][level("barracks") - 1])
+
+
+func built(station: String) -> bool:
+	return level(station) > 0
+
+
+## Rooms on one terrace. The Vanguard Quarters add five a level.
+func terrace_beds(terrace: int) -> int:
+	var beds: int = int(Tables.table("facilities")["terraces"][str(terrace)]["beds"])
+	return beds * level("quarters") if terrace == 3 else beds
+
+
+static func terrace_row(terrace: int) -> Dictionary:
+	return Tables.table("facilities")["terraces"][str(terrace)]
 
 
 func slots(station: String) -> int:
@@ -34,16 +51,18 @@ func slots(station: String) -> int:
 
 
 func level(station: String) -> int:
-	return int(levels[station])
+	return int(levels.get(station, 0))
 
 
-## 1.0 at level 1, +25% a level.
+## 1.0 at level 1, +25% a level, 0 when not built.
 func power(station: String) -> float:
-	return 1.0 + 0.25 * (level(station) - 1)
+	return 1.0 + 0.25 * (level(station) - 1) if built(station) else 0.0
 
 
-## -1 when there is nothing left to buy.
+## The price of building it, or of the next level. -1 when there is nothing left to buy.
 func upgrade_cost(station: String) -> int:
+	if not built(station):
+		return int(rows()[station]["build_cost"])
 	var costs: Array = rows()[station]["upgrade_cost"]
 	return int(costs[level(station) - 1]) if level(station) <= costs.size() else -1
 
@@ -59,7 +78,8 @@ func upgrade(station: String) -> bool:
 
 func to_dict() -> Dictionary:
 	return {"gold": gold, "gems": gems, "rations": rations, "scrap": scrap, "stones": stones, "panic": lobby_panic,
-		"levels": levels.duplicate(), "armory": armory.duplicate(true)}
+		"levels": levels.duplicate(), "armory": armory.duplicate(true),
+		"elements": elements.duplicate(), "stock": stock.duplicate(), "blueprints": blueprints.duplicate()}
 
 
 func from_dict(d: Dictionary) -> void:
@@ -69,5 +89,8 @@ func from_dict(d: Dictionary) -> void:
 	scrap = d["scrap"]
 	stones = d["stones"]
 	lobby_panic = d["panic"]
-	levels = (d["levels"] as Dictionary).duplicate()
+	levels.merge(d["levels"], true)      # rows added since the save was written keep their starting level
 	armory.assign((d["armory"] as Array).duplicate(true))
+	elements.merge(d.get("elements", {}), true)
+	stock.merge(d.get("stock", {}), true)
+	blueprints.assign(d.get("blueprints", []))

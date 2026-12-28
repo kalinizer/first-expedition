@@ -8,6 +8,7 @@ var _content: VBoxContainer
 var _trial: Dictionary = {}
 var _t: float = 0.0
 var _beat: int = -1
+var _to_beat: float = 0.0
 var _ecg: EcgTrace
 var _mana: EcgTrace
 var _bpm: Label
@@ -80,13 +81,13 @@ func watch(t: Dictionary) -> void:
 	cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.add_child(cols)
 	Sound.play("doors")
-	Sound.heartbeat(true)
 
 
 func _process(delta: float) -> void:
 	if not _watching:
 		return
 	_t += delta
+	_pulse(delta)
 	_elapsed.text = "%02d:%02d" % [int(_t) / 60, int(_t) % 60]
 	var beats: Array = _trial["beats"]
 	var i: int = int(_t / PromotionEngine.SECONDS_PER_BEAT)
@@ -94,7 +95,8 @@ func _process(delta: float) -> void:
 		_beat = i
 		var b: Dictionary = beats[i]
 		if b["impact"]:
-			Sound.play("slam", -12.0)
+			# Blows through a blast door, louder as it goes worse in there
+			Sound.play("muffled_%d" % (1 + i % 3), lerpf(0.0, -9.0, float(b["will"]) / 100.0))
 		var tint: Color = UiKit.RED if float(b["will"]) < 30.0 else UiKit.GOLD if float(b["will"]) < 60.0 else UiKit.GREEN
 		_bpm.text = str(b["bpm"]) if float(b["will"]) > 0.0 else "0"
 		_bpm.add_theme_color_override("font_color", tint)
@@ -109,7 +111,7 @@ func _process(delta: float) -> void:
 			_log.get_child(0).queue_free()
 	elif i >= beats.size() and i > _beat:
 		_beat = i
-		Sound.heartbeat(false)
+		Sound.hush()                   # nothing at all, until the latch
 		_ecg.strength = 0.0
 		_mana.strength = 0.0
 		_bpm.text = "--"
@@ -119,8 +121,20 @@ func _process(delta: float) -> void:
 		_open_doors()
 
 
+## The heart you hear beats at the rate on the screen, and louder as the will goes. After the last beat
+## there is nothing at all until the latch.
+func _pulse(delta: float) -> void:
+	var beats: Array = _trial["beats"]
+	if _beat < 0 or _beat >= beats.size() or float(beats[_beat]["will"]) <= 0.0:
+		return
+	_to_beat -= delta
+	if _to_beat <= 0.0:
+		_to_beat = 60.0 / maxf(40.0, float(beats[_beat]["bpm"]))
+		Sound.play("heart", lerpf(2.0, -12.0, float(beats[_beat]["will"]) / 100.0))
+
+
 func _open_doors() -> void:
-	Sound.play("doors")
+	Sound.play("unseal")
 	var t: Dictionary = GameState.conclude_promotion()["trial"]
 	for c: Node in get_children():
 		remove_child(c)
@@ -128,7 +142,7 @@ func _open_doors() -> void:
 	var won: bool = t["success"]
 	setup("The doors open", 0.64, 0.8 if won else 0.56, false)
 	if won:
-		Sound.play("chime")
+		Sound.play("star_%d" % clampi(int(t["star"]), 1, 4), 2.0)
 		var h: HeroData = GameState.session.hero(t["hero_id"])
 		body.add_child(UiKit.row([UiKit.card(Portrait.of(h, 3), UiKit.SLATE, UiKit.GOLD, 4.0), UiKit.grow(UiKit.col([UiKit.stars(int(t["star"]), 22),
 			UiKit.label(t["name"], 26, UiKit.TEXT, "title"),
@@ -144,6 +158,3 @@ func _open_doors() -> void:
 		finished.emit()
 		close()))
 
-
-func _exit_tree() -> void:
-	Sound.heartbeat(false)

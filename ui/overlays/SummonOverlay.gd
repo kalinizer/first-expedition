@@ -63,6 +63,8 @@ func _pull(banner: String) -> void:
 		return
 	Sound.play("summon")
 	show_arrival(r["hero"])
+	# The bell comes with the figure in the light, and tells the stars before they are read
+	get_tree().create_timer(0.8).timeout.connect(Sound.play.bind("star_%d" % clampi(r["hero"].star_rank, 1, 4)))
 	_refresh()
 
 

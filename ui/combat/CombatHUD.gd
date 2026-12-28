@@ -1,22 +1,29 @@
 class_name CombatHUD extends Control
-## Boss bar or objective on top, five cards bottom left, Command Energy bottom right.
+## Boss bar or objective on top, five cards bottom left, Command Energy, orders and the shop bottom right.
 
 signal flare_armed(on: bool)
+signal settings_requested()
 
 var sim: CombatSimulator
 var view: ArenaView
 var flare_ready: bool = false
+var placing: Dictionary = {}          # the shop item waiting for a place on the ground
 var _title: Label
 var _clock: Label
 var _cards: HBoxContainer
+var _right: VBoxContainer
 var _arc: CeArc
 var _flare: Button
 var _evac: Button
 var _pause: Button
+var _shop: Button
+var _tray: ShopTray
 var _boss: BossBar
 var _edge: Control
 var _hint: Label
+var _pause_card: Control
 var _sure_until: int = 0
+var _shop_slow: bool = false          # the shop started this slow-mo, so the shop ends it
 
 
 func _ready() -> void:
@@ -63,22 +70,25 @@ func _ready() -> void:
 	_arc = CeArc.new()
 	_flare = UiKit.button("Flare 40", "gold", func() -> void: _arm(not flare_ready))
 	_evac = UiKit.button("Evacuate 80", "", _evacuate)
+	_shop = UiKit.button("Shop drop", "", _open_shop)
 	for b: Button in [_flare, _evac]:
 		b.custom_minimum_size = Vector2(112, 50)
+	_shop.custom_minimum_size = Vector2(104, 48)
+	_shop.size_flags_horizontal = Control.SIZE_SHRINK_END
 	_hint = UiKit.label("Drag from your people to order them. Tap the ground for a flare.", 14, UiKit.SOFT)
-	var right: HBoxContainer = UiKit.row([UiKit.col([_flare, _evac], 6), _arc], 10)
-	right.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	right.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	right.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	right.offset_right = -12
-	right.offset_bottom = -12
-	add_child(right)
+	_right = UiKit.col([_shop, UiKit.row([UiKit.col([_flare, _evac], 6), _arc], 10)], 6)
+	_right.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	_right.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_right.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_right.offset_right = -12
+	_right.offset_bottom = -12
+	add_child(_right)
 	_hint.add_theme_constant_override("outline_size", 5)
 	_hint.add_theme_color_override("font_outline_color", Color(UiKit.SLATE, 0.85))
 	_hint.anchor_top = 1.0
 	_hint.anchor_bottom = 1.0
 	_hint.offset_left = 14
-	_hint.offset_bottom = -94
+	_hint.offset_bottom = -SquadCard.TALL - 34
 	_hint.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	add_child(_hint)
 
@@ -99,13 +109,27 @@ func open(simulator: CombatSimulator, arena: ArenaView) -> void:
 		_clock.anchor_right = 1.0
 		_clock.offset_right = -104
 		_clock.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	_hint.visible = GameState.session.floors_cleared == 0
+	_shop.visible = not sim.mock
+	_evac.visible = not sim.mock
+	_flare.size_flags_vertical = Control.SIZE_SHRINK_END if sim.mock else Control.SIZE_FILL
+	_hint.visible = GameState.session.floors_cleared == 0 or sim.mock
+	if sim.mock:
+		flash_reason("A practice fight. Nobody is hurt by it." if sim.mock_side != "monsters" else "You lead the monsters. Drag from them to send them.", 4.0)
+
+
+## What the overlay must not write over, in screen units: names and tags keep out of these.
+func covered() -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	for c: Control in [_title, _clock, _pause, _boss, _cards, _right, _tray, _hint]:
+		if c != null and is_instance_valid(c) and c.is_visible_in_tree() and c.modulate.a > 0.1:
+			out.append(c.get_global_rect())
+	return out
 
 
 func _focus(u: CombatUnit) -> void:
 	view.pan_offset = Vector3.ZERO
 	if u.active():
-		view.camera.goal_focus = ArenaView.to3(u.pos)
+		view.look_at_unit(u.uid) if view.has_method("look_at_unit") else view.camera.set("goal_focus", ArenaView.to3(u.pos))
 
 
 func _arm(on: bool) -> void:
@@ -113,11 +137,11 @@ func _arm(on: bool) -> void:
 	flare_armed.emit(on)
 
 
-func flash_reason(text: String) -> void:
+func flash_reason(text: String, stay: float = 1.6) -> void:
 	_hint.text = text
 	_hint.visible = true
 	_hint.modulate.a = 1.0
-	create_tween().tween_property(_hint, "modulate:a", 0.0, 0.6).set_delay(1.6)
+	create_tween().tween_property(_hint, "modulate:a", 0.0, 0.6).set_delay(stay)
 
 
 func _evacuate() -> void:
@@ -130,10 +154,107 @@ func _evacuate() -> void:
 		flash_reason(r["reason"])
 
 
+# ------------------------------------------------------------------ the shop
+
+func _open_shop() -> void:
+	if GameState.paused:
+		flash_reason("Resume first")
+		return
+	if sim.outcome != "" or sim.ctl.evac_called:
+		return
+	placing = {}
+	_shop_slow = not sim.ctl.slowmo and sim.ctl.start_slowmo()
+	_tray = ShopTray.new()
+	_tray.anchor_left = 0.0
+	_tray.anchor_right = 1.0
+	_tray.anchor_top = 1.0
+	_tray.anchor_bottom = 1.0
+	_tray.offset_left = 12
+	_tray.offset_right = -12
+	_tray.offset_bottom = -12
+	_tray.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_tray.closed.connect(close_shop)
+	_tray.bought.connect(func(item: Dictionary) -> void:
+		_buy(item, _squad_middle())
+		close_shop())
+	_tray.placing.connect(func(item: Dictionary) -> void:
+		close_shop(true)
+		placing = item
+		flash_reason("Tap where the %s should land." % str(item["name"]).to_lower(), 6.0))
+	add_child(_tray)
+	_cards.visible = false
+	_right.visible = false
+
+
+## keep_slow: an item still has to be placed, so time stays slow until it is.
+func close_shop(keep_slow: bool = false) -> void:
+	if _tray != null:
+		_tray.queue_free()
+		_tray = null
+	_cards.visible = true
+	_right.visible = true
+	if not keep_slow:
+		placing = {}
+		_end_slow()
+
+
+func _end_slow() -> void:
+	if _shop_slow:
+		sim.ctl.stop_slowmo()
+	_shop_slow = false
+
+
+## A tap or a drag ended on the ground while an item was waiting.
+func place(at: Vector2) -> void:
+	var item: Dictionary = placing
+	placing = {}
+	_buy(item, at)
+	_end_slow()
+
+
+func _buy(item: Dictionary, at: Vector2) -> void:
+	var r: Dictionary = GameState.buy_in_raid(str(item["id"]), at)
+	flash_reason(r["reason"] if not r["ok"] else "%s is on its way." % str(item["name"]).trim_prefix("Skill book: "), 1.6)
+
+
+func _squad_middle() -> Vector2:
+	var mid: Vector2 = Vector2.ZERO
+	var squad: Array[CombatUnit] = sim.living(0)
+	for u: CombatUnit in squad:
+		mid += u.pos / squad.size()
+	return mid
+
+
+# ------------------------------------------------------------------ pause
+
 func _toggle_pause() -> void:
-	GameState.paused = not GameState.paused
+	if not GameState.paused:
+		if _tray != null or not placing.is_empty():
+			close_shop()
+		GameState.paused = true
+		_pause_card = _build_pause_card()
+		add_child(_pause_card)
+	else:
+		GameState.paused = false
+		if _pause_card != null:
+			_pause_card.queue_free()
+			_pause_card = null
 	_pause.text = "Resume" if GameState.paused else "Pause"
 
+
+func _build_pause_card() -> Control:
+	var words: String = "The fight waits. Orders do too: nothing can be drawn while time stands still."
+	var text: Label = UiKit.para(words, 14)
+	text.custom_minimum_size.x = 240
+	var card: PanelContainer = UiKit.card(UiKit.col([UiKit.label("Paused", 22, UiKit.TEXT, "title"), text,
+		UiKit.row([UiKit.grow(UiKit.button("Sound", "", func() -> void: settings_requested.emit())), UiKit.grow(UiKit.button("Resume", "main", _toggle_pause))], 8)], 10), Color(UiKit.CARD, 0.96), UiKit.LINE, 14.0)
+	card.set_anchors_preset(Control.PRESET_CENTER)
+	card.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	card.grow_vertical = Control.GROW_DIRECTION_BOTH
+	return card
+
+
+# ------------------------------------------------------------------ every frame
 
 func _process(_delta: float) -> void:
 	if sim == null:
@@ -141,26 +262,55 @@ func _process(_delta: float) -> void:
 	var left: float = sim.bp.time_limit_sec - sim.time
 	_clock.text = "%d:%02d" % [int(left) / 60, int(left) % 60] if left > 0.0 else "0:00"
 	_clock.add_theme_color_override("font_color", UiKit.TEXT if left > 30.0 else UiKit.RED)
-	var foes: int = sim.living(1).size()
-	_title.text = "Floor %d" % sim.bp.floor_number if sim.bp.mission_mode == "Boss" else "Floor %d, %s" % [sim.bp.floor_number, "%d in sight" % foes if foes > 0 else "push on"]
+	_title.text = objective(sim)
 	_flare.disabled = sim.ctl.flare_cd > 0.0 or sim.ctl.ce < InterferenceController.FLARE_COST or sim.ctl.evac_called
 	_flare.text = "%d s" % ceili(sim.ctl.flare_cd) if sim.ctl.flare_cd > 0.0 else "Tap ground" if flare_ready else "Flare 40"
 	_evac.disabled = sim.ctl.ce < InterferenceController.EVAC_COST or sim.ctl.evac_called
 	_evac.text = "Press again" if Time.get_ticks_msec() < _sure_until and not sim.ctl.evac_called else "Evacuate 80"
+	_shop.disabled = sim.outcome != "" or sim.ctl.evac_called
+	if _shop_slow and not sim.ctl.slowmo:
+		_shop_slow = false               # the energy ran out while they were reading
+	if sim.outcome != "" and _tray != null:
+		close_shop()
 	_arc.ce = sim.ctl.ce
 	_arc.slow = sim.ctl.slowmo
 	_arc.queue_redraw()
 	_edge.queue_redraw()
 
 
+## One line top left: where this is, and what is left to do.
+static func objective(s: CombatSimulator) -> String:
+	var foes: int = s.living(1).size()
+	var where: String = "Mock battle, Floor %d" % s.bp.floor_number if s.mock else "Floor %d" % s.bp.floor_number
+	for b: Dictionary in s.structures:
+		if b["kind"] in ["gate", "crystal", "wagon"]:
+			return "%s, %s %d%%" % [where, b["kind"], ceili(100.0 * float(b["hp"]) / float(b["max_hp"]))]
+	if s.bp.mission_mode == "Boss":
+		return where
+	return "%s, %s" % [where, "%d in sight" % foes if foes > 0 else "push on"]
+
+
 ## The screen edge pulses when someone is close to dying or breaking.
+static func alarm(s: CombatSimulator) -> bool:
+	for u: CombatUnit in s.living(0):
+		if u.ratio() < 0.15 or u.hero.stress >= 90.0:
+			return true
+	return false
+
+
 func _draw_edge() -> void:
-	if sim == null:
+	if sim == null or sim.mock or not alarm(sim):
 		return
-	var bad: bool = false
-	for u: CombatUnit in sim.living(0):
-		bad = bad or u.ratio() < 0.15 or u.hero.stress >= 90.0
-	if bad:
-		var a: float = 0.20 + 0.16 * sin(Time.get_ticks_msec() * 0.007)
-		for i: int in 5:
-			_edge.draw_rect(Rect2(i * 3, i * 3, _edge.size.x - i * 6, _edge.size.y - i * 6), Color(UiKit.RED, a * (1.0 - i / 5.0)), false, 3.0)
+	var beat: float = pow(0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.0062), 2.0)
+	frame(_edge, Color(UiKit.RED, 0.10 + 0.24 * beat), 36.0)
+
+
+## A coloured edge that fades towards the middle, drawn as four slopes.
+static func frame(c: CanvasItem, color: Color, depth: float) -> void:
+	var s: Vector2 = (c as Control).size
+	var none: Color = Color(color, 0.0)
+	var o: Array[Vector2] = [Vector2.ZERO, Vector2(s.x, 0), s, Vector2(0, s.y)]
+	var i: Array[Vector2] = [Vector2(depth, depth), Vector2(s.x - depth, depth), s - Vector2(depth, depth), Vector2(depth, s.y - depth)]
+	for k: int in 4:
+		var n: int = (k + 1) % 4
+		c.draw_polygon(PackedVector2Array([o[k], o[n], i[n], i[k]]), PackedColorArray([color, color, none, none]))

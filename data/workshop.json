@@ -1,0 +1,11 @@
+{
+  "_note": "makes: a weapon kind goes to the rack, stock goes on the shelf. in_the_tower: which shelf item the Combat Shop hands out before it charges Gems.",
+  "in_the_tower": {"healing_draught": "healing_potion", "nerve_draught": "calming_potion", "field_barricade": "barricade"},
+  "items": [
+    {"id": "hunting_bow", "name": "Hunting Bow", "icon": "bow", "gold": 450, "scrap": 1, "skill": "carpentry", "makes": "bow", "text": "Yew, if the carpenter found any."},
+    {"id": "shield_set", "name": "Sword and Oak Shield", "icon": "shield", "gold": 550, "scrap": 2, "skill": "carpentry", "makes": "sword", "text": "A plain sword behind a very good shield. Takes 8% less damage."},
+    {"id": "barricade", "name": "Field Barricade", "icon": "barricade", "gold": 250, "scrap": 2, "skill": "carpentry", "makes": "stock", "text": "Folds flat. A squad can set it up in the Tower once."},
+    {"id": "calming_potion", "name": "Calming Potion", "icon": "potion_blue", "gold": 220, "scrap": 0, "skill": "alchemy", "makes": "stock", "text": "Takes away 25 stress, and a little of the evening."},
+    {"id": "healing_potion", "name": "Healing Potion", "icon": "potion_red", "gold": 260, "scrap": 0, "skill": "alchemy", "makes": "stock", "text": "Takes a day and a half off every injury, or closes a wound in the Tower."}
+  ]
+}

@@ -1,0 +1,73 @@
+{
+ "order_note": "Labour is in working hours of one able person.",
+ "sites": [
+  {
+   "id": "bloodline_altar",
+   "name": "Bloodline Altar",
+   "terrace": 1,
+   "cost": 1500,
+   "labour": 48,
+   "text": "Something under the courtyard hums when certain people walk over it."
+  },
+  {
+   "id": "lost_forge",
+   "name": "Lost Guild Forge",
+   "terrace": 2,
+   "cost": 2500,
+   "labour": 72,
+   "text": "There is a chimney under the Middle Terrace, and it is older than the terrace."
+  },
+  {
+   "id": "stasis_crypt",
+   "name": "Stasis Crypt",
+   "terrace": 1,
+   "cost": 4000,
+   "labour": 110,
+   "text": "Two doors, frosted from the inside."
+  }
+ ],
+ "altar_rest_hours": 48,
+ "altar_chance": 0.4,
+ "altar_step": 0.2,
+ "plate_stones": 1,
+ "pod_stones": 2,
+ "pods": 2,
+ "legend_chance": 0.12,
+ "blueprints": {
+  "sword": {
+   "name": "Oathkeeper",
+   "effects": {
+    "damage_taken": -0.08
+   },
+   "text": "Takes 8% less damage."
+  },
+  "spear": {
+   "name": "Long Verdict",
+   "effects": {
+    "armor_pierce": 0.15
+   },
+   "text": "Ignores 15% of armor."
+  },
+  "axe": {
+   "name": "Woodsman's Answer",
+   "effects": {
+    "power": 0.08
+   },
+   "text": "8% more power."
+  },
+  "bow": {
+   "name": "Quiet Bow",
+   "effects": {
+    "crit": 0.08
+   },
+   "text": "8% more critical hits."
+  },
+  "staff": {
+   "name": "Lantern Staff",
+   "effects": {
+    "burst_radius": 0.4
+   },
+   "text": "Fire bursts wider."
+  }
+ }
+}

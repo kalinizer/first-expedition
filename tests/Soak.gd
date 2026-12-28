@@ -76,6 +76,8 @@ func _play(seed_value: int, diff: String, mode: Array, t: Dictionary) -> void:
 			broke_at = s.clock.day()
 		bot.manage()
 		s.wait_until_dawn()
+		if not s.decision.is_empty():
+			bot.manage()
 		for h: Object in s.heroes.duplicate():
 			var g: float = load("res://core/citadel/PromotionEngine.gd").grit(h)
 			if g >= 0.55 and s.start_promotion(h.hero_id)["ok"]:

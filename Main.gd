@@ -30,6 +30,9 @@ func _ready() -> void:
 	get_window().size_changed.connect(_fit_window)
 	_fit_window()
 	Sound.setup(self)
+	var ears: Soundscape = Soundscape.new()
+	ears.main = self
+	add_child(ears)
 	camera = MasterCamera.new()
 	add_child(camera)
 	camera.make_current()
@@ -190,6 +193,8 @@ func open_screen(which: String) -> void:
 			p.finished.connect(func() -> void: crowd.settle())
 		"synthesis":
 			_push(SynthesisOverlay.new())
+		"settings":
+			_push(SettingsOverlay.new())
 		"decision":
 			if not GameState.session.decision.is_empty():
 				_push(DecisionOverlay.new())
@@ -273,6 +278,8 @@ func _enter_tower() -> void:
 	combat_hud = CombatHUD.new()
 	root_control.add_child(combat_hud)
 	combat_hud.open(GameState.session.raid, arena)
+	swipe.keep_clear = combat_hud.covered
+	combat_hud.settings_requested.connect(func() -> void: root_control.add_child(SettingsOverlay.new()))
 	_ending = -1.0
 
 
@@ -288,6 +295,9 @@ func _leave_tower() -> void:
 
 
 func _show_debrief() -> void:
+	if GameState.session.report.get("mock", false):
+		_show_mock_result()
+		return
 	var d: DebriefOverlay = DebriefOverlay.make(GameState.session.report)
 	_push(d)
 	d.done.connect(func() -> void:
@@ -299,8 +309,16 @@ func _show_debrief() -> void:
 			hud.say(hud._advice()))
 
 
+func _show_mock_result() -> void:
+	var m: MockResultOverlay = MockResultOverlay.make(GameState.session.report)
+	_push(m)
+	m.done.connect(func() -> void: screen = null)
+	m.again.connect(func() -> void:
+		screen = null
+		open_screen.call_deferred("expedition"))
+
+
 func _process(delta: float) -> void:
-	Sound.heartbeat((arena != null and arena.sim.ctl.slowmo) or (screen is PromotionOverlay and (screen as PromotionOverlay)._watching))
 	if arena != null:
 		if arena.sim.outcome != "":
 			_ending = _ending + delta if _ending >= 0.0 else 0.0
@@ -326,6 +344,10 @@ func _in_base() -> bool:
 func _on_tap(at: Vector2) -> void:
 	if arena != null:
 		var p: Vector3 = camera.ground_point(at)
+		if not combat_hud.placing.is_empty():
+			combat_hud.place(Vector2(p.x, p.z))
+			swipe.placing = {}
+			return
 		var r: Dictionary = GameState.rally_flare(Vector2(p.x, p.z))
 		combat_hud._arm(false)
 		if not r["ok"]:
@@ -379,6 +401,11 @@ func _on_swipe(from: Vector2, at: Vector2) -> void:
 func _begin_arrow(at: Vector2) -> void:
 	if arena.sim.outcome != "" or arena.sim.ctl.evac_called:
 		return
+	if not combat_hud.placing.is_empty():
+		swipe.placing = combat_hud.placing
+		arena.follow = false
+		_on_drag(at)
+		return
 	if GameState.paused:
 		combat_hud.flash_reason("Resume first")
 		return
@@ -395,7 +422,7 @@ func _begin_arrow(at: Vector2) -> void:
 
 func _on_drag(at: Vector2) -> void:
 	if arena != null:
-		if swipe.aiming:
+		if swipe.aiming or not swipe.placing.is_empty():
 			var p: Vector3 = camera.ground_point(at)
 			swipe.to_point = Vector2(p.x, p.z).clamp(Vector2(1, 1), arena.sim.bp.size - Vector2(1, 1))
 	elif _lifted != "":
@@ -404,7 +431,12 @@ func _on_drag(at: Vector2) -> void:
 
 func _on_drop(at: Vector2) -> void:
 	if arena != null:
-		if swipe.aiming:
+		if not swipe.placing.is_empty():
+			_on_drag(at)
+			swipe.placing = {}
+			arena.follow = true
+			combat_hud.place(swipe.to_point)
+		elif swipe.aiming:
 			_on_drag(at)
 			swipe.aiming = false
 			arena.follow = true
@@ -438,6 +470,7 @@ func _on_drop(at: Vector2) -> void:
 
 func _on_cancel() -> void:
 	if arena != null:
+		swipe.placing = {}
 		swipe.aiming = false
 		arena.follow = true
 		arena.sim.ctl.stop_slowmo()

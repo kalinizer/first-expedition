@@ -26,16 +26,26 @@ var reinforce_in: float = 0.0
 var outcome: String = ""                 # "", "clear", "wipe", "evacuated"
 var timeline: Array[Dictionary] = []     # what the debrief is built from
 var events: Array[Dictionary] = []       # this tick's happenings for the view; cleared every tick
+var plan: Dictionary = {}                # what the Master drew before the door opened
+var mock: bool = false                   # a wargame in the Tactical Post, on copies
+var mock_side: String = ""               # "heroes" or "monsters": whom the Master commands in it
+var structures: Array[Dictionary] = []   # {id, kind, pos, hp, max_hp, radius}
+var ground_weapons: Array[Dictionary] = []   # {kind, look, pos}
+var boss_parts: Array[Dictionary] = []   # {id, name, hp, max_hp, broken, effect}
+var bought: Array[String] = []           # Combat Shop items already used in this raid
 var _told: int = 0                       # how many of them the last tick already announced
 
 
 func setup(blueprint: FloorBlueprint, squad: Array[HeroData], leader_id: String, bond_manager: SocialBondManager,
-		diff: String, stream: DeterministicStream, grief_factor: float) -> void:
+		diff: String, stream: DeterministicStream, grief_factor: float, battle_plan: Dictionary = {}, side: String = "") -> void:
 	bp = blueprint
 	difficulty = diff
 	rng = stream
 	bonds = bond_manager
 	grief = grief_factor
+	plan = battle_plan.duplicate(true)
+	mock = side != ""
+	mock_side = side
 	var front: int = 0
 	var back: int = 0
 	var start: Vector2 = bp.spawn_point()
@@ -936,7 +946,9 @@ func to_dict() -> Dictionary:
 		"floor": bp.floor_number, "rng": rng.state, "ctl": ctl.to_dict(), "units": list, "shots": shots.duplicate(true),
 		"telegraphs": telegraphs.duplicate(true), "drops": drops.duplicate(true), "time": time, "ticks": ticks, "next_uid": next_uid,
 		"next_wave": next_wave, "quiet": quiet, "reinforce_in": reinforce_in, "outcome": outcome, "timeline": timeline.duplicate(true),
-		"grief": grief, "patrol": bp.patrol,
+		"grief": grief, "patrol": bp.patrol, "plan": plan.duplicate(true), "mock": mock, "mock_side": mock_side,
+		"structures": structures.duplicate(true), "ground_weapons": ground_weapons.duplicate(true), "boss_parts": boss_parts.duplicate(true),
+		"bought": bought.duplicate(),
 	}
 
 
@@ -955,4 +967,9 @@ static func from_dict(d: Dictionary, blueprint: FloorBlueprint, heroes: Dictiona
 	s.timeline.assign((d["timeline"] as Array).duplicate(true))
 	for k: String in ["time", "ticks", "next_uid", "next_wave", "quiet", "reinforce_in", "outcome", "grief"]:
 		s.set(k, d[k])
+	# Added after 0.1. An older save simply has none of them.
+	for k: String in ["plan", "mock", "mock_side"]:
+		s.set(k, d.get(k, s.get(k)))
+	for k: String in ["structures", "ground_weapons", "boss_parts", "bought"]:
+		(s.get(k) as Array).assign((d.get(k, []) as Array).duplicate(true))
 	return s

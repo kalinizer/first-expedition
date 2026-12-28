@@ -1,0 +1,22 @@
+{
+  "_note": "loyalty is what the gift is worth to someone who loves it. liked gives half, cold gives a tenth. pavilion is the Gifting Pavilion level needed; 0 needs no building.",
+  "tags": ["Scholarly", "Martial", "Glutton", "Pragmatic"],
+  "likes": {"Scholarly": "Pragmatic", "Martial": "Glutton", "Glutton": "Martial", "Pragmatic": "Scholarly"},
+  "taste_lines": {"Scholarly": "Reads anything with writing on it, labels included.", "Martial": "Counts the swords in every room.", "Glutton": "Knows what is for supper before the cook does.", "Pragmatic": "Mends things nobody asked them to mend."},
+  "reveal_trait_at": 60,
+  "devoted_at": 90,
+  "gifts": [
+    {"id": "honey_cakes", "name": "Honey Cakes", "icon": "cakes", "currency": "gold", "cost": 250, "tag": "Glutton", "loyalty": 6, "pavilion": 0, "text": "Still warm. They will be gone before you have finished watching."},
+    {"id": "whetstone", "name": "River Whetstone", "icon": "whetstone", "currency": "gold", "cost": 350, "tag": "Martial", "loyalty": 6, "pavilion": 0, "text": "Fine grained, and older than the sword."},
+    {"id": "ink_and_paper", "name": "Ink and Paper", "icon": "ink", "currency": "gold", "cost": 300, "tag": "Scholarly", "loyalty": 6, "pavilion": 0, "text": "Somewhere to put it all down."},
+    {"id": "good_boots", "name": "Good Boots", "icon": "boots", "currency": "gold", "cost": 400, "tag": "Pragmatic", "loyalty": 7, "pavilion": 0, "text": "No holes. It is a longer list of virtues than it sounds."},
+    {"id": "smoked_ham", "name": "Smoked Ham", "icon": "ham", "currency": "gold", "cost": 1200, "tag": "Glutton", "loyalty": 11, "pavilion": 1, "text": "A whole one."},
+    {"id": "duelling_gloves", "name": "Duelling Gloves", "icon": "gloves", "currency": "gold", "cost": 1400, "tag": "Martial", "loyalty": 11, "pavilion": 1, "text": "Made for a hand that means it."},
+    {"id": "star_chart", "name": "Star Chart", "icon": "chart", "currency": "gold", "cost": 1300, "tag": "Scholarly", "loyalty": 11, "pavilion": 1, "text": "Not their stars. They will notice that first."},
+    {"id": "tool_roll", "name": "Oiled Tool Roll", "icon": "tools", "currency": "gold", "cost": 1200, "tag": "Pragmatic", "loyalty": 11, "pavilion": 1, "text": "Everything in its place, and nothing missing."},
+    {"id": "warhorse_statue", "name": "Warhorse Statue", "icon": "statue", "currency": "gold", "cost": 5000, "tag": "Martial", "loyalty": 20, "pavilion": 2, "text": "Bronze, life size, and impossible to carry upstairs. They carried it upstairs."},
+    {"id": "feast_table", "name": "Table for One", "icon": "feast", "currency": "gems", "cost": 150, "tag": "Glutton", "loyalty": 16, "pavilion": 2, "text": "Nine courses, and nobody asks them to share."},
+    {"id": "sealed_library", "name": "Sealed Library", "icon": "library", "currency": "gems", "cost": 200, "tag": "Scholarly", "loyalty": 18, "pavilion": 2, "text": "Forty books from a world that no longer exists."},
+    {"id": "deed", "name": "Deed to a Room", "icon": "deed", "currency": "gems", "cost": 150, "tag": "Pragmatic", "loyalty": 16, "pavilion": 2, "text": "Their name, a lock, and one key."}
+  ]
+}

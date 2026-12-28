@@ -1,0 +1,54 @@
+{
+ "skies": [
+  "dawn_rose",
+  "pale_gold",
+  "storm_green",
+  "cold_blue",
+  "ash_violet"
+ ],
+ "seals": [
+  "a crown with one point broken",
+  "a tower inside a ring",
+  "two hands around a flame",
+  "a bird without eyes",
+  "a key laid on a book"
+ ],
+ "cultures_note": "The home world borrows a culture from worlds.json for the people sleeping in the crypt.",
+ "quirks": {
+  "counts everything": {
+   "welcome": "I have counted you in. Please do not make me count you out.",
+   "low_food": "Nine meals left. I said nine. Now eight.",
+   "death": "One fewer. I have checked twice.",
+   "win": "Floor cleared. That is one of a hundred.",
+   "idle": "There are 412 stones in that wall. I had time."
+  },
+  "apologises for you": {
+   "welcome": "Welcome. I am so sorry.",
+   "low_food": "I told them supper would be late. I did not say how late.",
+   "death": "I will tell the others. You need not come down.",
+   "win": "Well done. I had already written the letters.",
+   "idle": "They asked what you are doing. I said you were thinking."
+  },
+  "quotes the manual": {
+   "welcome": "Welcome, Master. Section one: do not press anything twice.",
+   "low_food": "Section nine: hungry heroes are listed under breakages.",
+   "death": "Section four covers this. It is a short section.",
+   "win": "Section two: some celebration is permitted.",
+   "idle": "There is a section on waiting. It is mostly blank."
+  },
+  "keeps the gossip": {
+   "welcome": "You will hear things here. Mostly from me.",
+   "low_food": "The cook has been crying over the onions. There are no onions.",
+   "death": "Nobody is talking. That is how you can tell.",
+   "win": "They are already telling it wrong. It has a dragon in it now.",
+   "idle": "Two of them are not speaking. I know why. Ask me."
+  },
+  "hopes too much": {
+   "welcome": "I have a good feeling about this one.",
+   "low_food": "Something will turn up! It usually does. It sometimes does.",
+   "death": "They were getting so good.",
+   "win": "See? See!",
+   "idle": "Tomorrow will be a big day. I can tell."
+  }
+ }
+}
