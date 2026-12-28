@@ -134,7 +134,8 @@ def bake(name, pool):
     for i, u in enumerate(unique):
         x, y = where[i]
         img[y:y + u.shape[0], x:x + u.shape[1]] = u
-    Image.fromarray(img).save(OUT / (name + ".png"), optimize=True)
+    # Written beside the old one and swapped in whole, so a run that is stopped halfway leaves the old art intact
+    Image.fromarray(img).save(OUT / (name + ".tmp"), format="PNG", optimize=True)
     rects = [[*where[i], unique[i].shape[1], unique[i].shape[0], x0, y0] for i, x0, y0 in frames]
     states, s0 = {}, 0
     for st, n in rig.STATES:
@@ -143,6 +144,7 @@ def bake(name, pool):
     meta = {"cell": cell, "foot": foot, "ppm": ppm, "atlas": [width, height], "frames_per_view": rig.FPV, "states": states,
             "variants": {k: i for i, k in enumerate(parts)}, "rects": [n for r in rects for n in r]}
     (OUT / (name + ".json")).write_text(json.dumps(meta, separators=(",", ":")))
+    (OUT / (name + ".tmp")).replace(OUT / (name + ".png"))
     print(name, img.shape, len(parts), "parts,", len(frames), "frames,", len(unique), "different, %.1f MB in memory" % (img.size / 1e6))
 
 
