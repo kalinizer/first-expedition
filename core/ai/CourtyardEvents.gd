@@ -10,6 +10,8 @@ const REST: Dictionary = {"mutiny": 3, "desertion": 2, "brawl": 2, "bullying": 5
 	"buyout": 12, "spare_people": 14, "pupil_match": 10, "war_table": 11, "trainee_letter": 3, "trainee_silence": 3, "rivals_race": 8, "homeland_supper": 10}
 const REST_PERSON: int = 7
 const URGENT: Array[String] = ["mutiny", "desertion", "brawl"]
+## Told before any ordinary event, because the Master can still do something about it.
+const WARNING: String = "fairy_alert"
 
 
 ## {} or {id, subject, friend, values}. Reads the session, changes nothing.
@@ -31,6 +33,10 @@ static func roll(s: GameSession, day: int) -> Dictionary:
 		return {}
 	# Trouble does not wait its turn
 	var urgent: bool = URGENT.has(fits[0]["id"])
+	if not urgent:
+		for e: Dictionary in fits:
+			if e["id"] == WARNING:
+				return e
 	if not rng.chance(0.75 if urgent else CHANCE):
 		return {}
 	return fits[0] if urgent else rng.pick(fits)

@@ -24,6 +24,14 @@ func run() -> void:
 	finished = true
 
 
+func _painted(img: Image, r: Rect2i) -> bool:
+	for y: int in range(r.position.y, r.end.y):
+		for x: int in range(r.position.x, r.end.x):
+			if img.get_pixel(x, y).r8 > 0:
+				return true
+	return false
+
+
 func _sheets() -> void:
 	for name: String in ["sprites", "boss"]:
 		var meta: Dictionary = ModularSpriteAssembler.sheet_meta(name)
@@ -42,7 +50,10 @@ func _sheets() -> void:
 				var cell: Rect2i = Rect2i(0, 0, int(meta["cell"]), int(meta["cell"]))
 				full = full and page.encloses(r) and cell.encloses(Rect2i(where["at"], r.size))
 				# A one byte sheet has no alpha. Hair that hangs behind the shoulders has nothing to draw from the back.
-				full = full and (img.get_region(r).get_used_rect().size == r.size if not meta.has("ppm") else r.size.x > 4 or v.begins_with("hair_"))
+				full = full and (img.get_region(r).get_used_rect().size == r.size if not meta.has("ppm") else r.size.x > 4 or v.begins_with("hair_") or v.begins_with("mark_"))
+				# A scar is two pixels wide, so marks are checked by what is painted. From behind, or face down, there is nothing to see.
+				if v.begins_with("mark_") and f < per_view and not (f >= int(meta["states"]["death"][0]) and f < int(meta["states"]["death"][0]) + int(meta["states"]["death"][1])):
+					full = full and _painted(img, r)
 		for p: int in 4000:
 			var c: Color = img.get_pixel((p * 7919) % img.get_width(), (p * 104729) % img.get_height())
 			indexed = indexed and (c.r8 <= 48 if meta.has("ppm") else c.a8 == 0 or (c.a8 == 255 and c.r8 % 16 == 8))
