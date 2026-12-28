@@ -21,6 +21,9 @@ const GREEN: Color = Color("34d399")
 const RED: Color = Color("f43f5e")
 const VIOLET: Color = Color("a78bfa")
 const TOUCH: float = 48.0
+## The only text sizes there are: a note, reading text, a name in a list, a name on a card, a page title, a headline,
+## and a figure meant to be seen from across the room. Gaps between things are 4, 8, 12 or 16.
+const TYPE: Array[int] = [13, 15, 17, 20, 24, 30, 40]
 
 ## Off in the test suite, where a layout is measured at rest, and for people who asked for less motion.
 static var motion: bool = true

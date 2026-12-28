@@ -254,6 +254,8 @@ func _beam(at: Vector2, wide: float, c: Color) -> void:
 
 ## Light lying on the stone: bright in the middle, gone at the rim.
 func _pool(at: Vector2, r: float, c: Color) -> void:
+	if r < 1.0:
+		return
 	var none: Color = Color(c, 0.0)
 	for i: int in 24:
 		var a: Vector2 = Vector2(cos(i * TAU / 24.0) * r, sin(i * TAU / 24.0) * r * 0.62)

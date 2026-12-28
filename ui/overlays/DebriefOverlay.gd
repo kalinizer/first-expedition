@@ -122,24 +122,24 @@ func _survivor(r: Dictionary) -> Control:
 
 ## The card both kinds of fight end with: picture, name, and the damage counted up.
 static func tally(h: HeroData, r: Dictionary, below: Control, dark: bool = false) -> Control:
-	var hit: Label = UiKit.label("0", 26, UiKit.TEXT if not dark else UiKit.FAINT, "mono")
+	var hit: Label = UiKit.label("0", 24, UiKit.TEXT if not dark else UiKit.FAINT, "mono")
 	hit.ready.connect(func() -> void: UiKit.count(hit, 0.0, float(r["damage"]), func(v: float) -> String: return str(roundi(v)), 0.7, 0.5))
 	var kills: String = "1 kill" if int(r["kills"]) == 1 else "%d kills" % int(r["kills"])
-	var words: VBoxContainer = UiKit.col([UiKit.fit(r["name"], 18, UiKit.TEXT, "title"), UiKit.row([hit, UiKit.fit("dmg", 13, UiKit.FAINT)], 4), UiKit.fit(kills, 14, UiKit.SOFT)], -6)
+	var words: VBoxContainer = UiKit.col([UiKit.fit(r["name"], 17, UiKit.TEXT, "title"), UiKit.row([hit, UiKit.fit("dmg", 13, UiKit.FAINT)], 4), UiKit.fit(kills, 13, UiKit.SOFT)], -6)
 	var plate: Control = HeroPlate.of(h.visual, h.star_rank, h, Vector2(64, 96), words, dark) if h != null else words
 	plate.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	return UiKit.col([plate, below], 5)
 
 
 func _lost(d: Dictionary) -> Control:
-	var words: VBoxContainer = UiKit.col([UiKit.fit(d["name"], 18, UiKit.FAINT, "title"), UiKit.fit("Dead", 24, UiKit.RED, "title")], -5)
+	var words: VBoxContainer = UiKit.col([UiKit.fit(d["name"], 17, UiKit.FAINT, "title"), UiKit.fit("Dead", 24, UiKit.RED, "title")], -5)
 	var plate: HeroPlate = HeroPlate.of(d["visual"], int(d.get("star", 1)), null, Vector2(64, 96), words, true)
 	plate.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	return UiKit.col([plate, _line("skull", str(d["killer"]), UiKit.RED)], 5)
 
 
 static func _line(sign: String, text: String, color: Color) -> Control:
-	return UiKit.row([UiKit.glyph(sign, 14, color), UiKit.fit(text, 14, color)], 5)
+	return UiKit.row([UiKit.glyph(sign, 14, color), UiKit.fit(text, 13, color)], 5)
 
 
 func _haul() -> Control:
@@ -154,13 +154,13 @@ func _haul() -> Control:
 		c.add_child(_gain(UiKit.glyph("rank", 18, UiKit.GOLD), "Renown", int(report["renown"])))
 		for r: Dictionary in GameState.session.rankings():
 			if r["you"]:
-				c.add_child(UiKit.label("Rank %d of all Masters" % int(r["rank"]), 14, UiKit.FAINT))
+				c.add_child(UiKit.label("Rank %d of all Masters" % int(r["rank"]), 13, UiKit.FAINT))
 	if g.is_empty() and report["relics"].is_empty():
 		c.add_child(UiKit.para("Nothing.", 15, UiKit.FAINT))
 	return c
 
 
 static func _gain(picture: Control, name_of: String, n: int) -> Control:
-	var l: Label = UiKit.label("", 19, UiKit.TEXT, "mono")
+	var l: Label = UiKit.label("", 20, UiKit.TEXT, "mono")
 	l.ready.connect(func() -> void: UiKit.count(l, 0.0, float(n), func(v: float) -> String: return "+" + UiKit.commas(roundi(v)), 0.7, 0.6))
 	return UiKit.row([picture, UiKit.label(name_of, 15, UiKit.SOFT), UiKit.spacer(), l], 8)

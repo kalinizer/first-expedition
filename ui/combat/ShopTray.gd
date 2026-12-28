@@ -16,8 +16,8 @@ var _grid: GridContainer
 func _ready() -> void:
 	theme = UiKit.theme()
 	add_theme_stylebox_override("panel", UiKit.box(Color(UiKit.SLATE, 0.96), UiKit.CYAN, 0, 12.0))
-	_line = UiKit.fit("", 16, UiKit.TEXT)
-	_gems = UiKit.label("", 19, UiKit.TEXT, "mono")
+	_line = UiKit.fit("", 15, UiKit.TEXT)
+	_gems = UiKit.label("", 20, UiKit.TEXT, "mono")
 	_grid = GridContainer.new()
 	_grid.columns = 4
 	_grid.add_theme_constant_override("h_separation", 6)
@@ -68,9 +68,9 @@ func _cell(item: Dictionary, why: String, chosen: bool) -> Button:
 		second.add_child(UiKit.icon("gem", 12))
 		second.move_child(second.get_child(1), 0)
 	if chosen and why == "":
-		second.add_child(UiKit.label("tap again", 14, UiKit.CYAN))
+		second.add_child(UiKit.label("tap again", 13, UiKit.CYAN))
 	var known: Dictionary = {"potion": "flare", "weapon": "hammer", "wood": "tower"}
-	UiKit.face_line(b, UiKit.icon(safe_icon(str(item["icon"]), known.get(item["icon"], "star")), 30), UiKit.col([UiKit.fit(name_text, 16, UiKit.TEXT if why == "" else UiKit.FAINT, "strong"), second], 0))
+	UiKit.face_line(b, UiKit.icon(safe_icon(str(item["icon"]), known.get(item["icon"], "star")), 30), UiKit.col([UiKit.fit(name_text, 15, UiKit.TEXT if why == "" else UiKit.FAINT, "strong"), second], 0))
 	(b.get_child(0).get_child(0) as Control).size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	return b
 

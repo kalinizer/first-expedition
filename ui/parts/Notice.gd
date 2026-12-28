@@ -16,7 +16,7 @@ static func tell(parent: Node, text: String, color: Color = UiKit.SOFT) -> Notic
 
 
 func _ready() -> void:
-	var words: Label = UiKit.label(_text, 22, UiKit.TEXT, "title")
+	var words: Label = UiKit.label(_text, 24, UiKit.TEXT, "title")
 	words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	words.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

@@ -96,7 +96,7 @@ func _refresh() -> void:
 func _about_floor(s: GameSession) -> Control:
 	var bp: FloorBlueprint = TowerGenerator.blueprint(s.root, _floor, s.difficulty)
 	var c: VBoxContainer = UiKit.col([], 8)
-	var name_of: Label = UiKit.para(bp.floor_name, 28, UiKit.TEXT)
+	var name_of: Label = UiKit.para(bp.floor_name, 30, UiKit.TEXT)
 	name_of.add_theme_font_override("font", UiKit.font("title"))
 	name_of.add_theme_constant_override("line_spacing", -6)
 	c.add_child(UiKit.col([UiKit.fit(bp.biome_type, 15, UiKit.CYAN, "strong"), name_of,
@@ -127,7 +127,7 @@ func _about_floor(s: GameSession) -> Control:
 static func _note(sign: String, text: String, color: Color) -> Control:
 	var g: TextureRect = UiKit.glyph(sign, 18, color)
 	g.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	return UiKit.row([g, UiKit.para(text, 14, color)], 8)
+	return UiKit.row([g, UiKit.para(text, 13, color)], 8)
 
 
 ## Right: five places, everybody else below them, and the door.
@@ -162,7 +162,7 @@ func _people(s: GameSession, objections: Dictionary) -> Control:
 		tone = UiKit.CYAN
 	elif words == "":
 		words = "The crown leads. Tap a face to leave them at home."
-	var said: Label = UiKit.para(words, 14, tone)
+	var said: Label = UiKit.para(words, 13, tone)
 	said.max_lines_visible = 2
 	said.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	said.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -192,7 +192,7 @@ func _warning(h: HeroData) -> String:
 func _place(h: HeroData, objections: Dictionary) -> Control:
 	var leads: bool = _leader == h.hero_id
 	var trouble: String = "Will not go" if objections.has(h.hero_id) else _warning(h)
-	var words: VBoxContainer = UiKit.col([UiKit.stars(h.star_rank, 13), UiKit.fit(h.given_name(), 19, UiKit.TEXT, "title"),
+	var words: VBoxContainer = UiKit.col([UiKit.stars(h.star_rank, 13), UiKit.fit(h.given_name(), 20, UiKit.TEXT, "title"),
 		UiKit.fit(trouble if trouble != "" else "Lv %d, %s" % [h.level, SkillFusionGraph.skill_name(h.main_skill()).trim_prefix("Basic ")], 13, UiKit.RED if trouble != "" else UiKit.SOFT)], -4)
 	var plate: HeroPlate = HeroPlate.make(h, Vector2(70, 110), words)
 	if trouble != "":
@@ -232,7 +232,7 @@ static func _empty_place() -> Control:
 func _waiting(h: HeroData) -> Control:
 	var enemy: HeroData = _enemy_in_squad(h)
 	var state: String = "Will not stand beside %s" % enemy.given_name() if enemy != null else _warning(h)
-	var words: VBoxContainer = UiKit.col([UiKit.row([UiKit.fit(h.given_name(), 16, UiKit.TEXT, "strong"), UiKit.stars(h.star_rank, 11)], 5),
+	var words: VBoxContainer = UiKit.col([UiKit.row([UiKit.fit(h.given_name(), 15, UiKit.TEXT, "strong"), UiKit.stars(h.star_rank, 11)], 5),
 		UiKit.fit(state if state != "" else "Lv %d, %s" % [h.level, Psyche.mood(h).to_lower()], 13, UiKit.RED if state != "" else UiKit.FAINT)], -3)
 	var line: HBoxContainer = PersonRow.line(h, words)
 	var b: Button = UiKit.button("", "", func() -> void:
@@ -288,7 +288,7 @@ func _floor_picker() -> Control:
 		return pick
 	for step: Array in [["1", 1 - _floor], ["Down", -1], ["", 0], ["Up", 1], [str(s.highest_open_floor()), s.highest_open_floor() - _floor]]:
 		if step[1] == 0 and step[0] == "":
-			var l: Label = UiKit.label("Floor %d" % _floor, 18, UiKit.GOLD, "title")
+			var l: Label = UiKit.label("Floor %d" % _floor, 17, UiKit.GOLD, "title")
 			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			pick.add_child(UiKit.grow(l, 1.4))
 			continue

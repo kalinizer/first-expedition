@@ -21,3 +21,6 @@
 - Rankings pay Gems every seventh day (12 a place, 300 for the first). Without dispatch contracts nothing else gives Gems after Floor 3.
 - Renown also comes from stars, buildings and opened ruins, and rivals grow at two thirds of the first pace, because the Tower stops at three floors for now.
 - "Everyone came back" is asked at most every second day. The document has a decision after every raid.
+- **The base is round walled wards on a floating rock**, not three straight terraces, because the owner chose that reference. The three terraces, their rooms and rules are unchanged; two further wards stand in ruins and open nothing.
+- **Character cards and irreversible notices have metal frames.** The document asks for a slate client rather than ornate fantasy. Everything pressed all day stays plain slate (docs/art/UI_SYSTEM.md).
+- The Flare button drops the flare at once, on whoever is panicking, else in the middle of the squad. A tap on the ground still places it, as the document says.

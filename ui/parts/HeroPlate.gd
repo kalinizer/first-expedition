@@ -125,7 +125,7 @@ func _stand() -> void:
 	if _tall():
 		_floor = size.y - maxf(under + 7.0, size.y * 0.05)
 		var figure: Vector2 = Portrait.WHOLE.size
-		var k: float = _snap(minf((_floor - size.y * 0.04) / 129.0, size.x / 42.0))
+		var k: float = _snap(minf((_floor - maxf(12.0, size.y * 0.07)) / 129.0, size.x / 42.0))
 		box = figure * k
 		at = Vector2(size.x * lean - box.x * 0.5, _floor - box.y * FEET)
 	else:

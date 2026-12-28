@@ -39,8 +39,8 @@ func _ready() -> void:
 	_edge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_edge.draw.connect(_draw_edge)
 	add_child(_edge)
-	_title = UiKit.label("", 19, UiKit.TEXT, "title")
-	_clock = UiKit.label("", 28, UiKit.TEXT, "mono")
+	_title = UiKit.label("", 20, UiKit.TEXT, "title")
+	_clock = UiKit.label("", 30, UiKit.TEXT, "mono")
 	for l: Label in [_title, _clock]:
 		l.add_theme_constant_override("outline_size", 5)
 		l.add_theme_color_override("font_outline_color", Color(UiKit.SLATE, 0.85))
@@ -278,9 +278,9 @@ func _toggle_pause() -> void:
 
 func _build_pause_card() -> Control:
 	var words: String = "No orders while time stands still.\n\nOn each card: the large bar is health, the thin blue one is breath, violet is fear, and the five marks are what is left of the weapon.\n\nAn arrow costs 25 Command, a flare 40, evacuation 80."
-	var text: Label = UiKit.para(words, 14)
+	var text: Label = UiKit.para(words, 13)
 	text.custom_minimum_size.x = 280
-	var card: PanelContainer = UiKit.card(UiKit.col([UiKit.label("Paused", 34, UiKit.TEXT, "title"), text,
+	var card: PanelContainer = UiKit.card(UiKit.col([UiKit.label("Paused", 30, UiKit.TEXT, "title"), text,
 		UiKit.row([UiKit.grow(UiKit.button("Settings and help", "", func() -> void: settings_requested.emit())), UiKit.grow(UiKit.button("Resume", "main", _toggle_pause, "play"))], 8)], 10), Color(UiKit.SLATE, 0.96), UiKit.LINE, 18.0)
 	card.set_anchors_preset(Control.PRESET_CENTER)
 	card.grow_horizontal = Control.GROW_DIRECTION_BOTH

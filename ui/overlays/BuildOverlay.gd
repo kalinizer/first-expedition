@@ -102,11 +102,14 @@ func _restore(at: ScrollContainer) -> void:
 func _building_row(s: GameSession, id: String, row: Dictionary) -> Button:
 	var cost: int = s.citadel.upgrade_cost(id)
 	var up: bool = s.citadel.built(id)
-	var line: HBoxContainer = UiKit.row([UiKit.glyph(SIGNS[id], 22, UiKit.CYAN if picked == id else UiKit.SOFT if up else UiKit.FAINT), UiKit.fit(row["name"], 17, UiKit.TEXT if up else UiKit.FAINT, "strong")], 10)
-	if up and int(row["max_level"]) > 1:
-		line.add_child(UiKit.label(str(s.citadel.level(id)), 17, UiKit.CYAN if picked == id else UiKit.SOFT, "mono"))
-	elif not up:
-		line.add_child(UiKit.cost("gold", UiKit.commas(cost), s.citadel.gold >= cost))
+	var under: Control = UiKit.label("Always open", 13, UiKit.FAINT)
+	if not up:
+		under = UiKit.cost("gold", UiKit.commas(cost), s.citadel.gold >= cost)
+	elif int(row["max_level"]) > 1:
+		under = UiKit.label("Level %d" % s.citadel.level(id), 13, UiKit.CYAN if picked == id else UiKit.SOFT)
+	var words: VBoxContainer = UiKit.col([UiKit.fit(row["name"], 17, UiKit.TEXT if up else UiKit.SOFT, "strong"), under], -2)
+	words.alignment = BoxContainer.ALIGNMENT_CENTER
+	var line: HBoxContainer = UiKit.row([UiKit.glyph(SIGNS[id], 22, UiKit.CYAN if picked == id else UiKit.SOFT if up else UiKit.FAINT), UiKit.grow(words)], 10)
 	return UiKit.line_button(line, picked == id, func() -> void:
 		picked = id
 		_hiring = false
