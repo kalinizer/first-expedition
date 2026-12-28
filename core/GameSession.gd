@@ -1449,8 +1449,9 @@ func finish_expedition() -> Dictionary:
 		if hurt != "":
 			r["injured"][h.hero_id] = hurt
 			if h.wound_grade(hurt) >= Wounds.SERIOUS and u.worst_by != "":
-				h.remember({"kind": "wounded", "day": clock.day(), "floor": floor_num, "foe": u.worst_by, "foe_name": u.worst_name,
-					"boss": raid.units.any(func(m: CombatUnit) -> bool: return m.boss and m.kind == u.worst_by)})
+				var boss: bool = raid.units.any(func(m: CombatUnit) -> bool: return m.boss and m.kind == u.worst_by)
+				h.remember({"kind": "wounded", "day": clock.day(), "floor": floor_num, "foe": u.worst_by, "boss": boss,
+					"foe_name": "the " + u.worst_name if boss else Tables.a_or_an(u.worst_name)})
 		rows.append({"id": h.hero_id, "name": h.given_name(), "xp": xp, "levels": ups, "kills": h.kills - int(raid_start[h.hero_id]["kills"]),
 			"stress_from": raid_start[h.hero_id]["stress"], "stress_to": h.stress, "injury": hurt, "damage": roundi(u.damage_dealt),
 			"grade": h.wound_grade(hurt) if hurt != "" else 0, "worse": strain["worse"], "mark": strain["mark"]})
@@ -2020,6 +2021,7 @@ func _do_hour(h: HeroData, veteran: bool, rested: bool, rng: DeterministicStream
 			var foe: HeroData = hero(bonds.feuds_of(h.hero_id)[0])
 			if foe != null and not (raid != null and raid_squad.has(foe.hero_id)):
 				h.feats["squared_day"] = clock.day()
+				foe.feats["squared_day"] = clock.day()
 				h.add_stress(3.0)
 				say("%s and %s stood nose to nose in the yard until somebody walked between them." % [h.given_name(), foe.given_name()], "feud")
 		"Brood":

@@ -6,7 +6,7 @@
     "saved":      {"weight": 9, "line": "Saved by {who} on Floor {floor}", "why": "Saved by {who}: calmer beside them, and quick to step in for them", "calm_beside": 8},
     "saw_die":    {"weight": 8, "line": "Watched {who} die on Floor {floor}", "why": "Watched {who} die on Floor {floor}: {effects} there until they win there", "fear": 5},
     "left":       {"weight": 8, "line": "Left {who} behind on Floor {floor}", "why": "Left {who} behind: {effects}", "obey": -6},
-    "wounded":    {"weight": 7, "line": "Badly wounded on Floor {floor} by {foe_name}", "why": "{foe_name} hurt them badly: more afraid facing it until they beat it", "dread": 5, "boss_dread": 13, "boss_weight": 9},
+    "wounded":    {"weight": 7, "line": "Badly wounded on Floor {floor} by {foe_name}", "why": "Hurt badly by {foe_name}: more afraid facing it until they beat it", "dread": 5, "boss_dread": 13, "boss_weight": 9},
     "promoted":   {"weight": 6, "line": "Promoted to {star} stars", "why": "Promoted: {effects}", "obey": 4},
     "funeral":    {"weight": 5, "line": "Stood at {who}'s funeral", "grief": 0.75},
     "first_kill": {"weight": 4, "line": "First kill, on Floor {floor}", "why": "Has killed before: {effects}", "fear": -3},
