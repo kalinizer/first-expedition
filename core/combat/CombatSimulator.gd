@@ -20,6 +20,15 @@ const SCAVENGE_REACH: float = 8.0
 ## Each second inside: share of full health lost, and durability lost.
 const HAZARDS: Dictionary = {"acid": {"hurt": 0.02, "wear": 3.0}, "magma": {"hurt": 0.05, "wear": 4.0},
 	"poison": {"hurt": 0.03, "wear": 0.0}, "frost": {"hurt": 0.015, "wear": 0.5}}
+## What a formation is good for, besides where people stand. Loose has no bonus while things go well: it is what
+## saves people when the boss swings.
+const FORMATIONS: Dictionary = {
+	"loose": {"sidestep": 0.10, "text": "Loose: room to move. More people step out of a big swing by themselves."},
+	"line":  {"taken": 0.88, "text": "Line: 12% less damage for anyone with a friend close by."},
+	"wedge": {"rush": 1.25, "text": "Wedge: 25% more damage in the first seconds of every wave."},
+	"column": {"shots": 0.70, "march": 1.2, "text": "Column: narrow and quick. Arrows and fire do 30% less to it."}}
+const RUSH_TIME: float = 7.0
+const SHOULDER: float = 2.8              # how close a friend has to be for the line to hold
 const SLOT_THINK: float = 0.5
 const EDGE_SPEED: float = 0.9            # metres a second that people edge apart
 const EDGE_WALKING: float = 1.7          # more while walking, so that nobody marches behind somebody else
@@ -51,6 +60,7 @@ var structures: Array[Dictionary] = []   # {id, kind, pos, hp, max_hp, radius}
 var ground_weapons: Array[Dictionary] = []   # {kind, look, pos}
 var boss_parts: Array[Dictionary] = []   # {id, name, hp, max_hp, broken, effect}
 var bought: Array[String] = []           # Combat Shop items already used in this raid
+var rush: float = 0.0                    # seconds left of a wedge's first charge
 var _told: int = 0                       # how many of them the last tick already announced
 
 
@@ -80,9 +90,12 @@ func setup(blueprint: FloorBlueprint, squad: Array[HeroData], leader_id: String,
 	for u: CombatUnit in fighters:
 		u.pos = (bp.spawn_point() + _formation_place(u)).clamp(Vector2(0.8, 0.8), bp.size - Vector2(0.8, 0.8))
 		u.last_pos = u.pos
-	for at: Vector2 in plan.get("barricades", []):
-		_build("barricade", at, float(shop_rows()["field_barricade"]["hp"]))
 	_spawn_due_waves()
+
+
+## One number from the formation in use, or the value that changes nothing. Practice monsters have no formation.
+func _shape(key: String, none: float = 1.0) -> float:
+	return float((FORMATIONS[plan.get("formation", "loose")] as Dictionary).get(key, none)) if not plan.is_empty() else none
 
 
 ## Where somebody stands in the squad, relative to its middle. +x is towards the enemy.
@@ -98,9 +111,11 @@ func _formation_place(u: CombatUnit) -> Vector2:
 				seat = i
 			i += 1
 	match str(plan.get("formation", "loose")):
-		"line":        # everyone abreast, archers one step back
-			var row: int = seat * 2 + (0 if melee else 1)
-			return Vector2(1.6 if melee else -0.4, [0.0, 1.5, -1.5, 3.0, -3.0, 4.5, -4.5, 4.5, -4.5, 5.0][mini(row, 9)])
+		"line":        # everyone abreast, fighters in the middle, archers one step back on the ends
+			var row: int = seat
+			for o: CombatUnit in units:
+				row += int(not melee and o.team == 0 and o.style == "melee")
+			return Vector2(1.6 if melee else 0.2, [0.0, 1.6, -1.6, 3.2, -3.2][mini(row, 4)])
 		"wedge":       # the first fighter at the tip
 			return Vector2([2.6, 1.3, 1.3, 0.0, 0.0][seat], [0.0, 1.5, -1.5, 3.0, -3.0][seat]) if melee else Vector2(-1.2, [0.0, 1.7, -1.7, 3.4, -3.4][seat])
 		"column":      # narrow, for gaps
@@ -124,6 +139,8 @@ func _refresh(u: CombatUnit) -> void:
 		u.power = (float(w["atk"]) * float(h.weapon["quality"]) + float(h.get(w["stat"]))) * (1.0 + h.skill_level(w["skill"]) * 0.04)
 	else:
 		u.power = (float(w["atk"]) + float(h.get(w["stat"]))) * float(w.get("power", 0.8))
+		if u.scavenged == "":
+			u.power *= 1.0 + h.effect("bare_power")
 	u.power *= 1.0 + h.effect("power")
 	if u.style == "magic" and bought.has("torch_mastery"):
 		u.power *= 1.0 + float(shop_rows()["torch_mastery"]["fire_power"])
@@ -194,22 +211,39 @@ func _leader_calm() -> float:
 
 ## The Self-Aware Anomaly at the head of the squad, while they stand.
 func anomaly_leads() -> bool:
+	if mock_side == "monsters":
+		return false                     # they are on the other side of the table
 	for u: CombatUnit in units:
 		if u.leader and u.active():
 			return u.hero.is_anomaly
 	return false
 
 
+## What an arrow costs now. A better Tactical Post makes every order cheaper, the Anomaly more so.
 func arrow_cost() -> float:
-	return InterferenceController.RELAY_COST if anomaly_leads() else InterferenceController.ARROW_COST
+	return ctl.arrow_price() * (InterferenceController.RELAY_SHARE if anomaly_leads() else 1.0)
+
+
+## "" when an arrow can be sent now, otherwise the reason it cannot. Screens ask this before they slow time.
+func order_problem() -> String:
+	if outcome != "" or ctl.evac_called:
+		return "Too late for that"
+	if ctl.ce >= arrow_cost() or relay_ready():
+		return ""
+	return "Not enough Command Energy"
+
+
+## With no energy left, the Anomaly can still pass one order on, and then needs a while.
+func relay_ready() -> bool:
+	return anomaly_leads() and ctl.relay_cd <= 0.0
 
 
 ## A leader with real tactical insight (above 60) shortens the wait between flares, by up to 30%.
-func _flare_wait() -> float:
+func flare_wait() -> float:
 	for u: CombatUnit in units:
 		if u.leader and u.active():
-			return InterferenceController.FLARE_COOLDOWN * (1.0 - clampf((float(u.hero.artisan_aptitudes.get("tactics", 0)) - 60.0) * 0.0075, 0.0, 0.3))
-	return InterferenceController.FLARE_COOLDOWN
+			return ctl.flare_rest() * (1.0 - clampf((float(u.hero.artisan_aptitudes.get("tactics", 0)) - 60.0) * 0.0075, 0.0, 0.3))
+	return ctl.flare_rest()
 
 
 ## 0 to 100: how bad it looks to walk to that spot.
@@ -229,12 +263,11 @@ func danger_at(p: Vector2) -> float:
 
 ## Returns {ok, reason, obeyed: [uid], refused: {uid: tag}}.
 func issue_tactical_arrow(from: Vector2, to: Vector2) -> Dictionary:
-	if outcome != "" or ctl.evac_called:
-		return {"ok": false, "reason": "Too late for that"}
-	if not ctl.spend(arrow_cost()):
+	if order_problem() != "":
+		return {"ok": false, "reason": order_problem()}
+	var relayed: bool = not ctl.spend(arrow_cost())
+	if relayed:
 		# The Anomaly knows what you were about to say, and says it
-		if not anomaly_leads() or ctl.relay_cd > 0.0:
-			return {"ok": false, "reason": "Not enough Command Energy"}
 		ctl.relay_cd = InterferenceController.RELAY_COOLDOWN
 		ctl.ce = 0.0
 	if mock_side == "monsters":
@@ -249,7 +282,7 @@ func issue_tactical_arrow(from: Vector2, to: Vector2) -> Dictionary:
 		if n != null:
 			called.append(n)
 	var out: Dictionary = {"ok": true, "reason": "", "obeyed": [], "refused": {}}
-	var there: float = maxf(0.0, danger_at(goal) - _leader_calm())
+	var there: float = maxf(0.0, danger_at(goal) - _leader_calm() - (InterferenceController.RELAY_CALM if relayed else 0.0))
 	for u: CombatUnit in called:
 		# Nobody argues about being sent somewhere safer than where they stand
 		var danger: float = there if there > danger_at(u.pos) else there * 0.3
@@ -268,7 +301,8 @@ func issue_tactical_arrow(from: Vector2, to: Vector2) -> Dictionary:
 		else:
 			out["refused"][u.uid] = tag
 			_refuse(u, tag)
-	events.append({"t": "arrow", "from": from, "to": goal, "ok": not (out["obeyed"] as Array).is_empty()})
+	out["relayed"] = relayed
+	events.append({"t": "arrow", "from": from, "to": goal, "ok": not (out["obeyed"] as Array).is_empty(), "relayed": relayed})
 	return out
 
 
@@ -312,7 +346,7 @@ func rally_flare(at: Vector2) -> Dictionary:
 		return {"ok": false, "reason": "Flare ready in %d s" % ceili(ctl.flare_cd)}
 	if not ctl.spend(InterferenceController.FLARE_COST):
 		return {"ok": false, "reason": "Not enough Command Energy"}
-	ctl.flare_cd = _flare_wait()
+	ctl.flare_cd = flare_wait()
 	var freed: int = 0
 	for u: CombatUnit in living(1 if mock_side == "monsters" else 0):
 		if u.pos.distance_to(at) <= InterferenceController.FLARE_RADIUS:
@@ -359,6 +393,8 @@ func apply_shop(item_id: String, at: Vector2) -> Dictionary:
 		return {"ok": false, "reason": "Too late for that"}
 	if bought.has(item_id):
 		return {"ok": false, "reason": "One of each in a raid"}
+	if shop_use(item_id) != "":
+		return {"ok": false, "reason": shop_use(item_id)}
 	var spot: Vector2 = at.clamp(Vector2(1.2, 1.2), bp.size - Vector2(1.2, 1.2))
 	match item_id:
 		"healing_draught":
@@ -374,8 +410,6 @@ func apply_shop(item_id: String, at: Vector2) -> Dictionary:
 				u.hero.add_stress(float(row["stress"]))
 		"spare_weapons":
 			var bare: Array[CombatUnit] = living(0).filter(func(u: CombatUnit) -> bool: return u.hero.weapon_broken())
-			if bare.is_empty():
-				return {"ok": false, "reason": "Nobody's weapon is broken"}
 			for u: CombatUnit in bare:
 				u.hero.equipped_weapon_durability = float(row["durability"])
 				u.scavenged = ""
@@ -390,6 +424,19 @@ func apply_shop(item_id: String, at: Vector2) -> Dictionary:
 	events.append({"t": "shop", "id": item_id, "at": spot})
 	timeline.append({"at": time, "kind": "shop", "what": row["name"]})
 	return {"ok": true, "reason": ""}
+
+
+## "" when an item would do something now, otherwise why it would be wasted. Nobody sells a Master a cure for
+## poison on a floor with none.
+func shop_use(item_id: String) -> String:
+	match item_id:
+		"healing_draught":
+			return "" if living(0).any(func(u: CombatUnit) -> bool: return u.hp < u.max_hp) else "Nobody is hurt"
+		"spare_weapons":
+			return "" if living(0).any(func(u: CombatUnit) -> bool: return u.hero.weapon_broken()) else "Nobody's weapon is broken"
+		"antidote_craft":
+			return "" if bp.hazards.any(func(z: Dictionary) -> bool: return z["kind"] in ["acid", "poison"]) else "Nothing on this floor is poisoned"
+	return ""
 
 
 func _build(kind: String, at: Vector2, hp: float, radius: float = 1.1) -> Dictionary:
@@ -424,6 +471,8 @@ func tick() -> void:
 	time += dt
 	ctl.flare_cd = maxf(0.0, ctl.flare_cd - dt)
 	ctl.relay_cd = maxf(0.0, ctl.relay_cd - dt)
+	if living(0).any(func(u: CombatUnit) -> bool: return u.windup >= 0.0):
+		rush = maxf(0.0, rush - dt)      # counted from the first blow, not from the horn
 	_spawn_due_waves()
 	_reinforce(dt)
 	_tick_telegraphs(dt)
@@ -460,7 +509,7 @@ func _spawn_due_waves() -> void:
 			if lead < float(w["at_x"]):
 				return
 		for s: Dictionary in w["units"]:
-			_spawn(s["kind"], s["at"])
+			_spawn(s["kind"], s["at"]).lurker = w["ambush"]
 		if w["ambush"]:
 			# Whoever has died in this place before knows where they come from
 			var foreseen: bool = anomaly_leads()
@@ -470,6 +519,7 @@ func _spawn_due_waves() -> void:
 				u.hero.add_stress(1.0 if foreseen else 5.0)
 		next_wave += 1
 		quiet = 0.0
+		rush = RUSH_TIME
 
 
 func _spawn(kind: String, at: Vector2) -> CombatUnit:
@@ -554,6 +604,10 @@ func _tick_mind(u: CombatUnit, dt: float, calm: float) -> void:
 	if boss != null and boss.active():
 		menace += 12.0 if boss.pos.distance_to(u.pos) < 6.0 else 6.0
 	menace += float(u.special_cd.get("dread", 0.0)) * 3.4
+	if bought.has("torch_mastery"):
+		menace -= float(shop_rows()["torch_mastery"]["calm"])
+	if u.ratio() < 0.5:
+		menace -= h.effect("low_hp_calm")
 	if u.flare > 0.0:
 		menace -= 28.0
 	for a: CombatUnit in living(0):
@@ -614,6 +668,9 @@ func _think_hero(u: CombatUnit, dt: float) -> void:
 			u.hero.add_stress(8.0)       # obeyed while afraid: the bill comes afterwards
 	var foes: Array[CombatUnit] = living(1)
 	if u.order_left <= 0.0 and _follow_plan(u, foes, dt):
+		return
+	if u.order_left <= 0.0 and _baiting(u, foes):
+		u.set_state("idle")
 		return
 	if u.order_left <= 0.0 and _scavenge(u, dt):
 		return
@@ -693,11 +750,22 @@ func _follow_plan(u: CombatUnit, foes: Array[CombatUnit], dt: float) -> bool:
 				uids.append(a.uid)
 		if gap < 9.0:
 			events.append({"t": "ambush_sprung", "uids": uids})
-			timeline.append({"at": time, "kind": "trap", "name": u.label, "hero": u.hero.hero_id, "count": uids.size()})
+			timeline.append({"at": time, "kind": "ambush_sprung", "name": u.label, "hero": u.hero.hero_id, "count": uids.size()})
 			for m: CombatUnit in foes:
 				if m.pos.distance_to(u.pos) < 4.0 and not m.boss:
 					m.stagger = maxf(m.stagger, 1.0)
 	return true
+
+
+## While friends lie in wait, the rest are the bait: they stand where they are and let the enemy come.
+func _baiting(u: CombatUnit, foes: Array[CombatUnit]) -> bool:
+	var trap: bool = false
+	for a: CombatUnit in living(0):
+		trap = trap or (a != u and a.path_i >= 0 and not plan.is_empty() and bool(_group_of(a).get("ambush", false)))
+	if not trap:
+		return false
+	var near: CombatUnit = _nearest(u.pos, foes)
+	return near == null or near.pos.distance_to(u.pos) > maxf(3.5, u.reach)
 
 
 ## An order or a fright takes them out of whatever they were set to do.
@@ -787,10 +855,10 @@ func _advance(u: CombatUnit, dt: float) -> void:
 	for a: CombatUnit in living(0):
 		if not a.hidden:
 			rear = minf(rear, a.pos.x)
-	if last or u.pos.x > rear + 4.5 or u.pos.distance_to(goal) < 0.6:
+	if last or u.pos.x > rear + (3.0 if _shape("march") > 1.0 else 4.5) or u.pos.distance_to(goal) < 0.6:
 		u.set_state("idle")
 		return
-	_walk(u, goal, dt, 1.0)
+	_walk(u, goal, dt, _shape("march"))
 
 
 func _think_monster(u: CombatUnit, dt: float) -> void:
@@ -810,7 +878,11 @@ func _think_monster(u: CombatUnit, dt: float) -> void:
 		_walk(u, u.order_pos, dt, 1.15)  # the Master is playing their side of the table
 		return
 	if foes.is_empty():
-		u.set_state("idle")
+		# Nobody to be seen. They go and look where the squad came in
+		if u.style == "melee" and u.pos.distance_to(bp.spawn_point()) > 1.5:
+			_walk(u, bp.spawn_point(), dt, 0.8)
+		else:
+			u.set_state("idle")
 		return
 	if u.boss and _boss_special(u, foes):
 		return
@@ -1032,7 +1104,7 @@ func _telegraph(t: Dictionary, foes: Array[CombatUnit]) -> void:
 	for u: CombatUnit in foes:
 		if not _inside(t, u.pos) or u.panic > 0.0:
 			continue
-		var p: float = 0.10 + u.hero.composure * 0.0030 + u.hero.skill_level("combat_instinct") * 0.03 - u.fear * 0.003
+		var p: float = 0.10 + u.hero.composure * 0.0030 + u.hero.skill_level("combat_instinct") * 0.03 - u.fear * 0.003 + _shape("sidestep", 0.0)
 		if not rng.chance(p):
 			continue
 		var out: Vector2
@@ -1093,6 +1165,8 @@ func _land(u: CombatUnit) -> void:
 		if u.pos.distance_to(t.pos) - t.radius > u.reach + 0.7:
 			return
 		_strike(u, t, 1.0)
+		if u.hero != null and u.hero.effect("double_strike") > 0.0 and t.active() and rng.chance(u.hero.effect("double_strike")):
+			_strike(u, t, 0.6)
 		if u.hero != null and u.hero.effect("cleave") > 0.0:
 			for m: CombatUnit in living(1):
 				if m != t and m.pos.distance_to(u.pos) < u.reach + m.radius and u.facing.dot(m.pos - u.pos) > 0.0:
@@ -1164,6 +1238,8 @@ func _strike(u: CombatUnit, t: CombatUnit, factor: float) -> void:
 		dmg *= 1.7
 	if u.ambush > 0.0:
 		dmg *= AMBUSH_POWER
+	if rush > 0.0:
+		dmg *= _shape("rush")
 	if t.flare > 0.0:
 		dmg *= 0.7
 	if t.boss and u.style != "melee":
@@ -1215,7 +1291,14 @@ func _kill_monster(t: CombatUnit, by: CombatUnit) -> void:
 				ground_weapons.pop_front()
 	var bare: bool = by.hero.weapon_broken() and by.scavenged == ""
 	if bare:
-		by.hero.add_feat("bare_kills")
+		_deed(by, "bare_kills")
+	if by.ratio() < 0.35:
+		_deed(by, "edge_kills")
+	if t.lurker and not living(1).any(func(m: CombatUnit) -> bool: return m.lurker):
+		for a: CombatUnit in living(0):
+			if a.cornered:
+				a.cornered = false
+				_deed(a, "ambush_survived")
 	if by.hero.effect("kill_heal") > 0.0:
 		by.hp = minf(by.max_hp, by.hp + by.max_hp * by.hero.effect("kill_heal"))
 	if t.boss:
@@ -1257,11 +1340,17 @@ func _hurt(t: CombatUnit, raw: float, by: CombatUnit, heavy: bool) -> void:
 	dmg *= 1.0 + h.effect("damage_taken") - h.skill_level("pain_tolerance") * 0.015 + (0.12 if h.has_trait("Reckless") else 0.0)
 	if t.flare > 0.0:
 		dmg *= 0.7
+	if by.style != "melee":
+		dmg *= _shape("shots")
+	if _shape("taken") < 1.0 and living(0).any(func(a: CombatUnit) -> bool: return a != t and a.pos.distance_to(t.pos) < SHOULDER):
+		dmg *= _shape("taken")
 	t.hp -= dmg
 	events.append({"t": "hurt", "uid": t.uid, "amount": roundi(dmg)})
 	h.add_stress(dmg / t.max_hp * 15.0)
 	_practise(t, "pain_tolerance", 2)
 	t.lowest = minf(t.lowest, maxf(t.ratio(), 0.0))
+	if t.ratio() < 0.2 and not t.cornered:
+		t.cornered = living(1).any(func(m: CombatUnit) -> bool: return m.lurker)
 	_maybe_awaken(t)
 	if t.hp <= 0.0:
 		_kill_hero(t, by.label)
@@ -1295,11 +1384,14 @@ func _kill_hero(t: CombatUnit, killer: String) -> void:
 	t.hidden = false
 	drops.append({"hero": t.hero.hero_id, "at": t.pos, "taken": false})
 	var partners: Array[String] = bonds.bonded_partners(t.hero.hero_id)
+	var boss: CombatUnit = the_boss()
 	for a: CombatUnit in living(0):
 		a.deaths_seen += 1
+		if partners.has(a.hero.hero_id) and boss != null and boss.active():
+			_deed(a, "bond_fell")
 		var close: bool = partners.has(a.hero.hero_id)
 		a.hero.add_stress((26.0 if close else 9.0) * grief)
-		a.hero.add_sanity((-8.0 if close else -3.0) * grief)
+		a.hero.add_sanity((-8.0 if close else -3.0) * grief * maxf(0.0, 1.0 - a.hero.effect("sanity_ward")))
 
 
 func _wear(u: CombatUnit, amount: float) -> void:
@@ -1308,7 +1400,7 @@ func _wear(u: CombatUnit, amount: float) -> void:
 		return
 	h.equipped_weapon_durability = maxf(0.0, h.equipped_weapon_durability - amount)
 	if h.weapon_broken():
-		h.add_stress(12.0)
+		h.add_stress(12.0 if h.effect("bare_power") <= 0.0 else 0.0)
 		_refresh(u)
 		events.append({"t": "shatter", "uid": u.uid})
 		timeline.append({"at": time, "kind": "shatter", "hero": h.hero_id, "name": u.label, "what": h.weapon["name"]})
@@ -1321,8 +1413,20 @@ func _practise(u: CombatUnit, skill: String, points: int) -> void:
 	if r["leveled"] != "":
 		timeline.append({"at": time, "kind": "skill", "hero": u.hero.hero_id, "name": u.label,
 			"what": SkillFusionGraph.skill_name(skill), "level": u.hero.skill_level(skill)})
-	if r["fused"] != "":
-		var n: String = SkillFusionGraph.skill_name(r["fused"])
+	_say_fused(u, r["fused"])
+
+
+## Counts something remarkable, and sees whether it was the last thing a skill was waiting for.
+func _deed(u: CombatUnit, feat: String) -> void:
+	u.hero.add_feat(feat)
+	if not mock:
+		_say_fused(u, SkillFusionGraph.try_fuse(u.hero))
+
+
+func _say_fused(u: CombatUnit, id: String) -> void:
+	if id != "":
+		var n: String = SkillFusionGraph.skill_name(id)
+		_refresh(u)
 		events.append({"t": "fusion", "uid": u.uid, "name": n})
 		timeline.append({"at": time, "kind": "fusion", "hero": u.hero.hero_id, "name": u.label, "what": n})
 
@@ -1470,7 +1574,7 @@ func to_dict() -> Dictionary:
 	return {
 		"floor": bp.floor_number, "rng": rng.state, "ctl": ctl.to_dict(), "units": list, "shots": shots.duplicate(true),
 		"telegraphs": telegraphs.duplicate(true), "drops": drops.duplicate(true), "time": time, "ticks": ticks, "next_uid": next_uid,
-		"next_wave": next_wave, "quiet": quiet, "reinforce_in": reinforce_in, "outcome": outcome, "timeline": timeline.duplicate(true),
+		"next_wave": next_wave, "quiet": quiet, "reinforce_in": reinforce_in, "rush": rush, "outcome": outcome, "timeline": timeline.duplicate(true),
 		"grief": grief, "patrol": bp.patrol, "plan": plan.duplicate(true), "mock": mock, "mock_side": mock_side,
 		"structures": structures.duplicate(true), "ground_weapons": ground_weapons.duplicate(true), "boss_parts": boss_parts.duplicate(true),
 		"bought": bought.duplicate(),
@@ -1499,8 +1603,12 @@ static func from_dict(d: Dictionary, blueprint: FloorBlueprint, heroes: Dictiona
 	for k: String in ["time", "ticks", "next_uid", "next_wave", "quiet", "reinforce_in", "outcome", "grief"]:
 		s.set(k, d[k])
 	# Added after 0.1. An older save simply has none of them.
-	for k: String in ["plan", "mock", "mock_side"]:
+	for k: String in ["plan", "mock", "mock_side", "rush"]:
 		s.set(k, d.get(k, s.get(k)))
 	for k: String in ["structures", "ground_weapons", "boss_parts", "bought"]:
 		(s.get(k) as Array).assign((d.get(k, []) as Array).duplicate(true))
+	if not d.has("boss_parts") and s.the_boss() != null and s.the_boss().active():
+		s._give_parts(s.the_boss())      # his helm and arm were always there, nobody had counted them
+		s.boss_parts[0]["hp"] = s.the_boss().guard
+		s.boss_parts[0]["broken"] = s.the_boss().guard <= 0.0
 	return s

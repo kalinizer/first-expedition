@@ -924,15 +924,11 @@ func _plan_problem(plan: Dictionary, squad: Array[String]) -> String:
 	return ""
 
 
-## Older simulators take fewer arguments, so only as many as this one knows are passed.
-func _set_up_raid(args: Array) -> void:
+func _set_up_raid(floor_num: int, people: Array[HeroData], leader_id: String, stream: String, plan: Dictionary, side: String) -> void:
 	raid = CombatSimulator.new()
-	for m: Dictionary in raid.get_method_list():
-		if m["name"] == "setup":
-			args.resize(mini(args.size(), (m["args"] as Array).size()))
-	raid.callv("setup", args)
-	if "tactics_level" in raid.ctl:
-		raid.ctl.set("tactics_level", citadel.level("tactics"))
+	raid.ctl.tactics_level = citadel.level("tactics")
+	raid.setup(TowerGenerator.blueprint(root, floor_num, difficulty, floor_num <= floors_cleared), people, leader_id, bonds,
+		difficulty, _next_stream(stream), memorial.grief_factor(), plan, side)
 
 
 ## A practice fight on copies of real people. Nobody dies of it. side is who the Master commands.
@@ -960,9 +956,7 @@ func start_mock(floor_num: int, squad: Array[String], leader_id: String, plan: D
 		mock["people"].append(h.to_dict())
 	raid_squad.assign(squad)
 	raid_start = {}
-	_set_up_raid([TowerGenerator.blueprint(root, floor_num, difficulty, floor_num <= floors_cleared), people, leader_id, bonds,
-		difficulty, _next_stream("MOCK"), memorial.grief_factor(), plan, side])
-	raid.set("mock", true)
+	_set_up_raid(floor_num, people, leader_id, "MOCK", plan, side)
 	return OK
 
 
@@ -1000,7 +994,7 @@ func _finish_mock() -> Dictionary:
 
 # ------------------------------------------------------------------ buying help in the middle of a fight
 
-## Workshop goods on the shelf are used before gems are.
+## Workshop goods on the shelf are used before gems are. "locked" says why an item would be wasted now.
 func combat_shop() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var rows: Dictionary = Tables.table("shop")["items"]
@@ -1010,6 +1004,7 @@ func combat_shop() -> Array[Dictionary]:
 		row["shelf"] = str(Tables.table("workshop")["in_the_tower"].get(id, ""))
 		row["in_stock"] = int(citadel.stock.get(row["shelf"], 0))
 		row["price"] = 0 if row["in_stock"] > 0 else int(row["gems"])
+		row["locked"] = raid.shop_use(id) if raid != null else ""
 		out.append(row)
 	return out
 
@@ -1019,14 +1014,12 @@ func buy_in_raid(item_id: String, at: Vector2) -> Dictionary:
 		return no("Nobody is in the Tower")
 	if not mock.is_empty():
 		return no("Not in a practice fight")
-	if not raid.has_method("apply_shop"):
-		return no("Nothing can be delivered here")
 	for i: Dictionary in combat_shop():
 		if i["id"] != item_id:
 			continue
 		if citadel.gems < int(i["price"]):
 			return no("Needs %d Gems" % int(i["price"]))
-		var r: Dictionary = raid.call("apply_shop", item_id, at)
+		var r: Dictionary = raid.apply_shop(item_id, at)
 		if not r["ok"]:
 			return r
 		if int(i["in_stock"]) > 0:
@@ -1062,8 +1055,7 @@ func start_expedition(floor_num: int, squad: Array[String], leader_id: String, p
 		h.activity = "Tower"
 		h.expeditions += 1
 		raid_start[h.hero_id] = {"level": h.level, "stress": h.stress, "kills": h.kills}
-	_set_up_raid([TowerGenerator.blueprint(root, floor_num, difficulty, floor_num <= floors_cleared), members, leader_id, bonds,
-		difficulty, _next_stream("RAID"), memorial.grief_factor(), plan, ""])
+	_set_up_raid(floor_num, members, leader_id, "RAID", plan, "")
 	return OK
 
 

@@ -59,6 +59,8 @@ static func try_fuse(h: HeroData) -> String:
 		var ready: bool = true
 		for s: String in (f["needs"] as Dictionary):
 			ready = ready and h.skill_level(s) >= int(f["needs"][s])
+		for other: String in f.get("fused", []):
+			ready = ready and h.fused_skills.has(other)
 		if ready:
 			h.fused_skills.append(id)
 			EventBus.skill_fused.emit(h, str(f["name"]))

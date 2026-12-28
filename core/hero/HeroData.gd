@@ -110,6 +110,11 @@ func has_trait(t: String) -> bool:
 
 
 func level_cap() -> int:
+	return promotion_level() + int(effect("level_cap"))
+
+
+## The level the Promotion Chamber asks for. Exceed goes past it, the Chamber does not.
+func promotion_level() -> int:
 	return int(Tables.table("heroes")["level_caps"][star_rank - 1])
 
 

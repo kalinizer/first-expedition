@@ -17,8 +17,8 @@ const FLAWS: Dictionary = {
 static func problem(h: HeroData, stones: int) -> String:
 	if h.star_rank >= 6:
 		return "Cannot rise any further here"
-	if not h.at_level_cap():
-		return "Needs level %d (now %d)" % [h.level_cap(), h.level]
+	if h.level < h.promotion_level():
+		return "Needs level %d (now %d)" % [h.promotion_level(), h.level]
 	if h.skill_level(h.main_skill()) < 5:
 		return "Needs %s 5 (now %d)" % [SkillFusionGraph.skill_name(h.main_skill()), h.skill_level(h.main_skill())]
 	if stones < int(Tables.economy("promotion_stones")):

@@ -26,7 +26,19 @@
      "text": "Fire bursts wider and hits harder.", "effects": {"burst_radius": 0.8, "power": 0.20}},
     {"id": "reaping_arc", "name": "Reaping Arc",
      "needs": {"basic_axe": 5, "pain_tolerance": 3}, "feat": "kills", "feat_count": 15, "design_count": 15,
-     "text": "Axe swings hit everything in front.", "effects": {"cleave": 1.0, "power": 0.10}}
+     "text": "Axe swings hit everything in front.", "effects": {"cleave": 1.0, "power": 0.10}},
+    {"id": "intermediate_sword", "name": "Intermediate Sword Technique",
+     "needs": {"combat_instinct": 3}, "fused": ["sword_shield_technique"], "feat": "ambush_survived", "feat_count": 1, "design_count": 1,
+     "text": "One swing in three lands twice.", "effects": {"double_strike": 0.33, "power": 0.10}},
+    {"id": "berserk", "name": "Berserk",
+     "needs": {"pain_tolerance": 4, "combat_instinct": 2}, "feat": "edge_kills", "feat_count": 4, "design_count": 4,
+     "text": "Below half health: 35% more power, and wounds stop being frightening.", "effects": {"low_hp_power": 0.35, "low_hp_calm": 16}},
+    {"id": "indomitability", "name": "Indomitability",
+     "needs": {"pain_tolerance": 3}, "feat": "bare_kills", "feat_count": 2, "design_count": 1,
+     "text": "Bare hands hit 80% harder, and a broken weapon is only a broken weapon.", "effects": {"bare_power": 0.80, "composure": 8}},
+    {"id": "exceed", "name": "Exceed",
+     "needs": {"pain_tolerance": 5, "focus": 3}, "fused": ["berserk"], "feat": "bond_fell", "feat_count": 1, "design_count": 1,
+     "text": "Five levels past the limit. Watching a friend die no longer costs them their mind.", "effects": {"power": 0.10, "low_hp_power": 0.15, "sanity_ward": 1.0, "level_cap": 5}}
   ],
-  "_note": "design_count is the figure in the design document. feat_count is what this prototype uses, so a fusion can happen within three floors."
+  "_note": "design_count is the figure in the design document. feat_count is what this prototype uses, so a fusion can happen within three floors. fused lists skills that must have woken first. Feats: edge_kills are kills below 35% health, bare_kills are kills with a broken weapon and nothing picked up, bond_fell is a bonded friend falling while a boss stands, ambush_survived is outliving an ambush after dropping below 20% health in it."
 }
