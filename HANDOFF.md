@@ -88,4 +88,5 @@ public release needs its own names and premise.
 ## Night of 29 December
 Done on `lobby-rings`, local only: macOS export preset, one bug-hunt round (`S/BUGS.md`), people and witness systems, dawn choices, visible bonds in
 fights, larger text, first-arrival line, art sample (`docs/art/sample`, not adopted), research (`docs/research/novel_systems.md`), name proposals.
-New cases: `x_witness`, `x_fight_bonds`. Not started: stage 8 (areas unlocking by mixed conditions, placed buildings, a second dimension layout).
+New cases: `x_witness`, `x_fight_bonds`. Stage 8: buildings open by mixed conditions and can trade ground (case `x_areas`). Not started: the two
+dimension looks. A real second layout means untangling absolute coordinates in `FacilityBuilder`, `TerraceBuilder` and `CitadelCrowd` first.
