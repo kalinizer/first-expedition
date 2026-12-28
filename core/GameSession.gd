@@ -21,6 +21,7 @@ var taken_names: Dictionary = {}
 var floors_cleared: int = 0
 var renown: int = 0
 var mourning: Dictionary = {}             # hero id -> hours of grief left
+var stories: Array[Dictionary] = []       # deaths and rescues as the living tell them, see Witness
 var grief_for: Dictionary = {}            # hero id -> {id, name, kind, weight}: who the grief is for, see Grief.mourn()
 var collapsed: Dictionary = {}            # dimension id -> true
 var notes: Array[Dictionary] = []         # {at, text, tone}
@@ -556,6 +557,8 @@ func hold_funeral(kind: String) -> Dictionary:
 	if citadel.rations < float(row["rations"]):
 		return no("Needs %d rations" % int(row["rations"]))
 	Grief.hold(self, kind)
+	for d: Dictionary in report["dead"]:
+		Witness.funeral(self, d["id"])
 	if kind == "honours":
 		for d: Dictionary in report["dead"]:
 			for h: HeroData in heroes:
@@ -1290,21 +1293,21 @@ func _plan_problem(plan: Dictionary, squad: Array[String]) -> String:
 
 
 ## What each of them would carry into this fight, see Bearing.
-func _sways(floor_num: int, people: Array[HeroData]) -> Dictionary:
+func _sways(floor_num: int, people: Array[HeroData], leader_id: String = "") -> Dictionary:
 	var squad: Array = people.map(func(h: HeroData) -> String: return h.hero_id)
 	var out: Dictionary = {}
 	for h: HeroData in people:
-		out[h.hero_id] = Bearing.sway(self, h, squad, floor_num)
+		out[h.hero_id] = Bearing.sway(self, h, squad, floor_num, leader_id)
 	return out
 
 
 ## Why somebody will fight differently just now, ready to show: "Grieving Tomas: slower to obey, more afraid".
 ## Give the squad being picked to see what going together would add.
-func reasons(hero_id: String, squad: Array[String] = [], floor_num: int = 0) -> Array[String]:
+func reasons(hero_id: String, squad: Array[String] = [], floor_num: int = 0, leader_id: String = "") -> Array[String]:
 	var h: HeroData = hero(hero_id)
 	var out: Array[String] = []
 	if h != null:
-		for part: Dictionary in Bearing.parts(self, h, squad, floor_num):
+		for part: Dictionary in Bearing.parts(self, h, squad, floor_num, leader_id):
 			out.append(part["text"])
 	return out
 
@@ -1313,7 +1316,7 @@ func _set_up_raid(floor_num: int, people: Array[HeroData], leader_id: String, st
 	raid = CombatSimulator.new()
 	raid.ctl.tactics_level = citadel.level("tactics")
 	raid.setup(TowerGenerator.blueprint(root, floor_num, difficulty, floor_num <= floors_cleared), people, leader_id, bonds,
-		difficulty, _next_stream(stream), memorial.grief_factor(), plan, side, _sways(floor_num, people))
+		difficulty, _next_stream(stream), memorial.grief_factor(), plan, side, _sways(floor_num, people, leader_id))
 
 
 ## A practice fight on copies of real people. Nobody dies of it. side is who the Master commands.
@@ -1562,6 +1565,7 @@ func finish_expedition() -> Dictionary:
 	_after_the_fight(r)
 	_mend_feuds(r)
 	_remember_the_fight(r, floor_num)
+	_tell_the_fight(r, floor_num)
 	r["renown"] = {"clear": 100 * floor_num if first_clear else 15, "evacuated": 5, "wipe": 0}[raid.outcome]
 	if repeat:
 		r["renown"] = 0                  # the board hears about the first one
@@ -1669,6 +1673,28 @@ func _remember_the_fight(r: Dictionary, floor_num: int) -> void:
 				h.remember({"kind": "left", "day": day, "floor": floor_num, "who": who, "who_id": d["id"]})
 
 
+## The stories that start here: each death as the survivors saw it, and who hauled whom out.
+func _tell_the_fight(r: Dictionary, floor_num: int) -> void:
+	for d: Dictionary in r["dead"]:
+		var row: Dictionary = memorial.of(d["id"])
+		var saw: Array = []
+		for u: CombatUnit in raid.units:
+			if u.hero != null and not u.dead and (u.saw.has(d["id"]) or d["killer"] == "the closing portal"):
+				saw.append(u.hero.hero_id)
+		if saw.is_empty():
+			saw = r["survivors"].duplicate()
+		var by: String = str(d["killer"])
+		if raid.units.any(func(u: CombatUnit) -> bool: return u.boss and u.label == by):
+			by = "the " + by               # a name, not a kind of thing
+		Witness.death(self, d["id"], str(d["name"]).get_slice(" ", 0), by, floor_num, str(row.get("last_words", "")), saw)
+	for u: CombatUnit in raid.units:
+		if u.hero == null or u.dead or u.saved_by == "":
+			continue
+		var saver: HeroData = hero(u.saved_by)
+		if saver != null:
+			Witness.rescue(self, u.hero, saver, floor_num)
+
+
 ## Their memories as sentences for the dossier, latest first: "Day 4: Saved by Lena on Floor 2."
 func memory_lines(hero_id: String) -> Array[String]:
 	var h: HeroData = hero(hero_id)
@@ -1699,7 +1725,9 @@ func _bury(u: CombatUnit, floor_num: int, r: Dictionary) -> void:
 			killer = e["killer"]
 	r["dead"].append({"id": h.hero_id, "name": h.hero_name, "killer": killer, "visual": h.visual.duplicate(), "star": h.star_rank})
 	memorial.record_death(h, world_of(h).world_name, clock.day(), "Killed by %s, Floor %d" % [killer, floor_num], floor_num, {
-		"killer": killer, "how": Grief.how(h, killer, raid), "last_words": Grief.last_words(h), "mourners": _grieve(h, killer)})
+		"killer": killer, "how": Grief.how(h, killer, raid), "last_words": Grief.last_words(h), "mourners": _grieve(h, killer),
+		"unfinished": "" if Nature.goal_done(h) else str(Nature.goal(h)["left"]), "bed": h.terrace})
+	Nature.inherit(self, h)
 	for d: Dictionary in raid.drops:
 		if d["hero"] == h.hero_id and d["taken"] and raid.outcome != "wipe":
 			r["relics"].append(memorial.recover(h, world_of(h).world_name))
@@ -2049,6 +2077,8 @@ func _side_by_side() -> void:
 func _company() -> void:
 	var c: Dictionary = Tables.table("bonds")["company"]
 	var supper: bool = clock.hour_of_day() == int(c["supper_hour"]) and citadel.rations > 0.5
+	if clock.hour_of_day() == int(c["supper_hour"]):
+		Witness.supper(self)
 	for h: HeroData in heroes:
 		if raid != null and raid_squad.has(h.hero_id):
 			continue
@@ -2205,6 +2235,9 @@ func _do_hour(h: HeroData, veteran: bool, rested: bool, rng: DeterministicStream
 					int(told["petition"]["times"]) % 3] % [h.given_name(), Tables.word("fairy")], "bad")
 	if int(mourning.get(h.hero_id, 0)) > 0:
 		mourning[h.hero_id] = int(mourning[h.hero_id]) - 1
+	elif Nature.work_on_goal(h):
+		h.add_sanity(4.0)
+		say("%s: %s" % [h.given_name(), Nature.goal(h)["done"]], "good")
 	if int(mourning.get(h.hero_id, 0)) <= 0:
 		grief_for.erase(h.hero_id)
 	if not h.persistent_injuries.is_empty():
@@ -2397,7 +2430,7 @@ func to_dict() -> Dictionary:
 		"told": told.duplicate(true),
 		"support": support.duplicate(), "codex": codex.duplicate(true), "last_dispatch": last_dispatch, "sent_away": sent_away.duplicate(true), "last_rank": last_rank,
 		"patrol_day": patrol_day, "patrols_today": patrols_today,
-		"haunted": haunted.duplicate(true),
+		"haunted": haunted.duplicate(true), "stories": stories.duplicate(true),
 	}
 
 
@@ -2416,6 +2449,7 @@ static func from_dict(d: Dictionary) -> GameSession:
 	s.codex.assign((d.get("codex", []) as Array).duplicate(true))
 	s.last_dispatch = d.get("last_dispatch", -1)
 	s.last_rank = d.get("last_rank", 0)
+	s.stories.assign((d.get("stories", []) as Array).duplicate(true))
 	s.patrol_day = d.get("patrol_day", 0)
 	s.patrols_today = d.get("patrols_today", 0)
 	s.sent_away.assign((d.get("sent_away", []) as Array).duplicate(true))

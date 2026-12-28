@@ -1,0 +1,91 @@
+extends TestCase
+## The people behind the numbers, and what they each make of a death.
+
+
+func title() -> String:
+	return "Witnesses and natures: versions, retelling, blame, unfinished goals, saves"
+
+
+func run() -> void:
+	_five_witnesses()
+	_portraits()
+	_natures()
+	_saves()
+	finished = true
+
+
+## One death, five people who saw it. Printed, so the difference can be read and not only counted.
+func _story(s: GameSession) -> Dictionary:
+	var traits: Array = [["Timid"], ["Proud"], ["Protective"], ["Cautious"], ["Loyal"]]
+	for i: int in 5:
+		s.heroes[i].personality_traits.assign(traits[i])
+		s.heroes[i].loyalty = [60.0, 70.0, 50.0, 45.0, 90.0][i]
+	s.floors_cleared = 1
+	var dead: HeroData = s.heroes[5]
+	return Witness.death(s, dead.hero_id, dead.given_name(), "Goblin Raider", 1, "Mind the left side.", ids(s))
+
+
+func _five_witnesses() -> void:
+	var s: GameSession = account(9001, 6)
+	var story: Dictionary = _story(s)
+	var said: Dictionary = {}
+	for h: HeroData in s.heroes.slice(0, 5):
+		var line: String = Witness.text(story, story["versions"][h.hero_id])
+		print("   witness %s: %s" % [h.given_name(), line])
+		check(not line.contains("{"), "every gap in the line is filled", line)
+		said[line] = true
+	check(said.size() >= 4, "five witnesses tell at least four different versions", str(said.size()))
+	check(not Witness.blames_master(s, s.heroes[3].hero_id).is_empty(), "a cautious, doubting witness holds it against the Master")
+	check(Witness.blames_master(s, s.heroes[4].hero_id).is_empty(), "a loyal one does not")
+	check(Witness.parts(s, s.heroes[3], []).any(func(p: Dictionary) -> bool: return float(p.get("obey", 0.0)) < 0.0), "and takes orders worse for it")
+	var teller: Dictionary = story["versions"][s.heroes[0].hero_id]
+	var rng: DeterministicStream = DeterministicStream.new(4)
+	var heard: Dictionary = Witness.retold(teller, s.heroes[1], s.heroes[0].given_name(), rng)
+	check(heard["from"] == s.heroes[0].given_name() and not heard["saw"], "a retelling says who it came from")
+	Witness.funeral(s, story["about_id"])
+	check(Witness.blames_master(s, s.heroes[3].hero_id).is_empty(), "a funeral lets someone with some faith left forgive")
+
+
+func _portraits() -> void:
+	var s: GameSession = account(9004, 6)
+	var gone: HeroData = s.heroes[5]
+	var story: Dictionary = Witness.death(s, gone.hero_id, gone.given_name(), "Goblin Raider", 1, "Go.", [])
+	s.heroes.erase(gone)
+	near(Witness.held(s, gone.hero_id), 1.0, "after a wipe the ones at home still know the face")
+	check((story["versions"] as Dictionary).size() > 0, "and somebody has been told")
+	while s.heroes.size() > 2:
+		s.heroes.pop_back()
+	check(Witness.held(s, gone.hero_id) < 1.0, "the drawing fades as they go")
+	s.heroes.clear()
+	near(Witness.held(s, gone.hero_id), 0.0, "with nobody left only the name remains")
+
+
+func _natures() -> void:
+	var s: GameSession = account(9002, 6)
+	var h: HeroData = s.heroes[0]
+	same(Nature.lines(s, h), Nature.lines(s, h), "who somebody is does not change between looks")
+	var dead: HeroData = s.heroes[1]
+	s.bonds.ties.append({"a": h.hero_id, "b": dead.hero_id, "type": "bonded", "title": "t", "settled": false})
+	check(s.bonds.bonded_partners(dead.hero_id).has(h.hero_id), "the two are friends for this check")
+	dead.feats["goal_hours"] = 3
+	Nature.inherit(s, dead)
+	same(str(h.taken_goal.get("from_id", "")), dead.hero_id, "a friend takes up what was left unfinished")
+	same(str(Nature.goal(h)["id"]), str(Nature.goal(dead)["id"]), "and it is the same thing")
+	var finished_hours: int = int(Nature.goal(h)["hours"])
+	h.activity = "Rest"
+	for i: int in finished_hours:
+		Nature.work_on_goal(h)
+	check(Nature.goal_done(h), "resting hours finish it")
+
+
+func _saves() -> void:
+	var s: GameSession = account(9003, 6)
+	_story(s)
+	s.heroes[0].taken_goal = {"id": "bird", "from": "X", "from_id": "x"}
+	var back: GameSession = GameSession.from_dict(s.to_dict())
+	same(back.stories.size(), 1, "stories survive a save")
+	same(back.to_dict()["stories"], s.to_dict()["stories"], "word for word")
+	same(str(back.heroes[0].taken_goal.get("id", "")), "bird", "so does a goal taken up")
+	var old: Dictionary = s.to_dict()
+	old.erase("stories")
+	same(GameSession.from_dict(old).stories.size(), 0, "a save from before stories still loads")

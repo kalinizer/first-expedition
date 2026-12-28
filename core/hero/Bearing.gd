@@ -46,7 +46,7 @@ static func grief(s: GameSession, h: HeroData) -> Dictionary:
 
 
 ## squad is who goes with them and floor where to; empty and 0 give everything they carry.
-static func parts(s: GameSession, h: HeroData, squad: Array = [], floor_num: int = 0) -> Array[Dictionary]:
+static func parts(s: GameSession, h: HeroData, squad: Array = [], floor_num: int = 0, leader_id: String = "") -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var g: Dictionary = grief(s, h)
 	if not g.is_empty():
@@ -66,6 +66,8 @@ static func parts(s: GameSession, h: HeroData, squad: Array = [], floor_num: int
 			"text": ("In one squad with %s: %s, and neither will step in for the other" if not squad.is_empty() else
 				"Sworn enemy of %s: in one squad, %s, and neither will step in for the other") % [foe.given_name(), words({"fear": fear})]})
 	out.append_array(_remembered(s, h, squad, floor_num))
+	out.append_array(Witness.parts(s, h, squad))
+	out.append_array(Nature.clashes(s, h, squad, leader_id))
 	return out
 
 
@@ -119,10 +121,10 @@ static func words(part: Dictionary) -> String:
 
 
 ## What the fight needs, added up, with the words kept beside the numbers.
-static func sway(s: GameSession, h: HeroData, squad: Array, floor_num: int) -> Dictionary:
+static func sway(s: GameSession, h: HeroData, squad: Array, floor_num: int, leader_id: String = "") -> Dictionary:
 	var out: Dictionary = {"why": [], "near": {}, "guard": [], "dread": {}, "estranged": []}
 	var remembered: float = 0.0
-	for part: Dictionary in parts(s, h, squad, floor_num):
+	for part: Dictionary in parts(s, h, squad, floor_num, leader_id):
 		for k: String in NUMBERS:
 			if k == "fear" and part.has("memory"):
 				remembered += float(part.get(k, 0.0))

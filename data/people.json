@@ -1,0 +1,63 @@
+{
+  "_note": "Who somebody is apart from their numbers, see core/hero/Nature.gd and core/ai/Witness.gd. Chosen from the person's id, so old saves get it too. {given} is them, {who} a friend, {dead} the one who died, {by} what killed them.",
+  "voices": ["blunt", "careful", "warm", "dry"],
+  "habits": [
+    "Counts the stairs under their breath.", "Saves the crust of the bread for last.", "Ties and unties the same knot.",
+    "Hums when they think nobody is near.", "Sleeps with their boots on.", "Sharpens things that are already sharp.",
+    "Touches the doorframe on the way out.", "Draws on the table with spilled water.", "Never sits with their back to the portal.",
+    "Folds other people's blankets."
+  ],
+  "spots": [
+    {"station": "training", "text": "the far post in the training yard"},
+    {"station": "mess_hall", "text": "the end of the long bench"},
+    {"station": "barracks", "text": "the step outside the bunks"},
+    {"station": "garden", "text": "the low wall by the planters"},
+    {"station": "smithy", "text": "beside the forge, where it is warm"}
+  ],
+  "wants": [
+    {"id": "front", "text": "Wants to be the one in front.", "clash": "Wanted to lead this: slower to obey", "obey": -4},
+    {"id": "beside", "text": "Will not be parted from a friend in the Tower.", "clash": "{who} is going and they are not beside them, or the other way round: more afraid", "fear": 4},
+    {"id": "after", "text": "Wants a day after a loss before going back in.", "clash": "Still wants their day after {dead}: slower to obey", "obey": -6},
+    {"id": "finish", "text": "Wants to finish what they started before risking their neck.", "clash": "Has not finished {goal}: slower to obey", "obey": -3},
+    {"id": "count", "text": "Wants to know everybody is coming back before they go.", "clash": "Somebody in this squad is badly hurt: more afraid", "fear": 4}
+  ],
+  "goals": [
+    {"id": "bird", "what": "the wooden bird", "doing": "Is carving a wooden bird.", "done": "Finished the wooden bird and set it on the sill.", "left": "The wooden bird is still half a bird.", "hours": 10},
+    {"id": "letters", "what": "their letters", "doing": "Is teaching themselves to write their own name in your script.", "done": "Wrote their name, all of it, and showed it round.", "left": "Their name is on the slate, two letters short.", "hours": 12},
+    {"id": "song", "what": "the song", "doing": "Is trying to remember all the verses of a song from home.", "done": "Got the last verse back and sang it through, badly.", "left": "The song still has no last verse.", "hours": 14},
+    {"id": "mend", "what": "the torn coat", "doing": "Is mending a coat that was not theirs to tear.", "done": "Finished the coat. Nobody asked whose it was.", "left": "The coat lies with the needle still in it.", "hours": 8},
+    {"id": "count", "what": "the map", "doing": "Is pacing out the whole floating rock to draw it.", "done": "Pinned a map of the rock to the mess hall door.", "left": "The map stops at the north wall.", "hours": 16},
+    {"id": "seed", "what": "the seedling", "doing": "Is keeping one seedling alive in a cracked cup.", "done": "The seedling flowered. It is very small.", "left": "Nobody has watered the cup.", "hours": 12}
+  ],
+  "mourning_ways": {
+    "Stoic": "keeps working and will not say the name",
+    "Protective": "sits up by the empty bed",
+    "Reckless": "hits the training post until their hands open",
+    "Proud": "stands apart and corrects anyone who gets the story wrong",
+    "Timid": "asks who is going next",
+    "Cautious": "goes back over what should have been done",
+    "Loyal": "sets a place at supper",
+    "Quick Study": "draws the floor again and again",
+    "other": "is quiet and eats little"
+  },
+  "opinion": {
+    "blunt": {"bad": "You spend us.", "mid": "I do what you say. For now.", "good": "You bring us home. Mostly."},
+    "careful": {"bad": "I would like to know what you think we are for.", "mid": "I have not made up my mind about you.", "good": "I believe you try."},
+    "warm": {"bad": "I wanted to trust you. I did.", "mid": "You're doing your best, aren't you?", "good": "I'm glad it's you up there."},
+    "dry": {"bad": "Another fine plan from upstairs.", "mid": "The voice says go, we go.", "good": "For a voice in the ceiling, you're all right."}
+  },
+  "taken_up": "Has taken up what {dead} left unfinished: {what}.",
+  "story": {
+    "saw": "I was there.",
+    "told": "{from} told me.",
+    "foe": {"1": "{By} got {dead} on Floor {floor}.", "3": "There were three of them on {dead} before the end.", "9": "It was the whole floor against {dead}. Nobody could have counted them."},
+    "portal": "The portal closed with {dead} still on the wrong side.",
+    "stance": {"standing": "{dead} never gave a step.", "running": "{dead} was trying to get out.", "alone": "Nobody was near them.", "first": "{dead} went in first, like always.", "shielding": "{dead} put themselves in the way."},
+    "blame_master": "You knew what was up there and sent them anyway.",
+    "blame_one": "{name} was close enough to help.",
+    "words": "The last thing they said was: \"{words}\"",
+    "words_changed": ["Don't wait for me.", "Tell them I wasn't scared.", "Go.", "Is it morning?", "Keep the others close."],
+    "rescue_saw": "{by} hauled {dead} out. I saw it.",
+    "rescue_told": "{from} says {by} carried {dead} through half the floor."
+  }
+}

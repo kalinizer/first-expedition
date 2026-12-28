@@ -178,6 +178,15 @@ func _story(c: VBoxContainer, s: GameSession, h: HeroData) -> void:
 	c.add_child(_fact("gift", "Likes: %s" % h.taste if h.taste_known else "Has not said what they like", UiKit.GOLD if h.taste_known else UiKit.FAINT))
 	for t: String in h.personality_traits:
 		c.add_child(_fact("person", "%s. %s" % [t, Tables.table("heroes")["traits"][t]], UiKit.SOFT))
+	c.add_child(UiKit.section("Who they are"))
+	c.add_child(UiKit.para("\n".join(Nature.lines(s, h)), 15))
+	var heard: Array[String] = []
+	for story: Dictionary in s.stories.slice(-3):
+		if (story["versions"] as Dictionary).has(h.hero_id):
+			heard.append(Witness.text(story, story["versions"][h.hero_id]))
+	if not heard.is_empty():
+		c.add_child(UiKit.section("What they say happened"))
+		c.add_child(UiKit.para("\n\n".join(heard), 15))
 	_seen(c, s, h)
 	_before(c, s, h)
 	for tie: Dictionary in s.bonds.ties:

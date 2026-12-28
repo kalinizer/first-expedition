@@ -208,7 +208,7 @@ func _people(s: GameSession, objections: Dictionary) -> Control:
 func _carried(s: GameSession) -> String:
 	var all: Array[String] = []
 	for id: String in _squad:
-		var why: Array[String] = s.reasons(id, _squad, _floor)
+		var why: Array[String] = s.reasons(id, _squad, _floor, _leader)
 		if not why.is_empty():
 			all.append("%s. %s" % [_h(id).given_name(), why[0]])
 	return "" if all.is_empty() else all[0] + ("." if all.size() == 1 else ". %d more carry something too." % (all.size() - 1))

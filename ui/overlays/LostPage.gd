@@ -101,6 +101,20 @@ func _person(f: Dictionary, asked: bool) -> Control:
 	for one: Dictionary in (f.get("mourners", []) as Array).slice(0, 2):
 		if one["kind"] != "settlement":
 			words.add_child(_line(str(one["line"]), Color("6b5548")))
+	var s: GameSession = GameState.session
+	if str(f.get("unfinished", "")) != "":
+		words.add_child(_line(str(f["unfinished"]), RUST))
+	var story: Dictionary = Witness.of(s, f["id"])
+	var told: int = 0
+	for id: String in (story.get("versions", {}) as Dictionary):
+		var who: HeroData = s.hero(id)
+		if who != null and told < 3:
+			told += 1
+			words.add_child(_line("%s: %s" % [who.given_name(), Witness.text(story, story["versions"][id])], Color("6b5548")))
+	var held: float = Witness.held(s, f["id"])
+	face.forgotten = 1.0 - held
+	if held <= 0.0:
+		face.modulate.a = 0.0             # nobody left who knew them: only the name
 	var rest: ScrollContainer = UiKit.scroll(words)
 	rest.get_v_scroll_bar().modulate = Color(UiKit.SEPIA, 0.5)
 	return UiKit.col([face, rule, name_of, rest], 0)

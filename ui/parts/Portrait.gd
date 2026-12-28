@@ -24,6 +24,7 @@ var zoom: int = 2
 var bust: bool = false          # head and shoulders only
 var dim: float = 0.0
 var on_paper: bool = false      # brown ink on a page, for somebody who is gone
+var forgotten: float = 0.0      # 0 to 1: how much of the drawing has gone with the people who knew them
 var expression: String = "neutral"
 var _t: float = 0.0
 var worn: Dictionary = {}       # what the Tower has done to them, see worn_by()
@@ -165,6 +166,7 @@ func _hang(picture: ImageTexture, face: String) -> void:
 	var m: ShaderMaterial = ShaderMaterial.new()
 	m.shader = preload("res://render/shaders/portrait_show.gdshader")
 	m.set_shader_parameter("cut", 0.0 if on_paper else 1.0 if cut_out else 0.0)
+	m.set_shader_parameter("forgotten", forgotten)
 	m.set_shader_parameter("paper", 1.0 if on_paper else 0.0)
 	m.set_shader_parameter("dim", dim)
 	r.texture = picture
