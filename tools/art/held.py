@@ -4,7 +4,7 @@ from parts import *
 from pix import UNIT
 
 
-def sword(p, L=500, glow=True):
+def sword(p, L=470, glow=False):
     B = M.glow if glow else M.steel
     blade = [(-13, -46, 1), (-12, -L * .5), (-10, -L * .86), (2, -L - 26, 1), (11, -L * .84), (13, -L * .5), (13, -46, 1)]
     p.part(blade, B[4], shade=[[(1, -30), (1, -L), (2, -L - 40), (30, -L * .8), (30, -30)]], shadow=B[3], line=2.6, line_col=B[1] if glow else INK)
@@ -14,10 +14,10 @@ def sword(p, L=500, glow=True):
     p.part([(-10, 60), (0, 55), (10, 60), (12, 72), (0, 82), (-12, 72)], M.steel[2], line=2.2)
 
 
-def staff(p, L=560):
+def staff(p, L=470):
     """A dark shaft with a floating crystal held in a gold crescent."""
-    panel(p, [(-9, -L + 90, 1), (9, -L + 90, 1), (8, 330, 1), (0, 356, 1), (-8, 330, 1)], 'lea', shade=[[(1, -L), (14, -L), (14, 360), (1, 360)]], light=[[(-9, -L), (-5, -L), (-5, 300), (-9, 300)]])
-    for y in (-L + 110, -60, 60, 300):
+    panel(p, [(-9, -L + 90, 1), (9, -L + 90, 1), (8, 300, 1), (0, 326, 1), (-8, 300, 1)], 'lea', shade=[[(1, -L), (14, -L), (14, 330), (1, 330)]], light=[[(-9, -L), (-5, -L), (-5, 300), (-9, 300)]])
+    for y in (-L + 110, -60, 60, 276):
         panel(p, [(-13, y, 1), (13, y, 1), (13, y + 14, 1), (-13, y + 14, 1)], 'gold', line=2)
     g = M.gold
     p.part([(-10, -L + 96, 1), (10, -L + 96, 1), (30, -L + 60), (54, -L - 10), (30, -L - 86, 1), (36, -L - 16), (12, -L + 36), (-12, -L + 36), (-36, -L - 16), (-30, -L - 86, 1), (-54, -L - 10), (-30, -L + 60)], g[2], shade=[[(0, -L + 100), (60, -L), (30, -L - 90), (44, -L), (10, -L + 60)]], shadow=g[1], light=[[(-50, -L), (-34, -L - 70), (-42, -L), (-26, -L + 44)]], lit=g[4], line=2.6)

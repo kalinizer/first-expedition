@@ -1,8 +1,9 @@
 class_name Portrait extends Control
-## The same paper-doll layers as the 3D world, drawn flat. Always scaled by a whole number.
+## The same paper-doll layers as the 3D world, drawn flat. A bust fills its box; a whole figure stands on its lower edge.
 
-const BUST: Rect2 = Rect2(26, 22, 28, 26)        # the window onto the 80 pixel cell: head and shoulders
-const WHOLE: Rect2 = Rect2(16, 22, 50, 56)
+## Windows onto the cell, in halves of a sprite pixel's old size: the art has twice the detail it had when the screens were laid out.
+const BUST: Rect2 = Rect2(100, 88, 56, 52)        # head and shoulders
+const WHOLE: Rect2 = Rect2(74, 88, 104, 144)
 
 var visual: Dictionary = {}
 var star: int = 1
@@ -25,7 +26,7 @@ static func make(v: Dictionary, star_rank: int, is_awake: bool, scale_by: int = 
 	p.zoom = scale_by
 	p.bust = only_bust
 	p.dim = 1.0 if is_dim else 0.0
-	p.custom_minimum_size = (BUST if only_bust else WHOLE).size * scale_by
+	p.custom_minimum_size = (Vector2(28, 26) if only_bust else Vector2(50, 56)) * scale_by
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	p.clip_contents = true
 	return p
@@ -44,7 +45,7 @@ func _ready() -> void:
 	m.set_shader_parameter("palette_row", float(Palettes.hero_row(visual)))
 	m.set_shader_parameter("dim", dim)
 	for layer: String in ModularSpriteAssembler.hero_layers(visual, star, awake, broken):
-		if not (bust and (layer.begins_with("main_") or layer.begins_with("off_"))):
+		if ModularSpriteAssembler.sheet_meta("sprites")["variants"].has(layer) and not (bust and (layer.begins_with("main_") or layer.begins_with("off_"))):
 			_layers.append(layer)
 	_layers.sort_custom(func(a: String, b: String) -> bool: return ModularSpriteAssembler.order_of(a, false) < ModularSpriteAssembler.order_of(b, false))
 	for layer: String in _layers:
@@ -72,5 +73,7 @@ func _show_frame() -> void:
 	for i: int in _parts.size():
 		var where: Dictionary = ModularSpriteAssembler.frame_rect(info, _layers[i], f)
 		(_parts[i].texture as AtlasTexture).region = where["region"]
-		_parts[i].size = Vector2((where["region"] as Rect2i).size) * zoom
-		_parts[i].position = (Vector2(where["at"] as Vector2i) - (BUST if bust else WHOLE).position) * zoom
+		var window: Rect2 = BUST if bust else WHOLE
+		var k: float = minf(custom_minimum_size.x / window.size.x, custom_minimum_size.y / window.size.y)
+		_parts[i].size = Vector2((where["region"] as Rect2i).size) * k
+		_parts[i].position = (Vector2(where["at"] as Vector2i) - window.position) * k + Vector2((custom_minimum_size.x - window.size.x * k) / 2.0, 0.0)

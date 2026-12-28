@@ -46,7 +46,7 @@ func _outlined(f: Font, at: Vector2, text: String, size_px: int, color: Color, w
 
 
 func _head(u: CombatUnit) -> Vector2:
-	return view.camera.unproject_position(view.shown_position(u.uid) + Vector3(0, 2.45 if u.team == 0 else 1.95, 0))
+	return view.camera.unproject_position(view.shown_position(u.uid) + Vector3(0, 3.35 if u.team == 0 else 2.55, 0))
 
 
 func _draw() -> void:

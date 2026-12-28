@@ -92,10 +92,17 @@ void fragment() {
 		c *= vec3(mod(packed, 8.0), mod(floor(packed / 8.0), 8.0), floor(packed / 64.0)) / 7.0;
 		float bump = floor(m.b * 255.0 + 0.5);
 		vec2 slope = (vec2(floor(bump / 16.0), mod(bump, 16.0)) - 7.5) / 7.5 * relief;
+		bool shines = floor(m.r * 255.0 / 16.0) > 14.5;
+		if (one_byte) {
+			// The form is painted in already; near the edge the surface turns away, so real light still finds a rim
+			slope = vec2(fetch(sprite_atlas, texel - vec2(3.0, 0.0)).a - fetch(sprite_atlas, texel + vec2(3.0, 0.0)).a,
+				fetch(sprite_atlas, texel + vec2(0.0, 3.0)).a - fetch(sprite_atlas, texel - vec2(0.0, 3.0)).a) * -0.8 * relief;
+			float n = material_of(m);
+			shines = n > 40.5 && n < 45.5;
+		}
 		NORMAL = normalize(view_right * slope.x + view_up * slope.y + view_front);
 		ALBEDO = mix(c, vec3(1.0), mods.r);
-		float slot = floor(m.r * 255.0 / 16.0);
-		EMISSION = c * light * (slot > 14.5 ? 1.7 : 0.10) + vec3(mods.r * 0.5) + c * glow;
+		EMISSION = c * light * (shines ? 1.7 : 0.10) + vec3(mods.r * 0.5) + c * glow;
 	}
 	ROUGHNESS = 1.0;
 }

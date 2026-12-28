@@ -1,13 +1,25 @@
 class_name Palettes extends RefCounted
-## The colour strips: 16 colours wide, one row per person. The document asks for a 16x1 strip each;
-## stacking them in one texture is what lets a whole crowd share a single draw call.
+## The colours of every person. The document asks for a 16 colour strip each; the richer art uses three strips a person
+## (48 materials, see tools/art/mats.py), stacked in one texture, which is what lets a whole crowd share a single draw call.
 
 const ROWS: int = 64
-const OUTLINE: String = "1a1420"
-const IRON: Array[String] = ["5a6472", "b9c4cf"]
-const GOBLIN: Array[String] = ["1a1420", "38502a", "5f8436", "93b14c", "38502a", "5f8436", "93b14c", "4a2f28", "75493a", "9c6a4d", "5a4d3a", "c7b98f", "4f5661", "a7b0ba", "5e432c", "f7d046"]
-const SHAMAN: Array[String] = ["1a1420", "3a4a34", "5d7a4a", "8ba568", "3a4a34", "5d7a4a", "8ba568", "36284a", "56407a", "7f64a6", "5a4d3a", "d9cfae", "4f5661", "a7b0ba", "4a3a30", "b79bf5"]
-const RAIDER: Array[String] = ["1a1420", "4a4a22", "7d7a30", "b0a548", "4a4a22", "7d7a30", "b0a548", "4d1f22", "7f3230", "ad5444", "5a4d3a", "c7b98f", "4f5661", "a7b0ba", "4a3324", "ff9d3d"]
+const STRIPS: int = 3
+const INK: String = "0e0b14"
+const BLOOD: Array = ["8a1420", "4a0a14"]
+const LEATHER: Array = ["1a1014", "2f1c20", "4a2f2c", "6d4a3c", "9a7056"]
+const STEEL: Array = ["20243a", "4c5570", "7f8ba5", "b7c4d6", "eef6ff"]
+const GOLD: Array = ["4a3020", "7a5530", "b08a4a", "e0bc6c", "fdeab0"]
+const BLUE: Array = ["1f4fae", "3f8ce8", "6cc0ff", "b4e4ff", "f6fdff"]
+const FIRE: Array = ["7a1c14", "d8481c", "ffa032", "ffd678", "fffbe0"]
+const VIOLET: Array = ["3a1f78", "7a48d8", "ae86ff", "d9c4ff", "fbf6ff"]
+## Monsters: skin, hair, cloth, under, accent, glow.
+const MONSTERS: Dictionary = {
+	"goblin": [["101a18", "27392a", "43603a", "6b8a48", "9db35e"], ["1a1014", "2f1c20", "4a2f2c", "6d4a3c", "9a7056"], ["1a1318", "33262a", "52403a", "76604c", "a08a64"], ["1f1218", "3b2224", "61392e", "9a8a78", "d9cdbf"], ["2a0f1c", "521a28", "86282f", "b8443a", "e0705a"], FIRE],
+	"slinger": [["14201a", "2f4430", "557048", "83985a", "b4bf74"], ["1a1014", "2f1c20", "4a2f2c", "6d4a3c", "9a7056"], ["1c1a14", "363322", "585234", "7f774a", "aca26c"], ["1c1712", "3a2f22", "5c4a32", "96866a", "d9cdb0"], ["2a0f1c", "521a28", "86282f", "b8443a", "e0705a"], FIRE],
+	"raider": [["1a1a10", "3c3a20", "67602e", "968a42", "c6b866"], ["1a1014", "2f1c20", "4a2f2c", "6d4a3c", "9a7056"], ["1e0f16", "421a22", "722a2c", "9e483a", "c97858"], ["1e0f16", "421a22", "722a2c", "a08a78", "dccfbc"], ["2a0f1c", "521a28", "86282f", "b8443a", "e0705a"], FIRE],
+	"shaman": [["141c20", "2c3f40", "4c6660", "769080", "a8bc9c"], ["1a1014", "2f1c20", "4a2f2c", "6d4a3c", "9a7056"], ["18112a", "2e2148", "4c386c", "715a94", "a08cc0"], ["18112a", "2e2148", "4c386c", "988ca0", "dcd2dc"], ["12202a", "1c3c48", "2c6468", "4a9690", "86ccb8"], VIOLET],
+	"chieftain": [],
+}
 const CHIEF: Array[String] = ["1a1420", "6b2f22", "a34d2e", "cf7a45", "6b2f22", "a34d2e", "cf7a45", "3a2c3f", "5b4159", "83637c", "5a4d3a", "d8c9a0", "525b68", "a9b4bf", "6b4a2f", "ffd23f"]
 
 static var _image: Image
@@ -17,11 +29,20 @@ static var _rows: Dictionary = {}
 
 static func texture() -> ImageTexture:
 	if _texture == null:
-		_image = Image.create_empty(16, ROWS, false, Image.FORMAT_RGBA8)
+		_image = Image.create_empty(16, ROWS * STRIPS, false, Image.FORMAT_RGBA8)
 		_texture = ImageTexture.create_from_image(_image)
-		for row: Array in [["goblin", GOBLIN], ["slinger", GOBLIN], ["raider", RAIDER], ["shaman", SHAMAN], ["chieftain", CHIEF]]:
-			_store(row[0], row[1])
+		for kind: String in MONSTERS:
+			if kind == "chieftain":
+				_store(kind, CHIEF)
+				continue
+			var m: Array = MONSTERS[kind]
+			_store(kind, strip(m[0], m[1], m[2], m[3], m[4], m[5]))
 	return _texture
+
+
+## The 48 materials in the order tools/art/mats.py numbers them.
+static func strip(skin: Array, hair: Array, cloth: Array, under: Array, accent: Array, glow: Array) -> Array:
+	return [INK] + skin + hair + cloth + under + accent + LEATHER + STEEL + GOLD + glow + BLOOD
 
 
 static func row_for(key: String) -> int:
@@ -35,14 +56,9 @@ static func hero_row(visual: Dictionary) -> int:
 	if _rows.has(key):
 		return _rows[key]
 	var t: Dictionary = Tables.table("worlds")
-	var c: Array = [OUTLINE]
-	c.append_array(t["skins"][int(visual["skin"])])
-	c.append_array(t["hairs"][int(visual["hair"])])
-	c.append_array(t["cloths"][int(visual["cloth"])])
-	c.append_array(t["trims"][int(visual["trim"])])
-	c.append_array(IRON)
-	c.append_array(["6b4a2f", "fbbf24"])
-	return _store(key, c)
+	var trim: Dictionary = t["trims"][int(visual["trim"])]
+	return _store(key, strip(t["skins"][int(visual["skin"])], t["hairs"][int(visual["hair"])], t["cloths"][int(visual["cloth"])],
+		trim["under"], trim["accent"], BLUE))
 
 
 static func _store(key: String, colors: Array) -> int:
@@ -50,7 +66,7 @@ static func _store(key: String, colors: Array) -> int:
 	if row >= ROWS:                    # a very long account: reuse the oldest hero rows
 		row = 5 + posmod(hash(key), ROWS - 5)
 	_rows[key] = row
-	for i: int in 16:
-		_image.set_pixel(i, row, Color(str(colors[i])))
+	for i: int in colors.size():
+		_image.set_pixel(i % 16, row * STRIPS + i / 16, Color(str(colors[i])))
 	_texture.update(_image)
 	return row

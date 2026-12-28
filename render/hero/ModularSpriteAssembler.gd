@@ -5,7 +5,7 @@ class_name ModularSpriteAssembler extends Node3D
 ##
 ## A second MultiMesh holds the silhouettes of people who asked for opts.xray. It costs one more draw call, and none when nobody asked.
 
-const PIXELS_PER_METER: float = 28.0
+const PIXELS_PER_METER: float = 56.0
 const CAPACITY: int = 640
 const PALETTE_ROWS: int = 64
 const FPS: Dictionary = {"idle": 5.0, "walk": 11.0, "attack": 12.0, "weapon_swing": 12.0, "block": 9.0, "hit": 9.0, "death": 10.0,
@@ -18,7 +18,8 @@ const BY_WEAPON: Dictionary = {
 }
 ## Front to back, from the camera's side. [facing the camera, facing away]
 const ORDER: Dictionary = {"cape": [-2.0, 2.5], "body": [0.0, 0.0], "aura": [3.5, 2.0], "grime": [1.0, 1.0], "gear": [3.0, 3.0], "head": [4.0, 4.0],
-	"mark": [5.0, 5.0], "off": [6.0, -3.0], "main": [7.0, 7.0]}
+	"mark": [5.0, 5.0], "off": [6.0, -3.0], "main": [7.0, 7.0],
+	"hair": [-1.0, -1.0]}
 const BLADES: Array[String] = ["main_sword", "main_greatsword", "main_knife", "main_axe", "main_pick", "main_hammer", "main_spear", "main_fork", "main_cleaver"]
 const SLIGHT_HEADS: Array[String] = ["head_long", "head_pony", "head_bun", "head_braid", "head_bob"]
 const MARKS: Array[String] = ["", "", "mark_scar", "", "mark_freckles", "", "mark_paint", "", "mark_patch", "", "mark_burn", "mark_ink"]
@@ -57,7 +58,8 @@ func _dress(shader: Shader) -> ShaderMaterial:
 	m.set_shader_parameter("sprite_atlas", load("res://assets/%s.png" % sheet))
 	m.set_shader_parameter("frame_table", frame_table(sheet))
 	m.set_shader_parameter("cell_foot", Vector2(meta["cell"], meta["foot"]))
-	m.set_shader_parameter("pixels_per_meter", PIXELS_PER_METER)
+	m.set_shader_parameter("pixels_per_meter", float(meta.get("ppm", 28.0)))
+	m.set_shader_parameter("one_byte", meta.has("ppm"))
 	return m
 
 
@@ -102,7 +104,8 @@ static func frame_table(sheet_name: String) -> ImageTexture:
 		var data: PackedFloat32Array = PackedFloat32Array()
 		data.resize(r.size() / 6 * 4)
 		for i: int in r.size() / 6:
-			data[i * 4] = float(r[i * 6]) + float(r[i * 6 + 1]) * 2048.0
+			data[i * 4] = float(r[i * 6])
+			data[i * 4 + 3] = float(r[i * 6 + 1])
 			data[i * 4 + 1] = float(r[i * 6 + 2]) + float(r[i * 6 + 3]) * 256.0
 			data[i * 4 + 2] = float(r[i * 6 + 4]) + float(r[i * 6 + 5]) * 256.0
 		_tables[sheet_name] = ImageTexture.create_from_image(
@@ -128,13 +131,14 @@ static func frame_of(sheet_info: Dictionary, state: String, t: float) -> int:
 static func act(state: String, layers: Array[String]) -> String:
 	if BY_WEAPON.has(state):
 		for l: String in layers:
-			if (BY_WEAPON[state] as Dictionary).has(l):
-				return BY_WEAPON[state][l]
+			var plain: String = l.trim_suffix("_slim").trim_suffix("_gob")
+			if (BY_WEAPON[state] as Dictionary).has(plain):
+				return BY_WEAPON[state][plain]
 	return state
 
 
 static func order_of(layer: String, back: bool) -> float:
-	if back and layer == "main_bow":
+	if back and layer.begins_with("main_bow"):
 		return -2.5                  # held in the far hand
 	return float(ORDER[layer.get_slice("_", 0)][int(back)])
 
@@ -197,8 +201,6 @@ static func hero_layers(visual: Dictionary, star: int, awake: bool, broken: bool
 	var body: String = visual["body"]
 	if body == "body_dress" and not SLIGHT_HEADS.has(visual["head"]):
 		body = "body_tunic"          # the smock is drawn for a slight build only
-	if SLIGHT_HEADS.has(visual["head"]) and known.has(body + "_slim"):
-		body += "_slim"
 	var out: Array[String] = []
 	if star >= 4:
 		out.append("cape_%d" % mini(star, 6))
@@ -214,6 +216,21 @@ static func hero_layers(visual: Dictionary, star: int, awake: bool, broken: bool
 	if visual["off"] != "":
 		out.append(visual["off"])
 	out.append("main_stub" if broken and BLADES.has(visual["main"]) else visual["main"])
+	if known.has("hair_" + str(visual["head"]).trim_prefix("head_")):
+		out.append("hair_" + str(visual["head"]).trim_prefix("head_"))
+	if SLIGHT_HEADS.has(visual["head"]):
+		for i: int in out.size():
+			if known.has(out[i] + "_slim"):
+				out[i] += "_slim"
+	return out
+
+
+## The same weapon in a goblin's claw.
+static func monster_layers(layers: Array) -> Array[String]:
+	var known: Dictionary = sheet_meta("sprites")["variants"]
+	var out: Array[String] = []
+	for l: String in layers:
+		out.append(l + "_gob" if known.has(l + "_gob") else l)
 	return out
 
 

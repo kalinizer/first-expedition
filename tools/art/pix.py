@@ -28,8 +28,17 @@ def paint(draw, w, h, unit=UNIT, lw=1.6, ink_at=.34, cover=.5, n=N):
     draw(p)
     img = p.image().toarray(colorType=skia.kRGBA_8888_ColorType)
     a = img[..., 3] > 127
+    ys, xs = np.nonzero(a.any(1))[0], np.nonzero(a.any(0))[0]
+    if len(ys) == 0:
+        return np.full((h, w), -1, np.int16)
+    y0, y1, x0, x1 = ys[0] // n, ys[-1] // n + 1, xs[0] // n, xs[-1] // n + 1          # only the busy part is worth counting
+    img, a = img[y0 * n:y1 * n, x0 * n:x1 * n], a[y0 * n:y1 * n, x0 * n:x1 * n]
+    full, (h, w) = (h, w), (y1 - y0, x1 - x0)
     key = img[..., 0].astype(np.int32) << 16 | img[..., 1].astype(np.int32) << 8 | img[..., 2]
-    u, inv = np.unique(key, return_inverse=True)
+    key = np.where(a, key, -1); some = key[key >= 0]
+    u = np.unique(some[::7]); inv = np.minimum(np.searchsorted(u, key), len(u) - 1)
+    if (u[inv] != key)[a].any():
+        u = np.unique(some); inv = np.minimum(np.searchsorted(u, key), len(u) - 1)
     ids = np.array([_exact.get(int(k), _lut[(int(k) >> 19 & 31) << 10 | (int(k) >> 11 & 31) << 5 | (int(k) >> 3 & 31)]) for k in u])[inv.reshape(-1)].reshape(h * n, w * n)
     K = len(NAMES)
     ids = np.where(a, ids, K).reshape(h, n, w, n).transpose(0, 2, 1, 3).reshape(-1, n * n)
@@ -40,7 +49,8 @@ def paint(draw, w, h, unit=UNIT, lw=1.6, ink_at=.34, cover=.5, n=N):
     best = np.where(cnt[:, 0] >= n * n * ink_at, 0, best)
     best = np.where(cnt[:, :K].sum(1) >= n * n * cover, best, -1)
     out = np.full(h * w, -1, np.int16); out[busy] = best
-    return out.reshape(h, w)
+    big = np.full(full, -1, np.int16); big[y0:y1, x0:x1] = out.reshape(h, w)
+    return big
 
 
 def shift(a, dy, dx, fill=-1):

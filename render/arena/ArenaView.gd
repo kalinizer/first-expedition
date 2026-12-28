@@ -6,7 +6,7 @@ const CHEST: float = 1.15
 const SCREEN_TOP: float = 78.0           # what the interface leaves free of a 720 pixel tall screen
 const SCREEN_TOP_BOSS: float = 128.0     # his bar takes more
 const SCREEN_BOTTOM: float = 528.0
-const TALL: float = 2.35                 # how high a person reaches on screen, name included, in metres across the view
+const TALL: float = 2.75                 # how high a person reaches on screen, name included, in metres across the view
 const TALL_BOSS: float = 4.7
 const TEAM: Color = Color("5fd0ff")
 const LEAD: Color = Color("ffc94d")
@@ -106,7 +106,8 @@ func _cast_shadows(crowd: ModularSpriteAssembler) -> void:
 	m.set_shader_parameter("sprite_atlas", load("res://assets/%s.png" % crowd.sheet))
 	m.set_shader_parameter("frame_table", ModularSpriteAssembler.frame_table(crowd.sheet))
 	m.set_shader_parameter("cell_foot", Vector2(crowd.meta["cell"], crowd.meta["foot"]))
-	m.set_shader_parameter("pixels_per_meter", ModularSpriteAssembler.PIXELS_PER_METER)
+	m.set_shader_parameter("pixels_per_meter", float(crowd.meta.get("ppm", 28.0)))
+	m.set_shader_parameter("one_byte", crowd.meta.has("ppm"))
 	m.set_shader_parameter("lean", place.shadow_lean)
 	m.render_priority = -1
 	var node: MultiMeshInstance3D = MultiMeshInstance3D.new()
@@ -494,7 +495,7 @@ func plates(size: Vector2 = Vector2(62, 22)) -> Dictionary:
 	order.sort_custom(func(a: CombatUnit, b: CombatUnit) -> bool: return a.team < b.team or (a.team == b.team and a.pos.y > b.pos.y))
 	for u: CombatUnit in order:
 		var s: Vector2 = size if u.team == 0 else Vector2(30, 7)
-		var head: Vector2 = camera.unproject_position(shown_position(u.uid) + Vector3(0, 2.45 if u.team == 0 else 1.95, 0))
+		var head: Vector2 = camera.unproject_position(shown_position(u.uid) + Vector3(0, 3.35 if u.team == 0 else 2.55, 0))
 		var r: Rect2 = Rect2(head.x - s.x / 2.0, head.y - s.y + 5.0, s.x, s.y)
 		for tries: int in 4:
 			var hit: bool = false
@@ -709,7 +710,7 @@ func _draw_unit(u: CombatUnit, blend: float, delta: float) -> void:
 			{"tint": Color.WHITE.lerp(Color(0.52, 0.52, 0.74), _boss_thin)} if _boss_thin > 0.0 else {})
 	else:
 		var parts: Array[String] = []
-		parts.assign(MonsterFactory.row(u.kind)["layers"])
+		parts = ModularSpriteAssembler.monster_layers(MonsterFactory.row(u.kind)["layers"])
 		people.add(parts, Palettes.row_for(u.kind), p, u.state, t, u.facing, white, fade, 0.0)
 
 
