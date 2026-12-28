@@ -31,20 +31,19 @@ static func make(floor_number: int, people: Array[String], leader_id: String, st
 
 
 func _ready() -> void:
-	setup("Tactics", 0.98, 0.97, false)
-	backdrop.color = Color("07090d")
+	setup("Tactics", 1.0, 1.0, false, "plan")
 	title_row.custom_minimum_size.y = UiKit.TOUCH
 	var s: GameSession = GameState.session
 	map = TacticsMap.new()
 	map.bp = s.floor_preview(floor_num, leader)
 	map.leader = leader
 	title_row.add_child(UiKit.fit("%s, Floor %d" % [map.bp.floor_name, floor_num], 15, UiKit.FAINT))
-	title_row.get_child(1).queue_free()          # the spacer; the fitted label takes its place
-	title_row.add_child(UiKit.button("Start over", "", _reset))
-	title_row.add_child(UiKit.button("Mock battle", "", _choose_side))
+	title_row.get_child(2).queue_free()          # the spacer; the fitted label takes its place
+	title_row.add_child(UiKit.button("Start over", "", _reset, "again"))
+	title_row.add_child(UiKit.button("Mock battle", "", _choose_side, "duel"))
 	title_row.add_child(UiKit.button("Use this plan", "main", func() -> void:
 		planned.emit(current_plan())
-		close()))
+		close(), "check"))
 	_formation = str(plan.get("formation", "loose"))
 	_aggro = (plan.get("aggro", {}) as Dictionary).duplicate()
 	for id: String in squad:
@@ -136,15 +135,15 @@ func _refresh() -> void:
 			_seat()
 			_refresh())
 		shapes.add_child(UiKit.grow(b))
-	_side.add_child(UiKit.label("Formation: %s" % _formation, 14, UiKit.SOFT, "strong"))
+	_side.add_child(UiKit.section("Formation", _formation))
 	_side.add_child(shapes)
 	var g: Dictionary = map.groups[map.picked]
 	var c: Color = TacticsMap.COLORS[map.picked % TacticsMap.COLORS.size()]
 	var who: Array = (g["heroes"] as Array).map(func(id: String) -> String: return map.names[id])
-	_side.add_child(UiKit.fit("Everyone" if who.size() == squad.size() else ", ".join(who), 15, c, "strong"))
+	_side.add_child(UiKit.fit("Everyone" if who.size() == squad.size() else ", ".join(who), 17, c, "title"))
 	var no_path: bool = (g["path"] as Array).is_empty()
-	var wait: Button = UiKit.button("Walk on" if g["ambush"] else "Ambush", "gold" if g["ambush"] else "", func() -> void: map.toggle_ambush())
-	var wipe: Button = UiKit.button("Erase", "", map.erase_path)
+	var wait: Button = UiKit.button("Walk on" if g["ambush"] else "Ambush", "on" if g["ambush"] else "", func() -> void: map.toggle_ambush(), "eye")
+	var wipe: Button = UiKit.button("Erase", "", map.erase_path, "close")
 	wait.disabled = no_path
 	wipe.disabled = no_path
 	_side.add_child(UiKit.row([UiKit.grow(wait), UiKit.grow(wipe)], 5))
@@ -155,7 +154,7 @@ func _refresh() -> void:
 	grid.add_theme_constant_override("h_separation", 5)
 	grid.add_theme_constant_override("v_separation", 5)
 	for row: Array in AGGRO:
-		var b: Button = UiKit.button(row[1], "gold" if now == row[0] else "", func() -> void:
+		var b: Button = UiKit.button(row[1], "on" if now == row[0] else "", func() -> void:
 			for id: String in g["heroes"]:
 				if now == row[0]:
 					_aggro.erase(id)
@@ -184,7 +183,7 @@ func _choose_side() -> void:
 	var note: Label = UiKit.para("The same people against the same floor, on the table. Nobody is hurt and nothing is won, but a careful leader likes to be asked. It takes an hour.", 15)
 	note.custom_minimum_size.x = 400
 	var card: PanelContainer = UiKit.card(UiKit.col([UiKit.label("Mock battle", 22, UiKit.TEXT, "title"), note,
-		UiKit.row([UiKit.grow(UiKit.button("Lead your people", "main", _go_mock.bind("heroes"))), UiKit.grow(UiKit.button("Lead the monsters", "danger", _go_mock.bind("monsters")))], 8),
+		UiKit.row([UiKit.grow(UiKit.button("Lead your people", "main", _go_mock.bind("heroes"), "person")), UiKit.grow(UiKit.button("Lead the monsters", "danger", _go_mock.bind("monsters"), "skull"))], 8),
 		UiKit.button("Back to the plan", "", func() -> void:
 			_chooser.queue_free()
 			_chooser = null)], 10), UiKit.CARD, UiKit.LINE, 14.0)

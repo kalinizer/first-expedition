@@ -12,31 +12,31 @@ var _scroll: ScrollContainer
 
 
 ## width is a share of the screen.
-func setup(title: String, icon_id: String = "", width: float = 0.44) -> void:
+func setup(title: String, sign: String = "", width: float = 0.44) -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	theme = UiKit.theme()
 	panel = PanelContainer.new()
-	var s: StyleBoxFlat = UiKit.box(UiKit.CARD, UiKit.LINE, 0, 14.0)
-	s.set_border_width_all(0)
+	var s: StyleBoxFlat = UiKit.box(Color(UiKit.SLATE, 0.97), UiKit.LINE, 0, 16.0, 0)
 	s.border_width_right = 1
+	s.content_margin_top = 4
+	s.content_margin_right = 10
+	s.content_margin_bottom = 14
 	panel.add_theme_stylebox_override("panel", s)
 	panel.anchor_right = width
 	panel.anchor_bottom = 1.0
 	add_child(panel)
-	title_row = UiKit.row([], 10)
-	if icon_id != "":
-		title_row.add_child(UiKit.icon(icon_id, 24))
-	title_row.add_child(UiKit.fit(title, 22, UiKit.TEXT, "title"))
-	title_row.add_child(UiKit.button("Close", "", close))
+	title_row = UiKit.row([], 11)
+	title_row.custom_minimum_size.y = UiKit.TOUCH
+	if sign != "":
+		title_row.add_child(UiKit.glyph(sign, 22, UiKit.CYAN))
+	title_row.add_child(UiKit.fit(title, 23, UiKit.TEXT, "title"))
+	title_row.add_child(UiKit.sign_button("close", "Close", close))
 	body = UiKit.col([], 9)
 	foot = UiKit.col([], 8)
-	var pad: MarginContainer = MarginContainer.new()       # keeps the scroll bar off the cards
-	pad.add_theme_constant_override("margin_right", 6)
-	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	pad.add_child(body)
-	_scroll = UiKit.scroll(pad)
-	panel.add_child(UiKit.col([title_row, _scroll, foot], 9))
+	_scroll = UiKit.scroll(UiKit.pad(body, 0, 0, 8, 0))       # the scroll bar gets its own lane
+	panel.add_child(UiKit.col([UiKit.col([title_row, UiKit.hairline()], 2), _scroll, UiKit.pad(foot, 0, 0, 6, 0)], 9))
+	UiKit.slide_in(panel, Vector2(-46, 0), 0.2)
 
 
 func close() -> void:

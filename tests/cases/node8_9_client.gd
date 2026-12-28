@@ -11,6 +11,7 @@ func title() -> String:
 func run() -> void:
 	# A sound still playing when the process quits is reported as a leak, and there is nothing to hear here
 	Sound.muted = true
+	UiKit.motion = false            # layouts are measured at rest
 	_sheets()
 	_shader()
 	_settings()

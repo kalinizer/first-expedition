@@ -8,8 +8,8 @@ var _armed: bool = false
 
 
 func _ready() -> void:
-	setup("Synthesis Pad")
-	_cols = UiKit.row([], 12)
+	setup("Synthesis Pad", 1.0, 1.0, true, "chain")
+	_cols = UiKit.row([], 14)
 	_cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.add_child(_cols)
 	_refresh()
@@ -19,56 +19,62 @@ func _refresh() -> void:
 	UiKit.clear(_cols)
 	var s: GameSession = GameState.session
 	_cols.add_child(UiKit.grow(_picker("Stays", host_id, fodder_id, func(id: String) -> void: host_id = id)))
-	_cols.add_child(UiKit.grow(_forecast(s), 1.25))
+	_cols.add_child(UiKit.grow(_forecast(s), 1.9))
 	_cols.add_child(UiKit.grow(_picker("Is used up", fodder_id, host_id, func(id: String) -> void: fodder_id = id)))
 
 
 func _picker(title: String, picked: String, barred: String, on_pick: Callable) -> Control:
-	var list: VBoxContainer = UiKit.col([], 5)
+	var list: VBoxContainer = UiKit.col([], 0)
 	for h: HeroData in GameState.session.heroes:
-		var b: Button = UiKit.button("", "gold" if h.hero_id == picked else "", func() -> void:
+		var b: Button = PersonRow.make(h, h.hero_id == picked, func() -> void:
 			on_pick.call(h.hero_id)
 			_armed = false
-			_refresh())
+			_refresh(), "Lv %d" % h.level, UiKit.SOFT, true)
 		b.disabled = h.hero_id == barred
-		b.custom_minimum_size.y = 52
-		list.add_child(_dress(b, h))
-	return UiKit.col([UiKit.label(title, 16, UiKit.SOFT, "strong"), UiKit.scroll(list)], 6)
-
-
-static func _dress(b: Button, h: HeroData) -> Button:
-	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	return UiKit.face_line(b, Portrait.of(h, 2, true), UiKit.col([UiKit.fit(h.given_name(), 16, UiKit.TEXT, "strong"),
-		UiKit.row([UiKit.stars(h.star_rank, 10), UiKit.label("Lv %d" % h.level, 13, UiKit.SOFT)], 5)], 0))
+		b.modulate.a = 0.4 if b.disabled else 1.0
+		list.add_child(b)
+	return UiKit.col([UiKit.section(title), UiKit.scroll(UiKit.pad(list, 0, 0, 8, 0))], 4)
 
 
 func _forecast(s: GameSession) -> Control:
 	var host: HeroData = s.hero(host_id)
 	var fodder: HeroData = s.hero(fodder_id)
-	var c: VBoxContainer = UiKit.col([], 7)
 	if host == null or fodder == null:
-		c.add_child(UiKit.para("Choose who stays and who does not. The second person is not wounded, or sent home. They stop existing.", 15))
-		return UiKit.card(c, UiKit.SLATE)
+		var ask: VBoxContainer = UiKit.col([UiKit.glyph("chain", 48, UiKit.VIOLET), UiKit.para("Choose who stays and who does not. The second person is not wounded, or sent home. They stop existing.", 17)], 12)
+		ask.alignment = BoxContainer.ALIGNMENT_CENTER
+		return ask
 	var f: Dictionary = s.synthesis_forecast(host, fodder)
+	var arrow: TextureRect = UiKit.glyph("back", 26, UiKit.VIOLET)
+	var pair: HBoxContainer = UiKit.row([_half(host, "Stays", false), arrow, _half(fodder, "Is used up", true)], 6)
+	pair.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var c: VBoxContainer = UiKit.col([pair], 8)
 	if s.bonds.bonded_partners(host.hero_id).has(fodder.hero_id):
-		c.add_child(UiKit.para("They are close. Everyone knows it.", 14, UiKit.RED))
+		c.add_child(UiKit.fit("They are close. Everyone knows it.", 15, UiKit.RED, "strong"))
 	elif f["harmonised"]:
-		c.add_child(UiKit.para("They come from the same world. It takes better.", 14, UiKit.GOLD))
-	c.add_child(UiKit.label("%s gains" % host.given_name(), 16, UiKit.GREEN, "strong"))
-	for row: Array in [["Strength", "strength"], ["Dexterity", "dexterity"], ["Intelligence", "intelligence"], ["Stamina", "stamina"]]:
+		c.add_child(UiKit.fit("They come from the same world. It takes better.", 15, UiKit.GOLD, "strong"))
+	var gains: HBoxContainer = UiKit.row([], 6)
+	for row: Array in [["Strength", "strength"], ["Dexterity", "dexterity"], ["Intellect", "intelligence"], ["Stamina", "stamina"]]:
 		var g: Array = f["stats"][row[1]]
-		c.add_child(UiKit.row([UiKit.label(row[0], 15, UiKit.SOFT), UiKit.spacer(), UiKit.label("+%.1f to +%.1f" % [g[0], g[1]], 14, UiKit.TEXT, "mono")]))
-	c.add_child(UiKit.row([UiKit.label("Experience", 15, UiKit.SOFT), UiKit.spacer(), UiKit.label("+%d" % int(f["xp"]), 14, UiKit.TEXT, "mono")]))
-	c.add_child(UiKit.para("And part of one skill %s knew." % fodder.given_name(), 14))
-	c.add_child(Meter.make("%s's sanity" % host.given_name(), host.sanity - float(f["sanity"]), 100, UiKit.VIOLET, "%d to %d" % [roundi(host.sanity), maxi(0, roundi(host.sanity - float(f["sanity"])))]))
-	c.add_child(Meter.make("Panic in the settlement", minf(100.0, s.citadel.lobby_panic + float(f["panic"])), 100, UiKit.RED, "+%d" % roundi(f["panic"])))
+		gains.add_child(UiKit.grow(UiKit.figure(row[0], "+%.1f to %.1f" % [g[0], g[1]], 17, UiKit.GREEN)))
+	gains.add_child(UiKit.grow(UiKit.figure("Experience", "+%d" % int(f["xp"]), 17, UiKit.GREEN)))
+	c.add_child(gains)
+	c.add_child(UiKit.row([Meter.make("%s's sanity" % host.given_name(), host.sanity - float(f["sanity"]), 100, UiKit.VIOLET, "%d to %d" % [roundi(host.sanity), maxi(0, roundi(host.sanity - float(f["sanity"])))]),
+		Meter.make("Panic in the base", minf(100.0, s.citadel.lobby_panic + float(f["panic"])), 100, UiKit.RED, "+%d" % roundi(f["panic"]))], 18))
 	var go: Button = UiKit.button("Use up %s" % fodder.given_name() if not _armed else "Press again. This cannot be undone", "danger", func() -> void:
 		if not _armed:
 			_armed = true
 			_refresh()
 			return
-		_commit())
-	return UiKit.card(UiKit.col([UiKit.scroll(c), go], 8), UiKit.SLATE)      # the button stays in view however long the list is
+		_commit(), "alert")
+	go.custom_minimum_size.y = 56
+	go.add_theme_font_size_override("font_size", 19)
+	c.add_child(go)
+	return c
+
+
+func _half(h: HeroData, word: String, goes: bool) -> Control:
+	var words: VBoxContainer = UiKit.col([UiKit.stars(h.star_rank, 14), UiKit.fit(h.given_name(), 22, UiKit.TEXT, "title"), UiKit.fit(word, 14, UiKit.RED if goes else UiKit.GREEN, "strong")], -3)
+	return UiKit.grow(HeroPlate.of(h.visual, h.star_rank, h, Vector2(90, 90), words, goes))
 
 
 func _commit() -> void:
@@ -80,7 +86,7 @@ func _commit() -> void:
 		_cols.add_child(UiKit.para(r["reason"], 16, UiKit.RED))
 		return
 	Sound.play("synth")
-	var c: VBoxContainer = UiKit.col([UiKit.label("%s is gone." % gone, 26, UiKit.VIOLET, "title"),
+	var c: VBoxContainer = UiKit.col([UiKit.label("%s is gone." % gone, 38, UiKit.VIOLET, "title"),
 		UiKit.para("%s took %d%% of what they were%s." % [kept, roundi(float(r["share"]) * 100.0),
 			", and some of their %s" % SkillFusionGraph.skill_name(r["fragment"]) if r["fragment"] != "" else ""], 16)], 10)
 	if r["note"] == "Ego Fracture":
@@ -90,6 +96,7 @@ func _commit() -> void:
 	c.alignment = BoxContainer.ALIGNMENT_CENTER
 	for l: Node in c.get_children():
 		(l as Label).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	c.add_child(UiKit.button("Go back", "", close))
+	c.add_child(UiKit.button("Go back", "", close, "back"))
 	c.get_child(-1).size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_cols.add_child(UiKit.grow(c))
+	UiKit.fade_in(c, 1.2)

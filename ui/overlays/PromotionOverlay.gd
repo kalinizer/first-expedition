@@ -4,7 +4,7 @@ class_name PromotionOverlay extends Sheet
 
 signal finished
 
-var _content: VBoxContainer
+var _cols: HBoxContainer
 var _trial: Dictionary = {}
 var _t: float = 0.0
 var _beat: int = -1
@@ -24,32 +24,56 @@ func _ready() -> void:
 	if not GameState.session.trial.is_empty():
 		watch(GameState.session.trial)
 		return
-	setup("Promotion Chamber")
-	_content = UiKit.col([], 8)
-	body.add_child(UiKit.scroll(_content))
+	setup("Promotion Chamber", 1.0, 1.0, true, "door")
+	_cols = UiKit.row([], 18)
+	_cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body.add_child(_cols)
 	_list()
 
 
+## Everybody on the left, whoever is ready first. The one who is chosen on the right, large.
 func _list() -> void:
-	UiKit.clear(_content)
+	UiKit.clear(_cols)
 	var s: GameSession = GameState.session
-	_content.add_child(UiKit.para("One person goes in alone. If they come back they have one more star, and they remember more of who they were. If they do not, the room is empty. It costs %d Attribute Stones either way." % int(Tables.economy("promotion_stones")), 15))
 	var people: Array[HeroData] = s.heroes.duplicate()
-	people.sort_custom(func(a: HeroData, b: HeroData) -> bool: return int(PromotionEngine.problem(a, s.citadel.stones) == "") * 100 + int(a.hero_id == preselected) * 1000 + a.level > int(PromotionEngine.problem(b, s.citadel.stones) == "") * 100 + int(b.hero_id == preselected) * 1000 + b.level)
+	people.sort_custom(func(a: HeroData, b: HeroData) -> bool: return int(PromotionEngine.problem(a, s.citadel.stones) == "") * 100 + a.level > int(PromotionEngine.problem(b, s.citadel.stones) == "") * 100 + b.level)
+	if people.is_empty():
+		_cols.add_child(UiKit.para("There is nobody to send in.", 16, UiKit.FAINT))
+		return
+	if s.hero(preselected) == null:
+		preselected = people[0].hero_id
+	var list: VBoxContainer = UiKit.col([], 0)
 	for h: HeroData in people:
 		var why: String = PromotionEngine.problem(h, s.citadel.stones)
-		var go: Button = UiKit.button("Send in" if _armed != h.hero_id else "Press again", "danger", func() -> void:
-			if _armed != h.hero_id:        # they may not come back, so it takes two presses
-				_armed = h.hero_id
-				_list()
-				return
-			var r: Dictionary = GameState.start_promotion(h.hero_id)
-			if r["ok"]:
-				watch(r["trial"]))
-		go.disabled = why != "" or s.busy() != ""
-		_content.add_child(UiKit.card(UiKit.row([Portrait.of(h, 2, true), UiKit.grow(UiKit.col([
-			UiKit.row([UiKit.label(h.hero_name, 17, UiKit.TEXT, "strong"), UiKit.stars(h.star_rank, 11)], 8),
-			UiKit.para(why if why != "" else "%s: \"%s\"" % [Tables.word("fairy"), PromotionEngine.counsel(h)], 14, UiKit.FAINT if why != "" else UiKit.SOFT)], 1)), go], 10), UiKit.SLATE))
+		list.add_child(PersonRow.make(h, h.hero_id == preselected, func() -> void:
+			preselected = h.hero_id
+			_armed = ""
+			_list(), why if why != "" else "Ready", UiKit.FAINT if why != "" else UiKit.GREEN))
+	_cols.add_child(UiKit.grow(UiKit.scroll(UiKit.pad(list, 0, 0, 8, 0)), 0.8))
+	_cols.add_child(UiKit.grow(_chosen(s, s.hero(preselected))))
+
+
+func _chosen(s: GameSession, h: HeroData) -> Control:
+	var why: String = PromotionEngine.problem(h, s.citadel.stones)
+	var need: int = int(Tables.economy("promotion_stones"))
+	var rise: HBoxContainer = UiKit.row([UiKit.stars(h.star_rank, 20), UiKit.glyph("next", 18, UiKit.SOFT), UiKit.stars(h.star_rank + 1, 20)], 8)
+	var plate: HeroPlate = HeroPlate.make(h, Vector2(0, 120), UiKit.col([rise, UiKit.fit(h.hero_name, 26, UiKit.TEXT, "title")], -2))
+	plate.lean = 0.74
+	plate.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var go: Button = UiKit.button("Send in" if _armed != h.hero_id else "Press again. They may not come back", "danger", func() -> void:
+		if _armed != h.hero_id:        # they may not come back, so it takes two presses
+			_armed = h.hero_id
+			_list()
+			return
+		var r: Dictionary = GameState.start_promotion(h.hero_id)
+		if r["ok"]:
+			watch(r["trial"]), "door")
+	go.disabled = why != "" or s.busy() != ""
+	go.custom_minimum_size.y = 58
+	go.add_theme_font_size_override("font_size", 19)
+	return UiKit.col([plate, UiKit.para(why if why != "" else "%s: \"%s\"" % [Tables.word("fairy"), PromotionEngine.counsel(h)], 16, UiKit.SOFT if why != "" else UiKit.CYAN),
+		UiKit.para("They go in alone. They come back with one more star, or the room is empty.", 15),
+		UiKit.row([UiKit.label("Costs, either way", 14, UiKit.FAINT), UiKit.cost("stone", "%d of your %d" % [need, s.citadel.stones], s.citadel.stones >= need)], 8), go], 8)
 
 
 func watch(t: Dictionary) -> void:
@@ -63,10 +87,10 @@ func watch(t: Dictionary) -> void:
 	setup("Chamber sealed", 1.0, 1.0, false)
 	backdrop.color = Color("05070a")
 	panel.add_theme_stylebox_override("panel", UiKit.box(Color("07090d"), Color("07090d"), 0, 26.0))
-	_elapsed = UiKit.label("00:00", 18, UiKit.FAINT, "mono")
+	_elapsed = UiKit.label("00:00", 20, UiKit.FAINT, "term")
 	title_row.add_child(_elapsed)
-	body.add_child(UiKit.label("[ CAMERA SIGNAL BLOCKED ]", 26, UiKit.RED, "mono"))
-	_bpm = UiKit.label("88", 34, UiKit.GREEN, "mono")
+	body.add_child(UiKit.label("[ CAMERA SIGNAL BLOCKED ]", 26, UiKit.RED, "term"))
+	_bpm = UiKit.label("88", 54, UiKit.GREEN, "mono")
 	_ecg = EcgTrace.make(UiKit.GREEN)
 	_ecg.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_mana = EcgTrace.make(UiKit.VIOLET)
@@ -76,7 +100,7 @@ func watch(t: Dictionary) -> void:
 	_log = UiKit.col([], 6)
 	_log.alignment = BoxContainer.ALIGNMENT_END
 	_log.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	var left: VBoxContainer = UiKit.col([UiKit.row([_bpm, UiKit.label("beats a minute", 15, UiKit.FAINT)], 8), _ecg, UiKit.label("Mana density", 15, UiKit.FAINT), _mana], 6)
+	var left: VBoxContainer = UiKit.col([UiKit.row([_bpm, UiKit.label("beats a minute", 16, UiKit.FAINT)], 8), _ecg, UiKit.label("Mana density", 15, UiKit.FAINT), _mana], 6)
 	var cols: HBoxContainer = UiKit.row([UiKit.grow(left, 1.3), UiKit.grow(_log)], 28)
 	cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.add_child(cols)
@@ -140,21 +164,32 @@ func _open_doors() -> void:
 		remove_child(c)
 		c.queue_free()
 	var won: bool = t["success"]
-	setup("The doors open", 0.64, 0.8 if won else 0.56, false)
+	setup("", 1.0, 1.0, false)
+	body.get_child(0).visible = false
+	backdrop.color = Color("05070a")
+	var c: VBoxContainer = UiKit.col([], 10)
+	c.alignment = BoxContainer.ALIGNMENT_CENTER
+	var cols: HBoxContainer = UiKit.row([], 26)
+	cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body.add_child(cols)
 	if won:
 		Sound.play("star_%d" % clampi(int(t["star"]), 1, 4), 2.0)
 		var h: HeroData = GameState.session.hero(t["hero_id"])
-		body.add_child(UiKit.row([UiKit.card(Portrait.of(h, 3), UiKit.SLATE, UiKit.GOLD, 4.0), UiKit.grow(UiKit.col([UiKit.stars(int(t["star"]), 22),
-			UiKit.label(t["name"], 26, UiKit.TEXT, "title"),
-			UiKit.para("They walk out by themselves. They look at the camera, which they have never done before.", 16),
-			UiKit.para("Engraving awake: %s." % t["engraving"], 16, UiKit.GOLD) if t["engraving"] != "" else UiKit.para("Three more in every attribute. A new level cap. A longer memory.", 16, UiKit.GOLD)], 8))], 18))
+		var plate: HeroPlate = HeroPlate.make(h, Vector2(220, 300))
+		plate.shade = 0.2
+		cols.add_child(UiKit.grow(plate, 0.8))
+		UiKit.slide_in(plate, Vector2(-40, 0), 0.7)
+		c.add_child(UiKit.stars(int(t["star"]), 34))
+		c.add_child(UiKit.fit(t["name"], 38, UiKit.TEXT, "title"))
+		c.add_child(UiKit.para("They walk out by themselves. They look at the camera, which they have never done before.", 17))
+		c.add_child(UiKit.para("Engraving awake: %s." % t["engraving"] if t["engraving"] != "" else "Three more in every attribute. A new level cap. A longer memory.", 17, UiKit.GOLD))
 	else:
-		body.add_child(UiKit.para("The room is empty.", 24, UiKit.TEXT))
-		body.add_child(UiKit.para("%s lasted %d seconds. There is nothing to bring to the Archive. The name has been added." % [t["name"], roundi(float(t["seconds"]))], 16))
-	var push: Control = Control.new()
-	push.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	body.add_child(push)
-	body.add_child(UiKit.button("Go back", "main" if won else "", func() -> void:
+		c.add_child(UiKit.label("The room is empty", 40, UiKit.TEXT, "title"))
+		c.add_child(UiKit.para("%s lasted %d seconds. There is nothing to bring to the Archive. The name has been added." % [t["name"], roundi(float(t["seconds"]))], 18))
+	UiKit.fade_in(c, 0.8, 0.5)
+	cols.add_child(UiKit.grow(c))
+	var back: Button = UiKit.button("Go back", "main" if won else "", func() -> void:
 		finished.emit()
-		close()))
-
+		close(), "back")
+	back.custom_minimum_size = Vector2(150, 56)
+	c.add_child(UiKit.row([back]))

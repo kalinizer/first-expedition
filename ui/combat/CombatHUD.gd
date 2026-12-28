@@ -21,6 +21,7 @@ var _tray: ShopTray
 var _boss: BossBar
 var _edge: Control
 var _hint: Label
+var _hint_fade: Tween
 var _pause_card: Control
 var _sure_until: int = 0
 var _shop_slow: bool = false          # the shop started this slow-mo, so the shop ends it
@@ -35,47 +36,51 @@ func _ready() -> void:
 	_edge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_edge.draw.connect(_draw_edge)
 	add_child(_edge)
-	_title = UiKit.label("", 17, UiKit.TEXT, "strong")
-	_clock = UiKit.label("", 20, UiKit.TEXT, "mono")
+	_title = UiKit.label("", 19, UiKit.TEXT, "title")
+	_clock = UiKit.label("", 28, UiKit.TEXT, "mono")
 	for l: Label in [_title, _clock]:
 		l.add_theme_constant_override("outline_size", 5)
 		l.add_theme_color_override("font_outline_color", Color(UiKit.SLATE, 0.85))
 	_boss = BossBar.new()
-	_pause = UiKit.button("Pause", "", _toggle_pause)
+	_pause = UiKit.sign_button("pause", "Pause", _toggle_pause, 24.0)
+	for state: String in ["normal", "hover"]:
+		_pause.add_theme_stylebox_override(state, UiKit.cut(Color(UiKit.SLATE, 0.82)))
+	(_pause.get_child(0) as Control).self_modulate = UiKit.TEXT
 	# Anchors go on before a node joins the tree. Afterwards Godot keeps the old size and moves the offsets.
 	_title.anchor_right = 0.0
 	_title.offset_left = 14
-	_title.offset_top = 20
+	_title.offset_top = 18
 	_clock.anchor_left = 0.5
 	_clock.anchor_right = 0.5
-	_clock.offset_top = 16
+	_clock.offset_top = 10
 	_clock.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_pause.anchor_left = 1.0
 	_pause.anchor_right = 1.0
 	_pause.offset_right = -12
 	_pause.offset_top = 8
-	_pause.custom_minimum_size.x = 76
 	_pause.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_boss.anchor_left = 0.24
 	_boss.anchor_right = 0.76
 	_boss.offset_top = 8
 	for c: Control in [_title, _clock, _pause, _boss]:
 		add_child(c)
-	_cards = UiKit.row([], 6)
+	_cards = UiKit.row([], 5)
 	_cards.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	_cards.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_cards.offset_left = 12
 	_cards.offset_bottom = -12
 	add_child(_cards)
 	_arc = CeArc.new()
-	_flare = UiKit.button("Flare 40", "gold", func() -> void: _arm(not flare_ready))
-	_evac = UiKit.button("Evacuate 80", "", _evacuate)
-	_shop = UiKit.button("Shop drop", "", _open_shop)
+	_flare = UiKit.button("Flare 40", "on", func() -> void: _arm(not flare_ready), "flare")
+	_evac = UiKit.button("Evacuate 80", "", _evacuate, "exit")
+	_shop = UiKit.button("Shop drop", "", _open_shop, "drop")
 	for b: Button in [_flare, _evac]:
-		b.custom_minimum_size = Vector2(112, 50)
+		b.custom_minimum_size = Vector2(124, 50)
 	_shop.custom_minimum_size = Vector2(104, 48)
+	for b: Button in [_evac, _shop]:
+		b.add_theme_stylebox_override("normal", UiKit.cut(Color(UiKit.SLATE, 0.86)))
 	_shop.size_flags_horizontal = Control.SIZE_SHRINK_END
-	_hint = UiKit.label("Drag from your people to order them. Tap the ground for a flare.", 14, UiKit.SOFT)
+	_hint = UiKit.label("", 15, UiKit.TEXT)
 	_right = UiKit.col([_shop, UiKit.row([UiKit.col([_flare, _evac], 6), _arc], 10)], 6)
 	_right.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	_right.grow_horizontal = Control.GROW_DIRECTION_BEGIN
@@ -100,6 +105,7 @@ func open(simulator: CombatSimulator, arena: ArenaView) -> void:
 		if u.team == 0:
 			var c: SquadCard = SquadCard.new()
 			c.unit = u
+			c.wide = clampf((get_viewport_rect().size.x - 290.0) / 5.0, 86.0, 104.0)
 			c.pressed.connect(_focus.bind(u))
 			_cards.add_child(c)
 	_boss.sim = sim
@@ -107,12 +113,14 @@ func open(simulator: CombatSimulator, arena: ArenaView) -> void:
 	if _boss.visible:            # the bar takes the middle, so the clock moves beside the pause button
 		_clock.anchor_left = 1.0
 		_clock.anchor_right = 1.0
-		_clock.offset_right = -104
+		_clock.offset_right = -72
 		_clock.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_shop.visible = not sim.mock
 	_evac.visible = not sim.mock
 	_flare.size_flags_vertical = Control.SIZE_SHRINK_END if sim.mock else Control.SIZE_FILL
-	_hint.visible = GameState.session.floors_cleared == 0 or sim.mock
+	_hint.visible = false
+	if GameState.session.floors_cleared == 0 and not sim.mock:
+		flash_reason("Drag from your people to order them. Tap the ground for a flare.", 9.0)
 	if sim.mock:
 		flash_reason("A practice fight. Nobody is hurt by it." if sim.mock_side != "monsters" else "You lead the monsters. Drag from them to send them.", 4.0)
 
@@ -141,7 +149,10 @@ func flash_reason(text: String, stay: float = 1.6) -> void:
 	_hint.text = text
 	_hint.visible = true
 	_hint.modulate.a = 1.0
-	create_tween().tween_property(_hint, "modulate:a", 0.0, 0.6).set_delay(stay)
+	if _hint_fade != null:
+		_hint_fade.kill()              # an older line must not take the new one with it
+	_hint_fade = create_tween()
+	_hint_fade.tween_property(_hint, "modulate:a", 0.0, 0.6).set_delay(stay)
 
 
 func _evacuate() -> void:
@@ -239,15 +250,16 @@ func _toggle_pause() -> void:
 		if _pause_card != null:
 			_pause_card.queue_free()
 			_pause_card = null
-	_pause.text = "Resume" if GameState.paused else "Pause"
+	(_pause.get_child(0) as TextureRect).texture = UiKit.glyph_texture("play" if GameState.paused else "pause")
+	(_pause.get_child(1) as Label).text = "Resume" if GameState.paused else "Pause"
 
 
 func _build_pause_card() -> Control:
-	var words: String = "The fight waits. Orders do too: nothing can be drawn while time stands still."
+	var words: String = "No orders while time stands still."
 	var text: Label = UiKit.para(words, 14)
 	text.custom_minimum_size.x = 240
-	var card: PanelContainer = UiKit.card(UiKit.col([UiKit.label("Paused", 22, UiKit.TEXT, "title"), text,
-		UiKit.row([UiKit.grow(UiKit.button("Sound", "", func() -> void: settings_requested.emit())), UiKit.grow(UiKit.button("Resume", "main", _toggle_pause))], 8)], 10), Color(UiKit.CARD, 0.96), UiKit.LINE, 14.0)
+	var card: PanelContainer = UiKit.card(UiKit.col([UiKit.label("Paused", 34, UiKit.TEXT, "title"), text,
+		UiKit.row([UiKit.grow(UiKit.button("Sound", "", func() -> void: settings_requested.emit(), "sound")), UiKit.grow(UiKit.button("Resume", "main", _toggle_pause, "play"))], 8)], 10), Color(UiKit.SLATE, 0.96), UiKit.LINE, 18.0)
 	card.set_anchors_preset(Control.PRESET_CENTER)
 	card.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	card.grow_vertical = Control.GROW_DIRECTION_BOTH

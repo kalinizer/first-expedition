@@ -26,25 +26,27 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	theme = UiKit.theme()
 	var p: PanelContainer = PanelContainer.new()
-	p.add_theme_stylebox_override("panel", UiKit.box(UiKit.CARD, UiKit.LINE, 4, 14.0))
-	p.anchor_left = 0.07
-	p.anchor_right = 0.93
+	p.add_theme_stylebox_override("panel", UiKit.box(Color(UiKit.SLATE, 0.96), UiKit.LINE, 0, 16.0))
+	p.anchor_right = 1.0
 	p.anchor_top = 1.0
 	p.anchor_bottom = 1.0
-	p.offset_bottom = -10
+	p.offset_left = -1
+	p.offset_right = 1
+	p.offset_bottom = 1
 	p.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	add_child(p)
-	_result = UiKit.fit(_opening(), 15, UiKit.SOFT)
+	_result = UiKit.fit(_opening(), 16, UiKit.SOFT)
 	_kinds = UiKit.row([], 6)
 	_bar = Control.new()
 	_bar.custom_minimum_size = Vector2(0, 56)
 	_bar.draw.connect(_draw_bar)
-	_strike = UiKit.button("Heat the iron", "main", _press)
-	_strike.custom_minimum_size = Vector2(160, 56)
-	var done: Button = UiKit.button("Close", "", func() -> void:
+	_strike = UiKit.button("Heat the iron", "main", _press, "flare")
+	_strike.custom_minimum_size = Vector2(176, 64)
+	_strike.add_theme_font_size_override("font_size", 21)
+	var done: Button = UiKit.sign_button("close", "Close", func() -> void:
 		closed.emit()
 		queue_free())
-	p.add_child(UiKit.col([UiKit.row([UiKit.label("Forge", 22, UiKit.TEXT, "title"), _result, UiKit.cost("gold", str(int(Tables.economy("forge_gold")))),
+	p.add_child(UiKit.col([UiKit.row([UiKit.glyph("anvil", 22, UiKit.CYAN), UiKit.label("Forge", 23, UiKit.TEXT, "title"), _result, UiKit.cost("gold", str(int(Tables.economy("forge_gold")))),
 		UiKit.cost("scrap", str(int(Tables.economy("forge_scrap")))), done], 12), _kinds, UiKit.row([UiKit.grow(_bar), _strike], 12)], 8))
 	_made = PanelContainer.new()
 	_made.anchor_left = 0.5
@@ -54,6 +56,7 @@ func _ready() -> void:
 	_made.visible = false
 	add_child(_made)
 	_show_kinds()
+	UiKit.slide_in(p, Vector2(0, 60), 0.22)
 
 
 func _opening() -> String:
@@ -66,13 +69,13 @@ func _show_kinds() -> void:
 	for k: String in ForgeEngine.NAMES:
 		var plate: bool = GameState.session.citadel.blueprints.has(k)
 		var text: String = str(RuinEngine.table()["blueprints"][k]["name"]) if plate else str(ForgeEngine.NAMES[k][1])
-		var b: Button = UiKit.button("", "gold" if k == _kind else "", func() -> void:
+		var b: Button = UiKit.button("", "on" if k == _kind else "", func() -> void:
 			_kind = k
 			_show_kinds())
 		b.disabled = _running
-		var line: HBoxContainer = UiKit.row([UiKit.icon(k, 18), UiKit.fit(text, 14, UiKit.GOLD if plate or k == _kind else UiKit.TEXT, "strong")], 5)
+		var line: HBoxContainer = UiKit.row([UiKit.icon(k, 24), UiKit.fit(text, 15, UiKit.GOLD if plate else UiKit.TEXT, "strong")], 7)
 		line.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		line.offset_left = 7
+		line.offset_left = 9
 		line.offset_right = -6
 		b.add_child(line)
 		_kinds.add_child(UiKit.grow(b))
@@ -124,14 +127,14 @@ func _finish(centre: float) -> void:
 func _show_weapon(w: Dictionary) -> void:
 	UiKit.clear(_made)
 	var fine: bool = bool(w.get("masterwork", false))
-	_made.add_theme_stylebox_override("panel", UiKit.box(Color(UiKit.SLATE, 0.94), UiKit.GOLD if fine else UiKit.LINE, 4, 14.0))
+	_made.add_theme_stylebox_override("panel", UiKit.box(Color(UiKit.SLATE, 0.96), UiKit.GOLD if fine else UiKit.LINE, 2, 14.0))
 	var words: VBoxContainer = UiKit.col([UiKit.label(w["name"], 22, UiKit.GOLD if fine else UiKit.TEXT, "title"),
 		UiKit.label(w.get("mark", "Forged by " + str(w["maker"])), 14, UiKit.SOFT)], 1)
 	if fine:
 		words.add_child(UiKit.label("Masterwork, +15%", 14, UiKit.GOLD, "strong"))
 	if bool(w.get("blueprint", false)):
 		words.add_child(UiKit.label(RuinEngine.table()["blueprints"][w["kind"]]["text"], 14, UiKit.VIOLET))
-	var line: HBoxContainer = UiKit.row([UiKit.icon(w["kind"], 48), words, UiKit.label("%d%%" % roundi(float(w["quality"]) * 100.0), 26, UiKit.GOLD, "mono")], 14)
+	var line: HBoxContainer = UiKit.row([UiKit.icon(w["kind"], 48), words, _quality(w)], 14)
 	var rack: Array[Dictionary] = GameState.session.citadel.armory
 	var best: HeroData = null                 # whoever would gain the most from it
 	for h: HeroData in GameState.session.heroes:
@@ -146,8 +149,15 @@ func _show_weapon(w: Dictionary) -> void:
 	_made.add_child(line)
 	_made.visible = true
 	_made.reset_size()
-	_made.modulate.a = 0.0
-	create_tween().tween_property(_made, "modulate:a", 1.0, 0.25).set_delay(0.25)
+	UiKit.slide_in(_made, Vector2(0, -24), 0.25, 0.25)
+
+
+## The number that matters runs up from what an ordinary weapon has.
+func _quality(w: Dictionary) -> Label:
+	var l: Label = UiKit.label("", 34, UiKit.GOLD, "mono")
+	l.ready.connect(func() -> void: UiKit.count(l, 100.0, float(w["quality"]) * 100.0, func(v: float) -> String: return "%d%%" % roundi(v), 0.6, 0.4))
+	l.text = "%d%%" % roundi(float(w["quality"]) * 100.0)
+	return l
 
 
 func _process(delta: float) -> void:

@@ -19,9 +19,28 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
+## Hits on the same body inside a third of a second add up in one number, and what cannot be added takes
+## the next lane up. So there is never one number on top of another.
 func number(at: Vector3, text: String, color: Color, scale_by: float) -> void:
-	_numbers.append({"at": at + Vector3(randf_range(-0.25, 0.25), 0.6, 0), "text": text, "color": color, "size": scale_by, "t": 0.0})
-	if _numbers.size() > 40:
+	var lanes: Array[int] = []
+	for n: Dictionary in _numbers:
+		if Vector2(n["at"].x - at.x, n["at"].z - at.z).length() > 1.7:
+			continue
+		if float(n["t"]) < 0.34 and n["color"] == color and text.is_valid_int() and str(n["text"]).is_valid_int():
+			n["text"] = str(int(n["text"]) + int(text))
+			n["size"] = minf(1.6, maxf(float(n["size"]), scale_by) + 0.04)
+			n["t"] = minf(float(n["t"]), 0.05)
+			return
+		if n["text"] == text and not text.is_valid_int():
+			return                       # one "miss" says it
+		lanes.append(int(n["lane"]))
+	var lane: int = 0
+	while lanes.has(lane):
+		lane += 1
+	if lane > 3:
+		return
+	_numbers.append({"at": at + Vector3(0, 0.6, 0), "text": text, "color": color, "size": scale_by, "t": 0.0, "lane": lane})
+	if _numbers.size() > 16:
 		_numbers.pop_front()
 
 
@@ -92,8 +111,11 @@ func _draw() -> void:
 	_draw_names(taken)
 	for n: Dictionary in _numbers:
 		var t: float = float(n["t"])
-		var p: Vector2 = cam.unproject_position((n["at"] as Vector3) + Vector3(0, t * 1.3, 0))
-		_outlined(UiKit.font("title"), p + Vector2(-40, 0), n["text"], int(17 * float(n["size"])), Color(n["color"], clampf(1.6 - t * 2.0, 0.0, 1.0)), 80, HORIZONTAL_ALIGNMENT_CENTER)
+		var p: Vector2 = cam.unproject_position((n["at"] as Vector3) + Vector3(0, t * 0.3, 0)) - Vector2(0, int(n["lane"]) * 25.0)
+		var pop: float = 1.0 + 0.7 * pow(1.0 - clampf(t / 0.12, 0.0, 1.0), 2.0)
+		draw_set_transform(p, 0.0, Vector2.ONE * pop * float(n["size"]))
+		_outlined(UiKit.font("mono"), Vector2(-40, 0), n["text"], 19, Color(n["color"], clampf((0.8 - t) * 4.0, 0.0, 1.0)), 80, HORIZONTAL_ALIGNMENT_CENTER)
+	draw_set_transform(Vector2.ZERO)
 	for l: Array in _late:             # but the words themselves go over the flying numbers
 		_outlined(UiKit.font("title"), l[0], l[1], 26, l[2], size.x, HORIZONTAL_ALIGNMENT_CENTER)
 	if not placing.is_empty():

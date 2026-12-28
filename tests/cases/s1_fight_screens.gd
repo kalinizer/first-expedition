@@ -8,6 +8,7 @@ func title() -> String:
 
 func run() -> void:
 	Sound.muted = true
+	UiKit.motion = false            # layouts are measured at rest
 	_sounds_exist()
 	_volumes_outlive_the_account()
 	await _table()

@@ -7,7 +7,7 @@ var _shown: String = ""          # the reaction to the last gift, "" before the 
 
 
 func _ready() -> void:
-	setup("Give something", "gift", 0.52)
+	setup("Give something", "gift", 0.54)
 	if hero_id == "" and not GameState.session.heroes.is_empty():
 		hero_id = GameState.session.heroes[0].hero_id
 	_refresh()
@@ -19,7 +19,7 @@ func _refresh() -> void:
 	var s: GameSession = GameState.session
 	var faces: HBoxContainer = UiKit.row([], 5)
 	for h: HeroData in s.heroes:
-		var b: Button = UiKit.button("", "gold" if h.hero_id == hero_id else "", func() -> void:
+		var b: Button = UiKit.button("", "on" if h.hero_id == hero_id else "", func() -> void:
 			hero_id = h.hero_id
 			_shown = ""
 			_refresh())
@@ -38,8 +38,11 @@ func _refresh() -> void:
 	if h == null:
 		body.add_child(UiKit.para("There is nobody to give anything to.", 15))
 		return
-	body.add_child(UiKit.row([UiKit.fit(h.hero_name, 19, UiKit.TEXT, "title"), Meter.make("Fond of you", h.favorability, 100, UiKit.GOLD)], 14))
-	body.add_child(UiKit.para("%s. %s" % [h.taste, GiftEngine.table()["taste_lines"][h.taste]] if h.taste_known else "%s has not said what they like." % h.given_name(), 14, UiKit.CYAN if h.taste_known else UiKit.FAINT))
+	var words: VBoxContainer = UiKit.col([UiKit.stars(h.star_rank, 15), UiKit.fit(h.hero_name, 24, UiKit.TEXT, "title")], -2)
+	var plate: HeroPlate = HeroPlate.make(h, Vector2(0, 108), words)
+	plate.lean = 0.8
+	body.add_child(plate)
+	body.add_child(UiKit.row([UiKit.para("%s. %s" % [h.taste, GiftEngine.table()["taste_lines"][h.taste]] if h.taste_known else "Has not said what they like", 14, UiKit.CYAN if h.taste_known else UiKit.FAINT), Meter.make("Fond of you", h.favorability, 100, UiKit.GOLD)], 14))
 	var had: bool = h.last_gift_day == s.clock.day()
 	var grid: GridContainer = GridContainer.new()
 	grid.columns = 2
@@ -57,7 +60,7 @@ func _refresh() -> void:
 		b.tooltip_text = g["text"]
 		b.custom_minimum_size.y = 56
 		var hit: bool = h.taste_known and h.taste == g["tag"]
-		var line: HBoxContainer = UiKit.row([UiKit.icon(g["icon"], 34), UiKit.grow(UiKit.col([UiKit.fit(g["name"], 15, UiKit.GOLD if hit else UiKit.TEXT if afford else UiKit.FAINT, "strong"),
+		var line: HBoxContainer = UiKit.row([UiKit.icon(g["icon"], 36), UiKit.grow(UiKit.col([UiKit.fit(g["name"], 16, UiKit.GOLD if hit else UiKit.TEXT if afford else UiKit.FAINT, "strong"),
 			UiKit.cost("gem" if g["currency"] == "gems" else "gold", UiKit.commas(int(g["cost"])), afford)], 0))], 9)
 		line.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		line.offset_left = 9
@@ -89,13 +92,13 @@ func _give(gift_id: String) -> void:
 	var h: HeroData = GameState.session.hero(hero_id)
 	UiKit.clear(foot)
 	var tint: Color = {"loved": UiKit.GOLD, "liked": UiKit.GREEN, "cold": UiKit.FAINT}[_shown]
-	var words: VBoxContainer = UiKit.col([UiKit.row([UiKit.label({"loved": "They loved it", "liked": "They liked it", "cold": "They were polite"}[_shown], 19, tint, "title"), UiKit.spacer(),
+	var words: VBoxContainer = UiKit.col([UiKit.row([UiKit.label({"loved": "They loved it", "liked": "They liked it", "cold": "They were polite"}[_shown], 22, tint, "title"), UiKit.spacer(),
 		UiKit.label("Loyalty +%d" % roundi(float(r["loyalty"])), 15, UiKit.GREEN, "strong")]), UiKit.para(r["line"], 15, UiKit.TEXT)], 3)
 	if r["unlocked"] != "":
 		var found: String = str(r["unlocked"])
 		var name_of: String = found.get_slice(": ", 1)
 		var about: String = Tables.table("heroes")["traits"].get(name_of, GiftEngine.table()["taste_lines"].get(name_of, ""))
 		words.add_child(UiKit.row([UiKit.icon("eye", 18), UiKit.para("You learned something. %s. %s" % [name_of, about], 15, UiKit.CYAN)], 8))
-	var face: PanelContainer = UiKit.card(Portrait.of(h, 2, true), UiKit.SLATE, tint, 2.0)
-	face.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	foot.add_child(UiKit.card(UiKit.row([face, UiKit.grow(words)], 12), UiKit.SLATE, tint))
+	var said: Control = UiKit.row([UiKit.glyph({"loved": "star", "liked": "check", "cold": "log"}[_shown], 30, tint), UiKit.grow(words)], 12)
+	foot.add_child(UiKit.col([UiKit.hairline(), said], 8))
+	UiKit.slide_in(said, Vector2(0, 16), 0.25)

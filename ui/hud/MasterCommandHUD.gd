@@ -3,8 +3,6 @@ class_name MasterCommandHUD extends Control
 
 signal open_requested(screen: String)
 
-const STATIONS_NOTE: float = 7.0
-
 var _day: Label
 var _gold: Label
 var _gems: Label
@@ -12,12 +10,14 @@ var _food: Label
 var _scrap: Label
 var _stones: Label
 var _beds: Label
-var _beds_card: PanelContainer
+var _beds_card: Control
 var _place: Label
-var _place_card: PanelContainer
+var _place_card: Control
 var _seal: Control
 var _goal: Label
-var _goal_card: PanelContainer
+var _goal_card: Control
+var _tower_note: Label
+var _lines: Array[String] = []     # what the fairy still has to say, a sentence or two at a time
 var _archive: Button
 var _build: Button
 var _tower: Button
@@ -26,7 +26,7 @@ var _cluster: Control
 var _aside: bool = false
 var _listen: bool = true           # something changed since the fairy last looked for news
 var _fairy: Label
-var _fairy_card: PanelContainer
+var _fairy_card: Control
 var _orb: FairyOrb
 var _dawn: Button
 var _levy: Button
@@ -49,7 +49,7 @@ func _ready() -> void:
 ## Left: who you are, which world, what time it is. Right: what you own, how full it is, where you stand.
 func _top_bar() -> void:
 	var bar: PanelContainer = PanelContainer.new()
-	var s: StyleBoxFlat = UiKit.box(Color(UiKit.SLATE, 0.90), UiKit.LINE, 0, 12.0)
+	var s: StyleBoxFlat = UiKit.box(Color(UiKit.SLATE, 0.92), UiKit.LINE, 0, 14.0)
 	s.set_border_width_all(0)
 	s.border_width_bottom = 1
 	s.content_margin_top = 4
@@ -59,25 +59,23 @@ func _top_bar() -> void:
 	bar.custom_minimum_size.y = 36
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bar)
-	_day = UiKit.label("", 14, UiKit.CYAN, "mono")
-	_gold = UiKit.label("", 14, UiKit.TEXT, "mono")
-	_gems = UiKit.label("", 14, UiKit.TEXT, "mono")
-	_food = UiKit.label("", 14, UiKit.TEXT, "mono")
-	_scrap = UiKit.label("", 14, UiKit.TEXT, "mono")
-	_stones = UiKit.label("", 14, UiKit.TEXT, "mono")
-	_beds = UiKit.label("", 14, UiKit.TEXT, "mono")
-	_beds_card = UiKit.card(UiKit.row([UiKit.icon("bed", 16), _beds], 5), UiKit.RAISED, UiKit.LINE, 6.0)
-	_beds_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_place = UiKit.label("", 14, UiKit.GOLD, "mono")
-	_place_card = UiKit.card(UiKit.row([UiKit.icon("rank", 16), _place], 4), UiKit.RAISED, UiKit.LINE, 6.0)
-	_place_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_day = UiKit.label("", 17, UiKit.CYAN, "mono")
+	_gold = UiKit.label("", 17, UiKit.TEXT, "mono")
+	_gems = UiKit.label("", 17, UiKit.TEXT, "mono")
+	_food = UiKit.label("", 17, UiKit.TEXT, "mono")
+	_scrap = UiKit.label("", 17, UiKit.TEXT, "mono")
+	_stones = UiKit.label("", 17, UiKit.TEXT, "mono")
+	_beds = UiKit.label("", 17, UiKit.TEXT, "mono")
+	_beds_card = UiKit.row([UiKit.glyph("bed", 18, UiKit.SOFT), _beds], 5)
+	_place = UiKit.label("", 17, UiKit.GOLD, "mono")
+	_place_card = UiKit.row([UiKit.glyph("rank", 18, UiKit.GOLD), _place], 4)
 	var hard: Color = {"Hardcore": UiKit.GOLD, "Unmeasurable": UiKit.RED}.get(GameState.session.difficulty if GameState.session != null else "", UiKit.FAINT)
-	_seal = UiKit.row([UiKit.label("%s #%04d" % [Tables.word("settlement"), int(GameState.session.home["dimension"]) if GameState.session != null else 0], 15, UiKit.TEXT, "strong"),
-		UiKit.label(_rank(), 14, hard, "strong")], 7)
+	_seal = UiKit.row([UiKit.label("%s #%04d" % [Tables.word("settlement"), int(GameState.session.home["dimension"]) if GameState.session != null else 0], 17, UiKit.TEXT, "title"),
+		UiKit.label(_rank(), 14, hard)], 7)
 	bar.add_child(UiKit.row([_seal, _day, UiKit.spacer(),
 		UiKit.row([UiKit.icon("gold", 16), _gold], 5), UiKit.row([UiKit.icon("gem", 16), _gems], 5),
 		UiKit.row([UiKit.icon("ration", 16), _food], 5), UiKit.row([UiKit.icon("scrap", 16), _scrap], 5),
-		UiKit.row([UiKit.icon("stone", 16), _stones], 5), UiKit.row([_beds_card, _place_card], 6)], 13))
+		UiKit.row([UiKit.icon("stone", 16), _stones], 5), _bar_gap(), _beds_card, _place_card], 14))
 	# The words are thinner than a fingertip, so the part that takes the touch hangs below the bar
 	_hot(_seal, func() -> void: open_requested.emit("home"))
 	_hot(_place_card, func() -> void: open_requested.emit("ranking"))
@@ -107,48 +105,75 @@ func _rank() -> String:
 	return "??? " + Tables.word("unmeasurable_label") if s != null and s.difficulty == "Unmeasurable" else s.difficulty if s != null else ""
 
 
+## A short upright hairline between what you own and where you stand.
+func _bar_gap() -> Control:
+	var r: ColorRect = UiKit.hairline(true)
+	r.custom_minimum_size = Vector2(1, 16)
+	r.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	return r
+
+
+## The fairy and one caption beside her. It is a subtitle, not a window: two short lines on a shade that
+## runs out to the right, and whatever is longer comes after it.
 func _left_dock() -> void:
 	_orb = FairyOrb.new()
-	_orb.position = Vector2(12, 50)
+	_orb.position = Vector2(12, 46)
 	add_child(_orb)
-	_orb.pressed.connect(func() -> void: say(_advice()))
+	_orb.pressed.connect(func() -> void:
+		if not _next_line():
+			say(_advice()))
 	_fairy = UiKit.para("", 15, UiKit.TEXT)
-	_fairy.custom_minimum_size.x = 290
-	_fairy_card = UiKit.card(_fairy, Color(UiKit.SLATE, 0.92), Color(UiKit.CYAN, 0.5), 10.0)
-	_fairy_card.position = Vector2(72, 52)
-	_fairy_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_fairy_card.visible = false
-	add_child(_fairy_card)
-	_goal = UiKit.label("", 15, UiKit.TEXT)
-	var goal_box: StyleBoxFlat = UiKit.box(Color(UiKit.SLATE, 0.80), UiKit.CYAN, 0, 9.0, 0)
-	goal_box.border_width_left = 2
-	_goal_card = PanelContainer.new()
-	_goal_card.add_theme_stylebox_override("panel", goal_box)
-	_goal_card.add_child(UiKit.row([UiKit.label("Next", 14, UiKit.CYAN, "strong"), _goal], 8))
-	_goal_card.position = Vector2(72, 60)
-	_goal_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_goal_card.visible = false
-	add_child(_goal_card)
-	var archive: Button = UiKit.button("Archive", "", func() -> void: open_requested.emit("archive"))
-	archive.anchor_top = 1.0
-	archive.anchor_bottom = 1.0
-	archive.offset_left = 12
-	archive.offset_top = -60
-	archive.offset_bottom = -12
-	add_child(archive)
-	_archive = archive
+	_fairy.max_lines_visible = 2
+	_fairy.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_fairy.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_fairy_card = _caption(_fairy, 330, 46)
+	_fairy_card.position = Vector2(58, 49)
+	_goal = UiKit.label("", 16, UiKit.TEXT, "strong")
+	_goal_card = _caption(UiKit.row([UiKit.glyph("next", 14, UiKit.CYAN), _goal], 5), 270, 28)
+	_goal_card.position = Vector2(58, 58)
+	move_child(_orb, -1)
+	_archive = UiKit.tile("archive", "Archive", "", func() -> void: open_requested.emit("archive"), 62, true)
+	_archive.anchor_top = 1.0
+	_archive.anchor_bottom = 1.0
+	_archive.offset_left = 12
+	_archive.offset_top = -64
+	_archive.offset_bottom = -12
+	add_child(_archive)
+
+
+func _caption(words: Control, wide: float, tall: float) -> Control:
+	var c: Control = Control.new()
+	c.size = Vector2(wide, tall)
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.visible = false
+	c.draw.connect(func() -> void:
+		var dark: Color = Color(UiKit.SLATE, 0.9)
+		var none: Color = Color(UiKit.SLATE, 0.0)
+		var x: float = wide * 0.72
+		c.draw_rect(Rect2(0, 0, x, tall), dark)
+		c.draw_polygon(PackedVector2Array([Vector2(x, 0), Vector2(wide, 0), Vector2(wide, tall), Vector2(x, tall)]), PackedColorArray([dark, none, none, dark])))
+	words.position = Vector2(16, 0)
+	words.size = Vector2(wide - 40, tall)
+	c.add_child(words)
+	add_child(c)
+	return c
 
 
 func _thumb_cluster() -> void:
-	_tower = UiKit.button("Tower Expedition", "main", func() -> void: open_requested.emit("expedition"))
-	_tower.custom_minimum_size = Vector2(190, 64)
-	_tower.add_theme_font_size_override("font_size", 20)
-	_tower.add_theme_font_override("font", UiKit.font("title"))
-	_plaza = UiKit.button("Summoning Plaza", "", func() -> void: open_requested.emit("summon"))
-	_build = UiKit.button("Build", "", func() -> void: open_requested.emit("build"))
-	_dawn = UiKit.button("Wait until dawn", "", func() -> void: open_requested.emit("dawn"))
-	_levy = UiKit.button("Emergency levy", "gold", func() -> void: open_requested.emit("levy"))
-	_decide = UiKit.button("They are waiting", "gold", func() -> void: open_requested.emit("decision"))
+	_tower = UiKit.button("", "main", func() -> void: open_requested.emit("expedition"))
+	_tower.custom_minimum_size = Vector2(214, 64)
+	_tower_note = UiKit.label("", 14, Color(UiKit.SLATE, 0.8), "strong")
+	var words: VBoxContainer = UiKit.col([UiKit.label("Tower Expedition", 21, UiKit.SLATE, "title"), _tower_note], -4)
+	words.alignment = BoxContainer.ALIGNMENT_CENTER
+	var face: HBoxContainer = UiKit.row([UiKit.glyph("tower", 36, UiKit.SLATE), words], 9)
+	face.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	face.offset_left = 14
+	_tower.add_child(face)
+	_plaza = UiKit.tile("summon", "Summoning Plaza", "", func() -> void: open_requested.emit("summon"), 100, true)
+	_build = UiKit.tile("build", "Build", "", func() -> void: open_requested.emit("build"), 62, true)
+	_dawn = UiKit.tile("dawn", "Wait until dawn", "", func() -> void: open_requested.emit("dawn"), 92, true)
+	_levy = UiKit.button("Emergency levy", "gold", func() -> void: open_requested.emit("levy"), "alert")
+	_decide = UiKit.button("They are waiting", "gold", func() -> void: open_requested.emit("decision"), "person")
 	var c: VBoxContainer = UiKit.col([UiKit.row([_levy, _decide], 8), UiKit.row([_dawn, _build, _plaza, _tower], 8)], 8)
 	(c.get_child(0) as HBoxContainer).alignment = BoxContainer.ALIGNMENT_END
 	(c.get_child(1) as HBoxContainer).alignment = BoxContainer.ALIGNMENT_END
@@ -199,7 +224,7 @@ func refresh() -> void:
 				_place.text = "#%d" % int(row["rank"])
 	_listen = true
 	_goal.text = Onboarding.goal(s)
-	_goal_card.reset_size()
+	_tower_note.text = s.busy() if s.busy() != "" else "Floor %d" % s.highest_open_floor()
 	_show_goal()
 
 
@@ -212,7 +237,7 @@ func _process(delta: float) -> void:
 		_day.text = GameState.session.clock.label()
 	if _fairy_left > 0.0:
 		_fairy_left -= delta
-		if _fairy_left <= 0.0:
+		if _fairy_left <= 0.0 and not _next_line():
 			_fairy_card.visible = false
 			_show_goal()
 	elif _listen and not _aside and is_visible_in_tree() and GameState.session != null and GameState.session.busy() == "":
@@ -224,12 +249,32 @@ func _process(delta: float) -> void:
 
 
 func say(text: String, tone: String = "plain") -> void:
-	_fairy.text = text
-	_fairy_card.reset_size()
-	_fairy_card.visible = true
+	_lines = _captions(text)
 	_goal_card.visible = false
-	_fairy_left = 4.0 + text.length() * 0.045
 	_orb.alert(tone)
+	_next_line()
+
+
+## Shows the next caption, if there is one.
+func _next_line() -> bool:
+	if _lines.is_empty():
+		return false
+	_fairy.text = _lines.pop_front()
+	_fairy_card.visible = true
+	_fairy_left = 1.6 + _fairy.text.length() * 0.05
+	UiKit.slide_in(_fairy_card, Vector2(-14, 0), 0.16)
+	return true
+
+
+## Cuts a speech at its full stops into pieces that fit two lines.
+static func _captions(text: String) -> Array[String]:
+	var out: Array[String] = []
+	for part: String in text.replace("? ", "?|").replace(". ", ".|").split("|", false):
+		if not out.is_empty() and out[-1].length() + part.length() < 74:
+			out[-1] += " " + part
+		else:
+			out.append(part)
+	return out
 
 
 func _on_note(text: String, tone: String) -> void:

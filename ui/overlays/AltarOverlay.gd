@@ -11,20 +11,20 @@ var _note: VBoxContainer
 
 
 func _ready() -> void:
-	setup("Composition Altar", "stone")
+	setup("Composition Altar", "stone", 0.42)
 	_ring = Control.new()
-	_ring.custom_minimum_size.y = 172
+	_ring.custom_minimum_size.y = 178
 	_ring.draw.connect(_draw_ring)
-	_odds = UiKit.label("", 30, UiKit.TEXT, "mono")
+	_odds = UiKit.label("", 40, UiKit.TEXT, "mono")
 	_said = UiKit.para("", 15, UiKit.SOFT)
 	_said.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_note = UiKit.col([], 4)
 	body.add_child(_ring)
 	body.add_child(_said)
 	body.add_child(_note)
-	_go = UiKit.button("Compose", "main", _compose)
-	_go.custom_minimum_size = Vector2(120, 56)
-	foot.add_child(UiKit.row([UiKit.col([_odds, UiKit.label("chance it takes", 14, UiKit.FAINT)], -2), UiKit.grow(_go)], 16))
+	_go = UiKit.button("Compose", "main", _compose, "stone")
+	_go.custom_minimum_size = Vector2(120, 60)
+	foot.add_child(UiKit.row([UiKit.col([_odds, UiKit.label("chance it takes", 14, UiKit.FAINT)], -8), UiKit.grow(_go)], 16))
 	_refresh()
 
 
@@ -39,7 +39,6 @@ func _refresh() -> void:
 	UiKit.clear(_note)
 	var hand: HeroData = s.alchemist()
 	_note.add_child(UiKit.para("%s is at the altar, and it shows in the odds." % hand.given_name() if hand != null else "Nobody is at the altar. Someone clever with powders would raise the odds.", 14, UiKit.FAINT))
-	_note.add_child(UiKit.para("Floors and patrols leave the small ones.", 14, UiKit.FAINT))
 
 
 func _compose() -> void:
@@ -91,10 +90,10 @@ func _draw_ring() -> void:
 			_ring.draw_arc(at, 23, 0, TAU, 40, Color(tints[id], 0.9 if have > 0 else 0.25), 2.0, true)
 			_ring.draw_texture_rect(UiKit.icon_texture(id), Rect2(at - Vector2(12, 12 + sin(now * 2.0 + i) * 1.2), Vector2(24, 24)), false, Color(1, 1, 1, 1.0 if have > 0 else 0.3))
 			if _t < 0.0:
-				_ring.draw_string(UiKit.font("mono"), at + Vector2(16, 24), str(have), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, UiKit.TEXT if have > 0 else UiKit.RED)
+				_ring.draw_string(UiKit.font("mono"), at + Vector2(16, 24), str(have), HORIZONTAL_ALIGNMENT_LEFT, -1, 19, UiKit.TEXT if have > 0 else UiKit.RED)
 		if _t < 0.0:
 			_ring.draw_texture_rect(UiKit.icon_texture("stone"), Rect2(c - Vector2(18, 18), Vector2(36, 36)), false, Color(1, 1, 1, 0.22))
-			_ring.draw_string(UiKit.font("mono"), c + Vector2(-30, 34), "have %d" % s.citadel.stones, HORIZONTAL_ALIGNMENT_CENTER, 60, 13, UiKit.SOFT)
+			_ring.draw_string(UiKit.font("mono"), c + Vector2(-30, 34), "have %d" % s.citadel.stones, HORIZONTAL_ALIGNMENT_CENTER, 60, 16, UiKit.SOFT)
 		return
 	if _won:
 		var k: float = clampf(after / 0.5, 0.0, 1.0)

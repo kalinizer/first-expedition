@@ -11,6 +11,7 @@ var _seen: Dictionary = {}
 func _ready() -> void:
 	custom_minimum_size = Vector2(200, 62)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 
 
 func _process(delta: float) -> void:
@@ -40,18 +41,24 @@ func _draw() -> void:
 		return
 	var b: CombatUnit = sim.the_boss()
 	var w: float = size.x
-	draw_rect(Rect2(-8, -2, w + 16, 64), Color(UiKit.SLATE, 0.74))
-	draw_string(UiKit.font("title"), Vector2(0, 16), b.label, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, UiKit.TEXT)
+	var dark: Color = Color(UiKit.SLATE, 0.80)
+	var none: Color = Color(UiKit.SLATE, 0.0)
+	draw_rect(Rect2(0, -8, w, 74), dark)
+	for side: float in [0.0, w]:                 # the shade runs out to both sides instead of ending in a box
+		var out: float = side + (46.0 if side > 0.0 else -46.0)
+		draw_polygon(PackedVector2Array([Vector2(side, -8), Vector2(out, -8), Vector2(out, 66), Vector2(side, 66)]), PackedColorArray([dark, none, none, dark]))
+	draw_texture_rect(UiKit.glyph_texture("crown"), Rect2(0, -1, 20, 20), false, UiKit.RED if b.enraged else UiKit.GOLD)
+	draw_string(UiKit.font("title"), Vector2(27, 16), b.label, HORIZONTAL_ALIGNMENT_LEFT, -1, 21, UiKit.TEXT)
 	if b.enraged:
-		draw_string(UiKit.font("strong"), Vector2(0, 16), "Raging", HORIZONTAL_ALIGNMENT_RIGHT, w, 15, UiKit.RED)
-	var bar: Rect2 = Rect2(0, 22, w, 11)
+		draw_string(UiKit.font("strong"), Vector2(0, 16), "Raging", HORIZONTAL_ALIGNMENT_RIGHT, w, 17, UiKit.RED)
+	var bar: Rect2 = Rect2(0, 22, w, 13)
 	draw_rect(bar, Color(0.02, 0.03, 0.05, 0.95))
-	draw_rect(Rect2(bar.position, Vector2(w * clampf(_trail, 0.0, 1.0), 11)), Color("ffd0d8"))
-	draw_rect(Rect2(bar.position, Vector2(w * clampf(b.ratio(), 0.0, 1.0), 11)), UiKit.RED)
+	draw_rect(Rect2(bar.position, Vector2(w * clampf(_trail, 0.0, 1.0), 13)), Color("ffd0d8"))
+	draw_rect(Rect2(bar.position, Vector2(w * clampf(b.ratio(), 0.0, 1.0), 13)), UiKit.RED)
 	draw_rect(Rect2(0, 22, w * clampf(b.ratio(), 0.0, 1.0), 3), UiKit.RED.lightened(0.3))
 	for i: int in range(1, 10):
-		draw_rect(Rect2(w * i / 10.0 - 0.5, 22, 1, 11), Color(UiKit.SLATE, 0.75))
-	draw_rect(Rect2(w * 0.5 - 1.5, 19, 3, 17), UiKit.TEXT if not b.enraged else UiKit.FAINT)
+		draw_rect(Rect2(w * i / 10.0 - 0.5, 22, 1, 13), Color(UiKit.SLATE, 0.75))
+	draw_rect(Rect2(w * 0.5 - 1.5, 19, 3, 19), UiKit.TEXT if not b.enraged else UiKit.FAINT)
 	var list: Array[Dictionary] = parts(sim)
 	if list.is_empty():
 		return
@@ -65,13 +72,13 @@ func _draw() -> void:
 		_seen[p["id"]] = p["broken"]
 		var hot: float = clampf(1.0 - float(_broke.get(p["id"], 9.0)) / 1.2, 0.0, 1.0)
 		var c: Color = UiKit.GREEN.lerp(Color.WHITE, hot) if p["broken"] else Color("d9ab78")
-		_marker(Vector2(x + 6, 48), p["broken"], c)
-		draw_string(f, Vector2(x + 16, 47), p["name"], HORIZONTAL_ALIGNMENT_LEFT, cell - 16, 13, c if p["broken"] else UiKit.SOFT)
+		_marker(Vector2(x + 6, 51), p["broken"], c)
+		draw_string(f, Vector2(x + 16, 50), p["name"], HORIZONTAL_ALIGNMENT_LEFT, cell - 16, 14, c if p["broken"] else UiKit.SOFT)
 		if p["broken"]:
-			draw_string(f, Vector2(x + 16, 58), "broken", HORIZONTAL_ALIGNMENT_LEFT, cell - 16, 11, UiKit.GREEN)
+			draw_string(f, Vector2(x + 16, 62), "broken", HORIZONTAL_ALIGNMENT_LEFT, cell - 16, 13, UiKit.GREEN)
 		else:
-			draw_rect(Rect2(x + 16, 51, cell - 18, 4), Color(0.02, 0.03, 0.05, 0.95))
-			draw_rect(Rect2(x + 16, 51, (cell - 18) * float(p["share"]), 4), c)
+			draw_rect(Rect2(x + 16, 55, cell - 18, 4), Color(0.02, 0.03, 0.05, 0.95))
+			draw_rect(Rect2(x + 16, 55, (cell - 18) * float(p["share"]), 4), c)
 
 
 ## A diamond, split in two once the part is broken.

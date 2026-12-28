@@ -1,84 +1,266 @@
-class_name SummonOverlay extends Control
+class_name SummonOverlay extends SidePanel
 ## Two banners on the left; the camera shows the plaza on the right, where people actually arrive.
+## The arrival is its own moment: the screen darkens, the light climbs one star at a time, and stops.
 
-signal closed
 signal summoned(hero: HeroData)
 
-var _col: VBoxContainer
-var _id_card: PanelContainer
+const FIRST: float = 0.55              # seconds of plain light before the first star
+const STEP: float = 0.42               # and between one star and the next
+const FLASH: float = 0.30
+
+var _stage: Control                    # everything over the world while somebody arrives
+var _card: Control
+var _who: HeroData
+var _banner: String = ""
+var _t: float = -1.0
+var _lit: int = 0
+var _landed: bool = false
 
 
 func _ready() -> void:
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	theme = UiKit.theme()
-	var p: PanelContainer = PanelContainer.new()
-	p.add_theme_stylebox_override("panel", UiKit.box(UiKit.CARD, UiKit.LINE, 0, 14.0))
-	p.anchor_right = 0.36
-	p.anchor_bottom = 1.0
-	add_child(p)
-	_col = UiKit.col([], 9)
-	p.add_child(UiKit.scroll(_col))
-	_id_card = PanelContainer.new()
-	_id_card.add_theme_stylebox_override("panel", UiKit.box(Color(UiKit.SLATE, 0.95), UiKit.GOLD, 3, 14.0))
-	_id_card.anchor_left = 0.62
-	_id_card.anchor_right = 0.985
-	_id_card.anchor_top = 0.5
-	_id_card.anchor_bottom = 0.5
-	_id_card.grow_vertical = Control.GROW_DIRECTION_BOTH
-	_id_card.visible = false
-	add_child(_id_card)
+	setup("Summoning Plaza", "summon", 0.38)
+	_stage = Control.new()
+	_stage.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_stage.visible = false
+	_stage.draw.connect(_draw_light)
+	_stage.gui_input.connect(func(e: InputEvent) -> void:       # nobody has to watch it twice
+		if (e is InputEventMouseButton or e is InputEventScreenTouch) and e.is_pressed() and not _landed:
+			_t = _charge()
+			_lit = _who.star_rank)
+	add_child(_stage)
 	_refresh()
 
 
 func _refresh() -> void:
-	UiKit.clear(_col)
+	UiKit.clear(body)
+	UiKit.clear(foot)
 	var s: GameSession = GameState.session
-	_col.add_child(UiKit.row([UiKit.label("Summoning Plaza", 22, UiKit.TEXT, "title"), UiKit.spacer(), UiKit.button("Close", "", func() -> void:
-		closed.emit()
-		queue_free())]))
 	for b: String in MoebiusSummoner.BANNERS:
 		var row: Dictionary = Tables.table("banners")[b]
-		var odds: Array = Tables.table("banners")["rates"][s.difficulty][b]
 		var gems: bool = row["currency"] == "gems"
 		var why: String = s.can_summon(b)
-		var info: VBoxContainer = UiKit.col([UiKit.row([UiKit.label(row["title"], 18, UiKit.GOLD if gems else UiKit.TEXT, "strong"), UiKit.spacer(),
-			UiKit.cost("gem" if gems else "gold", UiKit.commas(s.summon_cost(b)), int(s.citadel.get(row["currency"])) >= s.summon_cost(b))])], 5)
-		var chances: HBoxContainer = UiKit.row([], 10)
-		for i: int in 4:
-			chances.add_child(UiKit.col([UiKit.stars(i + 1, 10), UiKit.label("%s%%" % String.num(float(odds[i]) / 100.0, 2), 13, UiKit.SOFT, "mono")], 2))
-		info.add_child(chances)
-		var go: Button = UiKit.button("Summon", "gold" if gems else "main", _pull.bind(b))
-		go.disabled = why != ""
-		info.add_child(go)
+		var go: Button = _pull_button("Summon", b)
+		var part: VBoxContainer = UiKit.col([UiKit.label(row["title"], 19, UiKit.GOLD if gems else UiKit.TEXT, "title"), _odds(Tables.table("banners")["rates"][s.difficulty][b]), go], 7)
 		if why != "":
-			info.add_child(UiKit.para(why, 14, UiKit.FAINT))
-		_col.add_child(UiKit.card(info, UiKit.SLATE))
-	_col.add_child(UiKit.para("%d summoned so far. No two alike, and none returned." % int(s.cursors.get("HERO", 0)), 14, UiKit.FAINT))
+			part.add_child(UiKit.para(why, 14, UiKit.FAINT))
+		body.add_child(UiKit.pad(part, 0, 2, 0, 10))
+	foot.add_child(UiKit.para("%d summoned so far. No two alike, and none returned." % int(s.cursors.get("HERO", 0)), 14, UiKit.FAINT))
+
+
+func _pull_button(text: String, banner: String) -> Button:
+	var s: GameSession = GameState.session
+	var row: Dictionary = Tables.table("banners")[banner]
+	var gems: bool = row["currency"] == "gems"
+	var can: bool = s.can_summon(banner) == ""
+	var b: Button = UiKit.button("", "gold" if gems else "main", _pull.bind(banner))
+	b.custom_minimum_size = Vector2(150, 54)
+	b.disabled = not can
+	var ink: Color = Color("5d6a7e") if not can else UiKit.GOLD.lightened(0.3) if gems else UiKit.SLATE
+	var line: HBoxContainer = UiKit.row([UiKit.label(text, 19, ink, "title"), UiKit.spacer(), UiKit.icon("gem" if gems else "gold", 16), UiKit.label(UiKit.commas(s.summon_cost(banner)), 18, ink, "mono")], 6)
+	line.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	line.offset_left = 14
+	line.offset_right = -14
+	b.add_child(line)
+	return b
+
+
+## The chances as one bar in the light of each rank, with the small ones kept wide enough to see.
+func _odds(rates: Array) -> Control:
+	var c: Control = Control.new()
+	c.custom_minimum_size.y = 34
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.draw.connect(func() -> void:
+		var x: float = 0.0
+		var room: float = c.size.x - 6.0 * 4
+		for i: int in 4:
+			var part: float = float(rates[i]) / 10000.0
+			var w: float = 6.0 + room * part
+			c.draw_rect(Rect2(x, 0, w - 2.0, 6), UiKit.rank_color(i + 1))
+			x += w
+		for i: int in 4:
+			var at: float = c.size.x * i / 4.0
+			c.draw_texture_rect(UiKit.glyph_texture("star"), Rect2(at, 14, 12, 12), false, UiKit.rank_color(i + 1))
+			c.draw_string(UiKit.font("mono"), Vector2(at + 13, 25), str(i + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, UiKit.rank_color(i + 1))
+			c.draw_string(UiKit.font("mono"), Vector2(at + 23, 25), "%s%%" % String.num(float(rates[i]) / 100.0, 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, UiKit.SOFT))
+	c.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	return c
 
 
 func _pull(banner: String) -> void:
 	var r: Dictionary = GameState.summon(banner)
 	if not r["ok"]:
 		return
+	_banner = banner
 	Sound.play("summon")
-	show_arrival(r["hero"])
-	# The bell comes with the figure in the light, and tells the stars before they are read
-	get_tree().create_timer(0.8).timeout.connect(Sound.play.bind("star_%d" % clampi(r["hero"].star_rank, 1, 4)))
 	_refresh()
+	show_arrival(r["hero"])
 
+
+# ------------------------------------------------------------------ the arrival
 
 func show_arrival(h: HeroData) -> void:
-	summoned.emit(h)
-	UiKit.clear(_id_card)
-	var w: DimensionData = GameState.session.world_of(h)
-	var face: PanelContainer = UiKit.card(Portrait.of(h, 2), UiKit.CARD, UiKit.LINE, 2.0)
-	face.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	_id_card.add_child(UiKit.row([face, UiKit.grow(UiKit.col([
-		UiKit.stars(h.star_rank, 16), UiKit.label(h.hero_name, 22, UiKit.TEXT, "title"),
-		UiKit.label("%s, %s" % [h.profession, str(h.weapon["name"]).to_lower()], 15, UiKit.SOFT),
-		UiKit.label("%s, Dimension %d" % [w.world_name, w.dimension_id], 14, UiKit.CYAN),
-		UiKit.para(h.bio, 14), UiKit.para("%s. %s" % [h.taste, GiftEngine.table()["taste_lines"][h.taste]] if h.taste_known else "", 14, UiKit.GOLD)], 4))], 12))
-	_id_card.visible = true
-	_id_card.modulate.a = 0.0
-	create_tween().tween_property(_id_card, "modulate:a", 1.0, 0.35).set_delay(0.8)
+	_who = h
+	_landed = false
+	_lit = 0
+	_t = 0.0
+	if _card != null:
+		_card.queue_free()
+		_card = null
+	_stage.visible = true
+	_stage.mouse_filter = Control.MOUSE_FILTER_STOP
+	if not UiKit.motion:
+		_land()
+		return
+	panel.visible = false
+
+
+func _charge() -> float:
+	return FIRST + STEP * _who.star_rank
+
+
+func _process(delta: float) -> void:
+	if _t < 0.0:
+		return
+	_t += delta
+	while not _landed and _lit < _who.star_rank and _t >= FIRST + STEP * _lit:
+		_lit += 1
+		Sound.play("star_%d" % clampi(_lit, 1, 4), -9.0 + 3.0 * _lit)
+	if not _landed and _t >= _charge():
+		_land()
+	_stage.queue_redraw()
+
+
+func _land() -> void:
+	_landed = true
+	_lit = _who.star_rank
+	_t = maxf(_t, _charge())
+	summoned.emit(_who)
+	_card = _identity(_who)
+	_stage.add_child(_card)
+	UiKit.slide_in(_card, Vector2(60, 0), 0.34, 0.45)
+
+
+func _done() -> void:
+	_t = -1.0
+	_stage.visible = false
+	_stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if _card != null:
+		_card.queue_free()
+		_card = null
+	if not panel.visible:
+		panel.visible = true
+		UiKit.slide_in(panel, Vector2(-46, 0), 0.2)
+
+
+## The card they carry: a tall picture, and beside it where they are from and what they brought.
+func _identity(h: HeroData) -> Control:
+	var s: GameSession = GameState.session
+	var w: DimensionData = s.world_of(h)
+	var tint: Color = UiKit.rank_color(h.star_rank)
+	var name_part: VBoxContainer = UiKit.col([UiKit.stars(h.star_rank, 26), UiKit.para(h.hero_name, 26, UiKit.TEXT)], 0)
+	(name_part.get_child(1) as Label).add_theme_font_override("font", UiKit.font("title"))
+	(name_part.get_child(1) as Label).add_theme_constant_override("line_spacing", -4)
+	var tall: float = clampf(get_viewport_rect().size.y - 40.0, 280.0, 470.0)
+	var plate: HeroPlate = HeroPlate.make(h, Vector2(clampf(tall * 0.56, 160.0, 250.0), tall), name_part)
+	var facts: VBoxContainer = UiKit.col([
+		UiKit.row([UiKit.glyph("world", 16, UiKit.CYAN), UiKit.fit("%s, Dimension %d" % [w.world_name, w.dimension_id], 15, UiKit.CYAN, "strong")], 6),
+		UiKit.fit(h.profession, 21, UiKit.TEXT, "title"),
+		UiKit.para(h.bio, 14)], 5)
+	if h.taste_known:
+		facts.add_child(UiKit.para("%s. %s" % [h.taste, GiftEngine.table()["taste_lines"][h.taste]], 14, UiKit.GOLD))
+	facts.add_child(UiKit.section("Brought"))
+	facts.add_child(UiKit.row([UiKit.icon(h.weapon["kind"], 30), UiKit.fit(h.weapon["name"], 16, UiKit.TEXT, "strong")], 9))
+	var marks: HBoxContainer = UiKit.row([], 4)
+	for p: Array in [["STR", h.strength], ["DEX", h.dexterity], ["INT", h.intelligence], ["STA", h.stamina]]:
+		marks.add_child(UiKit.grow(UiKit.figure(p[0], str(roundi(p[1])), 22)))
+	facts.add_child(marks)
+	var act: VBoxContainer = UiKit.col([], 6)
+	if _banner != "":
+		act.add_child(_pull_button("Again", _banner))
+	act.add_child(UiKit.button("Welcome them", "main" if _banner == "" else "", _done, "check"))
+	var right: VBoxContainer = UiKit.col([UiKit.scroll(facts), act], 8)
+	right.custom_minimum_size.x = 196
+	var frame: PanelContainer = PanelContainer.new()
+	var look: StyleBoxFlat = UiKit.box(Color(UiKit.SLATE, 0.96), tint, 0, 0.0, 1)
+	frame.add_theme_stylebox_override("panel", look)
+	frame.add_child(UiKit.row([plate, UiKit.pad(right, 12, 12, 14, 14)], 0))
+	frame.anchor_left = 1.0
+	frame.anchor_right = 1.0
+	frame.anchor_top = 0.5
+	frame.anchor_bottom = 0.5
+	frame.offset_right = -20
+	frame.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	frame.grow_vertical = Control.GROW_DIRECTION_BOTH
+	return frame
+
+
+## Where the ring is on this screen. The camera belongs to the world, not to this overlay.
+func _ring_at() -> Vector2:
+	var cam: Camera3D = get_viewport().get_camera_3d()
+	if cam == null:
+		return Vector2(size.x * 0.32, size.y * 0.62)
+	return cam.unproject_position(ThreeTerraceCitadel.PADS["plaza"]["at"] + Vector3(0, 0.25, 0))
+
+
+func _draw_light() -> void:
+	if _t < 0.0 or _who == null:
+		return
+	var s: Vector2 = _stage.size
+	var at: Vector2 = _ring_at()
+	var end: float = _charge()
+	var after: float = _t - end
+	var into: float = clampf(_t / FIRST, 0.0, 1.0)
+	_stage.draw_rect(Rect2(Vector2.ZERO, s), Color(0.02, 0.03, 0.05, 0.80 * into if after < 0.0 else lerpf(0.80, 0.42, clampf(after / 0.6, 0.0, 1.0))))
+	# The colour of the last star reached, blending over from the one before
+	var since: float = clampf((_t - FIRST - STEP * (_lit - 1)) / 0.14, 0.0, 1.0)
+	var c: Color = UiKit.CYAN if _lit == 0 else (UiKit.CYAN if _lit == 1 else UiKit.rank_color(_lit - 1)).lerp(UiKit.rank_color(_lit), since)
+	var hum: float = 1.0 + 0.05 * sin(_t * 31.0)
+	var wide: float = (7.0 + 15.0 * _lit + 10.0 * (1.0 - since) * signf(_lit)) * into * hum
+	var glow: float = 1.0
+	if after >= 0.0:
+		wide = lerpf(s.x * 0.5, 26.0 + 12.0 * _lit, clampf(after / FLASH, 0.0, 1.0))
+		glow = 1.0 - clampf((after - 0.5) / 0.9, 0.0, 0.72)
+	_pool(at, wide * 1.9 + 24.0, Color(c, 0.55 * glow * into))
+	_beam(at, wide * 3.2, Color(c, 0.20 * glow))
+	_beam(at, wide * 1.5, Color(c, 0.42 * glow))
+	_beam(at, wide * 0.55, Color(c.lerp(Color.WHITE, 0.75), 0.9 * glow))
+	_pool(at, wide * 0.55, Color(c.lerp(Color.WHITE, 0.75), 0.9 * glow * into))
+	for k: int in 3:                            # rings of light running out over the stone
+		var out: float = fposmod(_t * 0.9 + k / 3.0, 1.0)
+		_ellipse(at, 30.0 + 150.0 * out * (0.6 + 0.18 * _lit), Color(c, (1.0 - out) * 0.55 * glow * into))
+	for i: int in 10 + 8 * _lit:                # motes lifted by it, always the same ones
+		var a: float = fposmod(i * 0.61803, 1.0)
+		var rise: float = fposmod(_t * (0.25 + 0.35 * a) + a * 7.0, 1.0)
+		var x: float = at.x + (fposmod(i * 0.387, 1.0) - 0.5) * (90.0 + 46.0 * _lit)
+		_stage.draw_rect(Rect2(x, at.y - rise * at.y, 2.5, 2.5 + 5.0 * a), Color(c.lightened(0.4), (1.0 - rise) * 0.9 * glow * into))
+	if after < 0.0:
+		for i: int in _lit:                     # the stars come out over the light one by one
+			var born: float = clampf((_t - FIRST - STEP * i) / 0.22, 0.0, 1.0)
+			var big: float = lerpf(92.0, 34.0, 1.0 - pow(1.0 - born, 3.0))
+			var where: Vector2 = Vector2(at.x + (i - (_lit - 1) / 2.0) * 42.0, at.y * 0.42)
+			_stage.draw_texture_rect(UiKit.glyph_texture("star"), Rect2(where - Vector2.ONE * big / 2.0, Vector2.ONE * big), false, Color(UiKit.GOLD.lerp(Color.WHITE, 1.0 - born), born))
+	elif after < FLASH:
+		_stage.draw_rect(Rect2(Vector2.ZERO, s), Color(c.lerp(Color.WHITE, 0.6), 0.6 * (1.0 - after / FLASH)))
+
+
+func _beam(at: Vector2, wide: float, c: Color) -> void:
+	var none: Color = Color(c, 0.0)
+	for side: float in [-1.0, 1.0]:
+		var e: float = wide * 0.5 * side
+		_stage.draw_polygon(PackedVector2Array([Vector2(at.x, -4), Vector2(at.x + e, -4), Vector2(at.x + e, at.y), Vector2(at.x, at.y)]), PackedColorArray([c, none, none, c]))
+
+
+## Light lying on the stone: bright in the middle, gone at the rim.
+func _pool(at: Vector2, r: float, c: Color) -> void:
+	var none: Color = Color(c, 0.0)
+	for i: int in 24:
+		var a: Vector2 = Vector2(cos(i * TAU / 24.0) * r, sin(i * TAU / 24.0) * r * 0.62)
+		var b: Vector2 = Vector2(cos((i + 1) * TAU / 24.0) * r, sin((i + 1) * TAU / 24.0) * r * 0.62)
+		_stage.draw_polygon(PackedVector2Array([at, at + a, at + b]), PackedColorArray([c, none, none]))
+
+
+func _ellipse(at: Vector2, r: float, c: Color) -> void:
+	var ring: PackedVector2Array = PackedVector2Array()
+	for i: int in 49:
+		ring.append(at + Vector2(cos(i * TAU / 48.0) * r, sin(i * TAU / 48.0) * r * 0.62))
+	_stage.draw_polyline(ring, c, 2.0, true)
