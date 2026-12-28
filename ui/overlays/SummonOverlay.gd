@@ -43,7 +43,7 @@ func _refresh() -> void:
 		var gems: bool = row["currency"] == "gems"
 		var why: String = s.can_summon(b)
 		var info: VBoxContainer = UiKit.col([UiKit.row([UiKit.label(row["title"], 18, UiKit.GOLD if gems else UiKit.TEXT, "strong"), UiKit.spacer(),
-			UiKit.cost("gem" if gems else "gold", UiKit.commas(int(row["cost"])), int(s.citadel.get(row["currency"])) >= int(row["cost"]))])], 5)
+			UiKit.cost("gem" if gems else "gold", UiKit.commas(s.summon_cost(b)), int(s.citadel.get(row["currency"])) >= s.summon_cost(b))])], 5)
 		var chances: HBoxContainer = UiKit.row([], 10)
 		for i: int in 4:
 			chances.add_child(UiKit.col([UiKit.stars(i + 1, 10), UiKit.label("%s%%" % String.num(float(odds[i]) / 100.0, 2), 13, UiKit.SOFT, "mono")], 2))
@@ -76,7 +76,7 @@ func show_arrival(h: HeroData) -> void:
 		UiKit.stars(h.star_rank, 16), UiKit.label(h.hero_name, 22, UiKit.TEXT, "title"),
 		UiKit.label("%s, %s" % [h.profession, str(h.weapon["name"]).to_lower()], 15, UiKit.SOFT),
 		UiKit.label("%s, Dimension %d" % [w.world_name, w.dimension_id], 14, UiKit.CYAN),
-		UiKit.para(h.bio, 14)], 4))], 12))
+		UiKit.para(h.bio, 14), UiKit.para("%s. %s" % [h.taste, GiftEngine.table()["taste_lines"][h.taste]] if h.taste_known else "", 14, UiKit.GOLD)], 4))], 12))
 	_id_card.visible = true
 	_id_card.modulate.a = 0.0
 	create_tween().tween_property(_id_card, "modulate:a", 1.0, 0.35).set_delay(0.8)

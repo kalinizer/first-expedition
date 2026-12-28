@@ -129,6 +129,8 @@ func _detail(s: GameSession, id: String) -> Control:
 	c.add_child(UiKit.para(row["text"], 15))
 	if id == "barracks":
 		c.add_child(UiKit.label("%d of %d beds taken" % [s.heroes.size(), s.citadel.housing_cap()], 15, UiKit.RED if s.overcrowded() else UiKit.SOFT))
+	if up and cost >= 0 and int(row["slots"]) > 0 and id != "barracks":
+		c.add_child(UiKit.para("Work here goes at %d%%. Another level makes that %d%%." % [roundi(s.citadel.power(id) * 100.0), roundi(s.citadel.power(id) * 100.0) + 25], 14, UiKit.FAINT))
 	if up and int(row["slots"]) > 0 and id != "barracks":
 		c.add_child(_posts(s, id, int(row["slots"])))
 	var act: HBoxContainer = UiKit.row([], 8)
@@ -158,7 +160,7 @@ func _enter(id: String) -> void:
 
 
 ## Who works here. Pressing a face sends them to rest, pressing an empty place opens the list.
-func _posts(s: GameSession, id: String, count: int) -> Control:
+func _posts(s: GameSession, id: String, count: int, narrow: bool = false) -> Control:
 	var here: Array[HeroData] = []
 	for h: HeroData in s.heroes:
 		if h.station == id:
@@ -170,17 +172,17 @@ func _posts(s: GameSession, id: String, count: int) -> Control:
 			var b: Button = UiKit.button("", "", func() -> void:
 				_say(GameState.assign_hero_to_station(h.hero_id, "barracks"))
 				_refresh())
-			b.custom_minimum_size = Vector2(104, 52)
-			UiKit.face_line(b, Portrait.of(h, 2, true), UiKit.fit(h.given_name(), 14, UiKit.TEXT, "strong"))
+			b.custom_minimum_size = Vector2(56 if narrow else 112, 52)
+			UiKit.face_line(b, Portrait.of(h, 2, true), UiKit.fit("" if narrow else h.given_name(), 14, UiKit.TEXT, "strong"))
 			line.add_child(b)
 		elif i == here.size():
-			line.add_child(UiKit.button("Put someone here" if here.is_empty() else "One more", "gold" if _hiring else "", func() -> void:
+			line.add_child(UiKit.button("Put someone here" if here.is_empty() else "Add" if narrow else "One more", "gold" if _hiring else "", func() -> void:
 				_hiring = not _hiring
 				_refresh()))
-	var out: VBoxContainer = UiKit.col([UiKit.label("%d of %d places filled. Press a face to send them to rest." % [here.size(), count] if not here.is_empty() else "%d places, all empty" % count, 14, UiKit.FAINT), line], 5)
+	var out: VBoxContainer = UiKit.col([UiKit.label(("%d of %d digging" if narrow else "%d of %d places filled. Press a face to send them to rest.") % [here.size(), count] if not here.is_empty() else "%d places, all empty" % count, 14, UiKit.FAINT), line], 5)
 	if _hiring:
 		var grid: GridContainer = GridContainer.new()
-		grid.columns = 2
+		grid.columns = 1 if narrow else 2
 		grid.add_theme_constant_override("h_separation", 6)
 		grid.add_theme_constant_override("v_separation", 6)
 		for h: HeroData in s.heroes:
@@ -188,7 +190,7 @@ func _posts(s: GameSession, id: String, count: int) -> Control:
 				grid.add_child(UiKit.grow(PersonRow.make(h, false, func() -> void:
 					_say(GameState.assign_hero_to_station(h.hero_id, id))
 					_hiring = false
-					_refresh(), "%s, %s" % [h.profession, post_name(h.station).to_lower()])))
+					_refresh(), "%s, %s" % [h.profession, post_name(h.station).to_lower()] if not narrow else post_name(h.station), UiKit.FAINT, narrow)))
 		out.add_child(grid)
 	return out
 
@@ -231,12 +233,15 @@ func _site(s: GameSession, site: Dictionary, digging: bool) -> Control:
 				act.add_child(UiKit.para("One dig at a time.", 13, UiKit.FAINT))
 		"digging":
 			c.add_child(Meter.make("Cleared", float(site["progress"]) * 100.0, 100, UiKit.GOLD, "%d%%" % int(float(site["progress"]) * 100.0)))
-			c.add_child(_posts(s, "dig", int(site.get("slots", 4))))
+			c.add_child(_posts(s, "dig", GameSession.DIG_SLOTS, true))
 		"open":
+			c.add_child(UiKit.para(site["use"], 14, UiKit.GOLD))
 			if site["id"] == "lost_forge":
-				var known: Array[String] = s.citadel.blueprints
-				c.add_child(UiKit.para("%d of 5 blueprints read." % known.size(), 14, UiKit.GOLD))
-			var use: Button = UiKit.button({"bloodline_altar": "Bring someone", "lost_forge": "Read a plate", "stasis_crypt": "Open a pod"}[site["id"]], "main", func() -> void: _use(site["id"]))
+				c.add_child(UiKit.label("%d of %d plates read" % [s.citadel.blueprints.size(), ForgeEngine.NAMES.size()], 14, UiKit.FAINT))
+			if site["locked"] != "":
+				act.add_child(UiKit.para(site["locked"], 13, UiKit.FAINT))
+			var use: Button = UiKit.button({"bloodline_altar": "Send someone in", "lost_forge": "Clean a plate", "stasis_crypt": "Open a door"}[site["id"]], "main", func() -> void: _use(site["id"]))
+			use.disabled = site["locked"] != ""
 			act.add_child(use)
 	return UiKit.card(UiKit.col([UiKit.scroll(c), act], 6), UiKit.SLATE, UiKit.GOLD if state == "open" else UiKit.LINE, 11.0)
 
@@ -247,12 +252,17 @@ func _use(id: String) -> void:
 		close()
 		return
 	var r: Dictionary = GameState.use_ruin(id)
-	if r["ok"] and r.get("hero") != null:
+	if r["ok"] and r["result"] == "survivor":
 		room_requested.emit("arrival:" + str(r["hero"].hero_id))
 		close()
 		return
 	_refresh()
-	_note(str(r.get("text", r["reason"])), r["ok"])
+	if r["ok"]:
+		var plate: Dictionary = RuinEngine.table()["blueprints"][r["kind"]]
+		Sound.play("chime", -6.0)
+		_note("%s. %s The Smithy can make it now." % [plate["name"], plate["text"]], true)
+	else:
+		_note(r["reason"])
 
 
 # ------------------------------------------------------------------ weapons

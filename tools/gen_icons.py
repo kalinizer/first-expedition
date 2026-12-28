@@ -63,6 +63,10 @@ ICONS = {
     "feast": ["............", "............", "......w.....", "....wwww....", "...wwwggw...", "..wwwwwggw..", "..wwwwwwgg..", ".gggggggggg.", ".nnnnnnnnnn.", "..n......n..", "..n......n..", "............"],
     "library": ["............", ".rr.bb.ee.y.", ".rr.bb.ee.y.", ".rr.bb.ee.y.", ".rr.bb.ee.y.", ".nnnnnnnnnn.", ".v.oo.cc.rr.", ".v.oo.cc.rr.", ".v.oo.cc.rr.", ".v.oo.cc.rr.", ".nnnnnnnnnn.", "............"],
     "deed": ["............", "..tttttttt..", "..tnnnnnnt..", "..tttttttt..", "..tnnnnntt..", "..tttttttt..", "..tnnnttrr..", "..ttttttrrs.", "..tttttttss.", "........r.r.", "............", "............"],
+    "book_gold": ["............", "..yyyyyyyy..", ".yoyyyyyyyy.", ".yoyyggggyy.", ".yoyygwwgyy.", ".yoyyggggyy.", ".yoyyyyyyyy.", ".yoyyyyyyyy.", ".yoyyyyyyyy.", ".yooooooooo.", "..wwwwwwww..", "............"],
+    "book_green": ["............", "..eeeeeeee..", ".efeeeeeeee.", ".efeeggggee.", ".efeegwwgee.", ".efeeggggee.", ".efeeeeeeee.", ".efeeeeeeee.", ".efeeeeeeee.", ".efffffffff.", "..wwwwwwww..", "............"],
+    "book_red": ["............", "..rrrrrrrr..", ".rsrrrrrrrr.", ".rsrrggggrr.", ".rsrrgwwgrr.", ".rsrrggggrr.", ".rsrrrrrrrr.", ".rsrrrrrrrr.", ".rsrrrrrrrr.", ".rsssssssss.", "..wwwwwwww..", "............"],
+    "crate": ["............", ".nnnnnnnnnn.", ".ntttttttmn.", ".nnnnnnnnnn.", ".nttttttmtn.", ".ntttttmttn.", ".nttttmtttn.", ".ntttmttttn.", ".nttmtttttn.", ".nnnnnnnnnn.", ".mmmmmmmmmm.", "............"],
 }
 
 if __name__ == "__main__":

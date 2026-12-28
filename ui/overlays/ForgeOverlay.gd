@@ -27,8 +27,8 @@ func _ready() -> void:
 	theme = UiKit.theme()
 	var p: PanelContainer = PanelContainer.new()
 	p.add_theme_stylebox_override("panel", UiKit.box(UiKit.CARD, UiKit.LINE, 4, 14.0))
-	p.anchor_left = 0.10
-	p.anchor_right = 0.90
+	p.anchor_left = 0.07
+	p.anchor_right = 0.93
 	p.anchor_top = 1.0
 	p.anchor_bottom = 1.0
 	p.offset_bottom = -10
@@ -70,9 +70,9 @@ func _show_kinds() -> void:
 			_kind = k
 			_show_kinds())
 		b.disabled = _running
-		var line: HBoxContainer = UiKit.row([UiKit.icon(k, 20), UiKit.fit(text, 15, UiKit.GOLD if plate or k == _kind else UiKit.TEXT, "strong")], 7)
+		var line: HBoxContainer = UiKit.row([UiKit.icon(k, 18), UiKit.fit(text, 14, UiKit.GOLD if plate or k == _kind else UiKit.TEXT, "strong")], 5)
 		line.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		line.offset_left = 9
+		line.offset_left = 7
 		line.offset_right = -6
 		b.add_child(line)
 		_kinds.add_child(UiKit.grow(b))

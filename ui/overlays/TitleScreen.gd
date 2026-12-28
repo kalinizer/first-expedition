@@ -37,7 +37,7 @@ func _ready() -> void:
 	c.add_child(UiKit.label("%s client" % Tables.word("client"), 15, UiKit.CYAN))
 	c.add_child(UiKit.label(Tables.word("game_title"), 46, UiKit.TEXT, "title"))
 	if status != IronmanSerializer.Status.OK:
-		c.add_child(UiKit.para("Prototype 0.1. Every recruit is one of a kind, and nobody comes back twice.", 15))
+		c.add_child(UiKit.para("Every recruit is one of a kind, and nobody comes back twice.", 15))
 	if status == IronmanSerializer.Status.OK:
 		c.add_child(UiKit.button("Continue", "main", func() -> void:
 			if GameState.load_account():

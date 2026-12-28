@@ -35,6 +35,7 @@ func _ready() -> void:
 func show_hero(id: String) -> void:
 	hero_id = id
 	_sure = false
+	Onboarding.read_someone(GameState.session)
 	_scroll = null
 	_leaving = false
 	visible = true
@@ -76,6 +77,8 @@ func refresh() -> void:
 	var face: PanelContainer = _framed(Portrait.of(h, 2))
 	face.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	c.add_child(UiKit.row([face, UiKit.grow(head)], 10))
+	if s.appraisal_eye().has(h.hero_id):
+		c.add_child(_fact("eye", "The Self-Aware one keeps looking at them. There is more here than it seems.", UiKit.VIOLET))
 	if h.is_anomaly:
 		c.add_child(_fact("eye", "Self-aware. " + h.secret, UiKit.VIOLET))
 	c.add_child(_stats(h))
@@ -84,6 +87,11 @@ func refresh() -> void:
 	c.add_child(_two([Meter.make("Memory sealed", 100.0 - h.origin_memory * 100.0, 100, UiKit.FAINT, "%d%%" % roundi(100.0 - h.origin_memory * 100.0)),
 		Meter.make("Fatigue", h.fatigue, 100, UiKit.FAINT)]))
 	c.add_child(_stations(h))
+	if h.taste_known or h.favorability > 0.0:
+		c.add_child(_two([UiKit.grow(UiKit.row([UiKit.icon("gift", 14), UiKit.fit("Likes: %s" % h.taste if h.taste_known else "Has not said what they like", 14, UiKit.GOLD if h.taste_known else UiKit.FAINT)], 7)),
+			Meter.make("Fond of you", h.favorability, 100, UiKit.GOLD)]))
+	c.add_child(_care(s, h))
+	c.add_child(_beds(s, h))
 	c.add_child(_weapon(h))
 	c.add_child(_skills(h))
 	for i: String in h.persistent_injuries:
@@ -95,7 +103,7 @@ func refresh() -> void:
 	for t: String in h.personality_traits:
 		c.add_child(_fact("eye", "%s. %s" % [t, Tables.table("heroes")["traits"][t]], UiKit.SOFT))
 	if h.trait_known:
-		c.add_child(_fact("eye", _potential(h), UiKit.CYAN))
+		c.add_child(_fact("eye", potential(h), UiKit.CYAN))
 	for tie: Dictionary in s.bonds.ties:
 		if tie["a"] != h.hero_id and tie["b"] != h.hero_id:
 			continue
@@ -111,7 +119,12 @@ func refresh() -> void:
 					EventBus.lobby_note.emit(r["reason"], "bad")))
 	c.add_child(UiKit.label("%s. From %s, Dimension %d (%s). %s." % [h.profession, world.world_name, world.dimension_id, world.catastrophe_type, h.faction_polarity], 13, UiKit.FAINT))
 	(c.get_child(-1) as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	c.add_child(UiKit.row([UiKit.grow(_act("Promotion", "promote")), UiKit.grow(_act("Synthesis", "synthesis"))]))
+	var rooms: HBoxContainer = UiKit.row([])
+	for room: Array in [["promotion", "Promotion", "promote"], ["synthesis", "Synthesis", "synthesis"]]:
+		if Onboarding.revealed(s, room[0]):
+			rooms.add_child(UiKit.grow(_act(room[1], room[2])))
+	rooms.visible = rooms.get_child_count() > 0
+	c.add_child(rooms)
 	c.add_child(UiKit.button("Send away for good" if not _sure else "Press again. They cannot come back", "danger", func() -> void:
 		if _sure:
 			action_requested.emit("dismiss", hero_id)
@@ -152,9 +165,9 @@ func _stats(h: HeroData) -> HBoxContainer:
 
 
 func _weapon(h: HeroData) -> Control:
-	var maker: String = "Made by %s" % h.weapon["maker"] if h.weapon["maker"] != "" else str(h.weapon["history"]) if h.weapon["history"] != "" else "Brought from home"
+	var maker: String = str(h.weapon["mark"]) if h.weapon.has("mark") else "Made by %s" % h.weapon["maker"] if h.weapon["maker"] != "" else str(h.weapon["history"]) if h.weapon["history"] != "" else "Brought from home"
 	var d: float = h.equipped_weapon_durability
-	var info: VBoxContainer = UiKit.col([UiKit.row([UiKit.fit(h.weapon["name"], 16, UiKit.TEXT, "strong"), UiKit.label("%d%%" % roundi(float(h.weapon["quality"]) * 100.0), 13, UiKit.GOLD, "mono")]),
+	var info: VBoxContainer = UiKit.col([UiKit.row([UiKit.icon(h.weapon["kind"], 20), UiKit.fit(h.weapon["name"], 16, UiKit.TEXT, "strong"), UiKit.label("%d%%" % roundi(float(h.weapon["quality"]) * 100.0), 13, UiKit.GOLD, "mono")]),
 		UiKit.fit(maker, 13, UiKit.FAINT), Meter.make("Durability", d, 100, UiKit.RED if d < 25.0 else UiKit.CYAN)], 3)
 	var out: HBoxContainer = UiKit.row([UiKit.grow(info), _act("Repair", "repair")], 10)
 	return UiKit.card(out, UiKit.SLATE, UiKit.LINE, 8.0)
@@ -194,7 +207,7 @@ func _engraving_text(h: HeroData) -> String:
 	return "Engraving: none seen"
 
 
-static func _potential(h: HeroData) -> String:
+static func potential(h: HeroData) -> String:
 	var room: int = h.growth_ceiling - h.star_rank
 	if room <= 0:
 		return "Has already become everything they are going to be."
@@ -208,11 +221,47 @@ func _stations(h: HeroData) -> Control:
 	grid.columns = 3
 	grid.add_theme_constant_override("h_separation", 6)
 	grid.add_theme_constant_override("v_separation", 6)
-	for p: Array in [["yard", "Train"], ["smithy", "Smithy"], ["mess", "Cook"], ["infirmary", "Cots"], ["barracks", "Rest"]]:
+	var list: Array[Array] = [["yard", "Train"], ["smithy", "Smithy"], ["mess", "Cook"], ["infirmary", "Cots"], ["barracks", "Rest"]]
+	for more: Array in [["workshop", "Workshop"], ["altar", "Altar"], ["arena", "Arena"], ["tactics", "Tactics"]]:
+		if GameState.session.citadel.built(more[0]):
+			list.append(more)
+	if GameState.session.ruin_sites().any(func(r: Dictionary) -> bool: return r["state"] == "digging"):
+		list.append(["dig", "Dig"])
+	for p: Array in list:
 		var here: bool = h.station == p[0]
 		var b: Button = UiKit.button(p[1], "gold" if here else "", func() -> void: action_requested.emit("station:" + str(p[0]), h.hero_id))
 		grid.add_child(UiKit.grow(b))
 	return UiKit.col([UiKit.label("Post (or hold them on the map and drop)", 13, UiKit.FAINT), grid], 5)
+
+
+## Gifts and whatever is on the shelf that would help this person now.
+func _care(s: GameSession, h: HeroData) -> Control:
+	var line: HBoxContainer = UiKit.row([], 6)
+	if Onboarding.revealed(s, "gift"):
+		line.add_child(UiKit.grow(_act("Gift", "gift", "gold")))
+	for p: Array in [["calming_potion", "potion_blue", h.stress >= 5.0], ["healing_potion", "potion_red", not h.persistent_injuries.is_empty()]]:
+		var n: int = int(s.citadel.stock.get(p[0], 0))
+		if n < 1:
+			continue
+		var b: Button = _act("     %s, %d" % ["Calming" if p[0] == "calming_potion" else "Healing", n], "item:" + str(p[0]))
+		var i: TextureRect = UiKit.icon(p[1], 20)
+		i.position = Vector2(8, 14)
+		b.add_child(i)
+		b.disabled = not p[2]
+		line.add_child(UiKit.grow(b))
+	line.visible = line.get_child_count() > 0
+	return line
+
+
+func _beds(s: GameSession, h: HeroData) -> Control:
+	var line: HBoxContainer = UiKit.row([], 6)
+	for t: int in [1, 2, 3]:
+		if t == 3 and not s.citadel.built("quarters"):
+			continue
+		var b: Button = _act(str(CitadelState.terrace_row(t)["name"]).get_slice(" ", 0 if t < 3 else 1), "terrace:%d" % t, "gold" if h.terrace == t else "")
+		b.disabled = h.terrace != t and t > 1 and s.terrace_free(t) < 1
+		line.add_child(UiKit.grow(b))
+	return UiKit.col([UiKit.label("Sleeps on", 13, UiKit.FAINT), line], 5)
 
 
 func _act(text: String, action: String, kind: String = "") -> Button:

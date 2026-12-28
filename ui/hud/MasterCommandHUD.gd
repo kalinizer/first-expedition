@@ -113,7 +113,7 @@ func _left_dock() -> void:
 	add_child(_orb)
 	_orb.pressed.connect(func() -> void: say(_advice()))
 	_fairy = UiKit.para("", 15, UiKit.TEXT)
-	_fairy.custom_minimum_size.x = 230
+	_fairy.custom_minimum_size.x = 290
 	_fairy_card = UiKit.card(_fairy, Color(UiKit.SLATE, 0.92), Color(UiKit.CYAN, 0.5), 10.0)
 	_fairy_card.position = Vector2(72, 52)
 	_fairy_card.mouse_filter = Control.MOUSE_FILTER_IGNORE

@@ -55,6 +55,13 @@ func _draw() -> void:
 			var rough: float = 4.0 * sin(x * 0.31) + 3.0 * sin(x * 0.13 + 1.0)
 			var y: float = clampf(top + rough * minf(1.0, part * 8.0), 0.0, 74.0)
 			draw_rect(Rect2(x, y, 6, 74 - y), Color("4a3626"))
+			for band: int in 3:                 # layers of soil, darker with depth
+				var by: float = 24.0 + band * 17.0 + 4.0 * sin(x * 0.045 + band)
+				if by > y:
+					draw_rect(Rect2(x, by, 6, 74 - by), Color(0, 0, 0, 0.16))
+			var seam: float = 63.0 + 3.0 * sin(x * 0.06)
+			if seam > y and absf(x - c) < 46.0:
+				draw_rect(Rect2(x, seam, 6, 2), Color(glow, 0.5 * (1.0 - absf(x - c) / 46.0)))
 			draw_rect(Rect2(x, y, 6, 3), Color("6f5236") if part > 0.0 else Color("3f5a30"))
 			if (x / 6) % 5 == 2 and y < 60:
 				draw_rect(Rect2(x, y + 9 + (x * 7) % 26, 5, 4), Color("5f6670"))

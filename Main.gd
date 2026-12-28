@@ -140,7 +140,7 @@ func _enter_base() -> void:
 		hud.say("You were gone %d hours, by our clock. Everyone kept busy." % GameState.away_hours)
 		GameState.away_hours = 0
 	elif s.heroes.is_empty():
-		hud.say("Welcome, Master. I am %s. The beds are empty and the plaza is lit. Press Summoning Plaza when you are ready to meet someone." % Tables.word("fairy"))
+		hud.say("I am %s. %s Press Summoning Plaza when you are ready to meet someone." % [Tables.word("fairy"), s.home["fairy_lines"]["welcome"]])
 
 
 func _leave_base() -> void:
@@ -169,11 +169,13 @@ func open_screen(which: String) -> void:
 			o.summoned.connect(func(h: HeroData) -> void: crowd.welcome(h.hero_id))
 			o.closed.connect(_wide_shot)
 		"build":
-			var b: BuildOverlay = BuildOverlay.new()
-			_push(b)
-			b.forge_requested.connect(func() -> void: _open_forge.call_deferred())
-		"archive":
-			_push(ArchiveOverlay.new())
+			_open_build()
+		"archive", "ranking", "home":
+			var a: ArchiveOverlay = ArchiveOverlay.new()
+			a.tab = {"archive": "memorial", "ranking": "ranking", "home": "atlas"}[which]
+			_push(a)
+			camera.side_shift = -1.0
+			a.closed.connect(func() -> void: camera.side_shift = 0.0)
 		"expedition":
 			if GameState.session.busy() != "":
 				hud.say(GameState.session.busy() + ".")
@@ -206,6 +208,63 @@ func open_screen(which: String) -> void:
 			if l["ok"]:
 				crowd.welcome(l["hero"].hero_id)
 				hud.say("%s came because the alternative was worse. They brought a %s." % [l["hero"].given_name(), str(l["hero"].weapon["name"]).to_lower()])
+
+
+func _open_build(focus: String = "", tab: String = "buildings") -> void:
+	var b: BuildOverlay = BuildOverlay.new()
+	if focus != "":
+		b.picked = focus
+	b.tab = tab
+	_push(b)
+	b.forge_requested.connect(func() -> void: _open_forge.call_deferred())
+	b.room_requested.connect(func(id: String) -> void: open_room.call_deferred(id))
+
+
+## The inside of one building. hero is someone already chosen for it, or "".
+func open_room(id: String, hero: String = "") -> void:
+	if screen != null:
+		return
+	if dossier != null and dossier.hero_id != "":
+		dossier.dismiss()
+	match id:
+		"plaza":
+			open_screen("summon")
+		"memorial":
+			open_screen("archive")
+		"promotion", "synthesis":
+			open_screen(id)
+		"altar":
+			_beside(AltarOverlay.new(), id)
+		"workshop":
+			_beside(WorkshopOverlay.new(), id)
+		"gifts":
+			var g: GiftOverlay = GiftOverlay.new()
+			g.hero_id = hero
+			_beside(g, id if GameState.session.citadel.built(id) else "barracks")
+		"quarters", "barracks":
+			_push(QuartersOverlay.new())
+		"arena":
+			var p: SparOverlay = SparOverlay.new()
+			p.left_id = hero
+			_push(p)
+		"bloodline":
+			_push(BloodlineOverlay.new())
+		_:
+			if id.begins_with("arrival:"):
+				open_screen("summon")
+				(screen as SummonOverlay).show_arrival(GameState.session.hero(id.get_slice(":", 1)))
+
+
+## A panel on the left, with the camera on the building so it shows on the right.
+func _beside(p: SidePanel, pad: String) -> void:
+	_push(p)
+	if ThreeTerraceCitadel.PADS.has(pad):
+		camera.goal_focus = ThreeTerraceCitadel.PADS[pad]["at"] + Vector3(0, 0, 0.6)
+		camera.goal_distance = 17.0
+		camera.side_shift = -1.0
+	p.closed.connect(func() -> void:
+		camera.side_shift = 0.0
+		_wide_shot())
 
 
 func _open_forge() -> void:
@@ -254,9 +313,15 @@ func _on_dossier_action(action: String, id: String) -> void:
 			s.host_id = id
 			dossier.dismiss()
 			_push(s)
+		"gift":
+			open_room("gifts", id)
 		_:
 			if action.begins_with("station:"):
 				r = GameState.assign_hero_to_station(id, action.get_slice(":", 1))
+			elif action.begins_with("terrace:"):
+				r = GameState.assign_terrace(id, int(action.get_slice(":", 1)))
+			elif action.begins_with("item:"):
+				r = GameState.use_item(id, action.get_slice(":", 1))
 	if not r["ok"]:
 		hud.say(r["reason"] + ".", "bad")
 
@@ -342,8 +407,16 @@ func _on_tap(at: Vector2) -> void:
 		match _pad_at(at):
 			"plaza":
 				open_screen("summon")
-			"smithy", "yard", "mess":
-				open_screen("build")
+			"smithy", "yard", "mess", "tactics", "infirmary":
+				_open_build("mess" if _pad_at(at) == "infirmary" else _pad_at(at))
+			"workshop", "altar", "arena", "quarters", "gifts":
+				if GameState.session.citadel.built(_pad_at(at)):
+					open_room(_pad_at(at))
+				elif Onboarding.revealed(GameState.session, _pad_at(at)):
+					_open_build(_pad_at(at))
+			"dig":
+				if Onboarding.revealed(GameState.session, "dig"):
+					_open_build("", "ruins")
 			"synthesis":
 				open_screen("synthesis")
 			"promotion":
@@ -428,10 +501,14 @@ func _on_drop(at: Vector2) -> void:
 			_on_dossier_action("promote", id)
 		"plaza", "memorial":
 			hud.say("Nobody works there, Master.")
+		"gifts":
+			open_room("gifts", id)
+		"quarters":
+			_on_dossier_action("terrace:3", id)
 		_:
 			var r: Dictionary = GameState.assign_hero_to_station(id, pad)
 			if r["ok"]:
-				hud.say("%s: %s." % [GameState.session.hero(id).given_name(), {"yard": "Training Yard", "smithy": "Smithy", "mess": "Mess Hall", "infirmary": "the cots", "barracks": "rest"}[pad]])
+				hud.say("%s: %s." % [GameState.session.hero(id).given_name(), {"infirmary": "the cots", "barracks": "rest", "dig": "digging"}.get(pad, CitadelState.rows().get(pad, {}).get("name", pad))])
 			else:
 				hud.say(r["reason"] + ".", "bad")
 
@@ -488,6 +565,6 @@ func _carry(at: Vector2) -> void:
 	crowd.lifted_at = _terrace_point(at)
 	_pad = _pad_at(at)
 	_pad_label.visible = true
-	_pad_label.text = {"": "", "infirmary": "Cots"}.get(_pad, CitadelState.rows().get(_pad, {}).get("name", ""))
+	_pad_label.text = {"": "", "infirmary": "Cots", "dig": "Dig"}.get(_pad, CitadelState.rows().get(_pad, {}).get("name", ""))
 	_pad_label.reset_size()
 	_pad_label.position = at + Vector2(-_pad_label.size.x / 2.0, -74)

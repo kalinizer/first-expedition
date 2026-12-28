@@ -31,7 +31,11 @@ func setup(title: String, icon_id: String = "", width: float = 0.44) -> void:
 	title_row.add_child(UiKit.button("Close", "", close))
 	body = UiKit.col([], 9)
 	foot = UiKit.col([], 8)
-	_scroll = UiKit.scroll(body)
+	var pad: MarginContainer = MarginContainer.new()       # keeps the scroll bar off the cards
+	pad.add_theme_constant_override("margin_right", 6)
+	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pad.add_child(body)
+	_scroll = UiKit.scroll(pad)
 	panel.add_child(UiKit.col([title_row, _scroll, foot], 9))
 
 
