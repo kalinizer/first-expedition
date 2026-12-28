@@ -34,7 +34,8 @@ func _ready() -> void:
 	get_window().size_changed.connect(_fit_window)
 	_fit_window()
 	Sound.setup(self)
-	SettingsOverlay.load_motion()
+	UiKit.watch(get_tree())
+	SettingsOverlay.load_client()
 	var ears: Soundscape = Soundscape.new()
 	ears.main = self
 	add_child(ears)

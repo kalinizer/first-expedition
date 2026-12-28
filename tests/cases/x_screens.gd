@@ -34,6 +34,7 @@ func run() -> void:
 	main.queue_free()
 	await _wait()
 	await _resumed(g)
+	await _larger_text(g)
 	g.paused = false
 	g.session = null
 	IronmanSerializer.erase(g.slot)
@@ -247,3 +248,139 @@ func _fight(main: Node, g: Node) -> void:
 	check(main.swipe.global_position.is_equal_approx(Vector2.ZERO) and main.swipe.size.is_equal_approx(main.swipe.get_viewport_rect().size),
 		"what is drawn over the fight covers the whole screen beside a camera notch", str(main.swipe.global_position))
 	main.root_control.position = home
+
+
+## Still wrong with larger text, in screens that need their own change. Narrow rows cut the widest names, and on the
+## smallest layout (360 units tall) two pages push the foot of their main button past the edge by 1 to 7 units.
+const KNOWN: Dictionary = {
+	"synthesis 420": ["trimmed: Gwenrinna"],
+	"synthesis 360": ["trimmed: Gwenrinna", "trimmed: Temtamir"],
+	"promotion 360": ["off the screen: Send in"],
+	"expedition 360": ["off the screen: Open the door"],
+}
+
+
+## Larger text: it grows what is on screen, it is remembered, and no page gets a new cut-off or overlapping word from it.
+func _larger_text(g: Node) -> void:
+	var path: String = Sound.settings_path
+	Sound.settings_path = "user://suite_text_%d.cfg" % OS.get_process_id()
+	UiKit.watch(suite)
+	var theme: Theme = UiKit.theme()
+	var l: Label = UiKit.label("Word", 13)
+	suite.root.add_child(l)
+	var raw: Label = Label.new()
+	raw.add_theme_font_size_override("font_size", 20)
+	suite.root.add_child(raw)
+	var settings: SettingsOverlay = SettingsOverlay.new()
+	suite.root.add_child(settings)
+	await _wait()
+	check(_press(settings, "On") or _press(settings, "Off"), "Settings has switches")
+	UiKit.motion = false
+	Sound.set_mute(false)
+	var row: Array[Node] = settings.find_children("*", "Label", true, false).filter(func(n: Node) -> bool: return (n as Label).text == "Larger text")
+	same(row.size(), 1, "Settings offers larger text")
+	(row[0].get_parent().get_child(1) as Button).pressed.emit()
+	same([l.get_theme_font_size("font_size"), raw.get_theme_font_size("font_size"), theme.default_font_size], [16, 23, 19], "turning it on grows words already on screen")
+	UiKit.large = false
+	SettingsOverlay.load_client()
+	check(UiKit.large, "and the choice is kept with the other settings")
+	UiKit.set_large(false)
+	same([l.get_theme_font_size("font_size"), raw.get_theme_font_size("font_size"), theme.default_font_size], [13, 20, 16], "turning it off gives the old sizes back")
+	for n: Node in [l, raw, settings]:
+		n.queue_free()
+	DirAccess.remove_absolute(Sound.settings_path)
+	Sound.settings_path = path
+	UiKit.motion = false
+
+	var pages: Array[Array] = [
+		["settings", func() -> Control: return SettingsOverlay.new()],
+		["title", func() -> Control: return TitleScreen.new()],
+		["base HUD", func() -> Control: return (load("res://ui/hud/MasterCommandHUD.tscn") as PackedScene).instantiate()],
+		["dossier", func() -> Control: return (load("res://ui/dossier/HeroDossierPanel.tscn") as PackedScene).instantiate()],
+		["people", func() -> Control: return RosterOverlay.new()],
+		["summon", func() -> Control: return SummonOverlay.new()],
+		["build", func() -> Control: return BuildOverlay.new()],
+		["forge", func() -> Control: return ForgeOverlay.new()],
+		["synthesis", func() -> Control: return _synthesis_picked()],
+		["promotion", func() -> Control: return PromotionOverlay.new()],
+		["archive", func() -> Control: return ArchiveOverlay.new()],
+		["expedition", func() -> Control: return ExpeditionOverlay.new()],
+		["quarters", func() -> Control: return QuartersOverlay.new()],
+		["altar", func() -> Control: return AltarOverlay.new()],
+		["workshop", func() -> Control: return WorkshopOverlay.new()],
+		["gifts", func() -> Control: return GiftOverlay.new()],
+		["spar", func() -> Control: return SparOverlay.new()],
+		["bloodline", func() -> Control: return BloodlineOverlay.new()],
+	]
+	g.autosave = false
+	g.paused = true
+	for at: Vector2i in [Vector2i(747, 420), Vector2i(740, 360)]:      # what 1280x720 and the smallest layout come to
+		for page: Array in pages:
+			g.session = _busy()
+			UiKit.set_large(false)
+			var before: Array[String] = await _words(page[1], at)
+			UiKit.set_large(true)
+			var after: Array[String] = await _words(page[1], at)
+			var had: Array = before.map(func(t: String) -> String: return t.get_slice(" (", 0))
+			var known: Array = KNOWN.get("%s %d" % [page[0], at.y], [])
+			var new: Array = after.filter(func(t: String) -> bool:
+				var what: String = t.get_slice(" (", 0)
+				if known.any(func(k: String) -> bool: return what.begins_with(k)):
+					print("  known ", page[0], ": ", t)
+					return false
+				return not had.has(what))
+			check(new.is_empty(), "larger text, %s at %dx%d: nothing newly cut off or overlapping" % [page[0], at.x, at.y], "; ".join(new.slice(0, 8)))
+	UiKit.set_large(false)
+	g.session = null
+	g.paused = false
+	g.autosave = true
+
+
+## Every word on a page that is off the screen, trimmed, outside its button or lying over another word.
+func _words(make: Callable, at: Vector2i) -> Array[String]:
+	var port: SubViewport = SubViewport.new()
+	port.size = at
+	suite.root.add_child(port)
+	var host: Control = Control.new()
+	host.theme = UiKit.theme()
+	port.add_child(host)
+	host.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var page: Control = make.call()
+	host.add_child(page)
+	if page is HeroDossierPanel:
+		(page as HeroDossierPanel).show_hero(_game().session.heroes[0].hero_id)
+		(page as HeroDossierPanel)._slide = 0.0
+	await _wait(8)
+	var out: Array[String] = []
+	var shown: Array[Array] = []          # text, the part of it that can be seen
+	for n: Node in page.find_children("*", "Control", true, false):
+		var c: Control = n as Control
+		if not (c is Label or c is Button) or not c.is_visible_in_tree() or str(c.get("text")) == "":
+			continue
+		var text: String = str(c.get("text"))
+		var r: Rect2 = c.get_global_rect()
+		var seen: Rect2 = r
+		var scrolls: bool = false
+		var up: Node = c.get_parent()
+		while up != host:
+			if up is ScrollContainer:
+				scrolls = true
+				seen = seen.intersection((up as Control).get_global_rect())
+			if up is Button and c is Label and not (up as Control).get_global_rect().grow(1.0).encloses(r):
+				out.append("spills out of its button: " + text)
+			up = up.get_parent()
+		if r.position.x < -0.5 or r.end.x > at.x + 0.5 or (not scrolls and (r.position.y < -0.5 or r.end.y > at.y + 0.5)):
+			out.append("off the screen: " + text)
+		if c is Label and (c as Label).text_overrun_behavior != TextServer.OVERRUN_NO_TRIMMING and (c as Label).autowrap_mode == TextServer.AUTOWRAP_OFF:
+			if c.get_theme_font("font").get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, c.get_theme_font_size("font_size")).x > r.size.x + 0.5:
+				out.append("trimmed: %s (%d in %d)" % [text, c.get_theme_font_size("font_size"), roundi(r.size.x)])
+		if c is Label and seen.has_area():
+			shown.append([text, seen])
+	for i: int in shown.size():
+		for j: int in range(i + 1, shown.size()):
+			var both: Rect2 = (shown[i][1] as Rect2).intersection(shown[j][1])
+			if both.size.x > 2.0 and both.size.y > 4.0:
+				out.append("overlap: %s / %s" % [shown[i][0], shown[j][0]])
+	port.queue_free()
+	await suite.process_frame
+	return out

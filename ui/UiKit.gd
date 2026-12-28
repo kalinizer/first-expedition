@@ -31,6 +31,9 @@ const TOUCH: float = 48.0
 ## and a figure meant to be seen from across the room. Gaps between things are 4, 8, 12 or 16.
 const TYPE: Array[int] = [13, 15, 17, 20, 24, 30, 40]
 
+## "Larger text" in Settings. Only type grows: the layouts are drawn for 740x360 units and have no room to be
+## zoomed as a whole (at 16:9 the window has about 1% to spare).
+static var large: bool = false
 ## Off in the test suite, where a layout is measured at rest, and for people who asked for less motion.
 static var motion: bool = true
 
@@ -76,6 +79,65 @@ static func box(fill: Color, border: Color = LINE, radius: int = 3, pad: float =
 	return s
 
 
+## A type size as it should be drawn now. Small sizes gain the most, headlines are big enough already.
+static func pt(size: int) -> int:
+	if not large:
+		return size
+	return size + (3 if size < 24 else 2)
+
+
+## Turns larger text on or off, on everything already on screen as well.
+static func set_large(on: bool) -> void:
+	large = on
+	_size_theme(theme())
+	var tree: SceneTree = Engine.get_main_loop() as SceneTree
+	if tree != null:
+		_resize(tree.root)
+
+
+## Sizes text as it enters the tree, however its size was set, so no screen has to ask for it.
+static func watch(tree: SceneTree) -> void:
+	if not tree.node_added.is_connected(_resize_one):
+		tree.node_added.connect(_resize_one)
+
+
+static func _resize(n: Node) -> void:
+	_resize_one(n)
+	for k: Node in n.get_children():
+		_resize(k)
+
+
+## The size a screen asked for is kept on the node, so that turning the setting off gives it back exactly.
+static func _resize_one(n: Node) -> void:
+	var c: Control = n as Control
+	if c == null or not c.has_theme_font_size_override("font_size"):
+		return
+	if not c.has_meta("pt"):
+		if not large:
+			return
+		c.set_meta("pt", c.get_theme_font_size("font_size"))
+		var l: Label = c as Label
+		if l != null and l.text_overrun_behavior != TextServer.OVERRUN_NO_TRIMMING and l.autowrap_mode == TextServer.AUTOWRAP_OFF:
+			l.draw.connect(_squeeze.bind(l))
+	c.add_theme_font_size_override("font_size", pt(c.get_meta("pt")))
+
+
+## A line that would end in dots because it grew gives some of the growth back, down to the size it was asked for.
+static func _squeeze(l: Label) -> void:
+	var font_of: Font = l.get_theme_font("font")
+	var size: int = pt(l.get_meta("pt"))
+	while size > int(l.get_meta("pt")) and font_of.get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > l.size.x:
+		size -= 1
+	if size != l.get_theme_font_size("font_size"):
+		l.add_theme_font_size_override("font_size", size)
+
+
+static func _size_theme(t: Theme) -> void:
+	t.default_font_size = pt(16)
+	t.set_font_size("font_size", "Button", pt(15))
+	t.set_font_size("font_size", "LineEdit", pt(17))
+
+
 ## The shape of everything that can be pressed: a hairline and one cut corner.
 static func cut(fill: Color, border: Color = LINE, pad: float = 10.0, notch: int = 9) -> StyleBoxFlat:
 	var s: StyleBoxFlat = box(fill, border, 1, pad)
@@ -101,7 +163,6 @@ static func theme() -> Theme:
 		return _theme
 	var t: Theme = Theme.new()
 	t.default_font = font("label")
-	t.default_font_size = 16
 	t.set_color("font_color", "Label", TEXT)
 	t.set_stylebox("panel", "PanelContainer", box(CARD))
 	for state: Array in [["normal", RAISED, LINE], ["hover", Color("2b2326"), Color("5d4c4c")], ["pressed", Color("0d0a0c"), MARK], ["disabled", Color("141113"), Color("2a2224")]]:
@@ -112,11 +173,9 @@ static func theme() -> Theme:
 	t.set_color("font_pressed_color", "Button", MARK)
 	t.set_color("font_disabled_color", "Button", Color("75695a"))
 	t.set_font("font", "Button", font("strong"))
-	t.set_font_size("font_size", "Button", 15)
 	t.set_stylebox("normal", "LineEdit", box(SLATE))
 	t.set_stylebox("focus", "LineEdit", box(SLATE, MARK))
 	t.set_font("font", "LineEdit", font("label"))
-	t.set_font_size("font_size", "LineEdit", 17)
 	t.set_color("font_color", "LineEdit", TEXT)
 	t.set_color("font_placeholder_color", "LineEdit", FAINT)
 	t.set_stylebox("panel", "ScrollContainer", StyleBoxEmpty.new())
@@ -126,6 +185,7 @@ static func theme() -> Theme:
 	t.set_stylebox("scroll", "VScrollBar", box(Color(0, 0, 0, 0), Color(0, 0, 0, 0), 2, 2.0, 0))
 	for c: String in ["HBoxContainer", "VBoxContainer"]:
 		t.set_constant("separation", c, 8)
+	_size_theme(t)
 	_theme = t
 	return t
 

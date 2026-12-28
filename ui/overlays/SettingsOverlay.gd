@@ -18,7 +18,10 @@ func _ready() -> void:
 	left.add_child(UiKit.pad(UiKit.section("Screen"), 0, 6, 0, 0))
 	left.add_child(_switch("Moving menus", func() -> bool: return UiKit.motion, func() -> void:
 		UiKit.motion = not UiKit.motion
-		_save_motion(), "play", "pause"))
+		_save("motion", UiKit.motion), "play", "pause"))
+	left.add_child(_switch("Larger text", func() -> bool: return UiKit.large, func() -> void:
+		UiKit.set_large(not UiKit.large)
+		_save("large_text", UiKit.large), "eye", "eye"))
 	var right: VBoxContainer = UiKit.col([], 8)
 	for part: Array in HOW:
 		right.add_child(UiKit.pad(UiKit.section(part[0]), 0, 4 if right.get_child_count() > 0 else 0, 0, 0))
@@ -45,18 +48,21 @@ func _switch(text: String, now: Callable, flip: Callable, sign_on: String, sign_
 	return UiKit.row([UiKit.fit(text, 17, UiKit.TEXT, "strong"), b], 12)
 
 
-## Whether menus slide and fade, from the same file as the volumes.
-static func load_motion() -> void:
+## Whether menus slide and fade, and how big the words are, from the same file as the volumes.
+static func load_client() -> void:
 	var c: ConfigFile = ConfigFile.new()
-	if c.load(Sound.settings_path) == OK and c.has_section_key("client", "motion"):
-		UiKit.motion = bool(c.get_value("client", "motion"))
+	if c.load(Sound.settings_path) != OK:
+		return
+	UiKit.motion = bool(c.get_value("client", "motion", UiKit.motion))
+	UiKit.set_large(bool(c.get_value("client", "large_text", UiKit.large)))
 
 
-static func _save_motion() -> void:
+static func _save(key: String, value: bool) -> void:
 	var c: ConfigFile = ConfigFile.new()
 	c.load(Sound.settings_path)
-	c.set_value("client", "motion", UiKit.motion)
+	c.set_value("client", key, value)
 	c.save(Sound.settings_path)
+
 
 func _slider(text: String, which: String) -> Control:
 	var number: Label = UiKit.label("", 17, UiKit.TEXT, "mono")
