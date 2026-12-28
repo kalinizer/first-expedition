@@ -1097,10 +1097,10 @@ func spar(a_id: String, b_id: String) -> Dictionary:
 	if won.star_rank < lost.star_rank:
 		won.add_loyalty(6.0)
 		won.add_stress(-6.0)
-		say("%s put %s on the sand, one star against %d. Nobody downstairs will talk about anything else." % [won.given_name(), lost.given_name(), lost.star_rank], "good")
+		say("%s put %s on the sand, one star against %d. %s Nobody downstairs will talk about anything else." % [won.given_name(), lost.given_name(), lost.star_rank, r["decided"]], "good")
 	else:
 		bonds.spend_time(a, b, 8.0)
-		say("%s beat %s in the arena. They shook hands%s" % [won.given_name(), lost.given_name(), ", which is new." if feud else "."])
+		say("%s beat %s in the arena. %s They shook hands%s" % [won.given_name(), lost.given_name(), r["decided"], ", which is new." if feud else "."])
 	return r
 
 
@@ -1114,12 +1114,50 @@ func duel(a_id: String, b_id: String) -> Dictionary:
 	return _fight_duel(a, b)
 
 
+## What each thing multiplies somebody's chance in a bout by. "skill" is what they are on a good day.
+func _duel_form(h: HeroData) -> Dictionary:
+	var d: Dictionary = Tables.table("bonds")["duel"]
+	var grades: int = 0
+	for id: String in h.persistent_injuries:
+		grades += h.wound_grade(id)
+	return {
+		"skill": h.strength + h.dexterity + h.stamina + h.level * 1.5 + h.skill_level(h.main_skill()) * 2.0,
+		"composure": 1.0 + (h.composure - 50.0) * float(d["composure"]),
+		"fatigue": 1.0 - float(d["tired"]) * h.fatigue / 100.0,
+		"wounds": maxf(0.3, 1.0 - float(d["wound"]) * grades),
+	}
+
+
+## The thing that told most in the winner's favour, as a sentence.
+func _decided(won: HeroData, lost: HeroData, mine: Dictionary, theirs: Dictionary) -> String:
+	var best: String = ""
+	var top: float = 1.02                # less than 2% either way decides nothing
+	for k: String in mine:
+		var edge: float = float(mine[k]) / float(theirs[k])
+		if edge > top:
+			top = edge
+			best = k
+	match best:
+		"skill":
+			return "%s is simply the better fighter." % won.given_name()
+		"composure":
+			return "%s kept a cooler head." % won.given_name()
+		"fatigue":
+			return "%s was too tired to keep it up." % lost.given_name()
+		"wounds":
+			return "%s was already hurt." % lost.given_name()
+	return "It could have gone either way."
+
+
 func _fight_duel(a: HeroData, b: HeroData, in_yard: bool = true) -> Dictionary:
 	var rng: DeterministicStream = _next_stream("DUEL")
-	var sa: float = a.strength + a.dexterity + a.stamina + a.level * 1.5 + a.skill_level(a.main_skill()) * 2.0
-	var sb: float = b.strength + b.dexterity + b.stamina + b.level * 1.5 + b.skill_level(b.main_skill()) * 2.0
+	var fa: Dictionary = _duel_form(a)
+	var fb: Dictionary = _duel_form(b)
+	var sa: float = fa.values().reduce(func(x: float, y: float) -> float: return x * y, 1.0)
+	var sb: float = fb.values().reduce(func(x: float, y: float) -> float: return x * y, 1.0)
 	var won: HeroData = a if rng.chance(sa / (sa + sb)) else b
 	var lost: HeroData = b if won == a else a
+	var why: String = _decided(won, lost, fa if won == a else fb, fb if won == a else fa)
 	won.add_stress(-6.0)
 	lost.add_stress(8.0)
 	won.gain_xp(25)
@@ -1128,8 +1166,8 @@ func _fight_duel(a: HeroData, b: HeroData, in_yard: bool = true) -> Dictionary:
 		lost.add_injury("deep_gash", Wounds.SERIOUS if in_yard else Wounds.LIGHT, "%s, in the %s" % [won.given_name(), "yard" if in_yard else "arena"])
 	bonds.settle(a.hero_id, b.hero_id)
 	if in_yard:
-		say("%s and %s fought it out in the yard. %s won. They will stand in one line now." % [a.given_name(), b.given_name(), won.given_name()], "feud")
-	return {"ok": true, "reason": "", "winner": won.hero_id}
+		say("%s and %s fought it out in the yard. %s won: %s They will stand in one line now." % [a.given_name(), b.given_name(), won.given_name(), why], "feud")
+	return {"ok": true, "reason": "", "winner": won.hero_id, "decided": why}
 
 
 # ------------------------------------------------------------------ the Tower
