@@ -31,14 +31,15 @@ func _sheets() -> void:
 			img.decompress()
 		check(STATES.all(func(s: String) -> bool: return meta["states"].has(s)), "%s: all seven animation states exist" % name)
 		var per_view: int = int(meta["frames_per_view"])
-		var cell: int = int(meta["cell"])
-		var full: bool = img.get_width() == int(meta["cols"]) * cell and img.get_height() == int(meta["rows"]) * cell
+		var page: Rect2i = Rect2i(Vector2i.ZERO, img.get_size())
+		var full: bool = img.get_size() == Vector2i(int(meta["atlas"][0]), int(meta["atlas"][1])) and (meta["rects"] as Array).size() == (meta["variants"] as Dictionary).size() * per_view * 12
 		var indexed: bool = true
 		for v: String in meta["variants"]:
 			for f: int in per_view * 2:
-				var i: int = int(meta["variants"][v]) * per_view * 2 + f
-				var r: Rect2i = Rect2i(i % int(meta["cols"]) * cell, i / int(meta["cols"]) * cell, cell, cell)
-				full = full and not img.get_region(r).get_used_rect().size == Vector2i.ZERO
+				var where: Dictionary = ModularSpriteAssembler.frame_rect(meta, v, f)
+				var r: Rect2i = where["region"]
+				var cell: Rect2i = Rect2i(0, 0, int(meta["cell"]), int(meta["cell"]))
+				full = full and page.encloses(r) and cell.encloses(Rect2i(where["at"], r.size)) and img.get_region(r).get_used_rect().size == r.size
 		for p: int in 4000:
 			var c: Color = img.get_pixel((p * 7919) % img.get_width(), (p * 104729) % img.get_height())
 			indexed = indexed and (c.a8 == 0 or (c.a8 == 255 and c.r8 % 16 == 8))

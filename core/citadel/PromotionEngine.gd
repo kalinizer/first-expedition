@@ -106,6 +106,6 @@ static func ascend(h: HeroData) -> void:
 	if h.dormant_engraving != "" and not h.engraving_awake and h.star_rank >= 2:
 		h.engraving_awake = true
 		EventBus.engraving_awakened.emit(h, EngravingData.find(h.dormant_engraving).display_name)
-	h.visual["body"] = "body_plate" if h.star_rank >= 4 else "body_robe" if h.weapon["kind"] == "staff" else "body_mail"
+	h.visual["body"] = "body_robe" if h.weapon["kind"] == "staff" else "body_plate" if h.star_rank >= 4 else "body_mail" if h.star_rank == 3 else "body_leather"
 	if h.visual["off"] != "":
-		h.visual["off"] = "off_kite"
+		h.visual["off"] = "off_kite" if h.star_rank < 5 else "off_tower"
