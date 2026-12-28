@@ -4,8 +4,8 @@ render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_disabled, shado
 // Every effect of a fight in one draw call: each instance is one flat card and draws one shape, worked out per
 // art pixel. INSTANCE_CUSTOM: x = shape, y = progress 0..1, z = seed 0..1, w = how solid (0 light, 1 paint).
 //
-// The hard shapes (arc, star, cut, ring, lines) are drawn like ink on a cel: a white core, one band of colour, and
-// a clean edge. They cover what is behind them instead of adding to it, so the colour survives on bright ground.
+// The hard shapes (star, cut, ring, lines) are drawn like ink on a cel: a white core, one band of colour, and
+// a clean edge. Blade light (arc, streak) has four bands and tears into streaks at the tail. They cover what is behind them instead of adding to it, so the colour survives on bright ground.
 uniform sampler2D noise : filter_nearest, repeat_enable;
 
 varying flat vec4 info;
@@ -21,12 +21,21 @@ float star(vec2 p, float r, float pinch) {
 	return q.x + q.y;
 }
 
+// Blade light is painted in flat bands, from the hot edge inward: white, light, the colour itself, deep. d runs 0..1 through them.
+vec3 band(vec3 c, float d) {
+	vec3 deep = c * c * 0.55 + c * 0.10;
+	vec3 pale = c.r > c.b ? vec3(1.0, 0.86, 0.42) : vec3(0.82, 0.96, 1.0);      // fire pales to yellow, not to pink
+	return d < 0.27 ? mix(c, vec3(1.0), 0.97) : d < 0.47 ? mix(c, pale, 0.55) : d < 0.75 ? c : deep;
+}
+
 void vertex() {
 	vec4 clip = PROJECTION_MATRIX * MODELVIEW_MATRIX * vec4(0.0, 0.0, 0.0, 1.0);
 	middle = clip.xy / clip.w * 0.5 + 0.5;
 	info = INSTANCE_CUSTOM;
 	tint = vec4(pow(COLOR.rgb, vec3(2.2)), COLOR.a);
-	cells = max(vec2(length(MODEL_MATRIX[0].xyz), length(MODEL_MATRIX[1].xyz)) * (INSTANCE_CUSTOM.x > 10.5 && INSTANCE_CUSTOM.x < 11.5 ? 90.0 : 25.0), vec2(4.0));      // the speed lines hang close to the lens
+	int kind = int(INSTANCE_CUSTOM.x + 0.5);
+	float fine = kind == 11 ? 90.0 : kind == 1 || kind == 7 ? 56.0 : 25.0;      // the speed lines hang close to the lens; blade light has the grain of the people
+	cells = max(vec2(length(MODEL_MATRIX[0].xyz), length(MODEL_MATRIX[1].xyz)) * fine, vec2(4.0));
 }
 
 void fragment() {
@@ -40,23 +49,30 @@ void fragment() {
 	float body = info.w;      // how much it covers
 	float metres = cells.x / 50.0;                 // half the card
 	int shape = int(info.x + 0.5);
+	vec3 paint = vec3(-1.0);                       // shapes that bring their own bands of colour
 	if (shape == 0) {                              // soft light. Smooth, because banding reads as dirt
 		vec2 s = UV * 2.0 - 1.0;
 		float f = max(0.0, 1.0 - dot(s, s));
 		k = f * f * f;
-	} else if (shape == 1) {                       // the arc of a swing: a crescent that runs round and thins out
-		float ang = (a + 1.45) / 2.9;                // 0..1 from the start to the end of the swing
-		float head = clamp(0.35 + t * 2.4, 0.0, 1.0);
-		float tail = clamp(t * 2.0 - 0.75, 0.0, 1.0);
-		float along = clamp((ang - tail) / max(0.05, head - tail), 0.0, 1.0);
-		float w = 0.42 * pow(sin(clamp(ang, 0.0, 1.0) * 3.1416), 1.4) * (0.15 + 0.85 * along) * (1.0 - t * 0.75);
-		float in_edge = 0.97 - w;
-		bool on = ang > tail && ang < head && d > in_edge && d < 0.97;
-		// two hair lines inside the crescent, where the air is torn
-		float hair = abs(d - (in_edge - 0.09)) < 0.018 && ang > tail + 0.12 && ang < head - 0.10 || abs(d - (in_edge - 0.19)) < 0.012 && ang > tail + 0.22 && ang < head - 0.22 ? 1.0 : 0.0;
-		k = on ? 1.0 : hair * 0.8 * step(t, 0.7);
-		hot = on ? step(in_edge + w * 0.42, d) : 0.0;
-		body = max(body, 0.85);
+	} else if (shape == 1) {                       // the light a blade leaves: a crescent from behind the head down to the blow
+		float s = min(1.0, t * 1.25);                // it is gone before the card is
+		vec2 q = vec2(p.x * 0.940 + p.y * 0.342, (p.y * 0.940 - p.x * 0.342) * 1.24) + vec2(0.03, 0.0);      // the circle seen a little from the side
+		float rad = length(q);
+		float f = (2.75 - atan(q.y, q.x)) / 3.45;    // 0 where the swing began, 1 at the leading end
+		float head = min(1.0, 0.52 + s * 2.4);
+		float g = clamp(f / head, 0.0, 1.0);
+		float w = 0.36 * pow(max(0.0, sin(pow(g, 1.9) * 3.1416)), 0.85) * (1.0 - s * s * 0.80);
+		float inward = (0.95 - rad) / max(w, 0.001);
+		float row = floor(rad * cells.x * 0.36);     // a pixel or two to a streak
+		float torn = rnd(row + floor(info.z * 50.0));
+		bool on = f > 0.0 && f < head && inward >= 0.0 && inward < 1.0 && w * cells.x > 2.4;
+		on = on && g > torn * (0.72 * clamp(inward * 1.5 + 0.05, 0.0, 1.0) + 0.95 * s * s) + s * s * 0.42;
+		// one hair of light runs ahead of the inner edge
+		float hair = abs(rad - (0.95 - w - 0.055)) * cells.x * 0.5;
+		bool thread = hair < 0.55 && g > 0.42 + s * 0.4 && g < 0.90 && s < 0.7;
+		k = on || thread ? 1.0 : 0.0;
+		paint = band(tint.rgb, on ? inward + s * 0.30 : 0.6);
+		body = 1.0;
 	} else if (shape == 2) {                       // where steel lands: a four pointed star that snaps shut, with ticks thrown off it
 		float c = cos(info.z * 1.1 - 0.55); float s = sin(info.z * 1.1 - 0.55);
 		vec2 q = mat2(vec2(c, s), vec2(-s, c)) * p;
@@ -97,11 +113,14 @@ void fragment() {
 		k *= 1.0 - smoothstep(0.55, 1.0, t);
 		hot = o < w * 0.45 ? 0.75 : 0.0;
 		body = max(body, 0.7);
-	} else if (shape == 7) {                       // a streak behind something fast; x runs from tail to head
-		float w = uv.x * uv.x * 0.9 + 0.08;
-		k = abs(p.y) < w ? uv.x * (1.0 - t) : 0.0;
-		hot = abs(p.y) < w * 0.45 ? uv.x : 0.0;
-		body = max(body, 0.35);
+	} else if (shape == 7) {                       // the same light behind something that flies or stabs; x runs from tail to head
+		float s = min(1.0, t * 1.1);
+		float w = pow(max(0.0, sin(pow(uv.x, 2.6) * 3.1416)), 0.7) * (1.0 - s * 0.75);
+		float out_there = abs(p.y) / max(w, 0.001);
+		float torn = rnd(floor(uv.y * cells.y) + floor(info.z * 50.0));
+		k = out_there < 1.0 && uv.x > torn * (0.62 * clamp(out_there * 1.2 + 0.15, 0.0, 1.0) + 0.5 * s) + s * 0.45 ? 1.0 : 0.0;
+		paint = band(tint.rgb, out_there * 0.98 + s * 0.25);
+		body = max(body, 0.95);
 	} else if (shape == 8) {                       // a crack in the ground
 		float n = texture(noise, uv * 0.35 + vec2(info.z * 7.3, info.z * 3.1)).r;
 		float rays = abs(sin(a * 4.5 + info.z * 6.0 + (n - 0.5) * 2.2));
@@ -143,6 +162,9 @@ void fragment() {
 		discard;
 	}
 	vec3 c = mix(tint.rgb, vec3(1.0), hot * 0.92) * (1.0 + 0.4 * (1.0 - body));
+	if (paint.r >= 0.0) {
+		c = paint;
+	}
 	float alpha = k * tint.a;
 	ALBEDO = c * alpha;
 	ALPHA = alpha * body;
