@@ -19,6 +19,9 @@ var swipe: TacticalSwipeOverlay
 var combat_hud: CombatHUD
 var screen: Control                  # the one overlay that may be open
 var _lifted: String = ""
+var _carried_to: Vector2 = Vector2.ZERO
+var _ward: int = 0                    # the ward the camera was last in, and whether it is over the whole island
+var _whole: bool = false
 var _pad: String = ""
 var _pad_label: Label
 var _sky_hour: float = 9.0
@@ -46,7 +49,10 @@ func _ready() -> void:
 	gestures.dropped.connect(_on_drop)
 	gestures.cancelled.connect(_on_cancel)
 	gestures.panned.connect(_on_pan)
-	gestures.pinched.connect(func(f: float) -> void: camera.zoom_by(f))
+	gestures.pinched.connect(func(f: float) -> void:
+		camera.zoom_by(f)
+		if _in_base():
+			_whole = camera.goal_distance > ThreeTerraceCitadel.OVERVIEW_FROM)
 	ui = CanvasLayer.new()
 	add_child(ui)
 	root_control = Control.new()
@@ -83,8 +89,8 @@ func _fit_window() -> void:
 func _show_title() -> void:
 	_open_citadel_world()
 	crowd.visible = false
-	camera.goal_focus = Vector3(-7.0, 0, 1.0)
-	camera.goal_distance = 41.0
+	camera.goal_focus = ThreeTerraceCitadel.ISLAND_FOCUS
+	camera.goal_distance = 134.0
 	camera.snap()
 	var t: TitleScreen = TitleScreen.new()
 	screen = t
@@ -118,6 +124,7 @@ func _enter_base() -> void:
 	hud = HUD.instantiate()
 	root_control.add_child(hud)
 	hud.open_requested.connect(open_screen)
+	hud.ward_requested.connect(show_ward)
 	dossier = DOSSIER.instantiate()
 	root_control.add_child(dossier)
 	dossier.action_requested.connect(_on_dossier_action)
@@ -311,14 +318,22 @@ func _open_forge() -> void:
 
 
 func _wide_shot() -> void:
-	camera.goal_focus = ThreeTerraceCitadel.HOME_FOCUS
-	camera.goal_distance = ThreeTerraceCitadel.HOME_DISTANCE
+	if _whole:
+		camera.goal_focus = ThreeTerraceCitadel.ISLAND_FOCUS
+		camera.goal_distance = ThreeTerraceCitadel.ISLAND_DISTANCE
+	else:
+		camera.goal_focus = ThreeTerraceCitadel.WARD_VIEW[_ward]
+		camera.goal_distance = ThreeTerraceCitadel.WARD_DISTANCE
 
 
-## From the whole island down to one ward, leaning toward the side that was touched.
-func _visit_ward(ward: int, at: Vector2) -> void:
-	camera.goal_focus = ThreeTerraceCitadel.WARD_VIEW[ward] + Vector3(clampf(_terrace_point(at).x, -9.0, 9.0), 0, 0)
-	camera.goal_distance = ThreeTerraceCitadel.WARD_DISTANCE
+## ward 0 to 2, or -1 for the whole island.
+func show_ward(ward: int) -> void:
+	_whole = ward < 0
+	if not _whole:
+		_ward = ward
+	if dossier != null and dossier.hero_id != "":
+		dossier.dismiss()
+	_wide_shot()
 
 
 func _push(c: Control) -> void:
@@ -434,6 +449,10 @@ func _process(delta: float) -> void:
 			_sky_goal = now
 			_sky_hour = now
 		citadel.set_hour(fmod(_sky_hour, 24.0))
+	if _lifted != "" and crowd != null:            # the camera may still be moving under a finger that is not
+		_carry(_carried_to)
+	if hud != null:
+		hud.show_ward(-1 if _whole else _ward)
 
 
 # ------------------------------------------------------------------ gestures
@@ -457,15 +476,15 @@ func _on_tap(at: Vector2) -> void:
 	if not _in_base():
 		return
 	if camera.goal_distance > ThreeTerraceCitadel.OVERVIEW_FROM:
-		if dossier.hero_id != "":
-			dossier.dismiss()
-		_visit_ward(ThreeTerraceCitadel.terrace_of(_terrace_point(at)), at)
+		show_ward(ThreeTerraceCitadel.terrace_of(_terrace_point(at)))
 		return
 	var id: String = crowd.pick(camera, at, 34.0)
 	if id != "":
 		_open_dossier(id)
 	elif dossier.hero_id != "":
 		dossier.dismiss()
+	elif citadel.lantern_near(camera, at, 26.0) >= 0:
+		_remember(citadel.lantern_near(camera, at, 26.0))
 	else:
 		match _pad_at(at):
 			"plaza":
@@ -486,6 +505,15 @@ func _on_tap(at: Vector2) -> void:
 				open_screen("promotion")
 			"memorial":
 				open_screen("archive")
+
+
+## A lantern on the plaza is one person. Touching it opens the archive at their name.
+func _remember(index: int) -> void:
+	var a: ArchiveOverlay = ArchiveOverlay.new()
+	a.lost = index
+	_push(a)
+	camera.side_shift = -1.0
+	a.closed.connect(func() -> void: camera.side_shift = 0.0)
 
 
 ## From the list of people to one of them, with the camera on where they stand.
@@ -512,6 +540,10 @@ func _on_hold(at: Vector2) -> void:
 		_lifted = crowd.pick(camera, at, 38.0)
 		if _lifted != "":
 			crowd.lifted = _lifted
+			hud.step_aside(true)             # stations lie under the buttons and the ward map
+			# Step back until every station of all three wards is on the screen, whichever one they came from
+			camera.goal_focus = ThreeTerraceCitadel.CARRY_FOCUS
+			camera.goal_distance = maxf(camera.goal_distance, ThreeTerraceCitadel.CARRY_DISTANCE)
 			_carry(at)
 			Sound.play("tap")
 
@@ -608,6 +640,9 @@ func _on_cancel() -> void:
 		if not a.is_empty():
 			a["pos"] = crowd.lifted_at
 			a["goal"] = ""
+	if _lifted != "" and _in_base():
+		hud.step_aside(dossier.hero_id != "")
+		_wide_shot()
 	_lifted = ""
 	_pad = ""
 	if crowd != null:
@@ -618,6 +653,8 @@ func _on_cancel() -> void:
 
 func _on_pan(d: Vector2) -> void:
 	camera.pan_pixels(d)
+	if _in_base() and not _whole:
+		_ward = ThreeTerraceCitadel.terrace_of(camera.goal_focus)
 	if arena != null:
 		arena.pan_offset.x = clampf(arena.pan_offset.x - d.x * 0.03, -8.0, 8.0)
 		arena.pan_offset.z = clampf(arena.pan_offset.z - d.y * 0.04, -5.0, 5.0)
@@ -625,9 +662,9 @@ func _on_pan(d: Vector2) -> void:
 
 ## Where a finger touches the terraces: try the highest level first.
 func _terrace_point(at: Vector2) -> Vector3:
-	for y: float in [ThreeTerraceCitadel.HIGH, ThreeTerraceCitadel.MID, ThreeTerraceCitadel.LOW]:
-		var p: Vector3 = camera.ground_point(at, y)
-		if is_equal_approx([ThreeTerraceCitadel.LOW, ThreeTerraceCitadel.MID, ThreeTerraceCitadel.HIGH][ThreeTerraceCitadel.terrace_of(p)], y):
+	for ward: int in [2, 1, 0]:
+		var p: Vector3 = camera.ground_point(at, [ThreeTerraceCitadel.LOW, ThreeTerraceCitadel.MID, ThreeTerraceCitadel.HIGH][ward])
+		if ThreeTerraceCitadel.on_ward(p, ward):
 			return p
 	return camera.ground_point(at, 0.0)
 
@@ -636,9 +673,10 @@ func _pad_at(at: Vector2) -> String:
 	var p: Vector3 = _terrace_point(at)
 	var best: String = ""
 	var top: float = 1.0
+	var near: float = maxf(1.0, camera.distance / 60.0)      # from far off a station is a smaller target, so it reaches further
 	for id: String in ThreeTerraceCitadel.PADS:
 		var pad: Dictionary = ThreeTerraceCitadel.PADS[id]
-		var d: float = Vector2(p.x - pad["at"].x, p.z - pad["at"].z).length() / float(pad["radius"])
+		var d: float = Vector2(p.x - pad["at"].x, p.z - pad["at"].z).length() / (float(pad["radius"]) * near)
 		if absf(p.y - pad["at"].y) < 0.5 and d < top:
 			top = d
 			best = id
@@ -646,6 +684,7 @@ func _pad_at(at: Vector2) -> String:
 
 
 func _carry(at: Vector2) -> void:
+	_carried_to = at
 	crowd.lifted_at = _terrace_point(at)
 	_pad = _pad_at(at)
 	_pad_label.visible = true

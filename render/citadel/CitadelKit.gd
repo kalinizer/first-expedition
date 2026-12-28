@@ -15,6 +15,8 @@ static var _shared: ShaderMaterial
 var fine: float = 1.6
 ## Parts added while this is on open up when somebody stands behind them.
 var opens: bool = false
+## Where the ward being built lies. Everything placed with at() counts from here.
+var origin: Vector3 = Vector3.ZERO
 var _sway: Array[float] = [0.0, 0.0, 0.0, 0.0]
 var lamps: Array[Dictionary] = []        # {at, reach, color, flicker, always}, collected while building
 var fires: Array[Dictionary] = []        # {at, kind}, for smoke, embers and halos
@@ -49,6 +51,17 @@ func quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3, tile: String, uv: Arra
 				_st.set_uv2(Vector2(1.0 if opens else 0.0, 0.0))
 				_st.set_color(Color(id, lerpf(low, high, v), glow, lerpf(lerpf(_sway[0], _sway[1], v), lerpf(_sway[3], _sway[2], v), u)))
 				_st.add_vertex(_turn * a.lerp(b, v).lerp(d.lerp(c, v), u))
+
+
+func at(pos: Vector3, yaw: float = 0.0) -> BlockKit:
+	return super.at(origin + pos, yaw)
+
+
+## Builds what follows as if the ward's old middle were the middle of the world.
+func from(where: Vector3) -> CitadelKit:
+	origin = where
+	at(Vector3.ZERO)
+	return self
 
 
 func node(casts_shadow: bool = true) -> MeshInstance3D:

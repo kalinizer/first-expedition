@@ -2,6 +2,7 @@ class_name ArchiveOverlay extends SidePanel
 ## The drawer on the left: the Memorial Archive, the atlas of dying worlds, the ranking board, the log.
 
 var tab: String = "memorial"
+var lost: int = -1                     # someone from the list of the dead to show before everything else
 var _content: VBoxContainer
 var _tabs: HBoxContainer
 
@@ -41,6 +42,8 @@ func _show() -> void:
 
 func _memorial() -> void:
 	var m: MemorialArchive = GameState.session.memorial
+	if lost >= 0 and lost < m.fallen.size():
+		_content.add_child(_remembered(m.fallen[lost]))
 	var shelf: GridContainer = GridContainer.new()
 	shelf.columns = 5
 	shelf.add_theme_constant_override("h_separation", 6)
@@ -68,6 +71,28 @@ func _memorial() -> void:
 		_content.add_child(UiKit.pad(UiKit.row([HeroPlate.face_of(f["visual"], int(f["star"]), null, Vector2(70, 74), true), UiKit.grow(UiKit.col([
 			UiKit.row([UiKit.fit(f["name"], 17, UiKit.TEXT, "strong"), UiKit.stars(int(f["star"]), 11)], 8),
 			UiKit.para("%s of %s. %s, day %d." % [f["profession"], f["world"], f["cause"], int(f["day"])], 15)], 0))], 12), 0, 2, 0, 4))
+
+
+## Everything that was written down about one person. Older saves kept less, so any of it may be missing.
+static func _remembered(f: Dictionary) -> Control:
+	var words: VBoxContainer = UiKit.col([
+		UiKit.row([UiKit.fit(f["name"], 20, UiKit.TEXT, "title"), UiKit.stars(int(f["star"]), 12)], 8),
+		UiKit.para("%s of %s" % [f["profession"], f["world"]], 15)], 2)
+	var stay: int = int(f.get("days", 0))
+	if stay > 0:
+		words.add_child(UiKit.para("Here %s. %s." % ["one day" if stay == 1 else "%d days" % stay, _times(int(f.get("expeditions", 0)))], 15))
+	var out: VBoxContainer = UiKit.col([UiKit.row([HeroPlate.face_of(f["visual"], int(f["star"]), null, Vector2(84, 90), true), UiKit.grow(words)], 12)], 6)
+	if str(f.get("last_words", "")) != "":
+		out.add_child(UiKit.para("\u201c%s\u201d" % f["last_words"], 17, UiKit.TEXT))
+	out.add_child(UiKit.para(str(f["how"]) if str(f.get("how", "")) != "" else "%s, day %d." % [f["cause"], int(f["day"])], 15))
+	for one: Dictionary in (f.get("mourners", []) as Array).slice(0, 2):
+		if one["kind"] != "settlement":
+			out.add_child(UiKit.para(str(one["line"]), 15, UiKit.FAINT))
+	return UiKit.pad(out, 0, 0, 0, 12)
+
+
+static func _times(n: int) -> String:
+	return "Never went into the Tower" if n == 0 else "Went into the Tower %s" % (["once", "twice"][n - 1] if n < 3 else "%d times" % n)
 
 
 ## A place on the shelf: a dark recess with a lit sill, or an empty one.

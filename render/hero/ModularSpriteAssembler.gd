@@ -74,7 +74,7 @@ func _crowd(material: ShaderMaterial) -> MultiMeshInstance3D:
 	many.mesh = quad
 	many.instance_count = CAPACITY
 	many.visible_instance_count = 0
-	many.custom_aabb = AABB(Vector3(-60, -5, -60), Vector3(120, 30, 120))
+	many.custom_aabb = AABB(Vector3(-80, -5, -80), Vector3(160, 40, 160))
 	var node: MultiMeshInstance3D = MultiMeshInstance3D.new()
 	node.multimesh = many
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -111,6 +111,12 @@ static func frame_table(sheet_name: String) -> ImageTexture:
 		_tables[sheet_name] = ImageTexture.create_from_image(
 			Image.create_from_data(wide, r.size() / 6 / wide, false, Image.FORMAT_RGBAF, data.to_byte_array()))
 	return _tables[sheet_name]
+
+
+## Lights people with the same lamps as the stone they stand on.
+func light_with(lamps: Dictionary) -> void:
+	for key: String in lamps:
+		_material.set_shader_parameter(key, lamps[key])
 
 
 ## Matches the sprite proportions to the camera. See the shader for why.

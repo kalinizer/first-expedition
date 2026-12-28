@@ -5,26 +5,31 @@ class_name ThreeTerraceCitadel extends Node3D
 ## and the light. IslandBuilder has the outline and the rock, TerraceBuilder and FacilityBuilder what stands on it.
 
 const LOW: float = 0.0
-const MID: float = 2.2
-const HIGH: float = 4.6
-const HALF: Array[float] = [17.6, 18.6, 15.2]     # half width of each retaining wall
-const Z_LOW_MID: float = 5.0        # the retaining wall between lower and middle
-const Z_MID_HIGH: float = -5.0
-const STAIR_LOW_X: float = 0.0      # both stairs are on the middle line, so the way up leads past the Synthesis Pad
-const STAIR_HIGH_X: float = 0.0
-const STAIR_RUN: float = 3.2
+const MID: float = 5.0
+const HIGH: float = 10.0
+## The wards are round, and each stands on its own drum of rock: middle (x, z) and radius.
+const RING: Array[Vector3] = [Vector3(0, 14, 22.0), Vector3(21, -21, 19.0), Vector3(-19, -24, 17.5)]
+## Two more that nobody lives in any longer. Height of the floor is the last number.
+const DEAD_RING: Array[Vector4] = [Vector4(-35, 6, 10.5, 1.5), Vector4(37, 9, 11.5, 1.0)]
+## The way up: where each flight starts and where it ends. Lower ward to middle ward, middle ward to keep.
+const FLIGHTS: Array[Array] = [[Vector3(8.0, LOW, 0.7), Vector3(12.0, MID, -6.0)], [Vector3(5.2, MID, -13.2), Vector3(-6.6, HIGH, -16.8)]]
 const STAIR_WIDTH: float = 4.2
+## The round plaza in front, where the lanterns stand.
+const LANTERN_PLAZA: Vector2 = Vector2(0, 25.6)
 
 ## Where the camera starts and how far it may go. Main reads these.
-const HOME_FOCUS: Vector3 = Vector3(0, 0, 1.3)
-const HOME_DISTANCE: float = 50.0
-const CAMERA_LIMITS: Rect2 = Rect2(-16, -16, 32, 34)
+const CAMERA_LIMITS: Rect2 = Rect2(-46, -44, 92, 74)
 const CAMERA_NEAR: float = 13.0
-const CAMERA_FAR: float = 88.0
-## Past this distance people are too small to touch, so a tap picks a ward instead. Main reads these too.
-const OVERVIEW_FROM: float = 60.0
-const WARD_VIEW: Array[Vector3] = [Vector3(0, LOW, 11.5), Vector3(0, MID, 0.2), Vector3(0, HIGH, -9.0)]
-const WARD_DISTANCE: float = 30.0
+const CAMERA_FAR: float = 160.0
+const ISLAND_FOCUS: Vector3 = Vector3(-3.0, 3.0, -5.0)
+const ISLAND_DISTANCE: float = 154.0
+## Close enough to see every station of all three wards, for carrying somebody from one to another.
+const CARRY_FOCUS: Vector3 = Vector3(1.0, 3.0, -9.0)
+const CARRY_DISTANCE: float = 88.0
+## Past this distance people are too small to touch, so a tap picks a ward instead.
+const OVERVIEW_FROM: float = 70.0
+const WARD_VIEW: Array[Vector3] = [Vector3(0, LOW, 11.5), Vector3(21, MID, -19.5), Vector3(-19, HIGH, -23.0)]
+const WARD_DISTANCE: float = 46.0
 
 ## Where each station is and how close a dropped hero must land. "dig" moves to the ruin being dug.
 static var PADS: Dictionary = {
@@ -33,39 +38,39 @@ static var PADS: Dictionary = {
 	"yard": {"at": Vector3(5.0, LOW, 11.6), "radius": 3.1},
 	"barracks": {"at": Vector3(14.0, LOW, 10.8), "radius": 3.6},
 	"dig": {"at": Vector3(-14.6, LOW, 6.6), "radius": 1.8},
-	"mess": {"at": Vector3(-12.4, MID, -1.0), "radius": 3.0},
-	"infirmary": {"at": Vector3(-6.2, MID, -2.6), "radius": 1.8},
-	"altar": {"at": Vector3(-6.2, MID, 2.5), "radius": 1.8},
-	"synthesis": {"at": Vector3(0.0, MID, 1.7), "radius": 2.2},
-	"workshop": {"at": Vector3(6.0, MID, -1.4), "radius": 2.3},
-	"smithy": {"at": Vector3(12.4, MID, -1.0), "radius": 3.1},
-	"promotion": {"at": Vector3(0.0, HIGH, -9.6), "radius": 2.4},
-	"quarters": {"at": Vector3(-10.4, HIGH, -10.2), "radius": 3.3},
-	"tactics": {"at": Vector3(-4.7, HIGH, -7.3), "radius": 1.8},
-	"gifts": {"at": Vector3(4.9, HIGH, -7.5), "radius": 1.9},
-	"arena": {"at": Vector3(10.6, HIGH, -9.8), "radius": 3.2},
+	"mess": {"at": Vector3(8.6, MID, -22.0), "radius": 3.0},
+	"infirmary": {"at": Vector3(14.8, MID, -23.6), "radius": 1.8},
+	"altar": {"at": Vector3(14.8, MID, -18.5), "radius": 1.8},
+	"synthesis": {"at": Vector3(21.0, MID, -19.3), "radius": 2.2},
+	"workshop": {"at": Vector3(27.0, MID, -22.4), "radius": 2.3},
+	"smithy": {"at": Vector3(33.4, MID, -22.0), "radius": 3.1},
+	"promotion": {"at": Vector3(-19.0, HIGH, -24.1), "radius": 2.4},
+	"quarters": {"at": Vector3(-29.4, HIGH, -24.7), "radius": 3.3},
+	"tactics": {"at": Vector3(-23.7, HIGH, -21.8), "radius": 1.8},
+	"gifts": {"at": Vector3(-14.1, HIGH, -22.0), "radius": 1.9},
+	"arena": {"at": Vector3(-8.4, HIGH, -24.3), "radius": 3.2},
 }
 
 const RUINS: Dictionary = {
 	"stasis_crypt": Vector3(-14.6, LOW, 6.6),
 	"bloodline_altar": Vector3(6.0, LOW, 6.7),
-	"lost_forge": Vector3(-12.4, MID, 3.6),
+	"lost_forge": Vector3(8.6, MID, -17.4),
 }
 
 ## Buildings people enter by the door: the floor inside, and the points to pass on the way in.
 const ROOMS: Array[Dictionary] = [
 	{"rect": Rect2(10.5, 7.4, 7.2, 6.8), "door": [Vector3(9.4, LOW, 8.7), Vector3(9.4, LOW, 13.2)]},
 	{"rect": Rect2(1.6, 9.0, 6.8, 5.2), "door": [Vector3(0.6, LOW, 11.6)]},
-	{"rect": Rect2(-16.0, -3.9, 7.2, 5.6), "door": [Vector3(-12.0, MID, 2.1)]},
-	{"rect": Rect2(8.8, -3.8, 7.2, 5.4), "door": [Vector3(12.2, MID, 2.2)]},
-	{"rect": Rect2(3.6, -3.6, 4.8, 4.4), "door": [Vector3(6.0, MID, 1.8)]},
-	{"rect": Rect2(-14.7, -13.7, 8.6, 7.2), "door": [Vector3(-9.6, HIGH, -6.0)]},
+	{"rect": Rect2(5.0, -24.9, 7.2, 5.6), "door": [Vector3(9.0, MID, -18.9)]},
+	{"rect": Rect2(29.8, -24.8, 7.2, 5.4), "door": [Vector3(33.2, MID, -18.8)]},
+	{"rect": Rect2(24.6, -24.6, 4.8, 4.4), "door": [Vector3(27.0, MID, -19.2)]},
+	{"rect": Rect2(-33.7, -28.2, 8.6, 7.2), "door": [Vector3(-28.6, HIGH, -20.5)]},
 ]
 
 ## Things to walk around: middle and radius.
 const ROUND: Array[Dictionary] = [
-	{"at": Vector3(0.0, MID, 1.7), "r": 2.5}, {"at": Vector3(-6.2, MID, 2.5), "r": 1.7}, {"at": Vector3(-5.6, LOW, 12.0), "r": 1.0},
-	{"at": Vector3(-4.7, HIGH, -7.3), "r": 1.5}, {"at": Vector3(4.9, HIGH, -7.5), "r": 1.3},
+	{"at": Vector3(21.0, MID, -19.3), "r": 2.5}, {"at": Vector3(14.8, MID, -18.5), "r": 1.7}, {"at": Vector3(-5.6, LOW, 12.0), "r": 1.0},
+	{"at": Vector3(-23.7, HIGH, -21.8), "r": 1.5}, {"at": Vector3(-14.1, HIGH, -22.0), "r": 1.3},
 ]
 
 const DAY_SKY: Dictionary = {
@@ -83,6 +88,7 @@ var air: CitadelAir
 var night: float = 0.0
 var sun_tint: Color = Color.WHITE       # what daylight does to a sprite, for whoever draws people
 var levels: Dictionary = {}
+var burning_lamps: Dictionary = {}      # what the stone is lit with, for whoever draws people
 var sky: String = "pale_gold"
 var _ground: Array[CitadelKit] = []
 var _made: Array[MeshInstance3D] = [null, null, null]
@@ -111,16 +117,30 @@ func _ready() -> void:
 
 # ------------------------------------------------------------------ the shape of the place
 
+## The ward a point belongs to: the ring it is deepest inside, or nearest to.
 static func terrace_of(p: Vector3) -> int:
-	return 0 if p.z > Z_LOW_MID else 1 if p.z > Z_MID_HIGH else 2
+	var best: int = 0
+	var top: float = INF
+	for i: int in RING.size():
+		var d: float = Vector2(p.x - RING[i].x, p.z - RING[i].y).length() / RING[i].z
+		if d < top:
+			top = d
+			best = i
+	return best
 
 
-## Ground height anywhere, stairs included.
+static func on_ward(p: Vector3, ward: int) -> bool:
+	return Vector2(p.x - RING[ward].x, p.z - RING[ward].y).length() <= RING[ward].z
+
+
+## Ground height anywhere people walk, stairs included.
 static func height_at(x: float, z: float) -> float:
-	if absf(x - STAIR_LOW_X) < STAIR_WIDTH / 2.0 and z > Z_LOW_MID and z < Z_LOW_MID + STAIR_RUN:
-		return lerpf(MID, LOW, (z - Z_LOW_MID) / STAIR_RUN)
-	if absf(x - STAIR_HIGH_X) < STAIR_WIDTH / 2.0 and z > Z_MID_HIGH and z < Z_MID_HIGH + STAIR_RUN:
-		return lerpf(HIGH, MID, (z - Z_MID_HIGH) / STAIR_RUN)
+	for f: Array in FLIGHTS:
+		var from: Vector2 = Vector2(f[0].x, f[0].z)
+		var run: Vector2 = Vector2(f[1].x, f[1].z) - from
+		var t: float = (Vector2(x, z) - from).dot(run) / run.length_squared()
+		if t > 0.0 and t < 1.0 and (from + run * t).distance_to(Vector2(x, z)) < STAIR_WIDTH / 2.0:
+			return lerpf(f[0].y, f[1].y, t)
 	return [LOW, MID, HIGH][terrace_of(Vector3(x, 0, z))]
 
 
@@ -141,19 +161,17 @@ static func path(from: Vector3, to: Vector3) -> Array[Vector3]:
 		out_by.reverse()
 		stops.append_array(out_by)
 	var enter: Array = ROOMS[b]["door"] if a != b and b >= 0 else []
-	var gates: Array = [
-		[Vector3(STAIR_LOW_X, LOW, Z_LOW_MID + STAIR_RUN + 0.4), Vector3(STAIR_LOW_X, MID, Z_LOW_MID - 0.35)],
-		[Vector3(STAIR_HIGH_X, MID, Z_MID_HIGH + STAIR_RUN + 0.4), Vector3(STAIR_HIGH_X, HIGH, Z_MID_HIGH - 0.4)],
-	]
-	var lane: float = clampf((from.x + to.x) * 0.06, -1.3, 1.3)      # not everybody in the same rut
+	var lane: float = clampf((from.x + to.x) * 0.04, -1.3, 1.3)      # not everybody in the same rut
 	var at: int = terrace_of(from)
 	var goal: int = terrace_of(to)
 	while at < goal:
-		stops.append_array([gates[at][0] + Vector3(lane, 0, 0), gates[at][1] + Vector3(lane, 0, 0)])
+		stops.append_array(_flight(at, lane))
 		at += 1
 	while at > goal:
 		at -= 1
-		stops.append_array([gates[at][1] + Vector3(lane, 0, 0), gates[at][0] + Vector3(lane, 0, 0)])
+		var down: Array[Vector3] = _flight(at, lane)
+		down.reverse()
+		stops.append_array(down)
 	stops.append_array(enter)
 	stops.append(to)
 	var out: Array[Vector3] = []
@@ -170,6 +188,14 @@ static func path(from: Vector3, to: Vector3) -> Array[Vector3]:
 	return out
 
 
+static func _flight(i: int, lane: float) -> Array[Vector3]:
+	var a: Vector3 = FLIGHTS[i][0]
+	var b: Vector3 = FLIGHTS[i][1]
+	var along: Vector3 = Vector3(b.x - a.x, 0, b.z - a.z).normalized()
+	var side: Vector3 = Vector3(-along.z, 0, along.x) * lane
+	return [a + side - along * 0.4, b + side + along * 0.4]
+
+
 ## Corners to pass when a building stands between two points on the same level.
 static func _round_walls(p: Vector3, s: Vector3) -> Array[Vector3]:
 	var a: Vector2 = Vector2(p.x, p.z)
@@ -184,7 +210,9 @@ static func _round_walls(p: Vector3, s: Vector3) -> Array[Vector3]:
 		var top: float = INF
 		for i: int in 4:
 			for step: int in [0, 1, 3]:
-				var way: Array[Vector2] = [c[i]] if step == 0 else [c[i], c[(i + step) % 4]]
+				var way: Array[Vector2] = [c[i]]
+				if step > 0:
+					way.append(c[(i + step) % 4])
 				if _crosses(r, a, way[0]) or _crosses(r, way[-1], b):
 					continue
 				var l: float = a.distance_to(way[0]) + way[0].distance_to(way[-1]) + way[-1].distance_to(b)
@@ -300,8 +328,8 @@ func show_relics(count: int) -> void:
 	add_child(_relics)
 
 
-## One lantern on the rim for everybody who died, in the order they went, from the middle outward. They are never
-## taken away. The rim is the first thing the camera sees, and the only thing down here that grows by itself.
+## One lantern for everybody who died, in the order they went, round the plaza at the front of the island. They are
+## never taken away. It is the emptiest place there is on the first day, and the only one that fills by itself.
 func show_lost(count: int) -> void:
 	if count == _lost_count:
 		return
@@ -322,12 +350,22 @@ func show_lost(count: int) -> void:
 const LANTERNS: int = 48
 
 static func lantern_at(i: int) -> Vector3:
-	var row: int = i / 24                       # a second row behind the first when the first is full
-	var n: int = i % 24
+	var n: int = i % 24                         # a second ring outside the first when the first is full
 	var side: float = 1.0 if n % 2 == 0 else -1.0
-	var t: float = 0.5 - side * (0.030 + (n / 2) * 0.026 + (0.030 if side < 0.0 else 0.0))     # wider on the gutter's side
-	var at: Vector2 = IslandBuilder.rim_at(0, t, 0.945 - row * 0.045)
-	return Vector3(at.x, LOW + 0.03, at.y)
+	var a: float = PI / 2.0 - side * (n + 1) / 2 * TAU / 24.0
+	var p: Vector2 = LANTERN_PLAZA + Vector2.from_angle(a) * (5.4 if i < 24 else 6.9)
+	return Vector3(p.x, LOW + 0.05, p.y)
+
+
+## The lantern under a finger, as its place in the list of the dead, or -1.
+func lantern_near(camera: Camera3D, at: Vector2, reach: float) -> int:
+	var best: int = -1
+	for i: int in mini(_lost_count, LANTERNS):
+		var d: float = camera.unproject_position(lantern_at(i) + Vector3(0, 0.8, 0)).distance_to(at)
+		if d < reach:
+			reach = d
+			best = i
+	return best
 
 
 static func _lantern(k: CitadelKit, p: Vector3) -> void:
@@ -366,7 +404,7 @@ func _build_light() -> void:
 	Quality.follow(we, "sky")
 	Quality.apply()
 	var plane: PlaneMesh = PlaneMesh.new()
-	plane.size = Vector2(150, 120)
+	plane.size = Vector2(260, 220)
 	_mist = ShaderMaterial.new()
 	_mist.shader = preload("res://render/shaders/citadel_mist.gdshader")
 	plane.material = _mist
@@ -377,13 +415,13 @@ func _build_light() -> void:
 	add_child(m)
 	Quality.follow(m, "mist")
 	var below: PlaneMesh = PlaneMesh.new()
-	below.size = Vector2(460, 380)
+	below.size = Vector2(900, 760)
 	_lattice = ShaderMaterial.new()
 	_lattice.shader = preload("res://render/shaders/citadel_lattice.gdshader")
 	below.material = _lattice
 	var g: MeshInstance3D = MeshInstance3D.new()
 	g.mesh = below
-	g.position = Vector3(0, -34.0, -70)
+	g.position = Vector3(0, -40.0, -140)
 	g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(g)
 
@@ -423,24 +461,14 @@ func _send_lamps() -> void:
 	while where.size() < 28:
 		where.append(Vector4.ZERO)
 		color.append(Vector4.ZERO)
+	burning_lamps = {"lamp_at": where, "lamp_color": color, "lamp_count": burning}
 	var m: ShaderMaterial = CitadelKit.citadel_material()
-	m.set_shader_parameter("lamp_at", where)
-	m.set_shader_parameter("lamp_color", color)
-	m.set_shader_parameter("lamp_count", burning)
+	for key: String in burning_lamps:
+		m.set_shader_parameter(key, burning_lamps[key])
 
 
 func _strength(l: Dictionary) -> float:
 	return float(l["strength"]) * (lerpf(0.45, 1.3, night) if l["always"] else night * 1.35)
-
-
-## Lamplight at a point, for the people standing in it.
-func lamplight(p: Vector3) -> Color:
-	var out: Color = Color(0, 0, 0)
-	for l: Dictionary in _lamps:
-		var d: float = (l["at"] as Vector3).distance_squared_to(p) / (float(l["reach"]) * float(l["reach"]))
-		if d < 1.0:
-			out += (l["color"] as Color) * (_strength(l) * (1.0 - d) * (1.0 - d))
-	return out
 
 
 func set_sky(id: String) -> void:
@@ -495,6 +523,6 @@ func open_for(people: Array[Vector3], eye: Vector3) -> void:
 	m.set_shader_parameter("eye", eye)
 	# Haze and shadows keep their distance when the camera backs off to show the whole island
 	var away: float = maxf(30.0, eye.y / sin(deg_to_rad(MasterCamera.PITCH)))
-	env.fog_depth_begin = away + 24.0
-	env.fog_depth_end = away + 100.0
-	sun.directional_shadow_max_distance = maxf(90.0, away + 34.0)
+	env.fog_depth_begin = away + 45.0
+	env.fog_depth_end = away + 170.0
+	sun.directional_shadow_max_distance = maxf(90.0, away + 55.0)

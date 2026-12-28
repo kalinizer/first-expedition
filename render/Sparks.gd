@@ -21,7 +21,7 @@ func _ready() -> void:
 	_mesh.mesh = cube
 	_mesh.instance_count = CAPACITY
 	_mesh.visible_instance_count = 0
-	_mesh.custom_aabb = AABB(Vector3(-60, -5, -60), Vector3(120, 30, 120))
+	_mesh.custom_aabb = AABB(Vector3(-80, -5, -80), Vector3(160, 40, 160))
 	var node: MultiMeshInstance3D = MultiMeshInstance3D.new()
 	node.multimesh = _mesh
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

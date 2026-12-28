@@ -7,7 +7,7 @@ uniform vec3 deep : source_color = vec3(0.05, 0.16, 0.24);      // inside a cell
 uniform vec3 line : source_color = vec3(0.35, 0.85, 0.95);      // the lattice
 uniform vec3 haze : source_color = vec3(0.6, 0.75, 0.8);        // what it fades into far away
 uniform float power : hint_range(0.0, 2.0) = 1.0;
-const float CELL = 6.5;                                          // metres across
+const float CELL = 15.0;                                          // metres across
 varying vec3 world;
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -30,9 +30,11 @@ void fragment() {
 	float r = length((world.xz - vec2(0.0, -14.0)) * vec2(1.0, 0.9));
 	float beat = 0.5 + 0.5 * sin(TIME * 0.5 + hash(id) * 6.2831);
 	float lit = step(0.80, hash(id + 7.3)) * beat + 0.5 * hash(id + 2.1);              // a few cells wake and sleep
-	float wave = 0.65 + 0.35 * sin(r * 0.11 - TIME * 0.35);      // light travelling out from the island
-	float far = smoothstep(45.0, 165.0, r);
+	float wave = 0.65 + 0.35 * sin(r * 0.05 - TIME * 0.35);      // light travelling out from the island
+	float far = smoothstep(80.0, 330.0, r);
 
-	vec3 c = mix(deep, line, clamp((wire * 0.85 + bloom) * wave + lit * 0.26, 0.0, 1.0) * power);
+	// Cells drift between indigo and sea green, or the sky is one flat sheet
+	vec3 cell = deep * mix(vec3(0.80, 0.72, 1.25), vec3(0.90, 1.22, 1.02), hash(id + 4.7));
+	vec3 c = mix(cell, line, clamp((wire * 0.85 + bloom) * wave + lit * 0.26, 0.0, 1.0) * power);
 	ALBEDO = mix(c, haze, far * 0.85);
 }

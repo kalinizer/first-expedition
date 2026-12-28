@@ -2,6 +2,7 @@ class_name MasterCommandHUD extends Control
 ## The base screen's frame: a thin bar on top, the fairy on the left, three big buttons by the thumb.
 
 signal open_requested(screen: String)
+signal ward_requested(ward: int)
 
 var _day: Label
 var _gold: Label
@@ -26,6 +27,7 @@ var _build: Button
 var _tower: Button
 var _plaza: Button
 var _cluster: Control
+var _map: WardMap
 var _aside: bool = false
 var _listen: bool = true           # something changed since the fairy last looked for news
 var _fairy: Label
@@ -44,6 +46,15 @@ func _ready() -> void:
 	_top_bar()
 	_left_dock()
 	_thumb_cluster()
+	_map = WardMap.new()
+	_map.anchor_left = 1.0
+	_map.anchor_right = 1.0
+	_map.offset_left = -_map.custom_minimum_size.x - 10
+	_map.offset_right = -10
+	_map.offset_top = 46
+	_map.offset_bottom = 46 + _map.custom_minimum_size.y
+	add_child(_map)
+	_map.picked.connect(func(ward: int) -> void: ward_requested.emit(ward))
 	EventBus.state_changed.connect(refresh)
 	EventBus.lobby_note.connect(_on_note)
 	refresh()
@@ -205,9 +216,21 @@ func _thumb_cluster() -> void:
 func step_aside(on: bool) -> void:
 	_aside = on
 	_cluster.visible = not on
+	_map.visible = not on
 	if on:
 		_fairy_card.visible = false
 	refresh()
+
+
+## Where the camera is. Main says so every frame; the map only redraws when it changes.
+func show_ward(ward: int) -> void:
+	var s: GameSession = GameState.session
+	if s == null:
+		return
+	var counts: Array[int] = [0, 0, 0]
+	for h: HeroData in s.heroes:
+		counts[clampi(h.terrace, 1, 3) - 1] += 1
+	_map.show_state(ward, counts)
 
 
 func refresh() -> void:

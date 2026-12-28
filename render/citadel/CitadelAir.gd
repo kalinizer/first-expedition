@@ -33,7 +33,7 @@ func _pool(m: ShaderMaterial) -> MultiMesh:
 	mm.use_colors = true
 	mm.use_custom_data = true
 	mm.mesh = q
-	mm.custom_aabb = AABB(Vector3(-70, -12, -60), Vector3(140, 40, 110))
+	mm.custom_aabb = AABB(Vector3(-90, -30, -90), Vector3(180, 70, 160))
 	var n: MultiMeshInstance3D = MultiMeshInstance3D.new()
 	n.multimesh = mm
 	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -71,11 +71,11 @@ func fill(fires: Array[Dictionary], lamps: Array[Dictionary], levels: Dictionary
 			"spray":
 				_bit("spray", at, Color("bfe2ee"), 0.7, 0.07, 8, k)
 	_bit("leaf", Vector3(-15, 0.4, 7), Color("c98f35"), 13.0, 0.17, 9, 0.1)
-	_bit("leaf", Vector3(-13, 2.5, -1), Color("b5722c"), 15.0, 0.15, 6, 0.3)
-	_bit("leaf", Vector3(-12, 5.0, -11), Color("7f9a4e"), 14.0, 0.15, 4, 0.6)
-	_bit("bird", Vector3(3, 9.5, -10), Color("2b2a35"), 17.0, 0.55, 4, 0.0)
-	_bit("bird", Vector3(-9, 7.0, 3), Color("e8e6df"), 21.0, 0.42, 3, 0.4)
-	for p: Vector3 in [Vector3(-15, 1, 13), Vector3(3, 1, 7), Vector3(-16, 3.2, 4), Vector3(13, 5.6, -6.5), Vector3(-20, 0, 9), Vector3(20, -1, 8)]:
+	_bit("leaf", Vector3(8, 5.4, -22), Color("b5722c"), 15.0, 0.15, 6, 0.3)
+	_bit("leaf", Vector3(-31, 10.4, -25), Color("7f9a4e"), 14.0, 0.15, 4, 0.6)
+	_bit("bird", Vector3(3, 17, -10), Color("2b2a35"), 17.0, 0.55, 4, 0.0)
+	_bit("bird", Vector3(-9, 14, 3), Color("e8e6df"), 21.0, 0.42, 3, 0.4)
+	for p: Vector3 in [Vector3(-15, 1, 13), Vector3(3, 1, 7), Vector3(9, 6, -10), Vector3(-10, 11, -13), Vector3(-34, 2.5, 6), Vector3(36, 2, 9)]:
 		_bit("firefly", p, Color("d9f27a"), 6.0, 0.09, 4, p.x * 0.13)
 	_bits.instance_count = _rows.size()
 	for i: int in _rows.size():

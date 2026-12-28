@@ -18,30 +18,30 @@ const SPOTS: Dictionary = {
 	"Train": [[Vector3(2.1, LOW, 10.35), Vector2(1, -0.15), "dummy"], [Vector3(4.1, LOW, 10.35), Vector2(1, -0.15), "dummy"], [Vector3(7.9, LOW, 10.35), Vector2(-1, -0.15), "dummy"],
 		[Vector3(3.2, LOW, 13.0), Vector2(1, 0.1), "pair"], [Vector3(4.7, LOW, 13.0), Vector2(-1, 0.1), "pair"], [Vector3(6.0, LOW, 12.6), Vector2(1, 0.1), "pair"], [Vector3(7.4, LOW, 12.6), Vector2(-1, 0.1), "pair"]],
 	"Duel": [[Vector3(4.0, LOW, 12.2), Vector2(1, 0.1), "pair"], [Vector3(5.6, LOW, 12.2), Vector2(-1, 0.1), "pair"]],
-	"Spar": [[Vector3(9.7, HIGH + 0.15, -9.6), Vector2(1, 0.1), "pair"], [Vector3(11.4, HIGH + 0.15, -9.6), Vector2(-1, 0.1), "pair"],
-		[Vector3(9.4, HIGH, -13.0), Vector2(0.4, 1), "sit"], [Vector3(11.6, HIGH, -13.0), Vector2(-0.4, 1), "sit"]],
-	"Craft": [[Vector3(11.3, MID, -0.7), Vector2(1, 0.15), "hammer"], [Vector3(13.4, MID, -1.5), Vector2(0.2, -1), "stoke"], [Vector3(10.1, MID, 0.4), Vector2(-1, 0.2), "hammer"], [Vector3(13.6, MID, 0.4), Vector2(1, 0.15), "hammer"]],
-	"Cook": [[Vector3(-13.1, MID, -1.9), Vector2(0.1, -1), "stir"], [Vector3(-10.8, MID, -2.4), Vector2(0.1, -1), "chop"], [Vector3(-14.6, MID, -1.9), Vector2(-0.5, -1), "chop"]],
-	"Build": [[Vector3(4.9, MID, -0.2), Vector2(0.3, -1), "saw"], [Vector3(7.0, MID, -1.2), Vector2(0.1, -1), "stir"], [Vector3(6.4, MID, 0.5), Vector2(1, 0.1), "chop"]],
-	"Compose": [[Vector3(-7.4, MID + 0.16, 3.3), Vector2(1, -0.6), "chant"], [Vector3(-5.0, MID + 0.16, 3.3), Vector2(-1, -0.6), "chant"]],
+	"Spar": [[Vector3(-9.3, HIGH + 0.15, -24.1), Vector2(1, 0.1), "pair"], [Vector3(-7.6, HIGH + 0.15, -24.1), Vector2(-1, 0.1), "pair"],
+		[Vector3(-9.6, HIGH, -27.5), Vector2(0.4, 1), "sit"], [Vector3(-7.4, HIGH, -27.5), Vector2(-0.4, 1), "sit"]],
+	"Craft": [[Vector3(32.3, MID, -21.7), Vector2(1, 0.15), "hammer"], [Vector3(34.4, MID, -22.5), Vector2(0.2, -1), "stoke"], [Vector3(31.1, MID, -20.6), Vector2(-1, 0.2), "hammer"], [Vector3(34.6, MID, -20.6), Vector2(1, 0.15), "hammer"]],
+	"Cook": [[Vector3(7.9, MID, -22.9), Vector2(0.1, -1), "stir"], [Vector3(10.2, MID, -23.4), Vector2(0.1, -1), "chop"], [Vector3(6.4, MID, -22.9), Vector2(-0.5, -1), "chop"]],
+	"Build": [[Vector3(25.9, MID, -21.2), Vector2(0.3, -1), "saw"], [Vector3(28.0, MID, -22.2), Vector2(0.1, -1), "stir"], [Vector3(27.4, MID, -20.5), Vector2(1, 0.1), "chop"]],
+	"Compose": [[Vector3(13.6, MID + 0.16, -17.7), Vector2(1, -0.6), "chant"], [Vector3(16.0, MID + 0.16, -17.7), Vector2(-1, -0.6), "chant"]],
 	"Dig": [[Vector3(-1.1, 0, 1.0), Vector2(1, -0.4), "dig"], [Vector3(1.2, 0, 0.9), Vector2(-1, -0.4), "dig"], [Vector3(0.1, 0, 1.5), Vector2(0.2, -1), "dig"], [Vector3(-2.0, 0, 0.1), Vector2(1, 0), "dig"]],
-	"Study": [[Vector3(-4.7, HIGH, -6.1), Vector2(0.1, -1), "read"], [Vector3(-6.2, HIGH, -7.2), Vector2(1, 0.1), "read"], [Vector3(-3.2, HIGH, -7.2), Vector2(-1, 0.1), "read"]],
-	"Eat": [[Vector3(-15.0, MID, -0.72), Vector2(0.3, 1), "eat"], [Vector3(-13.4, MID, -0.72), Vector2(-0.3, 1), "eat"], [Vector3(-11.7, MID, -0.72), Vector2(0.3, 1), "eat"], [Vector3(-10.1, MID, -0.72), Vector2(-0.3, 1), "eat"],
-		[Vector3(-14.2, MID, 0.72), Vector2(0.3, -1), "eat"], [Vector3(-10.9, MID, 0.72), Vector2(-0.3, -1), "eat"], [Vector3(-14.9, MID, 0.72), Vector2(0.3, -1), "eat"], [Vector3(-11.8, MID, 0.72), Vector2(-0.3, -1), "eat"]],
-	"Heal": [[Vector3(-7.35, MID, -3.5), Vector2(0.1, 1), "cot"], [Vector3(-6.2, MID, -3.5), Vector2(0.1, 1), "cot"], [Vector3(-5.05, MID, -3.5), Vector2(0.1, 1), "cot"], [Vector3(-7.0, MID, -1.5), Vector2(0.6, 1), "sit"], [Vector3(-5.4, MID, -1.5), Vector2(-0.6, 1), "sit"]],
+	"Study": [[Vector3(-23.7, HIGH, -20.6), Vector2(0.1, -1), "read"], [Vector3(-25.2, HIGH, -21.7), Vector2(1, 0.1), "read"], [Vector3(-22.2, HIGH, -21.7), Vector2(-1, 0.1), "read"]],
+	"Eat": [[Vector3(6.0, MID, -21.72), Vector2(0.3, 1), "eat"], [Vector3(7.6, MID, -21.72), Vector2(-0.3, 1), "eat"], [Vector3(9.3, MID, -21.72), Vector2(0.3, 1), "eat"], [Vector3(10.9, MID, -21.72), Vector2(-0.3, 1), "eat"],
+		[Vector3(6.8, MID, -20.28), Vector2(0.3, -1), "eat"], [Vector3(10.1, MID, -20.28), Vector2(-0.3, -1), "eat"], [Vector3(6.1, MID, -20.28), Vector2(0.3, -1), "eat"], [Vector3(9.2, MID, -20.28), Vector2(-0.3, -1), "eat"]],
+	"Heal": [[Vector3(13.65, MID, -24.5), Vector2(0.1, 1), "cot"], [Vector3(14.8, MID, -24.5), Vector2(0.1, 1), "cot"], [Vector3(15.95, MID, -24.5), Vector2(0.1, 1), "cot"], [Vector3(14.0, MID, -22.5), Vector2(0.6, 1), "sit"], [Vector3(15.6, MID, -22.5), Vector2(-0.6, 1), "sit"]],
 	"Lounge": [[Vector3(-6.75, LOW, 12.5), Vector2(1, -0.2), "sit"], [Vector3(-4.45, LOW, 12.6), Vector2(-1, -0.2), "sit"], [Vector3(-5.7, LOW, 10.95), Vector2(0.2, 1), "sit"], [Vector3(-4.9, LOW, 10.95), Vector2(-0.2, 1), "sit"],
-		[Vector3(9.4, MID, 4.75), Vector2(-0.3, 1), "sit"], [Vector3(11.0, LOW, 14.4), Vector2(-0.4, 1), "sit"], [Vector3(13.0, LOW, 14.4), Vector2(0.4, 1), "sit"], [Vector3(1.6, LOW, 14.3), Vector2(-0.4, 1), "sit"], [Vector3(-10.6, LOW, 13.2), Vector2(0.5, 1), "sit"]],
-	"Talk": [[Vector3(-1.4, LOW, 10.4), Vector2(1, 0.2), "talk"], [Vector3(-0.2, LOW, 10.5), Vector2(-1, 0.2), "talk"], [Vector3(6.0, MID, 3.2), Vector2(1, 0.2), "talk"], [Vector3(7.2, MID, 3.3), Vector2(-1, 0.2), "talk"],
-		[Vector3(12.9, MID, 2.9), Vector2(0.3, 1), "talk"], [Vector3(14.1, MID, 2.8), Vector2(-0.8, 0.5), "talk"], [Vector3(-9.6, LOW, 8.6), Vector2(1, 0.2), "talk"], [Vector3(-8.4, LOW, 8.7), Vector2(-1, 0.2), "talk"],
+		[Vector3(30.4, MID, -16.25), Vector2(-0.3, 1), "sit"], [Vector3(11.0, LOW, 14.4), Vector2(-0.4, 1), "sit"], [Vector3(13.0, LOW, 14.4), Vector2(0.4, 1), "sit"], [Vector3(1.6, LOW, 14.3), Vector2(-0.4, 1), "sit"], [Vector3(-10.6, LOW, 13.2), Vector2(0.5, 1), "sit"]],
+	"Talk": [[Vector3(-1.4, LOW, 10.4), Vector2(1, 0.2), "talk"], [Vector3(-0.2, LOW, 10.5), Vector2(-1, 0.2), "talk"], [Vector3(27.0, MID, -17.8), Vector2(1, 0.2), "talk"], [Vector3(28.2, MID, -17.7), Vector2(-1, 0.2), "talk"],
+		[Vector3(33.9, MID, -18.1), Vector2(0.3, 1), "talk"], [Vector3(35.1, MID, -18.2), Vector2(-0.8, 0.5), "talk"], [Vector3(-9.6, LOW, 8.6), Vector2(1, 0.2), "talk"], [Vector3(-8.4, LOW, 8.7), Vector2(-1, 0.2), "talk"],
 		[Vector3(9.6, LOW, 10.0), Vector2(0.2, 1), "talk"], [Vector3(9.5, LOW, 11.3), Vector2(0.2, -1), "talk"]],
 	"Mourn": [[Vector3(-7.9, LOW, 8.0), Vector2(0.2, -1), "kneel"], [Vector3(-6.4, LOW, 8.1), Vector2(-0.2, -1), "kneel"], [Vector3(-9.1, LOW, 7.9), Vector2(0.4, -1), "kneel"], [Vector3(-5.2, LOW, 7.8), Vector2(-0.4, -1), "kneel"]],
-	"Brood": [[Vector3(-17.0, LOW, 8.4), Vector2(1, 0.4), "sit"], [Vector3(16.4, MID, 1.9), Vector2(-1, 0.4), "stand"], [Vector3(-16.4, MID, 2.4), Vector2(1, 0.4), "sit"], [Vector3(9.3, LOW, 7.2), Vector2(0.4, 1), "sit"], [Vector3(16.6, LOW, 14.5), Vector2(0.6, 1), "stand"]],
-	"Petition": [[Vector3(-0.7, HIGH, -7.6), Vector2(0.1, -1), "kneel"], [Vector3(0.7, HIGH, -7.6), Vector2(-0.1, -1), "kneel"], [Vector3(0.0, HIGH, -6.4), Vector2(0.1, -1), "stand"]],
+	"Brood": [[Vector3(-17.0, LOW, 8.4), Vector2(1, 0.4), "sit"], [Vector3(37.4, MID, -19.1), Vector2(-1, 0.4), "stand"], [Vector3(4.6, MID, -18.6), Vector2(1, 0.4), "sit"], [Vector3(9.3, LOW, 7.2), Vector2(0.4, 1), "sit"], [Vector3(16.6, LOW, 14.5), Vector2(0.6, 1), "stand"]],
+	"Petition": [[Vector3(-19.7, HIGH, -22.1), Vector2(0.1, -1), "kneel"], [Vector3(-18.3, HIGH, -22.1), Vector2(-0.1, -1), "kneel"], [Vector3(-19.0, HIGH, -20.9), Vector2(0.1, -1), "stand"]],
 }
 ## The same, for people who live on the High Keep.
 const KEEP_SPOTS: Dictionary = {
-	"Lounge": [[Vector3(-12.3, HIGH, -9.75), Vector2(0.3, 1), "eat"], [Vector3(-11.3, HIGH, -9.75), Vector2(-0.3, 1), "eat"], [Vector3(-7.8, HIGH, -8.75), Vector2(-0.6, 1), "sit"], [Vector3(-9.4, HIGH, -8.2), Vector2(-1, 0.4), "talk"]],
-	"Talk": [[Vector3(-9.6, HIGH, -5.9), Vector2(1, 0.3), "talk"], [Vector3(-8.4, HIGH, -5.8), Vector2(-1, 0.3), "talk"], [Vector3(6.4, HIGH, -5.9), Vector2(1, 0.4), "talk"], [Vector3(9.2, HIGH, -6.0), Vector2(-1, 0.4), "talk"]],
+	"Lounge": [[Vector3(-31.3, HIGH, -24.25), Vector2(0.3, 1), "eat"], [Vector3(-30.3, HIGH, -24.25), Vector2(-0.3, 1), "eat"], [Vector3(-26.8, HIGH, -23.25), Vector2(-0.6, 1), "sit"], [Vector3(-28.4, HIGH, -22.7), Vector2(-1, 0.4), "talk"]],
+	"Talk": [[Vector3(-28.6, HIGH, -20.4), Vector2(1, 0.3), "talk"], [Vector3(-27.4, HIGH, -20.3), Vector2(-1, 0.3), "talk"], [Vector3(-12.6, HIGH, -20.4), Vector2(1, 0.4), "talk"], [Vector3(-9.8, HIGH, -20.5), Vector2(-1, 0.4), "talk"]],
 }
 
 var assembler: ModularSpriteAssembler
@@ -82,7 +82,7 @@ func _ready() -> void:
 	_pips.mesh = q
 	_pips.instance_count = 48
 	_pips.visible_instance_count = 0
-	_pips.custom_aabb = AABB(Vector3(-60, -5, -60), Vector3(120, 30, 120))
+	_pips.custom_aabb = AABB(Vector3(-80, -5, -80), Vector3(160, 40, 160))
 	var n: MultiMeshInstance3D = MultiMeshInstance3D.new()
 	n.multimesh = _pips
 	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -209,6 +209,8 @@ func _process(delta: float) -> void:
 			hidden.sort_custom(func(a: Vector3, b: Vector3) -> bool: return a.z < b.z)
 			hidden.resize(mini(hidden.size(), 8))
 			citadel.open_for(hidden, cam.global_position)
+	if citadel != null and is_instance_valid(citadel):
+		assembler.light_with(citadel.burning_lamps)
 	_put_pips()
 	sparks.draw(delta, bolts)
 	assembler.finish()
@@ -243,7 +245,7 @@ func _step(h: HeroData, a: Dictionary, delta: float) -> void:
 	var pos: Vector3 = a["pos"]
 	var next: Vector3 = path[0]
 	var flat: Vector2 = Vector2(next.x - pos.x, next.z - pos.z)
-	var step: float = WALK * delta * (1.5 if flat.length() > 0.1 and path.size() > 3 else 1.0)
+	var step: float = WALK * delta * (2.0 if flat.length() > 0.1 and path.size() > 3 else 1.0)
 	if flat.length() <= step:
 		pos.x = next.x
 		pos.z = next.z

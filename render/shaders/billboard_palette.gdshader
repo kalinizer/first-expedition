@@ -18,6 +18,13 @@ uniform float backward_tilt_rad = 0.0;
 uniform float height_stretch = 1.0;
 uniform float relief : hint_range(0.0, 1.5) = 0.75;      // how much the painted shapes catch real light
 
+// The base sends the lamps its stone is lit with. In the arena, which has real lights, the count stays 0.
+const int LAMPS = 28;
+uniform vec4 lamp_at[LAMPS];
+uniform vec4 lamp_color[LAMPS];
+uniform int lamp_count = 0;
+varying flat vec3 lamplight;
+
 #include "sprite_layers.gdshaderinc"
 
 varying flat vec3 view_right;
@@ -42,6 +49,18 @@ void vertex() {
 	view_up = mat3(VIEW_MATRIX) * vec3(0.0, 1.0, 0.0);
 	view_front = mat3(VIEW_MATRIX) * normalize(to_cam + vec3(0.0, 0.8, 0.0));
 	NORMAL = normalize(to_cam + vec3(0.0, 0.8, 0.0));
+	lamplight = vec3(0.0);
+	if (!IN_SHADOW_PASS) {
+		vec3 chest = MODEL_MATRIX[3].xyz + vec3(0.0, 1.2, 0.0);
+		for (int i = 0; i < lamp_count; i++) {
+			vec3 d = lamp_at[i].xyz - chest;
+			float q = dot(d, d) / (lamp_at[i].w * lamp_at[i].w);
+			if (q < 1.0) {
+				lamplight += lamp_color[i].rgb * (1.0 - q) * (1.0 - q);
+			}
+		}
+		lamplight = min(lamplight * 0.75, vec3(1.3));      // a face beside a forge is lit, not burnt out
+	}
 }
 
 void fragment() {
@@ -102,7 +121,7 @@ void fragment() {
 		}
 		NORMAL = normalize(view_right * slope.x + view_up * slope.y + view_front);
 		ALBEDO = mix(c, vec3(1.0), mods.r);
-		EMISSION = c * light * (shines ? 1.7 : 0.10) + vec3(mods.r * 0.5) + c * glow;
+		EMISSION = c * light * (shines ? 1.7 : 0.10) + vec3(mods.r * 0.5) + c * glow + c * lamplight;
 	}
 	ROUGHNESS = 1.0;
 }

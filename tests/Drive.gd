@@ -92,7 +92,27 @@ func _step(t: String, gs: Node) -> void:
 			await create_timer(0.4).timeout
 		"drop":
 			var pad: Vector3 = load("res://render/citadel/ThreeTerraceCitadel.gd").PADS[w[2]]["at"]
-			await _touch_drag(_hero_px(int(w[1]), gs), _px(pad), 0.7, 0.3)
+			var from: Vector2 = _hero_px(int(w[1]), gs)
+			_touch(from, true)
+			await create_timer(1.6).timeout        # held, and the camera has stepped back to show every ward
+			var to: Vector2 = _px(pad)
+			for i: int in 21:
+				var d: InputEventScreenDrag = InputEventScreenDrag.new()
+				d.position = from.lerp(to, i / 20.0)
+				Input.parse_input_event(d)
+				await process_frame
+			if w.size() > 3:                       # drop <n> <station> <shot>: a picture while they are in the air
+				await RenderingServer.frame_post_draw
+				root.get_texture().get_image().save_png(_out.path_join(w[3] + ".png"))
+			_touch(to, false)
+			await _frames(3)
+		"lantern":                   # lantern <n>: tap the lantern of the n-th of the dead
+			await _touch_tap(_px(_main.citadel.lantern_at(int(w[1])) + Vector3(0, 0.8, 0)))
+			await create_timer(0.5).timeout
+		"ward":                      # ward <0 to 2>: tap that ring on the map
+			var ring: Vector3 = load("res://ui/parts/WardMap.gd").ring(int(w[1]))
+			await _touch_tap((_main.hud._map.global_position + Vector2(ring.x, ring.y)) * root.content_scale_factor)
+			await create_timer(1.2).timeout
 		"fingers":                   # two fingers at x1 y1 x2 y2, both moved by dx dy, spread by a factor
 			var a: Vector2 = _p(w, 1)
 			var b: Vector2 = _p(w, 3)
