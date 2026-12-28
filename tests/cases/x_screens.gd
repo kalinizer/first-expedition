@@ -149,6 +149,11 @@ func _resumed(g: Node) -> void:
 	_press(main, "Continue")
 	await _wait()
 	check(main.arena != null and main.citadel == null and main.crowd == null, "a fight taken up again does not have the settlement standing in it")
+	# A blow that lands holds its striker still for a moment, and somebody who has not been hit yet can strike first
+	var uid: int = main.arena.sim.units[0].uid
+	main.arena._shove.erase(uid)
+	main.arena._hang[uid] = 0.5
+	await _wait(3)
 	main.queue_free()
 	await _wait()
 

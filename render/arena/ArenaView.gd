@@ -868,7 +868,7 @@ func _draw_unit(u: CombatUnit, blend: float, delta: float) -> void:
 	_hang[u.uid] = maxf(0.0, float(_hang.get(u.uid, 0.0)) - delta)
 	if not held:                     # out at once, held while the blow bites, then back on the heels
 		_shove[u.uid] = (_shove.get(u.uid, Vector2.ZERO) as Vector2) * exp(-delta * 7.0)
-	p += to3(_shove[u.uid])
+	p += to3(_shove.get(u.uid, Vector2.ZERO))        # held before ever being hit: nothing to add
 	if u.dead and not u.boss:
 		var gone: float = clampf(u.state_time / LIES, 0.0, 1.0)
 		p += to3((_blow.get(u.uid, -u.facing) as Vector2) * SLIDE * (1.0 - (1.0 - gone) * (1.0 - gone)))
