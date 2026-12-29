@@ -5,6 +5,12 @@ const FAR: float = 16.0                          # decimetres from the camera
 const ONE: float = 164.0                         # picture pixels to a decimetre
 const PEN: float = 0.0105                        # half the width of the line round things
 
+## How the picture is framed. A portrait leaves these alone; a larger picture sets them before it enters the tree.
+var frame: Vector2i = PortraitStudio.SIZE
+var eyes_at: Vector2 = PortraitStudio.EYES
+var one: float = ONE
+var sun_way: float = 1.0          # 1: the light comes from the left of the picture, -1: from the right
+
 var _turning: Node3D
 var _facing: float = 0.0
 var _between: Vector3 = Vector3.ZERO
@@ -26,10 +32,11 @@ func _init() -> void:
 
 
 func _ready() -> void:
+	size = frame
 	_turning = Node3D.new()
 	add_child(_turning)
 	_camera = Camera3D.new()
-	_camera.fov = rad_to_deg(2.0 * atan(size.y / ONE * 0.5 / FAR))
+	_camera.fov = rad_to_deg(2.0 * atan(size.y / one * 0.5 / FAR))
 	_camera.near = FAR - 3.5          # close round the bust, so the shadow map is spent on it
 	_camera.far = FAR + 4.0
 	var e: Environment = Environment.new()
@@ -39,7 +46,7 @@ func _ready() -> void:
 	_camera.environment = e
 	add_child(_camera)
 	var sun: DirectionalLight3D = DirectionalLight3D.new()
-	sun.rotation = Vector3(-0.72, -0.72, 0.0)        # from above and the left of the picture
+	sun.rotation = Vector3(-0.72, -0.72 * sun_way, 0.0)        # from above and the left of the picture
 	sun.shadow_enabled = true
 	sun.shadow_bias = 0.03
 	sun.shadow_normal_bias = 1.5
@@ -90,8 +97,8 @@ func seat(look: PersonLook, made: Dictionary) -> void:
 func spin(by: float) -> void:
 	_turning.rotation.y = _facing + by
 	var face: Vector3 = _between.rotated(Vector3.UP, _facing + by)
-	var middle: Vector2 = Vector2(PortraitStudio.SIZE) * 0.5 - PortraitStudio.EYES
-	_camera.position = Vector3(face.x + middle.x / ONE, face.y - middle.y / ONE, face.z + FAR)
+	var middle: Vector2 = Vector2(frame) * 0.5 - eyes_at
+	_camera.position = Vector3(face.x + middle.x / one, face.y - middle.y / one, face.z + FAR)
 	render_target_update_mode = SubViewport.UPDATE_ONCE
 
 

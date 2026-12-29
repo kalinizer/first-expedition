@@ -29,7 +29,6 @@ func _ready() -> void:
 	_panel.anchor_left = 1.0 - WIDTH
 	_panel.anchor_right = 1.0
 	_panel.anchor_bottom = 1.0
-	_panel.offset_top = 36.0       # the resource bar stays readable above it
 	add_child(_panel)
 	_body = UiKit.col([], 0)
 	_panel.add_child(_body)
@@ -46,11 +45,6 @@ func show_hero(id: String) -> void:
 	_leaving = false
 	visible = true
 	refresh()
-
-
-## Beside the list of people there is no resource bar to leave room for.
-func stand_tall(on: bool) -> void:
-	_panel.offset_top = 0.0 if on else 36.0
 
 
 func dismiss() -> void:

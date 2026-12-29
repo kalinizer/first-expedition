@@ -26,6 +26,11 @@ const RED: Color = Color("ff6a50")        # danger, bright enough to read as wor
 const VIOLET: Color = Color("a893ea")
 const PAPER: Color = Color("ece0c8")      # only for the dead
 const SEPIA: Color = Color("2b1c18")
+## The title screen stands outside the client, before anybody has logged in, so it has its own few colours.
+const NIGHT: Color = Color("121829")      # its panels and shade
+const DUSK: Color = Color("8a90ab")       # its hairlines and quiet words
+const IVORY: Color = Color("f1e8d4")      # its words, and the one way in
+const GILT: Color = Color("cda566")       # what is lit or under the finger
 const TOUCH: float = 48.0
 ## The only text sizes there are: a note, reading text, a name in a list, a name on a card, a page title, a headline,
 ## and a figure meant to be seen from across the room. Gaps between things are 4, 8, 12 or 16.

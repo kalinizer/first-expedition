@@ -1,6 +1,13 @@
 class_name MasterCommandHUD extends Control
-## The base screen's frame: a thin bar on top, the fairy on the left, the living on the right, and by the thumb what concerns
-## everybody. Every other menu is pinned to its place, see PlacePins.
+## The base screen's frame, in black ink on the world itself: the stores hang from the top round the state people's minds are
+## in, the living stand down the right side, and one tray at the foot holds what concerns everybody. Every other menu is
+## pinned to its place, see PlacePins.
+
+const HANG: Vector2 = Vector2(500, 104)     # the ink the stores hang in
+const HEART: float = 42.0                   # half the width of what is in the middle of it
+const TRAY: float = 80.0                    # how much of the foot the tray takes
+const TRAY_WIDE: float = 426.0
+const SIDE_CELL: float = 92.0
 
 signal open_requested(screen: String)
 signal ward_requested(ward: int)
@@ -14,10 +21,15 @@ var _food: Label
 var _scrap: Label
 var _stones: Label
 var _beds: Label
-var _beds_card: Control
+var _mind: Label                   # how the living are holding up, and five strokes for it
+var _mind_strokes: Control
+var _mind_share: float = 1.0
 var _place: Label
 var _place_card: Control
+var _gear: Button
+var _stores: Control               # everything that hangs from the top
 var _seal: Control
+var _alerts: Control               # what cannot wait, over the tray
 var _goal: Label
 var _goal_card: Control
 var _tower_note: Label
@@ -47,20 +59,17 @@ func _ready() -> void:
 	pins = PlacePins.new()              # under everything else, so nothing of the frame is ever covered
 	add_child(pins)
 	pins.asked.connect(func(id: String) -> void:
-		if id == PlacePins.FIRE:
-			_toggle_orders()
-		else:
-			place_requested.emit(id))
-	_top_bar()
+		place_requested.emit(id))
+	_top()
 	_left_dock()
 	_thumb_cluster()
 	_map = WardMap.new()
-	_map.anchor_left = 1.0
-	_map.anchor_right = 1.0
-	_map.offset_left = -_map.custom_minimum_size.x - 10 - Roster.WIDE
-	_map.offset_right = -10 - Roster.WIDE
-	_map.offset_top = 46
-	_map.offset_bottom = 46 + _map.custom_minimum_size.y
+	_map.anchor_top = 1.0
+	_map.anchor_bottom = 1.0
+	_map.offset_left = 10
+	_map.offset_right = 10 + _map.custom_minimum_size.x
+	_map.offset_top = -10 - _map.custom_minimum_size.y
+	_map.offset_bottom = -10
 	add_child(_map)
 	_map.picked.connect(func(ward: int) -> void: ward_requested.emit(ward))
 	_roster = Roster.new()
@@ -68,8 +77,8 @@ func _ready() -> void:
 	_roster.anchor_right = 1.0
 	_roster.anchor_bottom = 1.0
 	_roster.offset_left = -Roster.WIDE
-	_roster.offset_top = 36
-	_roster.offset_bottom = -88               # the button to the Tower stands under it
+	_roster.offset_top = 48
+	_roster.offset_bottom = -4
 	add_child(_roster)
 	_roster.picked.connect(func(id: String) -> void: person_requested.emit(id))
 	_roster.all_asked.connect(func() -> void: open_requested.emit("people"))
@@ -80,39 +89,102 @@ func _ready() -> void:
 	refresh()
 
 
-## Left: who you are, which world, what time it is. Right: what you own and where you stand.
-func _top_bar() -> void:
-	var bar: PanelContainer = PanelContainer.new()
-	var s: StyleBoxFlat = UiKit.box(Color(UiKit.SLATE, 0.92), UiKit.LINE, 0, 14.0)
-	s.set_border_width_all(0)
-	s.border_width_bottom = 1
-	s.content_margin_top = 4
-	s.content_margin_bottom = 4
-	bar.add_theme_stylebox_override("panel", s)
-	bar.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	bar.custom_minimum_size.y = 36
-	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(bar)
-	_day = UiKit.label("", 17, UiKit.MARK, "mono")
-	_gold = UiKit.label("", 17, UiKit.TEXT, "mono")
-	_gems = UiKit.label("", 17, UiKit.TEXT, "mono")
-	_food = UiKit.label("", 17, UiKit.TEXT, "mono")
-	_scrap = UiKit.label("", 17, UiKit.TEXT, "mono")
-	_stones = UiKit.label("", 17, UiKit.TEXT, "mono")
-	_beds = UiKit.label("", 17, UiKit.TEXT, "mono")
-	_beds_card = UiKit.row([UiKit.glyph("bed", 18, UiKit.SOFT), _beds], 5)
-	_place = UiKit.label("", 17, UiKit.GOLD, "mono")
+## Left: which world, and what time it is there. Middle: what you own. Right: where you stand among the others.
+func _top() -> void:
+	_stores = Control.new()
+	_stores.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_stores.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_stores)
+	_ink(_stores, "hang", Rect2(-HANG.x / 2.0, 0, HANG.x, HANG.y), 0.5, 0.96)
+	_ink(self, "smear", Rect2(-26, -10, 236, 66), 0.0, 0.62)
+	_day = UiKit.label("", 15, UiKit.MARK, "mono")
+	_gold = UiKit.label("", 15, UiKit.TEXT, "mono")
+	_gems = UiKit.label("", 15, UiKit.TEXT, "mono")
+	_food = UiKit.label("", 15, UiKit.TEXT, "mono")
+	_scrap = UiKit.label("", 15, UiKit.TEXT, "mono")
+	_stones = UiKit.label("", 15, UiKit.TEXT, "mono")
+	_beds = UiKit.label("", 15, UiKit.TEXT, "mono")
+	var left: HBoxContainer = UiKit.row([], 13)
+	for k: Array in [["gold", _gold], ["gem", _gems], ["ration", _food]]:
+		left.add_child(UiKit.row([UiKit.icon(k[0], 16), k[1]], 4))
+	var right: HBoxContainer = UiKit.row([], 13)
+	for k: Array in [["scrap", _scrap], ["stone", _stones]]:
+		right.add_child(UiKit.row([UiKit.icon(k[0], 16), k[1]], 4))
+	right.add_child(UiKit.row([UiKit.glyph("bed", 18, UiKit.SOFT), _beds], 4))
+	for side: Array in [[left, -1.0], [right, 1.0]]:
+		var c: HBoxContainer = side[0]
+		c.anchor_left = 0.5
+		c.anchor_right = 0.5
+		c.offset_left = side[1] * HEART
+		c.offset_right = side[1] * HEART
+		c.offset_top = 6
+		c.grow_horizontal = Control.GROW_DIRECTION_BEGIN if side[1] < 0.0 else Control.GROW_DIRECTION_END
+		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_stores.add_child(c)
+	_mind = UiKit.label("Sanity", 13, UiKit.SOFT, "title")
+	_mind_strokes = Control.new()
+	_mind_strokes.custom_minimum_size = Vector2(44, 5)
+	_mind_strokes.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_mind_strokes.draw.connect(func() -> void:
+		for i: int in 5:
+			var on: bool = _mind_share * 5.0 > i + 0.5
+			_mind_strokes.draw_line(Vector2(i * 9.0 + 1.0, 2.5), Vector2(i * 9.0 + 7.0, 1.5), _mind_color() if on else Color(UiKit.FAINT, 0.35), 2.0, true))
+	var eye: TextureRect = UiKit.glyph("eye", 26, UiKit.TEXT)
+	for c: Control in [_mind, eye, _mind_strokes]:
+		c.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var heart: VBoxContainer = UiKit.col([_mind, eye, _mind_strokes], -1)
+	heart.anchor_left = 0.5
+	heart.anchor_right = 0.5
+	heart.offset_left = -HEART + 8.0
+	heart.offset_right = HEART - 8.0
+	heart.offset_top = 6
+	heart.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_stores.add_child(heart)
+	var s: GameSession = GameState.session
+	var hard: Color = {"Hardcore": UiKit.GOLD, "Unmeasurable": UiKit.RED}.get(s.difficulty if s != null else "", UiKit.SOFT)
+	_seal = UiKit.col([UiKit.label("%s #%04d" % [HomeDimension.place(s) if s != null else Tables.word("settlement"), int(s.home["dimension"]) if s != null else 0], 17, UiKit.TEXT, "title"),
+		UiKit.row([_day, UiKit.label(_rank(), 13, hard)], 7)], -3)
+	_seal.position = Vector2(14, 4)
+	add_child(_seal)
+	_place = UiKit.label("", 15, UiKit.GOLD, "mono")
 	_place_card = UiKit.row([UiKit.glyph("rank", 18, UiKit.GOLD), _place], 4)
-	var hard: Color = {"Hardcore": UiKit.GOLD, "Unmeasurable": UiKit.RED}.get(GameState.session.difficulty if GameState.session != null else "", UiKit.FAINT)
-	_seal = UiKit.row([UiKit.label("%s #%04d" % [HomeDimension.place(GameState.session) if GameState.session != null else Tables.word("settlement"), int(GameState.session.home["dimension"]) if GameState.session != null else 0], 17, UiKit.TEXT, "title"),
-		UiKit.label(_rank(), 15, hard)], 7)
-	bar.add_child(UiKit.row([_seal, _day, UiKit.spacer(),
-		UiKit.row([UiKit.icon("gold", 16), _gold], 5), UiKit.row([UiKit.icon("gem", 16), _gems], 5),
-		UiKit.row([UiKit.icon("ration", 16), _food], 5), UiKit.row([UiKit.icon("scrap", 16), _scrap], 5),
-		UiKit.row([UiKit.icon("stone", 16), _stones], 5), _bar_gap(), _beds_card, _place_card], 14))
-	# The words are thinner than a fingertip, so the part that takes the touch hangs below the bar
+	_gear = UiKit.sign_button("gear", "Settings", func() -> void: open_requested.emit("settings"), 20.0)
+	_gear.anchor_left = 1.0
+	_gear.anchor_right = 1.0
+	_gear.offset_left = -UiKit.TOUCH
+	_gear.offset_bottom = UiKit.TOUCH
+	_place_card.anchor_left = 1.0
+	_place_card.anchor_right = 1.0
+	_place_card.offset_left = -UiKit.TOUCH - 4.0
+	_place_card.offset_right = -UiKit.TOUCH - 4.0
+	_place_card.offset_top = 13
+	_place_card.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	add_child(_place_card)
+	add_child(_gear)
+	# The words are thinner than a fingertip, so what takes the touch is larger than they are
 	_hot(_seal, func() -> void: open_requested.emit("home"))
 	_hot(_place_card, func() -> void: open_requested.emit("ranking"))
+	_hot(heart, func() -> void: open_requested.emit("people"))
+
+
+## A shape of ink on the world. from is where across the screen its box is measured from.
+func _ink(under: Control, shape: String, box: Rect2, from: float, dark: float) -> void:
+	var r: TextureRect = TextureRect.new()
+	r.texture = load("res://assets/ink/%s.png" % shape)
+	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	r.self_modulate = Color(UiKit.SLATE, dark)
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	r.anchor_left = from
+	r.anchor_right = from
+	r.offset_left = box.position.x
+	r.offset_right = box.end.x
+	r.offset_top = box.position.y
+	r.offset_bottom = box.end.y
+	under.add_child(r)
+
+
+func _mind_color() -> Color:
+	return UiKit.RED if _mind_share < 0.4 else UiKit.VIOLET if _mind_share < 0.7 else UiKit.TEXT
 
 
 func _hot(over: Control, on_press: Callable) -> void:
@@ -139,32 +211,24 @@ func _rank() -> String:
 	return "??? " + Tables.word("unmeasurable_label") if s != null and s.difficulty == "Unmeasurable" else s.difficulty if s != null else ""
 
 
-## A short upright hairline between what you own and where you stand.
-func _bar_gap() -> Control:
-	var r: ColorRect = UiKit.hairline(true)
-	r.custom_minimum_size = Vector2(1, 16)
-	r.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	return r
-
-
-## The fairy and one caption beside her. It is a subtitle, not a window: two short lines on a shade that
+## The fairy and one caption beside her. It is a subtitle, not a window: a few short lines on a shade that
 ## runs out to the right, and whatever is longer comes after it.
 func _left_dock() -> void:
 	_orb = FairyOrb.new()
-	_orb.position = Vector2(12, 46)
+	_orb.position = Vector2(12, 58)
 	add_child(_orb)
 	_orb.pressed.connect(func() -> void:
 		if not _next_line():
 			say(_advice()))
 	_fairy = UiKit.para("", 15, UiKit.TEXT)
-	_fairy.max_lines_visible = 2
+	_fairy.max_lines_visible = 3
 	_fairy.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_fairy.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_fairy_card = _caption(_fairy, 330, 46)
-	_fairy_card.position = Vector2(58, 49)
+	_fairy_card = _caption(_fairy, 268, 62)
+	_fairy_card.position = Vector2(58, 54)
 	_goal = UiKit.label("", 15, UiKit.TEXT, "strong")
-	_goal_card = _caption(UiKit.row([UiKit.glyph("next", 14, UiKit.MARK), _goal], 5), 270, 28)
-	_goal_card.position = Vector2(58, 58)
+	_goal_card = _caption(UiKit.row([UiKit.glyph("next", 14, UiKit.MARK), _goal], 5), 268, 28)
+	_goal_card.position = Vector2(58, 70)
 	move_child(_orb, -1)
 
 
@@ -175,10 +239,9 @@ func _toggle_orders() -> void:
 		_show_goal()
 		return
 	_orders_panel = OrdersPanel.new()
-	_orders_panel.anchor_top = 1.0
-	_orders_panel.anchor_bottom = 1.0
-	_orders_panel.offset_left = 12
-	_orders_panel.offset_bottom = -84
+	_orders_panel.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	_orders_panel.offset_bottom = -TRAY - 8.0
+	_orders_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_orders_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	add_child(_orders_panel)
 	_orders_panel.spoken.connect(func(text: String, tone: String) -> void: say(text, tone))
@@ -209,7 +272,7 @@ func _caption(words: Control, wide: float, tall: float) -> Control:
 
 func _thumb_cluster() -> void:
 	_tower = UiKit.button("", "main", func() -> void: open_requested.emit("expedition"))
-	_tower.custom_minimum_size = Vector2(214, 64)
+	_tower.custom_minimum_size = Vector2(218, 60)
 	_tower_note = UiKit.label("", 15, Color(UiKit.SLATE, 0.8), "strong")
 	var words: VBoxContainer = UiKit.col([UiKit.label("Tower Expedition", 20, UiKit.SLATE, "title"), _tower_note], -4)
 	words.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -217,22 +280,43 @@ func _thumb_cluster() -> void:
 	face.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	face.offset_left = 14
 	_tower.add_child(face)
-	_orders = UiKit.tile("hand", "Orders", "", _toggle_orders, 62, true)
-	_dawn = UiKit.tile("dawn", "Wait until dawn", "", func() -> void: open_requested.emit("dawn"), 92, true)
+	_orders = UiKit.tile("hand", "Orders", "", _toggle_orders, SIDE_CELL)
+	_dawn = UiKit.tile("dawn", "Wait until dawn", "", func() -> void: open_requested.emit("dawn"), SIDE_CELL)
 	_levy = UiKit.button("Emergency levy", "gold", func() -> void: open_requested.emit("levy"), "alert")
 	_decide = UiKit.button("They are waiting", "gold", func() -> void: open_requested.emit("decision"), "person")
-	var c: VBoxContainer = UiKit.col([UiKit.row([_levy, _decide], 8), UiKit.row([_orders, _dawn, _tower], 8)], 8)
-	(c.get_child(0) as HBoxContainer).alignment = BoxContainer.ALIGNMENT_END
-	(c.get_child(1) as HBoxContainer).alignment = BoxContainer.ALIGNMENT_END
-	for b: Button in [_orders, _dawn]:
-		b.size_flags_vertical = Control.SIZE_SHRINK_END
-	c.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	c.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	for b: Button in [_orders, _dawn]:              # cells of the tray, without edges of their own
+		b.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
+		b.add_theme_stylebox_override("hover", UiKit.box(Color(UiKit.TEXT, 0.07), UiKit.LINE, 0, 0.0, 0))
+		b.add_theme_stylebox_override("pressed", UiKit.box(Color(UiKit.TEXT, 0.14), UiKit.LINE, 0, 0.0, 0))
+	var tray: PanelContainer = PanelContainer.new()
+	var ground: StyleBoxFlat = UiKit.box(Color(UiKit.SLATE, 0.94), Color(UiKit.SOFT, 0.30), 0, 6.0, 1)
+	ground.content_margin_top = 6
+	ground.content_margin_bottom = 6
+	tray.add_theme_stylebox_override("panel", ground)
+	tray.add_child(UiKit.row([_orders, _tower, _dawn], 6))
+	tray.draw.connect(func() -> void: _corners(tray))
+	_alerts = UiKit.row([_levy, _decide], 8)
+	(_alerts as HBoxContainer).alignment = BoxContainer.ALIGNMENT_CENTER
+	tray.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var c: VBoxContainer = UiKit.col([_alerts, tray], 8)
+	c.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	c.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	c.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	c.offset_right = -12
-	c.offset_bottom = -12
+	c.offset_bottom = -8
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(c)
 	_cluster = c
+
+
+## Two crossed strokes in every corner of the tray, like bound twigs.
+static func _corners(on: Control) -> void:
+	var c: Color = Color(UiKit.SOFT, 0.55)
+	for k: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(0, 1), Vector2(1, 1)]:
+		var at: Vector2 = on.size * k
+		var i: Vector2 = Vector2(1, 1) - k * 2.0
+		on.draw_line(at + i * Vector2(-3, 10), at + i * Vector2(10, -3), c, 1.0, true)
+		on.draw_line(at + i * Vector2(-3, 15), at + i * Vector2(5, 3), c, 1.0, true)
+		on.draw_line(at + i * Vector2(15, -3), at + i * Vector2(3, 5), c, 1.0, true)
 
 
 ## While the dossier is open the bottom buttons step aside, so nothing is half covered.
@@ -242,6 +326,7 @@ func step_aside(on: bool) -> void:
 		_toggle_orders()
 	_cluster.visible = not on
 	_map.visible = not on
+	_stores.visible = not on                  # a page beside them would cut them in half
 	_roster.visible = not on and GameState.session != null and not GameState.session.heroes.is_empty()
 	if on:
 		_fairy_card.visible = false
@@ -273,11 +358,18 @@ func refresh() -> void:
 	_beds.add_theme_color_override("font_color", UiKit.RED if s.overcrowded() else UiKit.GOLD if s.beds_left() == 0 else UiKit.TEXT)
 	_levy.visible = s.levy_available()
 	_decide.visible = not s.decision.is_empty()
-	_roster.offset_bottom = -88.0 - (56.0 if _levy.visible or _decide.visible else 0.0)      # and the row above it, when there is one
+	_alerts.visible = _levy.visible or _decide.visible
+	_mind_share = 1.0
+	for h: HeroData in s.heroes:
+		_mind_share -= (1.0 - h.sanity / 100.0) / s.heroes.size()
+	_mind.add_theme_color_override("font_color", UiKit.SOFT if _mind_share >= 0.7 else _mind_color())
+	_mind_strokes.queue_redraw()
 	# On the first day there is one thing to press, and then two. The rest arrives with something to use it on
 	var started: bool = Onboarding.been_up(s) or s.heroes.size() >= 5
 	_tower.visible = started or not s.heroes.is_empty()
 	_dawn.visible = started
+	_orders.visible = started and not s.heroes.is_empty()
+	_cluster.visible = not _aside and (_tower.visible or _alerts.visible)
 	pins.refresh(s)
 	_roster.visible = not _aside and not s.heroes.is_empty()
 	_roster.refresh(s)
@@ -295,7 +387,7 @@ func refresh() -> void:
 
 func _show_goal() -> void:
 	_goal_card.visible = _goal.text != "" and not _aside and _orders_panel == null
-	_goal_card.position.y = 98.0 if _fairy_card.visible else 58.0
+	_goal_card.position.y = 120.0 if _fairy_card.visible else 70.0
 	_make_room()
 
 
@@ -303,18 +395,17 @@ func _show_goal() -> void:
 func _make_room() -> void:
 	var wide: float = size.x - (Roster.WIDE if _roster.visible else 0.0)
 	pins.visible = not _aside and _orders_panel == null
-	pins.room = Rect2(8, 44, wide - 16, size.y - 44 - 12)
-	pins.taken = [Rect2(0, 36, 62, 62), Rect2(_map.offset_left + size.x, _map.offset_top, _map.custom_minimum_size.x, _map.custom_minimum_size.y),
-		Rect2(size.x - 400, size.y - 84 - (56 if _levy.visible or _decide.visible else 0), 400, 200)]
-	# The room for her two lines and the goal is kept whether she is speaking or not, or every pin would move each time she does
-	pins.taken.append(Rect2(58, 46, 330, 82))
+	pins.room = Rect2(8, 50, wide - 12, size.y - 50 - 10)
+	var tall: float = TRAY + (56.0 if _alerts.visible else 0.0)
+	pins.taken = [Rect2(0, 50, 62, 62), Rect2(_map.offset_left, _map.offset_top + size.y, _map.custom_minimum_size.x, _map.custom_minimum_size.y),
+		Rect2(size.x / 2.0 - TRAY_WIDE / 2.0, size.y - tall, TRAY_WIDE, tall), Rect2(size.x / 2.0 - HANG.x * 0.24, 0, HANG.x * 0.48, HANG.y - 12.0)]
+	# The room for her lines and the goal is kept whether she is speaking or not, or every pin would move each time she does
+	pins.taken.append(Rect2(58, 54, 268, 94))
 	pins.unsettle()
 
 
 func _process(delta: float) -> void:
 	if GameState.session != null:
-		var started: bool = Onboarding.been_up(GameState.session) or GameState.session.heroes.size() >= 5
-		_orders.visible = started and not GameState.session.heroes.is_empty() and not pins.shows(PlacePins.FIRE)
 		_day.text = GameState.session.clock.label()
 	if _fairy_left > 0.0:
 		_fairy_left -= delta

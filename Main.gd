@@ -134,7 +134,6 @@ func _enter_base() -> void:
 	hud.ward_requested.connect(show_ward)
 	hud.person_requested.connect(_open_dossier)
 	hud.place_requested.connect(open_place)
-	hud.pins.fire = citadel.fire_at()
 	hud.refresh()
 	dossier = DOSSIER.instantiate()
 	root_control.add_child(dossier)
@@ -655,13 +654,11 @@ func _meet_beside(id: String) -> void:
 		camera.goal_focus = there["pos"]
 		camera.goal_distance = 20.0
 	crowd.selected = id
-	dossier.stand_tall(true)
 	dossier.show_hero(id)
 
 
 func _open_dossier(id: String) -> void:
 	crowd.selected = id
-	dossier.stand_tall(false)
 	dossier.show_hero(id)
 	hud.step_aside(true)
 	camera.side_shift = 1.0

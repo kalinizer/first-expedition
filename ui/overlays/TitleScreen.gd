@@ -1,6 +1,7 @@
 class_name TitleScreen extends Control
-## The door to the client. The settlement and the people of the saved account fill the whole screen, one press anywhere
-## goes in, and news, the account and the settings stand in the corner. With no account, the form to register one is open.
+## The door to the client: the best three of the saved account look out at the Tower, the name of the game stands on the left
+## and the choices on the right. A press anywhere else goes in as well. With no account, the form to register one stands
+## where the choices do. The picture behind it is painted by tools/art/title.py, the people by TitleCast.
 
 signal started
 
@@ -9,8 +10,12 @@ const BLURB: Dictionary = {
 	"Hardcore": "Enemies 25% stronger. The Chieftain has a twist. Panic spreads faster.",
 	"Unmeasurable": "As Hardcore, and stars almost never fall. One recruit in your first five has done this before.",
 }
-const SHARE: float = 0.48
-const BAND: float = 84.0
+const LAYERS: Array[Array] = [["sky", 5.0], ["far", 11.0], ["near", 30.0]]          # and how far each moves with the pointer
+const CAST_MOVES: float = 17.0
+const MENU: float = 196.0                  # how wide the choices are, and the form
+const FORM: float = 306.0
+const SIDE: float = 30.0
+const BAR: float = 34.0
 const STRANGERS: Array[Dictionary] = [
 	{"visual": {"skin": 0, "hair": 0, "cloth": 1, "trim": 1, "body": "body_coat", "head": "head_spiky", "main": "main_sword", "off": "", "mark": ""}, "star": 3, "level": 1},
 	{"visual": {"skin": 1, "hair": 3, "cloth": 3, "trim": 0, "body": "body_robe", "head": "head_long", "main": "main_staff", "off": "", "mark": ""}, "star": 2, "level": 1},
@@ -24,7 +29,11 @@ var _about: Label
 var _sure: bool = false
 var _new: Button
 var _form: Control
-var _band: Control
+var _menu: Control                         # what is there when there is an account, or null
+var _signs: Control                        # news and settings beside the form
+var _moving: Array[Array] = []             # [control, how far]
+var _look: Vector2 = Vector2.ZERO
+var _t: float = 0.0
 var _account: Dictionary = {}              # what the save says, or empty
 
 
@@ -34,23 +43,63 @@ func _ready() -> void:
 	var status: int = GameState.save_status()
 	if status == IronmanSerializer.Status.OK:
 		_account = IronmanSerializer.newest(GameState.slot)["data"]
-	add_child(_company())
+	for l: Array in LAYERS:
+		if l[0] == "near":
+			var cast: TitleCast = TitleCast.new()
+			cast.people = _company()
+			add_child(cast)
+			_moving.append([cast, CAST_MOVES])
+		_layer(l[0], l[1])
 	add_child(_shade())
 	var small: bool = get_viewport_rect().size.y < 400.0 or UiKit.large
-	var name_of: VBoxContainer = UiKit.col([UiKit.row([UiKit.glyph("mark", 22, UiKit.MARK), UiKit.label("%s client" % Tables.word("client"), 15, UiKit.MARK, "strong")], 8),
-		UiKit.label(Tables.word("game_title"), 40 if small or _account.is_empty() else 48, UiKit.TEXT, "title")], -2)
-	name_of.position = Vector2(32, 12 if _account.is_empty() else 24)
-	name_of.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(name_of)
 	if not _account.is_empty():
-		_band = _enter_band()
-		add_child(_band)
-	_corner()
+		add_child(_anywhere())
+	add_child(_name_of(small))
+	_bar()
+	if not _account.is_empty():
+		_menu = _choices_of()
+		add_child(_menu)
 	_form = _register_form(status, small)
 	add_child(_form)
-	_form.visible = _account.is_empty()
+	_signs = UiKit.row([UiKit.sign_button("log", "News", _open_news), UiKit.sign_button("gear", "Settings", _open_settings)], 0)
+	_signs.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	_signs.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_signs.offset_right = -SIDE + 12.0
+	_signs.offset_top = 6
+	add_child(_signs)
+	_show_form(_account.is_empty())
 	_show_choices()
-	UiKit.slide_in(name_of, Vector2(-30, 0), 0.24)
+
+
+## The picture is wider than any screen it has to fill: it is cut at the sides, and on a very wide phone at the top.
+func _layer(id: String, moves: float) -> void:
+	var r: TextureRect = TextureRect.new()
+	r.texture = load("res://assets/title/%s.webp" % id)
+	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	r.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	r.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	r.offset_left = -moves - 2.0
+	r.offset_right = moves + 2.0
+	r.offset_top = -moves * 0.4 - 2.0
+	r.offset_bottom = moves * 0.4 + 2.0
+	add_child(r)
+	_moving.append([r, moves])
+
+
+## Near things move more than far ones: a little by themselves, and a little with the pointer.
+func _process(delta: float) -> void:
+	if not UiKit.motion:
+		return
+	_t += delta
+	var to: Vector2 = Vector2(sin(_t * 0.11) * 0.30, 0.0)
+	if not OS.has_feature("mobile"):
+		to += (get_local_mouse_position() / size - Vector2(0.5, 0.5)).clamp(Vector2(-0.5, -0.5), Vector2(0.5, 0.5))
+	_look = _look.lerp(to, 1.0 - exp(-delta * 2.4))
+	for m: Array in _moving:
+		(m[0] as Control).offset_transform_enabled = true
+		(m[0] as Control).offset_transform_position = Vector2(-_look.x, -_look.y * 0.4) * float(m[1])
 
 
 ## Dark behind the words, and nowhere else.
@@ -59,57 +108,112 @@ func _shade() -> Control:
 	c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	c.draw.connect(func() -> void:
-		var dark: Color = Color(UiKit.SLATE, 0.94)
-		var none: Color = Color(UiKit.SLATE, 0.0)
 		var w: float = c.size.x
 		var h: float = c.size.y
-		var side: float = w * (0.34 if not _form.visible else 0.44)
-		c.draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(side, 0), Vector2(side, h), Vector2(0, h)]), PackedColorArray([dark, Color(dark, 0.62), Color(dark, 0.62), dark]))
-		c.draw_polygon(PackedVector2Array([Vector2(side, 0), Vector2(side + w * 0.2, 0), Vector2(side + w * 0.2, h), Vector2(side, h)]), PackedColorArray([Color(dark, 0.62), none, none, Color(dark, 0.62)]))
-		c.draw_polygon(PackedVector2Array([Vector2(w - 110, 0), Vector2(w, 0), Vector2(w, h), Vector2(w - 110, h)]), PackedColorArray([none, Color(dark, 0.8), Color(dark, 0.8), none])))
+		var none: Color = Color(UiKit.NIGHT, 0.0)
+		_fade(c, Rect2(0, 0, w * 0.44, h), Color(UiKit.NIGHT, 0.62), none, true)
+		_fade(c, Rect2(w * 0.60, 0, w * 0.40, h), none, Color(UiKit.NIGHT, 0.30), true)
+		_fade(c, Rect2(0, h - 96.0, w, 96.0), none, Color(UiKit.NIGHT.darkened(0.45), 0.88), false)
+		_fade(c, Rect2(0, 0, w, 70.0), Color(UiKit.NIGHT, 0.45), none, false))
 	return c
 
 
-## The whole screen is the button. The band says so, and whose save it opens.
-func _enter_band() -> Control:
+static func _fade(on: Control, r: Rect2, from: Color, to: Color, across: bool) -> void:
+	var p: PackedVector2Array = [r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]
+	on.draw_polygon(p, PackedColorArray([from, to, to, from]) if across else PackedColorArray([from, from, to, to]))
+
+
+## Whose client it is in the corner, and the name of the game in two lines with the one thing to know about it under a rule.
+func _name_of(small: bool) -> Control:
 	var all: Control = Control.new()
 	all.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	all.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var whose: HBoxContainer = UiKit.row([UiKit.glyph("mark", 26, UiKit.IVORY), UiKit.label("%s client" % Tables.word("client"), 15, UiKit.IVORY, "title")], 10)
+	whose.position = Vector2(SIDE, 18)
+	all.add_child(whose)
+	var words: VBoxContainer = UiKit.col([], -31 if not UiKit.large else -35)
+	var big: int = 44 if small else 49
+	for word: String in Tables.word("game_title").split(" "):
+		words.add_child(UiKit.label(word, big, UiKit.IVORY, "title"))
+	var under: Control = Control.new()
+	under.custom_minimum_size = Vector2(0, 40)
+	under.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	under.draw.connect(func() -> void:
+		var y: float = 36.0
+		under.draw_polyline_colors(PackedVector2Array([Vector2(1, y), Vector2(120, y), Vector2(214, y)]), PackedColorArray([UiKit.GILT, UiKit.GILT, Color(UiKit.GILT, 0.0)]), 1.0, true)
+		under.draw_colored_polygon(PackedVector2Array([Vector2(-3, y), Vector2(1, y - 4), Vector2(5, y), Vector2(1, y + 4)]), UiKit.GILT))
+	words.add_child(under)
+	var block: VBoxContainer = UiKit.col([words, UiKit.label("Nobody comes back twice.", 17, Color(UiKit.IVORY, 0.82), "quote")], 4)
+	block.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
+	block.anchor_right = 0.0
+	block.offset_left = SIDE
+	block.alignment = BoxContainer.ALIGNMENT_CENTER
+	all.add_child(block)
+	UiKit.slide_in(block, Vector2(-26, 0), 0.5, 0.1)
+	UiKit.fade_in(whose, 0.5)
+	return all
+
+
+## Everything that is not a choice is one large button with nothing on it.
+func _anywhere() -> Button:
 	var b: Button = UiKit.button("", "", _enter)
+	b.accessibility_name = "Continue"
 	b.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for state: String in ["normal", "hover", "pressed", "focus"]:
 		b.add_theme_stylebox_override(state, StyleBoxEmpty.new())
-	var strip: Control = Control.new()
-	strip.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	strip.offset_top = -BAND
-	strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	strip.draw.connect(func() -> void:
-		var w: float = strip.size.x
-		var none: Color = Color(UiKit.SLATE, 0.0)
-		strip.draw_polygon(PackedVector2Array([Vector2(0, -40), Vector2(w, -40), Vector2(w, 0), Vector2.ZERO]), PackedColorArray([none, none, Color(UiKit.SLATE, 0.9), Color(UiKit.SLATE, 0.9)]))
-		strip.draw_rect(Rect2(Vector2.ZERO, strip.size), Color(UiKit.SLATE, 0.9))
-		strip.draw_style_box(Slab.of(UiKit.EMBER), Rect2(w * 0.5 - 150, 2, 300, 50)))
-	b.add_child(strip)
-	var go: Label = UiKit.label("Continue", 24, UiKit.SLATE, "title")
-	go.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	go.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	go.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	go.offset_top = 2
-	go.offset_bottom = 52
-	strip.add_child(go)
-	var foot: HBoxContainer = UiKit.row([UiKit.label(_whose(), 13, UiKit.SOFT), UiKit.spacer(), UiKit.label("Press anywhere", 13, UiKit.TEXT, "strong"), UiKit.spacer(), UiKit.label("Saved on this device", 13, UiKit.SOFT)], 8)
-	for k: int in [0, 4]:                    # as wide as each other, so the middle one is in the middle
-		UiKit.grow(foot.get_child(k))
-		foot.get_child(k).size_flags_stretch_ratio = 3.0
-	(foot.get_child(4) as Label).horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	foot.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	foot.offset_left = 16
-	foot.offset_right = -16
-	foot.offset_top = -26
-	foot.offset_bottom = -6
-	strip.add_child(foot)
-	all.add_child(b)
-	return all
+	for c: Callable in [UiKit._give, UiKit._spring]:          # and the whole screen does not shrink under the thumb
+		for s: Signal in [b.button_down, b.button_up]:
+			if s.is_connected(c.bind(b)):
+				s.disconnect(c.bind(b))
+	return b
+
+
+func _choices_of() -> Control:
+	var c: VBoxContainer = UiKit.col([], 9)
+	c.add_child(Pennant.button("Continue", "play", true, _enter))
+	c.add_child(Pennant.button("News", "log", false, _open_news))
+	c.add_child(Pennant.button("Account", "person", false, _open_account))
+	c.add_child(Pennant.button("Settings", "gear", false, _open_settings))
+	c.set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE)
+	c.offset_left = -SIDE - MENU
+	c.offset_right = -SIDE
+	c.offset_top = 40                       # a little under the middle, where the Tower is broad and dark
+	c.alignment = BoxContainer.ALIGNMENT_CENTER
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for i: int in c.get_child_count():
+		UiKit.slide_in(c.get_child(i), Vector2(40, 0), 0.34, 0.15 + 0.06 * i)
+	return c
+
+
+## What is saved, and where. One line along the foot of the screen.
+func _bar() -> void:
+	var line: ColorRect = ColorRect.new()
+	line.color = Color(UiKit.DUSK, 0.30)
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	line.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	line.offset_left = SIDE
+	line.offset_right = -SIDE
+	line.offset_top = -BAR
+	line.offset_bottom = -BAR + 1.0
+	add_child(line)
+	var quiet: Color = UiKit.DUSK.lerp(UiKit.IVORY, 0.45)
+	var here: HBoxContainer = UiKit.row([], 8)
+	if _account.is_empty():
+		here.add_child(UiKit.label("No account on this device", 13, quiet))
+	else:
+		here.add_child(UiKit.glyph("person", 15, quiet))
+		here.add_child(UiKit.label(_whose(), 13, UiKit.IVORY))
+		here.add_child(UiKit.pad(null, 6))
+		here.add_child(UiKit.glyph("check", 15, quiet))
+		here.add_child(UiKit.label("Saved on this device", 13, quiet))
+		here.add_child(UiKit.spacer())
+		here.add_child(UiKit.label("Press anywhere", 13, UiKit.IVORY))
+	here.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	here.offset_left = SIDE
+	here.offset_right = -SIDE
+	here.offset_top = -BAR + 4.0
+	here.offset_bottom = -6
+	add_child(here)
 
 
 func _whose() -> String:
@@ -122,18 +226,8 @@ func _enter() -> void:
 		started.emit()
 
 
-## News, the account and the settings, one under the other.
-func _corner() -> void:
-	var c: VBoxContainer = UiKit.col([], 4)
-	c.add_child(UiKit.tile("log", "News", "", _open_news, 64, true))
-	if not _account.is_empty():
-		c.add_child(UiKit.tile("person", "Account", "", _open_account, 64, true))
-	c.add_child(UiKit.tile("gear", "Settings", "", func() -> void: add_child(SettingsOverlay.new()), 64, true))
-	c.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	c.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	c.offset_right = -12
-	c.offset_top = 12
-	add_child(c)
+func _open_settings() -> void:
+	add_child(SettingsOverlay.new())
 
 
 func _open_news() -> void:
@@ -164,7 +258,7 @@ func _open_account() -> void:
 func _register_form(status: int, small: bool) -> Control:
 	var c: VBoxContainer = UiKit.col([], 8)
 	if status == IronmanSerializer.Status.OK:
-		c.add_child(UiKit.button("Back", "", func() -> void: _show_form(false), "back"))
+		c.add_child(Pennant.button("Back", "back", false, func() -> void: _show_form(false)))
 	elif status == IronmanSerializer.Status.DAMAGED:
 		c.add_child(UiKit.para("The saved account is damaged and cannot be opened. Registering a new one replaces it.", 15, UiKit.RED))
 	else:
@@ -173,6 +267,8 @@ func _register_form(status: int, small: bool) -> Control:
 	_seed.placeholder_text = "World seed: a word, a number, or nothing"
 	_seed.custom_minimum_size.y = UiKit.TOUCH
 	_seed.max_length = 40
+	_seed.add_theme_stylebox_override("normal", UiKit.box(Color(UiKit.NIGHT.darkened(0.4), 0.9), Color(UiKit.DUSK, 0.4), 1))
+	_seed.add_theme_stylebox_override("focus", UiKit.box(UiKit.NIGHT.darkened(0.4), UiKit.GILT, 1))
 	c.add_child(_seed)
 	_choices = UiKit.row([], 0)
 	c.add_child(_choices)
@@ -180,22 +276,26 @@ func _register_form(status: int, small: bool) -> Control:
 	_about.custom_minimum_size.y = 40
 	_about.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	c.add_child(_about)
-	_new = UiKit.button("Register", "main", _register)
-	_new.custom_minimum_size.y = UiKit.TOUCH if small else 58.0
-	_new.add_theme_font_size_override("font_size", 20)
+	_new = Pennant.button("Register", "", true, _register)
+	_new.custom_minimum_size.y = UiKit.TOUCH if small else 56.0
 	c.add_child(_new)
 	c.alignment = BoxContainer.ALIGNMENT_CENTER
 	c.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	var side: MarginContainer = UiKit.pad(null, 32, 8)
-	side.anchor_right = SHARE
-	side.anchor_bottom = 1.0
-	side.offset_top = 84
-	side.add_child(UiKit.scroll(c))
-	return side
+	var page: PanelContainer = PanelContainer.new()
+	page.add_theme_stylebox_override("panel", UiKit.box(Color(UiKit.NIGHT, 0.88), Color(UiKit.DUSK, 0.35), 1, 14.0))
+	page.add_child(UiKit.scroll(c))
+	page.anchor_left = 1.0
+	page.anchor_right = 1.0
+	page.anchor_bottom = 1.0
+	page.offset_left = -SIDE - FORM
+	page.offset_right = -SIDE
+	page.offset_top = 56
+	page.offset_bottom = -BAR - 10.0
+	return page
 
 
-## Three people in front of the settlement: the best of the saved account, or three strangers.
-func _company() -> Control:
+## The best three of the saved account, or three strangers.
+func _company() -> Array[Dictionary]:
 	var who: Array[Dictionary] = []
 	for row: Dictionary in _account.get("heroes", []):
 		who.append({"visual": row.get("visual", {}), "star": int(row.get("star_rank", 1)), "level": int(row.get("level", 1))})
@@ -203,26 +303,7 @@ func _company() -> Control:
 	who.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["star"] * 1000 + a["level"] > b["star"] * 1000 + b["level"])
 	if who.size() < 3:
 		who.assign(STRANGERS)
-	var stage: Control = Control.new()
-	stage.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	stage.clip_contents = true
-	var room: Vector2 = get_viewport_rect().size
-	for i: int in [1, 2, 0]:                       # the first one stands in front
-		var tall: float = room.y * [0.62, 0.50, 0.50][i]
-		var p: Portrait = Portrait.make(who[i]["visual"], who[i]["star"], false, 4, true)
-		p.cut_out = true
-		p.custom_minimum_size = Vector2(tall, tall)
-		p.size = p.custom_minimum_size
-		p.clip_contents = false
-		p.position = Vector2(room.x * [0.60, 0.45, 0.75][i] - p.size.x / 2.0, room.y - tall - (0.0 if _account.is_empty() else 36.0)).round()
-		if i == 2:
-			p.pivot_offset = p.size / 2.0
-			p.scale.x = -1.0
-		p.modulate = Color.WHITE if i == 0 else Color("6e6266")
-		stage.add_child(p)
-		UiKit.slide_in(p, Vector2(30.0 + 14.0 * i, 0), 0.24, 0.05 * (2 - i))
-	return stage
+	return who
 
 
 func _open_form() -> void:
@@ -230,12 +311,12 @@ func _open_form() -> void:
 	UiKit.slide_in(_form, Vector2(0, 14), 0.18)
 
 
-## The form or the way in, never both.
+## The form or the choices, never both.
 func _show_form(on: bool) -> void:
 	_form.visible = on
-	if _band != null:
-		_band.visible = not on
-	get_child(1).queue_redraw()                # the dark reaches further behind a form
+	_signs.visible = on
+	if _menu != null:
+		_menu.visible = not on
 
 
 func _show_choices() -> void:
@@ -252,6 +333,7 @@ func _register() -> void:
 	if GameState.has_save() and not _sure:
 		_sure = true
 		_new.text = "This erases the saved account. Press again"
+		_new.add_theme_font_size_override("font_size", 15)
 		return
 	var typed: String = _seed.text.strip_edges()
 	GameState.new_account(SeedManager.fresh_seed() if typed == "" else SeedManager.seed_from_text(typed), _picked)

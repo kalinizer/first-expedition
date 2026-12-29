@@ -1,15 +1,13 @@
 class_name PlacePins extends Control
-## The menus of the base, each pinned to the place it belongs to: a small card, and a line to the building. They follow the
+## The menus of the base, each pinned to the place it belongs to: a name on a smear of ink, and a line to the building. They follow the
 ## camera. Where a card stands is worked out again only once the camera has come to rest, so nothing jumps about on the way.
 
 signal asked(id: String)
 
-const FIRE: String = "fire"
-const NAMES: Dictionary = {"workshop": "Workshop", "quarters": "Quarters", "infirmary": "Cots", "dig": "Ruins", FIRE: "At the fire"}
+const NAMES: Dictionary = {"workshop": "Workshop", "quarters": "Quarters", "infirmary": "Cots", "dig": "Ruins"}
 const FAR: float = 62.0                    # from further off than this the wards are the thing to touch
 const GAP: float = 6.0
 
-var fire: Vector3 = Vector3.INF            # where people gather, if there is such a place
 var room: Rect2                            # what the rest of the base screen leaves free
 var taken: Array[Rect2] = []               # and what lies inside that
 var _pins: Dictionary = {}                 # id -> {"button", "tint", "off", "at", "to", "seen"}
@@ -25,10 +23,6 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
-func shows(id: String) -> bool:
-	return visible and _pins.has(id) and bool(_pins[id]["seen"])
-
-
 ## What is free changed: a caption came or went, the window has another size.
 func unsettle() -> void:
 	_solved = false
@@ -41,8 +35,6 @@ func refresh(s: GameSession) -> void:
 			var row: Array = about(s, id)
 			if not row.is_empty():
 				rows.append([id] + row)
-	if fire != Vector3.INF and s.heroes.size() > 1 and (Onboarding.been_up(s) or s.heroes.size() >= 5):
-		rows.append([FIRE, "hand", "Order everyone", UiKit.MARK])
 	if str(rows) == _made:
 		return
 	_made = str(rows)
@@ -94,21 +86,22 @@ static func about(s: GameSession, id: String) -> Array:
 
 func _card(id: String, sign: String, under: String, tint: Color) -> Button:
 	var b: Button = UiKit.button("", "", func() -> void: asked.emit(id))
-	for state: Array in [["normal", 0.93, UiKit.SLATE], ["hover", 0.97, UiKit.RAISED], ["pressed", 1.0, UiKit.LINE]]:
-		var f: StyleBoxFlat = UiKit.box(Color(state[2], state[1]), tint, 0, 0.0, 1)
-		f.border_width_left = 3
+	for state: Array in [["normal", 0.90, UiKit.SLATE], ["hover", 0.96, UiKit.RAISED], ["pressed", 1.0, UiKit.LINE]]:
+		var f: StyleBoxTexture = StyleBoxTexture.new()
+		f.texture = preload("res://assets/ink/smear.png")
+		f.modulate_color = Color(state[2], state[1])
 		b.add_theme_stylebox_override(state[0], f)
 	var title: String = NAMES.get(id, CitadelState.rows().get(id, {}).get("name", id))
 	var words: VBoxContainer = UiKit.col([UiKit.label(title, 15, UiKit.TEXT, "strong"), UiKit.label(under, 13, UiKit.RED if tint == UiKit.RED else UiKit.SOFT)], -3)
 	words.alignment = BoxContainer.ALIGNMENT_CENTER
-	var line: HBoxContainer = UiKit.row([UiKit.glyph(sign, 20, UiKit.TEXT), words], 8)
+	var line: HBoxContainer = UiKit.row([UiKit.glyph(sign, 22, UiKit.SOFT if tint == UiKit.LINE else tint), words], 7)
 	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	line.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	line.offset_left = 11
 	b.add_child(line)
 	b.visible = false
 	add_child(b)
-	b.size = Vector2(line.get_combined_minimum_size().x + 22.0, UiKit.TOUCH)
+	b.size = Vector2(line.get_combined_minimum_size().x + 34.0, UiKit.TOUCH)
 	return b
 
 
@@ -129,7 +122,7 @@ func _process(_delta: float) -> void:
 	var near: bool = not cam is Node3D or float(cam.get("distance") if cam.get("distance") != null else 0.0) < FAR
 	for id: String in _pins:
 		var p: Dictionary = _pins[id]
-		var at: Vector3 = fire if id == FIRE else ThreeTerraceCitadel.PADS[id]["at"] + Vector3(0, 0.6, 0)
+		var at: Vector3 = ThreeTerraceCitadel.PADS[id]["at"] + Vector3(0, 0.6, 0)
 		p["to"] = cam.unproject_position(at)
 		p["seen"] = near and not cam.is_position_behind(at) and room.grow_side(SIDE_RIGHT, 70.0).has_point(p["to"])
 	if not _solved and _still >= 2:
@@ -147,9 +140,10 @@ func _process(_delta: float) -> void:
 func _solve() -> void:
 	_solved = true
 	var blocked: Array[Rect2] = taken.duplicate()
+	var stand: Array[Rect2] = []
 	for id: String in _pins:
 		if _pins[id]["seen"]:
-			blocked.append(Rect2(_pins[id]["to"] - Vector2(12, 10), Vector2(24, 20)) if id != FIRE else Rect2(_pins[id]["to"] - Vector2(44, 46), Vector2(88, 60)))
+			blocked.append(Rect2(_pins[id]["to"] - Vector2(12, 10), Vector2(24, 20)))
 	for id: String in _pins:
 		var p: Dictionary = _pins[id]
 		if not p["seen"]:
@@ -165,20 +159,23 @@ func _solve() -> void:
 				for other: Rect2 in blocked:
 					var both: Rect2 = r.grow(GAP).intersection(other)
 					cost += 40.0 + both.size.x * both.size.y * 2.0 if both.has_area() else 0.0
-				if _hidden(p["to"].clamp(r.position, r.end), p["to"]):
+				if _hidden(p["to"].clamp(r.position, r.end), p["to"], taken):
 					cost += 400.0
+				if _hidden(p["to"].clamp(r.position, r.end), p["to"], stand):
+					cost += 150.0
 				if cost < best:
 					best = cost
 					p["off"] = r.position - p["to"]
 		p["placed"] = true
-		blocked.append(Rect2(p["to"] + p["off"], s))
+		stand.append(Rect2(p["to"] + p["off"], s))
+		blocked.append(stand[-1])
 
 
-## Whether a line between the two would run under the frame.
-func _hidden(from: Vector2, to: Vector2) -> bool:
+## Whether a line between the two would run under any of these.
+func _hidden(from: Vector2, to: Vector2, under: Array[Rect2]) -> bool:
 	for k: int in range(1, 8):
 		var at: Vector2 = from.lerp(to, k / 8.0)
-		if taken.any(func(r: Rect2) -> bool: return r.has_point(at) and not r.has_point(to)):
+		if under.any(func(r: Rect2) -> bool: return r.has_point(at) and not r.has_point(to)):
 			return true
 	return false
 

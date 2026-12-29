@@ -20,6 +20,7 @@ If frames spread to ordinary panels, they stop meaning anything. Noted in `../DE
 | GOLD | dfb050 | value, stars, the leader |
 | GREEN / RED / VIOLET / BLUE | a3bd8a / ff6a50 / a893ea / 86b4cc | health and gain / danger and cost you cannot pay / fear, magic, synthesis / breath, frost, water |
 | PAPER / SEPIA | ece0c8 / 2b1c18 | only for the dead |
+| NIGHT / DUSK / IVORY / GILT | 121829 / 8a90ab / f1e8d4 / cda566 | the title screen only: panels / hairlines / words and the way in / what is lit |
 
 Contrast, computed on SLATE, CARD and RAISED: every text token is 5.2 : 1 or better.
 Colour is never the only sign: red text also says what is wrong, a low bar also has its number. One ember-filled button on a screen, at most.
@@ -31,7 +32,7 @@ Barlow for sentences, Barlow Condensed for labels and names, its tabular figures
 |---|---|---|---|---|---|---|
 | note | reading text | name in a list | name on a card, main button | page title | headline | a figure to read at a glance |
 
-Nothing below 13. The title screen's name (48 or 60) and the heartbeat number at a promotion (54) are the only exceptions.
+Nothing below 13. The title screen's name (44 or 49) and the heartbeat number at a promotion (54) are the only exceptions.
 Names shorten with an ellipsis; a reason or a consequence never does, it wraps.
 
 ## Space
@@ -50,7 +51,9 @@ Gaps are 4, 8, 12 or 16. Groups are told apart by space and one hairline with a 
 | Fight card | `SquadCard` | same frame, gold for the leader; health, breath, fear, five marks of weapon |
 | Wide header | `HeroPlate`, wide | no frame: it is a heading, and one blade of light per star is enough |
 | Notice | `Notice.tell` | one sentence about something that cannot be undone. Not for news or errors |
-| Fairy caption | HUD | news and advice, two lines; the goal stays readable below it |
+| Title choice | `Pennant.button` | title screen only. The light one is the way in; lit means under the pointer or chosen with the arrow keys |
+| Ink | `assets/ink`, painted by `tools/art/ink.py` | the base only: what hangs from the top, behind a face, behind a place's name. Never behind reading text on a page |
+| Fairy caption | HUD | news and advice, three lines; the goal stays readable below it |
 
 There are no tooltips: a phone has no hover. A disabled button says why, in the button or right beside it.
 
