@@ -73,6 +73,42 @@ static func read_someone(s: GameSession) -> void:
 	_looked[s.root] = true
 
 
+## Able to go up, counted the way the Emergency levy counts it.
+static func _fit(h: HeroData) -> bool:
+	return h.combat_ready() and Psyche.refuses_deployment(h) == ""
+
+
+## "Maren heals in 2 days" for whoever is held back by wounds and will close them first, or "". It is the
+## same number the roster shows, for the post they are in now.
+static func healing_news(s: GameSession) -> String:
+	var first: HeroData = null
+	for h: HeroData in s.heroes:
+		if not _fit(h) and not h.persistent_injuries.is_empty() and (first == null or s.recovery_hours(h) < s.recovery_hours(first)):
+			first = h
+	return "" if first == null else "%s heals in %s" % [first.given_name(), Wounds.span(s.recovery_hours(first))]
+
+
+## With fewer than three fit to fight: the next step the rules allow this minute, or "".
+static func shorthanded(s: GameSession) -> String:
+	if not been_up(s) or s.busy() != "" or s.heroes.filter(_fit).size() >= 3:
+		return ""
+	if s.beds_left() > 0 and (s.can_summon("normal") == "" or s.can_summon("advanced") == ""):
+		return "Summon someone at the Plaza"
+	var heals: String = healing_news(s)
+	if s.levy_available():
+		return "Take the Emergency levy" if heals == "" else "Levy, or wait: " + heals
+	# Waiting on an empty larder breaks people, so food comes first when somebody can actually make it
+	if s.citadel.rations < s.heroes.size() * 1.5 and s.citadel.gold >= int(Tables.economy("ration_batch_gold")) \
+			and not s.heroes.any(func(h: HeroData) -> bool: return h.station == "mess") \
+			and s.heroes.any(func(h: HeroData) -> bool: return h.persistent_injuries.is_empty()):
+		return "Give the Mess Hall a cook"
+	if heals != "":
+		return "Wait: " + heals
+	if s.heroes.any(func(h: HeroData) -> bool: return h.stress >= 95.0):
+		return "Wait until dawn and let them rest"
+	return ""
+
+
 ## One line that says what to do next, or "" when the Master can find their own way.
 static func goal(s: GameSession) -> String:
 	var posts: Array = s.heroes.map(func(h: HeroData) -> String: return h.station)
@@ -84,6 +120,9 @@ static func goal(s: GameSession) -> String:
 		if s.heroes.size() < 5 and s.can_summon("normal") == "":
 			return "Summon five people, %d of 5" % s.heroes.size()
 		return "Open the door to Floor 1"
+	var short: String = shorthanded(s)
+	if short != "":
+		return short
 	if s.floors_cleared == 0:
 		return "Clear Floor 1"
 	if s.floors_cleared == 1:

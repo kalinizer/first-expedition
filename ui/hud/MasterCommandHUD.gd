@@ -349,6 +349,9 @@ func _advice() -> String:
 		return "They are waiting for you to say something about the last expedition."
 	if s.citadel.rations < s.heroes.size() * 1.5:
 		return "We have about a day of food. Hold someone and drop them on the Mess Hall."
+	var short: String = Onboarding.shorthanded(s)      # before any talk of the next floor
+	if short != "":
+		return short + "."
 	if s.heroes.size() < 5 and s.citadel.gold >= 1000:
 		return "Five go up the Tower together. We have %d." % s.heroes.size()
 	for h: HeroData in s.heroes:
