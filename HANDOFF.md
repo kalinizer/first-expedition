@@ -1,4 +1,6 @@
-# HANDOFF: read this first
+# HANDOFF
+
+**Carrying on? Start with `docs/CONTINUE.md`: the current state, the next step and the commands. The branch notes below are history.**
 
 A Godot 4.8 game, written in typed GDScript. You are the Master behind a phone client: you summon people who cannot be replaced, house and
 train them in a three-terrace settlement, and send five of them into a tower. You give orders, they decide whether to obey, and the dead stay
