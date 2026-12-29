@@ -98,6 +98,7 @@ func _top() -> void:
 	add_child(_stores)
 	_ink(_stores, "hang", Rect2(-HANG.x / 2.0, 0, HANG.x, HANG.y), 0.5, 0.96)
 	_ink(self, "smear", Rect2(-26, -8, 220, 56), 0.0, 0.50)
+	_ink(self, "blot", Rect2(-158, -34, 210, 104), 1.0, 0.86)          # the rank and the gear: by day pale stairs lie behind them
 	_day = UiKit.label("", 15, UiKit.MARK, "mono")
 	_gold = UiKit.label("", 15, UiKit.TEXT, "mono")
 	_gems = UiKit.label("", 15, UiKit.TEXT, "mono")
