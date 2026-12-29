@@ -60,3 +60,7 @@
   (`docs/ONLINE_PLAN.md`).
 - **Holding out** is a sixth kind of mission; the document names five. It is offered on Floors 4 and 7 once they are cleared.
 - **Something on every floor that no goal mentions** (`core/tower/Trace.gd`) is ours. It says that this world was emptied by summoning, one person at a time, and not conquered.
+- **Engravings have a price.** The document gives them grades and lets them wake near death or at a promotion. Here a stronger grade also takes more, for life: health, rest,
+  sanity, food, friendships, obedience, or nerve at the edge. The six from 0.1 keep their ids and gifts and have a price now, also for people in older saves.
+- An Engraving can be sought at the Bloodline Altar (`core/citadel/AltarDescent.gd`). The document has no such thing. The odds of dying are shown before the choice and are the ones
+  rolled, the person may refuse, and a close friend asks you not to.

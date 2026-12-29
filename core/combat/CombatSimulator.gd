@@ -871,7 +871,7 @@ func _tick_mind(u: CombatUnit, dt: float, calm: float) -> void:
 	if u.flare > 0.0:
 		menace -= 28.0
 	for a: CombatUnit in living(0):
-		if a != u and a.hero.effect("steady_aura") > 0.0 and a.pos.distance_to(u.pos) < 5.0 + a.hero.effect("carry"):
+		if a != u and a.hero.effect("steady_aura") != 0.0 and a.pos.distance_to(u.pos) < 5.0 + a.hero.effect("carry"):
 			menace -= a.hero.effect("steady_aura")
 	if _friend_beside(u):
 		menace -= FRIEND_CALM

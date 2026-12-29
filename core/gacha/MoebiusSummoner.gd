@@ -122,7 +122,7 @@ static func build(rng: DeterministicStream, star: int, world: DimensionData, ind
 	h.personality_traits.assign([rng.pick(Traits.common())])
 	h.trauma = rng.pick((t["traumas"] as Dictionary).keys())
 	if rng.chance(float(Tables.table("engravings")["dormant_chance_by_star"][star - 1])):
-		h.dormant_engraving = rng.pick((Tables.table("engravings")["engravings"] as Dictionary).keys())
+		h.dormant_engraving = EngravingData.choose(h, EngravingData.dormant_shares(), rng)
 		h.engraving_awake = star == 4
 	if rng.chance(0.35):
 		var fits: Array = (t["secrets"] as Array).filter(func(it: Dictionary) -> bool: return star >= int(it["min_star"]))

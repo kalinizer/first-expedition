@@ -170,7 +170,7 @@ func _kit(c: VBoxContainer, h: HeroData) -> void:
 	for id: String in h.fused_skills:
 		c.add_child(_fact("star", "%s. %s" % [SkillFusionGraph.skill_name(id), SkillFusionGraph.fusion_row(id)["text"]], UiKit.GOLD))
 	c.add_child(UiKit.section("Engraving"))
-	c.add_child(_fact("star" if h.engraving_awake else "eye", _engraving_text(h), UiKit.GOLD if h.engraving_awake else UiKit.FAINT))
+	c.add_child(engraving(h))
 
 
 ## Who they are, whom they love and hate, and the three doors nobody comes back through the same.
@@ -369,11 +369,24 @@ func _fact(icon_id: String, text: String, color: Color) -> HBoxContainer:
 	return UiKit.row([i, UiKit.para(text, 15, color.lerp(UiKit.TEXT, 0.35))], 8)
 
 
-func _engraving_text(h: HeroData) -> String:
-	if h.engraving_awake:
-		var e: EngravingData = EngravingData.find(h.dormant_engraving)
-		return "%s (%s). %s" % [e.display_name, e.grade, e.text]
-	return "Engraving: none seen"
+## What is cut into them: its grade, what it gives and what it takes. The altar's page shows the same lines.
+static func engraving(h: HeroData) -> Control:
+	var e: EngravingData = EngravingData.find(h.dormant_engraving) if h.engraving_awake else null
+	if e == null:
+		return UiKit.para("None seen.", 15, UiKit.FAINT)
+	var out: VBoxContainer = engraving_lines(e)
+	if h.feats.has("altar_cut_day"):
+		out.add_child(UiKit.para("Went down for it at the altar on day %d." % int(h.feats["altar_cut_day"]), 15, UiKit.FAINT))
+	return out
+
+
+static func engraving_lines(e: EngravingData, right: String = "") -> VBoxContainer:
+	var head: HBoxContainer = UiKit.row([UiKit.glyph("star", 18, UiKit.GOLD), UiKit.label(e.display_name, 17, UiKit.GOLD, "strong"), UiKit.label("Grade " + e.grade, 15, UiKit.SOFT)], 8)
+	if right != "":
+		head.add_child(UiKit.spacer())
+		head.add_child(UiKit.label(right, 15, UiKit.SOFT, "mono"))
+	return UiKit.col([head, UiKit.para("Gives: " + e.text, 15, UiKit.TEXT),
+		UiKit.para("Takes: " + e.price if e.price != "" else "Takes: nothing.", 15, UiKit.RED.lerp(UiKit.TEXT, 0.4) if e.price != "" else UiKit.FAINT)], 2)
 
 
 static func potential(h: HeroData) -> String:
