@@ -339,7 +339,7 @@ static func objective(s: CombatSimulator) -> String:
 			who = "%s %s" % [late[0]["name"], "cannot move" if late[0]["frozen"] else "will not make it"]
 		return "Portal closes in %d s. %s" % [ceili(s.ctl.portal_left), who]
 	var foes: int = s.living(1).size()
-	var where: String = "Mock battle, Floor %d" % s.bp.floor_number if s.mock else "Floor %d" % s.bp.floor_number
+	var where: String = "Mock battle, Floor %d" % s.bp.floor_number if s.mock else SideDoors.name_of(s.bp.floor_number)
 	for b: Dictionary in s.structures:
 		if b["kind"] in ["gate", "crystal", "wagon"]:
 			return "%s, %s %d%%" % [where, s.bp.ward.get("name", b["kind"]), ceili(100.0 * float(b["hp"]) / float(b["max_hp"]))]

@@ -17,6 +17,8 @@
     "taught_by":  {"weight": 6, "line": "Lost {who}, who was teaching them {what}"},
     "lost_pupil": {"weight": 7, "line": "Lost {who}, whom they were teaching {what}"},
     "surpassed":  {"weight": 5, "line": "Became better at {what} than {who}, who taught them"},
+    "got_back":   {"weight": 5, "line": "Got {what} back, out of {where}", "why": "Has {what} from home again: {effects}", "fear": -2},
+    "kept_from":  {"weight": 7, "line": "Keeps {what} that was {who}'s, out of {where}"},
     "outdone":    {"weight": 4, "line": "Taught {who} {what} until {who} was better"}
   }
 }

@@ -102,13 +102,19 @@ func _about_floor(s: GameSession) -> Control:
 	var name_of: Label = UiKit.para(bp.floor_name, 30, UiKit.TEXT)
 	name_of.add_theme_font_override("font", UiKit.font("title"))
 	name_of.add_theme_constant_override("line_spacing", -6)
-	c.add_child(UiKit.col([UiKit.fit(bp.biome_type, 15, UiKit.MARK, "strong"), name_of,
-		UiKit.fit("%s, %s minutes%s" % [bp.mission_mode, str(snappedf(bp.time_limit_sec / 60.0, 0.5)).trim_suffix(".0"), ", level %d" % bp.level if _floor > 3 and _mission == "" else ""], 15, UiKit.SOFT)], -1))
+	c.add_child(UiKit.col([UiKit.fit(bp.biome_type if not SideDoors.is_door(_floor) else "Side door", 15, UiKit.MARK, "strong"), name_of,
+		UiKit.fit("Level %d, open until dawn" % bp.level if SideDoors.is_door(_floor) else "%s, %s minutes%s" % [bp.mission_mode, str(snappedf(bp.time_limit_sec / 60.0, 0.5)).trim_suffix(".0"), ", level %d" % bp.level if _floor > 3 and _mission == "" else ""], 15, UiKit.SOFT)], -1))
+	if SideDoors.is_door(_floor):
+		c.add_child(_note("eye", SideDoors.row(_floor)["rule"], UiKit.MARK))
+	if SideDoors.is_door(_floor) or not SideDoors.open(s).is_empty():
+		c.add_child(_beside_the_stairs(s))
 	if s.mission_open(_floor) != "":
 		c.add_child(_errands(s.mission_open(_floor)))
 	if _mission != "" and not bp.ward.is_empty():
 		c.add_child(_who_mends())
 	c.add_child(UiKit.para(bp.intro, 15))
+	if SideDoors.is_door(_floor):
+		return UiKit.col([UiKit.scroll(c), UiKit.section("This pays"), door_pays(_floor)], 8)
 	if bp.mission_mode == "Boss":
 		var lead: HeroData = _h(_leader)
 		var affix: String = ", %s" % str(bp.boss_affix["name"]).to_lower() if not bp.boss_affix.is_empty() else ""
@@ -131,6 +137,27 @@ func _about_floor(s: GameSession) -> Control:
 	if int(bp.reward["stones"]) > 0:
 		pays.add_child(UiKit.cost("stone", str(int(bp.reward["stones"])) if not cleared else "maybe"))
 	return UiKit.col([UiKit.scroll(c), UiKit.section("This pays" if _mission != "" else "Patrol pays" if cleared else "First clear pays", "%d%% today" % roundi(part * 100.0) if part < 1.0 else ""), pays], 8)
+
+
+## One button: to the side doors while one stands open, or from a side door back to the Tower.
+func _beside_the_stairs(s: GameSession) -> Control:
+	if SideDoors.is_door(_floor):
+		return UiKit.button("Back to the Tower", "", _choose_floor.bind(s.highest_open_floor()), "tower")
+	return UiKit.button("Side doors", "", func() -> void: _open_map(SideDoors.number(s, SideDoors.open(s)[0])), "door")
+
+
+## What a side door gives, as pictures and numbers.
+static func door_pays(floor_num: int) -> Control:
+	var pays: HFlowContainer = HFlowContainer.new()
+	pays.add_theme_constant_override("h_separation", 14)
+	var r: Dictionary = SideDoors.reward(floor_num)
+	var most: String = "to " if bool(SideDoors.row(floor_num).get("per_kill", false)) else ""
+	for p: Array in [["gold", "gold"], ["stones", "stone"], ["scrap", "scrap"], ["rations", "ration"], ["fire", "fire"], ["water", "water"], ["wind", "wind"],
+			["healing_potion", "potion_red"], ["calming_potion", "potion_blue"]]:
+		if int(r.get(p[0], 0)) > 0:
+			pays.add_child(UiKit.cost(p[1], (most if p[0] == "gold" else "") + UiKit.commas(int(r[p[0]]))))
+	pays.add_child(UiKit.cost("book", "%s%s XP" % [most, UiKit.commas(int(r["xp"]))]))
+	return pays
 
 
 ## A cleared floor can be walked again, or gone back to for a reason.
@@ -400,15 +427,18 @@ func _choose_floor(f: int) -> void:
 
 ## The floor's name. It opens the Tower, cut open.
 func _floor_picker() -> Control:
-	var b: Button = UiKit.button("Floor %d" % _floor, "", func() -> void:
-		var m: FloorMap = FloorMap.make(_floor)
-		add_child(m)
-		m.picked.connect(func(f: int) -> void:
-			if f != _floor:
-				_choose_floor(f)), "tower")
+	var b: Button = UiKit.button("Floor %d" % _floor if not SideDoors.is_door(_floor) else str(SideDoors.row(_floor)["short"]), "", func() -> void: _open_map(_floor), "tower")
 	b.custom_minimum_size = Vector2(150, UiKit.TOUCH)
 	b.accessibility_description = "All floors"
 	return b
+
+
+func _open_map(at: int) -> void:
+	var m: FloorMap = FloorMap.make(at)
+	add_child(m)
+	m.picked.connect(func(f: int) -> void:
+		if f != _floor:
+			_choose_floor(f))
 
 
 func _open_tactics() -> void:

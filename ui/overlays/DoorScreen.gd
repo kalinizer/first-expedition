@@ -17,7 +17,7 @@ var _leaving: bool = false
 static func make(h: HeroData, floor_num: int, floor_name: String) -> DoorScreen:
 	var d: DoorScreen = DoorScreen.new()
 	d.hero = h
-	d.over = "Floor %d" % floor_num
+	d.over = "Floor %d" % floor_num if not SideDoors.is_door(floor_num) else "Beside the stairs"
 	d.where = floor_name
 	return d
 

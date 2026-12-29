@@ -13,7 +13,7 @@ static func elites() -> Dictionary:
 
 static func create(kind: String, uid: int, pos: Vector2, floor_num: int, difficulty: String, bp: FloorBlueprint, elite: String = "") -> CombatUnit:
 	var m: Dictionary = row(kind)
-	var scale: float = float(DIFFICULTY_SCALE[difficulty]) * (1.0 + 0.04 * (floor_num - 1)) * bp.might
+	var scale: float = float(DIFFICULTY_SCALE[difficulty]) * (1.0 + 0.04 * (SideDoors.depth_of(floor_num) - 1)) * bp.might
 	var u: CombatUnit = CombatUnit.new()
 	u.uid = uid
 	u.team = 1

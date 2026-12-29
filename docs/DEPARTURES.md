@@ -64,3 +64,6 @@
   sanity, food, friendships, obedience, or nerve at the edge. The six from 0.1 keep their ids and gifts and have a price now, also for people in older saves.
 - An Engraving can be sought at the Bloodline Altar (`core/citadel/AltarDescent.gd`). The document has no such thing. The odds of dying are shown before the choice and are the ones
   rolled, the person may refuse, and a close friend asks you not to.
+- **Side doors** (`data/doors.json`, `core/tower/SideDoors.gd`) are the document's Daily Dungeons. It asks for biomes and drops that change by weekday; here each of the six also has one rule of its own in the
+  fight. A day runs from dawn to dawn, one squad goes through each open door once, and they open after Floor 2. They pay experience, gold, stones, potions, scrap or elements, never Gems.
+- Fire on the floor (the Hot Floor) burns enemies too, but does not finish them. The document's acid and magma only hurt people.

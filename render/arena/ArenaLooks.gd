@@ -8,6 +8,8 @@ static var override: String = ""      # for tests/ArenaShots.gd
 static func name_for(bp: FloorBlueprint) -> String:
 	if override != "":
 		return override
+	if SideDoors.id_of(bp.floor_number) != "":
+		return SideDoors.row(bp.floor_number)["look"]
 	var b: Dictionary = biome(bp)
 	var by_floor: Dictionary = b["by_floor"]
 	if by_floor.has(str(bp.floor_number)):

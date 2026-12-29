@@ -76,6 +76,7 @@ const SHELTER_TIME: float = 4.0
 const RALLY: float = 0.20
 const RALLY_TIME: float = 6.0
 const FAILING: float = 0.4
+const SCORCHED: float = 0.15             # burnt this far down, somebody goes in and ends it
 const BLEED_TIME: float = 3.0            # a wound loses about a third of what is left in it every second
 const CHILLED: float = 0.6
 const CHILL_TIME: float = 2.5
@@ -1080,6 +1081,8 @@ func _think_hero(u: CombatUnit, dt: float) -> void:
 			return
 		_advance(u, dt)
 		return
+	if u.order_left <= 0.0 and _off_the_fire(u, dt):
+		return
 	if u.order_left <= 0.0 and (_fall_back(u, foes, dt) or SquadMind.step_out(self, u, foes, dt)):
 		return
 	if u.order_left <= 0.0 and _tend(u, dt):
@@ -1107,7 +1110,11 @@ func _think_hero(u: CombatUnit, dt: float) -> void:
 	if u.order_left > 0.0 and t.pos.distance_to(u.order_pos) > 4.5:
 		u.set_state("idle")              # told to hold here, so hold
 		return
-	_walk(u, _place_at(u, t, dt), dt, 1.0)
+	var place: Vector2 = _place_at(u, t, dt)
+	if u.order_left <= 0.0 and u.style == "melee" and t.ratio() > SCORCHED and not burning(place).is_empty():
+		u.set_state("idle")              # nobody goes in after something the fire is already dealing with
+		return
+	_walk(u, place, dt, 1.0)
 
 
 # ------------------------------------------------------------------ what they do for each other
@@ -1958,10 +1965,46 @@ func _hit_structure(id: int, amount: float) -> void:
 			_ward_lost()
 
 
-## Acid and fire on the ground. Both eat weapons as well as people.
+## The patch of ground at p that hurts, or {}.
+func burning(p: Vector2) -> Dictionary:
+	for z: Dictionary in bp.hazards:
+		if p.distance_to(z["pos"]) < float(z["radius"]):
+			return z
+	return {}
+
+
+## Whoever finds themselves in it gets out by the shortest way, unless they were sent there.
+func _off_the_fire(u: CombatUnit, dt: float) -> bool:
+	var z: Dictionary = burning(u.pos)
+	if z.is_empty():
+		return false
+	var out: Vector2 = (u.pos - (z["pos"] as Vector2)).normalized()
+	_walk(u, (z["pos"] as Vector2) + (out if out != Vector2.ZERO else Vector2.LEFT) * (float(z["radius"]) + 0.5), dt, 1.15)
+	return true
+
+
+## People with their wits about them walk round a patch, not through it, unless it is where they are going.
+func _round_the_fire(u: CombatUnit, before: Vector2, goal: Vector2) -> void:
+	for z: Dictionary in bp.hazards:
+		var at: Vector2 = z["pos"]
+		var rim: float = float(z["radius"]) + 0.05
+		if before.distance_to(at) < rim - 0.05 or u.pos.distance_to(at) >= rim or goal.distance_to(at) < rim:
+			continue
+		var along: Vector2 = (before - at).normalized().orthogonal()
+		if along.dot(goal - before) < 0.0:
+			along = -along
+		u.pos = at + (before + along * before.distance_to(u.pos) - at).normalized() * maxf(rim, before.distance_to(at))
+
+
+## Acid and fire on the ground. Both eat weapons as well as people. A patch marked "all" burns monsters too, down to
+## their last breath: somebody still has to finish it.
 func _tick_hazards(dt: float) -> void:
 	if bp.hazards.is_empty():
 		return
+	for m: CombatUnit in living(1):
+		var under: Dictionary = burning(m.pos)
+		if bool(under.get("all", false)) and not m.boss:
+			m.hp = maxf(minf(m.hp, 1.0), m.hp - m.max_hp * float(HAZARDS[under["kind"]]["hurt"]) * dt)
 	for u: CombatUnit in living(0):
 		u.special_cd["scald"] = float(u.special_cd.get("scald", 1.0))
 		if float(u.special_cd["scald"]) > 0.0:
@@ -2019,6 +2062,8 @@ func _place_at(u: CombatUnit, t: CombatUnit, dt: float) -> Vector2:
 		var cost: float = p.distance_to(u.pos) - (0.9 if i == u.slot else 0.0)
 		if not Rect2(0.6, 0.6, bp.size.x - 1.2, bp.size.y - 1.2).has_point(p) or bp.room_of(p.x) != bp.room_of(t.pos.x) and u.style == "melee":
 			cost += 12.0
+		if u.team == 0 and not burning(p).is_empty():
+			cost += 5.0
 		if behind and t.facing.dot((p - t.pos).normalized()) > 0.25:
 			cost += PACK_FRONT
 		for o: CombatUnit in units:
@@ -2659,6 +2704,8 @@ func _walk(u: CombatUnit, goal: Vector2, dt: float, pace: float) -> void:
 	_face(u, next)
 	var before: Vector2 = u.pos
 	u.pos += v.limit_length(step)
+	if u.team == 0 and u.panic <= 0.0 and not bp.hazards.is_empty():
+		_round_the_fire(u, before, goal)
 	_keep_inside(u, before)
 	u.set_state("walk")
 
