@@ -174,32 +174,33 @@ def beard(p, kind, c=0):
 # ---------------------------------------------------------------- eyes and mouth at figure size, set by hand
 # Columns 1 to 11 run across the face, row 3 is the lash line. '.' leaves the drawing, '-' clears the far cheek, digits are skin.
 KEY = {'1': 'skin0', '3': 'skin1', '4': 'skin2', '5': 'skin4', 'k': 'ink', 'h': 'hair0', 'H': 'hair1', 'G': 'hair2', 'w': 'steel4', 'v': 'steel3', 'r': 'gore', 's': 'steel1', 'y': 'gold3'}
-# Two rows above the lash line. A brow that leaves a row of skin under it reads as calm; one that rests on the lash reads as hard.
-BROW = dict(stern=['.HH4444444H--', '.444HH4HH333-'],          # angled down to the nose
-            flat=['..4444444.3--', '.4HHH444HHH3-'],            # one low level bar
-            heavy=['.HHHHH4HHHH--', '.HHHH444HHH3-'],           # thick, nearly meeting
-            high=['..HH444HH.3--', '.H4444444433-'],            # thin, arched, a clear gap over the eye
-            soft=['...HH44HH43--', '.HH444444HH3-'],            # inner ends lifted: kind, or about to be hurt
-            tired=['...HHH4HHH3--', '.4H4444433H3-'])
-# Three rows, the middle one the iris row. B is the iris, b its lit side, w the white, k the lash and pupil.
-EYES = dict(sharp=['.k444444443k-', '.4kkk44kkkk3-', '.4wBk454bw33-'],     # tilted up at the outer corners
-            narrow=['.44444444333-', '.4kkk44kkk33-', '.44Bk454bk33-'],    # long, low slits
-            open=['.4kkk44kkk33-', '.4wBk454bw33-', '.4wBb454bw33-'],      # tall, two rows of iris
-            soft=['.4kkk44kkk33-', '.kwBk454bwk3-', '.4k4445544k3-'],      # outer corners drop: gentle
-            lash=['.kkkk44kkkk3-', '.4wBk454bk33-', '.44wb454bw33-'],      # heavy upper lash with a flick
-            tired=['.44444444333-', '.4kkk44kkk33-', '.43Bk333bk33-'],
-            shut=['.44444444333-', '.4kkk44kkk33-', '.44334543333-'])
-NOSE = dict(straight='.4444454333--', broad='.4444551133--', long='.4444451333--', small='.4444444333--', hook='.4444435333--')
-# mouth and jaw by construction: the mouth row is slotted in second
-JAWS = dict(square=['.3444443333--', None, '.33444444333-', '..3344443333-', '...11111111--'],
-            point=['.3444443333--', None, '...344433----', '.....333-----', '......1------'],
-            round=['.3444443333--', None, '..344443331--', '...3333331---', '.....1111----'],
-            long=['.3444443333--', None, '...3444333---', '...3443331---', '....333311---'],
-            firm=['.3444443333--', None, '...3444331---', '....33331----', '.....111-----'],
-            fine=['.3444443333--', None, '...344433----', '....3331-----', '.....11------'])
-MOUTH = dict(line='..344411333--', wide='..344111133--', full='..3444rr1333-', corner='..341113331--', small='..3444413333-', smile='..341111133--')
+# Two rows above the lash line. Level or lifted at rest: a brow that dives to the nose makes everybody glare.
+BROW = dict(stern=['...........--', '..HHH44HHH43-'],           # one low level bar
+            flat=['..HHH44HHH4--', '.44444444443-'],            # level, a row of skin under it
+            heavy=['.HHHH44HHHH--', '..HHH44HHH43-'],           # thick
+            high=['..HHH44HHH4--', '.H44444444H3-'],            # thin, arched, a clear gap over the eye
+            soft=['...HH44HH44--', '..H444444H43-'],            # inner ends lifted: kind, or about to be hurt
+            tired=['...HH44HH44--', '.HH444444HH3-'])
+# Three rows, the middle one the iris row. B is the iris, b its lit side, k the lash and pupil. No whites: at this size one white
+# pixel beside the iris is a blank stare, so the corner of the eye is the lightest skin instead.
+EYES = dict(sharp=['.k44444444k4-', '.4kkk44kkk43-', '.45Bk44Bk543-'],     # tilted up at the outer corners
+            narrow=['.44444444443-', '.4kkk44kkk43-', '.44Bk44Bk443-'],    # long, low slits
+            open=['.4kkk44kkk43-', '.45Bk44Bk543-', '.45bB44bB543-'],      # tall, two rows of iris
+            soft=['.4kkk44kkk43-', '.k5Bk44Bk5k3-', '.44444444443-'],      # outer corners drop: gentle
+            lash=['.kkkk44kkkk3-', '.45Bk44Bk543-', '.44bB44bB443-'],      # heavy upper lash with a flick
+            tired=['.44444444443-', '.4kkk44kkk43-', '.43Bk44Bk343-'],
+            shut=['.44444444443-', '.4kkk44kkk43-', '.44444444443-'])
+NOSE = dict(straight='.4444443433--', broad='.4444433433--', long='.4444413433--', small='.4444444433--', hook='.4444433333--')
+# mouth and jaw by construction: the mouth row is slotted in second. Both sides close in towards the chin, or it reads as a muzzle.
+JAWS = dict(square=['.3444444433--', None, '..344444433--', '..33444433---', '...133331----'],
+            point=['.3444444433--', None, '..34444433---', '...344433----', '....1331-----'],
+            round=['.3444444433--', None, '..34444443---', '..33444433---', '....3333-----'],
+            long=['.3444444433--', None, '..34444433---', '...344433----', '....3331-----'],
+            firm=['.3444444433--', None, '..34444443---', '...3444433---', '....13331----'],
+            fine=['.3444444433--', None, '...3444433---', '....34433----', '.....331-----'])
+MOUTH = dict(line='..344411433--', wide='..344111433--', full='..3444rr433--', corner='..344111433--', small='..344441433--', smile='..344111433--')
 # the pixel above the mouth that turns a line into a smile or a smirk: column, what
-LIFT = dict(corner=[(9, '1')], smile=[(3, '1'), (9, '1')])
+LIFT = dict(corner=[(8, '1')], smile=[(4, '1'), (8, '1')])
 SHOUT = {1: ['..344111133--', '...341vv1----'], 2: ['..344111133--', '...31wv13----', '...31rr13----', '....3113-----', '.....333-----']}
 BEARD = dict(full=['.HG4444433H--', '.HGGGGGGHHH--', '..HGG11HHHh--', '..hHGGGHHh---', '...hHGHHh----', '....hhHh-----'], stubble=['.3444443333--', '..333311333--', '...3333331---', '....33331----', '.....111-----'],
              goatee=['.3444443333--', '..34HHHH333--', '..334113331--', '...3GHHh1----', '....hHh1-----', '.....h-------'])
@@ -248,10 +249,10 @@ def set_face(a, ID, px, py, mouth=0, shut=False, woman=False):
         if getattr(style, 'mask', False):
             return a
         look = look_of(style); rows = rows_for(look, mouth, shut, woman)
-    n = dict(glow=1, under=3, gold=2, steel=2)[look['iris']]; key = dict(KEY, B='%s%d' % (look['iris'], n), b='%s%d' % (look['iris'], n + 1))
+    n = dict(glow=1, under=2, gold=1, steel=1)[look['iris']]; key = dict(KEY, B='%s%d' % (look['iris'], n), b='%s%d' % (look['iris'], n + 1))
     skin, covers = (ID['skin0'], ID['skin4']), (ID['hair0'], ID['under4'])
     for j, row in enumerate(rows):
-        for i, ch in enumerate(row):
+        for i, ch in enumerate(row + ('' if hasattr(style, 'stamp') else '--')):     # and nothing of the big drawing past the far cheek
             y, x = int(py) - 3 + j, int(px) - 6 + i
             if not (0 <= y < a.shape[0] and 0 <= x < a.shape[1]) or ch == '.':
                 continue

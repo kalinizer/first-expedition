@@ -5,7 +5,8 @@ class_name FaceSketch extends RefCounted
 
 const STEPS: int = 7                 # pieces to one stretch of a curve
 const INK: Color = Color("241628")
-const IRISES: Array[String] = ["c8942e", "7c98a0", "6a4a2c", "5c7a4c", "8a5a30", "6e6a8c", "40302a", "4a7a88"]
+const SHORTER: float = 17.0          # how much nearer nose, mouth and chin sit to the eyes than they are written below
+const IRISES: Array[String] = ["a06a20", "4e6c7c", "5a3a22", "47623a", "74461f", "56507a", "38261f", "2f6070"]
 
 ## What each mood does. brow_in lowers the inner ends, brow_out the outer; curve lifts the corners of the mouth; gap opens it.
 const MOODS: Dictionary = {
@@ -77,6 +78,8 @@ func _colours(v: Dictionary) -> void:
 	skin_dark = Color(str(ramp[2])).lerp(Color(str(ramp[1])), 0.42).lerp(ash.darkened(0.3), pale * 0.8)
 	skin_deep = Color(str(ramp[1])).lerp(Color(str(ramp[0])), 0.35)
 	skin_lit = Color(str(ramp[4])).lerp(ash.lightened(0.3), pale * 0.6)
+	skin = _calm(skin, 0.70)                           # the lamp adds the rest, and must not burn the palest to white
+	skin_lit = _calm(skin_lit, 0.80)
 	var h: Array = t["hairs"][clampi(int(v.get("hair", 0)), 0, t["hairs"].size() - 1)]
 	var tint: float = float(g["tint"])
 	var shift: Callable = func(c: Color) -> Color:
@@ -90,6 +93,11 @@ func _colours(v: Dictionary) -> void:
 	coat = [Color(str(c[1])), Color(str(c[2])).lerp(Color(str(c[3])), 0.35), Color(str(c[4]))]
 	var a: Array = t["trims"][clampi(int(v.get("trim", 0)), 0, t["trims"].size() - 1)]["accent"]
 	scarf = [Color(str(a[1])), Color(str(a[2])).lerp(Color(str(a[3])), 0.3), Color(str(a[4]))]
+
+
+static func _calm(c: Color, most: float) -> Color:
+	var light: float = c.get_luminance()
+	return c if light <= most else Color(c.r * most / light, c.g * most / light, c.b * most / light * 0.97)
 
 
 # ------------------------------------------------------------------ the bend
@@ -119,8 +127,9 @@ func at(x: float, y: float) -> Vector2:
 	dx += (x - 26.0) * nose * 0.42 * g["nose_wide"]
 	dx += x * 0.075 * g["wide"] * (1.0 - _ease(y, 120, 190)) + x * 0.13 * g["build"] * _ease(y, 95, 150)
 	var dy: float = _ease(y, 10, 150) * head * 18.0 * g["long"] + nose * 9.0 * g["nose"] - _ease(-y, 20, 110) * 9.0 * g["fore"] - 20.0 * _ease(y, 150, 205)
+	dx += (_turn + 0.16) * 52.0 * _ease(y, 60, 150) * head          # the chin points where the nose does
 	px += dx
-	py += dy
+	py += dy - SHORTER * _ease(y, 8, 118)
 	var a: float = deg_to_rad(_lean) * head             # the whole head leans on the neck
 	var from: Vector2 = Vector2(px, py - 200.0).rotated(a) + Vector2(0, 200.0)
 	return from + Vector2(0, _m("sag") * 7.0 * head)
@@ -395,9 +404,9 @@ func _face() -> void:
 		fall(skin, skin.lerp(skin_dark, 0.35), -90, -40, 90, 110))
 	_hidden = false
 	if g["head"] != "bald" and g["fringe"] != "open":
-		lay(edge, [[-120, -210], [120, -210], [120, -46], [84, -40], [40, -52], [4, -42], [-40, -52], [-80, -34], [-120, 10]], Color(skin_dark, 0.85))
+		lay(edge, [[-120, -210], [120, -210], [120, -46], [84, -40], [40, -52], [4, -42], [-40, -52], [-80, -34], [-120, 10]], Color(skin_dark, 0.60))
 	elif g["head"] != "bald":
-		lay(edge, [[-120, -210], [120, -210], [120, -80], [70, -100], [0, -108], [-70, -96], [-120, -50]], Color(skin_dark, 0.75))
+		lay(edge, [[-120, -210], [120, -210], [120, -80], [70, -100], [0, -108], [-70, -96], [-120, -50]], Color(skin_dark, 0.50))
 	lay(edge, [[112, -60], [88, -6], [80, 26], [82, 58], [56, 100], [26, 130], [6, 150], [20, 174], [120, 170]], Color(skin_dark, 0.88))
 	lay(edge, [[96, 40], [74, 92], [40, 132], [60, 150], [110, 100]], Color(skin_deep, 0.22))
 	var warm: float = 0.24 + _m("flush") * 0.3 - _m("pale") * 0.6
@@ -405,10 +414,10 @@ func _face() -> void:
 		glow(-60, 42, 34, 17, Color("d8604e"), warm)
 		glow(72, 42, 18, 15, Color("d8604e"), warm)
 	glow(-72, 30, 26, 22, skin_lit, 0.75)
-	lay(edge, [[25, -14], [31, 16], [38, 48], [45, 64], [35, 73], [20, 71], [29, 56], [23, 28]], Color(skin_dark, 0.80))
-	stroke([[21, 4], [24, 34], [29, 58]], 7.0, Color(skin_lit, 0.9), 0.2, 0.5)
+	lay(edge, [[25, -14], [31, 16], [38, 48], [45, 64], [35, 73], [20, 71], [29, 56], [23, 28]], Color(skin_dark, 0.42))
+	stroke([[21, 4], [24, 34], [29, 58]], 6.0, Color(skin_lit, 0.5), 0.0, 0.6)
 	lay(edge, [[10, 72], [24, 77], [38, 75], [32, 87], [18, 85]], Color(skin_dark, 0.9))
-	stroke([[32, 8], [40, 42], [46, 61], [39, 71]], 1.8, skin_deep, 0.0, 0.4, 0.8, true)
+	stroke([[43, 52], [46, 61], [39, 71]], 1.8, skin_deep, 0.0, 0.4, 0.8, true)
 	stroke([[11, 67], [15, 74], [23, 74]], 2.8, skin_deep.darkened(0.35), 0.2, 0.2, 0.5, true)
 	stroke([[29, 74.5], [37, 73]], 2.4, skin_deep.darkened(0.35), 0.3, 0.3, 0.5, true)
 	pencil([[-102, -10], [-97, 38], [-81, 82], [-47, 124], [-7, 150], [13, 152], [38, 134], [70, 92], [92, 50], [96, 30], [90, 4], [94, -24]], 3.2, 0.3, 0.35)
@@ -421,8 +430,8 @@ func _face() -> void:
 		stroke([[48, 26], [66, 33], [82, 27]], 3.0 + deep, Color(skin_deep, 0.55 * deep), 0.1, 0.1)
 	if float(g["age"]) > 0.3:
 		var old: float = g["age"]
-		stroke([[4, 78], [-10, 94], [-15, 110]], 2.4 * old + 0.6, Color(skin_deep, 0.4 + 0.4 * old), 0.1, 0.1, 0.5, old > 0.5)
-		stroke([[50, 78], [59, 92], [59, 107]], 2.0 * old + 0.6, Color(skin_deep, 0.4 + 0.3 * old), 0.1, 0.1)
+		stroke([[4, 78], [-10, 94], [-15, 110]], 2.0 * old + 0.6, Color(skin_deep, 0.25 + 0.3 * old), 0.1, 0.1)
+		stroke([[50, 78], [59, 92], [59, 107]], 2.0 * old + 0.6, Color(skin_deep, 0.25 + 0.3 * old), 0.1, 0.1)
 		if old > 0.55:
 			for y: float in [-64.0, -78.0]:
 				stroke([[-46, y], [0, y - 5.0], [50, y + 1.0]], 2.2, Color(skin_deep, 0.55))
@@ -433,8 +442,8 @@ func _face() -> void:
 
 func _mouth() -> void:
 	var y: float = 111.0 + float(g["lips"]) * 1.5
-	var w: float = 28.0 * (1.0 + 0.20 * float(g["mouth"])) * (1.12 if _m("curve", 0.0) > 1.0 else 1.0)
-	var up: float = -_m("curve", float(g["rest_curve"])) * 5.5                 # corners: up when curve is above 0
+	var w: float = 31.0 * (1.0 + 0.20 * float(g["mouth"])) * (1.12 if _m("curve", 0.0) > 1.0 else 1.0)
+	var up: float = -_m("curve", float(g["rest_curve"]) * 0.7 + 0.25) * 5.5                 # corners: up when curve is above 0
 	var gap: float = _m("gap") * 26.0
 	var full: float = 1.0 + 0.45 * float(g["lips"])
 	var x: float = 23.0
@@ -464,7 +473,7 @@ func _mouth() -> void:
 
 func _eye(far: bool) -> void:
 	var big: float = 1.0 + 0.13 * float(g["eyes"])
-	var open: float = _m("open", 0.92 + float(g["rest_open"])) + 0.10 * float(g["eyes"])
+	var open: float = _m("open", 0.86 + float(g["rest_open"]) * 0.7) + 0.08 * float(g["eyes"])
 	if not far and _m("wink") > 0.0:
 		open *= _m("wink")
 	var turned: float = clampf(-_turn / 0.36, -0.3, 1.0)
@@ -479,15 +488,15 @@ func _eye(far: bool) -> void:
 	var upper: Array = [o.call(1.0, 0.10), o.call(0.62, -0.72 * open), o.call(0.05, -1.0 * open), o.call(-0.55, -0.62 * open), o.call(-1.0, 0.42)]
 	var ring: Array = [upper[0] + [1], upper[1], upper[2], upper[3], upper[4] + [1], o.call(-0.62, 0.66 * low), o.call(-0.05, 0.92 * low), o.call(0.55, 0.72 * low)]
 	var edge: PackedVector2Array = curve(ring)
-	_polygon(edge, flat(Color("e6dad0").lerp(skin_lit, 0.15)), 1)
+	_polygon(edge, flat(Color("dccdc2").lerp(skin, 0.30)), 1)
 	var iris: Color = Color(IRISES[int(g["iris"])])
-	var r: float = h * 0.63 * _m("small", 1.0)
-	var mid: Vector2 = at(cx + (0.04 + 0.13 * _m("look_x") - _turn * 0.10) * w, cy - h * 0.03 + _m("look_y") * h * 0.3)
+	var r: float = h * 0.70 * _m("small", 1.0)
+	var mid: Vector2 = at(cx + (0.04 + 0.13 * _m("look_x") - _turn * 0.10) * w, cy - h * 0.10 + _m("look_y") * h * 0.3)
 	var rx: float = r * (0.84 if far else 0.93)
 	disc(mid, rx, r * 1.06, iris.lerp(Color("1a0e18"), 0.72), edge)
-	disc(mid, rx * 0.88, r * 0.95, iris.lerp(Color("2a1020"), 0.70), edge, iris.lerp(Color("fff2b0"), 0.45))
-	disc(mid + Vector2(0, -r * 0.02), rx * 0.40, r * 0.46, Color("150b16"), edge)
-	lay(edge, [o.call(1.3, -1.5) + [1], o.call(-1.3, -1.5) + [1], o.call(-1.0, 0.10), o.call(-0.5, -0.42 * open), o.call(0.05, -0.66 * open), o.call(0.62, -0.42 * open), o.call(1.1, 0.3)], Color(0.45, 0.33, 0.42, 0.55))
+	disc(mid, rx * 0.88, r * 0.95, iris.lerp(Color("1c0c18"), 0.62), edge, iris.lerp(Color("ffe2a0"), 0.28))
+	disc(mid + Vector2(0, -r * 0.02), rx * 0.46, r * 0.52, Color("150b16"), edge)
+	lay(edge, [o.call(1.3, -1.5) + [1], o.call(-1.3, -1.5) + [1], o.call(-1.0, 0.10), o.call(-0.5, -0.22 * open), o.call(0.05, -0.44 * open), o.call(0.62, -0.24 * open), o.call(1.1, 0.4)], Color(0.22, 0.12, 0.18, 0.55))
 	disc(mid + Vector2(-rx * 0.36, -r * 0.42), rx * 0.24, r * 0.24, Color.WHITE, edge)
 	disc(mid + Vector2(rx * 0.42, r * 0.42), rx * 0.11, r * 0.11, Color(1, 1, 1, 0.9), edge)
 	var slight: bool = g["slight"]
@@ -498,7 +507,7 @@ func _eye(far: bool) -> void:
 	if slight:
 		stroke([o.call(1.0, -0.02), o.call(1.30, -0.42)], lid * 0.6, INK, 1.0, 0.0, 0.05, true)
 		stroke([o.call(0.80, -0.45 * open), o.call(1.08, -0.86 * open)], lid * 0.45, INK, 1.0, 0.0, 0.05, true)
-	stroke([o.call(1.0, 0.18), o.call(0.62, 0.72 * low), o.call(0.1, 0.93 * low), o.call(-0.5, 0.75 * low)], lid * 0.36, INK, 0.9, 0.0, 0.1)
+	stroke([o.call(1.0, 0.18), o.call(0.62, 0.72 * low), o.call(0.1, 0.93 * low), o.call(-0.5, 0.75 * low)], lid * 0.36, skin_deep.lerp(INK, 0.45), 0.9, 0.0, 0.1)
 	stroke([o.call(0.86, -1.02 * open - 0.05), o.call(0.1, -1.42 * open - 0.05), o.call(-0.62, -1.02 * open)], lid * 0.36, skin_deep, 0.1, 0.1, 0.5, true)
 	if _m("tears") > 0.0:
 		stroke([o.call(-0.5, 0.74 * low), o.call(0.0, 1.0 * low), o.call(0.5, 0.80 * low)], 4.0, Color(0.88, 0.95, 1.0, 0.85), 0.2, 0.2)
@@ -508,14 +517,14 @@ func _eye(far: bool) -> void:
 
 
 func _brows() -> void:
-	var c: Color = hair_deep.lerp(INK, 0.35)
+	var c: Color = hair_dark.lerp(hair_deep, 0.55).lerp(skin_deep, 0.18)
 	var thick: float = 1.0 + 0.42 * float(g["brow_thick"])
-	var y: float = 4.0 * float(g["brow"]) * (0.4 if not mood.is_empty() else 1.0)
-	var inner: float = y + _m("brow_in", float(g["rest_brow"]))
+	var y: float = -4.0 + 4.0 * float(g["brow"]) * (0.4 if not mood.is_empty() else 1.0)
+	var inner: float = y + _m("brow_in", float(g["rest_brow"]) * 0.5 - 2.0)
 	var outer: float = y * 0.4 + _m("brow_out")
 	var midway: float = (inner + outer) * 0.5 - 1.5
-	stroke([[-90, -27 + outer], [-66, -41 + outer * 0.7 + midway * 0.3], [-36, -37 + midway * 0.6 + inner * 0.3], [-8, -23 + inner]], 10.5 * thick, c, 0.08, 0.55, 0.62, true)
-	stroke([[101, -30 + outer], [86, -40 + outer * 0.7 + midway * 0.3], [64, -36 + midway * 0.6 + inner * 0.3], [43, -23 + inner]], 9.0 * thick, c, 0.08, 0.55, 0.62, true)
+	stroke([[-90, -26 + outer], [-68, -39 + outer * 0.7 + midway * 0.3], [-38, -38 + midway * 0.6 + inner * 0.3], [-10, -30 + inner]], 9.0 * thick, c, 0.08, 0.55, 0.62, true)
+	stroke([[100, -28 + outer], [86, -38 + outer * 0.7 + midway * 0.3], [65, -37 + midway * 0.6 + inner * 0.3], [44, -30 + inner]], 7.8 * thick, c, 0.08, 0.55, 0.62, true)
 
 
 ## What was always there, and what the Tower has done since.

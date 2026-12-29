@@ -187,7 +187,7 @@ static func _cut(s: FaceSketch, rng: DeterministicStream, ends: float, wide: flo
 	var way: float = 1.0 if part <= 0.0 else -1.0       # where the heavier half falls
 	var short: bool = ends < 24.0
 	var cap_low: float = 14.0 if not short else -16.0
-	s.shape([[-101, cap_low, 1], [-122, -44], [-118, -108], [-90, -164], [-40, -200], [10, -208], [62, -197], [100, -161], [118, -104], [115, -44], [99, cap_low - 4, 1], [95, -52], [part * 0.3 + 56, -118], [part, -172], [part * 0.3 - 48, -118], [-95, -52]],
+	s.shape([[-101, cap_low, 1], [-122, -44], [-118, -108], [-90, -164], [-40, -200], [10, -208], [62, -197], [100, -161], [118, -104], [115, -44], [99, cap_low - 4, 1], [95, -52], [part * 0.3 + 56, -104], [part, -134], [part * 0.3 - 48, -104], [-95, -52]],
 		s.fall(s.hair.lerp(s.hair_lit, 0.08), s.hair_dark, -60, -200, 110, -20), [], 2.6)
 	var kind: String = g["fringe"]
 	var base: float = -70.0 + 62.0 * float(g["fringe_long"])
@@ -224,5 +224,6 @@ static func _cut(s: FaceSketch, rng: DeterministicStream, ends: float, wide: flo
 		s.lock([[root.x, root.y], [x1, maxf(top(x1) + 14.0, root.y + tall * 0.18)], [x2, maxf(top(x2) + 26.0, root.y + tall * 0.52)], [x2 * 0.98 + wave, root.y + tall * 0.80], [x + wave * 0.6, y]], fat, 1.0 if t > part / 100.0 else -1.0)
 	for i: int in 4:                                      # stray hairs
 		var t: float = rng.range_f(-1, 1)
+		t = signf(t) * maxf(absf(t), 0.74)                 # never down the forehead, where one reads as a crack
 		var x: float = t * 108.0
 		s.lock([[root.x, root.y], [(root.x + x) * 0.5, maxf(top((root.x + x) * 0.5) + 8.0, -176.0)], [x, maxf(top(x) + 18.0, -92.0)], [x * 1.03, (base if absf(t) < 0.7 else ends) + rng.range_f(0, 26)]], 6.0, 1.0, 0.0, s.hair, s.hair_dark, 0.12, 0.6)
