@@ -95,6 +95,7 @@ func _show_title() -> void:
 	camera.goal_distance = 134.0
 	camera.snap()
 	var t: TitleScreen = TitleScreen.new()
+	t.town = citadel
 	screen = t
 	root_control.add_child(t)
 	t.started.connect(func() -> void:
