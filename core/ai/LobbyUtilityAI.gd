@@ -9,8 +9,19 @@ const ACTIONS: Array[String] = ["Train", "Craft", "Cook", "Eat", "Rest", "Heal",
 const LONG_WORK: Array[String] = ["Craft", "Cook", "Build", "Compose", "Dig", "Study"]
 const OVERTIME_END: float = 96.0
 
+## An order to everybody. Nobody leaves their post for good over it: it is forgotten at dawn.
+const WHOLE: Dictionary = {"train": "Train", "rest": "Rest"}
+const ORDER_PULL: float = 1.1
+
 ## Work that only exists at one post.
 const POST_WORK: Dictionary = {"workshop": "Build", "altar": "Compose", "dig": "Dig", "tactics": "Study", "arena": "Spar"}
+
+
+## Who takes an order to everybody. Not the hurt, and nobody drills who is starving, worn out, or done with the Master.
+static func obeys(h: HeroData, order: String) -> bool:
+	if not h.persistent_injuries.is_empty() or h.station == "infirmary":
+		return false
+	return order == "rest" or h.fatigue < 80.0 and h.hunger < 80.0 and h.loyalty >= 20.0
 
 
 static func scores(h: HeroData, ctx: Dictionary) -> Dictionary:
@@ -49,6 +60,8 @@ static func scores(h: HeroData, ctx: Dictionary) -> Dictionary:
 	if night:
 		for work: String in ["Train", "Craft", "Cook", "Build", "Compose", "Dig", "Study", "Spar"]:
 			s[work] *= 0.45 if not h.overtime else 0.85
+	if WHOLE.has(str(ctx.get("order", ""))) and obeys(h, ctx["order"]):
+		s[WHOLE[ctx["order"]]] += ORDER_PULL
 	if h.overtime and h.fatigue < OVERTIME_END:         # they stay until they cannot
 		for work: String in LONG_WORK:
 			if float(s[work]) > 0.4:

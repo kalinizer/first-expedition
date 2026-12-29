@@ -1,12 +1,14 @@
 class_name BuildOverlay extends SidePanel
-## Every building by terrace, the ruins underneath, and the weapon rack. A building is chosen on the
-## left; beside it is what it does, who works there and what the next level costs. The camera goes to it,
-## so the rest of the screen is the building itself.
+## Every building by terrace, the ruins underneath, and the weapon rack. One narrow drawer: the list, and then the one
+## that was chosen, with what it does, who works there and what the next level costs. The camera goes to it, so most of
+## the screen is the place itself.
 
 signal forge_requested
 signal room_requested(id: String)          # the building's own screen
 signal looked_at(id: String)               # the pad the camera should show
 
+const NARROW: float = 0.40
+const BROAD: float = 0.66                  # three ruins side by side, or a rack with its buttons
 const TERRACES: Array[String] = ["", "Lower Courtyard", "Middle Terrace", "High Keep"]
 const ORDER: Array[String] = ["plaza", "barracks", "yard", "memorial", "mess", "smithy", "workshop", "altar", "synthesis", "quarters", "arena", "tactics", "gifts", "promotion"]
 const SIGNS: Dictionary = {"plaza": "summon", "barracks": "bed", "yard": "yard", "memorial": "archive", "mess": "pot", "smithy": "anvil", "workshop": "flask",
@@ -15,7 +17,7 @@ const ROOMS: Dictionary = {"plaza": "Summon someone", "barracks": "Who sleeps wh
 	"altar": "Compose a stone", "synthesis": "Choose two people", "quarters": "Who sleeps where", "arena": "Hold a bout", "gifts": "Choose a gift", "promotion": "Choose someone"}
 
 var tab: String = "buildings"
-var picked: String = "yard"
+var picked: String = ""                    # "" while the list is open
 var _tabs: HBoxContainer
 var _content: HBoxContainer
 var _hiring: bool = false
@@ -25,7 +27,8 @@ var _left: ScrollContainer
 
 
 func _ready() -> void:
-	setup("Build", "build", 0.66)
+	setup("Build", "build", NARROW)
+	(title_row.get_child(1) as Control).visible = false       # the tabs say it, and the drawer has no room to say it twice
 	_tabs = UiKit.row([], 0)
 	title_row.add_child(_tabs)
 	title_row.move_child(_tabs, 2)
@@ -47,8 +50,18 @@ func _ready() -> void:
 
 func _refresh() -> void:
 	UiKit.clear(_tabs)
+	(title_row.get_child(0) as Control).visible = tab != "buildings" or picked == ""
+	if tab == "buildings" and picked != "":
+		_tabs.add_child(UiKit.sign_button("back", "All buildings", func() -> void:
+			picked = ""
+			_hiring = false
+			_said.visible = false
+			_refresh()))
+		var called: Label = UiKit.named(str(CitadelState.rows()[picked]["name"]), 24)
+		called.custom_minimum_size.x = panel.anchor_right * get_viewport_rect().size.x - 26.0 - UiKit.TOUCH * 2.0 - 40.0
+		_tabs.add_child(called)
 	for t: Array in [["buildings", "Buildings"], ["ruins", "Ruins"], ["rack", "Rack"]]:
-		if t[0] == "ruins" and not Onboarding.revealed(GameState.session, "dig"):
+		if tab == "buildings" and picked != "" or t[0] == "ruins" and not Onboarding.revealed(GameState.session, "dig"):
 			continue
 		_tabs.add_child(UiKit.tab(t[1], tab == t[0], func() -> void:
 			tab = t[0]
@@ -57,10 +70,12 @@ func _refresh() -> void:
 	if _left != null and is_instance_valid(_left):
 		_left_scroll = _left.scroll_vertical
 	UiKit.clear(_content)
+	panel.anchor_right = NARROW if tab == "buildings" else BROAD
 	match tab:
 		"buildings":
 			_buildings()
-			looked_at.emit(picked)
+			if picked != "":
+				looked_at.emit(picked)
 		"ruins":
 			_ruins()
 			looked_at.emit("dig")
@@ -73,6 +88,9 @@ func _refresh() -> void:
 
 func _buildings() -> void:
 	var s: GameSession = GameState.session
+	if picked != "":
+		_content.add_child(UiKit.grow(_detail(s, picked)))
+		return
 	var list: VBoxContainer = UiKit.col([], 0)
 	var terrace: int = 0
 	var later: int = 0
@@ -88,8 +106,7 @@ func _buildings() -> void:
 	if later > 0:
 		list.add_child(UiKit.para("There is room for %d more when the Tower has been climbed a little." % later, 13, UiKit.FAINT))
 	_left = UiKit.scroll(UiKit.pad(list, 0, 0, 8, 0))
-	_content.add_child(UiKit.grow(_left, 0.88))
-	_content.add_child(UiKit.grow(_detail(s, picked), 1.0))
+	_content.add_child(UiKit.grow(_left))
 	_restore.call_deferred(_left)
 
 
@@ -138,8 +155,7 @@ func _detail(s: GameSession, id: String) -> Control:
 	var up: bool = s.citadel.built(id)
 	var cost: int = s.build_cost(id)
 	var c: VBoxContainer = UiKit.col([], 10)
-	c.add_child(UiKit.col([UiKit.para(row["name"], 30, UiKit.TEXT), UiKit.row([_pips(s.citadel.level(id), int(row["max_level"])), UiKit.label("Level %d of %d" % [s.citadel.level(id), int(row["max_level"])] if up else "Not built", 15, UiKit.MARK if up else UiKit.FAINT, "strong")], 8)], 1))
-	(c.get_child(0).get_child(0) as Label).add_theme_font_override("font", UiKit.font("title"))
+	c.add_child(UiKit.col([UiKit.row([_pips(s.citadel.level(id), int(row["max_level"])), UiKit.label("Level %d of %d" % [s.citadel.level(id), int(row["max_level"])] if up else "Not built", 15, UiKit.MARK if up else UiKit.FAINT, "strong")], 8)], 1))
 	c.add_child(UiKit.para(row["text"], 15))
 	if id == "barracks":
 		c.add_child(UiKit.section("Beds taken", "%d of %d" % [s.heroes.size(), s.citadel.housing_cap()], UiKit.RED if s.overcrowded() else UiKit.SOFT))
@@ -242,7 +258,7 @@ func _posts(s: GameSession, id: String, count: int, narrow: bool = false) -> Con
 			var h: HeroData = here[i]
 			var tag: Label = UiKit.fit(h.given_name(), 13, UiKit.TEXT, "strong")
 			tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			var plate: HeroPlate = HeroPlate.make(h, Vector2(66, 82), tag)
+			var plate: HeroPlate = HeroPlate.make(h, Vector2(58, 76), tag)
 			tag.offset_left = 2
 			tag.offset_right = -2
 			tag.offset_bottom = -3
@@ -254,8 +270,8 @@ func _posts(s: GameSession, id: String, count: int, narrow: bool = false) -> Con
 		elif i == here.size():
 			var add: Button = UiKit.tile("plus", "Put someone here" if here.is_empty() else "Add", "on" if _hiring else "", func() -> void:
 				_hiring = not _hiring
-				_refresh(), 66 if not here.is_empty() else 124)
-			add.custom_minimum_size.y = 82 if not here.is_empty() else 54
+				_refresh(), 58 if not here.is_empty() else 124)
+			add.custom_minimum_size.y = 76 if not here.is_empty() else 54
 			line.add_child(add)
 	var out: VBoxContainer = UiKit.col([UiKit.section("Digging" if narrow else "At work", "%d of %d" % [here.size(), count]), line], 7)
 	if _hiring:

@@ -62,6 +62,9 @@
     "shield": "{who} covers {friend}!",
     "freeze": "{who} stops. {friend} fell here.",
     "go_back": "{who} goes back for {friend}",
+    "plan_close": "{who}: Close up! Nobody runs off!",
+    "plan_cover": "{who}: Get in front of them!",
+    "plan_finish": "{who}: Finish it!",
     "parry": "{who} stops it cold",
     "has": "{who} has {friend}'s {what}"
   },

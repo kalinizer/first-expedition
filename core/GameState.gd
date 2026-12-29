@@ -121,6 +121,14 @@ func assign_hero_to_station(id: String, station: String) -> Dictionary:
 	return _done(session.assign_hero_to_station(id, station))
 
 
+func order_everyone(what: String) -> Dictionary:
+	return _done(session.order_everyone(what))
+
+
+func fill_posts() -> Dictionary:
+	return _done(session.fill_posts())
+
+
 func upgrade_facility(station: String, plot: String = "") -> Dictionary:
 	return _done(session.upgrade_facility(station, plot))
 

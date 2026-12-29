@@ -258,7 +258,7 @@ func _open_build(focus: String = "", tab: String = "buildings") -> void:
 	if focus != "":
 		b.picked = focus
 	b.tab = tab
-	b.looked_at.connect(_look_beside.bind(0.32))
+	b.looked_at.connect(_look_beside.bind(0.55))
 	b.closed.connect(func() -> void:
 		camera.side_shift = 0.0
 		_wide_shot())

@@ -341,7 +341,7 @@ func _react(e: Dictionary) -> void:
 			_startle()
 			Sound.play("death")
 		"callout":
-			var tone: Color = {"shield": Color("5cb8ff"), "freeze": Color("a78bfa"), "go_back": Color("fbbf24"), "has": Color("fbbf24"), "parry": Color("5cb8ff")}[e["kind"]]
+			var tone: Color = {"shield": Color("5cb8ff"), "freeze": Color("a78bfa"), "go_back": Color("fbbf24"), "has": Color("fbbf24"), "parry": Color("5cb8ff")}.get(e["kind"], UiKit.MARK)
 			overlay.say(u.uid, str(e["text"]), tone)
 			if e["kind"] == "parry":
 				fx.play(Fx.ARC, at + to3(u.facing) * 0.6, Vector2.ONE * 3.0, tone, 0.45, 0.0, "face", screen_angle(u.facing))

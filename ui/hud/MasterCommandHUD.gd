@@ -22,6 +22,8 @@ var _tower_note: Label
 var _lines: Array[String] = []     # what the fairy still has to say, a sentence or two at a time
 var _archive: Button
 var _people: Button
+var _orders: Button
+var _orders_panel: OrdersPanel
 var _hurt: Control                  # how many are hurt, on the corner of People
 var _left_tiles: HBoxContainer
 var _build: Button
@@ -168,13 +170,35 @@ func _left_dock() -> void:
 	_hurt.anchor_right = 1.0
 	_hurt.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_people.add_child(_hurt)
-	_left_tiles = UiKit.row([_people, _archive], 8)
+	_orders = UiKit.tile("hand", "Orders", "", _toggle_orders, 62, true)
+	_left_tiles = UiKit.row([_people, _orders, _archive], 8)
 	_left_tiles.anchor_top = 1.0
 	_left_tiles.anchor_bottom = 1.0
 	_left_tiles.offset_left = 12
 	_left_tiles.offset_bottom = -12
 	_left_tiles.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	add_child(_left_tiles)
+
+
+func _toggle_orders() -> void:
+	if _orders_panel != null:
+		_orders_panel.queue_free()
+		_orders_panel = null
+		_show_goal()
+		return
+	_orders_panel = OrdersPanel.new()
+	_orders_panel.anchor_top = 1.0
+	_orders_panel.anchor_bottom = 1.0
+	_orders_panel.offset_left = 12
+	_orders_panel.offset_bottom = -84
+	_orders_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	add_child(_orders_panel)
+	_orders_panel.spoken.connect(func(text: String, tone: String) -> void: say(text, tone))
+	_orders_panel.finished.connect(func() -> void:
+		if _orders_panel != null:
+			_toggle_orders())
+	UiKit.slide_in(_orders_panel, Vector2(0, 14), 0.16)
+	_show_goal()
 
 
 func _caption(words: Control, wide: float, tall: float) -> Control:
@@ -227,6 +251,8 @@ func _thumb_cluster() -> void:
 ## While the dossier is open the bottom buttons step aside, so nothing is half covered.
 func step_aside(on: bool) -> void:
 	_aside = on
+	if on and _orders_panel != null:
+		_toggle_orders()
 	_cluster.visible = not on
 	_map.visible = not on
 	_roster.visible = not on and GameState.session != null and not GameState.session.heroes.is_empty()
@@ -268,6 +294,7 @@ func refresh() -> void:
 	_dawn.visible = started
 	_archive.visible = started
 	_people.visible = not s.heroes.is_empty()
+	_orders.visible = started and not s.heroes.is_empty()
 	_left_tiles.visible = not _aside
 	_roster.visible = not _aside and not s.heroes.is_empty()
 	_roster.refresh(s)
@@ -287,7 +314,7 @@ func refresh() -> void:
 
 
 func _show_goal() -> void:
-	_goal_card.visible = _goal.text != "" and not _aside
+	_goal_card.visible = _goal.text != "" and not _aside and _orders_panel == null
 	_goal_card.position.y = 98.0 if _fairy_card.visible else 58.0
 
 

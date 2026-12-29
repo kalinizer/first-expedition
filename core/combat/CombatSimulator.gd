@@ -137,6 +137,7 @@ var structures: Array[Dictionary] = []   # {id, kind, pos, hp, max_hp, radius}
 var ground_weapons: Array[Dictionary] = []   # {kind, look, pos}
 var boss_parts: Array[Dictionary] = []   # {id, name, hp, max_hp, broken, effect}
 var bought: Array[String] = []           # Combat Shop items already used in this raid
+var mind: Dictionary = {}                # the squad's plan and what its dead have taught it, see SquadMind
 var rush: float = 0.0                    # seconds left of a wedge's first charge
 var _friends: Dictionary = {}            # uid -> the units of whoever they are bonded to; worked out when first needed
 var _warned: Dictionary = {}             # what the fairy has already called out -> when
@@ -664,6 +665,7 @@ func tick() -> void:
 	_tick_ward(dt)
 	_tick_telegraphs(dt)
 	var calm: float = _leader_calm()
+	SquadMind.think(self)
 	for u: CombatUnit in units.duplicate():
 		if not u.active():
 			u.state_time += dt
@@ -939,6 +941,8 @@ func _look_out() -> void:
 		_warn("dead")
 	if bp.time_limit_sec - time < 30.0:
 		_warn("late")
+	if float(mind.get("edge", 9.0)) < 0.25 and time - float(mind.get("since", 0.0)) > 3.0 and ctl.ce >= InterferenceController.EVAC_COST and not ctl.evac_called:
+		_warn("losing")
 	if up.filter(func(u: CombatUnit) -> bool: return u.panic > 0.0).size() >= 2 and ctl.ce >= InterferenceController.FLARE_COST and ctl.flare_cd <= 0.0:
 		_warn("panic")
 	for u: CombatUnit in up:
@@ -1007,7 +1011,7 @@ func _think_hero(u: CombatUnit, dt: float) -> void:
 			return
 		_advance(u, dt)
 		return
-	if u.order_left <= 0.0 and _fall_back(u, foes, dt):
+	if u.order_left <= 0.0 and (_fall_back(u, foes, dt) or SquadMind.step_out(self, u, foes, dt)):
 		return
 	var t: CombatUnit = _choose_for_hero(u, foes)
 	u.target = t.uid
@@ -1461,10 +1465,11 @@ func _choose_for_hero(u: CombatUnit, foes: Array[CombatUnit]) -> CombatUnit:
 				s -= 2.0
 			elif victim.ratio() < SHIELD_PERIL and not _estranged(u, victim):
 				s -= PEEL_PULL
+		s -= SquadMind.pull(self, u, m, victim)
 		if m.uid == called:
 			s -= LEAD_PULL
 		if u.style == "melee" and not others.is_empty() and not u.hero.has_trait("Reckless"):
-			s += maxf(0.0, m.pos.distance_to(_nearest(m.pos, others).pos) - CHASE_REACH)
+			s += maxf(0.0, m.pos.distance_to(_nearest(m.pos, others).pos) - SquadMind.leash(self, CHASE_REACH))
 		match want:
 			"ranged":
 				s -= 5.0 if m.style != "melee" else 0.0
@@ -1539,7 +1544,7 @@ func _think_monster(u: CombatUnit, dt: float) -> void:
 				u.cooldown = 1.2
 				events.append({"t": "heal", "uid": a.uid, "from": u.uid})
 				return
-	if _routed(u, foes, dt):
+	if _routed(u, foes, dt) or WarBand.cowers(self, u, foes, dt):
 		return
 	var way: String = way_of(u)
 	var best: CombatUnit = null
@@ -1552,6 +1557,8 @@ func _think_monster(u: CombatUnit, dt: float) -> void:
 			s += 4.0
 		if u.style == "ranged":
 			s += h.armor * 0.5
+		if float(h.special_cd.get("covering", 0.0)) > 0.0 and h.target == u.uid and u.pos.distance_to(h.pos) < ACT_REACH:
+			s -= SquadMind.COVER_PULL    # he has put himself in the way
 		if way == "cull":
 			s -= (1.0 - h.ratio()) * CULL_PULL
 		if way == "stalk" and h.style != "melee":
@@ -2517,7 +2524,7 @@ func to_dict() -> Dictionary:
 		"next_wave": next_wave, "quiet": quiet, "reinforce_in": reinforce_in, "rush": rush, "outcome": outcome, "timeline": timeline.duplicate(true),
 		"grief": grief, "patrol": bp.patrol, "mission": bp.mission, "plan": plan.duplicate(true), "mock": mock, "mock_side": mock_side,
 		"structures": structures.duplicate(true), "ground_weapons": ground_weapons.duplicate(true), "boss_parts": boss_parts.duplicate(true),
-		"bought": bought.duplicate(),
+		"bought": bought.duplicate(), "mind": mind.duplicate(true),
 		"mock_heroes": units.filter(func(u: CombatUnit) -> bool: return mock and u.hero != null).map(func(u: CombatUnit) -> Dictionary: return u.hero.to_dict()),
 	}
 
@@ -2545,7 +2552,7 @@ static func from_dict(d: Dictionary, blueprint: FloorBlueprint, heroes: Dictiona
 	for k: String in ["time", "ticks", "next_uid", "next_wave", "quiet", "reinforce_in", "outcome", "grief"]:
 		s.set(k, d[k])
 	# Added after 0.1. An older save simply has none of them.
-	for k: String in ["plan", "mock", "mock_side", "rush"]:
+	for k: String in ["plan", "mock", "mock_side", "rush", "mind"]:
 		s.set(k, d.get(k, s.get(k)))
 	for k: String in ["structures", "ground_weapons", "boss_parts", "bought"]:
 		(s.get(k) as Array).assign((d.get(k, []) as Array).duplicate(true))

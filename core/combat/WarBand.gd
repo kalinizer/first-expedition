@@ -20,6 +20,9 @@ const BAND: int = 3                      # fewer than this were never a band
 const RUN_CHANCE: float = 0.5
 const LEAVE_TIME: float = 7.0
 const EDGE: float = 1.2
+const NERVE: float = 0.28                # under this share of health a raider thinks of himself first
+const NERVE_TIME: float = 2.4
+const COWERS: String = "Loses his nerve"
 
 
 ## Metres nearer (or further, below zero) h seems to u because of how the rest of the squad stands.
@@ -36,6 +39,34 @@ static func pull(sim: CombatSimulator, u: CombatUnit, h: CombatUnit, way: String
 		"skirmish":
 			return 0.0 if clear_shot(sim, u, h) else -COVERED
 	return 0.0
+
+
+## Badly hurt and with somebody better off beside him, he lets the other go first. Once, and not under a standard or beside
+## his chieftain: there he is more afraid of them.
+static func cowers(sim: CombatSimulator, u: CombatUnit, foes: Array[CombatUnit], dt: float) -> bool:
+	if u.boss or u.elite != "" or u.style != "melee" or not ["pack", "stalk"].has(CombatSimulator.way_of(u)):
+		return false
+	if float(u.special_cd.get("cower", 0.0)) <= 0.0:
+		if u.special_cd.has("cower") or u.ratio() >= NERVE or sim.rallied(u) > 0.0:
+			return false
+		var chief: CombatUnit = sim.the_boss()
+		if chief != null and chief.active() and chief.pos.distance_to(u.pos) < GUARD_REACH:
+			return false
+		u.special_cd["cower"] = NERVE_TIME
+	var other: CombatUnit = sim._nearest(u.pos, sim.living(1).filter(func(m: CombatUnit) -> bool:
+		return m != u and m.ratio() > 0.5 and m.pos.distance_to(u.pos) < SHELTER_REACH and sim.bp.room_of(m.pos.x) == sim.bp.room_of(u.pos.x)))
+	var near: CombatUnit = sim._nearest(u.pos, foes)
+	if other == null or near == null:
+		u.special_cd["cower"] = 0.0
+		return false
+	u.tag = COWERS
+	u.tag_left = 0.3
+	var goal: Vector2 = sim._behind(other, near.pos, 1.6)
+	if u.pos.distance_to(goal) > 0.4:
+		sim._walk(u, goal, dt, 1.1)
+	else:
+		u.set_state("idle")
+	return true
 
 
 ## How many of their own stand this near somebody.

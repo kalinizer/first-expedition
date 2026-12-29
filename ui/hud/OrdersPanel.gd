@@ -1,0 +1,56 @@
+class_name OrdersPanel extends PanelContainer
+## One word to everybody, and the chores the fairy offers to do. It stands over the buttons it came from and covers nothing else.
+
+signal spoken(text: String, tone: String)
+signal finished
+
+const ORDERS: Array[Array] = [["train", "yard", "Train"], ["rest", "bed", "Rest"], ["eat", "pot", "Eat"], ["work", "wrench", "Own work"]]
+const WIDE: float = 300.0
+
+
+func _ready() -> void:
+	var s: StyleBoxFlat = UiKit.box(Color(UiKit.SLATE, 0.97), UiKit.LINE, 0, 12.0, 1)
+	add_theme_stylebox_override("panel", s)
+	custom_minimum_size.x = WIDE
+	refresh()
+
+
+func refresh() -> void:
+	UiKit.clear(self)
+	var s: GameSession = GameState.session
+	var now: String = s.everyone
+	var line: HBoxContainer = UiKit.row([], 6)
+	for o: Array in ORDERS:
+		line.add_child(UiKit.grow(UiKit.tile(o[1], o[2], "on" if now == o[0] else "", func() -> void: _say(o[0]), 48)))
+	var c: VBoxContainer = UiKit.col([UiKit.section("Everyone", "until dawn" if now != "" else ""), line], 8)
+	var plan: Array[Dictionary] = s.post_plan()
+	if not plan.is_empty():
+		var words: PackedStringArray = []
+		for row: Dictionary in plan.slice(0, 3):
+			words.append("%s, %s" % [row["name"], str(CitadelState.rows()[row["station"]]["name"]).to_lower()])
+		if plan.size() > 3:
+			words.append("%d more" % (plan.size() - 3))
+		c.add_child(UiKit.section("%s could fill the empty posts" % Tables.word("fairy")))
+		c.add_child(UiKit.para("%s." % "; ".join(words), 15, UiKit.SOFT))
+		c.add_child(UiKit.button("Do that", "", func() -> void:
+			var r: Dictionary = GameState.fill_posts()
+			_tell(r, "%d %s to work." % [int(r.get("went", 0)), "person went" if int(r.get("went", 0)) == 1 else "people went"]), "hand"))
+	add_child(c)
+
+
+func _say(what: String) -> void:
+	var r: Dictionary = GameState.order_everyone(what)
+	var went: int = int(r.get("went", 0))
+	var left: int = int(r.get("of", 0)) - went
+	var words: String = {"train": "%d will drill until dawn.", "rest": "%d will rest until dawn.", "eat": "%d sat down to eat.", "work": "%d back to their own work."}[what] % went
+	if left > 0:
+		words += {"train": " %d cannot: hurt, starving, worn out, or not listening.", "rest": " %d stay on the cots.", "eat": " %d got nothing. The larder is empty.", "work": " %d are hurt."}[what] % left
+	_tell(r, words)
+
+
+func _tell(r: Dictionary, words: String) -> void:
+	spoken.emit(words if r["ok"] else str(r["reason"]) + ".", "plain" if r["ok"] else "bad")
+	if r["ok"]:
+		finished.emit()
+	else:
+		refresh()

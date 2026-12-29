@@ -22,6 +22,16 @@ func record_death(h: HeroData, world: String, day: int, cause: String, floor_num
 	fallen.append(row)
 
 
+## What killed ours, and how often. The ones who came home can only say what did not: this is counted from the ones who did not.
+func lessons() -> Dictionary:
+	var out: Dictionary = {}
+	for row: Dictionary in fallen:
+		var by: String = str(row.get("killer", ""))
+		if by != "":
+			out[by] = int(out.get(by, 0)) + 1
+	return out
+
+
 func recover(h: HeroData, world: String) -> Dictionary:
 	var w: Dictionary = h.weapon.duplicate()
 	w["owner"] = h.hero_name

@@ -5,6 +5,9 @@ class_name GameSession extends RefCounted
 ## Commands return {ok: bool, reason: String, ...}. reason is ready to show to the player.
 
 const RAID_HOURS: int = 3
+const HUNGRY: float = 30.0
+const POST_ACTIVITY: Dictionary = {"barracks": "Rest", "yard": "Train", "smithy": "Craft", "mess": "Cook", "infirmary": "Heal",
+	"workshop": "Build", "altar": "Compose", "dig": "Dig", "tactics": "Study", "arena": "Spar"}
 const DIG_SLOTS: int = 3
 const OK: Dictionary = {"ok": true, "reason": ""}
 const LOG_LIMIT: int = 80
@@ -44,6 +47,7 @@ var last_dispatch: int = -1               # in-world hour of the last Trainee Di
 var sent_away: Array[Dictionary] = []     # {id, name, rival, doctrine, day, friend, wrote}: people who left for another lobby
 var haunted: Dictionary = {}              # hero id -> {name, nights}: who a fractured mind still talks to
 var last_rank: int = 0                    # my place on the board at the last dawn, 0 before the first
+var everyone: String = ""                # an order to the whole settlement, until dawn: "train", "rest" or ""
 var patrol_day: int = 0                   # the day patrols_today counts for
 var patrols_today: int = 0                # patrols that brought something home on that day
 
@@ -242,9 +246,85 @@ func assign_hero_to_station(id: String, station: String) -> Dictionary:
 	if there >= int(places[station]):
 		return no("No room left there")
 	h.station = station
-	h.activity = {"barracks": "Rest", "yard": "Train", "smithy": "Craft", "mess": "Cook", "infirmary": "Heal",
-		"workshop": "Build", "altar": "Compose", "dig": "Dig", "tactics": "Study", "arena": "Spar"}[station]
+	h.activity = POST_ACTIVITY[station]
 	return OK
+
+
+# ------------------------------------------------------------------ everybody at once
+
+## "train" or "rest" until dawn, "work" for their own posts again. Says how many went.
+func order_everyone(what: String) -> Dictionary:
+	if busy() != "":
+		return no(busy())
+	if what == "eat":
+		return _call_to_table()
+	if what != "work" and not LobbyUtilityAI.WHOLE.has(what):
+		return no("Nobody knows how to do that")
+	everyone = "" if what == "work" else what
+	var went: int = 0
+	for h: HeroData in heroes:
+		if raid != null and raid_squad.has(h.hero_id):
+			continue
+		if what == "work":
+			if h.persistent_injuries.is_empty():
+				h.activity = POST_ACTIVITY.get(h.station, "Rest")
+				went += 1
+		elif LobbyUtilityAI.obeys(h, what):
+			h.activity = LobbyUtilityAI.WHOLE[what]
+			went += 1
+	return {"ok": true, "reason": "", "went": went, "of": heroes.size()}
+
+
+## A meal now, for whoever is hungry. Half a ration each, the same plate as at any other hour.
+func _call_to_table() -> Dictionary:
+	var hungry: Array[HeroData] = heroes.filter(func(h: HeroData) -> bool: return h.hunger >= HUNGRY)
+	if hungry.is_empty():
+		return no("Nobody is hungry")
+	hungry.sort_custom(func(a: HeroData, b: HeroData) -> bool: return a.hunger > b.hunger)
+	var went: int = 0
+	for h: HeroData in hungry:
+		if citadel.rations < 0.5:
+			break
+		h.activity = "Eat"
+		_eat(h)
+		went += 1
+	if went == 0:
+		return no("There is nothing to eat")
+	return {"ok": true, "reason": "", "went": went, "of": hungry.size()}
+
+
+## What the fairy would do about the empty posts: [{id, name, station}]. Only people with nothing to do, each where they are
+## best, the kitchen first. Nothing happens until fill_posts().
+func post_plan() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var idle: Array[HeroData] = heroes.filter(func(h: HeroData) -> bool:
+		return h.station == "barracks" and h.persistent_injuries.is_empty() and h.fatigue < 80.0 and not (raid != null and raid_squad.has(h.hero_id)))
+	for post: String in ["mess", "smithy", "workshop", "yard", "tactics"]:
+		if not citadel.built(post):
+			continue
+		var free: int = citadel.slots(post) - heroes.filter(func(h: HeroData) -> bool: return h.station == post).size()
+		var trade: String = {"mess": "cooking", "smithy": "blacksmithing", "workshop": "carpentry"}.get(post, "")
+		idle.sort_custom(func(a: HeroData, b: HeroData) -> bool:
+			var x: float = float(a.artisan_aptitudes.get(trade, -a.level))
+			var y: float = float(b.artisan_aptitudes.get(trade, -b.level))
+			return x > y if x != y else a.hero_id < b.hero_id)
+		if post != "yard":
+			free = mini(free, 1)             # one pair of hands each, the rest learn to stay alive
+		for h: HeroData in idle.duplicate():
+			if free > 0 and _post_problem(h, post) == "":
+				out.append({"id": h.hero_id, "name": h.given_name(), "station": post})
+				idle.erase(h)
+				free -= 1
+	return out
+
+
+func fill_posts() -> Dictionary:
+	if busy() != "":
+		return no(busy())
+	var went: int = 0
+	for row: Dictionary in post_plan():
+		went += int(assign_hero_to_station(row["id"], row["station"])["ok"])
+	return {"ok": true, "reason": "", "went": went, "of": went} if went > 0 else no("Every post that needs somebody has somebody")
 
 
 # ------------------------------------------------------------------ building, forging, mending
@@ -1427,6 +1507,7 @@ func _set_up_raid(floor_num: int, people: Array[HeroData], leader_id: String, st
 	raid.ctl.tactics_level = citadel.level("tactics")
 	raid.setup(TowerGenerator.blueprint(root, floor_num, difficulty, floor_num <= floors_cleared, mission), people, leader_id, bonds,
 		difficulty, _next_stream(stream), memorial.grief_factor(), plan, side, _sways(floor_num, people, leader_id))
+	raid.mind["lessons"] = memorial.lessons()
 
 
 ## A practice fight on copies of real people. Nobody dies of it. side is who the Master commands.
@@ -2213,13 +2294,14 @@ func advance_hour() -> void:
 			"hour": clock.hour_of_day(), "panic": citadel.lobby_panic, "rations": citadel.rations, "overcrowded": overcrowded(),
 			"has_friend": not bonds.bonded_partners(h.hero_id).is_empty(),
 			"has_feud": not bonds.feuds_of(h.hero_id).is_empty() and int(h.feats.get("squared_day", 0)) != clock.day(),
-			"grieving": int(mourning.get(h.hero_id, 0)) > 0,
+			"grieving": int(mourning.get(h.hero_id, 0)) > 0, "order": everyone,
 		}
 		h.activity = LobbyUtilityAI.choose(h, ctx, rng)
 		_do_hour(h, veteran, rested, rng)
 	_side_by_side()
 	_company()
 	if clock.hour_of_day() == DilationClock.DAWN_HOUR:
+		everyone = ""
 		_dawn(rng)
 	HomeDimension.hour(self)
 	note_openings()
@@ -2295,6 +2377,14 @@ func set_overtime(id: String, on: bool) -> Dictionary:
 	return OK
 
 
+func _eat(h: HeroData) -> void:
+	citadel.rations = maxf(0.0, citadel.rations - 0.5)
+	h.hunger = maxf(0.0, h.hunger - 60.0)
+	h.fed = CitadelState.plate_for(citadel.fare, h.terrace)
+	h.add_stress(-1.0 - 2.0 * (h.fed - 0.3))
+	h.add_loyalty(0.6 * (h.fed - 0.3))
+
+
 ## Under rested is whether anyone lives in the keep: those below work harder for it, or resent it.
 func _do_hour(h: HeroData, veteran: bool, rested: bool, rng: DeterministicStream) -> void:
 	var room: Dictionary = CitadelState.terrace_row(h.terrace)
@@ -2356,11 +2446,7 @@ func _do_hour(h: HeroData, veteran: bool, rested: bool, rng: DeterministicStream
 				citadel.gold -= cost
 				citadel.stock_larder(made, float(h.artisan_aptitudes["cooking"]) / 100.0)
 		"Eat":
-			citadel.rations = maxf(0.0, citadel.rations - 0.5)
-			h.hunger = maxf(0.0, h.hunger - 60.0)
-			h.fed = CitadelState.plate_for(citadel.fare, h.terrace)
-			h.add_stress(-1.0 - 2.0 * (h.fed - 0.3))
-			h.add_loyalty(0.6 * (h.fed - 0.3))
+			_eat(h)
 		"Rest":
 			rest *= 1.0 + 0.35 * (h.fed - 0.3)         # a good supper is half the night's sleep
 			h.fatigue = maxf(0.0, h.fatigue - 12.0 * rest)
@@ -2606,7 +2692,7 @@ func to_dict() -> Dictionary:
 		"trial": trial.duplicate(true), "ruins": ruins.duplicate(true), "mock": mock.duplicate(true), "last_mock_day": last_mock_day,
 		"told": told.duplicate(true),
 		"support": support.duplicate(), "codex": codex.duplicate(true), "last_dispatch": last_dispatch, "sent_away": sent_away.duplicate(true), "last_rank": last_rank,
-		"patrol_day": patrol_day, "patrols_today": patrols_today,
+		"everyone": everyone, "patrol_day": patrol_day, "patrols_today": patrols_today,
 		"haunted": haunted.duplicate(true), "stories": stories.duplicate(true),
 	}
 
@@ -2628,6 +2714,7 @@ static func from_dict(d: Dictionary) -> GameSession:
 	s.last_rank = d.get("last_rank", 0)
 	s.stories.assign((d.get("stories", []) as Array).duplicate(true))
 	s.patrol_day = d.get("patrol_day", 0)
+	s.everyone = str(d.get("everyone", ""))
 	s.patrols_today = d.get("patrols_today", 0)
 	s.sent_away.assign((d.get("sent_away", []) as Array).duplicate(true))
 	s.memorial.extra_slots = 5 * (s.citadel.level("memorial") - 1)
