@@ -406,6 +406,69 @@ static func _apart(q: PackedVector2Array, p: Vector2) -> float:
 	return best
 
 
+# ------------------------------------------------------------------ the open plots
+
+## The buildings that have no ground of their own and stand on an open plot.
+static func buildings() -> Array:
+	return (table()["plot_needs"] as Dictionary).keys().filter(func(id: String) -> bool: return not id.begins_with("_"))
+
+
+## May this building stand on this plot? It has to have the room, and some belong no lower than a certain ward.
+static func fits(out: Dictionary, building: String, plot: String) -> bool:
+	if not buildings().has(building):
+		return false
+	var need: Array = table()["plot_needs"][building]
+	if not (out["plots"] as Dictionary).has(plot):
+		return false
+	var it: Dictionary = out["plots"][plot]
+	return int(it["ward"]) + 1 >= int(need[2]) and it["size"].x >= float(need[0]) and it["size"].y >= float(need[1])
+
+
+## A plot for each of these, for whoever does not choose: the one that needs the most room first, on the smallest that will do.
+static func share_out(out: Dictionary, buildings: Array, taken: Dictionary = {}) -> Dictionary:
+	var spots: Dictionary = taken.duplicate()
+	var needs: Dictionary = table()["plot_needs"]
+	var order: Array = buildings.filter(func(id: String) -> bool: return buildings().has(id) and not spots.has(id))
+	order.sort_custom(func(a: String, b: String) -> bool:
+		var x: float = float(needs[a][0]) * float(needs[a][1]) + 1000.0 * float(needs[a][2])
+		var y: float = float(needs[b][0]) * float(needs[b][1]) + 1000.0 * float(needs[b][2])
+		return x > y or (x == y and a < b))
+	for id: String in order:
+		var best: String = ""
+		for plot: String in out["plots"]:
+			if fits(out, id, plot) and not spots.values().has(plot) and (best == "" or out["plots"][plot]["size"].x < out["plots"][best]["size"].x):
+				best = plot
+		if best != "":
+			spots[id] = best
+	return spots
+
+
+## "stairs" for the plot of its ward that lies nearest a way in or out, "far" for the one farthest from all of them, else "".
+static func side(out: Dictionary, plot: String) -> String:
+	if not (out["plots"] as Dictionary).has(plot):
+		return ""
+	var ward: int = out["plots"][plot]["ward"]
+	var near: String = ""
+	var far: String = ""
+	var least: float = INF
+	var most: float = -1.0
+	for id: String in out["plots"]:
+		if int(out["plots"][id]["ward"]) != ward:
+			continue
+		var d: float = INF
+		for l: Dictionary in out["links"]:
+			for e: int in 2:
+				if int(l["wards"][e]) == ward:
+					d = minf(d, (l[["from", "to"][e]] as Vector2).distance_to(out["plots"][id]["at"]))
+		if d < least:
+			least = d
+			near = id
+		if d > most:
+			most = d
+			far = id
+	return "stairs" if plot == near else "far" if plot == far else ""
+
+
 # ------------------------------------------------------------------ is it any good
 
 ## Everything wrong with a plan, in words. Empty is good.

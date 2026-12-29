@@ -86,6 +86,11 @@ static func ground() -> Dictionary:
 	return Tables.table("facilities")["plots"]
 
 
+## The plan this settlement was made with, or {} for the ones that were laid out by hand and by version 1.
+func plan() -> Dictionary:
+	return HomeDimension.row(dimension)["plan"] if HomeDimension.planned(dimension) else {}
+
+
 ## The building that shares ground with this one, or "".
 static func partner(station: String) -> String:
 	for pair: Array in ground()["pairs"]:
@@ -112,13 +117,20 @@ static func side_of_spot(spot: String) -> String:
 	return ""
 
 
+## The same for any settlement: a plan knows its own stairs.
+func side_at(spot: String) -> String:
+	return HomePlan.side(plan(), spot) if HomeDimension.planned(dimension) else side_of_spot(spot)
+
+
 ## The side that counts for a building. Only ground the Master chose does anything, so older accounts are as they were.
 func side_of(station: String) -> String:
-	return side_of_spot(plots[station]) if plots.has(station) else ""
+	return side_at(plots[station]) if plots.has(station) else ""
 
 
 ## Ground still open to a building that is not up yet: two choices, or one once its neighbour has taken the other.
 func spots_for(station: String) -> Array[String]:
+	if HomeDimension.planned(dimension):
+		return _plots_for(station)
 	var out: Array[String] = []
 	var other: String = partner(station)
 	if other == "" or built(station):
@@ -127,6 +139,27 @@ func spots_for(station: String) -> Array[String]:
 		if not ((built(other) or plots.has(other)) and spot_of(other) == spot):
 			out.append(spot)
 	out.sort_custom(func(a: String, _b: String) -> bool: return side_of_spot(a) == "stairs")
+	return out
+
+
+## Open plots it may go up on, those by the stairs first. One that would leave a later building without any ground is not offered.
+func _plots_for(station: String) -> Array[String]:
+	var out: Array[String] = []
+	var p: Dictionary = plan()
+	if built(station) or plots.has(station):
+		return out
+	for plot: String in p["plots"]:
+		if plots.values().has(plot) or not HomePlan.fits(p, station, plot):
+			continue
+		var then: Dictionary = plots.duplicate()
+		then[station] = plot
+		if HomePlan.share_out(p, HomePlan.buildings(), then).size() == HomePlan.buildings().size():
+			out.append(plot)
+	var rank: Dictionary = {"stairs": 0, "far": 1, "": 2}
+	out.sort_custom(func(a: String, b: String) -> bool:
+		var x: int = rank[side_at(a)]
+		var y: int = rank[side_at(b)]
+		return x < y or (x == y and a < b))
 	return out
 
 

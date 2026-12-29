@@ -181,12 +181,32 @@ func _detail(s: GameSession, id: String) -> Control:
 		act.add_child(UiKit.row([UiKit.label("Work speed", 15, UiKit.FAINT), UiKit.label("%d%%" % now, 17, UiKit.TEXT, "mono"), UiKit.glyph("next", 14, UiKit.MARK), UiKit.label("%d%%" % (now + 25), 17, UiKit.MARK, "mono")], 7))
 	var line: HBoxContainer = UiKit.row([], 8)
 	var choose: Array[String] = s.citadel.spots_for(id)
-	var side: String = s.citadel.side_of(id) if up else CitadelState.side_of_spot(s.ground_for(id))
+	var side: String = s.citadel.side_of(id) if up else ("" if HomeDimension.planned(s.citadel.dimension) else CitadelState.side_of_spot(s.ground_for(id)))
 	if side != "":
 		c.add_child(UiKit.para(_ground_words(id, side), 15, UiKit.GOLD))
 	var lock: String = s.build_lock(id)
 	if lock != "":
 		c.add_child(UiKit.para(lock, 15, UiKit.GOLD))
+	elif not choose.is_empty() and HomeDimension.planned(s.citadel.dimension):
+		c.add_child(UiKit.para("Choose its ground. It stays there.", 15, UiKit.SOFT))
+		var grid: GridContainer = GridContainer.new()
+		grid.columns = 2
+		grid.add_theme_constant_override("h_separation", 8)
+		grid.add_theme_constant_override("v_separation", 10)
+		for spot: String in choose:
+			var there: String = s.citadel.side_at(spot)
+			var price: int = s.build_cost(id, spot)
+			var ward: String = "High Keep" if int(s.citadel.plan()["plots"][spot]["ward"]) == 2 else "Middle Terrace"
+			var at: Button = UiKit.button(ward, "main" if spot == choose[0] else "", func() -> void:
+				_say(GameState.upgrade_facility(id, spot))
+				_refresh())
+			at.disabled = s.citadel.gold < price
+			at.custom_minimum_size.y = 48
+			grid.add_child(UiKit.grow(UiKit.col([at, UiKit.cost("gold", UiKit.commas(price), s.citadel.gold >= price),
+				UiKit.para("Near the stairs: " + _ground_short(id, there).to_lower() if there == "stairs" else "Quiet edge: " + _ground_short(id, there).to_lower() if there == "far" else "Open ground", 13, UiKit.GOLD if there != "" else UiKit.FAINT)], 3)))
+		c.add_child(grid)
+		if s.old_plans().has(id):
+			c.add_child(UiKit.para("The old plans for this were in the rubble. It costs 30% less.", 15, UiKit.GOLD))
 	elif choose.size() == 2 and s.ground_for(id) == "":
 		act.add_child(UiKit.para("Choose its ground. It stays there, and the %s gets the other." % CitadelState.rows()[CitadelState.partner(id)]["name"], 13, UiKit.SOFT))
 		for spot: String in choose:

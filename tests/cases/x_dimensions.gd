@@ -81,7 +81,7 @@ func _ground() -> void:
 	for id: String in HomeDimension.ids() + ["own"]:
 		for seed_value: int in [1, 4812, 77, 90210] if id != "own" else [1, 2, 3, 4812, 77, 90210]:
 			if id.begins_with("own"):
-				id = HomeDimension.roll(seed_value)
+				id = "own:1:%d" % seed_value           # plans of their own (version 2) have x_base_plan
 			ThreeTerraceCitadel.apply_layout(id, seed_value)
 			var bad: Array[String] = []
 			for i: int in 3:
@@ -116,7 +116,7 @@ func _made() -> void:
 	var plans: Dictionary = {}
 	var plain: int = 0
 	for i: int in 1200:
-		var row: Dictionary = HomeMaker.row(i * 7919 - 9000)
+		var row: Dictionary = HomeMaker.row(i * 7919 - 9000, 1)
 		looks[var_to_str([row["rings"], row["places"], row["look"]]).hash()] = true
 		names[row["name"]] = true
 		plans[var_to_str([row["rings"], row["places"]]).hash()] = true
@@ -129,14 +129,14 @@ func _made() -> void:
 	check(names.size() > 1120, "and hardly two with the same name", str(names.size()))
 	same(axes.size(), 6 + 6 + 5 + 7 + 12 + 12 + 8 + 7 + 5 + 8, "every part there is turns up somewhere")
 	HomeMaker._made.clear()
-	var again: String = var_to_str(HomeMaker.row(4812))
+	var again: String = var_to_str(HomeMaker.row(4812, 1))
 	HomeMaker._made.clear()
-	same(var_to_str(HomeMaker.row(4812)), again, "the same seed makes the same ground again")
+	same(var_to_str(HomeMaker.row(4812, 1)), again, "the same seed makes the same ground again")
 	var bad: Array[String] = []
 	var small: Array[String] = []
 	for i: int in 250:
 		var root: int = i * 104729 + 13
-		ThreeTerraceCitadel.apply_layout(HomeDimension.roll(root), root)
+		ThreeTerraceCitadel.apply_layout("own:1:%d" % root, root)
 		var wrong: String = _wrong()
 		if wrong != "":
 			bad.append("%d %s" % [root, wrong])

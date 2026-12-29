@@ -503,6 +503,10 @@ func old_plans() -> Array[String]:
 
 ## The ground a new building would go on: the one asked for, or, once the neighbour has chosen, the one left over.
 func ground_for(station: String, plot: String = "") -> String:
+	if HomeDimension.planned(citadel.dimension):
+		if plot != "" or citadel.built(station) or not HomePlan.buildings().has(station):
+			return plot
+		return HomePlan.share_out(citadel.plan(), HomePlan.buildings(), citadel.plots).get(station, "")
 	if plot == "" and not citadel.built(station) and citadel.plots.has(CitadelState.partner(station)):
 		return citadel.spots_for(station)[0]
 	return plot
@@ -515,7 +519,7 @@ func build_cost(station: String, plot: String = "") -> int:
 	var hands: HeroData = carpenter()
 	if cost > 0 and old_plans().has(station):
 		cost = roundi(cost * 0.07) * 10
-	if cost > 0 and (CitadelState.side_of_spot(plot) if plot != "" else citadel.side_of(station)) == "stairs":
+	if cost > 0 and (citadel.side_at(plot) if plot != "" else citadel.side_of(station)) == "stairs":
 		cost = roundi(cost * (1.0 - float(CitadelState.ground()["stairs_discount"])) / 10.0) * 10      # the stone does not have to be carried far
 	if cost > 0:
 		cost = roundi(cost * HomeDimension.times(self, "build") / 10.0) * 10
