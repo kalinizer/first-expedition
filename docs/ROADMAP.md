@@ -263,3 +263,8 @@ Measured with `tests/Climb.gd`: whole accounts from Floor 1, played by a bot tha
 
 **Needs the owner**
 - Distance from the novel: what the client is, what the fairy wants, the recruit who has done this before, the name of promotion. The names are the owner's to choose, and it has to happen before a public release.
+
+### Build 15, 30 December 2026: for the owner to play
+- Mac only, not published. The code of the last entry with a new number.
+- Checked: signature, a first start from a freshly unpacked zip, a new account through its first expedition at 1280x720, and an older save of 29 December opened at Day 15.
+- Not played by hand.
