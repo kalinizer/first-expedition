@@ -165,10 +165,11 @@ func _kit(c: VBoxContainer, h: HeroData) -> void:
 	if not act.is_empty():
 		c.add_child(_fact("flare", "%s. %s A flare makes them do it at once." % [act["name"], act["text"]], UiKit.TEXT))
 	c.add_child(_road(h))
+	_learning(c, GameState.session, h)
 	c.add_child(UiKit.section("Skills"))
 	c.add_child(_skills(h))
 	for id: String in h.fused_skills:
-		c.add_child(_fact("star", "%s. %s" % [SkillFusionGraph.skill_name(id), SkillFusionGraph.fusion_row(id)["text"]], UiKit.GOLD))
+		c.add_child(_fact("star", "%s. %s" % [SkillFusionGraph.skill_name(id), SkillFusionGraph.fusion_row(id)["text"]] + (" " + str(Masters.table()["page"]["handed"]).format({"m": h.handed[id]["from"]}) if h.handed.has(id) else ""), UiKit.GOLD))
 	c.add_child(UiKit.section("Engraving"))
 	c.add_child(engraving(h))
 
@@ -326,10 +327,12 @@ func _road(h: HeroData) -> Control:
 		var next: Array[String] = []
 		for t: String in [r["first"], r["second"]]:
 			if not h.fused_skills.has(t):
-				next.append(SkillFusionGraph.skill_name(t))
+				next.append(t)
 		var said: String = "%s %s" % [r["text"], r["gives"]]
 		if here and not next.is_empty():
-			said += " Next: %s." % next[0]
+			said += " Next: %s." % SkillFusionGraph.skill_name(next[0])
+			if h.unshown.has(next[0]):
+				said += " " + str(Masters.table()["page"]["gone"])
 		elif not here and told and on.is_empty() and Roads.leaning(h) == r["id"]:
 			said += " They lean this way."
 		var words: VBoxContainer = UiKit.col([UiKit.label(r["name"], 17, UiKit.GOLD if here else UiKit.TEXT, "strong"), UiKit.para(said, 15, UiKit.SOFT)], -2)
@@ -342,6 +345,26 @@ func _road(h: HeroData) -> Control:
 					EventBus.lobby_note.emit(done["reason"], "bad")
 				refresh())], 10))
 	return out
+
+
+## Whom they learn from or teach, and one tap to ask for a teacher when somebody here could show them something.
+func _learning(c: VBoxContainer, s: GameSession, h: HeroData) -> void:
+	var lines: Array[String] = Masters.lines(s, h)
+	var o: Dictionary = Masters.offer(s, h)
+	var said_no: String = Masters.refused(s, h) if h.lessons.is_empty() else ""
+	if lines.is_empty() and o.is_empty() and said_no == "":
+		return
+	c.add_child(UiKit.section("Lessons"))
+	for line: String in lines:
+		c.add_child(_fact("person", line, UiKit.SOFT))
+	if said_no != "":
+		c.add_child(_fact("cross", said_no, UiKit.FAINT))
+	if not o.is_empty():
+		c.add_child(UiKit.button("Ask %s to teach them %s" % [o["name"], o["words"]], "", func() -> void:
+			var done: Dictionary = GameState.ask_to_teach(h.hero_id)
+			if not done["ok"]:
+				EventBus.lobby_note.emit(done["reason"], "bad")
+			refresh()))
 
 
 func _skills(h: HeroData) -> Control:

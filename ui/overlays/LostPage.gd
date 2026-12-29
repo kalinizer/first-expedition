@@ -144,6 +144,8 @@ func _person(f: Dictionary, asked: bool, at: int, offer: bool) -> Control:
 		said.add_theme_font_size_override("font_size", 20)
 		said.add_theme_constant_override("line_spacing", -9)      # Grenze leaves a lot of air above its letters
 		words.add_child(said)
+	for left: String in Masters.legacy(GameState.session, f):
+		words.add_child(_line(left, RUST))
 	if stay > 0:
 		words.add_child(_line(_times(int(f.get("expeditions", 0))) + ".", Color("6b5548")))
 	for one: Dictionary in (f.get("mourners", []) as Array).slice(0, 2):

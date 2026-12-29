@@ -55,6 +55,8 @@ static func try_fuse(h: HeroData) -> String:
 		if h.fused_skills.has(id) or f.has("road") and not Roads.open_to(h, f["road"]):
 			continue
 		var need: float = float(f["feat_count"]) * (1.0 - h.effect("fusion_ease"))
+		if h.unshown.has(id):                  # it died with somebody, and has to be found from nothing
+			need *= float(Tables.table("masters")["found_again"])
 		if int(h.feats.get(f["feat"], 0)) < need:
 			continue
 		var ready: bool = true
