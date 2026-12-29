@@ -4,6 +4,7 @@ class_name GameSession extends RefCounted
 ##
 ## Commands return {ok: bool, reason: String, ...}. reason is ready to show to the player.
 
+const FIRST_SQUAD: int = 5
 const RAID_HOURS: int = 3
 const HUNGRY: float = 30.0
 const POST_ACTIVITY: Dictionary = {"barracks": "Rest", "yard": "Train", "smithy": "Craft", "mess": "Cook", "infirmary": "Heal",
@@ -158,7 +159,9 @@ func summon(banner: String) -> Dictionary:
 	citadel.set(b["currency"], int(citadel.get(b["currency"])) - summon_cost(banner))
 	var index: int = int(cursors.get("HERO", 0)) + 1
 	cursors["HERO"] = index
-	var h: HeroData = MoebiusSummoner.summon(root, difficulty, banner, index, atlas, taken_names)
+	# A first squad always has somebody who looks after the others: if the first four do not, the fifth does
+	var alone: bool = index == FIRST_SQUAD and not heroes.any(func(o: HeroData) -> bool: return MoebiusSummoner.SUPPORT.has(o.weapon["kind"]))
+	var h: HeroData = MoebiusSummoner.summon(root, difficulty, banner, index, atlas, taken_names, alone)
 	_welcome(h)
 	return {"ok": true, "reason": "", "hero": h}
 
@@ -1627,7 +1630,7 @@ func _finish_mock() -> Dictionary:
 				trust = 6.0 if won else 3.0
 				h.add_loyalty(trust)
 		r["rows"].append({"id": h.hero_id, "name": h.given_name(), "xp": 0, "levels": 0, "kills": u.hero.kills - h.kills,
-			"stress_from": h.stress, "stress_to": h.stress, "injury": "", "damage": roundi(u.damage_dealt), "loyalty": trust, "fell": u.dead})
+			"stress_from": h.stress, "stress_to": h.stress, "injury": "", "damage": roundi(u.damage_dealt), "helped": roundi(u.helped), "loyalty": trust, "fell": u.dead})
 	raid = null
 	mock = {}
 	raid_squad.clear()
@@ -1832,7 +1835,7 @@ func finish_expedition() -> Dictionary:
 				h.remember({"kind": "wounded", "day": clock.day(), "floor": floor_num, "foe": u.worst_by, "boss": boss,
 					"foe_name": "the " + u.worst_name if boss else Tables.a_or_an(u.worst_name)})
 		rows.append({"id": h.hero_id, "name": h.given_name(), "xp": xp, "levels": ups, "kills": h.kills - int(raid_start[h.hero_id]["kills"]),
-			"stress_from": raid_start[h.hero_id]["stress"], "stress_to": h.stress, "injury": hurt, "damage": roundi(u.damage_dealt),
+			"stress_from": raid_start[h.hero_id]["stress"], "stress_to": h.stress, "injury": hurt, "damage": roundi(u.damage_dealt), "helped": roundi(u.helped),
 			"grade": h.wound_grade(hurt) if hurt != "" else 0, "worse": strain["worse"], "mark": strain["mark"]})
 	r["rows"] = rows
 	_portal_party(r, xp)

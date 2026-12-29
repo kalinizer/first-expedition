@@ -38,6 +38,9 @@ func _report() -> Dictionary:
 	var s: GameSession = raid(92)
 	for i: int in 2:
 		s.raid.units[i].hp = 0.01
+	for u: CombatUnit in s.raid.living(0).slice(2):      # and the rest come home, whoever they are
+		u.max_hp = 1.0e5
+		u.hp = u.max_hp
 	while s.raid.outcome == "":
 		s.raid.tick()
 	s.finish_expedition()

@@ -8,6 +8,7 @@ const NAMES: Dictionary = {
 	"bow": ["bow", "Yew Bow"], "staff": ["staff", "Ember Staff"], "dagger": ["knife", "Narrow Dagger"],
 	"hammer": ["hammer", "Iron Maul"], "twin": ["sabre", "Paired Sabres"], "crossbow": ["crossbow", "Iron Crossbow"],
 	"wand": ["wand", "Glass Wand"], "fists": ["wraps", "Studded Wraps"],
+	"satchel": ["flask", "Field Satchel"], "bulwark": ["club", "Tower Shield"], "banner": ["standard", "War Banner"],
 }
 
 

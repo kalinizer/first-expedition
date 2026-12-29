@@ -43,6 +43,34 @@ def wraps(p):
         p.part([(28, y - 7, 1), (42, y, 1), (28, y + 7, 1)], S[3], line=1.8)
 
 
+def flask(p):
+    """A stoppered bottle of something green, held by the neck and ready to throw."""
+    g = M.glow
+    p.part([(-11, -96, 1), (11, -96, 1), (12, -58), (34, -30), (38, 14), (22, 44, 1), (-22, 44, 1), (-38, 14), (-34, -30), (-12, -58)][::1], g[2], shade=[[(6, -100), (60, -100), (60, 60), (2, 60)]], shadow=g[1], light=[[(-32, -20), (-12, -50), (-14, 4), (-28, 14)]], lit=g[4], line=2.4)
+    panel(p, [(-13, -120, 1), (13, -120, 1), (12, -92, 1), (-12, -92, 1)], 'lea', line=2)
+
+
+def bag(p, back):
+    """The satchel, by its strap from the far hand: leather, a flap, and a roll of linen that did not fit."""
+    p.stroke([(-52, 60), (0, -6), (52, 60)], 11, M.lea[1], taper=(1, 1))
+    p.part([(-86, 52, 1), (86, 52, 1), (92, 178), (74, 196, 1), (-74, 196, 1), (-92, 178)], M.lea[2], shade=[[(20, 40), (120, 40), (120, 220), (0, 220)]], shadow=M.lea[1], line=2.6)
+    if not back:
+        p.part([(-90, 48, 1), (90, 48, 1), (84, 108), (0, 140), (-84, 108)], M.lea[3], shade=[[(10, 40), (120, 40), (120, 150), (10, 150)]], shadow=M.lea[2], line=2.4)
+        band(p, 122, 13, 22)
+    p.part([(34, 22, 1), (88, 18, 1), (92, 58, 1), (38, 62, 1)], S[4], shade=[[(38, 46), (100, 42), (100, 70), (38, 70)]], shadow=S[3], line=2)
+    hand(p, (0, 0), 0)
+
+
+def standard(p, L=470):
+    """A pole and a cloth that has been through things: swallow-tailed, a sun on it, a gold point."""
+    shaft(p, -L + 40, 318, 10, 'under', step=3)
+    a, g = M.accent, M.gold
+    p.part([(8, -L + 58, 1), (196, -L + 74), (214, -L + 92, 1), (168, -L + 158, 1), (206, -L + 236, 1), (120, -L + 226), (8, -L + 244, 1)], a[2],
+           shade=[[(8, -L + 180), (90, -L + 190), (220, -L + 180), (220, -L + 260), (0, -L + 260)], [(96, -L + 50), (124, -L + 50), (112, -L + 250), (88, -L + 250)]], shadow=a[1], light=[[(10, -L + 62), (190, -L + 78), (190, -L + 92), (10, -L + 78)]], lit=a[3], line=2.6)
+    p.part([(74, -L + 112), (100, -L + 124), (110, -L + 150), (98, -L + 178), (72, -L + 188), (46, -L + 176), (36, -L + 150), (48, -L + 122)], g[3], shade=[[(76, -L + 100), (130, -L + 100), (130, -L + 200), (70, -L + 200)]], shadow=g[2], line=2.2)
+    p.part([(-12, -L + 48, 1), (-18, -L + 22), (0, -L - 22, 1), (18, -L + 22), (12, -L + 48, 1)], g[3], shade=[[(2, -L - 30), (30, -L - 30), (30, -L + 60), (2, -L + 60)]], shadow=g[2], line=2.4)
+
+
 def other_hand(draw):
     """The second of a pair, in the hand a shield would use: point up and forward, closed fist over it."""
     def both(p, back):
@@ -51,6 +79,7 @@ def other_hand(draw):
 
 
 def register(cast):
-    held.WEAPONS.update(sabre=sabre, crossbow=crossbow, wand=wand, wraps=wraps)
-    held.SHIELDS.update(sabre=other_hand(sabre), wraps=other_hand(wraps))
-    held.SECOND.update(crossbow=(130, 0))
+    held.WEAPONS.update(sabre=sabre, crossbow=crossbow, wand=wand, wraps=wraps, flask=flask, standard=standard)
+    held.SHIELDS.update(sabre=other_hand(sabre), wraps=other_hand(wraps), satchel=bag)
+    held.SECOND.update(crossbow=(130, 0), standard=(230, 200))
+    held.POLES += ('standard',)

@@ -68,6 +68,13 @@ const KNEEL_TIME: float = 1.4
 const QUAKE_WIDE: float = 2.4
 const NEAR: float = 3.0                  # who counts as close, for those who fight better alone or in a crowd
 const COMPANY: float = 3.5               # how far somebody covers or lifts the people beside them
+const TEND_FROM: float = 0.75            # under this share of health a bandager comes over
+const TEND_REACH: float = 2.2
+const TEND_WALK: float = 9.0
+const SHELTER: float = 0.30
+const SHELTER_TIME: float = 4.0
+const RALLY: float = 0.20
+const RALLY_TIME: float = 6.0
 const FAILING: float = 0.4
 const BLEED_TIME: float = 3.0            # a wound loses about a third of what is left in it every second
 const CHILLED: float = 0.6
@@ -861,7 +868,7 @@ func _tick_mind(u: CombatUnit, dt: float, calm: float) -> void:
 	if u.flare > 0.0:
 		menace -= 28.0
 	for a: CombatUnit in living(0):
-		if a != u and a.hero.effect("steady_aura") > 0.0 and a.pos.distance_to(u.pos) < 5.0:
+		if a != u and a.hero.effect("steady_aura") > 0.0 and a.pos.distance_to(u.pos) < 5.0 + a.hero.effect("carry"):
 			menace -= a.hero.effect("steady_aura")
 	if _friend_beside(u):
 		menace -= FRIEND_CALM
@@ -919,26 +926,63 @@ func _friend_beside(u: CombatUnit) -> bool:
 	return false
 
 
-## A Priest mends whoever is worst off within reach, instead of throwing fire.
-func _mend(u: CombatUnit) -> bool:
-	if u.hero.hero_class != "Priest" or u.style != "magic" or u.cooldown > 0.0 or float(u.special_cd.get("mend", 0.0)) > 0.0:
-		return false
+## Who a Priest or a bandager would see to next, within so many metres. null when nobody needs it.
+func _worst_off(u: CombatUnit, reach: float, under: float) -> CombatUnit:
 	var worst: CombatUnit = null
 	for a: CombatUnit in living(0):
-		if not _estranged(u, a) and a.ratio() < 0.55 and a.pos.distance_to(u.pos) < MEND_REACH and (worst == null or a.ratio() < worst.ratio()):
+		if not _estranged(u, a) and not a.hidden and a.ratio() < under and a.pos.distance_to(u.pos) < reach and (worst == null or a.ratio() < worst.ratio()):
 			worst = a
+	return worst
+
+
+## Somebody with a satchel goes to the wounded instead of waiting for them. True while on the way.
+func _tend(u: CombatUnit, dt: float) -> bool:
+	if u.hero.effect("mend") <= 0.0 or float(u.special_cd.get("mend", 0.0)) > 1.0 or u.ratio() < FALL_BACK:
+		return false
+	var who: CombatUnit = _worst_off(u, TEND_WALK, TEND_FROM)
+	if who == null or who == u or who.pos.distance_to(u.pos) < TEND_REACH + u.hero.effect("mend_reach") or bp.room_of(who.pos.x) != bp.room_of(u.pos.x):
+		return false
+	_walk(u, who.pos, dt, 1.1)
+	return true
+
+
+## Gives health back and says who did it. Somebody pulled back from the edge remembers.
+func _give(from: CombatUnit, to: CombatUnit, amount: float) -> void:
+	if to != from and to.ratio() < PERIL and to.saved_by == "":
+		to.saved_by = from.hero.hero_id
+	var before: float = to.hp
+	to.hp = minf(to.max_hp, to.hp + amount)
+	from.helped += to.hp - before
+	if from.hero.effect("mend_guard") > 0.0:
+		to.special_cd["bound_up"] = 5.0
+		to.sway["bound"] = from.hero.effect("mend_guard")
+	events.append({"t": "heal", "uid": to.uid, "from": from.uid})
+
+
+## A Priest mends whoever is worst off within reach, instead of throwing fire. So does anybody with a satchel, closer by.
+func _mend(u: CombatUnit) -> bool:
+	var h: HeroData = u.hero
+	var tends: bool = h.effect("mend") > 0.0 and not h.weapon_broken()
+	if not tends and (h.hero_class != "Priest" or u.style != "magic") or u.cooldown > 0.0 or float(u.special_cd.get("mend", 0.0)) > 0.0:
+		return false
+	var worst: CombatUnit = _worst_off(u, TEND_REACH + h.effect("mend_reach"), TEND_FROM) if tends else _worst_off(u, MEND_REACH, 0.55)
 	if worst == null:
 		return false
-	u.special_cd["mend"] = MEND_REST
+	u.special_cd["mend"] = MEND_REST * (1.0 - h.effect("mend_haste"))
 	u.cooldown = u.interval
 	_refresh(u)
-	if worst != u and worst.ratio() < PERIL and worst.saved_by == "":
-		worst.saved_by = u.hero.hero_id
-	worst.hp = minf(worst.max_hp, worst.hp + u.power * MEND_SHARE)
+	var amount: float = u.power * (h.effect("mend") if tends else MEND_SHARE) * (1.0 + h.effect("mend_power"))
+	if worst.ratio() < PERIL:
+		amount *= 1.0 + h.effect("mend_peril")
+	if h.effect("mend_spread") > 0.0:
+		for a: CombatUnit in living(0):
+			if a != worst and a.hp < a.max_hp and a.pos.distance_to(worst.pos) < TEND_REACH and not _estranged(u, a):
+				_give(u, a, amount * h.effect("mend_spread"))
+	_give(u, worst, amount)
 	_face(u, worst.pos)
 	u.set_state(u.swing, true)
-	events.append({"t": "heal", "uid": worst.uid, "from": u.uid})
-	_practise(u, "focus", 3)
+	h.add_feat("mends")
+	_practise(u, h.main_skill() if tends else "focus", 5 if tends else 3)
 	return true
 
 
@@ -1033,6 +1077,8 @@ func _think_hero(u: CombatUnit, dt: float) -> void:
 		return
 	if u.order_left <= 0.0 and (_fall_back(u, foes, dt) or SquadMind.step_out(self, u, foes, dt)):
 		return
+	if u.order_left <= 0.0 and _tend(u, dt):
+		return
 	var t: CombatUnit = _choose_for_hero(u, foes)
 	u.target = t.uid
 	if _mend(u) or _act(u, t, foes):
@@ -1099,7 +1145,7 @@ func _fall_back(u: CombatUnit, foes: Array[CombatUnit], dt: float) -> bool:
 func _refuge(u: CombatUnit) -> CombatUnit:
 	return _nearest(u.pos, living(0).filter(func(a: CombatUnit) -> bool:
 		return a != u and not a.hidden and a.panic <= 0.0 and a.ratio() > FALL_BACK + 0.15 and not _estranged(a, u) \
-			and (a.block > 0.0 or a.hero.hero_class == "Priest") \
+			and (a.block > 0.0 or a.hero.hero_class == "Priest" or a.hero.effect("mend") > 0.0) \
 			and a.pos.distance_to(u.pos) < FALL_BACK_REACH and bp.room_of(a.pos.x) == bp.room_of(u.pos.x)))
 
 
@@ -1273,10 +1319,33 @@ func _act(u: CombatUnit, t: CombatUnit, foes: Array[CombatUnit]) -> bool:
 				return false
 			u.set_state(u.swing, true)
 			for a: CombatUnit in hurt:
-				if a != u and a.ratio() < PERIL and a.saved_by == "":
-					a.saved_by = u.hero.hero_id
-				a.hp = minf(a.max_hp, a.hp + a.max_hp * 0.14)
-				events.append({"t": "heal", "uid": a.uid, "from": u.uid})
+				_give(u, a, a.max_hp * 0.14)
+		"triage":
+			var hurt: Array[CombatUnit] = living(0).filter(func(a: CombatUnit) -> bool:
+				return a.pos.distance_to(u.pos) < TEND_REACH + 1.8 + u.hero.effect("mend_reach") and a.ratio() < (0.9 if urged else 0.65) and not _estranged(u, a))
+			if hurt.size() < (1 if urged else 2):
+				return false
+			u.set_state("cast", true)
+			for a: CombatUnit in hurt:
+				_give(u, a, a.max_hp * 0.08)
+			u.hero.add_feat("mends")
+		"shelter":
+			var under: Array[CombatUnit] = living(0).filter(func(a: CombatUnit) -> bool: return a != u and a.pos.distance_to(u.pos) < COMPANY + u.hero.effect("carry"))
+			if under.is_empty() or not urged and not under.any(func(a: CombatUnit) -> bool:
+					return a.ratio() < 0.65 and foes.any(func(m: CombatUnit) -> bool: return m.target == a.uid and m.pos.distance_to(a.pos) < maxf(3.0, m.reach + 1.0))):
+				return false
+			u.special_cd["shelter"] = SHELTER_TIME
+			u.set_state("block", true)
+		"rally":
+			var heard: Array[CombatUnit] = living(0).filter(func(a: CombatUnit) -> bool: return a != u and a.pos.distance_to(u.pos) < 6.0 + u.hero.effect("carry"))
+			if heard.is_empty() or not urged and heard.size() < 2 and not heard.any(func(a: CombatUnit) -> bool: return a.panic > 0.0):
+				return false
+			u.special_cd["rally"] = RALLY_TIME * (1.0 + u.hero.effect("rally_long"))
+			u.set_state("cast", true)
+			for a: CombatUnit in heard:
+				a.panic = 0.0
+				a.hero.add_stress(-u.hero.effect("hearten"))
+			u.hero.add_feat("rallies")
 	u.special_cd["act"] = maxf(8.0, float(row["rest"]) - u.hero.skill_level(u.hero.main_skill()) * 0.5)
 	u.special_cd["urged"] = 0.0
 	u.cooldown = u.interval
@@ -1631,7 +1700,7 @@ func _think_monster(u: CombatUnit, dt: float) -> void:
 	var top: float = INF
 	for h: CombatUnit in foes:
 		var s: float = u.pos.distance_to(h.pos) - (1.4 if h.uid == u.target else 0.0) - (1.6 if h.block > 0.0 else 0.0) \
-			- (KNIGHT_PULL if _knightly(h) else 0.0) + (SLY_LOST if _sly(h) else 0.0) \
+			- h.hero.effect("draw") - (KNIGHT_PULL if _knightly(h) else 0.0) + (SLY_LOST if _sly(h) else 0.0) \
 			- (STAND_PULL if float(h.special_cd.get("stand", 0.0)) > 0.0 and u.pos.distance_to(h.pos) < ACT_REACH else 0.0)
 		if bp.room_of(u.pos.x) != bp.room_of(h.pos.x):
 			s += 4.0
@@ -2221,6 +2290,10 @@ func _strike(u: CombatUnit, t: CombatUnit, factor: float) -> void:
 	if u.ratio() < 0.5:
 		dmg *= 1.0 + h.effect("low_hp_power")
 	dmg *= 1.0 + _knack(u, t)
+	var led: CombatUnit = _best_company(u, "lead")
+	if led != null:
+		led.helped += dmg * _worth_beside(led, "lead")
+		dmg *= 1.0 + _worth_beside(led, "lead")
 	if t.hp >= t.max_hp:
 		h.add_feat("first_blows")
 	var crit: bool = rng.chance(u.crit)
@@ -2301,7 +2374,7 @@ func _knack(u: CombatUnit, t: CombatUnit) -> float:
 		elif far - t.radius < 3.5:
 			more += h.effect("near_power")
 			h.add_feat("near_shots")
-	return more + _from_company(u, "lead")
+	return more
 
 
 func _close_to(at: Vector2) -> int:
@@ -2310,11 +2383,23 @@ func _close_to(at: Vector2) -> int:
 
 ## The most any one friend close by gives them. Two lanterns are not twice the light.
 func _from_company(u: CombatUnit, key: String) -> float:
-	var most: float = 0.0
+	var a: CombatUnit = _best_company(u, key)
+	return _worth_beside(a, key) if a != null else 0.0
+
+
+func _best_company(u: CombatUnit, key: String) -> CombatUnit:
+	var best: CombatUnit = null
 	for a: CombatUnit in living(0):
-		if a != u and a.panic <= 0.0 and a.pos.distance_to(u.pos) < COMPANY and not _estranged(u, a):
-			most = maxf(most, a.hero.effect(key))
-	return most
+		if a != u and a.panic <= 0.0 and _worth_beside(a, key) > (_worth_beside(best, key) if best != null else 0.0) \
+				and a.pos.distance_to(u.pos) < COMPANY + a.hero.effect("carry") and not _estranged(u, a):
+			best = a
+	return best
+
+
+## What standing beside somebody is worth right now: what they always give, and what they have just called out.
+static func _worth_beside(a: CombatUnit, key: String) -> float:
+	var called: float = SHELTER if key == "cover" and float(a.special_cd.get("shelter", 0.0)) > 0.0 else RALLY if key == "lead" and float(a.special_cd.get("rally", 0.0)) > 0.0 else 0.0
+	return a.hero.effect(key) + called
 
 
 ## What a blow leaves on somebody who is still standing. Bosses bleed; nobody pushes them about.
@@ -2421,12 +2506,20 @@ func _hurt(t: CombatUnit, raw: float, by: CombatUnit, heavy: bool) -> void:
 		if t.windup < 0.0:
 			t.set_state("block", true)
 		events.append({"t": "block", "uid": t.uid})
+		if h.effect("block_stun") > 0.0 and by.style == "melee" and not by.boss and rng.chance(h.effect("block_stun")):
+			by.stagger = maxf(by.stagger, 0.9)
+			by.windup = -1.0
 		if h.effect("counter_chance") > 0.0 and by.style == "melee" and rng.chance(h.effect("counter_chance")):
 			_strike(t, by, 0.8)
 	elif t.windup < 0.0:
 		t.set_state("hit", true)
 	dmg *= 1.0 + h.effect("damage_taken") - h.skill_level("pain_tolerance") * 0.015 + (0.12 if h.has_trait("Reckless") else 0.0)
-	dmg *= 1.0 - _from_company(t, "cover")
+	var roof: CombatUnit = _best_company(t, "cover")
+	if roof != null:
+		roof.helped += dmg * _worth_beside(roof, "cover")
+		dmg *= 1.0 - _worth_beside(roof, "cover")
+	if float(t.special_cd.get("bound_up", 0.0)) > 0.0:
+		dmg *= 1.0 - float(t.sway.get("bound", 0.0))
 	if _knightly(t):
 		dmg *= KNIGHT_TAKEN
 	if t.flare > 0.0:
@@ -2571,6 +2664,11 @@ func _keep_inside(u: CombatUnit, before: Vector2) -> void:
 			u.pos.x = x + (0.36 + u.radius * 0.5) * (1.0 if before.x > x else -1.0)
 
 
+## How far somebody lets themselves be pushed. A boss hardly at all, and neither does somebody who has stopped where a friend died.
+static func _give_way(u: CombatUnit) -> float:
+	return 0.15 if u.boss or float(u.special_cd.get("frozen", 0.0)) > 0.0 else 1.0
+
+
 func _push_apart() -> void:
 	for i: int in units.size():
 		var a: CombatUnit = units[i]
@@ -2590,8 +2688,8 @@ func _push_apart() -> void:
 			var push: Vector2 = (v / d if d > 0.001 else Vector2(0, 1)) * (need - d) * 0.35
 			var pa: Vector2 = a.pos
 			var pb: Vector2 = b.pos
-			a.pos -= push * (0.15 if a.boss else 1.0)
-			b.pos += push * (0.15 if b.boss else 1.0)
+			a.pos -= push * _give_way(a)
+			b.pos += push * _give_way(b)
 			_keep_inside(a, pa)
 			_keep_inside(b, pb)
 	_give_room()
@@ -2616,10 +2714,10 @@ func _give_room() -> void:
 			var pa: Vector2 = a.pos
 			var pb: Vector2 = b.pos
 			if a.windup < 0.0 and a.stagger <= 0.0:
-				a.pos -= push * (EDGE_WALKING if a.state == "walk" else EDGE_SPEED)
+				a.pos -= push * (EDGE_WALKING if a.state == "walk" else EDGE_SPEED) * _give_way(a)
 				_keep_inside(a, pa)
 			if b.windup < 0.0 and b.stagger <= 0.0:
-				b.pos += push * (EDGE_WALKING if b.state == "walk" else EDGE_SPEED)
+				b.pos += push * (EDGE_WALKING if b.state == "walk" else EDGE_SPEED) * _give_way(b)
 				_keep_inside(b, pb)
 
 

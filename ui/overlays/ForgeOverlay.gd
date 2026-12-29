@@ -39,7 +39,7 @@ func _ready() -> void:
 	add_child(p)
 	_result = UiKit.fit(_opening(), 15, UiKit.SOFT)
 	_kinds = GridContainer.new()
-	_kinds.columns = 6                 # the weapons in two rows, the armour in one
+	_kinds.columns = 8                 # the weapons in two rows, the armour in one
 	_kinds.add_theme_constant_override("h_separation", 6)
 	_kinds.add_theme_constant_override("v_separation", 6)
 	_bar = Control.new()

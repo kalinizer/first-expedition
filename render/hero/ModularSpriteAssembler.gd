@@ -13,7 +13,7 @@ const FPS: Dictionary = {"idle": 5.0, "walk": 11.0, "attack": 12.0, "weapon_swin
 const LOOPS: Array[String] = ["idle", "walk", "ready"]
 ## Two of the seven states look different depending on what is in the hand.
 const BY_WEAPON: Dictionary = {
-	"attack": {"main_bow": "shoot", "main_staff": "cast", "main_wand": "cast", "main_crossbow": "shoot", "main_crook": "shoot"},
+	"attack": {"main_bow": "shoot", "main_staff": "cast", "main_wand": "cast", "main_flask": "weapon_swing", "main_crossbow": "shoot", "main_crook": "shoot"},
 	"weapon_swing": {"main_axe": "chop", "main_pick": "chop", "main_hammer": "chop", "main_club": "chop"},
 }
 ## Front to back, from the camera's side. [facing the camera, facing away]

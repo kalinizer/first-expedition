@@ -30,7 +30,7 @@ const SLIDE: float = 0.55                 # metres a body goes on in the directi
 const KNEEL_POSE: float = 0.40
 const COLD: Color = Color("7fd0f5")       # what a wand throws
 const BLOWS: Dictionary = {"sword": "cut", "dagger": "stab", "spear": "stab", "axe": "chop", "bow": "pierce", "staff": "scorch", "club": "chop",
-	"hammer": "smash", "twin": "cut", "crossbow": "pierce", "wand": "sting", "fists": "punch"}
+	"hammer": "smash", "twin": "cut", "crossbow": "pierce", "wand": "sting", "fists": "punch", "satchel": "clink", "bulwark": "bash", "banner": "stab"}
 const VOICE: Dictionary = {"warg": 0.62, "warg_rider": 0.85, "toad": 0.5, "hobgoblin": 0.7, "shaman": 1.12, "cutpurse": 1.15}      # how high they cry out
 const LIES: float = 0.42                 # when a falling body meets the ground
 const TEAM: Color = Color("5fd0ff")
@@ -420,6 +420,8 @@ func _react(e: Dictionary) -> void:
 			Sound.play("cast" if e["kind"] == "magic" else "shoot")
 		"act":
 			overlay.say(u.uid, str(e["name"]), Color("f3e7cf"))
+			if e["id"] == "rally":
+				Sound.play("snap", 2.0)
 			fx.play(Fx.RING, to3(u.pos, 0.08), Vector2.ONE * (9.0 if e["id"] == "stand" else 3.0), Color("f3e7cf"), 0.45, 0.0, "flat")
 		"impact" when e.get("small", false):
 			fx.play(Fx.CRACK, to3(e["at"], 0.055), Vector2.ONE * 2.6, Color("1c1413"), 2.2, 1.0, "flat")
@@ -923,6 +925,8 @@ func _draw_shots() -> Array[Dictionary]:
 		var long: float = minf(1.9 if bolt else 1.6, (s["start"] as Vector2).distance_to(s["at"]))
 		var behind: Vector3 = at - to3(v) * long * 0.5
 		fx.hold(Fx.STREAK, behind, Vector2(long, 0.32 if cold else 0.75 if bolt else 0.14), COLD if cold else Color("ff7a2e") if bolt else Color("f3ead0", 0.75), 0.0, 0.0, "face", turn)
+		if from != null and from.hero != null and CombatSimulator.hand_kind(from) == "satchel":
+			fx.hold(Fx.GLOW, at, Vector2.ONE * 0.6, Color(COLD, 0.9), 0.0)
 		if bolt:
 			fx.hold(Fx.GLOW, at, Vector2.ONE * (1.1 if cold else 1.9), Color(COLD if cold else Color("ff9a45"), 0.85), 0.0)
 			_bolt_lamp.visible = not cold            # the lamp is firelight

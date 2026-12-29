@@ -151,7 +151,7 @@ func _survivor(r: Dictionary) -> Control:
 	var hit: Label = UiKit.label("0", 24, UiKit.TEXT, "mono")
 	hit.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	hit.ready.connect(func() -> void: UiKit.count(hit, 0.0, float(r["damage"]), func(v: float) -> String: return UiKit.commas(roundi(v)), 0.7, 0.4))
-	var kills: Label = UiKit.label("1 kill" if int(r["kills"]) == 1 else "%d kills" % int(r["kills"]), 13, UiKit.FAINT)
+	var kills: Label = UiKit.label(did_what(r), 13, UiKit.FAINT)
 	kills.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	var did: VBoxContainer = UiKit.col([hit, kills], -6)
 	did.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -170,11 +170,18 @@ static func keep_width(people: HBoxContainer) -> void:
 		people.add_child(UiKit.grow(Control.new()))
 
 
+## Kills, or for somebody who did more for the others than that: how much of it they carried.
+static func did_what(r: Dictionary) -> String:
+	if int(r.get("helped", 0)) > float(r["damage"]) * 0.4:
+		return "helped %s" % UiKit.commas(int(r["helped"]))
+	return "1 kill" if int(r["kills"]) == 1 else "%d kills" % int(r["kills"])
+
+
 ## The card both kinds of fight end with: picture, name, and the damage counted up.
 static func tally(h: HeroData, r: Dictionary, below: Control, dark: bool = false) -> Control:
 	var hit: Label = UiKit.label("0", 24, UiKit.TEXT if not dark else UiKit.FAINT, "mono")
 	hit.ready.connect(func() -> void: UiKit.count(hit, 0.0, float(r["damage"]), func(v: float) -> String: return str(roundi(v)), 0.7, 0.5))
-	var kills: String = "1 kill" if int(r["kills"]) == 1 else "%d kills" % int(r["kills"])
+	var kills: String = did_what(r)
 	var words: VBoxContainer = UiKit.col([UiKit.named(r["name"], 17), UiKit.row([hit, UiKit.fit("dmg", 13, UiKit.FAINT)], 4), UiKit.fit(kills, 13, UiKit.SOFT)], -6)
 	var plate: Control = HeroPlate.of(h.visual, h.star_rank, h, Vector2(64, 96), words, dark) if h != null else words
 	if h != null:

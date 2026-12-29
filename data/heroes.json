@@ -14,7 +14,10 @@
     "twin":     {"skill": "basic_twin_blades", "stat": "dexterity",    "atk": 5,  "interval": 1.45, "range": 1.4, "style": "melee",  "anim": "weapon_swing", "like": "sword", "pair": "sabre", "effects": {"double_strike": 0.10}},
     "crossbow": {"skill": "basic_crossbow",    "stat": "strength",     "atk": 12, "interval": 2.90, "range": 7.0, "style": "ranged", "anim": "attack", "like": "bow", "effects": {"armor_pierce": 0.20}},
     "wand":     {"skill": "lesser_charms",     "stat": "intelligence", "atk": 6,  "interval": 1.95, "range": 5.5, "style": "magic",  "anim": "attack", "like": "staff", "burst": 0.5, "effects": {"chill": 0.10}},
-    "fists":    {"skill": "hand_to_hand",      "stat": "strength",     "atk": 3,  "interval": 1.30, "range": 1.2, "style": "melee",  "anim": "attack", "pair": "wraps", "lasts": true, "effects": {"dodge": 0.03}}
+    "fists":    {"skill": "hand_to_hand",      "stat": "strength",     "atk": 3,  "interval": 1.30, "range": 1.2, "style": "melee",  "anim": "attack", "pair": "wraps", "lasts": true, "effects": {"dodge": 0.03}},
+    "satchel":  {"skill": "field_dressing",    "stat": "intelligence", "atk": 4,  "interval": 2.10, "range": 4.5, "style": "ranged", "anim": "weapon_swing", "like": "bow", "pair": "satchel", "effects": {"mend": 0.6}},
+    "bulwark":  {"skill": "shield_bearing",    "stat": "stamina",      "atk": 4,  "interval": 1.95, "range": 1.4, "style": "melee",  "anim": "weapon_swing", "like": "sword", "pair": "tower", "shield": true, "effects": {"cover": 0.10, "damage_taken": -0.08}},
+    "banner":   {"skill": "banner_bearing",    "stat": "strength",     "atk": 7,  "interval": 2.10, "range": 2.1, "style": "melee",  "anim": "attack", "like": "spear", "effects": {"lead": 0.12, "steady_aura": 6}}
   },
   "_weapons_note": "like: counts as that kind for a boss's weak point. pair: what the other hand holds. burst: how wide magic goes, 1.3 when it says nothing. lasts: does not wear out.",
   "armours": {
@@ -36,9 +39,12 @@
     "crossbow": {"id": "bolt", "name": "Heavy bolt", "rest": 20, "text": "One bolt, through everything that stands in the line."},
     "wand":   {"id": "frost", "name": "Hold still", "rest": 18, "text": "A group of enemies stops where it stands."},
     "fists":  {"id": "grapple", "name": "Take hold", "rest": 16, "text": "Gets an arm round one enemy, who does nothing at all for a while."},
+    "satchel": {"id": "triage", "name": "Everybody, here", "rest": 24, "text": "Something for everybody wounded within reach."},
+    "bulwark": {"id": "shelter", "name": "Get behind me", "rest": 20, "text": "For four seconds everybody beside them takes 30% less."},
+    "banner":  {"id": "rally", "name": "To me", "rest": 24, "text": "Everybody close hits 20% harder for a while, and whoever had lost their head finds it."},
     "Priest": {"id": "keep", "name": "Keep them", "rest": 22, "text": "Closes some of the wounds of everybody near them."}
   },
-  "class_by_weapon": {"dagger": "Cutpurse", "sword": "Warrior", "spear": "Lancer", "axe": "Berserker", "bow": "Archer", "staff": "Mage", "hammer": "Breaker", "twin": "Duellist", "crossbow": "Arbalist", "wand": "Conjurer", "fists": "Brawler"},
+  "class_by_weapon": {"dagger": "Cutpurse", "sword": "Warrior", "spear": "Lancer", "axe": "Berserker", "bow": "Archer", "staff": "Mage", "hammer": "Breaker", "twin": "Duellist", "crossbow": "Arbalist", "wand": "Conjurer", "fists": "Brawler", "satchel": "Bandager", "bulwark": "Shieldbearer", "banner": "Bannerman"},
   "class_skill_level": 4,
   "_advanced_note": "Formal classes that ask for a second skill and an attribute. Knights draw blows and take 8% less. Priests mend the worst wounded person near them every six seconds.",
   "advanced_classes": [
@@ -61,7 +67,10 @@
       {"name": "Poacher", "weapon": "crossbow", "look": "crossbow", "weapon_name": "Stolen Crossbow", "body": "coat", "stats": [1, 1, 0, 0], "aptitude": "cooking", "line": "sure this was about the deer"},
       {"name": "Fairground Conjurer", "weapon": "wand", "look": "wand", "weapon_name": "Stage Wand", "body": "coat", "stats": [-1, 1, 2, 0], "aptitude": "alchemy", "line": "as surprised as anybody that it works"},
       {"name": "Dock Hand", "weapon": "fists", "look": "wraps", "weapon_name": "Rope Wraps", "body": "vest", "stats": [2, 0, 0, 2], "aptitude": "cooking", "line": "in the middle of a disagreement"},
-      {"name": "Pickpocket", "weapon": "dagger", "look": "knife", "weapon_name": "Purse Knife", "body": "tunic", "stats": [-1, 3, 0, 0], "aptitude": "tactics", "line": "with somebody else's ring on"}
+      {"name": "Pickpocket", "weapon": "dagger", "look": "knife", "weapon_name": "Purse Knife", "body": "tunic", "stats": [-1, 3, 0, 0], "aptitude": "tactics", "line": "with somebody else's ring on"},
+      {"name": "Midwife", "weapon": "satchel", "look": "flask", "weapon_name": "Birthing Bag", "body": "dress", "stats": [-1, 1, 2, 1], "aptitude": "alchemy", "line": "asked who was hurt before asking where this was"},
+      {"name": "Doorkeeper", "weapon": "bulwark", "look": "club", "weapon_name": "Cellar Door", "body": "leather", "stats": [1, -1, 0, 3], "aptitude": "carpentry", "line": "brought the door"},
+      {"name": "Bell Ringer", "weapon": "banner", "look": "standard", "weapon_name": "Procession Banner", "body": "robe", "stats": [2, 0, 0, 1], "aptitude": "tactics", "line": "in the middle of a procession, and still holding it up"}
     ],
     [
       {"name": "Frontier Hunter", "weapon": "bow", "look": "bow", "weapon_name": "Hunting Bow", "body": "vest", "stats": [0, 3, 0, 1], "aptitude": "tactics", "line": "tracked something and was tracked back"},
@@ -71,7 +80,10 @@
       {"name": "Pit Fighter", "weapon": "fists", "look": "wraps", "weapon_name": "Pit Wraps", "body": "vest", "stats": [3, 1, 0, 2], "aptitude": "cooking", "line": "asked who was next"},
       {"name": "Sword Dancer", "weapon": "twin", "look": "sabre", "weapon_name": "Paired Sabres", "body": "vest", "stats": [0, 4, 0, 0], "aptitude": "tactics", "line": "finished the step before looking round"},
       {"name": "Wall Sentry", "weapon": "crossbow", "look": "crossbow", "weapon_name": "Watch Crossbow", "body": "leather", "stats": [2, 1, 0, 1], "aptitude": "carpentry", "line": "eleven years on the same wall"},
-      {"name": "Night Courier", "weapon": "dagger", "look": "knife", "weapon_name": "Letter Knife", "body": "coat", "stats": [0, 4, 0, 0], "aptitude": "tactics", "line": "would not say who the letter was for"}
+      {"name": "Night Courier", "weapon": "dagger", "look": "knife", "weapon_name": "Letter Knife", "body": "coat", "stats": [0, 4, 0, 0], "aptitude": "tactics", "line": "would not say who the letter was for"},
+      {"name": "Barber-Surgeon", "weapon": "satchel", "look": "flask", "weapon_name": "Surgeon's Bag", "body": "apron", "stats": [0, 2, 3, 0], "aptitude": "alchemy", "line": "wiped both hands first"},
+      {"name": "Gate Sergeant", "weapon": "bulwark", "look": "club", "weapon_name": "Gate Shield", "body": "mail", "stats": [2, -1, 0, 4], "aptitude": "tactics", "line": "had not been relieved, and said so"},
+      {"name": "Colour Bearer", "weapon": "banner", "look": "standard", "weapon_name": "Company Colours", "body": "mail", "stats": [3, 0, 1, 1], "aptitude": "tactics", "line": "the last one of the company, with the colours"}
     ],
     [
       {"name": "Order Knight", "weapon": "sword", "look": "sword", "weapon_name": "Order Longsword", "body": "mail", "off": "kite", "stats": [3, 0, 0, 3], "aptitude": "tactics", "line": "knew what the light meant"},
@@ -79,7 +91,8 @@
       {"name": "Siege Engineer", "weapon": "hammer", "look": "hammer", "weapon_name": "Sapper's Maul", "body": "mail", "stats": [4, -1, 1, 2], "aptitude": "blacksmithing", "line": "already measuring the walls"},
       {"name": "Guild Marksman", "weapon": "bow", "look": "bow", "weapon_name": "Recurve Bow", "body": "coat", "stats": [0, 5, 0, 1], "aptitude": "tactics", "line": "picked a perch before speaking"},
       {"name": "Court Enchanter", "weapon": "wand", "look": "wand", "weapon_name": "Ivory Wand", "body": "robe", "stats": [-2, 2, 5, 0], "aptitude": "alchemy", "line": "annoyed to have missed dinner"},
-      {"name": "Blade Master", "weapon": "twin", "look": "sabre", "weapon_name": "Matched Sabres", "body": "coat", "stats": [1, 5, 0, 1], "aptitude": "tactics", "line": "bowed first, drew second"}
+      {"name": "Blade Master", "weapon": "twin", "look": "sabre", "weapon_name": "Matched Sabres", "body": "coat", "stats": [1, 5, 0, 1], "aptitude": "tactics", "line": "bowed first, drew second"},
+      {"name": "Court Physician", "weapon": "satchel", "look": "flask", "weapon_name": "Silver-Clasped Bag", "body": "coat", "stats": [-1, 2, 5, 0], "aptitude": "alchemy", "line": "wants it known that the patient was doing well"}
     ],
     [
       {"name": "Knight Commander", "weapon": "sword", "look": "greatsword", "weapon_name": "Commander's Blade", "body": "plate", "off": "kite", "stats": [4, 2, 0, 4], "aptitude": "tactics", "line": "walked out of the light with sword drawn"},

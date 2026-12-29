@@ -111,6 +111,7 @@ func _fall_back() -> void:
 	for u: CombatUnit in sim.living(0):
 		u.block = 0.0
 		u.hero.hero_class = ""
+		u.hero.weapon["kind"] = "axe"        # nobody with a bag to go to either
 	hurt.pos = Vector2(6, 4)
 	shield.pos = Vector2(3, 4)
 	var m: CombatUnit = sim._spawn("goblin", Vector2(7, 4))

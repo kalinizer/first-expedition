@@ -18,7 +18,7 @@ Each pass takes the first round that is not ticked. A round too large for one pa
 - [ ] 4b. Needs the owner: recordings from OpenGameArt under the generated blows, once the downloads are allowed
 - [x] 5. Item 27: 25 traits and more, pairs that clash, traits that change
 - [x] 6. Items 26 and 28: more skills and weapons, two roads for each weapon
-- [ ] 7. Item 29: support as a road from day one
+- [x] 7. Item 29: support as a road from day one
 - [ ] 8. Items 3 and 2: survival floors; goals that tell why a world fell
 - [ ] 9. Item 4: infiltration, from branch `s-sight`
 - [ ] 10. Item 5: weekday dungeons
@@ -132,3 +132,19 @@ Measured with `tests/Climb.gd`: whole accounts from Floor 1, played by a bot tha
   Nobody has judged by playing whether the two roads feel different.
 - Seen in the real client at 1280x720 and 740x360: the choice, the forge with 11 kinds, and hammer, crossbow, wand and fists in a fight. The sabres only in the preview of the art.
 - 44 cases, 2,149 passed, 0 failed (43 and 2,057 before). The formation check now also looks at twelve other worlds.
+
+### Round 7, 29 December 2026: the ones who look after the others
+- Three more things to carry, so support needs no menu of its own: the field satchel (walks to the wounded and binds them), the tower shield (whoever stands beside takes less) and the
+  war banner (friends hit harder and fear less). 14 kinds of weapon, 28 roads, 56 techniques on them, 7 new trades. New drawings for the bottle, bag and banner; every older picture is unchanged.
+- **From day one:** if none of the first four people summoned can support, the fifth can. Checked on 60 seeds. The badly hurt also fall back to whoever has the bag.
+- The report after a fight says "helped 138" in place of kills for somebody whose help came to more than 40% of their damage: health given back, blows kept off, and what others hit harder for them.
+- **Tuned after measuring** (one person swapped, same squads, Floor 6). The first satchel was far too strong: 1.6 dead with it against 4.0 with a sword, close to none once trained.
+  Now, untrained: satchel 3.1, tower shield 3.8, sword 3.9, banner 4.5 (21 to 24 fights each). With both techniques: satchel 1.3, shield 2.0 and 3.9, sword 2.9, banner 3.3 and 4.4
+  (9 to 12 each). The roof road of the shield was raised once more after that and not measured again.
+- That test takes fear out of the fight, so it says nothing about what the banner does for courage.
+- **Whole Standard accounts:** 5.8 buried in 16 days, against 9.3 in 23 before (6 accounts each). That points to an easier game, but accounts differ too much to be sure with 6. Look again in round 23.
+- **Older fault found and fixed:** somebody frozen where a friend died was shoved along by people walking past, nearly a metre. Now they stay where they stopped.
+- Two checks (`x_ways`, `x_doors`) relied on who happened to be in one squad; their setup now says what it means. What they ask is the same.
+- Seen in the real client at 1280x720 and 740x360: satchel and banner in a fight, the forge with 14 kinds, the choice of road, and the report (that one at 1280x720 only).
+  The tower shield was not in the squad of that fight; it uses a drawing the game already had.
+- 45 cases, 2,195 passed, 0 failed (44 and 2,149 before).

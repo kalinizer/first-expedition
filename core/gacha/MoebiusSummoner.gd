@@ -2,6 +2,7 @@ class_name MoebiusSummoner extends RefCounted
 ## Turns (seed, banner, summon number) into one person. Nothing else is read, so the hundredth pull is
 ## the same whether or not the player has been up the Tower in between.
 
+const SUPPORT: Array[String] = ["satchel", "bulwark", "banner"]      # what people carry who fight for the others
 const BANNERS: Array[String] = ["normal", "advanced"]
 const DIFFICULTIES: Array[String] = ["Standard", "Hardcore", "Unmeasurable"]
 
@@ -24,7 +25,7 @@ static func anomaly_index(root: int, difficulty: String) -> int:
 
 
 static func summon(root: int, difficulty: String, banner: String, index: int, atlas: Array[DimensionData],
-		taken_names: Dictionary = {}) -> HeroData:
+		taken_names: Dictionary = {}, carers: bool = false) -> HeroData:
 	var rng: DeterministicStream = DeterministicStream.derive(root, "HERO", index * 2 + BANNERS.find(banner))
 	var star: int = star_for_roll(difficulty, banner, rng.range_i(0, 9999))
 	var anomaly: bool = index == anomaly_index(root, difficulty)
@@ -33,7 +34,7 @@ static func summon(root: int, difficulty: String, banner: String, index: int, at
 	if authored.has("share_world"):
 		# Both halves of a hand-written rivalry come from one world, chosen by the seed alone.
 		world = DeterministicStream.derive(root, "HERO", -100 - int(authored["first"])).pick(atlas)
-	return build(rng, 1 if anomaly else star, world, index, anomaly, authored, taken_names)
+	return build(rng, 1 if anomaly else star, world, index, anomaly, authored, taken_names, carers)
 
 
 static func levy(root: int, difficulty: String, index: int, atlas: Array[DimensionData], taken_names: Dictionary) -> HeroData:
@@ -67,7 +68,7 @@ static func _authored_for(index: int) -> Dictionary:
 
 
 static func build(rng: DeterministicStream, star: int, world: DimensionData, index: int, anomaly: bool,
-		authored: Dictionary, taken_names: Dictionary) -> HeroData:
+		authored: Dictionary, taken_names: Dictionary, carers: bool = false) -> HeroData:
 	var t: Dictionary = Tables.table("heroes")
 	var h: HeroData = HeroData.new()
 	h.summon_index = index
@@ -84,7 +85,11 @@ static func build(rng: DeterministicStream, star: int, world: DimensionData, ind
 	taken_names[key] = true
 
 	# Body: profession, weapon, stats, hidden ceiling
-	var job: Dictionary = rng.pick(t["professions"][star - 1])
+	var jobs: Array = t["professions"][star - 1]
+	if carers:                           # only trades that look after the others, where that star has any
+		var some: Array = jobs.filter(func(j: Dictionary) -> bool: return SUPPORT.has(j["weapon"]))
+		jobs = some if not some.is_empty() else jobs
+	var job: Dictionary = rng.pick(jobs)
 	h.profession = job["name"]
 	var span: Array = t["stat_base"][star - 1]
 	var stats: Array[String] = ["strength", "dexterity", "intelligence", "stamina"]

@@ -67,6 +67,24 @@
        "effects": {"power": 0.05}, "first": "body_blow", "second": "break_the_stance"},
       {"id": "river", "name": "The River", "text": "Be somewhere else, and take them with you.", "gives": "Dodges 5% more.", "stat": "dexterity", "traits": ["Patient", "Light-Footed", "Devout", "Cautious", "Unbowed"],
        "effects": {"dodge": 0.05}, "first": "give_way", "second": "current"}
+    ],
+    "satchel": [
+      {"id": "needle", "name": "The Needle", "text": "Slow hands, close work, and it holds.", "gives": "Mends 15% more.", "stat": "intelligence", "traits": ["Patient", "Perfectionist", "Gentle Hands", "Stoic", "Cold-Blooded"],
+       "effects": {"mend_power": 0.15}, "first": "steady_stitch", "second": "not_today"},
+      {"id": "throw", "name": "The Thrown Roll", "text": "There is never time to get there.", "gives": "Reaches 2 m further.", "stat": "dexterity", "traits": ["Cautious", "Light-Footed", "Tender-Hearted", "Timid", "Quick Study"],
+       "effects": {"mend_reach": 2.0}, "first": "two_at_once", "second": "quick_roll"}
+    ],
+    "bulwark": [
+      {"id": "roof", "name": "The Roof", "text": "Room for one more under here.", "gives": "Friends close by take 4% less damage.", "stat": "stamina", "traits": ["Protective", "Loyal", "Tender-Hearted", "Patient", "Devout"],
+       "effects": {"cover": 0.04}, "first": "shield_over", "second": "wide_wall"},
+      {"id": "door", "name": "The Door", "text": "They will have to come through here.", "gives": "Enemies go for them more often.", "stat": "strength", "traits": ["Reckless", "Stoic", "Thick-Skinned", "Proud", "Unbowed"],
+       "effects": {"draw": 1.5}, "first": "shut", "second": "still_here"}
+    ],
+    "banner": [
+      {"id": "song", "name": "The Song", "text": "As long as it is up, nobody is alone.", "gives": "Friends close by are less afraid.", "stat": "intelligence", "traits": ["Storyteller", "Devout", "Protective", "Gallows Humour", "Loyal"],
+       "effects": {"steady_aura": 3}, "first": "low_voice", "second": "nobody_runs"},
+      {"id": "charge", "name": "The Charge", "text": "Forward is also a direction to be safe in.", "gives": "Friends close by hit 3% harder.", "stat": "strength", "traits": ["Reckless", "Ambitious", "Hot-Blooded", "Competitive", "Proud"],
+       "effects": {"lead": 0.03}, "first": "behind_the_colours", "second": "one_more_push"}
     ]
   }
 }

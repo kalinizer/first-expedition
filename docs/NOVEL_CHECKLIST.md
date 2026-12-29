@@ -50,10 +50,10 @@ This is where I would spend first. A new system adds a button; depth adds a reas
 
 | # | What | Now | To be deep |
 |---|---|---|---|
-| 26 | Skills | 15 basic, 47 techniques, two roads for each weapon (was 10 and 10) | Done in round 6 |
+| 26 | Skills | 18 basic, 59 techniques, two roads for each weapon (was 10 and 10) | Done in round 6 |
 | 27 | Personality | 39 traits, 27 pairs, 14 ways to change (was 8 traits) | Done in round 5 |
-| 28 | Weapons | 11 kinds (was 6) | Done in round 6 |
-| 29 | Healers and support | One class, the Priest, late and with a staff only | Support as a road from day one: bandager, shield for others, somebody who keeps up courage |
+| 28 | Weapons | 14 kinds (was 6) | Done in round 6 |
+| 29 | Healers and support | Satchel, tower shield and banner, two roads each; one in every first squad (was the Priest only) | Done in round 7 |
 | 30 | Morning events | 30 | 100 and more, in chains: what you decide on day 3 comes back on day 12 |
 | 31 | Talk | Single lines | People who speak to each other about what happened, in their own way |
 | 32 | A life | Goals, habits, memories | A story for each person that takes weeks, with an end you can miss |

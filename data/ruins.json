@@ -98,6 +98,21 @@
    "name": "Borrowed Hands",
    "effects": {"power": 0.08},
    "text": "8% more power."
+  },
+  "satchel": {
+   "name": "Mother's Bag",
+   "effects": {"mend_power": 0.15},
+   "text": "Mends 15% more."
+  },
+  "bulwark": {
+   "name": "Last Gate",
+   "effects": {"cover": 0.05},
+   "text": "Friends close by take another 5% less."
+  },
+  "banner": {
+   "name": "Torn Sun",
+   "effects": {"steady_aura": 5},
+   "text": "Friends close by are less afraid."
   }
  }
 }

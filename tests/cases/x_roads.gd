@@ -53,12 +53,12 @@ func _tables() -> void:
 				if Traits.row(t).is_empty():
 					wrong.append("no trait " + t)
 	check(wrong.is_empty(), "every weapon has a skill, a class, an act, a picture, a sound and two whole roads", "; ".join(wrong))
-	check(kinds.size() == 11 and techniques.size() == 44, "11 weapons, 22 roads, %d techniques on them" % techniques.size())
+	check(kinds.size() == 14 and techniques.size() == 56, "14 weapons, 28 roads, %d techniques on them" % techniques.size())
 	var seen: Dictionary = {}
 	for star: int in 4:
 		for job: Dictionary in Tables.table("heroes")["professions"][star]:
 			seen[job["weapon"]] = true
-	same(seen.size(), 11, "somebody arrives with each of them")
+	same(seen.size(), 14, "somebody arrives with each of them")
 
 
 func _every_effect_is_read() -> void:
@@ -78,7 +78,7 @@ func _every_effect_is_read() -> void:
 			all.append(r["effects"])
 	for e: Dictionary in all:
 		for key: String in e:
-			if not code.contains("effect(\"%s\")" % key) and not code.contains("_from_company(u, \"%s\")" % key) and not code.contains("_from_company(t, \"%s\")" % key):
+			if not code.contains("effect(\"%s\")" % key) and not code.contains("_best_company(u, \"%s\")" % key) and not code.contains("_best_company(t, \"%s\")" % key):
 				idle[key] = true
 	check(idle.is_empty(), "every effect and every deed in the tables is one the game knows", str(idle.keys()))
 

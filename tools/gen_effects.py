@@ -187,6 +187,28 @@ def punch(i):
     v = U(0.9, 1.12); return room(mix(weight(150 * v, 0.1) * 0.8, flesh(165 * v, 0.2), tick(1.4, 700, 3200) * 0.8), 0.18, 0.11)
 
 
+@sound(-19, 4)
+def clink(i):
+    """A small thrown bottle: glass, and whatever was in it."""
+    v = U(0.92, 1.1)
+    return room(mix(tick(1.6, 2500, 9000) * 0.8, modes(T(0.16), 1500 * v, BELL, 0.05) * 0.16, late(grains(0.10, 9, 2500, 8000, ms=(1, 4)), 0.01) * 0.7, flesh(190 * v, 0.2) * 0.5), 0.24, 0.13)
+
+
+@sound(-16.5, 4)
+def bash(i):
+    """A door with somebody behind it."""
+    v = U(0.9, 1.1)
+    return room(mix(weight(84 * v, 0.18), modes(T(0.2), 230 * v, WOOD, 0.08) * 0.9, tick(1.8, 500, 3500), flesh(120 * v) * 0.6), 0.26, 0.15)
+
+
+@sound(-19, 3)
+def snap(i):
+    """A big cloth catching the wind."""
+    v = U(0.9, 1.1); x = T(0.3)
+    puff = lambda d: sweep(white(T(d)), 1400 * v, 350 * v, 0.9) * np.minimum(T(d) / 0.008, 1) * np.exp(-T(d) * 24)
+    return room(mix(puff(0.2), late(puff(0.2), 0.09) * 0.8, late(puff(0.24), 0.2) * 0.6), 0.3, 0.16)
+
+
 @sound(-18, 4)
 def sting(i):
     """Frost and sparks: thin, dry, over at once."""
