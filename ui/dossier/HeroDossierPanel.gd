@@ -164,8 +164,11 @@ func _kit(c: VBoxContainer, h: HeroData) -> void:
 	var act: Dictionary = CombatSimulator.act_of(h)
 	if not act.is_empty():
 		c.add_child(_fact("flare", "%s. %s A flare makes them do it at once." % [act["name"], act["text"]], UiKit.TEXT))
+	c.add_child(_road(h))
 	c.add_child(UiKit.section("Skills"))
 	c.add_child(_skills(h))
+	for id: String in h.fused_skills:
+		c.add_child(_fact("star", "%s. %s" % [SkillFusionGraph.skill_name(id), SkillFusionGraph.fusion_row(id)["text"]], UiKit.GOLD))
 	c.add_child(UiKit.section("Engraving"))
 	c.add_child(_fact("star" if h.engraving_awake else "eye", _engraving_text(h), UiKit.GOLD if h.engraving_awake else UiKit.FAINT))
 
@@ -309,16 +312,46 @@ func _weapon(h: HeroData) -> Control:
 		Meter.make("Durability", d, 100, UiKit.RED if d < 25.0 else UiKit.MARK)], 6)
 
 
+## The two ways to use what they carry. One tap points them down it, until its first technique has woken.
+func _road(h: HeroData) -> Control:
+	var out: VBoxContainer = UiKit.col([UiKit.section("Their road")], 6)
+	var on: Dictionary = Roads.taken(h)
+	var told: bool = h.skill_level(h.main_skill()) >= int(Roads.table()["choose_at"])
+	if not told and on.is_empty():
+		out.add_child(UiKit.para("Two ways to use this. After a little more drill they will lean one way, and you can point.", 15, UiKit.FAINT))
+	for r: Dictionary in Roads.both(h.weapon["kind"]):
+		var here: bool = on.get("id", "") == r["id"]
+		if Roads.settled(h) and not here:
+			continue
+		var next: Array[String] = []
+		for t: String in [r["first"], r["second"]]:
+			if not h.fused_skills.has(t):
+				next.append(SkillFusionGraph.skill_name(t))
+		var said: String = "%s %s" % [r["text"], r["gives"]]
+		if here and not next.is_empty():
+			said += " Next: %s." % next[0]
+		elif not here and told and on.is_empty() and Roads.leaning(h) == r["id"]:
+			said += " They lean this way."
+		var words: VBoxContainer = UiKit.col([UiKit.label(r["name"], 17, UiKit.GOLD if here else UiKit.TEXT, "strong"), UiKit.para(said, 15, UiKit.SOFT)], -2)
+		if here or Roads.problem(h, r["id"]) != "":
+			out.add_child(words)
+		else:
+			out.add_child(UiKit.row([UiKit.grow(words), UiKit.button("This one", "", func() -> void:
+				var done: Dictionary = GameState.choose_road(h.hero_id, r["id"])
+				if not done["ok"]:
+					EventBus.lobby_note.emit(done["reason"], "bad")
+				refresh())], 10))
+	return out
+
+
 func _skills(h: HeroData) -> Control:
 	var grid: GridContainer = GridContainer.new()
 	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 12)
+	grid.add_theme_constant_override("h_separation", 6)
 	grid.add_theme_constant_override("v_separation", 6)
-	for id: String in h.fused_skills:
-		grid.add_child(UiKit.grow(UiKit.row([UiKit.glyph("star", 34, UiKit.GOLD), _wrapped(SkillFusionGraph.skill_name(id), UiKit.GOLD)], 8)))
 	for id: String in h.skill_proficiencies:
 		var pts: int = h.skill_proficiencies[id]
-		grid.add_child(UiKit.grow(UiKit.row([SkillRing.make(SkillFusionGraph.level_for(pts), SkillFusionGraph.progress(pts)), _wrapped(SkillFusionGraph.skill_name(id), UiKit.SOFT)], 8)))
+		grid.add_child(UiKit.grow(UiKit.row([SkillRing.make(SkillFusionGraph.level_for(pts), SkillFusionGraph.progress(pts)), _wrapped(SkillFusionGraph.skill_name(id), UiKit.SOFT)], 5)))
 	return grid
 
 

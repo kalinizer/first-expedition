@@ -76,6 +76,7 @@ var taken_goal: Dictionary = {}            # {id, from, from_id}: something a de
 ## What has happened to them that they still carry, see data/memories.json: {kind, day, and who, who_id,
 ## floor, foe, foe_name, star, what, faced as the kind needs}. Only real events put anything here.
 var memories: Array[Dictionary] = []
+var roads: Dictionary = {}                # weapon kind -> which of its two roads they are on, see Roads
 var changes: Array[Dictionary] = []      # {day, from, to, line}: traits a life has turned into others, see Traits
 var last_lost: String = ""              # the last friend they buried
 
@@ -87,7 +88,7 @@ const FIELDS: Array[String] = [
 	"profession", "hero_class", "trauma", "bio", "secret", "engraving_awake", "trait_known", "weapon", "visual",
 	"injury_hours", "braced", "fused_skills", "feats", "hunger", "fatigue", "station", "activity", "kills",
 	"expeditions", "favorability", "taste", "taste_known", "last_gift_day", "terrace", "overtime", "fed", "armour",
-	"injury_grade", "injury_care", "injury_from", "wound_count", "lasting_marks", "arrived_day", "memories", "taken_goal", "changes", "last_lost",
+	"injury_grade", "injury_care", "injury_from", "wound_count", "lasting_marks", "arrived_day", "memories", "taken_goal", "changes", "last_lost", "roads",
 ]
 
 
@@ -139,6 +140,12 @@ func promotion_level() -> int:
 
 func weapon_row() -> Dictionary:
 	return Tables.table("heroes")["weapons"][weapon["kind"]]
+
+
+## What the other hand holds: the second of a pair, a shield, or "" for nothing. shield is the one they would carry.
+func off_hand(shield: String) -> String:
+	var row: Dictionary = weapon_row()
+	return "off_" + str(row["pair"]) if row.has("pair") else shield if bool(row.get("shield", false)) else ""
 
 
 ## What their armour takes off each blow, and off their pace.
@@ -274,6 +281,7 @@ func effect(key: String) -> float:
 			total += float(s["effects"].get(key, 0.0))
 	if not weapon_broken():
 		total += float((weapon.get("effects", {}) as Dictionary).get(key, 0.0))
+		total += float((weapon_row().get("effects", {}) as Dictionary).get(key, 0.0)) + Roads.effect(self, key)
 	return total
 
 

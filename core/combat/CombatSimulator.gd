@@ -65,6 +65,13 @@ const SHIELD_HOLD: float = 0.9
 const FREEZE_TIME: float = 1.5           # where somebody died in front of them
 const FREEZE_SIGHT: float = 6.0          # it takes hold when the fighting gets this close
 const KNEEL_TIME: float = 1.4
+const QUAKE_WIDE: float = 2.4
+const NEAR: float = 3.0                  # who counts as close, for those who fight better alone or in a crowd
+const COMPANY: float = 3.5               # how far somebody covers or lifts the people beside them
+const FAILING: float = 0.4
+const BLEED_TIME: float = 3.0            # a wound loses about a third of what is left in it every second
+const CHILLED: float = 0.6
+const CHILL_TIME: float = 2.5
 const MOURN_WAIT: float = 9.0            # a won fight waits this long, at most, for somebody to reach a body
 const SLOT_THINK: float = 0.5
 const SWING_WIND: float = 4.4            # breath a second of swinging takes, before stamina and armour
@@ -197,16 +204,16 @@ func _formation_place(u: CombatUnit) -> Vector2:
 			if o == u:
 				seat = i
 			i += 1
+	var row: int = seat                  # counted through the whole squad, fighters first
+	for o: CombatUnit in units:
+		row += int(not melee and o.team == 0 and o.style == "melee")
 	match str(plan.get("formation", "loose")):
 		"line":        # everyone abreast, fighters in the middle, archers one step back on the ends
-			var row: int = seat
-			for o: CombatUnit in units:
-				row += int(not melee and o.team == 0 and o.style == "melee")
 			return Vector2(1.6 if melee else -0.6, [0.0, 1.6, -1.6, 3.2, -3.2][mini(row, 4)])
 		"wedge":       # the first fighter at the tip
 			return Vector2([2.6, 1.3, 1.3, 0.0, 0.0][seat], [0.0, 1.5, -1.5, 3.0, -3.0][seat]) if melee else Vector2(-1.2, [0.0, 1.7, -1.7, 3.4, -3.4][seat])
 		"column":      # narrow, for gaps
-			return Vector2(2.4 - seat * 1.7, 0.45 if seat % 2 == 0 else -0.45) if melee else Vector2(-0.6 - seat * 1.7, -0.45 if seat % 2 == 0 else 0.45)
+			return Vector2(2.4 - row * 1.05, 0.5 if row % 2 == 0 else -0.5)            # five fit between the front and the wall behind
 	if melee:
 		# Zigzag, not a straight file: seen from above and in front, a file hides everyone but the first
 		return Vector2([1.9, 0.9, 0.9, 1.9, 1.9][seat], [0.0, 1.6, -1.6, 3.0, -3.0][seat])
@@ -261,6 +268,11 @@ static func _sly(u: CombatUnit) -> bool:
 ## The kind of weapon in hand, for weak points. "none" when bare.
 static func hand_kind(u: CombatUnit) -> String:
 	return u.hero.weapon["kind"] if not u.hero.weapon_broken() else str(hand_row(u)["kind"])
+
+
+## Whether a kind of weapon fits the gap in a boss's armor: the kind itself, or one that works like it.
+static func finds_weak_point(kind: String, gap: String) -> bool:
+	return kind == gap or str((Tables.table("heroes")["weapons"] as Dictionary).get(kind, {}).get("like", "")) == gap
 
 
 static func shop_rows() -> Dictionary:
@@ -677,7 +689,7 @@ func tick() -> void:
 			_tick_mind(u, dt, calm)
 			_count_beside(u, dt)
 			_think_hero(u, dt)
-		else:
+		elif u.active():             # a wound may just have finished them
 			_think_monster(u, dt)
 	_tick_shots(dt)
 	_tick_hazards(dt)
@@ -780,7 +792,7 @@ func _reinforce(dt: float) -> void:
 
 
 func _tick_timers(u: CombatUnit, dt: float) -> void:
-	u.cooldown = maxf(0.0, u.cooldown - dt)
+	u.cooldown = maxf(0.0, u.cooldown - dt * (CHILLED if float(u.special_cd.get("chilled", 0.0)) > 0.0 else 1.0))
 	u.stagger = maxf(0.0, u.stagger - dt)
 	u.flare = maxf(0.0, u.flare - dt)
 	u.order_left = maxf(0.0, u.order_left - dt)
@@ -794,6 +806,13 @@ func _tick_timers(u: CombatUnit, dt: float) -> void:
 		u.special_cd[k] = maxf(0.0, float(u.special_cd[k]) - dt)
 	if u.team == 0:
 		_breathe(u, dt)
+	elif u.bleed > 0.0 and u.active():
+		var lost: float = minf(u.bleed, (u.bleed / BLEED_TIME + 1.0) * dt)
+		u.bleed -= lost
+		u.hp -= lost
+		unit(u.bleed_by).damage_dealt += lost
+		if u.hp <= 0.0:
+			_kill_monster(u, unit(u.bleed_by))
 
 
 ## Breath comes back slowly in a fight and fast out of it. A tired person has less to begin with.
@@ -1110,7 +1129,7 @@ func _act(u: CombatUnit, t: CombatUnit, foes: Array[CombatUnit]) -> bool:
 	var urged: bool = float(u.special_cd.get("urged", 0.0)) > 0.0
 	var close: Array[CombatUnit] = foes.filter(func(m: CombatUnit) -> bool:
 		return m.pos.distance_to(u.pos) - m.radius < u.reach + 0.6 and bp.room_of(m.pos.x) == bp.room_of(u.pos.x))
-	if u.style == "melee" and close.has(t) == false and row["id"] in ["crush", "sweep"]:
+	if u.style == "melee" and close.has(t) == false and row["id"] in ["crush", "sweep", "flurry", "grapple"]:
 		return false
 	match row["id"]:
 		"stand":
@@ -1142,6 +1161,66 @@ func _act(u: CombatUnit, t: CombatUnit, foes: Array[CombatUnit]) -> bool:
 			if t.active():
 				t.windup = -1.0
 				t.stagger = maxf(t.stagger, CRUSHED_BOSS if t.boss else 1.4)
+		"quake":
+			if not urged and close.size() < 2 and not close.any(_gathering):
+				return false
+			u.set_state(u.swing, true)
+			events.append({"t": "burst", "at": u.pos, "radius": QUAKE_WIDE, "look": "dust"})
+			for m: CombatUnit in foes:
+				if m.pos.distance_to(u.pos) - m.radius < QUAKE_WIDE and bp.room_of(m.pos.x) == bp.room_of(u.pos.x):
+					_strike(u, m, 0.5)
+					if m.active():
+						m.windup = -1.0
+						m.stagger = maxf(m.stagger, CRUSHED_BOSS if m.boss else 1.3)
+		"flurry":
+			if not urged and t.hp < u.power * 1.5:
+				return false
+			u.set_state(u.swing, true)
+			for i: int in 4:
+				if t.active():
+					_strike(u, t, 0.55)
+		"grapple":
+			if t.boss or not urged and t.hp < u.power * 2.0 and not _gathering(t):
+				return false
+			u.set_state(u.swing, true)
+			_strike(u, t, 0.8)
+			if t.active():
+				t.windup = -1.0
+				t.stagger = maxf(t.stagger, 2.4)
+		"bolt":
+			if t.pos.distance_to(u.pos) > u.reach or bp.room_of(t.pos.x) != bp.room_of(u.pos.x):
+				return false
+			var way: Vector2 = (t.pos - u.pos).normalized()
+			var hit: Array[CombatUnit] = foes.filter(func(m: CombatUnit) -> bool:
+				var off: Vector2 = m.pos - u.pos
+				return off.dot(way) > 0.0 and off.length() < u.reach + 1.5 and absf(off.cross(way)) < m.radius + 0.35 and bp.room_of(m.pos.x) == bp.room_of(u.pos.x))
+			if not urged and hit.size() < 2 and t.hp < u.power * 2.0:
+				return false
+			_face(u, t.pos)
+			u.set_state(u.swing, true)
+			events.append({"t": "shoot", "uid": u.uid, "kind": u.style})
+			for m: CombatUnit in hit:
+				if m.active():
+					_strike(u, m, 1.4)
+		"frost":
+			var spot: CombatUnit = null
+			var group: int = 0
+			for m: CombatUnit in foes:
+				var n: int = foes.filter(func(o: CombatUnit) -> bool: return not o.boss and o.pos.distance_to(m.pos) < FIRE_WIDE).size()
+				if m.pos.distance_to(u.pos) <= u.reach and n > group:
+					group = n
+					spot = m
+			if spot == null or not urged and group < 2:
+				return false
+			var middle: Vector2 = spot.pos
+			_face(u, middle)
+			u.set_state(u.swing, true)
+			events.append({"t": "burst", "at": middle, "radius": FIRE_WIDE, "look": "frost"})
+			for m: CombatUnit in foes:
+				if m.active() and not m.boss and m.pos.distance_to(middle) < FIRE_WIDE:
+					m.windup = -1.0
+					m.special_cd["pinned"] = PIN_TIME
+					m.special_cd["chilled"] = PIN_TIME + 1.0
 		"slip":
 			if t.pos.distance_to(u.pos) > 3.5 or bp.room_of(t.pos.x) != bp.room_of(u.pos.x) or not urged and (t.target == u.uid or t.target < 0):
 				return false
@@ -1838,6 +1917,8 @@ func _slot_pos(u: CombatUnit, t: CombatUnit, i: int) -> Vector2:
 	var side: float = -1.0 if u.pos.x < t.pos.x else 1.0
 	var z: float = LANES[i]
 	var gap: float = (u.reach + t.radius) * 0.88
+	if u.hero != null and u.hero.effect("near_power") > 0.0:
+		gap = minf(gap, NEAR + t.radius * 0.5)               # the near arrow is loosed from near
 	return t.pos + Vector2(side * sqrt(maxf(gap * gap - z * z, 1.0)), z)
 
 
@@ -1869,6 +1950,8 @@ func _place_at(u: CombatUnit, t: CombatUnit, dt: float) -> Vector2:
 			var at: Vector2 = o.pos
 			if o.team == u.team and o.target == u.target and o.slot >= 0 and o.style == u.style:
 				at = _slot_pos(o, t, mini(o.slot, count - 1))
+				if u.team == 0 and o.slot == i:
+					cost += 6.0          # theirs already, however long their weapon is
 			if o.boss:
 				# He is as tall as two people: nobody can be seen behind him
 				if p.y < o.pos.y and p.y > o.pos.y - 4.0 and absf(p.x - o.pos.x) < 1.9:
@@ -2064,6 +2147,11 @@ func _land(u: CombatUnit) -> void:
 		var v: Vector2 = (t.pos - u.pos).normalized()
 		shots.append({"from": u.uid, "to": t.uid, "at": u.pos + v * 0.5, "start": u.pos, "kind": "bolt" if u.style == "magic" else "arrow",
 			"speed": 9.0 if u.style == "magic" else 14.0, "pierce": int(u.hero.effect("pierce_shots")) if u.hero != null else 0})
+		if u.hero != null and u.hero.effect("double_strike") > 0.0 and rng.chance(u.hero.effect("double_strike")):
+			var after: Dictionary = shots[-1].duplicate()
+			after["at"] = u.pos - v * 0.6
+			after["factor"] = 0.6
+			shots.append(after)
 		events.append({"t": "shoot", "uid": u.uid, "kind": u.style})
 	if u.hero != null:
 		_wear(u, 0.22)
@@ -2089,16 +2177,16 @@ func _tick_shots(dt: float) -> void:
 			continue
 		shots.erase(s)
 		if s["kind"] == "bolt" and from.team == 0:
-			var r: float = 1.3 + from.hero.effect("burst_radius")
-			events.append({"t": "burst", "at": t.pos, "radius": r})
+			var r: float = float(hand_row(from).get("burst", 1.3)) + from.hero.effect("burst_radius")
+			events.append({"t": "burst", "at": t.pos, "radius": r, "look": "frost" if hand_kind(from) == "wand" else ""})
 			from.hero.add_feat("casts")
 			for m: CombatUnit in living(1):
 				if m.pos.distance_to(t.pos) <= r + m.radius:
-					_strike(from, m, 1.0 if m == t else 0.6)
+					_strike(from, m, (1.0 if m == t else 0.6) * float(s.get("factor", 1.0)))
 			continue
 		if from.team == 0 and (s["start"] as Vector2).distance_to(t.pos) > 5.0:
 			from.hero.add_feat("long_shots")
-		_strike(from, t, 1.0)
+		_strike(from, t, float(s.get("factor", 1.0)))
 		if from.kind == "shaman" and t.active():
 			t.hero.add_stress(float(MonsterFactory.row("shaman")["fear"]))
 		if from.team == 1 and t.active() and MonsterFactory.row(from.kind).has("pins"):
@@ -2132,9 +2220,13 @@ func _strike(u: CombatUnit, t: CombatUnit, factor: float) -> void:
 	var h: HeroData = u.hero
 	if u.ratio() < 0.5:
 		dmg *= 1.0 + h.effect("low_hp_power")
+	dmg *= 1.0 + _knack(u, t)
+	if t.hp >= t.max_hp:
+		h.add_feat("first_blows")
 	var crit: bool = rng.chance(u.crit)
 	if crit:
 		dmg *= 1.7
+		h.add_feat("crits")
 	if u.ambush > 0.0:
 		dmg *= AMBUSH_POWER
 	if _sly(u) and t.target >= 0 and t.target != u.uid:
@@ -2148,9 +2240,10 @@ func _strike(u: CombatUnit, t: CombatUnit, factor: float) -> void:
 		dmg *= part_factor("shot_damage")
 	var front: bool = t.facing.dot((u.pos - t.pos).normalized()) > 0.25
 	if not front and u.style == "melee" and not _narrow(t.pos):
-		dmg *= FLANK
+		dmg *= FLANK + h.effect("flank")
+		h.add_feat("flanks")
 	if t.guard > 0.0 and front and u.style != "magic":
-		t.guard -= dmg * 0.8
+		t.guard -= dmg * 0.8 * (1.0 + h.effect("guard_power"))
 		for p: Dictionary in boss_parts:
 			if t.boss and p["hit"] == "guard":
 				p["hp"] = maxf(0.0, t.guard)
@@ -2167,13 +2260,17 @@ func _strike(u: CombatUnit, t: CombatUnit, factor: float) -> void:
 			for p: Dictionary in boss_parts:
 				if t.boss and p["hit"] == "guard":
 					_break_part(t, p, u)
-	elif t.boss and hand_kind(u) == bp.boss_weak_point:
+	elif t.boss and finds_weak_point(hand_kind(u), bp.boss_weak_point):
 		dmg *= 1.35
 	dmg = maxf(1.0, dmg - t.armor * (1.0 - h.effect("armor_pierce")))
 	t.hp -= dmg
 	u.damage_dealt += dmg
-	if t.boss and t.hp > 0.0:
-		_hit_part(t, u, dmg)
+	if t.boss:
+		h.add_feat("boss_hits")
+	if t.hp > 0.0:
+		if t.boss:
+			_hit_part(t, u, dmg)
+		_leave_a_mark(u, t, dmg)
 	events.append({"t": "hit", "uid": t.uid, "by": u.uid, "amount": roundi(dmg), "crit": crit})
 	if not t.boss and t.windup < 0.0:
 		t.set_state("hit", true)
@@ -2182,7 +2279,75 @@ func _strike(u: CombatUnit, t: CombatUnit, factor: float) -> void:
 		_kill_monster(t, u)
 
 
+## How much harder this blow is because of who is where. See _effects_note in skills.json.
+func _knack(u: CombatUnit, t: CombatUnit) -> float:
+	var h: HeroData = u.hero
+	var more: float = 0.0
+	var duel: float = h.effect("duel")
+	var crowd: float = h.effect("crowd")
+	if duel > 0.0 or crowd > 0.0:
+		var close: int = _close_to(u.pos)
+		more += duel if close <= 1 else crowd * mini(close - 1, 3)
+	if t.hp >= t.max_hp:
+		more += h.effect("first_blow")
+	if t.ratio() < FAILING:
+		more += h.effect("finish")
+	if t.boss:
+		more += h.effect("boss_power")
+	if u.style != "melee":
+		var far: float = u.pos.distance_to(t.pos)
+		if far > 5.0:
+			more += h.effect("far_power")
+		elif far - t.radius < 3.5:
+			more += h.effect("near_power")
+			h.add_feat("near_shots")
+	return more + _from_company(u, "lead")
+
+
+func _close_to(at: Vector2) -> int:
+	return living(1).filter(func(m: CombatUnit) -> bool: return m.pos.distance_to(at) - m.radius < NEAR).size()
+
+
+## The most any one friend close by gives them. Two lanterns are not twice the light.
+func _from_company(u: CombatUnit, key: String) -> float:
+	var most: float = 0.0
+	for a: CombatUnit in living(0):
+		if a != u and a.panic <= 0.0 and a.pos.distance_to(u.pos) < COMPANY and not _estranged(u, a):
+			most = maxf(most, a.hero.effect(key))
+	return most
+
+
+## What a blow leaves on somebody who is still standing. Bosses bleed; nobody pushes them about.
+func _leave_a_mark(u: CombatUnit, t: CombatUnit, dmg: float) -> void:
+	var h: HeroData = u.hero
+	var bleed: float = h.effect("bleed")
+	if bleed > 0.0:
+		t.bleed += dmg * bleed
+		t.bleed_by = u.uid
+		h.add_feat("bleeds")
+	if t.boss:
+		return
+	var stun: float = h.effect("stun")
+	if stun > 0.0 and rng.chance(stun):
+		t.stagger = maxf(t.stagger, 0.8)
+		t.windup = -1.0
+		h.add_feat("stuns")
+	var chill: float = h.effect("chill")
+	if chill > 0.0 and rng.chance(chill):
+		t.special_cd["chilled"] = CHILL_TIME
+		h.add_feat("chills")
+	var knock: float = h.effect("knock")
+	if knock > 0.0 and rng.chance(knock):
+		var before: Vector2 = t.pos
+		t.pos += (t.pos - u.pos).normalized() * 1.1
+		_keep_inside(t, before)
+		t.windup = -1.0
+		h.add_feat("knocks")
+
+
 func _kill_monster(t: CombatUnit, by: CombatUnit) -> void:
+	if _close_to(by.pos) >= 3:
+		by.hero.add_feat("crowd_kills")
 	t.dead = true
 	t.set_state("death", true)
 	by.hero.kills += 1
@@ -2239,6 +2404,9 @@ func _hurt(t: CombatUnit, raw: float, by: CombatUnit, heavy: bool) -> void:
 	if not heavy and t.panic <= 0.0 and rng.chance(t.dodge * (0.5 if _in_mud(t.pos) else 1.0)):
 		events.append({"t": "dodge", "uid": t.uid})
 		_practise(t, "combat_instinct", 5)
+		h.add_feat("dodges")
+		if by.style == "melee" and h.effect("riposte") > 0.0 and rng.chance(h.effect("riposte")):
+			_strike(t, by, 0.7)
 		return
 	var dmg: float = maxf(1.0, raw - t.armor)
 	var front: bool = t.facing.dot((by.pos - t.pos).normalized()) > 0.0
@@ -2258,6 +2426,7 @@ func _hurt(t: CombatUnit, raw: float, by: CombatUnit, heavy: bool) -> void:
 	elif t.windup < 0.0:
 		t.set_state("hit", true)
 	dmg *= 1.0 + h.effect("damage_taken") - h.skill_level("pain_tolerance") * 0.015 + (0.12 if h.has_trait("Reckless") else 0.0)
+	dmg *= 1.0 - _from_company(t, "cover")
 	if _knightly(t):
 		dmg *= KNIGHT_TAKEN
 	if t.flare > 0.0:
@@ -2322,7 +2491,7 @@ func _kill_hero(t: CombatUnit, killer: String) -> void:
 
 func _wear(u: CombatUnit, amount: float) -> void:
 	var h: HeroData = u.hero
-	if h.weapon_broken():
+	if h.weapon_broken() or bool(h.weapon_row().get("lasts", false)):
 		return
 	h.equipped_weapon_durability = maxf(0.0, h.equipped_weapon_durability - amount)
 	if h.weapon_broken():
@@ -2378,7 +2547,7 @@ func _walk(u: CombatUnit, goal: Vector2, dt: float, pace: float) -> void:
 		next.x += 0.8 * signf(next.x - u.pos.x if absf(next.x - u.pos.x) > 0.01 else goal.x - u.pos.x)
 		if absf(u.pos.x - path[0].x) > 1.6:
 			next.x = path[0].x
-	var step: float = u.speed * pace * dt
+	var step: float = u.speed * pace * dt * (CHILLED if float(u.special_cd.get("chilled", 0.0)) > 0.0 else 1.0)
 	for m: Vector3 in bp.mud:
 		if u.pos.distance_to(Vector2(m.x, m.y)) < m.z and not u.boss and not (u.team == 0 and bought.has("basic_riding")):
 			step *= 0.62

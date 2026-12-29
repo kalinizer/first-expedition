@@ -69,6 +69,12 @@ func _play(seed_value: int, diff: String) -> Dictionary:
 	out["buried"] = s.memorial.fallen.size()
 	out["people"] = s.heroes.size()
 	out["level"] = bot.average_level()
+	out["roads"] = []                   # of those still here
+	out["techniques"] = []
+	for h: HeroData in s.heroes:
+		for k: String in h.roads:
+			out["roads"].append("%s/%s" % [k, h.roads[k]])
+		out["techniques"].append_array(h.fused_skills)
 	return out
 
 

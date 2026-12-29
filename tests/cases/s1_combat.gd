@@ -96,6 +96,14 @@ func _formations() -> void:
 				if o != u:
 					closest = minf(closest, o.pos.distance_to(u.pos))
 		check(closest > 0.8, "%s: nobody starts inside somebody else" % f, "%.2f m" % closest)
+		var worst: float = INF               # whatever the squad carries
+		for k: int in 12:
+			var other: CombatSimulator = planned(160 + k, 1, shape(f)).raid
+			for u: CombatUnit in other.living(0):
+				for o: CombatUnit in other.living(0):
+					if o != u:
+						worst = minf(worst, o.pos.distance_to(u.pos))
+		check(worst > 0.8, "%s: nor in twelve other worlds" % f, "%.2f m" % worst)
 		seen[str(where)] = f
 	same(seen.size(), 4, "the four formations are four different shapes")
 	# Five fighters in a line stand abreast, with nobody doubled up at the end

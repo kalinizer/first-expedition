@@ -151,7 +151,7 @@ static func build(rng: DeterministicStream, star: int, world: DimensionData, ind
 		"body": "body_" + str(job["body"]),
 		"head": "head_" + str(rng.pick(t["heads"])),
 		"main": "main_" + str(job["look"]),
-		"off": "off_" + str(job.get("off", "round")) if bool(h.weapon_row().get("shield", false)) else "",
+		"off": h.off_hand("off_" + str(job.get("off", "round"))),
 		"skin": rng.pick(c["skins"]), "hair": rng.pick(c["hairs"]), "cloth": rng.pick(c["cloths"]),
 		"trim": rng.range_i(0, 3),
 	}

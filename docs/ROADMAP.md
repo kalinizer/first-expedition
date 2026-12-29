@@ -17,7 +17,7 @@ Each pass takes the first round that is not ticked. A round too large for one pa
 - [x] 4. Sound (S): variations, layers, no sound twice in a row
 - [ ] 4b. Needs the owner: recordings from OpenGameArt under the generated blows, once the downloads are allowed
 - [x] 5. Item 27: 25 traits and more, pairs that clash, traits that change
-- [ ] 6. Items 26 and 28: more skills and weapons, two roads for each weapon
+- [x] 6. Items 26 and 28: more skills and weapons, two roads for each weapon
 - [ ] 7. Item 29: support as a road from day one
 - [ ] 8. Items 3 and 2: survival floors; goals that tell why a world fell
 - [ ] 9. Item 4: infiltration, from branch `s-sight`
@@ -114,3 +114,21 @@ Measured with `tests/Climb.gd`: whole accounts from Floor 1, played by a bot tha
   Nobody has judged the sizes of the effects by playing.
 - Sounds of round 4: the owner has listened and finds them ok. Recordings (4b) stay an option.
 - Seen in the real client at 1280x720 and 740x360. 43 cases, 2,057 passed, 0 failed (42 and 2,023 before).
+
+### Round 6, 29 December 2026: what somebody does with a weapon
+- 11 kinds of weapon instead of 6: hammer, paired sabres, crossbow, wand and wrapped fists are new. Each has its own drawing, icon, class, order, plate in the ruins, and people who
+  arrive with it (12 new trades). Two new blow sounds for hammer and fists, one for the wand. Every older picture in the sheet was compared and is unchanged.
+- Two roads for each weapon, in `data/roads.json`: 22 roads, 44 techniques. With the 3 general techniques and 15 basic skills that makes 62. A road gives a little at once and its two techniques
+  later. From level 2 of the weapon skill the Master may point; at level 4 they choose for themselves, by character first, then deeds, build and a bent of their own.
+  The first technique settles it. Pointing against their leaning costs loyalty. Older saves: whoever knows a technique is put on its road.
+- New in a fight: bleeding, slowing, reeling, pushing back, answering a missed blow, covering and lifting the people beside you, and being better alone, in a crowd, first, last, near or far.
+- **Two older faults found and fixed.** In a column with three fighters and two shooters, the last two started almost inside each other (27 of 60 worlds, 0 now). Two people with weapons
+  of different length could take the same place round a target.
+- **Tuned after measuring:** the hammer and the open blade were weak, the near arrow did nothing because archers still stood 7 m away (they now go near), and staffs never took the pyre
+  (17 to 0) because composure is counted to 100 and the other stats are not.
+- **Fights, same worlds before and after** (28 to 29 pairs a floor): dead on Floor 2 0.38 and 0.45, Floor 4 4.48 and 4.76, Floor 6 4.54 and 4.00. All inside the error (0.32 to 0.63), which is wide.
+- **Whole accounts:** in the last 9, all 22 roads were taken by somebody still there at the end, and 29 techniques learned. All 9 reached the top.
+- **Weak:** shooters still do more than fighters (about 30 to 40% of a squad's damage against 15 to 25%, 9 to 12 fights each), and the long shot is the best of all. That was so before this round.
+  Nobody has judged by playing whether the two roads feel different.
+- Seen in the real client at 1280x720 and 740x360: the choice, the forge with 11 kinds, and hammer, crossbow, wand and fists in a fight. The sabres only in the preview of the art.
+- 44 cases, 2,149 passed, 0 failed (43 and 2,057 before). The formation check now also looks at twelve other worlds.

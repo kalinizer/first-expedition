@@ -167,6 +167,10 @@ func conclude_promotion() -> Dictionary:
 	return _done(session.conclude_promotion())
 
 
+func choose_road(id: String, road: String) -> Dictionary:
+	return _done(session.choose_road(id, road))
+
+
 func duel(a: String, b: String) -> Dictionary:
 	return _done(session.duel(a, b))
 

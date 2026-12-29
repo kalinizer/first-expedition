@@ -15,7 +15,7 @@ var _t: float = 0.0
 var _bar: Control
 var _result: Label
 var _strike: Button
-var _kinds: HBoxContainer
+var _kinds: GridContainer
 var _made: PanelContainer
 var _hit_at: float = -1.0          # where the hammer fell, 0 to 1, until the next heating
 var _hit_good: float = 0.0
@@ -38,7 +38,10 @@ func _ready() -> void:
 	p.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	add_child(p)
 	_result = UiKit.fit(_opening(), 15, UiKit.SOFT)
-	_kinds = UiKit.row([], 6)
+	_kinds = GridContainer.new()
+	_kinds.columns = 6                 # the weapons in two rows, the armour in one
+	_kinds.add_theme_constant_override("h_separation", 6)
+	_kinds.add_theme_constant_override("v_separation", 6)
 	_bar = Control.new()
 	_bar.custom_minimum_size = Vector2(0, 56)
 	_bar.draw.connect(_draw_bar)
@@ -106,7 +109,7 @@ func _show_kinds() -> void:
 		b.custom_minimum_size.y = 62
 		UiKit.grow_to(b, line, 62.0)
 		_kinds.add_child(UiKit.grow(b))
-	_kinds.add_child(swap)
+	_kinds.add_child(UiKit.grow(swap))
 
 
 ## Position of the mark, 0 to 1. It speeds up as the iron cools.

@@ -73,6 +73,12 @@ def hold(s, kind):
         wa = 40
     if kind == 'bow' and s.state == 'ready':
         wa = 66 if not s.back else 52                              # low across the body, clear of the face
+    if kind == 'crossbow':
+        if s.state == 'shoot' and math.hypot(far[0] - near[0], far[1] - near[1]) > 60:
+            wa = max(70, min(110, direction(near, far))) if not s.back else max(40, min(90, direction(near, far)))
+            return wa, -20, (near[0] + math.sin(math.radians(wa)) * 130, near[1] - math.cos(math.radians(wa)) * 130)
+        if s.state == 'ready':
+            wa = 66 if not s.back else 52
     if kind == 'pick' and s.state == 'death' and abs(s.rot) > 80:
         wa = 6                                                     # its point would dig out of the picture
     if kind == 'greatsword' and s.state == 'weapon_swing' and s.frame in (1, 2):

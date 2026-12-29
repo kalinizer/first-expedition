@@ -24,7 +24,9 @@ def head(name, style):
 
 def weapon(name):
     for suffix, b, d in (('', MAN, held.draw), ('_slim', WOMAN, held.draw), ('_gob', GOB, monsters.held_by_goblin)):
-        PARTS['main_%s%s' % (name, suffix)] = (lambda p, s, d=d: d(p, s, name), b, dict(snap=True, weapon=True))
+        if suffix == '_gob' and name in ('sabre', 'crossbow', 'wand', 'wraps'):
+            continue                                                                       # no goblin carries these
+        PARTS['main_%s%s' % (name, suffix)] = (lambda p, s, d=d: d(p, s, name), b, dict(snap=name != 'crossbow', weapon=True))      # a crossbow follows both hands, so no two frames are alike
 
 
 def monster(name, fn, build=GOB, **opt):

@@ -44,6 +44,7 @@ static func practise(h: HeroData, skill: String, points: int) -> Dictionary:
 		out["leveled"] = skill
 		EventBus.skill_leveled.emit(h, skill_name(skill), after)
 		update_class(h)
+	Roads.settle(h)
 	out["fused"] = try_fuse(h)
 	return out
 
@@ -51,7 +52,7 @@ static func practise(h: HeroData, skill: String, points: int) -> Dictionary:
 static func try_fuse(h: HeroData) -> String:
 	for f: Dictionary in Tables.table("skills")["fusions"]:
 		var id: String = f["id"]
-		if h.fused_skills.has(id):
+		if h.fused_skills.has(id) or f.has("road") and not Roads.open_to(h, f["road"]):
 			continue
 		var need: float = float(f["feat_count"]) * (1.0 - h.effect("fusion_ease"))
 		if int(h.feats.get(f["feat"], 0)) < need:
@@ -63,6 +64,8 @@ static func try_fuse(h: HeroData) -> String:
 			ready = ready and h.fused_skills.has(other)
 		if ready:
 			h.fused_skills.append(id)
+			if f.has("road"):
+				Roads.claim(h, f["road"])
 			EventBus.skill_fused.emit(h, str(f["name"]))
 			return id
 	return ""

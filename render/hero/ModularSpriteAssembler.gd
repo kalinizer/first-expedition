@@ -13,14 +13,14 @@ const FPS: Dictionary = {"idle": 5.0, "walk": 11.0, "attack": 12.0, "weapon_swin
 const LOOPS: Array[String] = ["idle", "walk", "ready"]
 ## Two of the seven states look different depending on what is in the hand.
 const BY_WEAPON: Dictionary = {
-	"attack": {"main_bow": "shoot", "main_staff": "cast", "main_crook": "shoot"},
+	"attack": {"main_bow": "shoot", "main_staff": "cast", "main_wand": "cast", "main_crossbow": "shoot", "main_crook": "shoot"},
 	"weapon_swing": {"main_axe": "chop", "main_pick": "chop", "main_hammer": "chop", "main_club": "chop"},
 }
 ## Front to back, from the camera's side. [facing the camera, facing away]
 const ORDER: Dictionary = {"cape": [-2.0, 2.5], "body": [0.0, 0.0], "aura": [3.5, 2.0], "grime": [1.0, 1.0], "gear": [3.0, 3.0], "head": [4.0, 4.0],
 	"mark": [5.0, 5.0], "off": [6.0, -3.0], "main": [7.0, 7.0],
 	"hair": [-1.0, -1.0]}
-const BLADES: Array[String] = ["main_sword", "main_greatsword", "main_knife", "main_axe", "main_pick", "main_hammer", "main_spear", "main_fork", "main_cleaver"]
+const BLADES: Array[String] = ["main_sword", "main_greatsword", "main_knife", "main_axe", "main_pick", "main_hammer", "main_spear", "main_fork", "main_cleaver", "main_sabre"]
 const SLIGHT_HEADS: Array[String] = ["head_long", "head_pony", "head_bun", "head_braid", "head_bob"]
 const MARKS: Array[String] = ["", "", "mark_scar", "", "mark_freckles", "", "mark_paint", "", "mark_patch", "", "mark_burn", "mark_ink"]
 

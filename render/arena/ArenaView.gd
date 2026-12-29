@@ -28,7 +28,9 @@ const SWUNG: float = 7.0 / 12.0          # and where that animation ends
 const LANDS: float = 4.0 / 12.0          # the frame of a swing that touches, in seconds of the drawn animation
 const SLIDE: float = 0.55                 # metres a body goes on in the direction of the last blow
 const KNEEL_POSE: float = 0.40
-const BLOWS: Dictionary = {"sword": "cut", "dagger": "stab", "spear": "stab", "axe": "chop", "bow": "pierce", "staff": "scorch", "club": "chop"}
+const COLD: Color = Color("7fd0f5")       # what a wand throws
+const BLOWS: Dictionary = {"sword": "cut", "dagger": "stab", "spear": "stab", "axe": "chop", "bow": "pierce", "staff": "scorch", "club": "chop",
+	"hammer": "smash", "twin": "cut", "crossbow": "pierce", "wand": "sting", "fists": "punch"}
 const VOICE: Dictionary = {"warg": 0.62, "warg_rider": 0.85, "toad": 0.5, "hobgoblin": 0.7, "shaman": 1.12, "cutpurse": 1.15}      # how high they cry out
 const LIES: float = 0.42                 # when a falling body meets the ground
 const TEAM: Color = Color("5fd0ff")
@@ -385,6 +387,19 @@ func _react(e: Dictionary) -> void:
 			fx.play(Fx.GLOW, at, Vector2.ONE * 2.4, Color("6fbf4a", 0.6), 0.6)
 			overlay.number(u.uid, at, "+", Color("93e06a"), 1.2)
 			Sound.play("heal")
+		"burst" when e.get("look", "") == "dust":
+			fx.play(Fx.CRACK, to3(e["at"], 0.055), Vector2.ONE * float(e["radius"]) * 1.7, Color("1c1413"), 2.6, 1.0, "flat")
+			fx.play(Fx.RING, to3(e["at"], 0.09), Vector2.ONE * float(e["radius"]) * 2.4, Color("d9c7a4"), 0.36, 0.0, "flat")
+			_dust(e["at"], 10, 1.2, 1.6)
+			camera.shake = maxf(camera.shake, 0.3)
+			Sound.play("smash", 2.0)
+		"burst" when e.get("look", "") == "frost":
+			var cold: float = e["radius"]
+			fx.play(Fx.GLOW, to3(e["at"], 0.6), Vector2.ONE * cold * 2.4, Color(COLD, 0.7), 0.24)
+			fx.play(Fx.RING, to3(e["at"], 0.08), Vector2.ONE * cold * 2.4, COLD, 0.4, 0.0, "flat")
+			sparks.burst(to3(e["at"], 0.4), Color("d9f3ff"), Quality.some(10), 3.4, 0.45, 3.0, 1.0)
+			fx.light(to3(e["at"], 1.0), COLD, 3.0, 2.0, 0.25)
+			Sound.play("sting", 1.0)
 		"burst":
 			var r: float = float(e.get("radius", 1.3))
 			fx.play(Fx.GLOW, to3(e["at"], 0.8), Vector2.ONE * r * 3.4, Color("ff7a2e", 0.8), 0.28)
@@ -401,7 +416,7 @@ func _react(e: Dictionary) -> void:
 			Sound.play("burst")
 		"shoot":
 			if e["kind"] == "magic":
-				fx.play(Fx.GLOW, at + to3(u.facing) * 0.5, Vector2.ONE * 1.6, Color("ff9a45"), 0.25)
+				fx.play(Fx.GLOW, at + to3(u.facing) * 0.5, Vector2.ONE * 1.6, COLD if CombatSimulator.hand_kind(u) == "wand" else Color("ff9a45"), 0.25)
 			Sound.play("cast" if e["kind"] == "magic" else "shoot")
 		"act":
 			overlay.say(u.uid, str(e["name"]), Color("f3e7cf"))
@@ -901,14 +916,16 @@ func _draw_shots() -> Array[Dictionary]:
 		var v: Vector2 = (target.pos - (s["at"] as Vector2)).normalized()
 		var at: Vector3 = to3((s["at"] as Vector2) + v * float(s["speed"]) * STEP * blend, CHEST + 0.1)
 		var bolt: bool = s["kind"] == "bolt"
+		var from: CombatUnit = sim.unit(s["from"])
+		var cold: bool = bolt and from != null and from.hero != null and CombatSimulator.hand_kind(from) == "wand"
 		shots.append({"at": at, "dir": to3(v), "bolt": bolt})
 		var turn: float = screen_angle(v)
 		var long: float = minf(1.9 if bolt else 1.6, (s["start"] as Vector2).distance_to(s["at"]))
 		var behind: Vector3 = at - to3(v) * long * 0.5
-		fx.hold(Fx.STREAK, behind, Vector2(long, 0.75 if bolt else 0.14), Color("ff7a2e") if bolt else Color("f3ead0", 0.75), 0.0, 0.0, "face", turn)
+		fx.hold(Fx.STREAK, behind, Vector2(long, 0.32 if cold else 0.75 if bolt else 0.14), COLD if cold else Color("ff7a2e") if bolt else Color("f3ead0", 0.75), 0.0, 0.0, "face", turn)
 		if bolt:
-			fx.hold(Fx.GLOW, at, Vector2.ONE * 1.9, Color("ff9a45", 0.85), 0.0)
-			_bolt_lamp.visible = true
+			fx.hold(Fx.GLOW, at, Vector2.ONE * (1.1 if cold else 1.9), Color(COLD if cold else Color("ff9a45"), 0.85), 0.0)
+			_bolt_lamp.visible = not cold            # the lamp is firelight
 			_bolt_lamp.position = at + Vector3(0, 0.4, 0.3)
 	return shots
 

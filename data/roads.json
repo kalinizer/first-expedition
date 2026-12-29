@@ -1,0 +1,72 @@
+{
+  "_note": "Two ways to use each weapon. stat and traits: who is drawn to it. effects: what it gives while that weapon is in hand. first and second: its techniques in skills.json. choose_at and settle_at are levels of the weapon skill: from the first the Master may point, at the second they decide for themselves.",
+  "choose_at": 2, "settle_at": 4,
+  "roads": {
+    "sword": [
+      {"id": "wall", "name": "The Wall", "text": "Behind the shield, and whoever needs it behind them.", "gives": "Takes 4% less damage, and so do friends close by.", "stat": "stamina", "traits": ["Protective", "Patient", "Stoic", "Loyal", "Thick-Skinned"],
+       "effects": {"damage_taken": -0.04, "cover": 0.04}, "first": "sword_shield_technique", "second": "intermediate_sword"},
+      {"id": "edge", "name": "The Open Blade", "text": "One opponent at a time, looked in the eye.", "gives": "Hits 15% harder when only one enemy is close.", "stat": "dexterity", "traits": ["Reckless", "Proud", "Competitive", "Hot-Blooded", "Lone Wolf"],
+       "effects": {"duel": 0.15}, "first": "answering_cut", "second": "one_breath"}
+    ],
+    "spear": [
+      {"id": "line", "name": "The Long Line", "text": "Nothing gets past the point, and nothing gets close.", "gives": "Some thrusts push enemies back.", "stat": "stamina", "traits": ["Protective", "Cautious", "Patient", "Loyal", "Timid"],
+       "effects": {"knock": 0.08}, "first": "braced_haft", "second": "no_further"},
+      {"id": "point", "name": "The Point", "text": "There is always a gap. It only has to be found once.", "gives": "Ignores 8% of armor.", "stat": "strength", "traits": ["Reckless", "Ambitious", "Perfectionist", "Vengeful", "Hot-Blooded"],
+       "effects": {"armor_pierce": 0.08}, "first": "pierce_point_mastery", "second": "through_and_through"}
+    ],
+    "dagger": [
+      {"id": "shadow", "name": "The Blind Side", "text": "Where nobody is looking.", "gives": "Hits harder from the side and behind.", "stat": "dexterity", "traits": ["Timid", "Lone Wolf", "Light-Footed", "Cautious", "Quick Study"],
+       "effects": {"flank": 0.1}, "first": "phantom_step", "second": "nobody_there"},
+      {"id": "vein", "name": "The Slow Cut", "text": "It does not have to look like much.", "gives": "Cuts bleed for a little more.", "stat": "intelligence", "traits": ["Cold-Blooded", "Patient", "Grudge-Bearer", "Vengeful", "Gentle Hands"],
+       "effects": {"bleed": 0.12}, "first": "opened_vein", "second": "by_degrees"}
+    ],
+    "axe": [
+      {"id": "reaper", "name": "The Reaper", "text": "The more of them, the better it goes.", "gives": "Hits 4% harder for each extra enemy close by.", "stat": "stamina", "traits": ["Reckless", "Hot-Blooded", "Quarrelsome", "Unbowed", "Big Eater"],
+       "effects": {"crowd": 0.04}, "first": "reaping_arc", "second": "harvest"},
+      {"id": "feller", "name": "The Feller", "text": "Big things first. The rest usually leave.", "gives": "Hits bosses 8% harder.", "stat": "strength", "traits": ["Patient", "Proud", "Stoic", "Tireless", "Competitive"],
+       "effects": {"boss_power": 0.08}, "first": "split_the_grain", "second": "timber"}
+    ],
+    "bow": [
+      {"id": "hunt", "name": "The Long Shot", "text": "From where it does not know there is a bow.", "gives": "Hits 5% harder from far away.", "stat": "dexterity", "traits": ["Patient", "Cautious", "Lone Wolf", "Perfectionist", "Stoic"],
+       "effects": {"far_power": 0.05}, "first": "gale_sniping", "second": "held_breath"},
+      {"id": "near", "name": "The Near Arrow", "text": "Close enough to see what it is thinking.", "gives": "Stands close, and hits 20% harder there.", "stat": "strength", "traits": ["Reckless", "Light-Footed", "Competitive", "Quarrelsome", "Hot-Blooded"],
+       "effects": {"near_power": 0.20}, "first": "quick_hands", "second": "point_blank"}
+    ],
+    "staff": [
+      {"id": "pyre", "name": "The Pyre", "text": "All of it. At once.", "gives": "Fire bursts a little wider.", "stat": "intelligence", "traits": ["Reckless", "Hot-Blooded", "Ambitious", "Proud", "Vengeful"],
+       "effects": {"burst_radius": 0.15}, "first": "advanced_formula", "second": "burnt_ground"},
+      {"id": "lantern", "name": "The Lantern", "text": "A fire is also something to stand around.", "gives": "Friends close by hit 4% harder.", "stat": "intelligence", "traits": ["Protective", "Devout", "Tender-Hearted", "Storyteller", "Gentle Hands"],
+       "effects": {"lead": 0.04}, "first": "shared_flame", "second": "nobody_in_the_dark"}
+    ],
+    "hammer": [
+      {"id": "anvil", "name": "The Anvil", "text": "Let it come. Let it stop.", "gives": "Takes 5% less damage.", "stat": "stamina", "traits": ["Protective", "Stoic", "Thick-Skinned", "Patient", "Tireless"],
+       "effects": {"damage_taken": -0.05}, "first": "shake_the_ground", "second": "not_one_step"},
+      {"id": "breaker", "name": "The Breaker", "text": "Everything has been put together by somebody. It comes apart the same way.", "gives": "Guards break a quarter faster.", "stat": "strength", "traits": ["Reckless", "Hot-Blooded", "Quarrelsome", "Competitive", "Ambitious"],
+       "effects": {"guard_power": 0.25}, "first": "crack_the_shell", "second": "one_is_enough"}
+    ],
+    "twin": [
+      {"id": "storm", "name": "The Storm", "text": "No beginning and no end to it.", "gives": "Hits 4% harder for each extra enemy close by.", "stat": "strength", "traits": ["Reckless", "Hot-Blooded", "Competitive", "Tireless", "Hardened"],
+       "effects": {"crowd": 0.04}, "first": "both_at_once", "second": "whirl"},
+      {"id": "mirror", "name": "The Mirror", "text": "One blade to catch it. One to give it back.", "gives": "Dodges 4% more.", "stat": "dexterity", "traits": ["Patient", "Cautious", "Light-Footed", "Proud", "Grudge-Bearer"],
+       "effects": {"dodge": 0.04}, "first": "catch_and_return", "second": "not_there"}
+    ],
+    "crossbow": [
+      {"id": "siege", "name": "The Siege Bolt", "text": "Made for doors. Works on most things.", "gives": "Hits bosses 8% harder.", "stat": "strength", "traits": ["Stoic", "Patient", "Perfectionist", "Vengeful", "Ambitious"],
+       "effects": {"boss_power": 0.08}, "first": "through_plate", "second": "wall_breaker"},
+      {"id": "waiting", "name": "The Waiting Bolt", "text": "It has been loaded since this morning.", "gives": "The first bolt into anybody is 15% harder.", "stat": "dexterity", "traits": ["Cautious", "Timid", "Cold-Blooded", "Light-Footed", "Quick Study"],
+       "effects": {"first_blow": 0.15}, "first": "first_word", "second": "on_the_run"}
+    ],
+    "wand": [
+      {"id": "frost", "name": "The Cold Hand", "text": "Slower. Slower. There.", "gives": "Slows more of what it touches.", "stat": "intelligence", "traits": ["Patient", "Stoic", "Cold-Blooded", "Cautious", "Hollow"],
+       "effects": {"chill": 0.15}, "first": "rime", "second": "black_ice"},
+      {"id": "spark", "name": "The Spark", "text": "It wants to go somewhere. They only point.", "gives": "5% more critical hits.", "stat": "dexterity", "traits": ["Reckless", "Quick Study", "Hot-Blooded", "Light-Footed", "Gallows Humour"],
+       "effects": {"crit": 0.05}, "first": "forked_light", "second": "storm_glass"}
+    ],
+    "fists": [
+      {"id": "iron", "name": "The Iron Fist", "text": "Forward.", "gives": "Hits 5% harder.", "stat": "strength", "traits": ["Reckless", "Hot-Blooded", "Quarrelsome", "Proud", "Thick-Skinned"],
+       "effects": {"power": 0.05}, "first": "body_blow", "second": "break_the_stance"},
+      {"id": "river", "name": "The River", "text": "Be somewhere else, and take them with you.", "gives": "Dodges 5% more.", "stat": "dexterity", "traits": ["Patient", "Light-Footed", "Devout", "Cautious", "Unbowed"],
+       "effects": {"dodge": 0.05}, "first": "give_way", "second": "current"}
+    ]
+  }
+}

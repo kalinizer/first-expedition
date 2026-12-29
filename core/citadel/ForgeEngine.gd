@@ -6,6 +6,8 @@ const THOUSAND_HAND: float = 0.85        # smiths this good make a masterwork fa
 const NAMES: Dictionary = {
 	"sword": ["sword", "Iron Longsword"], "spear": ["spear", "Leaf Spear"], "axe": ["axe", "Bearded Axe"],
 	"bow": ["bow", "Yew Bow"], "staff": ["staff", "Ember Staff"], "dagger": ["knife", "Narrow Dagger"],
+	"hammer": ["hammer", "Iron Maul"], "twin": ["sabre", "Paired Sabres"], "crossbow": ["crossbow", "Iron Crossbow"],
+	"wand": ["wand", "Glass Wand"], "fists": ["wraps", "Studded Wraps"],
 }
 
 

@@ -68,6 +68,36 @@
     "burst_radius": 0.4
    },
    "text": "Fire bursts wider."
+  },
+  "dagger": {
+   "name": "Kind Lie",
+   "effects": {"crit": 0.08},
+   "text": "8% more critical hits."
+  },
+  "hammer": {
+   "name": "Last Argument",
+   "effects": {"stun": 0.08},
+   "text": "More blows leave somebody reeling."
+  },
+  "twin": {
+   "name": "Two of a Mind",
+   "effects": {"double_strike": 0.08},
+   "text": "8% more swings land with both blades."
+  },
+  "crossbow": {
+   "name": "Patient Sister",
+   "effects": {"armor_pierce": 0.15},
+   "text": "Ignores another 15% of armor."
+  },
+  "wand": {
+   "name": "Winter Reed",
+   "effects": {"chill": 0.12},
+   "text": "Slows more of what it touches."
+  },
+  "fists": {
+   "name": "Borrowed Hands",
+   "effects": {"power": 0.08},
+   "text": "8% more power."
   }
  }
 }

@@ -564,6 +564,24 @@ func restyle(id: String, dna: String) -> Dictionary:
 	return OK
 
 
+## The Master points somebody down one of the two roads of what they carry. It stands once its first technique has woken.
+func choose_road(id: String, road: String) -> Dictionary:
+	if busy() != "":
+		return no(busy())
+	var h: HeroData = hero(id)
+	if h == null:
+		return no("They are not here")
+	var why: String = Roads.problem(h, road)
+	if why != "":
+		return no(why)
+	var glad: bool = Roads.leaning(h) == road
+	h.roads[h.weapon["kind"]] = road
+	h.feats.erase("road_news")
+	h.add_loyalty(2.0 if glad else -3.0)
+	say(("%s had been hoping you would say that. %s it is." if glad else "%s would have gone the other way. %s, then, because you say so.") % [h.given_name(), Roads.taken(h)["name"]], "good" if glad else "plain")
+	return OK
+
+
 ## Puts something from the rack on somebody. What they wore before goes back on it.
 func wear(id: String, index: int) -> Dictionary:
 	if busy() != "":
@@ -594,8 +612,7 @@ func _hand_over(h: HeroData, w: Dictionary) -> void:
 	h.equipped_weapon_durability = float(w.get("durability", 100.0))
 	h.weapon = w
 	h.visual["main"] = "main_" + str(w["look"])
-	var shield: bool = bool(h.weapon_row().get("shield", false))
-	h.visual["off"] = str(w.get("off", "off_kite" if h.star_rank >= 2 else "off_round")) if shield else ""
+	h.visual["off"] = h.off_hand(str(w.get("off", "off_kite" if h.star_rank >= 2 else "off_round")))
 
 
 func repair(id: String) -> Dictionary:
@@ -2488,11 +2505,12 @@ func _do_hour(h: HeroData, veteran: bool, rested: bool, rng: DeterministicStream
 			if second != null and second.station == "yard":
 				gain *= 1.2                  # nobody goes home first
 			SkillFusionGraph.practise(h, h.main_skill(), roundi(gain))
-			if h.visual["off"] != "":
+			if bool(h.weapon_row().get("shield", false)):
 				SkillFusionGraph.practise(h, "basic_shield", roundi(gain * 0.7))
 				h.add_feat("blocks")
 			else:
 				SkillFusionGraph.practise(h, "focus", roundi(gain * 0.3))
+				SkillFusionGraph.practise(h, "combat_instinct", roundi(gain * 0.15))
 			h.add_feat("drill_hours")
 			h.gain_xp(roundi(5.0 * citadel.power("yard") * able))
 			h.fatigue = minf(100.0, h.fatigue + 6.0)
@@ -2640,6 +2658,10 @@ func _dawn(rng: DeterministicStream) -> void:
 	_ghosts(rng)
 	_told_you()
 	Traits.dawn(self)
+	for h: HeroData in heroes:
+		if h.feats.has("road_news") and not Roads.taken(h).is_empty():
+			h.feats.erase("road_news")
+			say("%s has found their own way with a weapon. %s: %s" % [h.given_name(), Roads.taken(h)["name"], Roads.taken(h)["text"]], "good")
 	_read_pages()
 	_weekly_board()
 	_board_moved()

@@ -174,6 +174,26 @@ def hit(i):
     v = U(0.9, 1.12); return room(mix(weight(128 * v, 0.12) * 0.7, flesh(140 * v, 0.3), tick(2, 500, 2500) * 0.5), 0.2, 0.12)
 
 
+@sound(-15.5, 4, 2)
+def smash(i):
+    """A block of iron: all weight, and the ground answers."""
+    v = U(0.9, 1.1); x = T(0.22)
+    return room(drive(mix(tick(2.4, 500, 4000), weight(66 * v, 0.28) * 1.4, modes(x, 190 * v, WOOD, 0.09) * 0.8, flesh(88 * v), late(grains(0.12, 12, 500, 3000), 0.02) * 0.8), 1.8), 0.32, 0.2)
+
+
+@sound(-18, 4)
+def punch(i):
+    """A wrapped fist with studs in it."""
+    v = U(0.9, 1.12); return room(mix(weight(150 * v, 0.1) * 0.8, flesh(165 * v, 0.2), tick(1.4, 700, 3200) * 0.8), 0.18, 0.11)
+
+
+@sound(-18, 4)
+def sting(i):
+    """Frost and sparks: thin, dry, over at once."""
+    v = U(0.9, 1.12); x = T(0.2)
+    return room(mix(tick(1.0, 3000, 12000), modes(x, 1900 * v, BELL, 0.10) * 0.12, late(grains(0.13, 12, 2600, 9000, ms=(1, 3)), 0.006) * 0.9, weight(180 * v, 0.07) * 0.4), 0.24, 0.14)
+
+
 @sound(-15.5, 4)
 def chop(i):
     v = U(0.9, 1.1); x = T(0.16)
