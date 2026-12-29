@@ -49,7 +49,7 @@ GORE, BLOOD = '4a0a14', '8a1420'                # the inside of a mouth; the acc
 # What makes one face differ from another. A style names only what it changes:   look = dict(brow='heavy', jaw=.08)
 LOOK = dict(brow='stern',       # stern, flat, heavy, high, tired; also decides the stamp at figure size
             eye='sharp',        # sharp, narrow, open, soft, tired
-            iris='glow',        # which ramp colours the eye: glow, under, gold, steel
+            iris='glow',        # which ramp colours the eye: glow blue, lea brown, gold amber, steel grey (these four never change with the clothes)
             jaw=0.0,            # wider (+) or narrower (-) below the cheekbones
             chin=0.0,           # longer (+) or shorter (-), in units
             nose='straight',    # straight, broad, long, small
@@ -57,7 +57,7 @@ LOOK = dict(brow='stern',       # stern, flat, heavy, high, tired; also decides 
             age=0,              # 0, 1 lines from nose to mouth, 2 also on brow and under the eyes
             beard=None,         # full, goatee, stubble
             scar=None,          # brow, cheek, lip
-            bald=False,         # no hair to shade the forehead
+            brow_shade='fringe', # what the hair throws on the forehead: fringe, line (combed back), none (bald)
             ring=False)         # an earring
 
 
@@ -101,10 +101,10 @@ def eye(p, x, y, w, far=False, iris=2, ramp='glow', open_=1.0):
 
 
 # brow -> (thickness, outer end lifted, inner end lowered, whole brow raised)
-BROWS = dict(stern=(1.0, 0, 0, 0), flat=(.95, -9, -8, 0), heavy=(1.6, 2, 3, 2), high=(.72, 3, -4, -5), tired=(1.1, -14, -12, -2))
+BROWS = dict(stern=(1.0, 0, 0, 0), flat=(.95, -9, -8, 0), heavy=(1.28, 2, 3, 2), high=(.72, 3, -4, -5), tired=(1.1, -14, -12, -2))
 
 
-def brows(p, kind='stern', mood='calm', col=None):
+def brows(p, kind='stern', mood='calm', col=None, thick=1.0):
     """Two tapered brows. A worried one lifts at the inner end, a hurt one is pulled down."""
     w, lift, low, up = BROWS[kind]
     if mood == 'worried':
@@ -114,20 +114,25 @@ def brows(p, kind='stern', mood='calm', col=None):
     for a, k in (((-88, 180), (-58, 163), (-22, 172), (10, 190)), 1), (((106, 174), (88, 161), (66, 172), (48, 190)), .8):
         P = [np.array(v, float) for v in a]; P[0][1] -= lift; P[1][1] -= lift * .7; P[2][1] += low * .5; P[3][1] += low
         P = [(x, y + up) for x, y in P]
-        p.stroke(P, 15 * w * k, col or M.hair[0], taper=(.12, .55), peak=.62)
+        p.stroke(P, 15 * w * k * thick, col or M.hair[0], taper=(.12, .55), peak=.62)
 
 
-def face(p, woman=False, mouth=0, iris=2, brow='hair', look=None, bare=False):
-    """bare: leave eyes, brows and mouth out; the portrait sets those by hand."""
+def face(p, woman=False, mouth=0, iris=2, brow='hair', look=None, bare=False, big=False):
+    """bare: leave eyes, brows and mouth out, they are set by hand. big: the extra planes a portrait has room for."""
     L = look or dict(LOOK, **({'nose': 'small'} if woman else {})); F = contour(woman, L); B = M.__getattr__(brow)[0]
     p.part([(-98, 188), (-118, 180), (-127, 206), (-119, 250), (-103, 268), (-92, 246)], S[2], shade=[[(-112, 196), (-118, 214), (-110, 246), (-94, 250), (-98, 204)]], shadow=S[1], line=2.4, line_col=S[0])
     j = (-8 if woman else 0) - L['jaw'] * 90; c = L['chin']
     g, h = dict(straight=(0, 0), broad=(7, -2), long=(1, 7), small=(-4, -6))[L['nose']]
     p.part(F, S[2], line=2.6, line_col=S[0], shadow=S[1], lit=S[4], light=[[(33, 222), (39, 252), (44 - g * .4, 274 + h), (36 - g * .6, 277 + h), (31, 250)]],
-           shade=[[(-120, 0), (130, 0), (130, 128), (104, 160), (70, 140), (44, 168), (8, 146), (-56, 142), (-84, 168), (-110, 160)] if not L['bald'] else [(92, 0), (130, 0), (130, 200), (100, 190)],
+           shade=[[(-120, 0), (130, 0), (130, 128), (104, 160), (70, 140), (44, 168), (8, 146), (-56, 142), (-84, 168), (-110, 160)] if L['brow_shade'] == 'fringe' else [(-120, 0), (130, 0), (130, 180), (102, 168), (92, 104), (60, 74), (20, 66), (-36, 92), (-72, 124), (-90, 196), (-120, 200)] if L['brow_shade'] == 'line' else [(92, 0), (130, 0), (130, 200), (100, 190)],
                   [(-110 - 10 + j * .2, 214), (-94 + j, 262), (-73 + j, 304), (-43 + j, 336 + c * .3), (0, 373 + j * .4 + c), (34, 398 + c), (-60, 402 + c), (-150, 300)],
                   [(60, 204), (57, 236), (63 + g, 268 + h), (66 + g, 288 + h), (52, 296 + h), (46, 288 + h), (51, 262 + h), (44, 226), (42, 204)], [(24, 349 + c * .5), (44, 347 + c * .5), (62, 351 + c * .5), (48, 359 + c * .5), (32, 358 + c * .5)],
                   [(84, 262), (112, 232), (132, 320), (90, 372 + c), (74, 340), (82, 304)]])
+    if big:
+        p.fill([(-88, 236, 1), (-64, 250), (-34, 258), (-10, 260, 1), (-34, 272), (-64, 266)], S[3])
+        if L['brow_shade'] != 'fringe':
+            p.fill([(-44, 134, 1), (-20, 112), (24, 98), (62, 110, 1), (40, 136), (0, 146)], S[3])
+        p.fill([(26, 366 + c * .6, 1), (46, 362 + c * .6), (54, 372 + c * .8, 1), (40, 382 + c * .9)], S[3])
     if L['age']:
         p.stroke([(12 - g, 284), (2, 304), (-2, 326)], 3.2, S[1] if not bare else S[0], taper=(.1, .1)); p.stroke([(74, 288), (80, 304), (80, 322)], 3, S[0], taper=(.1, .1))
     if L['age'] > 1:
@@ -223,7 +228,7 @@ def set_face(a, ID, px, py, mouth=0, shut=False, woman=False):
         if getattr(style, 'mask', False):
             return a
         look = look_of(style); rows = rows_for(look, mouth, shut, woman)
-    n = dict(glow=1, under=3, gold=2, steel=2)[look['iris']]; key = dict(KEY, B='%s%d' % (look['iris'], n), b='%s%d' % (look['iris'], n + 1))
+    n = dict(glow=1, lea=3, gold=2, steel=2)[look['iris']]; key = dict(KEY, B='%s%d' % (look['iris'], n), b='%s%d' % (look['iris'], n + 1))
     skin, covers = (ID['skin0'], ID['skin4']), (ID['hair0'], ID['under4'])
     for j, row in enumerate(rows):
         for i, ch in enumerate(row):

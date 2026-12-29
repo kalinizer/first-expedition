@@ -36,7 +36,7 @@ def curl(p, x, y, r, tone=2, shine=True, turn=0):
 class Crop:
     """Short and practical, brushed forward, temples clipped."""
     woman = False
-    look = dict(brow='heavy', eye='sharp', iris='under', jaw=.07, nose='broad', mouth='wide')
+    look = dict(brow='heavy', eye='sharp', iris='lea', jaw=.07, nose='broad', mouth='wide')
 
     def behind(p, w):
         nape(p, 214)
@@ -56,7 +56,7 @@ class Crop:
 class Curly:
     """A thick head of curls, wider than the face."""
     woman = False
-    look = dict(brow='flat', eye='open', iris='under', nose='broad', jaw=-.02, mouth='line', ring=True)
+    look = dict(brow='flat', eye='open', iris='lea', nose='broad', jaw=-.02, mouth='line', ring=True)
     RIM = [(-122, 206, 38), (-146, 140, 46), (-150, 58, 48), (-124, -16, 50), (-66, -62, 52), (4, -76, 50), (72, -58, 48), (122, -8, 42), (138, 58, 38), (124, 122, 30)]
 
     def behind(p, w):
@@ -82,7 +82,7 @@ class Curly:
 class Undercut:
     """Shaved at the side, the long top thrown over to the back."""
     woman = False
-    look = dict(brow='stern', eye='narrow', iris='gold', jaw=-.03, nose='long', mouth='corner', scar='brow')
+    look = dict(brow='stern', eye='narrow', iris='gold', jaw=-.03, nose='long', mouth='corner', scar='brow', brow_shade='line')
 
     def behind(p, w):
         p.part([(-96, 150), (-112, 60), (-80, -10), (60, -30), (108, 30), (108, 130), (60, 190), (-50, 206), (-92, 200)], H[0], line=0)
@@ -105,7 +105,7 @@ class Undercut:
 class Topknot:
     """Combed tight to a knot, bound with cloth."""
     woman = False
-    look = dict(brow='high', eye='narrow', iris='under', jaw=-.05, chin=5, nose='straight', beard='goatee')
+    look = dict(brow='high', eye='narrow', iris='lea', jaw=-.05, chin=5, nose='straight', beard='goatee', brow_shade='line')
 
     def knot(p, w, x=-36, y=-74):
         locks(p, [((x + 6, y - 20), (x - 62, y - 56), (x - 126, y + 4), 34, 1, None, 1), ((x + 2, y - 26), (x - 40, y - 80), (x - 104, y - 62), 32, 1, Z, 2)], w)
@@ -130,8 +130,8 @@ class Topknot:
 
 class Bald:
     """A shaved, heavy skull and a broken nose."""
-    woman = False
-    look = dict(brow='heavy', eye='narrow', iris='steel', jaw=.10, nose='broad', mouth='wide', age=1, beard='stubble', ring=True, bald=True)
+    woman, skin = False, True        # skin: the front is part of the face, not something lying on it
+    look = dict(brow='heavy', eye='narrow', iris='steel', jaw=.10, nose='broad', mouth='wide', age=1, beard='stubble', ring=True, brow_shade='none')
 
     def front(p, w):
         p.part([(-104, 170, 1), (-114, 110), (-104, 26), (-58, -26), (16, -38), (78, -24), (112, 40), (112, 150, 1), (96, 120), (40, 110), (-40, 114), (-86, 140)], S[2], shadow=S[1], lit=S[4], line=0,
@@ -148,7 +148,7 @@ class Bald:
 class Beard:
     """Greying lion of a man: hair swept back to the collar and a full beard."""
     woman = False
-    look = dict(brow='heavy', eye='tired', iris='steel', jaw=.05, nose='broad', age=2, beard='full')
+    look = dict(brow='heavy', eye='tired', iris='steel', jaw=.05, nose='broad', age=2, beard='full', brow_shade='line')
 
     def behind(p, w):
         nape(p, 300)
@@ -203,7 +203,7 @@ class Hood:
 
     def behind(p, w):
         C = M.cloth
-        p.part([(-110, 120), (-150, 40), (-100, 420), (-60, 520), (130, 500), (124, 300), (110, 60)], C[0], line=0)
+        p.part([(-110, 120), (-120, 60), (-100, 420), (-60, 520), (130, 500), (124, 300), (110, 60)], C[0], line=0)
 
     def front(p, w):
         C = M.cloth
@@ -270,7 +270,7 @@ class Pony:
 
     def tail(p, w, x=-90, y=-20):
         z = (.16, .4)
-        locks(p, [((x, y), (x - 130, y + 40), (x - 96, y + 420), 88, 1.6, None, 1), ((x, y - 4), (x - 160, y + 10), (x - 160, y + 330), 84, 1.8, z, 2), ((x + 4, y + 6), (x - 100, y + 60), (x - 50, y + 340), 62, 1.2, z, 2)], w)
+        locks(p, [((x, y), (x - 116, y + 40), (x - 96, y + 420), 84, 1.6, None, 1), ((x, y - 4), (x - 142, y + 10), (x - 158, y + 330), 78, 1.8, z, 2), ((x + 4, y + 6), (x - 100, y + 60), (x - 50, y + 340), 62, 1.2, z, 2)], w)
         p.part([(x - 30, y - 22), (x + 4, y - 34), (x + 20, y - 4), (x + 6, y + 26), (x - 24, y + 22)], M.accent[3], shade=[[(x, y - 36), (x + 26, y - 20), (x + 20, y + 34), (x - 10, y + 30)]], shadow=M.accent[1], line=2.2, line_col=M.accent[0])
 
     def behind(p, w):
@@ -290,7 +290,7 @@ class Pony:
 class Bun:
     """Parted and pinned low. The oldest and calmest face among them."""
     woman = True
-    look = dict(brow='flat', eye='tired', iris='under', jaw=-.02, age=1, nose='straight', mouth='line', ring=True)
+    look = dict(brow='flat', eye='tired', iris='lea', jaw=-.02, age=1, nose='straight', mouth='line', ring=True, brow_shade='line')
 
     def knot(p, x, y):
         curl(p, x - 6, y + 4, 62, 1, False); curl(p, x, y, 52, 2, True, -20)
@@ -342,7 +342,7 @@ class Bob:
 class Braid:
     """One heavy braid over the near shoulder."""
     woman = True
-    look = dict(brow='high', eye='soft', iris='under', nose='small', mouth='full', jaw=.03, scar='lip')
+    look = dict(brow='high', eye='soft', iris='lea', nose='small', mouth='full', jaw=.03, scar='lip', brow_shade='line')
 
     def rope(p, pts, r0, r1):
         """Overlapping lobes down a line of points, tied at the end."""
@@ -362,7 +362,7 @@ class Braid:
 
     def front(p, w):
         cap(p); z = (.2, .5)
-        Braid.rope(p, [(-96, 236), (-138, 330), (-126 - w * .2, 430), (-90 - w * .5, 540)], 54, 36)
+        Braid.rope(p, [(-128, 258), (-152, 340), (-136 - w * .2, 440), (-98 - w * .5, 540)], 48, 36)
         locks(p, [((36, -36), (-40, -66), (-116, 30), 56, 0, z, 2), ((26, -26), (-76, -10), (-122, 130), 70, 0, z, 2), ((0, 0), (-90, 60), (-100, 230), 62, 0, z, 2), ((52, -30), (116, 10), (118, 170), 54, 0, None, 2), ((60, -20), (104, 60), (98, 270), 26, .2, None, 2),
                   ((30, -38), (-40, 30), (-66, 170), 44, 0, z, 2), ((34, -38), (62, 20), (80, 164), 40, 0, None, 2)], w)
 
