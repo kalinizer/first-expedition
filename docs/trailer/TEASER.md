@@ -11,8 +11,10 @@ Direction, storyboard and production plan. 30 December 2026. Working title of th
 - The Tower from outside: round, arcaded, a spiral ledge, a broken crown, lit windows only low down (title screen art).
 - Night camp and Warlord's hall are real floors. When somebody dies, all other sound drops 9 dB.
 
+**Decided**
+- **Somebody lives high in the Tower.** Decided by the owner on 30 December 2026: yes, and it is the last shot. Who it is stays open. It is never the Cook, because the dead stay dead; the three-notched spoon ties them to the handcart on Floor 1.
+
 **My proposals, needing your yes**
-- **Somebody lives high in the Tower.** The last shot. This is new story. It must be the one from the handcart or someone like them, and never the Cook: the dead stay dead.
 - Lit windows mean floors that people have reached. So far they are only decoration.
 - Doors to the floors that stand alone in a field; the Warlord's seat made of house doors; three notches on the spoons.
 - The six people. They are roles, not characters. **Pick them from one real seed** of the game, so that names, faces and pasts are true.
@@ -548,7 +550,7 @@ Lenses are full-frame equivalents. Picture is 2.39:1 inside a 16:9 frame, 24 fra
 
 | Stage | Needs first | Small studio, hours | You plus 2 helpers, hours |
 |---|---|---|---|
-| 1 Creative development | Your yes on the ending | 60 | 15 |
+| 1 Creative development | Decided ending (done) | 60 | 15 |
 | 2 Script, storyboard | 1 | 100 | 40 |
 | 3 Assets | 2, casting from a seed | 700 | 220 |
 | 4 Previsualization, rough sound | 2, blockouts | 160 | 50 |

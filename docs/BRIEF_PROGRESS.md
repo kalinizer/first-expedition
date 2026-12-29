@@ -23,3 +23,6 @@ Working notes, so that the work can go on in a new sitting. Local commits only. 
 - Sprites: four facings, 88 frames, hitstop, ramp shader.
 - Audit: two traits, mentorship, gems, 5/6/7-star perks, house rules, nemesis, mutiny, arcs, hometowns; verdict on each in ROADMAP and DEPARTURES.
 - Full suite, bot climbs, look, update GAME_OVERVIEW, HANDOFF, ROADMAP, DEPARTURES.
+
+## Decided story, to be built later
+- Somebody lives high up in the Tower (owner, 30 December 2026). First shown at the end of the teaser, `docs/trailer/TEASER.md`: an old hand and the fifth spoon, three notches in the handle, from the handcart on Floor 1. Not in the game yet, and who it is stays open. Never one of the player's dead.
