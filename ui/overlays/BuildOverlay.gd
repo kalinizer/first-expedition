@@ -1,7 +1,6 @@
 class_name BuildOverlay extends SidePanel
-## Every building by terrace, the ruins underneath, and the weapon rack. One narrow drawer: the list, and then the one
-## that was chosen, with what it does, who works there and what the next level costs. The camera goes to it, so most of
-## the screen is the place itself.
+## Every building by terrace, the ruins underneath, and the weapon rack. The list is one column. Choosing a building opens
+## a second one beside it, with what it does, who works there and what the next level costs, and the camera goes there.
 
 signal forge_requested
 signal room_requested(id: String)          # the building's own screen
@@ -50,18 +49,8 @@ func _ready() -> void:
 
 func _refresh() -> void:
 	UiKit.clear(_tabs)
-	(title_row.get_child(0) as Control).visible = tab != "buildings" or picked == ""
-	if tab == "buildings" and picked != "":
-		_tabs.add_child(UiKit.sign_button("back", "All buildings", func() -> void:
-			picked = ""
-			_hiring = false
-			_said.visible = false
-			_refresh()))
-		var called: Label = UiKit.named(str(CitadelState.rows()[picked]["name"]), 24)
-		called.custom_minimum_size.x = panel.anchor_right * get_viewport_rect().size.x - 26.0 - UiKit.TOUCH * 2.0 - 40.0
-		_tabs.add_child(called)
 	for t: Array in [["buildings", "Buildings"], ["ruins", "Ruins"], ["rack", "Rack"]]:
-		if tab == "buildings" and picked != "" or t[0] == "ruins" and not Onboarding.revealed(GameState.session, "dig"):
+		if t[0] == "ruins" and not Onboarding.revealed(GameState.session, "dig"):
 			continue
 		_tabs.add_child(UiKit.tab(t[1], tab == t[0], func() -> void:
 			tab = t[0]
@@ -70,7 +59,7 @@ func _refresh() -> void:
 	if _left != null and is_instance_valid(_left):
 		_left_scroll = _left.scroll_vertical
 	UiKit.clear(_content)
-	panel.anchor_right = NARROW if tab == "buildings" else BROAD
+	panel.anchor_right = NARROW if tab == "buildings" and picked == "" else BROAD
 	match tab:
 		"buildings":
 			_buildings()
@@ -88,9 +77,6 @@ func _refresh() -> void:
 
 func _buildings() -> void:
 	var s: GameSession = GameState.session
-	if picked != "":
-		_content.add_child(UiKit.grow(_detail(s, picked)))
-		return
 	var list: VBoxContainer = UiKit.col([], 0)
 	var terrace: int = 0
 	var later: int = 0
@@ -106,7 +92,16 @@ func _buildings() -> void:
 	if later > 0:
 		list.add_child(UiKit.para("There is room for %d more when the Tower has been climbed a little." % later, 13, UiKit.FAINT))
 	_left = UiKit.scroll(UiKit.pad(list, 0, 0, 8, 0))
-	_content.add_child(UiKit.grow(_left))
+	if picked == "":
+		_content.add_child(UiKit.grow(_left))
+	else:
+		_left.custom_minimum_size.x = 188
+		_left.size_flags_horizontal = Control.SIZE_FILL
+		_content.add_child(_left)
+		_content.add_child(UiKit.hairline(true))
+		var detail: Control = _detail(s, picked)
+		detail.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		_content.add_child(UiKit.grow(UiKit.col([UiKit.named(str(CitadelState.rows()[picked]["name"]), 24), detail], 4)))
 	_restore.call_deferred(_left)
 
 

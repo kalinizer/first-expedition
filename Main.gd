@@ -5,6 +5,7 @@ extends Node3D
 const CITADEL: PackedScene = preload("res://render/citadel/ThreeTerraceCitadel.tscn")
 const HUD: PackedScene = preload("res://ui/hud/MasterCommandHUD.tscn")
 const DOSSIER: PackedScene = preload("res://ui/dossier/HeroDossierPanel.tscn")
+const LIST_ROOM: float = 3.0           # how far the camera looks past a ward, so the list of the living does not cover it
 
 var camera: MasterCamera
 var gestures: GestureReader
@@ -94,6 +95,8 @@ func _show_title() -> void:
 	camera.goal_focus = ThreeTerraceCitadel.ISLAND_FOCUS
 	camera.goal_distance = 134.0
 	camera.snap()
+	citadel.open_for([] as Array[Vector3], camera.global_position)      # or the haze is set for a camera down in a ward, and the island is lost in it
+	citadel.set_hour(21.0)          # there is no account yet to say what time it is, and the lamps are lit
 	var t: TitleScreen = TitleScreen.new()
 	screen = t
 	root_control.add_child(t)
@@ -130,10 +133,15 @@ func _enter_base() -> void:
 	hud.open_requested.connect(open_screen)
 	hud.ward_requested.connect(show_ward)
 	hud.person_requested.connect(_open_dossier)
+	hud.place_requested.connect(open_place)
+	hud.pins.fire = citadel.fire_at()
+	hud.refresh()
 	dossier = DOSSIER.instantiate()
 	root_control.add_child(dossier)
 	dossier.action_requested.connect(_on_dossier_action)
 	dossier.closed.connect(func() -> void:
+		if screen is RosterOverlay:
+			(screen as RosterOverlay).let_go()
 		hud.step_aside(false)
 		crowd.selected = ""
 		camera.side_shift = 0.0)
@@ -205,7 +213,11 @@ func open_screen(which: String) -> void:
 		"people":
 			var who: RosterOverlay = RosterOverlay.new()
 			_push(who)
-			who.chosen.connect(func(id: String) -> void: _next(_meet.bind(id)))
+			who.chosen.connect(_meet_beside)
+			who.closed.connect(func() -> void:
+				if dossier.hero_id != "":
+					dossier.dismiss()
+				_wide_shot())
 			who.summon_requested.connect(func() -> void: _next(open_screen.bind("summon")))
 		"build":
 			_open_build()
@@ -332,7 +344,7 @@ func _wide_shot() -> void:
 		camera.goal_focus = ThreeTerraceCitadel.ISLAND_FOCUS
 		camera.goal_distance = ThreeTerraceCitadel.ISLAND_DISTANCE
 	else:
-		camera.goal_focus = ThreeTerraceCitadel.WARD_VIEW[_ward]
+		camera.goal_focus = ThreeTerraceCitadel.WARD_VIEW[_ward] + (Vector3(LIST_ROOM, 0, 0) if not GameState.session.heroes.is_empty() else Vector3.ZERO)
 		camera.goal_distance = ThreeTerraceCitadel.WARD_DISTANCE
 
 
@@ -371,6 +383,10 @@ func _push(c: Control) -> void:
 func _on_dossier_action(action: String, id: String) -> void:
 	if GameState.session.hero(id) == null:
 		return                      # the panel is still sliding out after they were sent away, and its buttons with it
+	if screen is RosterOverlay and action in ["face", "promote", "synthesis", "gift"]:      # these need the list out of the way
+		_next(_on_dossier_action.bind(action, id))
+		(screen as RosterOverlay).close()
+		return
 	var r: Dictionary = {"ok": true, "reason": ""}
 	match action:
 		"tonic", "brace":
@@ -409,7 +425,10 @@ func _on_dossier_action(action: String, id: String) -> void:
 			elif action.begins_with("item:"):
 				r = GameState.use_item(id, action.get_slice(":", 1))
 	if not r["ok"]:
-		hud.say(r["reason"] + ".", "bad")
+		if screen != null:             # the fairy is out of sight behind a list
+			Notice.tell(root_control, r["reason"] + ".")
+		else:
+			hud.say(r["reason"] + ".", "bad")
 
 
 # ------------------------------------------------------------------ the Tower
@@ -578,25 +597,36 @@ func _on_tap(at: Vector2) -> void:
 	elif citadel.lantern_near(camera, at, 26.0) >= 0:
 		_remember(citadel.lantern_near(camera, at, 26.0))
 	else:
-		match _pad_at(at):
-			"plaza":
-				open_screen("summon")
-			"smithy", "yard", "mess", "tactics", "infirmary":
-				_open_build("mess" if _pad_at(at) == "infirmary" else _pad_at(at))
-			"workshop", "altar", "arena", "quarters", "gifts":
-				if GameState.session.citadel.built(_pad_at(at)):
-					open_room(_pad_at(at))
-				elif Onboarding.revealed(GameState.session, _pad_at(at)) or Onboarding.been_up(GameState.session):
-					_open_build(_pad_at(at))
-			"dig":
-				if Onboarding.revealed(GameState.session, "dig"):
-					_open_build("", "ruins")
-			"synthesis":
-				open_screen("synthesis")
-			"promotion":
-				open_screen("promotion")
-			"memorial":
-				open_screen("archive")
+		open_place(_pad_at(at))
+
+
+## The menu that belongs to a place, whether its pin was touched or the place itself.
+func open_place(id: String) -> void:
+	if not _in_base():
+		return
+	if dossier.hero_id != "":
+		dossier.dismiss()
+	match id:
+		"plaza":
+			open_screen("summon")
+		"barracks":
+			open_screen("people")
+		"smithy", "yard", "mess", "tactics", "infirmary":
+			_open_build("mess" if id == "infirmary" else id)
+		"workshop", "altar", "arena", "quarters", "gifts":
+			if GameState.session.citadel.built(id):
+				open_room(id)
+			elif Onboarding.revealed(GameState.session, id) or Onboarding.been_up(GameState.session):
+				_open_build(id)
+		"dig":
+			if Onboarding.revealed(GameState.session, "dig"):
+				_open_build("", "ruins")
+		"synthesis":
+			open_screen("synthesis")
+		"promotion":
+			open_screen("promotion")
+		"memorial":
+			open_screen("archive")
 
 
 ## A lantern on the plaza is one person. Touching it opens the page for the dead at their name.
@@ -608,14 +638,14 @@ func _remember(index: int) -> void:
 	a.closed.connect(func() -> void: camera.side_shift = 0.0)
 
 
-## From the list of people to one of them, with the camera on where they stand.
-func _meet(id: String) -> void:
-	if not _in_base():
-		return
+## The list stays on the left, their page opens on the right, and they stand in between.
+func _meet_beside(id: String) -> void:
 	var there: Dictionary = crowd.actors.get(id, {})
 	if there.has("pos"):
 		camera.goal_focus = there["pos"]
-	_open_dossier(id)
+		camera.goal_distance = 20.0
+	crowd.selected = id
+	dossier.show_hero(id)
 
 
 func _open_dossier(id: String) -> void:

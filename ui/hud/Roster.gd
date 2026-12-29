@@ -4,6 +4,7 @@ class_name Roster extends PanelContainer
 
 signal picked(hero_id: String)
 signal graves_asked()
+signal all_asked()
 
 const WIDE: float = 146.0
 const ROW: float = 50.0
@@ -19,7 +20,7 @@ func _ready() -> void:
 	add_theme_stylebox_override("panel", s)
 	_head = UiKit.label("", 15, UiKit.FAINT, "mono")
 	_list = UiKit.col([], 0)
-	add_child(UiKit.col([UiKit.pad(UiKit.row([UiKit.label("The living", 17, UiKit.TEXT, "title"), UiKit.spacer(), _head], 6), 10, 3, 10, 0),
+	add_child(UiKit.col([UiKit.line_button(UiKit.row([UiKit.label("The living", 17, UiKit.TEXT, "title"), _head, UiKit.spacer(), UiKit.glyph("next", 14, UiKit.MARK)], 6), false, func() -> void: all_asked.emit(), UiKit.TOUCH),
 		UiKit.scroll(_list)], 0))
 
 

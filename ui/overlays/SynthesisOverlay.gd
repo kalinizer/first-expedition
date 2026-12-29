@@ -1,10 +1,11 @@
 class_name SynthesisOverlay extends Sheet
-## Who stays on the left, who goes on the right, and exactly what it costs in between.
+## Three columns: who there is, the circle with the two of them on it, and exactly what it gives and costs.
 
 var host_id: String = ""
 var fodder_id: String = ""
 var _cols: HBoxContainer
-var _armed: bool = false
+var _list: ScrollContainer
+var _down: int = 0                      # how far the list was scrolled
 
 
 func _ready() -> void:
@@ -16,53 +17,69 @@ func _ready() -> void:
 
 
 func _refresh() -> void:
+	if _list != null and is_instance_valid(_list):
+		_down = _list.scroll_vertical
 	UiKit.clear(_cols)
 	var s: GameSession = GameState.session
-	_cols.add_child(UiKit.grow(_side("Stays", host_id, fodder_id, func(id: String) -> void: host_id = id)))
-	_cols.add_child(UiKit.grow(_forecast(s), 1.25))
-	_cols.add_child(UiKit.grow(_side("Is used up", fodder_id, host_id, func(id: String) -> void: fodder_id = id)))
-
-
-## A list until somebody is chosen, then only that person, as large as the screen allows.
-func _side(title: String, picked: String, barred: String, on_pick: Callable) -> Control:
-	var h: HeroData = GameState.session.hero(picked)
-	if h == null:
-		return _picker(title, picked, barred, on_pick)
-	var goes: bool = picked == fodder_id
-	var words: VBoxContainer = UiKit.col([UiKit.stars(h.star_rank, 16), UiKit.named(h.given_name(), 28, UiKit.TEXT, 17),
-		UiKit.fit("Lv %d %s" % [h.level, h.profession], 15, UiKit.SOFT)], -2)
-	var plate: HeroPlate = HeroPlate.make(h, Vector2(0, 108), words)
-	plate.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	return UiKit.col([UiKit.section(title, "", UiKit.RED if goes else UiKit.GREEN), plate, UiKit.button("Somebody else", "", func() -> void:
-		on_pick.call("")
-		_armed = false
-		_refresh())], 6)
-
-
-func _picker(title: String, picked: String, barred: String, on_pick: Callable) -> Control:
-	var list: VBoxContainer = UiKit.col([], 0)
-	for h: HeroData in GameState.session.heroes:
-		var b: Button = PersonRow.make(h, h.hero_id == picked, func() -> void:
-			on_pick.call(h.hero_id)
-			_armed = false
-			_refresh(), "Lv %d" % h.level, UiKit.SOFT, true)
-		b.disabled = h.hero_id == barred
-		b.modulate.a = 0.4 if b.disabled else 1.0
-		list.add_child(b)
-	return UiKit.col([UiKit.section(title), UiKit.scroll(UiKit.pad(list, 0, 0, 8, 0))], 4)
-
-
-func _forecast(s: GameSession) -> Control:
 	var host: HeroData = s.hero(host_id)
 	var fodder: HeroData = s.hero(fodder_id)
+	var people: Control = _people(s)
+	people.custom_minimum_size.x = 176
+	_cols.add_child(people)
+	_cols.add_child(UiKit.hairline(true))
+	var circle: SynthesisCircle = SynthesisCircle.new()
+	circle.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	circle.custom_minimum_size = Vector2(200, 170)
+	circle.lay(host, fodder)
+	circle.lifted.connect(func(stays: bool) -> void: _pick(host_id if stays else fodder_id))
+	var middle: VBoxContainer = UiKit.col([circle], 8)
+	if host != null and fodder != null:
+		var why: String = s.synthesis_problem(host, fodder)
+		if why != "":
+			middle.add_child(UiKit.para(why, 15, UiKit.RED))
+		else:
+			var go: HoldButton = HoldButton.make("Hold to use up %s" % fodder.given_name(), _commit)
+			go.filled.connect(circle.burn)
+			middle.add_child(go)
+	_cols.add_child(UiKit.grow(middle))
+	_cols.add_child(UiKit.hairline(true))
+	var right: Control = _forecast(s, host, fodder)
+	right.custom_minimum_size.x = 196
+	_cols.add_child(right)
+
+
+## The first one touched stays, the second is used up. Touching either again takes them off.
+func _pick(id: String) -> void:
+	if id == host_id:
+		host_id = ""
+	elif id == fodder_id:
+		fodder_id = ""
+	elif host_id == "":
+		host_id = id
+	else:
+		fodder_id = id
+	_refresh()
+
+
+func _people(s: GameSession) -> Control:
+	var rows: VBoxContainer = UiKit.col([], 0)
+	for h: HeroData in s.heroes:
+		var about: String = "Stays" if h.hero_id == host_id else "Is gone" if h.hero_id == fodder_id else "Level %d" % h.level
+		rows.add_child(PersonRow.make(h, h.hero_id in [host_id, fodder_id], _pick.bind(h.hero_id), about,
+			{"Stays": UiKit.GREEN, "Is gone": UiKit.RED}.get(about, UiKit.SOFT), true))
+	_list = UiKit.scroll(UiKit.pad(rows, 0, 0, 8, 0))
+	(func(at: ScrollContainer) -> void:
+		await get_tree().process_frame
+		if is_instance_valid(at):
+			at.scroll_vertical = _down).call_deferred(_list)
+	return UiKit.col([UiKit.section("Who stays" if host_id == "" else "Who is used up"), _list], 4)
+
+
+func _forecast(s: GameSession, host: HeroData, fodder: HeroData) -> Control:
 	if host == null or fodder == null:
-		var ask: VBoxContainer = UiKit.col([UiKit.glyph("chain", 48, UiKit.VIOLET), UiKit.para("Choose who stays and who does not. The second person is not wounded, or sent home. They stop existing.", 17)], 12)
-		ask.alignment = BoxContainer.ALIGNMENT_CENTER
-		return ask
+		return UiKit.col([UiKit.section("What happens"), UiKit.para("Choose who stays, then who does not. The second person is not wounded, or sent home. They stop existing.", 15)], 8)
 	var f: Dictionary = s.synthesis_forecast(host, fodder)
-	var c: VBoxContainer = UiKit.col([UiKit.para("%s will be gone for good. No body, no way back." % fodder.given_name(), 20, UiKit.TEXT)], 8)
-	c.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	c.alignment = BoxContainer.ALIGNMENT_END
+	var c: VBoxContainer = UiKit.col([UiKit.para("%s will be gone for good. No body, no way back." % fodder.given_name(), 17, UiKit.TEXT)], 7)
 	var friends: PackedStringArray = []
 	for id: String in s.bonds.bonded_partners(fodder.hero_id):
 		if id != host.hero_id and s.hero(id) != null:
@@ -70,33 +87,22 @@ func _forecast(s: GameSession) -> Control:
 	if not friends.is_empty():
 		c.add_child(UiKit.para("Close to them: %s." % ", ".join(friends), 15, UiKit.RED))
 	if s.bonds.bonded_partners(host.hero_id).has(fodder.hero_id):
-		c.add_child(UiKit.fit("They are close. Everyone knows it.", 15, UiKit.RED, "strong"))
+		c.add_child(UiKit.para("They are close. Everyone knows it.", 15, UiKit.RED))
 	elif f["harmonised"]:
-		c.add_child(UiKit.fit("They come from the same world. It takes better.", 15, UiKit.GOLD, "strong"))
+		c.add_child(UiKit.para("They come from the same world. It takes better.", 15, UiKit.GOLD))
 	c.add_child(UiKit.section("%s gains" % host.given_name()))
-	var gains: GridContainer = GridContainer.new()
-	gains.columns = 3
 	for row: Array in [["Strength", "strength"], ["Dexterity", "dexterity"], ["Intellect", "intelligence"], ["Stamina", "stamina"]]:
 		var g: Array = f["stats"][row[1]]
-		gains.add_child(UiKit.grow(UiKit.figure(row[0], "+%.1f to %.1f" % [g[0], g[1]], 15, UiKit.GREEN)))
-	gains.add_child(UiKit.grow(UiKit.figure("Experience", "+%d" % int(f["xp"]), 15, UiKit.GREEN)))
-	c.add_child(gains)
+		c.add_child(_line(row[0], "+%.1f to %.1f" % [g[0], g[1]], UiKit.GREEN))
+	c.add_child(_line("Experience", "+%d" % int(f["xp"]), UiKit.GREEN))
 	c.add_child(UiKit.section("It costs"))
-	c.add_child(UiKit.row([Meter.make("Sanity", host.sanity - float(f["sanity"]), 100, UiKit.VIOLET, "%d to %d" % [roundi(host.sanity), maxi(0, roundi(host.sanity - float(f["sanity"])))]),
-		Meter.make("Panic in the base", minf(100.0, s.citadel.lobby_panic + float(f["panic"])), 100, UiKit.RED, "+%d" % roundi(f["panic"]))], 18))
-	var why: String = s.synthesis_problem(host, fodder)
-	if why != "":
-		c.add_child(UiKit.para(why, 15, UiKit.RED))
-	var go: Button = UiKit.button("Use up %s" % fodder.given_name() if not _armed else "Press again. This cannot be undone", "danger", func() -> void:
-		if not _armed:
-			_armed = true
-			_refresh()
-			return
-		_commit(), "alert")
-	go.disabled = why != ""
-	go.custom_minimum_size.y = 56
-	go.add_theme_font_size_override("font_size", 20)
-	return UiKit.col([UiKit.scroll(c), go], 8)      # on a small phone the words scroll, the button never leaves
+	c.add_child(_line("Sanity", "%d to %d" % [roundi(host.sanity), maxi(0, roundi(host.sanity - float(f["sanity"])))], UiKit.VIOLET))
+	c.add_child(_line("Panic in the base", "+%d" % roundi(f["panic"]), UiKit.RED))
+	return UiKit.scroll(UiKit.pad(c, 0, 0, 8, 0))
+
+
+static func _line(what: String, much: String, tint: Color) -> Control:
+	return UiKit.row([UiKit.label(what, 15, UiKit.SOFT), UiKit.spacer(), UiKit.label(much, 15, tint, "mono")], 6)
 
 
 func _commit() -> void:

@@ -12,7 +12,7 @@ const SYSTEMS: Array[Array] = [
 	["gift", "You may give people things now. Tap someone and choose Gift. They all like something."],
 	["synthesis", "The violet circle on the Middle Terrace is the Synthesis Pad. Two go in. I am required to mention it."],
 	["promotion", "The doors on the High Keep are the Promotion Chamber. One goes in, at the end of what they can be."],
-	["dig", "There is something under the rubble. Give someone a shovel in Build, under Ruins."],
+	["dig", "There is something under the rubble. Press Ruins and give someone a shovel."],
 	["workshop", "We could raise a workshop. Bows, shields, and potions that help people sleep."],
 	["altar", "Those little coloured stones want a Composition Altar. Three of them make one worth having."],
 	["ranking", "The other Masters have noticed you. There is a board in the Archive. Do not look at the top yet."],

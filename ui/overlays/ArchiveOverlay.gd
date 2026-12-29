@@ -1,19 +1,24 @@
 class_name ArchiveOverlay extends SidePanel
-## The drawer on the left: the Memorial Archive, the atlas of dying worlds, the ranking board, the log.
+## The drawer on the left: its sections in one column, and what is in the open one beside it.
 
 var tab: String = "memorial"
 var lost: int = -1                     # someone from the list of the dead whose page to open at once
 var _content: VBoxContainer
-var _tabs: HBoxContainer
+var _tabs: VBoxContainer
 
 
 func _ready() -> void:
-	setup("Archive", "archive", 0.56)
+	setup("Archive", "archive", 0.62)
 	title_row.add_child(UiKit.sign_button("gear", "Settings", func() -> void: get_parent().add_child(SettingsOverlay.new())))
 	title_row.move_child(title_row.get_child(-1), title_row.get_child_count() - 2)
-	_tabs = UiKit.row([], 0)
-	panel.get_child(0).add_child(_tabs)
-	panel.get_child(0).move_child(_tabs, 1)
+	_tabs = UiKit.col([], 0)
+	_tabs.custom_minimum_size.x = 118
+	var stack: Node = panel.get_child(0)
+	stack.remove_child(_scroll)
+	var cols: HBoxContainer = UiKit.row([_tabs, UiKit.hairline(true), UiKit.grow(_scroll)], 12)
+	cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	stack.add_child(cols)
+	stack.move_child(cols, 1)
 	_content = body
 	_show()
 	if lost >= 0 and lost < GameState.session.memorial.fallen.size():
@@ -22,13 +27,14 @@ func _ready() -> void:
 
 func _show() -> void:
 	UiKit.clear(_tabs)
-	for t: Array in [["memorial", "Memorial"], ["atlas", "Worlds"], ["codex", "Codex"], ["ranking", "Ranking"], ["log", "Log"]]:
+	for t: Array in [["memorial", "Memorial", "archive"], ["atlas", "Worlds", "world"], ["codex", "Codex", "eye"], ["ranking", "Ranking", "rank"], ["log", "Log", "log"]]:
 		if t[0] == "ranking" and not Onboarding.revealed(GameState.session, "ranking"):
 			continue
-		_tabs.add_child(UiKit.grow(UiKit.tab(t[1], tab == t[0], func() -> void:
+		var on: bool = tab == t[0]
+		_tabs.add_child(UiKit.line_button(UiKit.row([UiKit.glyph(t[2], 20, UiKit.MARK if on else UiKit.SOFT), UiKit.label(t[1], 15, UiKit.TEXT if on else UiKit.SOFT, "strong")], 9), on, func() -> void:
 			tab = t[0]
 			_scroll.scroll_vertical = 0
-			_show())))
+			_show()))
 	UiKit.clear(_content)
 	match tab:
 		"memorial":

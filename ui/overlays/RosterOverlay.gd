@@ -1,81 +1,65 @@
-class_name RosterOverlay extends Sheet
-## Everybody who lives here, as cards. Pressing one goes to that person.
+class_name RosterOverlay extends SidePanel
+## Everybody who lives here, in one column on the left. Pressing somebody opens their page on the right, and the list
+## stays, so going from one to the next is one press.
 
 signal chosen(hero_id: String)
 signal summon_requested
 
 var tab: String = "all"
+var picked: String = ""
 var _tabs: HBoxContainer
-var _list: Control
 
 
 func _ready() -> void:
-	setup("People", 1.0, 1.0, true, "person")
+	setup("People", "person", 0.34)
 	_tabs = UiKit.row([], 0)
-	head(_tabs)
-	var s: GameSession = GameState.session
-	head(UiKit.row([UiKit.glyph("bed", 18, UiKit.SOFT), UiKit.label("%d of %d beds" % [s.heroes.size(), s.citadel.housing_cap()], 15, UiKit.RED if s.overcrowded() else UiKit.SOFT, "mono")], 6), true)
+	panel.get_child(0).add_child(_tabs)
+	panel.get_child(0).move_child(_tabs, 1)
+	EventBus.state_changed.connect(_refresh)
 	_refresh()
 
 
 func _refresh() -> void:
 	UiKit.clear(_tabs)
+	UiKit.clear(body)
+	var down: int = _scroll.scroll_vertical
 	var s: GameSession = GameState.session
+	if s == null:
+		return
 	var sets: Dictionary = {"all": s.heroes.duplicate(), "rest": s.heroes.filter(func(h: HeroData) -> bool: return h.station == "barracks" and not WoundTag.hurt(h)), "hurt": s.heroes.filter(WoundTag.hurt)}
-	for t: Array in [["all", "Everyone"], ["rest", "Resting"], ["hurt", "Hurt"]]:
-		var n: int = (sets[t[0]] as Array).size()
-		_tabs.add_child(UiKit.tab("%s %d" % [t[1], n] if t[0] != "all" else str(t[1]), tab == t[0], func() -> void:
+	for t: Array in [["all", "All"], ["rest", "Resting"], ["hurt", "Hurt"]]:
+		_tabs.add_child(UiKit.grow(UiKit.tab("%s %d" % [t[1], (sets[t[0]] as Array).size()], tab == t[0], func() -> void:
 			tab = t[0]
-			_refresh()))
-	if _list != null:
-		body.remove_child(_list)
-		_list.queue_free()
+			_scroll.scroll_vertical = 0
+			_refresh())))
 	var people: Array = sets[tab]
+	people.sort_custom(func(a: HeroData, b: HeroData) -> bool: return a.star_rank * 1000 + a.level > b.star_rank * 1000 + b.level)
+	for h: HeroData in people:
+		body.add_child(_row(h))
 	if people.is_empty():
-		_list = _nobody(s)
-	else:
-		people.sort_custom(func(a: HeroData, b: HeroData) -> bool: return a.star_rank * 1000 + a.level > b.star_rank * 1000 + b.level)
-		var grid: GridContainer = GridContainer.new()
-		var room: float = get_viewport_rect().size.x - 52.0
-		grid.columns = maxi(3, int(room / 132.0))
-		grid.add_theme_constant_override("h_separation", 8)
-		grid.add_theme_constant_override("v_separation", 8)
-		for h: HeroData in people:
-			grid.add_child(UiKit.grow(_card(h)))
-		if tab == "all" and s.beds_left() > 0:
-			var more: Button = UiKit.tile("plus", "Summon someone", "", func() -> void:
+		body.add_child(UiKit.para({"rest": "Nobody is resting. Everyone has something to do.", "hurt": "Nobody is hurt. Keep it that way."}.get(tab, "Nobody lives here yet. The plaza is lit."), 15))
+	if tab == "all":
+		body.add_child(UiKit.section("Beds", "%d of %d" % [s.heroes.size(), s.citadel.housing_cap()], UiKit.RED if s.overcrowded() else UiKit.SOFT))
+		if s.beds_left() > 0:
+			body.add_child(UiKit.button("Summon someone", "main" if s.heroes.is_empty() else "", func() -> void:
 				summon_requested.emit()
-				close(), 104)
-			more.custom_minimum_size.y = 172
-			grid.add_child(UiKit.grow(more))
-		while grid.get_child_count() < grid.columns:           # a short row keeps the width of its cards
-			grid.add_child(UiKit.grow(Control.new()))
-		_list = UiKit.scroll(UiKit.pad(grid, 0, 0, 8, 0))
-	body.add_child(_list)
+				close(), "summon"))
+	await get_tree().process_frame
+	if is_instance_valid(_scroll):
+		_scroll.scroll_vertical = down
 
 
-func _nobody(s: GameSession) -> Control:
-	var words: String = {"rest": "Nobody is resting. Everyone has something to do.", "hurt": "Nobody is hurt. Keep it that way."}.get(tab, "Nobody lives here yet. The plaza is lit.")
-	var c: VBoxContainer = UiKit.col([UiKit.glyph({"rest": "bed", "hurt": "cross"}.get(tab, "person"), 44, UiKit.LINE), UiKit.label(words, 17, UiKit.SOFT)], 12)
-	c.alignment = BoxContainer.ALIGNMENT_CENTER
-	c.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	(c.get_child(0) as Control).size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	(c.get_child(1) as Label).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	if s.heroes.is_empty():
-		var go: Button = UiKit.button("Summon someone", "main", func() -> void:
-			summon_requested.emit()
-			close(), "summon")
-		go.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		c.add_child(go)
-	return c
+## Their page was closed.
+func let_go() -> void:
+	picked = ""
+	if not is_queued_for_deletion():
+		_refresh()
 
 
-func _card(h: HeroData) -> Control:
+func _row(h: HeroData) -> Button:
 	var hurt: bool = WoundTag.hurt(h)
-	var mood: Color = UiKit.RED if h.stress >= 65.0 or h.loyalty < 25.0 else UiKit.SOFT
-	var work: String = BuildOverlay.SIGNS.get(h.station, {"infirmary": "cross", "dig": "shovel"}.get(h.station, "bed"))
-	var words: VBoxContainer = UiKit.col([UiKit.stars(h.star_rank, 13), UiKit.named(h.given_name(), 20),
-		UiKit.row([UiKit.glyph(work, 14, UiKit.RED if hurt else UiKit.SOFT), UiKit.fit(Psyche.mood(h), 13, mood), UiKit.label("Lv %d" % h.level, 13, UiKit.TEXT, "mono")], 5)], -2)
-	return HeroPlate.pressable(HeroPlate.make(h, Vector2(104, 172), words), false, func() -> void:
+	var troubled: bool = h.stress >= 65.0 or h.loyalty < 25.0
+	return PersonRow.make(h, h.hero_id == picked, func() -> void:
+		picked = h.hero_id
 		chosen.emit(h.hero_id)
-		close())
+		_refresh(), "Hurt, " + WoundTag.left(h) if hurt else "Lv %d, %s" % [h.level, Psyche.mood(h).to_lower()], UiKit.RED if hurt or troubled else UiKit.SOFT, true)

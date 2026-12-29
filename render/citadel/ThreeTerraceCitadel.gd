@@ -708,6 +708,15 @@ func set_sky(id: String) -> void:
 
 
 ## Moves the sun and the sky. hour is 0 to 24. Sunrise is at 5, sunset at 20.
+## The fire people sit around, or Vector3.INF where there is none.
+func fire_at() -> Vector3:
+	for k: CitadelKit in _ground + _kits:
+		for f: Dictionary in k.fires if k != null else []:
+			if f["kind"] == "campfire":
+				return f["at"]
+	return Vector3.INF
+
+
 func set_hour(hour: float) -> void:
 	_hour = hour
 	if sun == null:

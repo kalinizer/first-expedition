@@ -25,6 +25,7 @@ func run() -> void:
 	await _wait()
 	await _living(main, g)
 	await _pages(main, g)
+	await _pins(main, g)
 	await _back(main)
 	await _back_on_top(main)
 	await _sent_twice(main, g)
@@ -108,9 +109,21 @@ func _pages(main: Node, g: Node) -> void:
 		"a drag that starts on a person still scrolls the list")
 	cards[0].pressed.emit()
 	await _wait()
-	check(main.screen == null and main.dossier.hero_id != "", "touching a person in the list opens their page")
-	main.dossier.dismiss()
+	check(main.screen is RosterOverlay and main.dossier.hero_id != "", "touching a person in the list opens their page beside it")
+	var before: String = main.dossier.hero_id
+	_lists(main.screen)[1].pressed.emit()
+	await _wait()
+	check(main.dossier.hero_id != before and main.dossier.hero_id != "", "and the next one takes one press")
+	main._on_dossier_action("gift", main.dossier.hero_id)
 	await _wait(30)
+	check(main.screen is GiftOverlay and main.dossier.hero_id == "", "what needs the room takes the list away first")
+	main.screen.close()
+	await _wait()
+	main.open_place("barracks")
+	await _wait()
+	check(main.screen is RosterOverlay, "the Barracks lead to the people")
+	main.screen.close()
+	await _wait()
 	main.open_screen("people")
 	await _wait()
 	main.screen.summon_requested.emit()
@@ -127,6 +140,45 @@ func _pages(main: Node, g: Node) -> void:
 	await _wait()
 	check(main.screen != null and not main.screen is BuildOverlay, "a building's own room opens from the building list")
 	main.screen.close()
+	await _wait()
+
+
+## Every pin of a ward can be read and touched: none lies on another one, on the frame, or off the screen.
+func _pins(main: Node, g: Node) -> void:
+	var window: Vector2i = main.get_window().size
+	var cleared: int = g.session.floors_cleared
+	g.session.floors_cleared = 3
+	for at: Vector2i in [Vector2i(1280, 720), Vector2i(740, 360)]:
+		main.get_window().size = at
+		for ward: int in 3:
+			main.show_ward(ward)
+			main.camera.snap()
+			main.hud._fairy_left = 0.01
+			g.commit()
+			for i: int in 240:                     # the camera glides to rest, and the pins wait for it
+				await suite.process_frame
+				if i > 12 and main.hud.pins._solved:
+					break
+			var hud: Node = main.hud
+			var shown: Array[String] = []
+			var bad: Array[String] = []
+			var around: Array[Rect2] = [hud._roster.get_global_rect(), hud._map.get_global_rect(), hud._tower.get_global_rect(), hud._dawn.get_global_rect(), hud._orb.get_global_rect()]
+			for id: String in hud.pins._pins:
+				var b: Button = hud.pins._pins[id]["button"]
+				if not b.visible:
+					continue
+				var r: Rect2 = b.get_global_rect()
+				if not hud.get_global_rect().encloses(r) or around.any(func(o: Rect2) -> bool: return o.intersects(r)) or r.size.y < 48.0:
+					bad.append(id)
+				around.append(r)
+				shown.append(id)
+			var want: Array = [["plaza", "memorial", "yard", "barracks"], ["mess", "synthesis", "smithy"], ["promotion"]][ward]
+			check(bad.is_empty() and want.all(func(id: String) -> bool: return shown.has(id)), "ward %d at %dx%d: every pin has a spot of its own" % [ward, at.x, at.y], "shown %s, in the way %s" % [shown, bad])
+	g.session.floors_cleared = cleared
+	main.show_ward(0)
+	main.camera.snap()
+	main.get_window().size = window
+	g.commit()
 	await _wait()
 
 

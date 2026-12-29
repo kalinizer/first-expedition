@@ -281,9 +281,18 @@ func _buttons_do_things() -> void:
 	host.add_child(hud)
 	var asked: Array[String] = []
 	hud.open_requested.connect(func(w: String) -> void: asked.append(w))
-	for t: String in ["Tower Expedition", "Summoning Plaza", "Build", "Archive", "Wait until dawn"]:
+	for t: String in ["Tower Expedition", "The living", "Wait until dawn"]:
 		_press(hud, t)
-	same(asked, ["expedition", "summon", "build", "archive", "dawn"] as Array[String], "every button of the base screen opens its screen")
+	same(asked, ["expedition", "people", "dawn"] as Array[String], "every button of the base screen opens its screen")
+	var places: Array[String] = []
+	hud.place_requested.connect(func(id: String) -> void: places.append(id))
+	var cleared: int = s.floors_cleared
+	s.floors_cleared = 3
+	hud.refresh()
+	for id: String in hud.pins._pins:                       # they stand nowhere without a camera; x_screens looks at where they stand
+		(hud.pins._pins[id]["button"] as Button).pressed.emit()
+	s.floors_cleared = cleared
+	check(["plaza", "barracks", "yard", "memorial", "mess", "smithy", "synthesis", "promotion", "dig"].all(func(id: String) -> bool: return places.has(id)), "and every place that has been shown has a pin that leads to it", str(places))
 	hud.queue_free()
 
 	calm(s)
@@ -312,10 +321,17 @@ func _buttons_do_things() -> void:
 		pad.fodder_id = s.heroes[1].hero_id
 		host.add_child(pad)
 		var n: int = s.heroes.size()
-		_press(pad, "Use up")
-		same(s.heroes.size(), n, "one press on the Synthesis Pad only asks again")
-		_press(pad, "Press again")
-		same(s.heroes.size(), n - 1, "the second one does it")
+		var hold: HoldButton = pad.find_children("*", "HoldButton", true, false)[0]
+		_press(pad, "Hold to use up")
+		await suite.process_frame
+		hold.button_down.emit()
+		hold._process(hold.seconds * 0.8)
+		hold.button_up.emit()
+		hold._process(1.0)
+		same([s.heroes.size(), hold.share], [n, 0.0], "a press on the Synthesis Pad does nothing, and neither does letting go too early")
+		hold.button_down.emit()
+		hold._process(hold.seconds * 1.1)
+		same(s.heroes.size(), n - 1, "holding it to the end does it, once")
 	host.queue_free()
 	await suite.process_frame
 	g.session = null
