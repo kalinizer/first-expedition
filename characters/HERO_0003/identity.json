@@ -1,0 +1,68 @@
+{
+ "id": "HERO_0003",
+ "schema": 1,
+ "label": "The island healer",
+ "tier": "standard",
+ "body": {
+  "race": "human",
+  "age": 63,
+  "presentation": "man",
+  "skin": "warm deep brown",
+  "face": "round, full cheeks",
+  "build": "heavy, soft-shouldered",
+  "eyes": "large, round, downturned, tired bags beneath",
+  "eye_colour": "near black",
+  "brows": "bushy, white",
+  "nose": "wide, rounded tip",
+  "mouth": "full, soft",
+  "jaw": "rounded under a beard",
+  "hairline": "receding",
+  "hair": "cropped tight curls",
+  "hair_colour": "white",
+  "marks": [
+   "short white beard",
+   "row of small dotted tattoos under both eyes"
+  ]
+ },
+ "mind": {
+  "temperament": [
+   "gentle",
+   "stubborn",
+   "grieving"
+  ],
+  "rest": "kind and worn out",
+  "tell": "presses his lips together before bad news",
+  "warm": "whole face folds up"
+ },
+ "dress": {
+  "archetype": "island herbalist",
+  "layers": "loose wrapped robe with a woven shawl, cord of dried herbs and small glass vials across the chest",
+  "materials": [
+   "woven banana fibre",
+   "cotton",
+   "glass"
+  ],
+  "palette": [
+   "#5f7044",
+   "#b5532f",
+   "#e3d8be"
+  ],
+  "palette_words": "moss green, burnt orange and undyed cream",
+  "accents": [
+   "burnt orange woven stripes"
+  ],
+  "weapon": "walking staff",
+  "culture": "island"
+ },
+ "sprite": {
+  "head": "head_beard",
+  "body": "body_robe",
+  "main": "main_staff",
+  "off": "",
+  "skin": 1,
+  "hair": 4,
+  "cloth": 2,
+  "trim": 2
+ },
+ "dna": "FE1-c5kA5v_MWYABzIC5gIDMgIAAbYCAgACwgIA9gMMGAAADgICAzICApoC5gAwEBAEAZp2AAM8"
+}

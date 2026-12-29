@@ -90,3 +90,7 @@ Done on `lobby-rings`, local only: macOS export preset, one bug-hunt round (`S/B
 fights, larger text, first-arrival line, art sample (`docs/art/sample`, not adopted), research (`docs/research/novel_systems.md`), name proposals.
 New cases: `x_witness`, `x_fight_bonds`. Stage 8: buildings open by mixed conditions and can trade ground (case `x_areas`). Not started: the two
 dimension looks. A real second layout means untangling absolute coordinates in `FacilityBuilder`, `TerraceBuilder` and `CitadelCrowd` first.
+
+## Faces from genes
+Living portraits are now 3D people put together in the game (`render/portrait/Person*.gd`, library `assets/people`, built by `tools/people`), with a
+design tool for us (only when run from the editor, players never see it). Start at `docs/characters/CHARACTER_GENERATION_ARCHITECTURE.md`. New case: `x_dna`. The old painter stays as the fallback.

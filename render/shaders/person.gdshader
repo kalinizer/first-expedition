@@ -1,0 +1,165 @@
+shader_type spatial;
+render_mode cull_disabled, ambient_light_disabled;
+// Painted light: a lit colour, a shadow colour, and an edge between them that a brush made. kind 0 cloth, 1 skin, 2 hair, 3 steel, 4 flat ink.
+#include "res://render/shaders/person.gdshaderinc"
+uniform int kind = 0;
+uniform vec4 lit : source_color = vec4(1.0);
+uniform vec4 dark : source_color = vec4(0.3, 0.3, 0.3, 1.0);
+uniform vec4 glint : source_color = vec4(1.0);
+uniform vec4 line : source_color = vec4(0.1, 0.05, 0.07, 1.0);
+uniform vec4 blood : source_color = vec4(0.72, 0.25, 0.22, 1.0);
+uniform float age = 0.0;
+uniform float stubble = 0.0;
+uniform vec4 beard : source_color = vec4(0.1, 0.1, 0.1, 1.0);
+uniform int mark = 0;                 // 1 scar, 2 freckles, 3 paint, 4 burn, 5 ink
+uniform vec4 mark_color : source_color = vec4(0.2, 0.3, 0.4, 1.0);
+uniform float mark_side = 1.0;
+uniform int scars = 0;
+uniform float pale = 0.0;
+uniform float tired = 0.0;
+uniform float flush = 0.0;
+uniform float seed = 0.0;
+uniform vec3 mouth = vec3(6.7, 0.0, 0.0);          // the line between the lips on the middle head: height, slope, bend
+varying vec3 at;
+varying vec3 color_lit;
+varying vec3 color_dark;
+varying float under_jaw;
+
+void vertex() {
+	at = VERTEX;
+	float h = on_head(VERTEX.y);
+	VERTEX = swing(VERTEX - pivot, h) + pivot;
+	NORMAL = swing(NORMAL, h);
+}
+
+float stroke(vec2 p, vec2 a, vec2 b, float w) {          // a line that thins at both ends
+	vec2 d = b - a;
+	float t = clamp(dot(p - a, d) / dot(d, d), 0.0, 1.0);
+	return 1.0 - smoothstep(w * 0.45, w, length(p - a - d * t) / max(0.15, sin(3.1416 * clamp(t * 0.9 + 0.05, 0.0, 1.0))));
+}
+
+void fragment() {
+	vec3 a = lit.rgb, b = dark.rgb;
+	under_jaw = 0.0;
+	if (!FRONT_FACING) {
+		NORMAL = -NORMAL;
+		a = mix(a, b, 0.75);
+	}
+	if (kind == 1) {
+		vec2 p = UV;                                     // where on the middle head
+		vec2 q = vec2(abs(p.x), p.y);
+		float side = p.x * mark_side;
+		under_jaw = smoothstep(6.34, 6.24, p.y - 0.42 * smoothstep(0.25, 0.8, q.x)) * smoothstep(1.16, 1.02, UV2.y);
+		vec3 red = mix(a * vec3(1.0, 0.66, 0.60), blood.rgb * (0.35 + 0.65 * a), 0.45);
+		float low = p.y - (mouth.x + mouth.y * q.x + mouth.z * q.x * q.x);
+		float arch = sqrt(max(0.0, 1.0 - pow(q.x / 0.25, 2.0)));
+		float edge = low > 0.0 ? 0.078 * arch * (0.86 + 0.20 * smoothstep(0.0, 0.05, q.x)) - low : 0.095 * arch + low;
+		float lips = smoothstep(-0.004, 0.016, edge) * step(0.8, UV2.y);
+		float t = max(UV2.x * (0.55 + flush), lips * (low > 0.0 ? 0.66 : 0.46)) * (1.0 - 0.7 * pale);
+		a = mix(a, red, clamp(t, 0.0, 0.9));
+		b = mix(b, red * 0.55, clamp(t, 0.0, 0.9) * 0.6);
+		a = mix(a, vec3(dot(a, vec3(0.3, 0.6, 0.1))) * vec3(0.98, 1.0, 1.03), pale * 0.42);
+		float front = smoothstep(0.55, 0.95, UV2.y);
+		// round the eyes
+		float hollow = exp(-pow(length((q - vec2(0.29, 7.24)) / vec2(0.20, 0.085)), 2.0)) * front;
+		a = mix(a, b * vec3(1.0, 0.92, 1.05), hollow * (0.18 + 0.45 * tired + 0.25 * age));
+		// years
+		float lines = stroke(q, vec2(0.20, 6.95), vec2(0.33, 6.66), 0.020) * smoothstep(0.35, 0.9, age);
+		lines = max(lines, stroke(q, vec2(0.46, 7.40), vec2(0.60, 7.47), 0.013) * smoothstep(0.3, 0.7, age));
+		lines = max(lines, stroke(q, vec2(0.46, 7.33), vec2(0.60, 7.31), 0.013) * smoothstep(0.35, 0.75, age));
+		lines = max(lines, stroke(p, vec2(-0.34, 7.90 + 0.02 * sin(p.x * 9.0)), vec2(0.34, 7.91), 0.013) * smoothstep(0.6, 1.0, age));
+		lines = max(lines, stroke(p, vec2(-0.27, 8.01), vec2(0.30, 8.00 + 0.02 * sin(p.x * 7.0)), 0.012) * smoothstep(0.75, 1.0, age));
+		lines = max(lines, stroke(q, vec2(0.10, 7.17), vec2(0.34, 7.15), 0.014) * max(tired, smoothstep(0.3, 0.8, age)));
+		a = mix(a, b, lines * 0.55 * front);
+		b = mix(b, b * 0.7, lines * 0.6 * front);
+		// a shaved jaw
+		float jaw = smoothstep(0.12, -0.16, p.y - (6.80 + 0.55 * smoothstep(0.30, 0.75, q.x))) * smoothstep(6.15, 6.35, p.y) * (0.75 + 0.5 * mist(at * 26.0));
+		jaw *= (1.0 - lips) * smoothstep(0.78, 0.60, q.x);
+		a = mix(a, mix(a, beard.rgb, 0.45), jaw * stubble);
+		if (mark == 1) {
+			float s = max(stroke(vec2(side, p.y), vec2(0.40, 7.62), vec2(0.33, 7.46), 0.026), stroke(vec2(side, p.y), vec2(0.30, 7.24), vec2(0.23, 7.02), 0.026)) * front;
+			a = mix(a, glint.rgb * vec3(1.0, 0.86, 0.84), s * 0.8);
+			b = mix(b, a * 0.8, s * 0.8);
+		} else if (mark == 2) {
+			vec2 c = p * 17.0 + seed;
+			vec2 o = vec2(hash3(vec3(floor(c), 1.0)), hash3(vec3(floor(c), 2.0))) * 0.6 + 0.2;
+			float dot_ = (1.0 - smoothstep(0.10, 0.19, length(fract(c) - o))) * step(0.42, hash3(vec3(floor(c), 3.0)));
+			a = mix(a, b, dot_ * 0.62 * front * exp(-pow((p.y - 7.08) / 0.17, 2.0)) * smoothstep(0.55, 0.42, q.x));
+		} else if (mark == 3) {
+			float s = max(stroke(vec2(side, p.y), vec2(0.22, 7.10), vec2(0.58, 7.02), 0.050), stroke(vec2(side, p.y), vec2(0.22, 6.98), vec2(0.52, 6.90), 0.050)) * step(0.25, mist(at * 14.0));
+			a = mix(a, mark_color.rgb, s * 0.9);
+			b = mix(b, mark_color.rgb * 0.5, s * 0.9);
+		} else if (mark == 4) {
+			float s = smoothstep(0.42, 0.52, mist(at * 4.5 + seed) * 0.5 + 0.62 * exp(-pow(length((vec2(side, p.y) - vec2(0.58, 6.85)) / vec2(0.30, 0.42)), 2.0)));
+			a = mix(a, a * vec3(1.0, 0.70, 0.66) + 0.05 * mist(at * 18.0), s * 0.8);
+			b = mix(b, b * vec3(1.0, 0.72, 0.72), s * 0.8);
+		} else if (mark == 5) {
+			float s = stroke(p, vec2(0.0, 6.60), vec2(0.0, 6.36), 0.030);
+			for (int i = 0; i < 4; i++) {
+				s = max(s, 1.0 - smoothstep(0.014, 0.022, length(vec2(side, p.y) - vec2(0.20 + 0.085 * float(i), 7.165 + 0.012 * float(i * i)))));
+			}
+			a = mix(a, mark_color.rgb * 0.45, s * 0.8 * front);
+			b = mix(b, mark_color.rgb * 0.25, s * 0.8 * front);
+		}
+		for (int i = 0; i < min(scars, 4); i++) {          // wounds that closed badly, always in the same places for the same person
+			vec3 k = vec3(float(i) * 7.0 + seed, 3.0, 5.0);
+			vec2 c = vec2((hash3(k) - 0.5) * 1.0, 6.62 + 1.15 * hash3(k + 1.0));
+			c.x += sign(c.x) * 0.12;
+			float w = 0.6 + 1.2 * hash3(k + 2.0);
+			float s = stroke(p, c, c + vec2(cos(w), -sin(w)) * (0.14 + 0.14 * hash3(k + 3.0)), 0.022) * front;
+			a = mix(a, glint.rgb * vec3(1.0, 0.82, 0.80), s * 0.75);
+			b = mix(b, a * 0.78, s * 0.75);
+		}
+	} else if (kind == 2) {
+		float tone = UV.y - 0.5;
+		a = mix(a, tone > 0.0 ? glint.rgb : b, abs(tone) * (tone > 0.0 ? 0.35 : 0.8));
+		a = mix(b, a, smoothstep(-0.05, 0.30, UV.x) * 0.6 + 0.4);
+	} else if (kind == 0) {
+		a = mix(a, UV.y > 0.5 ? glint.rgb : b, abs(UV.y - 0.5) * 0.9);
+		a *= 0.94 + 0.12 * mist(vec3(at.x * 5.0, at.y * 2.0, at.z * 5.0) + seed);
+		a = mix(b, a, smoothstep(3.6, 5.2, at.y) * 0.55 + 0.45);          // clothes go dark toward the bottom: the face is what counts
+	} else if (kind == 3) {
+		a = mix(b, a, smoothstep(3.6, 5.4, at.y) * 0.6 + 0.4);
+		a = mix(a, UV.y > 0.5 ? glint.rgb : b, abs(UV.y - 0.5) * 0.9);
+		if (UV.y < 0.4) {                                  // rings
+			vec2 r = vec2(atan(at.x, at.z - 0.12) * 22.0, at.y * 24.0);
+			r.x += 0.5 * mod(floor(r.y), 2.0);
+			a = mix(a, b * 0.7, smoothstep(0.28, 0.42, length(fract(r) - 0.5)) * 0.8);
+		} else {
+			a = mix(a, b, 0.22 * smoothstep(0.55, 0.75, mist(at * vec3(4.0, 14.0, 4.0) + seed)));
+		}
+	}
+	color_lit = a;
+	color_dark = b;
+	ALBEDO = vec3(1.0);
+	ROUGHNESS = 1.0;
+	SPECULAR = 0.0;
+	if (kind == 4) {
+		EMISSION = lit.rgb;
+	} else {
+		float rim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.5) * smoothstep(0.35, 0.8, NORMAL.x);
+		EMISSION = vec3(0.30, 0.36, 0.46) * rim * (kind == 1 ? 0.35 : 0.30);
+	}
+}
+
+void light() {
+	if (kind != 4) {
+		float n = dot(NORMAL, LIGHT) + (mist(at * 7.0) - 0.5) * 0.14;
+		float edge = kind == 1 ? 0.10 : kind == 3 ? 0.05 : 0.07;
+		float on = smoothstep(0.06 - edge, 0.06 + edge, n) * smoothstep(0.25, 0.75, ATTENUATION) * (1.0 - under_jaw);
+		vec3 c = mix(color_dark, color_lit, on);
+		if (kind == 1) {
+			c = mix(c, c * vec3(1.10, 0.80, 0.74), 4.0 * on * (1.0 - on) * 0.55);          // blood shows where light runs out
+			c = mix(c, glint.rgb, smoothstep(0.78, 0.98, n) * on * 0.40);
+		} else if (kind == 2) {
+			vec3 up = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
+			float band = dot(normalize(LIGHT + VIEW + up * 0.35), NORMAL);
+			c = mix(c, glint.rgb, smoothstep(0.1, 0.3, UV.x) * smoothstep(0.93, 0.975, band + (mist(at * vec3(22.0, 5.0, 22.0)) - 0.5) * 0.07) * on * 0.42);
+		} else if (kind == 3) {
+			c = mix(c, glint.rgb, smoothstep(0.90, 0.95, dot(normalize(LIGHT + VIEW), NORMAL)) * on * (UV.y < 0.4 ? 0.25 : 0.55));
+		} else {
+			c = mix(c, glint.rgb, smoothstep(0.80, 1.0, n) * on * 0.30);
+		}
+		DIFFUSE_LIGHT += c;
+	}
+}

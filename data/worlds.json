@@ -9,6 +9,7 @@
     "Celestial Harvest": "the stars come down to feed"
   },
   "polarities": ["Loyalist", "Rebel", "Exile"],
+  "bones_by_skin": [[0.85, 0.05, 0.10], [0.50, 0.32, 0.18], [0.16, 0.54, 0.30], [0.05, 0.45, 0.50], [0.0, 0.42, 0.58], [0.0, 0.45, 0.55]],
   "cultures": [
     {"id": "fjord",   "a": ["Bryn","Hal","Sig","Tor","Eir","Ulf","Ras","Gud","Ing","Ket","Vig","Yrs","Arn","Stig"], "m": ["","","da","ri","ve","lau"], "b": ["mar","vald","run","dis","grim","na","ulf","ka","stein","hild"], "f1": ["Ask","Holm","Skar","Dal","Ravn","Grim","Storm","Bjork","Lund","Vind"], "f2": ["vik","gaard","strand","heim","lund","fell","mark","dal"], "w1": ["Skjal","Hrim","Norr","Vetr","Ulfs","Draum"], "w2": ["heim","vang","dalr","mark","holt","garth"], "skins": [4,5,3], "hairs": [2,3,1,4], "cloths": [0,3,7]},
     {"id": "vale",    "a": ["Al","Bea","Cor","Del","Emi","Fio","Lu","Mar","Ros","Teo","Val","Ori","Sal","Vin"], "m": ["","","li","ra","ve","mi"], "b": ["na","rio","ssa","dro","tta","no","ria","lio","ce","go"], "f1": ["Monte","Casa","Bel","Riva","Font","Torre","Campo","Val","Pietra","Ser"], "f2": ["rosso","verde","luna","nera","chiaro","sole","mora","dolce"], "w1": ["Sera","Alta","Vero","Lumi","Cala","Mira"], "w2": ["valle","terra","monte","riva","donna","porta"], "skins": [3,2,4], "hairs": [0,1,2], "cloths": [1,4,5]},

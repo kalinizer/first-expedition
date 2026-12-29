@@ -235,6 +235,10 @@ func wear(id: String, index: int) -> Dictionary:
 	return _done(session.wear(id, index))
 
 
+func restyle(id: String, dna: String) -> Dictionary:
+	return _done(session.restyle(id, dna))
+
+
 func set_overtime(id: String, on: bool) -> Dictionary:
 	return _done(session.set_overtime(id, on))
 

@@ -352,7 +352,7 @@ func mood() -> String:
 ## Nobody wrote down a birthday. Everyone is grown.
 func age() -> int:
 	var n: int = 19 + posmod(DeterministicStream.hash_text(hero_id + "age"), 24) + star_rank * 2
-	if trauma == "Mentor" or str(visual.get("head", "")) in ["head_beard", "head_bald"]:
+	if trauma == "Mentor" or Dna.elder(visual):
 		n += 11
 	return n
 

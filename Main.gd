@@ -382,6 +382,12 @@ func _on_dossier_action(action: String, id: String) -> void:
 			r = GameState.dismiss(id)
 			if r["ok"]:
 				Notice.tell(root_control, "%s has been sent away" % who)
+		"face" when FaceDesigner.here():
+			dossier.dismiss()
+			var f: FaceDesigner = FaceDesigner.make(id)
+			_push(f)
+			f.closed.connect(func() -> void: _next(func() -> void: dossier.show_hero(id)))
+			return
 		"promote":
 			var p: PromotionOverlay = PromotionOverlay.new()
 			p.preselected = id

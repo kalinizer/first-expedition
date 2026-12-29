@@ -1,0 +1,67 @@
+{
+ "id": "HERO_0001",
+ "schema": 1,
+ "label": "The quiet swordsman",
+ "tier": "distinctive",
+ "body": {
+  "race": "human",
+  "age": 24,
+  "presentation": "man",
+  "skin": "light, cool undertone",
+  "face": "narrow oval",
+  "build": "lean, straight-backed",
+  "eyes": "slightly narrow, almond",
+  "eye_colour": "amber",
+  "brows": "straight, medium weight",
+  "nose": "straight, narrow bridge",
+  "mouth": "thin, level",
+  "jaw": "clean, tapering",
+  "hairline": "low, uneven",
+  "hair": "medium-length layered hair falling over the forehead and ears",
+  "hair_colour": "black",
+  "marks": [
+   "a small pale vertical scar cutting through the outer end of the left eyebrow, leaving a gap in the brow"
+  ]
+ },
+ "mind": {
+  "temperament": [
+   "reserved",
+   "disciplined",
+   "observant"
+  ],
+  "rest": "level, watching, giving nothing away",
+  "tell": "looks slightly past you before he answers",
+  "warm": "one corner of the mouth, no teeth"
+ },
+ "dress": {
+  "archetype": "dark fantasy swordsman",
+  "layers": "high-collared black coat over a fitted quilted jacket, one plain steel shoulder plate on the left",
+  "materials": [
+   "wool",
+   "quilted linen",
+   "worn steel"
+  ],
+  "palette": [
+   "#17161b",
+   "#8d9199",
+   "#6e1a26"
+  ],
+  "palette_words": "black, muted silver and dark crimson",
+  "accents": [
+   "dark crimson lining inside the collar"
+  ],
+  "weapon": "longsword",
+  "culture": "fjord"
+ },
+ "sprite": {
+  "head": "head_crop",
+  "body": "body_coat",
+  "main": "main_sword",
+  "off": "",
+  "skin": 4,
+  "hair": 0,
+  "cloth": 0,
+  "trim": 0
+ },
+ "dna": "FE1-ALNZ0Q1VWYAAgKFQgJOAgIAAX4BQgACYcoChgIACAQACgICAR4BjgHJagAEAAAQATYCAADE"
+}

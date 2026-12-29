@@ -1,5 +1,7 @@
 class_name PortraitStudio extends Node
-## Paints people, one a frame, and keeps the pictures. Nothing is stored on disk: the same person always comes out the same.
+## Makes portraits, one at a time, and keeps the pictures. Nothing is stored on disk: the same person always comes out the same.
+## People are put together from the parts in assets/people (PersonLook, PersonParts, PersonStage) and finished by person_finish.
+## If that library is missing they are painted flat the old way, by FaceSketch:
 ## Four pictures are drawn in the same frame, each inside the next: flat colour, brush strokes over it, pencil lines, and the finish.
 
 const SIZE: Vector2i = Vector2i(512, 576)
@@ -13,6 +15,9 @@ static var _one: PortraitStudio
 var _made: Dictionary = {}                      # key -> ImageTexture, oldest first
 var _asked: Dictionary = {}                     # key -> {sketch data, waiting: Array[Callable]}
 var _busy: bool = false
+var _stage: PersonStage                         # null when the parts are missing
+var _over: SubViewport
+var _over_mat: ShaderMaterial
 var _finish: SubViewport
 var _paint: SubViewport
 var _flat: SubViewport
@@ -33,8 +38,8 @@ static func get_one() -> PortraitStudio:
 
 
 static func key_of(visual: Dictionary, star: int, face: String, paper: bool, worn: Dictionary) -> String:
-	return "%d/%s/%s/%s/%s/%s/%s/%s/%d/%s/%s/%s" % [FaceGenes.seed_of(visual), visual.get("head", ""), visual.get("skin", 0), visual.get("hair", 0), visual.get("cloth", 0),
-		visual.get("trim", 0), visual.get("body", ""), visual.get("mark", "?"), mini(star, 5), face, paper, worn]
+	return "%d/%s/%s/%s/%s/%s/%s/%s/%d/%s/%s/%s/%s" % [FaceGenes.seed_of(visual), visual.get("head", ""), visual.get("skin", 0), visual.get("hair", 0), visual.get("cloth", 0),
+		visual.get("trim", 0), visual.get("body", ""), visual.get("mark", "?"), mini(star, 5), face, paper, worn, visual.get("dna", "")]
 
 
 ## Calls done with the picture: at once if it exists, otherwise in a moment.
@@ -57,6 +62,17 @@ func ask(visual: Dictionary, star: int, face: String, paper: bool, worn: Diction
 func _ready() -> void:
 	Tables.table("worlds")                        # read once here, so the worker never reads a file
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	if PersonParts.get_one() != null:
+		_over = _view(self)
+		_over.transparent_bg = true
+		_stage = PersonStage.new()
+		_over.add_child(_stage)
+		_rect(_over, "res://render/shaders/person_finish.gdshader")
+		_over_mat = _mats.pop_back()
+		_over_mat.set_shader_parameter("person", _stage.get_texture())
+		if not _asked.is_empty():
+			_work()
+		return
 	_finish = _view(self)
 	_paint = _view(_finish)
 	_flat = _view(_paint)
@@ -103,9 +119,10 @@ func _rect(where: SubViewport, shader: String) -> void:
 func _material(shader: String) -> ShaderMaterial:
 	var m: ShaderMaterial = ShaderMaterial.new()
 	m.shader = load(shader)
-	m.set_shader_parameter("flat_art", _flat.get_texture())
-	m.set_shader_parameter("painted", _paint.get_texture())
-	m.set_shader_parameter("lines", _pencil.get_texture())
+	if _flat != null:
+		m.set_shader_parameter("flat_art", _flat.get_texture())
+		m.set_shader_parameter("painted", _paint.get_texture())
+		m.set_shader_parameter("lines", _pencil.get_texture())
 	m.set_shader_parameter("size", Vector2(SIZE))
 	_mats.append(m)
 	return m
@@ -137,25 +154,7 @@ func _work() -> void:
 	while not _asked.is_empty():
 		var key: String = _asked.keys()[0]
 		var job: Dictionary = _asked[key]
-		var hand: Array = [null]                        # the drawing is worked out off the main thread, so a fight does not hitch
-		var task: int = WorkerThreadPool.add_task(func() -> void: hand[0] = FaceSketch.make(job["visual"], job["star"], job["face"], job["worn"]))
-		while not WorkerThreadPool.is_task_completed(task):
-			await get_tree().process_frame
-		WorkerThreadPool.wait_for_task_completion(task)
-		var s: FaceSketch = hand[0]
-		_put(_flat_node, s.paint_points, s.paint_colors, s.paint_index)
-		_put(_ink_node, s.ink_points, s.ink_colors, s.ink_index)
-		var flip: bool = s.g["flip"]
-		for n: Node2D in [_flat_node, _ink_node]:      # turned round before it is lit, so the light stays where it is
-			n.scale.x = -SCALE if flip else SCALE
-			n.position = Vector2(EYES.x + (8.0 if flip else -8.0) * SCALE, EYES.y - 4.0)
-		for m: ShaderMaterial in _mats:
-			m.set_shader_parameter("seed", float(int(s.g["seed"]) % 997))
-			m.set_shader_parameter("paper", 1.0 if job["paper"] else 0.0)
-		for v: SubViewport in [_flat, _pencil, _paint, _finish]:
-			v.render_target_update_mode = SubViewport.UPDATE_ONCE
-		await RenderingServer.frame_post_draw
-		var image: Image = _finish.get_texture().get_image()
+		var image: Image = await _put_together(job) if _stage != null else await _paint_flat(job)
 		image.generate_mipmaps()
 		var done: ImageTexture = ImageTexture.create_from_image(image)
 		_made[key] = done
@@ -166,6 +165,46 @@ func _work() -> void:
 			if call.is_valid():
 				call.call(done)
 	_busy = false
+
+
+## Which shapes, parts and colours is worked out off the main thread, so a fight does not hitch.
+func _put_together(job: Dictionary) -> Image:
+	var hand: Array = [null, null]
+	var task: int = WorkerThreadPool.add_task(func() -> void:
+		hand[0] = PersonLook.of(job["visual"], job["star"], job["face"], job["worn"])
+		hand[1] = (hand[0] as PersonLook).made())
+	while not WorkerThreadPool.is_task_completed(task):
+		await get_tree().process_frame
+	WorkerThreadPool.wait_for_task_completion(task)
+	var look: PersonLook = hand[0]
+	_stage.seat(look, hand[1])
+	_over_mat.set_shader_parameter("seed", look.seed)
+	_over_mat.set_shader_parameter("paper", 1.0 if job["paper"] else 0.0)
+	_over.render_target_update_mode = SubViewport.UPDATE_ONCE
+	await RenderingServer.frame_post_draw
+	return _over.get_texture().get_image()
+
+
+func _paint_flat(job: Dictionary) -> Image:
+	var hand: Array = [null]                        # the drawing is worked out off the main thread, so a fight does not hitch
+	var task: int = WorkerThreadPool.add_task(func() -> void: hand[0] = FaceSketch.make(job["visual"], job["star"], job["face"], job["worn"]))
+	while not WorkerThreadPool.is_task_completed(task):
+		await get_tree().process_frame
+	WorkerThreadPool.wait_for_task_completion(task)
+	var s: FaceSketch = hand[0]
+	_put(_flat_node, s.paint_points, s.paint_colors, s.paint_index)
+	_put(_ink_node, s.ink_points, s.ink_colors, s.ink_index)
+	var flip: bool = s.g["flip"]
+	for n: Node2D in [_flat_node, _ink_node]:      # turned round before it is lit, so the light stays where it is
+		n.scale.x = -SCALE if flip else SCALE
+		n.position = Vector2(EYES.x + (8.0 if flip else -8.0) * SCALE, EYES.y - 4.0)
+	for m: ShaderMaterial in _mats:
+		m.set_shader_parameter("seed", float(int(s.g["seed"]) % 997))
+		m.set_shader_parameter("paper", 1.0 if job["paper"] else 0.0)
+	for v: SubViewport in [_flat, _pencil, _paint, _finish]:
+		v.render_target_update_mode = SubViewport.UPDATE_ONCE
+	await RenderingServer.frame_post_draw
+	return _finish.get_texture().get_image()
 
 
 static func _put(node: Node2D, points: PackedVector2Array, colors: PackedColorArray, index: PackedInt32Array) -> void:

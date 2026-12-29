@@ -172,6 +172,8 @@ func _kit(c: VBoxContainer, h: HeroData) -> void:
 func _story(c: VBoxContainer, s: GameSession, h: HeroData) -> void:
 	var world: DimensionData = s.world_of(h)
 	c.add_child(UiKit.para(h.bio, 15, UiKit.TEXT))
+	if FaceDesigner.here():
+		c.add_child(UiKit.button("Tool: change their face", "", func() -> void: action_requested.emit("face", hero_id), "person"))
 	c.add_child(UiKit.section("Who they are"))
 	c.add_child(UiKit.para("\n".join(Nature.lines(s, h)), 15))
 	var heard: Array[String] = []

@@ -1,0 +1,68 @@
+{
+ "id": "HERO_0004",
+ "schema": 1,
+ "label": "The loud smith",
+ "tier": "standard",
+ "body": {
+  "race": "human",
+  "age": 22,
+  "presentation": "woman",
+  "skin": "very dark, cool brown",
+  "face": "heart-shaped, strong cheekbones",
+  "build": "broad shoulders, thick neck, muscular",
+  "eyes": "wide, upturned",
+  "eye_colour": "hazel",
+  "brows": "thick, sharply arched",
+  "nose": "short, broad",
+  "mouth": "wide, full lips, gap between the front teeth",
+  "jaw": "strong, defined",
+  "hairline": "rounded",
+  "hair": "shaved sides with a tall crown of tight copper-dyed coils",
+  "hair_colour": "copper red",
+  "marks": [
+   "shiny burn scar on the right cheek running to the jaw"
+  ]
+ },
+ "mind": {
+  "temperament": [
+   "loud",
+   "generous",
+   "quick to anger"
+  ],
+  "rest": "chin up, about to say something",
+  "tell": "grins on one side when lying",
+  "warm": "huge open grin"
+ },
+ "dress": {
+  "archetype": "forge fighter",
+  "layers": "sleeveless padded gambeson under a scorched leather apron, one heavy riveted iron pauldron on the right",
+  "materials": [
+   "scorched leather",
+   "iron",
+   "canvas"
+  ],
+  "palette": [
+   "#7a3b1e",
+   "#3a3d42",
+   "#d8a13a"
+  ],
+  "palette_words": "rust brown, iron grey and brass yellow",
+  "accents": [
+   "brass rivets",
+   "soot-smudged yellow neckerchief"
+  ],
+  "weapon": "warhammer",
+  "culture": "vale"
+ },
+ "sprite": {
+  "head": "head_undercut",
+  "body": "body_leather",
+  "main": "main_hammer",
+  "off": "",
+  "skin": 0,
+  "hair": 3,
+  "cloth": 5,
+  "trim": 3
+ },
+ "dna": "FE1-_wAAHwCY_9YDs4CAgMyAgIAAzICAgADDsIC5gIADAAEDgLlauYCAgN_WgA4DAAABM0eAAO8"
+}

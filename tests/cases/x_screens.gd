@@ -308,6 +308,7 @@ func _larger_text(g: Node) -> void:
 		["gifts", func() -> Control: return GiftOverlay.new()],
 		["spar", func() -> Control: return SparOverlay.new()],
 		["debrief", func() -> Control: return DebriefOverlay.make(_report(g.session, 4, 1))],
+		["face", func() -> Control: return FaceDesigner.make(g.session.heroes[0].hero_id)],
 		["bloodline", func() -> Control: return BloodlineOverlay.new()],
 	]
 	g.autosave = false

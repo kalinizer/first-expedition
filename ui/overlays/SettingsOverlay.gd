@@ -70,19 +70,7 @@ func _slider(text: String, which: String) -> Control:
 	number.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	var name_label: Label = UiKit.label(text, 17, UiKit.TEXT, "strong")
 	name_label.custom_minimum_size.x = 64
-	var s: HSlider = HSlider.new()
-	s.min_value = 0
-	s.max_value = 100
-	s.step = 5
-	s.custom_minimum_size = Vector2(120, UiKit.TOUCH)
-	s.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	s.focus_mode = Control.FOCUS_NONE
-	s.add_theme_stylebox_override("slider", UiKit.box(UiKit.SLATE, UiKit.LINE, 3, 5.0))
-	s.add_theme_stylebox_override("grabber_area", UiKit.box(UiKit.MARK.darkened(0.35), UiKit.MARK, 3, 5.0))
-	s.add_theme_stylebox_override("grabber_area_highlight", UiKit.box(UiKit.MARK.darkened(0.2), UiKit.MARK, 3, 5.0))
-	for state: String in ["grabber", "grabber_highlight", "grabber_disabled"]:
-		s.add_theme_icon_override(state, _knob())
-	s.value = float(Sound.levels[which]) * 100.0
+	var s: HSlider = slide(0, 100, 5, float(Sound.levels[which]) * 100.0)
 	number.text = str(int(s.value))
 	s.value_changed.connect(func(v: float) -> void:
 		Sound.set_level(which, v / 100.0)
@@ -92,6 +80,24 @@ func _slider(text: String, which: String) -> Control:
 		if which == "effects":
 			Sound.play("anvil"))
 	return UiKit.row([name_label, s, number], 12)
+
+
+## The slider every screen uses.
+static func slide(least: float, most: float, step: float, value: float) -> HSlider:
+	var s: HSlider = HSlider.new()
+	s.min_value = least
+	s.max_value = most
+	s.step = step
+	s.custom_minimum_size = Vector2(120, UiKit.TOUCH)
+	s.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	s.focus_mode = Control.FOCUS_NONE
+	s.add_theme_stylebox_override("slider", UiKit.box(UiKit.SLATE, UiKit.LINE, 3, 5.0))
+	s.add_theme_stylebox_override("grabber_area", UiKit.box(UiKit.MARK.darkened(0.35), UiKit.MARK, 3, 5.0))
+	s.add_theme_stylebox_override("grabber_area_highlight", UiKit.box(UiKit.MARK.darkened(0.2), UiKit.MARK, 3, 5.0))
+	for state: String in ["grabber", "grabber_highlight", "grabber_disabled"]:
+		s.add_theme_icon_override(state, _knob())
+	s.value = value
+	return s
 
 
 static var _knob_image: ImageTexture

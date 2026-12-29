@@ -429,6 +429,18 @@ func equip(id: String, armory_index: int) -> Dictionary:
 	return OK
 
 
+## A designed face, for the design tool; no screen of the game offers it. Looks only: nothing in a fight or in anybody's head reads it.
+func restyle(id: String, dna: String) -> Dictionary:
+	var h: HeroData = hero(id)
+	var genes: PackedByteArray = Dna.read(dna)
+	if h == null:
+		return no("They are not here")
+	if genes.is_empty():
+		return no("That is not DNA")
+	Dna.give(h.visual, genes)
+	return OK
+
+
 ## Puts something from the rack on somebody. What they wore before goes back on it.
 func wear(id: String, index: int) -> Dictionary:
 	if busy() != "":

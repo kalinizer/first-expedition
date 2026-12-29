@@ -1,0 +1,68 @@
+{
+ "id": "HERO_0005",
+ "schema": 1,
+ "label": "The horned reader",
+ "tier": "rare",
+ "test_only": true,
+ "body": {
+  "race": "horned folk (test only, not in the game's world yet)",
+  "age": 33,
+  "presentation": "androgynous",
+  "skin": "ash grey with a faint violet cast",
+  "face": "long, hollow cheeks",
+  "build": "tall, narrow-shouldered",
+  "eyes": "long, narrow, dark rims",
+  "eye_colour": "pale gold with a slit pupil",
+  "brows": "thin, high",
+  "nose": "long, slightly hooked",
+  "mouth": "small, thin upper lip",
+  "jaw": "long, pointed chin",
+  "hairline": "widow's peak",
+  "hair": "waist-length straight hair, half tied back",
+  "hair_colour": "silver white",
+  "marks": [
+   "two short ridged horns sweeping back from the temples, the left one snapped off halfway"
+  ]
+ },
+ "mind": {
+  "temperament": [
+   "curious",
+   "tactless",
+   "lonely"
+  ],
+  "rest": "studying you like a page",
+  "tell": "touches the broken horn when unsure",
+  "warm": "surprised by their own smile"
+ },
+ "dress": {
+  "archetype": "wandering scholar-mage",
+  "layers": "layered midnight-blue mantle with a stiff asymmetrical collar over a plain grey robe, small locked book on a chain",
+  "materials": [
+   "heavy linen",
+   "tarnished brass",
+   "vellum"
+  ],
+  "palette": [
+   "#1d2745",
+   "#7f8088",
+   "#a98a4b"
+  ],
+  "palette_words": "midnight blue, ash grey and tarnished brass",
+  "accents": [
+   "brass collar clasp"
+  ],
+  "weapon": "staff",
+  "culture": "unset"
+ },
+ "sprite": {
+  "head": "head_long",
+  "body": "body_robe",
+  "main": "main_staff",
+  "off": "",
+  "skin": 5,
+  "hair": 4,
+  "cloth": 3,
+  "trim": 1
+ },
+ "dna": "FE1-AGaZUiYqGoAFs9ZHgMM0gID_gLCAgJmKWoDMgIAHAAEBgIDDPYC5gEdagAUEAAUAgICAAGw"
+}

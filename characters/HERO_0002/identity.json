@@ -1,0 +1,69 @@
+{
+ "id": "HERO_0002",
+ "schema": 1,
+ "label": "The old scout",
+ "tier": "standard",
+ "body": {
+  "race": "human",
+  "age": 49,
+  "presentation": "woman",
+  "skin": "weathered tan, sun-lined",
+  "face": "broad, high flat cheekbones",
+  "build": "wiry, compact",
+  "eyes": "narrow, heavy-lidded, deep crow's feet",
+  "eye_colour": "dark brown",
+  "brows": "short, sparse, greying",
+  "nose": "broad, once broken, slight bend",
+  "mouth": "wide, chapped, deep lines beside it",
+  "jaw": "square",
+  "hairline": "high",
+  "hair": "one thick braid pulled forward over the right shoulder, loose strands at the temples",
+  "hair_colour": "black streaked with iron grey",
+  "marks": [
+   "top of the right ear is missing",
+   "sunburnt nose bridge"
+  ]
+ },
+ "mind": {
+  "temperament": [
+   "dry",
+   "patient",
+   "unsentimental"
+  ],
+  "rest": "squinting as if into wind, half amused",
+  "tell": "tilts her chin up when she disagrees",
+  "warm": "eyes nearly shut, a real grin"
+ },
+ "dress": {
+  "archetype": "steppe horse archer",
+  "layers": "felt coat crossed over the chest and tied at the side, fur collar, leather quiver strap",
+  "materials": [
+   "felt",
+   "fur",
+   "rawhide"
+  ],
+  "palette": [
+   "#a5722c",
+   "#2d5353",
+   "#d9c7a0"
+  ],
+  "palette_words": "dull ochre, deep teal and bone",
+  "accents": [
+   "bone toggle",
+   "teal embroidered edge"
+  ],
+  "weapon": "recurve bow",
+  "culture": "steppe"
+ },
+ "sprite": {
+  "head": "head_braid",
+  "body": "body_leather",
+  "main": "main_bow",
+  "off": "",
+  "skin": 2,
+  "hair": 0,
+  "cloth": 4,
+  "trim": 1
+ },
+ "dna": "FE1-AOYaJrhjgIACmYC5ptpQgIAAw4CAgAA9R4CTw4ABAQAAgICAuYCwgMyAgAoAAAIBmWOAAL4"
+}
