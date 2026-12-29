@@ -148,7 +148,7 @@ func _the_door() -> void:
 	suite.root.add_child(main)
 	for i: int in 3:
 		await suite.process_frame
-	_press(main, "Register")
+	_press(main, "Begin")
 	for i: int in 3:
 		await suite.process_frame
 	for i: int in 5:

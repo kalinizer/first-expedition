@@ -17,7 +17,7 @@ func run() -> void:
 	suite.root.add_child(main)
 	await _wait()
 	await _title_back(main)
-	_press(main, "Register")
+	_press(main, "Begin")
 	await _wait()
 	for i: int in 4:
 		g.summon("normal")

@@ -339,7 +339,6 @@ func step_aside(on: bool) -> void:
 	if on and _orders_panel != null:
 		_toggle_orders()
 	_cluster.visible = not on
-	_map.visible = not on
 	_stores.visible = not on                  # a page beside them would cut them in half
 	_roster.visible = not on and GameState.session != null and not GameState.session.heroes.is_empty()
 	if on:
@@ -384,6 +383,7 @@ func refresh() -> void:
 	_tower.visible = started or not s.heroes.is_empty()
 	_dawn.visible = started
 	_orders.visible = started and not s.heroes.is_empty()
+	_map.visible = started and not _aside                  # three noughts say nothing to somebody new
 	_cluster.visible = not _aside and (_tower.visible or _alerts.visible)
 	pins.refresh(s)
 	_roster.visible = not _aside and not s.heroes.is_empty()

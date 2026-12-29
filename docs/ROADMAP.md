@@ -220,3 +220,14 @@ Measured with `tests/Climb.gd`: whole accounts from Floor 1, played by a bot tha
 - On a fresh install the registration panel covers half of the hero's face on the title screen.
 - The base starts dark and empty. The name on the Summoning Plaza fades after some seconds, and the three rings at the lower left show 0 without a word.
 - There is no Windows build, and nothing in the game to report a fault with.
+
+### Build 14, 29 December 2026: for three to five friends
+- The owner's order: a small test with friends first, Reddit after it. New rounds wait until then.
+- **First minute:** somebody new sees Begin, Choose a world, News and Settings; the form is one press further and no longer stands on a face. The first morning is shown in full light (the clock still says six). The Summoning
+  Plaza keeps its name until five people are there, and the map of the wards comes with the tray.
+- **Report a problem** in the settings (`ui/Report.gd`): one zip with the save, the log, a picture and a page of facts. Nothing is sent by the game, and the name of the home folder is cut out of the log.
+- **Windows** has an export preset. The .exe was never started on Windows; its data were run with the Mac engine.
+- Round 10 (side doors, branch `round-10`, `cf46394`) is finished and **not merged**: six bot accounts buried 64 with the doors and 29 without. Two of them make the difference. Find out why first.
+- **Changed tests:** three cases press Begin instead of Register, because that is the first button now.
+- Seen at 1280x720 and 740x360: title, form, base, settings, report, first expedition. The talk between two people is seen on screen too.
+- 52 cases, 2,540 passed, 0 failed.

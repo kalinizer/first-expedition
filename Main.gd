@@ -37,6 +37,7 @@ func _ready() -> void:
 		load("res://tests/ReplayFights.gd").new().print_all()
 		get_tree().quit()
 		return
+	get_window().title = "%s, test build %s" % [Tables.word("game_title"), Report.build()]      # the project keeps its old name: the saves lie in a folder called that
 	get_window().size_changed.connect(_fit_window)
 	_fit_window()
 	Sound.setup(self)
@@ -123,6 +124,12 @@ func _open_citadel_world() -> void:
 		add_child(crowd)
 
 
+## The hour the sky shows. The very first morning is a bright one, whatever the clock says: a base nobody can make out is a poor welcome.
+func _daylight() -> float:
+	var c: DilationClock = GameState.session.clock
+	return maxf(c.smooth_hour(), 9.0) if c.day() <= 1 else c.smooth_hour()
+
+
 func _enter_base() -> void:
 	_open_citadel_world()
 	citadel.fit_layout()           # before anything reads where the wards are
@@ -152,7 +159,7 @@ func _enter_base() -> void:
 	_pad_label = UiKit.label("", 17, UiKit.MARK, "strong")
 	_pad_label.visible = false
 	root_control.add_child(_pad_label)
-	_sky_goal = GameState.session.clock.smooth_hour()
+	_sky_goal = _daylight()
 	_sky_hour = _sky_goal
 	var s: GameSession = GameState.session
 	_dress_citadel()
@@ -257,7 +264,8 @@ func open_screen(which: String) -> void:
 		"dawn":
 			var r: Dictionary = GameState.wait_until_dawn()
 			if r["ok"]:
-				_sky_goal = _sky_hour + float(r["hours"])
+				var dawn: float = GameState.session.clock.smooth_hour()
+				_sky_goal = dawn if dawn > _sky_hour else dawn + 24.0
 				crowd.settle()
 				hud.say(" ".join(["Day %d." % GameState.session.clock.day(), Traits.this_morning(GameState.session), hud._advice()].filter(func(t: String) -> bool: return t != "")))
 			else:
@@ -530,7 +538,7 @@ func _process(delta: float) -> void:
 				_leave_tower()
 		return
 	if citadel != null and GameState.session != null:
-		var now: float = GameState.session.clock.smooth_hour()
+		var now: float = _daylight()
 		if _sky_goal > _sky_hour + 0.05:
 			_sky_hour = move_toward(_sky_hour, _sky_goal, delta * 7.0)      # a skipped night passes in a couple of seconds
 		else:

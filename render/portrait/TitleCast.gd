@@ -15,6 +15,7 @@ const CLOAK: Array[Color] = [Color("323a55"), Color("171c2e"), Color("59607a")]
 
 var people: Array[Dictionary] = []               # {visual, star}, the one in front first
 var _shown: Array[TextureRect] = []
+var _aside: bool = false                         # the form needs the right half
 
 
 func _init() -> void:
@@ -84,6 +85,12 @@ func _draw_them() -> void:
 		_shown[i].create_tween().tween_property(_shown[i], "modulate:a", 1.0, 0.35 if UiKit.motion else 0.01)
 
 
+## They all step to the left a little, so that the form stands beside a face and not on it.
+func make_room(on: bool) -> void:
+	_aside = on
+	_place()
+
+
 func _place() -> void:
 	for i: int in _shown.size():
 		if _shown[i].texture == null:
@@ -94,7 +101,7 @@ func _place() -> void:
 		_shown[i].size = Vector2(WIDE * unit, WIDE * unit * t.y / t.x)
 		# Side by side they keep the distance they have on a 16:9 screen, however wide this one is.
 		var x: float = size.x * PLACES[0]["at"].x + (p["at"].x - PLACES[0]["at"].x) * size.y * 16.0 / 9.0
-		_shown[i].position = Vector2(x - WIDE * 0.5 * unit, size.y * p["at"].y - ABOVE * unit)
+		_shown[i].position = Vector2(x - (size.x * 0.055 if _aside else 0.0) - WIDE * 0.5 * unit, size.y * p["at"].y - ABOVE * unit)
 
 
 ## A cloak that lies on whatever they are wearing: as wide everywhere as the clothes under it, and hanging straight from there.

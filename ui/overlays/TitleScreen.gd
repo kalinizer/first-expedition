@@ -32,6 +32,7 @@ var _new: Button
 var _form: Control
 var _menu: Control                         # what is there when there is an account, or null
 var _signs: Control                        # news and settings beside the form
+var _cast: TitleCast
 var _moving: Array[Array] = []             # [control, how far]
 var _look: Vector2 = Vector2.ZERO
 var _t: float = 0.0
@@ -46,10 +47,10 @@ func _ready() -> void:
 		_account = IronmanSerializer.newest(GameState.slot)["data"]
 	for l: Array in LAYERS:
 		if l[0] == "near":
-			var cast: TitleCast = TitleCast.new()
-			cast.people = _company()
-			add_child(cast)
-			_moving.append([cast, CAST_MOVES])
+			_cast = TitleCast.new()
+			_cast.people = _company()
+			add_child(_cast)
+			_moving.append([_cast, CAST_MOVES])
 		_layer(l[0], l[1])
 	add_child(_shade())
 	var small: bool = get_viewport_rect().size.y < 400.0 or UiKit.large
@@ -57,7 +58,7 @@ func _ready() -> void:
 		add_child(_anywhere())
 	add_child(_name_of(small))
 	_bar()
-	if not _account.is_empty():
+	if status != IronmanSerializer.Status.DAMAGED:
 		_menu = _choices_of()
 		add_child(_menu)
 	_form = _register_form(status, small)
@@ -68,7 +69,7 @@ func _ready() -> void:
 	_signs.offset_right = -SIDE + 12.0
 	_signs.offset_top = 6
 	add_child(_signs)
-	_show_form(_account.is_empty())
+	_show_form(_menu == null)
 	_show_choices()
 
 
@@ -171,9 +172,14 @@ func _anywhere() -> Button:
 
 func _choices_of() -> Control:
 	var c: VBoxContainer = UiKit.col([], 9)
-	c.add_child(Pennant.button("Continue", "play", true, _enter))
+	if _account.is_empty():                 # somebody new has one thing to press. The seed and the odds are for later
+		c.add_child(Pennant.button("Begin", "play", true, _register))
+		c.add_child(Pennant.button("Choose a world", "world", false, _open_form))
+	else:
+		c.add_child(Pennant.button("Continue", "play", true, _enter))
 	c.add_child(Pennant.button("News", "log", false, _open_news))
-	c.add_child(Pennant.button("Account", "person", false, _open_account))
+	if not _account.is_empty():
+		c.add_child(Pennant.button("Account", "person", false, _open_account))
 	c.add_child(Pennant.button("Settings", "gear", false, _open_settings))
 	c.set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE)
 	c.offset_left = -SIDE - MENU
@@ -258,17 +264,18 @@ func _open_account() -> void:
 
 func _register_form(status: int, small: bool) -> Control:
 	var c: VBoxContainer = UiKit.col([], 8)
-	if status == IronmanSerializer.Status.OK:
-		c.add_child(Pennant.button("Back", "back", false, func() -> void: _show_form(false)))
+	var back: Button = null
+	if status != IronmanSerializer.Status.DAMAGED:
+		back = UiKit.sign_button("back", "Back", func() -> void: _show_form(false))
 	elif status == IronmanSerializer.Status.DAMAGED:
 		c.add_child(UiKit.para("The saved account is damaged and cannot be opened. Registering a new one replaces it.", 15, UiKit.RED))
 	_seed = LineEdit.new()
-	_seed.placeholder_text = "World seed: a word, a number, or nothing"
+	_seed.placeholder_text = "Seed: a word, or nothing"
 	_seed.custom_minimum_size.y = UiKit.TOUCH
 	_seed.max_length = 40
 	_seed.add_theme_stylebox_override("normal", UiKit.box(Color(UiKit.NIGHT.darkened(0.4), 0.9), Color(UiKit.DUSK, 0.4), 1))
 	_seed.add_theme_stylebox_override("focus", UiKit.box(UiKit.NIGHT.darkened(0.4), UiKit.GILT, 1))
-	c.add_child(_seed)
+	c.add_child(_seed if back == null else UiKit.row([back, UiKit.grow(_seed)], 4))
 	_choices = UiKit.col([], 4)
 	c.add_child(_choices)
 	_about = UiKit.para("", 15)
@@ -313,6 +320,7 @@ func _open_form() -> void:
 func _show_form(on: bool) -> void:
 	_form.visible = on
 	_signs.visible = on
+	_cast.make_room(on)
 	if _menu != null:
 		_menu.visible = not on
 

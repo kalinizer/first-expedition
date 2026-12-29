@@ -350,7 +350,7 @@ func _whole_client() -> void:
 	suite.root.add_child(main)
 	for i: int in 3:
 		await suite.process_frame
-	check(_press(main, "Register") and g.session != null, "the title screen registers an account")
+	check(_press(main, "Begin") and g.session != null, "the title screen registers an account")
 	for i: int in 3:
 		await suite.process_frame
 	for i: int in 5:

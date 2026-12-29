@@ -20,6 +20,7 @@ var _still: int = 0
 var _came_from: Vector3 = Vector3.INF
 var _solved: bool = false
 var _names: float = READ
+var _wanted: String = ""                   # the place the fairy is talking about keeps its name
 
 
 func _ready() -> void:
@@ -33,6 +34,7 @@ func unsettle() -> void:
 
 
 func refresh(s: GameSession) -> void:
+	_wanted = "plaza" if not Onboarding.been_up(s) and s.heroes.size() < 5 else ""
 	var rows: Array[Array] = []
 	for id: String in ThreeTerraceCitadel.PADS:
 		if Onboarding.revealed(s, id) and ThreeTerraceCitadel.PADS[id]["at"].y > -10.0:
@@ -140,7 +142,7 @@ func _process(delta: float) -> void:
 	elif _names > -0.6:
 		_names -= delta
 		for id: String in _pins:
-			if not _pins[id]["urgent"]:
+			if not _pins[id]["urgent"] and id != _wanted:
 				(_pins[id]["words"] as Control).modulate.a = clampf(1.0 + _names / 0.6, 0.0, 1.0)
 	if not moved and _solved:
 		return

@@ -9,6 +9,9 @@ const HOW: Array[Array] = [
 ]
 
 
+var _told: Label
+
+
 func _ready() -> void:
 	setup("Settings", 0.86, 0.90, true, "gear")
 	var left: VBoxContainer = UiKit.col([UiKit.section("Sound")], 8)
@@ -23,15 +26,37 @@ func _ready() -> void:
 		UiKit.set_large(not UiKit.large)
 		_save("large_text", UiKit.large), "eye", "eye"))
 	var right: VBoxContainer = UiKit.col([], 8)
+	_told = UiKit.para("Puts your save, the log and a picture into one file for you to send. The game sends nothing itself. Build %s." % Report.build(), 13)
+	var tell: Button = UiKit.button("Report a problem", "", _report, "alert")
+	tell.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	right.add_child(UiKit.section("Something wrong?"))
+	right.add_child(UiKit.row([tell, UiKit.grow(_told)], 12))
 	for part: Array in HOW:
 		right.add_child(UiKit.pad(UiKit.section(part[0]), 0, 4 if right.get_child_count() > 0 else 0, 0, 0))
 		for line: Array in part[1]:
 			var g: TextureRect = UiKit.glyph(line[0], 18, UiKit.MARK)
 			g.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-			right.add_child(UiKit.row([g, UiKit.para(line[1], 15, UiKit.TEXT)], 10))
+			right.add_child(UiKit.row([g, UiKit.para(line[1] if OS.has_feature("mobile") else (line[1] as String).replace("Pinch", "Turn the wheel"), 15, UiKit.TEXT)], 10))
 	var cols: HBoxContainer = UiKit.row([UiKit.grow(UiKit.scroll(UiKit.pad(left, 0, 0, 4, 0)), 0.62), UiKit.hairline(true), UiKit.grow(UiKit.scroll(UiKit.pad(right, 0, 0, 8, 0)))], 18)
 	cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.add_child(cols)
+
+
+## The picture is of what lies under this page.
+func _report() -> void:
+	var picture: Image = null
+	if DisplayServer.get_name() != "headless":
+		visible = false
+		await RenderingServer.frame_post_draw
+		picture = get_viewport().get_texture().get_image()
+		visible = true
+	var path: String = Report.write(GameState.session, picture)
+	if path == "":
+		_told.text = "The file could not be written. Is the disk full?"
+		return
+	_told.text = "Saved as %s. Send that file to whoever gave you the game." % path.get_file()
+	if DisplayServer.get_name() != "headless" and not OS.has_feature("mobile"):
+		OS.shell_show_in_file_manager(ProjectSettings.globalize_path(path))
 
 
 ## A name, and a button that says what it is now.
