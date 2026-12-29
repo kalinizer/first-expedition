@@ -37,6 +37,8 @@
 - Each witness keeps their own version of a death or rescue and it changes as it is retold (`core/ai/Witness.gd`). The pencil portrait of the dead
   fades as those who knew them die or, after 30 days, forget.
 - Five dawn choices come from real events (`core/ai/Dilemma.gd`).
+- Some dawn choices come back days later, changed by the answer and by who is still alive (`core/ai/Chains.gd`, `data/events.json`). The number of
+  choices a day stays as it was. People near each other talk about what has happened (`core/ai/Talk.gd`, `data/talk.json`).
 - In fights a friend may shield, freeze or go back for a body (`CombatSimulator`). Named beds stay empty for 3 days.
 - Settings has "Larger text".
 - Bought buildings open by mixed conditions (`opens` in `data/facilities.json`). Each still opens at the floor it used to appear at. A condition

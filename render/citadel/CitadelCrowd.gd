@@ -65,6 +65,9 @@ var _worn: Dictionary = {}             # hero id -> {until, row, base, by_job}: 
 var _feuds_in: float = 0.0
 var _lessons: Dictionary = {}          # hero id -> its place in "Lesson" above, or -1 for a lesson at a post
 var _said: Dictionary = {}             # hero id -> the words over their head
+var _talk: Dictionary = {}             # two people speaking to each other: {who: [id, id], lines, at, left}. One pair at a time
+var _quiet: float = 6.0                # seconds until somebody may begin
+static var _heard: Dictionary = {}     # exchange id -> when, so that an hour goes by before it is said again. Outlives a rebuilt base
 
 
 func _ready() -> void:
@@ -227,6 +230,7 @@ func _process(delta: float) -> void:
 		if _feuds_in <= 0.0:                 # forty people are 780 pairs: often enough four times a second
 			_feuds_in = 0.25
 			_pair_up(s)
+		_converse(s, delta)
 		for h: HeroData in s.heroes:
 			if actors.has(h.hero_id):
 				_draw(s, h, actors[h.hero_id], delta)
@@ -305,11 +309,20 @@ func _seat_lessons(s: GameSession) -> void:
 		pair += int(yard)
 
 
-## A few words now and then over two people in a lesson: the teacher first, then the pupil.
-func _speak(s: GameSession, h: HeroData, head: Vector3, still: bool) -> void:
+## What this person says at this moment, or "". In a lesson the teacher speaks first, then the pupil.
+func _words_of(s: GameSession, h: HeroData) -> String:
+	if not _talk.is_empty() and _talk["lines"][_talk["at"]]["who"] == h.hero_id:
+		return _talk["lines"][_talk["at"]]["text"]
+	if not _lessons.has(h.hero_id):
+		return ""
 	var t: float = Time.get_ticks_msec() / 1000.0 + float(absi(hash(str(h.lessons.get("id", h.hero_id)))) % 14)
 	var at: float = fmod(t, 14.0)
-	if not still or not _lessons.has(h.hero_id) or not (at > 6.0 and at < 9.0 if not h.lessons.is_empty() else at < 5.0):
+	return Masters.speech(s, h, int(t / 14.0)) if (at > 6.0 and at < 9.0 if not h.lessons.is_empty() else at < 5.0) else ""
+
+
+func _speak(s: GameSession, h: HeroData, head: Vector3, still: bool) -> void:
+	var words: String = _words_of(s, h) if still else ""
+	if words == "":
 		_hush(h.hero_id)
 		return
 	var l: Label3D = _said.get(h.hero_id)
@@ -320,12 +333,60 @@ func _speak(s: GameSession, h: HeroData, head: Vector3, still: bool) -> void:
 		l.font_size = 44
 		l.outline_size = 14
 		l.pixel_size = 0.018
+		l.width = 640.0
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 		l.modulate = Color("f2e9df")
 		l.outline_modulate = Color("120e10")
-		l.text = Masters.speech(s, h, int(t / 14.0))
 		add_child(l)
 		_said[h.hero_id] = l
-	l.position = head + Vector3(0, 0.5, 0)
+	l.text = words
+	l.position = head + Vector3(0, 0.3, 0)
+
+
+## Whether somebody stands or sits where they can be spoken to.
+func _free_to_talk(id: String) -> bool:
+	var a: Dictionary = actors.get(id, {})
+	return not a.is_empty() and (a["path"] as Array).is_empty() and float(a["hold"]) <= 0.0 and id != lifted and not _lessons.has(id) \
+		and not a["do"] in ["sleep", "cot", "sleep_rough", "kneel"]
+
+
+## Two people near each other, and in view, say something about what has happened. What it is comes from Talk.
+func _converse(s: GameSession, delta: float) -> void:
+	var pace: Dictionary = Talk.table()["pace"]
+	if not _talk.is_empty():
+		_talk["left"] = float(_talk["left"]) - delta
+		if not (_talk["who"] as Array).all(_free_to_talk):
+			_talk = {}
+		elif float(_talk["left"]) <= 0.0:
+			_talk["at"] = int(_talk["at"]) + 1
+			if int(_talk["at"]) >= (_talk["lines"] as Array).size():
+				_talk = {}
+			else:
+				_talk["left"] = Talk.seconds(_talk["lines"][_talk["at"]]["text"])
+		if _talk.is_empty():
+			_quiet = float(pace["pause"])
+		return
+	_quiet -= delta
+	var cam: Camera3D = get_viewport().get_camera_3d()
+	if _quiet > 0.0 or cam == null or not is_visible_in_tree():
+		return
+	_quiet = 2.0                         # nobody found: look again soon
+	var now: float = Time.get_ticks_msec() / 1000.0
+	var said: Array = _heard.keys().filter(func(id: String) -> bool: return now - float(_heard[id]) < float(pace["again"]))
+	var here: Array = actors.keys().filter(func(id: String) -> bool: return _free_to_talk(id) and cam.is_position_in_frustum((actors[id]["pos"] as Vector3) + Vector3(0, 2.5, 0)))
+	var pairs: Array = []
+	for i: int in here.size():
+		for j: int in range(i + 1, here.size()):
+			if (actors[here[i]]["pos"] as Vector3).distance_to(actors[here[j]]["pos"]) < float(pace["near"]):
+				pairs.append([here[i], here[j]])
+	pairs.shuffle()
+	for two: Array in pairs.slice(0, 6):  # a few at a time, so that a full base costs no frame
+		var x: Dictionary = Talk.between(s, s.hero(two[0]), s.hero(two[1]), said)
+		if not x.is_empty():
+			_heard[x["id"]] = now
+			_talk = {"who": two, "lines": x["lines"], "at": 0, "left": Talk.seconds(x["lines"][0]["text"])}
+			return
 
 
 func _hush(id: String) -> void:
@@ -383,6 +444,11 @@ func _pose(h: HeroData, a: Dictionary) -> void:
 		var other: Vector3 = actors[a["mate"]]["pos"]
 		a["face"] = Vector2(signf(other.x - pos.x + 0.001), 0.25)
 		_beat(a, "attack" if absi(hash(h.hero_id)) % 2 == 0 else "hit", 1.7, 0.5)
+		return
+	if not _talk.is_empty() and (_talk["who"] as Array).has(h.hero_id):
+		var to: Vector3 = actors[_talk["who"][1] if _talk["who"][0] == h.hero_id else _talk["who"][0]]["pos"]
+		a["face"] = Vector2(signf(to.x - pos.x + 0.001), 0.25)
+		_set_state(a, "idle")
 		return
 	var hand: Vector3 = pos + Vector3(look.x, 0, look.y).normalized() * 0.75
 	match a["do"]:
