@@ -74,6 +74,7 @@ var beside: Dictionary = {}    # enemy's id -> seconds fought within reach of th
 
 var wind: float = 100.0        # breath: what every blow and every block costs, see CombatSimulator._breathe
 var winded: bool = false       # out of it, until they have got some back
+var watch: Dictionary = {}     # what a guard is doing and how sure he is, or how somebody creeps past him, see NightWatch
 
 const FIELDS: Array[String] = [
 	"uid", "team", "kind", "label", "boss", "leader", "pos", "last_pos", "facing", "radius", "hp", "max_hp", "power",
@@ -81,7 +82,7 @@ const FIELDS: Array[String] = [
 	"windup", "target", "stagger", "flare", "panic", "flees", "fear", "deaths_seen", "order_pos", "order_left",
 	"order_was_scary", "tag", "tag_left", "state", "state_time", "dead", "gone", "lowest", "awaken_rolled", "enraged",
 	"special_cd", "dodge_plan", "dodge_left", "damage_dealt", "slot", "slot_left", "scavenged", "hidden", "ambush",
-	"scavenged_hits", "path_i", "waited", "block_id", "lurker", "cornered", "sway", "saved_by", "saw", "worst_by", "worst_name", "beside", "wind", "winded",
+	"scavenged_hits", "path_i", "waited", "block_id", "lurker", "cornered", "sway", "saved_by", "saw", "worst_by", "worst_name", "beside", "wind", "winded", "watch",
 ]
 
 

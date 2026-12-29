@@ -22,6 +22,11 @@ var mission: String = ""             # "escort" or "siege" when a cleared floor 
 var ward: Dictionary = {}            # what has to last: {kind, name, at: [x, z], hp, radius, pace}
 var barricades: Array[Vector2] = []  # standing when the squad arrives
 var barricade_hp: float = 0.0
+var guards: Array[Dictionary] = []   # of an infiltration: {kind, stops: [{at, looks: [[degrees, seconds]]}], from, left}
+var fires: Array[Vector3] = []       # x, z, how far it lights: the ones that burn there, see ArenaSet
+var cage: Vector2                    # where somebody stands to open it
+var cage_at: Vector2
+var cage_time: float = 1.0
 
 
 func room_of(x: float) -> int:

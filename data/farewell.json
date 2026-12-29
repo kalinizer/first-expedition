@@ -61,7 +61,10 @@
   "fight": {
     "shield": "{who} covers {friend}!",
     "freeze": "{who} stops. {friend} fell here.",
-    "go_back": "{who} goes back for {friend}",
+    "stone": "{who} throws a stone",
+   "fetch": "{who} takes {friend} by the arm",
+   "goes_in": "{who} goes in after {friend}",
+   "go_back": "{who} goes back for {friend}",
     "parry": "{who} stops it cold",
     "has": "{who} has {friend}'s {what}"
   },

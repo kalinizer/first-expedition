@@ -254,6 +254,25 @@
     "intro": "The stone behind them is the way home, and it warms whoever stands by it between attacks. If it breaks, the door opens early and does not stay open long.",
     "done": "Four times they came for the stone, and it is still standing.",
     "lost": "The stone broke. The door opened early, and it did not wait."
+   },
+   "infiltration": {
+    "floor": 2, "name": "The Cage Behind the Wall", "mode": "Infiltration", "time_limit": 180,
+    "fires": [["wall", 0.9, 0.1, 4.4], ["wall", -0.8, -0.4, 4.4], ["far", -2.0, 0.55, 6.4], ["far", 0.6, 3.9, 4.4]],
+    "cage": {"hangs": [10.1, -0.6], "reach_from": 0.9, "time": 7.0},
+    "guards": [
+     {"kind": "goblin", "stops": [{"at": [-3.2, 2.2], "looks": [[90, 3.0]]}, {"at": [-7.5, 4.2], "looks": [[180, 2.5]]}]},
+     {"kind": "goblin", "by_gap": true, "stops": [{"at": [2.6, -1.2], "looks": [[180, 3.5], [315, 4.5]]}]},
+     {"kind": "slinger", "stops": [{"at": [6.5, 10.5], "looks": [[270, 3.0]]}, {"at": [12.5, 9.5], "looks": [[270, 2.5]]}]},
+     {"kind": "raider", "stops": [{"at": [8.2, 2.8], "looks": [[180, 3.5]]}, {"at": [14.4, 2.2], "looks": [[315, 8.0]]}]}],
+    "waves": [
+     {"at_x": 0, "after_alarm": 8, "spawn": [["goblin", 2], ["slinger", 1]], "side": "front"},
+     {"at_x": 0, "after_alarm": 30, "spawn": [["raider", 1], ["goblin", 1]], "side": "front"}],
+    "pay": 1.5, "quiet_pay": 2.2, "renown": 20, "quiet_renown": 45, "left_stress": 8,
+    "intro": "Night at the same wall. Somebody is in the cage on the far side. One goes in, the others wait at the gap. A guard who is sure wakes the whole camp.",
+    "done": "The cage is empty. The whole camp knows it, but they are out.",
+    "quiet": "The cage is empty and nobody saw a thing.",
+    "lost": "The cage is still there. So is whoever was in it.",
+    "blame": "{name} keeps saying it was them the guard saw."
    }
   },
   "patrol": {"gold": 0.45, "gems": 0, "stones": 0.5, "scrap": 0.5, "rations": 0.5, "xp": 0.55, "repeat": [1.0, 0.5, 0.25], "_note": "Share of the first-clear reward when a cleared floor is repeated. stones is a chance to find one. A patrol meets one wave fewer, except on a boss floor. repeat is the share of gold, XP and rations for the first, second and every later patrol of one day; renown is paid for the first only."}

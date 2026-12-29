@@ -1540,7 +1540,7 @@ func start_expedition(floor_num: int, squad: Array[String], leader_id: String, p
 		return no(_plan_problem(plan, squad))
 	if floor_num > highest_open_floor() or floor_num < 1:
 		return no("Clear Floor %d first" % highest_open_floor())
-	if mission != "" and mission_open(floor_num) != mission:
+	if mission != "" and not missions_open(floor_num).has(mission):
 		return no("There is nothing like that on this floor yet")
 	if squad.is_empty() or squad.size() > 5:
 		return no("Choose one to five people")
@@ -1603,6 +1603,10 @@ func mission_open(floor_num: int) -> String:
 	return TowerGenerator.mission_of(floor_num) if floor_num <= floors_cleared else ""
 
 
+func missions_open(floor_num: int) -> Array[String]:
+	return TowerGenerator.missions_of(floor_num) if floor_num <= floors_cleared else [] as Array[String]
+
+
 ## Who has not reached the portal yet. See CombatSimulator.still_outside().
 func still_outside() -> Array[Dictionary]:
 	return raid.still_outside() if raid != null else [] as Array[Dictionary]
@@ -1634,7 +1638,7 @@ func finish_expedition() -> Dictionary:
 	var repeat: bool = patrol and _patrols() > 0
 	var mission: Dictionary = TowerGenerator.mission_row(raid.bp.mission)
 	if raid.outcome == "clear":
-		pay *= float(mission.get("pay", 1.0))
+		pay *= float(mission.get("quiet_pay" if NightWatch.quiet(raid) else "pay", 1.0))
 	r["pay"] = roundi(pay * 100.0)
 	if raid.outcome == "clear":
 		r["gains"] = _reward(raid.bp, first_clear, rng, pay)
@@ -1705,13 +1709,31 @@ func _after_the_mission(r: Dictionary, mission: Dictionary) -> void:
 	var held: bool = r["outcome"] == "clear"
 	r["mission"] = raid.bp.mission
 	r["held"] = held
-	r["mission_line"] = mission["done"] if held else mission["lost"] if float(raid.ward()["hp"]) <= 0.0 else "They left it behind."
+	r["mission_line"] = mission["done"] if held else mission["lost"] if raid.bp.ward.is_empty() or float(raid.ward()["hp"]) <= 0.0 else "They left it behind."
 	r["renown"] = int(mission["renown"]) if held else 0
+	if not raid.night.is_empty():
+		_after_the_night(r, mission, held)
 	for id: String in r["survivors"]:
 		if held:
 			hero(id).add_stress(-6.0)
 			hero(id).add_loyalty(1.0)
 	say(r["mission_line"], "good" if held else "bad")
+
+
+## A quiet night is worth more than money. A loud one stays with whoever gave them away, and a cage left shut with everybody.
+func _after_the_night(r: Dictionary, mission: Dictionary, held: bool) -> void:
+	r["unseen"] = held and NightWatch.quiet(raid)
+	if r["unseen"]:
+		r["mission_line"] = mission["quiet"]
+		r["renown"] = int(mission["quiet_renown"])
+	for id: String in r["survivors"]:
+		if r["unseen"]:
+			hero(id).add_feat("quiet_nights")
+		if not held:
+			hero(id).add_stress(float(mission["left_stress"]))
+	if (r["survivors"] as Array).has(raid.night["gave"]) and not (r["dead"] as Array).is_empty():
+		hero(raid.night["gave"]).add_stress(10.0)
+		say(str(mission["blame"]).format({"name": hero(raid.night["gave"]).given_name()}), "bad")
 
 
 ## Party 2 comes home: a little wiser, tired, and shaken by every face that did not come through.
