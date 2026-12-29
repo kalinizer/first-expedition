@@ -99,3 +99,7 @@ design tool for us (only when run from the editor, players never see it). Start 
 `docs/LOOP_BRIEF.md` holds what is being worked on, in rounds, and the log of each. Missions: a row in `missions` of `data/floors_1_20.json`,
 measured with `tests/MissionTrial.gd`, case `x_missions`. Kinds of faces: `data/looks.json` and `core/hero/Looks.gd`, case `x_dna`.
 How monsters fight: `way` on each monster in `data/floors_1_20.json`, used in `CombatSimulator._think_monster`. Case `x_ways`.
+
+## Bases from the seed
+`core/world/HomeMaker.gd` makes them, `data/home_ground.json` holds the parts, `render/citadel/GroundBuilder.gd` and `SceneryBuilder.gd` draw them. **Whatever changes where something stands must raise `HomeMaker.VERSION`** and
+keep the old way for older accounts, once a build with it is out. Case `x_dimensions`. Everything in the game on one page: `docs/GAME_OVERVIEW.md`.

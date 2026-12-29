@@ -231,3 +231,17 @@ Measured with `tests/Climb.gd`: whole accounts from Floor 1, played by a bot tha
 - **Changed tests:** three cases press Begin instead of Register, because that is the first button now.
 - Seen at 1280x720 and 740x360: title, form, base, settings, report, first expedition. The talk between two people is seen on screen too.
 - 52 cases, 2,540 passed, 0 failed.
+
+### Every seed its own base, 29 December 2026 (asked for by the owner)
+- **The old limit:** `dimensions.json` had two rows, so every new account got one of two bases. Now `core/world/HomeMaker.gd` puts one together from the seed and the world its people come from: where the three wards lie,
+  their outline, where each building stands, stairs and roads, floor, walls, small houses, plants, what holds it up, what is underneath, a landmark, air, light, name. Parts are in `data/home_ground.json`.
+- Drawn by `GroundBuilder` (wards) and `SceneryBuilder` (everything outside them). The account keeps `own:<version of the maker>:<seed>`, so a later maker cannot move an old base. Accounts from before keep theirs.
+- **The ground matters:** good at one thing (the land), bad at another (the ending), 8 to 25% each way. The first morning and the Archive's World page say so.
+- **Checked:** 1,200 seeds, no two with the same look, floor plan or name; the same seed gives the same base; 250 layouts without overlaps and with every building reachable. 24 seeds side by side in the real client.
+  Over 1,000 seeds no kind of underneath is commoner than 16%, no landmark than 12%, no way of standing than 23%.
+- **Cost** on the owner's Mac at 1280x720, whole island in view: 65,000 to 73,000 triangles (59,000 for the first base), 17 draw calls (16), 60 pictures a second. Phones not measured.
+- Fixed after looking at night: cloud, snow, grass and ice stayed as bright as by day. Pale roads glared.
+- **Balance:** nine whole Standard accounts, all at the top, 9.6 buried in 20 days (7.6 in 19 before, 12 accounts). Single accounts went from 0 to 17, so that shows neither harder nor easier.
+- **Weak:** always three wards at three fixed heights, so no fort under ground or straight up. Buildings face the camera and are the same models in local materials. Everybody starts with the same stores. The tower's floors do not follow the seed yet.
+- **Changed test:** `x_dimensions` looks for the name of the base in the first of two messages, because a second one about the ground follows now.
+- 52 cases, 2,577 passed, 0 failed.

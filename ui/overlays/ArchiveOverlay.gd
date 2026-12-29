@@ -158,6 +158,9 @@ func _home() -> void:
 	var begin: String = str(HomeDimension.row(GameState.session.citadel.dimension).get("begin", ""))
 	if begin != "":                                    # the rule of the place, where it can be read again
 		words.add_child(UiKit.para(begin, 15, UiKit.GOLD))
+	var gives: String = str(HomeDimension.row(GameState.session.citadel.dimension).get("gives_text", ""))
+	if gives != "":
+		words.add_child(UiKit.para(gives, 15))
 	_content.add_child(UiKit.row([globe, UiKit.grow(words)], 14))
 
 

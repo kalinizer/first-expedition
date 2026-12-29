@@ -54,7 +54,7 @@ static func generate(root: int) -> Dictionary:
 		speech["skins"] = [middle, clampi(middle + rng.range_i(-1, 1), 0, 5), clampi(middle + rng.range_i(-1, 1), 0, 5)]
 		speech["hairs"] = [rng.pick(hairs), rng.pick(hairs), hairs[0]]
 		speech["cloths"] = rng.shuffled(cloths).slice(0, 3)
-		var land: Dictionary = {"name": "%s %s" % [_fresh(tongue, rng, used, 1), row["kind"]], "word": "%s, known %s" % [row["word"], known[i]], "towns": []}
+		var land: Dictionary = {"kind": row["kind"], "name": "%s %s" % [_fresh(tongue, rng, used, 1), row["kind"]], "word": "%s, known %s" % [row["word"], known[i]], "towns": []}
 		lands.append(land)
 		# Each land has its stretch of days, so the end walks across the map
 		var from: float = lerpf(FIRST_DAY, LAST_DAY, float(i) / kinds.size())

@@ -1,0 +1,78 @@
+{
+  "_note": "What the ground of an account's settlement is put together from (core/world/HomeMaker.gd). There is no list of places: each seed makes its own out of its world's ending and first land. Stillwater and Cinder in dimensions.json belong to accounts from before this.",
+  "below": {
+    "water":  {"mode": 0, "near": true,  "word": "water that has no other shore", "deep": [0.35, 0.65, 0.12, 0.26], "line": [0.15, 0.4, 0.55, 0.8]},
+    "cracks": {"mode": 1, "near": false, "word": "burnt ground, a long way down", "deep": [0.35, 0.65, 0.10, 0.18], "line": [0.6, 0.9, 0.9, 1.0]},
+    "cloud":  {"mode": 2, "near": false, "word": "cloud, and nobody has found the bottom of it", "deep": [0.10, 0.35, 0.42, 0.62], "line": [0.03, 0.16, 0.82, 0.96]},
+    "drift":  {"mode": 3, "near": true,  "word": "drifts that move at night", "deep": [0.08, 0.42, 0.50, 0.70], "line": [0.03, 0.25, 0.80, 0.95]},
+    "stars":  {"mode": 4, "near": false, "word": "nothing at all, and some lights in it", "deep": [0.45, 0.75, 0.07, 0.15], "line": [0.05, 0.4, 0.9, 1.0]},
+    "meadow": {"mode": 5, "near": true,  "word": "grass as high as a horse", "deep": [0.30, 0.55, 0.22, 0.36], "line": [0.30, 0.60, 0.50, 0.70]},
+    "streets": {"mode": 6, "near": false, "word": "the streets of a city that is still lit in places", "deep": [0.15, 0.4, 0.12, 0.2], "line": [0.4, 0.75, 0.75, 0.95]},
+    "plates": {"mode": 7, "near": true,  "word": "plates that grind against each other", "deep": [0.15, 0.45, 0.38, 0.62], "line": [0.05, 0.3, 0.82, 1.0]}
+  },
+  "ends": {
+    "Abyssal Rift": {"bad": ["dig", "rest"], "below": ["stars", "cloud"], "air": ["ash", "embers"], "around": ["shards", "towers"], "mark": ["door", "arch", "hands"]},
+    "Dragon Civil War": {"bad": ["build", "mend"], "below": ["cracks", "streets"], "air": ["embers", "ash"], "around": ["ribs", "spires", "towers"], "mark": ["ribcage", "arch", "statue"]},
+    "Eternal Blizzard": {"bad": ["food", "heal"], "below": ["drift", "plates"], "air": ["snow"], "around": ["pines", "crystals", "roofs"], "mark": ["lighthouse", "ship", "bell"], "pale": true},
+    "Clockwork Plague": {"bad": ["mend", "rest"], "below": ["streets", "cracks"], "air": ["embers", "steam"], "around": ["stacks", "towers"], "mark": ["wheel", "bell", "statue"]},
+    "Mana Drought": {"bad": ["heal", "food"], "below": ["drift", "cracks"], "air": ["dust", "ash"], "around": ["crystals", "spires", "ribs"], "mark": ["obelisk", "arch", "ship"]},
+    "Celestial Harvest": {"bad": ["rest", "learn"], "below": ["stars", "cloud", "plates"], "air": ["motes"], "around": ["crystals", "shards"], "mark": ["moon", "obelisk", "hands"]},
+    "Rising Tide": {"bad": ["dig", "food"], "below": ["water"], "air": ["steam", "motes"], "around": ["roofs", "reeds", "towers"], "mark": ["bell", "ship", "lighthouse", "hands"]},
+    "Long Night": {"bad": ["food", "learn"], "below": ["stars", "water", "streets"], "air": ["motes"], "around": ["towers", "pines", "graves"], "mark": ["lighthouse", "moon", "bell"]},
+    "Glass Sickness": {"bad": ["heal", "build"], "below": ["plates", "drift"], "air": ["motes", "dust"], "around": ["crystals"], "mark": ["statue", "hands", "obelisk"]},
+    "Walking Woods": {"bad": ["build", "rest"], "below": ["meadow", "cloud"], "air": ["leaves", "petals"], "around": ["trees", "caps"], "mark": ["tree", "arch", "door"]},
+    "Forgetting": {"bad": ["learn", "mend"], "below": ["cloud", "drift"], "air": ["dust", "petals"], "around": ["shards", "graves", "roofs"], "mark": ["door", "statue", "moon"]},
+    "Returned Dead": {"bad": ["rest", "dig"], "below": ["meadow", "streets", "water"], "air": ["ash", "motes"], "around": ["graves", "trees"], "mark": ["bell", "ribcage", "door"]},
+    "Hollow King": {"bad": ["learn", "build"], "below": ["streets", "cracks", "cloud"], "air": ["ash", "petals"], "around": ["towers", "spires"], "mark": ["statue", "obelisk", "door"]},
+    "Ash Rain": {"bad": ["food", "heal"], "below": ["cracks", "drift"], "air": ["ash", "embers"], "around": ["spires", "stacks", "roofs"], "mark": ["tree", "arch", "wheel"]}
+  },
+  "lands": {
+    "Coast":      {"good": "food", "lie": ["apart", "outworks"], "floor": ["planks", "cobble", "hay"], "path": "planks", "wall": "logs", "lip": "planks", "house": ["planks", "slate"], "plant": ["reed", "shrub"], "edge": ["fence", "palisade"]},
+    "Uplands":    {"good": "mend", "lie": ["cliff", "basin"], "floor": ["cobble", "path", "cliff"], "path": "flag", "wall": "cliff", "lip": "wall_top", "house": ["cliff", "slate"], "plant": ["pine", "shrub"], "edge": ["wall", "stones"]},
+    "Plain":      {"good": "food", "lie": ["joined", "apart"], "floor": ["grass", "field_gold", "field_green"], "path": "path", "wall": "logs", "lip": "hay", "house": ["linen", "thatch"], "plant": ["sheaf", "gold"], "edge": ["fence", "hedge"]},
+    "Forest":     {"good": "build", "lie": ["joined", "basin"], "floor": ["forest", "mud", "leaf"], "path": "planks", "wall": "logs", "lip": "logs", "house": ["logs", "thatch"], "plant": ["pine", "gold", "cap"], "edge": ["palisade", "hedge"]},
+    "Fens":       {"good": "heal", "lie": ["outworks", "joined"], "floor": ["dark_wood", "mud", "moss_wall"], "path": "planks", "wall": "dark_wood", "lip": "logs", "house": ["planks", "thatch"], "plant": ["reed", "cap"], "edge": ["fence", "none"]},
+    "Marches":    {"good": "learn", "lie": ["joined", "cliff"], "floor": ["dirt", "cobble", "mud"], "path": "cobble", "wall": "wall", "lip": "wall_top", "house": ["wall", "roof"], "plant": ["bare", "shrub"], "edge": ["palisade", "wall"]},
+    "Crownlands": {"good": "learn", "lie": ["joined", "outworks"], "floor": ["marble", "flag", "ashlar"], "path": "ashlar", "wall": "ashlar", "lip": "marble", "house": ["ashlar", "slate"], "plant": ["cone", "gold"], "edge": ["rail", "wall"]},
+    "Isles":      {"good": "rest", "lie": ["outworks", "apart"], "floor": ["planks", "bone", "path"], "path": "flag", "wall": "moss_wall", "lip": "wall_top", "house": ["linen", "banner_blue"], "plant": ["palm", "reed"], "edge": ["fence", "stones"]},
+    "Valley":     {"good": "food", "lie": ["basin", "joined"], "floor": ["grass", "field_green", "leaf"], "path": "flag", "wall": "ivy", "lip": "wall_top", "house": ["wall", "thatch"], "plant": ["cone", "shrub", "gold"], "edge": ["hedge", "rail"]},
+    "Steps":      {"good": "build", "lie": ["cliff", "joined"], "floor": ["ashlar", "field_green", "path"], "path": "marble", "wall": "wall", "lip": "ashlar", "house": ["linen", "roof"], "plant": ["cone", "palm"], "edge": ["wall", "rail"]},
+    "Lakes":      {"good": "rest", "lie": ["outworks", "apart"], "floor": ["dark_wood", "planks", "moss_wall"], "path": "planks", "wall": "logs", "lip": "rope", "house": ["planks", "slate"], "plant": ["reed", "pine"], "edge": ["fence", "none"]},
+    "Moors":      {"good": "rest", "lie": ["joined", "basin"], "floor": ["field_gold", "moss_wall", "mud"], "path": "cobble", "wall": "moss_wall", "lip": "moss_wall", "house": ["moss_wall", "thatch"], "plant": ["shrub", "bare"], "edge": ["stones", "none"]},
+    "Gorge":      {"good": "dig", "lie": ["cliff", "apart"], "floor": ["cliff", "path", "planks"], "path": "planks", "wall": "cliff", "lip": "rope", "house": ["cliff", "canvas"], "plant": ["shrub", "palm"], "edge": ["fence", "stones"]},
+    "Ruins":      {"good": "dig", "lie": ["outworks", "cliff"], "floor": ["flag", "moss_wall", "cobble"], "path": "ashlar", "wall": "ivy", "lip": "moss_wall", "house": ["moss_wall", "canvas"], "plant": ["bare", "gold", "cap"], "edge": ["wall", "stones"]},
+    "Orchards":   {"good": "heal", "lie": ["joined", "outworks"], "floor": ["grass", "leaf_gold", "fresh_earth"], "path": "path", "wall": "wall", "lip": "roof", "house": ["linen", "roof"], "plant": ["gold", "shrub"], "edge": ["wall", "hedge"]},
+    "Frontier":   {"good": "build", "lie": ["joined", "apart"], "floor": ["dirt", "hay", "fresh_earth"], "path": "planks", "wall": "logs", "lip": "logs", "house": ["logs", "canvas"], "plant": ["bare", "pine"], "edge": ["palisade", "fence"]},
+    "Harbours":   {"good": "mend", "lie": ["outworks", "cliff"], "floor": ["cobble", "planks", "flag"], "path": "flag", "wall": "roof", "lip": "wall_top", "house": ["roof", "slate"], "plant": ["cone", "reed"], "edge": ["wall", "rail"]},
+    "Barrens":    {"good": "dig", "lie": ["cliff", "basin"], "floor": ["mud", "dirt", "path"], "path": "bone", "wall": "cliff", "lip": "bone", "house": ["canvas", "canvas_red"], "plant": ["cactus", "bare"], "edge": ["stones", "none"]}
+  },
+  "holds": {"near": ["piles", "rock", "legs", "stack"], "far": ["rock", "column", "trunk", "legs", "stack"]},
+  "holds_words": {"piles": "on piles", "rock": "on broken rock", "legs": "on stone legs", "stack": "on what looks like stacked plates", "column": "on three pillars nobody built", "trunk": "on the stumps of three trees"},
+  "forms": [["round", 48], ["round", 48], ["six", 6], ["eight", 8], ["twelve", 12], ["torn", 0], ["lobed", -1]],
+  "names": {"piles": ["Landing", "Piers", "Boards"], "rock": ["Shelf", "Crag", "Rest"], "legs": ["Stand", "Bridges", "Spans"], "stack": ["Steps", "Plates", "Tiers"], "column": ["Pillars", "Heights", "Hold"], "trunk": ["Stumps", "Boughs", "Roots"]},
+  "hearts": ["pool", "fire", "garden", "mosaic", "sand", "runes"],
+  "wells": ["cistern", "pit", "statue", "crystal", "planter"],
+  "heads": ["bell", "fire", "stone", "crystals", "statue", "dome", "tree"],
+  "houses": ["gable", "gable", "round", "tent", "tower"],
+  "lamps": ["ffb45a", "ff9140", "9fe6d8", "c9d4ff", "ffd7a0", "b8f0a0", "f0a8d8", "ff7a6a", "a8c8ff", "e8f0c0"],
+  "_gives": "What the ground does in play. The land gives one of them, the ending takes another: [gives, takes, said when it gives, said when it takes].",
+  "gives": {
+    "food": [1.2, 0.87, "The soil still grows things: cooks make a fifth more.", "Little grows here now: cooks make an eighth less."],
+    "build": [0.85, 1.12, "There is good timber and stone at hand: building costs 15% less.", "Everything to build with has to be hauled in: building costs an eighth more."],
+    "dig": [1.25, 0.87, "The ground is loose and full of old walls: digging goes a quarter faster.", "The ground fights back: digging goes an eighth slower."],
+    "heal": [1.2, 0.87, "The right herbs grow wild: wounds close a fifth faster.", "The air is bad for the sick: wounds close an eighth slower."],
+    "rest": [1.12, 0.92, "Nights are quiet: people sleep off more.", "Nobody sleeps well here: people sleep off less."],
+    "learn": [1.15, 0.9, "People drilled here for generations: the yard teaches 15% more.", "Lessons do not stay in the head here: the yard teaches a tenth less."],
+    "mend": [1.25, 0.85, "There is ore under the floor: the smithy mends a quarter faster.", "Metal does not last here: the smithy mends 15% slower."]
+  },
+  "rules": {
+    "vigil": "Here, people who grieve for the same one find each other at supper.",
+    "morning": "Nothing stays hidden here past one night."
+  },
+  "_cells": "What moves together: name, then the rectangle round it in the first settlement, x and z. A point belongs to the first one it lies in. Pairs trade ground, so both halves are the same size; the first is the one nearer the stairs.",
+  "wards": [
+    {"home": [0, 14], "cells": [["memorial", -10.0, 5.0, -4.0, 9.1], ["crypt", -17.6, 4.4, -12.0, 8.6], ["tents", -15.3, 13.0, -10.2, 15.1], ["plaza", -15.6, 7.6, -9.2, 13.0], ["hearth", -7.6, 10.2, -3.6, 13.5], ["beds", -4.4, 14.8, 2.8, 17.4], ["chat", -2.4, 9.6, 0.5, 11.2], ["bloodline", 2.4, 4.4, 8.2, 8.6], ["yard", 0.5, 8.8, 8.6, 15.4], ["barracks", 8.7, 6.8, 18.0, 15.0]]},
+    {"home": [21, -21], "cells": [["mess", 4.0, -25.2, 12.5, -18.2], ["forge", 6.2, -18.2, 11.0, -14.9], ["infirmary", 12.7, -26.0, 17.0, -21.4], ["altar", 11.5, -21.4, 18.1, -13.3], ["synthesis", 18.3, -21.9, 23.7, -16.7], ["workshop", 23.7, -25.3, 30.3, -17.2], ["smithy", 29.6, -25.8, 37.9, -17.4], ["beds", 16.2, -11.2, 23.4, -8.6]], "pairs": [["altar", "workshop"]]},
+    {"home": [-19, -24], "cells": [["step", -13.0, -20.9, -9.4, -20.0], ["tactics", -25.7, -23.9, -21.7, -19.7], ["gifts", -16.1, -24.1, -12.1, -19.9], ["promotion", -21.6, -27.0, -16.4, -20.2], ["quarters", -34.0, -28.7, -24.3, -19.7], ["arena", -13.0, -28.3, -3.3, -19.3], ["beds", -22.8, -15.2, -15.6, -12.6]], "pairs": [["gifts", "tactics"], ["arena", "quarters"]]}
+  ]
+}

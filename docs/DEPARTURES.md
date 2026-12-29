@@ -72,3 +72,4 @@
   the clock that runs out. The numbers are the same as before because there are as many towns as there were worlds. Other Masters have worlds of their own, made the same way.
   Accounts from before keep their many worlds, also for whoever they summon next.
 - **Infiltration is a mission of its own on Floor 2** and not a floor of the climb, because losing it should cost a night and not the way up. The captive is ours: a person from the seed's world, never summoned.
+- **Every seed makes its own base** (`core/world/HomeMaker.gd`). The document has one settlement for everybody, and the rooms in the same places. Each base is also a little better at one kind of work and a little worse at another.

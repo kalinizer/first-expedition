@@ -4,7 +4,7 @@ render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabl
 // Smoke, embers, leaves, birds, fireflies and motes. Each instance lives its whole looping life in here,
 // so a hundred of them cost the processor nothing.
 // INSTANCE_CUSTOM: x = kind, y = phase 0..1, z = life in seconds, w = size. The transform is where it starts.
-// Kinds: 0 smoke, 1 ember, 2 leaf, 3 bird, 4 firefly, 5 dust, 6 steam, 7 spray
+// Kinds: 0 smoke, 1 ember, 2 leaf, 3 bird, 4 firefly, 5 dust, 6 steam, 7 spray, 8 falling snow or ash
 uniform float night : hint_range(0.0, 1.0) = 0.0;
 uniform vec3 sky_light : source_color = vec3(1.0);
 
@@ -58,6 +58,9 @@ void vertex() {
 	} else if (kind < 5.5) {                                      // dust in the sun
 		at = vec3(t * 2.0 - 1.0 + n, sin(t * 5.0 + n * 6.0) * 0.5, m * 1.4);
 		solid = (1.0 - night) * 0.8 * sin(t * 3.14159);
+	} else if (kind > 7.5) {                                       // snow, ash
+		at = vec3(sin(t * 6.0 + n * 6.28) * 0.9 + t * 1.6, (1.0 - t) * 11.0, cos(t * 5.0 + m * 6.28) * 0.7);
+		solid = smoothstep(0.0, 0.06, t) * (1.0 - smoothstep(0.94, 1.0, t));
 	} else {                                                       // spray at the foot of a spout
 		at = vec3((n - 0.5) * 1.4 * t, t * (1.0 - t) * 2.2 * m, (m - 0.2) * t);
 	}

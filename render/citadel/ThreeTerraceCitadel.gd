@@ -171,7 +171,7 @@ func fit_layout() -> void:
 func _stand_up() -> void:
 	air = CitadelAir.new()
 	add_child(air)
-	_ground = TerraceBuilder.build(self) if dimension == "" else DimensionBuilder.build(self)
+	_ground = TerraceBuilder.build(self) if dimension == "" else GroundBuilder.build(self) if dimension.begins_with(HomeDimension.OWN) else DimensionBuilder.build(self)
 	_build_light()
 	show_built({})
 
@@ -183,13 +183,15 @@ static var dimension: String = ""
 static var variant: Dictionary = {}
 static var air_turn: Vector2 = Vector2(0.0, 1.0)      # how far this world's colours are turned, and how strong they are
 static var _offset: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]
+static var _cells: Array[Dictionary] = []             # {rect, by}: what a made settlement moved on its own, see HomeMaker
 static var _pads_home: Dictionary = {}
 static var _rooms_home: Array[Dictionary] = []
 static var _round_home: Array[Dictionary] = []
 static var _laid_by: int = 0             # the citadel that moved things, so that it alone puts them back
 
 
-## How far the ward a point of the first settlement lies on has moved.
+## How far a point of the first settlement has moved: with its building where those have places of their own, or else
+## with its ward.
 static func ward_offset(home: Vector3) -> Vector3:
 	var best: int = 0
 	var top: float = INF
@@ -198,7 +200,27 @@ static func ward_offset(home: Vector3) -> Vector3:
 		if d < top:
 			top = d
 			best = i
-	return _offset[best]
+	var by: Vector3 = _offset[best]
+	var near: float = INF
+	for c: Dictionary in _cells:
+		if c["ward"] == best:
+			var r: Rect2 = c["rect"]
+			var p: Vector2 = Vector2(home.x, home.z)
+			var d: float = p.distance_to(p.clamp(r.position, r.end))
+			if d < near:
+				near = d
+				by = _offset[best] + c["by"]
+	return by
+
+
+static func _lay_cells(row: Dictionary) -> void:
+	_cells.clear()
+	var wards: Array = Tables.table("home_ground")["wards"]
+	for t: int in (row.get("places", []) as Array).size():
+		for c: Array in wards[t]["cells"]:
+			if row["places"][t].has(c[0]):
+				var by: Array = row["places"][t][c[0]]
+				_cells.append({"ward": t, "rect": Rect2(c[1], c[2], c[3] - c[1], c[4] - c[2]), "by": Vector3(by[0], 0, by[1]), "id": c[0]})
 
 
 ## Moves the wards to where this dimension has them. Everything on a ward goes with it. "" puts it all back.
@@ -210,10 +232,11 @@ static func apply_layout(id: String, root: int, own_sky: bool = false) -> void:
 	var row: Dictionary = HomeDimension.row(id)
 	dimension = id if not row.is_empty() else ""
 	variant = HomeDimension.variant(root, dimension) if dimension != "" else {}
-	air_turn = HomeDimension.air(root) if own_sky and dimension != "" else Vector2(0.0, 1.0)
+	air_turn = HomeDimension.air(root) if own_sky and dimension != "" and not dimension.begins_with(HomeDimension.OWN) else Vector2(0.0, 1.0)
 	_offset.assign([Vector3.ZERO, Vector3.ZERO, Vector3.ZERO])
 	RING.assign(RING_HOME)
 	FLIGHTS.assign(FLIGHTS_HOME.duplicate(true))
+	_lay_cells(row)
 	if dimension != "":
 		for i: int in 3:
 			var middle: Vector2 = Vector2(row["rings"][i][0], row["rings"][i][1]) + (variant["nudge"][i] as Vector2)
@@ -241,7 +264,7 @@ static func apply_layout(id: String, root: int, own_sky: bool = false) -> void:
 	LANTERN_PLAZA = LANTERN_PLAZA_HOME + Vector2(_offset[0].x, _offset[0].z)
 	for i: int in 3:
 		WARD_VIEW[i] = WARD_VIEW_HOME[i] + _offset[i]
-		EMPTY_BEDS[i] = EMPTY_BEDS_HOME[i] + _offset[i]
+		EMPTY_BEDS[i] = EMPTY_BEDS_HOME[i] + ward_offset(EMPTY_BEDS_HOME[i])
 	var v: Dictionary = row.get("island", {"focus": [-3, 3, -5], "distance": 154, "carry_focus": [1, 3, -9], "carry_distance": 88, "limits": [-46, -44, 92, 74]})
 	ISLAND_FOCUS = Vector3(v["focus"][0], v["focus"][1], v["focus"][2])
 	ISLAND_DISTANCE = v["distance"]
@@ -323,7 +346,7 @@ static func path(from: Vector3, to: Vector3) -> Array[Vector3]:
 	var p: Vector3 = from
 	for s: Vector3 in stops:
 		if terrace_of(p) == terrace_of(s):
-			for q: Vector3 in _round_walls(p, s):
+			for q: Vector3 in _round_walls(p, s) if _cells.is_empty() else _between_walls(p, s):
 				out.append_array(_round_things(p, q))
 				out.append(q)
 				p = q
@@ -369,6 +392,47 @@ static func _round_walls(p: Vector3, s: Vector3) -> Array[Vector3]:
 			out.append(Vector3(q.x, s.y, q.y))
 		return out
 	return []
+
+
+## The same where buildings stand anywhere, and more than one can be in the way: the shortest way from corner to corner.
+static func _between_walls(p: Vector3, s: Vector3) -> Array[Vector3]:
+	var a: Vector2 = Vector2(p.x, p.z)
+	var b: Vector2 = Vector2(s.x, s.z)
+	var walls: Array[Rect2] = []
+	for room: Dictionary in ROOMS:
+		var r: Rect2 = room["rect"]
+		if terrace_of(room["door"][0]) == terrace_of(p) and not r.has_point(a) and not r.has_point(b):
+			walls.append(r)
+	var clear: Callable = func(x: Vector2, y: Vector2) -> bool: return not walls.any(func(r: Rect2) -> bool: return _crosses(r, x, y))
+	if clear.call(a, b):
+		return []
+	var at: Array[Vector2] = [a, b]
+	for r: Rect2 in walls:
+		var g: Rect2 = r.grow(0.6)
+		at.append_array([g.position, Vector2(g.end.x, g.position.y), g.end, Vector2(g.position.x, g.end.y)])
+	var far: Array[float] = []
+	var back: Array[int] = []
+	far.resize(at.size())
+	far.fill(INF)
+	back.resize(at.size())
+	far[0] = 0.0
+	var open: Array = range(at.size())
+	while not open.is_empty():
+		var i: int = open.reduce(func(x: int, y: int) -> int: return y if far[y] < far[x] else x)
+		open.erase(i)
+		if i == 1 or far[i] == INF:
+			break
+		for j: int in open:
+			var l: float = far[i] + at[i].distance_to(at[j])
+			if l < far[j] and clear.call(at[i], at[j]):
+				far[j] = l
+				back[j] = i
+	var out: Array[Vector3] = []
+	var i: int = back[1]
+	while i != 0 and far[1] < INF:
+		out.push_front(Vector3(at[i].x, s.y, at[i].y))
+		i = back[i]
+	return out
 
 
 static func _crosses(r: Rect2, a: Vector2, b: Vector2) -> bool:
@@ -443,6 +507,7 @@ func _raise(t: int, now: Dictionary) -> void:
 	if _made[t] != null:
 		_made[t].queue_free()
 	var k: CitadelKit = CitadelKit.new()
+	k.swap = GroundBuilder.materials()
 	for id: String in FacilityBuilder.ON_TERRACE[t]:
 		FacilityBuilder.build(k, id, int(now.get(id, FacilityBuilder.DEFAULT[id])))
 	for id: String in RUINS:
@@ -660,7 +725,7 @@ func _build_below() -> void:
 	plane.material = _lattice
 	var g: MeshInstance3D = MeshInstance3D.new()
 	g.mesh = plane
-	g.position = Vector3(0, -3.0 if int(row["mode"]) == 0 else -30.0, -100)
+	g.position = Vector3(0, -3.0 if bool(row.get("near", int(row["mode"]) == 0)) else -30.0, -100)
 	g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(g)
 
@@ -751,12 +816,15 @@ func set_hour(hour: float) -> void:
 		_mist.set_shader_parameter("amount", 0.26)
 	else:
 		var under: Dictionary = row["below"]
-		var dim: float = lerpf(0.45 if int(under["mode"]) == 1 else 0.9, 1.0, bright)
-		if int(under["mode"]) == 0:        # no fire underneath, and a black deck on black water cannot be read
+		# Cloud, snow, grass and ice have no light of their own: at night there is only the moon on them
+		var unlit: bool = int(under["mode"]) in [2, 3, 5, 7]
+		var dim: float = lerpf(0.34 if unlit else 0.45 if int(under["mode"]) == 1 else 0.9, 1.0, bright)
+		var moonlit: Color = Color(0.72, 0.86, 1.3).lerp(Color.WHITE, bright) if unlit else Color.WHITE
+		if bool(under.get("near", int(under["mode"]) == 0)):        # no fire underneath, and a black deck on black water cannot be read
 			env.ambient_light_energy += 0.45 * night
 		for part: String in ["deep", "haze"]:
-			_lattice.set_shader_parameter(part, (aired(Color(under[part])) * dim).lerp(back, 0.18 if part == "deep" else 0.6))
-		_lattice.set_shader_parameter("line", Color(under["line"]) * (dim if int(under["mode"]) == 0 else lerpf(1.0, 0.8, bright)))
+			_lattice.set_shader_parameter(part, (aired(Color(under[part])) * moonlit * dim).lerp(back, 0.18 if part == "deep" else 0.6))
+		_lattice.set_shader_parameter("line", Color(under["line"]) * moonlit * (dim if unlit or int(under["mode"]) == 0 else lerpf(1.0, 0.8, bright)))
 		_mist.set_shader_parameter("mist", back.lightened(0.12 * bright))
 		_mist.set_shader_parameter("amount", 0.20)
 	CitadelKit.citadel_material().set_shader_parameter("night", night)

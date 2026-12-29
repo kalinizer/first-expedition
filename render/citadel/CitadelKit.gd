@@ -17,6 +17,8 @@ var fine: float = 1.6
 var opens: bool = false
 ## Where the ward being built lies. Everything placed with at() counts from here.
 var origin: Vector3 = Vector3.ZERO
+## Tiles that are laid as another one: what a wall is made of here.
+var swap: Dictionary = {}
 var _sway: Array[float] = [0.0, 0.0, 0.0, 0.0]
 var lamps: Array[Dictionary] = []        # {at, reach, color, flicker, always}, collected while building
 var fires: Array[Dictionary] = []        # {at, kind}, for smoke, embers and halos
@@ -35,7 +37,7 @@ func quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3, tile: String, uv: Arra
 	if n.length_squared() < 0.0000001:
 		n = _turn.basis * (d - a).cross(c - a)
 	n = n.normalized()
-	var id: float = float(TILES[tile]) / 255.0
+	var id: float = float(TILES[swap.get(tile, tile)]) / 255.0
 	var nu: int = 1
 	var nv: int = 1
 	if fine > 0.0:

@@ -2,7 +2,7 @@ class_name CitadelAir extends Node3D
 ## Everything that moves by itself: smoke, embers, leaves, birds, fireflies, and the glow around flames.
 ## Two draw calls. The movement is in the shaders.
 
-const KIND: Dictionary = {"smoke": 0, "ember": 1, "leaf": 2, "bird": 3, "firefly": 4, "dust": 5, "steam": 6, "spray": 7}
+const KIND: Dictionary = {"smoke": 0, "ember": 1, "leaf": 2, "bird": 3, "firefly": 4, "dust": 5, "steam": 6, "spray": 7, "fall": 8}
 
 var _bits: MultiMesh
 var _halos: MultiMesh
@@ -70,7 +70,9 @@ func fill(fires: Array[Dictionary], lamps: Array[Dictionary], levels: Dictionary
 				_bit("steam", at, Color("dfe6ea"), 2.6, 0.22, 7, k)
 			"spray":
 				_bit("spray", at, Color("bfe2ee"), 0.7, 0.07, 8, k)
-	match ThreeTerraceCitadel.dimension:
+	match ThreeTerraceCitadel.dimension if not ThreeTerraceCitadel.dimension.begins_with(HomeDimension.OWN) else "own":
+		"own":
+			_weather(HomeDimension.row(ThreeTerraceCitadel.dimension)["look"]["air"])
 		"stillwater":                      # lights over the water, and pale birds
 			for i: int in 3:
 				var ring: Vector3 = ThreeTerraceCitadel.RING[i]
@@ -104,6 +106,29 @@ func fill(fires: Array[Dictionary], lamps: Array[Dictionary], levels: Dictionary
 		_halos.set_instance_transform(i, Transform3D(Basis.IDENTITY, l["at"]))
 		_halos.set_instance_color(i, l["color"])
 		_halos.set_instance_custom_data(i, Color(i * 0.173, 1.0 if l["always"] else 0.0, minf(float(l["reach"]) * 0.55, 3.4) * clampf(float(l["strength"]), 0.6, 1.3), 0))
+
+
+## What the air of a made settlement is full of. Spread over each ward by its own stream, so it never looks sown in rows.
+func _weather(kind: String) -> void:
+	var rng: DeterministicStream = DeterministicStream.new(int(ThreeTerraceCitadel.variant["scatter"]) + 7)
+	for t: int in 3:
+		var g: Vector3 = ThreeTerraceCitadel.RING[t]
+		var y: float = [ThreeTerraceCitadel.LOW, ThreeTerraceCitadel.MID, ThreeTerraceCitadel.HIGH][t]
+		var many: int = {"snow": 60, "ash": 34, "petals": 26, "leaves": 14, "embers": 12, "steam": 8, "dust": 22, "motes": 20}[kind]
+		for i: int in many:
+			var p: Vector2 = Vector2(g.x, g.y) + Vector2.from_angle(rng.range_f(0, TAU)) * sqrt(rng.randf01()) * (g.z + 5.0)
+			var at: Vector3 = Vector3(p.x, y + 0.2, p.y)
+			var phase: float = rng.randf01()
+			match kind:
+				"snow": _bit("fall", at, Color("f4f8ff"), rng.range_f(6.0, 11.0), rng.range_f(0.09, 0.17), 1, phase)
+				"ash": _bit("fall", at, Color("8d8682"), rng.range_f(11.0, 18.0), rng.range_f(0.08, 0.15), 1, phase)
+				"petals": _bit("leaf", at, Color("f0b8c8") if i % 3 != 0 else Color("fbe6ea"), 15.0, 0.13, 1, phase)
+				"leaves": _bit("leaf", at, [Color("c98f35"), Color("b5722c"), Color("7f9a4e")][i % 3], 14.0, 0.17, 1, phase)
+				"embers": _bit("ember", at, Color("ff8a3a"), 8.0, 0.13, 2, phase)
+				"steam": _bit("steam", Vector3(at.x, y - 0.5, at.z), Color("cfdfe4"), 9.0, 1.0, 1, phase)
+				"dust": _bit("dust", at + Vector3(0, 1.0, 0), Color("ffe2a8"), 7.0, 0.08, 1, phase)
+				"motes": _bit("firefly", at + Vector3(0, rng.range_f(0.6, 4.0), 0), Color(HomeDimension.row(ThreeTerraceCitadel.dimension)["lamps"][0]), 7.0, 0.10, 1, phase)
+	_bit("bird", Vector3(3, 17, -10), Color("2b2a35") if rng.chance(0.5) else Color("eef2ee"), rng.range_f(15.0, 25.0), rng.range_f(0.4, 0.7), rng.range_i(2, 6), 0.2)
 
 
 func set_light(night: float, sky: Color) -> void:

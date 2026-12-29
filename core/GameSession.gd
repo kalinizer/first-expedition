@@ -516,6 +516,8 @@ func build_cost(station: String, plot: String = "") -> int:
 		cost = roundi(cost * 0.07) * 10
 	if cost > 0 and (CitadelState.side_of_spot(plot) if plot != "" else citadel.side_of(station)) == "stairs":
 		cost = roundi(cost * (1.0 - float(CitadelState.ground()["stairs_discount"])) / 10.0) * 10      # the stone does not have to be carried far
+	if cost > 0:
+		cost = roundi(cost * HomeDimension.times(self, "build") / 10.0) * 10
 	if cost <= 0 or hands == null:
 		return cost
 	return roundi(cost * (1.0 - 0.25 * float(hands.artisan_aptitudes["carpentry"]) / 100.0 * able_to_work(hands)) / 10.0) * 10
@@ -723,7 +725,7 @@ func healing_rate(h: HeroData, station: String = "") -> float:
 			rate *= Traits.times(tends, "tends")
 	elif at == "barracks":
 		rate = float(r["rest"])
-	return rate * maxf(0.2, 1.0 + h.effect("heal_rate"))
+	return rate * maxf(0.2, 1.0 + h.effect("heal_rate")) * HomeDimension.times(self, "heal")
 
 
 ## In-world hours until the last wound has closed.
@@ -1057,7 +1059,7 @@ func _dig(h: HeroData, able: float) -> void:
 		h.station = "barracks"
 		return
 	var st: Dictionary = ruins[id]
-	st["labour"] = float(st["labour"]) + RuinEngine.labour_of(h, able)
+	st["labour"] = float(st["labour"]) + RuinEngine.labour_of(h, able) * HomeDimension.times(self, "dig")
 	if float(st["labour"]) < float(RuinEngine.row(id)["labour"]):
 		return
 	st["state"] = RuinEngine.OPEN
@@ -2617,7 +2619,7 @@ func _do_hour(h: HeroData, veteran: bool, rested: bool, rng: DeterministicStream
 		_long_hour(h, rng)
 	match h.activity:
 		"Train":
-			var gain: float = 9.0 * citadel.power("yard") * able * (1.25 if h.inherited() else 1.0) * (1.25 if h.has_trait("Quick Study") else 1.0) * Traits.times(h, "learns") * (1.1 if hopeful else 1.0)
+			var gain: float = 9.0 * citadel.power("yard") * able * (1.25 if h.inherited() else 1.0) * (1.25 if h.has_trait("Quick Study") else 1.0) * Traits.times(h, "learns") * (1.1 if hopeful else 1.0) * HomeDimension.times(self, "learn")
 			if veteran and h.star_rank <= 2:
 				gain *= 2.0
 			var second: HeroData = hero(bonds.rival_of(h.hero_id))
@@ -2643,13 +2645,13 @@ func _do_hour(h: HeroData, veteran: bool, rested: bool, rng: DeterministicStream
 					worst = o
 			if worst != null:
 				worst.equipped_weapon_durability = minf(100.0, worst.equipped_weapon_durability
-					+ 5.0 * able * (0.6 + float(h.artisan_aptitudes["blacksmithing"]) / 100.0) * citadel.power("smithy"))
+					+ 5.0 * able * (0.6 + float(h.artisan_aptitudes["blacksmithing"]) / 100.0) * citadel.power("smithy") * HomeDimension.times(self, "mend"))
 			elif rng.chance(0.12 * able):
 				citadel.scrap += 1
 		"Cook":
 			h.fatigue = minf(100.0, h.fatigue + 4.0)
 			_learn_trade(h, "cooking")
-			var made: float = Tables.economy("rations_per_cook_hour") * able * (0.5 + float(h.artisan_aptitudes["cooking"]) / 100.0) * citadel.power("mess")
+			var made: float = Tables.economy("rations_per_cook_hour") * able * (0.5 + float(h.artisan_aptitudes["cooking"]) / 100.0) * citadel.power("mess") * HomeDimension.times(self, "food")
 			var cost: int = int(Tables.economy("ration_batch_gold"))
 			if citadel.gold >= cost and citadel.rations < 60.0:
 				citadel.gold -= cost
@@ -2657,7 +2659,7 @@ func _do_hour(h: HeroData, veteran: bool, rested: bool, rng: DeterministicStream
 		"Eat":
 			_eat(h)
 		"Rest":
-			rest *= Traits.times(h, "rests")
+			rest *= Traits.times(h, "rests") * HomeDimension.times(self, "rest")
 			rest *= 1.0 + 0.35 * (h.fed - 0.3)         # a good supper is half the night's sleep
 			h.fatigue = maxf(0.0, h.fatigue - 12.0 * rest)
 			h.add_stress(-1.6 * rest)

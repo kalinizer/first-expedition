@@ -1,10 +1,17 @@
 class_name HomeDimension extends RefCounted
 ## Which dimension an account's settlement floats in: its layout and look, and one rule. The id is kept in
 ## CitadelState.dimension. "" is the first settlement, which every save from before this keeps and which has no rule.
+## "own:<version>:<seed>" is a place made for that one account by HomeMaker, which is what every new account gets. The two rows of
+## dimensions.json were the only places there were for a day, and belong to the accounts that were given them.
 ## Everything that varies inside a dimension comes from the seed and is never saved.
 
 
+const OWN: String = "own:"
+
+
 static func row(id: String) -> Dictionary:
+	if id.begins_with(OWN):
+		return HomeMaker.row(id.get_slice(":", 2).to_int())      # slice 1 is the version. There is only one so far
 	return Tables.table("dimensions").get(id, {}) if not id.begins_with("_") else {}
 
 
@@ -21,17 +28,25 @@ static func ids() -> Array:
 
 
 static func roll(root: int) -> String:
-	return DeterministicStream.derive(root, "DIMENSION").pick(ids())
+	return "%s%d:%d" % [OWN, HomeMaker.VERSION, root]
 
 
 ## For a new account, once. Loading never calls this.
 static func begin(s: GameSession) -> void:
 	s.citadel.dimension = roll(s.root)
 	s.say("%s. %s" % [row(s.citadel.dimension)["name"], row(s.citadel.dimension)["begin"]])
+	s.say(str(row(s.citadel.dimension).get("gives_text", "")))
+
+
+## What the ground does to one kind of work: "food", "build", "dig", "heal", "rest", "learn" or "mend". 1.0 nearly always.
+static func times(s: GameSession, work: String) -> float:
+	return float((row(s.citadel.dimension).get("gives", {}) as Dictionary).get(work, 1.0)) if s.citadel.dimension.begins_with(OWN) else 1.0
 
 
 ## The small differences inside one dimension: {nudge: per ward, sky, lamp, landmark, scatter}
 static func variant(root: int, id: String) -> Dictionary:
+	if id.begins_with(OWN):                  # nothing in it is a variation of something else
+		return {"nudge": [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO], "sky": 0, "lamp": 0, "landmark": 0, "scatter": DeterministicStream.derive(root, "DIMENSION", 5).next_u64()}
 	var rng: DeterministicStream = DeterministicStream.derive(root, "DIMENSION", 1)
 	var nudge: Array[Vector2] = []
 	for i: int in 3:
@@ -48,11 +63,11 @@ static func air(root: int) -> Vector2:
 
 ## The rule of the place, after an hour has passed.
 static func hour(s: GameSession) -> void:
-	match s.citadel.dimension:
-		"stillwater":
+	match str(row(s.citadel.dimension).get("rule", s.citadel.dimension)):
+		"stillwater", "vigil":
 			if s.clock.hour_of_day() == int(Tables.table("bonds")["company"]["supper_hour"]):
 				_vigil(s)
-		"cinder":
+		"cinder", "morning":
 			if s.clock.hour_of_day() == DilationClock.DAWN_HOUR:
 				_morning(s)
 
