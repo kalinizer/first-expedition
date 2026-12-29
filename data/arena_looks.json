@@ -4,7 +4,7 @@
     "Goblin Frontier": {
       "tiles": {"earth": "earth", "path": "track", "grass": "meadow", "wet": "sludge", "rock": "rock", "wood": "logs", "tree": "leaf"},
       "by_floor": {"1": "road", "2": "palisade", "3": "pit", "4": "siege_gate", "5": "night_camp", "6": "canyon", "7": "trench", "8": "palisade", "9": "siege_gate", "10": "warlord_hall"},
-      "by_mode": {"Annihilation": "road", "Siege": "siege_gate", "Escort": "canyon", "Infiltration": "night_camp", "Boss": "pit"}
+      "by_mode": {"Annihilation": "road", "Siege": "siege_gate", "Escort": "canyon", "Survival": "trench", "Infiltration": "night_camp", "Boss": "pit"}
     }
   },
   "looks": {

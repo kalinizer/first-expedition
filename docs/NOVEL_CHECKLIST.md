@@ -19,8 +19,8 @@ permanent death with funerals and mourners, the ranker reborn as one star, world
 | # | What | From | Size | Why it matters |
 |---|---|---|---|---|
 | 1 | **Floors 11 to 100**, each ten with its own land, enemies and rule | N | XL | Ten exist. Everything else needs somewhere to go |
-| 2 | **Floors that tell why a world fell.** A goal the clear condition does not mention, found by looking | N | M | Makes a floor a place and not a fight. Best single source of story |
-| 3 | **Survival floors**: hold out until the time is up | N | S | The one common mission kind missing besides 4 |
+| 2 | **Floors that tell why a world fell.** A goal the clear condition does not mention, found by looking | N | M | Makes a floor a place and not a fight. Best single source of story **Done in round 8.** |
+| 3 | **Survival floors**: hold out until the time is up | N | S | The one common mission kind missing besides 4 **Done in round 8.** |
 | 4 | **Infiltration**: guards who can fail to see you | D | M | Rules half built on branch `s-sight` |
 | 5 | **Weekday dungeons** for experience and materials | N | M | The daily reason to come back. Today only patrols |
 | 6 | **Difficulty that belongs to the seed**, unknown until played | N, D | S | Today the player picks it from a list |
@@ -33,9 +33,9 @@ permanent death with funerals and mourners, the ranker reborn as one star, world
 | 13 | **Rebellion with a leader**, demands and sides | N | M | People refuse, and now and then one walks out. They never act together |
 | 14 | **Truth as a danger**: somebody learns what the Tower is, and cannot be promoted, or tells the others | N | M | Fits memory at promotion. Must be announced, or it is a loss nobody can explain |
 | 15 | **Synthesis as punishment or execution**, seen by everybody | N, D | S | The rules exist. No occasion for it |
-| 16 | **Engravings with grades, a price, and a way to seek one that may kill** | N | M | Six exist, all good, all by luck |
-| 17 | **Learning from a person**: a master and a pupil, and a lost master's technique | N | M | Veterans speed up drill. Nobody passes on a skill of their own. Begun on `s-life` |
-| 18 | **Skill transfer station** | N | S | Low priority: 17 does it with people |
+| 16 | **Engravings with grades, a price, and a way to seek one that may kill** | N | M | Six exist, all good, all by luck **Done in round 17.** |
+| 17 | **Learning from a person**: a master and a pupil, and a lost master's technique | N | M | Veterans speed up drill. Nobody passes on a skill of their own. Begun on `s-life` **Done in round 11.** |
+| 18 | **Skill transfer station** | N | S | Low priority: 17 does it with people **Done in round 11.** |
 | 19 | **Five and six stars that mean something**: looks, a fight of their own, a will of their own | N | L | Level caps exist, content for them does not |
 | 20 | **Equipment from banners, exclusive arms, sets** | N | M | Weapons with a maker and a history are the better version. Exclusive arms only |
 | 21 | **The Crack**: other Masters' bases, visits, trade, war, being invaded | N | XL | With the server these can be real people. Not before accounts are safe |

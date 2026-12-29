@@ -44,7 +44,7 @@ static func blueprint(root: int, floor_num: int, difficulty: String, patrol: boo
 		(b.room_nav_graph.get_or_add(i + 1, []) as Array).append({"to": i, "at": door})
 	for w: Dictionary in f["waves"]:
 		var wave: Dictionary = {"at_x": float(w["at_x"]), "after_clear": bool(w.get("after_clear", false)), "side": str(w["side"]),
-			"ambush": bool(w.get("ambush", false)), "units": []}
+			"ambush": bool(w.get("ambush", false)), "at_t": float(w.get("at_t", 0.0)), "units": []}
 		# "any" holds several bands, of which each account always meets the same one. A third entry marks the first of a
 		# kind as an elite, whose trait is drawn as well.
 		var band: Array = rng.pick(w["any"]) if w.has("any") else w["spawn"]
@@ -64,6 +64,10 @@ static func blueprint(root: int, floor_num: int, difficulty: String, patrol: boo
 			b.barricades.append(Vector2(float(door["x"]) - float(row["ahead"]), (float(door["gap_from"]) + float(door["gap_to"])) / 2.0 + side * float(row["spread"])))
 	if patrol and mission == "" and b.mission_mode != "Boss":
 		b.enemy_squad_definitions.pop_back()
+	if f.has("stand"):
+		b.stand = Vector2(float(f["stand"][0]), float(f["stand"][1])) * b.size
+	if mission == "":
+		Trace.place(b, root)
 	b.patrol = patrol
 	if b.mission_mode == "Boss":
 		var titles: Dictionary = t["boss_titles"]

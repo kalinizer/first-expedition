@@ -149,6 +149,7 @@ var plan: Dictionary = {}                # what the Master drew before the door 
 var mock: bool = false                   # a wargame in the Tactical Post, on copies
 var mock_side: String = ""               # "heroes" or "monsters": whom the Master commands in it
 var structures: Array[Dictionary] = []   # {id, kind, pos, hp, max_hp, radius}
+var trace: Dictionary = {}                   # what lies here that no goal mentions. See Trace.gd
 var ground_weapons: Array[Dictionary] = []   # {kind, look, pos}
 var boss_parts: Array[Dictionary] = []   # {id, name, hp, max_hp, broken, effect}
 var bought: Array[String] = []           # Combat Shop items already used in this raid
@@ -427,6 +428,7 @@ func issue_tactical_arrow(from: Vector2, to: Vector2) -> Dictionary:
 			out["refused"][u.uid] = tag
 			_refuse(u, tag)
 	out["relayed"] = relayed
+	Trace.sent(self, goal, out["obeyed"])
 	events.append({"t": "arrow", "from": from, "to": goal, "ok": not (out["obeyed"] as Array).is_empty(), "relayed": relayed})
 	return out
 
@@ -683,6 +685,7 @@ func tick() -> void:
 	_spawn_due_waves()
 	_reinforce(dt)
 	_tick_ward(dt)
+	Trace.tick(self, dt)
 	_tick_telegraphs(dt)
 	var calm: float = _leader_calm()
 	SquadMind.think(self)
@@ -717,7 +720,7 @@ func _spawn_due_waves() -> void:
 			var lead: float = 0.0
 			for u: CombatUnit in living(0):
 				lead = maxf(lead, u.pos.x)
-			if lead < float(w["at_x"]):
+			if lead < float(w["at_x"]) or time < float(w["at_t"]):
 				return
 		for s: Dictionary in w["units"]:
 			var m: CombatUnit = _spawn(s["kind"], s["at"], s.get("elite", ""))
@@ -788,7 +791,7 @@ func _break_part(boss: CombatUnit, p: Dictionary, by: CombatUnit) -> void:
 
 ## Past the time limit the portals open and do not close again.
 func _reinforce(dt: float) -> void:
-	if time < bp.time_limit_sec or (next_wave >= bp.enemy_squad_definitions.size() and living(1).is_empty()):
+	if bp.mission_mode == "Survival" or time < bp.time_limit_sec or (next_wave >= bp.enemy_squad_definitions.size() and living(1).is_empty()):
 		return                           # nobody walks into a fight that is already won
 	reinforce_in -= dt
 	if reinforce_in <= 0.0:
@@ -1003,7 +1006,7 @@ func _look_out() -> void:
 		down += int(u.team == 0 and u.dead)
 	if down >= 2 and ctl.ce >= InterferenceController.EVAC_COST and not ctl.evac_called:
 		_warn("dead")
-	if bp.time_limit_sec - time < 30.0:
+	if bp.time_limit_sec - time < 30.0 and bp.mission_mode != "Survival":
 		_warn("late")
 	if float(mind.get("edge", 9.0)) < 0.25 and time - float(mind.get("since", 0.0)) > 3.0 and ctl.ce >= InterferenceController.EVAC_COST and not ctl.evac_called:
 		_warn("losing")
@@ -1061,6 +1064,8 @@ func _think_hero(u: CombatUnit, dt: float) -> void:
 			u.order_was_scary = false
 			u.hero.add_stress(8.0)       # obeyed while afraid: the bill comes afterwards
 	var foes: Array[CombatUnit] = living(1)
+	if Trace.attend(self, u, dt):
+		return
 	if u.order_left <= 0.0 and _follow_plan(u, foes, dt):
 		return
 	if u.order_left <= 0.0 and _baiting(u, foes):
@@ -1646,6 +1651,9 @@ func _advance(u: CombatUnit, dt: float) -> void:
 	if _ward_stands():                   # in front of what they are here for, and no further
 		last = false
 		goal = ((ward()["pos"] as Vector2) + Vector2(2.6, 0) + shape).clamp(Vector2(0.8, 0.8), bp.size - Vector2(0.8, 0.8))
+	elif bp.mission_mode == "Survival":
+		last = false
+		goal = (bp.stand + shape).clamp(Vector2(0.8, 0.8), bp.size - Vector2(0.8, 0.8))
 	# Do not leave the slow ones behind
 	var rear: float = INF
 	for a: CombatUnit in living(0):
@@ -2771,9 +2779,16 @@ func _check_end(dt: float) -> void:
 	if living(0).is_empty():
 		outcome = "wipe"
 		return
+	if bp.mission_mode == "Survival":    # won by the clock, whoever is still out there
+		quiet = quiet + dt if living(1).is_empty() else 0.0
+		if time >= bp.time_limit_sec and not ctl.evac_called:
+			outcome = "clear"
+			for d: Dictionary in drops:
+				d["taken"] = true
+		return
 	if living(1).is_empty():
 		quiet += dt
-		if next_wave >= bp.enemy_squad_definitions.size() and (bp.ward.is_empty() or _ward_stands() and ward_home()) and quiet > 1.6 and (quiet > MOURN_WAIT or not _mourning()):
+		if next_wave >= bp.enemy_squad_definitions.size() and (bp.ward.is_empty() or _ward_stands() and ward_home()) and quiet > 1.6 and (quiet > MOURN_WAIT or not _mourning()) and not Trace.waiting(self):
 			outcome = "clear"
 			for d: Dictionary in drops:
 				d["taken"] = true
@@ -2793,7 +2808,7 @@ func to_dict() -> Dictionary:
 		"next_wave": next_wave, "quiet": quiet, "reinforce_in": reinforce_in, "rush": rush, "outcome": outcome, "timeline": timeline.duplicate(true),
 		"grief": grief, "patrol": bp.patrol, "mission": bp.mission, "plan": plan.duplicate(true), "mock": mock, "mock_side": mock_side,
 		"structures": structures.duplicate(true), "ground_weapons": ground_weapons.duplicate(true), "boss_parts": boss_parts.duplicate(true),
-		"bought": bought.duplicate(), "mind": mind.duplicate(true),
+		"trace": trace.duplicate(true), "bought": bought.duplicate(), "mind": mind.duplicate(true),
 		"mock_heroes": units.filter(func(u: CombatUnit) -> bool: return mock and u.hero != null).map(func(u: CombatUnit) -> Dictionary: return u.hero.to_dict()),
 	}
 
@@ -2821,7 +2836,7 @@ static func from_dict(d: Dictionary, blueprint: FloorBlueprint, heroes: Dictiona
 	for k: String in ["time", "ticks", "next_uid", "next_wave", "quiet", "reinforce_in", "outcome", "grief"]:
 		s.set(k, d[k])
 	# Added after 0.1. An older save simply has none of them.
-	for k: String in ["plan", "mock", "mock_side", "rush", "mind"]:
+	for k: String in ["plan", "mock", "mock_side", "rush", "mind", "trace"]:
 		s.set(k, d.get(k, s.get(k)))
 	for k: String in ["structures", "ground_weapons", "boss_parts", "bought"]:
 		(s.get(k) as Array).assign((d.get(k, []) as Array).duplicate(true))

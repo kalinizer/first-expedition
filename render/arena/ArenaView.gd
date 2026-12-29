@@ -363,8 +363,11 @@ func _react(e: Dictionary) -> void:
 			_stop(0.12)
 			_startle()
 			Sound.play("death")
+		"trace":
+			fx.play(Fx.RING, to3(e["at"], 0.08), Vector2.ONE * 3.0, Color("e8dcc0"), 1.0, 0.0, "flat")
+			Sound.play("chime")
 		"callout":
-			var tone: Color = {"shield": Color("5cb8ff"), "freeze": Color("a78bfa"), "go_back": Color("fbbf24"), "has": Color("fbbf24"), "parry": Color("5cb8ff")}.get(e["kind"], UiKit.MARK)
+			var tone: Color = {"shield": Color("5cb8ff"), "freeze": Color("a78bfa"), "go_back": Color("fbbf24"), "has": Color("fbbf24"), "trace": Color("e8dcc0"), "parry": Color("5cb8ff")}.get(e["kind"], UiKit.MARK)
 			overlay.say(u.uid, str(e["text"]), tone)
 			if e["kind"] == "parry":
 				fx.play(Fx.ARC, at + to3(u.facing) * 0.6, Vector2.ONE * 3.0, tone, 0.45, 0.0, "face", screen_angle(u.facing))
@@ -884,6 +887,8 @@ func _draw_field(delta: float, pace: float) -> void:
 			_weapon_on_ground(to3(w["pos"]), "main_" + str(w["look"]), Color("c8d4e0"))
 	if "structures" in sim:
 		_draw_structures()
+	if "trace" in sim:
+		_draw_trace()
 	for u: CombatUnit in sim.units:
 		_draw_unit(u, blend, delta)
 	marks.finish()
@@ -1132,6 +1137,35 @@ func _draw_structures() -> void:
 			marks.disc(node.position, float(s["radius"]) + 0.35, Color("34d399").lerp(Color("f43f5e"), worn), 3)
 		if worn > 0.6 and randf() < 0.05:
 			fx.play(Fx.SMOKE, node.position + Vector3(0, 1.0, 0), Vector2.ONE, Color("4a4444", 0.7), 1.4, 0.9, "face", 0.0, Vector3(0.2, 1.0, 0), 1.0)
+
+
+## The thing no goal mentions. It is simply there. The only hint is a glint, the same one a dropped weapon has.
+func _draw_trace() -> void:
+	var t: Dictionary = sim.get("trace")
+	if t.is_empty():
+		return
+	var r: Dictionary = Trace.row(int(t["floor"]))
+	for i: int in sim.bp.trace.size():
+		var id: String = "trace%d" % i
+		var at: Vector3 = to3(sim.bp.trace[i])
+		if not _built.has(id):
+			var kit: BlockKit = BlockKit.new()
+			ArenaThings.build(kit, str(r["thing"]), 0.8)
+			var n: MeshInstance3D = kit.node()
+			n.material_override = place.prop_material()
+			n.position = at
+			n.rotation.y = 0.35 if i % 2 == 0 else -0.4
+			add_child(n)
+			_built[id] = n
+		marks.shadow(at, 0.85)
+		if t["places"][i]:
+			continue
+		var wink: float = fmod(_age * 0.4 + i * 0.37, 1.0)
+		if wink < 0.2:
+			fx.hold(Fx.SPARK, at + Vector3(0.1, 1.0, 0.4), Vector2.ONE * 0.7, Color("e8dcc0"), wink / 0.2)
+		var part: float = 1.0 - float(t["left"]) / maxf(0.1, float(r["seconds"]))
+		if part > 0.0 and Trace._next(sim, sim.bp.trace[i]) == i and sim.living(0).any(func(u: CombatUnit) -> bool: return u.pos.distance_to(sim.bp.trace[i]) < 3.0):
+			marks.disc(at, 0.3 + 0.9 * part, Color("e8dcc0", 0.75), 3)
 
 
 ## A crate from the combat shop comes down on a column of light.

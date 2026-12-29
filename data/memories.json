@@ -5,6 +5,7 @@
   "kinds": {
     "saved":      {"weight": 9, "line": "Saved by {who} on Floor {floor}", "why": "Saved by {who}: calmer beside them, and quick to step in for them", "calm_beside": 8},
     "saw_die":    {"weight": 8, "line": "Watched {who} die on Floor {floor}", "why": "Watched {who} die on Floor {floor}: {effects} there until they win there", "fear": 5},
+    "trace":      {"weight": 3, "line": "Found {what} on Floor {floor}"},
     "left":       {"weight": 8, "line": "Left {who} behind on Floor {floor}", "why": "Left {who} behind: {effects}", "obey": -6},
     "wounded":    {"weight": 7, "line": "Badly wounded on Floor {floor} by {foe_name}", "why": "Hurt badly by {foe_name}: more afraid facing it until they beat it", "dread": 5, "boss_dread": 13, "boss_weight": 9},
     "promoted":   {"weight": 6, "line": "Promoted to {star} stars", "why": "Promoted: {effects}", "obey": 4},

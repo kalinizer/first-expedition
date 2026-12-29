@@ -4,7 +4,7 @@ var floor_number: int
 var floor_name: String
 var intro: String
 var biome_type: String
-var mission_mode: String             # "Annihilation", "Siege", "Escort", "Infiltration", "Boss"
+var mission_mode: String             # "Annihilation", "Siege", "Escort", "Survival", "Infiltration", "Boss"
 var hazard_tag: String
 var time_limit_sec: float
 var size: Vector2
@@ -20,10 +20,12 @@ var reward: Dictionary = {}
 var might: float = 1.0               # how strong everyone on this floor is, on top of its number
 var level: int = 6                   # below this the fairy says something
 var patrol: bool = false
-var mission: String = ""             # "escort" or "siege" when a cleared floor is visited for one of those
+var mission: String = ""             # a row of "missions" when a cleared floor is visited for one of those
 var ward: Dictionary = {}            # what has to last: {kind, name, at: [x, z], hp, radius, pace}
 var barricades: Array[Vector2] = []  # standing when the squad arrives
 var barricade_hp: float = 0.0
+var stand: Vector2 = Vector2.ZERO     # Survival: the ground they hold
+var trace: Array[Vector2] = []       # where the thing nobody mentions lies. See Trace.gd
 
 
 func room_of(x: float) -> int:

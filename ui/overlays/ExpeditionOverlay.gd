@@ -106,7 +106,7 @@ func _about_floor(s: GameSession) -> Control:
 		UiKit.fit("%s, %s minutes%s" % [bp.mission_mode, str(snappedf(bp.time_limit_sec / 60.0, 0.5)).trim_suffix(".0"), ", level %d" % bp.level if _floor > 3 and _mission == "" else ""], 15, UiKit.SOFT)], -1))
 	if s.mission_open(_floor) != "":
 		c.add_child(_errands(s.mission_open(_floor)))
-	if _mission != "":
+	if _mission != "" and not bp.ward.is_empty():
 		c.add_child(_who_mends())
 	c.add_child(UiKit.para(bp.intro, 15))
 	if bp.mission_mode == "Boss":

@@ -95,6 +95,9 @@ func _about(s: GameSession) -> void:
 		for d: Dictionary in dead.slice(-6):
 			names.append(str(d["name"]).get_slice(" ", 0))
 		c.add_child(UiKit.para(", ".join(names) + (" and %d more." % (dead.size() - 6) if dead.size() > 6 else "."), 17, UiKit.PAPER))
+	if at <= s.floors_cleared:
+		c.add_child(UiKit.section("Why it fell", "%d of %d" % [s.traces.size(), (Trace.table()["floors"] as Dictionary).size()]))
+		c.add_child(UiKit.para(str(Trace.row(at)["text"]) if s.traces.has(str(at)) else "Something was lying off the path here. Nobody went to look.", 15, UiKit.PAPER if s.traces.has(str(at)) else UiKit.FAINT))
 	_left.add_child(UiKit.scroll(c))
 	var go: Button = UiKit.button("Choose who goes", "main", func() -> void:
 		picked.emit(at)

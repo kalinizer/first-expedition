@@ -19,7 +19,7 @@ Each pass takes the first round that is not ticked. A round too large for one pa
 - [x] 5. Item 27: 25 traits and more, pairs that clash, traits that change
 - [x] 6. Items 26 and 28: more skills and weapons, two roads for each weapon
 - [x] 7. Item 29: support as a road from day one
-- [ ] 8. Items 3 and 2: survival floors; goals that tell why a world fell
+- [x] 8. Items 3 and 2: survival floors; goals that tell why a world fell
 - [ ] 9. Item 4: infiltration, from branch `s-sight`
 - [ ] 10. Item 5: weekday dungeons
 - [ ] 11. Items 17 and 18: master and pupil, from branch `s-life`; what is passed on
@@ -148,3 +148,16 @@ Measured with `tests/Climb.gd`: whole accounts from Floor 1, played by a bot tha
 - Seen in the real client at 1280x720 and 740x360: satchel and banner in a fight, the forge with 14 kinds, the choice of road, and the report (that one at 1280x720 only).
   The tower shield was not in the squad of that fight; it uses a drawing the game already had.
 - 45 cases, 2,195 passed, 0 failed (44 and 2,149 before).
+
+### Round 8, 29 December 2026: the ground says something
+- **One thing on every floor that no goal mentions** (`data/traces.json`, `core/tower/Trace.gd`): a packed handcart, a contract, three bedrolls, a cairn with bells. Whoever comes near says a line;
+  an arrow to it sends one of them there. Some can only be read in peace, some only while the enemy still stands, one wants everybody there, two or three have more than one place.
+  A Cautious person goes by themselves once it is quiet. A won fight waits 4 seconds after something was noticed, and as long as 22 while somebody is on the way.
+- Each one is a page in the Archive, 20 renown, 30 gems and a memory for whoever read it. The ten together say why this world fell, and an eleventh page says it outright.
+  The floor map says when something on a cleared floor was passed by. Older saves can find all of them on patrols.
+- **Holding out:** Floor 4 (two minutes) and Floor 7 (two and a half) can be gone back to and are won by still standing when the time is up. Waves come by the clock, from both sides.
+- **Measured** with trained squads and no orders: Floor 4 won 97% with 0.7 dead (30 fights), Floor 7 86% with 1.4 dead (28). Before easing the first one had 2.2 dead (10 fights).
+  Something was noticed in 80 to 100% of ordinary fights (9 or 10 a floor), and read without any order in 0 to 20%. The distance for noticing is the same in those numbers as in the game now.
+- Seen in the real client at 1280x720 and 740x360: the handcart on Floor 1, the line, the report with the page, the choice of mission and the fight on Floor 4.
+  The other models (post, chest, bedroll, cairn) and Floor 7 have not been looked at.
+- 46 cases, 2,266 passed, 0 failed (45 and 2,195 before).

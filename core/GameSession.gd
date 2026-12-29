@@ -44,6 +44,7 @@ var told: Dictionary = {}                 # event id, or "id hero_id" -> {day, t
 # --- what came after stage 1 ---
 var support: Array[String] = []          # Party 2, while an expedition is out
 var codex: Array[Dictionary] = []        # pages of the Archive: {id, day, and from for an Engraving}. See Codex.gd
+var traces: Dictionary = {}               # floor -> {day, who}: what was found there besides the fight. See Trace.gd
 var last_dispatch: int = -1               # in-world hour of the last Trainee Dispatch contract
 var sent_away: Array[Dictionary] = []     # {id, name, rival, doctrine, day, friend, wrote}: people who left for another lobby
 var haunted: Dictionary = {}              # hero id -> {name, nights}: who a fractured mind still talks to
@@ -1576,6 +1577,7 @@ func _set_up_raid(floor_num: int, people: Array[HeroData], leader_id: String, st
 	raid.setup(TowerGenerator.blueprint(root, floor_num, difficulty, floor_num <= floors_cleared, mission), people, leader_id, bonds,
 		difficulty, _next_stream(stream), memorial.grief_factor(), plan, side, _sways(floor_num, people, leader_id))
 	raid.mind["lessons"] = memorial.lessons()
+	Trace.lay(raid, traces)
 
 
 ## A practice fight on copies of real people. Nobody dies of it. side is who the Master commands.
@@ -1776,6 +1778,7 @@ func finish_expedition() -> Dictionary:
 		return no("It is not over")
 	if not mock.is_empty():
 		return _finish_mock()
+	var found: Dictionary = Trace.bring_home(self)
 	_read_pages()                        # an Engraving can wake in the fight that kills its owner
 	var floor_num: int = raid.bp.floor_number
 	var first_clear: bool = raid.outcome == "clear" and floor_num > floors_cleared
@@ -1791,6 +1794,8 @@ func finish_expedition() -> Dictionary:
 			_bury(u, floor_num, r)
 		else:
 			r["survivors"].append(u.hero.hero_id)
+	if not found.is_empty():
+		r["trace"] = found
 	var patrol: bool = raid.bp.patrol
 	var pay: float = patrol_percent() / 100.0 if patrol else 1.0
 	var repeat: bool = patrol and _patrols() > 0
@@ -1807,6 +1812,8 @@ func finish_expedition() -> Dictionary:
 			if floor_num == int(BaseLevel.rules()["after_floor"]):
 				say(BaseLevel.rules()["open"])
 			note_level()
+	if not found.is_empty():
+		r["gains"]["gems"] = int(r["gains"].get("gems", 0)) + int(found["gems"])
 	var share: float = 1.0 if raid.outcome == "clear" else 0.35 * _share_slain()
 	var xp: int = roundi(float(raid.bp.reward["xp"]) * share * (1.0 if first_clear or raid.outcome != "clear" else float(Tables.table("floors_1_20")["patrol"]["xp"])) * pay)
 	var bandages: int = support.size()
@@ -1848,6 +1855,7 @@ func finish_expedition() -> Dictionary:
 		_after_the_mission(r, mission)
 	if repeat:
 		r["renown"] = 0                  # the board hears about the first one
+	r["renown"] += int(found.get("renown", 0))
 	renown += int(r["renown"])
 	if patrol and share > 0.0:
 		patrols_today = _patrols() + 1
@@ -1872,7 +1880,7 @@ func _after_the_mission(r: Dictionary, mission: Dictionary) -> void:
 	var held: bool = r["outcome"] == "clear"
 	r["mission"] = raid.bp.mission
 	r["held"] = held
-	r["mission_line"] = mission["done"] if held else mission["lost"] if float(raid.ward()["hp"]) <= 0.0 else "They left it behind."
+	r["mission_line"] = mission["done"] if held else mission["lost"] if r["outcome"] == "wipe" or float(raid.ward().get("hp", 1.0)) <= 0.0 else "They left it behind."
 	r["renown"] = int(mission["renown"]) if held else 0
 	for id: String in r["survivors"]:
 		if held:
@@ -2793,7 +2801,7 @@ func to_dict() -> Dictionary:
 		"raid_start": raid_start.duplicate(true), "report": report.duplicate(true), "decision": decision.duplicate(true),
 		"trial": trial.duplicate(true), "ruins": ruins.duplicate(true), "mock": mock.duplicate(true), "last_mock_day": last_mock_day,
 		"told": told.duplicate(true),
-		"support": support.duplicate(), "codex": codex.duplicate(true), "last_dispatch": last_dispatch, "sent_away": sent_away.duplicate(true), "last_rank": last_rank,
+		"support": support.duplicate(), "codex": codex.duplicate(true), "traces": traces.duplicate(true), "last_dispatch": last_dispatch, "sent_away": sent_away.duplicate(true), "last_rank": last_rank,
 		"everyone": everyone, "patrol_day": patrol_day, "patrols_today": patrols_today,
 		"rank_hidden": rank_hidden, "base_level": base_level, "base_name": base_name, "named_day": named_day, "name_read": name_read,
 		"haunted": haunted.duplicate(true), "stories": stories.duplicate(true),
@@ -2813,6 +2821,7 @@ static func from_dict(d: Dictionary) -> GameSession:
 	s.last_mock_day = d.get("last_mock_day", 0)
 	s.support.assign(d.get("support", []))
 	s.codex.assign((d.get("codex", []) as Array).duplicate(true))
+	s.traces = (d.get("traces", {}) as Dictionary).duplicate(true)
 	s.last_dispatch = d.get("last_dispatch", -1)
 	s.last_rank = d.get("last_rank", 0)
 	s.stories.assign((d.get("stories", []) as Array).duplicate(true))

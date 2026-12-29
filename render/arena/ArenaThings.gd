@@ -33,6 +33,34 @@ static func build(k: BlockKit, kind: String, r: float) -> void:
 						var a: float = TAU * i / 9.0
 						k.box(Vector3(x + cos(a) * 0.42, 0.38 + sin(a) * 0.42, z), Vector3(0.22, 0.16, 0.10), "logs_old", "planks_old")
 			k.box(Vector3(0, 1.0, 0.66), Vector3(0.4, 0.4, 0.03), "gold", "", 0.2)
+		"cart":                          # a handcart with its load still tied on, tipped onto its shafts
+			k.box(Vector3(0, 0.42, 0), Vector3(1.5, 0.12, 0.85), "planks_old").box(Vector3(0, 0.54, -0.4), Vector3(1.5, 0.3, 0.07), "planks").box(Vector3(0, 0.54, 0.4), Vector3(1.5, 0.22, 0.07), "planks")
+			k.box(Vector3(-0.25, 0.54, 0), Vector3(0.7, 0.45, 0.6), "linen").box(Vector3(0.42, 0.54, 0.05), Vector3(0.4, 0.34, 0.45), "planks_old", "iron").drum(Vector3(0.45, 0.88, 0.05), 0.15, 0.12, 0.2, "iron", "", 7)
+			for z: float in [-0.5, 0.5]:
+				for i: int in 8:
+					var a: float = TAU * i / 8.0
+					k.box(Vector3(-0.2 + cos(a) * 0.34, 0.32 + sin(a) * 0.34, z), Vector3(0.2, 0.13, 0.08), "logs_old", "planks_old")
+				k.box(Vector3(1.05, 0.34, z * 0.7), Vector3(0.85, 0.08, 0.08), "logs_old")
+		"post":                          # boards on two posts, cut all over
+			for s: float in [-0.55, 0.55]:
+				k.drum(Vector3(s, 0, 0), 0.10, 0.08, 1.5, "logs_old", "", 6)
+			for i: int in 3:
+				k.box(Vector3(0.03 * (i - 1), 0.5 + i * 0.32, 0.08), Vector3(1.4, 0.28, 0.07), "planks" if i % 2 == 0 else "planks_old")
+				for n: int in 5:
+					k.box(Vector3(-0.5 + n * 0.24, 0.57 + i * 0.32, 0.125), Vector3(0.12, 0.04, 0.02), "logs_old")
+		"box":                           # a chest with its lid thrown back and a paper on top
+			k.box(Vector3.ZERO, Vector3(0.95, 0.48, 0.6), "planks", "planks_old").box(Vector3(0, 0.44, -0.36), Vector3(0.95, 0.55, 0.1), "planks_old")
+			for x: float in [-0.36, 0.36]:
+				k.box(Vector3(x, 0, 0.02), Vector3(0.09, 0.5, 0.62), "iron")
+			k.box(Vector3(0.05, 0.48, 0.05), Vector3(0.42, 0.04, 0.34), "linen")
+		"bed":                           # a bedroll somebody got out of
+			k.box(Vector3.ZERO, Vector3(1.7, 0.10, 0.75), "linen").box(Vector3(-0.68, 0.1, 0), Vector3(0.32, 0.14, 0.6), "carpet").box(Vector3(0.4, 0.1, 0.18), Vector3(0.75, 0.09, 0.5), "carpet")
+			k.box(Vector3(0.1, 0.02, 0.62), Vector3(1.2, 0.05, 0.06), "logs_old")
+		"cairn":
+			k.drum(Vector3.ZERO, 0.85, 0.62, 0.35, "stone_dark", "", 8).drum(Vector3(0.05, 0.35, 0), 0.60, 0.40, 0.34, "stone_dark", "wall_top", 7).drum(Vector3(0, 0.69, 0), 0.36, 0.18, 0.34, "stone_dark", "wall_top", 6)
+			k.drum(Vector3(0, 1.0, 0), 0.05, 0.04, 0.75, "logs_old", "", 5).box(Vector3(0, 1.55, 0), Vector3(0.75, 0.06, 0.06), "logs_old")
+			for x: float in [-0.3, 0.0, 0.3]:
+				k.drum(Vector3(x, 1.34, 0.02), 0.09, 0.05, 0.16, "gold", "", 7)
 		"altar":
 			k.box(Vector3.ZERO, Vector3(r * 2.4, 0.22, r * 1.8), "stone_dark", "wall_top").box(Vector3(0, 0.22, 0), Vector3(r * 1.7, 0.75, r * 1.0), "stone_dark", "carpet")
 			for x: float in [-r * 0.6, r * 0.6]:

@@ -14,7 +14,7 @@ static func _stream(s: GameSession, index: int) -> DeterministicStream:
 ## Everything there is to find within three floors.
 static func total() -> int:
 	var t: Dictionary = table()
-	return (t["tablets"] as Dictionary).size() + (t["ascents"] as Dictionary).size() + (t["architects"] as Array).size() + 1
+	return (t["tablets"] as Dictionary).size() + (t["ascents"] as Dictionary).size() + (t["architects"] as Array).size() + 1 + (Trace.table()["floors"] as Dictionary).size() + 1
 
 
 ## Looks at what has happened and adds the pages it is worth. Reading state rather than listening for events means an older save
@@ -31,6 +31,10 @@ static func catch_up(s: GameSession) -> Array[String]:
 		for m: Dictionary in h.memories:
 			if m["kind"] == "promoted" and (t["ascents"] as Dictionary).has(str(int(m["star"]))):
 				due.append("ascent:" + str(int(m["star"])))
+	for f: String in s.traces:
+		due.append("trace:" + f)
+	if s.traces.size() >= (Trace.table()["floors"] as Dictionary).size():
+		due.append("trace:last")
 	if not s.collapsed.is_empty():
 		due.append("ended")
 	var fresh: Array[String] = []
@@ -54,7 +58,7 @@ static func catch_up(s: GameSession) -> Array[String]:
 static func entry(s: GameSession, id: String) -> Dictionary:
 	var t: Dictionary = table()
 	var key: String = id.get_slice(":", 1)
-	var row: Dictionary = t["ended"] if id == "ended" else t["tablets"][key] if id.begins_with("tablet:") else t["ascents"][key] if id.begins_with("ascent:") else t["architects"][int(key)]
+	var row: Dictionary = t["ended"] if id == "ended" else Trace.page(key) if id.begins_with("trace:") else t["tablets"][key] if id.begins_with("tablet:") else t["ascents"][key] if id.begins_with("ascent:") else t["architects"][int(key)]
 	var text: String = row["text"]
 	if id.begins_with("architect:"):
 		text += " In the margin: %d." % figure(s, int(key))

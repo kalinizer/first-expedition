@@ -157,7 +157,7 @@
           "reward": {"gold": 10000, "gems": 1000, "stones": 8, "scrap": 14, "rations": 24, "xp": 1700}}
   },
   "missions": {
-   "_note": "Other ways to go back to a cleared floor, from the document's five mission modes. A plain patrol is always there as well. ward is what has to last. rest is the share of health a ward gives back after each wave. pay is on top of a patrol's gold, XP and rations. An escort's at_x is how far along the leading fighter is.",
+   "_note": "Other ways to go back to a cleared floor, from the document's five mission modes. A plain patrol is always there as well. ward is what has to last. rest is the share of health a ward gives back after each wave. pay is on top of a patrol's gold, XP and rations. An escort's at_x is how far along the leading fighter is. A Survival mission is won when time_limit has passed with somebody standing; at_t is the second a wave comes at and stand is where on the floor they hold.",
    "escort": {
     "floor": 1,
     "name": "The Last Wagon",
@@ -249,6 +249,8 @@
     "done": "The wagon is through. Eleven people were under that cloth.",
     "lost": "The wagon burned on the road. Nobody says how many were in it."
    },
+   "hold_gate": {"floor": 4, "name": "Until the Carts Are Through", "mode": "Survival", "time_limit": 120, "size": [28, 13], "walls": [], "mud": [[20.0, 3.4, 1.7]], "stand": [0.42, 0.5], "waves": [{"at_x": 0, "spawn": [["goblin", 3]], "side": "front"}, {"at_x": 0, "at_t": 18, "spawn": [["goblin", 2], ["slinger", 1]], "side": "rear"}, {"at_x": 0, "at_t": 38, "any": [[["spearman", 2], ["goblin", 2]], [["shieldbearer", 1], ["goblin", 3]]], "side": "front"}, {"at_x": 0, "at_t": 58, "spawn": [["goblin", 2], ["slinger", 1]], "side": "rear"}, {"at_x": 0, "at_t": 78, "any": [[["raider", 1], ["spearman", 2]], [["warg", 3]]], "side": "front"}, {"at_x": 0, "at_t": 98, "spawn": [["raider", 1], ["goblin", 1]], "side": "front"}], "pay": 1.6, "renown": 25, "intro": "Behind the hill, people with carts need two minutes to get clear. Killing everything is not the point. Still being there is.", "done": "The last cart is through. Somebody on it waved.", "lost": "Nobody was left on the road when the carts came round the hill."},
+   "hold_trench": {"floor": 7, "name": "Before the Rain", "mode": "Survival", "time_limit": 150, "size": [28, 13], "walls": [], "mud": [[7.0, 3.6, 2.2], [20.5, 9.4, 2.4]], "stand": [0.48, 0.5], "waves": [{"at_x": 0, "spawn": [["toad", 1], ["goblin", 3]], "side": "front"}, {"at_x": 0, "at_t": 20, "spawn": [["spearman", 2], ["slinger", 1]], "side": "rear"}, {"at_x": 0, "at_t": 45, "any": [[["warg", 3]], [["cutpurse", 3]]], "side": "front"}, {"at_x": 0, "at_t": 70, "spawn": [["toad", 1], ["spearman", 2]], "side": "rear"}, {"at_x": 0, "at_t": 95, "any": [[["shieldbearer", 2], ["firebrand", 1]], [["raider", 2], ["slinger", 1]]], "side": "front"}, {"at_x": 0, "at_t": 120, "spawn": [["goblin", 3], ["raider", 1]], "side": "front"}], "pay": 1.7, "renown": 30, "intro": "The trench is on fire and the sky is about to open. Hold the dry ground until it does.", "done": "The rain came. Everybody stood in it for a while without saying anything.", "lost": "The rain came late."},
    "siege": {
     "floor": 2,
     "name": "Hold the Way-Stone",

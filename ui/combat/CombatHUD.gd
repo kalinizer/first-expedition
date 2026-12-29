@@ -295,7 +295,7 @@ func _process(_delta: float) -> void:
 		return
 	var left: float = sim.bp.time_limit_sec - sim.time
 	_clock.text = "%d:%02d" % [int(left) / 60, int(left) % 60] if left > 0.0 else "0:00"
-	_clock.add_theme_color_override("font_color", UiKit.TEXT if left > 30.0 else UiKit.RED)
+	_clock.add_theme_color_override("font_color", UiKit.TEXT if left > 30.0 else UiKit.GREEN if sim.bp.mission_mode == "Survival" else UiKit.RED)
 	_title.text = objective(sim)
 	_title.offset_top = 72 if sim.ctl.portal_left > 0.0 and _boss.visible else 18      # below the boss bar, not under it
 	_flare.disabled = sim.ctl.flare_cd > 0.0 or sim.ctl.ce < InterferenceController.FLARE_COST or sim.ctl.evac_called
@@ -343,8 +343,12 @@ static func objective(s: CombatSimulator) -> String:
 	for b: Dictionary in s.structures:
 		if b["kind"] in ["gate", "crystal", "wagon"]:
 			return "%s, %s %d%%" % [where, s.bp.ward.get("name", b["kind"]), ceili(100.0 * float(b["hp"]) / float(b["max_hp"]))]
+	if Trace.waiting(s):
+		return "%s, quiet now" % where
 	if s.bp.mission_mode == "Boss":
 		return where
+	if s.bp.mission_mode == "Survival":
+		return "%s, hold out: %d in sight" % [where, foes]
 	return "%s, %s" % [where, "%d in sight" % foes if foes > 0 else "push on"]
 
 

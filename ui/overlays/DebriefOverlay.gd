@@ -3,7 +3,7 @@ class_name DebriefOverlay extends Sheet
 
 signal done
 
-const SHOW: Array[String] = ["death", "structure_down", "boss_kill", "last_kill", "fusion", "awaken", "refusal", "guard", "part", "mended", "scavenge", "shatter", "panic", "phase", "ambush_sprung", "ambush", "shop", "evac"]
+const SHOW: Array[String] = ["death", "structure_down", "boss_kill", "trace", "last_kill", "fusion", "awaken", "refusal", "guard", "part", "mended", "scavenge", "shatter", "panic", "phase", "ambush_sprung", "ambush", "shop", "evac"]
 const MAX_MARKS: int = 7
 
 var report: Dictionary
@@ -36,6 +36,11 @@ func _ready() -> void:
 	go.custom_minimum_size.y = 54
 	go.add_theme_font_size_override("font_size", 20)
 	var right: VBoxContainer = _haul()
+	if report.has("trace"):
+		right.add_child(UiKit.section(str(report["trace"]["name"])))
+		right.add_child(UiKit.para(str(report["trace"]["text"]), 15, UiKit.PAPER))
+		for i: int in 2:                   # what was found stands before what was earned
+			right.move_child(right.get_child(-1), 0)
 	_mattered(right)
 	var cols: HBoxContainer = UiKit.row([UiKit.grow(UiKit.scroll(people), 1.9), UiKit.hairline(true), UiKit.grow(UiKit.col([UiKit.scroll(right), go], 8))], 16)
 	cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -115,6 +120,8 @@ static func describe(e: Dictionary) -> Array:
 			return ["alert", {"crystal": "The way-stone breaks", "wagon": "The wagon is lost"}.get(e["what"], "A barricade falls"), UiKit.RED if e["what"] != "barricade" else UiKit.SOFT]
 		"scavenge":
 			return ["again", "%s picks up a %s" % [who, str(e.get("what", "weapon")).to_lower()], UiKit.GOLD]
+		"trace":
+			return ["eye", "%s finds %s" % [who, e["what"]], UiKit.PAPER]
 		"shop":
 			return ["drop", "%s dropped in" % str(e["what"]).trim_prefix("Skill book: "), UiKit.MARK]
 	return ["exit", "Evacuation called", UiKit.GREEN]
