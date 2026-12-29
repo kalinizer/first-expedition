@@ -254,6 +254,7 @@ Measured with `tests/Climb.gd`: whole accounts from Floor 1, played by a bot tha
 - **Economy** (`tests/Days.gd`, players who stay on Floor 2): 20, 50 and 100 days on 4, 3 and 2 accounts. Gold stays between 3,200 and 7,900, gems between 140 and 660, with no trend before day 65 and a slow rise after it, when little is left to build.
 - **Balance** (16 whole Standard accounts, same seeds): 94% of first tries won before and after the audit rules, 11.1 buried before, 11.6 after, median 5 and 7.5. All reach Floor 10. Too few accounts to call that harder.
 - What was done differently, and why: `docs/DEPARTURES.md`.
+- 62 cases, 2,983 passed, 0 failed.
 
 **Put off, with the reason**
 - *Floors 11 to 30, second and third squad, meetings with other Masters in the Tower:* each is a round of its own. Floors 11 to 20 first.
