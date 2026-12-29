@@ -5,7 +5,7 @@ var _said: Label
 
 
 func _ready() -> void:
-	setup("Workshop", "flask", 0.5)
+	setup("Workshop", "flask", 0.56)
 	_said = UiKit.para("", 15, UiKit.GOLD)
 	foot.add_child(_said)
 	_refresh()

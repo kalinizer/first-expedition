@@ -11,9 +11,9 @@ var _note: VBoxContainer
 
 
 func _ready() -> void:
-	setup("Composition Altar", "stone", 0.42)
+	setup("Composition Altar", "stone", 0.46)
 	_ring = Control.new()
-	_ring.custom_minimum_size.y = 178
+	_ring.custom_minimum_size.y = 170
 	_ring.draw.connect(_draw_ring)
 	_odds = UiKit.label("", 40, UiKit.TEXT, "mono")
 	_said = UiKit.para("", 15, UiKit.SOFT)

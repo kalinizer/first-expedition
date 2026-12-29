@@ -237,7 +237,8 @@ func _site(s: GameSession, site: Dictionary, digging: bool) -> Control:
 	var view: Control = RuinView.make(site["id"], float(site["progress"]), state == "open")
 	c.add_child(view)
 	c.add_child(UiKit.col([UiKit.fit(site["name"], 20, UiKit.GOLD if state == "open" else UiKit.TEXT, "title"), UiKit.label(TERRACES[int(site["terrace"])], 15, UiKit.FAINT)], -3))
-	c.add_child(UiKit.para(site["text"], 15))
+	if state == "buried":
+		c.add_child(UiKit.para(site["text"], 15))
 	var act: VBoxContainer = UiKit.col([], 6)
 	match state:
 		"buried":

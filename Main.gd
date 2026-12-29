@@ -189,8 +189,8 @@ func open_screen(which: String) -> void:
 		"people":
 			var who: RosterOverlay = RosterOverlay.new()
 			_push(who)
-			who.chosen.connect(func(id: String) -> void: _meet.call_deferred(id))
-			who.summon_requested.connect(func() -> void: open_screen.call_deferred("summon"))
+			who.chosen.connect(func(id: String) -> void: _after(who, _meet.bind(id)))
+			who.summon_requested.connect(func() -> void: _after(who, open_screen.bind("summon")))
 		"build":
 			_open_build()
 		"archive", "ranking", "home":
@@ -245,8 +245,13 @@ func _open_build(focus: String = "", tab: String = "buildings") -> void:
 		camera.side_shift = 0.0
 		_wide_shot())
 	_push(b)
-	b.forge_requested.connect(func() -> void: _open_forge.call_deferred())
-	b.room_requested.connect(func(id: String) -> void: open_room.call_deferred(id))
+	b.forge_requested.connect(func() -> void: _after(b, _open_forge))
+	b.room_requested.connect(func(id: String) -> void: _after(b, open_room.bind(id)))
+
+
+## Opens the next screen once this one has really gone: only one may be open.
+func _after(leaving: Control, next: Callable) -> void:
+	leaving.tree_exited.connect(func() -> void: next.call_deferred())
 
 
 ## The inside of one building. hero is someone already chosen for it, or "".

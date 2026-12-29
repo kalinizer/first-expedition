@@ -122,12 +122,12 @@ func _company() -> Control:
 	var f: float = get_tree().root.content_scale_factor
 	var room: Vector2 = get_viewport_rect().size
 	for i: int in [1, 2, 0]:                       # the first one stands in front
-		var k: float = maxf(1.0, floorf(room.y * [0.90, 0.74, 0.74][i] / 129.0 * f)) / f
+		var k: float = maxf(1.0, floorf(room.y * [0.90, 0.80, 0.80][i] / 129.0 * f) + [1.0, 0.0, 0.0][i]) / f
 		var p: Portrait = Portrait.make(who[i]["visual"], who[i]["star"], false, 4)
 		p.custom_minimum_size = Portrait.WHOLE.size * k
 		p.size = p.custom_minimum_size
 		p.clip_contents = false
-		p.position = Vector2(room.x * [0.77, 0.55, 0.94][i] - p.size.x / 2.0, room.y * [0.965, 0.90, 0.90][i] - p.size.y * HeroPlate.FEET).round()
+		p.position = Vector2(room.x * [0.76, 0.555, 0.94][i] - p.size.x / 2.0, room.y * 0.045 - p.size.y * 0.05 if i == 0 else room.y * 1.06 - p.size.y * HeroPlate.FEET).round()
 		if i == 2:
 			p.pivot_offset = p.size / 2.0
 			p.scale.x = -1.0

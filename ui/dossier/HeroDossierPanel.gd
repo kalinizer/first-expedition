@@ -284,7 +284,7 @@ func _care(s: GameSession, h: HeroData) -> Control:
 		face.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		face.offset_left = 7
 		b.add_child(face)
-		b.custom_minimum_size.x = 82
+		b.custom_minimum_size.x = 90
 		b.disabled = not p[2]
 		face.modulate.a = 1.0 if p[2] else 0.4
 		line.add_child(b)
