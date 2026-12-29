@@ -133,6 +133,9 @@ func _stand() -> void:
 		_face = Portrait.make(look, star, awake, maxi(1, roundi(box.y / 26.0)), true, dark,
 			Portrait.expression_of(hero) if hero != null and not dark else "neutral")
 		_face.cut_out = not plain
+		if plain and dark:                         # gone: pencil on paper, not a face in the dark
+			_face.on_paper = true
+			_face.dim = 0.0
 		if hero != null:
 			_face.worn = Portrait.worn_by(hero)
 		_face.broken = hero != null and hero.weapon_broken()
@@ -151,6 +154,9 @@ func _stand() -> void:
 
 
 func _draw() -> void:
+	if plain and dark:
+		draw_rect(Rect2(Vector2.ZERO, size), UiKit.PAPER)
+		return
 	var c: Color = Color("463b3d") if dark else UiKit.rank_color(star)
 	var high: Color = Color("2a2224") if dark else DEEP[clampi(star, 0, 7)]
 	var low: Color = UiKit.SLATE.lerp(high, 0.12)
