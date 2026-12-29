@@ -175,6 +175,7 @@ func _welcome(h: HeroData) -> void:
 	h.visual["face"] = FaceGenes.settle(h.visual, DeterministicStream.derive(root, "FACE", h.summon_index).next_u64(), others)
 	h.visual["mark"] = FaceGenes.mark_for(int(h.visual["face"]))
 	h.visual["look"] = Looks.choose(FaceGenes.of(h.visual)["slight"], DeterministicStream.derive(root, "LOOK", h.summon_index))
+	h.visual["cut"] = Looks.cut(h.visual["head"], DeterministicStream.derive(root, "CUT", h.summon_index))
 	heroes.append(h)
 	h.arrived_day = clock.day()
 	if citadel.level("plaza") >= 2:

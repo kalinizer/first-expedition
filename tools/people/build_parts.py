@@ -11,7 +11,7 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../..")
 BODY = 13380                                   # points of the body itself; what follows are helpers
 
 # The look of this game's people, baked into everybody: the eyes open wider, the nose finer, the jaw cleaner than a scan of a real head.
-STYLE = [("eyes/{lr}-eye-scale-incr", 1.15), ("eyes/{lr}-eye-height2-incr", .60), ("eyes/{lr}-eye-height1-incr", .25), ("eyes/{lr}-eye-height3-incr", .25), ("nose/nose-scale-horiz-decr", .35),
+STYLE = [("eyes/{lr}-eye-scale-incr", 1.15), ("eyes/{lr}-eye-height2-incr", .38), ("eyes/{lr}-eye-height1-incr", .25), ("eyes/{lr}-eye-height3-incr", .25), ("nose/nose-scale-horiz-decr", .35),
          ("nose/nose-volume-decr", .25), ("chin/chin-width-decr", .45), ("chin/chin-bones-decr", .35), ("head/head-fat-decr", .55), ("cheek/{lr}-cheek-volume-decr", .30), ("head/head-scale-horiz-decr", .25), ("mouth/mouth-scale-horiz-decr", .15), ("mouth/mouth-angles-up", .35), ("mouth/mouth-scale-depth-decr", .55), ("mouth/mouth-trans-backward", .45), ("chin/chin-prominent-incr", .30), ("head/head-scale-vert-incr", .10), ("neck/neck-scale-horiz-decr", .55), ("neck/neck-scale-depth-decr", .25)]
 
 RACES, SEXES = ["african", "asian", "caucasian"], ["female", "male"]

@@ -5,12 +5,13 @@
     "pleasant": {"share": 0.50, "grace": [0.5, 0.8], "hold": 0.74, "drift": 0.24, "oldest": 0.80},
     "plain":    {"share": 0.20, "grace": [0.1, 0.4], "hold": 0.45, "drift": 0.30, "oldest": 1.0}
   },
+  "cuts": {"crop": ["curtains", "curtains", "wolf", "wolf", "swept", "swept", "crop", "shag", "open"], "long": ["long", "half", "waves", "waves", "hime", "hime"], "bob": ["bob", "lob", "lob"]},
   "man": {
     "fine":    {"man": [0.56, 0.66], "strong": 0.15, "heavy": -0.25, "frame": ["oval", "heart"], "beard": ["none", "none", "none", "stubble"], "brow_kind": ["plain", "high"], "lash": ["fine", "heavy"],
       "genes": {"long": -0.35, "wide": -0.45, "fore": -0.1, "jaw": -0.95, "chin": -0.35, "chin_wide": -0.7, "chin_out": 0.1, "cheek": 0.20, "cheek_full": -0.1, "eyes": 1.05, "eyes_open": 0.25, "gap": 0.0, "tilt": 0.2, "brow": 0.0, "nose": -0.45, "nose_wide": -0.75, "nose_out": -0.35, "nose_hump": -0.2, "nose_tip": 0.25, "mouth": -0.45, "lips": 0.25, "mouth_high": 0.1, "neck": -0.1}},
     "classic": {"man": [0.68, 0.78], "strong": 0.35, "heavy": -0.1, "frame": ["oval", "oval", "diamond"], "beard": ["none", "none", "stubble", "short"], "brow_kind": ["plain", "thick"], "lash": ["fine"],
       "genes": {"long": -0.3, "wide": -0.3, "fore": -0.15, "jaw": -0.6, "chin": -0.2, "chin_wide": -0.35, "chin_out": 0.2, "cheek": 0.23, "cheek_full": -0.25, "eyes": 0.85, "eyes_open": 0.15, "gap": 0.0, "tilt": 0.15, "brow": -0.25, "nose": -0.3, "nose_wide": -0.5, "nose_out": -0.15, "nose_hump": 0.1, "nose_tip": 0.1, "mouth": -0.25, "lips": 0.1, "mouth_high": 0.0, "neck": 0.1}},
-    "sharp":   {"man": [0.64, 0.76], "strong": 0.30, "heavy": -0.4, "frame": ["diamond", "heart"], "beard": ["none", "none", "goatee", "stubble"], "brow_kind": ["high", "plain"], "lash": ["heavy", "fine"],
+    "sharp":   {"man": [0.64, 0.76], "strong": 0.30, "heavy": -0.4, "frame": ["diamond", "heart"], "beard": ["none", "none", "none", "goatee", "stubble", "stubble"], "brow_kind": ["high", "plain"], "lash": ["heavy", "fine"],
       "genes": {"long": -0.1, "wide": -0.55, "fore": -0.1, "jaw": -0.8, "chin": -0.05, "chin_wide": -0.7, "chin_out": 0.2, "cheek": 0.43, "cheek_full": -0.6, "eyes": 0.75, "eyes_open": -0.15, "gap": -0.1, "tilt": 0.65, "brow": -0.15, "brow_tilt": 0.4, "nose": -0.2, "nose_wide": -0.7, "nose_out": 0.0, "nose_hump": 0.15, "mouth": -0.2, "lips": 0.05, "neck": 0.0}},
     "gentle":  {"man": [0.62, 0.74], "strong": 0.25, "heavy": 0.15, "frame": ["round", "oval"], "beard": ["none", "none", "stubble", "short"], "brow_kind": ["plain", "thick"], "lash": ["heavy"],
       "genes": {"long": -0.5, "wide": -0.1, "fore": 0.0, "jaw": -0.6, "chin": -0.4, "chin_wide": -0.3, "chin_out": 0.0, "cheek": 0.09, "cheek_full": 0.35, "eyes": 1.1, "eyes_open": 0.3, "gap": 0.1, "tilt": -0.25, "brow": 0.1, "brow_tilt": -0.25, "nose": -0.45, "nose_wide": -0.25, "nose_out": -0.3, "nose_tip": 0.3, "mouth": -0.15, "lips": 0.4, "neck": 0.1}},

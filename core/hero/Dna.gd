@@ -23,13 +23,13 @@ const GENES: Array = [
 const PICKS: Dictionary = {
 	"frame": ["oval", "round", "square", "heart", "box", "diamond"], "crease": ["deep", "near"], "lash": ["fine", "heavy"], "brow_kind": ["thin", "high", "plain", "thick"],
 	"iris": ["brown", "dark", "amber", "olive", "blue", "grey", "black", "gold"],
-	"hair": ["crop", "shag", "open", "spiky", "long", "half", "pony", "bun", "bald", "bob", "braid", "hood", "curly", "topknot", "undercut", "receding", "bandana"],
+	"hair": ["crop", "shag", "open", "spiky", "long", "half", "pony", "bun", "bald", "bob", "braid", "hood", "curly", "topknot", "undercut", "receding", "bandana", "curtains", "wolf", "swept", "waves", "hime", "lob"],
 	"beard": ["none", "stubble", "tache", "goatee", "short", "full"], "side": ["left", "right"], "skin": ["1", "2", "3", "4", "5", "6"], "hair_color": ["black", "brown", "red", "blond", "white", "violet"],
 }
 ## Which head of the sprite sheet goes with a hairstyle, so the figure in the field is the same person.
 const BORN: float = 0.6                # how far from the middle nature goes; the rest is for whoever designs a face
 const SPRITE: Dictionary = {"crop": "crop", "shag": "crop", "open": "crop", "spiky": "spiky", "long": "long", "half": "long", "pony": "pony", "bun": "bun", "bald": "bald", "bob": "bob", "braid": "braid",
-	"hood": "hood", "curly": "curly", "topknot": "topknot", "undercut": "undercut", "receding": "beard", "bandana": "bandana"}
+	"hood": "hood", "curly": "curly", "topknot": "topknot", "undercut": "undercut", "receding": "beard", "bandana": "bandana", "curtains": "crop", "wolf": "crop", "swept": "crop", "waves": "long", "hime": "long", "lob": "bob"}
 
 static var _place: Dictionary = {}
 
@@ -155,6 +155,8 @@ static func born(visual: Dictionary) -> PackedByteArray:
 	put_pick(d, "brow_kind", "thin" if thick < -0.35 else "high" if thick < -0.05 and slight else "plain" if thick < 0.45 else "thick")
 	var head: String = str(visual.get("head", "head_crop")).trim_prefix("head_")
 	put_pick(d, "hair", rng.pick({"crop": ["crop", "crop", "shag", "shag", "open"], "long": ["long", "half"], "beard": ["receding"]}.get(head, [head if (PICKS["hair"] as Array).has(head) else "crop"])))
+	if (PICKS["hair"] as Array).has(visual.get("cut", "")):          # after the roll above, so everything rolled later stays the same
+		put_pick(d, "hair", visual["cut"])
 	d[place("hair_color")] = posmod(int(visual.get("hair", 0)), 6)
 	d[place("skin")] = skin
 	put_pick(d, "beard", {"": "none"}.get(g["beard"], g["beard"]))

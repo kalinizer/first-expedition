@@ -1,6 +1,6 @@
 """What ink does on a face: lids, brows, the line of the mouth. Each lies on the skin and moves with it. Also where the skin is redder."""
 import numpy as np
-from mesh import Part, ribbon, join
+from mesh import BROW, Part, ribbon, join
 
 
 def front(c, x, y):
@@ -38,7 +38,7 @@ def make(c):
     parts, out = [], np.array([0, .1, 1.0])
     up, low = lids(c)
     c["lids"] = (up, low)
-    u = smooth(up, 18); l = smooth(low, 14); far = np.array([.055, .035, -.05])
+    u = smooth(up, 18); l = smooth(low, 14); far = np.array([.040, .020, -.05])
     lash = np.concatenate([u, [u[-1] + far]]); s = np.linspace(0, 1, len(lash))
     h = c["head"]; half = (up[:, 1].mean() + low[:, 1].mean()) / 2; near = h[:, 2] > lash[:, 2].min() - .12
     over, below = near & (h[:, 1] > half + .015), near & (h[:, 1] < half - .015)          # each lid holds its own lashes, so an eye can shut
@@ -47,10 +47,11 @@ def make(c):
     for x, y, _ in u:                            # the rim: at each place along the lid, the point that comes down furthest
         k = ids[np.linalg.norm(h[ids, :2] - [x, y], axis=1) < .045]
         if len(k): rim[k[np.argmax(c["shut"][k])]] = True
-    for name, w in (("fine", .042), ("heavy", .060)):
+    for name, w in (("fine", .030), ("heavy", .042)):
         width = w * np.interp(s, [0, .15, .55, .85, 1], [.25, .7, 1.05, 1.15, .1])
         strip = ribbon(lash + [0, .006, .022], np.tile(out, (len(s), 1)), width)
-        parts.append(Part("lash", name, "ink", *both(*strip), line=0, only=over))
+        middle = np.repeat(lash, 2, 0)          # both edges of the strip hold on to the same place, or the lid tears it
+        parts.append(Part("lash", name, "ink", *both(*strip), line=0, only=over, held=np.concatenate([middle, middle * [-1, 1, 1]])))
         mirrored = both(*strip); half_ = len(strip[0]); other = mirrored[1][mirrored[1].min(1) >= half_] - half_
         parts.append(Part("shut", name, "ink", mirrored[0][half_:], other, mirrored[2][half_:], line=0, only=over))
         parts.append(Part("shut", name, "ink", *ribbon(lash + np.stack([0 * s, 0 * s, .030 + .045 * np.sin(np.pi * s)], 1), np.tile(out, (len(s), 1)), width * .7), line=0, only=rim, held=np.repeat(lash, 2, 0)))
@@ -65,7 +66,9 @@ def make(c):
         s = np.linspace(0, 1, 16); xs = x0 + (x1 - x0) * s
         ys = y + .165 + arch * np.sin(np.pi * np.clip(s, 0, 1) ** 1.35) + .012 * s
         k = front(c, xs, ys) + [0, 0, .016]
-        parts.append(Part("brow", name, "hair", *both(*ribbon(k, np.tile(out, (16, 1)), w * np.interp(s, [0, .12, .5, 1], [.55, 1, .9, .05]))), line=0))
+        strip = ribbon(k, np.tile(out, (16, 1)), w * 1.45 * np.interp(s, [0, .12, .5, 1], [.70, 1, .9, .12]))
+        strip = (strip[0], strip[1], np.stack([strip[2][:, 0], np.tile([1.0, 0.0], 16), np.full(32, BROW)], 1))          # here the second number is up across the brow: the shader draws the hairs
+        parts.append(Part("brow", name, "brow", *both(*strip), line=0))
     # the line between the lips: where the skin goes in between the two bulges
     xs, line = np.linspace(-.255, .255, 25), []
     for x in xs:
@@ -76,7 +79,7 @@ def make(c):
     c["mouth"] = line; s = np.linspace(-1, 1, 25)
     above = np.zeros(len(c["head"]), bool); ids = np.unique(c["skin"]); h = c["head"][ids]
     above[ids] = h[:, 1] > np.interp(np.abs(h[:, 0]), np.abs(xs[12:]), line[12:, 1]) - .004
-    parts.append(Part("mouth", "line", "ink", *ribbon(smooth(line, 25, 2) + [0, 0, .034], np.tile(out, (25, 1)), .020 * (.35 + .65 * (1 - s ** 2) ** .5 )), line=0, only=above))
+    parts.append(Part("mouth", "line", "ink", *ribbon(smooth(line, 25, 2) + [0, 0, .034], np.tile(out, (25, 1)), .021 * (.04 + .96 * (1 - s ** 2) ** .6)), line=0, only=above))
     return parts
 
 

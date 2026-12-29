@@ -3,6 +3,7 @@ class_name PersonParts extends RefCounted
 ## Built by tools/people/build_parts.py. Everything here is plain arithmetic, so it can run off the main thread.
 
 const FOLDER: String = "res://assets/people/"
+const DRAWN: Array[String] = ["lash", "shut", "lid", "crease", "brow", "mouth"]          # flat strips, two points wide
 const EYES: float = 7.36                   # where the eyes of the middle head are
 
 static var _one: PersonParts
@@ -181,8 +182,20 @@ func fitted(kind: String, name: String, points: PackedVector3Array) -> Array[Dic
 		for i: int in at.size():
 			var k: int = i * 3
 			at[i] += points[to[k]] * hold[k] + points[to[k + 1]] * hold[k + 1] + points[to[k + 2]] * hold[k + 2]
+		if kind in DRAWN:
+			at = _even(at, p["uv"])
 		out.append({"slot": p["slot"], "line": p["line"], "arrays": _arrays(at, p["tris"], p["uv"], p["across"])})
 	return out
+
+
+## Strips drawn along the face are held by points of it that move unevenly. This takes the steps out of them; their ends stay.
+static func _even(at: PackedVector3Array, uv: PackedVector2Array) -> PackedVector3Array:
+	for pass_: int in 3:
+		var from: PackedVector3Array = at.duplicate()
+		for i: int in range(2, at.size() - 2):
+			if uv[i].x > 0.001 and uv[i].x < 0.999:
+				at[i] = from[i] * 0.5 + (from[i - 2] + from[i + 2]) * 0.25
+	return at
 
 
 static func _arrays(at: PackedVector3Array, tris: PackedInt32Array, uv: PackedVector2Array, uv2: PackedVector2Array) -> Array:

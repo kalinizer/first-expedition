@@ -99,14 +99,17 @@ func _material(look: PersonLook, slot: String, line: float, pose: Vector4) -> Sh
 	var c: Array = look.colors.get(slot, look.colors["cloth"])
 	var m: ShaderMaterial = ShaderMaterial.new()
 	m.shader = _paint
-	var kind: int = {"skin": 1, "stubble": 1, "hair": 2, "fur": 2, "steel": 3, "ink": 4, "crease": 4}.get(slot, 0)
+	var kind: int = {"skin": 1, "stubble": 1, "hair": 2, "brow": 2, "fur": 2, "steel": 3, "ink": 4, "crease": 4}.get(slot, 0)
 	for k: Array in [["kind", 0 if slot == "stubble" else kind], ["lit", c[0]], ["dark", c[1]], ["glint", c[2]], ["line", look.ink], ["pose", pose], ["seed", look.seed]]:
 		m.set_shader_parameter(k[0], k[1])
+	if slot in ["ink", "crease", "brow"]:
+		m.set_shader_parameter("ahead", 0.05)
 	if slot == "skin":
 		var lips: Array = PersonParts.get_one().meta["mouth"]
 		m.set_shader_parameter("mouth", Vector3(lips[0], lips[1], lips[2]))
-		for k: Array in [["age", look.age], ["stubble", look.stubble], ["beard", look.colors["hair"][1]], ["mark", {"mark_scar": 1, "mark_freckles": 2, "mark_paint": 3, "mark_burn": 4, "mark_ink": 5}.get(look.mark, 0)],
-				["mark_color", look.colors["accent"][0]], ["mark_side", look.mark_side], ["scars", look.scars], ["pale", look.pale], ["tired", look.tired], ["flush", look.flush]]:
+		for k: Array in [["age", look.age], ["stubble", look.stubble], ["beard", (look.colors["hair"][1] as Color).lerp(look.colors["hair"][0], 0.45)], ["mark", {"mark_scar": 1, "mark_freckles": 2, "mark_paint": 3, "mark_burn": 4, "mark_ink": 5}.get(look.mark, 0)],
+				["mark_color", look.colors["accent"][0]], ["mark_side", look.mark_side], ["scars", look.scars], ["pale", look.pale], ["tired", look.tired], ["flush", look.flush], ["grown_beard", look.grown_beard],
+				["roots", (look.colors["hair"][1] as Color).lerp(look.colors["hair"][0], 0.35)], ["scalp", look.scalp], ["scalp_up", look.scalp_up]]:
 			m.set_shader_parameter(k[0], k[1])
 	if line > 0.0:
 		var o: ShaderMaterial = ShaderMaterial.new()

@@ -31,7 +31,7 @@ class Skull:
 
 
 LIFT = .035                                     # locks start above the cap, or it would swallow them
-HAIRLINE = ([0, 25, 45, 60, 70, 82, 94, 112, 140, 180], [28, 28, 23, 14, -4, -10, 4, -18, -36, -42])
+HAIRLINE = ([0, 22, 40, 52, 60, 68, 78, 88, 96, 112, 140, 180], [25, 25, 21, 12, 0, -15, -22, -12, 4, -18, -36, -42])          # down in front of the ear, or the temple is bare
 
 
 def line(az, high=0.0):
@@ -43,7 +43,7 @@ def cap(s, lift=.055, high=0.0, edge=None, shade=.22):
     az = np.arange(-180, 180, 5.0); rows = 12; p = []
     lo = line(az, high) + 1.8 * np.sin(az * .09) + 1.2 * np.sin(az * .23 + 2) if edge is None else edge(az)
     for k in range(rows):
-        f = k / (rows - 1); p.append(s.at(az, lo + (89.5 - lo) * f, lift * min(1, .45 + f * 5) * np.ones_like(az)))
+        f = k / (rows - 1); p.append(s.at(az, lo + (89.5 - lo) * f, lift * min(1, .08 + f * 6) * np.ones_like(az)))
     p = np.concatenate(p); return p, grid(rows, len(az), loop=True), np.stack([np.repeat(np.linspace(0, 1, rows), len(az)), np.full(len(p), shade), np.tile(-1.0 - np.arange(len(az)), rows)], 1)
 
 
@@ -53,10 +53,10 @@ def strand(s, a, b, lift=(.03, .07), fall=0.0, lean=(0, 0), wide=.16, thick=.05,
     d = (u * np.sin((1 - t) * w)[:, None] + v * np.sin(t * w)[:, None]) / np.sin(w) + np.cross(u, v) * (bend * .12 * np.sin(np.pi * t))[:, None]; d = unit(d)
     p = s.at(np.degrees(np.arctan2(d[:, 0], d[:, 2])), np.degrees(np.arcsin(np.clip(d[:, 1], -1, 1))), LIFT + lift[0] + (lift[1] - lift[0]) * t ** 1.5)
     if fall > 0:
-        v = unit(p[-1] - p[-2]); m = 11; step = fall / m; q = [p[-1]]
+        v = unit(p[-1] - p[-2]); m = 11 if fall < 1.2 else 18; step = fall / m; q = [p[-1]]
         for i in range(1, m + 1):
             f = i / m; v = unit(v * .55 + np.array([lean[0], -1.0, lean[1]]) * .45)
-            q.append(q[-1] + v * step + np.array([np.cos(np.radians(b[0])), 0, -np.sin(np.radians(b[0]))]) * wave * np.cos(f * 9 + turn) * step)
+            q.append(q[-1] + v * step + np.array([np.cos(np.radians(b[0])), 0, -np.sin(np.radians(b[0]))]) * wave * np.cos(f * 7 + turn) * step)
         p = np.concatenate([p, np.array(q[1:])])
         if bend:
             f = np.clip(np.linspace(0, 1, len(p)) - .5, 0, 1)[:, None]; p = p - unit((p[-1] - MIDDLE) * [1, 0, 1]) * bend * f ** 2
@@ -162,7 +162,6 @@ def make(c):
     for i in range(13):
         j = r.uniform(-1, 1, 3); f = i / 12; side.append(strand(s, (-52 + 20 * f, 38 + 34 * f), (62 + 40 * f + 5 * j[0], 38 + 10 * f + 5 * j[1]), (.07, .13), wide=.19, thick=.06, shade=.5 + .3 * j[2], bend=.3))
     add("undercut", [cap(s, .07, edge=lambda a: np.maximum(line(a), 36))] + side + rows(s, rng(8), [(62, 26, 22, -180, 180, .19, .05, .04, .05, 9, 1.0), (78, 36, 12, 90, 270, .19, .05, .06, .09, 0, .6)]))
-    add("undercut", [cap(s, .012)], slot="stubble", line=0)
     small = []; r = rng(9)
     for e, n in ((82, 5), (66, 11), (50, 16), (34, 20), (18, 15), (2, 13), (-14, 9)):
         for i in range(n):
@@ -175,7 +174,7 @@ def make(c):
     add("topknot", [ball(knot, (.23, .20, .23), 7, 12, .45)] + [lock(knot + np.array([np.sin(a) * .25 * np.cos(t - .4), .22 * np.sin(t - .4) + .02, np.cos(a) * .25 * np.cos(t - .4)]).T, np.tile([np.sin(a), .3, np.cos(a)], (8, 1)), .13, .04, .5 + .2 * np.sin(a * 3)) for a in np.linspace(0, 5.6, 8) for t in [np.linspace(0, 1.9, 8)]], rigid=True)
     add("topknot", [tube(s.at(180, 72, .06) + np.array([np.cos(np.linspace(0, 6.28, 14)) * .15, np.zeros(14), np.sin(np.linspace(0, 6.28, 14)) * .15]).T, .035, 6)], slot="accent", rigid=True)
     loose = lambda k, a=44, d=.62: [strand(s, (x * 20, 58), (x * a, 14), (.05, .10), fall=d, lean=(.05 * x, .05), wide=.085, thick=.035, shade=.6, wave=.3, turn=x) for x in k]
-    add("pony", [cap(s, .03)] + back(s, rng(11), (180, 34), 34, .06) + tail(rng(12), s.at(180, 36, .06), 1.75, .17) + loose((-1, 1), 46, .5) + fringe(s, rng(13), 20, 12, 5, .13, 34, .08))
+    add("pony", [cap(s, .03)] + back(s, rng(11), (180, 34), 34, .06) + tail(rng(12), s.at(180, 36, .06), 1.75, .17) + loose((-1, 1), 50, .62) + loose((-1, 1), 58, .35) + fringe(s, rng(13), 14, -8, 13, .15, 54, .12) + fringe(s, rng(66), 14, -2, 6, .11, 44, .15))
     add("pony", [tube(s.at(180, 34, .10) + np.array([np.cos(np.linspace(0, 6.28, 14)) * .13, np.sin(np.linspace(0, 6.28, 14)) * .13, np.zeros(14)]).T, .04, 6)], slot="accent", rigid=True)
     knot = s.at(180, 22, .17)
     add("bun", [cap(s, .035)] + back(s, rng(14), (180, 22), 34, .06) + loose((-1, 1), 50, .75) + [ball(knot, (.31, .29, .24), 7, 12, .45)] + [lock(knot + np.array([.31 * np.cos(t + a), .30 * np.sin(t + a), -.05 - .20 * np.sin(np.linspace(0, 3.14, 9))]).T, np.tile([0, 0, -1.], (9, 1)), .15, .05, .6) for a in np.linspace(0, 5.2, 6) for t in [np.linspace(0, 1.8, 9)]])
@@ -184,6 +183,22 @@ def make(c):
     add("half", [cap(s, .03)] + curtain(s, rng(18), 0, 2.0, 18, .20, .10, wave=.15, front=78) + back(s, rng(19), (180, 40), 14, .10) + loose((-1, 1), 44, .8))
     p = np.array([s.at(-120, -20, .08), [-.78, 6.55, -.12], [-.86, 6.20, .30], [-.76, 5.85, .78], [-.66, 5.45, 1.02], [-.62, 5.0, 1.16], [-.60, 4.6, 1.22]])
     add("braid", [cap(s, .035)] + [strand(s, (18 + 3 * np.sign(a - 18), np.interp(abs(a), [20, 70, 120, 180], [31, 52, 78, 88])), (a, max(line(a) + 2, -20)), (.05, .06), wide=.18, thick=.045, shade=.5 + .2 * np.sin(a)) for a in np.concatenate([np.arange(-172, -20, 11), np.arange(48, 185, 11)])] + plait(p, .20) + loose((-1, 1), 46, .55))
+    # Parted in the middle and thrown out to both sides, down to the cheekbones
+    def parted(seed, part, low, n, wide, l, reach=74, base=.05):
+        r = rng(seed); out = []
+        for k in (-1, 1):
+            for i in range(n):
+                f = (i + .5) / n; j = r.uniform(-1, 1, 4); az = part + k * (15 + (reach - 15) * f)
+                out.append(strand(s, (part + k * (3 + 8 * f), 58 + 16 * f), (az, low - 20 * np.sin(f * 1.7) + 6 * j[0]), (base, l + .03 * j[1]), wide=wide * (1 + .25 * j[2]), thick=.055, shade=.5 + .32 * j[3], bend=-1.0 * k * (1 + .3 * j[0])))
+        return out
+    nape = lambda seed, fall: [strand(s, (a, 6), (a + 4 * np.sin(a), -26), (.05, .12), fall=fall * (1 + .25 * np.sin(a * 1.9)), lean=(.35 * np.sin(np.radians(a)), .28), wide=.17, thick=.05, shade=.5 + .3 * np.sin(a * 2.7 + seed), bend=-.25) for a in np.linspace(104, 256, 15)]
+    over_ear = lambda seed, low: [strand(s, (k * a, 44), (k * (a + 8), low + 9 * np.sin(a * 1.3 + seed)), (.06, .15), wide=.17, thick=.05, shade=.5 + .3 * np.sin(a * 2.1 + seed), bend=-.4 * k) for k in (-1, 1) for a in np.linspace(66, 104, 6)]
+    add("curtains", [cap(s)] + tops(51) + over_ear(1, -14) + parted(52, 4, 12, 9, .19, .15) + parted(53, 4, 20, 5, .14, .19, 60))
+    add("wolf", [cap(s)] + tops(54) + over_ear(2, -22) + nape(3, .34) + swept(55, 18, 5, 12, .20, .15) + swept(56, 18, 14, 7, .14, .20))
+    add("swept", [cap(s)] + tops(57) + over_ear(4, -6) + [strand(s, (a, line(a) + 1 + 3 * (k == 1) * abs(np.sin(a))), (a * .8 + 34 + 6 * np.sin(a * 1.3), 70 - 16 * k), (.01, .27 - .07 * k + .04 * np.sin(a * 1.7)), wide=.18, thick=.07, shade=.5 + .32 * np.sin(a * 2.3 + k), bend=.8) for k in (0, 1) for a in np.linspace(-58 + 4 * k, 58, 13)] + swept(58, -34, 6, 4, .11, .14))
+    add("waves", [cap(s)] + curtain(s, rng(59), 24, 1.75, 22, .23, .16, bend=.35, wave=.75, front=44) + parted(60, 24, 16, 6, .20, .17, 74, .12) + loose((-1, 1), 50, 1.0))
+    add("hime", [cap(s)] + curtain(s, rng(61), 0, 2.05, 24, .19, .03, front=58) + fringe(s, rng(62), 0, -10, 17, .15, 56, .13) + fringe(s, rng(63), 0, -6, 9, .12, 46, .16) + [strand(s, (k * 40, 40), (k * (56 + 5 * i), 4), (.08, .13), fall=.62, wide=.15, thick=.05, shade=.5 + .12 * i) for k in (-1, 1) for i in range(3)])
+    add("lob", [cap(s)] + curtain(s, rng(64), -14, 1.05, 22, .22, .06, bend=.30, wave=.25, front=46) + parted(65, -14, 17, 6, .19, .17, 72, .12) + loose((-1, 1), 48, .55))
     add("receding", [cap(s, .035, 22)] + rows(s, rng(20), [(74, 40, 9, 70, 290, .18, .04, .04, .07, 6, .7), (52, 12, 14, 62, 298, .16, .04, .035, .06, 6, .8), (28, -14, 13, 76, 284, .15, .04, .025, .05, 4, .8), (4, -34, 10, 108, 252, .14, .035, .02, .04, 2, .7)]))
     add("under", rows(s, rng(21), [(22, -16, 13, 74, 286, .15, .04, .02, .06, 4, .9), (0, -36, 10, 106, 254, .15, .04, .02, .06, 2, .9)]) + fringe(s, rng(22), 12, 6, 8, .14, 46, .05, 27))             # what shows below a cloth or a hood
 
@@ -215,9 +230,8 @@ def jaw(c, add, rng):
         P, T, _, n, v = clip(q, t, v, n, v); return P + n * lift, T, np.stack([np.clip(v / soft, 0, 1), np.full(len(P), .42), np.full(len(P), GROWN)], 1)
     lip = lambda x: np.interp(x, np.abs(m[12:, 0]), m[12:, 1])
     under_lip = lambda x, y, z: np.where(x < .30, lip(x) - .115 - y + .10 * np.clip((x - .16) / .1, 0, 1), 1.0)
-    over_lip = lambda x, y, z: np.minimum(np.minimum(y - lip(x) - .070 + .10 * (x > .24), lip(x) + .185 - y - .25 * x), .36 - x)
     cheeks = lambda x, y, z: np.minimum(6.60 + 1.05 * np.clip((x - .30) / .45, 0, 1) ** 1.3 - y, .84 - x)
     throat = lambda x, y, z: y - 6.16 - .22 * np.clip(x / .7, 0, 1)
-    add("goatee", [grown(lambda x, y, z: np.minimum(np.minimum(under_lip(x, y, z), .22 - x), throat(x, y, z)), .022), grown(over_lip, .020, .05)], kind="beard", line=0); add("goatee", patch(chin(5) * .26, (-46, -49), .20, .12), kind="beard", line=.5)
-    add("short", [grown(lambda x, y, z: np.minimum(np.minimum(under_lip(x, y, z), cheeks(x, y, z)), throat(x, y, z)), .024), grown(over_lip, .020, .05)], kind="beard", line=0)
+    add("goatee", [grown(lambda x, y, z: np.minimum(np.minimum(under_lip(x, y, z), .17 - x), np.minimum(y - 6.27, z - 1.0)), .022)], kind="beard", line=0); add("goatee", patch(chin(5) * .20, (-45, -48), .15, .10), kind="beard", line=.5)
+    add("short", [grown(lambda x, y, z: np.minimum(np.minimum(under_lip(x, y, z), cheeks(x, y, z)), throat(x, y, z)), .024)], kind="beard", line=0)
     add("full", [grown(lambda x, y, z: np.minimum(np.minimum(under_lip(x, y, z), cheeks(x, y, z)), throat(x, y, z)), .03)], kind="beard", line=0); add("full", patch(side, (-24, -31, -38), .24, .09, .03) + patch(chin(9), (-46, -49, -52, -55), .42, .15, .06) + tache, kind="beard", line=.5)
