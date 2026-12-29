@@ -5,6 +5,7 @@ const STEP: float = CombatSimulator.DT
 ## Heights in the world. Figures are drawn taller than they are, because the camera looks down on them (fit_to_pitch).
 const HEAD_TOP: float = 3.40             # a hero's hair, and a goblin's cap below
 const HEAD_TOP_FOE: float = 2.60
+const ELITE: Color = Color("d9b46a")     # the line round somebody the others make room for
 const CHEST: float = 2.0
 const CHEST_FOE: float = 1.45
 const CHEST_BOSS: float = 2.3
@@ -402,7 +403,7 @@ func _react(e: Dictionary) -> void:
 			_stop(0.08)
 			_startle()
 			Sound.play("slam")
-		"roar", "phase":
+		"roar", "phase", "horn":
 			for i: int in 3:
 				fx.play(Fx.RING, to3(u.pos, 0.10), Vector2.ONE * (6.0 + i * 4.0), Color("f43f5e") if e["t"] == "roar" else Color("ff7a35"), 0.55, 0.0, "flat", 0.0, Vector3.ZERO, 0.0, i * 0.13)
 			_speed_lines(to3(u.pos, 2.4), Color("ffd9d0"), 0.4, 0.55)
@@ -660,7 +661,7 @@ func metre(at: Vector3) -> float:
 
 ## Above the hair, in interface units.
 func head(u: CombatUnit) -> Vector2:
-	return camera.unproject_position(shown_position(u.uid) + Vector3(0, HEAD_TOP if u.team == 0 else HEAD_TOP_FOE, 0))
+	return camera.unproject_position(shown_position(u.uid) + Vector3(0, HEAD_TOP if u.team == 0 else float(MonsterFactory.row(u.kind).get("tall", HEAD_TOP_FOE)), 0))
 
 
 ## The part of the screen a face takes. Nothing is written there.
@@ -963,14 +964,21 @@ func _draw_unit(u: CombatUnit, blend: float, delta: float) -> void:
 	if u.team == 0:
 		people.add(ModularSpriteAssembler.hero_layers(u.hero.visual, u.hero.star_rank, u.hero.engraving_awake, u.hero.weapon_broken()),
 			Palettes.hero_row(u.hero.visual), p, act, t, look, white, fade, glow, 1.0, opts)
-	elif u.boss:
+	elif u.boss and not MonsterFactory.row(u.kind).has("layers"):
 		var layers: Array[String] = ModularSpriteAssembler.chief_layers(u.guard > 0.0)
 		bosses.add(layers, Palettes.row_for("chieftain"), p, u.state, t, u.facing, white, fade, 0.3 if u.enraged else 0.0, 1.0,
 			{"tint": Color.WHITE.lerp(Color(0.52, 0.52, 0.74), _boss_thin)} if _boss_thin > 0.0 else {})
 	else:
-		var parts: Array[String] = []
-		parts = ModularSpriteAssembler.monster_layers(MonsterFactory.row(u.kind)["layers"])
-		people.add(parts, Palettes.row_for(u.kind), p, act, t, look, white, fade, 0.0)
+		var row: Dictionary = MonsterFactory.row(u.kind)
+		var who: int = u.uid + sim.bp.floor_number * 3
+		var parts: Array[String] = ModularSpriteAssembler.monster_layers(ModularSpriteAssembler.looks_of(u.kind, who))
+		if u.guard_max > 0.0 and u.guard <= 0.0:
+			parts = parts.filter(func(l: String) -> bool: return not l.begins_with("off_"))
+		if u.elite != "":
+			opts["outline"] = ELITE
+		if u.boss and _boss_thin > 0.0:
+			opts["tint"] = Color.WHITE.lerp(Color(0.52, 0.52, 0.74), _boss_thin)
+		people.add(parts, Palettes.foe_row(u.kind, who), p, act, t, look, white, fade, 0.3 if u.enraged else 0.0, float(row.get("size", 1.0)) * (1.12 if u.elite != "" else 1.0), opts)
 
 
 ## Where in its animation somebody is. The rules know only how long a wind-up lasts, so a swing is stretched or squeezed

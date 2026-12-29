@@ -25,8 +25,8 @@ static func plans(s: GameSession, floor_num: int) -> Dictionary:
 		"aggro weakest": {"formation": "loose", "groups": [], "aggro": all.call(ids, "weakest")},
 		"aggro boss": {"formation": "loose", "groups": [], "aggro": all.call(ids, "boss")},
 		"aggro guard": {"formation": "loose", "groups": [], "aggro": all.call(melee, "guard")},
-		"ambush of two": {"formation": "loose", "groups": [{"heroes": trap, "path": [spots[floor_num]], "ambush": true}], "aggro": {}},
-		"ambush of all": {"formation": "loose", "groups": [{"heroes": ids, "path": [spots[floor_num]], "ambush": true}], "aggro": {}},
+		"ambush of two": {"formation": "loose", "groups": [{"heroes": trap, "path": [spots.get(floor_num, Vector2(12, 3))], "ambush": true}], "aggro": {}},
+		"ambush of all": {"formation": "loose", "groups": [{"heroes": ids, "path": [spots.get(floor_num, Vector2(12, 3))], "ambush": true}], "aggro": {}},
 		"hold back": {"formation": "loose", "groups": [{"heroes": ids, "path": [Vector2(2.5, 6.5)], "ambush": true}], "aggro": {}},
 	}
 
@@ -36,8 +36,10 @@ func run(a: PackedStringArray) -> void:
 	var level: int = int(a[1]) if a.size() > 1 else 1
 	var from: int = int(a[2]) if a.size() > 2 else 1
 	var floors: String = a[3] if a.size() > 3 else "23"
-	for f: int in [1, 2, 3]:
-		if not floors.contains(str(f)):
+	# "23" is Floors 2 and 3, "8,9,10" the higher ones
+	var asked: PackedStringArray = floors.split(",") if floors.contains(",") or int(floors) == 10 else PackedStringArray(Array(floors.split("")))
+	for f: int in range(1, TowerGenerator.top_floor() + 1):
+		if not asked.has(str(f)):
 			continue
 		print("Floor %d, level %d, %d fights each" % [f, level, n])
 		for name: String in plans(TestCase.account(1), f):
@@ -53,8 +55,7 @@ func run(a: PackedStringArray) -> void:
 				s.citadel.levels["tactics"] = 1
 				s.floors_cleared = f - 1
 				for h: HeroData in s.heroes:
-					while h.level < level and not h.at_level_cap():
-						h.gain_xp(h.xp_to_next())
+					TestCase.raise_to(h, level)
 				s.start_expedition(f, TestCase.ids(s), s.heroes[0].hero_id, plans(s, f)[name])
 				var bot: TestBot = TestBot.new(s)
 				bot.evacuates = false

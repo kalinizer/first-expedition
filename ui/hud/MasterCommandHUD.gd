@@ -369,6 +369,8 @@ func _advice() -> String:
 	for id: String in ["tactics", "arena", "altar", "workshop", "quarters", "gifts"]:
 		if not s.citadel.built(id) and s.citadel.gold >= s.build_cost(id):
 			return "We have the gold for the %s. It is in Build, if you want it." % CitadelState.rows()[id]["name"]
+	if s.floors_cleared < TowerGenerator.top_floor():
+		return "Floor %d is open. They have been up there longer than we have been down here." % (s.floors_cleared + 1)
 	return str(s.home["fairy_lines"]["idle"])
 
 

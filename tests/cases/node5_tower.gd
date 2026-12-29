@@ -14,7 +14,7 @@ func run() -> void:
 	var kinds: Dictionary = Tables.table("floors_1_20")["monsters"]
 	var gaps: Dictionary = {}
 	for root: int in 400:
-		for f: int in range(1, 4):
+		for f: int in range(1, TowerGenerator.top_floor() + 1):
 			var b: FloorBlueprint = TowerGenerator.blueprint(root * 104729, f, MoebiusSummoner.DIFFICULTIES[root % 3])
 			var way: Array[Vector2] = b.route(b.spawn_point(), b.objective_point())
 			paths = paths and not way.is_empty() and way[-1] == b.objective_point()
@@ -31,7 +31,7 @@ func run() -> void:
 			for k: String in ["gold", "gems", "stones", "scrap", "rations", "xp"]:
 				paid = paid and b.reward.has(k) and float(b.reward[k]) >= 0.0
 			paid = paid and float(b.reward["gold"]) > 0.0
-	check(paths, "1,200 floors: always a way from the door to the objective")
+	check(paths, "4,000 floors: always a way from the door to the objective")
 	check(straight, "the way goes through the middle of every gap, and every gap is wide enough")
 	check(gaps.size() > 10, "and the gap is not in the same place for every account")
 	check(foes, "every wave has monsters, and only ones that exist")
@@ -43,7 +43,7 @@ func run() -> void:
 	check(TowerGenerator.blueprint(3, 3, "Standard").boss_affix.is_empty() and not TowerGenerator.blueprint(3, 3, "Hardcore").boss_affix.is_empty(), "the boss gains one twist on Hardcore")
 	near(MonsterFactory.create("goblin", 1, Vector2.ZERO, 1, "Hardcore", boss).max_hp / MonsterFactory.create("goblin", 1, Vector2.ZERO, 1, "Standard", boss).max_hp, 1.25, "Hardcore monsters are 1.25 times as strong")
 	var above: bool = true
-	for f: int in [0, -1, 4, 5, 20, 100]:
+	for f: int in [0, -1, 11, 20, 100]:
 		above = above and TowerGenerator.blueprint(3, f, "Standard") == null
-	check(above, "there is no Floor 0, 4, 5, 20 or 100")
+	check(above, "there is no Floor 0, 11, 20 or 100")
 	finished = true

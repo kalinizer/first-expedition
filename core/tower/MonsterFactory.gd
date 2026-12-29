@@ -7,9 +7,13 @@ static func row(kind: String) -> Dictionary:
 	return Tables.table("floors_1_20")["monsters"][kind]
 
 
-static func create(kind: String, uid: int, pos: Vector2, floor_num: int, difficulty: String, bp: FloorBlueprint) -> CombatUnit:
+static func elites() -> Dictionary:
+	return Tables.table("floors_1_20")["elites"]
+
+
+static func create(kind: String, uid: int, pos: Vector2, floor_num: int, difficulty: String, bp: FloorBlueprint, elite: String = "") -> CombatUnit:
 	var m: Dictionary = row(kind)
-	var scale: float = float(DIFFICULTY_SCALE[difficulty]) * (1.0 + 0.04 * (floor_num - 1))
+	var scale: float = float(DIFFICULTY_SCALE[difficulty]) * (1.0 + 0.04 * (floor_num - 1)) * bp.might
 	var u: CombatUnit = CombatUnit.new()
 	u.uid = uid
 	u.team = 1
@@ -28,10 +32,19 @@ static func create(kind: String, uid: int, pos: Vector2, floor_num: int, difficu
 	u.swing = m["anim"]
 	u.radius = float(m.get("radius", 0.42))
 	u.boss = bool(m.get("boss", false))
+	u.guard_max = float(m.get("guard_hp", 0.0)) * scale
+	u.guard = u.guard_max
+	if elite != "":
+		var e: Dictionary = elites()[elite]
+		u.elite = elite
+		u.label = "%s %s" % [e["name"], str(m["name"]).trim_prefix("Goblin ").trim_prefix("Hobgoblin ")]
+		u.max_hp *= float(e.get("hp", 1.0))
+		u.power *= float(e.get("power", 1.0))
+		u.armor += float(e.get("armor", 0.0))
+		u.interval *= float(e.get("interval", 1.0))
+		u.speed *= float(e.get("speed", 1.0))
 	if u.boss:
 		u.label = bp.boss_title
-		u.guard_max = float(m["guard_hp"]) * scale
-		u.guard = u.guard_max
 		u.max_hp *= float(bp.boss_affix.get("hp", 1.0))
 		u.interval *= float(bp.boss_affix.get("interval", 1.0))
 	u.hp = u.max_hp

@@ -30,6 +30,8 @@ static func blueprint(root: int, floor_num: int, difficulty: String, patrol: boo
 	b.time_limit_sec = float(f["time_limit"])
 	b.size = Vector2(float(f["size"][0]), float(f["size"][1]))
 	b.reward = f["reward"]
+	b.level = int(f.get("level", 6))
+	b.might = float(f.get("might", 1.0))
 	for w: Dictionary in f["walls"]:
 		var slide: float = rng.range_f(-1.8, 1.8)
 		b.walls.append({"x": float(w["x"]) + rng.range_f(-0.8, 0.8), "gap_from": float(w["gap"][0]) + slide, "gap_to": float(w["gap"][1]) + slide})
@@ -43,9 +45,15 @@ static func blueprint(root: int, floor_num: int, difficulty: String, patrol: boo
 	for w: Dictionary in f["waves"]:
 		var wave: Dictionary = {"at_x": float(w["at_x"]), "after_clear": bool(w.get("after_clear", false)), "side": str(w["side"]),
 			"ambush": bool(w.get("ambush", false)), "units": []}
-		for pair: Array in w["spawn"]:
+		# "any" holds several bands, of which each account always meets the same one. A third entry marks the first of a
+		# kind as an elite, whose trait is drawn as well.
+		var band: Array = rng.pick(w["any"]) if w.has("any") else w["spawn"]
+		for pair: Array in band:
 			for n: int in int(pair[1]):
-				wave["units"].append({"kind": pair[0], "at": _place(b, wave["side"], pair[0], rng, wave["at_x"])})
+				var one: Dictionary = {"kind": pair[0], "at": _place(b, wave["side"], pair[0], rng, wave["at_x"])}
+				if n == 0 and pair.size() > 2:
+					one["elite"] = rng.pick((t["elites"] as Dictionary).keys())
+				wave["units"].append(one)
 		b.enemy_squad_definitions.append(wave)
 	b.ward = f.get("ward", {})
 	if f.has("barricades"):
@@ -59,7 +67,7 @@ static func blueprint(root: int, floor_num: int, difficulty: String, patrol: boo
 	b.patrol = patrol
 	if b.mission_mode == "Boss":
 		var titles: Dictionary = t["boss_titles"]
-		b.boss_title = "%s %s" % [rng.pick(titles["last"]), rng.pick(titles["first"])]
+		b.boss_title = "%s %s" % [rng.pick(titles["last"]), rng.pick(f.get("titles", titles["first"]))]
 		b.boss_weak_point = rng.pick((t["boss_weak_points"] as Dictionary).keys())
 		if difficulty != "Standard":
 			b.boss_affix = rng.pick(t["hardcore_affixes"])
@@ -67,9 +75,10 @@ static func blueprint(root: int, floor_num: int, difficulty: String, patrol: boo
 
 
 static func _place(b: FloorBlueprint, side: String, kind: String, rng: DeterministicStream, from_x: float = 0.0) -> Vector2:
-	if kind == "chieftain":
+	var row: Dictionary = MonsterFactory.row(kind)
+	if bool(row.get("boss", false)):
 		return Vector2(b.size.x - 6.0, b.size.y / 2.0)
-	var back: float = 2.5 if kind in ["slinger", "shaman"] else 0.0
+	var back: float = 2.5 if row["style"] != "melee" else 0.0
 	var z: float = rng.range_f(2.0, b.size.y - 2.0)
 	match side:
 		"far":       # behind the last wall
@@ -78,6 +87,8 @@ static func _place(b: FloorBlueprint, side: String, kind: String, rng: Determini
 			return Vector2(1.0 + rng.range_f(0.0, 1.5), z)
 		"ahead":     # out of the rocks, in front of wherever the squad has got to
 			return Vector2(minf(from_x + 7.0 + back + rng.range_f(0.0, 1.5), b.size.x - 1.0), z)
+		"cliffs":    # down both sides of a gorge at once
+			return Vector2(clampf(from_x + rng.range_f(-2.0, 5.0), 1.0, b.size.x - 1.0), 0.9 if rng.chance(0.5) else b.size.y - 0.9)
 		"behind":
 			return Vector2(maxf(from_x - 9.0 - rng.range_f(0.0, 1.5), 1.0), z)
 	return Vector2(b.size.x - 5.5 + minf(back, 2.0) + rng.range_f(0.0, 2.0), z)

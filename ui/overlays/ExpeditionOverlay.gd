@@ -103,7 +103,7 @@ func _about_floor(s: GameSession) -> Control:
 	name_of.add_theme_font_override("font", UiKit.font("title"))
 	name_of.add_theme_constant_override("line_spacing", -6)
 	c.add_child(UiKit.col([UiKit.fit(bp.biome_type, 15, UiKit.MARK, "strong"), name_of,
-		UiKit.fit("%s, %s minutes" % [bp.mission_mode, str(snappedf(bp.time_limit_sec / 60.0, 0.5)).trim_suffix(".0")], 15, UiKit.SOFT)], -1))
+		UiKit.fit("%s, %s minutes%s" % [bp.mission_mode, str(snappedf(bp.time_limit_sec / 60.0, 0.5)).trim_suffix(".0"), ", level %d" % bp.level if _floor > 3 and _mission == "" else ""], 15, UiKit.SOFT)], -1))
 	if s.mission_open(_floor) != "":
 		c.add_child(_errands(s.mission_open(_floor)))
 	if _mission != "":
@@ -408,11 +408,12 @@ func _floor_picker() -> Control:
 			b.disabled = f > s.highest_open_floor()
 			pick.add_child(b)
 		return pick
-	for step: Array in [["1", 1 - _floor], ["Down", -1], ["", 0], ["Up", 1], [str(s.highest_open_floor()), s.highest_open_floor() - _floor]]:
+	for step: Array in [["Down", -1], ["", 0], ["Up", 1]]:
 		if step[1] == 0 and step[0] == "":
 			var l: Label = UiKit.label("Floor %d" % _floor, 17, UiKit.GOLD, "title")
 			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			pick.add_child(UiKit.grow(l, 1.4))
+			l.custom_minimum_size.x = 104
+			pick.add_child(l)
 			continue
 		var goal: int = _floor + int(step[1])
 		var b: Button = UiKit.button(step[0], "", _choose_floor.bind(goal))

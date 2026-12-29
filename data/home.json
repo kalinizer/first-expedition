@@ -259,6 +259,7 @@
  ],
  "fight_warnings": {
   "slam": "Big swing coming. Move them, Master.",
+  "horn": "He is calling for more of them. Arrows would shut that horn up.",
   "low": "{name} will not take another one.",
   "weapon": "{name}'s weapon is nearly through.",
   "ambush": "Behind them! Something came up the road behind them.",

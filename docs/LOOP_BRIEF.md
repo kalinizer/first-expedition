@@ -7,7 +7,7 @@ comprehensively and loop etc".
 Each pass takes the first round below that is not marked done, finishes it, logs it, and stops there.
 
 ## What holds in every round
-- Floors 1 to 3 only. More to do on them, never a fourth.
+- Ten floors. Floors 1 to 3 stay as they are.
 - Attachment and loss come first. A mechanic that does not make somebody matter more, or their death cost more, needs a good reason.
 - Original work only. Nothing traced or copied from a game, comic or picture. No AI images. No sexual content.
 - The face tool is for us. Players never reach it.
@@ -123,3 +123,10 @@ at full strength Floor 3 at level 9 fell from 34% to 24% won over 120 fights, no
 
 **The owner lifted the rule against new floors: "lets aim for 10 floors".** Floors 1 to 3 stay as they are, 4 to 10 are to be built.
 
+
+**Floors 4 to 10 and nine new kinds of enemy.** Toll Gate (shields), Night Camp (Warlord with a horn), Gorge (wargs, both cliffs), Long Trench (mud, toads that hold people),
+Second Palisade (standards), Warlord's Gate (a siege), Hall of Stolen Crowns (Overlord, three marks at once). New kinds: spearman, shieldbearer, cutpurse, standard-bearer, firebrand, warg, warg
+rider, mire toad, hobgoblin sergeant. Six elite traits. Heads, clothes and four colourings vary from one to the next, by uid, picture only. Drawn in `tools/art/sets/beasts.py`.
+**The drawing cache is not in git and the old copies are out of date: rebuild it from `assets/sprites.png` before baking a single part**, or hair and armour silently go back to old drawings.
+`might` on a floor row is the one number for its difficulty. 32 fights each, plan bot, untrained skills, floor:level won/dead: 4:10 75%/2.8, 5:12 56%/3.4, 6:13 91%/2.5, 7:14 75%/2.9, 8:16 81%/2.8,
+9:17 94%/1.2, 10:20 47%/3.8. Floor 2 at level 1 is unchanged (75%). Not measured: a whole account climbing from 1 to 10, Hardcore, Unmeasurable.

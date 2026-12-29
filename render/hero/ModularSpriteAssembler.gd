@@ -7,7 +7,7 @@ class_name ModularSpriteAssembler extends Node3D
 
 const PIXELS_PER_METER: float = 56.0
 const CAPACITY: int = 640
-const PALETTE_ROWS: int = 64
+const PALETTE_ROWS: int = 160
 const FPS: Dictionary = {"idle": 5.0, "walk": 11.0, "attack": 12.0, "weapon_swing": 12.0, "block": 9.0, "hit": 9.0, "death": 10.0,
 	"shoot": 12.0, "cast": 12.0, "chop": 12.0, "ready": 6.0}
 const LOOPS: Array[String] = ["idle", "walk", "ready"]
@@ -137,7 +137,7 @@ static func frame_of(sheet_info: Dictionary, state: String, t: float) -> int:
 static func act(state: String, layers: Array[String]) -> String:
 	if BY_WEAPON.has(state):
 		for l: String in layers:
-			var plain: String = l.trim_suffix("_slim").trim_suffix("_gob")
+			var plain: String = l.trim_suffix("_slim").trim_suffix("_gob").trim_suffix("_hob")
 			if (BY_WEAPON[state] as Dictionary).has(plain):
 				return BY_WEAPON[state][plain]
 	return state
@@ -234,6 +234,14 @@ static func hero_layers(visual: Dictionary, star: int, awake: bool, broken: bool
 			if known.has(out[i] + "_slim"):
 				out[i] += "_slim"
 	return out
+
+
+## What this one of its kind looks like. "alt" in the floor table holds other heads and clothes for the same trade, and
+## which is seen depends only on who it is, so nobody changes clothes in the middle of a fight.
+static func looks_of(kind: String, who: int) -> Array:
+	var row: Dictionary = MonsterFactory.row(kind)
+	var all: Array = [row["layers"]] + row.get("alt", [])
+	return all[posmod(who * 7 + who / 3, all.size())]
 
 
 ## The same weapon in a goblin's claw.

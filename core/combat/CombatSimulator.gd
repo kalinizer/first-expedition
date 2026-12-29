@@ -89,6 +89,9 @@ const PIN_TIME: float = 2.5
 const FIRE_WIDE: float = 2.4
 const ROUTED: String = "Runs"
 const HUNTS: String = "Hunts the hurt"
+const STALK_PULL: float = 7.0            # metres nearer somebody at the back seems to a cutpurse
+const RALLY_REACH: float = 6.0           # how far a standard carries
+const STUCK: String = "Stuck fast"
 const PACK_REACH: float = 5.5            # goblins count who is still standing this near them
 const PACK_FRONT: float = 2.2            # and would rather not stand where a shield is
 const ROUT_TIME: float = 3.0
@@ -695,7 +698,7 @@ func _spawn_due_waves() -> void:
 			if lead < float(w["at_x"]):
 				return
 		for s: Dictionary in w["units"]:
-			var m: CombatUnit = _spawn(s["kind"], s["at"])
+			var m: CombatUnit = _spawn(s["kind"], s["at"], s.get("elite", ""))
 			m.lurker = w["ambush"]
 			m.band = next_wave
 		if w["ambush"]:
@@ -713,8 +716,8 @@ func _spawn_due_waves() -> void:
 		rush = RUSH_TIME
 
 
-func _spawn(kind: String, at: Vector2) -> CombatUnit:
-	var m: CombatUnit = MonsterFactory.create(kind, next_uid, at, bp.floor_number, difficulty, bp)
+func _spawn(kind: String, at: Vector2, elite: String = "") -> CombatUnit:
+	var m: CombatUnit = MonsterFactory.create(kind, next_uid, at, bp.floor_number, difficulty, bp, elite)
 	next_uid += 1
 	units.append(m)
 	if m.boss:
@@ -783,7 +786,7 @@ func _tick_timers(u: CombatUnit, dt: float) -> void:
 	u.ambush = maxf(0.0, u.ambush - dt)
 	u.state_time += dt
 	if u.tag_left <= 0.0:
-		u.tag = ""
+		u.tag = str(MonsterFactory.elites()[u.elite]["name"]) if u.elite != "" else ""
 	for k: String in u.special_cd:
 		u.special_cd[k] = maxf(0.0, float(u.special_cd[k]) - dt)
 	if u.team == 0:
@@ -1551,6 +1554,8 @@ func _think_monster(u: CombatUnit, dt: float) -> void:
 			s += h.armor * 0.5
 		if way == "cull":
 			s -= (1.0 - h.ratio()) * CULL_PULL
+		if way == "stalk" and h.style != "melee":
+			s -= STALK_PULL
 		s -= WarBand.pull(self, u, h, way)
 		if s < top:
 			top = s
@@ -1566,6 +1571,8 @@ func _think_monster(u: CombatUnit, dt: float) -> void:
 	if way == "hide" and WarBand.shelter(self, u, foes, dt) or way == "skirmish" and WarBand.find_shot(self, u, best, dt):
 		return
 	if (way == "skirmish" or way == "hide") and u.cooldown > u.interval * 0.3 and _keep_away(u, foes, way, dt):
+		return
+	if _rush(u, best, foes):
 		return
 	if gap <= u.reach and (u.style != "melee" or bp.room_of(u.pos.x) == bp.room_of(best.pos.x)):
 		_face(u, best.pos)
@@ -1603,9 +1610,38 @@ func _heavy(u: CombatUnit, at: CombatUnit, foes: Array[CombatUnit]) -> bool:
 	if row.is_empty() or float(u.special_cd.get("heavy", 0.0)) > 0.0:
 		return false
 	u.special_cd["heavy"] = float(row["cooldown"])
-	_telegraph({"uid": u.uid, "shape": "circle", "at": at.pos, "radius": row["radius"], "left": row["windup"], "total": row["windup"], "power": row["power"]}, foes)
+	_telegraph({"uid": u.uid, "shape": "circle", "at": at.pos, "radius": row["radius"], "left": row["windup"], "total": row["windup"], "power": row["power"], "thrown": u.style != "melee"}, foes)
 	u.set_state("weapon_swing", true)
 	return true
+
+
+## A leap or a ride straight at somebody a few steps away. Seen coming like any other heavy blow, and a shield stops it.
+func _rush(u: CombatUnit, at: CombatUnit, foes: Array[CombatUnit]) -> bool:
+	var row: Dictionary = MonsterFactory.row(u.kind).get("rush", {})
+	if row.is_empty() or u.cooldown > 0.0 or float(u.special_cd.get("rush", 0.0)) > 0.0:
+		return false
+	var far: float = u.pos.distance_to(at.pos)
+	if far < float(row["from"]) or far > float(row["to"]) or bp.room_of(u.pos.x) != bp.room_of(at.pos.x):
+		return false
+	_face(u, at.pos)
+	var ends: Vector2 = u.pos + u.facing * (far + 0.8)
+	if bp.room_of(ends.x) != bp.room_of(u.pos.x):
+		return false
+	u.special_cd["rush"] = float(row["cooldown"])
+	_telegraph({"uid": u.uid, "shape": "line", "at": u.pos, "dir": u.facing, "length": far + 0.8, "width": row["width"], "left": row["windup"], "total": row["windup"],
+		"power": row["power"]}, foes)
+	u.set_state("block", true)
+	return true
+
+
+## How much more somebody's blows count because a standard is up near them.
+func rallied(u: CombatUnit) -> float:
+	for m: CombatUnit in units:
+		if m.team == u.team and m != u and m.active():
+			var more: float = float(MonsterFactory.row(m.kind).get("rally", 0.0)) if m.team == 1 else 0.0
+			if more > 0.0 and m.pos.distance_to(u.pos) < RALLY_REACH:
+				return more
+	return 0.0
 
 
 func _gathering(m: CombatUnit) -> bool:
@@ -1877,6 +1913,25 @@ func _boss_special(u: CombatUnit, foes: Array[CombatUnit]) -> bool:
 				h.special_cd["dread"] = float(m["roar"]["fear"]) / 3.4 * part_factor("roar") * float(bp.boss_affix.get("fear", 1.0))
 				h.special_cd["nerve"] = 0.0
 		return true
+	if m.has("call") and part_factor("call") > 0.0 and float(u.special_cd.get("call", 0.0)) <= 0.0 and living(1).size() < int(m["call"]["most"]):
+		u.special_cd["call"] = float(m["call"]["cooldown"])
+		u.cooldown = 1.2
+		u.set_state("block", true)
+		events.append({"t": "horn", "uid": u.uid})
+		_warn("horn")
+		for i: int in (m["call"]["spawn"] as Array).size():
+			_spawn(m["call"]["spawn"][i], Vector2(bp.size.x - 1.2, bp.size.y * (0.3 + 0.4 * i)))
+		return true
+	if m.has("rain") and (u.enraged or not bool(m["rain"].get("raging", false))) and float(u.special_cd.get("rain", 0.0)) <= 0.0:
+		var w: Dictionary = m["rain"]
+		u.special_cd["rain"] = float(w["cooldown"])
+		var marked: Array[CombatUnit] = foes.duplicate()
+		for i: int in mini(int(w["count"]), foes.size()):
+			var h: CombatUnit = marked.pop_at(rng.range_i(0, marked.size() - 1))
+			_telegraph({"uid": u.uid, "shape": "circle", "at": h.pos, "radius": w["radius"], "left": float(w["windup"]) + 0.35 * i, "total": float(w["windup"]) + 0.35 * i,
+				"power": float(w["power"]) * part_factor("rain")}, foes)
+		u.set_state("block", true)
+		return true
 	if d < 3.2 and float(u.special_cd.get("slam", 0.0)) <= 0.0:
 		var s: Dictionary = m["slam"]
 		u.special_cd["slam"] = float(s["cooldown"]) * (0.75 if u.enraged else 1.0)
@@ -1943,7 +1998,7 @@ func _tick_telegraphs(dt: float) -> void:
 			if float(s["hp"]) > 0.0 and _inside(t, s["pos"]):
 				_hit_structure(s["id"], u.power * float(t["power"]) * 6.0)
 		var under: Array[CombatUnit] = living(0).filter(func(h: CombatUnit) -> bool: return _inside(t, h.pos))
-		if not u.boss:
+		if not u.boss and not bool(t.get("thrown", false)):
 			for h: CombatUnit in under:
 				if _meets(h, u):
 					_strain(h, PARRY_WIND)
@@ -2038,6 +2093,10 @@ func _tick_shots(dt: float) -> void:
 		_strike(from, t, 1.0)
 		if from.kind == "shaman" and t.active():
 			t.hero.add_stress(float(MonsterFactory.row("shaman")["fear"]))
+		if from.team == 1 and t.active() and MonsterFactory.row(from.kind).has("pins"):
+			t.special_cd["pinned"] = float(MonsterFactory.row(from.kind)["pins"])
+			t.tag = STUCK
+			t.tag_left = t.special_cd["pinned"]
 		if int(s["pierce"]) > 0:
 			for m: CombatUnit in living(1):
 				if m != t and m.pos.distance_to(t.pos) < 3.0:
@@ -2054,7 +2113,13 @@ func _strike(u: CombatUnit, t: CombatUnit, factor: float) -> void:
 		_refresh(u)
 	var dmg: float = u.power * factor * rng.range_f(0.85, 1.15)
 	if u.team == 1:
+		var row: Dictionary = MonsterFactory.row(u.kind)
+		dmg *= 1.0 + rallied(u)
+		if row.has("backstab") and t.facing.dot((u.pos - t.pos).normalized()) < 0.0:
+			dmg *= float(row["backstab"])
 		_hurt(t, dmg, u, u.boss)
+		if u.elite != "" and t.active():
+			t.hero.add_stress(float(MonsterFactory.elites()[u.elite].get("stress", 0.0)))
 		return
 	var h: HeroData = u.hero
 	if u.ratio() < 0.5:
@@ -2079,7 +2144,7 @@ func _strike(u: CombatUnit, t: CombatUnit, factor: float) -> void:
 	if t.guard > 0.0 and front and u.style != "magic":
 		t.guard -= dmg * 0.8
 		for p: Dictionary in boss_parts:
-			if p["hit"] == "guard":
+			if t.boss and p["hit"] == "guard":
 				p["hp"] = maxf(0.0, t.guard)
 		dmg *= 0.25
 		events.append({"t": "guard", "uid": t.uid})
@@ -2089,9 +2154,10 @@ func _strike(u: CombatUnit, t: CombatUnit, factor: float) -> void:
 			t.stagger = 2.6
 			t.windup = -1.0
 			events.append({"t": "guard_break", "uid": t.uid})
-			timeline.append({"at": time, "kind": "guard", "hero": h.hero_id, "name": u.label})
+			if t.boss:
+				timeline.append({"at": time, "kind": "guard", "hero": h.hero_id, "name": u.label})
 			for p: Dictionary in boss_parts:
-				if p["hit"] == "guard":
+				if t.boss and p["hit"] == "guard":
 					_break_part(t, p, u)
 	elif t.boss and hand_kind(u) == bp.boss_weak_point:
 		dmg *= 1.35
@@ -2117,11 +2183,17 @@ func _kill_monster(t: CombatUnit, by: CombatUnit) -> void:
 	events.append({"t": "die", "uid": t.uid})
 	_lose_heart(t)
 	WarBand.thinned(self, t)
+	if MonsterFactory.row(t.kind).has("rally"):      # the rag goes down, and for a moment nobody knows what they were doing
+		for m: CombatUnit in living(1):
+			if not m.boss and m.pos.distance_to(t.pos) < RALLY_REACH:
+				m.stagger = maxf(m.stagger, 1.2)
+				m.windup = -1.0
 	var prey: CombatUnit = unit(t.target)
 	if prey != null and prey.team == 0 and prey != by and prey.active() and prey.saved_by == "" and prey.ratio() < PERIL \
 			and t.pos.distance_to(prey.pos) - prey.radius <= t.reach + 0.7:
 		prey.saved_by = by.hero.hero_id
-	for l: String in MonsterFactory.row(t.kind).get("layers", ["main_cleaver"]):
+	for layer: String in MonsterFactory.row(t.kind).get("layers", ["main_cleaver"]):
+		var l: String = layer.trim_suffix("_hob")
 		if l.begins_with("main_") and (Tables.table("floors_1_20")["scavenged"] as Dictionary).has(l):
 			ground_weapons.append({"kind": Tables.table("floors_1_20")["scavenged"][l]["kind"], "look": l, "pos": t.pos})
 			if ground_weapons.size() > 8:

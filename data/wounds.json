@@ -10,7 +10,7 @@
   "cots": 3,
   "marks_after": 3,
   "from_weapon": {"main_club": "blow", "main_hammer": "blow", "main_cleaver": "cut", "main_axe": "cut", "main_sword": "cut", "main_knife": "cut", "main_spear": "cut", "main_bow": "arrow", "main_staff": "fire"},
-  "from_monster": {"chieftain": "blow", "wolf": "bite"},
+  "from_monster": {"chieftain": "blow", "wolf": "bite", "warg": "bite", "warg_rider": "bite", "toad": "blow", "firebrand": "fire", "hobgoblin": "cut", "warlord": "cut", "overlord": "blow"},
   "marks": {
     "old_scar":     {"name": "Old scar",        "effects": {"max_hp": -0.04, "composure": 3},  "text": "4% less health, and a little harder to frighten"},
     "weak_grip":    {"name": "Weak grip",       "effects": {"power": -0.07},                  "text": "7% less power, for good"},

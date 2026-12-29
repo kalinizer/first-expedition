@@ -73,6 +73,8 @@ static func advice(s: GameSession, floor_num: int, squad: Array[String]) -> Arra
 			bows = bows or (w["units"] as Array).any(func(u: Dictionary) -> bool: return MonsterFactory.row(u["kind"])["style"] != "melee")
 		if bows and shooters == 0:
 			out.append("They have archers and we do not. Somebody will have to walk through it.")
-		if bp.mission_mode == "Boss" and people.all(func(h: HeroData) -> bool: return h.level < 6):
-			out.append("That door has the Chieftain behind it. I would drill them first.")
+		if bp.mission_mode == "Boss" and people.all(func(h: HeroData) -> bool: return h.level < bp.level):
+			out.append("That door has %s behind it. I would drill them first." % ("the Chieftain" if floor_num == 3 else bp.boss_title))
+		elif bp.mission_mode != "Boss" and floor_num > 3 and people.all(func(h: HeroData) -> bool: return h.level < bp.level):
+			out.append("Nobody going is level %d yet. The ones who come back from there usually are." % bp.level)
 	return out.slice(0, {"Standard": 4, "Hardcore": 1}.get(s.difficulty, 0))

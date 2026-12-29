@@ -3,7 +3,14 @@
   "tablets": {
     "1": {"name": "Tablet of the Mud Road", "text": "Scratched into the back of a milestone: THIS ROAD WAS PAVED FOR SOMEONE. Under it, in the same hand and much later: they have not come yet, we are keeping it open."},
     "2": {"name": "Tablet of the Palisade", "text": "The stakes were cut from trees that grow on no world in the atlas. The tablet lists a hundred gates, and next to the last it says only: weigh them here."},
-    "3": {"name": "Tablet of the Pit", "text": "The Chieftain's name is on a wage list. So are ninety-nine others. The employer's seal is a loop with one twist in it."}
+    "3": {"name": "Tablet of the Pit", "text": "The Chieftain's name is on a wage list. So are ninety-nine others. The employer's seal is a loop with one twist in it."},
+    "4": {"name": "Tablet of the Toll Gate", "text": "A table of tolls: for a cart, for a cow, for a child. The last line has no price beside it, only the words: these go up for free."},
+    "5": {"name": "Tablet of the Night Camp", "text": "An order of the day, in a soldier's hand. Hold the road until the lights stop falling. Dated long before anyone was summoned."},
+    "6": {"name": "Tablet of the Gorge", "text": "The cut in the rock was measured with great care and then dug one pace too narrow for ten people abreast. A note in the margin: five is enough. Five has always been enough."},
+    "7": {"name": "Tablet of the Trench", "text": "Names scratched into a plank, goblin names and others, one under the other until the plank ends. Nobody had sorted them by side."},
+    "8": {"name": "Tablet of the Second Palisade", "text": "Whoever built the first wall was keeping something out. Whoever built the second had seen what came through the first, and was keeping it company."},
+    "9": {"name": "Tablet of the Warlord's Gate", "text": "The hinges are on the inside of the inside. It was never a gate for going up. Somebody built it to stop what comes down."},
+    "10": {"name": "Tablet of Stolen Crowns", "text": "Ninety-nine wages paid, one still owing. The Overlord did not steal the crowns. They were sent to him, one for each world that ended, with a receipt."}
   },
   "ascents": {
     "3": {"name": "On the Third Star", "text": "Internal, not for Masters: at the third star the subject stops being a guest of the Tower and becomes a part of it. Memory returns as a side effect. No action needed."},

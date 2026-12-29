@@ -43,9 +43,11 @@
   that was met stays met. What is built is never locked.
 - On each upper ward, pairs of buildings can trade ground (`plots`): by the stairs is 15% cheaper, the far side eases stress. Only ground that
   was chosen has an effect, so older accounts are unchanged.
-- Siege Defense and Escort (XI.2) are played on Floors 1 and 2 after those are cleared, as a choice beside the plain patrol, not on floors of their own: Floor 4 and up are out of scope. The way-stone gives 30% health back between waves, which the document does not say. Without it four waves killed two people of five even at level 9.
+- Siege Defense and Escort (XI.2) are played on Floors 1 and 2 after those are cleared, as a choice beside the plain patrol, not on floors of their own. Floor 9 is a siege of its own. The way-stone gives 30% health back between waves, which the document does not say. Without it four waves killed two people of five even at level 9.
 - When the stone or the wagon is lost the way home opens by itself and costs no Command Energy. The document does not say what losing means.
 - A carpenter needs Carpentry 40 to mend in a fight, one works at a time, and neither a fallen barricade nor the stone can be mended.
 - Infiltration (XI.2) is not built. It needs guards who can fail to see somebody, which the fight does not have yet.
 - The document asks for high ground. The floors stay as they are by the owner's word, so ground that matters is the palisade opening (nobody can be flanked) and the mud.
 - Enemies can leave the field alive: half a band dead, or their chieftain down, and the rest may run (`WarBand.gd`). They count as beaten.
+
+- Floors 4 to 10 have one idea each and mostly use rules that were there. Enemies of a trade differ in clothes and colour only; what changes a fight is the trade and the elite trait, which is written over their head.

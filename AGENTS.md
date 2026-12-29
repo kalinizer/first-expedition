@@ -23,7 +23,7 @@
 8. Never claim mobile performance from headless tests.
 
 ## 3. Scope: past the 0.1 gate
-- The owner asked for the rest of the design document, and now for Floors 4 to 10. Floors 1 to 3 stay as they are. Sprites and UI first, mechanics beside them.
+- The owner asked for the rest of the design document, and for Floors 4 to 10, which are built. Floors 1 to 3 stay as they are. Sprites and UI first, mechanics beside them.
 - `docs/STAGE1_CONTRACT.md` lists the gaps and the names every part uses. `docs/DEPARTURES.md` lists where we differ from the document.
 
 ## 4. How the code is laid out

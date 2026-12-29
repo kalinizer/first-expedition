@@ -44,8 +44,10 @@ monster('head_goblin', monsters.head, snap=True)
 import importlib, pkgutil, sets, sys                                                       # noqa: E402
 for m in sorted(x.name for x in pkgutil.iter_modules(sets.__path__)):
     importlib.import_module('sets.' + m).register(sys.modules[__name__])
-for k in held.WEAPONS:
+for k in [w for w in held.WEAPONS if w not in ('banner', 'pot')]:
     weapon(k)
+for k in ('banner', 'pot'):                                    # nobody in the squad carries these
+    PARTS['main_%s_gob' % k] = (lambda p, s, k=k: monsters.held_by_goblin(p, s, k), GOB, dict(snap=True, weapon=True))
 for k in held.SHIELDS:
     for suffix, b in (('', MAN), ('_slim', WOMAN)):
         PARTS['off_%s%s' % (k, suffix)] = (lambda p, s, k=k: held.shield(p, s, k), b, dict(snap=True, off=True))

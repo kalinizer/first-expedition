@@ -56,3 +56,14 @@ static func raid(seed_value: int, floor_num: int = 1) -> GameSession:
 
 static func bytes(s: GameSession) -> PackedByteArray:
 	return var_to_bytes(s.to_dict())
+
+
+## Trains somebody to a level the way the game does, with a promotion whenever they can go no further.
+static func raise_to(h: HeroData, level: int) -> void:
+	while h.level < level:
+		if h.at_level_cap():
+			if level <= 10:
+				return
+			PromotionEngine.ascend(h)
+			h.stress = 0.0
+		h.gain_xp(h.xp_to_next())

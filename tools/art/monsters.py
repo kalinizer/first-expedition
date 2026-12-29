@@ -278,6 +278,6 @@ WEAPONS['cleaver'] = cleaver
 
 
 def held_by_goblin(p, s, kind):
-    if kind in ('staff', 'spear', 'crook', 'fork') and round(s.wa / 9) * 9 in (207, 153):
+    if kind in ('staff', 'spear', 'crook', 'fork', 'banner') and round(s.wa / 9) * 9 in (207, 153):
         s.wa = 6 if not s.back else -6                     # at rest a long shaft stands on the ground beside him
     stance(s); x, y = s.near_hand; p.push(x, y, s.wa); WEAPONS[kind](p); p.pop(); claw(p, s.near_hand, s.wa, grip=True, s=1.12)
