@@ -6,9 +6,9 @@ signal picked(hero_id: String)
 signal graves_asked()
 signal all_asked()
 
-const WIDE: float = 88.0
-const ROW: float = 70.0
-const FACE: float = 46.0
+const WIDE: float = 74.0
+const ROW: float = 57.0
+const FACE: float = 36.0
 
 var _head: Label
 var _list: VBoxContainer
@@ -17,17 +17,15 @@ var _shown: Array = []               # what the rows were last made of
 
 func _ready() -> void:
 	add_theme_stylebox_override("panel", StyleBoxEmpty.new())
-	_head = UiKit.label("", 15, UiKit.MARK, "mono")
+	_head = UiKit.label("", 13, UiKit.MARK, "mono")
 	_list = UiKit.col([], 0)
 	var all: Button = UiKit.button("", "", func() -> void: all_asked.emit())
 	for state: String in ["normal", "hover", "pressed"]:
-		var f: StyleBoxTexture = StyleBoxTexture.new()
-		f.texture = preload("res://assets/ink/blot.png")
-		f.region_rect = Rect2(40, 60, 176, 130)
-		f.modulate_color = Color(UiKit.SLATE if state == "normal" else UiKit.RAISED, 0.85)
-		f.set_expand_margin_all(4.0)
-		all.add_theme_stylebox_override(state, f)
-	var words: HBoxContainer = UiKit.row([UiKit.label("The living", 15, UiKit.TEXT, "title"), _head], 4)
+		all.add_theme_stylebox_override(state, StyleBoxEmpty.new())
+	_head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var title: Label = UiKit.label("The living", 13, UiKit.TEXT, "title")
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var words: VBoxContainer = UiKit.col([title, _head], -3)
 	words.alignment = BoxContainer.ALIGNMENT_CENTER
 	words.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	all.add_child(words)
@@ -71,6 +69,7 @@ func refresh(s: GameSession) -> void:
 		graves.add_theme_font_size_override("font_size", 13)
 		for state: String in ["normal", "hover", "pressed"]:          # as wide as the column, and no wider
 			graves.add_theme_stylebox_override(state, UiKit.box(Color(UiKit.SLATE, 0.85), UiKit.LINE, 0, 2.0, 0))
+		graves.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_list.add_child(graves)
 
 
@@ -90,19 +89,21 @@ func _row(h: HeroData) -> Button:
 	blot.self_modulate = Color(UiKit.SLATE, 0.94)
 	blot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	blot.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	blot.offset_top = -8
-	blot.offset_bottom = 12
+	blot.offset_left = 6
+	blot.offset_right = -6
+	blot.offset_top = -7
+	blot.offset_bottom = -4
 	b.add_child(blot)
 	var face: Portrait = Portrait.of(h, 1, true)
 	face.cut_out = true
 	face.custom_minimum_size = Vector2(FACE + 8.0, FACE)
 	face.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	var words: VBoxContainer = UiKit.col([face], 2)
+	var words: VBoxContainer = UiKit.col([face], 1)
 	if not WoundTag.hurt(h):
 		var left: float = 1.0 - h.fatigue / 100.0
 		words.add_child(_bar(left, UiKit.RED if left < 0.25 else UiKit.TEXT, 3.0))
 	words.add_child(_bar(dread(h) / 100.0, UiKit.VIOLET, 2.0))
-	var name_of: Label = UiKit.fit(h.given_name() if not WoundTag.hurt(h) else "%s, %s" % [h.given_name(), WoundTag.left(h)], 13, UiKit.TEXT if not WoundTag.hurt(h) else UiKit.RED, "strong")
+	var name_of: Label = UiKit.fit(h.given_name() if not WoundTag.hurt(h) else WoundTag.left(h), 13, UiKit.TEXT if not WoundTag.hurt(h) else UiKit.RED, "strong")
 	name_of.add_theme_color_override("font_outline_color", Color(UiKit.SLATE, 0.9))          # bright ground can lie behind it
 	name_of.add_theme_constant_override("outline_size", 5)
 	name_of.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -115,7 +116,7 @@ func _row(h: HeroData) -> Button:
 
 static func _bar(share: float, c: Color, tall: float) -> Control:
 	var bar: Control = Control.new()
-	bar.custom_minimum_size = Vector2(50, tall)
+	bar.custom_minimum_size = Vector2(38, tall)
 	bar.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bar.draw.connect(func() -> void:

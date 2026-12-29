@@ -51,7 +51,7 @@
 - Enemies can leave the field alive: half a band dead, or their chieftain down, and the rest may run (`WarBand.gd`). They count as beaten.
 
 - Floors 4 to 10 have one idea each and mostly use rules that were there. Enemies of a trade differ in clothes and colour only; what changes a fight is the trade and the elite trait, which is written over their head.
-- **The base has no menu bar** (owner's choice of 29 December). Each menu is pinned to its place (`PlacePins.gd`); what concerns everybody (Orders, the Tower, dawn) is one tray at the foot of the screen.
+- **The base has no menu bar** (owner's choice of 29 December). Each menu is pinned to its place (`PlacePins.gd`); what concerns everybody (Orders, the Tower, dawn) is one tray at the foot of the screen: three equal cells, and only the Tower's sign is red. A place shows its sign, its name for four seconds after one arrives, and words only when somebody is needed there.
 - **There is no top bar across the base** (owner's choice of 29 December). The stores hang from the top in a torn shape of ink round the average sanity of the living, and the living stand down the right side as faces.
 - **The title screen has colours of its own**: night, ivory and gilt instead of black, bone and red (owner's brief of 29 December). It stands outside the client. The dark pages it opens are the client's.
 - **Synthesis is confirmed by holding the button**, not by a second press. People, Build and Archive are columns, and a person's page opens beside the list.

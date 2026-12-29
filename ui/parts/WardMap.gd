@@ -6,6 +6,7 @@ signal picked(ward: int)               # 0 to 2, or -1 for the whole island
 
 const SCALE: float = 1.36              # interface units to a metre: the smallest ring is still a full touch target
 const PAD: float = 4.0
+const DRAWN: float = 0.58                # of each ring. The rest of it only takes the touch
 
 var ward: int = 0                      # where the camera is, -1 over the whole island
 var people: Array[int] = [0, 0, 0]
@@ -68,9 +69,9 @@ func _draw() -> void:
 		var r: Vector3 = ring(i)
 		var c: Vector2 = Vector2(r.x, r.y)
 		var here: bool = i == ward
-		draw_circle(c, r.z - 1.0, Color(UiKit.SLATE, 0.90 if here else 0.72))
-		draw_arc(c, r.z - 1.5, 0, TAU, 48, UiKit.MARK if here else UiKit.SOFT, 2.0 if here else 1.0, true)
+		draw_circle(c, r.z * DRAWN, Color(UiKit.SLATE, 0.85 if here else 0.60))
+		draw_arc(c, r.z * DRAWN, 0, TAU, 40, UiKit.MARK if here else Color(UiKit.SOFT, 0.7), 1.5 if here else 1.0, true)
 		var words: String = str(people[i])
 		var f: Font = UiKit.font("mono")
-		var wide: float = f.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
-		draw_string(f, c + Vector2(-wide / 2.0, 6.0), words, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, UiKit.TEXT if people[i] > 0 else UiKit.FAINT)
+		var wide: float = f.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+		draw_string(f, c + Vector2(-wide / 2.0, 4.5), words, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UiKit.TEXT if people[i] > 0 else UiKit.FAINT)

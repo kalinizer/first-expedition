@@ -1,12 +1,14 @@
 class_name PlacePins extends Control
-## The menus of the base, each pinned to the place it belongs to: a name on a smear of ink, and a line to the building. They follow the
+## The menus of the base, each pinned to the place it belongs to: a sign on a blot of ink. Its name is there when one arrives and
+## fades once there was time to read it; only what needs somebody keeps its words. They follow the
 ## camera. Where a card stands is worked out again only once the camera has come to rest, so nothing jumps about on the way.
 
 signal asked(id: String)
 
 const NAMES: Dictionary = {"workshop": "Workshop", "quarters": "Quarters", "infirmary": "Cots", "dig": "Ruins"}
 const FAR: float = 62.0                    # from further off than this the wards are the thing to touch
-const GAP: float = 6.0
+const GAP: float = 3.0
+const READ: float = 4.0                    # seconds the names stay
 
 var room: Rect2                            # what the rest of the base screen leaves free
 var taken: Array[Rect2] = []               # and what lies inside that
@@ -15,7 +17,9 @@ var _made: String = ""
 var _seen: Transform3D
 var _seen_shift: float = 0.0
 var _still: int = 0
+var _came_from: Vector3 = Vector3.INF
 var _solved: bool = false
+var _names: float = READ
 
 
 func _ready() -> void:
@@ -43,7 +47,8 @@ func refresh(s: GameSession) -> void:
 	for id: String in old:
 		(old[id]["button"] as Button).queue_free()
 	for r: Array in rows:
-		_pins[r[0]] = {"button": _card(r[0], r[1], r[2], r[3]), "tint": r[3], "off": Vector2.ZERO, "at": Vector2.ZERO, "to": Vector2.ZERO, "seen": false, "placed": false}
+		var card: Button = _card(r[0], r[1], r[2], r[3])
+		_pins[r[0]] = {"button": card, "words": card.get_child(-1), "urgent": r[3] == UiKit.RED, "tint": r[3], "off": Vector2.ZERO, "at": Vector2.ZERO, "to": Vector2.ZERO, "seen": false, "placed": false}
 		if old.has(r[0]):                      # only its words changed: it stays where it was until the spots are given out again
 			for key: String in ["off", "at", "to", "seen", "placed"]:
 				_pins[r[0]][key] = old[r[0]][key]
@@ -86,26 +91,38 @@ static func about(s: GameSession, id: String) -> Array:
 
 func _card(id: String, sign: String, under: String, tint: Color) -> Button:
 	var b: Button = UiKit.button("", "", func() -> void: asked.emit(id))
-	for state: Array in [["normal", 0.90, UiKit.SLATE], ["hover", 0.96, UiKit.RAISED], ["pressed", 1.0, UiKit.LINE]]:
-		var f: StyleBoxTexture = StyleBoxTexture.new()
-		f.texture = preload("res://assets/ink/smear.png")
-		f.modulate_color = Color(state[2], state[1])
-		b.add_theme_stylebox_override(state[0], f)
+	for state: String in ["normal", "hover", "pressed"]:
+		b.add_theme_stylebox_override(state, StyleBoxEmpty.new())
+	var empty: bool = sign == "build"
+	var wide: float = 32.0 if empty else 40.0
+	var blot: TextureRect = TextureRect.new()
+	blot.texture = preload("res://assets/ink/blot.png")
+	blot.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	blot.self_modulate = Color(UiKit.SLATE, 0.70 if empty else 0.92)
+	blot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var g: TextureRect = UiKit.glyph(sign, 14.0 if empty else 19.0, UiKit.FAINT if empty else UiKit.TEXT if tint == UiKit.LINE else tint)
 	var title: String = NAMES.get(id, CitadelState.rows().get(id, {}).get("name", id))
-	var words: VBoxContainer = UiKit.col([UiKit.label(title, 15, UiKit.TEXT, "strong"), UiKit.label(under, 13, UiKit.RED if tint == UiKit.RED else UiKit.SOFT)], -3)
-	words.alignment = BoxContainer.ALIGNMENT_CENTER
-	var line: HBoxContainer = UiKit.row([UiKit.glyph(sign, 22, UiKit.SOFT if tint == UiKit.LINE else tint), words], 7)
-	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	line.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	line.offset_left = 11
-	b.add_child(line)
+	b.accessibility_name = "%s, %s" % [title, under]
+	var words: Label = UiKit.label(under if tint == UiKit.RED else title, 13, UiKit.RED if tint == UiKit.RED else UiKit.TEXT, "strong")
+	words.add_theme_color_override("font_outline_color", Color(UiKit.SLATE, 0.9))
+	words.add_theme_constant_override("outline_size", 6)
+	words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	for c: Control in [blot, g, words]:
+		b.add_child(c)
 	b.visible = false
 	add_child(b)
-	b.size = Vector2(line.get_combined_minimum_size().x + 34.0, UiKit.TOUCH)
+	b.size = Vector2(maxf(UiKit.TOUCH, words.get_combined_minimum_size().x + 6.0), UiKit.TOUCH)
+	blot.size = Vector2(wide, wide)
+	blot.position = Vector2((b.size.x - wide) / 2.0, 16.0 - wide / 2.0)
+	g.size = g.custom_minimum_size
+	g.position = Vector2((b.size.x - g.size.x) / 2.0, 15.0 - g.size.y / 2.0)
+	words.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	words.offset_top = -17
+	words.offset_bottom = 0
 	return b
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	var cam: Camera3D = get_viewport().get_camera_3d()
 	if cam == null or not is_visible_in_tree():
 		return
@@ -117,6 +134,14 @@ func _process(_delta: float) -> void:
 	_still = mini(_still + 1, 10) if slow else 0
 	if not slow:
 		_solved = false
+		if cam.global_position.distance_to(_came_from) > 6.0:          # another ward, not a small pan
+			_came_from = cam.global_position
+			_names = READ
+	elif _names > -0.6:
+		_names -= delta
+		for id: String in _pins:
+			if not _pins[id]["urgent"]:
+				(_pins[id]["words"] as Control).modulate.a = clampf(1.0 + _names / 0.6, 0.0, 1.0)
 	if not moved and _solved:
 		return
 	var near: bool = not cam is Node3D or float(cam.get("distance") if cam.get("distance") != null else 0.0) < FAR
@@ -136,27 +161,29 @@ func _process(_delta: float) -> void:
 	queue_redraw()
 
 
-## One after the other, each where it is in nobody's way: above its place if there is room, else beside or below it.
+## One after the other: on its place if nobody is in the way there, else as near to it as there is room.
 func _solve() -> void:
 	_solved = true
 	var blocked: Array[Rect2] = taken.duplicate()
 	var stand: Array[Rect2] = []
 	for id: String in _pins:
 		if _pins[id]["seen"]:
-			blocked.append(Rect2(_pins[id]["to"] - Vector2(12, 10), Vector2(24, 20)))
+			blocked.append(Rect2(_pins[id]["to"] - Vector2(3, 3), Vector2(6, 6)))
 	for id: String in _pins:
 		var p: Dictionary = _pins[id]
 		if not p["seen"]:
 			continue
 		var s: Vector2 = (p["button"] as Button).size
 		var best: float = INF
-		for ring: int in 5:
-			var far: float = 16.0 + 27.0 * ring
-			for d: Vector2 in [Vector2(0, -1), Vector2(-0.6, -1), Vector2(0.6, -1), Vector2(-1, 0), Vector2(1, 0), Vector2(0, 1), Vector2(-0.6, 1), Vector2(0.6, 1)]:
+		for ring: int in 9:
+			var far: float = -10.0 + 14.0 * ring
+			for d: Vector2 in ([Vector2.ZERO] if ring == 0 else []) + [Vector2(0, -1), Vector2(-0.6, -1), Vector2(0.6, -1), Vector2(-1, 0), Vector2(1, 0), Vector2(0, 1), Vector2(-0.6, 1), Vector2(0.6, 1)]:
 				var mid: Vector2 = d * (s / 2.0 + Vector2(far, far))
 				var r: Rect2 = Rect2(_inside(p["to"] + mid - s / 2.0, s), s)
-				var cost: float = far * 0.6 + (r.get_center() - p["to"] - mid).length() + (12.0 if d.y > 0.0 else 6.0 if d.y == 0.0 else 0.0)
+				var cost: float = (absf(far) * 0.6 + 10.0 if d != Vector2.ZERO else 0.0) + (r.get_center() - p["to"] - mid).length() + (12.0 if d.y > 0.0 else 6.0 if d.y == 0.0 else 0.0)
 				for other: Rect2 in blocked:
+					if other.get_center().is_equal_approx(p["to"]):          # its own place
+						continue
 					var both: Rect2 = r.grow(GAP).intersection(other)
 					cost += 40.0 + both.size.x * both.size.y * 2.0 if both.has_area() else 0.0
 				if _hidden(p["to"].clamp(r.position, r.end), p["to"], taken):
@@ -191,5 +218,7 @@ func _draw() -> void:
 			continue
 		var r: Rect2 = Rect2((p["button"] as Button).position, (p["button"] as Button).size)
 		var to: Vector2 = p["to"]
-		draw_line(to.clamp(r.position, r.end), to, Color(UiKit.TEXT, 0.6), 1.0, true)
-		draw_circle(to, 3.0, UiKit.TEXT, true, -1.0, true)
+		var from: Vector2 = r.position + Vector2(r.size.x / 2.0, 16.0)
+		if from.distance_to(to) > 34.0:                 # one that had to stand aside says where it belongs
+			draw_line(from + from.direction_to(to) * 17.0, to, Color(UiKit.TEXT, 0.45), 1.0, true)
+			draw_circle(to, 2.0, Color(UiKit.TEXT, 0.8), true, -1.0, true)

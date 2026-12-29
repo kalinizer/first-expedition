@@ -52,6 +52,7 @@ Gaps are 4, 8, 12 or 16. Groups are told apart by space and one hairline with a 
 | Wide header | `HeroPlate`, wide | no frame: it is a heading, and one blade of light per star is enough |
 | Notice | `Notice.tell` | one sentence about something that cannot be undone. Not for news or errors |
 | Title choice | `Pennant.button` | title screen only. The light one is the way in; lit means under the pointer or chosen with the arrow keys |
+| Sign on a place | `PlacePins` | 48 to touch, 19 to see. No plate, and no words that stay unless they are red |
 | Ink | `assets/ink`, painted by `tools/art/ink.py` | the base only: what hangs from the top, behind a face, behind a place's name. Never behind reading text on a page |
 | Fairy caption | HUD | news and advice, three lines; the goal stays readable below it |
 

@@ -3,11 +3,11 @@ class_name MasterCommandHUD extends Control
 ## in, the living stand down the right side, and one tray at the foot holds what concerns everybody. Every other menu is
 ## pinned to its place, see PlacePins.
 
-const HANG: Vector2 = Vector2(500, 104)     # the ink the stores hang in
-const HEART: float = 42.0                   # half the width of what is in the middle of it
-const TRAY: float = 80.0                    # how much of the foot the tray takes
-const TRAY_WIDE: float = 426.0
-const SIDE_CELL: float = 92.0
+const HANG: Vector2 = Vector2(430, 74)     # the ink the stores hang in
+const HEART: float = 34.0                   # half the width of what is in the middle of it
+const TRAY: float = 66.0                    # how much of the foot the tray takes
+const TRAY_WIDE: float = 296.0
+const CELL: float = 90.0
 
 signal open_requested(screen: String)
 signal ward_requested(ward: int)
@@ -96,7 +96,7 @@ func _top() -> void:
 	_stores.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_stores)
 	_ink(_stores, "hang", Rect2(-HANG.x / 2.0, 0, HANG.x, HANG.y), 0.5, 0.96)
-	_ink(self, "smear", Rect2(-26, -10, 236, 66), 0.0, 0.62)
+	_ink(self, "smear", Rect2(-26, -8, 220, 56), 0.0, 0.50)
 	_day = UiKit.label("", 15, UiKit.MARK, "mono")
 	_gold = UiKit.label("", 15, UiKit.TEXT, "mono")
 	_gems = UiKit.label("", 15, UiKit.TEXT, "mono")
@@ -129,15 +129,15 @@ func _top() -> void:
 		for i: int in 5:
 			var on: bool = _mind_share * 5.0 > i + 0.5
 			_mind_strokes.draw_line(Vector2(i * 9.0 + 1.0, 2.5), Vector2(i * 9.0 + 7.0, 1.5), _mind_color() if on else Color(UiKit.FAINT, 0.35), 2.0, true))
-	var eye: TextureRect = UiKit.glyph("eye", 26, UiKit.TEXT)
+	var eye: TextureRect = UiKit.glyph("eye", 19, UiKit.TEXT)
 	for c: Control in [_mind, eye, _mind_strokes]:
 		c.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	var heart: VBoxContainer = UiKit.col([_mind, eye, _mind_strokes], -1)
+	var heart: VBoxContainer = UiKit.col([_mind, eye, _mind_strokes], -3)
 	heart.anchor_left = 0.5
 	heart.anchor_right = 0.5
 	heart.offset_left = -HEART + 8.0
 	heart.offset_right = HEART - 8.0
-	heart.offset_top = 6
+	heart.offset_top = 3
 	heart.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_stores.add_child(heart)
 	var s: GameSession = GameState.session
@@ -271,29 +271,29 @@ func _caption(words: Control, wide: float, tall: float) -> Control:
 
 
 func _thumb_cluster() -> void:
-	_tower = UiKit.button("", "main", func() -> void: open_requested.emit("expedition"))
-	_tower.custom_minimum_size = Vector2(218, 60)
-	_tower_note = UiKit.label("", 15, Color(UiKit.SLATE, 0.8), "strong")
-	var words: VBoxContainer = UiKit.col([UiKit.label("Tower Expedition", 20, UiKit.SLATE, "title"), _tower_note], -4)
-	words.alignment = BoxContainer.ALIGNMENT_CENTER
-	var face: HBoxContainer = UiKit.row([UiKit.glyph("tower", 36, UiKit.SLATE), words], 9)
-	face.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	face.offset_left = 14
-	_tower.add_child(face)
-	_orders = UiKit.tile("hand", "Orders", "", _toggle_orders, SIDE_CELL)
-	_dawn = UiKit.tile("dawn", "Wait until dawn", "", func() -> void: open_requested.emit("dawn"), SIDE_CELL)
+	_tower = UiKit.tile("tower", "", "", func() -> void: open_requested.emit("expedition"), CELL)      # as large as the other two: only its sign is red
+	var face: VBoxContainer = _tower.get_child(0)
+	(face.get_child(0) as TextureRect).self_modulate = UiKit.EMBER.lightened(0.12)
+	_tower_note = face.get_child(1)
+	_tower_note.add_theme_color_override("font_color", UiKit.TEXT)
+	_tower.accessibility_name = "Tower Expedition"
+	var name_of: Label = UiKit.label("Tower Expedition")
+	name_of.visible = false
+	_tower.add_child(name_of)
+	_orders = UiKit.tile("hand", "Orders", "", _toggle_orders, CELL)
+	_dawn = UiKit.tile("dawn", "Wait until dawn", "", func() -> void: open_requested.emit("dawn"), CELL)
 	_levy = UiKit.button("Emergency levy", "gold", func() -> void: open_requested.emit("levy"), "alert")
 	_decide = UiKit.button("They are waiting", "gold", func() -> void: open_requested.emit("decision"), "person")
-	for b: Button in [_orders, _dawn]:              # cells of the tray, without edges of their own
+	for b: Button in [_orders, _tower, _dawn]:      # cells of the tray, without edges of their own
 		b.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
 		b.add_theme_stylebox_override("hover", UiKit.box(Color(UiKit.TEXT, 0.07), UiKit.LINE, 0, 0.0, 0))
 		b.add_theme_stylebox_override("pressed", UiKit.box(Color(UiKit.TEXT, 0.14), UiKit.LINE, 0, 0.0, 0))
 	var tray: PanelContainer = PanelContainer.new()
-	var ground: StyleBoxFlat = UiKit.box(Color(UiKit.SLATE, 0.94), Color(UiKit.SOFT, 0.30), 0, 6.0, 1)
-	ground.content_margin_top = 6
-	ground.content_margin_bottom = 6
+	var ground: StyleBoxFlat = UiKit.box(Color(UiKit.SLATE, 0.86), Color(UiKit.SOFT, 0.26), 0, 3.0, 1)
+	ground.content_margin_top = 2
+	ground.content_margin_bottom = 2
 	tray.add_theme_stylebox_override("panel", ground)
-	tray.add_child(UiKit.row([_orders, _tower, _dawn], 6))
+	tray.add_child(UiKit.row([_orders, _tower, _dawn], 3))
 	tray.draw.connect(func() -> void: _corners(tray))
 	_alerts = UiKit.row([_levy, _decide], 8)
 	(_alerts as HBoxContainer).alignment = BoxContainer.ALIGNMENT_CENTER
@@ -398,9 +398,9 @@ func _make_room() -> void:
 	pins.room = Rect2(8, 50, wide - 12, size.y - 50 - 10)
 	var tall: float = TRAY + (56.0 if _alerts.visible else 0.0)
 	pins.taken = [Rect2(0, 50, 62, 62), Rect2(_map.offset_left, _map.offset_top + size.y, _map.custom_minimum_size.x, _map.custom_minimum_size.y),
-		Rect2(size.x / 2.0 - TRAY_WIDE / 2.0, size.y - tall, TRAY_WIDE, tall), Rect2(size.x / 2.0 - HANG.x * 0.24, 0, HANG.x * 0.48, HANG.y - 12.0)]
-	# The room for her lines and the goal is kept whether she is speaking or not, or every pin would move each time she does
-	pins.taken.append(Rect2(58, 54, 268, 94))
+		Rect2(size.x / 2.0 - TRAY_WIDE / 2.0, size.y - tall, TRAY_WIDE, tall), Rect2(size.x / 2.0 - HANG.x * 0.24, 0, HANG.x * 0.48, HANG.y - 8.0)]
+	# The room for her lines is kept whether she is speaking or not, or every pin would move each time she does
+	pins.taken.append(Rect2(58, 54, 268, 62))
 	pins.unsettle()
 
 
