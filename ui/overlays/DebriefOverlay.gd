@@ -172,12 +172,13 @@ static func _line(sign: String, text: String, color: Color) -> Control:
 
 func _haul() -> Control:
 	var c: VBoxContainer = UiKit.col([UiKit.section("Brought back", "%d%% pay" % int(report["pay"]) if int(report.get("pay", 100)) < 100 else "")], 5)
+	# what belonged to somebody comes before what was paid
+	for w: Dictionary in report["relics"]:
+		c.add_child(UiKit.para("%s's %s" % [str(w["owner"]).get_slice(" ", 0), w["name"]], 15, UiKit.GOLD))
 	var g: Dictionary = report["gains"]
 	for p: Array in [["gold", "Gold", "gold"], ["gems", "Gems", "gem"], ["stones", "Stones", "stone"], ["scrap", "Scrap", "scrap"], ["rations", "Rations", "ration"]]:
 		if int(g.get(p[0], 0)) > 0:
 			c.add_child(_gain(UiKit.icon(p[2], 18), p[1], int(g[p[0]])))
-	for w: Dictionary in report["relics"]:
-		c.add_child(UiKit.para("%s's %s" % [str(w["owner"]).get_slice(" ", 0), w["name"]], 15, UiKit.GOLD))
 	if int(report.get("renown", 0)) > 0:
 		c.add_child(_gain(UiKit.glyph("rank", 18, UiKit.GOLD), "Renown", int(report["renown"])))
 		for r: Dictionary in GameState.session.rankings():
