@@ -16,6 +16,17 @@
     "mail":    {"name": "Riveted Mail",    "body": "mail",    "price": 2, "armor": 1.6, "drag": 0.04, "text": "Turns a knife. 4% slower."},
     "plate":   {"name": "Fitted Plate",    "body": "plate",   "price": 3, "armor": 2.6, "drag": 0.10, "text": "Turns nearly anything. 10% slower."}
   },
+  "acts": {
+    "_note": "One thing each kind of fighter can do beyond hitting. They use it when it makes sense to them; a flare makes everybody near it use theirs at once. rest is in seconds.",
+    "sword":  {"id": "stand", "name": "Stand fast", "rest": 20, "text": "Calls every monster near them onto their shield for four seconds."},
+    "Knight": {"id": "stand", "name": "Stand fast", "rest": 14, "text": "Calls every monster near them onto their shield for four seconds."},
+    "spear":  {"id": "sweep", "name": "Sweep", "rest": 18, "text": "Throws back everything in front of them. In mud they stay down longer."},
+    "axe":    {"id": "crush", "name": "Crush", "rest": 18, "text": "One great blow that leaves the enemy reeling and breaks off whatever they were about to do."},
+    "dagger": {"id": "slip", "name": "Slip behind", "rest": 15, "text": "Gets behind an enemy who is busy with somebody else."},
+    "bow":    {"id": "pin", "name": "Pin down", "rest": 18, "text": "Nails an enemy to the spot and breaks off a heavy blow."},
+    "staff":  {"id": "fire", "name": "Great fire", "rest": 20, "text": "Fire over a whole group of enemies."},
+    "Priest": {"id": "keep", "name": "Keep them", "rest": 22, "text": "Closes some of the wounds of everybody near them."}
+  },
   "class_by_weapon": {"dagger": "Cutpurse", "sword": "Warrior", "spear": "Lancer", "axe": "Berserker", "bow": "Archer", "staff": "Mage"},
   "class_skill_level": 4,
   "_advanced_note": "Formal classes that ask for a second skill and an attribute. Knights draw blows and take 8% less. Priests mend the worst wounded person near them every six seconds.",

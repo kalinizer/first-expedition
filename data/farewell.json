@@ -62,6 +62,7 @@
     "shield": "{who} covers {friend}!",
     "freeze": "{who} stops. {friend} fell here.",
     "go_back": "{who} goes back for {friend}",
+    "parry": "{who} stops it cold",
     "has": "{who} has {friend}'s {what}"
   },
   "funeral": {

@@ -67,6 +67,26 @@ const FREEZE_SIGHT: float = 6.0          # it takes hold when the fighting gets 
 const KNEEL_TIME: float = 1.4
 const MOURN_WAIT: float = 9.0            # a won fight waits this long, at most, for somebody to reach a body
 const SLOT_THINK: float = 0.5
+const SWING_WIND: float = 4.4            # breath a second of swinging takes, before stamina and armour
+const SHOT_WIND: float = 0.55            # a bow or a staff takes this share of it
+const BLOCK_WIND: float = 3.0
+const PARRY_WIND: float = 15.0
+const ACT_WIND: float = 15.0
+const WIND_BACK: float = 2.0             # a second, while fighting
+const WIND_REST: float = 9.0             # a second, two and a half seconds after the last blow
+const WINDED_AT: float = 10.0
+const WINDED_UNTIL: float = 45.0
+const WINDED_SLOW: float = 1.35
+const FLARE_WIND: float = 30.0
+const FLANK: float = 1.15                # a blow from the side or behind, whoever deals it
+const NARROW: float = 1.3                # this near an opening in a wall nobody can get round you
+const PARRIED: float = 1.8               # how long a raider reels when a shield met the blow
+const MISSED: float = 1.2                # and when it met nothing
+const ACT_REACH: float = 5.0
+const STAND_TIME: float = 4.0
+const STAND_PULL: float = 5.0
+const PIN_TIME: float = 2.5
+const FIRE_WIDE: float = 2.4
 const ROUTED: String = "Runs"
 const HUNTS: String = "Hunts the hurt"
 const PACK_REACH: float = 5.5            # goblins count who is still standing this near them
@@ -437,6 +457,10 @@ func rally_flare(at: Vector2) -> Dictionary:
 			u.panic = 0.0
 			u.flare = InterferenceController.FLARE_TIME
 			u.hero.add_stress(-5.0)
+			u.wind = minf(wind_top(u), u.wind + FLARE_WIND)
+			u.winded = u.winded and u.wind < WINDED_UNTIL
+			u.special_cd["act"] = 0.0
+			u.special_cd["urged"] = 3.0  # whatever they were saving, now is the time
 	events.append({"t": "flare", "at": at})
 	timeline.append({"at": time, "kind": "flare", "freed": freed})
 	return {"ok": true, "reason": "", "freed": freed}
@@ -759,6 +783,40 @@ func _tick_timers(u: CombatUnit, dt: float) -> void:
 		u.tag = ""
 	for k: String in u.special_cd:
 		u.special_cd[k] = maxf(0.0, float(u.special_cd[k]) - dt)
+	if u.team == 0:
+		_breathe(u, dt)
+
+
+## Breath comes back slowly in a fight and fast out of it. A tired person has less to begin with.
+func _breathe(u: CombatUnit, dt: float) -> void:
+	var back: float = WIND_BACK if float(u.special_cd.get("strained", 0.0)) > 0.0 else WIND_REST
+	u.wind = minf(wind_top(u), u.wind + back * dt)
+	if u.winded and u.wind >= WINDED_UNTIL:
+		u.winded = false
+	if u.winded and u.tag == "":
+		u.tag = Psyche.WINDED
+		u.tag_left = 0.3
+
+
+static func wind_top(u: CombatUnit) -> float:
+	return 100.0 - u.hero.fatigue * 0.3
+
+
+func _strain(u: CombatUnit, cost: float) -> void:
+	u.special_cd["strained"] = 2.5
+	u.wind = maxf(0.0, u.wind - cost)
+	if u.wind < WINDED_AT and not u.winded:
+		u.winded = true
+		_warn("winded", {"name": u.label})
+
+
+## In the opening of a wall there is no side to come from.
+func _narrow(p: Vector2) -> bool:
+	return bp.walls.any(func(w: Dictionary) -> bool: return absf(p.x - float(w["x"])) < NARROW)
+
+
+func _in_mud(p: Vector2) -> bool:
+	return bp.mud.any(func(m: Vector3) -> bool: return p.distance_to(Vector2(m.x, m.y)) < m.z)
 
 
 func _tick_mind(u: CombatUnit, dt: float, calm: float) -> void:
@@ -947,7 +1005,7 @@ func _think_hero(u: CombatUnit, dt: float) -> void:
 		return
 	var t: CombatUnit = _choose_for_hero(u, foes)
 	u.target = t.uid
-	if _mend(u):
+	if _mend(u) or _act(u, t, foes):
 		return
 	var gap: float = u.pos.distance_to(t.pos) - t.radius
 	# Step back from a blade, but only while there is time to: otherwise a chase never ends
@@ -1019,6 +1077,123 @@ func _refuge(u: CombatUnit) -> CombatUnit:
 func _behind(who: CombatUnit, danger: Vector2, far: float) -> Vector2:
 	var away: Vector2 = (who.pos - danger).normalized()
 	return (who.pos + away * far).clamp(Vector2(0.8, 0.8), bp.size - Vector2(0.8, 0.8))
+
+
+## The one thing they can do beyond hitting, {} with nothing proper in their hands.
+static func act_of(h: HeroData) -> Dictionary:
+	if h.weapon_broken():
+		return {}
+	var all: Dictionary = Tables.table("heroes")["acts"]
+	return all.get(h.hero_class if h.class_bonus().get("dormant", true) == false else "", all.get(h.weapon["kind"], {}))
+
+
+func act_ready(u: CombatUnit) -> bool:
+	return u.active() and not u.winded and u.wind >= ACT_WIND and float(u.special_cd.get("act", 0.0)) <= 0.0 and not act_of(u.hero).is_empty()
+
+
+## Their own judgement of when it is worth it, or no judgement at all for a moment after a flare.
+func _act(u: CombatUnit, t: CombatUnit, foes: Array[CombatUnit]) -> bool:
+	if u.cooldown > u.interval * 0.5 or not act_ready(u):
+		return false
+	var row: Dictionary = act_of(u.hero)
+	var urged: bool = float(u.special_cd.get("urged", 0.0)) > 0.0
+	var close: Array[CombatUnit] = foes.filter(func(m: CombatUnit) -> bool:
+		return m.pos.distance_to(u.pos) - m.radius < u.reach + 0.6 and bp.room_of(m.pos.x) == bp.room_of(u.pos.x))
+	if u.style == "melee" and close.has(t) == false and row["id"] in ["crush", "sweep"]:
+		return false
+	match row["id"]:
+		"stand":
+			var around: Array[CombatUnit] = foes.filter(func(m: CombatUnit) -> bool: return m.pos.distance_to(u.pos) < ACT_REACH)
+			var worth: bool = around.any(func(m: CombatUnit) -> bool:
+				var on: CombatUnit = unit(m.target)
+				return on != null and on != u and on.team == 0 and on.ratio() < 0.6)
+			if around.is_empty() or not urged and (not worth or u.ratio() < 0.4):
+				return false
+			u.special_cd["stand"] = STAND_TIME
+			u.set_state("block", true)
+		"sweep":
+			if not urged and close.size() < 2 and not close.any(_gathering):
+				return false
+			u.set_state(u.swing, true)
+			for m: CombatUnit in close:
+				_strike(u, m, 0.6)
+				if m.active() and not m.boss:
+					var before: Vector2 = m.pos
+					m.pos = (m.pos + (m.pos - u.pos).normalized() * 1.6).clamp(Vector2(0.8, 0.8), bp.size - Vector2(0.8, 0.8))
+					_keep_inside(m, before)
+					m.windup = -1.0
+					m.stagger = maxf(m.stagger, 1.6 if _in_mud(m.pos) else 0.8)
+		"crush":
+			if not urged and t.hp < u.power * 2.5 and not _gathering(t):
+				return false
+			u.set_state(u.swing, true)
+			_strike(u, t, 1.7)
+			if t.active() and not t.boss:
+				t.windup = -1.0
+				t.stagger = maxf(t.stagger, 1.4)
+		"slip":
+			if t.pos.distance_to(u.pos) > 3.5 or bp.room_of(t.pos.x) != bp.room_of(u.pos.x) or not urged and (t.target == u.uid or t.target < 0):
+				return false
+			var from: Vector2 = u.pos
+			u.pos = (t.pos - t.facing * (t.radius + 0.9)).clamp(Vector2(0.8, 0.8), bp.size - Vector2(0.8, 0.8))
+			_keep_inside(u, from)
+			_face(u, t.pos)
+			u.set_state(u.swing, true)
+			_strike(u, t, 1.8)
+		"pin":
+			var prey: CombatUnit = null
+			for m: CombatUnit in foes:
+				if m.boss or m.pos.distance_to(u.pos) > u.reach or float(m.special_cd.get("pinned", 0.0)) > 0.0:
+					continue
+				var on: CombatUnit = unit(m.target)
+				if _gathering(m) or m.style == "melee" and (urged or on != null and on.team == 0 and (on == u or on.ratio() < 0.5) and m.pos.distance_to(on.pos) > 2.0):
+					prey = m
+					if _gathering(m):
+						break
+			if prey == null:
+				return false
+			_face(u, prey.pos)
+			u.set_state(u.swing, true)
+			events.append({"t": "shoot", "uid": u.uid, "kind": u.style})
+			_strike(u, prey, 0.8)
+			prey.windup = -1.0
+			prey.stagger = maxf(prey.stagger, 0.5)
+			prey.special_cd["pinned"] = PIN_TIME
+		"fire":
+			var best: CombatUnit = null
+			var most: int = 0
+			for m: CombatUnit in foes:
+				var n: int = foes.filter(func(o: CombatUnit) -> bool: return o.pos.distance_to(m.pos) < FIRE_WIDE).size()
+				if m.pos.distance_to(u.pos) <= u.reach and n > most:
+					most = n
+					best = m
+			if best == null or not urged and most < 3:
+				return false
+			var at: Vector2 = best.pos
+			_face(u, at)
+			u.set_state(u.swing, true)
+			events.append({"t": "burst", "at": at, "radius": FIRE_WIDE})
+			for m: CombatUnit in foes:
+				if m.active() and m.pos.distance_to(at) < FIRE_WIDE:
+					_strike(u, m, 0.9)
+		"keep":
+			var hurt: Array[CombatUnit] = living(0).filter(func(a: CombatUnit) -> bool:
+				return a.pos.distance_to(u.pos) < MEND_REACH and a.ratio() < (0.9 if urged else 0.6) and not _estranged(u, a))
+			if hurt.size() < (1 if urged else 2):
+				return false
+			u.set_state(u.swing, true)
+			for a: CombatUnit in hurt:
+				if a != u and a.ratio() < PERIL and a.saved_by == "":
+					a.saved_by = u.hero.hero_id
+				a.hp = minf(a.max_hp, a.hp + a.max_hp * 0.14)
+				events.append({"t": "heal", "uid": a.uid, "from": u.uid})
+	u.special_cd["act"] = maxf(8.0, float(row["rest"]) - u.hero.skill_level(u.hero.main_skill()) * 0.5)
+	u.special_cd["urged"] = 0.0
+	u.cooldown = u.interval
+	u.windup = -1.0
+	_strain(u, ACT_WIND)
+	events.append({"t": "act", "uid": u.uid, "id": row["id"], "name": row["name"]})
+	return true
 
 
 ## Whether this hero is somebody u would risk something for.
@@ -1361,7 +1536,8 @@ func _think_monster(u: CombatUnit, dt: float) -> void:
 	var top: float = INF
 	for h: CombatUnit in foes:
 		var s: float = u.pos.distance_to(h.pos) - (1.4 if h.uid == u.target else 0.0) - (1.6 if h.block > 0.0 else 0.0) \
-			- (KNIGHT_PULL if _knightly(h) else 0.0) + (SLY_LOST if _sly(h) else 0.0)
+			- (KNIGHT_PULL if _knightly(h) else 0.0) + (SLY_LOST if _sly(h) else 0.0) \
+			- (STAND_PULL if float(h.special_cd.get("stand", 0.0)) > 0.0 and u.pos.distance_to(h.pos) < ACT_REACH else 0.0)
 		if bp.room_of(u.pos.x) != bp.room_of(h.pos.x):
 			s += 4.0
 		if u.style == "ranged":
@@ -1382,6 +1558,8 @@ func _think_monster(u: CombatUnit, dt: float) -> void:
 		return
 	if gap <= u.reach and (u.style != "melee" or bp.room_of(u.pos.x) == bp.room_of(best.pos.x)):
 		_face(u, best.pos)
+		if u.cooldown <= 0.0 and _heavy(u, best, foes):
+			return
 		if u.cooldown <= 0.0:
 			_swing(u)
 		else:
@@ -1405,6 +1583,28 @@ func _think_monster(u: CombatUnit, dt: float) -> void:
 ## How this kind of monster fights: "pack", "skirmish", "cull", "hide", or "" for straight at the nearest.
 static func way_of(u: CombatUnit) -> String:
 	return str(MonsterFactory.row(u.kind).get("way", ""))
+
+
+## A blow with everything behind it. It can be seen coming: a shield stops it, whoever has moved is not there, and
+## being knocked about in the middle of it ends it. Either way he is open afterwards.
+func _heavy(u: CombatUnit, at: CombatUnit, foes: Array[CombatUnit]) -> bool:
+	var row: Dictionary = MonsterFactory.row(u.kind).get("heavy", {})
+	if row.is_empty() or float(u.special_cd.get("heavy", 0.0)) > 0.0:
+		return false
+	u.special_cd["heavy"] = float(row["cooldown"])
+	_telegraph({"uid": u.uid, "shape": "circle", "at": at.pos, "radius": row["radius"], "left": row["windup"], "total": row["windup"], "power": row["power"]}, foes)
+	u.set_state("weapon_swing", true)
+	return true
+
+
+func _gathering(m: CombatUnit) -> bool:
+	return telegraphs.any(func(t: Dictionary) -> bool: return t["uid"] == m.uid)
+
+
+## Whether somebody has a shield up in the way of it.
+func _meets(h: CombatUnit, from: CombatUnit) -> bool:
+	return h.block > 0.0 and not h.winded and h.wind >= PARRY_WIND and h.panic <= 0.0 and h.stagger <= 0.0 \
+		and h.facing.dot((from.pos - h.pos).normalized()) > 0.0
 
 
 ## Goblins are brave together. Asked whenever one of them falls: who has nobody left beside them runs, once.
@@ -1731,16 +1931,29 @@ func _tick_telegraphs(dt: float) -> void:
 		for s: Dictionary in structures:
 			if float(s["hp"]) > 0.0 and _inside(t, s["pos"]):
 				_hit_structure(s["id"], u.power * float(t["power"]) * 6.0)
-		for h: CombatUnit in living(0):
-			if _inside(t, h.pos):
-				_hurt(h, u.power * float(t["power"]), u, true)
-				if h.active():
-					h.stagger = 0.7
+		var under: Array[CombatUnit] = living(0).filter(func(h: CombatUnit) -> bool: return _inside(t, h.pos))
+		if not u.boss:
+			for h: CombatUnit in under:
+				if _meets(h, u):
+					_strain(h, PARRY_WIND)
+					_practise(h, "basic_shield", 12)
+					h.hero.add_feat("blocks")
+					h.set_state("block", true)
+					_callout(h, "parry", {"foe": u.label})
+					u.stagger = PARRIED
+					under.clear()        # stopped for whoever stood behind it as well
+					break
+			if under.is_empty():
+				u.stagger = maxf(u.stagger, MISSED)
+		for h: CombatUnit in under:
+			_hurt(h, u.power * float(t["power"]), u, true)
+			if h.active():
+				h.stagger = 0.7
 		if t["shape"] == "line":
 			u.pos = ((t["at"] as Vector2) + (t["dir"] as Vector2) * float(t["length"])).clamp(Vector2(1, 1), bp.size - Vector2(1, 1))
 			u.set_state("weapon_swing", true)
 		u.cooldown = 1.1
-		events.append({"t": "impact", "at": u.pos if t["shape"] == "line" else t["at"], "shape": t["shape"]})
+		events.append({"t": "impact", "at": u.pos if t["shape"] == "line" else t["at"], "shape": t["shape"], "small": not u.boss})
 
 
 # ------------------------------------------------------------------ hitting things
@@ -1748,6 +1961,10 @@ func _tick_telegraphs(dt: float) -> void:
 func _swing(u: CombatUnit) -> void:
 	u.windup = u.interval * 0.26
 	u.cooldown = u.interval
+	if u.team == 0:
+		if u.winded:
+			u.cooldown *= WINDED_SLOW
+		_strain(u, SWING_WIND * u.interval * (1.0 if u.style == "melee" else SHOT_WIND) * (1.0 + u.hero.armour_drag()) / (1.0 + u.hero.stamina * 0.01))
 	u.set_state(u.swing, true)
 
 
@@ -1846,6 +2063,8 @@ func _strike(u: CombatUnit, t: CombatUnit, factor: float) -> void:
 	if t.boss and u.style != "melee":
 		dmg *= part_factor("shot_damage")
 	var front: bool = t.facing.dot((u.pos - t.pos).normalized()) > 0.25
+	if not front and u.style == "melee" and not _narrow(t.pos):
+		dmg *= FLANK
 	if t.guard > 0.0 and front and u.style != "magic":
 		t.guard -= dmg * 0.8
 		for p: Dictionary in boss_parts:
@@ -1928,14 +2147,17 @@ func _hurt(t: CombatUnit, raw: float, by: CombatUnit, heavy: bool) -> void:
 	var h: HeroData = t.hero
 	if not heavy and _shielded(t, raw, by):
 		return
-	if not heavy and t.panic <= 0.0 and rng.chance(t.dodge):
+	if not heavy and t.panic <= 0.0 and rng.chance(t.dodge * (0.5 if _in_mud(t.pos) else 1.0)):
 		events.append({"t": "dodge", "uid": t.uid})
 		_practise(t, "combat_instinct", 5)
 		return
 	var dmg: float = maxf(1.0, raw - t.armor)
 	var front: bool = t.facing.dot((by.pos - t.pos).normalized()) > 0.0
-	if t.block > 0.0 and front and t.panic <= 0.0 and t.stagger <= 0.0 and rng.chance(t.block * (0.7 if heavy else 1.0)):
+	if not front and by.style == "melee" and not by.boss and not _narrow(t.pos):
+		dmg *= FLANK
+	if t.block > 0.0 and front and not t.winded and t.panic <= 0.0 and t.stagger <= 0.0 and rng.chance(t.block * (0.7 if heavy else 1.0)):
 		dmg *= 0.3
+		_strain(t, BLOCK_WIND)
 		h.add_feat("blocks")
 		_practise(t, "basic_shield", 7)
 		_wear(t, 9.0 if by.boss else 0.8)
@@ -2054,6 +2276,9 @@ func _face(u: CombatUnit, p: Vector2) -> void:
 
 
 func _walk(u: CombatUnit, goal: Vector2, dt: float, pace: float) -> void:
+	if float(u.special_cd.get("pinned", 0.0)) > 0.0:
+		u.set_state("idle")
+		return
 	var path: Array[Vector2] = bp.route(u.pos, goal)
 	var next: Vector2 = path[0] if not path.is_empty() else goal
 	if path.size() > 1:

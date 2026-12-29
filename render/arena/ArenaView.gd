@@ -340,8 +340,11 @@ func _react(e: Dictionary) -> void:
 			_startle()
 			Sound.play("death")
 		"callout":
-			var tone: Color = {"shield": Color("5cb8ff"), "freeze": Color("a78bfa"), "go_back": Color("fbbf24"), "has": Color("fbbf24")}[e["kind"]]
+			var tone: Color = {"shield": Color("5cb8ff"), "freeze": Color("a78bfa"), "go_back": Color("fbbf24"), "has": Color("fbbf24"), "parry": Color("5cb8ff")}[e["kind"]]
 			overlay.say(u.uid, str(e["text"]), tone)
+			if e["kind"] == "parry":
+				fx.play(Fx.ARC, at + to3(u.facing) * 0.6, Vector2.ONE * 3.0, tone, 0.45, 0.0, "face", screen_angle(u.facing))
+				Sound.play("block")
 			if e["kind"] == "shield":
 				_shove[u.uid] = (e["from"] as Vector2) - u.pos        # seen crossing the gap, not appearing there
 				fx.play(Fx.ARC, at + to3(u.facing) * 0.6, Vector2.ONE * 3.2, tone, 0.5, 0.0, "face", screen_angle(u.facing))
@@ -377,6 +380,15 @@ func _react(e: Dictionary) -> void:
 			if e["kind"] == "magic":
 				fx.play(Fx.GLOW, at + to3(u.facing) * 0.5, Vector2.ONE * 1.6, Color("ff9a45"), 0.25)
 			Sound.play("cast" if e["kind"] == "magic" else "shoot")
+		"act":
+			overlay.say(u.uid, str(e["name"]), Color("f3e7cf"))
+			fx.play(Fx.RING, to3(u.pos, 0.08), Vector2.ONE * (9.0 if e["id"] == "stand" else 3.0), Color("f3e7cf"), 0.45, 0.0, "flat")
+		"impact" when e.get("small", false):
+			fx.play(Fx.CRACK, to3(e["at"], 0.055), Vector2.ONE * 2.6, Color("1c1413"), 2.2, 1.0, "flat")
+			fx.play(Fx.RING, to3(e["at"], 0.09), Vector2.ONE * 3.6, Color("ffb060"), 0.32, 0.0, "flat")
+			_dust(e["at"], 7, 1.0, 1.4)
+			camera.shake = 0.3
+			Sound.play("block")
 		"impact":
 			var spot: Vector2 = e["at"]
 			fx.play(Fx.CRACK, to3(spot, 0.055), Vector2.ONE * 5.4, Color("1c1413"), 3.2, 1.0, "flat")

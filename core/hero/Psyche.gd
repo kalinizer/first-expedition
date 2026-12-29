@@ -4,6 +4,7 @@ class_name Psyche extends RefCounted
 const PANICKED: String = "[Panicked]"
 const DISTRUSTS: String = "[Distrusts Master]"
 const PROTECTING: String = "[Protecting Ally]"
+const WINDED: String = "[Winded]"
 const FALLS_BACK: String = "[Falls back]"
 const SWORN_ENEMY: String = "[Sworn Enemy]"
 const BROKEN: String = "[Broken]"

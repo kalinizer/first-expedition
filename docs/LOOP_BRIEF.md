@@ -42,10 +42,12 @@ Monsters all walk at the nearest person. Give each kind a way of its own: goblin
 their distance and move when somebody closes in, raiders go for the weak or the hurt, the shaman hides behind others. Heroes: cover a
 wounded friend, fall back to a healer or a shield, do not chase alone, choose targets together. Every choice has to be readable on the field.
 
-### 3. Combat with more to decide
-Stamina that matters, blows that can be read and answered, a short act of its own for each class, flanking, high and narrow ground, and terrain
-that can be used. Few buttons: the Master still only gives indirect orders. Infiltration needs guards who can fail to see somebody; if sight
-comes out of rounds 2 and 3, build it on Floor 2 at night.
+### 3. Combat with more to decide (done, see the log)
+Stamina that matters, blows that can be read and answered, a short act of its own for each class, flanking, narrow ground, and terrain that can
+be used. Few buttons: the Master still only gives indirect orders.
+
+### 3b. Infiltration
+Guards who can fail to see somebody: a cone of sight, noise, light and dark. A mission on Floor 2 at night, on the ground that is already there.
 
 ### 4. Field sprites
 The owner lifted the earlier "leave the field sprites" with "all the sprites". Better proportions, clearer weapons, hair and clothes that match
@@ -85,3 +87,13 @@ Tags over their heads say so. 34 cases, 1711 checks, 0 failed. 60 fights a row w
 The check that people stay in view averaged six fights and failed on two bad ones. It now averages 24 with the same limit of 6%. Over 80 fights a
 version, old and new are the same within the error. Not measured on Hardcore or Unmeasurable. Weak: the squad falls back only 0.5 to 0.8 times a
 fight, because most squads have no shield and no Priest.
+
+**3. Combat with more to decide.** Everybody has breath (`wind`): blows, blocks and shots spend it, standing back or a flare brings it back, and without
+it they are slower and stop blocking. Raiders wind up a heavy blow on marked ground: step off it and he is open, a shield with breath left
+stops it, an act breaks it off. One act for each weapon (`acts` in `data/heroes.json`): Stand fast, Sweep, Crush, Slip behind, Pin down, Great fire, and
+Keep them for a Priest. People use it on their own judgement, and a flare makes everybody in its light use it at once. A blow from
+behind does 15% more, except in the opening of the palisade, and mud halves dodging. Case `x_acts`. `tests/OrdersTrial.gd` measures what orders are worth.
+Floor 2 at level 1, 40 fights each: no orders 55% won and 3.1 dead, a flare whenever it can be paid for 85% and 2.1, waiting with it until three acts are ready
+70% and 2.5 (the difference between those two is within what 40 fights can show). 60 fights with the plan bot: Floor 1 always won, Floor 2 at levels 1, 5 and 9 72%, 100%,
+100%, Floor 3 2%, 3%, 35%. Not measured on Hardcore, Unmeasurable or the missions. Weak: pulling a tired person back with an arrow is worth nothing that can
+be measured (57% against 55%). No high ground: the floors stay as they are.

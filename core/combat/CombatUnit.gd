@@ -72,13 +72,16 @@ var worst_by: String = ""      # the kind of monster that brought them lowest
 var worst_name: String = ""
 var beside: Dictionary = {}    # enemy's id -> seconds fought within reach of them
 
+var wind: float = 100.0        # breath: what every blow and every block costs, see CombatSimulator._breathe
+var winded: bool = false       # out of it, until they have got some back
+
 const FIELDS: Array[String] = [
 	"uid", "team", "kind", "label", "boss", "leader", "pos", "last_pos", "facing", "radius", "hp", "max_hp", "power",
 	"armor", "interval", "reach", "speed", "crit", "dodge", "block", "style", "swing", "guard", "guard_max", "cooldown",
 	"windup", "target", "stagger", "flare", "panic", "flees", "fear", "deaths_seen", "order_pos", "order_left",
 	"order_was_scary", "tag", "tag_left", "state", "state_time", "dead", "gone", "lowest", "awaken_rolled", "enraged",
 	"special_cd", "dodge_plan", "dodge_left", "damage_dealt", "slot", "slot_left", "scavenged", "hidden", "ambush",
-	"scavenged_hits", "path_i", "waited", "block_id", "lurker", "cornered", "sway", "saved_by", "saw", "worst_by", "worst_name", "beside",
+	"scavenged_hits", "path_i", "waited", "block_id", "lurker", "cornered", "sway", "saved_by", "saw", "worst_by", "worst_name", "beside", "wind", "winded",
 ]
 
 

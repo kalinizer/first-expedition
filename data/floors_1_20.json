@@ -4,7 +4,7 @@
   "monsters": {
     "goblin":   {"name": "Goblin", "way": "pack",         "hp": 235,  "power": 6.2, "armor": 1, "interval": 2.0, "range": 1.4, "speed": 2.5, "style": "melee",  "anim": "weapon_swing", "layers": ["body_goblin", "head_goblin", "main_club"], "threat": 1.0},
     "slinger":  {"name": "Goblin Bowman", "way": "skirmish",  "hp": 160,  "power": 5.4,  "armor": 0, "interval": 2.5, "range": 7.5, "speed": 2.3, "style": "ranged", "anim": "attack", "layers": ["body_goblin_leather", "head_goblin_cap", "main_bow"], "threat": 1.1},
-    "raider":   {"name": "Goblin Raider", "way": "cull",  "hp": 430,  "power": 8.6, "armor": 3, "interval": 2.1, "range": 1.5, "speed": 2.6, "style": "melee",  "anim": "weapon_swing", "layers": ["body_goblin_raider", "head_goblin_raider", "main_axe"], "threat": 1.5},
+    "raider":   {"name": "Goblin Raider", "way": "cull", "heavy": {"radius": 1.4, "windup": 1.4, "power": 2.3, "cooldown": 9.0},  "hp": 430,  "power": 8.6, "armor": 3, "interval": 2.1, "range": 1.5, "speed": 2.6, "style": "melee",  "anim": "weapon_swing", "layers": ["body_goblin_raider", "head_goblin_raider", "main_axe"], "threat": 1.5},
     "shaman":   {"name": "Goblin Shaman", "way": "hide",  "hp": 320,  "power": 7.6,  "armor": 0, "interval": 3.2, "range": 6.5, "speed": 2.0, "style": "magic",  "anim": "attack", "layers": ["body_goblin_robe", "head_goblin_skull", "main_staff"], "threat": 1.6, "fear": 9, "heals": 40},
     "chieftain": {"name": "Hobgoblin Chieftain", "hp": 6400, "power": 10, "armor": 5, "interval": 2.5, "range": 2.3, "speed": 1.9, "style": "melee", "anim": "weapon_swing", "boss": true, "radius": 0.9, "threat": 8.0,
                   "guard_hp": 700, "guard_name": "Gate Shield",

@@ -57,7 +57,7 @@ func _process(delta: float) -> void:
 	_last_hp = unit.hp
 	_shake = maxf(0.0, _shake - delta)
 	_trail = maxf(unit.ratio(), move_toward(_trail, unit.ratio(), delta * 0.5))
-	var look: Array = [ceili(unit.hp), snappedf(_trail, 0.01), snappedf(unit.fear, 1.0), snappedf(unit.hero.fatigue, 1.0), unit.tag, unit.dead, unit.gone, unit.scavenged, pips(unit.hero.equipped_weapon_durability), _shake > 0.1]
+	var look: Array = [ceili(unit.hp), snappedf(_trail, 0.01), snappedf(unit.fear, 1.0), snappedf(unit.wind, 2.0), unit.winded, can_act(), unit.tag, unit.dead, unit.gone, unit.scavenged, pips(unit.hero.equipped_weapon_durability), _shake > 0.1]
 	_portrait.set_expression(face_now())
 	if look != _now:
 		_now = look
@@ -75,6 +75,10 @@ func face_now() -> String:
 	if unit.hero.fatigue > 75.0:
 		return "exhausted"
 	return "angry" if float(unit.sway.get("power", 0.0)) > 0.0 else "determined"
+
+
+func can_act() -> bool:
+	return GameState.session != null and GameState.session.raid != null and GameState.session.raid.act_ready(unit)
 
 
 static func pips(durability: float) -> int:
@@ -113,11 +117,14 @@ func _draw_front() -> void:
 	if gone or unit.gone:
 		c.draw_string(UiKit.font("title"), Vector2(6, 82), "Gone" if gone else "Out", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, UiKit.FAINT if gone else UiKit.GREEN)
 		return
+	if can_act():                          # what a flare would set off
+		c.draw_colored_polygon(PackedVector2Array([Vector2(11, 5), Vector2(17, 11), Vector2(11, 17), Vector2(5, 11)]), UiKit.SLATE)
+		c.draw_colored_polygon(PackedVector2Array([Vector2(11, 7), Vector2(15, 11), Vector2(11, 15), Vector2(7, 11)]), UiKit.GOLD)
 	var low: bool = unit.ratio() < 0.25
 	c.draw_string(UiKit.font("mono"), Vector2(0, 24 if not unit.leader else 37), str(ceili(unit.hp)), HORIZONTAL_ALIGNMENT_RIGHT, s.x - 6, 22, UiKit.RED if low else UiKit.TEXT)
 	_bar(67, 8, _trail, Color("ff9a80"))
 	c.draw_rect(Rect2(6, 67, (s.x - 12) * clampf(unit.ratio(), 0.0, 1.0), 8), UiKit.RED if low else UiKit.TEXT)
-	_bar(77, 3, 1.0 - h.fatigue / 100.0, UiKit.BLUE)
+	_bar(77, 3, unit.wind / 100.0, UiKit.RED if unit.winded else UiKit.BLUE)
 	# Left the weapon, right the fear
 	if h.weapon_broken():
 		c.draw_string(UiKit.font("label"), Vector2(6, 90), "picked up" if unit.scavenged != "" else "bare hands", HORIZONTAL_ALIGNMENT_LEFT, s.x * 0.55, 11, UiKit.GOLD if unit.scavenged != "" else UiKit.RED)

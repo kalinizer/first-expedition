@@ -162,6 +162,9 @@ func _kit(c: VBoxContainer, h: HeroData) -> void:
 	var bonus: Dictionary = h.class_bonus()
 	if not bonus.is_empty():
 		c.add_child(_fact("star", "%s. %s%s" % [bonus["class"], bonus["text"], " " + bonus["why"] + "." if bonus["dormant"] else ""], UiKit.FAINT if bonus["dormant"] else UiKit.GOLD))
+	var act: Dictionary = CombatSimulator.act_of(h)
+	if not act.is_empty():
+		c.add_child(_fact("flare", "%s. %s A flare makes them do it at once." % [act["name"], act["text"]], UiKit.TEXT))
 	c.add_child(UiKit.section("Skills"))
 	c.add_child(_skills(h))
 	c.add_child(UiKit.section("Engraving"))
