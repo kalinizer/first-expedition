@@ -229,6 +229,10 @@ func start_dig(id: String) -> Dictionary:
 	return _done(session.start_dig(id))
 
 
+func restore_ward(ward: int) -> Dictionary:
+	return _done(session.restore_ward(ward))
+
+
 func use_ruin(id: String, hero_id: String = "") -> Dictionary:
 	return _done(session.use_ruin(id, hero_id))
 

@@ -88,6 +88,20 @@ func manage() -> void:
 		elif not s.assign_hero_to_station(h.hero_id, "yard")["ok"]:
 			s.assign_hero_to_station(h.hero_id, "barracks")
 	_forge()
+	_wards()
+
+
+## Wins the wards back when there is money left over for it, with the three who fight worst.
+func _wards() -> void:
+	var ward: int = Wards.next(s.citadel)
+	if ward > 0 and Wards.problem(s, ward) == "" and s.citadel.gold > int(Wards.row(ward)["gold"]) + 1000:
+		s.restore_ward(ward)
+	if Wards.site(s.citadel) == 0:
+		return
+	var crew: Array = s.heroes.filter(func(h: HeroData) -> bool: return h.persistent_injuries.is_empty() and h.station in ["yard", "barracks"])
+	crew.sort_custom(func(a: HeroData, b: HeroData) -> bool: return a.level < b.level)
+	for h: HeroData in crew.slice(0, GameSession.DIG_SLOTS):
+		s.assign_hero_to_station(h.hero_id, "dig")
 
 
 ## One new weapon a visit, for whoever carries the plainest one, with a middling strike.

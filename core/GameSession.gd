@@ -276,7 +276,7 @@ func assign_hero_to_station(id: String, station: String) -> Dictionary:
 		"arena": citadel.slots("arena"), "dig": DIG_SLOTS}
 	if not places.has(station):
 		return no("Nobody works there")
-	if station == "dig" and _dig_site() == "":
+	if station == "dig" and crew_job() == "":
 		return no("Nothing is being dug up. Choose a ruin first")
 	if citadel.levels.has(station) and not citadel.built(station):
 		return no("The %s is not built yet" % CitadelState.rows()[station]["name"])
@@ -466,6 +466,8 @@ func _way_words(way: Dictionary, progress: bool) -> String:
 
 ## Why it cannot be built yet, in words, or "". What already stands is never locked.
 func build_lock(station: String) -> String:
+	if not citadel.built(station) and CitadelState.rows().has(station) and not Wards.open(citadel, Wards.least_ward(citadel, station)):
+		return "It belongs on the %s, and that is still a ruin." % Wards.row(Wards.least_ward(citadel, station))["name"]
 	var ways: Array = CitadelState.rows()[station].get("opens", [])
 	if ways.is_empty() or citadel.built(station) or opened.has(station) or not _way_open(station).is_empty():
 		return ""
@@ -506,7 +508,8 @@ func ground_for(station: String, plot: String = "") -> String:
 	if HomeDimension.planned(citadel.dimension):
 		if plot != "" or citadel.built(station) or not HomePlan.buildings().has(station):
 			return plot
-		return HomePlan.share_out(citadel.plan(), HomePlan.buildings(), citadel.plots).get(station, "")
+		var open: Array[String] = citadel.spots_for(station)
+		return open[0] if not open.is_empty() else ""
 	if plot == "" and not citadel.built(station) and citadel.plots.has(CitadelState.partner(station)):
 		return citadel.spots_for(station)[0]
 	return plot
@@ -1017,6 +1020,15 @@ func ruin_state(id: String) -> Dictionary:
 	return ruins.get(id, RuinEngine.fresh())
 
 
+## What the people with shovels are at: the id of a ruin, "ward", or "".
+func crew_job() -> String:
+	return "ward" if Wards.site(citadel) > 0 else _dig_site()
+
+
+func restore_ward(ward: int) -> Dictionary:
+	return Wards.start(self, ward)
+
+
 func _dig_site() -> String:
 	for id: String in ruins:
 		if ruins[id]["state"] == RuinEngine.DIGGING:
@@ -1046,6 +1058,10 @@ func start_dig(id: String) -> Dictionary:
 		return no("There is nothing there")
 	if ruin_state(id)["state"] != RuinEngine.BURIED:
 		return no("That one is open already" if ruin_state(id)["state"] == RuinEngine.OPEN else "They are already digging there")
+	if not Wards.open(citadel, int(r["terrace"])):
+		return no("Nobody can get up to it. The stairs are broken")
+	if crew_job() == "ward":
+		return no("The crew is clearing the way up. One site at a time")
 	if _dig_site() != "":
 		return no("One hole at a time")
 	if citadel.gold < int(r["cost"]):
@@ -1218,6 +1234,8 @@ func assign_terrace(hero_id: String, terrace: int) -> Dictionary:
 		return no("There are three terraces")
 	if h.terrace == terrace:
 		return OK
+	if not Wards.open(citadel, terrace):
+		return no("The %s is still a ruin" % CitadelState.terrace_row(terrace)["name"])
 	if terrace == 3 and not citadel.built("quarters"):
 		return no("The Vanguard Quarters are not built yet")
 	if terrace > 1 and terrace_free(terrace) < 1:
@@ -2602,7 +2620,9 @@ func _do_hour(h: HeroData, veteran: bool, rested: bool, rng: DeterministicStream
 	var rest: float = float(room["rest"])
 	h.add_loyalty(float(room["loyalty"]) / 24.0)
 	var hopeful: bool = rested and h.terrace == 1 and h.loyalty >= 40.0
-	if rested and h.terrace == 1 and h.loyalty < 40.0:
+	if Wards.resents(self, h):
+		h.add_loyalty(float(Wards.table()["grudge"]["loyalty"]) / 24.0)
+	if rested and h.terrace == 1 and h.loyalty < 40.0 and not Wards.spared(self, h):
 		h.add_loyalty(-0.8 / 24.0)
 	h.hunger = minf(100.0, h.hunger + 4.2 * Traits.times(h, "hungers"))
 	h.add_sanity(Traits.sum(h, "sanity_hour"))
@@ -2700,7 +2720,10 @@ func _do_hour(h: HeroData, veteran: bool, rested: bool, rng: DeterministicStream
 			_learn_trade(h, {"Build": ["carpentry", "alchemy"][clock.hours % 2], "Compose": "alchemy", "Study": "tactics"}[h.activity])
 		"Dig":
 			h.fatigue = minf(100.0, h.fatigue + 5.5)
-			_dig(h, able)
+			if crew_job() == "ward":
+				Wards.work(self)
+			else:
+				_dig(h, able)
 		"Spar":
 			h.fatigue = minf(100.0, h.fatigue + 5.0)
 			SkillFusionGraph.practise(h, h.main_skill(), roundi(6.0 * citadel.power("arena") * able))
@@ -2762,6 +2785,7 @@ func _land_lost(town: DimensionData) -> void:
 
 func _dawn(rng: DeterministicStream) -> void:
 	BaseLevel.dawn(self)
+	Wards.dawn(self)
 	citadel.gold += RivalMasters.stipend(my_rank())
 	var due: int = daily_upkeep()
 	if citadel.gold >= due:
@@ -2933,7 +2957,7 @@ func to_dict() -> Dictionary:
 		"told": told.duplicate(true),
 		"support": support.duplicate(), "codex": codex.duplicate(true), "traces": traces.duplicate(true), "last_dispatch": last_dispatch, "sent_away": sent_away.duplicate(true), "last_rank": last_rank,
 		"everyone": everyone, "patrol_day": patrol_day, "patrols_today": patrols_today,
-		"rank_hidden": rank_hidden, "base_level": base_level, "base_name": base_name, "named_day": named_day, "name_read": name_read,
+		"base_generator_version": HomeDimension.version(citadel.dimension), "rank_hidden": rank_hidden, "base_level": base_level, "base_name": base_name, "named_day": named_day, "name_read": name_read,
 		"haunted": haunted.duplicate(true), "stories": stories.duplicate(true),
 		"threads": threads.duplicate(true), "recent": recent.duplicate(true),
 	}

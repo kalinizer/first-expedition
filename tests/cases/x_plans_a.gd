@@ -3,7 +3,7 @@ extends TestCase
 ## two buildings touch, everything can be walked to, every doorway can be seen, and no two bases have the same outline.
 
 const FROM: int = 0
-const COUNT: int = 250
+const COUNT: int = 100              # and x_plans_b to e have the other four hundred
 
 
 func title() -> String:
@@ -55,11 +55,11 @@ func _plans() -> void:
 	same(lands.size(), 18, "made for all eighteen lands")
 	same(ends.size(), 14, "and there are fourteen endings to lay over them")
 	same(ways.size(), 6, "all six ways to lie turn up: %s" % str(ways))
-	check(by_land.size() > 50, "and one land lies in several of them", str(by_land.size()))
+	check(by_land.size() > 40, "and one land lies in several of them", str(by_land.size()))
 	same(shapes.size(), COUNT, "no two have the same outline")
 	check(steps.min() >= 2.5 - 0.001 and steps.max() <= 5.5 + 0.001 and steps.max() - steps.min() > 2.0, "a ward lies 2.5 to 5.5 m above the last", "%.2f to %.2f" % [steps.min(), steps.max()])
 	check(turned > things * 0.6, "most buildings are turned to what lies in front of them", "%d of %d" % [turned, things])
-	check(late <= COUNT / 50, "and hardly any seed needs another's plan", str(late))
+	check(late <= 3, "and hardly any seed needs another's plan", str(late))
 
 
 ## The same ground as the rest of the game sees it: people, beds, lanterns, and the way between any two buildings.
@@ -68,7 +68,7 @@ func _laid() -> void:
 	walks.suite = suite
 	var bad: Array[String] = []
 	var ends: Dictionary = {}
-	for i: int in 40:
+	for i: int in 16:
 		var root: int = _from() + i * 6
 		var id: String = HomeDimension.roll(root)
 		ends[HomeDimension.row(id)["end"] if HomeDimension.row(id).has("end") else ""] = true
@@ -87,9 +87,9 @@ func _laid() -> void:
 				bad.append("%d: off the floor %s" % [root, p])
 			elif absf(ThreeTerraceCitadel.height_at(p.x, p.z) - floor_y) > 0.01:
 				bad.append("%d: under a way up %s" % [root, p])
-		if i % 5 == 0:
+		if i % 4 == 0:
 			walks._ways()
-	check(bad.is_empty(), "in 40 of them every station, seat, bed and lantern is on a floor, clear of the ways up", "%d: %s" % [bad.size(), ", ".join(bad.slice(0, 6))])
+	check(bad.is_empty(), "in 16 of them every station, seat, bed and lantern is on a floor, clear of the ways up", "%d: %s" % [bad.size(), ", ".join(bad.slice(0, 6))])
 	ThreeTerraceCitadel.apply_layout("", 0)
 
 
@@ -98,7 +98,7 @@ func _chosen() -> void:
 	var stuck: Array[String] = []
 	var near: int = 0
 	var rng: DeterministicStream = DeterministicStream.derive(_from(), "TEST", 0)
-	for i: int in 24:
+	for i: int in 10:
 		var s: GameSession = account(_from() + i, 3)
 		s.citadel.dimension = HomeDimension.roll(_from() + i)
 		s.citadel.levels["barracks"] = 1
@@ -128,7 +128,7 @@ func _chosen() -> void:
 		if back.citadel.plots != s.citadel.plots:
 			stuck.append("%d: the choice is not saved" % (_from() + i))
 	check(stuck.is_empty(), "in any order, on any plot offered, all six find ground and cost what was said", ", ".join(stuck.slice(0, 5)))
-	check(near > 5, "and by the stairs is cheaper", str(near))
+	check(near > 2, "and by the stairs is cheaper", str(near))
 	var auto: GameSession = account(_from() + 3, 3)
 	auto.citadel.dimension = HomeDimension.roll(_from() + 3)
 	for id: String in HomePlan.buildings():

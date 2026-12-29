@@ -562,14 +562,20 @@ static func _between_walls(p: Vector3, s: Vector3, also: Array[PackedVector2Arra
 		if terrace_of(room["door"][0]) == terrace_of(p) and not Geometry2D.is_point_in_polygon(a, r) and not Geometry2D.is_point_in_polygon(b, r):
 			walls.append(r)
 	walls.append_array(also)
-	var clear: Callable = func(x: Vector2, y: Vector2) -> bool: return not walls.any(func(r: PackedVector2Array) -> bool: return _cuts(r, x, y))
+	var ward: int = terrace_of(p)
+	var clear: Callable = func(x: Vector2, y: Vector2) -> bool:
+		return not walls.any(func(r: PackedVector2Array) -> bool: return _cuts(r, x, y)) and (_plan.is_empty() or _stays(ward, x, y))
 	if clear.call(a, b):
 		return []
 	var at: Array[Vector2] = [a, b]
 	for r: PackedVector2Array in walls:
 		var u: Vector2 = (r[1] - r[0]).normalized() * 0.6
 		var v: Vector2 = (r[3] - r[0]).normalized() * 0.6
-		at.append_array([r[0] - u - v, r[1] + u - v, r[2] + u + v, r[3] - u + v])
+		for q: Vector2 in [r[0] - u - v, r[1] + u - v, r[2] + u + v, r[3] - u + v]:
+			if _plan.is_empty() or on_ward(Vector3(q.x, 0, q.y), ward):
+				at.append(q)
+	if not _plan.is_empty():
+		at.append(Vector2(RING[ward].x, RING[ward].y))      # a ward that is not round can always be crossed by its middle
 	var far: Array[float] = []
 	var back: Array[int] = []
 	far.resize(at.size())
@@ -593,6 +599,16 @@ static func _between_walls(p: Vector3, s: Vector3, also: Array[PackedVector2Arra
 		out.push_front(Vector3(at[i].x, s.y, at[i].y))
 		i = back[i]
 	return out
+
+
+## Is there ground the whole way? The last step on or off a stair may be over its edge.
+static func _stays(ward: int, a: Vector2, b: Vector2) -> bool:
+	var n: int = ceili(a.distance_to(b))
+	for i: int in range(1, n):
+		var p: Vector2 = a.lerp(b, float(i) / n)
+		if not on_ward(Vector3(p.x, 0, p.y), ward) and minf(p.distance_to(a), p.distance_to(b)) > 1.2:
+			return false
+	return true
 
 
 static func _cuts(r: PackedVector2Array, a: Vector2, b: Vector2) -> bool:
@@ -623,6 +639,8 @@ static func _round_things(p: Vector3, s: Vector3) -> Array[Vector3]:
 			continue
 		var side: Vector2 = (near - c).normalized() if near.distance_to(c) > 0.05 else (b - a).orthogonal().normalized()
 		var q: Vector2 = c + side * (r + 0.45)
+		if not on_ward(Vector3(q.x, 0, q.y), terrace_of(p)):
+			q = c - side * (r + 0.45)
 		return [Vector3(q.x, s.y, q.y)]
 	return []
 

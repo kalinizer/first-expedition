@@ -69,8 +69,8 @@ func _ways() -> void:
 					if absf(here - y) > 0.35 and not jumps.has(a + " to " + b):
 						jumps.append(a + " to " + b)
 					y = here
-					if not _on_ground(at) and not off.has(a + " to " + b):
-						off.append(a + " to " + b)
+					if not _on_ground(at) and not off.any(func(o: String) -> bool: return o.begins_with(a + " to " + b)):
+						off.append("%s to %s at %s" % [a, b, at])
 	check(off.is_empty(), "nobody walks off the island on the way from one station to another", ", ".join(off.slice(0, 4)))
 	check(jumps.is_empty(), "and nobody jumps: the ground under them rises like stairs", ", ".join(jumps.slice(0, 4)))
 

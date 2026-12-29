@@ -12,6 +12,7 @@ var levels: Dictionary = {}
 var extra_beds: int = 0          # from the level of the base, set by GameSession and never saved
 var dimension: String = ""       # where the settlement floats, see HomeDimension. "" is the first layout
 var plots: Dictionary = {}       # building -> the ground the Master chose for it, named after whoever stands there by default
+var wards: Dictionary = {}       # what has been won back of the wards above, see Wards. Empty: everything is open
 var armory: Array[Dictionary] = []
 var armours: Array[Dictionary] = []
 var elements: Dictionary = {"fire": 0, "water": 0, "wind": 0}
@@ -43,6 +44,8 @@ func built(station: String) -> bool:
 
 ## Rooms on one terrace. The Vanguard Quarters add five a level.
 func terrace_beds(terrace: int) -> int:
+	if not Wards.open(self, terrace):
+		return 0
 	var beds: int = int(Tables.table("facilities")["terraces"][str(terrace)]["beds"])
 	return beds * level("quarters") if terrace == 3 else beds
 
@@ -149,7 +152,7 @@ func _plots_for(station: String) -> Array[String]:
 	if built(station) or plots.has(station):
 		return out
 	for plot: String in p["plots"]:
-		if plots.values().has(plot) or not HomePlan.fits(p, station, plot):
+		if not Wards.open(self, int(p["plots"][plot]["ward"]) + 1) or plots.values().has(plot) or not HomePlan.fits(p, station, plot):
 			continue
 		var then: Dictionary = plots.duplicate()
 		then[station] = plot
@@ -184,7 +187,7 @@ func upgrade(station: String, price: int = -1) -> bool:
 func to_dict() -> Dictionary:
 	return {"gold": gold, "gems": gems, "rations": rations, "fare": fare, "scrap": scrap, "stones": stones, "panic": lobby_panic,
 		"levels": levels.duplicate(), "plots": plots.duplicate(), "armory": armory.duplicate(true), "armours": armours.duplicate(true),
-		"elements": elements.duplicate(), "stock": stock.duplicate(), "blueprints": blueprints.duplicate(), "dimension": dimension}
+		"elements": elements.duplicate(), "stock": stock.duplicate(), "blueprints": blueprints.duplicate(), "dimension": dimension, "wards": wards.duplicate(true)}
 
 
 func from_dict(d: Dictionary) -> void:
@@ -203,3 +206,5 @@ func from_dict(d: Dictionary) -> void:
 	elements.merge(d.get("elements", {}), true)
 	stock.merge(d.get("stock", {}), true)
 	blueprints.assign(d.get("blueprints", []))
+	wards = (d.get("wards", {}) as Dictionary).duplicate(true)
+	Wards.mend(self)

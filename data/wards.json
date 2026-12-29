@@ -1,0 +1,23 @@
+{
+	"_note": "The two wards above the courtyard are ruins in a settlement with a plan of its own (see HomePlan). after: the ward that has to be open first. hours: hours of one person's work, whoever it is.",
+	"2": {"name": "Middle Terrace", "action": "Clear the Middle Stairs", "base_level": 3, "gold": 2500, "scrap": 6, "hours": 24, "after": 1},
+	"3": {"name": "High Keep", "action": "Rebuild the High Keep", "base_level": 6, "gold": 6000, "scrap": 14, "hours": 48, "after": 2},
+	"_grudge_note": "Whoever sleeps in the courtyard while somebody with fewer stars sleeps above them. Loyalty a day.",
+	"grudge": {"traits": ["Proud", "Ambitious", "Quarrelsome", "Grumbler"], "loyalty": -1.0, "spared": ["Loyal", "Stoic"]},
+	"begun": {
+		"2": ["The first stones are off the stairs. {a} counted the steps under them and stopped at a boot print.", "They have started on the broken stairs. {a} found a handrail worn smooth by other people."],
+		"3": ["Ropes are up on the way to the keep. {a} says somebody barred the door from the inside.", "They have started on the High Keep. {a} asked who lived there. Nobody had an answer."]
+	},
+	"half": {
+		"2": ["Half the stairs are clear. {a} sat on the top one and said you can see the whole courtyard from there."],
+		"3": ["The keep has a roof again, over half of it. {a} slept under it for an hour and told nobody but everybody knows."]
+	},
+	"opened": {
+		"2": "The stairs hold. The Middle Terrace is open: six beds, and ground to build on.",
+		"3": "The keep stands again. The High Keep is open: ground to build on, and rooms once there are quarters."
+	},
+	"morning": {
+		"2": [["{a}: So who goes up?", "{b}: Whoever carried the stones."], ["{a}: Six beds up there. There are {n} of us.", "{b}: I can count, thank you."], ["{a}: It's quieter up there. I went to look.", "{b}: That's what worries me about it."]],
+		"3": [["{a}: Feather beds, they say.", "{b}: They say it to the ones who won't get them."], ["{a}: You can see the Tower door from every window.", "{b}: Then I'll keep my straw."], ["{a}: Would you move up, if they asked?", "{b}: Would you help me carry my things?"]]
+	}
+}
