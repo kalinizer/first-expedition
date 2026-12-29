@@ -13,6 +13,7 @@ const CASES: Array[String] = [
 	"node8_9_client", "node10_gates", "x_wounds", "review", "s1_systems", "s1_combat", "s1_fight_screens", "s1_base_screens",
 	"x_systems", "x_lobby", "x_screens", "x_depth", "x_portraits", "x_dna", "x_people", "x_craft", "x_portal", "x_witness", "x_fight_bonds", "x_areas", "x_dimensions",
 	"x_guidance", "x_chronicle", "x_missions", "x_ways", "x_acts", "x_warband", "x_frontier", "x_squad", "x_fixes", "x_base", "x_doors", "x_sound", "x_traits", "x_roads", "x_support",
+	"x_engravings",
 	"end_to_end",
 ]
 

@@ -1138,6 +1138,34 @@ func use_ruin(id: String, hero_id: String = "") -> Dictionary:
 	return out
 
 
+## Why this person cannot go down to that depth now, their own no included, or "". See AltarDescent.
+func seek_problem(id: String, depth: String) -> String:
+	var h: HeroData = hero(id)
+	if h == null:
+		return "Choose who goes down"
+	if AltarDescent.depth(depth).is_empty():
+		return "There is no such place"
+	if busy() != "":
+		return busy()
+	if h.engraving_awake:
+		return "Theirs is awake already"
+	if _ruin_problem("bloodline_altar") != "":            # asked without them: dark on the steps says nothing about further down
+		return _ruin_problem("bloodline_altar")
+	return AltarDescent.refusal(h, depth)
+
+
+func seek_engraving(id: String, depth: String) -> Dictionary:
+	var why: String = seek_problem(id, depth)
+	if why != "":
+		return no(why)
+	ruins["bloodline_altar"]["uses"] = int(ruins["bloodline_altar"]["uses"]) + 1
+	ruins["bloodline_altar"]["rested_until"] = clock.hours + int(AltarDescent.rules()["rest_hours"])
+	var out: Dictionary = AltarDescent.go(self, hero(id), depth, _next_stream("ENGRAVE"))
+	_read_pages()
+	note_openings()
+	return OK.merged(out)
+
+
 # ------------------------------------------------------------------ who lives where, and who is watching
 
 ## People on a terrace, against the beds there.

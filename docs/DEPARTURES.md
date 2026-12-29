@@ -58,3 +58,7 @@
 - **The game will run from a server that owns the account** (owner's choice of 29 December). The design document has a local save and
   time that catches up on the device. Nothing of the server is built yet, so the login screen still says the account is on this device
   (`docs/ONLINE_PLAN.md`).
+- **Engravings have a price.** The document gives them grades and lets them wake near death or at a promotion. Here a stronger grade also takes more, for life: health, rest,
+  sanity, food, friendships, obedience, or nerve at the edge. The six from 0.1 keep their ids and gifts and have a price now, also for people in older saves.
+- An Engraving can be sought at the Bloodline Altar (`core/citadel/AltarDescent.gd`). The document has no such thing. The odds of dying are shown before the choice and are the ones
+  rolled, the person may refuse, and a close friend asks you not to.

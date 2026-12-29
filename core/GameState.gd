@@ -228,6 +228,10 @@ func use_ruin(id: String, hero_id: String = "") -> Dictionary:
 	return _done(session.use_ruin(id, hero_id))
 
 
+func seek_engraving(hero_id: String, depth: String) -> Dictionary:
+	return _done(session.seek_engraving(hero_id, depth))
+
+
 func assign_terrace(hero_id: String, terrace: int) -> Dictionary:
 	return _done(session.assign_terrace(hero_id, terrace))
 

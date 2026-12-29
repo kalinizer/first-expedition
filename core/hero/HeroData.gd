@@ -270,10 +270,7 @@ func effect(key: String) -> float:
 		total += float(rows[i]["effects"].get(key, 0.0)) * Wounds.scale(self, i)
 	for m: String in lasting_marks:
 		total += float(Wounds.mark_row(m)["effects"].get(key, 0.0))
-	if engraving_awake:
-		var e: EngravingData = EngravingData.find(dormant_engraving)
-		if e != null:
-			total += float(e.effects.get(key, 0.0))
+	total += EngravingData.adds(self, key)
 	for f: String in fused_skills:
 		total += float(SkillFusionGraph.fusion_row(f)["effects"].get(key, 0.0))
 	for s: Dictionary in Tables.table("heroes")["secrets"]:

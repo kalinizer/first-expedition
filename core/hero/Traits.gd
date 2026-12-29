@@ -25,9 +25,9 @@ static func common() -> Array[String]:
 	return out
 
 
-## Added up over what they have.
+## Added up over what they have, and what is cut into them.
 static func sum(h: HeroData, key: String) -> float:
-	var out: float = 0.0
+	var out: float = EngravingData.life_sum(h, key)
 	for t: String in h.personality_traits:
 		out += float(row(t).get(key, 0.0))
 	return out
@@ -35,7 +35,7 @@ static func sum(h: HeroData, key: String) -> float:
 
 ## Multiplied over what they have. 1 when nobody says anything about it.
 static func times(h: HeroData, key: String) -> float:
-	var out: float = 1.0
+	var out: float = EngravingData.life_times(h, key)
 	for t: String in h.personality_traits:
 		out *= float(row(t).get(key, 1.0))
 	return out
@@ -98,10 +98,15 @@ static func this_morning(s: GameSession) -> String:
 static func parts(s: GameSession, h: HeroData, squad: Array, floor_num: int, leader_id: String) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var plain: Dictionary = {}
-	if sum(h, "fear") != 0.0:
-		plain["fear"] = sum(h, "fear")
-	if sum(h, "obey") != 0.0:
-		plain["obey"] = sum(h, "obey")
+	var cut: Dictionary = {}                      # what is cut into them is no secret and goes by its own name
+	for k: String in ["fear", "obey"]:
+		var by_cut: float = EngravingData.life_sum(h, k)
+		if by_cut != 0.0:
+			cut[k] = by_cut
+		if sum(h, k) - by_cut != 0.0:
+			plain[k] = sum(h, k) - by_cut
+	if not cut.is_empty():
+		out.append(cut.merged({"text": "%s: %s" % [EngravingData.find(h.dormant_engraving).display_name, Bearing.words(cut)]}))
 	if not plain.is_empty():
 		_add(out, h, _whose(h, ["fear", "obey"]), plain)
 	if sum(h, "grief_power") != 0.0 and not Bearing.grief(s, h).is_empty():
