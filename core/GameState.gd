@@ -171,6 +171,10 @@ func choose_road(id: String, road: String) -> Dictionary:
 	return _done(session.choose_road(id, road))
 
 
+func ask_to_teach(id: String) -> Dictionary:
+	return _done(session.ask_to_teach(id))
+
+
 func duel(a: String, b: String) -> Dictionary:
 	return _done(session.duel(a, b))
 

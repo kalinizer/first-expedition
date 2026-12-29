@@ -196,6 +196,7 @@ func _welcome(h: HeroData) -> void:
 	h.visual["cut"] = Looks.cut(h.visual["head"], DeterministicStream.derive(root, "CUT", h.summon_index))
 	heroes.append(h)
 	h.arrived_day = clock.day()
+	h.unshown = Masters.lost_arts(self)
 	if citadel.level("plaza") >= 2:
 		h.taste_known = true
 		h.trait_known = true
@@ -244,6 +245,7 @@ func _remove(h: HeroData) -> void:
 	mourning.erase(h.hero_id)
 	grief_for.erase(h.hero_id)
 	haunted.erase(h.hero_id)
+	Masters.left(self, h)
 
 
 func assign_hero_to_station(id: String, station: String) -> Dictionary:
@@ -583,6 +585,13 @@ func choose_road(id: String, road: String) -> Dictionary:
 	h.add_loyalty(2.0 if glad else -3.0)
 	say(("%s had been hoping you would say that. %s it is." if glad else "%s would have gone the other way. %s, then, because you say so.") % [h.given_name(), Roads.taken(h)["name"]], "good" if glad else "plain")
 	return OK
+
+
+## Asks the best person here to teach them. ok with taken false: they were asked, and said no. See Masters.
+func ask_to_teach(id: String) -> Dictionary:
+	if busy() != "":
+		return no(busy())
+	return Masters.ask(self, hero(id)) if hero(id) != null else no("They are not here")
 
 
 ## Puts something from the rack on somebody. What they wore before goes back on it.
@@ -2365,6 +2374,7 @@ func advance_hour() -> void:
 	for h: HeroData in heroes:
 		rested = rested or h.terrace == 3
 		veteran = veteran or (h.station == "yard" and h.star_rank >= 3)
+	var taught: Dictionary = Masters.now(self)
 	for h: HeroData in heroes.duplicate():
 		if raid != null and raid_squad.has(h.hero_id):
 			continue
@@ -2375,7 +2385,9 @@ func advance_hour() -> void:
 			"grieving": int(mourning.get(h.hero_id, 0)) > 0, "order": everyone,
 		}
 		h.activity = LobbyUtilityAI.choose(h, ctx, rng)
+		h.activity = taught.get(h.hero_id, h.activity)
 		_do_hour(h, veteran, rested, rng)
+	Masters.hour(self, taught)
 	_side_by_side()
 	_company()
 	if clock.hour_of_day() == DilationClock.DAWN_HOUR:
@@ -2665,6 +2677,7 @@ func _dawn(rng: DeterministicStream) -> void:
 		if h.feats.has("road_news") and not Roads.taken(h).is_empty():
 			h.feats.erase("road_news")
 			say("%s has found their own way with a weapon. %s: %s" % [h.given_name(), Roads.taken(h)["name"], Roads.taken(h)["text"]], "good")
+	Masters.dawn(self)
 	_read_pages()
 	_weekly_board()
 	_board_moved()

@@ -65,6 +65,14 @@
       "{who} is sitting on {dead}'s bed and will not be moved.",
       "{who} has not come in from the gate yet.",
       "{who} folded {dead}'s blanket, unfolded it, and folded it again."]},
+    "teacher":    {"stress": 20, "loyalty": -8.0, "hours": 72, "weight": 1.0, "composure": 0, "lines": [
+      "{who} went to the yard at the usual hour and stood there.",
+      "{who} still had something to ask {dead}.",
+      "{who} is doing everything exactly the way {dead} showed them."]},
+    "pupil":      {"stress": 20, "loyalty": -9.0, "hours": 72, "weight": 1.0, "composure": -2, "lines": [
+      "{who} keeps saying what they had not shown {dead} yet.",
+      "{who} taught {dead} for this, and says so to anybody who sits down.",
+      "{who} has not touched the practice things since {dead}."]},
     "rival":      {"stress": 4,  "loyalty": -1.0, "hours": 24, "weight": 0.35, "composure": -2, "lines": [
       "{who} had an argument ready. There is nobody left to have it with.",
       "{who} says it should have been settled properly, and says it twice."]},

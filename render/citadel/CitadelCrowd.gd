@@ -17,6 +17,7 @@ const HIGH: float = ThreeTerraceCitadel.HIGH
 const SPOTS: Dictionary = {
 	"Train": [[Vector3(2.1, LOW, 10.35), Vector2(1, -0.15), "dummy"], [Vector3(4.1, LOW, 10.35), Vector2(1, -0.15), "dummy"], [Vector3(7.9, LOW, 10.35), Vector2(-1, -0.15), "dummy"],
 		[Vector3(3.2, LOW, 13.0), Vector2(1, 0.1), "pair"], [Vector3(4.7, LOW, 13.0), Vector2(-1, 0.1), "pair"], [Vector3(6.0, LOW, 12.6), Vector2(1, 0.1), "pair"], [Vector3(7.4, LOW, 12.6), Vector2(-1, 0.1), "pair"]],
+	"Lesson": [[Vector3(3.0, LOW, 14.9), Vector2(1, 0.1), "talk"], [Vector3(4.4, LOW, 14.9), Vector2(-1, 0.1), "pair"], [Vector3(6.0, LOW, 14.9), Vector2(1, 0.1), "talk"], [Vector3(7.4, LOW, 14.9), Vector2(-1, 0.1), "pair"]],      # whoever teaches first, then the pupil
 	"Duel": [[Vector3(4.4, LOW, 12.2), Vector2(1, 0.1), "stand"], [Vector3(5.2, LOW, 12.2), Vector2(-1, 0.1), "stand"]],      # they square up; nobody swings
 	"Spar": [[Vector3(-9.3, HIGH + 0.15, -24.1), Vector2(1, 0.1), "pair"], [Vector3(-7.6, HIGH + 0.15, -24.1), Vector2(-1, 0.1), "pair"],
 		[Vector3(-9.6, HIGH, -27.5), Vector2(0.4, 1), "sit"], [Vector3(-7.4, HIGH, -27.5), Vector2(-0.4, 1), "sit"]],
@@ -62,6 +63,8 @@ var _night: bool = false
 var _chin_at: float = 0.0
 var _worn: Dictionary = {}             # hero id -> {until, row, base, by_job}: what they wear, worked out twice a second, not sixty times
 var _feuds_in: float = 0.0
+var _lessons: Dictionary = {}          # hero id -> its place in "Lesson" above, or -1 for a lesson at a post
+var _said: Dictionary = {}             # hero id -> the words over their head
 
 
 func _ready() -> void:
@@ -125,6 +128,9 @@ func settle() -> void:
 func _wish(h: HeroData) -> String:
 	if h.activity == "Rest":
 		return "Sleep" if _night or h.fatigue > 70.0 else "Lounge"
+	var seat: int = _lessons.get(h.hero_id, -1)
+	if seat >= 0 and seat < SPOTS["Lesson"].size():
+		return "Lesson"
 	return h.activity
 
 
@@ -161,6 +167,8 @@ static func moved(table: Dictionary, wish: String) -> Array:
 func _places(h: HeroData, wish: String) -> Array:
 	if wish == "Sleep":
 		return _beds(h)
+	if wish == "Lesson":
+		return [moved(SPOTS, wish)[_lessons[h.hero_id]]]
 	var out: Array = []
 	if h.terrace >= 3 and KEEP_SPOTS.has(wish):
 		out.append_array(moved(KEEP_SPOTS, wish))
@@ -204,9 +212,12 @@ func _process(delta: float) -> void:
 			if s.hero(id) == null:
 				actors.erase(id)
 				_worn.erase(id)
+				_hush(id)
+		_seat_lessons(s)
 		for h: HeroData in s.heroes:
 			if h.activity == "Tower":
 				actors.erase(h.hero_id)
+				_hush(h.hero_id)
 				continue
 			if not actors.has(h.hero_id):
 				actors[h.hero_id] = _actor(Vector3(0, LOW, 11) + ThreeTerraceCitadel.ward_offset(Vector3(0, LOW, 11)))
@@ -276,6 +287,51 @@ func _step(h: HeroData, a: Dictionary, delta: float) -> void:
 		pos = a["spot"]
 	a["pos"] = pos
 	_set_state(a, "walk")
+
+
+## Who stands with whom this hour. The hour's own activity is asked too, because somebody can tire during it.
+func _seat_lessons(s: GameSession) -> void:
+	_lessons.clear()
+	if s.clock.hour_of_day() > int(Masters.table()["to"]):
+		return
+	var pair: int = 0
+	var now: Dictionary = Masters.now(s)
+	for p: HeroData in s.heroes:
+		if not now.has(p.hero_id) or p.lessons.is_empty() or p.activity != now[p.hero_id]:
+			continue
+		var yard: bool = p.activity == "Train"
+		_lessons[p.lessons["id"]] = pair * 2 if yard else -1
+		_lessons[p.hero_id] = pair * 2 + 1 if yard else -1
+		pair += int(yard)
+
+
+## A few words now and then over two people in a lesson: the teacher first, then the pupil.
+func _speak(s: GameSession, h: HeroData, head: Vector3, still: bool) -> void:
+	var t: float = Time.get_ticks_msec() / 1000.0 + float(absi(hash(str(h.lessons.get("id", h.hero_id)))) % 14)
+	var at: float = fmod(t, 14.0)
+	if not still or not _lessons.has(h.hero_id) or not (at > 6.0 and at < 9.0 if not h.lessons.is_empty() else at < 5.0):
+		_hush(h.hero_id)
+		return
+	var l: Label3D = _said.get(h.hero_id)
+	if l == null:
+		l = Label3D.new()
+		l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		l.no_depth_test = true
+		l.font_size = 44
+		l.outline_size = 14
+		l.pixel_size = 0.018
+		l.modulate = Color("f2e9df")
+		l.outline_modulate = Color("120e10")
+		l.text = Masters.speech(s, h, int(t / 14.0))
+		add_child(l)
+		_said[h.hero_id] = l
+	l.position = head + Vector3(0, 0.5, 0)
+
+
+func _hush(id: String) -> void:
+	if _said.has(id):
+		(_said[id] as Label3D).queue_free()
+		_said.erase(id)
 
 
 ## Two people who hate each other and stand close together do not talk about the weather.
@@ -432,6 +488,7 @@ func _draw(s: GameSession, h: HeroData, a: Dictionary, delta: float) -> void:
 			head.y -= 0.34
 	if not doing in ["sleep", "cot"]:
 		marks.shadow(Vector3(pos.x, pos.y if still else ThreeTerraceCitadel.height_at(pos.x, pos.z), pos.z) if h.hero_id != lifted else lifted_at, 0.48)
+	_speak(s, h, head, still and h.hero_id != lifted)
 	var mood: String = _face_of(h, a, doing)
 	assembler.add(layers, worn["row"], draw_at, state, float(a["t"]), look, flash, fade, 0.0, size, {"mood": mood} if mood != "" else NO_OPTS)
 	# Marks over a head only when the Master can do something about it

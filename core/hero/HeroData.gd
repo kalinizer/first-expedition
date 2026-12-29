@@ -79,6 +79,12 @@ var memories: Array[Dictionary] = []
 var roads: Dictionary = {}                # weapon kind -> which of its two roads they are on, see Roads
 var changes: Array[Dictionary] = []      # {day, from, to, line}: traits a life has turned into others, see Traits
 var last_lost: String = ""              # the last friend they buried
+# --- learning from a person, see Masters.gd ---
+var lessons: Dictionary = {}
+var kept: Dictionary = {}
+var handed: Dictionary = {}
+var teaching: Dictionary = {}
+var unshown: Array[String] = []
 
 const FIELDS: Array[String] = [
 	"hero_id", "hero_name", "home_dimension_id", "faction_polarity", "star_rank", "growth_ceiling", "level",
@@ -89,6 +95,7 @@ const FIELDS: Array[String] = [
 	"injury_hours", "braced", "fused_skills", "feats", "hunger", "fatigue", "station", "activity", "kills",
 	"expeditions", "favorability", "taste", "taste_known", "last_gift_day", "terrace", "overtime", "fed", "armour",
 	"injury_grade", "injury_care", "injury_from", "wound_count", "lasting_marks", "arrived_day", "memories", "taken_goal", "changes", "last_lost", "roads",
+	"lessons", "kept", "handed", "teaching", "unshown",
 ]
 
 
