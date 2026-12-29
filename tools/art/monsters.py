@@ -21,7 +21,7 @@ def turn(a, b):
 def stance(s):
     """On guard a goblin keeps the weapon low, so that it never hides the face. It depends on the angle alone, because the bake stores
     a weapon once for every angle."""
-    if not s.back and round(s.wa / 9) * 9 == 45 and not s.two and not getattr(s, 'low', False):
+    if False and not s.two and not getattr(s, 'low', False):
         s.low = True
         s.near_hand = (s.near_hand[0] - 46, s.near_hand[1] + 84); s.wa = 78; s.near_elbow = rig.two_bones(s.near_sh, s.near_hand, 176, 161, 1)
         s.far_hand = (s.far_hand[0] + 74, s.far_hand[1] + 40); s.far_elbow = rig.two_bones(s.far_sh, s.far_hand, 176, 161, 1)

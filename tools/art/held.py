@@ -72,11 +72,15 @@ def hold(s, kind):
     if kind == 'crook' and s.state == 'shoot':
         wa = 40
     if kind == 'bow' and s.state == 'ready':
-        wa = 66 if not s.back else 52                              # low across the body, clear of the face
+        wa = -8 if not s.back else 52                              # low across the body, clear of the face
     if kind == 'pick' and s.state == 'death' and abs(s.rot) > 80:
         wa = 6                                                     # its point would dig out of the picture
     if kind == 'greatsword' and s.state == 'weapon_swing' and s.frame in (1, 2):
         slide = -84                                                # choked down to the pommel, so the long grip stays off the face
+    if s.state == 'ready' and not s.back and not s.build['hunch']:
+        wa = {'spear': 84, 'fork': 84, 'axe': -36, 'pick': -36, 'hammer': -36, 'greatsword': -30, 'club': -30, 'staff': 2, 'crook': 2, 'knife': 62, 'bow': -8}.get(kind, wa)
+        if kind in ('staff', 'crook'):
+            return wa, max(0.0, -near[1] - 326), None
     two = s.two
     if lance and s.state == 'ready':
         if s.back:

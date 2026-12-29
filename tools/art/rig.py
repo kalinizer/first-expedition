@@ -50,7 +50,7 @@ SWING = [dict(hx=-10, lean=-5, tw=0, mh=(-170, -640), wa=-40, nf=(-90, 0, 0), ff
 SMEAR = {3: (-96, 26), 4: (-10, 86), 5: (70, 136)}
 
 
-MAN = dict(leg=1.0, spine=1.0, arm=1.0, hunch=0.0, wide=1.0)
+MAN = dict(leg=1.0, spine=1.0, arm=1.0, hunch=0.0, wide=1.12)
 WOMAN = dict(leg=.985, spine=.955, arm=.94, hunch=0.0, wide=.86)
 GOBLIN = dict(leg=.68, spine=.80, arm=1.24, hunch=40.0, wide=1.04)
 
@@ -78,7 +78,7 @@ def pose(state, f, back=False, build=MAN):
         if back:
             near[0], far[0] = 78, -84
     if state == 'ready':
-        near[0], far[0], near[2] = (-150, 142, 4) if not back else (128, -120, 0)
+        near[0], far[0], near[2] = (-138, 128, 4) if not back else (128, -120, 0)
         lean, hx = build['hunch'] * (1 if not back else .6) + (9 if not back else 5), -6
     if tuned:
         t = SWING[f]; hx, lean, tw = t['hx'], t['lean'] + build['hunch'], t['tw']; near, far = list(t['nf']), list(t['ff'])
@@ -120,14 +120,21 @@ def pose(state, f, back=False, build=MAN):
     if state == 'ready':
         k, d = build['arm'], (0, 1, 2, 3, 2, 1)[f] * 3
         if not back:
-            s.near_hand = (s.near_sh[0] + 96 * k, s.near_sh[1] + 150 * k + d); s.far_hand = (s.far_sh[0] + 86 * k, s.far_sh[1] + 116 * k + d); s.wa = 48
+            # the weapon is held clear of the body on the near side, so it reads by its outline; the other hand is out in front
+            s.near_hand = (neck[0] - 118 * k, neck[1] + 172 * k + d); s.far_hand = (neck[0] + 158 * k, neck[1] + 158 * k + d); s.wa = -18
+            if build['hunch']:
+                s.near_hand = (s.near_sh[0] + 50 * k, s.near_sh[1] + 234 * k + d); s.far_hand = (s.far_sh[0] + 160 * k, s.far_sh[1] + 156 * k + d); s.wa = 78
         else:
             s.near_hand = (s.near_sh[0] + 70 * k, s.near_sh[1] + 140 * k + d); s.far_hand = (s.far_sh[0] - 50 * k, s.far_sh[1] + 130 * k + d); s.wa = 40
-    s.near_elbow = two_bones(s.near_sh, s.near_hand, UPPER, LOWER, 1 if not back else (-1 if state in ('idle', 'walk', 'block', 'hit', 'death') else 1))
-    s.far_elbow = two_bones(s.far_sh, s.far_hand, UPPER, LOWER, 1 if not back else (-1 if state in ('idle', 'walk', 'block', 'hit', 'death') else 1))
+    bend = -1 if not back or state in ('idle', 'walk', 'block', 'hit', 'death') else 1          # elbows point down and back
+    s.near_elbow = two_bones(s.near_sh, s.near_hand, UPPER, LOWER, bend)
+    s.far_elbow = two_bones(s.far_sh, s.far_hand, UPPER, LOWER, bend)
     s.near_hip = (hip[0] + side * 42 * wide, hip[1] + 18); s.far_hip = (hip[0] - side * 42 * wide, hip[1] + 14)
     s.near_foot, s.far_foot = na, fa; s.near_foot_rot, s.far_foot_rot = near[2], far[2]
-    s.near_knee = two_bones(s.near_hip, na, *legs(s.near_hip, na, state, THIGH, SHIN), 1); s.far_knee = two_bones(s.far_hip, fa, *legs(s.far_hip, fa, state, THIGH, SHIN), 1)
+    s.near_knee = two_bones(s.near_hip, na, *legs(s.near_hip, na, state, THIGH, SHIN), 1)
+    if state == 'ready':                                       # the back leg is turned out: its bend is toward us and hardly shows
+        m = ((s.near_hip[0] + na[0]) / 2, (s.near_hip[1] + na[1]) / 2); s.near_knee = tuple(c + (q - c) * .45 for q, c in zip(s.near_knee, m))
+    s.far_knee = two_bones(s.far_hip, fa, *legs(s.far_hip, fa, state, THIGH, SHIN), 1)
     return s
 
 
