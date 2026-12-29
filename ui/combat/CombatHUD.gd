@@ -316,6 +316,17 @@ func _process(_delta: float) -> void:
 	_arc.slow = sim.ctl.slowmo
 	_arc.queue_redraw()
 	_edge.queue_redraw()
+	_tell_cards()
+
+
+## Everybody sees it when one of them is close to death, and a card keeps what happened to whoever died.
+func _tell_cards() -> void:
+	for c: SquadCard in _cards.get_children():
+		c.fellow = sim.living(0).any(func(o: CombatUnit) -> bool: return o != c.unit and SquadCard.near_death(o))
+		if c.unit.dead and c.fell.is_empty():
+			for e: Dictionary in sim.timeline:
+				if e["kind"] == "death" and e["hero"] == c.unit.hero.hero_id:
+					c.fell = {"at": e["at"], "killer": e["killer"]}
 
 
 ## One line top left: where this is, and what is left to do.
@@ -337,7 +348,7 @@ static func objective(s: CombatSimulator) -> String:
 	return "%s, %s" % [where, "%d in sight" % foes if foes > 0 else "push on"]
 
 
-## The screen edge pulses when someone is close to dying or breaking.
+## The screen edge darkens when someone is close to dying or breaking.
 static func alarm(s: CombatSimulator) -> bool:
 	for u: CombatUnit in s.living(0):
 		if u.ratio() < 0.15 or u.hero.stress >= 90.0:
@@ -348,8 +359,10 @@ static func alarm(s: CombatSimulator) -> bool:
 func _draw_edge() -> void:
 	if sim == null or sim.mock or not alarm(sim):
 		return
-	var beat: float = pow(0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.0062), 2.0)
-	frame(_edge, Color(UiKit.RED, 0.10 + 0.24 * beat), 36.0)
+	# Ink closing in, with a slow breath of red inside it. It never flashes
+	var beat: float = 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.0026) if UiKit.motion else 0.5
+	frame(_edge, Color(UiKit.SLATE, 0.72), 90.0)
+	frame(_edge, Color(UiKit.RED, 0.12 + 0.08 * beat), 26.0)
 
 
 ## A coloured edge that fades towards the middle, drawn as four slopes.
