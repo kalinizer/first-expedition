@@ -1,6 +1,7 @@
 class_name BuildOverlay extends SidePanel
-## Every building by terrace, the ruins underneath, and the weapon rack. The list is one column. Choosing a building opens
-## a second one beside it, with what it does, who works there and what the next level costs, and the camera goes there.
+## Every building by terrace, the ruins underneath, and the weapon rack. The list is one column, and choosing a building opens
+## a second one beside it: what it does, who works there and what the next level costs. Whoever comes from the building
+## itself gets only that second one. The camera goes there, so most of the screen is the place.
 
 signal forge_requested
 signal room_requested(id: String)          # the building's own screen
@@ -16,6 +17,7 @@ const ROOMS: Dictionary = {"plaza": "Summon someone", "barracks": "Who sleeps wh
 	"altar": "Compose a stone", "synthesis": "Choose two people", "quarters": "Who sleeps where", "arena": "Hold a bout", "gifts": "Choose a gift", "promotion": "Choose someone"}
 
 var tab: String = "buildings"
+var listed: bool = true                    # false for somebody who came from a building and has already chosen
 var picked: String = ""                    # "" while the list is open
 var _tabs: HBoxContainer
 var _content: HBoxContainer
@@ -49,8 +51,18 @@ func _ready() -> void:
 
 func _refresh() -> void:
 	UiKit.clear(_tabs)
+	var alone: bool = tab == "buildings" and picked != "" and not listed
+	(title_row.get_child(0) as Control).visible = not alone
+	if alone:
+		_tabs.add_child(UiKit.sign_button("back", "All buildings", func() -> void:
+			listed = true
+			_said.visible = false
+			_refresh()))
+		var called: Label = UiKit.named(str(CitadelState.rows()[picked]["name"]), 24)
+		called.custom_minimum_size.x = panel.anchor_right * get_viewport_rect().size.x - 26.0 - UiKit.TOUCH * 2.0 - 40.0
+		_tabs.add_child(called)
 	for t: Array in [["buildings", "Buildings"], ["ruins", "Ruins"], ["rack", "Rack"]]:
-		if t[0] == "ruins" and not Onboarding.revealed(GameState.session, "dig"):
+		if alone or t[0] == "ruins" and not Onboarding.revealed(GameState.session, "dig"):
 			continue
 		_tabs.add_child(UiKit.tab(t[1], tab == t[0], func() -> void:
 			tab = t[0]
@@ -59,7 +71,7 @@ func _refresh() -> void:
 	if _left != null and is_instance_valid(_left):
 		_left_scroll = _left.scroll_vertical
 	UiKit.clear(_content)
-	panel.anchor_right = NARROW if tab == "buildings" and picked == "" else BROAD
+	panel.anchor_right = NARROW if tab == "buildings" and (picked == "" or not listed) else BROAD
 	match tab:
 		"buildings":
 			_buildings()
@@ -77,6 +89,9 @@ func _refresh() -> void:
 
 func _buildings() -> void:
 	var s: GameSession = GameState.session
+	if picked != "" and not listed:
+		_content.add_child(UiKit.grow(_detail(s, picked)))
+		return
 	var list: VBoxContainer = UiKit.col([], 0)
 	var terrace: int = 0
 	var later: int = 0
@@ -151,6 +166,8 @@ func _detail(s: GameSession, id: String) -> Control:
 	var cost: int = s.build_cost(id)
 	var c: VBoxContainer = UiKit.col([], 10)
 	c.add_child(UiKit.col([UiKit.row([_pips(s.citadel.level(id), int(row["max_level"])), UiKit.label("Level %d of %d" % [s.citadel.level(id), int(row["max_level"])] if up else "Not built", 15, UiKit.MARK if up else UiKit.FAINT, "strong")], 8)], 1))
+	if up and int(row["slots"]) > 0 and id != "barracks":        # what people come here to change stands first
+		c.add_child(_posts(s, id, int(row["slots"])))
 	c.add_child(UiKit.para(row["text"], 15))
 	if id == "barracks":
 		c.add_child(UiKit.section("Beds taken", "%d of %d" % [s.heroes.size(), s.citadel.housing_cap()], UiKit.RED if s.overcrowded() else UiKit.SOFT))
@@ -158,8 +175,6 @@ func _detail(s: GameSession, id: String) -> Control:
 		c.add_child(UiKit.section("On the table", CitadelState.fare_name(s.citadel.fare)))
 		var k: int = roundi(35.0 * (s.citadel.fare - 0.3))
 		c.add_child(UiKit.para("%d meals. %s" % [int(s.citadel.rations * 2.0), "Sleep is %d%% %s for it." % [absi(k), "better" if k > 0 else "worse"] if k != 0 else "A better cook would let people sleep better."], 15))
-	if up and int(row["slots"]) > 0 and id != "barracks":
-		c.add_child(_posts(s, id, int(row["slots"])))
 	var act: VBoxContainer = UiKit.col([], 7)
 	if up and cost >= 0 and int(row["slots"]) > 0 and id != "barracks":
 		var now: int = roundi(s.citadel.power(id) * 100.0)

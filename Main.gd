@@ -244,7 +244,7 @@ func open_screen(which: String) -> void:
 			_push(p)
 			p.finished.connect(func() -> void: crowd.settle())
 		"synthesis":
-			_push(SynthesisOverlay.new())
+			_open_pad("")
 		"settings":
 			_push(SettingsOverlay.new())
 		"decision":
@@ -269,8 +269,9 @@ func _open_build(focus: String = "", tab: String = "buildings") -> void:
 	var b: BuildOverlay = BuildOverlay.new()
 	if focus != "":
 		b.picked = focus
+		b.listed = false
 	b.tab = tab
-	b.looked_at.connect(_look_beside.bind(0.55))
+	b.looked_at.connect(func(id: String) -> void: _look_beside(id, 0.55 if b.panel.anchor_right > 0.5 else 0.4))
 	b.closed.connect(func() -> void:
 		camera.side_shift = 0.0
 		_wide_shot())
@@ -329,6 +330,17 @@ func _beside(p: SidePanel, pad: String) -> void:
 	p.closed.connect(func() -> void:
 		camera.side_shift = 0.0
 		_wide_shot())
+
+
+## The pad lies in the middle of the screen, with a column on either side.
+func _open_pad(host: String) -> void:
+	var o: SynthesisOverlay = SynthesisOverlay.new()
+	o.host_id = host
+	_push(o)
+	camera.side_shift = 0.0
+	camera.goal_focus = ThreeTerraceCitadel.PADS["synthesis"]["at"] + Vector3(0, 0, -0.1)
+	camera.goal_distance = 13.0
+	o.closed.connect(_wide_shot)
 
 
 func _open_forge() -> void:
@@ -411,10 +423,8 @@ func _on_dossier_action(action: String, id: String) -> void:
 			_push(p)
 			p.finished.connect(func() -> void: crowd.settle())
 		"synthesis":
-			var s: SynthesisOverlay = SynthesisOverlay.new()
-			s.host_id = id
 			dossier.dismiss()
-			_push(s)
+			_open_pad(id)
 		"gift":
 			open_room("gifts", id)
 		_:
@@ -645,11 +655,13 @@ func _meet_beside(id: String) -> void:
 		camera.goal_focus = there["pos"]
 		camera.goal_distance = 20.0
 	crowd.selected = id
+	dossier.stand_tall(true)
 	dossier.show_hero(id)
 
 
 func _open_dossier(id: String) -> void:
 	crowd.selected = id
+	dossier.stand_tall(false)
 	dossier.show_hero(id)
 	hud.step_aside(true)
 	camera.side_shift = 1.0

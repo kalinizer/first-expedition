@@ -1,5 +1,5 @@
 class_name SynthesisOverlay extends Sheet
-## Three columns: who there is, the circle with the two of them on it, and exactly what it gives and costs.
+## Who there is on the left, what it gives and costs on the right, and between them the pad itself with the two on it.
 
 var host_id: String = ""
 var fodder_id: String = ""
@@ -10,7 +10,10 @@ var _down: int = 0                      # how far the list was scrolled
 
 func _ready() -> void:
 	setup("Synthesis Pad", 1.0, 1.0, true, "chain")
-	_cols = UiKit.row([], 14)
+	backdrop.color = Color(UiKit.SLATE, 0.0)        # it still takes the touches, but the place stays in view
+	panel.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	body.get_child(0).visible = false              # each side has its own head line
+	_cols = UiKit.row([], 0)
 	_cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.add_child(_cols)
 	_refresh()
@@ -24,9 +27,8 @@ func _refresh() -> void:
 	var host: HeroData = s.hero(host_id)
 	var fodder: HeroData = s.hero(fodder_id)
 	var people: Control = _people(s)
-	people.custom_minimum_size.x = 176
-	_cols.add_child(people)
-	_cols.add_child(UiKit.hairline(true))
+	people.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_cols.add_child(_wall(UiKit.col([_head([UiKit.glyph("chain", 22, UiKit.MARK), UiKit.label("Synthesis", 24, UiKit.TEXT, "title")]), people], 6), 212.0))
 	var circle: SynthesisCircle = SynthesisCircle.new()
 	circle.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	circle.custom_minimum_size = Vector2(200, 170)
@@ -36,16 +38,33 @@ func _refresh() -> void:
 	if host != null and fodder != null:
 		var why: String = s.synthesis_problem(host, fodder)
 		if why != "":
-			middle.add_child(UiKit.para(why, 15, UiKit.RED))
+			middle.add_child(UiKit.card(UiKit.para(why, 15, UiKit.RED), Color(UiKit.SLATE, 0.95), UiKit.RED, 10.0))
 		else:
 			var go: HoldButton = HoldButton.make("Hold to use up %s" % fodder.given_name(), _commit)
 			go.filled.connect(circle.burn)
 			middle.add_child(go)
-	_cols.add_child(UiKit.grow(middle))
-	_cols.add_child(UiKit.hairline(true))
+	_cols.add_child(UiKit.grow(UiKit.pad(middle, 10, 10, 10, 12)))
 	var right: Control = _forecast(s, host, fodder)
-	right.custom_minimum_size.x = 196
-	_cols.add_child(right)
+	right.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_cols.add_child(_wall(UiKit.col([_head([UiKit.label("What happens", 17, UiKit.TEXT, "title"), UiKit.spacer(), UiKit.sign_button("close", "Close", close)]), right], 6), 222.0))
+
+
+static func _head(what: Array) -> Control:
+	var line: HBoxContainer = UiKit.row([], 10)
+	for c: Control in what:
+		line.add_child(c)
+	line.custom_minimum_size.y = UiKit.TOUCH
+	return UiKit.col([line, UiKit.hairline()], 2)
+
+
+static func _wall(c: Control, wide: float) -> PanelContainer:
+	var p: PanelContainer = PanelContainer.new()
+	var s: StyleBoxFlat = UiKit.box(Color(UiKit.SLATE, 0.97), UiKit.LINE, 0, 12.0, 0)
+	s.content_margin_top = 4
+	p.add_theme_stylebox_override("panel", s)
+	p.custom_minimum_size.x = wide
+	p.add_child(c)
+	return p
 
 
 ## The first one touched stays, the second is used up. Touching either again takes them off.
@@ -77,7 +96,7 @@ func _people(s: GameSession) -> Control:
 
 func _forecast(s: GameSession, host: HeroData, fodder: HeroData) -> Control:
 	if host == null or fodder == null:
-		return UiKit.col([UiKit.section("What happens"), UiKit.para("Choose who stays, then who does not. The second person is not wounded, or sent home. They stop existing.", 15)], 8)
+		return UiKit.col([UiKit.para("Choose who stays, then who does not. The second person is not wounded, or sent home. They stop existing.", 15)], 8)
 	var f: Dictionary = s.synthesis_forecast(host, fodder)
 	var c: VBoxContainer = UiKit.col([UiKit.para("%s will be gone for good. No body, no way back." % fodder.given_name(), 17, UiKit.TEXT)], 7)
 	var friends: PackedStringArray = []
@@ -111,6 +130,9 @@ func _commit() -> void:
 	var kept: String = GameState.session.hero(host_id).given_name()
 	var r: Dictionary = GameState.commit_synthesis(host_id, fodder_id)
 	UiKit.clear(_cols)
+	_cols.add_theme_constant_override("separation", 20)
+	_cols.add_child(Control.new())
+	backdrop.color = Color(UiKit.SLATE, 0.96)
 	if not r["ok"]:
 		_cols.add_child(UiKit.para(r["reason"], 15, UiKit.RED))
 		return

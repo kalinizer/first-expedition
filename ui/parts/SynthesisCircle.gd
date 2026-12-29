@@ -81,8 +81,10 @@ func _arrange() -> void:
 
 func _draw() -> void:
 	var r: float = _radius()
+	if r < 20.0:                       # not laid out yet
+		return
 	var m: Vector2 = _middle()
-	draw_circle(m, r, Color("16111f"), true, -1.0, true)
+	draw_circle(m, r, Color("16111f", 0.62), true, -1.0, true)
 	draw_arc(m, r - 3.0, 0, TAU, 90, UiKit.VIOLET, 3.0, true)
 	draw_arc(m, r - 18.0, 0, TAU, 90, Color(UiKit.VIOLET, 0.4), 1.0, true)
 	for k: int in 24:

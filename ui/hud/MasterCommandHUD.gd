@@ -306,9 +306,8 @@ func _make_room() -> void:
 	pins.room = Rect2(8, 44, wide - 16, size.y - 44 - 12)
 	pins.taken = [Rect2(0, 36, 62, 62), Rect2(_map.offset_left + size.x, _map.offset_top, _map.custom_minimum_size.x, _map.custom_minimum_size.y),
 		Rect2(size.x - 400, size.y - 84 - (56 if _levy.visible or _decide.visible else 0), 400, 200)]
-	for c: Control in [_fairy_card, _goal_card]:
-		if c.visible:
-			pins.taken.append(Rect2(c.position, c.size))
+	# The room for her two lines and the goal is kept whether she is speaking or not, or every pin would move each time she does
+	pins.taken.append(Rect2(58, 46, 330, 82))
 	pins.unsettle()
 
 

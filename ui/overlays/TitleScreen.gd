@@ -209,13 +209,13 @@ func _company() -> Control:
 	stage.clip_contents = true
 	var room: Vector2 = get_viewport_rect().size
 	for i: int in [1, 2, 0]:                       # the first one stands in front
-		var tall: float = room.y * [0.70, 0.56, 0.56][i]
+		var tall: float = room.y * [0.62, 0.50, 0.50][i]
 		var p: Portrait = Portrait.make(who[i]["visual"], who[i]["star"], false, 4, true)
 		p.cut_out = true
 		p.custom_minimum_size = Vector2(tall, tall)
 		p.size = p.custom_minimum_size
 		p.clip_contents = false
-		p.position = Vector2(room.x * [0.60, 0.43, 0.77][i] - p.size.x / 2.0, room.y - tall - (0.0 if _account.is_empty() else 36.0)).round()
+		p.position = Vector2(room.x * [0.60, 0.45, 0.75][i] - p.size.x / 2.0, room.y - tall - (0.0 if _account.is_empty() else 36.0)).round()
 		if i == 2:
 			p.pivot_offset = p.size / 2.0
 			p.scale.x = -1.0

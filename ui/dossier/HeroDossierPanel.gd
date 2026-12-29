@@ -48,6 +48,11 @@ func show_hero(id: String) -> void:
 	refresh()
 
 
+## Beside the list of people there is no resource bar to leave room for.
+func stand_tall(on: bool) -> void:
+	_panel.offset_top = 0.0 if on else 36.0
+
+
 func dismiss() -> void:
 	_leaving = true
 	closed.emit()

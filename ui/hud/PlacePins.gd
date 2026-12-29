@@ -46,11 +46,15 @@ func refresh(s: GameSession) -> void:
 	if str(rows) == _made:
 		return
 	_made = str(rows)
-	for id: String in _pins:
-		(_pins[id]["button"] as Button).queue_free()
-	_pins.clear()
+	var old: Dictionary = _pins
+	_pins = {}
+	for id: String in old:
+		(old[id]["button"] as Button).queue_free()
 	for r: Array in rows:
 		_pins[r[0]] = {"button": _card(r[0], r[1], r[2], r[3]), "tint": r[3], "off": Vector2.ZERO, "at": Vector2.ZERO, "to": Vector2.ZERO, "seen": false, "placed": false}
+		if old.has(r[0]):                      # only its words changed: it stays where it was until the spots are given out again
+			for key: String in ["off", "at", "to", "seen", "placed"]:
+				_pins[r[0]][key] = old[r[0]][key]
 	_solved = false
 
 
@@ -161,11 +165,22 @@ func _solve() -> void:
 				for other: Rect2 in blocked:
 					var both: Rect2 = r.grow(GAP).intersection(other)
 					cost += 40.0 + both.size.x * both.size.y * 2.0 if both.has_area() else 0.0
+				if _hidden(p["to"].clamp(r.position, r.end), p["to"]):
+					cost += 400.0
 				if cost < best:
 					best = cost
 					p["off"] = r.position - p["to"]
 		p["placed"] = true
 		blocked.append(Rect2(p["to"] + p["off"], s))
+
+
+## Whether a line between the two would run under the frame.
+func _hidden(from: Vector2, to: Vector2) -> bool:
+	for k: int in range(1, 8):
+		var at: Vector2 = from.lerp(to, k / 8.0)
+		if taken.any(func(r: Rect2) -> bool: return r.has_point(at) and not r.has_point(to)):
+			return true
+	return false
 
 
 func _inside(at: Vector2, s: Vector2) -> Vector2:
