@@ -119,6 +119,8 @@ var _beds: Node3D
 var _bed_names: String = ""
 var _lamps: Array[Dictionary] = []
 var _laid: Array = ["", 0]              # dimension and seed of what stands
+var _paint: GroundPaint
+var _worn: Array = []                   # what the ground was last painted for
 
 
 func _ready() -> void:
@@ -163,6 +165,7 @@ func fit_layout() -> void:
 	_bed_names = ""
 	_spots = {}
 	levels = {}
+	_worn = []
 	_ruin_sites.clear()
 	_stand_up()
 	set_hour(_hour)
@@ -171,6 +174,8 @@ func fit_layout() -> void:
 func _stand_up() -> void:
 	air = CitadelAir.new()
 	add_child(air)
+	_paint = GroundPaint.new()
+	add_child(_paint)
 	_ground = TerraceBuilder.build(self) if dimension == "" else DimensionBuilder.build(self)
 	_build_light()
 	show_built({})
@@ -429,6 +434,17 @@ func show_built(now: Dictionary, spots: Dictionary = {}) -> void:
 			_raise(t, now)
 	levels = now.duplicate()
 	_gather_light()
+	_wear_down()
+
+
+## Paints the ground again when what stands on it has changed.
+func _wear_down() -> void:
+	var s: GameSession = null if Engine.is_editor_hint() else GameState.session
+	var want: Array = [levels, _spots, _lost_count, 0 if s == null else s.root]
+	if want == _worn:
+		return
+	_worn = want.duplicate(true)
+	_paint.lay(levels, _lost_count, want[3])
 
 
 func _raise(t: int, now: Dictionary) -> void:
@@ -752,6 +768,7 @@ func set_hour(hour: float) -> void:
 		_mist.set_shader_parameter("mist", back.lightened(0.12 * bright))
 		_mist.set_shader_parameter("amount", 0.20)
 	CitadelKit.citadel_material().set_shader_parameter("night", night)
+	CitadelKit.citadel_material().set_shader_parameter("moving", 1.0 if UiKit.motion else 0.0)
 	air.set_light(night, sun_tint * lerpf(0.42, 1.0, bright))
 	_send_lamps()
 
