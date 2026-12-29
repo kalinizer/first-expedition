@@ -159,7 +159,7 @@ func _people(s: GameSession, objections: Dictionary) -> Control:
 			bench.add_child(chip)
 	var strip: ScrollContainer = UiKit.scroll(bench)
 	strip.size_flags_vertical = Control.SIZE_FILL
-	strip.custom_minimum_size.y = 54.0 if bench.get_child_count() <= bench.columns else 72.0      # the next row peeks out
+	strip.custom_minimum_size.y = 54.0                  # one row: the faces above need the height, and the bar shows there is more
 	strip.visible = bench.get_child_count() > 0
 	var act: HBoxContainer = UiKit.row([], 8)
 	var words: String = ""
@@ -172,31 +172,41 @@ func _people(s: GameSession, objections: Dictionary) -> Control:
 	elif words == "" and not _plan.is_empty():
 		words = "Plan: %s" % TacticsOverlay.summary(_plan).to_lower()
 		tone = UiKit.MARK
-	elif words == "":
+	var more: Array[String] = []        # everything, for when it is too much to stand beside the door
+	if words == "":
 		var worries: Array[String] = s.squad_advice(_floor, _squad)
+		var carried: Array[String] = _carried(s)
 		var lines: Array[String] = []
-		if not _support.is_empty():
-			lines.append("At the portal nobody fights. Each can grab one straggler and bind one wound.")
+		if not carried.is_empty():
+			lines.append("%d %s something." % [carried.size(), "carries" if carried.size() == 1 else "carry"])
+			tone = UiKit.VIOLET.lerp(UiKit.TEXT, 0.25)
+			more.append_array(carried)
 		if not worries.is_empty():
-			lines.append("%s: %s%s" % [Tables.word("fairy"), worries[0], "" if worries.size() == 1 else " And %d more like it." % (worries.size() - 1)])
+			lines.append("%s: %d warning%s." % [Tables.word("fairy"), worries.size(), "" if worries.size() == 1 else "s"])
 			tone = UiKit.RED.lerp(UiKit.TEXT, 0.45)
-		if _carried(s) != "":
-			lines.append(_carried(s))
-			tone = tone if not worries.is_empty() else UiKit.VIOLET.lerp(UiKit.TEXT, 0.25)
+			for i: int in worries.size():
+				more.insert(i, "%s: %s" % [Tables.word("fairy"), worries[i]])
+		if not _support.is_empty():
+			more.append("At the portal nobody fights. Each can grab one straggler and bind one wound.")
+			if lines.is_empty():
+				lines.append("Nobody fights at the portal.")
 		words = "\n".join(lines) if not lines.is_empty() else "The crown leads. Tap a face to leave them at home."
 	var said: Label = UiKit.para(words, 13, tone)
 	said.max_lines_visible = 3 if get_viewport_rect().size.y > 380.0 else 2
 	said.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	said.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	act.add_child(said)
+	if more.is_empty():
+		act.add_child(said)
+	else:
+		act.add_child(_read_all(said, more))
 	var go: Button = UiKit.button("Open the door", "main", _depart, "door")
-	go.custom_minimum_size = Vector2(186, 58)
+	go.custom_minimum_size = Vector2(186, UiKit.TOUCH)
 	go.add_theme_font_size_override("font_size", 20)
 	go.disabled = _squad.is_empty() or not objections.is_empty()
 	if s.citadel.built("tactics"):
 		var table: Button = UiKit.button("Tactics", "on" if not _plan.is_empty() else "", _open_tactics, "plan")
 		table.disabled = go.disabled
-		table.custom_minimum_size = Vector2(104, 58)
+		table.custom_minimum_size = Vector2(104, UiKit.TOUCH)
 		act.add_child(table)
 	act.add_child(go)
 	var over: Control = _portal_line()
@@ -204,14 +214,37 @@ func _people(s: GameSession, objections: Dictionary) -> Control:
 	return UiKit.col([places, over, strip, act], 6)
 
 
-## What somebody in this squad brings along from what happened to them, or from who stands beside them.
-func _carried(s: GameSession) -> String:
+## What each of this squad brings along from what happened to them, or from who stands beside them. One entry per person.
+func _carried(s: GameSession) -> Array[String]:
 	var all: Array[String] = []
 	for id: String in _squad:
 		var why: Array[String] = s.reasons(id, _squad, _floor, _leader)
 		if not why.is_empty():
-			all.append("%s. %s" % [_h(id).given_name(), why[0]])
-	return "" if all.is_empty() else all[0] + ("." if all.size() == 1 else ". %d more carry something too." % (all.size() - 1))
+			all.append("%s. %s." % [_h(id).given_name(), ". ".join(why)])
+	return all
+
+
+## The short count beside the door, as something to press. It opens every line in full.
+func _read_all(said: Label, more: Array[String]) -> Button:
+	var b: Button = UiKit.button("", "", func() -> void:
+		var page: Sheet = Sheet.new()
+		add_child(page)
+		page.setup("Before the door", 0.7, 0.9, true, "eye")
+		var list: VBoxContainer = UiKit.col([], 12)
+		for text: String in more:
+			list.add_child(UiKit.para(text, 15, UiKit.TEXT))
+		page.body.add_child(UiKit.scroll(list)))
+	b.name = "ReadAll"
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var sign: TextureRect = UiKit.glyph("eye", 18, UiKit.MARK)
+	sign.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var line: HBoxContainer = UiKit.row([sign, said], 8)
+	line.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	line.offset_left = 8
+	line.offset_right = -6
+	b.add_child(line)
+	UiKit.grow_to(b, line, UiKit.TOUCH)
+	return b
 
 
 func _warning(h: HeroData) -> String:
@@ -226,9 +259,9 @@ func _warning(h: HeroData) -> String:
 func _place(h: HeroData, objections: Dictionary) -> Control:
 	var leads: bool = _leader == h.hero_id
 	var trouble: String = "Will not go" if objections.has(h.hero_id) else _warning(h)
-	# The level stands with the stars: a card is too narrow for "Lv 1, Swordsmanship", and a fourth line would cover the face
+	# Stars and level stand under the card, by the crown: every line on the card itself covers more of the face
 	var rank: HBoxContainer = UiKit.row([UiKit.stars(h.star_rank, 13 if h.star_rank < 5 else 10), UiKit.label("Lv %d" % h.level, 13, UiKit.SOFT)], 5)
-	var words: VBoxContainer = UiKit.col([rank, UiKit.named(h.given_name(), 20)], -4)
+	var words: VBoxContainer = UiKit.col([UiKit.named(h.given_name(), 20)], -4)
 	if trouble != "":
 		var said: Label = UiKit.label(trouble, 13, UiKit.RED)
 		said.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -238,6 +271,8 @@ func _place(h: HeroData, objections: Dictionary) -> Control:
 	var plate: HeroPlate = HeroPlate.make(h, Vector2(70, 86), words)
 	words.offset_left = 8              # five abreast, every unit of width counts
 	words.offset_right = -6
+	words.offset_bottom = -6
+	plate.low_shade = true
 	if trouble != "":
 		var mark: TextureRect = UiKit.glyph("alert", 20, UiKit.RED)
 		mark.position = Vector2(6, 8)
@@ -249,7 +284,12 @@ func _place(h: HeroData, objections: Dictionary) -> Control:
 	b.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var crown: Button = UiKit.sign_button("crown", "Leader" if leads else "Lead", func() -> void:
 		_leader = h.hero_id
-		_refresh(), 26.0)
+		_refresh(), 22.0)
+	(crown.get_child(0) as Control).position.y -= 9.0
+	rank.alignment = BoxContainer.ALIGNMENT_CENTER
+	rank.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	rank.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	crown.add_child(rank)
 	(crown.get_child(0) as Control).self_modulate = UiKit.GOLD if leads else Color("5a4b4b")
 	if leads:
 		var under: StyleBoxFlat = UiKit.box(Color(UiKit.GOLD, 0.10), UiKit.GOLD, 0, 0.0, 0)

@@ -136,7 +136,7 @@ func _person(f: Dictionary, asked: bool, at: int, offer: bool) -> Control:
 	var stay: int = int(f.get("days", 0))
 	var when: String = "Day %d to day %d" % [int(f["day"]) - stay + 1, int(f["day"])] if stay > 1 else "Day %d" % int(f["day"])
 	var words: VBoxContainer = UiKit.col([_line("%s. %s of %s" % [when, f["profession"], f["world"]], Color("6b5548")),
-		_line(str(f["how"]) if str(f.get("how", "")) != "" else "%s." % str(f["cause"]).capitalize(), UiKit.SEPIA)], 3)
+		_line(str(f["how"]) if str(f.get("how", "")) != "" else "%s%s." % [str(f["cause"]).left(1).to_upper(), str(f["cause"]).substr(1)], UiKit.SEPIA)], 3)
 	if str(f.get("last_words", "")) != "":
 		var said: Label = _line("\u201c%s\u201d" % f["last_words"], RUST)
 		said.add_theme_font_override("font", UiKit.font("quote"))
@@ -155,6 +155,7 @@ func _person(f: Dictionary, asked: bool, at: int, offer: bool) -> Control:
 	face.forgotten = 1.0 - held
 	if held <= 0.0:
 		face.modulate.a = 0.0             # nobody left who knew them: only the name
+		UiKit.clear(words)
 	var rest: ScrollContainer = UiKit.scroll(words)
 	rest.get_v_scroll_bar().modulate = Color(UiKit.SEPIA, 0.5)
 	var page: VBoxContainer = UiKit.col([face, rule, name_of, rest], 0)

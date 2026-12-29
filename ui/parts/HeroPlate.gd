@@ -15,6 +15,7 @@ var shade: float = 0.55                # how much of the lower half darkens for 
 var mirror: bool = false               # looks to the left
 var plain: bool = false                # a small face: no blades, no shade
 var upright: bool = false              # keeps the whole head over the words however wide it is made
+var low_shade: bool = false            # a short card: the shade starts at the words, so eyes and mouth stay clear of it
 var _face: Portrait
 var _veil: Control
 var _words: Control
@@ -196,6 +197,9 @@ func _draw_veil() -> void:
 		var deep: Color = Color(UiKit.SLATE, 1.0 if _words != null and not plain else 0.8)
 		solid = minf(solid, chest - 6.0) if deep.a > 0.9 else solid
 		from = minf(from, solid - size.y * 0.16)
+		if low_shade:
+			solid = size.y - under + 8.0              # the top of the words
+			from = solid - size.y * 0.12
 		_veil.draw_polygon(PackedVector2Array([Vector2(0, from), Vector2(size.x, from), Vector2(size.x, solid), Vector2(0, solid)]), PackedColorArray([none, none, deep, deep]))
 		_veil.draw_polygon(PackedVector2Array([Vector2(0, solid), Vector2(size.x, solid), size, Vector2(0, size.y)]), PackedColorArray([deep, deep, deep, deep]))
 	var edge: Color = UiKit.rank_color(star) if not dark else UiKit.LINE

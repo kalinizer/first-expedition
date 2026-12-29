@@ -36,6 +36,7 @@ func run() -> void:
 	await _resumed(g)
 	await _larger_text(g)
 	await _cards(g)
+	await _door(g)
 	g.paused = false
 	g.session = null
 	IronmanSerializer.erase(g.slot)
@@ -374,6 +375,88 @@ func _cards(g: Node) -> void:
 	g.session = null
 	g.paused = false
 	g.autosave = true
+
+
+## The doors, with a squad that has plenty to say: what they carry can all be read, and the words on a card
+## stay below the mouth. 747x420 is what 1280x720 and 640x360 come to.
+func _door(g: Node) -> void:
+	var s: GameSession = _busy()
+	calm(s)
+	var squad: Array[String] = []
+	squad.assign(ids(s).slice(0, 5))
+	for id: String in squad:
+		s.hero(id).persistent_injuries.clear()           # or the doors pick another squad
+		s.hero(id).fatigue = 80.0
+		s.hero(id).stress = 75.0
+		s.mourning[id] = 200
+		s.grief_for[id] = {"name": "Gudlaustein", "id": "x", "kind": "dead", "weight": 1.0}
+	s.hero(squad[0]).equipped_weapon_durability = 10.0
+	s.citadel.levels["tactics"] = 1
+	g.session = s
+	g.autosave = false
+	g.paused = true
+	for large: bool in [false, true]:
+		UiKit.set_large(large)
+		var where: String = "the doors%s" % [", larger text" if large else ""]
+		ExpeditionOverlay._last = {"root": s.root, "floor": 1, "squad": squad, "leader": squad[0], "plan": {}}
+		var port: SubViewport = SubViewport.new()
+		port.size = Vector2i(747, 420)
+		suite.root.add_child(port)
+		var host: Control = Control.new()
+		host.theme = UiKit.theme()
+		port.add_child(host)
+		host.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		var page: ExpeditionOverlay = ExpeditionOverlay.new()
+		host.add_child(page)
+		await _wait(8)
+		same(page._squad, squad, "%s: the squad asked for is at them" % where)
+		var carried: Array[String] = []
+		for id: String in squad:
+			carried.append_array(s.reasons(id, squad, 1, squad[0]))
+		carried.append_array(s.squad_advice(1, squad))
+		check(carried.size() >= 7, "%s: the squad has plenty to say" % where, str(carried.size()))
+		check(_cut(page).is_empty(), "%s: no line is cut short" % where, "; ".join(_cut(page)))
+		var covered: Array[String] = []
+		var cards: int = 0
+		for n: Node in page.find_children("*", "Control", true, false):
+			var plate: HeroPlate = n as HeroPlate
+			if plate == null or plate.plain or plate._words == null:
+				continue
+			cards += 1
+			var under: float = plate._face.covered
+			# 110 picture pixels from between the eyes to under the lower lip, see FaceSketch._mouth()
+			var mouth: float = Portrait.eyes_on_card(plate.size, under) + 110.0 * Portrait._card_scale(plate.size, under)
+			var words_at: float = plate._words.get_global_rect().position.y - plate.global_position.y
+			if words_at < mouth:
+				covered.append("%s: words at %d, mouth at %d" % [plate.hero.given_name(), words_at, mouth])
+		check(cards == 5 and covered.is_empty(), "%s: eyes and mouth are above the words on every card" % where, "; ".join(covered))
+		var more: Button = page.find_child("ReadAll", true, false) as Button
+		if more != null:
+			more.pressed.emit()
+			await _wait(30)
+		var shown: String = ""
+		for n: Node in page.find_children("*", "Label", true, false):
+			if (n as Label).is_visible_in_tree():
+				shown += (n as Label).text + "\n"
+		var missing: Array = carried.filter(func(t: String) -> bool: return not shown.contains(t))
+		check(missing.is_empty() and _cut(page).is_empty(), "%s: everything the squad carries and every warning can be read" % where, "; ".join(missing.slice(0, 4)))
+		port.queue_free()
+		await suite.process_frame
+	ExpeditionOverlay._last = {}
+	UiKit.set_large(false)
+	g.session = null
+	g.paused = false
+	g.autosave = true
+
+
+## Wrapped lines that do not all show.
+func _cut(page: Control) -> Array[String]:
+	var out: Array[String] = []
+	for n: Node in page.find_children("*", "Label", true, false):
+		var l: Label = n as Label
+		if l.is_visible_in_tree() and l.autowrap_mode != TextServer.AUTOWRAP_OFF and l.get_line_count() > l.get_visible_line_count():
+			out.append(l.text)
+	return out
 
 
 func _report(s: GameSession, rows: int, dead: int) -> Dictionary:

@@ -500,6 +500,14 @@ func _go_back() -> void:
 		if c is SettingsOverlay:
 			(c as SettingsOverlay).close()
 			return
+	var written: Array[Node] = find_children("*", "ChroniclePage", true, false).filter(func(c: Node) -> bool: return not c.is_queued_for_deletion())
+	if not written.is_empty():          # it lies over whatever opened it
+		(written[-1] as ChroniclePage).close()
+		return
+	var paper: Array[Node] = find_children("*", "LostPage", true, false).filter(func(c: Node) -> bool: return not c.is_queued_for_deletion())
+	if not paper.is_empty():            # back to the list it was opened from
+		(paper[-1] as LostPage).closed.emit()
+		return
 	if screen != null:          # something opened on top of a page: Settings over the title, the war table over the doors
 		var over: Array[Node] = screen.get_children().filter(func(c: Node) -> bool: return c is Sheet)
 		if not over.is_empty():

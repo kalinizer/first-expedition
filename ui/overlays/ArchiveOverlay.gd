@@ -46,6 +46,8 @@ func _show() -> void:
 
 func _memorial() -> void:
 	var m: MemorialArchive = GameState.session.memorial
+	if GameState.session.floors_cleared >= 3:
+		_content.add_child(UiKit.button("The chronicle", "", func() -> void: ChroniclePage.open_on(self)))
 	var shelf: GridContainer = GridContainer.new()
 	shelf.columns = 5
 	shelf.add_theme_constant_override("h_separation", 6)
