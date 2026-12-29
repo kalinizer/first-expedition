@@ -98,6 +98,8 @@ static func partner(station: String) -> String:
 func spot_of(station: String) -> String:
 	if plots.has(station):
 		return plots[station]
+	if HomeDimension.planned(dimension):
+		return ""
 	var other: String = partner(station)
 	return other if other != "" and plots.get(other, "") == station else station
 

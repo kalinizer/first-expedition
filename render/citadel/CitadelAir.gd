@@ -113,7 +113,7 @@ func _weather(kind: String) -> void:
 	var rng: DeterministicStream = DeterministicStream.new(int(ThreeTerraceCitadel.variant["scatter"]) + 7)
 	for t: int in 3:
 		var g: Vector3 = ThreeTerraceCitadel.RING[t]
-		var y: float = [ThreeTerraceCitadel.LOW, ThreeTerraceCitadel.MID, ThreeTerraceCitadel.HIGH][t]
+		var y: float = ThreeTerraceCitadel.FLOOR[t]
 		var many: int = {"snow": 60, "ash": 34, "petals": 26, "leaves": 14, "embers": 12, "steam": 8, "dust": 22, "motes": 20}[kind]
 		for i: int in many:
 			var p: Vector2 = Vector2(g.x, g.y) + Vector2.from_angle(rng.range_f(0, TAU)) * sqrt(rng.randf01()) * (g.z + 5.0)

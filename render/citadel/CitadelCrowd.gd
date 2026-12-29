@@ -163,7 +163,9 @@ static func moved(table: Dictionary, wish: String) -> Array:
 		var by: Vector3 = ThreeTerraceCitadel.shift(str(BELONGS.get(wish, "")))
 		if table == KEEP_SPOTS and at.x < -24.0:              # the seats and the doorstep of the Quarters
 			by = ThreeTerraceCitadel.shift("quarters")
-		out.append([at + by + ThreeTerraceCitadel.ward_offset(at), s[1], s[2]])
+		var to: Vector3 = at + by + ThreeTerraceCitadel.ward_offset(at)
+		if to.y > -10.0:                                      # its building stands somewhere
+			out.append([to, ThreeTerraceCitadel.turned(at, s[1]), s[2]])
 	return out
 
 

@@ -17,6 +17,8 @@ var fine: float = 1.6
 var opens: bool = false
 ## Where the ward being built lies. Everything placed with at() counts from here.
 var origin: Vector3 = Vector3.ZERO
+## How the building being built was moved and turned, see carried().
+var base: Transform3D = Transform3D.IDENTITY
 ## Tiles that are laid as another one: what a wall is made of here.
 var swap: Dictionary = {}
 var _sway: Array[float] = [0.0, 0.0, 0.0, 0.0]
@@ -56,7 +58,16 @@ func quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3, tile: String, uv: Arra
 
 
 func at(pos: Vector3, yaw: float = 0.0) -> BlockKit:
-	return super.at(origin + pos, yaw)
+	super.at(origin + pos, yaw)
+	_turn = base * _turn
+	return self
+
+
+## Everything after this is built where the first settlement has it, and carried from there to where it stands now.
+func carried(by: Transform3D) -> CitadelKit:
+	base = by
+	at(Vector3.ZERO)
+	return self
 
 
 ## Builds what follows as if the ward's old middle were the middle of the world.
@@ -106,7 +117,7 @@ func campfire(p: Vector3) -> CitadelKit:
 	drum(p + Vector3(0, 0.1, 0), 0.32, 0.0, 0.75, "flame", "", 6, 1.0)
 	drum(p + Vector3(0.12, 0.08, 0.1), 0.18, 0.0, 0.45, "flame", "", 5, 1.0)
 	lamp(p + Vector3(0, 1.0, 0), 6.5, Color("ff8a35"), 2.1)
-	fires.append({"at": p + Vector3(0, 0.45, 0), "kind": "campfire"})
+	fires.append({"at": _turn * (p + Vector3(0, 0.45, 0)), "kind": "campfire"})
 	return self
 
 

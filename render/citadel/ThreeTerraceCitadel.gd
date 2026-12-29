@@ -7,6 +7,9 @@ class_name ThreeTerraceCitadel extends Node3D
 const LOW: float = 0.0
 const MID: float = 5.0
 const HIGH: float = 10.0
+## How high the floors lie in the settlement that stands now. The three above are the first settlement's, and everything
+## that is placed by them is moved along: see moved().
+static var FLOOR: Array[float] = [LOW, MID, HIGH]
 ## Where everything below stands in the first settlement. Another dimension moves whole wards (see apply_layout), so
 ## each of these has a copy without HOME that the rest of the game reads.
 const RING_HOME: Array[Vector3] = [Vector3(0, 14, 22.0), Vector3(21, -21, 19.0), Vector3(-19, -24, 17.5)]
@@ -17,6 +20,11 @@ static var RING: Array[Vector3] = RING_HOME.duplicate()
 const DEAD_RING: Array[Vector4] = [Vector4(-35, 6, 10.5, 1.5), Vector4(37, 9, 11.5, 1.0)]
 ## The way up: where each flight starts and where it ends. Lower ward to middle ward, middle ward to keep.
 static var FLIGHTS: Array[Array] = FLIGHTS_HOME.duplicate(true)
+static var LINKS: Array[Array] = LINKS_HOME.duplicate(true)         # the two wards each of them joins
+static var LINK_KIND: Array[String] = ["stairs", "stairs"]
+const LINKS_HOME: Array[Array] = [[0, 1], [1, 2]]
+## The wall of each ward, 48 corners, where it is not round. Then the last number of its RING is its farthest corner.
+static var OUTLINE: Array[PackedVector2Array] = [PackedVector2Array(), PackedVector2Array(), PackedVector2Array()]
 const STAIR_WIDTH: float = 4.2
 ## The round plaza in front, where the lanterns stand.
 const LANTERN_PLAZA_HOME: Vector2 = Vector2(0, 25.6)
@@ -25,7 +33,7 @@ static var LANTERN_PLAZA: Vector2 = LANTERN_PLAZA_HOME
 ## Where the camera starts and how far it may go. Main reads these.
 static var CAMERA_LIMITS: Rect2 = Rect2(-46, -44, 92, 74)
 const CAMERA_NEAR: float = 13.0
-const CAMERA_FAR: float = 160.0
+static var CAMERA_FAR: float = 160.0
 static var ISLAND_FOCUS: Vector3 = Vector3(-3.0, 3.0, -5.0)
 static var ISLAND_DISTANCE: float = 154.0
 ## Close enough to see every station of all three wards, for carrying somebody from one to another.
@@ -35,7 +43,7 @@ static var CARRY_DISTANCE: float = 88.0
 const OVERVIEW_FROM: float = 70.0
 const WARD_VIEW_HOME: Array[Vector3] = [Vector3(0, LOW, 11.5), Vector3(21, MID, -19.5), Vector3(-19, HIGH, -23.0)]
 static var WARD_VIEW: Array[Vector3] = WARD_VIEW_HOME.duplicate()
-const WARD_DISTANCE: float = 46.0
+static var WARD_DISTANCE: float = 46.0
 
 ## Where each station is and how close a dropped hero must land. "dig" moves to the ruin being dug.
 static var PADS: Dictionary = {
@@ -190,9 +198,42 @@ static var _round_home: Array[Dictionary] = []
 static var _laid_by: int = 0             # the citadel that moved things, so that it alone puts them back
 
 
+static var _plan: Dictionary = {}                      # see HomePlan. {} where the buildings stand square
+static var _moves: Dictionary = {}                     # in a plan: cell of the first settlement -> where it went. Not there: it stands nowhere
+const NOWHERE: Vector3 = Vector3(0, -50, 0)
+
+
 ## How far a point of the first settlement has moved: with its building where those have places of their own, or else
 ## with its ward.
 static func ward_offset(home: Vector3) -> Vector3:
+	var best: int = _home_ward(home)
+	if not _plan.is_empty():
+		var cell: String = cell_of(home, best)
+		return _moves[cell] * home - home if _moves.has(cell) else NOWHERE - home
+	var by: Vector3 = _offset[best]
+	var near: float = INF
+	for c: Dictionary in _cells:
+		if c["ward"] == best:
+			var d: float = _off_rect(c["rect"], home)
+			if d < near:
+				near = d
+				by = _offset[best] + c["by"]
+	return by
+
+
+static func moved(home: Vector3) -> Vector3:
+	return home + ward_offset(home)
+
+
+## Which way somebody faces who faces this way in the first settlement.
+static func turned(home: Vector3, way: Vector2) -> Vector2:
+	if _plan.is_empty():
+		return way
+	var cell: String = cell_of(home, _home_ward(home))
+	return HomePlan.turned(way, (_moves[cell] as Transform3D).basis.get_euler().y) if _moves.has(cell) else way
+
+
+static func _home_ward(home: Vector3) -> int:
 	var best: int = 0
 	var top: float = INF
 	for i: int in RING_HOME.size():
@@ -200,17 +241,34 @@ static func ward_offset(home: Vector3) -> Vector3:
 		if d < top:
 			top = d
 			best = i
-	var by: Vector3 = _offset[best]
+	return best
+
+
+static func _off_rect(r: Rect2, home: Vector3) -> float:
+	var p: Vector2 = Vector2(home.x, home.z)
+	return p.distance_to(p.clamp(r.position, r.end))
+
+
+## The cell of the first settlement a point belongs to, "<ward>/<name>".
+static func cell_of(home: Vector3, ward: int) -> String:
+	var out: String = ""
 	var near: float = INF
-	for c: Dictionary in _cells:
-		if c["ward"] == best:
-			var r: Rect2 = c["rect"]
-			var p: Vector2 = Vector2(home.x, home.z)
-			var d: float = p.distance_to(p.clamp(r.position, r.end))
-			if d < near:
-				near = d
-				by = _offset[best] + c["by"]
-	return by
+	for c: Array in Tables.table("home_ground")["wards"][ward]["cells"]:
+		var d: float = _off_rect(Rect2(c[1], c[2], c[3] - c[1], c[4] - c[2]), home)
+		if d < near:
+			near = d
+			out = "%d/%s" % [ward, c[0]]
+	return out
+
+
+## In a plan, where the building of this name was moved and how it was turned, or null when it stands nowhere.
+static func move_of(id: String) -> Variant:
+	var home: Vector3 = _pads_home[id]["at"] if _pads_home.has(id) else RUINS_HOME[id]
+	return _moves.get(cell_of(home, _home_ward(home)))
+
+
+static func planned() -> bool:
+	return not _plan.is_empty()
 
 
 static func _lay_cells(row: Dictionary) -> void:
@@ -236,8 +294,17 @@ static func apply_layout(id: String, root: int, own_sky: bool = false) -> void:
 	_offset.assign([Vector3.ZERO, Vector3.ZERO, Vector3.ZERO])
 	RING.assign(RING_HOME)
 	FLIGHTS.assign(FLIGHTS_HOME.duplicate(true))
+	LINKS.assign(LINKS_HOME.duplicate(true))
+	LINK_KIND.assign(["stairs", "stairs"])
+	FLOOR.assign([LOW, MID, HIGH])
+	OUTLINE.assign([PackedVector2Array(), PackedVector2Array(), PackedVector2Array()])
+	WARD_DISTANCE = 46.0
+	_plan = row.get("plan", {})
+	_moves = {}
 	_lay_cells(row)
-	if dimension != "":
+	if not _plan.is_empty():
+		_lay_plan()
+	elif dimension != "":
 		for i: int in 3:
 			var middle: Vector2 = Vector2(row["rings"][i][0], row["rings"][i][1]) + (variant["nudge"][i] as Vector2)
 			_offset[i] = Vector3(middle.x - RING_HOME[i].x, 0, middle.y - RING_HOME[i].y)
@@ -247,27 +314,15 @@ static func apply_layout(id: String, root: int, own_sky: bool = false) -> void:
 				var at: Array = row["flights"][f][e]
 				var ward: Vector3 = RING[f + e]
 				FLIGHTS[f][e] = Vector3(ward.x + float(at[0]), [LOW, MID, HIGH][f + e], ward.y + float(at[1]))
-	for k: String in _pads_home:
-		PADS[k] = {"at": (_pads_home[k]["at"] as Vector3) + ward_offset(_pads_home[k]["at"]), "radius": _pads_home[k]["radius"]}
-	for k: String in RUINS_HOME:
-		RUINS[k] = (RUINS_HOME[k] as Vector3) + ward_offset(RUINS_HOME[k])
-	for k: String in GROUND_HOME:
-		GROUND[k] = (GROUND_HOME[k] as Vector3) + ward_offset(GROUND_HOME[k])
-	ROOMS.assign(_rooms_home.duplicate(true))
-	for room: Dictionary in ROOMS:
-		var by: Vector3 = ward_offset(room["door"][0])
-		room["rect"] = Rect2((room["rect"] as Rect2).position + Vector2(by.x, by.z), (room["rect"] as Rect2).size)
-		room["door"] = (room["door"] as Array).map(func(d: Vector3) -> Vector3: return d + by)
-	ROUND.assign(_round_home.duplicate(true))
-	for thing: Dictionary in ROUND:
-		thing["at"] += ward_offset(thing["at"])
-	LANTERN_PLAZA = LANTERN_PLAZA_HOME + Vector2(_offset[0].x, _offset[0].z)
+	_settle()
+	LANTERN_PLAZA = LANTERN_PLAZA_HOME + Vector2(_offset[0].x, _offset[0].z) if _plan.is_empty() else _plan["lanterns"]
 	for i: int in 3:
 		WARD_VIEW[i] = WARD_VIEW_HOME[i] + _offset[i]
-		EMPTY_BEDS[i] = EMPTY_BEDS_HOME[i] + ward_offset(EMPTY_BEDS_HOME[i])
+		EMPTY_BEDS[i] = moved(EMPTY_BEDS_HOME[i])
 	var v: Dictionary = row.get("island", {"focus": [-3, 3, -5], "distance": 154, "carry_focus": [1, 3, -9], "carry_distance": 88, "limits": [-46, -44, 92, 74]})
 	ISLAND_FOCUS = Vector3(v["focus"][0], v["focus"][1], v["focus"][2])
 	ISLAND_DISTANCE = v["distance"]
+	CAMERA_FAR = maxf(160.0, ISLAND_DISTANCE + 4.0) if not _plan.is_empty() else 160.0
 	CARRY_FOCUS = Vector3(v["carry_focus"][0], v["carry_focus"][1], v["carry_focus"][2])
 	CARRY_DISTANCE = v["carry_distance"]
 	CAMERA_LIMITS = Rect2(v["limits"][0], v["limits"][1], v["limits"][2], v["limits"][3])
@@ -276,6 +331,67 @@ static func apply_layout(id: String, root: int, own_sky: bool = false) -> void:
 	var stone: Color = aired(Color(wash[0], wash[1], wash[2]) / 1.2) * 1.2 if air_turn.x != 0.0 else Color(wash[0], wash[1], wash[2])
 	m.set_shader_parameter("wash", Vector3(stone.r, stone.g, stone.b))
 	m.set_shader_parameter("saturation", float(row.get("saturation", 1.0)) * lerpf(1.0, air_turn.y, 0.5))
+
+
+## The wards, their walls and the ways between them as the plan has them, and every building that has its place for good.
+static func _lay_plan() -> void:
+	FLIGHTS.clear()
+	LINKS.clear()
+	LINK_KIND.clear()
+	for i: int in 3:
+		var at: Vector2 = _plan["middles"][i]
+		FLOOR[i] = _plan["heights"][i]
+		RING[i] = Vector3(at.x, at.y, _plan["radii"][i])
+		OUTLINE[i] = _plan["outlines"][i]
+		_offset[i] = Vector3(at.x - RING_HOME[i].x, FLOOR[i] - [LOW, MID, HIGH][i], at.y - RING_HOME[i].y)
+	for l: Dictionary in _plan["links"]:
+		var a: int = l["wards"][0]
+		var b: int = l["wards"][1]
+		FLIGHTS.append([Vector3(l["from"].x, FLOOR[a], l["from"].y), Vector3(l["to"].x, FLOOR[b], l["to"].y)])
+		LINKS.append([a, b])
+		LINK_KIND.append(l["kind"])
+	WARD_DISTANCE = 52.0
+	for id: String in _plan["cells"]:
+		_moves[id] = _move(id, _plan["cells"][id])
+
+
+## From where a cell is in the first settlement to this place, turned as the place is.
+static func _move(cell: String, to: Dictionary) -> Transform3D:
+	var from: Vector2 = HomePlan.home(cell).get_center()
+	var at: Vector2 = to["at"]
+	return Transform3D(Basis.IDENTITY, Vector3(at.x, FLOOR[to["ward"]], at.y)) * Transform3D(Basis(Vector3.UP, float(to["yaw"])), Vector3.ZERO) \
+		* Transform3D(Basis.IDENTITY, Vector3(-from.x, -[LOW, MID, HIGH][cell.get_slice("/", 0).to_int()], -from.y))
+
+
+## Puts every station, ruin, door and thing in the way where its building is.
+static func _settle() -> void:
+	for k: String in _pads_home:
+		PADS[k] = {"at": moved(_pads_home[k]["at"]), "radius": _pads_home[k]["radius"]}
+	for k: String in RUINS_HOME:
+		RUINS[k] = (RUINS_HOME[k] as Vector3) + ward_offset(RUINS_HOME[k])
+	for k: String in GROUND_HOME:
+		GROUND[k] = (GROUND_HOME[k] as Vector3) + ward_offset(GROUND_HOME[k])
+	ROOMS.assign(_rooms_home.duplicate(true))
+	if not _plan.is_empty():
+		ROOMS.assign(ROOMS.filter(func(r: Dictionary) -> bool: return moved(r["door"][0]).y > -10.0))
+	for room: Dictionary in ROOMS:
+		if not _plan.is_empty():                 # turned with its building: corners, not a rectangle
+			var r: Rect2 = room["rect"]
+			var y: float = room["door"][0].y
+			var move: Transform3D = _moves[cell_of(room["door"][0], _home_ward(room["door"][0]))]
+			var poly: PackedVector2Array = []
+			for c: Vector2 in [r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]:
+				var q: Vector3 = move * Vector3(c.x, y, c.y)
+				poly.append(Vector2(q.x, q.z))
+			room["poly"] = poly
+			room["door"] = (room["door"] as Array).map(func(d: Vector3) -> Vector3: return move * d)
+			continue
+		var by: Vector3 = ward_offset(room["door"][0])
+		room["rect"] = Rect2((room["rect"] as Rect2).position + Vector2(by.x, by.z), (room["rect"] as Rect2).size)
+		room["door"] = (room["door"] as Array).map(func(d: Vector3) -> Vector3: return d + by)
+	ROUND.assign(_round_home.duplicate(true))
+	for thing: Dictionary in ROUND:
+		thing["at"] = moved(thing["at"])
 
 
 ## A colour of the air as this world has it.
@@ -290,7 +406,8 @@ static func terrace_of(p: Vector3) -> int:
 	var best: int = 0
 	var top: float = INF
 	for i: int in RING.size():
-		var d: float = Vector2(p.x - RING[i].x, p.z - RING[i].y).length() / RING[i].z
+		var by: Vector2 = Vector2(p.x - RING[i].x, p.z - RING[i].y)
+		var d: float = by.length() / edge(i, by)
 		if d < top:
 			top = d
 			best = i
@@ -298,7 +415,13 @@ static func terrace_of(p: Vector3) -> int:
 
 
 static func on_ward(p: Vector3, ward: int) -> bool:
-	return Vector2(p.x - RING[ward].x, p.z - RING[ward].y).length() <= RING[ward].z
+	var by: Vector2 = Vector2(p.x - RING[ward].x, p.z - RING[ward].y)
+	return by.length() <= edge(ward, by)
+
+
+## How far a ward reaches from its middle in this direction.
+static func edge(ward: int, way: Vector2) -> float:
+	return RING[ward].z if OUTLINE[ward].is_empty() else HomePlan.edge(OUTLINE[ward], Vector2(RING[ward].x, RING[ward].y), way.angle())
 
 
 ## Ground height anywhere people walk, stairs included.
@@ -309,14 +432,25 @@ static func height_at(x: float, z: float) -> float:
 		var t: float = (Vector2(x, z) - from).dot(run) / run.length_squared()
 		if t > 0.0 and t < 1.0 and (from + run * t).distance_to(Vector2(x, z)) < STAIR_WIDTH / 2.0:
 			return lerpf(f[0].y, f[1].y, t)
-	return [LOW, MID, HIGH][terrace_of(Vector3(x, 0, z))]
+	return FLOOR[terrace_of(Vector3(x, 0, z))]
 
 
 static func _room_of(p: Vector3) -> int:
 	for i: int in ROOMS.size():
-		if (ROOMS[i]["rect"] as Rect2).has_point(Vector2(p.x, p.z)):
+		if ROOMS[i].has("poly"):
+			if Geometry2D.is_point_in_polygon(Vector2(p.x, p.z), ROOMS[i]["poly"]):
+				return i
+		elif (ROOMS[i]["rect"] as Rect2).has_point(Vector2(p.x, p.z)):
 			return i
 	return -1
+
+
+## The corners of a room, in order.
+static func walls_of(room: Dictionary) -> PackedVector2Array:
+	if room.has("poly"):
+		return room["poly"]
+	var r: Rect2 = room["rect"]
+	return PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)])
 
 
 ## Corner points to walk through: doors, stairs, and round the things in the way.
@@ -332,21 +466,18 @@ static func path(from: Vector3, to: Vector3) -> Array[Vector3]:
 	var lane: float = clampf((from.x + to.x) * 0.04, -1.3, 1.3)      # not everybody in the same rut
 	var at: int = terrace_of(from)
 	var goal: int = terrace_of(to)
-	while at < goal:
-		stops.append_array(_flight(at, lane))
-		at += 1
-	while at > goal:
-		at -= 1
-		var down: Array[Vector3] = _flight(at, lane)
-		down.reverse()
-		stops.append_array(down)
+	for step: Vector2i in _way(at, goal, from, to):
+		var climb: Array[Vector3] = _flight(step.x, lane)
+		if step.y < 0:
+			climb.reverse()
+		stops.append_array(climb)
 	stops.append_array(enter)
 	stops.append(to)
 	var out: Array[Vector3] = []
 	var p: Vector3 = from
 	for s: Vector3 in stops:
 		if terrace_of(p) == terrace_of(s):
-			for q: Vector3 in _round_walls(p, s) if _cells.is_empty() else _between_walls(p, s):
+			for q: Vector3 in _round_walls(p, s) if _cells.is_empty() and _plan.is_empty() else _between_walls(p, s):
 				out.append_array(_round_things(p, q))
 				out.append(q)
 				p = q
@@ -354,6 +485,33 @@ static func path(from: Vector3, to: Vector3) -> Array[Vector3]:
 		out.append(s)
 		p = s
 	return out
+
+
+## The stairs to take from one ward to another: which, and 1 for the way they were built or -1 for the other. The shortest
+## of all the ways there are, and there are never more than four stairs.
+static func _way(at: int, goal: int, from: Vector3, to: Vector3) -> Array[Vector2i]:
+	var best: Array[Vector2i] = []
+	var top: float = INF
+	var open: Array[Dictionary] = [{"at": at, "p": from, "been": [at], "way": [] as Array[Vector2i], "l": 0.0}]
+	while not open.is_empty():
+		var o: Dictionary = open.pop_back()
+		if o["at"] == goal:
+			var l: float = float(o["l"]) + (o["p"] as Vector3).distance_to(to)
+			if l < top:
+				top = l
+				best = o["way"]
+			continue
+		for i: int in LINKS.size():
+			for turn: int in [1, -1]:
+				var a: int = LINKS[i][0 if turn == 1 else 1]
+				var b: int = LINKS[i][1 if turn == 1 else 0]
+				if a == o["at"] and not (o["been"] as Array).has(b):
+					var way: Array[Vector2i] = (o["way"] as Array[Vector2i]).duplicate()
+					way.append(Vector2i(i, turn))
+					var foot: Vector3 = FLIGHTS[i][0 if turn == 1 else 1]
+					var head: Vector3 = FLIGHTS[i][1 if turn == 1 else 0]
+					open.append({"at": b, "p": head, "been": (o["been"] as Array) + [b], "way": way, "l": float(o["l"]) + (o["p"] as Vector3).distance_to(foot) + foot.distance_to(head)})
+	return best
 
 
 static func _flight(i: int, lane: float) -> Array[Vector3]:
@@ -395,21 +553,23 @@ static func _round_walls(p: Vector3, s: Vector3) -> Array[Vector3]:
 
 
 ## The same where buildings stand anywhere, and more than one can be in the way: the shortest way from corner to corner.
-static func _between_walls(p: Vector3, s: Vector3) -> Array[Vector3]:
+static func _between_walls(p: Vector3, s: Vector3, also: Array[PackedVector2Array] = []) -> Array[Vector3]:
 	var a: Vector2 = Vector2(p.x, p.z)
 	var b: Vector2 = Vector2(s.x, s.z)
-	var walls: Array[Rect2] = []
+	var walls: Array[PackedVector2Array] = []
 	for room: Dictionary in ROOMS:
-		var r: Rect2 = room["rect"]
-		if terrace_of(room["door"][0]) == terrace_of(p) and not r.has_point(a) and not r.has_point(b):
+		var r: PackedVector2Array = walls_of(room)
+		if terrace_of(room["door"][0]) == terrace_of(p) and not Geometry2D.is_point_in_polygon(a, r) and not Geometry2D.is_point_in_polygon(b, r):
 			walls.append(r)
-	var clear: Callable = func(x: Vector2, y: Vector2) -> bool: return not walls.any(func(r: Rect2) -> bool: return _crosses(r, x, y))
+	walls.append_array(also)
+	var clear: Callable = func(x: Vector2, y: Vector2) -> bool: return not walls.any(func(r: PackedVector2Array) -> bool: return _cuts(r, x, y))
 	if clear.call(a, b):
 		return []
 	var at: Array[Vector2] = [a, b]
-	for r: Rect2 in walls:
-		var g: Rect2 = r.grow(0.6)
-		at.append_array([g.position, Vector2(g.end.x, g.position.y), g.end, Vector2(g.position.x, g.end.y)])
+	for r: PackedVector2Array in walls:
+		var u: Vector2 = (r[1] - r[0]).normalized() * 0.6
+		var v: Vector2 = (r[3] - r[0]).normalized() * 0.6
+		at.append_array([r[0] - u - v, r[1] + u - v, r[2] + u + v, r[3] - u + v])
 	var far: Array[float] = []
 	var back: Array[int] = []
 	far.resize(at.size())
@@ -433,6 +593,13 @@ static func _between_walls(p: Vector3, s: Vector3) -> Array[Vector3]:
 		out.push_front(Vector3(at[i].x, s.y, at[i].y))
 		i = back[i]
 	return out
+
+
+static func _cuts(r: PackedVector2Array, a: Vector2, b: Vector2) -> bool:
+	for i: int in 4:
+		if Geometry2D.segment_intersects_segment(a, b, r[i], r[(i + 1) % 4]) != null:
+			return true
+	return false
 
 
 static func _crosses(r: Rect2, a: Vector2, b: Vector2) -> bool:
@@ -464,12 +631,22 @@ static func _round_things(p: Vector3, s: Vector3) -> Array[Vector3]:
 
 ## How far a building stands from where it would by default.
 static func shift(id: String) -> Vector3:
-	return PADS[id]["at"] - GROUND[id] if GROUND.has(id) else Vector3.ZERO
+	return PADS[id]["at"] - GROUND[id] if GROUND.has(id) and _plan.is_empty() else Vector3.ZERO
 
 
 ## spots: building -> the ground it stands on, see CitadelState.spot_of(). Anything left out is at home.
 ## Everything that reads PADS, ROOMS or ROUND follows.
 static func apply_plots(spots: Dictionary) -> void:
+	if not _plan.is_empty():
+		for id: String in GROUND_HOME:
+			var cell: String = cell_of(GROUND_HOME[id], _home_ward(GROUND_HOME[id]))
+			_moves.erase(cell)
+			if (_plan["plots"] as Dictionary).has(spots.get(id, "")):
+				_moves[cell] = _move(cell, _plan["plots"][spots[id]])
+		var dig: Dictionary = PADS.get("dig", {"at": NOWHERE, "radius": 0.01})
+		_settle()
+		PADS["dig"] = dig
+		return
 	for id: String in GROUND:
 		var spot: String = spots.get(id, id)
 		var at: Vector3 = GROUND[spot]
@@ -488,6 +665,12 @@ static func apply_plots(spots: Dictionary) -> void:
 		PADS[id] = {"at": at, "radius": PADS[id]["radius"]}
 
 
+## The buildings on a ward. Those that stand nowhere yet are on none.
+static func on_terrace(t: int) -> Array:
+	return FacilityBuilder.ON_TERRACE[t] if _plan.is_empty() else PADS.keys().filter(func(id: String) -> bool:
+		return FacilityBuilder.DEFAULT.has(id) and PADS[id]["at"].y > -10.0 and terrace_of(PADS[id]["at"]) == t)
+
+
 ## levels: facility id -> level. 0 is a staked-out foundation. Rebuilds only the terraces that changed.
 func show_built(now: Dictionary, spots: Dictionary = {}) -> void:
 	apply_plots(spots)
@@ -495,7 +678,7 @@ func show_built(now: Dictionary, spots: Dictionary = {}) -> void:
 	_spots = spots.duplicate()
 	for t: int in 3:
 		var changed: bool = _made[t] == null or (moved and t > 0)
-		for id: String in FacilityBuilder.ON_TERRACE[t]:
+		for id: String in on_terrace(t):
 			changed = changed or int(now.get(id, FacilityBuilder.DEFAULT[id])) != int(levels.get(id, FacilityBuilder.DEFAULT[id]))
 		if changed:
 			_raise(t, now)
@@ -508,14 +691,27 @@ func _raise(t: int, now: Dictionary) -> void:
 		_made[t].queue_free()
 	var k: CitadelKit = CitadelKit.new()
 	k.swap = GroundBuilder.materials()
-	for id: String in FacilityBuilder.ON_TERRACE[t]:
+	for id: String in on_terrace(t):
 		FacilityBuilder.build(k, id, int(now.get(id, FacilityBuilder.DEFAULT[id])))
 	for id: String in RUINS:
 		if terrace_of(RUINS[id]) == t:
 			FacilityBuilder.ruin(k, id, _site(id))
 	_kits[t] = k
+	if not _plan.is_empty():
+		_stake(k, t)
 	_made[t] = k.node()
 	add_child(_made[t])
+
+
+## Ground nothing stands on yet, marked out for whatever it will be.
+func _stake(k: CitadelKit, t: int) -> void:
+	for id: String in _plan["plots"]:
+		var plot: Dictionary = _plan["plots"][id]
+		if plot["ward"] == t and not _spots.values().has(id):
+			var size: Vector2 = plot["size"]
+			k.carried(Transform3D(Basis(Vector3.UP, float(plot["yaw"])), Vector3(plot["at"].x, FLOOR[t], plot["at"].y)))
+			k.foundation(Vector3.ZERO, size.x - 1.6, size.y - 1.6, 210 + t * 4 + id.unicode_at(1) - 97)
+			k.carried(Transform3D.IDENTITY)
 
 
 func _site(id: String) -> Dictionary:
@@ -639,7 +835,7 @@ static func lantern_at(i: int) -> Vector3:
 	var side: float = 1.0 if n % 2 == 0 else -1.0
 	var a: float = PI / 2.0 - side * (n + 1) / 2 * TAU / 24.0
 	var p: Vector2 = LANTERN_PLAZA + Vector2.from_angle(a) * (5.4 if i < 24 else 6.9)
-	return Vector3(p.x, LOW + 0.05, p.y)
+	return Vector3(p.x, FLOOR[0] + 0.05, p.y)
 
 
 ## The lantern under a finger, as its place in the list of the dead, or -1.

@@ -22,8 +22,9 @@ static func _down(look: Dictionary) -> float:
 ## How far a spot is from the nearest ward's edge, and whether it lies between a ward and the camera.
 static func _off(p: Vector2) -> float:
 	var best: float = INF
-	for g: Vector3 in ThreeTerraceCitadel.RING:
-		best = minf(best, p.distance_to(Vector2(g.x, g.y)) - g.z)
+	for t: int in 3:
+		var by: Vector2 = p - Vector2(ThreeTerraceCitadel.RING[t].x, ThreeTerraceCitadel.RING[t].y)
+		best = minf(best, by.length() - ThreeTerraceCitadel.edge(t, by))
 	for f: Array in ThreeTerraceCitadel.FLIGHTS:
 		best = minf(best, Geometry2D.get_closest_point_to_segment(p, Vector2(f[0].x, f[0].z), Vector2(f[1].x, f[1].z)).distance_to(p) - 2.6)
 	return best
@@ -40,9 +41,12 @@ static func hold(k: CitadelKit, look: Dictionary, rng: DeterministicStream) -> v
 	for t: int in 3:
 		var g: Vector3 = ThreeTerraceCitadel.RING[t]
 		var c: Vector2 = Vector2(g.x, g.y)
-		var top: float = GroundBuilder.HEIGHTS[t] - 1.05
+		var top: float = ThreeTerraceCitadel.FLOOR[t] - 1.05
 		var r: float = g.z * float({6: 1.1, 8: 1.05, -1: 1.06}.get(int(look["sides"][t]), 1.02))
 		var tall: float = top - down
+		if ThreeTerraceCitadel.planned():
+			_hold_plan(k, t, look, top, down, rng)
+			continue
 		if look["hold"] != "rock":                       # the underside, or the light would come up through it
 			k.drum(Vector3(c.x, top - 0.3, c.y), r * 0.96, r, 0.3, look["wall"], "", 24)
 		match look["hold"]:
@@ -82,6 +86,118 @@ static func hold(k: CitadelKit, look: Dictionary, rng: DeterministicStream) -> v
 					var p: Vector2 = c + Vector2.from_angle(a) * r * 0.98
 					k.drum(Vector3(p.x, top - rng.range_f(4.0, 7.0), p.y), 1.6, 2.4, 2.2, "leaf", "leaf", 8)
 					k.drum(Vector3(p.x, top - 5.6, p.y), 0.3, 0.6, 2.0, "logs", "", 6)
+
+
+## The outline of a ward as a block of something: wide at the foot and at the top by these, from its middle.
+static func _block(k: CitadelKit, t: int, foot: float, top: float, wide_foot: float, wide_top: float, tile: String, lid: String, off: Vector2 = Vector2.ZERO) -> void:
+	var g: Vector3 = ThreeTerraceCitadel.RING[t]
+	var c: Vector2 = Vector2(g.x, g.y) + off
+	var line: PackedVector2Array = ThreeTerraceCitadel.OUTLINE[t]
+	var run: float = 0.0
+	for i: int in line.size():
+		var p: Vector2 = line[i] - Vector2(g.x, g.y)
+		var q: Vector2 = line[(i + 1) % line.size()] - Vector2(g.x, g.y)
+		var step: float = p.distance_to(q)
+		var a: Vector2 = c + p * wide_foot
+		var b: Vector2 = c + p * wide_top
+		var d: Vector2 = c + q * wide_top
+		var e: Vector2 = c + q * wide_foot
+		IslandBuilder._face(k, [Vector3(a.x, foot, a.y), Vector3(b.x, top, b.y), Vector3(d.x, top, d.y), Vector3(e.x, foot, e.y)], Vector3(p.x + q.x, 0, p.y + q.y), tile,
+			[Vector2(run, top - foot), Vector2(run, 0), Vector2(run + step, 0), Vector2(run + step, top - foot)], 0.6, 1.0)
+		if lid != "":
+			IslandBuilder._face(k, [Vector3(c.x, top, c.y), Vector3(b.x, top, b.y), Vector3((b.x + d.x) / 2.0, top, (b.y + d.y) / 2.0), Vector3(d.x, top, d.y)], Vector3.UP, lid, [c, b, (b + d) / 2.0, d], 0.9, 0.9)
+		run += step
+
+
+## hold(), for a ward that is not round.
+static func _hold_plan(k: CitadelKit, t: int, look: Dictionary, top: float, down: float, rng: DeterministicStream) -> void:
+	var g: Vector3 = ThreeTerraceCitadel.RING[t]
+	var c: Vector2 = Vector2(g.x, g.y)
+	var tall: float = top - down
+	var at: Callable = func(a: float, part: float) -> Vector2: return c + Vector2.from_angle(a) * ThreeTerraceCitadel.edge(t, Vector2.from_angle(a)) * part
+	if look["hold"] != "rock":
+		_block(k, t, top - 0.3, top, 0.97, 1.0, look["wall"], look["wall"])
+	match look["hold"]:
+		"piles":
+			for ring: Array in [[0.96, 22], [0.7, 12], [0.4, 6]]:
+				for i: int in int(ring[1]):
+					var p: Vector2 = at.call(TAU * (i + 0.5) / int(ring[1]), float(ring[0]))
+					k.drum(Vector3(p.x, down, p.y), 0.44, 0.34, tall, "dark_wood", "", 7)
+		"rock":
+			IslandBuilder._drum_of_rock(k, c, g.z, top + 0.02, 1.15 if not look["near"] else 0.8, rng, ThreeTerraceCitadel.OUTLINE[t])
+		"legs":
+			for i: int in 10:
+				var a: float = TAU * (i + 0.5) / 10.0
+				var p: Vector2 = at.call(a, 0.84)
+				k.at(Vector3(p.x, down, p.y), rad_to_deg(-a)).box(Vector3.ZERO, Vector3(2.6, tall, 2.2), look["wall"], "", 0.0, 0.5)
+				k.box(Vector3(0, maxf(0.0, tall - 1.4), 0), Vector3(3.6, minf(1.4, tall), 4.6), look["wall"], look["lip"]).at(Vector3.ZERO)
+		"stack":
+			var y: float = top - 0.3
+			var i: int = 0
+			while y > down and i < 14:
+				var thick: float = rng.range_f(1.2, 2.6)
+				var wide: float = (0.94 if i % 2 == 0 else 0.8) * rng.range_f(0.94, 1.02) * (1.0 - i * 0.025)
+				_block(k, t, y - thick, y, wide * 0.98, wide, look["wall"] if i % 2 == 0 else "cliff", look["lip"], Vector2(rng.range_f(-0.7, 0.7), rng.range_f(-0.7, 0.7)))
+				y -= thick
+				i += 1
+		"column":
+			_block(k, t, top - 6.0, top - 0.2, 0.52, 0.95, look["wall"], "")
+			_block(k, t, down, top - 6.0, 0.58, 0.52, look["wall"], "")
+		"trunk":
+			_block(k, t, top - 5.0, top - 0.2, 0.52, 0.92, "logs", "")
+			_block(k, t, down, top - 5.0, 0.74, 0.52, "logs", "")
+			for i: int in 10:
+				var p: Vector2 = at.call(TAU * (i + rng.range_f(0.0, 0.6)) / 10.0, 0.98)
+				k.drum(Vector3(p.x, top - rng.range_f(4.0, 7.0), p.y), 1.6, 2.4, 2.2, "leaf", "leaf", 8)
+				k.drum(Vector3(p.x, top - 5.6, p.y), 0.3, 0.6, 2.0, "logs", "", 6)
+
+
+## A way between two wards that is not a flight of steps: planks on trestles, a stone causeway on piers, or a ramp between
+## two walls. It rises evenly, because that is how ThreeTerraceCitadel.height_at() has people walk it.
+static func crossing(k: CitadelKit, i: int, look: Dictionary) -> void:
+	var a: Vector3 = ThreeTerraceCitadel.FLIGHTS[i][0]
+	var b: Vector3 = ThreeTerraceCitadel.FLIGHTS[i][1]
+	var run: float = Vector2(b.x - a.x, b.z - a.z).length()
+	var yaw: float = rad_to_deg(atan2(-(b.x - a.x), -(b.z - a.z)))
+	var w: float = ThreeTerraceCitadel.STAIR_WIDTH
+	var down: float = _down(look) - 0.5
+	var kind: String = ThreeTerraceCitadel.LINK_KIND[i]
+	var n: int = maxi(6, roundi(run / (0.62 if kind == "bridge" else 1.3)))
+	k.at(Vector3(a.x, 0, a.z), yaw)
+	for j: int in n:
+		var z: float = -run * (j + 0.5) / n
+		var y: float = lerpf(a.y, b.y, (j + 0.5) / n)
+		var long: float = run / n
+		match kind:
+			"bridge":
+				k.box(Vector3(0.05 * ((j * 7) % 3 - 1), y - 0.18, z), Vector3(w - 0.2 * ((j * 5) % 3), 0.2, long * 0.9), "planks", "planks", 0.0, 0.85)
+				for s: float in [-1.0, 1.0]:
+					k.box(Vector3(s * (w / 2.0 - 0.35), y - 0.42, z), Vector3(0.26, 0.26, long + 0.05), "dark_wood")
+					k.box(Vector3(s * w / 2.0, y + 0.78 - 0.12 * absf(sin(j * PI / 4.0)), z), Vector3(0.09, 0.09, long + 0.04), "rope")
+					if j % 4 == 0:
+						k.drum(Vector3(s * w / 2.0, y - 0.3, z), 0.13, 0.11, 1.25, "dark_wood", "logs", 6)
+				if j % 8 == 4:
+					for s: float in [-1.0, 1.0]:
+						k.drum(Vector3(s * (w / 2.0 - 0.3), down, z), 0.36, 0.26, y - 0.4 - down, "dark_wood", "", 7)
+			"causeway":
+				k.box(Vector3(0, y - 0.7, z), Vector3(w + 0.5, 0.72, long + 0.02), look["wall"], look["path"], 0.0, 0.7)
+				for s: float in [-1.0, 1.0]:
+					k.box(Vector3(s * (w / 2.0 + 0.1), y, z), Vector3(0.4, 0.62 if j % 3 != 1 else 0.34, long + 0.02), look["wall"], look["lip"])
+				if j % 4 == 2:
+					k.box(Vector3(0, down, z), Vector3(w - 0.6, y - 0.7 - down, 1.5), look["wall"], "", 0.0, 0.5)
+					k.box(Vector3(0, y - 1.5, z), Vector3(w, 0.8, 2.6), look["wall"], "", 0.0, 0.6)
+			"rampart":
+				var foot: float = maxf(down, minf(a.y, 0.0) - 2.2)
+				k.box(Vector3(0, foot, z), Vector3(w + 0.6, y - foot, long + 0.02), look["wall"], look["path"], 0.0, 0.5)
+				for s: float in [-1.0, 1.0]:
+					k.box(Vector3(s * (w / 2.0 + 0.25), y, z), Vector3(0.5, 0.95 if j % 2 == 0 else 0.6, long + 0.02), look["wall"], look["lip"])
+	k.at(Vector3.ZERO)
+	var along: Vector2 = Vector2(b.x - a.x, b.z - a.z).normalized()
+	for end: Vector3 in [a, b]:
+		for s: float in [-1.0, 1.0]:
+			var p: Vector2 = Vector2(end.x, end.z) + along.orthogonal() * s * (w / 2.0 + 0.35)
+			k.box(Vector3(p.x, end.y, p.y), Vector3(0.7, 0.9, 0.7), look["wall"], look["lip"])
+			k.brazier(Vector3(p.x, end.y + 0.9, p.y), 0.75)
 
 
 # ------------------------------------------------------------------ the land it lies in

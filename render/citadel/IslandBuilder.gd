@@ -224,15 +224,17 @@ static func _covered(p: Vector2) -> bool:
 
 
 ## One ward's piece of the island: a cliff that bulges, breaks into ledges and hangs down in roots.
-static func _drum_of_rock(k: CitadelKit, c: Vector2, r: float, top: float, depth: float, rng: DeterministicStream) -> void:
+static func _drum_of_rock(k: CitadelKit, c: Vector2, r: float, top: float, depth: float, rng: DeterministicStream, line: PackedVector2Array = []) -> void:
 	var layers: Array[Array] = [[0.0, 1.0, 0.0], [0.5, 1.035, 0.01], [2.8, 1.0, 0.015], [3.3, 1.03, 0.02], [6.4, 0.97, 0.025], [7.0, 0.99, 0.03], [10.5, 0.86, 0.04], [14.5, 0.64, 0.06], [19.0, 0.34, 0.06], [23.0, 0.04, 0.0]]
 	var n: int = 36
-	disc(k, c, r * 1.0, top, "forest", 0.85)
+	var wide: Callable = func(a: float) -> float: return r if line.is_empty() else HomePlan.edge(line, c, a)
+	if line.is_empty():
+		disc(k, c, r * 1.0, top, "forest", 0.85)
 	var rings: Array[PackedVector3Array] = []
 	for l: Array in layers:
 		var ring: PackedVector3Array = []
 		for i: int in n:
-			var q: Vector2 = c + Vector2.from_angle(TAU * i / n) * r * (float(l[1]) + rng.range_f(-1.0, 1.0) * float(l[2]))
+			var q: Vector2 = c + Vector2.from_angle(TAU * i / n) * float(wide.call(TAU * i / n)) * (float(l[1]) + rng.range_f(-1.0, 1.0) * float(l[2]))
 			ring.append(Vector3(q.x, top - (float(l[0]) + rng.range_f(-1.0, 1.0) * float(l[2]) * 14.0) * depth * lerpf(0.6, 1.0, r / 22.0), q.y))
 		rings.append(ring)
 	for j: int in rings.size() - 1:
@@ -250,7 +252,7 @@ static func _drum_of_rock(k: CitadelKit, c: Vector2, r: float, top: float, depth
 	for i: int in 13:
 		var a: float = TAU * (i + rng.range_f(0.0, 0.8)) / 13.0
 		var deep: float = rng.range_f(0.0, 1.0)
-		var q: Vector2 = c + Vector2.from_angle(a) * r * lerpf(0.93, 0.74, deep)
+		var q: Vector2 = c + Vector2.from_angle(a) * float(wide.call(a)) * lerpf(0.93, 0.74, deep)
 		var hang: float = top - lerpf(6.0, 11.0, deep) * depth
 		if i % 4 == 1:
 			k.drum(Vector3(q.x, hang - 2.4, q.y), 0.06, r * 0.035, 3.2, "crystal", "crystal", 5, 0.7)

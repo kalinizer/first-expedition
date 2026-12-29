@@ -6,20 +6,22 @@ class_name HomeMaker extends RefCounted
 const RADII: Array[float] = [22.0, 19.0, 17.5]        # of the wards, as ThreeTerraceCitadel.RING_HOME
 const WIDEST: Vector2 = Vector2(104.0, 98.0)           # what the camera and the map of the wards have room for
 
-const VERSION: int = 1          # goes into the save. Change what a seed makes, and the old way stays here under its old number
+const VERSION: int = 2          # goes into the save. Change what a seed makes, and the old way stays here under its old number.
+                                # 1: three round wards, every building square to them. 2: HomePlan
 
-static var _made: Dictionary = {}                      # root -> row
+static var _made: Dictionary = {}                      # "version:root" -> row
 
 
-static func row(root: int) -> Dictionary:
-	if not _made.has(root):
+static func row(root: int, version: int = VERSION) -> Dictionary:
+	var key: String = "%d:%d" % [version, root]
+	if not _made.has(key):
 		if _made.size() > 40:
 			_made.clear()
-		_made[root] = _make(root)
-	return _made[root]
+		_made[key] = _make(root, version)
+	return _made[key]
 
 
-static func _make(root: int) -> Dictionary:
+static func _make(root: int, version: int) -> Dictionary:
 	var t: Dictionary = Tables.table("home_ground")
 	var w: Dictionary = OneWorld.generate(root)
 	var rng: DeterministicStream = DeterministicStream.derive(root, "DIMENSION", 2)
@@ -32,7 +34,10 @@ static func _make(root: int) -> Dictionary:
 	var wood: Array = land["floor"]
 	var form: Array = rng.pick(t["forms"])
 	var out: Dictionary = {}
-	for i: int in 12:                                      # a layout that has room for everything, from the seed's own row of tries
+	if version >= 2:
+		out["plan"] = HomePlan.make(root, w["lands"][0]["kind"])
+		out["island"] = out["plan"]["island"]
+	for i: int in 12 if version < 2 else 0:                # a layout that has room for everything, from the seed's own row of tries
 		out = _wards(DeterministicStream.derive(root, "DIMENSION", 100 + i), 8.0, i == 11)
 		if _furnish(DeterministicStream.derive(root, "DIMENSION", 200 + i), out, i == 11):
 			break
@@ -56,6 +61,11 @@ static func _make(root: int) -> Dictionary:
 		"heart": rng.pick(t["hearts"]), "well": rng.pick(t["wells"]), "head": rng.pick(t["heads"]),
 		"around": rng.pick(end["around"]), "many": rng.range_f(0.5, 1.3), "mark": rng.pick(end["mark"]), "air": rng.pick(end["air"]),
 	}
+	if version >= 2:                                       # the plan decides how it lies, and its outlines need no form
+		var a: Dictionary = HomePlan.table()["archetypes"][out["plan"]["archetype"]]
+		var last: DeterministicStream = DeterministicStream.derive(root, "DIMENSION", 7)
+		out["look"].merge({"sides": [0, 0, 0], "lie": last.pick(a["lie"]), "outer": last.range_i(a["outer"][0], a["outer"][1])}, true)
+		out["begin"] = "This ground lies %s, over %s. %s" % [a["word"], below["word"], t["rules"][rule]]
 	return out
 
 

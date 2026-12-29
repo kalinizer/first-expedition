@@ -11,8 +11,18 @@ const OWN: String = "own:"
 
 static func row(id: String) -> Dictionary:
 	if id.begins_with(OWN):
-		return HomeMaker.row(id.get_slice(":", 2).to_int())      # slice 1 is the version. There is only one so far
+		return HomeMaker.row(id.get_slice(":", 2).to_int(), version(id))
 	return Tables.table("dimensions").get(id, {}) if not id.begins_with("_") else {}
+
+
+## Which way of making a settlement made this one. 0 for the first settlement and the two there were for a day.
+static func version(id: String) -> int:
+	return id.get_slice(":", 1).to_int() if id.begins_with(OWN) else 0
+
+
+## Does it have a plan of its own: turned buildings, open plots, and wards that have to be won back?
+static func planned(id: String) -> bool:
+	return version(id) >= 2
 
 
 ## What the top of the screen and the Atlas call the place.

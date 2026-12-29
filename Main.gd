@@ -831,7 +831,7 @@ func _on_pan(d: Vector2) -> void:
 ## Where a finger touches the terraces: try the highest level first.
 func _terrace_point(at: Vector2) -> Vector3:
 	for ward: int in [2, 1, 0]:
-		var p: Vector3 = camera.ground_point(at, [ThreeTerraceCitadel.LOW, ThreeTerraceCitadel.MID, ThreeTerraceCitadel.HIGH][ward])
+		var p: Vector3 = camera.ground_point(at, ThreeTerraceCitadel.FLOOR[ward])
 		if ThreeTerraceCitadel.on_ward(p, ward):
 			return p
 	return camera.ground_point(at, 0.0)

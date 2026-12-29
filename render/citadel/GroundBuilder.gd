@@ -4,7 +4,6 @@ class_name GroundBuilder extends RefCounted
 ## where no station, seat, door or way to the stairs is, because the stairs leave in another direction in every world.
 ## Scenery that stands outside the wards is in SceneryBuilder. All positions here are in the world, not from a ward.
 
-const HEIGHTS: Array[float] = [ThreeTerraceCitadel.LOW, ThreeTerraceCitadel.MID, ThreeTerraceCitadel.HIGH]
 const SIDES: int = 48
 ## Tiles that glare when a whole ward is laid with them.
 const DIM: Dictionary = {"field_gold": 0.62, "hay": 0.66, "leaf_gold": 0.62, "bone": 0.62, "marble": 0.86, "field_green": 0.85}
@@ -12,6 +11,7 @@ const DIM: Dictionary = {"field_gold": 0.62, "hay": 0.66, "leaf_gold": 0.62, "bo
 static var _roads: Array[Array] = [[], [], []]     # per ward: the ways people take, as pairs of points
 static var _taken: Array[Vector3] = []          # x, z and radius of what is kept clear, and of what already stands
 static var _rects: Array[Rect2] = []
+static var _quads: Array[PackedVector2Array] = []      # the same in a plan, where buildings are turned
 
 
 static func build(host: Node3D) -> Array[CitadelKit]:
@@ -40,8 +40,12 @@ static func build(host: Node3D) -> Array[CitadelKit]:
 	out[0].lamps.append_array(under.lamps)
 	out[0].fires.append_array(under.fires)
 	var walk: CitadelKit = CitadelKit.new()
-	for i: int in 2:
-		IslandBuilder.flight(walk, i, look["wall"])
+	for i: int in ThreeTerraceCitadel.FLIGHTS.size():
+		match ThreeTerraceCitadel.LINK_KIND[i]:
+			"stairs":
+				IslandBuilder.flight(walk, i, look["wall"])
+			_:
+				SceneryBuilder.crossing(walk, i, look)
 	host.add_child(walk.node())
 	out.append(walk)
 	return out
@@ -52,6 +56,7 @@ static func build(host: Node3D) -> Array[CitadelKit]:
 static func _keep_clear() -> void:
 	_taken.clear()
 	_rects.clear()
+	_quads.clear()
 	for p: Dictionary in ThreeTerraceCitadel.PADS.values():
 		_taken.append(Vector3(p["at"].x, p["at"].z, float(p["radius"]) + 0.4))
 	for at: Vector3 in ThreeTerraceCitadel.RUINS.values() + ThreeTerraceCitadel.GROUND.values():
@@ -66,22 +71,36 @@ static func _keep_clear() -> void:
 	for c: Dictionary in ThreeTerraceCitadel._cells:
 		var by: Vector3 = ThreeTerraceCitadel._offset[c["ward"]] + c["by"]
 		_rects.append(Rect2((c["rect"] as Rect2).position + Vector2(by.x, by.z), (c["rect"] as Rect2).size))
+	if ThreeTerraceCitadel.planned():
+		for id: String in _things():
+			var it: Dictionary = _things()[id]
+			_quads.append(HomePlan.quad(it["at"], (it["size"] as Vector2) + Vector2.ONE * 0.4, it["yaw"]))
 	for room: Dictionary in ThreeTerraceCitadel.ROOMS:
-		_rects.append((room["rect"] as Rect2).grow(0.6))
+		if not ThreeTerraceCitadel.planned():
+			_rects.append((room["rect"] as Rect2).grow(0.6))
 		for d: Vector3 in room["door"]:
 			_taken.append(Vector3(d.x, d.z, 1.4))
+
+
+## Everything the plan has a place for, open plots with it.
+static func _things() -> Dictionary:
+	return (ThreeTerraceCitadel._plan["cells"] as Dictionary).merged(ThreeTerraceCitadel._plan["plots"])
 
 
 ## Can something this wide stand here on ward t?
 static func has_room(p: Vector2, r: float, t: int) -> bool:
 	var g: Vector3 = ThreeTerraceCitadel.RING[t]
-	if p.distance_to(Vector2(g.x, g.y)) > g.z - r - 0.4:
+	var by: Vector2 = p - Vector2(g.x, g.y)
+	if by.length() > ThreeTerraceCitadel.edge(t, by) - r - (0.4 if not ThreeTerraceCitadel.planned() else 0.9):
 		return false
 	for thing: Vector3 in _taken:
 		if p.distance_to(Vector2(thing.x, thing.y)) < thing.z + r:
 			return false
 	for rect: Rect2 in _rects:
 		if rect.grow(r).has_point(p):
+			return false
+	for q: PackedVector2Array in _quads:
+		if HomePlan._apart(q, p) < r:
 			return false
 	for way: PackedVector2Array in _roads[t]:
 		if Geometry2D.get_closest_point_to_segment(p, way[0], way[1]).distance_to(p) < r + 1.8:
@@ -98,21 +117,27 @@ static func _lay_roads() -> void:
 	for t: int in 3:
 		_roads[t] = []
 		var gates: Array[Vector3] = []
-		for f: int in 2:
+		for f: int in ThreeTerraceCitadel.FLIGHTS.size():
 			for e: int in 2:
-				if f + e == t:
+				if ThreeTerraceCitadel.LINKS[f][e] == t:
 					var a: Vector3 = ThreeTerraceCitadel.FLIGHTS[f][e]
 					var along: Vector3 = (ThreeTerraceCitadel.FLIGHTS[f][1 - e] - a) * Vector3(1, 0, 1)
 					gates.append(a - along.normalized() * 1.2)
 		var ends: Array[Vector3] = []
-		for id: String in FacilityBuilder.ON_TERRACE[t]:
+		if ThreeTerraceCitadel.planned():
+			var things: Dictionary = _things()
+			for id: String in things:
+				if things[id]["ward"] == t and not (HomePlan.table()["wards"]["no_walls"] as Array).has(id):
+					var d: Vector2 = HomePlan.door(things[id]["at"], things[id]["size"], things[id]["yaw"])
+					ends.append(Vector3(d.x, ThreeTerraceCitadel.FLOOR[t], d.y))
+		for id: String in FacilityBuilder.ON_TERRACE[t] if not ThreeTerraceCitadel.planned() else []:
 			var at: Vector3 = ThreeTerraceCitadel.PADS[id]["at"]
 			var room: int = ThreeTerraceCitadel._room_of(at)
 			ends.append(ThreeTerraceCitadel.ROOMS[room]["door"][0] if room >= 0 else at + Vector3(0, 0, float(ThreeTerraceCitadel.PADS[id]["radius"])))
 		if t == 0:
-			ends.append(Vector3(ThreeTerraceCitadel.LANTERN_PLAZA.x, HEIGHTS[0], ThreeTerraceCitadel.LANTERN_PLAZA.y - 7.0))
-		if gates.size() > 1:
-			_road(t, gates[0], gates[1])
+			ends.append(Vector3(ThreeTerraceCitadel.LANTERN_PLAZA.x, ThreeTerraceCitadel.FLOOR[0], ThreeTerraceCitadel.LANTERN_PLAZA.y - 7.0))
+		for i: int in range(1, gates.size()):
+			_road(t, gates[0], gates[i])
 		# Each door joins the nearest road there is already, so that it grows like one, and not like a star
 		ends.sort_custom(func(x: Vector3, y: Vector3) -> bool: return x.distance_to(gates[0]) < y.distance_to(gates[0]))
 		for end: Vector3 in ends:
@@ -126,7 +151,13 @@ static func _lay_roads() -> void:
 
 static func _road(t: int, from: Vector3, to: Vector3) -> void:
 	var p: Vector2 = Vector2(from.x, from.z)
-	for s: Vector3 in ThreeTerraceCitadel._between_walls(from, to) + ([to] as Array[Vector3]):
+	var round: Array[PackedVector2Array] = []
+	if ThreeTerraceCitadel.planned():                 # round the open plots as well: something will stand there
+		for id: String in _things():
+			var it: Dictionary = _things()[id]
+			if it["ward"] == t and not (HomePlan.table()["wards"]["no_walls"] as Array).has(id):
+				round.append(HomePlan.quad(it["at"], it["size"], it["yaw"]))
+	for s: Vector3 in ThreeTerraceCitadel._between_walls(from, to, round) + ([to] as Array[Vector3]):
 		var q: Vector2 = Vector2(s.x, s.z)
 		if p.distance_to(q) > 0.3:
 			_roads[t].append(PackedVector2Array([p, q]))
@@ -149,6 +180,11 @@ static func outline(t: int, look: Dictionary, more: float = 0.0) -> PackedVector
 	var g: Vector3 = ThreeTerraceCitadel.RING[t]
 	var n: int = int(look["sides"][t])
 	var out: PackedVector2Array = []
+	if ThreeTerraceCitadel.planned():
+		for i: int in SIDES + 1:
+			var by: Vector2 = ThreeTerraceCitadel.OUTLINE[t][i % SIDES] - Vector2(g.x, g.y)
+			out.append(Vector2(g.x, g.y) + by * (1.0 + more / by.length()))
+		return out
 	for i: int in SIDES + 1:
 		var a: float = TAU * i / SIDES
 		var r: float = g.z + more
@@ -167,7 +203,7 @@ static func outline(t: int, look: Dictionary, more: float = 0.0) -> PackedVector
 static func _floor(k: CitadelKit, t: int, look: Dictionary, lamp: Color, rng: DeterministicStream) -> void:
 	var g: Vector3 = ThreeTerraceCitadel.RING[t]
 	var c: Vector2 = Vector2(g.x, g.y)
-	var y: float = HEIGHTS[t]
+	var y: float = ThreeTerraceCitadel.FLOOR[t]
 	var tile: String = look["floor"][t % (look["floor"] as Array).size()]
 	var shade: float = float(look["shade"][t]) * float(DIM.get(tile, 1.0))
 	var edge: PackedVector2Array = outline(t, look)
@@ -175,7 +211,7 @@ static func _floor(k: CitadelKit, t: int, look: Dictionary, lamp: Color, rng: De
 		IslandBuilder._face(k, [Vector3(c.x, y, c.y), Vector3(edge[i].x, y, edge[i].y), Vector3(edge[i + 1].x, y, edge[i + 1].y), Vector3(edge[i + 2].x, y, edge[i + 2].y)],
 			Vector3.UP, tile, [c, edge[i], edge[i + 1], edge[i + 2]], shade, shade)
 	for i: int in 9:                                   # worn places, so that no floor is one flat picture
-		var p: Vector2 = c + Vector2.from_angle(rng.range_f(0, TAU)) * sqrt(rng.range_f(0.05, 0.7)) * g.z
+		var p: Vector2 = c + Vector2.from_angle(rng.range_f(0, TAU)) * sqrt(rng.range_f(0.05, 0.7)) * g.z * (1.0 if not ThreeTerraceCitadel.planned() else 0.72)
 		k.patch(p, rng.range_f(1.0, 2.8), y + 0.012 + i * 0.001, look["floor"][(t + 1 + i % 2) % 3], 300 + i, rng.range_f(0.8, 1.0) * float(DIM.get(look["floor"][(t + 1 + i % 2) % 3], 1.0)))
 	if int(look["sides"][t]) > 0:
 		var inner: PackedVector2Array = outline(t, look, -2.4)
@@ -242,10 +278,10 @@ static func _edge(k: CitadelKit, edge: PackedVector2Array, c: Vector2, y: float,
 
 static func _middle(k: CitadelKit, t: int, look: Dictionary, lamp: Color, rng: DeterministicStream) -> void:
 	var g: Vector3 = ThreeTerraceCitadel.RING[t]
-	var y: float = HEIGHTS[t]
+	var y: float = ThreeTerraceCitadel.FLOOR[t]
 	if t == 0:
 		_heart(k, ThreeTerraceCitadel.LANTERN_PLAZA, y, look, lamp, rng)
-		k.campfire(Vector3(-5.6, y, 12.0) + ThreeTerraceCitadel.ward_offset(Vector3(-5.6, y, 12.0)))      # where people sit of an evening
+		k.campfire(ThreeTerraceCitadel.moved(Vector3(-5.6, 0, 12.0)))      # where people sit of an evening
 		return
 	# Straight ahead first, and round the ward from there until there is room
 	var from: float = PI / 2.0 if t == 1 else -PI / 2.0
@@ -367,19 +403,19 @@ static func _houses(k: CitadelKit, t: int, look: Dictionary, lamp: Color, rng: D
 		if left == 0:
 			break
 		var a: float = PI * 0.95 + (float((i * 11) % 26) + rng.range_f(0.0, 0.8)) / 26.0 * PI * 1.1
-		var p: Vector2 = Vector2(g.x, g.y) + Vector2.from_angle(a) * (g.z - rng.range_f(3.0, 5.4))
+		var p: Vector2 = Vector2(g.x, g.y) + Vector2.from_angle(a) * (ThreeTerraceCitadel.edge(t, Vector2.from_angle(a)) - rng.range_f(3.0, 5.4))
 		if not has_room(p, 1.9, t):
 			continue
 		_take(p, 2.1)
 		left -= 1
-		_house(k, Vector3(p.x, HEIGHTS[t], p.y), rad_to_deg(-a) - 90.0, look, rng)
+		_house(k, Vector3(p.x, ThreeTerraceCitadel.FLOOR[t], p.y), rad_to_deg(-a) - 90.0, look, rng)
 	for i: int in 30:                                  # and small things anywhere there is a gap
 		var p: Vector2 = Vector2(g.x, g.y) + Vector2.from_angle(rng.range_f(0, TAU)) * sqrt(rng.range_f(0.1, 1.0)) * g.z
 		var what: int = rng.range_i(0, 3)
 		if i > 12 or not has_room(p, 0.8, t):
 			continue
 		_take(p, 0.9)
-		var at: Vector3 = Vector3(p.x, HEIGHTS[t], p.y)
+		var at: Vector3 = Vector3(p.x, ThreeTerraceCitadel.FLOOR[t], p.y)
 		match what:
 			0: k.crate(at, rng.range_f(0.5, 0.8), rng.range_f(0, 90))
 			1: k.barrel(at, rng.range_f(0.7, 1.0), "water")
@@ -414,13 +450,13 @@ static func _plants(k: CitadelKit, t: int, look: Dictionary, rng: DeterministicS
 	var left: int = [16, 12, 10][t]
 	for i: int in 90:
 		var a: float = rng.range_f(0, TAU)
-		var p: Vector2 = Vector2(g.x, g.y) + Vector2.from_angle(a) * g.z * rng.range_f(0.5, 0.96)
+		var p: Vector2 = Vector2(g.x, g.y) + Vector2.from_angle(a) * ThreeTerraceCitadel.edge(t, Vector2.from_angle(a)) * rng.range_f(0.5, 0.96)
 		var h: float = rng.range_f(1.0, 1.6) if sin(a) > 0.0 else rng.range_f(2.2, 3.8)      # low toward the camera
 		if left == 0 or not has_room(p, 0.7, t):
 			continue
 		_take(p, 1.0)
 		left -= 1
-		_plant(k, Vector3(p.x, HEIGHTS[t], p.y), look["plant"][i % 2], h, rng)
+		_plant(k, Vector3(p.x, ThreeTerraceCitadel.FLOOR[t], p.y), look["plant"][i % 2], h, rng)
 
 
 static func _plant(k: CitadelKit, p: Vector3, kind: String, h: float, rng: DeterministicStream) -> void:

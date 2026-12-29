@@ -11,11 +11,25 @@ const DEFAULT: Dictionary = {"plaza": 1, "memorial": 1, "yard": 1, "barracks": 1
 	"altar": 0, "promotion": 1, "quarters": 0, "arena": 0, "tactics": 0, "gifts": 0}
 
 
+## Where to build it. In a settlement with a plan everything is built where the first one has it, and carried: _onto().
 static func at(id: String) -> Vector3:
-	return ThreeTerraceCitadel.PADS[id]["at"]
+	return ThreeTerraceCitadel.PADS[id]["at"] if not ThreeTerraceCitadel.planned() else ThreeTerraceCitadel._pads_home[id]["at"]
+
+
+## From here on the kit builds where this building, ruin or place stands now, turned as it is.
+static func _onto(k: CitadelKit, id: String) -> void:
+	if ThreeTerraceCitadel.planned():
+		var move: Variant = ThreeTerraceCitadel.move_of(id)
+		k.carried(move if move != null else Transform3D(Basis.IDENTITY, ThreeTerraceCitadel.NOWHERE))
 
 
 static func build(k: CitadelKit, id: String, level: int) -> void:
+	_onto(k, id)
+	_raise(k, id, level)
+	k.carried(Transform3D.IDENTITY)
+
+
+static func _raise(k: CitadelKit, id: String, level: int) -> void:
 	match id:
 		"plaza": _plaza(k, level)
 		"memorial": _memorial(k, level)
@@ -76,10 +90,12 @@ static func _memorial(k: CitadelKit, _level: int) -> void:
 
 
 static func relic(k: CitadelKit, i: int) -> void:
+	_onto(k, "memorial")
 	var p: Vector3 = at("memorial") + Vector3(-2.0 + i % 5, 0.56 + (0.0 if i < 5 else 0.62), -0.55)
 	k.box(p, Vector3(0.1, 0.72, 0.05), "wall_top", "", 0.35)
 	k.box(p + Vector3(0, 0.72, 0), Vector3(0.36, 0.08, 0.08), "gold", "", 0.5)
 	k.box(p + Vector3(0, 0.80, 0), Vector3(0.08, 0.2, 0.06), "logs")
+	k.carried(Transform3D.IDENTITY)
 
 
 static func _dummy(k: CitadelKit, d: Vector3, armoured: bool) -> void:
@@ -134,7 +150,7 @@ static func _barracks(k: CitadelKit, level: int) -> void:
 	k.opens = false
 	k.hang(Vector3(p.x - 1.4, 2.2, zb + 0.35), 1.1, 0.7, "tatter", 0.3)
 	for i: int in 8:
-		var b: Vector3 = bed_at(i)
+		var b: Vector3 = _bed(i)
 		b.y = 0.05
 		k.bed(b, ["tatter", "canvas", "canvas_red", "hay"][(i * 3) % 4])
 		if (i < 4 and level >= 2) or (i >= 4 and level >= 3):
@@ -146,7 +162,9 @@ static func _barracks(k: CitadelKit, level: int) -> void:
 	k.box(Vector3(p.x + 0.9, 0.05, p.z - 0.45), Vector3(0.5, 0.3, 0.4), "planks")
 	if level >= 4:
 		for i: int in 4:
-			var b: Vector3 = bed_at(16 + i)
+			var b: Vector3 = _bed(16 + i)
+			if ThreeTerraceCitadel.planned():
+				k.carried(ThreeTerraceCitadel._moves[ThreeTerraceCitadel.cell_of(b, 0)])
 			k.box(b, Vector3(1.0, 0.16, 1.9), "hay", "canvas")
 			k.box(b + Vector3(0, 0.16, 0.3), Vector3(1.02, 0.08, 1.2), "canvas_red")
 			k.box(b + Vector3(0, 0.16, -0.7), Vector3(0.66, 0.1, 0.32), "linen")
@@ -154,9 +172,13 @@ static func _barracks(k: CitadelKit, level: int) -> void:
 
 ## Where bed n stands, and where its pillow is. 0 to 7 the floor, 8 to 15 the bunks above, 16 to 19 outside, where there is room.
 static func bed_at(n: int) -> Vector3:
+	return ThreeTerraceCitadel.moved(_bed(n)) if ThreeTerraceCitadel.planned() else _bed(n)
+
+
+static func _bed(n: int) -> Vector3:
 	if n >= 16:
 		var home: Vector3 = [Vector3(3.3, LOW, 6.3), Vector3(-14.4, LOW, 14.0), Vector3(-12.9, LOW, 14.0), Vector3(-11.4, LOW, 14.0)][mini(n - 16, 3)]
-		return home + ThreeTerraceCitadel.ward_offset(home)
+		return home if ThreeTerraceCitadel.planned() else ThreeTerraceCitadel.moved(home)
 	var p: Vector3 = at("barracks")
 	var i: int = n % 8
 	return Vector3(p.x - 2.62 + (i % 4) * 1.74, 0.05 + (1.0 if n >= 8 else 0.0), p.z - 2.1 if i < 4 else p.z + 1.45)
@@ -202,6 +224,7 @@ static func _mess(k: CitadelKit, level: int) -> void:
 
 static func _cots(k: CitadelKit, level: int) -> void:
 	var p: Vector3 = at("infirmary")
+	_onto(k, "infirmary")
 	for i: int in 3:
 		var c: Vector3 = p + Vector3(-1.15 + i * 1.15, 0, -0.9)
 		k.box(c, Vector3(0.88, 0.3, 1.75), "logs", "linen")
@@ -369,7 +392,7 @@ static func _quarters(k: CitadelKit, level: int) -> void:
 	var zb: float = p.z - 3.4
 	k.floor_rect(Rect2(p.x - 3.4, p.z + 0.3, 6.8, 2.3), HIGH + 0.075, "rug", 1.0)
 	for i: int in 5:
-		var b: Vector3 = suite_at(i)
+		var b: Vector3 = _suite(i)
 		k.bed(b, "banner_blue" if i % 2 == 0 else "banner_red", "dark_wood")
 		if level >= 2:
 			k.bed(b, "banner_red" if i % 2 == 0 else "banner_blue", "dark_wood", 1.05)
@@ -393,6 +416,10 @@ static func _quarters(k: CitadelKit, level: int) -> void:
 
 
 static func suite_at(n: int) -> Vector3:
+	return ThreeTerraceCitadel.moved(_suite(n)) if ThreeTerraceCitadel.planned() else _suite(n)
+
+
+static func _suite(n: int) -> Vector3:
 	var p: Vector3 = at("quarters")
 	return Vector3(p.x - 3.32 + (n % 5) * 1.66, p.y + 0.06 + (1.05 if n >= 5 else 0.0), p.z - 2.15)
 
@@ -497,7 +524,8 @@ static func _gifts(k: CitadelKit, level: int) -> void:
 
 ## state "buried" is a heap, "digging" loses rock in four steps, "open" shows what was under it.
 static func ruin(k: CitadelKit, id: String, site: Dictionary) -> void:
-	var p: Vector3 = ThreeTerraceCitadel.RUINS[id]
+	var p: Vector3 = ThreeTerraceCitadel.RUINS[id] if not ThreeTerraceCitadel.planned() else ThreeTerraceCitadel.RUINS_HOME[id]
+	_onto(k, id)
 	var open: bool = site["state"] == "open"
 	var done: float = 1.0 if open else 0.0 if site["state"] == "buried" else floorf(clampf(float(site["progress"]), 0.0, 1.0) * 3.99) / 4.0 + 0.12
 	k.patch(Vector2(p.x, p.z), 1.75, p.y + 0.04, "fresh_earth" if done > 0.0 else "mud", 230)
@@ -530,6 +558,7 @@ static func ruin(k: CitadelKit, id: String, site: Dictionary) -> void:
 		k.barrel(p + Vector3(1.7, 0, 0.7), 0.7, "fresh_earth")
 	elif not open:
 		k.box(p + Vector3(-0.4, 0.5, 0.5), Vector3(0.9, 0.3, 0.2), "rune_red" if id == "bloodline_altar" else "ashlar", "", 0.1)
+	k.carried(Transform3D.IDENTITY)
 
 
 static func _crypt(k: CitadelKit, p: Vector3, done: float, open: bool) -> void:
