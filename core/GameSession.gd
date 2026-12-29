@@ -62,6 +62,8 @@ var name_read: bool = false               # people have seen the sign, and it st
 var atlas: Array[DimensionData] = []
 var worlds: Dictionary = {}
 var home: Dictionary = {}                 # see HomeWorld.gd
+var threads: Array[Dictionary] = []       # decided, and still to come back. See Chains.gd
+var recent: Array[Dictionary] = []        # {kind, day, a, b, and words}: what people talk to each other about. See Talk.gd
 
 
 static func create(seed_value: int, diff: String) -> GameSession:
@@ -853,6 +855,7 @@ func give_gift(hero_id: String, gift_id: String) -> Dictionary:
 	var r: Dictionary = GiftEngine.give(h, g, clock.day(), _next_stream("GIFT"))
 	if r["reaction"] == "loved":
 		h.remember({"kind": "gift", "day": clock.day(), "what": g["name"]})
+	Talk.note(self, "gift" if r["reaction"] == "loved" else "gift_plain", h.hero_id, "", {"what": g["name"]})
 	say(r["line"], "good" if r["reaction"] == "loved" else "plain")
 	r["ok"] = true
 	r["reason"] = ""
@@ -1537,6 +1540,7 @@ func _fight_duel(a: HeroData, b: HeroData, in_yard: bool = true) -> Dictionary:
 	if rng.chance(0.3 if in_yard else 0.08):
 		lost.add_injury("deep_gash", Wounds.SERIOUS if in_yard else Wounds.LIGHT, "%s, in the %s" % [won.given_name(), "yard" if in_yard else "arena"])
 	bonds.settle(a.hero_id, b.hero_id)
+	Talk.note(self, "duel" if in_yard else "spar", won.hero_id, lost.hero_id)
 	if in_yard:
 		say("%s and %s fought it out in the yard. %s won: %s They will stand in one line now." % [a.given_name(), b.given_name(), won.given_name(), why], "feud")
 	return {"ok": true, "reason": "", "winner": won.hero_id, "decided": why}
@@ -1887,6 +1891,7 @@ func finish_expedition() -> Dictionary:
 	_mend_feuds(r)
 	_remember_the_fight(r, floor_num)
 	_tell_the_fight(r, floor_num)
+	Talk.after_fight(self, r)
 	r["renown"] = {"clear": 100 * floor_num if first_clear else 15, "evacuated": 5, "wipe": 0}[raid.outcome]
 	if not mission.is_empty():
 		_after_the_mission(r, mission)
@@ -2249,7 +2254,7 @@ func resolve_decision(choice_id: String) -> Dictionary:
 	var e: Dictionary = choice["effects"]
 	var subject: HeroData = hero(decision["subject"])
 	var friend: HeroData = hero(decision["friend"])
-	citadel.gold += int(e.get("gold", 0)) - _choice_gold(choice)
+	citadel.gold = maxi(0, citadel.gold + int(e.get("gold", 0)) - _choice_gold(choice))
 	citadel.rations = maxf(0.0, citadel.rations + float(e.get("rations", 0.0)))
 	citadel.scrap += int(e.get("scrap", 0)) - int(choice.get("scrap", 0))
 	renown = maxi(0, renown + int(e.get("renown", 0)))
@@ -2291,7 +2296,7 @@ func resolve_decision(choice_id: String) -> Dictionary:
 	if e.has("duel") and subject != null and friend != null:
 		_fight_duel(subject, friend)
 	if e.has("feud") and subject != null and friend != null and _next_stream("EVENT_CHOICE").chance(float(e["feud"])):
-		bonds.bind(subject, friend, "sworn_enemies", "Bad Blood", "%s has not forgotten the water, and %s has not stopped smiling about it." % [friend.given_name(), subject.given_name()])
+		bonds.bind(subject, friend, "sworn_enemies", "Bad Blood", str(e["feud_line"]).format(decision["values"]))
 	if e.has("xp_pair"):
 		for h: HeroData in [subject, friend]:
 			if h != null:
@@ -2311,6 +2316,7 @@ func resolve_decision(choice_id: String) -> Dictionary:
 			subject.artisan_aptitudes[trade] = mini(100, int(subject.artisan_aptitudes.get(trade, 0)) + int(e["teach"][trade]))
 	if e.has("match") and subject != null:
 		_match(subject)
+	CourtyardEvents.also(self, e, subject, friend, decision["values"], decision["id"])
 	Dilemma.answer(self, e, subject, str((decision["values"] as Dictionary).get("dead", "")))
 	if e.has("wrote"):
 		for gone: Dictionary in sent_away:
@@ -2325,6 +2331,8 @@ func resolve_decision(choice_id: String) -> Dictionary:
 		_remove(subject)
 		bonds.forget(subject.hero_id)
 		say("%s walked out at first light and did not look back." % subject.given_name(), "bad")
+	Talk.answered(self, choice_id)
+	Chains.begin(self, decision, choice_id)
 	decision = {}
 	return OK
 
@@ -2654,6 +2662,7 @@ func _do_hour(h: HeroData, veteran: bool, rested: bool, rng: DeterministicStream
 		h.add_loyalty(-6.0)
 		h.add_composure(-3.0)
 		say("%s broke down in the courtyard and would not say why." % h.given_name(), "bad")
+		Talk.note(self, "breakdown", h.hero_id)
 		if days_since("fairy breakdown") >= 2:
 			fairy_says("breakdown", "bad")
 
@@ -2739,6 +2748,7 @@ func recollections(hero_id: String) -> Array[String]:
 
 func _morning() -> void:
 	var found: Dictionary = CourtyardEvents.roll(self, clock.day())
+	Chains.tidy(self, found)
 	if found.is_empty():
 		if days_since("fairy dawn") >= FairyVoice.CHATTER_DAYS and heroes.size() > 0:
 			fairy_says("dawn")
@@ -2846,6 +2856,7 @@ func to_dict() -> Dictionary:
 		"everyone": everyone, "patrol_day": patrol_day, "patrols_today": patrols_today,
 		"rank_hidden": rank_hidden, "base_level": base_level, "base_name": base_name, "named_day": named_day, "name_read": name_read,
 		"haunted": haunted.duplicate(true), "stories": stories.duplicate(true),
+		"threads": threads.duplicate(true), "recent": recent.duplicate(true),
 	}
 
 
@@ -2866,6 +2877,8 @@ static func from_dict(d: Dictionary) -> GameSession:
 	s.last_dispatch = d.get("last_dispatch", -1)
 	s.last_rank = d.get("last_rank", 0)
 	s.stories.assign((d.get("stories", []) as Array).duplicate(true))
+	s.threads.assign((d.get("threads", []) as Array).duplicate(true))
+	s.recent.assign((d.get("recent", []) as Array).duplicate(true))
 	s.patrol_day = d.get("patrol_day", 0)
 	s.everyone = str(d.get("everyone", ""))
 	s.patrols_today = d.get("patrols_today", 0)

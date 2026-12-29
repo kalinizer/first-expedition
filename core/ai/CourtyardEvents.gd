@@ -3,35 +3,49 @@ class_name CourtyardEvents extends RefCounted
 ## morning, because the Master sleeps too and nothing should happen that waiting could not stop.
 
 const FIRST_DAY: int = 3
-const CHANCE: float = 0.38
-## Days before the same thing can happen again at all, and to the same person.
-const REST: Dictionary = {"mutiny": 3, "desertion": 2, "brawl": 2, "bullying": 5, "night_duel": 3, "engraving_stirs": 4, "breakthrough": 5,
-	"fairy_alert": 4, "rival_letter": 9, "nightmare": 6, "bench": 8, "homesick": 9,
-	"buyout": 12, "spare_people": 14, "pupil_match": 10, "war_table": 11, "trainee_letter": 3, "trainee_silence": 3, "rivals_race": 8, "homeland_supper": 10,
-	"sit_out": 2, "why_them": 3, "their_thing": 4, "two_accounts": 4, "empty_bed": 3}
+const CHANCE: float = 0.19             # low, because what was decided earlier comes back on top of it
+const COMES_BACK: float = 0.6          # for something decided earlier, each morning once it is due
+## Not to be drowned out by all the rest: a sleeping engraving, and somebody close to breaking.
+const OFTEN: Dictionary = {"engraving_stirs": 0.14, "nightmare": 0.14}
+const STATE_CHANCE: float = 0.5         # that a morning is about the state of the base, when there is something to say about it
+const FRESH: int = 3                  # days after a death in which nothing light is brought up
+## Days before the same thing can happen again at all, by event. The numbers are in data/events.json.
+static var REST: Dictionary = _rests()
 const REST_PERSON: int = 7
 const URGENT: Array[String] = ["mutiny", "desertion", "brawl"]
 ## Told before any ordinary event, because the Master can still do something about it.
 const WARNING: String = "fairy_alert"
 
 
-## {} or {id, subject, friend, values}. Reads the session, changes nothing.
+static func _rests() -> Dictionary:
+	var out: Dictionary = {}
+	for e: Dictionary in Tables.table("events")["events"]:
+		if e["when"] == "dawn":
+			out[e["id"]] = int(e.get("rest", 0))
+	return out
+
+
+static func fresh_loss(s: GameSession) -> bool:
+	return s.memorial.fallen.any(func(f: Dictionary) -> bool: return s.clock.day() - int(f["day"]) <= FRESH)
+
+
+## {} or {id, subject, friend, values, and chain when it answers an earlier morning}. Reads the session, changes nothing.
 static func roll(s: GameSession, day: int) -> Dictionary:
 	if day < FIRST_DAY or s.heroes.size() < 2:
 		return {}
 	var rng: DeterministicStream = DeterministicStream.derive(s.root, "EVENT", day)
 	var fits: Array[Dictionary] = []
-	for id: String in ["mutiny", "desertion", "brawl", "bullying", "night_duel", "engraving_stirs", "breakthrough", "fairy_alert",
-			"rival_letter", "nightmare", "bench", "homesick", "buyout", "spare_people", "pupil_match", "war_table", "trainee_letter",
-			"trainee_silence", "rivals_race", "homeland_supper"] + Dilemma.IDS:
-		if s.days_since(id) < int(REST[id]):
+	var loss: bool = fresh_loss(s)
+	for row: Dictionary in Tables.table("events")["events"]:
+		var id: String = row["id"]
+		if row["when"] != "dawn" or row.has("step") or s.days_since(id) < int(REST[id]) or (loss and row.has("light")) or not Chains.can_begin(s, row):
 			continue
 		var e: Dictionary = _find(id, s, rng)
 		if not e.is_empty() and (URGENT.has(id) or e["subject"] == "" or s.days_since(id + " " + str(e["subject"])) >= REST_PERSON):
 			e["id"] = id
 			fits.append(e)
 	if fits.is_empty():
-		return {}
+		return Chains.due(s, day) if rng.chance(COMES_BACK) else {}
 	# Trouble does not wait its turn
 	var urgent: bool = URGENT.has(fits[0]["id"])
 	if not urgent:
@@ -47,9 +61,27 @@ static func roll(s: GameSession, day: int) -> Dictionary:
 		var hard: Array = fits.filter(func(e: Dictionary) -> bool: return Dilemma.IDS.has(e["id"]))
 		if not hard.is_empty() and rng.chance(0.8):
 			return rng.pick(hard)
+		var back: Dictionary = Chains.due(s, day)
+		if not back.is_empty() and rng.chance(COMES_BACK):
+			return back
+		for e: Dictionary in fits:
+			if OFTEN.has(e["id"]) and rng.chance(float(OFTEN[e["id"]])):
+				return e
 	if not rng.chance(0.75 if urgent else CHANCE):
 		return {}
-	return fits[0] if urgent else rng.pick(fits)
+	if urgent:
+		return fits[0]
+	# What is wrong in the base, or right with it, is told more often than what merely comes along
+	var plain: Array[Dictionary] = fits.filter(func(e: Dictionary) -> bool: return not Chains.row(e["id"]).has("cast"))
+	if not plain.is_empty() and rng.chance(STATE_CHANCE):
+		fits = plain
+	# What has been told least comes first, so that a long account hears everything once before it hears anything twice
+	var least: int = fits.reduce(func(n: int, e: Dictionary) -> int: return mini(n, _times(s, e["id"])), 9999)
+	return rng.pick(fits.filter(func(e: Dictionary) -> bool: return _times(s, e["id"]) == least))
+
+
+static func _times(s: GameSession, id: String) -> int:
+	return int((s.told.get(id, {}) as Dictionary).get("times", 0))
 
 
 static func _event(subject: HeroData, friend: HeroData = null, more: Dictionary = {}) -> Dictionary:
@@ -66,6 +98,9 @@ static func _find(id: String, s: GameSession, rng: DeterministicStream) -> Dicti
 	var people: Array = rng.shuffled(s.heroes)
 	if Dilemma.IDS.has(id):
 		return Dilemma.find(id, s, people)
+	var row: Dictionary = Chains.row(id)
+	if row.has("cast"):
+		return Casting.find(s, row["cast"], people)
 	match id:
 		"mutiny":
 			var angry: Array = people.filter(func(h: HeroData) -> bool: return h.loyalty < 28.0)
@@ -182,3 +217,27 @@ static func match_odds(h: HeroData, day: int) -> float:
 	var theirs: float = 34.0 + mini(10, 2 + day / 3) * 4.2
 	var ours: float = h.strength + h.dexterity + h.stamina + h.level * 1.5 + h.skill_level(h.main_skill()) * 2.0
 	return clampf(ours / (ours + theirs) + (h.composure - 50.0) * 0.003, 0.1, 0.9)
+
+
+## What an answer does beyond the numbers, for the events of events.json that ask for it. values are the names in the event.
+static func also(s: GameSession, e: Dictionary, subject: HeroData, friend: HeroData, values: Dictionary, id: String) -> void:
+	for who: Array in [["xp_subject", subject], ["xp_friend", friend]]:
+		if e.has(who[0]) and who[1] != null:
+			(who[1] as HeroData).gain_xp(int(e[who[0]]))
+	if e.has("hurt"):
+		var hurt: HeroData = friend if e["hurt"]["who"] == "friend" else subject
+		if hurt != null:
+			hurt.add_injury(e["hurt"]["wound"], Wounds.LIGHT, e["hurt"]["by"])
+			s._to_cot(hurt)
+	if e.has("settle") and subject != null and friend != null and s.bonds.feuding(subject.hero_id, friend.hero_id) \
+			and s._next_stream("EVENT_CHOICE").chance(float(e["settle"])):
+		s.bonds.settle(subject.hero_id, friend.hero_id)
+		s.say(str(Tables.table("events")["settled"]).format(values), "bond")
+	if subject == null:
+		return
+	if e.has("known"):
+		subject.trait_known = true
+	if e.has("recall"):
+		subject.origin_memory = minf(1.0, subject.origin_memory + float(e["recall"]))
+	if e.has("promise"):
+		subject.remember({"kind": "kept_word" if e["promise"] == "kept" else "broke_word", "day": s.clock.day(), "what": str(e["about"]).format(values), "who_id": id})

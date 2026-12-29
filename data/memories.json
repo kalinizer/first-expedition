@@ -17,6 +17,8 @@
     "taught_by":  {"weight": 6, "line": "Lost {who}, who was teaching them {what}"},
     "lost_pupil": {"weight": 7, "line": "Lost {who}, whom they were teaching {what}"},
     "surpassed":  {"weight": 5, "line": "Became better at {what} than {who}, who taught them"},
-    "outdone":    {"weight": 4, "line": "Taught {who} {what} until {who} was better"}
+    "outdone":    {"weight": 4, "line": "Taught {who} {what} until {who} was better"},
+    "kept_word":  {"weight": 4, "line": "You kept your word about {what}", "why": "You kept your word about {what}: {effects}", "obey": 3},
+    "broke_word": {"weight": 5, "line": "You did not keep your word about {what}", "why": "You did not keep your word about {what}: {effects}", "obey": -4}
   }
 }
