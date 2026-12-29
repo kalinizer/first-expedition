@@ -49,6 +49,8 @@ that only exists there (rifts, the Book of Reverse Heaven, seven stars) are left
 | Post-raid decisions | XVI | done | |
 | Save after every irreversible event | XIV.2 | done | |
 | Sound triggers | XII | done | All seven in the document |
+| Siege Defense and Escort, carpenters mending in the middle of a fight | XI.2, IX.2 | done | On cleared Floors 1 and 2. This list used to file them under Floor 4 and up |
+| Infiltration | XI.2 | missing | Needs guards with sight. Phantom Step stands in for it, see DEPARTURES |
 | Carpenters who build and mend the citadel | IX.2 | done | They bring prices down. Nothing in the citadel breaks, so there is nothing to mend |
 | Party 2, the support squad | VIII | done | They hold the portal and do not fight. See DEPARTURES |
 | Facility blueprints from the seed | II.6 | done | Two buildings per seed are 30% cheaper. The rooms look the same in every account |

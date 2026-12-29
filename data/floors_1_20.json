@@ -54,5 +54,207 @@
           "intro": "The Chieftain carries a town gate as a shield. Someone used to live behind it.",
           "reward": {"gold": 4000, "gems": 500, "stones": 2, "scrap": 6, "rations": 12, "xp": 420}}
   },
+  "missions": {
+   "_note": "Other ways to go back to a cleared floor, from the document's five mission modes. A plain patrol is always there as well. ward is what has to last. rest is the share of health a ward gives back after each wave. pay is on top of a patrol's gold, XP and rations. An escort's at_x is how far along the leading fighter is.",
+   "escort": {
+    "floor": 1,
+    "name": "The Last Wagon",
+    "mode": "Escort",
+    "time_limit": 210,
+    "size": [
+     34,
+     13
+    ],
+    "walls": [],
+    "mud": [
+     [
+      11.5,
+      9.4,
+      2.2
+     ],
+     [
+      22.0,
+      3.2,
+      2.0
+     ]
+    ],
+    "ward": {
+     "kind": "wagon",
+     "name": "wagon",
+     "at": [
+      4.0,
+      6.5
+     ],
+     "hp": 260,
+     "radius": 1.2,
+     "pace": 0.75
+    },
+    "waves": [
+     {
+      "at_x": 0,
+      "spawn": [
+       [
+        "goblin",
+        2
+       ]
+      ],
+      "side": "front"
+     },
+     {
+      "at_x": 12,
+      "spawn": [
+       [
+        "goblin",
+        2
+       ],
+       [
+        "slinger",
+        1
+       ]
+      ],
+      "side": "ahead",
+      "ambush": true
+     },
+     {
+      "at_x": 19,
+      "spawn": [
+       [
+        "goblin",
+        2
+       ]
+      ],
+      "side": "behind",
+      "ambush": true
+     },
+     {
+      "at_x": 25,
+      "spawn": [
+       [
+        "raider",
+        1
+       ],
+       [
+        "goblin",
+        2
+       ]
+      ],
+      "side": "ahead"
+     }
+    ],
+    "pay": 1.5,
+    "renown": 25,
+    "intro": "Somebody got a wagon of wounded this far and no further. It rolls while one of ours walks beside it.",
+    "done": "The wagon is through. Eleven people were under that cloth.",
+    "lost": "The wagon burned on the road. Nobody says how many were in it."
+   },
+   "siege": {
+    "floor": 2,
+    "name": "Hold the Way-Stone",
+    "mode": "Siege",
+    "time_limit": 240,
+    "size": [
+     28,
+     13
+    ],
+    "walls": [
+     {
+      "x": 13.0,
+      "gap": [
+       4.6,
+       8.4
+      ]
+     }
+    ],
+    "mud": [
+     [
+      18.0,
+      8.8,
+      1.8
+     ]
+    ],
+    "ward": {
+     "kind": "crystal",
+     "name": "way-stone",
+     "at": [
+      4.6,
+      6.5
+     ],
+     "hp": 210,
+     "radius": 1.0,
+     "rest": 0.3
+    },
+    "barricades": {
+     "hp": 150,
+     "ahead": 1.6,
+     "spread": 1.15
+    },
+    "waves": [
+     {
+      "at_x": 0,
+      "spawn": [
+       [
+        "goblin",
+        2
+       ]
+      ],
+      "side": "front"
+     },
+     {
+      "at_x": 0,
+      "after_clear": true,
+      "spawn": [
+       [
+        "goblin",
+        2
+       ],
+       [
+        "slinger",
+        1
+       ]
+      ],
+      "side": "front"
+     },
+     {
+      "at_x": 0,
+      "after_clear": true,
+      "spawn": [
+       [
+        "raider",
+        1
+       ],
+       [
+        "goblin",
+        1
+       ]
+      ],
+      "side": "front"
+     },
+     {
+      "at_x": 0,
+      "after_clear": true,
+      "spawn": [
+       [
+        "raider",
+        1
+       ],
+       [
+        "goblin",
+        2
+       ],
+       [
+        "slinger",
+        1
+       ]
+      ],
+      "side": "front"
+     }
+    ],
+    "pay": 1.6,
+    "renown": 25,
+    "intro": "The stone behind them is the way home, and it warms whoever stands by it between attacks. If it breaks, the door opens early and does not stay open long.",
+    "done": "Four times they came for the stone, and it is still standing.",
+    "lost": "The stone broke. The door opened early, and it did not wait."
+   }
+  },
   "patrol": {"gold": 0.45, "gems": 0, "stones": 0.5, "scrap": 0.5, "rations": 0.5, "xp": 0.55, "repeat": [1.0, 0.5, 0.25], "_note": "Share of the first-clear reward when a cleared floor is repeated. stones is a chance to find one. A patrol meets one wave fewer, except on a boss floor. repeat is the share of gold, XP and rations for the first, second and every later patrol of one day; renown is paid for the first only."}
 }

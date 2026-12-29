@@ -8,15 +8,20 @@ static func top_floor() -> int:
 
 
 ## Returns null above the floors that exist. A patrol of a cleared floor meets one wave fewer, so three
-## rookies can earn their way back after a disaster. Boss floors have no lighter version.
-static func blueprint(root: int, floor_num: int, difficulty: String, patrol: bool = false) -> FloorBlueprint:
+## rookies can earn their way back after a disaster. Boss floors have no lighter version. mission is a row of
+## "missions" in the table: the same place with something in it that has to last.
+static func blueprint(root: int, floor_num: int, difficulty: String, patrol: bool = false, mission: String = "") -> FloorBlueprint:
 	var t: Dictionary = Tables.table("floors_1_20")
 	if not t["floors"].has(str(floor_num)):
 		return null
 	var f: Dictionary = t["floors"][str(floor_num)]
 	var rng: DeterministicStream = DeterministicStream.derive(root, "TOWER", floor_num)
+	if mission != "":
+		f = f.merged(t["missions"][mission], true)
+		rng = DeterministicStream.derive(root, "MISSION", floor_num)
 	var b: FloorBlueprint = FloorBlueprint.new()
 	b.floor_number = floor_num
+	b.mission = mission
 	b.floor_name = f["name"]
 	b.intro = f["intro"]
 	b.biome_type = t["biome"]["name"]
@@ -40,9 +45,16 @@ static func blueprint(root: int, floor_num: int, difficulty: String, patrol: boo
 			"ambush": bool(w.get("ambush", false)), "units": []}
 		for pair: Array in w["spawn"]:
 			for n: int in int(pair[1]):
-				wave["units"].append({"kind": pair[0], "at": _place(b, wave["side"], pair[0], rng)})
+				wave["units"].append({"kind": pair[0], "at": _place(b, wave["side"], pair[0], rng, wave["at_x"])})
 		b.enemy_squad_definitions.append(wave)
-	if patrol and b.mission_mode != "Boss":
+	b.ward = f.get("ward", {})
+	if f.has("barricades"):
+		var row: Dictionary = f["barricades"]
+		var door: Dictionary = b.walls[0]
+		b.barricade_hp = float(row["hp"])
+		for side: float in [-1.0, 1.0]:      # on the squad's side of the opening, shoulder to shoulder
+			b.barricades.append(Vector2(float(door["x"]) - float(row["ahead"]), (float(door["gap_from"]) + float(door["gap_to"])) / 2.0 + side * float(row["spread"])))
+	if patrol and mission == "" and b.mission_mode != "Boss":
 		b.enemy_squad_definitions.pop_back()
 	b.patrol = patrol
 	if b.mission_mode == "Boss":
@@ -54,7 +66,7 @@ static func blueprint(root: int, floor_num: int, difficulty: String, patrol: boo
 	return b
 
 
-static func _place(b: FloorBlueprint, side: String, kind: String, rng: DeterministicStream) -> Vector2:
+static func _place(b: FloorBlueprint, side: String, kind: String, rng: DeterministicStream, from_x: float = 0.0) -> Vector2:
 	if kind == "chieftain":
 		return Vector2(b.size.x - 6.0, b.size.y / 2.0)
 	var back: float = 2.5 if kind in ["slinger", "shaman"] else 0.0
@@ -64,4 +76,21 @@ static func _place(b: FloorBlueprint, side: String, kind: String, rng: Determini
 			return Vector2(float(b.walls[-1]["x"]) + 4.5 + back + rng.range_f(0.0, 2.0), z)
 		"rear":      # the way the squad came in
 			return Vector2(1.0 + rng.range_f(0.0, 1.5), z)
+		"ahead":     # out of the rocks, in front of wherever the squad has got to
+			return Vector2(minf(from_x + 7.0 + back + rng.range_f(0.0, 1.5), b.size.x - 1.0), z)
+		"behind":
+			return Vector2(maxf(from_x - 9.0 - rng.range_f(0.0, 1.5), 1.0), z)
 	return Vector2(b.size.x - 5.5 + minf(back, 2.0) + rng.range_f(0.0, 2.0), z)
+
+
+## The mission a cleared floor offers besides a plain patrol, or "".
+static func mission_of(floor_num: int) -> String:
+	var all: Dictionary = Tables.table("floors_1_20")["missions"]
+	for id: String in all:
+		if not id.begins_with("_") and int(all[id]["floor"]) == floor_num:
+			return id
+	return ""
+
+
+static func mission_row(id: String) -> Dictionary:
+	return Tables.table("floors_1_20")["missions"].get(id, {})

@@ -331,7 +331,7 @@ static func objective(s: CombatSimulator) -> String:
 	var where: String = "Mock battle, Floor %d" % s.bp.floor_number if s.mock else "Floor %d" % s.bp.floor_number
 	for b: Dictionary in s.structures:
 		if b["kind"] in ["gate", "crystal", "wagon"]:
-			return "%s, %s %d%%" % [where, b["kind"], ceili(100.0 * float(b["hp"]) / float(b["max_hp"]))]
+			return "%s, %s %d%%" % [where, s.bp.ward.get("name", b["kind"]), ceili(100.0 * float(b["hp"]) / float(b["max_hp"]))]
 	if s.bp.mission_mode == "Boss":
 		return where
 	return "%s, %s" % [where, "%d in sight" % foes if foes > 0 else "push on"]

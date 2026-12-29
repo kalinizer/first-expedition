@@ -18,6 +18,10 @@ var boss_weak_point: String = ""     # a weapon kind
 var boss_affix: Dictionary = {}
 var reward: Dictionary = {}
 var patrol: bool = false
+var mission: String = ""             # "escort" or "siege" when a cleared floor is visited for one of those
+var ward: Dictionary = {}            # what has to last: {kind, name, at: [x, z], hp, radius, pace}
+var barricades: Array[Vector2] = []  # standing when the squad arrives
+var barricade_hp: float = 0.0
 
 
 func room_of(x: float) -> int:
@@ -34,6 +38,11 @@ func spawn_point() -> Vector2:
 
 func objective_point() -> Vector2:
 	return Vector2(size.x - 4.5, size.y / 2.0)
+
+
+## Where a wagon is out of danger.
+func ward_end() -> float:
+	return size.x - 3.0
 
 
 ## Breadth-first through the openings. Empty when there is no way.

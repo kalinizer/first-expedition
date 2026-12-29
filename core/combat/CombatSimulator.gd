@@ -47,6 +47,16 @@ const KNIGHT_PULL: float = 1.4           # metres nearer than they are, in the e
 const KNIGHT_TAKEN: float = 0.92
 const RESOLVE_POWER: float = 0.05        # for people whose world has ended, and who decided to mind
 const WARN_REST: float = 25.0
+const WARD_PULL: float = 6.0             # metres nearer than it is, in the eyes of whoever came for it
+const WARD_HELD: float = 1.5             # but nobody walks past a fighter who is this close
+const WARD_GUARD: float = 0.45           # how much a hero minds a monster being far from what they guard
+const WARD_LEASH: float = 6.8            # how far from it blades go to meet somebody
+const WAGON_WALK: float = 4.5            # somebody has to be this near for the wagon to roll
+const WAGON_FEAR: float = 4.0            # and no monster this near
+const MEND_FROM: float = 0.75            # a carpenter leaves the fight for something this worn
+const MEND_WOOD: int = 40                # Carpentry it takes
+const MEND_TOUCH: float = 1.7
+const WARD_GRIEF: float = 12.0
 ## What people do for each other. Each is rare or short, so the odds of a fight barely move.
 const SHIELD_REACH: float = 2.4          # how near a friend has to be to step in
 const SHIELD_PERIL: float = 0.45         # under this share of health they need it
@@ -122,6 +132,10 @@ func setup(blueprint: FloorBlueprint, squad: Array[HeroData], leader_id: String,
 	for u: CombatUnit in fighters:
 		u.pos = (bp.spawn_point() + _formation_place(u)).clamp(Vector2(0.8, 0.8), bp.size - Vector2(0.8, 0.8))
 		u.last_pos = u.pos
+	if not bp.ward.is_empty():
+		_build(bp.ward["kind"], Vector2(float(bp.ward["at"][0]), float(bp.ward["at"][1])), float(bp.ward["hp"]), float(bp.ward["radius"]))
+	for at: Vector2 in bp.barricades:
+		_build("barricade", at, bp.barricade_hp)
 	_spawn_due_waves()
 
 
@@ -424,6 +438,12 @@ func emergency_evacuate() -> Dictionary:
 	var squad: Array[CombatUnit] = living(0)
 	for u: CombatUnit in squad:
 		mid += u.pos / squad.size()
+	_open_portal(mid)
+	timeline.append({"at": time, "kind": "evac"})
+	return {"ok": true, "reason": ""}
+
+
+func _open_portal(mid: Vector2) -> void:
 	# Behind the squad, on their own side of any wall, so nobody has to run through the enemy
 	var room: int = bp.room_of(mid.x)
 	var left_edge: float = 1.4 if room == 0 else float(bp.walls[room - 1]["x"]) + 1.4
@@ -431,8 +451,51 @@ func emergency_evacuate() -> Dictionary:
 	ctl.portal_left = InterferenceController.PORTAL_TIME
 	ctl.evac_called = true
 	events.append({"t": "portal", "at": ctl.portal})
-	timeline.append({"at": time, "kind": "evac"})
-	return {"ok": true, "reason": ""}
+
+
+## What this visit is about: the stone or the wagon. Empty on every other floor. setup() builds it first.
+func ward() -> Dictionary:
+	return structures[0] if not bp.ward.is_empty() and not structures.is_empty() else {}
+
+
+func _ward_stands() -> bool:
+	return not ward().is_empty() and float(ward()["hp"]) > 0.0
+
+
+func ward_home() -> bool:
+	return not bp.ward.has("pace") or ward().is_empty() or (ward()["pos"] as Vector2).x >= bp.ward_end()
+
+
+## A wagon rolls while somebody walks with it and nothing is close enough to stop it.
+func _tick_ward(dt: float) -> void:
+	if not _ward_stands() or ward_home() or ctl.evac_called:
+		return
+	var at: Vector2 = ward()["pos"]
+	if living(1).any(func(m: CombatUnit) -> bool: return m.pos.distance_to(at) < WAGON_FEAR):
+		return
+	if living(0).any(func(u: CombatUnit) -> bool: return u.panic <= 0.0 and u.pos.distance_to(at) < WAGON_WALK):
+		ward()["pos"] = Vector2(minf(at.x + float(bp.ward["pace"]) * dt, bp.ward_end()), at.y)
+
+
+## Between two attacks the stone gives a little back.
+func _rest_by_ward() -> void:
+	if not _ward_stands() or not bp.ward.has("rest"):
+		return
+	for u: CombatUnit in living(0):
+		if u.hp < u.max_hp:
+			u.hp = minf(u.max_hp, u.hp + u.max_hp * float(bp.ward["rest"]))
+			events.append({"t": "heal", "uid": u.uid, "from": u.uid})
+
+
+## Nothing left to stay for: the way home opens by itself, and it costs nothing but what was lost.
+func _ward_lost() -> void:
+	var mid: Vector2 = Vector2.ZERO
+	var squad: Array[CombatUnit] = living(0)
+	for u: CombatUnit in squad:
+		u.hero.add_stress(WARD_GRIEF)
+		mid += u.pos / squad.size()
+	if not ctl.evac_called and not squad.is_empty():
+		_open_portal(mid)
 
 
 ## While the portal is open, everyone who has not reached it, the furthest first:
@@ -555,6 +618,7 @@ func tick() -> void:
 		rush = maxf(0.0, rush - dt)      # counted from the first blow, not from the horn
 	_spawn_due_waves()
 	_reinforce(dt)
+	_tick_ward(dt)
 	_tick_telegraphs(dt)
 	var calm: float = _leader_calm()
 	for u: CombatUnit in units.duplicate():
@@ -600,6 +664,8 @@ func _spawn_due_waves() -> void:
 			_warn("ambush")
 			for u: CombatUnit in living(0):
 				u.hero.add_stress(1.0 if foreseen else 5.0)
+		if next_wave > 0:
+			_rest_by_ward()
 		next_wave += 1
 		quiet = 0.0
 		rush = RUSH_TIME
@@ -801,6 +867,8 @@ func _look_out() -> void:
 			_warn("low", {"name": u.label})
 		elif not u.hero.weapon_broken() and u.hero.equipped_weapon_durability < 8.0:
 			_warn("weapon", {"name": u.label})
+	if _ward_stands() and float(ward()["hp"]) < float(ward()["max_hp"]) * 0.4:
+		_warn("ward", {"name": bp.ward["name"]})
 	if living(1).any(func(m: CombatUnit) -> bool: return m.kind == "shaman"):
 		_warn("shaman")
 
@@ -853,6 +921,8 @@ func _think_hero(u: CombatUnit, dt: float) -> void:
 		return
 	if u.order_left <= 0.0 and _scavenge(u, dt):
 		return
+	if u.order_left <= 0.0 and _repair(u, foes, dt):
+		return
 	if foes.is_empty():
 		if next_wave >= bp.enemy_squad_definitions.size() and _go_back(u, dt, false):
 			return
@@ -873,6 +943,10 @@ func _think_hero(u: CombatUnit, dt: float) -> void:
 			_swing(u)
 		else:
 			_settle(u, t, dt)
+		return
+	if u.order_left <= 0.0 and _ward_stands() and t.pos.distance_to(ward()["pos"]) > WARD_LEASH + (0.0 if u.style == "melee" else u.reach) \
+			and foes.any(func(m: CombatUnit) -> bool: return m.style == "melee"):
+		_advance(u, dt)                  # let them come: somebody has to stay. Bows that never come are gone after
 		return
 	if u.order_left > 0.0 and t.pos.distance_to(u.order_pos) > 4.5:
 		u.set_state("idle")              # told to hold here, so hold
@@ -1125,6 +1199,8 @@ func _choose_for_hero(u: CombatUnit, foes: Array[CombatUnit]) -> CombatUnit:
 			s -= 1.6
 		if u.style != "melee" and m.style != "melee":
 			s -= 2.5
+		if _ward_stands():
+			s += m.pos.distance_to(ward()["pos"]) * WARD_GUARD
 		if u.hero.has_trait("Reckless") and m.boss:
 			s -= 3.0
 		if u.sway.get("hunt", 0.0) > 0.0:
@@ -1159,6 +1235,9 @@ func _advance(u: CombatUnit, dt: float) -> void:
 	if str(plan.get("formation", "loose")) != "loose":
 		shape = _formation_place(u)
 	var goal: Vector2 = bp.objective_point() + shape
+	if _ward_stands():                   # in front of what they are here for, and no further
+		last = false
+		goal = ((ward()["pos"] as Vector2) + Vector2(2.6, 0) + shape).clamp(Vector2(0.8, 0.8), bp.size - Vector2(0.8, 0.8))
 	# Do not leave the slow ones behind
 	var rear: float = INF
 	for a: CombatUnit in living(0):
@@ -1218,6 +1297,8 @@ func _think_monster(u: CombatUnit, dt: float) -> void:
 			best = h
 	u.target = best.uid
 	var gap: float = u.pos.distance_to(best.pos) - best.radius
+	if _go_for_ward(u, best, dt):
+		return
 	if gap <= u.reach and (u.style != "melee" or bp.room_of(u.pos.x) == bp.room_of(best.pos.x)):
 		_face(u, best.pos)
 		if u.cooldown <= 0.0:
@@ -1238,6 +1319,70 @@ func _think_monster(u: CombatUnit, dt: float) -> void:
 			u.set_state("idle" if u.state_time > 0.45 else u.state)
 		return
 	_walk(u, best.pos if u.boss else _place_at(u, best, dt), dt, 1.0)
+
+
+## Blades go for the stone or the wagon unless a fighter is in their face. Bows shoot at people.
+func _go_for_ward(u: CombatUnit, near: CombatUnit, dt: float) -> bool:
+	if not _ward_stands() or u.style != "melee" or u.boss:
+		return false
+	var at: Vector2 = ward()["pos"]
+	var gap: float = u.pos.distance_to(at) - float(ward()["radius"])
+	var man: float = u.pos.distance_to(near.pos) - near.radius
+	if man < WARD_HELD and bp.room_of(u.pos.x) == bp.room_of(near.pos.x) or gap - WARD_PULL > man:
+		return false
+	var wall: Dictionary = _in_the_way(u, at)
+	if wall.is_empty() and gap > u.reach:
+		_walk(u, at, dt, 1.0)
+		return true
+	var hit: Dictionary = wall if not wall.is_empty() else ward()
+	_face(u, hit["pos"])
+	u.block_id = hit["id"]
+	if u.cooldown <= 0.0:
+		_swing(u)
+	else:
+		u.set_state("idle" if u.state_time > 0.45 else u.state)
+	return true
+
+
+## The best pair of hands for wood who is still up, or null.
+func mender() -> CombatUnit:
+	var best: CombatUnit = null
+	for u: CombatUnit in living(0):
+		var skill: int = int(u.hero.artisan_aptitudes.get("carpentry", 0))
+		if skill >= MEND_WOOD and u.panic <= 0.0 and (best == null or skill > int(best.hero.artisan_aptitudes["carpentry"])):
+			best = u
+	return best
+
+
+## A carpenter patches barricades and wagons in the middle of a fight. One at a time, and nobody else can.
+## A stone cannot be mended, and neither can what has already fallen.
+func _repair(u: CombatUnit, foes: Array[CombatUnit], dt: float) -> bool:
+	if structures.is_empty() or mender() != u:
+		return false
+	var from: float = 1.0 if float(u.special_cd.get("mending", 0.0)) > 0.0 else MEND_FROM      # once started, finish it
+	var job: Dictionary = {}
+	for s: Dictionary in structures:
+		var left: float = float(s["hp"]) / float(s["max_hp"])
+		if s["kind"] in ["barricade", "wagon"] and left > 0.0 and left < from:
+			from = left
+			job = s
+	var threat: CombatUnit = _nearest(u.pos, foes)
+	if job.is_empty() or (threat != null and threat.pos.distance_to(u.pos) - threat.radius < threat.reach + 0.3 and threat.style == "melee"):
+		return false
+	var spot: Vector2 = (job["pos"] as Vector2) + Vector2(-float(job["radius"]) - 0.2, 0)      # from the safe side
+	u.special_cd["mending"] = 1.5
+	if u.pos.distance_to(spot) > 0.5 and u.pos.distance_to(job["pos"]) > MEND_TOUCH:
+		_walk(u, spot, dt, 1.1)
+		return true
+	_face(u, job["pos"])
+	var skill: float = float(u.hero.artisan_aptitudes["carpentry"])
+	job["hp"] = minf(float(job["max_hp"]), float(job["hp"]) + float(job["max_hp"]) * (0.01 + skill * 0.0004) * dt)
+	if u.state_time > 0.9 or u.state != "block":
+		u.set_state("block", true)
+		events.append({"t": "mend", "uid": u.uid, "id": job["id"]})
+	if not timeline.any(func(e: Dictionary) -> bool: return e["kind"] == "mended" and e["hero"] == u.hero.hero_id):
+		timeline.append({"at": time, "kind": "mended", "hero": u.hero.hero_id, "name": u.label, "what": job["kind"]})
+	return true
 
 
 ## The barricade between a monster and where it is going, once it has reached it.
@@ -1261,6 +1406,8 @@ func _hit_structure(id: int, amount: float) -> void:
 	if float(s["hp"]) <= 0.0:
 		events.append({"t": "structure_down", "id": id})
 		timeline.append({"at": time, "kind": "structure_down", "what": s["kind"]})
+		if id == int(ward().get("id", -1)):
+			_ward_lost()
 
 
 ## Acid and fire on the ground. Both eat weapons as well as people.
@@ -1904,7 +2051,7 @@ func _check_end(dt: float) -> void:
 		return
 	if living(1).is_empty():
 		quiet += dt
-		if next_wave >= bp.enemy_squad_definitions.size() and quiet > 1.6 and (quiet > MOURN_WAIT or not _mourning()):
+		if next_wave >= bp.enemy_squad_definitions.size() and (bp.ward.is_empty() or _ward_stands() and ward_home()) and quiet > 1.6 and (quiet > MOURN_WAIT or not _mourning()):
 			outcome = "clear"
 			for d: Dictionary in drops:
 				d["taken"] = true
@@ -1922,7 +2069,7 @@ func to_dict() -> Dictionary:
 		"floor": bp.floor_number, "keepers": keepers.duplicate(), "rng": rng.state, "ctl": ctl.to_dict(), "units": list, "shots": shots.duplicate(true),
 		"telegraphs": telegraphs.duplicate(true), "drops": drops.duplicate(true), "time": time, "ticks": ticks, "next_uid": next_uid,
 		"next_wave": next_wave, "quiet": quiet, "reinforce_in": reinforce_in, "rush": rush, "outcome": outcome, "timeline": timeline.duplicate(true),
-		"grief": grief, "patrol": bp.patrol, "plan": plan.duplicate(true), "mock": mock, "mock_side": mock_side,
+		"grief": grief, "patrol": bp.patrol, "mission": bp.mission, "plan": plan.duplicate(true), "mock": mock, "mock_side": mock_side,
 		"structures": structures.duplicate(true), "ground_weapons": ground_weapons.duplicate(true), "boss_parts": boss_parts.duplicate(true),
 		"bought": bought.duplicate(),
 		"mock_heroes": units.filter(func(u: CombatUnit) -> bool: return mock and u.hero != null).map(func(u: CombatUnit) -> Dictionary: return u.hero.to_dict()),

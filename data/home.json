@@ -265,6 +265,7 @@
   "late": "Half a minute left on this floor.",
   "dead": "Two down. You have the energy for the portal. I am only mentioning it.",
   "shaman": "The one with the skull is mending the others. Send someone.",
+  "ward": "The {name} will not take much more of this.",
   "panic": "They are losing their nerve. A flare would help."
  }
 }

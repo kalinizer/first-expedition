@@ -465,6 +465,11 @@ func _react(e: Dictionary) -> void:
 			if not s.is_empty():
 				sparks.debris(to3(s["pos"], 0.8), WOOD if s["kind"] in ["barricade", "gate", "wagon"] else STEEL, 4, 3.4, 1.4, 0.4)
 				Sound.play("block")
+		"mend":
+			var s: Dictionary = _structure(e["id"])
+			if not s.is_empty():
+				sparks.debris(to3(s["pos"], 0.8), WOOD, 2, 1.8, 1.0, 0.25)
+				Sound.play("plant")
 		"structure_down":
 			var s: Dictionary = _structure(e["id"])
 			if not s.is_empty():

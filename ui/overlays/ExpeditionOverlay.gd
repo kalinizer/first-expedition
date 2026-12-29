@@ -4,6 +4,7 @@ class_name ExpeditionOverlay extends Sheet
 signal departed
 
 var _floor: int = 1
+var _mission: String = ""            # what they go back for, "" for a plain patrol
 var _squad: Array[String] = []
 var _leader: String = ""
 var _support: Array[String] = []     # Party 2, who hold the portal
@@ -96,13 +97,17 @@ func _refresh() -> void:
 
 ## Left: what is behind the door, and what it pays.
 func _about_floor(s: GameSession) -> Control:
-	var bp: FloorBlueprint = TowerGenerator.blueprint(s.root, _floor, s.difficulty)
+	var bp: FloorBlueprint = TowerGenerator.blueprint(s.root, _floor, s.difficulty, false, _mission)
 	var c: VBoxContainer = UiKit.col([], 8)
 	var name_of: Label = UiKit.para(bp.floor_name, 30, UiKit.TEXT)
 	name_of.add_theme_font_override("font", UiKit.font("title"))
 	name_of.add_theme_constant_override("line_spacing", -6)
 	c.add_child(UiKit.col([UiKit.fit(bp.biome_type, 15, UiKit.MARK, "strong"), name_of,
-		UiKit.fit("%s, %d minutes" % ["Boss" if bp.mission_mode == "Boss" else bp.mission_mode, int(bp.time_limit_sec / 60.0)], 15, UiKit.SOFT)], -1))
+		UiKit.fit("%s, %s minutes" % [bp.mission_mode, str(snappedf(bp.time_limit_sec / 60.0, 0.5)).trim_suffix(".0")], 15, UiKit.SOFT)], -1))
+	if s.mission_open(_floor) != "":
+		c.add_child(_errands(s.mission_open(_floor)))
+	if _mission != "":
+		c.add_child(_who_mends())
 	c.add_child(UiKit.para(bp.intro, 15))
 	if bp.mission_mode == "Boss":
 		var lead: HeroData = _h(_leader)
@@ -116,15 +121,40 @@ func _about_floor(s: GameSession) -> Control:
 	var cleared: bool = _floor <= s.floors_cleared
 	var share: Dictionary = Tables.table("floors_1_20")["patrol"]
 	var part: float = s.patrol_percent() / 100.0 if cleared else 1.0
+	var extra: float = float(TowerGenerator.mission_row(_mission).get("pay", 1.0))
 	var pays: HFlowContainer = HFlowContainer.new()
 	pays.add_theme_constant_override("h_separation", 14)
-	pays.add_child(UiKit.cost("gold", UiKit.commas(roundi(float(bp.reward["gold"]) * (float(share["gold"]) if cleared else 1.0) * part))))
+	pays.add_child(UiKit.cost("gold", UiKit.commas(roundi(float(bp.reward["gold"]) * (float(share["gold"]) if cleared else 1.0) * part * extra))))
 	pays.add_child(UiKit.cost("scrap", str(roundi(float(bp.reward["scrap"]) * (float(share["scrap"]) if cleared else 1.0)))))
 	if int(bp.reward["gems"]) > 0 and not cleared:
 		pays.add_child(UiKit.cost("gem", str(int(bp.reward["gems"]))))
 	if int(bp.reward["stones"]) > 0:
 		pays.add_child(UiKit.cost("stone", str(int(bp.reward["stones"])) if not cleared else "maybe"))
-	return UiKit.col([UiKit.scroll(c), UiKit.section("Patrol pays" if cleared else "First clear pays", "%d%% today" % roundi(part * 100.0) if part < 1.0 else ""), pays], 8)
+	return UiKit.col([UiKit.scroll(c), UiKit.section("This pays" if _mission != "" else "Patrol pays" if cleared else "First clear pays", "%d%% today" % roundi(part * 100.0) if part < 1.0 else ""), pays], 8)
+
+
+## A cleared floor can be walked again, or gone back to for a reason.
+func _errands(offered: String) -> Control:
+	var row: HBoxContainer = UiKit.row([], 6)
+	for id: String in ["", offered]:
+		row.add_child(UiKit.grow(UiKit.button("Patrol" if id == "" else str(TowerGenerator.mission_row(id)["mode"]), "on" if id == _mission else "", func() -> void:
+			if id != _mission:
+				_plan = {}               # the ground is not the same
+			_mission = id
+			_refresh())))
+	return row
+
+
+## Whether anybody going can mend what will be hit.
+func _who_mends() -> Control:
+	var best: HeroData = null
+	for id: String in _squad:
+		var skill: int = int(_h(id).artisan_aptitudes["carpentry"])
+		if skill >= CombatSimulator.MEND_WOOD and (best == null or skill > int(best.artisan_aptitudes["carpentry"])):
+			best = _h(id)
+	var what: String = "barricades" if _mission == "siege" else "wagon"
+	return _note("build", "%s can mend the %s." % [best.given_name(), what] if best != null else "Nobody going can mend the %s. It takes Carpentry %d." % [what, CombatSimulator.MEND_WOOD],
+		UiKit.SOFT if best != null else UiKit.RED)
 
 
 static func _note(sign: String, text: String, color: Color) -> Control:
@@ -363,6 +393,7 @@ func _choose_floor(f: int) -> void:
 	if f != _floor:
 		_plan = {}                       # a path through one floor means nothing on another
 	_floor = f
+	_mission = ""
 	_refresh()
 
 
@@ -391,7 +422,7 @@ func _floor_picker() -> Control:
 
 
 func _open_tactics() -> void:
-	var t: TacticsOverlay = TacticsOverlay.make(_floor, _squad, _leader, _plan)
+	var t: TacticsOverlay = TacticsOverlay.make(_floor, _squad, _leader, _plan, _mission)
 	add_child(t)
 	t.planned.connect(func(p: Dictionary) -> void:
 		_plan = p
@@ -409,7 +440,7 @@ func _open_tactics() -> void:
 
 func _depart() -> void:
 	_remember()
-	var r: Dictionary = GameState.start_expedition(_floor, _squad, _leader, _plan, _support)
+	var r: Dictionary = GameState.start_expedition(_floor, _squad, _leader, _plan, _support, _mission)
 	if r["ok"]:
 		departed.emit()
 		queue_free()

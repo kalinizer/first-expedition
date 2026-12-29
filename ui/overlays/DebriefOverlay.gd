@@ -3,7 +3,7 @@ class_name DebriefOverlay extends Sheet
 
 signal done
 
-const SHOW: Array[String] = ["death", "boss_kill", "last_kill", "fusion", "awaken", "refusal", "guard", "part", "scavenge", "shatter", "panic", "phase", "ambush_sprung", "ambush", "shop", "evac"]
+const SHOW: Array[String] = ["death", "structure_down", "boss_kill", "last_kill", "fusion", "awaken", "refusal", "guard", "part", "mended", "scavenge", "shatter", "panic", "phase", "ambush_sprung", "ambush", "shop", "evac"]
 const MAX_MARKS: int = 7
 
 var report: Dictionary
@@ -85,6 +85,10 @@ static func describe(e: Dictionary) -> Array:
 			return ["eye", "Your ambush", UiKit.MARK]
 		"part":
 			return ["build", "%s breaks the %s" % [who, str(e["what"]).to_lower()], UiKit.TEXT]
+		"mended":
+			return ["build", "%s mends the %s" % [who, e["what"]], UiKit.GREEN]
+		"structure_down":
+			return ["alert", {"crystal": "The way-stone breaks", "wagon": "The wagon is lost"}.get(e["what"], "A barricade falls"), UiKit.RED if e["what"] != "barricade" else UiKit.SOFT]
 		"scavenge":
 			return ["again", "%s picks up a %s" % [who, str(e.get("what", "weapon")).to_lower()], UiKit.GOLD]
 		"shop":
@@ -172,6 +176,8 @@ static func _line(sign: String, text: String, color: Color) -> Control:
 
 func _haul() -> Control:
 	var c: VBoxContainer = UiKit.col([UiKit.section("Brought back", "%d%% pay" % int(report["pay"]) if int(report.get("pay", 100)) < 100 else "")], 5)
+	if report.has("mission_line"):
+		c.add_child(UiKit.para(report["mission_line"], 15, UiKit.TEXT if report["held"] else UiKit.RED))
 	# what belonged to somebody comes before what was paid
 	for w: Dictionary in report["relics"]:
 		c.add_child(UiKit.para("%s's %s" % [str(w["owner"]).get_slice(" ", 0), w["name"]], 15, UiKit.GOLD))

@@ -19,11 +19,13 @@ var _formation: String = "loose"
 var _aggro: Dictionary = {}
 var _side: VBoxContainer
 var _chooser: Control
+var mission: String = ""
 
 
-static func make(floor_number: int, people: Array[String], leader_id: String, start: Dictionary) -> TacticsOverlay:
+static func make(floor_number: int, people: Array[String], leader_id: String, start: Dictionary, what: String = "") -> TacticsOverlay:
 	var o: TacticsOverlay = TacticsOverlay.new()
 	o.floor_num = floor_number
+	o.mission = what
 	o.squad.assign(people)
 	o.leader = leader_id
 	o.plan = start.duplicate(true)
@@ -35,12 +37,13 @@ func _ready() -> void:
 	title_row.custom_minimum_size.y = UiKit.TOUCH
 	var s: GameSession = GameState.session
 	map = TacticsMap.new()
-	map.bp = s.floor_preview(floor_num, leader)
+	map.bp = s.floor_preview(floor_num, leader, mission)
 	map.leader = leader
 	title_row.add_child(UiKit.fit("%s, Floor %d" % [map.bp.floor_name, floor_num], 15, UiKit.FAINT))
 	title_row.get_child(2).queue_free()          # the spacer; the fitted label takes its place
 	title_row.add_child(UiKit.button("Start over", "", _reset, "again"))
-	title_row.add_child(UiKit.button("Mock battle", "", _choose_side, "duel"))
+	if mission == "":                    # the table only knows the floor as it was
+		title_row.add_child(UiKit.button("Mock battle", "", _choose_side, "duel"))
 	title_row.add_child(UiKit.button("Use this plan", "main", func() -> void:
 		planned.emit(current_plan())
 		close(), "check"))

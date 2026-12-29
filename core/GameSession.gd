@@ -1371,8 +1371,8 @@ func squad_objections(squad: Array[String], leader_id: String) -> Dictionary:
 
 ## The floor as the Tactical Post knows it. Ambushes are only on the map when someone who has seen a
 ## hundred floors reads it: the Self-Aware Anomaly, leading.
-func floor_preview(floor_num: int, leader_id: String = "") -> FloorBlueprint:
-	var bp: FloorBlueprint = TowerGenerator.blueprint(root, floor_num, difficulty, floor_num <= floors_cleared)
+func floor_preview(floor_num: int, leader_id: String = "", mission: String = "") -> FloorBlueprint:
+	var bp: FloorBlueprint = TowerGenerator.blueprint(root, floor_num, difficulty, floor_num <= floors_cleared, mission)
 	var leader: HeroData = hero(leader_id)
 	if bp != null and (leader == null or not leader.is_anomaly):
 		bp.enemy_squad_definitions.assign(bp.enemy_squad_definitions.filter(func(w: Dictionary) -> bool: return not w["ambush"]))
@@ -1411,10 +1411,10 @@ func reasons(hero_id: String, squad: Array[String] = [], floor_num: int = 0, lea
 	return out
 
 
-func _set_up_raid(floor_num: int, people: Array[HeroData], leader_id: String, stream: String, plan: Dictionary, side: String) -> void:
+func _set_up_raid(floor_num: int, people: Array[HeroData], leader_id: String, stream: String, plan: Dictionary, side: String, mission: String = "") -> void:
 	raid = CombatSimulator.new()
 	raid.ctl.tactics_level = citadel.level("tactics")
-	raid.setup(TowerGenerator.blueprint(root, floor_num, difficulty, floor_num <= floors_cleared), people, leader_id, bonds,
+	raid.setup(TowerGenerator.blueprint(root, floor_num, difficulty, floor_num <= floors_cleared, mission), people, leader_id, bonds,
 		difficulty, _next_stream(stream), memorial.grief_factor(), plan, side, _sways(floor_num, people, leader_id))
 
 
@@ -1532,13 +1532,15 @@ func support_objection(id: String) -> String:
 
 ## second is Party 2: up to five who hold the portal. They reach people who would be left behind and bind one wound each, and
 ## come home tired, having seen who did not come back. See docs/DEPARTURES.md for why they do not fight.
-func start_expedition(floor_num: int, squad: Array[String], leader_id: String, plan: Dictionary = {}, second: Array[String] = []) -> Dictionary:
+func start_expedition(floor_num: int, squad: Array[String], leader_id: String, plan: Dictionary = {}, second: Array[String] = [], mission: String = "") -> Dictionary:
 	if busy() != "":
 		return no(busy())
 	if _plan_problem(plan, squad) != "":
 		return no(_plan_problem(plan, squad))
 	if floor_num > highest_open_floor() or floor_num < 1:
 		return no("Clear Floor %d first" % highest_open_floor())
+	if mission != "" and mission_open(floor_num) != mission:
+		return no("There is nothing like that on this floor yet")
 	if squad.is_empty() or squad.size() > 5:
 		return no("Choose one to five people")
 	var members: Array[HeroData] = []
@@ -1567,7 +1569,7 @@ func start_expedition(floor_num: int, squad: Array[String], leader_id: String, p
 		h.activity = "Tower"
 		h.expeditions += 1
 		raid_start[h.hero_id] = {"level": h.level, "stress": h.stress, "kills": h.kills, "bosses": int(h.weapon.get("bosses", 0)), "wounds": h.persistent_injuries.duplicate()}
-	_set_up_raid(floor_num, members, leader_id, "RAID", plan, "")
+	_set_up_raid(floor_num, members, leader_id, "RAID", plan, "", mission)
 	raid.keepers.assign(second)
 	return OK
 
@@ -1593,6 +1595,11 @@ func _patrols() -> int:
 func patrol_percent() -> int:
 	var steps: Array = Tables.table("floors_1_20")["patrol"]["repeat"]
 	return roundi(float(steps[mini(_patrols(), steps.size() - 1)]) * 100.0)
+
+
+## What a cleared floor offers besides a plain patrol: a row of "missions", or "".
+func mission_open(floor_num: int) -> String:
+	return TowerGenerator.mission_of(floor_num) if floor_num <= floors_cleared else ""
 
 
 ## Who has not reached the portal yet. See CombatSimulator.still_outside().
@@ -1624,6 +1631,9 @@ func finish_expedition() -> Dictionary:
 	var patrol: bool = raid.bp.patrol
 	var pay: float = patrol_percent() / 100.0 if patrol else 1.0
 	var repeat: bool = patrol and _patrols() > 0
+	var mission: Dictionary = TowerGenerator.mission_row(raid.bp.mission)
+	if raid.outcome == "clear":
+		pay *= float(mission.get("pay", 1.0))
 	r["pay"] = roundi(pay * 100.0)
 	if raid.outcome == "clear":
 		r["gains"] = _reward(raid.bp, first_clear, rng, pay)
@@ -1666,6 +1676,8 @@ func finish_expedition() -> Dictionary:
 	_remember_the_fight(r, floor_num)
 	_tell_the_fight(r, floor_num)
 	r["renown"] = {"clear": 100 * floor_num if first_clear else 15, "evacuated": 5, "wipe": 0}[raid.outcome]
+	if not mission.is_empty():
+		_after_the_mission(r, mission)
 	if repeat:
 		r["renown"] = 0                  # the board hears about the first one
 	renown += int(r["renown"])
@@ -1685,6 +1697,20 @@ func finish_expedition() -> Dictionary:
 		advance_hour()
 	r["fairy"] = fairy_says(FairyVoice.moment_of(r), "bad" if not r["dead"].is_empty() else "good" if r["outcome"] == "clear" else "plain")
 	return {"ok": true, "reason": "", "report": r}
+
+
+## Whatever they were there to keep. It stays with them either way.
+func _after_the_mission(r: Dictionary, mission: Dictionary) -> void:
+	var held: bool = r["outcome"] == "clear"
+	r["mission"] = raid.bp.mission
+	r["held"] = held
+	r["mission_line"] = mission["done"] if held else mission["lost"] if float(raid.ward()["hp"]) <= 0.0 else "They left it behind."
+	r["renown"] = int(mission["renown"]) if held else 0
+	for id: String in r["survivors"]:
+		if held:
+			hero(id).add_stress(-6.0)
+			hero(id).add_loyalty(1.0)
+	say(r["mission_line"], "good" if held else "bad")
 
 
 ## Party 2 comes home: a little wiser, tired, and shaken by every face that did not come through.
@@ -2606,5 +2632,5 @@ static func from_dict(d: Dictionary) -> GameSession:
 			by_id[h.hero_id] = h
 		for row: Dictionary in s.mock.get("people", []):
 			by_id[row["hero_id"]] = HeroData.from_dict(row)      # a practice fight has its own bodies
-		s.raid = CombatSimulator.from_dict(d["raid"], TowerGenerator.blueprint(s.root, d["raid"]["floor"], s.difficulty, d["raid"]["patrol"]), by_id, s.bonds, s.difficulty)
+		s.raid = CombatSimulator.from_dict(d["raid"], TowerGenerator.blueprint(s.root, d["raid"]["floor"], s.difficulty, d["raid"]["patrol"], d["raid"].get("mission", "")), by_id, s.bonds, s.difficulty)
 	return s
