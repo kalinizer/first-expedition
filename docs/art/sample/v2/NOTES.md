@@ -1,6 +1,6 @@
 # Art sample, second try: the hero only
 
-Open `side_by_side.png` and `hero_idle.gif`. Source: `tools/art_sample/v2/` (`hero.py <out folder> <reference picture>`). Not used by the game. Original design; nothing traced or
+Open `hero_idle.gif`. Source: `tools/art_sample/v2/` (`hero.py <out folder> <reference picture>`). Not used by the game. Original design; nothing traced or
 sampled from the reference.
 
 ## What changed against the first try

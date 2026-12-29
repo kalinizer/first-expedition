@@ -6,7 +6,7 @@ sprite": the proportions, big eyes, oversized hair and sleeves, tinted outlines,
 quality of the reference is not. A human pixel artist working by hand (Aseprite or similar) is what would close the gap. More rounds of
 code would polish it, but the weak points below are drawing skill (gesture, anatomy, how shapes curve), which code does not supply.
 
-Look at `side_by_side.png` first (same pixel block size on both sides).
+The comparison with the reference, `side_by_side.png`, is not in the repository: the reference is somebody else's work. `tools/art_sample/compare.py` makes it.
 
 ## What is here
 - Hero, a gravedigger: ash mane, teal coat, amber scarf and eyes, spade. 106 x 113 px in idle (with spade), 37 colours over all frames.

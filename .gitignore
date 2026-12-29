@@ -2,3 +2,5 @@
 *.tmp
 __pycache__/
 tools/people/.cache/
+# holds a reference picture that is not ours to publish
+docs/art/sample/**/side_by_side.png
