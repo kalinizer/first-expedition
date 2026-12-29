@@ -82,3 +82,9 @@
 
 ## Not verified
 SMT fusion screens; Game UI Database and Interface In Game (not opened); Fallout Shelter and Two Point build/order screens (snippets only, unused). Gematsu, Push Square, Megaten Wiki and GameSpot returned 403. All layouts need testing on a real phone.
+
+## Ten layouts (tests/Layouts.gd), 2026-12-29
+Looked at the store screenshots of Darkest Dungeon, XCOM 2, Persona 5 Royal, Metaphor, This War of Mine, Citizen Sleeper, Suzerain, Limbus Company, Crusader Kings III, Against the Storm, Inscryption, Frostpunk 2.
+Taken from them is where things stand and what stays on screen, nothing drawn.
+1 rooms (XCOM, This War of Mine), 2 pins (Citizen Sleeper), 3 one column of talk (Disco Elysium, Suzerain), 4 the people always on the right (Darkest Dungeon), 5 cards on a table (Inscryption), 6 giant words (Metaphor, Persona 5), 7 morning board (Football Manager), 8 columns (Crusader Kings III), 9 ring (Crusader Kings III on consoles), 10 the day as a chart (RimWorld).
+Numbers in the pictures are examples, except the synthesis forecast, which the game worked out.
