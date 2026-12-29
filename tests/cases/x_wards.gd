@@ -14,6 +14,7 @@ func run() -> void:
 	_grudge()
 	_old()
 	_never_stuck()
+	_close()
 	finished = true
 
 
@@ -165,3 +166,48 @@ func _never_stuck() -> void:
 			if BaseLevel.level(s) >= int(Wards.row(w)["base_level"]) and not at.has(w):
 				at[w] = f
 	same(at, {2: 3, 3: 9}, "with nothing built or raised, Floor 3 is enough for the terrace and Floor 9 for the keep")
+
+
+## Buildings that help each other: only close together, only both built, and with exactly what the table says.
+func _close() -> void:
+	var found: Dictionary = {}
+	var choice: int = 0
+	for i: int in 24:
+		var s: GameSession = _new(300 + i, 4)
+		s.citadel.wards["2"]["state"] = Wards.UNLOCKED
+		s.citadel.wards["3"]["state"] = Wards.UNLOCKED
+		check_quiet(Neighbours.active(s.citadel).all(func(p: Dictionary) -> bool: return s.citadel.built(p["a"]) and s.citadel.built(p["b"])))
+		for id: String in ["workshop", "arena", "quarters"]:
+			var good: Array = s.citadel.spots_for(id).filter(func(plot: String) -> bool: return not Neighbours.would(s.citadel, id, plot).is_empty())
+			choice += int(not good.is_empty() and good.size() < s.citadel.spots_for(id).size())
+			if not good.is_empty():
+				var before: int = Neighbours.active(s.citadel).size()
+				s.citadel.plots[id] = good[0]
+				s.citadel.levels[id] = 1
+				check_quiet(Neighbours.active(s.citadel).size() > before)
+		for p: Dictionary in Neighbours.active(s.citadel):
+			found[p["id"]] = s
+	same(_wrong, 0, "what is promised before building is what counts after it")
+	same(found.size(), Neighbours.pairs().size(), "all five pairs turn up within 24 bases")
+	check(choice > 12, "and the plot decides it", str(choice))
+	var f: GameSession = found["forge_row"]
+	check(is_equal_approx(Neighbours.gives(f.citadel, "mend_time"), -0.15) and is_equal_approx(Neighbours.gives(f.citadel, "craft"), 0.10), "a forge and a workshop: 15% and 10%")
+	var g: GameSession = found["seen_names"]
+	var far: GameSession = account(int(g.root), 4)
+	check(Neighbours.active(far.citadel).is_empty(), "nothing of it in the first settlement")
+	var twin: GameSession = GameSession.from_dict(bytes_to_var(var_to_bytes(g.to_dict())))
+	twin.citadel.levels["memorial"] = 0             # the same person, without the names beside the plaza
+	for t: GameSession in [g, twin]:
+		t.citadel.gold = 9000
+		t.summon("normal")
+	check(is_equal_approx(g.heroes[-1].composure, minf(100.0, twin.heroes[-1].composure + 5.0)), "whoever arrives by the names has 5 more composure", "%s, %s" % [g.heroes[-1].composure, twin.heroes[-1].composure])
+	var d: GameSession = found["drill_ground"]
+	check(is_equal_approx(Neighbours.gives(d.citadel, "drill"), 0.15), "the yard and the arena: 15%")
+	var k: GameSession = found["keep_supper"]
+	check(is_equal_approx(Neighbours.gives(k.citadel, "meal_rest", 3), 0.20) and Neighbours.gives(k.citadel, "meal_rest", 2) == 0.0, "supper is near for those in the keep, not for the terrace")
+
+
+var _wrong: int = 0
+
+func check_quiet(ok: bool) -> void:
+	_wrong += int(not ok)

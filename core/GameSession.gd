@@ -211,6 +211,7 @@ func _welcome(h: HeroData) -> void:
 	h.visual["look"] = Looks.choose(FaceGenes.of(h.visual)["slight"], DeterministicStream.derive(root, "LOOK", h.summon_index))
 	h.visual["cut"] = Looks.cut(h.visual["head"], DeterministicStream.derive(root, "CUT", h.summon_index))
 	heroes.append(h)
+	h.add_composure(Neighbours.gives(citadel, "composure"))      # they see the names first, and that somebody keeps them
 	h.arrived_day = clock.day()
 	h.unshown = Masters.lost_arts(self)
 	if citadel.level("plaza") >= 2:
@@ -956,10 +957,10 @@ func craft_item(id: String) -> Dictionary:
 		var hand: HeroData = _at_post("workshop", i["skill"])
 		var rng: DeterministicStream = _next_stream("CRAFT")
 		var skill: float = float(hand.artisan_aptitudes[i["skill"]]) / 100.0
-		hand.fatigue = minf(100.0, hand.fatigue + 8.0)
+		hand.fatigue = minf(100.0, hand.fatigue + 8.0 / (1.0 + Neighbours.gives(citadel, "craft")))
 		_learn_trade(hand, i["skill"], 4)
 		if i["makes"] == "stock":
-			var made: int = 1 + int(rng.chance(skill * 0.3 * citadel.power("workshop")))
+			var made: int = 1 + int(rng.chance(skill * 0.3 * citadel.power("workshop") + Neighbours.gives(citadel, "craft")))
 			citadel.stock[id] = int(citadel.stock.get(id, 0)) + made
 			return {"ok": true, "reason": "", "item": id, "count": made, "weapon": {}}
 		var w: Dictionary = {
@@ -1491,7 +1492,7 @@ func spar(a_id: String, b_id: String) -> Dictionary:
 	var feud: bool = bonds.feuding(a_id, b_id)
 	var rivals: bool = bonds.rival_of(a_id) == b_id
 	var r: Dictionary = _fight_duel(a, b, false)
-	var xp: int = roundi(45.0 * citadel.power("arena") * (1.5 if rivals else 1.0))
+	var xp: int = roundi(45.0 * citadel.power("arena") * (1.5 if rivals else 1.0) * (1.0 + Neighbours.gives(citadel, "drill")))
 	r["friends_now"] = bonds.bout(a, b)
 	r["revealed"] = []
 	for i: int in 2:
@@ -2670,7 +2671,7 @@ func _do_hour(h: HeroData, veteran: bool, rested: bool, rng: DeterministicStream
 					worst = o
 			if worst != null:
 				worst.equipped_weapon_durability = minf(100.0, worst.equipped_weapon_durability
-					+ 5.0 * able * (0.6 + float(h.artisan_aptitudes["blacksmithing"]) / 100.0) * citadel.power("smithy") * HomeDimension.times(self, "mend"))
+					+ 5.0 * able * (0.6 + float(h.artisan_aptitudes["blacksmithing"]) / 100.0) * citadel.power("smithy") * HomeDimension.times(self, "mend") / (1.0 + Neighbours.gives(citadel, "mend_time")))
 			elif rng.chance(0.12 * able):
 				citadel.scrap += 1
 		"Cook":
@@ -2683,6 +2684,8 @@ func _do_hour(h: HeroData, veteran: bool, rested: bool, rng: DeterministicStream
 				citadel.stock_larder(made, float(h.artisan_aptitudes["cooking"]) / 100.0)
 		"Eat":
 			_eat(h)
+			var saved: float = Neighbours.gives(citadel, "meal_rest", h.terrace)      # the part of the hour that is not spent on the way
+			h.fatigue = maxf(0.0, h.fatigue - 12.0 * rest * saved)
 		"Rest":
 			rest *= Traits.times(h, "rests") * HomeDimension.times(self, "rest")
 			rest *= 1.0 + 0.35 * (h.fed - 0.3)         # a good supper is half the night's sleep
@@ -2726,8 +2729,8 @@ func _do_hour(h: HeroData, veteran: bool, rested: bool, rng: DeterministicStream
 				_dig(h, able)
 		"Spar":
 			h.fatigue = minf(100.0, h.fatigue + 5.0)
-			SkillFusionGraph.practise(h, h.main_skill(), roundi(6.0 * citadel.power("arena") * able))
-			SkillFusionGraph.practise(h, "combat_instinct", roundi(3.0 * citadel.power("arena") * able))
+			SkillFusionGraph.practise(h, h.main_skill(), roundi(6.0 * citadel.power("arena") * able * (1.0 + Neighbours.gives(citadel, "drill"))))
+			SkillFusionGraph.practise(h, "combat_instinct", roundi(3.0 * citadel.power("arena") * able * (1.0 + Neighbours.gives(citadel, "drill"))))
 			_notice_potential(h)
 		"Petition":
 			h.add_stress(-0.8)

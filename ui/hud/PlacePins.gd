@@ -63,6 +63,8 @@ static func about(s: GameSession, id: String) -> Array:
 	var here: Array[HeroData] = s.heroes.filter(func(h: HeroData) -> bool: return h.station == id)
 	if CitadelState.rows().has(id) and not s.citadel.built(id):
 		return ["build", "Build here", UiKit.LINE]
+	if id.begins_with("plot:"):
+		return ["build", "Open ground", UiKit.LINE]
 	if id.begins_with("ward"):
 		var ward: int = int(id.right(1))
 		var ready: bool = Wards.problem(s, ward) == ""
@@ -107,7 +109,7 @@ func _card(id: String, sign: String, under: String, tint: Color) -> Button:
 	blot.self_modulate = Color(UiKit.SLATE, 0.70 if empty else 0.92)
 	blot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var g: TextureRect = UiKit.glyph(sign, 14.0 if empty else 19.0, UiKit.FAINT if empty else UiKit.TEXT if tint == UiKit.LINE else tint)
-	var title: String = NAMES.get(id, CitadelState.rows().get(id, {}).get("name", id))
+	var title: String = NAMES.get(id, "Open ground" if id.begins_with("plot:") else CitadelState.rows().get(id, {}).get("name", id))
 	b.accessibility_name = "%s, %s" % [title, under]
 	var words: Label = UiKit.label(under if tint == UiKit.RED else title, 13, UiKit.RED if tint == UiKit.RED else UiKit.TEXT, "strong")
 	words.add_theme_color_override("font_outline_color", Color(UiKit.SLATE, 0.9))

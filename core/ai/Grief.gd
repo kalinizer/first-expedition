@@ -62,7 +62,7 @@ static func mourn(s: GameSession, o: HeroData, other: HeroData, kind: String, as
 	weight = minf(1.0, weight + minf(1.0, together / float(t["together_full"])) * float(t["together_most"]))
 	if int(s.mourning.get(o.hero_id, 0)) <= 0 or weight >= float((s.grief_for.get(o.hero_id, {}) as Dictionary).get("weight", 0.0)):
 		s.grief_for[o.hero_id] = {"id": other.hero_id, "name": other.given_name(), "kind": as_kind if as_kind != "" else kind, "weight": weight}
-	s.mourning[o.hero_id] = maxi(int(s.mourning.get(o.hero_id, 0)), int(row["hours"]))
+	s.mourning[o.hero_id] = maxi(int(s.mourning.get(o.hero_id, 0)), roundi(int(row["hours"]) * (1.0 + Neighbours.gives(s.citadel, "grief"))))
 
 
 static func last_words(h: HeroData) -> String:

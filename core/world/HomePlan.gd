@@ -473,7 +473,10 @@ static func side(out: Dictionary, plot: String) -> String:
 static func walk(out: Dictionary, spots: Dictionary, a: String, b: String) -> float:
 	var ends: Array[Dictionary] = []
 	for id: String in [a, b]:
-		var it: Dictionary = out["plots"].get(spots.get(id, ""), out["cells"].get(id, {}))
+		var it: Dictionary = out["plots"].get(spots.get(id, ""), {})
+		for key: String in out["cells"]:                 # "1/smithy": the ward it had in the first settlement comes first
+			if key.get_slice("/", 1) == id:
+				it = out["cells"][key]
 		if it.is_empty():
 			return INF
 		ends.append(it)

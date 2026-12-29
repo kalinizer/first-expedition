@@ -1,0 +1,10 @@
+{
+	"_note": "Two buildings close enough to one another on foot help each other. within: metres over the stairs, measured on 60 bases so that a good plot is there on about half of them. The spec gave the effects; there is no time on the road in the hours, so the shorter way to a meal is rest gained: the fifth of the hour that is not walked.",
+	"pairs": [
+		{"id": "forge_row", "a": "smithy", "b": "workshop", "within": 55, "gives": {"mend_time": -0.15, "craft": 0.10}, "text": "Repairs 15% quicker, 10% more made"},
+		{"id": "short_supper", "a": "mess", "b": "barracks", "within": 20, "ward": 1, "gives": {"meal_rest": 0.20}, "text": "A short way to supper: a fifth of the hour is rest"},
+		{"id": "keep_supper", "a": "mess", "b": "quarters", "within": 90, "ward": 3, "gives": {"meal_rest": 0.20}, "text": "A short way to supper: a fifth of the hour is rest"},
+		{"id": "seen_names", "a": "memorial", "b": "plaza", "within": 25, "gives": {"composure": 5, "grief": -0.10}, "text": "New arrivals +5 composure, grief 10% shorter"},
+		{"id": "drill_ground", "a": "yard", "b": "arena", "within": 60, "gives": {"drill": 0.15}, "text": "15% more learned from bouts and lessons"}
+	]
+}

@@ -201,7 +201,7 @@ static func _teach(s: GameSession, m: HeroData, p: HeroData) -> void:
 	if is_trade(what):
 		s._learn_trade(p, what, int(table()["trade_hours"]))
 	else:
-		SkillFusionGraph.practise(p, what, roundi(float(table()["points"]) * (1.25 if p.has_trait("Quick Study") else 1.0) * Traits.times(p, "learns")))
+		SkillFusionGraph.practise(p, what, roundi(float(table()["points"]) * (1.0 + Neighbours.gives(s.citadel, "drill")) * (1.25 if p.has_trait("Quick Study") else 1.0) * Traits.times(p, "learns")))
 	s.bonds.spend_time(m, p, float(table()["together"]))
 	if fresh or l["art"] == "":
 		pass

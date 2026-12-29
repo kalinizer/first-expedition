@@ -37,6 +37,8 @@ static func revealed(s: GameSession, id: String) -> bool:
 		return true
 	if CitadelState.rows().has(id) and int(CitadelState.rows()[id]["build_cost"]) > 0:
 		return s.build_lock(id) == ""            # built, or open to build: data/facilities.json says when
+	if id.begins_with("plot:"):
+		return been_up(s)
 	match id:
 		"yard", "mess", "memorial":
 			return been_up(s)

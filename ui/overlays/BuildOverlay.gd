@@ -184,6 +184,8 @@ func _detail(s: GameSession, id: String) -> Control:
 	var side: String = s.citadel.side_of(id) if up else ("" if HomeDimension.planned(s.citadel.dimension) else CitadelState.side_of_spot(s.ground_for(id)))
 	if side != "":
 		c.add_child(UiKit.para(_ground_words(id, side), 15, UiKit.GOLD))
+	for words: String in Neighbours.words(s.citadel, id):
+		c.add_child(UiKit.para(words, 15, UiKit.GOLD))
 	var lock: String = s.build_lock(id)
 	if lock != "":
 		c.add_child(UiKit.para(lock, 15, UiKit.GOLD))
@@ -197,13 +199,15 @@ func _detail(s: GameSession, id: String) -> Control:
 			var there: String = s.citadel.side_at(spot)
 			var price: int = s.build_cost(id, spot)
 			var ward: String = "High Keep" if int(s.citadel.plan()["plots"][spot]["ward"]) == 2 else "Middle Terrace"
-			var at: Button = UiKit.button(ward, "main" if spot == choose[0] else "", func() -> void:
+			var at: Button = UiKit.button("Plot %d" % (choose.find(spot) + 1), "main" if spot == choose[0] else "", func() -> void:
 				_say(GameState.upgrade_facility(id, spot))
 				_refresh())
 			at.disabled = s.citadel.gold < price
 			at.custom_minimum_size.y = 48
-			grid.add_child(UiKit.grow(UiKit.col([at, UiKit.cost("gold", UiKit.commas(price), s.citadel.gold >= price),
-				UiKit.para("Near the stairs: " + _ground_short(id, there).to_lower() if there == "stairs" else "Quiet edge: " + _ground_short(id, there).to_lower() if there == "far" else "Open ground", 13, UiKit.GOLD if there != "" else UiKit.FAINT)], 3)))
+			at.accessibility_name = "Plot %d, %s" % [choose.find(spot) + 1, ward]
+			grid.add_child(UiKit.grow(UiKit.col([at, UiKit.cost("gold", UiKit.commas(price), s.citadel.gold >= price), UiKit.label(ward, 13, UiKit.SOFT),
+				UiKit.para("Near the stairs: " + _ground_short(id, there).to_lower() if there == "stairs" else "Quiet edge: " + _ground_short(id, there).to_lower() if there == "far" else "Open ground", 13, UiKit.GOLD if there != "" else UiKit.FAINT)]
+				+ Neighbours.would(s.citadel, id, spot).map(func(p: Dictionary) -> Control: return UiKit.para("Close to the %s: %s" % [CitadelState.rows()[p["b"] if p["a"] == id else p["a"]]["name"], (p["text"] as String).to_lower()], 13, UiKit.GOLD)), 3)))
 		c.add_child(grid)
 		if s.old_plans().has(id):
 			c.add_child(UiKit.para("The old plans for this were in the rubble. It costs 30% less.", 15, UiKit.GOLD))

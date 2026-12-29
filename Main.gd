@@ -287,8 +287,11 @@ func _open_build(focus: String = "", tab: String = "buildings") -> void:
 		b.picked = focus
 		b.listed = false
 	b.tab = tab
-	b.looked_at.connect(func(id: String) -> void: _look_beside(id, 0.55 if b.panel.anchor_right > 0.5 else 0.4))
+	b.looked_at.connect(func(id: String) -> void:
+		_offer_ground(id)
+		_look_beside(id, 0.55 if b.panel.anchor_right > 0.5 else 0.4))
 	b.closed.connect(func() -> void:
+		_offer_ground("")
 		camera.side_shift = 0.0
 		_wide_shot())
 	_push(b)
@@ -332,6 +335,25 @@ func open_room(id: String, hero: String = "") -> void:
 
 
 ## Puts the camera on a building so that it shows in what is left of the screen beside a panel.
+func _offer_ground(id: String) -> void:
+	if citadel == null:
+		return
+	var c: CitadelState = GameState.session.citadel
+	var offers: Dictionary = {}
+	if HomeDimension.planned(c.dimension) and CitadelState.rows().has(id) and GameState.session.build_lock(id) == "":
+		for plot: String in c.spots_for(id):
+			var lines: PackedStringArray = ["Plot %d" % (offers.size() + 1), {"stairs": "Near Stairs: -15% cost", "far": "Quiet Edge: -Stress", "": "Open ground"}[c.side_at(plot)]]
+			if not Neighbours.would(c, id, plot).is_empty():
+				lines.append("Adjacency Bonus")
+			offers[plot] = "\n".join(lines)
+	citadel.show_offers(offers)
+	if not offers.is_empty():
+		var ward: int = c.plan()["plots"][offers.keys()[0]]["ward"]
+		camera.goal_focus = ThreeTerraceCitadel.WARD_VIEW[ward]
+		camera.goal_distance = ThreeTerraceCitadel.WARD_DISTANCE * 1.3      # the panel takes part of the picture
+		camera.side_shift = -1.45
+
+
 func _look_beside(pad: String, room: float) -> void:
 	if ThreeTerraceCitadel.PADS.has(pad) and ThreeTerraceCitadel.PADS[pad]["at"].y > -10.0:
 		camera.goal_focus = ThreeTerraceCitadel.PADS[pad]["at"] + Vector3(0, 0, 0.6)
@@ -671,6 +693,8 @@ func open_place(id: String) -> void:
 		"dig":
 			if Onboarding.revealed(GameState.session, "dig"):
 				_open_build("", "ruins")
+		_ when id.begins_with("plot:"):
+			_open_build()
 		"ward2", "ward3":
 			if Onboarding.revealed(GameState.session, id):
 				var w: WardOverlay = WardOverlay.new()

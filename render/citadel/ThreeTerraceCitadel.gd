@@ -22,6 +22,7 @@ const DEAD_RING: Array[Vector4] = [Vector4(-35, 6, 10.5, 1.5), Vector4(37, 9, 11
 static var FLIGHTS: Array[Array] = FLIGHTS_HOME.duplicate(true)
 static var LINKS: Array[Array] = LINKS_HOME.duplicate(true)         # the two wards each of them joins
 static var WARDS: Array[String] = ["UNLOCKED", "UNLOCKED", "UNLOCKED"]      # see Wards
+static var _taken_plots: Array = []                          # plots with a building on them
 static var WARD_PADS: Dictionary = {}                       # "ward2", "ward3": where one presses to win it back
 static var LINK_KIND: Array[String] = ["stairs", "stairs"]
 const LINKS_HOME: Array[Array] = [[0, 1], [1, 2]]
@@ -174,7 +175,12 @@ static func apply_wards(upper: Array) -> void:
 
 ## Every place that can be touched: the stations, and the broken stairs.
 static func places() -> Dictionary:
-	return PADS.merged(WARD_PADS)
+	var out: Dictionary = PADS.merged(WARD_PADS)
+	for id: String in _plan.get("plots", {}):
+		var plot: Dictionary = _plan["plots"][id]
+		if WARDS[plot["ward"]] == Wards.UNLOCKED and not _taken_plots.has(id):
+			out["plot:" + id] = {"at": Vector3(plot["at"].x, FLOOR[plot["ward"]], plot["at"].y), "radius": 3.0}
+	return out
 
 
 ## 0 for a ward people live in, 1 for a ruin, something between while it is being cleared.
@@ -191,6 +197,9 @@ static func way_state(link: int) -> String:
 
 
 ## Lays the island out for the account that is open, and builds it again if that is not what stands.
+var _offers: Node3D
+
+
 func fit_layout() -> void:
 	var want: Array = _wanted()
 	_laid_by = get_instance_id()
@@ -206,6 +215,7 @@ func fit_layout() -> void:
 		c.queue_free()
 	_made = [null, null, null]
 	_kits = [null, null, null]
+	_offers = null
 	_relics = null
 	_relic_count = 0
 	_lost = null
@@ -700,6 +710,7 @@ static func shift(id: String) -> Vector3:
 ## spots: building -> the ground it stands on, see CitadelState.spot_of(). Anything left out is at home.
 ## Everything that reads PADS, ROOMS or ROUND follows.
 static func apply_plots(spots: Dictionary) -> void:
+	_taken_plots = spots.values()
 	if not _plan.is_empty():
 		for id: String in GROUND_HOME:
 			var cell: String = cell_of(GROUND_HOME[id], _home_ward(GROUND_HOME[id]))
@@ -895,6 +906,31 @@ func _show_empty_beds() -> void:
 			tag.position = at + Vector3(0, 1.3 + 1.5 * (i % 2), 0)     # every other one well higher: seen from above, a small step does not part them
 			_beds.add_child(tag)
 	_beds.add_child(k.node())
+
+
+## Open plots with what each would do for the building that is being chosen: {plot: text}. {} takes them away.
+func show_offers(offers: Dictionary) -> void:
+	if _offers != null:
+		_offers.queue_free()
+		_offers = null
+	if offers.is_empty():
+		return
+	_offers = Node3D.new()
+	add_child(_offers)
+	for id: String in offers:
+		var plot: Dictionary = _plan["plots"][id]
+		var tag: Label3D = Label3D.new()
+		tag.text = offers[id]
+		tag.font = UiKit.font("strong")
+		tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		tag.no_depth_test = true
+		tag.font_size = 48
+		tag.outline_size = 14
+		tag.pixel_size = 0.021
+		tag.modulate = Color("f2e9df")
+		tag.outline_modulate = Color("120e10")
+		tag.position = Vector3(plot["at"].x, FLOOR[plot["ward"]] + 2.0, plot["at"].y)
+		_offers.add_child(tag)
 
 
 const LANTERNS: int = 48
