@@ -17,7 +17,7 @@ void vertex() { world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 void fragment() {
 	vec2 p = floor(world.xz * 3.0) / 3.0;
 	float n = noise(p * 0.13 + vec2(TIME * 0.035, 0.0)) * 0.62 + noise(p * 0.31 + vec2(TIME * 0.06, 2.0)) * 0.38;
-	float far = smoothstep(16.0, 44.0, max(abs(p.x), -p.y * 1.15 + 4.0));
+	float far = smoothstep(38.0, 84.0, max(max(abs(p.x), -p.y * 1.2 + 6.0), p.y - 12.0));
 	float a = smoothstep(0.42, 0.78, n + far * 0.42);
 	ALBEDO = mist;
 	ALPHA = floor(a * 6.0) / 6.0 * amount * (0.30 + 0.62 * far);

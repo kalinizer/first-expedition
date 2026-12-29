@@ -9,7 +9,7 @@ render_mode diffuse_lambert, specular_disabled, cull_disabled;
 // phone renderer allows eight of those per mesh, and a settlement at night needs three times as many.
 const int LAMPS = 28;
 uniform sampler2D tiles : source_color, filter_nearest, repeat_disable;
-uniform vec2 grid = vec2(8.0, 6.0);
+uniform vec2 grid = vec2(8.0, 8.0);
 uniform vec4 lamp_at[LAMPS];                 // xyz, reach
 uniform vec4 lamp_color[LAMPS];              // linear rgb times strength
 uniform int lamp_count = 0;
@@ -21,6 +21,7 @@ varying flat float tile;
 varying vec3 lit;
 varying vec3 world;
 varying float opens;
+varying float worn;                          // broad light and dark patches, or a large floor reads as wallpaper
 
 void vertex() {
 	tile = floor(COLOR.r * 255.0 + 0.5);
@@ -30,6 +31,7 @@ void vertex() {
 		VERTEX += vec3(gust * 0.09, 0.0, gust * 0.13 + 0.06) * COLOR.a;
 	}
 	opens = UV2.x;
+	worn = 1.0 + 0.055 * (sin(world.x * 0.31 + sin(world.z * 0.23) * 2.0) + sin(world.z * 0.37 + world.x * 0.13)) * step(0.7, NORMAL.y);
 	lit = vec3(0.0);
 	if (!IN_SHADOW_PASS) {
 		vec3 n = normalize(NORMAL);
@@ -52,6 +54,8 @@ void fragment() {
 	if (tile > 18.5 && tile < 19.5) {                      // water runs along v
 		uv.y -= floor(TIME * 14.0) / 32.0;
 		uv.x += floor(sin(TIME * 1.3 + UV.y * 2.0) * 1.5) / 32.0;
+	} else if (tile > 60.5) {                              // the pond only shivers
+		uv += floor(vec2(sin(TIME * 0.7 + UV.y * 3.0), sin(TIME * 0.5 + UV.x * 2.0)) * 2.0) / 32.0;
 	} else if (tile > 24.5 && tile < 25.5) {               // flame
 		uv.y += floor(TIME * 40.0) / 32.0;
 		uv.x += floor(sin(TIME * 9.0) * 3.0) / 32.0;
@@ -69,12 +73,13 @@ void fragment() {
 				vec3 to_eye = normalize(eye - cut[i].xyz);
 				vec3 rel = world - cut[i].xyz;
 				float along = dot(rel, to_eye);
-				if (along > 0.4 && length(rel - to_eye * along) < 0.95 + 0.30 * dither) {
+				if (along > 0.4 && length(rel - to_eye * along) < 1.35 + 0.40 * dither) {
 					discard;
 				}
 			}
 		}
 	}
+	c *= worn;
 	ALBEDO = c * COLOR.g;
 	ROUGHNESS = 1.0;
 	EMISSION = c * COLOR.g * lit + c * glow * (1.15 + 0.35 * night);

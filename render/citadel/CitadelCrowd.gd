@@ -2,47 +2,18 @@ class_name CitadelCrowd extends Node3D
 ## Walks everyone to wherever their current activity happens and draws them doing it: at the anvil, in
 ## bed, on a bench, nose to nose. Only for show: it reads the session and never changes it.
 
-const WALK: float = 2.3
-const SIZE: float = 1.18               # a little larger than life, or nobody can be told apart on a phone
+const WALK: float = 3.0
+const SIZE: float = 1.0
+const TALL: float = 3.4                # from the ground to the top of the hair, as drawn for this camera
 const PIPS: Dictionary = {"sweat": 0, "spark": 1, "eye": 2, "quarrel": 3, "sleep": 4}
 const NO_OPTS: Dictionary = {}
-const ABED: float = 0.80               # a head on a pillow, smaller than one on its feet, because beds are
+const ABED: float = 1.0
 
 const LOW: float = ThreeTerraceCitadel.LOW
 const MID: float = ThreeTerraceCitadel.MID
 const HIGH: float = ThreeTerraceCitadel.HIGH
-
-## Standing places by activity: where, which way they face, and what they do there. First free one wins.
-## Places come in pairs where two people belong together.
-const SPOTS: Dictionary = {
-	"Train": [[Vector3(2.1, LOW, 10.35), Vector2(1, -0.15), "dummy"], [Vector3(4.1, LOW, 10.35), Vector2(1, -0.15), "dummy"], [Vector3(7.9, LOW, 10.35), Vector2(-1, -0.15), "dummy"],
-		[Vector3(3.2, LOW, 13.0), Vector2(1, 0.1), "pair"], [Vector3(4.7, LOW, 13.0), Vector2(-1, 0.1), "pair"], [Vector3(6.0, LOW, 12.6), Vector2(1, 0.1), "pair"], [Vector3(7.4, LOW, 12.6), Vector2(-1, 0.1), "pair"]],
-	"Duel": [[Vector3(4.0, LOW, 12.2), Vector2(1, 0.1), "pair"], [Vector3(5.6, LOW, 12.2), Vector2(-1, 0.1), "pair"]],
-	"Spar": [[Vector3(9.7, HIGH + 0.15, -9.6), Vector2(1, 0.1), "pair"], [Vector3(11.4, HIGH + 0.15, -9.6), Vector2(-1, 0.1), "pair"],
-		[Vector3(9.4, HIGH, -13.0), Vector2(0.4, 1), "sit"], [Vector3(11.6, HIGH, -13.0), Vector2(-0.4, 1), "sit"]],
-	"Craft": [[Vector3(11.3, MID, -0.7), Vector2(1, 0.15), "hammer"], [Vector3(13.4, MID, -1.5), Vector2(0.2, -1), "stoke"], [Vector3(10.1, MID, 0.4), Vector2(-1, 0.2), "hammer"], [Vector3(13.6, MID, 0.4), Vector2(1, 0.15), "hammer"]],
-	"Cook": [[Vector3(-13.1, MID, -1.9), Vector2(0.1, -1), "stir"], [Vector3(-10.8, MID, -2.4), Vector2(0.1, -1), "chop"], [Vector3(-14.6, MID, -1.9), Vector2(-0.5, -1), "chop"]],
-	"Build": [[Vector3(4.9, MID, -0.2), Vector2(0.3, -1), "saw"], [Vector3(7.0, MID, -1.2), Vector2(0.1, -1), "stir"], [Vector3(6.4, MID, 0.5), Vector2(1, 0.1), "chop"]],
-	"Compose": [[Vector3(-7.4, MID + 0.16, 3.3), Vector2(1, -0.6), "chant"], [Vector3(-5.0, MID + 0.16, 3.3), Vector2(-1, -0.6), "chant"]],
-	"Dig": [[Vector3(-1.1, 0, 1.0), Vector2(1, -0.4), "dig"], [Vector3(1.2, 0, 0.9), Vector2(-1, -0.4), "dig"], [Vector3(0.1, 0, 1.5), Vector2(0.2, -1), "dig"], [Vector3(-2.0, 0, 0.1), Vector2(1, 0), "dig"]],
-	"Study": [[Vector3(-4.7, HIGH, -6.1), Vector2(0.1, -1), "read"], [Vector3(-6.2, HIGH, -7.2), Vector2(1, 0.1), "read"], [Vector3(-3.2, HIGH, -7.2), Vector2(-1, 0.1), "read"]],
-	"Eat": [[Vector3(-15.0, MID, -0.72), Vector2(0.3, 1), "eat"], [Vector3(-13.4, MID, -0.72), Vector2(-0.3, 1), "eat"], [Vector3(-11.7, MID, -0.72), Vector2(0.3, 1), "eat"], [Vector3(-10.1, MID, -0.72), Vector2(-0.3, 1), "eat"],
-		[Vector3(-14.2, MID, 0.72), Vector2(0.3, -1), "eat"], [Vector3(-10.9, MID, 0.72), Vector2(-0.3, -1), "eat"], [Vector3(-14.9, MID, 0.72), Vector2(0.3, -1), "eat"], [Vector3(-11.8, MID, 0.72), Vector2(-0.3, -1), "eat"]],
-	"Heal": [[Vector3(-7.35, MID, -3.5), Vector2(0.1, 1), "cot"], [Vector3(-6.2, MID, -3.5), Vector2(0.1, 1), "cot"], [Vector3(-5.05, MID, -3.5), Vector2(0.1, 1), "cot"], [Vector3(-7.0, MID, -1.5), Vector2(0.6, 1), "sit"], [Vector3(-5.4, MID, -1.5), Vector2(-0.6, 1), "sit"]],
-	"Lounge": [[Vector3(-6.75, LOW, 12.5), Vector2(1, -0.2), "sit"], [Vector3(-4.45, LOW, 12.6), Vector2(-1, -0.2), "sit"], [Vector3(-5.7, LOW, 10.95), Vector2(0.2, 1), "sit"], [Vector3(-4.9, LOW, 10.95), Vector2(-0.2, 1), "sit"],
-		[Vector3(9.4, MID, 4.75), Vector2(-0.3, 1), "sit"], [Vector3(11.0, LOW, 14.4), Vector2(-0.4, 1), "sit"], [Vector3(13.0, LOW, 14.4), Vector2(0.4, 1), "sit"], [Vector3(1.6, LOW, 14.3), Vector2(-0.4, 1), "sit"], [Vector3(-10.6, LOW, 13.2), Vector2(0.5, 1), "sit"]],
-	"Talk": [[Vector3(-1.4, LOW, 10.4), Vector2(1, 0.2), "talk"], [Vector3(-0.2, LOW, 10.5), Vector2(-1, 0.2), "talk"], [Vector3(6.0, MID, 3.2), Vector2(1, 0.2), "talk"], [Vector3(7.2, MID, 3.3), Vector2(-1, 0.2), "talk"],
-		[Vector3(12.9, MID, 2.9), Vector2(0.3, 1), "talk"], [Vector3(14.1, MID, 2.8), Vector2(-0.8, 0.5), "talk"], [Vector3(-9.6, LOW, 8.6), Vector2(1, 0.2), "talk"], [Vector3(-8.4, LOW, 8.7), Vector2(-1, 0.2), "talk"],
-		[Vector3(9.6, LOW, 10.0), Vector2(0.2, 1), "talk"], [Vector3(9.5, LOW, 11.3), Vector2(0.2, -1), "talk"]],
-	"Mourn": [[Vector3(-7.9, LOW, 8.0), Vector2(0.2, -1), "kneel"], [Vector3(-6.4, LOW, 8.1), Vector2(-0.2, -1), "kneel"], [Vector3(-9.1, LOW, 7.9), Vector2(0.4, -1), "kneel"], [Vector3(-5.2, LOW, 7.8), Vector2(-0.4, -1), "kneel"]],
-	"Brood": [[Vector3(-17.0, LOW, 8.4), Vector2(1, 0.4), "sit"], [Vector3(16.4, MID, 1.9), Vector2(-1, 0.4), "stand"], [Vector3(-16.4, MID, 2.4), Vector2(1, 0.4), "sit"], [Vector3(9.3, LOW, 7.2), Vector2(0.4, 1), "sit"], [Vector3(16.6, LOW, 14.5), Vector2(0.6, 1), "stand"]],
-	"Petition": [[Vector3(-0.7, HIGH, -7.6), Vector2(0.1, -1), "kneel"], [Vector3(0.7, HIGH, -7.6), Vector2(-0.1, -1), "kneel"], [Vector3(0.0, HIGH, -6.4), Vector2(0.1, -1), "stand"]],
-}
-## The same, for people who live on the High Keep.
-const KEEP_SPOTS: Dictionary = {
-	"Lounge": [[Vector3(-12.3, HIGH, -9.75), Vector2(0.3, 1), "eat"], [Vector3(-11.3, HIGH, -9.75), Vector2(-0.3, 1), "eat"], [Vector3(-7.8, HIGH, -8.75), Vector2(-0.6, 1), "sit"], [Vector3(-9.4, HIGH, -8.2), Vector2(-1, 0.4), "talk"]],
-	"Talk": [[Vector3(-9.6, HIGH, -5.9), Vector2(1, 0.3), "talk"], [Vector3(-8.4, HIGH, -5.8), Vector2(-1, 0.3), "talk"], [Vector3(6.4, HIGH, -5.9), Vector2(1, 0.4), "talk"], [Vector3(9.2, HIGH, -6.0), Vector2(-1, 0.4), "talk"]],
-}
+## How far the legs go down behind a table, in a pond, or between the stalks.
+const SUNK: Dictionary = {"eat": 0.92, "wade": 1.35}
 
 var assembler: ModularSpriteAssembler
 var marks: GroundMarks
@@ -99,7 +70,7 @@ func _stage() -> ThreeTerraceCitadel:
 
 func welcome(id: String) -> void:
 	arrivals[id] = 0.0
-	var p: Vector3 = ThreeTerraceCitadel.PADS["plaza"]["at"] + Vector3(0, 0.28, 0)
+	var p: Vector3 = ThreeTerraceCitadel.PADS["plaza"]["at"] + Vector3(0, 0.45, 0)
 	actors[id] = _actor(p)
 	actors[id]["hold"] = 2.2
 
@@ -145,19 +116,36 @@ func _beds(h: HeroData) -> Array:
 
 func _places(h: HeroData, wish: String) -> Array:
 	if wish == "Sleep":
-		return _beds(h)
+		return _beds(h) + (CitadelPlaces.all()["Rough"] as Array)
 	var out: Array = []
-	if h.terrace >= 3 and KEEP_SPOTS.has(wish):
-		out.append_array(KEEP_SPOTS[wish])
+	var all: Dictionary = CitadelPlaces.all()
+	if h.terrace >= 3 and CitadelPlaces.on_keep().has(wish):
+		out.append_array(CitadelPlaces.on_keep()[wish])
 	if wish == "Dig":
 		var c: Vector3 = ThreeTerraceCitadel.PADS["dig"]["at"]
 		if c.y < -1.0:
-			return SPOTS["Lounge"]
-		for s: Array in SPOTS["Dig"]:
+			return all["Lounge"]
+		for s: Array in all["Dig"]:
 			out.append([c + (s[0] as Vector3), s[1], s[2]])
 		return out
-	out.append_array(SPOTS.get(wish, SPOTS["Lounge"]))
-	return out
+	var open: Array = []
+	var hour: int = GameState.session.clock.hour_of_day()
+	for s: Array in all.get(wish, all["Lounge"]):
+		if hour >= int(s[3]) and hour < int(s[4]) and (s[2] != "range" or h.weapon_row()["anim"] == "attack"):
+			open.append(s)
+	if WANDERS.has(wish) and not open.is_empty():
+		# Not the same place every time. People who talk keep to pairs, so they all start from the same pair
+		var turn: int = _block() * 7 + (absi(hash(h.hero_id)) if wish != "Talk" else 0)
+		turn = posmod(turn, open.size()) if wish != "Talk" else posmod(turn, open.size() / 2) * 2
+		open = open.slice(turn) + open.slice(0, turn)
+	return out + open
+
+
+const WANDERS: Array[String] = ["Lounge", "Talk", "Brood"]
+
+## The day in pieces of three hours, after each of which people with nothing to do move on.
+func _block() -> int:
+	return int(GameState.session.clock.hours) / 3
 
 
 func _spot_for(h: HeroData, wish: String) -> Array:
@@ -165,12 +153,12 @@ func _spot_for(h: HeroData, wish: String) -> Array:
 	for other: String in actors:
 		if other != h.hero_id:
 			taken.append(actors[other]["spot"])
-	for s: Array in _places(h, wish):
+	for s: Array in _places(h, wish) + ([] if wish == "Sleep" else _places(h, "Lounge")):
 		if not taken.has(s[0]):
 			return s
-	# No place left: stand about in the courtyard
+	# No place left: stand about on the road before the gate
 	var n: int = absi(hash(h.hero_id))
-	return [Vector3(-8.0 + (n % 13) * 1.35, LOW, 8.6 + (n / 13 % 5) * 1.25), Vector2(1.0 if n % 2 == 0 else -1.0, 0.6), "sleep_rough" if wish == "Sleep" else "stand"]
+	return [Vector3(-7.0 + (n % 9) * 1.6, LOW, 34.6 + (n / 9 % 2) * 1.4), Vector2(1.0 if n % 2 == 0 else -1.0, 0.6), "sleep_rough" if wish == "Sleep" else "stand", 0, 24]
 
 
 # ------------------------------------------------------------------ every frame
@@ -193,7 +181,7 @@ func _process(delta: float) -> void:
 				actors.erase(h.hero_id)
 				continue
 			if not actors.has(h.hero_id):
-				actors[h.hero_id] = _actor(Vector3(0, LOW, 11))
+				actors[h.hero_id] = _actor(Vector3(0, LOW, 27))
 				actors[h.hero_id]["snap"] = true
 			_step(h, actors[h.hero_id], delta)
 		_feuds_in -= delta
@@ -224,8 +212,16 @@ func _step(h: HeroData, a: Dictionary, delta: float) -> void:
 		a["hold"] = float(a["hold"]) - delta
 		return
 	var wish: String = _wish(h)
-	if a["goal"] != wish:
-		a["goal"] = wish
+	var goal: String = wish + str(_block()) if WANDERS.has(wish) else wish
+	if a["goal"] != goal:
+		if not a.get("snap", false) and a["goal"] != "" and float(a.get("wait", -1.0)) < 0.0:
+			a["wait"] = randf() * 3.5        # nobody drops everything on the stroke of the hour
+		a["wait"] = float(a.get("wait", -1.0)) - delta
+		if float(a["wait"]) > 0.0 and not a.get("snap", false):
+			_pose(h, a)
+			return
+		a["wait"] = -1.0
+		a["goal"] = goal
 		var spot: Array = _spot_for(h, wish)
 		a["spot"] = spot[0]
 		a["look"] = spot[1]
@@ -243,7 +239,7 @@ func _step(h: HeroData, a: Dictionary, delta: float) -> void:
 	var pos: Vector3 = a["pos"]
 	var next: Vector3 = path[0]
 	var flat: Vector2 = Vector2(next.x - pos.x, next.z - pos.z)
-	var step: float = WALK * delta * (1.5 if flat.length() > 0.1 and path.size() > 3 else 1.0)
+	var step: float = WALK * delta * (1.35 if path.size() > 3 else 1.0)
 	if flat.length() <= step:
 		pos.x = next.x
 		pos.z = next.z
@@ -267,11 +263,11 @@ func _pair_up(s: GameSession) -> void:
 	var ids: Array = actors.keys()
 	for i: int in ids.size():
 		var a: Dictionary = actors[ids[i]]
-		if not (a["path"] as Array).is_empty() or not a["do"] in ["talk", "stand", "sit", "eat"]:
+		if not (a["path"] as Array).is_empty() or not a["do"] in ["talk", "stand", "eat"]:
 			continue
 		for j: int in range(i + 1, ids.size()):
 			var b: Dictionary = actors[ids[j]]
-			if (b["path"] as Array).is_empty() and b["do"] in ["talk", "stand", "sit", "eat"] and s.bonds.feuding(ids[i], ids[j]) \
+			if (b["path"] as Array).is_empty() and b["do"] in ["talk", "stand", "eat"] and s.bonds.feuding(ids[i], ids[j]) \
 					and (a["pos"] as Vector3).distance_to(b["pos"]) < 3.2:
 				a["mate"] = ids[j]
 				b["mate"] = ids[i]
@@ -284,7 +280,7 @@ func _set_state(a: Dictionary, s: String) -> void:
 
 
 ## Repeats a movement every `every` seconds and stands easy in between. True on the frame it lands.
-func _beat(a: Dictionary, state: String, every: float, length: float) -> bool:
+func _beat(a: Dictionary, state: String, every: float, length: float, easy: String = "idle") -> bool:
 	var before: String = a["state"]
 	if float(a["beat"]) > every:
 		a["beat"] = 0.0
@@ -292,9 +288,9 @@ func _beat(a: Dictionary, state: String, every: float, length: float) -> bool:
 		a["t"] = 0.0
 		a["struck"] = false
 	elif before == state and float(a["t"]) > length:
-		_set_state(a, "idle")
-	elif before != state and before != "idle":
-		_set_state(a, "idle")
+		_set_state(a, easy)
+	elif before != state and before != easy:
+		_set_state(a, easy)
 	if a["state"] == state and float(a["t"]) > length * 0.55 and not a.get("struck", true):
 		a["struck"] = true
 		return true
@@ -310,28 +306,37 @@ func _pose(h: HeroData, a: Dictionary) -> void:
 		a["face"] = Vector2(signf(other.x - pos.x + 0.001), 0.25)
 		_beat(a, "attack" if absi(hash(h.hero_id)) % 2 == 0 else "hit", 1.7, 0.5)
 		return
-	var hand: Vector3 = pos + Vector3(look.x, 0, look.y).normalized() * 0.75
+	var hand: Vector3 = pos + Vector3(look.x, 0, look.y).normalized() * 0.95
 	match a["do"]:
 		"dummy":
-			if _beat(a, h.weapon_row()["anim"], 1.25, 0.5):
-				sparks.burst(pos + Vector3(look.x * 0.85, 1.1, -0.2), Color("d8bd72"), 4, 1.6, 0.4)
+			if _beat(a, h.weapon_row()["anim"], 1.7, 0.6, "ready"):
+				sparks.burst(pos + Vector3(look.x * 1.15, 1.7, -0.2), Color("d8bd72"), 4, 1.6, 0.4)
 		"pair":
 			_spar(h, a)
 		"hammer":
 			if _beat(a, "weapon_swing", 0.85, 0.5):
-				sparks.burst(hand + Vector3(0, 0.78, 0), Color("ffd36a"), 7, 3.2, 0.45, 9.0, 0.7)
+				sparks.burst(hand + Vector3(0, 1.2, 0), Color("ffd36a"), 7, 3.2, 0.45, 9.0, 0.7)
 		"stoke":
 			if _beat(a, "attack", 2.4, 0.7):
-				sparks.burst(pos + Vector3(0.6, 1.3, -1.2), Color("ff8a35"), 6, 1.5, 0.8, -1.5, 0.7)
+				sparks.burst(pos + Vector3(0.4, 1.9, -1.4), Color("ff8a35"), 6, 1.5, 0.8, -1.5, 0.7)
 		"saw":
 			if _beat(a, "attack", 0.8, 0.5):
-				sparks.burst(hand + Vector3(0, 0.75, 0), Color("d8b67a"), 4, 1.1, 0.5, 7.0, 0.6)
+				sparks.burst(hand + Vector3(0, 1.35, 0), Color("d8b67a"), 4, 1.1, 0.5, 7.0, 0.6)
 		"chop":
 			if _beat(a, "weapon_swing", 1.3, 0.5):
-				sparks.burst(hand + Vector3(0, 0.85, 0), Color("c9b28a"), 2, 1.0, 0.35, 7.0, 0.6)
+				sparks.burst(hand + Vector3(0, 1.35, 0), Color("c9b28a"), 2, 1.0, 0.35, 7.0, 0.6)
 		"dig":
 			if _beat(a, "weapon_swing", 1.15, 0.6):
 				sparks.burst(hand + Vector3(0, 0.25, 0), Color("7b5a3e"), 7, 2.4, 0.6, 8.0, 1.2)
+		"range":
+			if _beat(a, "attack", 2.6, 0.7, "ready"):
+				sparks.burst(Vector3(21.2, 1.7, pos.z), Color("d8bd72"), 4, 1.4, 0.4)
+		"hoe":
+			if _beat(a, "weapon_swing", 1.9, 0.6):
+				sparks.burst(hand + Vector3(0, 0.25, 0), Color("7b5a3e"), 4, 1.6, 0.5, 8.0, 1.0)
+		"reap":
+			if _beat(a, "weapon_swing", 1.6, 0.6):
+				sparks.burst(hand + Vector3(0, 1.2, 0), Color("d8bd72"), 4, 1.5, 0.6, 5.0, 0.9)
 		"stir", "chant":
 			_beat(a, "attack", 3.2, 0.8)
 		"talk":
@@ -345,22 +350,22 @@ func _spar(h: HeroData, a: Dictionary) -> void:
 	var foe: String = ""
 	for id: String in actors:
 		var b: Dictionary = actors[id]
-		if id != h.hero_id and b["do"] == "pair" and (b["path"] as Array).is_empty() and (b["pos"] as Vector3).distance_to(a["pos"]) < 2.2:
+		if id != h.hero_id and b["do"] == "pair" and (b["path"] as Array).is_empty() and (b["pos"] as Vector3).distance_to(a["pos"]) < 2.6:
 			foe = id
 	if foe == "":
-		_beat(a, h.weapon_row()["anim"], 1.8, 0.5)         # shadow practice until somebody comes
+		_beat(a, h.weapon_row()["anim"], 1.8, 0.6, "ready")         # shadow practice until somebody comes
 		return
 	var clock: float = Time.get_ticks_msec() / 1000.0 / 1.15 + (a["pos"] as Vector3).z
 	var mine: bool = (int(clock) % 2 == 0) == ((a["pos"] as Vector3).x < (actors[foe]["pos"] as Vector3).x)
 	var t: float = fposmod(clock, 1.0) * 1.15
 	var caught: bool = int(clock) * 7 % 5 == 0
 	if mine:
-		_set_state(a, h.weapon_row()["anim"] if t < 0.55 else "idle")
+		_set_state(a, h.weapon_row()["anim"] if t < 0.6 else "ready")
 	else:
-		_set_state(a, "idle" if t < 0.2 or t > 0.8 else "hit" if caught else "block")
+		_set_state(a, "ready" if t < 0.2 or t > 0.8 else "hit" if caught else "block")
 		if t > 0.28 and int(clock) != int(a.get("bout", -1)):
 			a["bout"] = int(clock)
-			sparks.burst((a["pos"] as Vector3) + Vector3(signf((a["face"] as Vector2).x) * 0.5, 1.15, 0.1), Color("e8eef6"), 3 if caught else 6, 2.2, 0.3, 6.0, 0.6)
+			sparks.burst((a["pos"] as Vector3) + Vector3(signf((a["face"] as Vector2).x) * 0.8, 1.9, 0.1), Color("e8eef6"), 3 if caught else 6, 2.2, 0.3, 6.0, 0.6)
 
 
 # ------------------------------------------------------------------ drawing
@@ -376,9 +381,9 @@ func _draw(s: GameSession, h: HeroData, a: Dictionary, delta: float) -> void:
 		pos = lifted_at + Vector3(0, 0.55, 0)
 		state = "hit"
 		doing = "lifted"
-		marks.disc(lifted_at, 0.7, Color("38bdf8"), 3)
+		marks.disc(lifted_at, 0.95, Color("38bdf8"), 3)
 	elif h.hero_id == selected:
-		marks.disc(pos, 0.72, Color("38bdf8"), 3)
+		marks.disc(pos, 0.95, Color("38bdf8"), 3)
 	if arrivals.has(h.hero_id):
 		var t: float = float(arrivals[h.hero_id]) + delta
 		arrivals[h.hero_id] = t
@@ -389,31 +394,30 @@ func _draw(s: GameSession, h: HeroData, a: Dictionary, delta: float) -> void:
 	var worn: Dictionary = _wardrobe(h)
 	var layers: Array[String] = _dressed_for(worn, doing)
 	var draw_at: Vector3 = pos
-	var head: Vector3 = pos + Vector3(0, 2.35 * SIZE, 0)
+	var head: Vector3 = pos + Vector3(0, TALL + 0.35, 0)
 	var size: float = SIZE
 	var look: Vector2 = a["face"]
 	match doing:
 		"sleep", "cot":
 			# Only the head shows; the blanket has the rest
 			size = ABED * SIZE
-			draw_at = pos + Vector3(0, 0.30 - _chin() * size, -0.42)
+			draw_at = pos + Vector3(0, 0.66 - _chin() * size, -0.86)
 			state = "idle"
 			a["t"] = 0.85                # the frame with the eyes closed
 			look = Vector2(1.0 if absi(hash(h.hero_id)) % 2 == 0 else -1.0, 1.0)
-			head = pos + Vector3(0, 1.5, -0.4)
+			head = pos + Vector3(0, 2.3, -0.5)
 			# breathing
-			draw_at.y += 0.025 * sin(Time.get_ticks_msec() / 900.0 + pos.x * 3.0)
+			draw_at.y += 0.03 * sin(Time.get_ticks_msec() / 900.0 + pos.x * 3.0)
 		"sleep_rough":
 			state = "death"
 			a["t"] = 9.0
-		"sit", "eat":
-			draw_at = pos + Vector3(0, -0.22, 0.0)
-			head.y -= 0.22
-		"kneel":
-			draw_at = pos + Vector3(0, -0.34, 0.0)
-			head.y -= 0.34
-	if not doing in ["sleep", "cot"]:
-		marks.shadow(Vector3(pos.x, pos.y if still else ThreeTerraceCitadel.height_at(pos.x, pos.z), pos.z) if h.hero_id != lifted else lifted_at, 0.48)
+		"eat", "wade":
+			draw_at = pos - Vector3(0, SUNK[doing], 0)
+			head.y -= SUNK[doing]
+	if doing == "wade":
+		marks.disc(pos, 0.85 + 0.12 * sin(Time.get_ticks_msec() / 500.0 + pos.x), Color("bfe2ee"), 5)
+	if not doing in ["sleep", "cot", "wade"]:
+		marks.shadow(Vector3(pos.x, pos.y if still else ThreeTerraceCitadel.height_at(pos.x, pos.z), pos.z) if h.hero_id != lifted else lifted_at, 0.62)
 	var mood: String = _face_of(h, a, doing)
 	assembler.add(layers, worn["row"], draw_at, state, float(a["t"]), look, flash, fade, 0.0, size, {"mood": mood} if mood != "" else NO_OPTS)
 	# Marks over a head only when the Master can do something about it
@@ -455,11 +459,11 @@ static func _dressed_for(worn: Dictionary, doing: String) -> Array[String]:
 		match doing:
 			"sleep", "cot":
 				base = _only(base, ["head_"])          # only the head shows; the blanket has the rest
-			"sleep_rough", "sit", "eat", "kneel", "talk", "read", "chant", "stand", "stir":
+			"sleep_rough", "eat", "mourn", "talk", "read", "chant", "stand", "stir", "wade", "sell":
 				base = _unarmed(base)
 			"hammer", "chop", "stoke", "saw":
 				base = _with_tool(base, "main_axe")
-			"dig":
+			"dig", "hoe", "reap":
 				base = _with_tool(base, "main_fork")
 		known[doing] = base
 	return known[doing]
@@ -471,11 +475,11 @@ static func _face_of(h: HeroData, a: Dictionary, doing: String) -> String:
 		return "angry"
 	if doing == "lifted":
 		return "shocked"
-	if h.stress >= 70.0 or doing in ["kneel", "cot"]:
+	if h.stress >= 70.0 or doing in ["mourn", "cot"]:
 		return "worried"
 	if h.fatigue >= 75.0:
 		return "tired"
-	return "glad" if doing in ["eat", "talk"] and h.stress < 40.0 else ""
+	return "glad" if doing in ["eat", "talk", "sell", "wade"] and h.stress < 40.0 else ""
 
 
 ## How high the chin is above the feet on this sheet, drawn at size 1. Read from the head with the shortest hair.
@@ -535,7 +539,7 @@ func pick(camera: Camera3D, screen: Vector2, reach: float) -> String:
 	var top: float = reach
 	for id: String in actors:
 		var lying: bool = actors[id]["do"] in ["sleep", "cot"] and (actors[id]["path"] as Array).is_empty()
-		var mid: Vector2 = camera.unproject_position((actors[id]["pos"] as Vector3) + (Vector3(0, 0.6, -0.5) if lying else Vector3(0, 1.1, 0)))
+		var mid: Vector2 = camera.unproject_position((actors[id]["pos"] as Vector3) + (Vector3(0, 1.0, -0.9) if lying else Vector3(0, 1.7, 0)))
 		var d: float = mid.distance_to(screen)
 		if d < top:
 			top = d

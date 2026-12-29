@@ -33,7 +33,7 @@ func _pool(m: ShaderMaterial) -> MultiMesh:
 	mm.use_colors = true
 	mm.use_custom_data = true
 	mm.mesh = q
-	mm.custom_aabb = AABB(Vector3(-70, -12, -60), Vector3(140, 40, 110))
+	mm.custom_aabb = AABB(Vector3(-80, -12, -70), Vector3(160, 50, 150))
 	var n: MultiMeshInstance3D = MultiMeshInstance3D.new()
 	n.multimesh = mm
 	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -66,17 +66,19 @@ func fill(fires: Array[Dictionary], lamps: Array[Dictionary], levels: Dictionary
 			"forge":
 				_bit("smoke", at, Color("9d9593"), 5.0, 0.52, 18, k)
 				_bit("ember", at, Color("ff8a35"), 2.2, 0.08, 8, k)
+			"hearth":
+				_bit("smoke", at, Color("e2ddd8"), 6.5, 0.36, 9, k)
 			"steam":
 				_bit("steam", at, Color("dfe6ea"), 2.6, 0.22, 7, k)
 			"spray":
 				_bit("spray", at, Color("bfe2ee"), 0.7, 0.07, 8, k)
-	_bit("leaf", Vector3(-15, 0.4, 7), Color("c98f35"), 13.0, 0.17, 9, 0.1)
-	_bit("leaf", Vector3(-13, 2.5, -1), Color("b5722c"), 15.0, 0.15, 6, 0.3)
-	_bit("leaf", Vector3(-12, 5.0, -11), Color("7f9a4e"), 14.0, 0.15, 4, 0.6)
-	_bit("bird", Vector3(3, 9.5, -10), Color("2b2a35"), 17.0, 0.55, 4, 0.0)
-	_bit("bird", Vector3(-9, 7.0, 3), Color("e8e6df"), 21.0, 0.42, 3, 0.4)
-	for p: Vector3 in [Vector3(-15, 1, 13), Vector3(3, 1, 7), Vector3(-16, 3.2, 4), Vector3(13, 5.6, -6.5), Vector3(-20, 0, 9), Vector3(20, -1, 8)]:
-		_bit("firefly", p, Color("d9f27a"), 6.0, 0.09, 4, p.x * 0.13)
+	for l: Array in [[-28, 0.4, 14, "c98f35", 9], [-26, 3.6, 2, "b5722c", 6], [-22, 7.2, -14, "7f9a4e", 5], [8, 3.6, 4, "c98f35", 6], [10, 0.4, 40, "b5722c", 6]]:
+		_bit("leaf", Vector3(l[0], l[1], l[2]), Color(str(l[3])), 14.0, 0.2, l[4], float(l[2]) * 0.07)
+	for b: Array in [[5, 14.0, -16, "2b2a35", 19.0, 0.8, 5], [-16, 11.0, 8, "e8e6df", 23.0, 0.65, 4], [22, 8.0, 38, "f2efe6", 21.0, 0.7, 4], [-22, 9.0, 34, "2b2a35", 17.0, 0.7, 4]]:
+		_bit("bird", Vector3(b[0], b[1], b[2]), Color(str(b[3])), b[4], b[5], b[6], float(b[0]) * 0.11)
+	for p: Vector3 in [Vector3(-26, 1, 12), Vector3(-20, 1, 13), Vector3(-26, 4.2, 6), Vector3(16, 7.8, -11), Vector3(23, 0.8, 37), Vector3(18, 0.8, 41),
+			Vector3(-24, 0.9, 38), Vector3(-10, 0.8, 42), Vector3(-37, 0, 20), Vector3(37, -1, 20)]:
+		_bit("firefly", p, Color("d9f27a"), 6.0, 0.12, 5, p.x * 0.13)
 	_bits.instance_count = _rows.size()
 	for i: int in _rows.size():
 		_bits.set_instance_transform(i, Transform3D(Basis.IDENTITY, _rows[i][0]))
@@ -87,7 +89,7 @@ func fill(fires: Array[Dictionary], lamps: Array[Dictionary], levels: Dictionary
 		var l: Dictionary = lamps[i]
 		_halos.set_instance_transform(i, Transform3D(Basis.IDENTITY, l["at"]))
 		_halos.set_instance_color(i, l["color"])
-		_halos.set_instance_custom_data(i, Color(i * 0.173, 1.0 if l["always"] else 0.0, minf(float(l["reach"]) * 0.55, 3.4) * clampf(float(l["strength"]), 0.6, 1.3), 0))
+		_halos.set_instance_custom_data(i, Color(i * 0.173, 1.0 if l["always"] else 0.0, minf(float(l["reach"]) * 0.6, 5.2) * clampf(float(l["strength"]), 0.6, 1.3), 0))
 
 
 func set_light(night: float, sky: Color) -> void:

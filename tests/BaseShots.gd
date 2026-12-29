@@ -7,10 +7,10 @@ extends SceneTree
 const JOBS: Array[String] = ["Train", "Train", "Craft", "Cook", "Talk", "Talk", "Rest", "Eat", "Eat", "Dig", "Spar", "Spar", "Build", "Study", "Compose",
 	"Heal", "Mourn", "Petition", "Brood", "Duel", "Duel", "Train", "Eat", "Craft", "Rest", "Cook", "Rest", "Talk", "Talk", "Heal", "Mourn", "Study", "Build", "Rest",
 	"Dig", "Eat", "Eat", "Rest", "Brood", "Petition"]
-const VIEW: Dictionary = {"all": [Vector3(0, 0, 1.3), 50.0], "1": [Vector3(0, 0, 10.0), 27.0], "2": [Vector3(0, 2.2, 0.2), 27.0], "3": [Vector3(0, 4.6, -8.5), 27.0],
-	"1l": [Vector3(-9, 0, 10.0), 18.0], "1r": [Vector3(9.5, 0, 10.0), 18.0], "2l": [Vector3(-9, 2.2, 0.2), 18.0], "2r": [Vector3(9, 2.2, 0.2), 18.0],
-	"3l": [Vector3(-8, 4.6, -8.5), 18.0], "3r": [Vector3(8, 4.6, -8.5), 18.0]}
-
+const VIEW: Dictionary = {"all": [Vector3(0, 0, 6.5), 64.0], "far": [Vector3(0, 0, 8.0), 96.0], "1": [Vector3(0, 0, 19.0), 40.0], "2": [Vector3(0, 3.2, 0.5), 40.0], "3": [Vector3(0, 6.8, -16.0), 40.0],
+	"0": [Vector3(0, 0, 37.0), 40.0], "1l": [Vector3(-19, 0, 19.0), 24.0], "1r": [Vector3(18, 0, 19.0), 24.0], "2l": [Vector3(-17, 3.2, 0.2), 24.0], "2r": [Vector3(16, 3.2, 0.2), 24.0],
+	"3l": [Vector3(-13, 6.8, -16.0), 24.0], "3r": [Vector3(13, 6.8, -15.5), 24.0], "0l": [Vector3(-18, 0, 37.0), 24.0], "0r": [Vector3(19, 0, 37.0), 24.0], "c": [Vector3(0, 0, 21.0), 20.0],
+	"f": [Vector3(-23.5, 0, 22.5), 14.0], "m": [Vector3(-18.6, 3.2, -3.0), 15.0], "b": [Vector3(23.6, 0, 20.5), 16.0], "p": [Vector3(23.0, 0, 39.0), 15.0]}
 
 func _initialize() -> void:
 	_run.call_deferred()
@@ -61,5 +61,5 @@ func _run() -> void:
 			await process_frame
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png(a[0].path_join(p[0] + ".png"))
-		print(shot, "  calls ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
+		print(shot, "  prims ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), "  calls ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
 	quit()

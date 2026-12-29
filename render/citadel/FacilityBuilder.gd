@@ -15,7 +15,19 @@ static func at(id: String) -> Vector3:
 	return ThreeTerraceCitadel.PADS[id]["at"]
 
 
+## A point given in a building's own metres, on the map.
+static func grown(id: String, local: Vector3) -> Vector3:
+	return at(id) + local * CitadelKit.GROW
+
+
+## Everything here is written in plain metres around its pad and made larger to fit the people.
 static func build(k: CitadelKit, id: String, level: int) -> void:
+	k.grow(at(id))
+	_raise(k, id, level)
+	k.done()
+
+
+static func _raise(k: CitadelKit, id: String, level: int) -> void:
 	match id:
 		"plaza": _plaza(k, level)
 		"memorial": _memorial(k, level)
@@ -76,10 +88,12 @@ static func _memorial(k: CitadelKit, _level: int) -> void:
 
 
 static func relic(k: CitadelKit, i: int) -> void:
+	k.grow(at("memorial"))
 	var p: Vector3 = at("memorial") + Vector3(-2.0 + i % 5, 0.56 + (0.0 if i < 5 else 0.62), -0.55)
 	k.box(p, Vector3(0.1, 0.72, 0.05), "wall_top", "", 0.35)
 	k.box(p + Vector3(0, 0.72, 0), Vector3(0.36, 0.08, 0.08), "gold", "", 0.5)
 	k.box(p + Vector3(0, 0.80, 0), Vector3(0.08, 0.2, 0.06), "logs")
+	k.done()
 
 
 static func _dummy(k: CitadelKit, d: Vector3, armoured: bool) -> void:
@@ -134,8 +148,7 @@ static func _barracks(k: CitadelKit, level: int) -> void:
 	k.opens = false
 	k.hang(Vector3(p.x - 1.4, 2.2, zb + 0.35), 1.1, 0.7, "tatter", 0.3)
 	for i: int in 8:
-		var b: Vector3 = bed_at(i)
-		b.y = 0.05
+		var b: Vector3 = p + _bunk(i)
 		k.bed(b, ["tatter", "canvas", "canvas_red", "hay"][(i * 3) % 4])
 		if (i < 4 and level >= 2) or (i >= 4 and level >= 3):
 			k.bed(b, ["canvas", "banner_blue", "tatter", "canvas_red"][i % 4], "dark_wood", 1.0)
@@ -146,19 +159,19 @@ static func _barracks(k: CitadelKit, level: int) -> void:
 	k.box(Vector3(p.x + 0.9, 0.05, p.z - 0.45), Vector3(0.5, 0.3, 0.4), "planks")
 	if level >= 4:
 		for i: int in 4:
-			var b: Vector3 = bed_at(16 + i)
-			k.box(b, Vector3(1.0, 0.16, 1.9), "hay", "canvas")
-			k.box(b + Vector3(0, 0.16, 0.3), Vector3(1.02, 0.08, 1.2), "canvas_red")
-			k.box(b + Vector3(0, 0.16, -0.7), Vector3(0.66, 0.1, 0.32), "linen")
+			k.put(bed_at(16 + i))
+			k.bed(Vector3.ZERO, ["canvas", "tatter", "canvas_red", "sack"][i])
+			k.done()
 
 
-## Where bed n stands, and where its pillow is. 0 to 7 the floor, 8 to 15 the bunks above, 16 to 19 outside, where there is room.
+## Where bed n stands on the map. 0 to 7 the floor, 8 to 15 the bunks above, 16 to 19 the lean-to against the wall behind.
 static func bed_at(n: int) -> Vector3:
-	if n >= 16:
-		return [Vector3(3.3, LOW, 6.3), Vector3(-14.4, LOW, 14.0), Vector3(-12.9, LOW, 14.0), Vector3(-11.4, LOW, 14.0)][mini(n - 16, 3)]
-	var p: Vector3 = at("barracks")
+	return Vector3(18.2 + (n - 16) * 2.4, LOW, 12.9) if n >= 16 else grown("barracks", _bunk(n))
+
+
+static func _bunk(n: int) -> Vector3:
 	var i: int = n % 8
-	return Vector3(p.x - 2.62 + (i % 4) * 1.74, 0.05 + (1.0 if n >= 8 else 0.0), p.z - 2.1 if i < 4 else p.z + 1.45)
+	return Vector3(-2.62 + (i % 4) * 1.74, 0.05 + (1.0 if n >= 8 else 0.0), -2.1 if i < 4 else 1.45)
 
 
 # ------------------------------------------------------------------ middle terrace
@@ -167,22 +180,23 @@ static func _mess(k: CitadelKit, level: int) -> void:
 	var p: Vector3 = at("mess")
 	k.hall(p, 7.0, 5.4, 2.1, "planks", "wall", "roof" if level >= 2 else "thatch")
 	var zb: float = p.z - 2.7
-	for i: int in 2:
-		var t: Vector3 = p + Vector3(-1.8 + i * 3.3, 0.06, 0.95)
-		k.table(t, 2.5, 0.8)
-		k.bench(t + Vector3(0, 0, -0.72), 2.3).bench(t + Vector3(0, 0, 0.72), 2.3)
-		for j: int in 3:
-			k.drum(t + Vector3(-0.8 + j * 0.8, 0.65, 0.12 - 0.2 * (j % 2)), 0.11, 0.15, 0.09, "linen", ["mud", "hay", "leaf"][j], 6)
-		k.drum(t + Vector3(0.35, 0.65, 0.2), 0.05, 0.05, 0.16, "linen", "", 5)
-		k.lamp(t + Vector3(0.35, 1.0, 0), 3.4, Color("ffba6a"), 0.9)
+	for i: int in 4:                          # everybody sits on the far side, facing the door
+		var t: Vector3 = p + Vector3(-1.75 + (i % 2) * 3.5, 0.06, 0.38 + floorf(i / 2.0) * 1.65)
+		k.table(t, 2.7, 0.7)
+		k.hang(t + Vector3(0, 0.60, 0.36), 2.7, 0.55, "linen", 0.0)
+		k.bench(t + Vector3(0, 0, -0.72), 2.4)
+		for j: int in 4:
+			k.drum(t + Vector3(-0.95 + j * 0.64, 0.65, 0.12 - 0.2 * (j % 2)), 0.11, 0.15, 0.09, "linen", ["mud", "hay", "leaf", "roof"][j], 6)
+		k.drum(t + Vector3(0.05, 0.65, 0.2), 0.05, 0.05, 0.16, "linen", "", 5)
+		k.lamp(t + Vector3(0.05, 1.0, 0), 3.0, Color("ffba6a"), 0.8)
 	# Hearth, pot, chimney
 	k.box(p + Vector3(-0.7, 0.06, -2.05), Vector3(2.0, 0.85, 0.9), "wall", "iron")
 	k.box(p + Vector3(-0.7, 0.14, -1.58), Vector3(0.9, 0.48, 0.06), "flame", "", 1.0)
 	k.drum(p + Vector3(-0.7, 0.91, -2.05), 0.36, 0.46, 0.44, "iron", "mud", 8)
 	k.box(p + Vector3(-0.7, 0.9, -2.6), Vector3(1.0, 2.6, 0.6), "wall", "coal")
 	k.lamp(p + Vector3(-0.7, 0.9, -1.0), 4.8, Color("ff9c48"), 1.6, true)
-	k.fires.append({"at": p + Vector3(-0.7, 1.5, -2.0), "kind": "steam"})
-	k.fires.append({"at": p + Vector3(-0.7, 3.6, -2.7), "kind": "chimney"})
+	k.fire(p + Vector3(-0.7, 1.5, -2.0), "steam")
+	k.fire(p + Vector3(-0.7, 3.6, -2.7), "chimney")
 	k.barrel(p + Vector3(-2.9, 0.06, -2.0)).barrel(p + Vector3(-2.2, 0.06, -2.2), 0.8, "water")
 	k.box(p + Vector3(1.6, 0.06, -2.2), Vector3(1.8, 0.8, 0.5), "planks")
 	for i: int in 4:
@@ -201,6 +215,8 @@ static func _mess(k: CitadelKit, level: int) -> void:
 
 static func _cots(k: CitadelKit, level: int) -> void:
 	var p: Vector3 = at("infirmary")
+	k.grow(p)
+	k.floor_rect(Rect2(p.x - 2.0, p.z - 2.0, 4.0, 3.7), MID + 0.015, "flag", 1.08)
 	for i: int in 3:
 		var c: Vector3 = p + Vector3(-1.15 + i * 1.15, 0, -0.9)
 		k.box(c, Vector3(0.88, 0.3, 1.75), "logs", "linen")
@@ -247,7 +263,7 @@ static func _smithy(k: CitadelKit, level: int) -> void:
 	k.box(p + Vector3(1.7, 1.01, -1.6), Vector3(1.7, 0.08, 0.95), "coal", "coal", 1.0)
 	k.box(p + Vector3(1.7, 1.0, -2.45), Vector3(1.3, 3.0, 0.7), "wall", "coal")
 	k.lamp(p + Vector3(1.5, 1.4, -0.4), 7.0, Color("ff7a2e"), 2.4, true)
-	k.fires.append({"at": p + Vector3(1.7, 4.0, -2.5), "kind": "forge"})
+	k.fire(p + Vector3(1.7, 4.0, -2.5), "forge")
 	# Two anvils, quench barrel, racks of what they make
 	for a: Vector3 in [Vector3(-0.3, 0.06, 0.1), Vector3(-0.3 + 2.4, 0.06, 0.9)] if level >= 2 else [Vector3(-0.3, 0.06, 0.1)]:
 		k.drum(p + a, 0.34, 0.3, 0.45, "logs", "planks", 8)
@@ -275,8 +291,7 @@ static func _smithy(k: CitadelKit, level: int) -> void:
 static func _workshop(k: CitadelKit, level: int) -> void:
 	var p: Vector3 = at("workshop")
 	if level <= 0:
-		k.foundation(p, 4.4, 4.0, 210)
-		k.sign_post(p + Vector3(-1.6, 0, 2.2))
+		k.lot(p, 4.4, 4.0, 210)
 		return
 	k.hall(p, 4.4, 4.2, 2.0, "planks", "dark_wood", "thatch" if level == 1 else "slate")
 	# Saw bench on the left, still on the right: wood and glass under one roof
@@ -290,7 +305,7 @@ static func _workshop(k: CitadelKit, level: int) -> void:
 		k.drum(p + Vector3(0.55 + i * 0.33, 0.85, -0.7), 0.1, 0.05, 0.22 + 0.08 * (i % 2), ["crystal", "roof", "leaf", "rune_violet"][i], "", 6, 0.35)
 	k.drum(p + Vector3(1.5, 0.06, 0.6), 0.34, 0.42, 0.5, "iron", "leaf", 8)
 	k.box(p + Vector3(1.5, 0.06, 0.6), Vector3(0.5, 0.1, 0.5), "flame", "", 1.0)
-	k.fires.append({"at": p + Vector3(1.5, 0.7, 0.6), "kind": "steam"})
+	k.fire(p + Vector3(1.5, 0.7, 0.6), "steam")
 	k.lamp(p + Vector3(1.2, 1.0, 0.2), 3.8, Color("9fe07a"), 1.0, true)
 	k.box(p + Vector3(-0.9, 0.06, -1.85), Vector3(2.0, 1.5, 0.3), "books" if level >= 2 else "planks")
 	for i: int in 3:                          # bows and shields drying on the wall
@@ -306,12 +321,7 @@ static func _workshop(k: CitadelKit, level: int) -> void:
 static func _altar(k: CitadelKit, level: int) -> void:
 	var p: Vector3 = at("altar")
 	if level <= 0:
-		k.patch(Vector2(p.x, p.z), 1.7, MID + 0.035, "fresh_earth", 211)
-		for i: int in 8:
-			var a: float = TAU * i / 8.0
-			if i != 2:
-				k.box(p + Vector3(cos(a), 0, sin(a)) * 1.45, Vector3(0.6, 0.18 + 0.1 * (i % 3), 0.45), "wall", "wall_top")
-		k.sign_post(p + Vector3(1.5, 0, 1.4))
+		k.lot(p, 3.2, 3.0, 211)
 		return
 	k.drum(p, 1.7, 1.6, 0.16, "ashlar", "marble", 12)
 	k.drum(p + Vector3(0, 0.16, 0), 1.1, 1.05, 0.14, "ashlar", "flag", 12)
@@ -361,14 +371,13 @@ static func _promotion(k: CitadelKit) -> void:
 static func _quarters(k: CitadelKit, level: int) -> void:
 	var p: Vector3 = at("quarters")
 	if level <= 0:
-		k.foundation(p + Vector3(0, 0, 0.1), 8.2, 6.4, 212)
-		k.sign_post(p + Vector3(3.2, 0, 3.5), "marble")
+		k.lot(p, 8.2, 6.2, 212, "ashlar", "marble")
 		return
 	k.hall(p, 8.4, 6.8, 2.5, "dark_wood", "ashlar", "slate")
 	var zb: float = p.z - 3.4
 	k.floor_rect(Rect2(p.x - 3.4, p.z + 0.3, 6.8, 2.3), HIGH + 0.075, "rug", 1.0)
 	for i: int in 5:
-		var b: Vector3 = suite_at(i)
+		var b: Vector3 = p + _suite(i)
 		k.bed(b, "banner_blue" if i % 2 == 0 else "banner_red", "dark_wood")
 		if level >= 2:
 			k.bed(b, "banner_red" if i % 2 == 0 else "banner_blue", "dark_wood", 1.05)
@@ -392,15 +401,17 @@ static func _quarters(k: CitadelKit, level: int) -> void:
 
 
 static func suite_at(n: int) -> Vector3:
-	var p: Vector3 = at("quarters")
-	return Vector3(p.x - 3.32 + (n % 5) * 1.66, p.y + 0.06 + (1.05 if n >= 5 else 0.0), p.z - 2.15)
+	return grown("quarters", _suite(n))
+
+
+static func _suite(n: int) -> Vector3:
+	return Vector3(-3.32 + (n % 5) * 1.66, 0.06 + (1.05 if n >= 5 else 0.0), -2.15)
 
 
 static func _arena(k: CitadelKit, level: int) -> void:
 	var p: Vector3 = at("arena")
 	if level <= 0:
-		k.foundation(p, 6.4, 5.6, 213)
-		k.sign_post(p + Vector3(-2.6, 0, 3.1), "marble")
+		k.lot(p, 6.4, 5.6, 213, "ashlar", "marble")
 		return
 	k.drum(p, 3.35, 3.25, 0.12, "ashlar", "marble", 20)
 	k.drum(p + Vector3(0, 0.12, 0), 2.75, 2.7, 0.03, "path", "path", 20)
@@ -428,10 +439,7 @@ static func _arena(k: CitadelKit, level: int) -> void:
 static func _tactics(k: CitadelKit, level: int) -> void:
 	var p: Vector3 = at("tactics")
 	if level <= 0:
-		k.patch(Vector2(p.x, p.z), 1.4, HIGH + 0.035, "fresh_earth", 214)
-		for c: Vector3 in [Vector3(-1.2, 0, -0.9), Vector3(1.2, 0, -0.9), Vector3(-1.2, 0, 0.9), Vector3(1.2, 0, 0.9)]:
-			k.box(p + c, Vector3(0.4, 0.2, 0.4), "ashlar", "marble")
-		k.sign_post(p + Vector3(0, 0, 1.2), "marble")
+		k.lot(p, 3.4, 2.8, 214, "ashlar", "marble")
 		return
 	k.floor_rect(Rect2(p.x - 1.7, p.z - 1.4, 3.4, 2.8), HIGH + 0.03, "rug", 0.9)
 	k.table(p, 2.1, 1.25, "dark_wood", 0.62)
@@ -456,11 +464,7 @@ static func _tactics(k: CitadelKit, level: int) -> void:
 static func _gifts(k: CitadelKit, level: int) -> void:
 	var p: Vector3 = at("gifts")
 	if level <= 0:
-		k.patch(Vector2(p.x, p.z), 1.5, HIGH + 0.035, "fresh_earth", 215)
-		for i: int in 6:
-			var a: float = TAU * i / 6.0
-			k.box(p + Vector3(cos(a), 0, sin(a)) * 1.35, Vector3(0.4, 0.2, 0.4), "ashlar", "marble")
-		k.sign_post(p + Vector3(0, 0, 1.3), "marble")
+		k.lot(p, 3.4, 2.8, 215, "ashlar", "marble")
 		return
 	k.drum(p, 1.75, 1.7, 0.14, "ashlar", "marble", 12)
 	for i: int in 6:
@@ -497,6 +501,7 @@ static func _gifts(k: CitadelKit, level: int) -> void:
 ## state "buried" is a heap, "digging" loses rock in four steps, "open" shows what was under it.
 static func ruin(k: CitadelKit, id: String, site: Dictionary) -> void:
 	var p: Vector3 = ThreeTerraceCitadel.RUINS[id]
+	k.grow(p)
 	var open: bool = site["state"] == "open"
 	var done: float = 1.0 if open else 0.0 if site["state"] == "buried" else floorf(clampf(float(site["progress"]), 0.0, 1.0) * 3.99) / 4.0 + 0.12
 	k.patch(Vector2(p.x, p.z), 1.75, p.y + 0.04, "fresh_earth" if done > 0.0 else "mud", 230)
@@ -529,6 +534,7 @@ static func ruin(k: CitadelKit, id: String, site: Dictionary) -> void:
 		k.barrel(p + Vector3(1.7, 0, 0.7), 0.7, "fresh_earth")
 	elif not open:
 		k.box(p + Vector3(-0.4, 0.5, 0.5), Vector3(0.9, 0.3, 0.2), "rune_red" if id == "bloodline_altar" else "ashlar", "", 0.1)
+	k.done()
 
 
 static func _crypt(k: CitadelKit, p: Vector3, done: float, open: bool) -> void:

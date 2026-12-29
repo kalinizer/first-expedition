@@ -1,8 +1,10 @@
 class_name MasterCamera extends Camera3D
 ## The tilted bird's-eye camera: 50 degrees down, 30 degree lens. It looks at a point on the ground and
-## keeps that point inside limits. One finger never moves it; two fingers pan and pinch.
+## keeps that point inside limits. Two fingers pan and pinch. In the base one finger drags too (CitadelView);
+## in a fight one finger draws arrows and never moves it.
 
 const PITCH: float = 50.0
+const GRIP: float = 7.0                 # how closely the picture follows what was asked for
 
 @export var limits: Rect2 = Rect2(-12, -9, 24, 20)
 @export var min_distance: float = 14.0
@@ -13,6 +15,7 @@ var distance: float = 34.0
 var goal_focus: Vector3 = Vector3.ZERO
 var goal_distance: float = 34.0
 var shake: float = 0.0
+var grip: float = GRIP                  # raised while the map is in the hand
 ## Shifts the picture sideways so a panel on the right does not cover what is in focus. 0 to 1.
 var side_shift: float = 0.0
 
@@ -21,7 +24,7 @@ func _ready() -> void:
 	fov = 30.0
 	keep_aspect = Camera3D.KEEP_HEIGHT
 	near = 1.0
-	far = 160.0
+	far = 210.0
 	snap()
 
 
@@ -33,7 +36,7 @@ func snap() -> void:
 
 func _process(delta: float) -> void:
 	var k: float = 1.0 - exp(-delta * 7.0)
-	focus = focus.lerp(goal_focus, k)
+	focus = focus.lerp(goal_focus, 1.0 - exp(-delta * grip))
 	distance = lerpf(distance, goal_distance, k)
 	h_offset = lerpf(h_offset, side_shift * distance * 0.17, k)
 	shake = maxf(0.0, shake - delta * 1.8)
