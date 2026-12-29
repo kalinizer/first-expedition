@@ -3,7 +3,7 @@ Places on the skull are (round, up) in degrees: round 0 is the middle of the for
 To add a style: write a function that returns pieces, and put it in STYLES. Nothing else needs to know."""
 import numpy as np
 from base import MIDDLE
-from mesh import Part, clip, lock, join, grid, ball, tube, unit
+from mesh import GROWN, Part, clip, lock, join, grid, ball, tube, unit
 
 
 class Skull:
@@ -41,10 +41,10 @@ def line(az, high=0.0):
 
 def cap(s, lift=.055, high=0.0, edge=None, shade=.22):
     az = np.arange(-180, 180, 5.0); rows = 12; p = []
-    lo = line(az, high) + 2.2 * np.sin(az * .9) + 1.6 * np.sin(az * .37 + 2) if edge is None else edge(az)
+    lo = line(az, high) + 1.8 * np.sin(az * .09) + 1.2 * np.sin(az * .23 + 2) if edge is None else edge(az)
     for k in range(rows):
         f = k / (rows - 1); p.append(s.at(az, lo + (89.5 - lo) * f, lift * min(1, .45 + f * 5) * np.ones_like(az)))
-    p = np.concatenate(p); return p, grid(rows, len(az), loop=True), np.tile([0.0, shade], (len(p), 1))
+    p = np.concatenate(p); return p, grid(rows, len(az), loop=True), np.stack([np.repeat(np.linspace(0, 1, rows), len(az)), np.full(len(p), shade), np.tile(-1.0 - np.arange(len(az)), rows)], 1)
 
 
 def strand(s, a, b, lift=(.03, .07), fall=0.0, lean=(0, 0), wide=.16, thick=.05, shade=.5, bend=0.0, wave=0.0, n=11, turn=0.0):
@@ -61,7 +61,7 @@ def strand(s, a, b, lift=(.03, .07), fall=0.0, lean=(0, 0), wide=.16, thick=.05,
         if bend:
             f = np.clip(np.linspace(0, 1, len(p)) - .5, 0, 1)[:, None]; p = p - unit((p[-1] - MIDDLE) * [1, 0, 1]) * bend * f ** 2
     out = unit(p - MIDDLE - np.array([0, 1, 0]) * np.minimum(0, p[:, 1:2] - MIDDLE[1]))
-    return lock(p, out, wide * 1.3, thick * 1.15, shade)
+    return lock(p, out, wide * 1.45, thick * .72, shade)
 
 
 def rows(s, rng, table):
@@ -88,7 +88,7 @@ def fringe(s, rng, part, deep, n=10, wide=.16, reach=58, l=.10, root=62):
 def curtain(s, rng, part, drop, n=20, wide=.21, lean=0.0, bend=0.0, wave=0.0, front=34, ears_free=False):
     """Long hair from a parting over the top, round the back and down. Leaves the face open between -front and front."""
     out = []
-    for layer, l in enumerate((.03, .065)):
+    for layer, l in enumerate((.035, .095)):
         for i in range(n):
             az = front + (360 - 2 * front) * (i + .5 * (layer % 2) + .25) / n; side = 1 if az < 180 else -1; j = rng.uniform(-1, 1, 5)
             a = az if az < 180 else az - 360
@@ -134,7 +134,7 @@ def plait(path, r):
 def make(c):
     s = c["skull"] = Skull(c); parts = []
     def rng(k): return np.random.RandomState(k)
-    def add(name, pieces, slot="hair", line=1.0, kind="hair", **k): parts.append(Part(kind, name, slot, *join(pieces), line=line, **k))
+    def add(name, pieces, slot="hair", line=.55, kind="hair", **k): parts.append(Part(kind, name, slot, *join(pieces), line=line, **k))
     whole = [(12, -34, 12, 100, 260, .15, .04, .0, .03, 4, .8), (34, -10, 19, 62, 298, .17, .045, .01, .05, 6, .9), (58, 10, 19, 48, 312, .19, .05, .03, .08, 8, .9), (80, 34, 15, -180, 180, .21, .05, .05, .10, 10, .8)]
 
     def tops(seed): return rows(s, rng(seed), whole)
@@ -202,22 +202,22 @@ def jaw(c, add, rng):
                 j = r.uniform(-1, 1, 4); a = az + 4 * j[0]; p0 = on(a, e + 2 * j[1], .0); o = unit(p0 - MIDDLE - np.array([0, -.35, 0])); t = np.linspace(0, 1, 7)[:, None]; L = length * (1 + .25 * j[2])
                 out.append(lock(p0 + o * lift * np.sin(t * np.pi * .75) + (unit(np.array([-.25 * np.sin(np.radians(a)), -down, .22])) * L) * t, np.tile(o, (7, 1)), wide, .035, .5 + .35 * j[3]))
         return out
-    chin = lambda n: np.linspace(-34, 34, n); side = np.concatenate([np.linspace(-80, -40, 6), np.linspace(40, 80, 6)])
+    chin = lambda n: np.linspace(-34, 34, n); side = np.concatenate([np.linspace(-68, -36, 7), np.linspace(36, 68, 7)])
     tache = [lock(np.array([[k * (.02 + .26 * t), my + .115 - .13 * t ** 1.6, 0] for t in np.linspace(0, 1, 8)]) + [0, 0, float(np.nanmax(m[:, 2])) + .045] - np.array([[0, 0, .22 * t ** 2] for t in np.linspace(0, 1, 8)]), np.tile([0, .2, 1.], (8, 1)), .10, .04, .5) for k in (-1, 1)]
     add("tache", tache, kind="beard")
     h, skin, N = c["head"], c["skin"], c["normals"]
-    def grown(f, lift):
+    def grown(f, lift, soft=.13):
         """Hair too short for locks: the skin itself, raised a little, with a torn edge."""
         from clothes import finer
         t = skin[(h[skin][:, :, 1].min(1) > 5.95) & (h[skin][:, :, 1].max(1) < 7.7) & (h[skin][:, :, 2].min(1) > -.15)]; used = np.unique(t); at = np.full(len(h), -1); at[used] = np.arange(len(used))
         q, t, n = finer(h[used], at[t], N[used]); x, y, z = np.abs(q[:, 0]), q[:, 1], q[:, 2]
-        v = f(x, y, z) + .022 * np.sin(q[:, 0] * 61 + q[:, 1] * 37) + .018 * np.sin(q[:, 0] * 97 - q[:, 1] * 83)
-        P, T, _, n = clip(q, t, v, n); return P + n * lift, T, np.tile([.6, .42], (len(P), 1))
+        v = f(x, y, z) + .022 * np.sin(q[:, 0] * 11 + q[:, 1] * 7) + .035
+        P, T, _, n, v = clip(q, t, v, n, v); return P + n * lift, T, np.stack([np.clip(v / soft, 0, 1), np.full(len(P), .42), np.full(len(P), GROWN)], 1)
     lip = lambda x: np.interp(x, np.abs(m[12:, 0]), m[12:, 1])
     under_lip = lambda x, y, z: np.where(x < .30, lip(x) - .115 - y + .10 * np.clip((x - .16) / .1, 0, 1), 1.0)
     over_lip = lambda x, y, z: np.minimum(np.minimum(y - lip(x) - .070 + .10 * (x > .24), lip(x) + .185 - y - .25 * x), .36 - x)
     cheeks = lambda x, y, z: np.minimum(6.60 + 1.05 * np.clip((x - .30) / .45, 0, 1) ** 1.3 - y, .84 - x)
     throat = lambda x, y, z: y - 6.16 - .22 * np.clip(x / .7, 0, 1)
-    add("goatee", [grown(lambda x, y, z: np.minimum(np.minimum(under_lip(x, y, z), .22 - x), throat(x, y, z)), .022), grown(over_lip, .020)] + patch(chin(5) * .5, (-50, -53), .20, .12), kind="beard")
-    add("short", [grown(lambda x, y, z: np.minimum(np.minimum(under_lip(x, y, z), cheeks(x, y, z)), throat(x, y, z)), .024), grown(over_lip, .020)], kind="beard", line=.6)
-    add("full", [grown(lambda x, y, z: np.minimum(np.minimum(under_lip(x, y, z), cheeks(x, y, z)), throat(x, y, z)), .03)] + patch(side, (-8, -18, -28, -36), .26, .14, .05) + patch(chin(9), (-46, -49, -52, -55), .42, .14, .06) + tache, kind="beard")
+    add("goatee", [grown(lambda x, y, z: np.minimum(np.minimum(under_lip(x, y, z), .22 - x), throat(x, y, z)), .022), grown(over_lip, .020, .05)], kind="beard", line=0); add("goatee", patch(chin(5) * .26, (-46, -49), .20, .12), kind="beard", line=.5)
+    add("short", [grown(lambda x, y, z: np.minimum(np.minimum(under_lip(x, y, z), cheeks(x, y, z)), throat(x, y, z)), .024), grown(over_lip, .020, .05)], kind="beard", line=0)
+    add("full", [grown(lambda x, y, z: np.minimum(np.minimum(under_lip(x, y, z), cheeks(x, y, z)), throat(x, y, z)), .03)], kind="beard", line=0); add("full", patch(side, (-24, -31, -38), .24, .09, .03) + patch(chin(9), (-46, -49, -52, -55), .42, .15, .06) + tache, kind="beard", line=.5)

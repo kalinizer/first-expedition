@@ -24,12 +24,18 @@ varying vec3 at;
 varying vec3 color_lit;
 varying vec3 color_dark;
 varying float under_jaw;
+varying float strand_light;
 
 void vertex() {
 	at = VERTEX;
 	float h = on_head(VERTEX.y);
 	VERTEX = swing(VERTEX - pivot, h) + pivot;
 	NORMAL = swing(NORMAL, h);
+	if (kind == 2) {                                      // light falls on the whole head of hair, not on every lock by itself
+		vec3 mass = VERTEX - pivot - swing(vec3(0.0, 1.15, -0.10), h);
+		mass.y = max(mass.y, 0.0);
+		NORMAL = normalize(mix(NORMAL, normalize(mass + vec3(0.0, 0.05, 0.0)), 0.66));
+	}
 }
 
 float stroke(vec2 p, vec2 a, vec2 b, float w) {          // a line that thins at both ends
@@ -41,7 +47,11 @@ float stroke(vec2 p, vec2 a, vec2 b, float w) {          // a line that thins at
 void fragment() {
 	vec3 a = lit.rgb, b = dark.rgb;
 	under_jaw = 0.0;
-	if (!FRONT_FACING) {
+	strand_light = 0.0;
+	if (kind == 2 && parted(UV, UV2.x, at)) {
+		discard;
+	}
+	if (kind != 2 && !FRONT_FACING) {
 		NORMAL = -NORMAL;
 		a = mix(a, b, 0.75);
 	}
@@ -112,21 +122,38 @@ void fragment() {
 		}
 	} else if (kind == 2) {
 		float tone = UV.y - 0.5;
-		a = mix(a, tone > 0.0 ? glint.rgb : b, abs(tone) * (tone > 0.0 ? 0.35 : 0.8));
-		a = mix(b, a, smoothstep(-0.05, 0.30, UV.x) * 0.6 + 0.4);
+		a = mix(a, tone > 0.0 ? glint.rgb : b, abs(tone) * (tone > 0.0 ? 0.22 : 0.5));
+		if (UV2.x < -900.0) {
+			float hairs = mist(vec3(at.x * 60.0, at.y * 13.0, at.z * 60.0));
+			a = mix(a, b, 0.55 * smoothstep(0.35, 0.75, hairs));
+		} else if (UV2.x > -400.0) {
+			float x = strand_of(UV, UV2.x);
+			float own = hash1n(floor(x));
+			float seen = clamp(1.4 - fwidth(x) * 2.2, 0.0, 1.0);          // strands too fine for the picture fade out instead of flickering
+			float gap = 1.0 - smoothstep(0.0, 0.22, min(fract(x), 1.0 - fract(x)));
+			a = mix(a, b, (gap * 0.42 + own * 0.20) * seen);
+			b = mix(b, b * 0.72, gap * 0.6 * seen);
+			strand_light = (own - 0.5) * seen;
+			a = mix(b, a, UV2.x >= 0.0 ? smoothstep(-0.05, 0.30, UV.x) * 0.45 + 0.55 : 0.62);
+		}
 	} else if (kind == 0) {
 		a = mix(a, UV.y > 0.5 ? glint.rgb : b, abs(UV.y - 0.5) * 0.9);
 		a *= 0.94 + 0.12 * mist(vec3(at.x * 5.0, at.y * 2.0, at.z * 5.0) + seed);
 		a = mix(b, a, smoothstep(3.6, 5.2, at.y) * 0.55 + 0.45);          // clothes go dark toward the bottom: the face is what counts
 	} else if (kind == 3) {
-		a = mix(b, a, smoothstep(3.6, 5.4, at.y) * 0.6 + 0.4);
+		a = mix(b, a, smoothstep(3.6, 5.4, at.y) * 0.4 + 0.4);
 		a = mix(a, UV.y > 0.5 ? glint.rgb : b, abs(UV.y - 0.5) * 0.9);
 		if (UV.y < 0.4) {                                  // rings
 			vec2 r = vec2(atan(at.x, at.z - 0.12) * 22.0, at.y * 24.0);
 			r.x += 0.5 * mod(floor(r.y), 2.0);
 			a = mix(a, b * 0.7, smoothstep(0.28, 0.42, length(fract(r) - 0.5)) * 0.8);
 		} else {
-			a = mix(a, b, 0.22 * smoothstep(0.55, 0.75, mist(at * vec3(4.0, 14.0, 4.0) + seed)));
+			vec3 up = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);          // polished metal shows the room: sky, a dark horizon, the ground
+			float sees = dot(reflect(-VIEW, NORMAL), up) + (mist(at * vec3(3.0, 9.0, 3.0) + seed) - 0.5) * 0.10;
+			a = mix(a, b, 0.55 * smoothstep(0.30, 0.18, sees) * smoothstep(-0.45, -0.20, sees));
+			a = mix(a * 0.80, glint.rgb, 0.22 * smoothstep(0.62, 0.95, sees));
+			float worn = smoothstep(0.80, 0.86, mist(vec3(at.x * 30.0, at.y * 6.0, at.z * 30.0) + seed));
+			a = mix(a, b, 0.30 * worn);
 		}
 	}
 	color_lit = a;
@@ -138,15 +165,16 @@ void fragment() {
 		EMISSION = lit.rgb;
 	} else {
 		float rim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.5) * smoothstep(0.35, 0.8, NORMAL.x);
-		EMISSION = vec3(0.30, 0.36, 0.46) * rim * (kind == 1 ? 0.35 : 0.30);
+		EMISSION = vec3(0.30, 0.36, 0.46) * rim * (kind == 1 ? 0.35 : kind == 2 ? 0.10 : 0.30);
 	}
 }
 
 void light() {
 	if (kind != 4) {
 		float n = dot(NORMAL, LIGHT) + (mist(at * 7.0) - 0.5) * 0.14;
-		float edge = kind == 1 ? 0.10 : kind == 3 ? 0.05 : 0.07;
-		float on = smoothstep(0.06 - edge, 0.06 + edge, n) * smoothstep(0.25, 0.75, ATTENUATION) * (1.0 - under_jaw);
+		float edge = kind == 1 ? 0.10 : kind == 3 ? 0.05 : kind == 2 ? 0.16 : 0.15;
+		float ends = kind == 0 || kind == 3 ? 0.20 : 0.06;          // on wide smooth cloth the dark begins before the shadow map starts to streak
+		float on = smoothstep(ends - edge, ends + edge, n) * (kind == 2 ? mix(0.45, 1.0, ATTENUATION) : kind != 1 ? mix(0.40, 1.0, ATTENUATION) : smoothstep(0.25, 0.75, ATTENUATION)) * (1.0 - under_jaw);
 		vec3 c = mix(color_dark, color_lit, on);
 		if (kind == 1) {
 			c = mix(c, c * vec3(1.10, 0.80, 0.74), 4.0 * on * (1.0 - on) * 0.55);          // blood shows where light runs out
@@ -154,9 +182,9 @@ void light() {
 		} else if (kind == 2) {
 			vec3 up = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
 			float band = dot(normalize(LIGHT + VIEW + up * 0.35), NORMAL);
-			c = mix(c, glint.rgb, smoothstep(0.1, 0.3, UV.x) * smoothstep(0.93, 0.975, band + (mist(at * vec3(22.0, 5.0, 22.0)) - 0.5) * 0.07) * on * 0.42);
+			c = mix(c, glint.rgb, exp(-pow((band + strand_light * 0.10 - 0.93) / 0.045, 2.0)) * on * (UV2.x < 0.0 ? 0.10 : 0.42) * smoothstep(0.22, 0.45, UV.x));          // one soft ring of light, ragged where strands end
 		} else if (kind == 3) {
-			c = mix(c, glint.rgb, smoothstep(0.90, 0.95, dot(normalize(LIGHT + VIEW), NORMAL)) * on * (UV.y < 0.4 ? 0.25 : 0.55));
+			c = mix(c, glint.rgb, smoothstep(0.90, 0.95, dot(normalize(LIGHT + VIEW), NORMAL)) * on * (UV.y < 0.4 ? 0.25 : 0.38));
 		} else {
 			c = mix(c, glint.rgb, smoothstep(0.80, 1.0, n) * on * 0.30);
 		}

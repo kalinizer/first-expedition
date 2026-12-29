@@ -18,7 +18,8 @@ func _init() -> void:
 	size = PortraitStudio.SIZE
 	own_world_3d = true
 	transparent_bg = true
-	msaa_3d = Viewport.MSAA_4X
+	msaa_3d = Viewport.MSAA_2X
+	scaling_3d_scale = 2.0          # strands of hair are cut out by the shader, which MSAA does not smooth
 	render_target_update_mode = SubViewport.UPDATE_DISABLED
 	positional_shadow_atlas_size = 0
 	gui_disable_input = true
@@ -29,8 +30,8 @@ func _ready() -> void:
 	add_child(_turning)
 	_camera = Camera3D.new()
 	_camera.fov = rad_to_deg(2.0 * atan(size.y / ONE * 0.5 / FAR))
-	_camera.near = 4.0
-	_camera.far = 30.0
+	_camera.near = FAR - 3.5          # close round the bust, so the shadow map is spent on it
+	_camera.far = FAR + 4.0
 	var e: Environment = Environment.new()
 	e.background_mode = Environment.BG_COLOR
 	e.background_color = Color(0, 0, 0, 0)
@@ -41,10 +42,10 @@ func _ready() -> void:
 	sun.rotation = Vector3(-0.72, -0.72, 0.0)        # from above and the left of the picture
 	sun.shadow_enabled = true
 	sun.shadow_bias = 0.03
-	sun.shadow_normal_bias = 0.6
+	sun.shadow_normal_bias = 1.5
 	sun.shadow_blur = 0.6
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
-	sun.directional_shadow_max_distance = 24.0
+	sun.directional_shadow_max_distance = FAR + 4.0
 	add_child(sun)
 
 
@@ -111,6 +112,7 @@ func _material(look: PersonLook, slot: String, line: float, pose: Vector4) -> Sh
 		var o: ShaderMaterial = ShaderMaterial.new()
 		o.shader = _line
 		o.set_shader_parameter("pose", pose)
+		o.set_shader_parameter("hair", kind == 2)
 		o.set_shader_parameter("wide", PEN * line)
 		o.set_shader_parameter("color", (c[1] as Color).lerp(look.ink, 0.72) if slot != "skin" else look.ink)
 		m.next_pass = o

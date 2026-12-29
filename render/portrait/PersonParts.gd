@@ -51,11 +51,14 @@ func _read() -> bool:
 			for p: Dictionary in meta["parts"][kind][n]:
 				var uv: PackedFloat32Array = _floats(blob, p["uv"])
 				var uvs: PackedVector2Array = []
-				uvs.resize(uv.size() / 2)
+				var across: PackedVector2Array = []
+				uvs.resize(uv.size() / 3)
+				across.resize(uvs.size())
 				for i: int in uvs.size():
-					uvs[i] = Vector2(uv[i * 2], uv[i * 2 + 1])
+					uvs[i] = Vector2(uv[i * 3], uv[i * 3 + 1])
+					across[i] = Vector2(uv[i * 3 + 2], 0.0)
 				pieces.append({"slot": p["slot"], "line": float(p["line"]), "to": _shorts(blob, p["to"], false), "hold": _floats(blob, p["hold"]),
-					"off": _points(_floats(blob, p["off"])), "uv": uvs, "tris": _bytes(blob, p["tris"], 4).to_int32_array()})
+					"off": _points(_floats(blob, p["off"])), "uv": uvs, "across": across, "tris": _bytes(blob, p["tris"], 4).to_int32_array()})
 			_parts[kind][n] = pieces
 	_rest = shaped({"african/female/young": 1.0 / 6, "african/male/young": 1.0 / 6, "asian/female/young": 1.0 / 6, "asian/male/young": 1.0 / 6, "caucasian/female/young": 1.0 / 6,
 		"caucasian/male/young": 1.0 / 6, "female/young/average/average": 0.5, "male/young/average/average": 0.5})
@@ -178,7 +181,7 @@ func fitted(kind: String, name: String, points: PackedVector3Array) -> Array[Dic
 		for i: int in at.size():
 			var k: int = i * 3
 			at[i] += points[to[k]] * hold[k] + points[to[k + 1]] * hold[k + 1] + points[to[k + 2]] * hold[k + 2]
-		out.append({"slot": p["slot"], "line": p["line"], "arrays": _arrays(at, p["tris"], p["uv"], PackedVector2Array())})
+		out.append({"slot": p["slot"], "line": p["line"], "arrays": _arrays(at, p["tris"], p["uv"], p["across"])})
 	return out
 
 

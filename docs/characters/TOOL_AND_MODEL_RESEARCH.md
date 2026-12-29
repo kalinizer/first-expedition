@@ -13,8 +13,7 @@
 **Designers in other games.** Crusader Kings 3 added its ruler designer in patch 1.2, with [DNA that can be copied and pasted](https://admin-forum.paradoxplaza.com/forum/developer-diary/ck3-dev-diary-43-a-ruler-of-your-own.1441657). Taken from it: the idea of genes as numbers and a text to share. Not taken: any code, format, asset or layout. Our text format is our own and does not read theirs.
 
 # Roadmap
-1. Softer, finer hair and better armour: the weakest part now.
-2. Figures in the field rendered from the same genes. Today a designed face only picks the nearest hairstyle and colours there.
-3. Measure on a phone.
-4. Clothes, marks and paint in our design tool.
-5. Children or relatives who inherit genes, if the game ever has them.
+1. Figures in the field rendered from the same genes. Today a designed face only picks the nearest hairstyle and colours there.
+2. Measure on a phone: portraits are now drawn at twice the size and scaled down, to keep strands smooth.
+3. Clothes, marks and paint in our design tool.
+4. Children or relatives who inherit genes, if the game ever has them.

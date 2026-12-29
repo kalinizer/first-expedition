@@ -58,7 +58,8 @@ def make(c):
         az = np.linspace(open_, 360 - open_, 44); f = np.cos(np.radians(az)); lo, hi = around(az, h0 - dip * np.clip(f, 0, 1), lift), []
         top = h1 - dip * 1.1 * np.clip(f, 0, 1) - .06 * np.clip(-f, 0, 1); mid = around(az, (h0 + h1) / 2, lift + flare * .35); hi = around(az, h1 - .02, lift + flare); mid[:, 1] = (lo[:, 1] + top) / 2; hi[:, 1] = top
         inner = hi - unit((hi - AXIS) * [1, 0, 1]) * thick; deep = lo - unit((lo - AXIS) * [1, 0, 1]) * thick
-        p = np.concatenate([lo, mid, hi, inner, deep]); add(name, slot, (p, grid(5, 44, flip=True), np.stack([np.repeat([0, .3, 1, 1, 0], 44), np.repeat([shade, shade, shade, shade - .3, shade - .4], 44)], 1)))
+        low_ = .42 if shade > .4 and slot == "steel" else 0          # under .4 steel is drawn as rings
+        p = np.concatenate([lo, mid, hi, inner, mid - unit((mid - AXIS) * [1, 0, 1]) * thick, deep]); add(name, slot, (p, grid(6, 44), np.stack([np.repeat([0, .3, 1, 1, .3, 0], 44), np.repeat([shade, shade, shade, max(low_, shade - .3), max(low_, shade - .3), max(low_, shade - .4)], 44)], 1)))
 
     def wrap(name, slot, h, r, n=2, tail=True):
         """A scarf: thick turns round the neck."""
@@ -89,14 +90,29 @@ def make(c):
         add(name, slot, ribbon(p, np.gradient(p, axis=0)[:, [1, 0, 2]] * 0 + [0, .25, 1.], wide), line=.7)
         return p
 
-    def plate(name, side, slot="steel", size=1.0, layers=3, trim="accent"):
-        """A shoulder guard of overlapping plates."""
-        top = 9 - c["rays"].cast(np.array([[side * 1.45, 9., -.05]]), np.array([[0, -1., 0]]), far=False)[0]; at = np.array([side * 1.40, top - .34, -.05])
-        for k in range(layers):
-            a, b = np.linspace(-1.25, 1.25, 13), np.linspace(0, 1, 5); A, B = np.meshgrid(a, b); r = np.array([.62, .56, .72]) * size * (1.06 - .05 * k)
-            tilt = -.18 + .40 * k + B * .52; d = np.stack([side * np.sin(tilt + .1) * np.cos(A * .75), np.cos(tilt + .1) * np.cos(A * .75), np.sin(A)], -1); p = at + d * r + np.array([side * .03 * k, -.05 * k, 0])
-            add(name, slot, (p.reshape(-1, 3), grid(5, 13, flip=side > 0), np.stack([B.ravel(), np.full(65, .62 - .1 * k)], 1)), line=1.1)
-            e = p[-1]; add(name, trim, ribbon(e + unit(e - at) * .012, e - at, .05), line=0)
+    def plate(name, side, slot="steel", size=1.0, layers=3, trim="accent", crest=False):
+        """A shoulder guard: a dome over the shoulder and bands under it down the arm, each with a rolled edge and rivets. crest: a wall that keeps a blade off the neck."""
+        top = 9 - c["rays"].cast(np.array([[side * 1.40, 9., -.05]]), np.array([[0, -1., 0]]), far=False)[0]
+        at = np.array([side * 1.40, top - .40, -.02]); R = np.array([.70, .60, .74]) * size
+        def on(tilt, round_, grow):                                                     # tilt: 0 straight up, minus toward the neck; round_: minus behind, plus in front
+            d = np.stack([side * np.sin(tilt) * np.cos(round_), np.cos(tilt) * np.cos(round_), np.sin(round_)], -1)
+            return at + d * R * np.asarray(grow)[..., None]
+        bands = [(-.72, .52, 1.10)] + [(.40 + .34 * k, .86 + .34 * k, 1.06 - .045 * k) for k in range(layers - 1)]
+        for k, (t0, t1, g) in enumerate(bands):
+            a, b = np.linspace(-1.15, 1.15, 17), np.linspace(0, 1, 9); A, B = np.meshgrid(a, b)
+            pinch = 1 - .10 * (A / 1.15) ** 2                                            # the bands draw together front and back
+            T = (t0 + (t1 - t0) * B) * pinch + (.10 * (A / 1.15) ** 2 if k == 0 else 0)
+            p = on(T, A, g + .035 * B * (k > 0) + (.05 * np.exp(-(A / .13) ** 2) if k == 0 else 0))          # a ridge along the dome
+            add(name, slot, (p.reshape(-1, 3), grid(9, 17, flip=side < 0), np.stack([B.ravel(), np.full(B.size, .60 - .06 * k)], 1)), line=.9)
+            edge = np.concatenate([p[0], p[1:, -1], p[-1, ::-1][1:], p[::-1, 0][1:]])
+            add(name, trim if k == 0 else slot, tube(edge, .030 * size, 6, up=(.3, .2, 1), shade=.62), line=.5)
+            heads = [on(np.array(t1 - .13), np.array(r), g + .035) for r in (-.8, -.3, .3, .8)] if k else [on(np.array(t0 + .16), np.array(r), g + .01) for r in (-.62, .62)]
+            add(name, trim if slot == "leather" else slot, join([ball(h, (.034,) * 3, 5, 8, .75) for h in heads]), line=.4)
+        if crest:
+            r = np.linspace(-.80, .80, 13); foot = on(np.full(13, -.50), r, np.full(13, 1.11)); rise = .30 * np.cos(r * 1.35)[:, None] * size
+            wall = [foot, foot + rise * [side * -.10, .55, 0], foot + rise * [side * .06, 1.0, 0]]
+            add(name, slot, (np.concatenate(wall), grid(3, 13, flip=side < 0), np.stack([np.repeat([0, .5, 1], 13), np.full(39, .62)], 1)), line=.9)
+            add(name, trim, tube(wall[2], .026, 6, up=(0, .2, 1), shade=.62), line=.5)
 
     def stud(name, slot, pts, r=.035):
         add(name, slot, join([ball(p, (r, r, r * .7), 5, 8, .7) for p in pts]), line=.4)
@@ -111,15 +127,15 @@ def make(c):
     shell(ragged, .05, .025, None, "rags"); shell(lambda p: ragged(p) - .35 - .5 * (p[:, 0] > 0), .085, .02, None, "rags", "under"); wrap("rags", "under", 5.92, .11, 2, True)
     shell(neck(5.50, 5.98, 6.15), .045, .01, ("accent", .08), "dress"); shell(neck(5.68, 6.02, 6.2), .03, 0, None, "dress", "under"); strap("dress", "accent", (.0, 5.46), (.0, 4.4), .11, .09)
     # travellers and fighters
-    shell(neck(5.62, vee=.9), .13, .02, ("accent", .06), "coat"); shell(neck(5.90), .05, .01, None, "coat", "under"); collar("coat", "cloth", 5.92, 6.62, .22, 24, dip=.26, lift=.09); collar("coat", "accent", 5.95, 6.55, .16, 28, .01, .26, .07, .45)
+    shell(neck(5.62, vee=.9), .13, .02, ("accent", .06), "coat"); shell(neck(5.90), .05, .01, None, "coat", "under"); collar("coat", "cloth", 5.92, 6.62, .22, 24, dip=.26, lift=.09); collar("coat", "accent", 5.95, 6.55, .15, 28, .01, .26, .02, .45)
     p = strap("coat", "leather", (.95, 5.75), (-.75, 4.3), .15, .17); stud("coat", "steel", [p[9] + [0, 0, .03]], .06)
     shell(neck(5.70), .08, .0, ("accent", .05), "leather", "leather"); shell(neck(5.88), .035, .02, None, "leather", "cloth"); collar("leather", "leather", 5.92, 6.30, .08, 20, dip=.16)
-    p = strap("leather", "leather", (-.95, 5.75), (.75, 4.3), .15, .14); stud("leather", "steel", p[2:20:4] + [0, 0, .015], .035); plate("leather", 1, "leather", .92, 2, "steel")
+    p = strap("leather", "leather", (-.95, 5.75), (.75, 4.3), .15, .14); stud("leather", "steel", p[2:20:4] + [0, 0, .015], .035); plate("leather", 1, "leather", .94, 3, "steel")
     shell(neck(5.60, vee=.35), .11, .03, ("accent", .11), "robe"); shell(neck(5.88), .05, .015, None, "robe", "under"); shell(lambda p: np.minimum(neck(5.72, 6.0, 6.2)(p), p[:, 1] - 5.12 + .25 * np.abs(p[:, 0])), .20, .0, ("accent", .05), "robe", "accent", .4); collar("robe", "cloth", 5.98, 6.40, .16, 30, dip=.2, lift=.10)
     # armour
-    shell(neck(5.86), .06, 0, ("accent", .05), "mail", "steel", .3); shell(neck(5.42, vee=.25), .10, .02, ("accent", .07), "mail", "cloth"); collar("mail", "steel", 5.92, 6.34, .05, 6, dip=.10, shade=.3); plate("mail", 1, size=.95, layers=2)
+    shell(neck(5.86), .06, 0, ("accent", .05), "mail", "steel", .3); shell(neck(5.42, vee=.25), .10, .02, ("accent", .07), "mail", "cloth"); collar("mail", "steel", 5.92, 6.34, .05, 6, dip=.10, shade=.3); plate("mail", 1, size=.98, layers=3)
     p = strap("mail", "leather", (-.95, 5.75), (.75, 4.3), .15, .15)
-    shell(neck(5.60), .12, 0, ("accent", .08), "plate", "steel", .55); shell(neck(5.86), .05, 0, None, "plate", "under", .3); collar("plate", "steel", 5.86, 6.42, .10, 8, dip=.10, lift=.09, shade=.55); plate("plate", 1, size=1.08); plate("plate", -1, size=1.08)
+    shell(neck(5.60), .12, 0, ("accent", .08), "plate", "steel", .43); shell(neck(5.86), .05, 0, None, "plate", "under", .3); collar("plate", "steel", 5.86, 6.42, .10, 8, dip=.10, lift=.09, shade=.55); plate("plate", 1, size=1.10, crest=True); plate("plate", -1, size=1.10, crest=True)
     strap("plate", "accent", (0, 5.5), (0, 4.2), .05, .17)
     # over anything
     def extra(name, start): 

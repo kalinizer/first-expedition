@@ -10,7 +10,7 @@ HeroData.visual ──> Dna.of ──> PersonLook ──> PersonParts ──> Pe
 |---|---|
 | `core/hero/Dna.gd` | The genes, their text form, and what a person without written genes was born with |
 | `render/portrait/PersonLook.gd` | Genes, mood, clothes and wounds, turned into shapes, parts and colours |
-| `render/portrait/PersonParts.gd` | The library `assets/people`: one bust, 121 shapes, 126 parts. Plain arithmetic, runs off the main thread |
+| `render/portrait/PersonParts.gd` | The library `assets/people`: one bust, 121 shapes, 148 parts. Plain arithmetic, runs off the main thread |
 | `render/portrait/PersonStage.gd` | The 3D room |
 | `render/portrait/PortraitStudio.gd` | One portrait at a time, cached. Same `ask()` as before, so no screen had to change |
 | `ui/overlays/FaceDesigner.gd` | **Our tool, not for players.** Only there when the project runs from the Godot editor: a person's page, tab Person |
@@ -23,4 +23,4 @@ HeroData.visual ──> Dna.of ──> PersonLook ──> PersonParts ──> Pe
 - Heads differ in height, so `PersonParts.shaped` moves everybody's eyes to one height. Without that the neck bends in the wrong place and twists the jaw.
 - No library, no crash: `PortraitStudio` paints with the old `FaceSketch`.
 
-**Cost**, measured on an M2 Mac: 14 to 23 ms per portrait on a worker thread, 1 to 2 ms on the main thread, then cached. Library 9.7 MB. Not measured on a phone.
+**Cost**, measured on an M2 Mac: about 18 ms per portrait on a worker thread, 26 at most in a crowd of 28 (`Crowd.gd` prints it), then cached. Drawn at twice the size and scaled down; that part was not timed. Library 10.7 MB. Not measured on a phone.
