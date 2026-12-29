@@ -135,6 +135,17 @@ func _looks() -> void:
 	check(s.heroes.all(func(h: HeroData) -> bool: return str(h.visual.get("look", "")).get_slice_count("/") == 2), "everybody summoned has a kind of face")
 	var again: GameSession = GameSession.from_dict(s.to_dict())
 	same(again.heroes[3].visual["look"], s.heroes[3].visual["look"], "and keeps it in a save")
+	var cuts: Dictionary = Tables.table("looks")["cuts"]
+	for head: String in cuts:
+		check((cuts[head] as Array).all(func(c: String) -> bool: return Dna.PICKS["hair"].has(c) and PersonParts.get_one().has("hair", c) and Dna.SPRITE.has(c)), "every cut for a %s head can be drawn" % head)
+	var plain: Dictionary = {"head": "head_crop", "skin": 2, "hair": 1, "face": 4242}
+	var styled: Dictionary = plain.duplicate()
+	styled["cut"] = "curtains"
+	var before: PackedByteArray = Dna.of(plain)
+	var after: PackedByteArray = Dna.of(styled)
+	same(Dna.pick(after, "hair"), "curtains", "a cut is worn")
+	after[Dna.place("hair")] = before[Dna.place("hair")]
+	same(after, before, "and changes nothing else about them")
 	var known: Dictionary = s.heroes[0].visual.duplicate()
 	known.erase("look")
 	near(Dna.much(Dna.of(known), "grace"), 0.0, "somebody from before has none of it")

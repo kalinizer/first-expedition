@@ -31,6 +31,9 @@ var gaze: Vector2 = Vector2.ZERO
 var small_iris: float = 0.0
 var age: float = 0.0
 var stubble: float = 0.0
+var grown_beard: int = 0                 # short hair painted on the skin: 1 moustache, 2 and the chin, 3 the whole jaw
+var scalp: float = 0.0                   # how much of the hair's colour shows on the skin under it, and how far back it starts
+var scalp_up: float = 0.0
 var mark: String = ""
 var mark_side: float = 1.0
 var scars: int = 0
@@ -76,6 +79,7 @@ static func grown(d: PackedByteArray, visual: Dictionary, _star: int, mood: Stri
 	l.colors["accent"] = [_c(trim["accent"], 2), _c(trim["accent"], 1), _c(trim["accent"], 3)]
 	l.ink = _c(skin, 0).lerp(Color("140c12"), 0.55)
 	l.colors["ink"] = [l.ink, l.ink, l.ink]
+	l.colors["brow"] = [(l.colors["hair"][0] as Color).lerp(_c(skin, 2), 0.12), (l.colors["hair"][1] as Color).lerp(_c(skin, 1), 0.15), l.colors["hair"][0]]
 	l.colors["crease"] = [_c(skin, 1).lerp(_c(skin, 2), 0.35), _c(skin, 1), _c(skin, 1)]
 	l.iris = IRIS[d[Dna.place("iris")] % IRIS.size()]
 	l.mark = str(visual.get("mark", ""))
@@ -124,7 +128,7 @@ func _bones(d: PackedByteArray) -> void:
 				weights["%s/%s/%s/%s" % [s, a, m, "max" if heavy > 0.0 else "min"]] = wm * absf(heavy) * 0.7
 	# What fine features have in common, on top of whatever kind of face it is. A man's differ more from his middle than a woman's
 	var grace: float = Dna.much(d, "grace")
-	var fine: Dictionary = {"eyes": lerpf(0.75, 0.45, soft), "eyes_open": 0.10, "jaw": lerpf(-0.45, -0.15, soft), "wide": -0.22, "fore": -0.30, "neck": -0.25, "nose": -0.12, "nose_wide": -0.20,
+	var fine: Dictionary = {"eyes": lerpf(0.45, 0.45, soft), "eyes_open": 0.05, "jaw": lerpf(-0.45, -0.15, soft), "wide": -0.22, "fore": -0.30, "neck": -0.25, "nose": -0.12, "nose_wide": -0.20,
 		"chin_wide": lerpf(-0.30, -0.10, soft), "cheek_full": 0.18, "chin": -0.12, "lips": 0.22, "mouth": -0.08, "mouth_high": 0.34, "nose_tip": 0.12, "ears": -0.30, "ears_out": -0.35, "long": -0.10}
 	# gene, how far it can go, where a woman's middle is, how much of its range a woman uses
 	for k: Array in [["long", 0.55, -0.15, 0.8], ["wide", 0.5, -0.10, 0.8], ["fore", 0.5, 0.05, 1.0], ["cheek", 0.9, 0.15, 0.8], ["cheek_full", 0.6, 0.0, 0.8], ["ears", 0.5, -0.1, 1.0], ["ears_out", 0.5, -0.1, 1.0], ["neck", 0.4, -0.40, 0.6],
@@ -171,6 +175,8 @@ func _dress(visual: Dictionary, d: PackedByteArray, rng: DeterministicStream) ->
 		hair = "under" if hair == "bandana" else "shag"          # a hood is wide enough for a whole head of hair
 	if hair != "bald":
 		parts.append(["hair", hair])
+	scalp = {"bald": 0.0, "undercut": 0.80, "receding": 0.7}.get(hair, 0.94)
+	scalp_up = 20.0 if hair == "receding" else 0.0
 	parts.append(["brow", Dna.pick(d, "brow_kind")])
 	parts.append(["shut" if weights.has("m:eye-left-closure") else "lash", Dna.pick(d, "lash")])
 	parts.append(["lid", "low"])
@@ -180,8 +186,9 @@ func _dress(visual: Dictionary, d: PackedByteArray, rng: DeterministicStream) ->
 	if beard == "stubble":
 		stubble = 0.55
 	elif beard != "none":
+		grown_beard = {"goatee": 2, "short": 3, "full": 3}.get(beard, 0)
 		parts.append(["beard", beard])
-		stubble = 0.35
+		stubble = 0.25
 	var body: String = str(visual.get("body", "body_tunic")).trim_prefix("body_").trim_suffix("_slim")
 	parts.append(["body", body if lib != null and lib.has("body", body) else "tunic"])
 	var over: float = rng.randf01()

@@ -26,7 +26,7 @@ class Part:
         self.off = self.points - (head[self.to] * self.hold[..., None]).sum(1)
 
 
-GROWN, NONE = -1000.0, -500.0
+GROWN, BROW, NONE = -1000.0, -700.0, -500.0
 
 
 def three(uv):
@@ -66,7 +66,7 @@ def lock(path, out, width, thick, shade=0.5):
     """One lock of hair: broad and flat, hardly ridged. It ends blunt here; the shader cuts the end into pointed strands."""
     path, out = np.asarray(path, float), np.asarray(out, float); n = len(path); s = np.linspace(0, 1, n)
     way = unit(np.gradient(path, axis=0)); side = unit(np.cross(way, out)); up = unit(np.cross(side, way))
-    w = (width * np.minimum(1, .55 + 2.2 * s) * (1 - .45 * s ** 2.5))[:, None]; h = (thick * np.sqrt(np.clip(1 - s ** 3, 0, 1)))[:, None]
+    w = (width * np.minimum(1, .22 + 3.2 * s) * (1 - .45 * s ** 2.5))[:, None]; h = (thick * np.sqrt(np.clip(1 - s ** 3, 0, 1)))[:, None]
     ring = [path + side * w / 2, path + side * w * .16 + up * h, path - side * w * .20 + up * h * .92, path - side * w / 2, path - up * h * .35]
     p = np.stack(ring, 1).reshape(-1, 3)
     u = np.stack([np.repeat(s, 5), np.full(len(p), shade), np.tile([0, .34, .70, 1, .5], n)], 1)

@@ -7,7 +7,7 @@ const BODIES: Array[String] = ["tunic", "vest", "apron", "rags", "dress", "coat"
 func run(tree: SceneTree) -> void:
 	var a: PackedStringArray = OS.get_cmdline_user_args()
 	if a.size() < 2 or PersonParts.get_one() == null:
-		printerr("Crowd.gd -- <crowd|moods|sliders|cast|hair|outfits|looks> <out.png> [seed]")
+		printerr("Crowd.gd -- <crowd|moods|sliders|cast|hair|outfits|looks|close> <out.png> [seed]")
 		tree.quit(1)
 		return
 	var rng: DeterministicStream = DeterministicStream.derive(int(a[2]) if a.size() > 2 else 1, "FACE", 9)
@@ -56,6 +56,19 @@ func run(tree: SceneTree) -> void:
 					v["body"] = "body_" + str(all[i])
 				Dna.give(v, d)
 				jobs.append([v, "neutral"])
+		"close":                          # eight people at the size they are painted
+			across = 4
+			tile = PortraitStudio.SIZE
+			for sex: String in ["woman", "man"]:
+				for i: int in 4:
+					var v: Dictionary = _anybody(rng)
+					v["head"] = "head_" + str(["long", "bob", "pony", "long"][i] if sex == "woman" else "crop")
+					v["look"] = "striking/" + str((Tables.table("looks")[sex] as Dictionary).keys()[i])
+					v["mark"] = ""
+					var d: PackedByteArray = Dna.of(v)
+					Dna.put_pick(d, "hair", (["waves", "lob", "pony", "hime"] if sex == "woman" else ["curtains", "wolf", "swept", "crop"])[i])
+					Dna.give(v, d)
+					jobs.append([v, "neutral"])
 		"looks":                          # every kind of face at its best, on two peoples
 			across = 5
 			tile = Vector2i(384, 432)
@@ -66,6 +79,7 @@ func run(tree: SceneTree) -> void:
 						v["head"] = "head_" + str(rng.pick(["long", "pony", "bun", "braid", "bob"] if sex == "woman" else ["crop", "spiky", "crop", "undercut", "curly"]))
 						v["look"] = "striking/" + kind
 						v["mark"] = ""
+						v["cut"] = Looks.cut(v["head"], rng)
 						jobs.append([v, "neutral"])
 		_:
 			for i: int in 28:
@@ -100,4 +114,5 @@ func _anybody(rng: DeterministicStream) -> Dictionary:
 		"skin": rng.pick(c["skins"]), "hair": rng.pick(c["hairs"]), "cloth": rng.pick(c["cloths"]), "trim": rng.range_i(0, 3), "main": "main_sword", "off": "",
 		"face": number, "mark": FaceGenes.mark_for(number)}
 	v["look"] = Looks.choose(FaceGenes.of(v)["slight"], DeterministicStream.derive(number, "LOOK", 1))
+	v["cut"] = Looks.cut(v["head"], DeterministicStream.derive(number, "CUT", 1))
 	return v

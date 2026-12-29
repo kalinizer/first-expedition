@@ -19,6 +19,11 @@ uniform float pale = 0.0;
 uniform float tired = 0.0;
 uniform float flush = 0.0;
 uniform float seed = 0.0;
+uniform float ahead = 0.0;                         // lashes, brows and lips are drawn in front of the skin they lie on
+uniform int grown_beard = 0;                       // 1 moustache, 2 and the chin, 3 the whole jaw
+uniform vec4 roots : source_color = vec4(0.1, 0.1, 0.1, 1.0);
+uniform float scalp = 0.0;                         // how much of the hair's colour the skin under it has
+uniform float scalp_up = 0.0;                      // how far back it starts, in degrees
 uniform vec3 mouth = vec3(6.7, 0.0, 0.0);          // the line between the lips on the middle head: height, slope, bend
 varying vec3 at;
 varying vec3 color_lit;
@@ -30,6 +35,7 @@ void vertex() {
 	at = VERTEX;
 	float h = on_head(VERTEX.y);
 	VERTEX = swing(VERTEX - pivot, h) + pivot;
+	VERTEX += normalize((inverse(MODELVIEW_MATRIX) * vec4(0.0, 0.0, 0.0, 1.0)).xyz - VERTEX) * ahead;
 	NORMAL = swing(NORMAL, h);
 	if (kind == 2) {                                      // light falls on the whole head of hair, not on every lock by itself
 		vec3 mass = VERTEX - pivot - swing(vec3(0.0, 1.15, -0.10), h);
@@ -64,7 +70,7 @@ void fragment() {
 		float low = p.y - (mouth.x + mouth.y * q.x + mouth.z * q.x * q.x);
 		float arch = sqrt(max(0.0, 1.0 - pow(q.x / 0.25, 2.0)));
 		float edge = low > 0.0 ? 0.078 * arch * (0.86 + 0.20 * smoothstep(0.0, 0.05, q.x)) - low : 0.095 * arch + low;
-		float lips = smoothstep(-0.004, 0.016, edge) * step(0.8, UV2.y);
+		float lips = smoothstep(-0.004, 0.016, edge) * step(0.8, UV2.y) * smoothstep(0.265, 0.235, q.x);
 		float t = max(UV2.x * (0.55 + flush), lips * (low > 0.0 ? 0.66 : 0.46)) * (1.0 - 0.7 * pale);
 		a = mix(a, red, clamp(t, 0.0, 0.9));
 		b = mix(b, red * 0.55, clamp(t, 0.0, 0.9) * 0.6);
@@ -86,6 +92,22 @@ void fragment() {
 		float jaw = smoothstep(0.12, -0.16, p.y - (6.80 + 0.55 * smoothstep(0.30, 0.75, q.x))) * smoothstep(6.15, 6.35, p.y) * (0.75 + 0.5 * mist(at * 26.0));
 		jaw *= (1.0 - lips) * smoothstep(0.78, 0.60, q.x);
 		a = mix(a, mix(a, beard.rgb, 0.45), jaw * stubble);
+		b = mix(b, mix(b, beard.rgb, 0.55), jaw * stubble);
+		if (grown_beard > 0) {                                // short hair painted on the skin, so its edge is soft
+			float fuzz = (mist(vec3(at.x * 55.0, at.y * 16.0, at.z * 55.0)) - 0.5) * 0.03;
+			float lip = p.y - (mouth.x + mouth.y * q.x + mouth.z * q.x * q.x);
+			float hair = min(min(lip - 0.050 + 0.25 * max(0.0, q.x - 0.20), 0.205 - 0.36 * q.x - lip), 0.30 - q.x) - 0.012;
+			if (grown_beard > 1) {
+				hair = max(hair, min(min(-0.135 - lip, 0.17 - 0.25 * (6.60 - p.y) - q.x), min(p.y - 6.22, UV2.y - 0.95)));
+			}
+			if (grown_beard > 2) {
+				float under_lip = q.x < 0.32 ? -0.125 - lip + 0.9 * max(0.0, q.x - 0.17) : 1.0;
+				hair = max(hair, min(min(under_lip, 6.60 + 1.05 * pow(clamp((q.x - 0.30) / 0.45, 0.0, 1.0), 1.3) - p.y), p.y - 6.20 - 0.22 * clamp(q.x / 0.7, 0.0, 1.0)));
+			}
+			float much = smoothstep(-0.015, 0.045, hair + fuzz) * smoothstep(-0.2, 0.1, UV2.y);
+			a = mix(a, mix(beard.rgb * 1.25, beard.rgb * 0.85, mist(vec3(at.x * 55.0, at.y * 14.0, at.z * 55.0))), much * 0.92);
+			b = mix(b, beard.rgb * 0.6, much * 0.92);
+		}
 		if (mark == 1) {
 			float s = max(stroke(vec2(side, p.y), vec2(0.40, 7.62), vec2(0.33, 7.46), 0.026), stroke(vec2(side, p.y), vec2(0.30, 7.24), vec2(0.23, 7.02), 0.026)) * front;
 			a = mix(a, glint.rgb * vec3(1.0, 0.86, 0.84), s * 0.8);
@@ -120,6 +142,12 @@ void fragment() {
 			a = mix(a, glint.rgb * vec3(1.0, 0.82, 0.80), s * 0.75);
 			b = mix(b, a * 0.78, s * 0.75);
 		}
+		float grown = smoothstep(-4.0, 9.0, above_hairline(vec3(UV, UV2.y)) - scalp_up + (mist(vec3(at.x * 40.0, at.y * 16.0, at.z * 40.0)) - 0.5) * 7.0) * scalp;
+		grown *= 1.0 - smoothstep(0.80, 0.84, abs(UV.x)) * smoothstep(7.75, 7.6, UV.y) * step(6.8, UV.y);          // not on the ears
+		a = mix(a, roots.rgb, grown);
+		b = mix(b, roots.rgb * 0.75, grown);
+	} else if (kind == 2 && UV2.x < -600.0 && UV2.x > -900.0) {
+		a = mix(a, b, 0.35);
 	} else if (kind == 2) {
 		float tone = UV.y - 0.5;
 		a = mix(a, tone > 0.0 ? glint.rgb : b, abs(tone) * (tone > 0.0 ? 0.22 : 0.5));

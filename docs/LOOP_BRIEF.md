@@ -97,3 +97,10 @@ Floor 2 at level 1, 40 fights each: no orders 55% won and 3.1 dead, a flare when
 70% and 2.5 (the difference between those two is within what 40 fights can show). 60 fights with the plan bot: Floor 1 always won, Floor 2 at levels 1, 5 and 9 72%, 100%,
 100%, Floor 3 2%, 3%, 35%. Not measured on Hardcore, Unmeasurable or the missions. Weak: pulling a tired person back with an arrow is worth nothing that can
 be measured (57% against 55%). No high ground: the floors stay as they are.
+
+**3c. Faces again, at the owner's word ("more handsome and prettier", then "no princess eyes", "not like Sims").** Tried: soft shading, larger eyes, coloured lids. Rejected
+by the owner, kept only in the history of this log. What stayed, on top of the ink and hard shadow from before: six new cuts (curtains, wolf, swept, waves, hime, lob) for new people
+(`cuts` in `data/looks.json`, `visual["cut"]`), hair that starts lower and fades into the skin, temples and sideburns, lashes that no longer tear, brows of single hairs,
+short beards and moustaches painted on the skin. `tests/Crowd.gd -- close` shows eight faces at full size. People from before keep their genes and their cut; only the drawing is better.
+**The owner's taste, for anything drawn from here on: adult and drawn, with ink lines and hard shadow. Not soft, not smooth, not doll-like, no large eyes.**
+

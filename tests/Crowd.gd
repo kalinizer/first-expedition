@@ -1,6 +1,6 @@
 extends SceneTree
 ## Prints a sheet of generated people, to judge faces by eye. Needs a display.
-##   godot --path . --script res://tests/Crowd.gd -- <crowd|moods|sliders|cast|hair|outfits|looks> <out.png> [seed]
+##   godot --path . --script res://tests/Crowd.gd -- <crowd|moods|sliders|cast|hair|outfits|looks|close> <out.png> [seed]
 
 var _work: RefCounted                 # held on to, or it is gone before it starts
 

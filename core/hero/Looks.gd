@@ -15,6 +15,12 @@ static func choose(slight: bool, rng: DeterministicStream) -> String:
 	return "%s/%s" % [grade, rng.pick((t["woman" if slight else "man"] as Dictionary).keys())]
 
 
+## Which cut of that kind of hair, for new people. "" when there is only one.
+static func cut(head: String, rng: DeterministicStream) -> String:
+	var all: Array = Tables.table("looks")["cuts"].get(head.trim_prefix("head_"), [])
+	return "" if all.is_empty() else str(rng.pick(all))
+
+
 static func shape(d: PackedByteArray, look: String, slight: bool, elder: bool, rng: DeterministicStream) -> void:
 	var t: Dictionary = Tables.table("looks")
 	var grade: Dictionary = t["grades"].get(look.get_slice("/", 0), {})
