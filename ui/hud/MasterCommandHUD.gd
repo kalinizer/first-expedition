@@ -375,7 +375,7 @@ func _advice() -> String:
 	if not s.decision.is_empty():
 		return "They are waiting for you to say something about the last expedition."
 	if s.citadel.rations < s.heroes.size() * 1.5:
-		return "We have about a day of food. Hold someone and drop them on the Mess Hall."
+		return "We have about a day of food. Put a cook in the Mess Hall. Orders will do it, or hold someone and drop them there."
 	var short: String = Onboarding.shorthanded(s)      # before any talk of the next floor
 	if short != "":
 		return short + "."
@@ -388,7 +388,7 @@ func _advice() -> String:
 		if PromotionEngine.problem(h, s.citadel.stones) == "":
 			return "%s has gone as far as they can like this. The Chamber would take them. I am only reporting." % h.given_name()
 	if best_untrained(s) != "":
-		return "%s is idle. Hold them, then drop them on the Training Yard." % best_untrained(s)
+		return "%s has nothing to do. Press Orders and I will find them something." % best_untrained(s)
 	if s.floors_cleared == 0:
 		return "Floor 1 is goblins. Mostly. Drag from your people to where you want them, and tap the ground for a flare."
 	if s.floors_cleared < 3:

@@ -130,3 +130,8 @@ rider, mire toad, hobgoblin sergeant. Six elite traits. Heads, clothes and four 
 **The drawing cache is not in git and the old copies are out of date: rebuild it from `assets/sprites.png` before baking a single part**, or hair and armour silently go back to old drawings.
 `might` on a floor row is the one number for its difficulty. 32 fights each, plan bot, untrained skills, floor:level won/dead: 4:10 75%/2.8, 5:12 56%/3.4, 6:13 91%/2.5, 7:14 75%/2.9, 8:16 81%/2.8,
 9:17 94%/1.2, 10:20 47%/3.8. Floor 2 at level 1 is unchanged (75%). Not measured: a whole account climbing from 1 to 10, Hardcore, Unmeasurable.
+
+**After the owner played (docs/PLAYER_BRIEF.md): fighters who want to live, orders to everyone, Build as a drawer, candidates for six screens.** `core/combat/SquadMind.gd` holds the squad's plan and the stepping back.
+Same 48 fights, before and after: Floor 2 dead 2.60 to 1.94, won 71% to 83%. Floor 3 did not move (29%, was 33% in that sample): one chieftain hits everybody, so there is seldom anybody fresher to go behind. It is now harder than Floor 4.
+Stepping back alone saved few (4 of 29 came home). Binding the wound is what made it pay. Holding the badly hurt in reserve cost more than it saved and was taken out.
+Floors 4 to 10 again, 32 fights, won/dead: 4 94%/2.1, 5 53%/3.5, 6 88%/2.7, 7 78%/2.8, 8 81%/2.8, 9 59%/1.1, 10 50%/3.6.
