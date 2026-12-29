@@ -3,10 +3,12 @@ import numpy as np
 
 
 class Part:
-    def __init__(self, kind, name, slot, points, tris, uv=None, line=1.0, only=None, rigid=False):
+    def __init__(self, kind, name, slot, points, tris, uv=None, line=1.0, only=None, rigid=False, held=None):
         """slot: which colour it takes. uv: x along hair and trims, y a shade from 0 dark to 1 light, and for hair a third: across a lock from 0 to 1,
         below 0 the number of a comb line on a cap, GROWN for a short beard. The shader cuts strands with it. line: how thick the ink around it is.
-        only: which base points it may hold on to (a mask), all skin if None. rigid: one hold for the whole part, so it moves as one piece."""
+        only: which base points it may hold on to (a mask), all skin if None. rigid: one hold for the whole part, so it moves as one piece.
+        held: where each point takes its hold, if not where it is itself."""
+        self.held = held
         self.kind, self.name, self.slot, self.line, self.only, self.rigid = kind, name, slot, line, only, rigid
         self.points, self.tris = np.asarray(points, float), np.asarray(tris, int)
         self.uv = three(np.asarray(uv, float) if uv is not None else np.tile([0.0, 0.5], (len(self.points), 1)))
@@ -14,7 +16,7 @@ class Part:
     def fasten(self, head, skin):
         ids = np.unique(skin)
         if self.only is not None: ids = ids[self.only[ids]]
-        at = np.tile(self.points.mean(0), (len(self.points), 1)) if self.rigid else self.points
+        at = np.tile(self.points.mean(0), (len(self.points), 1)) if self.rigid else self.points if self.held is None else self.held
         self.to, self.hold = np.zeros((len(at), 3), int), np.zeros((len(at), 3))
         near = head[ids]; far = (near ** 2).sum(1)[None]
         for i in range(0, len(at), 400):

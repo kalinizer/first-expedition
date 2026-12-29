@@ -68,7 +68,7 @@ def main():
     keep = (head[:, 1] > 4.4) & (np.abs(head[:, 0]) < 2.8)
     skin = skin[keep[skin].all(axis=1)]
     around = base.Rays(head, skin[(head[skin][:, :, 1].min(1) > 4.0)])
-    ctx = {"head": head, "skin": skin, "rays": around, "normals": base.normals(head, skin)}
+    ctx = {"head": head, "skin": skin, "rays": around, "normals": base.normals(head, skin), "shut": -(all_["m:eye-left-closure"] + all_["m:eye-right-closure"])[:, 1]}
     parts = face.make(ctx) + hair.make(ctx) + clothes.make(ctx)
 
     eyes = [list(range(14598, 14670)), list(range(14670, 14742))]

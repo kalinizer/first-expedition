@@ -168,7 +168,7 @@ func _dress(visual: Dictionary, d: PackedByteArray, rng: DeterministicStream) ->
 	if hair != "bald":
 		parts.append(["hair", hair])
 	parts.append(["brow", Dna.pick(d, "brow_kind")])
-	parts.append(["lash", Dna.pick(d, "lash")])
+	parts.append(["shut" if weights.has("m:eye-left-closure") else "lash", Dna.pick(d, "lash")])
 	parts.append(["lid", "low"])
 	parts.append(["crease", Dna.pick(d, "crease")])
 	parts.append(["mouth", "line"])

@@ -42,9 +42,18 @@ def make(c):
     lash = np.concatenate([u, [u[-1] + far]]); s = np.linspace(0, 1, len(lash))
     h = c["head"]; half = (up[:, 1].mean() + low[:, 1].mean()) / 2; near = h[:, 2] > lash[:, 2].min() - .12
     over, below = near & (h[:, 1] > half + .015), near & (h[:, 1] < half - .015)          # each lid holds its own lashes, so an eye can shut
+    # The left eye squeezed shut (hurt) has lashes of its own: held by the rim of the lid alone, or the lid pulls them apart, and further out, as a shut lid bulges.
+    ids = np.unique(c["skin"]); ids = ids[near[ids] & (h[ids, 2] > 1.0) & (h[ids, 0] > 0)]; rim = np.zeros(len(h), bool)
+    for x, y, _ in u:                            # the rim: at each place along the lid, the point that comes down furthest
+        k = ids[np.linalg.norm(h[ids, :2] - [x, y], axis=1) < .045]
+        if len(k): rim[k[np.argmax(c["shut"][k])]] = True
     for name, w in (("fine", .042), ("heavy", .060)):
         width = w * np.interp(s, [0, .15, .55, .85, 1], [.25, .7, 1.05, 1.15, .1])
-        parts.append(Part("lash", name, "ink", *both(*ribbon(lash + [0, .006, .022], np.tile(out, (len(s), 1)), width)), line=0, only=over))
+        strip = ribbon(lash + [0, .006, .022], np.tile(out, (len(s), 1)), width)
+        parts.append(Part("lash", name, "ink", *both(*strip), line=0, only=over))
+        mirrored = both(*strip); half_ = len(strip[0]); other = mirrored[1][mirrored[1].min(1) >= half_] - half_
+        parts.append(Part("shut", name, "ink", mirrored[0][half_:], other, mirrored[2][half_:], line=0, only=over))
+        parts.append(Part("shut", name, "ink", *ribbon(lash + np.stack([0 * s, 0 * s, .030 + .045 * np.sin(np.pi * s)], 1), np.tile(out, (len(s), 1)), width * .7), line=0, only=rim, held=np.repeat(lash, 2, 0)))
     s = np.linspace(0, 1, len(l))
     parts.append(Part("lid", "low", "crease", *both(*ribbon(l + [0, -.004, .012], np.tile(out, (len(s), 1)), .013 * np.interp(s, [0, .4, .9, 1], [0, .4, 1.2, .3]))), line=0, only=below))
     for name, rise in (("near", .045), ("deep", .075)):

@@ -14,7 +14,6 @@
 - a dead person on their page
 
 **Known weak spots**
-- An eye squeezed shut (the "hurt" mood) is muddy up close: the lid bulges through the lashes.
 - Curly hair and the braid are still simple shapes. Tied-back hair ends in a rather even line at the forehead.
 - Shoulder plates sit low in the picture, so small cards show only their top edge.
 - Brows can touch the lids at the far ends of their sliders.

@@ -10,7 +10,7 @@ HeroData.visual ──> Dna.of ──> PersonLook ──> PersonParts ──> Pe
 |---|---|
 | `core/hero/Dna.gd` | The genes, their text form, and what a person without written genes was born with |
 | `render/portrait/PersonLook.gd` | Genes, mood, clothes and wounds, turned into shapes, parts and colours |
-| `render/portrait/PersonParts.gd` | The library `assets/people`: one bust, 121 shapes, 148 parts. Plain arithmetic, runs off the main thread |
+| `render/portrait/PersonParts.gd` | The library `assets/people`: one bust, 121 shapes, 152 parts. Plain arithmetic, runs off the main thread |
 | `render/portrait/PersonStage.gd` | The 3D room |
 | `render/portrait/PortraitStudio.gd` | One portrait at a time, cached. Same `ask()` as before, so no screen had to change |
 | `ui/overlays/FaceDesigner.gd` | **Our tool, not for players.** Only there when the project runs from the Godot editor: a person's page, tab Person |
