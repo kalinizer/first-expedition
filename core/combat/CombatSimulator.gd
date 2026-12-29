@@ -67,6 +67,21 @@ const FREEZE_SIGHT: float = 6.0          # it takes hold when the fighting gets 
 const KNEEL_TIME: float = 1.4
 const MOURN_WAIT: float = 9.0            # a won fight waits this long, at most, for somebody to reach a body
 const SLOT_THINK: float = 0.5
+const ROUTED: String = "Runs"
+const HUNTS: String = "Hunts the hurt"
+const PACK_REACH: float = 5.5            # goblins count who is still standing this near them
+const PACK_FRONT: float = 2.2            # and would rather not stand where a shield is
+const ROUT_TIME: float = 3.0
+const CULL_PULL: float = 6.0             # metres nearer somebody at death's door seems to a raider
+const ELBOW_ROOM: float = 3.6            # nearer than this and whoever fights from afar moves off between shots
+const LEAD_PULL: float = 1.4             # how much the leader's choice of enemy counts with the rest
+const LEAD_ROOM: int = 2                 # and how many may already be on it, the leader included
+const PEEL_PULL: float = 2.2             # getting an enemy off somebody badly hurt
+const CHASE_REACH: float = 5.0           # nobody runs further than this from the rest after one enemy
+const FALL_BACK: float = 0.32            # under this share of health they look for somebody to stand behind
+const FALL_BACK_TIME: float = 2.4
+const FALL_BACK_REST: float = 12.0
+const FALL_BACK_REACH: float = 9.0
 const EDGE_SPEED: float = 0.9            # metres a second that people edge apart
 const EDGE_WALKING: float = 1.7          # more while walking, so that nobody marches behind somebody else
 
@@ -928,6 +943,8 @@ func _think_hero(u: CombatUnit, dt: float) -> void:
 			return
 		_advance(u, dt)
 		return
+	if u.order_left <= 0.0 and _fall_back(u, foes, dt):
+		return
 	var t: CombatUnit = _choose_for_hero(u, foes)
 	u.target = t.uid
 	if _mend(u):
@@ -962,6 +979,46 @@ func _callout(u: CombatUnit, key: String, words: Dictionary, extra: Dictionary =
 	var e: Dictionary = {"t": "callout", "kind": key, "uid": u.uid, "text": str(Tables.table("farewell")["fight"][key]).format(words)}
 	e.merge(extra)
 	events.append(e)
+
+
+## Badly hurt and with blades on them, they get behind a shield or to a Priest, if there is one. Not the Reckless.
+func _fall_back(u: CombatUnit, foes: Array[CombatUnit], dt: float) -> bool:
+	if float(u.special_cd.get("fall_back", 0.0)) <= 0.0:
+		if u.ratio() >= FALL_BACK or float(u.special_cd.get("fell_back", 0.0)) > 0.0 or u.hero.has_trait("Reckless") \
+				or not foes.any(func(m: CombatUnit) -> bool: return m.target == u.uid and m.pos.distance_to(u.pos) < 3.5):
+			return false
+		if _refuge(u) == null:
+			return false
+		u.special_cd["fall_back"] = FALL_BACK_TIME
+		u.special_cd["fell_back"] = FALL_BACK_REST
+		_step_out(u)
+	var to: CombatUnit = _refuge(u)
+	if to == null:
+		u.special_cd["fall_back"] = 0.0
+		return false
+	var from: CombatUnit = _nearest(to.pos, foes)
+	var goal: Vector2 = _behind(to, from.pos, 1.8)
+	if u.pos.distance_to(goal) < 0.5:
+		u.special_cd["fall_back"] = 0.0
+		return false
+	u.tag = Psyche.FALLS_BACK
+	u.tag_left = 0.3
+	_walk(u, goal, dt, 1.15)
+	return true
+
+
+## Who a hurt person would go to: somebody steady in the same room with a shield, or a Priest.
+func _refuge(u: CombatUnit) -> CombatUnit:
+	return _nearest(u.pos, living(0).filter(func(a: CombatUnit) -> bool:
+		return a != u and not a.hidden and a.panic <= 0.0 and a.ratio() > FALL_BACK + 0.15 and not _estranged(a, u) \
+			and (a.block > 0.0 or a.hero.hero_class == "Priest") \
+			and a.pos.distance_to(u.pos) < FALL_BACK_REACH and bp.room_of(a.pos.x) == bp.room_of(u.pos.x)))
+
+
+## A place with somebody between it and the danger.
+func _behind(who: CombatUnit, danger: Vector2, far: float) -> Vector2:
+	var away: Vector2 = (who.pos - danger).normalized()
+	return (who.pos + away * far).clamp(Vector2(0.8, 0.8), bp.size - Vector2(0.8, 0.8))
 
 
 ## Whether this hero is somebody u would risk something for.
@@ -1188,9 +1245,17 @@ func _choose_for_hero(u: CombatUnit, foes: Array[CombatUnit]) -> CombatUnit:
 	var partners: Array[String] = bonds.bonded_partners(u.hero.hero_id)
 	var want: String = (plan.get("aggro", {}) as Dictionary).get(u.hero.hero_id, "nearest")
 	var leader_at: Vector2 = u.pos
+	var called: int = -1                 # whoever the leader is on, as long as they are in their right mind
+	var others: Array[CombatUnit] = []
 	for a: CombatUnit in living(0):
 		if a.leader:
 			leader_at = a.pos
+			if a != u and a.panic <= 0.0:
+				called = a.target
+		if a != u and not a.hidden:
+			others.append(a)
+	if others.filter(func(a: CombatUnit) -> bool: return a.target == called).size() > LEAD_ROOM:
+		called = -1                      # enough of them on it: more would only stand in each other's way
 	for m: CombatUnit in foes:
 		var s: float = u.pos.distance_to(m.pos)
 		if bp.room_of(u.pos.x) != bp.room_of(m.pos.x):
@@ -1211,6 +1276,12 @@ func _choose_for_hero(u: CombatUnit, foes: Array[CombatUnit]) -> CombatUnit:
 				s -= 2.5
 			elif u.hero.has_trait("Protective") and victim.ratio() < 0.5 and not _estranged(u, victim):
 				s -= 2.0
+			elif victim.ratio() < SHIELD_PERIL and not _estranged(u, victim):
+				s -= PEEL_PULL
+		if m.uid == called:
+			s -= LEAD_PULL
+		if u.style == "melee" and not others.is_empty() and not u.hero.has_trait("Reckless"):
+			s += maxf(0.0, m.pos.distance_to(_nearest(m.pos, others).pos) - CHASE_REACH)
 		match want:
 			"ranged":
 				s -= 5.0 if m.style != "melee" else 0.0
@@ -1283,6 +1354,9 @@ func _think_monster(u: CombatUnit, dt: float) -> void:
 				u.cooldown = 1.2
 				events.append({"t": "heal", "uid": a.uid, "from": u.uid})
 				return
+	if _routed(u, foes, dt):
+		return
+	var way: String = way_of(u)
 	var best: CombatUnit = null
 	var top: float = INF
 	for h: CombatUnit in foes:
@@ -1292,12 +1366,19 @@ func _think_monster(u: CombatUnit, dt: float) -> void:
 			s += 4.0
 		if u.style == "ranged":
 			s += h.armor * 0.5
+		if way == "cull":
+			s -= (1.0 - h.ratio()) * CULL_PULL
 		if s < top:
 			top = s
 			best = h
 	u.target = best.uid
 	var gap: float = u.pos.distance_to(best.pos) - best.radius
+	if way == "cull" and best.ratio() < 0.5:
+		u.tag = HUNTS
+		u.tag_left = 0.3
 	if _go_for_ward(u, best, dt):
+		return
+	if (way == "skirmish" or way == "hide") and u.cooldown > u.interval * 0.3 and _keep_away(u, foes, way, dt):
 		return
 	if gap <= u.reach and (u.style != "melee" or bp.room_of(u.pos.x) == bp.room_of(best.pos.x)):
 		_face(u, best.pos)
@@ -1319,6 +1400,62 @@ func _think_monster(u: CombatUnit, dt: float) -> void:
 			u.set_state("idle" if u.state_time > 0.45 else u.state)
 		return
 	_walk(u, best.pos if u.boss else _place_at(u, best, dt), dt, 1.0)
+
+
+## How this kind of monster fights: "pack", "skirmish", "cull", "hide", or "" for straight at the nearest.
+static func way_of(u: CombatUnit) -> String:
+	return str(MonsterFactory.row(u.kind).get("way", ""))
+
+
+## Goblins are brave together. Asked whenever one of them falls: who has nobody left beside them runs, once.
+## Not while a shaman or their chieftain is watching.
+func _lose_heart(fallen: CombatUnit) -> void:
+	for m: CombatUnit in living(1):
+		if way_of(m) != "pack" or m.special_cd.has("rout") or m.pos.distance_to(fallen.pos) > PACK_REACH:
+			continue
+		var beside: bool = false
+		for o: CombatUnit in living(1):
+			if o != m and (o.boss or o.pos.distance_to(m.pos) < PACK_REACH) and float(o.special_cd.get("rout", 0.0)) <= 0.0:
+				beside = true
+		if not beside:
+			m.special_cd["rout"] = ROUT_TIME
+			m.windup = -1.0
+			events.append({"t": "rout", "uid": m.uid})
+
+
+func _routed(u: CombatUnit, foes: Array[CombatUnit], dt: float) -> bool:
+	if float(u.special_cd.get("rout", 0.0)) <= 0.0:
+		return false
+	u.tag = ROUTED
+	u.tag_left = 0.3
+	_walk(u, _open_ground(u, _nearest(u.pos, foes).pos, 3.0), dt, PANIC_PACE)
+	return true
+
+
+## Between shots: away from whoever has come too close, or for a shaman behind the nearest body.
+func _keep_away(u: CombatUnit, foes: Array[CombatUnit], way: String, dt: float) -> bool:
+	var near: CombatUnit = _nearest(u.pos, foes)
+	if near.pos.distance_to(u.pos) > ELBOW_ROOM + (1.5 if way == "hide" else 0.0):
+		return false
+	var goal: Vector2 = _open_ground(u, near.pos, 2.0)
+	if way == "hide":
+		var body: CombatUnit = _nearest(u.pos, living(1).filter(func(m: CombatUnit) -> bool:
+			return m != u and m.style == "melee" and bp.room_of(m.pos.x) == bp.room_of(u.pos.x) and float(m.special_cd.get("rout", 0.0)) <= 0.0))
+		if body != null:
+			goal = _behind(body, near.pos, 1.8)
+	if goal.distance_to(u.pos) < 0.4:
+		return false
+	_walk(u, goal, dt, 0.95)
+	return true
+
+
+## Straight away from the danger, or along the wall when there is a wall.
+func _open_ground(u: CombatUnit, danger: Vector2, far: float) -> Vector2:
+	var away: Vector2 = (u.pos - danger).normalized() if u.pos != danger else Vector2.RIGHT
+	var goal: Vector2 = (u.pos + away * far).clamp(Vector2(0.8, 0.8), bp.size - Vector2(0.8, 0.8))
+	if goal.distance_to(u.pos) > far * 0.5 and bp.room_of(goal.x) == bp.room_of(u.pos.x):
+		return goal
+	return Vector2(u.pos.x, clampf(u.pos.y + (far if u.pos.y < bp.size.y * 0.5 else -far), 0.8, bp.size.y - 0.8))
 
 
 ## Blades go for the stone or the wagon unless a fighter is in their face. Bows shoot at people.
@@ -1463,11 +1600,14 @@ func _place_at(u: CombatUnit, t: CombatUnit, dt: float) -> Vector2:
 	u.slot_left = SLOT_THINK
 	var best: int = -1
 	var top: float = INF
+	var behind: bool = u.team == 1 and way_of(u) == "pack" and t.target != u.uid
 	for i: int in count:
 		var p: Vector2 = _slot_pos(u, t, i)
 		var cost: float = p.distance_to(u.pos) - (0.9 if i == u.slot else 0.0)
 		if not Rect2(0.6, 0.6, bp.size.x - 1.2, bp.size.y - 1.2).has_point(p) or bp.room_of(p.x) != bp.room_of(t.pos.x) and u.style == "melee":
 			cost += 12.0
+		if behind and t.facing.dot((p - t.pos).normalized()) > 0.25:
+			cost += PACK_FRONT
 		for o: CombatUnit in units:
 			if o == u or not o.active():
 				continue
@@ -1745,6 +1885,7 @@ func _kill_monster(t: CombatUnit, by: CombatUnit) -> void:
 	by.hero.add_feat("kills")
 	by.hero.add_stress(-1.5)
 	events.append({"t": "die", "uid": t.uid})
+	_lose_heart(t)
 	var prey: CombatUnit = unit(t.target)
 	if prey != null and prey.team == 0 and prey != by and prey.active() and prey.saved_by == "" and prey.ratio() < PERIL \
 			and t.pos.distance_to(prey.pos) - prey.radius <= t.reach + 0.7:

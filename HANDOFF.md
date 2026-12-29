@@ -98,3 +98,4 @@ design tool for us (only when run from the editor, players never see it). Start 
 ## The loop
 `docs/LOOP_BRIEF.md` holds what is being worked on, in rounds, and the log of each. Missions: a row in `missions` of `data/floors_1_20.json`,
 measured with `tests/MissionTrial.gd`, case `x_missions`. Kinds of faces: `data/looks.json` and `core/hero/Looks.gd`, case `x_dna`.
+How monsters fight: `way` on each monster in `data/floors_1_20.json`, used in `CombatSimulator._think_monster`. Case `x_ways`.

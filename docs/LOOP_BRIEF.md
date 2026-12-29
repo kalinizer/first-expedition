@@ -37,7 +37,7 @@ Good looks spread over every skin, age and hair in the game, not one ideal. Scar
 No two alike. Done when a crowd of 28 has nobody who looks broken, several who are clearly good-looking, and people can still be told apart.
 Old saves keep the faces people already know.
 
-### 2. Monsters and people who fight with a head on them
+### 2. Monsters and people who fight with a head on them (done, see the log)
 Monsters all walk at the nearest person. Give each kind a way of its own: goblins circle and lose heart when their group breaks, slingers keep
 their distance and move when somebody closes in, raiders go for the weak or the hurt, the shaman hides behind others. Heroes: cover a
 wounded friend, fall back to a healer or a shield, do not chase alone, choose targets together. Every choice has to be readable on the field.
@@ -75,3 +75,13 @@ stone are rare (about 1 in 14 fights), Infiltration is missing.
 gene, `grace`, last in the list. Only people summoned from now on get one. 200 faces from before have the same genes, shapes and parts as on the
 commit before. `tests/Crowd.gd -- looks` shows every kind large. 33 cases, 1688 checks, 0 failed. Weak: beards are one heavy mass, moustaches look
 stuck on, short hair sits like a cap, and men have few good hairstyles. Take that up with the sprites in round 4, so that head and figure change together.
+
+**2. Ways of fighting.** `way` on each monster in `data/floors_1_20.json`, case `x_ways`. Goblins (`pack`) get round behind whoever is busy and run for
+three seconds, once, when nobody is left beside them, but not while a shaman or the chieftain is there. Bowmen (`skirmish`) give ground between shots.
+Raiders (`cull`) go for the hurt. The shaman (`hide`) keeps a body in front. People take the leader's target while there is room on it (three), get
+enemies off the badly hurt, do not chase alone, and under a third of their health get behind a shield or a Priest, once in twelve seconds.
+Tags over their heads say so. 34 cases, 1711 checks, 0 failed. 60 fights a row without orders, before and after: Floor 2 at level 1 won 63% and 52%
+(error about 6 either way, so a little harder), at levels 5 and 9 the same. Floor 3 at level 9, 33% and 27%, measured before the room-for-three rule.
+The check that people stay in view averaged six fights and failed on two bad ones. It now averages 24 with the same limit of 6%. Over 80 fights a
+version, old and new are the same within the error. Not measured on Hardcore or Unmeasurable. Weak: the squad falls back only 0.5 to 0.8 times a
+fight, because most squads have no shield and no Priest.

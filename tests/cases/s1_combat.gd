@@ -42,9 +42,10 @@ static func play(sim: CombatSimulator, seconds: float) -> void:
 
 func _places() -> void:
 	var total: float = 0.0
-	for i: int in 6:
+	# One fight can come to 20% and the next to none, so six of them say little. The limit is the same as it always was
+	for i: int in 24:
 		total += OverlapRun.hero_share(raid(100 + i * 37, 1 + i % 3))
-	check(total / 6.0 < 0.06, "people keep to places where the camera sees them", "%.1f%% more than half covered" % (total / 6.0 * 100.0))
+	check(total / 24.0 < 0.06, "people keep to places where the camera sees them", "%.1f%% more than half covered" % (total / 24.0 * 100.0))
 	# Four fighters on one target end up on four different places
 	var s: GameSession = raid(140, 3)
 	var boss: CombatUnit = s.raid.the_boss()

@@ -442,6 +442,9 @@ func _react(e: Dictionary) -> void:
 				var a: CombatUnit = sim.unit(id)
 				if a != null:
 					fx.play(Fx.RING, to3(a.pos, 0.08), Vector2.ONE * 3.0, Color("38bdf8"), 0.5, 0.0, "flat")
+		"rout":
+			_dust(u.pos, 6, 0.9, 0.9)
+			sparks.burst(at + Vector3(0, 0.8, 0), Color("a78bfa"), 5, 2.0, 0.5, 2.0)
 		"overrun":
 			overlay.banner("Reinforcements. Get them out", "bad")
 		"portal":
