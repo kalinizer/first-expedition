@@ -8,12 +8,83 @@ func title() -> String:
 
 func run() -> void:
 	_five_witnesses()
+	_same_temperament()
+	_what_happened_to_them()
 	_portraits()
 	_natures()
 	_dilemmas()
 	_saves()
 	_first_minutes()
 	finished = true
+
+
+## Everybody one temperament and one loyalty: what is left to tell them apart is what is theirs.
+func _same_temperament() -> void:
+	var s: GameSession = account(9001, 9)
+	for h: HeroData in s.heroes:
+		h.personality_traits.assign(["Stoic"])
+		h.loyalty = 60.0
+	s.bonds.ties.clear()
+	var dead: HeroData = s.heroes[8]
+	var story: Dictionary = Witness.death(s, dead.hero_id, dead.given_name(), "Goblin Raider", 1, "Mind the left side.", ids(s))
+	s.bonds.forget(dead.hero_id)
+	s.heroes.erase(dead)
+	_all_differ(s, story, "five of one temperament")
+	for h: HeroData in s.heroes.slice(0, 3):
+		print("   same temper %s: %s" % [h.given_name(), Witness.text(story, story["versions"][h.hero_id])])
+	Witness.supper(s)
+	_all_differ(s, story, "after supper")
+	Witness.funeral(s, dead.hero_id)
+	same((story["versions"] as Dictionary).size(), s.heroes.size(), "a funeral reaches everyone")
+	_all_differ(s, story, "after the funeral")
+	for v: Dictionary in (story["versions"] as Dictionary).values():
+		v["blame"] = ""
+		v["many"] = 1
+		v["stance"] = "standing"
+		v["words"] = ""
+		v["saw"] = false
+		v["from"] = "Ada"
+	_all_differ(s, story, "even with every other part worn down to the same")
+	var back: GameSession = GameSession.from_dict(s.to_dict())
+	_all_differ(back, back.stories[0], "after a save and a load")
+
+
+func _all_differ(s: GameSession, story: Dictionary, when: String) -> void:
+	var said: Dictionary = {}
+	var holders: int = 0
+	for id: String in story["versions"]:
+		if s.hero(id) == null:
+			continue
+		holders += 1
+		var line: String = Witness.text(story, story["versions"][id])
+		check(not line.contains("{"), "every gap is filled, " + when, line)
+		said[line] = true
+	same(said.size(), holders, "no two tell it in the same words, " + when)
+
+
+## The difference comes out of the fight and the tie, not out of a hat.
+func _what_happened_to_them() -> void:
+	var s: GameSession = raid(9001)
+	var mate: HeroData = s.heroes[0]
+	var dead: HeroData = s.heroes[1]
+	var friend: HeroData = s.heroes[2]
+	s.bonds.ties.clear()
+	s.bonds.ties.append({"a": friend.hero_id, "b": dead.hero_id, "type": "rivals", "title": "t", "settled": false})
+	for u: CombatUnit in s.raid.units:
+		if u.hero == dead:
+			u.saved_by = mate.hero_id
+	var story: Dictionary = Witness.death(s, dead.hero_id, dead.given_name(), "Goblin Raider", 1, "Go.", [mate.hero_id, friend.hero_id])
+	var mine: String = Witness.text(story, story["versions"][mate.hero_id])
+	var theirs: String = Witness.text(story, story["versions"][friend.hero_id])
+	check(mine.contains("once already"), "whoever had saved them that day says so", mine)
+	check(theirs.contains("owed me"), "a rival remembers the bout", theirs)
+	var late: HeroData = s.heroes[3]
+	(story["knew"] as Array).erase(late.hero_id)      # as if they arrived after the death
+	story["versions"].erase(late.hero_id)
+	s.heroes.erase(dead)                              # as the game does before any funeral
+	Witness.funeral(s, dead.hero_id)
+	var after: String = Witness.text(story, story["versions"][late.hero_id])
+	check(after.contains("I never met"), "somebody who came later does not claim to have known them", after)
 
 
 ## One death, five people who saw it. Printed, so the difference can be read and not only counted.
