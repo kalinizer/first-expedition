@@ -649,7 +649,7 @@ static func apply_plots(spots: Dictionary) -> void:
 		return
 	for id: String in GROUND:
 		var spot: String = spots.get(id, id)
-		var at: Vector3 = GROUND[spot]
+		var at: Vector3 = GROUND.get(spot, GROUND[id])      # the old ground may still stand for a moment when an account with a plan opens
 		if id == "quarters" and spot == "arena":
 			at.x += 0.5                    # a wider house than the sand it takes, and the pavilion is next door
 		var by: Vector3 = at - (PADS[id]["at"] as Vector3)
