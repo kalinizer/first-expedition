@@ -451,11 +451,11 @@ func _care(s: GameSession, h: HeroData) -> Control:
 		var b: Button = UiKit.button("", "", func() -> void: action_requested.emit("item:" + str(p[0]), hero_id))
 		var words: VBoxContainer = UiKit.col([UiKit.label("Calming" if p[0] == "calming_potion" else "Healing", 15, UiKit.TEXT, "strong"), UiKit.label("%d left" % n, 13, UiKit.FAINT)], -4)
 		words.alignment = BoxContainer.ALIGNMENT_CENTER
-		var face: HBoxContainer = UiKit.row([UiKit.icon(p[1], 24), words], 6)
+		var face: HBoxContainer = UiKit.row([UiKit.icon(p[1], 20), words], 4)
 		face.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		face.offset_left = 7
+		face.offset_left = 5
 		b.add_child(face)
-		b.custom_minimum_size.x = 82
+		b.custom_minimum_size = b.get_combined_minimum_size().max(face.get_combined_minimum_size() + Vector2(8, 4))
 		b.disabled = not p[2]
 		face.modulate.a = 1.0 if p[2] else 0.4
 		line.add_child(b)

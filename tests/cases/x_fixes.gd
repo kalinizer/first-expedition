@@ -141,6 +141,7 @@ func _friends() -> void:
 	s.bonds.closeness.clear()
 	for h: HeroData in s.heroes:
 		h.trauma = ""                      # no two pasts that fit together
+		h.personality_traits.clear()       # and no lone wolf among them
 	var open: Array = s.heroes.filter(func(h: HeroData) -> bool: return not Nature.apart(h))
 	var a: HeroData = open[0]
 	var b: HeroData = open[1]

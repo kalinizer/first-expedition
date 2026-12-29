@@ -101,5 +101,10 @@ measured with `tests/MissionTrial.gd`, case `x_missions`. Kinds of faces: `data/
 How monsters fight: `way` on each monster in `data/floors_1_20.json`, used in `CombatSimulator._think_monster`. Case `x_ways`.
 
 ## Bases from the seed
-`core/world/HomeMaker.gd` makes them, `data/home_ground.json` holds the parts, `render/citadel/GroundBuilder.gd` and `SceneryBuilder.gd` draw them. **Whatever changes where something stands must raise `HomeMaker.VERSION`** and
+`core/world/HomeMaker.gd` makes them (version 2 with `HomePlan.gd` and `data/base_archetypes.json`; `own:1:` accounts keep theirs), `data/home_ground.json` holds the parts, `render/citadel/GroundBuilder.gd` and `SceneryBuilder.gd` draw them. **Whatever changes where something stands must raise `HomeMaker.VERSION`** and
 keep the old way for older accounts, once a build with it is out. Case `x_dimensions`. Everything in the game on one page: `docs/GAME_OVERVIEW.md`.
+
+## After the pasted briefs (30 December)
+- `core/citadel/Wards.gd` (ruins), `House.gd` with `data/decrees.json` (rules), `core/tower/Nemesis.gd`, `core/tower/TowerWorld.gd`. Cases `x_wards`, `x_house`, `x_tower_world`, `x_plans_a` to `e`.
+- Figures: every movement is a row in `data/sprite_frames.json`, read by both `tools/art/rig.py` and `ModularSpriteAssembler`. `tools/art/bake.py` draws them again. The sheet is 8192x7312, about 60 MB on the graphics card. The limit is 8192, and no phone has loaded it yet.
+- Streams `KIN` 43 and `ELITE` 44 are taken. The next free number is 45.

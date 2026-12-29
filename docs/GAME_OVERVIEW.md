@@ -82,9 +82,9 @@ Three round wards, each higher and better kept than the one below, joined by sta
 
 | What varies | Out of what ▸ |
 |---|---|
-| Where the wards lie | computed: the first stairs leave at 188 to 352 degrees, the second at any angle; joined, apart, cliff, basin or with outworks |
+| Where the wards lie | one of six plans: terraced cliff, archipelago, spiral crater, split ridge, sunken bastion, outworks. A step up is 2.5 to 5.5 m |
 | Shape of a ward | eight, lobed, round, six, torn, twelve (torn and lobed are irregular outlines) |
-| Where each building stands | computed: up to 12 layouts, each with 90 tries, checked for overlap, stairs, edges and reachability |
+| Where each building stands | computed and turned by up to 35 degrees, with eight open plots; every plan is checked for overlap, stairs, edges and a way 2 m wide to each door |
 | What is underneath | water, cracks, cloud, drift, stars, meadow, streets, plates |
 | What holds the wards up | piles, rock, legs, stack, column, trunk |
 | Land it is made of (floor, wall, plants, houses) | Coast, Uplands, Plain, Forest, Fens, Marches, Crownlands, Isles, Valley, Steps, Lakes, Moors, Gorge, Ruins, Orchards, Frontier, Harbours, Barrens |
@@ -110,7 +110,7 @@ Three round wards, each higher and better kept than the one below, joined by sta
 
 Some places have a rule as well: "Here, people who grieve for the same one find each other at supper", or "Nothing stays hidden here past one night" (what somebody hides comes out by morning).
 
-Checked so far: 1,200 seeds, no two with the same floor plan, look or name; 250 layouts valid and reachable. **Limits:** always three wards at three fixed heights, no forts underground or built straight up; buildings always face the camera; inside, the buildings are the same models in local materials. Nine automatic accounts on such bases all reached Floor 10 and buried 9.6 people each on average, against 7.6 before; that difference is within luck.
+Checked so far: 500 seeds in a row, every plan valid and all six kinds among them. **Limits:** always three wards, no forts underground or built straight up; inside, the buildings are the same models in local materials. Nine automatic accounts on such bases all reached Floor 10 and buried 9.6 people each on average, against 7.6 before; that difference is within luck.
 
 Accounts from before keep the base they have.
 
@@ -123,6 +123,15 @@ Accounts from before keep the base they have.
 | High Keep | 5 | x1.2 | +2 | 30 gold |
 
 Who sleeps where is seen by everybody. The better ward heals and pleases more, and those below notice.
+
+**Won back, not given.** In a base with a plan of its own the two upper wards start as ruins, and somebody has to be sent to work there.
+
+| Ward | Needs | Costs | Work |
+|---|---|---|---|
+| Middle Terrace | base level 3 | 2,500 gold, 6 scrap | 24 hours of one person |
+| High Keep | base level 6 and the Middle Terrace | 6,000 gold, 14 scrap | 48 hours of one person |
+
+Proud, ambitious, quarrelsome and grumbling people lose a point of loyalty a day while somebody with fewer stars sleeps above them. Loyal and stoic ones do not.
 
 ### 4.3 Buildings ▸
 
@@ -144,7 +153,8 @@ Who sleeps where is seen by everybody. The better ward heals and pleases more, a
 | Gifting Pavilion | 3 | 3 | 5000 | 5000, 7500 | The full gift catalogue. Small gifts can be bought without it. | 1 person lost or Floor 3 cleared |
 
 - Buildings are drawn in three states: staked-out ground, built, and improved (each level adds something you can see).
-- Pairs of plots on the upper wards can trade places: by the stairs is 15% cheaper, the far side eases stress.
+- What is bought goes on one of eight open plots, chosen by number. In older bases, pairs of plots can trade places instead.
+- **Neighbours ▸**, by the way one walks: Smithy and Workshop (repairs 15% quicker, 10% more made); Mess Hall and Barracks or Quarters (a fifth of the meal hour is rest); Memorial and Plaza (new arrivals +5 composure, grief 10% shorter); Yard and Arena (15% more learned from bouts and lessons).
 - Two buildings in each seed cost 30% less, because their plans were found.
 - A condition that was once met stays met; what is built is never locked again.
 
@@ -157,6 +167,8 @@ Who sleeps where is seen by everybody. The better ward heals and pleases more, a
 | Stasis Crypt | 1 | 4000 | 110 hours of one able person | Two doors, frosted from the inside. |
 
 Up to three people can dig at once. The **Bloodline Altar** wakes or cuts Engravings (section 10). The **Lost Guild Forge** holds plates that teach the smithy a better version of a weapon. The **Stasis Crypt** holds two pods with people asleep since before; each needs 2 stones to open.
+
+**House rules.** Once the High Keep stands, up to two hold at a time, each at least until the next dawn: *Strict rationing* (plates a quarter smaller, loyalty -1 a day), *No synthesis* (loyalty +2 a day, the Pad is closed), *Night watch* (no theft, desertion or duels after dark, sleep gives back a tenth less). They are on the back of "Who sleeps where".
 
 ### 4.5 The level of the base ▸
 Counted only from what cannot be lost again: 3 points for a floor, 1 for a building level. Nobody's death lowers it.
@@ -190,6 +202,7 @@ Two banners. The chances are always visible, to the hundredth of a percent. ▸
 
 - The person is worked out from seed, banner and the number of the summon. What you did in between changes nothing.
 - There are no duplicates and no pity counter: nobody comes twice.
+- Fifteen in a hundred come from the town of one of the last dozen before them.
 - The arrival is a moment of its own: the screen darkens, the light climbs one star at a time, and stops.
 - **Desperate Levy:** when fewer than three people can fight and you cannot pay for a summon, one comes for free, so an account cannot get stuck.
 - **One person in an account** has done this before and knows what a Master is. They can pass your orders on for 72% of the price, and give one themselves when you have no energy left (then 12 seconds of rest). **Weak:** too close to the novel that inspired the design; has to be reworked before a public release.
@@ -205,12 +218,14 @@ Two banners. The chances are always visible, to the hundredth of a percent. ▸
 
 **A past.** ▸ One of these: **Orphaned** (lost everyone before the light came); **Mentor** (taught children who did not get out); **Deserter** (ran once, and has not forgiven it); **Buried** (spent two days under rubble); **Sole Survivor** (is the last of their village); **Oathbroken** (swore to hold a gate that fell); **Plague-marked** (nursed a town that died anyway). Some also have a secret, which is told once they trust you.
 
+**Each past is a story of three mornings**, with two or three answers each (`past_...` in `data/events.json`).
+
 **Memory of before.** It is sealed. As it opens they remember the place, then a person, then which side they were on. People who remember more ask more questions, so they obey a little less.
 
 **What you know about somebody** is found out by watching: 20 hours in the yard show what they are like, 8 hours at a trade show how good their hands are. Undiscovered things are not shown; "something about them: steadier" is all you get.
 
 ### 6.1 Traits ▸
-39 traits. 4 are only ever given by life.
+39 traits. 4 are only ever given by life. Everybody arrives with two that do not contradict each other: one for how they are in a fight, one for how they are at home.
 
 | Trait | What it means |
 |---|---|
@@ -434,6 +449,8 @@ A technique needs its skills at a level and a deed, for example 40 blocks or 15 
 | S | Borrowed Storm | A third of their blows land twice. One in six leaves somebody reeling. | The body was not built for it: tires half as fast again, rests a third worse, and wounds take much longer to close. |
 | S | Last Door | +70% power below half health. Takes 10% less damage. | They stop coming when you call them back: obeys far less. 40% more stress, and a tenth less health. |
 
+At six stars an Engraving stops taking and goes on giving. A leader with five stars makes every arrow 3 energy cheaper.
+
 It can also be **sought at the Bloodline Altar**. For an ordinary person:
 
 | How deep | Grades | Dies | Gets something |
@@ -528,15 +545,17 @@ Energy goes up to 100 and comes back at 2.4 a second.
 
 | Item | Gems | What it does |
 |---|---|---|
-| Healing draught | 60 | Heals people near the drop for 40% of their health. |
+| Healing draught | from the shelf | Heals people near the drop for 40% of their health. |
 | Nerve draught | 40 | Ends every panic. Nobody panics for 8 seconds. |
 | Spare weapons | 50 | Broken weapons are replaced with plain ones at 60% durability. |
-| Field barricade | 40 | Drops a barricade. Monsters must break it or walk round it. |
+| Field barricade | from the shelf | Drops a barricade. Monsters must break it or walk round it. |
 | Skill book: Torch Mastery | 80 | Fire hits 25% harder, and torchlight keeps fear down for the rest of this raid. |
 | Skill book: Antidote Craft | 80 | Poison and acid do nothing for the rest of this raid. |
 | Skill book: Basic Horse Riding | 70 | Everyone moves 30% faster for the rest of this raid, and mud does not slow them. |
 
 **Formations ▸:** Loose (more people step out of a big swing), Line (18% less damage beside a friend), Wedge (25% more damage in the first 7 seconds of a wave), Column (30% less from arrows and fire, 20% faster).
+
+Changing it in a fight costs 15 energy. It is free every 18 seconds for a squad with a banner or a Gate Sergeant.
 
 **Before the door** the Tactical Post lets you draw paths, set who stands where, whom to go for and where to lie in ambush, and practise the plan against a floor that kills nobody.
 
@@ -544,6 +563,11 @@ Energy goes up to 100 and comes back at 2.4 a second.
 - It has one shared plan at a time (press, close up, cover, finish), and needs somebody calm to give it.
 - The badly hurt step back behind someone fresher, who takes the enemy over, and bind a wound once a fight.
 - Friends shield each other, freeze where somebody fell, go back for a body.
+- **Footing ▸:** every body has 100 of it. A heavy blow takes 45, a hammer, an axe or a fist more than a sword. At zero they are down for 1.8 seconds and take 35% more from close by.
+- **In the way:** sword, spear and shield people stop whoever rushes past within 1.8 m in front of them.
+- **Quivers:** 18 arrows or 12 bolts, then 2.2 seconds to fetch more. Shield bearers stop half of what flies at them.
+- **Chains between two:** one opens (a broken guard, somebody held), the other finishes within a moment, by weapon.
+- **An arrow at a part of the boss** sends everybody after that part for 12 seconds.
 - Everybody has breath. Swinging, blocking and parrying use it up; the winded are slow.
 - Blows from the side or behind do 15% more. An opening in a wall protects against that.
 - People learn: they step back earlier from a kind of enemy that has killed yours.
@@ -617,13 +641,17 @@ Three cots at the Mess Hall heal twice as fast. Working with a wound can make it
 6. Their weapon can be enshrined (5% less grief each) or carried on. A friend may take up what they left unfinished.
 7. The Archive keeps them in pencil on paper. The drawing fades as those who knew them die or forget. Somebody whom nobody alive remembers keeps only a name.
 
-Losing people is part of the plan: automatic players on an ordinary world bury about 8 people in 19 days on the way to Floor 10.
+**The one that got away.** An elite that kills somebody and survives keeps the weapon, unless a friend picked it up, and waits two floors higher with a fifth more health. Killing it brings the weapon home. One at a time.
+
+**A weapon in new hands** gives whoever carries it next a quarter of a technique its owner knew.
+
+Losing people is part of the plan: automatic players on an ordinary world bury about 12 people in 22 days on the way to Floor 10 (half of them 7 or fewer).
 
 ## 15. Economy ▸
 
 | What | How much |
 |---|---|
-| Start | 6000 gold, 500 gems, 24 rations, 4 scrap |
+| Start | 6000 gold, 500 gems, 24 rations, 4 scrap, one healing potion, one barricade |
 | Upkeep | 20 gold a day for each person, 10 for each building, more for the upper wards |
 | Cooking | 1.6 rations an hour for a cook, 10 gold a batch |
 | Forging, repair | 500 gold and 2 scrap, 120 gold |
@@ -631,8 +659,10 @@ Losing people is part of the plan: automatic players on an ordinary world bury a
 | Repeating a floor on one day | 100%, then 50%, then 25% |
 | Ranking | 40 gold a day for each place above the last |
 | Dispatching a trained person | 500 gems |
+| A slain elite, on a cleared floor | 10 to 25 gems |
+| Healing draught, field barricade | never for gems: from the shelf, made in the Workshop |
 
-Gold keeps the base running, gems bring people and help in a fight, rations feed, scrap makes weapons, stones raise stars. **Weak:** never measured beyond Floor 10.
+Gold keeps the base running, gems bring people and help in a fight, rations feed, scrap makes weapons, stones raise stars. **Weak:** never measured beyond Floor 10. Automatic players who stay on Floor 2 hold 3,000 to 8,000 gold from day 5 to day 100: it neither runs out nor piles up.
 
 ## 16. Other Masters
 24 other Masters stand on a ranking. Their names, coats of arms and way of doing things come from the seed ▸:
@@ -672,7 +702,7 @@ Once an in-world week one of them offers a contract for a trained person (level 
 **Two worlds that never mix.** The settlement and the Tower are warm, worn and full of people. The client is black, bone and one red.
 
 ### 18.1 People in the field
-Pixel art, 128 pixels for a grown man (seven and a quarter heads), 56 pixels to a metre, 68 frames, drawn from the front and from the back. They are stacked from layers (cape, body, armour, head, off hand, main hand), and 48 materials in ramps of five colours are swapped per person, so forty people are one draw call. Light from the upper left, two or three large shadow shapes, no dithering. Test for every design: filled black, can you still tell them apart?
+Pixel art, 128 pixels for a grown man (seven and a quarter heads), 56 pixels to a metre, 107 drawings from the front and as many from the back, mirrored for the other two directions (`data/sprite_frames.json`). A strike is 3 drawings of wind-up, 1 of smear, 2 held, 2 of recovery. Below 40% health people limp, in panic they stumble, and steel below half its durability is drawn dull and nicked. They are stacked from layers (cape, body, armour, head, off hand, main hand), and 48 materials in ramps of five colours are swapped per person, so forty people are one draw call. Light from the upper left, two or three large shadow shapes, no dithering. Test for every design: filled black, can you still tell them apart?
 
 ### 18.2 Portraits
 Made in the game, by no image generator: a small 3D bust with 121 shapes and 152 parts, 50 genes, two-tone shading and an ink line. Eight moods that always show a true state from the rules (neutral, happy, angry, sad, afraid, exhausted, hurt, determined). About 18 ms each on an M2 Mac. **The living are in colour. The dead are pencil on paper. Nothing else in the game uses paper.**
@@ -707,7 +737,7 @@ All made by scripts, no recordings. 48 short sounds in 124 files at 44.1 kHz, pl
 - **The rules live without a picture** (`core/`), the drawing only reads them (`render/`), the screens only send commands (`ui/`). What is tested is what is played.
 - **Every number and line of text is in `data/*.json`.** A new row is a new floor, gift, trait or event.
 - **Chance** comes from separate streams (SplitMix64), each worked out from the seed, so nothing you do can shift another roll.
-- **Saving** happens after every command and every second in a fight. A file is written whole and swapped in, so a crash leaves the old or the new one, never half. A second copy, the seal, is written at everything final, so putting an old file back does not undo a death.
+- **Saving** happens after every command and every second in a fight. A file is written whole and swapped in, so a crash leaves the old or the new one, never half. A second copy, the seal, is written at everything final, so putting an old file back does not undo a death. This checks that a save is whole. It is not protection against cheating: whoever owns the device can get round it.
 - **Old saves load,** back to 0.1. The version of the base generator is stored with the account.
 - **Tests.** With the new bases: 52 cases, 2,577 checks, none failed. Automatic players climb whole accounts for balance. The game is also driven by real touch events and photographed.
 - **Size.** About 49,500 lines of GDScript, tests included.
@@ -718,8 +748,8 @@ All made by scripts, no recordings. 48 short sounds in 124 files at 44.1 kHz, pl
 
 **Missing**
 - Floors 11 to 100, their lands and enemies.
-- Side dungeons (done, held back), a second fighting squad, officers, rules of the house, rebellion with a leader, people who learn what the Tower is, a story for each person, somebody who knows somebody, growing old in the job, enemies who remember you, rivals with a face, a fairy with her own interest, an ending.
-- Five and six stars as something special beyond their level caps.
+- Side dungeons (done, held back), a second fighting squad, a deputy who runs a ward, rebellion with a leader, people who learn what the Tower is, growing old in the job, rivals with a face, a fairy with her own interest, an ending.
+- Seven stars.
 - Accounts on a server, seasons, real other players.
 
 **Weak or unknown**
@@ -727,8 +757,7 @@ All made by scripts, no recordings. 48 short sounds in 124 files at 44.1 kHz, pl
 - Whole accounts swing a lot by luck, so balance numbers are rough. Hardcore and Unmeasurable are the least certain.
 - Frame rate on phones is unknown.
 - Archers and crossbows do more than fighters.
-- Many teacher pairs last only a few days; most people have only one trait, so clashes are rare in a small base.
-- The Tower looks the same in every world; only the base and the people follow the seed.
+- Many teacher pairs last only a few days.
 - The new bases were checked at night, close up, on a small screen and for speed on one Mac, but nobody has played on one yet.
 
 **Before a public release**

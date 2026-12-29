@@ -2258,8 +2258,8 @@ func _tick_telegraphs(dt: float) -> void:
 			for h: CombatUnit in under:
 				if _meets(h, u):
 					_strain(h, PARRY_WIND)
+					h.hero.add_feat("blocks")    # first, or a technique that waited for this one wakes a blow late
 					_practise(h, "basic_shield", 12)
-					h.hero.add_feat("blocks")
 					h.set_state("block", true)
 					_callout(h, "parry", {"foe": u.label})
 					_hitstop("parry")

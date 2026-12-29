@@ -245,3 +245,20 @@ Measured with `tests/Climb.gd`: whole accounts from Floor 1, played by a bot tha
 - **Weak:** always three wards at three fixed heights, so no fort under ground or straight up. Buildings face the camera and are the same models in local materials. Everybody starts with the same stores. The tower's floors do not follow the seed yet.
 - **Changed test:** `x_dimensions` looks for the name of the base in the first of two messages, because a second one about the ground follows now.
 - 52 cases, 2,577 passed, 0 failed.
+
+### The pasted briefs, 30 December 2026: base, fighting, figures, audit
+- **Base:** six ways to lie, eight open plots, neighbours that matter, wards that are won back from ruins.
+- **Fighting:** parts one can aim at, stepping in front, quivers, footing, chains of two, formations.
+- **Figures:** 107 drawings a view, limping, panic, worn steel, techniques.
+- **Audit:** two traits, hometowns, lessons in the yard, gems from elites, five and six stars, house rules, the one that got away, three mornings for each past, core memories, a test that every name in the tables stands for something (`x_house`).
+- **Economy** (`tests/Days.gd`, players who stay on Floor 2): 20, 50 and 100 days on 4, 3 and 2 accounts. Gold stays between 3,200 and 7,900, gems between 140 and 660, with no trend before day 65 and a slow rise after it, when little is left to build.
+- **Balance** (16 whole Standard accounts, same seeds): 94% of first tries won before and after the audit rules, 11.1 buried before, 11.6 after, median 5 and 7.5. All reach Floor 10. Too few accounts to call that harder.
+- What was done differently, and why: `docs/DEPARTURES.md`.
+
+**Put off, with the reason**
+- *Floors 11 to 30, second and third squad, meetings with other Masters in the Tower:* each is a round of its own. Floors 11 to 20 first.
+- *A deputy who runs a ward, small games in the Workshop and at the Altar:* the first takes decisions away, the second adds handwork. The owner wants little of either.
+- *Colour-blind marks, vibration, subtitles:* worth doing before a public release. Subtitles matter little, as nobody speaks aloud. Larger text, quiet menus and sound switches exist.
+
+**Needs the owner**
+- Distance from the novel: what the client is, what the fairy wants, the recruit who has done this before, the name of promotion. The names are the owner's to choose, and it has to happen before a public release.

@@ -73,3 +73,28 @@
   Accounts from before keep their many worlds, also for whoever they summon next.
 - **Infiltration is a mission of its own on Floor 2** and not a floor of the climb, because losing it should cost a night and not the way up. The captive is ours: a person from the seed's world, never summoned.
 - **Every seed makes its own base** (`core/world/HomeMaker.gd`). The document has one settlement for everybody, and the rooms in the same places. Each base is also a little better at one kind of work and a little worse at another.
+
+## From the pasted briefs, 30 December 2026
+Done as written unless it is listed here.
+
+**The base**
+- Ward 3 also needs Ward 2. The camera is not kept to the open wards: it hid the ruins one is meant to want.
+- Neighbours count by walking distance. "20% less travel time" is a fifth of the meal hour that counts as rest, "craft speed +10%" is a 10% chance of one more and less fatigue.
+- Worker hours count the same for everybody. There is no trait "Humble": Loyal and Stoic people are spared the envy.
+
+**Fighting**
+- Toppled people get up at 60 footing, a boss feels 35% of footing damage, the plain footing damage of 12, 9 and 45 is ours.
+- Both the bulwark and the sword open "hold and backstab", because Stand fast is the Knight's.
+
+**Figures**
+- Two views are drawn and two mirrored, so the sword arm changes sides. Four drawn views do not fit in one texture a phone can load.
+- 107 drawings a view, not 88, because thrust, chop, shot, cast and ready are movements of their own here. A strike is the brief's own 3+1+2+2.
+- Armour does not wear in this game, so wear is shown on steel. Panic is a walk of its own only in the Tower. The palette shader stayed.
+
+**The audit**
+- *Potions and barricades* are no longer sold for gems. The Workshop opens later than the first fight, so a new account finds one of each.
+- *Seven stars* are not built. Promotion ends at six, and expeditions that run alone would take away the one thing the game is about: that it was your order.
+- *Mutiny* already existed, at loyalty below 28 for three people. Below 15 it would never come, because people desert first, at 20.
+- *Hometowns:* worked out from the seed alone, so for people who were levied or came through the other banner it is a little less exact.
+- *Extra traits for people from hard worlds* are not built: hard worlds already pay more, and a gift on top would make the hardest the easiest.
+- *Core memories* (being saved, seeing somebody die, being left behind, a promotion) are never pushed out by ordinary ones. At sixteen the oldest goes after all, so that a save cannot grow without end.

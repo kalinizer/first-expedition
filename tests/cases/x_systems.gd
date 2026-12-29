@@ -176,6 +176,8 @@ func _ties() -> void:
 	var b: HeroData = s.heroes[1]
 	a.trauma = "Orphaned"
 	b.trauma = "Mentor"
+	a.personality_traits.clear()          # the pasts alone, whatever else they are like
+	b.personality_traits.clear()
 	s.bonds.spend_time(a, b, 20.0)
 	check(s.bonds.between(a.hero_id, b.hero_id).get("title", "") == "The Teacher" and s.bonds.ties[0]["a"] == b.hero_id, "a teacher and an orphan find each other in half the time")
 	var c: HeroData = s.heroes[2]

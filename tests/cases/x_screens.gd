@@ -184,12 +184,12 @@ func _pins(main: Node, g: Node) -> void:
 					continue
 				var r: Rect2 = b.get_global_rect()
 				if not hud.get_global_rect().encloses(r) or around.any(func(o: Rect2) -> bool: return o.intersects(r)) or r.size.y < 48.0:
-					bad.append(id)
+					bad.append("%s %s with %s" % [id, r, around.filter(func(o: Rect2) -> bool: return o.intersects(r))])
 				around.append(r)
 				shown.append(id)
 			var want: Array = ["plaza", "memorial", "yard", "barracks", "mess", "synthesis", "smithy", "promotion"].filter(func(id: String) -> bool:
 				return is_equal_approx(ThreeTerraceCitadel.PADS[id]["at"].y, ThreeTerraceCitadel.FLOOR[ward]))
-			check(bad.is_empty() and want.all(func(id: String) -> bool: return shown.has(id)), "ward %d at %dx%d: every pin has a spot of its own" % [ward, at.x, at.y], "shown %s, in the way %s" % [shown, bad.map(func(id: String) -> String: return "%s %s" % [id, hud.pins._pins[id]["button"].get_global_rect()])])
+			check(bad.is_empty() and want.all(func(id: String) -> bool: return shown.has(id)), "ward %d at %dx%d: every pin has a spot of its own" % [ward, at.x, at.y], "shown %s, in the way %s" % [shown, bad])
 	g.session.floors_cleared = cleared
 	g.session.citadel.wards = ruined
 	main.show_ward(0)
