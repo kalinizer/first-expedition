@@ -151,6 +151,8 @@ func _person(f: Dictionary, asked: bool, at: int, offer: bool) -> Control:
 	var s: GameSession = GameState.session
 	if str(f.get("unfinished", "")) != "":
 		words.add_child(_line(str(f["unfinished"]), RUST))
+	if str(f.get("plan", "")) != "":
+		words.add_child(_line(str(f["plan"]), RUST))
 	var held: float = Witness.held(s, f["id"])
 	face.forgotten = 1.0 - held
 	if held <= 0.0:

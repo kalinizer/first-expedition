@@ -121,6 +121,7 @@ static func lines(s: GameSession, h: HeroData) -> Array[String]:
 	var out: Array[String] = [habit(h), "Can usually be found at %s." % spot(h)["text"], str(want(h)["text"]), doing]
 	if int(s.mourning.get(h.hero_id, 0)) > 0 and s.grief_for.has(h.hero_id):
 		out.push_front("Since %s, %s %s." % [s.grief_for[h.hero_id]["name"], h.given_name(), mourning_way(h)])
+	out.append_array(DayPlans.lines(s, h))
 	out.append("On you: \"%s\"" % opinion(s, h))
 	return out
 

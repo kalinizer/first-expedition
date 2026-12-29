@@ -6,7 +6,7 @@ const STREAMS: Dictionary = {
 	# Prototype additions. Each needs a stream of its own so that it can never shift the seven above.
 	"RAID": 7, "PROMOTION": 8, "SYNTHESIS": 9, "FORGE": 10, "LOBBY": 11, "DUEL": 12,
 	"GIFT": 13, "COMPOSE": 14, "DIG": 15, "EVENT": 16, "SHOP": 17, "MOCK": 18,
-	"CRAFT": 19, "DIG_USE": 20, "EVENT_CHOICE": 21, "PLANS": 22, "STORY": 23, "NATURE": 24, "DIMENSION": 25,
+	"CRAFT": 19, "DIG_USE": 20, "EVENT_CHOICE": 21, "PLANS": 22, "STORY": 23, "NATURE": 24, "DIMENSION": 25, "PLAN": 26,
 }
 
 var root_seed: int = 0

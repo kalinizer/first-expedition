@@ -46,6 +46,8 @@ var haunted: Dictionary = {}              # hero id -> {name, nights}: who a fra
 var last_rank: int = 0                    # my place on the board at the last dawn, 0 before the first
 var patrol_day: int = 0                   # the day patrols_today counts for
 var patrols_today: int = 0                # patrols that brought something home on that day
+var plans: Array[Dictionary] = []         # what people mean to do this morning, see DayPlans
+var deeds: Array[Dictionary] = []         # what a fight left between two people
 
 # Rebuilt from the seed, never saved
 var atlas: Array[DimensionData] = []
@@ -1676,6 +1678,7 @@ func finish_expedition() -> Dictionary:
 	_mend_feuds(r)
 	_remember_the_fight(r, floor_num)
 	_tell_the_fight(r, floor_num)
+	DayPlans.after_fight(self, r)
 	r["renown"] = {"clear": 100 * floor_num if first_clear else 15, "evacuated": 5, "wipe": 0}[raid.outcome]
 	if not mission.is_empty():
 		_after_the_mission(r, mission)
@@ -1854,6 +1857,7 @@ func _bury(u: CombatUnit, floor_num: int, r: Dictionary) -> void:
 		"killer": killer, "how": Grief.how(h, killer, raid), "last_words": Grief.last_words(h), "mourners": _grieve(h, killer),
 		"unfinished": "" if Nature.goal_done(h) else str(Nature.goal(h)["left"]), "bed": h.terrace})
 	Nature.inherit(self, h)
+	DayPlans.died(self, h)
 	for d: Dictionary in raid.drops:
 		if d["hero"] == h.hero_id and d["taken"] and raid.outcome != "wipe":
 			r["relics"].append(memorial.recover(h, world_of(h).world_name))
@@ -2206,7 +2210,9 @@ func advance_hour() -> void:
 			"grieving": int(mourning.get(h.hero_id, 0)) > 0,
 		}
 		h.activity = LobbyUtilityAI.choose(h, ctx, rng)
+		h.activity = str(DayPlans.at_work(self, h).get("act", h.activity))
 		_do_hour(h, veteran, rested, rng)
+	DayPlans.hour(self)
 	_side_by_side()
 	_company()
 	if clock.hour_of_day() == DilationClock.DAWN_HOUR:
@@ -2470,6 +2476,7 @@ func _dawn(rng: DeterministicStream) -> void:
 	_read_pages()
 	_weekly_board()
 	_board_moved()
+	DayPlans.dawn(self)
 	if decision.is_empty() and trial.is_empty() and raid == null:
 		_morning()
 	EventBus.day_started.emit(clock.day())
@@ -2598,6 +2605,7 @@ func to_dict() -> Dictionary:
 		"support": support.duplicate(), "codex": codex.duplicate(true), "last_dispatch": last_dispatch, "sent_away": sent_away.duplicate(true), "last_rank": last_rank,
 		"patrol_day": patrol_day, "patrols_today": patrols_today,
 		"haunted": haunted.duplicate(true), "stories": stories.duplicate(true),
+		"plans": plans.duplicate(true), "deeds": deeds.duplicate(true),
 	}
 
 
@@ -2617,6 +2625,8 @@ static func from_dict(d: Dictionary) -> GameSession:
 	s.last_dispatch = d.get("last_dispatch", -1)
 	s.last_rank = d.get("last_rank", 0)
 	s.stories.assign((d.get("stories", []) as Array).duplicate(true))
+	s.plans.assign((d.get("plans", []) as Array).duplicate(true))
+	s.deeds.assign((d.get("deeds", []) as Array).duplicate(true))
 	s.patrol_day = d.get("patrol_day", 0)
 	s.patrols_today = d.get("patrols_today", 0)
 	s.sent_away.assign((d.get("sent_away", []) as Array).duplicate(true))

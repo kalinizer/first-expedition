@@ -72,6 +72,8 @@ var wound_count: Dictionary = {}           # injury id -> how many times in thei
 var lasting_marks: Array[String] = []      # what never healed quite right
 var arrived_day: int = 0                   # 0 in saves from before anybody counted
 var taken_goal: Dictionary = {}            # {id, from, from_id}: something a dead friend left unfinished, see Nature
+var lessons: Dictionary = {}               # teacher id -> {name, times}, see DayPlans
+var kept: Dictionary = {}                  # {saying, and from, from_id when it was a dead teacher's}
 
 ## What has happened to them that they still carry, see data/memories.json: {kind, day, and who, who_id,
 ## floor, foe, foe_name, star, what, faced as the kind needs}. Only real events put anything here.
@@ -85,7 +87,7 @@ const FIELDS: Array[String] = [
 	"profession", "hero_class", "trauma", "bio", "secret", "engraving_awake", "trait_known", "weapon", "visual",
 	"injury_hours", "braced", "fused_skills", "feats", "hunger", "fatigue", "station", "activity", "kills",
 	"expeditions", "favorability", "taste", "taste_known", "last_gift_day", "terrace", "overtime", "fed", "armour",
-	"injury_grade", "injury_care", "injury_from", "wound_count", "lasting_marks", "arrived_day", "memories", "taken_goal",
+	"injury_grade", "injury_care", "injury_from", "wound_count", "lasting_marks", "arrived_day", "memories", "taken_goal", "lessons", "kept",
 ]
 
 

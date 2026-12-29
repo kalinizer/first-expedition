@@ -1,0 +1,23 @@
+{
+  "_note": "What people do with a morning and what the dead leave behind, see core/ai/DayPlans.gd. {a} is whose plan it is, {b} the other one, {dead} somebody lost. over is shown above their heads, log is said at dawn, ways used in turn. A turn is how long this sky takes to go round, in days: the year here.",
+  "turn": 14, "from": 7, "to": 12, "hours": 2, "pupil_after": 2, "apart_days": 10, "apart_fear": 4,
+  "plans": {
+    "turn": {"act": "Remember", "over": "{n} since {dead}", "log": ["The sky has gone {n_low} round since {dead}. {names} remembered.", "{names} went to {dead}'s lantern before breakfast. It is {n_low} round today.", "{n} round since {dead}, and {names} did not need to be told."]},
+    "wait": {"act": "Wait", "over": "{dead} said to meet here", "log": ["{a} was at the yard at first light. {dead} had said to be there.", "{a} kept the morning they had promised {dead}, alone.", "{a} waited for {dead} until the bell. It was only habit."]},
+    "thank": {"act": "Thank", "over": "Thanking {b}", "log": ["{a} got up early to find {b}. It was about Floor {floor}, and it took four words.", "{a} gave {b} the good half of breakfast, for Floor {floor}.", "{a} has cleaned {b}'s boots. {b} got them out of it on Floor {floor}.", "{a} went to thank {b} for Floor {floor} and talked about the weather."]},
+    "apart": {"act": "Apart", "over": "Keeping away from {b}", "log": ["{a} changed tables when {b} sat down. {b} ran on Floor {floor}.", "{a} walked the long way round the yard. {b} was in it, and Floor {floor} is not forgotten.", "{b} said good morning to {a}. {a} was hurt on Floor {floor} while {b} ran, and said nothing."]},
+    "visit": {"act": "Visit", "over": "Sitting with {b}", "log": ["{a} is sitting with {b}, who is not allowed up.", "{a} brought {b} breakfast and ate most of it.", "{a} is telling {b} everything they missed. It was not much."]},
+    "grave": {"act": "Remember", "over": "At {dead}'s lantern", "log": ["{a} went to tell {dead} the news. There was not much.", "{a} trimmed the wick on {dead}'s lantern.", "{a} sat by {dead}'s lantern until the bell went."]},
+    "teach": {"act": "Teach", "over": "\"{saying}\"", "over_b": "Learning {what} from {a}", "log": ["{a} is teaching {b} {what}, before work.", "{b} asked {a} about {what}. They have not stopped since.", "{a} took {b} out early for {what}."]},
+    "practise": {"act": "Practise", "over": "Practising with {b}", "log": ["{a} and {b} were at it before the bell.", "{a} and {b} have the yard to themselves this morning.", "{a} woke {b} up to practise. {b} went."]}
+  },
+  "unkept": {"teach": "{dead} and {b} had a lesson that morning.", "practise": "{dead} was going to practise with {b} that morning.", "thank": "{dead} and {b} had something to say to each other that morning.", "visit": "{dead} was going to sit with {b} that morning."},
+  "forgiven": "{a} sat down next to {b} at supper. Floor {floor} was not mentioned.",
+  "apart_why": "Hurt on Floor {floor} while {b} ran: uneasy beside them",
+  "kept": "{who} says \"{saying}\" now. It was {dead}'s.",
+  "kept_line": "Says \"{saying}\" when they show somebody something. It was {dead}'s.",
+  "nobody": "The sky has gone {n_low} round since {dead}. Nobody here remembered but you.",
+  "turns": ["One turn", "Two turns", "Three turns", "Four turns", "Five turns", "Six turns"],
+  "sayings": ["Weight on the back foot.", "Look where it will be.", "Slow is still going.", "Breathe out, then move.", "Never the same way twice.", "Hands first, then the head.", "Again, but kinder.", "If it hurts you are holding it wrong.", "Let it come to you.", "Leave yourself a way out.", "Nobody is born knowing.", "Small steps, both feet.", "You are thinking. Stop.", "Watch the shoulder, not the blade.", "Tired is when it counts.", "That was wrong. Good. Again."],
+  "skills": {"basic_swordsmanship": "the sword", "basic_spear": "the spear", "basic_dagger": "the knife", "basic_axe": "the axe", "basic_archery": "the bow", "lower_fire_magic": "fire"}
+}

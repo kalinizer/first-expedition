@@ -44,6 +44,9 @@ const KEEP_SPOTS: Dictionary = {
 	"Talk": [[Vector3(-28.6, HIGH, -20.4), Vector2(1, 0.3), "talk"], [Vector3(-27.4, HIGH, -20.3), Vector2(-1, 0.3), "talk"], [Vector3(-12.6, HIGH, -20.4), Vector2(1, 0.4), "talk"], [Vector3(-9.8, HIGH, -20.5), Vector2(-1, 0.4), "talk"]],
 }
 
+## Where the plans of a morning happen, by the places above.
+const PLAN_AT: Dictionary = {"Practise": "Train", "Teach": "Train", "Wait": "Duel", "Thank": "Talk", "Visit": "Heal", "Remember": "Mourn", "Apart": "Brood"}
+
 ## Whose ground each kind of standing place belongs to.
 const BELONGS: Dictionary = {"Build": "workshop", "Compose": "altar", "Study": "tactics", "Spar": "arena"}
 
@@ -62,6 +65,7 @@ var _night: bool = false
 var _chin_at: float = 0.0
 var _worn: Dictionary = {}             # hero id -> {until, row, base, by_job}: what they wear, worked out twice a second, not sixty times
 var _feuds_in: float = 0.0
+var _said: Dictionary = {}             # hero id -> the words over their head
 
 
 func _ready() -> void:
@@ -164,6 +168,17 @@ func _places(h: HeroData, wish: String) -> Array:
 	var out: Array = []
 	if h.terrace >= 3 and KEEP_SPOTS.has(wish):
 		out.append_array(moved(KEEP_SPOTS, wish))
+	if PLAN_AT.has(wish):
+		var p: Dictionary = DayPlans.of(GameState.session, h.hero_id)
+		var lost: int = -1
+		for i: int in GameState.session.memorial.fallen.size():
+			if GameState.session.memorial.fallen[i]["id"] == str(p.get("about", "")):
+				lost = i
+		if wish == "Remember" and lost >= 0 and lost < ThreeTerraceCitadel.LANTERNS:
+			var l: Vector3 = ThreeTerraceCitadel.lantern_at(lost)
+			var side: int = (p["ids"] as Array).find(h.hero_id)
+			return [[l + Vector3((side + 1) / 2 * (1.0 if side % 2 == 0 else -1.0) * 0.9, 0, 1.0), Vector2(0.1, -1), "kneel" if side == 0 else "stand"]]
+		return moved(SPOTS, PLAN_AT[wish])
 	if wish == "Dig":
 		var c: Vector3 = ThreeTerraceCitadel.PADS["dig"]["at"]
 		if c.y < -1.0:
@@ -204,9 +219,11 @@ func _process(delta: float) -> void:
 			if s.hero(id) == null:
 				actors.erase(id)
 				_worn.erase(id)
+				_hush(id)
 		for h: HeroData in s.heroes:
 			if h.activity == "Tower":
 				actors.erase(h.hero_id)
+				_hush(h.hero_id)
 				continue
 			if not actors.has(h.hero_id):
 				actors[h.hero_id] = _actor(Vector3(0, LOW, 11) + ThreeTerraceCitadel.ward_offset(Vector3(0, LOW, 11)))
@@ -432,6 +449,7 @@ func _draw(s: GameSession, h: HeroData, a: Dictionary, delta: float) -> void:
 			head.y -= 0.34
 	if not doing in ["sleep", "cot"]:
 		marks.shadow(Vector3(pos.x, pos.y if still else ThreeTerraceCitadel.height_at(pos.x, pos.z), pos.z) if h.hero_id != lifted else lifted_at, 0.48)
+	_speak(s, h, head)
 	var mood: String = _face_of(h, a, doing)
 	assembler.add(layers, worn["row"], draw_at, state, float(a["t"]), look, flash, fade, 0.0, size, {"mood": mood} if mood != "" else NO_OPTS)
 	# Marks over a head only when the Master can do something about it
@@ -448,11 +466,41 @@ func _draw(s: GameSession, h: HeroData, a: Dictionary, delta: float) -> void:
 		_pip_rows.append([head, "eye"])
 
 
+## A few words over whoever is keeping a plan this morning.
+func _speak(s: GameSession, h: HeroData, head: Vector3) -> void:
+	var p: Dictionary = DayPlans.of(s, h.hero_id)
+	var words: String = str((p.get("over", {}) as Dictionary).get(h.hero_id, "")) if not p.is_empty() and h.activity == p["act"] else ""
+	var l: Label3D = _said.get(h.hero_id)
+	if words == "":
+		if l != null:
+			l.queue_free()
+			_said.erase(h.hero_id)
+		return
+	if l == null:
+		l = Label3D.new()
+		l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		l.font_size = 44
+		l.outline_size = 14
+		l.pixel_size = 0.011
+		l.modulate = Color("f2e9df")
+		l.outline_modulate = Color("120e10")
+		add_child(l)
+		_said[h.hero_id] = l
+	l.text = words
+	l.position = head + Vector3(0, 0.5 + 0.6 * (p["ids"] as Array).find(h.hero_id), 0)
+
+
 static func _anomaly_here(s: GameSession, h: HeroData) -> bool:
 	for o: HeroData in s.heroes:
 		if o.is_anomaly and o != h:
 			return true
 	return false
+
+
+func _hush(id: String) -> void:
+	if _said.has(id):
+		(_said[id] as Label3D).queue_free()
+		_said.erase(id)
 
 
 func _wardrobe(h: HeroData) -> Dictionary:
