@@ -104,3 +104,15 @@ by the owner, kept only in the history of this log. What stayed, on top of the i
 short beards and moustaches painted on the skin. `tests/Crowd.gd -- close` shows eight faces at full size. People from before keep their genes and their cut; only the drawing is better.
 **The owner's taste, for anything drawn from here on: adult and drawn, with ink lines and hard shadow. Not soft, not smooth, not doll-like, no large eyes.**
 
+**Swarm, stopped by the owner at 20% usage.** Ten branches, each in `../sw-<name>`, none merged. Nothing marked WIP may be merged before the import, its own case, the whole suite and a look at the client.
+- `s-lobbyhud` 48b0770: small portraits keep the hair. Checked by two cases. The four screens are planned, not begun.
+- `s-crafts` 8ab1a3b: synthesis with both people large, the lost in pencil in the Archive. One case passed. 59ce468 is WIP, never run (pencil hood, `synthesis_problem()`). Overlaps `s-lobbyhud` in `Portrait.gd`.
+- `s-fighthud` f5d608f: squad cards with whole faces, the dead stay on paper. Two cases passed; x_screens, small screen and frame time open. Controls, effects and the end of a fight not begun.
+- `s-foes` 1f285f4: enemies as a group. Four cases passed. Balance afterwards not measured: `runs/foes-measure.sh`, compare `runs/foes-before.txt`. The squad's half not begun.
+- `s-sprites` cd7952a tool, e2c8149 WIP: poses and proportions. Look at `runs/sw-sprites-compare.png` first. People are baked by `tools/art/bake.py`.
+- `s-menus` f0867bb WIP: title as a full picture; heads too large, haze too strong. Loading and summon not begun. Slowest switch is base to Tower, 0.5 to 1.2 s.
+- `s-sight` 1ee2f6f WIP: rules of Infiltration, 36 checks pass, 2 fail (a guard stays calm). No screen, bot or balance.
+- `s-life` WIP, never run: morning plans, a pupil's saying, the death day every 14 days. Beds, work left undone and requests not begun.
+- `s-place` ac08c11 WIP, never run: worn ground from the routes people walk.
+- `s-hunt`: no commits. By reading only: the same person twice in `start_mock`; moving round the terraces washes stress off for free; armour lost in synthesis and all gear on dismissal; `Dilemma.answer` stores a name in `who_id`; CUT, LOOK, FACE, MISSION missing from `SeedManager.STREAMS`; "Crush" does not break off a boss's act though its text says so.
+Order to continue: lobbyhud, crafts 8ab1a3b, fighthud, foes, then the WIP ones.
