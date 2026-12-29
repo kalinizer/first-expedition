@@ -439,6 +439,7 @@ func _show_debrief() -> void:
 		_show_mock_result()
 		return
 	var d: DebriefOverlay = DebriefOverlay.make(GameState.session.report)
+	var end_of_climb: bool = bool(d.report.get("first_clear", false)) and int(d.report.get("floor", 0)) >= 3
 	_push(d)
 	d.done.connect(func() -> void:
 		screen = null
@@ -446,7 +447,9 @@ func _show_debrief() -> void:
 			open_screen.call_deferred("decision")
 		elif hud != null:
 			hud.visible = true
-			hud.say(hud._advice()))
+			hud.say(hud._advice())
+		if end_of_climb:               # over whatever comes next, once: the last floor is where the run is told back
+			(func() -> void: ChroniclePage.open_on(root_control)).call_deferred())
 
 
 func _show_mock_result() -> void:

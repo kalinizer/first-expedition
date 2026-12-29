@@ -139,8 +139,28 @@ func _way_in(g: Node) -> void:
 	main.notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
 	await _wait()
 	check(main.find_children("*", "ChroniclePage", true, false).is_empty(), "Back closes it when something else opened it")
+	await _after_the_last_floor(main, g)
 	main.queue_free()
 	await _wait()
+
+
+## Going home from the first Floor 3 clear opens it, over whatever the debrief leads to. A later clear does not.
+func _after_the_last_floor(main: Node, g: Node) -> void:
+	for first: bool in [true, false]:
+		g.session.report = {"floor": 3, "floor_name": "The Chieftain's Pit", "outcome": "clear", "first_clear": first, "seconds": 60.0,
+			"timeline": [], "dead": [], "survivors": [], "injured": {}, "relics": [], "gains": {}, "rows": []}
+		main._show_debrief()
+		await _wait()
+		for b: Node in main.screen.find_children("*", "Button", true, false):
+			if (b as Button).text == "Go home":
+				(b as Button).pressed.emit()
+				break
+		await _wait(20)
+		var open: Array[Node] = main.find_children("*", "ChroniclePage", true, false)
+		check(open.size() == int(first), "the first Floor 3 clear opens the chronicle" if first else "a later clear does not", str(open.size()))
+		for c: Node in open:
+			(c as ChroniclePage).close()
+		await _wait()
 
 
 func _entry(main: Node) -> Button:
