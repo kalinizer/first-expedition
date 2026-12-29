@@ -1,0 +1,85 @@
+# What the novel has that this game does not, and where depth is still missing
+
+29 December 2026. Compared with the code, `data/`, `docs/GAPS.md`, `docs/research/novel_systems.md` and `docs/DESIGN_DOCUMENT.md`.
+
+**How sure this is.** Nobody on this project has read the novel for this list. What it says about the novel comes mostly from summaries of fan wikis.
+Whoever has read it should correct it. **N** = in the novel according to those. **D** = only in our design document. **I** = our own idea.
+
+**Take the mechanics, never the names, characters, plot or wording.** Rules of a game can be shared. Its people and story belong to the author.
+
+Size: **S** a small change, **M** a system beside what exists, **L** a large one, **XL** many of those.
+
+## Already in, so not on the list
+Two banners without duplicates, synthesis with its price, the blind promotion chamber, skills from doing and their fusions, hidden talent, dormant engravings, three
+terraces by rank, fourteen buildings, ruins, gifts, meals, a fairy with a temper, refusal with reasons, stress and sanity, bonds, rivalries and duels, lasting wounds,
+permanent death with funerals and mourners, the ranker reborn as one star, worlds that end while you play, rival Masters, trainee dispatch, the practice table, siege and escort, bosses with parts.
+
+## A. Missing from the novel's core
+
+| # | What | From | Size | Why it matters |
+|---|---|---|---|---|
+| 1 | **Floors 11 to 100**, each ten with its own land, enemies and rule | N | XL | Ten exist. Everything else needs somewhere to go |
+| 2 | **Floors that tell why a world fell.** A goal the clear condition does not mention, found by looking | N | M | Makes a floor a place and not a fight. Best single source of story |
+| 3 | **Survival floors**: hold out until the time is up | N | S | The one common mission kind missing besides 4 |
+| 4 | **Infiltration**: guards who can fail to see you | D | M | Rules half built on branch `s-sight` |
+| 5 | **Weekday dungeons** for experience and materials | N | M | The daily reason to come back. Today only patrols |
+| 6 | **Difficulty that belongs to the seed**, unknown until played | N, D | S | Today the player picks it from a list |
+| 7 | **Accounts on a server, events for everybody** | N | L | Decided: the server owns the account |
+| 8 | **Lobby level**, which opens things, and **naming the base** after a great boss | N | S | Buildings open by mixed conditions. No level of the whole, no name of your own |
+| 9 | **A second and third squad who really fight**, at the same time or on another front | N | L | Party 2 only holds the portal. Without this most of a large roster has nothing to do |
+| 10 | **Hundreds of people**, with officers who run a part of the base for you | N | L | Eight to a few dozen today. Needs 11 first |
+| 11 | **Officers**: a second in command, quartermaster, head trainer, chosen from your people | N | M | The novel's great lobby runs on them. Also the best cure for micromanagement |
+| 12 | **Rules of the house**: how strict, who is rewarded, what is punished | N | M | Terraces reward by rank, but nothing says what kind of Master you are |
+| 13 | **Rebellion with a leader**, demands and sides | N | M | People refuse, and now and then one walks out. They never act together |
+| 14 | **Truth as a danger**: somebody learns what the Tower is, and cannot be promoted, or tells the others | N | M | Fits memory at promotion. Must be announced, or it is a loss nobody can explain |
+| 15 | **Synthesis as punishment or execution**, seen by everybody | N, D | S | The rules exist. No occasion for it |
+| 16 | **Engravings with grades, a price, and a way to seek one that may kill** | N | M | Six exist, all good, all by luck |
+| 17 | **Learning from a person**: a master and a pupil, and a lost master's technique | N | M | Veterans speed up drill. Nobody passes on a skill of their own. Begun on `s-life` |
+| 18 | **Skill transfer station** | N | S | Low priority: 17 does it with people |
+| 19 | **Five and six stars that mean something**: looks, a fight of their own, a will of their own | N | L | Level caps exist, content for them does not |
+| 20 | **Equipment from banners, exclusive arms, sets** | N | M | Weapons with a maker and a history are the better version. Exclusive arms only |
+| 21 | **The Crack**: other Masters' bases, visits, trade, war, being invaded | N | XL | With the server these can be real people. Not before accounts are safe |
+| 22 | **Season events and a world ranking that is real** | N | L | Needs 7 |
+| 23 | **An airship or another base that moves** | N | L | Late. Pretty, and nothing needs it yet |
+| 24 | **The company behind the app**: the news, the terms and the fairy lie, and one finds out | N | M | The pages exist in the Archive. Nothing in the client itself ever cracks |
+| 25 | **An ending**: refuse the Tower, seven stars, what comes after 100 | N | XL | Needs a plot of our own |
+
+## B. Depth: what is there and thin
+
+This is where I would spend first. A new system adds a button; depth adds a reason to care about the ones we have.
+
+| # | What | Now | To be deep |
+|---|---|---|---|
+| 26 | Skills | 10 basic, 10 fusions | 40 to 60. Every weapon needs two roads, so that two swordsmen are not the same swordsman |
+| 27 | Personality | 8 traits | 25 to 30, with pairs that clash and traits that change after something happens |
+| 28 | Weapons | 6 kinds | Hammer, two blades, crossbow, wand, bare hands |
+| 29 | Healers and support | One class, the Priest, late and with a staff only | Support as a road from day one: bandager, shield for others, somebody who keeps up courage |
+| 30 | Morning events | 30 | 100 and more, in chains: what you decide on day 3 comes back on day 12 |
+| 31 | Talk | Single lines | People who speak to each other about what happened, in their own way |
+| 32 | A life | Goals, habits, memories | A story for each person that takes weeks, with an end you can miss |
+| 33 | Family and love | Bonds, grief | Somebody summoned who knows somebody you have, or somebody you buried |
+| 34 | Ageing in the job | Wounds and scars | Veterans who cannot fight and will not stop, retirement, a last expedition |
+| 35 | The dead | Archive, relics, empty beds, funerals | They are quoted, copied and blamed for months. A pupil fights their way |
+| 36 | Enemies | 16 kinds, one land | An enemy who escaped and remembers you. Somebody your people do not want to kill |
+| 37 | The Master | Orders and prices | What you did makes a reputation that newcomers have already heard of |
+| 38 | The fairy | Mood, advice | An interest of her own that is not always yours, always said aloud |
+| 39 | Rival Masters | 24 names with numbers | Three you know by name, who take people you sent away and meet you again |
+| 40 | Economy | Built for the first floors. Never measured higher up | Something worth saving for at every stage |
+
+## C. Leave out
+- Real money for summons. It would turn the point of the story into a business.
+- Free placement of buildings. The novel has fixed layouts, and it is much work for little feeling.
+- Losses without a reason the player can see. "Every death can be explained" is worth more than being true to the novel.
+- Names, characters, scenes and the ending.
+
+## Order I would build in
+1. **6** and **8**: small, and they make an account feel like yours.
+2. **26, 27, 29**: people who differ in a fight.
+3. **2, 3, 4, 5**: reasons to go in besides the next floor.
+4. **17, 30, 33, 35**: attachment and loss. This is the heart, and costs no new screens.
+5. **11, 12, 13**: the base as a society. Before more people, never after.
+6. **1** for floors 11 to 20, then **9**.
+7. **7**, then **22** and **21**.
+8. Everything else.
+
+What could prove this order wrong: testers. If they stop on day 3, nothing behind day 3 matters, whatever the novel has.
