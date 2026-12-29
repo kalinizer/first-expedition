@@ -133,5 +133,5 @@ godot --headless --path . --script res://tests/Soak.gd -- 10 Standard
 
 ## Before you ever publish it
 
-*Pick Me Up*, Moebius, Townia, Iselle and the rest belong to the novel's authors. Every such name is in `data/names.json`.
-A public release needs your own names, and your own premise too, because swapping words does not make the story yours.
+The names in the game are placeholders (`data/names.json`); proposals are in `docs/NAMES_PROPOSALS.md`. The design document and some code still use
+the novel's names, which belong to its authors. A public release needs names of your own, and your own premise too, because swapping words does not make the story yours.

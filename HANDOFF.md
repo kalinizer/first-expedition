@@ -82,7 +82,7 @@ All seven parts are merged and the suite passes (643 checks). Split now, each on
 `GUIDE.md` has the table with what was chosen and which file changes it: beds, sprite tilt, clock, levy, refusal, dispatch.
 
 ## Not known
-Never run on a phone, a tablet or a Mac. Frame rate unknown. Nobody has listened to the sounds. The names come from someone else's novel: a
+Never run on a phone, a tablet or a Mac. Frame rate unknown. Nobody has listened to the sounds. The names shown are placeholders: a
 public release needs its own names and premise.
 
 ## Night of 29 December

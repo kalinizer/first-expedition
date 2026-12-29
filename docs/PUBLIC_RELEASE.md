@@ -2,6 +2,8 @@
 
 Factual risk notes, not legal advice. Line numbers are at commit `a957128`; the code moves, so search again before acting. For anything with money or a store listing attached, ask a lawyer.
 
+**Since this was written:** the names players see are placeholders. Code, tests and the design document still hold the old ones.
+
 ## The short version
 
 The project states that its names come from someone else's novel (`HANDOFF.md`, `GUIDE.md:133`, `data/names.json` `_note`). Renaming is necessary and probably not sufficient: the premise and several setting elements also follow Pick Me Up, Infinite Gacha (픽 미 업!), credited on Tapas to Hermod, WASAK BASAK and nicesun, copyright A.Tempo Media (https://tapas.io/series/pick-me-up/info, accessed 2026-12-29).

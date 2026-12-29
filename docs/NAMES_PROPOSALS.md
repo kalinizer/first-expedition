@@ -1,6 +1,6 @@
 # Names and premise: three proposals
 
-The current names come from someone else's novel, so a public release needs new ones. Nothing has been renamed. These are drafts for you to pick from,
+The current names come from someone else's novel, so a public release needs new ones. For now the game shows placeholders: First Expedition, Lamptown, Wick, Hearth & Daughters. These are drafts for you to pick from,
 mix or reject. I have not searched whether any of these names is already taken: do that before using one.
 
 ## 1. The Lamp Register

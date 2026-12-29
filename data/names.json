@@ -1,8 +1,8 @@
 {
-  "_note": "Every proper noun the player sees. Swap these before any public release: they come from someone else's novel.",
-  "game_title": "Pick Me Up",
-  "client": "Moebius",
-  "fairy": "Iselle",
-  "settlement": "Townia",
+  "_note": "Every proper noun the player sees, in one place. These are placeholders until the owner picks: see docs/NAMES_PROPOSALS.md. Nobody has checked whether they are taken.",
+  "game_title": "First Expedition",
+  "client": "Hearth & Daughters",
+  "fairy": "Wick",
+  "settlement": "Lamptown",
   "unmeasurable_label": "Unmeasurable"
 }
