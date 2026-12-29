@@ -31,7 +31,7 @@ static func blueprint(root: int, floor_num: int, difficulty: String, patrol: boo
 	b.size = Vector2(float(f["size"][0]), float(f["size"][1]))
 	b.reward = f["reward"]
 	b.level = int(f.get("level", 6))
-	b.might = float(f.get("might", 1.0))
+	b.might = float(f.get("might", 1.0)) * float((f.get("eased", {}) as Dictionary).get(difficulty, 1.0))
 	for w: Dictionary in f["walls"]:
 		var slide: float = rng.range_f(-1.8, 1.8)
 		b.walls.append({"x": float(w["x"]) + rng.range_f(-0.8, 0.8), "gap_from": float(w["gap"][0]) + slide, "gap_to": float(w["gap"][1]) + slide})

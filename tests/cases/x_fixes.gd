@@ -13,6 +13,8 @@ func run() -> void:
 	_streams()
 	_who_died()
 	_crush()
+	_edge()
+	_friends()
 	finished = true
 
 
@@ -123,3 +125,28 @@ func _crush() -> void:
 	sim._tick_telegraphs(0.05)
 	check(not sim._gathering(boss), "it does not land later either")
 	check(boss.stagger <= CombatSimulator.CRUSHED_BOSS, "a chieftain is back on its feet at once")
+
+
+## The danger edge was drawn before its box had a size, and its corners crossed.
+func _edge() -> void:
+	same(CombatHUD.fitting(Vector2.ZERO, 90.0), 0.0, "no edge in a box without a size")
+	check(CombatHUD.fitting(Vector2(740, 100), 90.0) < 50.0, "a low box gets a shallower one")
+	same(CombatHUD.fitting(Vector2(740, 360), 90.0), 90.0, "and the smallest screen the whole one")
+
+
+## In one world out of four, two weeks made friends of everybody.
+func _friends() -> void:
+	var s: GameSession = account(405)
+	s.bonds.ties.clear()
+	s.bonds.closeness.clear()
+	for h: HeroData in s.heroes:
+		h.trauma = ""                      # no two pasts that fit together
+	var a: HeroData = s.heroes[0]
+	var b: HeroData = s.heroes[1]
+	var c: HeroData = s.heroes[2]
+	s.bonds.spend_time(a, b, 40.0)
+	same(s.bonds.bonded_partners(a.hero_id), [b.hero_id] as Array[String], "forty hours side by side make a friend")
+	s.bonds.spend_time(a, c, 40.0)
+	check(s.bonds.bonded_partners(c.hero_id).is_empty(), "somebody who has one is slower to make the next")
+	s.bonds.spend_time(a, c, 20.0)
+	check(s.bonds.bonded_partners(c.hero_id).has(a.hero_id), "but does")

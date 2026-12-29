@@ -3,6 +3,8 @@ class_name SocialBondManager extends RefCounted
 ## "sworn_enemies" or "rivals". Rivals are not enemies: they make each other better, and three formal bouts make
 ## friends of them. "bouts" counts those.
 
+const WORK_HOURS: float = 40.0         # side by side, before two people are friends
+const EACH_FRIEND: float = 20.0        # and as much longer for every friend one of them already has
 var ties: Array[Dictionary] = []
 var announce: Callable = Callable()  # GameSession.say, so that ties reach the log
 var closeness: Dictionary = {}      # "idA|idB" -> hours spent on the same thing
@@ -116,7 +118,7 @@ func spend_time(a: HeroData, b: HeroData, hours: float) -> void:
 	var k: String = _key(a.hero_id, b.hero_id)
 	closeness[k] = float(closeness.get(k, 0.0)) + hours
 	var fits: Dictionary = complement(a, b)
-	if float(closeness[k]) >= (40.0 if fits.is_empty() else 20.0) and between(a.hero_id, b.hero_id).is_empty() and bonded_partners(a.hero_id).size() < 2 \
+	if float(closeness[k]) >= (WORK_HOURS + EACH_FRIEND * (bonded_partners(a.hero_id).size() + bonded_partners(b.hero_id).size()) if fits.is_empty() else 20.0) and between(a.hero_id, b.hero_id).is_empty() and bonded_partners(a.hero_id).size() < 2 \
 			and bonded_partners(b.hero_id).size() < 2:
 		if not fits.is_empty():
 			var first: HeroData = b if fits["swap"] else a

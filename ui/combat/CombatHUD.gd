@@ -365,9 +365,17 @@ func _draw_edge() -> void:
 	frame(_edge, Color(UiKit.RED, 0.12 + 0.08 * beat), 26.0)
 
 
+## How deep an edge may be before its slopes would cross. Nothing before the first layout has given the box a size.
+static func fitting(size: Vector2, depth: float) -> float:
+	return minf(depth, minf(size.x, size.y) * 0.45)
+
+
 ## A coloured edge that fades towards the middle, drawn as four slopes.
 static func frame(c: CanvasItem, color: Color, depth: float) -> void:
 	var s: Vector2 = (c as Control).size
+	depth = fitting(s, depth)
+	if depth <= 0.0:
+		return
 	var none: Color = Color(color, 0.0)
 	var o: Array[Vector2] = [Vector2.ZERO, Vector2(s.x, 0), s, Vector2(0, s.y)]
 	var i: Array[Vector2] = [Vector2(depth, depth), Vector2(s.x - depth, depth), s - Vector2(depth, depth), Vector2(depth, s.y - depth)]

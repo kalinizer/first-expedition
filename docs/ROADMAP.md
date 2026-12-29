@@ -1,0 +1,60 @@
+# Roadmap: everything on the checklist, round by round
+
+The owner's words, 29 December 2026: "add everything from the checklist do a feedback loop until everything's implemented", and before that
+"every sfx i want good". The items and their numbers are in `NOVEL_CHECKLIST.md`. The rules for every round, and when one is done, are in
+`LOOP_BRIEF.md`: measured before, a check for every rule, seen in the real client, the whole suite, numbers after, one commit.
+
+Each pass takes the first round that is not ticked. A round too large for one pass is split here first. A floor is no reason to skip a round:
+"Floors 1 to 3 stay as they are" now means on Standard.
+
+**Needs the owner, never done alone:** downloads, pushing, publishing, accounts with any service, anything reachable from the internet, money, final names.
+**Left out on purpose** (section C of the checklist): real money, free placement, losses nobody can explain, names and scenes from the novel.
+
+## Rounds
+- [x] 1. Balance: whole climbs on three difficulties. Prepared squads win 70 to 95% of first tries on Standard, and somebody dies now and then
+- [ ] 2. Items 6 and 8: difficulty from the seed; a level for the whole base; naming it
+- [ ] 3. The three screens: loading, after the expedition, floor map
+- [ ] 4. Sound (S): variations, layers, no sound twice in a row; recordings once the owner allows the downloads
+- [ ] 5. Item 27: 25 traits and more, pairs that clash, traits that change
+- [ ] 6. Items 26 and 28: more skills and weapons, two roads for each weapon
+- [ ] 7. Item 29: support as a road from day one
+- [ ] 8. Items 3 and 2: survival floors; goals that tell why a world fell
+- [ ] 9. Item 4: infiltration, from branch `s-sight`
+- [ ] 10. Item 5: weekday dungeons
+- [ ] 11. Items 17 and 18: master and pupil, from branch `s-life`; what is passed on
+- [ ] 12. Items 30 and 31: events in chains, people who talk to each other
+- [ ] 13. Items 32 and 33: a story for each person; somebody who knows somebody
+- [ ] 14. Items 34 and 35: ageing in the job; the dead who stay with people
+- [ ] 15. Items 11 and 12: officers and the rules of the house
+- [ ] 16. Items 13, 14 and 15: rebellion with a leader, truth as a danger, execution
+- [ ] 17. Item 16: engravings with grades and a price
+- [ ] 18. Items 36 and 39: enemies who remember; three rivals you know
+- [ ] 19. Items 37, 38 and 24: a reputation, a fairy with an interest of her own, a client that cracks
+- [ ] 20. Item 1, first part: Floors 11 to 20, their land, enemies and two bosses
+- [ ] 21. Item 9: a second squad who really fight
+- [ ] 22. Items 19 and 20: what five and six stars are; exclusive arms
+- [ ] 23. Item 40: the economy along the whole climb
+- [ ] 24. Item 10: a base of hundreds
+- [ ] 25. Item 1, the rest: Floors 21 to 100, one land a round
+- [ ] 26. Item 25: an ending of our own
+- [ ] 27. Item 23: a base that moves
+- [ ] 28. Item 7: the server on this computer only
+- [ ] 29. Items 22 and 21: seasons, a real ranking, the Crack
+
+## Log
+
+### Round 1, 29 December 2026: balance
+Measured with `tests/Climb.gd`: whole accounts from Floor 1, played by a bot that patrols until it is ready, builds, promotes and gives orders.
+| | Reached 10 before | after | People buried before | after |
+|---|---|---|---|---|
+| Standard | 9 of 9 | 7 of 7 | 4.3 | 13.1 |
+| Hardcore | 8 of 8 | 4 of 5 | 30.2 | 48.0 |
+| Unmeasurable | 1 of 3 | 2 of 3 | 103 | 92 |
+
+- Floors 4 to 9 are stronger, Floor 10 a little. Floors 3 to 10 have an "eased" share on the harder modes, because those had a wall at Floor 3.
+- **The goal is only half met.** A careful player on Standard still wins the first try on 7 of 10 floors every time, and 86% on 6 and 7. The bot never plays badly, and
+  each number comes from 3 to 7 accounts, so a difference of one account means little. A player who never trains was measured before the change only (6 of 7 reached the top).
+- Unmeasurable is a grind: about 83 patrols for ten floors. Round 23 looks at that.
+- Found on the way: in 3 of 12 worlds two weeks made friends of everybody. That was so before this round, and the check for it passed only because its three seeds were lucky.
+  A friend now makes the next one slower to come: 0 of 12.
+- Found on the way: the red danger edge was sometimes drawn before it had a size, which the engine reports as an error.
