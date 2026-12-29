@@ -4,6 +4,7 @@ uniform float cut = 0.0;
 uniform float paper = 0.0;
 uniform float dim = 0.0;
 uniform float forgotten = 0.0;
+uniform vec4 seen = vec4(0.0, 0.0, 1.0, 1.0);      // the part of the picture its box shows: a drawing fades out inside that, not where it is cut
 
 float grain(vec2 p) {
 	return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);
@@ -28,7 +29,8 @@ void fragment() {
 		c.rgb = mix(c.rgb, vec3(dot(c.rgb, vec3(0.333))), min(1.0, forgotten * 1.4));
 		c.rgb = mix(c.rgb, vec3(0.86, 0.80, 0.69), forgotten * 0.55);
 	}
-	float edge = smoothstep(0.0, 0.10, UV.x) * smoothstep(0.0, 0.10, 1.0 - UV.x) * smoothstep(0.0, 0.08, UV.y) * smoothstep(0.0, 0.16, 1.0 - UV.y);
+	vec2 on = (UV - seen.xy) / (seen.zw - seen.xy);
+	float edge = smoothstep(0.0, 0.10, on.x) * smoothstep(0.0, 0.10, 1.0 - on.x) * smoothstep(0.0, 0.08, on.y) * smoothstep(0.0, 0.16, 1.0 - on.y);
 	float a = mix(mix(1.0, c.a, cut), edge, paper);
 	vec3 shape = vec3(0.11, 0.09, 0.10) + vec3(0.05) * dot(c.rgb, vec3(0.333));
 	if (forgotten > 0.0) {

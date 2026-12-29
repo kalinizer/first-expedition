@@ -75,7 +75,20 @@ func _memorial() -> void:
 		var words: VBoxContainer = UiKit.col([UiKit.row([UiKit.fit(f["name"], 17, UiKit.TEXT, "strong"), UiKit.stars(int(f["star"]), 11)], 8),
 			UiKit.fit("%s of %s, day %d" % [f["profession"], f["world"], int(f["day"])], 15, UiKit.SOFT)], 0)
 		words.alignment = BoxContainer.ALIGNMENT_CENTER
-		_content.add_child(UiKit.line_button(UiKit.row([HeroPlate.face_of(f["visual"], int(f["star"]), null, Vector2(56, 58), true), UiKit.grow(words)], 12), lost == i, _open_lost.bind(i), 64.0))
+		_content.add_child(UiKit.line_button(UiKit.row([_drawing(f), UiKit.grow(words)], 12), lost == i, _open_lost.bind(i), 64.0))
+
+
+## The dead are pencil on paper, in the list as on their own page.
+static func _drawing(f: Dictionary) -> Control:
+	var face: Portrait = Portrait.make(f["visual"], int(f["star"]), false, 1, true)
+	face.on_paper = true
+	face.forgotten = 1.0 - Witness.held(GameState.session, f["id"])
+	face.worn = {"scars": (f.get("marks", []) as Array).size(), "years": int(f.get("age", 0))}
+	face.custom_minimum_size = Vector2(56, 58)
+	var page: PanelContainer = UiKit.card(face, UiKit.PAPER, UiKit.PAPER, 0.0)
+	page.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	page.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	return page
 
 
 ## Opens the page for the dead at one of them. Closing it leads back to the list.
