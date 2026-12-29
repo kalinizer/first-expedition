@@ -21,6 +21,8 @@ const DEAD_RING: Array[Vector4] = [Vector4(-35, 6, 10.5, 1.5), Vector4(37, 9, 11
 ## The way up: where each flight starts and where it ends. Lower ward to middle ward, middle ward to keep.
 static var FLIGHTS: Array[Array] = FLIGHTS_HOME.duplicate(true)
 static var LINKS: Array[Array] = LINKS_HOME.duplicate(true)         # the two wards each of them joins
+static var WARDS: Array[String] = ["UNLOCKED", "UNLOCKED", "UNLOCKED"]      # see Wards
+static var WARD_PADS: Dictionary = {}                       # "ward2", "ward3": where one presses to win it back
 static var LINK_KIND: Array[String] = ["stairs", "stairs"]
 const LINKS_HOME: Array[Array] = [[0, 1], [1, 2]]
 ## The wall of each ward, 48 corners, where it is not round. Then the last number of its RING is its farthest corner.
@@ -133,6 +135,7 @@ func _ready() -> void:
 	if get_child_count() == 0:
 		_laid = _wanted()
 		apply_layout(_laid[0], _laid[1], _laid[2])
+		apply_wards(_laid[3])
 		_laid_by = get_instance_id()
 		_stand_up()
 	set_hour(_hour)
@@ -145,7 +148,46 @@ func _exit_tree() -> void:
 
 static func _wanted() -> Array:
 	var s: GameSession = null if Engine.is_editor_hint() else GameState.session
-	return ["", 0, false] if s == null or s.citadel.dimension == "" else [s.citadel.dimension, s.root, s.one_world]
+	return ["", 0, false, [Wards.UNLOCKED, Wards.UNLOCKED]] if s == null or s.citadel.dimension == "" else [s.citadel.dimension, s.root, s.one_world,
+		[Wards.state(s.citadel, 2), Wards.state(s.citadel, 3)]]
+
+
+## What has been won back so far: from the session, so that a change of it builds the place again.
+static func apply_wards(upper: Array) -> void:
+	WARDS.assign([Wards.UNLOCKED] + upper)
+	for w: int in [1, 2]:
+		WARD_PADS.erase("ward%d" % (w + 1))
+		if WARDS[w] == Wards.UNLOCKED:
+			continue
+		var best: float = INF
+		for i: int in LINKS.size():                       # at the foot of the way up, on ground that is open
+			for e: int in 2:
+				var lower: int = LINKS[i][1 - e]
+				if LINKS[i][e] != w or lower > w or (WARDS[lower] != Wards.UNLOCKED and w == 2 and lower != 1):
+					continue
+				var foot: Vector3 = FLIGHTS[i][1 - e]
+				var off: Vector3 = ((foot - (FLIGHTS[i][e] as Vector3)) * Vector3(1, 0, 1)).normalized()
+				if absf(lower - (w - 1)) < best:
+					best = absf(lower - (w - 1))
+					WARD_PADS["ward%d" % (w + 1)] = {"at": foot + off * 1.6, "radius": 2.4}
+
+
+## Every place that can be touched: the stations, and the broken stairs.
+static func places() -> Dictionary:
+	return PADS.merged(WARD_PADS)
+
+
+## 0 for a ward people live in, 1 for a ruin, something between while it is being cleared.
+static func ruined(ward: int) -> float:
+	return 1.0 if WARDS[ward] == Wards.LOCKED_RUIN else 0.45 if WARDS[ward] == Wards.RESTORING else 0.0
+
+
+## The state of a way: that of the worse ward it joins.
+static func way_state(link: int) -> String:
+	for state: String in [Wards.LOCKED_RUIN, Wards.RESTORING]:
+		if WARDS[LINKS[link][0]] == state or WARDS[LINKS[link][1]] == state:
+			return state
+	return Wards.UNLOCKED
 
 
 ## Lays the island out for the account that is open, and builds it again if that is not what stands.
@@ -154,9 +196,11 @@ func fit_layout() -> void:
 	_laid_by = get_instance_id()
 	if want == _laid:
 		apply_layout(want[0], want[1], want[2])
+		apply_wards(want[3])
 		return
 	_laid = want
 	apply_layout(want[0], want[1], want[2])
+	apply_wards(want[3])
 	for c: Node in get_children():
 		remove_child(c)
 		c.queue_free()
@@ -296,6 +340,7 @@ static func apply_layout(id: String, root: int, own_sky: bool = false) -> void:
 	FLIGHTS.assign(FLIGHTS_HOME.duplicate(true))
 	LINKS.assign(LINKS_HOME.duplicate(true))
 	LINK_KIND.assign(["stairs", "stairs"])
+	apply_wards([Wards.UNLOCKED, Wards.UNLOCKED])
 	FLOOR.assign([LOW, MID, HIGH])
 	OUTLINE.assign([PackedVector2Array(), PackedVector2Array(), PackedVector2Array()])
 	WARD_DISTANCE = 46.0
@@ -505,7 +550,7 @@ static func _way(at: int, goal: int, from: Vector3, to: Vector3) -> Array[Vector
 			for turn: int in [1, -1]:
 				var a: int = LINKS[i][0 if turn == 1 else 1]
 				var b: int = LINKS[i][1 if turn == 1 else 0]
-				if a == o["at"] and not (o["been"] as Array).has(b):
+				if a == o["at"] and not (o["been"] as Array).has(b) and (WARDS[b] == Wards.UNLOCKED or b == goal):
 					var way: Array[Vector2i] = (o["way"] as Array[Vector2i]).duplicate()
 					way.append(Vector2i(i, turn))
 					var foot: Vector3 = FLIGHTS[i][0 if turn == 1 else 1]
@@ -709,14 +754,18 @@ func _raise(t: int, now: Dictionary) -> void:
 		_made[t].queue_free()
 	var k: CitadelKit = CitadelKit.new()
 	k.swap = GroundBuilder.materials()
+	k.ruin = ruined(t)
 	for id: String in on_terrace(t):
 		FacilityBuilder.build(k, id, int(now.get(id, FacilityBuilder.DEFAULT[id])))
 	for id: String in RUINS:
 		if terrace_of(RUINS[id]) == t:
 			FacilityBuilder.ruin(k, id, _site(id))
 	_kits[t] = k
-	if not _plan.is_empty():
+	if not _plan.is_empty() and WARDS[t] == Wards.UNLOCKED:
 		_stake(k, t)
+	if k.ruin > 0.0:
+		k.lamps.clear()
+		k.fires.clear()
 	_made[t] = k.node()
 	add_child(_made[t])
 
@@ -758,6 +807,8 @@ func show_ruins(sites: Array) -> void:
 		if _dig_stage(s) != before[id] and not touched.has(terrace_of(RUINS[id])):
 			touched.append(terrace_of(RUINS[id]))
 	PADS["dig"] = {"at": RUINS[aim], "radius": 1.8} if aim != "" else {"at": Vector3(0, -50, 0), "radius": 0.01}
+	if WARDS.has(Wards.RESTORING):
+		PADS["dig"] = {"at": WARD_PADS["ward%d" % (WARDS.find(Wards.RESTORING) + 1)]["at"], "radius": 1.8}
 	for t: int in touched:
 		_raise(t, levels)
 	if not touched.is_empty():

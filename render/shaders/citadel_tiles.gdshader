@@ -24,6 +24,7 @@ varying flat float tile;
 varying vec3 lit;
 varying vec3 world;
 varying float opens;
+varying float ruin;                          // UV2.y: grey, dark and cold, for a ward nobody has won back
 
 void vertex() {
 	tile = floor(COLOR.r * 255.0 + 0.5);
@@ -33,6 +34,7 @@ void vertex() {
 		VERTEX += vec3(gust * 0.09, 0.0, gust * 0.13 + 0.06) * COLOR.a;
 	}
 	opens = UV2.x;
+	ruin = UV2.y;
 	lit = vec3(0.0);
 	if (!IN_SHADOW_PASS) {
 		vec3 n = normalize(NORMAL);
@@ -81,6 +83,8 @@ void fragment() {
 	if (glow < 0.05) {
 		c = mix(vec3(dot(c, vec3(0.3, 0.55, 0.15))), c, saturation) * wash;
 	}
+	glow *= 1.0 - ruin;
+	c = mix(c, vec3(dot(c, vec3(0.3, 0.55, 0.15))), 0.7 * ruin) * (1.0 - 0.45 * ruin);
 	ALBEDO = c * COLOR.g;
 	ROUGHNESS = 1.0;
 	EMISSION = c * COLOR.g * lit + c * glow * (1.15 + 0.35 * night);

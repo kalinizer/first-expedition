@@ -181,6 +181,10 @@ func _dress_citadel() -> void:
 	if citadel == null or GameState.session == null:
 		return
 	var s: GameSession = GameState.session
+	var stood: Array[String] = ThreeTerraceCitadel.WARDS.duplicate()
+	citadel.fit_layout()                       # a ward that was won back is a different place
+	if stood != ThreeTerraceCitadel.WARDS and crowd != null:
+		crowd.settle()
 	citadel.show_relics(s.memorial.relics.size())
 	citadel.show_lost(s.memorial.fallen.size())
 	var spots: Dictionary = {}
@@ -667,6 +671,17 @@ func open_place(id: String) -> void:
 		"dig":
 			if Onboarding.revealed(GameState.session, "dig"):
 				_open_build("", "ruins")
+		"ward2", "ward3":
+			if Onboarding.revealed(GameState.session, id):
+				var w: WardOverlay = WardOverlay.new()
+				w.ward = int(id.right(1))
+				_push(w)
+				camera.goal_focus = ThreeTerraceCitadel.places()[id]["at"]
+				camera.goal_distance = 26.0
+				camera.side_shift = -1.0
+				w.closed.connect(func() -> void:
+					camera.side_shift = 0.0
+					_wide_shot())
 		"synthesis":
 			open_screen("synthesis")
 		"promotion":
@@ -842,8 +857,8 @@ func _pad_at(at: Vector2) -> String:
 	var best: String = ""
 	var top: float = 1.0
 	var near: float = maxf(1.0, camera.distance / 60.0)      # from far off a station is a smaller target, so it reaches further
-	for id: String in ThreeTerraceCitadel.PADS:
-		var pad: Dictionary = ThreeTerraceCitadel.PADS[id]
+	for id: String in ThreeTerraceCitadel.places():
+		var pad: Dictionary = ThreeTerraceCitadel.places()[id]
 		var d: float = Vector2(p.x - pad["at"].x, p.z - pad["at"].z).length() / (float(pad["radius"]) * near)
 		if absf(p.y - pad["at"].y) < 0.5 and d < top:
 			top = d

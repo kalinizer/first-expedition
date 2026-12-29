@@ -24,10 +24,15 @@ static func build(host: Node3D) -> Array[CitadelKit]:
 	_keep_clear()
 	for t: int in 3:
 		var k: CitadelKit = CitadelKit.new()
+		k.ruin = ThreeTerraceCitadel.ruined(t)
 		_floor(k, t, look, lamp, rng)
 		_middle(k, t, look, lamp, rng)
 		_houses(k, t, look, lamp, rng)
 		_plants(k, t, look, rng)
+		if k.ruin > 0.0:
+			k.lamps.clear()
+			k.fires.clear()
+			RuinBuilder.ward(k, t)
 		out.append(k)
 		host.add_child(k.node())
 	var under: CitadelKit = CitadelKit.new()
@@ -41,6 +46,11 @@ static func build(host: Node3D) -> Array[CitadelKit]:
 	out[0].fires.append_array(under.fires)
 	var walk: CitadelKit = CitadelKit.new()
 	for i: int in ThreeTerraceCitadel.FLIGHTS.size():
+		if ThreeTerraceCitadel.way_state(i) == Wards.LOCKED_RUIN:
+			RuinBuilder.broken(walk, i, look)
+			continue
+		if ThreeTerraceCitadel.way_state(i) == Wards.RESTORING:
+			RuinBuilder.scaffold(walk, i)
 		match ThreeTerraceCitadel.LINK_KIND[i]:
 			"stairs":
 				IslandBuilder.flight(walk, i, look["wall"])

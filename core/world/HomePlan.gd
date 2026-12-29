@@ -469,6 +469,30 @@ static func side(out: Dictionary, plot: String) -> String:
 	return "stairs" if plot == near else "far" if plot == far else ""
 
 
+## Metres on foot between two buildings, over whichever ways join their wards. A building stands in its cell, or on the plot in spots.
+static func walk(out: Dictionary, spots: Dictionary, a: String, b: String) -> float:
+	var ends: Array[Dictionary] = []
+	for id: String in [a, b]:
+		var it: Dictionary = out["plots"].get(spots.get(id, ""), out["cells"].get(id, {}))
+		if it.is_empty():
+			return INF
+		ends.append(it)
+	return _walk(out, ends[0]["at"], int(ends[0]["ward"]), ends[1]["at"], int(ends[1]["ward"]), [int(ends[0]["ward"])])
+
+
+static func _walk(out: Dictionary, p: Vector2, at: int, to: Vector2, goal: int, been: Array) -> float:
+	if at == goal:
+		return p.distance_to(to)
+	var best: float = INF
+	for l: Dictionary in out["links"]:
+		for e: int in 2:
+			if int(l["wards"][e]) == at and not been.has(int(l["wards"][1 - e])):
+				var foot: Vector2 = l[["from", "to"][e]]
+				var head: Vector2 = l[["to", "from"][e]]
+				best = minf(best, p.distance_to(foot) + foot.distance_to(head) + _walk(out, head, int(l["wards"][1 - e]), to, goal, been + [int(l["wards"][1 - e])]))
+	return best
+
+
 # ------------------------------------------------------------------ is it any good
 
 ## Everything wrong with a plan, in words. Empty is good.

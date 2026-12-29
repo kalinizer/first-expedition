@@ -66,6 +66,9 @@ func fill(fires: Array[Dictionary], lamps: Array[Dictionary], levels: Dictionary
 			"forge":
 				_bit("smoke", at, Color("9d9593"), 5.0, 0.52, 18, k)
 				_bit("ember", at, Color("ff8a35"), 2.2, 0.08, 8, k)
+			"work":                          # stone dust, and a spark where iron meets it
+				_bit("smoke", at, Color("cfc4b2"), 3.4, 0.34, 7, k)
+				_bit("ember", at + Vector3(0.3, 0.2, 0), Color("ffd27a"), 0.9, 0.06, 5, k)
 			"steam":
 				_bit("steam", at, Color("dfe6ea"), 2.6, 0.22, 7, k)
 			"spray":

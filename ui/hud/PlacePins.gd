@@ -5,7 +5,7 @@ class_name PlacePins extends Control
 
 signal asked(id: String)
 
-const NAMES: Dictionary = {"workshop": "Workshop", "quarters": "Quarters", "infirmary": "Cots", "dig": "Ruins"}
+const NAMES: Dictionary = {"workshop": "Workshop", "quarters": "Quarters", "infirmary": "Cots", "dig": "Ruins", "ward2": "Middle Terrace", "ward3": "High Keep"}
 const FAR: float = 62.0                    # from further off than this the wards are the thing to touch
 const GAP: float = 3.0
 const READ: float = 4.0                    # seconds the names stay
@@ -36,8 +36,8 @@ func unsettle() -> void:
 func refresh(s: GameSession) -> void:
 	_wanted = "plaza" if not Onboarding.been_up(s) and s.heroes.size() < 5 else ""
 	var rows: Array[Array] = []
-	for id: String in ThreeTerraceCitadel.PADS:
-		if Onboarding.revealed(s, id) and ThreeTerraceCitadel.PADS[id]["at"].y > -10.0:
+	for id: String in ThreeTerraceCitadel.places():
+		if Onboarding.revealed(s, id) and ThreeTerraceCitadel.places()[id]["at"].y > -10.0:
 			var row: Array = about(s, id)
 			if not row.is_empty():
 				rows.append([id] + row)
@@ -63,6 +63,10 @@ static func about(s: GameSession, id: String) -> Array:
 	var here: Array[HeroData] = s.heroes.filter(func(h: HeroData) -> bool: return h.station == id)
 	if CitadelState.rows().has(id) and not s.citadel.built(id):
 		return ["build", "Build here", UiKit.LINE]
+	if id.begins_with("ward"):
+		var ward: int = int(id.right(1))
+		var ready: bool = Wards.problem(s, ward) == ""
+		return ["shovel", "%d%% cleared" % int(Wards.progress(s.citadel, ward) * 100.0) if Wards.site(s.citadel) == ward else "Can be cleared now" if ready else "Broken stairs", UiKit.GOLD if ready else UiKit.LINE]
 	match id:
 		"plaza":
 			return [sign, "Summon someone" if s.beds_left() > 0 else "No bed left", UiKit.BLUE]
@@ -149,7 +153,7 @@ func _process(delta: float) -> void:
 	var near: bool = not cam is Node3D or float(cam.get("distance") if cam.get("distance") != null else 0.0) < FAR
 	for id: String in _pins:
 		var p: Dictionary = _pins[id]
-		var at: Vector3 = ThreeTerraceCitadel.PADS[id]["at"] + Vector3(0, 0.6, 0)
+		var at: Vector3 = ThreeTerraceCitadel.places()[id]["at"] + Vector3(0, 0.6, 0)
 		p["to"] = cam.unproject_position(at)
 		p["seen"] = near and not cam.is_position_behind(at) and room.grow_side(SIDE_RIGHT, 70.0).has_point(p["to"])
 	if not _solved and _still >= 2:

@@ -15,6 +15,8 @@ static var _shared: ShaderMaterial
 var fine: float = 1.6
 ## Parts added while this is on open up when somebody stands behind them.
 var opens: bool = false
+## How far what is added now has gone to ruin, 0 to 1: grey and dark, and nothing in it burns.
+var ruin: float = 0.0
 ## Where the ward being built lies. Everything placed with at() counts from here.
 var origin: Vector3 = Vector3.ZERO
 ## How the building being built was moved and turned, see carried().
@@ -52,7 +54,7 @@ func quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3, tile: String, uv: Arra
 				var v: float = float(j + k.y) / nv
 				_st.set_normal(n)
 				_st.set_uv(uv[0].lerp(uv[1], v).lerp(uv[3].lerp(uv[2], v), u) / METERS_PER_TILE)
-				_st.set_uv2(Vector2(1.0 if opens else 0.0, 0.0))
+				_st.set_uv2(Vector2(1.0 if opens else 0.0, ruin))
 				_st.set_color(Color(id, lerpf(low, high, v), glow, lerpf(lerpf(_sway[0], _sway[1], v), lerpf(_sway[3], _sway[2], v), u)))
 				_st.add_vertex(_turn * a.lerp(b, v).lerp(d.lerp(c, v), u))
 

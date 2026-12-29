@@ -47,7 +47,9 @@ static func revealed(s: GameSession, id: String) -> bool:
 		"promotion":
 			return s.floors_cleared >= 2 or s.heroes.any(func(h: HeroData) -> bool: return h.at_level_cap())
 		"dig":
-			return s.floors_cleared >= 2
+			return s.floors_cleared >= 2 or Wards.site(s.citadel) > 0
+		"ward2", "ward3":
+			return been_up(s)
 	return s.floors_cleared >= 3
 
 

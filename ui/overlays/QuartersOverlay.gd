@@ -40,9 +40,10 @@ func _refresh(text: String) -> void:
 			list.add_child(UiKit.pad(UiKit.para("Nobody sleeps here yet.", 15, UiKit.FAINT), 0, 8))
 		var beds: int = s.citadel.terrace_beds(t)
 		var gives: String = {1: "Straw, and company", 2: "Rest +10%, loyalty +1 every two days", 3: "Rest +20%, loyalty +2 a day"}[t]
-		var shut: bool = t == 3 and not s.citadel.built("quarters")
+		var ruin: bool = not Wards.open(s.citadel, t)
+		var shut: bool = ruin or t == 3 and not s.citadel.built("quarters")
 		var top: VBoxContainer = UiKit.col([UiKit.row([UiKit.fit(row["name"], 20, UiKit.GOLD if t == 3 else UiKit.TEXT, "title"), UiKit.label("%d/%d" % [n, beds] if t > 1 else str(n), 20, UiKit.SOFT, "mono")]),
-			UiKit.fit(gives if not shut else "The Vanguard Quarters are not built", 15, UiKit.SOFT),
+			UiKit.fit(gives if not shut else "Still a ruin. Clear the stairs first" if ruin else "The Vanguard Quarters are not built", 15, UiKit.SOFT),
 			UiKit.cost("gold", "%d a day each" % int(row["upkeep"])) if int(row["upkeep"]) > 0 else UiKit.label("Costs nothing", 15, UiKit.FAINT)], 0)
 		var go: Button = UiKit.button("Move %s here" % who.given_name() if who != null else "Move here", "main" if who != null else "", func() -> void:
 			var r: Dictionary = GameState.assign_terrace(picked, t)
