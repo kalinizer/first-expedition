@@ -141,12 +141,27 @@ func _friends() -> void:
 	s.bonds.closeness.clear()
 	for h: HeroData in s.heroes:
 		h.trauma = ""                      # no two pasts that fit together
-	var a: HeroData = s.heroes[0]
-	var b: HeroData = s.heroes[1]
-	var c: HeroData = s.heroes[2]
+	var open: Array = s.heroes.filter(func(h: HeroData) -> bool: return not Nature.apart(h))
+	var a: HeroData = open[0]
+	var b: HeroData = open[1]
+	var c: HeroData = open[2]
 	s.bonds.spend_time(a, b, 40.0)
 	same(s.bonds.bonded_partners(a.hero_id), [b.hero_id] as Array[String], "forty hours side by side make a friend")
 	s.bonds.spend_time(a, c, 40.0)
 	check(s.bonds.bonded_partners(c.hero_id).is_empty(), "somebody who has one is slower to make the next")
 	s.bonds.spend_time(a, c, 20.0)
 	check(s.bonds.bonded_partners(c.hero_id).has(a.hero_id), "but does")
+	var few: int = 0
+	var shy: HeroData = null
+	var h: HeroData = HeroData.from_dict(a.to_dict())
+	for i: int in 400:
+		h.hero_id = "H%d" % i
+		few += int(Nature.apart(h))
+		if shy == null and Nature.apart(h):
+			shy = HeroData.from_dict(h.to_dict())
+	check(few > 70 and few < 130, "about one in four keeps to themselves", str(few))
+	s.bonds.ties.clear()
+	s.bonds.spend_time(b, shy, 79.0)
+	check(s.bonds.bonded_partners(shy.hero_id).is_empty(), "and takes twice as long")
+	s.bonds.spend_time(b, shy, 1.0)
+	check(s.bonds.bonded_partners(shy.hero_id).has(b.hero_id), "to make a friend")

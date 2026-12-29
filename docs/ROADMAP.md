@@ -12,7 +12,7 @@ Each pass takes the first round that is not ticked. A round too large for one pa
 
 ## Rounds
 - [x] 1. Balance: whole climbs on three difficulties. Prepared squads win 70 to 95% of first tries on Standard, and somebody dies now and then
-- [ ] 2. Items 6 and 8: difficulty from the seed; a level for the whole base; naming it
+- [x] 2. Items 6 and 8: difficulty from the seed; a level for the whole base; naming it
 - [ ] 3. The three screens: loading, after the expedition, floor map
 - [ ] 4. Sound (S): variations, layers, no sound twice in a row; recordings once the owner allows the downloads
 - [ ] 5. Item 27: 25 traits and more, pairs that clash, traits that change
@@ -58,3 +58,15 @@ Measured with `tests/Climb.gd`: whole accounts from Floor 1, played by a bot tha
 - Found on the way: in 3 of 12 worlds two weeks made friends of everybody. That was so before this round, and the check for it passed only because its three seeds were lucky.
   A friend now makes the next one slower to come: 0 of 12.
 - Found on the way: the red danger edge was sometimes drawn before it had a size, which the engine reports as an error.
+
+### Round 2, 29 December 2026: the world's rank, the base's level and its name
+- A seed decides how hard its world is: 60% Standard, 30% Hardcore, 10% Unmeasurable. The same seed is the same world for everybody. An account that lets the world decide sees
+  "???" until Floor 1 is cleared. The first account on a device gets an ordinary world unless a seed is typed. Choosing a difficulty is still possible.
+  The summoning odds stay visible, so somebody who reads them can work the rank out early. Hiding odds from a player would be worse.
+- A harder world pays 25% or 50% more gold and gems for each new floor. **Weak:** more of the same, nothing a harder world alone has. Round 19 could give it that.
+- The base has ten levels, from floors and buildings only. Nobody's death lowers it. Older saves have the level they earned, without announcements.
+- The base can be named once Floor 3 is cleared, until the next dawn. A name with somebody dead in it moves everyone who knew them; somebody living likes to see theirs.
+- One person in four keeps to themselves and takes twice as long to make a friend. Reason: Round 1's slower second friendships were measured on 12 worlds and were not enough on 36.
+  Everybody in a friendship after two weeks: now 1 of 26 worlds with four people or more.
+- One check changed because the rule did: beds of the Barracks are counted without the beds the base's level adds.
+- Not measured: whole climbs with the new pay, beds and discounts. They make the game a little easier. Round 23 measures the economy.

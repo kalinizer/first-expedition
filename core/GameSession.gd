@@ -50,6 +50,11 @@ var last_rank: int = 0                    # my place on the board at the last da
 var everyone: String = ""                # an order to the whole settlement, until dawn: "train", "rest" or ""
 var patrol_day: int = 0                   # the day patrols_today counts for
 var patrols_today: int = 0                # patrols that brought something home on that day
+var rank_hidden: bool = false             # the world chose its own difficulty and has not shown it yet. See WorldRank.gd
+var base_level: int = 1                   # the last level of the base that was announced. See BaseLevel.gd
+var base_name: String = ""               # what the Master called it, or "" for the name it came with
+var named_day: int = 0
+var name_read: bool = false               # people have seen the sign, and it stays
 
 # Rebuilt from the seed, never saved
 var atlas: Array[DimensionData] = []
@@ -72,6 +77,10 @@ func _build_atlas() -> void:
 		worlds[w.dimension_id] = w
 	home = HomeWorld.generate(root, worlds)
 	worlds[home["dimension"]] = home["world"]     # a world like the others, but never in the banner
+
+
+func rank_known() -> bool:
+	return not rank_hidden or floors_cleared > 0
 
 
 func world_of(h: HeroData) -> DimensionData:
@@ -125,7 +134,7 @@ func overcrowded() -> bool:
 
 func summon_cost(banner: String) -> int:
 	var off: float = Tables.economy("plaza_discount") * (citadel.level("plaza") - 1)
-	return roundi(float(Tables.table("banners")[banner]["cost"]) * (1.0 - off))
+	return roundi(float(Tables.table("banners")[banner]["cost"]) * (1.0 - off - BaseLevel.gives(self, "summon")))
 
 
 func can_summon(banner: String) -> String:
@@ -365,12 +374,29 @@ func upgrade_facility(station: String, plot: String = "") -> Dictionary:
 	var hands: HeroData = carpenter()
 	if hands != null:
 		hands.fatigue = minf(100.0, hands.fatigue + 15.0)
-	memorial.extra_slots = 5 * (citadel.level("memorial") - 1)
+	note_level()
 	renown += int(Tables.economy("renown_building"))
 	var called: String = CitadelState.rows()[station]["name"]
 	say(("%s%s is built." % ["" if called.contains(" and ") else "The ", called]) if citadel.level(station) == 1 else
 		"%s raised to level %d." % [called, citadel.level(station)], "good")
 	return OK
+
+
+## What the level of the base adds to other things. After anything that raises it, and after loading.
+func _apply_level() -> void:
+	citadel.extra_beds = int(BaseLevel.gives(self, "beds"))
+	memorial.extra_slots = 5 * (citadel.level("memorial") - 1) + int(BaseLevel.gives(self, "wall"))
+
+
+func note_level() -> void:
+	_apply_level()
+	while base_level < BaseLevel.level(self):
+		base_level += 1
+		say("The base is level %d now. %s." % [base_level, BaseLevel.levels()[base_level - 1]["text"]], "good")
+
+
+func name_base(typed: String) -> Dictionary:
+	return BaseLevel.give_name(self, typed)
 
 
 # ------------------------------------------------------------------ what opens a building
@@ -1707,7 +1733,10 @@ func _patrols() -> int:
 ## What the next patrol of a cleared floor pays today, in percent of a first patrol: gold, XP and rations.
 func patrol_percent() -> int:
 	var steps: Array = Tables.table("floors_1_20")["patrol"]["repeat"]
-	return roundi(float(steps[mini(_patrols(), steps.size() - 1)]) * 100.0)
+	var share: float = float(steps[mini(_patrols(), steps.size() - 1)])
+	if _patrols() == 1:
+		share = minf(1.0, share + BaseLevel.gives(self, "patrol"))
+	return roundi(share * 100.0)
 
 
 ## What a cleared floor offers besides a plain patrol: a row of "missions", or "".
@@ -1752,6 +1781,11 @@ func finish_expedition() -> Dictionary:
 		r["gains"] = _reward(raid.bp, first_clear, rng, pay)
 		if first_clear:
 			floors_cleared = floor_num
+			if rank_hidden and floor_num == 1:
+				say(WorldRank.rows()[difficulty]["text"], "plain" if difficulty == "Standard" else "bad")
+			if floor_num == int(BaseLevel.rules()["after_floor"]):
+				say(BaseLevel.rules()["open"])
+			note_level()
 	var share: float = 1.0 if raid.outcome == "clear" else 0.35 * _share_slain()
 	var xp: int = roundi(float(raid.bp.reward["xp"]) * share * (1.0 if first_clear or raid.outcome != "clear" else float(Tables.table("floors_1_20")["patrol"]["xp"])) * pay)
 	var bandages: int = support.size()
@@ -1990,6 +2024,8 @@ func _reward(bp: FloorBlueprint, first: bool, rng: DeterministicStream, pay: flo
 			n = float(rng.chance(float(p["stones"]))) if k == "stones" and n > 0.0 else n * float(p.get(k, 0.0)) if k != "stones" else 0.0
 			if k in ["gold", "rations"]:
 				n *= pay                 # after the same draws as ever
+		elif k in ["gold", "gems"]:
+			n *= WorldRank.pay(difficulty)
 		g[k] = roundi(n)
 		citadel.set(k, citadel.get(k) + g[k])
 	var found: Dictionary = CompositionEngine.spoils(bp.floor_number, first, DeterministicStream.derive(root, "COMPOSE", -int(cursors["RAID"])))
@@ -2551,6 +2587,7 @@ func _notice_potential(h: HeroData) -> void:
 
 
 func _dawn(rng: DeterministicStream) -> void:
+	BaseLevel.dawn(self)
 	citadel.gold += RivalMasters.stipend(my_rank())
 	var due: int = daily_upkeep()
 	if citadel.gold >= due:
@@ -2695,7 +2732,7 @@ func daily_upkeep() -> int:
 	for id: String in CitadelState.rows():
 		if int(CitadelState.rows()[id]["build_cost"]) > 0:
 			due += int(Tables.economy("facility_upkeep")) * citadel.level(id)
-	return due
+	return roundi(due * (1.0 - BaseLevel.gives(self, "wages")))
 
 
 # ------------------------------------------------------------------ save
@@ -2714,6 +2751,7 @@ func to_dict() -> Dictionary:
 		"told": told.duplicate(true),
 		"support": support.duplicate(), "codex": codex.duplicate(true), "last_dispatch": last_dispatch, "sent_away": sent_away.duplicate(true), "last_rank": last_rank,
 		"everyone": everyone, "patrol_day": patrol_day, "patrols_today": patrols_today,
+		"rank_hidden": rank_hidden, "base_level": base_level, "base_name": base_name, "named_day": named_day, "name_read": name_read,
 		"haunted": haunted.duplicate(true), "stories": stories.duplicate(true),
 	}
 
@@ -2738,9 +2776,14 @@ static func from_dict(d: Dictionary) -> GameSession:
 	s.everyone = str(d.get("everyone", ""))
 	s.patrols_today = d.get("patrols_today", 0)
 	s.sent_away.assign((d.get("sent_away", []) as Array).duplicate(true))
-	s.memorial.extra_slots = 5 * (s.citadel.level("memorial") - 1)
 	s.heroes.assign(s.heroes.filter(func(h: HeroData) -> bool: return s.memorial.of(h.hero_id).is_empty()))     # nobody is both
 	s.floors_cleared = d["floors_cleared"]
+	s.rank_hidden = d.get("rank_hidden", false)
+	s.base_level = d.get("base_level", BaseLevel.level(s))       # an older save has reached its level without a word
+	s.base_name = d.get("base_name", "")
+	s.named_day = d.get("named_day", 0)
+	s.name_read = d.get("name_read", false)
+	s._apply_level()
 	s.opened.assign(d.get("opened", []))
 	s.renown = d["renown"]
 	s.notes.assign((d["notes"] as Array).duplicate(true))

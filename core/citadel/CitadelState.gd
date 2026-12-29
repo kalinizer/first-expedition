@@ -9,6 +9,7 @@ var scrap: int = 0
 var stones: int = 0
 var lobby_panic: float = 0.0     # 0 to 100, fear of the Master. Synthesis raises it, days lower it.
 var levels: Dictionary = {}
+var extra_beds: int = 0          # from the level of the base, set by GameSession and never saved
 var dimension: String = ""       # where the settlement floats, see HomeDimension. "" is the first layout
 var plots: Dictionary = {}       # building -> the ground the Master chose for it, named after whoever stands there by default
 var armory: Array[Dictionary] = []
@@ -33,7 +34,7 @@ static func rows() -> Dictionary:
 
 
 func housing_cap() -> int:
-	return int(rows()["barracks"]["beds"][level("barracks") - 1])
+	return int(rows()["barracks"]["beds"][level("barracks") - 1]) + extra_beds
 
 
 func built(station: String) -> bool:

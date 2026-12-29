@@ -10,6 +10,8 @@ static func row(id: String) -> Dictionary:
 
 ## What the top of the screen and the Atlas call the place.
 static func place(s: GameSession) -> String:
+	if s.base_name != "":
+		return s.base_name
 	var name_of: String = str(row(s.citadel.dimension).get("name", ""))
 	return Tables.word("settlement") if name_of == "" else name_of.trim_prefix("The ")
 

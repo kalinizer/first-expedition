@@ -67,9 +67,9 @@ func _building() -> void:
 	check(s.assign_hero_to_station(s.heroes[0].hero_id, "workshop")["ok"], "now someone can work there")
 	var beds: Array[int] = []
 	s.citadel.gold = 60000
-	beds.append(s.citadel.housing_cap())
+	beds.append(s.citadel.housing_cap() - s.citadel.extra_beds)          # the level of the base adds its own, see x_base
 	while s.upgrade_facility("barracks")["ok"]:
-		beds.append(s.citadel.housing_cap())
+		beds.append(s.citadel.housing_cap() - s.citadel.extra_beds)
 	same(beds, [8, 12, 16, 20] as Array[int], "beds go 8, 12, 16, 20 and stop")
 	same(s.summon_cost("normal"), 1000, "a summon costs 1,000 at plaza level 1")
 	s.upgrade_facility("plaza")

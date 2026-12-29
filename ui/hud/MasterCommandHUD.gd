@@ -29,6 +29,8 @@ var _place_card: Control
 var _gear: Button
 var _top_row: Array[Control] = []  # what stands beside each other up there, from left to right
 var _stores: Control               # everything that hangs from the top
+var _whose_place: Label
+var _how_hard: Label
 var _seal: Control
 var _alerts: Control               # what cannot wait, over the tray
 var _goal: Label
@@ -143,9 +145,10 @@ func _top() -> void:
 	heart.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_stores.add_child(heart)
 	var s: GameSession = GameState.session
-	var hard: Color = {"Hardcore": UiKit.GOLD, "Unmeasurable": UiKit.RED}.get(s.difficulty if s != null else "", UiKit.SOFT)
-	_seal = UiKit.col([UiKit.label("%s #%04d" % [HomeDimension.place(s) if s != null else Tables.word("settlement"), int(s.home["dimension"]) if s != null else 0], 17, UiKit.TEXT, "title"),
-		UiKit.row([_day, UiKit.label(_rank(), 13, hard)], 7)], -3)
+	_whose_place = UiKit.label("", 17, UiKit.TEXT, "title")
+	_how_hard = UiKit.label("", 13, UiKit.SOFT)
+	_seal = UiKit.col([_whose_place, UiKit.row([_day, _how_hard], 7)], -3)
+	_name_place()
 	_seal.position = Vector2(14, 4)
 	add_child(_seal)
 	_place = UiKit.label("", 15, UiKit.GOLD, "mono")
@@ -209,9 +212,17 @@ func _hot(over: Control, on_press: Callable) -> void:
 	fit.call_deferred()
 
 
+## The name of the base and how hard its world is. Both can change while the screen stands.
+func _name_place() -> void:
+	var s: GameSession = GameState.session
+	_whose_place.text = "%s #%04d" % [HomeDimension.place(s) if s != null else Tables.word("settlement"), int(s.home["dimension"]) if s != null else 0]
+	_how_hard.text = _rank()
+	_how_hard.add_theme_color_override("font_color", {"Hardcore": UiKit.GOLD, "Unmeasurable": UiKit.RED}.get(s.difficulty if s != null and s.rank_known() else "", UiKit.SOFT))
+
+
 func _rank() -> String:
 	var s: GameSession = GameState.session
-	return "??? " + Tables.word("unmeasurable_label") if s != null and s.difficulty == "Unmeasurable" else s.difficulty if s != null else ""
+	return WorldRank.shown(s) if s != null else ""
 
 
 ## The fairy and one caption beside her. It is a subtitle, not a window: a few short lines on a shade that
@@ -357,6 +368,7 @@ func refresh() -> void:
 	_food.add_theme_color_override("font_color", UiKit.RED if s.citadel.rations < s.heroes.size() else UiKit.TEXT)
 	_scrap.text = str(s.citadel.scrap)
 	_stones.text = str(s.citadel.stones)
+	_name_place()
 	_beds.text = "%d/%d" % [s.heroes.size(), s.citadel.housing_cap()]
 	_beds.add_theme_color_override("font_color", UiKit.RED if s.overcrowded() else UiKit.GOLD if s.beds_left() == 0 else UiKit.TEXT)
 	_levy.visible = s.levy_available()

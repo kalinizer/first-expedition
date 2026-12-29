@@ -21,9 +21,11 @@ func save_status() -> int:
 	return IronmanSerializer.newest(slot)["status"]
 
 
+## An empty difficulty leaves it to the world.
 func new_account(seed_value: int, difficulty: String) -> void:
 	SeedManager.set_root(seed_value)
-	session = GameSession.create(seed_value, difficulty)
+	session = GameSession.create(seed_value, WorldRank.of(seed_value) if difficulty == "" else difficulty)
+	session.rank_hidden = difficulty == ""
 	HomeDimension.begin(session)
 	session.clock.last_seen_unix = Time.get_unix_time_from_system()
 	commit()
@@ -103,6 +105,10 @@ func _order(call_it: Callable) -> Dictionary:
 	if paused:
 		return GameSession.no("Resume first")
 	return _done(call_it.call())
+
+
+func name_base(typed: String) -> Dictionary:
+	return _done(session.name_base(typed))
 
 
 func summon(banner: String) -> Dictionary:

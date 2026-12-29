@@ -28,6 +28,11 @@ static func want(h: HeroData) -> Dictionary:
 	return _pick(h, table()["wants"], 3)
 
 
+## One in four keeps to themselves. They do make friends, and it takes twice as long.
+static func apart(h: HeroData) -> bool:
+	return DeterministicStream.derive(DeterministicStream.hash_text(h.hero_id), "NATURE", 5).chance(0.25)
+
+
 ## What they are working on: their own, or one a dead friend left and they took up.
 static func goal(h: HeroData) -> Dictionary:
 	var id: String = str(h.taken_goal.get("id", ""))
@@ -119,6 +124,8 @@ static func lines(s: GameSession, h: HeroData) -> Array[String]:
 	if not h.taken_goal.is_empty() and not goal_done(h):
 		doing = "Is finishing %s for %s." % [g["what"], h.taken_goal["from"]]
 	var out: Array[String] = [habit(h), "Can usually be found at %s." % spot(h)["text"], str(want(h)["text"]), doing]
+	if apart(h):
+		out.insert(3, "Keeps to themselves. A friendship takes them twice as long.")
 	if int(s.mourning.get(h.hero_id, 0)) > 0 and s.grief_for.has(h.hero_id):
 		out.push_front("Since %s, %s %s." % [s.grief_for[h.hero_id]["name"], h.given_name(), mourning_way(h)])
 	out.append("On you: \"%s\"" % opinion(s, h))

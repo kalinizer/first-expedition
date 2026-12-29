@@ -112,13 +112,19 @@ func bout(a: HeroData, b: HeroData) -> bool:
 	return true
 
 
+## Hours before these two are friends. Two pasts that fit need half as many.
+func _hours_for(a: HeroData, b: HeroData, fits: bool) -> float:
+	var hours: float = (WORK_HOURS * 0.5 if fits else WORK_HOURS) + EACH_FRIEND * (bonded_partners(a.hero_id).size() + bonded_partners(b.hero_id).size())
+	return hours * (2.0 if Nature.apart(a) or Nature.apart(b) else 1.0)
+
+
 func spend_time(a: HeroData, b: HeroData, hours: float) -> void:
 	if feuding(a.hero_id, b.hero_id):
 		return
 	var k: String = _key(a.hero_id, b.hero_id)
 	closeness[k] = float(closeness.get(k, 0.0)) + hours
 	var fits: Dictionary = complement(a, b)
-	if float(closeness[k]) >= (WORK_HOURS + EACH_FRIEND * (bonded_partners(a.hero_id).size() + bonded_partners(b.hero_id).size()) if fits.is_empty() else 20.0) and between(a.hero_id, b.hero_id).is_empty() and bonded_partners(a.hero_id).size() < 2 \
+	if float(closeness[k]) >= _hours_for(a, b, not fits.is_empty()) and between(a.hero_id, b.hero_id).is_empty() and bonded_partners(a.hero_id).size() < 2 \
 			and bonded_partners(b.hero_id).size() < 2:
 		if not fits.is_empty():
 			var first: HeroData = b if fits["swap"] else a

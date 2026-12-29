@@ -226,7 +226,7 @@ func open_screen(which: String) -> void:
 			_open_build()
 		"archive", "ranking", "home":
 			var a: ArchiveOverlay = ArchiveOverlay.new()
-			a.tab = {"archive": "memorial", "ranking": "ranking", "home": "atlas"}[which]
+			a.tab = {"archive": "memorial", "ranking": "ranking", "home": "base"}[which]
 			_push(a)
 			camera.side_shift = -1.0
 			a.closed.connect(func() -> void: camera.side_shift = 0.0)

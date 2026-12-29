@@ -11,6 +11,11 @@ func _ready() -> void:
 	setup("Archive", "archive", 0.62)
 	title_row.add_child(UiKit.sign_button("gear", "Settings", func() -> void: get_parent().add_child(SettingsOverlay.new())))
 	title_row.move_child(title_row.get_child(-1), title_row.get_child_count() - 2)
+	title_row.add_child(UiKit.sign_button("log", "Log", func() -> void:       # up here: a sixth section does not fit the smallest screen
+		tab = "log"
+		_scroll.scroll_vertical = 0
+		_show()))
+	title_row.move_child(title_row.get_child(-1), title_row.get_child_count() - 3)
 	_tabs = UiKit.col([], 0)
 	_tabs.custom_minimum_size.x = 118
 	var stack: Node = panel.get_child(0)
@@ -27,7 +32,7 @@ func _ready() -> void:
 
 func _show() -> void:
 	UiKit.clear(_tabs)
-	for t: Array in [["memorial", "Memorial", "archive"], ["atlas", "Worlds", "world"], ["codex", "Codex", "eye"], ["ranking", "Ranking", "rank"], ["log", "Log", "log"]]:
+	for t: Array in [["memorial", "Memorial", "archive"], ["base", "The base", "bed"], ["atlas", "Worlds", "world"], ["codex", "Codex", "eye"], ["ranking", "Ranking", "rank"]]:
 		if t[0] == "ranking" and not Onboarding.revealed(GameState.session, "ranking"):
 			continue
 		var on: bool = tab == t[0]
@@ -39,8 +44,10 @@ func _show() -> void:
 	match tab:
 		"memorial":
 			_memorial()
-		"atlas":
+		"base":
 			_home()
+			_base()
+		"atlas":
 			_atlas()
 		"codex":
 			_codex()
@@ -147,7 +154,48 @@ func _home() -> void:
 	if begin != "":                                    # the rule of the place, where it can be read again
 		words.add_child(UiKit.para(begin, 15, UiKit.GOLD))
 	_content.add_child(UiKit.row([globe, UiKit.grow(words)], 14))
-	_content.add_child(UiKit.section("Ending"))
+
+
+## How far it has come, what the next level adds, and the sign over the gate.
+func _base() -> void:
+	var s: GameSession = GameState.session
+	if BaseLevel.name_lock(s) == "":              # there is something to do here, so it comes first
+		_sign()
+	var n: int = BaseLevel.level(s)
+	var next: Dictionary = BaseLevel.next(s)
+	_content.add_child(UiKit.section("Level %d" % n, "" if next.is_empty() else "%d of %d" % [BaseLevel.points(s), int(next["at"])]))
+	if not next.is_empty():
+		_content.add_child(UiKit.para("Next: %s. A cleared floor counts %d, a building or a level of one counts %d. Nobody's death takes any of it away." % [
+			str(next["text"]).to_lower(), int(Tables.table("base")["points"]["floor"]), int(Tables.table("base")["points"]["building"])], 15))
+	for i: int in range(1, n):
+		_content.add_child(UiKit.row([UiKit.glyph("check", 15, UiKit.SOFT), UiKit.para("%s." % BaseLevel.levels()[i]["text"], 15)], 7))
+	if BaseLevel.name_lock(s) != "":
+		_sign()
+
+
+func _sign() -> void:
+	var s: GameSession = GameState.session
+	_content.add_child(UiKit.section("Name"))
+	var why: String = BaseLevel.name_lock(s)
+	if why != "":
+		_content.add_child(UiKit.para("%s is what it says over the gate, and it stays." % s.base_name if s.base_name != "" else why + ", and you can name this place.", 15))
+		return
+	_content.add_child(UiKit.para("You can change it until dawn. After that people have read it. A name that belonged to somebody here is noticed.", 15))
+	var typed: LineEdit = LineEdit.new()
+	typed.text = s.base_name
+	typed.placeholder_text = HomeDimension.place(s)
+	typed.max_length = int(BaseLevel.rules()["most"])
+	typed.custom_minimum_size.y = UiKit.TOUCH
+	var said: Label = UiKit.para("", 15, UiKit.RED)
+	var put_up: Callable = func() -> void:
+		var r: Dictionary = GameState.name_base(typed.text)
+		if r["ok"]:
+			_show()
+		else:
+			said.text = r["reason"]
+	typed.text_submitted.connect(func(_t: String) -> void: put_up.call())
+	_content.add_child(UiKit.row([UiKit.grow(typed), UiKit.button("Put it up", "", put_up)], 8))
+	_content.add_child(said)
 
 
 func _atlas() -> void:

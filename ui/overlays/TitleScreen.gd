@@ -6,6 +6,7 @@ class_name TitleScreen extends Control
 signal started
 
 const BLURB: Dictionary = {
+	"": "The seed decides, and you find out after Floor 1.",
 	"Standard": "Normal odds. The fairy warns you when it matters.",
 	"Hardcore": "Enemies 25% stronger. The Chieftain has a twist. Panic spreads faster.",
 	"Unmeasurable": "As Hardcore, and stars almost never fall. One recruit in your first five has done this before.",
@@ -23,8 +24,8 @@ const STRANGERS: Array[Dictionary] = [
 ]
 
 var _seed: LineEdit
-var _picked: String = "Standard"
-var _choices: HBoxContainer
+var _picked: String = ""                    # left to the world
+var _choices: VBoxContainer
 var _about: Label
 var _sure: bool = false
 var _new: Button
@@ -247,7 +248,7 @@ func _open_account() -> void:
 	page.setup("Account", 0.56, 0.74, true, "person")
 	var dead: int = (_account.get("memorial", {}).get("fallen", []) as Array).size()
 	page.body.add_child(UiKit.para("%s, %d in the ground. Floor %d is open." % [_whose(), dead, mini(int(_account.get("floors_cleared", 0)) + 1, TowerGenerator.top_floor())], 17, UiKit.TEXT))
-	page.body.add_child(UiKit.para("ID %08d, %s" % [absi(int(_account.get("root", 0))) % 100000000, str(_account.get("difficulty", ""))], 15))
+	page.body.add_child(UiKit.para("ID %08d, %s" % [absi(int(_account.get("root", 0))) % 100000000, "???" if bool(_account.get("rank_hidden", false)) and int(_account.get("floors_cleared", 0)) == 0 else str(_account.get("difficulty", ""))], 15))
 	page.body.add_child(UiKit.para("This account is saved on this device and nowhere else. Deleting the game's files deletes it.", 15))
 	page.body.add_child(UiKit.push())
 	page.body.add_child(UiKit.button("New account", "", func() -> void:
@@ -261,8 +262,6 @@ func _register_form(status: int, small: bool) -> Control:
 		c.add_child(Pennant.button("Back", "back", false, func() -> void: _show_form(false)))
 	elif status == IronmanSerializer.Status.DAMAGED:
 		c.add_child(UiKit.para("The saved account is damaged and cannot be opened. Registering a new one replaces it.", 15, UiKit.RED))
-	else:
-		c.add_child(UiKit.para("Every recruit is one of a kind, and nobody comes back twice.", 15))
 	_seed = LineEdit.new()
 	_seed.placeholder_text = "World seed: a word, a number, or nothing"
 	_seed.custom_minimum_size.y = UiKit.TOUCH
@@ -270,7 +269,7 @@ func _register_form(status: int, small: bool) -> Control:
 	_seed.add_theme_stylebox_override("normal", UiKit.box(Color(UiKit.NIGHT.darkened(0.4), 0.9), Color(UiKit.DUSK, 0.4), 1))
 	_seed.add_theme_stylebox_override("focus", UiKit.box(UiKit.NIGHT.darkened(0.4), UiKit.GILT, 1))
 	c.add_child(_seed)
-	_choices = UiKit.row([], 0)
+	_choices = UiKit.col([], 4)
 	c.add_child(_choices)
 	_about = UiKit.para("", 15)
 	_about.custom_minimum_size.y = 40
@@ -278,12 +277,11 @@ func _register_form(status: int, small: bool) -> Control:
 	c.add_child(_about)
 	_new = Pennant.button("Register", "", true, _register)
 	_new.custom_minimum_size.y = UiKit.TOUCH if small else 56.0
-	c.add_child(_new)
 	c.alignment = BoxContainer.ALIGNMENT_CENTER
 	c.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var page: PanelContainer = PanelContainer.new()
 	page.add_theme_stylebox_override("panel", UiKit.box(Color(UiKit.NIGHT, 0.88), Color(UiKit.DUSK, 0.35), 1, 14.0))
-	page.add_child(UiKit.scroll(c))
+	page.add_child(UiKit.col([UiKit.scroll(c), _new], 8))       # the button never scrolls out of sight
 	page.anchor_left = 1.0
 	page.anchor_right = 1.0
 	page.anchor_bottom = 1.0
@@ -321,12 +319,14 @@ func _show_form(on: bool) -> void:
 
 func _show_choices() -> void:
 	UiKit.clear(_choices)
-	for d: String in MoebiusSummoner.DIFFICULTIES:
-		var text: String = Tables.word("unmeasurable_label") if d == "Unmeasurable" else d
-		_choices.add_child(UiKit.grow(UiKit.tab(text, d == _picked, func() -> void:
+	var own: HBoxContainer = UiKit.row([], 0)
+	for d: String in [""] + MoebiusSummoner.DIFFICULTIES:
+		var text: String = "Let the world decide" if d == "" else Tables.word("unmeasurable_label") if d == "Unmeasurable" else d
+		(_choices if d == "" else own).add_child(UiKit.grow(UiKit.tab(text, d == _picked, func() -> void:
 			_picked = d
 			_show_choices())))
-	_about.text = BLURB[_picked]
+	_choices.add_child(own)
+	_about.text = BLURB[_picked] + (" The first world on a device is an ordinary one." if _picked == "" and not GameState.has_save() else "")
 
 
 func _register() -> void:
@@ -336,5 +336,8 @@ func _register() -> void:
 		_new.add_theme_font_size_override("font_size", 15)
 		return
 	var typed: String = _seed.text.strip_edges()
-	GameState.new_account(SeedManager.fresh_seed() if typed == "" else SeedManager.seed_from_text(typed), _picked)
+	var root: int = SeedManager.fresh_seed() if typed == "" else SeedManager.seed_from_text(typed)
+	if typed == "" and _picked == "" and not GameState.has_save():
+		root = WorldRank.gentle_seed()
+	GameState.new_account(root, _picked)
 	started.emit()

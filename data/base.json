@@ -1,0 +1,30 @@
+{
+  "_note": "The level of the whole base. It counts what cannot be lost again: floors cleared and buildings raised. Nobody's death lowers it. gives: beds, wall (places in the Memorial), wages (share off the daily bill), summon (share off a summon), patrol (share the second patrol of a day pays on top). Every level adds to the ones before.",
+  "points": {"floor": 3, "building": 1},
+  "levels": [
+    {"at": 0,  "gives": {}, "text": ""},
+    {"at": 4,  "gives": {"beds": 1}, "text": "One more bed"},
+    {"at": 8,  "gives": {"wages": 0.05}, "text": "Wages and coal cost 5% less"},
+    {"at": 13, "gives": {"wall": 2}, "text": "Two more places in the Memorial"},
+    {"at": 19, "gives": {"patrol": 0.25}, "text": "The second patrol of a day pays a quarter more"},
+    {"at": 26, "gives": {"beds": 1}, "text": "One more bed"},
+    {"at": 34, "gives": {"summon": 0.05}, "text": "Summons cost 5% less"},
+    {"at": 43, "gives": {"wages": 0.05}, "text": "Wages and coal cost another 5% less"},
+    {"at": 53, "gives": {"beds": 2}, "text": "Two more beds"},
+    {"at": 64, "gives": {"wall": 3}, "text": "Three more places in the Memorial"}
+  ],
+  "name": {
+    "after_floor": 3, "least": 2, "most": 18,
+    "open": "The Chieftain is dead, and this place still has the name it came with. It could have one of its own.",
+    "given": "\"{name}\", said {who}, to hear how it sounds.",
+    "for_dead": "{who} stood under the new sign for a while. \"{dead} would have laughed\", and nobody was sure which way.",
+    "for_living": "{who} pretends not to have seen the sign. {who} has walked past it four times.",
+    "dead_loyalty": 5, "living_loyalty": 6
+  },
+  "ranks": {
+    "_note": "How hard a world is, from its seed alone, so that a seed is the same world for everybody. weight is out of 100. pay multiplies the gold and gems of a first clear, whoever chose the difficulty.",
+    "Standard":     {"weight": 60, "pay": 1.0,  "text": "It is an ordinary world. That is what the client calls it."},
+    "Hardcore":     {"weight": 30, "pay": 1.25, "text": "Things are stronger here than the client let on. It pays a quarter more for every new floor, and does not say why."},
+    "Unmeasurable": {"weight": 10, "pay": 1.5,  "text": "The needle went round and did not stop. It pays half as much again for every new floor. Somebody expects you to need it."}
+  }
+}
