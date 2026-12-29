@@ -6,6 +6,7 @@ var view: ArenaView
 var aiming: bool = false
 var from_point: Vector2            # on the ground, in metres
 var to_point: Vector2
+var part: String = ""              # the piece of a boss the finger is on
 var placing: Dictionary = {}       # a shop item looking for its spot, at to_point
 var keep_clear: Callable           # -> Array[Rect2], the parts of the screen that belong to the HUD
 var _numbers: Array[Dictionary] = []
@@ -339,6 +340,13 @@ func _draw_arrow(cam: Camera3D) -> void:
 	draw_line(a, neck, Color(UiKit.MARK, 0.28), 12.0, true)
 	draw_line(a, neck, UiKit.MARK, 4.0, true)
 	draw_colored_polygon(PackedVector2Array([b, neck + n * 13.0, neck - n * 13.0]), UiKit.MARK)
+	var piece: Dictionary = CombatRules.part(view.sim, part)
+	if not piece.is_empty():
+		draw_polyline(_ground_ring(cam, view.sim.the_boss().pos, view.sim.the_boss().radius + 0.5), UiKit.GOLD, 2.5, true)
+		var words: String = "Break the %s" % str(piece["name"]).to_lower()
+		draw_rect(Rect2(b + Vector2(10, -26), Vector2(UiKit.font("strong").get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 14.0, 25)), Color(UiKit.SLATE, 0.9))
+		_outlined(UiKit.font("strong"), b + Vector2(16, -8), words, 16, UiKit.GOLD)
+		return
 	var danger: float = 0.0 if goblins else view.sim.danger_at(to_point)
 	if danger >= 25.0:
 		_outlined(UiKit.font("strong"), b + Vector2(16, -8), "Dangerous" if danger < 60.0 else "Very dangerous", 15, UiKit.GOLD if danger < 60.0 else UiKit.RED)

@@ -350,6 +350,8 @@ func _anomaly() -> void:
 	led.ctl.ce = 0.0
 	check(led.order_problem() == "", "a while later they can again")
 	# The danger people overlook when it is the Anomaly who asks
+	if led.living(1).is_empty():
+		led._spawn("goblin", Vector2(14, 6))       # they may have won by now
 	var danger: float = led.danger_at(led.living(1)[0].pos)
 	check(danger > 0.0, "there is danger next to a goblin")
 	led.unit(0).dead = true

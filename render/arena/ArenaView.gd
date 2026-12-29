@@ -274,7 +274,6 @@ func _react(e: Dictionary) -> void:
 				_dust(u.pos, 3, 0.7, 0.5)
 				_kick(from, 0.30)
 				camera.shake = maxf(camera.shake, 0.24)
-				_stop(0.06)
 			elif by != null and by.style == "melee":
 				_kick(from, 0.05)
 			overlay.number(u.uid, at, str(e["amount"]), Color("ffd45e") if crit else Color("ffffff"), 1.3 if crit else 1.0, screen_dir(from))
@@ -327,7 +326,29 @@ func _react(e: Dictionary) -> void:
 			_speed_lines(at)
 			overlay.banner("%s broken" % str(e["name"]), "good")
 			camera.shake = 0.6
-			_stop(0.09)
+		"hitstop":
+			_stop(float(e["time"]))
+		"topple":
+			_dust(u.pos, 6, 0.9, 1.0)
+			fx.play(Fx.RING, to3(u.pos, 0.08), Vector2.ONE * 2.8, Color("f3e7cf"), 0.35, 0.0, "flat")
+			Sound.play("thud", 2.0)
+		"intercept":
+			var wall: CombatUnit = sim.unit(int(e["by"]))
+			if wall != null:
+				var between: Vector2 = (u.pos - wall.pos).normalized()
+				fx.play(Fx.ARC, to3(wall.pos, chest(wall)) + to3(between) * 0.6, Vector2.ONE * 2.4, Color("f3e7cf"), 0.3, 0.0, "face", screen_angle(between))
+				Sound.play("block", -4.0)
+		"chain":
+			var hit: CombatUnit = sim.unit(int(e["on"]))
+			overlay.say(u.uid, str(e["name"]), Color("ffd45e"))
+			if hit != null:
+				fx.play(Fx.CUT, to3(hit.pos, chest(hit)) + Vector3(0, 0, 0.3), Vector2(5.6, 0.4), Color("f3e7cf"), 0.3, 0.0, "face", screen_angle((hit.pos - u.pos).normalized()))
+				fx.play(Fx.RING, to3(hit.pos, 0.08), Vector2.ONE * 3.6, Color("ffd45e"), 0.4, 0.0, "flat")
+			Sound.play("crit")
+		"formation":
+			for a: CombatUnit in sim.living(0):
+				fx.play(Fx.RING, to3(a.order_pos if a.order_left > 0.0 else a.pos, 0.08), Vector2.ONE * 1.6, Color("38bdf8"), 0.6, 0.0, "flat")
+			Sound.play("snap", 2.0)
 		"die":
 			var fall: Vector2 = _blow.get(u.uid, -u.facing)
 			if not u.boss:
@@ -885,6 +906,12 @@ func _draw_field(delta: float, pace: float) -> void:
 		else:
 			marks.bar(to3(t["at"]), t["dir"], t["length"], t["width"], Color("f43f5e"), fill)
 		var owner: CombatUnit = sim.unit(t["uid"])
+		var last: float = float(CombatRules.rules("telegraph")["ink"])
+		if float(t["left"]) < last and owner != null:      # the last moment to be somewhere else
+			var line: bool = t["shape"] != "circle"
+			var hits: Vector2 = (t["at"] as Vector2) + (t["dir"] as Vector2) * float(t["length"]) if line else t["at"]
+			var way: float = (t["dir"] as Vector2).angle() if line else owner.pos.angle_to_point(hits) if owner.pos.distance_to(hits) > 0.3 else owner.facing.angle()
+			marks.ink(to3(hits), (float(t["width"]) * 1.1 if line else float(t["radius"]) * 1.22), way, Color("8a0f22"), 0.25 + 0.75 * (1.0 - float(t["left"]) / last))
 		if owner != null:
 			fx.hold(Fx.GLOW, to3(owner.pos, 2.4), Vector2.ONE * (2.0 + 2.6 * fill), Color("ff3d4f", 0.25 + 0.5 * fill), 0.0)
 	for d: Dictionary in sim.drops:

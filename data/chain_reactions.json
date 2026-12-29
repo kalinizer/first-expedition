@@ -1,0 +1,15 @@
+{
+  "_note": "Two different people, the same enemy, the second blow within window seconds of the first. first and then: weapon in hand, and one of the techniques (acts) or learned skills named. A step that names neither is any blow with that weapon.",
+  "window": 1.5,
+  "pull": 3.0,
+  "chains": [
+    {"id": "pin_and_pierce", "name": "Pin and pierce", "first": {"weapons": ["bow"], "acts": ["pin"]}, "then": {"weapons": ["spear"]},
+     "effects": {"ignore_armor": 1.0}, "text": "An arrow nails it to the spot, a spear finds the gap. Armor counts for nothing."},
+    {"id": "break_and_reap", "name": "Break and reap", "first": {"weapons": ["hammer"], "acts": ["quake"], "skills": ["crack_the_shell"]},
+     "then": {"weapons": ["axe"], "acts": ["crush"], "skills": ["reaping_arc"]},
+     "effects": {"break_guard": true, "splash": 0.5, "splash_radius": 1.8}, "text": "The hammer cracks the shell, the axe goes through. The shield breaks and everybody close feels half of it."},
+    {"id": "hold_and_backstab", "name": "Hold and backstab", "first": {"weapons": ["bulwark", "sword"], "acts": ["shelter", "stand"]},
+     "then": {"weapons": ["dagger"], "acts": ["slip"], "skills": ["phantom_step"]},
+     "effects": {"behind": true, "crit": true}, "text": "While it stares at the shield, somebody is already behind it. That blow always finds the weak spot."}
+  ]
+}

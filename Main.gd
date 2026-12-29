@@ -788,6 +788,7 @@ func _on_drag(at: Vector2) -> void:
 		if swipe.aiming or not swipe.placing.is_empty():
 			var p: Vector3 = camera.ground_point(at)
 			swipe.to_point = Vector2(p.x, p.z).clamp(Vector2(1, 1), arena.sim.bp.size - Vector2(1, 1))
+			swipe.part = CombatRules.part_at(arena.sim, Vector2(p.x, p.z)) if swipe.aiming and arena.sim.mock_side != "monsters" else ""
 	elif _lifted != "":
 		_carry(at)
 
@@ -805,7 +806,7 @@ func _on_drop(at: Vector2) -> void:
 			arena.follow = true
 			arena.sim.ctl.stop_slowmo()
 			if swipe.from_point.distance_to(swipe.to_point) > 1.0:
-				var r: Dictionary = GameState.issue_tactical_arrow(swipe.from_point, swipe.to_point)
+				var r: Dictionary = GameState.issue_tactical_arrow(swipe.from_point, swipe.to_point, swipe.part)
 				if not r["ok"]:
 					combat_hud.flash_reason(r["reason"])
 		return

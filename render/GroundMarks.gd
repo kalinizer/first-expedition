@@ -54,6 +54,11 @@ func disc(at: Vector3, radius: float, color: Color, kind: int, fill: float = 0.0
 		Color(float(kind), 1.0 - 0.08 / radius if kind == 3 else fill, 1, radius))
 
 
+## An inked stroke round a place that is about to be hit, opening from the side the blow comes from. open: 0 to 1.
+func ink(at: Vector3, radius: float, angle: float, color: Color, open: float) -> void:
+	_put(Transform3D(Basis(Vector3.UP, -angle) * Basis.from_scale(Vector3(radius, 1, radius)), at + Vector3(0, 0.07, 0)), color, Color(6, open, 1, 0))
+
+
 func bar(from: Vector3, dir: Vector2, length: float, width: float, color: Color, fill: float) -> void:
 	var x: Vector3 = Vector3(dir.x, 0, dir.y)
 	var b: Basis = Basis(x * length / 2.0, Vector3.UP, x.cross(Vector3.UP) * width / 2.0)

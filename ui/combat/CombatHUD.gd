@@ -19,6 +19,8 @@ var _evac: Button
 var _pause: Button
 var _shop: Button
 var _tray: ShopTray
+var _stance: Button
+var _stances: Control                # the other three, while somebody is choosing
 var _boss: BossBar
 var _edge: Control
 var _hint: PanelContainer            # one line on a plate of its own, under the top row
@@ -80,15 +82,19 @@ func _ready() -> void:
 	for b: Button in [_flare, _evac]:
 		b.custom_minimum_size = Vector2(124, 50)
 	_shop.custom_minimum_size = Vector2(104, 48)
-	for b: Button in [_evac, _shop]:
+	_stance = UiKit.button("", "", _choose_stance, "plan")
+	_stance.custom_minimum_size = Vector2(104, 48)
+	for b: Button in [_evac, _shop, _stance]:
 		b.add_theme_stylebox_override("normal", UiKit.cut(Color(UiKit.SLATE, 0.86)))
 	_shop.size_flags_horizontal = Control.SIZE_SHRINK_END
+	var _shop_row: HBoxContainer = UiKit.row([_stance, _shop], 6)
+	_shop_row.size_flags_horizontal = Control.SIZE_SHRINK_END
 	_hint_text = UiKit.label("", 15, UiKit.TEXT)
 	_hint = PanelContainer.new()
 	_hint.add_theme_stylebox_override("panel", UiKit.box(Color(UiKit.SLATE, 0.90), UiKit.LINE, 0, 11.0, 0))
 	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hint.add_child(_hint_text)
-	_right = UiKit.col([_shop, UiKit.row([UiKit.col([_flare, _evac], 6), _arc], 10)], 6)
+	_right = UiKit.col([_shop_row, UiKit.row([UiKit.col([_flare, _evac], 6), _arc], 10)], 6)
 	_right.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	_right.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_right.grow_vertical = Control.GROW_DIRECTION_BEGIN
@@ -187,6 +193,41 @@ func _evacuate() -> void:
 		flash_reason(r["reason"])
 
 
+# ------------------------------------------------------------------ standing differently
+
+## The other three, over the button. What each is good for is said once it is chosen.
+func _choose_stance() -> void:
+	if _stances != null:
+		_close_stances()
+		return
+	if GameState.paused:
+		flash_reason("Resume first")
+		return
+	var list: VBoxContainer = UiKit.col([], 4)
+	for id: String in CombatSimulator.FORMATIONS:
+		if id != str(sim.plan.get("formation", "loose")):
+			var b: Button = UiKit.button(id.capitalize(), "", _take_stance.bind(id))
+			b.custom_minimum_size = Vector2(104, 48)
+			b.add_theme_stylebox_override("normal", UiKit.cut(Color(UiKit.SLATE, 0.92)))
+			list.add_child(b)
+	_stances = list
+	add_child(list)
+	list.reset_size()
+	list.global_position = _stance.global_position - Vector2(0, list.size.y + 6.0)
+
+
+func _close_stances() -> void:
+	if _stances != null:
+		_stances.queue_free()
+	_stances = null
+
+
+func _take_stance(id: String) -> void:
+	_close_stances()
+	var r: Dictionary = GameState.shift_formation(id)
+	flash_reason(r["reason"] if not r["ok"] else str(CombatSimulator.FORMATIONS[id]["text"]), 2.4)
+
+
 # ------------------------------------------------------------------ the shop
 
 func _open_shop() -> void:
@@ -196,6 +237,7 @@ func _open_shop() -> void:
 	if sim.outcome != "" or sim.ctl.evac_called:
 		return
 	placing = {}
+	_close_stances()
 	_shop_slow = not sim.ctl.slowmo and sim.ctl.start_slowmo()
 	_tray = ShopTray.new()
 	_tray.anchor_left = 0.0
@@ -302,6 +344,12 @@ func _process(_delta: float) -> void:
 	_flare.text = "%d s" % ceili(sim.ctl.flare_cd) if sim.ctl.flare_cd > 0.0 else "Flare 40"
 	_evac.disabled = sim.ctl.ce < InterferenceController.EVAC_COST or sim.ctl.evac_called
 	_evac.text = "Press again" if Time.get_ticks_msec() < _sure_until and not sim.ctl.evac_called else "Evacuate 80"
+	var price: float = CombatRules.shift_cost(sim)
+	_stance.text = "%s %s" % [str(sim.plan.get("formation", "loose")).capitalize(), "free" if price <= 0.0 else str(roundi(price))]
+	_stance.visible = sim.mock_side != "monsters" and sim.night.is_empty()
+	_stance.disabled = sim.ctl.ce < price or sim.outcome != "" or sim.ctl.evac_called
+	if _stances != null and _stance.disabled:
+		_close_stances()
 	_shop.disabled = sim.outcome != "" or sim.ctl.evac_called
 	if _shop_slow and not sim.ctl.slowmo:
 		_shop_slow = false               # the energy ran out while they were reading

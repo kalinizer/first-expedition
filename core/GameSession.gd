@@ -1824,8 +1824,12 @@ func _captive() -> HeroData:
 	return MoebiusSummoner.captive(rng, atlas, n, taken_names)
 
 
-func issue_tactical_arrow(from: Vector2, to: Vector2) -> Dictionary:
-	return raid.issue_tactical_arrow(from, to) if raid != null else no("Nobody is in the Tower")
+func issue_tactical_arrow(from: Vector2, to: Vector2, part: String = "") -> Dictionary:
+	return raid.issue_tactical_arrow(from, to, part) if raid != null else no("Nobody is in the Tower")
+
+
+func shift_formation(to: String) -> Dictionary:
+	return CombatRules.shift(raid, to) if raid != null else no("Nobody is in the Tower")
 
 
 func rally_flare(at: Vector2) -> Dictionary:

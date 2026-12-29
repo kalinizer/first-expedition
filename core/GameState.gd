@@ -185,8 +185,12 @@ func start_expedition(floor_num: int, squad: Array[String], leader_id: String, p
 	return _done(session.start_expedition(floor_num, squad, leader_id, plan, second, mission))
 
 
-func issue_tactical_arrow(from: Vector2, to: Vector2) -> Dictionary:
-	return _order(session.issue_tactical_arrow.bind(from, to))
+func issue_tactical_arrow(from: Vector2, to: Vector2, part: String = "") -> Dictionary:
+	return _order(session.issue_tactical_arrow.bind(from, to, part))
+
+
+func shift_formation(to: String) -> Dictionary:
+	return _order(session.shift_formation.bind(to))
 
 
 func rally_flare(at: Vector2) -> Dictionary:
