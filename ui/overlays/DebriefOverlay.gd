@@ -143,7 +143,11 @@ static func tally(h: HeroData, r: Dictionary, below: Control, dark: bool = false
 
 
 func _lost(d: Dictionary) -> Control:
-	var words: VBoxContainer = UiKit.col([UiKit.named(d["name"], 17, UiKit.FAINT), UiKit.fit("Dead", 24, UiKit.RED, "title")], -5)
+	var full: PackedStringArray = str(d["name"]).split(" ", false, 1)     # the whole name, on two lines: never cut on this card
+	var words: VBoxContainer = UiKit.col([UiKit.named(full[0], 17, UiKit.FAINT)], -5)
+	if full.size() > 1:
+		words.add_child(UiKit.named(full[1], 15, UiKit.FAINT, 11))
+	words.add_child(UiKit.fit("Dead", 24, UiKit.RED, "title"))
 	var plate: HeroPlate = HeroPlate.of(d["visual"], int(d.get("star", 1)), null, Vector2(64, 96), words, true)
 	plate.upright = true
 	plate.size_flags_vertical = Control.SIZE_EXPAND_FILL

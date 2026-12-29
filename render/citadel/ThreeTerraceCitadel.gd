@@ -554,7 +554,7 @@ func _show_empty_beds() -> void:
 			tag.pixel_size = 0.011
 			tag.modulate = Color("f2e9df")
 			tag.outline_modulate = Color("120e10")
-			tag.position = at + Vector3(0, 1.3 + 0.55 * (i % 2), 0)     # every other one higher, so names do not run together
+			tag.position = at + Vector3(0, 1.3 + 1.5 * (i % 2), 0)     # every other one well higher: seen from above, a small step does not part them
 			_beds.add_child(tag)
 	_beds.add_child(k.node())
 
