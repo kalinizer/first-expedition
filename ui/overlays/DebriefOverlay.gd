@@ -7,6 +7,7 @@ const SHOW: Array[String] = ["death", "structure_down", "boss_kill", "last_kill"
 const MAX_MARKS: int = 7
 
 var report: Dictionary
+var _tall: float = 54.0
 
 
 static func make(r: Dictionary) -> DebriefOverlay:
@@ -19,29 +20,52 @@ func _ready() -> void:
 	var word: Dictionary = {"clear": "Floor %d cleared" % int(report["floor"]), "evacuated": "Pulled out of Floor %d" % int(report["floor"]), "wipe": "Floor %d took them all" % int(report["floor"])}
 	setup(word[report["outcome"]], 1.0, 1.0, false, {"clear": "check", "evacuated": "exit", "wipe": "skull"}[report["outcome"]])
 	(title_row.get_child(0) as Control).self_modulate = {"clear": UiKit.GREEN, "evacuated": UiKit.GOLD, "wipe": UiKit.RED}[report["outcome"]]
-	head(UiKit.label("%s, %d s" % [report["floor_name"], roundi(float(report["seconds"]))], 15, UiKit.FAINT), true)
-	body.add_child(timeline_strip(report["timeline"], float(report["seconds"])))
-	var cols: HBoxContainer = UiKit.row([], 16)
-	cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	var people: HBoxContainer = UiKit.row([], 6)
-	people.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	head(UiKit.label("%s, %s" % [report["floor_name"], clock(float(report["seconds"]))], 15, UiKit.FAINT), true)
+	_tall = clampf((get_viewport_rect().size.y - 84.0) / 5.0 - 4.0, 50.0, 70.0)
+	var people: VBoxContainer = UiKit.col([], 4)
 	for r: Dictionary in report.get("rows", []):
-		people.add_child(UiKit.grow(_survivor(r)))
+		people.add_child(_survivor(r))
 	for d: Dictionary in report["dead"]:
-		people.add_child(UiKit.grow(_lost(d)))
-	keep_width(people)
+		people.add_child(_lost(d))
 	for i: int in people.get_child_count():
-		UiKit.slide_in(people.get_child(i), Vector2(0, 26), 0.26, 0.12 + 0.09 * i)
-	cols.add_child(UiKit.grow(people, 3.2))
-	cols.add_child(UiKit.hairline(true))
+		UiKit.slide_in(people.get_child(i), Vector2(-18, 0), 0.24, 0.1 + 0.07 * i)
 	var go: Button = UiKit.button("Go home", "main", func() -> void:
 		GameState.clear_report()
 		done.emit()
 		close(), "next")
-	go.custom_minimum_size.y = 58
+	go.custom_minimum_size.y = 54
 	go.add_theme_font_size_override("font_size", 20)
-	cols.add_child(UiKit.grow(UiKit.col([UiKit.scroll(_haul()), go], 8)))
+	var right: VBoxContainer = _haul()
+	_mattered(right)
+	var cols: HBoxContainer = UiKit.row([UiKit.grow(UiKit.scroll(people), 1.9), UiKit.hairline(true), UiKit.grow(UiKit.col([UiKit.scroll(right), go], 8))], 16)
+	cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.add_child(cols)
+
+
+## The pages for the dead lie over the numbers until the last one is turned.
+func say_goodbye() -> void:
+	if not (report["dead"] as Array).is_empty():
+		add_child(FarewellPage.make(report["dead"]))
+
+
+static func clock(seconds: float) -> String:
+	return "%d:%02d" % [roundi(seconds) / 60, roundi(seconds) % 60]
+
+
+## The few moments that decided it. The deaths have had their own pages.
+func _mattered(into: VBoxContainer) -> void:
+	var marks: Array[Dictionary] = pick_marks((report["timeline"] as Array).filter(func(e: Dictionary) -> bool: return e["kind"] != "death")).slice(0, 5)
+	if marks.is_empty():
+		return
+	into.add_child(UiKit.section("What mattered"))
+	for e: Dictionary in marks:
+		var d: Array = describe(e)
+		var said: Label = UiKit.para(d[1], 15, UiKit.TEXT)
+		var when: Label = UiKit.label(clock(float(e["at"])), 13, UiKit.FAINT, "mono")
+		var sign: TextureRect = UiKit.glyph(d[0], 16, d[2])
+		for c: Control in [when, sign]:
+			c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		into.add_child(UiKit.row([sign, UiKit.grow(said), when], 7))
 
 
 static func pick_marks(timeline: Array) -> Array[Dictionary]:
@@ -104,27 +128,40 @@ static func timeline_strip(events: Array, seconds: float) -> Control:
 	return Timeline.make(marks, seconds)
 
 
-## Somebody who came home: what they did, large, and what it did to them, below.
+## Somebody who came home: what it did to them, and what they did, in figures.
 func _survivor(r: Dictionary) -> Control:
 	var h: HeroData = GameState.session.hero(r["id"])
 	var reached: Dictionary = {}          # skill -> highest level this time
 	for e: Dictionary in report["timeline"]:
 		if e["kind"] == "skill" and e["hero"] == r["id"]:
 			reached[e["what"]] = int(e["level"])
-	var learned: Array[String] = []
-	for name_of: String in reached:
-		learned.append("%s %d" % [name_of, reached[name_of]])
-	var c: VBoxContainer = UiKit.col([], -2)
+	var below: HBoxContainer = UiKit.row([], 10)
 	if r["injury"] != "":
-		c.add_child(_line("cross", str(Tables.table("injuries")[r["injury"]]["name"]), UiKit.RED))
+		below.add_child(UiKit.label(str(Tables.table("injuries")[r["injury"]]["name"]), 15, UiKit.RED))
 	if int(r["levels"]) > 0:
-		c.add_child(_line("up", "Level %d" % h.level if h != null else "Level up", UiKit.GREEN))
-	for l: String in learned.slice(-1):
-		c.add_child(_line("star", l, UiKit.MARK))
+		below.add_child(UiKit.label("Level %d" % h.level if h != null else "Level up", 15, UiKit.GREEN))
 	var before: int = roundi(float(r["stress_from"]))
 	var now: int = roundi(float(r["stress_to"]))
-	c.add_child(_line("alert", "Stress %d to %d" % [before, now] if before != now else "Stress still %d" % now, UiKit.RED if float(r["stress_to"]) > 60.0 else UiKit.FAINT))
-	return tally(h, r, c)
+	var rest: String = "Stress %d to %d" % [before, now] if before != now else "Stress still %d" % now
+	if not reached.is_empty():                                  # the last one: more do not fit beside a wound
+		rest += ", %s %d" % [reached.keys()[-1], reached.values()[-1]]
+	below.add_child(UiKit.fit(rest, 15, UiKit.RED if float(r["stress_to"]) > 60.0 else UiKit.SOFT))
+	var words: VBoxContainer = UiKit.col([UiKit.named(r["name"], 20), below], -3)
+	words.alignment = BoxContainer.ALIGNMENT_CENTER
+	var hit: Label = UiKit.label("0", 24, UiKit.TEXT, "mono")
+	hit.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	hit.ready.connect(func() -> void: UiKit.count(hit, 0.0, float(r["damage"]), func(v: float) -> String: return UiKit.commas(roundi(v)), 0.7, 0.4))
+	var kills: Label = UiKit.label("1 kill" if int(r["kills"]) == 1 else "%d kills" % int(r["kills"]), 13, UiKit.FAINT)
+	kills.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	var did: VBoxContainer = UiKit.col([hit, kills], -6)
+	did.alignment = BoxContainer.ALIGNMENT_CENTER
+	did.custom_minimum_size.x = 64
+	var line: HBoxContainer = UiKit.row([UiKit.grow(words), did], 12)
+	if h != null:
+		line.add_child(HeroPlate.face(h, Vector2(_tall, _tall)))
+		line.move_child(line.get_child(-1), 0)
+	line.custom_minimum_size.y = _tall
+	return line
 
 
 ## One or two people do not stretch across the page: a short row keeps the width of its cards.
@@ -146,23 +183,17 @@ static func tally(h: HeroData, r: Dictionary, below: Control, dark: bool = false
 	return UiKit.col([plate, below], 5)
 
 
+## The dead are the paper on the page.
 func _lost(d: Dictionary) -> Control:
-	var full: PackedStringArray = str(d["name"]).split(" ", false, 1)     # the whole name, on two lines: never cut on this card
-	var words: VBoxContainer = UiKit.col([UiKit.named(full[0], 17, UiKit.FAINT)], -5)
-	if full.size() > 1:
-		words.add_child(UiKit.named(full[1], 15, UiKit.FAINT, 11))
-	words.add_child(UiKit.fit("Dead", 24, UiKit.RED, "title"))
-	var plate: HeroPlate = HeroPlate.of(d["visual"], int(d.get("star", 1)), null, Vector2(64, 96), words, true)
-	plate.upright = true
-	plate.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	var c: VBoxContainer = UiKit.col([plate, _line("skull", str(d["killer"]), UiKit.RED)], 5)
-	var said: String = str(GameState.session.memorial.of(str(d["id"])).get("last_words", ""))
-	if said != "":                  # the last thing anybody heard, before the numbers take over
-		var words_said: Label = UiKit.para("\u201c%s\u201d" % said, 13, UiKit.TEXT)
-		words_said.max_lines_visible = 3
-		words_said.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		c.add_child(words_said)
-	return c
+	var face: Portrait = Portrait.make(d["visual"], int(d.get("star", 1)), false, 1, true)
+	face.on_paper = true
+	face.custom_minimum_size = Vector2(_tall, _tall)
+	var how: String = str(GameState.session.memorial.of(str(d["id"])).get("how", ""))
+	var words: VBoxContainer = UiKit.col([UiKit.named(str(d["name"]), 20, UiKit.SEPIA), UiKit.fit(how if how != "" else str(d["killer"]), 15, Color("6b5548"))], -3)
+	words.alignment = BoxContainer.ALIGNMENT_CENTER
+	var card: PanelContainer = UiKit.card(UiKit.row([face, UiKit.grow(words)], 12), UiKit.PAPER, UiKit.PAPER, 0.0)
+	card.custom_minimum_size.y = _tall
+	return card
 
 
 static func _line(sign: String, text: String, color: Color) -> Control:
@@ -174,7 +205,7 @@ static func _line(sign: String, text: String, color: Color) -> Control:
 	return UiKit.row([g, l], 5)
 
 
-func _haul() -> Control:
+func _haul() -> VBoxContainer:
 	var c: VBoxContainer = UiKit.col([UiKit.section("Brought back", "%d%% pay" % int(report["pay"]) if int(report.get("pay", 100)) < 100 else "")], 5)
 	if report.has("mission_line"):
 		c.add_child(UiKit.para(report["mission_line"], 15, UiKit.TEXT if report["held"] else UiKit.RED))

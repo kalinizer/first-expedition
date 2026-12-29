@@ -18,6 +18,7 @@ var dossier: HeroDossierPanel
 var arena: ArenaView
 var swipe: TacticalSwipeOverlay
 var combat_hud: CombatHUD
+var door: DoorScreen                 # in front of the Tower while it is being put together
 var screen: Control                  # the one overlay that may be open
 var _lifted: String = ""
 var _carried_to: Vector2 = Vector2.ZERO
@@ -109,7 +110,7 @@ func _show_title() -> void:
 		screen = null
 		if GameState.session.raid != null:
 			_leave_base()          # the title stands in front of the settlement, and the fight must not
-			_enter_tower()
+			_through_the_door()
 		else:
 			_enter_base())
 
@@ -241,7 +242,7 @@ func open_screen(which: String) -> void:
 			e.departed.connect(func() -> void:
 				screen = null
 				_leave_base()
-				_enter_tower())
+				_through_the_door())
 		"promotion":
 			var p: PromotionOverlay = PromotionOverlay.new()
 			_push(p)
@@ -446,6 +447,23 @@ func _on_dossier_action(action: String, id: String) -> void:
 
 # ------------------------------------------------------------------ the Tower
 
+## Putting the Tower together takes about a second. One of those going stands in front of it, and the fight waits.
+func _through_the_door() -> void:
+	var s: GameSession = GameState.session
+	var h: HeroData = s.hero(s.raid_squad[int(s.cursors.get("RAID", 0)) % s.raid_squad.size()]) if not s.raid_squad.is_empty() else null
+	GameState.paused = true
+	door = DoorScreen.make(h, s.raid.bp.floor_number, s.raid.bp.floor_name)
+	root_control.add_child(door)
+	door.opened.connect(func() -> void:
+		door = null
+		GameState.paused = false)
+	for i: int in 2:                          # it has to be on the screen before the work begins
+		await get_tree().process_frame
+	_enter_tower()
+	root_control.move_child(door, -1)
+	door.ready_behind()
+
+
 func _enter_tower() -> void:
 	swipe = TacticalSwipeOverlay.new()
 	root_control.add_child(swipe)
@@ -479,6 +497,7 @@ func _show_debrief() -> void:
 	var d: DebriefOverlay = DebriefOverlay.make(GameState.session.report)
 	var end_of_climb: bool = bool(d.report.get("first_clear", false)) and int(d.report.get("floor", 0)) >= 3
 	_push(d)
+	d.say_goodbye()
 	d.done.connect(func() -> void:
 		screen = null
 		if not GameState.session.decision.is_empty():
@@ -537,6 +556,8 @@ func _notification(what: int) -> void:
 
 
 func _go_back() -> void:
+	if door != null:
+		return
 	for c: Node in root_control.get_children():
 		if c is SettingsOverlay:
 			(c as SettingsOverlay).close()
@@ -550,6 +571,10 @@ func _go_back() -> void:
 		(paper[-1] as LostPage).closed.emit()
 		return
 	if screen != null:          # something opened on top of a page: Settings over the title, the war table over the doors
+		var pages: Array[Node] = screen.get_children().filter(func(c: Node) -> bool: return c is FarewellPage)
+		if not pages.is_empty():
+			(pages[0] as FarewellPage).turn()
+			return
 		var over: Array[Node] = screen.get_children().filter(func(c: Node) -> bool: return c is Sheet)
 		if not over.is_empty():
 			if (over[-1] as Sheet).closable or over[-1] is TacticsOverlay:

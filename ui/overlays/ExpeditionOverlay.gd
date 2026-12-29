@@ -397,29 +397,17 @@ func _choose_floor(f: int) -> void:
 	_refresh()
 
 
-## A few floors get a button each. A tall Tower gets a stepper.
+## The floor's name. It opens the Tower, cut open.
 func _floor_picker() -> Control:
-	var s: GameSession = GameState.session
-	var pick: HBoxContainer = UiKit.row([], 0)
-	var top: int = TowerGenerator.top_floor()
-	if top <= 4:
-		for f: int in range(1, top + 1):
-			var b: Button = UiKit.tab("Floor %d" % f, f == _floor, _choose_floor.bind(f))
-			b.disabled = f > s.highest_open_floor()
-			pick.add_child(b)
-		return pick
-	for step: Array in [["Down", -1], ["", 0], ["Up", 1]]:
-		if step[1] == 0 and step[0] == "":
-			var l: Label = UiKit.label("Floor %d" % _floor, 17, UiKit.GOLD, "title")
-			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			l.custom_minimum_size.x = 104
-			pick.add_child(l)
-			continue
-		var goal: int = _floor + int(step[1])
-		var b: Button = UiKit.button(step[0], "", _choose_floor.bind(goal))
-		b.disabled = goal < 1 or goal > s.highest_open_floor() or goal == _floor
-		pick.add_child(UiKit.grow(b))
-	return pick
+	var b: Button = UiKit.button("Floor %d" % _floor, "", func() -> void:
+		var m: FloorMap = FloorMap.make(_floor)
+		add_child(m)
+		m.picked.connect(func(f: int) -> void:
+			if f != _floor:
+				_choose_floor(f)), "tower")
+	b.custom_minimum_size = Vector2(150, UiKit.TOUCH)
+	b.accessibility_description = "All floors"
+	return b
 
 
 func _open_tactics() -> void:

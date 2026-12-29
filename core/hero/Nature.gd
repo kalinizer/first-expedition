@@ -117,13 +117,17 @@ static func clashes(s: GameSession, h: HeroData, squad: Array, leader_id: String
 	return out
 
 
+## What they are busy with at home, or have finished.
+static func doing(h: HeroData) -> String:
+	var g: Dictionary = goal(h)
+	if not h.taken_goal.is_empty() and not goal_done(h):
+		return "Is finishing %s for %s." % [g["what"], h.taken_goal["from"]]
+	return str(g["done"] if goal_done(h) else g["doing"])
+
+
 ## The lines the dossier shows about them.
 static func lines(s: GameSession, h: HeroData) -> Array[String]:
-	var g: Dictionary = goal(h)
-	var doing: String = str(g["done"] if goal_done(h) else g["doing"])
-	if not h.taken_goal.is_empty() and not goal_done(h):
-		doing = "Is finishing %s for %s." % [g["what"], h.taken_goal["from"]]
-	var out: Array[String] = [habit(h), "Can usually be found at %s." % spot(h)["text"], str(want(h)["text"]), doing]
+	var out: Array[String] = [habit(h), "Can usually be found at %s." % spot(h)["text"], str(want(h)["text"]), doing(h)]
 	if apart(h):
 		out.insert(3, "Keeps to themselves. A friendship takes them twice as long.")
 	if int(s.mourning.get(h.hero_id, 0)) > 0 and s.grief_for.has(h.hero_id):

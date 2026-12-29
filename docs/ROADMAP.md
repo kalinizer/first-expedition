@@ -13,7 +13,7 @@ Each pass takes the first round that is not ticked. A round too large for one pa
 ## Rounds
 - [x] 1. Balance: whole climbs on three difficulties. Prepared squads win 70 to 95% of first tries on Standard, and somebody dies now and then
 - [x] 2. Items 6 and 8: difficulty from the seed; a level for the whole base; naming it
-- [ ] 3. The three screens: loading, after the expedition, floor map
+- [x] 3. The three screens: loading, after the expedition, floor map
 - [ ] 4. Sound (S): variations, layers, no sound twice in a row; recordings once the owner allows the downloads
 - [ ] 5. Item 27: 25 traits and more, pairs that clash, traits that change
 - [ ] 6. Items 26 and 28: more skills and weapons, two roads for each weapon
@@ -70,3 +70,14 @@ Measured with `tests/Climb.gd`: whole accounts from Floor 1, played by a bot tha
   Everybody in a friendship after two weeks: now 1 of 26 worlds with four people or more.
 - One check changed because the rule did: beds of the Barracks are counted without the beds the base's level adds.
 - Not measured: whole climbs with the new pay, beds and discounts. They make the game a little easier. Round 23 measures the economy.
+
+### Round 3, 29 December 2026: before the door, after the fight, the map
+- **Loading.** Building the Tower took 0.9 to 1.0 seconds on a frozen base page (measured on the owner's Mac). Now one of those going stands there with how often they have been
+  up and what they left unfinished at home. It stays 2.2 seconds, a touch ends it sooner, and the fight does not run behind it. Coming home takes 0.13 seconds and has no screen.
+- **After the fight.** One paper page for each dead person first, turned by hand: how, last words, what they left. Then everybody on one page, what came back, and at most
+  five moments that mattered. The strip with the whole timeline is gone from here; the mock battle still has it.
+- **The map.** The floor's name on the expedition page opens the Tower cut open: who died where, who was met there, floors nobody has seen. It replaces the Up and Down
+  buttons. **Trade-off:** the next floor is still chosen from the start, so a normal climb costs no extra press, but going one floor down now takes three instead of one.
+- **Weak:** the map shows four open floors and three closed ones at once on a small screen, the rest scrolls. Missions are still shown only on the expedition page.
+  2.2 seconds before every fight may be long for patrols; that needs a player's opinion.
+- Seen in the real client at 1280x720 and 740x360. 41 cases, 2,008 passed, 0 failed (40 and 1,969 before).

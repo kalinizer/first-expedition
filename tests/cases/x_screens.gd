@@ -360,6 +360,9 @@ func _larger_text(g: Node) -> void:
 		["gifts", func() -> Control: return GiftOverlay.new()],
 		["spar", func() -> Control: return SparOverlay.new()],
 		["debrief", func() -> Control: return DebriefOverlay.make(_report(g.session, 4, 1))],
+		["page for the dead", func() -> Control: return FarewellPage.make(_report(g.session, 4, 1)["dead"])],
+		["map of the Tower", func() -> Control: return FloorMap.make(1)],
+		["door", func() -> Control: return DoorScreen.make(g.session.heroes[0], 3, "The Chieftain's Pit")],
 		["face", func() -> Control: return FaceDesigner.make(g.session.heroes[0].hero_id)],
 		["bloodline", func() -> Control: return BloodlineOverlay.new()],
 	]

@@ -1,0 +1,77 @@
+class_name FarewellPage extends Control
+## One page of paper for each person who did not come back, before any numbers. The page is turned by hand.
+
+signal turned_all
+
+var dead: Array = []                      # rows of report["dead"]
+var _at: int = 0
+var _on: Control
+
+
+static func make(of: Array) -> FarewellPage:
+	var p: FarewellPage = FarewellPage.new()
+	p.dead = of
+	return p
+
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	theme = UiKit.theme()
+	_show()
+
+
+func turn() -> void:
+	_at += 1
+	if _at >= dead.size():
+		turned_all.emit()
+		queue_free()
+	else:
+		_show()
+
+
+func _show() -> void:
+	if _on != null:
+		_on.queue_free()
+	var d: Dictionary = dead[_at]
+	var kept: Dictionary = GameState.session.memorial.of(str(d["id"]))
+	var soft: Color = Color("6b5548")
+	var face: Portrait = Portrait.make(d["visual"], int(d.get("star", 1)), false, 2, true)
+	face.on_paper = true
+	face.worn = {"scars": (kept.get("marks", []) as Array).size(), "years": int(kept.get("age", 0))}
+	var tall: float = minf(get_viewport_rect().size.y - 72.0, get_viewport_rect().size.x * 0.40)
+	face.custom_minimum_size = Vector2(tall * 0.92, tall)
+	face.size = face.custom_minimum_size
+	face.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var words: VBoxContainer = UiKit.col([UiKit.named(str(d["name"]), 40, UiKit.SEPIA, 24, "title"),
+		UiKit.para(str(kept["how"]) if str(kept.get("how", "")) != "" else "%s, Floor %d." % [d["killer"], int(kept.get("floor", 0))], 17, soft)], 2)
+	if str(kept.get("last_words", "")) != "":
+		var said: Label = UiKit.para("\u201c%s\u201d" % kept["last_words"], 24, UiKit.SEPIA)
+		said.add_theme_font_override("font", UiKit.font("quote"))
+		said.add_theme_constant_override("line_spacing", -9)      # Grenze leaves a lot of air above its letters
+		words.add_child(UiKit.pad(said, 0, 10, 0, 10))
+	var days: int = int(kept.get("days", 0))
+	var kills: int = int(kept.get("kills", 0))
+	words.add_child(UiKit.para("%s here. %s." % ["One day" if days <= 1 else "%d days" % days, "Stopped nobody" if kills == 0 else "Stopped one enemy" if kills == 1 else "Stopped %d enemies" % kills], 15, soft))
+	if str(kept.get("unfinished", "")) != "":
+		words.add_child(UiKit.para(str(kept["unfinished"]), 15, LostPage.RUST))
+	for one: Dictionary in (kept.get("mourners", []) as Array).slice(0, 1):
+		words.add_child(UiKit.para(str(one["line"]), 15, soft))
+	words.alignment = BoxContainer.ALIGNMENT_CENTER
+	var text: ScrollContainer = UiKit.scroll(words)
+	words.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var next: Button = LostPage._pen("Turn the page", turn)
+	next.add_theme_font_size_override("font_size", 20)
+	next.add_theme_font_override("font", UiKit.font("title"))
+	next.custom_minimum_size = Vector2(140, UiKit.TOUCH)
+	var foot: HBoxContainer = UiKit.row([UiKit.label("%d of %d" % [_at + 1, dead.size()] if dead.size() > 1 else "", 15, soft, "strong"), UiKit.spacer(), next], 8)
+	var cols: HBoxContainer = UiKit.row([face, UiKit.grow(UiKit.col([text, foot], 4))], 30)
+	_on = UiKit.pad(cols, 44, 28, 48, 24)
+	_on.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(_on)
+	UiKit.fade_in(_on, 0.45)
+
+
+func _draw() -> void:
+	draw_rect(Rect2(Vector2.ZERO, size), UiKit.PAPER)
+	draw_rect(Rect2(Vector2.ZERO, size).grow(-12), Color(UiKit.SEPIA, 0.28), false, 1.0)
