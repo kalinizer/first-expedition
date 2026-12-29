@@ -23,8 +23,9 @@ CHIN_AT = LEAN(77, 32)
 NOD = turn(77, 32, 5, CHIN_AT[0] - 77 + 1, CHIN_AT[1] - 32 + 1, HEAD)   # and the head comes forward again
 
 
-def draw(f=None):
-    s = Sheet(W, H)
+def draw(f=None, k=1, face=None):
+    """k: pixels per unit. face(s) replaces the small face when there is room for a real one."""
+    s = Sheet(W * k, H * k, k)
     a = 0 if f is None else f / FRAMES * math.tau
     bob = 0 if f is None else round(0.5 - 0.5 * math.cos(a))
     blow = 0 if f is None else 1
@@ -37,7 +38,7 @@ def draw(f=None):
             x, y = x + free * math.cos(a - y * .06), y + free * 2.8 * math.sin(a - (56 - x) * .1 - y * .03)
             if breathe:
                 y += bob * min(1, max(0, (68 - y) / 8))
-            return x + OX, (y if y < HIP else HIP + (y - HIP) * LEGS) + OY
+            return (x + OX) * k, ((y if y < HIP else HIP + (y - HIP) * LEGS) + OY) * k
         s.move = move
 
     # ---- spade first, the shoulder and the hair cover it
@@ -113,6 +114,9 @@ def draw(f=None):
     s.part([(76,28),(82,28),(86,31),(86,36),(76,36)], A1)      # inside of the scarf, behind the jaw
     body.neck(s)
     use(NOD)
+    if face:
+        face(s)
+        return s.image()
     body.head(s, OX + round(CHIN_AT[0] - 77 + 1), OY + round(CHIN_AT[1] - 32 + 1) + bob, SMIRK)
     return s.image()
 
