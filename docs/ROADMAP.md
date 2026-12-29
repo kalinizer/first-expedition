@@ -23,7 +23,7 @@ Each pass takes the first round that is not ticked. A round too large for one pa
 - [x] 9. Item 4: infiltration, from branch `s-sight`
 - [ ] 10. Item 5: weekday dungeons
 - [x] 11. Items 17 and 18: master and pupil, from branch `s-life`; what is passed on
-- [ ] 12. Items 30 and 31: events in chains, people who talk to each other
+- [x] 12. Items 30 and 31: events in chains, people who talk to each other
 - [ ] 13. Items 32 and 33: a story for each person; somebody who knows somebody
 - [ ] 14. Items 34 and 35: ageing in the job; the dead who stay with people
 - [ ] 15. Items 11 and 12: officers and the rules of the house
@@ -207,3 +207,16 @@ Measured with `tests/Climb.gd`: whole accounts from Floor 1, played by a bot tha
 - Seen at 1280x720 and 740x360: the choice, the sneaking, the captive on the way out, the alarm and the fight after it. Not seen: the report with the freed person's line. Never played by hand, so arrows in the
   dark are only tested by the rules.
 - 50 cases, 2,491 passed, 0 failed.
+
+### Round 12, 29 December 2026: mornings that come back, and talk
+- 163 events, 133 of them new. What comes later depends on the answer, on who was in it and on whether they are alive, dead or gone. At most four stories are open at once (`core/ai/Casting.gd`, `core/ai/Chains.gd`).
+- 119 exchanges of two to four lines between people who stand near each other, about things that happened (`core/ai/Talk.gd`, `data/talk.json`).
+- Decisions a day as before: 0.35. With the new worlds, 24 accounts of 50 days: 41 kinds of event, 40 before the merge.
+- **Changed test:** `x_mornings` asks eight accounts for 30 kinds instead of four for 25. Four gave 16 to 29 by luck alone, on both branches.
+- Not seen since the merge: the talk on screen. Nobody has read all the writing yet.
+- 51 cases, 2,525 passed, 0 failed.
+
+### A stranger's first seconds, looked at the same day
+- On a fresh install the registration panel covers half of the hero's face on the title screen.
+- The base starts dark and empty. The name on the Summoning Plaza fades after some seconds, and the three rings at the lower left show 0 without a word.
+- There is no Windows build, and nothing in the game to report a fault with.
