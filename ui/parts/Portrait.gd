@@ -9,8 +9,9 @@ const WHOLE: Rect2 = Rect2(74, 88, 104, 144)
 
 const EXPRESSIONS: Array[String] = ["neutral", "happy", "angry", "sad", "afraid", "exhausted", "hurt", "determined"]
 const EYES_DOWN: float = 0.45                     # how far down the box the eyes are put
+const EYES_SMALL: float = 0.56                    # lower in a small one, so that the hair stays in the picture
 const TALL: float = 430.0                         # how much of the picture a tall box shows, in picture pixels
-const TALL_SMALL: float = 330.0                   # a small one comes closer to the face
+const TALL_SMALL: float = 405.0                   # a small one: from the top of the hair to under the chin
 const SMALLEST: float = 30.0                      # below this, in screen pixels, the sprite reads better
 const CHIN: float = 375.0                         # from the top of the hair to under the chin, in picture pixels
 const CARD_WIDE: float = 380.0                    # and how much of its width fills a card
@@ -220,6 +221,7 @@ func _show_portrait() -> void:
 		return
 	var box: Vector2 = custom_minimum_size
 	var k: float = box.y / lerpf(TALL_SMALL, TALL, smoothstep(60.0, 150.0, box.y))      # units of the interface to one picture pixel
+	var eyes: float = lerpf(EYES_SMALL, EYES_DOWN, smoothstep(60.0, 150.0, box.y))
 	var at: Vector2
 	if covered >= 0.0:
 		k = _card_scale(box, covered)
@@ -228,7 +230,7 @@ func _show_portrait() -> void:
 		if on_paper:
 			k = box.y / 470.0
 		k = maxf(k, box.x / float(PortraitStudio.SIZE.x)) if not cut_out and not on_paper else k
-		at = Vector2(box.x * 0.5 - PortraitStudio.EYES.x * k, box.y * (0.56 if on_paper else EYES_DOWN) - PortraitStudio.EYES.y * k)
+		at = Vector2(box.x * 0.5 - PortraitStudio.EYES.x * k, box.y * (0.56 if on_paper else eyes) - PortraitStudio.EYES.y * k)
 		at.y = clampf(at.y, box.y - PortraitStudio.SIZE.y * k, 0.0) if not cut_out and not on_paper else maxf(at.y, box.y - PortraitStudio.SIZE.y * k)
 		at.x = clampf(at.x, box.x - PortraitStudio.SIZE.x * k, 0.0) if not cut_out and not on_paper else at.x
 	_parts[0].size = Vector2(PortraitStudio.SIZE) * k
