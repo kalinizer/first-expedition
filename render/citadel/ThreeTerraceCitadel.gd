@@ -47,6 +47,7 @@ const OVERVIEW_FROM: float = 70.0
 const WARD_VIEW_HOME: Array[Vector3] = [Vector3(0, LOW, 11.5), Vector3(21, MID, -19.5), Vector3(-19, HIGH, -23.0)]
 static var WARD_VIEW: Array[Vector3] = WARD_VIEW_HOME.duplicate()
 static var WARD_DISTANCE: float = 46.0
+static var WARD_FAR: Array[float] = [46.0, 46.0, 46.0]      # how far back each ward is looked at from
 
 ## Where each station is and how close a dropped hero must land. "dig" moves to the ruin being dug.
 static var PADS: Dictionary = {
@@ -170,7 +171,7 @@ static func apply_wards(upper: Array) -> void:
 				var off: Vector3 = ((foot - (FLIGHTS[i][e] as Vector3)) * Vector3(1, 0, 1)).normalized()
 				if absf(lower - (w - 1)) < best:
 					best = absf(lower - (w - 1))
-					WARD_PADS["ward%d" % (w + 1)] = {"at": foot + off * 1.6, "radius": 2.4}
+					WARD_PADS["ward%d" % (w + 1)] = {"at": foot + off * 1.6, "radius": 2.4, "else": Vector3(WARD_VIEW[w].x, FLOOR[w], WARD_VIEW[w].z)}
 
 
 ## Every place that can be touched: the stations, and the broken stairs.
@@ -374,6 +375,9 @@ static func apply_layout(id: String, root: int, own_sky: bool = false) -> void:
 	for i: int in 3:
 		WARD_VIEW[i] = WARD_VIEW_HOME[i] + _offset[i]
 		EMPTY_BEDS[i] = moved(EMPTY_BEDS_HOME[i])
+		WARD_FAR[i] = WARD_DISTANCE
+		if not _plan.is_empty():
+			_frame(i)
 	var v: Dictionary = row.get("island", {"focus": [-3, 3, -5], "distance": 154, "carry_focus": [1, 3, -9], "carry_distance": 88, "limits": [-46, -44, 92, 74]})
 	ISLAND_FOCUS = Vector3(v["focus"][0], v["focus"][1], v["focus"][2])
 	ISLAND_DISTANCE = v["distance"]
@@ -386,6 +390,44 @@ static func apply_layout(id: String, root: int, own_sky: bool = false) -> void:
 	var stone: Color = aired(Color(wash[0], wash[1], wash[2]) / 1.2) * 1.2 if air_turn.x != 0.0 else Color(wash[0], wash[1], wash[2])
 	m.set_shader_parameter("wash", Vector3(stone.r, stone.g, stone.b))
 	m.set_shader_parameter("saturation", float(row.get("saturation", 1.0)) * lerpf(1.0, air_turn.y, 0.5))
+
+
+## Where to look from so that every place on a ward lies on the free part of the picture: not under the bar at the bottom, the
+## resources on top or the faces on the right. The nearest such view, and if there is none, the one that hides least.
+static func _frame(ward: int) -> void:
+	var here: Array[Vector2] = []
+	for id: String in PADS:
+		var at: Vector3 = PADS[id]["at"]
+		if absf(at.y - FLOOR[ward]) < 0.6 and id != "infirmary":
+			here.append(Vector2(at.x, at.z))
+	for id: String in _plan.get("plots", {}):
+		if _plan["plots"][id]["ward"] == ward:
+			here.append(_plan["plots"][id]["at"])
+	if here.is_empty():
+		return
+	var box: Rect2 = Rect2(here[0], Vector2.ZERO)
+	for p: Vector2 in here:
+		box = box.expand(p)
+	var pitch: float = deg_to_rad(MasterCamera.PITCH)
+	var half: float = tan(deg_to_rad(15.0))
+	var least: float = INF
+	for back: int in range(0, 9, 2):          # further off than sixty the pins go, see PlacePins.FAR
+		var far: float = WARD_DISTANCE + back
+		for i: int in range(-6, 7):
+			for j: int in range(-6, 13):
+				var look: Vector2 = box.get_center() + Vector2(i, j)
+				var out: float = 0.0
+				for p: Vector2 in here:
+					var d: Vector2 = p - look
+					var deep: float = (far - d.y * cos(pitch)) * half
+					var x: float = d.x / (deep * 16.0 / 9.0)
+					var y: float = -d.y * sin(pitch) / deep
+					out += maxf(0.0, maxf(x - 0.76, -0.84 - x)) + maxf(0.0, maxf(y - 0.60, -0.68 - y))
+				var cost: float = out * 100.0 + back * 0.5 + (absf(i) + absf(j)) * 0.01
+				if cost < least:
+					least = cost
+					WARD_VIEW[ward] = Vector3(look.x - 3.0, FLOOR[ward], look.y)      # Main looks three metres past it
+					WARD_FAR[ward] = far
 
 
 ## The wards, their walls and the ways between them as the plan has them, and every building that has its place for good.

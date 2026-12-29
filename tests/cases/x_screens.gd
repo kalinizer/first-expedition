@@ -148,6 +148,21 @@ func _pins(main: Node, g: Node) -> void:
 	var window: Vector2i = main.get_window().size
 	var cleared: int = g.session.floors_cleared
 	g.session.floors_cleared = 3
+	g.commit()
+	for at: Vector2i in [Vector2i(1280, 720), Vector2i(740, 360)]:
+		main.get_window().size = at
+		for ward: int in [1, 2]:
+			main.show_ward(ward)
+			main.camera.snap()
+			for i: int in 240:
+				await suite.process_frame
+				if i > 12 and main.hud.pins._solved:
+					break
+			var id: String = "ward%d" % (ward + 1)
+			check(main.hud.pins._pins.has(id) and main.hud.pins._pins[id]["button"].visible, "ruined ward %d at %dx%d: a pin says it can be won back" % [ward, at.x, at.y])
+	var ruined: Dictionary = g.session.citadel.wards.duplicate(true)
+	g.session.citadel.wards.clear()              # everything open, as in an older account
+	g.commit()
 	for at: Vector2i in [Vector2i(1280, 720), Vector2i(740, 360)]:
 		main.get_window().size = at
 		for ward: int in 3:
@@ -172,9 +187,11 @@ func _pins(main: Node, g: Node) -> void:
 					bad.append(id)
 				around.append(r)
 				shown.append(id)
-			var want: Array = [["plaza", "memorial", "yard", "barracks"], ["mess", "synthesis", "smithy"], ["promotion"]][ward]
-			check(bad.is_empty() and want.all(func(id: String) -> bool: return shown.has(id)), "ward %d at %dx%d: every pin has a spot of its own" % [ward, at.x, at.y], "shown %s, in the way %s" % [shown, bad])
+			var want: Array = ["plaza", "memorial", "yard", "barracks", "mess", "synthesis", "smithy", "promotion"].filter(func(id: String) -> bool:
+				return is_equal_approx(ThreeTerraceCitadel.PADS[id]["at"].y, ThreeTerraceCitadel.FLOOR[ward]))
+			check(bad.is_empty() and want.all(func(id: String) -> bool: return shown.has(id)), "ward %d at %dx%d: every pin has a spot of its own" % [ward, at.x, at.y], "shown %s, in the way %s" % [shown, bad.map(func(id: String) -> String: return "%s %s" % [id, hud.pins._pins[id]["button"].get_global_rect()])])
 	g.session.floors_cleared = cleared
+	g.session.citadel.wards = ruined
 	main.show_ward(0)
 	main.camera.snap()
 	main.get_window().size = window

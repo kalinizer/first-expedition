@@ -350,7 +350,7 @@ func _offer_ground(id: String) -> void:
 	if not offers.is_empty():
 		var ward: int = c.plan()["plots"][offers.keys()[0]]["ward"]
 		camera.goal_focus = ThreeTerraceCitadel.WARD_VIEW[ward]
-		camera.goal_distance = ThreeTerraceCitadel.WARD_DISTANCE * 1.3      # the panel takes part of the picture
+		camera.goal_distance = ThreeTerraceCitadel.WARD_FAR[ward] * 1.3      # the panel takes part of the picture
 		camera.side_shift = -1.45
 
 
@@ -395,7 +395,7 @@ func _wide_shot() -> void:
 		camera.goal_distance = ThreeTerraceCitadel.ISLAND_DISTANCE
 	else:
 		camera.goal_focus = ThreeTerraceCitadel.WARD_VIEW[_ward] + (Vector3(LIST_ROOM, 0, 0) if not GameState.session.heroes.is_empty() else Vector3.ZERO)
-		camera.goal_distance = ThreeTerraceCitadel.WARD_DISTANCE
+		camera.goal_distance = ThreeTerraceCitadel.WARD_FAR[_ward]
 
 
 ## ward 0 to 2, or -1 for the whole island.

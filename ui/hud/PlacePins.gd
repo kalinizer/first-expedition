@@ -156,8 +156,13 @@ func _process(delta: float) -> void:
 	for id: String in _pins:
 		var p: Dictionary = _pins[id]
 		var at: Vector3 = ThreeTerraceCitadel.places()[id]["at"] + Vector3(0, 0.6, 0)
+		var free: Rect2 = room.grow(60.0).intersection(get_viewport_rect())      # just under a panel still counts: the card stands beside it
 		p["to"] = cam.unproject_position(at)
-		p["seen"] = near and not cam.is_position_behind(at) and room.grow_side(SIDE_RIGHT, 70.0).has_point(p["to"])
+		p["seen"] = near and not cam.is_position_behind(at) and free.has_point(p["to"])
+		if not p["seen"] and ThreeTerraceCitadel.places()[id].has("else"):     # the stairs are out of the picture: the ruin itself says so
+			at = ThreeTerraceCitadel.places()[id]["else"]
+			p["to"] = cam.unproject_position(at)
+			p["seen"] = near and not cam.is_position_behind(at) and free.has_point(p["to"])
 	if not _solved and _still >= 2:
 		_solve()
 	for id: String in _pins:
