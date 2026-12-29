@@ -13,6 +13,7 @@ const TALL: float = 430.0                         # how much of the picture a ta
 const TALL_SMALL: float = 330.0                   # a small one comes closer to the face
 const SMALLEST: float = 30.0                      # below this, in screen pixels, the sprite reads better
 const CHIN: float = 375.0                         # from the top of the hair to under the chin, in picture pixels
+const HEAD_MIDDLE: float = 325.0                  # the middle of a head with its hood: they look to the left, so it is right of the eyes
 const CARD_WIDE: float = 380.0                    # and how much of its width fills a card
 
 var visual: Dictionary = {}
@@ -228,7 +229,7 @@ func _show_portrait() -> void:
 		if on_paper:
 			k = box.y / 470.0
 		k = maxf(k, box.x / float(PortraitStudio.SIZE.x)) if not cut_out and not on_paper else k
-		at = Vector2(box.x * 0.5 - PortraitStudio.EYES.x * k, box.y * (0.56 if on_paper else EYES_DOWN) - PortraitStudio.EYES.y * k)
+		at = Vector2(box.x * 0.5 - (HEAD_MIDDLE if on_paper else PortraitStudio.EYES.x) * k, box.y * (0.56 if on_paper else EYES_DOWN) - PortraitStudio.EYES.y * k)
 		at.y = clampf(at.y, box.y - PortraitStudio.SIZE.y * k, 0.0) if not cut_out and not on_paper else maxf(at.y, box.y - PortraitStudio.SIZE.y * k)
 		at.x = clampf(at.x, box.x - PortraitStudio.SIZE.x * k, 0.0) if not cut_out and not on_paper else at.x
 	_parts[0].size = Vector2(PortraitStudio.SIZE) * k

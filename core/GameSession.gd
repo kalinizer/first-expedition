@@ -1143,15 +1143,23 @@ func synthesis_forecast(host: HeroData, fodder: HeroData) -> Dictionary:
 	return f
 
 
-func commit_synthesis(host_id: String, fodder_id: String) -> Dictionary:
+## Why these two cannot go on the Pad, or nothing.
+func synthesis_problem(host: HeroData, fodder: HeroData) -> String:
 	if busy() != "":
-		return no(busy())
+		return busy()
+	if host == null or fodder == null or host == fodder:
+		return "Choose two different people"
+	if fodder.feats.has("levied"):
+		return "The Pad does not take levies"      # they are free, so this would be free power
+	return ""
+
+
+func commit_synthesis(host_id: String, fodder_id: String) -> Dictionary:
 	var host: HeroData = hero(host_id)
 	var fodder: HeroData = hero(fodder_id)
-	if host == null or fodder == null or host == fodder:
-		return no("Choose two different people")
-	if fodder.feats.has("levied"):
-		return no("The Pad does not take levies")      # they are free, so this would be free power
+	var why: String = synthesis_problem(host, fodder)
+	if why != "":
+		return no(why)
 	var result: Dictionary = SynthesisEngine.commit(host, fodder, bonds, _next_stream("SYNTHESIS"), _panic_scale())
 	var kept: Dictionary = fodder.weapon.duplicate()
 	kept["durability"] = fodder.equipped_weapon_durability
