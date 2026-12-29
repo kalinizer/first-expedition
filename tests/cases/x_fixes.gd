@@ -1,0 +1,125 @@
+extends TestCase
+## Bugs that were found and fixed, one check each, so that none of them comes back.
+
+
+func title() -> String:
+	return "Fixed bugs stay fixed"
+
+
+func run() -> void:
+	_stairs()
+	_gear()
+	_twice()
+	_streams()
+	_who_died()
+	_crush()
+	finished = true
+
+
+## Everybody has a house and there is room everywhere.
+func _built(seed_value: int) -> GameSession:
+	var s: GameSession = account(seed_value)
+	calm(s)
+	for id: String in CitadelState.rows():
+		s.citadel.levels[id] = maxi(1, s.citadel.level(id))
+	return s
+
+
+func _stairs() -> void:
+	var s: GameSession = _built(401)
+	var h: HeroData = s.heroes[0]
+	h.stress = 50.0
+	check(s.assign_terrace(h.hero_id, 2)["ok"] and h.stress < 50.0, "a better bed is a relief")
+	check(s.assign_terrace(h.hero_id, 3)["ok"], "and so is the next")
+	var before: float = h.stress
+	var trust: float = h.loyalty
+	for i: int in 4:
+		s.assign_terrace(h.hero_id, 1)
+		s.assign_terrace(h.hero_id, 2)
+		s.assign_terrace(h.hero_id, 3)
+	check(h.stress > before and h.loyalty < trust, "carrying somebody up and down the stairs relieves nobody", "%.1f to %.1f" % [before, h.stress])
+	var back: GameSession = GameSession.from_dict(s.to_dict())
+	before = back.hero(h.hero_id).stress
+	back.assign_terrace(h.hero_id, 2)
+	back.assign_terrace(h.hero_id, 3)
+	check(back.hero(h.hero_id).stress > before, "nor after loading")
+
+
+func _gear() -> void:
+	var s: GameSession = _built(402)
+	var a: HeroData = s.heroes[0]
+	var b: HeroData = s.heroes[1]
+	for h: HeroData in [a, b]:
+		h.armour = {"slot": "armour", "kind": "mail", "name": "Mail", "mark": "", "quality": 1.0}
+	var arms: int = s.citadel.armory.size()
+	var worn: int = s.citadel.armours.size()
+	check(s.dismiss(a.hero_id)["ok"], "somebody is sent away")
+	same([s.citadel.armory.size(), s.citadel.armours.size()], [arms + 1, worn + 1], "their weapon and armour stay on the rack")
+	check(s.commit_synthesis(s.heroes[1].hero_id, b.hero_id)["ok"], "somebody is used up")
+	same([s.citadel.armory.size(), s.citadel.armours.size()], [arms + 2, worn + 2], "so do theirs")
+	same(str(s.citadel.armours[-1]["owner"]), b.hero_name, "with their name on it")
+	var levy: HeroData = s.heroes[0]
+	levy.feats["levied"] = 1
+	s.dismiss(levy.hero_id)
+	same(s.citadel.armory.size(), arms + 2, "a levy, who came for nothing, leaves nothing")
+
+
+func _twice() -> void:
+	var s: GameSession = _built(403)
+	var id: String = s.heroes[0].hero_id
+	var both: Array[String] = [id, id]
+	check(not s.start_mock(1, both, id)["ok"] and s.raid == null and s.mock.is_empty(), "nobody practises beside themselves")
+	check(s.start_mock(1, ids(s, 2), id)["ok"], "two different people do")
+	var before: int = s.heroes.size()
+	check(not s.summon("golden")["ok"] and s.heroes.size() == before, "a banner that does not exist summons nobody, and says so")
+
+
+func _streams() -> void:
+	for tag: String in ["CUT", "LOOK", "FACE", "MISSION", "RECALL"]:
+		check(SeedManager.STREAMS.has(tag), "%s is a stream of its own" % tag)
+
+
+func _who_died() -> void:
+	var s: GameSession = _built(404)
+	var lost: HeroData = s.heroes[2]
+	var left: HeroData = s.heroes[0]
+	s.memorial.record_death(lost, "w", s.clock.day(), "c", 1)
+	s._remove(lost)
+	var kind: String = str((Tables.table("memories")["kinds"] as Dictionary).keys()[0])
+	Dilemma.answer(s, {"remember": kind}, left, lost.given_name())
+	same(str(left.memories[-1]["who_id"]), lost.hero_id, "an answer about the dead is remembered with who it was, not only a name")
+
+
+func _crush() -> void:
+	var s: GameSession = raid(405, 3)
+	var sim: CombatSimulator = s.raid
+	for u: CombatUnit in sim.living(0):
+		u.hero.personality_traits.clear()
+	var guard: int = 0
+	while sim.the_boss() == null and guard < 200:
+		sim.next_wave = sim.bp.enemy_squad_definitions.size() - 1
+		for m: CombatUnit in sim.living(1):
+			m.dead = true
+		sim.tick()
+		guard += 1
+	var boss: CombatUnit = sim.the_boss()
+	check(boss != null, "the chieftain comes")
+	if boss == null:
+		return
+	var u: CombatUnit = sim.living(0)[0]
+	u.hero.weapon["kind"] = "axe"
+	u.hero.hero_class = "Warrior"
+	sim._refresh(u)
+	u.pos = boss.pos + Vector2.LEFT * (boss.radius + 1.0)
+	u.facing = Vector2.RIGHT
+	u.wind = 100.0
+	u.cooldown = 0.0
+	u.special_cd["act"] = 0.0
+	sim.telegraphs.append({"uid": boss.uid, "left": 1.0, "at": boss.pos, "shape": "circle", "radius": 2.0})
+	boss.windup = 1.0
+	check(CombatSimulator.act_of(u.hero).get("id", "") == "crush", "an axe in trained hands can crush")
+	check(sim._act(u, boss, sim.living(1)), "they do it while the chieftain gathers a blow")
+	check(boss.windup < 0.0 and boss.stagger > 0.0, "and the blow is broken off, as the text says")
+	sim._tick_telegraphs(0.05)
+	check(not sim._gathering(boss), "it does not land later either")
+	check(boss.stagger <= CombatSimulator.CRUSHED_BOSS, "a chieftain is back on its feet at once")

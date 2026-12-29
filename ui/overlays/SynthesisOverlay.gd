@@ -158,5 +158,6 @@ func _commit() -> void:
 	page.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_cols.add_child(page)
 	_cols.add_child(UiKit.grow(c))
+	_cols.add_child(Control.new())           # as much air on the right as on the left
 	UiKit.fade_in(page, 1.2)
 	UiKit.fade_in(c, 1.2, 0.8)

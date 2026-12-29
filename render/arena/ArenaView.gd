@@ -24,6 +24,7 @@ const DEEP: Vector2 = Vector2(1.3, 2.3)  # one behind the other: below x full ro
 const STEP_MAX: float = 0.9
 const PLATE: Vector2 = Vector2(36, 21)   # a hero's plate, name and bar, in interface units
 const PLATE_FOE: Vector2 = Vector2(24, 5)
+const SWUNG: float = 7.0 / 12.0          # and where that animation ends
 const LANDS: float = 4.0 / 12.0          # the frame of a swing that touches, in seconds of the drawn animation
 const SLIDE: float = 0.55                 # metres a body goes on in the direction of the last blow
 const KNEEL_POSE: float = 0.40
@@ -52,6 +53,7 @@ var _shown: Dictionary = {}         # uid -> smoothed Vector3
 var _since_tick: float = 0.0
 var _fade: Dictionary = {}          # uid -> 0..1 for leaving through the portal
 var _flares: Array[Dictionary] = []
+var _through: Dictionary = {}       # uid -> [act, how far into it], for a swing the rules are done with before the eye is
 var _swung: Dictionary = {}         # uid -> true once the arc of the current swing is drawn
 var _shove: Dictionary = {}         # uid -> how far a hit has knocked the picture sideways
 var _hold: float = 0.0              # hit-stop: the picture stands still, the fight does not
@@ -949,6 +951,16 @@ func _draw_unit(u: CombatUnit, blend: float, delta: float) -> void:
 			elif u.hp < u.max_hp * 0.4:
 				opts["mood"] = "worried"
 	var t: float = _anim_time(u, act, held, delta)
+	if u.boss:
+		pass
+	elif u.state in ["weapon_swing", "attack"] and u.windup < 0.0:
+		_through[u.uid] = [u.state, t]
+	elif act == "ready" and _through.has(u.uid) and float(_through[u.uid][1]) < SWUNG:
+		_through[u.uid][1] = float(_through[u.uid][1]) + (0.0 if held else delta)
+		act = _through[u.uid][0]
+		t = _through[u.uid][1]
+	else:
+		_through.erase(u.uid)
 	if u.team == 0 and u.active() and float(u.special_cd.get("frozen", 0.0)) > 0.0:
 		# Stopped dead: no breathing, the colour gone out of them, only a shake
 		act = "idle"

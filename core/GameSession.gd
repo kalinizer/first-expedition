@@ -129,6 +129,8 @@ func summon_cost(banner: String) -> int:
 
 
 func can_summon(banner: String) -> String:
+	if not MoebiusSummoner.BANNERS.has(banner):
+		return "There is no such banner"
 	if busy() != "":
 		return busy()
 	var b: Dictionary = Tables.table("banners")[banner]
@@ -201,12 +203,25 @@ func dismiss(id: String) -> Dictionary:
 	var h: HeroData = hero(id)
 	if h == null:
 		return no("They are already gone")
+	if not h.feats.has("levied"):              # what a levy brings along is worth nothing, and levies are free
+		_strip(h)
 	_remove(h)
 	bonds.forget(id)
 	for o: HeroData in heroes:
 		o.add_loyalty(-3.0)
 	say("%s was sent out of the gate. There is nothing outside the gate." % h.given_name(), "bad")
 	return OK
+
+
+## What somebody leaving had on them goes back on the rack, with their name.
+func _strip(h: HeroData) -> void:
+	var kept: Dictionary = h.weapon.duplicate()
+	kept["durability"] = h.equipped_weapon_durability
+	citadel.armory.append(kept)
+	if not h.armour.is_empty():
+		var worn: Dictionary = h.armour.duplicate()
+		worn["owner"] = h.hero_name
+		citadel.armours.append(worn)
 
 
 func _remove(h: HeroData) -> void:
@@ -1100,10 +1115,18 @@ func assign_terrace(hero_id: String, terrace: int) -> Dictionary:
 		return no("The Vanguard Quarters are not built yet")
 	if terrace > 1 and terrace_free(terrace) < 1:
 		return no("No room left on the %s" % CitadelState.terrace_row(terrace)["name"])
-	var down: bool = terrace < h.terrace
+	var before: int = h.terrace
+	var down: bool = terrace < before
 	h.terrace = terrace
-	h.add_loyalty(-9.0 if down else 4.0)
-	h.add_stress(6.0 if down else -4.0)
+	# A better bed is good news once. Otherwise carrying somebody up in steps and down in one go washes the fear off them
+	var first: bool = terrace > int(h.feats.get("best_terrace", 1))
+	if down:
+		h.add_loyalty(-9.0)
+		h.add_stress(6.0)
+	elif first:
+		h.add_loyalty(4.0)
+		h.add_stress(-4.0)
+	h.feats["best_terrace"] = maxi(maxi(terrace, before), int(h.feats.get("best_terrace", 1)))
 	if down:
 		say("%s carried their things back down the stairs. Everyone found somewhere else to look." % h.given_name(), "bad")
 	return OK
@@ -1241,9 +1264,7 @@ func commit_synthesis(host_id: String, fodder_id: String) -> Dictionary:
 	if why != "":
 		return no(why)
 	var result: Dictionary = SynthesisEngine.commit(host, fodder, bonds, _next_stream("SYNTHESIS"), _panic_scale())
-	var kept: Dictionary = fodder.weapon.duplicate()
-	kept["durability"] = fodder.equipped_weapon_durability
-	citadel.armory.append(kept)
+	_strip(fodder)
 	memorial.record_death(fodder, world_of(fodder).world_name, clock.day(), "Synthesised into " + host.hero_name, 0)
 	var friends: Array[String] = bonds.bonded_partners(fodder.hero_id)
 	_remove(fodder)
@@ -1528,7 +1549,7 @@ func start_mock(floor_num: int, squad: Array[String], leader_id: String, plan: D
 	mock = {"side": side, "people": []}
 	for id: String in squad:
 		var h: HeroData = hero(id)
-		if h == null:
+		if h == null or squad.count(id) > 1:
 			mock = {}
 			return no("Someone on that list is not here")
 		people.append(HeroData.from_dict(h.to_dict()))

@@ -43,12 +43,20 @@ static func find(id: String, s: GameSession, people: Array) -> Dictionary:
 	return {}
 
 
+## The last one lost by that name. The events only pass the name on.
+static func _id_of(s: GameSession, dead: String) -> String:
+	for i: int in range(s.memorial.fallen.size() - 1, -1, -1):
+		if str(s.memorial.fallen[i]["name"]).get_slice(" ", 0) == dead:
+			return str(s.memorial.fallen[i]["id"])
+	return dead
+
+
 ## What an answer does beyond the numbers.
 static func answer(s: GameSession, effects: Dictionary, subject: HeroData, dead: String) -> void:
 	if subject == null:
 		return
 	if effects.has("remember"):
-		subject.remember({"kind": effects["remember"], "day": s.clock.day(), "who": dead, "who_id": dead})
+		subject.remember({"kind": effects["remember"], "day": s.clock.day(), "who": dead, "who_id": _id_of(s, dead)})
 	if effects.has("rest"):
 		subject.station = "barracks"
 		subject.activity = "Rest"

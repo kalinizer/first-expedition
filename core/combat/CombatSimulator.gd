@@ -80,6 +80,7 @@ const WINDED_SLOW: float = 1.35
 const FLARE_WIND: float = 30.0
 const FLANK: float = 1.15                # a blow from the side or behind, whoever deals it
 const NARROW: float = 1.3                # this near an opening in a wall nobody can get round you
+const CRUSHED_BOSS: float = 0.5         # one of those knocks a boss out of what it was doing, and no longer than that
 const PARRIED: float = 1.8               # how long a raider reels when a shield met the blow
 const MISSED: float = 1.2                # and when it met nothing
 const ACT_REACH: float = 5.0
@@ -1138,9 +1139,9 @@ func _act(u: CombatUnit, t: CombatUnit, foes: Array[CombatUnit]) -> bool:
 				return false
 			u.set_state(u.swing, true)
 			_strike(u, t, 1.7)
-			if t.active() and not t.boss:
+			if t.active():
 				t.windup = -1.0
-				t.stagger = maxf(t.stagger, 1.4)
+				t.stagger = maxf(t.stagger, CRUSHED_BOSS if t.boss else 1.4)
 		"slip":
 			if t.pos.distance_to(u.pos) > 3.5 or bp.room_of(t.pos.x) != bp.room_of(u.pos.x) or not urged and (t.target == u.uid or t.target < 0):
 				return false
