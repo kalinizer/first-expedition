@@ -55,4 +55,6 @@
 - **There is no top bar across the base** (owner's choice of 29 December). The stores hang from the top in a torn shape of ink round the average sanity of the living, and the living stand down the right side as faces.
 - **The title screen has colours of its own**: night, ivory and gilt instead of black, bone and red (owner's brief of 29 December). It stands outside the client. The dark pages it opens are the client's.
 - **Synthesis is confirmed by holding the button**, not by a second press. People, Build and Archive are columns, and a person's page opens beside the list.
-- The login screen says the account is on this device, because it is. The server is only a plan (`docs/ONLINE_PLAN.md`).
+- **The game will run from a server that owns the account** (owner's choice of 29 December). The design document has a local save and
+  time that catches up on the device. Nothing of the server is built yet, so the login screen still says the account is on this device
+  (`docs/ONLINE_PLAN.md`).

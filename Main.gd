@@ -32,6 +32,10 @@ var _ending: float = -1.0
 
 
 func _ready() -> void:
+	if OS.get_cmdline_user_args().has("--replay-proof"):
+		load("res://tests/ReplayFights.gd").new().print_all()
+		get_tree().quit()
+		return
 	get_window().size_changed.connect(_fit_window)
 	_fit_window()
 	Sound.setup(self)
