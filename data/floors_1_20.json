@@ -96,7 +96,7 @@
             {"at_x": 0, "spawn": [["chieftain", 1], ["goblin", 2]], "side": "front"}],
           "intro": "The Chieftain carries a town gate as a shield. Someone used to live behind it.",
           "reward": {"gold": 4000, "gems": 500, "stones": 2, "scrap": 6, "rations": 12, "xp": 420}},
-    "4": {"name": "The Toll Gate", "mode": "Annihilation", "hazard": "siege", "time_limit": 240, "level": 10, "might": 1.50, "eased": {"Hardcore": 0.92, "Unmeasurable": 0.85},
+    "4": {"name": "The Toll Gate", "mode": "Annihilation", "hazard": "siege", "time_limit": 240, "level": 10, "might": 1.59, "eased": {"Hardcore": 0.92, "Unmeasurable": 0.85},
           "size": [32, 13], "walls": [{"x": 14.5, "gap": [4.4, 8.6]}], "mud": [[8.0, 3.4, 1.7]],
           "waves": [
             {"at_x": 0, "spawn": [["shieldbearer", 2], ["goblin", 1]], "side": "front"},
@@ -105,13 +105,13 @@
             {"at_x": 0, "after_clear": true, "spawn": [["raider", 2, "elite"], ["shieldbearer", 1], ["slinger", 1]], "side": "front"}],
           "intro": "They charge at the gate now. Nobody hits a plank shield from the front twice: go round it.",
           "reward": {"gold": 3000, "gems": 150, "stones": 4, "scrap": 6, "rations": 12, "xp": 500}},
-    "5": {"name": "The Night Camp", "titles": ["Horn-Father", "Wolf-Feeder", "Long-Night", "Tent-Burner", "Red-Mantle"], "mode": "Boss", "hazard": "boss", "time_limit": 330, "level": 12, "might": 1.02, "eased": {"Hardcore": 0.95, "Unmeasurable": 0.90},
+    "5": {"name": "The Night Camp", "titles": ["Horn-Father", "Wolf-Feeder", "Long-Night", "Tent-Burner", "Red-Mantle"], "mode": "Boss", "hazard": "boss", "time_limit": 330, "level": 12, "might": 1.06, "eased": {"Hardcore": 0.95, "Unmeasurable": 0.90},
           "size": [28, 15], "walls": [], "mud": [],
           "waves": [
             {"at_x": 0, "any": [[["warlord", 1], ["warg", 2]], [["warlord", 1], ["spearman", 2]], [["warlord", 1], ["cutpurse", 1], ["shieldbearer", 1]]], "side": "front"}],
           "intro": "The Warlord does not fight alone. He has a horn, and a camp full of people who come when it sounds.",
           "reward": {"gold": 5500, "gems": 500, "stones": 6, "scrap": 8, "rations": 14, "xp": 800}},
-    "6": {"name": "The Gorge", "mode": "Annihilation", "hazard": "cliffs", "time_limit": 240, "level": 13, "might": 1.52, "eased": {"Hardcore": 0.95, "Unmeasurable": 0.88},
+    "6": {"name": "The Gorge", "mode": "Annihilation", "hazard": "cliffs", "time_limit": 240, "level": 13, "might": 1.61, "eased": {"Hardcore": 0.95, "Unmeasurable": 0.88},
           "size": [36, 12], "walls": [], "mud": [[24.0, 8.0, 1.8]],
           "waves": [
             {"at_x": 0, "spawn": [["warg", 3]], "side": "front"},
@@ -120,7 +120,7 @@
             {"at_x": 0, "after_clear": true, "spawn": [["warg_rider", 2], ["warg", 2]], "side": "front"}],
           "intro": "One road, and too many places to stand above it. Something has been dragging sheep through here. Large sheep.",
           "reward": {"gold": 3800, "gems": 200, "stones": 4, "scrap": 7, "rations": 14, "xp": 750}},
-    "7": {"name": "The Long Trench", "mode": "Annihilation", "hazard": "mud", "time_limit": 270, "level": 14, "might": 1.74, "eased": {"Hardcore": 0.95, "Unmeasurable": 0.88},
+    "7": {"name": "The Long Trench", "mode": "Annihilation", "hazard": "mud", "time_limit": 270, "level": 14, "might": 1.84, "eased": {"Hardcore": 0.95, "Unmeasurable": 0.88},
           "size": [32, 13], "walls": [], "mud": [[8.5, 5.0, 2.4], [13.5, 9.0, 2.6], [18.5, 4.6, 2.5], [23.0, 8.6, 2.4]],
           "waves": [
             {"at_x": 0, "spawn": [["toad", 2], ["goblin", 2]], "side": "front"},
@@ -129,7 +129,7 @@
             {"at_x": 0, "after_clear": true, "any": [[["hobgoblin", 1], ["toad", 2]], [["hobgoblin", 1], ["shaman", 1], ["spearman", 2]]], "side": "front"}],
           "intro": "Two weeks of rain and a war. The mud has started to have opinions, and a tongue.",
           "reward": {"gold": 4200, "gems": 200, "stones": 4, "scrap": 8, "rations": 15, "xp": 850}},
-    "8": {"name": "The Second Palisade", "mode": "Annihilation", "hazard": "palisade", "time_limit": 300, "level": 16, "might": 2.00, "eased": {"Hardcore": 0.95, "Unmeasurable": 0.88},
+    "8": {"name": "The Second Palisade", "mode": "Annihilation", "hazard": "palisade", "time_limit": 300, "level": 16, "might": 2.12, "eased": {"Hardcore": 0.95, "Unmeasurable": 0.88},
           "size": [40, 13], "walls": [{"x": 13.5, "gap": [4.4, 8.6]}, {"x": 26.0, "gap": [4.4, 8.6]}], "mud": [[20.0, 9.6, 1.8]],
           "waves": [
             {"at_x": 0, "spawn": [["spearman", 2], ["standard", 1], ["goblin", 2]], "side": "ahead"},
@@ -138,7 +138,7 @@
             {"at_x": 0, "after_clear": true, "any": [[["hobgoblin", 2, "elite"], ["shaman", 1]], [["hobgoblin", 1, "elite"], ["raider", 2], ["standard", 1]]], "side": "front"}],
           "intro": "Two walls and a flag. While the flag is up they hit harder, and when it falls they forget what they were doing.",
           "reward": {"gold": 4800, "gems": 250, "stones": 5, "scrap": 9, "rations": 16, "xp": 950}},
-    "9": {"name": "The Warlord's Gate", "mode": "Siege", "hazard": "siege", "time_limit": 330, "level": 17, "might": 1.50, "eased": {"Hardcore": 0.93, "Unmeasurable": 0.88},
+    "9": {"name": "The Warlord's Gate", "mode": "Siege", "hazard": "siege", "time_limit": 330, "level": 17, "might": 1.59, "eased": {"Hardcore": 0.93, "Unmeasurable": 0.88},
           "size": [30, 13], "walls": [{"x": 14.0, "gap": [4.4, 8.6]}], "mud": [[20.0, 8.8, 1.8]],
           "ward": {"kind": "crystal", "name": "way-stone", "at": [4.6, 6.5], "hp": 1300, "radius": 1.0, "rest": 0.25},
           "barricades": {"hp": 260, "ahead": 1.6, "spread": 1.15},
@@ -149,7 +149,7 @@
             {"at_x": 0, "after_clear": true, "spawn": [["hobgoblin", 2], ["standard", 1], ["spearman", 2]], "side": "front"}],
           "intro": "We took their gate, and now they want it back. The stone behind you is the only way home, so stand in front of it.",
           "reward": {"gold": 5400, "gems": 300, "stones": 5, "scrap": 10, "rations": 18, "xp": 1100}},
-    "10": {"name": "The Hall of Stolen Crowns", "titles": ["Ninety-Nine-Crowns", "King-Eater", "Last-Paid", "Hall-Holder", "Town-Under-Heel"], "mode": "Boss", "hazard": "boss", "time_limit": 420, "level": 20, "might": 0.80, "eased": {"Hardcore": 0.95, "Unmeasurable": 0.90},
+    "10": {"name": "The Hall of Stolen Crowns", "titles": ["Ninety-Nine-Crowns", "King-Eater", "Last-Paid", "Hall-Holder", "Town-Under-Heel"], "mode": "Boss", "hazard": "boss", "time_limit": 420, "level": 20, "might": 0.85, "eased": {"Hardcore": 0.95, "Unmeasurable": 0.90},
           "size": [30, 15], "walls": [], "mud": [],
           "waves": [
             {"at_x": 0, "any": [[["overlord", 1], ["hobgoblin", 1]], [["overlord", 1], ["shieldbearer", 2]], [["overlord", 1], ["raider", 1], ["shaman", 1]]], "side": "front"}],
@@ -249,8 +249,8 @@
     "done": "The wagon is through. Eleven people were under that cloth.",
     "lost": "The wagon burned on the road. Nobody says how many were in it."
    },
-   "hold_gate": {"floor": 4, "name": "Until the Carts Are Through", "mode": "Survival", "time_limit": 120, "size": [28, 13], "walls": [], "mud": [[20.0, 3.4, 1.7]], "stand": [0.42, 0.5], "waves": [{"at_x": 0, "spawn": [["goblin", 3]], "side": "front"}, {"at_x": 0, "at_t": 18, "spawn": [["goblin", 2], ["slinger", 1]], "side": "rear"}, {"at_x": 0, "at_t": 38, "any": [[["spearman", 2], ["goblin", 2]], [["shieldbearer", 1], ["goblin", 3]]], "side": "front"}, {"at_x": 0, "at_t": 58, "spawn": [["goblin", 2], ["slinger", 1]], "side": "rear"}, {"at_x": 0, "at_t": 78, "any": [[["raider", 1], ["spearman", 2]], [["warg", 3]]], "side": "front"}, {"at_x": 0, "at_t": 98, "spawn": [["raider", 1], ["goblin", 1]], "side": "front"}], "pay": 1.6, "renown": 25, "intro": "Behind the hill, people with carts need two minutes to get clear. Killing everything is not the point. Still being there is.", "done": "The last cart is through. Somebody on it waved.", "lost": "Nobody was left on the road when the carts came round the hill."},
-   "hold_trench": {"floor": 7, "name": "Before the Rain", "mode": "Survival", "time_limit": 150, "size": [28, 13], "walls": [], "mud": [[7.0, 3.6, 2.2], [20.5, 9.4, 2.4]], "stand": [0.48, 0.5], "waves": [{"at_x": 0, "spawn": [["toad", 1], ["goblin", 3]], "side": "front"}, {"at_x": 0, "at_t": 20, "spawn": [["spearman", 2], ["slinger", 1]], "side": "rear"}, {"at_x": 0, "at_t": 45, "any": [[["warg", 3]], [["cutpurse", 3]]], "side": "front"}, {"at_x": 0, "at_t": 70, "spawn": [["toad", 1], ["spearman", 2]], "side": "rear"}, {"at_x": 0, "at_t": 95, "any": [[["shieldbearer", 2], ["firebrand", 1]], [["raider", 2], ["slinger", 1]]], "side": "front"}, {"at_x": 0, "at_t": 120, "spawn": [["goblin", 3], ["raider", 1]], "side": "front"}], "pay": 1.7, "renown": 30, "intro": "The trench is on fire and the sky is about to open. Hold the dry ground until it does.", "done": "The rain came. Everybody stood in it for a while without saying anything.", "lost": "The rain came late."},
+   "hold_gate": {"floor": 4, "name": "Until the Carts Are Through", "mode": "Survival", "might": 1.5, "time_limit": 120, "size": [28, 13], "walls": [], "mud": [[20.0, 3.4, 1.7]], "stand": [0.42, 0.5], "waves": [{"at_x": 0, "spawn": [["goblin", 3]], "side": "front"}, {"at_x": 0, "at_t": 18, "spawn": [["goblin", 2], ["slinger", 1]], "side": "rear"}, {"at_x": 0, "at_t": 38, "any": [[["spearman", 2], ["goblin", 2]], [["shieldbearer", 1], ["goblin", 3]]], "side": "front"}, {"at_x": 0, "at_t": 58, "spawn": [["goblin", 2], ["slinger", 1]], "side": "rear"}, {"at_x": 0, "at_t": 78, "any": [[["raider", 1], ["spearman", 2]], [["warg", 3]]], "side": "front"}, {"at_x": 0, "at_t": 98, "spawn": [["raider", 1], ["goblin", 1]], "side": "front"}], "pay": 1.6, "renown": 25, "intro": "Behind the hill, people with carts need two minutes to get clear. Killing everything is not the point. Still being there is.", "done": "The last cart is through. Somebody on it waved.", "lost": "Nobody was left on the road when the carts came round the hill."},
+   "hold_trench": {"floor": 7, "name": "Before the Rain", "mode": "Survival", "might": 1.74, "time_limit": 150, "size": [28, 13], "walls": [], "mud": [[7.0, 3.6, 2.2], [20.5, 9.4, 2.4]], "stand": [0.48, 0.5], "waves": [{"at_x": 0, "spawn": [["toad", 1], ["goblin", 3]], "side": "front"}, {"at_x": 0, "at_t": 20, "spawn": [["spearman", 2], ["slinger", 1]], "side": "rear"}, {"at_x": 0, "at_t": 45, "any": [[["warg", 3]], [["cutpurse", 3]]], "side": "front"}, {"at_x": 0, "at_t": 70, "spawn": [["toad", 1], ["spearman", 2]], "side": "rear"}, {"at_x": 0, "at_t": 95, "any": [[["shieldbearer", 2], ["firebrand", 1]], [["raider", 2], ["slinger", 1]]], "side": "front"}, {"at_x": 0, "at_t": 120, "spawn": [["goblin", 3], ["raider", 1]], "side": "front"}], "pay": 1.7, "renown": 30, "intro": "The trench is on fire and the sky is about to open. Hold the dry ground until it does.", "done": "The rain came. Everybody stood in it for a while without saying anything.", "lost": "The rain came late."},
    "siege": {
     "floor": 2,
     "name": "Hold the Way-Stone",

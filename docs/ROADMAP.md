@@ -22,13 +22,13 @@ Each pass takes the first round that is not ticked. A round too large for one pa
 - [x] 8. Items 3 and 2: survival floors; goals that tell why a world fell
 - [ ] 9. Item 4: infiltration, from branch `s-sight`
 - [ ] 10. Item 5: weekday dungeons
-- [ ] 11. Items 17 and 18: master and pupil, from branch `s-life`; what is passed on
+- [x] 11. Items 17 and 18: master and pupil, from branch `s-life`; what is passed on
 - [ ] 12. Items 30 and 31: events in chains, people who talk to each other
 - [ ] 13. Items 32 and 33: a story for each person; somebody who knows somebody
 - [ ] 14. Items 34 and 35: ageing in the job; the dead who stay with people
 - [ ] 15. Items 11 and 12: officers and the rules of the house
 - [ ] 16. Items 13, 14 and 15: rebellion with a leader, truth as a danger, execution
-- [ ] 17. Item 16: engravings with grades and a price
+- [x] 17. Item 16: engravings with grades and a price
 - [ ] 18. Items 36 and 39: enemies who remember; three rivals you know
 - [ ] 19. Items 37, 38 and 24: a reputation, a fairy with an interest of her own, a client that cracks
 - [ ] 20. Item 1, first part: Floors 11 to 20, their land, enemies and two bosses
@@ -159,5 +159,26 @@ Measured with `tests/Climb.gd`: whole accounts from Floor 1, played by a bot tha
 - **Measured** with trained squads and no orders: Floor 4 won 97% with 0.7 dead (30 fights), Floor 7 86% with 1.4 dead (28). Before easing the first one had 2.2 dead (10 fights).
   Something was noticed in 80 to 100% of ordinary fights (9 or 10 a floor), and read without any order in 0 to 20%. The distance for noticing is the same in those numbers as in the game now.
 - Seen in the real client at 1280x720 and 740x360: the handcart on Floor 1, the line, the report with the page, the choice of mission and the fight on Floor 4.
-  The other models (post, chest, bedroll, cairn) and Floor 7 have not been looked at.
+  The chest, cairn and boards on Floors 3, 6 and 7 as well; the bedrolls on Floor 5 were hidden behind people. The holding mission on Floor 7 has not been looked at.
 - 46 cases, 2,266 passed, 0 failed (45 and 2,195 before).
+
+### Round 11, 29 December 2026: learning from a person
+- Two people with the same weapon or post, one well ahead, become master and pupil by themselves (one pair a dawn at most), or because the Master asks once in the dossier. They can say no
+  (`core/ai/Masters.gd`, `data/masters.json`). Lessons are at 8 and 9 in the morning. One technique of the master's road can be handed on in 10 hours.
+- **What is lost:** if the master dies with less than half shown, it is gone; with half or more the pupil finishes it alone by drill, or drops it after 8 days without any. A technique nobody
+  living knows takes twice the usual deeds to find again. Not locked for good: one early death would close it for the whole account. `found_again` makes it harsher.
+- A master who buries a pupil may refuse another for 25 days. The pupil keeps the master's saying. The page of the dead says what was passed on and what died with them.
+- **Weak:** many pairs last only 3 to 7 days because skills rise fast. Seen at 1280x720 only; trade lessons, a refusal and two pairs at once not seen on screen.
+
+### Round 17, 29 December 2026 (out of turn, beside round 11): engravings with a price
+- 23 engravings in four grades (was 6, all good). C costs nothing, B one lasting thing, A two, S three or more: health, rest, sanity, friendships, obedience, nerve. **The six old ones have a
+  price now too, also for people in older saves.** Which one sleeps in somebody leans on who they are. Every gift and price is measured in `x_engravings`.
+- They can be sought at the Bloodline Altar (`core/citadel/AltarDescent.gd`): halfway (about 12% die) or to the bottom (about 32%). The odds shown are the ones rolled. The person can refuse,
+  a close friend asks you not to, and it costs their trust if you go on.
+- **Weak:** odds and prices are judged, not measured over whole accounts. One engraving a person for life, so a weak one that woke cannot be exchanged.
+
+### After the three: the climb had become too easy
+- Whole Standard accounts buried 9.3 before round 7, 5.8 after it, and 2.7 with these three rounds, every floor won on the first try. The aim is 70 to 95%, and deaths now and then.
+- Monsters on Floors 4 to 10 are 6% stronger, 4% on Floor 5 (10% was too much: 15.2 buried, mostly Floor 5). Now 7.8 buried in 19 days over 9 accounts, all at the top; Floor 6 first try 67%, Floor 10 89%,
+  the others 100%. A few percent move this a lot, so round 23 should use more accounts. The holding missions keep the strength they were measured with.
+- 48 cases, 2,415 passed, 0 failed.
