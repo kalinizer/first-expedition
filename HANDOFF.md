@@ -4,6 +4,43 @@ A Godot 4.8 game, written in typed GDScript. You are the Master behind a phone c
 train them in a three-terrace settlement, and send five of them into a tower. You give orders, they decide whether to obey, and the dead stay
 dead. The design is the owner's own document: `docs/DESIGN_DOCUMENT.md`. Prototype 0.1 (its Part XVI gate) is finished. We are improving it.
 
+## Paused here (29 December 2026, by the owner)
+The owner said "pause". Everything is saved as it stood; nothing was tested again after the pause. Start again only on their word.
+
+**Continue from `w-manhwa`, not from `work`.** It holds `work` plus `w-screens`, `w-world`, `w-combat` and the new character art. Last test run: 765 checks
+passed, 3 failed, all three about the character sheet (two of those tests have been changed since for the new sheet format, not run again; the third waits
+for the art below). Each `x-*` branch starts from `w-manhwa` and should be merged into it.
+
+| Branch | Holds | State |
+|---|---|---|
+| `w-manhwa` | Webtoon-style people as pixel art, 128 pixels tall, on one skeleton with 68 frames from the front and the back; the generator in `tools/art/`; the guide in `docs/ART_STYLE.md` | Works in the game with two outfits, two hairstyles, sword, staff, cleaver and one goblin |
+| `x-cloth` | Tunic, vest, apron, rags, dress, leather | Finished |
+| `x-armor` | Mail, plate, rank gear 2 to 6, capes, runes, wear and blood | Finished |
+| `x-heads` | Thirteen more hairstyles with their own faces, six marks | Heads done; large portraits half done, uncommitted at the pause and saved as they were |
+| `x-held` | Eleven weapons, four shields, the slash light | Drawn; last save also holds a packed sheet that should be packed again |
+| `x-monsters` | Goblin family, the boss Moggash redrawn | Goblins done, boss half done (his sheet and `bake_boss.py` were in progress) |
+| `x-base` | A base about twice as large, camera farther out | Half done, one unfinished save, never tested |
+| `x-fight` | Fight camera farther back, wider surroundings, name tags off the faces, heavier blows | First pass committed |
+| `x-wounds` | Wounds with cause and grade, sealed saves so death cannot be copied back, grief; screens for farewell and infirmary | Rules committed, the two screens half done. Also contains an early merge of `x-screens` |
+| `x-screens` | Hero cards, title, people list, war table, settings | Several screens committed, five in progress at the pause |
+| `x-systems` | `docs/GAPS.md` (document against code), talent, rivals, dispatch, fairy, named weapons | Three pieces committed |
+| `w-anime`, `w-mon` | The first pixel anime style | **Turned down by the owner** as childish. Do not use |
+
+Next, in order:
+1. Merge the `x-*` branches into `w-manhwa` (likely conflicts: `core/GameSession.gd`, `ui/`, `assets/sprites.*`). Then `python3 tools/art/bake.py` packs the sheet;
+   it needs `skia-python`, numpy and Pillow. Two things to fix in `bake.py` first: an empty frame should be stored at 0, 0, and a weapon that dips below the cell should be cut off.
+2. Run the import and the suite, then the kill test and the balance soak.
+3. Finish what is half done above, then a playable build with a video and old and new pictures.
+
+What the owner asked for and does not have yet:
+- **Depth of mechanics first**: "focus on mechanics and everything before we expand the floors", "focus on the depth gameplay and everything". The list is `docs/GAPS.md` on `x-systems`.
+- Everyone in the approved style ("thats the style", keep improving it). Point 7 further down is out of date: Korean webtoon proportions as pixel art replaced anime.
+- A bigger lobby (the base), and the camera a little farther out in fights and at the base.
+- Injuries and permadeath that are visible and need real recovery.
+- A list of what the document asks for: done, half done, not started.
+- One reading of `kalinizer/moebius-first-expedition` for code worth reusing, and telling the owner what was taken. Only its file list has been looked at. Leave that repository unchanged.
+- Still no new floors.
+
 ## What the owner has decided, in order
 1. Build Prototype 0.1 from the document, using subagents. Done, on `main`.
 2. "looks fine ig but keep on improve it according to the specs", then "improve everything".
@@ -22,7 +59,7 @@ Where you disagree with the document, keep the document's rule and note it in `d
 | Branch | State |
 |---|---|
 | `main` | Prototype 0.1, playable. 384 checks pass. Plus this file and the contract |
-| `work` | Everything below merged together. This is where to continue. See "State of `work`" |
+| `work` | Everything below merged together. The newest work is on `w-manhwa`, see "Paused here". See "State of `work`" |
 | `s1-systems` | Done. Gifts, stone composition, workshop, ruins, terraces, sparring, rankings, morning and night events, home world. 510 checks pass |
 | `s1-combat` | Half done. Setup with plan and mock side, places around a target, shop, barricades, ground weapons and boss parts started. 388 pass |
 | `s1-sprites` | Art done to a first good state: 64 px people, new monsters, lighting on sprites, outline and see-through options. 384 pass |
