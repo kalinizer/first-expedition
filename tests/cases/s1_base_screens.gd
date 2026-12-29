@@ -132,11 +132,11 @@ func _rooms(at: Vector2i) -> void:
 		_measure("%s at %s" % [row[0], where], host, at)
 		if row[0] == "full HUD":
 			var clash: Array[String] = []
-			var bar: Array[Node] = screen.get_child(0).get_child(0).get_children()
+			var bar: Array[Control] = (screen as MasterCommandHUD)._top_row
 			for i: int in range(1, bar.size()):
-				if (bar[i] as Control).global_position.x < (bar[i - 1] as Control).get_global_rect().end.x:
+				if bar[i].global_position.x < bar[i - 1].get_global_rect().end.x:
 					clash.append(str(i))
-			check(clash.is_empty() and (bar[-1] as Control).get_global_rect().end.x <= at.x, "full HUD at %s: the top bar holds six-digit gold and every badge without touching" % where, ", ".join(clash))
+			check(bar.size() == 6 and clash.is_empty() and bar[-1].get_global_rect().end.x <= at.x, "full HUD at %s: the top holds six-digit gold and every badge without touching" % where, ", ".join(clash))
 		port.queue_free()
 		await suite.process_frame
 	g.session = null

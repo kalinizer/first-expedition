@@ -27,6 +27,7 @@ var _mind_share: float = 1.0
 var _place: Label
 var _place_card: Control
 var _gear: Button
+var _top_row: Array[Control] = []  # what stands beside each other up there, from left to right
 var _stores: Control               # everything that hangs from the top
 var _seal: Control
 var _alerts: Control               # what cannot wait, over the tray
@@ -161,6 +162,7 @@ func _top() -> void:
 	_place_card.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	add_child(_place_card)
 	add_child(_gear)
+	_top_row = [_seal, left, heart, right, _place_card, _gear]
 	# The words are thinner than a fingertip, so what takes the touch is larger than they are
 	_hot(_seal, func() -> void: open_requested.emit("home"))
 	_hot(_place_card, func() -> void: open_requested.emit("ranking"))
