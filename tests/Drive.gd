@@ -10,6 +10,7 @@ extends SceneTree
 ##   fingers <x1> <y1> <x2> <y2> <dx> <dy> <spread>
 ##   lose <n>                     a death with witnesses
 ##   fight | manage               the bot plays the raid on screen, or runs the base for a day
+##   listen | keep <name>         writes down everything that is heard in between, as a wav (works with --audio-driver Dummy too)
 ##   until <expression>           dump                    size <w> <h>
 
 var _out: String
@@ -68,6 +69,17 @@ func _step(t: String, gs: Node) -> void:
 			await _frames(2)
 			await RenderingServer.frame_post_draw
 			root.get_texture().get_image().save_png(_out.path_join(w[1] + ".png"))
+		"listen":
+			var rec: AudioEffectRecord = AudioEffectRecord.new()
+			AudioServer.add_bus_effect(0, rec)
+			rec.set_recording_active(true)
+		"keep":
+			var rec: AudioEffectRecord = AudioServer.get_bus_effect(0, AudioServer.get_bus_effect_count(0) - 1)
+			var heard: AudioStreamWAV = rec.get_recording()
+			rec.set_recording_active(false)
+			if heard != null:
+				heard.save_to_wav(_out.path_join(w[1] + ".wav"))
+			AudioServer.remove_bus_effect(0, AudioServer.get_bus_effect_count(0) - 1)
 		"size":
 			root.size = Vector2i(int(w[1]), int(w[2]))
 			await _frames(4)

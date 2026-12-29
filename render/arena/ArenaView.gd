@@ -28,6 +28,8 @@ const SWUNG: float = 7.0 / 12.0          # and where that animation ends
 const LANDS: float = 4.0 / 12.0          # the frame of a swing that touches, in seconds of the drawn animation
 const SLIDE: float = 0.55                 # metres a body goes on in the direction of the last blow
 const KNEEL_POSE: float = 0.40
+const BLOWS: Dictionary = {"sword": "cut", "dagger": "stab", "spear": "stab", "axe": "chop", "bow": "pierce", "staff": "scorch", "club": "chop"}
+const VOICE: Dictionary = {"warg": 0.62, "warg_rider": 0.85, "toad": 0.5, "hobgoblin": 0.7, "shaman": 1.12, "cutpurse": 1.15}      # how high they cry out
 const LIES: float = 0.42                 # when a falling body meets the ground
 const TEAM: Color = Color("5fd0ff")
 const LEAD: Color = Color("ffc94d")
@@ -226,6 +228,16 @@ static func screen_dir(d: Vector2) -> Vector2:
 	return Vector2(d.x, d.y * sin(deg_to_rad(MasterCamera.PITCH)))
 
 
+## What a weapon sounds like when it gets there.
+static func blow_sound(by: CombatUnit) -> String:
+	if by == null or by.hero == null:
+		return "cut" if by == null or not by.boss else "chop"
+	if by.hero.weapon_broken() and by.scavenged == "":
+		return "hit"
+	var held: String = str(Tables.table("floors_1_20")["scavenged"][by.scavenged]["kind"]) if by.scavenged != "" else str(by.hero.weapon["kind"])
+	return BLOWS.get(held, "cut")
+
+
 func _react(e: Dictionary) -> void:
 	var u: CombatUnit = sim.unit(int(e["uid"])) if e.has("uid") else null
 	var at: Vector3 = to3(u.pos, chest(u)) + Vector3(float(_aside.get(u.uid, 0.0)), 0, 0) if u != null else Vector3.ZERO
@@ -259,7 +271,9 @@ func _react(e: Dictionary) -> void:
 			elif by != null and by.style == "melee":
 				_kick(from, 0.05)
 			overlay.number(u.uid, at, str(e["amount"]), Color("ffd45e") if crit else Color("ffffff"), 1.3 if crit else 1.0, screen_dir(from))
-			Sound.play("crit" if crit else "hit")
+			Sound.play(blow_sound(by), -5.0 if crit else 0.0)
+			if crit:
+				Sound.play("crit")
 		"hurt":
 			var hard: float = clampf(float(e["amount"]) / maxf(1.0, u.max_hp) * 5.0, 0.0, 1.0)
 			_flash[u.uid] = 0.09
@@ -285,10 +299,11 @@ func _react(e: Dictionary) -> void:
 		"dodge":
 			_dust(u.pos, 3, 0.7, 0.6)
 			_shove[u.uid] = -u.facing * 0.4
+			Sound.play("whiff")
 			overlay.number(u.uid, at, "miss", Color("9fb0c3"), 0.8, screen_dir(-u.facing))
 		"guard":
 			sparks.debris(at + to3(u.facing) * 0.7, WOOD, 3, 3.0, 1.2)
-			Sound.play("block")
+			Sound.play("thud")
 		"guard_break":
 			sparks.debris(at + to3(u.facing) * 0.6, WOOD, 34, 7.0, 3.4, 0.8)
 			fx.play(Fx.SPARK, at + Vector3(0, 0, 0.4), Vector2.ONE * 4.2, Color("ffb45e"), 0.26)
@@ -306,7 +321,6 @@ func _react(e: Dictionary) -> void:
 			overlay.banner("%s broken" % str(e["name"]), "good")
 			camera.shake = 0.6
 			_stop(0.09)
-			Sound.play("crit")
 		"die":
 			var fall: Vector2 = _blow.get(u.uid, -u.facing)
 			if not u.boss:
@@ -315,6 +329,7 @@ func _react(e: Dictionary) -> void:
 				_stop(0.045)
 				_after(LIES, func() -> void:          # the body meets the ground
 					_dust(u.pos + fall * SLIDE, 5, 0.9, 0.8)
+					Sound.play("fall", -3.0)
 					camera.shake = maxf(camera.shake, 0.13))
 			else:
 				sparks.burst(to3(u.pos, 0.5), Color("cf7a45"), 60, 3.4, 0.6)
@@ -327,12 +342,16 @@ func _react(e: Dictionary) -> void:
 				camera.shake = 1.0
 				_stop(0.22)
 				_startle()
+				Sound.play("roar", 0.0, 0.72)
+			else:
+				Sound.play("squeal", 0.0, VOICE.get(u.kind, 1.0))
 		"hero_die":
 			var fall: Vector2 = _blow.get(u.uid, -u.facing)
 			_drops_of_blood(at, fall.normalized(), 6)
 			_kick(fall.normalized(), 0.35)
 			_after(LIES, func() -> void:
 				_dust(u.pos + fall * SLIDE, 9, 1.1, 1.1, Color("6a5a68"))
+				Sound.play("fall", 9.0)                # the one fall that is not covered by its own bell
 				fx.play(Fx.RING, to3(u.pos + fall * SLIDE, 0.08), Vector2.ONE * 4.6, Color("f43f5e"), 0.8, 0.0, "flat")
 				camera.shake = maxf(camera.shake, 0.4))
 			_after(LIES + 0.5, func() -> void:
@@ -365,6 +384,7 @@ func _react(e: Dictionary) -> void:
 			fx.play(Fx.SPARKLE, to3(u.pos, 1.2), Vector2(1.2, 2.4), Color("93e06a"), 0.9, 0.0, "up")
 			fx.play(Fx.GLOW, at, Vector2.ONE * 2.4, Color("6fbf4a", 0.6), 0.6)
 			overlay.number(u.uid, at, "+", Color("93e06a"), 1.2)
+			Sound.play("heal")
 		"burst":
 			var r: float = float(e.get("radius", 1.3))
 			fx.play(Fx.GLOW, to3(e["at"], 0.8), Vector2.ONE * r * 3.4, Color("ff7a2e", 0.8), 0.28)
@@ -391,7 +411,7 @@ func _react(e: Dictionary) -> void:
 			fx.play(Fx.RING, to3(e["at"], 0.09), Vector2.ONE * 3.6, Color("ffb060"), 0.32, 0.0, "flat")
 			_dust(e["at"], 7, 1.0, 1.4)
 			camera.shake = 0.3
-			Sound.play("block")
+			Sound.play("thud", 3.0)
 		"impact":
 			var spot: Vector2 = e["at"]
 			fx.play(Fx.CRACK, to3(spot, 0.055), Vector2.ONE * 5.4, Color("1c1413"), 3.2, 1.0, "flat")
@@ -443,7 +463,7 @@ func _react(e: Dictionary) -> void:
 			fx.play(Fx.SPARK, at + to3(u.facing) * 0.5, Vector2.ONE * 2.2, Color("e6f2ff"), 0.22)
 			overlay.banner("%s's weapon shatters" % u.label, "bad")
 			_stop(0.07)
-			Sound.play("block")
+			Sound.play("shatter")
 		"spawn":
 			if sim.time > 0.5:
 				_dust(u.pos, 5, 0.9, 0.8)
@@ -484,8 +504,9 @@ func _react(e: Dictionary) -> void:
 		"structure_hit":
 			var s: Dictionary = _structure(e["id"])
 			if not s.is_empty():
-				sparks.debris(to3(s["pos"], 0.8), WOOD if s["kind"] in ["barricade", "gate", "wagon"] else STEEL, 4, 3.4, 1.4, 0.4)
-				Sound.play("block")
+				var wooden: bool = s["kind"] in ["barricade", "gate", "wagon"]
+				sparks.debris(to3(s["pos"], 0.8), WOOD if wooden else STEEL, 4, 3.4, 1.4, 0.4)
+				Sound.play("thud" if wooden else "block")
 		"mend":
 			var s: Dictionary = _structure(e["id"])
 			if not s.is_empty():
@@ -1115,7 +1136,7 @@ func _draw_drops(delta: float) -> void:
 		if before < 0.45 and t >= 0.45:
 			_dust(f["at"], 7, 0.9, 1.0)
 			camera.shake = maxf(camera.shake, 0.35)
-			Sound.play("block")
+			Sound.play("thud", -4.0)
 		if t > 1.1:
 			sparks.debris(to3(f["at"], 0.4), WOOD, 14, 4.5, 2.0, 0.3)
 			fx.play(Fx.SPARKLE, to3(f["at"], 1.0), Vector2(1.8, 2.4), Color("ffe08a"), 0.9, 0.0, "up")

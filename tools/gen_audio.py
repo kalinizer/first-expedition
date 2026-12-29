@@ -1,12 +1,8 @@
 #!/usr/bin/env python3
-"""Synthesises every sound: short effects, ambience loops and four pieces of music.
-Needs numpy, and ffmpeg with libvorbis for the loops.
-    python3 tools/gen_audio.py            everything
-    python3 tools/gen_audio.py effects    only the short ones
+"""Synthesises the ambience loops and four pieces of music. The short sounds come from gen_effects.py.
+Needs numpy, and ffmpeg with libvorbis.
 """
 import subprocess
-import sys
-import wave
 from pathlib import Path
 import numpy as np
 
@@ -30,40 +26,8 @@ def mix(*parts):
 def late(p, s): return np.concatenate([np.zeros(int(SR * s)), p])
 
 
-def save(name, sig, peak=0.8):
-    sig = sig / (np.abs(sig).max() + 1e-9) * peak
-    fade = min(len(sig), 200); sig[-fade:] *= np.linspace(1, 0, fade)
-    with wave.open(str(OUT / f"{name}.wav"), "wb") as w:
-        w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR)
-        w.writeframes((sig * 32767).astype("<i2").tobytes())
-
-
 OUT.mkdir(parents=True, exist_ok=True)
-x = t(0.14); save("hit", noise(x, 3) * env(x, k=38) + tone(210 - 700 * x, x, "tri") * env(x, k=26) * 0.7, 0.55)
-x = t(0.22); save("crit", noise(x, 2) * env(x, k=26) + tone(330 - 700 * x, x, "square") * env(x, k=16) * 0.6, 0.7)
-x = t(0.18); save("hurt", noise(x, 9) * env(x, k=22) + tone(140 - 300 * x, x) * env(x, k=18), 0.6)
-x = t(0.30); save("block", (tone(1240, x) + 0.6 * tone(1873, x) + 0.4 * tone(2710, x)) * env(x, k=17) + noise(x, 1) * env(x, k=70) * 0.5, 0.45)
-x = t(0.12); save("shoot", noise(x, 4) * env(x, k=34) + tone(520 + 900 * x, x, "tri") * env(x, k=40) * 0.4, 0.4)
-x = t(0.30); save("cast", tone(260 + 900 * x, x, "tri") * env(x, 0.05, 9) + noise(x, 6) * env(x, 0.08, 10) * 0.4, 0.45)
-x = t(0.45); save("burst", noise(x, 14) * env(x, k=9) + tone(90 - 60 * x, x) * env(x, k=8), 0.7)
-x = t(0.70); save("slam", noise(x, 24) * env(x, k=7) + tone(64 - 30 * x, x) * env(x, k=5) * 1.4, 0.95)
-x = t(1.10); save("roar", (tone(92 + 18 * np.sin(2 * np.pi * 23 * x), x, "square") + noise(x, 10) * 0.8) * np.minimum(x / 0.12, 1) * np.exp(-2.6 * x), 0.8)
-x = t(1.40); save("death", (tone(196, x, "tri") + 0.7 * tone(233.1, x, "tri")) * env(x, 0.02, 2.6) + tone(65, x) * env(x, k=4), 0.6)
-x = t(0.9); save("flare", mix(noise(x, 3) * env(x, 0.02, 6) * 0.5, tone(400 + 700 * np.minimum(x, 0.4), x, "tri") * env(x, 0.01, 4)), 0.6)
-x = t(1.2); save("portal", (tone(180 + 220 * x, x) + tone(271 + 330 * x, x) * 0.6) * np.minimum(x / 0.2, 1) * np.exp(-1.8 * x), 0.6)
-x = t(1.5); save("chime", mix(*[late(tone(f, x) * env(x, k=3.2) * 0.8 + tone(f * 2.01, x) * env(x, k=6) * 0.3, i * 0.07) for i, f in enumerate((659.3, 830.6, 987.8, 1318.5))]), 0.6)
-x = t(0.05); save("tap", tone(720, x, "tri") * env(x, k=70), 0.35)
-x = t(0.5); save("anvil", (tone(1560, x) + 0.7 * tone(2340, x) + 0.5 * tone(3790, x)) * env(x, k=9) + noise(x, 1) * env(x, k=90), 0.5)
-x = t(1.6); save("summon", (tone(110 + 440 * (x / 1.6) ** 2, x, "tri") + 0.5 * tone(220 + 880 * (x / 1.6) ** 2, x)) * np.minimum(x / 0.5, 1) * np.exp(-1.2 * np.maximum(x - 0.9, 0) * 4), 0.55)
-x = t(0.9)
-b = np.zeros(len(x))
-for s, a in ((0.02, 1.0), (0.26, 0.7)):
-    y = np.maximum(x - s, 0); b += a * sum(g * np.sin(2 * np.pi * m * (52 - 20 * y) * y) * np.exp(-(12 + 3 * m) * y) for m, g in ((1, 1.0), (2, 0.5), (3, 0.35), (5, 0.15))) * (x > s)
-save("heart", b, 0.9)
-x = t(1.8); save("synth", (tone(330 - 150 * x, x, "tri") + tone(349 - 170 * x, x, "tri")) * np.minimum(x / 0.3, 1) * np.exp(-1.4 * x) + noise(x, 30) * np.exp(-2 * x) * 0.3, 0.6)
 
-
-# ------------------------------------------------------------------ effects added with the Tactical Post
 
 def lowpass(sig, hz, sr=SR):
     """Zero-phase, through the spectrum: gentle 12 dB per octave."""
@@ -74,48 +38,7 @@ def lowpass(sig, hz, sr=SR):
 def highpass(sig, hz, sr=SR): return sig - lowpass(sig, hz, sr)
 
 
-# A refusal: the click of a radio key, half a second of static with a voice you cannot make out, a click
-x = t(0.42)
-gate = ((x > 0.02) & (x < 0.36)) * (0.55 + 0.45 * np.sign(np.sin(2 * np.pi * 7.3 * x + 1.0)))
-click = np.zeros(len(x))
-for at, a in ((0.004, 1.0), (0.375, 0.8)):
-    i = int(at * SR); click[i:i + 40] += a * R.uniform(-1, 1, 40) * np.linspace(1, 0, 40)
-save("refuse", highpass(noise(x, 2), 700) * gate * 0.5 + np.sin(2 * np.pi * (380 + 90 * np.sin(2 * np.pi * 5 * x)) * x) * gate * 0.10 + click * 1.4, 0.42)
-
-# Crystal: a stacked fifth chord of glass partials for a fusion, higher and brighter for an awakening
 def glass(f, x): return sum(a * tone(f * m, x) * np.exp(-k * x) for m, a, k in ((1, 1.0, 2.0), (2.76, 0.45, 3.4), (5.40, 0.22, 5.5), (8.93, 0.10, 8.0)))
-x = t(2.4); save("fusion", mix(*[late(glass(f, x[:len(x) - int(i * 0.055 * SR)]) * np.minimum(x[:len(x) - int(i * 0.055 * SR)] / 0.004, 1), i * 0.055) for i, f in enumerate((587.3, 880.0, 1174.7, 1480.0, 1760.0))]), 0.55)
-
-# Gacha chimes: one star is a single small bell, four stars are a peal
-SCALE = (587.3, 740.0, 880.0, 1174.7, 1480.0, 1760.0, 2349.3)
-for star, count, gap in ((1, 1, 0.0), (2, 3, 0.10), (3, 5, 0.085), (4, 9, 0.075)):
-    x = t(1.0 + star * 0.35)
-    notes = [late(glass(SCALE[(i if star < 4 else i * 2) % len(SCALE)] * (1 if i < 7 else 2) * 0.5 ** (star == 1), x) * (0.7 + 0.3 * i / max(1, count - 1)) * np.minimum(x / 0.003, 1), i * gap) for i in range(count)]
-    save(f"star_{star}", mix(*notes), 0.34 + 0.06 * star)
-
-# Behind the Promotion doors: blows with all their edge taken off, a hiss, and one heavy latch
-for n, (f0, d) in enumerate(((74, 0.55), (61, 0.7), (88, 0.45)), 1):
-    x = t(d); save(f"muffled_{n}", lowpass(noise(x, 12) * env(x, k=11), 260) * 1.6 + tone(f0 - 26 * x, x) * env(x, 0.006, 8) + lowpass(tone(420, x) * env(x, k=16), 500) * 0.12, 0.7)
-x = t(1.9)
-hiss = highpass(noise(x, 2), 1800) * np.minimum(x / 0.05, 1) * np.exp(-2.1 * x) + highpass(noise(x, 1), 4000) * (x > 1.05) * np.exp(-9 * np.maximum(x - 1.05, 0)) * 0.5
-latch = late(tone(52, t(0.5)) * env(t(0.5), 0.003, 9) * 1.5 + noise(t(0.5), 6) * env(t(0.5), k=30), 0.95)
-save("unseal", mix(hiss * 0.55, latch), 0.75)
-x = t(1.6); save("doors", mix(lowpass(noise(x, 8), 900) * np.minimum(x / 0.4, 1) * np.exp(-1.5 * x), late(tone(44, t(0.7)) * env(t(0.7), 0.003, 6) * 1.7 + noise(t(0.7), 5) * env(t(0.7), k=24) * 0.8, 0.72)), 0.8)
-
-# The rest of the fight
-x = t(0.75); save("shop", mix(noise(x, 5) * np.minimum(x / 0.35, 1) * (x < 0.36) * 0.5, late(tone(96 - 40 * t(0.35), t(0.35)) * env(t(0.35), k=12) + noise(t(0.35), 8) * env(t(0.35), k=20) * 0.7, 0.36), late(glass(1174.7, t(0.35)) * 0.25, 0.4)), 0.6)
-x = t(0.35); save("scavenge", mix((tone(910, x) + 0.6 * tone(1490, x)) * env(x, k=20) * 0.5, noise(x, 3) * env(x, 0.03, 18), late((tone(1210, t(0.2)) + 0.5 * tone(2050, t(0.2))) * env(t(0.2), k=26) * 0.7, 0.13)), 0.42)
-x = t(0.9); save("part_break", mix(noise(x, 3) * env(x, k=12) + tone(150 - 90 * x, x, "square") * env(x, k=11) * 0.7, *[late(noise(t(0.12), 2) * env(t(0.12), k=45) * 0.5, s) for s in (0.10, 0.17, 0.29, 0.44)]), 0.75)
-x = t(0.5); save("plant", mix(noise(x, 9) * env(x, k=20) + tone(120 - 60 * x, x) * env(x, k=14), late(noise(t(0.2), 6) * env(t(0.2), k=30) * 0.7, 0.16)), 0.55)
-x = t(0.9); save("ambush", mix(*[late((tone(f, t(0.6), "square") * 0.6 + tone(f * 1.01, t(0.6), "tri")) * env(t(0.6), 0.01, 6), i * 0.09) for i, f in enumerate((233.1, 246.9, 349.2))]), 0.55)
-x = t(0.10); save("draw", highpass(noise(x, 2), 1500) * env(x, 0.01, 30) * 0.6 + tone(980, x) * env(x, k=50) * 0.4, 0.25)
-def brass(f, d, k=2.0):
-    x = t(d); return sum(tone(f * h, x) / h * np.minimum(x / (0.02 + 0.012 * h), 1) for h in range(1, 9)) * np.exp(-k * x)
-save("victory", mix(*[late(brass(f, 1.5 if last else 0.4, 1.6 if last else 5.0) * 0.5, s) for f, s, last in ((293.7, 0.0, 0), (370.0, 0.16, 0), (440.0, 0.32, 0), (293.7, 0.5, 1), (440.0, 0.5, 1), (587.3, 0.5, 1))]), 0.6)
-save("defeat", mix(*[late(lowpass(brass(f, 2.2, 1.3), 900), s) for f, s in ((146.8, 0.0), (174.6, 0.0), (138.6, 0.9), (164.8, 0.9), (69.3, 0.9))]), 0.6)
-print("wrote", len(list(OUT.glob("*.wav"))), "effects")
-if "effects" in sys.argv:
-    sys.exit()
 
 
 # ------------------------------------------------------------------ loops

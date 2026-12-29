@@ -14,7 +14,8 @@ Each pass takes the first round that is not ticked. A round too large for one pa
 - [x] 1. Balance: whole climbs on three difficulties. Prepared squads win 70 to 95% of first tries on Standard, and somebody dies now and then
 - [x] 2. Items 6 and 8: difficulty from the seed; a level for the whole base; naming it
 - [x] 3. The three screens: loading, after the expedition, floor map
-- [ ] 4. Sound (S): variations, layers, no sound twice in a row; recordings once the owner allows the downloads
+- [x] 4. Sound (S): variations, layers, no sound twice in a row
+- [ ] 4b. Needs the owner: recordings from OpenGameArt under the generated blows, once the downloads are allowed
 - [ ] 5. Item 27: 25 traits and more, pairs that clash, traits that change
 - [ ] 6. Items 26 and 28: more skills and weapons, two roads for each weapon
 - [ ] 7. Item 29: support as a road from day one
@@ -81,3 +82,17 @@ Measured with `tests/Climb.gd`: whole accounts from Floor 1, played by a bot tha
 - **Weak:** the map shows four open floors and three closed ones at once on a small screen, the rest scrolls. Missions are still shown only on the expedition page.
   2.2 seconds before every fight may be long for patrols; that needs a player's opinion.
 - Seen in the real client at 1280x720 and 740x360. 41 cases, 2,008 passed, 0 failed (40 and 1,969 before).
+
+### Round 4, 29 December 2026: sound
+- Measured first: 37 files, one version each, at 22 kHz. A phone plays next to nothing under 300 Hz, and 99% of the sound of a hero's death lay there, 91% of the slam, all
+  of the heartbeat. An ordinary hit was as quiet as the tap of a button. Monsters died without a sound, and a miss had none either.
+- `tools/gen_effects.py` is new and makes every short sound at 44.1 kHz: 48 sounds in 124 files. A blow has a transient, a body, weight and a little room. The low part may be only so much
+  louder than what a phone can play. `tools/gen_audio.py` keeps the music and ambience, which did not change.
+- Each weapon lands with its own sound: sword, spear and dagger, axe and club, arrow, fire, bare hands. New: wood, a miss, a body meeting the ground, a goblin's cry (larger ones lower), a weapon
+  that shatters, healing.
+- Versions come in a shuffled order, all of them once before any returns, never one twice running. When one of ours dies, everything else steps back 9 dB for 1.6 seconds.
+- Through a phone's range (loudest 50 ms, 300 Hz high-pass): hit -25 to -19 dB, death -25 to -17, slam -22 to -18, heartbeat -32 to -25.
+- Two fights of 32 seconds recorded in the real client: typical moments -29 to -30 dB, loud ones -20 to -18, at the ceiling 0.0% and 0.3% of the time.
+- **Not known: whether it sounds good.** Nobody has listened yet; only numbers were checked. Voices (goblin, roar) are the likeliest to sound artificial. The owner has a before-and-after file.
+- One check changed because the rule did: a name now counts as existing when it has versions, not only a file of that exact name. 42 cases, 2,023 passed, 0 failed (41 and 2,008 before).
+- The sounds take 6.6 MB in the repository, 1.7 before.

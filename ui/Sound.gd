@@ -1,6 +1,7 @@
 class_name Sound extends RefCounted
-## Everything you hear, from tools/gen_audio.py. Short sounds share a small pool of players, so a busy
-## fight does not cut itself off, and the same sound cannot stack more than once every 40 ms.
+## Everything you hear, from tools/gen_effects.py and tools/gen_audio.py. Short sounds share a small pool of players, so a
+## busy fight does not cut itself off, and the same sound cannot stack more than once every 40 ms.
+## A sound that is heard often has versions, name_1 and up. They are played in a shuffled order, never one twice running.
 ## Loops (music and ambience) keep a player each and fade in and out.
 ## Volumes live in user://settings.cfg, apart from the save, so a new account keeps them.
 
@@ -9,6 +10,11 @@ const MUSIC: Array[String] = ["base_day", "base_night", "fight", "boss"]
 const SETTINGS: String = "user://settings.cfg"
 const FADE_DB: float = 48.0            # decibels a second, so a loop takes about a second to leave
 const SILENT: float = -60.0
+const VOICES: int = 16
+const STEADY: Array[String] = ["fusion", "chime", "victory", "defeat", "refuse", "death", "heal"]      # bells, chords and voices on the radio keep their pitch
+const GAPS: Dictionary = {"heal": 700, "squeal": 130, "whiff": 90}      # milliseconds between two of a kind, where 40 is too few
+const ROOM_FOR: Dictionary = {"death": 1600, "fusion": 700, "ambush": 500, "refuse": 300}      # for so long everything smaller steps back
+const STEP_BACK: float = -9.0
 
 static var muted: bool = false         # switched on by tests and scripts, never saved
 static var levels: Dictionary = {"music": 0.7, "effects": 0.8}   # 0 to 1, as the sliders show them
@@ -16,7 +22,10 @@ static var mute: bool = false          # the player's own switch
 static var settings_path: String = SETTINGS
 static var _pool: Array[AudioStreamPlayer] = []
 static var _last: Dictionary = {}
-static var _next: int = 0
+static var _versions: Dictionary = {}  # name -> the files it has
+static var _bags: Dictionary = {}      # name -> versions not played yet this time round
+static var _said: Dictionary = {}      # name -> the version played last
+static var _until: int = 0             # something that matters is sounding until then
 static var _loops: Dictionary = {}     # name -> {player, goal, on}
 
 
@@ -25,7 +34,7 @@ static func setup(host: Node) -> void:
 	load_settings()
 	_pool.clear()
 	_loops.clear()
-	for i: int in 12:
+	for i: int in VOICES:
 		var p: AudioStreamPlayer = AudioStreamPlayer.new()
 		p.bus = "Effects"
 		host.add_child(p)
@@ -88,20 +97,65 @@ static func _apply() -> void:
 			AudioServer.set_bus_mute(i, mute or float(levels[pair[1]]) <= 0.001)
 
 
-static func play(sound: String, volume_db: float = 0.0) -> void:
+static func play(sound: String, volume_db: float = 0.0, pitch: float = 1.0) -> void:
 	if muted or mute or _pool.is_empty() or not is_instance_valid(_pool[0]):
 		return
 	var now: int = Time.get_ticks_msec()
-	if now - int(_last.get(sound, -1000)) < 40:
+	if now - int(_last.get(sound, -10000)) < int(GAPS.get(sound, 40)):
 		return
 	_last[sound] = now
-	var p: AudioStreamPlayer = _pool[_next]
-	_next = (_next + 1) % _pool.size()
-	p.stream = load("res://assets/audio/%s.wav" % sound)
+	if ROOM_FOR.has(sound):
+		_until = maxi(_until, now + int(ROOM_FOR[sound]))
+	elif now < _until:
+		volume_db += STEP_BACK
+	var p: AudioStreamPlayer = _voice()
+	p.stream = load("res://assets/audio/%s.wav" % pick(sound))
 	p.volume_db = volume_db - 4.0
-	# Bells and chords keep their pitch, blows vary a little
-	p.pitch_scale = 1.0 if sound.begins_with("star_") or sound in ["fusion", "chime", "victory", "defeat", "refuse"] else randf_range(0.94, 1.06)
+	p.pitch_scale = pitch * (1.0 if sound.begins_with("star_") or STEADY.has(sound) else randf_range(0.96, 1.04))
 	p.play()
+
+
+## A player that has nothing to do, or else the one that is nearest to its end. A bell is not cut off by a footstep.
+static func _voice() -> AudioStreamPlayer:
+	var best: AudioStreamPlayer = _pool[0]
+	var least: float = INF
+	for p: AudioStreamPlayer in _pool:
+		if not p.playing or p.stream == null:
+			return p
+		var left: float = p.stream.get_length() - p.get_playback_position()
+		if left < least:
+			least = left
+			best = p
+	return best
+
+
+## The files a sound has: itself, or name_1, name_2 and so on.
+static func versions(sound: String) -> Array[String]:
+	if not _versions.has(sound):
+		var found: Array[String] = []
+		if ResourceLoader.exists("res://assets/audio/%s.wav" % sound):
+			found.append(sound)
+		else:
+			while ResourceLoader.exists("res://assets/audio/%s_%d.wav" % [sound, found.size() + 1]):
+				found.append("%s_%d" % [sound, found.size() + 1])
+		_versions[sound] = found
+	return _versions[sound]
+
+
+## Every version once before any comes back, and never the same one across the seam.
+static func pick(sound: String) -> String:
+	var all: Array[String] = versions(sound)
+	if all.size() < 2:
+		return sound
+	var bag: Array = _bags.get(sound, [])
+	if bag.is_empty():
+		bag = all.duplicate()
+		bag.shuffle()
+		if bag[-1] == _said.get(sound, ""):
+			bag.push_front(bag.pop_back())
+		_bags[sound] = bag
+	_said[sound] = bag.pop_back()
+	return _said[sound]
 
 
 ## Starts or stops a loop. Call it as often as you like: it only acts when something changes.

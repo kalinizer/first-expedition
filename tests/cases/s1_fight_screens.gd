@@ -50,12 +50,12 @@ func _sounds_exist() -> void:
 				var n: String = m.get_string(1)
 				if n.contains("%"):
 					for i: int in range(1, 4 if n.begins_with("muffled") else 5):
-						if not ResourceLoader.exists("res://assets/audio/%s.wav" % (n % i)):
+						if Sound.versions(n % i).is_empty():
 							missing.append(n % i)
-				elif not ResourceLoader.exists("res://assets/audio/%s.wav" % n):
+				elif Sound.versions(n).is_empty():
 					missing.append(n)
-	for n: String in Soundscape.FIGHT_SOUNDS.values() + ["victory", "defeat", "portal"]:
-		if not ResourceLoader.exists("res://assets/audio/%s.wav" % n):
+	for n: String in Soundscape.FIGHT_SOUNDS.values() + ArenaView.BLOWS.values() + ["victory", "defeat", "portal", "hit"]:
+		if Sound.versions(n).is_empty():
 			missing.append(n)
 	check(missing.is_empty() and used > 15, "all %d places that play a sound name one that exists" % used, ", ".join(missing))
 	var bytes: int = 0
