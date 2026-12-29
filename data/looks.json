@@ -1,0 +1,32 @@
+{
+  "_note": "Kinds of faces people are drawn near. Numbers are in the same units as a face rolled by nature: 0 is the middle, 1 is about as far as anybody gets. hold is how far somebody is pulled from their own roll towards the kind, drift how much they stray from it again, grace how fine the whole of it is. Only people summoned after this table existed have a kind; everybody else keeps the face you know.",
+  "grades": {
+    "striking": {"share": 0.30, "grace": [0.85, 1.0], "hold": 0.92, "drift": 0.16, "oldest": 0.45},
+    "pleasant": {"share": 0.50, "grace": [0.5, 0.8], "hold": 0.74, "drift": 0.24, "oldest": 0.80},
+    "plain":    {"share": 0.20, "grace": [0.1, 0.4], "hold": 0.45, "drift": 0.30, "oldest": 1.0}
+  },
+  "man": {
+    "fine":    {"man": [0.56, 0.66], "strong": 0.15, "heavy": -0.25, "frame": ["oval", "heart"], "beard": ["none", "none", "none", "stubble"], "brow_kind": ["plain", "high"], "lash": ["fine", "heavy"],
+      "genes": {"long": -0.35, "wide": -0.45, "fore": -0.1, "jaw": -0.95, "chin": -0.35, "chin_wide": -0.7, "chin_out": 0.1, "cheek": 0.20, "cheek_full": -0.1, "eyes": 1.05, "eyes_open": 0.25, "gap": 0.0, "tilt": 0.2, "brow": 0.0, "nose": -0.45, "nose_wide": -0.75, "nose_out": -0.35, "nose_hump": -0.2, "nose_tip": 0.25, "mouth": -0.45, "lips": 0.25, "mouth_high": 0.1, "neck": -0.1}},
+    "classic": {"man": [0.68, 0.78], "strong": 0.35, "heavy": -0.1, "frame": ["oval", "oval", "diamond"], "beard": ["none", "none", "stubble", "short"], "brow_kind": ["plain", "thick"], "lash": ["fine"],
+      "genes": {"long": -0.3, "wide": -0.3, "fore": -0.15, "jaw": -0.6, "chin": -0.2, "chin_wide": -0.35, "chin_out": 0.2, "cheek": 0.23, "cheek_full": -0.25, "eyes": 0.85, "eyes_open": 0.15, "gap": 0.0, "tilt": 0.15, "brow": -0.25, "nose": -0.3, "nose_wide": -0.5, "nose_out": -0.15, "nose_hump": 0.1, "nose_tip": 0.1, "mouth": -0.25, "lips": 0.1, "mouth_high": 0.0, "neck": 0.1}},
+    "sharp":   {"man": [0.64, 0.76], "strong": 0.30, "heavy": -0.4, "frame": ["diamond", "heart"], "beard": ["none", "none", "goatee", "stubble"], "brow_kind": ["high", "plain"], "lash": ["heavy", "fine"],
+      "genes": {"long": -0.1, "wide": -0.55, "fore": -0.1, "jaw": -0.8, "chin": -0.05, "chin_wide": -0.7, "chin_out": 0.2, "cheek": 0.43, "cheek_full": -0.6, "eyes": 0.75, "eyes_open": -0.15, "gap": -0.1, "tilt": 0.65, "brow": -0.15, "brow_tilt": 0.4, "nose": -0.2, "nose_wide": -0.7, "nose_out": 0.0, "nose_hump": 0.15, "mouth": -0.2, "lips": 0.05, "neck": 0.0}},
+    "gentle":  {"man": [0.62, 0.74], "strong": 0.25, "heavy": 0.15, "frame": ["round", "oval"], "beard": ["none", "none", "stubble", "short"], "brow_kind": ["plain", "thick"], "lash": ["heavy"],
+      "genes": {"long": -0.5, "wide": -0.1, "fore": 0.0, "jaw": -0.6, "chin": -0.4, "chin_wide": -0.3, "chin_out": 0.0, "cheek": 0.09, "cheek_full": 0.35, "eyes": 1.1, "eyes_open": 0.3, "gap": 0.1, "tilt": -0.25, "brow": 0.1, "brow_tilt": -0.25, "nose": -0.45, "nose_wide": -0.25, "nose_out": -0.3, "nose_tip": 0.3, "mouth": -0.15, "lips": 0.4, "neck": 0.1}},
+    "rugged":  {"man": [0.78, 0.9], "strong": 0.65, "heavy": 0.1, "frame": ["oval", "square", "diamond"], "beard": ["stubble", "short", "short", "none"], "brow_kind": ["thick", "plain"], "lash": ["fine"],
+      "genes": {"long": -0.3, "wide": 0.0, "fore": -0.2, "jaw": -0.2, "chin": -0.15, "chin_wide": 0.0, "chin_out": 0.3, "cheek": 0.27, "cheek_full": -0.35, "eyes": 0.65, "eyes_open": -0.05, "gap": 0.05, "tilt": 0.1, "brow": -0.45, "nose": -0.15, "nose_wide": -0.15, "nose_out": 0.0, "nose_hump": 0.35, "mouth": 0.0, "lips": 0.05, "neck": 0.35}}
+  },
+  "woman": {
+    "classic": {"man": [0.0, 0.05], "strong": 0.3, "heavy": -0.15, "frame": ["oval", "oval", "heart"], "beard": ["none"], "brow_kind": ["high", "plain"], "lash": ["heavy"],
+      "genes": {"long": -0.2, "wide": -0.1, "fore": 0.0, "jaw": -0.3, "chin": -0.1, "chin_wide": -0.2, "chin_out": 0.1, "cheek": 0.23, "cheek_full": 0.0, "eyes": 0.75, "eyes_open": 0.25, "gap": 0.0, "tilt": 0.2, "brow": 0.1, "nose": -0.3, "nose_wide": -0.4, "nose_out": -0.2, "nose_hump": -0.1, "nose_tip": 0.25, "mouth": 0.1, "lips": 0.45, "neck": 0.0}},
+    "bright":  {"man": [0.0, 0.05], "strong": 0.2, "heavy": 0.0, "frame": ["round", "heart"], "beard": ["none"], "brow_kind": ["high", "plain"], "lash": ["heavy"],
+      "genes": {"long": -0.45, "wide": 0.05, "fore": 0.05, "jaw": -0.3, "chin": -0.2, "chin_wide": -0.2, "chin_out": 0.0, "cheek": 0.20, "cheek_full": 0.35, "eyes": 0.95, "eyes_open": 0.4, "gap": 0.1, "tilt": 0.0, "brow": 0.2, "nose": -0.45, "nose_wide": -0.2, "nose_out": -0.3, "nose_tip": 0.4, "mouth": 0.0, "lips": 0.35, "neck": -0.1}},
+    "sharp":   {"man": [0.02, 0.09], "strong": 0.4, "heavy": -0.35, "frame": ["diamond", "heart"], "beard": ["none"], "brow_kind": ["high", "thin"], "lash": ["heavy"],
+      "genes": {"long": 0.0, "wide": -0.3, "fore": 0.0, "jaw": -0.3, "chin": 0.1, "chin_wide": -0.4, "chin_out": 0.2, "cheek": 0.45, "cheek_full": -0.5, "eyes": 0.6, "eyes_open": 0.0, "gap": -0.05, "tilt": 0.75, "brow": 0.05, "brow_tilt": 0.4, "nose": -0.1, "nose_wide": -0.5, "nose_out": 0.0, "nose_hump": 0.05, "mouth": 0.15, "lips": 0.3, "neck": 0.1}},
+    "soft":    {"man": [0.0, 0.04], "strong": 0.15, "heavy": 0.2, "frame": ["round", "oval"], "beard": ["none"], "brow_kind": ["plain", "high"], "lash": ["heavy"],
+      "genes": {"long": -0.3, "wide": 0.0, "fore": 0.0, "jaw": -0.25, "chin": -0.15, "chin_wide": -0.1, "chin_out": 0.0, "cheek": 0.11, "cheek_full": 0.4, "eyes": 0.85, "eyes_open": 0.15, "gap": 0.05, "tilt": -0.3, "brow": 0.1, "brow_tilt": -0.25, "nose": -0.3, "nose_wide": -0.1, "nose_out": -0.25, "nose_tip": 0.2, "mouth": 0.1, "lips": 0.7, "neck": 0.0}},
+    "strong":  {"man": [0.05, 0.12], "strong": 0.75, "heavy": -0.05, "frame": ["oval", "diamond"], "beard": ["none"], "brow_kind": ["plain", "thick"], "lash": ["heavy", "fine"],
+      "genes": {"long": -0.1, "wide": 0.05, "fore": -0.05, "jaw": 0.1, "chin": 0.0, "chin_wide": 0.0, "chin_out": 0.25, "cheek": 0.32, "cheek_full": -0.25, "eyes": 0.6, "eyes_open": 0.05, "gap": 0.0, "tilt": 0.15, "brow": -0.15, "nose": -0.1, "nose_wide": -0.2, "nose_out": 0.0, "nose_hump": 0.15, "mouth": 0.25, "lips": 0.35, "neck": 0.35}}
+  }
+}

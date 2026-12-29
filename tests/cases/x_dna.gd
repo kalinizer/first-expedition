@@ -110,6 +110,7 @@ func run() -> void:
 	check(studio._stage == null and studio._finish != null, "with no library, portraits are painted the old way")
 	studio.free()
 	PersonParts._one = kept
+	_looks()
 	finished = true
 
 
@@ -126,3 +127,31 @@ func _whole(made: Dictionary) -> bool:
 			if k < 0 or k >= at.size():
 				return false
 	return made["eyes"].size() == 2
+
+
+## Kinds of faces: given to people when they are summoned, never to somebody already known.
+func _looks() -> void:
+	var s: GameSession = account(5150, 8)
+	check(s.heroes.all(func(h: HeroData) -> bool: return str(h.visual.get("look", "")).get_slice_count("/") == 2), "everybody summoned has a kind of face")
+	var again: GameSession = GameSession.from_dict(s.to_dict())
+	same(again.heroes[3].visual["look"], s.heroes[3].visual["look"], "and keeps it in a save")
+	var known: Dictionary = s.heroes[0].visual.duplicate()
+	known.erase("look")
+	near(Dna.much(Dna.of(known), "grace"), 0.0, "somebody from before has none of it")
+	var old: PackedByteArray = Marshalls.base64_to_raw(Dna.text(Dna.plain()).trim_prefix(Dna.MARK).replace("-", "+").replace("_", "/") + "=".repeat((4 - (Dna.text(Dna.plain()).length() - 4) % 4) % 4))
+	check(old.size() == Dna.GENES.size() + 1 and Dna.GENES[-1][0] == "grace", "the new gene is the last one")
+	var count: Dictionary = {}
+	var rng: DeterministicStream = DeterministicStream.derive(9, "LOOK", 0)
+	for i: int in 2000:
+		var grade: String = Looks.choose(i % 2 == 0, rng).get_slice("/", 0)
+		count[grade] = int(count.get(grade, 0)) + 1
+	for grade: String in Tables.table("looks")["grades"]:
+		near(count[grade] / 2000.0, Tables.table("looks")["grades"][grade]["share"], "%s: as many as the table says" % grade, 0.04)
+	for sex: String in ["man", "woman"]:
+		for kind: String in Tables.table("looks")[sex]:
+			var ok: bool = (Tables.table("looks")[sex][kind]["genes"] as Dictionary).keys().all(func(g: String) -> bool: return Dna.place(g) >= 0)
+			check(ok, "every gene of a %s %s exists" % [kind, sex])
+	var faces: Dictionary = {}
+	for n: int in 300:
+		faces[Dna.text(Dna.of({"head": "head_long", "skin": 2, "hair": 1, "face": n * 7919 + 1, "look": "striking/classic"}))] = true
+	same(faces.size(), 300, "three hundred people of one kind are three hundred people")

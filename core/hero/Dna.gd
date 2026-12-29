@@ -18,6 +18,7 @@ const GENES: Array = [
 	["mouth", "Mouth", "Width", "slide"], ["lips", "Mouth", "Lips", "slide"], ["mouth_high", "Mouth", "Height", "slide"],
 	["hair", "Hair", "Style", "pick"], ["hair_color", "Hair", "Colour", "pick"], ["beard", "Hair", "Beard", "pick"], ["skin", "Build", "Skin", "pick"],
 	["side", "Pose", "Which side", "pick"], ["turn", "Pose", "Turn", "much"], ["nod", "Pose", "Nod", "slide"], ["lean", "Pose", "Lean", "slide"], ["seed", "Pose", "Small things", "much"],
+	["grace", "Head", "Fine features", "much"],
 ]
 const PICKS: Dictionary = {
 	"frame": ["oval", "round", "square", "heart", "box", "diamond"], "crease": ["deep", "near"], "lash": ["fine", "heavy"], "brow_kind": ["thin", "high", "plain", "thick"],
@@ -162,6 +163,8 @@ static func born(visual: Dictionary) -> PackedByteArray:
 	put_slide(d, "nod", float(g["nod"]))
 	put_slide(d, "lean", float(g["lean"]) / 4.0)
 	d[place("seed")] = int(g["seed"]) % 256
+	if visual.has("look"):
+		Looks.shape(d, visual["look"], slight, elder(visual), DeterministicStream.derive(int(g["seed"]), "LOOK", 0))
 	return d
 
 

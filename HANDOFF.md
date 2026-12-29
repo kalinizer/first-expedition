@@ -94,3 +94,7 @@ dimension looks. A real second layout means untangling absolute coordinates in `
 ## Faces from genes
 Living portraits are now 3D people put together in the game (`render/portrait/Person*.gd`, library `assets/people`, built by `tools/people`), with a
 design tool for us (only when run from the editor, players never see it). Start at `docs/characters/CHARACTER_GENERATION_ARCHITECTURE.md`. New case: `x_dna`. The old painter stays as the fallback.
+
+## The loop
+`docs/LOOP_BRIEF.md` holds what is being worked on, in rounds, and the log of each. Missions: a row in `missions` of `data/floors_1_20.json`,
+measured with `tests/MissionTrial.gd`, case `x_missions`. Kinds of faces: `data/looks.json` and `core/hero/Looks.gd`, case `x_dna`.

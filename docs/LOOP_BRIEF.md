@@ -30,7 +30,7 @@ A round that turns out to be a bad idea is dropped, with the reason in the log.
 
 ## Rounds
 
-### 1. Faces worth looking at
+### 1. Faces worth looking at (done, see the log)
 The faces are consistent but plain, and too many are odd. Add well-made face types for men and women (`data`), each a set of gene ranges:
 eye shape and size, brow, nose, lips, jaw, cheek. Most people are drawn near one of them and then varied, some stay plain, a few are striking.
 Good looks spread over every skin, age and hair in the game, not one ideal. Scars, age and tiredness stay: they are what happened to somebody.
@@ -70,3 +70,8 @@ doing, wrong words, slow frames. Fix what turns up, then `tools/dev/soak.sh 7`.
 ## Log
 **0. Missions.** Siege and Escort on cleared floors, carpenters mending mid-fight. 33 cases, 1669 checks, 0 failed. Weak: siege losses of the
 stone are rare (about 1 in 14 fights), Infiltration is missing.
+
+**1. Faces.** Five kinds of face for men and five for women in `data/looks.json`, in three grades: 30% striking, 50% pleasant, 20% plain. One new
+gene, `grace`, last in the list. Only people summoned from now on get one. 200 faces from before have the same genes, shapes and parts as on the
+commit before. `tests/Crowd.gd -- looks` shows every kind large. 33 cases, 1688 checks, 0 failed. Weak: beards are one heavy mass, moustaches look
+stuck on, short hair sits like a cap, and men have few good hairstyles. Take that up with the sprites in round 4, so that head and figure change together.

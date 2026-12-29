@@ -122,15 +122,19 @@ func _bones(d: PackedByteArray) -> void:
 				var wm: float = wa * (strong if m == "max" else 1.0 - strong)
 				weights["%s/%s/%s/average" % [s, a, m]] = wm * (1.0 - absf(heavy) * 0.7)
 				weights["%s/%s/%s/%s" % [s, a, m, "max" if heavy > 0.0 else "min"]] = wm * absf(heavy) * 0.7
+	# What fine features have in common, on top of whatever kind of face it is. A man's differ more from his middle than a woman's
+	var grace: float = Dna.much(d, "grace")
+	var fine: Dictionary = {"eyes": lerpf(0.75, 0.45, soft), "eyes_open": 0.10, "jaw": lerpf(-0.45, -0.15, soft), "wide": -0.22, "fore": -0.30, "neck": -0.25, "nose": -0.12, "nose_wide": -0.20,
+		"chin_wide": lerpf(-0.30, -0.10, soft), "cheek_full": 0.18, "chin": -0.12, "lips": 0.22, "mouth": -0.08, "mouth_high": 0.34, "nose_tip": 0.12, "ears": -0.30, "ears_out": -0.35, "long": -0.10}
 	# gene, how far it can go, where a woman's middle is, how much of its range a woman uses
 	for k: Array in [["long", 0.55, -0.15, 0.8], ["wide", 0.5, -0.10, 0.8], ["fore", 0.5, 0.05, 1.0], ["cheek", 0.9, 0.15, 0.8], ["cheek_full", 0.6, 0.0, 0.8], ["ears", 0.5, -0.1, 1.0], ["ears_out", 0.5, -0.1, 1.0], ["neck", 0.4, -0.40, 0.6],
 			["jaw", 0.75, -0.80, 0.55], ["chin", 0.6, -0.20, 0.6], ["chin_wide", 0.5, -0.70, 0.5], ["chin_out", 0.55, 0.05, 0.7], ["eyes", 0.55, 0.45, 0.8], ["eyes_open", 0.45, 0.12, 1.0], ["gap", 0.45, 0.0, 1.0], ["tilt", 0.7, 0.10, 1.0],
 			["fold", 0.7, 0.0, 1.0], ["brow", 0.42, 0.06, 1.0], ["brow_tilt", 0.34, 0.0, 1.0], ["nose", 0.6, -0.20, 0.8], ["nose_wide", 0.7, -0.30, 0.7], ["nose_out", 0.6, -0.15, 0.8], ["nose_hump", 0.75, -0.25, 0.6], ["nose_tip", 0.6, 0.15, 1.0],
 			["mouth", 0.6, -0.50, 0.6], ["lips", 0.6, 0.10, 1.0], ["mouth_high", 0.4, 0.10, 1.0]]:
-		_pair(k[0], Dna.slide(d, k[0]) / Dna.BORN * float(k[1]) * lerpf(1.0, k[3], soft) + float(k[2]) * soft)
+		_pair(k[0], Dna.slide(d, k[0]) / Dna.BORN * float(k[1]) * lerpf(1.0, k[3], soft) + float(k[2]) * soft + float(fine.get(k[0], 0.0)) * grace)
 	_pair("bags", Dna.slide(d, "bags") * 0.8 + age * 0.8)
 	weights["ears_pointed"] = Dna.much(d, "ears_pointed")
-	weights["chin_point"] = Dna.much(d, "chin_point") + 0.55 * soft
+	weights["chin_point"] = Dna.much(d, "chin_point") + 0.55 * soft + lerpf(0.25, -0.20, soft) * grace
 	var frame: String = Dna.pick(d, "frame")
 	if soft > 0.5:
 		frame = {"square": "heart", "box": "oval"}.get(frame, frame)

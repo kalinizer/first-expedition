@@ -7,7 +7,7 @@ const BODIES: Array[String] = ["tunic", "vest", "apron", "rags", "dress", "coat"
 func run(tree: SceneTree) -> void:
 	var a: PackedStringArray = OS.get_cmdline_user_args()
 	if a.size() < 2 or PersonParts.get_one() == null:
-		printerr("Crowd.gd -- <crowd|moods|sliders|cast|hair|outfits> <out.png> [seed]")
+		printerr("Crowd.gd -- <crowd|moods|sliders|cast|hair|outfits|looks> <out.png> [seed]")
 		tree.quit(1)
 		return
 	var rng: DeterministicStream = DeterministicStream.derive(int(a[2]) if a.size() > 2 else 1, "FACE", 9)
@@ -56,6 +56,17 @@ func run(tree: SceneTree) -> void:
 					v["body"] = "body_" + str(all[i])
 				Dna.give(v, d)
 				jobs.append([v, "neutral"])
+		"looks":                          # every kind of face at its best, on two peoples
+			across = 5
+			tile = Vector2i(384, 432)
+			for sex: String in ["woman", "man"]:
+				for i: int in 2:
+					for kind: String in Tables.table("looks")[sex]:
+						var v: Dictionary = _anybody(rng)
+						v["head"] = "head_" + str(rng.pick(["long", "pony", "bun", "braid", "bob"] if sex == "woman" else ["crop", "spiky", "crop", "undercut", "curly"]))
+						v["look"] = "striking/" + kind
+						v["mark"] = ""
+						jobs.append([v, "neutral"])
 		_:
 			for i: int in 28:
 				jobs.append([_anybody(rng), "neutral"])
@@ -85,6 +96,8 @@ func run(tree: SceneTree) -> void:
 func _anybody(rng: DeterministicStream) -> Dictionary:
 	var c: Dictionary = rng.pick(Tables.table("worlds")["cultures"])
 	var number: int = rng.range_i(1, 0x3fffffff)
-	return {"head": "head_" + str(rng.pick(Tables.table("heroes")["heads"])), "body": "body_" + str(rng.pick(BODIES)),
+	var v: Dictionary = {"head": "head_" + str(rng.pick(Tables.table("heroes")["heads"])), "body": "body_" + str(rng.pick(BODIES)),
 		"skin": rng.pick(c["skins"]), "hair": rng.pick(c["hairs"]), "cloth": rng.pick(c["cloths"]), "trim": rng.range_i(0, 3), "main": "main_sword", "off": "",
 		"face": number, "mark": FaceGenes.mark_for(number)}
+	v["look"] = Looks.choose(FaceGenes.of(v)["slight"], DeterministicStream.derive(number, "LOOK", 1))
+	return v
