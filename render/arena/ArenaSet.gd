@@ -14,6 +14,7 @@ const DOODAD: Dictionary = {"grass_a": 0, "grass_b": 1, "grass_c": 2, "dry_a": 3
 
 var look_name: String
 var look: Dictionary
+var world: Dictionary = {}                  # what the account's own world makes of this floor, see TowerWorld. {} in old accounts
 var light: Dictionary
 var env: Environment
 var fires: Array[Dictionary] = []           # {at, size, kind: "torch" | "camp" | "brazier"}: the view animates the flames
@@ -42,20 +43,21 @@ var _light_map: ImageTexture
 var _tiles: Texture2D
 
 
-static func build(host: Node3D, bp: FloorBlueprint, hour: float) -> ArenaSet:
+static func build(host: Node3D, bp: FloorBlueprint, hour: float, from: Dictionary = {}) -> ArenaSet:
 	var s: ArenaSet = ArenaSet.new()
 	s._bp = bp
+	s.world = from
 	s._w = bp.size.x
 	s._d = bp.size.y
 	s._area = Rect2(-MARGIN.x, -MARGIN.y, s._w + MARGIN.x + MARGIN.z, s._d + MARGIN.y + MARGIN.w)
-	s._rng = DeterministicStream.new(bp.floor_number * 77 + bp.walls.size())
-	s._coarse.seed = bp.floor_number * 13
+	s._rng = DeterministicStream.new(bp.floor_number * 77 + bp.walls.size() + int(from.get("scatter", 0)))
+	s._coarse.seed = bp.floor_number * 13 + int(from.get("scatter", 0)) % 9973
 	s._coarse.frequency = 0.17
 	s._fine.seed = bp.floor_number * 31
 	s._fine.frequency = 0.62
 	s.look_name = ArenaLooks.name_for(bp)
 	s.look = ArenaLooks.look_for(bp)
-	s.light = ArenaLooks.light_at(s.look, hour)
+	s.light = ArenaLooks.light_at(s.look, 1.0 if bool(from.get("night", false)) else hour, from)
 	s._tiles = load("res://assets/arena_tiles.png")
 	s.call("_dress_" + str(s.look["builder"]))
 	s._beyond()
@@ -66,6 +68,8 @@ static func build(host: Node3D, bp: FloorBlueprint, hour: float) -> ArenaSet:
 	host.add_child(s._props())
 	host.add_child(s._small_things())
 	host.add_child(s._mist())
+	if not from.is_empty():
+		host.add_child(TowerScenery.air(s))
 	s._lights(host)
 	return s
 
@@ -240,7 +244,11 @@ func _ground() -> MeshInstance3D:
 		m.set_shader_parameter("mean_" + part, _mean(_t(part)))
 	m.set_shader_parameter("field", Vector2(_w, _d))
 	m.set_shader_parameter("sky", light["sky"])
-	m.set_shader_parameter("deep", Color("1d3644").lerp((light["sky"] as Color).darkened(0.75), 0.4))
+	m.set_shader_parameter("deep", world["water"] if not world.is_empty() else Color("1d3644").lerp((light["sky"] as Color).darkened(0.75), 0.4))
+	if not world.is_empty():
+		for part: String in ["grass", "soil", "rock"]:
+			m.set_shader_parameter("dye_" + part, _dye(part))
+		m.set_shader_parameter("cover", world["cover"])
 	var node: MeshInstance3D = MeshInstance3D.new()
 	st.index()
 	node.mesh = st.commit()
@@ -254,6 +262,13 @@ static func _rows(from: float, to: float, near_from: float, near_to: float) -> P
 	while out[-1] < to:
 		out.append(minf(to, out[-1] + (CELL if out[-1] > near_from - CELL and out[-1] < near_to else CELL * 2.0)))
 	return out
+
+
+## Indoors the walls are the enemy's own, and the world shows only at the edges.
+func _dye(part: String) -> Color:
+	var c: Color = world["ground"][part]
+	c.a = 0.25 if look_name == "warlord_hall" else {"grass": 0.78, "soil": 0.62, "rock": 0.62, "leaf": 0.85}[part]
+	return c
 
 
 func _shader(file: String) -> ShaderMaterial:
@@ -270,6 +285,11 @@ func _props() -> MeshInstance3D:
 	var m: ShaderMaterial = _shader("arena_props")
 	m.set_shader_parameter("tiles", _tiles)
 	m.set_shader_parameter("rim", (light["sun_color"] as Color) * 0.10)
+	if not world.is_empty():
+		for part: Array in [["leaf", "tree"], ["rock", "rock"], ["grass", "grass"]]:
+			m.set_shader_parameter("dye_" + str(part[0]), _dye(part[0]))
+			m.set_shader_parameter("tile_" + str(part[0]), float(BlockKit.tile_id(_t(part[1]))))
+		m.set_shader_parameter("cover", world["cover"])
 	node.material_override = m
 	return node
 
@@ -395,7 +415,7 @@ func _mist() -> MeshInstance3D:
 	m.shader = load("res://render/shaders/mist.gdshader")
 	m.set_shader_parameter("noise", load("res://assets/noise.png"))
 	m.set_shader_parameter("tint", (light["haze"] as Color).lightened(0.18))
-	m.set_shader_parameter("density", float(look["light"]["mist"]) * 1.6)
+	m.set_shader_parameter("density", float(light["mist"]) * 1.6)
 	var node: MeshInstance3D = MeshInstance3D.new()
 	node.mesh = st.commit()
 	node.material_override = m
@@ -414,6 +434,10 @@ func _doodad(what: String, at: Vector2, size: float = 1.0, tint: Color = Color.W
 func _grow() -> void:
 	var dry: bool = _t("grass") == "turf_dry"
 	var night: Color = Color("7fb0b0") if _t("grass") == "turf_night" else Color.WHITE
+	if not world.is_empty():
+		var g: Color = (world["ground"]["grass"] as Color).lerp(world["cover"], (world["cover"] as Color).a * 0.8)
+		night = Color.WHITE.lerp(g * 1.9, 0.62)          # the drawn blades are green, and this pulls them to the world's colour
+		night.a = 1.0
 	var sorts: Array = ["dry_a", "dry_b", "dry_a", "twigs"] if dry else ["grass_a", "grass_b", "grass_c", "grass_b", "flower_white", "fern", "flower_red"]
 	for i: int in 1500:
 		var p: Vector2 = Vector2(_rng.range_f(-9.0, _w + 9.0), _rng.range_f(-7.0, _d + 4.0)) if i < 900 \
@@ -559,6 +583,9 @@ func _tree(p: Vector2, h: float) -> void:
 	if p.y > -0.4 and p.y < _d + 0.4 and p.x > -1.0 and p.x < _w + 1.0:
 		return
 	var b: Vector3 = _on(p, -0.1)
+	if not world.is_empty() and str(world["tree"]) != "pine":
+		TowerScenery.tree(self, _k, b, h, str(world["tree"]))
+		return
 	var lean: Vector3 = Vector3(_rng.range_f(-0.06, 0.06), 0, _rng.range_f(-0.06, 0.06)) * h
 	_k.drum(b, 0.20, 0.14, h * 0.32, "logs_old", "", 6)
 	for i: int in 4:
@@ -871,8 +898,10 @@ func _log_wall(w: Dictionary) -> void:
 func _beyond() -> void:
 	var b: Dictionary = look.get("beyond", {})
 	var tall: Array = b.get("tall", [3.2, 5.4])
+	if not world.is_empty() and not b.is_empty():
+		TowerScenery.things(self, _k)
 	for sort: String in ["tree", "dead", "boulder", "bush", "tent", "torch"]:
-		var left: int = int(b.get(sort, 0))
+		var left: int = roundi(int(b.get(sort, 0)) * float(world.get({"tree": "wood", "boulder": "stone", "bush": "bush"}.get(sort, ""), 1.0)))
 		var tries: int = 0
 		while left > 0 and tries < 900:
 			tries += 1

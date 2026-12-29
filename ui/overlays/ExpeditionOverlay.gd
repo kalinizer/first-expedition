@@ -97,7 +97,7 @@ func _refresh() -> void:
 
 ## Left: what is behind the door, and what it pays.
 func _about_floor(s: GameSession) -> Control:
-	var bp: FloorBlueprint = TowerGenerator.blueprint(s.root, _floor, s.difficulty, false, _mission)
+	var bp: FloorBlueprint = TowerGenerator.blueprint(s.root, _floor, s.difficulty, false, _mission, s.tower_air)
 	var c: VBoxContainer = UiKit.col([], 8)
 	var name_of: Label = UiKit.para(bp.floor_name, 30, UiKit.TEXT)
 	name_of.add_theme_font_override("font", UiKit.font("title"))
@@ -111,6 +111,8 @@ func _about_floor(s: GameSession) -> Control:
 	if _mission != "" and not bp.ward.is_empty():
 		c.add_child(_who_mends())
 	c.add_child(UiKit.para(bp.intro, 15))
+	if not bp.air.is_empty():
+		c.add_child(_note("eye", "%s. %s" % [bp.air["name"], bp.air["text"]], UiKit.SOFT))
 	if bp.mission_mode == "Boss":
 		var lead: HeroData = _h(_leader)
 		var affix: String = ", %s" % str(bp.boss_affix["name"]).to_lower() if not bp.boss_affix.is_empty() else ""

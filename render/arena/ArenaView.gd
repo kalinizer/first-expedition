@@ -117,7 +117,8 @@ func open(simulator: CombatSimulator, cam: MasterCamera, over: TacticalSwipeOver
 	sim = simulator
 	camera = cam
 	overlay = over
-	place = ArenaSet.build(self, sim.bp, 1.0 if not sim.night.is_empty() else float(GameState.session.clock.hour_of_day()) if GameState.session != null else 12.0)
+	place = ArenaSet.build(self, sim.bp, 1.0 if not sim.night.is_empty() else float(GameState.session.clock.hour_of_day()) if GameState.session != null else 12.0,
+		TowerWorld.of(GameState.session, sim.bp.floor_number))
 	if not sim.night.is_empty():
 		_night = NightView.new(sim)
 		add_child(_night)

@@ -31,6 +31,7 @@ var fires: Array[Vector3] = []       # x, z, how far it lights: the ones that bu
 var cage: Vector2                    # where somebody stands to open it
 var cage_at: Vector2
 var cage_time: float = 1.0
+var air: Dictionary = {}             # what the dying world does to both sides here, a row of "rules" in tower_worlds.json
 
 
 func room_of(x: float) -> int:

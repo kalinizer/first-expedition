@@ -10,6 +10,15 @@ uniform vec2 grid = vec2(8.0, 6.0);
 uniform float flicker = 1.0;
 uniform vec3 rim : source_color = vec3(0.0);
 
+// As in arena_ground: the world's leaves and rock, and what lies on top of everything
+uniform float tile_leaf = -1.0;
+uniform float tile_rock = -1.0;
+uniform float tile_grass = -1.0;
+uniform vec4 dye_leaf : source_color = vec4(0.0);
+uniform vec4 dye_rock : source_color = vec4(0.0);
+uniform vec4 dye_grass : source_color = vec4(0.0);
+uniform vec4 cover : source_color = vec4(0.0);
+
 varying flat float tile;
 varying vec3 world;
 varying vec3 out_dir;
@@ -26,6 +35,9 @@ void vertex() {
 void fragment() {
 	vec2 cell = vec2(mod(tile, grid.x), floor(tile / grid.x));
 	vec3 c = texture(tiles, (cell + clamp(fract(UV), 0.002, 0.998)) / grid).rgb;
+	vec4 dye = abs(tile - tile_leaf) < 0.5 ? dye_leaf : abs(tile - tile_rock) < 0.5 ? dye_rock : abs(tile - tile_grass) < 0.5 ? dye_grass : vec4(0.0);
+	c = mix(c, dye.rgb * clamp(dot(c, vec3(0.30, 0.59, 0.11)) / 0.13, 0.45, 1.7), dye.a);
+	c = mix(c, cover.rgb, step(0.42, out_dir.y) * step(COLOR.b, 0.05) * cover.a * 0.85);
 	float edge = pow(clamp(out_dir.y, 0.0, 1.0), 2.0);
 	ALBEDO = c * COLOR.g;
 	ROUGHNESS = 1.0;

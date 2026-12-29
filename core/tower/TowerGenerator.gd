@@ -10,7 +10,7 @@ static func top_floor() -> int:
 ## Returns null above the floors that exist. A patrol of a cleared floor meets one wave fewer, so three
 ## rookies can earn their way back after a disaster. Boss floors have no lighter version. mission is a row of
 ## "missions" in the table: the same place with something in it that has to last.
-static func blueprint(root: int, floor_num: int, difficulty: String, patrol: bool = false, mission: String = "") -> FloorBlueprint:
+static func blueprint(root: int, floor_num: int, difficulty: String, patrol: bool = false, mission: String = "", airs: bool = false) -> FloorBlueprint:
 	var t: Dictionary = Tables.table("floors_1_20")
 	if not t["floors"].has(str(floor_num)):
 		return null
@@ -74,6 +74,8 @@ static func blueprint(root: int, floor_num: int, difficulty: String, patrol: boo
 	if mission == "":
 		Trace.place(b, root)
 	b.patrol = patrol
+	if airs:
+		_air(b, root)
 	if b.mission_mode == "Boss":
 		var titles: Dictionary = t["boss_titles"]
 		b.boss_title = "%s %s" % [rng.pick(titles["last"]), rng.pick(f.get("titles", titles["first"]))]
@@ -81,6 +83,21 @@ static func blueprint(root: int, floor_num: int, difficulty: String, patrol: boo
 		if difficulty != "Standard":
 			b.boss_affix = rng.pick(t["hardcore_affixes"])
 	return b
+
+
+## What this account's world adds to the ground. Its own stream, so everything else on the floor stays where it was.
+static func _air(b: FloorBlueprint, root: int) -> void:
+	b.air = TowerWorld.air(root, b.floor_number)
+	var rng: DeterministicStream = DeterministicStream.derive(root, "TOWER_AIR", b.floor_number)
+	for i: int in int(b.air.get("mud", 0)):
+		for tries: int in 20:
+			var m: Vector3 = Vector3(rng.range_f(b.size.x * 0.28, b.size.x * 0.8), rng.range_f(2.2, b.size.y - 2.2), rng.range_f(1.5, 2.1))
+			if not b.mud.any(func(o: Vector3) -> bool: return Vector2(o.x, o.y).distance_to(Vector2(m.x, m.y)) < o.z + m.z) \
+					and not b.walls.any(func(w: Dictionary) -> bool: return absf(float(w["x"]) - m.x) < m.z + 0.8):
+				b.mud.append(m)
+				break
+	if int(b.air.get("mud", 0)) < 0:
+		b.mud.pop_back()
 
 
 ## Who watches where, the fires they watch by, and the cage. Places are measured from the wall or the far edge.

@@ -238,7 +238,7 @@ func _refresh(u: CombatUnit) -> void:
 	var w: Dictionary = hand_row(u)
 	u.style = w["style"]
 	u.swing = w["anim"]
-	u.reach = float(w["range"])
+	u.reach = float(w["range"]) * (float(bp.air.get("shots", 1.0)) if w["style"] != "melee" else 1.0)
 	u.max_hp = h.max_hp()
 	if not broken:
 		u.power = (float(w["atk"]) * float(h.weapon["quality"]) + float(h.get(w["stat"]))) * (1.0 + h.skill_level(w["skill"]) * 0.04)
@@ -841,7 +841,7 @@ func _tick_timers(u: CombatUnit, dt: float) -> void:
 ## Breath comes back slowly in a fight and fast out of it. A tired person has less to begin with.
 func _breathe(u: CombatUnit, dt: float) -> void:
 	var back: float = WIND_BACK if float(u.special_cd.get("strained", 0.0)) > 0.0 else WIND_REST
-	u.wind = minf(wind_top(u), u.wind + back * dt)
+	u.wind = minf(wind_top(u), u.wind + back * float(bp.air.get("breath", 1.0)) * dt)
 	if u.winded and u.wind >= WINDED_UNTIL:
 		u.winded = false
 	if u.winded and u.tag == "":
@@ -2674,7 +2674,7 @@ func _walk(u: CombatUnit, goal: Vector2, dt: float, pace: float) -> void:
 		next.x += 0.8 * signf(next.x - u.pos.x if absf(next.x - u.pos.x) > 0.01 else goal.x - u.pos.x)
 		if absf(u.pos.x - path[0].x) > 1.6:
 			next.x = path[0].x
-	var step: float = u.speed * pace * dt * (CHILLED if float(u.special_cd.get("chilled", 0.0)) > 0.0 else 1.0)
+	var step: float = u.speed * pace * dt * float(bp.air.get("pace", 1.0)) * (CHILLED if float(u.special_cd.get("chilled", 0.0)) > 0.0 else 1.0)
 	for m: Vector3 in bp.mud:
 		if u.pos.distance_to(Vector2(m.x, m.y)) < m.z and not u.boss and not (u.team == 0 and bought.has("basic_riding")):
 			step *= 0.62

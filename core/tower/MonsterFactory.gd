@@ -30,6 +30,8 @@ static func create(kind: String, uid: int, pos: Vector2, floor_num: int, difficu
 	u.speed = float(m["speed"])
 	u.style = m["style"]
 	u.swing = m["anim"]
+	if u.style != "melee":
+		u.reach *= float(bp.air.get("shots", 1.0)) if bp != null else 1.0
 	u.radius = float(m.get("radius", 0.42))
 	u.boss = bool(m.get("boss", false))
 	u.guard_max = float(m.get("guard_hp", 0.0)) * scale

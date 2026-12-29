@@ -65,6 +65,7 @@ var home: Dictionary = {}                 # see HomeWorld.gd
 var world: Dictionary = {}                # see OneWorld.gd; empty in accounts whose people come from many worlds
 
 var one_world: bool = true                # everybody comes from the seed's own world. False only in older saves
+var tower_air: bool = false              # the Tower's air follows the world's ending. Only accounts that began with it
 var threads: Array[Dictionary] = []       # decided, and still to come back. See Chains.gd
 var recent: Array[Dictionary] = []        # {kind, day, a, b, and words}: what people talk to each other about. See Talk.gd
 
@@ -1586,7 +1587,7 @@ func squad_objections(squad: Array[String], leader_id: String) -> Dictionary:
 ## The floor as the Tactical Post knows it. Ambushes are only on the map when someone who has seen a
 ## hundred floors reads it: the Self-Aware Anomaly, leading.
 func floor_preview(floor_num: int, leader_id: String = "", mission: String = "") -> FloorBlueprint:
-	var bp: FloorBlueprint = TowerGenerator.blueprint(root, floor_num, difficulty, floor_num <= floors_cleared, mission)
+	var bp: FloorBlueprint = TowerGenerator.blueprint(root, floor_num, difficulty, floor_num <= floors_cleared, mission, tower_air)
 	var leader: HeroData = hero(leader_id)
 	if bp != null and (leader == null or not leader.is_anomaly):
 		bp.enemy_squad_definitions.assign(bp.enemy_squad_definitions.filter(func(w: Dictionary) -> bool: return not w["ambush"]))
@@ -1629,7 +1630,7 @@ func _set_up_raid(floor_num: int, people: Array[HeroData], leader_id: String, st
 	raid = CombatSimulator.new()
 	raid.minds = _next_stream("MINDS")
 	raid.ctl.tactics_level = citadel.level("tactics")
-	raid.setup(TowerGenerator.blueprint(root, floor_num, difficulty, floor_num <= floors_cleared, mission), people, leader_id, bonds,
+	raid.setup(TowerGenerator.blueprint(root, floor_num, difficulty, floor_num <= floors_cleared, mission, tower_air), people, leader_id, bonds,
 		difficulty, _next_stream(stream), memorial.grief_factor(), plan, side, _sways(floor_num, people, leader_id))
 	raid.mind["lessons"] = memorial.lessons()
 	Trace.lay(raid, traces)
@@ -2921,7 +2922,7 @@ func to_dict() -> Dictionary:
 	return {
 		"root": root, "difficulty": difficulty, "clock": clock.to_dict(), "citadel": citadel.to_dict(), "bonds": bonds.to_dict(),
 		"memorial": memorial.to_dict(), "heroes": people, "cursors": cursors.duplicate(), "taken_names": taken_names.duplicate(),
-		"one_world": one_world, "floors_cleared": floors_cleared, "renown": renown, "opened": opened.duplicate(), "mourning": mourning.duplicate(), "grief_for": grief_for.duplicate(true), "collapsed": collapsed.duplicate(),
+		"one_world": one_world, "tower_air": tower_air, "floors_cleared": floors_cleared, "renown": renown, "opened": opened.duplicate(), "mourning": mourning.duplicate(), "grief_for": grief_for.duplicate(true), "collapsed": collapsed.duplicate(),
 		"notes": notes.duplicate(true), "raid": raid.to_dict() if raid != null else {}, "raid_squad": raid_squad.duplicate(),
 		"raid_start": raid_start.duplicate(true), "report": report.duplicate(true), "decision": decision.duplicate(true),
 		"trial": trial.duplicate(true), "ruins": ruins.duplicate(true), "mock": mock.duplicate(true), "last_mock_day": last_mock_day,
@@ -2936,6 +2937,7 @@ func to_dict() -> Dictionary:
 
 static func from_dict(d: Dictionary) -> GameSession:
 	var s: GameSession = GameSession.create(d["root"], d["difficulty"], d.get("one_world", false))
+	s.tower_air = d.get("tower_air", false)
 	s.clock.from_dict(d["clock"])
 	s.citadel.from_dict(d["citadel"])
 	s.bonds.from_dict(d["bonds"])
@@ -2975,5 +2977,5 @@ static func from_dict(d: Dictionary) -> GameSession:
 			by_id[h.hero_id] = h
 		for row: Dictionary in s.mock.get("people", []):
 			by_id[row["hero_id"]] = HeroData.from_dict(row)      # a practice fight has its own bodies
-		s.raid = CombatSimulator.from_dict(d["raid"], TowerGenerator.blueprint(s.root, d["raid"]["floor"], s.difficulty, d["raid"]["patrol"], d["raid"].get("mission", "")), by_id, s.bonds, s.difficulty)
+		s.raid = CombatSimulator.from_dict(d["raid"], TowerGenerator.blueprint(s.root, d["raid"]["floor"], s.difficulty, d["raid"]["patrol"], d["raid"].get("mission", ""), s.tower_air), by_id, s.bonds, s.difficulty)
 	return s

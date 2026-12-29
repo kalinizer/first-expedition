@@ -34,6 +34,7 @@ static func roll(root: int) -> String:
 ## For a new account, once. Loading never calls this.
 static func begin(s: GameSession) -> void:
 	s.citadel.dimension = roll(s.root)
+	s.tower_air = s.one_world
 	s.say("%s. %s" % [row(s.citadel.dimension)["name"], row(s.citadel.dimension)["begin"]])
 	s.say(str(row(s.citadel.dimension).get("gives_text", "")))
 
