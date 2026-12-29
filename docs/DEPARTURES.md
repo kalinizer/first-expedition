@@ -64,3 +64,8 @@
   sanity, food, friendships, obedience, or nerve at the edge. The six from 0.1 keep their ids and gifts and have a price now, also for people in older saves.
 - An Engraving can be sought at the Bloodline Altar (`core/citadel/AltarDescent.gd`). The document has no such thing. The odds of dying are shown before the choice and are the ones
   rolled, the person may refuse, and a close friend asks you not to.
+- **One seed is one whole world.** The document draws every account's people from 32 to 64 dying worlds. The owner wants everybody from the seed's own world, and no end to how many worlds there are.
+  So a new account has one world of 4 to 6 lands and 34 to 60 towns, put together from the seed (`core/world/OneWorld.gd`, `data/one_world.json`): sounds and names, lands, colouring, trades, arms,
+  habits, customs, sides, what is ending it, and the light over the settlement. What the document says about a world of origin is now true of a town: compatriots, old enemies, harmonised synthesis,
+  the clock that runs out. The numbers are the same as before because there are as many towns as there were worlds. Other Masters have worlds of their own, made the same way.
+  Accounts from before keep their many worlds, also for whoever they summon next.

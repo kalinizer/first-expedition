@@ -25,7 +25,7 @@
     "Gallows Humour":{"text": "Makes the others laugh at the door. The whole squad is steadier.", "calms": -3.0},
     "Grumbler":      {"text": "Complains about every order, and is hard to wear down.", "like": "Cautious", "obey": -6.0, "stress": 0.85},
     "Devout":        {"text": "Prays before the door and after it. Less afraid, and keeps their mind longer.", "like": "Loyal", "fear": -4.0, "sanity_hour": 0.06},
-    "Homesick":      {"text": "Would rather be home. Much steadier beside somebody from the same world.", "obey": -4.0, "beside_countryman": -9.0},
+    "Homesick":      {"text": "Would rather be home. Much steadier beside somebody from the same town.", "obey": -4.0, "beside_countryman": -9.0},
     "Ambitious":     {"text": "Obeys gladly as the leader, and less gladly behind one. Learns a little faster.", "like": "Proud", "leading": 10.0, "following": -4.0, "learns": 1.1},
     "Tireless":      {"text": "Work tires them a quarter less.", "tires": 0.75, "against": ["Heavy Sleeper"]},
     "Heavy Sleeper": {"text": "Rests a third better, and is slow at everything before noon.", "rests": 1.33, "morning": 0.85, "against": ["Night Owl", "Tireless"]},

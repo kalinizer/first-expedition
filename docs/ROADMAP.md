@@ -182,3 +182,16 @@ Measured with `tests/Climb.gd`: whole accounts from Floor 1, played by a bot tha
 - Monsters on Floors 4 to 10 are 6% stronger, 4% on Floor 5 (10% was too much: 15.2 buried, mostly Floor 5). Now 7.8 buried in 19 days over 9 accounts, all at the top; Floor 6 first try 67%, Floor 10 89%,
   the others 100%. A few percent move this a lot, so round 23 should use more accounts. The holding missions keep the strength they were measured with.
 - 48 cases, 2,415 passed, 0 failed.
+
+### Before round 9, 29 December 2026: one seed is one world (asked for by the owner)
+- Everybody an account summons comes from the seed's own world. `OneWorld` builds it: a language of its own that every name is made from, 4 to 6 lands, 34 to 60 towns, 14 ways of ending, magic, customs,
+  two sides of its last quarrel. Three habits, two weapons and the trades of each land are commoner there, so accounts feel different. The light over the settlement is turned a little by the seed as well.
+- **The end walks across the map:** towns fall one by one, land by land, from day 20 to day 400. When a land's last town goes everybody hears it. The Archive's World page shows what stands and who is from where.
+  After an expedition with a death the custom of their world for the dead is kept, once.
+- Older saves are untouched: `one_world` is false for them and `worlds.json` must not change, since their worlds are rebuilt from it.
+- **Fixed on the way:** a four-star as fifth arrival could leave the first squad without anybody who looks after the others.
+- 49 cases, 2,447 passed, 0 failed.
+- **Changed tests:** the notice of closure comes when a whole land is lost, so `x_craft` loses one; a sleeper from the crypt is now from the world's first city, not from a place called like the settlement (`s1_systems`).
+- **Measured:** 12 whole Standard accounts, 7.6 buried in 19 days, all at the top (7.8 before, 9 accounts). 600 seeds: no two worlds alike, 15 names or fewer shared. A world takes about 2 ms to build.
+- **Weak:** names come from rules and some are clumsy. The land has no picture of its own: it is words, colouring and light. The tower's floors are the same in every world until rounds 20 and 25.
+- Seen at 1280x720 and 740x360: summon card, dossier, World page, ranking.

@@ -36,6 +36,8 @@ static func generate(root: int) -> Array[DimensionData]:
 
 
 static func culture_of(world: DimensionData) -> Dictionary:
+	if not world.speech.is_empty():
+		return world.speech
 	for c: Dictionary in Tables.table("worlds")["cultures"]:
 		if c["id"] == world.culture:
 			return c
@@ -44,5 +46,10 @@ static func culture_of(world: DimensionData) -> Dictionary:
 
 static func person_name(world: DimensionData, rng: DeterministicStream) -> String:
 	var c: Dictionary = culture_of(world)
+	for i: int in 200 if not world.speech.is_empty() else 0:
+		var first: String = str(rng.pick(c["a"])) + str(rng.pick(c["m"])) + str(rng.pick(c["b"]))
+		var last: String = str(rng.pick(c["f1"])) + str(rng.pick(c["f2"]))
+		if OneWorld.clean(first) and OneWorld.clean(last) or i == 199:
+			return first + " " + last
 	var given: String = str(rng.pick(c["a"])) + str(rng.pick(c["m"])) + str(rng.pick(c["b"]))
 	return "%s %s%s" % [given, rng.pick(c["f1"]), rng.pick(c["f2"])]

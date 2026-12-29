@@ -165,7 +165,7 @@ func _identity(h: HeroData) -> Control:
 	var tall: float = clampf(get_viewport_rect().size.y - 40.0, 280.0, 470.0)
 	var plate: HeroPlate = HeroPlate.make(h, Vector2(clampf(tall * 0.56, 160.0, 250.0), tall), name_part)
 	var facts: VBoxContainer = UiKit.col([
-		UiKit.row([UiKit.glyph("world", 16, UiKit.MARK), UiKit.fit("%s, Dimension %d" % [w.world_name, w.dimension_id], 15, UiKit.MARK, "strong")], 6),
+		UiKit.row([UiKit.glyph("world", 16, UiKit.MARK), UiKit.fit(w.where() + (", gone" if s.collapsed.has(w.dimension_id) else ""), 15, UiKit.MARK, "strong")], 6),
 		UiKit.fit(h.profession, 20, UiKit.TEXT, "title"),
 		UiKit.para(h.bio, 15)], 5)
 	if h.taste_known:

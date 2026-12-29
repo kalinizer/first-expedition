@@ -118,13 +118,13 @@ var _lost_count: int = 0
 var _beds: Node3D
 var _bed_names: String = ""
 var _lamps: Array[Dictionary] = []
-var _laid: Array = ["", 0]              # dimension and seed of what stands
+var _laid: Array = ["", 0, false]              # dimension and seed of what stands
 
 
 func _ready() -> void:
 	if get_child_count() == 0:
 		_laid = _wanted()
-		apply_layout(_laid[0], _laid[1])
+		apply_layout(_laid[0], _laid[1], _laid[2])
 		_laid_by = get_instance_id()
 		_stand_up()
 	set_hour(_hour)
@@ -137,7 +137,7 @@ func _exit_tree() -> void:
 
 static func _wanted() -> Array:
 	var s: GameSession = null if Engine.is_editor_hint() else GameState.session
-	return ["", 0] if s == null or s.citadel.dimension == "" else [s.citadel.dimension, s.root]
+	return ["", 0, false] if s == null or s.citadel.dimension == "" else [s.citadel.dimension, s.root, s.one_world]
 
 
 ## Lays the island out for the account that is open, and builds it again if that is not what stands.
@@ -145,10 +145,10 @@ func fit_layout() -> void:
 	var want: Array = _wanted()
 	_laid_by = get_instance_id()
 	if want == _laid:
-		apply_layout(want[0], want[1])
+		apply_layout(want[0], want[1], want[2])
 		return
 	_laid = want
-	apply_layout(want[0], want[1])
+	apply_layout(want[0], want[1], want[2])
 	for c: Node in get_children():
 		remove_child(c)
 		c.queue_free()
@@ -181,6 +181,7 @@ func _stand_up() -> void:
 ## The dimension laid out now, "" for the first settlement, and what the seed changed inside it.
 static var dimension: String = ""
 static var variant: Dictionary = {}
+static var air_turn: Vector2 = Vector2(0.0, 1.0)      # how far this world's colours are turned, and how strong they are
 static var _offset: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]
 static var _pads_home: Dictionary = {}
 static var _rooms_home: Array[Dictionary] = []
@@ -201,7 +202,7 @@ static func ward_offset(home: Vector3) -> Vector3:
 
 
 ## Moves the wards to where this dimension has them. Everything on a ward goes with it. "" puts it all back.
-static func apply_layout(id: String, root: int) -> void:
+static func apply_layout(id: String, root: int, own_sky: bool = false) -> void:
 	if _pads_home.is_empty():
 		_pads_home = PADS.duplicate(true)
 		_rooms_home = ROOMS.duplicate(true)
@@ -209,6 +210,7 @@ static func apply_layout(id: String, root: int) -> void:
 	var row: Dictionary = HomeDimension.row(id)
 	dimension = id if not row.is_empty() else ""
 	variant = HomeDimension.variant(root, dimension) if dimension != "" else {}
+	air_turn = HomeDimension.air(root) if own_sky and dimension != "" else Vector2(0.0, 1.0)
 	_offset.assign([Vector3.ZERO, Vector3.ZERO, Vector3.ZERO])
 	RING.assign(RING_HOME)
 	FLIGHTS.assign(FLIGHTS_HOME.duplicate(true))
@@ -248,8 +250,14 @@ static func apply_layout(id: String, root: int) -> void:
 	CAMERA_LIMITS = Rect2(v["limits"][0], v["limits"][1], v["limits"][2], v["limits"][3])
 	var m: ShaderMaterial = CitadelKit.citadel_material()
 	var wash: Array = row.get("wash", [1, 1, 1])
-	m.set_shader_parameter("wash", Vector3(wash[0], wash[1], wash[2]))
-	m.set_shader_parameter("saturation", float(row.get("saturation", 1.0)))
+	var stone: Color = aired(Color(wash[0], wash[1], wash[2]) / 1.2) * 1.2 if air_turn.x != 0.0 else Color(wash[0], wash[1], wash[2])
+	m.set_shader_parameter("wash", Vector3(stone.r, stone.g, stone.b))
+	m.set_shader_parameter("saturation", float(row.get("saturation", 1.0)) * lerpf(1.0, air_turn.y, 0.5))
+
+
+## A colour of the air as this world has it.
+static func aired(c: Color) -> Color:
+	return Color.from_hsv(fposmod(c.h + air_turn.x, 1.0), clampf(c.s * air_turn.y, 0.0, 1.0), c.v, c.a) if air_turn != Vector2(0.0, 1.0) else c
 
 
 # ------------------------------------------------------------------ the shape of the place
@@ -718,7 +726,7 @@ func set_hour(hour: float) -> void:
 	var gold: float = smoothstep(0.0, 0.10, day) * (1.0 - smoothstep(0.36, 0.80, day))      # the low sun
 	night = 1.0 - smoothstep(0.02, 0.38, day)
 	var row: Dictionary = HomeDimension.row(dimension)
-	var tint: Array = DAY_SKY[sky] if dimension == "" else row["skies"][variant["sky"]]
+	var tint: Array = DAY_SKY[sky] if dimension == "" else (row["skies"][variant["sky"]] as Array).map(func(c: String) -> Color: return aired(Color(c)))
 	var moon: Color = Color("8aa6e8")
 	if day > 0.0:
 		sun.rotation_degrees = Vector3(-lerpf(22.0, 56.0, smoothstep(0.0, 0.8, day)), lerpf(lerpf(-84.0, -52.0, clampf(up * 2.0, 0.0, 1.0)), lerpf(52.0, 84.0, clampf(up * 2.0 - 1.0, 0.0, 1.0)), smoothstep(0.40, 0.60, up)), 0.0)
@@ -747,7 +755,7 @@ func set_hour(hour: float) -> void:
 		if int(under["mode"]) == 0:        # no fire underneath, and a black deck on black water cannot be read
 			env.ambient_light_energy += 0.45 * night
 		for part: String in ["deep", "haze"]:
-			_lattice.set_shader_parameter(part, (Color(under[part]) * dim).lerp(back, 0.18 if part == "deep" else 0.6))
+			_lattice.set_shader_parameter(part, (aired(Color(under[part])) * dim).lerp(back, 0.18 if part == "deep" else 0.6))
 		_lattice.set_shader_parameter("line", Color(under["line"]) * (dim if int(under["mode"]) == 0 else lerpf(1.0, 0.8, bright)))
 		_mist.set_shader_parameter("mist", back.lightened(0.12 * bright))
 		_mist.set_shader_parameter("amount", 0.20)

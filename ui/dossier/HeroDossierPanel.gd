@@ -189,7 +189,8 @@ func _story(c: VBoxContainer, s: GameSession, h: HeroData) -> void:
 	if not heard.is_empty():
 		c.add_child(UiKit.section("What they say happened"))
 		c.add_child(UiKit.para("\n\n".join(heard), 15))
-	c.add_child(_fact("world", "%s of %s, Dimension %d (%s). %s." % [h.profession, world.world_name, world.dimension_id, world.catastrophe_type, h.faction_polarity], UiKit.MARK))
+	c.add_child(_fact("world", "%s from %s%s. %s." % [h.profession, world.where(), " (gone)" if s.collapsed.has(world.dimension_id) else "",
+		OneWorld.side(s.world, h.faction_polarity) if s.one_world else "%s. %s" % [world.catastrophe_type, h.faction_polarity]], UiKit.MARK))
 	if h.is_anomaly:
 		c.add_child(_fact("eye", "Self-aware. " + h.secret, UiKit.VIOLET))
 	c.add_child(_fact("gift", "Likes: %s" % h.taste if h.taste_known else "Has not said what they like", UiKit.GOLD if h.taste_known else UiKit.FAINT))

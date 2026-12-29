@@ -17,7 +17,7 @@
     "4": {"name": "On the Fourth Star", "text": "Internal, not for Masters: every world that ends gives off a little heat. The Tower burns on it. A soul of four stars burns for about a year."},
     "5": {"name": "On the Fifth Star", "text": "Internal, not for anyone: one soul, large enough and willing, would hold everything where it is. We have been making do with small ones."}
   },
-  "ended": {"name": "Notice of Closure", "text": "A world has been retired from the atlas. Its people in other lobbies need not be told. The balance has been carried to the Tower, floor by floor, from the top down."},
+  "ended": {"name": "Notice of Closure", "text": "A place has been retired from the atlas. Its people in the lobby need not be told. The balance has been carried to the Tower, floor by floor, from the top down."},
   "architects": [
     {"id": "surveyor", "name": "The Surveyor", "text": "Measured the first floor before there was ground to put it on. Signed every drawing, then went back and cut the signatures out."},
     {"id": "weigher", "name": "The Weigher", "text": "Decided what a person is worth and wrote it in stars, so that nobody would have to say it aloud."},

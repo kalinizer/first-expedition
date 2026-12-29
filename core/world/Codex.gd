@@ -35,7 +35,7 @@ static func catch_up(s: GameSession) -> Array[String]:
 		due.append("trace:" + f)
 	if s.traces.size() >= (Trace.table()["floors"] as Dictionary).size():
 		due.append("trace:last")
-	if not s.collapsed.is_empty():
+	if not s.collapsed.is_empty() and (not s.one_world or OneWorld.standing(s) < (s.world["lands"] as Array).size()):
 		due.append("ended")
 	var fresh: Array[String] = []
 	for id: String in due:

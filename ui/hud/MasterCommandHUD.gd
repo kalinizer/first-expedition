@@ -215,7 +215,7 @@ func _hot(over: Control, on_press: Callable) -> void:
 ## The name of the base and how hard its world is. Both can change while the screen stands.
 func _name_place() -> void:
 	var s: GameSession = GameState.session
-	_whose_place.text = "%s #%04d" % [HomeDimension.place(s) if s != null else Tables.word("settlement"), int(s.home["dimension"]) if s != null else 0]
+	_whose_place.text = Tables.word("settlement") if s == null else HomeDimension.place(s) if s.one_world else "%s #%04d" % [HomeDimension.place(s), int(s.home["dimension"])]
 	_how_hard.text = _rank()
 	_how_hard.add_theme_color_override("font_color", {"Hardcore": UiKit.GOLD, "Unmeasurable": UiKit.RED}.get(s.difficulty if s != null and s.rank_known() else "", UiKit.SOFT))
 

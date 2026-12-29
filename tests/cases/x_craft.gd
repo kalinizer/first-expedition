@@ -111,8 +111,9 @@ func _codex() -> void:
 	same(Codex.catch_up(s).size(), 2, "one Architect for each different Engraving")
 	same(Codex.coordinates(s).count(-1), 5, "two figures of seven")
 	s.heroes[0].remember({"kind": "promoted", "day": 1, "star": 3})
-	s.collapsed[1] = true
-	same(Codex.catch_up(s).size(), 2, "a third star, and a world that ended")
+	for town: DimensionData in s.world["lands"][0]["towns"]:
+		s.collapsed[town.dimension_id] = true
+	same(Codex.catch_up(s).size(), 2, "a third star, and a land that ended")
 	for p: Dictionary in s.codex:
 		var e: Dictionary = Codex.entry(s, p["id"])
 		check(str(e["name"]) != "" and str(e["text"]).length() > 40, "%s can be read" % p["id"])

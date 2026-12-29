@@ -108,7 +108,7 @@ func _forecast(s: GameSession, host: HeroData, fodder: HeroData) -> Control:
 	if s.bonds.bonded_partners(host.hero_id).has(fodder.hero_id):
 		c.add_child(UiKit.para("They are close. Everyone knows it.", 15, UiKit.RED))
 	elif f["harmonised"]:
-		c.add_child(UiKit.para("They come from the same world. It takes better.", 15, UiKit.GOLD))
+		c.add_child(UiKit.para("They come from the same place. It takes better.", 15, UiKit.GOLD))
 	c.add_child(UiKit.section("%s gains" % host.given_name()))
 	for row: Array in [["Strength", "strength"], ["Dexterity", "dexterity"], ["Intellect", "intelligence"], ["Stamina", "stamina"]]:
 		var g: Array = f["stats"][row[1]]

@@ -32,7 +32,7 @@ func _ready() -> void:
 
 func _show() -> void:
 	UiKit.clear(_tabs)
-	for t: Array in [["memorial", "Memorial", "archive"], ["base", "The base", "bed"], ["atlas", "Worlds", "world"], ["codex", "Codex", "eye"], ["ranking", "Ranking", "rank"]]:
+	for t: Array in [["memorial", "Memorial", "archive"], ["base", "The base", "bed"], ["atlas", "Worlds" if not GameState.session.one_world else "World", "world"], ["codex", "Codex", "eye"], ["ranking", "Ranking", "rank"]]:
 		if t[0] == "ranking" and not Onboarding.revealed(GameState.session, "ranking"):
 			continue
 		var on: bool = tab == t[0]
@@ -129,6 +129,11 @@ static func _shrink(c: Control) -> Control:
 	return c
 
 
+static func _address() -> String:
+	var s: GameSession = GameState.session
+	return "%s, %s" % [HomeDimension.place(s), s.world["name"]] if s.one_world else "%s, Dimension #%04d" % [HomeDimension.place(s), int(s.home["dimension"])]
+
+
 ## The world under your own feet, from Stream 0.
 func _home() -> void:
 	var h: Dictionary = GameState.session.home
@@ -147,7 +152,7 @@ func _home() -> void:
 		globe.draw_circle(c + Vector2(-9, -9), 30, Color(tint.lightened(0.3), 0.10))
 		globe.draw_arc(c, 32, 0, TAU, 64, tint, 1.5, true)
 		globe.draw_arc(c, 41, -0.5, 2.4, 40, Color(tint, 0.6), 1.5, true))
-	var words: VBoxContainer = UiKit.col([UiKit.label("%s, Dimension #%04d" % [HomeDimension.place(GameState.session), int(h["dimension"])], 20, UiKit.TEXT, "title"),
+	var words: VBoxContainer = UiKit.col([UiKit.label(_address(), 20, UiKit.TEXT, "title"),
 		UiKit.para("Your home. The seal on the gate is %s." % h["seal"], 15),
 		UiKit.para("%s %s." % [Tables.word("fairy"), h["fairy_quirk"]], 15, UiKit.MARK)], 3)
 	var begin: String = str(HomeDimension.row(GameState.session.citadel.dimension).get("begin", ""))
@@ -200,6 +205,9 @@ func _sign() -> void:
 
 func _atlas() -> void:
 	var s: GameSession = GameState.session
+	if s.one_world:
+		_one_world(s)
+		return
 	var here: Dictionary = {}
 	for h: HeroData in s.heroes:
 		here[h.home_dimension_id] = str(here.get(h.home_dimension_id, "")) + ("" if not here.has(h.home_dimension_id) else ", ") + h.given_name()
@@ -213,6 +221,44 @@ func _atlas() -> void:
 				UiKit.label("%d days left" % ceili(left / 24.0) if left > 0 else "Gone", 15, UiKit.GOLD if left > 0 else UiKit.RED, "mono")], 8),
 			UiKit.para("%s: %s. They fight with %s." % [w.catastrophe_type, w.catastrophe_text, w.magic_system.to_lower()], 15),
 			UiKit.para("Home of %s." % here[w.dimension_id], 15, UiKit.MARK)], 1), 0, 2, 0, 5))
+
+
+## Every other Master has a world as well, made the same way as this one.
+func _their_world(who: String) -> String:
+	var s: GameSession = GameState.session
+	if not s.one_world:
+		return ""
+	var w: Dictionary = OneWorld.glimpse(DeterministicStream.mix(s.root ^ DeterministicStream.hash_text(who)))
+	return " From %s: %s." % [w["name"], str(w["end"]).to_lower()]
+
+
+## The one world this account has: how it ends, how its people live, and what is still standing.
+func _one_world(s: GameSession) -> void:
+	var w: Dictionary = s.world
+	_content.add_child(UiKit.label("%s, Dimension #%s" % [w["name"], UiKit.commas(int(w["number"]))], 20, UiKit.TEXT, "title"))
+	_content.add_child(UiKit.para("%s: %s. They blame %s." % [w["end"], w["end_text"], w["blame"]], 15))
+	_content.add_child(UiKit.section("Its lands"))
+	for l: Dictionary in w["lands"]:
+		var towns: Array = l["towns"]
+		var up: Array = towns.filter(func(d: DimensionData) -> bool: return not s.collapsed.has(d.dimension_id))
+		var last: int = 0
+		var here: Array[String] = []
+		for d: DimensionData in towns:
+			last = maxi(last, d.collapse_clock_ticks)
+			for h: HeroData in s.heroes:
+				if h.home_dimension_id == d.dimension_id:
+					here.append("%s (%s%s)" % [h.given_name(), d.world_name, "" if up.has(d) else ", gone"])
+		var rows: Array = [UiKit.row([UiKit.fit("The " + str(l["name"]), 17, UiKit.TEXT if not up.is_empty() else UiKit.FAINT, "title"),
+			UiKit.label("%d of %d towns, %d days left" % [up.size(), towns.size(), ceili((last - s.clock.hours) / 24.0)] if not up.is_empty() else "Gone", 15, UiKit.GOLD if not up.is_empty() else UiKit.RED, "mono")], 8),
+			UiKit.para(str(l["word"]).left(1).to_upper() + str(l["word"]).substr(1) + ".", 15)]
+		if not here.is_empty():
+			rows.append(UiKit.para("From there: %s." % ", ".join(here), 15, UiKit.MARK))
+		_content.add_child(UiKit.pad(UiKit.col(rows, 1), 0, 2, 0, 5))
+	_content.add_child(UiKit.section("Its people"))
+	_content.add_child(UiKit.para("Their magic is %s. %s They are known for their %s and their %s." % [str(w["magic"]).to_lower(), w["price"], Tables.table("one_world")["arms"][w["arms"][0]], Tables.table("one_world")["arms"][w["arms"][1]]], 15))
+	_content.add_child(UiKit.para("To greet somebody they %s. Nobody there would %s." % [w["greeting"], w["never"]], 15))
+	_content.add_child(UiKit.para(str(w["dead"]), 15))
+	_content.add_child(UiKit.para("At the end they were divided. Some stood by %s, some rose with %s, and some had been sent away." % [w["crown"], w["risen"]], 15))
 
 
 ## What the client never meant you to read, as far as you have it.
@@ -258,7 +304,7 @@ func _ranking() -> void:
 			arms.custom_minimum_size = Vector2(32, 32)
 		var guild: String = ", %s" % r["guild"] if str(r["guild"]) != "" else ""
 		var words: VBoxContainer = UiKit.col([UiKit.fit(r["name"], 17, UiKit.MARK if you else UiKit.TEXT, "strong"),
-			UiKit.para("%s%s. %s" % [r["doctrine"], guild, r["line"]] if not you else "%s, Dimension #%04d. %s" % [HomeDimension.place(GameState.session), int(GameState.session.home["dimension"]), str(HomeDimension.row(GameState.session.citadel.dimension).get("begin", ""))], 13, UiKit.FAINT)], -2)
+			UiKit.para("%s%s. %s%s" % [r["doctrine"], guild, r["line"], _their_world(r["name"])] if not you else "%s. %s" % [_address(), str(HomeDimension.row(GameState.session.citadel.dimension).get("begin", ""))], 13, UiKit.FAINT)], -2)
 		var card: PanelContainer = _rank_line(UiKit.row([place, arms, UiKit.grow(words), UiKit.label(UiKit.commas(int(r["renown"])), 20, UiKit.MARK if you else UiKit.TEXT, "mono")], 11), you)
 		_content.add_child(card)
 		if you:

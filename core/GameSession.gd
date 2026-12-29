@@ -62,10 +62,14 @@ var name_read: bool = false               # people have seen the sign, and it st
 var atlas: Array[DimensionData] = []
 var worlds: Dictionary = {}
 var home: Dictionary = {}                 # see HomeWorld.gd
+var world: Dictionary = {}                # see OneWorld.gd; empty in accounts whose people come from many worlds
+
+var one_world: bool = true                # everybody comes from the seed's own world. False only in older saves
 
 
-static func create(seed_value: int, diff: String) -> GameSession:
+static func create(seed_value: int, diff: String, whole: bool = true) -> GameSession:
 	var s: GameSession = GameSession.new()
+	s.one_world = whole
 	s.root = seed_value
 	s.difficulty = diff
 	s.bonds.announce = s.say
@@ -74,6 +78,14 @@ static func create(seed_value: int, diff: String) -> GameSession:
 
 
 func _build_atlas() -> void:
+	if one_world:
+		world = OneWorld.generate(root)
+		atlas.assign(world["towns"])
+		for w: DimensionData in atlas:
+			worlds[w.dimension_id] = w
+		home = OneWorld.ground(root, world)
+		worlds[home["dimension"]] = home["world"]
+		return
 	atlas = MultiverseGenerator.generate(root)
 	for w: DimensionData in atlas:
 		worlds[w.dimension_id] = w
@@ -2065,6 +2077,8 @@ func _bury(u: CombatUnit, floor_num: int, r: Dictionary) -> void:
 	memorial.record_death(h, world_of(h).world_name, clock.day(), "Killed by %s, Floor %d" % [killer, floor_num], floor_num, {
 		"killer": killer, "how": Grief.how(h, killer, raid), "last_words": Grief.last_words(h), "mourners": _grieve(h, killer),
 		"unfinished": "" if Nature.goal_done(h) else str(Nature.goal(h)["left"]), "bed": h.terrace})
+	if one_world and (r["dead"] as Array).size() == 1:      # once an expedition, however many it was
+		say("As they do in %s: %s" % [world["name"], str(world["dead"])], "bond")
 	Nature.inherit(self, h)
 	for d: Dictionary in raid.drops:
 		if d["hero"] == h.hero_id and d["taken"] and raid.outcome != "wipe":
@@ -2673,6 +2687,17 @@ func _notice_potential(h: HeroData) -> void:
 			say("%s moves like someone who was meant for more than %s." % [h.given_name(), h.profession.to_lower()], "good")
 
 
+## When the last town of a land has gone, everybody hears it: it is their world, whichever land they are from.
+func _land_lost(town: DimensionData) -> void:
+	if not one_world or atlas.any(func(w: DimensionData) -> bool: return w.land == town.land and not collapsed.has(w.dimension_id)):
+		return
+	for h: HeroData in heroes:
+		h.add_stress(5.0)
+	var left: int = OneWorld.standing(self)
+	say("The last lights in %s went out. " % town.land + ("That was all of %s. There is only here now." % town.whole if left == 0
+		else "What is left of %s is %d land%s." % [town.whole, left, "" if left == 1 else "s"]), "bad")
+
+
 func _dawn(rng: DeterministicStream) -> void:
 	BaseLevel.dawn(self)
 	citadel.gold += RivalMasters.stipend(my_rank())
@@ -2698,6 +2723,7 @@ func _dawn(rng: DeterministicStream) -> void:
 						h.add_feat("world_lost")
 						h.add_composure(6.0)
 						say("%s asked for the whetstone, and has not put it down." % h.given_name(), "good")
+			_land_lost(w)
 		elif w.collapse_clock_ticks - clock.hours in range(48, 72) and heroes.any(func(h: HeroData) -> bool: return h.home_dimension_id == w.dimension_id):
 			say("The client has three days left on the clock for %s. Somebody here was born there." % w.world_name, "bad")
 	if heroes.size() >= 2 and rng.chance(0.25):
@@ -2837,7 +2863,7 @@ func to_dict() -> Dictionary:
 	return {
 		"root": root, "difficulty": difficulty, "clock": clock.to_dict(), "citadel": citadel.to_dict(), "bonds": bonds.to_dict(),
 		"memorial": memorial.to_dict(), "heroes": people, "cursors": cursors.duplicate(), "taken_names": taken_names.duplicate(),
-		"floors_cleared": floors_cleared, "renown": renown, "opened": opened.duplicate(), "mourning": mourning.duplicate(), "grief_for": grief_for.duplicate(true), "collapsed": collapsed.duplicate(),
+		"one_world": one_world, "floors_cleared": floors_cleared, "renown": renown, "opened": opened.duplicate(), "mourning": mourning.duplicate(), "grief_for": grief_for.duplicate(true), "collapsed": collapsed.duplicate(),
 		"notes": notes.duplicate(true), "raid": raid.to_dict() if raid != null else {}, "raid_squad": raid_squad.duplicate(),
 		"raid_start": raid_start.duplicate(true), "report": report.duplicate(true), "decision": decision.duplicate(true),
 		"trial": trial.duplicate(true), "ruins": ruins.duplicate(true), "mock": mock.duplicate(true), "last_mock_day": last_mock_day,
@@ -2850,7 +2876,7 @@ func to_dict() -> Dictionary:
 
 
 static func from_dict(d: Dictionary) -> GameSession:
-	var s: GameSession = GameSession.create(d["root"], d["difficulty"])
+	var s: GameSession = GameSession.create(d["root"], d["difficulty"], d.get("one_world", false))
 	s.clock.from_dict(d["clock"])
 	s.citadel.from_dict(d["citadel"])
 	s.bonds.from_dict(d["bonds"])

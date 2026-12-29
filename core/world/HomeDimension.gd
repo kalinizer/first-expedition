@@ -40,6 +40,12 @@ static func variant(root: int, id: String) -> Dictionary:
 		"lamp": rng.range_i(0, (row(id)["lamps"] as Array).size() - 1), "landmark": rng.range_i(0, 1), "scatter": rng.next_u64()}
 
 
+## In an account with a world of its own, how its light differs from the ground's: (turn of the hue, strength)
+static func air(root: int) -> Vector2:
+	var rng: DeterministicStream = DeterministicStream.derive(root, "ONE_WORLD", 4)
+	return Vector2(rng.range_f(-0.13, 0.13), rng.range_f(0.75, 1.3))
+
+
 ## The rule of the place, after an hour has passed.
 static func hour(s: GameSession) -> void:
 	match s.citadel.dimension:

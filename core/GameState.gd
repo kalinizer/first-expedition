@@ -27,6 +27,7 @@ func new_account(seed_value: int, difficulty: String) -> void:
 	session = GameSession.create(seed_value, WorldRank.of(seed_value) if difficulty == "" else difficulty)
 	session.rank_hidden = difficulty == ""
 	HomeDimension.begin(session)
+	OneWorld.begin(session)
 	session.clock.last_seen_unix = Time.get_unix_time_from_system()
 	commit()
 

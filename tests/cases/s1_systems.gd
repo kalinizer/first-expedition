@@ -200,7 +200,7 @@ func _ruins() -> void:
 	var r: Dictionary = s.use_ruin("stasis_crypt")
 	var woken: HeroData = r["hero"]
 	check(woken.star_rank >= 3 and woken.home_dimension_id == s.home["dimension"], "a survivor of three stars or more, from this world")
-	same(s.world_of(woken).world_name, Tables.word("settlement"), "and the world has a name")
+	same(s.world_of(woken).world_name, s.world["capital"], "from its first city, which stood where the settlement does")
 	s.use_ruin("stasis_crypt")
 	check(not s.use_ruin("stasis_crypt")["ok"], "there were two doors")
 

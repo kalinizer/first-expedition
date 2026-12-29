@@ -23,10 +23,10 @@ static func known(h: HeroData, world: DimensionData) -> Array[String]:
 static func line(h: HeroData, world: DimensionData, part: int) -> String:
 	var t: Dictionary = Tables.table("recollections")
 	var key: String = [world.catastrophe_type, h.trauma, h.faction_polarity][part]
-	var ways: Array = (t[PARTS[part]] as Dictionary).get(key, t[PARTS[part] + "_other"])
+	var ways: Array = (t[PARTS[part]] as Dictionary).get(key, (Tables.table("one_world")["home"] as Dictionary).get(key, t[PARTS[part] + "_other"]))
 	var rng: DeterministicStream = DeterministicStream.derive(DeterministicStream.hash_text(h.hero_id), "RECALL", part)
 	return str(rng.pick(ways)).format({"who": MultiverseGenerator.person_name(world, rng).get_slice(" ", 0), "given": h.given_name(),
-		"world": world.world_name, "work": h.profession.to_lower()})
+		"world": world.of_world(), "work": h.profession.to_lower()})
 
 
 ## A secret is kept until they trust you with it, or until they have remembered everything anyway.

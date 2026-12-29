@@ -90,7 +90,7 @@ static func _line(i: int, well: bool, will: float, foe: float, h: HeroData, worl
 		return rng.pick(["Pulse irregular. Subject is on the floor.", "Heart rate critical. Refusing to yield.", "Speech detected. It is a name, repeated."])
 	if well:
 		return rng.pick(["Mana spike. Subject is pressing forward.", "Three impacts, close together.", "Breathing has slowed. That is good, I think.",
-			"%s pattern matches records from %s." % [world.magic_system, world.world_name]])
+			"%s pattern matches records from %s." % [world.magic_system, world.of_world()]])
 	return rng.pick(["Heavy impact against the north wall.", "Subject is reliving the %s." % world.catastrophe_type,
 		"Blood pressure falling.", "%s has stopped answering the chamber." % h.given_name()])
 

@@ -87,8 +87,13 @@ static func build(rng: DeterministicStream, star: int, world: DimensionData, ind
 	# Body: profession, weapon, stats, hidden ceiling
 	var jobs: Array = t["professions"][star - 1]
 	if carers:                           # only trades that look after the others, where that star has any
-		var some: Array = jobs.filter(func(j: Dictionary) -> bool: return SUPPORT.has(j["weapon"]))
-		jobs = some if not some.is_empty() else jobs
+		for row: int in range(star - 1, -1, -1):           # four stars have no such trade, so they come from the one below
+			var some: Array = t["professions"][row].filter(func(j: Dictionary) -> bool: return SUPPORT.has(j["weapon"]))
+			if not some.is_empty():
+				jobs = some
+				break
+	if world.whole != "":                # some trades and arms are commoner where they come from
+		jobs = jobs + jobs.filter(func(j: Dictionary) -> bool: return world.jobs.has(j["name"])) + jobs.filter(func(j: Dictionary) -> bool: return world.arms.has(j["weapon"]))
 	var job: Dictionary = rng.pick(jobs)
 	h.profession = job["name"]
 	var span: Array = t["stat_base"][star - 1]
@@ -119,7 +124,7 @@ static func build(rng: DeterministicStream, star: int, world: DimensionData, ind
 	h.composure = clampf(rng.range_f(28.0, 56.0) + star * 6.0, 0.0, 95.0)
 	h.stress = rng.range_f(6.0, 22.0)
 	h.origin_memory = [0.0, 0.1, 0.6, 0.9][star - 1]
-	h.personality_traits.assign([rng.pick(Traits.common())])
+	h.personality_traits.assign([rng.pick(Traits.common() + world.ways + world.ways + world.ways)])
 	h.trauma = rng.pick((t["traumas"] as Dictionary).keys())
 	if rng.chance(float(Tables.table("engravings")["dormant_chance_by_star"][star - 1])):
 		h.dormant_engraving = EngravingData.choose(h, EngravingData.dormant_shares(), rng)
