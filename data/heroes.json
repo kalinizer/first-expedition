@@ -64,16 +64,6 @@
     ]
   ],
   "heads": ["crop", "spiky", "long", "pony", "bun", "bald", "bob", "braid", "hood", "curly", "topknot", "undercut", "beard", "bandana"],
-  "traits": {
-    "Protective": "Stays with a wounded friend, even against orders.",
-    "Reckless": "Feels less fear and takes more damage.",
-    "Cautious": "Dodges well, and doubts risky orders.",
-    "Proud": "Strong at full loyalty. Hates being shouted at.",
-    "Timid": "Flees when panicked.",
-    "Stoic": "Slow to stress.",
-    "Loyal": "Gives the Master the benefit of the doubt.",
-    "Quick Study": "Learns 25% faster."
-  },
   "traumas": {
     "Orphaned": "lost everyone before the light came",
     "Mentor": "taught children who did not get out",

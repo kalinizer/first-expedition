@@ -676,6 +676,7 @@ func healing_rate(h: HeroData, station: String = "") -> float:
 		var tends: HeroData = healer()
 		if tends != null:
 			rate *= 1.0 + float(r["healer"]) + float(r["healer_skill"]) * float(tends.artisan_aptitudes.get("alchemy", 0))
+			rate *= Traits.times(tends, "tends")
 	elif at == "barracks":
 		rate = float(r["rest"])
 	return rate * maxf(0.2, 1.0 + h.effect("heal_rate"))
@@ -2384,6 +2385,10 @@ func _side_by_side() -> void:
 					b.add_stress(float(SocialBondManager.rules()["work_stress"]))
 				else:
 					bonds.spend_time(a, b, hours / (people.size() - 1))
+					var with: Dictionary = Traits.pair(a, b)
+					if not with.is_empty():
+						a.add_stress(float(Traits.table()[with["kind"]]["stress"]))
+						b.add_stress(float(Traits.table()[with["kind"]]["stress"]))
 
 
 ## The only way sanity comes back: not being alone.
@@ -2392,9 +2397,15 @@ func _company() -> void:
 	var supper: bool = clock.hour_of_day() == int(c["supper_hour"]) and citadel.rations > 0.5
 	if clock.hour_of_day() == int(c["supper_hour"]):
 		Witness.supper(self)
+	var tales: float = 0.0
+	if supper:
+		for h: HeroData in heroes:
+			if not (raid != null and raid_squad.has(h.hero_id)):
+				tales = minf(tales, Traits.sum(h, "supper"))       # two of them talk over each other
 	for h: HeroData in heroes:
 		if raid != null and raid_squad.has(h.hero_id):
 			continue
+		h.add_stress(tales)
 		var near: bool = bonds.bonded_partners(h.hero_id).any(func(id: String) -> bool: return hero(id) != null and not (raid != null and raid_squad.has(id)))
 		if not near:
 			continue
@@ -2450,7 +2461,8 @@ func _do_hour(h: HeroData, veteran: bool, rested: bool, rng: DeterministicStream
 	var hopeful: bool = rested and h.terrace == 1 and h.loyalty >= 40.0
 	if rested and h.terrace == 1 and h.loyalty < 40.0:
 		h.add_loyalty(-0.8 / 24.0)
-	h.hunger = minf(100.0, h.hunger + 4.2)
+	h.hunger = minf(100.0, h.hunger + 4.2 * Traits.times(h, "hungers"))
+	h.add_sanity(Traits.sum(h, "sanity_hour"))
 	if h.hunger >= 95.0:
 		h.add_stress(2.5)
 		h.add_loyalty(-0.6)
@@ -2460,13 +2472,16 @@ func _do_hour(h: HeroData, veteran: bool, rested: bool, rng: DeterministicStream
 		h.add_stress(0.4)
 	if citadel.side_of("quarters" if h.terrace == 3 and h.activity == "Rest" else h.station) == "far":
 		h.add_stress(-float(CitadelState.ground()["far_calm"]))      # nobody walks past out here
-	var able: float = able_to_work(h)
+	var able: float = able_to_work(h) * Traits.times(h, "works") * (Traits.times(h, "morning") if clock.hour_of_day() < 12 else 1.0)
+	var was_tired: float = h.fatigue
+	if h.activity in ["Craft", "Cook", "Build", "Compose", "Dig", "Study"]:
+		h.add_stress(Traits.sum(h, "work_stress"))
 	if h.overtime and LobbyUtilityAI.LONG_WORK.has(h.activity):
 		able *= 1.35
 		_long_hour(h, rng)
 	match h.activity:
 		"Train":
-			var gain: float = 9.0 * citadel.power("yard") * able * (1.25 if h.inherited() else 1.0) * (1.25 if h.has_trait("Quick Study") else 1.0) * (1.1 if hopeful else 1.0)
+			var gain: float = 9.0 * citadel.power("yard") * able * (1.25 if h.inherited() else 1.0) * (1.25 if h.has_trait("Quick Study") else 1.0) * Traits.times(h, "learns") * (1.1 if hopeful else 1.0)
 			if veteran and h.star_rank <= 2:
 				gain *= 2.0
 			var second: HeroData = hero(bonds.rival_of(h.hero_id))
@@ -2505,6 +2520,7 @@ func _do_hour(h: HeroData, veteran: bool, rested: bool, rng: DeterministicStream
 		"Eat":
 			_eat(h)
 		"Rest":
+			rest *= Traits.times(h, "rests")
 			rest *= 1.0 + 0.35 * (h.fed - 0.3)         # a good supper is half the night's sleep
 			h.fatigue = maxf(0.0, h.fatigue - 12.0 * rest)
 			h.add_stress(-1.6 * rest)
@@ -2552,6 +2568,8 @@ func _do_hour(h: HeroData, veteran: bool, rested: bool, rng: DeterministicStream
 				_note_event({"id": "petition", "subject": ""})
 				say([ "%s asked %s when they can go home.", "%s has written another letter to you and given it to %s.", "%s wants to know what the contract says. %s says there is no contract."][
 					int(told["petition"]["times"]) % 3] % [h.given_name(), Tables.word("fairy")], "bad")
+	if h.fatigue > was_tired:
+		h.fatigue = was_tired + (h.fatigue - was_tired) * Traits.times(h, "tires")
 	if int(mourning.get(h.hero_id, 0)) > 0:
 		mourning[h.hero_id] = int(mourning[h.hero_id]) - 1
 	elif Nature.work_on_goal(h):
@@ -2573,7 +2591,7 @@ func _do_hour(h: HeroData, veteran: bool, rested: bool, rng: DeterministicStream
 
 ## Talent shows with time in the yard. The Anomaly sees it at once.
 func _notice_potential(h: HeroData) -> void:
-	if h.trait_known or h.star_rank > 2:
+	if h.trait_known:
 		return
 	h.add_feat("yard_hours")
 	var eye: bool = false
@@ -2582,7 +2600,7 @@ func _notice_potential(h: HeroData) -> void:
 	if eye or int(h.feats["yard_hours"]) >= 20:
 		h.trait_known = true
 		var room: int = h.growth_ceiling - h.star_rank
-		if room >= 3 or (h.dormant_engraving != "" and room >= 1):
+		if h.star_rank <= 2 and (room >= 3 or (h.dormant_engraving != "" and room >= 1)):
 			say("%s moves like someone who was meant for more than %s." % [h.given_name(), h.profession.to_lower()], "good")
 
 
@@ -2621,6 +2639,7 @@ func _dawn(rng: DeterministicStream) -> void:
 	_new_rivals(rng)
 	_ghosts(rng)
 	_told_you()
+	Traits.dawn(self)
 	_read_pages()
 	_weekly_board()
 	_board_moved()

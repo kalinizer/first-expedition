@@ -30,7 +30,7 @@ func _play(seed_value: int, diff: String) -> Dictionary:
 	var s: GameSession = GameSession.create(seed_value, diff)
 	HomeDimension.begin(s)
 	var bot: TestBot = TestBot.new(s)
-	var out: Dictionary = {"seed": seed_value, "diff": diff, "floors": {}, "raids": 0, "patrols": 0, "patrol_dead": 0, "promoted": 0, "trials": 0}
+	var out: Dictionary = {"seed": seed_value, "diff": diff, "floors": {}, "raids": 0, "patrols": 0, "patrol_dead": 0, "promoted": 0, "trials": 0, "changed": []}
 	var idle: int = 0
 	while s.floors_cleared < TowerGenerator.top_floor() and int(out["raids"]) < RAIDS and idle < 40:
 		_morning(s, bot, out)
@@ -60,6 +60,10 @@ func _play(seed_value: int, diff: String) -> Dictionary:
 				out["floors"][str(f)] = row
 		_morning(s, bot, out)
 		s.wait_until_dawn()
+		if Traits.this_morning(s) != "":
+			for h: HeroData in s.heroes:
+				if not h.changes.is_empty() and int(h.changes[-1]["day"]) == s.clock.day():
+					out["changed"].append("%s to %s" % [h.changes[-1]["from"], h.changes[-1]["to"]])
 	out["reached"] = s.floors_cleared
 	out["days"] = s.clock.day()
 	out["buried"] = s.memorial.fallen.size()

@@ -255,33 +255,41 @@ func _death_and_gear() -> void:
 func _skills() -> void:
 	var s: GameSession = null
 	var u: CombatUnit = null
-	for i: int in 80:
+	var h: HeroData = null
+	var pts: Dictionary = {}
+	var row: Dictionary = SkillFusionGraph.fusion_row("sword_shield_technique")
+	var fused: Array[String] = []
+	var ear: Callable = func(_h: HeroData, n: String) -> void: fused.append(n)
+	var early: bool = false
+	EventBus.skill_fused.connect(ear)
+	for i: int in 80:                    # one blow in five is blocked, so some fights pass without one: take the first that has it
 		s = raid(900 + i)
+		u = null
 		for c: CombatUnit in s.raid.living(0):
 			if c.hero.weapon["kind"] == "sword":
 				u = c
-		if u != null:
+		if u == null:
+			continue
+		h = u.hero
+		pts = h.skill_proficiencies.duplicate()
+		h.artisan_lineage_hook = ""
+		h.fused_skills.clear()
+		h.skill_proficiencies["basic_swordsmanship"] = 180
+		h.skill_proficiencies["basic_shield"] = 180
+		h.feats["blocks"] = int(row["feat_count"]) - 1
+		early = early or SkillFusionGraph.try_fuse(h) != ""
+		u.max_hp = 99999.0
+		u.hp = 99999.0
+		h.stamina = 9000.0
+		var guard: int = 0
+		while int(h.feats["blocks"]) < int(row["feat_count"]) and s.raid.outcome == "" and guard < 6000:
+			early = early or not fused.is_empty()
+			s.raid.tick()
+			guard += 1
+		if int(h.feats["blocks"]) >= int(row["feat_count"]):
 			break
-	var h: HeroData = u.hero
-	var pts: Dictionary = h.skill_proficiencies.duplicate()
-	var fused: Array[String] = []
-	var ear: Callable = func(_h: HeroData, n: String) -> void: fused.append(n)
-	EventBus.skill_fused.connect(ear)
-	h.artisan_lineage_hook = ""
-	h.fused_skills.clear()
-	h.skill_proficiencies["basic_swordsmanship"] = 180
-	h.skill_proficiencies["basic_shield"] = 180
-	var row: Dictionary = SkillFusionGraph.fusion_row("sword_shield_technique")
-	h.feats["blocks"] = int(row["feat_count"]) - 1
-	same(SkillFusionGraph.try_fuse(h), "", "one block short, nothing fuses")
-	u.max_hp = 99999.0
-	u.hp = 99999.0
-	h.stamina = 9000.0
-	var guard: int = 0
-	while fused.is_empty() and s.raid.outcome == "" and guard < 6000:
-		s.raid.tick()
-		guard += 1
 	EventBus.skill_fused.disconnect(ear)
+	check(not early, "one block short, nothing fuses")
 	check(fused == ["Sword-Shield Technique"] and h.fused_skills.has("sword_shield_technique"), "the next block in the middle of the fight wakes Sword-Shield Technique")
 	check(h.effect("counter_chance") > 0.0 and s.raid.timeline.any(func(it: Dictionary) -> bool: return it["kind"] == "fusion"), "it works at once, and the debrief will show it")
 	check(int(h.skill_proficiencies["basic_swordsmanship"]) + int(h.skill_proficiencies["basic_shield"]) > 360 and pts.size() >= 2, "skills grow by being used, with no menu")

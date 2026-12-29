@@ -35,14 +35,14 @@ static func give(h: HeroData, gift: Dictionary, day: int, rng: DeterministicStre
 		unlocked = "Taste: %s" % h.taste
 	var opens: float = float(table()["reveal_trait_at"])
 	if before < opens and h.favorability >= opens:
-		var others: Array = (Tables.table("heroes")["traits"] as Dictionary).keys().filter(
-			func(t: String) -> bool: return not h.has_trait(t))
+		var others: Array = Traits.common().filter(func(t: String) -> bool: return Traits.fits(h, t))
 		var found: String = rng.pick(others)
 		h.personality_traits.append(found)
 		h.trait_known = true
 		unlocked = "Trait: %s" % found
 	var devoted: float = float(table()["devoted_at"])
 	if before < devoted and h.favorability >= devoted and not h.has_trait("Loyal"):
+		h.personality_traits.erase("Disillusioned")
 		h.personality_traits.append("Loyal")
 		unlocked = "Trait: Loyal"
 	var ways: Array = table()["lines"][how]

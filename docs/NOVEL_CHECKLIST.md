@@ -51,7 +51,7 @@ This is where I would spend first. A new system adds a button; depth adds a reas
 | # | What | Now | To be deep |
 |---|---|---|---|
 | 26 | Skills | 10 basic, 10 fusions | 40 to 60. Every weapon needs two roads, so that two swordsmen are not the same swordsman |
-| 27 | Personality | 8 traits | 25 to 30, with pairs that clash and traits that change after something happens |
+| 27 | Personality | 39 traits, 27 pairs, 14 ways to change (was 8 traits) | Done in round 5 |
 | 28 | Weapons | 6 kinds | Hammer, two blades, crossbow, wand, bare hands |
 | 29 | Healers and support | One class, the Priest, late and with a staff only | Support as a road from day one: bandager, shield for others, somebody who keeps up courage |
 | 30 | Morning events | 30 | 100 and more, in chains: what you decide on day 3 comes back on day 12 |

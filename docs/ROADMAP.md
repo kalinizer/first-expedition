@@ -16,7 +16,7 @@ Each pass takes the first round that is not ticked. A round too large for one pa
 - [x] 3. The three screens: loading, after the expedition, floor map
 - [x] 4. Sound (S): variations, layers, no sound twice in a row
 - [ ] 4b. Needs the owner: recordings from OpenGameArt under the generated blows, once the downloads are allowed
-- [ ] 5. Item 27: 25 traits and more, pairs that clash, traits that change
+- [x] 5. Item 27: 25 traits and more, pairs that clash, traits that change
 - [ ] 6. Items 26 and 28: more skills and weapons, two roads for each weapon
 - [ ] 7. Item 29: support as a road from day one
 - [ ] 8. Items 3 and 2: survival floors; goals that tell why a world fell
@@ -96,3 +96,21 @@ Measured with `tests/Climb.gd`: whole accounts from Floor 1, played by a bot tha
 - **Not known: whether it sounds good.** Nobody has listened yet; only numbers were checked. Voices (goblin, roar) are the likeliest to sound artificial. The owner has a before-and-after file.
 - One check changed because the rule did: a name now counts as existing when it has versions, not only a file of that exact name. 42 cases, 2,023 passed, 0 failed (41 and 2,008 before).
 - The sounds take 6.6 MB in the repository, 1.7 before.
+
+### Round 5, 29 December 2026: who somebody is
+- 39 traits instead of 8, in `data/traits.json`: 35 people arrive with, 4 only a life gives. The first eight work as they did. Each of the others changes a number in a fight,
+  at work or at home, and a check fails if one does not. All have their own last words and way of mourning. Opposites cannot be held together.
+- 14 pairs clash and 13 suit each other: fear in one squad, how long a friendship takes, and strain at work. Capped, so four people who disagree with you are not four times as bad.
+  The door names the quarrel; until both are known it only says there is something.
+- 14 ways a life changes a trait (holding at the edge three times, burying a friend, being hauled out). One person a day in the base, ten days between two for one person.
+  It is the first thing said that morning, and the dossier keeps who they were. **Measured:** 20 changes in 18 whole accounts, 7 of the 14 kinds seen. The other 7 have only been
+  made to happen in a check.
+- The dossier no longer shows a trait nobody has discovered. It used to, which made the discovery pointless.
+- **Fights, same worlds before and after** (109 pairs): Floor 2 0.46 and 0.38 dead, Floor 4 4.56 and 4.58, Floor 6 4.53 and 4.53. All inside the error (0.16 to 0.21). Won: 100 and 100%,
+  17 and 14%, 17 and 22%. Length within 3%. The squads for 4 and 6 were untrained in the kit they need, so those say little about a fair fight.
+- Whole Standard climbs swing from 6 to 62 dead between accounts: 22.9 buried before (7), 23.2 after (6), 12.4 with 14 more. Too noisy to call it harder or easier.
+- One check in `node6_combat` relied on a block happening in one particular world. It now looks for a fight with a block, and asks the same of it. Blocks: 20% of blows before, 19% after.
+- **Weak:** most people have one trait, so many pairs are never met in a small base. "Something about them: steadier" is a hint, and may read as a missing word.
+  Nobody has judged the sizes of the effects by playing.
+- Sounds of round 4: the owner has listened and finds them ok. Recordings (4b) stay an option.
+- Seen in the real client at 1280x720 and 740x360. 43 cases, 2,057 passed, 0 failed (42 and 2,023 before).

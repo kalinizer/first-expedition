@@ -59,7 +59,7 @@ static func scores(h: HeroData, ctx: Dictionary) -> Dictionary:
 		s["Cook"] = 0.0
 	if night:
 		for work: String in ["Train", "Craft", "Cook", "Build", "Compose", "Dig", "Study", "Spar"]:
-			s[work] *= 0.45 if not h.overtime else 0.85
+			s[work] *= 0.85 if h.overtime else maxf(0.45, Traits.sum(h, "night_work"))
 	if WHOLE.has(str(ctx.get("order", ""))) and obeys(h, ctx["order"]):
 		s[WHOLE[ctx["order"]]] += ORDER_PULL
 	if h.overtime and h.fatigue < OVERTIME_END:         # they stay until they cannot

@@ -56,6 +56,9 @@ static func _temper(h: HeroData) -> String:
 	for t: String in ["Timid", "Proud", "Stoic", "Protective", "Reckless", "Cautious", "Loyal"]:
 		if h.has_trait(t):
 			return t
+	for t: String in h.personality_traits:
+		if Traits.row(t).has("like"):
+			return Traits.row(t)["like"]
 	return ""
 
 

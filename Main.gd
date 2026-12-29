@@ -259,7 +259,7 @@ func open_screen(which: String) -> void:
 			if r["ok"]:
 				_sky_goal = _sky_hour + float(r["hours"])
 				crowd.settle()
-				hud.say("Day %d. %s" % [GameState.session.clock.day(), hud._advice()])
+				hud.say(" ".join(["Day %d." % GameState.session.clock.day(), Traits.this_morning(GameState.session), hud._advice()].filter(func(t: String) -> bool: return t != "")))
 			else:
 				hud.say(r["reason"] + ".")
 		"levy":

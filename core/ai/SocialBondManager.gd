@@ -115,7 +115,7 @@ func bout(a: HeroData, b: HeroData) -> bool:
 ## Hours before these two are friends. Two pasts that fit need half as many.
 func _hours_for(a: HeroData, b: HeroData, fits: bool) -> float:
 	var hours: float = (WORK_HOURS * 0.5 if fits else WORK_HOURS) + EACH_FRIEND * (bonded_partners(a.hero_id).size() + bonded_partners(b.hero_id).size())
-	return hours * (2.0 if Nature.apart(a) or Nature.apart(b) else 1.0)
+	return hours * (2.0 if Nature.apart(a) or Nature.apart(b) else 1.0) * Traits.friend_hours(a, b)
 
 
 func spend_time(a: HeroData, b: HeroData, hours: float) -> void:

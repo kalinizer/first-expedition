@@ -2187,7 +2187,8 @@ func _kill_monster(t: CombatUnit, by: CombatUnit) -> void:
 	t.set_state("death", true)
 	by.hero.kills += 1
 	by.hero.add_feat("kills")
-	by.hero.add_stress(-1.5)
+	var toll: float = Traits.sum(by.hero, "kill_stress")
+	by.hero.add_stress(toll if toll != 0.0 else -1.5)
 	events.append({"t": "die", "uid": t.uid})
 	_lose_heart(t)
 	WarBand.thinned(self, t)

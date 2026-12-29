@@ -108,7 +108,7 @@ func _give(gift_id: String) -> void:
 	if r["unlocked"] != "":
 		var found: String = str(r["unlocked"])
 		var name_of: String = found.get_slice(": ", 1)
-		var about: String = Tables.table("heroes")["traits"].get(name_of, GiftEngine.table()["taste_lines"].get(name_of, ""))
+		var about: String = Traits.text(name_of) if Traits.text(name_of) != "" else str(GiftEngine.table()["taste_lines"].get(name_of, ""))
 		words.add_child(UiKit.row([UiKit.icon("eye", 18), UiKit.para("You learned something. %s. %s" % [name_of, about], 15, UiKit.MARK)], 8))
 	var said: Control = UiKit.row([UiKit.glyph({"loved": "star", "liked": "check", "cold": "log"}[_shown], 30, tint), UiKit.grow(words)], 12)
 	foot.add_child(UiKit.col([UiKit.hairline(), said], 8))

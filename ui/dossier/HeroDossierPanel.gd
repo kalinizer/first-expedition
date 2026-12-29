@@ -189,8 +189,16 @@ func _story(c: VBoxContainer, s: GameSession, h: HeroData) -> void:
 	if h.is_anomaly:
 		c.add_child(_fact("eye", "Self-aware. " + h.secret, UiKit.VIOLET))
 	c.add_child(_fact("gift", "Likes: %s" % h.taste if h.taste_known else "Has not said what they like", UiKit.GOLD if h.taste_known else UiKit.FAINT))
-	for t: String in h.personality_traits:
-		c.add_child(_fact("person", "%s. %s" % [t, Tables.table("heroes")["traits"][t]], UiKit.SOFT))
+	if not h.trait_known:
+		c.add_child(_fact("person", "Nobody knows yet what they are like. Drill, a bout or a hard fight shows it.", UiKit.FAINT))
+	for t: String in h.personality_traits if h.trait_known else [] as Array[String]:
+		c.add_child(_fact("person", ("%s. %s %s" % [t, Traits.text(t), Traits.history(h, t)]).strip_edges(), UiKit.SOFT))
+	var others: int = 0
+	for o: HeroData in s.heroes:
+		var with: Dictionary = Traits.pair(h, o) if o != h and others < 3 else {}
+		if not with.is_empty():
+			others += 1
+			c.add_child(_fact("duel" if with["kind"] == "clash" else "person", with["line"] + ".", UiKit.EMBER if with["kind"] == "clash" else UiKit.GREEN))
 	_seen(c, s, h)
 	_before(c, s, h)
 	for tie: Dictionary in s.bonds.ties:

@@ -48,6 +48,9 @@ static func spread(s: GameSession, dead: HeroData) -> Array[Dictionary]:
 ## Starts somebody mourning, and remembers for whom: the closest loss they are still carrying.
 ## as is "gone" for somebody alive and sent away, "" for the dead.
 static func mourn(s: GameSession, o: HeroData, other: HeroData, kind: String, as_kind: String = "") -> void:
+	if s.bonds.bonded_partners(o.hero_id).has(other.hero_id):
+		o.add_feat("friends_lost")
+		o.last_lost = other.given_name()
 	var row: Dictionary = rules()["grief"][kind]
 	var t: Dictionary = rules()["tower"]
 	var weight: float = float(row["weight"])

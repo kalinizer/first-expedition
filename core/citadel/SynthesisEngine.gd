@@ -34,7 +34,7 @@ static func forecast(host: HeroData, fodder: HeroData, bonds: SocialBondManager)
 
 
 static func _new_traits(host: HeroData, fodder: HeroData) -> Array:
-	return fodder.personality_traits.filter(func(t: String) -> bool: return not host.has_trait(t)) if host.personality_traits.size() < MOST_TRAITS else []
+	return fodder.personality_traits.filter(func(t: String) -> bool: return Traits.fits(host, t)) if host.personality_traits.size() < MOST_TRAITS else []
 
 
 static func _xp(fodder: HeroData) -> int:

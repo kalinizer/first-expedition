@@ -114,7 +114,7 @@ static func build(rng: DeterministicStream, star: int, world: DimensionData, ind
 	h.composure = clampf(rng.range_f(28.0, 56.0) + star * 6.0, 0.0, 95.0)
 	h.stress = rng.range_f(6.0, 22.0)
 	h.origin_memory = [0.0, 0.1, 0.6, 0.9][star - 1]
-	h.personality_traits.assign([rng.pick((t["traits"] as Dictionary).keys())])
+	h.personality_traits.assign([rng.pick(Traits.common())])
 	h.trauma = rng.pick((t["traumas"] as Dictionary).keys())
 	if rng.chance(float(Tables.table("engravings")["dormant_chance_by_star"][star - 1])):
 		h.dormant_engraving = rng.pick((Tables.table("engravings")["engravings"] as Dictionary).keys())

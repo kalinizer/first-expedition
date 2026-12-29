@@ -76,6 +76,8 @@ var taken_goal: Dictionary = {}            # {id, from, from_id}: something a de
 ## What has happened to them that they still carry, see data/memories.json: {kind, day, and who, who_id,
 ## floor, foe, foe_name, star, what, faced as the kind needs}. Only real events put anything here.
 var memories: Array[Dictionary] = []
+var changes: Array[Dictionary] = []      # {day, from, to, line}: traits a life has turned into others, see Traits
+var last_lost: String = ""              # the last friend they buried
 
 const FIELDS: Array[String] = [
 	"hero_id", "hero_name", "home_dimension_id", "faction_polarity", "star_rank", "growth_ceiling", "level",
@@ -85,7 +87,7 @@ const FIELDS: Array[String] = [
 	"profession", "hero_class", "trauma", "bio", "secret", "engraving_awake", "trait_known", "weapon", "visual",
 	"injury_hours", "braced", "fused_skills", "feats", "hunger", "fatigue", "station", "activity", "kills",
 	"expeditions", "favorability", "taste", "taste_known", "last_gift_day", "terrace", "overtime", "fed", "armour",
-	"injury_grade", "injury_care", "injury_from", "wound_count", "lasting_marks", "arrived_day", "memories", "taken_goal",
+	"injury_grade", "injury_care", "injury_from", "wound_count", "lasting_marks", "arrived_day", "memories", "taken_goal", "changes", "last_lost",
 ]
 
 
@@ -191,7 +193,7 @@ func gain_xp(amount: int) -> int:
 	if at_level_cap():
 		return 0
 	var gained: int = 0
-	experience += roundi(amount * (1.25 if has_trait("Quick Study") else 1.0))
+	experience += roundi(amount * (1.25 if has_trait("Quick Study") else 1.0) * Traits.times(self, "learns"))
 	while not at_level_cap() and experience >= xp_to_next():
 		experience -= xp_to_next()
 		level += 1
@@ -233,11 +235,12 @@ func add_stress(amount: float) -> void:
 		k = 1.25 - composure / 200.0
 		if has_trait("Stoic"):
 			k *= 0.7
+		k *= Traits.times(self, "stress")
 	stress = clampf(stress + amount * k, 0.0, 100.0)
 
 
 func add_loyalty(amount: float) -> void:
-	loyalty = clampf(loyalty + amount, 0.0, 100.0)
+	loyalty = clampf(loyalty + amount * Traits.times(self, "thanks" if amount > 0.0 else "resents"), 0.0, 100.0)
 
 
 func add_sanity(amount: float) -> void:
@@ -252,9 +255,9 @@ func add_composure(amount: float) -> void:
 	composure = clampf(composure + amount, 0.0, 100.0)
 
 
-## Sums one effect over injuries, the awakened engraving, fused skills, lineage and the weapon in hand.
+## Sums one effect over traits, injuries, the awakened engraving, fused skills, lineage and the weapon in hand.
 func effect(key: String) -> float:
-	var total: float = 0.0
+	var total: float = Traits.effect(self, key)
 	var rows: Dictionary = Tables.table("injuries")
 	for i: String in persistent_injuries:
 		total += float(rows[i]["effects"].get(key, 0.0)) * Wounds.scale(self, i)

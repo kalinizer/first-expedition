@@ -208,7 +208,8 @@ func _people(s: GameSession, objections: Dictionary) -> Control:
 		var carried: Array[String] = _carried(s)
 		var lines: Array[String] = []
 		if not carried.is_empty():
-			lines.append("%d %s something." % [carried.size(), "carries" if carried.size() == 1 else "carry"])
+			var sour: String = Traits.quarrel(s, _squad)      # who, before how many: nearly everybody carries something
+			lines.append(sour + "." if sour != "" else "%d %s something." % [carried.size(), "carries" if carried.size() == 1 else "carry"])
 			tone = UiKit.VIOLET.lerp(UiKit.TEXT, 0.25)
 			more.append_array(carried)
 		if not worries.is_empty():
