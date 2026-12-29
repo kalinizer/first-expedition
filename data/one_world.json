@@ -23,6 +23,14 @@
     {"kind": "Crownlands", "word": "the old cities, close together", "jobs": ["Pickpocket", "Bell Ringer", "Court Physician", "Court Enchanter"]},
     {"kind": "Isles", "word": "forty islands and three that agree", "jobs": ["Fisher", "Night Courier", "Blade Master"]},
     {"kind": "Valley", "word": "one river and everybody who drank from it", "jobs": ["Potter", "Tavern Cook", "Midwife"]},
+    {"kind": "Steps", "word": "terraces cut into one long hill", "jobs": ["Farmer", "Quarryman", "Potter"]},
+    {"kind": "Lakes", "word": "more water than land, and boats for doors", "jobs": ["Fisher", "Reed Cutter", "Night Courier"]},
+    {"kind": "Moors", "word": "wind, heather and stones somebody stood up", "jobs": ["Shepherd", "Herbalist", "Hedge Mage"]},
+    {"kind": "Gorge", "word": "towns on ledges, joined by rope", "jobs": ["Miner", "Carpenter", "Guild Marksman"]},
+    {"kind": "Ruins", "word": "a city nobody remembers building, lived in by others", "jobs": ["Pickpocket", "Doorkeeper", "Pit Fighter"]},
+    {"kind": "Orchards", "word": "fruit trees in rows, and walls round them", "jobs": ["Farmer", "Tavern Cook", "Midwife"]},
+    {"kind": "Frontier", "word": "land given away because nobody could hold it", "jobs": ["Frontier Hunter", "Militia Spear", "Colour Bearer"]},
+    {"kind": "Harbours", "word": "ten ports that hate each other", "jobs": ["Dock Hand", "Barber-Surgeon", "Night Courier"]},
     {"kind": "Barrens", "word": "red ground where wells have names", "jobs": ["Caravan Guard", "Fairground Conjurer", "Sword Dancer"]}
   ],
   "ends": {
@@ -41,6 +49,12 @@
     "Hollow King": "whatever sits on the throne in {capital} has not been a person for {years} years",
     "Ash Rain": "the mountain above the {land} opened, and it has rained ash for {years} years"
   },
+  "then": ["The {land} closed its roads, and that did not help", "{capital} sold tickets to leave, and there was nowhere to go", "the rich went underground and have not answered since", "an army marched against it and came home as three people", "people began to be born who had never known it otherwise",
+    "every clock in {world} stopped within the same week", "half of {world} prayed to it", "a cure was found, and it was worse", "the {land} was given up to save the rest", "the old maps were burned, so nobody would try to go back", "the birds left first, and people had laughed at that",
+    "{capital} went on holding its market days, with fewer stalls each time", "two of the lands went to war over what was left", "children made a game of it, with rules", "nobody is allowed to say how many are gone", "somebody offered to buy the people, and signed as a client",
+    "the last school closed when only the teacher came", "whole families moved into the temples and locked them", "the dead were promised they would be fetched", "it stopped for one spring, and that was the cruellest part"],
+  "known": ["for its bread", "for its liars", "for bells you can hear two days away", "for horses nobody else can ride", "for never having paid a tax", "for blue glass", "for its funerals", "for songs with no last verse", "for its bridges", "for a saint who may have been a thief", "for cheese and feuds",
+    "for the best knives and the worst roads", "for tall doors", "for winter fairs on the ice", "for letters that always arrive", "for sending its second sons away", "for red dye", "for midwives", "for keeping its word, slowly", "for a battle both sides forgot", "for its lamps", "for honey that makes you dream", "for never locking a door", "for wrestlers", "for weather nobody believes"],
   "home": {
     "Rising Tide": ["In {world} you could tell somebody's age by how many houses up the hill they had lived in.", "They learned to swim in the street they were born in. It had been a street when they were born."],
     "Long Night": ["In {world} the cockerels went on crowing for a year, at nothing, and then one by one they did not.", "Candles were money in {world}. Somebody once paid them with a short one, still warm."],

@@ -47,13 +47,14 @@ static func generate(root: int) -> Dictionary:
 	var towns: Array[DimensionData] = []
 	var kinds: Array = rng.shuffled(t["lands"]).slice(0, rng.range_i(LANDS_MIN, LANDS_MAX))
 	var many: int = rng.range_i(TOWNS_MIN, TOWNS_MAX)
+	var known: Array = rng.shuffled(t["known"])
 	for i: int in kinds.size():
 		var row: Dictionary = kinds[i]
 		var speech: Dictionary = _speech(tongue, rng)
 		speech["skins"] = [middle, clampi(middle + rng.range_i(-1, 1), 0, 5), clampi(middle + rng.range_i(-1, 1), 0, 5)]
 		speech["hairs"] = [rng.pick(hairs), rng.pick(hairs), hairs[0]]
 		speech["cloths"] = rng.shuffled(cloths).slice(0, 3)
-		var land: Dictionary = {"name": "%s %s" % [_fresh(tongue, rng, used, 1), row["kind"]], "word": row["word"], "towns": []}
+		var land: Dictionary = {"name": "%s %s" % [_fresh(tongue, rng, used, 1), row["kind"]], "word": "%s, known %s" % [row["word"], known[i]], "towns": []}
 		lands.append(land)
 		# Each land has its stretch of days, so the end walks across the map
 		var from: float = lerpf(FIRST_DAY, LAST_DAY, float(i) / kinds.size())
@@ -73,6 +74,8 @@ static func generate(root: int) -> Dictionary:
 	w["lands"] = lands
 	w["towns"] = towns
 	w["end_text"] = str(t["ends"][w["end"]]).format({"capital": w["capital"], "years": rng.pick(t["years"]), "land": lands[0]["name"]})
+	var then: String = str(rng.pick(t["then"])).format({"capital": w["capital"], "land": lands[0]["name"], "world": w["name"]})
+	w["then"] = then.left(1).to_upper() + then.substr(1) + "."
 	for d: DimensionData in towns:
 		_belong(d, w, rng)
 	return w

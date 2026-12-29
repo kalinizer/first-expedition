@@ -223,6 +223,8 @@ func _haul() -> VBoxContainer:
 	var c: VBoxContainer = UiKit.col([UiKit.section("Brought back", "%d%% pay" % int(report["pay"]) if int(report.get("pay", 100)) < 100 else "")], 5)
 	if report.has("mission_line"):
 		c.add_child(UiKit.para(report["mission_line"], 15, UiKit.TEXT if report["held"] else UiKit.RED))
+		if report.has("freed"):
+			c.add_child(UiKit.para(report["freed"], 15, UiKit.GOLD))
 	# what belonged to somebody comes before what was paid
 	for w: Dictionary in report["relics"]:
 		c.add_child(UiKit.para("%s's %s" % [str(w["owner"]).get_slice(" ", 0), w["name"]], 15, UiKit.GOLD))

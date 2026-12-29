@@ -80,6 +80,7 @@ var bound: float = 0.0         # seconds spent binding their own wound, once in 
 var bleed: float = 0.0         # health still to be lost to open cuts and burns
 var bleed_by: int = -1
 var band: int = -1             # the wave a monster came with, see WarBand
+var watch: Dictionary = {}     # what a guard is doing and how sure he is, or how somebody creeps past him, see NightWatch
 
 const FIELDS: Array[String] = [
 	"uid", "team", "kind", "label", "boss", "leader", "pos", "last_pos", "facing", "radius", "hp", "max_hp", "power",
@@ -87,7 +88,7 @@ const FIELDS: Array[String] = [
 	"windup", "target", "stagger", "flare", "panic", "flees", "fear", "deaths_seen", "order_pos", "order_left",
 	"order_was_scary", "tag", "tag_left", "state", "state_time", "dead", "gone", "lowest", "awaken_rolled", "enraged",
 	"special_cd", "dodge_plan", "dodge_left", "damage_dealt", "helped", "slot", "slot_left", "scavenged", "hidden", "ambush",
-	"scavenged_hits", "path_i", "waited", "block_id", "lurker", "cornered", "sway", "saved_by", "saw", "worst_by", "worst_name", "beside", "wind", "winded", "band", "elite", "bound", "bleed", "bleed_by",
+	"scavenged_hits", "path_i", "waited", "block_id", "lurker", "cornered", "sway", "saved_by", "saw", "worst_by", "worst_name", "beside", "wind", "winded", "band", "elite", "bound", "bleed", "bleed_by", "watch",
 ]
 
 

@@ -20,7 +20,7 @@ Each pass takes the first round that is not ticked. A round too large for one pa
 - [x] 6. Items 26 and 28: more skills and weapons, two roads for each weapon
 - [x] 7. Item 29: support as a road from day one
 - [x] 8. Items 3 and 2: survival floors; goals that tell why a world fell
-- [ ] 9. Item 4: infiltration, from branch `s-sight`
+- [x] 9. Item 4: infiltration, from branch `s-sight`
 - [ ] 10. Item 5: weekday dungeons
 - [x] 11. Items 17 and 18: master and pupil, from branch `s-life`; what is passed on
 - [ ] 12. Items 30 and 31: events in chains, people who talk to each other
@@ -184,7 +184,7 @@ Measured with `tests/Climb.gd`: whole accounts from Floor 1, played by a bot tha
 - 48 cases, 2,415 passed, 0 failed.
 
 ### Before round 9, 29 December 2026: one seed is one world (asked for by the owner)
-- Everybody an account summons comes from the seed's own world. `OneWorld` builds it: a language of its own that every name is made from, 4 to 6 lands, 34 to 60 towns, 14 ways of ending, magic, customs,
+- Everybody an account summons comes from the seed's own world. `OneWorld` builds it: a language of its own that every name is made from, 4 to 6 lands, 34 to 60 towns, 14 kinds of ending, magic, customs,
   two sides of its last quarrel. Three habits, two weapons and the trades of each land are commoner there, so accounts feel different. The light over the settlement is turned a little by the seed as well.
 - **The end walks across the map:** towns fall one by one, land by land, from day 20 to day 400. When a land's last town goes everybody hears it. The Archive's World page shows what stands and who is from where.
   After an expedition with a death the custom of their world for the dead is kept, once.
@@ -192,6 +192,18 @@ Measured with `tests/Climb.gd`: whole accounts from Floor 1, played by a bot tha
 - **Fixed on the way:** a four-star as fifth arrival could leave the first squad without anybody who looks after the others.
 - 49 cases, 2,447 passed, 0 failed.
 - **Changed tests:** the notice of closure comes when a whole land is lost, so `x_craft` loses one; a sleeper from the crypt is now from the world's first city, not from a place called like the settlement (`s1_systems`).
-- **Measured:** 12 whole Standard accounts, 7.6 buried in 19 days, all at the top (7.8 before, 9 accounts). 600 seeds: no two worlds alike, 15 names or fewer shared. A world takes about 2 ms to build.
+- **Measured:** 12 whole Standard accounts, 7.6 buried in 19 days, all at the top (7.8 before, 9 accounts). 600 seeds: no two worlds alike. 20,000 seeds in a row: 20,000 worlds. There is no list of worlds and there are 2^64 seeds; what can come back is a theme (14 kinds of ending with 20 ways it went on, 18 kinds of land with 25 things they are known for). A world takes about 2 ms to build.
 - **Weak:** names come from rules and some are clumsy. The land has no picture of its own: it is words, colouring and light. The tower's floors are the same in every world until rounds 20 and 25.
 - Seen at 1280x720 and 740x360: summon card, dossier, World page, ranking.
+
+### Round 9, 29 December 2026: the cage behind the wall
+- **Infiltration on Floor 2** once it is cleared, beside the patrol and the siege (`core/combat/NightWatch.gd`, `render/arena/NightView.gd`). The same ground at night, four guards on fixed rounds, a cage at the far
+  side. One goes in, whoever loves them follows, the others wait at the wall. Armour, haste and fear are heard. A guard wonders, goes to look, and only then shouts, and he can still be stopped.
+- The light on the ground is exactly what a guard sees: it is drawn from the rule itself. A ring fills as he becomes sure. A thin ring round a loud person is how far they carry.
+- Until the alarm nobody fights. After it the squad holds the gap and whoever has the captive runs. Dawn is an alarm too. Unseen pays more, and renown 45 instead of 20.
+- **Who is in the cage** is a person of this seed's world. The first one freed stays when there is a bed; the later ones go to look for their town.
+- **Measured** without any orders, squads of level 5: 31 of 36 brought the captive out, 16 of them unseen, 0.3 dead a night, 5 alarms in the first 15 seconds (11 before the outer guard was moved).
+- **Changed test setups:** `x_infiltration` gives its guard a post (he walked off before he could see); `x_doors` makes sure that the two who should die do.
+- Seen at 1280x720 and 740x360: the choice, the sneaking, the captive on the way out, the alarm and the fight after it. Not seen: the report with the freed person's line. Never played by hand, so arrows in the
+  dark are only tested by the rules.
+- 50 cases, 2,491 passed, 0 failed.

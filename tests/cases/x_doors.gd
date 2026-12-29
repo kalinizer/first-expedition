@@ -42,6 +42,10 @@ func _report() -> Dictionary:
 		u.max_hp = 1.0e5
 		u.hp = u.max_hp
 	while s.raid.outcome == "":
+		for u: CombatUnit in s.raid.units.slice(0, 2):   # whoever they are, nobody patches these two up
+			if u.active():
+				u.hp = 0.01
+				u.pos = s.raid.living(1)[0].pos if not s.raid.living(1).is_empty() else u.pos
 		s.raid.tick()
 	s.finish_expedition()
 	var g: Node = _game()

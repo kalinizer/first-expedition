@@ -104,8 +104,10 @@ func _about_floor(s: GameSession) -> Control:
 	name_of.add_theme_constant_override("line_spacing", -6)
 	c.add_child(UiKit.col([UiKit.fit(bp.biome_type, 15, UiKit.MARK, "strong"), name_of,
 		UiKit.fit("%s, %s minutes%s" % [bp.mission_mode, str(snappedf(bp.time_limit_sec / 60.0, 0.5)).trim_suffix(".0"), ", level %d" % bp.level if _floor > 3 and _mission == "" else ""], 15, UiKit.SOFT)], -1))
-	if s.mission_open(_floor) != "":
-		c.add_child(_errands(s.mission_open(_floor)))
+	if not s.missions_open(_floor).is_empty():
+		c.add_child(_errands(s.missions_open(_floor)))
+	if not bp.guards.is_empty():
+		c.add_child(_light_feet())
 	if _mission != "" and not bp.ward.is_empty():
 		c.add_child(_who_mends())
 	c.add_child(UiKit.para(bp.intro, 15))
@@ -134,15 +136,25 @@ func _about_floor(s: GameSession) -> Control:
 
 
 ## A cleared floor can be walked again, or gone back to for a reason.
-func _errands(offered: String) -> Control:
+func _errands(offered: Array[String]) -> Control:
 	var row: HBoxContainer = UiKit.row([], 6)
-	for id: String in ["", offered]:
+	for id: String in ([""] as Array[String]) + offered:
 		row.add_child(UiKit.grow(UiKit.button("Patrol" if id == "" else str(TowerGenerator.mission_row(id)["mode"]), "on" if id == _mission else "", func() -> void:
 			if id != _mission:
 				_plan = {}               # the ground is not the same
 			_mission = id
 			_refresh())))
 	return row
+
+
+## Whom the guards will hear, and what an arrow means in the dark.
+func _light_feet() -> Control:
+	var loud: Array[String] = []
+	for id: String in _squad:
+		if NightWatch.armour_noise(_h(id)) > 1.2 or _h(id).has_trait("Reckless") and _h(id).trait_known:
+			loud.append(_h(id).given_name())
+	return UiKit.col([_note("alert", "Loud in the dark: %s." % ", ".join(loud), UiKit.RED) if not loud.is_empty() else _note("person", "Nobody going is loud.", UiKit.SOFT),
+		_note("eye", "The light on the ground is what a guard sees. An arrow that ends at a guard means him, and one to the door sends somebody home.", UiKit.SOFT)], 4)
 
 
 ## Whether anybody going can mend what will be hit.

@@ -236,7 +236,7 @@ func _their_world(who: String) -> String:
 func _one_world(s: GameSession) -> void:
 	var w: Dictionary = s.world
 	_content.add_child(UiKit.label("%s, Dimension #%s" % [w["name"], UiKit.commas(int(w["number"]))], 20, UiKit.TEXT, "title"))
-	_content.add_child(UiKit.para("%s: %s. They blame %s." % [w["end"], w["end_text"], w["blame"]], 15))
+	_content.add_child(UiKit.para("%s: %s. %s They blame %s." % [w["end"], w["end_text"], w["then"], w["blame"]], 15))
 	_content.add_child(UiKit.section("Its lands"))
 	for l: Dictionary in w["lands"]:
 		var towns: Array = l["towns"]

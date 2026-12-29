@@ -1750,7 +1750,7 @@ func start_expedition(floor_num: int, squad: Array[String], leader_id: String, p
 		return no(_plan_problem(plan, squad))
 	if floor_num > highest_open_floor() or floor_num < 1:
 		return no("Clear Floor %d first" % highest_open_floor())
-	if mission != "" and mission_open(floor_num) != mission:
+	if mission != "" and not missions_open(floor_num).has(mission):
 		return no("There is nothing like that on this floor yet")
 	if squad.is_empty() or squad.size() > 5:
 		return no("Choose one to five people")
@@ -1782,7 +1782,16 @@ func start_expedition(floor_num: int, squad: Array[String], leader_id: String, p
 		raid_start[h.hero_id] = {"level": h.level, "stress": h.stress, "kills": h.kills, "bosses": int(h.weapon.get("bosses", 0)), "wounds": h.persistent_injuries.duplicate()}
 	_set_up_raid(floor_num, members, leader_id, "RAID", plan, "", mission)
 	raid.keepers.assign(second)
+	if not raid.night.is_empty():
+		raid.night["who"] = _captive().to_dict()
 	return OK
+
+
+## Who is in the cage this time: somebody of this world who was never summoned. The next one is somebody else.
+func _captive() -> HeroData:
+	var n: int = int(cursors.get("FREED", 0))
+	var rng: DeterministicStream = DeterministicStream.derive(root, "NIGHT", 1000 + n)
+	return MoebiusSummoner.captive(rng, atlas, n, taken_names)
 
 
 func issue_tactical_arrow(from: Vector2, to: Vector2) -> Dictionary:
@@ -1814,6 +1823,10 @@ func patrol_percent() -> int:
 ## What a cleared floor offers besides a plain patrol: a row of "missions", or "".
 func mission_open(floor_num: int) -> String:
 	return TowerGenerator.mission_of(floor_num) if floor_num <= floors_cleared else ""
+
+
+func missions_open(floor_num: int) -> Array[String]:
+	return TowerGenerator.missions_of(floor_num) if floor_num <= floors_cleared else [] as Array[String]
 
 
 ## Who has not reached the portal yet. See CombatSimulator.still_outside().
@@ -1850,7 +1863,7 @@ func finish_expedition() -> Dictionary:
 	var repeat: bool = patrol and _patrols() > 0
 	var mission: Dictionary = TowerGenerator.mission_row(raid.bp.mission)
 	if raid.outcome == "clear":
-		pay *= float(mission.get("pay", 1.0))
+		pay *= float(mission.get("quiet_pay" if NightWatch.quiet(raid) else "pay", 1.0))
 	r["pay"] = roundi(pay * 100.0)
 	if raid.outcome == "clear":
 		r["gains"] = _reward(raid.bp, first_clear, rng, pay)
@@ -1929,13 +1942,46 @@ func _after_the_mission(r: Dictionary, mission: Dictionary) -> void:
 	var held: bool = r["outcome"] == "clear"
 	r["mission"] = raid.bp.mission
 	r["held"] = held
-	r["mission_line"] = mission["done"] if held else mission["lost"] if r["outcome"] == "wipe" or float(raid.ward().get("hp", 1.0)) <= 0.0 else "They left it behind."
+	r["mission_line"] = mission["done"] if held else mission["lost"] if r["outcome"] == "wipe" or not raid.bp.ward.is_empty() and float(raid.ward().get("hp", 1.0)) <= 0.0 else "They left it behind."
 	r["renown"] = int(mission["renown"]) if held else 0
+	if not raid.night.is_empty():
+		_after_the_night(r, mission, held)
 	for id: String in r["survivors"]:
 		if held:
 			hero(id).add_stress(-6.0)
 			hero(id).add_loyalty(1.0)
 	say(r["mission_line"], "good" if held else "bad")
+
+
+## A quiet night is worth more than money. A loud one stays with whoever gave them away, and a cage left shut with everybody.
+func _after_the_night(r: Dictionary, mission: Dictionary, held: bool) -> void:
+	r["unseen"] = held and NightWatch.quiet(raid)
+	if r["unseen"]:
+		r["mission_line"] = mission["quiet"]
+		r["renown"] = int(mission["quiet_renown"])
+	if held and raid.night.has("who"):
+		_freed(r, HeroData.from_dict(raid.night["who"]))
+	for id: String in r["survivors"]:
+		if r["unseen"]:
+			hero(id).add_feat("quiet_nights")
+		if not held:
+			hero(id).add_stress(float(mission["left_stress"]))
+	if (r["survivors"] as Array).has(raid.night["gave"]) and not (r["dead"] as Array).is_empty():
+		hero(raid.night["gave"]).add_stress(10.0)
+		say(str(mission["blame"]).format({"name": hero(raid.night["gave"]).given_name()}), "bad")
+
+
+## The first one brought home stays, when there is a bed. The others have somebody to look for.
+func _freed(r: Dictionary, who: HeroData) -> void:
+	var first: bool = int(cursors.get("FREED", 0)) == 0
+	cursors["FREED"] = int(cursors.get("FREED", 0)) + 1
+	var stays: bool = first and heroes.size() < citadel.housing_cap()
+	var texts: Dictionary = TowerGenerator.mission_row("infiltration")
+	r["freed"] = str(texts["stays" if stays else "leaves"]).format({"name": who.hero_name, "given": who.given_name(), "town": world_of(who).world_name})
+	if stays:
+		taken_names[who.hero_name + "@" + str(who.home_dimension_id)] = true
+		_welcome(who)
+	say(r["freed"], "good")
 
 
 ## Party 2 comes home: a little wiser, tired, and shaken by every face that did not come through.

@@ -155,6 +155,7 @@ var boss_parts: Array[Dictionary] = []   # {id, name, hp, max_hp, broken, effect
 var bought: Array[String] = []           # Combat Shop items already used in this raid
 var mind: Dictionary = {}                # the squad's plan and what its dead have taught it, see SquadMind
 var rush: float = 0.0                    # seconds left of a wedge's first charge
+var night: Dictionary = {}               # an infiltration, see NightWatch. Empty in every other fight
 var _friends: Dictionary = {}            # uid -> the units of whoever they are bonded to; worked out when first needed
 var _warned: Dictionary = {}             # what the fairy has already called out -> when
 var _told: int = 0                       # how many of them the last tick already announced
@@ -192,6 +193,8 @@ func setup(blueprint: FloorBlueprint, squad: Array[HeroData], leader_id: String,
 		_build(bp.ward["kind"], Vector2(float(bp.ward["at"][0]), float(bp.ward["at"][1])), float(bp.ward["hp"]), float(bp.ward["radius"]))
 	for at: Vector2 in bp.barricades:
 		_build("barricade", at, bp.barricade_hp)
+	if not bp.guards.is_empty():
+		NightWatch.begin(self)
 	_spawn_due_waves()
 
 
@@ -423,6 +426,7 @@ func issue_tactical_arrow(from: Vector2, to: Vector2) -> Dictionary:
 			u.target = -1
 			u.windup = -1.0
 			u.dodge_left = 0.0
+			NightWatch.ordered(self, u, goal)
 			out["obeyed"].append(u.uid)
 		else:
 			out["refused"][u.uid] = tag
@@ -488,6 +492,8 @@ func rally_flare(at: Vector2) -> Dictionary:
 			u.winded = u.winded and u.wind < WINDED_UNTIL
 			u.special_cd["act"] = 0.0
 			u.special_cd["urged"] = 3.0  # whatever they were saving, now is the time
+	if not night.is_empty():
+		NightWatch.shine(self, at)
 	events.append({"t": "flare", "at": at})
 	timeline.append({"at": time, "kind": "flare", "freed": freed})
 	return {"ok": true, "reason": "", "freed": freed}
@@ -516,6 +522,8 @@ func _open_portal(mid: Vector2) -> void:
 	ctl.portal = Vector2(maxf(mid.x - 4.5, left_edge), clampf(mid.y, 1.5, bp.size.y - 1.5))
 	ctl.portal_left = InterferenceController.PORTAL_TIME
 	ctl.evac_called = true
+	if not night.is_empty():
+		NightWatch.shine(self, ctl.portal)
 	events.append({"t": "portal", "at": ctl.portal})
 
 
@@ -686,6 +694,8 @@ func tick() -> void:
 	_reinforce(dt)
 	_tick_ward(dt)
 	Trace.tick(self, dt)
+	if not night.is_empty():
+		NightWatch.tick(self, dt)
 	_tick_telegraphs(dt)
 	var calm: float = _leader_calm()
 	SquadMind.think(self)
@@ -713,7 +723,10 @@ func tick() -> void:
 func _spawn_due_waves() -> void:
 	while next_wave < bp.enemy_squad_definitions.size():
 		var w: Dictionary = bp.enemy_squad_definitions[next_wave]
-		if w["after_clear"]:
+		if w.has("after_alarm"):
+			if NightWatch.since(self) < float(w["after_alarm"]):
+				return
+		elif w["after_clear"]:
 			if not living(1).is_empty() or quiet < 1.8:
 				return
 		else:
@@ -884,6 +897,8 @@ func _tick_mind(u: CombatUnit, dt: float, calm: float) -> void:
 	for foe: String in dread:
 		if living(1).any(func(m: CombatUnit) -> bool: return m.kind == foe and (m.boss or m.pos.distance_to(u.pos) < DREAD_REACH)):
 			menace += float(dread[foe])
+	if not night.is_empty():
+		menace += NightWatch.menace(self, u)
 	u.fear = Psyche.fear(h, u.ratio(), u.deaths_seen, menace)
 	if u.panic > 0.0:
 		u.panic = maxf(0.0, u.panic - dt)
@@ -895,9 +910,12 @@ func _tick_mind(u: CombatUnit, dt: float, calm: float) -> void:
 	u.special_cd["nerve"] = 1.0
 	if u.fear > 45.0:
 		_practise(u, "focus", 3)      # holding while afraid is how composure is trained
-	if u.fear > 64.0 and float(u.special_cd.get("steady", 0.0)) <= 0.0 and rng.chance((u.fear - 58.0) / 140.0):
+	var nerve: float = NightWatch.nerve(self)
+	if u.fear > nerve and float(u.special_cd.get("steady", 0.0)) <= 0.0 and rng.chance((u.fear - nerve + 6.0) / 140.0):
 		u.panic = rng.range_f(2.4, 4.2)
 		u.flees = h.has_trait("Timid") or rng.chance(0.4)
+		if NightWatch.quiet(self) and not u.flees:
+			u.panic = NightWatch.ROOTED
 		u.windup = -1.0
 		u.order_left = 0.0
 		_step_out(u)
@@ -1028,6 +1046,8 @@ func _think_hero(u: CombatUnit, dt: float) -> void:
 		var threat: CombatUnit = _nearest(u.pos, living(1))
 		if u.flees and ctl.portal_left > 0.0:
 			_walk(u, ctl.portal, dt, PANIC_PACE)     # even out of their mind they know which way is home
+		elif u.flees and NightWatch.quiet(self):
+			_walk(u, NightWatch.door(bp), dt, PANIC_PACE)
 		elif u.flees and threat != null:
 			_walk(u, u.pos + (u.pos - threat.pos).normalized() * 3.0, dt, PANIC_PACE)
 		else:
@@ -1053,6 +1073,8 @@ func _think_hero(u: CombatUnit, dt: float) -> void:
 		return
 	if float(u.special_cd.get("shielding", 0.0)) > 0.0:
 		u.set_state("block")
+		return
+	if not night.is_empty() and NightWatch.think_hero(self, u, dt):
 		return
 	if u.order_left > 0.0:
 		if u.pos.distance_to(u.order_pos) > 0.7:
@@ -1669,6 +1691,8 @@ func _think_monster(u: CombatUnit, dt: float) -> void:
 	if u.stagger > 0.0:
 		u.set_state("hit")
 		return
+	if NightWatch.think_guard(self, u, dt):
+		return
 	for t: Dictionary in telegraphs:
 		if t["uid"] == u.uid:
 			return                       # committed to the big swing
@@ -1821,6 +1845,8 @@ func _meets(h: CombatUnit, from: CombatUnit) -> bool:
 ## Goblins are brave together. Asked whenever one of them falls: who has nobody left beside them runs, once.
 ## Not while a shaman or their chieftain is watching.
 func _lose_heart(fallen: CombatUnit) -> void:
+	if NightWatch.quiet(self):
+		return                           # the others do not know yet
 	for m: CombatUnit in living(1):
 		if way_of(m) != "pack" or m.special_cd.has("rout") or m.pos.distance_to(fallen.pos) > PACK_REACH:
 			continue
@@ -2751,6 +2777,8 @@ func _tick_portal(dt: float) -> void:
 		for u: CombatUnit in units:
 			if u.gone:
 				outcome = "evacuated"
+		if not night.is_empty():
+			outcome = NightWatch.ending(self)
 
 
 ## The people at the portal lean out for whoever is close enough, the nearest first.
@@ -2777,7 +2805,7 @@ func _check_end(dt: float) -> void:
 	if outcome != "":
 		return
 	if living(0).is_empty():
-		outcome = "wipe"
+		outcome = "wipe" if night.is_empty() else NightWatch.ending(self)
 		return
 	if bp.mission_mode == "Survival":    # won by the clock, whoever is still out there
 		quiet = quiet + dt if living(1).is_empty() else 0.0
@@ -2786,6 +2814,8 @@ func _check_end(dt: float) -> void:
 			for d: Dictionary in drops:
 				d["taken"] = true
 		return
+	if not night.is_empty():
+		return                           # over when nobody is left up here, however quiet it is
 	if living(1).is_empty():
 		quiet += dt
 		if next_wave >= bp.enemy_squad_definitions.size() and (bp.ward.is_empty() or _ward_stands() and ward_home()) and quiet > 1.6 and (quiet > MOURN_WAIT or not _mourning()) and not Trace.waiting(self):
@@ -2808,7 +2838,7 @@ func to_dict() -> Dictionary:
 		"next_wave": next_wave, "quiet": quiet, "reinforce_in": reinforce_in, "rush": rush, "outcome": outcome, "timeline": timeline.duplicate(true),
 		"grief": grief, "patrol": bp.patrol, "mission": bp.mission, "plan": plan.duplicate(true), "mock": mock, "mock_side": mock_side,
 		"structures": structures.duplicate(true), "ground_weapons": ground_weapons.duplicate(true), "boss_parts": boss_parts.duplicate(true),
-		"trace": trace.duplicate(true), "bought": bought.duplicate(), "mind": mind.duplicate(true),
+		"trace": trace.duplicate(true), "bought": bought.duplicate(), "mind": mind.duplicate(true), "night": night.duplicate(true),
 		"mock_heroes": units.filter(func(u: CombatUnit) -> bool: return mock and u.hero != null).map(func(u: CombatUnit) -> Dictionary: return u.hero.to_dict()),
 	}
 
@@ -2836,7 +2866,7 @@ static func from_dict(d: Dictionary, blueprint: FloorBlueprint, heroes: Dictiona
 	for k: String in ["time", "ticks", "next_uid", "next_wave", "quiet", "reinforce_in", "outcome", "grief"]:
 		s.set(k, d[k])
 	# Added after 0.1. An older save simply has none of them.
-	for k: String in ["plan", "mock", "mock_side", "rush", "mind", "trace"]:
+	for k: String in ["plan", "mock", "mock_side", "rush", "mind", "trace", "night"]:
 		s.set(k, d.get(k, s.get(k)))
 	for k: String in ["structures", "ground_weapons", "boss_parts", "bought"]:
 		(s.get(k) as Array).assign((d.get(k, []) as Array).duplicate(true))

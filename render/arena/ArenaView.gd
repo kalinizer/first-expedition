@@ -80,6 +80,7 @@ var _later: Array[Dictionary] = []  # {left, what: Callable}: dust when a body l
 var _plate_at: Dictionary = {}      # uid -> {pick, off}: where the plate went last time, so it does not jump about
 var _bolt_lamp: OmniLight3D
 var _gate_lamp: OmniLight3D
+var _night: NightView                    # only in an infiltration
 var _built: Dictionary = {}         # structure id -> node
 var _falling: Array[Dictionary] = []
 
@@ -116,7 +117,10 @@ func open(simulator: CombatSimulator, cam: MasterCamera, over: TacticalSwipeOver
 	sim = simulator
 	camera = cam
 	overlay = over
-	place = ArenaSet.build(self, sim.bp, float(GameState.session.clock.hour_of_day()) if GameState.session != null else 12.0)
+	place = ArenaSet.build(self, sim.bp, 1.0 if not sim.night.is_empty() else float(GameState.session.clock.hour_of_day()) if GameState.session != null else 12.0)
+	if not sim.night.is_empty():
+		_night = NightView.new(sim)
+		add_child(_night)
 	for crowd: ModularSpriteAssembler in [people, bosses]:
 		_cast_shadows(crowd)
 	camera.min_distance = 13.0
@@ -503,6 +507,9 @@ func _react(e: Dictionary) -> void:
 		"ran":
 			_fade[u.uid] = 0.0
 			_dust(u.pos, 6, 0.9, 0.9)
+		"alarm":
+			overlay.banner({"body": "They found one of their own", "dawn": "Dawn. They are awake"}.get(e["why"], "They know"), "bad")
+			_startle()
 		"overrun":
 			overlay.banner("Reinforcements. Get them out", "bad")
 		"portal":
@@ -889,6 +896,8 @@ func _draw_field(delta: float, pace: float) -> void:
 		_draw_structures()
 	if "trace" in sim:
 		_draw_trace()
+	if _night != null:
+		_night.draw(marks, people, delta)
 	for u: CombatUnit in sim.units:
 		_draw_unit(u, blend, delta)
 	marks.finish()
@@ -974,7 +983,7 @@ func _draw_unit(u: CombatUnit, blend: float, delta: float) -> void:
 	var opts: Dictionary = {}
 	var act: String = u.state
 	var look: Vector2 = u.facing
-	if act == "idle" and u.active() and sim.outcome == "" and not u.boss:
+	if act == "idle" and u.active() and sim.outcome == "" and not u.boss and not NightWatch.quiet(sim):
 		act = "ready"                    # between blows people stay on guard, turned to whoever is closest
 		var foe: CombatUnit = _closest_foe(u)
 		if foe != null:

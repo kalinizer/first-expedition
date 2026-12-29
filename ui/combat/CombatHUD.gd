@@ -343,6 +343,8 @@ static func objective(s: CombatSimulator) -> String:
 	for b: Dictionary in s.structures:
 		if b["kind"] in ["gate", "crystal", "wagon"]:
 			return "%s, %s %d%%" % [where, s.bp.ward.get("name", b["kind"]), ceili(100.0 * float(b["hp"]) / float(b["max_hp"]))]
+	if not s.night.is_empty():
+		return "%s, %s" % [where, NightWatch.aim(s)]
 	if Trace.waiting(s):
 		return "%s, quiet now" % where
 	if s.bp.mission_mode == "Boss":

@@ -18,7 +18,8 @@ static func blueprint(root: int, floor_num: int, difficulty: String, patrol: boo
 	var rng: DeterministicStream = DeterministicStream.derive(root, "TOWER", floor_num)
 	if mission != "":
 		f = f.merged(t["missions"][mission], true)
-		rng = DeterministicStream.derive(root, "MISSION", floor_num)
+		if not f.has("guards"):          # a night visit finds the very ground it knows from the day
+			rng = DeterministicStream.derive(root, "MISSION", floor_num)
 	var b: FloorBlueprint = FloorBlueprint.new()
 	b.floor_number = floor_num
 	b.mission = mission
@@ -42,6 +43,8 @@ static func blueprint(root: int, floor_num: int, difficulty: String, patrol: boo
 		var door: Vector2 = Vector2(w["x"], (float(w["gap_from"]) + float(w["gap_to"])) / 2.0)
 		(b.room_nav_graph.get_or_add(i, []) as Array).append({"to": i + 1, "at": door})
 		(b.room_nav_graph.get_or_add(i + 1, []) as Array).append({"to": i, "at": door})
+	if f.has("guards"):
+		_night(b, f, DeterministicStream.derive(root, "NIGHT", floor_num))
 	for w: Dictionary in f["waves"]:
 		var wave: Dictionary = {"at_x": float(w["at_x"]), "after_clear": bool(w.get("after_clear", false)), "side": str(w["side"]),
 			"ambush": bool(w.get("ambush", false)), "at_t": float(w.get("at_t", 0.0)), "units": []}
@@ -54,6 +57,8 @@ static func blueprint(root: int, floor_num: int, difficulty: String, patrol: boo
 				if n == 0 and pair.size() > 2:
 					one["elite"] = rng.pick((t["elites"] as Dictionary).keys())
 				wave["units"].append(one)
+		if w.has("after_alarm"):
+			wave["after_alarm"] = float(w["after_alarm"])
 		b.enemy_squad_definitions.append(wave)
 	b.ward = f.get("ward", {})
 	if f.has("barricades"):
@@ -78,6 +83,24 @@ static func blueprint(root: int, floor_num: int, difficulty: String, patrol: boo
 	return b
 
 
+## Who watches where, the fires they watch by, and the cage. Places are measured from the wall or the far edge.
+static func _night(b: FloorBlueprint, f: Dictionary, rng: DeterministicStream) -> void:
+	var gate: Vector2 = Vector2(b.walls[0]["x"], (float(b.walls[0]["gap_from"]) + float(b.walls[0]["gap_to"])) / 2.0)
+	for row: Array in f["fires"]:
+		b.fires.append(Vector3((gate.x if row[0] == "wall" else b.size.x) + float(row[1]), float(row[2]), float(row[3])))
+	b.cage_at = Vector2(gate.x + float(f["cage"]["hangs"][0]), float(f["cage"]["hangs"][1]))
+	b.cage = Vector2(b.cage_at.x, float(f["cage"]["reach_from"]))
+	b.cage_time = float(f["cage"]["time"])
+	for row: Dictionary in f["guards"]:
+		var stops: Array[Dictionary] = []
+		for s: Dictionary in row["stops"]:
+			var at: Vector2 = Vector2(gate.x + float(s["at"][0]) + rng.range_f(-0.6, 0.6), float(s["at"][1]) + rng.range_f(-0.5, 0.5) + (gate.y if bool(row.get("by_gap", false)) else 0.0))
+			stops.append({"at": at.clamp(Vector2(1, 1), b.size - Vector2(1, 1)), "looks": s["looks"]})
+		b.guards.append({"kind": row["kind"], "stops": stops, "from": rng.range_i(0, stops.size() - 1), "left": rng.range_f(0.5, 4.0)})
+		if row.has("starts"):            # the one nearest the door begins at his first stop, looking away, so that nobody is caught arriving
+			b.guards[-1].merge({"from": 0, "left": float(row["starts"])}, true)
+
+
 static func _place(b: FloorBlueprint, side: String, kind: String, rng: DeterministicStream, from_x: float = 0.0) -> Vector2:
 	var row: Dictionary = MonsterFactory.row(kind)
 	if bool(row.get("boss", false)):
@@ -100,11 +123,17 @@ static func _place(b: FloorBlueprint, side: String, kind: String, rng: Determini
 
 ## The mission a cleared floor offers besides a plain patrol, or "".
 static func mission_of(floor_num: int) -> String:
+	var all: Array[String] = missions_of(floor_num)
+	return all[0] if not all.is_empty() else ""
+
+
+static func missions_of(floor_num: int) -> Array[String]:
 	var all: Dictionary = Tables.table("floors_1_20")["missions"]
+	var out: Array[String] = []
 	for id: String in all:
 		if not id.begins_with("_") and int(all[id]["floor"]) == floor_num:
-			return id
-	return ""
+			out.append(id)
+	return out
 
 
 static func mission_row(id: String) -> Dictionary:

@@ -69,3 +69,4 @@
   habits, customs, sides, what is ending it, and the light over the settlement. What the document says about a world of origin is now true of a town: compatriots, old enemies, harmonised synthesis,
   the clock that runs out. The numbers are the same as before because there are as many towns as there were worlds. Other Masters have worlds of their own, made the same way.
   Accounts from before keep their many worlds, also for whoever they summon next.
+- **Infiltration is a mission of its own on Floor 2** and not a floor of the climb, because losing it should cost a night and not the way up. The captive is ours: a person from the seed's world, never summoned.

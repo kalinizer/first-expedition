@@ -75,6 +75,14 @@ func _variety() -> void:
 	check(names.size() >= 585, "600 seeds, hardly a world's name twice", str(names.size()))
 	same(whole.size(), 600, "and no two worlds alike")
 	same(ends.size(), (Tables.table("one_world")["ends"] as Dictionary).size(), "every way to end turns up")
+	var fast: Dictionary = {}
+	var numbered: Dictionary = {}
+	for i: int in 20000:                 # seeds side by side, which is where a weak generator repeats itself
+		var g: Dictionary = OneWorld.glimpse(i)
+		fast[g["name"]] = true
+		numbered["%s %d" % [g["name"], g["number"]]] = true
+	same(numbered.size(), 20000, "20,000 seeds in a row, 20,000 worlds")
+	check(fast.size() > 19000, "and few of them even share a name", str(fast.size()))
 	check(shape, "each has 34 to 60 towns with names of their own, a day each, and nothing left unfilled")
 	check(again, "the same seed gives the same world again")
 	same(OneWorld.glimpse(99)["name"], OneWorld.generate(99)["name"], "another Master's world is a whole one, only not looked at")

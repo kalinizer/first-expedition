@@ -2,6 +2,7 @@ class_name MoebiusSummoner extends RefCounted
 ## Turns (seed, banner, summon number) into one person. Nothing else is read, so the hundredth pull is
 ## the same whether or not the player has been up the Tower in between.
 
+const CAPTIVES: int = 90000              # their numbers never meet those of a summons
 const SUPPORT: Array[String] = ["satchel", "bulwark", "banner"]      # what people carry who fight for the others
 const BANNERS: Array[String] = ["normal", "advanced"]
 const DIFFICULTIES: Array[String] = ["Standard", "Hardcore", "Unmeasurable"]
@@ -57,6 +58,15 @@ static func sleeper(root: int, pod: int, index: int, home: DimensionData, taken_
 	h.origin_memory = 1.0
 	h.loyalty = minf(100.0, h.loyalty + 12.0)       # you opened the door
 	h.stress = 45.0
+	return h
+
+
+## Somebody of this world who is in a cage and not in the client's list. Their name is not taken until they stay.
+static func captive(rng: DeterministicStream, atlas: Array[DimensionData], nth: int, taken_names: Dictionary) -> HeroData:
+	var h: HeroData = build(rng, 1, rng.pick(atlas), CAPTIVES + nth, false, {}, taken_names.duplicate())
+	h.add_feat("freed")
+	h.loyalty = 78.0                               # you came for them
+	h.stress = 55.0
 	return h
 
 
