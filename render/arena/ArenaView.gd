@@ -457,6 +457,9 @@ func _react(e: Dictionary) -> void:
 		"rout":
 			_dust(u.pos, 6, 0.9, 0.9)
 			sparks.burst(at + Vector3(0, 0.8, 0), Color("a78bfa"), 5, 2.0, 0.5, 2.0)
+		"ran":
+			_fade[u.uid] = 0.0
+			_dust(u.pos, 6, 0.9, 0.9)
 		"overrun":
 			overlay.banner("Reinforcements. Get them out", "bad")
 		"portal":

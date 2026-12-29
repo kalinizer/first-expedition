@@ -108,6 +108,7 @@ const EDGE_WALKING: float = 1.7          # more while walking, so that nobody ma
 var bp: FloorBlueprint
 var difficulty: String = "Standard"
 var rng: DeterministicStream
+var minds: DeterministicStream = DeterministicStream.new()   # who loses heart, apart from the blows
 var ctl: InterferenceController = InterferenceController.new()
 var bonds: SocialBondManager
 var grief: float = 1.0
@@ -694,7 +695,9 @@ func _spawn_due_waves() -> void:
 			if lead < float(w["at_x"]):
 				return
 		for s: Dictionary in w["units"]:
-			_spawn(s["kind"], s["at"]).lurker = w["ambush"]
+			var m: CombatUnit = _spawn(s["kind"], s["at"])
+			m.lurker = w["ambush"]
+			m.band = next_wave
 		if w["ambush"]:
 			# Whoever has died in this place before knows where they come from
 			var foreseen: bool = anomaly_leads()
@@ -1437,6 +1440,8 @@ func _choose_for_hero(u: CombatUnit, foes: Array[CombatUnit]) -> CombatUnit:
 			s += 5.0
 		if m.uid == u.target:
 			s -= 1.6
+		if m.special_cd.has("leaving"):
+			s += 4.0                     # whoever still stands comes first
 		if u.style != "melee" and m.style != "melee":
 			s -= 2.5
 		if _ward_stands():
@@ -1507,6 +1512,8 @@ func _think_monster(u: CombatUnit, dt: float) -> void:
 		if u.windup < 0.0:
 			_land(u)
 		return
+	if WarBand.leaves(self, u, dt):
+		return
 	var foes: Array[CombatUnit] = living(0).filter(func(h: CombatUnit) -> bool: return not h.hidden)
 	if u.order_left > 0.0 and u.pos.distance_to(u.order_pos) > 0.7:
 		_walk(u, u.order_pos, dt, 1.15)  # the Master is playing their side of the table
@@ -1544,6 +1551,7 @@ func _think_monster(u: CombatUnit, dt: float) -> void:
 			s += h.armor * 0.5
 		if way == "cull":
 			s -= (1.0 - h.ratio()) * CULL_PULL
+		s -= WarBand.pull(self, u, h, way)
 		if s < top:
 			top = s
 			best = h
@@ -1552,7 +1560,10 @@ func _think_monster(u: CombatUnit, dt: float) -> void:
 	if way == "cull" and best.ratio() < 0.5:
 		u.tag = HUNTS
 		u.tag_left = 0.3
+	WarBand.mark(self, u, best, way)
 	if _go_for_ward(u, best, dt):
+		return
+	if way == "hide" and WarBand.shelter(self, u, foes, dt) or way == "skirmish" and WarBand.find_shot(self, u, best, dt):
 		return
 	if (way == "skirmish" or way == "hide") and u.cooldown > u.interval * 0.3 and _keep_away(u, foes, way, dt):
 		return
@@ -2105,6 +2116,7 @@ func _kill_monster(t: CombatUnit, by: CombatUnit) -> void:
 	by.hero.add_stress(-1.5)
 	events.append({"t": "die", "uid": t.uid})
 	_lose_heart(t)
+	WarBand.thinned(self, t)
 	var prey: CombatUnit = unit(t.target)
 	if prey != null and prey.team == 0 and prey != by and prey.active() and prey.saved_by == "" and prey.ratio() < PERIL \
 			and t.pos.distance_to(prey.pos) - prey.radius <= t.reach + 0.7:
@@ -2134,11 +2146,7 @@ func _kill_monster(t: CombatUnit, by: CombatUnit) -> void:
 		if int(by.hero.weapon["bosses"]) <= ForgeEngine.RESONANCE:
 			by.hero.weapon["quality"] = float(by.hero.weapon["quality"]) + 0.05
 		timeline.append({"at": time, "kind": "boss_kill", "hero": by.hero.hero_id, "name": by.label, "target": t.label})
-		# The rest have seen enough
-		for m: CombatUnit in living(1):
-			m.dead = true
-			m.set_state("death", true)
-			events.append({"t": "die", "uid": m.uid})
+		WarBand.leaderless(self)         # the rest have seen enough
 	elif living(1).is_empty() and next_wave >= bp.enemy_squad_definitions.size():
 		timeline.append({"at": time, "kind": "last_kill", "hero": by.hero.hero_id, "name": by.label, "target": t.label})
 
@@ -2432,7 +2440,7 @@ func to_dict() -> Dictionary:
 	for u: CombatUnit in units:
 		list.append(u.to_dict())
 	return {
-		"floor": bp.floor_number, "keepers": keepers.duplicate(), "rng": rng.state, "ctl": ctl.to_dict(), "units": list, "shots": shots.duplicate(true),
+		"floor": bp.floor_number, "keepers": keepers.duplicate(), "rng": rng.state, "minds": minds.state, "ctl": ctl.to_dict(), "units": list, "shots": shots.duplicate(true),
 		"telegraphs": telegraphs.duplicate(true), "drops": drops.duplicate(true), "time": time, "ticks": ticks, "next_uid": next_uid,
 		"next_wave": next_wave, "quiet": quiet, "reinforce_in": reinforce_in, "rush": rush, "outcome": outcome, "timeline": timeline.duplicate(true),
 		"grief": grief, "patrol": bp.patrol, "mission": bp.mission, "plan": plan.duplicate(true), "mock": mock, "mock_side": mock_side,
@@ -2448,6 +2456,7 @@ static func from_dict(d: Dictionary, blueprint: FloorBlueprint, heroes: Dictiona
 	s.difficulty = diff
 	s.bonds = bond_manager
 	s.rng = DeterministicStream.new(d["rng"])
+	s.minds = DeterministicStream.new(d.get("minds", 0))
 	s.ctl.from_dict(d["ctl"])
 	s.keepers.assign(d.get("keepers", []))
 	var cast: Dictionary = heroes

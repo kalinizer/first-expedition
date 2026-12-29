@@ -1415,6 +1415,7 @@ func reasons(hero_id: String, squad: Array[String] = [], floor_num: int = 0, lea
 
 func _set_up_raid(floor_num: int, people: Array[HeroData], leader_id: String, stream: String, plan: Dictionary, side: String, mission: String = "") -> void:
 	raid = CombatSimulator.new()
+	raid.minds = _next_stream("MINDS")
 	raid.ctl.tactics_level = citadel.level("tactics")
 	raid.setup(TowerGenerator.blueprint(root, floor_num, difficulty, floor_num <= floors_cleared, mission), people, leader_id, bonds,
 		difficulty, _next_stream(stream), memorial.grief_factor(), plan, side, _sways(floor_num, people, leader_id))
@@ -1840,7 +1841,7 @@ func _share_slain() -> float:
 	var slain: int = 0
 	for u: CombatUnit in raid.units:
 		met += u.team
-		slain += int(u.team == 1 and u.dead)
+		slain += int(u.team == 1 and (u.dead or u.gone))
 	return float(slain) / maxi(1, met)
 
 
