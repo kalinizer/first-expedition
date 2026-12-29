@@ -386,9 +386,15 @@ func recovery_hours(h: HeroData, station: String = "") -> float:
 	return most / healing_rate(h, station)
 
 
-## "Back on their feet in 2 days", or "" for someone who is well. Every list that names a person can show it.
+## "2 days" or "9 hours", or "" for someone who is well. Short enough for a tag on a card, so every list
+## that names a person can show it.
 func recovery_text(h: HeroData) -> String:
-	return "Back on their feet in %s" % WoundRules.span(recovery_hours(h)) if not h.persistent_injuries.is_empty() else ""
+	return WoundRules.span(recovery_hours(h)) if not h.persistent_injuries.is_empty() else ""
+
+
+## The same as a sentence: "Back on their feet in 2 days".
+func recovery_line(h: HeroData) -> String:
+	return "Back on their feet in %s" % recovery_text(h) if not h.persistent_injuries.is_empty() else ""
 
 
 ## Everything wrong with someone, worst first: {id, name, kind, severity, grade, hours_left, days_left, effect, treated, braced, from, stops}.

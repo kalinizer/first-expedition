@@ -8,6 +8,7 @@ var _squad: Array[String] = []
 var _leader: String = ""
 var _cols: HBoxContainer
 var _tabs: Control
+var _cots_button: Button
 var _plan: Dictionary = {}
 ## Kept while the client runs, so a second look at the same floor starts where the last one ended.
 static var _last: Dictionary = {}     # {root, floor, squad, leader, plan}
@@ -82,6 +83,18 @@ func _refresh() -> void:
 	if _tabs != null:
 		_tabs.queue_free()
 	_tabs = _floor_picker()
+	var hurt: int = InfirmaryOverlay.hurt().size()
+	if _cots_button != null:
+		_cots_button.queue_free()
+		_cots_button = null
+	if hurt > 0:
+		var cots: Button = UiKit.button("%d hurt" % hurt, "", func() -> void:
+			var room: InfirmaryOverlay = InfirmaryOverlay.new()
+			add_child(room)
+			room.closed.connect(_refresh), "cross")
+		cots.add_theme_color_override("icon_normal_color", UiKit.RED)
+		_cots_button = cots
+		head(cots, true)
 	head(_tabs)
 	UiKit.clear(_cols)
 	var s: GameSession = GameState.session
@@ -153,6 +166,10 @@ func _people(s: GameSession, objections: Dictionary) -> Control:
 	for id: String in objections:
 		words = "%s will not go. %s" % [_h(id).given_name(), objections[id]]
 		tone = UiKit.RED
+	var hurt: Array[HeroData] = _hurt_going()
+	if words == "" and not hurt.is_empty():
+		words = "%s hurt. Going up can tear it open." % ("%s is" % hurt[0].given_name() if hurt.size() == 1 else "%d of them are" % hurt.size())
+		tone = UiKit.RED
 	if words == "" and s.heroes.is_empty():
 		words = "There is nobody to send. Summon someone first."
 	elif words == "" and not _plan.is_empty():
@@ -165,7 +182,7 @@ func _people(s: GameSession, objections: Dictionary) -> Control:
 	said.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	said.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	act.add_child(said)
-	var go: Button = UiKit.button("Open the door", "main", _depart, "door")
+	var go: Button = UiKit.button("Open the door", "main", _depart if hurt.is_empty() else _ask_first, "door")
 	go.custom_minimum_size = Vector2(186, 58)
 	go.add_theme_font_size_override("font_size", 20)
 	go.disabled = _squad.is_empty() or not objections.is_empty()
@@ -178,9 +195,52 @@ func _people(s: GameSession, objections: Dictionary) -> Control:
 	return UiKit.col([places, strip, act], 8)
 
 
+func _hurt_going() -> Array[HeroData]:
+	var out: Array[HeroData] = []
+	for id: String in _squad:
+		if not _h(id).persistent_injuries.is_empty():
+			out.append(_h(id))
+	return out
+
+
+## Says exactly what it means to send someone who is hurt, before the door opens.
+func _ask_first() -> void:
+	var s: GameSession = GameState.session
+	var ask: Sheet = Sheet.new()
+	add_child(ask)
+	var hurt: Array[HeroData] = _hurt_going()
+	ask.setup("Send %s up hurt?" % ("them" if hurt.size() > 1 else hurt[0].given_name()), 0.66, 0.78 if hurt.size() > 1 else 0.66, false, "cross")
+	var list: VBoxContainer = UiKit.col([], 9)
+	for h: HeroData in hurt:
+		var w: Dictionary = s.wounds_of(h)[0]
+		var all: Array[String] = []
+		for each: Dictionary in s.wounds_of(h):
+			all.append(each["effect"])
+		var cost: String = ", ".join(PackedStringArray(all))
+		var risk: String = "%d in 100 that it tears open%s" % [roundi(WoundRules.risk(h) * 100.0), " and never heals straight" if int(w["grade"]) == WoundRules.GRAVE else ""]
+		var face: HeroPlate = HeroPlate.face(h, Vector2(78, 82))
+		list.add_child(UiKit.row([face, UiKit.grow(UiKit.col([
+			UiKit.row([UiKit.label(h.given_name(), 20, UiKit.TEXT, "title"), UiKit.fit("%s %s" % [w["severity"], str(w["name"]).to_lower()], 16, InfirmaryOverlay.tint(int(w["grade"])), "strong")], 9),
+			UiKit.fit(cost.left(1).to_upper() + cost.substr(1), 15, UiKit.TEXT),
+			UiKit.fit(risk, 15, UiKit.RED),
+			UiKit.fit("%s if they stay" % s.recovery_line(h), 15, UiKit.SOFT)], -1))], 12))
+	ask.body.add_child(UiKit.scroll(list))
+	var stay: Button = UiKit.button("Leave them home" if hurt.size() > 1 else "Leave %s home" % hurt[0].given_name(), "main", func() -> void:
+		for h: HeroData in hurt:
+			_squad.erase(h.hero_id)
+		_pick_leader()
+		ask.close()
+		_refresh(), "bed")
+	var send: Button = UiKit.button("Send them anyway", "danger", func() -> void:
+		ask.close()
+		_depart(), "door")
+	ask.body.add_child(UiKit.row([UiKit.grow(stay), UiKit.grow(send)], 8))
+
+
 func _warning(h: HeroData) -> String:
 	if not h.persistent_injuries.is_empty():
-		return str(Tables.table("injuries")[h.persistent_injuries[0]]["name"])
+		var w: Dictionary = GameState.session.wounds_of(h)[0]
+		return "%s wound, %s" % [w["severity"], GameState.session.recovery_text(h)]
 	if h.equipped_weapon_durability < 25.0:
 		return "Weapon nearly broken"
 	return Psyche.mood(h) if h.stress > 65.0 else ""

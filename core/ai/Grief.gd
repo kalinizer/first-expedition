@@ -75,7 +75,7 @@ static func how(h: HeroData, killer: String, sim: CombatSimulator) -> String:
 	elif extra == "" and fell_before == 0 and sim.outcome == "clear":
 		extra = t["first"]
 	var minutes: int = int(at / 60.0)
-	var when: String = "%d seconds in" % maxi(1, roundi(at)) if minutes == 0 else "one minute in" if minutes == 1 else "%d minutes in" % minutes
+	var when: String = "a few seconds in" if at < 12.0 else "%d seconds in" % (roundi(at / 10.0) * 10) if minutes == 0 else "one minute in" if minutes == 1 else "%d minutes in" % minutes
 	var by: String = killer
 	var form: String = "plain"
 	if killer.begins_with("the "):

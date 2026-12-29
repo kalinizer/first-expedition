@@ -73,7 +73,7 @@ func _healing() -> void:
 	s.assign_hero_to_station(a.hero_id, "infirmary")
 	var cot: float = s.recovery_hours(a)
 	check(cot < rest and rest < work, "a cot is faster than a bed, and a bed is faster than work", "%s %s %s" % [cot, rest, work])
-	same(s.recovery_text(a), "Back on their feet in 2 days", "and the time left is said in plain words")
+	check(s.recovery_text(a) == "2 days" and s.recovery_line(a) == "Back on their feet in 2 days", "and the time left is said in plain words", s.recovery_line(a))
 	check(s.assign_hero_to_station(s.heroes[1].hero_id, "infirmary")["ok"] and s.healer() == s.heroes[1] and s.recovery_hours(a) < cot, "someone with bandages makes it faster")
 	check(not s.assign_hero_to_station(s.heroes[2].hero_id, "infirmary")["ok"], "one of them is enough")
 	var tended: float = s.recovery_hours(a)
@@ -169,7 +169,7 @@ func _old_saves() -> void:
 		d["heroes"][0]["injury_hours"] = {"fractured_rib": 30.0}
 		var s: GameSession = GameSession.from_dict(d)
 		var w: Array[Dictionary] = s.wounds_of(s.heroes[0])
-		check(w.size() == 1 and w[0]["severity"] == "Serious" and s.recovery_text(s.heroes[0]).begins_with("Back on their feet in"), "a 0.1 %s save with a wound in it opens, and the wound counts as serious" % f)
+		check(w.size() == 1 and w[0]["severity"] == "Serious" and s.recovery_line(s.heroes[0]).begins_with("Back on their feet in"), "a 0.1 %s save with a wound in it opens, and the wound counts as serious" % f)
 		if s.raid != null:
 			while s.raid.outcome == "":
 				s.raid.tick()

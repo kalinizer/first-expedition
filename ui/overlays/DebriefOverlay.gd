@@ -41,6 +41,8 @@ func _ready() -> void:
 	go.add_theme_font_size_override("font_size", 20)
 	cols.add_child(UiKit.grow(UiKit.col([UiKit.scroll(_haul()), go], 8)))
 	body.add_child(cols)
+	if FarewellOverlay.owed(report):
+		add_child(FarewellOverlay.make(report))         # people before numbers
 
 
 static func pick_marks(timeline: Array) -> Array[Dictionary]:
@@ -111,7 +113,11 @@ func _survivor(r: Dictionary) -> Control:
 		learned.append("%s %d" % [name_of, reached[name_of]])
 	var c: VBoxContainer = UiKit.col([], -2)
 	if r["injury"] != "":
-		c.add_child(_line("cross", str(Tables.table("injuries")[r["injury"]]["name"]), UiKit.RED))
+		c.add_child(_line("cross", WoundRules.row(r["injury"])["name"], InfirmaryOverlay.tint(int(r.get("grade", 2)))))
+	if str(r.get("mark", "")) != "":
+		c.add_child(_line("cross", "%s, for good" % WoundRules.mark_row(r["mark"])["name"], UiKit.RED))
+	elif str(r.get("worse", "")) != "":
+		c.add_child(_line("cross", "%s tore open" % WoundRules.row(r["worse"])["name"], UiKit.RED))
 	if int(r["levels"]) > 0:
 		c.add_child(_line("up", "Level %d" % h.level if h != null else "Level up", UiKit.GREEN))
 	for l: String in learned.slice(-1):
@@ -132,7 +138,7 @@ static func tally(h: HeroData, r: Dictionary, below: Control, dark: bool = false
 
 
 func _lost(d: Dictionary) -> Control:
-	var words: VBoxContainer = UiKit.col([UiKit.fit(d["name"], 18, UiKit.FAINT, "title"), UiKit.fit("Dead", 24, UiKit.RED, "title")], -5)
+	var words: VBoxContainer = UiKit.col([UiKit.fit(str(d["name"]).get_slice(" ", 0), 18, UiKit.FAINT, "title"), UiKit.fit("Dead", 24, UiKit.RED, "title")], -5)
 	var plate: HeroPlate = HeroPlate.of(d["visual"], int(d.get("star", 1)), null, Vector2(64, 96), words, true)
 	plate.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	return UiKit.col([plate, _line("skull", str(d["killer"]), UiKit.RED)], 5)
@@ -156,7 +162,7 @@ func _haul() -> Control:
 			if r["you"]:
 				c.add_child(UiKit.label("Rank %d of all Masters" % int(r["rank"]), 14, UiKit.FAINT))
 	if g.is_empty() and report["relics"].is_empty():
-		c.add_child(UiKit.para("Nothing.", 15, UiKit.FAINT))
+		c.add_child(UiKit.para("Nothing was carried home.", 15, UiKit.FAINT))
 	return c
 
 
