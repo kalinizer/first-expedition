@@ -2,6 +2,11 @@
 
 Working notes, so that the work can go on in a new sitting. Local commits only. Nothing is pushed or published without a yes.
 
+## FIRST: the trailer (owner, 30 December 2026: "make the trailer now", in Godot or Blender, sounds made new or good free ones, everything approved)
+- Script: `docs/trailer/TEASER.md` (22 shots, 60 s). Build it as a finished-looking animatic in Blender 5.3 (`blender`, EEVEE, two-tone shading, ink outline), people from the CC0 body toolkit (`BLENDER_USER_RESOURCES=../devtools/mpfb/user`), 1280x536 inside 1280x720, 24 fps, cut with ffmpeg. No AI pictures, voice or music. Only 6 GB of disk is free.
+- Code goes to `../runs/film/`, frames to `../runs/film/out/`. The finished film goes to the owner with SendUserFile. Never commit the frames or the film (public repo) without asking.
+- The base work below continues after it.
+
 ## Done
 - **Tower follows the world**: `core/tower/TowerWorld.gd`, `data/tower_worlds.json`, test `x_tower_world`. Whole suite passed with it.
 
