@@ -1,0 +1,72 @@
+# The loop: what it works on, and when a round is done
+
+The owner's words, 29 December 2026: "do a loop for now add more depth etc mechanics and all the sprites etc also add more handsome and
+pretty faces presets etc so not everyones ugly etc and overhaul some of them menus and combats etc the ai etc mechanics expand this prompt
+comprehensively and loop etc".
+
+Each pass takes the first round below that is not marked done, finishes it, logs it, and stops there.
+
+## What holds in every round
+- Floors 1 to 3 only. More to do on them, never a fourth.
+- Attachment and loss come first. A mechanic that does not make somebody matter more, or their death cost more, needs a good reason.
+- Original work only. Nothing traced or copied from a game, comic or picture. No AI images. No sexual content.
+- The face tool is for us. Players never reach it.
+- Women's jaws stay soft and tapered. The dead stay pencil on paper. The interface stays black ink, bone and one red.
+- Chance goes through `DeterministicStream`. Saves from 0.1 load. A fight continues from a save to the same last number.
+- Rules live in `core/`, numbers and words in `data/`. No new dependency.
+- Never change a test only to make it pass. A test that was itself wrong is said out loud in the log.
+- Local commits on `lobby-rings`. Nothing is pushed, published or sent anywhere. No agents.
+- Where this departs from the design document, say so in `docs/DEPARTURES.md`.
+
+## A round is done when
+1. It is measured or seen before the change, so there is something to compare with.
+2. It is built, with a check in `tests/cases` for every new rule.
+3. It has been looked at in the real client, not only in a sheet.
+4. All cases pass: every line of the suite says 0 failed and the count did not fall.
+5. A change to fights has win rate, deaths and length measured before and after.
+6. The log below has what changed, the numbers, and what is still weak. Then one commit.
+
+A round that turns out to be a bad idea is dropped, with the reason in the log.
+
+## Rounds
+
+### 1. Faces worth looking at
+The faces are consistent but plain, and too many are odd. Add well-made face types for men and women (`data`), each a set of gene ranges:
+eye shape and size, brow, nose, lips, jaw, cheek. Most people are drawn near one of them and then varied, some stay plain, a few are striking.
+Good looks spread over every skin, age and hair in the game, not one ideal. Scars, age and tiredness stay: they are what happened to somebody.
+No two alike. Done when a crowd of 28 has nobody who looks broken, several who are clearly good-looking, and people can still be told apart.
+Old saves keep the faces people already know.
+
+### 2. Monsters and people who fight with a head on them
+Monsters all walk at the nearest person. Give each kind a way of its own: goblins circle and lose heart when their group breaks, slingers keep
+their distance and move when somebody closes in, raiders go for the weak or the hurt, the shaman hides behind others. Heroes: cover a
+wounded friend, fall back to a healer or a shield, do not chase alone, choose targets together. Every choice has to be readable on the field.
+
+### 3. Combat with more to decide
+Stamina that matters, blows that can be read and answered, a short act of its own for each class, flanking, high and narrow ground, and terrain
+that can be used. Few buttons: the Master still only gives indirect orders. Infiltration needs guards who can fail to see somebody; if sight
+comes out of rounds 2 and 3, build it on Floor 2 at night.
+
+### 4. Field sprites
+The owner lifted the earlier "leave the field sprites" with "all the sprites". Better proportions, clearer weapons, hair and clothes that match
+the portrait's genes, more frames for walking, striking, being hurt and dying, and monsters to the same standard. Same pixel size unless there
+is a measured reason. Compare old and new side by side at the size they are played.
+
+### 5. Menus
+Expedition, person page, summoning, base and debrief. For each: what does the player decide here, what do they need to see, what can go.
+The Expedition's left column scrolls and hides things. Fewer words, larger faces, one clear next step, readable at 640 by 360 and at large text.
+
+### 6. Life in the settlement
+People with plans of their own: practise with a friend, teach, avoid somebody, sit at a grave, ask the Master for something and remember the
+answer. A carpenter back from the wall, somebody off the wagon who comes to say thank you. What happens in fights shows here the next day.
+
+### 7. Loss that changes the place
+A dead person's work goes undone, their pupil keeps a habit of theirs, a friend asks for their bed or refuses to see it given away, anniversaries.
+
+### 8. Play it through
+Whole accounts from the first summon to the Floor 3 clear, on all three difficulties: dull stretches, dead ends, anything always or never worth
+doing, wrong words, slow frames. Fix what turns up, then `tools/dev/soak.sh 7`.
+
+## Log
+**0. Missions.** Siege and Escort on cleared floors, carpenters mending mid-fight. 33 cases, 1669 checks, 0 failed. Weak: siege losses of the
+stone are rare (about 1 in 14 fights), Infiltration is missing.
