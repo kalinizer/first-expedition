@@ -6,6 +6,7 @@
     "A": {"share": 22, "word": "Strong"},
     "S": {"share": 8, "word": "Terrible"}
   },
+  "_paid_note": "From this many stars on the price is no longer taken.", "paid_at": 6,
   "lean": 2.5,
   "engravings": {
     "door_sense":    {"name": "Door Sense", "grade": "C", "text": "5% more blows miss them.", "effects": {"dodge": 0.05},

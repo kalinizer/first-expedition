@@ -1,10 +1,10 @@
 {
-  "_note": "Mid-battle Combat Shop. One of each a raid. Paid in Gems by the session; the fight only applies the effect. radius is metres around the point tapped, 0 means the whole squad.",
+  "_note": "Mid-battle Combat Shop. One of each a raid. made: only from the shelf, never for Gems (the Workshop makes them for gold and scrap). The rest is paid in Gems by the session; the fight only applies the effect. radius is metres around the point tapped, 0 means the whole squad.",
   "items": {
-    "healing_draught": {"name": "Healing draught",       "icon": "potion_red", "gems": 60, "needs_target": true,  "radius": 3.0, "heal": 0.40, "text": "Heals people near the drop for 40% of their health."},
+    "healing_draught": {"made": true, "name": "Healing draught",       "icon": "potion_red", "gems": 60, "needs_target": true,  "radius": 3.0, "heal": 0.40, "text": "Heals people near the drop for 40% of their health."},
     "nerve_draught":   {"name": "Nerve draught",         "icon": "potion_blue", "gems": 40, "needs_target": false, "radius": 0,   "stress": -18, "steady": 8.0, "text": "Ends every panic. Nobody panics for 8 seconds."},
     "spare_weapons":   {"name": "Spare weapons",         "icon": "sword", "gems": 50, "needs_target": false, "radius": 0,   "durability": 60, "text": "Broken weapons are replaced with plain ones at 60% durability."},
-    "field_barricade": {"name": "Field barricade",       "icon": "barricade",   "gems": 40, "needs_target": true,  "radius": 0,   "hp": 420, "text": "Drops a barricade. Monsters must break it or walk round it."},
+    "field_barricade": {"made": true, "name": "Field barricade",       "icon": "barricade",   "gems": 40, "needs_target": true,  "radius": 0,   "hp": 420, "text": "Drops a barricade. Monsters must break it or walk round it."},
     "torch_mastery":   {"name": "Skill book: Torch Mastery",      "icon": "book", "gems": 80, "needs_target": false, "radius": 0, "fire_power": 0.25, "calm": 9, "text": "Fire hits 25% harder, and torchlight keeps fear down for the rest of this raid."},
     "antidote_craft":  {"name": "Skill book: Antidote Craft",     "icon": "book", "gems": 80, "needs_target": false, "radius": 0, "text": "Poison and acid do nothing for the rest of this raid."},
     "basic_riding":    {"name": "Skill book: Basic Horse Riding", "icon": "book", "gems": 70, "needs_target": false, "radius": 0, "speed": 0.30, "text": "Everyone moves 30% faster for the rest of this raid, and mud does not slow them."}

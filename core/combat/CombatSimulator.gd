@@ -134,6 +134,7 @@ var grief: float = 1.0
 var units: Array[CombatUnit] = []
 var shots: Array[Dictionary] = []        # arrows and firebolts in the air
 var telegraphs: Array[Dictionary] = []   # boss attacks about to land
+var hunter: Dictionary = {}              # see Nemesis: who waits here with a weapon that was one of ours
 var drops: Array[Dictionary] = []        # weapons of the dead, on the ground
 var time: float = 0.0
 var ticks: int = 0
@@ -342,9 +343,14 @@ func anomaly_leads() -> bool:
 	return false
 
 
+## Somebody with five stars at the head of the squad needs fewer words.
+func officer_leads() -> bool:
+	return mock_side != "monsters" and units.any(func(u: CombatUnit) -> bool: return u.leader and u.active() and u.hero.star_rank >= InterferenceController.OFFICER_STAR)
+
+
 ## What an arrow costs now. A better Tactical Post makes every order cheaper, the Anomaly more so.
 func arrow_cost() -> float:
-	return ctl.arrow_price() * (InterferenceController.RELAY_SHARE if anomaly_leads() else 1.0)
+	return (ctl.arrow_price() - (InterferenceController.OFFICER if officer_leads() else 0.0)) * (InterferenceController.RELAY_SHARE if anomaly_leads() else 1.0)
 
 
 ## "" when an arrow can be sent now, otherwise the reason it cannot. Screens ask this before they slow time.
@@ -749,6 +755,8 @@ func _spawn_due_waves() -> void:
 			var m: CombatUnit = _spawn(s["kind"], s["at"], s.get("elite", ""))
 			m.lurker = w["ambush"]
 			m.band = next_wave
+		if int(hunter.get("uid", 0)) == -1 and not (w["units"] as Array).is_empty():
+			Nemesis.enter(self, w["units"][0]["at"])
 		if w["ambush"]:
 			# Whoever has died in this place before knows where they come from
 			var foreseen: bool = anomaly_leads()
@@ -2656,7 +2664,7 @@ func _hurt(t: CombatUnit, raw: float, by: CombatUnit, heavy: bool) -> void:
 		t.cornered = living(1).any(func(m: CombatUnit) -> bool: return m.lurker)
 	_maybe_awaken(t)
 	if t.hp <= 0.0:
-		_kill_hero(t, by.label)
+		_kill_hero(t, by.label, by.uid)
 	else:
 		CombatRules.shake(self, t, float(CombatRules.rules("footing")["taken"]) * solid)
 
@@ -2680,12 +2688,12 @@ func _maybe_awaken(t: CombatUnit) -> void:
 	EventBus.engraving_awakened.emit(h, e.display_name)
 
 
-func _kill_hero(t: CombatUnit, killer: String) -> void:
+func _kill_hero(t: CombatUnit, killer: String, by: int = -1) -> void:
 	t.dead = true
 	t.hp = 0.0
 	t.set_state("death", true)
 	events.append({"t": "hero_die", "uid": t.uid})
-	timeline.append({"at": time, "kind": "death", "hero": t.hero.hero_id, "name": t.label, "killer": killer})
+	timeline.append({"at": time, "kind": "death", "hero": t.hero.hero_id, "name": t.label, "killer": killer, "by": by})
 	t.hidden = false
 	drops.append({"hero": t.hero.hero_id, "at": t.pos, "taken": false})
 	var partners: Array[String] = bonds.bonded_partners(t.hero.hero_id)
@@ -2918,7 +2926,7 @@ func to_dict() -> Dictionary:
 		list.append(u.to_dict())
 	return {
 		"floor": bp.floor_number, "keepers": keepers.duplicate(), "rng": rng.state, "minds": minds.state, "ctl": ctl.to_dict(), "units": list, "shots": shots.duplicate(true),
-		"telegraphs": telegraphs.duplicate(true), "drops": drops.duplicate(true), "time": time, "ticks": ticks, "next_uid": next_uid,
+		"telegraphs": telegraphs.duplicate(true), "drops": drops.duplicate(true), "hunter": hunter.duplicate(), "time": time, "ticks": ticks, "next_uid": next_uid,
 		"next_wave": next_wave, "quiet": quiet, "reinforce_in": reinforce_in, "rush": rush, "shift_rest": shift_rest, "chained": chained.duplicate(), "outcome": outcome, "timeline": timeline.duplicate(true),
 		"grief": grief, "patrol": bp.patrol, "mission": bp.mission, "plan": plan.duplicate(true), "mock": mock, "mock_side": mock_side,
 		"structures": structures.duplicate(true), "ground_weapons": ground_weapons.duplicate(true), "boss_parts": boss_parts.duplicate(true),
@@ -2946,6 +2954,7 @@ static func from_dict(d: Dictionary, blueprint: FloorBlueprint, heroes: Dictiona
 	s.shots.assign((d["shots"] as Array).duplicate(true))
 	s.telegraphs.assign((d["telegraphs"] as Array).duplicate(true))
 	s.drops.assign((d["drops"] as Array).duplicate(true))
+	s.hunter = (d.get("hunter", {}) as Dictionary).duplicate()
 	s.timeline.assign((d["timeline"] as Array).duplicate(true))
 	for k: String in ["time", "ticks", "next_uid", "next_wave", "quiet", "reinforce_in", "outcome", "grief"]:
 		s.set(k, d[k])

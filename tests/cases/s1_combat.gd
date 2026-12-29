@@ -299,8 +299,8 @@ func _shop() -> void:
 	u.hp = u.max_hp * 0.3
 	check(s.buy_in_raid("healing_draught", u.pos)["ok"], "a draught lands")
 	near(u.hp, u.max_hp * 0.7, "and gives back 40%", 0.5)
-	same(s.citadel.gems, 940, "for 60 Gems")
-	check(not s.buy_in_raid("antidote_craft", u.pos)["ok"] and s.citadel.gems == 940, "no cure is sold where nothing is poisoned")
+	check(s.citadel.gems == 1000 and s.citadel.stock["healing_potion"] == 0, "off the shelf, not for Gems")
+	check(not s.buy_in_raid("antidote_craft", u.pos)["ok"] and s.citadel.gems == 1000, "no cure is sold where nothing is poisoned")
 	check(not s.buy_in_raid("spare_weapons", u.pos)["ok"], "no blades for people who have theirs")
 	u.hero.equipped_weapon_durability = 0.0
 	check(s.buy_in_raid("spare_weapons", u.pos)["ok"] and not u.hero.weapon_broken(), "a broken weapon is replaced")

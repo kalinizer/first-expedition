@@ -339,6 +339,9 @@ func _react(e: Dictionary) -> void:
 				var between: Vector2 = (u.pos - wall.pos).normalized()
 				fx.play(Fx.ARC, to3(wall.pos, chest(wall)) + to3(between) * 0.6, Vector2.ONE * 2.4, Color("f3e7cf"), 0.3, 0.0, "face", screen_angle(between))
 				Sound.play("block", -4.0)
+		"nemesis":
+			overlay.say(u.uid, "%s's %s" % [e["of"], e["weapon"]], Color("ff8a6b"))
+			Sound.play("ambush")
 		"chain":
 			var hit: CombatUnit = sim.unit(int(e["on"]))
 			overlay.say(u.uid, str(e["name"]), Color("ffd45e"))

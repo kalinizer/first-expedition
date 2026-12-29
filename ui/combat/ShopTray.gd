@@ -51,6 +51,8 @@ static func price(item: Dictionary) -> int:
 static func problem(s: GameSession, item: Dictionary) -> String:
 	if s.raid != null and s.raid.bought.has(str(item["id"])):
 		return "Already used in this raid"
+	if item.get("empty", false):
+		return "None on the shelf. The Workshop makes them"
 	if s.citadel.gems < price(item):
 		return "Needs %d Gems" % price(item)
 	return ""
@@ -62,7 +64,7 @@ func _cell(item: Dictionary, why: String, chosen: bool) -> Button:
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var used: bool = why.begins_with("Already")
 	var name_text: String = str(item["name"]).trim_prefix("Skill book: ")
-	var below: String = "used" if used else "in stock" if price(item) == 0 else str(price(item))
+	var below: String = "used" if used else "none left" if item.get("empty", false) else "in stock" if price(item) == 0 else str(price(item))
 	var second: HBoxContainer = UiKit.row([UiKit.label(below, 15, UiKit.FAINT if used else UiKit.TEXT if why == "" else UiKit.RED, "mono")], 4)
 	if not used and price(item) > 0:
 		second.add_child(UiKit.icon("gem", 12))

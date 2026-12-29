@@ -34,13 +34,20 @@ func lessons() -> Dictionary:
 
 
 func recover(h: HeroData, world: String) -> Dictionary:
+	var w: Dictionary = relic_of(h, world)
+	recovered.append(w)
+	return w
+
+
+## The weapon as it was in their hands.
+static func relic_of(h: HeroData, world: String) -> Dictionary:
 	var w: Dictionary = h.weapon.duplicate()
+	w["arts"] = Masters.road_arts(h)
 	w["owner"] = h.hero_name
 	w["owner_id"] = h.hero_id
 	w["owner_kills"] = h.kills
 	w["owner_world"] = world
 	w["durability"] = maxf(h.equipped_weapon_durability, 20.0)
-	recovered.append(w)
 	return w
 
 

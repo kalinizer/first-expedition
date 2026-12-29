@@ -50,6 +50,7 @@
                     {"id": "arm",    "name": "Cleaver arm", "hit": "flank", "hp": 620, "effect": {"slam": 0.65, "power": 0.88}, "text": "Without it the slam is weak, so he charges more often."}],
                   "part_stagger": 0.8}
   },
+  "elite_gems": [10, 25],
   "elites": {
     "iron":     {"name": "Iron-Hided",  "hp": 1.5, "armor": 3},
     "quick":    {"name": "Quick",       "hp": 1.2, "interval": 0.72, "speed": 1.25},

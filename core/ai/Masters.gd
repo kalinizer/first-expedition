@@ -186,9 +186,44 @@ static func hour(s: GameSession, taught: Dictionary) -> void:
 	for p: HeroData in s.heroes:
 		if taught.has(p.hero_id) and not p.lessons.is_empty():
 			_teach(s, s.hero(p.lessons["id"]), p)
+		elif not p.lessons.is_empty():
+			_spar(s, s.hero(p.lessons["id"]), p)
 		if p.kept.get("state", "") == "alone" and p.activity == "Train" and _road_kind(p.kept["art"]) == p.weapon["kind"] and not away(s, p):
 			p.kept["learned"] = float(p.kept["learned"]) + float(table()["alone_rate"])
 			p.kept["drilled"] = true
+
+
+## Both in the yard outside lesson hours: half as good as being shown.
+static func _spar(s: GameSession, m: HeroData, p: HeroData) -> void:
+	if m == null or p.lessons["art"] == "" or m.activity != "Train" or p.activity != "Train" or away(s, m) or away(s, p) or not _shared(m, p, p.lessons["what"]):
+		return
+	p.lessons["learned"] = float(p.lessons["learned"]) + float(table()["spar_share"])
+	_finish_art(s, m, p)
+
+
+static func _finish_art(s: GameSession, m: HeroData, p: HeroData) -> void:
+	var l: Dictionary = p.lessons
+	if float(l["learned"]) < float(table()["art_hours"]) or _level_left(p, l["art"]) != 0 or p.fused_skills.has(l["art"]):
+		return
+	var id: String = l["art"]
+	l["art"] = ""
+	l["given"] = id
+	_give(p, id, m.given_name(), m.hero_id)
+	s.say(_words("given", _pair_words(m, p, l["what"]).merged({"art": _art(id)})), "bond")
+
+
+## A weapon of the dead in new hands: a quarter of the first technique its owner had and they could learn.
+static func from_weapon(s: GameSession, h: HeroData, w: Dictionary) -> void:
+	if (w.get("arts", []) as Array).is_empty() or w["kind"] != h.weapon["kind"] or w.get("owner_id", "") == h.hero_id or h.kept.get("state", "") == "alone":
+		return
+	for id: String in w["arts"]:
+		if _road_kind(id) != w["kind"] or h.fused_skills.has(id) or not Roads.open_to(h, SkillFusionGraph.fusion_row(id)["road"]):
+			continue
+		var dead: String = str(w["owner"]).get_slice(" ", 0)
+		h.kept = {"from": dead, "from_id": w["owner_id"], "saying": str(h.kept.get("saying", "")), "art": id,
+			"learned": float(table()["from_weapon"]) * float(table()["art_hours"]), "state": "alone", "drilled": true, "idle": 0}
+		s.say(_words("weapon", {"p": h.given_name(), "dead": dead, "art": _art(id)}), "bond")
+		return
 
 
 static func _teach(s: GameSession, m: HeroData, p: HeroData) -> void:
@@ -209,13 +244,8 @@ static func _teach(s: GameSession, m: HeroData, p: HeroData) -> void:
 		l["art"] = ""                    # found it themselves, or you sent them down the other road
 		l["learned"] = 0
 	else:
-		l["learned"] = int(l["learned"]) + 1
-		if int(l["learned"]) >= int(table()["art_hours"]) and _level_left(p, l["art"]) == 0:
-			var id: String = l["art"]
-			l["art"] = ""
-			l["given"] = id
-			_give(p, id, m.given_name(), m.hero_id)
-			s.say(_words("given", _pair_words(m, p, what).merged({"art": _art(id)})), "bond")
+		l["learned"] = float(l["learned"]) + 1.0
+		_finish_art(s, m, p)
 	if not l["past"] and worth(p, what) > worth(m, what):
 		_past(s, m, p)
 

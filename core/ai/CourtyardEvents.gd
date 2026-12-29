@@ -95,6 +95,8 @@ static func _event(subject: HeroData, friend: HeroData = null, more: Dictionary 
 
 
 static func _find(id: String, s: GameSession, rng: DeterministicStream) -> Dictionary:
+	if House.quiets(s.citadel, id):
+		return {}
 	var people: Array = rng.shuffled(s.heroes)
 	if Dilemma.IDS.has(id):
 		return Dilemma.find(id, s, people)

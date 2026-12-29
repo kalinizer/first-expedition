@@ -53,11 +53,20 @@ static func life_times(h: HeroData, key: String) -> float:
 	return both[0] * both[1]
 
 
+## At six stars it has taken all it is going to take.
+static func paid(h: HeroData) -> bool:
+	return h.star_rank >= int(table()["paid_at"])
+
+
+static func price_of(h: HeroData) -> String:
+	return "" if paid(h) or h.dormant_engraving == "" else find(h.dormant_engraving).price
+
+
 ## [from the gift, from the price]
 static func _read(h: HeroData, part: String, key: String, none: float) -> Array[float]:
 	var row: Dictionary = table()["engravings"].get(h.dormant_engraving, {})
 	return [float((row.get(part, {}) as Dictionary).get(key, none)),
-		float(((row.get("price", {}) as Dictionary).get(part, {}) as Dictionary).get(key, none))]
+		none if paid(h) else float(((row.get("price", {}) as Dictionary).get(part, {}) as Dictionary).get(key, none))]
 
 
 ## How many things about them make this one likely.

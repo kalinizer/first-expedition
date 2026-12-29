@@ -4,6 +4,7 @@ class_name MoebiusSummoner extends RefCounted
 
 const CAPTIVES: int = 90000              # their numbers never meet those of a summons
 const SUPPORT: Array[String] = ["satchel", "bulwark", "banner"]      # what people carry who fight for the others
+const HOMETOWN: float = 0.15
 const BANNERS: Array[String] = ["normal", "advanced"]
 const DIFFICULTIES: Array[String] = ["Standard", "Hardcore", "Unmeasurable"]
 
@@ -19,6 +20,20 @@ static func star_for_roll(difficulty: String, banner: String, roll: int) -> int:
 	return 1
 
 
+## Where recruit number index comes from, from the seed alone: 15 in 100 come from the town of one of the last dozen before them.
+## Whoever was levied or came through the other banner is counted as if they had not, so it is a little less exact for those.
+static func home_of(root: int, index: int, atlas: Array[DimensionData]) -> DimensionData:
+	var authored: Dictionary = _authored_for(index)
+	if authored.has("share_world"):
+		return DeterministicStream.derive(root, "HERO", -100 - int(authored["first"])).pick(atlas)
+	var kin: DeterministicStream = DeterministicStream.derive(root, "KIN", index)
+	if index > 0 and kin.chance(HOMETOWN):
+		return home_of(root, index - kin.range_i(1, mini(index, 12)), atlas)
+	var rng: DeterministicStream = DeterministicStream.derive(root, "HERO", index * 2)
+	rng.range_i(0, 9999)
+	return rng.pick(atlas)
+
+
 ## The one recruit per account who remembers being a Master.
 static func anomaly_index(root: int, difficulty: String) -> int:
 	var rng: DeterministicStream = DeterministicStream.derive(root, "HERO", -1)
@@ -31,6 +46,8 @@ static func summon(root: int, difficulty: String, banner: String, index: int, at
 	var star: int = star_for_roll(difficulty, banner, rng.range_i(0, 9999))
 	var anomaly: bool = index == anomaly_index(root, difficulty)
 	var world: DimensionData = rng.pick(atlas)
+	if index > 0 and DeterministicStream.derive(root, "KIN", index).chance(HOMETOWN):
+		world = home_of(root, index, atlas)
 	var authored: Dictionary = _authored_for(index)
 	if authored.has("share_world"):
 		# Both halves of a hand-written rivalry come from one world, chosen by the seed alone.
@@ -176,4 +193,12 @@ static func build(rng: DeterministicStream, star: int, world: DimensionData, ind
 		"trim": rng.range_i(0, 3),
 	}
 	h.taste = rng.pick(Tables.table("gifts")["tags"])     # rolled last, so nothing above it moved
+	_other_side(h, rng)                  # drawn last, so that nothing else about anybody has moved
 	return h
+
+
+## How they are in a fight and how they are at home: one of each. Whichever they have, this adds the other.
+static func _other_side(h: HeroData, rng: DeterministicStream) -> void:
+	var at_home: bool = h.personality_traits.any(func(t: String) -> bool: return Traits.row(t).has("side"))
+	h.personality_traits.append(rng.pick(Traits.common().filter(func(t: String) -> bool:
+		return Traits.row(t).has("side") != at_home and Traits.fits(h, t))))

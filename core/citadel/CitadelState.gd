@@ -16,6 +16,7 @@ var wards: Dictionary = {}       # what has been won back of the wards above, se
 var armory: Array[Dictionary] = []
 var armours: Array[Dictionary] = []
 var elements: Dictionary = {"fire": 0, "water": 0, "wind": 0}
+var decrees: Dictionary = {}             # house rule -> the day it was read out, see House
 var stock: Dictionary = {"calming_potion": 0, "healing_potion": 0, "barricade": 0}
 var blueprints: Array[String] = []   # weapon kinds the Lost Forge has taught
 
@@ -187,7 +188,7 @@ func upgrade(station: String, price: int = -1) -> bool:
 func to_dict() -> Dictionary:
 	return {"gold": gold, "gems": gems, "rations": rations, "fare": fare, "scrap": scrap, "stones": stones, "panic": lobby_panic,
 		"levels": levels.duplicate(), "plots": plots.duplicate(), "armory": armory.duplicate(true), "armours": armours.duplicate(true),
-		"elements": elements.duplicate(), "stock": stock.duplicate(), "blueprints": blueprints.duplicate(), "dimension": dimension, "wards": wards.duplicate(true)}
+		"elements": elements.duplicate(), "stock": stock.duplicate(), "blueprints": blueprints.duplicate(), "dimension": dimension, "wards": wards.duplicate(true), "decrees": decrees.duplicate()}
 
 
 func from_dict(d: Dictionary) -> void:
@@ -205,6 +206,7 @@ func from_dict(d: Dictionary) -> void:
 	armours.assign((d.get("armours", []) as Array).duplicate(true))
 	elements.merge(d.get("elements", {}), true)
 	stock.merge(d.get("stock", {}), true)
+	decrees = (d.get("decrees", {}) as Dictionary).duplicate()
 	blueprints.assign(d.get("blueprints", []))
 	wards = (d.get("wards", {}) as Dictionary).duplicate(true)
 	Wards.mend(self)

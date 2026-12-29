@@ -183,8 +183,8 @@ func _open_doors() -> void:
 		c.add_child(UiKit.fit(t["name"], 40, UiKit.TEXT, "title"))
 		c.add_child(UiKit.para("They walk out by themselves. They look at the camera, which they have never done before.", 17))
 		c.add_child(UiKit.para("Engraving awake: %s." % t["engraving"] if t["engraving"] != "" else "Three more in every attribute. A new level cap.", 17, UiKit.GOLD))
-		if h.engraving_awake and EngravingData.find(h.dormant_engraving).price != "":
-			c.add_child(UiKit.para("It takes something too. " + EngravingData.find(h.dormant_engraving).price, 15, UiKit.RED.lerp(UiKit.TEXT, 0.4)))
+		if h.engraving_awake and EngravingData.price_of(h) != "":
+			c.add_child(UiKit.para("It takes something too. " + EngravingData.price_of(h), 15, UiKit.RED.lerp(UiKit.TEXT, 0.4)))
 		if t.get("recall", "") != "":
 			c.add_child(UiKit.section("They remember"))
 			c.add_child(UiKit.para(t["recall"], 17, UiKit.VIOLET.lerp(UiKit.TEXT, 0.35)))

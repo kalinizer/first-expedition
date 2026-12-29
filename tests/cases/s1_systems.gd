@@ -326,7 +326,7 @@ func _mornings() -> void:
 	var seen: Dictionary = {}
 	var twice: bool = false
 	var solved: bool = true
-	for i: int in 90:
+	for i: int in 120:
 		var s: GameSession = rich(1000 + i, 7)
 		s.heroes[0].loyalty = 10.0 if i % 5 == 0 else 60.0
 		if i % 7 == 0:

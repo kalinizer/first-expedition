@@ -1,0 +1,9 @@
+{
+  "_note": "House rules, decided in the High Keep once it stands. most: how many hold at once. A rule stands at least until the next dawn. loyalty is a day for everybody. ration multiplies a plate, rest multiplies what sleep gives back, quiet are the mornings it prevents (data/events.json).",
+  "ward": 3, "most": 2,
+  "decrees": {
+    "strict_rationing": {"name": "Strict rationing", "icon": "ration", "text": "Plates are a quarter smaller. Loyalty -1 a day for everybody.", "ration": 0.75, "loyalty": -1.0, "on": "The plates are smaller from tonight. It was read out before supper, which was a mistake.", "off": "The plates are full again. Nobody said anything until they were empty."},
+    "no_synthesis": {"name": "No synthesis", "icon": "skull", "text": "Nobody is fed to anybody while it stands. Loyalty +2 a day for everybody.", "loyalty": 2.0, "bars": "synthesis", "on": "The Synthesis Pad is roped off. Somebody has tied the knot three times.", "off": "The rope is off the Synthesis Pad. Everybody has seen it."},
+    "night_watch": {"name": "Night watch", "icon": "eye", "text": "Nobody steals, slips out or settles anything after dark. Sleep gives back a tenth less.", "rest": 0.9, "quiet": ["desertion", "bread", "night_duel"], "on": "Two of them walk the wall tonight, and two tomorrow. The list is on the door.", "off": "Nobody walks the wall any more. It is very quiet, and everybody sleeps."}
+  }
+}

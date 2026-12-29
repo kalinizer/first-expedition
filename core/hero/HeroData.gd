@@ -231,11 +231,17 @@ func remember(m: Dictionary) -> void:
 			break
 	memories.append(m)
 	while memories.size() > int(rules["cap"]):
-		var drop: int = 0
-		for i: int in range(1, memories.size()):
-			if memory_weight(memories[i]) < memory_weight(memories[drop]):
+		var drop: int = -1
+		for i: int in memories.size():
+			if not is_core(memories[i]) and (drop < 0 or memory_weight(memories[i]) < memory_weight(memories[drop])):
 				drop = i
-		memories.remove_at(drop)
+		if drop < 0 and memories.size() <= int(rules["core_cap"]):
+			break                            # nothing left but what made them who they are
+		memories.remove_at(maxi(drop, 0))
+
+
+static func is_core(m: Dictionary) -> bool:
+	return bool(Tables.table("memories")["kinds"][m["kind"]].get("core", false))
 
 
 static func memory_weight(m: Dictionary) -> float:

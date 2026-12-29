@@ -4,6 +4,8 @@ class_name InterferenceController extends RefCounted
 const MAX_CE: float = 100.0
 const REGEN: float = 2.4              # per second of real time, paused during slow-mo
 const ARROW_COST: float = 25.0
+const OFFICER: float = 3.0               # what a five star leader takes off an arrow
+const OFFICER_STAR: int = 5
 const FLARE_COST: float = 40.0
 const FLARE_COOLDOWN: float = 15.0
 const FLARE_RADIUS: float = 4.0

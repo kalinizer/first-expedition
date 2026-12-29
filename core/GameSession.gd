@@ -59,6 +59,7 @@ var named_day: int = 0
 var name_read: bool = false               # people have seen the sign, and it stays
 
 # Rebuilt from the seed, never saved
+var nemesis: Dictionary = {}             # who has a weapon that was one of ours, see Nemesis
 var atlas: Array[DimensionData] = []
 var worlds: Dictionary = {}
 var home: Dictionary = {}                 # see HomeWorld.gd
@@ -76,6 +77,8 @@ static func create(seed_value: int, diff: String, whole: bool = true) -> GameSes
 	s.root = seed_value
 	s.difficulty = diff
 	s.bonds.announce = s.say
+	s.citadel.stock["healing_potion"] = 1      # left in the store by whoever was here before: neither is sold for Gems
+	s.citadel.stock["barricade"] = 1
 	s._build_atlas()
 	return s
 
@@ -648,6 +651,7 @@ func _hand_over(h: HeroData, w: Dictionary) -> void:
 	old["durability"] = h.equipped_weapon_durability
 	citadel.armory.append(old)
 	h.equipped_weapon_durability = float(w.get("durability", 100.0))
+	Masters.from_weapon(self, h, w)
 	h.weapon = w
 	h.visual["main"] = "main_" + str(w["look"])
 	h.visual["off"] = h.off_hand(str(w.get("off", "off_kite" if h.star_rank >= 2 else "off_round")))
@@ -1374,6 +1378,8 @@ func synthesis_forecast(host: HeroData, fodder: HeroData) -> Dictionary:
 
 ## Why these two cannot go on the Pad, or nothing.
 func synthesis_problem(host: HeroData, fodder: HeroData) -> String:
+	if House.bars(citadel, "synthesis"):
+		return "Your own rule forbids it"
 	if busy() != "":
 		return busy()
 	if host == null or fodder == null or host == fodder:
@@ -1656,6 +1662,8 @@ func _set_up_raid(floor_num: int, people: Array[HeroData], leader_id: String, st
 	raid.setup(TowerGenerator.blueprint(root, floor_num, difficulty, floor_num <= floors_cleared, mission, tower_air), people, leader_id, bonds,
 		difficulty, _next_stream(stream), memorial.grief_factor(), plan, side, _sways(floor_num, people, leader_id))
 	raid.mind["lessons"] = memorial.lessons()
+	if stream == "RAID":
+		Nemesis.wait_for(self, mission)
 	Trace.lay(raid, traces)
 
 
@@ -1734,7 +1742,8 @@ func combat_shop() -> Array[Dictionary]:
 		row["id"] = id
 		row["shelf"] = str(Tables.table("workshop")["in_the_tower"].get(id, ""))
 		row["in_stock"] = int(citadel.stock.get(row["shelf"], 0))
-		row["price"] = 0 if row["in_stock"] > 0 else int(row["gems"])
+		row["price"] = 0 if row["in_stock"] > 0 or row.get("made", false) else int(row["gems"])
+		row["empty"] = row["in_stock"] <= 0 and row.get("made", false)
 		row["locked"] = raid.shop_use(id) if raid != null else ""
 		out.append(row)
 	return out
@@ -1748,6 +1757,8 @@ func buy_in_raid(item_id: String, at: Vector2) -> Dictionary:
 	for i: Dictionary in combat_shop():
 		if i["id"] != item_id:
 			continue
+		if i["empty"]:
+			return no("None on the shelf. The Workshop makes them")
 		if citadel.gems < int(i["price"]):
 			return no("Needs %d Gems" % int(i["price"]))
 		var r: Dictionary = raid.apply_shop(item_id, at)
@@ -1824,6 +1835,10 @@ func _captive() -> HeroData:
 	return MoebiusSummoner.captive(rng, atlas, n, taken_names)
 
 
+func turn_decree(id: String) -> Dictionary:
+	return House.turn(self, id)
+
+
 func issue_tactical_arrow(from: Vector2, to: Vector2, part: String = "") -> Dictionary:
 	return raid.issue_tactical_arrow(from, to, part) if raid != null else no("Nobody is in the Tower")
 
@@ -1892,6 +1907,9 @@ func finish_expedition() -> Dictionary:
 			r["survivors"].append(u.hero.hero_id)
 	if not found.is_empty():
 		r["trace"] = found
+	var word: String = Nemesis.after(self, r)
+	if word != "":
+		say(word, "good" if r.has("avenged") else "bad")
 	var patrol: bool = raid.bp.patrol
 	var pay: float = patrol_percent() / 100.0 if patrol else 1.0
 	var repeat: bool = patrol and _patrols() > 0
@@ -1908,6 +1926,8 @@ func finish_expedition() -> Dictionary:
 			if floor_num == int(BaseLevel.rules()["after_floor"]):
 				say(BaseLevel.rules()["open"])
 			note_level()
+	if raid.outcome == "clear":
+		_elite_gems(r, pay)
 	if not found.is_empty():
 		r["gains"]["gems"] = int(r["gains"].get("gems", 0)) + int(found["gems"])
 	var share: float = 1.0 if raid.outcome == "clear" else 0.35 * _share_slain()
@@ -2195,6 +2215,20 @@ func _reward(bp: FloorBlueprint, first: bool, rng: DeterministicStream, pay: flo
 		g[e] = n
 		citadel.elements[e] = int(citadel.elements[e]) + n
 	return g
+
+
+## What the ones the others make room for had on them.
+func _elite_gems(r: Dictionary, pay: float) -> void:
+	var span: Array = Tables.table("floors_1_20")["elite_gems"]
+	var rng: DeterministicStream = DeterministicStream.derive(root, "ELITE", int(cursors["RAID"]))
+	var got: int = 0
+	for u: CombatUnit in raid.units:
+		if u.team == 1 and u.elite != "" and not u.boss and u.dead:
+			got += roundi(rng.range_i(int(span[0]), int(span[1])) * minf(1.0, pay))
+	if got > 0:
+		citadel.gems += got
+		r["gains"]["gems"] = int(r["gains"].get("gems", 0)) + got
+		r["elite_gems"] = got
 
 
 func _wound(u: CombatUnit, rng: DeterministicStream) -> String:
@@ -2612,7 +2646,7 @@ func set_overtime(id: String, on: bool) -> Dictionary:
 
 
 func _eat(h: HeroData) -> void:
-	citadel.rations = maxf(0.0, citadel.rations - 0.5)
+	citadel.rations = maxf(0.0, citadel.rations - 0.5 * House.times(citadel, "ration"))
 	h.hunger = maxf(0.0, h.hunger - 60.0)
 	h.fed = CitadelState.plate_for(citadel.fare, h.terrace)
 	h.add_stress(-1.0 - 2.0 * (h.fed - 0.3))
@@ -2623,7 +2657,7 @@ func _eat(h: HeroData) -> void:
 func _do_hour(h: HeroData, veteran: bool, rested: bool, rng: DeterministicStream) -> void:
 	var room: Dictionary = CitadelState.terrace_row(h.terrace)
 	var rest: float = float(room["rest"])
-	h.add_loyalty(float(room["loyalty"]) / 24.0)
+	h.add_loyalty((float(room["loyalty"]) + House.sum(citadel, "loyalty")) / 24.0)
 	var hopeful: bool = rested and h.terrace == 1 and h.loyalty >= 40.0
 	if Wards.resents(self, h):
 		h.add_loyalty(float(Wards.table()["grudge"]["loyalty"]) / 24.0)
@@ -2691,7 +2725,7 @@ func _do_hour(h: HeroData, veteran: bool, rested: bool, rng: DeterministicStream
 			var saved: float = Neighbours.gives(citadel, "meal_rest", h.terrace)      # the part of the hour that is not spent on the way
 			h.fatigue = maxf(0.0, h.fatigue - 12.0 * rest * saved)
 		"Rest":
-			rest *= Traits.times(h, "rests") * HomeDimension.times(self, "rest")
+			rest *= Traits.times(h, "rests") * HomeDimension.times(self, "rest") * House.times(citadel, "rest")
 			rest *= 1.0 + 0.35 * (h.fed - 0.3)         # a good supper is half the night's sleep
 			h.fatigue = maxf(0.0, h.fatigue - 12.0 * rest)
 			h.add_stress(-1.6 * rest)
@@ -2966,7 +3000,7 @@ func to_dict() -> Dictionary:
 		"everyone": everyone, "patrol_day": patrol_day, "patrols_today": patrols_today,
 		"base_generator_version": HomeDimension.version(citadel.dimension), "rank_hidden": rank_hidden, "base_level": base_level, "base_name": base_name, "named_day": named_day, "name_read": name_read,
 		"haunted": haunted.duplicate(true), "stories": stories.duplicate(true),
-		"threads": threads.duplicate(true), "recent": recent.duplicate(true),
+		"threads": threads.duplicate(true), "nemesis": nemesis.duplicate(true), "recent": recent.duplicate(true),
 	}
 
 
@@ -2982,6 +3016,7 @@ static func from_dict(d: Dictionary) -> GameSession:
 	for k: String in ["cursors", "taken_names", "mourning", "grief_for", "collapsed", "raid_start", "report", "decision", "trial", "ruins", "mock", "told", "haunted"]:
 		s.set(k, (d.get(k, {}) as Dictionary).duplicate(true))
 	s.last_mock_day = d.get("last_mock_day", 0)
+	s.nemesis = (d.get("nemesis", {}) as Dictionary).duplicate(true)
 	s.support.assign(d.get("support", []))
 	s.codex.assign((d.get("codex", []) as Array).duplicate(true))
 	s.traces = (d.get("traces", {}) as Dictionary).duplicate(true)
