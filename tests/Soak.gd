@@ -38,6 +38,7 @@ func _add(t: Dictionary, key: String, v: float = 1.0) -> void:
 
 func _play(seed_value: int, diff: String, mode: Array, t: Dictionary) -> void:
 	var s: Object = load("res://core/GameSession.gd").create(seed_value, diff)
+	load("res://core/world/HomeDimension.gd").begin(s)    # as a new account in the game gets
 	var bot: Object = load("res://tests/Bot.gd").new(s, mode[1])
 	var tries: int = 0
 	var tried: Dictionary = {}
