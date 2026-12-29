@@ -30,7 +30,7 @@ void fragment() {
 		c.rgb = mix(c.rgb, vec3(0.86, 0.80, 0.69), forgotten * 0.55);
 	}
 	vec2 on = (UV - seen.xy) / (seen.zw - seen.xy);
-	float edge = smoothstep(0.0, 0.10, on.x) * smoothstep(0.0, 0.10, 1.0 - on.x) * smoothstep(0.0, 0.08, on.y) * smoothstep(0.0, 0.16, 1.0 - on.y);
+	float edge = smoothstep(0.0, 0.03, on.x) * smoothstep(0.0, 0.03, 1.0 - on.x) * smoothstep(0.0, 0.08, on.y) * smoothstep(0.0, 0.16, 1.0 - on.y);
 	float a = mix(mix(1.0, c.a, cut), edge, paper);
 	vec3 shape = vec3(0.11, 0.09, 0.10) + vec3(0.05) * dot(c.rgb, vec3(0.333));
 	if (forgotten > 0.0) {

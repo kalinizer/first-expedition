@@ -40,7 +40,7 @@ func _alone() -> void:
 	var up: Array[CombatUnit] = sim.living(0)
 	up[0].pos = Vector2(8, 3)
 	up[1].pos = Vector2(8, 4)
-	up[2].pos = Vector2(8, 9.3)
+	up[2].pos = Vector2(8, 8.8)
 	var m: CombatUnit = sim._spawn("goblin", Vector2(9, 6.2))
 	var o: CombatUnit = sim._spawn("goblin", Vector2(9.5, 7))
 	o.target = up[2].uid
@@ -135,8 +135,8 @@ func _chieftain() -> void:
 	var up: Array[CombatUnit] = sim.living(0)
 	var chief: CombatUnit = sim._spawn("chieftain", Vector2(12, 6))
 	var m: CombatUnit = sim._spawn("goblin", Vector2(12, 8.5))
-	up[0].pos = Vector2(10, 6.5)
-	up[1].pos = Vector2(10.5, 8.5)
+	up[0].pos = Vector2(10.2, 6.9)
+	up[1].pos = Vector2(10, 8.5)
 	up[0].target = chief.uid
 	sim._think_monster(m, CombatSimulator.DT)
 	same(m.target, up[0].uid, "goblins go for whoever is on their chieftain")

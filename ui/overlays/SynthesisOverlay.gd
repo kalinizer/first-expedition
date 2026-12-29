@@ -82,9 +82,9 @@ func _forecast(s: GameSession) -> Control:
 	gains.add_child(UiKit.grow(UiKit.figure("Experience", "+%d" % int(f["xp"]), 15, UiKit.GREEN)))
 	c.add_child(gains)
 	c.add_child(UiKit.section("It costs"))
-	c.add_child(UiKit.row([Meter.make("%s's sanity" % host.given_name(), host.sanity - float(f["sanity"]), 100, UiKit.VIOLET, "%d to %d" % [roundi(host.sanity), maxi(0, roundi(host.sanity - float(f["sanity"])))]),
+	c.add_child(UiKit.row([Meter.make("Sanity", host.sanity - float(f["sanity"]), 100, UiKit.VIOLET, "%d to %d" % [roundi(host.sanity), maxi(0, roundi(host.sanity - float(f["sanity"])))]),
 		Meter.make("Panic in the base", minf(100.0, s.citadel.lobby_panic + float(f["panic"])), 100, UiKit.RED, "+%d" % roundi(f["panic"]))], 18))
-	var why: String = s.busy() if s.busy() != "" else "The Pad does not take levies" if fodder.feats.has("levied") else ""
+	var why: String = s.synthesis_problem(host, fodder)
 	if why != "":
 		c.add_child(UiKit.para(why, 15, UiKit.RED))
 	var go: Button = UiKit.button("Use up %s" % fodder.given_name() if not _armed else "Press again. This cannot be undone", "danger", func() -> void:
@@ -96,8 +96,7 @@ func _forecast(s: GameSession) -> Control:
 	go.disabled = why != ""
 	go.custom_minimum_size.y = 56
 	go.add_theme_font_size_override("font_size", 20)
-	c.add_child(go)
-	return c
+	return UiKit.col([UiKit.scroll(c), go], 8)      # on a small phone the words scroll, the button never leaves
 
 
 func _commit() -> void:

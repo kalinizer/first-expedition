@@ -68,6 +68,7 @@ func _synthesis() -> void:
 	check(r["fragment"] != "" and int(host.skill_proficiencies.get(r["fragment"], 0)) > 0, "one skill fragment comes across")
 	check(bytes(a) == bytes(b), "the same seed and the same choice give the same result, to the byte")
 	check(not a.commit_synthesis(host.hero_id, host.hero_id)["ok"] and not a.commit_synthesis(host.hero_id, fodder.hero_id)["ok"], "nobody can be fed to themselves, or used twice")
+	check(a.synthesis_problem(host, host) != "" and a.synthesis_problem(host, null) != "" and a.synthesis_problem(host, a.heroes[2]) == "", "the Pad gives its reason before anybody is chosen for good")
 	var hard: GameSession = account(21, 5, "Hardcore")
 	var expect: float = float(SynthesisEngine.forecast(hard.heroes[0], hard.heroes[1], hard.bonds)["panic"]) * 1.25
 	hard.commit_synthesis(hard.heroes[0].hero_id, hard.heroes[1].hero_id)

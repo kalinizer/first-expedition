@@ -263,6 +263,17 @@ func _fight_screens() -> void:
 	check(not CombatHUD.alarm(s.raid), "no alarm at the start")
 	u.hp = u.max_hp * 0.1
 	check(CombatHUD.alarm(s.raid), "the edge pulses when somebody is under 15% health")
+	u.tag = CombatSimulator.ROUTED
+	same(SquadCard.word(u), "Near death", "close to death is what the card says first")
+	u.hp = u.max_hp
+	u.tag = ""
+	u.hero.stress = 95.0
+	same(SquadCard.word(u), "About to break", "a card warns before somebody breaks")
+	same(SquadCard.face_now(u), "afraid", "and it shows on the face")
+	u.dead = true
+	same([SquadCard.word(u), SquadCard.near_death(u)], ["", false], "and it warns about nobody who is dead")
+	u.dead = false
+	u.hero.stress = 0.0
 	same(SquadCard.pips(100.0), 5, "a sound weapon has five pips")
 	same(SquadCard.pips(1.0), 1, "a nearly broken one has one")
 	same(SquadCard.pips(0.0), 0, "and a broken one none")

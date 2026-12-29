@@ -116,3 +116,10 @@ short beards and moustaches painted on the skin. `tests/Crowd.gd -- close` shows
 - `s-place` ac08c11 WIP, never run: worn ground from the routes people walk.
 - `s-hunt`: no commits. By reading only: the same person twice in `start_mock`; moving round the terraces washes stress off for free; armour lost in synthesis and all gear on dismissal; `Dilemma.answer` stores a name in `who_id`; CUT, LOOK, FACE, MISSION missing from `SeedManager.STREAMS`; "Crush" does not break off a boss's act though its text says so.
 Order to continue: lobbyhud, crafts 8ab1a3b, fighthud, foes, then the WIP ones.
+
+**Four swarm branches merged** (`s-lobbyhud`, `s-crafts`, `s-fighthud`, `s-foes`). Whole heads on small portraits and centred whichever way they look, synthesis with both people large,
+the dead in pencil on their card and in the Archive, enemies who decide as a group (`core/combat/WarBand.gd`). Their pull towards lone, hurt or chieftain-fighting people was halved:
+at full strength Floor 3 at level 9 fell from 34% to 24% won over 120 fights, now 30% over 120. Other floors and both missions within a few points. 36 cases, 1785 checks.
+
+**The owner lifted the rule against new floors: "lets aim for 10 floors".** Floors 1 to 3 stay as they are, 4 to 10 are to be built.
+

@@ -48,3 +48,4 @@
 - A carpenter needs Carpentry 40 to mend in a fight, one works at a time, and neither a fallen barricade nor the stone can be mended.
 - Infiltration (XI.2) is not built. It needs guards who can fail to see somebody, which the fight does not have yet.
 - The document asks for high ground. The floors stay as they are by the owner's word, so ground that matters is the palisade opening (nobody can be flanked) and the mud.
+- Enemies can leave the field alive: half a band dead, or their chieftain down, and the rest may run (`WarBand.gd`). They count as beaten.
