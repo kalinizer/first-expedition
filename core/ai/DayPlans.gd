@@ -31,7 +31,7 @@ static func dawn(s: GameSession) -> void:
 		elif d["kind"] == "thank" or not d.get("shown", false) or rng.chance(0.25):
 			_add(s, d["kind"], [d["who"], d["to"]] if d["kind"] == "thank" else [d["who"]], {"b": s.hero(d["to"]).given_name(), "floor": d["floor"]}, d["to"])
 			d["shown"] = true
-	var people: Array = rng.shuffled(s.heroes.filter(func(h: HeroData) -> bool: return free(s, h)))
+	var people: Array = rng.shuffled(s.heroes.filter(func(h: HeroData) -> bool: return can_come(s, h)))
 	for h: HeroData in people:
 		if int(s.mourning.get(h.hero_id, 0)) > 0 and s.grief_for.has(h.hero_id) and not s.memorial.of(s.grief_for[h.hero_id]["id"]).is_empty() and rng.chance(0.35):
 			_add(s, "grave", [h.hero_id], {"dead": s.grief_for[h.hero_id]["name"]}, s.grief_for[h.hero_id]["id"])
@@ -45,7 +45,7 @@ static func dawn(s: GameSession) -> void:
 	if rng.chance(0.4):
 		for h: HeroData in people:
 			for id: String in s.bonds.bonded_partners(h.hero_id):
-				if s.hero(id) != null and free(s, s.hero(id)) and _add(s, "practise", [h.hero_id, id]):
+				if s.hero(id) != null and can_come(s, s.hero(id)) and _add(s, "practise", [h.hero_id, id]):
 					break
 			if not of(s, h.hero_id).is_empty() and of(s, h.hero_id)["kind"] == "practise":
 				break
@@ -53,7 +53,7 @@ static func dawn(s: GameSession) -> void:
 		s.say(s.plans[0]["line"], "bond")
 
 
-static func free(s: GameSession, h: HeroData) -> bool:
+static func can_come(s: GameSession, h: HeroData) -> bool:
 	return h.hunger < 92.0 and h.fatigue < 88.0 and h.worst_wound() < Wounds.SERIOUS and not (s.raid != null and s.raid_squad.has(h.hero_id))
 
 
