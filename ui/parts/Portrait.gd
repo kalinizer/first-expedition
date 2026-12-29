@@ -235,6 +235,11 @@ func _show_portrait() -> void:
 		at.x = clampf(at.x, box.x - PortraitStudio.SIZE.x * k, 0.0) if not cut_out and not on_paper else at.x
 	_parts[0].size = Vector2(PortraitStudio.SIZE) * k
 	_parts[0].position = at
+	if on_paper:
+		var whole: Vector2 = Vector2(PortraitStudio.SIZE) * k
+		var from: Vector2 = (-at / whole).clamp(Vector2.ZERO, Vector2.ONE)
+		var to: Vector2 = ((box - at) / whole).clamp(Vector2.ZERO, Vector2.ONE)
+		(_parts[0].material as ShaderMaterial).set_shader_parameter("seen", Vector4(from.x, from.y, to.x, to.y))
 
 
 func _show_sprite() -> void:

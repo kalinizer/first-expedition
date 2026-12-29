@@ -123,7 +123,8 @@ func _person(f: Dictionary, asked: bool, at: int, offer: bool) -> Control:
 	var face: Portrait = Portrait.make(f["visual"], int(f["star"]), false, 1, true)
 	face.on_paper = true
 	face.worn = {"scars": (f.get("marks", []) as Array).size(), "years": int(f.get("age", 0))}
-	face.custom_minimum_size = Vector2(200, clampf(get_viewport_rect().size.y * 0.37, 122.0, 300.0))
+	var tall: float = clampf(get_viewport_rect().size.y * 0.37, 122.0, 300.0)
+	face.custom_minimum_size = Vector2(tall * 1.05, tall)       # wide enough for a hood
 	face.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	var rule: ColorRect = ColorRect.new()
 	rule.color = RUST if asked else UiKit.SEPIA
