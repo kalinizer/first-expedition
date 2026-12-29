@@ -33,7 +33,7 @@ tools/art/ paints each figure flat and large with skia, then every pixel takes t
 ## Looking at it
     cd tools/art
     python3 compose.py /tmp/x.png body_tunic head_crop hair_crop main_axe off_round      # a person from any parts, 12 poses, twice the size
-    python3 bake.py                     # redraws what is missing from the cache, then packs assets/sprites.png and .json
+    python3 bake.py                     # redraws what is missing from the cache (a full redraw with "*" takes minutes), frames as listed in data/sprite_frames.json, then packs assets/sprites.png and .json
     python3 bake.py 'body_tunic*'       # redraws those parts
 The cache does not notice changed code: name the parts you changed, or delete their files in tools/art/.cache.
 

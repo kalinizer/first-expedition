@@ -1,5 +1,5 @@
 // Shared by the crowd shader and the silhouette shader.
-// INSTANCE_CUSTOM: x = part (row of the frame table), y = frame, z = palette row, w = order (+100 for an outline instance).
+// INSTANCE_CUSTOM: x = part (row of the frame table), y = frame, z = palette row (+256: worn steel), w = order (+100 for an outline instance).
 // COLOR, body:     r = white flash, g = mirrored + 2 * tint (3 bits a channel), b = fade 0..0.9 + 8 * light, a = glow
 // COLOR, outline:  rgb = colour, a = mirrored + 0.5 * fade
 
@@ -48,6 +48,10 @@ vec3 paint(sampler2D lut, vec4 m, float row, float rows) {
 	vec3 c = texelFetch(lut, ivec2(int(slot), int(row) * 3), 0).rgb;
 	float dark = clamp((8.0 - shade) / 8.0, 0.0, 1.0);
 	return c * exp2((shade - 8.0) * 0.34) * (1.0 - dark * vec3(0.18, 0.08, -0.30));   // shade drifts toward blue
+}
+
+bool steel(float n) {
+	return n > 30.5 && n < 35.5;
 }
 
 float grain(vec2 at) {

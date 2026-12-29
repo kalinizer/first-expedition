@@ -8,10 +8,9 @@ class_name ModularSpriteAssembler extends Node3D
 const PIXELS_PER_METER: float = 56.0
 const CAPACITY: int = 640
 const PALETTE_ROWS: int = 160
-const FPS: Dictionary = {"idle": 5.0, "walk": 11.0, "attack": 12.0, "weapon_swing": 12.0, "block": 9.0, "hit": 9.0, "death": 10.0,
-	"shoot": 12.0, "cast": 12.0, "chop": 12.0, "ready": 6.0}
-const LOOPS: Array[String] = ["idle", "walk", "ready"]
-## Two of the seven states look different depending on what is in the hand.
+const WORN: float = 50.0             # below this much durability, steel shows it
+const WORN_ROW: int = 256            # added to the palette row; the shader takes it off again
+## Two of the states look different depending on what is in the hand.
 const BY_WEAPON: Dictionary = {
 	"attack": {"main_bow": "shoot", "main_staff": "cast", "main_wand": "cast", "main_flask": "weapon_swing", "main_crossbow": "shoot", "main_crook": "shoot"},
 	"weapon_swing": {"main_axe": "chop", "main_pick": "chop", "main_hammer": "chop", "main_club": "chop"},
@@ -126,11 +125,56 @@ func fit_to_pitch(pitch_deg: float) -> void:
 	_xray_material.set_shader_parameter("height_stretch", stretch)
 
 
+## Speeds and drawings are in data/sprite_frames.json. A sheet without a movement plays the one named by "as".
 static func frame_of(sheet_info: Dictionary, state: String, t: float) -> int:
+	var row: Dictionary = Tables.table("sprite_frames")["states"][state]
+	if not (sheet_info["states"] as Dictionary).has(state):
+		return frame_of(sheet_info, row["as"], t)
 	var span: Array = sheet_info["states"][state]
-	var n: int = int(t * float(FPS[state]))
-	n = n % int(span[1]) if LOOPS.has(state) else mini(n, int(span[1]) - 1)
+	var n: int = int(t * float(row["fps"]) + 0.0001)
+	n = n % int(span[1]) if row.get("loop", false) else mini(n, int(span[1]) - 1)
 	return int(span[0]) + n
+
+
+## How long a movement takes to play once.
+static func length_of(state: String) -> float:
+	var row: Dictionary = Tables.table("sprite_frames")["states"][state]
+	return (row["drawings"] as Array).size() / float(row["fps"])
+
+
+## A technique uses the drawings of the weapon's own swing in an order of its own. Returns the moment of that swing to show, or -1 when it is over.
+static func technique_time(t: float, swing: String) -> float:
+	var row: Dictionary = Tables.table("sprite_frames")["technique"]
+	var i: int = int(t * float(row["fps"]) + 0.0001)
+	if i >= (row["play"] as Array).size():
+		return -1.0
+	return (float(row["play"][i]) + 0.5) / float(Tables.table("sprite_frames")["states"][swing]["fps"])
+
+
+## How somebody walks: terror before pain, pain before habit. health is 0 to 1.
+static func gait(health: float, bad_leg: bool = false, fear: float = 0.0, stress: float = 0.0) -> String:
+	var table: Dictionary = Tables.table("sprite_frames")
+	if fear >= float(table["panic"]["fear"]) or stress >= float(table["panic"]["stress"]):
+		return "panicked"
+	return "limp_walk" if bad_leg or health < float(table["limp_below"]) else "walk"
+
+
+static func bad_leg(h: HeroData) -> bool:
+	return h.persistent_injuries.any(func(id: String) -> bool: return Wounds.row(id)["part"] == "leg")
+
+
+## The four ways a figure can look: down right, down left, up right, up left. Two are drawn, the other two are those in a mirror,
+## the whole figure at once, so whatever is in a hand stays in that hand.
+static func quadrant(face: Vector2) -> String:
+	return ("N" if face.y < -0.25 else "S") + ("W" if face.x < 0.0 else "E")
+
+
+## Where a hand is in this drawing, in cell pixels from the left and the top, as it stands on the screen for this facing.
+static func hand_at(sheet_info: Dictionary, build: String, state: String, t: float, face: Vector2, off: bool = false) -> Vector2:
+	var way: String = quadrant(face)
+	var i: int = (frame_of(sheet_info, state, t) + (int(sheet_info["frames_per_view"]) if way[0] == "N" else 0)) * 4 + (2 if off else 0)
+	var all: Array = sheet_info["hands"][build]
+	return Vector2(float(sheet_info["cell"]) - float(all[i]) if way[1] == "W" else float(all[i]), float(all[i + 1]))
 
 
 ## A bow is drawn, a staff raised and an axe swung with both hands, though the simulation calls them all "attack" or "weapon_swing".
@@ -149,6 +193,13 @@ static func order_of(layer: String, back: bool) -> float:
 	return float(ORDER[layer.get_slice("_", 0)][int(back)])
 
 
+## What the shader is told about a figure: the drawing, whether it is mirrored, and the palette row.
+static func seen_as(sheet_info: Dictionary, layers: Array[String], palette_row: int, state: String, t: float, face: Vector2, worn: bool = false) -> Vector3i:
+	var way: String = quadrant(face)
+	return Vector3i(frame_of(sheet_info, act(state, layers), t) + (int(sheet_info["frames_per_view"]) if way[0] == "N" else 0),
+		int(way[1] == "W"), palette_row + (WORN_ROW if worn else 0))
+
+
 func begin() -> void:
 	_used = 0
 	_hidden = 0
@@ -159,12 +210,15 @@ func begin() -> void:
 ##   outline: Color   a one pixel line around the whole figure
 ##   xray: Color      (or true for cyan) shows as a flat shape through anyone standing in front
 ##   tint: Color      multiplies the art, for frost, poison or a corpse
+##   worn: bool       the steel is dull and nicked
 ##   light: float     1.0 is normal, up to 3.0; scales what glows by itself (eyes, runes, staff heads)
 func add(layers: Array[String], palette_row: int, at: Vector3, state: String, t: float, face: Vector2,
 		flash: float = 0.0, fade: float = 0.0, glow: float = 0.0, scale_by: float = 1.0, opts: Dictionary = {}) -> void:
-	var back: bool = face.y < -0.25
-	var mirrored: float = 1.0 if face.x < 0.0 else 0.0
-	var frame: int = frame_of(meta, act(state, layers), t) + (int(meta["frames_per_view"]) if back else 0)
+	var back: bool = quadrant(face)[0] == "N"
+	var seen: Vector3i = seen_as(meta, layers, palette_row, state, t, face, opts.get("worn", false))
+	var frame: int = seen.x
+	var mirrored: float = float(seen.y)
+	var dressed: int = seen.z
 	var where: Transform3D = Transform3D(Basis.from_scale(Vector3.ONE * scale_by), at)
 	var tint: Color = opts.get("tint", Color.WHITE)
 	var packed: int = roundi(clampf(tint.r, 0, 1) * 7.0) + roundi(clampf(tint.g, 0, 1) * 7.0) * 8 + roundi(clampf(tint.b, 0, 1) * 7.0) * 64
@@ -178,7 +232,7 @@ func add(layers: Array[String], palette_row: int, at: Vector3, state: String, t:
 		var order: float = order_of(layer, back)
 		_mesh.set_instance_transform(_used, where)
 		_mesh.set_instance_color(_used, body)
-		_mesh.set_instance_custom_data(_used, Color(part, frame, palette_row, order))
+		_mesh.set_instance_custom_data(_used, Color(part, frame, dressed, order))
 		_used += 1
 		if ring is Color and fade < 0.5:
 			var c: Color = (ring as Color).srgb_to_linear()

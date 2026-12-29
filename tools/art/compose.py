@@ -18,7 +18,7 @@ def layer(fn, s, face=None):
 
 
 def person(outfit, style, weapon, st, f, back=False, build=rig.MAN):
-    s = rig.pose(st, f, back, build)
+    s = rig.drawing(st, f, back, build)
     out = np.full((H, W), -1)
     if not back:
         out = over(out, layer(lambda p, s: heads.draw_behind(p, s, style), s))
@@ -31,7 +31,7 @@ def person(outfit, style, weapon, st, f, back=False, build=rig.MAN):
 
 def goblin(st, f, back=False, weapon='cleaver'):
     import monsters
-    s = rig.pose(st, f, back, rig.GOBLIN)
+    s = rig.drawing(st, f, back, rig.GOBLIN)
     out = layer(monsters.raider, s)
     hd, wp = layer(monsters.head, s), layer(lambda p, s: monsters.held_by_goblin(p, s, weapon), s)
     return over(over(out, hd), wp)
@@ -46,7 +46,7 @@ def parts_person(names, st, f, back=False):
     out = np.full((bake.CELL, bake.CELL), -1)
     for k in sorted(names, key=lambda k: ORDER[k.split('_')[0]][int(back)]):
         fn, build, opt = cast.PARTS[k if k in cast.PARTS else cast.BORROW[k]]
-        s = rig.pose(st, f, back, build)
+        s = rig.drawing(st, f, back, build)
         if opt.get('snap'):
             bake.quantise(s, opt.get('weapon'), opt.get('off'))
         x, y, px = bake.picture(fn, s, opt)

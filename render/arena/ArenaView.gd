@@ -24,7 +24,7 @@ const DEEP: Vector2 = Vector2(1.3, 2.3)  # one behind the other: below x full ro
 const STEP_MAX: float = 0.9
 const PLATE: Vector2 = Vector2(36, 21)   # a hero's plate, name and bar, in interface units
 const PLATE_FOE: Vector2 = Vector2(24, 5)
-const SWUNG: float = 7.0 / 12.0          # and where that animation ends
+const SWUNG: float = 8.0 / 12.0          # and where that animation ends
 const LANDS: float = 4.0 / 12.0          # the frame of a swing that touches, in seconds of the drawn animation
 const SLIDE: float = 0.55                 # metres a body goes on in the direction of the last blow
 const KNEEL_POSE: float = 0.40
@@ -57,6 +57,7 @@ var _shown: Dictionary = {}         # uid -> smoothed Vector3
 var _since_tick: float = 0.0
 var _fade: Dictionary = {}          # uid -> 0..1 for leaving through the portal
 var _flares: Array[Dictionary] = []
+var _deed: Dictionary = {}          # uid -> how long ago their technique went off, while it still shows
 var _through: Dictionary = {}       # uid -> [act, how far into it], for a swing the rules are done with before the eye is
 var _swung: Dictionary = {}         # uid -> true once the arc of the current swing is drawn
 var _shove: Dictionary = {}         # uid -> how far a hit has knocked the picture sideways
@@ -449,6 +450,7 @@ func _react(e: Dictionary) -> void:
 			Sound.play("cast" if e["kind"] == "magic" else "shoot")
 		"act":
 			overlay.say(u.uid, str(e["name"]), Color("f3e7cf"))
+			_deed[u.uid] = 0.0
 			if e["id"] == "rally":
 				Sound.play("snap", 2.0)
 			fx.play(Fx.RING, to3(u.pos, 0.08), Vector2.ONE * (9.0 if e["id"] == "stand" else 3.0), Color("f3e7cf"), 0.45, 0.0, "flat")
@@ -1030,13 +1032,21 @@ func _draw_unit(u: CombatUnit, blend: float, delta: float) -> void:
 			opts["outline"] = Color("ff5d73").lerp(Color("7a1f30"), 0.5 + 0.5 * sin(_age * 8.0))
 		if u.state in ["idle", "walk"]:
 			if u.panic > 0.0:
-				act = "panic" if (people.meta["states"] as Dictionary).has("panic") else act
 				opts["mood"] = "shocked"
 			elif u.hp < u.max_hp * 0.4:
 				opts["mood"] = "worried"
+	if u.team == 0:
+		opts["worn"] = u.hero.equipped_weapon_durability < ModularSpriteAssembler.WORN
+	if act == "walk" and not u.boss:
+		var ours: bool = u.team == 0
+		act = ModularSpriteAssembler.gait(u.ratio(), ours and ModularSpriteAssembler.bad_leg(u.hero),
+			100.0 if u.panic > 0.0 else u.fear if ours else 0.0, u.hero.stress if ours else 0.0)
 	var t: float = _anim_time(u, act, held, delta)
 	if u.boss:
 		pass
+	elif _deed_of(u, act, held, delta) >= 0.0:
+		act = u.swing                    # the technique, shown to its end unless something else begins
+		t = ModularSpriteAssembler.technique_time(float(_deed[u.uid]), act)
 	elif u.state in ["weapon_swing", "attack"] and u.windup < 0.0:
 		_through[u.uid] = [u.state, t]
 	elif act == "ready" and _through.has(u.uid) and float(_through[u.uid][1]) < SWUNG:
@@ -1084,6 +1094,19 @@ static func swing_time(since: float, left: float) -> float:
 	if left < 0.0:
 		return since
 	return LANDS * since / maxf(0.01, since + left) * 0.999
+
+
+## How far into the picture of their technique somebody is, or -1. Only blows have one: a raised guard or a spell has its own movement.
+func _deed_of(u: CombatUnit, act: String, held: bool, delta: float) -> float:
+	if not _deed.has(u.uid):
+		return -1.0
+	var since: float = float(_deed[u.uid]) + (0.0 if held else delta)
+	var swinging: bool = u.state == u.swing and u.windup < 0.0
+	if not u.active() or not (swinging or act == "ready" and since > delta) or ModularSpriteAssembler.technique_time(since, u.swing) < 0.0:
+		_deed.erase(u.uid)
+		return -1.0
+	_deed[u.uid] = since
+	return since
 
 
 func _anim_time(u: CombatUnit, act: String, held: bool, delta: float) -> float:

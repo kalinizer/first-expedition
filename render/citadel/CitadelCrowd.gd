@@ -540,7 +540,7 @@ func _draw(s: GameSession, h: HeroData, a: Dictionary, delta: float) -> void:
 			size = ABED * SIZE
 			draw_at = pos + Vector3(0, 0.30 - _chin() * size, -0.42)
 			state = "idle"
-			a["t"] = 0.85                # the frame with the eyes closed
+			a["t"] = 1.10                # the frame with the eyes closed
 			look = Vector2(1.0 if absi(hash(h.hero_id)) % 2 == 0 else -1.0, 1.0)
 			head = pos + Vector3(0, 1.5, -0.4)
 			# breathing
@@ -558,7 +558,9 @@ func _draw(s: GameSession, h: HeroData, a: Dictionary, delta: float) -> void:
 		marks.shadow(Vector3(pos.x, pos.y if still else ThreeTerraceCitadel.height_at(pos.x, pos.z), pos.z) if h.hero_id != lifted else lifted_at, 0.48)
 	_speak(s, h, head, still and h.hero_id != lifted)
 	var mood: String = _face_of(h, a, doing)
-	assembler.add(layers, worn["row"], draw_at, state, float(a["t"]), look, flash, fade, 0.0, size, {"mood": mood} if mood != "" else NO_OPTS)
+	if state == "walk":
+		state = ModularSpriteAssembler.gait(1.0, worn["leg"])
+	assembler.add(layers, worn["row"], draw_at, state, float(a["t"]), look, flash, fade, 0.0, size, {"mood": mood, "worn": worn["dull"]} if mood != "" or worn["dull"] else NO_OPTS)
 	# Marks over a head only when the Master can do something about it
 	if h.stress >= 85.0:
 		_pip_rows.append([head, "sweat"])
@@ -584,7 +586,8 @@ func _wardrobe(h: HeroData) -> Dictionary:
 	var now: int = Time.get_ticks_msec()
 	var w: Dictionary = _worn.get(h.hero_id, {})
 	if w.is_empty() or now > int(w["until"]):
-		w = {"until": now + 500, "row": Palettes.hero_row(h.visual), "by_job": {},
+		w = {"until": now + 500, "row": Palettes.hero_row(h.visual), "by_job": {}, "leg": ModularSpriteAssembler.bad_leg(h),
+			"dull": h.equipped_weapon_durability < ModularSpriteAssembler.WORN,
 			"base": ModularSpriteAssembler.hero_layers(h.visual, h.star_rank, h.engraving_awake, h.weapon_broken())}
 		_worn[h.hero_id] = w
 	return w

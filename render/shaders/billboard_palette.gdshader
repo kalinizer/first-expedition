@@ -24,6 +24,8 @@ uniform vec4 lamp_at[LAMPS];
 uniform vec4 lamp_color[LAMPS];
 uniform int lamp_count = 0;
 varying flat vec3 lamplight;
+varying flat vec2 lampside;      // from where most of it comes, as the picture sees it
+varying flat float worn;
 
 #include "sprite_layers.gdshaderinc"
 
@@ -42,7 +44,8 @@ void vertex() {
 	rect = box;
 	texel = tex;
 	mods = COLOR;
-	pick = vec2(INSTANCE_CUSTOM.z, outline ? 1.0 : 0.0);
+	worn = step(255.5, INSTANCE_CUSTOM.z);
+	pick = vec2(INSTANCE_CUSTOM.z - worn * 256.0, outline ? 1.0 : 0.0);
 	float order = outline ? INSTANCE_CUSTOM.w - 100.0 : INSTANCE_CUSTOM.w;
 	VERTEX = right * at.x + up * at.y * height_stretch + INV_VIEW_MATRIX[2].xyz * order * 0.012;
 	view_right = mat3(VIEW_MATRIX) * right * (mod(floor(COLOR.g + 0.5), 2.0) > 0.5 ? -1.0 : 1.0);
@@ -50,13 +53,16 @@ void vertex() {
 	view_front = mat3(VIEW_MATRIX) * normalize(to_cam + vec3(0.0, 0.8, 0.0));
 	NORMAL = normalize(to_cam + vec3(0.0, 0.8, 0.0));
 	lamplight = vec3(0.0);
+	lampside = vec2(0.0);
 	if (!IN_SHADOW_PASS) {
 		vec3 chest = MODEL_MATRIX[3].xyz + vec3(0.0, 1.2, 0.0);
 		for (int i = 0; i < lamp_count; i++) {
 			vec3 d = lamp_at[i].xyz - chest;
 			float q = dot(d, d) / (lamp_at[i].w * lamp_at[i].w);
 			if (q < 1.0) {
-				lamplight += lamp_color[i].rgb * (1.0 - q) * (1.0 - q);
+				float near = (1.0 - q) * (1.0 - q);
+				lamplight += lamp_color[i].rgb * near;
+				lampside += vec2(dot(d, right) * (mod(floor(COLOR.g + 0.5), 2.0) > 0.5 ? -1.0 : 1.0), d.y) / max(length(d), 0.1) * near;
 			}
 		}
 		lamplight = min(lamplight * 0.75, vec3(1.3));      // a face beside a forge is lit, not burnt out
@@ -119,9 +125,16 @@ void fragment() {
 			float n = material_of(m);
 			shines = n > 40.5 && n < 45.5;
 		}
+		if (worn > 0.5 && one_byte && steel(material_of(m))) {
+			// Kept badly: the shine is gone and the edge is nicked, in the same places on every drawing of the part
+			float nick = grain((texel - rect.xy) * 1.3 + 7.0);
+			c = mix(c * 0.72, vec3(dot(c, vec3(0.33))) * vec3(0.78, 0.60, 0.46), nick > 0.80 ? 0.75 : 0.25);
+		}
+		// The side toward the nearest lamps catches a thin line of their colour
+		float rim = one_byte ? clamp(dot(slope, lampside) * 1.6, 0.0, 1.0) : 0.0;
 		NORMAL = normalize(view_right * slope.x + view_up * slope.y + view_front);
 		ALBEDO = mix(c, vec3(1.0), mods.r);
-		EMISSION = c * light * (shines ? 1.7 : 0.10) + vec3(mods.r * 0.5) + c * glow + c * lamplight;
+		EMISSION = c * light * (shines ? 1.7 : 0.10) + vec3(mods.r * 0.5) + c * glow + c * lamplight * (1.0 + rim * 1.4);
 	}
 	ROUGHNESS = 1.0;
 }

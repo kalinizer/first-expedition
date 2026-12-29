@@ -16,7 +16,7 @@ import rig, heads                                                               
 from pix import paint, clean, edge, UNIT, ID                                            # noqa: E402
 from cast import PARTS, BORROW                                                          # noqa: E402
 
-CELL, FOOT, WIDTH = 252, 28, 6144
+CELL, FOOT, WIDTH = 252, 28, 8192
 LIMIT = 8192            # many phone GPUs refuse a texture with a longer side
 CACHE = HERE / '.cache'
 
@@ -57,7 +57,7 @@ def draw(name):
     fn, build, opt = PARTS[name]
     out, seen = [], {}
     for back, st, f in rig.FRAMES:
-        s = rig.pose(st, f, back, build)
+        s = rig.drawing(st, f, back, build)
         if opt.get('snap'):
             quantise(s, opt.get('weapon'), opt.get('off'))
             if (s.two or s.pull or s.nock) and opt.get('weapon') or s.rot:
@@ -80,6 +80,16 @@ def draw(name):
     CACHE.mkdir(exist_ok=True)
     pickle.dump(out, open(CACHE / (name + '.pkl'), 'wb'))
     return name, len({p.tobytes() for _, _, p in out})
+
+
+def hands(build):
+    """Where both hands are in every drawing, in cell pixels: main x, y, off x, y. The game's tests hold the weapons against this."""
+    out = []
+    for back, st, f in rig.FRAMES:
+        s = rig.drawing(st, f, back, build); r = math.radians(s.rot)
+        for x, y in (s.near_hand, s.far_hand):
+            out += [round((x * math.cos(r) - y * math.sin(r) + s.shift[0]) / UNIT + CELL / 2), round((x * math.sin(r) + y * math.cos(r) + s.shift[1]) / UNIT + CELL - FOOT)]
+    return out
 
 
 def pack(sizes):
@@ -122,7 +132,7 @@ def main():
         states[st] = [s0, n]; s0 += n
     rects = [v for i, x, y in frames for v in (*where[i], unique[i].shape[1], unique[i].shape[0], x, y)]
     (out / 'sprites.json').write_text(json.dumps({'cell': CELL, 'foot': FOOT, 'ppm': 56, 'atlas': [WIDTH, height], 'frames_per_view': rig.FPV, 'states': states,
-                                                  'variants': {k: i for i, k in enumerate(names)}, 'rects': rects}, separators=(',', ':')))
+                                                  'variants': {k: i for i, k in enumerate(names)}, 'hands': {'man': hands(rig.MAN), 'slim': hands(rig.WOMAN), 'gob': hands(rig.GOBLIN)}, 'rects': rects}, separators=(',', ':')))
     print(img.shape, len(names), 'parts', len(frames), 'frames', len(unique), 'different')
 
 

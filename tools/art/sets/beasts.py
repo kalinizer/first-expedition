@@ -11,21 +11,22 @@ FUR, PALE, MANE = M.cloth, M.under, M.hair
 # ---------------------------------------------------------------- how a beast moves
 def beast(s):
     """crouch 0..1, reach forward, pitch in degrees (nose down is plus), jaw 0..1, four legs as (forward, up)."""
-    f, st = s.frame, s.state
+    f, st = s.frame, s.state                                                            # f may lie between two key poses
+    n = int(f)
     b = dict(low=0.0, fwd=0.0, pitch=0.0, jaw=0.15, head=0.0, legs=[(0, 0)] * 4, fall=0.0, tail=0.0)
     if st == 'walk':
         w = [math.sin(math.tau * (f / 8 + o)) for o in (0, .12, .5, .62)]; u = [max(0, math.cos(math.tau * (f / 8 + o))) for o in (0, .12, .5, .62)]
         b.update(legs=[(q * 92, v * 56) for q, v in zip(w, u)], pitch=5 * math.sin(math.tau * f / 8), low=.12 + .10 * math.sin(math.tau * f / 4), tail=14 * math.sin(math.tau * f / 8), head=6)
     elif st in ('attack', 'weapon_swing', 'shoot', 'cast', 'chop'):
-        i = min(f, 6)
+        i = min(n, 6)
         b.update(low=(.30, .55, .62, .10, .06, .25, .12)[i], fwd=(-10, -40, -62, 96, 130, 60, 10)[i], pitch=(4, 8, 10, -14, 6, 6, 0)[i], jaw=(.2, .3, .5, 1, .9, .1, .1)[i], head=(4, 10, 16, -22, -4, 8, 4)[i],
                  legs=[[(0, 0)] * 4, [(20, 0), (10, 0), (-16, 0), (-26, 0)], [(26, 0), (16, 0), (-20, 0), (-34, 0)], [(-90, 26), (-70, 14), (110, 74), (140, 52)], [(-60, 0), (-40, 0), (96, 0), (124, 6)], [(-20, 0), (-10, 0), (40, 0), (60, 0)], [(0, 0)] * 4][i])
     elif st == 'hit':
-        b.update(low=.22, fwd=(-30, -46, -20)[min(f, 2)], pitch=-8, jaw=.8, head=-18, legs=[(-10, 0), (-20, 0), (20, 0), (34, 0)])
+        b.update(low=.22, fwd=(-30, -46, -20)[min(n, 2)], pitch=-8, jaw=.8, head=-18, legs=[(-10, 0), (-20, 0), (20, 0), (34, 0)])
     elif st == 'block':
         b.update(low=.38, fwd=-14, pitch=6, jaw=.55, head=12, legs=[(14, 0), (4, 0), (-6, 0), (-16, 0)])
     elif st == 'death':
-        b.update(fall=(.1, .3, .55, .8, 1, 1, 1)[min(f, 6)], jaw=.6, head=10 + 6 * min(f, 6), low=0)
+        K = (.1, .3, .55, .8, 1, 1, 1, 1); b.update(fall=K[min(n, 6)] + (K[min(n, 6) + 1] - K[min(n, 6)]) * (f - n), jaw=.6, head=10 + 6 * min(f, 6), low=0)
     else:
         q = math.sin(math.tau * f / 6)
         b.update(low=.05 + .03 * q + (.16 if st == 'ready' else 0), jaw=.10 + (.35 if st == 'ready' else 0), head=(2 if st == 'idle' else 12) + 2 * q, tail=8 * q)
@@ -131,7 +132,7 @@ def rider(p, s):
         upright(p, s); p.push(x - 84, y + 26, b['pitch'] * .6 - 14, .68)
         fig = rig.pose(s.state if s.state in ('weapon_swing', 'hit', 'idle', 'ready', 'walk') else 'weapon_swing' if s.state in ('attack', 'chop', 'cast', 'shoot') else 'ready', s.frame if s.state != 'walk' else 0, False, rig.GOBLIN)
     if fig.state == 'walk':
-        fig = rig.pose('ready', s.frame % 6, False, rig.GOBLIN)
+        fig = rig.pose('ready', int(s.frame) % 6, False, rig.GOBLIN)
     p.push(-fig.hip[0], -fig.hip[1])
     hx, hy = fig.hip; fig.near_knee, fig.near_foot = (hx + 104, hy + 40), (hx + 44, hy + 150); fig.far_knee, fig.far_foot = fig.near_knee, fig.near_foot
     arm_raw(p, fig, True); claw(p, fig.far_hand, turn(fig.far_elbow, fig.far_hand), True)
@@ -149,7 +150,7 @@ def rider(p, s):
 def toad(p, s):
     b = beast(s); f = b['fall']; upright(p, s); p.push(0, 0, 0, 1.42); SK = M.skin
     sit = s.state not in ('walk',); hop = max(0, math.sin(math.tau * s.frame / 8)) * 74 if not sit else 0
-    puff = {'attack': (0, .5, 1, .2, 0, 0, 0)}.get(s.state if s.state in ('attack',) else 'attack' if s.state in ('shoot', 'cast', 'weapon_swing', 'chop') else '', (0,) * 8)[min(s.frame, 6)]
+    puff = {'attack': (0, .5, 1, .2, 0, 0, 0)}.get(s.state if s.state in ('attack',) else 'attack' if s.state in ('shoot', 'cast', 'weapon_swing', 'chop') else '', (0,) * 8)[min(int(s.frame), 6)]
     x, y = b['fwd'] * .4, -118 - hop + b['low'] * 26 + f * 50
     p.push(x, y, -b['pitch'] * .8, 1.0, 1 - f * .42)
     d, c, l = SK[1], SK[2], SK[3]

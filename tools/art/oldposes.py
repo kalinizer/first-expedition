@@ -21,7 +21,38 @@ def table(f, **rows):
     return {k: v[f] for k, v in rows.items()}
 
 
+ACTIONS = ("attack", "weapon_swing", "chop", "shoot", "cast")
+
+
+def mix(a, b, t):
+    """Between two key poses. What cannot lie between (a closed eye, a smear) is taken from the nearer one."""
+    out = {}
+    for k, u in a.items():
+        v = b.get(k, u)
+        if k in ("blink", "nock", "two", "mouth", "smear"):
+            out[k] = u if t < .5 else v
+        elif isinstance(u, tuple):
+            out[k] = tuple(x + (y - x) * t for x, y in zip(u, v))
+        else:
+            out[k] = u + (v - u) * t
+    return out
+
+
+ROUND = ("idle",)                                 # goes back to its first key after the last
+
+
 def pose(state, f):
+    """f may lie between two key poses. After the last key of a swing the arm comes home to the first."""
+    if state in ("walk", "limp_walk", "panicked"):
+        return key(state, f)
+    a, n = int(f + 1e-6), dict(STATES)[state]
+    t = f - a
+    if t < 1e-6:
+        return key(state, a)
+    return mix(key(state, a), key(state, (a + 1) % n if state in ROUND or state in ACTIONS else min(a + 1, n - 1)), t)
+
+
+def key(state, f):
     p = rest()
     if state == "idle":
         p.update(table(f, bob=[0, 0, 0, 1, 1, 1], hy=[0, 0, 0, 0, 0, 0], sway=[0, 0.2, 0.4, 0.4, 0.2, 0],
@@ -31,9 +62,21 @@ def pose(state, f):
     elif state == "walk":
         a = 2 * math.pi * f / 8
         c, s = math.cos(a), math.sin(a)
-        p.update(bob=[1, 0, -1, 0, 1, 0, -1, 0][f], lean=1.4,
+        p.update(bob=math.cos(2 * a), lean=1.4,
                  nf=(31 + 6.5 * c, max(0.0, -s) * 3.4), ff=(32.6 - 6.5 * c, max(0.0, s) * 3.4),
                  mh=(24.5 - 3.6 * c, 43 - abs(c) * 0.8), oh=(40 + 3.0 * c, 42.5 - abs(c) * 0.6), wa=-112 - 7 * c, sway=-1.6 - 0.8 * s, hy=0)
+    elif state == "limp_walk":                   # the near leg will not carry: it is dragged, and the body drops on it
+        a = 2 * math.pi * f / 8
+        c, s = math.cos(a), math.sin(a)
+        on = max(0.0, s)                         # while the good leg swings, everything rests on the bad one
+        p.update(bob=0.6 + 2.2 * on, lean=2.0 + 1.7 * on, hy=1, nf=(31.6 + 3.0 * c, 0.0), ff=(32.6 - 6.4 * c, on * 3.0),
+                 mh=(24.6 - 1.6 * c, 44.0 - on), oh=(33.5, 42.5 + on), wa=-104 - 4 * c, sway=-0.7 - 0.5 * on, mouth=1)
+    elif state == "panicked":                    # running from something, arms before the face, weapon forgotten in the hand
+        a = 2 * math.pi * f / 8
+        c, s = math.cos(a), math.sin(a)
+        w = math.sin(2 * a)
+        p.update(bob=1.3 * math.cos(2 * a), lean=4.0, nf=(31 + 8.0 * c, max(0.0, -s) * 5.0), ff=(32.6 - 8.0 * c, max(0.0, s) * 5.0),
+                 mh=(31.5 + 2.4 * w, 30.5 + 2.4 * c), oh=(42.5 - 2.4 * w, 28.0 - 2.4 * c), wa=-142 + 16 * c, sway=-3.2 - 0.8 * s, mouth=2)
     elif state == "attack":                      # a thrust: both hands on the shaft
         p.update(table(f, lean=[-0.5, -2, -2.6, 2.5, 4.5, 4, 1.5], bob=[0, 1, 1, 0, 1, 1, 0], hx=[0, 0, 0, 0, 1, 1, 0],
                        mh=[(24, 42), (20.5, 40), (19.5, 39.5), (31, 40), (37, 40.5), (36, 40.5), (28, 42)],
@@ -90,9 +133,6 @@ def pose(state, f):
         if f in (1, 2):
             p.update(nf=(25, 0), ff=(36, 0))
     return p
-
-
-ACTIONS = ("attack", "weapon_swing", "chop", "shoot", "cast")
 
 
 def turned(p, state):

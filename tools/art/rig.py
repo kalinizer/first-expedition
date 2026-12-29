@@ -3,10 +3,14 @@ about seven and a quarter heads. The main hand is the near one in both views.
 
 pose(state, frame, back) gives a Skel: every joint as a point, plus the mood of the face, the wind in the cloth and the weapon's angle
 (0 up, 90 forward, 180 down)."""
-import math
+import json, math
+from pathlib import Path
 import oldposes as old
 
-STATES = old.STATES + [('ready', 6)]          # ready: weight low, weapon toward the enemy; what people do in a fight between blows
+# ready: weight low, weapon toward the enemy; what people do in a fight between blows
+TABLE = json.loads((Path(__file__).resolve().parents[2] / 'data/sprite_frames.json').read_text())
+STATES = [(k, len(TABLE['states'][k]['drawings'])) for k in TABLE['order']]
+WALKS = ('walk', 'limp_walk', 'panicked')
 FPV = sum(n for _, n in STATES)
 SPINE, UPPER, LOWER, THIGH, SHIN, ANKLE = 279, 142, 130, 244, 236, 43
 HIP = 514
@@ -55,7 +59,13 @@ WOMAN = dict(leg=.985, spine=.955, arm=.94, hunch=0.0, wide=.86)
 GOBLIN = dict(leg=.68, spine=.80, arm=1.24, hunch=40.0, wide=1.04)
 
 
+def drawing(state, i, back=False, build=MAN):
+    """The i-th drawing of a movement, as data/sprite_frames.json has it."""
+    return pose(state, TABLE['states'][state]['drawings'][i], back, build)
+
+
 def pose(state, f, back=False, build=MAN):
+    """The moment f of a movement; whole numbers are its key poses. Every walk calls itself 'walk' to whoever draws clothes on it."""
     HIP, SPINE, UPPER, LOWER, THIGH, SHIN = 43 + 471 * build['leg'], 279 * build['spine'], 142 * build['arm'], 130 * build['arm'], 244 * build['leg'], 236 * build['leg']
     wide, tall = build['wide'], (43 + 471 * build['leg'] + 279 * build['spine']) / 793
     o = old.pose('idle' if state == 'ready' else state, f)
@@ -69,10 +79,11 @@ def pose(state, f, back=False, build=MAN):
     nf, ff = (o['nf'][0] - 32) * k, (o['ff'][0] - 32) * k
     # the far foot stands a little deeper in the picture, so a little higher
     near, far = [nf, o['nf'][1] * 16, 0.0], [ff, o['ff'][1] * 16, 0.0]
-    if state == 'walk':
-        lean += 4
+    if state in WALKS:
+        lean += 4 if state == 'walk' else 2
         for q, s in ((near, 1), (far, -1)):
             q[0] *= 1.12; q[1] *= 1.25; q[2] = min(34, q[1] * .55)
+        state = 'walk'
     if state == 'idle':
         near[0], far[0] = -72, 100
         if back:
@@ -81,7 +92,9 @@ def pose(state, f, back=False, build=MAN):
         near[0], far[0], near[2] = (-150, 142, 4) if not back else (128, -120, 0)
         lean, hx = build['hunch'] * (1 if not back else .6) + (9 if not back else 5), -6
     if tuned:
-        t = SWING[f]; hx, lean, tw = t['hx'], t['lean'] + build['hunch'], t['tw']; near, far = list(t['nf']), list(t['ff'])
+        a, z = int(f), SWING[(int(f) + 1) % len(SWING)]
+        t = {k: tuple(x + (y - x) * (f - a) for x, y in zip(v, z[k])) if isinstance(v, tuple) else v + (z[k] - v) * (f - a) for k, v in SWING[a].items()}
+        hx, lean, tw = t['hx'], t['lean'] + build['hunch'], t['tw']; near, far = list(t['nf']), list(t['ff'])
     depth = 22
     na, fa = (near[0], -ANKLE - near[1]), (far[0], -ANKLE - far[1] - depth)
     if back:
@@ -118,7 +131,7 @@ def pose(state, f, back=False, build=MAN):
     if state == 'idle' and back:
         k = build['arm']; s.near_hand = (s.near_sh[0] + 56 * k, s.near_sh[1] + 260 * k); s.far_hand = (s.far_sh[0] - 40 * k, s.far_sh[1] + 254 * k); s.wa = 154
     if state == 'ready':
-        k, d = build['arm'], (0, 1, 2, 3, 2, 1)[f] * 3
+        k, d = build['arm'], (0, 1, 2, 3, 2, 1)[int(f)] * 3
         if not back:
             s.near_hand = (s.near_sh[0] + 96 * k, s.near_sh[1] + 150 * k + d); s.far_hand = (s.far_sh[0] + 86 * k, s.far_sh[1] + 116 * k + d); s.wa = 48
         else:
