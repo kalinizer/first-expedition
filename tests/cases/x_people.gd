@@ -15,6 +15,7 @@ func run() -> void:
 	_contract()
 	_warnings()
 	_saves()
+	_keepsakes()
 	finished = true
 
 
@@ -192,3 +193,22 @@ func _saves() -> void:
 			row.erase(k)
 	var old: GameSession = GameSession.from_dict(d)
 	check(not old.heroes[0].overtime and is_equal_approx(old.citadel.fare, 0.3), "and an older save opens on plain stew")
+
+
+## What is said over a weapon brought home is about the one who carried it, and is not the same twice running.
+func _keepsakes() -> void:
+	var s: GameSession = account(531, 4)
+	var dead: HeroData = s.heroes[0]
+	var friend: HeroData = s.heroes[1]
+	s.memorial.record_death(dead, "Ashfall", 1, "a goblin", 1, {"last_words": "Shut the door.", "unfinished": "The song still has no last verse."})
+	var w: Dictionary = s.memorial.recover(dead, "Ashfall")
+	var ev: Dictionary = Tables.table("events")["events"].filter(func(e: Dictionary) -> bool: return e["id"] == "relic")[0]
+	var said: Array[String] = []
+	for i: int in 3:
+		var d: Dictionary = {"friend": friend.hero_id, "values": {"subject": dead.given_name(), "weapon": w["name"], "friend": friend.given_name()}}
+		said.append(s._keepsake(ev, d, w).format(d["values"]))
+	check(said[0].contains("The song still has no last verse."), "first, the thing they never finished", said[0])
+	check(said[0] != said[1] and said[1] != said[2] and said[0] != said[2], "three weapons, three different lines", str(said))
+	check(not said.any(func(line: String) -> bool: return line.contains("{")), "nothing left unfilled", str(said))
+	var again: GameSession = GameSession.from_dict(s.to_dict())
+	same(again._heard("unfinished"), 1, "what has been heard is saved")

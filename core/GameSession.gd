@@ -1902,10 +1902,45 @@ func _next_decision(r: Dictionary) -> Dictionary:
 				if r["outcome"] != "clear" or not r["dead"].is_empty() or days_since("clean") < 2:
 					continue
 		d["title"] = ev["title"]
-		d["text"] = _words_for(ev).format(d["values"])
+		d["text"] = (_keepsake(ev, d, r["relics"][0]) if ev["when"] == "relic" else _words_for(ev)).format(d["values"])
 		_note_event(d)
 		return d
 	return {}
+
+
+## What is said over a weapon carried home. A line about who they were comes before the general ones, and the
+## one heard least is picked, so two deaths running do not sound alike.
+func _keepsake(ev: Dictionary, d: Dictionary, w: Dictionary) -> String:
+	var id: String = w["owner_id"]
+	var f: Dictionary = memorial.of(id)
+	var tie: String = str(bonds.between(d["friend"], id).get("type", ""))
+	var true_of_them: Dictionary = {
+		"bonded": tie == "bonded", "rivals": tie == "rivals",
+		"unfinished": str(f.get("unfinished", "")) != "",
+		"first": int(f.get("expeditions", 0)) == 1,
+		"words": str(f.get("last_words", "")) != "",
+		"veteran": int(f.get("kills", 0)) >= 10,
+		"bed": int(f.get("days", 0)) >= 5,
+	}
+	d["values"].merge({"unfinished": str(f.get("unfinished", "")), "words": str(f.get("last_words", "")),
+		"kills": int(f.get("kills", 0)), "days": int(f.get("days", 0))})
+	var ways: Dictionary = {}
+	for tag: String in ev.get("facts", {}):
+		if true_of_them.get(tag, false):
+			ways[tag] = ev["facts"][tag]
+	var general: Array = [ev["text"]] + (ev.get("more", []) as Array)
+	for i: int in general.size():
+		ways["general %d" % i] = general[i]
+	var best: String = ""
+	for tag: String in ways:
+		if best == "" or _heard(tag) < _heard(best):
+			best = tag
+	told["keep " + best] = {"day": clock.day(), "times": _heard(best) + 1}
+	return ways[best]
+
+
+func _heard(tag: String) -> int:
+	return int((told.get("keep " + tag, {}) as Dictionary).get("times", 0))
 
 
 func _closest_to(dead_id: String, survivors: Array) -> String:

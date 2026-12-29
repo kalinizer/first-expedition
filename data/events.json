@@ -4,6 +4,14 @@
     {"id": "relic", "when": "relic", "title": "What the squad carried back",
      "text": "{friend} puts the {weapon} on the table. It was {subject}'s. Nobody sits down.",
      "more": ["{friend} carried two weapons home. One of them is {subject}'s {weapon}.", "The {weapon} is still wet from the road. {friend} has cleaned it anyway. {subject} always did."],
+     "facts": {
+      "bonded": "{friend} came through the door holding {subject}'s {weapon} in both hands. They have not put it down.",
+      "rivals": "{friend} spent weeks trying to be better than {subject}. They set the {weapon} down very carefully.",
+      "unfinished": "{friend} lays the {weapon} beside what {subject} left. {unfinished}",
+      "first": "It was {subject}'s first time through the door. The {weapon} is hardly marked. {friend} keeps checking.",
+      "words": "{friend} has {subject}'s {weapon}, and keeps repeating the last thing {subject} said: \"{words}\"",
+      "veteran": "{subject} killed {kills} with this {weapon}. {friend} tries the grip and cannot make it fit.",
+      "bed": "{subject} slept here {days} nights. {friend} leaves the {weapon} on the bed, not the table."},
      "choices": [
        {"id": "enshrine", "label": "Enshrine it", "hint": "Grief drops 5% for everyone, for good", "effects": {"enshrine": true, "all": {"loyalty": 3, "stress": -4}}},
        {"id": "inherit",  "label": "Give it to {friend}", "hint": "A better weapon and a promise. No relief for the rest", "effects": {"inherit": true, "friend": {"loyalty": 6, "composure": 3}, "all": {"stress": 2}}},
