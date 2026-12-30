@@ -297,10 +297,30 @@ func _their_world(who: String) -> String:
 
 
 ## The one world this account has: how it ends, how its people live, and what is still standing.
+## What its people still want from it: the open ones first, then the ones that are done.
+func _stories(s: GameSession) -> void:
+	_content.add_child(UiKit.section(Saga.words("section")))
+	var all: Array = Saga.of(s).get("stories", {}).keys().filter(func(id: String) -> bool: return not Saga.told(s, id).is_empty())
+	if all.is_empty():
+		_content.add_child(UiKit.para(Saga.words("none"), 15))
+	all.sort_custom(func(a: String, b: String) -> bool: return not Saga.finished(s, a) and Saga.finished(s, b))
+	for id: String in all:
+		var done: bool = Saga.finished(s, id)
+		var rows: Array = [UiKit.fit(str(Saga.of(s)["stories"][id]["title"]), 17, UiKit.FAINT if done else UiKit.TEXT, "title")]
+		for line: Dictionary in Saga.told(s, id).slice(-1 if done else -3):
+			rows.append(UiKit.para(str(line["text"]), 15, UiKit.FAINT if done else UiKit.SOFT))
+		if Saga.task(s, id) != "":
+			rows.append(UiKit.para(Saga.task(s, id), 15, UiKit.GOLD))
+		_content.add_child(UiKit.pad(UiKit.col(rows, 2), 0, 2, 0, 6))
+
+
 func _one_world(s: GameSession) -> void:
 	var w: Dictionary = s.world
 	_content.add_child(UiKit.label("%s, Dimension #%s" % [w["name"], UiKit.commas(int(w["number"]))], 20, UiKit.TEXT, "title"))
 	_content.add_child(UiKit.para("%s: %s. %s They blame %s." % [w["end"], w["end_text"], w["then"], w["blame"]], 15))
+	if Saga.known(s):
+		_content.add_child(TermsPage.by_hand(Saga.words("right").format(Saga.of(s)["truth"]), 17))
+	_stories(s)
 	_content.add_child(UiKit.section("Its lands"))
 	for l: Dictionary in w["lands"]:
 		var towns: Array = l["towns"]

@@ -19,7 +19,18 @@ static func words(key: String) -> String:
 # ------------------------------------------------------------------ the plan, from the seed alone
 
 static func _person(w: Dictionary, town: DimensionData, rng: DeterministicStream) -> String:
-	return "%s%s" % [rng.pick(town.speech["a"]), rng.pick(town.speech["b"])]
+	var out: String = ""
+	for i: int in 40:
+		out = "%s%s" % [rng.pick(town.speech["a"]), rng.pick(town.speech["b"])]
+		if OneWorld.clean(out) and out != w["name"]:
+			break
+	return out
+
+
+## What everybody says it was, so that it can stand after "it was".
+static func _blamed(w: Dictionary) -> String:
+	var b: String = w["blame"]
+	return "nobody's fault" if b.begins_with("nobody") else "their own fault" if b.begins_with("themselves") else b.get_slice(",", 0) if not b.contains("queen") else b
 
 
 ## {truth: {names and sentences}, shape, stories: {main|l<n>: {id, land, steps: [{goal, text}], v}}}
@@ -27,7 +38,7 @@ static func plan(root: int, w: Dictionary) -> Dictionary:
 	var t: Dictionary = table()
 	var rng: DeterministicStream = DeterministicStream.derive(root, "SAGA", 0)
 	var towns: Array = rng.shuffled(w["towns"])
-	var v: Dictionary = {"world": w["name"], "capital": w["capital"], "crown": w["crown"], "risen": w["risen"], "blame": str(w["blame"]).trim_suffix("."), "end": str(w["end"])}
+	var v: Dictionary = {"world": w["name"], "capital": w["capital"], "crown": w["crown"], "risen": w["risen"], "blame": _blamed(w), "end": str(w["end"])}
 	v["town"] = (towns[0] as DimensionData).world_name
 	v["town2"] = (towns[1] as DimensionData).world_name
 	v["land"] = (towns[0] as DimensionData).land
@@ -148,15 +159,17 @@ static func dawn(s: GameSession) -> void:
 			return                         # one thing a morning
 	if s.clock.day() - int(s.saga.get("last", -99)) < int(table()["rules"]["gap"]):
 		return
-	if open(s, MAIN).is_empty() and not finished(s, MAIN) and s.floors_cleared >= int(table()["rules"]["main_floors"][int(state(s, MAIN).get("at", 0))]):
+	var land: String = ""
+	if not running(s).any(func(id: String) -> bool: return id != MAIN) and s.floors_cleared >= int(table()["rules"]["land_floors"]):
+		for id: String in of(s)["stories"]:
+			if land == "" and id != MAIN and not finished(s, id) and s.heroes.any(func(h: HeroData) -> bool: return _from(s, id, h)):
+				land = id
+	var main: bool = open(s, MAIN).is_empty() and not finished(s, MAIN) and s.floors_cleared >= int(table()["rules"]["main_floors"][int(state(s, MAIN).get("at", 0))])
+	# They take turns, so that the long one never talks over the lands
+	if land != "" and (not main or s.saga.get("turn", "") == MAIN):
+		_begin(s, land)
+	elif main:
 		_begin(s, MAIN)
-		return
-	if running(s).any(func(id: String) -> bool: return id != MAIN):
-		return
-	for id: String in of(s)["stories"]:
-		if id != MAIN and not finished(s, id) and s.floors_cleared >= int(table()["rules"]["land_floors"]) and s.heroes.any(func(h: HeroData) -> bool: return _from(s, id, h)):
-			_begin(s, id)
-			return
 
 
 ## Whether somebody comes from the land a story is about. The long one is about everybody.
@@ -174,7 +187,7 @@ static func _cast(s: GameSession, id: String, was: String) -> Array[String]:
 	var out: Array[String] = [all[0].hero_id, ""]
 	var near: float = -INF
 	for h: HeroData in all.slice(1):
-		var close: float = float(s.bonds.between(all[0].hero_id, h.hero_id).get("hours", 0.0))
+		var close: float = float(s.bonds.closeness.get(SocialBondManager._key(all[0].hero_id, h.hero_id), 0.0))
 		if close > near:
 			near = close
 			out[1] = h.hero_id
@@ -201,6 +214,7 @@ static func _begin(s: GameSession, id: String) -> void:
 	st["who"] = cast[0]
 	st["open"] = {"goal": goal, "who": cast[0], "other": cast[1], "day": s.clock.day(), "have": 0, "need": need, "floor": maxi(1, mini(s.floors_cleared, TowerGenerator.top_floor()))}
 	s.saga["last"] = s.clock.day()
+	s.saga["turn"] = MAIN if id == MAIN else "land"
 	var line: String = str(step["text"]).format(_values(s, id, st["open"]))
 	(st["told"] as Array).append({"day": s.clock.day(), "text": line})
 	s.say("%s %s" % [line, task(s, id)], "bond")
