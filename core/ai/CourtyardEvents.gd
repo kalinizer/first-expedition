@@ -5,8 +5,9 @@ class_name CourtyardEvents extends RefCounted
 const FIRST_DAY: int = 3
 const CHANCE: float = 0.19             # low, because what was decided earlier comes back on top of it
 const COMES_BACK: float = 0.6          # for something decided earlier, each morning once it is due
-## Not to be drowned out by all the rest: a sleeping engraving, and somebody close to breaking.
-const OFTEN: Dictionary = {"engraving_stirs": 0.14, "nightmare": 0.14}
+## Not to be drowned out by all the rest: somebody who came for one of your dead, a sleeping engraving, and somebody close to breaking.
+const OFTEN: Dictionary = {"asks_after": 0.6, "engraving_stirs": 0.14, "nightmare": 0.14}
+const STORY: float = 0.06              # a day, that somebody's own story begins: the past_ rows, three mornings over some weeks
 const STATE_CHANCE: float = 0.5         # that a morning is about the state of the base, when there is something to say about it
 const FRESH: int = 3                  # days after a death in which nothing light is brought up
 ## Days before the same thing can happen again at all, by event. The numbers are in data/events.json.
@@ -40,7 +41,8 @@ static func roll(s: GameSession, day: int) -> Dictionary:
 		var id: String = row["id"]
 		if row["when"] != "dawn" or row.has("step") or s.days_since(id) < int(REST[id]) or (loss and row.has("light")) or not Chains.can_begin(s, row):
 			continue
-		var e: Dictionary = _find(id, s, rng)
+		# Dice of its own for each, so that writing a new event does not change what happens on every other morning
+		var e: Dictionary = _find(id, s, DeterministicStream.derive(s.root, "EVENT", DeterministicStream.hash_text("%s %d" % [id, day])))
 		if not e.is_empty() and (URGENT.has(id) or e["subject"] == "" or s.days_since(id + " " + str(e["subject"])) >= REST_PERSON):
 			e["id"] = id
 			fits.append(e)
@@ -64,6 +66,9 @@ static func roll(s: GameSession, day: int) -> Dictionary:
 		var back: Dictionary = Chains.due(s, day)
 		if not back.is_empty() and rng.chance(COMES_BACK):
 			return back
+		var stories: Array = fits.filter(func(e: Dictionary) -> bool: return str(e["id"]).begins_with("past_"))
+		if not stories.is_empty() and rng.chance(STORY):
+			return rng.pick(stories)
 		for e: Dictionary in fits:
 			if OFTEN.has(e["id"]) and rng.chance(float(OFTEN[e["id"]])):
 				return e

@@ -3,7 +3,7 @@ class_name Grief extends RefCounted
 ## and everybody else each take it their own way. Only what is said is chosen here by hash, never by a stream,
 ## so a funeral can not move any other dice.
 
-const ORDER: Array[String] = ["teacher", "pupil", "friend", "rival", "compatriot", "squad", "settlement"]
+const ORDER: Array[String] = ["kin", "teacher", "pupil", "friend", "rival", "compatriot", "squad", "settlement"]
 
 
 static func rules() -> Dictionary:
@@ -16,6 +16,8 @@ static func _choose(from: Array, key: String) -> String:
 
 ## What the dead person was to this one.
 static func kind_of(s: GameSession, o: HeroData, dead: HeroData) -> String:
+	if Before.kin(s, o.hero_id, dead.hero_id):
+		return "kin"                              # also when they had not spoken for years
 	if str(o.lessons.get("id", "")) == dead.hero_id:
 		return "teacher"
 	if str(dead.lessons.get("id", "")) == o.hero_id:

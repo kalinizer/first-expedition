@@ -423,7 +423,8 @@ func _not_too_many() -> void:
 	var days: int = 0
 	var kinds: Dictionary = {}
 	var again: Array[String] = []
-	for seed_value: int in range(2211, 2219):      # four accounts gave anything from 16 to 29 kinds, by luck alone
+	var ends: int = 0
+	for seed_value: int in range(2211, 2227):      # eight accounts are too few: 29 to 40 kinds by luck alone
 		var s: GameSession = account(seed_value, 7)
 		var last: Dictionary = {}
 		for day: int in 50:
@@ -438,6 +439,7 @@ func _not_too_many() -> void:
 			mornings += 1
 			var id: String = s.decision["id"]
 			kinds[id] = true
+			ends += int(id.begins_with("past_") and id.ends_with("_three"))
 			if not s.decision.has("chain") and last.has(id) and s.clock.day() - int(last[id]) < int(CourtyardEvents.REST[id]):
 				again.append(id)
 			last[id] = s.clock.day()
@@ -446,7 +448,8 @@ func _not_too_many() -> void:
 					break
 	var rate: float = float(mornings) / days
 	check(rate > 0.2 and rate < 0.45, "a morning in three asks something, as before (%.2f a day)" % rate)
-	check(kinds.size() >= 30 and again.is_empty(), "and seldom the same thing: %d kinds in %d mornings" % [kinds.size(), mornings], str(again))
+	check(kinds.size() >= 45 and again.is_empty(), "and seldom the same thing: %d kinds in %d mornings" % [kinds.size(), mornings], str(again))
+	check(ends >= 16, "in fifty days somebody in most settlements comes to the end of their own story (%d in 16)" % ends)
 
 
 # ------------------------------------------------------------------ talk

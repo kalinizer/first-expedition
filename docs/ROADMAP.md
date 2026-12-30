@@ -24,7 +24,7 @@ Each pass takes the first round that is not ticked. A round too large for one pa
 - [x] 10. Item 5: weekday dungeons, from branch `round-10`
 - [x] 11. Items 17 and 18: master and pupil, from branch `s-life`; what is passed on
 - [x] 12. Items 30 and 31: events in chains, people who talk to each other
-- [ ] 13. Items 32 and 33: a story for each person; somebody who knows somebody
+- [x] 13. Items 32 and 33: a story for each person; somebody who knows somebody
 - [ ] 14. Items 34 and 35: ageing in the job; the dead who stay with people
 - [ ] 15. Items 11 and 12: officers and the rules of the house
 - [ ] 16. Items 13, 14 and 15: rebellion with a leader, truth as a danger, execution
@@ -284,3 +284,15 @@ Measured with `tests/Climb.gd`: whole accounts from Floor 1, played by a bot tha
 - **Weak:** the climb is six days shorter, because the doors give experience. Whether that is too fast is for round 23, the economy along the whole climb. The bot never lost a door, so a door may be too safe to win and still not safe to enter.
 - Seen in the real client at 1280x720: the button on the expedition page, the door's page with its rule, its pay and the week. The fights inside were not looked at again after the merge.
 - 63 cases, 3,251 passed, 0 failed.
+
+### Round 13, 30 December 2026: somebody who knows somebody
+- Somebody new can turn out to have grown up in the same house as one of yours, to have been promised to them, taught by them, hidden by them, or left outside a gate by them. Seven ways, by their ages and their sides (`data/before.json`, `core/ai/Before.gd`). A family has one family name. Their page keeps the sentence.
+- They can also come too late. Then they ask you for somebody who is on your wall. You take them to the name, tell all of it, or say that person is up the Tower. Told a lie they are braver, until they read the wall. If they die first, somebody else asks where the name goes.
+- A death in the family weighs more than any other, also between two who had not spoken for years.
+- **Found by measuring: item 32 existed on paper.** Of 56 people in fifty days, 3 had their own story begin and 2 saw its end. They now have a chance of their own: 24 and 19.
+- **Found on the way:** all events drew from one row of dice, so every new event changed all mornings after it, and checks failed by luck. Each event has its own now. Sixteen accounts of fifty days give 58 kinds of mornings, before 35. Mornings in accounts already running will differ from what they would have been; nothing saved is lost.
+- How common: in 12 accounts of 14 people, 8 had somebody who knew somebody, 11 pairs in all.
+- One check in `x_mornings` was changed: 16 accounts in place of 8 and at least 45 kinds in place of 30, plus a new one that stories reach their end.
+- **Weak:** a morning asks something on 40 days in 100, before 27. If that is too much, `STORY` in `CourtyardEvents.gd` is the number. Somebody whose past says they are the last of their village can still meet somebody from it.
+- Seen in the real client at 1280x720: the person page, and the question on Day 5 of an account where only the death was set up. The two mornings that follow the lie were checked, not looked at.
+- 64 cases, 3,291 passed, 0 failed.

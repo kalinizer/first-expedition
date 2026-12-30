@@ -22,7 +22,7 @@ permanent death with funerals and mourners, the ranker reborn as one star, world
 | 2 | **Floors that tell why a world fell.** A goal the clear condition does not mention, found by looking | N | M | Makes a floor a place and not a fight. Best single source of story **Done in round 8.** |
 | 3 | **Survival floors**: hold out until the time is up | N | S | The one common mission kind missing besides 4 **Done in round 8.** |
 | 4 | **Infiltration**: guards who can fail to see you | D | M | Rules half built on branch `s-sight` |
-| 5 | **Weekday dungeons** for experience and materials | N | M | The daily reason to come back. Today only patrols |
+| 5 | **Weekday dungeons** for experience and materials | N | M | The daily reason to come back. Today only patrols **Done in round 10.** |
 | 6 | **Difficulty that belongs to the seed**, unknown until played | N, D | S | Today the player picks it from a list |
 | 7 | **Accounts on a server, events for everybody** | N | L | Decided: the server owns the account |
 | 8 | **Lobby level**, which opens things, and **naming the base** after a great boss | N | S | Buildings open by mixed conditions. No level of the whole, no name of your own |
@@ -56,8 +56,8 @@ This is where I would spend first. A new system adds a button; depth adds a reas
 | 29 | Healers and support | Satchel, tower shield and banner, two roads each; one in every first squad (was the Priest only) | Done in round 7 |
 | 30 | Morning events | 30 | 100 and more, in chains: what you decide on day 3 comes back on day 12 |
 | 31 | Talk | Single lines | People who speak to each other about what happened, in their own way |
-| 32 | A life | Goals, habits, memories | A story for each person that takes weeks, with an end you can miss |
-| 33 | Family and love | Bonds, grief | Somebody summoned who knows somebody you have, or somebody you buried |
+| 32 | A life | Goals, habits, memories | A story for each person that takes weeks, with an end you can miss. **Partly, round 13:** seven stories, one for each past, now reach 4 in 10 people in fifty days. Two people with the same past have the same one |
+| 33 | Family and love | Bonds, grief | Somebody summoned who knows somebody you have, or somebody you buried **Done in round 13.** |
 | 34 | Ageing in the job | Wounds and scars | Veterans who cannot fight and will not stop, retirement, a last expedition |
 | 35 | The dead | Archive, relics, empty beds, funerals | They are quoted, copied and blamed for months. A pupil fights their way |
 | 36 | Enemies | 16 kinds, one land | An enemy who escaped and remembers you. Somebody your people do not want to kill |

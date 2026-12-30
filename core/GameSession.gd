@@ -222,6 +222,7 @@ func _welcome(h: HeroData) -> void:
 	if citadel.level("plaza") >= 2:
 		h.taste_known = true
 		h.trait_known = true
+	Before.arrive(self, h)                    # first, because a family has one name
 	EventBus.hero_summoned.emit(h)
 	bonds.on_arrival(h, heroes, worlds)
 	if heroes.size() == 1 and memorial.fallen.is_empty():     # the first one arrives as somebody, not as a number
@@ -2473,6 +2474,7 @@ func resolve_decision(choice_id: String) -> Dictionary:
 		bonds.forget(subject.hero_id)
 		say("%s walked out at first light and did not look back." % subject.given_name(), "bad")
 	Talk.answered(self, choice_id)
+	Before.answered(self, decision, choice_id)
 	Chains.begin(self, decision, choice_id)
 	decision = {}
 	return OK

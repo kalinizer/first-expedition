@@ -213,7 +213,8 @@ func _story(c: VBoxContainer, s: GameSession, h: HeroData) -> void:
 		if other == null:
 			continue
 		var feud: bool = tie["type"] == "sworn_enemies" and not tie["settled"]
-		c.add_child(_fact("chain" if tie["type"] == "bonded" else "duel", "%s: %s" % [tie["title"], other.given_name()], UiKit.RED if feud else UiKit.GOLD))
+		var knew: String = " " + str(tie["text"]) if tie.has("before") else ""       # from before the light: it is part of who they are
+		c.add_child(_fact("chain" if tie["type"] == "bonded" else "duel", "%s: %s.%s" % [tie["title"], other.given_name(), knew], UiKit.RED if feud else UiKit.GOLD))
 		if feud:
 			c.add_child(UiKit.button("Let them fight it out", "", func() -> void:
 				var r: Dictionary = GameState.duel(h.hero_id, other.hero_id)
