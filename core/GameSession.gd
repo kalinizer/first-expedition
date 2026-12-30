@@ -2348,7 +2348,7 @@ func _learn_from_it(r: Dictionary, floor_num: int) -> void:
 		if u.hero != null and not u.dead:
 			home_again.append(u.hero)
 			r["learned"].append_array(Habits.learn(u.hero, raid, u, clock.day()))
-	r["learned"].append_array(Drill.learn(raid, home_again, clock.day()))
+	r["learned"].append_array(Drill.learn(raid, home_again, clock.day(), heroes))
 	r["learned"].append_array(Folk.learn(self, raid, floor_num))
 
 

@@ -314,7 +314,7 @@
   "company": 8,
   "sure_fear": 3.0,
   "often": 0.2,
-  "cure": 0.12
+  "cure": 0.12, "lapse": 10
  },
  "judge": {
   "_note": "What a good fight is, and for whom: shares of won, self (their own lowest moment), work (their part of it) and others (who else came home).",
@@ -461,7 +461,19 @@
    ],
    "drowned": [
     11,
+    15
+   ],
+   "nest": [
+    16,
     20
+   ],
+   "road": [
+    21,
+    25
+   ],
+   "bastion": [
+    26,
+    30
    ]
   },
   "most": 1.2,

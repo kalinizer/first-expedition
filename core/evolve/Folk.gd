@@ -29,9 +29,14 @@ static func for_fight(s: GameSession, floor_num: int) -> Dictionary:
 static func witnesses(sim: CombatSimulator) -> Array[String]:
 	var out: Array[String] = []
 	for m: CombatUnit in sim.units:
-		if m.team == 1 and not m.dead and not m.hidden and (m.gone or sim.outcome != "clear"):
+		if m.team == 1 and not m.dead and not m.hidden and _noticed(sim, m):
 			out.append(m.label)
 	return out
+
+
+## A guard nobody woke has nothing to tell.
+static func _noticed(sim: CombatSimulator, m: CombatUnit) -> bool:
+	return not NightWatch.quiet(sim) or str(m.watch.get("mind", "")) != "calm"
 
 
 ## What there was to notice, each 0 to 1.
@@ -95,7 +100,7 @@ static func learn(s: GameSession, sim: CombatSimulator, floor_num: int) -> Array
 	for way: String in ways:
 		if absf(float(ways[way])) >= 0.2 and absf(float(before.get(way, 0.0))) < 0.2:
 			out.append({"id": "", "kind": "folk", "way": way, "sort": "", "line": "%s got away, and will talk: %s." % [Tables.a_or_an(who[0]).capitalize() if who.size() == 1 else "Some of them", den["why"][way]["what"]] if sim.outcome == "clear" else
-				"They were still standing when you left. They know now that %s." % den["why"][way]["what"]})
+				"%s. They know now that %s." % ["None of yours came back from them" if sim.outcome == "wipe" else "They were still standing when you left", den["why"][way]["what"]]})
 			break
 	return out
 
@@ -109,7 +114,7 @@ static func _move(den: Dictionary, way: String, by: float, why: Dictionary) -> v
 		den["why"].erase(way)
 		return
 	den["ways"][way] = to
-	if absf(to) > absf(from) or not den["why"].has(way):
+	if not why.is_empty() and (absf(to) > absf(from) or from * to < 0.0 or not den["why"].has(way)):
 		den["why"][way] = why
 
 
@@ -145,7 +150,7 @@ static func dawn(s: GameSession) -> void:
 			for way: String in folk[f]["ways"]:
 				var heard: float = float(folk[f]["ways"][way]) * float(rules()["told"])
 				var has: float = float(den["ways"].get(way, 0.0))
-				if absf(heard) > absf(has) and heard * has >= 0.0:
+				if absf(heard) > absf(has) and heard * has >= 0.0 and folk[f]["why"].has(way):      # nobody passes on what they cannot say where they have it from
 					_move(den, way, heard - has, (folk[f]["why"][way] as Dictionary).merged({"heard": f.to_int()}, true))
 			_afford(den["ways"])
 	for f: String in folk.keys():
@@ -181,11 +186,11 @@ static func sound(d: Variant) -> Dictionary:
 			continue
 		var den: Dictionary = {"ways": {}, "why": {}, "fresh": from.get("fresh", false) is bool and from.get("fresh", false)}
 		for way: Variant in Habits._dict(from.get("ways")):
-			if (Ways.table()["folk"] as Dictionary).has(way) and Habits._number(from["ways"][way]):
+			if way is String and (Ways.table()["folk"] as Dictionary).has(way) and Habits._number(from["ways"][way]):
 				den["ways"][way] = Ways.clamped(way, float(from["ways"][way]), "folk")
 				var y: Dictionary = Habits._dict(Habits._dict(from.get("why")).get(way))
 				if y.get("what") is String and y.get("by") is String and Habits._number(y.get("day")) and Habits._number(y.get("heard")):
-					den["why"][way] = {"what": y["what"], "by": y["by"], "many": int(y.get("many", 1)), "day": int(y["day"]), "heard": int(y["heard"])}
+					den["why"][way] = {"what": y["what"], "by": y["by"], "many": int(y.get("many", 1)) if Habits._number(y.get("many", 1)) else 1, "day": int(y["day"]), "heard": int(y["heard"])}
 		_afford(den["ways"])
 		if not (den["ways"] as Dictionary).is_empty():
 			out[f] = den

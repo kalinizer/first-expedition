@@ -180,9 +180,14 @@ Why it is small: the judgement everybody starts from is already near its best, s
 
 **Whole accounts** (36 seeds, up to 60 climbs each, a simulated player, with learning on both sides and without): floors reached -0.3 +- 0.7 of 16.0, buried +0.4 +- 2.9 of 37.1. The first 12 seeds had shown six more buried; 24 new ones showed that this was luck. Learning does not move the balance of the game by anything that can be measured.
 
+**Joined with Floors 11 to 30 of `main`, 30 December 2026.** Every number above was measured before that, on the older Floors 11 to 20. They have not been measured again on the new floors. The people of Floors 16 to 30 (nest, road, bastion) learn by the same rules.
+
+**A review that tried to break it found and fixed:** veterans whose friends were dead never got to know anybody new; a trial nobody could finish (a boss) stopped all other learning, it lapses after ten fights now; a custom lived on when everybody did the opposite; a bow habit was judged with a sword in hand; whoever stepped in from the portal fought without what they had learned; enemies left standing after a floor was held told nobody; a reason could say the opposite of what it explained. Checks: `_found_by_review` in `x_evolve.gd`.
+
 ## 9. Not done, and not known
 - Nobody has played with it. Whether anybody notices or likes it is open.
 - Nothing here was measured on a tablet or phone.
 - The enemy's ways were not bred against ours; only ours were bred, and against enemies who know nothing.
 - One set of bred ways, from one seed. Another run would find others.
 - The simulated player never teaches on purpose and never keeps a squad together for its own sake.
+- **The tiny network** (`core/evolve/Hunch.gd`, `tools/dev/train_hunch.py`): built, switched off in `data/hunch.json`, not trained to an answer yet. While it is off nothing in a fight changes.

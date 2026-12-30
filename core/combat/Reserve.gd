@@ -53,6 +53,9 @@ static func send(sim: CombatSimulator) -> Dictionary:
 		u.team = 0
 		u.hero = h
 		u.label = h.given_name()
+		var ways: Dictionary = Habits.for_fight(h, Drill.known_by(h, squad.map(func(o: CombatUnit) -> HeroData: return o.hero) + [h]))
+		if not ways.is_empty():                  # they fight the way they have learned to, like everybody else
+			u.sway = {"ways": ways}
 		sim._refresh(u)
 		u.hp = u.max_hp
 		u.pos = Vector2(from, clampf(mid.y + (i - (went.size() - 1) * 0.5) * 1.5, 0.8, sim.bp.size.y - 0.8))

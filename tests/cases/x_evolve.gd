@@ -25,6 +25,7 @@ func run() -> void:
 	_off_switch()
 	_bred()
 	_pages()
+	_found_by_review()
 	finished = true
 
 
@@ -460,3 +461,75 @@ func _bred() -> void:
 		var l: Dictionary = Habits._click(h, 1, 1)
 		check(l.get("kind", "") == "trying" and h.habits["log"][-1]["why"].has("clicked"), "with two they try the next, and it says so", str(l))
 		check((h.habits["trying"] as Dictionary).has(sort), "on trial, like anything else")
+
+
+## Faults found by reading and trying to break it, each with the life that showed it.
+func _found_by_review() -> void:
+	var s: GameSession = _account()
+	var vet: HeroData = s.heroes[0]
+	Habits.book(vet)
+	for i: int in 8:
+		vet.habits["with"]["GONE%d" % i] = 40
+	var sim: CombatSimulator = _over(s)
+	for i: int in 5:
+		Drill.learn(sim, s.heroes.slice(0, 5), 1, s.heroes)
+	check(int(vet.habits["with"].get(s.heroes[1].hero_id, 0)) == 5 and (vet.habits["with"] as Dictionary).size() <= int(Habits.rule("company")), "whoever lost all their friends still gets to know new ones", str(vet.habits["with"]))
+	_done(s)
+
+	var h: HeroData = s.heroes[1]
+	h.habits = {}
+	Habits.begin(h, "shots", "care", 0.3, {"big_hit": 2}, 1, 5)
+	for i: int in int(Habits.rule("lapse")):
+		_live(s, h, "")
+	check(not (h.habits["trying"] as Dictionary).has("shots") and Habits.value(h, "shots", "care") == 0.0, "what nobody gets to try does not stand in the way for ever", str(h.habits["trying"]))
+	h.habits = {}
+	Habits.begin(h, "shots", "care", 0.3, {"big_hit": 2}, 1, 5)
+	_live(s, h, "")
+	same(Habits.sound(bytes_to_var(var_to_bytes(h.habits))), h.habits, "and how long it has waited is in the save")
+
+	h.weapon["kind"] = "bow"
+	h.habits = {}
+	Habits.begin(h, "swarm", "distance", 0.3, {"big_hit": 2}, 1, 1)
+	h.weapon["kind"] = "sword"
+	for i: int in int(Habits.rule("try")):
+		_live(s, h, "")
+	check(not (h.habits["log"] as Array).any(func(r: Dictionary) -> bool: return r["way"] == "distance" and r["state"] == "kept"), "nobody finds out with a sword in hand how far off to shoot from")
+
+	for o: HeroData in s.heroes:
+		o.habits = Habits.sound({"ways": {"swarm": {"care": -0.6}}})
+	var all: Dictionary = Folk.book(s)["custom"]
+	all["swarm/care"] = {"value": 0.4, "from": "Somebody", "from_id": "X", "day": 1}
+	for i: int in 20:
+		Custom._day(s, all, "swarm", "care")
+	check(not all.has("swarm/care") or float(all["swarm/care"]["value"]) < 0.0, "a custom goes when everybody has come to do the opposite", str(all))
+
+	sim = _over(s, "clear")
+	sim.units[-1].dead = false
+	check(Folk.witnesses(sim).size() == 1, "whoever still stands when you have held out has seen it all")
+	_done(s)
+	var den: Dictionary = {"ways": {"nerve": -0.5}, "why": {"nerve": {"what": "you beat them", "by": "x", "many": 1, "day": 1, "heard": 0}}, "fresh": false}
+	Folk._move(den, "nerve", 0.95, {"what": "you can be beaten", "by": "x", "many": 1, "day": 2, "heard": 0})
+	check(den["why"]["nerve"]["what"] == "you can be beaten", "a reason changes with what it is a reason for")
+
+	var odd: Dictionary = Habits.sound({"ways": {"swarm": {3: 0.2, "care": 0.2}}, "log": [{"sort": 4, "way": [], "state": 1}], "trying": {"swarm": {"way": 7}}})
+	check(odd["ways"]["swarm"].size() == 1 and odd["log"].is_empty() and odd["trying"].is_empty(), "a file full of nonsense is read without a word")
+	var folk: Dictionary = Folk.sound({"3": {"ways": {"nerve": 0.5, "shield": 0.5}, "why": {"nerve": {"what": "w", "by": "b", "many": "x", "day": 1, "heard": 0}}}})
+	s.evolve["folk"] = folk
+	(folk["3"] as Dictionary)["fresh"] = true
+	Folk.dawn(s)
+	check(Folk.for_fight(s, 4).has("nerve") and not Folk.for_fight(s, 4).has("shield") and Folk.words(s, 3).size() == 2, "and what has lost its reason is not passed on", str(folk))
+	s.evolve["folk"] = {}
+
+	var known: bool = true
+	for f: String in Tables.table("floors_1_20")["floors"]:
+		known = known and Folk.people_of(int(f)) != ""
+	check(known, "somebody on every floor there is can tell the others")
+	s.heroes[4].habits = Habits.sound({"ways": {"swarm": {"care": 0.6}}})
+	s.start_expedition(1, [s.heroes[0].hero_id, s.heroes[1].hero_id, s.heroes[2].hero_id] as Array[String], s.heroes[0].hero_id)
+	s.raid.bench[s.heroes[4].hero_id] = s.heroes[4]
+	s.raid.keepers.append(s.heroes[4].hero_id)
+	s.raid.ctl.ce = 100.0
+	var sent: Dictionary = Reserve.send(s.raid)
+	var into: CombatUnit = s.raid.units[-1]
+	check(sent["ok"] and into.hero == s.heroes[4] and float(into.sway.get("ways", {}).get("swarm", {}).get("care", 0.0)) > 0.0, "whoever steps in from the portal brings what they have learned", "%s %s" % [sent, into.sway])
+	_done(s)

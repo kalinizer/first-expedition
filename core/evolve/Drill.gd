@@ -122,7 +122,8 @@ static func results(sim: CombatSimulator) -> Dictionary:
 
 
 ## Everybody who came home knows the others better, and has seen how the plans went. Returns one line at most.
-static func learn(sim: CombatSimulator, home: Array, day: int) -> Array[Dictionary]:
+## here: everybody the house has now. Whoever is dead or gone makes room for somebody new first.
+static func learn(sim: CombatSimulator, home: Array, day: int, here: Array = []) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	if not Habits.on():
 		return out
@@ -130,6 +131,8 @@ static func learn(sim: CombatSimulator, home: Array, day: int) -> Array[Dictiona
 	var before: Dictionary = like(home)
 	var went: Dictionary = results(sim)
 	var clear: float = Habits.telling(sim)
+	var now: Array = home.map(func(h: HeroData) -> String: return h.hero_id)
+	var alive: Array = here.map(func(h: HeroData) -> String: return h.hero_id)
 	for h: HeroData in home:
 		var with: Dictionary = h.habits.get_or_add("with", {})
 		for o: HeroData in home:
@@ -138,8 +141,14 @@ static func learn(sim: CombatSimulator, home: Array, day: int) -> Array[Dictiona
 		while with.size() > int(Habits.rule("company")):
 			var least: String = ""
 			for id: String in with:
-				if least == "" or int(with[id]) < int(with[least]) or int(with[id]) == int(with[least]) and id < least:
+				if now.has(id):
+					continue                 # they were beside each other an hour ago
+				var lost: bool = not alive.is_empty() and not alive.has(id)
+				var least_lost: bool = least != "" and not alive.is_empty() and not alive.has(least)
+				if least == "" or lost and not least_lost or lost == least_lost and (int(with[id]) < int(with[least]) or int(with[id]) == int(with[least]) and id < least):
 					least = id
+			if least == "":
+				break
 			with.erase(least)
 		var plans: Dictionary = h.habits.get_or_add("plans", {})
 		for plan: String in went:

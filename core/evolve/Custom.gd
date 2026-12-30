@@ -85,7 +85,7 @@ static func _day(s: GameSession, all: Dictionary, sort: String, way: String) -> 
 			all[key] = row
 			s.say("%s began it, and now others do it too: against %s, %s." % [first.given_name(), Habits.sort_text(sort), _to_do(way, side)], "good")
 		row["value"] = Habits._round(move_toward(float(row["value"]), sum / who.size(), float(rules()["grow"])))
-	elif not row.is_empty() and who.is_empty():
+	elif not row.is_empty() and (up if float(row["value"]) > 0.0 else down).is_empty():      # nobody does it, or they have all come to do the opposite
 		row["value"] = Habits._round(move_toward(float(row["value"]), 0.0, float(rules()["fade"])))
 		if absf(float(row["value"])) < 0.02:
 			all.erase(key)

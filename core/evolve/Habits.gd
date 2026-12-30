@@ -122,13 +122,18 @@ static func learn(h: HeroData, sim: CombatSimulator, u: CombatUnit, day: int) ->
 	for sort: String in _met(sim):
 		b["met"][sort] = int(b["met"].get(sort, 0)) + 1
 		var usual: float = expected(b, sort, sim)
-		_came(b, u, sort)
-		var said: Dictionary = _judge(h, sort, how - usual, day, floor_num)
+		var said: Dictionary = {}
+		if not b["trying"].has(sort) or fits(h, b["trying"][sort]["way"]):       # with a sword in hand nobody finds out whether to shoot from further off
+			_came(b, u, sort)
+			said = _judge(h, sort, how - usual, day, floor_num)
+			if b["trying"].has(sort):
+				(b["trying"][sort] as Dictionary).erase("idle")
 		_often(b, u, sort)
 		_read(h, u, sort, clear, day, floor_num)
 		_usual(b, sort, how, sim)
 		if not said.is_empty():
 			out.append(said)
+	_lapse(h, sim)
 	if (b["trying"] as Dictionary).is_empty() and out.is_empty():      # one new thing at a time, or nobody could say what it was that helped
 		var new: Dictionary = _try(h, day, floor_num)
 		if new.is_empty():
@@ -136,6 +141,22 @@ static func learn(h: HeroData, sim: CombatSimulator, u: CombatUnit, day: int) ->
 		if not new.is_empty():
 			out.append(new)
 	return out
+
+
+## What nobody had a chance to try for a long time is let go again, or it would stand in the way of everything else.
+static func _lapse(h: HeroData, sim: CombatSimulator) -> void:
+	var b: Dictionary = h.habits
+	var met: Array[String] = _met(sim)
+	for sort: String in (b["trying"] as Dictionary).keys():
+		var t: Dictionary = b["trying"][sort]
+		if met.has(sort) and fits(h, t["way"]):
+			continue
+		t["idle"] = int(t.get("idle", 0)) + 1
+		if int(t["idle"]) < int(rule("lapse")):
+			continue
+		_put(h, sort, t["way"], float(t["from"]))
+		b["trying"].erase(sort)
+		b["log"] = (b["log"] as Array).filter(func(r: Dictionary) -> bool: return not (r["sort"] == sort and r["way"] == t["way"] and r["state"] == "trying"))
 
 
 ## Sorts of enemy there were enough of to say something about.
@@ -297,7 +318,7 @@ static func _try(h: HeroData, day: int, floor_num: int) -> Dictionary:
 	var best: String = ""
 	for key: String in b["sum"]:
 		var row: Array = b["sum"][key]
-		if absf(float(row[0])) >= float(rule("need")) and int(row[1]) >= int(rule("fights")) \
+		if absf(float(row[0])) >= float(rule("need")) and int(row[1]) >= int(rule("fights")) and fits(h, key.get_slice("/", 1)) \
 				and (best == "" or absf(float(row[0])) > absf(float(b["sum"][best][0]))):
 			best = key
 	if best == "":
@@ -513,8 +534,8 @@ static func sound(d: Variant) -> Dictionary:
 	var out: Dictionary = {"v": int(t["version"]), "ways": {}, "sum": {}, "usual": {}, "met": {}, "trying": {}, "off": {}, "often": {}, "with": {}, "plans": {}, "log": []}
 	var from: Dictionary = d
 	for sort: String in Ways.SORTS:
-		for way: String in _dict(_dict(from.get("ways")).get(sort)):
-			if (t["heroes"] as Dictionary).has(way) and _number(from["ways"][sort][way]):
+		for way: Variant in _dict(_dict(from.get("ways")).get(sort)):
+			if way is String and (t["heroes"] as Dictionary).has(way) and _number(from["ways"][sort][way]):
 				(out["ways"] as Dictionary).get_or_add(sort, {})[way] = _round(Ways.clamped(way, float(from["ways"][sort][way])))
 		var usual: Variant = _dict(from.get("usual")).get(sort)
 		if usual is Array and (usual as Array).size() == 2 and _number(usual[0]) and _number(usual[1]):
@@ -523,8 +544,10 @@ static func sound(d: Variant) -> Dictionary:
 		if _number(met):
 			out["met"][sort] = clampi(int(met), 0, 100000)
 		var t0: Dictionary = _dict(_dict(from.get("trying")).get(sort))
-		if (t["heroes"] as Dictionary).has(t0.get("way", "")) and _number(t0.get("from")) and _number(t0.get("n")) and _number(t0.get("sum")):
+		if t0.get("way") is String and (t["heroes"] as Dictionary).has(t0["way"]) and _number(t0.get("from")) and _number(t0.get("n")) and _number(t0.get("sum")):
 			out["trying"][sort] = {"way": t0["way"], "from": Ways.clamped(t0["way"], float(t0["from"])), "n": clampi(int(t0["n"]), 0, 20), "sum": clampf(float(t0["sum"]), -20.0, 20.0)}
+			if _number(t0.get("idle")):
+				out["trying"][sort]["idle"] = clampi(int(t0["idle"]), 0, 100)
 			if (t["moments"] as Dictionary).has(t0.get("trouble", "")) and t0["trouble"] != "_note" and _number(t0.get("was")) and _number(t0.get("came")):
 				out["trying"][sort].merge({"trouble": t0["trouble"], "was": clampf(float(t0["was"]), 0.0, 1.0), "came": clampi(int(t0["came"]), 0, 20)})
 	for key: Variant in _dict(from.get("sum")):
@@ -556,7 +579,7 @@ static func sound(d: Variant) -> Dictionary:
 
 
 static func _log_row(r: Dictionary) -> bool:
-	return Ways.SORTS.has(r.get("sort", "")) and (Ways.table()["heroes"] as Dictionary).has(r.get("way", "")) and _number(r.get("from")) and _number(r.get("to")) \
+	return r.get("sort") is String and r.get("way") is String and r.get("state") is String and Ways.SORTS.has(r["sort"]) and (Ways.table()["heroes"] as Dictionary).has(r.get("way", "")) and _number(r.get("from")) and _number(r.get("to")) \
 		and _number(r.get("rarer", 0.0)) and _number(r.get("came", 0)) and _number(r.get("day")) and _number(r.get("floor")) and r.get("why") is Dictionary and ["trying", "kept", "halved", "dropped", "custom"].has(r.get("state", "")) \
 		and (r["why"] as Dictionary).keys().all(func(k: Variant) -> bool: return k is String and (["taught", "house", "clicked"].has(k) or (Ways.table()["moments"] as Dictionary).has(k) and _number(r["why"][k])))
 
