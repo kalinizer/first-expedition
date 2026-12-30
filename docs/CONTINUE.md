@@ -13,7 +13,7 @@ Only one of you works on this branch at a time. Pull before you start, and hand 
 ## Where it stands, 30 December 2026
 - Branch `lobby-rings`, joined with the owner's `visual-overhaul` and then put on `main`: the living lobby, the new look of home, world and fights, the recorded sounds, rounds 10 to 17, and the whole cast in 3D.
 - Two people work on this now: read `docs/SPLIT.md` for who owns what. **Figures and their data (`tools/figures`, `assets/live`, `render/hero/LiveFigures.gd`) belong to the owner's side: ask before touching them.**
-- 80 cases, 4,043 checks, 0 failed. Build 17 is older than Floors 11 to 20: those are on `visual-overhaul`.
+- 82 cases, 4,164 checks, 0 failed. The newest work is minds that learn: `docs/EVOLUTION.md`. Build 17 is older than Floors 11 to 20: those are on `visual-overhaul`.
 - Checklist (`docs/NOVEL_CHECKLIST.md`, 40 items): 20 done, 6 partly, 14 open. The order is in `docs/ROADMAP.md`.
 - **Next: round 18**, items 36 and 39 of `docs/NOVEL_CHECKLIST.md`. Ask the owner whether it is free before you begin. Rounds 1 to 17 and 20 (Floors 11 to 20) are done.
 - For the look read `docs/visual-style.md` and `docs/visual/`; for where the sounds come from, `docs/licenses.md`.

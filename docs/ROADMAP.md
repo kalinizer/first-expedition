@@ -386,3 +386,11 @@ Waiting at Checkpoint 1 for the owner. The diary, pictures and test output are i
 - Touched in the friend's area, for speed only: `LiveFigures.gd`, `PortraitStudio.gd`, `TitleCast.gd`. Five portraits fetched the new way are the same to the last byte.
 - 81 cases, 4,074 passed, 0 failed. No old check was changed.
 
+
+### Minds that learn, 30 December 2026 (asked for by the owner), on the branch `visual-overhaul`
+- People, squads, the house and the enemy change from what happens to them: `core/evolve/`, numbers and words in `data/ways.json` and `data/schools.json`, design and every measurement in `docs/EVOLUTION.md`, research in `docs/research/ai/`.
+- Measured: one bred way of fighting won 228 of 360 unseen fights against 197. Learning alone: a small gain, probably real, not proven.
+- `tests/Minds.gd` prints why anybody fights the way they do, out of a save. `tests/LifeTrial.gd`, `tests/WayTrial.gd` and `tools/dev/breed.py` measure and breed.
+- A step of a fight takes about half of what it did; 18 fights on nine floors come out the same to the last decimal when nobody has learned anything.
+- A question about patents for the owner: `docs/EVOLUTION.md`, 6.
+- 82 cases, 4,164 passed, 0 failed. No old check was changed.

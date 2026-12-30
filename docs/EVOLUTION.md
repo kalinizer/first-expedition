@@ -158,3 +158,31 @@ The fall is the point: early winners are lucky ones. Four were checked on 120 fi
 
 What it does was not written by anybody: against packs and whoever shoots it steps back early. Against heavy ones it stays together, does not run after them, leaves a friend to manage, and ends it quickly. Each part alone did nothing that could be measured.
 
+**Does a habit cure the trouble it is for? (48 fights each, everybody has it all the way)**
+- Waiting for breath: hit with no breath left **87% +- 20% less often**. It wins no more fights.
+- Drifting apart (the bad way): caught alone 71% +- 35% more often, near death 23% +- 7% more, deaths 34% +- 14% more.
+- For most others nothing could be told from 48 fights.
+
+This changed the design. One person's three fights cannot tell a small habit from luck by who won. They can tell whether the trouble stopped. So a trial is now judged by both, and the page may say "It has not happened since", where that is true.
+
+**Do people who learn fight better?** The same five people go up the same floor 14 times; body, skills and wounds are put back each time, so only learning can change. 96 careers for each group, on floors 4, 7, 14 and 18.
+
+| | first third | last third | deaths a fight, last third |
+|---|---|---|---|
+| learners against nobody learning | +0.018 +- 0.014 | **+0.029 +- 0.014** | -0.20 +- 0.08, of 2.1 |
+| five who start with a bad habit, learning against never learning | +0.007 +- 0.013 | **+0.035 +- 0.016** | -0.10 +- 0.09 |
+
+**Read this carefully.** The first 32 careers suggested it, so the last third was fixed as the question and asked again on 64 new ones. Those alone gave +0.020 +- 0.017 and +0.024 +- 0.018: the same direction, about half as large, and not enough by themselves. So: a small gain, probably real, not proven. Two earlier versions gave nothing at all (-0.017 +- 0.033 over 10 careers, -0.002 +- 0.014 over 47).
+
+Why it is small: the judgement everybody starts from is already near its best, so there is little left to find one step at a time. What learning surely does is make people different: of 960 pairs in the same squad, 8 fought alike after 14 fights.
+
+**What it costs.** One millisecond after a fight, half of one each morning, about 2.8 KB in the save for somebody with a long career. With learning in it a step of the fight takes about 18% longer than without, and still only about half of what it took before this work began, because the same work was used to make the simulation faster. On a computer; **not measured on the tablet.**
+
+**Whole accounts** (12 seeds, 60 climbs each, a simulated player, with learning on both sides and without): floors reached -0.2 +- 1.2 of 15.2, buried +6.2 +- 4.4 of 36.3. No difference that can be told from luck. The second is being looked at with more seeds.
+
+## 9. Not done, and not known
+- Nobody has played with it. Whether anybody notices or likes it is open.
+- Nothing here was measured on a tablet or phone.
+- The enemy's ways were not bred against ours; only ours were bred, and against enemies who know nothing.
+- One set of bred ways, from one seed. Another run would find others.
+- The simulated player never teaches on purpose and never keeps a squad together for its own sake.
