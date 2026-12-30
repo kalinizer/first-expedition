@@ -174,6 +174,8 @@ static func answered(s: GameSession, e: Dictionary) -> void:
 	var teller: HeroData = s.hero(a["teller"])
 	if c.get("feud", false) and s.hero(a["friend"]) != null and teller != null and a["bonded"]:
 		s.bonds.bind(s.hero(a["friend"]), teller, "sworn_enemies", "Bad Blood", str(table()["kinds"][a["kind"]]["title"]).format(values(s, a)))
+	if c["end"] == "truth" and a["kind"] in ["ran", "late"]:
+		Mornings.apart(s, a["friend"], a["teller"], int(a["floor"]))
 	if c.get("word", false):              # the Master says it as it was, also when it is not pleasant
 		Reading.seen(s, "word", true, a["saw"])
 	if c.get("blamed", false):
@@ -243,6 +245,8 @@ static func dawn(s: GameSession) -> void:
 			s.hero(other).add_stress(6.0)
 			if a["kind"] == "ran" and a["bonded"]:
 				s.bonds.bind(s.hero(other), teller, "sworn_enemies", "Bad Blood", str(table()["kinds"]["ran"]["title"]).format(values(s, a)))
+		if a["kind"] in ["ran", "late"]:
+			Mornings.apart(s, other, a["teller"], int(a["floor"]))
 		if a["kind"] in ["ran", "credit", "late"]:          # you had known
 			Reading.seen(s, "word", false, [other, a["witness"]])
 

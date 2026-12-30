@@ -146,6 +146,8 @@ func _person(f: Dictionary, asked: bool, at: int, offer: bool) -> Control:
 		words.add_child(said)
 	if str(f.get("told", "")) != "":                     # what is said of it at home, under what the Master saw
 		words.add_child(_line(str(f["told"]), Color("6b5548")))
+	if str(f.get("owed", "")) != "":
+		words.add_child(_line(str(f["owed"]), RUST))
 	for left: String in Masters.legacy(GameState.session, f):
 		words.add_child(_line(left, RUST))
 	if stay > 0:

@@ -83,6 +83,7 @@ var world: Dictionary = {}                # see OneWorld.gd; empty in accounts w
 
 var one_world: bool = true                # everybody comes from the seed's own world. False only in older saves
 var lived: bool = false                  # its world has a history that can be found out. Only accounts that began with one. See Annals.gd
+var mornings: Dictionary = {}            # what they get up early for, see Mornings.gd
 var accounts: Dictionary = {}            # what the survivors tell at home, see Accounts.gd
 var offer: Dictionary = {}               # you said that nobody hurt goes up, see Reading.gd
 var lore: Dictionary = {}                # what has been found out of it and what came of that. See Lore.gd
@@ -2155,6 +2156,7 @@ func finish_expedition() -> Dictionary:
 	LeftBehind.after(self)
 	Reading.after(self, r)
 	Accounts.after(self, r)
+	Mornings.after(self, r)
 	var patrol: bool = raid.bp.patrol
 	var pay: float = patrol_percent() / 100.0 if patrol else 1.0
 	var repeat: bool = patrol and _patrols() > 0
@@ -2470,6 +2472,7 @@ func _bury(u: CombatUnit, floor_num: int, r: Dictionary) -> void:
 	if one_world and (r["dead"] as Array).size() == 1:      # once an expedition, however many it was
 		say("As they do in %s: %s" % [world["name"], str(world["dead"])], "bond")
 	Nature.inherit(self, h)
+	Mornings.buried(self, h)
 	for d: Dictionary in raid.drops:
 		if d["hero"] == h.hero_id and d["taken"] and raid.outcome != "wipe":
 			r["relics"].append(memorial.recover(h, world_of(h).world_name))
@@ -2870,6 +2873,7 @@ func advance_hour() -> void:
 		rested = rested or h.terrace == 3
 		veteran = veteran or (h.station == "yard" and h.star_rank >= 3)
 	var taught: Dictionary = Masters.now(self)
+	var early: Dictionary = Mornings.now(self, taught)
 	for h: HeroData in heroes.duplicate():
 		if raid != null and raid_squad.has(h.hero_id):
 			continue
@@ -2881,10 +2885,13 @@ func advance_hour() -> void:
 		}
 		if taught.has(h.hero_id):
 			LobbyLife.begin(self, h, taught[h.hero_id], "lesson", _lesson_with(h))
+		elif early.has(h.hero_id):
+			LobbyLife.begin(self, h, early[h.hero_id], "plan", Mornings.why(self, h.hero_id))
 		else:
 			LobbyLife.decide(self, h, ctx)
 		_do_hour(h, veteran, rested, rng)
 	Masters.hour(self, taught)
+	Mornings.hour(self, early)
 	_side_by_side()
 	_company()
 	Strike.hour(self)
@@ -3238,6 +3245,7 @@ func _dawn(rng: DeterministicStream) -> void:
 	Errands.dawn(self)
 	Reading.dawn(self)
 	Accounts.dawn(self)
+	Mornings.dawn(self)
 	var down: Dictionary = LeftBehind.dawn(self)
 	Proposals.dawn(self)
 	var urgent: Dictionary = Revolt.dawn(self)
@@ -3390,7 +3398,7 @@ func to_dict() -> Dictionary:
 	return {
 		"root": root, "difficulty": difficulty, "clock": clock.to_dict(), "citadel": citadel.to_dict(), "bonds": bonds.to_dict(),
 		"memorial": memorial.to_dict(), "heroes": people, "cursors": cursors.duplicate(), "taken_names": taken_names.duplicate(),
-		"one_world": one_world, "tower_air": tower_air, "lived": lived, "lore": lore.duplicate(true), "offer": offer.duplicate(true), "accounts": accounts.duplicate(true), "floors_cleared": floors_cleared, "renown": renown, "opened": opened.duplicate(), "mourning": mourning.duplicate(), "grief_for": grief_for.duplicate(true), "collapsed": collapsed.duplicate(),
+		"one_world": one_world, "tower_air": tower_air, "lived": lived, "lore": lore.duplicate(true), "offer": offer.duplicate(true), "accounts": accounts.duplicate(true), "mornings": mornings.duplicate(true), "floors_cleared": floors_cleared, "renown": renown, "opened": opened.duplicate(), "mourning": mourning.duplicate(), "grief_for": grief_for.duplicate(true), "collapsed": collapsed.duplicate(),
 		"notes": notes.duplicate(true), "raid": raid.to_dict() if raid != null else {}, "raid_squad": raid_squad.duplicate(),
 		"raid_start": raid_start.duplicate(true), "report": report.duplicate(true), "decision": decision.duplicate(true),
 		"trial": trial.duplicate(true), "ruins": ruins.duplicate(true), "mock": mock.duplicate(true), "last_mock_day": last_mock_day,
@@ -3416,7 +3424,7 @@ static func from_dict(d: Dictionary) -> GameSession:
 	s.memorial.from_dict(d["memorial"])
 	for row: Dictionary in d["heroes"]:
 		s.heroes.append(HeroData.from_dict(row))
-	for k: String in ["cursors", "taken_names", "mourning", "grief_for", "collapsed", "raid_start", "report", "decision", "trial", "ruins", "mock", "told", "haunted", "known", "left", "grudge", "deeds", "called", "wish", "company", "village", "season", "strike", "last_fight", "spared", "saga", "lore", "offer", "accounts"]:
+	for k: String in ["cursors", "taken_names", "mourning", "grief_for", "collapsed", "raid_start", "report", "decision", "trial", "ruins", "mock", "told", "haunted", "known", "left", "grudge", "deeds", "called", "wish", "company", "village", "season", "strike", "last_fight", "spared", "saga", "lore", "offer", "accounts", "mornings"]:
 		s.set(k, (d.get(k, {}) as Dictionary).duplicate(true))
 	s.village_last = int(d.get("village_last", 0))
 	s.last_mock_day = d.get("last_mock_day", 0)
