@@ -111,9 +111,9 @@ static func please(s: GameSession, side: String, by: int) -> void:
 	book(s, "stand")[side] = clampi(was + by, -6, 6)
 	var now: int = standing(s, side)
 	if was > FOE and now <= FOE:
-		note(s, "%s has turned against you. Its floors will be harder." % Saga._cap(side_name(s, side)), "bad")
+		note(s, Annals._line("{side} has turned against you. Their floors will be harder.", {"side": side_name(s, side)}), "bad")
 	elif was < FRIEND and now >= FRIEND:
-		note(s, "%s is on your side now. Its people will stand aside where they can." % Saga._cap(side_name(s, side)), "good")
+		note(s, Annals._line("{side} is on your side now. Their people will stand aside where they can.", {"side": side_name(s, side)}), "good")
 
 
 static func word(s: GameSession, side: String) -> String:
@@ -165,11 +165,10 @@ static func lines(s: GameSession, floor_num: int, mission: String = "") -> Array
 	var e: Dictionary = a["events"][at["event"]]
 	out.append(Annals.words("here").format({"town": e["town"], "left": e["left"]}))
 	var m: Dictionary = mood(s, floor_num, mission)
-	var name: String = Saga._cap(side_name(s, at["holder"]))
 	if m["known"] and floor_num > s.floors_cleared:
 		out.append(Annals.words("boss_known").format({"name": a["people"][at["person"]]["name"], "town": e["town"]}))
 	else:
-		out.append(Annals.words("hostile" if m["hostile"] else "friendly" if m["friendly"] else "holder").format({"side": name}))
+		out.append(Annals._line(Annals.words("hostile" if m["hostile"] else "friendly" if m["friendly"] else "holder"), {"side": side_name(s, at["holder"])}))
 	return out
 
 

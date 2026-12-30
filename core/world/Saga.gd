@@ -307,8 +307,8 @@ static func asks(s: GameSession) -> Dictionary:
 		for i: int in 3:
 			v["say%d" % i] = str(story["ends"][i]["label"]).format(v)
 			v["hint%d" % i] = str(story["ends"][i]["hint"]).format(v)
-		var out: Dictionary = CourtyardEvents._event(s.hero(o["who"]), s.hero(o["other"]), v)
 		v["whole"] = id == MAIN and Lore.whole(s)
+		var out: Dictionary = CourtyardEvents._event(s.hero(o["who"]), s.hero(o["other"]), v)
 		out["id"] = "saga"
 		return out
 	return {}

@@ -15,10 +15,10 @@
  },
  "text": {
   "here": "This was {town}. {left}",
-  "holder": "{side} still holds it.",
-  "hostile": "{side} knows your name, and has put its best people here.",
-  "friendly": "{side} will look the other way as far as it can.",
-  "told_by": "{side} says:",
+  "holder": "{side} holds this floor now.",
+  "hostile": "{side} knows your name, and the best of them are here.",
+  "friendly": "{side} will look the other way where they can.",
+  "told_by": "{side} says that this is how it was:",
   "section": "What happened",
   "who": "Who is left",
   "since": "Since you came",
@@ -691,7 +691,7 @@
     "knows:S"
    ],
    "takes": [],
-   "w": 1.0,
+   "w": 6,
    "wants": [
     "knowledge",
     "power"

@@ -162,9 +162,9 @@ static func asks(s: GameSession) -> Dictionary:
 	var most: float = -INF
 	for q: Dictionary in able:
 		var worth: float = rng.randf01() * 3.0
-		worth -= 4.0 * float(used.slice(-3).has(q["id"])) + 1.2 * used.count(q["id"])                       # not the same thing again
+		worth -= 4.0 * float(used.slice(-6).has(q["id"])) + 1.2 * used.count(q["id"])                       # not the same thing again
 		worth -= 3.0 * float(used.has("%s:%d" % [q["id"], q["event"]]))
-		worth += 1.5 * float(q["who"] != "") + 0.4 * absi(Lore.standing(s, q["side"])) + 1.0 * float(q["id"] in ["witness", "between", "loose"])
+		worth += 1.5 * float(q["who"] != "") + 0.4 * absi(Lore.standing(s, q["side"])) + 1.0 * float(q["id"] in ["witness", "between", "loose", "hunt", "paper"]) - 1.5 * float(q["id"] in ["thing", "road"])
 		worth += 0.12 * float(q["floor"])                                                                    # what is near the top matters now
 		if worth > most:
 			most = worth

@@ -38,7 +38,7 @@
   "win": ["It took all afternoon. {who} read the names, and the others stood with their helmets off. {G} has heard of it."], "lose": ["Nobody has gone to {town}. {G} went themselves, and not all of them came back."]},
  {"id": "road", "about": "mission", "goal": "mission", "days": 10, "end": "", "title": "{G} needs a hand",
   "ask": ["There are people of {G} left up there, and they cannot get out by themselves. {who} has talked to one through a door. They know what {A} did in {town}, and they are being kept from telling anybody."],
-  "win": ["They are out. One of them would not let go of {who}'s sleeve. {G} says that it owes you something, and it does not say that often."], "lose": ["The door {who} talked through is open now. There is nobody behind it."]},
+  "win": ["They are out. One of them would not let go of {who}'s sleeve. {G} says that they owe you something, and they do not say that often."], "lose": ["The door {who} talked through is open now. There is nobody behind it."]},
  {"id": "between", "about": "between", "goal": "", "days": 0, "end": "between", "title": "Two people at the gate",
   "ask": ["Somebody from {A} and somebody from {B} came to the gate on the same morning, and neither will go in while the other is there. Both want the paper from {town}. {A} wants it to go away. {B} wants it nailed to a door."]}
 ],

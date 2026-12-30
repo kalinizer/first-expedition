@@ -202,8 +202,22 @@ static func _write(a: Dictionary, w: Dictionary, act: Dictionary, n: int, s: Str
 		a["people"][q]["deeds"].append(n)
 
 
-## A sentence can begin with "the temple at ...".
+const VERBS: Dictionary = {"has": "have", "is": "are", "wants": "want", "asks": "ask", "says": "say", "pays": "pay", "needs": "need", "knows": "know", "holds": "hold", "was": "were"}
+const MANY: Array[String] = ["Barefoot", "People", "Unsigned", "Washed", "Forty", "Men", "ferrymen", "Walked-Out"]
+
+
+## "The ferrymen of Ugus have", "the House of Scales has".
+static func plural(name: String) -> bool:
+	var word: String = name.get_slice(" of ", 0).get_slice(" at ", 0).get_slice(" ", name.get_slice(" of ", 0).get_slice(" at ", 0).get_slice_count(" ") - 1)
+	return MANY.has(word) or word.ends_with("s")
+
+
+## A sentence can begin with "the temple at ...", and some sides are many.
 static func _line(text: String, v: Dictionary) -> String:
+	for k: String in ["S", "T", "A", "B", "G", "side"]:
+		if v.has(k) and plural(str(v[k])):
+			for verb: String in VERBS:
+				text = text.replace("{%s} %s " % [k, verb], "{%s} %s " % [k, VERBS[verb]])
 	var out: String = text.format(v)
 	for stop: String in [". the ", "? the ", ": the "]:
 		if stop != ": the ":
@@ -213,7 +227,7 @@ static func _line(text: String, v: Dictionary) -> String:
 
 ## "The Salt Guild says: there was a fever." The claim keeps its capital, it is a sentence of its own.
 static func _cap_side(side: String, claim: String) -> String:
-	return "%s %s" % [words("told_by").format({"side": Saga._cap(side)}), claim]
+	return "%s %s" % [_line(words("told_by") + " ", {"side": side}).strip_edges(), claim]
 
 
 ## Somebody still had it, and it had gone wrong before. Then somebody wrote down who was to have done it.
