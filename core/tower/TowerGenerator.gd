@@ -89,6 +89,7 @@ static func blueprint(root: int, floor_num: int, difficulty: String, patrol: boo
 	b.patrol = patrol
 	if airs:
 		_air(b, root)
+		Keepers.mark(b, root)
 	if b.mission_mode == "Boss":
 		var titles: Dictionary = t["boss_titles"]
 		b.boss_title = "%s %s" % [rng.pick(f.get("names", titles["last"])), rng.pick(f.get("titles", titles["first"]))]

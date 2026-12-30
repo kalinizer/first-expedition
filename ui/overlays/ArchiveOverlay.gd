@@ -303,6 +303,8 @@ func _stories(s: GameSession) -> void:
 	var all: Array = Saga.of(s).get("stories", {}).keys().filter(func(id: String) -> bool: return not Saga.told(s, id).is_empty())
 	if all.is_empty():
 		_content.add_child(UiKit.para(Saga.words("none"), 15))
+	for f: String in Keepers.kept(s):
+		_content.add_child(UiKit.para("Floor %s. %s" % [f, Keepers.kept(s)[f]["text"]], 15, UiKit.SOFT))
 	all.sort_custom(func(a: String, b: String) -> bool: return not Saga.finished(s, a) and Saga.finished(s, b))
 	for id: String in all:
 		var done: bool = Saga.finished(s, id)

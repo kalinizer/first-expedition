@@ -137,6 +137,7 @@ var units: Array[CombatUnit] = []
 var shots: Array[Dictionary] = []        # arrows and firebolts in the air
 var telegraphs: Array[Dictionary] = []   # boss attacks about to land
 var hunter: Dictionary = {}              # see Nemesis: who waits here with a weapon that was one of ours
+var keeper: Dictionary = {}              # see Keepers: who is paid to stand here
 var grudge: Dictionary = {}              # see Grudge: who comes for one of them
 var guest: Dictionary = {}               # see LeftBehind: somebody nobody here wants to kill
 var guest_hero: HeroData = null          # who that is, read from guest when it is asked for
@@ -797,6 +798,8 @@ func _spawn_due_waves() -> void:
 		var coming: Array = (w["units"] as Array).duplicate()
 		if int(grudge.get("uid", 0)) == -1:
 			_gives_way(coming, grudge["kind"], float(MonsterFactory.row(grudge["kind"])["threat"]) * float(Grudge.table()["worth"]))
+		if Keepers.due(self):
+			_gives_way(coming, keeper["kind"], float(MonsterFactory.row(keeper["kind"])["threat"]) * float(Keepers.table()["worth"]))
 		if int(guest.get("uid", 0)) == -1:
 			_gives_way(coming, "", float(MonsterFactory.row(LeftBehind.KIND)["threat"]))
 		for s: Dictionary in Mercy.who_comes(self, coming):
@@ -809,6 +812,8 @@ func _spawn_due_waves() -> void:
 			Nemesis.enter(self, w["units"][0]["at"])
 		if int(grudge.get("uid", 0)) == -1 and not (w["units"] as Array).is_empty():
 			Grudge.enter(self, w["units"][0]["at"])
+		if Keepers.due(self) and not (w["units"] as Array).is_empty():
+			Keepers.enter(self, w["units"][0]["at"])
 		if int(guest.get("uid", 0)) == -1 and not (w["units"] as Array).is_empty():
 			LeftBehind.enter(self, w["units"][0]["at"])
 		if w["ambush"]:
@@ -2717,6 +2722,7 @@ func _kill_monster(t: CombatUnit, by: CombatUnit) -> void:
 		return
 	LeftBehind.fell(self, t, by)
 	Grudge.fell(self, t, by)
+	Keepers.fell(self, t, by)
 	if _close_to(by.pos) >= 3:
 		by.hero.add_feat("crowd_kills")
 	t.dead = true
@@ -3103,7 +3109,7 @@ func to_dict() -> Dictionary:
 		list.append(u.to_dict())
 	return {
 		"floor": bp.floor_number, "keepers": keepers.duplicate(), "rng": rng.state, "minds": minds.state, "ctl": ctl.to_dict(), "units": list, "shots": shots.duplicate(true),
-		"telegraphs": telegraphs.duplicate(true), "drops": drops.duplicate(true), "hunter": hunter.duplicate(), "slighted": slighted.duplicate(), "pools": Lands.pools(self), "front": front.to_dict() if front != null else {}, "grudge": grudge.duplicate(), "guest": guest.duplicate(true), "time": time, "ticks": ticks, "next_uid": next_uid,
+		"telegraphs": telegraphs.duplicate(true), "drops": drops.duplicate(true), "hunter": hunter.duplicate(), "slighted": slighted.duplicate(), "pools": Lands.pools(self), "front": front.to_dict() if front != null else {}, "grudge": grudge.duplicate(), "keeper": keeper.duplicate(), "guest": guest.duplicate(true), "time": time, "ticks": ticks, "next_uid": next_uid,
 		"next_wave": next_wave, "quiet": quiet, "reinforce_in": reinforce_in, "rush": rush, "shift_rest": shift_rest, "chained": chained.duplicate(), "outcome": outcome, "timeline": timeline.duplicate(true),
 		"grief": grief, "patrol": bp.patrol, "mission": bp.mission, "plan": plan.duplicate(true), "mock": mock, "mock_side": mock_side,
 		"structures": structures.duplicate(true), "ground_weapons": ground_weapons.duplicate(true), "boss_parts": boss_parts.duplicate(true),
@@ -3138,7 +3144,7 @@ static func from_dict(d: Dictionary, blueprint: FloorBlueprint, heroes: Dictiona
 	for k: String in ["time", "ticks", "next_uid", "next_wave", "quiet", "reinforce_in", "outcome", "grief"]:
 		s.set(k, d[k])
 	# Added after 0.1. An older save simply has none of them.
-	for k: String in ["plan", "mock", "mock_side", "rush", "mind", "trace", "night", "shift_rest", "chained", "grudge", "guest", "winter"]:
+	for k: String in ["plan", "mock", "mock_side", "rush", "mind", "trace", "night", "shift_rest", "chained", "grudge", "keeper", "guest", "winter"]:
 		s.set(k, d.get(k, s.get(k)))
 	for k: String in ["turn", "mercy"]:
 		s.set(k, (d.get(k, {}) as Dictionary).duplicate())

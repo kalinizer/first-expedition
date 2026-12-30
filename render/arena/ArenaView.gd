@@ -327,6 +327,9 @@ func _react(e: Dictionary) -> void:
 		"grudge":
 			overlay.say(u.uid, "Looks for %s" % e["by"], Color("ff8a6b"))
 			Sound.play("ambush")
+		"keeper":
+			overlay.banner("%s stands in the way" % u.label, "bad")
+			Sound.play("ambush")
 		"left_one":
 			overlay.say(u.uid, "%s, of %s" % [u.label, e["rival"]], Color("c4b5fd"))
 		"yield":

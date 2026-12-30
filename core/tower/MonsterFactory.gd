@@ -9,7 +9,7 @@ static func row(kind: String) -> Dictionary:
 
 
 static func elites() -> Dictionary:
-	return Tables.table("floors_1_20")["elites"]
+	return (Tables.table("floors_1_20")["elites"] as Dictionary).merged(Keepers.marks())
 
 
 static func create(kind: String, uid: int, pos: Vector2, floor_num: int, difficulty: String, bp: FloorBlueprint, elite: String = "") -> CombatUnit:

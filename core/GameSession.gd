@@ -1782,6 +1782,7 @@ func _set_up_raid(floor_num: int, people: Array[HeroData], leader_id: String, st
 		Nemesis.wait_for(self, mission)
 		Grudge.wait_for(self, mission)
 		LeftBehind.wait_for(self, mission)
+		Keepers.wait_for(self, mission)
 		if Turn.fits(raid.bp):
 			Turn.draw(raid, _next_stream("TURN"))
 		Mercy.remember(self, DeterministicStream.derive(root, "MERCY", int(cursors["RAID"])))
@@ -2132,6 +2133,7 @@ func finish_expedition() -> Dictionary:
 	if word != "":
 		say(word, "good" if r.has("avenged") else "bad")
 	Grudge.after(self, r)
+	Keepers.after(self, r)
 	LeftBehind.after(self)
 	var patrol: bool = raid.bp.patrol
 	var pay: float = patrol_percent() / 100.0 if patrol else 1.0

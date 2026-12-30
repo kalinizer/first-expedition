@@ -87,6 +87,7 @@ static func _story(row: Dictionary, v: Dictionary, rng: DeterministicStream, lan
 static func of(s: GameSession) -> Dictionary:
 	if s.saga_plan.is_empty() and s.one_world:
 		s.saga_plan = plan(s.root, s.world)
+		s.saga_plan["keepers"] = Keepers.plan(s.root, s.world)
 	return s.saga_plan
 
 

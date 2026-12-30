@@ -118,6 +118,8 @@ func _about_floor(s: GameSession) -> Control:
 			c.add_child(_note("person", LeftBehind.line(s, _floor), UiKit.VIOLET))
 		if Nemesis.line(s, _floor) != "":
 			c.add_child(_note("skull", Nemesis.line(s, _floor), UiKit.RED))
+		if Keepers.line(s, _floor, _mission) != "":
+			c.add_child(_note("skull", Keepers.line(s, _floor, _mission), UiKit.EMBER))
 		if Grudge.line(s, _floor, _mission) != "":
 			c.add_child(_note("skull", Grudge.line(s, _floor, _mission), UiKit.EMBER))
 	var going: Array[HeroData] = []
