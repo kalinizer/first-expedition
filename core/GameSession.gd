@@ -1882,8 +1882,10 @@ func buy_in_raid(item_id: String, at: Vector2) -> Dictionary:
 			return no("None on the shelf. The Workshop makes them")
 		if citadel.gems < int(i["price"]):
 			return no("Needs %d Gems" % int(i["price"]))
+		var noted: int = raid.log.size()
 		var r: Dictionary = raid.apply_shop(item_id, at)
 		if not r["ok"]:
+			raid.log.resize(noted)             # nothing was sold, so there is nothing to see again
 			return r
 		if int(i["in_stock"]) > 0:
 			citadel.stock[i["shelf"]] = int(citadel.stock[i["shelf"]]) - 1

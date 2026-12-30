@@ -32,7 +32,7 @@ const COLD: Color = Color("7fd0f5")       # what a wand throws
 const BLOWS: Dictionary = {"sword": "cut", "dagger": "stab", "spear": "stab", "axe": "chop", "bow": "pierce", "staff": "scorch", "club": "chop",
 	"hammer": "smash", "twin": "cut", "crossbow": "pierce", "wand": "sting", "fists": "punch", "satchel": "clink", "bulwark": "bash", "banner": "stab"}
 const VOICE: Dictionary = {"warg": 0.62, "warg_rider": 0.85, "toad": 0.5, "hobgoblin": 0.7, "shaman": 1.12, "cutpurse": 1.15,
-	"drowned": 0.55, "drowned_bow": 0.6, "drowned_guard": 0.48, "drowned_cantor": 0.7, "hatchling": 1.2, "spitter": 0.9, "drake": 0.6}      # how high they cry out
+	"drowned": 0.55, "drowned_bow": 0.6, "drowned_guard": 0.48, "hatchling": 1.2, "spitter": 0.9, "drake": 0.6}      # how high they cry out
 const LIES: float = 0.42                 # when a falling body meets the ground
 const TEAM: Color = Color("5fd0ff")
 const LEAD: Color = Color("ffc94d")

@@ -516,9 +516,10 @@ func rally_flare(at: Vector2) -> Dictionary:
 		return {"ok": false, "reason": "Too late for that"}
 	if ctl.flare_cd > 0.0:
 		return {"ok": false, "reason": "Flare ready in %d s" % ceili(ctl.flare_cd)}
-	Rewatch.note(self, "flare", [at])
-	if not ctl.spend(InterferenceController.FLARE_COST):
+	if ctl.ce < InterferenceController.FLARE_COST:
 		return {"ok": false, "reason": "Not enough Command Energy"}
+	Rewatch.note(self, "flare", [at])          # only what is really done: a server never hears of the rest
+	ctl.spend(InterferenceController.FLARE_COST)
 	ctl.flare_cd = flare_wait()
 	var freed: int = 0
 	for u: CombatUnit in living(1 if mock_side == "monsters" else 0):
@@ -546,9 +547,10 @@ func emergency_evacuate() -> Dictionary:
 		return {"ok": false, "reason": "Nobody can be lost on this table"}
 	if outcome != "" or ctl.evac_called:
 		return {"ok": false, "reason": "Too late for that"}
-	Rewatch.note(self, "evac", [])
-	if not ctl.spend(InterferenceController.EVAC_COST):
+	if ctl.ce < InterferenceController.EVAC_COST:
 		return {"ok": false, "reason": "Not enough Command Energy"}
+	Rewatch.note(self, "evac", [])          # only what is really done: a server never hears of the rest
+	ctl.spend(InterferenceController.EVAC_COST)
 	var mid: Vector2 = Vector2.ZERO
 	var squad: Array[CombatUnit] = living(0)
 	for u: CombatUnit in squad:
