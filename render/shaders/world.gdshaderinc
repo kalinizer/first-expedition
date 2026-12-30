@@ -15,6 +15,8 @@ uniform vec3 wash = vec3(1.0);               // what the home dimension does to 
 uniform float saturation = 1.0;
 uniform float wet : hint_range(0.0, 1.0) = 0.0;
 uniform float snowed : hint_range(0.0, 1.0) = 0.0;
+uniform vec3 snow_color = vec3(0.80, 0.85, 0.93);    // linear. Ash and dust lie the same way
+uniform float flicker = 1.0;                  // all fires of a place breathe together
 uniform float mossy : hint_range(0.0, 1.0) = 0.5;
 uniform vec3 moss_color : source_color = vec3(0.33, 0.42, 0.17);
 uniform vec3 floors = vec3(0.0, 5.0, 10.0);  // heights of the wards, for dirt that gathers near the ground
@@ -30,7 +32,7 @@ void lamps(vec3 world, vec3 n, out vec3 lit, out vec3 way) {
 		if (q < 1.0) {
 			float fall = (1.0 - q) * (1.0 - q);
 			vec3 u = normalize(d);
-			vec3 c = lamp_color[i].rgb * fall * (0.35 + 0.65 * max(0.0, dot(n, u)));
+			vec3 c = lamp_color[i].rgb * flicker * fall * (0.35 + 0.65 * max(0.0, dot(n, u)));
 			lit += c;
 			way += u * (c.r + c.g + c.b);
 		}

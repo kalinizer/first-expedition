@@ -33,7 +33,7 @@ static func sow(host: Node3D, wards: Array[Array], clear: Vector3) -> void:
 
 
 ## One piece a great many times. The order is shuffled, so that a lower quality thins it out evenly.
-static func many(host: Node3D, piece: String, where: Array[Transform3D], dye: Dictionary, rng: DeterministicStream, shadow: bool = false) -> void:
+static func many(host: Node3D, piece: String, where: Array[Transform3D], dye: Dictionary, rng: DeterministicStream, shadow: bool = false, skin: ShaderMaterial = null) -> void:
 	if where.is_empty():
 		return
 	var k: CitadelKit = CitadelKit.new()
@@ -49,7 +49,7 @@ static func many(host: Node3D, piece: String, where: Array[Transform3D], dye: Di
 		mm.set_instance_transform(i, where[order[i]])
 	var n: MultiMeshInstance3D = MultiMeshInstance3D.new()
 	n.multimesh = mm
-	n.material_override = CitadelKit.citadel_material()
+	n.material_override = CitadelKit.citadel_material() if skin == null else skin
 	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	host.add_child(n)
 	Quality.follow(n, "nature")

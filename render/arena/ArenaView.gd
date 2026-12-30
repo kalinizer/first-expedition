@@ -1179,7 +1179,7 @@ func _draw_structures() -> void:
 		var id: String = str(s["id"])
 		var alive: bool = float(s["hp"]) > 0.0
 		if not _built.has(id):
-			var kit: BlockKit = BlockKit.new()
+			var kit: ArenaKit = ArenaKit.new()
 			ArenaThings.build(kit, s["kind"], float(s["radius"]))
 			var n: MeshInstance3D = kit.node()
 			n.material_override = place.prop_material()
@@ -1212,7 +1212,7 @@ func _draw_trace() -> void:
 		var id: String = "trace%d" % i
 		var at: Vector3 = to3(sim.bp.trace[i])
 		if not _built.has(id):
-			var kit: BlockKit = BlockKit.new()
+			var kit: ArenaKit = ArenaKit.new()
 			ArenaThings.build(kit, str(r["thing"]), 0.8)
 			var n: MeshInstance3D = kit.node()
 			n.material_override = place.prop_material()
@@ -1233,7 +1233,7 @@ func _draw_trace() -> void:
 
 ## A crate from the combat shop comes down on a column of light.
 func _drop_crate(at: Vector2) -> void:
-	var kit: BlockKit = BlockKit.new()
+	var kit: ArenaKit = ArenaKit.new()
 	ArenaThings.build(kit, "crate", 0.45)
 	var n: MeshInstance3D = kit.node()
 	n.material_override = place.prop_material()

@@ -5,8 +5,7 @@ class_name ArenaSet extends RefCounted
 ## its lines, so nobody is hidden and nothing looks solid that you can walk through.
 
 const MARGIN: Vector4 = Vector4(25.0, 18.0, 25.0, 14.0)    # west, north, east, south, in metres beyond the field
-const CELL: float = 0.64
-const MAP_STEP: float = 0.36                               # metres per texel of the area map
+const CELL: float = 0.5
 const LIGHT_STEP: float = 0.5
 const DOODAD: Dictionary = {"grass_a": 0, "grass_b": 1, "grass_c": 2, "dry_a": 3, "dry_b": 4, "flower_white": 5, "flower_red": 6, "reeds": 7,
 	"fern": 8, "stones": 9, "skull": 10, "ribs": 11, "arrows": 12, "sword": 13, "shield": 14, "mushrooms": 15, "crow_up": 16, "crow_down": 17,
@@ -25,7 +24,7 @@ var smoke_from: Array[Vector3] = []
 var _small: MultiMesh
 var _first_crow: int = 0
 
-var _k: BlockKit = BlockKit.new()
+var _k: ArenaKit = ArenaKit.new()
 var _rng: DeterministicStream
 var _bp: FloorBlueprint
 var _w: float
@@ -38,9 +37,8 @@ var _spots: Array[Vector2] = []             # kept free of doodads
 var _doodads: Array[Dictionary] = []        # {name, at, scale, bend, tint}
 var _coarse: FastNoiseLite = FastNoiseLite.new()
 var _fine: FastNoiseLite = FastNoiseLite.new()
-var _materials: Array[ShaderMaterial] = []
+var _materials: Array[ShaderMaterial] = []  # ground, everything built, small drawn things
 var _light_map: ImageTexture
-var _tiles: Texture2D
 
 
 static func build(host: Node3D, bp: FloorBlueprint, hour: float, from: Dictionary = {}) -> ArenaSet:
@@ -58,7 +56,6 @@ static func build(host: Node3D, bp: FloorBlueprint, hour: float, from: Dictionar
 	s.look_name = ArenaLooks.name_for(bp)
 	s.look = ArenaLooks.look_for(bp)
 	s.light = ArenaLooks.light_at(s.look, 1.0 if bool(from.get("night", false)) else hour, from)
-	s._tiles = load("res://assets/arena_tiles.png")
 	s.call("_dress_" + str(s.look["builder"]))
 	s._beyond()
 	s._mud()
@@ -67,6 +64,7 @@ static func build(host: Node3D, bp: FloorBlueprint, hour: float, from: Dictionar
 	host.add_child(s._ground())
 	host.add_child(s._props())
 	host.add_child(s._small_things())
+	s._sow(host)
 	host.add_child(s._mist())
 	if not from.is_empty():
 		host.add_child(TowerScenery.air(s))
@@ -83,19 +81,6 @@ func set_flicker(v: float) -> void:
 ## Where the fight is. The ground beyond it falls into shade, so the eye stays with the people.
 func set_focus(at: Vector3, distance: float) -> void:
 	_materials[0].set_shader_parameter("focus", Vector3(at.x, at.z, distance * 0.36))
-
-
-## The average colour of a tile, for calming the ground under the fighters.
-func _mean(tile: String) -> Color:
-	var img: Image = _tiles.get_image()
-	if img.is_compressed():
-		img.decompress()
-	var id: int = BlockKit.tile_id(tile)
-	var sum: Color = Color(0, 0, 0)
-	for y: int in range(0, 32, 2):
-		for x: int in range(0, 32, 2):
-			sum += img.get_pixel(id % 8 * 32 + x, floori(id / 8.0) * 32 + y).srgb_to_linear()
-	return Color(sum.r / 256.0, sum.g / 256.0, sum.b / 256.0).linear_to_srgb()
 
 
 ## A material for things added during the fight, so barricades and crates share the light of the place.
@@ -200,61 +185,101 @@ func _wear(at: Vector2, radius: float, kind: String, amount: float = 1.0) -> voi
 
 
 func _ground() -> MeshInstance3D:
-	var cols: int = ceili(_area.size.x / MAP_STEP)
-	var rows: int = ceili(_area.size.y / MAP_STEP)
-	var img: Image = Image.create(cols, rows, false, Image.FORMAT_RGBA8)
-	for z: int in rows:
-		for x: int in cols:
-			var p: Vector2 = _area.position + Vector2(x + 0.5, z + 0.5) * MAP_STEP
-			var c: Vector3 = _cover(p)
-			var h: float = height(p)
-			# Dark in the ditches and at the foot of a bank, and darker the farther from the fight
-			var bank: float = maxf(0.0, maxf(height(p + Vector2(0, -1.1)), maxf(height(p + Vector2(1.1, 0)), height(p + Vector2(-1.1, 0)))) - h)
-			var s: float = 0.90 + 0.13 * _coarse.get_noise_2d(p.x * 0.8 + 50.0, p.y * 0.8) - minf(bank * 0.26, 0.32) - clampf(-h * 0.20, 0.0, 0.32)
-			s *= lerpf(1.0, 0.58, clampf((_outside(p) - 0.5) / 8.0, 0.0, 1.0))
-			img.set_pixel(x, z, Color(c.x, c.y, c.z, clampf(s, 0.0, 1.0)))
-	var st: SurfaceTool = SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	# Fine near the field, coarse where it is only background
 	var xs: PackedFloat32Array = _rows(_area.position.x, _area.end.x, -9.0, _w + 9.0)
 	var zs: PackedFloat32Array = _rows(_area.position.y, _area.end.y, -7.0, _d + 5.0)
-	var nx: int = xs.size() - 1
-	var nz: int = zs.size() - 1
-	var points: Array[Vector3] = []
+	var nx: int = xs.size()
+	var points: PackedVector3Array = []
+	var normals: PackedVector3Array = []
+	var colors: PackedColorArray = []
+	var index: PackedInt32Array = []
 	for z: float in zs:
 		for x: float in xs:
-			points.append(_on(Vector2(x, z)))
-	for z: int in nz:
-		for x: int in nx:
-			var a: Vector3 = points[z * (nx + 1) + x]
-			var b: Vector3 = points[z * (nx + 1) + x + 1]
-			var c: Vector3 = points[(z + 1) * (nx + 1) + x]
-			var d: Vector3 = points[(z + 1) * (nx + 1) + x + 1]
-			for tri: Array in ([[a, b, d], [a, d, c]] if absf(a.y - d.y) < absf(b.y - c.y) else [[a, b, c], [b, d, c]]):
-				st.set_normal(((tri[2] as Vector3) - tri[0]).cross((tri[1] as Vector3) - tri[0]).normalized())
-				for v: Vector3 in tri:
-					st.add_vertex(v)
-	var m: ShaderMaterial = _shader("arena_ground")
-	m.set_shader_parameter("tiles", _tiles)
-	m.set_shader_parameter("area_map", ImageTexture.create_from_image(img))
-	m.set_shader_parameter("noise", load("res://assets/noise.png"))
-	for part: String in ["earth", "path", "grass", "wet", "rock"]:
-		m.set_shader_parameter("tile_" + part, float(BlockKit.tile_id(_t(part))))
-	for part: String in ["earth", "path", "grass", "wet"]:
-		m.set_shader_parameter("mean_" + part, _mean(_t(part)))
+			var p: Vector2 = Vector2(x, z)
+			var c: Vector3 = _cover(p)
+			var h: float = height(p)
+			var north: float = height(p + Vector2(0, -0.3))
+			var south: float = height(p + Vector2(0, 0.3))
+			var west: float = height(p + Vector2(-0.3, 0))
+			var east: float = height(p + Vector2(0.3, 0))
+			# Dark in the ditches and at the foot of a bank, and darker the farther from the fight
+			var bank: float = maxf(0.0, maxf(height(p + Vector2(0, -1.1)), maxf(height(p + Vector2(1.1, 0)), height(p + Vector2(-1.1, 0)))) - h)
+			var shade: float = 1.0 + 0.1 * _coarse.get_noise_2d(p.x * 0.8 + 50.0, p.y * 0.8) - minf(bank * 0.18, 0.28) - clampf(-h * 0.20, 0.0, 0.32)
+			points.append(Vector3(x, h, z))
+			normals.append(Vector3(west - east, 0.6, north - south).normalized())
+			colors.append(Color(clampf(c.x, 0.0, 1.0), clampf(c.y, 0.0, 1.0), clampf(c.z, 0.0, 1.0), clampf(shade, 0.0, 1.0)))
+	for z: int in zs.size() - 1:
+		for x: int in nx - 1:
+			var i: int = z * nx + x
+			index.append_array(PackedInt32Array([i, i + 1, i + nx, i + 1, i + nx + 1, i + nx]))
+	var all: Array = []
+	all.resize(Mesh.ARRAY_MAX)
+	all[Mesh.ARRAY_VERTEX] = points
+	all[Mesh.ARRAY_NORMAL] = normals
+	all[Mesh.ARRAY_COLOR] = colors
+	all[Mesh.ARRAY_INDEX] = index
+	var mesh: ArrayMesh = ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, all)
+	var m: ShaderMaterial = _skin(preload("res://render/shaders/world_ground.gdshader"))
+	m.set_shader_parameter("kinds", Vector4i(_id("earth"), _id("path"), _id("grass"), _id("wet")))
+	m.set_shader_parameter("rock", _id("rock"))
+	m.set_shader_parameter("puddles", -1.0)
+	m.set_shader_parameter("standing", 1.0)
 	m.set_shader_parameter("field", Vector2(_w, _d))
-	m.set_shader_parameter("sky", light["sky"])
-	m.set_shader_parameter("deep", world["water"] if not world.is_empty() else Color("1d3644").lerp((light["sky"] as Color).darkened(0.75), 0.4))
-	if not world.is_empty():
-		for part: String in ["grass", "soil", "rock"]:
-			m.set_shader_parameter("dye_" + part, _dye(part))
-		m.set_shader_parameter("cover", world["cover"])
 	var node: MeshInstance3D = MeshInstance3D.new()
-	st.index()
-	node.mesh = st.commit()
+	node.mesh = mesh
 	node.material_override = m
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return node
+
+
+func _id(part: String) -> int:
+	return Surfaces.id(ArenaKit.surface(_t(part)))
+
+
+## The world's own materials in the colours of this place, lit by its fires.
+func _skin(shader: Shader) -> ShaderMaterial:
+	var m: ShaderMaterial = Surfaces.dressed(shader)
+	var tint: PackedVector4Array = m.get_shader_parameter("s_tint")
+	for part: String in look["tiles"]:
+		if ArenaKit.TINT.has(_t(part)):
+			_dip(tint, ArenaKit.surface(_t(part)), Color(str(ArenaKit.TINT[_t(part)])), 1.0)
+	if not world.is_empty():
+		for pair: Array in [["grass", _t("grass")], ["soil", _t("earth")], ["soil", _t("path")], ["rock", _t("rock")], ["rock", "rock_face"], ["leaf", "leaf"], ["leaf", "leaf_deep"], ["leaf", "needles"], ["grass", "grass_blade"]]:
+			var to: Color = _dye(pair[0])
+			_dip(tint, "rock" if pair[1] == "rock_face" else ArenaKit.surface(pair[1]), to.lightened(0.10), to.a * 0.8)
+		var cover: Color = world["cover"]
+		m.set_shader_parameter("snowed", cover.a)
+		var lies: Color = cover.srgb_to_linear()
+		m.set_shader_parameter("snow_color", Vector3(lies.r, lies.g, lies.b))
+	m.set_shader_parameter("s_tint", tint)
+	m.set_shader_parameter("wet", float(look.get("wet", 0.0)))
+	m.set_shader_parameter("saturation", 1.0)
+	var near: Array[Dictionary] = fires.duplicate()
+	near.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return _to_field(a["at"]) < _to_field(b["at"]))
+	var at: PackedVector4Array = []
+	var color: PackedVector4Array = []
+	var dim: float = clampf(1.0 - float(light["sun_energy"]) * 0.38, 0.30, 0.8)
+	for f: Dictionary in near.slice(0, 28):
+		var p: Vector3 = (f["at"] as Vector3) + Vector3(0, 0.5, 0)
+		var c: Color = Color("ff9140").srgb_to_linear() * {"torch": 1.5, "camp": 2.1, "brazier": 1.9}[f["kind"]] * dim
+		at.append(Vector4(p.x, p.y, p.z, {"torch": 4.8, "camp": 6.8, "brazier": 6.0}[f["kind"]]))
+		color.append(Vector4(c.r, c.g, c.b, 0.0))
+	m.set_shader_parameter("lamp_count", at.size())
+	at.resize(28)
+	color.resize(28)
+	m.set_shader_parameter("lamp_at", at)
+	m.set_shader_parameter("lamp_color", color)
+	_materials.append(m)
+	return m
+
+
+static func _dip(tint: PackedVector4Array, surface: String, color: Color, much: float) -> void:
+	var i: int = Surfaces.id(surface)
+	var c: Color = color.srgb_to_linear()
+	var to: Vector4 = tint[i].lerp(Vector4(c.r, c.g, c.b, 0.0), much)
+	to.w = tint[i].w
+	tint[i] = to
 
 
 static func _rows(from: float, to: float, near_from: float, near_to: float) -> PackedFloat32Array:
@@ -282,15 +307,7 @@ func _shader(file: String) -> ShaderMaterial:
 
 func _props() -> MeshInstance3D:
 	var node: MeshInstance3D = _k.node()
-	var m: ShaderMaterial = _shader("arena_props")
-	m.set_shader_parameter("tiles", _tiles)
-	m.set_shader_parameter("rim", (light["sun_color"] as Color) * 0.10)
-	if not world.is_empty():
-		for part: Array in [["leaf", "tree"], ["rock", "rock"], ["grass", "grass"]]:
-			m.set_shader_parameter("dye_" + str(part[0]), _dye(part[0]))
-			m.set_shader_parameter("tile_" + str(part[0]), float(BlockKit.tile_id(_t(part[1]))))
-		m.set_shader_parameter("cover", world["cover"])
-	node.material_override = m
+	node.material_override = _skin(preload("res://render/shaders/world.gdshader"))
 	return node
 
 
@@ -431,35 +448,40 @@ func _doodad(what: String, at: Vector2, size: float = 1.0, tint: Color = Color.W
 		"bend": 1.0 if what.begins_with("grass") or what.begins_with("dry") or what.begins_with("flower") or what in ["reeds", "fern", "twigs"] else 0.0})
 
 
-func _grow() -> void:
-	var dry: bool = _t("grass") == "turf_dry"
-	var night: Color = Color("7fb0b0") if _t("grass") == "turf_night" else Color.WHITE
-	if not world.is_empty():
-		var g: Color = (world["ground"]["grass"] as Color).lerp(world["cover"], (world["cover"] as Color).a * 0.8)
-		night = Color.WHITE.lerp(g * 1.9, 0.62)          # the drawn blades are green, and this pulls them to the world's colour
-		night.a = 1.0
-	var sorts: Array = ["dry_a", "dry_b", "dry_a", "twigs"] if dry else ["grass_a", "grass_b", "grass_c", "grass_b", "flower_white", "fern", "flower_red"]
-	for i: int in 1500:
-		var p: Vector2 = Vector2(_rng.range_f(-9.0, _w + 9.0), _rng.range_f(-7.0, _d + 4.0)) if i < 900 \
+## Grass, flowers, fern and reeds, thick along the borders and thin where people stand.
+func _sow(host: Node3D) -> void:
+	var dry: bool = ArenaKit.surface(_t("grass")) == "field_gold"
+	var sown: Dictionary = {}
+	for i: int in 4200:
+		var p: Vector2 = Vector2(_rng.range_f(-9.0, _w + 9.0), _rng.range_f(-7.0, _d + 4.0)) if i < 2800 \
 			else Vector2(_rng.range_f(-20.0, _w + 20.0), _rng.range_f(-13.0, _d + 9.0))
+		var keep: float = _rng.randf01()
+		var big: float = _rng.range_f(0.8, 1.35)
+		var turn: float = _rng.range_f(0, TAU)
 		var c: Vector3 = _cover(p)
 		var inside: bool = _outside(p) < 0.0
-		if absf(height(p + Vector2(0, 0.5)) - height(p)) > 0.25:
+		if absf(height(p + Vector2(0, 0.5)) - height(p)) > 0.3:
 			continue
+		var sort: String = ""
 		if c.z > 0.40:
-			if c.z < 0.66 and _rng.chance(0.8 if not inside else 0.12):
-				_doodad("reeds", p, _rng.range_f(0.75, 1.0) if not inside else 0.6, night)
+			sort = "reeds" if c.z < 0.62 and keep < 0.18 and not inside else ""
+		elif c.y > 0.50:
+			if keep < (0.38 if inside else 0.9):
+				sort = "grass_tuft" if keep > 0.05 or dry else "flowers" if keep > 0.02 else "fern"
+		elif keep < 0.03:
+			sort = "rock_a"
+		if sort == "":
 			continue
-		if c.y > 0.56:
-			# Thick along the borders, thin where people stand
-			if _rng.chance(0.30 if inside else 0.85):
-				_doodad(_rng.pick(sorts), p, _rng.range_f(0.6, 0.85) if inside else _rng.range_f(0.85, 1.35), night * _rng.range_f(0.85, 1.1))
-		elif _rng.chance(0.10):
-			_doodad(_rng.pick(["stones", "stones_b", "stones"]), p, _rng.range_f(0.35, 0.6) if inside else _rng.range_f(0.5, 0.9), Color(0.9, 0.86, 0.82))
+		big *= 0.16 if sort == "rock_a" else 0.7 if sort == "reeds" else 0.72 if inside else 1.15
+		if not sown.has(sort):
+			sown[sort] = [] as Array[Transform3D]
+		(sown[sort] as Array[Transform3D]).append(Transform3D(Basis(Vector3.UP, turn).scaled(Vector3.ONE * big), _on(p, -0.02)))
+	for sort: String in ["grass_tuft", "flowers", "fern", "reeds", "rock_a"]:
+		if sown.has(sort):
+			Undergrowth.many(host, sort, sown[sort], {"grass_blade": "field_gold"} if dry else {}, _rng, false, _materials[1])
 
 
 func _small_things() -> MultiMeshInstance3D:
-	_grow()
 	_first_crow = _doodads.size()
 	for c: Vector3 in crows:
 		_doodads.append({"cell": DOODAD["crow_stand"], "at": c, "size": 0.55, "tint": Color.WHITE, "bend": 0.0})
@@ -506,11 +528,11 @@ func _mud() -> void:
 
 func _arrival() -> void:
 	var p: Vector3 = Vector3(0.9, 0, _d / 2.0)
-	_k.drum(p, 1.55, 1.45, 0.06, _t("rock"), "flag", 12)
+	_k.piece("dais", p - Vector3(0, 0.16, 0), 0.0, Vector3(1.5, 0.9, 1.5))
 	for i: int in 6:
 		var a: float = TAU * (i + 0.5) / 6.0
 		_k.at(p + Vector3(cos(a), 0, sin(a)) * 1.42, -rad_to_deg(a)).box(Vector3.ZERO, Vector3(0.34, 0.16, 0.46), "wall", "wall_top")
-	_k.at(Vector3.ZERO).seal(p + Vector3(0, 0.068, 0), 1.0, "rune", 0.55)
+	_k.at(Vector3.ZERO).seal(p + Vector3(0, 0.09, 0), 1.0, "rune", 0.55)
 
 
 # ------------------------------------------------------------------ props
@@ -521,28 +543,19 @@ func _fire(at: Vector3, kind: String, size: float) -> void:
 
 func _torch(p: Vector2, h: float = 1.7) -> void:
 	var b: Vector3 = _on(p)
-	_k.drum(b, 0.11, 0.09, h, _t("wood"), "planks", 6)
-	_k.drum(b + Vector3(0, h - 0.04, 0), 0.15, 0.24, 0.24, "iron", "coal", 7, 0.4)
+	_k.piece("torch", b, 0.0, Vector3(1.25, h / 1.35, 1.25))
 	_fire(b + Vector3(0, h + 0.14, 0), "torch", 0.62)
 
 
 func _brazier(p: Vector2) -> void:
 	var b: Vector3 = _on(p)
-	for i: int in 3:
-		var a: float = TAU * i / 3.0 + 0.5
-		_k.drum(b + Vector3(cos(a), 0, sin(a)) * 0.34, 0.06, 0.05, 0.8, "iron", "", 4)
-	_k.drum(b + Vector3(0, 0.62, 0), 0.32, 0.56, 0.34, "iron", "coal", 9, 0.9)
+	_k.piece("brazier", b, 0.0, Vector3.ONE * 1.2)
 	_fire(b + Vector3(0, 0.92, 0), "brazier", 0.95)
 
 
 func _campfire(p: Vector2) -> void:
 	var b: Vector3 = _on(p)
-	for i: int in 8:
-		var a: float = TAU * i / 8.0
-		_k.rock(b + Vector3(cos(a), 0, sin(a)) * 0.66, 0.2, 700 + i)
-	for y: float in [20.0, 80.0, 140.0]:
-		_k.at(b, y).box(Vector3(0, 0.06, 0), Vector3(1.05, 0.15, 0.17), _t("wood"), _t("wood"))
-	_k.at(Vector3.ZERO).drum(b, 0.45, 0.2, 0.12, "coal", "coal", 7, 1.0)
+	_k.piece("campfire", b, _rng.range_f(0, 360), Vector3.ONE * 1.1)
 	_fire(b + Vector3(0, 0.14, 0), "camp", 1.05)
 	smoke_from.append(b + Vector3(0, 1.2, 0))
 	_wear(p, 2.1, "earth")
@@ -582,76 +595,37 @@ func _skull(b: Vector3, s: float) -> void:
 func _tree(p: Vector2, h: float) -> void:
 	if p.y > -0.4 and p.y < _d + 0.4 and p.x > -1.0 and p.x < _w + 1.0:
 		return
-	var b: Vector3 = _on(p, -0.1)
-	if not world.is_empty() and str(world["tree"]) != "pine":
-		TowerScenery.tree(self, _k, b, h, str(world["tree"]))
-		return
-	var lean: Vector3 = Vector3(_rng.range_f(-0.06, 0.06), 0, _rng.range_f(-0.06, 0.06)) * h
-	_k.drum(b, 0.20, 0.14, h * 0.32, "logs_old", "", 6)
-	for i: int in 4:
-		var k: float = i / 4.0
-		var r: float = h * (0.29 - 0.17 * k) * _rng.range_f(0.9, 1.08)
-		_k.sway = 0.10 * k
-		_k.at(b + lean * k + Vector3(0, h * (0.20 + 0.20 * i), 0), _rng.range_f(0, 90)).drum(Vector3.ZERO, r, r * 0.30 if i < 3 else 0.0, h * 0.29, _t("tree"), _t("tree"), 8)
-	_k.sway = 0.0
-	_k.at(Vector3.ZERO)
+	TowerScenery.tree(self, _k, _on(p, -0.1), h, str(world["tree"]) if not world.is_empty() else "pine")
 
 
 func _dead_tree(p: Vector2, h: float) -> void:
 	var b: Vector3 = _on(p, -0.1)
-	_k.drum(b, 0.24, 0.13, h * 0.6, "logs_old", "logs_old", 6)
-	_limb(b + Vector3(0, h * 0.55, 0), Vector3(0.35, 1, 0.1), h * 0.45, 0.12, 2)
-	_limb(b + Vector3(0, h * 0.45, 0), Vector3(-0.8, 0.8, 0.0), h * 0.40, 0.10, 2)
-	_limb(b + Vector3(0, h * 0.35, 0), Vector3(0.9, 0.5, 0.2), h * 0.26, 0.08, 1)
+	_k.piece("tree_bare", b, _rng.range_f(0, 360), Vector3.ONE * h / 4.4)
 	if _rng.chance(0.7):
-		crows.append(b + Vector3(-0.30 * h, h * 0.74, 0.1))
-
-
-func _limb(from: Vector3, dir: Vector3, length: float, r: float, more: int) -> void:
-	var d: Vector3 = dir.normalized()
-	var x: Vector3 = d.cross(Vector3.FORWARD).normalized()
-	var z: Vector3 = x.cross(d)
-	_k._turn = Transform3D(Basis(x, d, z), from)
-	_k.drum(Vector3.ZERO, r, r * 0.45, length, "logs_old", "", 5)
-	_k.at(Vector3.ZERO)
-	if more > 0:
-		for s: float in [-0.55, 0.6]:
-			_limb(from + d * length * 0.72, (d + x * s + Vector3(0, 0.25, 0)), length * 0.55, r * 0.55, more - 1)
+		crows.append(b + Vector3(0.02 * h, h * 0.86, 0.1))
 
 
 func _bush(p: Vector2, s: float) -> void:
-	_k.sway = 0.06
-	for i: int in 3:
-		var o: Vector2 = Vector2(_rng.range_f(-0.5, 0.5), _rng.range_f(-0.3, 0.3)) * s
-		_k.at(_on(p + o, -0.05), _rng.range_f(0, 90)).drum(Vector3.ZERO, s * 0.52, s * 0.22, s * _rng.range_f(0.5, 0.75), _t("tree"), _t("tree"), 7)
-	_k.sway = 0.0
-	_k.at(Vector3.ZERO)
+	_k.piece("bush", _on(p, -0.05), _rng.range_f(0, 360), Vector3.ONE * s * 1.25)
 
 
 ## Boulders of the place's own rock.
 func _boulder(p: Vector2, s: float) -> void:
-	var b: Vector3 = _on(p, -0.08)
-	_k.at(b, _rng.range_f(0, 180)).drum(Vector3.ZERO, s, s * _rng.range_f(0.62, 0.8), s * 0.5, _t("rock"), _t("rock"), 6)
-	_k.drum(Vector3(s * 0.05, s * 0.5, 0), s * 0.72, s * _rng.range_f(0.28, 0.45), s * _rng.range_f(0.25, 0.5), _t("rock"), _t("grass") if _rng.chance(0.5) else _t("rock"), 6)
-	_k.at(Vector3.ZERO)
+	_k.piece(_rng.pick(["rock_b", "rock_c", "rock_b"]) if s > 0.7 else _rng.pick(["rock_a", "rock_b", "rock_c"]), _on(p, -0.08), _rng.range_f(0, 360), Vector3.ONE * s * 1.25)
 
 
 func _fence(from: float, to: float, z: float) -> void:
 	var x: float = from
 	var i: int = 0
 	while x < to:
-		var b: Vector3 = _on(Vector2(x, z))
-		if i % 6 != 3:
-			_k.at(b, _rng.range_f(-8, 8)).drum(Vector3.ZERO, 0.12, 0.10, _rng.range_f(0.85, 1.1), "logs_old", "planks_old", 6)
-			if i % 6 != 2:
-				var e: Vector3 = _on(Vector2(x + 1.6, z))
-				var yaw: float = rad_to_deg(asin(clampf((e.y - b.y) / 1.7, -1, 1)))
-				for y: float in [0.38, 0.72]:
-					_k._turn = Transform3D(Basis(Vector3(0, 0, 1), deg_to_rad(yaw + _rng.range_f(-3, 3))), b + Vector3(0, y, 0.10))
-					_k.box(Vector3(0.8, 0, 0), Vector3(1.7, 0.13, 0.07), "planks_old")
-		else:
+		if i % 6 == 3:
 			_planks_down(Vector2(x + 0.6, z + 0.3), 3)
-		x += 1.6
+		else:
+			var b: Vector3 = _on(Vector2(x, z))
+			var e: Vector3 = _on(Vector2(x + 2.0, z))
+			_k._turn = Transform3D(Basis(Vector3.UP, _rng.range_f(-0.05, 0.05)) * Basis(Vector3(0, 0, 1), asin(clampf((e.y - b.y) / 2.0, -0.9, 0.9)) + _rng.range_f(-0.03, 0.03)), (b + e) / 2.0)
+			_k.piece("fence")
+		x += 2.0
 		i += 1
 	_k.at(Vector3.ZERO)
 
@@ -674,43 +648,30 @@ func _stakes(at: Vector2, n: int, step: Vector2, toward: float) -> void:
 
 ## A hide tent on crossed poles, its mouth toward the camera.
 func _tent(p: Vector2, s: float, tile: String = "hide") -> void:
-	var b: Vector3 = _on(p)
-	_k.at(b, _rng.range_f(-14, 14))
-	_k.tent(Vector3.ZERO, 2.7 * s, 2.3 * s, 1.95 * s, tile)
-	_k.quad(Vector3(-1.2 * s, 0, -0.9 * s), Vector3(0, 1.8 * s, -0.9 * s), Vector3(0, 1.8 * s, -0.9 * s), Vector3(1.2 * s, 0, -0.9 * s), "coal",
-		[Vector2(0, 1), Vector2(0.5, 0), Vector2(0.5, 0), Vector2(1, 1)], 0.25, 0.10)
-	for x: float in [-1.0, 1.0]:
-		_k._turn = Transform3D(Basis(Vector3.UP, 0.0) * Basis(Vector3(0, 0, 1), x * 0.60), b + Vector3(x * 1.36 * s, 0, 1.16 * s))
-		_k.drum(Vector3.ZERO, 0.07, 0.05, 2.75 * s, _t("wood"), "", 5)
+	_k.at(_on(p), _rng.range_f(-14, 14)).tent(Vector3.ZERO, 2.7 * s, 2.5 * s, 1.95 * s, ArenaKit.surface(tile))
 	_k.at(Vector3.ZERO)
 	_wear(p + Vector2(0, 1.4), 1.6, "earth")
 
 
 func _crates(p: Vector2, n: int) -> void:
 	for i: int in n:
-		var s: float = _rng.range_f(0.5, 0.85)
-		var o: Vector2 = Vector2(i * 0.82 - n * 0.4, _rng.range_f(-0.25, 0.25))
-		_k.at(_on(p + o), _rng.range_f(-20, 20)).box(Vector3.ZERO, Vector3(s, s * 0.9, s), "planks", "planks_old")
+		var s: float = _rng.range_f(0.6, 0.85)
+		_k.at(_on(p + Vector2(i * 0.85 - n * 0.4, _rng.range_f(-0.25, 0.25))), _rng.range_f(-20, 20))
+		_k.crate(Vector3.ZERO, s)
 		if i == 1:
-			_k.box(Vector3(-0.1, s * 0.9, 0), Vector3(0.5, 0.42, 0.5), "planks_old", "planks")
+			_k.crate(Vector3(-0.1, s * 0.97, 0), 0.5, 20.0)
 	_k.at(Vector3.ZERO)
 
 
 func _barrels(p: Vector2, n: int) -> void:
 	for i: int in n:
-		var b: Vector3 = _on(p + Vector2(i * 0.78, 0.22 * (i % 2)))
-		_k.drum(b, 0.30, 0.38, 0.42, "planks", "", 9).drum(b + Vector3(0, 0.42, 0), 0.38, 0.30, 0.42, "planks", "water" if i == 1 else "planks_old", 9)
-		_k.drum(b + Vector3(0, 0.36, 0), 0.40, 0.40, 0.09, "iron", "", 9)
+		_k.barrel(_on(p + Vector2(i * 0.78, 0.22 * (i % 2))), 1.05, "water" if i == 1 else "planks")
 
 
 func _cart(p: Vector2, yaw: float) -> void:
 	_k.at(_on(p), yaw)
-	_k.box(Vector3(0, 0.50, 0), Vector3(2.3, 0.12, 1.2), "planks_old").box(Vector3(0, 0.62, -0.58), Vector3(2.3, 0.42, 0.08), "planks")
-	_k.box(Vector3(-1.12, 0.62, 0), Vector3(0.08, 0.42, 1.2), "planks").box(Vector3(1.75, 0.50, -0.3), Vector3(1.4, 0.10, 0.10), _t("wood")).box(Vector3(1.75, 0.50, 0.3), Vector3(1.4, 0.10, 0.10), _t("wood"))
-	_k.drum(Vector3(-0.5, 0.62, -0.05), 0.42, 0.36, 0.55, "hay", "hay", 7)
-	for x: float in [-0.7]:
-		for z: float in [-0.70, 0.70]:
-			_wheel(Vector3(x, 0.42, z), 0.46)
+	_k.piece("cart", Vector3.ZERO, 180.0, Vector3.ONE * 1.35)
+	_k.piece("hay_bale", Vector3(0, 0.78, 0), 8.0, Vector3.ONE * 0.9)
 	_k.at(Vector3.ZERO)
 
 
@@ -1045,7 +1006,11 @@ func _rubble(p: Vector2, n: int) -> void:
 	for i: int in n:
 		var o: Vector2 = p + Vector2.from_angle(_rng.range_f(0, TAU)) * _rng.range_f(0.1, 1.0)
 		var s: float = _rng.range_f(0.18, 0.5)
-		_k.at(_on(o, -0.04), _rng.range_f(0, 90)).box(Vector3.ZERO, Vector3(s * 1.3, s * 0.8, s), "wall", "wall_top")
+		_k.at(_on(o, -0.04), _rng.range_f(0, 90))
+		if i % 2 == 0:
+			_k.piece("rock_a", Vector3.ZERO, 0.0, Vector3.ONE * s, {"rock": "castle"})
+		else:
+			_k.box(Vector3.ZERO, Vector3(s * 1.3, s * 0.8, s), "ashlar", "wall_top")
 	_k.at(Vector3.ZERO)
 
 
@@ -1187,8 +1152,11 @@ func _dress_trench() -> void:
 
 ## A stolen throne room: red carpet, pillars, braziers, and everything that was ever taken from a town.
 func _dress_warlord_hall() -> void:
-	for i: int in 24:
-		_wear(Vector2(1.2 + i * (_w - 1.0) / 23.0, _d * 0.5), 1.7, "path", 1.0)
+	var long: float = (_w - 3.6) / 6.0                 # six lengths of carpet, laid end to end by somebody in a hurry
+	for i: int in 6:
+		_k.at(Vector3(2.8 + (i + 0.5) * long, 0.0, _d * 0.5 + _rng.range_f(-0.08, 0.08)), _rng.range_f(-1.2, 1.2))
+		_k.box(Vector3.ZERO, Vector3(long + 0.1, 0.02, 2.5), "gold").box(Vector3.ZERO, Vector3(long + 0.1, 0.026, 2.3), "canvas_red")
+	_k.at(Vector3.ZERO)
 	var x: float = -4.0
 	while x < _w + 5.0:
 		var h: float = 3.6
