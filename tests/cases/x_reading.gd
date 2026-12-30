@@ -10,6 +10,7 @@ func run() -> void:
 	_counting()
 	_acting()
 	_fights()
+	_fair()
 	_hiding()
 	_offer()
 	_arriving()
@@ -120,6 +121,18 @@ func _go(s: GameSession, f: int, evac_at: int = -1, ids: Array = []) -> Dictiona
 			s.raid.ctl.ce = 100.0
 			s.emergency_evacuate()
 	return s.finish_expedition()
+
+
+## Not calling them back only counts against the Master where calling them back would have made sense.
+func _fair() -> void:
+	for t: Array in [["clear", 1, false, "one death in a fight that was won"], ["clear", 2, true, "two deaths and still going on"], ["wipe", 1, true, "a death in a fight that was lost"], ["clear", 0, false, "nobody died"]]:
+		var s: GameSession = _account(9125, 7, 24)
+		var five: Array[String] = []
+		five.assign(_all(s).slice(0, 5))
+		s.start_expedition(3, five, five[0])
+		var line: Array = range(int(t[1])).map(func(i: int) -> Dictionary: return {"at": 9.0, "kind": "death", "hero": five[4 - i], "name": "X", "killer": "Raider"})
+		Reading.after(s, {"survivors": five.slice(0, 3), "timeline": line, "outcome": t[0], "floor": 3, "injured": {}})
+		same(s.hero(five[0]).reads.has("back"), t[2], t[3])
 
 
 func _fights() -> void:

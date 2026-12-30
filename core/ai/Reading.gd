@@ -154,7 +154,8 @@ static func after(s: GameSession, r: Dictionary) -> void:
 	var there: Array = r["survivors"]
 	var called: bool = s.raid.ctl.evac_called
 	var shut: bool = (r["timeline"] as Array).any(func(e: Dictionary) -> bool: return e["kind"] == "death" and str(e["killer"]) == "the closing portal")
-	var lost: bool = (r["timeline"] as Array).any(func(e: Dictionary) -> bool: return e["kind"] == "death" and str(e["killer"]) != "the closing portal")
+	var fell: int = (r["timeline"] as Array).filter(func(e: Dictionary) -> bool: return e["kind"] == "death" and str(e["killer"]) != "the closing portal").size()
+	var lost: bool = fell > 0 and r["outcome"] != "clear" or fell > 1      # one death in a fight that was won: nobody would have turned back
 	if called or lost:
 		seen(s, "back", called, there, r)
 	if called:
