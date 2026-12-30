@@ -29,7 +29,7 @@ static func build(host: Node3D) -> Array[CitadelKit]:
 		var k: CitadelKit = CitadelKit.new()
 		k.ruin = ThreeTerraceCitadel.ruined(t)
 		_floor(k, t, look, lamp, rng)
-		grown.append([GroundMesh.laid, GroundMesh.known])
+		grown.append([GroundMesh.laid, GroundMesh.known, look["floor"][t % (look["floor"] as Array).size()]])
 		_middle(k, t, look, lamp, rng)
 		_houses(k, t, look, lamp, rng)
 		_plants(k, t, look, rng)
@@ -465,7 +465,7 @@ static func _house(k: CitadelKit, p: Vector3, yaw: float, look: Dictionary, rng:
 		"round":
 			k.piece("cottage_round", p, yaw, Vector3.ONE * rng.range_f(0.92, 1.1), {"thatch": "shingle"} if roof == "slate" else {})
 		"tent":
-			k.at(p, yaw).tent(Vector3.ZERO, 2.8, 3.0, rng.range_f(1.8, 2.3), "canvas" if roof in ["slate", "roof"] else roof)
+			k.at(p, yaw).tent(Vector3.ZERO, 3.0, 3.1, rng.range_f(2.3, 2.8), "canvas" if roof in ["slate", "roof"] else roof)
 			k.at(Vector3.ZERO)
 		"tower":
 			k.piece("cottage_tower", p, yaw, Vector3(1.0, rng.range_f(0.75, 1.05), 1.0), Architecture._dyes(wall, roof))

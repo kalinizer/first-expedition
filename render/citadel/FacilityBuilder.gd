@@ -134,7 +134,13 @@ static func _yard(k: CitadelKit, level: int) -> void:
 ## Level 1 has eight beds. Each level adds four: bunks over the back row, over the front row, then tents.
 static func _barracks(k: CitadelKit, level: int) -> void:
 	var p: Vector3 = at("barracks")
-	Architecture.house(k, p - Vector3(0, 0.02, 0), 7.3, 6.8, mini(level, 3), "floor_wood")
+	# An inn, not a ward: a common roof, a sign over the door, and the beds behind the windows
+	Architecture.closed(k, p - Vector3(0, 0.02, 0), 7.3, 6.8, mini(level, 3), "floor_wood", 0.0, mini(maxi(level - 1, 0), 3))
+	k.piece("door", Vector3(p.x - 3.86, 0, p.z - 0.1), -90.0, Vector3(1.35, 1.40, 1.0))
+	k.piece("sign_inn", Vector3(p.x - 1.35, 2.0, p.z + 3.95))
+	k.piece("bench", Vector3(p.x + 2.2, 0, p.z + 4.05), 0.0, Vector3(1.0, 1.0, 1.1))
+	k.piece("barrel", Vector3(p.x - 2.6, 0, p.z + 4.0), 0.0, Vector3.ONE * 0.9)
+	k.piece("flower_pot", Vector3(p.x + 1.05, 0, p.z + 3.95), 0.0, Vector3.ONE * 0.9)
 	var zb: float = p.z - 3.3
 	for i: int in 8:
 		var b: Vector3 = _bed(i)
@@ -148,15 +154,15 @@ static func _barracks(k: CitadelKit, level: int) -> void:
 	k.piece("sack", Vector3(p.x - 1.2, 0.05, p.z - 0.5), 0.0, Vector3.ONE * 0.8)
 	k.piece("shield", Vector3(p.x + 0.9, 1.5, zb + 0.24), 0.0, Vector3.ONE * 0.8)
 	# Washing on a line behind it, and what does not fit inside
-	k.piece("laundry", p + Vector3(4.7, 0, -1.5), -78.0)
+	k.piece("laundry", p + Vector3(4.25, 0, -1.5), -86.0)
 	k.piece("firewood", p + Vector3(-4.2, 0, -1.6), 90.0)
 	k.piece("barrel_water", p + Vector3(-4.15, 0, -0.3))
 	if level >= 2:
 		k.piece("banner_wall", Vector3(p.x - 0.95, 2.2, zb + 0.24), 0.0, Vector3.ONE * 0.9)
 		k.piece("sconce", Vector3(p.x - 2.6, 1.8, zb + 0.24))
 	if level >= 3:
-		k.piece("chimney", Vector3(p.x - 2.7, 0, zb - 0.45), 0.0, Vector3(0.9, 1.05, 0.9))
-		k.fires.append({"at": Vector3(p.x - 2.7, 5.1, zb - 0.45), "kind": "chimney"})
+		k.piece("chimney", Vector3(p.x - 2.7, 0, zb - 0.45), 0.0, Vector3(0.9, 1.32, 0.9))
+		k.fires.append({"at": Vector3(p.x - 2.7, 6.4, zb - 0.45), "kind": "chimney"})
 	if level >= 4:
 		for i: int in 4:
 			var b: Vector3 = _bed(16 + i)
@@ -193,7 +199,7 @@ static func _mess(k: CitadelKit, level: int) -> void:
 		k.piece("meal", t + Vector3(0.6, 0.65, 0), 180.0, Vector3.ONE * 0.95)
 		k.lamp(t + Vector3(0.35, 1.0, 0), 3.4, Color("ffba6a"), 0.9)
 	k.piece("cook_hearth", p + Vector3(-0.7, 0.06, -2.05))
-	k.piece("chimney", p + Vector3(-0.7, 0, -3.1), 0.0, Vector3(0.9, 1.02 + 0.05 * level, 0.9))
+	k.piece("chimney", p + Vector3(-0.7, 0, -3.1), 0.0, Vector3(0.9, 1.12 + 0.05 * level, 0.9))
 	k.lamp(p + Vector3(-0.7, 0.9, -1.0), 4.8, Color("ff9c48"), 1.6, true)
 	k.fires.append({"at": p + Vector3(-1.1, 1.5, -2.0), "kind": "steam"})
 	k.fires.append({"at": p + Vector3(-0.7, 5.0, -3.1), "kind": "chimney"})
@@ -255,7 +261,7 @@ static func _smithy(k: CitadelKit, level: int) -> void:
 	var p: Vector3 = at("smithy")
 	Architecture.house(k, p, 7.0, 5.2, level, "flag")
 	var back: float = -2.6
-	k.piece("chimney", p + Vector3(1.7, 0, back - 0.42), 0.0, Vector3(1.0, 1.02 + 0.06 * level, 1.0))
+	k.piece("chimney", p + Vector3(1.7, 0, back - 0.42), 0.0, Vector3(1.0, 1.12 + 0.06 * level, 1.0))
 	k.piece("forge_hearth", p + Vector3(1.7, 0.06, -1.52))
 	k.lamp(p + Vector3(1.6, 1.5, -0.3), 7.5, Color("ff7a2e"), 2.6, true)
 	k.fires.append({"at": p + Vector3(1.7, 5.0, back - 0.45), "kind": "forge"})
@@ -310,7 +316,7 @@ static func _workshop(k: CitadelKit, level: int) -> void:
 	if level >= 2:
 		k.piece("shard", p + Vector3(0.15, 1.35, -1.55), 0.0, Vector3.ONE * 0.8, {"crystal": "crystal_violet"})
 		k.crate(p + Vector3(-1.95, 0.06, -0.9), 0.5, 10.0)
-		k.piece("chimney", p + Vector3(1.6, 0, -2.5), 0.0, Vector3(0.75, 1.0, 0.75))
+		k.piece("chimney", p + Vector3(1.6, 0, -2.5), 0.0, Vector3(0.75, 1.12, 0.75))
 		k.fires.append({"at": p + Vector3(1.6, 4.8, -2.5), "kind": "steam"})
 	if level >= 3:
 		k.piece("banner_pole", p + Vector3(2.7, 0, 1.95), 0.0, Vector3.ONE * 0.9, {"banner": "banner_blue"})
@@ -379,8 +385,13 @@ static func _quarters(k: CitadelKit, level: int) -> void:
 		k.foundation(p + Vector3(0, 0, 0.1), 8.2, 6.4, 212)
 		k.sign_post(p + Vector3(3.2, 0, 3.5), "marble")
 		return
-	Architecture.house(k, p, 8.4, 6.8, 3 if level >= 2 else 2, "polished")
+	Architecture.closed(k, p, 8.4, 6.8, 3 if level >= 2 else 2, "polished", 0.8, 2 if level < 2 else 3)
 	var zb: float = p.z - 3.4
+	for x: float in [-3.1, -1.2, 3.2]:
+		k.piece("planter", p + Vector3(x, 0, 3.95), 0.0, Vector3(1.1, 1.0, 0.8))
+		k.piece("flowers", p + Vector3(x - 0.2, 0.33, 3.95)).piece("flowers", p + Vector3(x + 0.25, 0.33, 3.95), 90.0)
+	k.piece("chimney", p + Vector3(-2.6, 0.2, -2.2), 0.0, Vector3(0.85, 1.32, 0.85))
+	k.fires.append({"at": p + Vector3(-2.6, 6.5, -2.2), "kind": "chimney"})
 	k.piece("rug", Vector3(p.x, p.y + 0.075, p.z + 1.45), 0.0, Vector3(6.8, 1, 2.3))
 	for i: int in 5:
 		var b: Vector3 = _suite(i)

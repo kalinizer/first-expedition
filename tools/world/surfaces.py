@@ -12,7 +12,7 @@ masonry     masonry  a89c8a 2.8  1    0   1.2 .4 .5  .4  0 .7
 mortar      dirt     5d564c 2.56 1    0   .6  0  .4  .1  0 .4
 blocks      blocks   cdbf9f 2.56 .9   0   .8  .5 .2  .4  0 .5
 stone_fine  gravel   a8a59c 2.0  .9   0   .6  .5 .1  .2  0 .2
-marble      plaster  e2dccf 2.56 .45  0   .3  .3 .1  .15 0 .4
+marble      plaster  c9c0b0 2.56 .45  0   .3  .3 .1  .15 0 .4
 moss_wall   mossy    8d9078 2.56 1    0   1   .4 .9  .5  0 .6
 ancient     cracked  a29a86 2.56 1    0   1.2 .6 .8  .5  0 .7
 cracked     cracked  a08d78 2.56 1    0   1.2 .5 .4  .4  0 .5

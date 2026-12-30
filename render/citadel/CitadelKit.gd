@@ -263,7 +263,7 @@ func rock(p: Vector3, size: float, seed_value: int) -> BlockKit:
 
 
 func tent(p: Vector3, w: float, d: float, h: float, tile: String) -> BlockKit:
-	if h > 2.6 or tile in ["slate", "roof", "thatch", "tile", "shingle"]:
+	if h > 3.0 or tile in ["slate", "roof", "thatch", "tile", "shingle"]:
 		return super.tent(p, w, d, h, tile)
 	piece("tent", p, 0.0, Vector3(w / 2.6, h / 1.9, d / 2.8), {"canvas": tile})
 	return self
@@ -276,12 +276,22 @@ func palisade(from: Vector3, length: float, height: float) -> BlockKit:
 	return self
 
 
+## A board from one point to another, in the plane of z and y.
+func box_between(a: Vector3, b: Vector3, thick: float, broad: float, tile: String) -> CitadelKit:
+	var keep: Transform3D = _turn
+	var way: Vector3 = (b - a).normalized()
+	_turn = keep * Transform3D(Basis(Vector3.RIGHT, way, Vector3.RIGHT.cross(way)), a)
+	box(Vector3.ZERO, Vector3(thick, a.distance_to(b), broad), tile)
+	_turn = keep
+	return self
+
+
 # ------------------------------------------------------------------ plain solids, but with the edges of a made thing
 
 ## Rounded edges that catch the light and are rubbed bare first. The underside is left out.
 func box(p: Vector3, size: Vector3, side: String, top: String = "", glow: float = 0.0, ground_shade: float = 0.72) -> BlockKit:
 	var small: float = minf(size.x, minf(size.y, size.z))
-	if small < 0.05 or Surfaces.preset(swap.get(side, side)).picture:
+	if small < 0.05 or int(Quality.get_value("detail")) == 0 or Surfaces.preset(swap.get(side, side)).picture:
 		return super.box(p, size, side, top, glow, ground_shade)
 	var b: float = clampf(small * 0.16, 0.008, 0.05)
 	var h: Vector3 = size / 2.0

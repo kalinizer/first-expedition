@@ -1,9 +1,10 @@
 class_name WorldShotsRun extends RefCounted
-## The body of tests/WorldShots.gd. A shot is name:seed:hour:people:built:where[:distance[:hud]]
+## The body of tests/WorldShots.gd. A shot is name:seed:hour:people:built:where[:distance[:weather[:quality[:hud]]]]
 ##   seed   the account, so the world. 0 = the first settlement, which has no dimension of its own
 ##   built  0 to 9 = every building at that level (as far as it goes), max, or start = as an account begins
 ##   where  island, ward1 to ward3, or the id of a building; distance in metres, 0 = the usual one for that view
-## Prints the draw calls and triangles of each picture.
+##   weather  clear (when left out), dull, rain or snow. quality  low, medium, high or ultra
+## Prints the time on the graphics card, the draw calls and triangles of each picture.
 
 const JOBS: Array[String] = ["Train", "Train", "Craft", "Cook", "Talk", "Talk", "Rest", "Eat", "Eat", "Craft", "Heal", "Mourn", "Petition", "Brood", "Train", "Eat",
 	"Rest", "Cook", "Talk", "Talk"]
@@ -37,6 +38,9 @@ func run(tree: SceneTree, a: PackedStringArray) -> void:
 				var free: String = fresh.ground_for(id)
 				if free != "":
 					fresh.citadel.plots[id] = free
+		if p.size() > 8 and p[8] != "" and p[8] != Quality.level:
+			Quality.level = p[8]
+			Quality.apply()
 		var s: GameSession = GameState.session
 		var everybody: Array = s.heroes.duplicate()
 		var rows: Dictionary = CitadelState.rows()
@@ -51,8 +55,12 @@ func run(tree: SceneTree, a: PackedStringArray) -> void:
 		main._dress_citadel()
 		main._sky_hour = hour
 		main._sky_goal = hour
+		var kind: String = p[7] if p.size() > 7 else ""
+		main.set_process(false)          # it would ask the clock for the hour and the weather
+		main.citadel.wear_weather({"dull": 0.0 if kind in ["", "clear"] else 0.85, "rain": float(kind == "rain"), "snow": float(kind == "snow"), "wet": float(kind == "rain"),
+			"snowed": 0.75 if kind == "snow" else 0.0, "wind": 1.0})
 		main.citadel.set_hour(hour)
-		main.hud.visible = p.size() > 7
+		main.hud.visible = p.size() > 9
 		main.crowd.settle()
 		var focus: Vector3 = ThreeTerraceCitadel.ISLAND_FOCUS
 		var distance: float = ThreeTerraceCitadel.ISLAND_DISTANCE
@@ -67,12 +75,19 @@ func run(tree: SceneTree, a: PackedStringArray) -> void:
 		main.camera.snap()
 		for i: int in 14:
 			await tree.process_frame
+		var screen: RID = tree.root.get_viewport_rid()
+		RenderingServer.viewport_set_measure_render_time(screen, true)
+		var card: Array[float] = []
+		for i: int in 24:
+			await tree.process_frame
+			card.append(RenderingServer.viewport_get_measured_render_time_gpu(screen))
+		card.sort()
 		await RenderingServer.frame_post_draw
 		tree.root.get_texture().get_image().save_png(a[0].path_join(p[0] + ".png"))
 		var vp: RID = tree.root.get_viewport_rid()
 		var calls: int = RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME
 		var tris: int = RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME
-		print("%s  dimension '%s'  calls %d+%d  triangles %d+%d" % [shot, s.citadel.dimension, RenderingServer.viewport_get_render_info(vp, 0, calls),
+		print("%s  %s  card %.1f ms  calls %d+%d  triangles %d+%d" % [shot, Quality.level, card[12], RenderingServer.viewport_get_render_info(vp, 0, calls),
 			RenderingServer.viewport_get_render_info(vp, 1, calls), RenderingServer.viewport_get_render_info(vp, 0, tris), RenderingServer.viewport_get_render_info(vp, 1, tris)])
 		s.heroes.assign(everybody)
 	print("texture memory %.1f MB, all video memory %.1f MB" % [RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED) / 1048576.0,

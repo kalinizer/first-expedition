@@ -123,6 +123,8 @@ var _relics: MeshInstance3D
 var _relic_count: int = 0
 var _hour: float = 9.0
 var _mist: ShaderMaterial
+var _weather: Weather
+var _now: Dictionary = {}                 # what the weather is, see Weather.at()
 var _sky: ShaderMaterial
 var mood: Dictionary = {}              # the light now, see Daylight
 var dull: float = 0.0                  # 0 clear, 1 overcast
@@ -153,8 +155,8 @@ func _exit_tree() -> void:
 
 static func _wanted() -> Array:
 	var s: GameSession = null if Engine.is_editor_hint() else GameState.session
-	return ["", 0, false, [Wards.UNLOCKED, Wards.UNLOCKED]] if s == null or s.citadel.dimension == "" else [s.citadel.dimension, s.root, s.one_world,
-		[Wards.state(s.citadel, 2), Wards.state(s.citadel, 3)]]
+	return ["", 0, false, [Wards.UNLOCKED, Wards.UNLOCKED], Quality.get_value("detail")] if s == null or s.citadel.dimension == "" else [s.citadel.dimension, s.root, s.one_world,
+		[Wards.state(s.citadel, 2), Wards.state(s.citadel, 3)], Quality.get_value("detail")]
 
 
 ## What has been won back so far: from the session, so that a change of it builds the place again.
@@ -1042,6 +1044,8 @@ func _build_light() -> void:
 	we.set_meta("glows", false)          # the halos do it here
 	Quality.follow(we, "sky")
 	Quality.apply()
+	_weather = Weather.new()
+	add_child(_weather)
 	var plane: PlaneMesh = PlaneMesh.new()
 	plane.size = Vector2(260, 220)
 	_mist = ShaderMaterial.new()
@@ -1052,7 +1056,10 @@ func _build_light() -> void:
 	m.position = Vector3(0, -9.0, -14)
 	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(m)
-	Quality.follow(m, "mist")
+	if dimension == "" or float(Land.below()["level"]) < -9.0:     # it lies over the depths, and some lands have none
+		Quality.follow(m, "mist")
+	else:
+		m.visible = false
 	if dimension != "":
 		_build_below()
 		return
@@ -1123,6 +1130,16 @@ func set_sky(id: String) -> void:
 
 
 ## Moves the sun and the sky. hour is 0 to 24. Sunrise is at 5, sunset at 20.
+## The weather at an hour counted from day 1. Call it before set_hour(), which wears it.
+func show_weather(hours: float) -> void:
+	wear_weather(Weather.at(int(variant.get("scatter", 7)), hours, str(HomeDimension.row(dimension)["look"]["air"]) if planned() else ""))
+
+
+func wear_weather(w: Dictionary) -> void:
+	_now = w if Quality.effect("weather") else {"dull": 0.0, "rain": 0.0, "snow": 0.0, "wet": 0.0, "snowed": 0.0, "wind": 1.0}
+	dull = _now["dull"]
+
+
 func set_hour(hour: float) -> void:
 	_hour = hour
 	if sun == null:
@@ -1179,6 +1196,10 @@ func set_hour(hour: float) -> void:
 		_mist.set_shader_parameter("amount", 0.20)
 	WorldSkin.tell("night", night)
 	WorldSkin.tell("floors", Vector3(FLOOR[0], FLOOR[1], FLOOR[2]))
+	WorldSkin.tell("wet", float(_now.get("wet", 0.0)))
+	WorldSkin.tell("snowed", float(_now.get("snowed", 0.0)))
+	WorldSkin.tell("wind", float(_now.get("wind", 1.0)) if Quality.effect("wind") else 0.0)
+	_weather.show_fall(float(_now.get("rain", 0.0)), float(_now.get("snow", 0.0)), (mood["haze"] as Color).lightened(0.25))
 	air.set_light(night, sun_tint * lerpf(0.42, 1.0, bright))
 	_send_lamps()
 

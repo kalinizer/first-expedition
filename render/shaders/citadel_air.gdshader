@@ -77,24 +77,23 @@ void vertex() {
 }
 
 void fragment() {
-	if (wing.x > 0.5) {                                            // a thin V that opens and closes
-		vec2 p = floor(UV * 13.0) / 13.0 - 0.46;
-		float line = -abs(p.x) * wing.y * 0.75 - p.y * 0.9;
-		if (abs(line) > 0.085 - abs(p.x) * 0.07) {
-			discard;
-		}
-	}
+	vec2 p = UV * 2.0 - 1.0;
+	float shape = 1.0;
 	ALBEDO = tint;
-	if (puff.x > 0.5) {                                            // three round lobes, lit from above: a cloud, not a square
-		vec2 p = (floor(UV * 14.0) + 0.5) / 14.0 * 2.0 - 1.0;
+	if (wing.x > 0.5) {                                            // a thin V that opens and closes
+		vec2 q = UV - 0.46;
+		float line = abs(-abs(q.x) * wing.y * 0.75 - q.y * 0.9);
+		shape = smoothstep(0.0, 0.02, 0.085 - abs(q.x) * 0.07 - line);
+	} else if (puff.x > 0.5) {                                     // three soft lobes, lit from above
 		float turn = puff.y * 6.28;
-		float a = length(p - vec2(cos(turn), sin(turn)) * 0.30) / 0.62;
-		float b = length(p + vec2(cos(turn + 0.9), sin(turn + 0.9)) * 0.36) / 0.52;
-		float c = length(p - vec2(cos(turn + 2.2), sin(turn + 2.2)) * 0.34) / 0.50;
-		if (min(a, min(b, c)) > 1.0) {
-			discard;
-		}
-		ALBEDO = tint * (p.y < -0.18 ? 1.0 : p.y < 0.32 ? 0.84 : 0.68);
+		float a = length(p - vec2(cos(turn), sin(turn)) * 0.30) / 0.68;
+		float b = length(p + vec2(cos(turn + 0.9), sin(turn + 0.9)) * 0.36) / 0.60;
+		float c = length(p - vec2(cos(turn + 2.2), sin(turn + 2.2)) * 0.34) / 0.58;
+		shape = 1.0 - (min(1.0, a * a) * min(1.0, b * b) * min(1.0, c * c));
+		shape = shape * shape * 0.8;
+		ALBEDO = tint * mix(1.0, 0.70, smoothstep(-0.6, 0.7, p.y));
+	} else {
+		shape = smoothstep(1.0, 0.55, length(p * vec2(1.0, 1.35)));
 	}
-	ALPHA = floor(solid * 8.0 + 0.5) / 8.0;       // in steps, like everything else here
+	ALPHA = solid * shape;
 }

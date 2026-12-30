@@ -572,6 +572,7 @@ func _process(delta: float) -> void:
 		else:
 			_sky_goal = now
 			_sky_hour = now
+		citadel.show_weather(_sky_hour)
 		citadel.set_hour(fmod(_sky_hour, 24.0))
 	if _lifted != "" and crowd != null:            # the camera may still be moving under a finger that is not
 		_carry(_carried_to)

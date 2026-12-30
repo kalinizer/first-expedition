@@ -9,6 +9,7 @@ from mathutils.bvhtree import BVHTree
 
 GRAIN = {"beam", "beam_dark", "planks", "planks_dark", "polished", "log", "bark", "nailed", "shaft", "shingle", "thatch"}      # the picture runs along the long side
 PIECES = {}
+PLAIN = False                                # the second set of models: the same shapes and surfaces, fewer corners
 
 
 def piece(f):
@@ -23,6 +24,7 @@ class Forge:
 
     # ---- the one place where a bmesh becomes part of the piece
     def add(self, bm, mat, at=(0, 0, 0), rot=(0, 0, 0), bevel=0.0, seg=1, smooth=None, uvs=None, sway=None, glow=0.0, along=None):
+        if PLAIN: bevel = 0
         if bevel > 0:
             keep = bmesh.ops.bevel(bm, geom=[e for e in bm.edges if e.calc_face_angle(0) > .5] , offset=bevel, segments=seg, affect='EDGES', profile=.5)
             worn = set(keep["faces"])
@@ -87,7 +89,7 @@ class Forge:
     def beam(self, a, b, w, d=None, mat="beam", bevel=.025, rough=.008):
         """A timber from a to b, a little crooked."""
         a, b = Vector(a), Vector(b); l = (b - a).length; d = d or w
-        bm = bmesh.new(); n = 1 if l < 1.2 else 2 if l < 3 else 3; rows = []
+        bm = bmesh.new(); n = 1 if l < 1.2 or PLAIN else 2 if l < 3 else 3; rows = []
         for i in range(n + 1):
             o = Vector((self.r.uniform(-rough, rough), 0, self.r.uniform(-rough, rough))) if 0 < i < n else Vector()
             rows.append([bm.verts.new(Vector((sx * w / 2, l * i / n, sz * d / 2)) + o) for sx, sz in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
@@ -99,6 +101,7 @@ class Forge:
 
     def lathe(self, rows, at=(0, 0, 0), mat="metal", sides=12, rot=(0, 0, 0), smooth=40, glow=0.0, wobble=0.0):
         """rows: (radius, height) from the bottom up."""
+        if PLAIN: sides = sides if sides <= 5 else max(6, sides // 2); smooth = 75 if smooth else smooth
         bm = bmesh.new(); rings = []
         for r, y in rows:
             rings.append([bm.verts.new((math.sin(math.tau * i / sides) * r * (1 + self.r.uniform(-wobble, wobble)), y, math.cos(math.tau * i / sides) * r * (1 + self.r.uniform(-wobble, wobble)))) for i in range(sides)] if r > 1e-4 else [bm.verts.new((0, y, 0))])
@@ -119,6 +122,7 @@ class Forge:
         return self.add(bm, mat, at, rot, 0, smooth=smooth, glow=glow)
 
     def rock(self, size, at=(0, 0, 0), mat="rock", flat=.55, detail=2):
+        if PLAIN: detail = 1
         bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=detail, radius=1)
         ds = [(Vector([self.r.gauss(0, 1) for _ in range(3)]).normalized(), self.r.uniform(.62, .9)) for _ in range(11)]
         for v in bm.verts:                  # cut by planes, so that it breaks like stone
@@ -128,6 +132,7 @@ class Forge:
 
     def cloth(self, w, h, at, mat="banner", folds=3, deep=.05, n=(8, 8), picture=True, free=1.0, rot=(0, 0, 0)):
         """Hangs from its top edge."""
+        if PLAIN: n = (4, 3)
         bm = bmesh.new(); g = [[bm.verts.new((w * (i / n[0] - .5) * (1 - .05 * j / n[1]), -h * j / n[1], math.sin(i / n[0] * math.tau * folds + j * .25) * deep * (j / n[1]) ** .7)) for i in range(n[0] + 1)] for j in range(n[1] + 1)]
         for j in range(n[1]):
             for i in range(n[0]): bm.faces.new([g[j][i], g[j + 1][i], g[j + 1][i + 1], g[j][i + 1]])
@@ -135,6 +140,7 @@ class Forge:
 
     def blob(self, size, at, mat, detail=2, rough=.12, squash=1.0, sway=0.0):
         """Sacks and heaps."""
+        if PLAIN: detail = 1
         bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=detail, radius=1); w = [(Vector([self.r.gauss(0, 1) for _ in range(3)]), self.r.uniform(0, 6)) for _ in range(4)]
         for v in bm.verts:
             k = 1 + rough * sum(math.sin(v.co.dot(d) * 2 + p) for d, p in w) / 2; v.co = Vector((v.co.x * size[0], v.co.y * size[1] * squash, v.co.z * size[2])) * k

@@ -1,12 +1,13 @@
 """Every modelled piece of the world. Makes assets/world/pieces.glb, and pieces.blend beside this file to look at.
 
-    blender -b --factory-startup -P tools/world/pieces.py [-- name name ...]      names: only print these, for a quick look
+    blender -b --factory-startup -P tools/world/pieces.py [-- name name ...]      names: only print these, for a quick look. "plain": the set with fewer corners
 
 A material is the name of a preset in assets/world/surfaces. Pieces stand on y = 0 with their middle at x = 0, z = 0, front to +z.
 """
 import sys, os, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy
+import forge
 from forge import Forge, PIECES, piece
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -315,6 +316,11 @@ def lantern(f):
 def sign_hammer(f):
     f.beam((0, 1.0, -.45), (0, 1.0, .42), .08, .08, "iron"); f.beam((0, .62, -.42), (0, .98, .05), .05, .05, "iron"); f.box((.08, .62, .7), (0, .28, .05), "planks", bevel=.03); f.box((.10, .1, .3), (0, .66, .05), "gold", bevel=.02); f.box((.10, .32, .07), (0, .36, .05), "gold", bevel=.015)
     for z in (-.18, .28): f.beam((0, .88, z), (0, 1.0, z), .025, .025, "iron")
+@piece
+def sign_inn(f):                             # hangs out from a wall behind it: a bed under a moon
+    f.beam((0, 1.0, -.45), (0, 1.0, .42), .08, .08, "iron"); f.beam((0, .62, -.42), (0, .98, .05), .05, .05, "iron"); f.box((.08, .66, .78), (0, .24, .05), "planks", bevel=.03)
+    for s in (-1, 1): f.box((.03, .09, .5), (s * .05, .38, .05), "gold", bevel=.008); f.box((.03, .2, .06), (s * .05, .34, -.2), "gold", bevel=.008); f.lathe([(.08, 0), (.08, .03)], (s * .04, .72, .16), "gold", 12, (0, 0, -90 * s))
+    for z in (-.2, .3): f.beam((0, .88, z), (0, 1.0, z), .025, .025, "iron")
 @piece
 def banner_pole(f): f.beam((0, 0, 0), (0, 3.1, 0), .09, .09, "beam_dark"); f.box((.3, .2, .3), mat="trim", bevel=.04); f.beam((-.05, 2.92, 0), (1.0, 2.92, 0), .06, .06, "beam_dark"); f.lathe([(.03, 0), (.08, .07), (.03, .13), (0, .3)], (0, 3.08, 0), "gold", 8); f.cloth(.86, 1.5, (.52, 2.88, .02), "banner", 2, .05)
 @piece
@@ -805,10 +811,11 @@ def crown(f, balls):
     from mathutils import Vector
     for x, y, z, r in balls:
         f.blob((r * .8, r * .72, r * .8), (x, y, z), "leaf_deep", 2, .10, sway=.25)
-        bm = bmesh.new(); n = int(120 * r * r) + 24
+        bm = bmesh.new(); n = int(120 * r * r) + 24; big = 1.0
+        if forge.PLAIN: n = n // 3; big = 1.6
         for i in range(n):
             u = 1 - 1.75 * (i + .5) / n; a = i * 2.39996; k = math.sqrt(max(0, 1 - u * u)); d = Vector((k * math.cos(a), u, k * math.sin(a))); d = (d + Vector([f.r.gauss(0, .12) for _ in range(3)])).normalized()
-            c = Vector((d.x * r, d.y * r * .9, d.z * r)) * f.r.uniform(.80, 1.0); t = d.cross(Vector((f.r.gauss(0, 1), f.r.gauss(0, 1), f.r.gauss(0, 1)))).normalized(); b = d.cross(t); s = f.r.uniform(.12, .2)
+            c = Vector((d.x * r, d.y * r * .9, d.z * r)) * f.r.uniform(.80, 1.0); t = d.cross(Vector((f.r.gauss(0, 1), f.r.gauss(0, 1), f.r.gauss(0, 1)))).normalized(); b = d.cross(t); s = f.r.uniform(.12, .2) * big
             q = [bm.verts.new(c + t * s), bm.verts.new(c + b * s * .62 + d * .05), bm.verts.new(c - t * s * .9 - d * .03), bm.verts.new(c - b * s * .62 + d * .05)]; bm.faces.new(q)
         bm.normal_update()
         for face in bm.faces:
@@ -818,6 +825,7 @@ def crown(f, balls):
 
 if __name__ == "__main__":
     only = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    forge.PLAIN = "plain" in only; only = [n for n in only if n != "plain"]
     for o in list(bpy.data.objects): bpy.data.objects.remove(o)
     total = 0; report = []
     for i, name in enumerate(PIECES):
@@ -825,5 +833,5 @@ if __name__ == "__main__":
         f = Forge(name); PIECES[name](f); n = f.bake(rays=12 if name.startswith(("tree", "bush", "pine")) else 20); total += n; report.append(f"{name} {n}")
     print("PIECES", len(report), "triangles", total, "|", ", ".join(report))
     if not only:
-        bpy.ops.wm.save_as_mainfile(filepath=os.path.join(HERE, "pieces.blend"), compress=True)
-        bpy.ops.export_scene.gltf(filepath=os.path.join(HERE, "../../assets/world/pieces.glb"), export_format="GLB", export_yup=True, export_materials="EXPORT", export_vertex_color="ACTIVE", export_all_vertex_colors=False, export_tangents=False, export_animations=False)
+        if not forge.PLAIN: bpy.ops.wm.save_as_mainfile(filepath=os.path.join(HERE, "pieces.blend"), compress=True)
+        bpy.ops.export_scene.gltf(filepath=os.path.join(HERE, "../../assets/world/pieces%s.glb" % ("_plain" if forge.PLAIN else "")), export_format="GLB", export_yup=True, export_materials="EXPORT", export_vertex_color="ACTIVE", export_all_vertex_colors=False, export_tangents=False, export_animations=False)
