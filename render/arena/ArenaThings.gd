@@ -41,6 +41,20 @@ static func build(k: BlockKit, kind: String, r: float) -> void:
 					var a: float = TAU * i / 8.0
 					k.box(Vector3(-0.2 + cos(a) * 0.34, 0.32 + sin(a) * 0.34, z), Vector3(0.2, 0.13, 0.08), "logs_old", "planks_old")
 				k.box(Vector3(1.05, 0.34, z * 0.7), Vector3(0.85, 0.08, 0.08), "logs_old")
+		"campfire":                      # stones in a ring and logs leaning on each other. It stays when they go
+			for i: int in 9:
+				var a: float = TAU * i / 9.0
+				k.box(Vector3(cos(a) * r, 0, sin(a) * r), Vector3(0.24, 0.16 + 0.05 * (i % 2), 0.2), "stone_dark")
+			for a: float in [0.3, 1.4, 2.5]:
+				k.at(Vector3(0, 0.1, 0), rad_to_deg(a)).box(Vector3.ZERO, Vector3(r * 1.5, 0.13, 0.14), "logs_old").at(Vector3.ZERO)
+		"house":                         # one room, the door open, half of the roof gone
+			for s: float in [-1.0, 1.0]:
+				k.box(Vector3(s * 1.5, 0, 0), Vector3(0.22, 1.7, 2.2), "planks_old", "logs_old").box(Vector3(s * 1.0, 0, 1.1), Vector3(1.0, 1.7, 0.2), "planks_old", "logs_old")
+				k.drum(Vector3(s * 1.5, 0, 1.1), 0.16, 0.14, 2.0, "logs", "", 6).drum(Vector3(s * 1.5, 0, -1.1), 0.16, 0.14, 2.0, "logs", "", 6)
+			k.box(Vector3(0, 0, -1.1), Vector3(3.0, 1.7, 0.2), "planks_old", "logs_old").box(Vector3(0, 1.45, 1.1), Vector3(1.0, 0.25, 0.24), "logs")
+			k.at(Vector3.ZERO, 90).tent(Vector3(0, 1.7, -0.75), 2.7, 1.7, 1.2, "logs_old").at(Vector3.ZERO)
+			for x: float in [0.35, 0.95, 1.5]:
+				k.box(Vector3(x, 1.75, 0), Vector3(0.12, 0.12, 2.3), "logs_old")
 		"post":                          # boards on two posts, cut all over
 			for s: float in [-0.55, 0.55]:
 				k.drum(Vector3(s, 0, 0), 0.10, 0.08, 1.5, "logs_old", "", 6)

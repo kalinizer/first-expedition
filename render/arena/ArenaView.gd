@@ -943,10 +943,19 @@ func _place_plate(uid: int, top: Vector2, s: Vector2, taken: Array[Rect2], faces
 func _campfire(c: Dictionary) -> void:
 	var at: Vector3 = to3(c["at"])
 	var beat: float = 1.0 + 0.08 * sin(sim.time * 11.0)
+	if not _built.has("campfire"):
+		var kit: ArenaKit = ArenaKit.new()
+		ArenaThings.build(kit, "campfire", 0.7)
+		var n: MeshInstance3D = kit.node()
+		n.material_override = place.prop_material()
+		n.position = at
+		add_child(n)
+		_built["campfire"] = n
 	marks.disc(at, 2.2, Color(WinterView.WARM, 0.5), 5)
 	fx.hold(Fx.GLOW, at + Vector3(0, 0.10, 0), Vector2.ONE * 5.2, Color("ff7a28", 0.14 * beat), 0.0, 0.0, "flat")
-	fx.hold(Fx.GLOW, at + Vector3(0, 0.6, 0.05), Vector2.ONE * 2.8 * beat, Color("ff7a28", 0.26), 0.0)
-	fx.hold(Fx.FLAME, at + Vector3(0, 0.65, 0.1), Vector2(0.9, 1.4 * beat), Color("ff7416"), 0.0, 1.0, "up", 0.0, 0.3)
+	fx.hold(Fx.GLOW, at + Vector3(0, 0.6, 0.05), Vector2.ONE * 3.6 * beat, Color("ff7a28", 0.3), 0.0)
+	for i: int in 3:
+		fx.hold(Fx.FLAME, at + Vector3((i - 1) * 0.3, 0.95 - 0.2 * absf(i - 1), 0.1), Vector2(1.2, (2.1 - 0.5 * absf(i - 1)) * beat), Color("ff7416"), 0.0, 1.0, "up", 0.0, fmod(0.3 + i * 0.37, 1.0))
 
 
 func _process(delta: float) -> void:
@@ -1424,19 +1433,20 @@ func _draw_surprise() -> void:
 	var at: Vector3 = to3(q["at"])
 	match q["kind"]:
 		"house":
+			at.z -= 1.9                  # they stand at its door
 			if not _built.has("surprise"):
 				var kit: ArenaKit = ArenaKit.new()
-				ArenaThings.build(kit, "cart", 1.4)
+				ArenaThings.build(kit, "house", 1.4)
 				var n: MeshInstance3D = kit.node()
 				n.material_override = place.prop_material()
 				n.position = at
 				add_child(n)
 				_built["surprise"] = n
 			for i: int in 4:
-				fx.hold(Fx.FLAME, at + Vector3(cos(i * 2.1) * 0.9, 0.9 + 0.3 * (i % 2), sin(i * 2.1) * 0.6), Vector2(1.1, 2.0), Color("ff7416"), fmod(_age * 0.9 + i * 0.3, 1.0), 0.0, "up")
+				fx.hold(Fx.FLAME, at + Vector3(-1.1 + i * 0.75, 1.3 + 0.5 * (i % 2), 0.5 * (i % 2)), Vector2(1.4, 2.4), Color("ff7416"), fmod(_age * 0.9 + i * 0.3, 1.0), 0.0, "up")
 			fx.hold(Fx.GLOW, at + Vector3(0, 1.0, 0), Vector2.ONE * 6.0, Color("ff7a28", 0.3), 0.0)
 			if fmod(_age, 0.5) < get_process_delta_time():
-				fx.play(Fx.SMOKE, at + Vector3(0, 2.0, 0), Vector2.ONE * 1.6, Color("4a4444", 0.6), 2.6, 0.9, "face", 0.0, Vector3(0.3, 1.2, 0), 1.2)
+				fx.play(Fx.SMOKE, at + Vector3(0, 3.0, 0), Vector2.ONE * 2.0, Color("4a4444", 0.6), 2.6, 0.9, "face", 0.0, Vector3(0.3, 1.2, 0), 1.2)
 		"deserter":
 			marks.disc(at, 0.7, Color("c4b5fd", 0.5), 5)
 			fx.hold(Fx.SPARK, at + Vector3(0, 1.4, 0), Vector2.ONE * 0.8, Color("c4b5fd"), fmod(_age * 0.6, 1.0))

@@ -99,12 +99,17 @@ static func _speaks(sim: CombatSimulator) -> CombatUnit:
 	return sim.in_it(0)[0]
 
 
-## Whoever is best on their feet does it.
+## Whoever is best on their feet does it, and sees it through.
 static func _doer(sim: CombatSimulator) -> CombatUnit:
+	var at_it: CombatUnit = sim.unit(int(of(sim).get("doer", -1)))
+	if at_it != null and at_it.active():
+		return at_it
 	var best: CombatUnit = null
 	for u: CombatUnit in sim.in_it(0):
 		if best == null or u.max_hp * u.ratio() > best.max_hp * best.ratio():
 			best = u
+	if best != null:
+		of(sim)["doer"] = best.uid
 	return best
 
 

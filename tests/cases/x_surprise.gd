@@ -55,12 +55,17 @@ func _every_way() -> void:
 			var q: Dictionary = Surprise.of(sim)
 			var o: Dictionary = Surprise.options(sim)[i]
 			var bands: int = sim.bp.enemy_squad_definitions.size()
+			for u: CombatUnit in sim.in_it(0):
+				u.pos = q["at"]             # all of them at the door, and still only one goes in
+			var hp: Array = sim.in_it(0).map(func(u: CombatUnit) -> float: return u.hp)
 			var ok: bool = q["state"] == "open" and s.answer_surprise(i)["ok"] and not s.answer_surprise(i)["ok"]
 			for n: int in 400:
 				if q["state"] == "done":
 					break
 				Surprise.tick(sim, 0.05)
 			ok = ok and q["state"] == "done"
+			var hurt: int = range(5).filter(func(n: int) -> bool: return sim.in_it(0)[n].hp < hp[n]).size()
+			ok = ok and hurt == int(o.has("hurt"))
 			var gone: int = (o.get("bands", []) as Array).filter(func(x: float) -> bool: return x <= 0.0).size()
 			ok = ok and sim.bp.enemy_squad_definitions.size() == bands - gone and sim.in_it(0).size() == 5
 			if o.has("goal"):

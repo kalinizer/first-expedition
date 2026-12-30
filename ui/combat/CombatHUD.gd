@@ -259,20 +259,21 @@ func _ask() -> void:
 			_question = null
 		return
 	if _question == null:
-		var c: VBoxContainer = UiKit.col([UiKit.label(str(Surprise.row(sim)["title"]), 20, UiKit.GOLD, "title"), UiKit.para(str(Surprise.row(sim)["sees"]), 15, UiKit.TEXT)], 8)
+		var ways: HBoxContainer = UiKit.row([], 10)
 		for i: int in Surprise.options(sim).size():
 			var o: Dictionary = Surprise.options(sim)[i]
 			var b: Button = UiKit.button(str(o["label"]), "", _answer.bind(i))
-			b.custom_minimum_size = Vector2(0, 48)
-			c.add_child(b)
-			c.add_child(UiKit.para(str(o["hint"]), 13, UiKit.SOFT))
+			b.custom_minimum_size = Vector2(200, 48)
+			var way: VBoxContainer = UiKit.col([b, UiKit.para(str(o["hint"]), 13, UiKit.SOFT)], 4)
+			way.custom_minimum_size = Vector2(200, 0)
+			ways.add_child(way)
+		var c: VBoxContainer = UiKit.col([UiKit.label(str(Surprise.row(sim)["title"]), 20, UiKit.GOLD, "title"), UiKit.para(str(Surprise.row(sim)["sees"]), 15, UiKit.TEXT), ways], 6)
 		_question = PanelContainer.new()
 		_question.add_theme_stylebox_override("panel", UiKit.cut(Color(UiKit.SLATE, 0.94)))
-		c.custom_minimum_size = Vector2(320, 0)
 		_question.add_child(c)
 		add_child(_question)
-		_question.reset_size()
-	_question.position = Vector2((size.x - _question.size.x) * 0.5, maxf(110.0, size.y * 0.5 - _question.size.y * 0.5))
+	_question.reset_size()               # the lines know how often they break only once they know how wide they are
+	_question.position = Vector2((size.x - _question.size.x) * 0.5, 96.0)      # over the field, clear of the people below
 
 
 func _answer(i: int) -> void:

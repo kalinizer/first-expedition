@@ -197,7 +197,7 @@ static func seat(sim: CombatSimulator, u: CombatUnit) -> Vector2:
 	var c: Dictionary = sim.tour["camp"]
 	var squad: Array[CombatUnit] = sim.in_it(0)
 	var way: Vector2 = Vector2.from_angle(TAU * squad.find(u) / squad.size() + 0.4)
-	var to: Vector2 = sim.bp.land.beside((c["at"] as Vector2) + way * (2.6 if u.uid == int(c["watch"]) else 1.5), c["at"])
+	var to: Vector2 = sim.bp.land.beside((c["at"] as Vector2) + way * (2.6 if u.uid == int(c["watch"]) else 1.9), c["at"])
 	if u.pos.distance_to(to) < 0.35:
 		sim._face(u, u.pos + way if u.uid == int(c["watch"]) else c["at"])
 		return Vector2.INF
