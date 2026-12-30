@@ -4,7 +4,7 @@ class_name DebriefOverlay extends Sheet
 signal done
 signal again                             # they want to see it once more
 
-const SHOW: Array[String] = ["death", "taken", "leaves", "pair", "ground", "surprise", "turn", "reserve", "spared", "nemesis", "grudge", "keeper", "left_one", "yield", "left_killed", "structure_down", "boss_kill", "trace", "find", "camp", "last_kill", "chain", "fusion", "awaken", "refusal", "guard", "stair_held", "stair_fell", "sign", "weapon_own", "part", "mended", "scavenge", "throws", "flask", "shatter", "panic", "phase", "ambush_sprung", "ambush", "shop", "evac"]
+const SHOW: Array[String] = ["death", "taken", "leaves", "pair", "ground", "surprise", "pot", "turn", "reserve", "spared", "nemesis", "grudge", "keeper", "left_one", "yield", "left_killed", "structure_down", "boss_kill", "trace", "find", "camp", "last_kill", "chain", "fusion", "awaken", "refusal", "guard", "stair_held", "stair_fell", "sign", "weapon_own", "part", "mended", "scavenge", "throws", "flask", "shatter", "panic", "phase", "ambush_sprung", "ambush", "shop", "evac"]
 const MAX_MARKS: int = 7
 
 var report: Dictionary
@@ -48,6 +48,9 @@ func _ready() -> void:
 		right.add_child(UiKit.para(str(report["trace"]["text"]), 15, UiKit.PAPER))
 		for i: int in 2:                   # what was found stands before what was earned
 			right.move_child(right.get_child(-1), 0)
+	if report.has("pot"):
+		right.add_child(UiKit.section("In the pot"))
+		right.add_child(UiKit.para(str(report["pot"]), 15, UiKit.PAPER))
 	for w: Dictionary in report.get("wishes", []):
 		right.add_child(UiKit.section(str(w["title"])))
 		right.add_child(UiKit.para(str(w["text"]), 15, UiKit.PAPER))
@@ -219,6 +222,8 @@ static func describe(e: Dictionary) -> Array:
 			return ["drop", "%s leaves %s" % [who, str(e["what"]).to_lower()], UiKit.PAPER]
 		"pair":
 			return ["star", "%s and %s: %s" % [e["with"], who, e["what"]], UiKit.GOLD]
+		"pot":
+			return ["pot", "%s cooks. %s." % [who, e["what"]] if e["what"] != "" else "%s cooks. Nobody has seconds." % who, UiKit.PAPER]
 		"surprise":
 			return ["eye", "%s %s" % [who, e["what"]], UiKit.PAPER]
 		"ground":

@@ -111,5 +111,22 @@
         "kept": "{who} has stayed off Floor {floor}, as {dead} wanted. Nobody has found the words for going back.",
         "broken": "{who} went back to Floor {floor}. {dead} had asked for one thing."}
     }
+  },
+  "pot": {
+    "_note": "core/combat/Pot.gd. base + skill * cooking + again * tries: how likely something nobody has cooked turns out. sick: share of health a bad one costs, sour: the mood after it. heal is a share of full health, power holds for the rest of this floor.",
+    "on": true, "base": 0.45, "skill": 0.45, "again": 0.25, "sick": 0.05, "sour": 3.0,
+    "bad": "Nobody eats that. Two already have.",
+    "learned": "{who} knows now how one cooks a {beast}. {dish}. It is written on the wall in the mess.",
+    "not_yet": "{who} tried to cook a {beast}. It is not done like that.",
+    "dishes": {
+      "driftstag": {"name": "Stag on a stick", "does": "It keeps the legs going", "heal": 0.08, "power": 1.03},
+      "frosttusk": {"name": "Belly fat and snow onions", "does": "Nobody is cold after that", "heal": 0.12},
+      "egg": {"name": "One egg for everybody", "does": "It was a large egg", "heal": 0.10, "calm": 4.0},
+      "warg": {"name": "Warg stew", "does": "It is chewy and it is hot", "heal": 0.06, "power": 1.03},
+      "rimewolf": {"name": "Wolf in its own ice", "does": "Warm on the inside", "heal": 0.08},
+      "toad": {"name": "Toad legs", "does": "Better than anybody wants to say", "heal": 0.06, "calm": 3.0},
+      "driftworm": {"name": "Worm in slices", "does": "One does not ask", "heal": 0.10},
+      "icemoth": {"name": "Moth crisps", "does": "They glow a little on the way down", "calm": 6.0}
+    }
   }
 }

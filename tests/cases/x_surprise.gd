@@ -82,7 +82,7 @@ func _every_way() -> void:
 func _by_themselves() -> void:
 	var s: GameSession = _before("house")
 	var sim: CombatSimulator = s.raid
-	var back: GameSession = GameSession.from_dict(str_to_var(var_to_str(s.to_dict())))
+	var back: GameSession = GameSession.from_dict(bytes_to_var(var_to_bytes(s.to_dict())))
 	same(Surprise.of(back.raid)["state"], "open", "a save finds them in front of it")
 	for i: int in 300:
 		Surprise.tick(sim, 0.05)
@@ -110,7 +110,7 @@ func _whole() -> void:
 			if back != null:
 				back.raid.tick()
 			elif Surprise.waits(s.raid):
-				back = GameSession.from_dict(str_to_var(var_to_str(s.to_dict())))
+				back = GameSession.from_dict(bytes_to_var(var_to_bytes(s.to_dict())))
 			if s.raid.outcome != "":
 				break
 		met += int(back != null)

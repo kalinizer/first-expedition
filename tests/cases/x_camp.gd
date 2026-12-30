@@ -69,6 +69,7 @@ func _evening() -> void:
 		u.cold = 60.0
 		u.hero.stress = 40.0
 	Camp.order(sim)
+	sim.tour.erase("pot")                # the fire alone: x_pot has the cooking
 	var c: Dictionary = sim.tour["camp"]
 	same(c["scene"], "patch", "somebody badly hurt is what the evening is about")
 	for i: int in 400:

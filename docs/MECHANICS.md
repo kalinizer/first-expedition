@@ -54,3 +54,4 @@ From one round of searching the web on 31 December 2026. These are reports and p
 ## After the seven
 
 - [x] Last wishes: `core/ai/LastWish.gd`. A friend who saw it is asked for one thing: win that floor, see that somebody comes home, or stay away from the place. It stands on their page and at the door of that floor, with its last day. `x_wish`.
+- [x] What goes into the pot: `core/combat/Pot.gd`. At a camp the best cook tries what was killed on the way. The first time it can go wrong; what has worked once is known at home for good. Nobody eats anything that can talk. `x_pot`.

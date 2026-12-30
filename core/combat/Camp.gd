@@ -83,6 +83,7 @@ static func order(sim: CombatSimulator) -> Dictionary:
 		c["when"] = sim.minds.range_f(0.5, float(table()["takes"]) * 0.6)
 	_scene(sim, c, squad, watch)
 	sim.tour["camp"] = c
+	Pot.put_on(sim)
 	sim.events.append({"t": "camp", "at": c["at"]})
 	sim.timeline.append({"at": sim.time, "kind": "camp", "hero": watch.hero.hero_id, "name": watch.label})
 	_say(sim, "watch", watch, watch)
@@ -135,6 +136,8 @@ static func tick(sim: CombatSimulator, dt: float) -> void:
 		u.cold = maxf(0.0, u.cold - float(r["thaw"]) * dt)
 		u.hero.add_stress(-float(r["stress"]) * part)
 	c["left"] = float(c["left"]) - dt
+	if float(c["left"]) < float(r["takes"]) * 0.4:
+		Pot.serve(sim)
 	if not bool(c["told"]) and float(c["left"]) < float(r["takes"]) * 0.55 and c["scene"] != "":
 		c["told"] = true
 		var a: CombatUnit = sim.unit(int(c["a"]))

@@ -140,7 +140,7 @@ func _together() -> void:
 	same(Pairs.of(s, a.hero_id).size(), 1, "it is on both their pages")
 	Pairs.after(s, r)
 	same(s.pairs.size(), 1, "one for each two")
-	s = GameSession.from_dict(str_to_var(var_to_str(s.to_dict())))
+	s = GameSession.from_dict(bytes_to_var(var_to_bytes(s.to_dict())))
 	same(s.pairs.size(), 1, "a save keeps it")
 	calm(s)
 	var sim: CombatSimulator = _go(s, 6)
