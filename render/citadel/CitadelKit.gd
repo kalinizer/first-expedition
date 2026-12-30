@@ -2,15 +2,6 @@ class_name CitadelKit extends BlockKit
 ## BlockKit with the citadel's own tile sheet and material, small faces so that torchlight falls off
 ## nicely across a floor, cloth that moves, and the pieces that only a settlement has.
 
-const TILES: Dictionary = {"dirt": 0, "grass": 1, "cobble": 2, "flag": 3, "wall": 4, "wall_top": 5, "planks": 6, "logs": 7, "roof": 8,
-	"canvas": 9, "canvas_red": 10, "hay": 11, "iron": 12, "coal": 13, "rune": 14, "rune_violet": 15, "mud": 16, "path": 17, "bone": 18,
-	"water": 19, "leaf": 20, "gold": 21, "linen": 22, "cliff": 23, "window": 24, "flame": 25, "banner_red": 26, "banner_blue": 27,
-	"rug": 28, "slate": 29, "thatch": 30, "marble": 31, "ashlar": 32, "moss_wall": 33, "ivy": 34, "dark_wood": 35, "parchment": 36,
-	"tatter": 37, "books": 38, "crystal": 39, "rune_red": 40, "field_gold": 41, "field_green": 42, "leaf_gold": 43, "forest": 44,
-	"fresh_earth": 45, "rope": 46, "dark": 47}
-
-static var _shared: ShaderMaterial
-
 ## Longest edge of a face in metres before it is split. 0 leaves faces whole.
 var fine: float = 1.6
 ## Parts added while this is on open up when somebody stands behind them.
@@ -28,12 +19,41 @@ var lamps: Array[Dictionary] = []        # {at, reach, color, flicker, always}, 
 var fires: Array[Dictionary] = []        # {at, kind}, for smoke, embers and halos
 
 
+## What is built so far, corner by corner. SurfaceTool takes one at a time; whole pieces are copied in here at once.
+var _points: PackedVector3Array = []
+var _normals: PackedVector3Array = []
+var _uv: PackedVector2Array = []
+var _uv2: PackedVector2Array = []
+var _colors: PackedColorArray = []
+var _count: int = 0
+
+
 static func citadel_material() -> ShaderMaterial:
-	if _shared == null:
-		_shared = ShaderMaterial.new()
-		_shared.shader = preload("res://render/shaders/citadel_tiles.gdshader")
-		_shared.set_shader_parameter("tiles", load("res://assets/citadel_tiles.png"))
-	return _shared
+	return Surfaces.material()
+
+
+## What the shader needs to know of a surface beside its place: which it is, and what sets this piece apart from the next.
+func _mark(surface: String) -> Vector2:
+	_count += 1
+	var made_of: String = swap.get(surface, surface)
+	return Vector2(Surfaces.id(made_of) + (100 if opens else 0), floorf(ruin * 99.0) + fposmod(_count * 0.61803, 0.98) + 0.01)
+
+
+## A modelled piece. dye: surfaces of it that are another one here, {"slate": "tile"}. big: its size, never uneven by more than a little.
+func piece(name: String, p: Vector3 = Vector3.ZERO, yaw: float = 0.0, big: Vector3 = Vector3.ONE, dye: Dictionary = {}) -> CitadelKit:
+	var here: Transform3D = _turn * Transform3D(Basis(Vector3.UP, deg_to_rad(yaw)).scaled_local(big), p)
+	var turn: Transform3D = Transform3D(here.basis.inverse().transposed(), Vector3.ZERO)
+	for part: Dictionary in Pieces.parts(name):
+		var points: PackedVector3Array = here * (part["points"] as PackedVector3Array)
+		_points.append_array(points)
+		_normals.append_array(turn * (part["normals"] as PackedVector3Array))
+		_uv.append_array(part["uv"])
+		_colors.append_array(part["colors"])
+		var marks: PackedVector2Array = []
+		marks.resize(points.size())
+		marks.fill(_mark(dye.get(part["surface"], part["surface"])))
+		_uv2.append_array(marks)
+	return self
 
 
 func quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3, tile: String, uv: Array[Vector2], low: float = 1.0, high: float = 1.0, glow: float = 0.0) -> void:
@@ -41,7 +61,9 @@ func quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3, tile: String, uv: Arra
 	if n.length_squared() < 0.0000001:
 		n = _turn.basis * (d - a).cross(c - a)
 	n = n.normalized()
-	var id: float = float(TILES[swap.get(tile, tile)]) / 255.0
+	var made_of: String = swap.get(tile, tile)
+	var once: float = METERS_PER_TILE if Surfaces.preset(made_of).picture else 1.0
+	var mark: Vector2 = _mark(tile)
 	var nu: int = 1
 	var nv: int = 1
 	if fine > 0.0:
@@ -52,11 +74,11 @@ func quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3, tile: String, uv: Arra
 			for k: Vector2i in [Vector2i(0, 0), Vector2i(0, 1), Vector2i(1, 1), Vector2i(0, 0), Vector2i(1, 1), Vector2i(1, 0)]:
 				var u: float = float(i + k.x) / nu
 				var v: float = float(j + k.y) / nv
-				_st.set_normal(n)
-				_st.set_uv(uv[0].lerp(uv[1], v).lerp(uv[3].lerp(uv[2], v), u) / METERS_PER_TILE)
-				_st.set_uv2(Vector2(1.0 if opens else 0.0, ruin))
-				_st.set_color(Color(id, lerpf(low, high, v), glow, lerpf(lerpf(_sway[0], _sway[1], v), lerpf(_sway[3], _sway[2], v), u)))
-				_st.add_vertex(_turn * a.lerp(b, v).lerp(d.lerp(c, v), u))
+				_normals.append(n)
+				_uv.append(uv[0].lerp(uv[1], v).lerp(uv[3].lerp(uv[2], v), u) / once)
+				_uv2.append(mark)
+				_colors.append(Color(lerpf(low, high, v), 0.0, glow, lerpf(lerpf(_sway[0], _sway[1], v), lerpf(_sway[3], _sway[2], v), u) / 2.0))
+				_points.append(_turn * a.lerp(b, v).lerp(d.lerp(c, v), u))
 
 
 func at(pos: Vector3, yaw: float = 0.0) -> BlockKit:
@@ -80,8 +102,23 @@ func from(where: Vector3) -> CitadelKit:
 
 
 func node(casts_shadow: bool = true) -> MeshInstance3D:
-	var m: MeshInstance3D = super.node(casts_shadow)
+	var m: MeshInstance3D = MeshInstance3D.new()
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if casts_shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	m.material_override = citadel_material()
+	if _points.is_empty():
+		m.mesh = ArrayMesh.new()
+		return m
+	var all: Array = []
+	all.resize(Mesh.ARRAY_MAX)
+	all[Mesh.ARRAY_VERTEX] = _points
+	all[Mesh.ARRAY_NORMAL] = _normals
+	all[Mesh.ARRAY_TEX_UV] = _uv
+	all[Mesh.ARRAY_TEX_UV2] = _uv2
+	all[Mesh.ARRAY_COLOR] = _colors
+	var st: SurfaceTool = SurfaceTool.new()
+	st.create_from_arrays(all)
+	st.index()                      # shared corners: the lamp loop runs once for each, not once per triangle
+	m.mesh = st.commit()
 	return m
 
 

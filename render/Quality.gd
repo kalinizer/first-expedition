@@ -10,9 +10,9 @@ const LEVELS: Array[String] = ["low", "medium", "high"]
 ## scale: resolution of the 3D picture; the interface is always sharp. sun_shadow: size of the shadow map, 0 for none.
 ## lamps: real lights near the fighters. particles: how many sparks, embers and puffs. mist and rim: see where they are used. ink: pen lines, see Ink.gd.
 const TABLE: Dictionary = {
-	"low": {"scale": 0.7, "glow": false, "sun_shadow": 0, "lamps": 1, "particles": 0.45, "mist": false, "rim": false, "ink": false},
-	"medium": {"scale": 0.85, "glow": false, "sun_shadow": 1024, "lamps": 3, "particles": 0.75, "mist": true, "rim": true, "ink": true},
-	"high": {"scale": 1.0, "glow": true, "sun_shadow": 2048, "lamps": 5, "particles": 1.0, "mist": true, "rim": true, "ink": true},
+	"low": {"scale": 0.75, "msaa": 0, "glow": false, "sun_shadow": 0, "lamps": 1, "particles": 0.45, "mist": false, "rim": false, "ink": false},
+	"medium": {"scale": 0.9, "msaa": 1, "glow": false, "sun_shadow": 1024, "lamps": 3, "particles": 0.75, "mist": true, "rim": true, "ink": false},
+	"high": {"scale": 1.0, "msaa": 2, "glow": true, "sun_shadow": 2048, "lamps": 5, "particles": 1.0, "mist": true, "rim": true, "ink": false},
 }
 const LABELS: Dictionary = {
 	"low": "Low. Softer picture, no cast shadows or pen lines. For older phones or a hot day.",
@@ -62,6 +62,7 @@ static func apply() -> void:
 		tree.root.positional_shadow_atlas_size = 0      # no torch casts shadows, and the map for it is 8 to 32 MB
 		tree.root.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
 		tree.root.scaling_3d_scale = get_value("scale")
+		tree.root.msaa_3d = int(get_value("msaa")) as Viewport.MSAA
 	var size: int = get_value("sun_shadow")
 	if size > 0:
 		RenderingServer.directional_shadow_atlas_set_size(size, true)

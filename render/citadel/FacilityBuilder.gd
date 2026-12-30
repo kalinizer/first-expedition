@@ -263,36 +263,38 @@ static func _synthesis(k: CitadelKit) -> void:
 
 static func _smithy(k: CitadelKit, level: int) -> void:
 	var p: Vector3 = at("smithy")
-	k.hall(p, 7.0, 5.2, 2.1, "flag", "wall", "slate" if level >= 2 else "roof")
-	var zb: float = p.z - 2.6
-	# Forge with a hood and a real chimney
-	k.box(p + Vector3(1.7, 0.06, -1.7), Vector3(2.3, 0.95, 1.4), "wall", "iron")
-	k.box(p + Vector3(1.7, 0.28, -0.98), Vector3(1.2, 0.55, 0.08), "flame", "", 1.0)
-	k.box(p + Vector3(1.7, 1.01, -1.6), Vector3(1.7, 0.08, 0.95), "coal", "coal", 1.0)
-	k.box(p + Vector3(1.7, 1.0, -2.45), Vector3(1.3, 3.0, 0.7), "wall", "coal")
-	k.lamp(p + Vector3(1.5, 1.4, -0.4), 7.0, Color("ff7a2e"), 2.4, true)
-	k.fires.append({"at": p + Vector3(1.7, 4.0, -2.5), "kind": "forge"})
-	# Two anvils, quench barrel, racks of what they make
-	for a: Vector3 in [Vector3(-0.3, 0.06, 0.1), Vector3(-0.3 + 2.4, 0.06, 0.9)] if level >= 2 else [Vector3(-0.3, 0.06, 0.1)]:
-		k.drum(p + a, 0.34, 0.3, 0.45, "logs", "planks", 8)
-		k.box(p + a + Vector3(0, 0.36, 0), Vector3(0.42, 0.14, 0.28), "iron")
-		k.box(p + a + Vector3(0, 0.48, 0), Vector3(0.9, 0.22, 0.36), "iron", "wall_top")
-		k.box(p + a + Vector3(0.12, 0.70, 0), Vector3(0.5, 0.04, 0.1), "flame", "", 1.0)
-	k.box(p + Vector3(-2.2, 0.06, zb - p.z + 0.35), Vector3(2.2, 1.5, 0.14), "dark_wood")
-	for i: int in 5 + mini(level, 3):
-		var x: float = -3.1 + i * 0.30
-		k.box(p + Vector3(x, 0.45, zb - p.z + 0.46), Vector3(0.08, 1.0, 0.04), "wall_top", "", 0.05)
-		k.box(p + Vector3(x, 1.42, zb - p.z + 0.46), Vector3(0.24, 0.06, 0.06), "gold" if i % 3 == 0 else "iron")
-	k.barrel(p + Vector3(-1.4, 0.06, -0.9), 1.0, "water")
-	k.box(p + Vector3(2.9, 0.06, 0.4), Vector3(0.8, 0.45, 0.9), "logs", "coal")
-	k.box(p + Vector3(-2.7, 0.06, 0.9), Vector3(1.1, 0.7, 0.7), "planks")
-	k.box(p + Vector3(-2.6, 0.76, 0.9), Vector3(0.7, 0.06, 0.3), "wall_top")
-	k.pane(Vector3(p.x - 0.2, MID + 1.15, zb + 0.17), 0.7, 0.6)
+	Architecture.house(k, p, 7.0, 5.2, level, "flag")
+	var back: float = -2.6
+	k.piece("chimney", p + Vector3(1.7, 0, back - 0.42), 0.0, Vector3(1.0, 1.02 + 0.06 * level, 1.0))
+	k.piece("forge_hearth", p + Vector3(1.7, 0.06, -1.52))
+	k.lamp(p + Vector3(1.6, 1.5, -0.3), 7.5, Color("ff7a2e"), 2.6, true)
+	k.fires.append({"at": p + Vector3(1.7, 5.0, back - 0.45), "kind": "forge"})
+	k.fires.append({"at": p + Vector3(1.7, 1.35, -1.4), "kind": "brazier"})
+	k.piece("bellows", p + Vector3(3.0, 0.06, -1.35), 90.0)
+	k.piece("anvil", p + Vector3(-0.3, 0.06, 0.1), 8.0)
+	k.piece("weapon_rack", p + Vector3(-2.1, 0.06, back + 0.42))
+	k.piece("window", p + Vector3(-0.35, 1.05, back + 0.24), 0.0, Vector3(0.72, 0.72, 0.8))
+	k.lamp(p + Vector3(-0.35, 1.5, back + 0.9), 2.6, Color("ffc070"), 0.8)
+	k.piece("barrel_water", p + Vector3(0.05, 0.06, -1.55))
+	k.piece("coal_heap", p + Vector3(2.85, 0.06, 0.45), 0.0, Vector3(0.8, 0.8, 0.8))
+	k.piece("table", p + Vector3(-2.75, 0.06, 0.95), 0.0, Vector3(0.75, 1.0, 1.0))
+	k.piece("hammer", p + Vector3(-3.0, 0.82, 1.12), 90.0, Vector3(0.6, 0.6, 0.6))
+	k.piece("sign_hammer", p + Vector3(-3.62, 0.95, 1.75), 0.0, Vector3(1.1, 1.1, 1.1))
+	k.piece("firewood", p + Vector3(4.35, 0, -1.2), 90.0)
+	k.piece("bucket", p + Vector3(-3.0, 0.06, -0.55))
+	k.piece("lamp_post", p + Vector3(3.9, 0, 2.5), 180.0)
+	k.lamp(p + Vector3(3.4, 2.0, 2.5), 5.5, Color("ffb060"), 1.6)
 	if level >= 2:
-		k.drum(p + Vector3(3.0, 0.06, -0.7), 0.42, 0.42, 1.0, "logs", "dark_wood", 8)
-		k.flag(p + Vector3(-3.6, 0, 2.3), 2.2, "banner_red", 0.9, 0.55)
+		k.piece("anvil", p + Vector3(2.1, 0.06, 0.95), -14.0)
+		k.piece("grindstone", p + Vector3(-1.7, 0.06, 1.55), 20.0)
+		k.piece("ingots", p + Vector3(-4.35, 0, 0.6), 80.0)
+		k.piece("banner_pole", p + Vector3(-3.95, 0, 2.45))
 	if level >= 3:
-		k.box(p + Vector3(-2.7, 0.8, 0.8), Vector3(0.5, 0.75, 0.3), "gold")
+		k.piece("shield", p + Vector3(-1.05, 1.62, back + 0.27), 0.0, Vector3(0.8, 0.8, 0.8))
+		k.piece("banner_wall", p + Vector3(0.45, 2.15, back + 0.24), 0.0, Vector3(0.8, 0.8, 0.8))
+		k.piece("sword", p + Vector3(-2.5, 0.80, 0.85), 90.0)
+		k.piece("crate", p + Vector3(-4.4, 0, -0.9), 12.0)
+		k.piece("sack", p + Vector3(-4.5, 0, -1.75))
 		k.lamp(p + Vector3(-2.0, 1.4, 0.4), 4.0, Color("ff9c48"), 1.2)
 
 

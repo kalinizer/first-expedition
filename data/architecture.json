@@ -1,0 +1,12 @@
+{
+ "_note": "How people build, by the land they live in. wall, low, post, post_low, roof, ridge name pieces of tools/world/pieces.py; dye lays another surface on a piece's own; grades add to it as a building is raised.",
+ "by_wall": {"planks": "frontier", "logs": "frontier", "canvas": "frontier", "moss_wall": "highland", "wall": "highland", "cliff": "highland", "ashlar": "highland", "linen": "sunlit", "roof": "sunlit"},
+ "ways": {
+  "frontier": {"wall": "wall_timber", "low": "wall_timber_low", "post": "post", "post_low": "post_low", "roof": "roof_shingle", "ridge": "ridge_tile", "gable": "planks", "floor": "floor_wood", "tall": 2.3, "steep": 0.95,
+   "dye": {"tile": "shingle"}, "grades": [{"plaster": "plaster"}, {"shingle": "tile", "tile": "tile"}, {"shingle": "tile", "tile": "tile", "beam_dark": "polished", "trim": "blocks"}]},
+  "highland": {"wall": "wall_stone", "low": "wall_stone_low", "post": "pillar", "post_low": "pillar_low", "roof": "roof_slate", "ridge": "ridge_slate", "gable": "ashlar", "floor": "flag", "tall": 2.4, "steep": 1.15,
+   "dye": {}, "grades": [{"slate": "shingle"}, {}, {"trim": "marble", "slate": "slate"}]},
+  "sunlit": {"wall": "wall_arch", "low": "wall_stone_low", "post": "column", "post_low": "pillar_low", "roof": "roof_tile", "ridge": "ridge_tile", "gable": "stucco", "floor": "blocks", "tall": 2.35, "steep": 0.72,
+   "dye": {"blocks": "stucco", "ashlar": "stucco"}, "grades": [{"marble": "trim"}, {}, {"trim": "marble", "gold": "gold"}]}
+ }
+}

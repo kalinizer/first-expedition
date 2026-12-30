@@ -9,6 +9,7 @@ const SIDES: int = 48
 const DIM: Dictionary = {"field_gold": 0.62, "hay": 0.66, "leaf_gold": 0.62, "bone": 0.62, "marble": 0.86, "field_green": 0.85}
 
 static var _roads: Array[Array] = [[], [], []]     # per ward: the ways people take, as pairs of points
+static var _host: Node3D
 static var _taken: Array[Vector3] = []          # x, z and radius of what is kept clear, and of what already stands
 static var _rects: Array[Rect2] = []
 static var _quads: Array[PackedVector2Array] = []      # the same in a plan, where buildings are turned
@@ -20,6 +21,7 @@ static func build(host: Node3D) -> Array[CitadelKit]:
 	var lamp: Color = Color(row["lamps"][0])
 	var rng: DeterministicStream = DeterministicStream.new(int(ThreeTerraceCitadel.variant["scatter"]))
 	var out: Array[CitadelKit] = []
+	_host = host
 	_lay_roads()
 	_keep_clear()
 	for t: int in 3:
@@ -215,23 +217,24 @@ static func _floor(k: CitadelKit, t: int, look: Dictionary, lamp: Color, rng: De
 	var c: Vector2 = Vector2(g.x, g.y)
 	var y: float = ThreeTerraceCitadel.FLOOR[t]
 	var tile: String = look["floor"][t % (look["floor"] as Array).size()]
-	var shade: float = float(look["shade"][t]) * float(DIM.get(tile, 1.0))
 	var edge: PackedVector2Array = outline(t, look)
-	for i: int in range(0, SIDES, 2):
-		IslandBuilder._face(k, [Vector3(c.x, y, c.y), Vector3(edge[i].x, y, edge[i].y), Vector3(edge[i + 1].x, y, edge[i + 1].y), Vector3(edge[i + 2].x, y, edge[i + 2].y)],
-			Vector3.UP, tile, [c, edge[i], edge[i + 1], edge[i + 2]], shade, shade)
-	for i: int in 9:                                   # worn places, so that no floor is one flat picture
-		var p: Vector2 = c + Vector2.from_angle(rng.range_f(0, TAU)) * sqrt(rng.range_f(0.05, 0.7)) * g.z * (1.0 if not ThreeTerraceCitadel.planned() else 0.72)
-		k.patch(p, rng.range_f(1.0, 2.8), y + 0.012 + i * 0.001, look["floor"][(t + 1 + i % 2) % 3], 300 + i, rng.range_f(0.8, 1.0) * float(DIM.get(look["floor"][(t + 1 + i % 2) % 3], 1.0)))
-	if int(look["sides"][t]) > 0:
-		var inner: PackedVector2Array = outline(t, look, -2.4)
-		IslandBuilder.band(k, inner, outline(t, look, -0.3), y + 0.028, look["path"], 0.92 * float(DIM.get(look["path"], 1.0)))
-	var n: int = 0
-	for way: PackedVector2Array in _roads[t]:
-		n += 1
-		_way(k, way[0], way[1], y + 0.034 + n * 0.0012, look["path"])
-		IslandBuilder.disc(k, way[1], 1.05, y + 0.0345 + n * 0.0012, look["path"], 1.06 * float(DIM.get(look["path"], 1.0)))
+	_host.add_child(GroundMesh.build(edge, c, y, _roads[t], _walls(t), [tile, look["path"], Land.green(), Land.earth()], k.ruin, 300 + t * 17 + int(ThreeTerraceCitadel.variant["scatter"])))
 	_edge(k, edge, c, y, look, lamp)
+
+
+## The footprints of what stands on a ward, for the dirt that gathers along them.
+static func _walls(t: int) -> Array:
+	var out: Array = []
+	if ThreeTerraceCitadel.planned():
+		for id: String in _things():
+			var it: Dictionary = _things()[id]
+			if it["ward"] == t and not (HomePlan.table()["wards"]["no_walls"] as Array).has(id):
+				out.append(HomePlan.quad(it["at"], (it["size"] as Vector2) - Vector2.ONE * 1.2, it["yaw"]))
+		return out
+	for room: Dictionary in ThreeTerraceCitadel.ROOMS:
+		if ThreeTerraceCitadel.terrace_of(room["door"][0]) == t:
+			out.append(ThreeTerraceCitadel.walls_of(room))
+	return out
 
 
 static func _way(k: CitadelKit, a: Vector2, b: Vector2, y: float, tile: String) -> void:

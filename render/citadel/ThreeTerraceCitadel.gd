@@ -123,6 +123,9 @@ var _relics: MeshInstance3D
 var _relic_count: int = 0
 var _hour: float = 9.0
 var _mist: ShaderMaterial
+var _sky: ShaderMaterial
+var mood: Dictionary = {}              # the light now, see Daylight
+var dull: float = 0.0                  # 0 clear, 1 overcast
 var _lattice: ShaderMaterial
 var _lost: CitadelKit
 var _lost_node: MeshInstance3D
@@ -385,11 +388,10 @@ static func apply_layout(id: String, root: int, own_sky: bool = false) -> void:
 	CARRY_FOCUS = Vector3(v["carry_focus"][0], v["carry_focus"][1], v["carry_focus"][2])
 	CARRY_DISTANCE = v["carry_distance"]
 	CAMERA_LIMITS = Rect2(v["limits"][0], v["limits"][1], v["limits"][2], v["limits"][3])
-	var m: ShaderMaterial = CitadelKit.citadel_material()
 	var wash: Array = row.get("wash", [1, 1, 1])
 	var stone: Color = aired(Color(wash[0], wash[1], wash[2]) / 1.2) * 1.2 if air_turn.x != 0.0 else Color(wash[0], wash[1], wash[2])
-	m.set_shader_parameter("wash", Vector3(stone.r, stone.g, stone.b))
-	m.set_shader_parameter("saturation", float(row.get("saturation", 1.0)) * lerpf(1.0, air_turn.y, 0.5))
+	WorldSkin.tell("wash", Vector3(stone.r, stone.g, stone.b))
+	WorldSkin.tell("saturation", float(row.get("saturation", 1.0)) * lerpf(1.0, air_turn.y, 0.5))
 
 
 ## Where to look from so that every place on a ward lies on the free part of the picture: not under the bar at the bottom, the
@@ -1016,15 +1018,24 @@ func _build_light() -> void:
 	add_child(sun)
 	Quality.follow(sun, "sun")
 	env = Environment.new()
-	env.background_mode = Environment.BG_COLOR
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	_sky = ShaderMaterial.new()
+	_sky.shader = preload("res://render/shaders/world_sky.gdshader")
+	_sky.set_shader_parameter("noise", load("res://assets/noise.png"))
+	var above: Sky = Sky.new()
+	above.sky_material = _sky
+	above.radiance_size = Sky.RADIANCE_SIZE_64
+	above.process_mode = Sky.PROCESS_MODE_INCREMENTAL
+	env.background_mode = Environment.BG_SKY
+	env.sky = above
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.fog_enabled = true
 	env.fog_mode = Environment.FOG_MODE_DEPTH
+	env.fog_sky_affect = 0.0
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.tonemap_white = 1.7
-	Ink.dress(env)
-	env.adjustment_saturation = 1.14
-	env.adjustment_contrast = 1.04
+	env.tonemap_white = 3.0
+	env.tonemap_exposure = 0.92
+	env.adjustment_enabled = true
 	var we: WorldEnvironment = WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
@@ -1109,9 +1120,8 @@ func _send_lamps() -> void:
 		where.append(Vector4.ZERO)
 		color.append(Vector4.ZERO)
 	burning_lamps = {"lamp_at": where, "lamp_color": color, "lamp_count": burning}
-	var m: ShaderMaterial = CitadelKit.citadel_material()
 	for key: String in burning_lamps:
-		m.set_shader_parameter(key, burning_lamps[key])
+		WorldSkin.tell(key, burning_lamps[key])
 
 
 func _strength(l: Dictionary) -> float:
@@ -1128,25 +1138,32 @@ func set_hour(hour: float) -> void:
 	_hour = hour
 	if sun == null:
 		return
-	var up: float = (hour - 5.0) / 15.0
-	var day: float = clampf(sin(up * PI), 0.0, 1.0) if up > 0.0 and up < 1.0 else 0.0
-	var bright: float = smoothstep(0.02, 0.45, day)
-	var gold: float = smoothstep(0.0, 0.10, day) * (1.0 - smoothstep(0.36, 0.80, day))      # the low sun
-	night = 1.0 - smoothstep(0.02, 0.38, day)
+	mood = Daylight.at(hour, dull)
+	night = float(mood["night"])
+	var bright: float = 1.0 - night
+	var gold: float = clampf(night * 4.0, 0.0, 1.0) * bright
 	var row: Dictionary = HomeDimension.row(dimension)
 	var tint: Array = DAY_SKY[sky] if dimension == "" else (row["skies"][variant["sky"]] as Array).map(func(c: String) -> Color: return aired(Color(c)))
-	var moon: Color = Color("8aa6e8")
-	if day > 0.0:
-		sun.rotation_degrees = Vector3(-lerpf(22.0, 56.0, smoothstep(0.0, 0.8, day)), lerpf(lerpf(-84.0, -52.0, clampf(up * 2.0, 0.0, 1.0)), lerpf(52.0, 84.0, clampf(up * 2.0 - 1.0, 0.0, 1.0)), smoothstep(0.40, 0.60, up)), 0.0)
-	else:
-		sun.rotation_degrees = Vector3(-48.0, 32.0, 0.0)
-	sun.light_color = moon.lerp(Color(tint[3]), smoothstep(0.0, 0.12, day)).lerp(Color(tint[1]), 1.0 - clampf(gold + night, 0.0, 1.0))
-	sun.light_energy = lerpf(0.40, 1.46, smoothstep(0.0, 0.40, day))
-	env.ambient_light_color = Color("48589a").lerp(Color("8496dc"), bright).lerp(Color("8078c8"), gold * 0.7)
-	env.ambient_light_energy = lerpf(0.42, 0.48, bright)
-	var back: Color = Color(tint[4]).lerp(Color(tint[2]), smoothstep(0.0, 0.16, day)).lerp(Color(tint[0]), smoothstep(0.38, 0.80, day))
-	env.background_color = back
-	env.fog_light_color = back
+	# Every world has a sky of its own; it colours the mood of the hour and does not replace it
+	for part: Array in [["zenith", 0, 0.45], ["horizon", 0, 0.35], ["haze", 0, 0.40], ["sun", 1, 0.35]]:
+		mood[part[0]] = (mood[part[0]] as Color).lerp((mood[part[0]] as Color) * (Color(tint[part[1]]) / maxf(0.2, Color(tint[part[1]]).get_luminance())), float(part[2]) * bright)
+	sun.rotation_degrees = Vector3(-float(mood["height"]), float(mood["turn"]), 0.0)
+	sun.light_color = mood["sun"]
+	sun.light_energy = float(mood["power"])
+	env.ambient_light_color = mood["above"]
+	env.ambient_light_energy = float(mood["sky"])
+	env.ambient_light_sky_contribution = 0.35
+	env.background_energy_multiplier = 1.0
+	_sky.set_shader_parameter("zenith", mood["zenith"])
+	_sky.set_shader_parameter("horizon", mood["horizon"])
+	_sky.set_shader_parameter("ground", mood["below"])
+	_sky.set_shader_parameter("clouds", lerpf(0.45, 1.0, dull))
+	env.fog_light_color = mood["haze"]
+	env.fog_density = clampf(float(mood["thick"]), 0.0, 1.0)
+	env.adjustment_brightness = float(mood["bright"])
+	env.adjustment_contrast = float(mood["contrast"])
+	env.adjustment_saturation = float(mood["color"])
+	var back: Color = mood["haze"]
 	sun_tint = Color(0.50, 0.58, 0.92).lerp(Color.WHITE, bright).lerp(Color(1.08, 0.90, 0.78), gold * 0.7)
 	if dimension == "":
 		# The lattice belongs to the client, not to the weather: it takes a little of the hour and stays blue
@@ -1170,7 +1187,8 @@ func set_hour(hour: float) -> void:
 		_lattice.set_shader_parameter("line", Color(under["line"]) * moonlit * (dim if unlit or int(under["mode"]) == 0 else lerpf(1.0, 0.8, bright)))
 		_mist.set_shader_parameter("mist", back.lightened(0.12 * bright))
 		_mist.set_shader_parameter("amount", 0.20)
-	CitadelKit.citadel_material().set_shader_parameter("night", night)
+	WorldSkin.tell("night", night)
+	WorldSkin.tell("floors", Vector3(FLOOR[0], FLOOR[1], FLOOR[2]))
 	air.set_light(night, sun_tint * lerpf(0.42, 1.0, bright))
 	_send_lamps()
 

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="SurfacePreset" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://render/world/SurfacePreset.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+layer = "slate"
+tint = Color(0.3725, 0.4392, 0.5373, 1)
+metres = 2.56
+rough = 0.8
+metal = 0.0
+relief = 1.1
+wear = 0.5
+moss = 0.4
+vary = 0.6
+glow = 0.0
+dirt = 0.0

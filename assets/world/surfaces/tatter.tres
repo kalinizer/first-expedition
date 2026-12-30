@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="SurfacePreset" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://render/world/SurfacePreset.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+layer = "hessian"
+tint = Color(0.5412, 0.4784, 0.3843, 1)
+metres = 1.4
+rough = 1.0
+metal = 0.0
+relief = 1.0
+wear = 0.1
+moss = 0.0
+vary = 0.4
+glow = 0.0
+dirt = 0.5

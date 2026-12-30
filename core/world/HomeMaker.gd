@@ -54,6 +54,7 @@ static func _make(root: int, version: int) -> Dictionary:
 	for i: int in 3:                                       # one hand built it, or three
 		sides.append(int(form[1]) if i == 0 or rng.chance(0.45) else int(rng.pick(t["forms"])[1]))
 	out["look"] = {
+		"land": w["lands"][0]["kind"],
 		"floor": rng.shuffled(wood), "shade": [rng.range_f(0.95, 1.2), rng.range_f(0.95, 1.2), rng.range_f(0.95, 1.2)],
 		"path": land["path"], "wall": land["wall"], "lip": land["lip"], "wall_high": rng.range_f(1.6, 3.8),
 		"house": [land["house"][0], land["house"][1], rng.pick(t["houses"])], "plant": rng.shuffled(land["plant"]).slice(0, 2),

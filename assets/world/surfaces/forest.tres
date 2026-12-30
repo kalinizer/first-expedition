@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="SurfacePreset" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://render/world/SurfacePreset.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+layer = "leaves"
+tint = Color(0.3725, 0.4549, 0.2510, 1)
+metres = 2.8
+rough = 1.0
+metal = 0.0
+relief = 1.0
+wear = 0.0
+moss = 0.0
+vary = 0.2
+glow = 0.0
+dirt = 0.0
