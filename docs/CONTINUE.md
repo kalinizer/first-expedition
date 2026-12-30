@@ -11,10 +11,10 @@ For whoever carries on: another Claude session, or somebody else's Claude. This 
 Only one of you works on this branch at a time. Pull before you start, and hand it back with a push that its owner has agreed to.
 
 ## Where it stands, 30 December 2026
-- Branch `lobby-rings`. 65 cases, 3,336 checks, 0 failed. Build 15 for Mac was made just before round 10.
+- Branch `lobby-rings`. 65 cases, 3,336 checks, 0 failed. Build 16 holds everything up to round 14.
 - Two people work on this now: read `docs/SPLIT.md` for who owns what.
 - Checklist (`docs/NOVEL_CHECKLIST.md`, 40 items): 18 done, 6 partly, 16 open. The order is in `docs/ROADMAP.md`.
-- **Next: round 15**, items 11 and 12 of `docs/NOVEL_CHECKLIST.md`. Rounds 1 to 14 and 17 are done.
+- **Round 15 (items 11 and 12) is being built on the owner's Mac. Do not start it.** Ask which round is free before you begin. Rounds 1 to 14 and 17 are done.
 - Partly done by later work, so read the code first: house rules (`House.gd`), enemies who come back (`Nemesis.gd`), stories from the past (`past_*` in `data/events.json`), hometowns, five and six stars.
 
 ## Commands
