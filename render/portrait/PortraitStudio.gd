@@ -8,6 +8,7 @@ const SIZE: Vector2i = Vector2i(512, 576)
 const EYES: Vector2 = Vector2(262, 262)         # between the eyes, in the finished picture
 const SCALE: float = 0.86                       # picture pixels to one drawing unit
 const KEEP: int = 72                            # pictures held at once, about 1.5 MB each
+const KEEP_SMALL: int = 32                      # on a phone or tablet
 const LAYERS: Array = [[12.0, 0.0], [6.2, 0.035], [3.1, 0.07]]          # radius of the brush, and how much must be going on
 
 static var _one: PortraitStudio
@@ -155,10 +156,9 @@ func _work() -> void:
 		var key: String = _asked.keys()[0]
 		var job: Dictionary = _asked[key]
 		var image: Image = await _put_together(job) if _stage != null else await _paint_flat(job)
-		image.generate_mipmaps()
 		var done: ImageTexture = ImageTexture.create_from_image(image)
 		_made[key] = done
-		if _made.size() > KEEP:
+		if _made.size() > (KEEP_SMALL if OS.has_feature("mobile") else KEEP):
 			_made.erase(_made.keys()[0])
 		_asked.erase(key)
 		for call: Callable in job["waiting"]:
@@ -182,7 +182,7 @@ func _put_together(job: Dictionary) -> Image:
 	_over_mat.set_shader_parameter("paper", 1.0 if job["paper"] else 0.0)
 	_over.render_target_update_mode = SubViewport.UPDATE_ONCE
 	await RenderingServer.frame_post_draw
-	return _over.get_texture().get_image()
+	return await _fetch(_over)
 
 
 func _paint_flat(job: Dictionary) -> Image:
@@ -204,7 +204,31 @@ func _paint_flat(job: Dictionary) -> Image:
 	for v: SubViewport in [_flat, _pencil, _paint, _finish]:
 		v.render_target_update_mode = SubViewport.UPDATE_ONCE
 	await RenderingServer.frame_post_draw
-	return _finish.get_texture().get_image()
+	return await _fetch(_finish)
+
+
+## The picture out of the graphics card, with its smaller copies. Asked for and waited for: get_image() stops the whole game until the card
+## has finished everything it was given, which was 30 ms for every face on a tablet.
+func _fetch(view: SubViewport) -> Image:
+	var card: RenderingDevice = RenderingServer.get_rendering_device()
+	var there: RID = RenderingServer.texture_get_rd_texture(view.get_texture().get_rid()) if card != null else RID()
+	if there.is_valid() and card.texture_get_format(there).format == RenderingDevice.DATA_FORMAT_R8G8B8A8_UNORM:
+		var got: Array[PackedByteArray] = []
+		if card.texture_get_data_async(there, 0, func(bytes: PackedByteArray) -> void: got.append(bytes)) == OK:
+			for _n: int in 30:
+				if not got.is_empty():
+					break
+				await get_tree().process_frame
+			if not got.is_empty() and got[0].size() == SIZE.x * SIZE.y * 4:
+				var made: Image = Image.create_from_data(SIZE.x, SIZE.y, false, Image.FORMAT_RGBA8, got[0])
+				var task: int = WorkerThreadPool.add_task(func() -> void: made.generate_mipmaps())
+				while not WorkerThreadPool.is_task_completed(task):
+					await get_tree().process_frame
+				WorkerThreadPool.wait_for_task_completion(task)
+				return made
+	var image: Image = view.get_texture().get_image()
+	image.generate_mipmaps()
+	return image
 
 
 static func _put(node: Node2D, points: PackedVector2Array, colors: PackedColorArray, index: PackedInt32Array) -> void:

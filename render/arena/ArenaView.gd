@@ -1,6 +1,7 @@
 class_name ArenaView extends Node3D
 ## Draws a CombatSimulator. It reads positions and events and never changes the fight.
 
+const LOOKS_FOR: float = 5.0         # seconds the view stays where the player put it
 const STEP: float = CombatSimulator.DT
 ## Heights in the world. Figures are drawn taller than they are, because the camera looks down on them (fit_to_pitch).
 const HEAD_TOP: float = 3.40             # a hero's hair, and a goblin's cap below
@@ -51,6 +52,7 @@ var overlay: TacticalSwipeOverlay
 var camera: MasterCamera
 var follow: bool = true
 var pan_offset: Vector3 = Vector3.ZERO
+var _looked: float = -100.0         # when the player last moved the view
 
 var _flash: Dictionary = {}         # uid -> seconds of white left
 var _struck: Dictionary = {}       # uid -> when it last flashed
@@ -91,6 +93,7 @@ func _ready() -> void:
 	marks = GroundMarks.new()
 	add_child(marks)
 	people = LiveFigures.new()
+	people.patient = true
 	add_child(people)
 	sparks = Sparks.new()
 	add_child(sparks)
@@ -120,6 +123,7 @@ func open(simulator: CombatSimulator, cam: MasterCamera, over: TacticalSwipeOver
 		_night = NightView.new(sim)
 		add_child(_night)
 	people.cast_shadows(place.shadow_lean)
+	_expect_company()
 	camera.min_distance = 13.0
 	camera.max_distance = 40.0
 	_aim_camera(0.0)
@@ -129,6 +133,20 @@ func open(simulator: CombatSimulator, cam: MasterCamera, over: TacticalSwipeOver
 			fx.play(Fx.BEAM, to3(u.pos, 2.2), Vector2(1.1, 4.4), Color("6fd3ff"), 0.9, 0.0, "up", 0.0, Vector3.ZERO, 0.0, 0.10 * u.uid)
 			fx.play(Fx.RING, to3(u.pos, 0.07), Vector2(2.4, 2.4), Color("6fd3ff"), 0.7, 0.0, "flat", 0.0, Vector3.ZERO, 0.0, 0.10 * u.uid)
 	GameState.raid_ticked.connect(_on_tick)
+
+
+## Whoever comes later is dressed now, behind the door. Making four beasts in the middle of a fight stopped a tablet for 80 ms.
+func _expect_company() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	var uid: int = sim.next_uid
+	for i: int in range(sim.next_wave, sim.bp.enemy_squad_definitions.size()):
+		for s: Dictionary in sim.bp.enemy_squad_definitions[i]["units"]:
+			if MonsterFactory.row(s["kind"]).has("layers"):
+				LiveFigures.prepare(ModularSpriteAssembler.monster_layers(ModularSpriteAssembler.looks_of(s["kind"], uid + sim.bp.floor_number * 3)))
+			else:
+				LiveFigures.prepare(ModularSpriteAssembler.chief_layers(true))
+			uid += 1
 
 
 func _exit_tree() -> void:
@@ -592,10 +610,28 @@ func _react(e: Dictionary) -> void:
 # ------------------------------------------------------------------ camera
 
 ## Fits everyone who matters between the top bar and the squad cards, and no closer than faces need.
+## The player moved the view: it stays there for a while and then goes back to the squad.
+func pan_by(ground: Vector3) -> void:
+	_looked = _age
+	pan_offset = (pan_offset + ground).clamp(Vector3(-14.0, 0.0, -9.0), Vector3(14.0, 0.0, 9.0))
+
+
+## Whether a point of the screen is at one of those who take orders.
+func on_squad(screen: Vector2, reach: float) -> bool:
+	for u: CombatUnit in sim.living(1 if sim.mock_side == "monsters" else 0):
+		var feet: Vector2 = camera.unproject_position(to3(u.last_pos.lerp(u.pos, 0.5)))
+		var head: Vector2 = camera.unproject_position(to3(u.pos, 1.9))
+		if Geometry2D.get_closest_point_to_segment(screen, feet, head).distance_to(screen) < reach:
+			return true
+	return false
+
+
 func _aim_camera(delta: float) -> void:
 	var squad: Array[CombatUnit] = sim.living(0)
 	if squad.is_empty():
 		return
+	if _age - _looked > LOOKS_FOR:
+		pan_offset *= exp(-delta * 1.2)
 	if _set_distance > 0.0 and absf(camera.goal_distance - _set_distance) > 0.01:
 		_zoom = clampf(_zoom * camera.goal_distance / _set_distance, PINCH.x, PINCH.y)       # the player pinched
 	# Everything is measured across the view: x as it is, y downward as the 50 degree camera sees it, so that

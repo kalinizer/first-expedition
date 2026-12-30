@@ -82,6 +82,8 @@ func _ready() -> void:
 	marks = GroundMarks.new()
 	add_child(marks)
 	figures = LiveFigures.new()
+	figures.out_of_sight = true
+	figures.patient = true
 	add_child(figures)
 	sparks = Sparks.new()
 	add_child(sparks)
@@ -234,8 +236,11 @@ func _process(real: float) -> void:
 	_lived += delta
 	_read += real if delta > 0.0 else 0.0
 	marks.begin()
+	var eye: MasterCamera = get_viewport().get_camera_3d() as MasterCamera
+	figures.every = 2 if OS.has_feature("mobile") and eye != null and eye.distance > ThreeTerraceCitadel.OVERVIEW_FROM else 1
 	figures.begin()
 	_pip_rows.clear()
+	_sent_off = 0
 	var s: GameSession = GameState.session
 	var hidden: Array[Vector3] = []
 	var bolts: Array[Dictionary] = []
@@ -287,7 +292,8 @@ func _step(h: HeroData, a: Dictionary, delta: float) -> void:
 		a["hold"] = float(a["hold"]) - delta
 		return
 	var wish: String = _wish(h)
-	if a["goal"] != wish:
+	if a["goal"] != wish and (_sent_off < 3 or a.get("snap", false)):          # a new way costs something, and at the full hour everybody has one
+		_sent_off += 1
 		a["goal"] = wish
 		var spot: Array = _spot_for(h, wish)
 		a["spot"] = spot[0]
@@ -327,6 +333,9 @@ func _step(h: HeroData, a: Dictionary, delta: float) -> void:
 		pos = a["spot"]
 	a["pos"] = pos
 	_set_state(a, "walk")
+
+
+var _sent_off: int = 0
 
 
 static func _length(from: Vector3, path: Array) -> float:

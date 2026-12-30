@@ -42,7 +42,6 @@ pointing/emulate_mouse_from_touch=true
 
 [rendering]
 
-anti_aliasing/quality/msaa_2d.mobile=1
 textures/canvas_textures/default_texture_filter=0
 textures/default_filters/anisotropic_filtering_level.mobile=0
 renderer/rendering_method="mobile"

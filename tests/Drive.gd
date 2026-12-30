@@ -90,7 +90,7 @@ func _step(t: String, gs: Node) -> void:
 		"press":
 			await _press(t.substr(6))
 		"arrow":         # arrow <x> <z> <x> <z> [seconds]: a real drag between two field positions, in metres
-			await _touch_drag(_field(w, 1), _field(w, 3), float(w[5]) if w.size() > 5 else 0.6)
+			await _touch_drag(_field(w, 1), _field(w, 3), float(w[5]) if w.size() > 5 else 0.6, 0.35)
 		"arrowhold":     # the same, but the finger stays down until "release"
 			await _touch_drag(_field(w, 1), _field(w, 3), 0.5, -1.0)
 			_last_touch = _field(w, 3)

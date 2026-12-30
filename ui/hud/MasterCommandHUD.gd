@@ -423,7 +423,10 @@ func refresh() -> void:
 	_feed.refresh(s)
 	pins.refresh(s)
 	_roster.visible = not _aside and not s.heroes.is_empty()
-	_roster.refresh(s)
+	if not GameState.by_itself:
+		_roster.refresh(s)
+	elif _roster_in <= 0:                          # the hour struck. The list can wait until the hour is worked out
+		_roster_in = 3
 	_place_card.visible = Onboarding.revealed(s, "ranking")
 	if _place_card.visible:
 		for row: Dictionary in s.rankings():
@@ -458,7 +461,13 @@ func _make_room() -> void:
 	pins.unsettle()
 
 
+var _roster_in: int = 0
+
 func _process(delta: float) -> void:
+	if _roster_in > 0:
+		_roster_in -= 1
+		if _roster_in == 0 and GameState.session != null:
+			_roster.refresh(GameState.session)
 	if GameState.session != null:
 		_day.text = GameState.session.clock.label()
 	if _slowed_left > 0.0:

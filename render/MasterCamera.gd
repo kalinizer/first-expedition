@@ -1,8 +1,9 @@
 class_name MasterCamera extends Camera3D
 ## The tilted bird's-eye camera: 50 degrees down, 30 degree lens. It looks at a point on the ground and
-## keeps that point inside limits. One finger never moves it; two fingers pan and pinch.
+## keeps that point inside limits. The ground stays under the finger that moves it.
 
 const PITCH: float = 50.0
+const FOLLOWS: float = 7.0                  # how fast it goes where it should be
 
 @export var limits: Rect2 = Rect2(-12, -9, 24, 20)
 @export var min_distance: float = 14.0
@@ -33,7 +34,7 @@ func snap() -> void:
 
 
 func _process(delta: float) -> void:
-	var k: float = 1.0 - exp(-delta * 7.0)
+	var k: float = 1.0 - exp(-delta * FOLLOWS)
 	focus = focus.lerp(goal_focus, k)
 	distance = lerpf(distance, goal_distance, k)
 	h_offset = lerpf(h_offset, side_shift * distance * 0.17, k)
@@ -48,10 +49,26 @@ func _place() -> void:
 	rotation = Vector3(-a, 0, 0)
 
 
-func pan_pixels(screen_delta: Vector2) -> void:
+## How far the ground goes by under a finger that moves this much.
+func on_ground(screen_delta: Vector2) -> Vector3:
 	var per_pixel: float = 2.0 * distance * tan(deg_to_rad(fov / 2.0)) / get_viewport().get_visible_rect().size.y
-	goal_focus.x = clampf(goal_focus.x - screen_delta.x * per_pixel, limits.position.x, limits.end.x)
-	goal_focus.z = clampf(goal_focus.z - screen_delta.y * per_pixel / sin(deg_to_rad(PITCH)), limits.position.y, limits.end.y)
+	return Vector3(screen_delta.x, 0.0, screen_delta.y / sin(deg_to_rad(PITCH))) * per_pixel
+
+
+## at_once: the picture goes with the finger, instead of coming after it. Returns how far it really went.
+func pan_pixels(screen_delta: Vector2, at_once: bool = false) -> Vector3:
+	var was: Vector3 = goal_focus
+	var by: Vector3 = on_ground(screen_delta)
+	goal_focus.x = clampf(goal_focus.x - by.x, limits.position.x, limits.end.x)
+	goal_focus.z = clampf(goal_focus.z - by.z, limits.position.y, limits.end.y)
+	if at_once:
+		focus += goal_focus - was
+	return goal_focus - was
+
+
+## Lets the view run on after a finger has thrown it. _process slows it down.
+func fling(speed: Vector2) -> void:
+	pan_pixels(speed.limit_length(4000.0) / FOLLOWS)
 
 
 func zoom_by(factor: float) -> void:

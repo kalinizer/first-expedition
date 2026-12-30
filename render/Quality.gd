@@ -94,6 +94,11 @@ static func scale_for(screen: Vector2i, handheld: bool) -> float:
 	return minf(own, float(LINES[level]) / maxi(1, mini(screen.x, screen.y))) * eased if handheld else own
 
 
+## Chips that break a full 2D picture along the borders of their tiles. Seen on an Adreno 825.
+static func tears(card: String) -> bool:
+	return card.contains("Adreno (TM) 8")
+
+
 static func ease_to(share: float) -> void:
 	eased = share
 	var tree: SceneTree = Engine.get_main_loop() as SceneTree

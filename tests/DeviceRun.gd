@@ -15,6 +15,7 @@ var _gs: Node
 var _bot: Object
 var _rows: Array = []
 var _burn: float = 0.0                      # milliseconds of nothing in every frame
+var _thinking: float = 0.0                  # the bot's own part of a frame, which no player has
 var _asks: float = 0.0
 var _began: int = 0                         # when this frame's scripts started
 var _scripts: float = 0.0                   # how long they took, milliseconds
@@ -54,7 +55,7 @@ func _run() -> void:
 		for place: String in places:
 			await _open(place)
 			for pair: String in (a[3] if a.size() > 3 and a[3] != "scripts" else "").split(",", false):
-				_try(pair.get_slice("=", 0), float(pair.get_slice("=", 1)))
+				await _try(pair.get_slice("=", 0), float(pair.get_slice("=", 1)))
 				if a.size() > 4:                      # each try on top of the one before, measured by itself
 					await _measure("%s %s +%s" % [level, place, pair], secs)
 			if a.size() > 3 and a[3] == "scripts":
@@ -114,6 +115,17 @@ func _try(what: String, much: float) -> void:
 		"lines":                               # the whole picture coarser, interface too
 			view.content_scale_mode = Window.CONTENT_SCALE_MODE_VIEWPORT if much > 0.0 else Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
 			print("DEVICE   look lines %d mode %d size %s" % [int(much), view.content_scale_mode, view.get_texture().get_size()])
+		"menus":                               # the pages of the base one after the other, each long enough for a picture
+			for id: String in ["people", "build", "summon", "archive", "ranking", "home", "expedition", "settings", "dossier"]:
+				if id == "dossier":
+					_main._open_dossier(_gs.session.heroes[0].hero_id)
+				else:
+					_main.open_screen(id)
+				await get_tree().create_timer(1.6).timeout
+				print("DEVICE   look %s" % id)
+				await get_tree().create_timer(1.6).timeout
+				_main._go_back()
+				await get_tree().create_timer(0.5).timeout
 		"without":                             # one part of the screen in front, by its place in the order they are drawn
 			var part: CanvasItem = _main.screen.get_child(int(much))
 			part.visible = false
@@ -173,6 +185,7 @@ func _open(place: String) -> void:
 		var summoner: Object = load("res://core/gacha/MoebiusSummoner.gd")
 		for i: int in (20 if place == "base" else 8):
 			s.heroes.append(summoner.summon(4812, "Standard", "normal", 100 + i, s.atlas))
+		s.commit() if s.has_method("commit") else _gs.commit()
 	else:
 		var floor_num: int = int(place.trim_prefix("f"))
 		var level: int = int(load("res://core/data/Tables.gd").table("floors_1_20")["floors"][str(floor_num)].get("level", floor_num * 3))
@@ -200,6 +213,8 @@ func _open(place: String) -> void:
 func _measure(what: String, secs: float) -> void:
 	var s: Object = _gs.session
 	var took: Array[float] = []
+	var was: Array[int] = []
+	var slowest: Array[String] = []
 	var card: float = 0.0
 	var cpu: float = 0.0
 	var script_time: float = 0.0
@@ -210,6 +225,14 @@ func _measure(what: String, secs: float) -> void:
 		var now: int = Time.get_ticks_usec()
 		took.append((now - last) / 1000.0)
 		last = now
+		var made: Array[int] = _made_so_far()
+		if took[-1] > 24.0 and not was.is_empty():        # what a stutter was busy with
+			slowest.append("%5.1f ms at %4.1f s: script %5.1f (bot %4.1f), drawing %5.1f, card %5.1f, nodes %+d, shaders readied %d, textures %+.1f MB" % [took[-1], (now - from) / 1e6, _scripts, _thinking, _drawing,
+				RenderingServer.viewport_get_measured_render_time_gpu(get_tree().root.get_viewport_rid()), made[0] - was[0], made[1] - was[1], (made[2] - was[2]) / 1048576.0])
+		if not was.is_empty() and made[0] > was[0] + 6:
+			slowest.append("     new: " + ", ".join(_newest(made[0] - was[0])))
+		_thinking = 0.0
+		was = made
 		card += RenderingServer.viewport_get_measured_render_time_gpu(get_tree().root.get_viewport_rid())
 		cpu += RenderingServer.viewport_get_measured_render_time_cpu(get_tree().root.get_viewport_rid())
 		script_time += _scripts
@@ -218,7 +241,9 @@ func _measure(what: String, secs: float) -> void:
 				break
 			if s.raid.time > _asks:
 				_asks = s.raid.time + 0.4
+				var before: int = Time.get_ticks_usec()
 				_bot._command(s.raid)
+				_thinking = (Time.get_ticks_usec() - before) / 1000.0
 	if took.is_empty():
 		return
 	var n: int = took.size()
@@ -231,6 +256,26 @@ func _measure(what: String, secs: float) -> void:
 		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
 		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) / 1048576.0,
 		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED) / 1048576.0, get_tree().root.scaling_3d_scale])
+	for l: String in slowest.slice(0, 14):
+		print("DEVICE    slow ", l)
+
+
+func _newest(many: int) -> Array[String]:
+	var all: Array[Node] = get_tree().root.find_children("*", "", true, false)
+	all.sort_custom(func(x: Node, y: Node) -> bool: return x.get_instance_id() > y.get_instance_id())
+	var out: Array[String] = []
+	for n: Node in all.slice(0, many):
+		if n.get_parent() == null or not n.get_parent() in all.slice(0, many):
+			out.append("%s in %s" % [n.get_script().resource_path.get_file() if n.get_script() != null else n.name, n.get_parent().name])
+	return out
+
+
+func _made_so_far() -> Array[int]:
+	var ready_made: int = 0
+	for k: int in [RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_CANVAS, RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_MESH, RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_SURFACE,
+			RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_DRAW, RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_SPECIALIZATION]:
+		ready_made += RenderingServer.get_rendering_info(k as RenderingServer.RenderingInfo)
+	return [int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)), ready_made, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED)]
 
 
 func _parts(what: String, secs: float) -> void:

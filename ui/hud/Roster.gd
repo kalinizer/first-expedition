@@ -13,6 +13,8 @@ const FACE: float = 36.0
 var _head: Label
 var _list: VBoxContainer
 var _shown: Array = []               # what the rows were last made of
+var _rows: Dictionary = {}           # hero_id -> [what it was made of, the row]: a row costs a tablet 20 ms, so only what changed is made again
+var _graves: Button
 
 
 func _ready() -> void:
@@ -61,16 +63,36 @@ func refresh(s: GameSession) -> void:
 	if now == _shown:
 		return
 	_shown = now
-	UiKit.clear(_list)
-	for h: HeroData in people:
-		_list.add_child(_row(h))
+	var living: Dictionary = {}
+	for i: int in people.size():
+		var id: String = people[i].hero_id
+		living[id] = true
+		var had: Array = _rows.get(id, [])
+		if had.is_empty() or had[0] != now[i]:
+			if not had.is_empty():
+				_drop(had[1])
+			_rows[id] = [now[i], _row(people[i])]
+			_list.add_child(_rows[id][1])
+		_list.move_child(_rows[id][1], i)
+	for id: String in _rows.keys():
+		if not living.has(id):
+			_drop(_rows[id][1])
+			_rows.erase(id)
+	if _graves != null:
+		_drop(_graves)
+		_graves = null
 	if dead > 0:
-		var graves: Button = UiKit.tab("%d in the ground" % dead, false, func() -> void: graves_asked.emit())
-		graves.add_theme_font_size_override("font_size", 13)
+		_graves = UiKit.tab("%d in the ground" % dead, false, func() -> void: graves_asked.emit())
+		_graves.add_theme_font_size_override("font_size", 13)
 		for state: String in ["normal", "hover", "pressed"]:          # as wide as the column, and no wider
-			graves.add_theme_stylebox_override(state, UiKit.box(Color(UiKit.SLATE, 0.85), UiKit.LINE, 0, 2.0, 0))
-		graves.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		_list.add_child(graves)
+			_graves.add_theme_stylebox_override(state, UiKit.box(Color(UiKit.SLATE, 0.85), UiKit.LINE, 0, 2.0, 0))
+		_graves.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_list.add_child(_graves)
+
+
+func _drop(row: Control) -> void:
+	_list.remove_child(row)
+	row.queue_free()
 
 
 func _row(h: HeroData) -> Button:
