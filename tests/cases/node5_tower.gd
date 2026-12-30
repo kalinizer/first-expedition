@@ -43,7 +43,7 @@ func run() -> void:
 	check(TowerGenerator.blueprint(3, 3, "Standard").boss_affix.is_empty() and not TowerGenerator.blueprint(3, 3, "Hardcore").boss_affix.is_empty(), "the boss gains one twist on Hardcore")
 	near(MonsterFactory.create("goblin", 1, Vector2.ZERO, 1, "Hardcore", boss).max_hp / MonsterFactory.create("goblin", 1, Vector2.ZERO, 1, "Standard", boss).max_hp, 1.25, "Hardcore monsters are 1.25 times as strong")
 	var above: bool = true
-	for f: int in [0, -1, 21, 100]:
+	for f: int in [0, -1, 31, 100]:
 		above = above and TowerGenerator.blueprint(3, f, "Standard") == null
-	check(above, "there is no Floor 0, 21 or 100")
+	check(above, "there is no Floor 0, 31 or 100")
 	finished = true

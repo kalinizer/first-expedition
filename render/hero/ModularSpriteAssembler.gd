@@ -7,7 +7,7 @@ class_name ModularSpriteAssembler extends Node3D
 
 const PIXELS_PER_METER: float = 56.0
 const CAPACITY: int = 640
-const PALETTE_ROWS: int = 160
+const PALETTE_ROWS: int = 176
 const WORN: float = 50.0             # below this much durability, steel shows it
 const WORN_ROW: int = 256            # added to the palette row; the shader takes it off again
 ## Two of the states look different depending on what is in the hand.

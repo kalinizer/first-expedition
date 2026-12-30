@@ -12,7 +12,7 @@ const CASES: Array[String] = [
 	"node0_seeds", "node1_atlas", "node2_heroes", "node3_citadel", "node4_lobby", "node5_tower", "node6_combat", "node7_save_time",
 	"node8_9_client", "node10_gates", "x_wounds", "review", "s1_systems", "s1_combat", "s1_fight_screens", "s1_base_screens",
 	"x_systems", "x_lobby", "x_screens", "x_depth", "x_portraits", "x_dna", "x_people", "x_craft", "x_portal", "x_witness", "x_fight_bonds", "x_areas", "x_dimensions",
-	"x_side_doors", "x_guidance", "x_chronicle", "x_missions", "x_ways", "x_acts", "x_warband", "x_frontier", "x_squad", "x_fixes", "x_base", "x_doors", "x_sound", "x_traits", "x_roads", "x_support", "x_traces", "x_engravings", "x_masters", "x_one_world", "x_tower_world", "x_plans_a", "x_plans_b", "x_plans_c", "x_plans_d", "x_plans_e", "x_wards", "x_combat_depth", "x_sprites", "x_house", "x_remember", "x_high_stars", "x_other_stair", "x_lands", "x_infiltration", "x_mornings", "x_newcomer", "x_before", "x_enough", "x_officers", "x_revolt", "x_live_cast", "x_life_at_home", "x_living_base", "x_world_looks", "x_gear", "x_reputation", "x_server",
+	"x_side_doors", "x_guidance", "x_chronicle", "x_missions", "x_ways", "x_acts", "x_warband", "x_frontier", "x_squad", "x_fixes", "x_base", "x_doors", "x_sound", "x_traits", "x_roads", "x_support", "x_traces", "x_engravings", "x_masters", "x_one_world", "x_tower_world", "x_plans_a", "x_plans_b", "x_plans_c", "x_plans_d", "x_plans_e", "x_wards", "x_combat_depth", "x_sprites", "x_house", "x_remember", "x_high_stars", "x_other_stair", "x_lands", "x_frozen", "x_infiltration", "x_mornings", "x_newcomer", "x_before", "x_enough", "x_officers", "x_revolt", "x_live_cast", "x_life_at_home", "x_living_base", "x_world_looks", "x_gear", "x_reputation", "x_server",
 	"end_to_end",
 ]
 

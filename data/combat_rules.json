@@ -2,7 +2,7 @@
   "_note": "Footing, blockers, quivers, shields against arrows, orders at a boss's parts, formation changes. Read by core/combat/CombatRules.gd.",
   "intercept": {
     "_note": "Who holds a rushing enemy: a fighter with one of these in hand, on their feet, who has them in front. angle is measured from where the blocker looks.",
-    "radius": 1.8, "angle": 110, "by": ["sword", "spear", "bulwark"], "rushers": ["cutpurse", "warg", "raider"], "tag": "Held"
+    "radius": 1.8, "angle": 110, "by": ["sword", "spear", "bulwark"], "rushers": ["cutpurse", "warg", "raider", "driftstag", "skater"], "tag": "Held"
   },
   "quiver": {"bow": 18, "crossbow": 12, "restock": 2.2, "tag": "Fetching arrows"},
   "arrow_shield": {"kinds": ["shieldbearer", "hobgoblin"], "share": 0.5},

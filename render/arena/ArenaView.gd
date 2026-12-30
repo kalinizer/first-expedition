@@ -81,6 +81,7 @@ var _plate_at: Dictionary = {}      # uid -> {pick, off}: where the plate went l
 var _bolt_lamp: OmniLight3D
 var _gate_lamp: OmniLight3D
 var _night: NightView                    # only in an infiltration
+var _winter: WinterView                  # only on a cold floor
 var _built: Dictionary = {}         # structure id -> node
 var _falling: Array[Dictionary] = []
 
@@ -117,6 +118,9 @@ func open(simulator: CombatSimulator, cam: MasterCamera, over: TacticalSwipeOver
 	if not sim.night.is_empty():
 		_night = NightView.new(sim)
 		add_child(_night)
+	if not sim.winter.is_empty():
+		_winter = WinterView.new(sim, place)
+		add_child(_winter)
 	people.cast_shadows(place.shadow_lean)
 	camera.min_distance = 13.0
 	camera.max_distance = 40.0
@@ -569,6 +573,40 @@ func _react(e: Dictionary) -> void:
 				camera.shake = 0.7
 				_stop(0.08)
 				Sound.play("slam")
+		"gust":
+			if bool(e["on"]):
+				camera.shake = maxf(camera.shake, 0.12)
+				Sound.play("dodge", 2.0)
+		"relight":
+			fx.play(Fx.BLAST, to3(e["at"], 0.8), Vector2.ONE * 2.2, Color("ff8a2e"), 0.5, 1.0, "face", 0.0, Vector3(0, 0.8, 0))
+			fx.play(Fx.RING, to3(e["at"], 0.08), Vector2.ONE * 5.6, Color("ffb45c"), 0.5, 0.0, "flat")
+			fx.light(to3(e["at"], 1.2), Color("ff9a3d"), 6.0, 2.6, 0.5)
+			Sound.play("plant")
+		"snuff":
+			_dust(e["at"], 7, 1.1, 0.9, Color("7c8490"))
+			fx.play(Fx.RING, to3(e["at"], 0.08), Vector2.ONE * 5.6, COLD, 0.6, 0.0, "flat")
+			Sound.play("sting", -2.0)
+		"spark":
+			fx.play(Fx.SPARKLE, at, Vector2(1.2, 1.8), Color("ff9a3d"), 0.5, 0.0, "up")
+		"burrow", "emerge":
+			_dust(e["at"], 11, 1.3, 1.5, WinterView.SNOW)
+			sparks.debris(to3(e["at"], 0.4), [WinterView.SNOW, Color("c4d4e4"), Color("9cb4cc")], 14, 5.0, 2.2, 0.5)
+			camera.shake = maxf(camera.shake, 0.22)
+			Sound.play("smash", -2.0)
+		"vanish":
+			_dust(e["at"], 12, 1.7, 1.8, WinterView.SNOW)
+			Sound.play("dodge")
+		"clad", "refreeze":
+			fx.play(Fx.SPIKES, to3(u.pos, 1.0), Vector2(2.4, 2.0) * (1.6 if u.boss else 1.0), Color("7cc4ee"), 0.7, 0.0, "up")
+			fx.play(Fx.RING, to3(u.pos, 0.08), Vector2.ONE * 2.6, COLD, 0.4, 0.0, "flat")
+			if e.has("from"):
+				fx.play(Fx.SPARKLE, to3(e["from"], 1.4), Vector2(1.4, 2.0), COLD, 0.6, 0.0, "up")
+			Sound.play("block")
+		"slide":
+			var way: Vector2 = u.pos - (e["from"] as Vector2)
+			_dust((e["from"] as Vector2) + way * 0.5, 3, 0.7, 0.6, Color("cfe6f4"))
+		"hazard" when str(e["kind"]) == "frost":
+			fx.play(Fx.SPARKLE, to3(e["at"], 1.2), Vector2(1.2, 2.0), COLD, 0.6, 0.0, "up")
 		"hazard":
 			if str(e["kind"]) == "fire":
 				fx.play(Fx.GLOW, to3(e["at"], 0.6), Vector2.ONE * 2.6, Color("ff7a35"), 0.5)
@@ -927,6 +965,8 @@ func _draw_field(delta: float, pace: float) -> void:
 		_draw_trace()
 	if _night != null:
 		_night.draw(marks, people, delta)
+	if _winter != null:
+		_winter.draw(marks, fx, delta)
 	for u: CombatUnit in sim.units:
 		_draw_unit(u, blend, delta)
 	marks.finish()
@@ -996,6 +1036,9 @@ func _draw_unit(u: CombatUnit, blend: float, delta: float) -> void:
 		if float(_fade[u.uid]) >= 1.0:
 			return
 	if u.dead and u.team == 1 and not u.boss and u.state_time > 2.2:
+		return
+	if u.team == 1 and u.hidden and u.active():      # under the snow, or lost in it: WinterView shows what there is to see
+		_shown[u.uid] = to3(u.pos)
 		return
 	var p: Vector3 = to3(u.last_pos.lerp(u.pos, blend) if u.active() else u.pos) + Vector3(float(_aside.get(u.uid, 0.0)), 0, 0)
 	_shown[u.uid] = p

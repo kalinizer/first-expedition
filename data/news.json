@@ -1,5 +1,6 @@
 {
   "items": [
+    {"id": "thirty-floors", "kind": "Update", "title": "Thirty floors are open", "text": "Above the Nest it snows. Stay near the fires, and send them up with something hot in them. On the first five floors iron is cold to wear. On the five after that it is what keeps you standing."},
     {"id": "twenty-floors", "kind": "Update", "title": "Twenty floors are open", "text": "Above the Frontier there are streets under water, and above those it gets warm. Take iron off before the first, and do not leave an egg alone in the second."},
     {"id": "ten-floors", "kind": "Update", "title": "Ten floors are open", "text": "Nine new kinds of enemy, two warlords, and no two goblins alike. Floor 5 and Floor 10 each have somebody waiting at the top."},
     {"id": "live", "kind": "Update", "title": "They know when to step back", "text": "Somebody badly hurt steps out, and somebody fresher takes the enemy over. The leader says the plan out loud."},

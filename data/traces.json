@@ -1,5 +1,5 @@
 {
- "_note": "One thing on every floor that no goal mentions. thing is a model in ArenaThings, at is where: how far along the floor (0 to 1) and which side (-1 far, 1 near); more than one place means each has to be visited. seconds is how long somebody stands there. together: everybody still standing has to be there at once. when: calm (no enemy left standing) or fight (before the last one falls). glimpse is said by whoever comes near it first, short is how the report names it, text is the page. last and last2: the page that comes once everything between those two floors has been found.",
+ "_note": "One thing on every floor that no goal mentions. thing is a model in ArenaThings, at is where: how far along the floor (0 to 1) and which side (-1 far, 1 near); more than one place means each has to be visited. seconds is how long somebody stands there. together: everybody still standing has to be there at once. when: calm (no enemy left standing) or fight (before the last one falls). glimpse is said by whoever comes near it first, short is how the report names it, text is the page. last, last2 and last3: the page that comes once everything between those two floors has been found.",
  "rules": {
   "notice": 3.6,
   "reach": 1.3,
@@ -327,6 +327,152 @@
    "when": "fight",
    "glimpse": "She has not taken her eyes off that box.",
    "text": "Brass, horn, wood, one of pearl. Twelve hundred and sixty, laid out in fives, the way squads come. She has never eaten one. A few have been polished, and those lie nearest to where she sleeps."
+  },
+  "21": {
+   "name": "The Scratched Milestone",
+   "short": "a milestone",
+   "thing": "post",
+   "at": [
+    [
+     0.34,
+     -1
+    ]
+   ],
+   "seconds": 3.0,
+   "glimpse": "Somebody took a chisel to the number.",
+   "text": "It said forty miles once. Then thirty was cut over it, then twenty, then six, each time by a different hand, and none of them had measured. Under the six, very small: it is easier to walk if you think it is close."
+  },
+  "22": {
+   "name": "The Lamplighter's Round",
+   "short": "a lamplighter's book",
+   "thing": "box",
+   "at": [
+    [
+     0.46,
+     1
+    ]
+   ],
+   "seconds": 3.0,
+   "glimpse": "There is a book under that pole, wrapped in oilcloth.",
+   "text": "A hundred and twelve lamps, a tick for every night. In the ninth winter the ticks stop at lamp sixty. After that somebody else has kept the book, in a round hand, and has written each night: he has not come past yet, so I lit them."
+  },
+  "23": {
+   "name": "The Chimney",
+   "short": "a chimney",
+   "thing": "cairn",
+   "at": [
+    [
+     0.58,
+     -1
+    ]
+   ],
+   "seconds": 3.0,
+   "glimpse": "That is not a cairn. That is somebody's chimney.",
+   "text": "There is a bell on a string inside it, and the string goes down. Tied to the bell, a slate: we are all right, we have flour, ring if you are from the Bastion. The clapper is worn thin on one side only. It was rung from below."
+  },
+  "24": {
+   "name": "The Fifth Wagon",
+   "short": "a child's bed",
+   "thing": "bed",
+   "at": [
+    [
+     0.22,
+     1
+    ]
+   ],
+   "seconds": 4.0,
+   "when": "fight",
+   "glimpse": "They made a bed in there, a small one.",
+   "text": "Warm still, because of the fire. The caravan was told at the gate to wait until morning. They were told it every morning. In the sideboard somebody has cut a line for each, neatly, in fives, and stopped when there was no more room."
+  },
+  "25": {
+   "name": "The Crown",
+   "short": "a crown on a post",
+   "thing": "post",
+   "at": [
+    [
+     0.76,
+     -1
+    ]
+   ],
+   "seconds": 4.0,
+   "when": "fight",
+   "glimpse": "He keeps coming back to that post.",
+   "text": "Gold, bent to fit something wider than a head. Around the post the snow is trodden flat in a ring. He comes here to try it on. It has not fitted for a long time, and he has not stopped coming."
+  },
+  "26": {
+   "name": "The Bread Hatch",
+   "short": "a hatch in the wall",
+   "thing": "box",
+   "at": [
+    [
+     0.3,
+     1
+    ]
+   ],
+   "seconds": 3.0,
+   "glimpse": "There is a hatch down there, at the height of a child.",
+   "text": "For whoever came to the back door. The rule is painted over it: nobody is sent away. Under that, in newer paint: until further notice. The brush was put down on the sill and froze there."
+  },
+  "27": {
+   "name": "The Left Turn",
+   "short": "boot marks in the ice",
+   "thing": "cairn",
+   "at": [
+    [
+     0.52,
+     -1
+    ]
+   ],
+   "seconds": 3.0,
+   "glimpse": "All the boots go the same way.",
+   "text": "A sergeant was told to keep them moving, or they would freeze. So he turned them left, and left, and left. You can count where one of them stepped out of the line, and where the others opened up to let him lie."
+  },
+  "28": {
+   "name": "The Empty Plinth",
+   "short": "a plinth with a name on it",
+   "thing": "post",
+   "at": [
+    [
+     0.66,
+     -1
+    ]
+   ],
+   "seconds": 3.0,
+   "together": true,
+   "when": "calm",
+   "glimpse": "This one has nobody on it. Come and read it, all of you.",
+   "text": "The name is cut already, and the year is not. He had it made when he took the post, as they all did. The mason has left a note for him in the corner, where it would not show: come and stand for me any time you like, sir. There is no hurry."
+  },
+  "29": {
+   "name": "The Last Order of Coal",
+   "short": "an order for coal",
+   "thing": "box",
+   "at": [
+    [
+     0.24,
+     -1
+    ]
+   ],
+   "seconds": 4.0,
+   "when": "fight",
+   "glimpse": "There is paper in the coal box, and no coal.",
+   "text": "Forty sacks, urgent. Twenty sacks, urgent. Whatever can be spared. It was answered every time and approved every time. The last one is not an order. It says: we have started on the chairs, and the men are cheerful."
+  },
+  "30": {
+   "name": "The Relief",
+   "short": "a sealed letter",
+   "thing": "box",
+   "at": [
+    [
+     0.3,
+     1
+    ]
+   ],
+   "seconds": 4.0,
+   "when": "fight",
+   "glimpse": "He has never opened that letter.",
+   "text": "It has the right seal and it is addressed to him by name. It came in the first winter. The war was over by then, it says. He may open the gates and go home. He wrote on the back that he would read it when he was relieved."
   }
  },
  "last2": {
@@ -335,6 +481,14 @@
   "floors": [
    11,
    20
+  ]
+ },
+ "last3": {
+  "name": "Those who held",
+  "text": "Ten more, and now there are thirty. First they were called away, then somebody stayed. Here everybody did as they were told. The caravan waited, the sergeant turned them left, and the man at the top shut out the whole world so that nothing could reach him with the news that he was finished. The winter did not come to this place. It was kept in. And none of the fires along the road were lit by anybody who had been given an order.",
+  "floors": [
+   21,
+   30
   ]
  }
 }

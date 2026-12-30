@@ -1,5 +1,5 @@
-"""The warg, the mire toad, the drake and the old dragon: skeletons of their own, bodies wound round the bones, poses given as the places of their joints.
-blender -b --python beasts.py -- warg|toad|drake|dragon|egg      Colours as in cast.py. The rider of a warg is a goblin that sits on it (LiveFigures)."""
+"""The warg, the mire toad, the drake, the old dragon and what lives in the snow: skeletons of their own, bodies wound round the bones, poses given as the places of their joints.
+blender -b --python beasts.py -- warg|toad|drake|dragon|egg|wolf|stag|hart|tusker|moth|worm|statue|castellan      Colours as in cast.py. The rider of a warg is a goblin that sits on it (LiveFigures)."""
 import sys,os,json; H=os.path.dirname(os.path.abspath(__file__)); sys.path[:0]=[H,H+"/../art"]; sys.dont_write_bytecode=True
 KIND=sys.argv[sys.argv.index("--")+1]
 import bpy,math,random
@@ -7,7 +7,7 @@ from mathutils import Vector as V, Matrix as M, Quaternion as Q
 from mats import RAMPS
 bpy.ops.wm.read_factory_settings(use_empty=True)
 OUT=os.path.join(H,"../../assets/live"); RN=list(RAMPS); S=bpy.context.scene; C=S.collection; R=math.radians; FPS=30; up=bpy.context.view_layer.update
-PLAIN,STEEL,SOFT,LINED,DIM=range(5); WARG=KIND=="warg"; DRAGON=KIND=="dragon"; SCALY=KIND in("drake","dragon"); FOUR=WARG or SCALY
+PLAIN,STEEL,SOFT,LINED,DIM=range(5); WOLF=KIND=="wolf"; WARG=KIND=="warg" or WOLF; DRAGON=KIND=="dragon"; SCALY=KIND in("drake","dragon"); HART=KIND=="hart"; DEER=KIND=="stag" or HART; TUSK=KIND=="tusker"; MAN=KIND in("statue","castellan"); LORD=KIND=="castellan"; FOUR=WARG or SCALY or DEER or TUSK
 def paint(ramp,how=PLAIN,flat=None): return((0 if ramp=="ink" else RN.index(ramp)+1)/16,(0 if flat is None else flat+1)/16,how/16)
 INK=paint("ink",0,0); BONE=paint("under",PLAIN,4)
 P=([],[],[],[])                                                    # points, faces, weights, colours
@@ -57,7 +57,149 @@ if WARG:
     for i in range(13):
         t=i/12; y=.40-1.02*t; z=(.955 if y>-.05 else .985 if y>-.30 else 1.02+(-.30-y)*.42); b={"hips":1} if y>.14 else {"waist":1} if y>-.20 else {"chest":1} if y>-.46 else {"neck":1}; cone((rr.uniform(-.01,.01),y,z-.05),(rr.uniform(-.02,.02),y+.085,z+.075+.035*math.sin(t*3)),.032,b,paint("hair"),4)
     tube([J[q] for q in("t0","t1","t2","t3")],["tail_0","tail_1","tail_2"],(.055,.065,.075,.080,.078,.070,.060,.045,.026,.006),FUR,7)
+    if WOLF:
+        for ring,(y,z,rx,rz,b,l) in enumerate(((-.30,.86,.19,.20,{"chest":1},.20),(-.42,.93,.165,.185,{"chest":.6,"neck":.4},.21),(-.53,1.00,.135,.155,{"neck":1},.17))):      # a ruff, three rows of it
+            for i in range(11): a=2*math.pi*(i+.5*(ring%2))/11; q=V((rx*math.cos(a),y,z+rz*math.sin(a))); cone(q,q+V((math.cos(a)*l*.55,l*.85,math.sin(a)*l*.45-.02)),.062,b,paint("under"),5)
+        for i,(y,l) in enumerate(((.42,.12),(.26,.17),(.10,.14),(-.06,.21),(-.20,.24))): q=V(((-1)**i*.035,y,.93+(.03 if y<0 else 0))); cone(q-V((0,0,.05)),q+V(((-1)**i*.05,.09,l)),.040,{"hips":1} if y>.14 else {"waist":1} if y>-.15 else {"chest":1},paint("glow",PLAIN,3),5)      # ice it has never shaken off
+        for i in range(7): t_=i/6; q=h_=V(J["t0"]).lerp(V(J["t3"]),t_); cone(q,q+V((0,.14,-.12)),.075*(1-.5*t_),{"tail_%d"%min(2,int(t_*3)):1},paint("under"),5)
     KNEE={"arm":V((0,1,.1)),"thigh":V((0,-1,.1))}
+elif DEER or TUSK:
+    if DEER: J=dict(hips=(0,.46,1.06),waist=(0,.12,1.04),chest=(0,-.28,1.06),nape=(0,-.50,1.26),skull=(0,-.74,1.66),snout=(0,-1.02,1.54),jawh=(0,-.74,1.58),jawt=(0,-.96,1.48),t0=(0,.60,1.08),t1=(0,.68,1.00),t2=(0,.74,.90),t3=(0,.78,.82))
+    else: J=dict(hips=(0,.46,.66),waist=(0,.12,.72),chest=(0,-.26,.74),nape=(0,-.52,.80),skull=(0,-.70,.80),snout=(0,-1.04,.64),jawh=(0,-.70,.68),jawt=(0,-.96,.54),t0=(0,.72,.66),t1=(0,.80,.58),t2=(0,.84,.50),t3=(0,.86,.44))
+    for s,x in SD:
+        if DEER: J.update({"sh"+s:(x*.15,-.30,.96),"el"+s:(x*.16,-.20,.66),"wr"+s:(x*.15,-.28,.31),"pa"+s:(x*.15,-.31,.04),"hi"+s:(x*.14,.46,.98),"kn"+s:(x*.17,.30,.70),"ho"+s:(x*.15,.58,.38),"ft"+s:(x*.15,.50,.04)})
+        else: J.update({"sh"+s:(x*.28,-.32,.58),"el"+s:(x*.33,-.20,.36),"wr"+s:(x*.31,-.30,.14),"pa"+s:(x*.31,-.38,.04),"hi"+s:(x*.26,.42,.54),"kn"+s:(x*.34,.26,.34),"ho"+s:(x*.30,.50,.16),"ft"+s:(x*.30,.42,.04)})
+    BN=dict(hips=("hips","waist",None),waist=("waist","chest","hips"),chest=("chest","nape","waist"),neck=("nape","skull","chest"),head=("skull","snout","neck"),jaw=("jawh","jawt","head"),tail_0=("t0","t1","hips"),tail_1=("t1","t2","tail_0"),tail_2=("t2","t3","tail_1"))
+    for s,_ in SD: BN.update({"arm_"+s:("sh"+s,"el"+s,"chest"),"fore_"+s:("el"+s,"wr"+s,"arm_"+s),"paw_"+s:("wr"+s,"pa"+s,"fore_"+s),"thigh_"+s:("hi"+s,"kn"+s,"hips"),"shank_"+s:("kn"+s,"ho"+s,"thigh_"+s),"foot_"+s:("ho"+s,"ft"+s,"shank_"+s)})
+    hd={"head":1}; SNOW=paint("under"); ICE=paint("glow",PLAIN,3); rr=random.Random(7)
+    if DEER:
+        m=1.12 if HART else 1.0
+        loft([((0,.62,1.05),.06,.07,(0,-1,0),{"hips":1}),((0,.52,1.045),.155*m,.175*m,(0,-1,0),{"hips":1}),((0,.34,1.03),.185*m,.20*m,(0,-1,0),{"hips":1}),((0,.10,1.01),.165*m,.19*m,(0,-1,0),{"hips":.5,"waist":.5}),((0,-.10,1.0),.18*m,.225*m,(0,-1,0),{"waist":1}),((0,-.30,1.02),.195*m,.265*m,(0,-1,.2),{"waist":.4,"chest":.6}),((0,-.45,1.15),.155*m,.215*m,(0,-1,.8),{"chest":1}),((0,-.56,1.33),.115*m,.15*m,(0,-.6,1),{"chest":.4,"neck":.6}),((0,-.65,1.50),.092,.118,(0,-.5,1),{"neck":1}),((0,-.73,1.63),.085,.10,(0,-1,.6),{"neck":.5,"head":.5})],FUR,12)
+        loft([((0,-.66,1.685),.070,.075,(0,-1,-.3),hd),((0,-.76,1.68),.088,.085,(0,-1,-.4),hd),((0,-.87,1.63),.062,.060,(0,-1,-.4),hd),((0,-.98,1.572),.046,.044,(0,-1,-.4),hd),((0,-1.05,1.54),.036,.032,(0,-1,-.4),hd)],FUR,10)
+        ball((0,-1.055,1.545),.034,hd,INK,6); loft([((0,-.74,1.595),.055,.03,(0,-1,-.4),{"jaw":1}),((0,-.86,1.545),.042,.024,(0,-1,-.4),{"jaw":1}),((0,-.985,1.495),.026,.016,(0,-1,-.4),{"jaw":1})],SNOW,8)
+        for ring in range(4 if HART else 3):                                                    # a mane that hangs down the throat
+            z=1.52-.13*ring; y=-.68+.075*ring; k=1.25 if HART else 1
+            for i in range(9): a=math.pi*(1.05+.9*i/8); q=V((.105*math.cos(a)*m,y+.02+.10*math.sin(a),z)); cone(q,q+V((math.cos(a)*.05,-.05+.05*abs(math.cos(a)),-.25*k)),.055,{"neck":.7,"chest":.3} if ring<2 else {"chest":1},SNOW,5)
+        for i in range(9): y=.50-.10*i; q=V(((-1)**i*.05,y,1.19*(1.02 if HART else 1)+(.02 if y<0 else 0))); ball(q,rr.uniform(.07,.11),{"hips":1} if y>.14 else {"waist":1} if y>-.15 else {"chest":1},SNOW,7,(1.3,1.2,.55))       # snow lying on it
+        A=1.42 if HART else 1.0
+        for s,x in SD:
+            o=V((x*.045,-.71,1.745)); at=lambda dx,dy,dz:o+V((x*dx*A,dy*A,dz*A)); beam=[at(0,0,0),at(.22,.10,.22),at(.44,.02,.52),at(.40,-.20,.80)]
+            r_=(.036,.034,.030,.028,.027,.024,.022,.019,.014,.004); tube(beam,["head"]*3,[q*(1.25 if HART else 1) for q in r_],BONE,7)
+            for a,b in(((.04,.02,.05),(.10,-.24,.16)),((.22,.10,.22),(.34,-.12,.36)),((.33,.07,.36),(.60,.10,.50)),((.44,.02,.52),(.66,-.06,.72)),((.43,-.06,.62),(.30,-.02,.86)))+((((.12,.05,.13),(.02,.14,.42)),((.42,-.12,.70),(.62,-.26,.90))) if HART else ()): cone(at(*a),at(*b),.022*(1.3 if HART else 1),hd,BONE,5)
+            if HART:
+                for a,l in(((.30,.08,.30),.16),((.42,.03,.48),.22),((.44,-.05,.62),.13),((.18,.08,.18),.12)): q=at(*a); cone(q+V((0,0,.01)),q-V((0,0,l)),.026,hd,ICE,5)
+            ball((x*.070,-.80,1.690),.021,hd,paint("glow",5,3),6,(.7,1.2,.9)); cone((x*.075,-.66,1.72),(x*.24,-.58,1.74),.046,hd,FUR,5)
+            a=["sh","el","wr","pa"]; tube([J[q+s] for q in a],["arm_"+s,"fore_"+s,"paw_"+s],[q*m for q in(.115,.095,.066,.050,.044,.036,.036,.034,.036,.042)],FUR); a=["hi","kn","ho","ft"]; tube([J[q+s] for q in a],["thigh_"+s,"shank_"+s,"foot_"+s],[q*m for q in(.14,.145,.10,.066,.050,.040,.040,.036,.036,.042)],FUR)
+            for bone,q in(("paw_","pa"),("foot_","ft")): c=V(J[q+s]); loft([(c+V((0,.015,.055)),.043*m,.05*m,(0,-.3,-1),{bone+s:1}),(c+V((0,-.02,-.035)),.055*m,.075*m,(0,-.3,-1),{bone+s:1})],INK,8)
+        tube([J[q] for q in("t0","t1","t2","t3")],["tail_0","tail_1","tail_2"],(.05,.055,.06,.06,.055,.05,.04,.03,.02,.005),SNOW,7)
+    else:
+        loft([((0,.76,.66),.10,.12,(0,-1,0),{"hips":1}),((0,.62,.68),.30,.29,(0,-1,0),{"hips":1}),((0,.40,.72),.41,.37,(0,-1,0),{"hips":1}),((0,.12,.76),.47,.43,(0,-1,0),{"hips":.4,"waist":.6}),((0,-.14,.80),.46,.42,(0,-1,0),{"waist":.6,"chest":.4}),((0,-.36,.82),.38,.35,(0,-1,0),{"chest":1}),((0,-.54,.82),.28,.26,(0,-1,-.1),{"chest":.4,"neck":.6}),((0,-.68,.80),.225,.21,(0,-1,-.2),{"neck":.4,"head":.6})],FUR,14)
+        loft([((0,-.64,.82),.19,.18,(0,-1,-.2),hd),((0,-.78,.79),.20,.17,(0,-1,-.4),hd),((0,-.92,.72),.17,.13,(0,-1,-.5),hd),((0,-1.05,.64),.13,.085,(0,-1,-.5),hd),((0,-1.10,.61),.07,.045,(0,-1,-.5),hd)],FUR,12)
+        ball((0,-1.095,.665),.05,hd,INK,7,(1.5,.8,.7)); loft([((0,-.70,.665),.14,.06,(0,-1,-.4),{"jaw":1}),((0,-.84,.60),.12,.05,(0,-1,-.4),{"jaw":1}),((0,-.98,.545),.07,.03,(0,-1,-.4),{"jaw":1})],SNOW,10)
+        ball((0,.06,.55),.42,{"waist":1},ICE,12,(1.03,1.20,.86))                                  # what it is full of
+        for i in range(9): a=R(200+140*i/8); y=rr.uniform(-.25,.40); q=V((.44*math.cos(a),y,.56+.36*math.sin(a))); cone(q,q+V((.05*math.cos(a),0,-.17)),.05,{"waist":1},paint("glow"),5)
+        for i in range(12): y=.58-.095*i; q=V((rr.uniform(-.16,.16),y,1.12-.55*(y-.05)**2)); cone(q-V((0,0,.10)),q+V((q.x*.6,.12,rr.uniform(.12,.30))),.07,{"hips":1} if y>.2 else {"waist":1} if y>-.15 else {"chest":1},paint("hair"),5)
+        for s,x in SD:
+            tube([(x*.12,-.98,.66),(x*.20,-1.12,.44),(x*.25,-1.30,.42),(x*.24,-1.42,.62)],["head"]*3,(.050,.052,.050,.046,.043,.038,.034,.026,.016,.004),BONE,7); cone((x*.09,-1.02,.62),(x*.11,-1.10,.44),.022,hd,BONE,5)
+            ball((x*.145,-.86,.86),.026,hd,paint("glow",5,3),6,(.7,1.2,.8)); put([(x*.08,-.92,.87),(x*.19,-.88,.89),(x*.20,-.78,.95),(x*.08,-.80,.95)],[(0,1,2,3)],hd,FUR); cone((x*.17,-.68,.92),(x*.33,-.60,.96),.06,hd,FUR,5)
+            for i in range(5): q=V((x*(.10+.02*i),-1.05+.05*i,.655-.01*i)); cone(q,q+V((x*.05,-.02,-.22)),.012,hd,SNOW,4)
+            a=["sh","el","wr","pa"]; tube([J[q+s] for q in a],["arm_"+s,"fore_"+s,"paw_"+s],(.19,.18,.15,.125,.115,.10,.10,.10,.11,.09),FUR); a=["hi","kn","ho","ft"]; tube([J[q+s] for q in a],["thigh_"+s,"shank_"+s,"foot_"+s],(.21,.21,.17,.13,.12,.10,.10,.10,.11,.09),FUR)
+            for bone,q in(("paw_","pa"),("foot_","ft")): c=V(J[q+s]); ball(c+V((0,0,.02)),.125,{bone+s:1},FUR,8,(1.05,1.2,.55)); [cone(c+V((dx,-.12,.015)),c+V((dx*1.3,-.22,-.02)),.032,{bone+s:1},INK,5) for dx in(-.07,0,.07)]
+        tube([J[q] for q in("t0","t1","t2","t3")],["tail_0","tail_1","tail_2"],(.06,.055,.05,.04,.035,.03,.03,.04,.05,.01),FUR,7)
+    KNEE={"arm":V((0,1,.1)),"thigh":V((0,-1,.1))}
+elif KIND=="worm":
+    PT=[(0,.26,-.20),(0,.30,.28),(0,.26,.76),(0,.08,1.20),(0,-.24,1.46),(0,-.62,1.40)]; J={"p%d"%i:q for i,q in enumerate(PT)}; J.update(b0=(0,.26,0),b1=(0,.26,.30)); BN={"s%d"%i:("p%d"%i,"p%d"%(i+1),"s%d"%(i-1) if i else None) for i in range(5)}; BN["base"]=("b0","b1",None)
+    v=[V(q) for q in PT]; rings=[]; rad=(.25,.28,.275,.255,.225,.25); sh_=paint("hair")
+    for i in range(5):
+        d=v[i+1]-v[i]
+        for u in(0,.5): q=v[i].lerp(v[i+1],u); r_=rad[i]*(1-u)+rad[i+1]*u; w={"s%d"%i:1.0} if u or i==0 else {"s%d"%(i-1):.5,"s%d"%i:.5}; rings.append((q,r_,r_,d if u or i==0 else v[i+1]-v[i-1],w))
+    d5=(v[5]-v[4]).normalized(); rings.append((v[5],.27,.27,d5,{"s4":1})); loft(rings,FUR,12)
+    for i in range(5):                                                                    # plates down its back, bristles between them
+        for u in(.05,.38,.71):
+            q=v[i].lerp(v[i+1],u); d=(v[i+1]-v[i]).normalized(); r_=(rad[i]*(1-u)+rad[i+1]*u); back=V((0,1,0))-d*d.y; back=(back if back.length>.2 else V((0,0,1))).normalized(); loft([(q+back*r_*.28-d*.02,r_*.92,r_*.86,d,{"s%d"%i:1}),(q+back*r_*.22+d*.11,r_*.80,r_*.80,d,{"s%d"%i:1})],sh_,10)
+            for x in(-1,1): cone(q+V((x*r_*.85,0,0)),q+V((x*(r_+.16),.02,0))-d*.12,.030,{"s%d"%i:1},BONE,4)
+    side=V((1,0,0)); upv=side.cross(d5)*-1; loft([(v[5]+d5*.012,.225,.225,d5,{"s4":1}),(v[5]+d5*.018,.20,.20,d5,{"s4":1})],paint("accent"),12); loft([(v[5]+d5*.02,.11,.11,d5,{"s4":1}),(v[5]+d5*.024,.10,.10,d5,{"s4":1})],INK,10)
+    for i in range(12): a=2*math.pi*i/12; e=side*math.cos(a)+upv*math.sin(a); cone(v[5]+e*.225,v[5]+e*(.12 if i%2 else .17)+d5*(.13 if i%2 else .20),.036,{"s4":1},BONE,5)
+    for i in range(4): a=R(45+90*i); e=side*math.cos(a)+upv*math.sin(a); cone(v[5]+e*.24-d5*.05,v[5]+e*.42+d5*.16,.05,{"s4":1},FUR,5)
+    for x in(-1,1): [ball(v[5]-d5*(.14+.09*k)+upv*.20+side*x*(.12+.03*k),.028-.005*k,{"s4":1},paint("glow",5,3),6) for k in range(3)]
+    rr=random.Random(3); ball((0,.26,.02),.52,{"base":1},paint("under"),14,(1.15,1.0,.42))
+    for i in range(11): a=2*math.pi*i/11+rr.uniform(-.2,.2); r_=rr.uniform(.46,.66); ball((r_*math.cos(a),.26+r_*.9*math.sin(a),rr.uniform(.0,.10)),rr.uniform(.09,.17),{"base":1},paint("under"),7,(1,1,.8))
+    KNEE={}
+elif KIND=="moth":
+    J=dict(tx=(0,.02,1.22),hd=(0,-.20,1.26),ns=(0,-.36,1.22),ab=(0,.44,1.04)); BN=dict(body=("tx","hd",None),head=("hd","ns","body"),abdomen=("tx","ab","body"))
+    for s,x in SD: J.update({"wa"+s:(x*.07,-.06,1.30),"wb"+s:(x*.52,-.20,1.42),"wc"+s:(x*.92,-.08,1.36)}); BN.update({"wing_"+s:("wa"+s,"wb"+s,"body"),"wingtip_"+s:("wb"+s,"wc"+s,"wing_"+s)})
+    b={"body":1}; ab={"abdomen":1}; loft([((0,.10,1.20),.10,.10,(0,-1,.1),b),((0,-.02,1.235),.135,.135,(0,-1,.1),b),((0,-.14,1.255),.12,.12,(0,-1,.1),b),((0,-.22,1.255),.075,.08,(0,-1,.1),b)],FUR,10)
+    loft([((0,.04,1.21),.10,.10,(0,1,-.4),ab),((0,.16,1.165),.125,.12,(0,1,-.4),ab),((0,.28,1.11),.105,.10,(0,1,-.45),ab),((0,.40,1.05),.06,.06,(0,1,-.5),ab),((0,.46,1.02),.01,.01,(0,1,-.5),ab)],FUR,10)
+    for i in range(3): y=.12+.10*i; loft([((0,y,1.18-.045*i),.128-.012*i,.125-.012*i,(0,1,-.4),ab),((0,y+.035,1.165-.045*i),.122-.012*i,.118-.012*i,(0,1,-.4),ab)],paint("hair"),10)
+    for i in range(16): a=2*math.pi*i/16; q=V((.105*math.cos(a),-.13,1.255+.105*math.sin(a))); cone(q,q+V((.075*math.cos(a),-.045+.08*(i%2),.075*math.sin(a))),.045,b,paint("under"),5)      # a collar of down
+    ball((0,-.27,1.25),.085,{"head":1},FUR,8)
+    for s,x in SD:
+        ball((x*.062,-.305,1.265),.046,{"head":1},paint("glow",5,3),8); q0=V((x*.03,-.31,1.32)); q1=V((x*.20,-.44,1.56)); cone(q0,q1,.014,{"head":1},paint("hair"),4); [cone(q0.lerp(q1,.25+.15*k),q0.lerp(q1,.25+.15*k)+V((x*.09,.02,.01)),.010,{"head":1},paint("hair"),4) for k in range(5)]
+        for k in range(3): r0=V((x*.07,-.10+.08*k,1.14)); r1=r0+V((x*.09,-.04+.04*k,-.12)); cone(r0,r1,.018,b,paint("hair"),4); cone(r1-V((0,0,-.02)),r1+V((x*.01,.03,-.14)),.012,b,paint("hair"),4)
+        A,B,Cc=V(J["wa"+s]),V(J["wb"+s]),V(J["wc"+s]); w0,w1={"wing_"+s:1},{"wingtip_"+s:1}; tube([A,B,Cc],["wing_"+s,"wingtip_"+s],(.030,.026,.022,.020,.016,.012,.004),paint("hair"),6)
+        def sheet(pts,ws,c,z=0.0):
+            m_=len(pts); nn=V((0,0,.006)); put([V(q)+nn+V((0,0,z)) for q in pts]+[V(q)-nn+V((0,0,z)) for q in pts],[tuple(range(m_)),tuple(range(2*m_-1,m_-1,-1))]+[(i,(i+1)%m_,m_+(i+1)%m_,m_+i) for i in range(m_)],ws+ws,c)
+        q=lambda a,b,c:V((x*a,b,c)); sheet([A,B,q(.52,.30,1.36),q(.10,.12,1.26)],[w0,w0,w0,w0],paint("cloth")); sheet([B,Cc,q(.86,.20,1.34),q(.72,.34,1.35),q(.52,.30,1.36)],[w0,w1,w1,w1,w0],paint("cloth"))
+        sheet([q(.09,.10,1.25),q(.46,.26,1.33),q(.56,.52,1.27),q(.40,.74,1.20),q(.22,.62,1.17)],[w0]*5,paint("cloth"),-.02)
+        ball((x*.56,.06,1.395),.10,w0,paint("glow",PLAIN,3),10,(1.1,1.2,.16)); ball((x*.56,.06,1.405),.048,w0,INK,8,(1.1,1.2,.22)); ball((x*.38,.46,1.265),.075,w0,paint("glow",PLAIN,3),9,(1,1.2,.2)); ball((x*.38,.46,1.273),.034,w0,INK,7,(1,1.2,.3))
+        for k in range(4): e=q(.86,.20,1.34).lerp(q(.52,.30,1.36),k/3); cone(e,e+V((x*.03,.11,-.02)),.03,w1 if k<2 else w0,paint("under"),4)
+    KNEE={}
+elif MAN:
+    g=1.32 if LORD else 1.0
+    J=dict(pel=(0,0,.96),wai=(0,0,1.14),che=(0,0,1.40),nek=(0,-.01,1.62),hea=(0,-.02,1.68),top=(0,-.02,1.94))
+    for s,x in SD: J.update({"sh"+s:(x*.24*g,0,1.52),"el"+s:(x*.34*g,.04,1.24),"wr"+s:(x*.33*g,-.08,.98),"ha"+s:(x*.33*g,-.12,.88),"hi"+s:(x*.12*g,0,.94),"kn"+s:(x*.145*g,-.03,.52),"an"+s:(x*.15*g,.02,.11),"to"+s:(x*.15*g,-.17,.04)})
+    J.update(w0=(-.33*g,-.12,.88),w1=(-.33*g,-.62,.94)); BN=dict(hips=("pel","wai",None),spine=("wai","che","hips"),chest=("che","nek","spine"),head=("hea","top","chest"),weapon=("w0","w1","hand_r"))
+    for s,_ in SD: BN.update({"arm_"+s:("sh"+s,"el"+s,"chest"),"fore_"+s:("el"+s,"wr"+s,"arm_"+s),"hand_"+s:("wr"+s,"ha"+s,"fore_"+s),"thigh_"+s:("hi"+s,"kn"+s,"hips"),"shank_"+s:("kn"+s,"an"+s,"thigh_"+s),"foot_"+s:("an"+s,"to"+s,"shank_"+s)})
+    BN=dict(sorted(BN.items(),key=lambda e:e[0]=="weapon")); U=(0,0,1); hd={"head":1}; ICE=paint("skin"); DEEP=paint("hair"); SNOW=paint("under"); CLOTH=paint("cloth"); LIT=paint("glow",5,3); rr=random.Random(11)
+    n_=8 if not LORD else 10; bodyc=ICE if not LORD else CLOTH
+    loft([((0,.0,.84),.19*g,.15*g,U,{"hips":1}),((0,0,.98),.20*g,.155*g,U,{"hips":1}),((0,0,1.12),.165*g,.135*g,U,{"hips":.4,"spine":.6}),((0,-.01,1.28),.21*g,.165*g,U,{"spine":1}),((0,-.02,1.44),.245*g,.18*g,U,{"chest":1}),((0,0,1.55),.21*g,.15*g,U,{"chest":1}),((0,0,1.62),.09*g,.085*g,U,{"chest":1})],bodyc,n_)
+    # a skirt of plates or a coat, front and back
+    for i in range(10):
+        a=2*math.pi*(i+.5)/10; e=V((math.cos(a)*.20*g,math.sin(a)*.155*g,0)); l=.42 if not LORD else .58; w={"hips":.55,("thigh_l" if e.x>0 else "thigh_r"):.45}; q=V((0,0,.99))+e; o=q+e*.42+V((0,0,-l)); tn=V((-math.sin(a),math.cos(a),0))*.075*g; nn=e.normalized()*.018
+        put([q-tn+nn,q+tn+nn,o+tn*1.35+nn,o-tn*1.35+nn,q-tn-nn,q+tn-nn,o+tn*1.35-nn,o-tn*1.35-nn],[(0,1,2,3),(7,6,5,4),(0,4,5,1),(1,5,6,2),(2,6,7,3),(3,7,4,0)],w,DEEP if (i%2==0)!=LORD else bodyc)
+    # breastplate, with a ridge down the middle
+    plate=DEEP if not LORD else ICE; loft([((0,-.035*g,1.16),.165*g,.13*g,U,{"spine":1}),((0,-.055*g,1.30),.215*g,.165*g,U,{"spine":.6,"chest":.4}),((0,-.06*g,1.44),.24*g,.17*g,U,{"chest":1}),((0,-.03*g,1.545),.19*g,.13*g,U,{"chest":1})],plate,6)
+    # head: a face in a helmet
+    loft([((0,-.02,1.62),.085,.09,U,hd),((0,-.03,1.70),.115,.125,U,hd),((0,-.02,1.80),.125,.135,U,hd),((0,0,1.89),.10,.11,U,hd),((0,.01,1.945),.04,.045,U,hd)],ICE if not LORD else paint("accent"),9)
+    if not LORD:
+        loft([((0,.015,1.70),.135,.13,U,hd),((0,.015,1.82),.142,.145,U,hd),((0,.02,1.92),.105,.115,U,hd),((0,.02,1.99),.02,.03,U,hd)],DEEP,9); put([(-.012,-.17,1.70),(.012,-.17,1.70),(.018,-.155,1.90),(-.018,-.155,1.90)],[(0,1,2,3)],hd,DEEP)
+        for i in range(6): a=.15+.24*i; cone((0,.05-.06*i+.10,1.93+.05*math.sin(i)),(0,.16-.05*i+.08,2.12-.02*i),.045,hd,ICE,5)
+    else:
+        loft([((0,.01,1.79),.145,.15,U,hd),((0,.01,1.85),.150,.155,U,hd)],paint("gold"),10)
+        for i in range(9): a=2*math.pi*i/9; e=V((math.cos(a)*.14,.01+math.sin(a)*.145,1.84)); cone(e,e+V((math.cos(a)*.05,math.sin(a)*.05,.22 if i%2 else .32)),.036,hd,ICE,5)       # ice has grown up through the crown
+        for i in range(13): a=math.pi*(1.02+.96*i/12); e=V((.10*math.cos(a),-.04+.115*math.sin(a),1.665)); cone(e,e+V((.05*math.cos(a),-.03,-rr.uniform(.20,.36))),.030,hd,SNOW if i%3 else ICE,5)      # and down through the beard
+        for s,x in SD: cone((x*.09,.10,1.70),(x*.13,.16,1.42),.06,hd,SNOW,5)
+    for s,x in SD:
+        ball((x*.050,-.140,1.745),.021,hd,LIT,6)
+        a=["sh","el","wr"]; tube([J[q+s] for q in a],["arm_"+s,"fore_"+s],[q*g for q in(.085,.092,.080,.070,.078,.068,.055)],bodyc,8); ball(J["ha"+s],.068*g,{"hand_"+s:1},ICE if not LORD else paint("lea"),7,(1,1,1.1)); q=V(J["wr"+s]); loft([(q+V((0,.03,.12)),.088*g,.088*g,(0,-.4,-1),{"fore_"+s:1}),(q,.075*g,.075*g,(0,-.4,-1),{"fore_"+s:1})],plate,7)
+        c=V(J["sh"+s]); ball(c+V((x*.02,0,.02)),.125*g,{"arm_"+s:.5,"chest":.5},plate,8,(1.1,1.05,.85)); ball(c+V((x*.015,.01,.085*g)),.105*g,{"arm_"+s:.4,"chest":.6},SNOW,8,(1.15,1.1,.5))
+        for k in range(3 if not LORD else 5): e=c+V((x*(.05+.035*k)*g,-.07+.045*k,-.02)); cone(e,e+V((x*.03,0,-rr.uniform(.12,.26))),.026,{"arm_"+s:1},paint("glow",PLAIN,3),4)
+        a=["hi","kn","an"]; tube([J[q+s] for q in a],["thigh_"+s,"shank_"+s],[q*g for q in(.115,.115,.095,.082,.088,.074,.064)],bodyc,8); ball(V(J["kn"+s])+V((0,-.05*g,0)),.078*g,{"shank_"+s:1},plate,7,(1,.7,1.2))
+        q=V(J["an"+s]); loft([(q+V((0,.09,-.03)),.065*g,.07*g,(0,-1,-.1),{"foot_"+s:1}),(q+V((0,-.04,-.03)),.080*g,.075*g,(0,-1,-.1),{"foot_"+s:1}),(q+V((0,-.20,-.06)),.062*g,.042*g,(0,-1,-.1),{"foot_"+s:1})],plate,7)
+        if not LORD:                                                                     # what it stood on came with it
+            for k in range(3): ball(q+V((rr.uniform(-.09,.09),rr.uniform(-.15,.12),-.05)),rr.uniform(.07,.11),{"foot_"+s:1},SNOW,5,(1,1,.6))
+    # the cloak, frozen as it hung
+    cl=CLOTH if LORD else DEEP; rows_=[(1.56,.20,.12),(1.30,.27,.20),(.98,.32,.26),(.62,.36,.30),(.22,.40,.36)]; vv=[];ww=[]
+    for side_ in(0,.02):
+        for z,w_,y in rows_:
+            for i in range(7): f=i/6*2-1; vv.append(V((f*w_*g,y*g*(1-.35*f*f)+.02*((i%2)*2-1)+side_,z+(.05*(i%2) if z<.3 else 0)))); ww.append({"chest":1} if z>1.2 else {"spine":.5,"hips":.5} if z>.9 else {"hips":1})
+    k_=len(rows_)*7; ff=[]
+    for r_ in range(len(rows_)-1):
+        for i in range(6): a=r_*7+i; ff.append((a,a+1,a+8,a+7)); ff.append((k_+a+7,k_+a+8,k_+a+1,k_+a))
+    put(vv,ff,ww,cl)
+    # in the right hand: a sword of ice, or a hammer that has been in the snow for forty years
+    h0,h1=V(J["w0"]),V(J["w1"]); d=(h1-h0).normalized(); wp={"weapon":1}
+    if LORD:
+        tube([h0-d*.34,h0+d*.86],["weapon"],(.030,.030,.030,.032),paint("lea"),7); m_=h0+d*.86; loft([(m_-V((0,0,.21)),.115,.125,U,wp),(m_-V((0,0,.13)),.135,.145,U,wp),(m_+V((0,0,.13)),.135,.145,U,wp),(m_+V((0,0,.21)),.115,.125,U,wp)],paint("steel"),8)
+        for i in range(8): e=m_+V((rr.uniform(-.12,.12),rr.uniform(-.12,.12),-.19)); cone(e,e+V((0,.02,-rr.uniform(.10,.26))),.035,wp,paint("glow",PLAIN,3),5)
+        ball(m_+V((0,0,.20)),.13,wp,SNOW,8,(1,1,.4))
+        k0=V((.20*g,-.17*g,.94))                                                          # the keys to everything
+        for i in range(10): a=2*math.pi*i/10; b_=2*math.pi*(i+1)/10; tube([k0+V((.09*math.cos(a),0,.09*math.sin(a))),k0+V((.09*math.cos(b_),0,.09*math.sin(b_)))],["hips"],(.013,.013,.013,.013),paint("gold"),5)
+        for i in range(4): e=k0+V((-.05+.035*i,-.01,-.085)); tube([e,e+V((.01*(i-1.5),-.01,-.15))],["hips"],(.013,.011,.011,.013),paint("gold"),5); ball(e+V((.01*(i-1.5),-.01,-.16)),.024,{"hips":1},paint("gold"),6,(1.4,.5,.8))
+    else:
+        tube([h0-d*.16,h0+d*.12],["weapon"],(.026,.026,.026,.026),DEEP,6); q=h0+d*.12; loft([(q-V((.13,0,0)),.02,.035,(1,0,0),wp),(q+V((.13,0,0)),.02,.035,(1,0,0),wp)],DEEP,6)
+        loft([(q,.018,.055,d,wp),(q+d*.55,.016,.050,d,wp),(q+d*.80,.012,.038,d,wp),(q+d*.98,.002,.003,d,wp)],paint("glow",PLAIN,3),6)
+    KNEE={}
 elif SCALY:
     # A drake is long and low, with its elbows out. The old one stands on her legs, with a neck and wings. Same bones, so the same movements.
     if DRAGON: J=dict(hips=(0,.50,.86),waist=(0,.12,.90),chest=(0,-.26,.92),nape=(0,-.50,1.06),mid=(0,-.70,1.36),skull=(0,-.94,1.58),snout=(0,-1.34,1.44),jawh=(0,-.96,1.50),jawt=(0,-1.28,1.36),t0=(0,.60,.84),t1=(0,1.00,.62),t2=(0,1.42,.36),t3=(0,1.84,.22))
@@ -174,21 +316,69 @@ def warg(st,i,n):
             a=t+(ph if not run else {"pal":0,"par":.5,"ftl":math.pi,"ftr":math.pi+.5}[q]); lift=max(0,math.sin(a)); feet[q]=RP[q]+V((0,-g*math.cos(a),lift*(.13 if st!="limp_walk" else .06))); toes[q]=lift*50
         a=5*math.sin(2*t if not run else t); move(FR,(0,0,b*math.sin((2 if not run else 1)*t)-(.05 if st=="limp_walk" else 0))); move(RE,(0,0,b*math.sin((2 if not run else 1)*t+2.2)-.01)); neck(a+(16 if st=="limp_walk" else 4)); head(-a*.7); jaw(10+(8 if run else 0)); turned(["t1","t2","t3"],j,j["t0"],V((0,0,1)),9*s); turned(["t2","t3"],j,j["t1"],X,-14 if not run else -26)
     elif st=="attack":
-        q=(.25,-.7,-1,.55,1,.95,.5,.15)[i]; f=max(q,0); w=max(-q,0); move(ALL,(0,-.20*f+.10*w,0)); move(FR,(0,0,-.13*w+.07*f)); move(RE,(0,0,.02*w-.06*f)); neck(-8*w+16*f); head(-16*(i in(2,3))+6*f); jaw((6,22,34,44,8,6,10,8)[i])
+        q=(.25,-.7,-1,.55,1,.95,.5,.15)[i]; f=max(q,0); w=max(-q,0); move(ALL,(0,-.20*f+.10*w,0)); move(FR,(0,0,-.13*w+.07*f)); move(RE,(0,0,.02*w-.06*f)); neck(-8*w+16*f); head(-16*(i in(2,3))+6*f)
+        if DEER: neck(46*max(f,.35*w)); head(26*f)                                         # it comes in under its own crown
+        jaw((6,22,34,44,8,6,10,8)[i])
         for x in("pal","par"): feet[x]=RP[x]+V((0,-.34*f+.04*w,.10*(i==3)))
         for x in("ftl","ftr"): feet[x]=RP[x]+V((0,-.05*f,0))
         turned(["t1","t2","t3"],j,j["t0"],X,18*f-10*w)
     elif st=="hit": q=(1,.8,.3)[i]; move(ALL,(0,.08*q,0)); move(FR,(0,0,.05*q)); neck(-24*q); head(-18*q); jaw(30*q); [feet.__setitem__(x,RP[x]+V((0,.03*q,.06*q if x=="pal" else 0))) for x in("pal","par","ftl","ftr")]
     elif st=="death":
-        u=min(1,i/8); e=u*u*(3-2*u); move(FR+RE+["waist"],(0,0,-(.50 if WARG else .56 if DRAGON else .28)*e)); neck((10 if WARG else 52 if DRAGON else 24)*e); head((22 if WARG else -34 if DRAGON else -14)*e); jaw(20*e)
+        u=min(1,i/8); e=u*u*(3-2*u); move(FR+RE+["waist"],(0,0,-(.50 if WARG else .56 if DRAGON else .80 if DEER else .34 if TUSK else .28)*e)); neck((10 if WARG else 52 if DRAGON else 58 if DEER else 24)*e); head((22 if WARG else -34 if DRAGON else -14)*e); jaw(20*e)
         for s_,sx in SD: feet["pa"+s_]=RP["pa"+s_]+V((sx*.10*e,-.30*e,.02*e)); feet["ft"+s_]=RP["ft"+s_]+V((sx*.12*e,.02*e,.02*e)); toes["ft"+s_]=40*e
-        if not SCALY: turned(ALL,j,V((0,0,.2)),V((0,1,0)),38*e); move(ALL,(0,0,-.03*e)); feet={k:v for k,v in feet.items()}
+        if not SCALY and not TUSK: turned(ALL,j,V((0,0,.2)),V((0,1,0)),38*e); move(ALL,(0,0,-.03*e)); feet={k:v for k,v in feet.items()}
     if DRAGON:
         # wings: half open and breathing, spread for a blow, down when she falls
         a={"idle":4*s,"ready":10+5*s,"walk":7*math.sin(2*t),"limp_walk":-12+4*s,"panicked":26*s,"attack":(-6,-14,-20,22,34,26,12,3)[i%8],"hit":(18,14,6)[i%3],"death":-58*min(1,i/8)}[st]
         for s_,x in SD:
             q=V((0,1,0)); turned(["wb"+s_,"wc"+s_],j,j["wa"+s_],q,-x*a); turned(["wc"+s_],j,j["wb"+s_],q,-x*a*.5)
     legs(j,feet,toes); return j
+def worm(st,i,n):
+    j={k:v.copy() for k,v in RP.items()}; t=2*math.pi*i/n; s=math.sin(t); X=V((1,0,0)); Z=V((0,0,1)); up_=lambda k:["p%d"%q for q in range(k,6)]
+    bend=lambda k,a,ax=X:turned(up_(k+1),j,j["p%d"%k],ax,a)
+    if st in("idle","ready"): [bend(k,3.5*math.sin(t-.7*k)) for k in range(1,5)]; bend(1,7*s,V((0,1,0)))
+    elif st in("walk","limp_walk","panicked"): [bend(k,(6 if st!="panicked" else 9)*math.sin(t-.9*k)) for k in range(1,5)]; bend(1,12*s,V((0,1,0))); bend(2,10,X)
+    elif st=="attack": q=(-.2,-.7,-1,.5,1,.95,.5,.1)[i]; f=max(q,0); w=max(-q,0); bend(1,24*f-16*w); bend(2,34*f-20*w); bend(3,12*f-22*w); bend(4,-14*f-10*w)
+    elif st=="hit": q=(1,.8,.3)[i]; bend(1,-14*q); bend(3,-22*q)
+    elif st=="death": u=min(1,i/8); e=u*u*(3-2*u); bend(1,46*e); bend(2,34*e); bend(3,8*e); bend(4,-30*e); bend(1,16*e,V((0,1,0)))
+    return j
+def moth(st,i,n):
+    j={k:v.copy() for k,v in RP.items()}; t=2*math.pi*i/n; s=math.sin(t); Y=V((0,1,0)); f=(1,-1)[i%2]; al=list(j); mv=lambda d:[j.__setitem__(q,j[q]+V(d)) for q in al]; a={"idle":34,"ready":34,"walk":38,"limp_walk":26,"panicked":46,"attack":42,"hit":20,"death":0}[st]*f; drop=0
+    for s_,x in SD: turned(["wb"+s_,"wc"+s_],j,j["wa"+s_],Y,-x*(a+8)); turned(["wc"+s_],j,j["wb"+s_],Y,-x*a*.4)
+    if st in("idle","ready"): mv((0,0,.05*s-.02*f))
+    elif st in("walk","limp_walk","panicked"): turned(al,j,V((0,0,1.22)),V((1,0,0)),12); mv((.05*math.cos(t),0,.07*s-.03*f))
+    elif st=="attack": q=(-.3,-.8,-1,.4,1,.9,.4,.1)[i]; turned(al,j,V((0,0,1.22)),V((1,0,0)),24*max(q,0)-16*max(-q,0)); mv((0,-.36*max(q,0)+.12*max(-q,0),-.16*max(q,0)+.14*max(-q,0)))
+    elif st=="hit": q=(1,.8,.3)[i]; turned(al,j,V((0,0,1.22)),V((1,0,0)),-26*q); mv((0,.10*q,.03*q))
+    elif st=="death":
+        u=min(1,i/6); e=u*u; turned(al,j,V((0,0,1.22)),Y,150*e); mv((0,0,-1.10*e))
+        for s_,x in SD: turned(["wb"+s_,"wc"+s_],j,j["wa"+s_],Y,-x*(60*(1-u)-40*e))
+    return j
+def figure(st,i,n):
+    """The two who walk upright. Slow, heavy, nothing about them bends more than it must."""
+    j={k:v.copy() for k,v in RP.items()}; t=2*math.pi*i/n; c,s=math.cos(t),math.sin(t); X=V((1,0,0)); Y=V((0,1,0)); Z=V((0,0,1)); g_=1.32 if LORD else 1.0
+    TOP=["wai","che","nek","hea","top","shl","shr"]; ch=["nek","hea","top","shl","shr"]; feet={"l":V(RP["anl"]),"r":V(RP["anr"])}; lift={"l":0,"r":0}; drop=0
+    hand={"l":V(RP["wrl"]),"r":V(RP["wrr"])}; aim=V((0,-1,.12)); lean=0; turn_=0; fall=0
+    if st in("idle","ready"):
+        drop=.012*(1+s); lean=3; hand["l"]+=V((.04,-.10,.02+.01*s)); hand["r"]+=V((-.04,-.12,.12+.01*s)); aim=V((.10,-.55,.85)) if st=="ready" or LORD else V((0,-.75,-.60)); 
+        if st=="ready": lean=8; drop+=.03; feet["l"]+=V((0,-.14,0)); feet["r"]+=V((0,.12,0)); hand["r"]+=V((0,-.02,.16))
+    elif st in("walk","limp_walk","panicked"):
+        k=dict(walk=.24,limp_walk=.13,panicked=.32)[st]; lean=dict(walk=7,limp_walk=10,panicked=14)[st]; drop=.02+.02*math.cos(2*t)
+        for q,p in(("l",0),("r",math.pi)): up_=max(0,math.sin(t+p)); feet[q]+=V((0,-k*math.cos(t+p),.12*up_)); lift[q]=26*up_
+        turn_=8*c; hand["l"]+=V((0,.14*c-.06,.03)); hand["r"]+=V((0,-.10*c-.10,.10)); aim=V((.05,-.62,.78))
+    elif st=="attack":
+        q=(-.35,-.8,-1,.45,1,1,.6,.2)[i]; f=max(q,0); w=max(-q,0); lean=-10*w+24*f; turn_=-22*w+20*f; drop=.02*w+.07*f; feet["l"]+=V((0,-.22*(f if f else .4*w),0)); feet["r"]+=V((0,.12,0))
+        hand["r"]=V(RP["shr"])+V((.02*g_-.02*w,-.10-.40*f+.12*w,.34*w+(.10 if i==3 else -.20*f)))*1.0; hand["l"]=hand["r"]+V((.16,-.02,-.06)) if LORD else hand["l"]+V((.05,-.12,.10)); aim=V((0,.35,.95)) if w>.5 else V((.05,-.2,1)) if i in(0,7) else V((0,-.95,.30)) if i==3 else V((.05,-.92,-.42))
+    elif st=="hit": q=(1,.8,.3)[i]; lean=-15*q; turn_=9*q; hand["l"]+=V((.10*q,-.10*q,.22*q)); hand["r"]+=V((-.10*q,-.06*q,.12*q)); drop=.03*q; aim=V((-.2,-.8,.5))
+    elif st=="death": u=min(1,i/8); e=u*u*(3-2*u); fall=e; lean=16*e; drop=.42*min(1,u*1.8); hand["r"]+=V((-.05,-.20*e,-.10*e)); hand["l"]+=V((.05,-.24*e,-.05*e)); aim=V((-.3,-.9,-.1)); feet["l"]+=V((0,.10*e,0)); feet["r"]+=V((0,.16*e,0))
+    for q in["pel","wai","che","nek","hea","top","shl","shr","hil","hir"]: j[q]=j[q]-V((0,0,drop))
+    for q in("l","r"): hand[q]=hand[q]-V((0,0,drop*.9))
+    turned(TOP,j,j["pel"],X,lean); turned(ch,j,j["che"],Z,turn_); turned(["top"],j,j["hea"],X,-lean*.6)
+    for q,x in SD:
+        a=j["sh"+q]; j["el"+q],j["wr"+q]=two(a,LEN("sh"+q,"el"+q),LEN("el"+q,"wr"+q),hand[q],V((x*.7,.8,-.4))); d_=(j["wr"+q]-j["el"+q]).normalized(); j["ha"+q]=j["wr"+q]+d_*LEN("wr"+q,"ha"+q)
+        j["kn"+q],an=two(j["hi"+q],LEN("hi"+q,"kn"+q),LEN("kn"+q,"an"+q),feet[q],V((x*.12,-1,0))); j["an"+q]=an; v=V(RP["to"+q])-V(RP["an"+q]); v.rotate(Q(X,R(-lift[q]))); j["to"+q]=an+v
+    j["w0"]=j["har"].copy(); j["w1"]=j["w0"]+aim.normalized()*LEN("w0","w1")
+    if fall: turned(list(j),j,V((0,-.10,.05)),X,72*max(0,fall-.25)/.75); turned(list(j),j,V((0,0,0)),Z,16*fall)
+    return j
 def egg(st,i,n):
     j={k:v.copy() for k,v in RP.items()}; t=2*math.pi*i/n; w={"idle":2*math.sin(t),"ready":2*math.sin(t),"hit":(12,-8,3)[i%3],"attack":3*math.sin(t*2)}.get(st,3*math.sin(t)); q=Q((0,1,0),R(w)); v=j["top"]-j["low"]; v.rotate(q); j["top"]=j["low"]+v
     if st=="death": e=min(1,i/5); v=j["top"]-j["low"]; v.rotate(Q((1,0,0),R(78*e))); j["top"]=j["low"]+v
@@ -218,7 +408,7 @@ TB=json.load(open(H+"/../../data/sprite_frames.json"))["states"]; f0=1; spans={}
 for st in("idle","ready","walk","limp_walk","panicked","attack","hit","death"):
     r=TB[st]; n=len(r["drawings"]); ks=list(range(n))+([0] if r.get("loop") else [])
     for q,i in enumerate(ks):
-        show((warg if FOUR else egg if KIND=="egg" else toad)(st,i,n)); f=f0+q*FPS/r["fps"]
+        show((warg if FOUR else egg if KIND=="egg" else worm if KIND=="worm" else moth if KIND=="moth" else figure if MAN else toad)(st,i,n)); f=f0+q*FPS/r["fps"]
         for b in PB:
             if b.name in prev and b.rotation_quaternion.dot(prev[b.name])<0: b.rotation_quaternion.negate()
             prev[b.name]=b.rotation_quaternion.copy(); b.keyframe_insert("rotation_quaternion",frame=f); b.keyframe_insert("location",frame=f)
@@ -226,4 +416,4 @@ for st in("idle","ready","walk","limp_walk","panicked","attack","hit","death"):
 for a,b in(("weapon_swing","attack"),("chop","attack"),("shoot","attack"),("cast","attack"),("block","hit")): spans[a]=spans[b]
 S.frame_start=1; S.frame_end=f0; S.render.fps=FPS
 bpy.ops.export_scene.gltf(filepath=f"{OUT}/{KIND}.glb",export_format="GLB",export_yup=True,export_apply=False,export_animations=True,export_animation_mode="ACTIVE_ACTIONS",export_force_sampling=True,export_vertex_color="ACTIVE",export_all_vertex_colors=False,export_materials="EXPORT",export_skins=True,export_def_bones=False,export_optimize_animation_size=True)
-json.dump({"spans":spans,"tall":{"warg":1.3,"toad":.57,"drake":.85,"egg":.8,"dragon":1.85}[KIND],"parts":["body_"+KIND]},open(f"{OUT}/{KIND}.json","w")); print("DONE",KIND,len(P[0]),f0)
+json.dump({"spans":spans,"tall":{"warg":1.3,"toad":.57,"drake":.85,"egg":.8,"dragon":1.85,"wolf":1.3,"stag":2.4,"hart":2.75,"tusker":1.2,"worm":1.6,"moth":1.6,"statue":2.0,"castellan":2.1}[KIND],"parts":["body_"+KIND]},open(f"{OUT}/{KIND}.json","w")); print("DONE",KIND,len(P[0]),f0)

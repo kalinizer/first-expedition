@@ -4,7 +4,7 @@ class_name Trace extends RefCounted
 ## the numbers are in data/traces.json. A fight keeps its state in CombatSimulator.trace:
 ## {floor, places: [bool], left, sent: [uid], seen, done, by: hero id}. {} when there is nothing left to find.
 
-const LASTS: Array[String] = ["last", "last2"]     # what ten of them say together
+const LASTS: Array[String] = ["last", "last2", "last3"]     # what ten of them say together
 const NEAR_FOE: float = 3.0            # with a blade this close nobody reads
 
 

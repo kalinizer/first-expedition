@@ -44,6 +44,11 @@ static func blueprint(root: int, floor_num: int, difficulty: String, patrol: boo
 		b.dry.append(Vector3(float(d[0]) + rng.range_f(-0.9, 0.9), clampf(float(d[1]) + rng.range_f(-1.0, 1.0), 2.0, b.size.y - 2.0), float(d[2])))
 	for z: Array in f.get("burns", []):
 		b.hazards.append({"kind": "magma", "pos": Vector2(float(z[0]) + rng.range_f(-0.8, 0.8), float(z[1]) + rng.range_f(-0.5, 0.5)), "radius": float(z[2]), "all": true})
+	b.winter = f.get("winter", {})
+	for h: Array in f.get("hearths", []):
+		b.hearths.append(Vector2(float(h[0]) + rng.range_f(-0.8, 0.8), clampf(float(h[1]) + rng.range_f(-0.8, 0.8), 1.4, b.size.y - 1.4)))
+	for p: Array in f.get("ice", []):
+		b.ice.append(Vector3(float(p[0]) + rng.range_f(-1.0, 1.0), clampf(float(p[1]) + rng.range_f(-1.0, 1.0), 1.5, b.size.y - 1.5), float(p[2])))
 	for i: int in b.walls.size():
 		var w: Dictionary = b.walls[i]
 		var door: Vector2 = Vector2(w["x"], (float(w["gap_from"]) + float(w["gap_to"])) / 2.0)
