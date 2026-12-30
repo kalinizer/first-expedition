@@ -47,3 +47,4 @@ From one round of searching the web on 31 December 2026. These are reports and p
 - [x] Camp. The simulated player lights one when the squad is worn out for what it risks. No person has played it.
 - [x] Left behind: `core/tower/Cache.gd`. Supplies cost 8 rations at home. A marked way was dropped: they already know the direction of the goal, so it would have said nothing.
 - [x] Taken: `core/tower/Taken.gd`. Only with the portal open and somebody else out; one at a time; seven days. `x_taken`.
+- [x] Words first: `core/combat/Parley.gd`. Goblins and hobgoblins only, at most one band a floor, nine seconds for an answer. 120 fights with and without it, same seeds, on Floors 2, 4, 7 and 8, the simulated player answering: won 4.2 points more often (standard error 2.5), 0.09 fewer dead a fight (0.11), so a small help at most. A band that was paid took 414 gold on average. No person has played it. `x_parley`.

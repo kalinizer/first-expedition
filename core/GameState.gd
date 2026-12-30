@@ -382,6 +382,10 @@ func leave_here(kind: String) -> Dictionary:
 	return _order(session.leave_here.bind(kind))
 
 
+func answer_band(way: String) -> Dictionary:
+	return _order(session.answer_band.bind(way))
+
+
 func use_ground(i: int) -> Dictionary:
 	return _order(session.use_ground.bind(i))
 

@@ -55,6 +55,8 @@ static func seen(sim: CombatSimulator, room: int) -> bool:
 ## Whether a band is due, which then becomes the next one. Those in a room come when it is seen, those in hiding when
 ## somebody is inside, and the second in one room once the first is dead. With the goal in sight nobody waits elsewhere.
 static func due(sim: CombatSimulator) -> bool:
+	if Parley.on(sim):
+		return false
 	var all: Array[Dictionary] = sim.bp.enemy_squad_definitions
 	for i: int in range(sim.next_wave, all.size()):
 		var w: Dictionary = all[i]
@@ -127,6 +129,7 @@ static func tick(sim: CombatSimulator, dt: float) -> void:
 	if not on(sim) or sim.ctl.evac_called:
 		return
 	_look(sim)
+	Parley.tick(sim, dt)
 	Camp.tick(sim, dt)
 	if Camp.on(sim):
 		return
@@ -277,6 +280,7 @@ static func point(sim: CombatSimulator, at: Vector2) -> Dictionary:
 	if _done(sim, room) and room != sim.bp.goal_room:
 		return {"ok": false, "reason": "They have been there"}
 	Rewatch.note(sim, "point", [at])
+	Parley.broken(sim)
 	sim.tour["told"] = room
 	sim.tour["aim"] = room
 	_say(sim, "told")

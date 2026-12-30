@@ -4,7 +4,7 @@ class_name DebriefOverlay extends Sheet
 signal done
 signal again                             # they want to see it once more
 
-const SHOW: Array[String] = ["death", "taken", "leaves", "pair", "ground", "turn", "reserve", "spared", "nemesis", "grudge", "keeper", "left_one", "yield", "left_killed", "structure_down", "boss_kill", "trace", "find", "camp", "last_kill", "chain", "fusion", "awaken", "refusal", "guard", "stair_held", "stair_fell", "sign", "weapon_own", "part", "mended", "scavenge", "throws", "flask", "shatter", "panic", "phase", "ambush_sprung", "ambush", "shop", "evac"]
+const SHOW: Array[String] = ["death", "taken", "leaves", "pair", "ground", "parley", "turn", "reserve", "spared", "nemesis", "grudge", "keeper", "left_one", "yield", "left_killed", "structure_down", "boss_kill", "trace", "find", "camp", "last_kill", "chain", "fusion", "awaken", "refusal", "guard", "stair_held", "stair_fell", "sign", "weapon_own", "part", "mended", "scavenge", "throws", "flask", "shatter", "panic", "phase", "ambush_sprung", "ambush", "shop", "evac"]
 const MAX_MARKS: int = 7
 
 var report: Dictionary
@@ -215,8 +215,12 @@ static func describe(e: Dictionary) -> Array:
 			return ["star", "%s and %s: %s" % [e["with"], who, e["what"]], UiKit.GOLD]
 		"ground":
 			return ["flare", "%s %s%s" % [who, e["what"], " on %d of them" % int(e["with"]) if int(e["with"]) > 0 else ""], UiKit.GOLD]
+		"parley":
+			var did: String = {"pay": "%s pays them off" % who, "scare": "%s scares them off" % who, "talk": "%s talks them round" % who}[e["way"]]
+			var tried: String = {"pay": "They will not take %s's money" % who, "scare": "They laugh at %s" % who, "talk": "They will not listen to %s" % who}[e["way"]]
+			return ["person", did if e["taken"] else tried, UiKit.GREEN if e["taken"] else UiKit.EMBER]
 		"camp":
-			return ["fire", "A fire. %s sits up" % who, UiKit.GOLD]
+			return ["flare", "A fire. %s sits up" % who, UiKit.GOLD]
 		"shop":
 			return ["drop", "%s dropped in" % str(e["what"]).trim_prefix("Skill book: "), UiKit.MARK]
 	return ["exit", "Evacuation called", UiKit.GREEN]

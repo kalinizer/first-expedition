@@ -53,7 +53,7 @@ static func lay(s: GameSession) -> void:
 
 
 static func _in(p: Dictionary, units: Array) -> Array:
-	return units.filter(func(u: CombatUnit) -> bool: return u.pos.distance_to(p["at"]) < float(p["radius"]) and not u.hidden)
+	return units.filter(func(u: CombatUnit) -> bool: return u.pos.distance_to(p["at"]) < float(p["radius"]) and not u.hidden and not Parley.parted(u))
 
 
 ## What it would hit. Two small ones are worth it, or one that is not small. Ice only minds the heavy.
@@ -130,7 +130,7 @@ static func use(sim: CombatSimulator, p: Dictionary, by: CombatUnit) -> void:
 
 ## Goblins with fire look for dry grass with people standing in it.
 static func tick(sim: CombatSimulator) -> void:
-	if sim.ticks % 10 != 0:
+	if sim.ticks % 10 != 0 or Parley.on(sim):
 		return
 	for p: Dictionary in places(sim):
 		if p["done"] or p["kind"] != "grass" or _in(p, sim.in_it(0)).size() < 2 or not _in(p, sim.in_it(1)).is_empty():
@@ -162,5 +162,6 @@ static func order(sim: CombatSimulator, i: int) -> Dictionary:
 	if i < 0 or i >= all.size() or all[i]["done"]:
 		return {"ok": false, "reason": "There is nothing there to use"}
 	Rewatch.note(sim, "ground", [i])
+	Parley.broken(sim)
 	all[i]["called"] = true
 	return {"ok": true, "reason": ""}

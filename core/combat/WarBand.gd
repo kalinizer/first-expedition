@@ -188,7 +188,7 @@ static func _go(sim: CombatSimulator, m: CombatUnit) -> void:
 
 ## Out in the country nobody runs for an edge. They run for wherever nobody can see them.
 static func _slips_out(sim: CombatSimulator, u: CombatUnit, near: CombatUnit, dt: float) -> bool:
-	u.tag = CombatSimulator.ROUTED
+	u.tag = CombatSimulator.ROUTED if not Parley.parted(u) else Parley.PARTS
 	u.tag_left = 0.3
 	var far: float = near.pos.distance_to(u.pos) if near != null else INF
 	if float(u.special_cd["leaving"]) <= 0.0 or far > Explore.EYES or far > 6.0 and not sim.in_it(0).any(func(a: CombatUnit) -> bool: return a.pos.distance_to(u.pos) < Explore.EYES and sim.bp.sees(a.pos, u.pos)):
@@ -203,7 +203,7 @@ static func _slips_out(sim: CombatSimulator, u: CombatUnit, near: CombatUnit, dt
 		if good > top:
 			top = good
 			best = d
-	sim._walk(u, sim.bp.land.sites[best["to"]], dt, CombatSimulator.PANIC_PACE)
+	sim._walk(u, sim.bp.land.sites[best["to"]], dt, CombatSimulator.PANIC_PACE if not Parley.parted(u) else 1.0)
 	return true
 
 

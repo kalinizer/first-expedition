@@ -86,6 +86,7 @@ var lived: bool = false                  # its world has a history that can be f
 var mornings: Dictionary = {}            # what they get up early for, see Mornings.gd
 var accounts: Dictionary = {}            # what the survivors tell at home, see Accounts.gd
 var taken: Dictionary = {}               # somebody they dragged off, and how long there is, see Taken.gd
+var parleys: Dictionary = {}             # land -> the day a band there was paid or saw through a threat, see Parley
 var caches: Dictionary = {}              # floor -> what a squad left there, see Cache.gd
 var pairs: Dictionary = {}               # moves two people have found together, see Pairs.gd
 var offer: Dictionary = {}               # you said that nobody hurt goes up, see Reading.gd
@@ -1853,6 +1854,7 @@ func _set_up_raid(floor_num: int, people: Array[HeroData], leader_id: String, st
 		if Turn.fits(raid.bp):
 			Turn.draw(raid, _next_stream("TURN"))
 		Mercy.remember(self, DeterministicStream.derive(root, "MERCY", int(cursors["RAID"])))
+		Parley.lay(self)
 	Trace.lay(raid, traces)
 
 
@@ -2129,6 +2131,19 @@ func use_ground(i: int) -> Dictionary:
 	return _written(Ground.order(raid, i), ["ground", i]) if raid != null else no("Nobody is in the Tower")
 
 
+## An answer to a band that waits for one, see Parley. The gold goes from home, and only if they take it.
+func answer_band(way: String) -> Dictionary:
+	if raid == null:
+		return no("Nobody is in the Tower")
+	var price: int = Parley.price(raid) if way == "pay" else 0
+	if citadel.gold < price:
+		return no("There is not that much gold at home")
+	var r: Dictionary = Parley.order(raid, way)
+	if r["ok"] and r["taken"]:
+		citadel.gold -= price
+	return _written(r, ["parley", way])
+
+
 func rally_flare(at: Vector2) -> Dictionary:
 	return _written(raid.rally_flare(at), ["flare", at.x, at.y]) if raid != null else no("Nobody is in the Tower")
 
@@ -2227,6 +2242,7 @@ func finish_expedition() -> Dictionary:
 	Explore.bring_home(self, r)
 	Camp.bring_home(self, r)
 	Cache.bring_home(self)
+	Parley.bring_home(self, r)
 	Mercy.bring_home(self, r)
 	var word: String = Nemesis.after(self, r)
 	if word != "":
@@ -3487,7 +3503,7 @@ func to_dict() -> Dictionary:
 	return {
 		"root": root, "difficulty": difficulty, "clock": clock.to_dict(), "citadel": citadel.to_dict(), "bonds": bonds.to_dict(),
 		"memorial": memorial.to_dict(), "heroes": people, "cursors": cursors.duplicate(), "taken_names": taken_names.duplicate(),
-		"one_world": one_world, "tower_air": tower_air, "maps": maps, "lived": lived, "lore": lore.duplicate(true), "offer": offer.duplicate(true), "taken": taken.duplicate(true), "caches": caches.duplicate(true), "pairs": pairs.duplicate(true), "accounts": accounts.duplicate(true), "mornings": mornings.duplicate(true), "floors_cleared": floors_cleared, "renown": renown, "opened": opened.duplicate(), "mourning": mourning.duplicate(), "grief_for": grief_for.duplicate(true), "collapsed": collapsed.duplicate(),
+		"one_world": one_world, "tower_air": tower_air, "maps": maps, "lived": lived, "lore": lore.duplicate(true), "offer": offer.duplicate(true), "taken": taken.duplicate(true), "caches": caches.duplicate(true), "parleys": parleys.duplicate(true), "pairs": pairs.duplicate(true), "accounts": accounts.duplicate(true), "mornings": mornings.duplicate(true), "floors_cleared": floors_cleared, "renown": renown, "opened": opened.duplicate(), "mourning": mourning.duplicate(), "grief_for": grief_for.duplicate(true), "collapsed": collapsed.duplicate(),
 		"notes": notes.duplicate(true), "raid": raid.to_dict() if raid != null else {}, "raid_squad": raid_squad.duplicate(),
 		"raid_start": raid_start.duplicate(true), "report": report.duplicate(true), "decision": decision.duplicate(true),
 		"trial": trial.duplicate(true), "ruins": ruins.duplicate(true), "mock": mock.duplicate(true), "last_mock_day": last_mock_day,
@@ -3514,7 +3530,7 @@ static func from_dict(d: Dictionary) -> GameSession:
 	s.memorial.from_dict(d["memorial"])
 	for row: Dictionary in d["heroes"]:
 		s.heroes.append(HeroData.from_dict(row))
-	for k: String in ["cursors", "taken_names", "mourning", "grief_for", "collapsed", "raid_start", "report", "decision", "trial", "ruins", "mock", "told", "haunted", "known", "left", "grudge", "deeds", "called", "wish", "company", "village", "season", "strike", "last_fight", "spared", "saga", "lore", "offer", "taken", "caches", "pairs", "accounts", "mornings"]:
+	for k: String in ["cursors", "taken_names", "mourning", "grief_for", "collapsed", "raid_start", "report", "decision", "trial", "ruins", "mock", "told", "haunted", "known", "left", "grudge", "deeds", "called", "wish", "company", "village", "season", "strike", "last_fight", "spared", "saga", "lore", "offer", "taken", "caches", "parleys", "pairs", "accounts", "mornings"]:
 		s.set(k, (d.get(k, {}) as Dictionary).duplicate(true))
 	s.village_last = int(d.get("village_last", 0))
 	s.last_mock_day = d.get("last_mock_day", 0)
