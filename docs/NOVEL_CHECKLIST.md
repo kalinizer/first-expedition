@@ -38,8 +38,8 @@ permanent death with funerals and mourners, the ranker reborn as one star, world
 | 18 | **Skill transfer station** | N | S | Low priority: 17 does it with people **Done in round 11.** |
 | 19 | **Five and six stars that mean something**: looks, a fight of their own, a will of their own | N | L | Level caps exist, content for them does not |
 | 20 | **Equipment from banners, exclusive arms, sets** | N | M | Weapons with a maker and a history are the better version. Exclusive arms only |
-| 21 | **The Crack**: other Masters' bases, visits, trade, war, being invaded | N | XL | With the server these can be real people. Not before accounts are safe |
-| 22 | **Season events and a world ranking that is real** | N | L | Needs 7 |
+| 21 | **The Crack**: other Masters' bases, visits, trade, war, being invaded | N | XL | With the server these can be real people. Not before accounts are safe. **Begun in round 29:** a look at the base of a real account. No visits, trade or war |
+| 22 | **Season events and a world ranking that is real** | N | L | Needs 7. **Done in round 29:** four seasons, also offline; the real accounts of a server in the ranking |
 | 23 | **An airship or another base that moves** | N | L | Late. Pretty, and nothing needs it yet |
 | 24 | **The company behind the app**: the news, the terms and the fairy lie, and one finds out | N | M | The pages exist in the Archive. Nothing in the client itself ever cracks |
 | 25 | **An ending**: refuse the Tower, seven stars, what comes after 100 | N | XL | Needs a plot of our own |

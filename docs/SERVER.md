@@ -49,6 +49,21 @@ older copy by itself and kept as `.damaged`.
   becomes an object or a script.
 - `net/ServerLink.gd` is the device's side.
 
+## The ranking and a look at another base
+Built in round 29. Two questions change nothing in any account: `board` and `visit`. Only a device that has opened an account may ask.
+- **Where it comes from.** `net/PublicBoard.gd` reads what the server itself worked out, after each save, and all accounts at the start. What a device says about itself
+  is never used. On the list is every account that has cleared a floor, also while nobody plays it.
+- **What others see:** the name over the gate if there is one, renown, floors, day, how many people, how many dead, seasons kept. A look adds the
+  buildings with their levels, and the first names of the last three dead with the day. **Never** the id, the seed, the code, the names of the living, or when somebody plays.
+- **A look is asked for by place** in the list that device was given last. The ids stay on the server. Nothing is written, and the other Master is not told.
+- **Names** are what the player typed, cut to 18 signs, without anything that turns the writing round, stacks on a letter or cannot be seen. **There is no filter for rude words**, and nobody can report one.
+- The first 40 and three on each side of whoever asks. Put in order at most once a second. One look every 0.4 seconds for each line.
+- The device takes an answer only if every field has the form it should have.
+- **Pay does not follow it.** The daily gold for a place still goes by the place among the 24 invented Masters. Both sides have to work out the same gold, and
+  the device cannot know the others at that moment. The page says so.
+
+The line speaks version 2 since then: **a server that was started before has to be started again** with the new app.
+
 ## News without a new app
 ```
 tools/server/news.sh my_news.json
@@ -71,6 +86,7 @@ Weak spots, all known:
 - Saved means handed to the system. If the power goes, the last seconds can be missing.
 - All copies are on the same disk as the accounts.
 - A lost code cannot be replaced, and one that got out cannot be changed.
+- Several accounts of one person all stand on the ranking. Whoever tries a fight in private until it goes well also stands higher for it.
 - One process, one processor core. How many can play at once has not been measured.
 
 ## Before friends can join over the internet

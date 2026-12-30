@@ -150,3 +150,11 @@ From `docs/ONLINE_PLAN.md`, steps 2 to 4. Done as planned unless it is listed he
 - **Only this computer can be dialled** until the line is encrypted.
 - **A fight nobody watches ends after ten minutes of it** even if nothing in it moves any more: whoever stands walks home without a reward.
 - **The daily copy stays on the same disk.** The plan wants a second place, and there is none yet.
+
+## Seasons and a real ranking, 30 December 2026
+- **A season runs on the account's own calendar,** not on the real one. In the novel's kind of game a season ends on a date and whoever was away has missed it. Here it waits, and playing every day gains nothing. The price: two people on a server are not in the same season at the same time.
+- **It begins only with a yes.** Its rules change what is wise, and somebody in the middle of something else should not have that done to them.
+- **It pays no gold, gems or renown.** What it leaves is for the people in it: a friend, a new face, a name brought home. Otherwise saying no would be a mistake and the ranking would count seasons.
+- **Four, and they come round again.** Each asks for something the rest of the game does not: company, room, everybody's turn, going back.
+- **Pay does not follow the real ranking.** Only the invented 24 decide the daily gold. Real people should not cost each other anything by playing.
+- **The Crack is only a look.** No raids on people who are asleep, nothing that can be taken, and no contracts between accounts: a person sent to a real stranger needs both sides to be safe against cheating first.
