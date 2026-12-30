@@ -265,7 +265,7 @@ func _people(s: GameSession, objections: Dictionary) -> Control:
 			tone = UiKit.VIOLET.lerp(UiKit.TEXT, 0.25)
 			more.append_array(carried)
 		if not worries.is_empty():
-			lines.append("%s: %d warning%s." % [Tables.word("fairy"), worries.size(), "" if worries.size() == 1 else "s"])
+			lines.append("%s keeps her worries to herself." % Tables.word("fairy") if FairyWish.silence(s) != "" else "%s: %d warning%s." % [Tables.word("fairy"), worries.size(), "" if worries.size() == 1 else "s"])
 			tone = UiKit.RED.lerp(UiKit.TEXT, 0.45)
 			for i: int in worries.size():
 				more.insert(i, "%s: %s" % [Tables.word("fairy"), worries[i]])

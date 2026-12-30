@@ -34,7 +34,7 @@
   "cracks": {
     "title": [[1, "Nobody comes back twice. I have looked."], [2, "Nobody comes back twice. Ask them about the first time."], [4, "Nobody comes back. That is the whole sentence."]],
     "plaza": [[1, "{count} summoned so far. No two alike, and none returned. Some asked."], [2, "{count} summoned so far. I could tell you all the names."], [4, "{count} taken so far. We used to write it like that."]],
-    "codex": [[1, "Seven figures. They told me not to say what they open, so there is something they open."], [3, "Seven figures, one for each of us who built it. I am not one of the seven. I only carried the lamp."]]
+    "codex": [[1, "Seven figures. They told me not to say what they open, so there is something they open."], [3, "Seven figures, one for each of us who built it. I am not one of the seven. I only held the ladder."]]
   },
   "text": {
     "from": "From {client}", "margin": "Beside it, by hand",

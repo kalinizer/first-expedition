@@ -170,10 +170,11 @@ func _identity(h: HeroData) -> Control:
 		UiKit.row([UiKit.glyph("world", 16, UiKit.MARK), UiKit.fit(w.where() + (", gone" if s.collapsed.has(w.dimension_id) else ""), 15, UiKit.MARK, "strong")], 6),
 		UiKit.fit(h.profession, 20, UiKit.TEXT, "title"),
 		UiKit.para(h.bio, 15)], 5)
-	if Reputation.said(h) != "":               # what they had heard of you, before anything else about them
-		facts.add_child(UiKit.section("At the gate"))
+	if Reputation.said(h) != "":               # what they had heard of you comes before where they are from
 		facts.add_child(TermsPage.by_hand("\"%s\"" % Reputation.said(h), 17))
 		facts.add_child(UiKit.para(Reputation.manner(h), 15, UiKit.MARK))
+		facts.move_child(facts.get_child(-1), 0)
+		facts.move_child(facts.get_child(-1), 0)
 	if h.taste_known:
 		facts.add_child(UiKit.para("%s. %s" % [h.taste, GiftEngine.table()["taste_lines"][h.taste]], 15, UiKit.GOLD))
 	facts.add_child(UiKit.section("Brought"))

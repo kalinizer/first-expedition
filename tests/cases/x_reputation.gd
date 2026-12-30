@@ -212,8 +212,9 @@ func _a_name() -> void:
 	var holes: bool = true
 	for id: String in Reputation.table()["tales"]:
 		var row: Dictionary = Reputation.table()["tales"][id]
-		for n: int in [1, 7]:
-			holes = holes and not Reputation.line({"id": id, "size": 0.5, "count": n}).contains("{") and not Reputation.line({"id": id, "size": 0.5, "count": n}).contains("1 times")
+		for n: int in [1, 7, 21]:
+			holes = holes and not Reputation.line({"id": id, "size": 0.5, "count": n}).contains("{")
+			holes = holes and not Reputation.line({"id": id, "size": 0.5, "count": n}).contains(" 1 times") and not Reputation.line({"id": id, "size": 0.5, "count": n}).contains("2once")
 		holes = holes and (row["said"] as Array).size() >= 3 and float(row["trust"]) * float(row["fear"]) < 0.0
 	check(holes, "every tale can be told, and what makes them trust you makes them less afraid")
 

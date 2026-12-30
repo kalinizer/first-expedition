@@ -15,11 +15,11 @@
       "said": ["What time is it? Is it before noon?", "I will not say anything. I only wanted to say that I will not say anything.", "They told me to stand at the back. I am good at standing at the back."]},
     "sent": {"from": 2, "full": 6, "trust": -9, "fear": 5, "name": "the Dealer", "tale": "people leave your place on carts, with a price on them. {count} of them so far",
       "said": ["What am I worth? They say you would know.", "I will not unpack yet, if that is all right.", "I met somebody who used to live here. They asked who has the bed."]},
-    "gate": {"from": 1, "full": 4, "trust": -9, "fear": 8, "name": "the Open Gate", "tale": "you put people out of the gate, and there is nothing outside the gate. {count} went",
+    "gate": {"from": 1, "full": 4, "trust": -9, "fear": 8, "name": "the Open Gate", "tale": "you put people out of the gate, and there is nothing outside the gate. {count} went that way",
       "said": ["I am not much trouble. You will see. I am hardly any trouble.", "I looked at the gate from the outside for a while before I came in.", "They say one can leave here very quickly."]},
     "kept": {"from": 1, "full": 4, "trust": 9, "fear": -4, "name": "the One Who Means It", "tale": "what you say is what happens. It was tried {count} times",
       "said": ["They say that if you say it, it is so. Then say something. Anything.", "I heard you gave your word to somebody and it held. That is why I am standing here.", "You do not talk much, they say, but one can put weight on it."]},
-    "broke": {"from": 1, "full": 3, "trust": -11, "fear": 3, "name": "Tomorrow", "tale": "your word is good until somebody needs it. {count} people found out",
+    "broke": {"from": 1, "full": 3, "trust": -11, "fear": 3, "name": "Tomorrow", "tale": "your word is good until somebody needs it. It was needed {count} times",
       "said": ["You need not promise me anything. They told me about that.", "They call you Tomorrow. I thought it was a kind name, at first.", "Just tell me what the work is. Not the rest."]},
     "taken": {"from": 1, "full": 3, "trust": 8, "fear": -6, "name": "the Lit Window", "tale": "you took somebody in who was not yours to feed. That was {count} times",
       "said": ["They said there would be a light on. There was a light on.", "Is it true about the one you brought home? They tell it everywhere.", "I heard you do not ask whose somebody is."]},
@@ -27,7 +27,7 @@
       "said": ["They say one can come to your door here. I am not going to. I only like it.", "Somebody told me you listened. They were still surprised.", "I heard about the chairs."]},
     "refused": {"from": 1, "full": 2, "trust": -8, "fear": 9, "name": "the Shut Door", "tale": "your people stood at your door, and you left them standing",
       "said": ["They told me not to knock. So I waited until you came out.", "Is there anybody here one can ask things? They said not you.", "I hear people sat down in the yard here. How did that end?"]},
-    "rest": {"from": 1, "full": 3, "trust": 7, "fear": -7, "name": "the Bench", "tale": "people get old at your place. {count} have hung up their boots",
+    "rest": {"from": 1, "full": 3, "trust": 7, "fear": -7, "name": "the Bench", "tale": "people get old at your place. {count} hung up their boots",
       "said": ["Is that somebody sitting down? In the middle of the day? So it is true.", "They say you let people stop. I did not know that people could stop.", "I should like to see the bench. They talk about a bench."]}
   },
   "answers": {

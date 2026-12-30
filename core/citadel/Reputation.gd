@@ -85,7 +85,8 @@ static func _sure(t: Dictionary) -> String:
 
 
 static func _tale(t: Dictionary) -> String:
-	return str(table()["tales"][t["id"]]["tale"]).format({"count": t["count"]}).replace("1 times", "once")
+	var told: String = str(table()["tales"][t["id"]]["tale"])
+	return told.replace("{count} times", "once").format(t) if int(t["count"]) == 1 else told.format(t)
 
 
 ## One tale as a sentence: "People say two go in at your place and one comes out. 3 went that way."
