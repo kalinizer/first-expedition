@@ -14,7 +14,7 @@ const SILENCE: int = 30000                # ms without a word, and the line is c
 const DONE_KEPT: int = 40                 # answers kept, for a device that did not hear them. More than ServerLink ever has waiting
 const AHEAD: int = 1200                   # ticks a fight may go on between two messages
 const MOST_ORDERS: int = 5000             # in one fight
-const SLICE: int = 200                    # ticks of an abandoned fight in one poll, so that nobody else waits for it
+const SLICE: int = 50                     # ticks of an abandoned fight in one poll, so that nobody else waits for it
 const HOURS_KEPT: float = 30.0            # lived hours a device may have saved up
 
 var store: AccountStore
