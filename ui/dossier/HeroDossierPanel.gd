@@ -246,6 +246,8 @@ func _story(c: VBoxContainer, s: GameSession, h: HeroData) -> void:
 	var office: String = Officers.office_of(s, h.hero_id)
 	if office != "":
 		c.add_child(_fact(str(Officers.row(office)["icon"]), "%s. %s" % [Officers.row(office)["name"], Officers.way_text(office, h)], UiKit.GOLD))
+	if Enough.taught(s, h) > 0.0:
+		c.add_child(_fact("person", str(Enough.table()["text"]["taught"]).format({"percent": roundi(Enough.taught(s, h) * 100.0), "count": s.heroes.filter(func(o: HeroData) -> bool: return Enough.stopped(o)).size()}), UiKit.MARK))
 	if h.expeditions > 0:
 		var job: String = "Has been up %s." % ("once" if h.expeditions == 1 else "%d times" % h.expeditions)
 		if Enough.last_time(h):

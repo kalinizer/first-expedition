@@ -14,7 +14,17 @@ static func wear(h: HeroData) -> int:
 	var wounds: int = 0
 	for id: String in h.wound_count:
 		wounds += int(h.wound_count[id])
-	return h.expeditions - int(h.activity == "Tower") + wounds * int(t["wound"]) + h.lasting_marks.size() * int(t["scar"])
+	return h.expeditions - int(h.activity == "Tower") - floori(int(h.feats.get("patrols", 0)) * (1.0 - float(t["patrol"]))) + wounds * int(t["wound"]) + h.lasting_marks.size() * int(t["scar"])
+
+
+## How much faster somebody learns because people who have been up there have the time to show them. 0 for whoever is nearly as good.
+static func taught(s: GameSession, h: HeroData) -> float:
+	var t: Dictionary = table()["teach"]
+	var teachers: Array[HeroData] = s.heroes.filter(func(o: HeroData) -> bool: return o != h and stopped(o))
+	var best: int = 0
+	for o: HeroData in teachers:
+		best = maxi(best, o.level)
+	return float(t["each"]) * mini(teachers.size(), int(t["most"])) if h.level < best * float(t["under"]) else 0.0
 
 
 static func worn(h: HeroData) -> bool:

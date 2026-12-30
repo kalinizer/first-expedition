@@ -19,6 +19,7 @@ func run() -> void:
 	_newcomers()
 	_page_and_fight()
 	_houses()
+	_teaching()
 	_saved()
 	_the_dead_are_quoted()
 	finished = true
@@ -59,6 +60,25 @@ func _houses() -> void:
 		h.feats["stopped"] = 3
 	s.citadel.gold = 5000
 	check(s.can_summon("normal") == "" and not s.overcrowded(), "a base full of them can still call somebody new")
+
+
+func _teaching() -> void:
+	var s: GameSession = _base(30)
+	var h: HeroData = s.heroes[1]
+	h.level = 5
+	near(Enough.taught(s, h), 0.0, "nobody has the time to teach while they all go up")
+	s.heroes[0].feats["stopped"] = 3
+	near(Enough.taught(s, h), 0.25, "one who has stopped does")
+	h.level = 18
+	near(Enough.taught(s, h), 0.0, "but has nothing more to show somebody nearly as good")
+	h.level = 5
+	for o: HeroData in s.heroes:
+		if o != h:
+			o.feats["stopped"] = 3
+	near(Enough.taught(s, h), 1.0, "and four are as good as six")
+	h.expeditions = 10
+	h.feats["patrols"] = 6
+	same(Enough.wear(h), 7, "a patrol wears half as much as a new floor")
 
 
 func _wear() -> void:

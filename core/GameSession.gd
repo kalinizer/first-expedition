@@ -2048,7 +2048,9 @@ func finish_expedition() -> Dictionary:
 		if u.hero == null or u.dead:
 			continue
 		var h: HeroData = u.hero
-		var ups: int = h.gain_xp(xp)
+		var ups: int = h.gain_xp(roundi(xp * (1.0 + Enough.taught(self, h))))
+		if raid.bp.patrol:
+			h.add_feat("patrols")
 		if raid.outcome == "clear":
 			_faced(h, floor_num)         # before today's memories: a wound is not beaten by the fight that gave it
 		h.fatigue = minf(100.0, h.fatigue + 35.0)

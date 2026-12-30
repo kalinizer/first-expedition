@@ -1,6 +1,8 @@
 {
-  "_note": "People worn down by the job, see core/ai/Enough.gd. wear is expeditions plus wound for every wound in their life plus scar for every lasting mark. From worn on somebody has had enough, or cannot stop. Every point past it costs less of power, up to most. heir: how much of the levels between them whoever takes their place makes up. again: how much more wear before it is brought up a second time.",
+  "_note": "People worn down by the job, see core/ai/Enough.gd. wear is expeditions plus wound for every wound in their life plus scar for every lasting mark. From worn on somebody has had enough, or cannot stop. Every point past it costs less of power, up to most. heir: how much of the levels between them whoever takes their place makes up. patrol: what a patrol of a cleared floor wears, against 1 for a new one. teach: everybody who has stopped lets those below under of the best level among them learn each faster, up to most teachers. again: how much more wear before it is brought up a second time.",
   "worn": 20, "wound": 1, "scar": 5, "again": 8, "heir": 0.5, "less": 0.01, "most": 0.12,
+  "patrol": 0.5,
+  "teach": {"each": 0.25, "most": 4, "under": 0.6},
   "cannot_stop": ["Proud", "Reckless", "Ambitious", "Hot-Blooded", "Loyal"],
   "last": {"fear": -8, "power": 0.06},
   "told": {"days": 14, "fear": -5},
@@ -10,6 +12,7 @@
     "worn": "Worn by the job ({wear}): {effects}",
     "last": "The last time up: {effects}",
     "told": "{who} told them what it is like up there: {effects}",
+    "taught": "Learns {percent}% faster: {count} who have stopped take turns teaching.",
     "refuses": "They have stopped.",
     "stopped": "{who} has put the boots by the door, and is not going up again. They moved into a small house by the gate. Their bed is free.",
     "heir": "{who} took {heir} out behind the yard for a day, and showed them everything twice. Level {from} to {to}.",
