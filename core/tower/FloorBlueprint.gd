@@ -11,6 +11,9 @@ var size: Vector2
 var walls: Array[Dictionary] = []    # {x, gap_from, gap_to}: a wall across the field with one opening
 var water: float = 0.0              # how deep the whole place stands in it, 0 to 1
 var dry: Array[Vector3] = []         # x, z, radius: where it does not
+var winter: Dictionary = {}          # {bite, calm, blow}: how cold it is and how the snow comes, see Winter. {} where it is not
+var hearths: Array[Vector2] = []     # fires to get warm by
+var ice: Array[Vector3] = []         # x, z, radius
 var mud: Array[Vector3] = []         # x, z, radius
 var hazards: Array[Dictionary] = []  # {kind: "acid"|"magma"|"poison"|"frost", pos: Vector2, radius, all: monsters too}
 var enemy_squad_definitions: Array[Dictionary] = []

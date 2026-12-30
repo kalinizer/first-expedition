@@ -83,7 +83,7 @@ func _initialize() -> void:
 	t.append(["chief bare", ["body_chief", "head_chief_bare"], "weapon_swing", 0.36, Vector2(0.8, 0.6), "chieftain"])
 	pages.append(["monsters", 9, 2.7, t])
 	t = []
-	for b: String in ["warg", "warg_rider", "toad", "drake", "dragon", "egg"]:
+	for b: String in ["warg", "warg_rider", "toad", "drake", "dragon", "egg", "wolf", "stag", "hart", "tusker", "moth", "worm", "statue", "castellan"]:
 		for m: Array in [["idle", 0.1], ["walk", 0.25], ["walk", 0.7], ["attack", 0.17], ["attack", 0.36], ["hit", 0.1], ["death", 1.4]]:
 			var state: String = m[0]
 			t.append([b + " " + state, ["body_" + b], state, m[1], Vector2(1, 0.4), b])

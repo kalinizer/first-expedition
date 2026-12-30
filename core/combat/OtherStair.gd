@@ -44,7 +44,7 @@ static func begin(s: GameSession, squad: Array[HeroData], own: FloorBlueprint) -
 	_ground(sim.bp, own)
 	var f: CombatSimulator = CombatSimulator.new()
 	f.minds = DeterministicStream.new(sim.minds.next_u64())
-	f.setup(own, squad, squad[0].hero_id, s.bonds, s.difficulty, DeterministicStream.new(sim.minds.next_u64()), sim.grief)
+	f.setup(own, squad, squad[0].hero_id, s.bonds, s.difficulty, DeterministicStream.new(sim.minds.next_u64()), sim.grief, {}, "", Winter.fed(s, squad, own.floor_number))
 	f.mind["lessons"] = s.memorial.lessons()
 	f.slighted = HighStars.slighted(squad, squad[0].hero_id)
 	sim.front = f

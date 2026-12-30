@@ -160,7 +160,7 @@ static func kind_of(layers: Array[String]) -> String:
 	var slight: bool = false
 	for l: String in layers:
 		if l == "body_chief": return "chief"
-		if l in ["body_toad", "body_drake", "body_dragon", "body_egg"]: return l.trim_prefix("body_")
+		if l in ["body_toad", "body_drake", "body_dragon", "body_egg", "body_wolf", "body_stag", "body_hart", "body_tusker", "body_moth", "body_worm", "body_statue", "body_castellan"]: return l.trim_prefix("body_")
 		if l.begins_with("body_warg"): return "warg"
 		if l.begins_with("body_goblin"): return "goblin"
 		if l.begins_with("body_hob"): return "hob"

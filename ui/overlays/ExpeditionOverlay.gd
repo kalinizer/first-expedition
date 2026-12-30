@@ -136,6 +136,9 @@ func _about_floor(s: GameSession) -> Control:
 	c.add_child(UiKit.para(bp.intro, 15))
 	if not SideDoors.is_door(_floor) and Lands.of(_floor).has("note"):
 		c.add_child(_note("eye", Lands.of(_floor)["note"], UiKit.SOFT))
+	var food: Array = Winter.food_line(s, _floor, _squad.size())
+	if not food.is_empty():
+		c.add_child(_note("eye", food[0], UiKit.RED if food[1] else UiKit.GOLD))
 	if not bp.air.is_empty():
 		c.add_child(_note("eye", "%s. %s" % [bp.air["name"], bp.air["text"]], UiKit.SOFT))
 	if SideDoors.is_door(_floor):

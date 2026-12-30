@@ -18,7 +18,7 @@ permanent death with funerals and mourners, the ranker reborn as one star, world
 
 | # | What | From | Size | Why it matters |
 |---|---|---|---|---|
-| 1 | **Floors 11 to 100**, each ten with its own land, enemies and rule | N | XL | Twenty exist (round 20). Everything else needs somewhere to go |
+| 1 | **Floors 11 to 100**, each ten with its own land, enemies and rule | N | XL | Thirty exist (rounds 20 and 25). Everything else needs somewhere to go |
 | 2 | **Floors that tell why a world fell.** A goal the clear condition does not mention, found by looking | N | M | Makes a floor a place and not a fight. Best single source of story **Done in round 8.** |
 | 3 | **Survival floors**: hold out until the time is up | N | S | The one common mission kind missing besides 4 **Done in round 8.** |
 | 4 | **Infiltration**: guards who can fail to see you | D | M | Rules half built on branch `s-sight` |

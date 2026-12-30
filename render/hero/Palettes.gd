@@ -2,7 +2,7 @@ class_name Palettes extends RefCounted
 ## The colours of every person. The document asks for a 16 colour strip each; the richer art uses three strips a person
 ## (48 materials, see tools/art/mats.py), stacked in one texture, which is what lets a whole crowd share a single draw call.
 
-const ROWS: int = 160
+const ROWS: int = 176
 const STRIPS: int = 3
 const INK: String = "0e0b14"
 const BLOOD: Array = ["8a1420", "4a0a14"]
@@ -13,6 +13,9 @@ const BLUE: Array = ["1f4fae", "3f8ce8", "6cc0ff", "b4e4ff", "f6fdff"]
 const FIRE: Array = ["7a1c14", "d8481c", "ffa032", "ffd678", "fffbe0"]
 const GREEN: Array = ["0c2a1c", "1c6a44", "46c078", "9cf0ac", "eafff0"]
 const VIOLET: Array = ["3a1f78", "7a48d8", "ae86ff", "d9c4ff", "fbf6ff"]
+const ICE: Array = ["1c3c5c", "3f7fae", "7cc4e6", "bfeaf8", "f6feff"]
+## The people and beasts of the snow have one coat each: it is what somebody looks for in a gust.
+const WINTER: Array[String] = ["rimewolf", "icemoth", "driftworm", "driftstag", "whitehart", "frosttusk", "hallstatue", "castellan", "whitebow", "windcaller", "lamplighter", "rimeguard", "icemason", "skater"]
 ## Monsters: skin, hair, cloth, under, accent, glow.
 const MONSTERS: Dictionary = {
 	"goblin": [["10190f", "27402b", "4a6b3c", "7d9c4e", "b6c76c"], ["1a1014", "2f1c20", "4a2f2c", "6d4a3c", "9a7056"], ["1a1318", "33262a", "52403a", "76604c", "a08a64"], ["1f1218", "3b2224", "61392e", "9a8a78", "d9cdbf"], ["2a0f1c", "521a28", "86282f", "b8443a", "e0705a"], FIRE],
@@ -43,6 +46,20 @@ const MONSTERS: Dictionary = {
 	"warden": [["1c1210", "4a2e22", "8a5a3e", "b98058", "deb08a"], ["100c0c", "241c1a", "40322c", "64524a", "907c70"], ["1e0e0e", "42201a", "703626", "9c5434", "c88452"], ["1a1614", "3a302a", "5e5044", "8c7c6a", "c0b09a"], ["2a1a0c", "5a3a14", "94641e", "c8963a", "ecc86e"], FIRE],
 	"shellspear": [["1c1210", "4a2e22", "8a5a3e", "b98058", "deb08a"], ["100c0c", "241c1a", "40322c", "64524a", "907c70"], ["14100e", "302622", "52423a", "7c665a", "aa9484"], ["1a1614", "3a302a", "5e5044", "8c7c6a", "c0b09a"], ["2a1a0c", "5a3a14", "94641e", "c8963a", "ecc86e"], FIRE],
 	"dragon": [["14121a", "302e3a", "565262", "827c8c", "b4acb8"], ["100a0c", "2c1618", "54282a", "88443c", "bc7058"], ["14080c", "34121a", "5e2028", "8e3638", "bc5c50"], ["1c1612", "42342a", "6e5a44", "a08a68", "d2c09a"], ["2a0f1c", "521a28", "86282f", "b8443a", "e0705a"], FIRE],
+	"rimewolf": [["2a3040", "505c74", "808ea4", "b0bcca", "dce4ec"], ["222838", "3e485e", "66748c", "96a4b6", "c4ced8"], ["323a4c", "5a6880", "8898ae", "b8c4d2", "e2e8ee"], ["46546c", "7c90ac", "b4c6d8", "dfeaf2", "fbfdff"], ["2a0f1c", "521a28", "86282f", "b8443a", "e0705a"], ICE],
+	"icemoth": [["343244", "625e78", "9a94a8", "ccc6d0", "f0ecee"], ["241c2c", "443650", "6c587a", "9a84a4", "ccbacc"], ["2e3450", "545e88", "8892b8", "bcc4dc", "e6eaf4"], ["46546c", "7c90ac", "b4c6d8", "dfeaf2", "fbfdff"], ["2a0f1c", "521a28", "86282f", "b8443a", "e0705a"], FIRE],
+	"driftworm": [["3a2c3c", "6e566a", "a48898", "d0b8c0", "f0e0e0"], ["242438", "444660", "6c7090", "a0a4bc", "d0d2de"], ["0e1626", "1c2c46", "304a6a", "507296", "86a6c2"], ["46546c", "7c90ac", "b4c6d8", "dfeaf2", "fbfdff"], ["3a0f1c", "701c2c", "a82c3c", "dc5a5a", "f49a8a"], ICE],
+	"driftstag": [["241e26", "4a3e48", "786870", "a8969a", "d6c8c6"], ["1a1014", "2f1c20", "4a2f2c", "6d4a3c", "9a7056"], ["0e1626", "1c2c46", "304a6a", "507296", "86a6c2"], ["46546c", "7c90ac", "b4c6d8", "dfeaf2", "fbfdff"], ["2a0f1c", "521a28", "86282f", "b8443a", "e0705a"], ICE],
+	"whitehart": [["4a4e64", "8088a0", "b4bccc", "dce2ea", "fafcff"], ["5a6076", "8c94a8", "bcc4d0", "e0e4ea", "ffffff"], ["0e1626", "1c2c46", "304a6a", "507296", "86a6c2"], ["46546c", "7c90ac", "b4c6d8", "dfeaf2", "fbfdff"], ["2a0f1c", "521a28", "86282f", "b8443a", "e0705a"], ICE],
+	"frosttusk": [["1c2434", "38465e", "5c6e88", "8a9cb0", "bccad4"], ["1c3c5c", "3f7fae", "7cc4e6", "bfeaf8", "f6feff"], ["0e1626", "1c2c46", "304a6a", "507296", "86a6c2"], ["46546c", "7c90ac", "b4c6d8", "dfeaf2", "fbfdff"], ["2a0f1c", "521a28", "86282f", "b8443a", "e0705a"], ICE],
+	"hallstatue": [["20405c", "44789c", "7cb0cc", "b4dae8", "e8f8fc"], ["18304a", "305878", "5488a8", "88b4cc", "c0dce8"], ["0e1626", "1c2c46", "304a6a", "507296", "86a6c2"], ["46546c", "7c90ac", "b4c6d8", "dfeaf2", "fbfdff"], ["2a0f1c", "521a28", "86282f", "b8443a", "e0705a"], ICE],
+	"castellan": [["20405c", "44789c", "7cb0cc", "b4dae8", "e8f8fc"], ["18304a", "305878", "5488a8", "88b4cc", "c0dce8"], ["120e1c", "28203a", "443656", "6a5678", "9c86a0"], ["46546c", "7c90ac", "b4c6d8", "dfeaf2", "fbfdff"], ["3a3440", "74687a", "ac9ca4", "d6c8c8", "f4eae6"], ICE],
+	"whitebow": [["2c2a3a", "5c5870", "948ea0", "c4bcc4", "ece4e6"], ["20222e", "42465a", "6c7288", "9ca2b2", "ccd0d8"], ["5a6680", "8c9ab0", "bccad6", "e2eaf0", "ffffff"], ["46546c", "7c90ac", "b4c6d8", "dfeaf2", "fbfdff"], ["0e1626", "1c2c46", "304a6a", "507296", "86a6c2"], ICE],
+	"windcaller": [["2c2a3a", "5c5870", "948ea0", "c4bcc4", "ece4e6"], ["707a90", "a0aabc", "c8d0dc", "e6eaf0", "ffffff"], ["1a1c3a", "30345e", "4e5688", "7c86b0", "b0b8d4"], ["46546c", "7c90ac", "b4c6d8", "dfeaf2", "fbfdff"], ["1c3c5c", "3f7fae", "7cc4e6", "bfeaf8", "f6feff"], ICE],
+	"lamplighter": [["2c2a3a", "5c5870", "948ea0", "c4bcc4", "ece4e6"], ["16141c", "2a2632", "443e4e", "6a6272", "9a92a0"], ["1e1a24", "38323e", "5a525c", "847a80", "b4aaaa"], ["2a2430", "4c4450", "766c74", "a49a9c", "d2caca"], ["3a2410", "7a4a18", "bc7c28", "ecb048", "fcdc8c"], FIRE],
+	"rimeguard": [["2c2a3a", "5c5870", "948ea0", "c4bcc4", "ece4e6"], ["20222e", "42465a", "6c7288", "9ca2b2", "ccd0d8"], ["1c3048", "385c80", "6090b4", "9cc4da", "d6ecf4"], ["46546c", "7c90ac", "b4c6d8", "dfeaf2", "fbfdff"], ["1c3c5c", "3f7fae", "7cc4e6", "bfeaf8", "f6feff"], ICE],
+	"icemason": [["2c2430", "6a5058", "a8848a", "d4b4b0", "f0dcd4"], ["5a6076", "8c94a8", "bcc4d0", "e0e4ea", "ffffff"], ["1e2836", "3a4a60", "62748c", "94a4b6", "c8d2da"], ["2a2430", "4c4450", "766c74", "a49a9c", "d2caca"], ["1c3c5c", "3f7fae", "7cc4e6", "bfeaf8", "f6feff"], ICE],
+	"skater": [["2c2a3a", "5c5870", "948ea0", "c4bcc4", "ece4e6"], ["16141c", "2a2632", "443e4e", "6a6272", "9a92a0"], ["2a1424", "541e3a", "8a2c50", "bc4c6c", "e48896"], ["46546c", "7c90ac", "b4c6d8", "dfeaf2", "fbfdff"], ["0e1626", "1c2c46", "304a6a", "507296", "86a6c2"], ICE],
 }
 ## Other skins and coats for the same trade. The first of each kind keeps the colours above, so a trade can still be told by them.
 const PEOPLE_OF: Array[String] = ["drowned", "drowned_bow", "drowned_guard", "ringer", "warden", "shellspear"]      # people keep a person's skin
@@ -69,7 +86,7 @@ static func texture() -> ImageTexture:
 				continue
 			var m: Array = MONSTERS[kind]
 			_store(kind, strip(m[0], m[1], m[2], m[3], m[4], m[5]))
-			if kind in ["warlord", "overlord", "chief", "harbourmaster", "dragon"]:
+			if kind in ["warlord", "overlord", "chief", "harbourmaster", "dragon"] or kind in WINTER:
 				continue
 			for i: int in KINDS - 1:
 				var beast: bool = kind in ["warg", "warg_rider"]

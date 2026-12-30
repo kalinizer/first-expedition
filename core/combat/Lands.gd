@@ -1,7 +1,7 @@
 class_name Lands extends RefCounted
 ## What each land of the Tower does to a fight, beyond its enemies. The numbers are in data/floors_1_20.json, "lands".
 ## The drowned streets: water that is heavier the more iron you wear, and a bell that gets the drowned up again.
-## The nest: eggs that hatch when they are left alone, and spit that stays on the ground.
+## The nest: eggs that hatch when they are left alone, and spit that stays on the ground. The cold lands have a file of their own, Winter.
 
 const RISEN: String = "risen"
 
@@ -32,6 +32,7 @@ static func wading(sim: CombatSimulator, u: CombatUnit) -> float:
 
 
 static func tick(sim: CombatSimulator, dt: float) -> void:
+	Winter.tick(sim, dt)
 	for z: Dictionary in sim.bp.hazards.duplicate():
 		if z.has("left"):
 			z["left"] = float(z["left"]) - dt
@@ -48,6 +49,7 @@ static func spawned(sim: CombatSimulator, u: CombatUnit) -> void:
 		u.special_cd["hatch"] = float(row["hatches"]["after"]) + u.uid % 4 * float(row["hatches"]["apart"])
 	if row.has("bell"):
 		u.special_cd["bell"] = float(row["bell"]["first"])
+	Winter.spawned(sim, u)
 
 
 static func _hatch(sim: CombatSimulator, egg: CombatUnit) -> void:
@@ -102,6 +104,9 @@ static func leaves(sim: CombatSimulator, t: Dictionary) -> void:
 
 static func _pool(sim: CombatSimulator, at: Vector2, pool: Dictionary) -> void:
 	if at.x < 0.0 or at.y < 0.0 or at.x > sim.bp.size.x or at.y > sim.bp.size.y:
+		return
+	if pool.get("kind", "") == "ice":
+		Winter.freeze(sim, at, float(pool["radius"]))
 		return
 	var mine: Array[Dictionary] = sim.bp.hazards.filter(func(z: Dictionary) -> bool: return z.has("left"))
 	if mine.size() >= int(table()["pools"]["most"]):

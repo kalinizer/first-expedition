@@ -1944,9 +1944,11 @@ func start_expedition(floor_num: int, squad: Array[String], leader_id: String, p
 		h.expeditions += 1
 		raid_start[h.hero_id] = {"level": h.level, "stress": h.stress, "kills": h.kills, "bosses": int(h.weapon.get("bosses", 0)), "wounds": h.persistent_injuries.duplicate()}
 	_set_up_raid(floor_num, members, leader_id, "RAID", plan, "", mission)
+	Winter.eat(self, floor_num, members.size())
 	raid.slighted = HighStars.slighted(members, leader_id)
 	if up:
 		OtherStair.begin(self, others, TowerGenerator.blueprint(root, floor_num, difficulty, floor_num <= floors_cleared, "", tower_air))
+		Winter.eat(self, floor_num, others.size())
 	raid.keepers.assign(second)
 	if not raid.night.is_empty():
 		raid.night["who"] = _captive().to_dict()

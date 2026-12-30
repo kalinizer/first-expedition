@@ -20,7 +20,17 @@
     "17": {"name": "Tablet of the Shed Skin", "text": "Forty-one skins, one for each year. The first ones were kept by people who loved her. The last ones by people who are paid."},
     "18": {"name": "Tablet of the Burnt Choir", "text": "They sang so that she would sleep. The order to stop came from above, signed and dated, and it gave no reason."},
     "19": {"name": "Tablet of the Cradle", "text": "None of her young has ever been let up the stairs. There is a gate for that. It has a number on it, and the number goes down."},
-    "20": {"name": "Tablet of the Shelf", "text": "From here you can see the next land, white to the edge. She looked at it every evening. She was not guarding the way up. She was waiting for it to open."}
+    "20": {"name": "Tablet of the Shelf", "text": "From here you can see the next land, white to the edge. She looked at it every evening. She was not guarding the way up. She was waiting for it to open."},
+    "21": {"name": "Tablet of the White Road", "text": "The road was built to be walked in one day. It is still one day long. It is the day that has changed."},
+    "22": {"name": "Tablet of the Lamps", "text": "A light that wants you to come closer is not a lamp. This was carved by somebody who had learned it once already."},
+    "23": {"name": "Tablet of the Roofs", "text": "The snow fell for a week, politely, and everybody waited for it to finish. Eleven villages are written here. The road goes over all of them."},
+    "24": {"name": "Tablet of the Ring", "text": "The gate was three hundred steps from their fire. It is written that nobody inside could sleep for the singing, and that on the ninth night they slept."},
+    "25": {"name": "Tablet of the Hollow Hill", "text": "He hunted until the land was quiet, and then he could not bear the quiet. What walks here is the last thing he had not hunted."},
+    "26": {"name": "Tablet of the Postern", "text": "The Bastion was not built against the snow. Somebody inside asked what would keep an army away for good, and somebody else was able to answer."},
+    "27": {"name": "Tablet of the Yard", "text": "Orders given here: advance, none. Retreat, none. Hold, eleven thousand four hundred and six."},
+    "28": {"name": "Tablet of the Gallery", "text": "Each commander was allowed to choose his own face. Not one of them chose to look tired."},
+    "29": {"name": "Tablet of the Kitchens", "text": "The fires went out in this order: the stables, the chapel, the barracks, the kitchens. His was the first he offered."},
+    "30": {"name": "Tablet of the Keep", "text": "The next land begins behind him, and it is warm there, and loud. He could hear it through the wall for forty years. He thought it was the army."}
   },
   "ascents": {
     "3": {"name": "On the Third Star", "text": "Internal, not for Masters: at the third star the subject stops being a guest of the Tower and becomes a part of it. Memory returns as a side effect. No action needed."},
