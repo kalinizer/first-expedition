@@ -179,12 +179,18 @@ func busy() -> String:
 
 # ------------------------------------------------------------------ people
 
+## Who needs a bed. Whoever has stopped going up lives in a small house of their own, or a base would fill up with people who stay
+## and nobody could come after them.
+func sleepers() -> int:
+	return heroes.filter(func(h: HeroData) -> bool: return not Enough.stopped(h)).size()
+
+
 func beds_left() -> int:
-	return citadel.housing_cap() - heroes.size()
+	return citadel.housing_cap() - sleepers()
 
 
 func overcrowded() -> bool:
-	return heroes.size() > citadel.housing_cap()
+	return sleepers() > citadel.housing_cap()
 
 
 func summon_cost(banner: String) -> int:
@@ -224,7 +230,7 @@ func levy_available() -> bool:
 	var ready: int = 0
 	for h: HeroData in heroes:
 		ready += int(h.combat_ready() and Psyche.refuses_deployment(h) == "")
-	return busy() == "" and ready < 3 and heroes.size() < citadel.housing_cap() \
+	return busy() == "" and ready < 3 and beds_left() > 0 \
 		and citadel.gold < summon_cost("normal")
 
 
@@ -2137,7 +2143,7 @@ func _after_the_night(r: Dictionary, mission: Dictionary, held: bool) -> void:
 func _freed(r: Dictionary, who: HeroData) -> void:
 	var first: bool = int(cursors.get("FREED", 0)) == 0
 	cursors["FREED"] = int(cursors.get("FREED", 0)) + 1
-	var stays: bool = first and heroes.size() < citadel.housing_cap()
+	var stays: bool = first and beds_left() > 0
 	var texts: Dictionary = TowerGenerator.mission_row("infiltration")
 	r["freed"] = str(texts["stays" if stays else "leaves"]).format({"name": who.hero_name, "given": who.given_name(), "town": world_of(who).world_name})
 	if stays:

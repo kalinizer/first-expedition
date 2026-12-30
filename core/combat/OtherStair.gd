@@ -1,6 +1,6 @@
 class_name OtherStair extends RefCounted
 ## A second squad that really fights, at the same time as the first and out of its sight: CombatSimulator.front is a whole fight of its own.
-## The floor's last wave goes there instead, with the one before it as company. Held, that wave never comes. Lost, whoever is left of
+## A part of the floor's last wave goes there instead, with the one before it as company. Held, that part never comes. Lost, whoever is left of
 ## it stands behind the first squad. Whoever clears their own ground first has saved the others. Numbers and words in data/other_stair.json.
 
 const FAR: int = 1000                  # their uids, once both fights are settled as one
@@ -20,8 +20,8 @@ static func thin(count: int) -> String:
 	return "" if count >= int(table()["few"]) else str(table()["text"]["alone" if count == 1 else "thin"]).format({"count": count})
 
 
-## Their ground: the same floor without its walls and traps. Takes the last wave off the first squad's floor.
-static func _ground(bp: FloorBlueprint, own: FloorBlueprint, back: bool) -> void:
+## Their ground: the same floor without its walls and traps. Takes a part of the last wave off the first squad's floor.
+static func _ground(bp: FloorBlueprint, own: FloorBlueprint) -> void:
 	var all: Array[Dictionary] = own.enemy_squad_definitions
 	var first: Dictionary = all[all.size() - 2].duplicate(true)
 	var last: Dictionary = all[all.size() - 1].duplicate(true)
@@ -35,13 +35,13 @@ static func _ground(bp: FloorBlueprint, own: FloorBlueprint, back: bool) -> void
 	own.trace.clear()
 	own.ward = {}
 	own.mission_mode = "Annihilation"
-	if not back:
-		bp.enemy_squad_definitions.pop_back()
+	var rest: Array = bp.enemy_squad_definitions[-1]["units"]
+	bp.enemy_squad_definitions[-1]["units"] = rest.slice(0, ceili(rest.size() * float(table()["left"])))
 
 
 static func begin(s: GameSession, squad: Array[HeroData], own: FloorBlueprint) -> void:
 	var sim: CombatSimulator = s.raid
-	_ground(sim.bp, own, false)
+	_ground(sim.bp, own)
 	var f: CombatSimulator = CombatSimulator.new()
 	f.minds = DeterministicStream.new(sim.minds.next_u64())
 	f.setup(own, squad, squad[0].hero_id, s.bonds, s.difficulty, DeterministicStream.new(sim.minds.next_u64()), sim.grief)
@@ -100,7 +100,7 @@ static func held(sim: CombatSimulator) -> bool:
 
 ## After a save. bp and own are the floor as the seed makes it, both still whole.
 static func restore(sim: CombatSimulator, d: Dictionary, own: FloorBlueprint, heroes: Dictionary, bonds: SocialBondManager, diff: String) -> void:
-	_ground(sim.bp, own, false)
+	_ground(sim.bp, own)
 	sim.front = CombatSimulator.from_dict(d, own, heroes, bonds, diff)
 	var f: CombatSimulator = sim.front
 	if f.outcome in ["evacuated", "wipe"] and f.next_wave < own.enemy_squad_definitions.size():

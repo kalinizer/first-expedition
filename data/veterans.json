@@ -11,9 +11,9 @@
     "last": "The last time up: {effects}",
     "told": "{who} told them what it is like up there: {effects}",
     "refuses": "They have stopped.",
-    "stopped": "{who} has put the boots by the door, and is not going up again.",
+    "stopped": "{who} has put the boots by the door, and is not going up again. They moved into a small house by the gate. Their bed is free.",
     "heir": "{who} took {heir} out behind the yard for a day, and showed them everything twice. Level {from} to {to}.",
-    "home": "{who} came home from the last one, and stood in the gate for a while. Nobody asked them to move.",
+    "home": "{who} came home from the last one, and stood in the gate for a while. Nobody asked them to move. Their bed is free: they live in a small house by the gate now.",
     "back": "You asked {who} to go up once more. They looked at the boots for a long time.",
     "died": "It was to be the last time."
   }

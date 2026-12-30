@@ -18,6 +18,7 @@ func run() -> void:
 	_asked_back()
 	_newcomers()
 	_page_and_fight()
+	_houses()
 	_saved()
 	_the_dead_are_quoted()
 	finished = true
@@ -45,6 +46,19 @@ func _ask(s: GameSession, id: String, choice: String) -> bool:
 	e["id"] = id
 	s.decision = e
 	return s.resolve_decision(choice)["ok"]
+
+
+func _houses() -> void:
+	var s: GameSession = _base()
+	var beds: int = s.beds_left()
+	var people: int = s.heroes.size()
+	s.heroes[0].feats["stopped"] = 3
+	same(s.beds_left(), beds + 1, "whoever stops gives up their bed")
+	same(s.heroes.size(), people, "and stays")
+	for h: HeroData in s.heroes:
+		h.feats["stopped"] = 3
+	s.citadel.gold = 5000
+	check(s.can_summon("normal") == "" and not s.overcrowded(), "a base full of them can still call somebody new")
 
 
 func _wear() -> void:

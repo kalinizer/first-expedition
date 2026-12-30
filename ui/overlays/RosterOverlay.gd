@@ -39,7 +39,7 @@ func _refresh() -> void:
 	if people.is_empty():
 		body.add_child(UiKit.para({"rest": "Nobody is resting. Everyone has something to do.", "hurt": "Nobody is hurt. Keep it that way."}.get(tab, "Nobody lives here yet. The plaza is lit."), 15))
 	if tab == "all":
-		body.add_child(UiKit.section("Beds", "%d of %d" % [s.heroes.size(), s.citadel.housing_cap()], UiKit.RED if s.overcrowded() else UiKit.SOFT))
+		body.add_child(UiKit.section("Beds", "%d of %d%s" % [s.sleepers(), s.citadel.housing_cap(), ", %d in houses" % (s.heroes.size() - s.sleepers()) if s.heroes.size() > s.sleepers() else ""], UiKit.RED if s.overcrowded() else UiKit.SOFT))
 		if s.beds_left() > 0:
 			body.add_child(UiKit.button("Summon someone", "main" if s.heroes.is_empty() else "", func() -> void:
 				summon_requested.emit()

@@ -56,7 +56,8 @@ func _where() -> void:
 func _goes() -> void:
 	var s: GameSession = _up()
 	var whole: FloorBlueprint = TowerGenerator.blueprint(s.root, 7, s.difficulty, false, "", s.tower_air)
-	same(s.raid.bp.enemy_squad_definitions.size(), whole.enemy_squad_definitions.size() - 1, "the last wave does not come to the first squad")
+	var all: int = (whole.enemy_squad_definitions[-1]["units"] as Array).size()
+	same((s.raid.bp.enemy_squad_definitions[-1]["units"] as Array).size(), ceili(all / 2.0), "only half of the last wave comes to the first squad")
 	same(s.raid.front.bp.enemy_squad_definitions.size(), 2, "two go to the second")
 	same(s.raid.front.units.filter(func(u: CombatUnit) -> bool: return u.hero != null).size(), 5, "where five stand")
 	check(s.support.is_empty() and s.raid.keepers.is_empty(), "and nobody holds the portal")
