@@ -405,3 +405,11 @@ Waiting at Checkpoint 1 for the owner. The diary, pictures and test output are i
 - **On 127.0.0.1 only,** and the app refuses any other address: the line is not encrypted.
 - **Found on the way:** honest fights were thrown out after a cut line, because the device reported its last order and not the end of the fight, and caught up in steps larger than the server takes. Fixed in the device, no limit loosened. When the branches were joined, the server did not know the other stair and refused every fight with two squads; now it does, and one is fought over the line in `x_server`.
 - **Weak:** only this Mac was tested, so whether a phone or Windows fights to the same last number is not known. A lost code cannot be replaced. How many can play at once is not measured. What friends need before they can join is listed in `docs/SERVER.md`.
+
+### Round 24, the plan (not built yet)
+- **Measured first (`tests/CrowdTrial.gd`, this Mac, busy with other runs):** an hour of the base takes 20 ms with 25 people, 41 with 60, 136 with 120, the longest single hour 43, 111 and 388. The save grows from 133 to 567 KB. Hundreds of people simulated in full would stutter, on a phone more so.
+- **It would also be the wrong hundreds.** Nobody is attached to 200 names, and nobody wants to look after them. So: the people one knows stay as they are, around thirty, and a village grows round them.
+- **The village.** Whoever stops going up founds a house. Settlers join it because of who lives there and what is told of the Master (`Reputation`). A house is one line: who leads it, how many live there, what it gives. No beds, no posts, nothing to assign.
+- **What it is for.** A little food and gold, and now and then somebody of a house steps forward with a name, a face and somebody they come from. When they die, that house loses somebody and says so.
+- **Loss.** When the founder dies or is sent away the house goes on under somebody else, or empties. A cruel Master has an empty village.
+- Seen in the base as lights and people further out, not as a list.
