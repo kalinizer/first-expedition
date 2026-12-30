@@ -9,11 +9,11 @@ static func place(root: int, floor_num: int) -> Dictionary:
 
 
 ## Of the bands a floor could have, the one that looks most like whoever holds it. All of them were weighed when the floor was made.
-static func band(bands: Array, root: int, floor_num: int, drawn: Array) -> Array:
+static func band(bands: Array, root: int, floor_num: int, drawn: Array, mood: Dictionary = {}) -> Array:
 	var at: Dictionary = place(root, floor_num)
 	if at.is_empty():
 		return drawn
-	var likes: Array = Annals.table()["kinds"][Annals.of(root)["sides"][at["holder"]]["kind"]]["likes"]
+	var likes: Array = Annals.table()["kinds"][Annals.of(root)["sides"][mood.get("holder", at["holder"])]["kind"]]["likes"]
 	var best: Array = drawn
 	var most: float = -1.0
 	for b: Array in bands:
@@ -33,6 +33,7 @@ static func tell(b: FloorBlueprint, root: int, mood: Dictionary, difficulty: Str
 	var at: Dictionary = place(root, b.floor_number)
 	if at.is_empty():
 		return
+	at = at.merged({"holder": mood.get("holder", at["holder"])}, true)       # it may have changed hands since, see Moves
 	var a: Dictionary = Annals.of(root)
 	var e: Dictionary = a["events"][at["event"]]
 	var side: Dictionary = a["sides"][at["holder"]]

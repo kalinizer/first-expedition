@@ -104,7 +104,8 @@ static func fits(s: GameSession) -> Array[Dictionary]:
 			var q: Dictionary = _new("loose", int(a["events"][-1]["n"]), spots[-1], a["liar"])
 			q["name"] = l["name"]
 			out.append(q)
-	return out.filter(func(q: Dictionary) -> bool: return q["floor"] == 0 or on(s, q["floor"]).is_empty() and (row(q["id"])["goal"] not in ["kill", "spare"] or Keepers.on(s, q["floor"]).is_empty()))
+	var busy: Dictionary = Moves.plan(s)       # somebody else is at it: one story at a time on one floor
+	return out.filter(func(q: Dictionary) -> bool: return (busy.is_empty() or int(q["floor"]) != int(busy["floor"]) and int(q["event"]) != int(busy["event"])) and (q["floor"] == 0 or on(s, q["floor"]).is_empty() and (row(q["id"])["goal"] not in ["kill", "spare"] or Keepers.on(s, q["floor"]).is_empty())))
 
 
 static func _land_of(s: GameSession, town: String) -> String:
@@ -141,6 +142,7 @@ static func dawn(s: GameSession) -> void:
 	for q: Dictionary in open(s):
 		if s.clock.day() > int(q["until"]):
 			_over(s, q, false)
+	Moves.dawn(s)
 
 
 ## A question for the morning: what came of the last one first, then something new. {} when nobody wants anything.

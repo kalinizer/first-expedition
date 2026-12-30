@@ -120,6 +120,8 @@ func _floor(s: GameSession, f: int) -> Control:
 	var line: HBoxContainer = UiKit.row([number, UiKit.fit(str(row["name"]) if open else "Nobody has seen it", 17, ink, "strong")], 8)
 	if s.lived and not Errands.on(s, f).is_empty():             # somebody asked for something up there
 		line.add_child(UiKit.glyph("hand", 17, UiKit.GOLD))
+	if Moves.line(s, f) != "":                                   # and somebody has plans for it
+		line.add_child(UiKit.glyph("eye", 17, UiKit.EMBER))
 	if row["mode"] == "Boss":
 		line.add_child(UiKit.glyph("crown", 17, UiKit.GOLD if open else UiKit.FAINT))
 	var dead: int = lost_on(s, f).size()
@@ -155,6 +157,8 @@ func _about(s: GameSession) -> void:
 	if not was.is_empty():
 		c.add_child(UiKit.section("Before the Tower"))
 		c.add_child(UiKit.para(" ".join(was), 15, UiKit.PAPER))
+	if Moves.line(s, at) != "":
+		c.add_child(UiKit.para(Moves.line(s, at), 15, UiKit.EMBER))
 	var dead: Array[Dictionary] = lost_on(s, at)
 	if at <= s.floors_cleared or not dead.is_empty():
 		c.add_child(UiKit.section("Seen there"))

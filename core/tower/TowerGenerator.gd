@@ -63,7 +63,7 @@ static func blueprint(root: int, floor_num: int, difficulty: String, patrol: boo
 		# kind as an elite, whose trait is drawn as well.
 		var band: Array = rng.pick(w["any"]) if w.has("any") else w["spawn"]
 		if w.has("any") and not mood.is_empty():
-			band = Remnants.band(w["any"], root, floor_num, band)
+			band = Remnants.band(w["any"], root, floor_num, band, mood)
 		for pair: Array in band:
 			for n: int in int(pair[1]):
 				var one: Dictionary = {"kind": pair[0], "at": _place(b, wave["side"], pair[0], rng, wave["at_x"])}

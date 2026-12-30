@@ -329,6 +329,10 @@ func _history(s: GameSession) -> void:
 		_content.add_child(UiKit.section(Annals.words("asked")))
 		for q: Dictionary in open:
 			_content.add_child(UiKit.col([UiKit.fit(Errands.say(s, q, str(Errands.row(q["id"])["title"])), 17, UiKit.TEXT, "title"), UiKit.para(Errands.task(s, q), 15, UiKit.GOLD)], 0))
+	var plan: Dictionary = Moves.plan(s)
+	if not plan.is_empty():
+		_content.add_child(UiKit.section(str(Moves.table()["text"]["section"])))
+		_content.add_child(UiKit.para("Floor %d. %s" % [plan["floor"], Moves.line(s, plan["floor"])], 15, UiKit.EMBER))
 	var score: Dictionary = Lore.score(s)
 	_content.add_child(UiKit.section(Annals.words("section"), Annals.words("found").format(score)))
 	var silent: int = 0
@@ -353,7 +357,7 @@ func _history(s: GameSession) -> void:
 	_content.add_child(UiKit.section(Annals.words("who")))
 	for id: String in a["sides"]:
 		var n: int = Lore.standing(s, id)
-		_content.add_child(UiKit.para(Annals._line("{side} " + Lore.word(s, id) + ".", {"side": Lore.side_name(s, id)}), 15, UiKit.RED if n <= Lore.FOE else UiKit.GREEN if n >= Lore.FRIEND else UiKit.SOFT))
+		_content.add_child(UiKit.para("%s %s" % [Annals._line("{side} " + Lore.word(s, id) + ".", {"side": Lore.side_name(s, id)}), Moves.about(s, id)], 15, UiKit.RED if n <= Lore.FOE else UiKit.GREEN if n >= Lore.FRIEND else UiKit.SOFT))
 	var log: Array = s.lore.get("log", [])
 	if not log.is_empty():
 		_content.add_child(UiKit.section(Annals.words("since")))
