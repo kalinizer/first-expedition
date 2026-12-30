@@ -35,12 +35,12 @@ Each pass takes the first round that is not ticked. A round too large for one pa
 - [x] 21. Item 9: a second squad who really fight
 - [x] 22. Items 19 and 20: what five and six stars are; exclusive arms
 - [x] 23. Item 40: the economy along the whole climb
-- [ ] 24. Item 10: a base of hundreds
+- [x] 24. Item 10: a base of hundreds
 - [ ] 25. Item 1, the rest: Floors 21 to 100, one land a round
 - [ ] 26. Item 25: an ending of our own
 - [ ] 27. Item 23: a base that moves
 - [x] 28. Item 7: the server on this computer only
-- [ ] 29. Items 22 and 21: seasons, a real ranking, the Crack
+- [x] 29. Items 22 and 21: seasons, a real ranking, the Crack (the Crack only as a look at another base)
 
 ## Log
 

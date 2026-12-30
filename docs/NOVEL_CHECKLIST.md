@@ -27,7 +27,7 @@ permanent death with funerals and mourners, the ranker reborn as one star, world
 | 7 | **Accounts on a server, events for everybody** | N | L | Decided: the server owns the account **Done in round 28, on this computer only.** |
 | 8 | **Lobby level**, which opens things, and **naming the base** after a great boss | N | S | Buildings open by mixed conditions. No level of the whole, no name of your own |
 | 9 | **A second and third squad who really fight**, at the same time or on another front | N | L | Party 2 only holds the portal. Without this most of a large roster has nothing to do **Done in round 21.** |
-| 10 | **Hundreds of people**, with officers who run a part of the base for you | N | L | Eight to a few dozen today. Needs 11 first |
+| 10 | **Hundreds of people**, with officers who run a part of the base for you | N | L | Eight to a few dozen today. Needs 11 first **Done in round 24, as a village of houses.** |
 | 11 | **Officers**: a second in command, quartermaster, head trainer, chosen from your people **Done in round 15.** | N | M | The novel's great lobby runs on them. Also the best cure for micromanagement |
 | 12 | **Rules of the house**: how strict, who is rewarded, what is punished **Done in round 15.** | N | M | Terraces reward by rank, but nothing says what kind of Master you are |
 | 13 | **Rebellion with a leader**, demands and sides **Done in round 16.** | N | M | People refuse, and now and then one walks out. They never act together |
