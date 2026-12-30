@@ -9,6 +9,11 @@ Do this once on the weakest device you care about, and again after any change to
 3. Turn on USB debugging, plug the device in, and press the Android button at the top right of the editor (one-click deploy).
 4. Debugger panel > Monitors shows the device's own numbers while the game runs.
 
+### From the command line
+`tools/dev/tablet.sh build`, `install`, then `run medium,high base,f3,f19 20`. It uses the preset "Android test", an app of its own beside the real one, so nobody's save is touched.
+Godot 4.8 wants these for it: export templates, a Java 17, and from the Android SDK `platform-tools`, `build-tools/36.1.0`, `platforms/android-36` and `cmdline-tools/latest`. Their places go into the editor settings.
+Xiaomi devices also want Developer options > Install via USB, and a tap on the screen for every install.
+
 ## What to measure
 | Where | How to get there | Write down |
 |---|---|---|
