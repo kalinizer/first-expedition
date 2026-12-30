@@ -118,6 +118,8 @@ func _floor(s: GameSession, f: int) -> Control:
 	var number: Label = UiKit.label(str(f), 20, UiKit.MARK if f == at else ink, "mono")
 	number.custom_minimum_size.x = 28
 	var line: HBoxContainer = UiKit.row([number, UiKit.fit(str(row["name"]) if open else "Nobody has seen it", 17, ink, "strong")], 8)
+	if s.lived and not Errands.on(s, f).is_empty():             # somebody asked for something up there
+		line.add_child(UiKit.glyph("hand", 17, UiKit.GOLD))
 	if row["mode"] == "Boss":
 		line.add_child(UiKit.glyph("crown", 17, UiKit.GOLD if open else UiKit.FAINT))
 	var dead: int = lost_on(s, f).size()
