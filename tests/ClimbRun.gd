@@ -6,6 +6,7 @@ class_name ClimbRun extends RefCounted
 const RAIDS: int = 240                   # somebody who has not got further by then has given up
 ## Average level it waits for. Floors 4 and up name their own, and it goes in one below that.
 const READY: Array[int] = [0, 0, 3, 8]
+var raids: int = RAIDS
 var doors: bool = false                  # goes through a side door as well, on every second morning, when the squad is fit
 var hasty: bool = false                  # goes up whenever it has five people, whatever they can do
 

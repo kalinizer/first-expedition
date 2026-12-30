@@ -11,6 +11,7 @@ func run() -> void:
 	_out_of_a_life()
 	_in_a_fight()
 	_a_school()
+	_practice()
 	_files()
 	finished = true
 
@@ -188,6 +189,8 @@ func _a_school() -> void:
 	var m: HeroData = s.heroes[0]
 	var p: HeroData = s.heroes[1]
 	var q: HeroData = s.heroes[2]
+	for h: HeroData in s.heroes:         # too tired to practise by themselves: _practice() looks at that
+		h.fatigue = 100.0
 	m.habits = Habits.sound({"ways": {"swarm": {"care": 0.6, "guard": 0.1}}})
 	Folk.book(s)
 	Schools.lesson(s, m, p)
@@ -225,6 +228,17 @@ func _a_school() -> void:
 	check(Schools.all(s).size() == 2 and branch["from"] == id and branch["name"] != r["name"], "taught on, it is a school of its own that knows where it came from", str(branch))
 
 	pupil.forming = {"form": "form:sword:kill:wide:plain:0", "from": "x", "from_id": "gone", "hours": 3}
+	var axe: HeroData = s.heroes[4]
+	axe.fused_skills.clear()
+	axe.weapon["kind"] = "axe"
+	axe.skill_proficiencies[axe.main_skill()] = 600
+	axe.personality_traits.assign(["Loyal", "Devout"])
+	var other: String = Forms.in_hands(form, "axe")
+	check(Forms.sound(other) and Forms.same(other, form) and Forms.in_hands(form, "bow") == "" and Schools.shows(m, axe).has(other), "what is shown with a sword is learned with an axe, not with a bow", other)
+	for i: int in 8:
+		Schools.lesson(s, m, axe)
+	check(Forms.of(axe).size() == 1 and Schools.of(s, other) == id and Schools.people(s, id).has(axe), "and belongs to the same school", str(axe.fused_skills))
+	axe.fused_skills.clear()
 	s.heroes.erase(m)
 	Schools.dawn(s)
 	check(pupil.forming.is_empty(), "what nobody can show any more is not waited for")
@@ -242,6 +256,23 @@ func _a_school() -> void:
 	Habits.paused = true
 	check(Schools.learn(s, q).is_empty(), "with learning off nobody makes anything up")
 	Habits.paused = false
+
+
+func _practice() -> void:
+	var s: GameSession = _account()
+	for h: HeroData in s.heroes:
+		h.fatigue = 0.0
+		h.hunger = 0.0
+	s.heroes[0].fused_skills.append("form:sword:block:bleed:slow:3")
+	Schools.practice(s)
+	var learning: Array = s.heroes.filter(func(h: HeroData) -> bool: return not h.forming.is_empty())
+	check(learning.size() == 1, "one pair a morning practises by itself", str(learning.size()))
+	for i: int in 7:
+		Schools.practice(s)
+	check(Schools.all(s).size() == 1 and learning[0].forming.is_empty() and Forms.of(learning[0]).size() == 1, "the same pair until it is learned, and there is a school")
+	for i: int in 60:
+		Schools.practice(s)
+	check(s.heroes.all(func(h: HeroData) -> bool: return Forms.of(h).size() <= 2) and s.heroes.filter(func(h: HeroData) -> bool: return not Forms.of(h).is_empty()).size() >= 4, "in time it goes round, and nobody has more than two")
 
 
 func _files() -> void:

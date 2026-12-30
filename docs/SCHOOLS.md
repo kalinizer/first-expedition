@@ -15,6 +15,9 @@ Asked for by the owner on 30 December 2026. People learning how to fight is in [
 - Some pupils do it their own way: more often the proud, less often the loyal. If they teach that, their school has **parted** from the old one.
 - Whoever belongs to one comes to fight a little more like its founder, never all the way.
 - When nobody alive knows any of its techniques it is **over**, and stays in the Archive with the day.
+- What is shown with a sword can be learned with an axe, wherever the parts make sense: blades and poles, bows, staffs, and those who tend are four kinds of hands.
+- Lessons are one way. The other is practising together of a morning: one pair a day for each kind of hands, with whoever they get on with.
+- Somebody with a technique of their own can still learn a second one.
 - Of two techniques the one fewer people know is taught first.
 
 ## Word from another Tower
@@ -34,7 +37,23 @@ Asked for by the owner on 30 December 2026. People learning how to fight is in [
 | Checks | `tests/cases/x_schools.gd`, `tests/cases/x_rumour.gd` | |
 
 ## What was measured
-@@MEASURED@@
+On a computer, 30 December 2026. The figure after +- is one standard error.
+
+**Are techniques too strong?** The same fights with and without one each, 360 pairs on floors 4, 14, 18 and 22: worth +0.012 +- 0.015, 247 won against 239. They are used about once in 80 seconds by each person. They change how a fight looks, not who wins it.
+
+**Do schools happen by themselves?** Whole accounts of a simulated player, 60 climbs each:
+
+| | 12 accounts, lessons only | 16 accounts, as it is now |
+|---|---|---|
+| schools an account | 1.2 | 4.4 |
+| pupils a school | 1.1 | 2.3 |
+| parted from another | 0 of 15 | 12 of 71 |
+| over by the end | 4 of 15 | 17 of 71 |
+| accounts without any | 3 | 0 |
+| floors reached, buried | 24.1, 34.9 | 22.6, 31.1 |
+
+With 14 weapons among 27 people a school of one weapon ran out of pupils at once. That is why techniques go from one weapon to another, and why people practise together. Of 203 techniques held at the end, 126 were different. The floors differ by no more than luck does between so few accounts (one account is off by about 4.5).
+
 
 ## Found by a review that tried to break it, and fixed
 A technique reached across the floor and through walls; one goblin could die twice in a sweep; techniques went off on a quiet watch; a lesson nobody could finish kept somebody from ever making their own; a new school could take the place of an old one after a damaged save; a branch forgot its parent after one generation; a code could make enemies cowardly; a founder's second technique was never taught.

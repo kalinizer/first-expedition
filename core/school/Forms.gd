@@ -80,6 +80,16 @@ static func of(h: HeroData) -> Array[String]:
 	return out
 
 
+## The same technique with another weapon: "" where that cannot be done.
+static func in_hands(id: String, weapon: String) -> String:
+	return "form:%s:%s:%s:%s:%s" % [weapon, part(id, 2), part(id, 3), part(id, 4), part(id, 5)] if hands(weapon) == hands(part(id, 1)) and goes(weapon, part(id, 2), part(id, 3), part(id, 4)) else ""
+
+
+## Whatever it is held in, it is the same thing.
+static func same(a: String, b: String) -> bool:
+	return is_one(a) and is_one(b) and a.substr(a.find(":", 5)) == b.substr(b.find(":", 5)) and hands(part(a, 1)) == hands(part(b, 1))
+
+
 # ------------------------------------------------------------------ making one up
 
 static func _pick(rng: DeterministicStream, odds: Dictionary) -> String:

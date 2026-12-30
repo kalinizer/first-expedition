@@ -193,6 +193,8 @@ Why it is small: the judgement everybody starts from is already near its best, s
 
 An earlier exam on 240 fights gave +0.040 +- 0.021, too little to believe, which is why the 720 were fought. `"on": false` in the file takes it out.
 
+Whole accounts, 12 seeds with it and the same 12 without: 24.1 floors against 22.3, 35 buried against 37. That is within luck, so it is not shown to make the game easier, nor that it does not.
+
 **Learning on the new floors** (the same 48 careers, against nobody learning): worth +0.005 +- 0.011, last six fights +0.029 +- 0.021. The same small gain as before, again not proven by itself.
 
 **Joined with Floors 11 to 30 of `main`, 30 December 2026.** Every number above was measured before that, on the older Floors 11 to 20. Learning has been measured again since, see above; the single habits have not. The people of Floors 16 to 30 (nest, road, bastion) learn by the same rules.

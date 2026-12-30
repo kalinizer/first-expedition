@@ -473,3 +473,10 @@ Waiting at Checkpoint 1 for the owner. The diary, pictures and test output are i
 - A step of a fight takes about half of what it did; 18 fights on nine floors come out the same to the last decimal when nobody has learned anything.
 - A question about patents for the owner: `docs/EVOLUTION.md`, 6.
 - 82 cases, 4,164 passed, 0 failed. No old check was changed.
+
+### Techniques, schools and word between Towers, 30 December 2026 (asked for by the owner), on the branch `visual-overhaul`
+- People make up techniques out of what they have done, teach them, and what is taught is a school that can part and die out: `core/school/`, `data/forms.json`, `docs/SCHOOLS.md`.
+- What enemies know can be given to another player as a code of 43 letters: `core/evolve/Rumour.gd`. No server needed; on a server it is a command like any other (`hear`).
+- A trained network of 107 numbers leans squads a little: `core/evolve/Hunch.gd`, measured in `docs/EVOLUTION.md`, 8.
+- `tests/Climb.gd` had been broken by a join earlier that day. It runs again, and `x_tools` now loads every trial and report.
+- No old check was changed.

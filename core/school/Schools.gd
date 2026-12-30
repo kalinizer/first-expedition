@@ -24,7 +24,7 @@ static func _say(key: String, words: Dictionary) -> String:
 ## The school a technique is taught in, "" for none.
 static func of(s: GameSession, form: String) -> String:
 	for id: String in s.evolve.get("schools", {}):
-		if (s.evolve["schools"][id]["forms"] as Array).has(form):
+		if (s.evolve["schools"][id]["forms"] as Array).any(func(f: String) -> bool: return Forms.same(f, form)):
 			return id
 	return ""
 
@@ -32,7 +32,7 @@ static func of(s: GameSession, form: String) -> String:
 ## Everybody alive who knows something of it.
 static func people(s: GameSession, id: String) -> Array[HeroData]:
 	var forms: Array = s.evolve["schools"][id]["forms"]
-	return s.heroes.filter(func(h: HeroData) -> bool: return h.fused_skills.any(func(f: String) -> bool: return forms.has(f)))
+	return s.heroes.filter(func(h: HeroData) -> bool: return h.fused_skills.any(func(f: String) -> bool: return forms.any(func(x: String) -> bool: return Forms.same(x, f))))
 
 
 # ------------------------------------------------------------------ finding one
@@ -60,10 +60,8 @@ static func learn(s: GameSession, h: HeroData) -> Array[Dictionary]:
 
 ## An hour with whoever teaches them, see Masters. What is half learned waits for the next one who knows it.
 static func lesson(s: GameSession, m: HeroData, p: HeroData) -> void:
-	if not Habits.on() or m.weapon["kind"] != p.weapon["kind"] or not Forms.of(p).is_empty() or p.skill_level(p.main_skill()) < int(rule("pupil_skill")):
-		return
-	var knows: Array[String] = Forms.of(m)
-	if knows.is_empty():
+	var knows: Array[String] = shows(m, p)
+	if not Habits.on() or knows.is_empty():
 		return
 	if p.forming.is_empty() or not knows.has(p.forming["form"]):
 		knows.sort_custom(func(a: String, b: String) -> bool: return _knowing(s, a) < _knowing(s, b) or _knowing(s, a) == _knowing(s, b) and a < b)       # what fewest have
@@ -74,8 +72,46 @@ static func lesson(s: GameSession, m: HeroData, p: HeroData) -> void:
 		_learned(s, m, p, p.forming["form"])
 
 
+## What m has that p could learn, in the hands of p.
+static func shows(m: HeroData, p: HeroData) -> Array[String]:
+	var out: Array[String] = []
+	var has: Array[String] = Forms.of(p)
+	if m == p or has.size() >= int(rule("most")) or p.skill_level(p.main_skill()) < int(rule("pupil_skill")):
+		return out
+	for f: String in Forms.of(m):
+		var id: String = Forms.in_hands(f, str(p.weapon["kind"]))
+		if id != "" and not has.any(func(x: String) -> bool: return Forms.part(x, 2) == Forms.part(id, 2)):
+			out.append(id)
+	return out
+
+
+## Those of a school practise together of a morning, with whoever they get on with: one pair a day for each kind of hands.
+static func practice(s: GameSession) -> void:
+	var busy: Dictionary = {}
+	for going: bool in [true, false]:    # first those who are in the middle of it
+		for p: HeroData in s.heroes:
+			var hand: String = Forms.hands(str(p.weapon["kind"]))
+			if busy.has(hand) or p.forming.is_empty() == going or not Masters._fit(s, p):
+				continue
+			var best: HeroData = null
+			var most: float = -INF
+			for m: HeroData in s.heroes:
+				if Forms.of(m).is_empty() or not Masters._fit(s, m):
+					continue
+				var can: Array[String] = shows(m, p)
+				if can.is_empty() or going and not can.has(p.forming["form"]) or Masters.refusal(s, m, p) != "":
+					continue
+				var close: float = float(s.bonds.closeness.get(SocialBondManager._key(m.hero_id, p.hero_id), 0.0))
+				if close > most:
+					most = close
+					best = m
+			if best != null:
+				busy[hand] = true
+				lesson(s, best, p)
+
+
 static func _knowing(s: GameSession, form: String) -> int:
-	return s.heroes.filter(func(h: HeroData) -> bool: return h.fused_skills.has(form)).size()
+	return s.heroes.filter(func(h: HeroData) -> bool: return h.fused_skills.any(func(f: String) -> bool: return Forms.same(f, form))).size()
 
 
 static func _learned(s: GameSession, m: HeroData, p: HeroData, form: String) -> void:
@@ -107,13 +143,14 @@ static func _home(s: GameSession, m: HeroData, form: String, rng: DeterministicS
 	if id != "":
 		return id
 	var parent: String = ""
+	form = m.fused_skills.filter(func(f: String) -> bool: return Forms.same(f, form))[0] if not m.fused_skills.has(form) and m.fused_skills.any(func(f: String) -> bool: return Forms.same(f, form)) else form
 	if m.handed.has(form):               # they were shown something else, and made this of it
 		parent = str(m.handed[form].get("school", ""))
 		parent = parent if all(s).has(parent) else ""
 	else:
 		for x: String in all(s):
 			var r: Dictionary = all(s)[x]
-			if r["founder_id"] == m.hero_id and r["weapon"] == m.weapon["kind"] and (r["forms"] as Array).size() < int(rule("school_forms")):
+			if r["founder_id"] == m.hero_id and Forms.hands(r["weapon"]) == Forms.hands(str(m.weapon["kind"])) and int(r["over"]) == 0 and (r["forms"] as Array).size() < int(rule("school_forms")):
 				r["forms"].append(form)
 				return x
 	var n: int = all(s).size() + 1
@@ -169,7 +206,10 @@ static func dawn(s: GameSession) -> void:
 	for h: HeroData in s.heroes:         # whoever showed them is gone, or they have taken up something else
 		if not h.forming.is_empty() and (_knowing(s, h.forming["form"]) == 0 or Forms.part(h.forming["form"], 1) != str(h.weapon["kind"])):
 			h.forming = {}
-	if not Habits.on() or (s.evolve.get("schools", {}) as Dictionary).is_empty():
+	if not Habits.on():
+		return
+	practice(s)
+	if (s.evolve.get("schools", {}) as Dictionary).is_empty():
 		return
 	for id: String in all(s):
 		var r: Dictionary = all(s)[id]
