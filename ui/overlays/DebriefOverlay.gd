@@ -48,6 +48,9 @@ func _ready() -> void:
 		right.add_child(UiKit.para(str(report["trace"]["text"]), 15, UiKit.PAPER))
 		for i: int in 2:                   # what was found stands before what was earned
 			right.move_child(right.get_child(-1), 0)
+	for w: Dictionary in report.get("wishes", []):
+		right.add_child(UiKit.section(str(w["title"])))
+		right.add_child(UiKit.para(str(w["text"]), 15, UiKit.PAPER))
 	if report.has("surprise"):
 		right.add_child(UiKit.section(str(report["surprise"]["title"])))
 		right.add_child(UiKit.para(str(report["surprise"]["text"]), 15, UiKit.PAPER))

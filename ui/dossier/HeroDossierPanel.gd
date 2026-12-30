@@ -262,6 +262,8 @@ func _story(c: VBoxContainer, s: GameSession, h: HeroData) -> void:
 		elif Enough.worn(h):
 			job += " It shows in their hands."
 		c.add_child(_fact("door", job, UiKit.SOFT))
+	if LastWish.line(s, h.hero_id) != "":
+		c.add_child(_fact("person", LastWish.line(s, h.hero_id), UiKit.GOLD))
 	_seen(c, s, h)
 	_before(c, s, h)
 	for tie: Dictionary in s.bonds.ties:

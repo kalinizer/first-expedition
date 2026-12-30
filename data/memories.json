@@ -38,6 +38,8 @@
     "settled":    {"weight": 7, "line": "Ended {who}, who had come back for them, on Floor {floor}", "why": "{who} came for them and lost: {effects}", "fear": -4},
     "kept_word":  {"weight": 4, "line": "You kept your word about {what}", "why": "You kept your word about {what}: {effects}", "obey": 3},
     "broke_word": {"weight": 5, "line": "You did not keep your word about {what}", "why": "You did not keep your word about {what}: {effects}", "obey": -4},
+    "wish_kept":  {"core": true, "weight": 8, "line": "Did what {who} asked for at the end", "why": "Did what {who} asked for: {effects}", "fear": -4, "obey": 2},
+    "wish_broken": {"core": true, "weight": 8, "line": "Did not do what {who} asked for at the end", "why": "Did not do what {who} asked for: {effects}", "fear": 3},
     "season":     {"weight": 3, "line": "{what}"}
   }
 }

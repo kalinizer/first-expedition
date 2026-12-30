@@ -127,6 +127,8 @@ func _about_floor(s: GameSession) -> Control:
 	if Moves.line(s, _floor, _mission) != "":
 		c.add_child(_note("eye", Moves.line(s, _floor, _mission), UiKit.GOLD))
 	if _mission == "":
+		for word: String in LastWish.at_door(s, _floor):
+			c.add_child(_note("person", word, UiKit.GOLD))
 		if Taken.line(s, _floor) != "":
 			c.add_child(_note("person", Taken.line(s, _floor), UiKit.RED))
 		if Cache.line(s, _floor) != "":

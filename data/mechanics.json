@@ -89,5 +89,27 @@
         ]
       }
     }
+  },
+  "wish": {
+    "_note": "core/ai/LastWish.gd. chance: how often a friend who saw it is asked for something. most: open at the same time. days: how long they have. times: how often the other has to come home.",
+    "on": true, "chance": 0.6, "most": 2, "title": "A last wish",
+    "kept": {"stress": -14.0, "loyalty": 5.0}, "broken": {"stress": 12.0, "loyalty": -3.0},
+    "kinds": {
+      "floor": {"days": 14,
+        "asked": "{dead} held on to {who}'s sleeve and asked to have this one finished. Floor {floor}. {who} said yes.",
+        "line": "Promised {dead} to see Floor {floor} won. Until day {until}.",
+        "kept": "Floor {floor} is won. {who} said it out loud up there, to nobody anybody could see.",
+        "broken": "{dead} asked for Floor {floor}. {who} has stopped counting the days."},
+      "home": {"days": 21, "times": 3,
+        "asked": "{dead} asked {who} for one thing. See that {other} comes home. Every time.",
+        "line": "Promised {dead} that {other} comes home, {left} more times. Until day {until}.",
+        "kept": "{other} is home again. {who} went to the wall and told {dead}.",
+        "broken": "{who} had promised {dead} that {other} would come home."},
+      "leave": {"days": 6,
+        "asked": "Do not come back here for me, {dead} said. Not soon. {who} promised to stay off Floor {floor}.",
+        "line": "Promised {dead} not to set foot on Floor {floor} before day {until}.",
+        "kept": "{who} has stayed off Floor {floor}, as {dead} wanted. Nobody has found the words for going back.",
+        "broken": "{who} went back to Floor {floor}. {dead} had asked for one thing."}
+    }
   }
 }

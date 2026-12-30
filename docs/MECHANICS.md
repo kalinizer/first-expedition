@@ -50,3 +50,7 @@ From one round of searching the web on 31 December 2026. These are reports and p
 - [x] The land as a weapon: `core/combat/Ground.gd`. Walls, dry grass, thin ice. Goblins with fire use the grass. `x_ground`.
 - [x] Moves for two: `core/combat/Pairs.gd`. Found by friends after a won fight, made of how both of them fight. `x_ground`.
 - [x] Something else up there: `core/combat/Surprise.gd`, on open land; the strips have `Turn` already. The hint on every button says what it does, and `x_surprise` checks that it does. Told nothing, the one who leads decides.
+
+## After the seven
+
+- [x] Last wishes: `core/ai/LastWish.gd`. A friend who saw it is asked for one thing: win that floor, see that somebody comes home, or stay away from the place. It stands on their page and at the door of that floor, with its last day. `x_wish`.
