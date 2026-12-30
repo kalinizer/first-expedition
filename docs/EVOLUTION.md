@@ -178,7 +178,7 @@ Why it is small: the judgement everybody starts from is already near its best, s
 
 **What it costs.** One millisecond after a fight, half of one each morning, about 2.8 KB in the save for somebody with a long career. With learning in it a step of the fight takes about 18% longer than without, and still only about half of what it took before this work began, because the same work was used to make the simulation faster. On a computer; **not measured on the tablet.**
 
-**Whole accounts** (12 seeds, 60 climbs each, a simulated player, with learning on both sides and without): floors reached -0.2 +- 1.2 of 15.2, buried +6.2 +- 4.4 of 36.3. No difference that can be told from luck. The second is being looked at with more seeds.
+**Whole accounts** (36 seeds, up to 60 climbs each, a simulated player, with learning on both sides and without): floors reached -0.3 +- 0.7 of 16.0, buried +0.4 +- 2.9 of 37.1. The first 12 seeds had shown six more buried; 24 new ones showed that this was luck. Learning does not move the balance of the game by anything that can be measured.
 
 ## 9. Not done, and not known
 - Nobody has played with it. Whether anybody notices or likes it is open.

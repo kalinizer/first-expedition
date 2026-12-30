@@ -41,6 +41,7 @@ static func fight(floor_num: int, level: int, seed_value: int, star: int, ways: 
 	for u: CombatUnit in s.raid.living(0):
 		u.sway["ways"] = ways["heroes"]
 	s.raid.mind["folk"] = ways["folk"]
+	Hunch.trial = PackedFloat32Array(ways.get("net", []))
 	return judged(s, watch)
 
 

@@ -297,15 +297,15 @@ func effect(key: String) -> float:
 ## anything they are made of has changed. Never saved.
 var _summing: bool = false
 var _sums: Dictionary = {}
-var _sums_of: int = 0
+var _sums_of: Array = []
 
 
 func begin_sums() -> void:
-	var now: int = hash([personality_traits, persistent_injuries, injury_grade, lasting_marks, dormant_engraving, engraving_awake, star_rank,
-		fused_skills, artisan_lineage_hook, weapon_broken(), weapon, roads])
+	var now: Array = [personality_traits, persistent_injuries, injury_grade, lasting_marks, dormant_engraving, engraving_awake, star_rank,
+		fused_skills, artisan_lineage_hook, weapon_broken(), weapon, roads]
 	if now != _sums_of:
 		_sums.clear()
-		_sums_of = now
+		_sums_of = now.duplicate(true)
 	_summing = true
 
 

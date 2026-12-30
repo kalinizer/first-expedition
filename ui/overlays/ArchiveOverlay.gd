@@ -177,6 +177,12 @@ func _base() -> void:
 			str(next["text"]).to_lower(), int(Tables.table("base")["points"]["floor"]), int(Tables.table("base")["points"]["building"])], 15))
 	for i: int in range(1, n):
 		_content.add_child(UiKit.row([UiKit.glyph("check", 15, UiKit.SOFT), UiKit.para("%s." % BaseLevel.levels()[i]["text"], 15)], 7))
+	var said: Array[Dictionary] = Repute.said(s)
+	_content.add_child(UiKit.section(str(Repute.rules()["text"]["title"])))
+	for r: Dictionary in said:
+		var good: bool = float((Repute.rules()["kinds"][r["kind"]] as Dictionary).get("loyalty", 0.0)) > 0.0
+		_content.add_child(UiKit.row([UiKit.glyph("person", 15, UiKit.MARK if good else UiKit.EMBER), UiKit.grow(UiKit.para(("The Master who %s. %s. %s" % [r["name"], r["why"], r["help"]]).strip_edges(), 15))], 7))
+	_content.add_child(UiKit.para(str(Repute.rules()["text"]["none" if said.is_empty() else "new"]), 14, UiKit.FAINT))
 	var customs: Array[String] = Custom.words(s)
 	if not customs.is_empty():
 		_content.add_child(UiKit.section("How things are done here"))

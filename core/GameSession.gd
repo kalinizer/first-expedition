@@ -258,6 +258,7 @@ func _welcome(h: HeroData) -> void:
 		h.taste_known = true
 		h.trait_known = true
 	Before.arrive(self, h)                    # first, because a family has one name
+	Repute.arrive(self, h)
 	EventBus.hero_summoned.emit(h)
 	bonds.on_arrival(h, heroes, worlds)
 	if heroes.size() == 1 and memorial.fallen.is_empty():     # the first one arrives as somebody, not as a number

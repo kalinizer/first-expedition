@@ -3,6 +3,7 @@ class_name Ways extends RefCounted
 ## 0 is the judgement everybody had before anybody learned anything, so no numbers at all means nothing is different.
 ## They are kept for each sort of enemy apart: what works on a pack of goblins says little about a chieftain.
 ##   CombatUnit.sway["ways"]     sort of enemy -> {way: number}, for a hero; worked out before the fight, see Habits.for_fight
+##   CombatUnit.sway["now"]      the same with what the whole fight looks like just now added, see Hunch
 ##   CombatSimulator.mind["folk"]  {way: number}, for the enemies of this fight, see Folk
 ## Only asked during a fight. Nothing is learned here.
 
@@ -43,7 +44,7 @@ static func sorts_on(floor_num: int) -> Array[String]:
 
 ## One number of a hero against one enemy.
 static func of(u: CombatUnit, m: CombatUnit, way: String) -> float:
-	var all: Dictionary = u.sway.get("ways", {})
+	var all: Dictionary = u.sway.get("now", u.sway.get("ways", {}))
 	return 0.0 if all.is_empty() else float((all.get(sort_of(m), {}) as Dictionary).get(way, 0.0))
 
 
@@ -61,7 +62,7 @@ static func clamped(way: String, value: float, side: String = "heroes") -> float
 
 ## Metres nearer (below zero: further) an enemy seems.
 static func pull(u: CombatUnit, m: CombatUnit, victim: CombatUnit, called: bool) -> float:
-	var all: Dictionary = u.sway.get("ways", {})
+	var all: Dictionary = u.sway.get("now", u.sway.get("ways", {}))
 	if all.is_empty():
 		return 0.0
 	var mine: Dictionary = all.get(sort_of(m), {})

@@ -1,0 +1,16 @@
+{
+ "_note": "What people have already heard about the Master before they arrive, see core/citadel/Repute.gd. days: how far back anybody remembers. from: how much of it before it is talked about; one more step of the same size makes it louder, up to loud. loyalty, stress and composure: what a newcomer brings because of it, once. traits: how much more (or less, or the other way) it means to them. Never more than most in all.",
+ "days": 14,
+ "day": 4,
+ "loud": 2.0,
+ "most": {"loyalty": 6, "stress": 8, "composure": 5},
+ "kinds": {
+  "feeds": {"from": 1, "name": "feeds people to people", "said": "has heard what is done here with those who are not needed", "why": "%d given to somebody else in %d days", "help": "Nobody will say it once two weeks have passed without.", "loyalty": -3, "stress": 5, "traits": {"Timid": 1.6, "Cold-Blooded": 0.2, "Loyal": 1.4}},
+  "hangs": {"from": 1, "name": "has people put to death", "said": "has heard about the one who was put to death", "why": "%d put to death in %d days", "help": "People tell it for two weeks.", "loyalty": -3, "stress": 6, "traits": {"Timid": 1.6, "Unbowed": 1.5, "Cold-Blooded": 0.3}},
+  "spends": {"from": 5, "name": "spends people", "said": "has heard how many do not come back down", "why": "%d dead in the Tower in %d days", "help": "Turning back sooner helps: only the last two weeks are told.", "loyalty": -2, "stress": 4, "traits": {"Timid": 1.6, "Reckless": 0.2, "Ambitious": 0.4}},
+  "brings": {"from": 1, "name": "brings people home", "said": "has heard that people come back down here", "why": "Nobody dead in the Tower in %d days, and climbed all the same", "help": "", "loyalty": 4, "stress": -4, "traits": {"Timid": 1.5, "Reckless": 0.4}},
+  "spares": {"from": 3, "name": "lets them go", "said": "has heard that even enemies are let go here", "why": "%d let go in the Tower", "help": "", "loyalty": 2, "traits": {"Tender-Hearted": 1.8, "Gentle Hands": 1.6, "Vengeful": -1.0, "Cold-Blooded": -0.5}},
+  "keeps": {"from": 3, "name": "keeps what they carried", "said": "has heard that what the dead carried is kept, with their names", "why": "%d of their weapons kept in the memorial", "help": "", "composure": 3, "loyalty": 1, "traits": {"Loyal": 1.4, "Hollow": 0.3}}
+ },
+ "text": {"heard": "%s %s.", "title": "What is said of you", "none": "Nobody out there has heard anything about you yet.", "new": "Whoever arrives has heard it."}
+}

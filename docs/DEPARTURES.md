@@ -141,3 +141,6 @@ The document has fixed judgement for everybody in a fight. Now, and only through
 - **A squad that stays together** agrees sooner and shares what it trusts. Somebody new makes that weaker until they have been up a few times.
 - **The enemy learns** whom to go for from whoever of them got away, floor by floor, and forgets. Never more health, damage or speed. The page before the door says what, from whom, and what helps. Kill everybody and nobody tells.
 - **The house has customs**, taught and picked up, never a memory of somebody else's life.
+
+## A reputation, 30 December 2026 (item 37 of the checklist)
+- **Newcomers have heard of you.** Two things at most, read out of what really happened in the last two weeks: how many died in the Tower, who was given to others or put to death, who was let go, what is kept in the memorial. It moves their first loyalty, stress and composure by a few points, by who they are. The Archive says what is told and why.

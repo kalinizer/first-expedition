@@ -15,7 +15,7 @@ func run(path: String) -> void:
 ## whether or not it worked.
 static func judge(c: Dictionary, floor_num: int, level: int, star: int, seed_value: int) -> Array:
 	var seen: Array[float] = [0.0, 0.0, 0.0]
-	var r: Dictionary = WayTrialRun.fight(floor_num, level, seed_value, star, {"heroes": c.get("ways", {}), "folk": c.get("folk", {})}, func(sim: CombatSimulator) -> void:
+	var r: Dictionary = WayTrialRun.fight(floor_num, level, seed_value, star, {"heroes": c.get("ways", {}), "folk": c.get("folk", {}), "net": c.get("net", [])}, func(sim: CombatSimulator) -> void:
 		var ours: Array[CombatUnit] = sim.living(0)
 		var foes: Array[CombatUnit] = sim.living(1)
 		if ours.size() < 2 or foes.is_empty():

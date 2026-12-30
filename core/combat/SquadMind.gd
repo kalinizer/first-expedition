@@ -62,6 +62,7 @@ static func think(sim: CombatSimulator) -> void:
 		if float(worth[k]) > float(worth[best]):
 			best = k
 	sim.mind["edge"] = edge
+	Hunch.feel(sim, ours, theirs, edge)
 	var now: String = plan_of(sim)
 	if best != now and sim.time - float(sim.mind.get("since", -99.0)) >= KEEP - Drill.keep(sim) and float(worth[best]) > float(worth[now]) + MARGIN - Drill.margin(sim):
 		_take(sim, best)
