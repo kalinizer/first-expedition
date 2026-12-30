@@ -53,6 +53,15 @@ static func circle(at: Vector2, r: float, sides: int = 36) -> PackedVector2Array
 	return out
 
 
+## Kerbstones round a place.
+static func kerb(k: CitadelKit, c: Vector2, r: float, y: float, tile: String) -> void:
+	var n: int = roundi(TAU * r / 0.95)
+	for i: int in n:
+		var a: float = TAU * i / n
+		k.at(Vector3(c.x + cos(a) * r, y, c.y + sin(a) * r), rad_to_deg(-a) + 90.0).box(Vector3.ZERO, Vector3(0.92, 0.16 + 0.02 * (i % 3), 0.42), tile)
+	k.at(Vector3.ZERO)
+
+
 ## A round place laid in rings, with eight spokes.
 static func plaza(k: CitadelKit, c: Vector2, r: float, y: float, tile: String, line: String, shade: float) -> void:
 	band(k, circle(c, 0.4), circle(c, r), y, tile, shade)

@@ -166,7 +166,7 @@ func _show_weapon(w: Dictionary) -> void:
 	if bool(w.get("blueprint", false)):
 		words.add_child(UiKit.label(RuinEngine.table()["blueprints"][w["kind"]]["text"], 15, UiKit.VIOLET))
 	var worn: bool = w.has("slot")
-	var line: HBoxContainer = UiKit.row([UiKit.icon("armour" if worn else str(w["kind"]), 48), words, _quality(w)], 14)
+	var line: HBoxContainer = UiKit.row([GearPlate.make(w, "armour" if worn else str(w["kind"]), 48), words, _quality(w)], 14)
 	if worn:
 		words.add_child(UiKit.label(Tables.table("heroes")["armours"][w["kind"]]["text"], 15, UiKit.SOFT))
 		var to: HeroData = BuildOverlay.wearer_for(GameState.session, w)

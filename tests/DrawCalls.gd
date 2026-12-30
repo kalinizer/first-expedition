@@ -39,7 +39,7 @@ func _run() -> void:
 	print("  vertices in the scene: %d" % _corners(main))
 	if "parts" in OS.get_cmdline_user_args():
 		await _parts(main)
-	for l: String in ["low", "medium", "high"]:
+	for l: String in ["low", "medium", "high", "ultra"]:
 		quality.level = l
 		quality.apply()
 		await _count("  quality " + l)

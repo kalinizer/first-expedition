@@ -1,0 +1,13 @@
+{
+ "_note": "The light of the world. Each mood sets the sun (colour, strength, height and direction in degrees), the light of the sky from above and off the ground, the sky, the haze and the grade. hours says which mood holds at what time of day; between two hours they blend. overcast and ruins are not hours: weather and lost wards mix them in.",
+ "hours": [[0, "night"], [4.6, "night"], [6.2, "morning"], [8.5, "morning"], [11, "midday"], [15, "midday"], [17.6, "golden"], [18.8, "golden"], [20.2, "evening"], [21.6, "night"], [24, "night"]],
+ "moods": {
+  "morning": {"sun": "ffdfb4", "power": 1.13, "height": 34, "turn": -58, "above": "a9c4e6", "below": "8f8268", "sky": 0.38, "zenith": "5d9ddb", "horizon": "f4d9bd", "haze": "cfd8de", "thick": 0.55, "bright": 1.02, "contrast": 1.04, "color": 1.1, "night": 0.0},
+  "midday": {"sun": "fff2d8", "power": 1.33, "height": 56, "turn": -38, "above": "a4c8f2", "below": "9a8c6c", "sky": 0.41, "zenith": "3f8fe0", "horizon": "c8e4f4", "haze": "bcd9ea", "thick": 0.45, "bright": 1.02, "contrast": 1.05, "color": 1.14, "night": 0.0},
+  "golden": {"sun": "ffb668", "power": 1.36, "height": 24, "turn": 52, "above": "9aa6d6", "below": "9c7350", "sky": 0.35, "zenith": "6a86c4", "horizon": "ffc188", "haze": "eebf94", "thick": 0.7, "bright": 1.0, "contrast": 1.07, "color": 1.14, "night": 0.22},
+  "overcast": {"sun": "dfe6ec", "power": 0.43, "height": 60, "turn": -20, "above": "b9c6d2", "below": "7c7a70", "sky": 0.59, "zenith": "8fa0b0", "horizon": "c2ccd2", "haze": "b2bec6", "thick": 0.95, "bright": 1.0, "contrast": 1.02, "color": 0.98, "night": 0.12},
+  "evening": {"sun": "c08ab0", "power": 0.48, "height": 22, "turn": 70, "above": "6c78c0", "below": "5a4658", "sky": 0.43, "zenith": "33427e", "horizon": "c97f8c", "haze": "7d6f96", "thick": 0.8, "bright": 1.02, "contrast": 1.04, "color": 1.12, "night": 0.72},
+  "night": {"sun": "9db8f4", "power": 0.48, "height": 50, "turn": 32, "above": "4a62ac", "below": "30365a", "sky": 0.38, "zenith": "10193c", "horizon": "2c3d6c", "haze": "27365c", "thick": 0.8, "bright": 1.06, "contrast": 1.03, "color": 1.1, "night": 1.0},
+  "ruins": {"sun": "d8d2c0", "power": 0.62, "height": 30, "turn": -70, "above": "8c98a4", "below": "6a6658", "sky": 0.45, "zenith": "76889a", "horizon": "b8b6a6", "haze": "a2a89e", "thick": 1.1, "bright": 0.98, "contrast": 1.05, "color": 0.84, "night": 0.3}
+ }
+}

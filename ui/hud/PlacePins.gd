@@ -193,11 +193,11 @@ func _solve() -> void:
 			continue
 		var s: Vector2 = (p["button"] as Button).size
 		var best: float = INF
-		for ring: int in 18:                  # nine rings of eight, and the eight between them only if that left it on top of something
-			if ring == 9 and best < ON_TOP:
+		for ring: int in 30:                  # nine rings of eight, and the eight between them, and then farther out, only if that left it on top of something
+			if (ring == 9 or ring >= 18) and best < ON_TOP:
 				break
-			var far: float = -10.0 + 14.0 * (ring % 9)
-			for d: Vector2 in ([Vector2.ZERO] if ring == 0 else []) + (ROUND if ring < 9 else BETWEEN):
+			var far: float = -10.0 + 14.0 * (ring % 9 if ring < 18 else ring - 9)
+			for d: Vector2 in ([Vector2.ZERO] if ring == 0 else []) + (ROUND if ring < 9 else BETWEEN if ring < 18 else ROUND + BETWEEN):
 				var mid: Vector2 = d * (s / 2.0 + Vector2(far, far))
 				var r: Rect2 = Rect2(_inside(p["to"] + mid - s / 2.0, s), s)
 				var cost: float = (absf(far) * 0.6 + 10.0 if d != Vector2.ZERO else 0.0) + (r.get_center() - p["to"] - mid).length() + (12.0 if d.y > 0.0 else 6.0 if d.y == 0.0 else 0.0)

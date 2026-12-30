@@ -171,7 +171,7 @@ func _identity(h: HeroData) -> Control:
 	if h.taste_known:
 		facts.add_child(UiKit.para("%s. %s" % [h.taste, GiftEngine.table()["taste_lines"][h.taste]], 15, UiKit.GOLD))
 	facts.add_child(UiKit.section("Brought"))
-	facts.add_child(UiKit.row([UiKit.icon(h.weapon["kind"], 30), UiKit.fit(h.weapon["name"], 15, UiKit.TEXT, "strong")], 9))
+	facts.add_child(UiKit.row([GearPlate.make(h.weapon, str(h.weapon["kind"]), 30), UiKit.fit(h.weapon["name"], 15, UiKit.TEXT, "strong")], 9))
 	var marks: HBoxContainer = UiKit.row([], 4)
 	for p: Array in [["STR", h.strength], ["DEX", h.dexterity], ["INT", h.intelligence], ["STA", h.stamina]]:
 		marks.add_child(UiKit.grow(UiKit.figure(p[0], str(roundi(p[1])), 24)))

@@ -15,7 +15,7 @@ Each pass takes the first round that is not ticked. A round too large for one pa
 - [x] 2. Items 6 and 8: difficulty from the seed; a level for the whole base; naming it
 - [x] 3. The three screens: loading, after the expedition, floor map
 - [x] 4. Sound (S): variations, layers, no sound twice in a row
-- [x] 4b. Every sound cut from CC0 recordings (`docs/SOUND.md`), 30 December. The owner still has to listen
+- [x] 4b. Every sound cut from CC0 recordings (`docs/licenses.md`), 30 December. The owner still has to listen
 - [x] 5. Item 27: 25 traits and more, pairs that clash, traits that change
 - [x] 6. Items 26 and 28: more skills and weapons, two roads for each weapon
 - [x] 7. Item 29: support as a road from day one
@@ -93,6 +93,7 @@ Measured with `tests/Climb.gd`: whole accounts from Floor 1, played by a bot tha
 - Versions come in a shuffled order, all of them once before any returns, never one twice running. When one of ours dies, everything else steps back 9 dB for 1.6 seconds.
 - Through a phone's range (loudest 50 ms, 300 Hz high-pass): hit -25 to -19 dB, death -25 to -17, slam -22 to -18, heartbeat -32 to -25.
 - Two fights of 32 seconds recorded in the real client: typical moments -29 to -30 dB, loud ones -20 to -18, at the ceiling 0.0% and 0.3% of the time.
+- (Round 4 sounds were replaced by recordings later on 30 December, see `tools/sound/`.)
 - **Not known: whether it sounds good.** Nobody has listened yet; only numbers were checked. Voices (goblin, roar) are the likeliest to sound artificial. The owner has a before-and-after file.
 - One check changed because the rule did: a name now counts as existing when it has versions, not only a file of that exact name. 42 cases, 2,023 passed, 0 failed (41 and 2,008 before).
 - The sounds take 6.6 MB in the repository, 1.7 before.
@@ -320,7 +321,7 @@ Measured with `tests/Climb.gd`: whole accounts from Floor 1, played by a bot tha
 - 66 cases, 3,404 passed, 0 failed.
 
 ### Sounds, 30 December 2026: recordings instead of a script's tones (asked for by the owner)
-- All 154 files in `assets/audio` are cut from real recordings now, all CC0. Where each pack comes from is in `docs/SOUND.md`; the cutting is `tools/cut_sounds.py`. The two scripts that calculated the old sounds are gone.
+- All 154 files in `assets/audio` were cut from real recordings, all CC0. **Replaced the same day** by the set from the owner's `visual-overhaul`, also recordings (`tools/sound/`, `docs/licenses.md`).
 - Each one has the loudness of the one it replaced, so the balance in a fight has not moved. File names are the same.
 - **Weak:** loudness, clipping, length and silence were measured. Nobody has listened to them in the game yet; the owner has a reel.
 - 66 cases, 3,404 passed, 0 failed.
@@ -338,3 +339,28 @@ Measured with `tests/Climb.gd`: whole accounts from Floor 1, played by a bot tha
 - Seen in the real client at 1280x720: the talk, the demand, the strike, the truth. The leaving and the example were checked, not watched.
 - **Open:** once in two whole runs, with the computer busy, the map drew the ruin's pin partly over the panel at the left edge (`x_screens`, ward 0 at 1280x720). Alone it passes. It has to do with timing and is not found yet.
 - 67 cases, 3,495 checks. In the last whole run 2 failed: that pin, and a mistake in this round's own test data. Both cases were run again alone and passed.
+
+### The living lobby, 30 December 2026: Phase 1 of the master prompt, on the branch `living-citadel`
+Waiting at Checkpoint 1 for the owner. The diary, pictures and test output are in `docs/checkpoint1/`.
+- Pause and 1x to 5x, an hour is ten seconds at 1x. The same hours whether watched, skipped or away. Slows down for bad news.
+- People choose by need, hour, nature, company and room, stay with it, say why, and may refuse. What they did last is on their page.
+- Against the rules before, 24 accounts of ten days: work at the posts within 6%, skill gained within 3%, 3% fewer meals.
+- On the owner's PC (RX 470, 1280x720): a frame takes 1.1 ms, one in which an hour turns about 20 ms, a save about 1 ms. Not tested on a phone.
+- 64 cases, 3,088 passed, 0 failed. `s1_systems` looks at 240 accounts for its mornings instead of 120, with the owner's yes: homesick comes to about one account in seventy (7 of 480 now, 5 of 480 before),
+  and none of the first 120 gets there any more.
+- `x_screens` starts in a random world each time. In 80 fixed worlds pins touch in 3 of 480 views (7 before) and one is missing in 14 (14 before), so it can fail now and then without a change.
+
+### Phases 3 to 5 of the master prompt, 30 December 2026, on the branch `visual-overhaul`
+- Phase 1 accepted by the owner and merged here. Phase 2, human characters, is done by a friend of the owner and was left alone; so was "Heroes" in Phase 4.
+- Phase 3: `docs/visual/` with the audit, three directions with mock-ups, the benchmark and the tools. Direction A, storybook.
+- Phase 4: home, buildings, worlds and floors in that direction; gear on plates whose shape and stuff tell its quality.
+- Phase 5: 12 accounts of 30 days show no drift, so no number changed. 20 people at home cost what 8 do. A reason that is a trait names the trait; news has a third line.
+- Not done: no phone was measured, and texture memory is far over the first target (`docs/DEVICE_PROFILING.md`).
+
+### Joined, 30 December 2026: `visual-overhaul` and `lobby-rings`
+- The living lobby, the new worlds and sounds, rounds 10 to 17 and the 3D cast are one version now. 72 cases, 3,690 passed, 0 failed.
+- Both sides had taken random stream 45: `BEFORE` keeps it, because pasts are saved from it, and `LIFE` is 46. Hours at home in accounts played on `visual-overhaul` go differently from here on; nothing saved is lost.
+- Of the two sets of recorded sounds the one from `visual-overhaul` stayed.
+- Fixed: sleepers lay beside their pillows wherever a house was turned.
+- New: an Android preset, 64-bit ARM. It needs the Android SDK, a Java 17 and a signing key on the machine that builds; none of them is in the repository.
+- Seen in the real client at 1280x720: home by day and night, the beds, the boss of Floor 3. No phone was measured.

@@ -14,8 +14,8 @@ var _rows: Array[Array] = []
 func _ready() -> void:
 	_bit_material = _material(preload("res://render/shaders/citadel_air.gdshader"))
 	_halo_material = _material(preload("res://render/shaders/citadel_halo.gdshader"))
-	_bits = _pool(_bit_material)
-	_halos = _pool(_halo_material)
+	_bits = _pool(_bit_material, "air")
+	_halos = _pool(_halo_material, "halos")
 
 
 static func _material(s: Shader) -> ShaderMaterial:
@@ -24,7 +24,7 @@ static func _material(s: Shader) -> ShaderMaterial:
 	return m
 
 
-func _pool(m: ShaderMaterial) -> MultiMesh:
+func _pool(m: ShaderMaterial, effect: String) -> MultiMesh:
 	var q: QuadMesh = QuadMesh.new()
 	q.size = Vector2.ONE
 	q.material = m
@@ -38,6 +38,7 @@ func _pool(m: ShaderMaterial) -> MultiMesh:
 	n.multimesh = mm
 	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(n)
+	Quality.follow(n, effect)
 	return mm
 
 

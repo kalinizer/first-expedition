@@ -1,0 +1,154 @@
+# Licences
+
+Everything in the game that somebody else made, and the tools it was made with. Nothing was bought and nothing was made by an image or sound generator.
+The rule: CC0, public domain or our own work. A new asset gets its row here in the same commit.
+
+## Tools
+
+| Tool | Used for | Licence |
+|---|---|---|
+| Godot 4.8 | The engine, shipped with the game | MIT |
+| Blender 5.3.1 | Building pieces (`tools/world/pieces.py`). Only a tool: what it makes is ours | GPL-3.0-or-later |
+| Python, NumPy, Pillow | Baking textures and cutting sounds | PSF, BSD-3-Clause, MIT-CMU |
+| FFmpeg | Reading recordings and writing Ogg Vorbis. Only a tool | LGPL-2.1-or-later, parts GPL |
+
+## Models
+
+All building pieces, props and plants are our own, made by `tools/world/pieces.py`.
+
+## Fonts
+
+Barlow, Grenze and JetBrains Mono, SIL Open Font License 1.1. The licence texts are beside them in `assets/fonts/`.
+
+## Surface textures
+
+Photographed surfaces from [Poly Haven](https://polyhaven.com), all CC0 1.0. `tools/world/bake_textures.py` recolours them and packs them into one array.
+Layers not listed (metal, window, books, banner, rune, crystal) are computed by that script and are our own.
+
+| Layer | Source | Author |
+|---|---|---|
+| ashlar | [Medieval Blocks 03](https://polyhaven.com/a/medieval_blocks_03) | Rob Tuytel |
+| masonry | [Castle Brick Broken 06](https://polyhaven.com/a/castle_brick_broken_06) | Rob Tuytel |
+| cobble | [Cobblestone Floor 08](https://polyhaven.com/a/cobblestone_floor_08) | Rob Tuytel |
+| flag | [Pavement 02](https://polyhaven.com/a/pavement_02) | Dario Barresi, Charlotte Baglioni |
+| mossy | [Mossy Rock](https://polyhaven.com/a/mossy_rock) | Rob Tuytel |
+| rock | [Rock Face 03](https://polyhaven.com/a/rock_face_03) | Dario Barresi, Rico Cilliers |
+| cracked | [Rock Boulder Cracked](https://polyhaven.com/a/rock_boulder_cracked) | Dario Barresi, Dimitrios Savva |
+| blocks | [Marble 01](https://polyhaven.com/a/marble_01) | Rob Tuytel |
+| brick | [Castle Brick 07](https://polyhaven.com/a/castle_brick_07) | Rob Tuytel |
+| brick_fine | [Medieval Red Brick](https://polyhaven.com/a/medieval_red_brick) | Rob Tuytel |
+| plaster | [Plastered Wall 02](https://polyhaven.com/a/plastered_wall_02) | Charlotte Baglioni |
+| plaster_worn | [Damaged Plaster](https://polyhaven.com/a/damaged_plaster) | Amal Kumar |
+| beam | [Rough Wood](https://polyhaven.com/a/rough_wood) | Rob Tuytel |
+| planks | [Weathered Planks](https://polyhaven.com/a/weathered_planks) | Dario Barresi, Dimitrios Savva |
+| boards | [Beam Wall 01](https://polyhaven.com/a/beam_wall_01) | Rob Tuytel |
+| polished | [Wood Table Worn](https://polyhaven.com/a/wood_table_worn) | Dimitrios Savva, Rico Cilliers |
+| painted | [Blue Painted Planks](https://polyhaven.com/a/blue_painted_planks) | Rob Tuytel |
+| bark | [Bark Brown 02](https://polyhaven.com/a/bark_brown_02) | Rob Tuytel |
+| nailed | [Medieval Wood](https://polyhaven.com/a/medieval_wood) | Rob Tuytel |
+| rust | [Rusty Metal 02](https://polyhaven.com/a/rusty_metal_02) | Rob Tuytel |
+| tile | [Roof Tiles 14](https://polyhaven.com/a/roof_tiles_14) | Rob Tuytel |
+| slate | [Roof Slates 02](https://polyhaven.com/a/roof_slates_02) | Rob Tuytel |
+| thatch | [Thatch Roof Angled](https://polyhaven.com/a/thatch_roof_angled) | Rob Tuytel, Dimitrios Savva |
+| grass | [Rocky Terrain 02](https://polyhaven.com/a/rocky_terrain_02) | Amal Kumar |
+| meadow | [Forest Ground 01](https://polyhaven.com/a/forrest_ground_01) | Rob Tuytel |
+| dirt | [Dirt Floor](https://polyhaven.com/a/dirt_floor) | eye-candy.xyz |
+| mud | [Brown Mud 03](https://polyhaven.com/a/brown_mud_03) | Rob Tuytel |
+| gravel | [Gravelly Sand](https://polyhaven.com/a/gravelly_sand) | Dario Barresi |
+| sand | [Sand 01](https://polyhaven.com/a/sand_01) | Rob Tuytel |
+| snow | [Snow 02](https://polyhaven.com/a/snow_02) | Rob Tuytel |
+| leaves | [Brown Mud Leaves 01](https://polyhaven.com/a/brown_mud_leaves_01) | Rob Tuytel |
+| hessian | [Hessian 230](https://polyhaven.com/a/hessian_230) | colormass, Rico Cilliers |
+| linen | [Rough Linen](https://polyhaven.com/a/rough_linen) | colormass, Rico Cilliers |
+| leather | [Brown Leather](https://polyhaven.com/a/brown_leather) | Rob Tuytel |
+
+## Sounds and music
+
+Every sound is cut from recordings; none is computed. `tools/sound/effects.py` and `tools/sound/music.py` trim, pitch, filter and layer them. The notes of the music are our own, played by recorded instruments.
+320 recordings are used. The exact file and address of each is in `tools/sound/sources.json`, and which piece uses which in `tools/sound/used.json`.
+
+### Instruments, drums, bells, glass and iron
+
+[VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE) and [VCSL](https://github.com/sgossner/VCSL) by Versilian Studios and contributors, CC0 1.0. 252 samples.
+
+### Nature
+
+[Yellowstone Sound Library](https://www.nps.gov/yell/learn/photosmultimedia/soundlibrary.htm), **National Park Service**, public domain. The Service asks to be credited.
+
+| Recording |
+|---|
+| yell-040201LowerGeyserBasinWindInTreesBinaural01011 |
+| YELL-BisonRut-JenniferJerrett |
+| yell-YELLDawnChorus |
+| yell-YELLGrizzlyBearVocalizations20160520Android1 |
+| yell-YELLLakeSoundscape20160914T03ms |
+| yell-YELLgrizzlyA20160624SM3031431 |
+| yell-YELLgrizzlyB20160624SM3031431 |
+
+### Everything else
+
+From Freesound, taken from the [FSD50K](https://zenodo.org/records/4060432) collection, which records a licence for every clip. Only clips under CC0 1.0 were taken. FSD50K: E. Fonseca, X. Favory, J. Pons, F. Font, X. Serra.
+
+| Recording | Author | Licence |
+|---|---|---|
+| [chopping_meat.wav](https://freesound.org/s/101733/) | helenacm | CC0 1.0 |
+| [record static.wav](https://freesound.org/s/102698/) | Cambra | CC0 1.0 |
+| [4_Knife_Slash_D.wav](https://freesound.org/s/118795/) | lmbubec | CC0 1.0 |
+| [5_Knife_Slash_E.wav](https://freesound.org/s/118796/) | lmbubec | CC0 1.0 |
+| [8_Knife_Slash_H.wav](https://freesound.org/s/118799/) | lmbubec | CC0 1.0 |
+| [grunting_Pigs_and_shouting_Geese.wav](https://freesound.org/s/127989/) | 1pjladd2 | CC0 1.0 |
+| [Hockey - Huge Body Check Hit Into Boards](https://freesound.org/s/161996/) | producerdan | CC0 1.0 |
+| [stonecrushing](https://freesound.org/s/164747/) | rucisko | CC0 1.0 |
+| [Log Split](https://freesound.org/s/177045/) | Veridiansunrise | CC0 1.0 |
+| [Short Swooshes.wav](https://freesound.org/s/181263/) | CapsLok | CC0 1.0 |
+| [Bonfire Being Lit](https://freesound.org/s/186374/) | samararaine | CC0 1.0 |
+| [manshout.wav](https://freesound.org/s/220311/) | Ellenskellington | CC0 1.0 |
+| [Injury scream](https://freesound.org/s/221543/) | joseppujol | CC0 1.0 |
+| [Repair_metal.wav](https://freesound.org/s/244985/) | zbig77 | CC0 1.0 |
+| [Pencil_on_paper_line.aif](https://freesound.org/s/249715/) | djwhity | CC0 1.0 |
+| [Pig Squealing.mp3](https://freesound.org/s/260640/) | TheAcidRomance | CC0 1.0 |
+| [pencilscratch.wav](https://freesound.org/s/318557/) | kbt3 | CC0 1.0 |
+| [arrow hitting target.wav](https://freesound.org/s/321129/) | dleigh | CC0 1.0 |
+| [Blocking Arm With Hand](https://freesound.org/s/321810/) | mmasonghi | CC0 1.0 |
+| [Creak 6.wav](https://freesound.org/s/323559/) | jameswrowles | CC0 1.0 |
+| [Sledgehammer Hitting Spike](https://freesound.org/s/351312/) | petebuchwald | CC0 1.0 |
+| [Angry Pig Oinking](https://freesound.org/s/352698/) | josepharaoh99 | CC0 1.0 |
+| [Breaking Wood INT.WAV](https://freesound.org/s/368621/) | Cribbler | CC0 1.0 |
+| [Coin Drop Into Pot 2](https://freesound.org/s/369701/) | Mrguff | CC0 1.0 |
+| [Leg vise - Clang](https://freesound.org/s/386196/) | ldezem | CC0 1.0 |
+| [Wood - Chopping 4](https://freesound.org/s/386222/) | ldezem | CC0 1.0 |
+| [Wood - Chopping 1](https://freesound.org/s/386223/) | ldezem | CC0 1.0 |
+| [Wood - Chopping 1 snappy](https://freesound.org/s/386224/) | ldezem | CC0 1.0 |
+| [Finger snap (recording)](https://freesound.org/s/387082/) | TKhelkar | CC0 1.0 |
+| [Slap in the face](https://freesound.org/s/388274/) | Rodzuz | CC0 1.0 |
+| [thump- cloth](https://freesound.org/s/389999/) | morganveilleux | CC0 1.0 |
+| [Striking and Burning Match 170428_1474.wav](https://freesound.org/s/390338/) | megashroom | CC0 1.0 |
+| [Striking and Burning Match 170428_1473.wav](https://freesound.org/s/390339/) | megashroom | CC0 1.0 |
+| [FX_017_sword_swing_3.wav](https://freesound.org/s/390775/) | d00121058 | CC0 1.0 |
+| [Snap of fingers](https://freesound.org/s/392115/) | edton | CC0 1.0 |
+| [Longbow Release 1.wav](https://freesound.org/s/394178/) | saturdaysoundguy | CC0 1.0 |
+| [Arrow Loose and Flyby](https://freesound.org/s/394180/) | saturdaysoundguy | CC0 1.0 |
+| [Arrow  Loose.wav](https://freesound.org/s/394185/) | saturdaysoundguy | CC0 1.0 |
+| [hammer pounding on wood.wav](https://freesound.org/s/394891/) | Ryujin95 | CC0 1.0 |
+| [thunder boomer_raw.wav](https://freesound.org/s/394959/) | parabolix | CC0 1.0 |
+| [Sword Movement Single 3](https://freesound.org/s/395264/) | deleted_user_6479820 | CC0 1.0 |
+| [Sword Movement Single 2](https://freesound.org/s/395265/) | deleted_user_6479820 | CC0 1.0 |
+| [Sword Movement Single 1](https://freesound.org/s/395266/) | deleted_user_6479820 | CC0 1.0 |
+| [ClothingEquip.mp3](https://freesound.org/s/396429/) | SoundEffEcks | CC0 1.0 |
+| [Death_sound.wav](https://freesound.org/s/398007/) | Rickplayer | CC0 1.0 |
+| [Wood_Bones_Break_Quick_Dry - 04.wav](https://freesound.org/s/403642/) | LamaMakesMusic | CC0 1.0 |
+| [Wood_Bones_Break_Quick_Dry - 02.wav](https://freesound.org/s/403644/) | LamaMakesMusic | CC0 1.0 |
+| [Wood_Bones_Break_Quick_Dry - 01.wav](https://freesound.org/s/403645/) | LamaMakesMusic | CC0 1.0 |
+| [coin_hits_ground_2.wav](https://freesound.org/s/405426/) | joseph.larralde | CC0 1.0 |
+| [coin_hits_ground_1.wav](https://freesound.org/s/405427/) | joseph.larralde | CC0 1.0 |
+| [Knife Stab.wav](https://freesound.org/s/411743/) | neilsher | CC0 1.0 |
+| [Pencil Scribbles.m4a](https://freesound.org/s/412155/) | chancelombardo | CC0 1.0 |
+| [Combust.wav](https://freesound.org/s/412558/) | GrimGrum | CC0 1.0 |
+| [Male_Scream_11.wav](https://freesound.org/s/416537/) | AlineAudio | CC0 1.0 |
+| [Male_Scream_10.wav](https://freesound.org/s/416538/) | AlineAudio | CC0 1.0 |
+| [Snapping Fingers.mp3](https://freesound.org/s/416960/) | Yin_Yang_Jake007 | CC0 1.0 |
+| [Light Rainfall.mp3](https://freesound.org/s/416961/) | Yin_Yang_Jake007 | CC0 1.0 |
+| [Chopping wood.wav](https://freesound.org/s/419928/) | 14FPanskaSilovsky_Petr | CC0 1.0 |
+| [Fireworks 3](https://freesound.org/s/434205/) | JacksonML | CC0 1.0 |
+| [ool Door.wavScrumtrelecent Door.wav](https://freesound.org/s/62601/) | bsumusictech | CC0 1.0 |
+| [Infant Heartbeat.ogg](https://commons.wikimedia.org/wiki/File:Infant_Heartbeat.ogg) | Huckelberry A. Finne | Public domain |

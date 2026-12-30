@@ -204,6 +204,11 @@ func _drops_of_blood(at: Vector3, dir: Vector2, n: int) -> void:
 	sparks.drops(at, to3(dir), Color("7d1626"), Quality.some(n))
 
 
+## A drawn circle under whoever works magic.
+func _sigil(at: Vector2, color: Color, size: float, life: float) -> void:
+	fx.play(Fx.SIGIL, to3(at, 0.07), Vector2.ONE * size, color, life, 0.0, "flat")
+
+
 static func screen_dir(d: Vector2) -> Vector2:
 	return Vector2(d.x, d.y * sin(deg_to_rad(MasterCamera.PITCH)))
 
@@ -359,7 +364,7 @@ func _react(e: Dictionary) -> void:
 				fx.play(Fx.RING, to3(u.pos + fall * SLIDE, 0.08), Vector2.ONE * 4.6, Color("f43f5e"), 0.8, 0.0, "flat")
 				camera.shake = maxf(camera.shake, 0.4))
 			_after(LIES + 0.5, func() -> void:
-				fx.play(Fx.BEAM, to3(u.pos + fall * SLIDE, 3.4), Vector2(1.5, 6.8), Color("c8d4ff"), 1.6, 0.0, "up"))
+				fx.play(Fx.BEAM, to3(u.pos + fall * SLIDE, 3.4), Vector2(1.7, 6.8), Color("a9bcff"), 2.2, 0.0, "up"))
 			overlay.banner("%s is gone" % u.label, "grave")
 			camera.shake = 0.55
 			_stop(0.12)
@@ -390,6 +395,7 @@ func _react(e: Dictionary) -> void:
 		"heal":
 			fx.play(Fx.SPARKLE, to3(u.pos, 1.2), Vector2(1.2, 2.4), Color("93e06a"), 0.9, 0.0, "up")
 			fx.play(Fx.GLOW, at, Vector2.ONE * 2.4, Color("6fbf4a", 0.6), 0.6)
+			_sigil(u.pos, Color("93e06a"), 2.2, 0.9)
 			overlay.number(u.uid, at, "+", Color("93e06a"), 1.2)
 			Sound.play("heal")
 		"burst" when e.get("look", "") == "dust":
@@ -400,8 +406,9 @@ func _react(e: Dictionary) -> void:
 			Sound.play("smash", 2.0)
 		"burst" when e.get("look", "") == "frost":
 			var cold: float = e["radius"]
-			fx.play(Fx.GLOW, to3(e["at"], 0.6), Vector2.ONE * cold * 2.4, Color(COLD, 0.7), 0.24)
+			fx.play(Fx.GLOW, to3(e["at"], 0.6), Vector2.ONE * cold * 2.0, Color(COLD, 0.35), 0.24)
 			fx.play(Fx.RING, to3(e["at"], 0.08), Vector2.ONE * cold * 2.4, COLD, 0.4, 0.0, "flat")
+			fx.play(Fx.SPIKES, to3(e["at"], cold * 0.72), Vector2(cold * 2.0, cold * 1.5), Color("4fb4ea"), 0.8, 0.0, "up")
 			sparks.burst(to3(e["at"], 0.4), Color("d9f3ff"), Quality.some(10), 3.4, 0.45, 3.0, 1.0)
 			fx.light(to3(e["at"], 1.0), COLD, 3.0, 2.0, 0.25)
 			Sound.play("sting", 1.0)
@@ -409,11 +416,13 @@ func _react(e: Dictionary) -> void:
 			var r: float = float(e.get("radius", 1.3))
 			fx.play(Fx.GLOW, to3(e["at"], 0.8), Vector2.ONE * r * 3.4, Color("ff7a2e", 0.8), 0.28)
 			fx.play(Fx.RING, to3(e["at"], 0.08), Vector2.ONE * r * 2.4, Color("ff9a3d"), 0.34, 0.0, "flat")
-			fx.play(Fx.SPARK, to3(e["at"], 0.9) + Vector3(0, 0, 0.3), Vector2.ONE * r * 2.2, Color("ff8a2a"), 0.20)
+			fx.play(Fx.BLAST, to3(e["at"], 0.8) + Vector3(0, 0, 0.3), Vector2.ONE * r * 2.1, Color("ff7a24"), 0.55, 1.0, "face", 0.0, Vector3(0, 0.9, 0))
+			for i: int in Quality.some(5):
+				sparks.ember(to3(e["at"], 0.6) + Vector3(randf_range(-r, r) * 0.6, 0, randf_range(-0.4, 0.4)))
 			for i: int in Quality.some(4):
 				var out: float = randf_range(-1.0, 1.0)
 				fx.play(Fx.SMOKE, to3(e["at"], 0.5) + Vector3(out * 0.8, 0, randf_range(-0.7, -0.1)), Vector2.ONE * randf_range(0.6, 1.0), Color("4a3a44"), randf_range(0.4, 0.7), 1.0,
-					"face", 0.0, Vector3(out * 1.6, 1.4, 0), 0.6, 0.06)
+					"face", 0.0, Vector3(out * 1.6, 1.4, 0), 0.6, 0.24)
 			sparks.burst(to3(e["at"], 0.4), Color("ff9a3d"), Quality.some(16), 5.4, 0.5, 4.0, 1.2)
 			sparks.burst(to3(e["at"], 0.4), Color("ffe2a0"), 8, 3.4, 0.35, 2.0)
 			fx.light(to3(e["at"], 1.2), Color("ff8a3d"), 5.5, 2.4, 0.3)
@@ -422,6 +431,7 @@ func _react(e: Dictionary) -> void:
 		"shoot":
 			if e["kind"] == "magic":
 				fx.play(Fx.GLOW, at + to3(u.facing) * 0.5, Vector2.ONE * 1.6, COLD if u.hero != null and CombatSimulator.hand_kind(u) == "wand" else Color("ff9a45"), 0.25)
+				_sigil(u.pos, COLD if u.hero != null and CombatSimulator.hand_kind(u) == "wand" else Color("ff9a45"), 2.4, 0.5)
 			Sound.play("cast" if e["kind"] == "magic" else "shoot")
 		"act":
 			overlay.say(u.uid, str(e["name"]), Color("f3e7cf"))
@@ -440,6 +450,9 @@ func _react(e: Dictionary) -> void:
 			fx.play(Fx.CRACK, to3(spot, 0.055), Vector2.ONE * 5.4, Color("1c1413"), 3.2, 1.0, "flat")
 			fx.play(Fx.RING, to3(spot, 0.09), Vector2.ONE * 8.0, Color("ffb060"), 0.42, 0.0, "flat")
 			fx.play(Fx.SPARK, to3(spot, 0.5), Vector2.ONE * 3.4, Color("ff9b45"), 0.18)
+			for i: int in 3:
+				var away: Vector2 = Vector2.from_angle(TAU * i / 3.0 + 0.5) * 1.5
+				fx.play(Fx.SPIKES, to3(spot + away, 0.72), Vector2(1.9, 1.5), Color("a08468"), 0.75, 1.0, "up", 0.0, Vector3.ZERO, 0.0, 0.03 * i)
 			_speed_lines(to3(spot, 0.6))
 			_dust(spot, 12, 1.1, 2.6)
 			sparks.debris(to3(spot, 0.2), EARTH, Quality.some(22), 7.5, 2.2, 0.9)
@@ -475,6 +488,7 @@ func _react(e: Dictionary) -> void:
 			fx.play(Fx.BEAM, to3(u.pos, 3.2), Vector2(1.8, 6.4), Color("fbbf24"), 1.3, 0.0, "up")
 			fx.play(Fx.SPARKLE, to3(u.pos, 1.9), Vector2(2.4, 3.8), Color("ffe08a"), 1.6, 0.0, "up")
 			fx.play(Fx.RING, to3(u.pos, 0.08), Vector2.ONE * 6.0, Color("fbbf24"), 0.8, 0.0, "flat")
+			_sigil(u.pos, Color("fbbf24"), 4.4, 1.6)
 			fx.light(at, Color("fbbf24"), 8.0, 4.5, 1.2)
 			_speed_lines(at, Color("fff0c0"), 0.4, 0.7)
 			sparks.burst(at, Color("fbbf24"), Quality.some(40), 5.0, 1.1, 1.0)
@@ -513,6 +527,7 @@ func _react(e: Dictionary) -> void:
 			overlay.banner("Reinforcements. Get them out", "bad")
 		"portal":
 			fx.play(Fx.RING, to3(e["at"], 0.08), Vector2.ONE * 6.0, Color("34d399"), 0.8, 0.0, "flat")
+			_sigil(e["at"], Color("34d399"), 5.4, 1.8)
 			fx.light(to3(e["at"], 1.5), Color("34d399"), 9.0, 4.0, 0.8)
 			overlay.banner("Four seconds", "portal")
 			Sound.play("portal")
@@ -1165,7 +1180,7 @@ func _draw_structures() -> void:
 		var id: String = str(s["id"])
 		var alive: bool = float(s["hp"]) > 0.0
 		if not _built.has(id):
-			var kit: BlockKit = BlockKit.new()
+			var kit: ArenaKit = ArenaKit.new()
 			ArenaThings.build(kit, s["kind"], float(s["radius"]))
 			var n: MeshInstance3D = kit.node()
 			n.material_override = place.prop_material()
@@ -1198,7 +1213,7 @@ func _draw_trace() -> void:
 		var id: String = "trace%d" % i
 		var at: Vector3 = to3(sim.bp.trace[i])
 		if not _built.has(id):
-			var kit: BlockKit = BlockKit.new()
+			var kit: ArenaKit = ArenaKit.new()
 			ArenaThings.build(kit, str(r["thing"]), 0.8)
 			var n: MeshInstance3D = kit.node()
 			n.material_override = place.prop_material()
@@ -1219,7 +1234,7 @@ func _draw_trace() -> void:
 
 ## A crate from the combat shop comes down on a column of light.
 func _drop_crate(at: Vector2) -> void:
-	var kit: BlockKit = BlockKit.new()
+	var kit: ArenaKit = ArenaKit.new()
 	ArenaThings.build(kit, "crate", 0.45)
 	var n: MeshInstance3D = kit.node()
 	n.material_override = place.prop_material()

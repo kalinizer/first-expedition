@@ -16,6 +16,7 @@ var _sure: bool = false
 var _signed: bool = false              # the contract button has been pressed once
 var _scroll: ScrollContainer
 var _tab: String = "orders"
+var _stale: bool = false               # an hour went by while a finger was on the page
 
 
 func _ready() -> void:
@@ -32,7 +33,7 @@ func _ready() -> void:
 	add_child(_panel)
 	_body = UiKit.col([], 0)
 	_panel.add_child(_body)
-	EventBus.state_changed.connect(refresh)
+	EventBus.state_changed.connect(_on_change)
 	visible = false                # the panel keeps its place while it is out of view, so it must not take touches
 	_process(0.0)
 
@@ -59,9 +60,19 @@ func _process(delta: float) -> void:
 		_placed = _slide
 		_panel.offset_transform_enabled = _slide > 0.0
 		_panel.offset_transform_position_ratio = Vector2(_slide * _slide, 0)
+	if _stale and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+		_stale = false
+		refresh.call_deferred()
 	if _slide >= 1.0 and _leaving:
 		visible = false
 		hero_id = ""
+
+
+## Life goes on beside the page. It is not made again under a finger, or the press would be lost.
+func _on_change() -> void:
+	_stale = Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and visible
+	if not _stale:
+		refresh()
 
 
 func refresh() -> void:
@@ -120,6 +131,7 @@ func _card(h: HeroData) -> Control:
 
 ## What they need and where they work.
 func _orders(c: VBoxContainer, s: GameSession, h: HeroData) -> void:
+	_now(c, s, h)
 	if s.appraisal_eye().has(h.hero_id):
 		c.add_child(_fact("eye", "The Self-Aware one keeps looking at them.", UiKit.VIOLET))
 	for i: String in h.persistent_injuries:
@@ -152,12 +164,30 @@ func _orders(c: VBoxContainer, s: GameSession, h: HeroData) -> void:
 	c.add_child(_beds(s, h))
 
 
+## What they are doing, why, and the five things before it.
+func _now(c: VBoxContainer, s: GameSession, h: HeroData) -> void:
+	var now: Dictionary = LobbyLife.now(s, h)
+	c.add_child(UiKit.col([UiKit.fit(now["do"], 20, UiKit.MARK, "title"), UiKit.para(now["why"], 15, UiKit.TEXT)] if now["why"] != "" else [UiKit.fit(now["do"], 20, UiKit.MARK, "title")], 0))
+	if now["refuses"] != "":
+		c.add_child(_fact("alert", now["refuses"], UiKit.RED))
+	if (now["before"] as Array).is_empty():
+		return
+	c.add_child(UiKit.section("Before that"))
+	var rows: VBoxContainer = UiKit.col([], 1)
+	for row: Dictionary in now["before"]:
+		var when: Label = UiKit.label(LobbyLife.span(row), 13, UiKit.FAINT, "mono")
+		when.custom_minimum_size.x = 104
+		when.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		rows.add_child(UiKit.row([when, UiKit.grow(UiKit.para(("%s. %s" % [LobbyLife.name_of(row["do"]), LobbyLife.reason(row)]).strip_edges(), 13, UiKit.SOFT))], 6))
+	c.add_child(rows)
+
+
 ## What they can do, and what they do it with.
 func _kit(c: VBoxContainer, h: HeroData) -> void:
 	c.add_child(_stats(h))
 	c.add_child(_weapon(h))
 	if not h.armour.is_empty():
-		c.add_child(UiKit.row([UiKit.icon("armour", 36), UiKit.grow(UiKit.col([UiKit.fit(h.armour["name"], 17, UiKit.TEXT, "strong"), UiKit.fit("Was %s's" % h.armour["owner"] if h.armour.has("owner") else str(h.armour["mark"]), 15, UiKit.FAINT)], -2)), UiKit.label("%d%%" % roundi(float(h.armour["quality"]) * 100.0), 17, UiKit.GOLD, "mono")], 10))
+		c.add_child(UiKit.row([GearPlate.make(h.armour, "armour", 36), UiKit.grow(UiKit.col([UiKit.fit(h.armour["name"], 17, UiKit.TEXT, "strong"), UiKit.fit("Was %s's" % h.armour["owner"] if h.armour.has("owner") else str(h.armour["mark"]), 15, UiKit.FAINT)], -2)), UiKit.label("%d%%" % roundi(float(h.armour["quality"]) * 100.0), 17, UiKit.GOLD, "mono")], 10))
 	var bonus: Dictionary = h.class_bonus()
 	if not bonus.is_empty():
 		c.add_child(_fact("star", "%s. %s%s" % [bonus["class"], bonus["text"], " " + bonus["why"] + "." if bonus["dormant"] else ""], UiKit.FAINT if bonus["dormant"] else UiKit.GOLD))
@@ -333,7 +363,7 @@ func _weapon(h: HeroData) -> Control:
 	var d: float = h.equipped_weapon_durability
 	var info: VBoxContainer = UiKit.col([UiKit.fit(h.weapon["name"], 17, UiKit.TEXT, "strong"), UiKit.fit(maker, 15, UiKit.FAINT)], -2)
 	return UiKit.col([UiKit.section("Weapon", "%d%%" % roundi(float(h.weapon["quality"]) * 100.0)),
-		UiKit.row([UiKit.icon(h.weapon["kind"], 36), UiKit.grow(info), UiKit.button("Repair", "", func() -> void: action_requested.emit("repair", hero_id), "wrench")], 10),
+		UiKit.row([GearPlate.make(h.weapon, str(h.weapon["kind"]), 36, d <= 0.0), UiKit.grow(info), UiKit.button("Repair", "", func() -> void: action_requested.emit("repair", hero_id), "wrench")], 10),
 		Meter.make("Durability", d, 100, UiKit.RED if d < 25.0 else UiKit.MARK)], 6)
 
 

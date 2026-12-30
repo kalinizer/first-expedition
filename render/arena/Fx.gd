@@ -2,7 +2,7 @@ class_name Fx extends Node3D
 ## Flat, animated cards for everything that flashes, burns or smokes in a fight. One pool, one draw call, and a
 ## few real lights that travel with the brightest of them.
 
-enum { GLOW, ARC, SPARK, SMOKE, FLAME, BEAM, RING, STREAK, CRACK, SPARKLE, DOOR, LINES, CUT }
+enum { GLOW, ARC, SPARK, SMOKE, FLAME, BEAM, RING, STREAK, CRACK, SPARKLE, DOOR, LINES, CUT, BLAST, SIGIL, SPIKES }
 
 const CAPACITY: int = 260
 const LIGHTS: int = 3
@@ -49,7 +49,7 @@ func _ready() -> void:
 ## lie "face" turns the card to the camera, "up" stands it upright, "flat" lays it on the ground.
 func play(shape: int, at: Vector3, size: Vector2, color: Color, life: float, solid: float = 0.0, lie: String = "face",
 		turn: float = 0.0, velocity: Vector3 = Vector3.ZERO, grow: float = 0.0, wait: float = 0.0) -> void:
-	if _live.size() >= CAPACITY - 60:
+	if _live.size() >= CAPACITY - 60 or (shape >= BLAST and not Quality.effect("flourish")):
 		return
 	_live.append({"shape": shape, "at": at, "size": size, "color": color, "life": life, "t": -wait, "solid": solid, "lie": lie, "turn": turn,
 		"v": velocity, "grow": grow, "seed": randf(), "flip": 1.0})

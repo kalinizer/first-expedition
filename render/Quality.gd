@@ -1,26 +1,34 @@
 class_name Quality extends RefCounted
-## How much the picture may cost: "low", "medium" or "high". The settings screen calls set_level(); everything
+## How much the picture may cost: "low", "medium", "high" or "ultra". The settings screen calls set_level(); everything
 ## that draws asks here. Kept in user://settings.cfg beside the volumes. It never changes a fight, only its looks.
 ##   Quality.level                     what is in use
 ##   Quality.set_level("low")          changes, saves and applies at once, also in the middle of a fight
 ##   Quality.apply()                   applies the current level again
 
 const SETTINGS: String = "user://settings.cfg"
-const LEVELS: Array[String] = ["low", "medium", "high"]
+const LEVELS: Array[String] = ["low", "medium", "high", "ultra"]
 ## scale: resolution of the 3D picture; the interface is always sharp. sun_shadow: size of the shadow map, 0 for none.
 ## lamps: real lights near the fighters. particles: how many sparks, embers and puffs. mist and rim: see where they are used. ink: pen lines, see Ink.gd.
+## nature: how much of the grass and the far woods is drawn. far_shadows: whether woods cast shadows. detail: 1 for the full models, 0 for the
+## plain ones; that one is read while a place is being built, so it takes hold the next time one is.
 const TABLE: Dictionary = {
-	"low": {"scale": 0.7, "glow": false, "sun_shadow": 0, "lamps": 1, "particles": 0.45, "mist": false, "rim": false, "ink": false},
-	"medium": {"scale": 0.85, "glow": false, "sun_shadow": 1024, "lamps": 3, "particles": 0.75, "mist": true, "rim": true, "ink": true},
-	"high": {"scale": 1.0, "glow": true, "sun_shadow": 2048, "lamps": 5, "particles": 1.0, "mist": true, "rim": true, "ink": true},
+	"low": {"scale": 0.75, "msaa": 0, "glow": false, "sun_shadow": 0, "lamps": 1, "particles": 0.45, "nature": 0.3, "far_shadows": false, "detail": 0, "mist": false, "rim": false, "ink": false},
+	"medium": {"scale": 0.9, "msaa": 1, "glow": false, "sun_shadow": 1024, "lamps": 3, "particles": 0.75, "nature": 0.6, "far_shadows": false, "detail": 0, "mist": true, "rim": true, "ink": false},
+	"high": {"scale": 1.0, "msaa": 2, "glow": true, "sun_shadow": 2048, "lamps": 5, "particles": 1.0, "nature": 0.8, "far_shadows": false, "detail": 1, "mist": true, "rim": true, "ink": false},
+	"ultra": {"scale": 1.0, "msaa": 3, "glow": true, "sun_shadow": 4096, "lamps": 5, "particles": 1.0, "nature": 1.0, "far_shadows": true, "detail": 1, "mist": true, "rim": true, "ink": false},
 }
 const LABELS: Dictionary = {
 	"low": "Low. Softer picture, no cast shadows or pen lines. For older phones or a hot day.",
 	"medium": "Medium. Shadows without glow.",
 	"high": "High. Everything on.",
+	"ultra": "Ultra. Sharper shadows and every tree. For strong computers.",
 }
 
 static var level: String = ""
+## Effects that can be switched off one by one, in settings.cfg under [effects]. All are on until somebody says otherwise.
+const EFFECTS: Array[String] = ["weather", "wind", "air", "halos", "glow", "flourish"]      # flourish: fireballs, drawn circles, spikes
+
+static var _off: Dictionary = {}
 static var _known: Array[WeakRef] = []      # {what, node}: suns, skies, lamps and mist that follow the level
 
 
@@ -44,6 +52,27 @@ static func default_level() -> String:
 	return "medium" if OS.has_feature("mobile") else "high"
 
 
+static func effect(what: String) -> bool:
+	if _off.is_empty():
+		var c: ConfigFile = ConfigFile.new()
+		c.load(SETTINGS)
+		for e: String in EFFECTS:
+			_off[e] = not bool(c.get_value("effects", e, true))
+	return not bool(_off[what])
+
+
+static func set_effect(what: String, on: bool) -> void:
+	if not EFFECTS.has(what):
+		return
+	effect(what)
+	_off[what] = not on
+	var c: ConfigFile = ConfigFile.new()
+	c.load(SETTINGS)
+	c.set_value("effects", what, on)
+	c.save(SETTINGS)
+	apply()
+
+
 static func set_level(to: String) -> void:
 	if not LEVELS.has(to):
 		return
@@ -62,6 +91,7 @@ static func apply() -> void:
 		tree.root.positional_shadow_atlas_size = 0      # no torch casts shadows, and the map for it is 8 to 32 MB
 		tree.root.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
 		tree.root.scaling_3d_scale = get_value("scale")
+		tree.root.msaa_3d = int(get_value("msaa")) as Viewport.MSAA
 	var size: int = get_value("sun_shadow")
 	if size > 0:
 		RenderingServer.directional_shadow_atlas_set_size(size, true)
@@ -88,9 +118,16 @@ static func _dress(n: Object) -> void:
 		"sun":
 			(n as DirectionalLight3D).shadow_enabled = int(get_value("sun_shadow")) > 0
 		"sky":
-			(n as WorldEnvironment).environment.glow_enabled = bool(get_value("glow")) and bool(n.get_meta("glows", true))
+			(n as WorldEnvironment).environment.glow_enabled = bool(get_value("glow")) and effect("glow") and bool(n.get_meta("glows", true))
 		"lamp":
 			(n as Node3D).visible = int(n.get_meta("quality_rank")) < int(get_value("lamps"))
+		"nature":
+			var many: MultiMesh = (n as MultiMeshInstance3D).multimesh
+			many.visible_instance_count = roundi(many.instance_count * float(get_value("nature")))
+			if n.has_meta("casts"):
+				(n as MultiMeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if bool(get_value("far_shadows")) else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		"air", "halos":
+			(n as Node3D).visible = effect(str(n.get_meta("quality_kind")))
 		"mist", "rim", "ink":
 			(n as Node3D).visible = bool(get_value(str(n.get_meta("quality_kind"))))
 

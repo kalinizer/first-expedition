@@ -84,8 +84,12 @@ static func hold(k: CitadelKit, look: Dictionary, rng: DeterministicStream) -> v
 				for i: int in 9:                            # roots, and boughs that end in leaves
 					var a: float = TAU * (i + rng.range_f(0.0, 0.6)) / 9.0
 					var p: Vector2 = c + Vector2.from_angle(a) * r * 0.98
-					k.drum(Vector3(p.x, top - rng.range_f(4.0, 7.0), p.y), 1.6, 2.4, 2.2, "leaf", "leaf", 8)
-					k.drum(Vector3(p.x, top - 5.6, p.y), 0.3, 0.6, 2.0, "logs", "", 6)
+					_bough(k, Vector3(p.x, top - rng.range_f(4.0, 6.0), p.y), i)
+
+
+## Leaves that come out of the side of a trunk as big as a hill.
+static func _bough(k: CitadelKit, p: Vector3, i: int) -> void:
+	k.piece("tree_a", p - Vector3(0, 5.2, 0), i * 77.0, Vector3.ONE * 2.0)
 
 
 ## The outline of a ward as a block of something: wide at the foot and at the top by these, from its middle.
@@ -148,8 +152,7 @@ static func _hold_plan(k: CitadelKit, t: int, look: Dictionary, top: float, down
 			_block(k, t, down, top - 5.0, 0.74, 0.52, "logs", "")
 			for i: int in 10:
 				var p: Vector2 = at.call(TAU * (i + rng.range_f(0.0, 0.6)) / 10.0, 0.98)
-				k.drum(Vector3(p.x, top - rng.range_f(4.0, 7.0), p.y), 1.6, 2.4, 2.2, "leaf", "leaf", 8)
-				k.drum(Vector3(p.x, top - 5.6, p.y), 0.3, 0.6, 2.0, "logs", "", 6)
+				_bough(k, Vector3(p.x, top - rng.range_f(4.0, 6.0), p.y), i)
 
 
 ## A way between two wards that is not a flight of steps: planks on trestles, a stone causeway on piers, or a ramp between
@@ -288,11 +291,10 @@ static func _heights(k: CitadelKit, look: Dictionary, down: float, rng: Determin
 			continue
 		var high: float = rng.range_f(-2.4, -1.0) if _in_front(p, 5.0) else rng.range_f(4.0, 8.0) + 11.0 * swell if not round else rng.range_f(1.0, 4.0) + 7.0 * swell
 		var tall: float = high - down
-		k.at(Vector3(p.x, down, p.y), rng.range_f(0, 90))
-		k.drum(Vector3.ZERO, s * 1.6, s * 1.05, tall * 0.62, "cliff", "forest", 6)
-		k.drum(Vector3(rng.range_f(-0.9, 0.9), tall * 0.62, rng.range_f(-0.9, 0.9)), s * 0.9, s * 0.62, tall * 0.24, "cliff", "forest", 5)
-		k.drum(Vector3(rng.range_f(-1.2, 1.2), tall * 0.86, rng.range_f(-1.2, 1.2)), s * 0.5, s * 0.12, tall * 0.14 + 0.6, "cliff", "cliff", 5)
-		k.at(Vector3.ZERO)
+		var foot: float = maxf(down, high - 16.0)           # what is deeper nobody sees
+		k.piece("crag_b", Vector3(p.x, foot, p.y), rng.range_f(0, 360), Vector3(s * 0.72, (high - foot) / 7.0, s * 0.72))
+		if foot > down:
+			k.drum(Vector3(p.x, down, p.y), s * 1.3, s * 0.95, foot - down + 2.0, "cliff", "", 9)
 		if i % 3 == 0:
 			GroundBuilder._plant(k, Vector3(p.x, high, p.y), look["plant"][0], rng.range_f(2.0, 3.6), rng)
 
@@ -307,11 +309,15 @@ static func _outwork(k: CitadelKit, look: Dictionary, p: Vector2, r: float, y: f
 			for x: int in range(-3, 4):
 				var half: float = sqrt(maxf(0.0, 0.64 - pow(x / 4.0, 2.0))) * r
 				if half > 0.8:
-					k.box(Vector3(p.x + x * r / 4.0, y, p.y), Vector3(r * 0.15, 0.3, half * 2.0), "fresh_earth", "field_green" if x % 2 == 0 else "field_gold")
+					k.box(Vector3(p.x + x * r / 4.0, y, p.y), Vector3(r * 0.15, 0.2, half * 2.0), "fresh_earth")
+					for z: int in int(half * 1.6):
+						k.piece("grass_tuft" if x % 2 == 0 else "sheaf", Vector3(p.x + x * r / 4.0, y + 0.18, p.y - half + 0.6 + z * 1.2), z * 40.0, Vector3.ONE * (1.6 if x % 2 == 0 else 0.7))
 		1:                                              # walls without a roof
 			for j: int in 6:
 				var a: float = TAU * j / 6.0
-				k.at(Vector3(p.x + cos(a) * r * 0.62, y, p.y + sin(a) * r * 0.62), rad_to_deg(-a) + 90.0).box(Vector3.ZERO, Vector3(r * 0.42, rng.range_f(0.5, 3.2 if sin(a) < 0.0 else 1.2), 0.5), look["wall"], look["lip"])
+				k.at(Vector3(p.x + cos(a) * r * 0.62, y, p.y + sin(a) * r * 0.62), rad_to_deg(-a) + 90.0)
+				k.piece("fallen_wall", Vector3.ZERO, 180.0 if j % 2 == 0 else 0.0, Vector3(r * 0.24, rng.range_f(0.4, 1.4 if sin(a) < 0.0 else 0.6), 1.2), {"ancient": look["wall"]})
+			k.piece("fallen_column", Vector3(p.x, y, p.y), i * 60.0, Vector3.ONE * 1.2)
 			k.at(Vector3.ZERO)
 		2:
 			for j: int in 9:
@@ -320,7 +326,7 @@ static func _outwork(k: CitadelKit, look: Dictionary, p: Vector2, r: float, y: f
 		3:
 			for j: int in 12:
 				var q: Vector2 = p + Vector2((j % 4 - 1.5) * r * 0.32, (j / 4 - 1) * r * 0.42)
-				k.box(Vector3(q.x, y, q.y), Vector3(0.6, rng.range_f(0.5, 1.2), 0.22), "wall", "wall_top")
+				k.piece("grave", Vector3(q.x, y, q.y), rng.range_f(-9, 9), Vector3.ONE * rng.range_f(0.9, 1.5))
 	# What is left of the bridge that led here
 	var near: Vector3 = ThreeTerraceCitadel.RING[0]
 	for g: Vector3 in ThreeTerraceCitadel.RING:
@@ -353,8 +359,7 @@ static func scatter(k: CitadelKit, look: Dictionary, rng: DeterministicStream) -
 static func _thing(k: CitadelKit, kind: String, p: Vector3, h: float, s: float, i: int, rng: DeterministicStream) -> void:
 	match kind:
 		"spires":
-			k.drum(p, s * 1.7, s, h, "cliff", "fresh_earth", 7)
-			k.drum(p + Vector3(0, h, 0), s * 0.7, s * 0.2, h * 0.2, "cliff", "cliff", 6)
+			k.piece("crag_b", p, i * 57.0, Vector3(s * 1.1, h / 6.2, s * 1.1))
 		"shards":
 			IslandBuilder._shard(k, Vector3(p.x, minf(-2.0, p.y + h * 1.3), p.z), s * 1.3, i * 7)
 		"towers":
@@ -373,32 +378,24 @@ static func _thing(k: CitadelKit, kind: String, p: Vector3, h: float, s: float, 
 		"pines":
 			k.pine(p, h * 1.15)
 		"trees":
-			k.drum(p, s * 0.8, s * 0.4, h * 0.7, "logs", "", 7)
-			k.drum(p + Vector3(0, h * 0.55, 0), s * 2.6, s * 3.2, h * 0.18, "leaf", "leaf", 9)
-			k.drum(p + Vector3(0, h * 0.73, 0), s * 3.0, s * 1.2, h * 0.24, "leaf", "forest", 9)
+			k.piece("tree_a" if i % 2 == 0 else "tree_b", p, i * 63.0, Vector3(s, 1.0, s) * h / 4.4)
 		"crystals":
-			for j: int in 4:
-				var a: float = TAU * j / 4.0 + i
-				k.drum(p + Vector3(cos(a), 0, sin(a)) * s * 1.0, s * 0.7, 0.0, h * (0.45 + 0.18 * j), "crystal", "", 5, 0.25)
+			k.piece("shard_cluster", p, i * 41.0, Vector3(s * 2.2, h / 1.7, s * 2.2))
 		"roofs":
-			k.at(p, rng.range_f(0, 180)).box(Vector3.ZERO, Vector3(s * 3.6, h * 0.28, s * 2.6), "moss_wall")
-			k.at(p + Vector3(0, h * 0.28, 0), rng.range_f(0, 180)).tent(Vector3.ZERO, s * 3.2, s * 4.0, h * 0.35 + 0.6, "slate" if i % 3 != 0 else "thatch").at(Vector3.ZERO)
+			k.piece("cottage_highland" if i % 3 != 0 else "cottage_frontier", p - Vector3(0, rng.range_f(0.4, 1.7) * s, 0), rng.range_f(0, 360), Vector3.ONE * s * 1.25, {"castle": "moss_wall", "window": "dark"})
 		"stacks":
 			k.drum(p, s * 1.1, s * 0.75, h * 1.1, "roof", "dark", 9)
 			k.drum(p + Vector3(0, h * 1.1, 0), s * 0.95, s * 0.95, 0.4, "iron", "coal", 9)
 			if i % 6 == 0:
 				k.fires.append({"at": p + Vector3(0, h * 1.1 + 0.5, 0), "kind": "chimney"})
 		"reeds":
-			for j: int in 7:
-				k.drum(p + Vector3(rng.range_f(-1.0, 1.0), 0, rng.range_f(-1.0, 1.0)), 0.08, 0.0, h * rng.range_f(0.3, 0.6), "hay" if j % 3 == 0 else "leaf", "", 4)
+			for j: int in 3:
+				k.piece("reeds", p + Vector3(rng.range_f(-1.0, 1.0), 0, rng.range_f(-1.0, 1.0)), j * 70.0, Vector3.ONE * clampf(h * 0.45, 1.0, 2.6))
 		"graves":
 			for j: int in 5:
-				k.at(p + Vector3((j - 2) * s * 1.2, 0, rng.range_f(-1.0, 1.0)), rng.range_f(-14, 14)).box(Vector3.ZERO, Vector3(s * 0.7, h * rng.range_f(0.2, 0.45), s * 0.25), "wall", "wall_top")
-			k.at(Vector3.ZERO)
+				k.piece("grave", p + Vector3((j - 2) * s * 1.2, 0, rng.range_f(-1.0, 1.0)), rng.range_f(-14, 14), Vector3.ONE * s * rng.range_f(1.0, 1.7))
 		"caps":
-			k.drum(p, s * 0.6, s * 0.4, h * 0.75, "bone", "", 8)
-			k.drum(p + Vector3(0, h * 0.7, 0), s * 2.4, s * 1.5, h * 0.1 + 0.3, "banner_red" if i % 3 != 0 else "rune_violet", "", 11)
-			k.drum(p + Vector3(0, h * 0.8 + 0.3, 0), s * 1.5, s * 0.2, h * 0.08 + 0.2, "banner_red" if i % 3 != 0 else "rune_violet", "bone", 11)
+			k.piece("mushroom", p, i * 50.0, Vector3(s * 2.6, h / 1.6, s * 2.6), {"painted_red": "painted_red" if i % 3 != 0 else "crystal_violet"})
 
 
 # ------------------------------------------------------------------ the one big thing
@@ -498,12 +495,4 @@ static func mark(k: CitadelKit, look: Dictionary, lamp: Color, rng: Deterministi
 
 ## Somebody in a long coat with their head bowed. Nobody knows who.
 static func figure(k: CitadelKit, p: Vector3, h: float, tile: String) -> void:
-	k.box(p, Vector3(h * 0.42, h * 0.14, h * 0.42), "wall", "wall_top")
-	var y: Vector3 = p + Vector3(0, h * 0.14, 0)
-	k.drum(y, h * 0.17, h * 0.09, h * 0.42, tile, "", 9)
-	k.drum(y + Vector3(0, h * 0.40, 0), h * 0.09, h * 0.13, h * 0.20, tile, tile, 9)
-	k.drum(y + Vector3(0, h * 0.60, h * 0.02), h * 0.05, h * 0.075, h * 0.07, tile, "", 8)
-	k.drum(y + Vector3(0, h * 0.67, h * 0.02), h * 0.075, h * 0.03, h * 0.08, tile, tile, 8)
-	for s: float in [-1.0, 1.0]:
-		k.box(y + Vector3(s * h * 0.14, h * 0.26, h * 0.02), Vector3(h * 0.05, h * 0.32, h * 0.07), tile)
-	k.box(y + Vector3(0, h * 0.24, h * 0.12), Vector3(h * 0.26, h * 0.05, h * 0.06), tile)
+	k.piece("figure", p, 0.0, Vector3.ONE * h * 0.98, {"marble": tile if tile != "gold" else "bronze"})

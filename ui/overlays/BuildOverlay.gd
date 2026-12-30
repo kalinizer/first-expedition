@@ -438,7 +438,7 @@ func _rack_row(s: GameSession, i: int) -> Control:
 	var fine: bool = bool(w.get("masterwork", false)) or w.has("owner")
 	var words: VBoxContainer = UiKit.col([UiKit.fit(w["name"], 17, UiKit.GOLD if fine else UiKit.TEXT, "strong"), UiKit.fit(about, 15, UiKit.FAINT)], -2)
 	words.alignment = BoxContainer.ALIGNMENT_CENTER
-	var line: HBoxContainer = UiKit.row([UiKit.icon(w["kind"], 36), UiKit.grow(words),
+	var line: HBoxContainer = UiKit.row([GearPlate.make(w, str(w["kind"]), 36, float(w.get("durability", 100.0)) <= 0.0), UiKit.grow(words),
 		UiKit.label("%d%%" % roundi(float(w["quality"]) * 100.0), 20, UiKit.GOLD, "mono")], 10)
 	if w.has("owner"):
 		line.add_child(UiKit.button("Enshrine", "gold", func() -> void:

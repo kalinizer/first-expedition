@@ -1,13 +1,15 @@
 class_name DilationClock extends RefCounted
-## 1 real hour = 3 in-world hours, so one in-world day is 8 real hours.
-## The simulation only ever moves in whole in-world hours; the remainder is carried.
+## Two rates and one clock. Away from the game 1 real hour = 3 in-world hours, so one in-world day is 8 real hours.
+## Watching the base, an in-world hour is LIVE_SECONDS_PER_HOUR at 1x, so a day is four minutes.
+## The simulation only ever moves in whole in-world hours; the remainder is carried, and both rates fill the same one.
 
 const RATE: float = 3.0
+const LIVE_SECONDS_PER_HOUR: float = 10.0        # the one number for how fast the base lives while it is watched
 const OFFLINE_CAP_REAL_SECONDS: float = 86400.0
 const DAWN_HOUR: int = 6
 
 var hours: int = DAWN_HOUR           # in-world hours since day 1, 00:00
-var carry_real_seconds: float = 0.0  # real time not yet turned into a whole in-world hour
+var carry_real_seconds: float = 0.0  # time not yet turned into a whole in-world hour, in seconds at the slow rate
 var last_seen_unix: float = 0.0
 
 
@@ -34,6 +36,16 @@ func feed(real_seconds: float) -> int:
 	var due: int = int(carry_real_seconds * RATE / 3600.0)
 	carry_real_seconds -= due * 3600.0 / RATE
 	return due
+
+
+## The same with somebody watching. seconds are lobby seconds: real ones times the speed.
+func feed_live(seconds: float) -> int:
+	return feed(maxf(seconds, 0.0) * 3600.0 / RATE / LIVE_SECONDS_PER_HOUR)
+
+
+## Hours that were due and could not be lived, because something stopped the clock in the middle of them. They wait.
+func give_back(due: int) -> void:
+	carry_real_seconds += due * 3600.0 / RATE
 
 
 ## Time away. A device clock set backwards counts as zero, and a long absence is capped at one real day.

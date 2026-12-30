@@ -4,7 +4,15 @@ class_name CitadelCrowd extends Node3D
 
 const WALK: float = 2.3
 const SIZE: float = 1.18               # a little larger than life, or nobody can be told apart on a phone
-const PIPS: Dictionary = {"sweat": 0, "spark": 1, "eye": 2, "quarrel": 3, "sleep": 4}
+const OVER_HEAD: float = 3.75           # figures are drawn tall for a camera that looks down on them, so this is above their hair
+const LONG_WAY: float = 7.0            # whoever has further to go than this many seconds walks faster, never above HURRY
+const HURRY: float = 2.4
+const APART: float = 0.62              # nobody stands nearer to somebody else than this
+const PIPS: Dictionary = {"sweat": 0, "spark": 1, "eye": 2, "quarrel": 3, "sleep": 4, "bowl": 5, "pot": 6, "swords": 7, "words": 8, "candle": 9, "cloud": 10,
+	"letter": 11, "seat": 12, "cross": 13, "shovel": 14, "saw": 15, "gem": 16, "map": 17, "book": 18, "no": 19}
+## What floats, small, over whoever does it. The larger marks are for what the Master can do something about, and take its place.
+const SIGNS: Dictionary = {"Train": "swords", "Craft": "spark", "Cook": "pot", "Eat": "bowl", "Rest": "seat", "Heal": "cross", "Talk": "words", "Mourn": "candle",
+	"Duel": "quarrel", "Brood": "cloud", "Petition": "letter", "Build": "saw", "Compose": "gem", "Dig": "shovel", "Study": "map", "Spar": "swords"}
 const ABED: float = 0.80               # a head on a pillow, smaller than one on its feet, because beds are
 
 const LOW: float = ThreeTerraceCitadel.LOW
@@ -57,6 +65,8 @@ var selected: String = ""
 var actors: Dictionary = {}            # hero id -> {pos, path, spot, goal, state, t, face, do}
 var arrivals: Dictionary = {}          # hero id -> seconds since the light brought them
 var _pips: MultiMesh
+var _lived: float = 0.0               # lobby seconds so far: every movement goes by this, so all of them keep the speed the Master chose
+var _read: float = 0.0                # real seconds in which time was running: words stay as long as it takes to read them
 var _pip_rows: Array[Array] = []
 var _night: bool = false
 var _worn: Dictionary = {}             # hero id -> {until, row, base, by_job}: what they wear, worked out twice a second, not sixty times
@@ -111,7 +121,7 @@ func welcome(id: String) -> void:
 
 
 func _actor(p: Vector3) -> Dictionary:
-	return {"pos": p, "path": [], "spot": Vector3.INF, "goal": "", "state": "idle", "t": randf() * 3.0, "face": Vector2(1, 1), "look": Vector2(1, 1),
+	return {"pos": p, "path": [], "lane": 0.0, "pace": 1.0, "spot": Vector3.INF, "goal": "", "state": "idle", "t": randf() * 3.0, "face": Vector2(1, 1), "look": Vector2(1, 1),
 		"hold": 0.0, "do": "stand", "beat": randf() * 2.0, "mate": ""}
 
 
@@ -140,11 +150,11 @@ func _beds(h: HeroData) -> Array:
 	if h.terrace >= 3 and s.citadel.level("quarters") > 0:
 		var places: int = mini(10, 5 * s.citadel.level("quarters"))
 		for i: int in places:            # the bunks above first, where people can be seen
-			out.append([FacilityBuilder.suite_at((i + 5) % 10 if places > 5 else i), Vector2(0.1, 1), "sleep"])
+			out.append([FacilityBuilder.suite_at((i + 5) % 10 if places > 5 else i), FacilityBuilder.foot_of(FacilityBuilder._suite((i + 5) % 10 if places > 5 else i)), "sleep"])
 	var cap: int = mini(20, s.citadel.housing_cap())
 	var rough: Array = []
 	for i: int in cap:
-		var bed: Array = [FacilityBuilder.bed_at(i), Vector2(0.1, 1), "sleep"]
+		var bed: Array = [FacilityBuilder.bed_at(i), FacilityBuilder.foot_of(FacilityBuilder._bed(i)), "sleep"]
 		if i < 8 and i + 8 < cap:
 			rough.append(bed)            # under a bunk: taken last, because nobody can be seen there
 		else:
@@ -191,17 +201,38 @@ func _spot_for(h: HeroData, wish: String) -> Array:
 		if other != h.hero_id:
 			taken.append(actors[other]["spot"])
 	for s: Array in _places(h, wish):
-		if not taken.has(s[0]):
+		if not _too_close(s[0], taken, APART):
 			return s
-	# No place left: stand about in the courtyard
-	var n: int = absi(hash(h.hero_id))
-	var home: Vector3 = Vector3(-8.0 + (n % 13) * 1.35, LOW, 8.6 + (n / 13 % 5) * 1.25)
-	return [home + ThreeTerraceCitadel.ward_offset(home), Vector2(1.0 if n % 2 == 0 else -1.0, 0.6), "sleep_rough" if wish == "Sleep" else "stand"]
+	# No place left: stand near it, where nobody else does
+	return [_near((_places(h, wish)[0] if not _places(h, wish).is_empty() else moved(SPOTS, "Talk")[0])[0], taken), Vector2(1.0 if h.summon_index % 2 == 0 else -1.0, 0.6),
+		"sleep_rough" if wish == "Sleep" else "stand"]
+
+
+## The nearest free ground to a place, outside the walls and clear of the things people walk around.
+static func _near(home: Vector3, taken: Array[Vector3]) -> Vector3:
+	var ward: int = ThreeTerraceCitadel.terrace_of(home)
+	for ring: int in range(2, 16):
+		for i: int in ring * 6:
+			var way: Vector2 = Vector2.from_angle(TAU * i / (ring * 6.0) + PI / 2.0) * ring * 0.95
+			var at: Vector3 = Vector3(home.x + way.x, ThreeTerraceCitadel.FLOOR[ward], home.z + way.y)
+			if ThreeTerraceCitadel.on_ward(at + Vector3(signf(way.x), 0, signf(way.y)), ward) and ThreeTerraceCitadel.terrace_of(at) == ward \
+					and absf(ThreeTerraceCitadel.height_at(at.x, at.z) - at.y) < 0.01 and ThreeTerraceCitadel._room_of(at) < 0 \
+					and not ThreeTerraceCitadel.ROUND.any(func(o: Dictionary) -> bool: return Vector2(at.x - o["at"].x, at.z - o["at"].z).length() < float(o["r"]) + 0.3) \
+					and not _too_close(at, taken, 0.9):
+				return at
+	return home
+
+
+static func _too_close(at: Vector3, taken: Array[Vector3], least: float) -> bool:
+	return taken.any(func(o: Vector3) -> bool: return absf(o.y - at.y) < 2.0 and Vector2(o.x - at.x, o.z - at.z).length() < least)
 
 
 # ------------------------------------------------------------------ every frame
 
-func _process(delta: float) -> void:
+func _process(real: float) -> void:
+	var delta: float = GameState.lobby_delta(real)
+	_lived += delta
+	_read += real if delta > 0.0 else 0.0
 	marks.begin()
 	figures.begin()
 	_pip_rows.clear()
@@ -229,7 +260,7 @@ func _process(delta: float) -> void:
 		if _feuds_in <= 0.0:                 # forty people are 780 pairs: often enough four times a second
 			_feuds_in = 0.25
 			_pair_up(s)
-		_converse(s, delta)
+		_converse(s, real if delta > 0.0 else 0.0)
 		for h: HeroData in s.heroes:
 			if actors.has(h.hero_id):
 				_draw(s, h, actors[h.hero_id], delta)
@@ -268,14 +299,20 @@ func _step(h: HeroData, a: Dictionary, delta: float) -> void:
 			a["snap"] = false
 		else:
 			a["path"] = ThreeTerraceCitadel.path(a["pos"], spot[0])
+			a["pace"] = clampf(_length(a["pos"], a["path"]) / (WALK * LONG_WAY), 1.0, HURRY)
+			if (a["path"] as Array).size() > 2:          # they do not all get up in the same moment
+				a["hold"] = float(h.summon_index * 7 % 5) * 0.22
 	var path: Array = a["path"]
+	# People on the same way keep to their own side of it, and come back to the middle to go in anywhere
+	a["lane"] = move_toward(float(a["lane"]), (float(h.summon_index * 3 % 5) - 2.0) * 0.17 if path.size() > 1 else 0.0, delta * 0.7)
 	if path.is_empty():
 		_pose(h, a)
 		return
 	var pos: Vector3 = a["pos"]
 	var next: Vector3 = path[0]
 	var flat: Vector2 = Vector2(next.x - pos.x, next.z - pos.z)
-	var step: float = WALK * delta * (2.0 if flat.length() > 0.1 and path.size() > 3 else 1.0)
+	var step: float = WALK * delta * float(a["pace"])
+	a["t"] = float(a["t"]) + delta * (float(a["pace"]) - 1.0)          # faster feet for a faster walk, or they would slide
 	if flat.length() <= step:
 		pos.x = next.x
 		pos.z = next.z
@@ -290,6 +327,14 @@ func _step(h: HeroData, a: Dictionary, delta: float) -> void:
 		pos = a["spot"]
 	a["pos"] = pos
 	_set_state(a, "walk")
+
+
+static func _length(from: Vector3, path: Array) -> float:
+	var out: float = 0.0
+	for p: Vector3 in path:
+		out += Vector2(p.x - from.x, p.z - from.z).length()
+		from = p
+	return out
 
 
 ## Who stands with whom this hour. The hour's own activity is asked too, because somebody can tire during it.
@@ -314,7 +359,7 @@ func _words_of(s: GameSession, h: HeroData) -> String:
 		return _talk["lines"][_talk["at"]]["text"]
 	if not _lessons.has(h.hero_id):
 		return ""
-	var t: float = Time.get_ticks_msec() / 1000.0 + float(absi(hash(str(h.lessons.get("id", h.hero_id)))) % 14)
+	var t: float = _read + float(absi(hash(str(h.lessons.get("id", h.hero_id)))) % 14)
 	var at: float = fmod(t, 14.0)
 	return Masters.speech(s, h, int(t / 14.0)) if (at > 6.0 and at < 9.0 if not h.lessons.is_empty() else at < 5.0) else ""
 
@@ -489,7 +534,7 @@ func _spar(h: HeroData, a: Dictionary) -> void:
 	if foe == "":
 		_beat(a, h.weapon_row()["anim"], 1.8, 0.5)         # shadow practice until somebody comes
 		return
-	var clock: float = Time.get_ticks_msec() / 1000.0 / 1.15 + (a["pos"] as Vector3).z
+	var clock: float = _lived / 1.15 + (a["pos"] as Vector3).z
 	var mine: bool = (int(clock) % 2 == 0) == ((a["pos"] as Vector3).x < (actors[foe]["pos"] as Vector3).x)
 	var t: float = fposmod(clock, 1.0) * 1.15
 	var caught: bool = int(clock) * 7 % 5 == 0
@@ -509,6 +554,8 @@ func _draw(s: GameSession, h: HeroData, a: Dictionary, delta: float) -> void:
 	var state: String = a["state"]
 	var still: bool = (a["path"] as Array).is_empty() and float(a["hold"]) <= 0.0
 	var doing: String = a["do"] if still else "walk"
+	if not (a["path"] as Array).is_empty() or float(a["lane"]) != 0.0:
+		pos += Vector3(-(a["face"] as Vector2).y, 0, (a["face"] as Vector2).x) * float(a["lane"])
 	var flash: float = 0.0
 	var fade: float = 0.0
 	if h.hero_id == lifted:
@@ -528,20 +575,21 @@ func _draw(s: GameSession, h: HeroData, a: Dictionary, delta: float) -> void:
 	var worn: Dictionary = _wardrobe(h)
 	var layers: Array[String] = _dressed_for(worn, doing)
 	var draw_at: Vector3 = pos
-	var head: Vector3 = pos + Vector3(0, 2.35 * SIZE, 0)
+	var head: Vector3 = pos + Vector3(0, OVER_HEAD * SIZE, 0)
 	var size: float = SIZE
 	var look: Vector2 = a["face"]
 	match doing:
 		"sleep", "cot":
 			# Only the head shows; the blanket has the rest
 			size = ABED * SIZE
-			draw_at = pos + Vector3(0, 0.44, -0.66) - figures.chin(LiveFigures.kind_of(layers)) * size
+			var foot: Vector2 = (a["face"] as Vector2).normalized()         # a bed turns with its house, and the pillow with it
+			draw_at = pos + Vector3(-foot.x * 0.66, 0.44, -foot.y * 0.66) - figures.chin(LiveFigures.kind_of(layers)) * size
 			state = "idle"
 			a["t"] = 0.0
 			look = Vector2(1.0 if absi(hash(h.hero_id)) % 2 == 0 else -1.0, 1.0)
 			head = pos + Vector3(0, 1.5, -0.4)
 			# breathing
-			draw_at.y += 0.025 * sin(Time.get_ticks_msec() / 900.0 + pos.x * 3.0)
+			draw_at.y += 0.025 * sin(_lived / 0.9 + pos.x * 3.0)
 		"sleep_rough":
 			state = "death"
 			a["t"] = 9.0
@@ -565,12 +613,14 @@ func _draw(s: GameSession, h: HeroData, a: Dictionary, delta: float) -> void:
 	elif a["mate"] != "" and still:
 		_pip_rows.append([head, "quarrel"])
 	elif doing in ["sleep", "sleep_rough"]:
-		if fmod(Time.get_ticks_msec() / 1000.0 + pos.x * 1.7, 6.0) < 1.6:
+		if fmod(_lived + pos.x * 1.7, 6.0) < 1.6:
 			_pip_rows.append([head, "sleep"])
-	elif doing in ["hammer", "stoke"]:
-		_pip_rows.append([head, "spark"])
+	elif LobbyLife.refusing(s, h):
+		_pip_rows.append([head, "no"])
 	elif h.trait_known and h.star_rank <= 2 and h.growth_ceiling - h.star_rank >= 3 and _anomaly_here(s, h):
 		_pip_rows.append([head, "eye"])
+	elif SIGNS.has(h.activity) and h.hero_id != lifted and not arrivals.has(h.hero_id):
+		_pip_rows.append([head, "book" if _lessons.has(h.hero_id) else SIGNS[h.activity], 0.62])
 
 
 static func _anomaly_here(s: GameSession, h: HeroData) -> bool:
@@ -648,9 +698,9 @@ static func _with_tool(layers: Array[String], tool_layer: String) -> Array[Strin
 func _put_pips() -> void:
 	var n: int = mini(_pip_rows.size(), _pips.instance_count)
 	for i: int in n:
-		var bob: float = 0.06 * sin(Time.get_ticks_msec() / 240.0 + i)
+		var bob: float = 0.06 * sin(_lived / 0.24 + i)
 		_pips.set_instance_transform(i, Transform3D(Basis.IDENTITY, (_pip_rows[i][0] as Vector3) + Vector3(0, bob, 0)))
-		_pips.set_instance_custom_data(i, Color(float(PIPS[_pip_rows[i][1]]), 0.62, 0, 0))
+		_pips.set_instance_custom_data(i, Color(float(PIPS[_pip_rows[i][1]]), _pip_rows[i][2] if _pip_rows[i].size() > 2 else 0.85, 0, 0))
 	_pips.visible_instance_count = n
 
 

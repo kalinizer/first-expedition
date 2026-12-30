@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="SurfacePreset" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://render/world/SurfacePreset.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+layer = "painted"
+tint = Color(0.6588, 0.2510, 0.1843, 1)
+metres = 2.0
+rough = 0.9
+metal = 0.0
+relief = 0.9
+wear = 0.9
+moss = 0.05
+vary = 0.3
+glow = 0.0
+dirt = 0.2

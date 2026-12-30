@@ -1,0 +1,35 @@
+{
+ "_note": "What grows and lies about, by the land of a home world. green, earth: the ground beside the floor of the wards. tree: the forest on the hills round it. rock: its cliffs. blade, bloom: colours of grass and flowers.",
+ "lands": {
+  "First": {"green": "grass", "earth": "dirt", "tree": "tree_far", "rock": "cliff", "blade": "grass_blade", "bloom": "petal"},
+  "Coast": {"green": "meadow", "earth": "sand", "tree": "tree_far", "rock": "cliff", "blade": "grass_blade", "bloom": "linen"},
+  "Uplands": {"green": "moss_wall", "earth": "gravel", "tree": "pine_far", "rock": "cliff", "blade": "grass_blade", "bloom": "banner_blue_plain"},
+  "Plain": {"green": "field_green", "earth": "dirt", "tree": "tree_far", "rock": "cliff", "blade": "grass_blade", "bloom": "gold"},
+  "Forest": {"green": "forest", "earth": "dirt", "tree": "pine_far", "rock": "cliff", "blade": "grass_blade", "bloom": "petal"},
+  "Fens": {"green": "moss_wall", "earth": "mud", "tree": "tree_far", "rock": "cliff", "blade": "grass_blade", "bloom": "crystal_violet"},
+  "Marches": {"green": "meadow", "earth": "mud", "tree": "tree_far", "rock": "cliff", "blade": "grass_blade", "bloom": "linen"},
+  "Crownlands": {"green": "grass", "earth": "dirt", "tree": "tree_far", "rock": "cliff", "blade": "grass_blade", "bloom": "canvas_red"},
+  "Isles": {"green": "grass", "earth": "sand", "tree": "tree_far", "rock": "cliff", "blade": "grass_blade", "bloom": "petal"},
+  "Valley": {"green": "grass", "earth": "dirt", "tree": "tree_far", "rock": "cliff", "blade": "grass_blade", "bloom": "petal"},
+  "Steps": {"green": "field_gold", "earth": "gravel", "tree": "tree_far", "rock": "cliff", "blade": "hay", "bloom": "canvas_red"},
+  "Lakes": {"green": "grass", "earth": "mud", "tree": "pine_far", "rock": "cliff", "blade": "grass_blade", "bloom": "banner_blue_plain"},
+  "Moors": {"green": "field_gold", "earth": "dirt", "tree": "pine_far", "rock": "cliff", "blade": "hay", "bloom": "crystal_violet"},
+  "Gorge": {"green": "field_gold", "earth": "gravel", "tree": "tree_far", "rock": "cliff", "blade": "hay", "bloom": "gold"},
+  "Ruins": {"green": "moss_wall", "earth": "dirt", "tree": "tree_far", "rock": "cliff", "blade": "grass_blade", "bloom": "linen"},
+  "Orchards": {"green": "grass", "earth": "dirt", "tree": "tree_far", "rock": "cliff", "blade": "leaf_gold", "bloom": "petal"},
+  "Frontier": {"green": "meadow", "earth": "dirt", "tree": "pine_far", "rock": "cliff", "blade": "hay", "bloom": "gold"},
+  "Harbours": {"green": "meadow", "earth": "dirt", "tree": "tree_far", "rock": "cliff", "blade": "grass_blade", "bloom": "linen"},
+  "Barrens": {"green": "field_gold", "earth": "sand", "tree": "tree_bare_far", "rock": "cliff", "blade": "hay", "bloom": "gold"}
+ },
+ "below": {
+  "_note": "What fills the land round a home, by the word in home_ground.json (row below.mode). level: its height. rise: how high the hills go, ridge: the mountains at the back. ground, shore: what the land is made of (\"\" = as the wards' green). trees: how thickly they stand.",
+  "0": {"level": -3.0, "rise": 6.0, "ridge": 26.0, "ground": "", "shore": "sand", "trees": 1.0, "fill": 0},
+  "1": {"level": -30.0, "rise": 9.0, "ridge": 34.0, "ground": "cracked", "shore": "coal", "trees": 0.12, "fill": 1},
+  "2": {"level": -19.0, "rise": 10.0, "ridge": 36.0, "ground": "", "shore": "cliff", "trees": 0.9, "fill": 2},
+  "3": {"level": -3.0, "rise": 8.0, "ridge": 26.0, "ground": "snow", "shore": "snow", "trees": 0.35, "fill": -1},
+  "4": {"level": -30.0, "rise": 0.0, "ridge": 0.0, "ground": "cliff", "shore": "cliff", "trees": 0.0, "fill": 4},
+  "5": {"level": -3.0, "rise": 8.0, "ridge": 26.0, "ground": "meadow", "shore": "meadow", "trees": 0.8, "fill": -1},
+  "6": {"level": -30.0, "rise": 3.0, "ridge": 24.0, "ground": "cobble", "shore": "gravel", "trees": 0.15, "fill": -1, "town": 1.0},
+  "7": {"level": -3.0, "rise": 5.0, "ridge": 30.0, "ground": "snow", "shore": "snow", "trees": 0.5, "fill": 7}
+ }
+}

@@ -29,3 +29,18 @@ Budget: 16.6 ms a frame for 60 FPS. Heat matters more than the first minute: man
 ## iOS
 Needs a Mac with Xcode and an Apple ID. Export > iOS, open the project in Xcode, run on the device, then use
 Instruments > Game Performance for frame time and heat.
+
+## Measured after the visual overhaul, 30 December 2026
+Radeon RX 470, 1600×900, seed 4812, everything built, 14 people, one window at a time. **No phone has been measured.** "Card" is the time on the graphics card. The interface is not counted in the calls.
+
+| Level | Card, first terrace | Card, whole home | Calls (picture + shadow), whole home | Triangles, whole home | Textures | All video memory |
+|---|---|---|---|---|---|---|
+| low | 3.3 ms | 2.8 ms | 22 + 0 | 493,000 | 138 MB | 283 MB |
+| medium | 4.8 ms | 3.9 ms | 22 + 7 | 892,000 | 161 MB | 305 MB |
+| high | 7.6 ms | 7.0 ms | 22 + 7 | 1,886,000 | 211 MB | 392 MB |
+| ultra | 9.8 ms | 10.1 ms | 22 + 9 | 2,516,000 | 304 MB | 485 MB |
+
+- 60 pictures a second (16.7 ms): met on this card at every level.
+- 30 draw calls: met up to high at home (29). Ultra has 31. Fights had 14 to 27.
+- 24 MB of textures: **not met, by far.** It was 207 MB at high before this work. The number includes the figures, the interface and what the picture is drawn into, shadows among them.
+- Proposed instead, not adopted: phone (medium) 160 MB of textures and 900,000 triangles; desktop (high) 220 MB and 2,000,000. To be decided once a phone has been measured.

@@ -139,8 +139,24 @@ PIPS = {
     "eye": ["............", "............", "...vvvvvv...", "..vwwwwwwv..", ".vwwvvvvwwv.", "vwwvvkkvvwwv", "vwwvvkkvvwwv", ".vwwvvvvwwv.", "..vwwwwwwv..", "...vvvvvv...", "............", "............"],
     "quarrel": ["............", "....rrrr....", "...rrrrrr...", "...rrwwrr...", "...rrwwrr...", "...rrwwrr...", "...rrwwrr...", "...rrrrrr...", "...rrwwrr...", "...rrwwrr...", "...rrrrrr...", "....rrrr...."],
     "sleep": ["......oooooo", "......owwwwo", "......ooowwo", ".......owwo.", "......owwooo", "ooooo.owwwwo", "owwwo.oooooo", "ooowo.......", ".owo........", ".owooo......", ".owwwo......", ".ooooo......"],
+    # one for everything people do at home, in the order of CitadelCrowd.PIPS
+    "bowl": ["............", "...w...w....", "....w...w...", "...w...w....", "............", "kkkkkkkkkkkk", "kttttttttttk", ".kttttttttk.", ".kttttttttk.", "..kttttttk..", "...kkkkkk...", "............"],
+    "pot": ["............", "....kkkk....", "...kiiiik...", ".kkkkkkkkkk.", "kiiiiiiiiiik", ".kiiiiiiiik.", ".kiiiiiiiik.", ".kiiiiiiiik.", ".kiiiiiiiik.", "..kkkkkkkk..", "..y.yy.yy...", "............"],
+    "swords": ["kk........kk", "kwk......kwk", ".kwk....kwk.", "..kwk..kwk..", "...kwkkwk...", "....kwwk....", "....kwwk....", ".k.kwkkwk.k.", ".kkwk..kwkk.", "..ktk..ktk..", ".ktkkkkkktk.", ".kk......kk."],
+    "words": ["............", ".kkkkkkkkkk.", "kwwwwwwwwwwk", "kwwwwwwwwwwk", "kwkkwkkwkkwk", "kwwwwwwwwwwk", "kwwwwwwwwwwk", ".kkkwwkkkkk.", "...kwk......", "...kk.......", "............", "............"],
+    "candle": [".....y......", "....yyy.....", "....yoy.....", ".....y......", "...kkkkk....", "...kwwwk....", "...kwwwk....", "...kwwwk....", "...kwwwk....", ".kkkkkkkkk..", ".ktttttttk..", ".kkkkkkkkk.."],
+    "cloud": ["............", "....kkkk....", "...kiiiik...", ".kkiiiiiikk.", "kiiiiiiiiiik", "kiiiiiiiiiik", ".kkkkkkkkkk.", "............", "..b..b..b...", ".b..b..b....", "............", "............"],
+    "letter": ["............", "............", "kkkkkkkkkkkk", "kwkwwwwwwkwk", "kwwkwwwwkwwk", "kwwwkwwkwwwk", "kwwwwkkwwwwk", "kwwwwwwwwwwk", "kwwwwwwwwwwk", "kkkkkkkkkkkk", "............", "............"],
+    "seat": ["............", "............", "..kkkkkkk...", "..kwwwwwkkk.", "..kttttttk.k", "..kttttttk.k", "..ktttttkkk.", "..kttttk....", "...kkkk.....", ".kkkkkkkkk..", "............", "............"],
+    "cross": ["............", "....kkkk....", "....krrk....", "....krrk....", ".kkkkrrkkkk.", ".krrrrrrrrk.", ".krrrrrrrrk.", ".kkkkrrkkkk.", "....krrk....", "....krrk....", "....kkkk....", "............"],
+    "shovel": ["........kkk.", "........ktk.", ".......ktkk.", "......ktk...", ".....ktk....", ".kk.ktk.....", ".kikkk......", "kiiik.......", "kiiiik......", "kiiiik......", ".kiik.......", "..kk........"],
+    "saw": ["............", "kkkk........", "ktttkkkkkkk.", "kt.tkiiiiiik", "ktttkiiiiiik", "kkkkkiiiiik.", "....kk.kk.k.", "............", ".tttttttttt.", ".t.tttt.ttt.", ".tttttttttt.", "............"],
+    "gem": ["............", "...kkkkkk...", "..kwcccdbk..", ".kwcccddbk..", ".kkkkkkkkk..", ".kccccddbk..", "..kcccdbk...", "...kccbk....", "....kbk.....", ".....k......", "............", "............"],
+    "map": ["............", ".kk..kk..kk.", "kwwkkiikkwwk", "kwwwkiiikwwk", "kwrwkiiikwwk", "kwwwkriikwwk", "kwwwkirikrwk", "kwwwkiirkwwk", "kwwwkiiikwwk", ".kkwkikkkwkk", "...kkk..kk..", "............"],
+    "book": ["............", ".kkkk..kkkk.", "kwwwwkkwwwwk", "kwiiwkkwiiwk", "kwwwwkkwwwwk", "kwiiwkkwiiwk", "kwwwwkkwwwwk", "kwwwwkkwwwwk", ".kkkwkkwkkk.", "....kkkk....", "............", "............"],
+    "no": ["............", "...rrrrrr...", "..rr....rr..", ".rrrr....rr.", ".rr.rr...rr.", ".rr..rr..rr.", ".rr...rr.rr.", ".rr....rrrr.", "..rr....rr..", "...rrrrrr...", "............", "............"],
 }
-INK = {"b": "123a5a", "c": "58bdf0", "d": "2f86bd", "w": "f4fbff", "y": "ffd34d", "k": "1a1420", "i": "9aa6b5", "v": "8b6df0", "r": "e23b52", "o": "2b3a66"}
+INK = {"b": "123a5a", "c": "58bdf0", "d": "2f86bd", "w": "f4fbff", "y": "ffd34d", "k": "1a1420", "i": "9aa6b5", "v": "8b6df0", "r": "e23b52", "o": "2b3a66", "t": "a8763f"}
 
 if __name__ == "__main__":
     all_tiles = TILES[:24] + MINE

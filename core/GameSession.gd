@@ -124,10 +124,40 @@ func _next_stream(tag: String) -> DeterministicStream:
 
 
 func say(text: String, tone: String = "plain") -> void:
-	notes.append({"at": clock.label(), "text": text, "tone": tone})
+	notes.append({"at": clock.label(), "text": text, "tone": tone, "about": _about(text)})
 	if notes.size() > LOG_LIMIT:
 		notes.pop_front()
 	EventBus.lobby_note.emit(text, tone)
+
+
+## Who a line is about, or else which place, so that the Master can be taken there: the first of the living it names.
+func _about(text: String) -> String:
+	var first: int = text.length()
+	var out: String = ""
+	for h: HeroData in heroes:
+		var at: int = _word_at(text, h.given_name())
+		if at >= 0 and at < first:
+			first = at
+			out = h.hero_id
+	if out == "":
+		for id: String in CitadelState.rows():
+			if _word_at(text, str(CitadelState.rows()[id]["name"])) >= 0:
+				return id
+	return out
+
+
+static func _word_at(text: String, word: String) -> int:
+	var at: int = text.find(word)
+	while at >= 0:
+		var end: String = text.substr(at + word.length(), 1)
+		if (at == 0 or not _is_letter(text[at - 1])) and (end == "" or not _is_letter(end)):
+			return at
+		at = text.find(word, at + 1)
+	return -1
+
+
+static func _is_letter(c: String) -> bool:
+	return c.to_lower() != c.to_upper()
 
 
 static func no(reason: String) -> Dictionary:
@@ -304,7 +334,7 @@ func assign_hero_to_station(id: String, station: String) -> Dictionary:
 		h.feats["kept_back"] = clock.day()       # by hand: no officer finds them something to do
 	else:
 		h.feats.erase("kept_back")
-	h.activity = POST_ACTIVITY[station]
+	LobbyLife.begin(self, h, POST_ACTIVITY[station], "nothing" if station == "barracks" else "wound" if station == "infirmary" and not h.persistent_injuries.is_empty() else "bandages" if station == "infirmary" else "post")
 	return OK
 
 
@@ -325,10 +355,10 @@ func order_everyone(what: String) -> Dictionary:
 			continue
 		if what == "work":
 			if h.persistent_injuries.is_empty():
-				h.activity = POST_ACTIVITY.get(h.station, "Rest")
+				LobbyLife.begin(self, h, POST_ACTIVITY.get(h.station, "Rest"), "nothing" if h.station == "barracks" else "post")
 				went += 1
 		elif LobbyUtilityAI.obeys(h, what) and Revolt.refuses(self, h) == "":
-			h.activity = LobbyUtilityAI.WHOLE[what]
+			LobbyLife.begin(self, h, LobbyUtilityAI.WHOLE[what], "order")
 			went += 1
 	return {"ok": true, "reason": "", "went": went, "of": heroes.size()}
 
@@ -343,7 +373,7 @@ func _call_to_table() -> Dictionary:
 	for h: HeroData in hungry:
 		if citadel.rations < 0.5:
 			break
-		h.activity = "Eat"
+		LobbyLife.begin(self, h, "Eat", "called")
 		_eat(h)
 		went += 1
 	if went == 0:
@@ -1847,9 +1877,9 @@ func start_expedition(floor_num: int, squad: Array[String], leader_id: String, p
 	support.assign(second)
 	raid_start = {}
 	for id: String in second:
-		hero(id).activity = "Tower"
+		LobbyLife.begin(self, hero(id), "Tower", "tower")
 	for h: HeroData in members:
-		h.activity = "Tower"
+		LobbyLife.begin(self, h, "Tower", "tower")
 		h.expeditions += 1
 		raid_start[h.hero_id] = {"level": h.level, "stress": h.stress, "kills": h.kills, "bosses": int(h.weapon.get("bosses", 0)), "wounds": h.persistent_injuries.duplicate()}
 	_set_up_raid(floor_num, members, leader_id, "RAID", plan, "", mission)
@@ -1988,7 +2018,7 @@ func finish_expedition() -> Dictionary:
 			_faced(h, floor_num)         # before today's memories: a wound is not beaten by the fight that gave it
 		h.fatigue = minf(100.0, h.fatigue + 35.0)
 		h.hunger = minf(100.0, h.hunger + 20.0)
-		h.activity = "Rest"
+		LobbyLife.begin(self, h, "Rest", "back")
 		if raid.outcome == "clear":
 			h.add_loyalty(3.0)
 		var strain: Dictionary = _strain(h, rng)
@@ -2095,7 +2125,7 @@ func _portal_party(r: Dictionary, xp: int) -> void:
 		h.gain_xp(roundi(xp * 0.25))
 		h.fatigue = minf(100.0, h.fatigue + 20.0)
 		h.hunger = minf(100.0, h.hunger + 10.0)
-		h.activity = "Rest"
+		LobbyLife.begin(self, h, "Rest", "back")
 		h.add_stress(8.0 * (r["dead"] as Array).size())
 	for e: Dictionary in r["pulled"]:
 		say("%s pulled %s through as it closed." % [hero(e["by"]).given_name(), hero(e["hero"]).given_name()], "good")
@@ -2552,12 +2582,27 @@ func enshrine_from_armory(index: int) -> Dictionary:
 
 # ------------------------------------------------------------------ time
 
-## Real seconds with the app open.
+## Whether life at home stands still: a fight, a Promotion trial, a choice nobody has made, a debrief nobody has read.
+func stands_still() -> bool:
+	return busy() != "" or not report.is_empty()
+
+
+## Real seconds with the app open, at the slow rate.
 func feed_time(real_seconds: float) -> int:
-	if busy() != "":
-		return 0
-	var due: int = clock.feed(real_seconds)
+	return _live(clock.feed(real_seconds)) if not stands_still() else 0
+
+
+## Lobby seconds with somebody watching: real ones times the speed. Returns the hours that went by.
+func feed_live(seconds: float) -> int:
+	return _live(clock.feed_live(seconds)) if not stands_still() else 0
+
+
+## A morning can end with a choice to make. Whatever was still due waits until it is made.
+func _live(due: int) -> int:
 	for i: int in due:
+		if stands_still():
+			clock.give_back(due - i)
+			return i
 		advance_hour()
 	return due
 
@@ -2605,8 +2650,10 @@ func advance_hour() -> void:
 			"has_feud": not bonds.feuds_of(h.hero_id).is_empty() and int(h.feats.get("squared_day", 0)) != clock.day(),
 			"grieving": int(mourning.get(h.hero_id, 0)) > 0, "order": everyone,
 		}
-		h.activity = LobbyUtilityAI.choose(h, ctx, rng)
-		h.activity = taught.get(h.hero_id, h.activity)
+		if taught.has(h.hero_id):
+			LobbyLife.begin(self, h, taught[h.hero_id], "lesson", _lesson_with(h))
+		else:
+			LobbyLife.decide(self, h, ctx)
 		_do_hour(h, veteran, rested, rng)
 	Masters.hour(self, taught)
 	_side_by_side()
@@ -2616,6 +2663,16 @@ func advance_hour() -> void:
 		_dawn(rng)
 	HomeDimension.hour(self)
 	note_openings()
+
+
+## The other one of the two, for whoever teaches as much as for whoever learns.
+func _lesson_with(h: HeroData) -> String:
+	if not h.lessons.is_empty():
+		return str(h.lessons["name"])
+	for o: HeroData in heroes:
+		if not o.lessons.is_empty() and o.lessons["id"] == h.hero_id:
+			return o.given_name()
+	return ""
 
 
 ## People posted together and both at work grow close, or, if they are enemies, worse.

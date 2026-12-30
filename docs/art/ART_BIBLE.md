@@ -15,11 +15,11 @@ between them is the story: someone alive, seen through a tool that lists them.
 | Thing | Density | Outline |
 |---|---|---|
 | People and goblins | 56 px a metre, a grown man is 128 px | darkest step of the ramp it borders, open where light falls |
-| World tiles and ground | 25 px a metre | none; edges come from bevels and light |
+| World: buildings and ground | photographed surfaces, 200 px a metre on buildings, see `../visual-style.md` | none; edges come from bevels and light |
 | Portraits | painted, not pixels: 512 x 576, drawn once per person and mood | pencil under oil |
 | Chieftain | 28 px a metre. **Target:** redraw at 56, keep the helm and cleaver | full black. **Target:** as people |
 
-The world stays at 25. Matching 56 would cost about five times the texels, and at ward distance a figure pixel is already smaller than a screen pixel.
+The world was pixels at 25 a metre until 30 December 2026. Matching 56 would cost about five times the texels, and at ward distance a figure pixel is already smaller than a screen pixel.
 Think in clusters: anything thinner than one game pixel (8 drawing units) flickers. No dithering, no smooth gradients inside a figure, no single stray pixels.
 
 ## 3. Proportions
@@ -55,7 +55,7 @@ Star colours are fixed (grey, grey, blue, violet, gold, orange, rose, white) and
 
 ## 8. Light
 Upper left on figures, hard-edged shadow shapes, large and few. In the world one sun or moon plus lamps; up to 28 lamps light stone and people alike, so
-someone at a fire looks warm. No bloom. Glow belongs to fire, sigils and spells, and nothing else.
+someone at a fire looks warm. No blanket bloom: from high quality up a little glow round what shines. Glow belongs to fire, sigils and spells, and nothing else.
 
 ## 9. Places
 - The lobby: round walled wards on a floating rock, each higher than the last, two more in ruins. One landmark each, since rings look alike from above.

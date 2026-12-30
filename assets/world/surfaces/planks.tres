@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="SurfacePreset" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://render/world/SurfacePreset.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+layer = "beam"
+tint = Color(0.6588, 0.4863, 0.3137, 1)
+metres = 1.7
+rough = 1.0
+metal = 0.0
+relief = 1.1
+wear = 0.5
+moss = 0.12
+vary = 0.6
+glow = 0.0
+dirt = 0.3

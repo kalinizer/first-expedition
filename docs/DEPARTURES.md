@@ -101,3 +101,13 @@ Done as written unless it is listed here.
 - *Hometowns:* worked out from the seed alone, so for people who were levied or came through the other banner it is a little less exact.
 - *Extra traits for people from hard worlds* are not built: hard worlds already pay more, and a gift on top would make the hardest the easiest.
 - *Core memories* (being saved, seeing somebody die, being left behind, a promotion) are never pushed out by ordinary ones. At sixteen the oldest goes after all, so that a save cannot grow without end.
+
+## The living lobby, 30 December 2026
+From the master prompt, Phase 1. Done as written unless it is listed here.
+- **Rations are eaten by the meal.** The prompt speaks of rations for a shift. This game has always charged half a ration when somebody eats, so there is no shift charge that could be paid twice.
+- **Time also waits** behind a page that fills the screen, while there is nobody at home, and while a report or a choice is open. Nobody should lose hours to reading.
+- **Out of sight** means minimised or hidden: from then on it is one hour for three outside, as with the game closed. A window that only lost the focus lives on.
+- **Refusals are rare on purpose:** only below 30 loyalty or above 85 stress, once a day, for four hours. An order to somebody content is never refused.
+- **What people choose is weighted chance** among the best three. It comes from a stream for each person and hour (LIFE), so everybody else's day stays as it was when one more person arrives.
+- **Long shifts are not a matter of choice.** Whoever was asked to stay works until they cannot, as before.
+- **Supper is laid at 19:00** for whoever is half hungry, and the kitchen is dark at night. Before, everybody ate every fourteen hours, also at two in the morning.

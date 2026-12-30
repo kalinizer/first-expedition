@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="SurfacePreset" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://render/world/SurfacePreset.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+layer = "plaster_worn"
+tint = Color(0.6275, 0.2902, 0.1882, 1)
+metres = 1.8
+rough = 0.85
+metal = 0.0
+relief = 0.7
+wear = 0.5
+moss = 0.3
+vary = 0.7
+glow = 0.0
+dirt = 0.0

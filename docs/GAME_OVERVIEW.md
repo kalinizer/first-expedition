@@ -730,7 +730,7 @@ Barlow for sentences, Barlow Condensed for labels and names. Sizes 13 to 40, not
 Idle 5 pictures a second, walking 11, striking 12, dying 10. A blow has a wind-up, one smeared picture and a held end. No bouncing. A death gets a still frame, not an explosion.
 
 ## 19. Sound
-All made by scripts, no recordings. 48 short sounds in 124 files at 44.1 kHz, plus music and ambience for day, night, fights and a boss. Each kind of weapon lands with its own sound. Versions are shuffled and never repeat directly. Levels are set for what a phone can play (over 300 Hz). When one of yours dies, everything else is 9 dB quieter for 1.6 seconds. The heart you hear during a promotion beats at the rate on the screen. The anvil only rings when somebody is forging. **Open:** real recordings under the blows, if wanted.
+All cut from recordings of real things: weapons, wood, iron, animals, a heart, weather. The music is our own score played by recorded instruments. 147 files of short sounds at 44.1 kHz, plus music and ambience for day, night, fights and a boss. Each kind of weapon lands with its own sound. Versions are shuffled and never repeat directly. Levels are set for what a phone can play (over 300 Hz). When one of yours dies, everything else is 9 dB quieter for 1.6 seconds. The heart you hear during a promotion beats at the rate on the screen. The anvil only rings when somebody is forging. It rains out loud when it rains. Who recorded what: `docs/licenses.md`.
 
 ## 20. Technology
 

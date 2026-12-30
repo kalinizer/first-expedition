@@ -1,5 +1,5 @@
 class_name LobbyUtilityAI extends RefCounted
-## Every in-world hour each hero scores what they could do and does the best one.
+## Every in-world hour each hero scores what they could do. LobbyLife picks from these scores and says why.
 ## A post raises the score of its work, it does not force it: a starving smith still leaves the anvil.
 
 const ACTIONS: Array[String] = ["Train", "Craft", "Cook", "Eat", "Rest", "Heal", "Talk", "Mourn", "Duel", "Brood", "Petition",
@@ -67,15 +67,3 @@ static func scores(h: HeroData, ctx: Dictionary) -> Dictionary:
 			if float(s[work]) > 0.4:
 				s[work] += 1.05
 	return s
-
-
-static func choose(h: HeroData, ctx: Dictionary, rng: DeterministicStream) -> String:
-	var table: Dictionary = scores(h, ctx)
-	var best: String = "Rest"
-	var top: float = -1.0
-	for a: String in ACTIONS:
-		var v: float = float(table.get(a, 0.0)) + rng.range_f(0.0, 0.10)
-		if v > top:
-			top = v
-			best = a
-	return best

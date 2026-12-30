@@ -69,7 +69,7 @@ func _ready() -> void:
 	root_control.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ui.add_child(root_control)
 	_fit_window()
-	EventBus.state_changed.connect(_dress_citadel)
+	EventBus.state_changed.connect(_on_change)
 	_show_title()
 
 
@@ -146,6 +146,7 @@ func _enter_base() -> void:
 	hud.ward_requested.connect(show_ward)
 	hud.person_requested.connect(_open_dossier)
 	hud.place_requested.connect(open_place)
+	hud.event_requested.connect(look_at_event)
 	hud.refresh()
 	dossier = DOSSIER.instantiate()
 	root_control.add_child(dossier)
@@ -177,6 +178,13 @@ func _enter_base() -> void:
 
 
 ## The base shows what the session says: what is built, dug out and remembered, and whose sky it is.
+## An hour that merely went by is drawn a frame later, so that living it, saving it and drawing it do not all fall into one frame.
+func _on_change() -> void:
+	if GameState.by_itself:
+		await get_tree().process_frame
+	_dress_citadel()
+
+
 func _dress_citadel() -> void:
 	if citadel == null or GameState.session == null:
 		return
@@ -559,6 +567,7 @@ func _show_mock_result() -> void:
 
 
 func _process(delta: float) -> void:
+	GameState.covered = screen != null
 	if arena != null:
 		if arena.sim.outcome != "":
 			_ending = _ending + delta if _ending >= 0.0 else 0.0
@@ -572,6 +581,7 @@ func _process(delta: float) -> void:
 		else:
 			_sky_goal = now
 			_sky_hour = now
+		citadel.show_weather(_sky_hour)
 		citadel.set_hour(fmod(_sky_hour, 24.0))
 	if _lifted != "" and crowd != null:            # the camera may still be moving under a finger that is not
 		_carry(_carried_to)
@@ -733,6 +743,18 @@ func _meet_beside(id: String) -> void:
 		camera.goal_distance = 20.0
 	crowd.selected = id
 	dossier.show_hero(id)
+
+
+## Where something happened: the person it is about, or the building.
+func look_at_event(about: String) -> void:
+	var at: Vector3 = crowd.position_of(about) if crowd.actors.has(about) else ThreeTerraceCitadel.PADS[about]["at"] if ThreeTerraceCitadel.PADS.has(about) else Vector3.INF
+	if at == Vector3.INF or at.y < -10.0:
+		return
+	_whole = false
+	_ward = ThreeTerraceCitadel.terrace_of(at)
+	camera.goal_focus = at
+	camera.goal_distance = 20.0
+	crowd.selected = about if crowd.actors.has(about) else ""
 
 
 func _open_dossier(id: String) -> void:

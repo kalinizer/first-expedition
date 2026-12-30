@@ -25,6 +25,10 @@ func _ready() -> void:
 	left.add_child(_switch("Larger text", func() -> bool: return UiKit.large, func() -> void:
 		UiKit.set_large(not UiKit.large)
 		_save("large_text", UiKit.large), "eye", "eye"))
+	left.add_child(UiKit.pad(UiKit.section("Time in the base"), 0, 6, 0, 0))
+	left.add_child(_switch("Slow down for news", func() -> bool: return GameState.slow_for_news, func() -> void:
+		GameState.slow_for_news = not GameState.slow_for_news
+		_save("slow_for_news", GameState.slow_for_news), "alert", "play"))
 	var right: VBoxContainer = UiKit.col([], 8)
 	_told = UiKit.para("Puts your save, the log and a picture into one file for you to send. The game sends nothing itself. Build %s." % Report.build(), 13)
 	var tell: Button = UiKit.button("Report a problem", "", _report, "alert")
@@ -80,6 +84,7 @@ static func load_client() -> void:
 		return
 	UiKit.motion = bool(c.get_value("client", "motion", UiKit.motion))
 	UiKit.set_large(bool(c.get_value("client", "large_text", UiKit.large)))
+	GameState.slow_for_news = bool(c.get_value("client", "slow_for_news", GameState.slow_for_news))
 
 
 static func _save(key: String, value: bool) -> void:
