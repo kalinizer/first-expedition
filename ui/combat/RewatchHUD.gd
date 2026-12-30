@@ -108,7 +108,7 @@ func _process(_delta: float) -> void:
 	_clock.text = DebriefOverlay.clock(sim.time)
 	for i: int in range(_seen, sim.log_at):
 		var what: String = {"arrow": "You sent them there", "flare": "You sent up a flare", "evac": "You called them back", "shift": "You changed the formation",
-			"shop": "You sent something down", "hold": "You told them to hold back", "point": "You pointed the way", "camp": "You let them light a fire", "leave": "You had them leave something"}.get(sim.log[i]["what"], "")
+			"shop": "You sent something down", "hold": "You told them to hold back", "point": "You pointed the way", "camp": "You let them light a fire", "leave": "You had them leave something", "ground": "You called for the land"}.get(sim.log[i]["what"], "")
 		if sim.log[i]["what"] == "hold" and not bool(sim.log[i]["args"][0]):
 			what = "You told them to stop holding back"
 		if sim.log[i]["what"] == "reserve":

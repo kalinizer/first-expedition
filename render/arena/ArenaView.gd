@@ -629,6 +629,19 @@ func _react(e: Dictionary) -> void:
 		"camp":
 			fx.play(Fx.BLAST, to3(e["at"], 0.6), Vector2.ONE * 1.6, Color("ff8a2e"), 0.5, 1.0, "face", 0.0, Vector3(0, 0.6, 0))
 			Sound.play("plant")
+		"ground":
+			var wide: float = float(e["radius"])
+			if e["kind"] == "grass":
+				fx.play(Fx.BLAST, to3(e["at"], 0.8), Vector2.ONE * wide * 1.6, Color("ff8a2e"), 0.6, 1.0, "face", 0.0, Vector3(0, 0.8, 0))
+				fx.light(to3(e["at"], 1.2), Color("ff9a3d"), 6.0, 2.6, 0.5)
+				Sound.play("plant")
+			else:
+				var ice: bool = e["kind"] == "ice"
+				_dust(e["at"], 18, wide, 2.2, WinterView.SNOW if ice else Color("a89a86"))
+				sparks.debris(to3(e["at"], 0.6), [WinterView.SNOW, Color("9cb4cc")] if ice else [Color("8a7d6c"), Color("6b6055")], 26, 5.0, 3.0, 0.7)
+				camera.shake = maxf(camera.shake, 0.55)
+				Sound.play("slam")
+			fx.play(Fx.RING, to3(e["at"], 0.08), Vector2.ONE * wide * 2.2, Color("ffd45e"), 0.6, 0.0, "flat")
 		"camp_out":
 			_dust(e["at"], 7, 1.0, 0.9, Color("7c8490"))
 			fx.play(Fx.SMOKE, to3(e["at"], 0.5), Vector2.ONE * 1.2, Color("6c7480", 0.6), 2.4, 0.9, "face", 0.0, Vector3(0.2, 0.9, 0), 1.2)
@@ -1072,6 +1085,7 @@ func _draw_field(delta: float, pace: float) -> void:
 		_draw_trace()
 	if Explore.on(sim):
 		_draw_tour()
+		_draw_ground()
 	if _night != null:
 		_night.draw(marks, people, delta)
 	if _winter != null:
@@ -1396,6 +1410,18 @@ func _draw_structures() -> void:
 			marks.disc(node.position, float(s["radius"]) + 0.35, Color("34d399").lerp(Color("f43f5e"), worn), 3)
 		if worn > 0.6 and randf() < 0.05:
 			fx.play(Fx.SMOKE, node.position + Vector3(0, 1.0, 0), Vector2.ONE, Color("4a4444", 0.7), 1.4, 0.9, "face", 0.0, Vector3(0.2, 1.0, 0), 1.0)
+
+
+## Places that are good for more than standing on. Quiet marks: brighter when somebody stands where it would hurt.
+func _draw_ground() -> void:
+	for p: Dictionary in Ground.places(sim):
+		if p["done"] or place.unseen.at(p["at"]) < 0.4:
+			continue
+		var tone: Color = {"wall": Color("c9b79c"), "grass": Color("d9b04a"), "ice": Color("9fd4f0")}[p["kind"]]
+		var now: bool = Ground.worth(sim, p) >= 2
+		marks.disc(to3(p["at"]), float(p["radius"]), Color(tone, 0.5 + 0.2 * sin(_age * 6.0) if now else 0.22), 5 if p["kind"] != "wall" else 3)
+		if fmod(_age * 0.4 + p["at"].x, 1.0) < 0.2:
+			fx.hold(Fx.SPARK, to3(p["at"], 0.6), Vector2.ONE * 0.7, tone, fmod(_age * 0.4 + p["at"].x, 1.0) / 0.2)
 
 
 ## What nobody has seen is dark, see Unseen. What there is to find lies where it lies.

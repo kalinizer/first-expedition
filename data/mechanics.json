@@ -39,5 +39,27 @@
       "warning": {"name": "A warning on a wall", "takes": 0.8, "says": "{from} was here. It says where they wait.", "left": "{who} scratches something into the stone.", "line": "{who} left a warning here, {days} days ago."},
       "robbed": {"name": "An empty sack", "takes": 0.8, "says": "{from} buried it well. Somebody dug better.", "left": "", "line": ""}
     }
+  },
+  "ground": {
+    "_note": "core/combat/Ground.gd. share: how many of the parts with a band have such a place, most: a floor. reach: metres from which somebody goes there by themselves, called: when the Master calls for it. heavy: armor from which ice breaks. burners: who sets grass on fire from throws metres. kinds: radius, takes seconds, share and boss: of full health, stagger seconds, burns seconds.",
+    "on": true, "share": 0.6, "most": 4, "reach": 5.0, "called": 12.0, "heavy": 4.0, "throws": 7.0, "burners": ["firebrand"],
+    "kinds": {
+      "wall": {"radius": 2.3, "takes": 1.1, "share": 0.35, "boss": 0.04, "stagger": 1.6, "name": "a cracked wall", "call": "Bring it down", "did": "brings a wall down", "killer": "a falling wall", "says": ["It is coming down. Move.", "This has been waiting a hundred years.", "Mind your heads. Not you lot."]},
+      "grass": {"radius": 2.6, "takes": 0.7, "burns": 6.0, "name": "dry grass", "call": "Burn the grass", "did": "sets the grass on fire", "killer": "the fire", "says": ["Dry as paper.", "Stay out of the grass.", "One spark. That is all it wants."]},
+      "ice": {"radius": 2.4, "takes": 0.9, "share": 0.18, "boss": 0.05, "stagger": 2.6, "name": "thin ice", "call": "Break the ice", "did": "breaks the ice", "killer": "the ice", "says": ["All that iron. On that ice.", "It is thin there. They are not.", "Listen to it crack."]}
+    }
+  },
+  "pairs": {
+    "_note": "core/combat/Pairs.gd. chance: that two friends who came home from a won fight have found something. each: moves one person can have. worth: how many ordinary blows of both it must still stand. does: the first row that names a weapon of either decides. blow: strength of both blows.",
+    "on": true, "chance": 0.3, "each": 2, "worth": 1.6,
+    "found": "{a} and {b} have worked something out between them. They call it {name}. {does}",
+    "over": "{who} was asked about {name}. It takes two, they said.",
+    "names": ["{thing}", "The {place} {thing}", "{a}'s {thing}", "{b}'s {thing}", "The Second {thing}", "{thing} for Two"],
+    "does": {
+      "fells": {"weapons": ["hammer", "axe", "bulwark"], "blow": 1.35, "stagger": 1.8, "text": "One takes the legs, one takes the rest. Whatever it hits stays down a moment.", "things": ["Felling", "Door", "Big Bell", "Woodcut", "Landslide"]},
+      "opens": {"weapons": ["spear", "bow", "crossbow"], "blow": 1.45, "opens": 0.7, "text": "One opens the armor, the other goes through the gap.", "things": ["Needle", "Keyhole", "Long Thread", "Window", "Stitch"]},
+      "holds": {"weapons": ["staff", "wand", "tome"], "blow": 1.25, "breath": 60.0, "heals": 0.08, "text": "They strike and breathe together. Both get something back.", "things": ["Lantern", "Quiet Hand", "Warm Stone", "Candle", "Bridge"]},
+      "both": {"weapons": [], "blow": 1.6, "text": "Two blows at the same moment, from two sides.", "things": ["Scissors", "Pair of Pliers", "Handshake", "Crossroads", "Knot"]}
+    }
   }
 }

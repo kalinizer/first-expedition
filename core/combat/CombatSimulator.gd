@@ -20,7 +20,7 @@ const AMBUSH_PATIENCE: float = 25.0
 const SCAVENGE_REACH: float = 8.0
 ## Each second inside: share of full health lost, and durability lost.
 const HAZARDS: Dictionary = {"acid": {"hurt": 0.02, "wear": 3.0}, "magma": {"hurt": 0.05, "wear": 4.0},
-	"poison": {"hurt": 0.03, "wear": 0.0}, "frost": {"hurt": 0.015, "wear": 0.5}}
+	"poison": {"hurt": 0.03, "wear": 0.0}, "frost": {"hurt": 0.015, "wear": 0.5}, "fire": {"hurt": 0.05, "wear": 1.0}}
 ## What a formation is good for, besides where people stand. Loose has no bonus while things go well: it is what
 ## saves people when the boss swings.
 const FORMATIONS: Dictionary = {
@@ -797,6 +797,7 @@ func _step() -> void:
 	Marks.tick(self, dt)
 	Trace.tick(self, dt)
 	Explore.tick(self, dt)
+	Ground.tick(self)
 	OtherStair.tick(self)
 	if not night.is_empty():
 		NightWatch.tick(self, dt)
@@ -1256,6 +1257,8 @@ func _think_hero(u: CombatUnit, dt: float) -> void:
 		u.set_state("idle")
 		return
 	if u.order_left <= 0.0 and Grab.turn(self, u, foes, dt):
+		return
+	if u.order_left <= 0.0 and Ground.turn(self, u, dt) or Pairs.turn(self, u):
 		return
 	if u.order_left <= 0.0 and _repair(u, foes, dt):
 		return

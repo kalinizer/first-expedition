@@ -4,7 +4,7 @@ class_name DebriefOverlay extends Sheet
 signal done
 signal again                             # they want to see it once more
 
-const SHOW: Array[String] = ["death", "taken", "leaves", "turn", "reserve", "spared", "nemesis", "grudge", "keeper", "left_one", "yield", "left_killed", "structure_down", "boss_kill", "trace", "find", "camp", "last_kill", "chain", "fusion", "awaken", "refusal", "guard", "stair_held", "stair_fell", "sign", "weapon_own", "part", "mended", "scavenge", "throws", "flask", "shatter", "panic", "phase", "ambush_sprung", "ambush", "shop", "evac"]
+const SHOW: Array[String] = ["death", "taken", "leaves", "pair", "ground", "turn", "reserve", "spared", "nemesis", "grudge", "keeper", "left_one", "yield", "left_killed", "structure_down", "boss_kill", "trace", "find", "camp", "last_kill", "chain", "fusion", "awaken", "refusal", "guard", "stair_held", "stair_fell", "sign", "weapon_own", "part", "mended", "scavenge", "throws", "flask", "shatter", "panic", "phase", "ambush_sprung", "ambush", "shop", "evac"]
 const MAX_MARKS: int = 7
 
 var report: Dictionary
@@ -48,6 +48,9 @@ func _ready() -> void:
 		right.add_child(UiKit.para(str(report["trace"]["text"]), 15, UiKit.PAPER))
 		for i: int in 2:                   # what was found stands before what was earned
 			right.move_child(right.get_child(-1), 0)
+	if report.has("pair"):
+		right.add_child(UiKit.section("A move for two"))
+		right.add_child(UiKit.para(str(report["pair"]["text"]), 15, UiKit.GOLD))
 	for k: String in ["taken", "fetched"]:      # before anything that was earned
 		if report.has(k):
 			right.add_child(UiKit.section("Not dead" if k == "taken" else "Fetched"))
@@ -208,6 +211,10 @@ static func describe(e: Dictionary) -> Array:
 			return ["alert", "%s is dragged off by %s" % [who, Tables.a_or_an(str(e["what"]).to_lower())], UiKit.RED]
 		"leaves":
 			return ["drop", "%s leaves %s" % [who, str(e["what"]).to_lower()], UiKit.PAPER]
+		"pair":
+			return ["star", "%s and %s: %s" % [e["with"], who, e["what"]], UiKit.GOLD]
+		"ground":
+			return ["flare", "%s %s%s" % [who, e["what"], " on %d of them" % int(e["with"]) if int(e["with"]) > 0 else ""], UiKit.GOLD]
 		"camp":
 			return ["fire", "A fire. %s sits up" % who, UiKit.GOLD]
 		"shop":
