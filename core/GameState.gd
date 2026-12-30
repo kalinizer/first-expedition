@@ -355,6 +355,10 @@ func set_overtime(id: String, on: bool) -> Dictionary:
 	return _done(session.set_overtime(id, on))
 
 
+func set_guarded(id: String, on: bool) -> Dictionary:
+	return _done(session.set_guarded(id, on))
+
+
 func dispatch_trainee(id: String) -> Dictionary:
 	return _done(session.dispatch_trainee(id))
 

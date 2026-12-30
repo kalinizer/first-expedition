@@ -1416,6 +1416,8 @@ func synthesis_problem(host: HeroData, fodder: HeroData) -> String:
 		return "Choose two different people"
 	if fodder.feats.has("levied"):
 		return "The Pad does not take levies"      # they are free, so this would be free power
+	if fodder.guarded:
+		return "%s is protected. You can lift that on their page" % fodder.given_name()
 	return ""
 
 
@@ -2699,6 +2701,15 @@ func set_overtime(id: String, on: bool) -> Dictionary:
 	if on and not h.persistent_injuries.is_empty():
 		return no("%s is hurt" % h.given_name())
 	h.overtime = on
+	return OK
+
+
+## Protected people cannot be used up on the Synthesis Pad until you say otherwise. They may still be the one who stays.
+func set_guarded(id: String, on: bool) -> Dictionary:
+	var h: HeroData = hero(id)
+	if h == null:
+		return no("They are gone")
+	h.guarded = on
 	return OK
 
 

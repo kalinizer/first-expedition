@@ -83,9 +83,9 @@ func _pick(id: String) -> void:
 func _people(s: GameSession) -> Control:
 	var rows: VBoxContainer = UiKit.col([], 0)
 	for h: HeroData in s.heroes:
-		var about: String = "Stays" if h.hero_id == host_id else "Is gone" if h.hero_id == fodder_id else "Level %d" % h.level
+		var about: String = "Stays" if h.hero_id == host_id else "Is gone" if h.hero_id == fodder_id else "Protected" if h.guarded else "Level %d" % h.level
 		rows.add_child(PersonRow.make(h, h.hero_id in [host_id, fodder_id], _pick.bind(h.hero_id), about,
-			{"Stays": UiKit.GREEN, "Is gone": UiKit.RED}.get(about, UiKit.SOFT), true))
+			{"Stays": UiKit.GREEN, "Is gone": UiKit.RED, "Protected": UiKit.GOLD}.get(about, UiKit.SOFT), true))
 	_list = UiKit.scroll(UiKit.pad(rows, 0, 0, 8, 0))
 	(func(at: ScrollContainer) -> void:
 		await get_tree().process_frame

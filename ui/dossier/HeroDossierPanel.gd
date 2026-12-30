@@ -259,6 +259,10 @@ func _story(c: VBoxContainer, s: GameSession, h: HeroData) -> void:
 			rooms.add_child(UiKit.grow(UiKit.button(room[1], "", func() -> void: action_requested.emit(room[2], hero_id), room[3])))
 	rooms.visible = rooms.get_child_count() > 0
 	c.add_child(rooms)
+	if Onboarding.revealed(s, "synthesis") or h.guarded:
+		c.add_child(UiKit.button("Protected from synthesis" if h.guarded else "Protect from synthesis", "on" if h.guarded else "", func() -> void:
+			GameState.set_guarded(hero_id, not h.guarded)
+			refresh(), "chain"))
 	var deal: Control = _contract(s, h)
 	if deal != null:
 		c.add_child(deal)

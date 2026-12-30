@@ -19,7 +19,7 @@ promotion as a separate and dangerous step, dormant engravings, bonds and feuds,
 ## Missing, best first
 | # | What | Where in the notes | Size | Checklist |
 |---|---|---|---|---|
-| 1 | **Mark somebody as protected**, so that they cannot be put into synthesis by mistake | ch. 5, 15, 172 | S | new |
+| 1 | **Mark somebody as protected**, so that they cannot be put into synthesis by mistake | ch. 5, 15, 172 | S | **Done 30 December 2026**, on the hero's page under Person |
 | 2 | **Weekday dungeons.** Built on the branch `round-10`, not merged because people die too often there | ch. 23-25 | M | 5 |
 | 3 | **People refusing together**, with somebody who speaks for them and demands that can be met | ch. 48-49 | M | 13 |
 | 4 | **Officers** who run a part of the base while you are away, never summons or sacrifice, with proposals that wait for you | ch. 98, 156-158, 203 | M | 11 |
@@ -29,4 +29,4 @@ promotion as a separate and dangerous step, dormant engravings, bonds and feuds,
 | 8 | A second squad that fights | ch. 7, 18, 141 | L | 9 |
 | 9 | Airships, war between Masters, seasons | ch. 88, 124-128, 180 | XL | 21-23. Needs a server |
 
-1 to 4 change how the game is played, so none was started without the owner's yes.
+2 to 4 change how the game is played, so none was started without the owner's yes.

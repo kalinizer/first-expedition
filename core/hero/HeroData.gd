@@ -61,6 +61,7 @@ var taste_known: bool = false
 var last_gift_day: int = 0
 var armour: Dictionary = {}                # what the Smithy made for them to wear. Empty: only what they arrived in
 var overtime: bool = false                 # long shifts: more done, and it comes out of them
+var guarded: bool = false                  # the Synthesis Pad may not use them up
 var fed: float = 0.3                       # how good the last meal was, see CitadelState.fare
 var terrace: int = 1                       # 1 Lower Courtyard, 2 Middle Terrace, 3 High Keep
 
@@ -99,7 +100,7 @@ const FIELDS: Array[String] = [
 	"dormant_engraving", "artisan_lineage_hook", "artisan_aptitudes", "skill_proficiencies", "summon_index",
 	"profession", "hero_class", "trauma", "bio", "secret", "engraving_awake", "trait_known", "weapon", "visual",
 	"injury_hours", "braced", "fused_skills", "feats", "hunger", "fatigue", "station", "activity", "kills",
-	"expeditions", "favorability", "taste", "taste_known", "last_gift_day", "terrace", "overtime", "fed", "armour",
+	"expeditions", "favorability", "taste", "taste_known", "last_gift_day", "terrace", "overtime", "guarded", "fed", "armour",
 	"injury_grade", "injury_care", "injury_from", "wound_count", "lasting_marks", "arrived_day", "memories", "taken_goal", "changes", "last_lost", "roads",
 	"lessons", "kept", "handed", "teaching", "unshown", "doing", "lately", "asked_day", "no_until", "no_why",
 ]
