@@ -26,6 +26,7 @@ func run(a: PackedStringArray) -> void:
 	unworn = a.size() > 3 and a[3] == "unworn"
 	tame = a.size() > 3 and a[3] == "tame"
 	cruel = a.size() > 3 and a[3] == "cruel"
+	Habits.paused = a.size() > 3 and a[3] == "unlearned"      # to compare: nobody on either side learns from a fight
 	raids = int(a[4]) if a.size() > 4 else raids
 	for i: int in n:
 		print("CLIMB ", JSON.stringify(_play(from + i, diff)))

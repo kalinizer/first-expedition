@@ -12,6 +12,7 @@ func run() -> void:
 	_one_event_is_not_enough()
 	_two_people_two_lessons()
 	_kept_halved_dropped()
+	_the_trouble_it_cures()
 	_reasons_are_true()
 	_bounds()
 	_broken_files()
@@ -22,6 +23,7 @@ func run() -> void:
 	_folk()
 	_customs()
 	_off_switch()
+	_bred()
 	_pages()
 	finished = true
 
@@ -147,6 +149,21 @@ func _kept_halved_dropped() -> void:
 	Habits.begin(g, "swarm", "breath", 0.3, {"out_of_breath": 2}, 1, 1)
 	g.habits["off"] = {"swarm/breath": 3}
 	check(Habits.reading(g, "out_of_breath", "swarm").get("way", "") != "breath", "nobody goes straight back to what they gave up")
+
+
+func _the_trouble_it_cures() -> void:
+	for again: bool in [false, true]:
+		var s: GameSession = _account()
+		var h: HeroData = s.heroes[0]
+		for i: int in 2:
+			_live(s, h, "out_of_breath")
+		check(h.habits["trying"]["swarm"]["trouble"] == "out_of_breath" and float(h.habits["often"]["swarm/out_of_breath"]) > 0.3, "what is on trial remembers which trouble it is for, and how often that came")
+		var said: Array[Dictionary] = []
+		for i: int in 3:
+			said = _live(s, h, "out_of_breath" if again else "")
+		var row: Dictionary = h.habits["log"][0]
+		check(int(row["came"]) == (3 if again else 0) and (float(row["rarer"]) > 0.0) != again, "then it is counted whether it came again", str(row))
+		check(str(said[0]["line"]).contains("It has not happened since") != again, "and that is only said where it is true", said[0]["line"])
 
 
 func _reasons_are_true() -> void:
@@ -405,3 +422,41 @@ func _pages() -> void:
 		if not w.get_string(1) in ["folk", "squad", "dropped", "kept"]:
 			asked.append(w.get_string(1))
 	check(not asked.is_empty() and asked.all(func(w: String) -> bool: return known.has(w)), "every sign on the page about what was learned exists", str(asked))
+
+
+## What was bred offline is only a hint: the file must be sound, nobody is handed any of it, and who somebody is still weighs more.
+func _bred() -> void:
+	var file: Dictionary = Tables.table("schools")
+	var fine: bool = true
+	for school: Dictionary in file["schools"]:
+		fine = fine and school["name"] is String and float(school["gain"]) > 2.0 * float(school["error"]) and int(school["fights"]) >= 120
+		for sort: String in school["ways"]:
+			fine = fine and Ways.SORTS.has(sort)
+			for way: String in school["ways"][sort]:
+				fine = fine and is_equal_approx(Ways.clamped(way, school["ways"][sort][way]), school["ways"][sort][way])
+	check(fine, "every bred way of fighting is inside the ends, and helped on fights it was not bred on by more than twice the error")
+	for sort: String in file.get("sense", {}):
+		for way: String in file["sense"][sort]:
+			fine = fine and Ways.SORTS.has(sort) and (Ways.table()["heroes"] as Dictionary).has(way) and absf(file["sense"][sort][way]) <= 0.5
+	check(fine, "and no hint is stronger than half")
+	for school: Dictionary in file["schools"]:
+		var sort: String = ""
+		for x: String in school["ways"]:
+			if (school["ways"][x] as Dictionary).size() >= 3:
+				sort = x
+		if sort == "":
+			continue
+		var h: HeroData = _account().heroes[0]
+		h.weapon["kind"] = "bow"             # everything fits a bow
+		Habits.book(h)
+		check(Habits._click(h, 1, 1).is_empty(), "%s: nobody who has found nothing falls into it" % school["name"])
+		var part: Dictionary = school["ways"][sort]
+		var fits: Array = part.keys().filter(func(w: String) -> bool: return Habits.fits(h, w))
+		if fits.size() < 3:
+			continue
+		Habits._put(h, sort, fits[0], 0.3 * signf(part[fits[0]]))
+		check(Habits._click(h, 1, 1).is_empty(), "nor with one part of it")
+		Habits._put(h, sort, fits[1], 0.3 * signf(part[fits[1]]))
+		var l: Dictionary = Habits._click(h, 1, 1)
+		check(l.get("kind", "") == "trying" and h.habits["log"][-1]["why"].has("clicked"), "with two they try the next, and it says so", str(l))
+		check((h.habits["trying"] as Dictionary).has(sort), "on trial, like anything else")

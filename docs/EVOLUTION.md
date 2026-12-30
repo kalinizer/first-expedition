@@ -116,3 +116,45 @@ that change. Here the player controls no figure in the fight, floors learn and n
 is for a patent lawyer and not for us.** The game already had an elite who keeps a dead hero's weapon (`Nemesis.gd`), and the same question
 applies to it. Before a release in the US, ask. To leave the enemy side out, empty `folk_learn.seen` in `data/ways.json`.
 
+## 7. The training place
+
+Godot itself, headless, on a normal computer: `tests/Breed.gd` fights, `tools/dev/breed.py` breeds. No Python library, no network.
+
+- **Side by side:** one process a thread. Eight on a four-core machine judge 2 to 3 whole fights a second. A graphics card cannot help: the fight is rules in GDScript.
+- **Exact:** a fight is its seed, floor and people. The same line gives the same result on every run of the same build. Between a computer and a tablet that is not promised, so nothing is bred on one and replayed on the other.
+- **The score** is one number: won, how many came home, how much the enemy had left, how long it took (`WayTrialRun.judged`). Strength is never part of it.
+- **The places** are floors 4, 7, 14 and 18 with people who win about half. There learning can show. An easy or hopeless floor says nothing. Floors 6 and 16 are only in the check.
+- **Same dice** for everybody in a round, new dice every round, a quarter of the work on testing old winners again.
+- **Stops and goes on:** everything is in one state file.
+- **Into the game:** by hand, as rows of `data/schools.json`. `x_evolve` refuses a row that did not help by twice its error on at least 120 fights it was not bred on.
+
+## 8. What was measured
+
+All on a computer with four cores, 30 December 2026. Worth is the score above, from 0 to 1. Every comparison is between the same fights with the same dice; the figure after +- is one standard error. About two of them are needed before anything is worth believing.
+
+**One habit alone, all the way, against everybody (72 fights each).** Nearly all of it is inside the noise. Nobody has to fear one best way that everybody ends up with.
+
+| | worth | | worth |
+|---|---|---|---|
+| finish the wounded less | **-0.183 +- 0.044** | step back earlier | -0.031 +- 0.041 |
+| finish the wounded first | +0.021 +- 0.038 | step back later | -0.034 +- 0.039 |
+| go for whoever is on a friend | +0.010 +- 0.040 | stay together | -0.010 +- 0.037 |
+| run after them | +0.019 +- 0.031 | go round behind | -0.024 +- 0.044 |
+| let them run | +0.018 +- 0.041 | wait for breath | -0.007 +- 0.031 |
+
+Because of the first one, that habit can now only fall to -0.25.
+
+**What the enemy can learn, all the way (72 fights each):** going for the wounded -0.080 +- 0.033, no longer afraid -0.071 +- 0.029, shields to the front -0.047 +- 0.037, all others under 0.03. So the worst that knowledge alone does is about a tenth of a fight, and they cannot have all of it.
+
+**Breeding: 288 candidates, 12 rounds.**
+
+| Round | the best so far | tested on |
+|---|---|---|
+| 1 | +0.382 | 8 fights |
+| 5 | +0.160 | 24 |
+| 7 | +0.116 | 40 |
+
+The fall is the point: early winners are lucky ones. Four were checked on 120 fights nobody was bred on (+0.074, +0.055, +0.022, -0.030), and the best two again on 360 new ones: **+0.054 +- 0.017, 228 won against 197**, and +0.029 +- 0.019. The first is in the game. The second is not.
+
+What it does was not written by anybody: against packs and whoever shoots it steps back early. Against heavy ones it stays together, does not run after them, leaves a friend to manage, and ends it quickly. Each part alone did nothing that could be measured.
+

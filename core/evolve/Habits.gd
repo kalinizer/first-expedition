@@ -27,9 +27,9 @@ static func on() -> bool:
 
 ## Their book, with every page there is.
 static func book(h: HeroData) -> Dictionary:
-	if not h.habits.has("v") or not h.habits.has("log"):
+	if not h.habits.has("v") or not h.habits.has("log") or not h.habits.has("often"):
 		var whole: Dictionary = {"v": int(Ways.table()["version"])}
-		for k: String in ["ways", "sum", "usual", "met", "trying", "off", "with", "plans"]:
+		for k: String in ["ways", "sum", "usual", "met", "trying", "off", "often", "with", "plans"]:
 			whole[k] = h.habits.get(k, {})
 		whole["log"] = h.habits.get("log", [])
 		h.habits = whole
@@ -122,7 +122,9 @@ static func learn(h: HeroData, sim: CombatSimulator, u: CombatUnit, day: int) ->
 	for sort: String in _met(sim):
 		b["met"][sort] = int(b["met"].get(sort, 0)) + 1
 		var usual: float = expected(b, sort, sim)
+		_came(b, u, sort)
 		var said: Dictionary = _judge(h, sort, how - usual, day, floor_num)
+		_often(b, u, sort)
 		_read(h, u, sort, clear, day, floor_num)
 		_usual(b, sort, how, sim)
 		if not said.is_empty():
@@ -191,6 +193,31 @@ static func _usual(b: Dictionary, sort: String, how: float, sim: CombatSimulator
 	b["usual"][sort] = [_round(how), _round(_odds(sim))] if row.is_empty() else [_round(lerpf(float(row[0]), how, k)), _round(lerpf(float(row[1]), _odds(sim), k))]
 
 
+## Did this happen to them, and often enough to say so?
+static func _had(u: CombatUnit, moment: String, sort: String) -> bool:
+	return Lived.count(u, moment, sort) >= float(Ways.table()["moments"][moment].get("least", 1))
+
+
+## How often each trouble comes in a fight with that sort, 0 to 1. What a new way is measured against.
+static func _often(b: Dictionary, u: CombatUnit, sort: String) -> void:
+	var moments: Dictionary = Ways.table()["moments"]
+	for m: String in moments:
+		if m != "_note" and moments[m].get("trouble", false):
+			var key: String = sort + "/" + m
+			var had: float = 1.0 if _had(u, m, sort) else 0.0
+			if (b["often"] as Dictionary).has(key) or had > 0.0:
+				b["often"][key] = _round(lerpf(float(b["often"].get(key, 0.0)), had, float(rule("often"))))
+				if float(b["often"][key]) < 0.02:
+					b["often"].erase(key)
+
+
+## Did the trouble that taught them what they are trying come again?
+static func _came(b: Dictionary, u: CombatUnit, sort: String) -> void:
+	var t: Dictionary = b["trying"].get(sort, {})
+	if t.has("trouble") and _had(u, t["trouble"], sort):
+		t["came"] = int(t["came"]) + 1
+
+
 ## What they take from every moment, added to what they took from the others.
 static func _read(h: HeroData, u: CombatUnit, sort: String, clear: float, day: int, floor_num: int) -> void:
 	var b: Dictionary = h.habits
@@ -240,10 +267,18 @@ static func reading(h: HeroData, moment: String, sort: String) -> Dictionary:
 		var held: float = float((h.habits.get("ways", {}) as Dictionary).get(sort, {}).get(way, 0.0))
 		if held * pull > 0.0:
 			pull *= 1.15                 # people see what they already believe
+		pull *= sense(sort, way, pull)
 		if absf(pull) > most:
 			most = absf(pull)
 			best = {"way": way, "pull": pull}
 	return best
+
+
+## How much truth there is in it, as far as breeding could tell (data/schools.json): what never helped anybody is a little harder to
+## believe, what did is easier. Who somebody is still weighs more than this.
+static func sense(sort: String, way: String, pull: float) -> float:
+	var known: Dictionary = Tables.table("schools").get("sense", {}).get(sort, {})
+	return clampf(1.0 + float(known.get(way, 0.0)) * signf(pull), 0.5, 1.5)
 
 
 ## How readily somebody of this kind believes that. The last part is only theirs, and as fixed as their name.
@@ -270,7 +305,11 @@ static func _try(h: HeroData, day: int, floor_num: int) -> Dictionary:
 	var sort: String = best.get_slice("/", 0)
 	var way: String = best.get_slice("/", 1)
 	var from: float = value(h, sort, way)
-	var to: float = _round(Ways.clamped(way, from + float(rule("step")) * signf(float(b["sum"][best][0]))))
+	var side: float = signf(float(b["sum"][best][0]))
+	var step: float = float(rule("step"))
+	if from * side < 0.0:
+		step = maxf(step, absf(from) * 0.5)          # what turned out wrong is let go faster than something new is taken up
+	var to: float = _round(Ways.clamped(way, from + step * side))
 	var why: Dictionary = {}
 	for m: String in b["sum"][best][2]:
 		var n: int = int(b["sum"][best][2][m]) * int(signf(float(b["sum"][best][0])))
@@ -311,6 +350,12 @@ static func begin(h: HeroData, sort: String, way: String, to: float, why: Dictio
 	var from: float = value(h, sort, way)
 	_put(h, sort, way, to)
 	b["trying"][sort] = {"way": way, "from": from, "n": 0, "sum": 0.0}
+	var trouble: String = ""
+	for m: String in why:                # the trouble it is meant to cure, if it is meant to cure one
+		if (Ways.table()["moments"] as Dictionary).has(m) and Ways.table()["moments"][m].get("trouble", false) and (trouble == "" or int(why[m]) > int(why[trouble])):
+			trouble = m
+	if trouble != "":
+		b["trying"][sort].merge({"trouble": trouble, "was": float(b["often"].get(sort + "/" + trouble, 0.0)), "came": 0})
 	var row: Dictionary = {"day": day, "floor": floor_num, "sort": sort, "way": way, "from": from, "to": to, "why": why.duplicate(),
 		"before": (b["usual"].get(sort, [0.6]) as Array)[0], "state": "trying"}
 	b["log"].append(row)
@@ -331,6 +376,8 @@ static func _judge(h: HeroData, sort: String, better: float, day: int, floor_num
 		return {}
 	var mean: float = float(t["sum"]) / int(t["n"])
 	var way: String = t["way"]
+	var rarer: float = float(t["was"]) - float(t["came"]) / int(t["n"]) if t.has("trouble") else 0.0
+	mean += rarer * float(rule("cure"))  # one fight is won or lost by a hundred things, but this one thing they can tell
 	var state: String = "kept" if mean >= float(rule("keep_over")) else "dropped" if mean < float(rule("drop_under")) else "halved"
 	b["trying"].erase(sort)
 	if state == "dropped":
@@ -346,6 +393,10 @@ static func _judge(h: HeroData, sort: String, better: float, day: int, floor_num
 			row["better"] = _round(mean)
 			row["judged"] = day
 			row["now"] = value(h, sort, way)
+			if t.has("trouble"):
+				row["trouble"] = t["trouble"]
+				row["came"] = int(t["came"])
+				row["rarer"] = _round(rarer)
 			return {"id": h.hero_id, "kind": state, "way": way, "sort": sort, "line": told(h, row)}
 	return {}
 
@@ -407,7 +458,7 @@ static func told(h: HeroData, row: Dictionary) -> String:
 		"trying":
 			return "%s, %s. %s" % [what, "and more than before" if float(row["from"]) * float(row["to"]) > 0.0 and absf(float(row["to"])) > absf(float(row["from"])) else "for the first time" if is_zero_approx(float(row["from"])) else "unlike before", why_text(row)]
 		"kept":
-			return "%s, and has kept to it. %s" % [what, why_text(row)]
+			return "%s, and has kept to it. %s%s" % [what, why_text(row), "" if float(row.get("rarer", 0.0)) <= 0.0 else " It has not happened since." if int(row.get("came", 1)) == 0 else " It happens less often now."]
 		"halved":
 			return "%s, but less than at first. %s" % [what, why_text(row)]
 		"dropped":
@@ -459,7 +510,7 @@ static func sound(d: Variant) -> Dictionary:
 	if not d is Dictionary or (d as Dictionary).is_empty():
 		return {}
 	var t: Dictionary = Ways.table()
-	var out: Dictionary = {"v": int(t["version"]), "ways": {}, "sum": {}, "usual": {}, "met": {}, "trying": {}, "off": {}, "with": {}, "plans": {}, "log": []}
+	var out: Dictionary = {"v": int(t["version"]), "ways": {}, "sum": {}, "usual": {}, "met": {}, "trying": {}, "off": {}, "often": {}, "with": {}, "plans": {}, "log": []}
 	var from: Dictionary = d
 	for sort: String in Ways.SORTS:
 		for way: String in _dict(_dict(from.get("ways")).get(sort)):
@@ -474,6 +525,8 @@ static func sound(d: Variant) -> Dictionary:
 		var t0: Dictionary = _dict(_dict(from.get("trying")).get(sort))
 		if (t["heroes"] as Dictionary).has(t0.get("way", "")) and _number(t0.get("from")) and _number(t0.get("n")) and _number(t0.get("sum")):
 			out["trying"][sort] = {"way": t0["way"], "from": Ways.clamped(t0["way"], float(t0["from"])), "n": clampi(int(t0["n"]), 0, 20), "sum": clampf(float(t0["sum"]), -20.0, 20.0)}
+			if (t["moments"] as Dictionary).has(t0.get("trouble", "")) and t0["trouble"] != "_note" and _number(t0.get("was")) and _number(t0.get("came")):
+				out["trying"][sort].merge({"trouble": t0["trouble"], "was": clampf(float(t0["was"]), 0.0, 1.0), "came": clampi(int(t0["came"]), 0, 20)})
 	for key: Variant in _dict(from.get("sum")):
 		var row: Variant = from["sum"][key]
 		if _key(key) and row is Array and (row as Array).size() == 5 and _number(row[0]) and _number(row[1]) and row[2] is Dictionary and _number(row[3]) and _number(row[4]):
@@ -481,6 +534,9 @@ static func sound(d: Variant) -> Dictionary:
 	for key: Variant in _dict(from.get("off")):
 		if _key(key) and _number(from["off"][key]):
 			out["off"][key] = clampi(int(from["off"][key]), 0, 50)
+	for key: Variant in _dict(from.get("often")):
+		if key is String and Ways.SORTS.has(key.get_slice("/", 0)) and key.get_slice("/", 1) != "_note" and (t["moments"] as Dictionary).has(key.get_slice("/", 1)) and _number(from["often"][key]):
+			out["often"][key] = clampf(float(from["often"][key]), 0.0, 1.0)
 	for id: Variant in _dict(from.get("with")):
 		if id is String and _number(from["with"][id]) and (out["with"] as Dictionary).size() < int(rule("company")):
 			out["with"][id] = clampi(int(from["with"][id]), 0, 100000)
@@ -501,7 +557,7 @@ static func sound(d: Variant) -> Dictionary:
 
 static func _log_row(r: Dictionary) -> bool:
 	return Ways.SORTS.has(r.get("sort", "")) and (Ways.table()["heroes"] as Dictionary).has(r.get("way", "")) and _number(r.get("from")) and _number(r.get("to")) \
-		and _number(r.get("day")) and _number(r.get("floor")) and r.get("why") is Dictionary and ["trying", "kept", "halved", "dropped", "custom"].has(r.get("state", "")) \
+		and _number(r.get("rarer", 0.0)) and _number(r.get("came", 0)) and _number(r.get("day")) and _number(r.get("floor")) and r.get("why") is Dictionary and ["trying", "kept", "halved", "dropped", "custom"].has(r.get("state", "")) \
 		and (r["why"] as Dictionary).keys().all(func(k: Variant) -> bool: return k is String and (["taught", "house", "clicked"].has(k) or (Ways.table()["moments"] as Dictionary).has(k) and _number(r["why"][k])))
 
 

@@ -12,7 +12,8 @@ import argparse, json, math, os, random, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 
 P = argparse.ArgumentParser()
-for k, v in dict(rounds=12, jobs=8, children=24, project=".", state="breed_state.json", check=160, out="", seed=1).items():
+P.add_argument("--sense", action="store_true", help="only work out, from everything judged so far, which single ways help against which sort")
+for k, v in dict(rounds=12, jobs=8, children=24, project=".", state="breed_state.json", check=160, out="", seed=1, only="", fresh=900000).items():
     P.add_argument("--" + k, type=type(v), default=v)
 A = P.parse_args()
 T = json.load(open(os.path.join(A.project, "data/ways.json")))
@@ -21,7 +22,7 @@ SORTS = list(T["sorts"])
 # floor, level, stars: even fights, where about as much is won as lost. Two more are kept back for the check.
 PLACES = [(4, 9, 2), (7, 16, 3), (14, 30, 4), (18, 38, 5)]
 UNSEEN = PLACES + [(6, 14, 3), (16, 35, 4)]
-NEAR = [1.6, 2.0, 2.5]          # metres to the nearest friend: the edges between the kinds
+NEAR = [1.6, 1.9, 2.3]          # metres to the nearest friend: the edges between the kinds
 FAR = [2.6, 3.4, 4.4]           # and to the nearest enemy
 rng = random.Random(A.seed)
 
@@ -108,6 +109,49 @@ def archive():
     return cells
 
 
+def sense():
+    """One number for each way against each sort: what a full step of it is worth, by ridge regression over everything judged. Uncertain ones shrink."""
+    keys = [(s, w) for s in SORTS for w in WAYS]
+
+    def fit(rows, soft=6.0):
+        n = len(keys)
+        m = [[soft if i == j else 0.0 for j in range(n)] + [0.0] for i in range(n)]
+        for g, y in rows:
+            x = [g.get(s, {}).get(w, 0.0) for s, w in keys]
+            for i in range(n):
+                if x[i]:
+                    for j in range(n):
+                        m[i][j] += x[i] * x[j]
+                    m[i][n] += x[i] * y
+        for i in range(n):
+            for k in range(i + 1, n):
+                f = m[k][i] / m[i][i]
+                if f:
+                    for j in range(i, n + 1):
+                        m[k][j] -= f * m[i][j]
+        b = [0.0] * n
+        for i in reversed(range(n)):
+            b[i] = (m[i][n] - sum(m[i][j] * b[j] for j in range(i + 1, n))) / m[i][i]
+        return b
+    rows = S.get("seen", [])
+    best = fit(rows)
+    r = random.Random(7)
+    again = [fit([r.choice(rows) for _ in rows]) for _ in range(40)]
+    out = {s: {} for s in SORTS}
+    for i, (s, w) in enumerate(keys):
+        e = math.sqrt(sum((a[i] - best[i]) ** 2 for a in again) / len(again)) or 1.0
+        sure = min(1.0, abs(best[i]) / (2.0 * e))
+        v = round(max(-0.5, min(0.5, best[i] / 0.1 * 0.5)) * sure, 2)
+        print("%-7s %-9s %+.3f+-%.3f -> %+.2f" % (s, w, best[i], e, v))
+        if abs(v) >= 0.1:
+            out[s][w] = v
+    print(len(rows), "judgements"); print(json.dumps(out))
+
+
+if A.sense:
+    sense()
+    sys.exit()
+
 for _ in range(A.rounds):
     fights = [[*p, 50000 + S["round"] * 1000 + i * 37] for i in range(2) for p in PLACES]
     cells = archive()
@@ -130,6 +174,8 @@ for _ in range(A.rounds):
     for c in new + old:
         c["got"] += got[c["id"]]
         c["at"] += fights
+    # every judgement is written down, the bad ones too: what fails says as much as what works, see --sense
+    S.setdefault("seen", []).extend([c["ways"], round(sum(f[0] - base[tuple(k)][0] for f, k in zip(got[c["id"]], fights)) / len(fights), 4)] for c in new + old)
     S["pool"] += new
     S["round"] += 1
     S["pool"] = [c for v in archive().values() for c in v[:4]]             # four to a place: a lucky one does not push out a proven one for good
@@ -143,8 +189,8 @@ for _ in range(A.rounds):
 if A.check:
     tops = [v[0] for v in archive().values()]
     tops.sort(key=lambda c: -(better(c, base)[0] - better(c, base)[1]))
-    tops = tops[:8]
-    fights = [[*UNSEEN[i % len(UNSEEN)], 900000 + i * 41] for i in range(A.check)]
+    tops = [c for c in tops if str(c["id"]) in A.only.split(",")] if A.only else tops[:8]       # --only 12,40 --fresh 1700000: the best of a check, once more on new dice
+    fights = [[*UNSEEN[i % len(UNSEEN)], A.fresh + i * 41] for i in range(A.check)]
     jobs = []                                         # cut into pieces, so that no worker waits for another
     for c in [{"id": 0, "ways": {}}] + tops:
         for j in range(0, len(fights), 8):

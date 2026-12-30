@@ -28,7 +28,10 @@
    "less": "stays closer to the others"
   },
   "finish": {
-   "ends": [-0.25, 1.0],
+   "ends": [
+    -0.25,
+    1.0
+   ],
    "more": "finishes the wounded first",
    "less": "goes for the fresh ones first"
   },
@@ -72,14 +75,15 @@
   "boss": "chieftains"
  },
  "moments": {
-  "_note": "What can happen to somebody in a fight and what may be read into it. ways: a reading each, with how strong it is. One person takes one reading: which one follows from who they are (see traits) and from what they already believe. least: how often in one fight before it says anything.",
+  "_note": "What can happen to somebody in a fight and what may be read into it. ways: a reading each, with how strong it is. One person takes one reading: which one follows from who they are (see traits) and from what they already believe. least: how often in one fight before it says anything. trouble: something a new way should make rarer.",
   "big_hit": {
    "why": "was hit by a blow they could have left",
    "ways": {
     "care": 0.8,
     "distance": 0.7,
     "flank": 0.6
-   }
+   },
+   "trouble": true
   },
   "worn_down": {
    "why": "was nearly killed",
@@ -87,7 +91,8 @@
     "care": 1.0,
     "guard": -0.5,
     "finish": 0.6
-   }
+   },
+   "trouble": true
   },
   "swamped": {
    "why": "was nearly killed with three on them",
@@ -96,22 +101,25 @@
     "care": 0.9,
     "chase": -0.7,
     "finish": 0.6
-   }
+   },
+   "trouble": true
   },
   "caught_alone": {
    "why": "was nearly killed with nobody near",
    "ways": {
-    "chase": -1.0,
-    "together": 0.9,
-    "care": 0.6
-   }
+    "together": 1.0,
+    "chase": -0.7,
+    "care": 0.5
+   },
+   "trouble": true
   },
   "caught_close": {
    "why": "was cut down to nothing with a bow or staff in hand",
    "ways": {
     "distance": 1.0,
     "care": 0.6
-   }
+   },
+   "trouble": true
   },
   "out_of_breath": {
    "why": "was hit with no breath left",
@@ -119,7 +127,8 @@
     "breath": 1.0,
     "care": 0.4
    },
-   "least": 2
+   "least": 2,
+   "trouble": true
   },
   "saved_one": {
    "why": "got a friend out of it",
@@ -135,14 +144,16 @@
     "finish": 0.7,
     "care": 0.6,
     "together": 0.6
-   }
+   },
+   "trouble": true
   },
   "got_away": {
    "why": "let one get away",
    "ways": {
     "finish": 0.9,
     "chase": 0.8
-   }
+   },
+   "trouble": true
   },
   "ran_down": {
    "why": "ran one down",
@@ -186,7 +197,8 @@
     "finish": 0.8,
     "chase": 0.4,
     "breath": 0.4
-   }
+   },
+   "trouble": true
   }
  },
  "traits": {
@@ -286,7 +298,7 @@
   }
  },
  "learn": {
-  "_note": "fade: what is left of older evidence after each fight with that sort. need and fights: how much of it, from how many different fights, before anything changes. step: how far one change goes. try: fights before it is judged. Judged against what they were used to: keep above keep_over, drop under drop_under, in between it is halved. rest: fights before a dropped idea is looked at again. easy: what a fight nobody was in danger in teaches.",
+  "_note": "fade: what is left of older evidence after each fight with that sort. need and fights: how much of it, from how many different fights, before anything changes. step: how far one change goes. try: fights before it is judged. Judged against what they were used to: keep above keep_over, drop under drop_under, in between it is halved. rest: fights before a dropped idea is looked at again. easy: what a fight nobody was in danger in teaches. often: how fast the count of how often a trouble comes follows. cure: what it is worth, beside how the fights went, that the trouble which taught them something stopped altogether. Measured in docs/EVOLUTION.md: one person's three fights cannot tell a small habit from luck, but they can tell this.",
   "fade": 0.88,
   "need": 1.8,
   "fights": 2,
@@ -300,7 +312,9 @@
   "taught_most": 0.6,
   "log": 12,
   "company": 8,
-  "sure_fear": 3.0
+  "sure_fear": 3.0,
+  "often": 0.2,
+  "cure": 0.12
  },
  "judge": {
   "_note": "What a good fight is, and for whom: shares of won, self (their own lowest moment), work (their part of it) and others (who else came home).",

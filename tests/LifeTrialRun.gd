@@ -3,6 +3,7 @@ class_name LifeTrialRun extends RefCounted
 ## but what they have learned: body, skills, nerves and wounds are put back after every fight, and the dead get up. So whatever
 ## changes over the fights is learning and nothing else. Every arm sees the same people and the same dice.
 ##   none  nobody learns     own  people and squads do     folk  only the enemy does     all  both sides
+##   stuck  five who drift apart in every fight, and never learn     mends  the same five, learning
 
 
 func run(a: PackedStringArray) -> void:
@@ -27,7 +28,11 @@ static func life(floor_num: int, level: int, star: int, seed_value: int, fights:
 	var was: Array[Dictionary] = []
 	for h: HeroData in s.heroes:
 		was.append(h.to_dict())
-	var out: Dictionary = {"floor": floor_num, "level": level, "seed": seed_value, "arm": arm, "worth": [], "won": [], "dead": [], "said": []}
+	if arm == "stuck" or arm == "mends":
+		for h: HeroData in s.heroes:
+			h.habits = Habits.sound({"ways": {"swarm": {"together": -1.0}, "shots": {"together": -1.0}, "brutes": {"together": -1.0}, "boss": {"together": -1.0}}})
+	var trouble: Dictionary = {}
+	var out: Dictionary = {"trouble": trouble, "floor": floor_num, "level": level, "seed": seed_value, "arm": arm, "worth": [], "won": [], "dead": [], "said": []}
 	for n: int in fights:
 		if n == int(changed.get("at", -1)):  # somebody else takes a place: see tests/cases/x_evolve.gd
 			(changed["how"] as Callable).call(s, was)
@@ -46,7 +51,13 @@ static func life(floor_num: int, level: int, star: int, seed_value: int, fights:
 			var row: Array = s.raid.mind["held"][plan]
 			if float(row[0]) >= 4.0 and float(row[1]) + float(row[2]) > 0.0:
 				(out.get_or_add("held", {}) as Dictionary).get_or_add(plan, []).append(snappedf(float(row[1]) / (float(row[1]) + float(row[2])) - gave / (gave + took), 0.001))
-		if arm == "own" or arm == "all":
+		for u: CombatUnit in s.raid.units:
+			if u.hero != null:
+				for m: String in ["caught_alone", "worn_down", "swamped", "out_of_breath", "friend_fell", "big_hit", "caught_close"]:
+					var seen: Array = trouble.get_or_add(m, [])
+					seen.resize(n + 1)
+					seen[n] = float(seen[n] if seen[n] != null else 0.0) + Lived.total(u, m)
+		if arm in ["own", "all", "mends"]:
 			var home: Array[HeroData] = []
 			for u: CombatUnit in s.raid.units:
 				if u.hero != null:       # the dead of a trial get up again, and know what killed them
