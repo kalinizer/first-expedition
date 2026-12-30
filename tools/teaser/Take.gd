@@ -33,6 +33,10 @@ func run(what: PackedStringArray) -> int:
 		"shot":
 			var list: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(what[1]))
 			var shot: Dictionary = (list["shots"] as Array)[int(what[2])]
+			if shot.has("beats"):
+				shot["seconds"] = ceilf(float(shot["beats"]) * 60.0 / float(list["bpm"]) * FPS + 1.0) / FPS
+			if shot.has("card"):
+				return await card(shot)
 			if shot.has("title"):
 				return await title(shot)
 			if shot.has("trauma"):
@@ -169,6 +173,9 @@ func film(shot: Dictionary) -> int:
 			first = Engine.get_process_frames()
 			Sound.muted = false
 			_said_from = _frames
+		if shot.has("dist"):                 # how far off the camera stands, from the first second to the last
+			_main.camera.goal_distance = lerpf(float(shot["dist"][0]), float(shot["dist"][1]), clampf(float(_frames - began) / total, 0.0, 1.0) if began >= 0 else 0.0)
+			_main.camera.distance = _main.camera.goal_distance
 		await get_tree().process_frame
 		if not is_instance_valid(sim) or GameState.session.raid == null:
 			break
@@ -208,7 +215,9 @@ func _say(shot: Dictionary) -> void:
 	if high:
 		shade.offset_bottom = 120.0
 	else:
-		shade.offset_top = -130.0
+		shade.offset_top = -230.0 if shot.has("deep") else -130.0      # deep: over a page full of words
+		if shot.has("deep"):
+			fade.gradient.add_point(0.5, Color(0.02, 0.015, 0.03, 0.96))
 	_line.add_child(shade)
 	var box: VBoxContainer = VBoxContainer.new()
 	box.add_theme_constant_override("separation", 0)
@@ -353,6 +362,29 @@ func depths(shot: Dictionary) -> int:
 	return 0
 
 
+## For "do": buttons with these words are not drawn, where the caption goes.
+func hide_words(words: String) -> void:
+	for b: Node in (_main.screen as Node).find_children("*", "Button", true, false):
+		if (b as Button).text == words:
+			b.modulate.a = 0.0
+
+
+## For "do": the list of the open screen glides to where these words stand.
+func scroll_to(words: String, seconds: float = 0.0) -> void:
+	for l: Node in (_main.screen as Node).find_children("*", "Label", true, false):
+		if (l as Label).text == words:
+			var list: Node = l.get_parent()
+			while list != null and not list is ScrollContainer:
+				list = list.get_parent()
+			if list != null:
+				var to: int = int((list as ScrollContainer).scroll_vertical + (l as Label).global_position.y - (list as ScrollContainer).global_position.y)
+				if seconds <= 0.0:
+					list.scroll_vertical = to
+				else:
+					create_tween().set_trans(Tween.TRANS_SINE).tween_property(list, "scroll_vertical", to, seconds)
+				return
+
+
 func _do(what: String) -> void:
 	var e: Expression = Expression.new()
 	if e.parse(what, ["main", "s", "g", "screen"]) != OK:
@@ -383,6 +415,9 @@ func base(shot: Dictionary) -> int:
 	Sound.levels["music"] = 0.0
 	Sound._apply()
 	await _settle(float(shot.get("settle", 24.0)))
+	for c: Node in _main.crowd.find_children("*", "MultiMeshInstance3D", true, false):
+		if (c as MultiMeshInstance3D).multimesh == _main.crowd._pips:       # the small signs over their heads are for somebody who plays
+			c.visible = false
 	_say(shot)
 	var there: Vector3 = ThreeTerraceCitadel.PADS[shot["at"]]["at"]           # where it stands in this layout
 	var a: Array = shot["from_at"]
@@ -399,6 +434,32 @@ func base(shot: Dictionary) -> int:
 		_main.camera.goal_focus = there + Vector3(lerpf(a[0], b[0], k), lerpf(a[1], b[1], k), lerpf(a[2], b[2], k))
 		_main.camera.goal_distance = lerpf(a[3], b[3], k)
 		_main.camera.snap()
+		await get_tree().process_frame
+	print("TAKE ", JSON.stringify({"first": first, "frames": Engine.get_process_frames() - first}))
+	return 0
+
+
+## One line on black.
+func card(shot: Dictionary) -> int:
+	get_tree().root.content_scale_factor = get_tree().root.size.y / 420.0
+	var dark: ColorRect = ColorRect.new()
+	dark.color = Color.BLACK
+	dark.theme = UiKit.theme()
+	dark.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	get_tree().root.add_child(dark)
+	var l: Label = UiKit.label(str(shot["card"]), 27, UiKit.IVORY, "title")
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	dark.add_child(l)
+	await get_tree().process_frame
+	l.pivot_offset = l.size * 0.5
+	var first: int = Engine.get_process_frames()
+	var long: float = float(shot["seconds"])
+	for i: int in roundi(long * FPS):
+		var at: float = float(i) / FPS
+		l.modulate.a = smoothstep(0.1, 0.5, at) * (1.0 - smoothstep(long - 0.45, long - 0.1, at))
+		l.scale = Vector2.ONE * (1.0 + 0.025 * at / long)
 		await get_tree().process_frame
 	print("TAKE ", JSON.stringify({"first": first, "frames": Engine.get_process_frames() - first}))
 	return 0
