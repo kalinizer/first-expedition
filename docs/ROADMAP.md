@@ -29,7 +29,7 @@ Each pass takes the first round that is not ticked. A round too large for one pa
 - [x] 15. Items 11 and 12: officers and the rules of the house
 - [x] 16. Items 13, 14 and 15: rebellion with a leader, truth as a danger, execution
 - [x] 17. Item 16: engravings with grades and a price
-- [ ] 18. Items 36 and 39: enemies who remember; three rivals you know
+- [x] 18. Items 36 and 39: enemies who remember; three rivals you know
 - [ ] 19. Items 37, 38 and 24: a reputation, a fairy with an interest of her own, a client that cracks
 - [ ] 20. Item 1, first part: Floors 11 to 20, their land, enemies and two bosses
 - [ ] 21. Item 9: a second squad who really fight
@@ -364,3 +364,12 @@ Waiting at Checkpoint 1 for the owner. The diary, pictures and test output are i
 - Fixed: sleepers lay beside their pillows wherever a house was turned.
 - New: an Android preset, 64-bit ARM. It needs the Android SDK, a Java 17 and a signing key on the machine that builds; none of them is in the repository.
 - Seen in the real client at 1280x720: home by day and night, the beds, the boss of Floor 3. No phone was measured.
+
+### Round 18, 30 December 2026: those who remember
+- **Three Masters you know (item 39, `core/endgame/KnownMasters.gd`, `data/known.json`).** One each of three doctrines, picked by the seed, twelve people to pick from. They write once to introduce themselves, and only they send contracts and letters. How you answer is kept (seven steps, in words on the Ranking page) and moves what they pay and ask, a tenth a step.
+- **Whoever you send away is kept whole** and met again after six days, at your gate, with the friend they left. An hour in the yard, a shut gate, or you pay and the same person comes home, two or three levels on. If the friend died meanwhile, they ask for them first. Whoever went to a Grinder is not met again; their champion is, and turns round at the name.
+- **Somebody your people do not want to kill (item 36, `core/tower/LeftBehind.gd`).** A Master leaves too early and somebody stays up there, by preference somebody you sent away. The floor's page says who and for how long. In the fight your people go for the others first and hold back, and at half their health the person puts the weapon down. Then you decide: a bed, a cart back, or food and the road. Only Cold-Blooded and Hollow people kill them.
+- **An enemy who remembers (item 36, `core/tower/Grudge.gd`).** One that ran away hurt gets a name and comes back for the person who hurt it, higher up, and only if they come. Three times in vain and it gives up. If it wins, it walks off with their weapon and is the nemesis from then on.
+- **Measured, 40 fights each on Floor 4 (`tests/RememberTrial.gd`), won and dead a fight:** level 12: 37 and 1.10 as usual, 35 and 1.55 with somebody left behind, 30 and 2.35 with a grudge. Level 14: 39 and 0.68, 39 and 0.78, 39 and 1.00. As first built each was one enemy more, and at level 10 won fights fell from 9 to 1 and 2. Now they take the place of others. A grudge is still harder; you are told, and can leave that person at home.
+- **Found on the way:** a nemesis whose floor was a chieftain's never came, because nobody follows the first wave there, and no second one could form. It goes one floor higher now, also in older saves. And sending somebody away and buying them back would have been a way to turn Gold into Gems: nobody is sent twice, and coming back costs more than anybody pays.
+- **Weak:** the numbers of regard are my judgement. Nobody has played it. The bot of the whole accounts never sends anybody away, so meeting them again is only checked, not measured.

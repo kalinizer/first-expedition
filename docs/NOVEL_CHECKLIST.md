@@ -60,10 +60,10 @@ This is where I would spend first. A new system adds a button; depth adds a reas
 | 33 | Family and love | Bonds, grief | Somebody summoned who knows somebody you have, or somebody you buried **Done in round 13.** |
 | 34 | Ageing in the job | Wounds and scars | Veterans who cannot fight and will not stop, retirement, a last expedition **Done in round 14.** |
 | 35 | The dead | Archive, relics, empty beds, funerals | They are quoted, copied and blamed for months. A pupil fights their way **Done in round 14.** |
-| 36 | Enemies | 16 kinds, one land | An enemy who escaped and remembers you. Somebody your people do not want to kill |
+| 36 | Enemies | 16 kinds, one land | Done in round 18, except the one land: that is item 1 |
 | 37 | The Master | Orders and prices | What you did makes a reputation that newcomers have already heard of |
 | 38 | The fairy | Mood, advice | An interest of her own that is not always yours, always said aloud |
-| 39 | Rival Masters | 24 names with numbers | Three you know by name, who take people you sent away and meet you again |
+| 39 | Rival Masters | Three you know, who remember you and have your people; 21 more by name | Done in round 18 |
 | 40 | Economy | Built for the first floors. Never measured higher up | Something worth saving for at every stage |
 
 ## C. Leave out

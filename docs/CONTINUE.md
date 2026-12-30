@@ -14,8 +14,8 @@ Only one of you works on this branch at a time. Pull before you start, and hand 
 - Branch `lobby-rings`, joined with the owner's `visual-overhaul` and then put on `main`: the living lobby, the new look of home, world and fights, the recorded sounds, rounds 10 to 17, and the whole cast in 3D.
 - Two people work on this now: read `docs/SPLIT.md` for who owns what. **Figures and their data (`tools/figures`, `assets/live`, `render/hero/LiveFigures.gd`) belong to the owner's side: ask before touching them.**
 - 72 cases, 3,690 checks, 0 failed after the join. Build 17 is made from it.
-- Checklist (`docs/NOVEL_CHECKLIST.md`, 40 items): 20 done, 6 partly, 14 open. The order is in `docs/ROADMAP.md`.
-- **Next: round 18**, items 36 and 39 of `docs/NOVEL_CHECKLIST.md`. Ask the owner whether it is free before you begin. Rounds 1 to 17 are done.
+- Checklist (`docs/NOVEL_CHECKLIST.md`, 40 items): 21 done, 7 partly, 12 open. The order is in `docs/ROADMAP.md`.
+- **Next: round 20**, Floors 11 to 20. Round 19 is being built on branch `r19` and the server (28) on branch `server`. Ask the owner whether it is free before you begin. Rounds 1 to 18 are done.
 - For the look read `docs/visual-style.md` and `docs/visual/`; for where the sounds come from, `docs/licenses.md`.
 - Partly done by later work, so read the code first: house rules (`House.gd`), enemies who come back (`Nemesis.gd`), stories from the past (`past_*` in `data/events.json`), hometowns, five and six stars.
 
