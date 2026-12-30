@@ -866,7 +866,7 @@ All cut from recordings of real things: weapons, wood, iron, animals, a heart, w
 - **Chance** comes from separate streams (SplitMix64), each worked out from the seed, so nothing you do can shift another roll.
 - **Saving** happens after every command and every second in a fight. A file is written whole and swapped in, so a crash leaves the old or the new one, never half. A second copy, the seal, is written at everything final, so putting an old file back does not undo a death. This checks that a save is whole. It is not protection against cheating: whoever owns the device can get round it.
 - **Old saves load,** back to 0.1. The version of the base generator is stored with the account.
-- **Tests.** 82 cases, 4,164 checks, none failed (30 December 2026). Automatic players climb whole accounts for balance. The game is also driven by real touch events and photographed.
+- **Tests.** 98 cases, 5,282 checks, none failed (31 December 2026). Automatic players climb whole accounts for balance. The game is also driven by real touch events and photographed.
 - **Size.** About 54,800 lines of GDScript, tests included.
 - **Builds.** macOS, Windows, Linux, unsigned. The Windows build was never started on Windows by us.
 - **Server.** Runs on this computer only (`docs/SERVER.md`). It owns the account and plays every fight along from its orders.

@@ -28,7 +28,17 @@ For all three: old saves load, chance only from `DeterministicStream`, nothing t
 - At most one every four days. In 40 test fights 16 left something to tell; most of those were "I was too far away".
 - If nobody comes back there is nothing to tell, and no card.
 
-MEASURED
+## Measured
+The same eight accounts (seeds 501 to 508, Standard, up to 70 trips, played by the simulated player), with the three systems and without:
+
+| | trips | dead | dead per trip | highest floor of each |
+|---|---|---|---|---|
+| without | 516 | 250 | 0.48 | 30 30 27 20 18 19 24 30 |
+| with | 497 | 243 | 0.49 | 24 30 24 29 30 21 29 29 |
+
+Not harsher on average. Single accounts swing far more than that both ways, so eight can not show a small difference.
+
+The first run showed a rule that was not fair: one death in a fight that was won counted as "you do not call us back", and nearly everybody ended up sure of it. Now it counts only if the fight was lost or at least two died. The simulated player always says what it saw, so what comes of the other two answers is tested, but not measured over whole accounts.
 
 ## Pictures
 `docs/visual/living_world/`: `move.jpg`, `read_door.jpg`, `read_offer.jpg`, `expects.jpg`, `account.jpg`.

@@ -489,3 +489,9 @@ Waiting at Checkpoint 1 for the owner. The diary, pictures and test output are i
 - A step of a fight takes about half of what it did; 18 fights on nine floors come out the same to the last decimal when nobody has learned anything.
 - A question about patents for the owner: `docs/EVOLUTION.md`, 6.
 - 82 cases, 4,164 passed, 0 failed. No old check was changed.
+
+### Three systems, 31 December 2026 (`docs/THREE_SYSTEMS.md`)
+- **The sides act by themselves**, **people read the Master**, and **survivors tell a fight otherwise than it was**: `Moves.gd`, `Reading.gd`, `Accounts.gd`, with their words and numbers in `data/`.
+- Eight accounts with and without: 0.49 and 0.48 dead per trip.
+- Fixed on the way: `tests/Climb.gd` had not started since the last join. `tools/dev/cases.sh` now loads every script before the whole suite.
+- 98 cases, 5,282 passed, 0 failed.
