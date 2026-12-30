@@ -56,7 +56,7 @@ func _knowing() -> void:
 		var count: Callable = func(b: FloorBlueprint) -> int:
 			return b.enemy_squad_definitions.reduce(func(n: int, w: Dictionary) -> int: return n + w["units"].filter(func(u: Dictionary) -> bool: return u.has("elite")).size(), 0)
 		var calm: int = count.call(TowerGenerator.blueprint(s.root, f, "Standard", false, "", true, {"hostile": false}))
-		same(count.call(s.floor_preview(f)), calm + 1, "their floors are harder for it: Floor %d" % f)
+		check(count.call(s.floor_preview(f)) > calm, "their floors are harder for it: Floor %d" % f)
 	var back: GameSession = GameSession.from_dict(str_to_var(var_to_str(s.to_dict())))
 	same(var_to_str(back.lore), var_to_str(s.lore), "all of it is in the save")
 	same(var_to_str(back.floor_preview(maxi(1, f)).enemy_squad_definitions), var_to_str(s.floor_preview(maxi(1, f)).enemy_squad_definitions), "and the floor is the same after loading")

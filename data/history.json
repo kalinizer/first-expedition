@@ -1495,7 +1495,7 @@
    "made": "the Sleepless",
    "mark": {
     "name": "Sleepless",
-    "hp": 0.95,
+    "hp": 1.1,
     "does": {
      "rise": 0.35
     }
@@ -1549,7 +1549,7 @@
    "made": "the Returned",
    "mark": {
     "name": "Fetched-Back",
-    "hp": 1.0,
+    "hp": 1.1,
     "does": {
      "rise": 0.3
     }

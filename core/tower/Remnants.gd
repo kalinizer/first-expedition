@@ -47,8 +47,9 @@ static func tell(b: FloorBlueprint, root: int, mood: Dictionary, difficulty: Str
 		_boss(b, a, at, rng, difficulty)
 	elif b.mission_mode == "Annihilation" and b.mission == "":
 		_twist(b, a, e, rng)
+	if b.mission == "" and not b.enemy_squad_definitions.is_empty():       # how they feel about you counts on every kind of floor
 		if mood.get("hostile", false):
-			_raise(b, "side_" + str(side["kind"]), rng, false)
+			_more(b, "side_" + str(side["kind"]), rng)
 		elif mood.get("friendly", false):
 			_fewer(b.enemy_squad_definitions[-1])
 	b.lore["mood"] = "hostile" if mood.get("hostile", false) else "friendly" if mood.get("friendly", false) else ""
@@ -61,6 +62,20 @@ static func _plain(w: Dictionary) -> Array:
 static func _fewer(w: Dictionary) -> void:
 	if (w["units"] as Array).size() > 1 and not _plain(w).is_empty():
 		(w["units"] as Array).erase(_plain(w)[-1])
+
+
+## One more in the last band, and that one is somebody. A mark alone was measured to change nothing.
+static func _more(b: FloorBlueprint, mark: String, rng: DeterministicStream) -> void:
+	for w: Dictionary in b.enemy_squad_definitions.slice(-1):
+		var like: Array = _plain(w)
+		if like.is_empty():
+			continue
+		var one: Dictionary = rng.pick(like)
+		var u: Dictionary = {"kind": one["kind"], "at": ((one["at"] as Vector2) + Vector2(0.9, -0.9)).clamp(Vector2(1, 1), b.size - Vector2(1, 1))}
+		if mark != "":
+			u["elite"] = mark
+			mark = ""
+		(w["units"] as Array).append(u)
 
 
 ## One of them becomes somebody. With instead another one stays away for it.

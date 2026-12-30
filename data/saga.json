@@ -1517,7 +1517,7 @@
   },
   "Glass Sickness": {
    "name": "Glass-Handed",
-   "hp": 1.0,
+   "hp": 1.1,
    "power": 1.45,
    "does": {
     "thorns": 0.25
