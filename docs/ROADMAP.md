@@ -406,6 +406,12 @@ Waiting at Checkpoint 1 for the owner. The diary, pictures and test output are i
 - **Found on the way:** honest fights were thrown out after a cut line, because the device reported its last order and not the end of the fight, and caught up in steps larger than the server takes. Fixed in the device, no limit loosened. When the branches were joined, the server did not know the other stair and refused every fight with two squads; now it does, and one is fought over the line in `x_server`.
 - **Weak:** only this Mac was tested, so whether a phone or Windows fights to the same last number is not known. A lost code cannot be replaced. How many can play at once is not measured. What friends need before they can join is listed in `docs/SERVER.md`.
 
+### Round 25, first part, 30 December 2026: Floors 21 to 30
+- **Ten floors, twelve new enemies, two bosses, eight new bodies.** The White Road (21 to 25): snow in gusts that shortens how far people shoot, and cold that takes breath first. The Frozen Bastion (26 to 30): ice, where iron holds (`core/combat/Winter.gd`, `render/arena/WinterView.gd`, numbers in `data/floors_1_20.json`). Hearths, staffs and hot food are the answer, and people use them by themselves. Ten things to find and a third closing page.
+- **Known floors did not move:** 100 fingerprints of Floors 1 to 20 are identical before and after, and so are the diaries of three whole accounts up to Floor 20.
+- **Measured with whole accounts, Standard:** seeds 40, 41 and 42 cleared Floor 30 on days 87, 119 and 142, in 11, 15 and 11 tries, with 7, 14 and 10 dead on these ten floors. 25 of 30 first tries won. Seed 45 lost four strong people on 21 and 22 and was not ready for 22 again by day 134, when it was stopped.
+- **Weak:** getting back up after losing the best people can take more than fifty days. Floors 25, 26 and 28 cost nobody. Hardcore and Unmeasurable are not measured. Floors 22, 24, 26 and 29 have not been looked at in the client. Speed on a phone is not measured.
+
 ### Round 24, 30 December 2026: a village
 - **Whoever stops going up founds a house,** and others move in, up to twelve a house and 25 houses. A house is a name and a number: nothing to post, feed or build. It gives a tenth of a meal and one gold a day for each of them.
 - **It answers to how the Master is spoken of.** Whoever puts people out and breaks their word sees it empty.
