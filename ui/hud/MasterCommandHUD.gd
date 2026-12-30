@@ -6,13 +6,15 @@ class_name MasterCommandHUD extends Control
 const HANG: Vector2 = Vector2(430, 74)     # the ink the stores hang in
 const HEART: float = 34.0                   # half the width of what is in the middle of it
 const TRAY: float = 66.0                    # how much of the foot the tray takes
-const TRAY_WIDE: float = 296.0
-const CELL: float = 90.0
+const TRAY_WIDE: float = 516.0
+const CELL: float = 78.0
+const FEED_TOP: float = 150.0
 
 signal open_requested(screen: String)
 signal ward_requested(ward: int)
 signal person_requested(hero_id: String)
 signal place_requested(id: String)
+signal event_requested(about: String)      # a hero id or a building: take the camera there
 
 var _day: Label
 var _gold: Label
@@ -50,6 +52,10 @@ var _fairy: Label
 var _fairy_card: Control
 var _orb: FairyOrb
 var _dawn: Button
+var _strip: SpeedStrip
+var _slowed: Label                 # why the base went back to 1x, for a few seconds
+var _slowed_left: float = 0.0
+var _feed: EventFeed
 var _levy: Button
 var _decide: Button
 var _fairy_left: float = 0.0
@@ -86,6 +92,11 @@ func _ready() -> void:
 	_roster.picked.connect(func(id: String) -> void: person_requested.emit(id))
 	_roster.all_asked.connect(func() -> void: open_requested.emit("people"))
 	_roster.graves_asked.connect(func() -> void: open_requested.emit("lost"))
+	_feed = EventFeed.new()
+	_feed.position = Vector2(8, FEED_TOP)
+	add_child(_feed)
+	_feed.picked.connect(func(about: String) -> void: event_requested.emit(about))
+	EventBus.speed_changed.connect(_on_speed)
 	EventBus.state_changed.connect(refresh)
 	EventBus.lobby_note.connect(_on_note)
 	resized.connect(_make_room)
@@ -295,7 +306,17 @@ func _thumb_cluster() -> void:
 	name_of.visible = false
 	_tower.add_child(name_of)
 	_orders = UiKit.tile("hand", "Orders", "", _toggle_orders, CELL)
-	_dawn = UiKit.tile("dawn", "Wait until dawn", "", func() -> void: open_requested.emit("dawn"), CELL)
+	_strip = SpeedStrip.new()
+	_dawn = UiKit.tile("dawn", "Skip shift", "", func() -> void: open_requested.emit("dawn"), 60.0)      # small: watching is the way to spend a day
+	_dawn.accessibility_name = "Skip shift: wait until dawn"
+	var until: Label = UiKit.label("Wait until dawn")
+	until.visible = false
+	_dawn.add_child(until)
+	_slowed = UiKit.label("", 13, UiKit.MARK, "strong")
+	_slowed.add_theme_color_override("font_outline_color", Color(UiKit.SLATE, 0.95))
+	_slowed.add_theme_constant_override("outline_size", 7)
+	_slowed.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_slowed.visible = false
 	_levy = UiKit.button("Emergency levy", "gold", func() -> void: open_requested.emit("levy"), "alert")
 	_decide = UiKit.button("They are waiting", "gold", func() -> void: open_requested.emit("decision"), "person")
 	for b: Button in [_orders, _tower, _dawn]:      # cells of the tray, without edges of their own
@@ -307,12 +328,12 @@ func _thumb_cluster() -> void:
 	ground.content_margin_top = 2
 	ground.content_margin_bottom = 2
 	tray.add_theme_stylebox_override("panel", ground)
-	tray.add_child(UiKit.row([_orders, _tower, _dawn], 3))
+	tray.add_child(UiKit.row([_orders, _tower, _strip, _dawn], 3))
 	tray.draw.connect(func() -> void: _corners(tray))
 	_alerts = UiKit.row([_levy, _decide], 8)
 	(_alerts as HBoxContainer).alignment = BoxContainer.ALIGNMENT_CENTER
 	tray.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	var c: VBoxContainer = UiKit.col([_alerts, tray], 8)
+	var c: VBoxContainer = UiKit.col([_alerts, _slowed, tray], 6)
 	c.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	c.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	c.grow_vertical = Control.GROW_DIRECTION_BEGIN
@@ -338,7 +359,6 @@ func step_aside(on: bool) -> void:
 	_aside = on
 	if on and _orders_panel != null:
 		_toggle_orders()
-	_cluster.visible = not on
 	_stores.visible = not on                  # a page beside them would cut them in half
 	_roster.visible = not on and GameState.session != null and not GameState.session.heroes.is_empty()
 	if on:
@@ -381,10 +401,18 @@ func refresh() -> void:
 	# On the first day there is one thing to press, and then two. The rest arrives with something to use it on
 	var started: bool = Onboarding.been_up(s) or s.heroes.size() >= 5
 	_tower.visible = started or not s.heroes.is_empty()
-	_dawn.visible = started
-	_orders.visible = started and not s.heroes.is_empty()
+	# Beside a hero's page only the speeds stay, in the middle of what is left of the screen
+	_dawn.visible = started and not _aside
+	_orders.visible = started and not s.heroes.is_empty() and not _aside
+	_tower.visible = _tower.visible and not _aside
+	_strip.visible = not s.heroes.is_empty()
+	_cluster.offset_left = -size.x * HeroDossierPanel.WIDTH / 2.0 if _aside else 0.0
+	_cluster.offset_right = _cluster.offset_left
 	_map.visible = started and not _aside                  # three noughts say nothing to somebody new
-	_cluster.visible = not _aside and (_tower.visible or _alerts.visible)
+	_alerts.visible = _alerts.visible and not _aside
+	_cluster.visible = _strip.visible or _tower.visible or _alerts.visible
+	_feed.visible = not _aside
+	_feed.refresh(s)
 	pins.refresh(s)
 	_roster.visible = not _aside and not s.heroes.is_empty()
 	_roster.refresh(s)
@@ -416,12 +444,17 @@ func _make_room() -> void:
 		Rect2(size.x / 2.0 - TRAY_WIDE / 2.0, size.y - tall, TRAY_WIDE, tall), Rect2(size.x / 2.0 - HANG.x * 0.24, 0, HANG.x * 0.48, HANG.y - 8.0)]
 	# The room for her lines is kept whether she is speaking or not, or every pin would move each time she does
 	pins.taken.append(Rect2(58, 54, 268, 62))
+	_feed.most = clampi(int((size.y - FEED_TOP - _map.custom_minimum_size.y - 14.0) / (EventFeed.ROW + 2.0)), 1, 3)
+	pins.taken.append(Rect2(8, FEED_TOP, EventFeed.WIDE, _feed.most * (EventFeed.ROW + 2.0)))
 	pins.unsettle()
 
 
 func _process(delta: float) -> void:
 	if GameState.session != null:
 		_day.text = GameState.session.clock.label()
+	if _slowed_left > 0.0:
+		_slowed_left -= delta
+		_slowed.visible = _slowed_left > 0.0
 	if _fairy_left > 0.0:
 		_fairy_left -= delta
 		if _fairy_left <= 0.0 and not _next_line():
@@ -462,6 +495,12 @@ static func _captions(text: String) -> Array[String]:
 		else:
 			out.append(part)
 	return out
+
+
+func _on_speed(_speed: int, why: String) -> void:
+	_slowed_left = 4.0 if why != "" else 0.0
+	_slowed.visible = why != ""
+	_slowed.text = "Slowed to 1x: something happened"
 
 
 func _on_note(text: String, tone: String) -> void:

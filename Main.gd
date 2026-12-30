@@ -146,6 +146,7 @@ func _enter_base() -> void:
 	hud.ward_requested.connect(show_ward)
 	hud.person_requested.connect(_open_dossier)
 	hud.place_requested.connect(open_place)
+	hud.event_requested.connect(look_at_event)
 	hud.refresh()
 	dossier = DOSSIER.instantiate()
 	root_control.add_child(dossier)
@@ -557,6 +558,7 @@ func _show_mock_result() -> void:
 
 
 func _process(delta: float) -> void:
+	GameState.covered = screen != null
 	if arena != null:
 		if arena.sim.outcome != "":
 			_ending = _ending + delta if _ending >= 0.0 else 0.0
@@ -731,6 +733,18 @@ func _meet_beside(id: String) -> void:
 		camera.goal_distance = 20.0
 	crowd.selected = id
 	dossier.show_hero(id)
+
+
+## Where something happened: the person it is about, or the building.
+func look_at_event(about: String) -> void:
+	var at: Vector3 = crowd.position_of(about) if crowd.actors.has(about) else ThreeTerraceCitadel.PADS[about]["at"] if ThreeTerraceCitadel.PADS.has(about) else Vector3.INF
+	if at == Vector3.INF or at.y < -10.0:
+		return
+	_whole = false
+	_ward = ThreeTerraceCitadel.terrace_of(at)
+	camera.goal_focus = at
+	camera.goal_distance = 20.0
+	crowd.selected = about if crowd.actors.has(about) else ""
 
 
 func _open_dossier(id: String) -> void:
