@@ -199,7 +199,7 @@ func _pins(main: Node, g: Node) -> void:
 				shown.append(id)
 			var want: Array = ["plaza", "memorial", "yard", "barracks", "mess", "synthesis", "smithy", "promotion"].filter(func(id: String) -> bool:
 				return is_equal_approx(ThreeTerraceCitadel.PADS[id]["at"].y, ThreeTerraceCitadel.FLOOR[ward]))
-			check(bad.is_empty() and want.all(func(id: String) -> bool: return shown.has(id)), "ward %d at %dx%d: every pin has a spot of its own" % [ward, at.x, at.y], "shown %s, in the way %s" % [shown, bad])
+			check(bad.is_empty() and want.all(func(id: String) -> bool: return shown.has(id)), "ward %d at %dx%d: every pin has a spot of its own" % [ward, at.x, at.y], "shown %s, in the way %s; yard %s, solved %s still %d, camera %s goal %s far %s goal %s shift %s goal %s, room %s" % [shown, bad, hud.pins._pins.get("yard"), hud.pins._solved, hud.pins._still, main.camera.focus, main.camera.goal_focus, main.camera.distance, main.camera.goal_distance, main.camera.h_offset, main.camera.side_shift, hud.pins.room])
 	g.session.floors_cleared = cleared
 	g.session.citadel.wards = ruined
 	main.show_ward(0)
