@@ -3,7 +3,7 @@ class_name ClimbRun extends RefCounted
 ## The player it imitates patrols until the squad is about as strong as the floor asks, builds what helps, heals people first,
 ## gives orders in the fight and promotes whoever is ready. With "doors" it also goes through the side doors.
 
-const RAIDS: int = 110                   # somebody who has not got further by then has given up
+const RAIDS: int = 240                   # somebody who has not got further by then has given up
 ## Average level it waits for. Floors 4 and up name their own, and it goes in one below that.
 const READY: Array[int] = [0, 0, 3, 8]
 var hasty: bool = false                  # goes up whenever it has five people, whatever they can do
