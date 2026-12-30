@@ -40,6 +40,15 @@ Changed besides: `GameSession`, `CombatSimulator`, `TowerGenerator`, `FloorBluep
 | the holder hates you | 13 | 134 |
 | the holder likes you | 17 | 108 |
 
+Whole accounts, eight worlds played by the test player with and without their history (seven minutes each at most, so not all reached the top):
+
+| | trips | dead for each trip | highest floor, average |
+|---|---|---|---|
+| without | 777 | 0.58 | 26.6 |
+| with | 747 | 0.49 | 26.5 |
+
+An earlier version was worse (0.58 against 0.43 over four worlds), because grudges never faded. Single accounts differ far more than this, so read it as "no harder", not as "easier".
+
 36 fights show the direction, not the exact size. Run again with `tests/LoreBalanceRun.gd`.
 
 ## What it does not do
