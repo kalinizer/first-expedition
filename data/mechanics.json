@@ -14,8 +14,10 @@
     }
   },
   "taken": {
-    "_note": "core/tower/Taken.gd. chance: that whoever goes down with the portal open is dragged off, when somebody else has got out and an enemy is within reach metres. stay: days before it is too late. warn: days left when the list says so again. rest: days until it can happen again. takes: seconds to cut them loose. soon: days within which it was quick. changed: what it does to them.",
-    "on": true, "from_floor": 2, "chance": 0.5, "reach": 14.0, "stay": 7, "warn": 2, "rest": 6, "takes": 2.5, "soon": 2, "stress": 20.0, "a_day": 5.0, "friend_stress": 12.0,
+    "_note": "core/tower/Taken.gd. chance: that whoever goes down with the portal open is dragged off, when somebody else has got out and an enemy is within reach metres. apart: the same with no portal, when nobody of ours is within far metres. wipe: that one of a squad nobody came back from was kept. thinks: who keeps people at all. stay: days before it is too late. warn: days left when the list says so again. rest: days until it can happen again. takes: seconds to cut them loose. soon: days within which it was quick. changed: what it does to them.",
+    "on": true, "from_floor": 2, "chance": 0.5, "reach": 14.0, "apart": {"far": 5.0, "chance": 0.5}, "wipe": 0.5,
+    "thinks": ["goblin", "slinger", "raider", "shaman", "spearman", "shieldbearer", "cutpurse", "standard", "firebrand", "warg_rider", "hobgoblin", "warlord", "overlord", "chieftain", "shellspear", "whitebow", "windcaller", "castellan", "harbourmaster"],
+    "stay": 7, "warn": 2, "rest": 6, "takes": 2.5, "soon": 2, "stress": 20.0, "a_day": 5.0, "friend_stress": 12.0,
     "says": "Can you stand? Then stand.",
     "changed": {
       "hard": {"composure": 6.0, "loyalty": 6.0, "text": "{who} asked who had the watch tonight, and took it."},
@@ -23,7 +25,9 @@
       "quiet": {"composure": -6.0, "loyalty": 8.0, "text": "{who} sleeps with the lamp lit now. Nobody has said anything about it."}
     },
     "text": {
-      "news": "{who} did not reach the light, and is not dead. {by} dragged them off on Floor {floor}. The client gives them {left}.",
+      "news_apart": "{who} was too far from the others and is not dead. On Floor {floor} {by} dragged them off. The client gives them {left}.",
+      "news_wipe": "Nobody came back. The client has struck them off the list, all but one. {who} is alive on Floor {floor}, and has {left}.",
+      "news": "{who} did not reach the light, and is not dead. On Floor {floor} {by} dragged them off. The client gives them {left}.",
       "clue": "The client still lists {who} on Floor {floor}. It has started to count: {left}.",
       "line": "{who} is held here. {left} to fetch them, and your people saw which way they were dragged.",
       "home": "{who} walked out of the light with the others.",

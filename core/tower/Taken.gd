@@ -1,6 +1,6 @@
 class_name Taken extends RefCounted
-## Dragged off instead of killed. It can only happen once the portal is open and somebody else gets out: the enemy then sometimes keeps
-## whoever they bring down. They are not dead and nobody is told so. The floor and the last day are known from the first evening. Whoever
+## Dragged off instead of killed. Three ways: the portal is open, somebody else is out and one goes down; one goes down far from all the others,
+## by the hand of something that thinks; or nobody comes back at all, and one of them was kept. They are not dead and nobody is told so. The floor and the last day are known from the first evening. Whoever
 ## goes up there in time finds them; after that they are dead like everybody else. One at a time. Numbers and words: data/mechanics.json, "taken".
 ## GameSession.taken: {} or {id, name, floor, day, until, by, told, hero: HeroData as saved, ties, last}. {last: day} between two.
 ## CombatSimulator.taken: {may} for a squad that could lose somebody, {uid, by} once it has, {held: name} where somebody is kept.
@@ -56,19 +56,38 @@ static func wait_for(s: GameSession, mission: String) -> void:
 
 ## Whether this one is dragged off instead of dying here.
 static func takes(sim: CombatSimulator, t: CombatUnit, killer: String) -> bool:
-	if not bool(sim.taken.get("may", false)) or sim.mock or not sim.ctl.evac_called or killer == "the cold":
+	if not bool(sim.taken.get("may", false)) or sim.mock or killer == "the cold":
 		return false
+	if not sim.ctl.evac_called:
+		return _apart(sim, t)
 	if not sim.units.any(func(u: CombatUnit) -> bool: return u.team == 0 and u != t and u.gone):
 		return false                     # with nobody out there is nobody to tell it
 	var by: CombatUnit = sim._nearest(t.pos, sim.in_it(1))
 	if by == null or by.pos.distance_to(t.pos) > float(table()["reach"]) or not sim.minds.chance(float(table()["chance"])):
 		return false
-	sim.taken = {"uid": t.uid, "by": by.label}
+	_drag(sim, t, by, "news")
+	return true
+
+
+## Nobody of ours is near enough to stop it, and whoever did it can think of a use for them.
+static func _apart(sim: CombatSimulator, t: CombatUnit) -> bool:
+	var r: Dictionary = table()["apart"]
+	var others: Array[CombatUnit] = sim.in_it(0).filter(func(u: CombatUnit) -> bool: return u != t)
+	if others.is_empty() or others.any(func(u: CombatUnit) -> bool: return u.pos.distance_to(t.pos) <= float(r["far"])):
+		return false
+	var by: CombatUnit = sim._nearest(t.pos, sim.in_it(1))
+	if by == null or not (table()["thinks"] as Array).has(by.kind) or by.pos.distance_to(t.pos) > float(table()["reach"]) or not sim.minds.chance(float(r["chance"])):
+		return false
+	_drag(sim, t, by, "news_apart")
+	return true
+
+
+static func _drag(sim: CombatSimulator, t: CombatUnit, by: CombatUnit, news: String) -> void:
+	sim.taken = {"uid": t.uid, "by": by.label, "news": news}
 	t.gone = true
 	t.hp = maxf(1.0, t.hp)
 	sim.events.append({"t": "taken", "uid": t.uid, "by": by.uid})
 	sim.timeline.append({"at": sim.time, "kind": "taken", "hero": t.hero.hero_id, "name": t.label, "what": by.label})
-	return true
 
 
 static func is_him(sim: CombatSimulator, u: CombatUnit) -> bool:
@@ -79,6 +98,8 @@ static func is_him(sim: CombatSimulator, u: CombatUnit) -> bool:
 
 ## Before anything else is counted: whoever was dragged off is in none of the lists of this fight, neither dead nor home.
 static func after(s: GameSession, r: Dictionary) -> void:
+	if s.raid.outcome == "wipe":
+		_kept(s, r)
 	var gone: Array = s.raid.units.filter(func(u: CombatUnit) -> bool: return is_him(s.raid, u))
 	if gone.is_empty():
 		return
@@ -88,13 +109,32 @@ static func after(s: GameSession, r: Dictionary) -> void:
 	h.expeditions = maxi(0, h.expeditions)
 	s.taken = {"id": h.hero_id, "name": h.given_name(), "floor": int(r["floor"]), "day": s.clock.day(), "until": s.clock.day() + int(table()["stay"]), "by": Tables.a_or_an(str(s.raid.taken["by"]).to_lower()),
 		"told": false, "hero": h.to_dict(), "ties": s.bonds.ties.filter(func(t: Dictionary) -> bool: return t["a"] == h.hero_id or t["b"] == h.hero_id).duplicate(true)}
-	r["taken"] = {"id": h.hero_id, "name": h.given_name(), "floor": int(r["floor"]), "until": s.taken["until"], "text": words(s, "news")}
+	var news: String = words(s, str(s.raid.taken.get("news", "news")))
+	r["taken"] = {"id": h.hero_id, "name": h.given_name(), "floor": int(r["floor"]), "until": s.taken["until"], "text": news}
 	for o: String in s.bonds.bonded_partners(h.hero_id):
 		if s.hero(o) != null:
 			s.hero(o).add_stress(float(table()["friend_stress"]))
 	s._remove(h)
 	s.bonds.forget(h.hero_id)
-	s.say(words(s, "news"), "bad")
+	s.say(news, "bad")
+
+
+## Nobody came back. Sometimes one of them is still on the list.
+static func _kept(s: GameSession, r: Dictionary) -> void:
+	var sim: CombatSimulator = s.raid
+	var rng: DeterministicStream = DeterministicStream.derive(s.root, "TAKEN", int(s.cursors.get("RAID", 0)))
+	var by: Array = sim.units.filter(func(u: CombatUnit) -> bool: return u.team == 1 and not u.dead and (table()["thinks"] as Array).has(u.kind))
+	var fell: Array = sim.units.filter(func(u: CombatUnit) -> bool: return u.team == 0 and u.hero != null and u.dead)
+	if not bool(sim.taken.get("may", false)) or sim.mock or by.is_empty() or fell.is_empty() or not rng.chance(float(table()["wipe"])):
+		return
+	var t: CombatUnit = rng.pick(fell)
+	sim.taken = {"uid": t.uid, "by": (by[0] as CombatUnit).label, "news": "news_wipe"}
+	t.dead = false
+	t.gone = true
+	for all: Array in [sim.timeline, r["timeline"]]:
+		for e: Dictionary in all:
+			if e["kind"] == "death" and e["hero"] == t.hero.hero_id:
+				e.merge({"kind": "taken", "what": (by[0] as CombatUnit).label}, true)
 
 
 static func dawn(s: GameSession) -> void:

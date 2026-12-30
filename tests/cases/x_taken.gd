@@ -38,6 +38,8 @@ func run() -> void:
 	if b != null:
 		_late(b)
 	_never()
+	_apart()
+	_wiped()
 	_left()
 	finished = true
 
@@ -132,7 +134,7 @@ func _never() -> void:
 		sim._spawn("goblin", one.pos + Vector2(1, 0), "")
 		sim._kill_hero(one, "a goblin")
 		if not one.dead:
-			check(false, "in a fight that goes on nobody is dragged off")
+			check(false, "in a fight that goes on nobody is dragged off from among the others")
 			return
 		sim.ctl.evac_called = true
 		var two: CombatUnit = sim.in_it(0)[0]
@@ -141,6 +143,52 @@ func _never() -> void:
 			check(false, "nor when nobody has got out")
 			return
 	check(true, "dead is dead in every other case")
+
+
+## No portal: far from everybody, by something that thinks.
+func _apart() -> void:
+	var got: Dictionary = {"near": 0, "far": 0, "beast": 0, "last": 0}
+	for n: int in 14:
+		for how: String in got:
+			var s: GameSession = _with(800 + n)
+			var sim: CombatSimulator = _up(s, 4)
+			var u: CombatUnit = sim.in_it(0)[1]
+			for m: CombatUnit in sim.in_it(1):
+				m.dead = true
+			for o: CombatUnit in sim.in_it(0):
+				if o != u:
+					o.pos = u.pos + (Vector2(2, 0) if how == "near" else Vector2(9, 0))
+					o.gone = how == "last"
+			sim._spawn("warg" if how == "beast" else "goblin", u.pos + Vector2(0.6, 0), "")
+			sim._kill_hero(u, "it", -1)
+			got[how] += int(not u.dead)
+			if how == "far" and not u.dead and got[how] == 1:
+				sim.outcome = "clear"
+				s.finish_expedition()
+				check(s.taken.has("hero") and s.report["taken"]["text"].contains("too far from the others") and not s.report["survivors"].has(u.hero.hero_id) and s.report["dead"].all(func(d: Dictionary) -> bool: return d["id"] != u.hero.hero_id), "in a won fight too: %s" % s.report["taken"]["text"])
+	check(got["far"] >= 3 and got["far"] <= 11 and got["near"] == 0 and got["beast"] == 0 and got["last"] == 0, "only far from the others, only by what thinks, never the last one standing: %s of 14 each" % got)
+
+
+## Nobody came back, and one of them is still on the list.
+func _wiped() -> void:
+	var kept: int = 0
+	for n: int in 12:
+		var s: GameSession = _with(900 + n)
+		var sim: CombatSimulator = _up(s, 4)
+		var foe: CombatUnit = sim._spawn("goblin", sim.in_it(0)[0].pos + Vector2(1, 0), "")
+		var all: int = s.raid_squad.size()
+		for u: CombatUnit in sim.in_it(0):
+			sim._kill_hero(u, "a goblin", foe.uid)
+		sim.outcome = "wipe"
+		s.finish_expedition()
+		if not s.taken.has("hero"):
+			same(s.report["dead"].size(), all, "everybody is dead")
+			continue
+		kept += 1
+		if kept == 1:
+			check(s.report["dead"].size() == all - 1 and s.memorial.of(s.taken["id"]).is_empty() and s.report["taken"]["text"].contains("all but one"), "one is not on the wall: %s" % s.report["taken"]["text"])
+			check(not s.report["timeline"].any(func(e: Dictionary) -> bool: return e["kind"] == "death" and e["hero"] == s.taken["id"]), "and the evening does not say they died")
+	check(kept >= 3 and kept <= 11, "it is not every time: %d of 12" % kept)
 
 
 func _left() -> void:

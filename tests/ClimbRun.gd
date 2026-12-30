@@ -6,6 +6,7 @@ class_name ClimbRun extends RefCounted
 var raids: int = 240                     # somebody who has not got further by then has given up
 ## Average level it waits for. Floors 4 and up name their own, and it goes in one below that.
 const READY: Array[int] = [0, 0, 3, 8]
+const DARES: int = 2                     # levels below that at which it still goes to fetch somebody
 var doors: bool = false                  # goes through a side door as well, on every second morning, when the squad is fit
 var hasty: bool = false                  # goes up whenever it has five people, whatever they can do
 
@@ -32,6 +33,12 @@ func run(a: PackedStringArray) -> void:
 	strips = a.size() > 3 and a[3] == "strips"
 	raids = int(a[4]) if a.size() > 4 and a[4].is_valid_int() else raids
 	diary = a.has("diary")
+	for word: String in a:                   # off=taken,camp: to compare, without these parts of mechanics.json
+		if word.begins_with("off="):
+			var without: Dictionary = Tables.table("mechanics").duplicate(true)
+			for part: String in word.trim_prefix("off=").split(",", false):
+				without[part]["on"] = false
+			Tables.lay_over("mechanics", without)
 	for i: int in n:
 		print("CLIMB ", JSON.stringify(_play(from + i, diff)))
 
@@ -47,7 +54,7 @@ func _play(seed_value: int, diff: String) -> Dictionary:
 	HomeDimension.begin(s)
 	s.maps = s.maps and not strips
 	var bot: TestBot = TestBot.new(s)
-	var out: Dictionary = {"seed": seed_value, "diff": diff, "floors": {}, "raids": 0, "patrols": 0, "patrol_dead": 0, "promoted": 0, "trials": 0, "changed": [], "doors": {}}
+	var out: Dictionary = {"seed": seed_value, "diff": diff, "floors": {}, "raids": 0, "patrols": 0, "patrol_dead": 0, "promoted": 0, "trials": 0, "changed": [], "doors": {}, "taken": 0, "tried": 0, "fetched": 0, "late": 0, "pairs": 0, "did": {}}
 	var idle: int = 0
 	while s.floors_cleared < TowerGenerator.top_floor() and int(out["raids"]) < raids and idle < 40:
 		_morning(s, bot, out)
@@ -57,17 +64,29 @@ func _play(seed_value: int, diff: String) -> Dictionary:
 		var patrol: bool = f > 1 and (few or not hasty and level < _ready_for(s, f))
 		if few and f == 1 and s.heroes.size() >= 5:
 			patrol = false
+		var goal: int = _patrol(s, level) if patrol else f
+		var fetch: bool = Taken.is_one(s) and not few and level >= _ready_for(s, int(s.taken["floor"])) - DARES
+		if fetch:                            # nobody waits seven days for a better morning
+			goal = int(s.taken["floor"])
+			patrol = goal < f
 		var hurt: int = s.heroes.filter(func(h: HeroData) -> bool: return not h.persistent_injuries.is_empty() or h.stress > 60.0).size()
 		var went: Dictionary = {}
 		if hurt * 2 <= s.heroes.size() and not Revolt.gave_word(s, "revolt_dead"):              # otherwise a day in bed
-			went = bot.go(_patrol(s, level) if patrol else f)
+			went = bot.go(goal)
 		if went.is_empty():
 			idle += 1
 		else:
 			idle = 0
 			out["raids"] += 1
+			out["tried"] += int(fetch)
+			for k: String in ["taken", "fetched"]:
+				out[k] += int(went.has(k))
+			out["pairs"] += int(went.has("pair"))
+			for e: Dictionary in went["timeline"]:
+				if e["kind"] in ["camp", "leaves", "ground", "pair"]:
+					out["did"][e["kind"]] = int(out["did"].get(e["kind"], 0)) + 1
 			if diary:
-				print("DIARY day %d, %s %d, level %.1f: %s, %d dead | %d people, stars %s, levels %s, gold %d, gems %d, rations %d" % [s.clock.day(), "patrol" if patrol else "FLOOR", _patrol(s, level) if patrol else f, level, went["outcome"], went["dead"].size(),
+				print("DIARY day %d, %s %d, level %.1f: %s, %d dead | %d people, stars %s, levels %s, gold %d, gems %d, rations %d" % [s.clock.day(), "fetch" if fetch else "patrol" if patrol else "FLOOR", goal, level, went["outcome"], went["dead"].size(),
 					s.heroes.size(), s.heroes.map(func(h: HeroData) -> int: return h.star_rank), s.heroes.map(func(h: HeroData) -> int: return h.level), s.citadel.gold, s.citadel.gems, roundi(s.citadel.rations)])
 			if patrol:
 				out["patrols"] += 1
@@ -90,6 +109,7 @@ func _play(seed_value: int, diff: String) -> Dictionary:
 			for h: HeroData in s.heroes:
 				if not h.changes.is_empty() and int(h.changes[-1]["day"]) == s.clock.day():
 					out["changed"].append("%s to %s" % [h.changes[-1]["from"], h.changes[-1]["to"]])
+	out["late"] = out["taken"] - out["fetched"] - int(Taken.is_one(s))
 	out["reached"] = s.floors_cleared
 	out["days"] = s.clock.day()
 	out["buried"] = s.memorial.fallen.size()

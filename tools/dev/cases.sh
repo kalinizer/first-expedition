@@ -11,7 +11,7 @@ mkdir -p "$LOGS"
 [ $# -eq 0 ] && { "$GODOT" --headless --path . --script res://tests/CheckScripts.gd > "$LOGS/scripts.log" 2>&1 || { grep -E "BROKEN|checked" "$LOGS/scripts.log"; exit 1; }; }
 if [ $# -eq 0 ]; then set -- $(ls tests/cases/*.gd | xargs -n1 basename | sed 's/\.gd$//' | grep -vx TestCase); fi
 # The longest first, so that nothing long is left alone at the end.
-long="s1_systems x_dimensions x_screens x_depth"
+long="s1_systems x_dimensions x_accounts x_screens x_depth x_server x_mornings x_parley x_surprise"
 [ $# -gt 8 ] && set -- $(for c in $long; do printf '%s\n' "$@" | grep -x "$c"; done) $(printf '%s\n' "$@" | grep -vxF "$(printf '%s\n' $long)")
 out="$LOGS/last.txt"
 printf '%s\n' "$@" | xargs -P "$jobs" -I{} bash -c 'mkdir -p "$LOGS/home-$1"; HOME="$LOGS/home-$1" perl -e "alarm 300; exec @ARGV" "$GODOT" --headless --path . --script res://tests/HeadlessSuite.gd -- "$1" > "$LOGS/$1.log" 2>&1; echo "$1 exit $? | $(grep -E "^[0-9]+ passed" "$LOGS/$1.log")"' _ {} > "$out"
