@@ -171,12 +171,13 @@ func _arrival() -> void:
 	var grave: GameSession = _base(1904)
 	for i: int in 20:
 		grave.memorial.record_death(grave.heroes[0], "Ashfall", grave.clock.day(), "Killed by a goblin, Floor 1", 1)
-		Reputation.note(grave, "home")
-	same(_told(grave)[0], "dead", "twenty graves are told before anything good")
 	var before: HeroData = plain.summon("normal")["hero"]
 	var after: HeroData = grave.summon("normal")["hero"]
 	check(after.loyalty >= before.loyalty - 4.0 and after.stress <= before.stress + 6.0 and Reputation.said(after) != "", "but they weigh little, so that losing does not feed itself",
 		"%.1f to %.1f, %.1f to %.1f" % [before.loyalty, after.loyalty, before.stress, after.stress])
+	for i: int in 20:                          # only now something good beside it: it would have hidden the weight above
+		Reputation.note(grave, "home")
+	same(_told(grave)[0], "dead", "twenty graves are told before anything good")
 	var s: GameSession = _base(1904)
 	Reputation.note(s, "broke")
 	var h: HeroData = s.summon("normal")["hero"]
