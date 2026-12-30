@@ -59,6 +59,8 @@ static func due(sim: CombatSimulator) -> bool:
 	for i: int in range(sim.next_wave, all.size()):
 		var w: Dictionary = all[i]
 		var room: int = w["room"]
+		if Surprise.holds(sim, w):
+			continue
 		if Camp.brings(sim, w):
 			all.remove_at(i)
 			all.insert(sim.next_wave, w)
@@ -128,7 +130,8 @@ static func tick(sim: CombatSimulator, dt: float) -> void:
 		return
 	_look(sim)
 	Camp.tick(sim, dt)
-	if Camp.on(sim):
+	Surprise.tick(sim, dt)
+	if Camp.on(sim) or Surprise.waits(sim):
 		return
 	var calm: bool = sim.in_it(1).is_empty()
 	_listen(sim)
@@ -287,6 +290,8 @@ static func point(sim: CombatSimulator, at: Vector2) -> Dictionary:
 static func place(sim: CombatSimulator, u: CombatUnit) -> Vector2:
 	if Camp.on(sim):
 		return Camp.seat(sim, u)
+	if Surprise.waits(sim):
+		return Surprise.place(sim, u)
 	var room: int = int(sim.tour["aim"])
 	if room < 0:
 		return Vector2.INF

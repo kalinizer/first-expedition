@@ -25,6 +25,7 @@ var _camp: Button                      # a fire, on open land, with what it risk
 var _leave: Button                     # something for whoever comes here next
 var _leaving: VBoxContainer
 var _ground: Button                    # what the land offers just now, and only then
+var _question: PanelContainer         # something nobody was told about, and what can be done
 var _hold: Button                      # the order to hold back, and to stop holding back
 var _stances: Control                # the other three, while somebody is choosing
 var _boss: BossBar
@@ -102,7 +103,7 @@ func _ready() -> void:
 	_leave = UiKit.button("Leave", "", _choose_leaving, "drop")
 	_leave.custom_minimum_size = Vector2(104, 48)
 	_leave.visible = false
-	_camp = UiKit.button("Camp", "", _make_camp, "fire")
+	_camp = UiKit.button("Camp", "", _make_camp, "flare")
 	_camp.custom_minimum_size = Vector2(124, 48)
 	_camp.visible = false
 	_reserve = UiKit.button("Send in %d" % int(Reserve.COST), "", _send_reserve, "person")
@@ -247,6 +248,37 @@ func _send_reserve() -> void:
 			_card(u)
 			names.append(u.label)
 	flash_reason("%s %s in. The portal has fewer hands now." % [" and ".join(names), "steps" if names.size() == 1 else "step"], 3.0)
+
+
+## What the squad has found, with every way out of it and what that costs. It goes away by itself when the one who leads decides.
+func _ask() -> void:
+	var open: bool = not Surprise.of(sim).is_empty() and Surprise.of(sim)["state"] == "open" and sim.outcome == ""
+	if not open:
+		if _question != null:
+			_question.queue_free()
+			_question = null
+		return
+	if _question == null:
+		var c: VBoxContainer = UiKit.col([UiKit.label(str(Surprise.row(sim)["title"]), 20, UiKit.GOLD, "title"), UiKit.para(str(Surprise.row(sim)["sees"]), 15, UiKit.TEXT)], 8)
+		for i: int in Surprise.options(sim).size():
+			var o: Dictionary = Surprise.options(sim)[i]
+			var b: Button = UiKit.button(str(o["label"]), "", _answer.bind(i))
+			b.custom_minimum_size = Vector2(0, 48)
+			c.add_child(b)
+			c.add_child(UiKit.para(str(o["hint"]), 13, UiKit.SOFT))
+		_question = PanelContainer.new()
+		_question.add_theme_stylebox_override("panel", UiKit.cut(Color(UiKit.SLATE, 0.94)))
+		c.custom_minimum_size = Vector2(320, 0)
+		_question.add_child(c)
+		add_child(_question)
+		_question.reset_size()
+	_question.position = Vector2((size.x - _question.size.x) * 0.5, maxf(110.0, size.y * 0.5 - _question.size.y * 0.5))
+
+
+func _answer(i: int) -> void:
+	var r: Dictionary = GameState.answer_surprise(i)
+	if not r["ok"]:
+		flash_reason(r["reason"], 2.4)
 
 
 func _use_ground() -> void:
@@ -463,6 +495,7 @@ func _process(_delta: float) -> void:
 	_ground.visible = land >= 0
 	if land >= 0:
 		_ground.text = str(Ground.row(Ground.places(sim)[land])["call"])
+	_ask()
 	_leave.visible = not sim.mock and Cache.problem(sim) == ""
 	if not _leave.visible and _leaving != null:
 		_leaving.queue_free()

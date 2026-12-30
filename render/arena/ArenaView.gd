@@ -642,6 +642,9 @@ func _react(e: Dictionary) -> void:
 				camera.shake = maxf(camera.shake, 0.55)
 				Sound.play("slam")
 			fx.play(Fx.RING, to3(e["at"], 0.08), Vector2.ONE * wide * 2.2, Color("ffd45e"), 0.6, 0.0, "flat")
+		"surprise":
+			fx.play(Fx.RING, to3(e["at"], 0.08), Vector2.ONE * 6.0, Color("ffd45e"), 1.2, 0.0, "flat")
+			Sound.play("chime")
 		"camp_out":
 			_dust(e["at"], 7, 1.0, 0.9, Color("7c8490"))
 			fx.play(Fx.SMOKE, to3(e["at"], 0.5), Vector2.ONE * 1.2, Color("6c7480", 0.6), 2.4, 0.9, "face", 0.0, Vector3(0.2, 0.9, 0), 1.2)
@@ -1086,6 +1089,7 @@ func _draw_field(delta: float, pace: float) -> void:
 	if Explore.on(sim):
 		_draw_tour()
 		_draw_ground()
+		_draw_surprise()
 	if _night != null:
 		_night.draw(marks, people, delta)
 	if _winter != null:
@@ -1111,7 +1115,7 @@ func _burning_ground(z: Dictionary) -> void:
 	var r: float = z["radius"]
 	for ring: Array in [[1.0, tint.darkened(0.45)], [0.86, tint.darkened(0.15)], [0.62, tint]]:      # embers, darker to the edge: no outline, that means a blow
 		marks.disc(to3(z["pos"], 0.004), r * float(ring[0]), ring[1], 0)
-	if z["kind"] != "magma":
+	if z["kind"] not in ["magma", "fire"]:
 		return
 	for i: int in 5:
 		var off: Vector2 = Vector2.from_angle(i * 2.4) * r * (0.25 + 0.13 * i)
@@ -1410,6 +1414,36 @@ func _draw_structures() -> void:
 			marks.disc(node.position, float(s["radius"]) + 0.35, Color("34d399").lerp(Color("f43f5e"), worn), 3)
 		if worn > 0.6 and randf() < 0.05:
 			fx.play(Fx.SMOKE, node.position + Vector3(0, 1.0, 0), Vector2.ONE, Color("4a4444", 0.7), 1.4, 0.9, "face", 0.0, Vector3(0.2, 1.0, 0), 1.0)
+
+
+## What nobody was told about, from the moment it can be seen: smoke and fire, or dust.
+func _draw_surprise() -> void:
+	var q: Dictionary = Surprise.of(sim)
+	if q.is_empty() or q["state"] == "done" and q["kind"] != "house" or place.unseen.at(q["at"]) < 0.4:
+		return
+	var at: Vector3 = to3(q["at"])
+	match q["kind"]:
+		"house":
+			if not _built.has("surprise"):
+				var kit: ArenaKit = ArenaKit.new()
+				ArenaThings.build(kit, "cart", 1.4)
+				var n: MeshInstance3D = kit.node()
+				n.material_override = place.prop_material()
+				n.position = at
+				add_child(n)
+				_built["surprise"] = n
+			for i: int in 4:
+				fx.hold(Fx.FLAME, at + Vector3(cos(i * 2.1) * 0.9, 0.9 + 0.3 * (i % 2), sin(i * 2.1) * 0.6), Vector2(1.1, 2.0), Color("ff7416"), fmod(_age * 0.9 + i * 0.3, 1.0), 0.0, "up")
+			fx.hold(Fx.GLOW, at + Vector3(0, 1.0, 0), Vector2.ONE * 6.0, Color("ff7a28", 0.3), 0.0)
+			if fmod(_age, 0.5) < get_process_delta_time():
+				fx.play(Fx.SMOKE, at + Vector3(0, 2.0, 0), Vector2.ONE * 1.6, Color("4a4444", 0.6), 2.6, 0.9, "face", 0.0, Vector3(0.3, 1.2, 0), 1.2)
+		"deserter":
+			marks.disc(at, 0.7, Color("c4b5fd", 0.5), 5)
+			fx.hold(Fx.SPARK, at + Vector3(0, 1.4, 0), Vector2.ONE * 0.8, Color("c4b5fd"), fmod(_age * 0.6, 1.0))
+		_:
+			if fmod(_age, 0.35) < get_process_delta_time():
+				_dust((q["at"] as Vector2) + Vector2.from_angle(_age * 7.0) * 1.4, 5, 1.2, 1.0)
+				sparks.burst(at + Vector3(0, 0.9, 0), Color("ffd45e"), 6, 2.4, 0.4, 0.0)
 
 
 ## Places that are good for more than standing on. Quiet marks: brighter when somebody stands where it would hurt.

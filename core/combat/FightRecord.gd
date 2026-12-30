@@ -5,7 +5,7 @@ class_name FightRecord extends RefCounted
 const LONGEST: int = 12000               # ticks, ten minutes: nobody is left alone in the Tower for longer than that
 
 ## name -> how many numbers and words follow it
-const ORDERS: Dictionary = {"arrow": "nnnnw", "flare": "nn", "shift": "w", "evac": "", "aim": "", "slow": "", "fast": "", "buy": "wnn", "hold": "n", "reserve": "", "point": "nn", "camp": "", "leave": "w", "ground": "n"}
+const ORDERS: Dictionary = {"arrow": "nnnnw", "flare": "nn", "shift": "w", "evac": "", "aim": "", "slow": "", "fast": "", "buy": "wnn", "hold": "n", "reserve": "", "point": "nn", "camp": "", "leave": "w", "ground": "n", "surprise": "n"}
 
 
 static func give(s: GameSession, o: Array) -> void:
@@ -20,6 +20,8 @@ static func give(s: GameSession, o: Array) -> void:
 			s.hold_back(int(o[2]) == 1)
 		"point":
 			s.point_way(Vector2(o[2], o[3]))
+		"surprise":
+			s.answer_surprise(int(o[2]))
 		"ground":
 			s.use_ground(int(o[2]))
 		"leave":

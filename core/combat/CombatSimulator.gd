@@ -861,9 +861,9 @@ func _spawn_due_waves() -> void:
 			m.lurker = w["ambush"]
 			m.band = next_wave
 			m.hp *= float(s.get("worn", 1.0))
-			if Cache.fed(self, w) > 1.0:
-				m.max_hp *= Cache.fed(self, w)
-				m.hp *= Cache.fed(self, w)
+			var fed: float = Cache.fed(self, w) * Surprise.worn(self, w)
+			m.max_hp *= maxf(1.0, fed)
+			m.hp *= fed
 			band.append(m)
 		Turn.arrived(self, band)
 		if int(hunter.get("uid", 0)) == -1 and not (w["units"] as Array).is_empty():
@@ -3193,7 +3193,7 @@ func _check_end(dt: float) -> void:
 		return                           # over when nobody is left up here, however quiet it is
 	if in_it(1).is_empty():
 		quiet += dt
-		if next_wave >= bp.enemy_squad_definitions.size() and (bp.ward.is_empty() or _ward_stands() and ward_home()) and quiet > 1.6 and (quiet > MOURN_WAIT or not _mourning()) and not Trace.waiting(self):
+		if next_wave >= bp.enemy_squad_definitions.size() and (bp.ward.is_empty() or _ward_stands() and ward_home()) and quiet > 1.6 and (quiet > MOURN_WAIT or not _mourning()) and not Surprise.waits(self) and not Trace.waiting(self):
 			outcome = "clear"
 			for d: Dictionary in drops:
 				d["taken"] = true

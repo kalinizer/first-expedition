@@ -1847,6 +1847,7 @@ func _set_up_raid(floor_num: int, people: Array[HeroData], leader_id: String, st
 		Taken.wait_for(self, mission)
 		Cache.wait_for(self, mission)
 		Ground.lay(self)
+		Surprise.lay(self, mission)
 		Pairs.bring(self)
 		Errands.wait_for(self, mission)
 		Keepers.wait_for(self, mission)
@@ -2129,6 +2130,11 @@ func use_ground(i: int) -> Dictionary:
 	return _written(Ground.order(raid, i), ["ground", i]) if raid != null else no("Nobody is in the Tower")
 
 
+## What to do about something nobody was told about, see Surprise.
+func answer_surprise(i: int) -> Dictionary:
+	return _written(Surprise.order(raid, i), ["surprise", i]) if raid != null else no("Nobody is in the Tower")
+
+
 func rally_flare(at: Vector2) -> Dictionary:
 	return _written(raid.rally_flare(at), ["flare", at.x, at.y]) if raid != null else no("Nobody is in the Tower")
 
@@ -2227,6 +2233,7 @@ func finish_expedition() -> Dictionary:
 	Explore.bring_home(self, r)
 	Camp.bring_home(self, r)
 	Cache.bring_home(self)
+	Surprise.bring_home(self, r)
 	Mercy.bring_home(self, r)
 	var word: String = Nemesis.after(self, r)
 	if word != "":

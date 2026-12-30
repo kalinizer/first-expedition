@@ -47,3 +47,6 @@ From one round of searching the web on 31 December 2026. These are reports and p
 - [x] Camp. The simulated player lights one when the squad is worn out for what it risks. No person has played it.
 - [x] Left behind: `core/tower/Cache.gd`. Supplies cost 8 rations at home. A marked way was dropped: they already know the direction of the goal, so it would have said nothing.
 - [x] Taken: `core/tower/Taken.gd`. Only with the portal open and somebody else out; one at a time; seven days. `x_taken`.
+- [x] The land as a weapon: `core/combat/Ground.gd`. Walls, dry grass, thin ice. Goblins with fire use the grass. `x_ground`.
+- [x] Moves for two: `core/combat/Pairs.gd`. Found by friends after a won fight, made of how both of them fight. `x_ground`.
+- [x] Something else up there: `core/combat/Surprise.gd`, on open land; the strips have `Turn` already. The hint on every button says what it does, and `x_surprise` checks that it does. Told nothing, the one who leads decides.

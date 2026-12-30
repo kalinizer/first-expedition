@@ -30,6 +30,8 @@ static func problem(sim: CombatSimulator) -> String:
 		return "There is nowhere to sit down here"
 	if sim.outcome != "" or sim.ctl.evac_called:
 		return "Too late for that"
+	if Surprise.waits(sim):
+		return "There is something else to decide first"
 	if made(sim):
 		return "One fire a floor. The smoke hangs for hours"
 	if not sim.in_it(1).is_empty() or sim.quiet < float(r["rest"]):

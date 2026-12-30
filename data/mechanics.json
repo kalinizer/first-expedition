@@ -54,12 +54,40 @@
     "on": true, "chance": 0.3, "each": 2, "worth": 1.6,
     "found": "{a} and {b} have worked something out between them. They call it {name}. {does}",
     "over": "{who} was asked about {name}. It takes two, they said.",
-    "names": ["{thing}", "The {place} {thing}", "{a}'s {thing}", "{b}'s {thing}", "The Second {thing}", "{thing} for Two"],
+    "names": ["{thing}", "{thing} of {place}", "{a}'s {thing}", "{b}'s {thing}", "The Second {thing}", "{thing} for Two"],
     "does": {
       "fells": {"weapons": ["hammer", "axe", "bulwark"], "blow": 1.35, "stagger": 1.8, "text": "One takes the legs, one takes the rest. Whatever it hits stays down a moment.", "things": ["Felling", "Door", "Big Bell", "Woodcut", "Landslide"]},
       "opens": {"weapons": ["spear", "bow", "crossbow"], "blow": 1.45, "opens": 0.7, "text": "One opens the armor, the other goes through the gap.", "things": ["Needle", "Keyhole", "Long Thread", "Window", "Stitch"]},
       "holds": {"weapons": ["staff", "wand", "tome"], "blow": 1.25, "breath": 60.0, "heals": 0.08, "text": "They strike and breathe together. Both get something back.", "things": ["Lantern", "Quiet Hand", "Warm Stone", "Candle", "Bridge"]},
       "both": {"weapons": [], "blow": 1.6, "text": "Two blows at the same moment, from two sides.", "things": ["Scissors", "Pair of Pliers", "Handshake", "Crossroads", "Knot"]}
+    }
+  },
+  "surprise": {
+    "_note": "core/combat/Surprise.gd. chance: how many trips up an open floor have one. think: seconds until the one who leads decides. fit: health everybody needs for the first way then. options: hint stands on the button and has to say what the numbers do. takes: seconds. hurt: share of full health it costs whoever does it. gold: share of what the floor pays. bands: what is left of the two, 0 is gone. goal: health of the band at the goal.",
+    "on": true, "from_floor": 3, "chance": 0.3, "think": 12.0, "fit": 0.45,
+    "kinds": {
+      "house": {
+        "title": "A house on fire", "sees": "That one still burns. Listen. There is somebody in it.",
+        "options": [
+          {"label": "Get them out", "hint": "One goes in and is hurt by it. Your people will remember", "takes": 5.0, "hurt": 0.22, "loyalty": 3.0, "renown": 12, "rations": 6, "says": "Hold my things.", "then": "They are out. Both of them.", "did": "goes into a burning house", "home": "Two people walked out of a burning house and told everybody at the next well whose people it was. Somebody sent bread."},
+          {"label": "Go on", "hint": "Nobody is hurt. Nobody will like it", "takes": 0.0, "stress": 6.0, "loyalty": -1.0, "says": "We go on. Do not look at it.", "did": "walks past a burning house", "home": "Nobody has said anything about the house. Several people have not said it twice."}
+        ]
+      },
+      "deserter": {
+        "title": "One who has had enough", "sees": "There is a goblin on that stone with its hands up. It looks tired.",
+        "options": [
+          {"label": "Hear it out", "hint": "It tells where they lie in wait, and goes", "takes": 4.0, "warned": true, "stress": -2.0, "says": "Sit. Talk. Slowly.", "then": "It says they wait where the ground dips. Then it ran.", "did": "listens to a deserter", "home": "The goblin who had had enough was not lying. Somebody has asked what it is called."},
+          {"label": "Take what it has", "hint": "Some gold. The one at the goal hears of it and is ready", "takes": 2.0, "gold": 0.15, "goal": 1.08, "says": "Empty the bag. All of it.", "then": "It ran the way we are going.", "did": "empties a deserter's bag", "home": "The bag had a little gold in it and a wooden spoon. The spoon is on the shelf in the mess and nobody uses it."}
+        ]
+      },
+      "quarrel": {
+        "title": "At each other's throats", "sees": "Down. Those are two bands, and they are not here for us.",
+        "options": [
+          {"label": "Let them fight", "hint": "You wait. Then you have to deal with what is left of both", "takes": 7.0, "bands": [0.6, 0.6], "says": "Nobody moves. Let them.", "then": "Now. While they are out of breath.", "did": "lets two bands wear each other out", "home": "Two bands met over something and neither got it."},
+          {"label": "Help one side", "hint": "One band is beaten and one goes home. The one at the goal hears of it and is ready", "takes": 3.0, "bands": [0.75, 0.0], "goal": 1.1, "says": "The ones on the left. Do not ask me why.", "then": "The others are leaving. One of them nodded.", "did": "takes a side in somebody else's quarrel", "home": "A band of goblins owes you something, or thinks so. Nobody knows what goblins do about that."},
+          {"label": "Go round", "hint": "You fight neither. Whoever wins goes on to the goal, and it is harder there", "takes": 1.0, "bands": [0.0, 0.0], "goal": 1.25, "says": "Round the back. Quietly.", "did": "goes round two bands", "home": "They went round it. Whoever won went on to where your people were going."}
+        ]
+      }
     }
   }
 }

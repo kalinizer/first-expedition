@@ -386,6 +386,10 @@ func use_ground(i: int) -> Dictionary:
 	return _order(session.use_ground.bind(i))
 
 
+func answer_surprise(i: int) -> Dictionary:
+	return _order(session.answer_surprise.bind(i))
+
+
 func hold_back(on: bool) -> Dictionary:
 	return _order(session.hold_back.bind(on))
 
