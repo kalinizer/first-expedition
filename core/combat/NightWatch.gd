@@ -71,7 +71,7 @@ static func nerve(sim: CombatSimulator) -> float:
 static func guards(sim: CombatSimulator) -> Array[CombatUnit]:
 	var out: Array[CombatUnit] = []
 	if quiet(sim):
-		for m: CombatUnit in sim.living(1):
+		for m: CombatUnit in sim.in_it(1):
 			if not m.watch.is_empty():
 				out.append(m)
 	return out
@@ -143,7 +143,7 @@ static func menace(sim: CombatSimulator, u: CombatUnit) -> float:
 	if not quiet(sim):
 		return 0.0
 	var m: float = INSIDE if beyond(sim, u.pos) else 0.0
-	if not sim.living(0).any(func(a: CombatUnit) -> bool: return a != u and a.pos.distance_to(u.pos) < CombatSimulator.FRIEND_REACH):
+	if not sim.in_it(0).any(func(a: CombatUnit) -> bool: return a != u and a.pos.distance_to(u.pos) < CombatSimulator.FRIEND_REACH):
 		m += ALONE
 	var stare: float = 0.0
 	for g: CombatUnit in guards(sim):
@@ -184,7 +184,7 @@ static func tick(sim: CombatSimulator, dt: float) -> void:
 static func _choose(sim: CombatSimulator) -> void:
 	var best: CombatUnit = null
 	var top: float = -INF
-	for u: CombatUnit in sim.living(0):
+	for u: CombatUnit in sim.in_it(0):
 		var s: float = u.hero.dexterity + u.hero.composure * 0.15 - armour_noise(u.hero) * 6.0 - u.fear * 0.15 \
 			- (8.0 if u.hero.has_trait("Reckless") else 0.0) + (12.0 if beyond(sim, u.pos) else 0.0)
 		if u.panic <= 0.0 and s > top:
@@ -222,7 +222,7 @@ static func raise(sim: CombatSimulator, who: CombatUnit, why: String) -> void:
 	sim.night["gave"] = who.hero.hero_id if who != null else ""
 	sim.events.append({"t": "alarm", "why": why})
 	sim.timeline.append({"at": sim.time, "kind": "alarm", "why": why, "hero": sim.night["gave"], "name": who.label if who != null else ""})
-	for u: CombatUnit in sim.living(0):
+	for u: CombatUnit in sim.in_it(0):
 		u.hero.add_stress(6.0)
 		u.panic = minf(u.panic, 3.0)     # there is nothing left to be quiet for
 
@@ -339,7 +339,7 @@ static func _notice(sim: CombatSimulator, g: CombatUnit, dt: float) -> void:
 	var of: CombatUnit = null
 	var heard: float = 0.0
 	var from: CombatUnit = null
-	for h: CombatUnit in sim.living(0):
+	for h: CombatUnit in sim.in_it(0):
 		var s: float = sight(sim, g, h.pos) * figure(h)
 		if s > best:
 			best = s
@@ -367,7 +367,7 @@ static func _notice(sim: CombatSimulator, g: CombatUnit, dt: float) -> void:
 static func _stone(sim: CombatSimulator, g: CombatUnit, seen: CombatUnit) -> void:
 	if float(g.watch["sure"]) < 0.6:
 		return
-	for a: CombatUnit in sim.living(0):
+	for a: CombatUnit in sim.in_it(0):
 		if a == seen or a.watch.has("stone") or a.panic > 0.0 or a.hero.composure < STEADY or a.hero.has_trait("Reckless") or sim._estranged(a, seen) \
 				or a.pos.distance_to(g.pos) > STONE_REACH or sight(sim, g, a.pos) > 0.0 or a.fear > NERVE:
 			continue
@@ -489,7 +489,7 @@ static func _hands_on(sim: CombatSimulator, u: CombatUnit, dt: float) -> bool:
 static func _for_a_friend(sim: CombatSimulator, u: CombatUnit, dt: float) -> bool:
 	if u.uid == int(sim.night["by"]):
 		return false
-	for a: CombatUnit in sim.living(0):
+	for a: CombatUnit in sim.in_it(0):
 		if a == u or a.panic <= 0.0 or a.flees or sim._estranged(u, a):
 			continue
 		if u.pos.distance_to(a.pos) < TOUCH:
@@ -501,7 +501,7 @@ static func _for_a_friend(sim: CombatSimulator, u: CombatUnit, dt: float) -> boo
 			sim.timeline.append({"at": sim.time, "kind": "fetched", "hero": u.hero.hero_id, "name": u.label, "friend": a.label})
 			return true
 		if not (sim._dear(u, a.hero.hero_id) or u.hero.has_trait("Protective") or u.hero.composure >= 60.0) \
-				or sim.living(0).any(func(o: CombatUnit) -> bool: return o != u and int(o.watch.get("fetches", -1)) == a.uid):
+				or sim.in_it(0).any(func(o: CombatUnit) -> bool: return o != u and int(o.watch.get("fetches", -1)) == a.uid):
 			continue
 		if int(u.watch.get("fetches", -1)) != a.uid:
 			u.watch["fetches"] = a.uid
@@ -534,7 +534,7 @@ static func _coming_home(sim: CombatSimulator) -> bool:
 ## Through the door. Nobody goes home before somebody they love, unless they are sent.
 static func _leave(sim: CombatSimulator, u: CombatUnit) -> void:
 	if u.uid != int(sim.night["by"]) and u.order_left <= 0.0 and sim.time < sim.bp.time_limit_sec \
-			and sim.living(0).any(func(a: CombatUnit) -> bool: return a != u and sim._dear(u, a.hero.hero_id) and a.pos.distance_to(u.pos) > 3.0):
+			and sim.in_it(0).any(func(a: CombatUnit) -> bool: return a != u and sim._dear(u, a.hero.hero_id) and a.pos.distance_to(u.pos) > 3.0):
 		u.set_state("idle")
 		return
 	u.gone = true
@@ -605,7 +605,7 @@ static func _after_the_alarm(sim: CombatSimulator, u: CombatUnit, dt: float) -> 
 	var n: Dictionary = sim.night
 	if u.order_left > 0.0:
 		return _sent_home(sim, u)
-	var foes: Array[CombatUnit] = sim.living(1)
+	var foes: Array[CombatUnit] = sim.in_it(1)
 	var near: CombatUnit = sim._nearest(u.pos, foes)
 	var gap: float = near.pos.distance_to(u.pos) if near != null else INF
 	if gap > 2.5 and _hands_on(sim, u, dt):

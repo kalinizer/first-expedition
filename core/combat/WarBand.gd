@@ -47,13 +47,13 @@ static func cowers(sim: CombatSimulator, u: CombatUnit, foes: Array[CombatUnit],
 	if u.boss or u.elite != "" or u.style != "melee" or not ["pack", "stalk"].has(CombatSimulator.way_of(u)):
 		return false
 	if float(u.special_cd.get("cower", 0.0)) <= 0.0:
-		if u.special_cd.has("cower") or u.ratio() >= NERVE or sim.rallied(u) > 0.0:
+		if u.special_cd.has("cower") or u.ratio() >= NERVE * (1.0 - 0.6 * Ways.folk(sim, "nerve")) or sim.rallied(u) > 0.0:
 			return false
 		var chief: CombatUnit = sim.the_boss()
 		if chief != null and chief.active() and chief.pos.distance_to(u.pos) < GUARD_REACH:
 			return false
 		u.special_cd["cower"] = NERVE_TIME
-	var other: CombatUnit = sim._nearest(u.pos, sim.living(1).filter(func(m: CombatUnit) -> bool:
+	var other: CombatUnit = sim._nearest(u.pos, sim.in_it(1).filter(func(m: CombatUnit) -> bool:
 		return m != u and m.ratio() > 0.5 and m.pos.distance_to(u.pos) < SHELTER_REACH and sim.bp.room_of(m.pos.x) == sim.bp.room_of(u.pos.x)))
 	var near: CombatUnit = sim._nearest(u.pos, foes)
 	if other == null or near == null:
@@ -133,7 +133,7 @@ static func shelter(sim: CombatSimulator, u: CombatUnit, foes: Array[CombatUnit]
 	var near: CombatUnit = sim._nearest(u.pos, foes)
 	if near.pos.distance_to(u.pos) > SHELTER_REACH or _screened(sim, near.pos, u.pos, u, 1):
 		return false
-	var body: CombatUnit = sim._nearest(u.pos, sim.living(1).filter(func(m: CombatUnit) -> bool:
+	var body: CombatUnit = sim._nearest(u.pos, sim.in_it(1).filter(func(m: CombatUnit) -> bool:
 		return m != u and m.style == "melee" and sim.bp.room_of(m.pos.x) == sim.bp.room_of(u.pos.x) \
 			and float(m.special_cd.get("rout", 0.0)) <= 0.0 and not m.special_cd.has("leaving")))
 	if body == null:
@@ -162,17 +162,17 @@ static func thinned(sim: CombatSimulator, fallen: CombatUnit) -> void:
 			down += int(m.dead)
 	if fallen.boss or size < BAND or down * 2 < size:
 		return
-	for m: CombatUnit in sim.living(1):
+	for m: CombatUnit in sim.in_it(1):
 		if m.band != fallen.band or not CombatSimulator.way_of(m) in ["pack", "skirmish"] or m.special_cd.has("wavered") or Depths.cold(m):
 			continue
 		m.special_cd["wavered"] = 0.0
-		if sim.minds.chance(RUN_CHANCE):
+		if sim.minds.chance(RUN_CHANCE * (1.0 - 0.6 * Ways.folk(sim, "nerve"))):
 			_go(sim, m)
 
 
 ## Their chieftain is down. Nobody stays for what comes after.
 static func leaderless(sim: CombatSimulator) -> void:
-	for m: CombatUnit in sim.living(1):
+	for m: CombatUnit in sim.in_it(1):
 		_go(sim, m)
 
 
@@ -190,13 +190,14 @@ static func _go(sim: CombatSimulator, m: CombatUnit) -> void:
 static func leaves(sim: CombatSimulator, u: CombatUnit, dt: float) -> bool:
 	if not u.special_cd.has("leaving"):
 		return false
-	var near: CombatUnit = sim._nearest(u.pos, sim.living(0))
+	var near: CombatUnit = sim._nearest(u.pos, sim.in_it(0))
 	var right: bool = near == null or u.pos.x >= near.pos.x
 	u.tag = CombatSimulator.ROUTED
 	u.tag_left = 0.3
 	if float(u.special_cd["leaving"]) <= 0.0 or (u.pos.x > sim.bp.size.x - EDGE if right else u.pos.x < EDGE):
 		u.gone = true
 		sim.events.append({"t": "ran", "uid": u.uid})
+		Lived.got_away(sim, u)
 		return true
 	sim._walk(u, Vector2(sim.bp.size.x - 0.5 if right else 0.5, u.pos.y), dt, CombatSimulator.PANIC_PACE)
 	return true

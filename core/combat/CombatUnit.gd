@@ -45,8 +45,15 @@ var tag: String = ""
 var tag_left: float = 0.0
 var state: String = "idle"
 var state_time: float = 0.0
-var dead: bool = false
-var gone: bool = false         # left through the portal
+static var leavings: int = 0            # counts everybody who ever left a field, so that CombatSimulator.living() knows when to look again
+var dead: bool = false:
+	set(v):
+		dead = v
+		leavings += 1
+var gone: bool = false:        # left through the portal
+	set(v):
+		gone = v
+		leavings += 1
 var lowest: float = 1.0        # lowest health ratio this expedition
 var awaken_rolled: bool = false
 var enraged: bool = false
@@ -88,6 +95,7 @@ var held_by: int = -1           # the fighter it cannot get past
 var arrows: int = -1            # left in the quiver, -1 when nobody has counted yet
 var aim_part: String = ""       # the part of a boss they were sent at
 var chain_by: int = -1          # who left the opening somebody else can use
+var lived: Dictionary = {}      # what this fight has been like for them so far, see Lived. Written, never read by the fight
 
 const FIELDS: Array[String] = [
 	"uid", "team", "kind", "label", "boss", "leader", "pos", "last_pos", "facing", "radius", "hp", "max_hp", "power",
@@ -96,7 +104,7 @@ const FIELDS: Array[String] = [
 	"order_was_scary", "tag", "tag_left", "state", "state_time", "dead", "gone", "lowest", "awaken_rolled", "enraged",
 	"special_cd", "dodge_plan", "dodge_left", "damage_dealt", "helped", "slot", "slot_left", "scavenged", "hidden", "ambush",
 	"scavenged_hits", "path_i", "waited", "block_id", "lurker", "cornered", "sway", "saved_by", "saw", "worst_by", "worst_name", "beside", "wind", "winded", "band", "elite", "bound", "bleed",
-	"footing", "shield_down", "held_by", "arrows", "aim_part", "chain_by", "bleed_by", "watch",
+	"footing", "shield_down", "held_by", "arrows", "aim_part", "chain_by", "bleed_by", "watch", "lived",
 ]
 
 

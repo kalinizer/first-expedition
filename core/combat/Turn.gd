@@ -39,7 +39,7 @@ static func tick(sim: CombatSimulator, dt: float) -> void:
 	if sim.turn.is_empty() or sim.ctl.evac_called or sim.outcome != "":
 		return
 	if not sim.turn["begun"]:
-		if holds_back(sim) and sim.living(1).is_empty() and sim.quiet > 0.8 and not sim.living(0).is_empty():
+		if holds_back(sim) and sim.in_it(1).is_empty() and sim.quiet > 0.8 and not sim.in_it(0).is_empty():
 			_begin(sim)
 		return
 	var r: Dictionary = row(sim)
@@ -58,7 +58,7 @@ static func tick(sim: CombatSimulator, dt: float) -> void:
 		for i: int in int(r["sends"]):
 			sim._spawn(TowerGenerator.stand_in(str(r["with"]), sim.bp.floor_number), Vector2(x, sim.rng.range_f(2.0, sim.bp.size.y - 2.0)))
 	if sim.turn["kind"] == "gate" and float(sim.turn["left"]) <= 0.0:
-		for u: CombatUnit in sim.living(0):
+		for u: CombatUnit in sim.in_it(0):
 			if not there(sim, u):
 				u.hp -= u.max_hp * float(r["falls"]) * dt
 				u.lowest = minf(u.lowest, maxf(u.ratio(), 0.0))
@@ -72,7 +72,7 @@ static func _begin(sim: CombatSimulator) -> void:
 	sim.turn["left"] = float(r.get("left", 0.0))
 	sim.turn["next"] = float(r.get("every", 0.0))
 	var mid: Vector2 = Vector2.ZERO
-	var squad: Array[CombatUnit] = sim.living(0)
+	var squad: Array[CombatUnit] = sim.in_it(0)
 	for u: CombatUnit in squad:
 		mid += u.pos / squad.size()
 	sim.turn["at"] = mid
@@ -139,7 +139,7 @@ static func ends(sim: CombatSimulator) -> bool:
 		return false
 	var done: bool = float(sim.turn["left"]) <= 0.0
 	if sim.turn["kind"] == "gate":
-		done = sim.living(0).all(func(u: CombatUnit) -> bool: return there(sim, u))
+		done = sim.in_it(0).all(func(u: CombatUnit) -> bool: return there(sim, u))
 	if done:
 		_won(sim)
 		sim.outcome = "clear"

@@ -266,6 +266,7 @@ func _story(c: VBoxContainer, s: GameSession, h: HeroData) -> void:
 				var r: Dictionary = GameState.duel(h.hero_id, other.hero_id)
 				if not r["ok"]:
 					EventBus.lobby_note.emit(r["reason"], "bad"), "duel"))
+	_fights(c, h)
 	var kept: Array[String] = s.memory_lines(h.hero_id)
 	if not kept.is_empty():
 		c.add_child(UiKit.section("Remembers"))
@@ -295,6 +296,23 @@ func _story(c: VBoxContainer, s: GameSession, h: HeroData) -> void:
 			return
 		_sure = true
 		refresh()))
+
+
+## How a life up there has changed the way they fight, each with its reason, and the last thing they thought better of.
+func _fights(c: VBoxContainer, h: HeroData) -> void:
+	var by_now: Array[Dictionary] = Habits.lines(h)
+	var gave_up: Dictionary = {}
+	for row: Dictionary in h.habits.get("log", []):
+		if row["state"] == "dropped":
+			gave_up = row
+	if by_now.is_empty() and gave_up.is_empty():
+		return
+	c.add_child(UiKit.section("How they fight by now"))
+	for l: Dictionary in by_now:
+		var more: String = " Not with what they carry now." if not l["fits"] else " Still finding out whether it helps." if l["state"] == "trying" else ""
+		c.add_child(_fact("eye" if l["state"] == "trying" else "duel", "%s. %s%s" % [l["text"], l["why"], more], UiKit.MARK if l["state"] == "trying" else UiKit.SOFT if l["fits"] else UiKit.FAINT))
+	if not gave_up.is_empty():
+		c.add_child(_fact("again", Habits.told(h, gave_up), UiKit.FAINT))
 
 
 ## What watching them has shown so far, and what would show more.

@@ -48,6 +48,7 @@ func _ready() -> void:
 		right.add_child(UiKit.para(str(report["trace"]["text"]), 15, UiKit.PAPER))
 		for i: int in 2:                   # what was found stands before what was earned
 			right.move_child(right.get_child(-1), 0)
+	_learned(right)
 	_mattered(right)
 	var cols: HBoxContainer = UiKit.row([UiKit.grow(UiKit.scroll(people), 1.9), UiKit.hairline(true), UiKit.grow(UiKit.col([UiKit.scroll(right), UiKit.row(foot, 8)], 8))], 16)
 	cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -62,6 +63,20 @@ func say_goodbye() -> void:
 
 static func clock(seconds: float) -> String:
 	return "%d:%02d" % [roundi(seconds) / 60, roundi(seconds) % 60]
+
+
+## What somebody will do differently next time: theirs first, for that is the one to prepare for.
+func _learned(into: VBoxContainer) -> void:
+	var told: Array = report.get("learned", [])
+	if told.is_empty():
+		return
+	into.add_child(UiKit.section("What was learned"))
+	var left: int = 3
+	for kind: String in ["folk", "squad", "dropped", "kept", "trying", "halved"]:
+		for l: Dictionary in told:
+			if l["kind"] == kind and left > 0:
+				left -= 1
+				into.add_child(UiKit.row([UiKit.glyph({"folk": "eye", "squad": "chain", "dropped": "again"}.get(kind, "check" if kind == "kept" else "eye"), 16, UiKit.EMBER if kind == "folk" else UiKit.MARK), UiKit.grow(UiKit.para(l["line"], 15, UiKit.TEXT))], 7))
 
 
 ## The few moments that decided it. The deaths have had their own pages.

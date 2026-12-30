@@ -35,7 +35,7 @@ static func order(sim: CombatSimulator, hold: bool) -> Dictionary:
 	sim.ctl.spend(float(rules()["energy"]))
 	sim.mercy["on"] = hold
 	var deaf: PackedStringArray = []
-	for u: CombatUnit in sim.living(0):
+	for u: CombatUnit in sim.in_it(0):
 		if not listens(u):
 			deaf.append(u.label)
 	var text: Dictionary = rules()["text"]
@@ -52,7 +52,7 @@ static func blow(sim: CombatSimulator, u: CombatUnit) -> float:
 
 ## Whom somebody still goes for: not those who are already on their way out.
 static func foes(sim: CombatSimulator, u: CombatUnit) -> Array[CombatUnit]:
-	var all: Array[CombatUnit] = sim.living(1)
+	var all: Array[CombatUnit] = sim.in_it(1)
 	if not on(sim) or not listens(u):
 		return all
 	return all.filter(func(m: CombatUnit) -> bool: return not m.special_cd.has("leaving"))
@@ -69,7 +69,7 @@ static func spares(sim: CombatSimulator, t: CombatUnit, by: CombatUnit) -> bool:
 static func tick(sim: CombatSimulator) -> void:
 	if not on(sim):
 		return
-	for m: CombatUnit in sim.living(1):
+	for m: CombatUnit in sim.in_it(1):
 		if not m.boss and not Depths.cold(m) and m.ratio() < float(rules()["yields"]) and not m.special_cd.has("leaving"):
 			_let_go(sim, m)
 
@@ -83,7 +83,7 @@ static func _let_go(sim: CombatSimulator, t: CombatUnit) -> void:
 		return
 	t.special_cd["spared"] = 0.0
 	sim.mercy["spared"] = spared(sim) + 1
-	for u: CombatUnit in sim.living(0):
+	for u: CombatUnit in sim.in_it(0):
 		for trait_name: String in rules()["kind"]:
 			if u.hero.has_trait(trait_name):
 				u.hero.add_stress(float(rules()["kind"][trait_name]))

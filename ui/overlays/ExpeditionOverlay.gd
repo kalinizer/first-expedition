@@ -117,6 +117,8 @@ func _about_floor(s: GameSession) -> Control:
 	if _mission != "" and not bp.ward.is_empty():
 		c.add_child(_who_mends())
 	c.add_child(UiKit.para(bp.intro, 15))
+	for known: Dictionary in Folk.words(s, _floor).slice(0, 2):          # what they have learned about you, and what can be done about it
+		c.add_child(_note("eye", "%s. %s%s" % [known["text"], known["why"] + "." if known["why"] != "" else "", " " + known["answer"] + "." if known["answer"] != "" else ""], UiKit.EMBER if known["value"] > 0.0 else UiKit.GREEN))
 	if SideDoors.is_door(_floor):
 		return UiKit.col([UiKit.scroll(c), UiKit.section("This pays"), door_pays(_floor)], 8)
 	if not bp.air.is_empty():
@@ -260,6 +262,11 @@ func _people(s: GameSession, objections: Dictionary) -> Control:
 			tone = UiKit.RED.lerp(UiKit.TEXT, 0.45)
 			for i: int in worries.size():
 				more.insert(i, "%s: %s" % [Tables.word("fairy"), worries[i]])
+		var drilled: Dictionary = Drill.words(_squad.map(func(id: String) -> HeroData: return _h(id)))
+		if not drilled.is_empty():
+			more.append(drilled["text"])
+			if lines.is_empty():
+				lines.append(drilled["text"])
 		if not _support.is_empty():
 			more.append("At the portal each can grab one straggler and bind one wound. When somebody falls you can send them in.")
 			if lines.is_empty():

@@ -177,6 +177,11 @@ func _base() -> void:
 			str(next["text"]).to_lower(), int(Tables.table("base")["points"]["floor"]), int(Tables.table("base")["points"]["building"])], 15))
 	for i: int in range(1, n):
 		_content.add_child(UiKit.row([UiKit.glyph("check", 15, UiKit.SOFT), UiKit.para("%s." % BaseLevel.levels()[i]["text"], 15)], 7))
+	var customs: Array[String] = Custom.words(s)
+	if not customs.is_empty():
+		_content.add_child(UiKit.section("How things are done here"))
+		for line: String in customs:
+			_content.add_child(UiKit.row([UiKit.glyph("duel", 15, UiKit.MARK), UiKit.para(line, 15)], 7))
 	if BaseLevel.name_lock(s) != "":
 		_sign()
 

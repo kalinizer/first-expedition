@@ -8,7 +8,7 @@ const MOST: int = 5
 
 
 static func room(sim: CombatSimulator) -> int:
-	return MOST - sim.living(0).size()
+	return MOST - sim.in_it(0).size()
 
 
 ## Those at the portal who would go in, in the order they stand there.
@@ -39,7 +39,7 @@ static func send(sim: CombatSimulator) -> Dictionary:
 	sim.ctl.spend(COST)
 	var went: Array[String] = willing(sim).slice(0, room(sim))
 	var mid: Vector2 = Vector2.ZERO
-	var squad: Array[CombatUnit] = sim.living(0)
+	var squad: Array[CombatUnit] = sim.in_it(0)
 	for u: CombatUnit in squad:
 		mid += u.pos / squad.size()
 	# Behind the squad and on their side of any wall, where the portal opens too

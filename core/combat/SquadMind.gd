@@ -37,8 +37,11 @@ static func plan_of(sim: CombatSimulator) -> String:
 static func think(sim: CombatSimulator) -> void:
 	if sim.ticks % THINK != 0:
 		return
-	var ours: Array[CombatUnit] = sim.living(0)
-	var theirs: Array[CombatUnit] = sim.living(1)
+	var ours: Array[CombatUnit] = sim.in_it(0)
+	var theirs: Array[CombatUnit] = sim.in_it(1)
+	Drill.tally(sim, THINK * CombatSimulator.DT)
+	if not theirs.is_empty() and not sim.mind.has("edge0"):
+		sim.mind["edge0"] = edge_of(ours, theirs)            # how it stood when it began, for whoever looks back on it
 	if theirs.is_empty() or not ours.any(func(u: CombatUnit) -> bool: return u.leader and u.panic <= 0.0):
 		_take(sim, PRESS)
 		return
@@ -51,13 +54,16 @@ static func think(sim: CombatSimulator) -> void:
 		COVER: 0.0 if hurt == 0 or fresh == 0 else 0.6 + 0.1 * mini(hurt, 2),
 		FINISH: 0.95 if edge > 4.0 and sim.next_wave >= sim.bp.enemy_squad_definitions.size() else 0.0,
 	}
+	for k: String in worth:              # what these people have come to trust, where it is an answer at all
+		if float(worth[k]) > 0.0:
+			worth[k] = float(worth[k]) + Drill.liking(sim, k)
 	var best: String = PRESS
 	for k: String in worth:
 		if float(worth[k]) > float(worth[best]):
 			best = k
 	sim.mind["edge"] = edge
 	var now: String = plan_of(sim)
-	if best != now and sim.time - float(sim.mind.get("since", -99.0)) >= KEEP and float(worth[best]) > float(worth[now]) + MARGIN:
+	if best != now and sim.time - float(sim.mind.get("since", -99.0)) >= KEEP - Drill.keep(sim) and float(worth[best]) > float(worth[now]) + MARGIN - Drill.margin(sim):
 		_take(sim, best)
 
 
@@ -68,7 +74,7 @@ static func _take(sim: CombatSimulator, plan: String) -> void:
 	sim.mind["since"] = sim.time
 	if plan == PRESS or sim.mock:
 		return
-	for u: CombatUnit in sim.living(0):
+	for u: CombatUnit in sim.in_it(0):
 		if u.leader and u.panic <= 0.0:
 			sim._callout(u, "plan_" + plan, {})      # said out loud, or nobody would know there was one
 
@@ -115,7 +121,7 @@ static func step_out(sim: CombatSimulator, u: CombatUnit, foes: Array[CombatUnit
 	if float(u.special_cd.get("out", 0.0)) <= 0.0:
 		if on.is_empty() or u.hero.has_trait("Reckless") or float(u.special_cd.get("been_out", 0.0)) > 0.0 or plan_of(sim) == FINISH:
 			return false
-		var more: float = wary(sim, on)
+		var more: float = wary(sim, on) + 0.15 * Ways.of(u, on[0], "care")
 		if u.ratio() >= HURT + more or seconds_left(u, on) > SOON * (1.0 + more * 2.0):
 			return false
 		var friend: CombatUnit = relief(sim, u)
@@ -138,6 +144,7 @@ static func step_out(sim: CombatSimulator, u: CombatUnit, foes: Array[CombatUnit
 			to.special_cd["covering"] = maxf(0.3, float(to.special_cd.get("covering", 0.0)))
 			return true
 		u.special_cd["out"] = 0.0        # it worked
+		Lived.stepped_out(sim, u)
 		return false
 	var goal: Vector2 = sim._behind(to, on[0].pos, 1.8)
 	if u.pos.distance_to(goal) < 0.5:
@@ -164,7 +171,7 @@ static func _bind(sim: CombatSimulator, u: CombatUnit, foes: Array[CombatUnit], 
 
 ## Who could take over: near, calm, a blade, and clearly better off.
 static func relief(sim: CombatSimulator, u: CombatUnit) -> CombatUnit:
-	return sim._nearest(u.pos, sim.living(0).filter(func(a: CombatUnit) -> bool:
+	return sim._nearest(u.pos, sim.in_it(0).filter(func(a: CombatUnit) -> bool:
 		return a != u and not a.hidden and a.panic <= 0.0 and a.style == "melee" and a.ratio() > u.ratio() + FRESHER and not sim._estranged(a, u) \
 			and a.pos.distance_to(u.pos) + (OTHER_ROOM if sim.bp.room_of(a.pos.x) != sim.bp.room_of(u.pos.x) else 0.0) < OUT_REACH))
 

@@ -79,7 +79,7 @@ static func tick(sim: CombatSimulator, dt: float) -> void:
 
 ## Whether anybody here, or still to come, spits.
 static func venomous(sim: CombatSimulator) -> bool:
-	var kinds: Array = sim.living(1).map(func(m: CombatUnit) -> String: return m.kind)
+	var kinds: Array = sim.in_it(1).map(func(m: CombatUnit) -> String: return m.kind)
 	for w: Dictionary in sim.bp.enemy_squad_definitions.slice(sim.next_wave):
 		kinds.append_array((w["units"] as Array).map(func(m: Dictionary) -> String: return m["kind"]))
 	return kinds.any(func(k: String) -> bool: return bool(MonsterFactory.row(k).get("venom", false)))

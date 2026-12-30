@@ -134,3 +134,10 @@ See `docs/research/chapter_notes_compared.md` for the whole list.
 - **One finger that moves looks around**, at home and in a fight, and a throw keeps going for a moment. The document (Part VI, 2) keeps the camera for two fingers. Two fingers still pinch, and either may stay down and go on dragging.
 - **An order in a fight** is a drag that starts on the squad, or one that holds still first (250 ms) from anywhere. A quick drag beside the squad costs no Command Energy. After five seconds the view drifts back to the squad.
 - **Lifting somebody at home** takes 250 ms of holding still, not 180. Letting go without having moved opens their page.
+
+## Minds that learn, 30 December 2026, asked for by the owner
+The document has fixed judgement for everybody in a fight. Now, and only through what happened to them (all of it in `docs/EVOLUTION.md`):
+- **People change how they fight.** Bounded, against one sort of enemy at a time, tried before it is kept. Their page says what and why.
+- **A squad that stays together** agrees sooner and shares what it trusts. Somebody new makes that weaker until they have been up a few times.
+- **The enemy learns** whom to go for from whoever of them got away, floor by floor, and forgets. Never more health, damage or speed. The page before the door says what, from whom, and what helps. Kill everybody and nobody tells.
+- **The house has customs**, taught and picked up, never a memory of somebody else's life.

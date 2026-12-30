@@ -82,6 +82,7 @@ var changes: Array[Dictionary] = []      # {day, from, to, line}: traits a life 
 var last_lost: String = ""              # the last friend they buried
 # --- learning from a person, see Masters.gd ---
 var lessons: Dictionary = {}
+var habits: Dictionary = {}              # how a life has changed the way they fight, see Habits
 var kept: Dictionary = {}
 var handed: Dictionary = {}
 var teaching: Dictionary = {}
@@ -102,7 +103,7 @@ const FIELDS: Array[String] = [
 	"injury_hours", "braced", "fused_skills", "feats", "hunger", "fatigue", "station", "activity", "kills",
 	"expeditions", "favorability", "taste", "taste_known", "last_gift_day", "terrace", "overtime", "guarded", "fed", "armour",
 	"injury_grade", "injury_care", "injury_from", "wound_count", "lasting_marks", "arrived_day", "memories", "taken_goal", "changes", "last_lost", "roads",
-	"lessons", "kept", "handed", "teaching", "unshown", "doing", "lately", "asked_day", "no_until", "no_why",
+	"lessons", "kept", "handed", "teaching", "unshown", "doing", "lately", "asked_day", "no_until", "no_why", "habits",
 ]
 
 
@@ -124,6 +125,7 @@ static func from_dict(d: Dictionary) -> HeroData:
 			(h.get(f) as Array).assign(v)
 		else:
 			h.set(f, v.duplicate(true) if v is Dictionary else v)
+	h.habits = Habits.sound(h.habits)
 	if h.taste == "":
 		h.taste = taste_from_id(h.hero_id)
 	return h
@@ -284,6 +286,38 @@ func add_composure(amount: float) -> void:
 
 ## Sums one effect over traits, injuries, the awakened engraving, fused skills, lineage and the weapon in hand.
 func effect(key: String) -> float:
+	if not _summing:
+		return _summed(key)
+	if not _sums.has(key):
+		_sums[key] = _summed(key)
+	return _sums[key]
+
+
+## A fight asks for the same few sums hundreds of times a second. While a step of it runs they are kept, and forgotten as soon as
+## anything they are made of has changed. Never saved.
+var _summing: bool = false
+var _sums: Dictionary = {}
+var _sums_of: int = 0
+
+
+func begin_sums() -> void:
+	var now: int = hash([personality_traits, persistent_injuries, injury_grade, lasting_marks, dormant_engraving, engraving_awake, star_rank,
+		fused_skills, artisan_lineage_hook, weapon_broken(), weapon, roads])
+	if now != _sums_of:
+		_sums.clear()
+		_sums_of = now
+	_summing = true
+
+
+func end_sums() -> void:
+	_summing = false
+
+
+func forget_sums() -> void:
+	_sums.clear()
+
+
+func _summed(key: String) -> float:
 	var total: float = Traits.effect(self, key)
 	var rows: Dictionary = Tables.table("injuries")
 	for i: String in persistent_injuries:

@@ -97,7 +97,7 @@ static func stops(sim: CombatSimulator, u: CombatUnit, t: Dictionary) -> CombatU
 		return null
 	var best: CombatUnit = null
 	var top: float = INF
-	for h: CombatUnit in sim.living(0):
+	for h: CombatUnit in sim.in_it(0):
 		var along: float = (h.pos - (t["at"] as Vector2)).dot(t["dir"])
 		if sim._inside(t, h.pos) and along > 0.0 and along < top and can_hold(h) and before(h, t["at"]):
 			top = along
@@ -227,6 +227,8 @@ static func close(sim: CombatSimulator, u: CombatUnit, t: CombatUnit, act: Strin
 
 ## Whether somebody has opened this enemy up for exactly what u can do.
 static func ready_for(u: CombatUnit, t: CombatUnit) -> bool:
+	if t.chain_by < 0 or t.chain_by == u.uid:
+		return false
 	for c: Dictionary in chains():
 		if float(t.special_cd.get("chain_" + str(c["id"]), 0.0)) > 0.0 and t.chain_by != u.uid and (c["then"]["weapons"] as Array).has(CombatSimulator.hand_kind(u)):
 			return true
@@ -238,7 +240,7 @@ static func partner(sim: CombatSimulator, u: CombatUnit, t: CombatUnit) -> bool:
 	for c: Dictionary in chains():
 		if not (c["first"]["weapons"] as Array).has(CombatSimulator.hand_kind(u)):
 			continue
-		for a: CombatUnit in sim.living(0):
+		for a: CombatUnit in sim.in_it(0):
 			if a != u and a.panic <= 0.0 and a.stagger <= 0.0 and not sim._estranged(u, a) and (c["then"]["weapons"] as Array).has(CombatSimulator.hand_kind(a)) \
 					and a.pos.distance_to(t.pos) - t.radius < (a.reach + 1.0 if a.style == "melee" else a.reach) + (1.5 if c["effects"].has("behind") else 0.0) \
 					and (not c["then"].has("acts") or sim.act_ready(a) and a.cooldown <= a.interval * 0.8):
@@ -251,7 +253,7 @@ static func partner(sim: CombatSimulator, u: CombatUnit, t: CombatUnit) -> bool:
 ## Somebody who can pass it on without the Master: a standard, or a man who has done it for a living, as long as they keep their head.
 static func caller(sim: CombatSimulator) -> CombatUnit:
 	var r: Dictionary = rules("formation")
-	for u: CombatUnit in sim.living(0):
+	for u: CombatUnit in sim.in_it(0):
 		if u.fear < float(r["fear_below"]) and u.panic <= 0.0 and ((r["by_weapon"] as Array).has(CombatSimulator.hand_kind(u)) or (r["by_past"] as Array).has(u.hero.profession)):
 			return u
 	return null
@@ -285,7 +287,7 @@ static func shift(sim: CombatSimulator, to: String) -> Dictionary:
 		by = null
 		sim.ctl.spend(float(r["cost"]))
 	sim.plan["formation"] = to
-	var who: Array[CombatUnit] = sim.living(0).filter(func(u: CombatUnit) -> bool: return u.panic <= 0.0 and not u.hidden)
+	var who: Array[CombatUnit] = sim.in_it(0).filter(func(u: CombatUnit) -> bool: return u.panic <= 0.0 and not u.hidden)
 	var middle: Vector2 = Vector2.ZERO
 	for u: CombatUnit in who:
 		middle += u.pos / who.size()
