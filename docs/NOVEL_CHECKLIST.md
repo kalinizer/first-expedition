@@ -22,15 +22,15 @@ permanent death with funerals and mourners, the ranker reborn as one star, world
 | 2 | **Floors that tell why a world fell.** A goal the clear condition does not mention, found by looking | N | M | Makes a floor a place and not a fight. Best single source of story **Done in round 8.** |
 | 3 | **Survival floors**: hold out until the time is up | N | S | The one common mission kind missing besides 4 **Done in round 8.** |
 | 4 | **Infiltration**: guards who can fail to see you | D | M | Rules half built on branch `s-sight` |
-| 5 | **Weekday dungeons** for experience and materials | N | M | The daily reason to come back. Today only patrols |
+| 5 | **Weekday dungeons** for experience and materials | N | M | The daily reason to come back. Today only patrols **Done 30 December 2026.** |
 | 6 | **Difficulty that belongs to the seed**, unknown until played | N, D | S | Today the player picks it from a list |
 | 7 | **Accounts on a server, events for everybody** | N | L | Decided: the server owns the account |
 | 8 | **Lobby level**, which opens things, and **naming the base** after a great boss | N | S | Buildings open by mixed conditions. No level of the whole, no name of your own |
-| 9 | **A second and third squad who really fight**, at the same time or on another front | N | L | Party 2 only holds the portal. Without this most of a large roster has nothing to do |
+| 9 | **A second and third squad who really fight**, at the same time or on another front | N | L | Party 2 only holds the portal. Without this most of a large roster has nothing to do **Half done: the party at the portal can be sent in for the fallen (`Reserve.gd`).** |
 | 10 | **Hundreds of people**, with officers who run a part of the base for you | N | L | Eight to a few dozen today. Needs 11 first |
-| 11 | **Officers**: a second in command, quartermaster, head trainer, chosen from your people | N | M | The novel's great lobby runs on them. Also the best cure for micromanagement |
+| 11 | **Officers**: a second in command, quartermaster, head trainer, chosen from your people | N | M | The novel's great lobby runs on them. Also the best cure for micromanagement **Done 30 December 2026.** |
 | 12 | **Rules of the house**: how strict, who is rewarded, what is punished | N | M | Terraces reward by rank, but nothing says what kind of Master you are |
-| 13 | **Rebellion with a leader**, demands and sides | N | M | People refuse, and now and then one walks out. They never act together |
+| 13 | **Rebellion with a leader**, demands and sides | N | M | People refuse, and now and then one walks out. They never act together **Done 30 December 2026.** |
 | 14 | **Truth as a danger**: somebody learns what the Tower is, and cannot be promoted, or tells the others | N | M | Fits memory at promotion. Must be announced, or it is a loss nobody can explain |
 | 15 | **Synthesis as punishment or execution**, seen by everybody | N, D | S | The rules exist. No occasion for it |
 | 16 | **Engravings with grades, a price, and a way to seek one that may kill** | N | M | Six exist, all good, all by luck **Done in round 17.** |

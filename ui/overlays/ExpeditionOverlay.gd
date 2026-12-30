@@ -259,9 +259,9 @@ func _people(s: GameSession, objections: Dictionary) -> Control:
 			for i: int in worries.size():
 				more.insert(i, "%s: %s" % [Tables.word("fairy"), worries[i]])
 		if not _support.is_empty():
-			more.append("At the portal nobody fights. Each can grab one straggler and bind one wound.")
+			more.append("At the portal each can grab one straggler and bind one wound. When somebody falls you can send them in.")
 			if lines.is_empty():
-				lines.append("Nobody fights at the portal.")
+				lines.append("They wait at the portal.")
 		words = "\n".join(lines) if not lines.is_empty() else "The crown leads. Tap a face to leave them at home."
 	var said: Label = UiKit.para(words, 13, tone)
 	said.max_lines_visible = 3 if get_viewport_rect().size.y > 380.0 else 2

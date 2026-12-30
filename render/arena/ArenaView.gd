@@ -551,6 +551,17 @@ func _react(e: Dictionary) -> void:
 		"alarm":
 			overlay.banner({"body": "They found one of their own", "dawn": "Dawn. They are awake"}.get(e["why"], "They know"), "bad")
 			_startle()
+		"reserve":
+			fx.play(Fx.BEAM, to3(e["at"], 2.2), Vector2(1.1, 4.4), Color("6fd3ff"), 0.9, 0.0, "up")
+			fx.play(Fx.RING, to3(e["at"], 0.07), Vector2(2.4, 2.4), Color("6fd3ff"), 0.7, 0.0, "flat")
+			Sound.play("portal")
+		"turn":
+			overlay.banner(str(e["line"]), "bad")
+			Sound.play("ambush")
+			_startle()
+		"turned":
+			Sound.play("chime")
+			overlay.banner(str(e["line"]), "good")
 		"overrun":
 			overlay.banner("Reinforcements. Get them out", "bad")
 		"portal":
@@ -892,6 +903,19 @@ func _ambient(delta: float) -> void:
 			fx.play(Fx.SMOKE, to3(u.pos, 0.14), Vector2.ONE * (0.45 if not u.boss else 1.0), Color("9a8468", 0.55), 0.45, 0.8, "face", 0.0, Vector3(-u.facing.x * 0.4, 0.3, 0), 0.6)
 
 
+## The gate everybody has to reach, or the ground they hold until the bell.
+func _new_goal() -> void:
+	var gate: bool = Turn.on(sim, "gate")
+	var at: Vector3 = to3(Turn.ground(sim))
+	var tone: Color = Color("fbbf24")
+	marks.disc(at, float(Turn.row(sim).get("near", 3.0)), Color(tone, 0.8), 4)
+	fx.hold(Fx.GLOW, at + Vector3(0, 1.0, 0), Vector2.ONE * 6.0, Color(tone, 0.3), 0.0)
+	if gate:
+		fx.hold(Fx.DOOR, at + Vector3(0, 1.95, 0), Vector2(2.6, 3.9), tone, 1.0, 0.35, "up")
+		_gate_lamp.visible = true
+		_gate_lamp.position = at + Vector3(0, 1.6, 0.6)
+
+
 func _draw_field(delta: float, pace: float) -> void:
 	var blend: float = clampf(_since_tick / STEP, 0.0, 1.0)
 	marks.begin()
@@ -919,6 +943,8 @@ func _draw_field(delta: float, pace: float) -> void:
 		fx.hold(Fx.DOOR, g + Vector3(0, 1.95, 0), Vector2(2.6, 3.9), Color("34d399"), clampf(open_for, 0.0, 1.0), 0.35, "up")
 		fx.hold(Fx.GLOW, g + Vector3(0, 1.5, 0), Vector2.ONE * 7.0, Color("34d399", 0.45), 0.0)
 		fx.hold(Fx.SPARKLE, g + Vector3(0, 2.0, 0.2), Vector2(3.4, 4.0), Color("a7f3d0"), fmod(_age * 0.6, 1.0), 0.0, "up", 0.0, 0.7)
+	if Turn.ground(sim) != Vector2.INF and sim.outcome == "":
+		_new_goal()
 	for z: Dictionary in sim.bp.hazards:
 		_burning_ground(z)
 	for t: Dictionary in sim.telegraphs:

@@ -1,0 +1,13 @@
+{
+  "_note": "Goals that change in the middle of a fight. From from_floor on, on floors that are won by clearing them, chance is how often one waits. It comes when only the last band is still to appear. bell: hold until it rings. gate: get everybody to it, more come from behind. head: bring down one of them and the rest run. left is in seconds.",
+  "from_floor": 4,
+  "chance": 0.4,
+  "kinds": {
+    "bell": {"left": 50.0, "every": 8.0, "sends": 1, "with": "raider",
+      "said": "The road closes behind you. Hold until the bell rings.", "goal": "hold until the bell", "mark": "The goal changed: hold until the bell", "won": "The bell rings"},
+    "gate": {"left": 40.0, "every": 7.0, "sends": 2, "with": "goblin", "near": 3.6, "busy": 3.0, "falls": 0.02,
+      "said": "The roof is coming down. Get everybody to the gate.", "goal": "everybody to the gate", "mark": "The goal changed: out through the gate", "won": "Everybody is at the gate"},
+    "head": {"hp": 1.35, "power": 1.05, "name": "The one giving orders",
+      "said": "One of them gives the orders. Bring that one down and the rest will run.", "goal": "bring down the one giving orders", "mark": "The goal changed: the one giving orders", "won": "The one giving orders is down"}
+  }
+}

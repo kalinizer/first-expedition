@@ -32,6 +32,8 @@ var collapsed: Dictionary = {}            # dimension id -> true
 var notes: Array[Dictionary] = []         # {at, text, tone}
 var raid: CombatSimulator = null
 var raid_squad: Array[String] = []
+var last_fight: Dictionary = {}           # the last expedition, to be looked at again. See Rewatch
+var spared: Dictionary = {}               # floor -> how many were let go there, see Mercy
 var raid_start: Dictionary = {}           # what the squad looked like on the way in
 var report: Dictionary = {}               # the last debrief, until it has been read
 var decision: Dictionary = {}             # the choice waiting for the Master
@@ -1708,6 +1710,9 @@ func _set_up_raid(floor_num: int, people: Array[HeroData], leader_id: String, st
 	raid.mind["lessons"] = memorial.lessons()
 	if stream == "RAID":
 		Nemesis.wait_for(self, mission)
+		if Turn.fits(raid.bp):
+			Turn.draw(raid, _next_stream("TURN"))
+		Mercy.remember(self, DeterministicStream.derive(root, "MERCY", int(cursors["RAID"])))
 	Trace.lay(raid, traces)
 
 
@@ -1869,14 +1874,16 @@ func start_expedition(floor_num: int, squad: Array[String], leader_id: String, p
 	for h: HeroData in members:
 		LobbyLife.begin(self, h, "Tower", "tower")
 		h.expeditions += 1
-		raid_start[h.hero_id] = {"level": h.level, "stress": h.stress, "kills": h.kills, "bosses": int(h.weapon.get("bosses", 0)), "wounds": h.persistent_injuries.duplicate()}
+		_set_out(h)
 	Strike.going_in(self)
 	_set_up_raid(floor_num, members, leader_id, "RAID", plan, "", mission)
 	raid.keepers.assign(second)
+	_fill_bench()
 	if not raid.night.is_empty():
 		raid.night["who"] = _captive().to_dict()
 	if SideDoors.is_door(floor_num):
 		SideDoors.enter(self, floor_num)
+	Rewatch.begin(self)
 	return OK
 
 
@@ -1897,6 +1904,33 @@ func issue_tactical_arrow(from: Vector2, to: Vector2, part: String = "") -> Dict
 
 func shift_formation(to: String) -> Dictionary:
 	return CombatRules.shift(raid, to) if raid != null else no("Nobody is in the Tower")
+
+
+## Those at the portal step in for whoever has fallen. From here on they are part of the squad, with everything that means.
+func send_reserve() -> Dictionary:
+	if raid == null:
+		return no("Nobody is in the Tower")
+	var r: Dictionary = Reserve.send(raid)
+	for id: String in r["went"]:
+		support.erase(id)
+		raid_squad.append(id)
+		hero(id).expeditions += 1
+		_set_out(hero(id))
+	return r
+
+
+func _set_out(h: HeroData) -> void:
+	raid_start[h.hero_id] = {"level": h.level, "stress": h.stress, "kills": h.kills, "bosses": int(h.weapon.get("bosses", 0)), "wounds": h.persistent_injuries.duplicate()}
+
+
+func _fill_bench() -> void:
+	for id: String in raid.keepers:
+		if hero(id) != null:
+			raid.bench[id] = hero(id)
+
+
+func hold_back(on: bool) -> Dictionary:
+	return Mercy.order(raid, on) if raid != null else no("Nobody is in the Tower")
 
 
 func rally_flare(at: Vector2) -> Dictionary:
@@ -1941,6 +1975,7 @@ func finish_expedition() -> Dictionary:
 		return no("It is not over")
 	if not mock.is_empty():
 		return _finish_mock()
+	Rewatch.end(self)
 	var found: Dictionary = Trace.bring_home(self)
 	_read_pages()                        # an Engraving can wake in the fight that kills its owner
 	var floor_num: int = SideDoors.place_of(raid.bp.floor_number)
@@ -1960,6 +1995,7 @@ func finish_expedition() -> Dictionary:
 			r["survivors"].append(u.hero.hero_id)
 	if not found.is_empty():
 		r["trace"] = found
+	Mercy.bring_home(self, r)
 	var word: String = Nemesis.after(self, r)
 	if word != "":
 		say(word, "good" if r.has("avenged") else "bad")
@@ -3113,6 +3149,7 @@ func to_dict() -> Dictionary:
 		"haunted": haunted.duplicate(true), "stories": stories.duplicate(true),
 		"threads": threads.duplicate(true), "nemesis": nemesis.duplicate(true), "recent": recent.duplicate(true),
 		"strike": strike.duplicate(true), "officers": officers.duplicate(), "proposals": proposals.duplicate(true), "resting": resting.duplicate(),
+		"last_fight": last_fight.merged({"log": raid.log.duplicate(true), "hand": raid.hand_left.duplicate()}, true) if raid != null and raid.recording else last_fight, "spared": spared.duplicate(),
 	}
 
 
@@ -3125,7 +3162,7 @@ static func from_dict(d: Dictionary) -> GameSession:
 	s.memorial.from_dict(d["memorial"])
 	for row: Dictionary in d["heroes"]:
 		s.heroes.append(HeroData.from_dict(row))
-	for k: String in ["cursors", "taken_names", "mourning", "grief_for", "collapsed", "raid_start", "report", "decision", "trial", "ruins", "mock", "told", "haunted", "strike", "officers"]:
+	for k: String in ["cursors", "taken_names", "mourning", "grief_for", "collapsed", "raid_start", "report", "decision", "trial", "ruins", "mock", "told", "haunted", "strike", "officers", "last_fight", "spared"]:
 		s.set(k, (d.get(k, {}) as Dictionary).duplicate(true))
 	s.last_mock_day = d.get("last_mock_day", 0)
 	s.nemesis = (d.get("nemesis", {}) as Dictionary).duplicate(true)
@@ -3164,4 +3201,6 @@ static func from_dict(d: Dictionary) -> GameSession:
 		for row: Dictionary in s.mock.get("people", []):
 			by_id[row["hero_id"]] = HeroData.from_dict(row)      # a practice fight has its own bodies
 		s.raid = CombatSimulator.from_dict(d["raid"], TowerGenerator.blueprint(s.root, d["raid"]["floor"], s.difficulty, d["raid"]["patrol"], d["raid"].get("mission", ""), s.tower_air), by_id, s.bonds, s.difficulty)
+		s._fill_bench()
+		Rewatch.resume(s)
 	return s

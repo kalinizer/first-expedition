@@ -137,7 +137,7 @@ static func word_color(u: CombatUnit) -> Color:
 
 
 func can_act() -> bool:
-	return GameState.session != null and GameState.session.raid != null and GameState.session.raid.act_ready(unit)
+	return GameState.fight() != null and GameState.fight().act_ready(unit)
 
 
 static func pips(durability: float) -> int:

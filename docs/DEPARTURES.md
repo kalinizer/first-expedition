@@ -111,3 +111,13 @@ From the master prompt, Phase 1. Done as written unless it is listed here.
 - **What people choose is weighted chance** among the best three. It comes from a stream for each person and hour (LIFE), so everybody else's day stays as it was when one more person arrives.
 - **Long shifts are not a matter of choice.** Whoever was asked to stay works until they cannot, as before.
 - **Supper is laid at 19:00** for whoever is half hungry, and the kitchen is dark at night. Before, everybody ate every fourteen hours, also at two in the morning.
+
+## From the owner's chapter notes, 30 December 2026
+See `docs/research/chapter_notes_compared.md` for the whole list.
+- **Weekday dungeons** never pay gems, and their enemies are weaker than in the first version (`hard` in `data/doors.json`).
+- **A strike** ends with your word or without it. Breaking it stops everybody involved for 36 hours; nobody is killed by a strike.
+- **Officers** never summon, sacrifice or send anybody into the Tower. They do small things at dawn and propose the rest.
+- **A goal that changes** comes on Floors 4, 6, 7 and 8 only, four times in ten, when the last band is still to come. Bosses, missions and dungeons keep their goal.
+- **Holding back** pulls blows to 72%; whoever is under 30% health gives up. Bosses never do. Vengeful and Cold-Blooded people do not listen. Nobody is captured. Pay is the same, but elites who were let go bring no gems.
+- **The second squad** steps in only for somebody who fell, so never more than five fight. It costs 50 energy and a pair of hands at the portal.
+- **Watching a fight again** keeps the last expedition only, about 37 KB in the save. After a change to the rules an old fight can come out differently, and the screen says so.

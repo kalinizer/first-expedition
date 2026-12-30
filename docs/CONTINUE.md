@@ -11,12 +11,13 @@ For whoever carries on: another Claude session, or somebody else's Claude. This 
 Only one of you works on this branch at a time. Pull before you start, and hand it back with a push that its owner has agreed to.
 
 ## Where it stands, 30 December 2026
-- Branch `lobby-rings`. 62 cases, 2,983 checks, 0 failed. Build 15 was made from it for Mac.
+- Branch `visual-overhaul`. 74 cases, 3,617 checks, 0 failed.
 - Checklist (`docs/NOVEL_CHECKLIST.md`, 40 items): 14 done, 8 partly, 18 open. The order is in `docs/ROADMAP.md`.
 - **The branch `visual-overhaul` is the newest.** It holds the living lobby (Phase 1), the new look of home, world and fights, and every sound from recordings.
   Read `docs/visual-style.md`, `docs/visual/` and `docs/licenses.md`. Phases of the owner's master prompt: 1, 3 and 5 done, 4 done except the heroes.
   **Phase 2 and everything about human characters belongs to a friend of the owner. Do not touch figures, portraits or their data without asking.**
-- **Next: round 10**, weekday dungeons. Finished on the branch `round-10` (`cf46394`), not merged: six bot accounts buried 64 people with the doors and 29 without, and two accounts make most of that. Find out why, then merge.
+- Weekday dungeons (round 10), strikes, officers, goals that change, holding back, the second squad and watching a fight again are in, from the owner's chapter notes. What was left out and why: `docs/research/chapter_notes_compared.md`.
+- **Next:** Floors 11 to 20 (`docs/ROADMAP.md`), and a phone in somebody's hand.
 - Partly done by later work, so read the code first: house rules (`House.gd`), enemies who come back (`Nemesis.gd`), stories from the past (`past_*` in `data/events.json`), hometowns, five and six stars.
 
 ## Commands

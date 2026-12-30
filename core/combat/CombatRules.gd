@@ -276,6 +276,7 @@ static func shift(sim: CombatSimulator, to: String) -> Dictionary:
 	var why: String = shift_problem(sim, to)
 	if why != "":
 		return {"ok": false, "reason": why}
+	Rewatch.note(sim, "shift", [to])
 	var r: Dictionary = rules("formation")
 	var by: CombatUnit = caller(sim)
 	if shift_cost(sim) <= 0.0:

@@ -3,9 +3,10 @@ class_name ClimbRun extends RefCounted
 ## The player it imitates patrols until the squad is about as strong as the floor asks, builds what helps, heals people first,
 ## gives orders in the fight and promotes whoever is ready.
 
-const RAIDS: int = 110                   # somebody who has not got further by then has given up
+var raids: int = 110                   # somebody who has not got further by then has given up
 ## Average level it waits for. Floors 4 and up name their own, and it goes in one below that.
 const READY: Array[int] = [0, 0, 3, 8]
+var doors: bool = false                 # goes through an open weekday door instead of on patrol, when the squad is up to it
 var hasty: bool = false                  # goes up whenever it has five people, whatever they can do
 
 const BUILDS: Array[String] = ["yard", "barracks", "mess", "smithy", "tactics", "quarters"]
@@ -16,6 +17,8 @@ func run(a: PackedStringArray) -> void:
 	var diff: String = a[1] if a.size() > 1 else "Standard"
 	var from: int = int(a[2]) if a.size() > 2 else 1
 	hasty = a.size() > 3 and a[3] == "hasty"
+	doors = a.size() > 3 and a[3] == "doors"
+	raids = int(a[4]) if a.size() > 4 else raids
 	for i: int in n:
 		print("CLIMB ", JSON.stringify(_play(from + i, diff)))
 
@@ -32,7 +35,7 @@ func _play(seed_value: int, diff: String) -> Dictionary:
 	var bot: TestBot = TestBot.new(s)
 	var out: Dictionary = {"seed": seed_value, "diff": diff, "floors": {}, "raids": 0, "patrols": 0, "patrol_dead": 0, "promoted": 0, "trials": 0, "changed": []}
 	var idle: int = 0
-	while s.floors_cleared < TowerGenerator.top_floor() and int(out["raids"]) < RAIDS and idle < 40:
+	while s.floors_cleared < TowerGenerator.top_floor() and int(out["raids"]) < raids and idle < 40:
 		_morning(s, bot, out)
 		var f: int = s.floors_cleared + 1
 		var level: float = bot.average_level()
@@ -51,6 +54,7 @@ func _play(seed_value: int, diff: String) -> Dictionary:
 			out["raids"] += 1
 			if patrol:
 				out["patrols"] += 1
+				out["doors"] = int(out.get("doors", 0)) + int(SideDoors.is_door(int(went["floor"])))
 				out["patrol_dead"] += went["dead"].size()
 			else:
 				var row: Dictionary = out["floors"].get(str(f), {"tries": 0, "dead": 0, "level": level, "first": went["outcome"], "day": s.clock.day()})
@@ -80,11 +84,19 @@ func _play(seed_value: int, diff: String) -> Dictionary:
 
 ## The highest cleared floor the squad is comfortably above.
 func _patrol(s: GameSession, level: float) -> int:
+	if doors and squad_is_up_to(s, level):
+		for id: String in SideDoors.open(s):
+			if SideDoors.problem(s, SideDoors.number(s, id)) == "":
+				return SideDoors.number(s, id)
 	var best: int = 1
 	for f: int in range(2, s.floors_cleared + 1):
 		if level >= _ready_for(s, f) + 1:
 			best = f
 	return best
+
+
+func squad_is_up_to(s: GameSession, level: float) -> bool:
+	return SideDoors.unlocked(s) and level >= SideDoors.asks(SideDoors.depth(s))
 
 
 func _morning(s: GameSession, bot: TestBot, out: Dictionary) -> void:

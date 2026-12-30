@@ -228,7 +228,7 @@ Measured with `tests/Climb.gd`: whole accounts from Floor 1, played by a bot tha
   Plaza keeps its name until five people are there, and the map of the wards comes with the tray.
 - **Report a problem** in the settings (`ui/Report.gd`): one zip with the save, the log, a picture and a page of facts. Nothing is sent by the game, and the name of the home folder is cut out of the log.
 - **Windows** has an export preset. The .exe was never started on Windows; its data were run with the Mac engine.
-- Round 10 (side doors, branch `round-10`, `cf46394`) is finished and **not merged**: six bot accounts buried 64 with the doors and 29 without. Two of them make the difference. Find out why first.
+- Round 10 (side doors) is merged, with easier enemies: 0 to 0.2 deaths a visit in 20 fights a door, a patrol 0.1.
 - **Changed tests:** three cases press Begin instead of Register, because that is the first button now.
 - Seen at 1280x720 and 740x360: title, form, base, settings, report, first expedition. The talk between two people is seen on screen too.
 - 52 cases, 2,540 passed, 0 failed.

@@ -51,6 +51,10 @@ func _write(list: VBoxContainer, s: GameSession) -> void:
 	var came: int = maxi(int(s.cursors.get("HERO", 0)), accounted)
 	list.add_child(_text("Day %d. %s came through the door." % [s.clock.day(), "One person" if came == 1 else "%d people" % came], 17, UiKit.SEPIA))
 
+	if Rewatch.ready(s) and s.raid == null:
+		var see: Button = LostPage._pen("Watch the last fight again", func() -> void: EventBus.rewatch_asked.emit())
+		see.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		list.add_child(see)
 	list.add_child(_head("Still here"))
 	if s.heroes.is_empty():
 		list.add_child(_text("Nobody is here.", 15, UiKit.SEPIA))

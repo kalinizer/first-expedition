@@ -2,8 +2,9 @@ class_name DebriefOverlay extends Sheet
 ## Five seconds of what mattered: a timeline, who changed, and what came home.
 
 signal done
+signal again                             # they want to see it once more
 
-const SHOW: Array[String] = ["death", "nemesis", "structure_down", "boss_kill", "trace", "last_kill", "chain", "fusion", "awaken", "refusal", "guard", "part", "mended", "scavenge", "shatter", "panic", "phase", "ambush_sprung", "ambush", "shop", "evac"]
+const SHOW: Array[String] = ["death", "nemesis", "turn", "reserve", "spared", "structure_down", "boss_kill", "trace", "last_kill", "chain", "fusion", "awaken", "refusal", "guard", "part", "mended", "scavenge", "shatter", "panic", "phase", "ambush_sprung", "ambush", "shop", "evac"]
 const MAX_MARKS: int = 7
 
 var report: Dictionary
@@ -36,6 +37,11 @@ func _ready() -> void:
 		close(), "next")
 	go.custom_minimum_size.y = 54
 	go.add_theme_font_size_override("font_size", 20)
+	var foot: Array = [UiKit.grow(go)]
+	if Rewatch.ready(GameState.session):
+		var see: Button = UiKit.button("Watch again", "", func() -> void: again.emit(), "again")
+		see.custom_minimum_size.y = 54
+		foot.push_front(see)
 	var right: VBoxContainer = _haul()
 	if report.has("trace"):
 		right.add_child(UiKit.section(str(report["trace"]["name"])))
@@ -43,7 +49,7 @@ func _ready() -> void:
 		for i: int in 2:                   # what was found stands before what was earned
 			right.move_child(right.get_child(-1), 0)
 	_mattered(right)
-	var cols: HBoxContainer = UiKit.row([UiKit.grow(UiKit.scroll(people), 1.9), UiKit.hairline(true), UiKit.grow(UiKit.col([UiKit.scroll(right), go], 8))], 16)
+	var cols: HBoxContainer = UiKit.row([UiKit.grow(UiKit.scroll(people), 1.9), UiKit.hairline(true), UiKit.grow(UiKit.col([UiKit.scroll(right), UiKit.row(foot, 8)], 8))], 16)
 	cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.add_child(cols)
 
@@ -109,6 +115,12 @@ static func describe(e: Dictionary) -> Array:
 			return ["alert", "%s panics" % who, UiKit.VIOLET]
 		"phase":
 			return ["crown", "%s rages" % str(e.get("name", "The boss")).get_slice(" ", 0), UiKit.RED]
+		"turn":
+			return ["next", str(Turn.table()["kinds"][e["what"]]["mark"]), UiKit.GOLD]
+		"reserve":
+			return ["person", "%s steps in" % who, UiKit.MARK]
+		"spared":
+			return ["exit", "One let go" if int(e["n"]) == 1 else "%d let go" % int(e["n"]), UiKit.GREEN]
 		"ambush":
 			return ["eye", "Ambush" if not e.get("foreseen", false) else "Ambush, seen coming", UiKit.RED if not e.get("foreseen", false) else UiKit.MARK]
 		"ambush_sprung":
