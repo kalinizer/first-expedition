@@ -262,7 +262,7 @@ func _data() -> void:
 	var parts: Dictionary = ModularSpriteAssembler.sheet_meta("sprites")["variants"]
 	for k: String in t["monsters"]:
 		for l: String in ModularSpriteAssembler.monster_layers(t["monsters"][k].get("layers", [])):
-			if not parts.has(l):
+			if not parts.has(l) and not FileAccess.file_exists("res://assets/live/%s.json" % l.trim_prefix("body_")):      # some have only a body, never drawn flat
 				wrong.append("%s wears %s" % [k, l])
 	var made: Array = (Tables.table("workshop")["items"] as Array).map(func(i: Dictionary) -> String: return i["id"])
 	for k: String in Tables.table("workshop")["in_the_tower"]:

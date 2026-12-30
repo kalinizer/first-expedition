@@ -259,6 +259,8 @@
  ],
  "fight_warnings": {
   "slam": "Big swing coming. Move them, Master.",
+  "bell": "The bell got one of them up again. Whoever is holding the rope has to go.",
+  "hatch": "That egg was not an egg any more. The others will not wait either.",
   "horn": "He is calling for more of them. Arrows would shut that horn up.",
   "low": "{name} will not take another one.",
   "weapon": "{name}'s weapon is nearly through.",

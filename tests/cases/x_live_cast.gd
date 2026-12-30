@@ -1,7 +1,7 @@
 extends TestCase
 ## The figures with real bodies: whatever a hero or a monster can wear or hold has a model, and every movement of the game has its clip.
 
-const KINDS: Array[String] = ["man", "woman", "goblin", "hob", "chief", "warg", "toad"]
+const KINDS: Array[String] = ["man", "woman", "goblin", "hob", "chief", "warg", "toad", "drake", "dragon", "egg"]
 
 
 func title() -> String:

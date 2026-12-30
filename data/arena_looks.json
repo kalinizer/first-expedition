@@ -5,7 +5,9 @@
       "tiles": {"earth": "earth", "path": "track", "grass": "meadow", "wet": "sludge", "rock": "rock", "wood": "logs", "tree": "leaf"},
       "by_floor": {"1": "road", "2": "palisade", "3": "pit", "4": "siege_gate", "5": "night_camp", "6": "canyon", "7": "trench", "8": "palisade", "9": "siege_gate", "10": "warlord_hall"},
       "by_mode": {"Annihilation": "road", "Siege": "siege_gate", "Escort": "canyon", "Survival": "trench", "Infiltration": "night_camp", "Boss": "pit"}
-    }
+    },
+    "The Drowned Streets": {"tiles": {"earth": "wall_top", "path": "wall_top", "grass": "sludge", "wet": "sludge", "rock": "rock", "wood": "planks", "tree": "leaf"}, "by_floor": {"11": "drowned_street", "12": "drowned_street", "13": "drowned_street", "14": "drowned_hall", "15": "drowned_quay"}, "by_mode": {"Annihilation": "drowned_street", "Siege": "drowned_hall", "Escort": "drowned_street", "Survival": "drowned_hall", "Infiltration": "drowned_street", "Boss": "drowned_quay"}},
+    "The Nest": {"tiles": {"earth": "rock", "path": "ash", "grass": "ash", "wet": "sludge", "rock": "rock", "wood": "logs", "tree": "ash"}, "by_floor": {"16": "nest", "17": "nest", "18": "nest_choir", "19": "nest", "20": "nest_shelf"}, "by_mode": {"Annihilation": "nest", "Siege": "nest", "Escort": "nest", "Survival": "nest", "Infiltration": "nest_choir", "Boss": "nest_shelf"}}
   },
   "looks": {
     "road": {
@@ -37,6 +39,12 @@
     "warlord_hall": {
       "builder": "warlord_hall", "beyond": {}, "clock": false, "tiles": {"earth": "stone_dark", "path": "carpet", "grass": "ash", "rock": "stone_dark", "tree": "ash"},
       "relief": {"north": [0.8, 0.0, 1, 1.0], "south": [1.2, -2.0, 1, 1.0], "west": [2.0, 0.0, 1, 1.0], "east": [2.0, 0.0, 1, 1.0]},
-      "light": {"sun": [-60, 165], "sun_color": "7f86c8", "sun_energy": 0.55, "ambient": "5a5488", "ambient_energy": 0.72, "haze": "15121f", "mist": 0.30, "sky": "5a4a78", "saturation": 1.08}}
+      "light": {"sun": [-60, 165], "sun_color": "7f86c8", "sun_energy": 0.55, "ambient": "5a5488", "ambient_energy": 0.72, "haze": "15121f", "mist": 0.30, "sky": "5a4a78", "saturation": 1.08}},
+    "drowned_street": {"builder": "drowned", "beyond": {"boulder": 6}, "relief": {"north": [1.0, 0.0, 1, 1.0], "south": [1.2, -1.0, 1, 1.0], "west": [2.2, 0.0, 1, 1.0], "east": [2.2, 0.0, 1, 1.0]}, "light": {"sun": [-42, 150], "sun_color": "cfe4e0", "sun_energy": 1.0, "ambient": "6c8c9c", "ambient_energy": 0.8, "haze": "6f8e94", "mist": 0.7, "sky": "8fb0b6", "saturation": 0.92}},
+    "drowned_hall": {"builder": "drowned", "beyond": {}, "clock": false, "relief": {"north": [1.0, 0.0, 1, 1.0], "south": [1.2, -1.0, 1, 1.0], "west": [2.2, 0.0, 1, 1.0], "east": [2.2, 0.0, 1, 1.0]}, "light": {"sun": [-58, 165], "sun_color": "9cc4cc", "sun_energy": 0.7, "ambient": "4c6c84", "ambient_energy": 0.8, "haze": "1e2c38", "mist": 0.45, "sky": "4a6678", "saturation": 0.98}},
+    "drowned_quay": {"builder": "drowned", "beyond": {"boulder": 10}, "relief": {"north": [1.0, 0.0, 1, 1.0], "south": [1.2, -1.0, 1, 1.0], "west": [2.2, 0.0, 1, 1.0], "east": [2.2, 0.0, 1, 1.0]}, "light": {"sun": [-26, 200], "sun_color": "f0c69a", "sun_energy": 0.95, "ambient": "5c7488", "ambient_energy": 0.76, "haze": "5c6c78", "mist": 0.8, "sky": "7c8c9c", "saturation": 0.98}},
+    "nest": {"builder": "nest", "beyond": {"boulder": 34, "dead": 10, "tall": [2.2, 3.6]}, "relief": {"north": [0.6, 2.6, 2, 1.3], "south": [1.0, -2.2, 1, 1.2], "west": [2.6, 1.6, 1, 1.4], "east": [2.6, 1.8, 1, 1.4]}, "light": {"sun": [-40, 160], "sun_color": "ffd2a0", "sun_energy": 1.15, "ambient": "8c6c64", "ambient_energy": 0.76, "haze": "8c6a58", "mist": 0.55, "sky": "b08a70", "saturation": 1.0}},
+    "nest_choir": {"builder": "nest", "beyond": {"boulder": 16, "dead": 6, "tall": [2.2, 3.6]}, "clock": false, "relief": {"north": [0.6, 2.6, 2, 1.3], "south": [1.0, -2.2, 1, 1.2], "west": [2.6, 1.6, 1, 1.4], "east": [2.6, 1.8, 1, 1.4]}, "light": {"sun": [-56, 170], "sun_color": "ffb070", "sun_energy": 0.75, "ambient": "6a4c58", "ambient_energy": 0.76, "haze": "2a1a1e", "mist": 0.35, "sky": "5a3c40", "saturation": 1.04}},
+    "nest_shelf": {"builder": "nest", "beyond": {"boulder": 26}, "relief": {"north": [0.8, 1.4, 1, 1.2], "south": [0.8, -5.0, 1, 0.8], "west": [2.6, 1.0, 1, 1.4], "east": [2.0, -4.0, 1, 0.8]}, "light": {"sun": [-22, 205], "sun_color": "ffb47c", "sun_energy": 1.15, "ambient": "7c6878", "ambient_energy": 0.74, "haze": "8c6c70", "mist": 0.6, "sky": "c09488", "saturation": 1.04}}
   }
 }

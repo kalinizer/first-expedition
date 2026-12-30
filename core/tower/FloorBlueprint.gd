@@ -9,12 +9,15 @@ var hazard_tag: String
 var time_limit_sec: float
 var size: Vector2
 var walls: Array[Dictionary] = []    # {x, gap_from, gap_to}: a wall across the field with one opening
+var water: float = 0.0              # how deep the whole place stands in it, 0 to 1
+var dry: Array[Vector3] = []         # x, z, radius: where it does not
 var mud: Array[Vector3] = []         # x, z, radius
 var hazards: Array[Dictionary] = []  # {kind: "acid"|"magma"|"poison"|"frost", pos: Vector2, radius, all: monsters too}
 var enemy_squad_definitions: Array[Dictionary] = []
 var room_nav_graph: Dictionary = {}  # room index -> Array of {to, at: Vector2}
 var boss_title: String = ""
 var boss_weak_point: String = ""     # a weapon kind
+var boss_weak_text: String = ""
 var boss_affix: Dictionary = {}
 var reward: Dictionary = {}
 var might: float = 1.0               # how strong everyone on this floor is, on top of its number

@@ -42,13 +42,13 @@ func field(floor_num: int = 1) -> CombatSimulator:
 
 
 func _rows() -> void:
-	same(TowerGenerator.top_floor(), 10, "ten floors")
+	same(TowerGenerator.top_floor(), 20, "twenty floors")
 	var met: Dictionary = {}
 	var bands: Dictionary = {}
 	var twice: bool = true
 	var fair: bool = true
 	for root: int in 60:
-		for f: int in range(4, 11):
+		for f: int in range(4, 21):
 			var b: FloorBlueprint = TowerGenerator.blueprint(root, f, "Standard")
 			var again: FloorBlueprint = TowerGenerator.blueprint(root, f, "Standard")
 			twice = twice and str(b.enemy_squad_definitions) == str(again.enemy_squad_definitions)
@@ -66,10 +66,10 @@ func _rows() -> void:
 	check(bands.size() >= 14, "and different accounts meet different ones", str(bands.size()))
 	check(fair, "no more than six at once in a wave")
 	var steps: bool = true
-	for f: int in range(2, 11):
+	for f: int in range(2, 21):
 		steps = steps and int(TowerGenerator.blueprint(1, f, "Standard").level) >= int(TowerGenerator.blueprint(1, f - 1, "Standard").level)
 	check(steps, "each floor asks for at least as much as the one below it")
-	for f: int in range(1, 11):
+	for f: int in range(1, 21):
 		check((Tables.table("codex")["tablets"] as Dictionary).has(str(f)), "Floor %d leaves a page" % f)
 
 
@@ -83,7 +83,8 @@ func _looks() -> void:
 			continue
 		for who: int in 40:
 			for l: String in ModularSpriteAssembler.monster_layers(ModularSpriteAssembler.looks_of(kind, who)):
-				if not known.has(l):
+				# The lands above the Frontier were never drawn flat: their beasts only have a body
+				if not known.has(l) and LiveFigures.pieces_of(LiveFigures.kind_of([l] as Array[String]), [l] as Array[String]).is_empty():
 					drawn = false
 					missing = l
 	check(drawn, "every part of every enemy is drawn", missing)

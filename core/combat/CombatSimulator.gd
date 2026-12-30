@@ -736,6 +736,7 @@ func tick() -> void:
 		elif u.active():             # a wound may just have finished them
 			_think_monster(u, dt)
 	_tick_shots(dt)
+	Lands.tick(self, dt)
 	_tick_hazards(dt)
 	_push_apart()
 	_tick_portal(dt)
@@ -809,6 +810,7 @@ func _spawn(kind: String, at: Vector2, elite: String = "") -> CombatUnit:
 	units.append(m)
 	if m.boss:
 		_give_parts(m)
+	Lands.spawned(self, m)
 	events.append({"t": "spawn", "uid": m.uid})
 	return m
 
@@ -1778,6 +1780,9 @@ func _think_monster(u: CombatUnit, dt: float) -> void:
 	if u.stagger > 0.0:
 		u.set_state("hit")
 		return
+	if u.speed <= 0.0:                   # an egg has no opinions
+		u.set_state("idle")
+		return
 	if NightWatch.think_guard(self, u, dt):
 		return
 	for t: Dictionary in telegraphs:
@@ -1802,6 +1807,8 @@ func _think_monster(u: CombatUnit, dt: float) -> void:
 			u.set_state("idle")
 		return
 	if u.boss and _boss_special(u, foes):
+		return
+	if Lands.rings(self, u):
 		return
 	if u.kind == "shaman" and float(u.special_cd.get("mend", 0.0)) <= 0.0:
 		for a: CombatUnit in living(1):
@@ -1891,7 +1898,7 @@ func _heavy(u: CombatUnit, at: CombatUnit, foes: Array[CombatUnit]) -> bool:
 	if row.is_empty() or float(u.special_cd.get("heavy", 0.0)) > 0.0:
 		return false
 	u.special_cd["heavy"] = float(row["cooldown"])
-	_telegraph({"uid": u.uid, "shape": "circle", "at": at.pos, "radius": row["radius"], "left": row["windup"], "total": row["windup"], "power": row["power"], "thrown": u.style != "melee"}, foes)
+	_telegraph({"uid": u.uid, "shape": "circle", "at": at.pos, "radius": row["radius"], "left": row["windup"], "total": row["windup"], "power": row["power"], "thrown": u.style != "melee"}.merged({"leaves": row["leaves"]} if row.has("leaves") else {}), foes)
 	u.set_state("weapon_swing", true)
 	return true
 
@@ -2254,7 +2261,7 @@ func _boss_special(u: CombatUnit, foes: Array[CombatUnit]) -> bool:
 		for i: int in mini(int(w["count"]), foes.size()):
 			var h: CombatUnit = marked.pop_at(rng.range_i(0, marked.size() - 1))
 			_telegraph({"uid": u.uid, "shape": "circle", "at": h.pos, "radius": w["radius"], "left": float(w["windup"]) + 0.35 * i, "total": float(w["windup"]) + 0.35 * i,
-				"power": float(w["power"]) * part_factor("rain")}, foes)
+				"power": float(w["power"]) * part_factor("rain")}.merged({"leaves": w["leaves"]} if w.has("leaves") else {}), foes)
 		u.set_state("block", true)
 		return true
 	if d < 3.2 and float(u.special_cd.get("slam", 0.0)) <= 0.0:
@@ -2271,7 +2278,7 @@ func _boss_special(u: CombatUnit, foes: Array[CombatUnit]) -> bool:
 		u.special_cd["charge"] = float(c["cooldown"]) * (0.7 if part_factor("slam") < 1.0 else 1.0)
 		_face(u, prey.pos)
 		_telegraph({"uid": u.uid, "shape": "line", "at": u.pos, "dir": u.facing, "length": c["length"], "width": c["width"],
-			"left": c["windup"], "total": c["windup"], "power": c["power"]}, foes)
+			"left": c["windup"], "total": c["windup"], "power": float(c["power"]) * part_factor("charge")}.merged({"leaves": c["leaves"], "stays": true} if c.has("leaves") else {}), foes)
 		u.set_state("block", true)
 		return true
 	return false
@@ -2349,7 +2356,8 @@ func _tick_telegraphs(dt: float) -> void:
 			if h.active():
 				h.stagger = maxf(h.stagger, 0.7)
 				CombatRules.shake(self, h, float(CombatRules.rules("footing")["heavy"]))
-		if t["shape"] == "line":
+		Lands.leaves(self, t)
+		if t["shape"] == "line" and not bool(t.get("stays", false)):
 			u.pos = ((t["at"] as Vector2) + (t["dir"] as Vector2) * float(t["length"])).clamp(Vector2(1, 1), bp.size - Vector2(1, 1))
 			u.set_state("weapon_swing", true)
 		u.cooldown = 1.1
@@ -2856,7 +2864,7 @@ func _walk(u: CombatUnit, goal: Vector2, dt: float, pace: float) -> void:
 		next.x += 0.8 * signf(next.x - u.pos.x if absf(next.x - u.pos.x) > 0.01 else goal.x - u.pos.x)
 		if absf(u.pos.x - path[0].x) > 1.6:
 			next.x = path[0].x
-	var step: float = u.speed * pace * dt * float(bp.air.get("pace", 1.0)) * (CHILLED if float(u.special_cd.get("chilled", 0.0)) > 0.0 else 1.0)
+	var step: float = u.speed * pace * dt * float(bp.air.get("pace", 1.0)) * (CHILLED if float(u.special_cd.get("chilled", 0.0)) > 0.0 else 1.0) * Lands.wading(self, u)
 	for m: Vector3 in bp.mud:
 		if u.pos.distance_to(Vector2(m.x, m.y)) < m.z and not u.boss and not (u.team == 0 and bought.has("basic_riding")):
 			step *= 0.62
@@ -3018,7 +3026,7 @@ func to_dict() -> Dictionary:
 		list.append(u.to_dict())
 	return {
 		"floor": bp.floor_number, "keepers": keepers.duplicate(), "rng": rng.state, "minds": minds.state, "ctl": ctl.to_dict(), "units": list, "shots": shots.duplicate(true),
-		"telegraphs": telegraphs.duplicate(true), "drops": drops.duplicate(true), "hunter": hunter.duplicate(), "slighted": slighted.duplicate(), "front": front.to_dict() if front != null else {}, "grudge": grudge.duplicate(), "guest": guest.duplicate(true), "time": time, "ticks": ticks, "next_uid": next_uid,
+		"telegraphs": telegraphs.duplicate(true), "drops": drops.duplicate(true), "hunter": hunter.duplicate(), "slighted": slighted.duplicate(), "pools": Lands.pools(self), "front": front.to_dict() if front != null else {}, "grudge": grudge.duplicate(), "guest": guest.duplicate(true), "time": time, "ticks": ticks, "next_uid": next_uid,
 		"next_wave": next_wave, "quiet": quiet, "reinforce_in": reinforce_in, "rush": rush, "shift_rest": shift_rest, "chained": chained.duplicate(), "outcome": outcome, "timeline": timeline.duplicate(true),
 		"grief": grief, "patrol": bp.patrol, "mission": bp.mission, "plan": plan.duplicate(true), "mock": mock, "mock_side": mock_side,
 		"structures": structures.duplicate(true), "ground_weapons": ground_weapons.duplicate(true), "boss_parts": boss_parts.duplicate(true),
@@ -3047,6 +3055,7 @@ static func from_dict(d: Dictionary, blueprint: FloorBlueprint, heroes: Dictiona
 	s.telegraphs.assign((d["telegraphs"] as Array).duplicate(true))
 	s.drops.assign((d["drops"] as Array).duplicate(true))
 	s.hunter = (d.get("hunter", {}) as Dictionary).duplicate()
+	s.bp.hazards.append_array((d.get("pools", []) as Array).duplicate(true))
 	s.timeline.assign((d["timeline"] as Array).duplicate(true))
 	for k: String in ["time", "ticks", "next_uid", "next_wave", "quiet", "reinforce_in", "outcome", "grief"]:
 		s.set(k, d[k])

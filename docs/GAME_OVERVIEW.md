@@ -481,7 +481,7 @@ Composure, sanity, stress and wounds move those odds, and the numbers on the scr
 **Composition Altar.** Fire, water and wind make one Attribute Stone, 87% of the time, up to 98% with help.
 
 ## 11. The Tower
-Ten floors exist, all in one land, the Goblin Frontier. The plan is 100. The seed shifts details, so two accounts meet different versions of a floor and one account always the same. ▸
+Twenty floors exist, in three lands: the Goblin Frontier (1 to 10), the Drowned Streets (11 to 15) and the Nest (16 to 20). The plan is 100. The seed shifts details, so two accounts meet different versions of a floor and one account always the same. ▸
 
 | Floor | Name | Kind | Time | Waves | Who is there | Told before the door | First clear pays |
 |---|---|---|---|---|---|---|---|
@@ -495,8 +495,18 @@ Ten floors exist, all in one land, the Goblin Frontier. The plan is 100. The see
 | 8 | The Second Palisade | Annihilation | 300 s | 4 | Goblin Spearman, Goblin Standard-Bearer, Goblin, Goblin Cutpurse, Warg, Goblin Shieldbearer, Goblin Firebrand, Hobgoblin Sergeant, Goblin Shaman, Goblin Raider | Two walls and a flag. While the flag is up they hit harder, and when it falls they forget what they were doing. | 4800 gold, 250 gems, 5 stones |
 | 9 | The Warlord's Gate | Siege | 330 s | 4 | Warg, Goblin Shieldbearer, Goblin Bowman, Warg Rider, Goblin Cutpurse, Goblin Firebrand, Goblin Raider, Hobgoblin Sergeant, Goblin Standard-Bearer, Goblin Spearman | We took their gate, and now they want it back. The stone behind you is the only way home, so stand in front of it. | 5400 gold, 300 gems, 5 stones |
 | 10 | The Hall of Stolen Crowns | Boss | 420 s | 1 | Hobgoblin Overlord, Hobgoblin Sergeant, Goblin Shieldbearer, Goblin Raider, Goblin Shaman | Every crown on his head had a town under it once. He keeps the ceiling loose for guests. | 10000 gold, 1000 gems, 8 stones |
+| 11 | The Drowned Stair | Annihilation | 270 s | 3 | Drowned Watchman, Drowned Crossbowman, Drowned Gatekeeper | The steps go down, and the Tower goes up, and nobody can say how both are true. Iron is heavy in water. Leave some of it at home. | 5600 gold, 200 gems, 5 stones |
+| 12 | The Counting House | Annihilation | 270 s | 3 | Drowned Watchman, Drowned Crossbowman, Bell-Ringer | They came back for what they had saved, and the water came with them. If somebody rings a bell, find out who. | 6000 gold, 200 gems, 5 stones |
+| 13 | The Long Arcade | Annihilation | 300 s | 4 | Hatchling, Drowned Crossbowman, Drowned Watchman, Drowned Gatekeeper, Bell-Ringer, Spitting Drake | Arches on both sides, and something small swims between them. It did not drown here. It came down from somewhere warmer to eat. | 6500 gold, 250 gems, 5 stones |
+| 14 | The Bell Cistern | Siege | 330 s | 4 | Drowned Watchman, Drowned Crossbowman, Bell-Ringer, Drowned Gatekeeper | A whole town answers to this bell. The stone behind you is the only way home. Keep them off it, and mind who holds the rope. | 7000 gold, 300 gems, 6 stones |
+| 15 | The Quay of Last Orders | Boss | 420 s | 1 | The Harbourmaster, Drowned Watchman, Drowned Gatekeeper, Drowned Crossbowman | He closed the gates so that the ships would be safe, and the town was on the wrong side of them. He is still waiting to be told he did right. | 11000 gold, 900 gems, 8 stones |
+| 16 | The Warm Steps | Annihilation | 270 s | 3 | Hatchling, Egg, Shell Spearman, Spitting Drake, Grown Drake | It is warm here, and dry, and something has swept the floor. An egg left alone does not stay an egg. | 7600 gold, 250 gems, 6 stones |
+| 17 | The Shed Skin | Annihilation | 270 s | 4 | Shell Spearman, Hatchling, Spitting Drake, Egg, Nest Warden, Grown Drake | One skin, laid along the whole gorge like a carpet. It is this year's. People live in the end of it, and they have spears. | 8000 gold, 250 gems, 6 stones |
+| 18 | The Burnt Choir | Annihilation | 300 s | 4 | Shell Spearman, Nest Warden, Hatchling, Grown Drake, Spitting Drake | They used to sing to her here. Then she answered. The ones who are left still keep the hours. | 8500 gold, 300 gems, 7 stones |
+| 19 | The Cradle | Annihilation | 300 s | 4 | Hatchling, Egg, Shell Spearman, Nest Warden, Grown Drake, Spitting Drake | So many, and all of them warm. Nobody here has done anything to you yet. Somebody in the squad will say so. | 9000 gold, 350 gems, 7 stones |
+| 20 | The Shelf Above the Ash | Boss | 480 s | 1 | The Old One, Hatchling, Shell Spearman, Nest Warden, Egg | Ten floors of water and ash, and all of it was her doorstep. She has seen squads like yours. She kept the buttons. | 18000 gold, 1500 gems, 12 stones |
 
-**Something on every floor that no goal mentions ▸.** Somebody who comes near says so; an arrow sends them there. The ten together tell why this world fell.
+**Something on every floor that no goal mentions ▸.** Somebody who comes near says so; an arrow sends them there. The first ten together tell why this world fell, the second ten who stayed.
 
 | Floor | What it is | First words |
 |---|---|---|
@@ -510,6 +520,22 @@ Ten floors exist, all in one land, the Goblin Frontier. The plan is 100. The see
 | 8 | The School Slate | Those are children's things. |
 | 9 | The Gate Order | There is an order nailed up out there. |
 | 10 | The Last Receipt | That chest came from somewhere else entirely. |
+| 11 | The Tide Marks | Somebody has been measuring the water. |
+| 12 | The Second Ledger | Two books. Nobody keeps two honest ones. |
+| 13 | The Lamplighter's Bed | Somebody slept out here. |
+| 14 | The Rope Roster | That is a list. The last name is fresh. |
+| 15 | The Order to Close | He keeps between us and that box. |
+| 16 | The Swept Step | Those stones were put there with care. |
+| 17 | The Skin Tithe | That cart is full of scales. They are sorted. |
+| 18 | The Hours | This one is burnt, but only at the edges. |
+| 19 | The Warm Stones | Stop. All of us. Look at how they are laid. |
+| 20 | The Buttons | She has not taken her eyes off that box. |
+
+**What the ground does from Floor 11**
+- *Water (11 to 15):* everybody who does not belong there wades, slower by their armour: a little in cloth, up to 40% in plate. The stone slabs are dry.
+- *The bell:* while a Bell-Ringer lives, the drowned who fall get up once more, with 45% of their health.
+- *Eggs (16 to 20):* an egg with nobody near it hatches after 26 seconds.
+- *Spit:* what the spitting drakes and the dragon throw stays on the ground for a few seconds and burns.
 
 **Missions on cleared floors ▸** (a plain patrol is always possible as well, at 45% of the gold):
 
@@ -578,7 +604,7 @@ Changing it in a fight costs 15 energy. It is free every 18 seconds for a squad 
 **What the enemies do by themselves:** each trade fights in its own way (next section), some hunt the hurt, and half a band dead or a dead chief can make the rest run.
 
 ## 13. Enemies ▸
-16 kinds. Within a kind, clothes, colours and weapons differ.
+28 kinds. Within a kind, clothes, colours and weapons differ.
 
 | Name | Health | Power | Armour | Reach | How it fights |
 |---|---|---|---|---|---|
@@ -598,6 +624,18 @@ Changing it in a fight costs 15 energy. It is free every 18 seconds for a squad 
 | **Hobgoblin Warlord** (boss) | 7600 | 11 | 5 | 2.4 m | heavy blow you can see coming; charges; roars; calls others |
 | **Hobgoblin Overlord** (boss) | 11000 | 12 | 6 | 2.5 m | heavy blow you can see coming; charges; has a shield to break; roars; calls others; rains blows from above |
 | **Hobgoblin Chieftain** (boss) | 6400 | 10 | 5 | 2.3 m | heavy blow you can see coming; charges; has a shield to break; roars |
+| Drowned Watchman | 300 | 7.4 | 2 | 1.6 m | Not slowed by the water. Gets up again if a bell rings. |
+| Drowned Crossbowman | 210 | 7.0 | 0 | 7.5 m | The same, from a distance. Keeps away from blades. |
+| Drowned Gatekeeper | 420 | 7.8 | 5 | 1.6 m | A plank gate for a shield; go round it. |
+| Bell-Ringer | 330 | 6.4 | 0 | 6.0 m | Stays behind the others and rings. Kill this one first. |
+| Hatchling | 190 | 5.8 | 1 | 1.5 m | Small and fast, in packs. |
+| Spitting Drake | 300 | 6.2 | 2 | 6.5 m | Spits from afar, and the spit stays. |
+| Grown Drake | 640 | 9.4 | 4 | 2.2 m | Goes for the hurt, and rushes in a straight line. |
+| Egg | 170 | 0.0 | 1 | 0.5 m | Does nothing, until it hatches. |
+| Nest Warden | 360 | 6.6 | 1 | 6.0 m | Hides, and makes everybody near hit harder. |
+| Shell Spearman | 380 | 8.4 | 3 | 2.4 m | People in shell armour, who keep together. |
+| The Harbourmaster | 10500 | 11.5 | 6 | 2.5 m | Boss of 15. Great blows, a charge, and a voice people run from. |
+| The Old One | 15000 | 12.5 | 7 | 3.0 m | Boss of 20. A charge that leaves fire, and a roar the whole shelf hears. |
 
 **Elites ▸:** Iron-Hided, Quick, Cruel, Reeking, Bloated, Much-Scarred. The trait is written over their head.
 
