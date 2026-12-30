@@ -111,3 +111,8 @@ From the master prompt, Phase 1. Done as written unless it is listed here.
 - **What people choose is weighted chance** among the best three. It comes from a stream for each person and hour (LIFE), so everybody else's day stays as it was when one more person arrives.
 - **Long shifts are not a matter of choice.** Whoever was asked to stay works until they cannot, as before.
 - **Supper is laid at 19:00** for whoever is half hungry, and the kitchen is dark at night. Before, everybody ate every fourteen hours, also at two in the morning.
+
+## Those who remember, 30 December 2026
+- **Contracts for a hero come only from the three Masters you know.** The checklist lets any Master ask. Somebody lent to a stranger is only a number, and lending should cost a name.
+- **Nobody is sent away twice.** Whoever came back has been through it once, and the second time would only be a cheaper version of the same story.
+- **Whoever remembers takes somebody's place.** An enemy with a grudge, or somebody left behind, stands in for others of the same worth. As extra people they turned 9 of 40 wins on level 10 into 1 or 2.
