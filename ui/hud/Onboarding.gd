@@ -141,4 +141,6 @@ static func goal(s: GameSession) -> String:
 		if not posts.has("smithy") and s.heroes.size() >= 4:
 			return "Put a smith in the Smithy"
 		return "Drill for a day or two, then Floor 3"
+	if not Seasons.now(s).is_empty():
+		return "%s, day %d of %d" % [Seasons.row(Seasons.now(s)["id"])["name"], Seasons.day_of(s), int(Seasons.table()["days"])]
 	return ""

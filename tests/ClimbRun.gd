@@ -110,6 +110,7 @@ func _play(seed_value: int, diff: String) -> Dictionary:
 				out["heard"].append([m["what"], roundi(m["trust"]), roundi(m["fear"])])
 	out["wishes"] = s.told.keys().filter(func(k: String) -> bool: return FairyWish.row(k).size() > 0 or k == "fairy_first")
 	out["finds"] = Company.finds(s).keys()
+	out["seasons"] = Seasons.done(s).map(func(d: Dictionary) -> String: return "%s %s %d/%d" % [d["id"], d["how"], d["have"], d["of"]])
 	out["asked"] = {}
 	for id: String in ["revolt_dead", "revolt_pad", "revolt_pay", "truth", "mutiny", "desertion"]:
 		if s.told.has(id):

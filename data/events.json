@@ -1024,6 +1024,14 @@
      "choices": [
        {"id": "yes", "label": "Put it on the shelf with the names", "hint": "-60 renown: the company will ask, and you will have to say no", "effects": {"wish": "yes", "renown": -60, "all": {"loyalty": 3}}},
        {"id": "own", "label": "Let her hide it herself", "hint": "She tells you where", "effects": {"wish": "own"}},
-       {"id": "no", "label": "Have her hand it in", "hint": "+30 renown. She will do it, and she will say what else she does", "effects": {"wish": "no", "renown": 30}}]}
+       {"id": "no", "label": "Have her hand it in", "hint": "+30 renown. She will do it, and she will say what else she does", "effects": {"wish": "no", "renown": 30}}]},
+    {"id": "season_begins", "when": "season", "title": "{name}", "text": "{begins} {rules} What is asked for: {goal}",
+     "choices": [
+       {"id": "take", "label": "{take}", "hint": "It begins today and lasts fourteen days", "effects": {"season": "take"}},
+       {"id": "pass", "label": "Let it go by", "hint": "Nothing changes here. It comes round again", "effects": {"season": "pass"}}]},
+    {"id": "season_over", "when": "season", "title": "{name} is over", "text": "{how}",
+     "choices": [
+       {"id": "feast", "label": "Give them the evening ({cost} Gold)", "hint": "They sit together. Stress down, loyalty up a little", "gold_each": 15, "effects": {"season": "over", "all": {"stress": -8, "loyalty": 1}}},
+       {"id": "quiet", "label": "Go back to work", "hint": "It stands in the chronicle either way", "effects": {"season": "over"}}]}
   ]
 }

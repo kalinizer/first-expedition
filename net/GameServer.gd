@@ -16,12 +16,14 @@ const AHEAD: int = 1200                   # ticks a fight may go on between two 
 const MOST_ORDERS: int = 5000             # in one fight
 const SLICE: int = 50                     # ticks of an abandoned fight in one poll, so that nobody else waits for it
 const HOURS_KEPT: float = 30.0            # lived hours a device may have saved up
+const LOOK_REST: int = 400                # ms between two looks at other bases on one line. Each may read a file
 
 var store: AccountStore
 var talk: float = 30.0                    # messages a second one device may send, with a reserve of twice that
 var grace: int = 60000                    # ms after a cut line until a fight goes on without its Master
 var say: Callable = func(text: String) -> void: print("%s %s" % [Time.get_datetime_string_from_system(), text])
 var clock: Callable = Time.get_unix_time_from_system
+var board: PublicBoard = PublicBoard.new()
 var accounts: Dictionary = {}             # id -> Seat, the ones somebody plays or that have a fight to finish
 var _listen: TCPServer = TCPServer.new()
 var _lines: Array[Line] = []
@@ -36,6 +38,8 @@ class Line extends RefCounted:
 	var wrong: int = 0
 	var heard: int = 0
 	var may: float = 0.0
+	var told: Dictionary = {}             # place -> id, of the last board it was given. The ids stay here
+	var looked: int = -LOOK_REST
 	var filled: int = 0
 
 
@@ -55,6 +59,8 @@ func _init(folder: String) -> void:
 	store = AccountStore.new(folder)
 	for id: String in store.all():
 		var r: Dictionary = store.read(id)
+		if not r.is_empty():
+			board.put(id, r["state"])
 		if not r.is_empty() and not (r["state"].get("raid", {}) as Dictionary).is_empty():
 			_open(r)                       # somebody was in the Tower when the server stopped
 
@@ -170,8 +176,39 @@ func _hear(l: Line, m: Dictionary) -> void:
 			_do(l, accounts[l.id], m)
 		"fight" when l.id != "":
 			_fight(l, accounts[l.id], m)
+		"board" when l.id != "" and CommandGate.asks(m):
+			_board(l)
+		"visit" when l.id != "" and CommandGate.asks(m):
+			_visit(l, int(m["place"]))
 		_:
 			_bye(l, "unknown")
+
+
+# ------------------------------------------------------------------ what one account may know of the others
+
+func _board(l: Line) -> void:
+	var a: Dictionary = board.answer(l.id)
+	l.told = a["ids"]
+	l.wire.send({"t": "board", "rows": a["rows"], "of": a["of"]})
+
+
+## A look at the base at a place this line was told of. It is read and never written, and whoever lives there does not hear of it.
+func _visit(l: Line, place: int) -> void:
+	var why: String = "" if l.told.has(place) else "gone"
+	var now: int = Time.get_ticks_msec()
+	if why == "" and now - l.looked < LOOK_REST:
+		why = "later"
+	var state: Dictionary = {}
+	if why == "":
+		l.looked = now
+		var id: String = l.told[place]
+		state = (accounts[id] as Seat).record["state"] if accounts.has(id) else store.read(id).get("state", {})
+		if state.is_empty():
+			why = "gone"
+	if why != "":
+		l.wire.send({"t": "visit", "ok": false, "why": why, "place": place})
+		return
+	l.wire.send({"t": "visit", "ok": true, "place": place, "base": PublicBoard.picture(state)})
 
 
 # ------------------------------------------------------------------ who is it
@@ -464,6 +501,8 @@ func _save(a: Seat) -> bool:
 	var err: Error = store.write(a.record)
 	if err != OK:
 		say.call("%s could not be written: %s" % [a.record["id"], error_string(err)])
+	else:
+		board.put(a.record["id"], a.record["state"])        # what is on the disk is what the others are told
 	return err == OK
 
 

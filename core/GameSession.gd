@@ -71,6 +71,7 @@ var wish: Dictionary = {}                # what the fairy wants and what she sai
 var village: Dictionary = {}             # houses of people round the base, see Village
 var village_last: int = 0                # the day somebody of them last asked to come in
 var company: Dictionary = {}             # what the company has said and what turned out, see Company
+var season: Dictionary = {}              # the one that is on, those that were, and when the next is asked, see Seasons
 
 # Rebuilt from the seed, never saved
 var atlas: Array[DimensionData] = []
@@ -2087,6 +2088,8 @@ func finish_expedition() -> Dictionary:
 		pay = _share_slain()
 	if stair:
 		pay *= 1.0 + float(OtherStair.table()["pay"])
+	if patrol or beside:
+		pay *= Seasons.pay(self, floor_num, raid_squad)
 	r["pay"] = roundi(pay * 100.0)
 	if raid.outcome == "clear" and beside:
 		r["gains"] = SideDoors.pay(self, raid.bp, pay)
@@ -2151,6 +2154,7 @@ func finish_expedition() -> Dictionary:
 	r["renown"] = {"clear": 100 * floor_num if first_clear else 15, "evacuated": 5, "wipe": 0}[raid.outcome]
 	if not mission.is_empty():
 		_after_the_mission(r, mission)
+	Seasons.after(self, r)
 	if beside:
 		SideDoors.bring_home(self, r, pay)
 	if repeat:
@@ -2446,7 +2450,7 @@ func _next_decision(r: Dictionary) -> Dictionary:
 		if e["kind"] == "refusal" and survivors.has(e["hero"]):
 			refused = e
 	for ev: Dictionary in Tables.table("events")["events"]:
-		if ev["when"] in ["dawn", "revolt", "truth", "fairy", "village"]:      # those have a morning of their own
+		if ev["when"] in ["dawn", "revolt", "truth", "fairy", "village", "season"]:      # those have a morning of their own
 			continue
 		var d: Dictionary = {"id": ev["id"], "subject": "", "friend": "", "values": {"fairy": Tables.word("fairy")}}
 		match ev["when"]:
@@ -2665,6 +2669,7 @@ func resolve_decision(choice_id: String) -> Dictionary:
 	FairyWish.answered(self, e, decision)
 	Village.answered(self, e, decision)
 	Reputation.answered(self, decision["id"], choice_id)
+	Seasons.answered(self, e, decision)
 	decision = {}
 	return OK
 
@@ -3113,6 +3118,7 @@ func _dawn(rng: DeterministicStream) -> void:
 	Reputation.dawn(self)
 	FairyWish.dawn(self)
 	Village.dawn(self)
+	Seasons.dawn(self)
 	var down: Dictionary = LeftBehind.dawn(self)
 	var urgent: Dictionary = Revolt.dawn(self)
 	if decision.is_empty() and trial.is_empty() and raid == null:
@@ -3124,6 +3130,8 @@ func _dawn(rng: DeterministicStream) -> void:
 			urgent = Company.dawn(self)
 		if urgent.is_empty():
 			urgent = FairyWish.asks(self)
+		if urgent.is_empty():
+			urgent = Seasons.asks(self)
 		if urgent.is_empty():
 			urgent = Village.asks(self)
 		if urgent.is_empty():
@@ -3264,7 +3272,7 @@ func to_dict() -> Dictionary:
 		"base_generator_version": HomeDimension.version(citadel.dimension), "rank_hidden": rank_hidden, "base_level": base_level, "base_name": base_name, "named_day": named_day, "name_read": name_read,
 		"haunted": haunted.duplicate(true), "stories": stories.duplicate(true),
 		"threads": threads.duplicate(true), "nemesis": nemesis.duplicate(true), "known": known.duplicate(true), "left": left.duplicate(true), "grudge": grudge.duplicate(true),
-		"deeds": deeds.duplicate(true), "called": called.duplicate(), "wish": wish.duplicate(true), "company": company.duplicate(true), "village": village.duplicate(true), "village_last": village_last, "recent": recent.duplicate(true),
+		"deeds": deeds.duplicate(true), "called": called.duplicate(), "wish": wish.duplicate(true), "company": company.duplicate(true), "village": village.duplicate(true), "village_last": village_last, "season": season.duplicate(true), "recent": recent.duplicate(true),
 	}
 
 
@@ -3277,7 +3285,7 @@ static func from_dict(d: Dictionary) -> GameSession:
 	s.memorial.from_dict(d["memorial"])
 	for row: Dictionary in d["heroes"]:
 		s.heroes.append(HeroData.from_dict(row))
-	for k: String in ["cursors", "taken_names", "mourning", "grief_for", "collapsed", "raid_start", "report", "decision", "trial", "ruins", "mock", "told", "haunted", "known", "left", "grudge", "deeds", "called", "wish", "company", "village"]:
+	for k: String in ["cursors", "taken_names", "mourning", "grief_for", "collapsed", "raid_start", "report", "decision", "trial", "ruins", "mock", "told", "haunted", "known", "left", "grudge", "deeds", "called", "wish", "company", "village", "season"]:
 		s.set(k, (d.get(k, {}) as Dictionary).duplicate(true))
 	s.village_last = int(d.get("village_last", 0))
 	s.last_mock_day = d.get("last_mock_day", 0)
@@ -3296,6 +3304,7 @@ static func from_dict(d: Dictionary) -> GameSession:
 	s.doors_day = d.get("doors_day", 0)
 	s.doors_used.assign(d.get("doors_used", []))
 	s.sent_away.assign((d.get("sent_away", []) as Array).duplicate(true))
+	Seasons.tune(s)
 	s.heroes.assign(s.heroes.filter(func(h: HeroData) -> bool: return s.memorial.of(h.hero_id).is_empty()))     # nobody is both
 	s.floors_cleared = d["floors_cleared"]
 	s.rank_hidden = d.get("rank_hidden", false)

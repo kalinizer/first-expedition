@@ -6,6 +6,7 @@ class_name ServerLink extends RefCounted
 ## A cut line stops the game and is tried again. What was not answered yet is sent once more under the same ids.
 
 signal entered()                          # session is there
+signal heard_of()                         # something about the others has come: the board, or a look at a base
 signal refused(why: String)               # an attempt to get in that did not work, in words for a player
 
 enum { IDLE, OPENING, ASKING, PLAYING, LOST, OVER }
@@ -27,6 +28,8 @@ const WORDS: Dictionary = {
 	"other": "The server had a different result, and its result counts.",
 	"busy": "The server got too much at once from this device.",
 	"gone": "The server cannot be reached.",
+	"later": "One look after another. Try again in a moment.",
+	"nobody": "There is nothing to see there any more.",
 }
 
 var state: int = IDLE
@@ -37,6 +40,11 @@ var session: GameSession = null
 var away_hours: int = 0
 var away: bool = false                    # nobody is looking at the game
 var number: int = 0                       # of the state the next command is given on
+var board: Array[Dictionary] = []         # the others on this server, see PublicBoard. Only to look at: no rule reads it
+var board_of: int = 0                     # how many are on it, this account included
+var board_at: int = 0                     # goes up with every answer
+var picture: Dictionary = {}              # the base last looked at, with its place
+var picture_why: String = ""              # or why there is none
 var wake: Callable = Callable()           # called while something is waited for. Tests let the server in the same process run
 
 var _host: String = ""
@@ -201,6 +209,17 @@ func _up(m: Dictionary) -> void:
 		_wire.send(m)
 
 
+## Asks who else is here. The answer changes nothing in this account.
+func ask_board() -> void:
+	_up({"t": "board"})
+
+
+func look(place: int) -> void:
+	picture = {}
+	picture_why = ""
+	_up({"t": "visit", "place": place})
+
+
 # ------------------------------------------------------------------ what comes down
 
 func poll() -> void:
@@ -253,6 +272,18 @@ func _hear(m: Dictionary) -> void:
 		"fought":
 			if not m.get("ok", false):
 				_over("other")
+		"board":
+			board = PublicBoard.read(m)
+			board_of = int(m["of"]) if CommandGate.whole(m.get("of"), 0, GameServer.ACCOUNTS) else board.size()
+			board_at += 1
+			heard_of.emit()
+		"visit":
+			picture = PublicBoard.read_picture(m.get("base")) if m.get("ok") is bool and m["ok"] and CommandGate.whole(m.get("place"), 1, GameServer.ACCOUNTS) else {}
+			if picture.is_empty():
+				picture_why = WORDS["later"] if m.get("why") is String and m["why"] == "later" else WORDS["nobody"]
+			else:
+				picture["place"] = int(m["place"])
+			heard_of.emit()
 		"refused":
 			if state == LOST:
 				_over(str(m.get("why")))

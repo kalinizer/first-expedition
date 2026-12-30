@@ -34,6 +34,7 @@
     "came_back":  {"core": true, "weight": 9, "line": "Was sent to {who}, and came back", "why": "Was sent away once: {effects}", "obey": -3},
     "settled":    {"weight": 7, "line": "Ended {who}, who had come back for them, on Floor {floor}", "why": "{who} came for them and lost: {effects}", "fear": -4},
     "kept_word":  {"weight": 4, "line": "You kept your word about {what}", "why": "You kept your word about {what}: {effects}", "obey": 3},
-    "broke_word": {"weight": 5, "line": "You did not keep your word about {what}", "why": "You did not keep your word about {what}: {effects}", "obey": -4}
+    "broke_word": {"weight": 5, "line": "You did not keep your word about {what}", "why": "You did not keep your word about {what}: {effects}", "obey": -4},
+    "season":     {"weight": 3, "line": "{what}"}
   }
 }

@@ -109,6 +109,8 @@ func _about_floor(s: GameSession) -> Control:
 		c.add_child(_note("person", Revolt.line(s), UiKit.RED))
 	if FairyWish.gave_word(s, "door"):
 		c.add_child(_note("person", FairyWish.line(s), UiKit.RED))
+	if Seasons.squad_line(s, _floor, _squad) != "":
+		c.add_child(_note(str(Seasons.row(Seasons.now(s)["id"])["sign"]), Seasons.squad_line(s, _floor, _squad), UiKit.GOLD))
 	if SideDoors.is_door(_floor):
 		c.add_child(_note("eye", SideDoors.row(_floor)["rule"], UiKit.MARK))
 	if _mission == "":
@@ -149,7 +151,7 @@ func _about_floor(s: GameSession) -> Control:
 				c.add_child(_note("eye", "%s has seen this one. They come from behind once you pass the gap." % _h(_leader).given_name(), UiKit.VIOLET))
 	var cleared: bool = _floor <= s.floors_cleared
 	var share: Dictionary = Tables.table("floors_1_20")["patrol"]
-	var part: float = s.patrol_percent() / 100.0 if cleared else 1.0
+	var part: float = s.patrol_percent() / 100.0 * Seasons.pay(s, _floor, _squad) if cleared else 1.0
 	var extra: float = float(TowerGenerator.mission_row(_mission).get("pay", 1.0))
 	var pays: HFlowContainer = HFlowContainer.new()
 	pays.add_theme_constant_override("h_separation", 14)
@@ -159,7 +161,7 @@ func _about_floor(s: GameSession) -> Control:
 		pays.add_child(UiKit.cost("gem", str(int(bp.reward["gems"]))))
 	if int(bp.reward["stones"]) > 0:
 		pays.add_child(UiKit.cost("stone", str(int(bp.reward["stones"])) if not cleared else "maybe"))
-	return UiKit.col([UiKit.scroll(c), UiKit.section("This pays" if _mission != "" else "Patrol pays" if cleared else "First clear pays", "%d%% today" % roundi(part * 100.0) if part < 1.0 else ""), pays], 8)
+	return UiKit.col([UiKit.scroll(c), UiKit.section("This pays" if _mission != "" else "Patrol pays" if cleared else "First clear pays", "%d%% today" % roundi(part * 100.0) if roundi(part * 100.0) != 100 else ""), pays], 8)
 
 
 ## One button: to the side doors while one stands open, or from a side door back to the Tower.

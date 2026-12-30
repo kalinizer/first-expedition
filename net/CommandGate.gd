@@ -23,6 +23,17 @@ const COMMANDS: Dictionary = {
 }
 
 
+## Questions that change nothing: what they have to carry besides "t", and how much of it.
+const ASKS: Dictionary = {"board": {}, "visit": {"place": [1, GameServer.ACCOUNTS]}}
+
+
+## Whether a message is one of these and nothing more.
+static func asks(m: Dictionary) -> bool:
+	var want: Variant = ASKS.get(m.get("t"))
+	return want is Dictionary and m.size() == (want as Dictionary).size() + 1 \
+		and (want as Dictionary).keys().all(func(k: String) -> bool: return whole(m.get(k), int(want[k][0]), int(want[k][1])))
+
+
 ## JSON knows one kind of number, so 3 arrives as 3.0.
 static func whole(v: Variant, least: int, most: int) -> bool:
 	return (v is int or v is float and is_finite(v) and v == floorf(v)) and v >= least and v <= most
