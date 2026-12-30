@@ -36,7 +36,7 @@ Each pass takes the first round that is not ticked. A round too large for one pa
 - [x] 22. Items 19 and 20: what five and six stars are; exclusive arms
 - [x] 23. Item 40: the economy along the whole climb
 - [x] 24. Item 10: a base of hundreds
-- [ ] 25. Item 1, the rest: Floors 21 to 100, one land a round
+- [ ] 25. Item 1, the rest: Floors 21 to 100, one land a round. **Floors 21 to 30 are done. 31 to 100 wait: the owner put them on hold on 30 December 2026**
 - [ ] 26. Item 25: an ending of our own
 - [ ] 27. Item 23: a base that moves
 - [x] 28. Item 7: the server on this computer only
