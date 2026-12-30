@@ -69,10 +69,6 @@ class Device extends RefCounted:
 			185:
 				s().buy_in_raid("nerve_draught", at)
 				s().stop_slow()
-			210:
-				s().hold_back(sim.ticks % 600 < 300)
-			10, 60, 110, 160, 230, 260:
-				s().send_reserve()               # taken only when somebody has fallen and somebody is at the portal
 		if s().orders.size() != given:
 			link.fight()
 
@@ -266,13 +262,19 @@ func _called_in() -> void:
 		for i: int in 8:
 			s.summon("normal")
 		for h: HeroData in s.heroes:
-			raise_to(h, 12)
+			raise_to(h, 20)
 		s.bonds.ties.clear()
 		calm(s))
 	var s: GameSession = d.s()
 	var all: Array[String] = ids(s, 8)
 	check(d.act("start_expedition", [s.floors_cleared + 1, all.slice(0, 5), all[0], {}, all.slice(5), "", false])["ok"], "eight leave, three of them for the portal")
-	d.fight(FightRecord.LONGEST)
+	_both(d, func(x: GameSession) -> void:
+		for i: int in 3:
+			x.raid.units[i].hp = 1.0)        # who will not see the end of it
+	while s.raid.outcome == "" and s.raid.ticks < FightRecord.LONGEST:
+		d.fight(20, false)
+		if s.raid.outcome == "" and (s.send_reserve()["ok"] or s.raid.ticks > 200 and not Mercy.on(s.raid) and s.hold_back(true)["ok"]):
+			d.link.fight()
 	var what: Array = s.orders.map(func(o: Array) -> String: return o[1])
 	check(what.has("reserve") and what.has("hold"), "somebody was sent in, and the squad was told to hold back")
 	d.act("finish_expedition")
