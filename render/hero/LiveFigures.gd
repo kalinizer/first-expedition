@@ -317,6 +317,13 @@ static func _is_ready(called: String, k: Kind, pieces: Array[String]) -> bool:
 	return true
 
 
+## Nothing may still be at work when the game closes: it would wait for it for ever.
+func _exit_tree() -> void:
+	for job: String in _sewing:
+		WorkerThreadPool.wait_for_task_completion(_sewing[job][0])
+	_sewing.clear()
+
+
 ## The part that can be done on any thread: [mesh arrays, their coarser copies, which bones, tip of the weapon].
 static func _cut_out(k: Kind, pieces: Array[String]) -> Array:
 	var all: Array = []

@@ -15,6 +15,7 @@ var _missed: int = 0
 
 
 func _ready() -> void:
+	Engine.max_fps = 60                     # a tablet turns its screen up to 120 when it is touched; following it only makes heat
 	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
 
 

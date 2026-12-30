@@ -378,3 +378,11 @@ Waiting at Checkpoint 1 for the owner. The diary, pictures and test output are i
 - Fixed: the Orders panel ran off the top of the screen once officers had something to propose. It scrolls now (`x_proposals.gd`).
 - Fixed: snow lay on open water.
 - 80 cases, 4,043 passed, 0 failed.
+
+### On a real tablet, 30 December 2026, on the branch `visual-overhaul`
+- 28 to 60 pictures a second at home and in fights, measured on one tablet: `docs/DEVICE_PROFILING.md` has the numbers and what helped.
+- One finger looks around; orders start on the squad or with holding still (`docs/DEPARTURES.md`, checks in `x_touch.gd`). Menus are no longer torn on an Adreno 825.
+- Fixed before anybody met it: clothes still being made when the game closed kept it from closing.
+- Touched in the friend's area, for speed only: `LiveFigures.gd`, `PortraitStudio.gd`, `TitleCast.gd`. Five portraits fetched the new way are the same to the last byte.
+- 81 cases, 4,074 passed, 0 failed. No old check was changed.
+

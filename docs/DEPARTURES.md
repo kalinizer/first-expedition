@@ -129,3 +129,8 @@ See `docs/research/chapter_notes_compared.md` for the whole list.
 - **Venom and acid lie on the ground for a few seconds.** At most nine patches at once, and they are kept in the save.
 - **The half-black dragon** is our own: a dragon the summoning light took hold of and did not get all of. He shows where he will breathe two seconds before he does, and breaking his throat takes 45% of the breath away.
 - **Levels asked run from 21 to 39.** From about Floor 17 that means people of four stars, because three stars stop at level 30.
+
+## Touch, 30 December 2026, asked for by the owner
+- **One finger that moves looks around**, at home and in a fight, and a throw keeps going for a moment. The document (Part VI, 2) keeps the camera for two fingers. Two fingers still pinch, and either may stay down and go on dragging.
+- **An order in a fight** is a drag that starts on the squad, or one that holds still first (250 ms) from anywhere. A quick drag beside the squad costs no Command Energy. After five seconds the view drifts back to the squad.
+- **Lifting somebody at home** takes 250 ms of holding still, not 180. Letting go without having moved opens their page.

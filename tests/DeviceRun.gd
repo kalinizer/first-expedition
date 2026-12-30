@@ -126,6 +126,19 @@ func _try(what: String, much: float) -> void:
 				await get_tree().create_timer(1.6).timeout
 				_main._go_back()
 				await get_tree().create_timer(0.5).timeout
+		"pictures":                            # what the texture memory holds, the largest first
+			var all: Array = []
+			var sum: float = 0.0
+			for path: String in _files("res://assets"):
+				if ResourceLoader.has_cached(path):
+					var image: Image = (load(path) as Texture2D).get_image() if load(path) is Texture2D else null
+					if image != null:
+						all.append([image.get_data_size() / 1048576.0, path, image.get_size(), image.get_format()])
+						sum += all[-1][0]
+			all.sort_custom(func(x: Array, y: Array) -> bool: return x[0] > y[0])
+			print("DEVICE   %d pictures from files, %.0f MB" % [all.size(), sum])
+			for d: Array in all.slice(0, 16):
+				print("DEVICE   %6.1f MB %s %s format %d" % d)
 		"without":                             # one part of the screen in front, by its place in the order they are drawn
 			var part: CanvasItem = _main.screen.get_child(int(much))
 			part.visible = false
@@ -382,3 +395,13 @@ func _scripts_of(what: String, secs: float) -> void:
 			if is_instance_valid(n):
 				n.set_process(true)
 			await _again(full, secs)
+
+
+func _files(under: String) -> Array[String]:
+	var out: Array[String] = []
+	for f: String in ResourceLoader.list_directory(under):
+		if f.ends_with("/"):
+			out.append_array(_files(under.path_join(f)))
+		elif f.get_extension() in ["png", "webp", "jpg", "exr", "hdr"]:
+			out.append(under.path_join(f))
+	return out
