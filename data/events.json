@@ -1033,6 +1033,7 @@
     {"id": "season_over", "when": "season", "title": "{name} is over", "text": "{how}",
      "choices": [
        {"id": "feast", "label": "Give them the evening ({cost} Gold)", "hint": "They sit together. Stress down, loyalty up a little", "gold_each": 15, "effects": {"season": "over", "all": {"stress": -8, "loyalty": 1}}},
-       {"id": "quiet", "label": "Go back to work", "hint": "It stands in the chronicle either way", "effects": {"season": "over"}}]}
+       {"id": "quiet", "label": "Go back to work", "hint": "It stands in the chronicle either way", "effects": {"season": "over"}}]},
+    {"id": "saga", "when": "saga", "title": "{title}", "text": "{words}", "choices": [{"id": "c0", "label": "{say0}", "hint": "{hint0}", "effects": {"saga": 0}}, {"id": "c1", "label": "{say1}", "hint": "{hint1}", "effects": {"saga": 1}}, {"id": "c2", "label": "{say2}", "hint": "{hint2}", "effects": {"saga": 2}}]}
   ]
 }

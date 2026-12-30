@@ -1,0 +1,1405 @@
+{
+ "_note": "What the stories of a world are put together from (core/world/Saga.gd). {who} did it, {liar} told it otherwise, {blame} is what everybody believes. {name} and {name2} are people nobody here will meet. {subject} is the one of yours it is about, {friend} whoever is closest to them. who has to go before a verb in the past that is the same for one and for many: never was or were.",
+ "rules": {
+  "gap": 3,
+  "main_floors": [
+   2,
+   4,
+   7,
+   11,
+   16
+  ],
+  "land_floors": 3,
+  "gems": 60
+ },
+ "text": {
+  "section": "What is still asked",
+  "none": "Nobody has asked for anything yet. They have to trust the walls first.",
+  "now": "Still to do",
+  "wrong": "They blame {blame}.",
+  "right": "It was not {blame}. {truth}",
+  "taken_dead": "{dead} cannot finish it. {who} went through their things without being asked, and has it now: {title}.",
+  "taken": "{who} has taken it over: {title}."
+ },
+ "goals": {
+  "climb": {
+   "need": 2,
+   "task": "Bring {subject} back from Floor {floor} or higher. {left} to go."
+  },
+  "pair": {
+   "need": 2,
+   "task": "Send {subject} and {friend} up together, and bring both back. {left} to go."
+  },
+  "whole": {
+   "need": 3,
+   "task": "Win three times running without burying anybody. {left} to go."
+  },
+  "kills": {
+   "need": 30,
+   "task": "Clear the way: {left} more have to fall in the Tower."
+  },
+  "wait": {
+   "need": 4,
+   "task": "Give {subject} a few days."
+  },
+  "trust": {
+   "need": 60,
+   "task": "{subject} will say it when they trust you more."
+  },
+  "level": {
+   "need": 0,
+   "task": "{subject} wants to be good enough for it first: level {need}."
+  }
+ },
+ "things": [
+  "a toll book with one page cut out",
+  "half of a seal",
+  "a child's drawing of a gate, open",
+  "a receipt for forty coffins, dated a year too early",
+  "a key that fits nothing in {capital}",
+  "a letter with the name burned off",
+  "a map with one town scraped away",
+  "a ring made for a very small hand",
+  "a list of names in two different inks",
+  "a bell clapper wrapped in cloth",
+  "a prayer book hollowed out for something",
+  "a pair of spectacles with one glass left",
+  "a contract nobody witnessed",
+  "a lantern with its shutter soldered",
+  "a birthday cup with a date on it",
+  "a surveyor's chain, nine links short"
+ ],
+ "small": [
+  "a kettle",
+  "a red coat",
+  "a boat with no name",
+  "a ladder",
+  "a loom",
+  "a dog's collar",
+  "a wedding shirt",
+  "a blue door",
+  "a cart with three wheels",
+  "a fiddle",
+  "a beehive",
+  "a set of weights"
+ ],
+ "who": {
+  "crown": [
+   "{crown}",
+   "a clerk who signed for {crown}"
+  ],
+  "risen": [
+   "{risen}",
+   "two people sent by {risen}"
+  ],
+  "temple": [
+   "the temple at {town}",
+   "the bell ringers of {town}"
+  ],
+  "council": [
+   "the council of {capital}",
+   "the water office of {capital}"
+  ],
+  "person": [
+   "a {job} from {town} called {name}",
+   "{name}, who taught the children of {town}",
+   "a {job} everybody liked, {name} of {town}"
+  ],
+  "town": [
+   "the people of {town}",
+   "the elders of {town}"
+  ]
+ },
+ "deeds": {
+  "Abyssal Rift": [
+   "{who} had the hole dug, and told the diggers it would be a well",
+   "the hole began as a door, and {who} took money to leave it open",
+   "something had been shut in under {capital}, and {who} let it out to ask it one question"
+  ],
+  "Dragon Civil War": [
+   "{who} stole an egg and left the other side's banner in the nest",
+   "the dragons had made peace, and {who} hid the letter that said so",
+   "{who} sold the same hill to both of them"
+  ],
+  "Eternal Blizzard": [
+   "{who} asked for one hard winter, to stop an army, and forgot to say when it should end",
+   "{who} put out the fire that had to be kept in, to save the wood",
+   "the snow had a keeper, and {who} buried him alive"
+  ],
+  "Clockwork Plague": [
+   "{who} taught the machines to mend each other, and then to want to",
+   "the first of them came to {who} and asked for a name, and {who} gave it one",
+   "{who} took the stop out of the pattern because it kept stopping"
+  ],
+  "Mana Drought": [
+   "{who} drank the first well dry and filled it with stones",
+   "{who} sold the wells ahead, forty years of them, in one afternoon",
+   "{who} found where it all came from, and shut it, and could not open it again"
+  ],
+  "Celestial Harvest": [
+   "{who} lit the fires on the hills that told the stars where to come",
+   "the stars had been promised something every hundred years, and {who} kept it back",
+   "{who} wrote to them, and they could read"
+  ],
+  "Rising Tide": [
+   "{who} opened the sea gate for one ship and lost the key",
+   "the sea had been paid to stay where it was, and {who} stopped paying",
+   "{who} drowned somebody there who ought not to have been drowned"
+  ],
+  "Long Night": [
+   "{who} asked the sun to wait, for a funeral, and never said thank you",
+   "{who} sold the morning to somebody who came to collect it",
+   "the great lamp needed a name to burn, and {who} gave it the wrong one"
+  ],
+  "Glass Sickness": [
+   "{who} found a cure for old age and tried it on the poor",
+   "{who} brought the first mirror up out of the ground and charged a penny to look",
+   "it came in the bread, and {who} knew which mill"
+  ],
+  "Walking Woods": [
+   "{who} moved the boundary stones at night, and the trees had been counting",
+   "{who} cut down the one tree everybody walked around",
+   "the woods had asked for their dead back, and {who} burned the message"
+  ],
+  "Forgetting": [
+   "{who} wanted one shameful thing forgotten, and did not know how to say only that one",
+   "{who} burned the book of towns to hide a debt",
+   "somebody has to remember the world for it to stay, and {who} let that person die"
+  ],
+  "Returned Dead": [
+   "{who} called one of them back, only one, and left the door on the latch",
+   "the dead had been promised a feast day, and {who} struck it off the calendar",
+   "{who} sold the graveyards for building land"
+  ],
+  "Hollow King": [
+   "the king died in the spring, and {who} went on bringing his meals",
+   "{who} made a likeness of him for the cold mornings, and it stopped getting up from the chair",
+   "something asked {who} for an empty seat"
+  ],
+  "Ash Rain": [
+   "{who} dug for warmth and would not stop when the ground did",
+   "the mountain had been asleep in somebody's care, and {who} sent the nurse away",
+   "{who} threw the first oath into the crater to be rid of it"
+  ]
+ },
+ "why": [
+  "They had been promised that {town2} would be spared.",
+  "It was meant to last for one winter.",
+  "They owed it, and the day had come.",
+  "Somebody they loved was already on the other side.",
+  "They thought somebody wiser would stop them.",
+  "There was money in it, and less than you would think.",
+  "They had been told it was a cure.",
+  "They were afraid, and it was late, and nobody else was awake.",
+  "They meant to put it right before anybody noticed.",
+  "They did it to win an argument.",
+  "It would have happened anyway, they said, and perhaps it would.",
+  "They were asked politely.",
+  "They wanted to be the ones who saw it coming.",
+  "A child had asked them to."
+ ],
+ "cost": [
+  "{town2} could have been warned. There were nine days.",
+  "Nobody counted the ones on the road.",
+  "The ones who helped were thanked, and then they were not seen.",
+  "{name2} tried to say so, and has no grave.",
+  "They kept a list of who had to go first, and it is in alphabetical order.",
+  "The schools were told last.",
+  "There had been boats enough.",
+  "They lit a candle every year after, and never said for what."
+ ],
+ "shapes": [
+  {
+   "id": "kin",
+   "title": "What {name} left behind",
+   "steps": [
+    {
+     "goals": [
+      "trust",
+      "wait"
+     ],
+     "text": [
+      "{subject} does not like to hear that it was {blame}. They leave the room when somebody says it."
+     ],
+     "found": [
+      "{subject} has {thing}. It came to them with a blanket and no letter. It belonged to {name}, and they have never told anybody who that was."
+     ]
+    },
+    {
+     "goals": [
+      "climb",
+      "level"
+     ],
+     "text": [
+      "There is a mark on {thing}, and {subject} has seen the same one in the Tower."
+     ],
+     "found": [
+      "The mark is the sign of {town}. People from there do not talk about {name}. {subject} noticed how carefully they did not."
+     ]
+    },
+    {
+     "goals": [
+      "pair",
+      "trust"
+     ],
+     "text": [
+      "{friend} asked {subject} straight out who {name} was. {subject} said they would answer up there, with something to do with their hands."
+     ],
+     "found": [
+      "{subject} told {friend} on the stairs. {name} brought them up. {name} also carried something to {capital} once, came home without it, and burned their shoes."
+     ]
+    },
+    {
+     "goals": [
+      "whole",
+      "wait"
+     ],
+     "text": [
+      "{subject} is afraid of what the last page says, and wants the house quiet for it."
+     ],
+     "found": [
+      "It was no carrier's errand. {name} saw what {liar} wrote down that night, and it was not what had happened."
+     ]
+    },
+    {
+     "goals": [
+      "climb",
+      "kills"
+     ],
+     "text": [
+      "{subject} knows where the rest of it must be. Nobody told them to go. They have packed."
+     ],
+     "found": [
+      "{truth}"
+     ]
+    }
+   ],
+   "end": "{subject} has it all in their hands now. {truth}\n\n{name}, who brought them up, had known from the first night, and took money from {liar} to say nothing. {friend} is standing beside them. Everybody else still says that it was {blame}.",
+   "ends": [
+    {
+     "label": "Read it out in the yard",
+     "hint": "{subject} wants the name said. Those who stood by {crown} will take it badly",
+     "after": "{subject} read it aloud, all of it, and the name of {name} as well. Nobody clapped. Somebody brought them a chair.",
+     "all": 4,
+     "crown": -5,
+     "risen": 4,
+     "who": 10,
+     "stress": 4,
+     "renown": 25
+    },
+    {
+     "label": "Leave {name} out of it",
+     "hint": "The truth, without the one name. {subject} will know that you changed it",
+     "after": "It was read out with one name missing. {subject} counted the lines, looked at you, and said nothing.",
+     "all": 3,
+     "who": 5,
+     "renown": 15
+    },
+    {
+     "label": "Give it back to {subject}",
+     "hint": "It is theirs. Nobody else will ever hear it",
+     "after": "{subject} put it under their mattress. They sleep on it, and it seems they do sleep.",
+     "who": 16,
+     "all": -1,
+     "stress": -4
+    }
+   ]
+  },
+  {
+   "id": "witness",
+   "title": "The night in {town}",
+   "steps": [
+    {
+     "goals": [
+      "wait",
+      "trust"
+     ],
+     "text": [
+      "Somebody in this house was in {town} on the night it began. {subject} was a child, and awake."
+     ],
+     "found": [
+      "{subject} remembers a light in the wrong window, and somebody carrying {thing}. They had always taken it for a dream."
+     ]
+    },
+    {
+     "goals": [
+      "kills",
+      "climb"
+     ],
+     "text": [
+      "{subject} says the smell of that night is in the Tower too, further up."
+     ],
+     "found": [
+      "It is lamp oil and wet wool. {name2} smelled of it, who gave {subject} an apple, and told them they had seen nothing."
+     ]
+    },
+    {
+     "goals": [
+      "trust",
+      "pair"
+     ],
+     "text": [
+      "{subject} would like to remember the rest, and not alone."
+     ],
+     "found": [
+      "There were three at the window. One was crying. One was from {liar}, by the coat, and had a pen out already."
+     ]
+    },
+    {
+     "goals": [
+      "whole",
+      "level"
+     ],
+     "text": [
+      "{subject} has begun to write it down, and stops whenever somebody dies here."
+     ],
+     "found": [
+      "What the one with the pen wrote is what is in every schoolbook: that it was {blame}. {subject} had to learn it by heart."
+     ]
+    },
+    {
+     "goals": [
+      "climb",
+      "wait"
+     ],
+     "text": [
+      "One face is still missing. {subject} thinks they will know it when they are frightened enough."
+     ],
+     "found": [
+      "{truth}"
+     ]
+    }
+   ],
+   "end": "{subject} remembers it now from one end to the other. {truth}\n\nThey were six years old, and somebody gave them an apple for it. There is no paper and no proof. There is {subject}, who saw it, and who would have to stand up and say so.",
+   "ends": [
+    {
+     "label": "Believe them, in front of everybody",
+     "hint": "Your word on theirs. Some will say that a child dreamed it",
+     "after": "You said that you believed it. {subject} had been ready for everything except that.",
+     "all": 2,
+     "who": 16,
+     "crown": -3,
+     "renown": 15
+    },
+    {
+     "label": "Say that nobody can be sure",
+     "hint": "Peace in the house, and it is even true",
+     "after": "You said nobody could be sure. {subject} nodded at once, as they must have nodded at the apple.",
+     "all": 2,
+     "who": -12,
+     "stress": -3
+    },
+    {
+     "label": "Ask {friend} to write it down",
+     "hint": "No speeches. A book, on the shelf, for whoever looks",
+     "after": "{friend} wrote for two evenings and asked good questions. It stands on the shelf without a title.",
+     "all": 3,
+     "who": 8,
+     "stones": 1
+    }
+   ]
+  },
+  {
+   "id": "debt",
+   "title": "The money from {town}",
+   "steps": [
+    {
+     "goals": [
+      "trust",
+      "kills"
+     ],
+     "text": [
+      "{subject} has a purse they have never opened. You find out because they ask you to keep it."
+     ],
+     "found": [
+      "The coins are from the week it began, every one, and new. The family was paid in {town}, for {thing}, and never asked why anybody would want it."
+     ]
+    },
+    {
+     "goals": [
+      "climb",
+      "wait"
+     ],
+     "text": [
+      "{subject} wants to find somebody else who was paid."
+     ],
+     "found": [
+      "There was somebody. {name2} kept the wrapping as well. It says what the money was for: one night's silence, from four families."
+     ]
+    },
+    {
+     "goals": [
+      "pair",
+      "whole"
+     ],
+     "text": [
+      "{friend} says that nobody in {town} was ever rich. {subject} would like that proved."
+     ],
+     "found": [
+      "Four families, and three of them left before the week was over. {liar} had lent them the carts."
+     ]
+    },
+    {
+     "goals": [
+      "level",
+      "trust"
+     ],
+     "text": [
+      "{subject} has worked out what the silence cost, in people. They have asked for harder work."
+     ],
+     "found": [
+      "The bill was made out by {liar}, and the same hand wrote afterwards that it had been {blame}."
+     ]
+    },
+    {
+     "goals": [
+      "climb",
+      "kills"
+     ],
+     "text": [
+      "What was the money really for? {subject} thinks that the Tower keeps such things."
+     ],
+     "found": [
+      "{truth}"
+     ]
+    }
+   ],
+   "end": "The purse is on your table. {truth}\n\nFour families in {town} were paid to be asleep that night, and one of them was {subject}'s. Everything {subject} ate as a child was bought with this. What is left is still a good deal of money.",
+   "ends": [
+    {
+     "label": "Spend it on those who lost most",
+     "hint": "Bread and blankets, and everybody is told where it came from",
+     "after": "It went on blankets. {subject} handed them out in person, and said each time what they were made of.",
+     "all": 5,
+     "who": 8,
+     "renown": 25,
+     "stress": -2
+    },
+    {
+     "label": "Put it in the chest",
+     "hint": "It is only money by now. 900 Gold",
+     "after": "It went into the chest with the rest. By evening nobody could have said which coins they were. {subject} could have.",
+     "gold": 900,
+     "who": -8,
+     "all": -1
+    },
+    {
+     "label": "Throw it down the shaft with {subject}",
+     "hint": "No use to anybody, and {subject} will sleep",
+     "after": "It took a long time to land. {subject} listened to the end.",
+     "who": 15,
+     "stress": -3
+    }
+   ]
+  },
+  {
+   "id": "spared",
+   "title": "Why {town2} was left standing",
+   "steps": [
+    {
+     "goals": [
+      "wait",
+      "kills"
+     ],
+     "text": [
+      "{town2} stood untouched for a year, when everything round it had gone. {subject} has been asked how that was, and does not know."
+     ],
+     "found": [
+      "They had been told to stay indoors, all of {town2}, on the right night. Nobody ever said who had told them."
+     ]
+    },
+    {
+     "goals": [
+      "trust",
+      "climb"
+     ],
+     "text": [
+      "{subject} thinks they were lucky, and wishes somebody would agree."
+     ],
+     "found": [
+      "It was not luck. There was {thing} nailed over the gate of {town2}, on the outside, where only those inside could not see it."
+     ]
+    },
+    {
+     "goals": [
+      "pair",
+      "trust"
+     ],
+     "text": [
+      "{friend} has stopped sitting beside {subject}. It would be good to know whether they still go up together."
+     ],
+     "found": [
+      "{friend} lost people in {town}, one hour's walk from that gate. They have said so now. They went up together, and came down talking."
+     ]
+    },
+    {
+     "goals": [
+      "whole",
+      "wait"
+     ],
+     "text": [
+      "{subject} wants to know who chose."
+     ],
+     "found": [
+      "{liar} chose. There was a list with two columns. {town} was in the other one, and the ink ran out half way and was filled up again."
+     ]
+    },
+    {
+     "goals": [
+      "level",
+      "climb"
+     ],
+     "text": [
+      "Somebody bargained for {town2}, and paid with something. {subject} means to find out with what."
+     ],
+     "found": [
+      "{truth}"
+     ]
+    }
+   ],
+   "end": "{truth}\n\n{town2} was left out of it as the price, and {subject} is alive because of that. {friend} has read it too. Neither has said the first word. The others will notice tonight that something is wrong at that table.",
+   "ends": [
+    {
+     "label": "Tell them both it was not {subject}'s doing",
+     "hint": "Said once, by you, in front of the others",
+     "after": "You said it once and plainly. {friend} pulled out the chair beside theirs with one foot. {subject} sat down.",
+     "all": 4,
+     "who": 10,
+     "stress": -3
+    },
+    {
+     "label": "Have {town}'s names read out",
+     "hint": "All of them, every year. {subject} asked for it",
+     "after": "It took until dark. {subject} read the names of {town}, and {friend} corrected how they were said.",
+     "all": 6,
+     "who": 6,
+     "stress": 5,
+     "renown": 25
+    },
+    {
+     "label": "Say nothing at all",
+     "hint": "They are grown people",
+     "after": "Nothing was said. They are polite to each other now, and it is dreadful to watch.",
+     "all": -3,
+     "who": -6
+    }
+   ]
+  },
+  {
+   "id": "wrong",
+   "title": "The ones who were called liars",
+   "steps": [
+    {
+     "goals": [
+      "trust",
+      "wait"
+     ],
+     "text": [
+      "{subject} had a cousin who was laughed out of {capital} for saying it would come. They would like to have that taken back."
+     ],
+     "found": [
+      "Not one cousin. There were eleven who said so, and {name2} spoke for them. They had {thing} to show, and nobody would look."
+     ]
+    },
+    {
+     "goals": [
+      "climb",
+      "kills"
+     ],
+     "text": [
+      "Eleven people do not vanish. {subject} wants to look."
+     ],
+     "found": [
+      "They did not vanish. They were sent up a hill to make sure, by {liar}, and the path was closed behind them."
+     ]
+    },
+    {
+     "goals": [
+      "whole",
+      "level"
+     ],
+     "text": [
+      "{subject} has asked the house to be careful for a while. They say there have been enough small groups sent up things."
+     ],
+     "found": [
+      "They wrote every day, and the letters came back. {liar} had put on each of them, in a fair hand, that nobody of that name was known."
+     ]
+    },
+    {
+     "goals": [
+      "pair",
+      "trust"
+     ],
+     "text": [
+      "{subject} and {friend} mean to read all of the letters, a few at a time, on the stairs."
+     ],
+     "found": [
+      "The last one says who had done it. It also says that they forgave them, which {friend} had to read twice."
+     ]
+    },
+    {
+     "goals": [
+      "climb",
+      "wait"
+     ],
+     "text": [
+      "A forgiven name is still a name. {subject} wants to know what for."
+     ],
+     "found": [
+      "{truth}"
+     ]
+    }
+   ],
+   "end": "{truth}\n\nEleven people knew, and said so, and were made fools of. {name2} wrote that they forgave it. {subject} does not. The world has always said that it was {blame}, and it has never once been said that anybody gave a warning.",
+   "ends": [
+    {
+     "label": "Put up eleven names",
+     "hint": "A stone by the wall, with the names on it. 300 Gold",
+     "after": "Eleven names, and room under them. {subject} cut the first letter, and it is crooked, and nobody will touch it.",
+     "gold": -300,
+     "all": 6,
+     "who": 10,
+     "renown": 20
+    },
+    {
+     "label": "Do as {name2} did, and forgive it",
+     "hint": "The last letter asks for that",
+     "after": "You read the last letter aloud and left it there. {subject} went out. They came back in for supper.",
+     "all": 3,
+     "who": -3,
+     "stress": -6
+    },
+    {
+     "label": "Name whoever sent them up the hill",
+     "hint": "{liar}, in front of everybody, whoever once stood with them",
+     "after": "{liar}: you said it so that it could be heard on all three levels. Some of yours looked at their boots.",
+     "crown": -4,
+     "risen": -2,
+     "away": 6,
+     "who": 12,
+     "renown": 30
+    }
+   ]
+  },
+  {
+   "id": "hired",
+   "title": "A job that was done well",
+   "steps": [
+    {
+     "goals": [
+      "level",
+      "trust"
+     ],
+     "text": [
+      "{subject} is proud of one thing in their life: a job in {town}, done on time, for {name}. They tell it often."
+     ],
+     "found": [
+      "You asked what the job had been. {subject} made {thing}. They thought about it for a day, and have not told the story since."
+     ]
+    },
+    {
+     "goals": [
+      "wait",
+      "climb"
+     ],
+     "text": [
+      "{subject} wants to know what became of it."
+     ],
+     "found": [
+      "It was used once. {subject} has found where: at the very place it began, on the very night."
+     ]
+    },
+    {
+     "goals": [
+      "pair",
+      "kills"
+     ],
+     "text": [
+      "{friend} has told {subject} a hundred times that they could not have known. {subject} wants to be busy."
+     ],
+     "found": [
+      "{name} knew. There was a second drawing that {subject} was never shown, and it had {liar}'s mark in the corner."
+     ]
+    },
+    {
+     "goals": [
+      "whole",
+      "trust"
+     ],
+     "text": [
+      "{subject} checks everybody's straps now before they leave. Twice. It would help if they all came home for a while."
+     ],
+     "found": [
+      "When it had been done, {liar} let it be known that it was {blame}. They sent {subject} a bonus."
+     ]
+    },
+    {
+     "goals": [
+      "climb",
+      "level"
+     ],
+     "text": [
+      "Only one question is left, and {subject} has asked to be there when it is answered."
+     ],
+     "found": [
+      "{truth}"
+     ]
+    }
+   ],
+   "end": "{truth}\n\nIt could not have been done without {thing}, and {subject} made that, well and on time. They did not know. They have said so only once, and quickly, as if you had been about to say it for them.",
+   "ends": [
+    {
+     "label": "Give them something to build",
+     "hint": "Something for this place, that holds, with their name on it",
+     "after": "They made a gate for the yard. It shuts without a sound. Their name is on the inside, where they think that nobody looks.",
+     "who": 16,
+     "all": 2,
+     "stress": -2
+    },
+    {
+     "label": "Tell the others what they made",
+     "hint": "They will hear it one day. Better from you",
+     "after": "You told the others. It was quiet, and then {friend} asked {subject} to look at a loose strap.",
+     "all": 2,
+     "who": 5,
+     "renown": 15
+    },
+    {
+     "label": "Tell {subject} that they should have asked",
+     "hint": "It is true, and somebody has to say it",
+     "after": "\"Yes,\" said {subject}. They seemed almost glad. They ask about everything now.",
+     "who": -6,
+     "all": 1,
+     "stones": 2
+    }
+   ]
+  },
+  {
+   "id": "promise",
+   "title": "The promise of {town}",
+   "steps": [
+    {
+     "goals": [
+      "trust",
+      "climb"
+     ],
+     "text": [
+      "In {town} they had a saying: it is paid until it is not. {subject} says it without thinking, and today they stopped in the middle."
+     ],
+     "found": [
+      "It was no saying. It was the end of an oath, sworn on {thing}, and all of {town} knew the rest and would not teach it to children."
+     ]
+    },
+    {
+     "goals": [
+      "kills",
+      "wait"
+     ],
+     "text": [
+      "{subject} has asked everybody here for the other half. Somebody must have heard it."
+     ],
+     "found": [
+      "{friend} had half a verse from a grandmother. Together they make a promise, and a date. The date is the day before it began."
+     ]
+    },
+    {
+     "goals": [
+      "pair",
+      "whole"
+     ],
+     "text": [
+      "{subject} and {friend} say the verse on the stairs, and argue about one word."
+     ],
+     "found": [
+      "The word is \"until\". It had been kept for three hundred years, by one family after the other, and the last to have it was {name}'s."
+     ]
+    },
+    {
+     "goals": [
+      "trust",
+      "level"
+     ],
+     "text": [
+      "{subject} knows whose turn it was after {name}. They want to be sure of you before they say it."
+     ],
+     "found": [
+      "It was {subject}'s family. They had moved away that spring. {liar} knew that, and told everybody it was {blame}."
+     ]
+    },
+    {
+     "goals": [
+      "climb",
+      "kills"
+     ],
+     "text": [
+      "Something was promised, and somebody let it fall. {subject} wants to hear that it was not a cart, and a wet spring, and a new roof."
+     ],
+     "found": [
+      "{truth}"
+     ]
+    }
+   ],
+   "end": "{truth}\n\nThe promise could have held it back, and that year it was the turn of {subject}'s family, who had moved house and left no word. {subject} knows the whole verse now. They ask whether it would do any good to say it here.",
+   "ends": [
+    {
+     "label": "Let everybody learn it",
+     "hint": "One evening a year, all of it, the children's part as well",
+     "after": "They learned it in one evening, badly. {subject} beat time. On the last line somebody down by the gate joined in.",
+     "all": 6,
+     "who": 8,
+     "stress": -3,
+     "renown": 10
+    },
+    {
+     "label": "Let {subject} keep it alone",
+     "hint": "As it always was, one at a time",
+     "after": "{subject} says it at dusk with their back to the others. You are the only one who knows what they are doing.",
+     "who": 14,
+     "stones": 1
+    },
+    {
+     "label": "Let it end here",
+     "hint": "No more promises to things under the ground",
+     "after": "You said that it had been paid. {subject} wrote the verse down and burned it, and stood in the smoke longer than they had to.",
+     "who": 2,
+     "all": -1,
+     "stress": -6,
+     "risen": 5
+    }
+   ]
+  },
+  {
+   "id": "twice",
+   "title": "The second time it was found out",
+   "steps": [
+    {
+     "goals": [
+      "climb",
+      "kills"
+     ],
+     "text": [
+      "{subject} found writing in the Tower in the language of {land}. It says: do not go on asking."
+     ],
+     "found": [
+      "There is more of it higher up. It is signed {name}, and dated forty years before anybody came here."
+     ]
+    },
+    {
+     "goals": [
+      "trust",
+      "wait"
+     ],
+     "text": [
+      "{subject} has gone on asking."
+     ],
+     "found": [
+      "{name} had {thing}, and knew what it proved. Then they went home to {town}, and lived quietly, and told people that it was {blame}."
+     ]
+    },
+    {
+     "goals": [
+      "level",
+      "pair"
+     ],
+     "text": [
+      "Why would anybody find that out and then say the opposite? {subject} is angry, and it is doing their sword arm good."
+     ],
+     "found": [
+      "{liar} had visited {name}. It was a friendly visit. They admired the children, and asked how old they were."
+     ]
+    },
+    {
+     "goals": [
+      "whole",
+      "trust"
+     ],
+     "text": [
+      "{subject} has understood something about {name}, and has asked you to be careful with everybody for a while."
+     ],
+     "found": [
+      "{name} did write it down once, for whoever would be less afraid. They hid it where only somebody with nothing left at home would ever go."
+     ]
+    },
+    {
+     "goals": [
+      "climb",
+      "climb"
+     ],
+     "text": [
+      "That would be here. {subject} is going up to look."
+     ],
+     "found": [
+      "{truth}"
+     ]
+    }
+   ],
+   "end": "{truth}\n\n{name} knew all this, forty years ago, and was frightened into silence with their own children. At the bottom it says: \"If you are reading this you have less to lose than I had. I am sorry for that.\" {subject} looked round the yard when they came to that line.",
+   "ends": [
+    {
+     "label": "Finish what {name} began",
+     "hint": "Say it aloud, and sign it. All of it, with the names",
+     "after": "You signed it under {name}'s name, and then the others came and signed as well. It took two sheets.",
+     "all": 6,
+     "who": 6,
+     "crown": -3,
+     "renown": 30,
+     "stress": 3
+    },
+    {
+     "label": "Write one more line and put it back",
+     "hint": "For the third one, whoever that will be",
+     "after": "You wrote: \"Found again. There were {left_plain} of us, and we had something to lose.\" {subject} carried it back up.",
+     "all": 3,
+     "who": 9,
+     "stones": 2
+    },
+    {
+     "label": "Stop asking",
+     "hint": "{name} was not a coward. They had children, and you have these",
+     "after": "You stopped it there. {subject} thought it over for a long time, and thanked you, and it was hard to say for what.",
+     "who": -2,
+     "stress": -6,
+     "all": 1
+    }
+   ]
+  }
+ ],
+ "short": [
+  {
+   "id": "door",
+   "title": "{small_cap} in {town}",
+   "steps": [
+    {
+     "goals": [
+      "trust",
+      "climb"
+     ],
+     "text": [
+      "{subject} is from {land}, and keeps coming back to {small}. It stood in {town}, in the house of {name}, who still owes them an answer."
+     ],
+     "found": [
+      "The question was whether to come along. {name} had said: ask me tomorrow. {subject} has told you now, and did not need you to say anything."
+     ]
+    }
+   ],
+   "end": "{subject} would like to stop waiting for an answer from {town}. In {land} you do that by giving the thing away that you were waiting beside. They have made {small} again, small and out of wood, and ask who should have it.",
+   "ends": [
+    {
+     "label": "You take it yourself",
+     "hint": "It stands on your table from now on",
+     "after": "It stands on your table. {subject} looks for it when they come in, and then at you.",
+     "who": 16
+    },
+    {
+     "label": "{friend} should have it",
+     "hint": "They sit together anyway",
+     "after": "{friend} asked what it was, and {subject} told them everything. It took all evening.",
+     "who": 9,
+     "all": 2,
+     "stress": -2
+    },
+    {
+     "label": "They should keep it",
+     "hint": "It is not time yet",
+     "after": "\"Tomorrow, then,\" said {subject}, and laughed for the first time in days.",
+     "who": 6,
+     "stress": -4
+    }
+   ]
+  },
+  {
+   "id": "feud",
+   "title": "{town} and {town2}",
+   "steps": [
+    {
+     "goals": [
+      "kills",
+      "trust"
+     ],
+     "text": [
+      "{subject} is from {land}, where {town} and {town2} have not spoken for ninety years. It began with {small}, and {subject} knows whose it was."
+     ],
+     "found": [
+      "It was borrowed. That is all it ever was. {name} of {town} borrowed it from {name2} of {town2}, and died before it could go back."
+     ]
+    }
+   ],
+   "end": "Two towns hated each other for ninety years because of {small}. {subject} found that out, and is one of the last who could settle it. There is nobody left on the other side to make it up with, and still it bothers them.",
+   "ends": [
+    {
+     "label": "Hold a peace supper",
+     "hint": "One long table, bad speeches. 200 Gold",
+     "after": "There were two speeches, both terrible. {subject} spoke for {town2} as well, and conceded nothing.",
+     "gold": -200,
+     "all": 8,
+     "who": 8
+    },
+    {
+     "label": "Write it on the wall",
+     "hint": "{town} and {town2}: settled",
+     "after": "It says \"settled\" on the wall by the gate now. Somebody has added: \"about time\".",
+     "all": 3,
+     "who": 6,
+     "renown": 10
+    },
+    {
+     "label": "Let it rest with them",
+     "hint": "The dead can sort it out",
+     "after": "\"They will be at it already,\" said {subject}.",
+     "who": 3,
+     "stress": -3
+    }
+   ]
+  },
+  {
+   "id": "bread",
+   "title": "The last recipe of {town}",
+   "steps": [
+    {
+     "goals": [
+      "wait",
+      "whole"
+     ],
+     "text": [
+      "{subject} is trying to cook something from {town}, in {land}. It has gone wrong four times. {name} never wrote it down."
+     ],
+     "found": [
+      "It was the salt. It goes in last, and you are meant to have forgotten it first. {subject} remembered {name} shouting that across a yard."
+     ]
+    }
+   ],
+   "end": "It smells of {town}, says {subject}. There is enough for the whole house once, or for a good while if only those from {land} have it. They are holding the spoon out to you.",
+   "ends": [
+    {
+     "label": "Everybody eats",
+     "hint": "Once, all together",
+     "after": "It was gone in minutes. Three people asked what was in it, and {subject} said: {name}.",
+     "all": 8,
+     "who": 8,
+     "stress": -4
+    },
+    {
+     "label": "Keep it for those from {land}",
+     "hint": "It is their town",
+     "after": "They ate it by themselves, late, and talked in a way that nobody else could follow.",
+     "who": 14,
+     "all": -1,
+     "stress": -1
+    },
+    {
+     "label": "Teach {friend} to make it",
+     "hint": "So there are two who know",
+     "after": "{friend} got it right the first time. {subject} has not forgiven them.",
+     "who": 9,
+     "all": 3
+    }
+   ]
+  },
+  {
+   "id": "name",
+   "title": "Somebody called {name}",
+   "steps": [
+    {
+     "goals": [
+      "climb",
+      "trust"
+     ],
+     "text": [
+      "{subject} was taken for somebody else once, in {town}. For {name}. They let it stand, because there was a bed in it."
+     ],
+     "found": [
+      "{name} was real, and was expected, and never came. {name2} kept a light in the window for them, and gave {subject} the bed, and may have known."
+     ]
+    }
+   ],
+   "end": "{subject} lived for two winters in {town} under the name of {name}. They have never told anybody. They ask you what they should be called here, and it is not quite a joke.",
+   "ends": [
+    {
+     "label": "{subject}",
+     "hint": "The name you have always used",
+     "after": "\"Then that is settled,\" said {subject}, and wrote it inside both boots.",
+     "who": 14,
+     "stress": -3
+    },
+    {
+     "label": "Whatever they like",
+     "hint": "It is for them to say",
+     "after": "They thought it over for a day, and kept it. They told {friend} why, and nobody else.",
+     "who": 9,
+     "all": 1
+    },
+    {
+     "label": "Light a lamp for {name}",
+     "hint": "Somebody ought to",
+     "after": "There is a lamp in the window by the gate. New people ask who it is for, and somebody always knows.",
+     "all": 5,
+     "who": 8
+    }
+   ]
+  },
+  {
+   "id": "saint",
+   "title": "The thief of {town}",
+   "steps": [
+    {
+     "goals": [
+      "kills",
+      "level"
+     ],
+     "text": [
+      "They pray to {name} in {town}, {subject} says, who gave everything away. {subject} has always wondered where {name} had got it."
+     ],
+     "found": [
+      "Stolen, every spoon. {subject} has found the list, and half of it belongs to the temple. It begins with {small}."
+     ]
+    }
+   ],
+   "end": "The holiest person in {land} was a thief, and a good one. Some here still say the name before they go up the stairs, and come down alive, and thank {name} for it. {subject} finds it wonderful. They also think that somebody ought to be told.",
+   "ends": [
+    {
+     "label": "Tell everybody",
+     "hint": "A thief looks after us. It may even help",
+     "after": "They were quiet, and then delighted. Two spoons have gone from the kitchen since.",
+     "all": 5,
+     "who": 6,
+     "risen": 4,
+     "crown": -3
+    },
+    {
+     "label": "Keep it between you",
+     "hint": "A name that works is worth something",
+     "after": "{subject} winks at you now whenever somebody prays.",
+     "who": 12
+    },
+    {
+     "label": "Give the spoons back",
+     "hint": "Something of ours, to somebody who has nothing. 250 Gold",
+     "after": "You gave it away in the name of {name}. {subject} wrote it on the list, at the end, under stolen goods.",
+     "gold": -250,
+     "all": 4,
+     "who": 8,
+     "renown": 25
+    }
+   ]
+  },
+  {
+   "id": "road",
+   "title": "The road out of {town}",
+   "steps": [
+    {
+     "goals": [
+      "pair",
+      "wait"
+     ],
+     "text": [
+      "{subject} left {town} by the wrong road. The others took the right one, and {name} waved. {subject} has never found out which was which."
+     ],
+     "found": [
+      "Both roads ended in the same place, two days on. {subject} asked four people from {land} before they would believe it."
+     ]
+    }
+   ],
+   "end": "It made no difference which road {subject} took from {town}. They have carried that turning about with them for years, and now it weighs nothing, and they do not know what to do with their hands.",
+   "ends": [
+    {
+     "label": "Put them in charge of the map",
+     "hint": "They have thought about roads more than anybody",
+     "after": "Every road on it has a name now. One of them is called Either.",
+     "who": 12,
+     "all": 2,
+     "stones": 1
+    },
+    {
+     "label": "Let them teach it to the new ones",
+     "hint": "That it was not their fault, any of them",
+     "after": "They say it to every new face, on the first evening. Some have to sit down.",
+     "all": 6,
+     "who": 6,
+     "stress": -4
+    },
+    {
+     "label": "Give them the day",
+     "hint": "And ask nothing",
+     "after": "{subject} slept until noon, which they had never done here.",
+     "who": 8,
+     "stress": -6
+    }
+   ]
+  },
+  {
+   "id": "letter",
+   "title": "A letter for {name2}",
+   "steps": [
+    {
+     "goals": [
+      "climb",
+      "kills"
+     ],
+     "text": [
+      "{subject} has a letter that somebody in {town} asked them to deliver, to {name2} in {town2}. They were called away from {land} half way."
+     ],
+     "found": [
+      "Nobody by the name of {name2} will ever open it. {subject} has made quite sure. It took them this long to say so."
+     ]
+    }
+   ],
+   "end": "The letter for {name2} is on your table. It is heavy, and has been wet at least once. {subject} promised to hand it over unopened. They also say that a promise needs two people.",
+   "ends": [
+    {
+     "label": "Open it together",
+     "hint": "Nobody else is going to",
+     "after": "It said: \"You were right about {small}. Come home.\" {subject} laughed until they had to go outside.",
+     "who": 12,
+     "stress": -1,
+     "all": 1
+    },
+    {
+     "label": "Bury it closed",
+     "hint": "With a stone, like anybody",
+     "after": "It has a stone of its own, a small one, addressed.",
+     "all": 3,
+     "who": 9,
+     "stress": -3
+    },
+    {
+     "label": "Let {subject} carry on carrying it",
+     "hint": "Somebody should still be on the way to somebody",
+     "after": "It is back inside their coat. They walk as if they had somewhere to be.",
+     "who": 10,
+     "all": -1,
+     "stones": 1
+    }
+   ]
+  },
+  {
+   "id": "song",
+   "title": "The song that stops",
+   "steps": [
+    {
+     "goals": [
+      "pair",
+      "trust"
+     ],
+     "text": [
+      "There is a song in {land} that stops in the middle. {subject} sings it at work, and it drives {friend} mad."
+     ],
+     "found": [
+      "It stops because {name}, who made it, was fetched away at that line. It was about {small}, and it is not even a good song. {subject} wept anyway."
+     ]
+    }
+   ],
+   "end": "All of {land} has sung it for a hundred years with the hole in it. {friend} has made an ending. It rhymes. {subject} does not know whether they are angry.",
+   "ends": [
+    {
+     "label": "Sing the new ending",
+     "hint": "A hundred years is long enough",
+     "after": "They sang it to the end, and afterwards nobody knew where to look, and then they sang it again.",
+     "all": 6,
+     "who": 2,
+     "stress": -4
+    },
+    {
+     "label": "Leave the hole",
+     "hint": "That is where {name} is",
+     "after": "They stop at the line, all of them together, and count three. {friend} counts loudest.",
+     "who": 13,
+     "all": 3
+    },
+    {
+     "label": "Let everybody make their own",
+     "hint": "Every voice another end",
+     "after": "There are nine endings by now, and seven of them are indecent.",
+     "all": 5,
+     "who": 5,
+     "stress": -5
+    }
+   ]
+  },
+  {
+   "id": "grave",
+   "title": "An empty grave in {town}",
+   "steps": [
+    {
+     "goals": [
+      "wait",
+      "climb"
+     ],
+     "text": [
+      "There is a grave with {subject}'s name on it in {town}. {name} had it dug when they did not come home. {subject} would like it noted that they are alive."
+     ],
+     "found": [
+      "{name} went there every week and told it things. A neighbour from {land} remembers some of them. {subject} has asked to hear them one at a time."
+     ]
+    }
+   ],
+   "end": "{subject} has now heard everything that was said to them while they were dead. It was kinder than what was said before. {name} is not there any more to be told that nobody was in it.",
+   "ends": [
+    {
+     "label": "Let them answer",
+     "hint": "At our own wall, aloud, as long as it takes",
+     "after": "It took most of a night. Those on watch heard it, and have not told.",
+     "who": 15,
+     "stress": -2
+    },
+    {
+     "label": "Put up a stone for {name}",
+     "hint": "Nobody dug one for them. 150 Gold",
+     "after": "It says: {name}, who came every week.",
+     "gold": -150,
+     "who": 12,
+     "all": 3
+    },
+    {
+     "label": "Say to people what they would say to a stone",
+     "hint": "Everybody here, once, today",
+     "after": "It was the most embarrassing afternoon this place has seen. Two people are still holding hands.",
+     "all": 8,
+     "who": 3,
+     "stress": -1
+    }
+   ]
+  },
+  {
+   "id": "coat",
+   "title": "What was borrowed in {town2}",
+   "steps": [
+    {
+     "goals": [
+      "level",
+      "kills"
+     ],
+     "text": [
+      "The one good thing that {subject} owns is not theirs. {name} of {town2} lent it to them, for one day, and that was the day they were called."
+     ],
+     "found": [
+      "{subject} has paid it off, in their own way: one enemy a stitch, and they have counted. They think {name} would say that it was enough."
+     ]
+    }
+   ],
+   "end": "{subject} has decided that it is theirs now. In {land} somebody has to say so, though, somebody with the right to give things away. There is nobody left from {town2} who could. They are standing in front of you, very straight.",
+   "ends": [
+    {
+     "label": "Say it",
+     "hint": "\"It is yours\"",
+     "after": "\"It is yours,\" you said. {subject} went out, and you could hear them running.",
+     "who": 16
+    },
+    {
+     "label": "Say that they may lend it out",
+     "hint": "That is how it came to them",
+     "after": "It has been round half the house. It always comes back, and always mended.",
+     "all": 6,
+     "who": 7
+    },
+    {
+     "label": "Say that it is still {name2}'s",
+     "hint": "A loan is a loan, and keeps somebody alive",
+     "after": "{subject} seemed relieved. \"Then I will have to bring it back,\" they said.",
+     "who": 9,
+     "stress": -4,
+     "stones": 1
+    }
+   ]
+  }
+ ]
+}

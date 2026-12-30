@@ -34,7 +34,7 @@ static func plan(root: int, w: Dictionary) -> Dictionary:
 	v["name"] = _person(w, towns[0], rng)
 	v["name2"] = _person(w, towns[1], rng)
 	v["job"] = str(rng.pick((towns[0] as DimensionData).jobs)).to_lower()
-	v["thing"] = rng.pick(t["things"])
+	v["thing"] = str(rng.pick(t["things"])).format(v)
 	var kind: String = rng.pick(t["who"].keys())
 	v["who"] = str(rng.pick(t["who"][kind])).format(v)
 	v["liar"] = str(rng.pick((t["who"] as Dictionary).keys().filter(func(k: String) -> bool: return k != kind).map(func(k: String) -> String: return rng.pick(t["who"][k])))).format(v)
@@ -56,9 +56,8 @@ static func plan(root: int, w: Dictionary) -> Dictionary:
 		x["name"] = _person(w, two[0], own)
 		x["name2"] = _person(w, two[1], own)
 		x["job"] = str(own.pick((two[0] as DimensionData).jobs)).to_lower()
-		x["thing"] = own.pick(t["things"])
 		x["small"] = own.pick(t["small"])
-		x["custom"] = str(w["dead"])
+		x["small_cap"] = _cap(x["small"])
 		out["stories"]["l%d" % i] = _story(short[i % short.size()], x, own, x["land"])
 	return out
 
@@ -105,6 +104,7 @@ static func running(s: GameSession) -> Array[String]:
 
 static func _values(s: GameSession, id: String, o: Dictionary) -> Dictionary:
 	var v: Dictionary = (of(s)["stories"][id]["v"] as Dictionary).duplicate()
+	v["left_plain"] = s.heroes.size()
 	v["subject"] = _called(s, str(o.get("who", "")))
 	v["friend"] = _called(s, str(o.get("other", "")))
 	v["need"] = o.get("need", 0)
@@ -174,7 +174,7 @@ static func _cast(s: GameSession, id: String, was: String) -> Array[String]:
 	var out: Array[String] = [all[0].hero_id, ""]
 	var near: float = -INF
 	for h: HeroData in all.slice(1):
-		var close: float = s.bonds.affinity(all[0], h)
+		var close: float = float(s.bonds.between(all[0].hero_id, h.hero_id).get("hours", 0.0))
 		if close > near:
 			near = close
 			out[1] = h.hero_id
@@ -197,7 +197,7 @@ static func _begin(s: GameSession, id: String) -> void:
 	if goal == "trust":
 		need = clampi(int(h.loyalty) + 8, 45, 80)
 	elif goal == "level":
-		need = mini(h.level + 2, h.max_level())
+		need = mini(h.level + 2, h.level_cap())
 	st["who"] = cast[0]
 	st["open"] = {"goal": goal, "who": cast[0], "other": cast[1], "day": s.clock.day(), "have": 0, "need": need, "floor": maxi(1, mini(s.floors_cleared, TowerGenerator.top_floor()))}
 	s.saga["last"] = s.clock.day()
@@ -225,7 +225,7 @@ static func _recast(s: GameSession, id: String) -> void:
 	elif o["goal"] == "trust":
 		o["need"] = mini(int(o["need"]), clampi(int(s.hero(cast[0]).loyalty) + 8, 45, 80))
 	elif o["goal"] == "level":
-		o["need"] = mini(s.hero(cast[0]).level + 2, s.hero(cast[0]).max_level())
+		o["need"] = mini(s.hero(cast[0]).level + 2, s.hero(cast[0]).level_cap())
 	var line: String = words("taken_dead" if name != "" else "taken").format({"who": s.hero(cast[0]).given_name(), "dead": name, "title": of(s)["stories"][id]["title"]})
 	(state(s, id)["told"] as Array).append({"day": s.clock.day(), "text": line})
 	s.say(line, "bond")
@@ -252,7 +252,7 @@ static func after(s: GameSession, r: Dictionary) -> void:
 				if SideDoors.is_door(int(r["floor"])):
 					o["have"] = int(o["have"]) + 1
 			"kills":
-				o["have"] = int(o["have"]) + int(r.get("kills", 0))
+				o["have"] = int(o["have"]) + (r["rows"] as Array).reduce(func(n: int, row: Dictionary) -> int: return n + int(row["kills"]), 0)
 
 
 static func _found(s: GameSession, id: String) -> void:
