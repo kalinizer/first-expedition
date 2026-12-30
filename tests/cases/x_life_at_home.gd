@@ -15,6 +15,7 @@ func run() -> void:
 	_stops()
 	_a_shift()
 	_choices()
+	_nights()
 	_refusals()
 	_nobody_dies()
 	_old_saves()
@@ -273,6 +274,45 @@ func _choices() -> void:
 	var more: GameSession = GameSession.from_dict(few.to_dict())
 	few.heroes.pop_back()
 	same(DeterministicStream.derive(few.root, "LIFE", 7 * LobbyLife.HEROES_AN_HOUR + 1).next_u64(), DeterministicStream.derive(more.root, "LIFE", 7 * LobbyLife.HEROES_AN_HOUR + 1).next_u64(), "each person draws from a stream of their own")
+
+
+## People eat in the evening and sleep through, whoever was asked to stay stays, and a habit is only given as a reason by whoever has it.
+func _nights() -> void:
+	var meals: int = 0
+	var dark: int = 0
+	var slept: int = 0
+	var up: int = 0
+	var worked: int = 0
+	var borrowed: Array[String] = []
+	for seed_value: int in range(8160, 8166):
+		var s: GameSession = account(seed_value, 6)
+		s.citadel.gold = 50000
+		s.assign_hero_to_station(s.heroes[0].hero_id, "smithy")
+		s.assign_hero_to_station(s.heroes[1].hero_id, "mess")
+		for i: int in 24 * 6:
+			s.advance_hour()
+			s.decision = {}
+			for h: HeroData in s.heroes:
+				var late: bool = LobbyLife.night(s.clock.hour_of_day())
+				meals += int(h.activity == "Eat")
+				dark += int(h.activity == "Eat" and late)
+				slept += int(h.activity == "Rest" and late)
+				up += int(h.activity != "Rest" and late)
+				if h.lately[-1]["why"] == "nature" and not Nature.apart(h) and not h.personality_traits.any(func(t: String) -> bool: return (LobbyLife.rules()["traits"].get(t, {}) as Dictionary).has(h.activity)):
+					borrowed.append("%s %s" % [h.activity, h.personality_traits])
+		var long: HeroData = s.heroes[0]
+		long.persistent_injuries.clear()
+		long.fatigue = 0.0
+		long.hunger = 0.0
+		s.set_overtime(long.hero_id, true)
+		for i: int in 8:
+			s.advance_hour()
+			s.decision = {}
+			worked += int(long.activity == "Craft" or not long.overtime)
+	check(dark * 5 < meals, "fewer than one meal in five is eaten in the dark", "%d of %d" % [dark, meals])
+	check(slept > up * 9, "nine hours of the night in ten are slept", "%d and %d awake" % [slept, up])
+	same(worked, 48, "a long shift is not left on a whim")
+	check(borrowed.is_empty(), "'that is how they are' is only said of people who are", str(borrowed.slice(0, 3)))
 
 
 func _refusals() -> void:

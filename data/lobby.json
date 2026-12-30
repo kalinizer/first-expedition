@@ -13,8 +13,8 @@
 "_seats_note": "Standing places, the same number as CitadelCrowd.SPOTS has. Whoever was posted there, or has had to wait too long for a meal, goes anyway and stands.",
 "seats": {"Eat": 8, "Train": 7, "Talk": 10, "Mourn": 4, "Brood": 5, "Petition": 3, "Heal": 5},
 
-"_meals_note": "At these hours whoever is hungry enough to finish a plate goes to the table. Below this hunger part of the ration would be wasted. night: how much of the wish to eat is left while the kitchen is dark, unless they cannot wait any longer.",
-"meals": {"hours": [7, 12, 19], "hunger": 60, "pull": 0.30, "night": 0.35},
+"_meals_note": "At these hours whoever is hungry enough to finish a plate goes to the table. Below this hunger part of the ration would be wasted; before a night they eat a little earlier, or they would be up again at two. night: how much of the wish to eat is left while the kitchen is dark, unless they cannot wait any longer.",
+"meals": {"hours": [7, 12, 19], "hunger": 60, "supper": 50, "pull": 0.30, "supper_pull": 0.45, "night": 0.35},
 
 "_hours_note": "From, to and how much: when people would rather do what.",
 "hours": [
