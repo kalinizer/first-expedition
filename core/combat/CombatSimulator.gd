@@ -159,6 +159,7 @@ var slighted: Array[String] = []         # whose one condition was broken at the
 var mock: bool = false                   # a wargame in the Tactical Post, on copies
 var mock_side: String = ""               # "heroes" or "monsters": whom the Master commands in it
 var structures: Array[Dictionary] = []   # {id, kind, pos, hp, max_hp, radius}
+var tour: Dictionary = {}                # where they have been on a floor to explore, see Explore
 var trace: Dictionary = {}                   # what lies here that no goal mentions. See Trace.gd
 var ground_weapons: Array[Dictionary] = []   # {kind, look, pos}
 var boss_parts: Array[Dictionary] = []   # {id, name, hp, max_hp, broken, effect}
@@ -219,6 +220,7 @@ func setup(blueprint: FloorBlueprint, squad: Array[HeroData], leader_id: String,
 	if not bp.guards.is_empty():
 		NightWatch.begin(self)
 	Winter.begin(self)
+	Explore.begin(self)
 	_spawn_due_waves()
 
 
@@ -590,9 +592,14 @@ func emergency_evacuate() -> Dictionary:
 
 func _open_portal(mid: Vector2) -> void:
 	# Behind the squad, on their own side of any wall, so nobody has to run through the enemy
-	var room: int = bp.room_of(mid.x)
-	var left_edge: float = 1.4 if room == 0 else float(bp.walls[room - 1]["x"]) + 1.4
-	ctl.portal = Vector2(maxf(mid.x - 4.5, left_edge), clampf(mid.y, 1.5, bp.size.y - 1.5))
+	var room: int = bp.room_of(mid)
+	if bp.rooms.is_empty():
+		var left_edge: float = 1.4 if room == 0 else float(bp.walls[room - 1]["x"]) + 1.4
+		ctl.portal = Vector2(maxf(mid.x - 4.5, left_edge), clampf(mid.y, 1.5, bp.size.y - 1.5))
+	else:                                # in the room they are in, away from whoever is nearest
+		var foe: CombatUnit = _nearest(mid, in_it(1))
+		var away: Vector2 = (mid - foe.pos).normalized() if foe != null else Vector2.LEFT
+		ctl.portal = FloorRooms.beside(bp, mid + away * 4.5, mid, 1.4)
 	ctl.portal_left = InterferenceController.PORTAL_TIME
 	ctl.evac_called = true
 	if not night.is_empty():
@@ -786,6 +793,7 @@ func _step() -> void:
 	Mercy.tick(self)
 	Marks.tick(self, dt)
 	Trace.tick(self, dt)
+	Explore.tick(self, dt)
 	OtherStair.tick(self)
 	if not night.is_empty():
 		NightWatch.tick(self, dt)
@@ -819,8 +827,12 @@ func _spawn_due_waves() -> void:
 	while next_wave < bp.enemy_squad_definitions.size():
 		if Turn.holds_back(self):
 			return
+		if Explore.on(self) and not Explore.due(self):
+			return
 		var w: Dictionary = bp.enemy_squad_definitions[next_wave]
-		if w.has("after_alarm"):
+		if Explore.on(self):
+			pass                         # they are where they are, and it was their turn
+		elif w.has("after_alarm"):
 			if NightWatch.since(self) < float(w["after_alarm"]):
 				return
 		elif w["after_clear"]:
@@ -948,7 +960,7 @@ func _reinforce(dt: float) -> void:
 		reinforce_in = 8.0
 		events.append({"t": "overrun"})
 		for i: int in 2 + int((time - bp.time_limit_sec) / 24.0):
-			_spawn("goblin", Vector2(bp.size.x - 1.5, rng.range_f(2.0, bp.size.y - 2.0)))
+			_spawn("goblin", Vector2(bp.size.x - 1.5, rng.range_f(2.0, bp.size.y - 2.0)) if bp.rooms.is_empty() else bp.spawn_point() + Vector2(rng.range_f(-2.0, 2.0), rng.range_f(-2.0, 2.0)))
 
 
 func _tick_timers(u: CombatUnit, dt: float) -> void:
@@ -1001,6 +1013,8 @@ func _strain(u: CombatUnit, cost: float) -> void:
 
 ## In the opening of a wall there is no side to come from.
 func _narrow(p: Vector2) -> bool:
+	if not bp.rooms.is_empty():
+		return (bp.room_nav_graph[bp.room_of(p)] as Array).any(func(d: Dictionary) -> bool: return p.distance_to(d["at"]) < NARROW + 0.6)
 	return bp.walls.any(func(w: Dictionary) -> bool: return absf(p.x - float(w["x"])) < NARROW)
 
 
@@ -1099,7 +1113,7 @@ func _tend(u: CombatUnit, dt: float) -> bool:
 	if u.hero.effect("mend") <= 0.0 or float(u.special_cd.get("mend", 0.0)) > 1.0 or u.ratio() < FALL_BACK:
 		return false
 	var who: CombatUnit = _worst_off(u, TEND_WALK, TEND_FROM)
-	if who == null or who == u or who.pos.distance_to(u.pos) < TEND_REACH + u.hero.effect("mend_reach") or bp.room_of(who.pos.x) != bp.room_of(u.pos.x):
+	if who == null or who == u or who.pos.distance_to(u.pos) < TEND_REACH + u.hero.effect("mend_reach") or bp.room_of(who.pos) != bp.room_of(u.pos):
 		return false
 	_walk(u, who.pos, dt, 1.1)
 	return true
@@ -1268,7 +1282,7 @@ func _think_hero(u: CombatUnit, dt: float) -> void:
 	if u.style != "melee" and gap < 2.4 + 1.2 * Ways.of(u, t, "distance") and u.cooldown > u.interval * 0.55:
 		_walk(u, u.pos + (u.pos - t.pos).normalized() * 2.0, dt, 0.9)
 		return
-	if gap <= u.reach and bp.room_of(u.pos.x) == bp.room_of(t.pos.x) or (u.style != "melee" and gap <= u.reach):
+	if gap <= u.reach and bp.room_of(u.pos) == bp.room_of(t.pos) or (u.style != "melee" and gap <= u.reach and bp.sees(u.pos, t.pos)):
 		_face(u, t.pos)
 		if u.cooldown <= 0.0 and not Ways.breathes(u, t):
 			_swing(u)
@@ -1331,7 +1345,7 @@ func _refuge(u: CombatUnit) -> CombatUnit:
 	return _nearest(u.pos, in_it(0).filter(func(a: CombatUnit) -> bool:
 		return a != u and not a.hidden and a.panic <= 0.0 and a.ratio() > FALL_BACK + 0.15 and not _estranged(a, u) \
 			and (a.block > 0.0 or a.hero.hero_class == "Priest" or a.hero.effect("mend") > 0.0) \
-			and a.pos.distance_to(u.pos) < FALL_BACK_REACH and bp.room_of(a.pos.x) == bp.room_of(u.pos.x)))
+			and a.pos.distance_to(u.pos) < FALL_BACK_REACH and bp.room_of(a.pos) == bp.room_of(u.pos)))
 
 
 ## A place with somebody between it and the danger.
@@ -1366,7 +1380,7 @@ func _technique(u: CombatUnit, t: CombatUnit, foes: Array[CombatUnit]) -> bool:
 	var row: Dictionary = act_of(u.hero)
 	var urged: bool = float(u.special_cd.get("urged", 0.0)) > 0.0 or CombatRules.ready_for(u, t) or CombatRules.partner(self, u, t)
 	var close: Array[CombatUnit] = foes.filter(func(m: CombatUnit) -> bool:
-		return m.pos.distance_to(u.pos) - m.radius < u.reach + 0.6 and bp.room_of(m.pos.x) == bp.room_of(u.pos.x))
+		return m.pos.distance_to(u.pos) - m.radius < u.reach + 0.6 and bp.room_of(m.pos) == bp.room_of(u.pos))
 	if u.style == "melee" and close.has(t) == false and row["id"] in ["crush", "sweep", "flurry", "grapple"]:
 		return false
 	match row["id"]:
@@ -1407,7 +1421,7 @@ func _technique(u: CombatUnit, t: CombatUnit, foes: Array[CombatUnit]) -> bool:
 			u.set_state(u.swing, true)
 			events.append({"t": "burst", "at": u.pos, "radius": QUAKE_WIDE, "look": "dust"})
 			for m: CombatUnit in foes:
-				if m.pos.distance_to(u.pos) - m.radius < QUAKE_WIDE and bp.room_of(m.pos.x) == bp.room_of(u.pos.x):
+				if m.pos.distance_to(u.pos) - m.radius < QUAKE_WIDE and bp.room_of(m.pos) == bp.room_of(u.pos):
 					_strike(u, m, 0.5)
 					if m.active():
 						m.windup = -1.0
@@ -1428,12 +1442,12 @@ func _technique(u: CombatUnit, t: CombatUnit, foes: Array[CombatUnit]) -> bool:
 				t.windup = -1.0
 				t.stagger = maxf(t.stagger, 2.4)
 		"bolt":
-			if t.pos.distance_to(u.pos) > u.reach or bp.room_of(t.pos.x) != bp.room_of(u.pos.x):
+			if t.pos.distance_to(u.pos) > u.reach or bp.room_of(t.pos) != bp.room_of(u.pos):
 				return false
 			var way: Vector2 = (t.pos - u.pos).normalized()
 			var hit: Array[CombatUnit] = foes.filter(func(m: CombatUnit) -> bool:
 				var off: Vector2 = m.pos - u.pos
-				return off.dot(way) > 0.0 and off.length() < u.reach + 1.5 and absf(off.cross(way)) < m.radius + 0.35 and bp.room_of(m.pos.x) == bp.room_of(u.pos.x))
+				return off.dot(way) > 0.0 and off.length() < u.reach + 1.5 and absf(off.cross(way)) < m.radius + 0.35 and bp.room_of(m.pos) == bp.room_of(u.pos))
 			if not urged and hit.size() < 2 and t.hp < u.power * 2.0:
 				return false
 			_face(u, t.pos)
@@ -1462,11 +1476,11 @@ func _technique(u: CombatUnit, t: CombatUnit, foes: Array[CombatUnit]) -> bool:
 					m.special_cd["pinned"] = PIN_TIME
 					m.special_cd["chilled"] = PIN_TIME + 1.0
 		"slip":
-			if t.pos.distance_to(u.pos) > 3.5 or bp.room_of(t.pos.x) != bp.room_of(u.pos.x) or not urged and (t.target == u.uid or t.target < 0):
+			if t.pos.distance_to(u.pos) > 3.5 or bp.room_of(t.pos) != bp.room_of(u.pos) or not urged and (t.target == u.uid or t.target < 0):
 				return false
 			var from: Vector2 = u.pos
 			u.pos = (t.pos - t.facing * (t.radius + 0.9)).clamp(Vector2(0.8, 0.8), bp.size - Vector2(0.8, 0.8))
-			_keep_inside(u, from)
+			_keep_inside(u, from if bp.rooms.is_empty() else t.pos)
 			_face(u, t.pos)
 			u.set_state(u.swing, true)
 			_strike(u, t, 1.8)
@@ -1588,13 +1602,14 @@ func _shielded(t: CombatUnit, raw: float, by: CombatUnit) -> bool:
 	for a: CombatUnit in in_it(0):
 		if a == t or a.special_cd.has("shield_used") or _estranged(a, t) or a.hidden or a.panic > 0.0 or a.stagger > 0.0 \
 				or float(a.special_cd.get("frozen", 0.0)) > 0.0 or a.ratio() < t.ratio() + 0.2 or a.pos.distance_to(t.pos) > SHIELD_REACH \
-				or bp.room_of(a.pos.x) != bp.room_of(t.pos.x) or not (_dear(a, t.hero.hero_id) or a.hero.has_trait("Protective")):
+				or bp.room_of(a.pos) != bp.room_of(t.pos) or not (_dear(a, t.hero.hero_id) or a.hero.has_trait("Protective")):
 			continue
 		var from: Vector2 = a.pos
 		a.special_cd["shield_used"] = 0.0
 		a.special_cd["shielding"] = SHIELD_HOLD
 		a.windup = -1.0
 		a.pos = t.pos.lerp(by.pos, 0.5).clamp(Vector2(0.8, 0.8), bp.size - Vector2(0.8, 0.8))
+		_keep_inside(a, t.pos)
 		_face(a, by.pos)
 		a.set_state("block", true)
 		_callout(a, "shield", {"friend": t.label}, {"from": from, "over": t.uid})
@@ -1622,7 +1637,7 @@ func _go_back(u: CombatUnit, dt: float, leaving: bool) -> bool:
 		var at: Vector2 = d["at"]
 		if leaving:
 			var metres: float = maxf(0.0, u.pos.distance_to(at) - 2.0) + at.distance_to(ctl.portal)
-			if bp.room_of(at.x) != bp.room_of(u.pos.x) or metres / (u.speed * PORTAL_PACE) > ctl.portal_left - 0.4:
+			if bp.room_of(at) != bp.room_of(u.pos) or metres / (u.speed * PORTAL_PACE) > ctl.portal_left - 0.4:
 				continue
 		if int(d.get("by", -1)) != u.uid:
 			d["by"] = u.uid
@@ -1753,7 +1768,7 @@ func _scavenge(u: CombatUnit, dt: float) -> bool:
 	var top: float = SCAVENGE_REACH
 	for w: Dictionary in ground_weapons:
 		var d: float = u.pos.distance_to(w["pos"]) - (2.0 if w["kind"] == u.hero.weapon["kind"] else 0.0)
-		if d < top and bp.room_of(u.pos.x) == bp.room_of((w["pos"] as Vector2).x):
+		if d < top and bp.room_of(u.pos) == bp.room_of((w["pos"] as Vector2)):
 			top = d
 			best = w
 	if best.is_empty():
@@ -1789,14 +1804,14 @@ func _choose_for_hero(u: CombatUnit, foes: Array[CombatUnit]) -> CombatUnit:
 			others.append(a)
 	if others.filter(func(a: CombatUnit) -> bool: return a.target == called).size() > LEAD_ROOM:
 		called = -1                      # enough of them on it: more would only stand in each other's way
-	var my_room: int = bp.room_of(u.pos.x)
+	var my_room: int = bp.room_of(u.pos)
 	var warded: bool = _ward_stands()
 	var ward_at: Vector2 = ward()["pos"] if warded else Vector2.ZERO
 	var reckless: bool = u.hero.has_trait("Reckless")
 	var protective: bool = u.hero.has_trait("Protective")
 	for m: CombatUnit in foes:
 		var s: float = u.pos.distance_to(m.pos)
-		if my_room != bp.room_of(m.pos.x):
+		if my_room != bp.room_of(m.pos):
 			s += 5.0
 		if m.uid == u.target:
 			s -= 1.6
@@ -1848,6 +1863,13 @@ func _choose_for_hero(u: CombatUnit, foes: Array[CombatUnit]) -> CombatUnit:
 
 
 func _advance(u: CombatUnit, dt: float) -> void:
+	if Explore.on(self):
+		var to: Vector2 = Explore.place(self, u)
+		if to == Vector2.INF or u.pos.distance_to(to) < 0.5:
+			u.set_state("idle")
+		else:
+			_walk(u, to, dt, _shape("march"))
+		return
 	var last: bool = next_wave >= bp.enemy_squad_definitions.size()
 	var shape: Vector2 = Vector2((0.6 if u.uid % 2 == 0 else -0.6) + (0.0 if u.style == "melee" else -2.4), (u.uid - 2) * 1.5)
 	if str(plan.get("formation", "loose")) != "loose":
@@ -1927,7 +1949,7 @@ func _think_monster(u: CombatUnit, dt: float) -> void:
 		var s: float = u.pos.distance_to(h.pos) - (1.4 if h.uid == u.target else 0.0) - (1.6 if h.block > 0.0 else 0.0) \
 			- h.hero.effect("draw") - (KNIGHT_PULL if _knightly(h) else 0.0) + (SLY_LOST if _sly(h) else 0.0) \
 			- (STAND_PULL if float(h.special_cd.get("stand", 0.0)) > 0.0 and u.pos.distance_to(h.pos) < ACT_REACH else 0.0)
-		if bp.room_of(u.pos.x) != bp.room_of(h.pos.x):
+		if bp.room_of(u.pos) != bp.room_of(h.pos):
 			s += 4.0
 		if u.style == "ranged":
 			s += h.armor * 0.5
@@ -1961,7 +1983,7 @@ func _think_monster(u: CombatUnit, dt: float) -> void:
 		return
 	if _rush(u, best, foes):
 		return
-	if gap <= u.reach and (u.style != "melee" or bp.room_of(u.pos.x) == bp.room_of(best.pos.x)):
+	if gap <= u.reach and (u.style != "melee" and bp.sees(u.pos, best.pos) or bp.room_of(u.pos) == bp.room_of(best.pos)):
 		_face(u, best.pos)
 		if u.cooldown <= 0.0 and _heavy(u, best, foes):
 			return
@@ -1970,7 +1992,7 @@ func _think_monster(u: CombatUnit, dt: float) -> void:
 		else:
 			_settle(u, best, dt)
 		return
-	if u.style != "melee" and bp.room_of(u.pos.x) != bp.room_of(best.pos.x):
+	if u.style != "melee" and bp.room_of(u.pos) != bp.room_of(best.pos):
 		u.set_state("idle")              # archers keep behind their wall until someone comes through it
 		return
 	var wall: Dictionary = _in_the_way(u, best.pos)
@@ -2008,7 +2030,7 @@ func _rush(u: CombatUnit, at: CombatUnit, foes: Array[CombatUnit]) -> bool:
 	if row.is_empty() or u.cooldown > 0.0 or float(u.special_cd.get("rush", 0.0)) > 0.0:
 		return false
 	var far: float = u.pos.distance_to(at.pos)
-	if far < float(row["from"]) or far > float(row["to"]) or bp.room_of(u.pos.x) != bp.room_of(at.pos.x):
+	if far < float(row["from"]) or far > float(row["to"]) or bp.room_of(u.pos) != bp.room_of(at.pos):
 		return false
 	_face(u, at.pos)
 	var past: float = float(row.get("past", 0.8))
@@ -2016,7 +2038,7 @@ func _rush(u: CombatUnit, at: CombatUnit, foes: Array[CombatUnit]) -> bool:
 		while past > 0.8 and not Rect2(Vector2.ZERO, bp.size).has_point(u.pos + u.facing * (far + past)):
 			past -= 0.5
 	var ends: Vector2 = u.pos + u.facing * (far + past)
-	if bp.room_of(ends.x) != bp.room_of(u.pos.x):
+	if bp.room_of(ends) != bp.room_of(u.pos):
 		return false
 	u.special_cd["rush"] = float(row["cooldown"])
 	_telegraph({"uid": u.uid, "shape": "line", "at": u.pos, "dir": u.facing, "length": far + past, "width": row["width"], "left": row["windup"], "total": row["windup"],
@@ -2080,7 +2102,7 @@ func _keep_away(u: CombatUnit, foes: Array[CombatUnit], way: String, dt: float) 
 	var goal: Vector2 = _open_ground(u, near.pos, 2.0)
 	if way == "hide":
 		var body: CombatUnit = _nearest(u.pos, in_it(1).filter(func(m: CombatUnit) -> bool:
-			return m != u and m.style == "melee" and bp.room_of(m.pos.x) == bp.room_of(u.pos.x) and float(m.special_cd.get("rout", 0.0)) <= 0.0))
+			return m != u and m.style == "melee" and bp.room_of(m.pos) == bp.room_of(u.pos) and float(m.special_cd.get("rout", 0.0)) <= 0.0))
 		if body != null:
 			goal = _behind(body, near.pos, 1.8)
 	if goal.distance_to(u.pos) < 0.4:
@@ -2093,7 +2115,7 @@ func _keep_away(u: CombatUnit, foes: Array[CombatUnit], way: String, dt: float) 
 func _open_ground(u: CombatUnit, danger: Vector2, far: float) -> Vector2:
 	var away: Vector2 = (u.pos - danger).normalized() if u.pos != danger else Vector2.RIGHT
 	var goal: Vector2 = (u.pos + away * far).clamp(Vector2(0.8, 0.8), bp.size - Vector2(0.8, 0.8))
-	if goal.distance_to(u.pos) > far * 0.5 and bp.room_of(goal.x) == bp.room_of(u.pos.x):
+	if goal.distance_to(u.pos) > far * 0.5 and bp.room_of(goal) == bp.room_of(u.pos):
 		return goal
 	return Vector2(u.pos.x, clampf(u.pos.y + (far if u.pos.y < bp.size.y * 0.5 else -far), 0.8, bp.size.y - 0.8))
 
@@ -2105,7 +2127,7 @@ func _go_for_ward(u: CombatUnit, near: CombatUnit, dt: float) -> bool:
 	var at: Vector2 = ward()["pos"]
 	var gap: float = u.pos.distance_to(at) - float(ward()["radius"])
 	var man: float = u.pos.distance_to(near.pos) - near.radius
-	if man < WARD_HELD and bp.room_of(u.pos.x) == bp.room_of(near.pos.x) or gap - WARD_PULL > man:
+	if man < WARD_HELD and bp.room_of(u.pos) == bp.room_of(near.pos) or gap - WARD_PULL > man:
 		return false
 	var wall: Dictionary = _in_the_way(u, at)
 	if wall.is_empty() and gap > u.reach:
@@ -2271,6 +2293,8 @@ static func _crowding(p: Vector2, o: Vector2) -> float:
 
 ## The best free place around the target, thought about twice a second.
 func _place_at(u: CombatUnit, t: CombatUnit, dt: float) -> Vector2:
+	if not bp.rooms.is_empty() and bp.room_of(u.pos) != bp.room_of(t.pos):
+		return t.pos                     # first into the room, then around them
 	u.slot_left -= dt
 	var count: int = RING.size() if u.style == "melee" else LANES.size()
 	if u.slot >= 0 and u.slot < count and u.slot_left > 0.0:
@@ -2282,7 +2306,7 @@ func _place_at(u: CombatUnit, t: CombatUnit, dt: float) -> Vector2:
 	for i: int in count:
 		var p: Vector2 = _slot_pos(u, t, i)
 		var cost: float = p.distance_to(u.pos) - (0.9 if i == u.slot else 0.0)
-		if not Rect2(0.6, 0.6, bp.size.x - 1.2, bp.size.y - 1.2).has_point(p) or bp.room_of(p.x) != bp.room_of(t.pos.x) and u.style == "melee":
+		if not Rect2(0.6, 0.6, bp.size.x - 1.2, bp.size.y - 1.2).has_point(p) or bp.room_of(p) != bp.room_of(t.pos) and u.style == "melee":
 			cost += 12.0
 		if u.team == 0 and not burning(p).is_empty():
 			cost += 5.0
@@ -3007,8 +3031,10 @@ func _walk(u: CombatUnit, goal: Vector2, dt: float, pace: float) -> void:
 	if float(u.special_cd.get("pinned", 0.0)) > 0.0:
 		u.set_state("idle")
 		return
-	var path: Array[Vector2] = bp.route(u.pos, goal)
-	var next: Vector2 = path[0] if not path.is_empty() else goal
+	var path: Array[Vector2] = []
+	if bp.rooms.is_empty():
+		path = bp.route(u.pos, goal)
+	var next: Vector2 = path[0] if not path.is_empty() else goal if bp.rooms.is_empty() else FloorRooms.next(bp, u.pos, goal)
 	if path.size() > 1:
 		# Through the opening wherever they happen to be, not all through the middle of it
 		for w: Dictionary in bp.walls:
@@ -3036,6 +3062,8 @@ func _walk(u: CombatUnit, goal: Vector2, dt: float, pace: float) -> void:
 
 func _keep_inside(u: CombatUnit, before: Vector2) -> void:
 	u.pos = u.pos.clamp(Vector2(u.radius, u.radius), bp.size - Vector2(u.radius, u.radius))
+	if not bp.rooms.is_empty():
+		u.pos = FloorRooms.keep_out(bp, u.pos, before, u.radius)
 	for w: Dictionary in bp.walls:
 		var x: float = w["x"]
 		var open: bool = u.pos.y > float(w["gap_from"]) + 0.2 and u.pos.y < float(w["gap_to"]) - 0.2
@@ -3188,7 +3216,7 @@ func to_dict() -> Dictionary:
 		"grief": grief, "patrol": bp.patrol, "mission": bp.mission, "plan": plan.duplicate(true), "mock": mock, "mock_side": mock_side,
 		"structures": structures.duplicate(true), "ground_weapons": ground_weapons.duplicate(true), "boss_parts": boss_parts.duplicate(true),
 		"turn": turn.duplicate(), "mercy": mercy.duplicate(),
-		"winter": winter.duplicate(true), "trace": trace.duplicate(true), "bought": bought.duplicate(), "mind": mind.duplicate(true), "night": night.duplicate(true),
+		"winter": winter.duplicate(true), "trace": trace.duplicate(true), "tour": tour.duplicate(true), "bought": bought.duplicate(), "mind": mind.duplicate(true), "night": night.duplicate(true),
 		"mock_heroes": units.filter(func(u: CombatUnit) -> bool: return mock and u.hero != null).map(func(u: CombatUnit) -> Dictionary: return u.hero.to_dict()),
 	}
 
@@ -3218,8 +3246,9 @@ static func from_dict(d: Dictionary, blueprint: FloorBlueprint, heroes: Dictiona
 	for k: String in ["time", "ticks", "next_uid", "next_wave", "quiet", "reinforce_in", "outcome", "grief"]:
 		s.set(k, d[k])
 	# Added after 0.1. An older save simply has none of them.
-	for k: String in ["plan", "mock", "mock_side", "rush", "mind", "trace", "night", "shift_rest", "chained", "grudge", "keeper", "mood", "guest", "winter"]:
+	for k: String in ["plan", "mock", "mock_side", "rush", "mind", "trace", "tour", "night", "shift_rest", "chained", "grudge", "keeper", "mood", "guest", "winter"]:
 		s.set(k, d.get(k, s.get(k)))
+	Explore.restore(s)
 	for k: String in ["turn", "mercy"]:
 		s.set(k, (d.get(k, {}) as Dictionary).duplicate())
 	for k: String in ["structures", "ground_weapons", "boss_parts", "bought", "slighted"]:

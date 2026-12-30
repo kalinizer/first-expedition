@@ -1,0 +1,262 @@
+class_name Explore extends RefCounted
+## A squad on a floor nobody has drawn for them, see FloorRooms. They see a room when they stand in it or in its opening.
+## Between fights they agree where to look next, and who they are decides how far they stray from the way to the goal.
+## The Master can point at a room and they go there first. What is under way lies in sim.tour:
+## {seen: [room], order: [wave], aim, told, looked: [room], finds: [{kind, room, at, left, by}]}. {} on every other floor.
+
+const SIGHT: float = 2.2                 # this near an opening they see what is behind it
+const TOGETHER: float = 5.0              # nobody goes on further than this ahead of the last
+const AT_HAND: float = 1.0
+
+
+static func table() -> Dictionary:
+	return FloorRooms.table()
+
+
+static func begin(sim: CombatSimulator) -> void:
+	if sim.bp.rooms.is_empty():
+		return
+	sim.tour = {"seen": [], "order": sim.bp.enemy_squad_definitions.map(func(w: Dictionary) -> int: return int(w["no"])), "aim": -1, "told": -1, "looked": [],
+		"finds": sim.bp.finds.map(func(f: Dictionary) -> Dictionary: return {"kind": f["kind"], "room": f["room"], "at": f["at"], "left": float(table()["finds"][f["kind"]]["takes"]), "by": ""})}
+	_look(sim)
+
+
+## A saved fight: the bands in the order they came, without those that no longer matter.
+static func restore(sim: CombatSimulator) -> void:
+	if sim.tour.is_empty():
+		return
+	var by: Dictionary = {}
+	for w: Dictionary in sim.bp.enemy_squad_definitions:
+		by[int(w["no"])] = w
+	sim.bp.enemy_squad_definitions.assign((sim.tour["order"] as Array).map(func(n: int) -> Dictionary: return by[n]))
+
+
+static func on(sim: CombatSimulator) -> bool:
+	return not sim.tour.is_empty()
+
+
+static func seen(sim: CombatSimulator, room: int) -> bool:
+	return (sim.tour["seen"] as Array).has(room)
+
+
+## Whether a band is due, which then becomes the next one. Those in a room come when it is seen, those in hiding when
+## somebody is inside, and the second in one room once the first is dead. With the goal in sight nobody waits elsewhere.
+static func due(sim: CombatSimulator) -> bool:
+	var all: Array[Dictionary] = sim.bp.enemy_squad_definitions
+	for i: int in range(sim.next_wave, all.size()):
+		var w: Dictionary = all[i]
+		var room: int = w["room"]
+		if not seen(sim, room):
+			continue
+		if w["after_clear"] and (not sim.in_it(1).is_empty() or sim.quiet < 1.8 or range(sim.next_wave, i).any(func(o: int) -> bool: return int(all[o]["room"]) == room)):
+			continue
+		if w["ambush"] and not sim.in_it(0).any(func(u: CombatUnit) -> bool: return sim.bp.room_of(u.pos) == room):
+			continue
+		all.remove_at(i)
+		all.insert(sim.next_wave, w)
+		if w["goal"]:
+			for o: int in range(all.size() - 1, sim.next_wave, -1):
+				if not all[o]["goal"]:
+					all.remove_at(o)
+		sim.tour["order"] = all.map(func(o: Dictionary) -> int: return int(o["no"]))
+		return true
+	return false
+
+
+static func tick(sim: CombatSimulator, dt: float) -> void:
+	if not on(sim) or sim.ctl.evac_called:
+		return
+	_look(sim)
+	var calm: bool = sim.in_it(1).is_empty()
+	for f: Dictionary in sim.tour["finds"]:
+		if f["by"] != "" or not calm:
+			continue
+		for u: CombatUnit in sim.in_it(0):
+			if u.panic <= 0.0 and u.pos.distance_to(f["at"]) <= AT_HAND and sim.bp.room_of(u.pos) == int(f["room"]):
+				f["left"] = float(f["left"]) - dt
+				if float(f["left"]) <= 0.0:
+					_take(sim, f, u)
+				break
+	if calm and (int(sim.tour["aim"]) < 0 or _done(sim, int(sim.tour["aim"]))):
+		sim.tour["aim"] = _choose(sim)
+
+
+static func _look(sim: CombatSimulator) -> void:
+	for u: CombatUnit in sim.in_it(0):
+		var here: int = sim.bp.room_of(u.pos)
+		_see(sim, here, u)
+		if not (sim.tour["looked"] as Array).has(here):
+			(sim.tour["looked"] as Array).append(here)
+			if here == int(sim.tour["told"]):
+				sim.tour["told"] = -1
+		for d: Dictionary in sim.bp.room_nav_graph[here]:
+			if u.pos.distance_to(d["at"]) < SIGHT:
+				_see(sim, d["to"], u)
+
+
+static func _see(sim: CombatSimulator, room: int, u: CombatUnit) -> void:
+	if seen(sim, room):
+		return
+	(sim.tour["seen"] as Array).append(room)
+	sim.events.append({"t": "room", "room": room, "uid": u.uid})
+
+
+## Been there, and nothing left lying that they know of.
+static func _done(sim: CombatSimulator, room: int) -> bool:
+	return (sim.tour["looked"] as Array).has(room) and lying(sim, room).is_empty()
+
+
+static func lying(sim: CombatSimulator, room: int) -> Array:
+	return (sim.tour["finds"] as Array).filter(func(f: Dictionary) -> bool: return int(f["room"]) == room and f["by"] == "")
+
+
+## How much one of them would like to know what is in there, before anything speaks against it.
+static func wish(u: CombatUnit) -> float:
+	var out: float = 0.0
+	for trait_name: String in table()["wish"]:
+		if u.hero.has_trait(trait_name):
+			out += float(table()["wish"][trait_name])
+	return out
+
+
+## What the squad has left for looking around: who they are, the leader twice, less what they have lost and how late it is.
+static func appetite(sim: CombatSimulator) -> float:
+	var up: Array[CombatUnit] = sim.in_it(0)
+	if up.is_empty():
+		return 0.0
+	var sum: float = 0.0
+	var heads: float = 0.0
+	var whole: float = 0.0
+	for u: CombatUnit in up:
+		var says: float = 2.0 if u.leader else 1.0
+		sum += wish(u) * says
+		heads += says
+		whole += u.ratio() / up.size()
+	var t: Dictionary = table()
+	return float(t["curious"]) + sum / heads - (1.0 - whole) * float(t["hurt"]) - sim.time / sim.bp.time_limit_sec * float(t["late"])
+
+
+## The next room. Where the Master points comes first. Otherwise a room they have not been in beside one they know, if it
+## is worth the way round, and else the next one towards the goal, which they always know the direction of.
+static func _choose(sim: CombatSimulator) -> int:
+	var told: int = int(sim.tour["told"])
+	if told >= 0:
+		return told
+	var here: int = sim.bp.room_of(middle(sim))
+	var from_here: Dictionary = FloorRooms.steps(sim.bp, here)
+	var to_goal: Dictionary = FloorRooms.steps(sim.bp, sim.bp.goal_room)
+	var t: Dictionary = table()
+	var urge: float = appetite(sim)
+	var best: int = -1
+	var top: float = float(t["worth"])
+	for r: int in sim.bp.rooms.size():
+		if r == sim.bp.goal_room or _done(sim, r) or not (sim.bp.room_nav_graph[r] as Array).any(func(d: Dictionary) -> bool: return (sim.tour["looked"] as Array).has(d["to"])):
+			continue
+		var round_about: int = int(from_here[r]) + int(to_goal[r]) - int(to_goal[here])
+		var score: float = urge + sim.bp.lure[r] * float(t["lure"]) - round_about * float(t["detour"]) + (float(t["known"]) if seen(sim, r) and not lying(sim, r).is_empty() else 0.0)
+		if score > top:
+			top = score
+			best = r
+	if best < 0:
+		best = here
+		for d: Dictionary in sim.bp.room_nav_graph[here]:
+			if int(to_goal[d["to"]]) < int(to_goal[best]):
+				best = d["to"]
+	elif int(from_here[best]) + int(to_goal[best]) > int(to_goal[here]):
+		_say(sim, "aside")
+	return best
+
+
+## Somebody says why they are leaving the way: whoever wanted it most.
+static func _say(sim: CombatSimulator, key: String) -> void:
+	var who: CombatUnit = null
+	for u: CombatUnit in sim.in_it(0):
+		if u.panic <= 0.0 and (who == null or wish(u) > wish(who)):
+			who = u
+	if who != null:
+		var lines: Array = table()["says"][key]
+		sim.events.append({"t": "callout", "kind": "look", "uid": who.uid, "text": "%s: %s" % [who.label, lines[(sim.tour["looked"] as Array).size() % lines.size()]]})
+
+
+static func middle(sim: CombatSimulator) -> Vector2:
+	var up: Array[CombatUnit] = sim.in_it(0)
+	for u: CombatUnit in up:
+		if u.leader:
+			return u.pos
+	return up[0].pos if not up.is_empty() else sim.bp.spawn_point()
+
+
+## The Master points at a room. It costs nothing and is no order: they go there next, once nobody is trying to kill them.
+static func point(sim: CombatSimulator, at: Vector2) -> Dictionary:
+	if not on(sim) or sim.outcome != "" or sim.ctl.evac_called:
+		return {"ok": false, "reason": "There is nowhere to point"}
+	if not Rect2(Vector2.ZERO, sim.bp.size).has_point(at):
+		return {"ok": false, "reason": "There is nothing there"}
+	var room: int = sim.bp.room_of(at)
+	if _done(sim, room) and room != sim.bp.goal_room:
+		return {"ok": false, "reason": "They have been there"}
+	Rewatch.note(sim, "point", [at])
+	sim.tour["told"] = room
+	sim.tour["aim"] = room
+	_say(sim, "told")
+	return {"ok": true, "reason": ""}
+
+
+## Where somebody walks when there is nobody to fight. INF when they should stand and wait for the others.
+static func place(sim: CombatSimulator, u: CombatUnit) -> Vector2:
+	var room: int = int(sim.tour["aim"])
+	if room < 0:
+		return Vector2.INF
+	var goal: Vector2 = sim.bp.rooms[room].get_center()
+	for f: Dictionary in lying(sim, room):
+		if seen(sim, room) and _hand(sim, f) == u:
+			goal = f["at"]
+			return goal
+	var mine: float = FloorRooms.metres(sim.bp, u.pos, goal)
+	for a: CombatUnit in sim.in_it(0):
+		if a != u and not a.hidden and a.panic <= 0.0 and a.pos.distance_to(u.pos) > TOGETHER and FloorRooms.metres(sim.bp, a.pos, goal) > mine + TOGETHER:
+			return Vector2.INF
+	return FloorRooms.beside(sim.bp, goal + sim._formation_place(u) * 0.8, goal)
+
+
+## Whoever is nearest picks it up.
+static func _hand(sim: CombatSimulator, f: Dictionary) -> CombatUnit:
+	return sim._nearest(f["at"], sim.in_it(0).filter(func(u: CombatUnit) -> bool: return u.panic <= 0.0 and not u.hidden))
+
+
+static func _take(sim: CombatSimulator, f: Dictionary, by: CombatUnit) -> void:
+	f["by"] = by.hero.hero_id
+	var r: Dictionary = table()["finds"][f["kind"]]
+	if r.has("heal"):
+		for u: CombatUnit in sim.in_it(0):
+			u.hp = minf(u.max_hp, u.hp + u.max_hp * float(r["heal"]))
+			u.wind = 100.0
+	sim.events.append({"t": "find", "kind": f["kind"], "at": f["at"], "uid": by.uid})
+	sim.events.append({"t": "callout", "kind": "look", "uid": by.uid, "text": "%s: %s" % [by.label, r["says"]]})
+	sim.timeline.append({"at": sim.time, "kind": "find", "hero": by.hero.hero_id, "name": by.label, "what": r["name"]})
+
+
+## What they carry out of there, unless nobody came out: [{name, by, gold, scrap}]. A page tells something that happened here.
+static func bring_home(s: GameSession, r: Dictionary) -> void:
+	if not on(s.raid) or s.raid.outcome == "wipe":
+		return
+	var out: Array[Dictionary] = []
+	for f: Dictionary in s.raid.tour["finds"]:
+		if f["by"] == "":
+			continue
+		var row: Dictionary = table()["finds"][f["kind"]]
+		var one: Dictionary = {"name": row["name"], "by": s.hero(f["by"]).given_name() if s.hero(f["by"]) != null else "", "gold": 0, "scrap": 0}
+		if row.has("gold"):
+			var share: float = float(row["gold"]) * (1.0 if not s.raid.bp.patrol else float(table()["patrol"]))
+			one["gold"] = roundi(float(s.raid.bp.reward["gold"]) * share)
+			one["scrap"] = 0 if s.raid.bp.patrol else int(row["scrap"])
+			s.citadel.gold += int(one["gold"])
+			s.citadel.scrap += int(one["scrap"])
+		if f["kind"] == "page" and s.lived:
+			for e: Dictionary in Lore.annals(s)["events"]:
+				if not Lore.told(s, e["n"]):
+					Lore.tell(s, e["n"], e["by"], r)
+					break
+		out.append(one)
+	if not out.is_empty():
+		r["finds"] = out

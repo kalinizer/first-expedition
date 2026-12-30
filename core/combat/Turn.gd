@@ -12,7 +12,7 @@ static func row(sim: CombatSimulator) -> Dictionary:
 
 
 static func fits(bp: FloorBlueprint) -> bool:
-	return bp.mission_mode == "Annihilation" and bp.mission == "" and bp.floor_number >= int(table()["from_floor"]) and not SideDoors.is_door(bp.floor_number) \
+	return bp.rooms.is_empty() and bp.mission_mode == "Annihilation" and bp.mission == "" and bp.floor_number >= int(table()["from_floor"]) and not SideDoors.is_door(bp.floor_number) \
 		and bp.ward.is_empty() and bp.guards.is_empty() and bp.enemy_squad_definitions.size() >= 2
 
 

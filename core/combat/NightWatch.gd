@@ -78,7 +78,7 @@ static func guards(sim: CombatSimulator) -> Array[CombatUnit]:
 
 
 static func beyond(sim: CombatSimulator, p: Vector2) -> bool:
-	return sim.bp.room_of(p.x) == sim.bp.walls.size()
+	return sim.bp.room_of(p) == sim.bp.walls.size()
 
 
 ## 0 in the dark, 1 at the foot of a fire, 2 under a flare.
@@ -528,7 +528,7 @@ static func _own_goal(sim: CombatSimulator, u: CombatUnit) -> Vector2:
 
 ## The captive is on this side of the wall, held by the hand.
 static func _coming_home(sim: CombatSimulator) -> bool:
-	return int(sim.night["by"]) >= 0 and sim.bp.room_of((sim.night["at"] as Vector2).x) == 0
+	return int(sim.night["by"]) >= 0 and sim.bp.room_of((sim.night["at"] as Vector2)) == 0
 
 
 ## Through the door. Nobody goes home before somebody they love, unless they are sent.

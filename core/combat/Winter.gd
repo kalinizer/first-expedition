@@ -84,7 +84,7 @@ static func _fire(sim: CombatSimulator, p: Vector2, reach: float, lit: bool) -> 
 	var best: Dictionary = {}
 	for f: Dictionary in sim.winter.get("fires", []):
 		var d: float = p.distance_to(f["at"])
-		if bool(f["lit"]) == lit and d <= reach and sim.bp.room_of(p.x) == sim.bp.room_of((f["at"] as Vector2).x):
+		if bool(f["lit"]) == lit and d <= reach and sim.bp.room_of(p) == sim.bp.room_of((f["at"] as Vector2)):
 			reach = d
 			best = f
 	return best
@@ -444,7 +444,7 @@ static func _is_watched(sim: CombatSimulator, u: CombatUnit, foes: Array[CombatU
 	for h: CombatUnit in foes:
 		var to: Vector2 = u.pos - h.pos
 		if h.panic <= 0.0 and h.stagger <= 0.0 and to.length() < float(MonsterFactory.row(u.kind)["watched"]) and h.facing.dot(to.normalized()) > 0.35 \
-				and sim.bp.room_of(h.pos.x) == sim.bp.room_of(u.pos.x):
+				and sim.bp.room_of(h.pos) == sim.bp.room_of(u.pos):
 			u.tag = WATCHED
 			u.tag_left = 0.3
 			u.set_state("idle")
@@ -503,7 +503,7 @@ static func _glides(sim: CombatSimulator, u: CombatUnit, dt: float) -> bool:
 		u.special_cd["glided"] = u.cooldown + 0.1
 		u.special_cd["glide"] = 1.4
 		var goal: Vector2 = u.pos + u.facing.rotated(0.5 if u.uid % 2 == 0 else -0.5) * 5.5
-		if goal.x < 1.0 or goal.x > sim.bp.size.x - 1.0 or sim.bp.room_of(goal.x) != sim.bp.room_of(u.pos.x):
+		if goal.x < 1.0 or goal.x > sim.bp.size.x - 1.0 or sim.bp.room_of(goal) != sim.bp.room_of(u.pos):
 			goal.x = u.pos.x - (goal.x - u.pos.x)
 		if goal.y < 1.0 or goal.y > sim.bp.size.y - 1.0:
 			goal.y = u.pos.y - (goal.y - u.pos.y)

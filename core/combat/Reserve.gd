@@ -43,8 +43,8 @@ static func send(sim: CombatSimulator) -> Dictionary:
 	for u: CombatUnit in squad:
 		mid += u.pos / squad.size()
 	# Behind the squad and on their side of any wall, where the portal opens too
-	var wall: int = sim.bp.room_of(mid.x)
-	var from: float = maxf(mid.x - 4.0, 1.4 if wall == 0 else float(sim.bp.walls[wall - 1]["x"]) + 1.4)
+	var wall: int = sim.bp.room_of(mid)
+	var from: float = mid.x - 4.0 if not sim.bp.rooms.is_empty() else maxf(mid.x - 4.0, 1.4 if wall == 0 else float(sim.bp.walls[wall - 1]["x"]) + 1.4)
 	for i: int in went.size():
 		var h: HeroData = sim.bench[went[i]]
 		var u: CombatUnit = CombatUnit.new()
@@ -59,6 +59,8 @@ static func send(sim: CombatSimulator) -> Dictionary:
 		sim._refresh(u)
 		u.hp = u.max_hp
 		u.pos = Vector2(from, clampf(mid.y + (i - (went.size() - 1) * 0.5) * 1.5, 0.8, sim.bp.size.y - 0.8))
+		if not sim.bp.rooms.is_empty():
+			u.pos = FloorRooms.beside(sim.bp, u.pos, mid)
 		u.last_pos = u.pos
 		sim.units.append(u)
 		sim.keepers.erase(went[i])

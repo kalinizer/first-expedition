@@ -10,7 +10,7 @@ static func top_floor() -> int:
 ## Returns null above the floors that exist. A patrol of a cleared floor meets one wave fewer, so three
 ## rookies can earn their way back after a disaster. Boss floors have no lighter version. mission is a row of
 ## "missions" in the table: the same place with something in it that has to last.
-static func blueprint(root: int, floor_num: int, difficulty: String, patrol: bool = false, mission: String = "", airs: bool = false, mood: Dictionary = {}) -> FloorBlueprint:
+static func blueprint(root: int, floor_num: int, difficulty: String, patrol: bool = false, mission: String = "", airs: bool = false, mood: Dictionary = {}, maps: bool = false) -> FloorBlueprint:
 	var t: Dictionary = Tables.table("floors_1_20")
 	var beside: bool = SideDoors.id_of(floor_num) != ""
 	if not t["floors"].has(str(SideDoors.depth_of(floor_num) if beside else floor_num)):
@@ -101,6 +101,8 @@ static func blueprint(root: int, floor_num: int, difficulty: String, patrol: boo
 			b.boss_affix = rng.pick(t["hardcore_affixes"])
 	if not mood.is_empty():
 		Remnants.tell(b, root, mood, difficulty)
+	if maps and FloorRooms.fits(b):
+		FloorRooms.furnish(b, root)
 	return b
 
 

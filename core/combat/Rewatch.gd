@@ -3,7 +3,7 @@ class_name Rewatch extends RefCounted
 ## same luck and the same orders, so only the first moment and the orders are kept, and it is fought again on copies.
 ## Nothing that happens in it reaches the account.
 
-const ORDERS: Array[String] = ["arrow", "flare", "evac", "hold", "shift", "shop", "reserve"]
+const ORDERS: Array[String] = ["arrow", "flare", "evac", "hold", "shift", "shop", "reserve", "point"]
 
 
 ## Called when everything about an expedition is settled and nobody has moved yet.
@@ -54,7 +54,7 @@ static func open(s: GameSession) -> CombatSimulator:
 	var ties: SocialBondManager = SocialBondManager.new()
 	ties.from_dict(kept["bonds"])
 	var d: Dictionary = kept["raid"]
-	var bp: FloorBlueprint = TowerGenerator.blueprint(s.root, int(d["floor"]), s.difficulty, d["patrol"], d.get("mission", ""), bool(kept["air"]), d.get("mood", {}))
+	var bp: FloorBlueprint = TowerGenerator.blueprint(s.root, int(d["floor"]), s.difficulty, d["patrol"], d.get("mission", ""), bool(kept["air"]), d.get("mood", {}), not (d.get("tour", {}) as Dictionary).is_empty())
 	var sim: CombatSimulator = CombatSimulator.from_dict(d, bp, cast, ties, s.difficulty)
 	for id: String in sim.keepers:
 		sim.bench[id] = cast[id]
@@ -113,6 +113,8 @@ static func _play(sim: CombatSimulator, e: Dictionary) -> void:
 			sim.emergency_evacuate()
 		"hold":
 			Mercy.order(sim, a[0])
+		"point":
+			Explore.point(sim, a[0])
 		"reserve":
 			Reserve.send(sim)
 		"shift":

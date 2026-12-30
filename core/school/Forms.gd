@@ -303,7 +303,7 @@ static func _next(sim: CombatSimulator, u: CombatUnit) -> CombatUnit:
 
 ## To be seen, still fighting, and no wall between.
 static func _there(sim: CombatSimulator, u: CombatUnit, m: CombatUnit) -> bool:
-	return m.active() and not m.hidden and not m.special_cd.has("leaving") and sim.bp.room_of(m.pos.x) == sim.bp.room_of(u.pos.x)
+	return m.active() and not m.hidden and not m.special_cd.has("leaving") and sim.bp.room_of(m.pos) == sim.bp.room_of(u.pos)
 
 
 static func _reaches(sim: CombatSimulator, u: CombatUnit, t: CombatUnit) -> bool:

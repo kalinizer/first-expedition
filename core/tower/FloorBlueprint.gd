@@ -9,6 +9,15 @@ var hazard_tag: String
 var time_limit_sec: float
 var size: Vector2
 var walls: Array[Dictionary] = []    # {x, gap_from, gap_to}: a wall across the field with one opening
+var rooms: Array[Rect2] = []         # a floor to explore, see FloorRooms: its rooms, and none on the old strips
+var sides: Array[Dictionary] = []    # the walls between them
+var lines_x: Array[float] = []       # the grid they lie on
+var lines_y: Array[float] = []
+var cells: Array[int] = []           # which room a cell of it belongs to
+var start_room: int = 0
+var goal_room: int = 0
+var lure: Array[float] = []          # how much each room makes people want to look, 0 to 1
+var finds: Array[Dictionary] = []    # {kind, room, at}, see Explore
 var water: float = 0.0              # how deep the whole place stands in it, 0 to 1
 var dry: Array[Vector3] = []         # x, z, radius: where it does not
 var winter: Dictionary = {}          # {bite, calm, blow}: how cold it is and how the snow comes, see Winter. {} where it is not
@@ -41,20 +50,33 @@ var lore: Dictionary = {}            # what this floor was, and what that does t
 var air: Dictionary = {}             # what the dying world does to both sides here, a row of "rules" in tower_worlds.json
 
 
-func room_of(x: float) -> int:
+func room_of(p: Vector2) -> int:
+	if not rooms.is_empty():
+		var col: int = 0
+		while col < lines_x.size() - 2 and p.x > lines_x[col + 1]:
+			col += 1
+		var row: int = 0
+		while row < lines_y.size() - 2 and p.y > lines_y[row + 1]:
+			row += 1
+		return cells[row * (lines_x.size() - 1) + col]
 	var r: int = 0
 	for w: Dictionary in walls:
-		if x > float(w["x"]):
+		if p.x > float(w["x"]):
 			r += 1
 	return r
 
 
+## Whether a shot from one place reaches another. On the strips it always has, through any opening or none.
+func sees(from: Vector2, to: Vector2) -> bool:
+	return rooms.is_empty() or FloorRooms.clear(self, from, to)
+
+
 func spawn_point() -> Vector2:
-	return Vector2(2.6, size.y / 2.0)
+	return Vector2(2.6, size.y / 2.0) if rooms.is_empty() else rooms[start_room].get_center()
 
 
 func objective_point() -> Vector2:
-	return Vector2(size.x - 4.5, size.y / 2.0)
+	return Vector2(size.x - 4.5, size.y / 2.0) if rooms.is_empty() else rooms[goal_room].get_center()
 
 
 ## Where a wagon is out of danger.
@@ -64,8 +86,8 @@ func ward_end() -> float:
 
 ## Breadth-first through the openings. Empty when there is no way.
 func route(from: Vector2, to: Vector2) -> Array[Vector2]:
-	var start: int = room_of(from.x)
-	var goal: int = room_of(to.x)
+	var start: int = room_of(from)
+	var goal: int = room_of(to)
 	var came: Dictionary = {start: [-1, Vector2.ZERO]}
 	var queue: Array[int] = [start]
 	while not queue.is_empty():

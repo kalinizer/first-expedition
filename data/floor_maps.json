@@ -1,0 +1,38 @@
+{
+	"_note": "Floors to explore, see core/tower/FloorRooms.gd and docs/EXPLORING.md. grids: columns and rows a floor may have, one list for every ten floors. wide, deep: metres of a cell, crooked: how far its walls stray. halls: how often two cells are one room. loops: openings beyond those it takes to reach everything, for each room. way: rooms from the entrance to the goal, at least.",
+	"grids": [[[3, 2], [3, 3], [2, 3]], [[3, 3], [4, 2], [4, 3]], [[4, 3], [3, 4], [4, 3]]],
+	"wide": 13.0,
+	"deep": 10.5,
+	"crooked": 1.2,
+	"halls": 0.22,
+	"loops": 0.2,
+	"way": 4,
+	"door": [3.0, 4.2],
+	"_who_note": "from_floor: the first floor laid out like this. time: how much longer they have. side_band: how often somebody lives off the way, side_share: how many out of a band, side_ambush: how often they hide. hearths: how often a room in the cold has a fire.",
+	"from_floor": 2,
+	"time": 1.6,
+	"side_band": 0.6,
+	"side_share": 0.5,
+	"side_ambush": 0.3,
+	"hearths": 0.7,
+	"most_finds": 3,
+	"_wish_note": "What the squad does by itself, see core/combat/Explore.gd. They look into a room when curious + who they are + lure of the room - wounds - time gone - way round is over worth. wish: what each trait adds, the leader counting twice.",
+	"curious": 0.45,
+	"hurt": 1.0,
+	"late": 0.5,
+	"lure": 0.5,
+	"detour": 0.14,
+	"known": 0.35,
+	"worth": 0.3,
+	"wish": {"Reckless": 0.3, "Quick Study": 0.35, "Proud": 0.15, "Lone Wolf": 0.15, "Protective": -0.1, "Cautious": -0.25, "Timid": -0.4},
+	"patrol": 0.3,
+	"finds": {
+		"chest": {"name": "A locked chest", "takes": 1.6, "gold": 0.08, "scrap": 2, "says": "It was not even hidden well."},
+		"camp": {"name": "An old camp", "takes": 2.0, "heal": 0.18, "says": "Somebody rested here. So can we."},
+		"page": {"name": "A page out of a book", "takes": 1.2, "gold": 0.03, "scrap": 0, "says": "This is about this place."}
+	},
+	"says": {
+		"aside": ["What is in there?", "One look. Then we go on.", "I want to know where that leads.", "Nobody has been this way."],
+		"told": ["That way, then.", "We will have a look.", "Going."]
+	}
+}

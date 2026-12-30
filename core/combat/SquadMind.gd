@@ -174,7 +174,7 @@ static func _bind(sim: CombatSimulator, u: CombatUnit, foes: Array[CombatUnit], 
 static func relief(sim: CombatSimulator, u: CombatUnit) -> CombatUnit:
 	return sim._nearest(u.pos, sim.in_it(0).filter(func(a: CombatUnit) -> bool:
 		return a != u and not a.hidden and a.panic <= 0.0 and a.style == "melee" and a.ratio() > u.ratio() + FRESHER and not sim._estranged(a, u) \
-			and a.pos.distance_to(u.pos) + (OTHER_ROOM if sim.bp.room_of(a.pos.x) != sim.bp.room_of(u.pos.x) else 0.0) < OUT_REACH))
+			and a.pos.distance_to(u.pos) + (OTHER_ROOM if sim.bp.room_of(a.pos) != sim.bp.room_of(u.pos) else 0.0) < OUT_REACH))
 
 
 ## Metres nearer (below zero: further) an enemy seems because of the plan.
