@@ -24,9 +24,9 @@
       "begins": "There are people on the road below. Nobody summoned them and no Tower wants them. They walk from one end of the world to the other, and we are on the way. For fourteen days somebody will knock every evening.",
       "take": "Leave the gate open",
       "rules": ["Two to five knock every night. Each needs a free bed and a ration.", "Your own people eat first: a ration for each of them stays in the store. When there are beds and no bread, they are ashamed of it: {shame} loyalty."],
-      "goal": "Thirty nights given.",
+      "goal": "Twenty-four nights given.",
       "count": "{have} of {of} nights given", "missing": "{walked} have walked on in the dark.",
-      "knock": [2, 5], "nights": 30, "part_nights": 15, "glad": 0.5, "shame": -1,
+      "knock": [2, 5], "nights": 24, "part_nights": 12, "glad": 0.5, "shame": -1,
       "night": "{n} knocked last night. {took} had a bed and bread.", "night_none": "{n} knocked last night, and all of them walked on.",
       "for_beds": " There was no bed for {left}.", "for_bread": " There was no bread for {left}.",
       "ends": {
@@ -57,7 +57,7 @@
     },
     "names": {
       "name": "The Low Bell", "sign": "archive",
-      "begins": "There is a bell in the Tower that nobody has found. For fourteen days in the year it can be heard down here. It rings low, once for each of ours who stayed up there.",
+      "begins": "There is a bell in the Tower that nobody has found. Now and then, for fourteen days, it can be heard down here. It rings low, once for each of ours who stayed up there.",
       "take": "Go up for the names",
       "rules": ["Win on the floor where somebody died, with one person who knew them, and they bring the name home. It takes weight off everybody who knew them.", "Nobody has the heart for other floors: patrols where no name is waiting pay half."],
       "goal": "Bring home every name on the list.",

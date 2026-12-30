@@ -718,7 +718,21 @@ Gold keeps the base running, gems bring people and help in a fight, rations feed
 | One-star Purist | Never pulled above one star on purpose. |
 | Tactician | Loses nobody, and will tell you so. |
 
-Once an in-world week one of them offers a contract for a trained person (level 15, two stars): 500 gems, and they are gone. Who the Master is matters to everybody at home. Letters come back, or they do not. Spare stones can be sold. None of these Masters are real people yet.
+Once an in-world week one of them offers a contract for a trained person (level 15, two stars): 500 gems, and they are gone. Who the Master is matters to everybody at home. Letters come back, or they do not. Spare stones can be sold. These Masters are invented.
+
+**On a server** the real accounts on it stand in the same ranking, by what the server worked out: a name if they put one over their gate, renown, floor, day, how many live there and how many are on the wall. Press one for a small drawing of their base. Nothing can be done to anybody from there. The daily gold still goes by the place among the invented ones.
+
+### 16.1 Seasons
+From day 9 and after Floor 3, some mornings begin with a question: a season is coming, does it begin here? It lasts fourteen days of the account's own calendar, never the real one. A no costs nothing, and it comes round again. Being kept pays no gold, gems or renown.
+
+| Season | What is different | What is asked for |
+|---|---|---|
+| The Long Dark | Hours together count double. Whoever has nobody sleeps badly, whoever has somebody sleeps better | Nobody is alone on the last morning |
+| The Open Road | Two to five people knock every night and need a free bed and a ration | Twenty-four nights given. One of them stays |
+| The Roll Call | Patrols and side doors pay more for people who have not been up, less for those who have been twice | Everybody goes up once and comes home |
+| The Low Bell | Only patrols on floors where somebody died pay in full | Bring their names home, with somebody who knew them |
+
+How it ended stands in the chronicle and in the memory of everybody who was there.
 
 ## 17. Screens and controls
 
@@ -786,7 +800,7 @@ All cut from recordings of real things: weapons, wood, iron, animals, a heart, w
 - **Tests.** 62 cases, 2,983 checks, none failed (30 December 2026). Automatic players climb whole accounts for balance. The game is also driven by real touch events and photographed.
 - **Size.** About 54,800 lines of GDScript, tests included.
 - **Builds.** macOS, Windows, Linux, unsigned. The Windows build was never started on Windows by us.
-- **Server (planned).** The server owns the account and replays every fight from its orders. Only a plan exists.
+- **Server.** Runs on this computer only (`docs/SERVER.md`). It owns the account and plays every fight along from its orders.
 
 ## 21. What is missing or weak
 
@@ -794,7 +808,7 @@ All cut from recordings of real things: weapons, wood, iron, animals, a heart, w
 - Floors 11 to 100, their lands and enemies.
 - Side dungeons (done, held back), a second fighting squad, a deputy who runs a ward, rebellion with a leader, people who learn what the Tower is, growing old in the job, rivals with a face, a fairy with her own interest, an ending.
 - Seven stars.
-- Accounts on a server, seasons, real other players.
+- A server other people can reach. Trade, contracts and war between real players.
 
 **Weak or unknown**
 - Almost everything was judged by tests and automatic players. Hardly anybody has played it by hand.

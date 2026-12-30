@@ -155,3 +155,11 @@ From `docs/ONLINE_PLAN.md`, steps 2 to 4. Done as planned unless it is listed he
 - **A village instead of hundreds of people.** The checklist asks for a base of hundreds. An hour of a base with 120 people simulated in full took up to 0.4 seconds, and nobody grows fond of 200 names. The people one knows stay about thirty; the rest are houses with a name and a number.
 - **Nothing to run there.** No posts, no beds, no buildings. It answers to how the Master is spoken of.
 - **Whoever comes out of a house costs nothing,** and that house mourns them. It is not a cheaper banner: at most one asks in nine days, and only when a bed is free.
+
+## Seasons and a real ranking, 30 December 2026
+- **A season runs on the account's own calendar,** not on the real one. In the novel's kind of game a season ends on a date and whoever was away has missed it. Here it waits, and playing every day gains nothing. The price: two people on a server are not in the same season at the same time.
+- **It begins only with a yes.** Its rules change what is wise, and somebody in the middle of something else should not have that done to them.
+- **It pays no gold, gems or renown.** What it leaves is for the people in it: a friend, a new face, a name brought home. Otherwise saying no would be a mistake and the ranking would count seasons.
+- **Four, and they come round again.** Each asks for something the rest of the game does not: company, room, everybody's turn, going back.
+- **Pay does not follow the real ranking.** Only the invented 24 decide the daily gold. Real people should not cost each other anything by playing.
+- **The Crack is only a look.** No raids on people who are asleep, nothing that can be taken, and no contracts between accounts: a person sent to a real stranger needs both sides to be safe against cheating first.

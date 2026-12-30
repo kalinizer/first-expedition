@@ -231,10 +231,10 @@ func _road() -> void:
 	_dawns(poor, 1)
 	check(int(Seasons.now(poor)["nights"]) == 0 and poor.citadel.rations == 6.4, "a ration for each of your own is never given away")
 	check(poor.heroes[0].loyalty < loyal and _heard(poor, "no bread"), "but your people saw it")
-	Seasons.now(s)["nights"] = 28
+	Seasons.now(s)["nights"] = 22
 	_dawns(s, 13)
 	var people: int = s.heroes.size()
-	same(Seasons.done(s)[-1]["how"], "kept", "thirty nights are given")
+	same(Seasons.done(s)[-1]["how"], "kept", "enough nights are given")
 	var stayed: HeroData = s.heroes[-1]
 	check(people == 7 and stayed.arrived_day == s.clock.day() and str(s.season["over"]["text"]).contains(stayed.hero_name), "and one of them stays", str(s.season["over"]))
 	var tight: GameSession = _in("road")
