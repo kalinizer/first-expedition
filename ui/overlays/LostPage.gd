@@ -144,6 +144,8 @@ func _person(f: Dictionary, asked: bool, at: int, offer: bool) -> Control:
 		said.add_theme_font_size_override("font_size", 20)
 		said.add_theme_constant_override("line_spacing", -9)      # Grenze leaves a lot of air above its letters
 		words.add_child(said)
+	if str(f.get("told", "")) != "":                     # what is said of it at home, under what the Master saw
+		words.add_child(_line(str(f["told"]), Color("6b5548")))
 	for left: String in Masters.legacy(GameState.session, f):
 		words.add_child(_line(left, RUST))
 	if stay > 0:

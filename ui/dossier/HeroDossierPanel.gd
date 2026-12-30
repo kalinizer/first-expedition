@@ -326,6 +326,8 @@ func _fights(c: VBoxContainer, h: HeroData) -> void:
 ## What they think the Master will do, and where they have it from.
 func _expects(c: VBoxContainer, h: HeroData) -> void:
 	var all: Array[Dictionary] = Reading.about(h)
+	if Accounts.carries(GameState.session, h.hero_id) != "":
+		c.add_child(_fact("eye", Accounts.carries(GameState.session, h.hero_id), UiKit.VIOLET))
 	if Reading.hides(h):
 		c.add_child(_fact("eye", Reading.words("hiding"), UiKit.EMBER))
 	if all.is_empty():
