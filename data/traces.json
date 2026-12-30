@@ -10,7 +10,13 @@
   },
   "last": {
     "name": "Why the Frontier fell",
-    "text": "Ten things picked up off the ground, laid side by side. Nobody conquered this place. It was called away, one person at a time, by a light that asked for no one's leave. The goblins came afterwards, and only because somebody had to live here. There is an altar at home that makes the same light."
+    "text": "Ten things picked up off the ground, laid side by side. Nobody conquered this place. It was called away, one person at a time, by a light that asked for no one's leave. The goblins came afterwards, and only because somebody had to live here. There is an altar at home that makes the same light.",
+    "floors": [1, 10]
+  },
+  "last_ruin": {
+    "name": "Why the Ruin is under water",
+    "text": "They flooded it themselves. The light does not reach through water, so sixty people took off their shoes, went down and held on to each other, and waited for a bell. They were never taken. They are still waiting. The dragon is the only one who was ever caught and got loose again, and it cost him half of himself.",
+    "floors": [11, 20]
   },
   "floors": {
     "1": {
@@ -169,6 +175,16 @@
       "when": "fight",
       "glimpse": "That chest came from somewhere else entirely.",
       "text": "One crown, for one world, emptied. Received in good order. The column for reasons says only: demand. The Overlord cannot read. He asked every prisoner what it said, and none of them told him."
-    }
+    },
+    "11": {"name": "The Shoes on the Stair", "short": "a row of shoes", "thing": "bed", "at": [[0.38, -1]], "seconds": 3.0, "glimpse": "Somebody has taken their shoes off here. A lot of somebodies.", "text": "Sixty pairs, side by side on the last dry step, toes to the water. The small ones are at the front. Nobody walked back up to fetch them."},
+    "12": {"name": "The Water Rota", "short": "a list by the cistern", "thing": "post", "at": [[0.3, 1]], "seconds": 3.0, "glimpse": "There is a list on that post.", "text": "Who opens the sluice, and when. One name for every hour of the night. Beside the last hour, in another hand: do not wait for my wife, she went up while we were filling the lower hall. Open it."},
+    "13": {"name": "A Drawing on the Wall", "short": "a child's drawing", "thing": "post", "at": [[0.62, -1]], "seconds": 3.0, "when": "fight", "glimpse": "Somebody drew on that. It is at knee height.", "text": "A stick person under a lot of blue lines. Above the lines, a yellow scribble with rays, crossed out twice. Underneath: it can not see us from here."},
+    "14": {"name": "The Ringer's Bench", "short": "a bench by the bell rope", "thing": "bed", "at": [[0.72, 1]], "seconds": 3.0, "when": "calm", "glimpse": "There is a bench by the rope. It is worn.", "text": "He was to ring when it was safe to come up. Scratches on the bench, in sevens, all the way round and over the edge. Nobody had told him what safe would look like."},
+    "15": {"name": "The Warm Stones", "short": "stones round a nest", "thing": "cairn", "at": [[0.24, -1], [0.7, 1]], "seconds": 2.0, "glimpse": "These stones are warm. Somebody is heating them.", "text": "She found the sixty drowned long before we did. She has laid eggs in a ring round the smallest of them, as if they were cold as well."},
+    "16": {"name": "The Longest Skin", "short": "a very large skin", "thing": "cairn", "at": [[0.56, -1]], "seconds": 3.0, "glimpse": "That one is far too big.", "text": "It goes round the hall and comes back to where it started. Half of it is black. The other half is white, and has no weight at all, and when it is held up you can read through it."},
+    "17": {"name": "The Wheel", "short": "the sluice wheel", "thing": "post", "at": [[0.52, -1]], "seconds": 4.0, "when": "fight", "glimpse": "There is writing under the rust on that wheel.", "text": "Turn left to fill. There is no line for the other way. Somebody asked for one: the word 'right' has been scratched there, with a question mark, and then every fingernail's length of the paint around it."},
+    "18": {"name": "What the Lamps Were For", "short": "a crate of lamps", "thing": "box", "at": [[0.3, 1], [0.86, -1]], "seconds": 2.0, "glimpse": "Lamps. None of them has ever been lit.", "text": "Sixty lamps, one each, still in straw. The order says: no light below the water line, for any reason, for anybody, however much they ask. They kept to it. They sat in the dark and held hands."},
+    "19": {"name": "The Bargain", "short": "a stone with marks on it", "thing": "cairn", "at": [[0.46, -1]], "seconds": 4.0, "when": "calm", "glimpse": "Those are claw marks. They are in lines, like writing.", "text": "Someone taught him letters, badly. I HELD THE EDGE WITH MY TEETH. IT PULLED TILL I WAS TWO. TELL THEM DOWN THERE IT CAN BE LET GO OF. Under it are sixty small marks, one for each, and nothing has been crossed off."},
+    "20": {"name": "The White Half's Shadow", "short": "a shadow with nothing in front of it", "thing": "cairn", "at": [[0.26, -1]], "seconds": 4.0, "when": "fight", "glimpse": "That shadow does not belong to anything.", "text": "It lies on the floor where the light once came down, the shape of half a dragon, and it is still trying to get up. At the altar at home there is a mark just like it, much smaller. Nobody ever asks about it."}
   }
 }

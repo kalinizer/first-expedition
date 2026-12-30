@@ -32,8 +32,8 @@ static func _make(root: int, floor_num: int) -> Dictionary:
 	var t: Dictionary = Tables.table("tower_worlds")
 	var w: Dictionary = OneWorld.generate(root)
 	var lands: Array = w["lands"]
-	var top: int = maxi(1, TowerGenerator.top_floor())
-	var at: Dictionary = lands[mini(lands.size() - 1, (floor_num - 1) * lands.size() / top)]
+	var top: int = 10                    # every ten floors go through all the lands again, and past the first ten the ending is complete
+	var at: Dictionary = lands[mini(lands.size() - 1, posmod(floor_num - 1, top) * lands.size() / top)]
 	var l: Dictionary = t["lands"][at["kind"]]
 	var e: Dictionary = t["ends"][w["end"]]
 	var rng: DeterministicStream = DeterministicStream.derive(root, "TOWER_LOOK", floor_num)

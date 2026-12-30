@@ -681,7 +681,7 @@ func shop_use(item_id: String) -> String:
 		"spare_weapons":
 			return "" if living(0).any(func(u: CombatUnit) -> bool: return u.hero.weapon_broken()) else "Nobody's weapon is broken"
 		"antidote_craft":
-			return "" if bp.hazards.any(func(z: Dictionary) -> bool: return z["kind"] in ["acid", "poison"]) else "Nothing on this floor is poisoned"
+			return "" if Depths.venomous(self) or bp.hazards.any(func(z: Dictionary) -> bool: return z["kind"] in ["acid", "poison"]) else "Nothing on this floor is poisoned"
 	return ""
 
 
@@ -863,7 +863,7 @@ func _reinforce(dt: float) -> void:
 		reinforce_in = 8.0
 		events.append({"t": "overrun"})
 		for i: int in 2 + int((time - bp.time_limit_sec) / 24.0):
-			_spawn("goblin", Vector2(bp.size.x - 1.5, rng.range_f(2.0, bp.size.y - 2.0)))
+			_spawn(TowerGenerator.stand_in("goblin", bp.floor_number), Vector2(bp.size.x - 1.5, rng.range_f(2.0, bp.size.y - 2.0)))
 
 
 func _tick_timers(u: CombatUnit, dt: float) -> void:
@@ -1090,7 +1090,7 @@ func _look_out() -> void:
 			_warn("weapon", {"name": u.label})
 	if _ward_stands() and float(ward()["hp"]) < float(ward()["max_hp"]) * 0.4:
 		_warn("ward", {"name": bp.ward["name"]})
-	if living(1).any(func(m: CombatUnit) -> bool: return m.kind == "shaman"):
+	if living(1).any(func(m: CombatUnit) -> bool: return MonsterFactory.row(m.kind).has("heals")):
 		_warn("shaman")
 
 
@@ -1805,11 +1805,11 @@ func _think_monster(u: CombatUnit, dt: float) -> void:
 		return
 	if u.boss and _boss_special(u, foes):
 		return
-	if u.kind == "shaman" and float(u.special_cd.get("mend", 0.0)) <= 0.0:
+	if MonsterFactory.row(u.kind).has("heals") and float(u.special_cd.get("mend", 0.0)) <= 0.0:
 		for a: CombatUnit in living(1):
 			if a != u and a.ratio() < 0.6 and a.pos.distance_to(u.pos) < 7.0:
 				u.special_cd["mend"] = 6.0
-				a.hp = minf(a.max_hp, a.hp + float(MonsterFactory.row("shaman")["heals"]))
+				a.hp = minf(a.max_hp, a.hp + float(MonsterFactory.row(u.kind)["heals"]))
 				u.set_state("weapon_swing", true)
 				u.cooldown = 1.2
 				events.append({"t": "heal", "uid": a.uid, "from": u.uid})
@@ -1893,7 +1893,7 @@ func _heavy(u: CombatUnit, at: CombatUnit, foes: Array[CombatUnit]) -> bool:
 	if row.is_empty() or float(u.special_cd.get("heavy", 0.0)) > 0.0:
 		return false
 	u.special_cd["heavy"] = float(row["cooldown"])
-	_telegraph({"uid": u.uid, "shape": "circle", "at": at.pos, "radius": row["radius"], "left": row["windup"], "total": row["windup"], "power": row["power"], "thrown": u.style != "melee"}, foes)
+	_telegraph({"uid": u.uid, "shape": "circle", "at": at.pos, "radius": row["radius"], "left": row["windup"], "total": row["windup"], "power": row["power"], "thrown": u.style != "melee"}.merged({"spill": row["spill"]} if row.has("spill") else {}), foes)
 	u.set_state("weapon_swing", true)
 	return true
 
@@ -2113,6 +2113,7 @@ func _round_the_fire(u: CombatUnit, before: Vector2, goal: Vector2) -> void:
 ## Acid and fire on the ground. Both eat weapons as well as people. A patch marked "all" burns monsters too, down to
 ## their last breath: somebody still has to finish it.
 func _tick_hazards(dt: float) -> void:
+	Depths.tick(self, dt)
 	if bp.hazards.is_empty():
 		return
 	for m: CombatUnit in living(1):
@@ -2249,14 +2250,24 @@ func _boss_special(u: CombatUnit, foes: Array[CombatUnit]) -> bool:
 		for i: int in (m["call"]["spawn"] as Array).size():
 			_spawn(m["call"]["spawn"][i], Vector2(bp.size.x - 1.2, bp.size.y * (0.3 + 0.4 * i)))
 		return true
-	if m.has("rain") and (u.enraged or not bool(m["rain"].get("raging", false))) and float(u.special_cd.get("rain", 0.0)) <= 0.0:
+	if m.has("breath") and d > 2.6 and float(u.special_cd.get("breath", 0.0)) <= 0.0:
+		var b: Dictionary = m["breath"]
+		var aim: CombatUnit = foes[rng.range_i(0, foes.size() - 1)]
+		u.special_cd["breath"] = float(b["cooldown"]) * (0.75 if u.enraged else 1.0)
+		_face(u, aim.pos)
+		_telegraph({"uid": u.uid, "shape": "line", "at": u.pos, "dir": u.facing, "length": b["length"], "width": b["width"], "left": b["windup"], "total": b["windup"],
+			"power": float(b["power"]) * part_factor("breath"), "breath": true, "spill": b["spill"]}, foes)
+		u.set_state("block", true)
+		events.append({"t": "breath", "uid": u.uid})
+		return true
+	if m.has("rain") and part_factor("rain") > 0.0 and (u.enraged or not bool(m["rain"].get("raging", false))) and float(u.special_cd.get("rain", 0.0)) <= 0.0:
 		var w: Dictionary = m["rain"]
 		u.special_cd["rain"] = float(w["cooldown"])
 		var marked: Array[CombatUnit] = foes.duplicate()
 		for i: int in mini(int(w["count"]), foes.size()):
 			var h: CombatUnit = marked.pop_at(rng.range_i(0, marked.size() - 1))
 			_telegraph({"uid": u.uid, "shape": "circle", "at": h.pos, "radius": w["radius"], "left": float(w["windup"]) + 0.35 * i, "total": float(w["windup"]) + 0.35 * i,
-				"power": float(w["power"]) * part_factor("rain")}, foes)
+				"power": float(w["power"]) * part_factor("rain")}.merged({"spill": w["spill"]} if w.has("spill") else {}), foes)
 		u.set_state("block", true)
 		return true
 	if d < 3.2 and float(u.special_cd.get("slam", 0.0)) <= 0.0:
@@ -2327,7 +2338,8 @@ func _tick_telegraphs(dt: float) -> void:
 		for s: Dictionary in structures:
 			if float(s["hp"]) > 0.0 and _inside(t, s["pos"]):
 				_hit_structure(s["id"], u.power * float(t["power"]) * 6.0)
-		var stopped: CombatUnit = CombatRules.stops(self, u, t)
+		var breath: bool = bool(t.get("breath", false))      # he stays where he is, and no shield is wide enough
+		var stopped: CombatUnit = CombatRules.stops(self, u, t) if not breath else null
 		if stopped != null:              # it goes no further than whoever holds it
 			t["length"] = maxf(0.3, (stopped.pos - (t["at"] as Vector2)).dot(t["dir"]) - stopped.radius - u.radius)
 			CombatRules.held(self, u, stopped)
@@ -2351,11 +2363,12 @@ func _tick_telegraphs(dt: float) -> void:
 			if h.active():
 				h.stagger = maxf(h.stagger, 0.7)
 				CombatRules.shake(self, h, float(CombatRules.rules("footing")["heavy"]))
-		if t["shape"] == "line":
+		Depths.spill(self, t)
+		if t["shape"] == "line" and not breath:
 			u.pos = ((t["at"] as Vector2) + (t["dir"] as Vector2) * float(t["length"])).clamp(Vector2(1, 1), bp.size - Vector2(1, 1))
 			u.set_state("weapon_swing", true)
 		u.cooldown = 1.1
-		events.append({"t": "impact", "at": u.pos if t["shape"] == "line" else t["at"], "shape": t["shape"], "small": not u.boss})
+		events.append({"t": "impact", "at": (t["at"] as Vector2) + (t["dir"] as Vector2) * float(t["length"]) * 0.5 if breath else u.pos if t["shape"] == "line" else t["at"], "shape": t["shape"], "small": not u.boss})
 
 
 # ------------------------------------------------------------------ hitting things
@@ -2433,8 +2446,8 @@ func _tick_shots(dt: float) -> void:
 		if from.team == 0 and (s["start"] as Vector2).distance_to(t.pos) > 5.0:
 			from.hero.add_feat("long_shots")
 		_strike(from, t, float(s.get("factor", 1.0)))
-		if from.kind == "shaman" and t.active():
-			t.hero.add_stress(float(MonsterFactory.row("shaman")["fear"]))
+		if from.team == 1 and MonsterFactory.row(from.kind).has("fear") and t.active():
+			t.hero.add_stress(float(MonsterFactory.row(from.kind)["fear"]))
 		if from.team == 1 and t.active() and MonsterFactory.row(from.kind).has("pins"):
 			t.special_cd["pinned"] = float(MonsterFactory.row(from.kind)["pins"])
 			t.tag = STUCK
@@ -2631,7 +2644,7 @@ func _leave_a_mark(u: CombatUnit, t: CombatUnit, dmg: float) -> void:
 
 
 func _kill_monster(t: CombatUnit, by: CombatUnit) -> void:
-	if Mercy.spares(self, t, by):
+	if Mercy.spares(self, t, by) or Depths.rises(self, t):
 		return
 	if _close_to(by.pos) >= 3:
 		by.hero.add_feat("crowd_kills")
@@ -2851,6 +2864,7 @@ func _walk(u: CombatUnit, goal: Vector2, dt: float, pace: float) -> void:
 		if u.pos.distance_to(Vector2(m.x, m.y)) < m.z and not u.boss and not (u.team == 0 and bought.has("basic_riding")):
 			step *= 0.62
 			break
+	step *= Depths.pace(self, u)
 	var v: Vector2 = next - u.pos
 	if v.length() < 0.02:
 		return
@@ -3014,7 +3028,7 @@ func to_dict() -> Dictionary:
 		"next_wave": next_wave, "quiet": quiet, "reinforce_in": reinforce_in, "rush": rush, "shift_rest": shift_rest, "chained": chained.duplicate(), "outcome": outcome, "timeline": timeline.duplicate(true),
 		"grief": grief, "patrol": bp.patrol, "mission": bp.mission, "plan": plan.duplicate(true), "mock": mock, "mock_side": mock_side,
 		"structures": structures.duplicate(true), "ground_weapons": ground_weapons.duplicate(true), "boss_parts": boss_parts.duplicate(true),
-		"turn": turn.duplicate(), "mercy": mercy.duplicate(), "trace": trace.duplicate(true), "bought": bought.duplicate(), "mind": mind.duplicate(true), "night": night.duplicate(true),
+		"turn": turn.duplicate(), "mercy": mercy.duplicate(), "trace": trace.duplicate(true), "bought": bought.duplicate(), "mind": mind.duplicate(true), "night": night.duplicate(true), "spills": Depths.spills(self).duplicate(true),
 		"mock_heroes": units.filter(func(u: CombatUnit) -> bool: return mock and u.hero != null).map(func(u: CombatUnit) -> Dictionary: return u.hero.to_dict()),
 	}
 
@@ -3049,6 +3063,7 @@ static func from_dict(d: Dictionary, blueprint: FloorBlueprint, heroes: Dictiona
 		s.set(k, (d.get(k, {}) as Dictionary).duplicate())
 	for k: String in ["structures", "ground_weapons", "boss_parts", "bought"]:
 		(s.get(k) as Array).assign((d.get(k, []) as Array).duplicate(true))
+	s.bp.hazards.append_array((d.get("spills", []) as Array).duplicate(true))
 	if not d.has("boss_parts") and s.the_boss() != null and s.the_boss().active():
 		s._give_parts(s.the_boss())      # his helm and arm were always there, nobody had counted them
 		s.boss_parts[0]["hp"] = s.the_boss().guard

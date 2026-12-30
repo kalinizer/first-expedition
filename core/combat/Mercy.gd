@@ -60,7 +60,7 @@ static func foes(sim: CombatSimulator, u: CombatUnit) -> Array[CombatUnit]:
 
 ## Whether a blow that would have killed lets them go instead.
 static func spares(sim: CombatSimulator, t: CombatUnit, by: CombatUnit) -> bool:
-	if not on(sim) or t.boss or by == null or by.hero == null or not listens(by):
+	if not on(sim) or t.boss or Depths.cold(t) or by == null or by.hero == null or not listens(by):
 		return false
 	_let_go(sim, t)
 	return true
@@ -70,7 +70,7 @@ static func tick(sim: CombatSimulator) -> void:
 	if not on(sim):
 		return
 	for m: CombatUnit in sim.living(1):
-		if not m.boss and m.ratio() < float(rules()["yields"]) and not m.special_cd.has("leaving"):
+		if not m.boss and not Depths.cold(m) and m.ratio() < float(rules()["yields"]) and not m.special_cd.has("leaving"):
 			_let_go(sim, m)
 
 

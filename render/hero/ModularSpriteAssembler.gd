@@ -7,7 +7,7 @@ class_name ModularSpriteAssembler extends Node3D
 
 const PIXELS_PER_METER: float = 56.0
 const CAPACITY: int = 640
-const PALETTE_ROWS: int = 160
+const PALETTE_ROWS: int = Palettes.ROWS
 const WORN: float = 50.0             # below this much durability, steel shows it
 const WORN_ROW: int = 256            # added to the palette row; the shader takes it off again
 ## Two of the states look different depending on what is in the hand.
@@ -23,7 +23,7 @@ const BLADES: Array[String] = ["main_sword", "main_greatsword", "main_knife", "m
 const SLIGHT_HEADS: Array[String] = ["head_long", "head_pony", "head_bun", "head_braid", "head_bob"]
 const MARKS: Array[String] = ["", "", "mark_scar", "", "mark_freckles", "", "mark_paint", "", "mark_patch", "", "mark_burn", "mark_ink"]
 
-## "sprites" for people and goblins, "boss" for the chieftain's larger sheet.
+## "sprites" for people and goblins, "boss" for the chieftain's larger sheet, "deep" for whoever lives below Floor 10.
 @export var sheet: String = "sprites"
 
 var meta: Dictionary
@@ -299,8 +299,8 @@ static func looks_of(kind: String, who: int) -> Array:
 
 
 ## The same weapon in a goblin's claw.
-static func monster_layers(layers: Array) -> Array[String]:
-	var known: Dictionary = sheet_meta("sprites")["variants"]
+static func monster_layers(layers: Array, on: String = "sprites") -> Array[String]:
+	var known: Dictionary = sheet_meta(on)["variants"]
 	var out: Array[String] = []
 	for l: String in layers:
 		out.append(l + "_gob" if known.has(l + "_gob") else l)

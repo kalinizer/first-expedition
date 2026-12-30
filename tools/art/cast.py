@@ -6,6 +6,7 @@ weapons: they only move and turn); face=Style stamps eyes and mouth; borrow='nam
 import rig, bodies, heads, held, monsters
 
 PARTS, BORROW = {}, {}
+DEEP = {}                       # the second sheet: sets/deep.py fills it, bake.py --deep draws it
 MAN, WOMAN, GOB = rig.MAN, rig.WOMAN, rig.GOBLIN
 
 

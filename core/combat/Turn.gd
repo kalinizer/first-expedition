@@ -56,7 +56,7 @@ static func tick(sim: CombatSimulator, dt: float) -> void:
 		sim.turn["next"] = float(r["every"])
 		var x: float = 1.0 if sim.turn["kind"] == "gate" and (sim.turn["at"] as Vector2).x > sim.bp.size.x * 0.5 else sim.bp.size.x - 1.5
 		for i: int in int(r["sends"]):
-			sim._spawn(str(r["with"]), Vector2(x, sim.rng.range_f(2.0, sim.bp.size.y - 2.0)))
+			sim._spawn(TowerGenerator.stand_in(str(r["with"]), sim.bp.floor_number), Vector2(x, sim.rng.range_f(2.0, sim.bp.size.y - 2.0)))
 	if sim.turn["kind"] == "gate" and float(sim.turn["left"]) <= 0.0:
 		for u: CombatUnit in sim.living(0):
 			if not there(sim, u):

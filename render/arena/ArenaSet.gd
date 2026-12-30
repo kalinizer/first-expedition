@@ -59,6 +59,7 @@ static func build(host: Node3D, bp: FloorBlueprint, hour: float, from: Dictionar
 	s.call("_dress_" + str(s.look["builder"]))
 	s._beyond()
 	s._mud()
+	s._water()
 	s._arrival()
 	s._light_map = s._bake_lights()
 	host.add_child(s._ground())
@@ -101,6 +102,10 @@ static func _climb(beyond: float, rule: Array) -> float:
 
 
 func height(p: Vector2) -> float:
+	for w: Vector3 in _bp.water:                 # the only thing on a field that is not flat, and nobody sinks past the shins
+		var off: float = p.distance_to(Vector2(w.x, w.y))
+		if off < w.z:
+			return -0.42 * (1.0 - smoothstep(w.z * 0.72, w.z, off))
 	if p.x > -0.3 and p.x < _w + 0.3 and p.y > -0.3 and p.y < _d + 0.3:
 		return 0.0
 	var r: Dictionary = look["relief"]
@@ -524,6 +529,18 @@ func move_crows(away: float) -> void:
 func _mud() -> void:
 	for m: Vector3 in _bp.mud:
 		_wear(Vector2(m.x, m.y), m.z * 1.75, "wet", 1.25)
+
+
+## Pools in the floor. The ground dips and the water stands a hand below its edge.
+func _water() -> void:
+	for w: Vector3 in _bp.water:
+		_wear(Vector2(w.x, w.y), w.z * 1.25, "wet", 1.1)
+		_k.at(Vector3.ZERO).drum(Vector3(w.x, -0.13, w.y), w.z * 1.0, w.z * 1.0, 0.02, "water", "water", 28)
+		for i: int in 9:                           # the kerb it was built with, or what is left of it
+			if _rng.chance(0.6):
+				var a: float = TAU * (i + _rng.range_f(-0.2, 0.2)) / 9.0
+				_k.at(Vector3(w.x + cos(a) * w.z * 1.04, -0.05, w.y + sin(a) * w.z * 1.04), -rad_to_deg(a) + 90.0).box(Vector3.ZERO, Vector3(_rng.range_f(0.6, 1.1), 0.11, 0.26), "stone_dark", "wall_top")
+	_k.at(Vector3.ZERO)
 
 
 func _arrival() -> void:
@@ -1204,3 +1221,107 @@ func _banner_on_wall(b: Vector3) -> void:
 		[Vector2(0, 2.3), Vector2(0, 1.2), Vector2(1.3, 1.2), Vector2(1.0, 2.5)], 0.75, 0.9)
 	_k.sway = 0.0
 	_k.box(b + Vector3(0, -1.1, 0.10), Vector3(0.42, 0.42, 0.03), "bone")
+
+
+# ------------------------------------------------------------------ the Sunken Ruin
+
+## A hall behind the field: a wall with arches in it, some of them fallen, and the dark water that stands beyond them.
+func _ruin_hall(tall: float, broken: float) -> void:
+	var x: float = -5.0
+	var n: int = 0
+	while x < _w + 6.0:
+		var h: float = tall * (1.0 if not _rng.chance(broken) else _rng.range_f(0.25, 0.7))
+		_k.box(Vector3(x, 0, -2.0), Vector3(1.3, h, 1.1), "wall", "wall_top")
+		_k.box(Vector3(x, 0, -1.35), Vector3(1.55, 0.45, 0.5), "stone_dark", "wall_top")
+		if h > tall * 0.9:                             # a lintel to the next pier, or the stub of one
+			var whole: bool = not _rng.chance(broken)
+			_k.box(Vector3(x + (1.85 if whole else 0.95), h - 0.75, -2.0), Vector3(2.5 if whole else 0.8, 0.75, 0.95), "wall", "wall_top")
+			if n % 2 == 0:
+				_k.sway = 0.2
+				_k.quad(Vector3(x - 0.5, h - 1.9, -1.42), Vector3(x - 0.55, h - 0.1, -1.42), Vector3(x + 0.4, h - 0.1, -1.42), Vector3(x + 0.2, h - 1.4, -1.42), "ivy", [Vector2(0, 1.8), Vector2.ZERO, Vector2(1, 0), Vector2(0.8, 1.3)], 0.8, 1.0)
+				_k.sway = 0.0
+		else:
+			_rubble(Vector2(x + 0.6, -0.9), 6)
+		_k.box(Vector3(x + 1.85, 0, -2.1), Vector3(2.4, 0.5, 0.5), "stone_dark", "wall_top")
+		x += 3.7
+		n += 1
+	_k.box(Vector3(_w * 0.5, -0.2, -7.6), Vector3(_w + 40.0, 0.35, 10.0), "water", "water")
+	for i: int in 9:                                       # pillars that stand in it, farther off
+		var p: Vector2 = Vector2(_rng.range_f(-8, _w + 8), _rng.range_f(-10.0, -4.4))
+		var high: float = _rng.range_f(1.2, 4.6)
+		_k.drum(Vector3(p.x, -0.2, p.y), 0.62, 0.54, high, "wall", "wall_top", 10)
+		if high > 3.4:
+			_k.box(Vector3(p.x, high - 0.25, p.y), Vector3(1.5, 0.35, 1.5), "wall_top")
+
+
+## Low things along the near edge, a pillar's foot and a stone or two.
+func _ruin_front() -> void:
+	var x: float = 0.5
+	while x < _w + 2.0:
+		if _rng.chance(0.6):
+			_k.drum(Vector3(x, 0, _d + 1.3), 0.62, 0.56, _rng.range_f(0.25, 0.7), "wall", "wall_top", 10)
+		else:
+			_rubble(Vector2(x, _d + 1.1), 4)
+		x += _rng.range_f(2.6, 4.4)
+
+
+## Halls somebody flooded on purpose: arches, a gallery of pillars, benches in rows, lamps that were never lit.
+func _dress_sunken() -> void:
+	_ruin_hall(3.7, 0.35)
+	for w: Dictionary in _bp.walls:
+		_stone_wall(w["x"], w["gap_from"], w["gap_to"])
+	for i: int in 5:
+		_brazier(Vector2(_w * (0.08 + 0.21 * i), -0.75))
+	for i: int in 4:                                       # benches, still in their rows
+		var at: Vector2 = Vector2(_w * (0.18 + 0.2 * i), -0.35)
+		_k.at(_on(at), _rng.range_f(-6, 6)).box(Vector3(0, 0.28, 0), Vector3(1.7, 0.09, 0.34), "planks_old")
+		for s: float in [-0.7, 0.7]:
+			_k.box(Vector3(s, 0, 0), Vector3(0.1, 0.28, 0.3), "planks_old")
+	_k.at(Vector3.ZERO)
+	for i: int in 7:
+		_wear(Vector2(_rng.range_f(1, _w - 1), _rng.range_f(0.5, _d - 0.5)), _rng.range_f(0.7, 1.5), "wet", _rng.range_f(0.7, 1.1))
+	for i: int in 6:
+		_doodad("reeds", Vector2(_rng.range_f(0, _w), _rng.pick([-0.2, _d + 0.3])), _rng.range_f(0.7, 1.1))
+	_crates(Vector2(_w * 0.36, -0.7), 3)
+	_barrels(Vector2(_w * 0.78, -0.7), 3)
+	_bones(Vector2(_w * 0.6, 0.9), 4)
+	_remains(6)
+	_ruin_front()
+
+
+## Where they moved in: nests, eggs, skins, and what is left of dinner.
+func _dress_nest() -> void:
+	_ruin_hall(4.4, 0.55)
+	for w: Dictionary in _bp.walls:
+		_stone_wall(w["x"], w["gap_from"], w["gap_to"])
+	for i: int in 4:
+		_nest(Vector2(_w * (0.14 + 0.25 * i), -0.75), 1.0)
+	_nest(Vector2(_w + 1.2, _d * 0.5), 1.8)
+	for i: int in 5:                                       # a cage of ribs, each as long as a boat
+		var at: Vector2 = Vector2(_w * 0.5 + (i - 2) * 1.05, -4.0)
+		for s: float in [-1.0, 1.0]:
+			_k.at(_on(at + Vector2(0, s * 0.9)), s * 6.0).drum(Vector3.ZERO, 0.17, 0.10, 2.6 + 0.5 * sin(i * 0.8), "bone", "", 6).box(Vector3(0, 2.5 + 0.5 * sin(i * 0.8), -s * 0.4), Vector3(0.16, 0.16, 0.9), "bone")
+	_k.at(Vector3.ZERO)
+	for i: int in 3:
+		_brazier(Vector2(_w * (0.26 + 0.25 * i), -0.7))
+	_brazier(Vector2(_w - 0.4, -0.5))
+	for i: int in 6:                                       # skins, lying where somebody grew out of them
+		var p: Vector2 = Vector2(_rng.range_f(2, _w - 2), _rng.pick([_rng.range_f(0.2, 1.2), _rng.range_f(_d - 1.1, _d - 0.1)]))
+		_k.patch(p, _rng.range_f(0.4, 0.8), 0.02, "tatter", i, 1.0)
+	for i: int in 7:
+		_bones(Vector2(_rng.range_f(3, _w - 2), _rng.pick([_rng.range_f(0.3, 1.5), _rng.range_f(_d - 1.5, _d - 0.3)])), 5)
+	_remains(9)
+	_ruin_front()
+
+
+func _nest(p: Vector2, big: float) -> void:
+	var b: Vector3 = _on(p)
+	for i: int in 9:
+		var a: float = TAU * i / 9.0
+		_k.at(b + Vector3(cos(a), 0, sin(a)) * 0.8 * big, -rad_to_deg(a) + _rng.range_f(-20, 20))
+		_k.piece("rock_a", Vector3.ZERO, 0.0, Vector3.ONE * 0.42 * big, {"rock": "castle"})
+	_k.at(Vector3.ZERO)
+	for i: int in 4:
+		var o: Vector3 = b + Vector3(_rng.range_f(-0.42, 0.42), 0.02, _rng.range_f(-0.36, 0.36)) * big
+		var r: float = 0.19 * big
+		_k.drum(o, r * 0.7, r, 0.17 * big, "bone", "", 8).drum(o + Vector3(0, 0.17 * big, 0), r, r * 0.62, 0.2 * big, "bone", "", 8).drum(o + Vector3(0, 0.37 * big, 0), r * 0.62, 0.0, 0.1 * big, "bone", "", 8)

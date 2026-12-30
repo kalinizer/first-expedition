@@ -122,7 +122,7 @@ func _about_floor(s: GameSession) -> Control:
 	if bp.mission_mode == "Boss":
 		var lead: HeroData = _h(_leader)
 		var affix: String = ", %s" % str(bp.boss_affix["name"]).to_lower() if not bp.boss_affix.is_empty() else ""
-		c.add_child(_note("crown", "%s%s. %s" % [bp.boss_title, affix, "Your leader sees %s: use a %s." % [Tables.table("floors_1_20")["boss_weak_points"][bp.boss_weak_point], bp.boss_weak_point]
+		c.add_child(_note("crown", "%s%s. %s" % [bp.boss_title, affix, "Your leader sees %s: use a %s." % [TowerGenerator.weak_points(bp.floor_number)[bp.boss_weak_point], bp.boss_weak_point]
 			if lead != null and (lead.is_anomaly or int(lead.artisan_aptitudes["tactics"]) >= 45) else "A leader with an eye for tactics might spot a weakness."], UiKit.GOLD))
 	elif _h(_leader) != null and _h(_leader).is_anomaly:
 		for w: Dictionary in bp.enemy_squad_definitions:

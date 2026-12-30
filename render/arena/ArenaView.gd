@@ -31,7 +31,8 @@ const KNEEL_POSE: float = 0.40
 const COLD: Color = Color("7fd0f5")       # what a wand throws
 const BLOWS: Dictionary = {"sword": "cut", "dagger": "stab", "spear": "stab", "axe": "chop", "bow": "pierce", "staff": "scorch", "club": "chop",
 	"hammer": "smash", "twin": "cut", "crossbow": "pierce", "wand": "sting", "fists": "punch", "satchel": "clink", "bulwark": "bash", "banner": "stab"}
-const VOICE: Dictionary = {"warg": 0.62, "warg_rider": 0.85, "toad": 0.5, "hobgoblin": 0.7, "shaman": 1.12, "cutpurse": 1.15}      # how high they cry out
+const VOICE: Dictionary = {"warg": 0.62, "warg_rider": 0.85, "toad": 0.5, "hobgoblin": 0.7, "shaman": 1.12, "cutpurse": 1.15,
+	"drowned": 0.55, "drowned_bow": 0.6, "drowned_guard": 0.48, "drowned_cantor": 0.7, "hatchling": 1.2, "spitter": 0.9, "drake": 0.6}      # how high they cry out
 const LIES: float = 0.42                 # when a falling body meets the ground
 const TEAM: Color = Color("5fd0ff")
 const LEAD: Color = Color("ffc94d")
@@ -42,6 +43,7 @@ const STEEL: Array[Color] = [Color("b9c4cf"), Color("7d8896"), Color("e6edf3")]
 var sim: CombatSimulator
 var people: ModularSpriteAssembler
 var bosses: ModularSpriteAssembler
+var deep: ModularSpriteAssembler          # the Ruin's own people have a sheet of their own, loaded only where they live
 var marks: GroundMarks
 var sparks: Sparks
 var fx: Fx
@@ -542,6 +544,13 @@ func _react(e: Dictionary) -> void:
 				var a: CombatUnit = sim.unit(id)
 				if a != null:
 					fx.play(Fx.RING, to3(a.pos, 0.08), Vector2.ONE * 3.0, Color("38bdf8"), 0.5, 0.0, "flat")
+		"rises":
+			fx.play(Fx.RING, to3(e["at"], 0.06), Vector2.ONE * 2.6, Color("6fd8cc"), 0.6, 0.0, "flat")
+			sparks.burst(to3(e["at"], 0.3), Color("a6f4e0"), 9, 2.4, 0.6, 4.0)
+			Sound.play("splash", -4.0, 0.9)
+		"breath":
+			fx.play(Fx.GLOW, at + Vector3(0, 1.2, 0), Vector2.ONE * 5.0, Color("9ad84a", 0.8), 1.6)
+			overlay.banner("His throat glows", "bad")
 		"rout":
 			_dust(u.pos, 6, 0.9, 0.9)
 			sparks.burst(at + Vector3(0, 0.8, 0), Color("a78bfa"), 5, 2.0, 0.5, 2.0)
@@ -921,6 +930,8 @@ func _draw_field(delta: float, pace: float) -> void:
 	marks.begin()
 	people.begin()
 	bosses.begin()
+	if deep != null:
+		deep.begin()
 	_spread(delta)
 	_boss_thin = move_toward(_boss_thin, _boss_hides(), delta * 3.0)
 	for f: Dictionary in _flares.duplicate():
@@ -979,6 +990,8 @@ func _draw_field(delta: float, pace: float) -> void:
 	marks.finish()
 	people.finish()
 	bosses.finish()
+	if deep != null:
+		deep.finish()
 
 
 func _look_of(hero_id: String) -> String:
@@ -999,6 +1012,16 @@ func _burning_ground(z: Dictionary) -> void:
 	for i: int in 5:
 		var off: Vector2 = Vector2.from_angle(i * 2.4) * r * (0.25 + 0.13 * i)
 		fx.hold(Fx.FLAME, to3((z["pos"] as Vector2) + off, 0.55), Vector2(0.8, 1.2), Color(tint, 0.9), fmod(_age * 0.9 + i * 0.37, 1.0), 0.0, "up")
+
+
+func _deep_crowd() -> ModularSpriteAssembler:
+	if deep == null:
+		deep = ModularSpriteAssembler.new()
+		deep.sheet = "deep"
+		add_child(deep)
+		deep.fit_to_pitch(MasterCamera.PITCH)
+		deep.begin()
+	return deep
 
 
 func _weapon_on_ground(at: Vector3, layer: String, color: Color) -> void:
@@ -1055,6 +1078,11 @@ func _draw_unit(u: CombatUnit, blend: float, delta: float) -> void:
 	if u.dead and not u.boss:
 		var gone: float = clampf(u.state_time / LIES, 0.0, 1.0)
 		p += to3((_blow.get(u.uid, -u.facing) as Vector2) * SLIDE * (1.0 - (1.0 - gone) * (1.0 - gone)))
+	if not sim.bp.water.is_empty():         # the bed of a pool lies lower than the floor, and whoever wades is in it to the shins
+		var deepest: float = 0.0
+		for w: Vector3 in sim.bp.water:
+			deepest = maxf(deepest, 1.0 - smoothstep(w.z * 0.72, w.z, Vector2(p.x, p.z).distance_to(Vector2(w.x, w.y))))
+		p.y -= (0.42 if not u.boss else 0.25) * deepest
 	var white: float = (0.12 if u.boss else 0.24) if float(_flash[u.uid]) > 0.0 else 0.0
 	var fade: float = float(_fade.get(u.uid, 0.0)) if u.gone else clampf((u.state_time - 1.2), 0.0, 1.0) if u.dead and u.team == 1 and not u.boss else 0.0
 	if not u.dead:
@@ -1136,14 +1164,15 @@ func _draw_unit(u: CombatUnit, blend: float, delta: float) -> void:
 	else:
 		var row: Dictionary = MonsterFactory.row(u.kind)
 		var who: int = u.uid + sim.bp.floor_number * 3
-		var parts: Array[String] = ModularSpriteAssembler.monster_layers(ModularSpriteAssembler.looks_of(u.kind, who))
+		var on: String = str(row.get("sheet", "sprites"))
+		var parts: Array[String] = ModularSpriteAssembler.monster_layers(ModularSpriteAssembler.looks_of(u.kind, who), on)
 		if u.guard_max > 0.0 and u.guard <= 0.0:
 			parts = parts.filter(func(l: String) -> bool: return not l.begins_with("off_"))
 		if u.elite != "":
 			opts["outline"] = ELITE
 		if u.boss and _boss_thin > 0.0:
 			opts["tint"] = Color.WHITE.lerp(Color(0.52, 0.52, 0.74), _boss_thin)
-		people.add(parts, Palettes.foe_row(u.kind, who), p, act, t, look, white, fade, 0.3 if u.enraged else 0.0, float(row.get("size", 1.0)) * (1.12 if u.elite != "" else 1.0), opts)
+		(people if on == "sprites" else _deep_crowd()).add(parts, Palettes.foe_row(u.kind, who), p, act, t, look, white, fade, 0.3 if u.enraged else 0.0, float(row.get("size", 1.0)) * (1.12 if u.elite != "" else 1.0), opts)
 
 
 ## Where in its animation somebody is. The rules know only how long a wind-up lasts, so a swing is stretched or squeezed

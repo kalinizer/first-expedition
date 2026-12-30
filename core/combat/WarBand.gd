@@ -155,7 +155,7 @@ static func thinned(sim: CombatSimulator, fallen: CombatUnit) -> void:
 	for m: CombatUnit in sim.units:
 		if m.team != 1:
 			continue
-		if m.active() and (m.boss or m.kind == "shaman" or MonsterFactory.row(m.kind).has("rally")):
+		if m.active() and (m.boss or MonsterFactory.row(m.kind).has("heals") or MonsterFactory.row(m.kind).has("rally")):
 			return
 		if m.band == fallen.band:
 			size += 1
@@ -163,7 +163,7 @@ static func thinned(sim: CombatSimulator, fallen: CombatUnit) -> void:
 	if fallen.boss or size < BAND or down * 2 < size:
 		return
 	for m: CombatUnit in sim.living(1):
-		if m.band != fallen.band or not CombatSimulator.way_of(m) in ["pack", "skirmish"] or m.special_cd.has("wavered"):
+		if m.band != fallen.band or not CombatSimulator.way_of(m) in ["pack", "skirmish"] or m.special_cd.has("wavered") or Depths.cold(m):
 			continue
 		m.special_cd["wavered"] = 0.0
 		if sim.minds.chance(RUN_CHANCE):

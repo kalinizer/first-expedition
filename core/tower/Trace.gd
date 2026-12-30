@@ -19,9 +19,18 @@ static func rule(key: String) -> float:
 	return float(table()["rules"][key])
 
 
-## A page of the Archive: a floor's number, or "last".
+## A page of the Archive: a floor's number, or what ten of them say together.
 static func page(key: String) -> Dictionary:
-	return table()["last"] if key == "last" else row(int(key))
+	return table()[key] if key.begins_with("last") else row(int(key))
+
+
+## Which of the pages that need ten others have been earned: "last" for the Frontier, "last_ruin" for the Ruin.
+static func complete(s: GameSession) -> Array[String]:
+	var out: Array[String] = []
+	for key: String in ["last", "last_ruin"]:
+		if range(int(table()[key]["floors"][0]), int(table()[key]["floors"][1]) + 1).all(func(f: int) -> bool: return s.traces.has(str(f))):
+			out.append(key)
+	return out
 
 
 ## Where it lies. From a stream of its own, so that nothing else on a floor has moved.
@@ -173,9 +182,11 @@ static func bring_home(s: GameSession) -> Dictionary:
 	var f: int = int(t["floor"])
 	var r: Dictionary = row(f)
 	var by: HeroData = s.hero(str(t["by"]))
+	var had: Array[String] = complete(s)
 	s.traces[str(f)] = {"day": s.clock.day(), "who": by.given_name()}
 	by.remember({"kind": "trace", "day": s.clock.day(), "floor": f, "what": r["short"]})
 	s.citadel.gems += int(rule("gems"))
-	if s.traces.size() >= (table()["floors"] as Dictionary).size():
-		s.say(str(table()["last"]["text"]))
+	for key: String in complete(s):
+		if not had.has(key):
+			s.say(str(table()[key]["text"]))
 	return {"name": r["name"], "text": r["text"], "by": by.given_name(), "gems": int(rule("gems")), "renown": int(rule("renown"))}

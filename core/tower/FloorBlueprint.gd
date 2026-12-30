@@ -10,6 +10,7 @@ var time_limit_sec: float
 var size: Vector2
 var walls: Array[Dictionary] = []    # {x, gap_from, gap_to}: a wall across the field with one opening
 var mud: Array[Vector3] = []         # x, z, radius
+var water: Array[Vector3] = []       # x, z, radius: deep enough to slow whoever carries iron. See Depths.gd
 var hazards: Array[Dictionary] = []  # {kind: "acid"|"magma"|"poison"|"frost", pos: Vector2, radius, all: monsters too}
 var enemy_squad_definitions: Array[Dictionary] = []
 var room_nav_graph: Dictionary = {}  # room index -> Array of {to, at: Vector2}

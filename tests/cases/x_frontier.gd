@@ -42,7 +42,7 @@ func field(floor_num: int = 1) -> CombatSimulator:
 
 
 func _rows() -> void:
-	same(TowerGenerator.top_floor(), 10, "ten floors")
+	same(TowerGenerator.top_floor(), 20, "twenty floors")
 	var met: Dictionary = {}
 	var bands: Dictionary = {}
 	var twice: bool = true
@@ -60,7 +60,7 @@ func _rows() -> void:
 				fair = fair and (w["units"] as Array).size() <= 6
 			bands[[f, str(names)]] = true
 	for kind: String in Tables.table("floors_1_20")["monsters"]:
-		if kind != "chieftain":
+		if kind != "chieftain" and MonsterFactory.row(kind).get("sheet", "") != "deep":      # x_depths meets those
 			check(met.has(kind), "%s is met somewhere from Floor 4 up" % kind)
 	check(twice, "an account always meets the same ones")
 	check(bands.size() >= 14, "and different accounts meet different ones", str(bands.size()))
@@ -74,15 +74,16 @@ func _rows() -> void:
 
 
 func _looks() -> void:
-	var known: Dictionary = ModularSpriteAssembler.sheet_meta("sprites")["variants"]
 	var drawn: bool = true
 	var missing: String = ""
 	for kind: String in Tables.table("floors_1_20")["monsters"]:
 		var row: Dictionary = MonsterFactory.row(kind)
 		if not row.has("layers") or kind == "chieftain":
 			continue
+		var sheet: String = row.get("sheet", "sprites")
+		var known: Dictionary = ModularSpriteAssembler.sheet_meta(sheet)["variants"]
 		for who: int in 40:
-			for l: String in ModularSpriteAssembler.monster_layers(ModularSpriteAssembler.looks_of(kind, who)):
+			for l: String in ModularSpriteAssembler.monster_layers(ModularSpriteAssembler.looks_of(kind, who), sheet):
 				if not known.has(l):
 					drawn = false
 					missing = l

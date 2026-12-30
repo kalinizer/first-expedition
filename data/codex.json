@@ -10,7 +10,17 @@
     "7": {"name": "Tablet of the Trench", "text": "Names scratched into a plank, goblin names and others, one under the other until the plank ends. Nobody had sorted them by side."},
     "8": {"name": "Tablet of the Second Palisade", "text": "Whoever built the first wall was keeping something out. Whoever built the second had seen what came through the first, and was keeping it company."},
     "9": {"name": "Tablet of the Warlord's Gate", "text": "The hinges are on the inside of the inside. It was never a gate for going up. Somebody built it to stop what comes down."},
-    "10": {"name": "Tablet of Stolen Crowns", "text": "Ninety-nine wages paid, one still owing. The Overlord did not steal the crowns. They were sent to him, one for each world that ended, with a receipt."}
+    "10": {"name": "Tablet of Stolen Crowns", "text": "Ninety-nine wages paid, one still owing. The Overlord did not steal the crowns. They were sent to him, one for each world that ended, with a receipt."},
+    "11": {"name": "Tablet of the Drowned Stair", "text": "A builder's note: forty steps down, none up. The landlord asked why. We said the light only ever looks from above."},
+    "12": {"name": "Tablet of the Cistern Court", "text": "The volume of the cistern, worked out three times by three people. The last one has added, small: enough for all of us, if the children sit on our shoulders."},
+    "13": {"name": "Tablet of the Long Gallery", "text": "A complaint, addressed to the Tower: the lower floors do not answer when called. The reply is stamped across it. LEAVE THEM. THEY DO NOT COUNT."},
+    "14": {"name": "Tablet of the Bell Under Water", "text": "The bell was cast from sixty house keys. It says so round the rim, and then it lists the doors."},
+    "15": {"name": "Tablet of the Hatching Hall", "text": "Livestock, one pair, for guarding. Under it, years later: the pair did not get on. Under that: she has the lower halls now, and we go round."},
+    "16": {"name": "Tablet of the Shed Skins", "text": "A price list for dragon skin, black. The line for white has been left open. Somebody has pencilled in: it is not skin, it is what was left when the rest came home."},
+    "17": {"name": "Tablet of the Sluice", "text": "Rules for the wheel. One: never alone. Two: never upward. Three, in the ringer's hand: if you can hear me counting, it is not time yet."},
+    "18": {"name": "Tablet of the Two Locks", "text": "Why two gates? asks the tablet, and answers itself: one to keep the water in. One so that nobody has to be the person who closed it."},
+    "19": {"name": "Tablet of the Bone Causeway", "text": "The Weigher's own hand, for once: sixty short on this level. I have written sixty anyway. Nobody will go down there to count."},
+    "20": {"name": "Tablet of the Black Half", "text": "Incident. Subject seized the frame and could not be drawn. Half recovered, no value. Recommend that the word 'refuse' be taken out of every tongue we translate for them."}
   },
   "ascents": {
     "3": {"name": "On the Third Star", "text": "Internal, not for Masters: at the third star the subject stops being a guest of the Tower and becomes a part of it. Memory returns as a side effect. No action needed."},
