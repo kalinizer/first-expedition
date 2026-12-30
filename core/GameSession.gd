@@ -1846,7 +1846,7 @@ func support_objection(id: String) -> String:
 
 ## second is Party 2: up to five who hold the portal. They reach people who would be left behind and bind one wound each, and
 ## come home tired, having seen who did not come back. See docs/DEPARTURES.md for why they do not fight.
-func start_expedition(floor_num: int, squad: Array[String], leader_id: String, plan: Dictionary = {}, second: Array[String] = [], mission: String = "") -> Dictionary:
+func start_expedition(floor_num: int, squad: Array[String], leader_id: String, plan: Dictionary = {}, second: Array[String] = [], mission: String = "", stair: bool = false) -> Dictionary:
 	if busy() != "":
 		return no(busy())
 	if _plan_problem(plan, squad) != "":
@@ -1877,18 +1877,33 @@ func start_expedition(floor_num: int, squad: Array[String], leader_id: String, p
 			return no("Nobody can be in two places")
 		if support_objection(id) != "":
 			return no("Somebody at the portal cannot go: %s" % support_objection(id).to_lower())
+	var up: bool = stair and not second.is_empty()
+	var others: Array[HeroData] = []
+	if up:
+		if mission != "" or SideDoors.is_door(floor_num) or not OtherStair.open(TowerGenerator.blueprint(root, floor_num, difficulty, floor_num <= floors_cleared, "", tower_air)):
+			return no("There is no other stair on this floor")
+		var wont: Dictionary = squad_objections(second, second[0])
+		if not wont.is_empty():
+			var one: String = wont.keys()[0]
+			return {"ok": false, "reason": "%s will not go. %s" % [hero(one).given_name(), wont[one]], "refusals": wont}
+		for id: String in second:
+			others.append(hero(id))
+		second = []
 	raid_squad.assign(squad)
+	raid_squad.append_array(others.map(func(h: HeroData) -> String: return h.hero_id))
 	Revolt.broke(self, "revolt_dead")
 	support.assign(second)
 	raid_start = {}
 	for id: String in second:
 		LobbyLife.begin(self, hero(id), "Tower", "tower")
-	for h: HeroData in members:
+	for h: HeroData in members + others:
 		LobbyLife.begin(self, h, "Tower", "tower")
 		h.expeditions += 1
 		raid_start[h.hero_id] = {"level": h.level, "stress": h.stress, "kills": h.kills, "bosses": int(h.weapon.get("bosses", 0)), "wounds": h.persistent_injuries.duplicate()}
 	_set_up_raid(floor_num, members, leader_id, "RAID", plan, "", mission)
 	raid.slighted = HighStars.slighted(members, leader_id)
+	if up:
+		OtherStair.begin(self, others, TowerGenerator.blueprint(root, floor_num, difficulty, floor_num <= floors_cleared, "", tower_air))
 	raid.keepers.assign(second)
 	if not raid.night.is_empty():
 		raid.night["who"] = _captive().to_dict()
@@ -1962,6 +1977,10 @@ func finish_expedition() -> Dictionary:
 		return no("It is not over")
 	if not mock.is_empty():
 		return _finish_mock()
+	var stair: bool = OtherStair.held(raid)
+	if raid.front != null:
+		say(OtherStair.table()["text"]["said_held" if stair else "said_fell"], "good" if stair else "bad")
+	OtherStair.join(raid)
 	var found: Dictionary = Trace.bring_home(self)
 	_read_pages()                        # an Engraving can wake in the fight that kills its owner
 	var floor_num: int = SideDoors.place_of(raid.bp.floor_number)
@@ -1994,6 +2013,8 @@ func finish_expedition() -> Dictionary:
 		pay *= float(mission.get("quiet_pay" if NightWatch.quiet(raid) else "pay", 1.0))
 	if beside and raid.outcome == "clear" and bool(SideDoors.row(floor_num).get("per_kill", false)):
 		pay = _share_slain()
+	if stair:
+		pay *= 1.0 + float(OtherStair.table()["pay"])
 	r["pay"] = roundi(pay * 100.0)
 	if raid.outcome == "clear" and beside:
 		r["gains"] = SideDoors.pay(self, raid.bp, pay)
@@ -3202,4 +3223,6 @@ static func from_dict(d: Dictionary) -> GameSession:
 		for row: Dictionary in s.mock.get("people", []):
 			by_id[row["hero_id"]] = HeroData.from_dict(row)      # a practice fight has its own bodies
 		s.raid = CombatSimulator.from_dict(d["raid"], TowerGenerator.blueprint(s.root, d["raid"]["floor"], s.difficulty, d["raid"]["patrol"], d["raid"].get("mission", ""), s.tower_air), by_id, s.bonds, s.difficulty)
+		if not (d["raid"].get("front", {}) as Dictionary).is_empty():
+			OtherStair.restore(s.raid, d["raid"]["front"], TowerGenerator.blueprint(s.root, d["raid"]["floor"], s.difficulty, d["raid"]["patrol"], "", s.tower_air), by_id, s.bonds, s.difficulty)
 	return s

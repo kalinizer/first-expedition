@@ -257,9 +257,9 @@ func duel(a: String, b: String) -> Dictionary:
 	return _done(session.duel(a, b))
 
 
-func start_expedition(floor_num: int, squad: Array[String], leader_id: String, plan: Dictionary = {}, second: Array[String] = [], mission: String = "") -> Dictionary:
+func start_expedition(floor_num: int, squad: Array[String], leader_id: String, plan: Dictionary = {}, second: Array[String] = [], mission: String = "", stair: bool = false) -> Dictionary:
 	_bank = 0.0
-	return _done(session.start_expedition(floor_num, squad, leader_id, plan, second, mission))
+	return _done(session.start_expedition(floor_num, squad, leader_id, plan, second, mission, stair))
 
 
 func issue_tactical_arrow(from: Vector2, to: Vector2, part: String = "") -> Dictionary:

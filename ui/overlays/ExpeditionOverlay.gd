@@ -8,6 +8,7 @@ var _mission: String = ""            # what they go back for, "" for a plain pat
 var _squad: Array[String] = []
 var _leader: String = ""
 var _support: Array[String] = []     # Party 2, who hold the portal
+var _stair: bool = false              # or go up the other stair and fight
 var _cols: HBoxContainer
 var _tabs: Control
 var _plan: Dictionary = {}
@@ -223,8 +224,22 @@ func _portal_line() -> Control:
 	var names: Array[String] = []
 	for id: String in _support:
 		names.append(_h(id).given_name())
-	return UiKit.section("At the portal: " + ", ".join(names) if not names.is_empty() else "Tap for the portal" if _squad.size() >= 5 else "Staying home",
+	var line: Control = UiKit.section(("Other stair: " if _on_the_stair() else "At the portal: ") + ", ".join(names) if not names.is_empty() else "Tap for the portal" if _squad.size() >= 5 else "Staying home",
 		"%d of 5" % _support.size() if _squad.size() >= 5 or not names.is_empty() else "")
+	if names.is_empty() or not _has_stair():
+		return line
+	return UiKit.row([UiKit.grow(line), UiKit.button("Hold the portal" if _stair else "Send them to fight", "on" if _stair else "", func() -> void:
+		_stair = not _stair
+		_refresh())], 8)
+
+
+func _has_stair() -> bool:
+	var s: GameSession = GameState.session
+	return _mission == "" and not SideDoors.is_door(_floor) and OtherStair.open(TowerGenerator.blueprint(s.root, _floor, s.difficulty, false, "", s.tower_air))
+
+
+func _on_the_stair() -> bool:
+	return _stair and not _support.is_empty() and _has_stair()
 
 
 ## Right: five places, everybody else below them, and the door.
@@ -273,9 +288,9 @@ func _people(s: GameSession, objections: Dictionary) -> Control:
 			for i: int in worries.size():
 				more.insert(i, "%s: %s" % [Tables.word("fairy"), worries[i]])
 		if not _support.is_empty():
-			more.append("At the portal nobody fights. Each can grab one straggler and bind one wound.")
+			more.append(OtherStair.table()["text"]["why" if _on_the_stair() else "portal"])
 			if lines.is_empty():
-				lines.append("Nobody fights at the portal.")
+				lines.append("Party 2 fights on its own." if _on_the_stair() else "Nobody fights at the portal.")
 		words = "\n".join(lines) if not lines.is_empty() else "The crown leads. Tap a face to leave them at home."
 	var said: Label = UiKit.para(words, 13, tone)
 	said.max_lines_visible = 3 if get_viewport_rect().size.y > 380.0 else 2
@@ -488,7 +503,7 @@ func _open_tactics() -> void:
 
 func _depart() -> void:
 	_remember()
-	var r: Dictionary = GameState.start_expedition(_floor, _squad, _leader, _plan, _support, _mission)
+	var r: Dictionary = GameState.start_expedition(_floor, _squad, _leader, _plan, _support, _mission, _on_the_stair())
 	if r["ok"]:
 		departed.emit()
 		queue_free()

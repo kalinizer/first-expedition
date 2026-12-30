@@ -152,6 +152,7 @@ var outcome: String = ""                 # "", "clear", "wipe", "evacuated"
 var timeline: Array[Dictionary] = []     # what the debrief is built from
 var events: Array[Dictionary] = []       # this tick's happenings for the view; cleared every tick
 var plan: Dictionary = {}                # what the Master drew before the door opened
+var front: CombatSimulator = null       # the second squad's own fight, see OtherStair
 var slighted: Array[String] = []         # whose one condition was broken at the door, see HighStars
 var mock: bool = false                   # a wargame in the Tactical Post, on copies
 var mock_side: String = ""               # "heroes" or "monsters": whom the Master commands in it
@@ -716,6 +717,7 @@ func tick() -> void:
 	_reinforce(dt)
 	_tick_ward(dt)
 	Trace.tick(self, dt)
+	OtherStair.tick(self)
 	if not night.is_empty():
 		NightWatch.tick(self, dt)
 	_tick_telegraphs(dt)
@@ -3016,7 +3018,7 @@ func to_dict() -> Dictionary:
 		list.append(u.to_dict())
 	return {
 		"floor": bp.floor_number, "keepers": keepers.duplicate(), "rng": rng.state, "minds": minds.state, "ctl": ctl.to_dict(), "units": list, "shots": shots.duplicate(true),
-		"telegraphs": telegraphs.duplicate(true), "drops": drops.duplicate(true), "hunter": hunter.duplicate(), "slighted": slighted.duplicate(), "grudge": grudge.duplicate(), "guest": guest.duplicate(true), "time": time, "ticks": ticks, "next_uid": next_uid,
+		"telegraphs": telegraphs.duplicate(true), "drops": drops.duplicate(true), "hunter": hunter.duplicate(), "slighted": slighted.duplicate(), "front": front.to_dict() if front != null else {}, "grudge": grudge.duplicate(), "guest": guest.duplicate(true), "time": time, "ticks": ticks, "next_uid": next_uid,
 		"next_wave": next_wave, "quiet": quiet, "reinforce_in": reinforce_in, "rush": rush, "shift_rest": shift_rest, "chained": chained.duplicate(), "outcome": outcome, "timeline": timeline.duplicate(true),
 		"grief": grief, "patrol": bp.patrol, "mission": bp.mission, "plan": plan.duplicate(true), "mock": mock, "mock_side": mock_side,
 		"structures": structures.duplicate(true), "ground_weapons": ground_weapons.duplicate(true), "boss_parts": boss_parts.duplicate(true),
