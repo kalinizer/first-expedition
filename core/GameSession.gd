@@ -69,6 +69,10 @@ var world: Dictionary = {}                # see OneWorld.gd; empty in accounts w
 
 var one_world: bool = true                # everybody comes from the seed's own world. False only in older saves
 var tower_air: bool = false              # the Tower's air follows the world's ending. Only accounts that began with it
+var strike: Dictionary = {}              # your word to people who refused together, or the strike after you broke it. See Strike.gd
+var officers: Dictionary = {}            # role -> hero id. See Officers.gd
+var proposals: Array[Dictionary] = []    # what they would do and may not
+var resting: Array[String] = []          # sent to bed by the drill master, and to be sent back
 var threads: Array[Dictionary] = []       # decided, and still to come back. See Chains.gd
 var recent: Array[Dictionary] = []        # {kind, day, a, b, and words}: what people talk to each other about. See Talk.gd
 
@@ -298,6 +302,7 @@ func _remove(h: HeroData) -> void:
 	grief_for.erase(h.hero_id)
 	haunted.erase(h.hero_id)
 	Masters.left(self, h)
+	Officers.left(self, h.hero_id)
 
 
 func assign_hero_to_station(id: String, station: String) -> Dictionary:
@@ -379,7 +384,7 @@ func _call_to_table() -> Dictionary:
 func post_plan() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var idle: Array[HeroData] = heroes.filter(func(h: HeroData) -> bool:
-		return h.station == "barracks" and h.persistent_injuries.is_empty() and h.fatigue < 80.0 and not (raid != null and raid_squad.has(h.hero_id)))
+		return h.station == "barracks" and h.persistent_injuries.is_empty() and h.fatigue < 80.0 and not resting.has(h.hero_id) and not Strike.out(self, h.hero_id) and not (raid != null and raid_squad.has(h.hero_id)))
 	for post: String in ["mess", "smithy", "workshop", "yard", "tactics"]:
 		if not citadel.built(post):
 			continue
@@ -1369,7 +1374,10 @@ func send_away(h: HeroData, rival: String, doctrine: String) -> void:
 
 ## The fairy's own view of a squad, before the door opens. See FairyVoice.advice().
 func squad_advice(floor_num: int, squad: Array[String]) -> Array[String]:
-	return FairyVoice.advice(self, floor_num, squad)
+	var out: Array[String] = FairyVoice.advice(self, floor_num, squad)
+	if Strike.warns(self):            # a fact, so it is said on any seed
+		out.push_front(str(Strike.table()["text"]["warn"]))
+	return out
 
 
 ## Lets her say something about what just happened, and remembers that she did.
@@ -1636,6 +1644,8 @@ func squad_objections(squad: Array[String], leader_id: String) -> Dictionary:
 	var leader: HeroData = hero(leader_id)
 	for id: String in squad:
 		var tag: String = Psyche.refuses_deployment(hero(id))
+		if tag == "" and Strike.out(self, id):
+			tag = "[On strike]"
 		if tag != "":
 			out[id] = tag
 	if leader != null and leader.loyalty >= 75.0:
@@ -1813,6 +1823,8 @@ func support_objection(id: String) -> String:
 		return "Not here"
 	if not h.persistent_injuries.is_empty():
 		return "Wounded"
+	if Strike.out(self, id):
+		return "On strike"
 	return "Too tired" if h.fatigue > 80.0 else ""
 
 
@@ -1858,6 +1870,7 @@ func start_expedition(floor_num: int, squad: Array[String], leader_id: String, p
 		LobbyLife.begin(self, h, "Tower", "tower")
 		h.expeditions += 1
 		raid_start[h.hero_id] = {"level": h.level, "stress": h.stress, "kills": h.kills, "bosses": int(h.weapon.get("bosses", 0)), "wounds": h.persistent_injuries.duplicate()}
+	Strike.going_in(self)
 	_set_up_raid(floor_num, members, leader_id, "RAID", plan, "", mission)
 	raid.keepers.assign(second)
 	if not raid.night.is_empty():
@@ -2463,7 +2476,7 @@ func resolve_decision(choice_id: String) -> Dictionary:
 		if e.has("xp_all"):
 			h.gain_xp(int(e["xp_all"]))
 		for who: String in ["subject", "friend", "all", "angry"]:
-			if e.has(who) and (who == "all" or (who == "angry" and h.loyalty < 28.0) or (who == "subject" and h == subject) or (who == "friend" and h == friend)):
+			if e.has(who) and (who == "all" or (who == "angry" and h.loyalty < CourtyardEvents.ANGRY) or (who == "subject" and h == subject) or (who == "friend" and h == friend)):
 				for k: String in e[who]:
 					h.call("add_" + k, float(e[who][k]))
 	if e.has("duel") and subject != null and friend != null:
@@ -2490,6 +2503,8 @@ func resolve_decision(choice_id: String) -> Dictionary:
 	if e.has("match") and subject != null:
 		_match(subject)
 	CourtyardEvents.also(self, e, subject, friend, decision["values"], decision["id"])
+	if e.has("vow"):
+		Strike.promise(self, subject, str((decision["values"] as Dictionary).get("want", "")))
 	Dilemma.answer(self, e, subject, str((decision["values"] as Dictionary).get("dead", "")))
 	if e.has("wrote"):
 		for gone: Dictionary in sent_away:
@@ -2624,6 +2639,7 @@ func advance_hour() -> void:
 	Masters.hour(self, taught)
 	_side_by_side()
 	_company()
+	Strike.hour(self)
 	if clock.hour_of_day() == DilationClock.DAWN_HOUR:
 		everyone = ""
 		_dawn(rng)
@@ -2728,6 +2744,14 @@ func set_guarded(id: String, on: bool) -> Dictionary:
 		return no("They are gone")
 	h.guarded = on
 	return OK
+
+
+func appoint(role: String, id: String) -> Dictionary:
+	return Officers.appoint(self, role, id)
+
+
+func answer_proposal(id: String, yes: bool) -> Dictionary:
+	return Officers.answer(self, id, yes)
 
 
 func _eat(h: HeroData) -> void:
@@ -2956,6 +2980,7 @@ func _dawn(rng: DeterministicStream) -> void:
 	_weekly_board()
 	_board_moved()
 	SideDoors.morning(self)
+	Officers.dawn(self)
 	if decision.is_empty() and trial.is_empty() and raid == null:
 		_morning()
 	EventBus.day_started.emit(clock.day())
@@ -3087,6 +3112,7 @@ func to_dict() -> Dictionary:
 		"base_generator_version": HomeDimension.version(citadel.dimension), "rank_hidden": rank_hidden, "base_level": base_level, "base_name": base_name, "named_day": named_day, "name_read": name_read,
 		"haunted": haunted.duplicate(true), "stories": stories.duplicate(true),
 		"threads": threads.duplicate(true), "nemesis": nemesis.duplicate(true), "recent": recent.duplicate(true),
+		"strike": strike.duplicate(true), "officers": officers.duplicate(), "proposals": proposals.duplicate(true), "resting": resting.duplicate(),
 	}
 
 
@@ -3099,7 +3125,7 @@ static func from_dict(d: Dictionary) -> GameSession:
 	s.memorial.from_dict(d["memorial"])
 	for row: Dictionary in d["heroes"]:
 		s.heroes.append(HeroData.from_dict(row))
-	for k: String in ["cursors", "taken_names", "mourning", "grief_for", "collapsed", "raid_start", "report", "decision", "trial", "ruins", "mock", "told", "haunted"]:
+	for k: String in ["cursors", "taken_names", "mourning", "grief_for", "collapsed", "raid_start", "report", "decision", "trial", "ruins", "mock", "told", "haunted", "strike", "officers"]:
 		s.set(k, (d.get(k, {}) as Dictionary).duplicate(true))
 	s.last_mock_day = d.get("last_mock_day", 0)
 	s.nemesis = (d.get("nemesis", {}) as Dictionary).duplicate(true)
@@ -3111,6 +3137,8 @@ static func from_dict(d: Dictionary) -> GameSession:
 	s.stories.assign((d.get("stories", []) as Array).duplicate(true))
 	s.threads.assign((d.get("threads", []) as Array).duplicate(true))
 	s.recent.assign((d.get("recent", []) as Array).duplicate(true))
+	s.proposals.assign((d.get("proposals", []) as Array).duplicate(true))
+	s.resting.assign(d.get("resting", []))
 	s.patrol_day = d.get("patrol_day", 0)
 	s.everyone = str(d.get("everyone", ""))
 	s.patrols_today = d.get("patrols_today", 0)

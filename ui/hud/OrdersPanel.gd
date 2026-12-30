@@ -3,6 +3,7 @@ class_name OrdersPanel extends PanelContainer
 
 signal spoken(text: String, tone: String)
 signal finished
+signal asked(action: String, id: String)
 
 const ORDERS: Array[Array] = [["train", "yard", "Train"], ["rest", "bed", "Rest"], ["eat", "pot", "Eat"], ["work", "wrench", "Own work"]]
 const WIDE: float = 300.0
@@ -35,7 +36,27 @@ func refresh() -> void:
 		c.add_child(UiKit.button("Do that", "", func() -> void:
 			var r: Dictionary = GameState.fill_posts()
 			_tell(r, "%d %s to work." % [int(r.get("went", 0)), "person went" if int(r.get("went", 0)) == 1 else "people went"]), "hand"))
+	if Strike.on(s):
+		c.add_child(UiKit.section("Your word"))
+		c.add_child(UiKit.para(Strike.line(s), 15, UiKit.RED if int(s.strike["until"]) > 0 else UiKit.GOLD))
+	if not s.proposals.is_empty():
+		c.add_child(UiKit.section("Your officers propose"))
+	for p: Dictionary in s.proposals:
+		var yes: String = "Go there" if p["kind"] == "promote" else "Agreed"
+		c.add_child(UiKit.para(p["text"], 15, UiKit.SOFT))
+		c.add_child(UiKit.row([UiKit.grow(UiKit.button(yes, "", _answer.bind(p, true), "check")), UiKit.grow(UiKit.button("Not now", "", _answer.bind(p, false)))], 6))
 	add_child(c)
+
+
+func _answer(p: Dictionary, yes: bool) -> void:
+	var r: Dictionary = GameState.answer_proposal(p["id"], yes)
+	if yes and r["ok"] and p["kind"] == "promote":
+		finished.emit()
+		asked.emit("promote", p["hero"])
+		return
+	if not r["ok"]:
+		spoken.emit(str(r["reason"]) + ".", "bad")
+	refresh()
 
 
 func _say(what: String) -> void:

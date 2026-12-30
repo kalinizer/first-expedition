@@ -3,6 +3,7 @@ class_name CourtyardEvents extends RefCounted
 ## morning, because the Master sleeps too and nothing should happen that waiting could not stop.
 
 const FIRST_DAY: int = 3
+const ANGRY: float = 28.0              # loyalty below which somebody sits down with the others
 const CHANCE: float = 0.19             # low, because what was decided earlier comes back on top of it
 const COMES_BACK: float = 0.6          # for something decided earlier, each morning once it is due
 ## Not to be drowned out by all the rest: a sleeping engraving, and somebody close to breaking.
@@ -105,10 +106,11 @@ static func _find(id: String, s: GameSession, rng: DeterministicStream) -> Dicti
 		return Casting.find(s, row["cast"], people)
 	match id:
 		"mutiny":
-			var angry: Array = people.filter(func(h: HeroData) -> bool: return h.loyalty < 28.0)
-			if angry.size() >= 3:
+			var angry: Array = people.filter(func(h: HeroData) -> bool: return h.loyalty < ANGRY)
+			if angry.size() >= 3 and not Strike.on(s):
 				angry.sort_custom(func(a: HeroData, b: HeroData) -> bool: return a.loyalty < b.loyalty)
-				return _event(angry[0], angry[1], {"count": angry.size(), "price": 100 * angry.size()})
+				var want: String = Strike.grievance(s, angry)
+				return _event(angry[0], angry[1], {"count": angry.size(), "price": 100 * angry.size(), "want": want, "said": Strike.want(want)["said"], "demand": Strike.want(want)["demand"]})
 		"desertion":
 			for h: HeroData in people:
 				if h.loyalty < 20.0 or (h.loyalty < 30.0 and h.trauma == "Deserter"):

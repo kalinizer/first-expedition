@@ -13,6 +13,7 @@ const FEED_TOP: float = 150.0
 signal open_requested(screen: String)
 signal ward_requested(ward: int)
 signal person_requested(hero_id: String)
+signal officer_asked(action: String, hero_id: String)      # something an officer proposed that has a page of its own
 signal place_requested(id: String)
 signal event_requested(about: String)      # a hero id or a building: take the camera there
 
@@ -273,6 +274,7 @@ func _toggle_orders() -> void:
 	_orders_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	add_child(_orders_panel)
 	_orders_panel.spoken.connect(func(text: String, tone: String) -> void: say(text, tone))
+	_orders_panel.asked.connect(func(action: String, id: String) -> void: officer_asked.emit(action, id))
 	_orders_panel.finished.connect(func() -> void:
 		if _orders_panel != null:
 			_toggle_orders())

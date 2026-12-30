@@ -145,6 +145,7 @@ func _enter_base() -> void:
 	hud.open_requested.connect(open_screen)
 	hud.ward_requested.connect(show_ward)
 	hud.person_requested.connect(_open_dossier)
+	hud.officer_asked.connect(_on_dossier_action)
 	hud.place_requested.connect(open_place)
 	hud.event_requested.connect(look_at_event)
 	hud.refresh()

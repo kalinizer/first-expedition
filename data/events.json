@@ -44,11 +44,12 @@
        {"id": "feast", "label": "Open the stores (6 rations)", "hint": "Stress down for all", "rations": 6, "effects": {"rations": -6, "all": {"stress": -14, "loyalty": 3}}},
        {"id": "drill", "label": "Straight to drills", "hint": "+40 XP each, stress up", "effects": {"xp_all": 40, "all": {"stress": 6}}},
        {"id": "bank",  "label": "Say well done", "hint": "Costs nothing", "effects": {"all": {"stress": -4}}}]},
-    {"id": "mutiny", "when": "dawn", "rest": 3, "title": "Nobody is at their post", "text": "{count} of them are sitting in the middle of the courtyard. {subject} speaks for the rest. They will not lift a thing until something changes.",
+    {"id": "mutiny", "when": "dawn", "rest": 3, "title": "Nobody is at their post", "text": "{count} of them are sitting in the middle of the courtyard. {subject} speaks for the rest. They will not lift a thing until something changes. {said}",
      "choices": [
        {"id": "pay", "label": "Pay them", "hint": "100 gold for each of them. Loyalty up", "gold_each": 100, "effects": {"angry": {"loyalty": 14, "stress": -6}}},
        {"id": "listen", "label": "Sit down with them", "hint": "Costs 60 renown and a day's respect. Loyalty up for everyone", "effects": {"renown": -60, "all": {"loyalty": 9, "stress": -4, "composure": -1}}},
-       {"id": "break", "label": "Point at the Synthesis Pad", "hint": "They stand up. Nobody forgets", "effects": {"panic": 28, "all": {"loyalty": -5, "stress": 14}}}]},
+       {"id": "break", "label": "Point at the Synthesis Pad", "hint": "They stand up. Nobody forgets", "effects": {"panic": 28, "all": {"loyalty": -5, "stress": 14}}},
+       {"id": "vow", "label": "Give them your word", "hint": "They work, and you have three days. Break it and all of them stop", "effects": {"vow": true}}]},
     {"id": "desertion", "when": "dawn", "rest": 2, "title": "The gate was open last night", "text": "They found {subject} a hundred steps outside, sitting on a pack. There is nothing out there. {subject} knew that.",
      "choices": [
        {"id": "talk", "label": "Bring them back inside", "hint": "150 gold for a hot meal and a better blanket. Loyalty up", "gold": 150, "effects": {"subject": {"loyalty": 16, "stress": -10}}},

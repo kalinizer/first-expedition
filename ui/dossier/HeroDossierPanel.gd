@@ -161,7 +161,31 @@ func _orders(c: VBoxContainer, s: GameSession, h: HeroData) -> void:
 		c.add_child(UiKit.para(".\n".join(why.slice(0, 3)) + ".", 15, UiKit.VIOLET.lerp(UiKit.TEXT, 0.35)))
 	c.add_child(meters)
 	c.add_child(_care(s, h))
+	_office(c, s, h)
 	c.add_child(_beds(s, h))
+
+
+## Which part of the base they run for you, once there is a base to run.
+func _office(c: VBoxContainer, s: GameSession, h: HeroData) -> void:
+	if not Officers.open(s):
+		return
+	var mine: String = Officers.role_of(s, h.hero_id)
+	c.add_child(UiKit.section("Officer"))
+	for id: String in Officers.table()["roles"]:
+		var row: Dictionary = Officers.role(id)
+		var holder: HeroData = s.hero(s.officers.get(id, ""))
+		var why: String = Officers.problem(s, id, h)
+		var b: Button = UiKit.button(row["name"] if holder == null or holder == h else "%s, now %s" % [row["name"], holder.given_name()], "on" if mine == id else "", func() -> void:
+			var r: Dictionary = GameState.appoint(id, h.hero_id)
+			if not r["ok"]:
+				EventBus.lobby_note.emit(r["reason"], "bad")
+			refresh())
+		b.disabled = why != ""
+		c.add_child(b)
+		if mine == id or mine == "" and why == "":
+			c.add_child(UiKit.para(row["text"], 15, UiKit.SOFT))
+	if mine == "" and Officers.problem(s, "second", h) != "":
+		c.add_child(UiKit.para(Officers.problem(s, "second", h) + ".", 15, UiKit.FAINT))
 
 
 ## What they are doing, why, and the five things before it.

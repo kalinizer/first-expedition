@@ -1,0 +1,17 @@
+{
+  "_note": "People who run a part of the base for you. They act at dawn, on their own, and only in what is listed here. What costs gold or could cost a life they can only propose. They never summon, never use the Synthesis Pad and never send anybody into the Tower. tired: what a day of it adds to their fatigue.",
+  "after_floor": 3, "people": 6, "stars": 2, "loyalty": 50, "tired": 8, "trusted": 0.5, "let_go": -6,
+  "tired_at": 75, "rested_at": 40, "larder": 4, "purse": 0.6,
+  "talk": {"loyalty": 3, "stress": -3}, "refuse": 0.6, "strained": 55,
+  "roles": {
+    "quartermaster": {"name": "Quartermaster", "text": "Keeps somebody in the kitchen and fills empty posts at dawn. Proposes what to build.", "on": "{name} has the keys to the stores now, and has already counted everything twice.", "off": "{name} gave the keys back."},
+    "drill": {"name": "Drill master", "text": "Sends worn-out people to bed and back to the yard, and stops long shifts before they hurt somebody. Says who is ready for promotion.", "on": "{name} has the yard now. Everybody was up before the bell.", "off": "{name} put the whistle on your table."},
+    "second": {"name": "Second in command", "text": "Talks each day to whoever trusts you least. Fewer people refuse to work. Tells you when everybody needs a day off.", "on": "{name} speaks for you when you are not there. They asked whether that was a joke.", "off": "{name} speaks only for themselves again."}
+  },
+  "propose": {
+    "build": "{by} would raise the {what} to level {level}. {cost} Gold.",
+    "raise": "{by} would build the {what}. {cost} Gold.",
+    "promote": "{by} thinks {who} is ready for the Promotion Chamber.",
+    "rest": "{by} says everybody needs a day off."
+  }
+}
