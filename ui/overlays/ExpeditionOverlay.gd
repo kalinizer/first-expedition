@@ -98,7 +98,7 @@ func _refresh() -> void:
 
 ## Left: what is behind the door, and what it pays.
 func _about_floor(s: GameSession) -> Control:
-	var bp: FloorBlueprint = TowerGenerator.blueprint(s.root, _floor, s.difficulty, false, _mission, s.tower_air)
+	var bp: FloorBlueprint = TowerGenerator.blueprint(s.root, _floor, s.difficulty, false, _mission, s.tower_air, Lore.mood(s, _floor, _mission))
 	var c: VBoxContainer = UiKit.col([], 8)
 	var name_of: Label = UiKit.para(bp.floor_name, 30, UiKit.TEXT)
 	name_of.add_theme_font_override("font", UiKit.font("title"))
@@ -113,6 +113,14 @@ func _about_floor(s: GameSession) -> Control:
 		c.add_child(_note(str(Seasons.row(Seasons.now(s)["id"])["sign"]), Seasons.squad_line(s, _floor, _squad), UiKit.GOLD))
 	if SideDoors.is_door(_floor):
 		c.add_child(_note("eye", SideDoors.row(_floor)["rule"], UiKit.MARK))
+	var asked: Dictionary = Errands.on(s, _floor) if s.lived else {}
+	if not asked.is_empty() and str(asked["mission"]) == _mission:
+		c.add_child(_note("hand", Errands.task(s, asked), UiKit.GOLD))
+	var was: Array[String] = Lore.lines(s, _floor, _mission)
+	if not was.is_empty():
+		var mood: Dictionary = Lore.mood(s, _floor, _mission)
+		c.add_child(_note("world", was[0], UiKit.PAPER))
+		c.add_child(_note("skull" if mood["hostile"] or mood["known"] else "person", was[1], UiKit.RED if mood["hostile"] else UiKit.GREEN if mood["friendly"] else UiKit.SOFT))
 	if _mission == "":
 		if LeftBehind.line(s, _floor) != "":
 			c.add_child(_note("person", LeftBehind.line(s, _floor), UiKit.VIOLET))

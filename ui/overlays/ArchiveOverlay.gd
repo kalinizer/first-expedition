@@ -303,7 +303,7 @@ func _stories(s: GameSession) -> void:
 	var all: Array = Saga.of(s).get("stories", {}).keys().filter(func(id: String) -> bool: return not Saga.told(s, id).is_empty())
 	if all.is_empty():
 		_content.add_child(UiKit.para(Saga.words("none"), 15))
-	for f: String in Keepers.kept(s):
+	for f: String in Keepers.kept(s) if not s.lived else {}:          # with a history they stand in it, each at its own event
 		_content.add_child(UiKit.para("Floor %s. %s" % [f, Keepers.kept(s)[f]["text"]], 15, UiKit.SOFT))
 	all.sort_custom(func(a: String, b: String) -> bool: return not Saga.finished(s, a) and Saga.finished(s, b))
 	for id: String in all:
@@ -316,6 +316,46 @@ func _stories(s: GameSession) -> void:
 		_content.add_child(UiKit.pad(UiKit.col(rows, 2), 0, 2, 0, 6))
 
 
+## What happened to this world, as far as anybody here knows: what is proven, what is only said, and where nobody says anything.
+func _history(s: GameSession) -> void:
+	var a: Dictionary = Lore.annals(s)
+	var open: Array = Errands.open(s)
+	if not open.is_empty():
+		_content.add_child(UiKit.section(Annals.words("asked")))
+		for q: Dictionary in open:
+			_content.add_child(UiKit.col([UiKit.fit(Errands.say(s, q, str(Errands.row(q["id"])["title"])), 17, UiKit.TEXT, "title"), UiKit.para(Errands.task(s, q), 15, UiKit.GOLD)], 0))
+	var score: Dictionary = Lore.score(s)
+	_content.add_child(UiKit.section(Annals.words("section"), Annals.words("found").format(score)))
+	var silent: int = 0
+	for e: Dictionary in a["events"]:
+		var n: int = e["n"]
+		if not Lore.told(s, n):
+			silent += 1
+			continue
+		var years: String = "The last year" if int(e["year"]) == 0 else "%d year%s before" % [e["year"], "" if int(e["year"]) == 1 else "s"]
+		var rows: Array = []
+		if Lore.proven(s, n):
+			rows.append(UiKit.para(str(e["truth"]), 15, UiKit.PAPER))
+			if e["hidden"]:
+				rows.append(UiKit.para(str(e["proof"]), 13, UiKit.SOFT))
+		else:
+			rows.append(UiKit.para(str(e["claim"]), 15, UiKit.SOFT))
+			rows.append(UiKit.para(Annals.words("lost" if Lore.lost(s, n) else "unproven"), 13, UiKit.RED if Lore.lost(s, n) else UiKit.EMBER))
+		rows.push_front(UiKit.label(years, 13, UiKit.GOLD, "mono"))
+		_content.add_child(UiKit.pad(UiKit.col(rows, 1), 0, 1, 0, 6))
+	if silent > 0:
+		_content.add_child(UiKit.para("%d more thing%s happened that nobody has mentioned." % [silent, "" if silent == 1 else "s"], 15, UiKit.FAINT))
+	_content.add_child(UiKit.section(Annals.words("who")))
+	for id: String in a["sides"]:
+		var n: int = Lore.standing(s, id)
+		_content.add_child(UiKit.para(Annals._line("{side} " + Lore.word(s, id) + ".", {"side": Lore.side_name(s, id)}), 15, UiKit.RED if n <= Lore.FOE else UiKit.GREEN if n >= Lore.FRIEND else UiKit.SOFT))
+	var log: Array = s.lore.get("log", [])
+	if not log.is_empty():
+		_content.add_child(UiKit.section(Annals.words("since")))
+		for l: Dictionary in log.slice(-8):
+			_content.add_child(UiKit.para("Day %d. %s" % [l["day"], l["text"]], 15))
+
+
 func _one_world(s: GameSession) -> void:
 	var w: Dictionary = s.world
 	_content.add_child(UiKit.label("%s, Dimension #%s" % [w["name"], UiKit.commas(int(w["number"]))], 20, UiKit.TEXT, "title"))
@@ -323,6 +363,8 @@ func _one_world(s: GameSession) -> void:
 	if Saga.known(s):
 		_content.add_child(TermsPage.by_hand(Saga.words("right").format(Saga.of(s)["truth"]), 17))
 	_stories(s)
+	if s.lived:
+		_history(s)
 	_content.add_child(UiKit.section("Its lands"))
 	for l: Dictionary in w["lands"]:
 		var towns: Array = l["towns"]

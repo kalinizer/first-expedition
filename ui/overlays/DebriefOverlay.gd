@@ -48,6 +48,12 @@ func _ready() -> void:
 		right.add_child(UiKit.para(str(report["trace"]["text"]), 15, UiKit.PAPER))
 		for i: int in 2:                   # what was found stands before what was earned
 			right.move_child(right.get_child(-1), 0)
+	if report.has("lore"):                 # what this world gave away comes before what was earned
+		var known: VBoxContainer = UiKit.col([UiKit.section("What you found out")], 6)
+		for f: Dictionary in report["lore"]:
+			known.add_child(UiKit.para(str(f["text"]), 15, {"told": UiKit.SOFT, "lost": UiKit.RED, "errand": UiKit.GOLD, "relic": UiKit.GOLD}.get(f["how"], UiKit.PAPER)))
+		right.add_child(known)
+		right.move_child(known, 0)
 	_mattered(right)
 	var cols: HBoxContainer = UiKit.row([UiKit.grow(UiKit.scroll(people), 1.9), UiKit.hairline(true), UiKit.grow(UiKit.col([UiKit.scroll(right), UiKit.row(foot, 8)], 8))], 16)
 	cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -139,6 +145,8 @@ static func describe(e: Dictionary) -> Array:
 			return ["skull", "%s was there, with %s's %s" % [e["name"], e["of"], e["what"]], UiKit.RED]
 		"grudge":
 			return ["skull", "%s came for %s" % [e["name"], e["with"]], UiKit.EMBER]
+		"rises":
+			return ["skull", "%s gets up again" % who, UiKit.EMBER]
 		"keeper":
 			return ["skull", "%s stood in the way" % e["name"], UiKit.EMBER]
 		"left_one":

@@ -145,6 +145,14 @@ func _about(s: GameSession) -> void:
 	var level: String = ", level %d" % int(row["level"]) if row.has("level") else ""
 	c.add_child(UiKit.col([UiKit.fit(str(row["name"]), 30, UiKit.TEXT, "title"), UiKit.fit("Floor %d. %s%s" % [at, row["mode"], level], 15, UiKit.SOFT)], -2))
 	c.add_child(UiKit.para(str(row["intro"]), 15))
+	var asked: Dictionary = Errands.on(s, at) if s.lived else {}
+	if not asked.is_empty():
+		c.add_child(UiKit.section(Annals.words("asked")))
+		c.add_child(UiKit.para(Errands.task(s, asked), 15, UiKit.GOLD))
+	var was: Array[String] = Lore.lines(s, at)
+	if not was.is_empty():
+		c.add_child(UiKit.section("Before the Tower"))
+		c.add_child(UiKit.para(" ".join(was), 15, UiKit.PAPER))
 	var dead: Array[Dictionary] = lost_on(s, at)
 	if at <= s.floors_cleared or not dead.is_empty():
 		c.add_child(UiKit.section("Seen there"))

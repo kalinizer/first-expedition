@@ -41,7 +41,7 @@ func _sound() -> void:
 			causes += e["causes"].size()
 			events += 1
 			for k: String in ["truth", "claim", "proof", "left"]:
-				if str(e[k]).contains("  ") or e["hidden"] and str(e[k]) == "" or str(e[k]).contains("the the"):
+				if str(e[k]).contains("  ") or str(e[k]).contains("{") or e["hidden"] and str(e[k]) == "" or str(e[k]).contains("the the"):
 					odd.append("%d %s %s" % [5000 + i, k, e[k]])
 			if e["hidden"] and Annals.says(a, e["by"], e)["how"] != "lie":
 				odd.append("%d %s: whoever hid it tells the truth" % [5000 + i, e["id"]])

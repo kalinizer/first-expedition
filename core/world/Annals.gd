@@ -66,6 +66,8 @@ static func _live(w: Dictionary, rng: DeterministicStream) -> Dictionary:
 		a["events"][i]["year"] = years
 		if i < a["events"].size() - 1:
 			years += rng.range_i(0, 3)
+	for e: Dictionary in a["events"]:        # only now is it known how long it took
+		e["truth"] = str(e["truth"]).replace("{years}", str(maxi(2, years)))
 	return a
 
 
@@ -202,7 +204,7 @@ static func _write(a: Dictionary, w: Dictionary, act: Dictionary, n: int, s: Str
 		a["people"][q]["deeds"].append(n)
 
 
-const VERBS: Dictionary = {"has": "have", "is": "are", "wants": "want", "asks": "ask", "says": "say", "pays": "pay", "needs": "need", "knows": "know", "holds": "hold", "was": "were"}
+const VERBS: Dictionary = {"has": "have", "is": "are", "wants": "want", "asks": "ask", "says": "say", "pays": "pay", "needs": "need", "knows": "know", "holds": "hold", "was": "were", "speaks": "speak"}
 const MANY: Array[String] = ["Barefoot", "People", "Unsigned", "Washed", "Forty", "Men", "ferrymen", "Walked-Out"]
 
 
@@ -227,6 +229,8 @@ static func _line(text: String, v: Dictionary) -> String:
 
 ## "The Salt Guild says: there was a fever." The claim keeps its capital, it is a sentence of its own.
 static func _cap_side(side: String, claim: String) -> String:
+	if claim.contains(side) and claim.contains(" say"):      # it already says who says so
+		return claim
 	return "%s %s" % [_line(words("told_by") + " ", {"side": side}).strip_edges(), claim]
 
 
@@ -245,8 +249,9 @@ static func _the_end(a: Dictionary, w: Dictionary, facts: Dictionary, towns: Arr
 		if facts.has(f) and not causes.has(facts[f]):
 			causes.append(facts[f])
 	var n: int = a["events"].size()
+	var harmed: String = (a["events"] as Array).filter(func(e: Dictionary) -> bool: return e["act"] in ["harm", "find"])[-1]["town"]
 	var deed: String = str(Saga.table()["deeds"][w["end"]][a["deed"]])
-	_write(a, w, {"id": "end", "truth": [deed.replace("{who}", "{S}").replace("{capital}", w["capital"]) + ". " + str(rng.pick(t["wants"][a["sides"][who]["want"]]))], "claim": t["last"]["claim"], "proof": t["last"]["proof"],
+	_write(a, w, {"id": "end", "truth": [deed.replace("{who}", "{S}").replace("{capital}", w["capital"]) + ". " + str(rng.pick(t["begun"])).format({"first": a["events"][0]["town"], "where": harmed})], "claim": t["last"]["claim"], "proof": t["last"]["proof"],
 		"left": t["last"]["left"], "hidden": true, "twist": "made", "props": "burnt"}, n, who, "", _somebody(a, w, who, towns, rng, 0.8), "", w["capital"], causes, rng)
 	var liar: String = ""
 	for f: String in ["bought:", "pact:%s:" % who]:

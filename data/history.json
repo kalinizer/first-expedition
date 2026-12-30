@@ -37,7 +37,8 @@
    "has no opinion of you",
    "speaks well of you",
    "would open the door for you"
-  ]
+  ],
+  "unproven": "Nobody can prove it."
  },
  "acts": [
   {
@@ -1773,5 +1774,11 @@
    "Fortieth",
    "Door Holder"
   ]
- }
+ },
+ "begun": [
+  "It had begun {years} years before, in {first}, and everybody there had meant well.",
+  "There had been {years} years in which to stop it.",
+  "They had known since {where} what it could do.",
+  "Somebody in {first} had asked, {years} years before, whether it was wise."
+ ]
 }
