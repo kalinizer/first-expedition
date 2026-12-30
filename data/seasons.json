@@ -1,0 +1,85 @@
+{
+  "_note": "Seasons, see core/endgame/Seasons.gd. A season is a stretch of days of the account's own calendar, with rules and a goal. It is asked at dawn, and never begins without a yes. days: how long. gap: days of rest after one. passed: days until the next after a no. from_day, after_floor, people: before that nobody asks. begins, rules, goal: what the page and the question say. A no costs nothing, and whatever was passed by comes round again. No season pays Gold, Gems or renown for being kept: what it leaves is for the people in it. remind: on which mornings the fairy says who or what is still missing.",
+  "days": 14, "gap": 7, "passed": 21, "from_day": 9, "after_floor": 3, "people": 5, "part": 0.6, "kept_rows": 60, "remind": [7, 11, 13],
+  "order": ["dark", "road", "roll", "names"],
+  "seasons": {
+    "dark": {
+      "name": "The Long Dark", "sign": "bed",
+      "begins": "The sun came up, looked at us and went back. The client calls it a season and gives it fourteen days. In a dark like this nobody does well alone.",
+      "take": "Light the lamps",
+      "rules": ["Hours spent side by side count double, at work and in the Tower.", "Whoever has nobody here sleeps badly: {alone} stress every dawn. Whoever has somebody: {near}."],
+      "goal": "On the last morning, nobody here is without somebody.",
+      "count": "{have} of {of} have somebody", "missing": "Nobody yet for {who}.",
+      "alone": 6, "near": -3, "pace": 2.0,
+      "ends": {
+        "kept": "The sun is back. {of} people came out to look at it, and nobody stood by themselves.",
+        "part": "The sun is back. {have} of {of} looked at it together. {who} stood a little to one side.",
+        "lost": "The sun is back. Most of them looked at it alone, each at their own window."
+      },
+      "memory": {"kept": "Sat through the Long Dark, and not alone", "part": "Sat through the Long Dark", "lost": "Sat through the Long Dark at their own window"},
+      "all": {"stress": -15}
+    },
+    "road": {
+      "name": "The Open Road", "sign": "door",
+      "begins": "There are people on the road below. Nobody summoned them and no Tower wants them. They walk from one end of the world to the other, and we are on the way. For fourteen days somebody will knock every evening.",
+      "take": "Leave the gate open",
+      "rules": ["Two to five knock every night. Each needs a free bed and a ration.", "Your own people eat first: a ration for each of them stays in the store. When there are beds and no bread, they are ashamed of it: {shame} loyalty."],
+      "goal": "Thirty nights given.",
+      "count": "{have} of {of} nights given", "missing": "{walked} have walked on in the dark.",
+      "knock": [2, 5], "nights": 30, "part_nights": 15, "glad": 0.5, "shame": -1,
+      "night": "{n} knocked last night. {took} had a bed and bread.", "night_none": "{n} knocked last night, and all of them walked on.",
+      "for_beds": " There was no bed for {left}.", "for_bread": " There was no bread for {left}.",
+      "ends": {
+        "kept": "The road is empty again. {have} nights were given here, and somebody has scratched a small bed into the gatepost, for whoever comes next.",
+        "part": "The road is empty again. {have} nights were given here, and {walked} people walked on.",
+        "lost": "The road is empty again. {walked} people walked on past the lights."
+      },
+      "stays": "{name} knocked on the first night and was still sweeping the yard on the last. \"I could go on\", said {given}. \"Or I could stop walking.\" They are staying.",
+      "stays_not": "One of them would have stayed. There is no bed free, and they did not want to take somebody's.",
+      "memory": {"kept": "Kept the gate open when the road was full", "part": "Was here when the road was full", "lost": "Watched people walk past the lights"},
+      "all": {"loyalty": 3}
+    },
+    "roll": {
+      "name": "The Roll Call", "sign": "log",
+      "begins": "The client has found a list of everybody who lives here, and it wants to see each of them on the stair once. I am to say that it is about fairness. I think it is about the list.",
+      "take": "Read out the names",
+      "rules": ["Patrols and side doors pay {fresh}% more for everybody going who has not been up yet this season.", "They pay {worn}% less for everybody who has been up twice."],
+      "goal": "Everybody who can fight goes up once and comes home, and nobody dies of it.",
+      "count": "{have} of {of} have been up and are home", "missing": "Not yet: {who}.", "dead": "{dead} did not come home.",
+      "fresh": 12, "worn": 14, "least": 0.4, "late": 3,
+      "ends": {
+        "kept": "The list is full. {of} names, and every one of them could be asked how it was.",
+        "part": "The list is closed. {have} of {of} went up and came home.",
+        "lost": "The list is closed, and it is mostly empty. The client says it will not ask why."
+      },
+      "memory": {"kept": "Was on the list, went up, and everybody came home", "part": "Was on the list of the Roll Call", "lost": "Was on a list that nobody finished"},
+      "all": {"loyalty": 5, "stress": -5}
+    },
+    "names": {
+      "name": "The Low Bell", "sign": "archive",
+      "begins": "There is a bell in the Tower that nobody has found. For fourteen days in the year it can be heard down here. It rings low, once for each of ours who stayed up there.",
+      "take": "Go up for the names",
+      "rules": ["Win on the floor where somebody died, with one person who knew them, and they bring the name home. It takes weight off everybody who knew them.", "Nobody has the heart for other floors: patrols where no name is waiting pay half."],
+      "goal": "Bring home every name on the list.",
+      "count": "{have} of {of} names are home", "missing": "Still up there: {who}.",
+      "most": 5, "elsewhere": 0.5, "went": -12, "knew": -6,
+      "home": "{who} stood where {dead} fell, and said the name out loud. The bell stopped for a moment.",
+      "ends": {
+        "kept": "The bell has stopped. In the evening they told each other about the ones it rang for, until everybody here could have known them.",
+        "part": "The bell has stopped. {have} of {of} names are home. {who} will have to wait for the next one.",
+        "lost": "The bell has stopped. Nobody said which names it had been ringing for."
+      },
+      "memory": {"kept": "Heard the bell stop, with every name at home", "part": "Heard the Low Bell", "lost": "Heard the Low Bell, and stayed at home"},
+      "all": {"loyalty": 4}
+    }
+  },
+  "text": {
+    "head": "Day {day} of {days}", "none": "No season is on. {fairy} will say when one comes, and it only begins if you want it to.",
+    "took": "{name} has begun. It lasts fourteen days.", "passed": "It goes by outside. It will come round again, and nobody holds it against us.",
+    "kept_now": "That is what was asked for. Now it only has to last.",
+    "how": {"kept": "Kept", "part": "Partly", "lost": "Let go"},
+    "squad_fresh": "Not been up this season: {who}. Pays {pay}%.", "squad_worn": "They have been up often enough. Pays {pay}%.",
+    "squad_name": "{dead} is waiting on this floor. {who} knew them.", "squad_name_none": "{dead} is waiting on this floor, and nobody going knew them.",
+    "squad_name_any": "{dead} is waiting on this floor. Nobody who could go knew them, so anybody will do.", "squad_elsewhere": "The bell is not ringing for anybody here: pays half."
+  }
+}
