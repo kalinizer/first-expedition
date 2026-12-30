@@ -93,7 +93,7 @@ func _settings() -> void:
 
 ## Screens may read the session but must change it only through GameState, which is what saves.
 func _sources() -> void:
-	var verbs: String = "summon|emergency_levy|dismiss|assign_hero_to_station|upgrade_facility|forge_weapon|equip|repair|treat|commit_synthesis|start_promotion|conclude_promotion|speak_in_chamber|duel|start_expedition|finish_expedition|resolve_decision|enshrine_from_armory|wait_until_dawn|advance_hour|rally_flare|issue_tactical_arrow|emergency_evacuate"
+	var verbs: String = "summon|emergency_levy|dismiss|assign_hero_to_station|upgrade_facility|forge_weapon|equip|repair|treat|commit_synthesis|start_promotion|conclude_promotion|speak_in_chamber|face_room|duel|start_expedition|finish_expedition|resolve_decision|enshrine_from_armory|wait_until_dawn|advance_hour|rally_flare|issue_tactical_arrow|emergency_evacuate"
 	var around: RegEx = RegEx.create_from_string("(session|\\bs|sim|raid)\\.(%s)\\(" % verbs)
 	var writes: RegEx = RegEx.create_from_string("(session|\\bs)\\.(root|difficulty|heroes|cursors|floors_cleared|renown|mourning|raid|raid_squad|report|decision|trial|notes|collapsed|(citadel|clock|memorial|bonds)\\.\\w+) *(\\+=|-=|= )")
 	var guilty: Array[String] = []

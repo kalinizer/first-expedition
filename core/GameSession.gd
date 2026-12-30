@@ -1560,10 +1560,7 @@ func start_promotion(id: String) -> Dictionary:
 		trial["engraving"] = EngravingData.find(h.dormant_engraving).display_name if h.engraving_awake else ""
 	else:
 		trial["star"] = h.star_rank
-		memorial.record_death(h, world_of(h).world_name, clock.day(), "Did not come out of the Promotion Chamber", 0,
-			{"how": "The doors opened on an empty room.", "mourners": _grieve(h, "")})
-		_remove(h)
-		bonds.forget(h.hero_id)
+		trial["inside"] = true           # nobody knows yet, and there is still somebody to be found, see conclude_promotion()
 	return {"ok": true, "reason": "", "trial": trial}
 
 
@@ -1576,6 +1573,28 @@ func speak_in_chamber(word: String) -> Dictionary:
 	return {"ok": true, "reason": ""}
 
 
+## One room of the dark is behind them, and the Master's light was on what was real in it, or not. See Depths.
+func face_room(room: int, found: bool) -> Dictionary:
+	var why: String = Depths.room_problem(trial, room)
+	if why != "":
+		return no(why)
+	Depths.face(trial, room, found, hero(trial["hero_id"]))
+	return {"ok": true, "reason": ""}
+
+
+## Whoever the chamber would have kept: gone, or, when somebody lit the whole way for them, back as they were.
+func _out_of_the_dark(t: Dictionary, h: HeroData) -> void:
+	if Depths.all_faced(t):
+		t["back"] = true
+		h.add_stress(float(Depths.table()["back"]["stress"]))
+		h.remember({"kind": "came_out", "day": clock.day()})
+		return
+	memorial.record_death(h, world_of(h).world_name, clock.day(), "Did not come out of the Promotion Chamber", 0,
+		{"how": "The doors opened on an empty room.", "mourners": _grieve(h, "")})
+	_remove(h)
+	bonds.forget(h.hero_id)
+
+
 ## Called when the doors open on screen. The result was fixed and saved when they closed.
 func conclude_promotion() -> Dictionary:
 	if trial.is_empty():
@@ -1583,13 +1602,18 @@ func conclude_promotion() -> Dictionary:
 	var t: Dictionary = trial
 	trial = {}
 	var h: HeroData = hero(t["hero_id"])
+	if t.get("inside", false) and h != null:
+		_out_of_the_dark(t, h)
+		h = hero(t["hero_id"])
+	var back: bool = t.get("back", false)
 	EventBus.promotion_completed.emit(h, t["success"], t["star"])
-	say(("%s walked out with a new star." if t["success"] else "The doors opened on an empty room. %s is gone.") % t["name"],
-		"good" if t["success"] else "bad")
+	say(("%s walked out with a new star." if t["success"] else "%s walked out. No star, but they walked out." if back else "The doors opened on an empty room. %s is gone.") % t["name"],
+		"good" if t["success"] or back else "bad")
 	if t.get("rival", "") != "":
 		say("%s heard about it before the doors were shut again, and has gone to practise." % t["rival"])
 	_read_pages()
-	fairy_says("promotion_ok" if t["success"] else "promotion_lost", "good" if t["success"] else "bad")
+	if not back:
+		fairy_says("promotion_ok" if t["success"] else "promotion_lost", "good" if t["success"] else "bad")
 	note_openings()
 	return {"ok": true, "reason": "", "trial": t}
 

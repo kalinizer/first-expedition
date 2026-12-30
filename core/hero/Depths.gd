@@ -25,10 +25,11 @@ static func rooms(s: GameSession, h: HeroData) -> Array[Dictionary]:
 		return by > 0.0 if by != 0.0 else int(a["day"]) > int(b["day"]) if int(a["day"]) != int(b["day"]) else str(a["kind"]) + str(a.get("who_id", "")) < str(b["kind"]) + str(b.get("who_id", "")))
 	for m: Dictionary in own.slice(0, int(table()["most"]) - 3):
 		var with: Dictionary = words.duplicate()
-		with.merge({"who": m.get("who", "somebody"), "floor": m.get("floor", ""), "foe": m.get("foe_name", "It")}, true)
+		with.merge({"who": m.get("who", "somebody"), "floor": m.get("floor", ""), "foe": str(m.get("foe_name", "It")).left(1).to_upper() + str(m.get("foe_name", "It")).substr(1)}, true)
 		var r: Dictionary = _room(table()["memory"][m["kind"]], with, h)
 		r["who"] = _look_of(s, str(m.get("who_id", "")))
 		r["name"] = str(m.get("who", ""))
+		r["foe"] = str(m.get("foe", ""))
 		r["others"] = 1
 		r["pose"] = "facing"
 		out.append(r)
@@ -39,7 +40,7 @@ static func rooms(s: GameSession, h: HeroData) -> Array[Dictionary]:
 static func _room(row: Dictionary, words: Dictionary, h: HeroData) -> Dictionary:
 	var lines: Array = row["lines"]
 	return {"props": row["props"], "others": int(row.get("others", 1)), "pose": str(row.get("pose", "facing")), "text": str(lines[h.summon_index % lines.size()]).format(words),
-		"well": str(row["well"]).format(words), "badly": str(row["badly"]).format(words), "won": str(row.get("won", "")).format(words), "lost": str(row.get("lost", "")).format(words), "who": {}, "name": ""}
+		"well": str(row["well"]).format(words), "badly": str(row["badly"]).format(words), "who": {}, "name": "", "foe": ""}
 
 
 ## What somebody looks like, whether they are at home or in the Archive. {} when nobody kept it.
@@ -71,12 +72,45 @@ static func problem(trial: Dictionary, word: String) -> String:
 	return "They heard you the first time" if trial.has("word") else ""
 
 
-## What it leaves in whoever comes out. The dead only heard it.
+## "" when this room can still be faced. The last one is theirs alone.
+static func room_problem(trial: Dictionary, room: int) -> String:
+	if trial.is_empty() or not trial.has("rooms"):
+		return "The chamber is empty"
+	if room < 0 or room >= (trial["rooms"] as Array).size() - 1:
+		return "There is no such room"
+	return "" if room == next_room(trial) else "They are not there"
+
+
+## The room they are in. There is no way back to one that was missed, not even by closing the game.
+static func next_room(trial: Dictionary) -> int:
+	return int(trial.get("behind", 0))
+
+
+static func face(trial: Dictionary, room: int, found: bool, h: HeroData) -> void:
+	trial["behind"] = room + 1
+	if not found:
+		return
+	var faced: Array = trial.get("faced", [])
+	faced.append(room)
+	trial["faced"] = faced
+	if h != null and trial["success"]:
+		_does(h, table()["faced"])
+		if all_faced(trial):
+			_does(h, table()["all"])
+
+
+static func all_faced(trial: Dictionary) -> bool:
+	return trial.has("rooms") and (trial.get("faced", []) as Array).size() >= (trial["rooms"] as Array).size() - 1
+
+
+## What it leaves in whoever comes out with a star. The others only heard it.
 static func say(trial: Dictionary, word: String, h: HeroData) -> void:
 	trial["word"] = word
-	if h == null or not trial["success"]:
-		return
-	var does: Dictionary = table()["words"][word]["does"]
+	if h != null and trial["success"]:
+		_does(h, table()["words"][word]["does"])
+
+
+static func _does(h: HeroData, does: Dictionary) -> void:
 	h.add_composure(float(does.get("composure", 0.0)))
 	h.add_stress(float(does.get("stress", 0.0)))
 	h.origin_memory = clampf(h.origin_memory + float(does.get("origin_memory", 0.0)), 0.0, 1.0)

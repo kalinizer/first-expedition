@@ -11,6 +11,7 @@ func run() -> void:
 	_every_trauma()
 	_friend()
 	_word()
+	_light()
 	_older()
 	finished = true
 
@@ -59,7 +60,7 @@ func _every_trauma() -> void:
 		for kind: String in Depths.table()["memory"]:
 			h.memories.assign([{"kind": kind, "day": 3, "floor": 4, "who": "Ada", "who_id": "nobody", "foe": "goblin", "foe_name": "A goblin"}])
 			for r: Dictionary in Depths.rooms(s, h):
-				for k: String in ["text", "well", "badly", "won", "lost"]:
+				for k: String in ["text", "well", "badly"]:
 					if str(r[k]).contains("{"):
 						bad = "%s, %s: %s" % [t, kind, r[k]]
 	same(bad, "", "every past can be told, with nothing left blank")
@@ -91,9 +92,35 @@ func _word() -> void:
 	var back: GameSession = GameSession.from_dict(bytes_to_var(var_to_bytes(s.to_dict())))
 	check(back.trial["word"] == "come" and not back.speak_in_chamber("walk")["ok"], "opening the game again gives no second one")
 	var lost: GameSession = _enter(940, false)
-	check(lost != null and lost.speak_in_chamber("come")["ok"] and not lost.trial["success"] and lost.memorial.fallen.size() == 1, "and it saves nobody who is already gone")
+	check(lost != null and lost.speak_in_chamber("come")["ok"] and lost.conclude_promotion()["ok"] and lost.memorial.fallen.size() == 1, "and a word alone saves nobody")
 	check(not s.speak_in_chamber("")["ok"] and not account(903).speak_in_chamber("walk")["ok"], "an empty chamber hears nothing")
 	h.loyalty = was
+
+
+## The Master's light: every room faced brings back whoever the chamber would have kept, but brings no star.
+func _light() -> void:
+	var s: GameSession = _enter(1000, false)
+	var id: String = s.trial["hero_id"]
+	var star: int = s.hero(id).star_rank
+	var many: int = (s.trial["rooms"] as Array).size() - 1
+	check(not s.face_room(many, true)["ok"] and not s.face_room(-1, true)["ok"], "the last room is theirs alone")
+	var half: GameSession = GameSession.from_dict(bytes_to_var(var_to_bytes(s.to_dict())))
+	for i: int in many:
+		check(s.face_room(i, true)["ok"] and not s.face_room(i, true)["ok"], "room %d is faced once" % i)
+		half.face_room(i, i > 0)
+	check(not half.face_room(0, true)["ok"], "and nobody goes back to one that was missed")
+	s = GameSession.from_dict(bytes_to_var(var_to_bytes(s.to_dict())))
+	var t: Dictionary = s.conclude_promotion()["trial"]
+	check(s.hero(id) != null and t.get("back", false) and s.hero(id).star_rank == star and s.memorial.fallen.is_empty(), "every room faced: they walk out, without a star")
+	check(s.hero(id).memories.any(func(m: Dictionary) -> bool: return m["kind"] == "came_out") and s.busy() == "", "and know it")
+	half.conclude_promotion()
+	check(half.hero(id) == null and half.memorial.fallen.size() == 1, "one room missed, and the chamber keeps them")
+	var won: GameSession = _enter(1040, true)
+	var h: HeroData = won.hero(won.trial["hero_id"])
+	h.stress = 60.0
+	for i: int in (won.trial["rooms"] as Array).size() - 1:
+		won.face_room(i, true)
+	check(h.stress < 60.0 and won.conclude_promotion()["ok"], "whoever comes out with a star carries less for it")
 
 
 ## A trial that was under way when the game still showed nothing but a heartbeat.

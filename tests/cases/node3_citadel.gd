@@ -109,7 +109,8 @@ func _promotion() -> void:
 			won = t
 			check(who.star_rank == star + 1 and t.hero(who.hero_id) != null and who.origin_memory >= 0.29, "a survivor has one more star and remembers more")
 		elif not t.trial["success"] and lost == null:
-			lost = t
+			lost = GameSession.from_dict(t.to_dict())
+			t.conclude_promotion()
 			check(t.hero(who.hero_id) == null and t.memorial.fallen.size() == 1 and t.memorial.recovered.is_empty(), "a failure is dead, and nothing comes back from the room")
 	check(won != null and lost != null, "60 trials contain both outcomes")
 	var tel: bool = true

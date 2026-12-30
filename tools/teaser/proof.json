@@ -1,0 +1,14 @@
+{
+  "name": "proof",
+  "music": "fight",
+  "music_db": -8,
+  "shots": [
+    {"floor": 1, "seed": 4812, "before": 2.2, "seconds": 4.8, "close": {"on": "kill", "nth": 2, "lead": 0.9, "in": 0.5, "hold": 0.45, "out": 0.4}},
+    {"floor": 3, "seed": 4812, "before": 1.7, "seconds": 2.8, "close": {"on": "heavy", "nth": 2, "lead": 1.0, "in": 0.45}},
+    {"floor": 6, "seed": 4812, "before": 0.9, "seconds": 1.8, "hud": false, "close": {"on": "shield", "nth": 0, "lead": 1.4, "in": 0}},
+    {"floor": 1, "seed": 4, "before": 1.0, "seconds": 1.8, "hud": false, "close": {"on": "parry", "nth": 0, "lead": 1.5, "in": 0}},
+    {"floor": 5, "seed": 2, "before": 0.8, "seconds": 2.4, "hud": false, "close": {"on": "awaken", "nth": 0, "lead": 1.3, "in": 0}},
+    {"floor": 3, "seed": 6, "before": 1.0, "seconds": 3.4, "hud": false, "close": {"on": "boss_kill", "nth": 0, "lead": 1.5, "in": 0}},
+    {"title": true, "seconds": 2.8}
+  ]
+}

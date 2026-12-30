@@ -24,8 +24,11 @@
   },
   "self": {"props": "nothing", "others": 0, "pose": "facing",
     "lines": ["There is only one other in here. It has {name}'s face."],
-    "well": "{name} goes straight at it.", "badly": "It knows every blow before it falls.",
-    "won": "It steps aside.", "lost": "It is the one that stays standing."},
+    "well": "{name} goes straight at it.", "badly": "It knows every blow before it falls."},
+  "_faced_note": "In every room but the last there is one thing that was really there. The Master holds the light, see ui/overlays/DepthsPlay.gd. faced: what each found one does for whoever comes out. all: on top, when it was every room. back: the chamber would have kept them, every room was faced, and they come out as they went in.",
+  "faced": {"stress": -4},
+  "all": {"origin_memory": 0.1},
+  "back": {"stress": 25},
   "words": {
     "_note": "The Master may say one thing into the dark, once. It changes what they bring out, and never whether they come out.",
     "walk": {"say": "Keep walking.", "does": {"composure": 6}, "told": "Calmer for good: +6 composure", "after": "Somebody said keep walking. So I did."},

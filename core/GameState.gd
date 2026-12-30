@@ -329,6 +329,10 @@ func start_promotion(id: String) -> Dictionary:
 	return _done(session.start_promotion(id), "start_promotion", [id])
 
 
+func face_room(room: int, found: bool) -> Dictionary:
+	return _done(session.face_room(room, found), "face_room", [room, found])
+
+
 func speak_in_chamber(word: String) -> Dictionary:
 	return _done(session.speak_in_chamber(word), "speak_in_chamber", [word])
 

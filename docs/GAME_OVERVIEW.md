@@ -147,7 +147,7 @@ Proud, ambitious, quarrelsome and grumbling people lose a point of loyalty a day
 | Mess Hall | 2 | 5 | free | 2500, 4000, 5500, 7000 | Cooks turn gold into rations. The cots at the back heal the injured faster. | there from the start |
 | Smithy | 2 | 5 | free | 3500, 5000, 6500, 8000 | Forges, repairs, and makes braces for broken limbs. | there from the start |
 | Synthesis Pad | 2 | 1 | free | none | Feeds one hero to another. It cannot be undone. | there from the start |
-| Promotion Chamber | 3 | 1 | free | none | One goes in. The camera goes dark. | there from the start |
+| Promotion Chamber | 3 | 1 | free | none | One goes in, through their own past. You hold the light. | there from the start |
 | Woodworking and Alchemy | 2 | 5 | 3500 | 3500, 5000, 6500, 8000 | Bows, shield sets, barricades and potions. It needs a pair of hands in it. | 5 people or Floor 2 cleared |
 | Composition Altar | 2 | 5 | 4000 | 4000, 5500, 7000, 8500 | Fire, water and wind go in. An Attribute Stone comes out, most of the time. | 1 thing found or Floor 2 cleared |
 | Vanguard Quarters | 3 | 3 | 8000 | 9000, 12000 | Five private rooms a level. Better sleep, and two more points of loyalty a day. Everyone below can see the windows. | 1 person of three stars and 8 people or Floor 3 cleared |
@@ -422,7 +422,11 @@ A technique needs its skills at a level and a deed, for example 40 blocks or 15 
 
 **Synthesis.** One person is spent on another, for good. The host gets 35 to 60% of half the other's abilities, experience, part of a skill, and in 40% of cases a habit. The price is sanity (12, plus 4 per star of the one spent, 6 more if they come from different towns, 20 more if they were friends), stress, and panic in the whole base. From the same town it can end in Inherited Will, otherwise sometimes in Ego Fracture. The forecast is never a lie. It is confirmed by holding the button. The base remembers.
 
-**Promotion.** To rise a star somebody needs the level, weapon skill 5 and 2 Attribute Stones, and goes into the chamber alone. The camera goes dark for nine beats of 2.6 seconds; all you get is a heart monitor and a voice. What waits inside is their own past: the road they ran down, a ward with forty beds. The outcome was decided and saved when the doors closed. The fairy's advice is honest, but she does not know the hidden ceiling. Those who fail do not come out.
+**Promotion.** To rise a star somebody needs the level, weapon skill 5 and 2 Attribute Stones, and goes into the chamber. Inside is black water without end, and on it, drawn in chalk, the places of their own past: the town they come from on an evening before it fell, what broke them (a ward with forty beds, a schoolroom, the gate they should have held), and what the Tower added since, with the real people in it. Whoever they watched die stands there as they looked. The last room holds only themselves.
+
+You go along, and you hold the only light. In every room one thing was really there. Find it and keep the light on it before they have to move on. Shades walk to the light and put it out for a moment, more of them in every room. In the last room you may say one thing: *Keep walking*, *Look at it* or *Come back to us*. Each leaves something in whoever comes out.
+
+How the trial goes was decided and saved when the doors closed, and closing the game changes nothing. A won trial brings the star, and less stress for every room you faced. **A lost trial empties the room, unless you faced every single one: then they follow the light out, alive and without a star.** A room that was missed cannot be tried again. The fairy's advice is honest, but she does not know the hidden ceiling. 
 
 **Engravings ▸.** Something cut into a person. It sleeps in some (22%, 30%, 55% and 100% of 1 to 4 stars) and can wake near death or at a promotion. One each, for life. Better grades also take something, for life.
 

@@ -1,23 +1,13 @@
 class_name PromotionOverlay extends Sheet
-## Choose, then wait. While the doors are shut there is no picture, only what the instruments pick up.
-## The trace is the real trial: the outcome was fixed when the doors closed.
+## Choose, go with them through the dark (DepthsPlay), and see who comes out. The trial was fixed when the doors closed.
+## What the Master can still change is whether somebody who lost it is found again.
 
 signal finished
 
 var _cols: HBoxContainer
-var _trial: Dictionary = {}
-var _t: float = 0.0
-var _beat: int = -1
-var _to_beat: float = 0.0
-var _ecg: EcgTrace
-var _mana: EcgTrace
-var _bpm: Label
-var _elapsed: Label
-var _log: VBoxContainer
 var _watching: bool = false
 var preselected: String = ""
 var _armed: String = ""
-var _said: Array[String] = []
 
 
 func _ready() -> void:
@@ -72,89 +62,28 @@ func _chosen(s: GameSession, h: HeroData) -> Control:
 	go.custom_minimum_size.y = 58
 	go.add_theme_font_size_override("font_size", 20)
 	return UiKit.col([plate, UiKit.para(why if why != "" else "%s: \"%s\"" % [Tables.word("fairy"), PromotionEngine.counsel(h)], 15, UiKit.SOFT if why != "" else UiKit.MARK),
-		UiKit.para("They go in alone. They come back with one more star, or the room is empty.", 15),
+		UiKit.para("They go through the dark of their own past. They come back with one more star, or not at all. You hold the light: face every room with them, and they come back either way.", 15),
 		UiKit.row([UiKit.label("Costs, either way", 15, UiKit.FAINT), UiKit.cost("stone", "%d of your %d" % [need, s.citadel.stones], s.citadel.stones >= need)], 8), go], 8)
 
 
+## Into the dark with them. A trial from before there was anything to see goes straight to the doors.
 func watch(t: Dictionary) -> void:
 	for c: Node in get_children():
 		remove_child(c)
 		c.queue_free()
-	_trial = t
-	_watching = true
-	_t = 0.0
-	_beat = -1
-	setup("Chamber sealed", 1.0, 1.0, false)
-	backdrop.color = Color("060507")
-	panel.add_theme_stylebox_override("panel", UiKit.box(Color("080609"), Color("080609"), 0, 26.0))
-	_elapsed = UiKit.label("00:00", 20, UiKit.FAINT, "term")
-	title_row.add_child(_elapsed)
-	body.add_child(UiKit.label("[ CAMERA SIGNAL BLOCKED ]", 24, UiKit.RED, "term"))
-	_bpm = UiKit.label("88", 54, UiKit.GREEN, "mono")
-	_ecg = EcgTrace.make(UiKit.GREEN)
-	_ecg.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_mana = EcgTrace.make(UiKit.VIOLET)
-	_mana.wave = func(p: float) -> float: return 0.5 + 0.3 * sin(p * TAU) + 0.2 * sin(p * TAU * 3.0)
-	_mana.bpm = 70.0
-	_mana.custom_minimum_size.y = 44
-	_log = UiKit.col([], 6)
-	_log.alignment = BoxContainer.ALIGNMENT_END
-	_log.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	var left: VBoxContainer = UiKit.col([UiKit.row([_bpm, UiKit.label("beats a minute", 15, UiKit.FAINT)], 8), _ecg, UiKit.label("Mana density", 15, UiKit.FAINT), _mana], 6)
-	var cols: HBoxContainer = UiKit.row([UiKit.grow(left, 1.3), UiKit.grow(_log)], 28)
-	cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	body.add_child(cols)
-	Sound.play("doors")
-
-
-func _process(delta: float) -> void:
-	if not _watching:
-		return
-	_t += delta
-	_pulse(delta)
-	_elapsed.text = "%02d:%02d" % [int(_t) / 60, int(_t) % 60]
-	var beats: Array = _trial["beats"]
-	var i: int = int(_t / PromotionEngine.SECONDS_PER_BEAT)
-	if i > _beat and i < beats.size():
-		_beat = i
-		var b: Dictionary = beats[i]
-		if b["impact"]:
-			# Blows through a blast door, louder as it goes worse in there
-			Sound.play("muffled_%d" % (1 + i % 3), lerpf(0.0, -9.0, float(b["will"]) / 100.0))
-		var tint: Color = UiKit.RED if float(b["will"]) < 30.0 else UiKit.GOLD if float(b["will"]) < 60.0 else UiKit.GREEN
-		_bpm.text = str(b["bpm"]) if float(b["will"]) > 0.0 else "0"
-		_bpm.add_theme_color_override("font_color", tint)
-		_ecg.color = tint
-		_ecg.bpm = float(b["bpm"])
-		_ecg.strength = 1.0 if float(b["will"]) > 0.0 else 0.0
-		_mana.strength = 0.3 + float(b["mana"])
-		if not _said.has(b["text"]):
-			_said.append(b["text"])
-			_log.add_child(UiKit.para(b["text"], 15, UiKit.SOFT))
-		if _log.get_child_count() > 6:
-			_log.get_child(0).queue_free()
-	elif i >= beats.size() and i > _beat:
-		_beat = i
-		Sound.hush()                   # nothing at all, until the latch
-		_ecg.strength = 0.0
-		_mana.strength = 0.0
-		_bpm.text = "--"
-		_log.add_child(UiKit.para("Signal lost.", 15, UiKit.FAINT))
-	elif i > beats.size() and _watching:
-		_watching = false
+	if not t.has("rooms"):
 		_open_doors()
-
-
-## The heart you hear beats at the rate on the screen, and louder as the will goes. After the last beat
-## there is nothing at all until the latch.
-func _pulse(delta: float) -> void:
-	var beats: Array = _trial["beats"]
-	if _beat < 0 or _beat >= beats.size() or float(beats[_beat]["will"]) <= 0.0:
 		return
-	_to_beat -= delta
-	if _to_beat <= 0.0:
-		_to_beat = 60.0 / maxf(40.0, float(beats[_beat]["bpm"]))
-		Sound.play("heart", lerpf(2.0, -12.0, float(beats[_beat]["will"]) / 100.0))
+	_watching = true
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	theme = UiKit.theme()
+	closable = false
+	var play: DepthsPlay = DepthsPlay.make(t)
+	play.finished.connect(func() -> void:
+		_watching = false
+		_open_doors())
+	add_child(play)
+	Sound.play("doors")
 
 
 func _open_doors() -> void:
@@ -164,6 +93,7 @@ func _open_doors() -> void:
 		remove_child(c)
 		c.queue_free()
 	var won: bool = t["success"]
+	var back: bool = t.get("back", false)
 	setup("", 1.0, 1.0, false)
 	body.get_child(0).visible = false
 	backdrop.color = Color("060507")
@@ -172,8 +102,8 @@ func _open_doors() -> void:
 	var cols: HBoxContainer = UiKit.row([], 26)
 	cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.add_child(cols)
-	if won:
-		Sound.play("star_%d" % clampi(int(t["star"]), 1, 4), 2.0)
+	if won or back:
+		Sound.play("star_%d" % clampi(int(t["star"]), 1, 4) if won else "chime", 2.0)
 		var h: HeroData = GameState.session.hero(t["hero_id"])
 		var plate: HeroPlate = HeroPlate.make(h, Vector2(220, 300))
 		plate.shade = 0.2
@@ -181,20 +111,31 @@ func _open_doors() -> void:
 		UiKit.slide_in(plate, Vector2(-40, 0), 0.7)
 		c.add_child(UiKit.stars(int(t["star"]), 34))
 		c.add_child(UiKit.fit(t["name"], 40, UiKit.TEXT, "title"))
-		c.add_child(UiKit.para("They walk out by themselves. They look at the camera, which they have never done before.", 17))
+		c.add_child(UiKit.para("It stepped aside. They walk out by themselves, and look at you, which they have never done before." if won
+			else "The other one stayed standing. But somebody had held a light all the way, and they followed it out.", 17))
+		if t.has("word"):
+			c.add_child(UiKit.para("\"%s\"" % Depths.table()["words"][t["word"]]["after"], 17, UiKit.IVORY))
+			if won:
+				c.add_child(UiKit.para(str(Depths.table()["words"][t["word"]]["told"]), 15, UiKit.GREEN))
+		if back:
+			c.add_child(UiKit.para("No new star. They are alive.", 17, UiKit.GOLD))
+	if won:
+		var h: HeroData = GameState.session.hero(t["hero_id"])
 		c.add_child(UiKit.para("Engraving awake: %s." % t["engraving"] if t["engraving"] != "" else "Three more in every attribute. A new level cap.", 17, UiKit.GOLD))
 		if h.engraving_awake and EngravingData.price_of(h) != "":
 			c.add_child(UiKit.para("It takes something too. " + EngravingData.price_of(h), 15, UiKit.RED.lerp(UiKit.TEXT, 0.4)))
 		if t.get("recall", "") != "":
 			c.add_child(UiKit.section("They remember"))
 			c.add_child(UiKit.para(t["recall"], 17, UiKit.VIOLET.lerp(UiKit.TEXT, 0.35)))
-	else:
+	if not won and not back:
 		c.add_child(UiKit.label("The room is empty", 40, UiKit.TEXT, "title"))
-		c.add_child(UiKit.para("%s lasted %d seconds. There is nothing to bring to the Archive. The name has been added." % [t["name"], roundi(float(t["seconds"]))], 17))
+		c.add_child(UiKit.para("There is nothing of %s to bring to the Archive. The name has been added." % t["name"], 17))
+		if t.has("rooms"):
+			c.add_child(UiKit.para("You faced %d of %d rooms with them. Had it been all of them, they would have found the way out." % [(t.get("faced", []) as Array).size(), (t["rooms"] as Array).size() - 1], 15, UiKit.SOFT))
 	UiKit.fade_in(c, 0.8, 0.5)
 	cols.add_child(UiKit.grow(c))
-	var back: Button = UiKit.button("Go back", "main" if won else "", func() -> void:
+	var leave: Button = UiKit.button("Go back", "main" if won else "", func() -> void:
 		finished.emit()
 		close(), "back")
-	back.custom_minimum_size = Vector2(150, 56)
-	c.add_child(UiKit.row([back]))
+	leave.custom_minimum_size = Vector2(150, 56)
+	c.add_child(UiKit.row([leave]))
