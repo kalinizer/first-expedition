@@ -93,6 +93,7 @@ Measured with `tests/Climb.gd`: whole accounts from Floor 1, played by a bot tha
 - Versions come in a shuffled order, all of them once before any returns, never one twice running. When one of ours dies, everything else steps back 9 dB for 1.6 seconds.
 - Through a phone's range (loudest 50 ms, 300 Hz high-pass): hit -25 to -19 dB, death -25 to -17, slam -22 to -18, heartbeat -32 to -25.
 - Two fights of 32 seconds recorded in the real client: typical moments -29 to -30 dB, loud ones -20 to -18, at the ceiling 0.0% and 0.3% of the time.
+- (Round 4 sounds were replaced by recordings later on 30 December, see `tools/sound/`.)
 - **Not known: whether it sounds good.** Nobody has listened yet; only numbers were checked. Voices (goblin, roar) are the likeliest to sound artificial. The owner has a before-and-after file.
 - One check changed because the rule did: a name now counts as existing when it has versions, not only a file of that exact name. 42 cases, 2,023 passed, 0 failed (41 and 2,008 before).
 - The sounds take 6.6 MB in the repository, 1.7 before.
