@@ -227,10 +227,7 @@ static func _recast(s: GameSession, id: String) -> void:
 		return
 	var gone: String = str(o["who"]) if s.hero(o["who"]) == null else str(o["other"])
 	var cast: Array[String] = _cast(s, id, str(o["who"]))
-	var name: String = ""
-	for f: Dictionary in s.memorial.fallen:
-		if str(f["hero_id"]) == gone:
-			name = str(f["name"]).get_slice(" ", 0)
+	var name: String = str(s.memorial.of(gone).get("name", "")).get_slice(" ", 0)
 	o["who"] = cast[0]
 	o["other"] = cast[1]
 	state(s, id)["who"] = cast[0]

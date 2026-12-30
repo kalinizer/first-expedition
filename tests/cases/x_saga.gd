@@ -103,7 +103,7 @@ func _death() -> void:
 	_day(s)
 	var o: Dictionary = Saga.open(s, Saga.MAIN)
 	var h: HeroData = s.hero(o["who"])
-	s.memorial.fallen.append({"hero_id": h.hero_id, "name": h.hero_name, "day": s.clock.day()})
+	s.memorial.record_death(h, "Somewhere", s.clock.day(), "Killed", 1)
 	s.heroes.erase(h)
 	Saga.dawn(s)
 	o = Saga.open(s, Saga.MAIN)

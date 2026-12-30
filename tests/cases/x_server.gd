@@ -257,7 +257,7 @@ func _called_in() -> void:
 	var d: Device = _join()
 	_gift(d)
 	_both(d, func(s: GameSession) -> void:
-		s.floors_cleared = 6
+		s.floors_cleared = 2
 		s.citadel.levels["barracks"] = 4
 		for i: int in 8:
 			s.summon("normal")
@@ -269,8 +269,7 @@ func _called_in() -> void:
 	var all: Array[String] = ids(s, 8)
 	check(d.act("start_expedition", [s.floors_cleared + 1, all.slice(0, 5), all[0], {}, all.slice(5), "", false])["ok"], "eight leave, three of them for the portal")
 	_both(d, func(x: GameSession) -> void:
-		for i: int in 3:
-			x.raid.units[i].hp = 1.0)        # who will not see the end of it
+		x.raid._kill_hero(x.raid.living(0)[1], "a test"))
 	while s.raid.outcome == "" and s.raid.ticks < FightRecord.LONGEST:
 		d.fight(20, false)
 		if s.raid.outcome == "" and (s.send_reserve()["ok"] or s.raid.ticks > 200 and not Mercy.on(s.raid) and s.hold_back(true)["ok"]):

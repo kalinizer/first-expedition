@@ -451,3 +451,9 @@ Waiting at Checkpoint 1 for the owner. The diary, pictures and test output are i
 
 ### Round 20, a second time: the Sunken Ruin, 30 December 2026
 - Built on `main` while this one was built on `lobby-rings`. Not in the game, see `docs/DEPARTURES.md`. Its general parts are in: strikes, proposals of the officers, holding back, goals that change, sending in the second squad, protection from synthesis, watching a fight again.
+
+### The stories of a world, 30 December 2026 (`core/world/Saga.gd`, `data/saga.json`, `tests/cases/x_saga.gd`)
+- **Every world has a truth of its own**, from the seed alone: who brought its end on, why, what it cost, and who told it otherwise. What everybody believes is wrong. 300 seeds gave 300 truths.
+- **Quests come out of it:** one long story of five steps and a short one for every land, carried by somebody of yours. Steps are done by playing on; only the end asks a question. If the carrier dies, whoever was closest takes it over.
+- Seen on the World page, with a line on the Tower screen for what is done up there.
+- **Limits:** 8 long and 10 short outlines, so two worlds can share an outline with other names, culprits and reasons. The truth does not yet change floors or enemies.
