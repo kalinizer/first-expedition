@@ -73,7 +73,7 @@ static func tales(s: GameSession) -> Array[Dictionary]:
 
 static func _loud(t: Dictionary) -> float:
 	var row: Dictionary = table()["tales"][t["id"]]
-	return float(t["size"]) * (absf(float(row["trust"])) + absf(float(row["fear"])))
+	return float(t["size"]) * float(row.get("loud", absf(float(row["trust"])) + absf(float(row["fear"]))))
 
 
 static func title_of(id: String) -> String:

@@ -166,6 +166,17 @@ func _arrival() -> void:
 	check(Reputation.manner(bad[1]).contains("wary") or Reputation.manner(bad[1]).contains("afraid"), "and it is told in words", Reputation.manner(bad[1]))
 	check(Reputation.manner(good[1]).contains("glad"), "both ways", Reputation.manner(good[1]))
 	check(Reputation.manner(bad[1]).contains("the Shut Door") and Reputation.manner(bad[1]).contains("Tomorrow"), "with the reason")
+	# Losing people is told loudest of all, and yet it does not make the next ones much worse: losing must not feed itself
+	var plain: GameSession = _base(1904)
+	var grave: GameSession = _base(1904)
+	for i: int in 20:
+		grave.memorial.record_death(grave.heroes[0], "Ashfall", grave.clock.day(), "Killed by a goblin, Floor 1", 1)
+		Reputation.note(grave, "home")
+	same(_told(grave)[0], "dead", "twenty graves are told before anything good")
+	var before: HeroData = plain.summon("normal")["hero"]
+	var after: HeroData = grave.summon("normal")["hero"]
+	check(after.loyalty >= before.loyalty - 4.0 and after.stress <= before.stress + 6.0 and Reputation.said(after) != "", "but they weigh little, so that losing does not feed itself",
+		"%.1f to %.1f, %.1f to %.1f" % [before.loyalty, after.loyalty, before.stress, after.stress])
 	var s: GameSession = _base(1904)
 	Reputation.note(s, "broke")
 	var h: HeroData = s.summon("normal")["hero"]

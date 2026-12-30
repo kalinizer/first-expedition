@@ -118,4 +118,5 @@ From the master prompt, Phase 1. Done as written unless it is listed here.
 - **The client cracks only in words** (`Company.crack`): the line on the title, the foot of the plaza, one line in the Codex. No false errors, nothing about saves or money, nothing that moves or blocks. Before something has been
   found out in that account there is none.
 - **The terms are part of the story**, and the page says so at its foot. There is nothing to agree to.
+- **The dead are told loudest and weigh little.** What the Master chose to do weighs more. Otherwise whoever is losing people would be sent worse beginners for it, and losing would feed itself.
 - **A reputation fades** (half in twenty days) and is several stories, not one number. Whoever your people carried home has heard nothing: they saw it for themselves.

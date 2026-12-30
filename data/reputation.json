@@ -1,11 +1,11 @@
 {
-  "_note": "What newcomers have already heard of the Master, see core/citadel/Reputation.gd. tales: each is about something that really happened. from: how much of it before anybody talks, full: from how much on everybody does. A deed counts half after half days, so people stop talking about what has stopped. trust and fear are what the whole tale does to somebody who has heard it (loyalty and stress on arrival). count is how often it happened in all. answers: which choice of data/events.json counts as which deed.",
+  "_note": "What newcomers have already heard of the Master, see core/citadel/Reputation.gd. tales: each is about something that really happened. from: how much of it before anybody talks, full: from how much on everybody does. A deed counts half after half days, so people stop talking about what has stopped. trust and fear are what the whole tale does to somebody who has heard it (loyalty and stress on arrival). count is how often it happened in all. loud: how loudly it is told, when that is not simply trust and fear together. The dead are told loudly and weigh little: whoever is losing people must not lose more because of it. What the Master chose to do weighs more. answers: which choice of data/events.json counts as which deed.",
   "half": 20,
   "trust": [-16, 12],
   "fear": [-8, 22],
   "sure": ["A few people say", "People say", "Everybody says"],
   "tales": {
-    "dead": {"from": 2, "full": 12, "trust": -8, "fear": 12, "name": "the Long Wall", "tale": "there is hardly room for another name on your wall. It is {count} so far",
+    "dead": {"from": 2, "full": 12, "trust": -2, "fear": 5, "loud": 22, "name": "the Long Wall", "tale": "there is hardly room for another name on your wall. It is {count} so far",
       "said": ["How many is it now? No, do not say it. They said a number on the way.", "Which bed is it? I would rather know whose it was.", "They told me to learn the way back first. So that is what I will do."]},
     "home": {"from": 2, "full": 12, "trust": 6, "fear": -8, "name": "the Counter", "tale": "you count them at the door, and the number is right when they come home. {count} times it was right",
       "said": ["They say you count us when we come back. Good. I am one.", "Somebody told me people come home here. I asked twice.", "I heard the same number comes back that goes up. Is that true? Mostly?"]},
