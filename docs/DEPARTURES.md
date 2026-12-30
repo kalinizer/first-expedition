@@ -116,3 +116,20 @@ From the master prompt, Phase 1. Done as written unless it is listed here.
 - **Contracts for a hero come only from the three Masters you know.** The checklist lets any Master ask. Somebody lent to a stranger is only a number, and lending should cost a name.
 - **Nobody is sent away twice.** Whoever came back has been through it once, and the second time would only be a cheaper version of the same story.
 - **Whoever remembers takes somebody's place.** An enemy with a grudge, or somebody left behind, stands in for others of the same worth. As extra people they turned 9 of 40 wins on level 10 into 1 or 2.
+
+## Floors 11 to 20, 30 December 2026
+- **Two lands of five floors, not one of ten.** The design names both in one bracket (Sunken Ruin and Dragon's Nest). Each has its own rule and its own boss.
+- **Water slows by armour alone** and never hurts. Drowning would be a second clock on top of the time limit.
+- **The bell raises the drowned once each,** with 45% of their health. Without an end to it the answer would be to outlast it, and not to find who rings.
+- **The dragon is whole.** The design has a half-black dragon that is to be subjugated. Taming one is a story for later.
+
+## The other stair, 30 December 2026
+- **One squad more, not two.** The checklist asks for a second and a third. A third fight at once means one nobody follows, and deaths nobody saw.
+- **Out of sight on purpose.** You hear from them and cannot command them. Two fights to steer would be micromanagement.
+- **Not where a boss waits,** and not before Floor 6: nobody has ten people before that.
+- **They fall back when fewer than half stand,** which the first squad never does by itself. Nobody is there to call them home.
+
+## High stars, 30 December 2026
+- **A condition can be broken.** They come along anyway and hold it against you. A refusal would only be a locked door.
+- **No looks of their own yet.** Rank already changes armour and cape. More is on the art side.
+- **Nothing exclusive on a banner.** A weapon becomes somebody's by what the two of them did.
