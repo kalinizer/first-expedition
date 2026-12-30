@@ -51,6 +51,8 @@ static func judge_order(h: HeroData, fear_now: float, danger: float, ally_in_nee
 
 
 static func refuses_deployment(h: HeroData) -> String:
+	if Enough.stopped(h) and not Enough.last_time(h):
+		return str(Enough.table()["text"]["refuses"])
 	if h.stress >= 95.0:
 		return BROKEN
 	if h.loyalty < 12.0:

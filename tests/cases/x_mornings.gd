@@ -105,6 +105,9 @@ static func become(s: GameSession, h: HeroData, c: Dictionary, with: HeroData, d
 				h.memories.assign([{"kind": v, "day": s.clock.day() - 1, "who": m_who.given_name(), "who_id": m_who.hero_id, "floor": 2, "what": "a handcart", "foe": "goblin", "foe_name": "a goblin", "star": 2}])
 			"fresh_wound":
 				pass
+			"worn_out", "cannot_stop":
+				h.expeditions = int(Enough.table()["worn"])
+				h.personality_traits.assign(["Proud"] if k == "cannot_stop" else ["Cautious"])
 			"tie":
 				if v != "none":
 					s.bonds.bind(h, with, v, "t", "t")
@@ -128,6 +131,10 @@ static func cast(e: Dictionary, seed_value: int) -> GameSession:
 	if c.has("dead"):
 		die(s, s.heroes[6], s.clock.day() - maxi(3, int(c["dead"].get("since", 0))))
 		dead = s.memorial.fallen[-1]
+		if c["dead"].has("asked"):
+			dead["asked"] = true
+		if c["dead"].has("said"):
+			dead["last_words"] = "Is everyone out?"
 	if (c.get("base", {}) as Dictionary).has("dead_over"):
 		for i: int in int(c["base"]["dead_over"]):
 			die(s, s.heroes[-1], 5)

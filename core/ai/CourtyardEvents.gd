@@ -8,6 +8,7 @@ const COMES_BACK: float = 0.6          # for something decided earlier, each mor
 ## Not to be drowned out by all the rest: somebody who came for one of your dead, a sleeping engraving, and somebody close to breaking.
 const OFTEN: Dictionary = {"asks_after": 0.6, "engraving_stirs": 0.14, "nightmare": 0.14}
 const STORY: float = 0.06              # a day, that somebody's own story begins: the past_ rows, three mornings over some weeks
+const TIRED: float = 0.5               # that somebody who has had enough says so this morning
 const STATE_CHANCE: float = 0.5         # that a morning is about the state of the base, when there is something to say about it
 const FRESH: int = 3                  # days after a death in which nothing light is brought up
 ## Days before the same thing can happen again at all, by event. The numbers are in data/events.json.
@@ -58,6 +59,10 @@ static func roll(s: GameSession, day: int) -> Dictionary:
 			# Two enemies squared up since yesterday: that one does not wait for chance
 			if e["id"] == "night_duel" and [e["subject"], e["friend"]].any(func(id: String) -> bool: return int(s.hero(id).feats.get("squared_day", 0)) >= day - 1):
 				return e
+	# Somebody worn out is heard also where people die every day: there most of all
+	var tired: Array = fits.filter(func(e: Dictionary) -> bool: return e["id"] == "enough" or e["id"] == "cannot_stop")
+	if not urgent and not tired.is_empty() and rng.chance(TIRED):
+		return tired[0]
 	# Something that happened to them comes before anything that merely happens
 	if not urgent:
 		var hard: Array = fits.filter(func(e: Dictionary) -> bool: return Dilemma.IDS.has(e["id"]))
@@ -240,6 +245,7 @@ static func also(s: GameSession, e: Dictionary, subject: HeroData, friend: HeroD
 			and s._next_stream("EVENT_CHOICE").chance(float(e["settle"])):
 		s.bonds.settle(subject.hero_id, friend.hero_id)
 		s.say(str(Tables.table("events")["settled"]).format(values), "bond")
+	Enough.answered(s, e, subject)
 	if subject == null:
 		return
 	if e.has("known"):

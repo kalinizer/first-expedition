@@ -25,7 +25,7 @@ Each pass takes the first round that is not ticked. A round too large for one pa
 - [x] 11. Items 17 and 18: master and pupil, from branch `s-life`; what is passed on
 - [x] 12. Items 30 and 31: events in chains, people who talk to each other
 - [x] 13. Items 32 and 33: a story for each person; somebody who knows somebody
-- [ ] 14. Items 34 and 35: ageing in the job; the dead who stay with people
+- [x] 14. Items 34 and 35: ageing in the job; the dead who stay with people
 - [ ] 15. Items 11 and 12: officers and the rules of the house
 - [ ] 16. Items 13, 14 and 15: rebellion with a leader, truth as a danger, execution
 - [x] 17. Item 16: engravings with grades and a price
@@ -296,3 +296,14 @@ Measured with `tests/Climb.gd`: whole accounts from Floor 1, played by a bot tha
 - **Weak:** a morning asks something on 40 days in 100, before 27. If that is too much, `STORY` in `CourtyardEvents.gd` is the number. Somebody whose past says they are the last of their village can still meet somebody from it.
 - Seen in the real client at 1280x720: the person page, and the question on Day 5 of an account where only the death was set up. The two mornings that follow the lie were checked, not looked at.
 - 64 cases, 3,291 passed, 0 failed.
+
+### Round 14, 30 December 2026: enough
+- **The job wears people down** (`core/ai/Enough.gd`, `data/veterans.json`): every expedition, every wound, lasting marks most. Scars alone would never have worked: six whole accounts had not one, while those who live reach 11 to 28 expeditions. From 20 on they hit less hard, up to 12%.
+- Most of them bring you their boots. The proud, reckless, ambitious, hot-blooded and loyal do not; somebody else tells you. You take the boots, ask for one last time, or send them on. Asked once, and again only after eight more. No new daily work.
+- **One last time:** steadier and stronger, once. Whoever comes home has stopped. If they do not, the wall says it was to be the last.
+- **Whoever stops** brings somebody up to it first (their pupil, else a friend, else the nearest), who makes up half the levels between them. They stay, hold the portal, and newcomers are less afraid for having asked them. From their page you can ask them up once more; it costs trust.
+- **The dead (item 35)** were mostly there. New: somebody says aloud that you had sent a worn-out person; the last words of the dead are said again, and weeks later by people who take them for a proverb; everything that breaks is blamed on somebody who is not there.
+- **Found on the way:** mornings about a fresh death took 80 in 100, so where people died daily nobody worn out was ever heard. They come first now.
+- **What it does to an account:** same seeds with and without, 14 accounts finished in both: buried mean 19.0 against 16.5, median 14.0 against 14.5. The mean is one account (63 against 29). Three people had stopped by Floor 10. **Weak:** accounts drift apart after one difference, so 14 are too few to call it harmless; two long accounts ran out of time and are missing. The bot always takes the boots and never asks for a last time.
+- Seen in the real client at 1280x720: the boots, the person page of somebody who stopped, the button to ask them back. A last expedition was checked, not watched. The new mornings about the dead were checked, not looked at.
+- 65 cases, 3,336 passed, 0 failed.

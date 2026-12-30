@@ -58,8 +58,8 @@ This is where I would spend first. A new system adds a button; depth adds a reas
 | 31 | Talk | Single lines | People who speak to each other about what happened, in their own way |
 | 32 | A life | Goals, habits, memories | A story for each person that takes weeks, with an end you can miss. **Partly, round 13:** seven stories, one for each past, now reach 4 in 10 people in fifty days. Two people with the same past have the same one |
 | 33 | Family and love | Bonds, grief | Somebody summoned who knows somebody you have, or somebody you buried **Done in round 13.** |
-| 34 | Ageing in the job | Wounds and scars | Veterans who cannot fight and will not stop, retirement, a last expedition |
-| 35 | The dead | Archive, relics, empty beds, funerals | They are quoted, copied and blamed for months. A pupil fights their way |
+| 34 | Ageing in the job | Wounds and scars | Veterans who cannot fight and will not stop, retirement, a last expedition **Done in round 14.** |
+| 35 | The dead | Archive, relics, empty beds, funerals | They are quoted, copied and blamed for months. A pupil fights their way **Done in round 14.** |
 | 36 | Enemies | 16 kinds, one land | An enemy who escaped and remembers you. Somebody your people do not want to kill |
 | 37 | The Master | Orders and prices | What you did makes a reputation that newcomers have already heard of |
 | 38 | The fairy | Mood, advice | An interest of her own that is not always yours, always said aloud |

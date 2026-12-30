@@ -176,6 +176,10 @@ func ask_to_teach(id: String) -> Dictionary:
 	return _done(session.ask_to_teach(id))
 
 
+func ask_back(id: String) -> Dictionary:
+	return _done(session.ask_back(id))
+
+
 func duel(a: String, b: String) -> Dictionary:
 	return _done(session.duel(a, b))
 

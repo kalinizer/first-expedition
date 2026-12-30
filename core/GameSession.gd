@@ -1526,6 +1526,19 @@ func spar(a_id: String, b_id: String) -> Dictionary:
 	return r
 
 
+## Somebody who has stopped goes up once more, because you asked.
+func ask_back(id: String) -> Dictionary:
+	if busy() != "":
+		return no(busy())
+	var h: HeroData = hero(id)
+	if h == null:
+		return no("They are not here")
+	if Enough.back_problem(h) != "":
+		return no(Enough.back_problem(h))
+	Enough.ask_back(self, h)
+	return OK
+
+
 func duel(a_id: String, b_id: String) -> Dictionary:
 	if busy() != "":
 		return no(busy())
@@ -1981,6 +1994,7 @@ func finish_expedition() -> Dictionary:
 	_after_the_fight(r)
 	_mend_feuds(r)
 	_remember_the_fight(r, floor_num)
+	Enough.came_home(self, r["survivors"])
 	_tell_the_fight(r, floor_num)
 	Talk.after_fight(self, r)
 	r["renown"] = {"clear": 100 * floor_num if first_clear else 15, "evacuated": 5, "wipe": 0}[raid.outcome]
@@ -2194,8 +2208,8 @@ func _bury(u: CombatUnit, floor_num: int, r: Dictionary) -> void:
 			killer = e["killer"]
 	r["dead"].append({"id": h.hero_id, "name": h.hero_name, "killer": killer, "visual": h.visual.duplicate(), "star": h.star_rank})
 	memorial.record_death(h, world_of(h).world_name, clock.day(), "Killed by %s, %s" % [killer, SideDoors.name_of(floor_num)], floor_num, {
-		"killer": killer, "how": Grief.how(h, killer, raid), "last_words": Grief.last_words(h), "mourners": _grieve(h, killer),
-		"unfinished": "" if Nature.goal_done(h) else str(Nature.goal(h)["left"]), "bed": h.terrace})
+		"killer": killer, "how": (Grief.how(h, killer, raid) + (" " + str(Enough.table()["text"]["died"]) if Enough.last_time(h) else "")).strip_edges(), "last_words": Grief.last_words(h), "mourners": _grieve(h, killer),
+		"unfinished": "" if Nature.goal_done(h) else str(Nature.goal(h)["left"]), "bed": h.terrace}.merged(Enough.for_the_wall(h)))
 	if one_world and (r["dead"] as Array).size() == 1:      # once an expedition, however many it was
 		say("As they do in %s: %s" % [world["name"], str(world["dead"])], "bond")
 	Nature.inherit(self, h)

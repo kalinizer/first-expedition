@@ -9,6 +9,7 @@ const READY: Array[int] = [0, 0, 3, 8]
 var hasty: bool = false                  # goes up whenever it has five people, whatever they can do
 
 var doors: bool = false                  # goes through a side door as well, on every second morning, when the squad is fit
+var unworn: bool = false                 # to compare: nobody is ever worn down by the job
 var _second: bool = false
 
 const BUILDS: Array[String] = ["yard", "barracks", "mess", "smithy", "tactics", "quarters"]
@@ -20,6 +21,7 @@ func run(a: PackedStringArray) -> void:
 	var from: int = int(a[2]) if a.size() > 2 else 1
 	hasty = a.size() > 3 and a[3] == "hasty"
 	doors = a.size() > 3 and a[3] == "doors"
+	unworn = a.size() > 3 and a[3] == "unworn"
 	for i: int in n:
 		print("CLIMB ", JSON.stringify(_play(from + i, diff)))
 
@@ -71,6 +73,11 @@ func _play(seed_value: int, diff: String) -> Dictionary:
 	out["reached"] = s.floors_cleared
 	out["days"] = s.clock.day()
 	out["buried"] = s.memorial.fallen.size()
+	out["scars"] = s.heroes.map(func(h: HeroData) -> int: return h.lasting_marks.size())
+	out["wear"] = s.heroes.map(func(h: HeroData) -> int: return Enough.wear(h))
+	out["stopped"] = s.heroes.filter(func(h: HeroData) -> bool: return Enough.stopped(h)).size()
+	out["last_times"] = s.memorial.fallen.filter(func(f: Dictionary) -> bool: return bool(f.get("last_time", false))).size()
+	out["trips"] = s.heroes.map(func(h: HeroData) -> int: return h.expeditions)
 	out["people"] = s.heroes.size()
 	out["level"] = bot.average_level()
 	out["roads"] = []                   # of those still here
@@ -92,6 +99,8 @@ func _patrol(s: GameSession, level: float) -> int:
 
 
 func _morning(s: GameSession, bot: TestBot, out: Dictionary) -> void:
+	for h: HeroData in s.heroes if unworn else [] as Array[HeroData]:
+		h.expeditions = 0
 	bot.manage()
 	if s.citadel.gold > 4000:
 		for id: String in BUILDS:

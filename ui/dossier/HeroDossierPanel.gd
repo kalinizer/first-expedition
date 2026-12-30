@@ -204,6 +204,15 @@ func _story(c: VBoxContainer, s: GameSession, h: HeroData) -> void:
 		if not with.is_empty():
 			others += 1
 			c.add_child(_fact("duel" if with["kind"] == "clash" else "person", with["line"] + ".", UiKit.EMBER if with["kind"] == "clash" else UiKit.GREEN))
+	if h.expeditions > 0:
+		var job: String = "Has been up %s." % ("once" if h.expeditions == 1 else "%d times" % h.expeditions)
+		if Enough.last_time(h):
+			job += " The next one is the last."
+		elif Enough.stopped(h):
+			job += " Stopped on Day %d." % int(h.feats["stopped"])
+		elif Enough.worn(h):
+			job += " It shows in their hands."
+		c.add_child(_fact("door", job, UiKit.SOFT))
 	_seen(c, s, h)
 	_before(c, s, h)
 	for tie: Dictionary in s.bonds.ties:
@@ -230,6 +239,12 @@ func _story(c: VBoxContainer, s: GameSession, h: HeroData) -> void:
 			rooms.add_child(UiKit.grow(UiKit.button(room[1], "", func() -> void: action_requested.emit(room[2], hero_id), room[3])))
 	rooms.visible = rooms.get_child_count() > 0
 	c.add_child(rooms)
+	if Enough.stopped(h) and not Enough.last_time(h):
+		var why_not: String = Enough.back_problem(h)
+		var ask: Button = UiKit.button("Ask them to go up once more", "", func() -> void: GameState.ask_back(h.hero_id), "door")
+		ask.disabled = why_not != ""
+		c.add_child(ask)
+		c.add_child(UiKit.para(why_not + "." if why_not != "" else "They would go. They would not forget that you asked.", 15, UiKit.FAINT))
 	var deal: Control = _contract(s, h)
 	if deal != null:
 		c.add_child(deal)
