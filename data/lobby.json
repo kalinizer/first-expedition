@@ -62,7 +62,7 @@
 	"hungry": "Hungry.", "meal": "It is time to eat.", "starving": "Could not wait any longer.", "night": "It is night.", "tired": "Worn out.", "nothing": "Nothing that cannot wait.",
 	"wound": "Has a wound to look after.", "bandages": "Somebody has to hold the bandages.", "afraid": "Afraid of being next.", "practice": "Would rather be ready.", "morning": "The yard is quiet in the morning.",
 	"talk": "Wanted somebody to talk to.", "evening": "The evenings are for talking.", "friend": "{who} is there.", "grief": "For {who}.", "feud": "{who} walked past.", "stress": "Cannot put it down.", "panic": "It is too quiet since the last one died.", "dark": "It gets worse after dark.",
-	"home": "Wants to know when they can go home.", "bed": "There are not enough beds.", "nature": "That is how they are.", "refuses": "Would not work today.", "back": "Back from the Tower.", "tower": "You sent them up."
+	"home": "Wants to know when they can go home.", "bed": "There are not enough beds.", "nature": "That is how they are.", "trait": "In their nature: {who}.", "refuses": "Would not work today.", "back": "Back from the Tower.", "tower": "You sent them up."
 },
 
 "_event_note": "Tones that count as something important: time slows down to 1x for them, if the Master wants that.",

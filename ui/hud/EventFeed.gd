@@ -5,10 +5,12 @@ class_name EventFeed extends VBoxContainer
 signal picked(about: String)
 
 const WIDE: float = 196.0
-const ROW: float = 48.0
+const ROW: float = 48.0                 # two lines, all a phone has room for
+const TALL: float = 62.0                # three, where the screen is high enough
 const STAY: int = 14                    # in-world hours
 
 var most: int = 3
+var tall: bool = false                  # room for a third line
 var _shown: Array = []
 
 
@@ -33,6 +35,10 @@ static func _hour_of(at: String) -> int:
 	return (int(words[1]) - 1) * 24 + int(words[2].get_slice(":", 0)) if words.size() >= 3 else 0
 
 
+func row_height() -> float:
+	return TALL if tall else ROW
+
+
 func refresh(s: GameSession) -> void:
 	var now: Array[Dictionary] = recent(s, most)
 	if now == _shown:
@@ -52,7 +58,7 @@ func _row(s: GameSession, n: Dictionary) -> Button:
 	var tint: Color = {"bad": UiKit.RED, "good": UiKit.GREEN, "bond": UiKit.GOLD, "feud": UiKit.VIOLET}.get(n["tone"], UiKit.SOFT)
 	var b: Button = Button.new()
 	b.focus_mode = Control.FOCUS_NONE
-	b.custom_minimum_size = Vector2(WIDE, ROW)
+	b.custom_minimum_size = Vector2(WIDE, row_height())
 	b.disabled = not here
 	b.accessibility_name = str(n["text"])
 	var ground: StyleBoxFlat = UiKit.box(Color(UiKit.SLATE, 0.80), tint, 0, 0.0, 0)
@@ -61,7 +67,7 @@ func _row(s: GameSession, n: Dictionary) -> Button:
 		b.add_theme_stylebox_override(state, ground)
 	b.pressed.connect(func() -> void: picked.emit(about))
 	var words: Label = UiKit.para(str(n["at"]).right(5) + "  " + str(n["text"]), 13, UiKit.TEXT)
-	words.max_lines_visible = 2
+	words.max_lines_visible = 3 if tall else 2
 	words.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	words.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	words.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

@@ -444,8 +444,9 @@ func _make_room() -> void:
 		Rect2(size.x / 2.0 - TRAY_WIDE / 2.0, size.y - tall, TRAY_WIDE, tall), Rect2(size.x / 2.0 - HANG.x * 0.24, 0, HANG.x * 0.48, HANG.y - 8.0)]
 	# The room for her lines is kept whether she is speaking or not, or every pin would move each time she does
 	pins.taken.append(Rect2(58, 54, 268, 62))
-	_feed.most = clampi(int((size.y - FEED_TOP - _map.custom_minimum_size.y - 14.0) / (EventFeed.ROW + 2.0)), 1, 3)
-	pins.taken.append(Rect2(8, FEED_TOP, EventFeed.WIDE, _feed.most * (EventFeed.ROW + 2.0)))
+	_feed.tall = size.y >= 480.0
+	_feed.most = clampi(int((size.y - FEED_TOP - _map.custom_minimum_size.y - 14.0) / (_feed.row_height() + 2.0)), 1, 3)
+	pins.taken.append(Rect2(8, FEED_TOP, EventFeed.WIDE, _feed.most * (_feed.row_height() + 2.0)))
 	pins.unsettle()
 
 

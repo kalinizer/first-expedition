@@ -1,9 +1,10 @@
 class_name WorldShotsRun extends RefCounted
-## The body of tests/WorldShots.gd. A shot is name:seed:hour:people:built:where[:distance[:weather[:quality[:hud]]]]
+## The body of tests/WorldShots.gd. A shot is name:seed:hour:people:built:where[:distance[:weather[:quality[:hud[:direction]]]]]
 ##   seed   the account, so the world. 0 = the first settlement, which has no dimension of its own
 ##   built  0 to 9 = every building at that level (as far as it goes), max, or start = as an account begins
 ##   where  island, ward1 to ward3, or the id of a building; distance in metres, 0 = the usual one for that view
 ##   weather  clear (when left out), dull, rain or snow. quality  low, medium, high or ultra
+##   hud  1 shows the interface. direction  storybook (the game as it is), ink or weathered: quick mock-ups for docs/visual/02-directions.md
 ## Prints the time on the graphics card, the draw calls and triangles of each picture.
 
 const JOBS: Array[String] = ["Train", "Train", "Craft", "Cook", "Talk", "Talk", "Rest", "Eat", "Eat", "Craft", "Heal", "Mourn", "Petition", "Brood", "Train", "Eat",
@@ -60,7 +61,8 @@ func run(tree: SceneTree, a: PackedStringArray) -> void:
 		main.citadel.wear_weather({"dull": 0.0 if kind in ["", "clear"] else 0.85, "rain": float(kind == "rain"), "snow": float(kind == "snow"), "wet": float(kind == "rain"),
 			"snowed": 0.75 if kind == "snow" else 0.0, "wind": 1.0})
 		main.citadel.set_hour(hour)
-		main.hud.visible = p.size() > 9
+		main.hud.visible = p.size() > 9 and p[9] == "1"
+		_direction(main, p[10] if p.size() > 10 else "")
 		main.crowd.settle()
 		var focus: Vector3 = ThreeTerraceCitadel.ISLAND_FOCUS
 		var distance: float = ThreeTerraceCitadel.ISLAND_DISTANCE
@@ -94,3 +96,29 @@ func run(tree: SceneTree, a: PackedStringArray) -> void:
 		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) / 1048576.0])
 	main.queue_free()
 	await tree.process_frame
+
+
+## The same place as another game might draw it. Light, grade and lines only; the models stay.
+func _direction(main: Node, which: String) -> void:
+	if which not in ["ink", "weathered"]:
+		return
+	for n: Node in main.find_children("*", "WorldEnvironment", true, false):
+		var e: Environment = (n as WorldEnvironment).environment
+		e.adjustment_enabled = true
+		if which == "ink":
+			e.adjustment_saturation = 1.35
+			e.adjustment_contrast = 1.22
+			e.adjustment_brightness = 1.05
+			e.fog_enabled = false
+		else:
+			Ink.dress(e)
+			e.adjustment_saturation = 0.62
+			e.adjustment_brightness = 0.95
+	if which == "ink":
+		Ink.lines(main.camera)
+		for q: Node in main.camera.get_children():
+			if q is MeshInstance3D:
+				(q as MeshInstance3D).visible = true
+	elif main.citadel.sun != null:
+		main.citadel.sun.light_energy *= 0.6
+		main.citadel.sun.light_color = Color("c9d2dc")

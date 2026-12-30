@@ -89,7 +89,7 @@ static func weigh(s: GameSession, h: HeroData, ctx: Dictionary) -> Dictionary:
 	for t: String in h.personality_traits:
 		var likes: Dictionary = r["traits"].get(t, {})
 		for act: String in likes:
-			add.call(act, float(likes[act]), "nature")
+			add.call(act, float(likes[act]), "nature", t)
 	var c: Dictionary = r["company"]
 	if Nature.apart(h):
 		add.call("Talk", float(c["apart"]), "nature")
@@ -265,7 +265,10 @@ static func _write(s: GameSession, h: HeroData, act: String, why: String, who: S
 
 
 static func reason(row: Dictionary) -> String:
-	return str(rules()["why"].get(row.get("why", ""), "")).format({"who": row.get("who", "")})
+	var key: String = str(row.get("why", ""))
+	if key == "nature" and str(row.get("who", "")) != "":      # who holds the trait then. Older saves have none
+		key = "trait"
+	return str(rules()["why"].get(key, "")).format({"who": row.get("who", "")})
 
 
 static func name_of(act: String) -> String:

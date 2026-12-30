@@ -279,3 +279,10 @@ Waiting at Checkpoint 1 for the owner. The diary, pictures and test output are i
 - 64 cases, 3,088 passed, 0 failed. `s1_systems` looks at 240 accounts for its mornings instead of 120, with the owner's yes: homesick comes to about one account in seventy (7 of 480 now, 5 of 480 before),
   and none of the first 120 gets there any more.
 - `x_screens` starts in a random world each time. In 80 fixed worlds pins touch in 3 of 480 views (7 before) and one is missing in 14 (14 before), so it can fail now and then without a change.
+
+### Phases 3 to 5 of the master prompt, 30 December 2026, on the branch `visual-overhaul`
+- Phase 1 accepted by the owner and merged here. Phase 2, human characters, is done by a friend of the owner and was left alone; so was "Heroes" in Phase 4.
+- Phase 3: `docs/visual/` with the audit, three directions with mock-ups, the benchmark and the tools. Direction A, storybook.
+- Phase 4: home, buildings, worlds and floors in that direction; gear on plates whose shape and stuff tell its quality.
+- Phase 5: 12 accounts of 30 days show no drift, so no number changed. 20 people at home cost what 8 do. A reason that is a trait names the trait; news has a third line.
+- Not done: no phone was measured, and texture memory is far over the first target (`docs/DEVICE_PROFILING.md`).

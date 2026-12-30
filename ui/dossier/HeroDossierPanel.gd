@@ -187,7 +187,7 @@ func _kit(c: VBoxContainer, h: HeroData) -> void:
 	c.add_child(_stats(h))
 	c.add_child(_weapon(h))
 	if not h.armour.is_empty():
-		c.add_child(UiKit.row([UiKit.icon("armour", 36), UiKit.grow(UiKit.col([UiKit.fit(h.armour["name"], 17, UiKit.TEXT, "strong"), UiKit.fit("Was %s's" % h.armour["owner"] if h.armour.has("owner") else str(h.armour["mark"]), 15, UiKit.FAINT)], -2)), UiKit.label("%d%%" % roundi(float(h.armour["quality"]) * 100.0), 17, UiKit.GOLD, "mono")], 10))
+		c.add_child(UiKit.row([GearPlate.make(h.armour, "armour", 36), UiKit.grow(UiKit.col([UiKit.fit(h.armour["name"], 17, UiKit.TEXT, "strong"), UiKit.fit("Was %s's" % h.armour["owner"] if h.armour.has("owner") else str(h.armour["mark"]), 15, UiKit.FAINT)], -2)), UiKit.label("%d%%" % roundi(float(h.armour["quality"]) * 100.0), 17, UiKit.GOLD, "mono")], 10))
 	var bonus: Dictionary = h.class_bonus()
 	if not bonus.is_empty():
 		c.add_child(_fact("star", "%s. %s%s" % [bonus["class"], bonus["text"], " " + bonus["why"] + "." if bonus["dormant"] else ""], UiKit.FAINT if bonus["dormant"] else UiKit.GOLD))
@@ -340,7 +340,7 @@ func _weapon(h: HeroData) -> Control:
 	var d: float = h.equipped_weapon_durability
 	var info: VBoxContainer = UiKit.col([UiKit.fit(h.weapon["name"], 17, UiKit.TEXT, "strong"), UiKit.fit(maker, 15, UiKit.FAINT)], -2)
 	return UiKit.col([UiKit.section("Weapon", "%d%%" % roundi(float(h.weapon["quality"]) * 100.0)),
-		UiKit.row([UiKit.icon(h.weapon["kind"], 36), UiKit.grow(info), UiKit.button("Repair", "", func() -> void: action_requested.emit("repair", hero_id), "wrench")], 10),
+		UiKit.row([GearPlate.make(h.weapon, str(h.weapon["kind"]), 36, d <= 0.0), UiKit.grow(info), UiKit.button("Repair", "", func() -> void: action_requested.emit("repair", hero_id), "wrench")], 10),
 		Meter.make("Durability", d, 100, UiKit.RED if d < 25.0 else UiKit.MARK)], 6)
 
 
