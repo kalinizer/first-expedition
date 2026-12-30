@@ -1,0 +1,22 @@
+// What all passes of a live figure share. Vertex colour, written by tools/figures: r = ramp number, g = fixed step + 1 (0 = lit),
+// b = how the steps of light fall: 0 plain, 1 steel, 2 hair, 3 cloth with a lining, 4 one step darker;
+// 5 open eyes, 6 shut eyes, 7 the arrow on the string, 8 brows. UV and UV2.x hold where the corner is at rest.
+instance uniform vec4 mods : instance_index(1) = vec4(0.0, 0.0, 0.0, 1.0);   // flash, fade, glow, light
+instance uniform vec4 look : instance_index(4) = vec4(0.0);                   // eyes shut, arrow there, mood, worn steel
+uniform mat3 upright;                                    // from the leaned world to the figure as its own camera sees it
+uniform mat3 leaned;
+uniform mat3 unleaned;
+
+float grain(vec2 p) {
+	return fract(52.9829189 * fract(dot(floor(p), vec2(0.06711056, 0.00583715))));
+}
+
+// Is this corner there at all, and moved by the mood?
+vec3 face_of(vec3 at, float part, vec2 rest) {
+	bool gone = (part == 5.0 && look.x > 0.5) || (part == 6.0 && look.x < 0.5) || (part == 7.0 && look.y < 0.5);
+	if (part == 8.0 && look.z > 0.5) {
+		// 1 worried: the inner ends rise. 2 shocked: all of it does. 3 angry: the inner ends sink. 4 tired: all of it does
+		at.y += look.z < 1.5 ? 0.016 - abs(rest.x) * 0.42 : look.z < 2.5 ? 0.014 : look.z < 3.5 ? abs(rest.x) * 0.36 - 0.016 : -0.007;
+	}
+	return gone ? vec3(0.0, 1.0, 0.0) : at;
+}

@@ -19,6 +19,7 @@ const MONSTERS: Dictionary = {
 	"raider": [["1a1a10", "3c3a20", "67602e", "968a42", "c6b866"], ["1a1014", "2f1c20", "4a2f2c", "6d4a3c", "9a7056"], ["1e0f16", "421a22", "722a2c", "9e483a", "c97858"], ["1e0f16", "421a22", "722a2c", "a08a78", "dccfbc"], ["2a0f1c", "521a28", "86282f", "b8443a", "e0705a"], FIRE],
 	"shaman": [["141c20", "2c3f40", "4c6660", "769080", "a8bc9c"], ["1a1014", "2f1c20", "4a2f2c", "6d4a3c", "9a7056"], ["18112a", "2e2148", "4c386c", "715a94", "a08cc0"], ["18112a", "2e2148", "4c386c", "988ca0", "dcd2dc"], ["12202a", "1c3c48", "2c6468", "4a9690", "86ccb8"], VIOLET],
 	"chieftain": [],
+	"chief": [["2a120e", "6b2f22", "a34d2e", "cf7a45", "eeb27a"], ["1a1420", "3a2c3f", "5b4159", "83637c", "ac8ca4"], ["18141c", "312a34", "50464e", "766a6c", "a29690"], ["241c18", "5a4d3a", "93815f", "d8c9a0", "f2e9cc"], ["2a0f1c", "521a28", "86282f", "b8443a", "e0705a"], FIRE],
 	"spearman": [["12190c", "2f4022", "56702f", "8aa043", "c3cd6c"], ["1a1014", "2f1c20", "4a2f2c", "6d4a3c", "9a7056"], ["141a20", "28343c", "42525a", "667a7e", "93a6a4"], ["1c1712", "3a2f22", "5c4a32", "96866a", "d9cdb0"], ["2a1a0c", "5a3a14", "94641e", "c8963a", "ecc86e"], FIRE],
 	"shieldbearer": [["10190f", "27402b", "4a6b3c", "7d9c4e", "b6c76c"], ["1a1014", "2f1c20", "4a2f2c", "6d4a3c", "9a7056"], ["1a1318", "33262a", "52403a", "76604c", "a08a64"], ["20140e", "442a1a", "70482a", "a07446", "d0aa74"], ["2a0f1c", "521a28", "86282f", "b8443a", "e0705a"], FIRE],
 	"cutpurse": [["101a1e", "26403e", "44645a", "6c8c74", "a4b892"], ["0e0b14", "1c1824", "302a3c", "4c4458", "746a80"], ["100e16", "211d2c", "363044", "524a62", "766c86"], ["151019", "2a2132", "43364a", "7e7084", "c4b8c4"], ["2a0f1c", "521a28", "86282f", "b8443a", "e0705a"], FIRE],
@@ -54,7 +55,7 @@ static func texture() -> ImageTexture:
 				continue
 			var m: Array = MONSTERS[kind]
 			_store(kind, strip(m[0], m[1], m[2], m[3], m[4], m[5]))
-			if kind in ["warlord", "overlord"]:
+			if kind in ["warlord", "overlord", "chief"]:
 				continue
 			for i: int in KINDS - 1:
 				var beast: bool = kind in ["warg", "warg_rider"]
