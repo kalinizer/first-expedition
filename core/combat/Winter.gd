@@ -220,8 +220,9 @@ static func warms_up(sim: CombatSimulator, u: CombatUnit, foes: Array[CombatUnit
 	u.special_cd["warming"] = 0.5
 	var at: Vector2 = fire["at"]
 	var way: Vector2 = (u.pos - at).normalized()
-	if u.pos.distance_to(at) > 1.7:
-		sim._walk(u, at + (way if way != Vector2.ZERO else Vector2.LEFT) * 1.3, dt, 1.1)
+	var corner: bool = Explore.on(sim) and not sim.bp.together(u.pos, at)      # near it, with a wall in between, is not by it
+	if corner or u.pos.distance_to(at) > 1.7:
+		sim._walk(u, at if corner else at + (way if way != Vector2.ZERO else Vector2.LEFT) * 1.3, dt, 1.1)
 	else:
 		sim._face(u, at)
 		u.set_state("idle")

@@ -502,7 +502,7 @@ Waiting at Checkpoint 1 for the owner. The diary, pictures and test output are i
 ### Floors to explore, 30 December 2026 (asked for by the owner), on the branch `visual-overhaul`
 - 18 of the first 30 floors are open country, grown from (seed, floor): woods, crags, water, tracks, towns and what is left of them. Fog by eyesight, bands that live there, things to find, a map in the corner to point at. `docs/EXPLORING.md`.
 - People snatch up what lies there when a fight goes wrong: `core/combat/Grab.gd`.
-- **One fight in a hundred hung until its time was up.** Three causes were found by replaying the fights it happened in, and fixed; 432 new fights had none. A later batch showed a fourth, two people who took turns at being nearest to a chest behind a wall, fixed as well. `x_standstill` watches for it.
+- **One fight in a hundred hung until its time was up.** Three causes were found by replaying the fights it happened in, and fixed; 432 new fights had none. A later batch showed a fourth, two people who took turns at being nearest to a chest behind a wall, and a fifth, somebody who froze a step from the fire with a corner in between; both fixed. `x_standstill` watches for it.
 - Smaller faults from the same review: nobody starts a fight or ends a rush inside a wall; a place they are done with no longer holds the squad when it is pointed at; whoever found something is named even if they died; a page tells of the floor it lay on; a floor has one name, not two; a fight saved before the country was drawn anew still loads.
 - Old checks changed: `x_lore` (an old account gets maps from its next door on, so it is compared with its own), `x_reserve` (grabbing now saves somebody who used to fall there, so it looks for a fight where somebody does).
 
