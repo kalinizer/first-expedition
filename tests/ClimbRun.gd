@@ -6,9 +6,9 @@ class_name ClimbRun extends RefCounted
 const RAIDS: int = 240                   # somebody who has not got further by then has given up
 ## Average level it waits for. Floors 4 and up name their own, and it goes in one below that.
 const READY: Array[int] = [0, 0, 3, 8]
+var doors: bool = false                  # goes through a side door as well, on every second morning, when the squad is fit
 var hasty: bool = false                  # goes up whenever it has five people, whatever they can do
 
-var doors: bool = false                  # goes through a side door as well, on every second morning, when the squad is fit
 var cruel: bool = false                  # goes up whoever is ready or not, and puts somebody on the Pad every third morning
 var tame: bool = false                   # to compare: they never stand up to the Master together
 var unworn: bool = false                 # to compare: nobody is ever worn down by the job
@@ -25,8 +25,7 @@ func run(a: PackedStringArray) -> void:
 	hasty = a.size() > 3 and a[3] in ["hasty", "cruel"]
 	doors = a.size() > 3 and a[3] == "doors"
 	unworn = a.size() > 3 and a[3] == "unworn"
-	if a.size() > 3 and a[3] == "tame":           # to compare: nobody ever stands up to the Master together
-		tame = true
+	tame = a.size() > 3 and a[3] == "tame"
 	cruel = a.size() > 3 and a[3] == "cruel"
 	diary = a.has("diary")
 	for i: int in n:
@@ -45,7 +44,7 @@ func _play(seed_value: int, diff: String) -> Dictionary:
 	var bot: TestBot = TestBot.new(s)
 	var out: Dictionary = {"seed": seed_value, "diff": diff, "floors": {}, "raids": 0, "patrols": 0, "patrol_dead": 0, "promoted": 0, "trials": 0, "changed": [], "doors": {}}
 	var idle: int = 0
-	while s.floors_cleared < TowerGenerator.top_floor() and int(out["raids"]) < RAIDS and idle < 40:
+	while s.floors_cleared < TowerGenerator.top_floor() and int(out["raids"]) < raids and idle < 40:
 		_morning(s, bot, out)
 		var f: int = s.floors_cleared + 1
 		var level: float = bot.average_level()

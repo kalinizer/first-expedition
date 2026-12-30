@@ -55,5 +55,15 @@
     "report": "{name} saw to it: {what}.",
     "unknown": "Nobody knows yet how they will go about it.",
     "plain": "Does it without fuss."
+  },
+  "proposals": {
+    "_note": "What they may only propose, see core/citadel/Proposals.gd. purse: the share of the gold a building may cost. talk: what a day of the second in command does for whoever trusts you least. refuse: how much rarer refusals are with them. strained: average stress from which they ask for a day off.",
+    "purse": 0.6, "talk": {"loyalty": 3, "stress": -3}, "refuse": 0.6, "strained": 55,
+    "text": {
+      "build": "{by} would raise the {what} to level {level}. {cost} Gold.",
+      "raise": "{by} would build the {what}. {cost} Gold.",
+      "promote": "{by} thinks {who} is ready for the Promotion Chamber.",
+      "rest": "{by} says everybody needs a day off."
+    }
   }
 }

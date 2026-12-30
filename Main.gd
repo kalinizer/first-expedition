@@ -18,6 +18,8 @@ var dossier: HeroDossierPanel
 var arena: ArenaView
 var swipe: TacticalSwipeOverlay
 var combat_hud: CombatHUD
+var rewatch: RewatchHUD                # in place of combat_hud while an old fight is looked at
+var _parted: bool = false              # the pages for the dead of this report have been turned
 var door: DoorScreen                 # in front of the Tower while it is being put together
 var lost: LineLost                   # over everything while a server is out of reach
 var screen: Control                  # the one overlay that may be open
@@ -71,6 +73,7 @@ func _ready() -> void:
 	ui.add_child(root_control)
 	_fit_window()
 	EventBus.state_changed.connect(_on_change)
+	EventBus.rewatch_asked.connect(func() -> void: _watch_again.call_deferred())
 	_show_title()
 
 
@@ -146,6 +149,7 @@ func _enter_base() -> void:
 	hud.open_requested.connect(open_screen)
 	hud.ward_requested.connect(show_ward)
 	hud.person_requested.connect(_open_dossier)
+	hud.officer_asked.connect(_on_dossier_action)
 	hud.place_requested.connect(open_place)
 	hud.event_requested.connect(look_at_event)
 	hud.refresh()
@@ -538,6 +542,38 @@ func _leave_tower() -> void:
 	_enter_base()
 
 
+## The last expedition once more, from the base or from the debrief, and back to where it was asked for.
+func _watch_again() -> void:
+	if arena != null or not GameState.watch_again()["ok"]:
+		return
+	for page: Node in find_children("*", "ChroniclePage", true, false):
+		page.queue_free()
+	if screen != null:
+		screen.queue_free()
+		screen = null
+	_leave_base()
+	swipe = TacticalSwipeOverlay.new()
+	root_control.add_child(swipe)
+	arena = ArenaView.new()
+	add_child(arena)
+	swipe.view = arena
+	arena.open(GameState.replay, camera, swipe)
+	rewatch = RewatchHUD.make(GameState.replay)
+	root_control.add_child(rewatch)
+	swipe.keep_clear = rewatch.covered
+	rewatch.closed.connect(_stop_watching)
+
+
+func _stop_watching() -> void:
+	GameState.stop_watching()
+	for n: Node in [arena, swipe, rewatch]:
+		n.queue_free()
+	arena = null
+	swipe = null
+	rewatch = null
+	_enter_base()
+
+
 func _show_debrief() -> void:
 	if GameState.session.report.get("mock", false):
 		_show_mock_result()
@@ -545,8 +581,12 @@ func _show_debrief() -> void:
 	var d: DebriefOverlay = DebriefOverlay.make(GameState.session.report)
 	var end_of_climb: bool = bool(d.report.get("first_clear", false)) and int(d.report.get("floor", 0)) >= 3
 	_push(d)
-	d.say_goodbye()
+	if not _parted:
+		d.say_goodbye()
+	_parted = true
+	d.again.connect(func() -> void: _watch_again.call_deferred())
 	d.done.connect(func() -> void:
+		_parted = false
 		screen = null
 		if not GameState.session.decision.is_empty():
 			open_screen.call_deferred("decision")
@@ -603,7 +643,7 @@ func _process(delta: float) -> void:
 		return
 	GameState.covered = screen != null
 	if arena != null:
-		if arena.sim.outcome != "":
+		if arena.sim.outcome != "" and rewatch == null:
 			_ending = _ending + delta if _ending >= 0.0 else 0.0
 			if _ending > 1.8:
 				_leave_tower()
@@ -664,6 +704,9 @@ func _go_back() -> void:
 			if (over[-1] as Sheet).closable or over[-1] is TacticsOverlay:
 				(over[-1] as Sheet).close()
 			return
+	if rewatch != null:
+		_stop_watching()
+		return
 	if arena != null:
 		if arena.sim.outcome == "":
 			combat_hud._toggle_pause()
@@ -696,6 +739,8 @@ func _on_quit_asked() -> void:
 
 
 func _on_tap(at: Vector2) -> void:
+	if rewatch != null:
+		return
 	if arena != null:
 		var p: Vector3 = camera.ground_point(at)
 		if not combat_hud.placing.is_empty():
@@ -824,7 +869,7 @@ func _on_swipe(from: Vector2, at: Vector2) -> void:
 
 
 func _begin_arrow(at: Vector2) -> void:
-	if arena.sim.outcome != "" or arena.sim.ctl.evac_called:
+	if rewatch != null or arena.sim.outcome != "" or arena.sim.ctl.evac_called:
 		return
 	if not combat_hud.placing.is_empty():
 		swipe.placing = combat_hud.placing
@@ -846,6 +891,8 @@ func _begin_arrow(at: Vector2) -> void:
 
 
 func _on_drag(at: Vector2) -> void:
+	if rewatch != null:
+		return
 	if arena != null:
 		if swipe.aiming or not swipe.placing.is_empty():
 			var p: Vector3 = camera.ground_point(at)
@@ -856,6 +903,8 @@ func _on_drag(at: Vector2) -> void:
 
 
 func _on_drop(at: Vector2) -> void:
+	if rewatch != null:
+		return
 	if arena != null:
 		if not swipe.placing.is_empty():
 			_on_drag(at)
@@ -899,6 +948,8 @@ func _on_drop(at: Vector2) -> void:
 
 
 func _on_cancel() -> void:
+	if rewatch != null:
+		return
 	if arena != null:
 		swipe.placing = {}
 		swipe.aiming = false

@@ -167,6 +167,14 @@ var night: Dictionary = {}               # an infiltration, see NightWatch. Empt
 var winter: Dictionary = {}              # fires, ice and whether it is blowing, see Winter. Empty below Floor 21
 var shift_rest: float = 0.0              # seconds until somebody can call the next formation for nothing
 var chained: Dictionary = {}             # id of a chain -> how often it came off
+var turn: Dictionary = {}                # a goal that changes on the way, see Turn
+var mercy: Dictionary = {}               # the order to hold back, see Mercy
+var bench: Dictionary = {}               # who stands at the portal and could step in, see Reserve
+var recording: bool = false              # every order is written down, see Rewatch
+var replaying: bool = false              # and here they are read back
+var log: Array[Dictionary] = []
+var log_at: int = 0
+var hand_left: Array = []                # energy and slow time as the last step left them
 var _doing: String = ""                  # the technique whose blows are landing right now
 var _friends: Dictionary = {}            # uid -> the units of whoever they are bonded to; worked out when first needed
 var _warned: Dictionary = {}             # what the fairy has already called out -> when
@@ -218,11 +226,12 @@ func _shape(key: String, none: float = 1.0) -> float:
 
 ## Where somebody stands in the squad, relative to its middle. +x is towards the enemy.
 func _formation_place(u: CombatUnit) -> Vector2:
+	var alive: bool = units.size() > 5 and not bench.is_empty()      # with a second squad behind them, the places of the dead are filled
 	var melee: bool = u.style == "melee"
 	var i: int = 0
 	var seat: int = 0
 	for o: CombatUnit in units:
-		if o.team != 0:
+		if o.team != 0 or alive and not o.active() and o != u:
 			continue
 		if (o.style == "melee") == melee:
 			if o == u:
@@ -230,7 +239,9 @@ func _formation_place(u: CombatUnit) -> Vector2:
 			i += 1
 	var row: int = seat                  # counted through the whole squad, fighters first
 	for o: CombatUnit in units:
-		row += int(not melee and o.team == 0 and o.style == "melee")
+		row += int(not melee and o.team == 0 and o.style == "melee" and (not alive or o.active()))
+	seat = mini(seat, 4)
+	row = mini(row, 5)
 	match str(plan.get("formation", "loose")):
 		"line":        # everyone abreast, fighters in the middle, archers one step back on the ends
 			return Vector2(1.6 if melee else -0.6, [0.0, 1.6, -1.6, 3.2, -3.2][mini(row, 4)])
@@ -417,6 +428,7 @@ func danger_at(p: Vector2) -> float:
 func issue_tactical_arrow(from: Vector2, to: Vector2, target_part_id: String = "") -> Dictionary:
 	if order_problem() != "":
 		return {"ok": false, "reason": order_problem()}
+	Rewatch.note(self, "arrow", [from, to, target_part_id])
 	var relayed: bool = not ctl.spend(arrow_cost())
 	if relayed:
 		# The Anomaly knows what you were about to say, and says it
@@ -504,6 +516,7 @@ func rally_flare(at: Vector2) -> Dictionary:
 		return {"ok": false, "reason": "Too late for that"}
 	if ctl.flare_cd > 0.0:
 		return {"ok": false, "reason": "Flare ready in %d s" % ceili(ctl.flare_cd)}
+	Rewatch.note(self, "flare", [at])
 	if not ctl.spend(InterferenceController.FLARE_COST):
 		return {"ok": false, "reason": "Not enough Command Energy"}
 	ctl.flare_cd = flare_wait()
@@ -533,6 +546,7 @@ func emergency_evacuate() -> Dictionary:
 		return {"ok": false, "reason": "Nobody can be lost on this table"}
 	if outcome != "" or ctl.evac_called:
 		return {"ok": false, "reason": "Too late for that"}
+	Rewatch.note(self, "evac", [])
 	if not ctl.spend(InterferenceController.EVAC_COST):
 		return {"ok": false, "reason": "Not enough Command Energy"}
 	var mid: Vector2 = Vector2.ZERO
@@ -640,6 +654,7 @@ func apply_shop(item_id: String, at: Vector2) -> Dictionary:
 	if shop_use(item_id) != "":
 		return {"ok": false, "reason": shop_use(item_id)}
 	var spot: Vector2 = at.clamp(Vector2(1.2, 1.2), bp.size - Vector2(1.2, 1.2))
+	Rewatch.note(self, "shop", [item_id, at])
 	match item_id:
 		"healing_draught":
 			var near: Array[CombatUnit] = living(0).filter(func(u: CombatUnit) -> bool: return u.pos.distance_to(spot) <= float(row["radius"]) and u.hp < u.max_hp)
@@ -706,10 +721,14 @@ func structure(id: int) -> Dictionary:
 ## One twentieth of a second of the player's time. During slow-mo the field moves a quarter as far.
 func tick() -> void:
 	# Orders arrive between ticks. Keep what they announced, or the view never hears of a flare.
+	if replaying:
+		Rewatch.before(self)
 	events.assign(events.slice(_told))
 	_told = 0
 	if outcome != "":
 		return
+	if recording:
+		Rewatch.before(self)
 	ticks += 1
 	if ctl.reserve > 0.0:
 		ctl.reserve = arrow_cost()       # the price changes if the Anomaly falls while the finger is down
@@ -723,6 +742,8 @@ func tick() -> void:
 	_spawn_due_waves()
 	_reinforce(dt)
 	_tick_ward(dt)
+	Turn.tick(self, dt)
+	Mercy.tick(self)
 	Trace.tick(self, dt)
 	OtherStair.tick(self)
 	if not night.is_empty():
@@ -750,10 +771,13 @@ func tick() -> void:
 	_check_end(dt)
 	_look_out()
 	_told = events.size()
+	Rewatch.after(self)
 
 
 func _spawn_due_waves() -> void:
 	while next_wave < bp.enemy_squad_definitions.size():
+		if Turn.holds_back(self):
+			return
 		var w: Dictionary = bp.enemy_squad_definitions[next_wave]
 		if w.has("after_alarm"):
 			if NightWatch.since(self) < float(w["after_alarm"]):
@@ -767,15 +791,18 @@ func _spawn_due_waves() -> void:
 				lead = maxf(lead, u.pos.x)
 			if lead < float(w["at_x"]) or time < float(w["at_t"]):
 				return
+		var band: Array[CombatUnit] = []
 		var coming: Array = (w["units"] as Array).duplicate()
 		if int(grudge.get("uid", 0)) == -1:
 			_gives_way(coming, grudge["kind"], float(MonsterFactory.row(grudge["kind"])["threat"]) * float(Grudge.table()["worth"]))
 		if int(guest.get("uid", 0)) == -1:
 			_gives_way(coming, "", float(MonsterFactory.row(LeftBehind.KIND)["threat"]))
-		for s: Dictionary in coming:
+		for s: Dictionary in Mercy.who_comes(self, coming):
 			var m: CombatUnit = _spawn(s["kind"], s["at"], s.get("elite", ""))
 			m.lurker = w["ambush"]
 			m.band = next_wave
+			band.append(m)
+		Turn.arrived(self, band)
 		if int(hunter.get("uid", 0)) == -1 and not (w["units"] as Array).is_empty():
 			Nemesis.enter(self, w["units"][0]["at"])
 		if int(grudge.get("uid", 0)) == -1 and not (w["units"] as Array).is_empty():
@@ -784,7 +811,7 @@ func _spawn_due_waves() -> void:
 			LeftBehind.enter(self, w["units"][0]["at"])
 		if w["ambush"]:
 			# Whoever has died in this place before knows where they come from
-			var foreseen: bool = anomaly_leads()
+			var foreseen: bool = anomaly_leads() or Mercy.warned(self)
 			events.append({"t": "ambush", "foreseen": foreseen})
 			timeline.append({"at": time, "kind": "ambush", "foreseen": foreseen})
 			_warn("ambush")
@@ -868,7 +895,7 @@ func _break_part(boss: CombatUnit, p: Dictionary, by: CombatUnit) -> void:
 
 ## Past the time limit the portals open and do not close again.
 func _reinforce(dt: float) -> void:
-	if bp.mission_mode == "Survival" or time < bp.time_limit_sec or (next_wave >= bp.enemy_squad_definitions.size() and living(1).is_empty()):
+	if bp.mission_mode == "Survival" or Turn.ground(self) != Vector2.INF or time < bp.time_limit_sec or (next_wave >= bp.enemy_squad_definitions.size() and living(1).is_empty()):
 		return                           # nobody walks into a fight that is already won
 	reinforce_in -= dt
 	if reinforce_in <= 0.0:
@@ -1102,7 +1129,7 @@ func _look_out() -> void:
 			_warn("weapon", {"name": u.label})
 	if _ward_stands() and float(ward()["hp"]) < float(ward()["max_hp"]) * 0.4:
 		_warn("ward", {"name": bp.ward["name"]})
-	if living(1).any(func(m: CombatUnit) -> bool: return m.kind == "shaman"):
+	if living(1).any(func(m: CombatUnit) -> bool: return MonsterFactory.row(m.kind).has("heals")):
 		_warn("shaman")
 
 
@@ -1151,8 +1178,11 @@ func _think_hero(u: CombatUnit, dt: float) -> void:
 		if u.order_was_scary:
 			u.order_was_scary = false
 			u.hero.add_stress(8.0)       # obeyed while afraid: the bill comes afterwards
-	var foes: Array[CombatUnit] = in_sight()
+	var foes: Array[CombatUnit] = Mercy.foes(self, u)
 	if Trace.attend(self, u, dt):
+		return
+	if u.order_left <= 0.0 and Turn.runs(self, u, foes):
+		_advance(u, dt)
 		return
 	if u.order_left <= 0.0 and _follow_plan(u, foes, dt):
 		return
@@ -1773,6 +1803,9 @@ func _advance(u: CombatUnit, dt: float) -> void:
 	if _ward_stands():                   # in front of what they are here for, and no further
 		last = false
 		goal = ((ward()["pos"] as Vector2) + Vector2(2.6, 0) + shape).clamp(Vector2(0.8, 0.8), bp.size - Vector2(0.8, 0.8))
+	elif Turn.ground(self) != Vector2.INF:
+		last = false
+		goal = (Turn.ground(self) + shape * 0.7).clamp(Vector2(0.8, 0.8), bp.size - Vector2(0.8, 0.8))
 	elif bp.mission_mode == "Survival":
 		last = false
 		goal = (bp.stand + shape).clamp(Vector2(0.8, 0.8), bp.size - Vector2(0.8, 0.8))
@@ -1781,7 +1814,7 @@ func _advance(u: CombatUnit, dt: float) -> void:
 	for a: CombatUnit in living(0):
 		if not a.hidden:
 			rear = minf(rear, a.pos.x)
-	if last or u.pos.x > rear + (3.0 if _shape("march") > 1.0 else 4.5) or u.pos.distance_to(goal) < 0.6:
+	if last or Turn.ground(self) == Vector2.INF and u.pos.x > rear + (3.0 if _shape("march") > 1.0 else 4.5) or u.pos.distance_to(goal) < 0.6:
 		u.set_state("idle")
 		return
 	_walk(u, goal, dt, _shape("march"))
@@ -1823,11 +1856,11 @@ func _think_monster(u: CombatUnit, dt: float) -> void:
 		return
 	if Lands.rings(self, u):
 		return
-	if u.kind == "shaman" and float(u.special_cd.get("mend", 0.0)) <= 0.0:
+	if MonsterFactory.row(u.kind).has("heals") and float(u.special_cd.get("mend", 0.0)) <= 0.0:
 		for a: CombatUnit in living(1):
 			if a != u and a.ratio() < 0.6 and a.pos.distance_to(u.pos) < 7.0:
 				u.special_cd["mend"] = 6.0
-				a.hp = minf(a.max_hp, a.hp + float(MonsterFactory.row("shaman")["heals"]))
+				a.hp = minf(a.max_hp, a.hp + float(MonsterFactory.row(u.kind)["heals"]))
 				u.set_state("weapon_swing", true)
 				u.cooldown = 1.2
 				events.append({"t": "heal", "uid": a.uid, "from": u.uid})
@@ -2272,7 +2305,17 @@ func _boss_special(u: CombatUnit, foes: Array[CombatUnit]) -> bool:
 		for i: int in (m["call"]["spawn"] as Array).size():
 			_spawn(m["call"]["spawn"][i], Vector2(bp.size.x - 1.2, bp.size.y * (0.3 + 0.4 * i)))
 		return true
-	if m.has("rain") and (u.enraged or not bool(m["rain"].get("raging", false))) and float(u.special_cd.get("rain", 0.0)) <= 0.0:
+	if m.has("breath") and d > 2.6 and float(u.special_cd.get("breath", 0.0)) <= 0.0:
+		var b: Dictionary = m["breath"]
+		var aim: CombatUnit = foes[rng.range_i(0, foes.size() - 1)]
+		u.special_cd["breath"] = float(b["cooldown"]) * (0.75 if u.enraged else 1.0)
+		_face(u, aim.pos)
+		_telegraph({"uid": u.uid, "shape": "line", "at": u.pos, "dir": u.facing, "length": b["length"], "width": b["width"], "left": b["windup"], "total": b["windup"],
+			"power": float(b["power"]) * part_factor("breath"), "breath": true, "spill": b["spill"]}, foes)
+		u.set_state("block", true)
+		events.append({"t": "breath", "uid": u.uid})
+		return true
+	if m.has("rain") and part_factor("rain") > 0.0 and (u.enraged or not bool(m["rain"].get("raging", false))) and float(u.special_cd.get("rain", 0.0)) <= 0.0:
 		var w: Dictionary = m["rain"]
 		u.special_cd["rain"] = float(w["cooldown"])
 		var marked: Array[CombatUnit] = foes.duplicate()
@@ -2350,7 +2393,8 @@ func _tick_telegraphs(dt: float) -> void:
 		for s: Dictionary in structures:
 			if float(s["hp"]) > 0.0 and _inside(t, s["pos"]):
 				_hit_structure(s["id"], u.power * float(t["power"]) * 6.0)
-		var stopped: CombatUnit = CombatRules.stops(self, u, t)
+		var breath: bool = bool(t.get("breath", false))      # he stays where he is, and no shield is wide enough
+		var stopped: CombatUnit = CombatRules.stops(self, u, t) if not breath else null
 		if stopped != null:              # it goes no further than whoever holds it
 			t["length"] = maxf(0.3, (stopped.pos - (t["at"] as Vector2)).dot(t["dir"]) - stopped.radius - u.radius)
 			CombatRules.held(self, u, stopped)
@@ -2380,7 +2424,7 @@ func _tick_telegraphs(dt: float) -> void:
 			u.pos = ((t["at"] as Vector2) + (t["dir"] as Vector2) * float(t["length"])).clamp(Vector2(1, 1), bp.size - Vector2(1, 1))
 			u.set_state("weapon_swing", true)
 		u.cooldown = 1.1
-		events.append({"t": "impact", "at": u.pos if t["shape"] == "line" else t["at"], "shape": t["shape"], "small": not u.boss})
+		events.append({"t": "impact", "at": (t["at"] as Vector2) + (t["dir"] as Vector2) * float(t["length"]) * 0.5 if breath else u.pos if t["shape"] == "line" else t["at"], "shape": t["shape"], "small": not u.boss})
 
 
 # ------------------------------------------------------------------ hitting things
@@ -2458,8 +2502,8 @@ func _tick_shots(dt: float) -> void:
 		if from.team == 0 and (s["start"] as Vector2).distance_to(t.pos) > 5.0:
 			from.hero.add_feat("long_shots")
 		_strike(from, t, float(s.get("factor", 1.0)))
-		if from.kind == "shaman" and t.active():
-			t.hero.add_stress(float(MonsterFactory.row("shaman")["fear"]))
+		if from.team == 1 and MonsterFactory.row(from.kind).has("fear") and t.active():
+			t.hero.add_stress(float(MonsterFactory.row(from.kind)["fear"]))
 		if from.team == 1 and t.active() and MonsterFactory.row(from.kind).has("pins"):
 			t.special_cd["pinned"] = float(MonsterFactory.row(from.kind)["pins"])
 			t.tag = STUCK
@@ -2495,7 +2539,7 @@ func _strike(u: CombatUnit, t: CombatUnit, factor: float) -> void:
 	dmg *= LeftBehind.hand(u, t)
 	if u.ratio() < 0.5:
 		dmg *= 1.0 + h.effect("low_hp_power")
-	dmg *= 1.0 + _knack(u, t)
+	dmg *= (1.0 + _knack(u, t)) * Mercy.blow(self, u)
 	var led: CombatUnit = _best_company(u, "lead")
 	if led != null:
 		led.helped += dmg * _worth_beside(led, "lead")
@@ -2667,7 +2711,7 @@ func _leave_a_mark(u: CombatUnit, t: CombatUnit, dmg: float) -> void:
 
 
 func _kill_monster(t: CombatUnit, by: CombatUnit) -> void:
-	if LeftBehind.yields(self, t, by):
+	if LeftBehind.yields(self, t, by) or Mercy.spares(self, t, by):
 		return
 	LeftBehind.fell(self, t, by)
 	Grudge.fell(self, t, by)
@@ -3028,6 +3072,8 @@ func _check_end(dt: float) -> void:
 	if living(0).is_empty():
 		outcome = "wipe" if night.is_empty() else NightWatch.ending(self)
 		return
+	if Turn.ends(self):
+		return
 	if bp.mission_mode == "Survival":    # won by the clock, whoever is still out there
 		quiet = quiet + dt if living(1).is_empty() else 0.0
 		if time >= bp.time_limit_sec and not ctl.evac_called:
@@ -3059,6 +3105,7 @@ func to_dict() -> Dictionary:
 		"next_wave": next_wave, "quiet": quiet, "reinforce_in": reinforce_in, "rush": rush, "shift_rest": shift_rest, "chained": chained.duplicate(), "outcome": outcome, "timeline": timeline.duplicate(true),
 		"grief": grief, "patrol": bp.patrol, "mission": bp.mission, "plan": plan.duplicate(true), "mock": mock, "mock_side": mock_side,
 		"structures": structures.duplicate(true), "ground_weapons": ground_weapons.duplicate(true), "boss_parts": boss_parts.duplicate(true),
+		"turn": turn.duplicate(), "mercy": mercy.duplicate(),
 		"winter": winter.duplicate(true), "trace": trace.duplicate(true), "bought": bought.duplicate(), "mind": mind.duplicate(true), "night": night.duplicate(true),
 		"mock_heroes": units.filter(func(u: CombatUnit) -> bool: return mock and u.hero != null).map(func(u: CombatUnit) -> Dictionary: return u.hero.to_dict()),
 	}
@@ -3091,8 +3138,11 @@ static func from_dict(d: Dictionary, blueprint: FloorBlueprint, heroes: Dictiona
 	# Added after 0.1. An older save simply has none of them.
 	for k: String in ["plan", "mock", "mock_side", "rush", "mind", "trace", "night", "shift_rest", "chained", "grudge", "guest", "winter"]:
 		s.set(k, d.get(k, s.get(k)))
+	for k: String in ["turn", "mercy"]:
+		s.set(k, (d.get(k, {}) as Dictionary).duplicate())
 	for k: String in ["structures", "ground_weapons", "boss_parts", "bought", "slighted"]:
 		(s.get(k) as Array).assign((d.get(k, []) as Array).duplicate(true))
+	s.bp.hazards.append_array((d.get("spills", []) as Array).duplicate(true))
 	if not d.has("boss_parts") and s.the_boss() != null and s.the_boss().active():
 		s._give_parts(s.the_boss())      # his helm and arm were always there, nobody had counted them
 		s.boss_parts[0]["hp"] = s.the_boss().guard

@@ -20,6 +20,8 @@ var _pause: Button
 var _shop: Button
 var _tray: ShopTray
 var _stance: Button
+var _reserve: Button                   # the second squad steps in
+var _hold: Button                      # the order to hold back, and to stop holding back
 var _stances: Control                # the other three, while somebody is choosing
 var _boss: BossBar
 var _edge: Control
@@ -84,7 +86,13 @@ func _ready() -> void:
 	_shop.custom_minimum_size = Vector2(104, 48)
 	_stance = UiKit.button("", "", _choose_stance, "plan")
 	_stance.custom_minimum_size = Vector2(104, 48)
-	for b: Button in [_evac, _shop, _stance]:
+	_hold = UiKit.button("Hold back", "", _hold_back, "hand")
+	_hold.custom_minimum_size = Vector2(124, 48)
+	_hold.size_flags_horizontal = Control.SIZE_SHRINK_END
+	_reserve = UiKit.button("Send in %d" % int(Reserve.COST), "", _send_reserve, "person")
+	_reserve.custom_minimum_size = Vector2(124, 48)
+	_reserve.visible = false
+	for b: Button in [_evac, _shop, _stance, _hold, _reserve]:
 		b.add_theme_stylebox_override("normal", UiKit.cut(Color(UiKit.SLATE, 0.86)))
 	_shop.size_flags_horizontal = Control.SIZE_SHRINK_END
 	var _shop_row: HBoxContainer = UiKit.row([_stance, _shop], 6)
@@ -94,7 +102,9 @@ func _ready() -> void:
 	_hint.add_theme_stylebox_override("panel", UiKit.box(Color(UiKit.SLATE, 0.90), UiKit.LINE, 0, 11.0, 0))
 	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hint.add_child(_hint_text)
-	_right = UiKit.col([_shop_row, UiKit.row([UiKit.col([_flare, _evac], 6), _arc], 10)], 6)
+	var foot: HBoxContainer = UiKit.row([UiKit.col([_flare, _evac], 6), _arc], 10)
+	foot.size_flags_horizontal = Control.SIZE_SHRINK_END      # it stays where it is when the row above grows
+	_right = UiKit.col([_reserve_row(), _shop_row, foot], 6)
 	_right.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	_right.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_right.grow_vertical = Control.GROW_DIRECTION_BEGIN
@@ -114,11 +124,7 @@ func open(simulator: CombatSimulator, arena: ArenaView) -> void:
 	view = arena
 	for u: CombatUnit in sim.units:
 		if u.team == 0:
-			var c: SquadCard = SquadCard.new()
-			c.unit = u
-			c.wide = clampf((get_viewport_rect().size.x - 290.0) / 5.0, 86.0, 104.0)
-			c.pressed.connect(_focus.bind(u))
-			_cards.add_child(c)
+			_card(u)
 	_boss.sim = sim
 	_boss.visible = sim.bp.mission_mode == "Boss"
 	if _boss.visible:            # the bar takes the middle, so the clock moves beside the pause button
@@ -128,6 +134,7 @@ func open(simulator: CombatSimulator, arena: ArenaView) -> void:
 		_clock.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_hint.offset_top = HINT_TOP_BOSS if _boss.visible else HINT_TOP
 	_shop.visible = not sim.mock
+	_hold.visible = sim.mock_side != "monsters" and sim.night.is_empty()
 	_evac.visible = not sim.mock
 	_flare.size_flags_vertical = Control.SIZE_SHRINK_END if sim.mock else Control.SIZE_FILL
 	_hint.visible = false
@@ -181,6 +188,48 @@ func flash_reason(text: String, stay: float = 1.6) -> void:
 	_hint_fade = create_tween()
 	_hint_fade.tween_property(_hint, "modulate:a", 0.0, 0.4).set_delay(stay)
 	_hint_fade.tween_callback(_hint.hide)
+
+
+## A card for everybody on the field. Whoever steps in takes the place of the first who has fallen.
+func _card(u: CombatUnit) -> void:
+	var at: int = -1
+	if _cards.get_child_count() >= Reserve.MOST:
+		for old: SquadCard in _cards.get_children():
+			if not old.unit.active() and at < 0:
+				at = old.get_index()
+				_cards.remove_child(old)
+				old.queue_free()
+	var c: SquadCard = SquadCard.new()
+	c.unit = u
+	c.wide = clampf((get_viewport_rect().size.x - 290.0) / 5.0, 86.0, 104.0)
+	c.pressed.connect(_focus.bind(u))
+	_cards.add_child(c)
+	if at >= 0:
+		_cards.move_child(c, at)
+
+
+func _reserve_row() -> HBoxContainer:
+	var row: HBoxContainer = UiKit.row([_reserve, _hold], 6)
+	row.size_flags_horizontal = Control.SIZE_SHRINK_END
+	return row
+
+
+func _send_reserve() -> void:
+	var r: Dictionary = GameState.send_reserve()
+	if not r["ok"]:
+		flash_reason(r["reason"])
+		return
+	var names: PackedStringArray = []
+	for u: CombatUnit in sim.units:
+		if u.hero != null and (r["went"] as Array).has(u.hero.hero_id):
+			_card(u)
+			names.append(u.label)
+	flash_reason("%s %s in. The portal has fewer hands now." % [" and ".join(names), "steps" if names.size() == 1 else "step"], 3.0)
+
+
+func _hold_back() -> void:
+	var r: Dictionary = GameState.hold_back(not Mercy.on(sim))
+	flash_reason(r["line"] if r["ok"] else r["reason"], 2.4)
 
 
 func _evacuate() -> void:
@@ -335,15 +384,20 @@ func _build_pause_card() -> Control:
 func _process(_delta: float) -> void:
 	if sim == null:
 		return
-	var left: float = sim.bp.time_limit_sec - sim.time
+	var held: bool = sim.bp.mission_mode == "Survival" or Turn.on(sim, "bell")
+	var left: float = sim.bp.time_limit_sec - sim.time if Turn.ground(sim) == Vector2.INF else float(sim.turn["left"])
 	_clock.text = "%d:%02d" % [int(left) / 60, int(left) % 60] if left > 0.0 else "0:00"
-	_clock.add_theme_color_override("font_color", UiKit.TEXT if left > 30.0 else UiKit.GREEN if sim.bp.mission_mode == "Survival" else UiKit.RED)
+	_clock.add_theme_color_override("font_color", UiKit.TEXT if left > 30.0 else UiKit.GREEN if held else UiKit.RED)
 	_title.text = objective(sim)
 	_title.offset_top = 72 if sim.ctl.portal_left > 0.0 and _boss.visible else 18      # below the boss bar, not under it
 	_flare.disabled = sim.ctl.flare_cd > 0.0 or sim.ctl.ce < InterferenceController.FLARE_COST or sim.ctl.evac_called
 	_flare.text = "%d s" % ceili(sim.ctl.flare_cd) if sim.ctl.flare_cd > 0.0 else "Flare 40"
 	_evac.disabled = sim.ctl.ce < InterferenceController.EVAC_COST or sim.ctl.evac_called
 	_evac.text = "Press again" if Time.get_ticks_msec() < _sure_until and not sim.ctl.evac_called else "Evacuate 80"
+	_reserve.visible = not sim.mock and not sim.keepers.is_empty() and Reserve.room(sim) > 0 and sim.night.is_empty()
+	_reserve.disabled = Reserve.problem(sim) != ""
+	_hold.text = "No mercy" if Mercy.on(sim) else "Hold back"
+	_hold.disabled = Mercy.problem(sim) != ""
 	var price: float = CombatRules.shift_cost(sim)
 	_stance.text = "%s %s" % [str(sim.plan.get("formation", "loose")).capitalize(), "free" if price <= 0.0 else str(roundi(price))]
 	_stance.visible = sim.mock_side != "monsters" and sim.night.is_empty()
@@ -395,6 +449,8 @@ static func objective(s: CombatSimulator) -> String:
 			return "%s, %s %d%%" % [where, s.bp.ward.get("name", b["kind"]), ceili(100.0 * float(b["hp"]) / float(b["max_hp"]))]
 	if not s.night.is_empty():
 		return "%s, %s" % [where, NightWatch.aim(s)]
+	if Turn.on(s) and (s.turn["kind"] != "head" or int(s.turn["head"]) != -1 or s.next_wave < s.bp.enemy_squad_definitions.size()):
+		return "%s, %s" % [where, Turn.row(s)["goal"]]
 	if Trace.waiting(s):
 		return "%s, quiet now" % where
 	if s.bp.mission_mode == "Boss":

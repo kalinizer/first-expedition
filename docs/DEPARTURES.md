@@ -66,6 +66,9 @@
   sanity, food, friendships, obedience, or nerve at the edge. The six from 0.1 keep their ids and gifts and have a price now, also for people in older saves.
 - An Engraving can be sought at the Bloodline Altar (`core/citadel/AltarDescent.gd`). The document has no such thing. The odds of dying are shown before the choice and are the ones
   rolled, the person may refuse, and a close friend asks you not to.
+- **Side doors** (`data/doors.json`, `core/tower/SideDoors.gd`) are the document's Daily Dungeons. It asks for biomes and drops that change by weekday; here each of the six also has one rule of its own in the
+  fight. A day runs from dawn to dawn, one squad goes through each open door once, and they open after Floor 2. They pay experience, gold, stones, potions, scrap or elements, never Gems.
+- Fire on the floor (the Hot Floor) burns enemies too, but does not finish them. The document's acid and magma only hurt people.
 - **One seed is one whole world.** The document draws every account's people from 32 to 64 dying worlds. The owner wants everybody from the seed's own world, and no end to how many worlds there are.
   So a new account has one world of 4 to 6 lands and 34 to 60 towns, put together from the seed (`core/world/OneWorld.gd`, `data/one_world.json`): sounds and names, lands, colouring, trades, arms,
   habits, customs, sides, what is ending it, and the light over the settlement. What the document says about a world of origin is now true of a town: compatriots, old enemies, harmonised synthesis,
@@ -73,9 +76,6 @@
   Accounts from before keep their many worlds, also for whoever they summon next.
 - **Infiltration is a mission of its own on Floor 2** and not a floor of the climb, because losing it should cost a night and not the way up. The captive is ours: a person from the seed's world, never summoned.
 - **Every seed makes its own base** (`core/world/HomeMaker.gd`). The document has one settlement for everybody, and the rooms in the same places. Each base is also a little better at one kind of work and a little worse at another.
-- **Side doors** (`data/doors.json`, `core/tower/SideDoors.gd`) are the document's Daily Dungeons. It asks for biomes and drops that change by weekday; here each of the six also has one rule of its own in the
-  fight. A day runs from dawn to dawn, one squad goes through each open door once, and they open after Floor 2. They pay experience, gold, stones, potions, scrap or elements, never Gems.
-- Fire on the floor (the Hot Floor) burns enemies too, but does not finish them. The document's acid and magma only hurt people.
 
 ## From the pasted briefs, 30 December 2026
 Done as written unless it is listed here.
@@ -170,3 +170,17 @@ From `docs/ONLINE_PLAN.md`, steps 2 to 4. Done as planned unless it is listed he
 - **Four, and they come round again.** Each asks for something the rest of the game does not: company, room, everybody's turn, going back.
 - **Pay does not follow the real ranking.** Only the invented 24 decide the daily gold. Real people should not cost each other anything by playing.
 - **The Crack is only a look.** No raids on people who are asleep, nothing that can be taken, and no contracts between accounts: a person sent to a real stranger needs both sides to be safe against cheating first.
+
+## From the owner's chapter notes, 30 December 2026
+See `docs/research/chapter_notes_compared.md` for the whole list.
+- **Weekday dungeons** never pay gems, and their enemies are weaker than in the first version (`hard` in `data/doors.json`).
+- **A strike** ends with your word or without it. Breaking it stops everybody involved for 36 hours; nobody is killed by a strike.
+- **Officers** never summon, sacrifice or send anybody into the Tower. They do small things at dawn (`Officers.gd`) and propose the rest (`Proposals.gd`).
+- **A strike and the rebellion** are two things. A strike is about one demand and your word (`Strike.gd`); the rebellion has a leader and sides, and people can leave (`Revolt.gd`). The rebellion does not begin while a strike is open.
+- **A goal that changes** comes on Floors 4, 6, 7 and 8 only, four times in ten, when the last band is still to come. Bosses, missions and dungeons keep their goal.
+- **Holding back** pulls blows to 72%; whoever is under 30% health gives up. Bosses never do. Vengeful and Cold-Blooded people do not listen. Nobody is captured. Pay is the same, but elites who were let go bring no gems.
+- **The second squad** steps in only for somebody who fell, so never more than five fight. It costs 50 energy and a pair of hands at the portal.
+- **Watching a fight again** keeps the last expedition only, about 37 KB in the save. After a change to the rules an old fight can come out differently, and the screen says so.
+
+## Two versions of Floors 11 to 20, 30 December 2026
+- **Two were built at the same time.** The Drowned Streets and the Nest stayed, because Floors 21 to 30 are balanced on them. The other one, the Sunken Ruin with its Brood Mother, its venom and its Half-Black Dragon, is in commit `e2c1aba` and may come back as a side door.

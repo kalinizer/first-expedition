@@ -78,7 +78,7 @@ This is where I would spend first. A new system adds a button; depth adds a reas
 3. **2, 3, 4, 5**: reasons to go in besides the next floor.
 4. **17, 30, 33, 35**: attachment and loss. This is the heart, and costs no new screens.
 5. **11, 12, 13**: the base as a society. Before more people, never after.
-6. **1** for floors 11 to 20, then **9**.
+6. **9**, then **1** for floors 21 to 30. Floors 11 to 20 are done.
 7. **7**, then **22** and **21**.
 8. Everything else.
 

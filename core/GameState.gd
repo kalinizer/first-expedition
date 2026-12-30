@@ -12,6 +12,8 @@ var slot: String = SLOT
 var autosave: bool = true
 var paused: bool = false
 var away_hours: int = 0                   # what catch_up() did on load, for the welcome line
+var replay: CombatSimulator = null        # an old fight somebody is looking at. The base stands still meanwhile
+var replay_speed: int = 1
 var speed: int = 1                        # how fast the base lives while it is watched, 0 to FASTEST. Never saved: it opens at 1
 var slow_for_news: bool = true            # a setting of the device, see SettingsOverlay
 var covered: bool = false                 # a page lies over the base. Main says so. Nobody lives on behind a page
@@ -147,7 +149,9 @@ func _process(delta: float) -> void:
 			return
 	if session == null or paused:
 		return
-	if session.raid != null:
+	if replay != null:
+		advance_replay(delta)
+	elif session.raid != null:
 		advance_raid(delta)
 	elif _unseen():
 		leave()
@@ -173,6 +177,36 @@ func advance_raid(delta: float) -> void:
 				link.fight()
 		elif autosave and (final or sim.ticks % RAID_SNAPSHOT_TICKS == 0):
 			IronmanSerializer.keep(slot, session.to_dict(), final)
+
+
+## The last expedition once more. It costs nothing, pays nothing and changes nothing.
+func watch_again() -> Dictionary:
+	if session == null or session.raid != null:
+		return GameSession.no("Not in the middle of a fight")
+	if not Rewatch.ready(session):
+		return GameSession.no("There is no fight to look at yet")
+	replay = Rewatch.open(session)
+	replay_speed = 1
+	_bank = 0.0
+	return GameSession.OK
+
+
+func stop_watching() -> void:
+	replay = null
+	paused = false
+
+
+func advance_replay(delta: float) -> void:
+	_bank = minf(_bank + delta * replay_speed, 0.25 * replay_speed)
+	while replay != null and _bank >= CombatSimulator.DT and replay.outcome == "":
+		_bank -= CombatSimulator.DT
+		replay.tick()
+		raid_ticked.emit(replay)
+
+
+## The fight on the screen, whichever it is.
+func fight() -> CombatSimulator:
+	return replay if replay != null else session.raid if session != null else null
 
 
 signal raid_ticked(sim: CombatSimulator)
@@ -328,6 +362,14 @@ func shift_formation(to: String) -> Dictionary:
 	return _order(session.shift_formation.bind(to))
 
 
+func send_reserve() -> Dictionary:
+	return _order(session.send_reserve)
+
+
+func hold_back(on: bool) -> Dictionary:
+	return _order(session.hold_back.bind(on))
+
+
 func rally_flare(at: Vector2) -> Dictionary:
 	return _order(session.rally_flare.bind(at))
 
@@ -420,6 +462,14 @@ func restyle(id: String, dna: String) -> Dictionary:
 
 func set_overtime(id: String, on: bool) -> Dictionary:
 	return _done(session.set_overtime(id, on), "set_overtime", [id, on])
+
+
+func set_guarded(id: String, on: bool) -> Dictionary:
+	return _done(session.set_guarded(id, on), "set_guarded", [id, on])
+
+
+func answer_proposal(id: String, yes: bool) -> Dictionary:
+	return _done(session.answer_proposal(id, yes), "answer_proposal", [id, yes])
 
 
 func dispatch_trainee(id: String) -> Dictionary:

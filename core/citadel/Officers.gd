@@ -126,6 +126,15 @@ static func works(h: HeroData) -> bool:
 	return h.persistent_injuries.is_empty()
 
 
+## Saves from the branch where offices were {role: hero id} on the session.
+static func from_branch(s: GameSession, old: Dictionary) -> void:
+	for role: String in old:
+		var office: String = {"quartermaster": "stores", "drill": "yard"}.get(role, role)
+		if s.citadel.officers.is_empty() or not s.citadel.officers.has(office):
+			if s.hero(str(old[role])) != null and not row(office).is_empty():
+				s.citadel.officers[office] = {"id": str(old[role]), "last": ""}
+
+
 # ------------------------------------------------------------------ every dawn
 
 static func dawn(s: GameSession) -> void:

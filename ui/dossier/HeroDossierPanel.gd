@@ -289,6 +289,10 @@ func _story(c: VBoxContainer, s: GameSession, h: HeroData) -> void:
 		ask.disabled = why_not != ""
 		c.add_child(ask)
 		c.add_child(UiKit.para(why_not + "." if why_not != "" else "They would go. They would not forget that you asked.", 15, UiKit.FAINT))
+	if Onboarding.revealed(s, "synthesis") or h.guarded:
+		c.add_child(UiKit.button("Protected from synthesis" if h.guarded else "Protect from synthesis", "on" if h.guarded else "", func() -> void:
+			GameState.set_guarded(hero_id, not h.guarded)
+			refresh(), "chain"))
 	var deal: Control = _contract(s, h)
 	if deal != null:
 		c.add_child(deal)

@@ -19,14 +19,19 @@ promotion as a separate and dangerous step, dormant engravings, bonds and feuds,
 ## Missing, best first
 | # | What | Where in the notes | Size | Checklist |
 |---|---|---|---|---|
-| 1 | **Mark somebody as protected**, so that they cannot be put into synthesis by mistake | ch. 5, 15, 172 | S | new |
-| 2 | **Weekday dungeons.** Built on the branch `round-10`, not merged because people die too often there | ch. 23-25 | M | 5 |
-| 3 | **People refusing together**, with somebody who speaks for them and demands that can be met | ch. 48-49 | M | 13 |
-| 4 | **Officers** who run a part of the base while you are away, never summons or sacrifice, with proposals that wait for you | ch. 98, 156-158, 203 | M | 11 |
-| 5 | **Goals that change after the squad has gone in** | ch. 18-19, 141 | M | near 2, done |
-| 6 | **Watching a fight again** | ch. 13, 57 | M | new. Fights are worked out from the seed and the orders, which should make it cheap |
-| 7 | **Orders to hold back**: drive off or capture instead of kill | ch. 276 | M | near 36 |
-| 8 | A second squad that fights | ch. 7, 18, 141 | L | 9 |
+| 1 | **Mark somebody as protected**, so that they cannot be put into synthesis by mistake | ch. 5, 15, 172 | S | **Done 30 December 2026**, on the hero's page under Person |
+| 2 | **Weekday dungeons.** | ch. 23-25 | M | **Done.** Merged and made easier: 0 to 0.2 deaths a visit |
+| 3 | **People refusing together**, with somebody who speaks for them and demands that can be met | ch. 48-49 | M | **Done.** `Strike.gd`: you give your word and have three days to keep it |
+| 4 | **Officers** who run a part of the base while you are away, never summons or sacrifice, with proposals that wait for you | ch. 98, 156-158, 203 | M | **Done.** `Officers.gd`: quartermaster, drill, second |
+| 5 | **Goals that change after the squad has gone in** | ch. 18-19, 141 | M | **Done.** `Turn.gd`, `data/turns.json`: hold until the bell, everybody to the gate, bring down the one giving orders |
+| 6 | **Watching a fight again** | ch. 13, 57 | M | **Done.** `Rewatch.gd`: the last expedition, from the debrief and the chronicle |
+| 7 | **Orders to hold back**: drive off or capture instead of kill | ch. 276 | M | **Done, without capture.** `Mercy.gd`, `data/mercy.json` |
+| 8 | A second squad that fights | ch. 7, 18, 141 | L | **Half done.** `Reserve.gd`: those at the portal can be sent in for whoever fell. Two fights at the same time are not built |
 | 9 | Airships, war between Masters, seasons | ch. 88, 124-128, 180 | XL | 21-23. Needs a server |
 
-1 to 4 change how the game is played, so none was started without the owner's yes.
+The owner said yes to all of it on 30 December 2026.
+
+## Left out, with the reason
+- **Capturing enemies:** the only prisoners here are goblins, and there is nothing they could do at home. The mission on Floor 2 already frees a captive.
+- **Two fights at once:** the second would have to fight without your orders, and that every loss was your order is what this game is about.
+- **9:** needs other players and a server. Nothing was started.

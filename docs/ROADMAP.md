@@ -228,7 +228,7 @@ Measured with `tests/Climb.gd`: whole accounts from Floor 1, played by a bot tha
   Plaza keeps its name until five people are there, and the map of the wards comes with the tray.
 - **Report a problem** in the settings (`ui/Report.gd`): one zip with the save, the log, a picture and a page of facts. Nothing is sent by the game, and the name of the home folder is cut out of the log.
 - **Windows** has an export preset. The .exe was never started on Windows; its data were run with the Mac engine.
-- Round 10 (side doors, branch `round-10`, `cf46394`) is finished and **not merged**: six bot accounts buried 64 with the doors and 29 without. Two of them make the difference. Find out why first.
+- Round 10 (side doors) is merged, with easier enemies: 0 to 0.2 deaths a visit in 20 fights a door, a patrol 0.1.
 - **Changed tests:** three cases press Begin instead of Register, because that is the first button now.
 - Seen at 1280x720 and 740x360: title, form, base, settings, report, first expedition. The talk between two people is seen on screen too.
 - 52 cases, 2,540 passed, 0 failed.
@@ -357,6 +357,11 @@ Waiting at Checkpoint 1 for the owner. The diary, pictures and test output are i
 - Phase 5: 12 accounts of 30 days show no drift, so no number changed. 20 people at home cost what 8 do. A reason that is a trait names the trait; news has a third line.
 - Not done: no phone was measured, and texture memory is far over the first target (`docs/DEVICE_PROFILING.md`).
 
+### The owner's chapter notes, 30 December 2026, on the branch `visual-overhaul`
+- In: protection from synthesis, weekday dungeons, strikes, officers, goals that change, holding back, the second squad, watching a fight again. `docs/research/chapter_notes_compared.md` has the list and what was left out.
+- 8 simulated accounts with dungeons buried 119 people, the same 8 without 131. Six reached Floor 10 with them and seven without. Before the enemies were eased it was 64 against 29 in six accounts.
+- `tests/TurnTrial.gd` compares a floor with each changed goal, with holding back and plain. 8 to 12 fights a line, so differences under about 25 points mean little.
+- 74 cases, 3,617 checks, 0 failed. Officers, strikes, the second squad and holding back are not used by the simulated player.
 ### Joined, 30 December 2026: `visual-overhaul` and `lobby-rings`
 - The living lobby, the new worlds and sounds, rounds 10 to 17 and the 3D cast are one version now. 72 cases, 3,690 passed, 0 failed.
 - Both sides had taken random stream 45: `BEFORE` keeps it, because pasts are saved from it, and `LIFE` is 46. Hours at home in accounts played on `visual-overhaul` go differently from here on; nothing saved is lost.
@@ -443,3 +448,6 @@ Waiting at Checkpoint 1 for the owner. The diary, pictures and test output are i
 - **What it is for.** A little food and gold, and now and then somebody of a house steps forward with a name, a face and somebody they come from. When they die, that house loses somebody and says so.
 - **Loss.** When the founder dies or is sent away the house goes on under somebody else, or empties. A cruel Master has an empty village.
 - Seen in the base as lights and people further out, not as a list.
+
+### Round 20, a second time: the Sunken Ruin, 30 December 2026
+- Built on `main` while this one was built on `lobby-rings`. Not in the game, see `docs/DEPARTURES.md`. Its general parts are in: strikes, proposals of the officers, holding back, goals that change, sending in the second squad, protection from synthesis, watching a fight again.

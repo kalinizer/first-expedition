@@ -1,0 +1,19 @@
+{
+  "_note": "The order to hold back. blow: what a held-back blow is worth. yields: under this share of health an enemy gives up and is let go. deaf: people with these traits do not listen to it. kind: what letting somebody go does to people with these traits. Bosses never give up. Somebody let go remembers: the next time on that floor, warned is how often they did you a turn, otherwise one of them has come back.",
+  "energy": 10.0,
+  "blow": 0.72,
+  "yields": 0.3,
+  "deaf": ["Vengeful", "Cold-Blooded"],
+  "kind": {"Tender-Hearted": -3.0},
+  "warned": 0.6,
+  "from": 3,
+  "text": {
+    "on": "Hold back. Whoever gives up may go.",
+    "off": "No more holding back.",
+    "deaf": "Hold back. {names} will not listen.",
+    "home": "{n} of them were let go.",
+    "home_one": "One of them was let go.",
+    "warned": "Somebody you let go has talked. They know where the ambush is, and there are fewer of them.",
+    "grudge": "Somebody you let go has come back, with a friend."
+  }
+}

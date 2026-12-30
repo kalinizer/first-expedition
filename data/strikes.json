@@ -1,0 +1,22 @@
+{
+  "_note": "When three or more people sit down together (the morning 'mutiny' in events.json), one of them speaks for the rest and wants one thing. wants is tried in order: the first that is true of the base. days: how long you have if you give your word. out: hours they all stop if you break it. The strike also ends the moment they get what they asked for.",
+  "days": 3, "out": 36, "tower_hours": 48, "food_have": 3, "food_want": 6, "grief_days": 4,
+  "kept": {"loyalty": 12, "stress": -6}, "broken": {"loyalty": -8, "panic": 10},
+  "wants": {
+    "beds": {"demand": "A bed for everybody", "about": "the beds", "said": "They want a bed for everybody."},
+    "shifts": {"demand": "No more long shifts", "about": "the long shifts", "said": "They want an end to the long shifts."},
+    "food": {"demand": "Six days of rations in the larder", "about": "the food", "said": "They want to see six days of food in the larder."},
+    "tower": {"demand": "Nobody goes into the Tower for two days", "about": "the Tower", "said": "They want two days in which nobody goes into the Tower."},
+    "rest": {"demand": "One whole day of rest, for everybody", "about": "a day of rest", "said": "They want one whole day of rest, for everybody."}
+  },
+  "text": {
+    "promised": "You gave {name} your word. {demand}, by the morning of Day {day}.",
+    "kept": "{name} came to say it in person: you kept your word about {about}.",
+    "broken": "You did not keep your word about {about}. {name} put the tools down, and {n} others did the same.",
+    "alone": "You did not keep your word about {about}. {name} put the tools down.",
+    "met": "They have what they asked for. {name} was the first to pick the tools up again.",
+    "over": "They went back to work. Nobody said why, and nobody has forgotten.",
+    "warn": "You gave your word that nobody goes into the Tower for two days. Going now breaks it.",
+    "why": "{name} will not work until you keep your word about {about}."
+  }
+}

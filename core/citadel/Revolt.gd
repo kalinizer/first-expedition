@@ -93,6 +93,8 @@ static func dawn(s: GameSession) -> Dictionary:
 
 
 static func _begin(s: GameSession) -> void:
+	if Strike.on(s):                 # one quarrel at a time: they still wait for what the Master promised them
+		return
 	var angry: Array = s.heroes.filter(func(h: HeroData) -> bool: return h.loyalty < float(table()["angry"]))
 	if angry.size() < _least(s):
 		return

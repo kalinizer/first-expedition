@@ -155,7 +155,7 @@ static func thinned(sim: CombatSimulator, fallen: CombatUnit) -> void:
 	for m: CombatUnit in sim.units:
 		if m.team != 1:
 			continue
-		if m.active() and (m.boss or m.kind == "shaman" or MonsterFactory.row(m.kind).has("rally")):
+		if m.active() and (m.boss or MonsterFactory.row(m.kind).has("heals") or MonsterFactory.row(m.kind).has("rally")):
 			return
 		if m.band == fallen.band:
 			size += 1

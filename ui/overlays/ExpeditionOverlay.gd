@@ -143,6 +143,8 @@ func _about_floor(s: GameSession) -> Control:
 		c.add_child(_note("eye", "%s. %s" % [bp.air["name"], bp.air["text"]], UiKit.SOFT))
 	if SideDoors.is_door(_floor):
 		return UiKit.col([UiKit.scroll(c), UiKit.section("This pays"), door_pays(_floor)], 8)
+	if not bp.air.is_empty():
+		c.add_child(_note("eye", "%s. %s" % [bp.air["name"], bp.air["text"]], UiKit.SOFT))
 	if bp.mission_mode == "Boss":
 		var lead: HeroData = _h(_leader)
 		var affix: String = ", %s" % str(bp.boss_affix["name"]).to_lower() if not bp.boss_affix.is_empty() else ""
@@ -300,9 +302,9 @@ func _people(s: GameSession, objections: Dictionary) -> Control:
 			lines.push_front(OtherStair.thin(_support.size()))
 			tone = UiKit.RED.lerp(UiKit.TEXT, 0.45)
 		if not _support.is_empty():
-			more.append(OtherStair.table()["text"]["why" if _on_the_stair() else "portal"])
+			more.append(str(OtherStair.table()["text"]["why" if _on_the_stair() else "portal"]) + ("" if _on_the_stair() else " When somebody falls you can send them in."))
 			if lines.is_empty():
-				lines.append("Party 2 fights on its own." if _on_the_stair() else "Nobody fights at the portal.")
+				lines.append("Party 2 fights on its own." if _on_the_stair() else "They wait at the portal.")
 		words = "\n".join(lines) if not lines.is_empty() else "The crown leads. Tap a face to leave them at home."
 	var said: Label = UiKit.para(words, 13, tone)
 	said.max_lines_visible = 3 if get_viewport_rect().size.y > 380.0 else 2
