@@ -106,6 +106,8 @@ func _about_floor(s: GameSession) -> Control:
 		UiKit.fit("Level %d, open until dawn" % bp.level if SideDoors.is_door(_floor) else "%s, %s minutes%s" % [bp.mission_mode, str(snappedf(bp.time_limit_sec / 60.0, 0.5)).trim_suffix(".0"), ", level %d" % bp.level if _floor > 3 and _mission == "" else ""], 15, UiKit.SOFT)], -1))
 	if Revolt.gave_word(s, "revolt_dead"):
 		c.add_child(_note("person", Revolt.line(s), UiKit.RED))
+	if FairyWish.gave_word(s, "door"):
+		c.add_child(_note("person", FairyWish.line(s), UiKit.RED))
 	if SideDoors.is_door(_floor):
 		c.add_child(_note("eye", SideDoors.row(_floor)["rule"], UiKit.MARK))
 	if _mission == "":

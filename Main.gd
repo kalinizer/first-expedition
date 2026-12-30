@@ -606,6 +606,10 @@ func _go_back() -> void:
 		return
 	for c: Node in root_control.get_children():
 		if c is SettingsOverlay:
+			for over_it: Node in c.get_children():
+				if over_it is TermsPage:
+					(over_it as TermsPage).close()
+					return
 			(c as SettingsOverlay).close()
 			return
 	var written: Array[Node] = find_children("*", "ChroniclePage", true, false).filter(func(c: Node) -> bool: return not c.is_queued_for_deletion())

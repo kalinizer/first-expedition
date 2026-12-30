@@ -1,0 +1,46 @@
+{
+  "_note": "What newcomers have already heard of the Master, see core/citadel/Reputation.gd. tales: each is about something that really happened. from: how much of it before anybody talks, full: from how much on everybody does. A deed counts half after half days, so people stop talking about what has stopped. trust and fear are what the whole tale does to somebody who has heard it (loyalty and stress on arrival). count is how often it happened in all. answers: which choice of data/events.json counts as which deed.",
+  "half": 20,
+  "trust": [-16, 12],
+  "fear": [-8, 22],
+  "sure": ["A few people say", "People say", "Everybody says"],
+  "tales": {
+    "dead": {"from": 2, "full": 12, "trust": -8, "fear": 12, "name": "the Long Wall", "tale": "there is hardly room for another name on your wall. It is {count} so far",
+      "said": ["How many is it now? No, do not say it. They said a number on the way.", "Which bed is it? I would rather know whose it was.", "They told me to learn the way back first. So that is what I will do."]},
+    "home": {"from": 2, "full": 12, "trust": 6, "fear": -8, "name": "the Counter", "tale": "you count them at the door, and the number is right when they come home. {count} times it was right",
+      "said": ["They say you count us when we come back. Good. I am one.", "Somebody told me people come home here. I asked twice.", "I heard the same number comes back that goes up. Is that true? Mostly?"]},
+    "pad": {"from": 1, "full": 4, "trust": -12, "fear": 18, "name": "the Miller", "tale": "two go in at your place and one comes out. {count} went that way",
+      "said": ["Where is it? The circle. I would like to know where not to stand.", "I can work. I want you to know that I can work.", "They call you the Miller out there. Nobody would tell me why, and then somebody did."]},
+    "example": {"from": 1, "full": 2, "trust": -14, "fear": 20, "name": "the Noon Master", "tale": "you do it at noon, so that everybody can see. It was done {count} times",
+      "said": ["What time is it? Is it before noon?", "I will not say anything. I only wanted to say that I will not say anything.", "They told me to stand at the back. I am good at standing at the back."]},
+    "sent": {"from": 2, "full": 6, "trust": -9, "fear": 5, "name": "the Dealer", "tale": "people leave your place on carts, with a price on them. {count} of them so far",
+      "said": ["What am I worth? They say you would know.", "I will not unpack yet, if that is all right.", "I met somebody who used to live here. They asked who has the bed."]},
+    "gate": {"from": 1, "full": 4, "trust": -9, "fear": 8, "name": "the Open Gate", "tale": "you put people out of the gate, and there is nothing outside the gate. {count} went",
+      "said": ["I am not much trouble. You will see. I am hardly any trouble.", "I looked at the gate from the outside for a while before I came in.", "They say one can leave here very quickly."]},
+    "kept": {"from": 1, "full": 4, "trust": 9, "fear": -4, "name": "the One Who Means It", "tale": "what you say is what happens. It was tried {count} times",
+      "said": ["They say that if you say it, it is so. Then say something. Anything.", "I heard you gave your word to somebody and it held. That is why I am standing here.", "You do not talk much, they say, but one can put weight on it."]},
+    "broke": {"from": 1, "full": 3, "trust": -11, "fear": 3, "name": "Tomorrow", "tale": "your word is good until somebody needs it. {count} people found out",
+      "said": ["You need not promise me anything. They told me about that.", "They call you Tomorrow. I thought it was a kind name, at first.", "Just tell me what the work is. Not the rest."]},
+    "taken": {"from": 1, "full": 3, "trust": 8, "fear": -6, "name": "the Lit Window", "tale": "you took somebody in who was not yours to feed. That was {count} times",
+      "said": ["They said there would be a light on. There was a light on.", "Is it true about the one you brought home? They tell it everywhere.", "I heard you do not ask whose somebody is."]},
+    "granted": {"from": 1, "full": 2, "trust": 9, "fear": -6, "name": "the Chair", "tale": "when they came to your door together, you fetched chairs",
+      "said": ["They say one can come to your door here. I am not going to. I only like it.", "Somebody told me you listened. They were still surprised.", "I heard about the chairs."]},
+    "refused": {"from": 1, "full": 2, "trust": -8, "fear": 9, "name": "the Shut Door", "tale": "your people stood at your door, and you left them standing",
+      "said": ["They told me not to knock. So I waited until you came out.", "Is there anybody here one can ask things? They said not you.", "I hear people sat down in the yard here. How did that end?"]},
+    "rest": {"from": 1, "full": 3, "trust": 7, "fear": -7, "name": "the Bench", "tale": "people get old at your place. {count} have hung up their boots",
+      "said": ["Is that somebody sitting down? In the middle of the day? So it is true.", "They say you let people stop. I did not know that people could stop.", "I should like to see the bench. They talk about a bench."]}
+  },
+  "answers": {
+    "mutiny:pay": "granted", "mutiny:listen": "granted", "mutiny:break": "refused", "runaway:feed": "taken"
+  },
+  "text": {
+    "nobody": "Nobody on the road has heard of you yet.",
+    "called": "On the road they call you {name}.",
+    "line": "{sure} {tale}.",
+    "arrives": "{who} stopped inside the gate and looked at you for a while. \"{said}\"",
+    "now": "They have a name for you out there now: {name}. {sure} {tale}. Whoever comes next will have heard it.",
+    "again": "Out there they have stopped calling you {old}. It is {name} now.",
+    "manner": ["Comes in afraid of you", "Comes in wary", "Does not know what to make of it", "Comes in curious", "Comes in glad to be here"],
+    "why": "They had heard of {names}."
+  }
+}

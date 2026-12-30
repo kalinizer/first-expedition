@@ -254,4 +254,5 @@ static func also(s: GameSession, e: Dictionary, subject: HeroData, friend: HeroD
 	if e.has("recall"):
 		subject.origin_memory = minf(1.0, subject.origin_memory + float(e["recall"]))
 	if e.has("promise"):
+		Reputation.note(s, "kept" if e["promise"] == "kept" else "broke")
 		subject.remember({"kind": "kept_word" if e["promise"] == "kept" else "broke_word", "day": s.clock.day(), "what": str(e["about"]).format(values), "who_id": id})

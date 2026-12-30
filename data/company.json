@@ -1,0 +1,47 @@
+{
+  "_note": "The company behind the client, inside the story: what it says, and what one finds out. See core/world/Company.gd. claims: where it stands (fairy, news or terms) and what is said. read: how the fairy reads it out, because she is asked to. found: what turns up here, once it has really happened. margin: what somebody writes beside it from then on. gap: days between two of these. cracks: words of the client that are different on some days, once something has been found. They never speak of errors, saves, money or anything one could take for a real fault.",
+  "from_day": 2, "gap": 3,
+  "order": ["first", "harm", "rest", "books", "gate", "desks", "hand"],
+  "claims": {
+    "first": {"where": "fairy", "text": "You are the first Master {fairy} has worked for.", "read": "I have not said this yet: you are my first Master. Please be patient with me.",
+      "found": "", "margin": "You are number {n}.", "day": 18, "floors": 2},
+    "harm": {"where": "terms", "text": "Nobody in a lobby can come to lasting harm.", "read": "I am to read this out. The terms, number two: nobody in a lobby can come to lasting harm. That was it.",
+      "found": "The company has sent a form about {who}. Under lasting harm somebody had filled in the answer before it was posted: none.", "margin": "{who}. Day {day}."},
+    "rest": {"where": "news", "title": "A quiet season for some lands", "text": "A few lands are resting. They will be back greener than before, and there is no need to ask after them.",
+      "read": "I am to read this out. The news: some lands are resting, and will be back greener. There is a picture of a meadow.",
+      "found": "The news still says that {world} is resting. {world} is gone. There is nothing left there that could rest.", "margin": "{world} is not resting."},
+    "books": {"where": "terms", "text": "Whoever is sent to another Master stays on our books as a person.", "read": "I am to read this out. The terms, number six: whoever is sent to another Master stays on our books as a person. They have underlined person.",
+      "found": "There was a bill folded into the last letter from {rival}. {who} is on it, under goods.", "margin": "Under goods. I have seen the books.", "wait": 6},
+    "gate": {"where": "terms", "text": "Whoever leaves by the gate is met outside and seen home.", "read": "I am to read this out. The terms, number four: whoever leaves by the gate is met outside and seen home.",
+      "found": "The carter has driven to this gate for nineteen years. You read him number four of the terms. He has never seen anybody out there waiting for anybody.", "margin": "By whom?", "wait": 2},
+    "desks": {"where": "news", "title": "Thousands of you", "text": "Thousands of Masters are at their desks today. You are never alone with a decision.",
+      "read": "I am to read this out. The news: thousands of Masters are at their desks today, and you are never alone with a decision.",
+      "found": "You counted the board this morning, all the way down. There are {count} names on it, and yours. The news says thousands.", "margin": "{count}. I dust the plates.", "floors": 3},
+    "hand": {"where": "terms", "text": "These terms were agreed by everybody who signed them.", "read": "I am to read this out. The last number of the terms: they were agreed by everybody who signed them. There are three names.",
+      "found": "There are three names under the terms, one for the hearth and two for the daughters. The second daughter writes her letters like whoever writes in the margins.", "margin": "I signed it. I was nineteen. I am sorry about number two.", "needs": 4}
+  },
+  "terms": [
+    {"n": 1, "text": "The Master decides. The company provides the lobby, the lamps and the fairy."},
+    {"n": 2, "claim": "harm"},
+    {"n": 3, "text": "Beds are counted once a year. Please do not move them before the count."},
+    {"n": 4, "claim": "gate"},
+    {"n": 5, "text": "The fairy is on loan. She is to be handed back in the state in which she came."},
+    {"n": 6, "claim": "books"},
+    {"n": 7, "text": "What people say in their sleep belongs to the company."},
+    {"n": 8, "claim": "hand"}
+  ],
+  "crack_chance": 0.2,
+  "cracks": {
+    "title": [[1, "Nobody comes back twice. I have looked."], [2, "Nobody comes back twice. Ask them about the first time."], [4, "Nobody comes back. That is the whole sentence."]],
+    "plaza": [[1, "{count} summoned so far. No two alike, and none returned. Some asked."], [2, "{count} summoned so far. I could tell you all the names."], [4, "{count} taken so far. We used to write it like that."]],
+    "codex": [[1, "Seven figures. They told me not to say what they open, so there is something they open."], [3, "Seven figures, one for each of us who built it. I am not one of the seven. I only carried the lamp."]]
+  },
+  "text": {
+    "from": "From {client}", "margin": "Beside it, by hand",
+    "terms": "The terms of {client}", "print": "The small print",
+    "note": "Part of the story. The game itself asks you to agree to nothing, sends nothing and sells nothing.",
+    "none": "What the company says is in the news and in the terms. So far nothing here says otherwise.",
+    "others": "They stopped, she says. Some slowly and some on one evening. Then the lamps went out, and somebody came for her with a clean ribbon. She remembers {m} ribbons.",
+    "distrust": "I am to read this out, and I do not believe it."
+  }
+}

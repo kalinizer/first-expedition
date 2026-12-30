@@ -131,6 +131,7 @@ static func answered(s: GameSession, e: Dictionary, id: String, values: Dictiona
 		g["met"] = s.clock.day()
 	if e.has("home"):
 		s.citadel.gold = maxi(0, s.citadel.gold - int(values["price"]))
+		Reputation.note(s, "taken")
 		come_home(s, g)
 
 

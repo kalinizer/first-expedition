@@ -137,6 +137,7 @@ static func answered(s: GameSession, e: Dictionary, id: String, subject: HeroDat
 		example(s, subject)
 	match str(e.get("revolt", "")) if phase(s) != "" else "":
 		"yes":
+			Reputation.note(s, "granted")
 			for h: String in s.citadel.revolt["with"]:
 				s.hero(h).add_loyalty(float(table()["granted"]))
 			if (table()["promise"] as Dictionary).has(id):
@@ -144,6 +145,7 @@ static func answered(s: GameSession, e: Dictionary, id: String, subject: HeroDat
 			_over(s)
 		"talk":
 			if _listens(s):
+				Reputation.note(s, "granted")
 				for h: String in s.citadel.revolt["with"]:
 					s.hero(h).add_loyalty(float(table()["heard"]))
 				s.say(words("back").format(s.citadel.revolt), "good")
@@ -155,6 +157,7 @@ static func answered(s: GameSession, e: Dictionary, id: String, subject: HeroDat
 
 
 static func _strike(s: GameSession) -> void:
+	Reputation.note(s, "refused")
 	var r: Dictionary = s.citadel.revolt
 	r.merge({"phase": "strike", "day": s.clock.day()}, true)
 	_sit_down(s)
@@ -224,6 +227,7 @@ static func _settle(s: GameSession, w: Dictionary, loyalty: float, text: String,
 	for id: String in w["with"]:
 		if s.hero(id) != null:
 			s.hero(id).add_loyalty(loyalty)
+	Reputation.note(s, "kept" if text == "kept" else "broke")
 	s.say(words(text).format(w), tone)
 	s.citadel.revolt.erase("word")
 
@@ -265,6 +269,7 @@ static func example(s: GameSession, h: HeroData) -> void:
 	var e: Dictionary = table()["example"]
 	var friends: Array[String] = s.bonds.bonded_partners(h.hero_id)
 	broke(s, "revolt_pad")
+	FairyWish.broke(s, "pad")
 	s.say(words("example").format({"name": h.given_name()}), "bad")
 	s._strip(h)
 	s.memorial.record_death(h, s.world_of(h).world_name, s.clock.day(), words("cause"), 0, {"how": words("how"), "last_words": Grief.last_words(h)})

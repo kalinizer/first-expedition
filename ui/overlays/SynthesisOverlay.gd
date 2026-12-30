@@ -45,6 +45,8 @@ func _refresh() -> void:
 			middle.add_child(go)
 			if Revolt.gave_word(s, "revolt_pad"):
 				middle.add_child(UiKit.para(Revolt.line(s), 15, UiKit.RED))
+			if FairyWish.gave_word(s, "pad"):
+				middle.add_child(UiKit.para(FairyWish.line(s), 15, UiKit.RED))
 	_cols.add_child(UiKit.grow(UiKit.pad(middle, 10, 10, 10, 12)))
 	var right: Control = _forecast(s, host, fodder)
 	right.size_flags_vertical = Control.SIZE_EXPAND_FILL
