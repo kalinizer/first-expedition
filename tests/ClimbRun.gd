@@ -12,6 +12,7 @@ var doors: bool = false                  # goes through a side door as well, on 
 var cruel: bool = false                  # goes up whoever is ready or not, and puts somebody on the Pad every third morning
 var tame: bool = false                   # to compare: they never stand up to the Master together
 var unworn: bool = false                 # to compare: nobody is ever worn down by the job
+var diary: bool = false                  # a line for every time they go out
 var _second: bool = false
 
 const BUILDS: Array[String] = ["yard", "barracks", "mess", "smithy", "tactics", "quarters"]
@@ -27,6 +28,7 @@ func run(a: PackedStringArray) -> void:
 	if a.size() > 3 and a[3] == "tame":           # to compare: nobody ever stands up to the Master together
 		tame = true
 	cruel = a.size() > 3 and a[3] == "cruel"
+	diary = a.has("diary")
 	for i: int in n:
 		print("CLIMB ", JSON.stringify(_play(from + i, diff)))
 
@@ -60,6 +62,9 @@ func _play(seed_value: int, diff: String) -> Dictionary:
 		else:
 			idle = 0
 			out["raids"] += 1
+			if diary:
+				print("DIARY day %d, %s %d, level %.1f: %s, %d dead | %d people, stars %s, levels %s, gold %d, gems %d, rations %d" % [s.clock.day(), "patrol" if patrol else "FLOOR", _patrol(s, level) if patrol else f, level, went["outcome"], went["dead"].size(),
+					s.heroes.size(), s.heroes.map(func(h: HeroData) -> int: return h.star_rank), s.heroes.map(func(h: HeroData) -> int: return h.level), s.citadel.gold, s.citadel.gems, roundi(s.citadel.rations)])
 			if patrol:
 				out["patrols"] += 1
 				out["patrol_dead"] += went["dead"].size()

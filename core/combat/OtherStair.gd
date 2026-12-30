@@ -15,6 +15,11 @@ static func open(bp: FloorBlueprint) -> bool:
 		and (table()["modes"] as Array).has(bp.mission_mode) and bp.enemy_squad_definitions.size() >= int(table()["waves"])
 
 
+## What the page says about sending so few, or "".
+static func thin(count: int) -> String:
+	return "" if count >= int(table()["few"]) else str(table()["text"]["alone" if count == 1 else "thin"]).format({"count": count})
+
+
 ## Their ground: the same floor without its walls and traps. Takes the last wave off the first squad's floor.
 static func _ground(bp: FloorBlueprint, own: FloorBlueprint, back: bool) -> void:
 	var all: Array[Dictionary] = own.enemy_squad_definitions

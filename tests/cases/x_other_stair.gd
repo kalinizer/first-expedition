@@ -47,6 +47,7 @@ func _where() -> void:
 		if OtherStair.open(TowerGenerator.blueprint(5, f, "Standard")):
 			on.append(f)
 	same(on, [6, 7, 8, 9] as Array[int], "there is one from Floor 6 on, not where a boss waits")
+	check(OtherStair.thin(1) != "" and OtherStair.thin(3).contains("3") and OtherStair.thin(4) == "", "the page warns about one to three people, and not about four")
 	var s: GameSession = account(2102, 7)
 	calm(s)
 	check(not s.start_expedition(1, [s.heroes[0].hero_id] as Array[String], s.heroes[0].hero_id, {}, [s.heroes[1].hero_id] as Array[String], "", true)["ok"], "none on Floor 1")

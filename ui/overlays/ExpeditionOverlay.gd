@@ -289,6 +289,9 @@ func _people(s: GameSession, objections: Dictionary) -> Control:
 			tone = UiKit.RED.lerp(UiKit.TEXT, 0.45)
 			for i: int in worries.size():
 				more.insert(i, "%s: %s" % [Tables.word("fairy"), worries[i]])
+		if _on_the_stair() and OtherStair.thin(_support.size()) != "":
+			lines.push_front(OtherStair.thin(_support.size()))
+			tone = UiKit.RED.lerp(UiKit.TEXT, 0.45)
 		if not _support.is_empty():
 			more.append(OtherStair.table()["text"]["why" if _on_the_stair() else "portal"])
 			if lines.is_empty():

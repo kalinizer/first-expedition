@@ -21,7 +21,10 @@ func run(a: PackedStringArray) -> void:
 			h.stress = 10.0
 			all.append(h.hero_id)
 		var up: bool = a[0] == "stair"
-		var r: Dictionary = s.start_expedition(int(a[1]), all.slice(0, 5), all[0], {}, all.slice(5, 10) if up else [] as Array[String], "", up)
+		var second: Array[String] = []
+		if up:
+			second.assign(all.slice(5, 10))
+		var r: Dictionary = s.start_expedition(int(a[1]), all.slice(0, 5), all[0], {}, second, "", up)
 		if not r["ok"]:
 			print("not started: ", r["reason"])
 			continue
