@@ -205,4 +205,5 @@ The document has fixed judgement for everybody in a fight. Now, and only through
 - **People make up techniques**, one sentence of when, then and price, and teach them. What is taught is a school, which can part and die out. `docs/SCHOOLS.md`.
 - **Enemies can hear of you from another player's Tower**, by a short code with nothing private in it.
 - **A network of 107 numbers** leans squads a little, trained beforehand, no service behind it. `docs/EVOLUTION.md`, 8.
-
+- **Plain floors are open country**, not strips from left to right, because the owner asked for it. Woods, water, crags and fallen towns out of the seed, dark until somebody has laid eyes on it. The document's strips stay for every other kind of floor. `docs/EXPLORING.md`.
+- **People grab what lies there** when a fight goes wrong: a fallen friend's weapon, a blade when cornered, something to throw, a flask. The document only replaces broken weapons.

@@ -20,12 +20,14 @@ var _aggro: Dictionary = {}
 var _side: VBoxContainer
 var _chooser: Control
 var mission: String = ""
+var two_stairs: bool = false            # a second squad goes up the other stair, and both keep to the old ground
 
 
-static func make(floor_number: int, people: Array[String], leader_id: String, start: Dictionary, what: String = "") -> TacticsOverlay:
+static func make(floor_number: int, people: Array[String], leader_id: String, start: Dictionary, what: String = "", with_others: bool = false) -> TacticsOverlay:
 	var o: TacticsOverlay = TacticsOverlay.new()
 	o.floor_num = floor_number
 	o.mission = what
+	o.two_stairs = with_others
 	o.squad.assign(people)
 	o.leader = leader_id
 	o.plan = start.duplicate(true)
@@ -37,7 +39,7 @@ func _ready() -> void:
 	title_row.custom_minimum_size.y = UiKit.TOUCH
 	var s: GameSession = GameState.session
 	map = TacticsMap.new()
-	map.bp = s.floor_preview(floor_num, leader, mission)
+	map.bp = s.floor_preview(floor_num, leader, mission, two_stairs)
 	map.leader = leader
 	title_row.add_child(UiKit.fit("%s, Floor %d" % [map.bp.floor_name, floor_num] if not SideDoors.is_door(floor_num) else map.bp.floor_name, 15, UiKit.FAINT))
 	title_row.get_child(2).queue_free()          # the spacer; the fitted label takes its place

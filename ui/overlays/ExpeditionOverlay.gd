@@ -98,7 +98,7 @@ func _refresh() -> void:
 
 ## Left: what is behind the door, and what it pays.
 func _about_floor(s: GameSession) -> Control:
-	var bp: FloorBlueprint = TowerGenerator.blueprint(s.root, _floor, s.difficulty, false, _mission, s.tower_air, Lore.mood(s, _floor, _mission), s.maps)
+	var bp: FloorBlueprint = TowerGenerator.blueprint(s.root, _floor, s.difficulty, false, _mission, s.tower_air, Lore.mood(s, _floor, _mission), s.maps and not _on_the_stair())
 	var c: VBoxContainer = UiKit.col([], 8)
 	var name_of: Label = UiKit.para(bp.floor_name, 30, UiKit.TEXT)
 	name_of.add_theme_font_override("font", UiKit.font("title"))
@@ -167,7 +167,7 @@ func _about_floor(s: GameSession) -> Control:
 	elif _h(_leader) != null and _h(_leader).is_anomaly:
 		for w: Dictionary in bp.enemy_squad_definitions:
 			if w["ambush"]:
-				c.add_child(_note("eye", "%s has seen this one. %s" % [_h(_leader).given_name(), "They come from behind once you pass the gap." if bp.rooms.is_empty() else "They wait along the walls of a room off the way."], UiKit.VIOLET))
+				c.add_child(_note("eye", "%s has seen this one. %s" % [_h(_leader).given_name(), "They come from behind once you pass the gap." if bp.rooms.is_empty() else "They lie in hiding, and come when you are in the middle of it."], UiKit.VIOLET))
 				break
 	var cleared: bool = _floor <= s.floors_cleared
 	var share: Dictionary = Tables.table("floors_1_20")["patrol"]
@@ -519,7 +519,7 @@ func _open_map(at: int) -> void:
 
 
 func _open_tactics() -> void:
-	var t: TacticsOverlay = TacticsOverlay.make(_floor, _squad, _leader, _plan, _mission)
+	var t: TacticsOverlay = TacticsOverlay.make(_floor, _squad, _leader, _plan, _mission, _on_the_stair())
 	add_child(t)
 	t.planned.connect(func(p: Dictionary) -> void:
 		_plan = p

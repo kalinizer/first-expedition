@@ -30,6 +30,7 @@ var _first_crow: int = 0
 var _k: ArenaKit = ArenaKit.new()
 var _whole: ArenaKit
 var _corners: Dictionary = {}               # corner of the land -> what is built there
+var _woods: Dictionary = {}                 # and what grows there
 var _rng: DeterministicStream
 var _bp: FloorBlueprint
 var _w: float
@@ -82,6 +83,17 @@ static func build(host: Node3D, bp: FloorBlueprint, hour: float, from: Dictionar
 		if node.mesh != null and node.mesh.get_surface_count() > 0:
 			node.material_override = s.prop_material()
 			host.add_child(node)
+	for corner: Vector2i in s._woods:
+		var grown: Array[Node] = []
+		grown.append_array((s._woods[corner] as Planter).nodes())
+		var rest: MeshInstance3D = (s._woods[corner] as Planter).node()
+		if rest.mesh != null and rest.mesh.get_surface_count() > 0:
+			grown.append(rest)
+		else:
+			rest.free()
+		for g: GeometryInstance3D in grown:
+			g.material_override = s.prop_material()
+			host.add_child(g)
 	host.add_child(s._small_things())
 	s._sow(host)
 	host.add_child(s._mist())
@@ -246,6 +258,31 @@ func _wear(at: Vector2, radius: float, kind: String, amount: float = 1.0) -> voi
 	_worn.append({"at": at, "radius": radius, "kind": kind, "amount": amount})
 
 
+## The same for open country, which is six times as large: every height once, and the slopes from the ones beside it.
+func _survey(xs: PackedFloat32Array, zs: PackedFloat32Array, points: PackedVector3Array, normals: PackedVector3Array, colors: PackedColorArray) -> void:
+	var nx: int = xs.size()
+	var nz: int = zs.size()
+	var high: PackedFloat32Array = []
+	high.resize(nx * nz)
+	for z: int in nz:
+		for x: int in nx:
+			high[z * nx + x] = height(Vector2(xs[x], zs[z]))
+	for z: int in nz:
+		var north: int = maxi(z - 1, 0)
+		var south: int = mini(z + 1, nz - 1)
+		for x: int in nx:
+			var west: int = maxi(x - 1, 0)
+			var east: int = mini(x + 1, nx - 1)
+			var p: Vector2 = Vector2(xs[x], zs[z])
+			var h: float = high[z * nx + x]
+			var bank: float = maxf(0.0, maxf(high[maxi(z - 2, 0) * nx + x], maxf(high[z * nx + mini(x + 2, nx - 1)], high[z * nx + maxi(x - 2, 0)])) - h)
+			var shade: float = 1.0 + 0.1 * _coarse.get_noise_2d(p.x * 0.8 + 50.0, p.y * 0.8) - minf(bank * 0.18, 0.28) - clampf(-h * 0.20, 0.0, 0.32)
+			var c: Vector3 = _cover(p) if _outside(p) < 12.0 else Vector3.ZERO
+			points.append(Vector3(p.x, h, p.y))
+			normals.append(Vector3((high[z * nx + west] - high[z * nx + east]) / (xs[east] - xs[west]), 1.0, (high[north * nx + x] - high[south * nx + x]) / (zs[south] - zs[north])).normalized())
+			colors.append(Color(clampf(c.x, 0.0, 1.0), clampf(c.y, 0.0, 1.0), clampf(c.z, 0.0, 1.0), clampf(shade, 0.0, 1.0)))
+
+
 func _ground() -> MeshInstance3D:
 	# Fine near the field, coarse where it is only background
 	var xs: PackedFloat32Array = _rows(_area.position.x, _area.end.x, -9.0, _w + 9.0)
@@ -255,7 +292,9 @@ func _ground() -> MeshInstance3D:
 	var normals: PackedVector3Array = []
 	var colors: PackedColorArray = []
 	var index: PackedInt32Array = []
-	for z: float in zs:
+	if scape != null:
+		_survey(xs, zs, points, normals, colors)
+	for z: float in (zs if scape == null else PackedFloat32Array()):
 		for x: float in xs:
 			var p: Vector2 = Vector2(x, z)
 			var c: Vector3 = _cover(p)
@@ -964,6 +1003,12 @@ func _part(corner: Vector2i) -> void:
 	_k = _corners[corner]
 
 
+func _wood(corner: Vector2i) -> void:
+	if not _woods.has(corner):
+		_woods[corner] = Planter.new()
+	_k = _woods[corner]
+
+
 func _log_wall(w: Dictionary) -> void:
 	var x: float = w["x"]
 	var g0: float = w["gap_from"]
@@ -1338,6 +1383,9 @@ func _water() -> MeshInstance3D:
 	dry.resize(6)
 	m.set_shader_parameter("dry", dry)
 	_veil(m)
+	if scape != null:
+		m.set_shader_parameter("depth_map", scape.depth)
+		m.set_shader_parameter("depth_size", _bp.size)
 	m.set_shader_parameter("deep", (light["ambient"] as Color).darkened(0.55).lerp(Color("0f4450"), 0.6))
 	m.set_shader_parameter("sky", (light["sky"] as Color).lerp(light["sun_color"], 0.25))
 	var node: MeshInstance3D = MeshInstance3D.new()

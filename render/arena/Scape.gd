@@ -7,6 +7,8 @@ var land: Country
 var into: PackedFloat32Array             # metres from every cell to the nearest open one
 var south: PackedFloat32Array            # metres of cover to the north of a cell before the ground is open again
 var lie: PackedFloat32Array              # height of every corner
+var depth: ImageTexture                  # how much of the ground round a cell is under water, for its colour and its shore
+var _wet: PackedFloat32Array
 
 
 func _init(s: ArenaSet) -> void:
@@ -29,6 +31,7 @@ func _init(s: ArenaSet) -> void:
 				into[i] = minf(into[i], into[i + d * land.wide] + Country.CELL)
 	for i: int in n:
 		south[i] = 0.0 if land.solid[i] == Country.OPEN else 8.0 if i < land.wide else south[i - land.wide] + Country.CELL
+	_soak()
 	lie.resize((land.wide + 1) * (land.deep + 1))
 	for y: int in land.deep + 1:
 		for x: int in land.wide + 1:
@@ -39,11 +42,29 @@ func _init(s: ArenaSet) -> void:
 			if kind == Country.ROCK and d > 0.0:
 				var bump: float = 0.5 + 0.5 * s._coarse.get_noise_2d(p.x * 2.2 + 40.0, p.y * 2.2)
 				h = minf(smoothstep(0.0, 1.7, d) * (1.0 + 2.2 * bump), 0.15 + 0.62 * _of(south, x, y))
-			elif kind == Country.WATER:
-				h = -0.75 * smoothstep(0.0, 1.0, d)
 			elif kind == Country.WOOD:
 				h = 0.22 * smoothstep(0.0, 1.5, d) * (1.0 + s._coarse.get_noise_2d(p.x * 3.0, p.y * 3.0))
+			var wet: float = (_of(_wet, x, y) + _of(_wet, x - 1, y) + _of(_wet, x, y - 1) + _of(_wet, x - 1, y - 1)) * 0.25
+			if wet > 0.0:                 # a shore that runs on, whatever the cells it is made of
+				h = lerpf(h, -0.85, smoothstep(0.28, 0.9, wet))
 			lie[y * (land.wide + 1) + x] = h
+
+
+func _soak() -> void:
+	var n: int = land.wide * land.deep
+	_wet.resize(n)
+	for i: int in n:
+		_wet[i] = 1.0 if land.solid[i] == Country.WATER else 0.0
+	for pass_by: int in 4:                   # along, across, and once more
+		var from: PackedFloat32Array = _wet.duplicate()
+		var step: Vector2i = Vector2i(1, 0) if pass_by % 2 == 0 else Vector2i(0, 1)
+		for y: int in land.deep:
+			for x: int in land.wide:
+				_wet[y * land.wide + x] = (_of(from, x - step.x, y - step.y) + _of(from, x, y) * 2.0 + _of(from, x + step.x, y + step.y)) * 0.25
+	var img: Image = Image.create(land.wide, land.deep, false, Image.FORMAT_L8)
+	for i: int in n:
+		img.set_pixel(i % land.wide, i / land.wide, Color(_wet[i], _wet[i], _wet[i]))
+	depth = ImageTexture.create_from_image(img)
 
 
 func _of(what: PackedFloat32Array, x: int, y: int) -> float:
@@ -138,7 +159,7 @@ func _grow() -> void:
 			if d < 0.35:
 				continue
 			var room: float = cover_north(p)
-			_part(p)
+			s._wood(Vector2i((p / 19.0).floor()))
 			match kind_at(p):
 				Country.WOOD:
 					if d < 1.1 and s._rng.chance(0.45):

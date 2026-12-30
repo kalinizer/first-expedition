@@ -1739,8 +1739,8 @@ func squad_objections(squad: Array[String], leader_id: String) -> Dictionary:
 
 ## The floor as the Tactical Post knows it. Ambushes are only on the map when someone who has seen a
 ## hundred floors reads it: the Self-Aware Anomaly, leading.
-func floor_preview(floor_num: int, leader_id: String = "", mission: String = "") -> FloorBlueprint:
-	var bp: FloorBlueprint = TowerGenerator.blueprint(root, floor_num, difficulty, floor_num <= floors_cleared, mission, tower_air, Lore.mood(self, floor_num, mission), maps)
+func floor_preview(floor_num: int, leader_id: String = "", mission: String = "", two_stairs: bool = false) -> FloorBlueprint:
+	var bp: FloorBlueprint = TowerGenerator.blueprint(root, floor_num, difficulty, floor_num <= floors_cleared, mission, tower_air, Lore.mood(self, floor_num, mission), maps and not two_stairs)
 	var leader: HeroData = hero(leader_id)
 	if bp != null and (leader == null or not leader.is_anomaly):
 		bp.enemy_squad_definitions.assign(bp.enemy_squad_definitions.filter(func(w: Dictionary) -> bool: return not w["ambush"]))

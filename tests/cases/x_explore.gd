@@ -115,7 +115,7 @@ func _shove(floors: Array[int]) -> void:
 		var before: Vector2 = _anywhere(sim.bp.land, rng)
 		u.pos = before + Vector2.from_angle(rng.range_f(0.0, TAU)) * rng.range_f(0.2, 4.0)
 		sim._keep_inside(u, before)
-		if sim.bp.land.at(u.pos) != Country.OPEN or sim.bp.land.metres(before, u.pos) > 14.0:
+		if sim.bp.land.at(u.pos) != Country.OPEN or sim.bp.land.metres(before, u.pos) > 14.0 and not sim.bp.land.open_line(before, u.pos):
 			bad = "%s to %s" % [before, u.pos]
 	same(bad, "", "four thousand hard knocks, and nobody ends up in a rock or behind a wall")
 

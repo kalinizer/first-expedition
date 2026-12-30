@@ -486,6 +486,8 @@ Composure, sanity, stress and wounds move those odds, and the numbers on the scr
 ## 11. The Tower
 Thirty floors exist, in five lands: the Goblin Frontier (1 to 10), the Drowned Streets (11 to 15), the Nest (16 to 20), the White Road (21 to 25) and the Frozen Bastion (26 to 30). The plan is 100. The seed shifts details, so two accounts meet different versions of a floor and one account always the same. ▸
 
+**Floors to explore.** From Floor 2 on, the plain floors (Annihilation) are open country instead of a strip: woods, crags, lakes, rivers with fords, and what is left of a town, a mine, an abbey or one of thirteen other places, each with a way it ended. No two are alike, and the goal can lie in any direction. It is dark until one of the squad has laid eyes on it, and nothing says how large it is. Bands live there. Off the way lie chests, old camps, pages about this world, weapons and flasks. The squad looks around by itself, further or less far by who they are, how hurt and how late it is; a tap on the map in the corner points them somewhere. `docs/EXPLORING.md`
+
 | Floor | Name | Kind | Time | Waves | Who is there | Told before the door | First clear pays |
 |---|---|---|---|---|---|---|---|
 | 1 | The Mud Road | Annihilation | 180 s | 3 | Goblin, Goblin Bowman, Goblin Raider | Two scouts and a handful of friends. A gentle start, as these things go. | 1500 gold, 100 gems, 0 stones |
@@ -633,7 +635,7 @@ Changing it in a fight costs 15 energy. It is free every 18 seconds for a squad 
 - Everybody has breath. Swinging, blocking and parrying use it up; the winded are slow.
 - Blows from the side or behind do 15% more. An opening in a wall protects against that.
 - People learn: they step back earlier from a kind of enemy that has killed yours.
-- Broken weapons are replaced by what lies on the ground (goblin clubs, a sergeant's blade).
+- **What lies on the ground gets used when it has to be ▸** (`core/combat/Grab.gd`): empty hands take up a fallen friend's weapon, or a goblin's. An archer or mage with a blade in their face grabs one and drops it again when there is room. A fighter too far from a friend about to die throws whatever lies at their feet. Whoever is badly hurt goes for a flask; elites drop one.
 - Bleeding, slowing, reeling, pushing back and covering come from techniques.
 - Mud slows; acid, fire, poison and frost hurt and wear weapons down.
 

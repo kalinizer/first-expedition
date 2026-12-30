@@ -7,7 +7,7 @@ class_name TowerScenery extends RefCounted
 static func tree(s: ArenaSet, k: ArenaKit, b: Vector3, h: float, kind: String) -> void:
 	var r: DeterministicStream = s._rng
 	var turn: float = r.range_f(0, 360)
-	var far: bool = s._to_field(b) > 7.5
+	var far: bool = s._to_field(b) > 7.5 or s.scape != null and s.scape.deep_in(Vector2(b.x, b.z)) > 7.0      # nobody ever sees that far into a wood
 	match kind:
 		"round":
 			k.piece("tree_far" if far else r.pick(["tree_a", "tree_b"]), b, turn, Vector3.ONE * h / (3.1 if far else 4.6))
