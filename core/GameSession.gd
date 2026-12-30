@@ -3057,6 +3057,7 @@ func _dawn(rng: DeterministicStream) -> void:
 		for h: HeroData in heroes:
 			h.add_loyalty(-4.0)
 		say("There was not enough gold for wages and coal.", "bad")
+	House.teach(self)
 	if citadel.rations < heroes.size():
 		say("The larder is nearly empty. Put someone in the Mess Hall.", "bad")
 	for w: DimensionData in atlas:

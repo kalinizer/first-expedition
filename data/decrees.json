@@ -1,5 +1,5 @@
 {
-  "_note": "House rules. The first three are decided in the High Keep once it stands; most: how many of those hold at once. The ones with a group are how the Master runs the house, from the first day, one of each group: a new one takes the old one down. top and rest: loyalty a day for the three with the highest level and for the others; sore: a day for the traits in it. stress, a day for everybody. drill multiplies practice in the yard, obey is added in the Tower, panic is taken off the shared fear every hour. A rule stands at least until the next dawn. loyalty is a day for everybody. ration multiplies a plate, rest multiplies what sleep gives back, quiet are the mornings it prevents (data/events.json).",
+  "_note": "House rules. school: a level a night for whoever is under up_to of the level the next floor asks, most people a night, each for base plus level times theirs, and never below keep gold. The first three are decided in the High Keep once it stands; most: how many of those hold at once. The ones with a group are how the Master runs the house, from the first day, one of each group: a new one takes the old one down. top and rest: loyalty a day for the three with the highest level and for the others; sore: a day for the traits in it. stress, a day for everybody. drill multiplies practice in the yard, obey is added in the Tower, panic is taken off the shared fear every hour. A rule stands at least until the next dawn. loyalty is a day for everybody. ration multiplies a plate, rest multiplies what sleep gives back, quiet are the mornings it prevents (data/events.json).",
   "ward": 3,
   "most": 2,
   "decrees": {
@@ -106,11 +106,21 @@
       "panic": 0.6,
       "on": "There are two chairs outside your door now. One is for whoever did it.",
       "off": "The two chairs are back in the Mess Hall."
+    },
+    "hired_teachers": {
+      "group": "yard",
+      "name": "Hired teachers",
+      "icon": "sword",
+      "text": "People from outside drill whoever is far behind, every night, for gold: one level each, up to six tenths of what the next floor asks. They never take your last 4,000.",
+      "school": {"up_to": 0.6, "most": 8, "base": 60, "level": 30, "keep": 4000},
+      "on": "Four strangers with wooden swords came in at the gate and asked where the slow ones were.",
+      "off": "The strangers packed their wooden swords. One of them shook hands with everybody."
     }
   },
   "groups": {
     "hand": "The hand",
     "reward": "Who gets more",
-    "wrong": "When somebody does wrong"
+    "wrong": "When somebody does wrong",
+    "yard": "The yard"
   }
 }

@@ -134,6 +134,8 @@ func _morning(s: GameSession, bot: TestBot, out: Dictionary) -> void:
 	bot.manage()
 	if cruel and s.clock.day() % 3 == 0 and s.heroes.size() > 6 and not Revolt.gave_word(s, "revolt_pad"):
 		s.commit_synthesis(s.heroes[0].hero_id, s.heroes[-1].hero_id)
+	if s.citadel.gold > 12000 and not House.stands(s.citadel, "hired_teachers"):
+		s.turn_decree("hired_teachers")
 	if s.citadel.gold > 4000:
 		for id: String in BUILDS:
 			if s.upgrade_facility(id)["ok"]:

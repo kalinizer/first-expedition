@@ -125,6 +125,12 @@ func _rule(s: GameSession, id: String) -> Control:
 	name_of.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var out: VBoxContainer = UiKit.col([UiKit.row([UiKit.icon(row["icon"], 24), name_of, turn], 8),
 		UiKit.para(row["text"], 15, UiKit.TEXT if on else UiKit.SOFT)], 5)
+	if row.has("school"):
+		var tonight: Array[Dictionary] = House.school(s, id)
+		var gold: int = 0
+		for l: Dictionary in tonight:
+			gold += int(l["cost"])
+		out.add_child(UiKit.para("Tonight: %d %s, %d gold." % [tonight.size(), "person" if tonight.size() == 1 else "people", gold] if not tonight.is_empty() else "Nobody is far enough behind, or the gold does not reach.", 15, UiKit.MARK))
 	if why != "" and on:
 		out.add_child(UiKit.para(why + ".", 15, UiKit.FAINT))
 	return out
