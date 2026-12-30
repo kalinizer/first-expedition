@@ -23,7 +23,7 @@
   "doors": {
     "drill": {
       "n": 1, "name": "The Drill Square", "where": "the Drill Square", "short": "Drill Square", "gives": "experience", "look": "siege_gate",
-      "mode": "Survival", "hazard": "none", "time_limit": 100, "hard": 1.3, "size": [28, 13], "walls": [], "mud": [], "stand": [0.46, 0.5],
+      "mode": "Survival", "hazard": "none", "time_limit": 100, "hard": 1.08, "size": [28, 13], "walls": [], "mud": [], "stand": [0.46, 0.5],
       "rule": "Stay on your feet until the bell. They come from both sides, by the clock.",
       "intro": "A parade ground nobody has been called off. It still teaches, in the way it always did.",
       "waves": [
@@ -40,7 +40,7 @@
       "lost": "The bell went, and there was nobody left to hear it."},
     "counting": {
       "n": 2, "name": "The Counting House", "where": "the Counting House", "short": "Counting House", "gives": "gold", "look": "warlord_hall",
-      "mode": "Survival", "hazard": "none", "time_limit": 75, "hard": 1.02, "size": [26, 13], "walls": [], "mud": [], "stand": [0.62, 0.5],
+      "mode": "Survival", "hazard": "none", "time_limit": 75, "hard": 0.84, "size": [26, 13], "walls": [], "mud": [], "stand": [0.62, 0.5],
       "rule": "75 seconds, then everybody is out, whoever is winning. It pays for each one put down.",
       "intro": "They are carrying it out by the sack. Whoever drops one leaves it.",
       "waves": [
@@ -74,7 +74,7 @@
       "lost": "Nobody was left to face the next one."},
     "garden": {
       "n": 4, "name": "The Walled Garden", "where": "the Walled Garden", "short": "Walled Garden", "gives": "potions and food", "look": "road",
-      "mode": "Annihilation", "hazard": "cliffs", "time_limit": 210, "hard": 1.4, "size": [32, 12], "walls": [], "mud": [],
+      "mode": "Annihilation", "hazard": "cliffs", "time_limit": 210, "hard": 1.15, "size": [32, 12], "walls": [], "mud": [],
       "rule": "Nothing shows itself. Every group waits until somebody has walked past it.",
       "intro": "Rows of physic herbs, higher than a person. Something has kept the paths clear.",
       "waves": [
@@ -91,7 +91,7 @@
       "lost": "The herbs have closed over the path again."},
     "foundry": {
       "n": 5, "name": "The Hot Floor", "where": "the foundry", "short": "Hot Floor", "gives": "scrap and mended weapons", "look": "pit",
-      "mode": "Annihilation", "hazard": "fire", "time_limit": 210, "hard": 1.2, "size": [30, 13], "walls": [], "mud": [],
+      "mode": "Annihilation", "hazard": "fire", "time_limit": 210, "hard": 1.04, "size": [30, 13], "walls": [], "mud": [],
       "burns": [[9.5, 3.2, 1.7], [13.5, 9.4, 1.9], [18.0, 4.2, 1.8], [22.0, 9.8, 1.6]],
       "rule": "The floor burns in places, and it burns them as well. Keep the fire between you.",
       "intro": "A foundry that was never put out. The metal has found its own way across the floor.",
@@ -108,7 +108,7 @@
       "lost": "The fire went on without them."},
     "cistern": {
       "n": 6, "name": "The Cistern", "where": "the Cistern", "short": "Cistern", "gives": "fire, water and wind for the Altar", "look": "trench",
-      "mode": "Annihilation", "hazard": "mud", "time_limit": 240, "hard": 1.35, "size": [30, 13], "walls": [],
+      "mode": "Annihilation", "hazard": "mud", "time_limit": 240, "hard": 1.05, "size": [30, 13], "walls": [],
       "mud": [[7.0, 4.0, 2.9], [10.5, 9.4, 3.0], [15.0, 4.2, 3.1], [19.0, 9.2, 3.0], [23.0, 4.4, 2.8]],
       "rule": "Water nearly everywhere. It slows whoever is in it and spoils their footing. Toads reach far.",
       "intro": "The water under the town, and what moved in when the town left. It keeps things: there is a fire down there that never went out.",
