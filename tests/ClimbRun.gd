@@ -44,7 +44,7 @@ func _play(seed_value: int, diff: String) -> Dictionary:
 	var bot: TestBot = TestBot.new(s)
 	var out: Dictionary = {"seed": seed_value, "diff": diff, "floors": {}, "raids": 0, "patrols": 0, "patrol_dead": 0, "promoted": 0, "trials": 0, "changed": [], "doors": {}}
 	var idle: int = 0
-	while s.floors_cleared < TowerGenerator.top_floor() and int(out["raids"]) < raids and idle < 40:
+	while s.floors_cleared < TowerGenerator.top_floor() and int(out["raids"]) < RAIDS and idle < 40:
 		_morning(s, bot, out)
 		var f: int = s.floors_cleared + 1
 		var level: float = bot.average_level()
