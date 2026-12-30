@@ -3,6 +3,7 @@ extends TestCase
 ## these checks live in one process and talk over a real line on this computer.
 
 const WAIT: int = 20000
+const NONE: String = "0000000000000000"       # no part of an hour, see CommandGate.exact()
 const FAST: float = 100000.0              # these devices play a fight in a second, which no real one does
 
 var folder: String
@@ -377,29 +378,29 @@ func _nonsense() -> void:
 		_last(w)
 		check(w.broken != "", "%s: the line is closed" % bad[0])
 	var before: Wire = _plain()
-	before.send({"t": "do", "id": "a", "n": 1, "c": "summon", "a": ["normal"], "carry": 0})
+	before.send({"t": "do", "id": "a", "n": 1, "c": "summon", "a": ["normal"], "carry": NONE})
 	same(_last(before).get("why"), "hello", "nothing goes before the greeting")
 	var nobody: Wire = _plain()
 	nobody.send(_hello())
-	nobody.send({"t": "do", "id": "a", "n": 1, "c": "summon", "a": ["normal"], "carry": 0})
+	nobody.send({"t": "do", "id": "a", "n": 1, "c": "summon", "a": ["normal"], "carry": NONE})
 	same(_last(nobody).get("why"), "unknown", "and nothing without an account")
 	# A device with an account that says strange things
 	var n: int = good.link.number
 	var was: String = Wire.digest(_seat(good).session)
 	var number: int = 0
 	for bad: Array in [["to_dict", []], ["_remove", [""]], ["queue_free", []], ["set", ["root", 1]], ["summon", []], ["summon", ["normal", "normal"]], ["summon", [7]], ["summon", [null]],
-		["summon", ["x".repeat(4000)]], ["summon", ["nor\nmal"]], ["equip", ["a", -1]], ["equip", ["a", 1.5]], ["equip", ["a", 1e300]], ["forge_weapon", ["sword", "hot"]], ["forge_weapon", ["sword", 2.0]],
+		["summon", ["x".repeat(4000)]], ["summon", ["nor\nmal"]], ["equip", ["a", -1]], ["equip", ["a", 1.5]], ["equip", ["a", 1e300]], ["forge_weapon", ["sword", "hot"]], ["forge_weapon", ["sword", 0.5]], ["forge_weapon", ["sword", CommandGate.exact(2.0)]], ["forge_weapon", ["sword", CommandGate.exact(NAN)]], ["forge_weapon", ["spoon", NONE]],
 		["start_expedition", [1, "everybody", "", {}, [], ""]], ["start_expedition", [1, ["a", "b", "c", "d", "e", "f"], "", {}, [], ""]], ["start_expedition", [1, ["a"], "", {"formation": "snake", "groups": [], "aggro": {}}, [], ""]],
 		["start_expedition", [1, ["a"], "", {"formation": "loose", "groups": [{"heroes": ["a"], "ambush": 1, "path": []}], "aggro": {}}, [], ""]],
 		["start_expedition", [1, ["a"], "", {"formation": "loose", "groups": [{"heroes": ["a"], "ambush": true, "path": [[1]]}], "aggro": {}}, [], ""]],
 		["restyle", ["a", "b"]], [7, []], [null, null], ["live", [0]], ["finish_expedition", []]]:
 		number += 1
-		good.link._wire.send({"t": "do", "id": "odd-%d" % number, "n": n, "c": bad[0], "a": bad[1], "carry": 0.0})
+		good.link._wire.send({"t": "do", "id": "odd-%d" % number, "n": n, "c": bad[0], "a": bad[1], "carry": NONE})
 	_last_of(good)
 	var refused: int = _heard.filter(func(m: Dictionary) -> bool: return m.get("t") == "did" and m.get("ok") == false and str(m.get("why")) != "").size()
 	same(refused, number, "every command that does not exist or does not fit is refused, with a reason")
 	same(Wire.digest(_seat(good).session), was, "and nothing has changed")
-	good.link._wire.send({"t": "do", "id": "../x", "n": n, "c": "summon", "a": ["normal"], "carry": 0.0})
+	good.link._wire.send({"t": "do", "id": "../x", "n": n, "c": "summon", "a": ["normal"], "carry": NONE})
 	same(_last_of(good).get("why"), "unknown", "a command with an impossible id ends the line")
 	server.talk = 30.0
 	var loud: Device = _join()
@@ -427,12 +428,12 @@ func _stale() -> void:
 	var i: int = 0
 	for odd: Variant in [n - 1, n + 1, 0, -5, "x", null]:
 		i += 1
-		d.link._wire.send({"t": "do", "id": "old-%d" % i, "n": odd, "c": "summon", "a": ["normal"], "carry": 0.0})
+		d.link._wire.send({"t": "do", "id": "old-%d" % i, "n": odd, "c": "summon", "a": ["normal"], "carry": NONE})
 		same(_last_of(d).get("why"), "stale", "a command given on state %s is refused" % str(odd))
 	same(_seat(d).session.heroes.size(), 1, "and summons nobody")
-	d.link._wire.send({"t": "do", "id": "once", "n": n, "c": "summon", "a": ["normal"], "carry": 0.0})
+	d.link._wire.send({"t": "do", "id": "once", "n": n, "c": "summon", "a": ["normal"], "carry": NONE})
 	var first: Dictionary = _last_of(d)
-	d.link._wire.send({"t": "do", "id": "once", "n": n, "c": "summon", "a": ["normal"], "carry": 0.0})
+	d.link._wire.send({"t": "do", "id": "once", "n": n, "c": "summon", "a": ["normal"], "carry": NONE})
 	same(_last_of(d), first, "the same command sent twice gets the same answer")
 	same(_seat(d).session.heroes.size(), 2, "and is done once")
 	d.link.close()
@@ -462,6 +463,8 @@ func _every_command() -> void:
 				match kind:
 					"word":
 						args.append(rng.pick(words + words + ["normal", "yard", "mess", "smithy", "train", "sword", "tonic", "tactics", "workshop", "infirmary", "healing_potion", "simple", "no such thing"]))
+					"gear":
+						args.append(rng.pick(["sword", "axe", "bow", "staff"]))
 					"text":
 						args.append("Harrow End")
 					"count":
@@ -548,7 +551,7 @@ func _cut_line() -> void:
 	_until(func() -> bool: return d.link.state == ServerLink.LOST, [d])
 	same(d.link.state, ServerLink.LOST, "the line is cut in the middle of a fight")
 	_until(func() -> bool: return d.link.state != ServerLink.LOST, [d])
-	same(d.link.state, ServerLink.PLAYING, "it comes back by itself", )
+	same(d.link.state, ServerLink.PLAYING, "it comes back by itself")
 	d.fight(FightRecord.LONGEST)
 	d.act("finish_expedition")
 	d.link._wire.peer.disconnect_from_host()      # and once more before the answer is there

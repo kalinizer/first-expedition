@@ -10,7 +10,7 @@ const PATH: int = 64                      # points in one drawn path
 ## command -> the kinds of its arguments, see _read()
 const COMMANDS: Dictionary = {
 	"name_base": ["text"], "summon": ["word"], "emergency_levy": [], "dismiss": ["word"], "assign_hero_to_station": ["word", "word"],
-	"order_everyone": ["word"], "fill_posts": [], "upgrade_facility": ["word", "word"], "forge_weapon": ["word", "share"], "equip": ["word", "count"],
+	"order_everyone": ["word"], "fill_posts": [], "upgrade_facility": ["word", "word"], "forge_weapon": ["gear", "share"], "equip": ["word", "count"],
 	"repair": ["word"], "treat": ["word", "word"], "commit_synthesis": ["word", "word"], "start_promotion": ["word"], "conclude_promotion": [],
 	"choose_road": ["word", "word"], "ask_to_teach": ["word"], "ask_back": ["word"], "duel": ["word", "word"],
 	"start_expedition": ["count", "people", "word", "plan", "people", "word"], "start_mock": ["count", "people", "word", "plan", "word"],
@@ -32,6 +32,23 @@ static func number(v: Variant, least: float, most: float) -> bool:
 	return (v is int or v is float) and is_finite(float(v)) and v >= least and v <= most
 
 
+## A number that has to arrive to the last bit: read back from decimals it can be off by one, and then two sides that
+## did the same no longer agree. Places in a fight need no such care, they are only half as fine.
+static func exact(f: float) -> String:
+	var b: PackedByteArray = []
+	b.resize(8)
+	b.encode_double(0, f)
+	return b.hex_encode()
+
+
+## The number again, or -1.0 when it is none between 0 and the most there can be.
+static func inexact(v: Variant, most: float) -> float:
+	if not v is String or (v as String).length() != 16 or not (v as String).is_valid_hex_number():
+		return -1.0
+	var f: float = (v as String).hex_decode().decode_double(0)
+	return f if is_finite(f) and f >= 0.0 and f <= most else -1.0
+
+
 ## Names out of the tables and ids of people. Nothing a player types.
 static func word(v: Variant) -> bool:
 	if not v is String or (v as String).length() > 48:
@@ -44,7 +61,7 @@ static func word(v: Variant) -> bool:
 
 ## Arguments as they go up the line.
 static func pack(args: Array) -> Array:
-	return args.map(func(a: Variant) -> Variant: return _pack_plan(a) if a is Dictionary else a)
+	return args.map(func(a: Variant) -> Variant: return _pack_plan(a) if a is Dictionary else exact(a) if a is float else a)
 
 
 static func _pack_plan(p: Dictionary) -> Dictionary:
@@ -79,7 +96,9 @@ static func _read(kind: String, v: Variant) -> Variant:
 		"count":
 			return int(v) if whole(v, 0, MOST) else null
 		"share":
-			return float(v) if number(v, 0.0, 1.0) else null
+			return inexact(v, 1.0) if inexact(v, 1.0) >= 0.0 else null
+		"gear":
+			return v if v is String and (ForgeEngine.NAMES.has(v) or ForgeEngine.is_armour(v)) else null
 		"flag":
 			return v if v is bool else null
 		"people":

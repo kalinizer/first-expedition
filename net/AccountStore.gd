@@ -75,7 +75,7 @@ func whose(code: Variant) -> String:
 		return ""
 	var r: Dictionary = read(t.left(ID))
 	var salt: PackedByteArray = r.get("salt", PackedByteArray([0]))
-	var right: bool = _crypto.constant_time_compare(_hash(t.substr(ID), salt), r.get("hash", _hash("", salt)))
+	var right: bool = _crypto.constant_time_compare(_hash(t.substr(ID), salt), r.get("hash", _hash("nobody", salt)))
 	return t.left(ID) if right and not r.is_empty() else ""
 
 
@@ -122,6 +122,8 @@ func write(record: Dictionary) -> Error:
 
 func _olds(id: String) -> Array[String]:
 	var out: Array[String] = []
+	if not DirAccess.dir_exists_absolute(folder.path_join("older/" + id)):
+		return out
 	for f: String in DirAccess.get_files_at(folder.path_join("older/" + id)):
 		if f.ends_with(".sav"):
 			out.append(f)

@@ -289,7 +289,7 @@ func _resume(l: Line, m: Dictionary) -> void:
 func _do(l: Line, a: Seat, m: Dictionary) -> void:
 	var r: Dictionary = a.record
 	var id: Variant = m.get("id")
-	if not CommandGate.word(id) or id == "" or not CommandGate.number(m.get("carry"), 0.0, 3600.0 / DilationClock.RATE):
+	if not CommandGate.word(id) or id == "" or CommandGate.inexact(m.get("carry"), 3600.0 / DilationClock.RATE) < 0.0:
 		_bye(l, "unknown")
 		return
 	for old: Dictionary in r["done"]:
@@ -309,7 +309,7 @@ func _do(l: Line, a: Seat, m: Dictionary) -> void:
 		l.wire.send(no)
 		return
 	_copy(a)
-	a.session.clock.carry_real_seconds = float(m["carry"])       # only how far the hour has gone. Whole hours are commands
+	a.session.clock.carry_real_seconds = CommandGate.inexact(m["carry"], 3600.0 / DilationClock.RATE)       # only how far the hour has gone. Whole hours are commands
 	var out: Dictionary = {"t": "did", "id": id, "ok": true}
 	var result: Variant = _run(a, m["c"], asked["args"], out)
 	if not result is Dictionary or not result.get("ok", false):
@@ -345,7 +345,7 @@ func _run(a: Seat, command: String, args: Array, out: Dictionary) -> Variant:
 		"come_back":
 			s.clock.last_seen_unix = float(a.record["seen"])
 			out["hours"] = s.catch_up(clock.call())
-			out["carry"] = s.clock.carry_real_seconds
+			out["carry"] = CommandGate.exact(s.clock.carry_real_seconds)
 			return GameSession.OK
 		"finish_expedition":
 			if s.raid != null:                # whatever the device says: it is over when it is over here

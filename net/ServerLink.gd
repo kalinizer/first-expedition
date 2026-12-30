@@ -146,7 +146,7 @@ func command(what: String, args: Array) -> void:
 	if what == "finish_expedition":
 		_flush_last_fight()
 	_ids += 1
-	var m: Dictionary = {"t": "do", "id": "%s-%d" % [_name, _ids], "n": number, "c": what, "a": CommandGate.pack(args), "carry": session.clock.carry_real_seconds}
+	var m: Dictionary = {"t": "do", "id": "%s-%d" % [_name, _ids], "n": number, "c": what, "a": CommandGate.pack(args), "carry": CommandGate.exact(session.clock.carry_real_seconds)}
 	number += 1
 	_back = _back or what == "come_back"
 	_queue.append({"m": m, "digest": Wire.digest(session) if what != "come_back" else ""})
@@ -316,7 +316,7 @@ func _did(m: Dictionary) -> void:
 		return
 	if q["m"]["c"] == "come_back":
 		_back = false
-		session.clock.carry_real_seconds = float(m["carry"])
+		session.clock.carry_real_seconds = CommandGate.inexact(m["carry"], 3600.0 / DilationClock.RATE)
 		for i: int in int(m["hours"]):
 			session.advance_hour()
 		q["digest"] = Wire.digest(session)
