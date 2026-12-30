@@ -326,7 +326,7 @@ func _mornings() -> void:
 	var seen: Dictionary = {}
 	var twice: bool = false
 	var solved: bool = true
-	for i: int in 120:
+	for i: int in 240:                    # 120 were too few for the rarest of them, homesick: about one account in seventy
 		var s: GameSession = rich(1000 + i, 7)
 		s.heroes[0].loyalty = 10.0 if i % 5 == 0 else 60.0
 		if i % 7 == 0:

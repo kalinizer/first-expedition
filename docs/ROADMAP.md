@@ -275,6 +275,6 @@ Waiting at Checkpoint 1 for the owner. The diary, pictures and test output are i
 - People choose by need, hour, nature, company and room, stay with it, say why, and may refuse. What they did last is on their page.
 - Against the rules before, 24 accounts of ten days: work at the posts within 6%, skill gained within 3%, 3% fewer meals.
 - On the owner's PC (RX 470, 1280x720): a frame takes 1.1 ms, one in which an hour turns about 20 ms, a save about 1 ms. Not tested on a phone.
-- 64 cases, 3,087 passed, 1 failed: `s1_systems`, "it happens: homesick". It looks at 120 fixed accounts and none of them gets there now. Over 480 accounts it came up 5 times before, only one of them
-  among those 120, and 7 times now. The test was not changed: that is the owner's to decide.
+- 64 cases, 3,088 passed, 0 failed. `s1_systems` looks at 240 accounts for its mornings instead of 120, with the owner's yes: homesick comes to about one account in seventy (7 of 480 now, 5 of 480 before),
+  and none of the first 120 gets there any more.
 - `x_screens` starts in a random world each time. In 80 fixed worlds pins touch in 3 of 480 views (7 before) and one is missing in 14 (14 before), so it can fail now and then without a change.
