@@ -142,3 +142,11 @@ From the master prompt, Phase 1. Done as written unless it is listed here.
 - **The terms are part of the story**, and the page says so at its foot. There is nothing to agree to.
 - **The dead are told loudest and weigh little.** What the Master chose to do weighs more. Otherwise whoever is losing people would be sent worse beginners for it, and losing would feed itself.
 - **A reputation fades** (half in twenty days) and is several stories, not one number. Whoever your people carried home has heard nothing: they saw it for themselves.
+
+## The server, 30 December 2026
+From `docs/ONLINE_PLAN.md`, steps 2 to 4. Done as planned unless it is listed here.
+- **Offline is still there and still the default.** The plan says no server, no game. That holds for an account on a server, not for the one on the device.
+- **The device does each command itself as well,** not only the fight, and is corrected if the server comes to something else. Otherwise every tap would wait for the line.
+- **Only this computer can be dialled** until the line is encrypted.
+- **A fight nobody watches ends after ten minutes of it** even if nothing in it moves any more: whoever stands walks home without a reward.
+- **The daily copy stays on the same disk.** The plan wants a second place, and there is none yet.

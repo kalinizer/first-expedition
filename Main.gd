@@ -19,6 +19,7 @@ var arena: ArenaView
 var swipe: TacticalSwipeOverlay
 var combat_hud: CombatHUD
 var door: DoorScreen                 # in front of the Tower while it is being put together
+var lost: LineLost                   # over everything while a server is out of reach
 var screen: Control                  # the one overlay that may be open
 var _lifted: String = ""
 var _carried_to: Vector2 = Vector2.ZERO
@@ -566,7 +567,37 @@ func _show_mock_result() -> void:
 		open_screen.call_deferred("expedition"))
 
 
+## The game stands still while the server is away. If it does not want this device any more, the title screen says why.
+func _watch_line() -> void:
+	var l: ServerLink = GameState.link
+	if l != null and l.state == ServerLink.OVER:
+		_leave_server(l.why)
+	elif l != null and l.held() and lost == null:
+		lost = LineLost.new()
+		lost.given_up.connect(func() -> void: _leave_server(""))
+		root_control.add_child(lost)
+	elif lost != null and (l == null or not l.held()):
+		lost.queue_free()
+		lost = null
+
+
+## The client opens anew, as after a start.
+func _leave_server(why: String) -> void:
+	GameState.go_offline()
+	GameState.parting = why
+	set_process(false)
+	var tree: SceneTree = get_tree()
+	var again: Node = load("res://Main.tscn").instantiate()
+	queue_free()
+	get_parent().add_child.call_deferred(again)
+	if tree.current_scene == self:
+		tree.set_deferred("current_scene", again)
+
+
 func _process(delta: float) -> void:
+	_watch_line()
+	if is_queued_for_deletion():
+		return
 	GameState.covered = screen != null
 	if arena != null:
 		if arena.sim.outcome != "":
@@ -800,7 +831,7 @@ func _begin_arrow(at: Vector2) -> void:
 	if GameState.paused:
 		combat_hud.flash_reason("Resume first")
 		return
-	var why: String = arena.sim.begin_aim()
+	var why: String = GameState.begin_aim()
 	if why != "":
 		combat_hud.flash_reason(why)
 		return
@@ -832,7 +863,7 @@ func _on_drop(at: Vector2) -> void:
 			_on_drag(at)
 			swipe.aiming = false
 			arena.follow = true
-			arena.sim.ctl.stop_slowmo()
+			GameState.stop_slow()
 			if swipe.from_point.distance_to(swipe.to_point) > 1.0:
 				var r: Dictionary = GameState.issue_tactical_arrow(swipe.from_point, swipe.to_point, swipe.part)
 				if not r["ok"]:
@@ -869,7 +900,7 @@ func _on_cancel() -> void:
 		swipe.placing = {}
 		swipe.aiming = false
 		arena.follow = true
-		arena.sim.ctl.stop_slowmo()
+		GameState.stop_slow()
 		return
 	if _lifted != "" and crowd != null:
 		var a: Dictionary = crowd.actors.get(_lifted, {})

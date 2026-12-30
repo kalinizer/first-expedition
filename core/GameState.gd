@@ -20,6 +20,8 @@ var _bank: float = 0.0
 var _living: bool = false                 # an hour is being lived right now, with somebody watching
 var _news: String = ""
 var _away: bool = false                   # the client cannot be seen
+var parting: String = ""                  # why a server was left, for the title screen to say once
+var link: ServerLink = null               # the server that owns the account, or null: the account lies on this device
 
 
 func _ready() -> void:
@@ -55,6 +57,8 @@ func live(delta: float) -> int:
 	var done: int = session.feed_live(minf(delta, LONGEST_FRAME) * speed)
 	_living = false
 	if done > 0:
+		if link != null:
+			link.command("live", [done])
 		by_itself = true
 		commit()
 		by_itself = false
@@ -74,10 +78,7 @@ func save_status() -> int:
 ## An empty difficulty leaves it to the world.
 func new_account(seed_value: int, difficulty: String) -> void:
 	SeedManager.set_root(seed_value)
-	session = GameSession.create(seed_value, WorldRank.of(seed_value) if difficulty == "" else difficulty)
-	session.rank_hidden = difficulty == ""
-	HomeDimension.begin(session)
-	OneWorld.begin(session)
+	session = GameSession.begin(seed_value, difficulty)
 	session.clock.last_seen_unix = Time.get_unix_time_from_system()
 	speed = 1
 	commit()
@@ -100,7 +101,7 @@ func load_account() -> bool:
 func commit() -> void:
 	if session == null:
 		return
-	if autosave:
+	if autosave and link == null:            # a server's account is never written over the one on this device
 		session.clock.last_seen_unix = Time.get_unix_time_from_system()
 		var err: Error = IronmanSerializer.keep(slot, session.to_dict(), true)
 		if err != OK:
@@ -108,13 +109,42 @@ func commit() -> void:
 	EventBus.state_changed.emit()
 
 
-func _done(result: Dictionary) -> Dictionary:
+## what and with: the same command once more, for the server. The device does it at once, and the server's result is what counts.
+func _done(result: Dictionary, what: String, with: Array) -> Dictionary:
 	if result["ok"]:
+		if link != null:
+			link.command(what, with)
 		commit()
 	return result
 
 
+## Goes on with an account a server has sent.
+func go_online(to: ServerLink) -> void:
+	link = to
+	session = to.session
+	SeedManager.set_root(session.root)
+	away_hours = to.away_hours
+	speed = 1
+	_bank = 0.0
+	_away = false
+	paused = false
+	EventBus.state_changed.emit()
+
+
+## Lets go of the server. What lies on this device was never touched.
+func go_offline() -> void:
+	if link != null:
+		link.close()
+		link = null
+		session = null
+		paused = false
+
+
 func _process(delta: float) -> void:
+	if link != null:
+		link.poll()
+		if link.held():                      # nothing goes on that the server does not hear about
+			return
 	if session == null or paused:
 		return
 	if session.raid != null:
@@ -138,7 +168,10 @@ func advance_raid(delta: float) -> void:
 		sim.tick()
 		raid_ticked.emit(sim)
 		var final: bool = sim.drops.size() != deaths or sim.outcome != ""
-		if autosave and (final or sim.ticks % RAID_SNAPSHOT_TICKS == 0):
+		if link != null:
+			if final or sim.ticks % RAID_SNAPSHOT_TICKS == 0:
+				link.fight()
+		elif autosave and (final or sim.ticks % RAID_SNAPSHOT_TICKS == 0):
 			IronmanSerializer.keep(slot, session.to_dict(), final)
 
 
@@ -158,6 +191,8 @@ func _notification(what: int) -> void:
 func leave() -> void:
 	if session != null and not _away:
 		_away = true
+		if link != null:
+			link.away = true
 		commit()
 
 
@@ -165,6 +200,11 @@ func come_back() -> void:
 	if session == null or not _away:
 		return
 	_away = false
+	if link != null:                         # the server knows how long it was
+		link.away = false
+		if session.raid == null:
+			link.command("come_back", [])
+		return
 	session.catch_up(Time.get_unix_time_from_system())
 	speed = mini(speed, 1)
 	EventBus.speed_changed.emit(speed, "")
@@ -178,88 +218,106 @@ func come_back() -> void:
 func _order(call_it: Callable) -> Dictionary:
 	if paused:
 		return GameSession.no("Resume first")
-	return _done(call_it.call())
+	var r: Dictionary = call_it.call()
+	if r["ok"]:
+		if link != null:
+			link.fight()
+		commit()
+	return r
+
+
+## Slow time, while an arrow is aimed or the shop is open. See GameSession.begin_aim().
+func begin_aim() -> String:
+	return session.begin_aim()
+
+
+func start_slow() -> bool:
+	return session.start_slow()
+
+
+func stop_slow() -> void:
+	session.stop_slow()
 
 
 func name_base(typed: String) -> Dictionary:
-	return _done(session.name_base(typed))
+	return _done(session.name_base(typed), "name_base", [typed])
 
 
 func summon(banner: String) -> Dictionary:
-	return _done(session.summon(banner))
+	return _done(session.summon(banner), "summon", [banner])
 
 
 func emergency_levy() -> Dictionary:
-	return _done(session.emergency_levy())
+	return _done(session.emergency_levy(), "emergency_levy", [])
 
 
 func dismiss(id: String) -> Dictionary:
-	return _done(session.dismiss(id))
+	return _done(session.dismiss(id), "dismiss", [id])
 
 
 func assign_hero_to_station(id: String, station: String) -> Dictionary:
-	return _done(session.assign_hero_to_station(id, station))
+	return _done(session.assign_hero_to_station(id, station), "assign_hero_to_station", [id, station])
 
 
 func order_everyone(what: String) -> Dictionary:
-	return _done(session.order_everyone(what))
+	return _done(session.order_everyone(what), "order_everyone", [what])
 
 
 func fill_posts() -> Dictionary:
-	return _done(session.fill_posts())
+	return _done(session.fill_posts(), "fill_posts", [])
 
 
 func upgrade_facility(station: String, plot: String = "") -> Dictionary:
-	return _done(session.upgrade_facility(station, plot))
+	return _done(session.upgrade_facility(station, plot), "upgrade_facility", [station, plot])
 
 
 func forge_weapon(kind: String, heat: float) -> Dictionary:
-	return _done(session.forge_weapon(kind, heat))
+	return _done(session.forge_weapon(kind, heat), "forge_weapon", [kind, heat])
 
 
 func equip(id: String, armory_index: int) -> Dictionary:
-	return _done(session.equip(id, armory_index))
+	return _done(session.equip(id, armory_index), "equip", [id, armory_index])
 
 
 func repair(id: String) -> Dictionary:
-	return _done(session.repair(id))
+	return _done(session.repair(id), "repair", [id])
 
 
 func treat(id: String, method: String) -> Dictionary:
-	return _done(session.treat(id, method))
+	return _done(session.treat(id, method), "treat", [id, method])
 
 
 func commit_synthesis(host_id: String, fodder_id: String) -> Dictionary:
-	return _done(session.commit_synthesis(host_id, fodder_id))
+	return _done(session.commit_synthesis(host_id, fodder_id), "commit_synthesis", [host_id, fodder_id])
 
 
 func start_promotion(id: String) -> Dictionary:
-	return _done(session.start_promotion(id))
+	return _done(session.start_promotion(id), "start_promotion", [id])
 
 
 func conclude_promotion() -> Dictionary:
-	return _done(session.conclude_promotion())
+	return _done(session.conclude_promotion(), "conclude_promotion", [])
 
 
 func choose_road(id: String, road: String) -> Dictionary:
-	return _done(session.choose_road(id, road))
+	return _done(session.choose_road(id, road), "choose_road", [id, road])
 
 
 func ask_to_teach(id: String) -> Dictionary:
-	return _done(session.ask_to_teach(id))
+	return _done(session.ask_to_teach(id), "ask_to_teach", [id])
 
 
 func ask_back(id: String) -> Dictionary:
-	return _done(session.ask_back(id))
+	return _done(session.ask_back(id), "ask_back", [id])
 
 
 func duel(a: String, b: String) -> Dictionary:
-	return _done(session.duel(a, b))
+	return _done(session.duel(a, b), "duel", [a, b])
 
 
 func start_expedition(floor_num: int, squad: Array[String], leader_id: String, plan: Dictionary = {}, second: Array[String] = [], mission: String = "", stair: bool = false) -> Dictionary:
 	_bank = 0.0
-	return _done(session.start_expedition(floor_num, squad, leader_id, plan, second, mission, stair))
+	return _done(session.start_expedition(floor_num, squad, leader_id, plan, second, mission, stair), "start_expedition", [floor_num, squad, leader_id, plan, second, mission, stair])
 
 
 func issue_tactical_arrow(from: Vector2, to: Vector2, part: String = "") -> Dictionary:
@@ -279,60 +337,60 @@ func emergency_evacuate() -> Dictionary:
 
 
 func finish_expedition() -> Dictionary:
-	return _done(session.finish_expedition())
+	return _done(session.finish_expedition(), "finish_expedition", [])
 
 
 func resolve_decision(choice_id: String) -> Dictionary:
-	return _done(session.resolve_decision(choice_id))
+	return _done(session.resolve_decision(choice_id), "resolve_decision", [choice_id])
 
 
 func enshrine_from_armory(index: int) -> Dictionary:
-	return _done(session.enshrine_from_armory(index))
+	return _done(session.enshrine_from_armory(index), "enshrine_from_armory", [index])
 
 
 func give_gift(hero_id: String, gift_id: String) -> Dictionary:
-	return _done(session.give_gift(hero_id, gift_id))
+	return _done(session.give_gift(hero_id, gift_id), "give_gift", [hero_id, gift_id])
 
 
 func compose_stone() -> Dictionary:
-	return _done(session.compose_stone())
+	return _done(session.compose_stone(), "compose_stone", [])
 
 
 func craft_item(id: String) -> Dictionary:
-	return _done(session.craft_item(id))
+	return _done(session.craft_item(id), "craft_item", [id])
 
 
 func use_item(hero_id: String, item_id: String) -> Dictionary:
-	return _done(session.use_item(hero_id, item_id))
+	return _done(session.use_item(hero_id, item_id), "use_item", [hero_id, item_id])
 
 
 func start_dig(id: String) -> Dictionary:
-	return _done(session.start_dig(id))
+	return _done(session.start_dig(id), "start_dig", [id])
 
 
 func restore_ward(ward: int) -> Dictionary:
-	return _done(session.restore_ward(ward))
+	return _done(session.restore_ward(ward), "restore_ward", [ward])
 
 
 func use_ruin(id: String, hero_id: String = "") -> Dictionary:
-	return _done(session.use_ruin(id, hero_id))
+	return _done(session.use_ruin(id, hero_id), "use_ruin", [id, hero_id])
 
 
 func seek_engraving(hero_id: String, depth: String) -> Dictionary:
-	return _done(session.seek_engraving(hero_id, depth))
+	return _done(session.seek_engraving(hero_id, depth), "seek_engraving", [hero_id, depth])
 
 
 func assign_terrace(hero_id: String, terrace: int) -> Dictionary:
-	return _done(session.assign_terrace(hero_id, terrace))
+	return _done(session.assign_terrace(hero_id, terrace), "assign_terrace", [hero_id, terrace])
 
 
 func spar(a: String, b: String) -> Dictionary:
-	return _done(session.spar(a, b))
+	return _done(session.spar(a, b), "spar", [a, b])
 
 
 func start_mock(floor_num: int, squad: Array[String], leader_id: String, plan: Dictionary = {}, side: String = "heroes") -> Dictionary:
 	_bank = 0.0
-	return _done(session.start_mock(floor_num, squad, leader_id, plan, side))
+	return _done(session.start_mock(floor_num, squad, leader_id, plan, side), "start_mock", [floor_num, squad, leader_id, plan, side])
 
 
 func buy_in_raid(item_id: String, at: Vector2) -> Dictionary:
@@ -340,42 +398,44 @@ func buy_in_raid(item_id: String, at: Vector2) -> Dictionary:
 
 
 func sell_stones(count: int = 1) -> Dictionary:
-	return _done(session.sell_stones(count))
+	return _done(session.sell_stones(count), "sell_stones", [count])
 
 
 func turn_decree(id: String) -> Dictionary:
-	return _done(session.turn_decree(id))
+	return _done(session.turn_decree(id), "turn_decree", [id])
 
 
 ## An empty id takes the job away from whoever has it.
 func appoint(office: String, id: String) -> Dictionary:
-	return _done(session.appoint(office, id))
+	return _done(session.appoint(office, id), "appoint", [office, id])
 
 
 func wear(id: String, index: int) -> Dictionary:
-	return _done(session.wear(id, index))
+	return _done(session.wear(id, index), "wear", [id, index])
 
 
 func restyle(id: String, dna: String) -> Dictionary:
-	return _done(session.restyle(id, dna))
+	return _done(session.restyle(id, dna), "restyle", [id, dna])
 
 
 func set_overtime(id: String, on: bool) -> Dictionary:
-	return _done(session.set_overtime(id, on))
+	return _done(session.set_overtime(id, on), "set_overtime", [id, on])
 
 
 func dispatch_trainee(id: String) -> Dictionary:
-	return _done(session.dispatch_trainee(id))
+	return _done(session.dispatch_trainee(id), "dispatch_trainee", [id])
 
 
 func wait_until_dawn() -> Dictionary:
-	return _done(session.wait_until_dawn())
+	return _done(session.wait_until_dawn(), "wait_until_dawn", [])
 
 
 func hold_funeral(kind: String) -> Dictionary:
-	return _done(session.hold_funeral(kind))
+	return _done(session.hold_funeral(kind), "hold_funeral", [kind])
 
 
 func clear_report() -> void:
 	session.report = {}
+	if link != null:
+		link.command("clear_report", [])
 	commit()
