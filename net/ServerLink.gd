@@ -13,6 +13,7 @@ enum { IDLE, OPENING, ASKING, PLAYING, LOST, OVER }
 const HERE: int = 2000                    # ms between two signs of life
 const ANSWER: int = 8000                  # ms without a word, and the line counts as cut
 const RETRY: int = 1500
+const STEP: int = 1000                    # ticks of a fight in one message. The server takes no more than GameServer.AHEAD
 const WAITING: int = 24                   # unanswered commands, then the game waits
 
 const WORDS: Dictionary = {
@@ -45,6 +46,8 @@ var _ask: Dictionary = {}
 var _seat: String = ""
 var _queue: Array[Dictionary] = []        # {message, digest}: sent, not answered
 var _sent: int = 0                        # orders of this fight the server has, or will have when the line holds
+var _at: int = 0                          # and the tick it has been told of
+var _reached: int = 0                     # how far the fight is here, told or not. Its last order is not its end
 var _fight_n: int = 0
 var _told: Array = []                     # the last fight message, so that the same one does not go up twice
 var _heard: int = 0
@@ -152,6 +155,8 @@ func command(what: String, args: Array) -> void:
 	_queue.append({"m": m, "digest": Wire.digest(session) if what != "come_back" else ""})
 	if what in ["start_expedition", "start_mock"]:
 		_sent = 0
+		_at = 0
+		_reached = 0
 		_told = []
 		_fight_n = number
 	_up(m)
@@ -159,8 +164,10 @@ func command(what: String, args: Array) -> void:
 
 ## Tells the server how far the fight is and what was ordered since the last time.
 func fight() -> void:
-	if state == PLAYING and session.raid != null:
-		_up_fight(session.raid.ticks)
+	if session.raid != null:
+		_reached = session.raid.ticks
+		if state == PLAYING:
+			_up_fight(_reached)
 
 
 func _up_fight(tick: int) -> void:
@@ -168,15 +175,24 @@ func _up_fight(tick: int) -> void:
 	if now == _told:
 		return
 	_told = now
-	_up({"t": "fight", "n": _fight_n, "from": _sent, "orders": session.orders.slice(_sent), "tick": tick})
-	_sent = session.orders.size()
+	while tick - _at > STEP:                 # after a cut line there can be much to catch up on
+		_up_part(_at + STEP)
+	_up_part(tick)
+
+
+func _up_part(tick: int) -> void:
+	var end: int = _sent
+	while end < session.orders.size() and int(session.orders[end][0]) <= tick:
+		end += 1
+	_up({"t": "fight", "n": _fight_n, "from": _sent, "orders": session.orders.slice(_sent, end), "tick": tick})
+	_sent = end
+	_at = tick
 
 
 ## finish_expedition() has put the fight away already. Its orders are still written down, and each went up when it was given.
 func _flush_last_fight() -> void:
-	if session.orders.size() > _sent:
-		_up({"t": "fight", "n": _fight_n, "from": _sent, "orders": session.orders.slice(_sent), "tick": int(session.orders[-1][0])})
-		_sent = session.orders.size()
+	if session.orders.size() > _sent or _reached > _at:
+		_up_fight(_reached if session.orders.is_empty() else maxi(_reached, int(session.orders[-1][0])))
 
 
 func _up(m: Dictionary) -> void:
@@ -267,6 +283,8 @@ func _account(m: Dictionary) -> void:
 	away_hours = int(m.get("away", 0))
 	_queue.clear()
 	_sent = 0
+	_at = session.raid.ticks if session.raid != null else 0
+	_reached = _at
 	_told = []
 	_fight_n = number
 	state = PLAYING
@@ -292,6 +310,7 @@ func _resumed(m: Dictionary) -> void:
 	var in_fight: bool = _fight_n == int(m["n"])
 	if in_fight and (session.raid != null or not _queue.is_empty()):     # a fight that is over here may not be over there
 		_sent = mini(int(m["got"]), session.orders.size())
+		_at = int(m["tick"])
 		_told = []
 		if session.raid != null:
 			fight()
@@ -299,10 +318,14 @@ func _resumed(m: Dictionary) -> void:
 			_flush_last_fight()
 	for q: Dictionary in _queue:
 		_wire.send(q["m"])
-		if q["m"]["c"] in ["start_expedition", "start_mock"] and session.raid != null:
+		if q["m"]["c"] in ["start_expedition", "start_mock"] and int(q["m"]["n"]) + 1 == _fight_n:
 			_sent = 0
+			_at = 0
 			_told = []
-			fight()
+			if session.raid != null:
+				fight()
+			else:
+				_flush_last_fight()              # begun and over, and the server knows of neither
 	if session.raid == null and not _back:
 		command("come_back", [])             # however long that took
 

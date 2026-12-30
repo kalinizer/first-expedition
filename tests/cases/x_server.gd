@@ -87,6 +87,8 @@ func run() -> void:
 	_every_command()
 	_tampered()
 	_cut_line()
+	_all_of_it_lost()
+	_slow_to_the_end()
 	_abandoned()
 	_killed()
 	_damaged()
@@ -596,6 +598,50 @@ func _cut_line() -> void:
 	d.link._wire._in.clear()
 	_agree(d, "a summons whose answer was lost")
 	same(_seat(d).session.heroes.size(), people + 1, "brings one person and not two")
+	d.link.close()
+
+
+## Nothing of a long fight arrived before the line went: all of it goes up again, in steps the server takes.
+func _all_of_it_lost() -> void:
+	for started: bool in [true, false]:       # the server knows the squad left, or not even that
+		var d: Device = _join()
+		_gift(d)
+		for i: int in 5:
+			d.act("summon", ["normal"])
+		_both(d, func(s: GameSession) -> void:
+			calm(s)
+			s.floors_cleared = 1)
+		if not started:
+			d.link._wire.peer.disconnect_from_host()
+		check(d.act("start_expedition", [2, ids(d.s()), d.s().heroes[0].hero_id, {}, [] as Array[String], ""])["ok"], "a squad leaves for a long fight")
+		if started:
+			_settle(d)
+			d.link._wire.peer.disconnect_from_host()
+		while d.s().raid.outcome == "" and d.s().raid.ticks < GameServer.AHEAD + 100:
+			d.fight(1)
+		d.s().rally_flare(d.s().raid.bp.size * 0.5)
+		d.s().emergency_evacuate()
+		d.fight(FightRecord.LONGEST)
+		check(int(d.s().orders[-1][0]) > GameServer.AHEAD, "with an order later than one message may reach", str(d.s().orders[-1]))
+		d.act("finish_expedition")
+		_agree(d, "all of it was lost on the way, %s: it still counts as it was fought" % ("but for the start" if started else "and the start too"))
+		d.link.close()
+
+
+## The last seconds were slow, and the line went before the server heard how it ended.
+func _slow_to_the_end() -> void:
+	var d: Device = _ready_to_fight()
+	d.fight(60)
+	_settle(d)
+	var ahead: GameSession = GameSession.from_dict(d.s().to_dict())       # when it will be over if nobody says a word
+	FightRecord.play(ahead, [], 0, FightRecord.LONGEST)
+	d.link._wire.peer.disconnect_from_host()
+	d.fight(ahead.raid.ticks - 12 - d.s().raid.ticks, false)
+	check(d.s().start_slow(), "time is slowed just before the end")
+	d.fight(FightRecord.LONGEST, false)
+	check(d.s().raid.outcome != "" and d.s().raid.ctl.slowmo, "and is slow when it is over")
+	d.act("finish_expedition")
+	_agree(d, "the server takes the end as it was, and not at full speed")
 	d.link.close()
 
 
