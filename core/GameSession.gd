@@ -1543,6 +1543,7 @@ func start_promotion(id: String) -> Dictionary:
 	trial = PromotionEngine.run(h, world_of(h), _next_stream("PROMOTION"))
 	trial["name"] = h.hero_name
 	trial["visual"] = h.visual.duplicate()
+	trial["rooms"] = Depths.rooms(self, h)
 	if trial["success"]:
 		var before: int = Recollection.open_count(h)
 		PromotionEngine.ascend(h)
@@ -1564,6 +1565,15 @@ func start_promotion(id: String) -> Dictionary:
 		_remove(h)
 		bonds.forget(h.hero_id)
 	return {"ok": true, "reason": "", "trial": trial}
+
+
+## The one thing the Master may say to somebody in there, see Depths.
+func speak_in_chamber(word: String) -> Dictionary:
+	var why: String = Depths.problem(trial, word)
+	if why != "":
+		return no(why)
+	Depths.say(trial, word, hero(trial["hero_id"]))
+	return {"ok": true, "reason": ""}
 
 
 ## Called when the doors open on screen. The result was fixed and saved when they closed.

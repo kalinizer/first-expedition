@@ -1,0 +1,35 @@
+{
+  "_note": "What waits in the Promotion Chamber: rooms made of one person's own past, see core/hero/Depths.gd. props and others are drawn by render/depths/DepthsView.gd. others: how many stand there, and how. {name} the one who goes in, {who} somebody they knew, {town} and {fall} where they come from and what became of it, {floor}, {foe}.",
+  "most": 5,
+  "home": {"props": "town", "others": 4, "pose": "away",
+    "lines": ["{town}. Every window is lit.", "It is {town}, on some evening before the {fall}."],
+    "well": "{name} does not go in. Not this time.", "badly": "Somebody in there calls {name} by the old name."},
+  "trauma": {
+    "Orphaned": {"props": "table", "others": 2, "pose": "away", "lines": ["The table is laid for three."], "well": "{name} sits down, eats, and gets up again.", "badly": "The two at the door do not turn round."},
+    "Mentor": {"props": "benches", "others": 5, "pose": "facing", "lines": ["The schoolroom. All the seats are taken."], "well": "{name} says the lesson to the end.", "badly": "They all have their hands up."},
+    "Deserter": {"props": "road", "others": 4, "pose": "marching", "lines": ["The road they ran down, and the others still on it."], "well": "{name} walks the other way, against them.", "badly": "Nobody shouts. They only look."},
+    "Buried": {"props": "stones", "others": 1, "pose": "lying", "lines": ["Under the stones again. Somebody is knocking."], "well": "{name} knocks back.", "badly": "The knocking stops."},
+    "Sole Survivor": {"props": "town", "others": 6, "pose": "lying", "lines": ["Their own village. Nobody gets up."], "well": "{name} says every name, and knows them all.", "badly": "There is one place left in the row."},
+    "Oathbroken": {"props": "gate", "others": 3, "pose": "facing", "lines": ["The gate, still standing. They were told to hold it."], "well": "{name} takes the post.", "badly": "It opens from the inside."},
+    "Plague-marked": {"props": "beds", "others": 5, "pose": "lying", "lines": ["A ward with forty beds. All of them cough."], "well": "{name} goes from bed to bed.", "badly": "There is a bed with their name on it."},
+    "": {"props": "door", "others": 1, "pose": "away", "lines": ["A door they once shut on somebody."], "well": "{name} opens it.", "badly": "It is locked from the other side."}
+  },
+  "memory": {
+    "saw_die": {"props": "field", "lines": ["Floor {floor}. {who} is still standing."], "well": "{name} stays with {who} until it is over.", "badly": "Three steps. It was only three steps."},
+    "left": {"props": "door", "lines": ["The portal on Floor {floor}, and {who} on the wrong side of it."], "well": "{name} says it aloud: I went without you.", "badly": "{who} asks if it was cold, on the way home."},
+    "lost_pupil": {"props": "field", "lines": ["{who}, holding the weapon the way {name} showed them."], "well": "{name} shows it once more. Properly.", "badly": "{who} does it exactly as they were taught."},
+    "saved": {"props": "field", "lines": ["Floor {floor}, and {who} getting there in time."], "well": "This time {name} gets up without help.", "badly": "This time {who} is late."},
+    "wounded": {"props": "field", "lines": ["Floor {floor}. {foe}, much larger than it was."], "well": "{name} sees that it limps.", "badly": "The old wound opens."},
+    "broke_word": {"props": "door", "lines": ["What you promised {name}, and nobody came."], "well": "{name} stops waiting for it.", "badly": "{name} waits a little longer."}
+  },
+  "self": {"props": "nothing", "others": 0, "pose": "facing",
+    "lines": ["There is only one other in here. It has {name}'s face."],
+    "well": "{name} goes straight at it.", "badly": "It knows every blow before it falls.",
+    "won": "It steps aside.", "lost": "It is the one that stays standing."},
+  "words": {
+    "_note": "The Master may say one thing into the dark, once. It changes what they bring out, and never whether they come out.",
+    "walk": {"say": "Keep walking.", "does": {"composure": 6}, "told": "Calmer for good: +6 composure", "after": "Somebody said keep walking. So I did."},
+    "look": {"say": "Look at it.", "does": {"origin_memory": 0.12, "stress": -10}, "told": "Remembers more, carries less: 10 stress gone", "after": "You told me to look. It was smaller than I thought."},
+    "come": {"say": "Come back to us.", "does": {"loyalty": 8}, "told": "Knows who was waiting: +8 loyalty", "after": "I heard you. I was going to come anyway."}
+  }
+}
