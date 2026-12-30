@@ -23,7 +23,7 @@ uniform int water = -1;                       // which preset is water
 
 void vertex() {
 	int id = int(UV2.x + 0.5);
-	own.z = id >= 100 ? 1.0 : 0.0;
+	own.z = id >= 200 ? 3.0 : id >= 100 ? 1.0 : 0.0;       // under a roof, opens round people
 	id = id % 100;
 	own.z = id == water ? 2.0 : own.z;
 	own.x = fract(UV2.y);
@@ -78,7 +78,7 @@ void fragment() {
 	vec2 far = world.xz * 0.031 + world.y * 0.017;
 	float broad = texture(noise, far).r;
 	float fine = texture(noise, world.xz * 0.21 + world.y * 0.13).r;
-	if (own.z > 1.5) {                                            // pools, troughs and wells
+	if (own.z > 1.5 && own.z < 2.5) {                                            // pools, troughs and wells
 		vec2 w = world.xz + world.y;
 		float r0 = texture(noise, w * 0.16 + vec2(TIME * 0.02, 0.0)).r + texture(noise, w * 0.23 - vec2(0.0, TIME * 0.025)).r;
 		float rx = texture(noise, (w + vec2(0.12, 0.0)) * 0.16 + vec2(TIME * 0.02, 0.0)).r + texture(noise, (w + vec2(0.12, 0.0)) * 0.23 - vec2(0.0, TIME * 0.025)).r;
@@ -121,12 +121,12 @@ void fragment() {
 		float lies = smoothstep(0.35, 0.8, wn.y);
 		float green = feel.w * mossy * smoothstep(0.52, 0.72, broad * 0.6 + fine * 0.45 + (1.0 - pic.a) * 0.18) * (0.35 + 0.65 * lies);
 		c = mix(c, moss_color * (0.6 + 0.8 * fine), green * (1.0 - metal));
-		float white = snowed * lies * smoothstep(0.25, 0.45, fine * 0.5 + broad * 0.4 + snowed * 0.3);
+		float white = snowed * step(own.z, 2.5) * lies * smoothstep(0.25, 0.45, fine * 0.5 + broad * 0.4 + snowed * 0.3);
 		c = mix(c, snow_color, white);
 		rough = mix(rough, 0.75, white);
 		metal *= 1.0 - white;
 	}
-	float damp = wet * (1.0 - metal) * step(glow, 0.05);
+	float damp = wet * step(own.z, 2.5) * (1.0 - metal) * step(glow, 0.05);
 	c *= 1.0 - 0.38 * damp;
 	rough = mix(rough, rough * 0.42, damp);
 	if (glow < 0.05) {

@@ -6,6 +6,8 @@ class_name CitadelKit extends BlockKit
 var fine: float = 1.6
 ## Parts added while this is on open up when somebody stands behind them.
 var opens: bool = false
+## Parts added while this is on lie under a roof: no snow and no rain.
+var dry: bool = false
 ## How far what is added now has gone to ruin, 0 to 1: grey and dark, and nothing in it burns.
 var ruin: float = 0.0
 ## Where the ward being built lies. Everything placed with at() counts from here.
@@ -36,7 +38,7 @@ static func citadel_material() -> ShaderMaterial:
 func _mark(surface: String) -> Vector2:
 	_count += 1
 	var made_of: String = swap.get(surface, surface)
-	return Vector2(Surfaces.id(made_of) + (100 if opens else 0), floorf(ruin * 99.0) + fposmod(_count * 0.61803, 0.98) + 0.01)
+	return Vector2(Surfaces.id(made_of) + (100 if opens else 200 if dry else 0), floorf(ruin * 99.0) + fposmod(_count * 0.61803, 0.98) + 0.01)
 
 
 ## A modelled piece. dye: surfaces of it that are another one here, {"slate": "tile"}. big: its size, never uneven by more than a little.
@@ -233,12 +235,16 @@ func barrel(p: Vector3, s: float = 1.0, inside: String = "planks") -> CitadelKit
 
 func bed(p: Vector3, blanket: String, _frame: String = "logs", rise: float = 0.0) -> CitadelKit:
 	var cloth: String = {"banner_blue": "banner_blue_plain", "banner_red": "canvas_red"}.get(blanket, blanket)
+	dry = true
 	piece("bed" if rise == 0.0 else "bunk", p, 0.0, Vector3.ONE, {"canvas_red": cloth})
+	dry = false
 	return self
 
 
 func table(p: Vector3, w: float, d: float, top: String = "planks", h: float = 0.56) -> CitadelKit:
+	dry = true
 	piece("table", p, 0.0, Vector3(w / 1.6, (h + 0.09) / 0.73, d / 0.74), {"planks": "polished"} if top == "dark_wood" else {})
+	dry = false
 	return self
 
 

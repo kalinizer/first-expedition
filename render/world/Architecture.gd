@@ -32,7 +32,9 @@ static func house(k: CitadelKit, c: Vector3, w: float, d: float, grade: int, flo
 	var back: float = c.z - d / 2.0
 	var y: float = c.y
 	var tall: float = float(s["tall"])
+	k.dry = true
 	k.box(c + Vector3(0, -0.04, 0), Vector3(w + 0.1, 0.12, d + 0.1), floor_of if floor_of != "" else s["floor"])
+	k.dry = false
 	_line(k, "plinth", Vector3(c.x - w / 2.0, y - 0.07, c.z + d / 2.0), Vector3(c.x + w / 2.0, y - 0.07, c.z + d / 2.0), 1.0, 0.0, dye)
 	_line(k, s["wall"], Vector3(c.x - w / 2.0, y, back), Vector3(c.x + w / 2.0, y, back), 2.0, 0.0, dye, tall / 2.3)
 	for side: float in [-1.0, 1.0]:
@@ -83,7 +85,9 @@ static func closed(k: CitadelKit, c: Vector3, w: float, d: float, grade: int, fl
 	var x1: float = c.x + w / 2.0
 	var z0: float = c.z - d / 2.0
 	var z1: float = c.z + d / 2.0
+	k.dry = true
 	k.box(c + Vector3(0, -0.04, 0), Vector3(w + 0.1, 0.12, d + 0.1), floor_of)
+	k.dry = false
 	_line(k, s["wall"], Vector3(x0, c.y, z0), Vector3(x1, c.y, z0), 2.0, 0.0, dye, high)
 	_line(k, "plinth", Vector3(x0, c.y - 0.07, z1 + 0.12), Vector3(x1, c.y - 0.07, z1 + 0.12), 1.0, 0.0, dye)
 	for x: float in [x0, x1]:

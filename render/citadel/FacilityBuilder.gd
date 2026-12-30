@@ -93,6 +93,10 @@ static func _memorial(k: CitadelKit, level: int) -> void:
 	if level > 1:
 		for s: float in [-1.0, 1.0]:
 			k.piece("figure", p + Vector3(s * 3.35, 0, -0.5), -s * 20.0, Vector3.ONE * 1.9)
+	if level > 2:
+		for s: float in [-1.0, 1.0]:
+			k.piece("cypress", p + Vector3(s * 3.4, 0, -1.6), 0.0, Vector3.ONE * 0.8)
+			k.piece("planter", p + Vector3(s * 3.3, 0, 0.75), 0.0, Vector3(0.7, 0.9, 0.8)).piece("flowers", p + Vector3(s * 3.3, 0.3, 0.75))
 
 
 static func relic(k: CitadelKit, i: int) -> void:
@@ -129,6 +133,14 @@ static func _yard(k: CitadelKit, level: int) -> void:
 		k.piece("banner_pole", p + Vector3(2.6, 0, -2.6))
 		k.piece("rug", p + Vector3(0.2, 0.035, 0.7), 0.0, Vector3(2.8, 1, 2.2), {"rug": "sand", "banner_blue_plain": "path"})
 		k.torch(p + Vector3(-3.3, 0, 1.2), 1.5).torch(p + Vector3(3.3, 0, 2.6), 1.5)
+	if level >= 4:                            # a second rack, and shields won from somebody
+		k.piece("weapon_rack", p + Vector3(2.75, 0, -1.2), -90.0, Vector3(0.9, 0.9, 0.9))
+		for i: int in 3:
+			k.piece("shield", p + Vector3(-2.2 + i * 2.2, 0.62, -2.38), 0.0, Vector3.ONE * 0.75)
+	if level >= 5:
+		for s: float in [-1.0, 1.0]:
+			k.piece("figure", p + Vector3(s * 1.1, 0, -3.05), 0.0, Vector3.ONE * 2.0)
+		k.piece("banner_pole", p + Vector3(-3.3, 0, 2.6), 0.0, Vector3.ONE, {"banner": "banner_blue"})
 
 
 ## Level 1 has eight beds. Each level adds four: bunks over the back row, over the front row, then tents.
@@ -219,6 +231,14 @@ static func _mess(k: CitadelKit, level: int) -> void:
 		k.piece("barrel", p + Vector3(2.9, 0.06, 1.95), 0.0, Vector3.ONE * 1.1)
 		k.piece("lamp_post", p + Vector3(-4.0, 0, 2.5))
 		k.lamp(p + Vector3(-3.5, 2.0, 2.5), 5.0, Color("ffb060"), 1.4)
+	if level >= 4:
+		k.piece("banner_wall", p + Vector3(0.75, 2.35, -2.45), 0.0, Vector3.ONE, {"banner": "banner_blue"})
+		k.piece("barrel", p + Vector3(4.1, 0.0, 0.95)).piece("herbs", p + Vector3(2.0, 2.15, -2.0), 0.0, Vector3.ONE * 1.1)
+		k.piece("flower_pot", p + Vector3(-3.35, 0, 3.1)).piece("flower_pot", p + Vector3(3.35, 0, 3.1))
+	if level >= 5:                            # a sign of its own, and lights for the feast days
+		k.piece("sign_inn", p + Vector3(-3.95, 1.55, 1.2))
+		k.piece("lamp_post", p + Vector3(4.0, 0, 2.5), 180.0)
+		k.lamp(p + Vector3(3.5, 2.0, 2.5), 5.0, Color("ffb060"), 1.4)
 	_cots(k, level)
 
 
@@ -292,6 +312,13 @@ static func _smithy(k: CitadelKit, level: int) -> void:
 		k.piece("crate", p + Vector3(-4.4, 0, -0.9), 12.0)
 		k.piece("sack", p + Vector3(-4.5, 0, -1.75))
 		k.lamp(p + Vector3(-2.0, 1.4, 0.4), 4.0, Color("ff9c48"), 1.2)
+	if level >= 4:
+		k.piece("weapon_rack", p + Vector3(-3.05, 0.06, 0.5), 90.0, Vector3(0.9, 0.9, 0.9))
+		k.piece("ingots", p + Vector3(-4.35, 0, 1.5), 74.0).piece("barrel_water", p + Vector3(4.3, 0, 0.3))
+	if level >= 5:                            # two suits it is proud of stand at the front
+		for s: float in [-1.0, 1.0]:
+			k.piece("figure", p + Vector3(s * 3.25, 0, 2.9), -s * 12.0, Vector3.ONE * 1.9, {"trim": "iron", "ashlar": "iron", "blocks": "iron"})
+		k.piece("banner_wall", p + Vector3(2.55, 2.3, back + 0.24), 0.0, Vector3(0.8, 0.8, 0.8), {"banner": "banner_blue"})
 
 
 static func _workshop(k: CitadelKit, level: int) -> void:
@@ -415,6 +442,11 @@ static func _quarters(k: CitadelKit, level: int) -> void:
 		k.piece("banner_pole", p + Vector3(4.6, 0, 2.6), 0.0, Vector3.ONE, {"banner": "banner_blue"})
 		k.piece("balcony", p + Vector3(1.5, 2.55, 3.4 - 6.75), 0.0, Vector3(1.0, 0.9, 0.9))
 		k.piece("flower_pot", p + Vector3(1.2, 0.07, 1.4), 0.0, Vector3.ONE * 1.2, {"clay": "gold"})
+	if level >= 3:                            # clipped trees and lamps by the door
+		for s: float in [-1.0, 1.0]:
+			k.piece("cypress", p + Vector3(0.8 + s * 1.35, 0, 4.0), 0.0, Vector3.ONE * 0.55)
+		k.piece("lamp_post", p + Vector3(-4.7, 0, 3.6))
+		k.lamp(p + Vector3(-4.2, 2.0, 3.6), 5.0, Color("ffc27a"), 1.4)
 
 
 static func suite_at(n: int) -> Vector3:

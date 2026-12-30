@@ -3,7 +3,7 @@ class_name Weather extends Node3D
 ## same account has the same weather, before and after saving. It is only looks; nothing in core/ knows of it.
 
 const SPELL: float = 6.0                     # hours one kind of weather lasts
-const DROPS: int = 900
+const DROPS: int = 1300
 
 var _fall: MultiMeshInstance3D
 var _look: ShaderMaterial
@@ -48,6 +48,8 @@ func _ready() -> void:
 	mm.mesh = quad
 	mm.custom_aabb = AABB(Vector3(-400, -100, -400), Vector3(800, 300, 800))
 	mm.instance_count = DROPS
+	for i: int in DROPS:                     # or every drop is folded up into one point
+		mm.set_instance_transform(i, Transform3D.IDENTITY)
 	_fall = MultiMeshInstance3D.new()
 	_fall.multimesh = mm
 	_fall.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -61,4 +63,4 @@ func show_fall(rain: float, snow: float, light: Color) -> void:
 	if _fall.visible:
 		_fall.multimesh.visible_instance_count = Quality.some(roundi(DROPS * much))
 		_look.set_shader_parameter("snow", 1.0 if snow > rain else 0.0)
-		_look.set_shader_parameter("light", light)
+		_look.set_shader_parameter("light", light if snow > rain else light.lerp(Color("cfe0ee"), 0.35))
