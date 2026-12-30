@@ -316,6 +316,8 @@ static func answered(s: GameSession, e: Dictionary, d: Dictionary) -> void:
 	st.erase("open")
 	(st["told"] as Array).append({"day": s.clock.day(), "text": line})
 	s.say(line, "bond")
+	if id == MAIN:
+		Keepers.told(s)
 	var share: float = 1.0 if id == MAIN else 0.5
 	for h: HeroData in s.heroes:
 		var side: String = {"Loyalist": "crown", "Rebel": "risen"}.get(h.faction_polarity, "away")

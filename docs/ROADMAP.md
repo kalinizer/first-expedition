@@ -457,3 +457,10 @@ Waiting at Checkpoint 1 for the owner. The diary, pictures and test output are i
 - **Quests come out of it:** one long story of five steps and a short one for every land, carried by somebody of yours. Steps are done by playing on; only the end asks a question. If the carrier dies, whoever was closest takes it over.
 - Seen on the World page, with a line on the Tower screen for what is done up there.
 - **Limits:** 8 long and 10 short outlines, so two worlds can share an outline with other names, culprits and reasons. The truth does not yet change floors or enemies.
+
+### The truth of a world in the Tower, 30 December 2026 (`core/tower/Keepers.gd`, `tests/cases/x_keepers.gd`)
+- **Keepers:** whoever lied about the end pays nine people to stand on nine floors, the same ones for the whole account. Each comes by name instead of others worth as much, and leaves a page of the truth. Never on a boss floor, on a mission, or beside a Nemesis, a grudge or somebody left behind.
+- **Marks:** two of the six kinds of elite carry the end of the world in name and numbers (Glass-Handed, Bark-Skinned, Hollow ...), fourteen in all.
+- **How the long story ends counts:** said aloud, the keepers go home. Kept quiet, they stay.
+- 24 squads with and without a keeper: 17 and 18 floors won, 36 and 32 dead.
+- Only for accounts of one world whose Tower has its air. The fixed finds on the floors ("Why it fell") are the same in every world: they tell what the summoning did, not this world's own secret.

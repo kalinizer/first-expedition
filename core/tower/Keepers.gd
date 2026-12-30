@@ -44,14 +44,28 @@ static func kept(s: GameSession) -> Dictionary:
 
 ## Who stands there now, or {}. Once the truth has been said aloud there is nothing left to be paid for.
 static func on(s: GameSession, floor_num: int, mission: String = "") -> Dictionary:
-	if not s.one_world or not s.tower_air or mission != "" or kept(s).has(str(floor_num)) or int(Saga.state(s, Saga.MAIN).get("chose", -1)) == 0:
+	if not s.one_world or not s.tower_air or mission != "" or kept(s).has(str(floor_num)) or _aloud(s):
 		return {}
 	return (Saga.of(s)["keepers"] as Dictionary).get(floor_num, {})
 
 
+## Whether the long story ended in front of everybody.
+static func _aloud(s: GameSession) -> bool:
+	var chose: int = int(Saga.state(s, Saga.MAIN).get("chose", -1))
+	return chose >= 0 and bool(Saga.of(s)["stories"][Saga.MAIN]["ends"][chose].get("aloud", false))
+
+
+## Said once, on the morning it was answered.
+static func told(s: GameSession) -> void:
+	if _aloud(s) and (Saga.of(s)["keepers"] as Dictionary).keys().any(func(f: int) -> bool: return not kept(s).has(str(f))):
+		s.say(str(table()["gone"]), "good")
+
+
 static func line(s: GameSession, floor_num: int, mission: String) -> String:
 	var k: Dictionary = on(s, floor_num, mission)
-	return "" if k.is_empty() else str(table()["line"]).format({"name": k["name"], "liar": Saga.of(s)["truth"]["liar"]})
+	# By name only once it has come out who pays, in the long story or on the pay sheet
+	var open: bool = kept(s).size() >= 3 or int(Saga.state(s, Saga.MAIN).get("at", 0)) >= 3
+	return "" if k.is_empty() else str(table()["line" if open else "line_before"]).format({"name": k["name"], "liar": Saga.of(s)["truth"]["liar"]})
 
 
 # ------------------------------------------------------------------ in the fight
