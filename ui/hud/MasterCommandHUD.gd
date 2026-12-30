@@ -424,7 +424,7 @@ func refresh() -> void:
 	_listen = true
 	_goal.text = Onboarding.goal(s)
 	# Short words of its own: the session's reason is a sentence, and ran off the edge of the screen
-	_tower_note.text = "Floor %d" % s.highest_open_floor() if s.busy() == "" else "Answer them first" if not s.decision.is_empty() else "Chamber sealed"
+	_tower_note.text = "Floor %d" % s.highest_open_floor() if s.busy() == "" else "Answer first" if not s.decision.is_empty() else "Sealed"
 	_show_goal()
 
 

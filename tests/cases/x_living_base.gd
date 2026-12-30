@@ -108,6 +108,13 @@ func _places(g: Node) -> void:
 	await suite.process_frame
 
 
+## Alone with it, and no more room. Left to choose, they might have talked to somebody in time, and not broken down.
+func _at_the_end(s: GameSession) -> void:
+	s.heroes[0].stress = 100.0
+	s.heroes[0].hunger = 0.0
+	LobbyLife.begin(s, s.heroes[0], "Brood", "stress")
+
+
 func _speeds(g: Node) -> void:
 	g.session = account(8302)
 	g.set_speed(9)
@@ -131,7 +138,7 @@ func _speeds(g: Node) -> void:
 	# News
 	g.slow_for_news = true
 	g.set_speed(5)
-	s.heroes[0].stress = 100.0
+	_at_the_end(s)
 	var heard: Array = []
 	var ear: Callable = func(speed: int, why: String) -> void: heard.append([speed, why])
 	EventBus.speed_changed.connect(ear)
@@ -140,10 +147,10 @@ func _speeds(g: Node) -> void:
 	check(g.speed == 1 and heard.size() == 1 and heard[0][1] != "", "somebody breaking down slows time to 1x, and it says why", str(heard))
 	g.slow_for_news = false
 	g.set_speed(5)
-	s.heroes[0].stress = 100.0
+	_at_the_end(s)
 	while s.clock.hours < 11:
 		g.live(0.1)
-	same(g.speed, 5, "unless the Master has turned that off")
+	check(g.speed == 5 and s.heroes[0].stress < 80.0, "unless the Master has turned that off", "%dx, stress %.0f" % [g.speed, s.heroes[0].stress])
 	EventBus.speed_changed.disconnect(ear)
 	# Out of sight
 	g.leave()

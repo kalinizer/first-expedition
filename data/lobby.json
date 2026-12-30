@@ -13,14 +13,16 @@
 "_seats_note": "Standing places, the same number as CitadelCrowd.SPOTS has. Whoever was posted there, or has had to wait too long for a meal, goes anyway and stands.",
 "seats": {"Eat": 8, "Train": 7, "Talk": 10, "Mourn": 4, "Brood": 5, "Petition": 3, "Heal": 5},
 
-"_meals_note": "At these hours whoever is hungry enough to finish a plate goes to the table. Below this hunger part of the ration would be wasted.",
-"meals": {"hours": [7, 12, 19], "hunger": 60, "pull": 0.30},
+"_meals_note": "At these hours whoever is hungry enough to finish a plate goes to the table. Below this hunger part of the ration would be wasted. night: how much of the wish to eat is left while the kitchen is dark, unless they cannot wait any longer.",
+"meals": {"hours": [7, 12, 19], "hunger": 60, "pull": 0.30, "night": 0.35},
 
 "_hours_note": "From, to and how much: when people would rather do what.",
 "hours": [
 	{"do": "Train", "from": 6, "to": 11, "pull": 0.05, "why": "morning"},
 	{"do": "Talk", "from": 18, "to": 21, "pull": 0.08, "why": "evening"},
-	{"do": "Brood", "from": 20, "to": 23, "pull": 0.03, "why": "dark"}
+	{"do": "Brood", "from": 20, "to": 23, "pull": 0.03, "why": "dark"},
+	{"do": "Rest", "from": 22, "to": 23, "pull": 0.20, "why": "night"},
+	{"do": "Rest", "from": 0, "to": 5, "pull": 0.20, "why": "night"}
 ],
 
 "_free_note": "Nobody drills as gladly as they talk when nobody asked them to. This keeps what idle people learn near what it was before they had a will of their own.",

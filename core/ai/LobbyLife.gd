@@ -59,10 +59,12 @@ static func weigh(s: GameSession, h: HeroData, ctx: Dictionary) -> Dictionary:
 		if float(v.get(act, 0.0)) <= 0.0:       # not something they could do at all
 			return
 		v[act] = maxf(0.01, float(v[act]) + by)
-		if by > float(most.get(act, 0.045)):
+		if because != "" and by > float(most.get(act, 0.045)):
 			most[act] = by
 			why[act] = because
 			who[act] = name_of
+	if night(hour) and h.hunger < float(r["break_hunger"]):
+		v["Eat"] = float(v["Eat"]) * float(r["meals"]["night"])
 	if (r["meals"]["hours"] as Array).has(float(hour)) and h.hunger >= float(r["meals"]["hunger"]):
 		add.call("Eat", float(r["meals"]["pull"]), "meal")
 	for k: Dictionary in r["hours"]:
@@ -70,7 +72,7 @@ static func weigh(s: GameSession, h: HeroData, ctx: Dictionary) -> Dictionary:
 			add.call(k["do"], float(k["pull"]), k["why"])
 	for act: String in r["free"]:
 		if not _asked_of(h, ctx, act):
-			add.call(act, float(r["free"][act]), "nature")
+			add.call(act, float(r["free"][act]), "")      # true of everybody, so it is nobody's reason
 	for t: String in h.personality_traits:
 		var likes: Dictionary = r["traits"].get(t, {})
 		for act: String in likes:
