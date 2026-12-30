@@ -111,7 +111,7 @@
       "group": "yard",
       "name": "Hired teachers",
       "icon": "sword",
-      "text": "People from outside drill whoever is far behind, every night, for gold: one level each, up to six tenths of what the next floor asks. They never take your last 4,000.",
+      "text": "Every night, strangers drill whoever is far behind: one level each, for gold, up to 60% of the level the next floor asks. They never take your last 4,000.",
       "school": {"up_to": 0.6, "most": 8, "base": 60, "level": 30, "keep": 4000},
       "on": "Four strangers with wooden swords came in at the gate and asked where the slow ones were.",
       "off": "The strangers packed their wooden swords. One of them shook hands with everybody."

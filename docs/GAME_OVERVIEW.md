@@ -549,7 +549,13 @@ Twenty floors exist, in three lands: the Goblin Frontier (1 to 10), the Drowned 
 
 **The night on Floor 2 (infiltration).** The same ground in the dark: four guards on fixed rounds, a cage on the far side. One goes in, the others wait. Armour, haste and fear are heard. The light on the ground is exactly what a guard sees. A guard wonders first, then goes to look, and only then shouts. In the cage is a person of your world, who may stay.
 
-**The second squad** holds the portal and does not fight: they can grab one person each when it closes, and bind one wound. **Planned:** a second squad that really fights; daily side dungeons (finished on a branch, not merged, because bot accounts lost twice as many people with them).
+**The second squad** holds the portal, or goes up the other stair. At the portal they do not fight: they can grab one person each when it closes, and bind one wound. **The other stair** is there from Floor 6 on Annihilation and Siege floors with three waves or more. They fight a whole fight of their own out of sight, can die there, and fall back when fewer than half stand. If they hold it, half of the last wave never reaches the first squad. A quarter more pay.
+
+**High stars.** At five stars somebody names one condition, by who they are, and it never changes. Kept, they have one act of their own once a fight. Broken, they still go, but the act sleeps and they hold it against you. After three bosses in the same hand a weapon becomes somebody's.
+
+**Enough.** The job wears people down: a new floor more than a patrol. Whoever stops goes on living in the base, in a small house of their own instead of a bed, and those who stopped teach the new ones (each a quarter faster, at most double).
+
+**Hired teachers** (The house, Rules): every night one level for whoever is far behind, for gold, up to 60% of the level the next floor asks, never with your last 4,000.
 
 ## 12. Fighting
 

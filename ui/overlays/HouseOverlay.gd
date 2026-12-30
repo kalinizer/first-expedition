@@ -95,11 +95,15 @@ func _ask(office: String, id: String, words: String) -> void:
 func _show_rules(s: GameSession) -> void:
 	var line: HBoxContainer = _line()
 	for of: String in House.table()["groups"]:
+		if of == "yard":                        # one switch: a row of its own below, or four columns would be too narrow to read
+			continue
 		var list: VBoxContainer = UiKit.col([], 8)
 		for id: String in House.table()["decrees"]:
 			if House.group(id) == of:
 				list.add_child(_rule(s, id))
 		_beside(line, UiKit.col([UiKit.section(House.table()["groups"][of]), UiKit.scroll(list)], 7))
+	_cols.add_child(UiKit.hairline())
+	_cols.add_child(_rule(s, "hired_teachers", true))
 	if not House.open(s):
 		_cols.add_child(UiKit.para("Three more can be read out once the High Keep stands.", 15, UiKit.FAINT))
 		return
@@ -109,7 +113,8 @@ func _show_rules(s: GameSession) -> void:
 			_beside(line, UiKit.scroll(_rule(s, id)))
 
 
-func _rule(s: GameSession, id: String) -> Control:
+## wide: the words beside the icon instead of under it, for a rule with a row of its own.
+func _rule(s: GameSession, id: String, wide: bool = false) -> Control:
 	var row: Dictionary = House.row(id)
 	var on: bool = House.stands(s.citadel, id)
 	var why: String = House.problem(s, id)
@@ -123,8 +128,8 @@ func _rule(s: GameSession, id: String) -> Control:
 	name_of.add_theme_font_override("font", UiKit.font("title"))
 	name_of.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	name_of.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var out: VBoxContainer = UiKit.col([UiKit.row([UiKit.icon(row["icon"], 24), name_of, turn], 8),
-		UiKit.para(row["text"], 15, UiKit.TEXT if on else UiKit.SOFT)], 5)
+	var words: Label = UiKit.para(row["text"], 15, UiKit.TEXT if on else UiKit.SOFT)
+	var out: VBoxContainer = UiKit.col([name_of, words], 2) if wide else UiKit.col([UiKit.row([UiKit.icon(row["icon"], 24), name_of, turn], 8), words], 5)
 	if row.has("school"):
 		var tonight: Array[Dictionary] = House.school(s, id)
 		var gold: int = 0
@@ -133,4 +138,7 @@ func _rule(s: GameSession, id: String) -> Control:
 		out.add_child(UiKit.para("Tonight: %d %s, %d gold." % [tonight.size(), "person" if tonight.size() == 1 else "people", gold] if not tonight.is_empty() else "Nobody is far enough behind, or the gold does not reach.", 15, UiKit.MARK))
 	if why != "" and on:
 		out.add_child(UiKit.para(why + ".", 15, UiKit.FAINT))
+	if wide:
+		out.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		return UiKit.row([UiKit.icon(row["icon"], 24), out, turn], 12)
 	return out

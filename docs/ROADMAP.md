@@ -30,16 +30,16 @@ Each pass takes the first round that is not ticked. A round too large for one pa
 - [x] 16. Items 13, 14 and 15: rebellion with a leader, truth as a danger, execution
 - [x] 17. Item 16: engravings with grades and a price
 - [x] 18. Items 36 and 39: enemies who remember; three rivals you know
-- [ ] 19. Items 37, 38 and 24: a reputation, a fairy with an interest of her own, a client that cracks
-- [ ] 20. Item 1, first part: Floors 11 to 20, their land, enemies and two bosses
-- [ ] 21. Item 9: a second squad who really fight
-- [ ] 22. Items 19 and 20: what five and six stars are; exclusive arms
+- [x] 19. Items 37, 38 and 24: a reputation, a fairy with an interest of her own, a client that cracks
+- [x] 20. Item 1, first part: Floors 11 to 20, their land, enemies and two bosses
+- [x] 21. Item 9: a second squad who really fight
+- [x] 22. Items 19 and 20: what five and six stars are; exclusive arms
 - [ ] 23. Item 40: the economy along the whole climb
 - [ ] 24. Item 10: a base of hundreds
 - [ ] 25. Item 1, the rest: Floors 21 to 100, one land a round
 - [ ] 26. Item 25: an ending of our own
 - [ ] 27. Item 23: a base that moves
-- [ ] 28. Item 7: the server on this computer only
+- [x] 28. Item 7: the server on this computer only
 - [ ] 29. Items 22 and 21: seasons, a real ranking, the Crack
 
 ## Log
@@ -375,6 +375,14 @@ Waiting at Checkpoint 1 for the owner. The diary, pictures and test output are i
 - **Whole accounts, the same 12 on Standard before and after:** all reach Floor 10. Buried 179 before and 201 after, days 316 and 335. Single accounts swing by more than that both ways, so 12 cannot tell it from chance. Every account met a grudge, nine of them somebody left behind. 73 cases, 0 failed.
 - **Weak:** the numbers of regard are my judgement. Nobody has played it. The bot of the whole accounts never sends anybody away, so meeting them again is only checked, not measured.
 
+### Round 19, 30 December 2026: what they say about you, what she wants, and the small print
+- **The Master (item 37, `core/citadel/Reputation.gd`, `data/reputation.json`).** Twelve stories, each from something that really happened: the dead, whoever was sent away, the Pad, examples, promises kept and broken, people taken in, how a rebellion ended. A newcomer has heard the loudest and one other, says so at the gate, and comes in trusting or afraid because of it. Stories fade by half in twenty days. Whoever your people carried home has heard nothing.
+- **The fairy (item 38, `core/ai/FairyWish.gd`, `data/fairy.json`).** She wants things of her own, and always says so. Yes, no, or do it yourself: then she says what she will do, does it the next morning, and tells you. After a no she keeps her worries about squads to herself for three days, and that stands where the advice would.
+- **The company (item 24, `core/world/Company.gd`, `data/company.json`).** News, terms and fairy make seven claims. Each turns out false only once it has happened in your account, and somebody writes it in the margin. After the first find a line on the title, the plaza or in the Codex is now and then not the company's. Never a false error, nothing about saves or money.
+- **What it does to an account:** six seeds with and without, all to Floor 10: buried mean 18.8 against 12.8, median 12.5 against 13.5. The mean is one account (61 against 19), and the reason is not known.
+- 20 rules broken on purpose, 20 noticed. Seen in the real client at 1280x720 and partly at 740x360.
+- **Weak:** six accounts are too few to call it harmless. A cruel Master was not measured. The company's story and her wishes are invented on placeholder names; the owner reads them before a release. Nobody has played it.
+
 ### Round 20, 30 December 2026: Floors 11 to 20
 - **Ten floors, twelve new enemies, two bosses**, water and nest grounds with rules of their own (`core/combat/Lands.gd`, numbers in `data/floors_1_20.json`), ten things to find and a second closing page. Known floors keep their scenery: Floors 1 to 10 came out identical for 40 accounts before and after.
 - **Measured with whole accounts, not with test squads.** Real accounts have forged gear, engravings and more stars, and the first numbers were far too easy: 0 to 3 dead in 58 first clears. Levels and strength went up and experience came down. After that, seeds 7, 9, 11 and 13: all reached Floor 20, 11 dead in 40 first clears of Floors 11 to 20, every first try won, nobody dead on 17 to 20. Floors 17 to 20 were then made 12% stronger.
@@ -391,3 +399,9 @@ Waiting at Checkpoint 1 for the owner. The diary, pictures and test output are i
 - **A weapon becomes somebody's (item 20)** after three bosses in the same hand: a name, 6% power and 3% critical, in that hand only.
 - **Measured, 30 fights each on Floor 7 at level 17 (`tests/StarTrial.gd`), won and dead a fight:** no high star 8 and 4.17, condition kept 13 and 3.27, broken 11 and 3.77. Good to have, not needed.
 - **Weak:** measured on Floor 7 only. The plan said Floor 20.
+
+### Round 28, 30 December 2026: a game server on this computer
+- **The server plays every account along (item 7, `net/`, `docs/SERVER.md`).** A device does a command at once and sends it up. The server does the same with the same rules and compares a fingerprint of the whole account. If they differ, the server is right. Fights are sent as orders with their tick and fought again. A cut line stops the game and is tried again; in the Tower the server waits a minute and then plays the fight to its end. News is signed and arrives without a new app. Playing offline is as before.
+- **On 127.0.0.1 only,** and the app refuses any other address: the line is not encrypted.
+- **Found on the way:** honest fights were thrown out after a cut line, because the device reported its last order and not the end of the fight, and caught up in steps larger than the server takes. Fixed in the device, no limit loosened. When the branches were joined, the server did not know the other stair and refused every fight with two squads; now it does, and one is fought over the line in `x_server`.
+- **Weak:** only this Mac was tested, so whether a phone or Windows fights to the same last number is not known. A lost code cannot be replaced. How many can play at once is not measured. What friends need before they can join is listed in `docs/SERVER.md`.

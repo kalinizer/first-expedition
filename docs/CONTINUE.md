@@ -15,7 +15,7 @@ Only one of you works on this branch at a time. Pull before you start, and hand 
 - Two people work on this now: read `docs/SPLIT.md` for who owns what. **Figures and their data (`tools/figures`, `assets/live`, `render/hero/LiveFigures.gd`) belong to the owner's side: ask before touching them.**
 - 72 cases, 3,690 checks, 0 failed after the join. Build 17 is made from it.
 - Checklist (`docs/NOVEL_CHECKLIST.md`, 40 items): 21 done, 7 partly, 12 open. The order is in `docs/ROADMAP.md`.
-- **Next: round 23**, the economy and accounts that never recover (in progress on `lobby-rings`). Round 19 is being built on branch `r19` and the server (28) on branch `server`. Ask the owner whether it is free before you begin. Rounds 1 to 18 are done; 20 to 22 are built and logged, and are ticked off once the whole suite has passed on the joined branch.
+- **Next: round 24**, a base of hundreds. Rounds 1 to 22 and 28 are done, 23 (the economy) is being measured. Floors 21 to 30 (first part of 25) are being built on branch `r25`, seasons and the ranking (29) on branch `r29`. Ask the owner whether something is free before you begin.
 - For the look read `docs/visual-style.md` and `docs/visual/`; for where the sounds come from, `docs/licenses.md`.
 - Partly done by later work, so read the code first: house rules (`House.gd`), enemies who come back (`Nemesis.gd`), stories from the past (`past_*` in `data/events.json`), hometowns, five and six stars.
 
