@@ -286,3 +286,9 @@ Waiting at Checkpoint 1 for the owner. The diary, pictures and test output are i
 - Phase 4: home, buildings, worlds and floors in that direction; gear on plates whose shape and stuff tell its quality.
 - Phase 5: 12 accounts of 30 days show no drift, so no number changed. 20 people at home cost what 8 do. A reason that is a trait names the trait; news has a third line.
 - Not done: no phone was measured, and texture memory is far over the first target (`docs/DEVICE_PROFILING.md`).
+
+### The owner's chapter notes, 30 December 2026, on the branch `visual-overhaul`
+- In: protection from synthesis, weekday dungeons, strikes, officers, goals that change, holding back, the second squad, watching a fight again. `docs/research/chapter_notes_compared.md` has the list and what was left out.
+- 8 simulated accounts with dungeons buried 119 people, the same 8 without 131. Six reached Floor 10 with them and seven without. Before the enemies were eased it was 64 against 29 in six accounts.
+- `tests/TurnTrial.gd` compares a floor with each changed goal, with holding back and plain. 8 to 12 fights a line, so differences under about 25 points mean little.
+- 74 cases, 3,617 checks, 0 failed. Officers, strikes, the second squad and holding back are not used by the simulated player.

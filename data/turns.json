@@ -3,7 +3,7 @@
   "from_floor": 4,
   "chance": 0.4,
   "kinds": {
-    "bell": {"left": 50.0, "every": 8.0, "sends": 1, "with": "raider",
+    "bell": {"left": 55.0, "every": 7.0, "sends": 1, "with": "raider",
       "said": "The road closes behind you. Hold until the bell rings.", "goal": "hold until the bell", "mark": "The goal changed: hold until the bell", "won": "The bell rings"},
     "gate": {"left": 40.0, "every": 7.0, "sends": 2, "with": "goblin", "near": 3.6, "busy": 3.0, "falls": 0.02,
       "said": "The roof is coming down. Get everybody to the gate.", "goal": "everybody to the gate", "mark": "The goal changed: out through the gate", "won": "Everybody is at the gate"},
