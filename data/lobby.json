@@ -1,0 +1,68 @@
+{
+"_note": "How people at home spend an hour. core/ai/LobbyUtilityAI.gd scores what somebody could do; core/ai/LobbyLife.gd adds what is here, and picks. Changing a number here changes what people do, never what an hour of it is worth.",
+
+"_pick_note": "Everything within window of the best is a candidate, at most this many of them, and the nearer to the best the likelier.",
+"window": 0.16,
+"most": 3,
+
+"_least_note": "Hours somebody stays with something once begun, so that nobody walks up and down all day. bed: work ends at night whatever is left of it. The break_ numbers end anything at once.",
+"least": {"Train": 3, "Craft": 3, "Cook": 3, "Build": 3, "Compose": 3, "Dig": 3, "Study": 3, "Spar": 2, "Eat": 1, "Rest": 2, "Heal": 3, "Talk": 2, "Mourn": 2, "Duel": 1, "Brood": 2, "Petition": 1},
+"break_hunger": 82,
+"break_fatigue": 92,
+
+"_seats_note": "Standing places, the same number as CitadelCrowd.SPOTS has. Whoever was posted there, or has had to wait too long for a meal, goes anyway and stands.",
+"seats": {"Eat": 8, "Train": 7, "Talk": 10, "Mourn": 4, "Brood": 5, "Petition": 3, "Heal": 5},
+
+"_meals_note": "At these hours whoever is hungry enough to finish a plate goes to the table. Below this hunger part of the ration would be wasted.",
+"meals": {"hours": [7, 12, 19], "hunger": 60, "pull": 0.30},
+
+"_hours_note": "From, to and how much: when people would rather do what.",
+"hours": [
+	{"do": "Train", "from": 6, "to": 11, "pull": 0.05, "why": "morning"},
+	{"do": "Talk", "from": 18, "to": 21, "pull": 0.08, "why": "evening"},
+	{"do": "Brood", "from": 20, "to": 23, "pull": 0.03, "why": "dark"}
+],
+
+"_free_note": "Nobody drills as gladly as they talk when nobody asked them to. This keeps what idle people learn near what it was before they had a will of their own.",
+"free": {"Train": -0.075, "Talk": 0.05},
+
+"_company_note": "Somebody they are close to, or cannot stand, is already doing it.",
+"company": {"friend": 0.08, "foe": -0.14, "apart": -0.06, "for": ["Talk", "Train", "Eat", "Spar", "Mourn", "Brood"]},
+
+"_traits_note": "What a trait adds when they may choose for themselves. It never outweighs a need or a post.",
+"traits": {
+	"Lone Wolf": {"Talk": -0.12, "Train": 0.05}, "Needs Company": {"Talk": 0.10, "Brood": -0.04}, "Storyteller": {"Talk": 0.08}, "Tender-Hearted": {"Talk": 0.05},
+	"Cold-Blooded": {"Talk": -0.08}, "Competitive": {"Train": 0.08}, "Ambitious": {"Train": 0.08}, "Tireless": {"Train": 0.05, "Rest": -0.05},
+	"Hot-Blooded": {"Train": 0.05, "Duel": 0.08}, "Quarrelsome": {"Duel": 0.08, "Petition": 0.04}, "Grumbler": {"Petition": 0.06}, "Homesick": {"Brood": 0.06},
+	"Heavy Sleeper": {"Rest": 0.08}, "Night Owl": {"Talk": 0.04}, "Big Eater": {"Eat": 0.05}, "Devout": {"Mourn": 0.08}, "Stoic": {"Brood": -0.05},
+	"Hollow": {"Talk": -0.10, "Brood": 0.05}, "Disillusioned": {"Brood": 0.05}, "Timid": {"Train": -0.05}, "Gallows Humour": {"Talk": 0.05}, "Hardened": {"Talk": -0.04}
+},
+
+"_refuse_note": "Once a day, when the day's work begins. Below loyalty, or above stress, the chance climbs to most. hours: how long they stay away. Whoever was cleared to refuse and did not has said yes for that day.",
+"refuse": {"loyalty": 30.0, "loyalty_most": 0.35, "stress": 85.0, "stress_most": 0.25, "hours": 4, "from": 6, "to": 21, "traits": {"Loyal": 0.4, "Quarrelsome": 1.3, "Grumbler": 1.2, "Disillusioned": 1.4, "Proud": 1.2}},
+
+"refusals": {
+	"grief": "{name} will not go to {place} today. Not so soon after {dead}.",
+	"blame": "{name} will not go to {place}. They say you let {dead} die.",
+	"stress": "{name} got as far as the door of {place}, shaking, and turned back.",
+	"bed": "{name} will not go to {place} until there is a bed for everyone.",
+	"trust": "{name} will not go to {place}. They no longer believe it is for their own good.",
+	"tired_of_you": "{name} heard you say {place}, and sat down where they were."
+},
+
+"places": {"yard": "the yard", "smithy": "the smithy", "mess": "the kitchen", "infirmary": "the cots", "workshop": "the workshop", "altar": "the altar", "dig": "the dig", "tactics": "the map table", "arena": "the arena", "barracks": "the barracks"},
+
+"_doing_note": "What the hero panel calls each thing.",
+"doing": {"Train": "Training", "Craft": "At the anvil", "Cook": "Cooking", "Eat": "Eating", "Rest": "Resting", "Sleep": "Sleeping", "Heal": "At the cots", "Talk": "Talking", "Mourn": "At the memorial", "Duel": "Squaring up", "Brood": "Brooding alone", "Petition": "Waiting to be heard", "Build": "In the workshop", "Compose": "At the altar", "Dig": "Digging", "Study": "Over the maps", "Spar": "Sparring", "Tower": "In the Tower"},
+
+"why": {
+	"post": "You asked them to.", "long": "You asked for long shifts.", "order": "You told everybody to.", "lesson": "A lesson with {who}.", "called": "You called them to the table.",
+	"hungry": "Hungry.", "meal": "It is time to eat.", "starving": "Could not wait any longer.", "night": "It is night.", "tired": "Worn out.", "nothing": "Nothing that cannot wait.",
+	"wound": "Has a wound to look after.", "bandages": "Somebody has to hold the bandages.", "afraid": "Afraid of being next.", "practice": "Would rather be ready.", "morning": "The yard is quiet in the morning.",
+	"talk": "Wanted somebody to talk to.", "evening": "The evenings are for talking.", "friend": "{who} is there.", "grief": "For {who}.", "feud": "{who} walked past.", "stress": "Cannot put it down.", "panic": "It is too quiet since the last one died.", "dark": "It gets worse after dark.",
+	"home": "Wants to know when they can go home.", "bed": "There are not enough beds.", "nature": "That is how they are.", "refuses": "Would not work today.", "back": "Back from the Tower.", "tower": "You sent them up."
+},
+
+"_event_note": "Tones that count as something important: time slows down to 1x for them, if the Master wants that.",
+"important": ["bad", "feud", "bond"]
+}

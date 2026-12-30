@@ -158,7 +158,7 @@ static func _pair_words(m: HeroData, p: HeroData, what: String) -> Dictionary:
 # ------------------------------------------------------------------ a lesson
 
 static func _fit(s: GameSession, h: HeroData) -> bool:
-	return not away(s, h) and h.hunger < float(table()["hungry"]) and h.fatigue < float(table()["tired"]) and h.worst_wound() < Wounds.SERIOUS \
+	return not away(s, h) and not LobbyLife.refusing(s, h) and h.hunger < float(table()["hungry"]) and h.fatigue < float(table()["tired"]) and h.worst_wound() < Wounds.SERIOUS \
 		and not (s.everyone == "rest" and LobbyUtilityAI.obeys(h, "rest"))
 
 

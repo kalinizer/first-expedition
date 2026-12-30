@@ -4,13 +4,60 @@ extends Node
 
 const SLOT: String = "user://ironman_slot_1.sav"
 const RAID_SNAPSHOT_TICKS: int = 20       # once a second
+const FASTEST: int = 5
+const LONGEST_FRAME: float = 0.25         # after a hitch the base slows down instead of skipping ahead
 
 var session: GameSession = null
 var slot: String = SLOT
 var autosave: bool = true
 var paused: bool = false
 var away_hours: int = 0                   # what catch_up() did on load, for the welcome line
+var speed: int = 1                        # how fast the base lives while it is watched, 0 to FASTEST. Never saved: it opens at 1
+var slow_for_news: bool = true            # a setting of the device, see SettingsOverlay
+var covered: bool = false                 # a page lies over the base. Main says so. Nobody lives on behind a page
 var _bank: float = 0.0
+var _living: bool = false                 # an hour is being lived right now, with somebody watching
+var _news: String = ""
+var _away: bool = false                   # the client cannot be seen
+
+
+func _ready() -> void:
+	EventBus.lobby_note.connect(func(text: String, tone: String) -> void:
+		if _living and (Tables.table("lobby")["important"] as Array).has(tone):
+			_news = text)
+
+
+## 0 stands still. Only for the base: the Tower has a clock of its own.
+func set_speed(to: int, why: String = "") -> void:
+	speed = clampi(to, 0, FASTEST)
+	EventBus.speed_changed.emit(speed, why)
+
+
+## How much of a frame the people at home live through, for whoever draws them: 0 when time was stopped, the plain frame
+## while something else holds the clock, so that somebody who has just arrived still walks out of the light.
+func lobby_delta(delta: float) -> float:
+	if paused or covered or session == null or session.stands_still():
+		return delta
+	return minf(delta, LONGEST_FRAME) * speed
+
+
+func _unseen() -> bool:
+	return DisplayServer.get_name() != "headless" and not DisplayServer.window_can_draw()
+
+
+## One frame of life at home. The hours are whole ones and each comes out the same however it was reached.
+func live(delta: float) -> int:
+	if session == null or covered or speed == 0 or session.heroes.is_empty():
+		return 0
+	_living = true
+	_news = ""
+	var done: int = session.feed_live(minf(delta, LONGEST_FRAME) * speed)
+	_living = false
+	if done > 0:
+		commit()
+		if speed > 1 and slow_for_news and (_news != "" or session.stands_still()):
+			set_speed(1, _news if _news != "" else "A choice is waiting")
+	return done
 
 
 func has_save() -> bool:
@@ -29,6 +76,7 @@ func new_account(seed_value: int, difficulty: String) -> void:
 	HomeDimension.begin(session)
 	OneWorld.begin(session)
 	session.clock.last_seen_unix = Time.get_unix_time_from_system()
+	speed = 1
 	commit()
 
 
@@ -41,6 +89,7 @@ func load_account() -> bool:
 	if r["put_back"]:
 		session.say("Somebody put an old day back in the drawer. It did not take. What happened here has happened.", "bad")
 	away_hours = session.catch_up(Time.get_unix_time_from_system())
+	speed = 1
 	commit()
 	return true
 
@@ -67,8 +116,11 @@ func _process(delta: float) -> void:
 		return
 	if session.raid != null:
 		advance_raid(delta)
-	elif session.feed_time(delta) > 0:
-		commit()
+	elif _unseen():
+		leave()
+	else:
+		come_back()
+		live(delta)
 
 
 ## Runs the fight in fixed steps, whatever the frame rate, and saves once a second and at every death.
@@ -92,10 +144,28 @@ signal raid_ticked(sim: CombatSimulator)
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST:
+		if what == NOTIFICATION_APPLICATION_PAUSED:
+			leave()
 		commit()
-	elif what == NOTIFICATION_APPLICATION_RESUMED and session != null:
-		session.catch_up(Time.get_unix_time_from_system())
+	elif what == NOTIFICATION_APPLICATION_RESUMED:
+		come_back()
+
+
+## Out of sight: the live clock stops here, and coming back counts the time between once, at the slow rate.
+func leave() -> void:
+	if session != null and not _away:
+		_away = true
 		commit()
+
+
+func come_back() -> void:
+	if session == null or not _away:
+		return
+	_away = false
+	session.catch_up(Time.get_unix_time_from_system())
+	speed = mini(speed, 1)
+	EventBus.speed_changed.emit(speed, "")
+	commit()
 
 
 # ------------------------------------------------------------------ commands
