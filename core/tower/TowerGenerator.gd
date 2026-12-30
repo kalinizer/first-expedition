@@ -26,7 +26,7 @@ static func blueprint(root: int, floor_num: int, difficulty: String, patrol: boo
 	b.mission = mission
 	b.floor_name = f["name"]
 	b.intro = f["intro"]
-	b.biome_type = t["biome"]["name"]
+	b.biome_type = Lands.of(SideDoors.depth_of(floor_num) if beside else floor_num)["name"]
 	b.mission_mode = f["mode"]
 	b.hazard_tag = f["hazard"]
 	b.time_limit_sec = float(f["time_limit"])
@@ -39,6 +39,9 @@ static func blueprint(root: int, floor_num: int, difficulty: String, patrol: boo
 		b.walls.append({"x": float(w["x"]) + rng.range_f(-0.8, 0.8), "gap_from": float(w["gap"][0]) + slide, "gap_to": float(w["gap"][1]) + slide})
 	for m: Array in f["mud"]:
 		b.mud.append(Vector3(float(m[0]) + rng.range_f(-1.2, 1.2), clampf(float(m[1]) + rng.range_f(-1.5, 1.5), 2.0, b.size.y - 2.0), float(m[2])))
+	b.water = float(f.get("water", 0.0))
+	for d: Array in f.get("dry", []):
+		b.dry.append(Vector3(float(d[0]) + rng.range_f(-0.9, 0.9), clampf(float(d[1]) + rng.range_f(-1.0, 1.0), 2.0, b.size.y - 2.0), float(d[2])))
 	for z: Array in f.get("burns", []):
 		b.hazards.append({"kind": "magma", "pos": Vector2(float(z[0]) + rng.range_f(-0.8, 0.8), float(z[1]) + rng.range_f(-0.5, 0.5)), "radius": float(z[2]), "all": true})
 	for i: int in b.walls.size():
@@ -60,6 +63,8 @@ static func blueprint(root: int, floor_num: int, difficulty: String, patrol: boo
 				if n == 0 and pair.size() > 2:
 					one["elite"] = rng.pick((t["elites"] as Dictionary).keys())
 				wave["units"].append(one)
+		for at: Array in w.get("eggs", []):
+			wave["units"].append({"kind": "egg", "at": Vector2(float(at[0]) + rng.range_f(-0.8, 0.8), clampf(float(at[1]) + rng.range_f(-0.8, 0.8), 1.2, b.size.y - 1.2))})
 		if w.has("after_alarm"):
 			wave["after_alarm"] = float(w["after_alarm"])
 		b.enemy_squad_definitions.append(wave)
@@ -81,8 +86,9 @@ static func blueprint(root: int, floor_num: int, difficulty: String, patrol: boo
 		_air(b, root)
 	if b.mission_mode == "Boss":
 		var titles: Dictionary = t["boss_titles"]
-		b.boss_title = "%s %s" % [rng.pick(titles["last"]), rng.pick(f.get("titles", titles["first"]))]
+		b.boss_title = "%s %s" % [rng.pick(f.get("names", titles["last"])), rng.pick(f.get("titles", titles["first"]))]
 		b.boss_weak_point = rng.pick((t["boss_weak_points"] as Dictionary).keys())
+		b.boss_weak_text = f.get("weak", t["boss_weak_points"])[b.boss_weak_point]
 		if difficulty != "Standard":
 			b.boss_affix = rng.pick(t["hardcore_affixes"])
 	return b

@@ -11,6 +11,7 @@ const STEEL: Array = ["20243a", "4c5570", "7f8ba5", "b7c4d6", "eef6ff"]
 const GOLD: Array = ["4a3020", "7a5530", "b08a4a", "e0bc6c", "fdeab0"]
 const BLUE: Array = ["1f4fae", "3f8ce8", "6cc0ff", "b4e4ff", "f6fdff"]
 const FIRE: Array = ["7a1c14", "d8481c", "ffa032", "ffd678", "fffbe0"]
+const GREEN: Array = ["0c2a1c", "1c6a44", "46c078", "9cf0ac", "eafff0"]
 const VIOLET: Array = ["3a1f78", "7a48d8", "ae86ff", "d9c4ff", "fbf6ff"]
 ## Monsters: skin, hair, cloth, under, accent, glow.
 const MONSTERS: Dictionary = {
@@ -31,8 +32,21 @@ const MONSTERS: Dictionary = {
 	"hobgoblin": [["24120e", "54281c", "8c4a2c", "b87644", "dea86c"], ["0e0b14", "1a1620", "2c2630", "4a4048", "70646a"], ["141820", "28303c", "414c5a", "627080", "8c9aa6"], ["1f1218", "3b2224", "61392e", "9a8a78", "d9cdbf"], ["2a0f1c", "521a28", "86282f", "b8443a", "e0705a"], FIRE],
 	"warlord": [["2a120e", "602a1c", "9c4c2a", "c87a42", "eab070"], ["0e0b14", "1a1620", "2c2630", "4a4048", "70646a"], ["1e0f16", "421a22", "722a2c", "9e483a", "c97858"], ["1f1218", "3b2224", "61392e", "9a8a78", "d9cdbf"], ["2a0a14", "5a1220", "981e2a", "cc3834", "ee6a54"], FIRE],
 	"overlord": [["1c1418", "40302e", "6a5048", "947466", "c0a08a"], ["100e14", "28242c", "4a444e", "7a727a", "b0a8a8"], ["0e0c14", "1c1a26", "302c3c", "4c4658", "706a7e"], ["1f1218", "3b2224", "61392e", "9a8a78", "d9cdbf"], ["240812", "4c0e1c", "801824", "b42c2c", "dc584a"], FIRE],
+	"drowned": [["1a2226", "3c4a4a", "66777a", "93a3a0", "c2ccc4"], ["10161a", "202c30", "38484a", "566868", "809090"], ["0e181c", "1c3036", "2f4c52", "4c6e70", "7a9a96"], ["161c1c", "303a36", "4e5a50", "78826e", "aab096"], ["18201c", "2e4038", "4a6650", "748e66", "a4b884"], GREEN],
+	"drowned_bow": [["1a2226", "3c4a4a", "66777a", "93a3a0", "c2ccc4"], ["10161a", "202c30", "38484a", "566868", "809090"], ["0e181c", "1c3036", "2f4c52", "4c6e70", "7a9a96"], ["161c1c", "303a36", "4e5a50", "78826e", "aab096"], ["18201c", "2e4038", "4a6650", "748e66", "a4b884"], GREEN],
+	"drowned_guard": [["1a2226", "3c4a4a", "66777a", "93a3a0", "c2ccc4"], ["10161a", "202c30", "38484a", "566868", "809090"], ["12161c", "242c36", "3e4854", "5e6c78", "8c9aa4"], ["161c1c", "303a36", "4e5a50", "78826e", "aab096"], ["18201c", "2e4038", "4a6650", "748e66", "a4b884"], GREEN],
+	"ringer": [["1a2226", "3c4a4a", "66777a", "93a3a0", "c2ccc4"], ["10161a", "202c30", "38484a", "566868", "809090"], ["0e1014", "1e2228", "343a42", "525a62", "7e868c"], ["161c1c", "303a36", "4e5a50", "78826e", "aab096"], ["18201c", "2e4038", "4a6650", "748e66", "a4b884"], GREEN],
+	"harbourmaster": [["1a2226", "3c4a4a", "66777a", "93a3a0", "c2ccc4"], ["10161a", "202c30", "38484a", "566868", "809090"], ["10141c", "20283a", "36425c", "56667e", "8496a6"], ["161c1c", "303a36", "4e5a50", "78826e", "aab096"], ["18201c", "2e4038", "4a6650", "748e66", "a4b884"], GREEN],
+	"hatchling": [["1c1410", "46301c", "7a5428", "b0843c", "dcb868"], ["1a0c0c", "3e1a16", "6c2e20", "a04c2c", "d07c44"], ["200e12", "481c22", "762f30", "a85046", "d88468"], ["2a2016", "5a4a2c", "8e7a4c", "c0ae7a", "ece2b8"], ["2a0f1c", "521a28", "86282f", "b8443a", "e0705a"], FIRE],
+	"drake": [["1a100e", "3e2220", "6c3a2e", "a05c40", "cc8c60"], ["1a0c0c", "3e1a16", "6c2e20", "a04c2c", "d07c44"], ["200e12", "481c22", "762f30", "a85046", "d88468"], ["2a2016", "5a4a2c", "8e7a4c", "c0ae7a", "ece2b8"], ["2a0f1c", "521a28", "86282f", "b8443a", "e0705a"], FIRE],
+	"egg": [["241c18", "5a4a3c", "94806a", "c8b698", "f0e6cc"], ["1a0c0c", "3e1a16", "6c2e20", "a04c2c", "d07c44"], ["200e12", "481c22", "762f30", "a85046", "d88468"], ["2a2016", "5a4a2c", "8e7a4c", "c0ae7a", "ece2b8"], ["2a0f1c", "521a28", "86282f", "b8443a", "e0705a"], FIRE],
+	"warden": [["1c1210", "4a2e22", "8a5a3e", "b98058", "deb08a"], ["100c0c", "241c1a", "40322c", "64524a", "907c70"], ["1e0e0e", "42201a", "703626", "9c5434", "c88452"], ["1a1614", "3a302a", "5e5044", "8c7c6a", "c0b09a"], ["2a1a0c", "5a3a14", "94641e", "c8963a", "ecc86e"], FIRE],
+	"shellspear": [["1c1210", "4a2e22", "8a5a3e", "b98058", "deb08a"], ["100c0c", "241c1a", "40322c", "64524a", "907c70"], ["14100e", "302622", "52423a", "7c665a", "aa9484"], ["1a1614", "3a302a", "5e5044", "8c7c6a", "c0b09a"], ["2a1a0c", "5a3a14", "94641e", "c8963a", "ecc86e"], FIRE],
+	"dragon": [["14121a", "302e3a", "565262", "827c8c", "b4acb8"], ["100a0c", "2c1618", "54282a", "88443c", "bc7058"], ["14080c", "34121a", "5e2028", "8e3638", "bc5c50"], ["1c1612", "42342a", "6e5a44", "a08a68", "d2c09a"], ["2a0f1c", "521a28", "86282f", "b8443a", "e0705a"], FIRE],
 }
 ## Other skins and coats for the same trade. The first of each kind keeps the colours above, so a trade can still be told by them.
+const PEOPLE_OF: Array[String] = ["drowned", "drowned_bow", "drowned_guard", "ringer", "warden", "shellspear"]      # people keep a person's skin
+const SCALES: Array = [["141a14", "2e3c26", "50663a", "7c9450", "b0c478"], ["181420", "382c44", "5c4668", "886c8c", "b49cb0"], ["201814", "4c3c30", "7c664e", "ac9470", "dcc8a0"]]
 const SKINS: Array = [["1c1a0e", "423c1c", "6e6228", "9e8c3c", "ccb862"], ["0e1a18", "203e38", "3a6458", "609076", "9cbc98"], ["1e1612", "443026", "705040", "9c7860", "c8a88a"]]
 const FURS: Array = [["1c1210", "38241c", "5c3e2c", "866044", "b48c66"], ["1a1c22", "363a44", "5a606a", "888e94", "bcc0be"], ["100e14", "201c26", "342e3a", "524a56", "7a707a"]]
 const COATS: Array = [["1a1318", "33262a", "52403a", "76604c", "a08a64"], ["12201c", "24403a", "3c625a", "5e8a7c", "8eb4a2"], ["221a10", "46361e", "725a30", "a08248", "ccae70"]]
@@ -55,12 +69,12 @@ static func texture() -> ImageTexture:
 				continue
 			var m: Array = MONSTERS[kind]
 			_store(kind, strip(m[0], m[1], m[2], m[3], m[4], m[5]))
-			if kind in ["warlord", "overlord", "chief"]:
+			if kind in ["warlord", "overlord", "chief", "harbourmaster", "dragon"]:
 				continue
 			for i: int in KINDS - 1:
 				var beast: bool = kind in ["warg", "warg_rider"]
-				var skin: Array = m[0] if kind == "hobgoblin" and i == 0 else SKINS[i]
-				_store("%s#%d" % [kind, i + 1], strip(skin, m[1], FURS[i] if beast else COATS[i] if kind in ["goblin", "spearman", "shieldbearer", "hobgoblin"] else m[2], m[3], m[4], m[5]))
+				var skin: Array = m[0] if kind == "hobgoblin" and i == 0 or kind in PEOPLE_OF or kind == "egg" else SCALES[i] if kind in ["hatchling", "drake"] else SKINS[i]
+				_store("%s#%d" % [kind, i + 1], strip(skin, m[1], FURS[i] if beast else COATS[i] if kind in ["drowned", "drowned_bow", "warden", "goblin", "spearman", "shieldbearer", "hobgoblin"] else m[2], m[3], m[4], m[5]))
 		_fixed = _rows.size()
 	return _texture
 

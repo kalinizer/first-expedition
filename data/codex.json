@@ -10,7 +10,17 @@
     "7": {"name": "Tablet of the Trench", "text": "Names scratched into a plank, goblin names and others, one under the other until the plank ends. Nobody had sorted them by side."},
     "8": {"name": "Tablet of the Second Palisade", "text": "Whoever built the first wall was keeping something out. Whoever built the second had seen what came through the first, and was keeping it company."},
     "9": {"name": "Tablet of the Warlord's Gate", "text": "The hinges are on the inside of the inside. It was never a gate for going up. Somebody built it to stop what comes down."},
-    "10": {"name": "Tablet of Stolen Crowns", "text": "Ninety-nine wages paid, one still owing. The Overlord did not steal the crowns. They were sent to him, one for each world that ended, with a receipt."}
+    "10": {"name": "Tablet of Stolen Crowns", "text": "Ninety-nine wages paid, one still owing. The Overlord did not steal the crowns. They were sent to him, one for each world that ended, with a receipt."},
+    "11": {"name": "Tablet of the Drowned Stair", "text": "The water is not from here. It has salt in it, and the nearest sea is forty floors and one world away."},
+    "12": {"name": "Tablet of the Counting House", "text": "Every purse in this room is full. The ledger says who was offered a place on the boats, and what it cost."},
+    "13": {"name": "Tablet of the Long Arcade", "text": "The hatchlings eat what the water keeps. Nobody planned that. It is the first thing on these floors that nobody planned."},
+    "14": {"name": "Tablet of the Bell Cistern", "text": "The bell was for high water. It worked. Everybody heard it, and everybody came to the square, as they had been told."},
+    "15": {"name": "Tablet of the Last Orders", "text": "He asked for instructions four times. The answers are filed here, all four, each with the same word in it: wait."},
+    "16": {"name": "Tablet of the Warm Steps", "text": "She was here before the stairs were. Somebody built round her, and wrote her into the plans as a wall."},
+    "17": {"name": "Tablet of the Shed Skin", "text": "Forty-one skins, one for each year. The first ones were kept by people who loved her. The last ones by people who are paid."},
+    "18": {"name": "Tablet of the Burnt Choir", "text": "They sang so that she would sleep. The order to stop came from above, signed and dated, and it gave no reason."},
+    "19": {"name": "Tablet of the Cradle", "text": "None of her young has ever been let up the stairs. There is a gate for that. It has a number on it, and the number goes down."},
+    "20": {"name": "Tablet of the Shelf", "text": "From here you can see the next land, white to the edge. She looked at it every evening. She was not guarding the way up. She was waiting for it to open."}
   },
   "ascents": {
     "3": {"name": "On the Third Star", "text": "Internal, not for Masters: at the third star the subject stops being a guest of the Tower and becomes a part of it. Memory returns as a side effect. No action needed."},
