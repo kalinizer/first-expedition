@@ -220,13 +220,17 @@ func _left_fight() -> void:
 	var m: CombatUnit = sim.unit(int(sim.guest["uid"]))
 	check(m != null and m.team == 1 and m.label == s.left["name"], "they stand with the enemy")
 	check(LeftBehind.person(sim).visual == HeroData.from_dict(s.left["hero"]).visual, "and look like themselves")
+	var wave: int = 0
+	for i: int in sim.next_wave:
+		wave += (sim.bp.enemy_squad_definitions[i]["units"] as Array).size()
+	check(sim.units.filter(func(u: CombatUnit) -> bool: return u.team == 1).size() <= wave, "in the place of others, not one more")
 	var friend: CombatUnit = sim.living(0)[0]
 	var other: CombatUnit = sim.living(0)[1]
 	check(LeftBehind.apart(sim, friend, m) > LeftBehind.apart(sim, other, m) and LeftBehind.apart(sim, other, m) > 0.0, "nobody goes for them first, their friend last of all")
 	check(Grudge.pull(sim, m, friend) < 0.0, "and they go round their friend")
 	var mid: GameSession = _again(s)
 	check(mid.raid.guest["name"] == sim.guest["name"] and LeftBehind.person(mid.raid) != null, "a fight saved in the middle knows them")
-	m.hp = m.max_hp * 0.41
+	m.hp = m.max_hp * 0.51
 	for i: int in 6:
 		if not m.gone:
 			sim._strike(other, m, 1.0)

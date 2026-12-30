@@ -87,7 +87,7 @@
        {"id": "buy", "label": "Buy the lot (300 gold)", "hint": "+16 rations", "gold": 300, "effects": {"rations": 16}},
        {"id": "barter", "label": "Offer scrap", "hint": "3 scrap for 9 rations", "scrap": 3, "effects": {"rations": 9}},
        {"id": "wave_off", "label": "Wave the cart on", "hint": "The cooks will have to manage", "effects": {"all": {"stress": 3}}}]},
-    {"id": "master_first", "when": "dawn", "rest": 4, "title": "{rival} writes for the first time", "text": "{letter} {fairy} has heard of {rival}. {habit}",
+    {"id": "master_first", "when": "dawn", "rest": 4, "title": "{rival} writes for the first time", "text": "{letter} {fairy} keeps one line about every Master. For {rival} it says: {habit}",
      "choices": [
        {"id": "warm", "label": "Write back at length", "hint": "{rival} will think well of you", "effects": {"regard": 1, "all": {"stress": -1}}},
        {"id": "short", "label": "Write back one line", "hint": "Nothing owed on either side", "effects": {}},

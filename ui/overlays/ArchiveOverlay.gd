@@ -296,9 +296,8 @@ func _ranking() -> void:
 		line = "%s Renown behind %s." % [UiKit.commas(int(rows[me - 1]["renown"]) - int(rows[me]["renown"]) + 1), rows[me - 1]["name"]]
 	for m: Dictionary in KnownMasters.three(GameState.session.root):
 		_content.add_child(_known(m))
-	_content.add_child(UiKit.section("Everybody"))
+	_content.add_child(UiKit.section("Everybody", "You are number %d" % int(rows[me]["rank"])))
 	_content.add_child(UiKit.para("Renown comes from first clears. " + line, 15))
-	var mine: Control = null
 	for i: int in rows.size():
 		var r: Dictionary = rows[i]
 		var you: bool = r["you"]
@@ -313,11 +312,6 @@ func _ranking() -> void:
 			UiKit.para("%s%s. %s%s" % [r["doctrine"], guild, r["line"], _their_world(r["name"])] if not you else "%s. %s" % [_address(), str(HomeDimension.row(GameState.session.citadel.dimension).get("begin", ""))], 13, UiKit.FAINT)], -2)
 		var card: PanelContainer = _rank_line(UiKit.row([place, arms, UiKit.grow(words), UiKit.label(UiKit.commas(int(r["renown"])), 20, UiKit.MARK if you else UiKit.TEXT, "mono")], 11), you)
 		_content.add_child(card)
-		if you:
-			mine = card
-	await get_tree().process_frame
-	if is_instance_valid(mine):
-		_scroll.scroll_vertical = maxi(0, int(mine.position.y - _scroll.size.y * 0.45))
 
 
 ## One of the three you know: who they are, how they stand with you, and whom of yours they have.

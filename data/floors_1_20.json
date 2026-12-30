@@ -53,7 +53,7 @@
   "elite_gems": [10, 25],
   "_people_note": "Somebody of another Master who was left behind and fights for the Tower. Reach, pace of blows and swing are those of their own weapon, see LeftBehind.",
   "people": {
-    "left_one": {"name": "Somebody", "hp": 330, "power": 6.5, "armor": 2, "interval": 2.0, "range": 1.5, "speed": 2.6, "style": "melee", "anim": "weapon_swing", "layers": [], "tall": 2.9, "threat": 0.5}
+    "left_one": {"name": "Somebody", "hp": 240, "power": 5.6, "armor": 2, "interval": 2.0, "range": 1.5, "speed": 2.6, "style": "melee", "anim": "weapon_swing", "layers": [], "tall": 2.9, "threat": 1.0}
   },
   "elites": {
     "iron":     {"name": "Iron-Hided",  "hp": 1.5, "armor": 3},

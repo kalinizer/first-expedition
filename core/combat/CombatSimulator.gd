@@ -755,7 +755,12 @@ func _spawn_due_waves() -> void:
 				lead = maxf(lead, u.pos.x)
 			if lead < float(w["at_x"]) or time < float(w["at_t"]):
 				return
-		for s: Dictionary in w["units"]:
+		var coming: Array = (w["units"] as Array).duplicate()
+		if int(grudge.get("uid", 0)) == -1:
+			_gives_way(coming, grudge["kind"], float(MonsterFactory.row(grudge["kind"])["threat"]) * float(Grudge.table()["worth"]))
+		if int(guest.get("uid", 0)) == -1:
+			_gives_way(coming, "", float(MonsterFactory.row(LeftBehind.KIND)["threat"]))
+		for s: Dictionary in coming:
 			var m: CombatUnit = _spawn(s["kind"], s["at"], s.get("elite", ""))
 			m.lurker = w["ambush"]
 			m.band = next_wave
@@ -778,6 +783,20 @@ func _spawn_due_waves() -> void:
 		next_wave += 1
 		quiet = 0.0
 		rush = RUSH_TIME
+
+
+## Whoever comes for a reason of their own comes instead of others who are as dangerous together, best of the same kind.
+## A fight is not lost for a story.
+func _gives_way(coming: Array, kind: String, worth: float) -> void:
+	while worth > 0.0 and coming.size() > 1:
+		var out: Dictionary = {}
+		for s: Dictionary in coming:
+			if str(s.get("elite", "")) == "" and not bool(MonsterFactory.row(s["kind"]).get("boss", false)) and (out.is_empty() or s["kind"] == kind and out["kind"] != kind):
+				out = s
+		if out.is_empty():
+			return
+		coming.erase(out)
+		worth -= float(MonsterFactory.row(out["kind"])["threat"])
 
 
 func _spawn(kind: String, at: Vector2, elite: String = "") -> CombatUnit:

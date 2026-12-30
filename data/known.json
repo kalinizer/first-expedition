@@ -37,8 +37,8 @@
   "asked_here": "{who} and {friend} did not say much. They sat on the same bench until it was dark.",
   "left": {
     "_note": "rest: days between two of them. chance a morning, ours: when somebody you sent away is out there. stay: days before the Tower keeps them. yield: share of health at which they put the weapon down.",
-    "after_floor": 2, "rest": 9, "chance": 0.12, "ours": 0.3, "since": 5, "stay": 10, "yield": 0.4,
-    "hold": 0.6, "apart": 6.0, "friend": 7.0, "cold": ["Cold-Blooded", "Hollow"], "stress": 7, "sanity": -4,
+    "after_floor": 2, "rest": 9, "chance": 0.12, "ours": 0.3, "since": 5, "stay": 10, "yield": 0.5,
+    "hold": 0.75, "apart": 6.0, "friend": 7.0, "cold": ["Cold-Blooded", "Hollow"], "stress": 7, "sanity": -4,
     "news": "{rival} called everybody back too early. {who} did not get to the light. The client says Floor {floor}, and that the Tower feeds whoever fights for it.",
     "news_ours": "{rival} called everybody back too early, and {who}, who was yours, did not get to the light. The client says Floor {floor}, and that the Tower feeds whoever fights for it.",
     "line": "{who} of {rival} was left behind here. {left}. Your people will try not to kill them.",
@@ -51,9 +51,9 @@
     "went": "{who} went down the road without a coat and came back for the coat."
   },
   "grudge": {
-    "_note": "kinds: who can carry one. hurt: under this share of health when it ran. pull: metres nearer the one it wants seems to it. rest: days before there can be another. looks: how often it looks for them in vain before it gives up.",
+    "_note": "kinds: who can carry one. hurt: under this share of health when it ran. pull: metres nearer the one it wants seems to it. worth: how many of its kind stay away for it. rest: days before there can be another. looks: how often it looks for them in vain before it gives up.",
     "kinds": ["goblin", "slinger", "raider", "spearman", "shieldbearer", "cutpurse", "firebrand", "hobgoblin"],
-    "from_floor": 2, "hurt": 0.75, "chance": 0.5, "rest": 6, "pull": 6.0, "looks": 3, "elite": "scarred",
+    "from_floor": 2, "hurt": 0.75, "chance": 0.5, "rest": 6, "pull": 4.0, "worth": 1.3, "looks": 3, "elite": "scarred",
     "names": [["Half-Ear", "an ear"], ["Three-Finger", "two fingers"], ["Left-Eye", "an eye"], ["Limper", "a good knee"], ["Split-Lip", "some teeth"], ["No-Nose", "most of a nose"]],
     "away": "One of them got away over the edge without {lost}. It stopped once and looked back at {by}. Your people call it {name}.",
     "line_here": "{name} lost {lost} to {by} and has not forgotten. It will come if {by} does.",
