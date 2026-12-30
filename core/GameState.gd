@@ -15,6 +15,7 @@ var away_hours: int = 0                   # what catch_up() did on load, for the
 var speed: int = 1                        # how fast the base lives while it is watched, 0 to FASTEST. Never saved: it opens at 1
 var slow_for_news: bool = true            # a setting of the device, see SettingsOverlay
 var covered: bool = false                 # a page lies over the base. Main says so. Nobody lives on behind a page
+var by_itself: bool = false               # the change being announced is only an hour that went by, not something the Master did
 var _bank: float = 0.0
 var _living: bool = false                 # an hour is being lived right now, with somebody watching
 var _news: String = ""
@@ -54,7 +55,9 @@ func live(delta: float) -> int:
 	var done: int = session.feed_live(minf(delta, LONGEST_FRAME) * speed)
 	_living = false
 	if done > 0:
+		by_itself = true
 		commit()
+		by_itself = false
 		if speed > 1 and slow_for_news and (_news != "" or session.stands_still()):
 			set_speed(1, _news if _news != "" else "A choice is waiting")
 	return done

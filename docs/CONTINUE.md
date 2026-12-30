@@ -13,6 +13,9 @@ Only one of you works on this branch at a time. Pull before you start, and hand 
 ## Where it stands, 30 December 2026
 - Branch `lobby-rings`. 62 cases, 2,983 checks, 0 failed. Build 15 was made from it for Mac.
 - Checklist (`docs/NOVEL_CHECKLIST.md`, 40 items): 14 done, 8 partly, 18 open. The order is in `docs/ROADMAP.md`.
+- **On the branch `living-citadel`, not merged and not pushed: the living lobby** (Phase 1 of the owner's master prompt). Time runs while you watch, paused or at 1x to 5x,
+  people choose what they do and say why, and may refuse. `core/ai/LobbyLife.gd` and `data/lobby.json` decide, `core/GameState.gd` holds the speed, `render/citadel/CitadelCrowd.gd` walks them,
+  `ui/hud/SpeedStrip.gd` and `EventFeed.gd` show it. `tests/LobbyLog.gd` writes a diary of any base. **It waits at Checkpoint 1 for the owner. Phase 2 does not start without a yes.**
 - **Next: round 10**, weekday dungeons. Finished on the branch `round-10` (`cf46394`), not merged: six bot accounts buried 64 people with the doors and 29 without, and two accounts make most of that. Find out why, then merge.
 - Partly done by later work, so read the code first: house rules (`House.gd`), enemies who come back (`Nemesis.gd`), stories from the past (`past_*` in `data/events.json`), hometowns, five and six stars.
 

@@ -27,6 +27,9 @@ static func decide(s: GameSession, h: HeroData, ctx: Dictionary) -> void:
 	_ask(s, h, ctx, rng)
 	var w: Dictionary = weigh(s, h, ctx)
 	var act: String = _pick(w["scores"], rng)
+	if h.overtime:                            # nor is it a matter of mood: they stay until they cannot
+		var first: String = _best(w["scores"])
+		act = first if LobbyUtilityAI.LONG_WORK.has(first) else act
 	begin(s, h, act, str(w["why"].get(act, "")), str(w["who"].get(act, "")))
 
 
@@ -38,6 +41,8 @@ static func _stays(s: GameSession, h: HeroData, ctx: Dictionary) -> bool:
 		return false
 	if h.hunger >= float(rules()["break_hunger"]) and h.activity != "Eat" and float(ctx["rations"]) > 0.0:
 		return false
+	if h.activity != "Eat" and not h.overtime and float(ctx["rations"]) > 0.0 and _mealtime(h, int(ctx["hour"])):
+		return false
 	if h.activity == "Rest":
 		return int(ctx["hour"]) != 6 and int(ctx["hour"]) != 22          # everybody thinks again at first light and at bedtime
 	if h.activity == "Eat":
@@ -45,6 +50,12 @@ static func _stays(s: GameSession, h: HeroData, ctx: Dictionary) -> bool:
 	if h.activity == "Mourn" and not ctx["grieving"]:
 		return false
 	return h.fatigue < float(rules()["break_fatigue"]) and (h.overtime or not night(int(ctx["hour"])))
+
+
+## The table is laid, and they could finish a plate.
+static func _mealtime(h: HeroData, hour: int) -> bool:
+	var m: Dictionary = rules()["meals"]
+	return (m["hours"] as Array).has(float(hour)) and h.hunger >= float(m["supper" if hour >= 18 else "hunger"])
 
 
 ## The scores with everything around them added: {scores, why: action -> key of data/lobby.json, who: action -> a name}.
@@ -59,18 +70,22 @@ static func weigh(s: GameSession, h: HeroData, ctx: Dictionary) -> Dictionary:
 		if float(v.get(act, 0.0)) <= 0.0:       # not something they could do at all
 			return
 		v[act] = maxf(0.01, float(v[act]) + by)
-		if by > float(most.get(act, 0.045)):
+		if because != "" and by > float(most.get(act, 0.045)):
 			most[act] = by
 			why[act] = because
 			who[act] = name_of
-	if (r["meals"]["hours"] as Array).has(float(hour)) and h.hunger >= float(r["meals"]["hunger"]):
-		add.call("Eat", float(r["meals"]["pull"]), "meal")
+	if night(hour) and h.hunger < float(r["break_hunger"]):
+		v["Eat"] = float(v["Eat"]) * float(r["meals"]["night"])
+	if _mealtime(h, hour):
+		add.call("Eat", float(r["meals"]["supper_pull" if hour >= 18 else "pull"]), "meal")
 	for k: Dictionary in r["hours"]:
+		if k["do"] == "Rest" and h.overtime:      # bedtime is not for whoever was asked to stay
+			continue
 		if hour >= int(k["from"]) and hour <= int(k["to"]):
 			add.call(k["do"], float(k["pull"]), k["why"])
 	for act: String in r["free"]:
 		if not _asked_of(h, ctx, act):
-			add.call(act, float(r["free"][act]), "nature")
+			add.call(act, float(r["free"][act]), "")      # true of everybody, so it is nobody's reason
 	for t: String in h.personality_traits:
 		var likes: Dictionary = r["traits"].get(t, {})
 		for act: String in likes:
@@ -142,6 +157,14 @@ static func _plain_reason(s: GameSession, h: HeroData, ctx: Dictionary, act: Str
 		"Petition":
 			return ["home" if h.loyalty < 30.0 else "bed", "", true]
 	return ["talk", "", false]
+
+
+static func _best(scores: Dictionary) -> String:
+	var out: String = "Rest"
+	for a: String in LobbyUtilityAI.ACTIONS:
+		if float(scores.get(a, 0.0)) > float(scores.get(out, 0.0)):
+			out = a
+	return out
 
 
 ## Weighted by how near each comes to the best. Ties and order do not matter, only the scores and the stream.

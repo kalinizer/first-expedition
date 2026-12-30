@@ -69,7 +69,7 @@ func _ready() -> void:
 	root_control.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ui.add_child(root_control)
 	_fit_window()
-	EventBus.state_changed.connect(_dress_citadel)
+	EventBus.state_changed.connect(_on_change)
 	_show_title()
 
 
@@ -178,6 +178,13 @@ func _enter_base() -> void:
 
 
 ## The base shows what the session says: what is built, dug out and remembered, and whose sky it is.
+## An hour that merely went by is drawn a frame later, so that living it, saving it and drawing it do not all fall into one frame.
+func _on_change() -> void:
+	if GameState.by_itself:
+		await get_tree().process_frame
+	_dress_citadel()
+
+
 func _dress_citadel() -> void:
 	if citadel == null or GameState.session == null:
 		return

@@ -269,3 +269,13 @@ Measured with `tests/Climb.gd`: whole accounts from Floor 1, played by a bot tha
 - Mac only, not published. The code of the last entry with a new number.
 - Checked: signature, a first start from a freshly unpacked zip, a new account through its first expedition at 1280x720, and an older save of 29 December opened at Day 15.
 - Not played by hand.
+
+### The living lobby, 30 December 2026: Phase 1 of the master prompt, on the branch `living-citadel`
+Waiting at Checkpoint 1 for the owner. The diary, pictures and test output are in `docs/checkpoint1/`.
+- Pause and 1x to 5x, an hour is ten seconds at 1x. The same hours whether watched, skipped or away. Slows down for bad news.
+- People choose by need, hour, nature, company and room, stay with it, say why, and may refuse. What they did last is on their page.
+- Against the rules before, 24 accounts of ten days: work at the posts within 6%, skill gained within 3%, 3% fewer meals.
+- On the owner's PC (RX 470, 1280x720): a frame takes 1.1 ms, one in which an hour turns about 20 ms, a save about 1 ms. Not tested on a phone.
+- 64 cases, 3,088 passed, 0 failed. `s1_systems` looks at 240 accounts for its mornings instead of 120, with the owner's yes: homesick comes to about one account in seventy (7 of 480 now, 5 of 480 before),
+  and none of the first 120 gets there any more.
+- `x_screens` starts in a random world each time. In 80 fixed worlds pins touch in 3 of 480 views (7 before) and one is missing in 14 (14 before), so it can fail now and then without a change.
