@@ -509,7 +509,7 @@ func _cracks() -> void:
 				bad.append(c)
 		check(days > 40 and days < 130 and always, "%s: on some days, and all of that day" % place, "%d of 400" % days)
 		for w: Array in Company.table()["cracks"][place]:
-			if words.search(w[1]) != null or str(w[1]).length() > 100:
+			if words.search(w[1]) != null or str(w[1]).length() > (45 if place == "title" else 100):
 				bad.append(w[1])
 	check(bad.is_empty(), "a crack is short, and never sounds like a real fault, a save or money", str(bad.slice(0, 4)))
 	check(Company.words("note").contains("Part of the story"), "the terms say that they are a story")

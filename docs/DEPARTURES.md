@@ -111,3 +111,11 @@ From the master prompt, Phase 1. Done as written unless it is listed here.
 - **What people choose is weighted chance** among the best three. It comes from a stream for each person and hour (LIFE), so everybody else's day stays as it was when one more person arrives.
 - **Long shifts are not a matter of choice.** Whoever was asked to stay works until they cannot, as before.
 - **Supper is laid at 19:00** for whoever is half hungry, and the kitchen is dark at night. Before, everybody ate every fourteen hours, also at two in the morning.
+
+## Reputation, the fairy and the company, 30 December 2026
+- **The fairy lies on orders, and not to harm.** She reads out what the company asks her to, one line of it about herself. She owns up to that one. What she wants for herself she always says, and what she does on her own
+  she announces a day ahead and tells again afterwards (`core/ai/FairyWish.gd`). A no costs her advice about squads for three days: she says so, and it stands where the advice would.
+- **The client cracks only in words** (`Company.crack`): the line on the title, the foot of the plaza, one line in the Codex. No false errors, nothing about saves or money, nothing that moves or blocks. Before something has been
+  found out in that account there is none.
+- **The terms are part of the story**, and the page says so at its foot. There is nothing to agree to.
+- **A reputation fades** (half in twenty days) and is several stories, not one number. Whoever your people carried home has heard nothing: they saw it for themselves.

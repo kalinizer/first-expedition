@@ -1,6 +1,6 @@
 {
   "_note": "The company behind the client, inside the story: what it says, and what one finds out. See core/world/Company.gd. claims: where it stands (fairy, news or terms) and what is said. read: how the fairy reads it out, because she is asked to. found: what turns up here, once it has really happened. margin: what somebody writes beside it from then on. gap: days between two of these. cracks: words of the client that are different on some days, once something has been found. They never speak of errors, saves, money or anything one could take for a real fault.",
-  "from_day": 2, "gap": 3,
+  "from_day": 2, "gap": 2,
   "order": ["first", "harm", "rest", "books", "gate", "desks", "hand"],
   "claims": {
     "first": {"where": "fairy", "text": "You are the first Master {fairy} has worked for.", "read": "I have not said this yet: you are my first Master. Please be patient with me.",
@@ -32,7 +32,7 @@
   ],
   "crack_chance": 0.2,
   "cracks": {
-    "title": [[1, "Nobody comes back twice. I have looked."], [2, "Nobody comes back twice. Ask them about the first time."], [4, "Nobody comes back. That is the whole sentence."]],
+    "title": [[1, "Nobody comes back twice. I have looked."], [2, "Nobody comes back twice. Ask them."], [4, "Nobody comes back. That is all of it."]],
     "plaza": [[1, "{count} summoned so far. No two alike, and none returned. Some asked."], [2, "{count} summoned so far. I could tell you all the names."], [4, "{count} taken so far. We used to write it like that."]],
     "codex": [[1, "Seven figures. They told me not to say what they open, so there is something they open."], [3, "Seven figures, one for each of us who built it. I am not one of the seven. I only held the ladder."]]
   },
@@ -41,7 +41,7 @@
     "terms": "The terms of {client}", "print": "The small print",
     "note": "Part of the story. The game itself asks you to agree to nothing, sends nothing and sells nothing.",
     "none": "What the company says is in the news and in the terms. So far nothing here says otherwise.",
-    "others": "They stopped, she says. Some slowly and some on one evening. Then the lamps went out, and somebody came for her with a clean ribbon. She remembers {m} ribbons.",
+    "others": "They stopped. Some slowly, and some on one evening. Then the lamps went out, and somebody came for me with a clean ribbon. I remember {m} ribbons.",
     "distrust": "I am to read this out, and I do not believe it."
   }
 }
