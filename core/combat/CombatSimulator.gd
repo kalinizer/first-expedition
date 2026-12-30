@@ -138,6 +138,7 @@ var shots: Array[Dictionary] = []        # arrows and firebolts in the air
 var telegraphs: Array[Dictionary] = []   # boss attacks about to land
 var hunter: Dictionary = {}              # see Nemesis: who waits here with a weapon that was one of ours
 var keeper: Dictionary = {}              # see Keepers: who is paid to stand here
+var mood: Dictionary = {}                # how the history of this world stands on this floor, see Lore.mood
 var grudge: Dictionary = {}              # see Grudge: who comes for one of them
 var guest: Dictionary = {}               # see LeftBehind: somebody nobody here wants to kill
 var guest_hero: HeroData = null          # who that is, read from guest when it is asked for
@@ -747,6 +748,7 @@ func tick() -> void:
 	_tick_ward(dt)
 	Turn.tick(self, dt)
 	Mercy.tick(self)
+	Marks.tick(self, dt)
 	Trace.tick(self, dt)
 	OtherStair.tick(self)
 	if not night.is_empty():
@@ -806,6 +808,7 @@ func _spawn_due_waves() -> void:
 			var m: CombatUnit = _spawn(s["kind"], s["at"], s.get("elite", ""))
 			m.lurker = w["ambush"]
 			m.band = next_wave
+			m.hp *= float(s.get("worn", 1.0))
 			band.append(m)
 		Turn.arrived(self, band)
 		if int(hunter.get("uid", 0)) == -1 and not (w["units"] as Array).is_empty():
@@ -2534,10 +2537,12 @@ func _strike(u: CombatUnit, t: CombatUnit, factor: float) -> void:
 	var dmg: float = u.power * factor * rng.range_f(0.85, 1.15)
 	if u.team == 1:
 		var row: Dictionary = MonsterFactory.row(u.kind)
-		dmg *= 1.0 + rallied(u)
+		dmg *= (1.0 + rallied(u)) * Marks.power(self, u)
+		var before: float = t.hp
 		if row.has("backstab") and t.facing.dot((u.pos - t.pos).normalized()) < 0.0:
 			dmg *= float(row["backstab"])
 		_hurt(t, dmg, u, u.boss)
+		Marks.hit(self, u, t, before)
 		Winter.touch(self, u, t)
 		if u.elite != "" and t.active():
 			t.hero.add_stress(float(MonsterFactory.elites()[u.elite].get("stress", 0.0)))
@@ -2611,6 +2616,7 @@ func _strike(u: CombatUnit, t: CombatUnit, factor: float) -> void:
 	dmg = maxf(1.0, dmg - t.armor * (1.0 - maxf(h.effect("armor_pierce"), float(combo.get("ignore_armor", 0.0)))))
 	t.hp -= dmg
 	u.damage_dealt += dmg
+	Marks.struck(self, t, u, dmg)
 	t.scars[h.hero_id] = float(t.scars.get(h.hero_id, 0.0)) + dmg
 	if t.boss:
 		h.add_feat("boss_hits")
@@ -2718,7 +2724,7 @@ func _leave_a_mark(u: CombatUnit, t: CombatUnit, dmg: float) -> void:
 
 
 func _kill_monster(t: CombatUnit, by: CombatUnit) -> void:
-	if LeftBehind.yields(self, t, by) or Mercy.spares(self, t, by):
+	if LeftBehind.yields(self, t, by) or Mercy.spares(self, t, by) or Marks.rises(self, t):
 		return
 	LeftBehind.fell(self, t, by)
 	Grudge.fell(self, t, by)
@@ -2733,6 +2739,7 @@ func _kill_monster(t: CombatUnit, by: CombatUnit) -> void:
 	by.hero.add_stress(toll if toll != 0.0 else -1.5)
 	events.append({"t": "die", "uid": t.uid})
 	Winter.fell(self, t)
+	Marks.fell(self, t)
 	_lose_heart(t)
 	WarBand.thinned(self, t)
 	if MonsterFactory.row(t.kind).has("rally"):      # the rag goes down, and for a moment nobody knows what they were doing
@@ -3109,7 +3116,7 @@ func to_dict() -> Dictionary:
 		list.append(u.to_dict())
 	return {
 		"floor": bp.floor_number, "keepers": keepers.duplicate(), "rng": rng.state, "minds": minds.state, "ctl": ctl.to_dict(), "units": list, "shots": shots.duplicate(true),
-		"telegraphs": telegraphs.duplicate(true), "drops": drops.duplicate(true), "hunter": hunter.duplicate(), "slighted": slighted.duplicate(), "pools": Lands.pools(self), "front": front.to_dict() if front != null else {}, "grudge": grudge.duplicate(), "keeper": keeper.duplicate(), "guest": guest.duplicate(true), "time": time, "ticks": ticks, "next_uid": next_uid,
+		"telegraphs": telegraphs.duplicate(true), "drops": drops.duplicate(true), "hunter": hunter.duplicate(), "slighted": slighted.duplicate(), "pools": Lands.pools(self), "front": front.to_dict() if front != null else {}, "grudge": grudge.duplicate(), "keeper": keeper.duplicate(), "mood": mood.duplicate(), "guest": guest.duplicate(true), "time": time, "ticks": ticks, "next_uid": next_uid,
 		"next_wave": next_wave, "quiet": quiet, "reinforce_in": reinforce_in, "rush": rush, "shift_rest": shift_rest, "chained": chained.duplicate(), "outcome": outcome, "timeline": timeline.duplicate(true),
 		"grief": grief, "patrol": bp.patrol, "mission": bp.mission, "plan": plan.duplicate(true), "mock": mock, "mock_side": mock_side,
 		"structures": structures.duplicate(true), "ground_weapons": ground_weapons.duplicate(true), "boss_parts": boss_parts.duplicate(true),
@@ -3144,7 +3151,7 @@ static func from_dict(d: Dictionary, blueprint: FloorBlueprint, heroes: Dictiona
 	for k: String in ["time", "ticks", "next_uid", "next_wave", "quiet", "reinforce_in", "outcome", "grief"]:
 		s.set(k, d[k])
 	# Added after 0.1. An older save simply has none of them.
-	for k: String in ["plan", "mock", "mock_side", "rush", "mind", "trace", "night", "shift_rest", "chained", "grudge", "keeper", "guest", "winter"]:
+	for k: String in ["plan", "mock", "mock_side", "rush", "mind", "trace", "night", "shift_rest", "chained", "grudge", "keeper", "mood", "guest", "winter"]:
 		s.set(k, d.get(k, s.get(k)))
 	for k: String in ["turn", "mercy"]:
 		s.set(k, (d.get(k, {}) as Dictionary).duplicate())

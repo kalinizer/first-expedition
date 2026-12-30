@@ -82,6 +82,8 @@ var home: Dictionary = {}                 # see HomeWorld.gd
 var world: Dictionary = {}                # see OneWorld.gd; empty in accounts whose people come from many worlds
 
 var one_world: bool = true                # everybody comes from the seed's own world. False only in older saves
+var lived: bool = false                  # its world has a history that can be found out. Only accounts that began with one. See Annals.gd
+var lore: Dictionary = {}                # what has been found out of it and what came of that. See Lore.gd
 var tower_air: bool = false              # the Tower's air follows the world's ending. Only accounts that began with it
 var strike: Dictionary = {}              # your word to people who refused together, or the strike after you broke it. See Strike.gd
 var proposals: Array[Dictionary] = []    # what officers would do and may not. See Proposals.gd
@@ -1731,7 +1733,7 @@ func squad_objections(squad: Array[String], leader_id: String) -> Dictionary:
 ## The floor as the Tactical Post knows it. Ambushes are only on the map when someone who has seen a
 ## hundred floors reads it: the Self-Aware Anomaly, leading.
 func floor_preview(floor_num: int, leader_id: String = "", mission: String = "") -> FloorBlueprint:
-	var bp: FloorBlueprint = TowerGenerator.blueprint(root, floor_num, difficulty, floor_num <= floors_cleared, mission, tower_air)
+	var bp: FloorBlueprint = TowerGenerator.blueprint(root, floor_num, difficulty, floor_num <= floors_cleared, mission, tower_air, Lore.mood(self, floor_num, mission))
 	var leader: HeroData = hero(leader_id)
 	if bp != null and (leader == null or not leader.is_anomaly):
 		bp.enemy_squad_definitions.assign(bp.enemy_squad_definitions.filter(func(w: Dictionary) -> bool: return not w["ambush"]))
@@ -1775,13 +1777,15 @@ func _set_up_raid(floor_num: int, people: Array[HeroData], leader_id: String, st
 	raid = CombatSimulator.new()
 	raid.minds = _next_stream("MINDS")
 	raid.ctl.tactics_level = citadel.level("tactics")
-	raid.setup(TowerGenerator.blueprint(root, floor_num, difficulty, floor_num <= floors_cleared, mission, tower_air), people, leader_id, bonds,
+	raid.mood = Lore.mood(self, floor_num, mission)
+	raid.setup(TowerGenerator.blueprint(root, floor_num, difficulty, floor_num <= floors_cleared, mission, tower_air, raid.mood), people, leader_id, bonds,
 		difficulty, _next_stream(stream), memorial.grief_factor(), plan, side, _sways(floor_num, people, leader_id))
 	raid.mind["lessons"] = memorial.lessons()
 	if stream == "RAID":
 		Nemesis.wait_for(self, mission)
 		Grudge.wait_for(self, mission)
 		LeftBehind.wait_for(self, mission)
+		Errands.wait_for(self, mission)
 		Keepers.wait_for(self, mission)
 		if Turn.fits(raid.bp):
 			Turn.draw(raid, _next_stream("TURN"))
@@ -1970,7 +1974,7 @@ func start_expedition(floor_num: int, squad: Array[String], leader_id: String, p
 	Winter.eat(self, floor_num, members.size())
 	raid.slighted = HighStars.slighted(members, leader_id)
 	if up:
-		OtherStair.begin(self, others, TowerGenerator.blueprint(root, floor_num, difficulty, floor_num <= floors_cleared, "", tower_air))
+		OtherStair.begin(self, others, TowerGenerator.blueprint(root, floor_num, difficulty, floor_num <= floors_cleared, "", tower_air, raid.mood))
 		Winter.eat(self, floor_num, others.size())
 	raid.keepers.assign(second)
 	_fill_bench()
@@ -2213,6 +2217,7 @@ func finish_expedition() -> Dictionary:
 		_after_the_mission(r, mission)
 	Seasons.after(self, r)
 	Saga.after(self, r)
+	Lore.after(self, r)
 	if beside:
 		SideDoors.bring_home(self, r, pay)
 	if repeat:
@@ -2508,7 +2513,7 @@ func _next_decision(r: Dictionary) -> Dictionary:
 		if e["kind"] == "refusal" and survivors.has(e["hero"]):
 			refused = e
 	for ev: Dictionary in Tables.table("events")["events"]:
-		if ev["when"] in ["dawn", "revolt", "truth", "fairy", "village", "season", "saga"]:      # those have a morning of their own
+		if ev["when"] in ["dawn", "revolt", "truth", "fairy", "village", "season", "saga", "errand"]:      # those have a morning of their own
 			continue
 		var d: Dictionary = {"id": ev["id"], "subject": "", "friend": "", "values": {"fairy": Tables.word("fairy")}}
 		match ev["when"]:
@@ -2597,7 +2602,7 @@ func _closest_to(dead_id: String, survivors: Array) -> String:
 func decision_choices() -> Array:
 	for ev: Dictionary in Tables.table("events")["events"]:
 		if ev["id"] == decision.get("id", ""):
-			return (ev["choices"] as Array).map(func(c: Dictionary) -> Dictionary:
+			return (ev["choices"] as Array).filter(func(c: Dictionary) -> bool: return not c.has("needs") or bool(decision["values"].get(c["needs"], false))).map(func(c: Dictionary) -> Dictionary:
 				var shown: Dictionary = c.duplicate()
 				shown["hint"] = str(c["hint"]).format(decision["values"])
 				shown["label"] = str(c["label"]).format(decision["values"])
@@ -2731,6 +2736,7 @@ func resolve_decision(choice_id: String) -> Dictionary:
 	Reputation.answered(self, decision["id"], choice_id)
 	Seasons.answered(self, e, decision)
 	Saga.answered(self, e, decision)
+	Errands.answered(self, e, decision)
 	decision = {}
 	return OK
 
@@ -3195,6 +3201,7 @@ func _dawn(rng: DeterministicStream) -> void:
 	Village.dawn(self)
 	Seasons.dawn(self)
 	Saga.dawn(self)
+	Errands.dawn(self)
 	var down: Dictionary = LeftBehind.dawn(self)
 	Proposals.dawn(self)
 	var urgent: Dictionary = Revolt.dawn(self)
@@ -3213,6 +3220,8 @@ func _dawn(rng: DeterministicStream) -> void:
 			urgent = Village.asks(self)
 		if urgent.is_empty():
 			urgent = Saga.asks(self)
+		if urgent.is_empty():
+			urgent = Errands.asks(self)
 		if urgent.is_empty():
 			_morning()
 		else:
@@ -3341,7 +3350,7 @@ func to_dict() -> Dictionary:
 	return {
 		"root": root, "difficulty": difficulty, "clock": clock.to_dict(), "citadel": citadel.to_dict(), "bonds": bonds.to_dict(),
 		"memorial": memorial.to_dict(), "heroes": people, "cursors": cursors.duplicate(), "taken_names": taken_names.duplicate(),
-		"one_world": one_world, "tower_air": tower_air, "floors_cleared": floors_cleared, "renown": renown, "opened": opened.duplicate(), "mourning": mourning.duplicate(), "grief_for": grief_for.duplicate(true), "collapsed": collapsed.duplicate(),
+		"one_world": one_world, "tower_air": tower_air, "lived": lived, "lore": lore.duplicate(true), "floors_cleared": floors_cleared, "renown": renown, "opened": opened.duplicate(), "mourning": mourning.duplicate(), "grief_for": grief_for.duplicate(true), "collapsed": collapsed.duplicate(),
 		"notes": notes.duplicate(true), "raid": raid.to_dict() if raid != null else {}, "raid_squad": raid_squad.duplicate(),
 		"raid_start": raid_start.duplicate(true), "report": report.duplicate(true), "decision": decision.duplicate(true),
 		"trial": trial.duplicate(true), "ruins": ruins.duplicate(true), "mock": mock.duplicate(true), "last_mock_day": last_mock_day,
@@ -3360,13 +3369,14 @@ func to_dict() -> Dictionary:
 static func from_dict(d: Dictionary) -> GameSession:
 	var s: GameSession = GameSession.create(d["root"], d["difficulty"], d.get("one_world", false))
 	s.tower_air = d.get("tower_air", false)
+	s.lived = d.get("lived", false)
 	s.clock.from_dict(d["clock"])
 	s.citadel.from_dict(d["citadel"])
 	s.bonds.from_dict(d["bonds"])
 	s.memorial.from_dict(d["memorial"])
 	for row: Dictionary in d["heroes"]:
 		s.heroes.append(HeroData.from_dict(row))
-	for k: String in ["cursors", "taken_names", "mourning", "grief_for", "collapsed", "raid_start", "report", "decision", "trial", "ruins", "mock", "told", "haunted", "known", "left", "grudge", "deeds", "called", "wish", "company", "village", "season", "strike", "last_fight", "spared", "saga"]:
+	for k: String in ["cursors", "taken_names", "mourning", "grief_for", "collapsed", "raid_start", "report", "decision", "trial", "ruins", "mock", "told", "haunted", "known", "left", "grudge", "deeds", "called", "wish", "company", "village", "season", "strike", "last_fight", "spared", "saga", "lore"]:
 		s.set(k, (d.get(k, {}) as Dictionary).duplicate(true))
 	s.village_last = int(d.get("village_last", 0))
 	s.last_mock_day = d.get("last_mock_day", 0)
@@ -3406,9 +3416,9 @@ static func from_dict(d: Dictionary) -> GameSession:
 			by_id[h.hero_id] = h
 		for row: Dictionary in s.mock.get("people", []):
 			by_id[row["hero_id"]] = HeroData.from_dict(row)      # a practice fight has its own bodies
-		s.raid = CombatSimulator.from_dict(d["raid"], TowerGenerator.blueprint(s.root, d["raid"]["floor"], s.difficulty, d["raid"]["patrol"], d["raid"].get("mission", ""), s.tower_air), by_id, s.bonds, s.difficulty)
+		s.raid = CombatSimulator.from_dict(d["raid"], TowerGenerator.blueprint(s.root, d["raid"]["floor"], s.difficulty, d["raid"]["patrol"], d["raid"].get("mission", ""), s.tower_air, d["raid"].get("mood", {})), by_id, s.bonds, s.difficulty)
 		if not (d["raid"].get("front", {}) as Dictionary).is_empty():
-			OtherStair.restore(s.raid, d["raid"]["front"], TowerGenerator.blueprint(s.root, d["raid"]["floor"], s.difficulty, d["raid"]["patrol"], "", s.tower_air), by_id, s.bonds, s.difficulty)
+			OtherStair.restore(s.raid, d["raid"]["front"], TowerGenerator.blueprint(s.root, d["raid"]["floor"], s.difficulty, d["raid"]["patrol"], "", s.tower_air, d["raid"].get("mood", {})), by_id, s.bonds, s.difficulty)
 		s._fill_bench()
 		Rewatch.resume(s)
 	return s

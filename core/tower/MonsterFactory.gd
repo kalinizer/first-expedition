@@ -8,8 +8,14 @@ static func row(kind: String) -> Dictionary:
 	return t["monsters"][kind] if t["monsters"].has(kind) else t["people"][kind]
 
 
+static var _elites: Dictionary = {}
+
+
+## The six any world has, and those its end, its sides and its work bring out.
 static func elites() -> Dictionary:
-	return (Tables.table("floors_1_20")["elites"] as Dictionary).merged(Keepers.marks())
+	if _elites.is_empty():
+		_elites = (Tables.table("floors_1_20")["elites"] as Dictionary).merged(Keepers.marks()).merged(Annals.marks())
+	return _elites
 
 
 static func create(kind: String, uid: int, pos: Vector2, floor_num: int, difficulty: String, bp: FloorBlueprint, elite: String = "") -> CombatUnit:
@@ -48,7 +54,7 @@ static func create(kind: String, uid: int, pos: Vector2, floor_num: int, difficu
 		u.speed *= float(e.get("speed", 1.0))
 	if u.boss:
 		u.label = bp.boss_title
-		u.max_hp *= float(bp.boss_affix.get("hp", 1.0))
+		u.max_hp *= float(bp.boss_affix.get("hp", 1.0)) * (0.92 if bp.lore.get("known", false) else 1.0)
 		u.interval *= float(bp.boss_affix.get("interval", 1.0))
 	u.hp = u.max_hp
 	return u

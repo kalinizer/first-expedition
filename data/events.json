@@ -1034,6 +1034,17 @@
      "choices": [
        {"id": "feast", "label": "Give them the evening ({cost} Gold)", "hint": "They sit together. Stress down, loyalty up a little", "gold_each": 15, "effects": {"season": "over", "all": {"stress": -8, "loyalty": 1}}},
        {"id": "quiet", "label": "Go back to work", "hint": "It stands in the chronicle either way", "effects": {"season": "over"}}]},
-    {"id": "saga", "when": "saga", "title": "{title}", "text": "{words}", "choices": [{"id": "c0", "label": "{say0}", "hint": "{hint0}", "effects": {"saga": 0}}, {"id": "c1", "label": "{say1}", "hint": "{hint1}", "effects": {"saga": 1}}, {"id": "c2", "label": "{say2}", "hint": "{hint2}", "effects": {"saga": 2}}]}
+    {"id": "saga", "when": "saga", "title": "{title}", "text": "{words}", "choices": [{"id": "c0", "label": "{say0}", "hint": "{hint0}", "effects": {"saga": 0}}, {"id": "c1", "label": "{say1}", "hint": "{hint1}", "effects": {"saga": 1}}, {"id": "c2", "label": "{say2}", "hint": "{hint2}", "effects": {"saga": 2}},
+      {"id": "c3", "needs": "whole", "label": "Say all of it, with every page on the table", "hint": "You can prove most of it now. Nobody will be able to say it was otherwise", "effects": {"saga": 0, "whole": true}}
+    ]},
+    {"id": "errand", "when": "errand", "title": "{title}", "text": "{words}", "choices": [
+      {"id": "c0", "label": "We will see to it", "hint": "{task}", "effects": {"errand": 0}},
+      {"id": "c1", "label": "Not now", "hint": "They will not ask twice", "effects": {"errand": 1}}
+    ]},
+    {"id": "errand_end", "when": "errand", "title": "{title}", "text": "{words}", "choices": [
+      {"id": "c0", "label": "{say0}", "hint": "{hint0}", "effects": {"errand": 0}},
+      {"id": "c1", "label": "{say1}", "hint": "{hint1}", "effects": {"errand": 1}},
+      {"id": "c2", "label": "{say2}", "hint": "{hint2}", "effects": {"errand": 2}}
+    ]}
   ]
 }

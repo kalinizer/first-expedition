@@ -52,7 +52,7 @@ static func on(s: GameSession, floor_num: int, mission: String = "") -> Dictiona
 ## Whether the long story ended in front of everybody.
 static func _aloud(s: GameSession) -> bool:
 	var chose: int = int(Saga.state(s, Saga.MAIN).get("chose", -1))
-	return chose >= 0 and bool(Saga.of(s)["stories"][Saga.MAIN]["ends"][chose].get("aloud", false))
+	return bool(Saga.state(s, Saga.MAIN).get("whole", false)) or Lore.unpaid(s) or chose >= 0 and bool(Saga.of(s)["stories"][Saga.MAIN]["ends"][chose].get("aloud", false))
 
 
 ## Said once, on the morning it was answered.
@@ -73,7 +73,7 @@ static func line(s: GameSession, floor_num: int, mission: String) -> String:
 ## Not beside somebody who is there for one of yours: one story at a time.
 static func wait_for(s: GameSession, mission: String) -> void:
 	var k: Dictionary = on(s, s.raid.bp.floor_number, mission)
-	if not k.is_empty() and s.raid.hunter.is_empty() and s.raid.grudge.is_empty() and s.raid.guest.is_empty():
+	if not k.is_empty() and s.raid.hunter.is_empty() and s.raid.grudge.is_empty() and s.raid.guest.is_empty() and s.raid.keeper.is_empty():
 		s.raid.keeper = {"uid": -1, "kind": k["kind"], "name": k["name"], "killer": ""}
 
 
@@ -96,6 +96,8 @@ static func fell(sim: CombatSimulator, m: CombatUnit, by: CombatUnit) -> void:
 
 ## Dead or let go, the page stays here, if anybody came home with it.
 static func after(s: GameSession, r: Dictionary) -> void:
+	if s.raid.keeper.has("errand"):
+		return                             # somebody else, see Errands.after
 	if int(s.raid.keeper.get("uid", -1)) < 0 or (r["survivors"] as Array).is_empty() or s.raid.outcome != "clear":
 		return
 	var m: CombatUnit = s.raid.unit(int(s.raid.keeper["uid"]))
@@ -105,11 +107,17 @@ static func after(s: GameSession, r: Dictionary) -> void:
 	var pages: Array = table()["pages"]
 	var v: Dictionary = (Saga.of(s)["truth"] as Dictionary).merged({"keeper": m.label, "floor": s.raid.bp.floor_number}, true)
 	var page: String = str(pages[mini(all.size(), pages.size() - 1)]).format(v)
+	if s.lived:
+		page = str(Lore.guards(s, s.raid.bp.floor_number)["proof"])
+		if not m.dead:
+			Lore.ran(s, m.label, m.kind)
 	all[str(s.raid.bp.floor_number)] = {"day": s.clock.day(), "who": m.label, "text": page}
 	s.saga["kept"] = all
 	s.citadel.gems += int(table()["gems"])
 	var by: HeroData = s.hero(str(s.raid.keeper["killer"]))
 	s.say("%s %s" % [str(table()["won" if m.dead else "let_go"]).format({"name": m.label, "by": by.given_name() if by != null else "Somebody"}), page], "good")
+	if s.lived:
+		Lore.prove(s, Lore.guards(s, s.raid.bp.floor_number)["n"], r)
 
 
 # ------------------------------------------------------------------ the mark

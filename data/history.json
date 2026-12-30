@@ -1,0 +1,1777 @@
+{
+ "_note": "What a world's history is put together from (core/world/Annals.gd). acts: needs, not, gives and takes are facts about the world; S is whoever does it, T the other side. An event is caused by whichever events made its needs true. {p} is somebody of S, {q} of T. truth is what happened, claim is what is said instead when it was hidden, proof is what can be found, left is what the place looks like now. mark rows are elites, does is read by core/combat/Marks.gd.",
+ "rules": {
+  "least": 10,
+  "most": 14,
+  "tries": 24,
+  "many": [
+   "thirty",
+   "sixty-one",
+   "a hundred and nine",
+   "two hundred",
+   "eleven",
+   "forty-four"
+  ]
+ },
+ "text": {
+  "here": "This was {town}. {left}",
+  "holder": "{side} still holds it.",
+  "hostile": "{side} knows your name, and has put its best people here.",
+  "friendly": "{side} will look the other way as far as it can.",
+  "told_by": "{side} says:",
+  "section": "What happened",
+  "who": "Who is left",
+  "since": "Since you came",
+  "found": "{found} of {all} proven",
+  "unknown": "Something happened in {town} that nobody will talk about.",
+  "proven": "{claim} That is what was said. It was otherwise.",
+  "doubt": "It does not add up. There must be something in writing.",
+  "boss_known": "You know what {name} did in {town}. {name} knows that you know.",
+  "boss_dead": "{name} of {side} is dead. {side} will not forget who did it.",
+  "asked": "Asked of you",
+  "lost": "The proof is gone. You will only ever have what was said.",
+  "relic": "On the rack: {name}. {text}.",
+  "standing": [
+   "will kill you for it",
+   "would rather you were gone",
+   "has no opinion of you",
+   "speaks well of you",
+   "would open the door for you"
+  ]
+ },
+ "acts": [
+  {
+   "id": "find",
+   "needs": [],
+   "not": [
+    "found"
+   ],
+   "gives": [
+    "found",
+    "holds:S",
+    "knows:S"
+   ],
+   "takes": [],
+   "w": 6,
+   "wants": [
+    "knowledge",
+    "power",
+    "coin",
+    "life"
+   ],
+   "ways": [],
+   "kinds": [],
+   "hidden": false,
+   "dies": "",
+   "power": {},
+   "twist": "",
+   "props": "store",
+   "other": false,
+   "truth": [
+    "{p} of {S} found out what {src} could do, and told nobody outside {S}.",
+    "It was {S} that first came to understand {src}. {p} was the one who stayed up with it."
+   ],
+   "claim": "",
+   "proof": "A page in {p}'s hand. It says: it works. The date has been scratched out.",
+   "left": "A room in {town} with one chair, and the floor worn through in front of it."
+  },
+  {
+   "id": "share",
+   "needs": [
+    "holds:S"
+   ],
+   "not": [
+    "knows:T"
+   ],
+   "gives": [
+    "knows:T",
+    "pact:S:T"
+   ],
+   "takes": [],
+   "w": 1.0,
+   "wants": [],
+   "ways": [
+    "careful",
+    "honest",
+    "afraid"
+   ],
+   "kinds": [],
+   "hidden": false,
+   "dies": "",
+   "power": {},
+   "twist": "",
+   "props": "store",
+   "other": true,
+   "truth": [
+    "{S} could not manage {src} alone and let {T} in on it. They shook hands in {town}.",
+    "{T} got to hear about {src} from {S}, over a meal in {town} that {S} paid for."
+   ],
+   "claim": "",
+   "proof": "A contract between {S} and {T}, in two hands, with the word \"danger\" struck out by both.",
+   "left": "Two cups on a table in {town}, both turned over."
+  },
+  {
+   "id": "steal",
+   "needs": [
+    "holds:T"
+   ],
+   "not": [
+    "holds:S"
+   ],
+   "gives": [
+    "holds:S",
+    "knows:S",
+    "feud:T:S"
+   ],
+   "takes": [
+    "holds:T"
+   ],
+   "w": 1.0,
+   "wants": [
+    "power",
+    "coin",
+    "knowledge"
+   ],
+   "ways": [
+    "greedy",
+    "cruel",
+    "proud"
+   ],
+   "kinds": [],
+   "hidden": true,
+   "dies": "",
+   "power": {},
+   "twist": "behind",
+   "props": "store",
+   "other": true,
+   "truth": [
+    "{p} of {S} took {src} from {T}, out of a locked house in {town}.",
+    "{S} took {src} away from {T} by night. The dog in {town} knew {p}, and did not bark."
+   ],
+   "claim": "There was a break-in at {town}. {T} never found out who it was.",
+   "proof": "A sketch of the house in {town}, with the dog's name written beside the gate. The hand is {p}'s.",
+   "left": "A door in {town} that was opened from the inside."
+  },
+  {
+   "id": "use",
+   "needs": [
+    "holds:S"
+   ],
+   "not": [
+    "used:S"
+   ],
+   "gives": [
+    "used:S",
+    "used"
+   ],
+   "takes": [],
+   "w": 4,
+   "wants": [],
+   "ways": [
+    "proud",
+    "greedy",
+    "cruel"
+   ],
+   "kinds": [],
+   "hidden": false,
+   "dies": "",
+   "power": {},
+   "twist": "",
+   "props": "camp",
+   "other": false,
+   "truth": [
+    "{S} began to use {src} {use}. In {town} it went well for a whole summer.",
+    "{S} tried {src} in {town} first, {use}. People brought flowers."
+   ],
+   "claim": "",
+   "proof": "A bill from {S} to the town of {town}, marked paid, with thanks.",
+   "left": "Garlands on the posts of {town}, still up."
+  },
+  {
+   "id": "harm",
+   "needs": [
+    "used:S"
+   ],
+   "not": [
+    "harm:S"
+   ],
+   "gives": [
+    "harm:S",
+    "harmed"
+   ],
+   "takes": [],
+   "w": 5,
+   "wants": [],
+   "ways": [],
+   "kinds": [],
+   "hidden": true,
+   "dies": "",
+   "power": {},
+   "twist": "",
+   "props": "graves",
+   "other": false,
+   "truth": [
+    "It went wrong in {town} first. {S} counted the dead twice and wrote down half.",
+    "In {town} it killed {many} people in one night. {S} knew by morning."
+   ],
+   "claim": "There was a fever in {town} that year. That is what {S} said, and there are fevers.",
+   "proof": "A list of {many} names from {town}. Every second one is crossed out, and the total is right for the rest.",
+   "left": "Rows of beds in {town}, all of them made."
+  },
+  {
+   "id": "hide",
+   "needs": [
+    "harm:S"
+   ],
+   "not": [
+    "hid:S"
+   ],
+   "gives": [
+    "hid:S"
+   ],
+   "takes": [],
+   "w": 3,
+   "wants": [],
+   "ways": [
+    "afraid",
+    "careful",
+    "cruel"
+   ],
+   "kinds": [],
+   "hidden": true,
+   "dies": "",
+   "power": {},
+   "twist": "behind",
+   "props": "siege",
+   "other": false,
+   "truth": [
+    "{S} closed the road to {town} and paid the gravediggers by the month.",
+    "{S} had {town} taken off the maps. The man who drew them asked twice, and then did it."
+   ],
+   "claim": "The road to {town} was closed for repairs.",
+   "proof": "A map from {S}. If you hold it to the light, you can see where {town} was.",
+   "left": "A road to {town}, with grass on it."
+  },
+  {
+   "id": "warn",
+   "needs": [
+    "harm:T"
+   ],
+   "not": [
+    "warned:T"
+   ],
+   "gives": [
+    "warned:T",
+    "warner:S:T",
+    "knows:S"
+   ],
+   "takes": [],
+   "w": 2,
+   "wants": [
+    "safety",
+    "faith",
+    "life",
+    "bread"
+   ],
+   "ways": [
+    "honest",
+    "careful"
+   ],
+   "kinds": [],
+   "hidden": false,
+   "dies": "",
+   "power": {},
+   "twist": "",
+   "props": "camp",
+   "other": true,
+   "truth": [
+    "{p} of {S} walked to {town} to tell {T} that it had to stop. They gave {p} soup, and a bed, and did not stop.",
+    "{S} sent {p} to {T} with the names of the dead. {T} asked for it in writing."
+   ],
+   "claim": "",
+   "proof": "The letter {p} brought to {T}. Somebody has corrected the spelling and answered nothing.",
+   "left": "A bowl in {town}, washed, with a name cut into the bottom."
+  },
+  {
+   "id": "silence",
+   "needs": [
+    "warner:T:S"
+   ],
+   "not": [
+    "silenced:S"
+   ],
+   "gives": [
+    "silenced:S",
+    "feud:T:S"
+   ],
+   "takes": [],
+   "w": 6,
+   "wants": [],
+   "ways": [
+    "cruel",
+    "afraid"
+   ],
+   "kinds": [],
+   "hidden": true,
+   "dies": "q",
+   "power": {},
+   "twist": "behind",
+   "props": "graves",
+   "other": true,
+   "truth": [
+    "{q} of {T} was taken off the road near {town}, on a word from {S}.",
+    "{S} had {q} killed, who had only come to {town} to ask a question for {T}."
+   ],
+   "claim": "{q} of {T} drowned near {town}. There was a funeral, with the lid closed.",
+   "proof": "An order from {S}. It gives the place, the hour and the price, and calls {q} \"the matter\".",
+   "left": "A pair of boots beside the road to {town}, set down side by side."
+  },
+  {
+   "id": "buy",
+   "needs": [
+    "harm:S",
+    "knows:T"
+   ],
+   "not": [
+    "bought:T"
+   ],
+   "gives": [
+    "bought:T",
+    "pact:S:T"
+   ],
+   "takes": [],
+   "w": 1.0,
+   "wants": [
+    "coin",
+    "power"
+   ],
+   "ways": [
+    "greedy",
+    "careful"
+   ],
+   "kinds": [],
+   "hidden": true,
+   "dies": "",
+   "power": {},
+   "twist": "store",
+   "props": "store",
+   "other": true,
+   "truth": [
+    "{S} paid {T} to say nothing about {town}. It was less than you would think.",
+    "{T} knew about {town}, and {S} bought it from them, by the month."
+   ],
+   "claim": "{S} gave {T} money for a roof that year, out of kindness.",
+   "proof": "A pay sheet from {S}: {T}, every month, \"for the roof\". There is no roof.",
+   "left": "A chest in {town}, empty, with the counting still chalked on the lid."
+  },
+  {
+   "id": "break",
+   "needs": [
+    "harm:S"
+   ],
+   "not": [
+    "split:S"
+   ],
+   "gives": [
+    "split:S"
+   ],
+   "takes": [],
+   "w": 1.6,
+   "wants": [],
+   "ways": [
+    "honest",
+    "proud"
+   ],
+   "kinds": [],
+   "hidden": false,
+   "dies": "",
+   "power": {},
+   "twist": "quarrel",
+   "props": "camp",
+   "other": false,
+   "truth": [
+    "{p} left {S} over what was done in {town}, and forty others went too. They called themselves {N}.",
+    "After {town} there were two of {S}: those who stayed, and {N}, who went with {p}."
+   ],
+   "claim": "",
+   "proof": "The oath of {S}, with forty names struck out at the bottom, and {p}'s first.",
+   "left": "A long table in {town}, sawn through the middle."
+  },
+  {
+   "id": "rise",
+   "needs": [
+    "harm:T"
+   ],
+   "not": [
+    "war:S:T",
+    "war:T:S"
+   ],
+   "gives": [
+    "war:S:T",
+    "feud:T:S",
+    "fighting"
+   ],
+   "takes": [],
+   "w": 2.5,
+   "wants": [
+    "freedom",
+    "bread"
+   ],
+   "ways": [],
+   "kinds": [
+    "risen",
+    "growers",
+    "carriers",
+    "diggers"
+   ],
+   "hidden": false,
+   "dies": "",
+   "power": {
+    "T": -1
+   },
+   "twist": "wall",
+   "props": "siege",
+   "other": true,
+   "truth": [
+    "{S} read out the names of the dead of {town} in the market. By evening there were barricades.",
+    "{S} came for {T} in {town} with farm tools and a list."
+   ],
+   "claim": "",
+   "proof": "The list {S} read from in {town}. The last name was added in the street.",
+   "left": "A market in {town}, with the stalls pushed together across the street."
+  },
+  {
+   "id": "march",
+   "needs": [
+    "feud:S:T"
+   ],
+   "not": [
+    "war:S:T",
+    "war:T:S"
+   ],
+   "gives": [
+    "war:S:T",
+    "fighting"
+   ],
+   "takes": [],
+   "w": 1.6,
+   "wants": [],
+   "ways": [
+    "proud",
+    "cruel"
+   ],
+   "kinds": [],
+   "hidden": false,
+   "dies": "",
+   "power": {},
+   "twist": "quarrel",
+   "props": "siege",
+   "other": true,
+   "truth": [
+    "{S} marched on {town} to settle it with {T}. They had packed for three days.",
+    "{S} went to war with {T} over it, and began with {town}."
+   ],
+   "claim": "",
+   "proof": "A marching order from {S}. Under \"reason\" it says: they know why.",
+   "left": "Packs in a ditch outside {town}, for three days, not opened."
+  },
+  {
+   "id": "siege",
+   "needs": [
+    "war:S:T"
+   ],
+   "not": [
+    "ruined:T"
+   ],
+   "gives": [
+    "ruined:T"
+   ],
+   "takes": [],
+   "w": 2.2,
+   "wants": [],
+   "ways": [],
+   "kinds": [],
+   "hidden": false,
+   "dies": "",
+   "power": {
+    "T": -2
+   },
+   "twist": "quarrel",
+   "props": "siege",
+   "other": true,
+   "truth": [
+    "{S} sat outside {town} until the wells were empty. {T} opened the gate on the fortieth morning.",
+    "{S} took {town} from {T} and left nothing standing that was taller than a man."
+   ],
+   "claim": "",
+   "proof": "A tally of forty days, cut into the back of the gate of {town}.",
+   "left": "What is left of a gate in {town}. It was opened from the inside."
+  },
+  {
+   "id": "truce",
+   "needs": [
+    "war:S:T"
+   ],
+   "not": [],
+   "gives": [
+    "truce:S:T"
+   ],
+   "takes": [
+    "war:S:T"
+   ],
+   "w": 2,
+   "wants": [
+    "safety",
+    "coin",
+    "bread"
+   ],
+   "ways": [
+    "honest",
+    "afraid",
+    "careful"
+   ],
+   "kinds": [],
+   "hidden": false,
+   "dies": "",
+   "power": {},
+   "twist": "store",
+   "props": "camp",
+   "other": true,
+   "truth": [
+    "{S} and {T} made peace in {town}, and each left somebody there as a pledge.",
+    "{S} asked {T} for peace. It was signed in {town}, on a drum."
+   ],
+   "claim": "",
+   "proof": "The peace of {town}, signed twice. The two copies do not say the same.",
+   "left": "Two flags in {town}, sewn together in a hurry."
+  },
+  {
+   "id": "betray",
+   "needs": [
+    "truce:S:T"
+   ],
+   "not": [],
+   "gives": [
+    "feud:T:S"
+   ],
+   "takes": [
+    "truce:S:T"
+   ],
+   "w": 9,
+   "wants": [],
+   "ways": [
+    "cruel",
+    "greedy",
+    "proud"
+   ],
+   "kinds": [],
+   "hidden": true,
+   "dies": "q",
+   "power": {},
+   "twist": "behind",
+   "props": "camp",
+   "other": true,
+   "truth": [
+    "The peace lasted until the meal. {q} of {T} never got up from the table in {town}, and {S} had cooked.",
+    "{S} asked {T} to eat with them in {town}. {q} was dead before the bread came round."
+   ],
+   "claim": "{q} of {T} fell ill at table in {town}. Everybody had eaten the same, they say.",
+   "proof": "The kitchen book of {S}, that evening in {town}. One plate has its own line.",
+   "left": "A table in {town} laid for twelve, and one chair on its back."
+  },
+  {
+   "id": "heir",
+   "needs": [
+    "dead:S"
+   ],
+   "not": [],
+   "gives": [
+    "heir:S"
+   ],
+   "takes": [
+    "dead:S"
+   ],
+   "w": 4,
+   "wants": [],
+   "ways": [],
+   "kinds": [],
+   "hidden": false,
+   "dies": "",
+   "power": {},
+   "twist": "",
+   "props": "store",
+   "other": false,
+   "truth": [
+    "{p} took over {S} after that. {p} had been the one who carried the lamp.",
+    "Nobody else wanted {S}, so {p} took it. {p} had never been asked for an opinion before."
+   ],
+   "claim": "",
+   "proof": "The seal of {S}, with the old initials filed off and {p}'s scratched in.",
+   "left": "A coat in {town}, taken in at the shoulders."
+  },
+  {
+   "id": "made",
+   "needs": [
+    "used:S",
+    "harmed"
+   ],
+   "not": [
+    "made"
+   ],
+   "gives": [
+    "made",
+    "made:S"
+   ],
+   "takes": [],
+   "w": 2,
+   "wants": [],
+   "ways": [
+    "cruel",
+    "proud",
+    "afraid"
+   ],
+   "kinds": [],
+   "hidden": true,
+   "dies": "",
+   "power": {},
+   "twist": "made",
+   "props": "cage",
+   "other": false,
+   "truth": [
+    "{S} used {src} on its own people in {town}. What came back was {made}.",
+    "In {town}, {S} asked for volunteers, and then stopped asking. That is where {made} come from."
+   ],
+   "claim": "{S} says that {made} came from outside, and that nobody knows from where.",
+   "proof": "A drill book from {S}, for {made}. The chapter on stopping them is empty.",
+   "left": "Straps on a bench in {town}, let out to the last hole."
+  },
+  {
+   "id": "mutiny",
+   "needs": [
+    "made:S"
+   ],
+   "not": [
+    "loose"
+   ],
+   "gives": [
+    "loose",
+    "ruined:S"
+   ],
+   "takes": [],
+   "w": 5,
+   "wants": [],
+   "ways": [],
+   "kinds": [],
+   "hidden": false,
+   "dies": "",
+   "power": {
+    "S": -2
+   },
+   "twist": "made",
+   "props": "cage",
+   "other": false,
+   "truth": [
+    "In {town}, {made} stopped listening to {S}. It was over by noon.",
+    "{made_cap} walked out of {town} one morning, through the wall. {S} let them."
+   ],
+   "claim": "",
+   "proof": "A letter from {S}, never sent: please advise. They have stopped eating, and they are still growing.",
+   "left": "A wall in {town} with a hole in it the shape of several people."
+  },
+  {
+   "id": "spy",
+   "needs": [
+    "feud:S:T",
+    "knows:T"
+   ],
+   "not": [
+    "knows:S"
+   ],
+   "gives": [
+    "knows:S"
+   ],
+   "takes": [],
+   "w": 1.0,
+   "wants": [
+    "knowledge",
+    "power"
+   ],
+   "ways": [],
+   "kinds": [],
+   "hidden": true,
+   "dies": "",
+   "power": {},
+   "twist": "behind",
+   "props": "store",
+   "other": true,
+   "truth": [
+    "{p} of {S} took work in {T}'s kitchen in {town}, and learned about {src} from what they talked about at supper.",
+    "{S} had somebody in {T}'s house in {town} for a year. It was {p}, and everybody there liked {p}."
+   ],
+   "claim": "{T} says that nobody of theirs ever talked.",
+   "proof": "A reference for {p}, from {T}: hard-working, quiet, good with children.",
+   "left": "An apron in {town} with a paper sewn into the hem."
+  },
+  {
+   "id": "burn",
+   "needs": [
+    "hid:S"
+   ],
+   "not": [
+    "burned"
+   ],
+   "gives": [
+    "burned"
+   ],
+   "takes": [],
+   "w": 4,
+   "wants": [],
+   "ways": [
+    "afraid",
+    "careful",
+    "cruel"
+   ],
+   "kinds": [],
+   "hidden": true,
+   "dies": "",
+   "power": {},
+   "twist": "store",
+   "props": "burnt",
+   "other": false,
+   "truth": [
+    "{S} burned the registers of {town}, all but one, which could not be found.",
+    "{p} of {S} set fire to the record house in {town}, and then helped to put it out."
+   ],
+   "claim": "The registers of {town} were lost to the damp.",
+   "proof": "A receipt for lamp oil, forty measures, to {S}, on the day before the fire in {town}.",
+   "left": "Ash in {town}, a hand deep, with buckles in it."
+  },
+  {
+   "id": "flee",
+   "needs": [
+    "hid:T"
+   ],
+   "not": [
+    "fled"
+   ],
+   "gives": [
+    "fled",
+    "knows:S"
+   ],
+   "takes": [],
+   "w": 3,
+   "wants": [],
+   "ways": [
+    "honest",
+    "afraid"
+   ],
+   "kinds": [],
+   "hidden": false,
+   "dies": "",
+   "power": {},
+   "twist": "store",
+   "props": "camp",
+   "other": true,
+   "truth": [
+    "{p} of {S} got out of {town} with the last register under a coat. {p} is still alive.",
+    "{p} of {S} saw what {T} did in {town}, and went, and has never sat with their back to a door since."
+   ],
+   "claim": "",
+   "proof": "The last register of {town}. It has been carried under a coat for years, and it has taken the shape of somebody.",
+   "left": "A window in {town}, broken from the inside, and wool on the glass."
+  },
+  {
+   "id": "blame",
+   "needs": [
+    "hid:S"
+   ],
+   "not": [
+    "blamed",
+    "harm:T"
+   ],
+   "gives": [
+    "blamed",
+    "blamed:T",
+    "feud:T:S"
+   ],
+   "takes": [],
+   "w": 2,
+   "wants": [],
+   "ways": [
+    "cruel",
+    "careful",
+    "proud"
+   ],
+   "kinds": [],
+   "hidden": true,
+   "dies": "",
+   "power": {
+    "T": -1
+   },
+   "twist": "quarrel",
+   "props": "cage",
+   "other": true,
+   "truth": [
+    "{S} needed somebody to have done it, and chose {T}. The trial in {town} took one morning.",
+    "{S} put {T} on trial in {town} for what {S} had done. {q} asked to see the proof, and was shown the door."
+   ],
+   "claim": "{T} was tried for it in {town}, and found guilty.",
+   "proof": "The sentence against {T}, dated two days before the trial in {town}.",
+   "left": "A courtroom in {town}. The benches are new and nobody has sat on them."
+  },
+  {
+   "id": "stop",
+   "needs": [
+    "used:T",
+    "harmed",
+    "knows:S"
+   ],
+   "not": [
+    "shut",
+    "reopened"
+   ],
+   "gives": [
+    "shut",
+    "feud:T:S"
+   ],
+   "takes": [
+    "holds:T"
+   ],
+   "w": 2.2,
+   "wants": [
+    "safety",
+    "life",
+    "faith",
+    "freedom"
+   ],
+   "ways": [
+    "honest",
+    "careful"
+   ],
+   "kinds": [],
+   "hidden": false,
+   "dies": "",
+   "power": {},
+   "twist": "wall",
+   "props": "siege",
+   "other": true,
+   "truth": [
+    "{S} got to {src} before {T} could go on, and shut it away in {town}. For one winter nothing happened to anybody.",
+    "{p} of {S} put an end to it, in {town}, with a cart, a chain and nine people. {T} was asleep."
+   ],
+   "claim": "",
+   "proof": "Nine names on the back of a door in {town}: we did this, and we would do it again.",
+   "left": "Nine marks on a wall in {town}, and a chain without a lock."
+  },
+  {
+   "id": "reopen",
+   "needs": [
+    "shut",
+    "knows:S"
+   ],
+   "not": [
+    "reopened"
+   ],
+   "gives": [
+    "reopened",
+    "holds:S",
+    "used:S"
+   ],
+   "takes": [
+    "shut"
+   ],
+   "w": 3,
+   "wants": [
+    "power",
+    "coin",
+    "knowledge",
+    "life"
+   ],
+   "ways": [
+    "greedy",
+    "proud"
+   ],
+   "kinds": [],
+   "hidden": true,
+   "dies": "",
+   "power": {},
+   "twist": "behind",
+   "props": "burnt",
+   "other": false,
+   "truth": [
+    "{S} opened it up again. They had only meant to look.",
+    "{p} of {S} broke the lock in {town}. {p} had a good reason, and has told it to a great many people."
+   ],
+   "claim": "{S} says that the lock in {town} rusted through.",
+   "proof": "A note from {p} to {S}: it is just as we left it. It seems to have been waiting.",
+   "left": "A lock in {town}, cut through, and hung back up so that it looks whole."
+  },
+  {
+   "id": "sell",
+   "needs": [
+    "holds:S"
+   ],
+   "not": [
+    "holds:T"
+   ],
+   "gives": [
+    "holds:T",
+    "knows:T"
+   ],
+   "takes": [
+    "holds:S"
+   ],
+   "w": 1.0,
+   "wants": [
+    "coin",
+    "safety"
+   ],
+   "ways": [
+    "greedy",
+    "afraid"
+   ],
+   "kinds": [],
+   "hidden": false,
+   "dies": "",
+   "power": {},
+   "twist": "store",
+   "props": "store",
+   "other": true,
+   "truth": [
+    "{S} sold {src} to {T} in {town}, and slept well for the first time in a year.",
+    "{T} bought {src} from {S}. {p} counted the money in {town}, and then washed both hands."
+   ],
+   "claim": "",
+   "proof": "The receipt. {T} paid {S} in full, and somebody has written \"at last\" on the back.",
+   "left": "A scale in {town}, with one weight filed down."
+  },
+  {
+   "id": "tend",
+   "needs": [
+    "harmed"
+   ],
+   "not": [
+    "tended"
+   ],
+   "gives": [
+    "tended",
+    "knows:S"
+   ],
+   "takes": [],
+   "w": 2,
+   "wants": [],
+   "ways": [
+    "honest",
+    "careful"
+   ],
+   "kinds": [
+    "healers",
+    "temple",
+    "growers",
+    "carriers"
+   ],
+   "hidden": false,
+   "dies": "",
+   "power": {},
+   "twist": "store",
+   "props": "camp",
+   "other": false,
+   "truth": [
+    "{S} took in the ones who came from {town}, and saw what it was, and wrote nothing down so that they could stay.",
+    "{p} of {S} sat up with the people from {town}. Two of them lived."
+   ],
+   "claim": "",
+   "proof": "A list of blankets from {S}. The numbers are ages.",
+   "left": "Blankets in {town}, folded, with numbers on them."
+  },
+  {
+   "id": "famine",
+   "needs": [
+    "fighting"
+   ],
+   "not": [
+    "hungry"
+   ],
+   "gives": [
+    "hungry"
+   ],
+   "takes": [],
+   "w": 1.0,
+   "wants": [],
+   "ways": [],
+   "kinds": [
+    "growers",
+    "risen",
+    "carriers",
+    "diggers",
+    "healers"
+   ],
+   "hidden": false,
+   "dies": "",
+   "power": {
+    "S": -1
+   },
+   "twist": "",
+   "props": "graves",
+   "other": false,
+   "truth": [
+    "The harvest round {town} was left standing because of the fighting. {S} ate the seed corn.",
+    "There was nothing to eat in {town} that winter. {S} says it was {many} people, and knows all of them."
+   ],
+   "claim": "",
+   "proof": "A cook's list from {town}. It gets shorter every week, and the last word is \"glue\".",
+   "left": "A barn in {town}, swept, and swept again."
+  },
+  {
+   "id": "swear",
+   "needs": [
+    "harmed",
+    "knows:S",
+    "knows:T"
+   ],
+   "not": [
+    "swore"
+   ],
+   "gives": [
+    "swore",
+    "pact:S:T"
+   ],
+   "takes": [],
+   "w": 1.0,
+   "wants": [],
+   "ways": [
+    "careful",
+    "afraid"
+   ],
+   "kinds": [],
+   "hidden": true,
+   "dies": "",
+   "power": {},
+   "twist": "",
+   "props": "store",
+   "other": true,
+   "truth": [
+    "{S} and {T} swore in {town} to say the same thing about it, whoever asked.",
+    "{S} and {T} met once more in {town}, and agreed on a story. It took them all night to agree on the weather."
+   ],
+   "claim": "{S} and {T} say the same thing about it, word for word.",
+   "proof": "The story {S} and {T} agreed on, with corrections. \"Fever\" has been changed to \"a fever\".",
+   "left": "Chalk on a wall in {town}: one sentence, forty times, in two hands."
+  },
+  {
+   "id": "ransom",
+   "needs": [
+    "feud:S:T",
+    "holds:T"
+   ],
+   "not": [
+    "ransom"
+   ],
+   "gives": [
+    "ransom",
+    "knows:S"
+   ],
+   "takes": [],
+   "w": 1.0,
+   "wants": [],
+   "ways": [
+    "cruel",
+    "greedy"
+   ],
+   "kinds": [],
+   "hidden": false,
+   "dies": "",
+   "power": {},
+   "twist": "behind",
+   "props": "cage",
+   "other": true,
+   "truth": [
+    "{S} took {q} of {T} from a coach near {town} and asked for {src}. {T} sent back the letter.",
+    "{q} of {T} spent a winter in a cellar in {town}, for something {S} wanted and {T} would not give."
+   ],
+   "claim": "",
+   "proof": "A letter from {q} to {T}, dictated: they are treating me well. The first letters of the lines say otherwise.",
+   "left": "A cellar in {town}, with a calendar scratched into it, and somebody's good handwriting."
+  },
+  {
+   "id": "wedding",
+   "needs": [
+    "feud:S:T"
+   ],
+   "not": [
+    "wedding"
+   ],
+   "gives": [
+    "wedding",
+    "pact:S:T"
+   ],
+   "takes": [
+    "feud:S:T"
+   ],
+   "w": 0.8,
+   "wants": [
+    "safety",
+    "bread"
+   ],
+   "ways": [
+    "honest",
+    "careful"
+   ],
+   "kinds": [],
+   "hidden": false,
+   "dies": "",
+   "power": {},
+   "twist": "store",
+   "props": "camp",
+   "other": true,
+   "truth": [
+    "{p} of {S} married into {T}, in {town}, to stop the fighting. It stopped for a while.",
+    "{S} and {T} were joined in {town} by a wedding. {p} asked for the windows to be left open."
+   ],
+   "claim": "",
+   "proof": "The guest list from {town}. {S} is on one page and {T} on the other, and the pages were never bound.",
+   "left": "Rice on the steps in {town}, and nobody has swept it."
+  }
+ ],
+ "kinds": {
+  "crown": {
+   "names": [
+    "{crown}"
+   ],
+   "wants": [
+    "power",
+    "safety"
+   ],
+   "mark": {
+    "name": "Sworn",
+    "hp": 1.2,
+    "armor": 2,
+    "does": {
+     "call": 1.12
+    }
+   },
+   "likes": [
+    "hobgoblin",
+    "standard",
+    "shieldbearer",
+    "drowned_guard",
+    "warden",
+    "rimeguard",
+    "hallstatue"
+   ]
+  },
+  "risen": {
+   "names": [
+    "{risen}"
+   ],
+   "wants": [
+    "freedom",
+    "bread"
+   ],
+   "mark": {
+    "name": "Unbowed",
+    "hp": 1.2,
+    "interval": 0.86,
+    "does": {
+     "last": 1.35
+    }
+   },
+   "likes": [
+    "raider",
+    "firebrand",
+    "goblin",
+    "drowned",
+    "drake",
+    "whitebow",
+    "skater"
+   ]
+  },
+  "temple": {
+   "names": [
+    "the temple at {town}",
+    "the bell ringers of {town}",
+    "the Ninth Choir",
+    "the Washed"
+   ],
+   "wants": [
+    "faith",
+    "power"
+   ],
+   "mark": {
+    "name": "Chanting",
+    "hp": 1.25,
+    "does": {
+     "dread": 0.55
+    }
+   },
+   "likes": [
+    "shaman",
+    "ringer",
+    "warden",
+    "lamplighter",
+    "windcaller",
+    "icemason"
+   ]
+  },
+  "guild": {
+   "names": [
+    "the Salt Guild",
+    "the weighers of {town}",
+    "the House of Scales",
+    "the Long Ledger"
+   ],
+   "wants": [
+    "coin",
+    "power"
+   ],
+   "mark": {
+    "name": "Well-Paid",
+    "hp": 1.35,
+    "armor": 1
+   },
+   "likes": [
+    "cutpurse",
+    "shieldbearer",
+    "drowned_guard",
+    "shellspear",
+    "whitebow",
+    "rimeguard"
+   ]
+  },
+  "watch": {
+   "names": [
+    "the garrison at {town}",
+    "the Grey Coats",
+    "the Wall Company",
+    "the Last Watch"
+   ],
+   "wants": [
+    "safety",
+    "power"
+   ],
+   "mark": {
+    "name": "Drilled",
+    "hp": 1.15,
+    "armor": 1,
+    "interval": 0.88
+   },
+   "likes": [
+    "spearman",
+    "shieldbearer",
+    "standard",
+    "drowned_guard",
+    "warden",
+    "shellspear",
+    "rimeguard"
+   ]
+  },
+  "scholars": {
+   "names": [
+    "the school at {town}",
+    "the Lamp Room",
+    "the readers of {town}",
+    "the Quiet College"
+   ],
+   "wants": [
+    "knowledge",
+    "life"
+   ],
+   "mark": {
+    "name": "Annotated",
+    "hp": 1.15,
+    "power": 1.1,
+    "does": {
+     "drink": 0.25
+    }
+   },
+   "likes": [
+    "shaman",
+    "firebrand",
+    "ringer",
+    "spitter",
+    "icemoth",
+    "icemason",
+    "windcaller"
+   ]
+  },
+  "healers": {
+   "names": [
+    "the infirmary at {town}",
+    "the White Aprons",
+    "the Long Ward",
+    "the bone setters of {town}"
+   ],
+   "wants": [
+    "life",
+    "safety"
+   ],
+   "mark": {
+    "name": "Stitched",
+    "hp": 1.1,
+    "does": {
+     "mend": 0.03
+    }
+   },
+   "likes": [
+    "toad",
+    "hobgoblin",
+    "drowned",
+    "hatchling",
+    "lamplighter",
+    "driftstag"
+   ]
+  },
+  "carriers": {
+   "names": [
+    "the ferrymen of {town}",
+    "the Night Road",
+    "the carters of {town}",
+    "the Unlit Boats"
+   ],
+   "wants": [
+    "freedom",
+    "coin"
+   ],
+   "mark": {
+    "name": "Soft-Footed",
+    "hp": 1.1,
+    "speed": 1.25,
+    "does": {
+     "first": 1.5
+    }
+   },
+   "likes": [
+    "cutpurse",
+    "warg_rider",
+    "warg",
+    "drowned_bow",
+    "skater",
+    "rimewolf",
+    "whitebow"
+   ]
+  },
+  "growers": {
+   "names": [
+    "the farmers of {town}",
+    "the Seed League",
+    "the millers of {town}",
+    "the Two Harvests"
+   ],
+   "wants": [
+    "bread",
+    "safety"
+   ],
+   "mark": {
+    "name": "Broad-Backed",
+    "hp": 1.6,
+    "speed": 0.92
+   },
+   "likes": [
+    "goblin",
+    "toad",
+    "warg",
+    "drowned",
+    "hatchling",
+    "driftstag",
+    "frosttusk"
+   ]
+  },
+  "diggers": {
+   "names": [
+    "the miners of {town}",
+    "the Deep Shift",
+    "the Lower Brotherhood",
+    "the Candle Men"
+   ],
+   "wants": [
+    "coin",
+    "freedom"
+   ],
+   "mark": {
+    "name": "Dust-Lunged",
+    "hp": 1.35,
+    "armor": 1,
+    "does": {
+     "burst": "acid"
+    }
+   },
+   "likes": [
+    "raider",
+    "hobgoblin",
+    "spearman",
+    "drowned_guard",
+    "drake",
+    "driftworm",
+    "frosttusk"
+   ]
+  },
+  "split": {
+   "names": [
+    "the Forty",
+    "the Other Table",
+    "the Honest Half",
+    "the Walked-Out",
+    "the Second Oath",
+    "the Door People"
+   ],
+   "wants": [
+    "freedom",
+    "faith"
+   ],
+   "mark": {
+    "name": "Twice-Sworn",
+    "hp": 1.2,
+    "power": 1.1,
+    "does": {
+     "last": 1.25
+    }
+   },
+   "likes": [
+    "raider",
+    "spearman",
+    "firebrand",
+    "drowned_bow",
+    "spitter",
+    "skater"
+   ]
+  }
+ },
+ "wants": {
+  "power": [
+   "They wanted to be the ones who decided.",
+   "Somebody had to hold it, they said, and nobody else was fit to."
+  ],
+  "coin": [
+   "There was money in it, and less than you would think.",
+   "They had borrowed against it, and the day had come."
+  ],
+  "knowledge": [
+   "They wanted to see whether it could be done.",
+   "They had been wrong about it once, in public."
+  ],
+  "safety": [
+   "They were afraid, and it was late, and nobody else was awake.",
+   "It was meant to last for one winter, until things were quiet."
+  ],
+  "faith": [
+   "They had been told to, in a dream, and three of them had the same one.",
+   "They thought somebody wiser would stop them."
+  ],
+  "life": [
+   "Somebody they loved was already on the other side.",
+   "There was a child, and the doctors had gone home."
+  ],
+  "freedom": [
+   "They wanted nobody to have it, and to be sure of that they had to have it first.",
+   "It was the only thing the others were afraid of."
+  ],
+  "bread": [
+   "They had not eaten for a week, and it was offered as food.",
+   "They had been promised that their own town would be spared."
+  ]
+ },
+ "want_words": {
+  "power": "to be the ones who decide",
+  "coin": "to be paid what they are owed",
+  "knowledge": "to know how it was done",
+  "safety": "to be left alone",
+  "faith": "to be forgiven",
+  "life": "to have somebody back",
+  "freedom": "to belong to nobody",
+  "bread": "to eat"
+ },
+ "ways": [
+  "careful",
+  "cruel",
+  "honest",
+  "greedy",
+  "proud",
+  "afraid"
+ ],
+ "uses": {
+  "soldiers": {
+   "text": "to have soldiers who never tired",
+   "made": "the Sleepless",
+   "mark": {
+    "name": "Sleepless",
+    "hp": 0.95,
+    "does": {
+     "rise": 0.35
+    }
+   }
+  },
+  "cure": {
+   "text": "to stop people from falling ill",
+   "made": "the Well Ones",
+   "mark": {
+    "name": "Too-Healthy",
+    "hp": 1.05,
+    "does": {
+     "mend": 0.04
+    }
+   }
+  },
+  "harvest": {
+   "text": "to have three harvests a year",
+   "made": "the Overgrown",
+   "mark": {
+    "name": "Overgrown",
+    "hp": 1.65,
+    "speed": 0.9
+   }
+  },
+  "warmth": {
+   "text": "to be warm through the winter",
+   "made": "the Ember People",
+   "mark": {
+    "name": "Ember-Fed",
+    "hp": 1.15,
+    "does": {
+     "burst": "magma"
+    }
+   }
+  },
+  "sight": {
+   "text": "to know what others would do before they did it",
+   "made": "the Forewarned",
+   "mark": {
+    "name": "Forewarned",
+    "hp": 1.1,
+    "interval": 0.92,
+    "does": {
+     "first": 1.6
+    }
+   }
+  },
+  "back": {
+   "text": "to have the dead back for an evening",
+   "made": "the Returned",
+   "mark": {
+    "name": "Fetched-Back",
+    "hp": 1.0,
+    "does": {
+     "rise": 0.3
+    }
+   }
+  },
+  "gold": {
+   "text": "to turn it into money",
+   "made": "the Gilded",
+   "mark": {
+    "name": "Gilded",
+    "hp": 1.05,
+    "armor": 2,
+    "does": {
+     "thorns": 0.2
+    }
+   }
+  }
+ },
+ "sources": {
+  "Abyssal Rift": [
+   "the well that was too deep",
+   "the door under {capital}",
+   "the thing shut in under {capital}"
+  ],
+  "Dragon Civil War": [
+   "the dragons' egg",
+   "the dragons' letter",
+   "the hill both dragons wanted"
+  ],
+  "Eternal Blizzard": [
+   "the word that brings winter",
+   "the fire that had to be kept in",
+   "the keeper of the snow"
+  ],
+  "Clockwork Plague": [
+   "the machines of {capital}",
+   "the machine that asked for a name",
+   "the pattern the machines were cut from"
+  ],
+  "Mana Drought": [
+   "the first well",
+   "the wells of power",
+   "the place the power came from"
+  ],
+  "Celestial Harvest": [
+   "the fires on the hills",
+   "what was owed to the stars",
+   "the letters to the stars"
+  ],
+  "Rising Tide": [
+   "the sea gate",
+   "the bargain with the sea",
+   "the one the sea was looking for"
+  ],
+  "Long Night": [
+   "the word that stops the sun",
+   "the deed to the morning",
+   "the great lamp"
+  ],
+  "Glass Sickness": [
+   "the cure for old age",
+   "the first mirror",
+   "the white flour"
+  ],
+  "Walking Woods": [
+   "the boundary stones",
+   "the tree everybody walked around",
+   "the message from the woods"
+  ],
+  "Forgetting": [
+   "the art of forgetting",
+   "the book of towns",
+   "the one who remembered the world"
+  ],
+  "Returned Dead": [
+   "the way to call somebody back",
+   "the feast day of the dead",
+   "the old graveyards"
+  ],
+  "Hollow King": [
+   "the king's death",
+   "the likeness of the king",
+   "the empty seat"
+  ],
+  "Ash Rain": [
+   "the warmth under the mountain",
+   "the mountain's sleep",
+   "the first oath"
+  ]
+ },
+ "last": {
+  "left": "The place where it began. It is quieter than you would think.",
+  "proof": "A page in {p}'s hand, from the last night in {town}: we have done it. Somebody else will have to clear up.",
+  "claim": "They say that it was {blame}."
+ },
+ "cover": {
+  "truth": [
+   "{S} sat down in {town} while it was still burning and wrote that it had been {blame}. Then they hired people to stand in front of the rest.",
+   "{S} knew who had done it before anybody else, and sold the answer, and wrote down another: {blame}."
+  ],
+  "claim": "{S} says that everything has been looked into.",
+  "left": "A desk in {town}, moved to the window for the light.",
+  "proof": "The first draft, in {town}. It says who it was. The name has been crossed out, and above it, neatly: {blame}."
+ },
+ "relics": [
+  {
+   "id": "found",
+   "text": "{p} of {S} had it in {town}, on the day {gist}",
+   "effects": {
+    "composure": 8
+   }
+  },
+  {
+   "id": "hand",
+   "text": "It belonged to {p} of {S}. It was in {town} when {gist}",
+   "effects": {
+    "dodge": 0.03
+   }
+  },
+  {
+   "id": "side",
+   "text": "{S} gave it to {p}, for {town}. That was where {gist}",
+   "effects": {
+    "flank": 0.08
+   }
+  },
+  {
+   "id": "kept",
+   "text": "{p} of {S} would not let it be sold after {town}, where {gist}",
+   "effects": {
+    "damage_taken": -0.03
+   }
+  }
+ ],
+ "gist": {
+  "find": "{src} was first understood",
+  "share": "two sides agreed on {src}",
+  "steal": "{src} changed hands by night",
+  "use": "they first used {src}",
+  "harm": "it went wrong",
+  "hide": "they closed the road",
+  "warn": "somebody asked them to stop",
+  "silence": "{q} was killed",
+  "buy": "the silence was paid for",
+  "break": "{S} broke in two",
+  "rise": "the barricades went up",
+  "march": "the war began",
+  "siege": "the gate was opened",
+  "truce": "the peace was signed",
+  "betray": "{q} died at table",
+  "heir": "{p} took over",
+  "made": "{made} were made",
+  "mutiny": "{made} stopped listening",
+  "spy": "nobody suspected the cook",
+  "burn": "the registers burned",
+  "flee": "somebody got out",
+  "blame": "the wrong ones were tried",
+  "stop": "nine people put a stop to it",
+  "reopen": "the lock was cut",
+  "sell": "{src} was sold",
+  "tend": "two of them lived",
+  "famine": "there was nothing to eat",
+  "swear": "they agreed on a story",
+  "ransom": "{q} sat in the cellar",
+  "wedding": "there was a wedding",
+  "end": "it happened",
+  "cover": "the lie was written"
+ },
+ "roles": {
+  "crown": [
+   "Chancellor",
+   "Tax Lord",
+   "Right Hand"
+  ],
+  "risen": [
+   "First of the Barricade",
+   "Speaker",
+   "Torch"
+  ],
+  "temple": [
+   "High Ringer",
+   "Confessor",
+   "Mother of the Choir"
+  ],
+  "guild": [
+   "Master of Scales",
+   "Treasurer",
+   "Debt Collector"
+  ],
+  "watch": [
+   "Captain of the Wall",
+   "Provost",
+   "Old Sergeant"
+  ],
+  "scholars": [
+   "Rector",
+   "Keeper of the Lamp",
+   "First Reader"
+  ],
+  "healers": [
+   "Surgeon",
+   "Ward Mother",
+   "Bone Setter"
+  ],
+  "carriers": [
+   "Ferry Master",
+   "Night Driver",
+   "Road Boss"
+  ],
+  "growers": [
+   "Mill Lord",
+   "Seed Warden",
+   "Reeve"
+  ],
+  "diggers": [
+   "Shift Boss",
+   "Shaft Master",
+   "Candle Captain"
+  ],
+  "split": [
+   "First to Leave",
+   "Fortieth",
+   "Door Holder"
+  ]
+ }
+}
