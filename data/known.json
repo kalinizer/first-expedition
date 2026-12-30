@@ -1,0 +1,67 @@
+{
+  "_note": "Three of the 24 Masters are people you know: one each of three doctrines, picked by the seed. people: who they are, one per account. first: their first letter. Then what comes of whoever you sent them (core/endgame/KnownMasters.gd), who is left behind in the Tower (core/tower/LeftBehind.gd), and the enemy that got away hurt (core/tower/Grudge.gd).",
+  "regard": {
+    "most": 3, "_note": "gems and price: share for each step of regard. back: what they want for somebody, as a share of what a Tyrant would pay. It stays above what was paid for them, or people would be a way to make money.",
+    "gems": 0.1, "price": 0.1, "back": 1.5,
+    "words": ["Would step over you", "Does not open your letters", "Short with you", "Neither one thing nor the other", "Civil", "Asks how you are", "Would lend you a room"]
+  },
+  "people": {
+    "P2W Tyrant": [
+      {"habit": "Pays before anybody has named a price.", "first": "The letter is three words long and there are 200 gold in the envelope. The words are: So it begins."},
+      {"habit": "Has never learned a name, and sends flowers.", "first": "A basket arrives with a card addressed to the owner. {fairy} counts one apple for each of your people. Somebody has been counting them."},
+      {"habit": "Writes at four in the morning, always about money.", "first": "It says: everybody here can leave whenever they like, and nobody does, and I would like you to explain that to me."}
+    ],
+    "Synthesis Grinder": [
+      {"habit": "Never says how many live there. It used to be a lot.", "first": "The letter asks what you do with the ones who are no use. It is a friendly letter. There is a drawing of a house with one window lit."},
+      {"habit": "Signs with the champion's name instead of their own.", "first": "It says: we should talk, you and I and the one upstairs. Nothing else in it explains who lives upstairs."},
+      {"habit": "Apologises first, and then asks for people.", "first": "It begins with an apology for something that has not happened yet. {fairy} puts it at the bottom of the pile and then, a little later, under the stove."}
+    ],
+    "One-star Purist": [
+      {"habit": "Knows the birthday of everybody in the lobby.", "first": "The letter is about soup. It is a long letter. On the last page it says: they will tell you people like ours are for the first floors. Do not let them hear it."},
+      {"habit": "Cooks on Sundays, badly, for thirty.", "first": "There is a list in the envelope: thirty-one names, and what each of them is afraid of. At the bottom it says: now you."},
+      {"habit": "Keeps every broken practice sword and has labelled them.", "first": "A broken practice sword comes with the letter. The label says who broke it, on which day, and that it was a very good day."}
+    ],
+    "Tactician": [
+      {"habit": "Draws while other people talk.", "first": "Your own first floor, seen from above, in ink. There is one small cross where somebody of yours stood in the wrong place. Under it: they were lucky."},
+      {"habit": "Lost four people once, and gives the date.", "first": "It says: I lost four in one evening because I wanted to see what was behind the door. I am telling everyone who starts. Good evening."},
+      {"habit": "Answers letters with a numbered list.", "first": "One: hello. Two: you go up too early in the day. Three: the thin one by the wall is holding that thing wrong. Four: I mean it kindly."}
+    ]
+  },
+  "meets": {
+    "P2W Tyrant": "{rival} has come to look at your yard, with six people in the same new coat. One of the six is {who}. They know the way to the kitchen and do not take it.",
+    "One-star Purist": "{rival} has walked over with bread. {who} is carrying the basket, and has put on weight, and laughs at something before they are through the gate.",
+    "Tactician": "{rival} wants to see where the wind comes from in your yard. {who} holds the measuring line and calls out the numbers. They are good at it."
+  },
+  "back": "{who} came home from {rival}. The bed was still where it was.",
+  "asked_dead": "{who} asked for {friend} first. Somebody took them to the wall and stayed there with them.",
+  "asked_here": "{who} and {friend} did not say much. They sat on the same bench until it was dark.",
+  "left": {
+    "_note": "rest: days between two of them. chance a morning, ours: when somebody you sent away is out there. stay: days before the Tower keeps them. yield: share of health at which they put the weapon down.",
+    "after_floor": 2, "rest": 9, "chance": 0.12, "ours": 0.3, "since": 5, "stay": 10, "yield": 0.4,
+    "hold": 0.6, "apart": 6.0, "friend": 7.0, "cold": ["Cold-Blooded", "Hollow"], "stress": 7, "sanity": -4,
+    "news": "{rival} called everybody back too early. {who} did not get to the light. The client says Floor {floor}, and that the Tower feeds whoever fights for it.",
+    "news_ours": "{rival} called everybody back too early, and {who}, who was yours, did not get to the light. The client says Floor {floor}, and that the Tower feeds whoever fights for it.",
+    "line": "{who} of {rival} was left behind here. {left}. Your people will try not to kill them.",
+    "line_ours": "{who}, who was yours, was left behind here by {rival}. {left}. Your people will try not to kill them.",
+    "lost": "The client has taken {who} off the list of Floor {floor}. Nobody came in time.",
+    "killed": "{by} killed {who}, who had been left behind up there. Nobody talked on the way down.",
+    "up_again": "{who} got up again when your people had gone. Floor {floor} still has them.",
+    "taken": "{who} sleeps in a corner with the weapon in both hands. Somebody has put a second blanket there.",
+    "sent": "{rival} sent a cart for {who}. It was a good cart.",
+    "went": "{who} went down the road without a coat and came back for the coat."
+  },
+  "grudge": {
+    "_note": "kinds: who can carry one. hurt: under this share of health when it ran. pull: metres nearer the one it wants seems to it. rest: days before there can be another. looks: how often it looks for them in vain before it gives up.",
+    "kinds": ["goblin", "slinger", "raider", "spearman", "shieldbearer", "cutpurse", "firebrand", "hobgoblin"],
+    "from_floor": 2, "hurt": 0.75, "chance": 0.5, "rest": 6, "pull": 6.0, "looks": 3, "elite": "scarred",
+    "names": [["Half-Ear", "an ear"], ["Three-Finger", "two fingers"], ["Left-Eye", "an eye"], ["Limper", "a good knee"], ["Split-Lip", "some teeth"], ["No-Nose", "most of a nose"]],
+    "away": "One of them got away over the edge without {lost}. It stopped once and looked back at {by}. Your people call it {name}.",
+    "line_here": "{name} lost {lost} to {by} and has not forgotten. It will come if {by} does.",
+    "looked": "{name} stood at the edge of Floor {floor}, looked at every face, and left. It was looking for {by}.",
+    "gave_up": "{name} came a third time and {by} was not there. It will not come again.",
+    "own": "{by} ended it with {name}. They cleaned the weapon twice and then slept.",
+    "others": "{name} is dead. {killer} got there before it got to {by}.",
+    "again": "{name} got away again. It is learning.",
+    "gone": "{name} is still up there looking for {by}, who is not here any more."
+  }
+}

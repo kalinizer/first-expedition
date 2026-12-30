@@ -46,7 +46,7 @@ var support: Array[String] = []          # Party 2, while an expedition is out
 var codex: Array[Dictionary] = []        # pages of the Archive: {id, day, and from for an Engraving}. See Codex.gd
 var traces: Dictionary = {}               # floor -> {day, who}: what was found there besides the fight. See Trace.gd
 var last_dispatch: int = -1               # in-world hour of the last Trainee Dispatch contract
-var sent_away: Array[Dictionary] = []     # {id, name, rival, doctrine, day, friend, wrote}: people who left for another lobby
+var sent_away: Array[Dictionary] = []     # {id, name, rival, doctrine, day, friend, wrote, hero, met}: people who left for another lobby, see KnownMasters
 var haunted: Dictionary = {}              # hero id -> {name, nights}: who a fractured mind still talks to
 var last_rank: int = 0                    # my place on the board at the last dawn, 0 before the first
 var everyone: String = ""                # an order to the whole settlement, until dawn: "train", "rest" or ""
@@ -61,6 +61,9 @@ var named_day: int = 0
 var name_read: bool = false               # people have seen the sign, and it stays
 
 # Rebuilt from the seed, never saved
+var known: Dictionary = {}               # how the three Masters you know stand with you, see KnownMasters
+var left: Dictionary = {}                # who was left behind up there by one of them, see LeftBehind
+var grudge: Dictionary = {}              # who got away hurt and remembers, see Grudge
 var nemesis: Dictionary = {}             # who has a weapon that was one of ours, see Nemesis
 var atlas: Array[DimensionData] = []
 var worlds: Dictionary = {}
@@ -1365,7 +1368,7 @@ func dispatch_trainee(id: String) -> Dictionary:
 func send_away(h: HeroData, rival: String, doctrine: String) -> void:
 	var friends: Array[String] = bonds.bonded_partners(h.hero_id)
 	sent_away.append({"id": h.hero_id, "name": h.hero_name, "rival": rival, "doctrine": doctrine, "day": clock.day(),
-		"friend": friends[0] if not friends.is_empty() else "", "wrote": false})
+		"friend": friends[0] if not friends.is_empty() else "", "wrote": false, "hero": h.to_dict()})
 	_remove(h)
 	for id: String in friends:
 		var o: HeroData = hero(id)
@@ -1721,6 +1724,8 @@ func _set_up_raid(floor_num: int, people: Array[HeroData], leader_id: String, st
 	raid.mind["lessons"] = memorial.lessons()
 	if stream == "RAID":
 		Nemesis.wait_for(self, mission)
+		Grudge.wait_for(self, mission)
+		LeftBehind.wait_for(self, mission)
 	Trace.lay(raid, traces)
 
 
@@ -1978,6 +1983,8 @@ func finish_expedition() -> Dictionary:
 	var word: String = Nemesis.after(self, r)
 	if word != "":
 		say(word, "good" if r.has("avenged") else "bad")
+	Grudge.after(self, r)
+	LeftBehind.after(self)
 	var patrol: bool = raid.bp.patrol
 	var pay: float = patrol_percent() / 100.0 if patrol else 1.0
 	var repeat: bool = patrol and _patrols() > 0
@@ -2342,6 +2349,10 @@ func _next_decision(r: Dictionary) -> Dictionary:
 				var w: Dictionary = r["relics"][0]
 				d["friend"] = _closest_to(w["owner_id"], survivors)
 				d["values"].merge({"subject": str(w["owner"]).get_slice(" ", 0), "weapon": w["name"], "friend": hero(d["friend"]).given_name()})
+			"left":
+				if left.get("state", "") != "down" or survivors.is_empty():
+					continue
+				d.merge(LeftBehind.event(self, survivors.map(func(id: String) -> HeroData: return hero(id))), true)
 			"wipe":
 				if r["outcome"] != "wipe":
 					continue
@@ -2439,6 +2450,8 @@ func choice_problem(choice: Dictionary) -> String:
 		return "Not enough rations"
 	if bool(choice["effects"].get("enshrine", false)) and memorial.relics.size() >= memorial.slots():
 		return "The Archive is full"
+	if choice["effects"].has("home") and citadel.gold < int(decision["values"]["price"]):
+		return "Not enough Gold"
 	if choice["effects"].has("example"):
 		return Revolt.example_problem(self, hero(decision["subject"]))
 	return ""
@@ -2535,6 +2548,8 @@ func resolve_decision(choice_id: String) -> Dictionary:
 		_remove(subject)
 		bonds.forget(subject.hero_id)
 		say("%s walked out at first light and did not look back." % subject.given_name(), "bad")
+	KnownMasters.answered(self, e, decision["id"], decision["values"])
+	LeftBehind.answered(self, e)
 	Revolt.answered(self, e, decision["id"], subject)
 	Truth.answered(self, e, subject)
 	Talk.answered(self, choice_id)
@@ -2983,8 +2998,12 @@ func _dawn(rng: DeterministicStream) -> void:
 	_board_moved()
 	SideDoors.morning(self)
 	Officers.dawn(self)
+	Grudge.dawn(self)
+	var down: Dictionary = LeftBehind.dawn(self)
 	var urgent: Dictionary = Revolt.dawn(self)
 	if decision.is_empty() and trial.is_empty() and raid == null:
+		if urgent.is_empty():
+			urgent = down
 		if urgent.is_empty():
 			urgent = Truth.dawn(self)
 		if urgent.is_empty():
@@ -3124,7 +3143,7 @@ func to_dict() -> Dictionary:
 		"everyone": everyone, "patrol_day": patrol_day, "patrols_today": patrols_today, "doors_day": doors_day, "doors_used": doors_used.duplicate(),
 		"base_generator_version": HomeDimension.version(citadel.dimension), "rank_hidden": rank_hidden, "base_level": base_level, "base_name": base_name, "named_day": named_day, "name_read": name_read,
 		"haunted": haunted.duplicate(true), "stories": stories.duplicate(true),
-		"threads": threads.duplicate(true), "nemesis": nemesis.duplicate(true), "recent": recent.duplicate(true),
+		"threads": threads.duplicate(true), "nemesis": nemesis.duplicate(true), "known": known.duplicate(true), "left": left.duplicate(true), "grudge": grudge.duplicate(true), "recent": recent.duplicate(true),
 	}
 
 
@@ -3137,7 +3156,7 @@ static func from_dict(d: Dictionary) -> GameSession:
 	s.memorial.from_dict(d["memorial"])
 	for row: Dictionary in d["heroes"]:
 		s.heroes.append(HeroData.from_dict(row))
-	for k: String in ["cursors", "taken_names", "mourning", "grief_for", "collapsed", "raid_start", "report", "decision", "trial", "ruins", "mock", "told", "haunted"]:
+	for k: String in ["cursors", "taken_names", "mourning", "grief_for", "collapsed", "raid_start", "report", "decision", "trial", "ruins", "mock", "told", "haunted", "known", "left", "grudge"]:
 		s.set(k, (d.get(k, {}) as Dictionary).duplicate(true))
 	s.last_mock_day = d.get("last_mock_day", 0)
 	s.nemesis = (d.get("nemesis", {}) as Dictionary).duplicate(true)

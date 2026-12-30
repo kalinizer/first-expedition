@@ -75,6 +75,10 @@ static func news(root: int, from_day: int, to_day: int) -> Array[Dictionary]:
 
 
 ## One of a doctrine, the same one all week, so that a Master who writes twice is the same person.
+## Of three doctrines it is somebody you know.
 static func one_of(root: int, doctrine: String, day: int) -> Dictionary:
+	for r: Dictionary in KnownMasters.three(root):
+		if r["doctrine"] == doctrine:
+			return r
 	var fits: Array = roster(root).filter(func(r: Dictionary) -> bool: return r["doctrine"] == doctrine)
 	return fits[DeterministicStream.derive(root, "RIVALS", 3000 + day / 7).range_i(0, fits.size() - 1)]

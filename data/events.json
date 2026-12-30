@@ -17,6 +17,11 @@
        {"id": "enshrine", "label": "Enshrine it", "hint": "Grief drops 5% for everyone, for good", "effects": {"enshrine": true, "all": {"loyalty": 3, "stress": -4}}},
        {"id": "inherit",  "label": "Give it to {friend}", "hint": "A better weapon and a promise. No relief for the rest", "effects": {"inherit": true, "friend": {"loyalty": 6, "composure": 3}, "all": {"stress": 2}}},
        {"id": "melt",     "label": "Melt it down", "hint": "+5 scrap. They will remember", "effects": {"scrap": 5, "all": {"loyalty": -7, "stress": 6}}}]},
+    {"id": "left_behind", "when": "left", "title": "Somebody who is not ours", "text": "{who} put the weapon down and walked home behind your people, ten steps back, because nobody told them not to. The coat is from the lobby of {rival}. {known} {subject} asks what happens now.",
+     "choices": [
+       {"id": "take", "label": "Show {who} where the beds are", "hint": "{who} stays. {rival} will hear of it", "effects": {"left": "take", "regard": -1, "all": {"loyalty": 2}, "subject": {"loyalty": 4, "stress": -4}}},
+       {"id": "word", "label": "Send word to {rival}", "hint": "They will send a cart. {rival} will remember it", "effects": {"left": "send", "regard": 1, "renown": 15, "all": {"loyalty": -2}, "subject": {"loyalty": -3, "stress": 4}}},
+       {"id": "go", "label": "Give them food and the road (3 rations)", "hint": "{who} belongs to nobody after that. Stress down for all", "rations": 3, "effects": {"left": "go", "rations": -3, "all": {"stress": -4, "loyalty": 1}}, "next": {"after": [6, 10], "ways": [{"id": "left_gift"}]}}]},
     {"id": "wipe", "when": "wipe", "title": "Nobody came back",
      "text": "The portal closed on an empty square. The ones who stayed behind have been standing there since.",
      "more": ["{fairy} had set the table for all of them. She is putting the plates back one at a time.", "The portal stayed open for its full four seconds. Nobody used them."],
@@ -82,9 +87,28 @@
        {"id": "buy", "label": "Buy the lot (300 gold)", "hint": "+16 rations", "gold": 300, "effects": {"rations": 16}},
        {"id": "barter", "label": "Offer scrap", "hint": "3 scrap for 9 rations", "scrap": 3, "effects": {"rations": 9}},
        {"id": "wave_off", "label": "Wave the cart on", "hint": "The cooks will have to manage", "effects": {"all": {"stress": 3}}}]},
+    {"id": "master_first", "when": "dawn", "rest": 4, "title": "{rival} writes for the first time", "text": "{letter} {fairy} has heard of {rival}. {habit}",
+     "choices": [
+       {"id": "warm", "label": "Write back at length", "hint": "{rival} will think well of you", "effects": {"regard": 1, "all": {"stress": -1}}},
+       {"id": "short", "label": "Write back one line", "hint": "Nothing owed on either side", "effects": {}},
+       {"id": "cold", "label": "Send the letter back", "hint": "+15 renown. {rival} will not think well of you", "effects": {"regard": -1, "renown": 15}}]},
+    {"id": "met_again", "when": "dawn", "rest": 4, "title": "{who} at the gate", "text": "{scene} {subject} has seen them and has stopped working.",
+     "choices": [
+       {"id": "hour", "label": "Give them an hour in the yard", "hint": "{subject} gets their hour. {who} goes back with {rival}", "effects": {"regard": 1, "subject": {"loyalty": 6, "stress": -14}, "all": {"stress": -3}}},
+       {"id": "back", "label": "Ask for {who} back ({price} gold)", "hint": "{who} comes home, a little better than they left", "effects": {"home": true, "all": {"loyalty": 4}, "subject": {"loyalty": 8}}},
+       {"id": "gate", "label": "Have the gate shut", "hint": "Work goes on. {subject} saw who shut it", "effects": {"regard": -1, "subject": {"loyalty": -9, "stress": 8}}}]},
+    {"id": "their_champion", "when": "dawn", "rest": 4, "title": "The champion of {rival}", "text": "{rival} is passing with one hero, who fills the gate. {subject} says {who}, not loudly, to nobody. The hero turns round.",
+     "choices": [
+       {"id": "ask", "label": "Let {subject} ask what else it remembers", "hint": "It remembers a little. {subject} will not sleep, and will be steadier for it", "effects": {"subject": {"stress": 14, "composure": 4, "loyalty": 5}, "all": {"stress": 2}}},
+       {"id": "wall", "label": "Have {who}'s name put on the gate, facing out", "hint": "Loyalty up for all. {rival} can read", "effects": {"regard": -1, "all": {"loyalty": 4, "stress": 2}}},
+       {"id": "polite", "label": "Wish them a good journey", "hint": "{rival} thinks well of you. {subject} heard you", "effects": {"regard": 1, "subject": {"loyalty": -12, "stress": 8}}}]},
+    {"id": "left_gift", "when": "dawn", "step": true, "title": "By the gate", "text": "There is a sack by the gate, tied the way they tie them in the lobby of {rival}. Flour, a good knife, and a drawing of your yard with everybody in it. {who} drew it from memory. There is one person too many, standing ten steps back.",
+     "choices": [
+       {"id": "hang", "label": "Hang the drawing in the hall", "hint": "+6 rations. Stress down and loyalty up for all", "effects": {"rations": 6, "all": {"stress": -5, "loyalty": 3}}},
+       {"id": "sell", "label": "Sell the knife", "hint": "+6 rations, +180 gold", "effects": {"rations": 6, "gold": 180}}]},
     {"id": "rival_letter", "when": "dawn", "rest": 9, "title": "A letter from {rival}", "text": "{rival} is number {rank} on the board and short of food. The letter calls it a business matter. The handwriting does not.",
      "choices": [
-       {"id": "send", "label": "Send 8 rations", "hint": "+35 renown. They will tell people", "rations": 8, "effects": {"rations": -8, "renown": 35}},
+       {"id": "send", "label": "Send 8 rations", "hint": "+35 renown. {rival} will tell people, and remember it", "rations": 8, "effects": {"rations": -8, "renown": 35, "regard": 1}},
        {"id": "sell", "label": "Sell them 8 rations", "hint": "+320 gold", "rations": 8, "effects": {"rations": -8, "gold": 320}},
        {"id": "ignore", "label": "Leave it unanswered", "hint": "Nothing changes", "effects": {}}]},
     {"id": "nightmare", "when": "dawn", "rest": 6, "title": "Shouting in the night", "text": "{subject} woke half the building. They say they do not remember what it was about. {fairy} says it was a name.",
@@ -104,21 +128,21 @@
        {"id": "work", "label": "Say there is work to do", "hint": "Composure up, loyalty down", "effects": {"subject": {"composure": 4, "loyalty": -7}}}]},
     {"id": "buyout", "when": "dawn", "rest": 12, "title": "{rival} has seen {subject}", "text": "{rival} is number {rank} on the board and buys what others raise. The offer is for {subject}: {price} gold, today, no questions. {subject} is standing in the doorway while {fairy} reads it out.",
      "choices": [
-       {"id": "refuse", "label": "Tear it up", "hint": "{subject} saw you do it. Loyalty up", "effects": {"subject": {"loyalty": 12}, "all": {"loyalty": 2}}},
-       {"id": "sell", "label": "Take the {price} gold", "hint": "{subject} leaves for good. The rest work out their own price", "effects": {"sold": true, "all": {"loyalty": -7, "stress": 6}}},
+       {"id": "refuse", "label": "Tear it up", "hint": "{subject} saw you do it. Loyalty up", "effects": {"regard": -1, "subject": {"loyalty": 12}, "all": {"loyalty": 2}}},
+       {"id": "sell", "label": "Take the {price} gold", "hint": "{subject} leaves for good. The rest work out their own price", "effects": {"sold": true, "regard": 1, "all": {"loyalty": -7, "stress": 6}}},
        {"id": "brag", "label": "Send back a list of what they have done", "hint": "+30 renown. {subject} has to live up to it", "effects": {"renown": 30, "subject": {"stress": 9, "composure": 2}}}]},
     {"id": "spare_people", "when": "dawn", "rest": 14, "title": "{rival} asks for leftovers", "text": "{rival} has one very strong hero and nobody left to feed them. The letter offers an Attribute Stone for {subject}, who is described as surplus.",
      "choices": [
        {"id": "refuse", "label": "Answer in one word", "hint": "+10 renown. Everyone sleeps a little better", "effects": {"renown": 10, "all": {"loyalty": 2, "stress": -2}}},
-       {"id": "trade", "label": "Send {subject}", "hint": "+1 Attribute Stone. {subject} is gone, and they all know where", "effects": {"stones": 1, "sent": true, "panic": 14, "all": {"loyalty": -9, "stress": 10}}}]},
+       {"id": "trade", "label": "Send {subject}", "hint": "+1 Attribute Stone. {subject} is gone, and they all know where", "effects": {"stones": 1, "sent": true, "regard": 1, "panic": 14, "all": {"loyalty": -9, "stress": 10}}}]},
     {"id": "pupil_match", "when": "dawn", "rest": 10, "title": "A one-star at the gate", "text": "{rival} never keeps anyone above one star, and is proud of it. A thin person with a very straight back is waiting in the yard. The challenge is for {subject}.",
      "choices": [
        {"id": "accept", "label": "Send {subject} out", "hint": "{odds} +50 renown for a win, 15 lost with a defeat", "effects": {"match": true}},
-       {"id": "breakfast", "label": "Offer them breakfast instead (2 rations)", "hint": "They swap stories. Stress down for all", "rations": 2, "effects": {"rations": -2, "all": {"stress": -5}}},
+       {"id": "breakfast", "label": "Offer them breakfast instead (2 rations)", "hint": "They swap stories. Stress down for all", "rations": 2, "effects": {"regard": 1, "rations": -2, "all": {"stress": -5}}},
        {"id": "decline", "label": "Send them home", "hint": "Nothing changes, except what {subject} thinks", "effects": {"subject": {"loyalty": -3}}}]},
     {"id": "war_table", "when": "dawn", "rest": 11, "title": "{rival} disagrees with you", "text": "Four pages came from {rival}, with diagrams, about the last fight you led. Most of it is right. {subject} has read it twice already.",
      "choices": [
-       {"id": "lesson", "label": "Pay for the rest of it (200 gold)", "hint": "{subject} learns tactics. Composure up for all", "gold": 200, "effects": {"teach": {"tactics": 6}, "all": {"composure": 1.5}}},
+       {"id": "lesson", "label": "Pay for the rest of it (200 gold)", "hint": "{subject} learns tactics. Composure up for all", "gold": 200, "effects": {"regard": 1, "teach": {"tactics": 6}, "all": {"composure": 1.5}}},
        {"id": "answer", "label": "Let {subject} write the answer", "hint": "{subject} learns a little tactics, and enjoys it", "effects": {"teach": {"tactics": 3}, "subject": {"loyalty": 4, "fatigue": 12}}},
        {"id": "burn", "label": "Light the stove with it", "hint": "Everyone laughs. Stress down a little", "effects": {"all": {"stress": -4}}}]},
     {"id": "trainee_letter", "when": "dawn", "rest": 3, "title": "A letter from {who}", "text": "{who} writes from the lobby of {rival}. The food is worse. The beds are better. They ask whether {subject} still snores, and they enclose their first pay.",

@@ -108,6 +108,13 @@ func _about_floor(s: GameSession) -> Control:
 		c.add_child(_note("person", Revolt.line(s), UiKit.RED))
 	if SideDoors.is_door(_floor):
 		c.add_child(_note("eye", SideDoors.row(_floor)["rule"], UiKit.MARK))
+	if _mission == "":
+		if LeftBehind.line(s, _floor) != "":
+			c.add_child(_note("person", LeftBehind.line(s, _floor), UiKit.VIOLET))
+		if Nemesis.line(s, _floor) != "":
+			c.add_child(_note("skull", Nemesis.line(s, _floor), UiKit.RED))
+		if Grudge.line(s, _floor, _mission) != "":
+			c.add_child(_note("skull", Grudge.line(s, _floor, _mission), UiKit.EMBER))
 	if SideDoors.is_door(_floor) or not SideDoors.open(s).is_empty():
 		c.add_child(_beside_the_stairs(s))
 	if not s.missions_open(_floor).is_empty():

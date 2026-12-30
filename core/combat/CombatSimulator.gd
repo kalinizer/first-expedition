@@ -136,6 +136,9 @@ var units: Array[CombatUnit] = []
 var shots: Array[Dictionary] = []        # arrows and firebolts in the air
 var telegraphs: Array[Dictionary] = []   # boss attacks about to land
 var hunter: Dictionary = {}              # see Nemesis: who waits here with a weapon that was one of ours
+var grudge: Dictionary = {}              # see Grudge: who comes for one of them
+var guest: Dictionary = {}               # see LeftBehind: somebody nobody here wants to kill
+var guest_hero: HeroData = null          # who that is, read from guest when it is asked for
 var drops: Array[Dictionary] = []        # weapons of the dead, on the ground
 var time: float = 0.0
 var ticks: int = 0
@@ -758,6 +761,10 @@ func _spawn_due_waves() -> void:
 			m.band = next_wave
 		if int(hunter.get("uid", 0)) == -1 and not (w["units"] as Array).is_empty():
 			Nemesis.enter(self, w["units"][0]["at"])
+		if int(grudge.get("uid", 0)) == -1 and not (w["units"] as Array).is_empty():
+			Grudge.enter(self, w["units"][0]["at"])
+		if int(guest.get("uid", 0)) == -1 and not (w["units"] as Array).is_empty():
+			LeftBehind.enter(self, w["units"][0]["at"])
 		if w["ambush"]:
 			# Whoever has died in this place before knows where they come from
 			var foreseen: bool = anomaly_leads()
@@ -1679,6 +1686,7 @@ func _choose_for_hero(u: CombatUnit, foes: Array[CombatUnit]) -> CombatUnit:
 			s -= 1.6
 		if m.special_cd.has("leaving"):
 			s += 4.0                     # whoever still stands comes first
+		s += LeftBehind.apart(self, u, m)
 		if u.style != "melee" and m.style != "melee":
 			s -= 2.5
 		if _ward_stands():
@@ -1800,7 +1808,7 @@ func _think_monster(u: CombatUnit, dt: float) -> void:
 			s -= (1.0 - h.ratio()) * CULL_PULL
 		if way == "stalk" and h.style != "melee":
 			s -= STALK_PULL
-		s -= WarBand.pull(self, u, h, way)
+		s -= WarBand.pull(self, u, h, way) + Grudge.pull(self, u, h)
 		if s < top:
 			top = s
 			best = h
@@ -2431,6 +2439,7 @@ func _strike(u: CombatUnit, t: CombatUnit, factor: float) -> void:
 			t.hero.add_stress(float(MonsterFactory.elites()[u.elite].get("stress", 0.0)))
 		return
 	var h: HeroData = u.hero
+	dmg *= LeftBehind.hand(u, t)
 	if u.ratio() < 0.5:
 		dmg *= 1.0 + h.effect("low_hp_power")
 	dmg *= 1.0 + _knack(u, t)
@@ -2496,6 +2505,7 @@ func _strike(u: CombatUnit, t: CombatUnit, factor: float) -> void:
 	dmg = maxf(1.0, dmg - t.armor * (1.0 - maxf(h.effect("armor_pierce"), float(combo.get("ignore_armor", 0.0)))))
 	t.hp -= dmg
 	u.damage_dealt += dmg
+	t.scars[h.hero_id] = float(t.scars.get(h.hero_id, 0.0)) + dmg
 	if t.boss:
 		h.add_feat("boss_hits")
 	if t.hp > 0.0:
@@ -2517,6 +2527,8 @@ func _strike(u: CombatUnit, t: CombatUnit, factor: float) -> void:
 	_practise(u, h.main_skill() if not h.weapon_broken() else "combat_instinct", 4 if not h.weapon_broken() else 2)
 	if t.hp <= 0.0:
 		_kill_monster(t, u)
+	else:
+		LeftBehind.yields(self, t, u)
 
 
 ## How much harder this blow is because of who is where. See _effects_note in skills.json.
@@ -2598,6 +2610,10 @@ func _leave_a_mark(u: CombatUnit, t: CombatUnit, dmg: float) -> void:
 
 
 func _kill_monster(t: CombatUnit, by: CombatUnit) -> void:
+	if LeftBehind.yields(self, t, by):
+		return
+	LeftBehind.fell(self, t, by)
+	Grudge.fell(self, t, by)
 	if _close_to(by.pos) >= 3:
 		by.hero.add_feat("crowd_kills")
 	t.dead = true
@@ -2973,7 +2989,7 @@ func to_dict() -> Dictionary:
 		list.append(u.to_dict())
 	return {
 		"floor": bp.floor_number, "keepers": keepers.duplicate(), "rng": rng.state, "minds": minds.state, "ctl": ctl.to_dict(), "units": list, "shots": shots.duplicate(true),
-		"telegraphs": telegraphs.duplicate(true), "drops": drops.duplicate(true), "hunter": hunter.duplicate(), "time": time, "ticks": ticks, "next_uid": next_uid,
+		"telegraphs": telegraphs.duplicate(true), "drops": drops.duplicate(true), "hunter": hunter.duplicate(), "grudge": grudge.duplicate(), "guest": guest.duplicate(true), "time": time, "ticks": ticks, "next_uid": next_uid,
 		"next_wave": next_wave, "quiet": quiet, "reinforce_in": reinforce_in, "rush": rush, "shift_rest": shift_rest, "chained": chained.duplicate(), "outcome": outcome, "timeline": timeline.duplicate(true),
 		"grief": grief, "patrol": bp.patrol, "mission": bp.mission, "plan": plan.duplicate(true), "mock": mock, "mock_side": mock_side,
 		"structures": structures.duplicate(true), "ground_weapons": ground_weapons.duplicate(true), "boss_parts": boss_parts.duplicate(true),
@@ -3006,7 +3022,7 @@ static func from_dict(d: Dictionary, blueprint: FloorBlueprint, heroes: Dictiona
 	for k: String in ["time", "ticks", "next_uid", "next_wave", "quiet", "reinforce_in", "outcome", "grief"]:
 		s.set(k, d[k])
 	# Added after 0.1. An older save simply has none of them.
-	for k: String in ["plan", "mock", "mock_side", "rush", "mind", "trace", "night", "shift_rest", "chained"]:
+	for k: String in ["plan", "mock", "mock_side", "rush", "mind", "trace", "night", "shift_rest", "chained", "grudge", "guest"]:
 		s.set(k, d.get(k, s.get(k)))
 	for k: String in ["structures", "ground_weapons", "boss_parts", "bought"]:
 		(s.get(k) as Array).assign((d.get(k, []) as Array).duplicate(true))

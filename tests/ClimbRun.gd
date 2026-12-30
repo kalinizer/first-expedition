@@ -71,6 +71,10 @@ func _play(seed_value: int, diff: String) -> Dictionary:
 				out["floors"][str(f)] = row
 		_morning(s, bot, out)
 		s.wait_until_dawn()
+		for k: String in ["left", "grudge"]:      # what remembers: how many of each an account had
+			if s.get(k).has("name") and not s.get(k).has("counted"):
+				s.get(k)["counted"] = true
+				out[k] = int(out.get(k, 0)) + 1
 		if Traits.this_morning(s) != "":
 			for h: HeroData in s.heroes:
 				if not h.changes.is_empty() and int(h.changes[-1]["day"]) == s.clock.day():

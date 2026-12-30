@@ -3,7 +3,7 @@ class_name DebriefOverlay extends Sheet
 
 signal done
 
-const SHOW: Array[String] = ["death", "nemesis", "structure_down", "boss_kill", "trace", "last_kill", "chain", "fusion", "awaken", "refusal", "guard", "part", "mended", "scavenge", "shatter", "panic", "phase", "ambush_sprung", "ambush", "shop", "evac"]
+const SHOW: Array[String] = ["death", "nemesis", "grudge", "left_one", "yield", "left_killed", "structure_down", "boss_kill", "trace", "last_kill", "chain", "fusion", "awaken", "refusal", "guard", "part", "mended", "scavenge", "shatter", "panic", "phase", "ambush_sprung", "ambush", "shop", "evac"]
 const MAX_MARKS: int = 7
 
 var report: Dictionary
@@ -117,6 +117,14 @@ static func describe(e: Dictionary) -> Array:
 			return ["build", "%s breaks the %s" % [who, str(e["what"]).to_lower()], UiKit.TEXT]
 		"nemesis":
 			return ["skull", "%s was there, with %s's %s" % [e["name"], e["of"], e["what"]], UiKit.RED]
+		"grudge":
+			return ["skull", "%s came for %s" % [e["name"], e["with"]], UiKit.EMBER]
+		"left_one":
+			return ["person", "%s of %s stood with them" % [e["name"], e["of"]], UiKit.VIOLET]
+		"yield":
+			return ["person", "%s puts the weapon down in front of %s" % [e["name"], e["with"]], UiKit.GREEN]
+		"left_killed":
+			return ["skull", "%s kills %s" % [e["with"], e["name"]], UiKit.RED]
 		"chain":
 			return ["star", "%s and %s: %s" % [e["with"], who, str(e["what"]).to_lower()], UiKit.GOLD]
 		"formation":

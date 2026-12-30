@@ -294,6 +294,9 @@ func _ranking() -> void:
 	var line: String = "You are at the top. They are all looking down the list for your name."
 	if me > 0:
 		line = "%s Renown behind %s." % [UiKit.commas(int(rows[me - 1]["renown"]) - int(rows[me]["renown"]) + 1), rows[me - 1]["name"]]
+	for m: Dictionary in KnownMasters.three(GameState.session.root):
+		_content.add_child(_known(m))
+	_content.add_child(UiKit.section("Everybody"))
 	_content.add_child(UiKit.para("Renown comes from first clears. " + line, 15))
 	var mine: Control = null
 	for i: int in rows.size():
@@ -315,6 +318,18 @@ func _ranking() -> void:
 	await get_tree().process_frame
 	if is_instance_valid(mine):
 		_scroll.scroll_vertical = maxi(0, int(mine.position.y - _scroll.size.y * 0.45))
+
+
+## One of the three you know: who they are, how they stand with you, and whom of yours they have.
+func _known(m: Dictionary) -> Control:
+	var s: GameSession = GameState.session
+	var met: bool = (s.known.get(m["name"], {}) as Dictionary).has("met")
+	var c: VBoxContainer = UiKit.col([UiKit.row([UiKit.fit(m["name"], 20, UiKit.TEXT, "title"), UiKit.label(KnownMasters.manner(s, m["name"]) if met else "Has not written yet", 15, UiKit.MARK if met else UiKit.FAINT)], 8),
+		UiKit.para("%s. %s" % [m["doctrine"], m["habit"]], 15)], 0)
+	var yours: Array[String] = KnownMasters.has_of_yours(s, m["name"])
+	if not yours.is_empty():
+		c.add_child(UiKit.para("Took from you: %s" % ", ".join(yours), 15, UiKit.VIOLET))
+	return UiKit.row([RivalEmblem.make(int(m["emblem"]) + 8 * (str(m["name"]).hash() % 9973), 48), UiKit.grow(c)], 12)
 
 
 static func _rank_line(c: Control, you: bool) -> PanelContainer:

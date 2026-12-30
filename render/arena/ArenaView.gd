@@ -319,6 +319,14 @@ func _react(e: Dictionary) -> void:
 		"nemesis":
 			overlay.say(u.uid, "%s's %s" % [e["of"], e["weapon"]], Color("ff8a6b"))
 			Sound.play("ambush")
+		"grudge":
+			overlay.say(u.uid, "Looks for %s" % e["by"], Color("ff8a6b"))
+			Sound.play("ambush")
+		"left_one":
+			overlay.say(u.uid, "%s, of %s" % [u.label, e["rival"]], Color("c4b5fd"))
+		"yield":
+			overlay.say(u.uid, "Puts it down", Color("c4b5fd"))
+			_dust(u.pos, 4, 0.7, 0.6)
 		"chain":
 			var hit: CombatUnit = sim.unit(int(e["on"]))
 			overlay.say(u.uid, str(e["name"]), Color("ffd45e"))
@@ -353,7 +361,7 @@ func _react(e: Dictionary) -> void:
 				_startle()
 				Sound.play("roar", 0.0, 0.72)
 			else:
-				Sound.play("squeal", 0.0, VOICE.get(u.kind, 1.0))
+				Sound.play("squeal" if u.kind != LeftBehind.KIND else "death", 0.0, VOICE.get(u.kind, 1.0))
 		"hero_die":
 			var fall: Vector2 = _blow.get(u.uid, -u.facing)
 			_drops_of_blood(at, fall.normalized(), 6)
@@ -982,7 +990,8 @@ func _draw_shots() -> Array[Dictionary]:
 
 
 func _draw_unit(u: CombatUnit, blend: float, delta: float) -> void:
-	if u.gone:
+	var kneels: bool = u.gone and u.kind == LeftBehind.KIND      # they stay where they put the weapon down
+	if u.gone and not kneels:
 		_fade[u.uid] = float(_fade.get(u.uid, 1.0)) + delta * 2.5
 		if float(_fade[u.uid]) >= 1.0:
 			return
@@ -1000,11 +1009,13 @@ func _draw_unit(u: CombatUnit, blend: float, delta: float) -> void:
 		var gone: float = clampf(u.state_time / LIES, 0.0, 1.0)
 		p += to3((_blow.get(u.uid, -u.facing) as Vector2) * SLIDE * (1.0 - (1.0 - gone) * (1.0 - gone)))
 	var white: float = (0.12 if u.boss else 0.24) if float(_flash[u.uid]) > 0.0 else 0.0
-	var fade: float = float(_fade.get(u.uid, 0.0)) if u.gone else clampf((u.state_time - 1.2), 0.0, 1.0) if u.dead and u.team == 1 and not u.boss else 0.0
+	var fade: float = 0.0 if kneels else float(_fade.get(u.uid, 0.0)) if u.gone else clampf((u.state_time - 1.2), 0.0, 1.0) if u.dead and u.team == 1 and not u.boss else 0.0
 	if not u.dead:
 		marks.shadow(p, 0.52 if u.team == 0 else 0.46 if not u.boss else 0.95)
 		if u.team == 0:
 			marks.disc(p, 0.66, Color("fbbf24", 0.75) if u.leader else Color("7dd3fc", 0.55), 5)
+		elif u.kind == LeftBehind.KIND:
+			marks.disc(p, 0.6, Color("c4b5fd", 0.6), 5)
 		elif not u.boss:
 			marks.disc(p, 0.54, Color("ff5d73", 0.42), 5)
 	var glow: float = 0.0
@@ -1074,6 +1085,14 @@ func _draw_unit(u: CombatUnit, blend: float, delta: float) -> void:
 		opts["cut"] = LiveFigures.cut_of(u.hero.visual)
 		people.add(u.uid, ModularSpriteAssembler.hero_layers(u.hero.visual, u.hero.star_rank, u.hero.engraving_awake, u.hero.weapon_broken()),
 			Palettes.hero_row(u.hero.visual), p, act, t, look, delta, white, fade, glow, 1.0, opts)
+	elif u.kind == LeftBehind.KIND:
+		var h: HeroData = LeftBehind.person(sim)
+		if kneels:
+			act = "chop"
+			t = KNEEL_POSE
+		opts["cut"] = LiveFigures.cut_of(h.visual)
+		opts["mood"] = "worried"
+		people.add(u.uid, ModularSpriteAssembler.hero_layers(h.visual, h.star_rank, h.engraving_awake, false), Palettes.hero_row(h.visual), p, act, t, look, delta, white, fade, 0.0, 1.0, opts)
 	elif u.boss and not MonsterFactory.row(u.kind).has("layers"):
 		var layers: Array[String] = ModularSpriteAssembler.chief_layers(u.guard > 0.0)
 		people.add(u.uid, layers, Palettes.row_for("chief"), p, u.state, t, u.facing, delta, white, fade, 0.3 if u.enraged else 0.0, 1.0,
