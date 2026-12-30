@@ -196,6 +196,9 @@ func _dress_citadel() -> void:
 		crowd.settle()
 	citadel.show_relics(s.memorial.relics.size())
 	citadel.show_lost(s.memorial.fallen.size())
+	var folk: Array[int] = []
+	folk.assign(Village.lived_in(s).map(func(id: String) -> int: return int(s.village[id]["folk"])))
+	citadel.show_village(folk)
 	var spots: Dictionary = {}
 	for id: String in ThreeTerraceCitadel.GROUND:
 		spots[id] = s.citadel.spot_of(id)

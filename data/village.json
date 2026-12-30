@@ -1,0 +1,23 @@
+{
+  "_note": "The village round the base, see core/citadel/Village.gd. from: people a house starts with. most: how many live in one while its founder does, alone: afterwards. grow: chance a day that somebody moves in, with nothing told of the Master; every point of what is told adds or takes 1/told of it. bad: below this people move away instead. food, gold: a day for each of them. step: somebody asks to come in at most every so many days, from a house with at least enough people. mourn: days a house sends nobody after one of theirs has died. loyalty: what somebody from a house brings along while its founder lives here.",
+  "from": [1, 3], "most": 12, "alone": 8, "houses": 25,
+  "grow": 0.3, "told": 60.0, "bad": -8.0,
+  "food": 0.1, "gold": 1.0,
+  "step": 9, "enough": 4, "mourn": 20, "loyalty": 8,
+  "text": {
+    "founded": "{who} has a lamp in the window of the house by the gate. {count} came to live there within the day.",
+    "founded_one": "{who} has a lamp in the window of the house by the gate. One more came to live there within the day.",
+    "founder_gone": "The {name} house keeps the lamp on. {left} of them left in the morning.",
+    "founder_gone_none": "The {name} house keeps the lamp on. Nobody has left.",
+    "empty": "The {name} house is dark. The last of them went without saying where.",
+    "lost": "Somebody from the {name} house came up to the wall and read it, and went down again.",
+    "in": "{who} came up from the {name} house with everything they own in one sack.",
+    "stay": "The {name} house was told no. They unpacked again.",
+    "tie": "One kitchen", "tie_text": "{b} lived in the house {a} founded. They have eaten at one table.",
+    "page": "The village",
+    "line": "The {name} house, {count}",
+    "with": "{who} lives there.",
+    "without": "{who} founded it.",
+    "none": "Whoever stops going up lives in a house by the gate, and others join them."
+  }
+}

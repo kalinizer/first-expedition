@@ -116,6 +116,7 @@ static func _stop(s: GameSession, h: HeroData, text: String) -> void:
 	h.add_stress(float(table()["stop"]["stress"]))
 	s.say(text.format({"who": h.given_name()}), "good")
 	_pass_on(s, h)
+	Village.found(s, h)
 
 
 ## Everybody who came home from their last one.

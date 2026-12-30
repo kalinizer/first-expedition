@@ -34,7 +34,7 @@ Each pass takes the first round that is not ticked. A round too large for one pa
 - [x] 20. Item 1, first part: Floors 11 to 20, their land, enemies and two bosses
 - [x] 21. Item 9: a second squad who really fight
 - [x] 22. Items 19 and 20: what five and six stars are; exclusive arms
-- [ ] 23. Item 40: the economy along the whole climb
+- [x] 23. Item 40: the economy along the whole climb
 - [ ] 24. Item 10: a base of hundreds
 - [ ] 25. Item 1, the rest: Floors 21 to 100, one land a round
 - [ ] 26. Item 25: an ending of our own
@@ -405,6 +405,15 @@ Waiting at Checkpoint 1 for the owner. The diary, pictures and test output are i
 - **On 127.0.0.1 only,** and the app refuses any other address: the line is not encrypted.
 - **Found on the way:** honest fights were thrown out after a cut line, because the device reported its last order and not the end of the fight, and caught up in steps larger than the server takes. Fixed in the device, no limit loosened. When the branches were joined, the server did not know the other stair and refused every fight with two squads; now it does, and one is fought over the line in `x_server`.
 - **Weak:** only this Mac was tested, so whether a phone or Windows fights to the same last number is not known. A lost code cannot be replaced. How many can play at once is not measured. What friends need before they can join is listed in `docs/SERVER.md`.
+
+### Round 23, 30 December 2026: what gold is for, and accounts that never got up again
+- **Found with a diary of whole accounts** (`tests/ClimbRun.gd diary`): one account sat on Floor 18 for 170 days with 20 strong people and 160,000 gold. All of them had stopped going up, every bed was theirs, and only pairs of beginners went out and died. Gold was short until about day 75 and had no use at all after that.
+- **Whoever stops gives up their bed** and stays, in a house of their own. By itself that was not enough: two of three accounts still stuck.
+- **A patrol wears half as much as a new floor,** and whoever has stopped teaches: a quarter faster for each of them, at most double, for people under 60% of the best teacher's level.
+- **Hired teachers** (The house, Rules): a level a night for whoever is far behind, for gold, up to 60% of what the next floor asks, eight people at most, never the last 4,000. One switch.
+- **Whole accounts on Standard to Floor 20, before the teachers and after:** seed 1 never (84 dead by day 193) and day 73 with 53 dead; 11 day 64 and 41, day 55 and 20; 15 day 109 and 53, day 50 and 22. Seed 3 was last played before patrols changed: day 62, then day 35 and 9. Round 19 was joined in between, so not all of it is the teachers.
+- **The harder two:** Hardcore day 91 with 53 dead and day 196 with 169. Unmeasurable day 31 with 8 dead, and one that lost five on Floor 20 on day 152 and had not come back by day 243, with 161 dead.
+- **Weak:** two accounts a difficulty. An account that loses its best squad late can still need a hundred days. The bot always lets people stop, and turns the teachers on at 12,000 gold.
 
 ### Round 24, the plan (not built yet)
 - **Measured first (`tests/CrowdTrial.gd`, this Mac, busy with other runs):** an hour of the base takes 20 ms with 25 people, 41 with 60, 136 with 120, the longest single hour 43, 111 and 388. The save grows from 133 to 567 KB. Hundreds of people simulated in full would stutter, on a phone more so.

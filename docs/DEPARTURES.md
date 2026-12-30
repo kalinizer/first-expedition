@@ -150,3 +150,8 @@ From `docs/ONLINE_PLAN.md`, steps 2 to 4. Done as planned unless it is listed he
 - **Only this computer can be dialled** until the line is encrypted.
 - **A fight nobody watches ends after ten minutes of it** even if nothing in it moves any more: whoever stands walks home without a reward.
 - **The daily copy stays on the same disk.** The plan wants a second place, and there is none yet.
+
+## The village, 30 December 2026
+- **A village instead of hundreds of people.** The checklist asks for a base of hundreds. An hour of a base with 120 people simulated in full took up to 0.4 seconds, and nobody grows fond of 200 names. The people one knows stay about thirty; the rest are houses with a name and a number.
+- **Nothing to run there.** No posts, no beds, no buildings. It answers to how the Master is spoken of.
+- **Whoever comes out of a house costs nothing,** and that house mourns them. It is not a cheaper banner: at most one asks in nine days, and only when a bed is free.
