@@ -228,6 +228,14 @@ func next(from: Vector2, to: Vector2) -> Vector2:
 	return Vector2(_onto(from, nearest(to))) + Vector2(0.5, 0.5)
 
 
+## Every step of the way between two places, a metre or so apart, without the first.
+func walk(from: Vector2, to: Vector2) -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	for i: Vector2i in _nav.get_id_path(nearest(from), nearest(to)).slice(1):
+		out.append(Vector2(i) + Vector2(0.5, 0.5))
+	return out
+
+
 func metres(from: Vector2, to: Vector2) -> float:
 	return from.distance_to(to) if from.distance_squared_to(to) < 4.0 else maxf(from.distance_to(to), float(_leg(from, to)["metres"]))
 

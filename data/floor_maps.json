@@ -10,12 +10,14 @@
 	"track": [1.4, 2.3],
 	"river": {"Goblin Frontier": 0.55, "The Drowned Streets": 0.7, "The Nest": 0.2, "The White Road": 0.35, "The Frozen Bastion": 0.25},
 	"grounds": {"Goblin Frontier": ["wood", "wood", "rock", "water"], "The Drowned Streets": ["water", "water", "rock"], "The Nest": ["rock", "rock", "wood"], "The White Road": ["wood", "wood", "rock"], "The Frozen Bastion": ["rock", "rock", "water"]},
-	"_who_note": "by_the_way: how many of the finds lie on the way itself. from_floor: the first floor laid out like this. time: how much longer they have. side_band: how often somebody lives off the way, side_share: how many out of a band, side_ambush: how often they hide. hearths: how often a room in the cold has a fire.",
+	"_who_note": "by_the_way: how many of the finds lie on the way itself. from_floor: the first floor laid out like this. time: how much longer they have. side_band: how often somebody lives off the way, side_share: how many out of a band, side_ambush: how often they hide, side_walk: how often those who do not hide walk a round. hearths: how often a room in the cold has a fire.",
 	"from_floor": 2,
 	"time": 1.6,
 	"side_band": 0.6,
 	"side_share": 0.5,
 	"side_ambush": 0.3,
+	"side_walk": 0.5,
+	"walk": {"_note": "Bands who walk about, see Wilds._round: over how many parts, metres a second, how far off their steps are heard, and how many quiet seconds after a fight nobody runs into them", "parts": 4, "pace": 1.3, "heard": 17.0, "rest": 4.0},
 	"hearths": 0.7,
 	"most_finds": 3,
 	"by_the_way": 1,
@@ -37,6 +39,7 @@
 	},
 	"says": {
 		"aside": ["What is in there?", "One look. Then we go on.", "I want to know where that leads.", "Nobody has been this way."],
+		"steps": ["Quiet. Somebody is walking about out there.", "Steps. Those are not ours.", "Something is coming round. Listen.", "We are not alone out here."],
 		"told": ["That way, then.", "We will have a look.", "Going."]
 	}
 }

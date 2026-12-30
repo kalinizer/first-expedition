@@ -52,6 +52,13 @@ static func due(sim: CombatSimulator) -> bool:
 	for i: int in range(sim.next_wave, all.size()):
 		var w: Dictionary = all[i]
 		var room: int = w["room"]
+		if w.has("round"):
+			if not _run_into(sim, w):
+				continue
+			all.remove_at(i)
+			all.insert(sim.next_wave, w)
+			sim.tour["order"] = all.map(func(o: Dictionary) -> int: return int(o["no"]))
+			return true
 		if not seen(sim, room):
 			continue
 		if w["after_clear"] and (not sim.in_it(1).is_empty() or sim.quiet < 1.8 or range(sim.next_wave, i).any(func(o: int) -> bool: return int(all[o]["room"]) == room)):
@@ -71,11 +78,45 @@ static func due(sim: CombatSimulator) -> bool:
 	return false
 
 
+## Where a band on its round is now: up it and down it again, at one pace, whether anybody looks or not.
+static func whereabouts(sim: CombatSimulator, w: Dictionary) -> Vector2:
+	var way: Array[Vector2] = w["round"]
+	var last: int = way.size() - 1
+	var on: float = fposmod(float(w["from"]) + sim.time * float(table()["walk"]["pace"]), 2.0 * last)
+	on = on if on <= last else 2.0 * last - on
+	var i: int = mini(floori(on), last - 1)
+	return way[i].lerp(way[i + 1], on - i)
+
+
+## Whether they and the squad have come in sight of each other, and then they stand where they were walking. Nobody
+## walks into the middle of a fight: they go on, and somebody has got their breath back when they come round again.
+static func _run_into(sim: CombatSimulator, w: Dictionary) -> bool:
+	if not sim.in_it(1).is_empty() or sim.quiet < float(table()["walk"]["rest"]):
+		return false
+	var at: Vector2 = whereabouts(sim, w)
+	if not sim.in_it(0).any(func(u: CombatUnit) -> bool: return u.pos.distance_to(at) < EYES and sim.bp.land.sees(u.pos, at)):
+		return false
+	for u: Dictionary in w["units"]:
+		u["at"] = sim.bp.land.beside(at + (u["off"] as Vector2), at)
+	return true
+
+
+## Steps in the dark, once for every band that comes near.
+static func _listen(sim: CombatSimulator) -> void:
+	for i: int in range(sim.next_wave, sim.bp.enemy_squad_definitions.size()):
+		var w: Dictionary = sim.bp.enemy_squad_definitions[i]
+		var heard: Array = sim.tour.get_or_add("heard", [])
+		if w.has("round") and not heard.has(int(w["no"])) and whereabouts(sim, w).distance_to(middle(sim)) < float(table()["walk"]["heard"]):
+			heard.append(int(w["no"]))
+			_say(sim, "steps")
+
+
 static func tick(sim: CombatSimulator, dt: float) -> void:
 	if not on(sim) or sim.ctl.evac_called:
 		return
 	_look(sim)
 	var calm: bool = sim.in_it(1).is_empty()
+	_listen(sim)
 	for f: Dictionary in sim.tour["finds"]:
 		if f["by"] != "" or not calm:
 			continue
@@ -244,9 +285,17 @@ static func place(sim: CombatSimulator, u: CombatUnit) -> Vector2:
 	return sim.bp.land.beside(goal + sim._formation_place(u) * 0.8, goal)
 
 
-## Whoever is nearest picks it up.
+## Whoever has the shortest walk picks it up. Not whoever is nearest: with a wall in between that is somebody else with every step.
 static func _hand(sim: CombatSimulator, f: Dictionary) -> CombatUnit:
-	return sim._nearest(f["at"], sim.in_it(0).filter(func(u: CombatUnit) -> bool: return u.panic <= 0.0 and not u.hidden))
+	var best: CombatUnit = null
+	var top: float = INF
+	for u: CombatUnit in sim.in_it(0):
+		if u.panic <= 0.0 and not u.hidden:
+			var far: float = sim.bp.land.metres(u.pos, f["at"])
+			if far < top:
+				top = far
+				best = u
+	return best
 
 
 static func _take(sim: CombatSimulator, f: Dictionary, by: CombatUnit) -> void:

@@ -13,6 +13,7 @@ var hasty: bool = false                  # goes up whenever it has five people, 
 var cruel: bool = false                  # goes up whoever is ready or not, and puts somebody on the Pad every third morning
 var tame: bool = false                   # to compare: they never stand up to the Master together
 var unworn: bool = false                 # to compare: nobody is ever worn down by the job
+var strips: bool = false                 # to compare: no floor is open country
 var diary: bool = false                  # a line for every time they go out
 var _second: bool = false
 
@@ -29,6 +30,7 @@ func run(a: PackedStringArray) -> void:
 	tame = a.size() > 3 and a[3] == "tame"
 	cruel = a.size() > 3 and a[3] == "cruel"
 	Habits.paused = a.size() > 3 and a[3] == "unlearned"      # to compare: nobody on either side learns from a fight
+	strips = a.size() > 3 and a[3] == "strips"
 	raids = int(a[4]) if a.size() > 4 and a[4].is_valid_int() else raids
 	diary = a.has("diary")
 	for i: int in n:
@@ -44,6 +46,7 @@ func _ready_for(s: GameSession, f: int) -> int:
 func _play(seed_value: int, diff: String) -> Dictionary:
 	var s: GameSession = GameSession.create(seed_value, diff)
 	HomeDimension.begin(s)
+	s.maps = s.maps and not strips
 	var bot: TestBot = TestBot.new(s)
 	var out: Dictionary = {"seed": seed_value, "diff": diff, "floors": {}, "raids": 0, "patrols": 0, "patrol_dead": 0, "promoted": 0, "trials": 0, "changed": [], "doors": {}}
 	var idle: int = 0

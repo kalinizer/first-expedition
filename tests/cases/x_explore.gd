@@ -64,6 +64,7 @@ func run() -> void:
 	_point()
 	_character()
 	_home()
+	_rounds(floors)
 	finished = true
 
 
@@ -251,6 +252,56 @@ func _point() -> void:
 		f["by"] = sim.unit(0).hero.hero_id
 	Explore.tick(sim, 0.05)
 	check(int(sim.tour["told"]) == -1 and int(sim.tour["aim"]) != room, "and a place they are done with holds nobody")
+
+
+## Bands who walk about: on open ground all the way, never by the door, heard before they are seen, and saved without a word about them.
+func _rounds(floors: Array[int]) -> void:
+	var bands: int = 0
+	var off: String = ""
+	var leap: float = 0.0
+	var by_the_door: int = 0
+	for root: int in range(1, 5):
+		for f: int in floors:
+			var sim: CombatSimulator = CombatSimulator.new()
+			sim.bp = _map(root * 311, f)
+			for w: Dictionary in sim.bp.enemy_squad_definitions.filter(func(d: Dictionary) -> bool: return d.has("round")):
+				bands += 1
+				var was: Vector2 = Explore.whereabouts(sim, w)
+				by_the_door += int(was.distance_to(sim.bp.spawn_point()) < Explore.EYES and sim.bp.land.sees(was, sim.bp.spawn_point()))
+				for i: int in 600:
+					sim.time = i * 0.25
+					var at: Vector2 = Explore.whereabouts(sim, w)
+					leap = maxf(leap, was.distance_to(at) if i > 0 else 0.0)
+					was = at
+					if sim.bp.land.at(at) != Country.OPEN:
+						off = "%d on %d: %s" % [root, f, at]
+				sim.time = 0.0
+	check(bands > floors.size(), "%d bands walk about on %d floors" % [bands, floors.size() * 4])
+	same(off, "", "and never through anything")
+	check(leap < 0.6, "at one pace", "%.2f m in a quarter of a second" % leap)
+	same(by_the_door, 0, "nor do they stand at the door when it opens")
+	var met: int = 0
+	var heard: int = 0
+	var apart: String = ""
+	for n: int in 8:
+		var s: GameSession = _in(300 + n, 4 + n % 3 * 2)
+		var rounds: Array = s.raid.bp.enemy_squad_definitions.filter(func(d: Dictionary) -> bool: return d.has("round"))
+		if rounds.is_empty() or not Explore.on(s.raid):
+			continue
+		var back: GameSession = null
+		while s.raid.outcome == "" and s.raid.ticks < 5000:
+			s.raid.tick()
+			if back != null:
+				back.raid.tick()
+			elif s.raid.ticks == 400:
+				back = GameSession.from_dict(bytes_to_var(var_to_bytes(s.to_dict())))
+		heard += (s.raid.tour.get("heard", []) as Array).size()
+		met += (s.raid.bp.enemy_squad_definitions.slice(0, s.raid.next_wave) as Array).filter(func(d: Dictionary) -> bool: return d.has("round")).size()
+		if back != null and Rewatch.mark(back.raid) != Rewatch.mark(s.raid):
+			apart += "%d; " % n
+	print("    in eight fights %d of them were heard and %d met" % [heard, met])
+	check(heard > 0 and met > 0, "they are heard, and now and then met")
+	same(apart, "", "and a saved fight meets them where it would have")
 
 
 ## The same floors, the same people but for one thing.

@@ -1,6 +1,7 @@
 extends TestCase
 ## Whole fights in open country, watched for a squad that stands about with nobody to fight. It happened in one of a hundred: one of
-## them could not get past a corner, circled a rock, or could not choose between two fires, and all the others waited for them
+## them could not get past a corner, circled a rock, could not choose between two fires, or two of them
+## took turns at being nearest to a chest behind a wall, and all the others waited for them
 ## until the time was up. These are the floors and seeds it happened on, and what is measured is any standstill, whatever the reason.
 
 const LONGEST: float = 20.0              # catching up over the whole map takes less
@@ -14,7 +15,7 @@ func run() -> void:
 	var worst: String = ""
 	var no_end: String = ""
 	var most: float = 0.0
-	for pair: Array in [[7, 9300505], [12, 9700404], [18, 9500101], [18, 9700303], [22, 9701313], [23, 9700606], [26, 9300303]]:
+	for pair: Array in [[4, 9930101], [7, 9300505], [12, 9700404], [18, 9500101], [18, 9700303], [22, 9701313], [23, 9700606], [26, 9300303]]:
 		var s: GameSession = account(pair[1], 5)
 		calm(s)
 		s.maps = true
@@ -42,6 +43,6 @@ func run() -> void:
 		if sim.outcome == "" and sim.time - since <= LONGEST:
 			no_end += "floor %d, seed %d; " % [f, pair[1]]
 	print("    the longest anybody stood about: %.1f s" % most)
-	same(worst, "", "seven floors where they once stood for good, and now they do not")
+	same(worst, "", "eight floors where they once stood for good, and now they do not")
 	same(no_end, "", "and every fight comes to an end")
 	finished = true

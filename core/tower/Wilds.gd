@@ -486,6 +486,8 @@ static func furnish(b: FloorBlueprint, root: int, town: String = "") -> void:
 		var w: Dictionary = {"at_x": 0.0, "after_clear": false, "side": "front", "ambush": rng.chance(float(t["side_ambush"])), "at_t": 0.0,
 			"units": few.map(func(u: Dictionary) -> Dictionary: return {"kind": u["kind"], "at": Vector2.ZERO}), "goal": false}
 		_stand(b, w, r, rng)
+		if not w["ambush"] and rng.chance(float(t["side_walk"])):
+			_round(b, w, r, rng)
 		waves.push_front(w)
 	for i: int in waves.size():
 		waves[i]["no"] = i
@@ -542,6 +544,27 @@ static func spot(b: FloorBlueprint, room: int, wide: float, rng: DeterministicSt
 			most = good
 			best = at
 	return best
+
+
+## A round for a band that does not stay where it lives: from part to part and back again. Where they are follows from the time
+## alone, see Explore.whereabouts, so a saved fight has nothing to remember about it. Never past the entrance or the goal.
+static func _round(b: FloorBlueprint, w: Dictionary, room: int, rng: DeterministicStream) -> void:
+	var parts: Array[int] = [room]
+	while parts.size() < int(table()["walk"]["parts"]):
+		var on: Array = (b.room_nav_graph[parts[-1]] as Array).map(func(d: Dictionary) -> int: return int(d["to"])).filter(func(r: int) -> bool:
+			return not parts.has(r) and r != b.start_room and r != b.goal_room and not (b.room_nav_graph[b.start_room] as Array).any(func(d: Dictionary) -> bool: return int(d["to"]) == r))
+		if on.is_empty():
+			break
+		parts.append(int(rng.pick(on)))
+	if parts.size() < 2:
+		return
+	var way: Array[Vector2] = [Vector2(b.land.nearest(b.land.sites[room])) + Vector2(0.5, 0.5)]
+	for i: int in range(1, parts.size()):
+		way.append_array(b.land.walk(b.land.sites[parts[i - 1]], b.land.sites[parts[i]]))
+	w["round"] = way
+	w["from"] = rng.range_f(0.0, 2.0 * way.size())
+	for u: Dictionary in w["units"]:
+		u["off"] = (u["at"] as Vector2) - b.land.sites[room]
 
 
 ## A band in its place, on the far side of whoever comes by the way, archers behind.
