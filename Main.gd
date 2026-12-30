@@ -260,6 +260,8 @@ func open_screen(which: String) -> void:
 			p.finished.connect(func() -> void: crowd.settle())
 		"synthesis":
 			_open_pad("")
+		"house":
+			_push(HouseOverlay.new())
 		"settings":
 			_push(SettingsOverlay.new())
 		"decision":

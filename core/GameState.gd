@@ -274,6 +274,11 @@ func turn_decree(id: String) -> Dictionary:
 	return _done(session.turn_decree(id))
 
 
+## An empty id takes the job away from whoever has it.
+func appoint(office: String, id: String) -> Dictionary:
+	return _done(session.appoint(office, id))
+
+
 func wear(id: String, index: int) -> Dictionary:
 	return _done(session.wear(id, index))
 

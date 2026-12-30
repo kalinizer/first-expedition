@@ -262,6 +262,9 @@ func _toggle_orders() -> void:
 	_orders_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	add_child(_orders_panel)
 	_orders_panel.spoken.connect(func(text: String, tone: String) -> void: say(text, tone))
+	_orders_panel.house_requested.connect(func() -> void:
+		_toggle_orders()
+		open_requested.emit("house"))
 	_orders_panel.finished.connect(func() -> void:
 		if _orders_panel != null:
 			_toggle_orders())
@@ -503,7 +506,8 @@ func _advice() -> String:
 		if PromotionEngine.problem(h, s.citadel.stones) == "":
 			return "%s has gone as far as they can like this. The Chamber would take them. I am only reporting." % h.given_name()
 	if best_untrained(s) != "":
-		return "%s has nothing to do. Press Orders and I will find them something." % best_untrained(s)
+		return ("%s has nothing to do. Press Orders and I will find them something." if s.clock.day() < 4 or s.citadel.officers.has("second")
+			else "%s has nothing to do. Under Orders you can give somebody the job of seeing to that every morning.") % best_untrained(s)
 	if s.floors_cleared == 0:
 		return "Floor 1 is goblins. Mostly. Drag from your people to where you want them, and tap the ground for a flare."
 	if s.floors_cleared < 3:

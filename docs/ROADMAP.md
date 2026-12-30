@@ -26,7 +26,7 @@ Each pass takes the first round that is not ticked. A round too large for one pa
 - [x] 12. Items 30 and 31: events in chains, people who talk to each other
 - [x] 13. Items 32 and 33: a story for each person; somebody who knows somebody
 - [x] 14. Items 34 and 35: ageing in the job; the dead who stay with people
-- [ ] 15. Items 11 and 12: officers and the rules of the house
+- [x] 15. Items 11 and 12: officers and the rules of the house
 - [ ] 16. Items 13, 14 and 15: rebellion with a leader, truth as a danger, execution
 - [x] 17. Item 16: engravings with grades and a price
 - [ ] 18. Items 36 and 39: enemies who remember; three rivals you know
@@ -307,3 +307,14 @@ Measured with `tests/Climb.gd`: whole accounts from Floor 1, played by a bot tha
 - **What it does to an account:** same seeds with and without, 14 accounts finished in both: buried mean 19.0 against 16.5, median 14.0 against 14.5. The mean is one account (63 against 29). Three people had stopped by Floor 10. **Weak:** accounts drift apart after one difference, so 14 are too few to call it harmless; two long accounts ran out of time and are missing. The bot always takes the boots and never asks for a last time.
 - Seen in the real client at 1280x720: the boots, the person page of somebody who stopped, the button to ask them back. A last expedition was checked, not watched. The new mornings about the dead were checked, not looked at.
 - 65 cases, 3,336 passed, 0 failed.
+
+### Round 15, 30 December 2026: officers, and how you run the house
+- **Three offices** (`core/citadel/Officers.gd`, `data/officers.json`), held by your own people: a second in command who finds a post for whoever has none, a quartermaster who sends a cook to the kitchen in time and has the two worst blades mended, a head trainer who sends the worn-out to bed. Every dawn, one line says what was done.
+- **Measured, the same base left alone for seven days:** empty posts 42 without officers, 1 with them. Food at the end 0 against 61. That is a made-up base with 5,000 Gold and no expeditions, not a played account.
+- They take chores, never decisions. Whoever you send to the cots by hand stays there. The last three days of wages are not touched. Nobody above 60 stress is put to work. A hurt officer does nothing.
+- **It is about people:** being asked pleases them once, losing the job hurts more. An ambitious person with a higher level minds being passed over, once in a life. How they do the job follows from their nature, and is not told before you know it. When one dies the office stands empty, the wall says what they did, and the next one is told whose list it was.
+- **How you run the house:** a hard or an easy hand, the best first or even shares, it costs them or it is talked over. One of each, from the first day, changed at most once a day. The three rules of the High Keep stay as they were. All rules moved from the beds page to one page under Orders.
+- **Found on the way:** with larger text two names on the new page were cut off. They wrap now. And a check that failed now and then under load was a real fault of the map: a place that came into view in the last moment of the camera's glide never got its pin. It does now.
+- **Weak:** the climbing bot does not use officers or rules, so their effect on a whole account is not measured. The numbers of the six new rules are my judgement. Nobody has played with them.
+- Seen in the real client at 1280x720: both pages, before and after choosing. An officer's death was checked, not watched.
+- 66 cases, 3,404 passed, 0 failed.

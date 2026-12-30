@@ -1,11 +1,9 @@
 class_name QuartersOverlay extends Sheet
-## Three terraces, three columns. Choose someone, then the floor they should sleep on. The rules of the house hang on the back of the same page.
+## Three terraces, three columns. Choose someone, then the floor they should sleep on.
 
 var picked: String = ""
 var _cols: HBoxContainer
 var _said: Label
-var _rules: Button
-var _reading: bool = false             # the rules, not the beds
 
 
 func _ready() -> void:
@@ -13,10 +11,6 @@ func _ready() -> void:
 	_said = UiKit.fit("", 15, UiKit.SOFT)
 	head(_said)
 	title_row.get_child(-2).visible = false          # the fitted label does the pushing
-	_rules = UiKit.button("House rules", "", func() -> void:
-		_reading = not _reading
-		_refresh("Two at most. They hold for everybody." if _reading else "Choose someone, then a floor."), "log")
-	head(_rules)
 	_cols = UiKit.row([], 18)
 	_cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.add_child(_cols)
@@ -27,10 +21,6 @@ func _refresh(text: String) -> void:
 	_said.text = text
 	UiKit.clear(_cols)
 	var s: GameSession = GameState.session
-	_rules.text = "Beds" if _reading else "House rules"
-	if _reading:
-		_show_rules(s)
-		return
 	var who: HeroData = s.hero(picked)
 	for t: int in [1, 2, 3]:
 		var row: Dictionary = CitadelState.terrace_row(t)
@@ -65,22 +55,6 @@ func _refresh(text: String) -> void:
 		if t > 1:
 			_cols.add_child(UiKit.hairline(true))
 		_cols.add_child(UiKit.grow(UiKit.col([top, UiKit.hairline(), UiKit.scroll(list), go], 7)))
-
-
-func _show_rules(s: GameSession) -> void:
-	for id: String in House.table()["decrees"]:
-		var row: Dictionary = House.row(id)
-		var on: bool = House.stands(s.citadel, id)
-		var why: String = House.problem(s, id)
-		var words: VBoxContainer = UiKit.col([UiKit.row([UiKit.icon(row["icon"], 24), UiKit.fit(row["name"], 20, UiKit.GOLD if on else UiKit.TEXT, "title")], 8),
-			UiKit.para(row["text"], 16, UiKit.TEXT if on else UiKit.SOFT), UiKit.para(why + "." if why != "" else "", 15, UiKit.FAINT)], 6)
-		var turn: Button = UiKit.button("Take it down" if on else "Read it out", "", func() -> void:
-			var r: Dictionary = GameState.turn_decree(id)
-			_refresh("It is up on the door." if r["ok"] and r["on"] else "It is down." if r["ok"] else str(r["reason"]) + "."))
-		turn.disabled = why != ""
-		if _cols.get_child_count() > 0:
-			_cols.add_child(UiKit.hairline(true))
-		_cols.add_child(UiKit.grow(UiKit.col([UiKit.scroll(words), turn], 7)))
 
 
 ## A bed that was somebody's: the frame with nothing in it, and their name. It cannot be pressed.

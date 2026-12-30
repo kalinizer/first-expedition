@@ -3,6 +3,7 @@ class_name OrdersPanel extends PanelContainer
 
 signal spoken(text: String, tone: String)
 signal finished
+signal house_requested
 
 const ORDERS: Array[Array] = [["train", "yard", "Train"], ["rest", "bed", "Rest"], ["eat", "pot", "Eat"], ["work", "wrench", "Own work"]]
 const WIDE: float = 300.0
@@ -35,6 +36,7 @@ func refresh() -> void:
 		c.add_child(UiKit.button("Do that", "", func() -> void:
 			var r: Dictionary = GameState.fill_posts()
 			_tell(r, "%d %s to work." % [int(r.get("went", 0)), "person went" if int(r.get("went", 0)) == 1 else "people went"]), "hand"))
+	c.add_child(UiKit.button("Officers and rules", "", func() -> void: house_requested.emit(), "hand"))
 	add_child(c)
 
 

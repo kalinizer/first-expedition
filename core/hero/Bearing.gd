@@ -68,6 +68,7 @@ static func parts(s: GameSession, h: HeroData, squad: Array = [], floor_num: int
 				"Sworn enemy of %s: in one squad, %s, and neither will step in for the other") % [foe.given_name(), words({"fear": fear})]})
 	out.append_array(_remembered(s, h, squad, floor_num))
 	out.append_array(Enough.parts(s, h))
+	out.append_array(House.parts(s))
 	out.append_array(Witness.parts(s, h, squad))
 	out.append_array(Nature.clashes(s, h, squad, leader_id))
 	out.append_array(Traits.parts(s, h, squad, floor_num, leader_id))

@@ -269,6 +269,7 @@ func _remove(h: HeroData) -> void:
 	grief_for.erase(h.hero_id)
 	haunted.erase(h.hero_id)
 	Masters.left(self, h)
+	Officers.left(self, h)
 
 
 func assign_hero_to_station(id: String, station: String) -> Dictionary:
@@ -298,6 +299,10 @@ func assign_hero_to_station(id: String, station: String) -> Dictionary:
 	if there >= int(places[station]):
 		return no("No room left there")
 	h.station = station
+	if station == "barracks":
+		h.feats["kept_back"] = clock.day()       # by hand: no officer finds them something to do
+	else:
+		h.feats.erase("kept_back")
 	h.activity = POST_ACTIVITY[station]
 	return OK
 
@@ -1860,6 +1865,10 @@ func turn_decree(id: String) -> Dictionary:
 	return House.turn(self, id)
 
 
+func appoint(office: String, id: String) -> Dictionary:
+	return Officers.appoint(self, office, id) if id != "" else Officers.dismiss(self, office)
+
+
 func issue_tactical_arrow(from: Vector2, to: Vector2, part: String = "") -> Dictionary:
 	return raid.issue_tactical_arrow(from, to, part) if raid != null else no("Nobody is in the Tower")
 
@@ -2208,7 +2217,7 @@ func _bury(u: CombatUnit, floor_num: int, r: Dictionary) -> void:
 			killer = e["killer"]
 	r["dead"].append({"id": h.hero_id, "name": h.hero_name, "killer": killer, "visual": h.visual.duplicate(), "star": h.star_rank})
 	memorial.record_death(h, world_of(h).world_name, clock.day(), "Killed by %s, %s" % [killer, SideDoors.name_of(floor_num)], floor_num, {
-		"killer": killer, "how": (Grief.how(h, killer, raid) + (" " + str(Enough.table()["text"]["died"]) if Enough.last_time(h) else "")).strip_edges(), "last_words": Grief.last_words(h), "mourners": _grieve(h, killer),
+		"killer": killer, "how": (Grief.how(h, killer, raid) + (" " + str(Enough.table()["text"]["died"]) if Enough.last_time(h) else "") + " " + Officers.for_the_wall(self, h)).strip_edges(), "last_words": Grief.last_words(h), "mourners": _grieve(h, killer),
 		"unfinished": "" if Nature.goal_done(h) else str(Nature.goal(h)["left"]), "bed": h.terrace}.merged(Enough.for_the_wall(h)))
 	if one_world and (r["dead"] as Array).size() == 1:      # once an expedition, however many it was
 		say("As they do in %s: %s" % [world["name"], str(world["dead"])], "bond")
@@ -2569,7 +2578,7 @@ func wait_until_dawn() -> Dictionary:
 func advance_hour() -> void:
 	clock.hours += 1
 	var rng: DeterministicStream = DeterministicStream.derive(root, "LOBBY", clock.hours)
-	citadel.lobby_panic = maxf(0.0, citadel.lobby_panic - 1.1)
+	citadel.lobby_panic = maxf(0.0, citadel.lobby_panic - 1.1 - House.sum(citadel, "panic"))
 	var veteran: bool = false
 	var rested: bool = false
 	for h: HeroData in heroes:
@@ -2690,7 +2699,8 @@ func _eat(h: HeroData) -> void:
 func _do_hour(h: HeroData, veteran: bool, rested: bool, rng: DeterministicStream) -> void:
 	var room: Dictionary = CitadelState.terrace_row(h.terrace)
 	var rest: float = float(room["rest"])
-	h.add_loyalty((float(room["loyalty"]) + House.sum(citadel, "loyalty")) / 24.0)
+	h.add_loyalty((float(room["loyalty"]) + House.loyalty(self, h)) / 24.0)
+	h.add_stress(House.sum(citadel, "stress") / 24.0)
 	var hopeful: bool = rested and h.terrace == 1 and h.loyalty >= 40.0
 	if Wards.resents(self, h):
 		h.add_loyalty(float(Wards.table()["grudge"]["loyalty"]) / 24.0)
@@ -2716,7 +2726,7 @@ func _do_hour(h: HeroData, veteran: bool, rested: bool, rng: DeterministicStream
 		_long_hour(h, rng)
 	match h.activity:
 		"Train":
-			var gain: float = 9.0 * citadel.power("yard") * able * (1.25 if h.inherited() else 1.0) * (1.25 if h.has_trait("Quick Study") else 1.0) * Traits.times(h, "learns") * (1.1 if hopeful else 1.0) * HomeDimension.times(self, "learn")
+			var gain: float = 9.0 * citadel.power("yard") * able * (1.25 if h.inherited() else 1.0) * (1.25 if h.has_trait("Quick Study") else 1.0) * Traits.times(h, "learns") * House.times(citadel, "drill") * Officers.drill(self) * (1.1 if hopeful else 1.0) * HomeDimension.times(self, "learn")
 			if veteran and h.star_rank <= 2:
 				gain *= 2.0
 			var second: HeroData = hero(bonds.rival_of(h.hero_id))
@@ -2904,6 +2914,7 @@ func _dawn(rng: DeterministicStream) -> void:
 	_weekly_board()
 	_board_moved()
 	SideDoors.morning(self)
+	Officers.dawn(self)
 	if decision.is_empty() and trial.is_empty() and raid == null:
 		_morning()
 	EventBus.day_started.emit(clock.day())

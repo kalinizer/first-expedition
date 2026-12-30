@@ -204,6 +204,9 @@ func _story(c: VBoxContainer, s: GameSession, h: HeroData) -> void:
 		if not with.is_empty():
 			others += 1
 			c.add_child(_fact("duel" if with["kind"] == "clash" else "person", with["line"] + ".", UiKit.EMBER if with["kind"] == "clash" else UiKit.GREEN))
+	var office: String = Officers.office_of(s, h.hero_id)
+	if office != "":
+		c.add_child(_fact(str(Officers.row(office)["icon"]), "%s. %s" % [Officers.row(office)["name"], Officers.way_text(office, h)], UiKit.GOLD))
 	if h.expeditions > 0:
 		var job: String = "Has been up %s." % ("once" if h.expeditions == 1 else "%d times" % h.expeditions)
 		if Enough.last_time(h):
