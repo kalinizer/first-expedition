@@ -14,7 +14,7 @@ static func _stream(s: GameSession, index: int) -> DeterministicStream:
 ## Everything there is to find within three floors.
 static func total() -> int:
 	var t: Dictionary = table()
-	return (t["tablets"] as Dictionary).size() + (t["ascents"] as Dictionary).size() + (t["architects"] as Array).size() + 1 + (Trace.table()["floors"] as Dictionary).size() + 1
+	return (t["tablets"] as Dictionary).size() + (t["ascents"] as Dictionary).size() + (t["architects"] as Array).size() + 1 + (Trace.table()["floors"] as Dictionary).size() + Trace.LASTS.size()
 
 
 ## Looks at what has happened and adds the pages it is worth. Reading state rather than listening for events means an older save
@@ -33,8 +33,8 @@ static func catch_up(s: GameSession) -> Array[String]:
 				due.append("ascent:" + str(int(m["star"])))
 	for f: String in s.traces:
 		due.append("trace:" + f)
-	if s.traces.size() >= (Trace.table()["floors"] as Dictionary).size():
-		due.append("trace:last")
+	for k: String in Trace.whole(s):
+		due.append("trace:" + k)
 	if not s.collapsed.is_empty() and (not s.one_world or OneWorld.standing(s) < (s.world["lands"] as Array).size()):
 		due.append("ended")
 	var fresh: Array[String] = []

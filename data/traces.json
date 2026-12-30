@@ -1,174 +1,340 @@
 {
-  "_note": "One thing on every floor that no goal mentions. thing is a model in ArenaThings, at is where: how far along the floor (0 to 1) and which side (-1 far, 1 near); more than one place means each has to be visited. seconds is how long somebody stands there. together: everybody still standing has to be there at once. when: calm (no enemy left standing) or fight (before the last one falls). glimpse is said by whoever comes near it first, short is how the report names it, text is the page.",
-  "rules": {
-    "notice": 3.6,
-    "reach": 1.3,
-    "grace": 4.0,
-    "wait": 22.0,
-    "renown": 20,
-    "gems": 30
+ "_note": "One thing on every floor that no goal mentions. thing is a model in ArenaThings, at is where: how far along the floor (0 to 1) and which side (-1 far, 1 near); more than one place means each has to be visited. seconds is how long somebody stands there. together: everybody still standing has to be there at once. when: calm (no enemy left standing) or fight (before the last one falls). glimpse is said by whoever comes near it first, short is how the report names it, text is the page. last and last2: the page that comes once everything between those two floors has been found.",
+ "rules": {
+  "notice": 3.6,
+  "reach": 1.3,
+  "grace": 4.0,
+  "wait": 22.0,
+  "renown": 20,
+  "gems": 30
+ },
+ "last": {
+  "name": "Why the Frontier fell",
+  "text": "Ten things picked up off the ground, laid side by side. Nobody conquered this place. It was called away, one person at a time, by a light that asked for no one's leave. The goblins came afterwards, and only because somebody had to live here. There is an altar at home that makes the same light.",
+  "floors": [
+   1,
+   10
+  ]
+ },
+ "floors": {
+  "1": {
+   "name": "The Packed Handcart",
+   "short": "a handcart",
+   "thing": "cart",
+   "at": [
+    [
+     0.42,
+     -1
+    ]
+   ],
+   "seconds": 3.0,
+   "glimpse": "That cart was packed by somebody.",
+   "text": "Bedding, a kettle, five bowls and four spoons. Chalked inside the lid: Da went up in the light on the third. We wait a week, then we go without him. The chalk has been gone over twice."
   },
-  "last": {
-    "name": "Why the Frontier fell",
-    "text": "Ten things picked up off the ground, laid side by side. Nobody conquered this place. It was called away, one person at a time, by a light that asked for no one's leave. The goblins came afterwards, and only because somebody had to live here. There is an altar at home that makes the same light."
+  "2": {
+   "name": "The Watch Post",
+   "short": "a tally of the watch",
+   "thing": "post",
+   "at": [
+    [
+     0.24,
+     1
+    ]
+   ],
+   "seconds": 3.0,
+   "glimpse": "There are names cut into that post.",
+   "text": "Forty watchmen, cut on the inside of the wall. A line through a name means dead. Six have a line. Thirty-three have a small star instead, and the last man cut his own before he put the knife down."
   },
-  "floors": {
-    "1": {
-      "name": "The Packed Handcart",
-      "short": "a handcart",
-      "thing": "cart",
-      "at": [
-        [
-          0.42,
-          -1
-        ]
-      ],
-      "seconds": 3.0,
-      "glimpse": "That cart was packed by somebody.",
-      "text": "Bedding, a kettle, five bowls and four spoons. Chalked inside the lid: Da went up in the light on the third. We wait a week, then we go without him. The chalk has been gone over twice."
-    },
-    "2": {
-      "name": "The Watch Post",
-      "short": "a tally of the watch",
-      "thing": "post",
-      "at": [
-        [
-          0.24,
-          1
-        ]
-      ],
-      "seconds": 3.0,
-      "glimpse": "There are names cut into that post.",
-      "text": "Forty watchmen, cut on the inside of the wall. A line through a name means dead. Six have a line. Thirty-three have a small star instead, and the last man cut his own before he put the knife down."
-    },
-    "3": {
-      "name": "The Chieftain's Contract",
-      "short": "a contract",
-      "thing": "box",
-      "at": [
-        [
-          0.38,
-          -1
-        ]
-      ],
-      "seconds": 4.0,
-      "when": "fight",
-      "glimpse": "He keeps looking back at that box.",
-      "text": "A carter's contract, signed with a thumb. He was hired to hold the gate for one winter, because there was nobody left in town to ask. It was never cancelled. Nobody was left to do that either."
-    },
-    "4": {
-      "name": "The Toll Book",
-      "short": "the toll book",
-      "thing": "box",
-      "at": [
-        [
-          0.26,
-          -1
-        ]
-      ],
-      "seconds": 3.0,
-      "glimpse": "They left the toll box open.",
-      "text": "Carts, cows, a wedding. Then a new column: gone up, no toll. One in spring. Nine by midsummer. On the last page the keeper stopped counting people and wrote down houses."
-    },
-    "5": {
-      "name": "Three Cold Bedrolls",
-      "short": "three empty bedrolls",
-      "thing": "bed",
-      "at": [
-        [
-          0.22,
-          -1
-        ],
-        [
-          0.48,
-          1
-        ],
-        [
-          0.7,
-          -1
-        ]
-      ],
-      "seconds": 1.6,
-      "glimpse": "Nobody has slept in that for years.",
-      "text": "Three soldiers, sent out to shoot at the lights. The bows are still lying where hands let go of them. In the last bedroll, a letter with no end: it does not hurt, I think. Osk was laughing at something when it"
-    },
-    "6": {
-      "name": "The Bell Cairn",
-      "short": "a cairn with bells on it",
-      "thing": "cairn",
-      "at": [
-        [
-          0.52,
-          1
-        ]
-      ],
-      "seconds": 3.0,
-      "together": true,
-      "when": "calm",
-      "glimpse": "Somebody is buried here. We should all stop.",
-      "text": "Sheep bells on a heap of stones. A shepherd lies here who walked off the edge looking up. His wife had been holding his hand, and then he was the only one holding on. The goblins buried him. The bells were their idea."
-    },
-    "7": {
-      "name": "The Name Plank",
-      "short": "a plank of names",
-      "thing": "post",
-      "at": [
-        [
-          0.34,
-          -1
-        ]
-      ],
-      "seconds": 3.0,
-      "glimpse": "There is writing down there, on the boards.",
-      "text": "The trench was dug by whoever was left. Forty-one names and thirty marks from hands that could not write. Somebody has carved over the top: WE DO NOT ASK WHAT YOU ARE, ONLY IF YOU CAN DIG."
-    },
-    "8": {
-      "name": "The School Slate",
-      "short": "a school slate",
-      "thing": "box",
-      "at": [
-        [
-          0.18,
-          1
-        ],
-        [
-          0.5,
-          -1
-        ]
-      ],
-      "seconds": 2.0,
-      "glimpse": "Those are children's things.",
-      "text": "A slate broken in two. One half: Teacher went on Tuesday. We are twelve now. The other, in the same round letters: we asked the green ones to stay with us at night and they said yes."
-    },
-    "9": {
-      "name": "The Gate Order",
-      "short": "an order nailed to a post",
-      "thing": "post",
-      "at": [
-        [
-          0.36,
-          1
-        ]
-      ],
-      "seconds": 4.0,
-      "when": "fight",
-      "glimpse": "There is an order nailed up out there.",
-      "text": "Bar the gate against what comes down. Under it, another hand: nothing has ever come down. Under that, a third: then what is it we keep hearing, when one of us is taken? It sounds like somebody rolling dice."
-    },
-    "10": {
-      "name": "The Last Receipt",
-      "short": "a receipt",
-      "thing": "box",
-      "at": [
-        [
-          0.3,
-          -1
-        ]
-      ],
-      "seconds": 4.0,
-      "when": "fight",
-      "glimpse": "That chest came from somewhere else entirely.",
-      "text": "One crown, for one world, emptied. Received in good order. The column for reasons says only: demand. The Overlord cannot read. He asked every prisoner what it said, and none of them told him."
-    }
+  "3": {
+   "name": "The Chieftain's Contract",
+   "short": "a contract",
+   "thing": "box",
+   "at": [
+    [
+     0.38,
+     -1
+    ]
+   ],
+   "seconds": 4.0,
+   "when": "fight",
+   "glimpse": "He keeps looking back at that box.",
+   "text": "A carter's contract, signed with a thumb. He was hired to hold the gate for one winter, because there was nobody left in town to ask. It was never cancelled. Nobody was left to do that either."
+  },
+  "4": {
+   "name": "The Toll Book",
+   "short": "the toll book",
+   "thing": "box",
+   "at": [
+    [
+     0.26,
+     -1
+    ]
+   ],
+   "seconds": 3.0,
+   "glimpse": "They left the toll box open.",
+   "text": "Carts, cows, a wedding. Then a new column: gone up, no toll. One in spring. Nine by midsummer. On the last page the keeper stopped counting people and wrote down houses."
+  },
+  "5": {
+   "name": "Three Cold Bedrolls",
+   "short": "three empty bedrolls",
+   "thing": "bed",
+   "at": [
+    [
+     0.22,
+     -1
+    ],
+    [
+     0.48,
+     1
+    ],
+    [
+     0.7,
+     -1
+    ]
+   ],
+   "seconds": 1.6,
+   "glimpse": "Nobody has slept in that for years.",
+   "text": "Three soldiers, sent out to shoot at the lights. The bows are still lying where hands let go of them. In the last bedroll, a letter with no end: it does not hurt, I think. Osk was laughing at something when it"
+  },
+  "6": {
+   "name": "The Bell Cairn",
+   "short": "a cairn with bells on it",
+   "thing": "cairn",
+   "at": [
+    [
+     0.52,
+     1
+    ]
+   ],
+   "seconds": 3.0,
+   "together": true,
+   "when": "calm",
+   "glimpse": "Somebody is buried here. We should all stop.",
+   "text": "Sheep bells on a heap of stones. A shepherd lies here who walked off the edge looking up. His wife had been holding his hand, and then he was the only one holding on. The goblins buried him. The bells were their idea."
+  },
+  "7": {
+   "name": "The Name Plank",
+   "short": "a plank of names",
+   "thing": "post",
+   "at": [
+    [
+     0.34,
+     -1
+    ]
+   ],
+   "seconds": 3.0,
+   "glimpse": "There is writing down there, on the boards.",
+   "text": "The trench was dug by whoever was left. Forty-one names and thirty marks from hands that could not write. Somebody has carved over the top: WE DO NOT ASK WHAT YOU ARE, ONLY IF YOU CAN DIG."
+  },
+  "8": {
+   "name": "The School Slate",
+   "short": "a school slate",
+   "thing": "box",
+   "at": [
+    [
+     0.18,
+     1
+    ],
+    [
+     0.5,
+     -1
+    ]
+   ],
+   "seconds": 2.0,
+   "glimpse": "Those are children's things.",
+   "text": "A slate broken in two. One half: Teacher went on Tuesday. We are twelve now. The other, in the same round letters: we asked the green ones to stay with us at night and they said yes."
+  },
+  "9": {
+   "name": "The Gate Order",
+   "short": "an order nailed to a post",
+   "thing": "post",
+   "at": [
+    [
+     0.36,
+     1
+    ]
+   ],
+   "seconds": 4.0,
+   "when": "fight",
+   "glimpse": "There is an order nailed up out there.",
+   "text": "Bar the gate against what comes down. Under it, another hand: nothing has ever come down. Under that, a third: then what is it we keep hearing, when one of us is taken? It sounds like somebody rolling dice."
+  },
+  "10": {
+   "name": "The Last Receipt",
+   "short": "a receipt",
+   "thing": "box",
+   "at": [
+    [
+     0.3,
+     -1
+    ]
+   ],
+   "seconds": 4.0,
+   "when": "fight",
+   "glimpse": "That chest came from somewhere else entirely.",
+   "text": "One crown, for one world, emptied. Received in good order. The column for reasons says only: demand. The Overlord cannot read. He asked every prisoner what it said, and none of them told him."
+  },
+  "11": {
+   "name": "The Tide Marks",
+   "short": "marks on a post",
+   "thing": "post",
+   "at": [
+    [
+     0.3,
+     -1
+    ]
+   ],
+   "seconds": 3.0,
+   "glimpse": "Somebody has been measuring the water.",
+   "text": "A line for every morning, each a hand above the last. Beside the ninth: it has reached the baker's. Beside the fourteenth: it is only water, we have boats. There are nineteen lines, and no boat on this whole street."
+  },
+  "12": {
+   "name": "The Second Ledger",
+   "short": "a ledger",
+   "thing": "box",
+   "at": [
+    [
+     0.22,
+     1
+    ],
+    [
+     0.68,
+     -1
+    ]
+   ],
+   "seconds": 2.0,
+   "glimpse": "Two books. Nobody keeps two honest ones.",
+   "text": "The first says how much each family had put by. The second says what was handed back on the last day: all of it, to the coin, signed for in wet ink. The clerk's own name is at the bottom, and nothing is written next to it."
+  },
+  "13": {
+   "name": "The Lamplighter's Bed",
+   "short": "a bed under the arches",
+   "thing": "bed",
+   "at": [
+    [
+     0.55,
+     -1
+    ]
+   ],
+   "seconds": 3.0,
+   "when": "calm",
+   "glimpse": "Somebody slept out here.",
+   "text": "He moved his bed under the arches so that he could light the lamps from it. Someone will be coming in late, he told whoever asked. The lamps are trimmed. Something has been pushing dry wood up to the bed, a stick at a time."
+  },
+  "14": {
+   "name": "The Rope Roster",
+   "short": "a list of who rings",
+   "thing": "post",
+   "at": [
+    [
+     0.4,
+     1
+    ]
+   ],
+   "seconds": 4.0,
+   "when": "fight",
+   "glimpse": "That is a list. The last name is fresh.",
+   "text": "One hour each at the rope, so that anybody out on the water could find the way home. When they ran out of people they began again from the top. Nobody told them that being dead was a reason to miss a turn."
+  },
+  "15": {
+   "name": "The Order to Close",
+   "short": "the harbourmaster's order",
+   "thing": "box",
+   "at": [
+    [
+     0.24,
+     -1
+    ]
+   ],
+   "seconds": 4.0,
+   "when": "fight",
+   "glimpse": "He keeps between us and that box.",
+   "text": "Close the gates at the ninth bell, whoever is outside. Signed, sealed, and written out by him forty times, each a little different. In one of them he waits for a quarter of an hour. That one has been read so often that it is falling apart."
+  },
+  "16": {
+   "name": "The Swept Step",
+   "short": "a broom and a cairn",
+   "thing": "cairn",
+   "at": [
+    [
+     0.62,
+     -1
+    ]
+   ],
+   "seconds": 3.0,
+   "glimpse": "Those stones were put there with care.",
+   "text": "Under the stones, a woman's shoes and the handle of a broom. Whoever sweeps these steps does it with a tail. It goes around the cairn, and not over it."
+  },
+  "17": {
+   "name": "The Skin Tithe",
+   "short": "a cart of scales",
+   "thing": "cart",
+   "at": [
+    [
+     0.36,
+     1
+    ]
+   ],
+   "seconds": 3.0,
+   "glimpse": "That cart is full of scales. They are sorted.",
+   "text": "Large ones for roofs, small ones for coats. A child has been allowed to paint the smallest. Once a year she leaves the skin here and looks the other way until the carts are gone. Nobody has ever spoken to her about it."
+  },
+  "18": {
+   "name": "The Hours",
+   "short": "a book of hours",
+   "thing": "box",
+   "at": [
+    [
+     0.18,
+     -1
+    ],
+    [
+     0.82,
+     1
+    ]
+   ],
+   "seconds": 2.0,
+   "glimpse": "This one is burnt, but only at the edges.",
+   "text": "Four voices at dawn, four at dusk. In the margin: she hums when we get the third line right. Later: she came down to hear it better. She did not know what her breath does. She came back every evening that year and lay outside in the rain."
+  },
+  "19": {
+   "name": "The Warm Stones",
+   "short": "a ring of stones",
+   "thing": "cairn",
+   "at": [
+    [
+     0.5,
+     -1
+    ]
+   ],
+   "seconds": 3.0,
+   "together": true,
+   "when": "calm",
+   "glimpse": "Stop. All of us. Look at how they are laid.",
+   "text": "A ring of flat stones, turned over so often that they are smooth on both sides. In the middle there is a place for one egg more than there are. Somebody small has scratched a face on the empty stone."
+  },
+  "20": {
+   "name": "The Buttons",
+   "short": "a box of buttons",
+   "thing": "box",
+   "at": [
+    [
+     0.28,
+     1
+    ]
+   ],
+   "seconds": 4.0,
+   "when": "fight",
+   "glimpse": "She has not taken her eyes off that box.",
+   "text": "Brass, horn, wood, one of pearl. Twelve hundred and sixty, laid out in fives, the way squads come. She has never eaten one. A few have been polished, and those lie nearest to where she sleeps."
   }
+ },
+ "last2": {
+  "name": "Those who stayed",
+  "text": "Ten more things, laid beside the first ten. Below, people were called away. Here somebody always stayed: at a rope, at a gate, beside a lamp, on a nest. None of them was told how long for. It is not the water that keeps the dead on their feet, and it is not hunger that keeps her awake. They are all still waiting for somebody to come back up the stairs and say that it is enough.",
+  "floors": [
+   11,
+   20
+  ]
+ }
 }

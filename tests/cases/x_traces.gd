@@ -186,6 +186,11 @@ func _all_ten() -> void:
 	s.traces["10"] = {"day": 1, "who": "x"}
 	Codex.catch_up(s)
 	check(s.codex.any(func(p: Dictionary) -> bool: return p["id"] == "trace:last"), "ten do")
+	check(not s.codex.any(func(p: Dictionary) -> bool: return p["id"] == "trace:last2"), "and say nothing of the ten above")
+	for f: int in range(11, 21):
+		s.traces[str(f)] = {"day": 1, "who": "x"}
+	Codex.catch_up(s)
+	check(s.codex.any(func(p: Dictionary) -> bool: return p["id"] == "trace:last2"), "those have a page of their own")
 	check(s.codex.size() <= Codex.total(), "and the Archive counts them")
 
 
