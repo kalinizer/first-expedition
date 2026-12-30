@@ -69,6 +69,10 @@ class Device extends RefCounted:
 			185:
 				s().buy_in_raid("nerve_draught", at)
 				s().stop_slow()
+			210:
+				s().hold_back(sim.ticks % 600 < 300)
+			10, 60, 110, 160, 230, 260:
+				s().send_reserve()               # taken only when somebody has fallen and somebody is at the portal
 		if s().orders.size() != given:
 			link.fight()
 
@@ -79,6 +83,7 @@ func run() -> void:
 	server = _new_server()
 	_replay()
 	_other_stair()
+	_called_in()
 	_no_connection()
 	_a_day()
 	_two_devices()
@@ -249,6 +254,31 @@ func _other_stair() -> void:
 		d.fight(FightRecord.LONGEST)
 		d.act("finish_expedition")
 		_agree(d, "both fights end the same on both sides")
+	d.link.close()
+
+
+func _called_in() -> void:
+	var d: Device = _join()
+	_gift(d)
+	_both(d, func(s: GameSession) -> void:
+		s.floors_cleared = 6
+		s.citadel.levels["barracks"] = 4
+		for i: int in 8:
+			s.summon("normal")
+		for h: HeroData in s.heroes:
+			raise_to(h, 12)
+		s.bonds.ties.clear()
+		calm(s))
+	var s: GameSession = d.s()
+	var all: Array[String] = ids(s, 8)
+	check(d.act("start_expedition", [s.floors_cleared + 1, all.slice(0, 5), all[0], {}, all.slice(5), "", false])["ok"], "eight leave, three of them for the portal")
+	d.fight(FightRecord.LONGEST)
+	var what: Array = s.orders.map(func(o: Array) -> String: return o[1])
+	check(what.has("reserve") and what.has("hold"), "somebody was sent in, and the squad was told to hold back")
+	d.act("finish_expedition")
+	_agree(d, "and the server saw the same fight")
+	check(d.act("set_guarded", [s.heroes[0].hero_id, true])["ok"], "somebody is kept from the Pad")
+	_agree(d, "on both sides")
 	d.link.close()
 
 
