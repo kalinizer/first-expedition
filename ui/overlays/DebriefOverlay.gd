@@ -3,7 +3,7 @@ class_name DebriefOverlay extends Sheet
 
 signal done
 
-const SHOW: Array[String] = ["death", "nemesis", "grudge", "left_one", "yield", "left_killed", "structure_down", "boss_kill", "trace", "last_kill", "chain", "fusion", "awaken", "refusal", "guard", "part", "mended", "scavenge", "shatter", "panic", "phase", "ambush_sprung", "ambush", "shop", "evac"]
+const SHOW: Array[String] = ["death", "nemesis", "grudge", "left_one", "yield", "left_killed", "structure_down", "boss_kill", "trace", "last_kill", "chain", "fusion", "awaken", "refusal", "guard", "sign", "weapon_own", "part", "mended", "scavenge", "shatter", "panic", "phase", "ambush_sprung", "ambush", "shop", "evac"]
 const MAX_MARKS: int = 7
 
 var report: Dictionary
@@ -95,6 +95,10 @@ static func describe(e: Dictionary) -> Array:
 			return ["skull", "%s falls" % who, UiKit.RED]
 		"boss_kill":
 			return ["crown", "%s ends it" % who, UiKit.GOLD]
+		"sign":
+			return ["star", "%s: %s" % [who, e["act"]], UiKit.GOLD]
+		"weapon_own":
+			return ["star", "%s's weapon is theirs now" % who, UiKit.GOLD]
 		"last_kill":
 			return ["star", "%s, last blow" % who, UiKit.GOLD]
 		"guard":

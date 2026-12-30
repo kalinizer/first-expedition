@@ -115,6 +115,11 @@ func _about_floor(s: GameSession) -> Control:
 			c.add_child(_note("skull", Nemesis.line(s, _floor), UiKit.RED))
 		if Grudge.line(s, _floor, _mission) != "":
 			c.add_child(_note("skull", Grudge.line(s, _floor, _mission), UiKit.EMBER))
+	var going: Array[HeroData] = []
+	for id: String in _squad:
+		going.append(_h(id))
+	for line: Array in HighStars.lines(going, _leader):
+		c.add_child(_note("star", line[0], UiKit.RED if line[1] else UiKit.GOLD))
 	if SideDoors.is_door(_floor) or not SideDoors.open(s).is_empty():
 		c.add_child(_beside_the_stairs(s))
 	if not s.missions_open(_floor).is_empty():

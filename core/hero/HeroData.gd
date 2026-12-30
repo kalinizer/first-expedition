@@ -297,7 +297,7 @@ func effect(key: String) -> float:
 			total += float(s["effects"].get(key, 0.0))
 	if not weapon_broken():
 		total += float((weapon.get("effects", {}) as Dictionary).get(key, 0.0))
-		total += float((weapon_row().get("effects", {}) as Dictionary).get(key, 0.0)) + Roads.effect(self, key)
+		total += float((weapon_row().get("effects", {}) as Dictionary).get(key, 0.0)) + Roads.effect(self, key) + HighStars.weapon_effect(self, key)
 	return total
 
 

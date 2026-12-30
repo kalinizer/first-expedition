@@ -1888,6 +1888,7 @@ func start_expedition(floor_num: int, squad: Array[String], leader_id: String, p
 		h.expeditions += 1
 		raid_start[h.hero_id] = {"level": h.level, "stress": h.stress, "kills": h.kills, "bosses": int(h.weapon.get("bosses", 0)), "wounds": h.persistent_injuries.duplicate()}
 	_set_up_raid(floor_num, members, leader_id, "RAID", plan, "", mission)
+	raid.slighted = HighStars.slighted(members, leader_id)
 	raid.keepers.assign(second)
 	if not raid.night.is_empty():
 		raid.night["who"] = _captive().to_dict()
@@ -2144,6 +2145,12 @@ func _after_the_fight(r: Dictionary) -> void:
 	r["seen"] = []
 	r["named"] = []
 	var home_again: Array[CombatUnit] = raid.units.filter(func(u: CombatUnit) -> bool: return u.hero != null and not u.dead)
+	var back: Array[HeroData] = []
+	for u: CombatUnit in home_again:
+		if raid_start.has(u.hero.hero_id):
+			back.append(u.hero)
+	for line: String in HighStars.settle(back, raid.slighted):
+		say(line, "bad")
 	for i: int in home_again.size():
 		var u: CombatUnit = home_again[i]
 		for j: int in range(i + 1, home_again.size()):
@@ -2162,6 +2169,8 @@ func _after_the_fight(r: Dictionary) -> void:
 			if ForgeEngine.resonate(u.hero.weapon, _next_stream("RELIC")):
 				r["named"].append({"id": u.hero.hero_id, "name": u.hero.weapon["name"]})
 				say("They have given %s's weapon a name. %s." % [u.hero.given_name(), u.hero.weapon["epithet"]], "good")
+			if raid.timeline.any(func(e: Dictionary) -> bool: return str(e["kind"]).begins_with("weapon_") and e["hero"] == u.hero.hero_id):
+				say("%s does not put %s down any more. %s." % [u.hero.given_name(), u.hero.weapon["name"], HighStars.weapon_line(u.hero)], "good")
 
 
 ## Enemies sent up together come home strained. A hard one shared, at each other's side, is how it ends.

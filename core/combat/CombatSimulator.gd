@@ -72,6 +72,7 @@ const TEND_FROM: float = 0.75            # under this share of health a bandager
 const TEND_REACH: float = 2.2
 const TEND_WALK: float = 9.0
 const SHELTER: float = 0.30
+const WALLED: float = 0.3                 # what a wall of somebody with five stars takes off a blow
 const SHELTER_TIME: float = 4.0
 const RALLY: float = 0.20
 const RALLY_TIME: float = 6.0
@@ -151,6 +152,7 @@ var outcome: String = ""                 # "", "clear", "wipe", "evacuated"
 var timeline: Array[Dictionary] = []     # what the debrief is built from
 var events: Array[Dictionary] = []       # this tick's happenings for the view; cleared every tick
 var plan: Dictionary = {}                # what the Master drew before the door opened
+var slighted: Array[String] = []         # whose one condition was broken at the door, see HighStars
 var mock: bool = false                   # a wargame in the Tactical Post, on copies
 var mock_side: String = ""               # "heroes" or "monsters": whom the Master commands in it
 var structures: Array[Dictionary] = []   # {id, kind, pos, hp, max_hp, radius}
@@ -1170,7 +1172,7 @@ func _think_hero(u: CombatUnit, dt: float) -> void:
 		else:
 			u.set_state("idle")
 		return
-	if _mend(u) or _act(u, t, foes):
+	if HighStars.act(self, u, foes) or _mend(u) or _act(u, t, foes):
 		return
 	var gap: float = u.pos.distance_to(t.pos) - t.radius
 	# Step back from a blade, but only while there is time to: otherwise a chase never ends
@@ -2676,6 +2678,10 @@ func _kill_monster(t: CombatUnit, by: CombatUnit) -> void:
 			by.hero.add_feat("bare_boss_kills")
 		by.hero.weapon["bosses"] = int(by.hero.weapon.get("bosses", 0)) + 1
 		by.hero.weapon["history"] = "Killed %s" % t.label
+		if not mock:
+			var bond: String = HighStars.killed_with(by.hero)
+			if bond != "":
+				timeline.append({"at": time, "kind": "weapon_" + bond, "hero": by.hero.hero_id, "name": by.label})
 		if int(by.hero.weapon["bosses"]) <= ForgeEngine.RESONANCE:
 			by.hero.weapon["quality"] = float(by.hero.weapon["quality"]) + 0.05
 		timeline.append({"at": time, "kind": "boss_kill", "hero": by.hero.hero_id, "name": by.label, "target": t.label})
@@ -2717,6 +2723,8 @@ func _hurt(t: CombatUnit, raw: float, by: CombatUnit, heavy: bool) -> void:
 			_strike(t, by, 0.8)
 	elif t.windup < 0.0:
 		t.set_state("hit", true)
+	if float(t.special_cd.get("walled", 0.0)) > 0.0:
+		dmg *= 1.0 - WALLED
 	dmg *= 1.0 + h.effect("damage_taken") - h.skill_level("pain_tolerance") * 0.015 + (0.12 if h.has_trait("Reckless") else 0.0)
 	var roof: CombatUnit = _best_company(t, "cover")
 	if roof != null:
@@ -3008,7 +3016,7 @@ func to_dict() -> Dictionary:
 		list.append(u.to_dict())
 	return {
 		"floor": bp.floor_number, "keepers": keepers.duplicate(), "rng": rng.state, "minds": minds.state, "ctl": ctl.to_dict(), "units": list, "shots": shots.duplicate(true),
-		"telegraphs": telegraphs.duplicate(true), "drops": drops.duplicate(true), "hunter": hunter.duplicate(), "grudge": grudge.duplicate(), "guest": guest.duplicate(true), "time": time, "ticks": ticks, "next_uid": next_uid,
+		"telegraphs": telegraphs.duplicate(true), "drops": drops.duplicate(true), "hunter": hunter.duplicate(), "slighted": slighted.duplicate(), "grudge": grudge.duplicate(), "guest": guest.duplicate(true), "time": time, "ticks": ticks, "next_uid": next_uid,
 		"next_wave": next_wave, "quiet": quiet, "reinforce_in": reinforce_in, "rush": rush, "shift_rest": shift_rest, "chained": chained.duplicate(), "outcome": outcome, "timeline": timeline.duplicate(true),
 		"grief": grief, "patrol": bp.patrol, "mission": bp.mission, "plan": plan.duplicate(true), "mock": mock, "mock_side": mock_side,
 		"structures": structures.duplicate(true), "ground_weapons": ground_weapons.duplicate(true), "boss_parts": boss_parts.duplicate(true),
@@ -3043,7 +3051,7 @@ static func from_dict(d: Dictionary, blueprint: FloorBlueprint, heroes: Dictiona
 	# Added after 0.1. An older save simply has none of them.
 	for k: String in ["plan", "mock", "mock_side", "rush", "mind", "trace", "night", "shift_rest", "chained", "grudge", "guest"]:
 		s.set(k, d.get(k, s.get(k)))
-	for k: String in ["structures", "ground_weapons", "boss_parts", "bought"]:
+	for k: String in ["structures", "ground_weapons", "boss_parts", "bought", "slighted"]:
 		(s.get(k) as Array).assign((d.get(k, []) as Array).duplicate(true))
 	if not d.has("boss_parts") and s.the_boss() != null and s.the_boss().active():
 		s._give_parts(s.the_boss())      # his helm and arm were always there, nobody had counted them
