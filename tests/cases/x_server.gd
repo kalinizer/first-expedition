@@ -464,7 +464,9 @@ func _every_command() -> void:
 	var kept: Array[String] = []
 	var tried: int = 0
 	var seldom: Array[String] = ["start_expedition", "start_mock", "commit_synthesis", "dismiss", "dispatch_trainee", "start_promotion", "wait_until_dawn"]
-	for round_num: int in 24:
+	var round_num: int = -1
+	while round_num < 23 or yes.size() < 24 and round_num < 71:       # the accounts are new every time, and some take longer to get to everything
+		round_num += 1
 		if round_num % 6 == 0:
 			_both(d, func(s: GameSession) -> void:
 				calm(s)
@@ -477,6 +479,8 @@ func _every_command() -> void:
 				s.citadel.rations = 200.0
 				for id: String in s.citadel.levels:
 					s.citadel.levels[id] = maxi(1, int(s.citadel.levels[id])))
+			while d.s().heroes.size() < 6 and d.act("summon", ["normal"])["ok"]:
+				pass                           # some have died or were sent away
 		for c: String in CommandGate.COMMANDS:
 			var s: GameSession = d.s()
 			if c in ["live", "come_back"] or c in seldom and round_num % 6 != 5 or s.heroes.is_empty() or d.link.state == ServerLink.OVER:
