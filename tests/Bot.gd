@@ -54,7 +54,7 @@ func _command(sim: CombatSimulator) -> void:
 				var away: Vector2 = (u.pos - (t["at"] as Vector2)).normalized() if t["shape"] == "circle" else (t["dir"] as Vector2).orthogonal()
 				s.issue_tactical_arrow(u.pos, u.pos + (away if away != Vector2.ZERO else Vector2.LEFT) * 4.2)
 				return
-	if camps and strength / people.size() < 0.75 - 0.4 * Camp.risk(sim) and Camp.problem(sim) == "":
+	if camps and Camp.problem(sim) == "" and strength / people.size() < 0.75 - 0.4 * Camp.risk(sim):
 		s.make_camp()
 	if panicked >= 2 and sim.ctl.ce >= 40.0:
 		s.rally_flare(middle)

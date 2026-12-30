@@ -51,6 +51,8 @@ static func _about(sim: CombatSimulator, at: Vector2) -> Array[Dictionary]:
 
 ## How likely it is that somebody comes to the fire. The button says it, and it is what is thrown for.
 static func risk(sim: CombatSimulator) -> float:
+	if not Explore.on(sim):
+		return 0.0
 	var n: int = _about(sim, Explore.middle(sim)).size()
 	return 0.0 if n == 0 else minf(float(table()["most"]), float(table()["risk"]) + float(table()["each"]) * n)
 

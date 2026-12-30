@@ -83,6 +83,7 @@ var changes: Array[Dictionary] = []      # {day, from, to, line}: traits a life 
 var last_lost: String = ""              # the last friend they buried
 # --- learning from a person, see Masters.gd ---
 var lessons: Dictionary = {}
+var reads: Dictionary = {}               # what they expect of the Master, see Reading
 var habits: Dictionary = {}              # how a life has changed the way they fight, see Habits
 var kept: Dictionary = {}
 var handed: Dictionary = {}
@@ -104,7 +105,7 @@ const FIELDS: Array[String] = [
 	"injury_hours", "braced", "fused_skills", "feats", "hunger", "fatigue", "station", "activity", "kills",
 	"expeditions", "favorability", "taste", "taste_known", "last_gift_day", "terrace", "overtime", "guarded", "fed", "armour",
 	"injury_grade", "injury_care", "injury_from", "wound_count", "lasting_marks", "arrived_day", "memories", "taken_goal", "changes", "last_lost", "roads",
-	"lessons", "kept", "handed", "teaching", "unshown", "doing", "lately", "asked_day", "no_until", "no_why", "habits", "forming",
+	"lessons", "kept", "handed", "teaching", "unshown", "doing", "lately", "asked_day", "no_until", "no_why", "habits", "forming", "reads",
 ]
 
 

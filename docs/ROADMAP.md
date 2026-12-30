@@ -514,3 +514,15 @@ Waiting at Checkpoint 1 for the owner. The diary, pictures and test output are i
 ### The teaser, 30 December 2026 (asked for by the owner)
 - `tools/teaser/teaser.py` films real fights out of the game from a list of shots (`tools/teaser/teaser.json`), partly with a third-person camera close to one moment (`render/teaser/CloseUp.gd`), and joins them with sound. `film.gd -- find FLOOR SEED 1 STAR` lists moments worth filming. The camera changes nothing: every filmed fight is the real one tick for tick.
 - The film itself is not in the repository.
+
+### Three systems, 31 December 2026 (`docs/THREE_SYSTEMS.md`)
+- **The sides act by themselves**, **people read the Master**, and **survivors tell a fight otherwise than it was**: `Moves.gd`, `Reading.gd`, `Accounts.gd`, with their words and numbers in `data/`.
+- Eight accounts with and without: 0.49 and 0.48 dead per trip.
+- Fixed on the way: `tests/Climb.gd` had not started since the last join. `tools/dev/cases.sh` now loads every script before the whole suite.
+- 98 cases, 5,282 passed, 0 failed.
+
+### Joined with main, and seven things to decide on a floor, 31 December 2026 (asked for by the owner), on the branch `visual-overhaul`
+- The three systems and the mornings from `main` are in. Both sides had given out stream numbers 69 and 70; those on `main` stay, techniques and word between Towers moved to 73 and 74.
+- Two checks from `main` changed: `x_early` looked for a brace in a printed dictionary, which always has one, and could not pass on `main` either; it looks for a gap nobody filled in now. `x_accounts` waits as long as a fight can last, because open country takes longer to cross.
+- The design of the seven, with what was read for it: `docs/MECHANICS.md`.
+- **Camp**: `core/combat/Camp.gd`, numbers and lines in `data/mechanics.json`, checks in `x_camp`. In 144 fights each with and without: lit in 39 of 100, wins +0.01 +- 0.01, deaths -0.02 +- 0.04, 3 seconds longer.

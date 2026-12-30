@@ -2,6 +2,7 @@ class_name CombatSimulator extends RefCounted
 ## The whole expedition on a flat plane, in fixed steps, with no scene and no node.
 ## The arena scene only draws what is in here. Same blueprint + squad + stream + orders = same fight.
 
+const SEES: float = 9.0                  # whoever is this close to a death has seen how it happened, see Accounts
 const DT: float = 0.05
 const MOVE_ORDER_TIME: float = 7.0
 const HOLD_TIME: float = 1.6
@@ -2952,7 +2953,9 @@ func _kill_hero(t: CombatUnit, killer: String, by: int = -1) -> void:
 	t.hp = 0.0
 	t.set_state("death", true)
 	events.append({"t": "hero_die", "uid": t.uid})
-	timeline.append({"at": time, "kind": "death", "hero": t.hero.hero_id, "name": t.label, "killer": killer, "by": by})
+	timeline.append({"at": time, "kind": "death", "hero": t.hero.hero_id, "name": t.label, "killer": killer, "by": by,
+		"near": in_it(0).filter(func(a: CombatUnit) -> bool: return a != t and a.pos.distance_to(t.pos) <= SEES).map(func(a: CombatUnit) -> String: return a.hero.hero_id),
+		"idle": in_it(0).filter(func(a: CombatUnit) -> bool: return a != t and a.pos.distance_to(t.pos) <= SEES / 2.0 and a.ratio() >= 0.75).map(func(a: CombatUnit) -> String: return a.hero.hero_id), "fear": t.fear})
 	t.hidden = false
 	drops.append({"hero": t.hero.hero_id, "at": t.pos, "taken": false})
 	Lived.fell(self, t, by)

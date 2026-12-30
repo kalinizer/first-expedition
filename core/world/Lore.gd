@@ -165,7 +165,8 @@ static func mood(s: GameSession, floor_num: int, mission: String = "") -> Dictio
 	var at: Dictionary = Remnants.place(s.root, floor_num)
 	if at.is_empty():
 		return {}
-	return {"hostile": standing(s, at["holder"]) <= FOE, "friendly": standing(s, at["holder"]) >= FRIEND, "known": at["role"] == "boss" and proven(s, at["event"])}
+	var whose: String = Moves.holder(s, floor_num)
+	return {"holder": whose, "hostile": Moves.hostile(s, whose), "friendly": standing(s, whose) >= FRIEND, "known": at["role"] == "boss" and proven(s, at["event"])}
 
 
 ## What stands on a floor's page: [what the place is, what is waiting there]
@@ -181,7 +182,7 @@ static func lines(s: GameSession, floor_num: int, mission: String = "") -> Array
 	if m["known"] and floor_num > s.floors_cleared:
 		out.append(Annals.words("boss_known").format({"name": a["people"][at["person"]]["name"], "town": e["town"]}))
 	else:
-		out.append(Annals._line(Annals.words("hostile" if m["hostile"] else "friendly" if m["friendly"] else "holder"), {"side": side_name(s, at["holder"])}))
+		out.append(Annals._line(Annals.words("hostile" if m["hostile"] else "friendly" if m["friendly"] else "holder"), {"side": side_name(s, m["holder"])}))
 	return out
 
 
@@ -192,17 +193,19 @@ static func after(s: GameSession, r: Dictionary) -> void:
 	if r["outcome"] == "clear" and s.raid.bp.mission == "" and not s.raid.bp.lore.is_empty() and not (r["survivors"] as Array).is_empty():
 		var at: Dictionary = Remnants.place(s.root, f)
 		var e: Dictionary = event(s, at["event"])
+		var whose: String = s.raid.mood.get("holder", at["holder"])        # as it was when they went in
 		if s.raid.bp.lore.get("store", false) and r["first_clear"]:
 			s.citadel.scrap += 6
 			s.citadel.rations += 6.0
 			_found(r, "store", "Somebody had put things by here. 6 scrap and 6 rations.")
-		if standing(s, at["holder"]) >= FRIEND and (e["knows"] as Array).has(at["holder"]) and at["holder"] != annals(s)["liar"]:
+		if standing(s, whose) >= FRIEND and (e["knows"] as Array).has(whose) and whose != annals(s)["liar"]:
 			prove(s, e["n"], r)            # they had it all along, and give it to somebody they trust
 		else:
-			tell(s, e["n"], at["holder"], r)
+			tell(s, e["n"], whose, r)
 		if at["role"] == "boss" and r["first_clear"]:
 			_boss(s, at, r)
 	Errands.after(s, r)
+	Moves.after(s, r)
 
 
 static func _boss(s: GameSession, at: Dictionary, r: Dictionary) -> void:

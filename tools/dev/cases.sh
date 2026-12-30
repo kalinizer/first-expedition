@@ -7,6 +7,8 @@ command -v "$GODOT" >/dev/null || { echo "Godot 4.8 not found. Set GODOT to its 
 if [ "$1" = "-j" ]; then jobs=$2; shift 2; fi
 mkdir -p "$LOGS"
 "$GODOT" --headless --path . --import > "$LOGS/import.log" 2>&1 || { tail -20 "$LOGS/import.log"; exit 1; }
+# The whole suite also loads every script once: the tools beside the cases can break without any case noticing.
+[ $# -eq 0 ] && { "$GODOT" --headless --path . --script res://tests/CheckScripts.gd > "$LOGS/scripts.log" 2>&1 || { grep -E "BROKEN|checked" "$LOGS/scripts.log"; exit 1; }; }
 if [ $# -eq 0 ]; then set -- $(ls tests/cases/*.gd | xargs -n1 basename | sed 's/\.gd$//' | grep -vx TestCase); fi
 # The longest first, so that nothing long is left alone at the end.
 long="s1_systems x_dimensions x_screens x_depth"

@@ -1,0 +1,56 @@
+{
+"_note": "What a survivor tells the others about a fight that the Master watched (core/ai/Accounts.gd). saw: what really happened, from what the fight wrote down. says: what they tell. {teller} tells it, {dead} died, {other} is somebody living it is about, {friend} was closest to the dead, {at} and {then} are times in the fight. choices: what the Master does with it. after: what comes of leaving it alone.",
+"rules": {"gap": 4, "stale": 3, "before": 15.0, "wait": [5, 9], "afraid": 30.0, "honest": 72.0, "confess": 50.0},
+"kinds": {
+ "ran": {"title": "How {dead} died", "said": "{dead} told {teller} to go",
+  "says": "{teller} is telling it at the table. {dead} had shouted at them to go, they say, and to look after the others. {friend} is holding on to every word.",
+  "saw": "You were watching. At {at} {teller} lost their nerve. At {then} {dead} was dead, and nobody had told anybody to go."},
+ "late": {"title": "Where {teller} was", "said": "{teller} had been too far away",
+  "says": "{teller} says that they had been at the other end when it happened to {dead}, and that they ran as fast as they could. Nobody asked them. {friend} has nodded each time.",
+  "saw": "{dead} died at {at}. {teller} was not at the other end. They were a few steps away, with hardly a scratch on them."},
+ "refused": {"title": "The order", "said": "no order ever came",
+  "says": "No order ever came, says {teller}. They had waited for one, and {dead} had waited too. Some of the others have started looking up at the balcony.",
+  "saw": "You gave the order. At {at} {teller} heard it and did not move. {dead} died at {then}.", "blames": true},
+ "credit": {"title": "Who did it", "said": "it was {teller} who finished it",
+  "says": "{teller} has told it three times now, and it gets longer. The last blow was theirs. {other} is sitting at the same table and has stopped eating.",
+  "saw": "It was {other}, at {at}. {teller} was not even close."},
+ "kind": {"title": "What to tell {friend}", "said": "{dead} was not afraid",
+  "says": "{friend} asked how it was. {teller} said that {dead} stood like a wall, and was not afraid, and that it was quick. {friend} has asked to hear it again.",
+  "saw": "{dead} was shaking so much that they could hardly hold their weapon, up to {at}, when it ended. {teller} was close enough to see it. They are lying for {friend}, and for {dead}."},
+ "portal": {"title": "The portal", "said": "you shut the portal too soon",
+  "says": "{teller} says that {dead} had one more step to go, and that you shut the portal. They are not even angry. They say it the way one says what the weather was.",
+  "saw": "You held it for as long as it can be held. {dead} was still out there when it closed by itself.", "blames": true}
+},
+"choices": {
+ "ran": [
+  {"label": "Say what you saw", "hint": "Everybody will know, and {friend} first of all", "end": "truth", "teller": {"stress": 14, "loyalty": -9}, "friend": {"stress": 4, "loyalty": 5}, "feud": true, "word": true, "after": "{teller} did not deny it. {friend} got up and sat down somewhere else."},
+  {"label": "Speak to {teller} alone", "hint": "They will have to say it themselves", "end": "alone", "teller": {"stress": 6, "loyalty": 4}, "after": "You told {teller} what you had seen, and nobody else. They asked for one night."},
+  {"label": "Let it stand", "hint": "{friend} can live with this version. {teller} may not", "end": "stands", "friend": {"stress": -6}, "teller": {"stress": 3}, "after": "It is on the wall the way {teller} tells it."}],
+ "late": [
+  {"label": "Say what you saw", "hint": "It is only a few steps. {friend} will count them for a long time", "end": "truth", "teller": {"stress": 12, "loyalty": -8}, "friend": {"stress": 6, "loyalty": 4}, "word": true, "after": "{friend} walked it off on the floor of the yard. It was seven steps."},
+  {"label": "Speak to {teller} alone", "hint": "They will have to say it themselves", "end": "alone", "teller": {"stress": 5, "loyalty": 4}, "after": "\"I heard it,\" said {teller}. \"I thought I would finish mine first.\""},
+  {"label": "Let it stand", "hint": "{teller} will have to live with the few steps", "end": "stands", "teller": {"stress": 4, "loyalty": 2}, "after": "{teller} has started to sit where they can see everybody."}],
+ "refused": [
+  {"label": "Say what you saw", "hint": "The others will know it was not you", "end": "truth", "teller": {"stress": 12, "loyalty": -10}, "all": {"loyalty": 1}, "word": true, "after": "You said the time, and the order, and the name. It was very quiet."},
+  {"label": "Speak to {teller} alone", "hint": "They will have to say it themselves", "end": "alone", "teller": {"stress": 6, "loyalty": 3}, "after": "\"I know,\" said {teller}. \"I heard you. I heard you the whole time.\""},
+  {"label": "Take it on yourself", "hint": "They will think it was you. {teller} will know it was not", "end": "stands", "all": {"loyalty": -2}, "teller": {"loyalty": 9, "stress": 2}, "after": "You said nothing. {teller} looked up once, and then not again."}],
+ "credit": [
+  {"label": "Say who it was", "hint": "{other} gets what is theirs. {teller} loses face", "end": "truth", "teller": {"stress": 8, "loyalty": -6}, "other": {"loyalty": 7, "stress": -4}, "word": true, "after": "{other} went red to the ears. {teller} laughed a little too long."},
+  {"label": "Speak to {teller} alone", "hint": "They can still put it right themselves", "end": "alone", "teller": {"stress": 4, "loyalty": 1}, "after": "{teller} said that it had felt like theirs. Then they said that this was a stupid thing to say."},
+  {"label": "Let them have it", "hint": "{teller} needs it. {other} will remember that you knew", "end": "stands", "teller": {"stress": -6, "loyalty": 3}, "other": {"loyalty": -6}, "after": "{other} looked over to you, waited, and went back to eating."}],
+ "kind": [
+  {"label": "Say how it was", "hint": "{friend} asked. It will hurt, and it will be true", "end": "truth", "friend": {"stress": 14, "loyalty": 2}, "teller": {"loyalty": -5}, "word": true, "after": "{friend} thanked you. {teller} has not looked at you since."},
+  {"label": "Thank {teller} for it", "hint": "Only the two of you will ever know", "end": "kept", "teller": {"loyalty": 6, "stress": -4}, "friend": {"stress": -6}, "after": "\"Somebody did it for me once,\" said {teller}."},
+  {"label": "Say nothing", "hint": "{friend} sleeps better for it", "end": "stands", "friend": {"stress": -6}, "teller": {"stress": 3}, "after": "It is on the wall the way {teller} tells it."}],
+ "portal": [
+  {"label": "Say what you saw", "hint": "You held it to the end. {teller} will have to hear that nobody could have", "end": "truth", "teller": {"stress": 6}, "all": {"loyalty": 1}, "word": true, "after": "You told them how long a portal holds. Somebody counted it out on the table with a spoon. It is not long."},
+  {"label": "Speak to {teller} alone", "hint": "It is easier for them when it was somebody's fault", "end": "alone", "teller": {"stress": -4, "loyalty": 4}, "after": "{teller} knew. They had been closest. They had put out a hand."},
+  {"label": "Take it on yourself", "hint": "They will think the portal does not wait. {teller} can sleep", "end": "stands", "blamed": true, "teller": {"stress": -8, "loyalty": 2}, "after": "You said that you were sorry. It was true, too."}]
+},
+"later": {
+ "confess": {"ran": "{teller} stood up at supper and said that {dead} had never told them to go. Then they told it properly, with the times.", "late": "{teller} told {friend} how many steps it had been.", "refused": "{teller} said it in front of everybody: there had been an order. They had heard it.", "credit": "{teller} put a cup in front of {other} and said whose blow it had been.", "kind": "{teller} has told {friend} how it really was. {friend} said that they had known since the first evening.", "portal": "{teller} said that nobody shut that portal. It closed. They said it very slowly."},
+ "out": {"ran": "{witness} had been standing close enough to see it. Now {friend} knows that {teller} ran, and that you had known.", "late": "{witness} had been there too, and knows who stood where. {friend} has asked why you did not say anything.", "refused": "{witness} had heard the order as well. So there was one, and you let them all believe there was not.", "credit": "{witness} had seen whose blow it was, and has said so. {other} knows now that you had known.", "kind": "{witness} had been there too, and could not listen to it any more. {friend} knows how {dead} died.", "portal": "{witness} had counted the seconds. The others know now that you held it, and that you let them blame you."},
+ "never": "{teller} still tells it the same way, in the same words."
+},
+"text": {"wall": "As {teller} tells it, {said}.", "true": "{teller} told it otherwise at first.", "carries": "Told the others that {said}. You both know better."}
+}

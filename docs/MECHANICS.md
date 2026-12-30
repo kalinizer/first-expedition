@@ -44,4 +44,4 @@ From one round of searching the web on 31 December 2026. These are reports and p
 
 ## Built
 
-Nothing yet.
+- [x] Camp. The simulated player lights one when the squad is worn out for what it risks. No person has played it.

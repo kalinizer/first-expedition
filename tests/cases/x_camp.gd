@@ -54,7 +54,7 @@ func _when() -> void:
 	strip.maps = false
 	calm(strip)
 	strip.start_expedition(1, ids(strip), strip.heroes[0].hero_id)
-	check(strip.raid != null and Camp.problem(strip.raid) != "", "there is no camp on a strip")
+	check(strip.raid != null and Camp.problem(strip.raid) != "" and Camp.risk(strip.raid) == 0.0, "there is no camp on a strip")
 
 
 func _evening() -> void:

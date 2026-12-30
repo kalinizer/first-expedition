@@ -58,7 +58,7 @@
 "doing": {"Train": "Training", "Craft": "At the anvil", "Cook": "Cooking", "Eat": "Eating", "Rest": "Resting", "Sleep": "Sleeping", "Heal": "At the cots", "Talk": "Talking", "Mourn": "At the memorial", "Duel": "Squaring up", "Brood": "Brooding alone", "Petition": "Waiting to be heard", "Build": "In the workshop", "Compose": "At the altar", "Dig": "Digging", "Study": "Over the maps", "Spar": "Sparring", "Tower": "In the Tower"},
 
 "why": {
-	"post": "You asked them to.", "long": "You asked for long shifts.", "order": "You told everybody to.", "lesson": "A lesson with {who}.", "called": "You called them to the table.",
+	"post": "You asked them to.", "long": "You asked for long shifts.", "order": "You told everybody to.", "lesson": "A lesson with {who}.", "plan": "{who}", "called": "You called them to the table.",
 	"hungry": "Hungry.", "meal": "It is time to eat.", "starving": "Could not wait any longer.", "night": "It is night.", "tired": "Worn out.", "nothing": "Nothing that cannot wait.",
 	"wound": "Has a wound to look after.", "bandages": "Somebody has to hold the bandages.", "afraid": "Afraid of being next.", "practice": "Would rather be ready.", "morning": "The yard is quiet in the morning.",
 	"talk": "Wanted somebody to talk to.", "evening": "The evenings are for talking.", "friend": "{who} is there.", "grief": "For {who}.", "feud": "{who} walked past.", "stress": "Cannot put it down.", "panic": "It is too quiet since the last one died.", "dark": "It gets worse after dark.",

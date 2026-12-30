@@ -63,6 +63,14 @@ A world consists of:
 ### What happened to a world (new, not published yet)
 Every new world has a history of 10 to 14 events that lead to its end: who found something, who took it, who died of it, who hid it. Five sides took part, and some of them lie about it. Each floor of the Tower was a place in that history, so the history decides who holds it, which marked enemies and bosses wait there and what lies along its edge. People at the base ask for things because of it, and what you do with the truth changes whose floors get harder or easier. All of it: `docs/LIVING_WORLD.md`.
 
+The five sides also act by themselves: they take a floor, burn a place, make peace, break it, or send help. A few of these stand on the map for some days, and winning that floor stops them.
+
+### The Master is watched too (new, not published yet)
+- **They read you.** People keep count of what you do: whether you pull them out, wait at the portal, look after the wounded, keep your word. What they are sure of changes how they fight, and some act on it before you decide. You can prove them wrong.
+- **Only witnesses.** You see every fight, they do not. Now and then a survivor tells it otherwise than it was. You can say so, speak to them alone, or let it stand and carry it with them.
+
+All of it: `docs/THREE_SYSTEMS.md`.
+
 ### How hard a world is ▸
 The seed decides it. An account that lets the world decide sees "???" until Floor 1 is cleared. A player may also choose.
 
@@ -869,7 +877,7 @@ All cut from recordings of real things: weapons, wood, iron, animals, a heart, w
 - **Chance** comes from separate streams (SplitMix64), each worked out from the seed, so nothing you do can shift another roll.
 - **Saving** happens after every command and every second in a fight. A file is written whole and swapped in, so a crash leaves the old or the new one, never half. A second copy, the seal, is written at everything final, so putting an old file back does not undo a death. This checks that a save is whole. It is not protection against cheating: whoever owns the device can get round it.
 - **Old saves load,** back to 0.1. The version of the base generator is stored with the account.
-- **Tests.** 82 cases, 4,164 checks, none failed (30 December 2026). Automatic players climb whole accounts for balance. The game is also driven by real touch events and photographed.
+- **Tests.** 98 cases, 5,282 checks, none failed (31 December 2026). Automatic players climb whole accounts for balance. The game is also driven by real touch events and photographed.
 - **Size.** About 54,800 lines of GDScript, tests included.
 - **Builds.** macOS, Windows, Linux, unsigned. The Windows build was never started on Windows by us.
 - **Server.** Runs on this computer only (`docs/SERVER.md`). It owns the account and plays every fight along from its orders.

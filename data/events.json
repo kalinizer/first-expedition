@@ -1037,7 +1037,16 @@
     {"id": "saga", "when": "saga", "title": "{title}", "text": "{words}", "choices": [{"id": "c0", "label": "{say0}", "hint": "{hint0}", "effects": {"saga": 0}}, {"id": "c1", "label": "{say1}", "hint": "{hint1}", "effects": {"saga": 1}}, {"id": "c2", "label": "{say2}", "hint": "{hint2}", "effects": {"saga": 2}},
       {"id": "c3", "needs": "whole", "label": "Say all of it, with every page on the table", "hint": "You can prove most of it now. Nobody will be able to say it was otherwise", "effects": {"saga": 0, "whole": true}}
     ]},
-    {"id": "errand", "when": "errand", "title": "{title}", "text": "{words}", "choices": [
+    {"id": "account", "when": "read", "title": "{title}", "text": "{words}", "choices": [
+      {"id": "c0", "label": "{say0}", "hint": "{hint0}", "effects": {"account": 0}},
+      {"id": "c1", "label": "{say1}", "hint": "{hint1}", "effects": {"account": 1}},
+      {"id": "c2", "label": "{say2}", "hint": "{hint2}", "effects": {"account": 2}}
+    ]},
+    {"id": "read_offer", "when": "read", "title": "Packed already", "text": "{subject} is standing at the door with a bag. \"You will want {friend} to go up again,\" they say. \"{friend} can hardly hold a cup. I thought I would save us both the talk. I will go instead.\"", "choices": [
+  {"id": "c0", "label": "Nobody hurt goes up", "hint": "They will hold you to it for four days", "effects": {"read": "nobody", "friend": {"stress": -4}}},
+  {"id": "c1", "label": "Then you go", "hint": "{friend} can rest. {subject} was right to ask", "effects": {"read": "you", "friend": {"stress": -6}, "subject": {"stress": 3}}},
+  {"id": "c2", "label": "I have not decided", "hint": "Both will take that for an answer", "effects": {"read": "silent"}}]},
+ {"id": "errand", "when": "errand", "title": "{title}", "text": "{words}", "choices": [
       {"id": "c0", "label": "We will see to it", "hint": "{task}", "effects": {"errand": 0}},
       {"id": "c1", "label": "Not now", "hint": "They will not ask twice", "effects": {"errand": 1}}
     ]},
