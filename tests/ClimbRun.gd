@@ -3,7 +3,7 @@ class_name ClimbRun extends RefCounted
 ## The player it imitates patrols until the squad is about as strong as the floor asks, builds what helps, heals people first,
 ## gives orders in the fight and promotes whoever is ready. With "doors" it also goes through the side doors.
 
-const RAIDS: int = 240                   # somebody who has not got further by then has given up
+var raids: int = 240                     # somebody who has not got further by then has given up
 ## Average level it waits for. Floors 4 and up name their own, and it goes in one below that.
 const READY: Array[int] = [0, 0, 3, 8]
 var doors: bool = false                  # goes through a side door as well, on every second morning, when the squad is fit
@@ -46,7 +46,7 @@ func _play(seed_value: int, diff: String) -> Dictionary:
 	var bot: TestBot = TestBot.new(s)
 	var out: Dictionary = {"seed": seed_value, "diff": diff, "floors": {}, "raids": 0, "patrols": 0, "patrol_dead": 0, "promoted": 0, "trials": 0, "changed": [], "doors": {}}
 	var idle: int = 0
-	while s.floors_cleared < TowerGenerator.top_floor() and int(out["raids"]) < RAIDS and idle < 40:
+	while s.floors_cleared < TowerGenerator.top_floor() and int(out["raids"]) < raids and idle < 40:
 		_morning(s, bot, out)
 		var f: int = s.floors_cleared + 1
 		var level: float = bot.average_level()

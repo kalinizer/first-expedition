@@ -63,6 +63,14 @@ A world consists of:
 ### What happened to a world (new, not published yet)
 Every new world has a history of 10 to 14 events that lead to its end: who found something, who took it, who died of it, who hid it. Five sides took part, and some of them lie about it. Each floor of the Tower was a place in that history, so the history decides who holds it, which marked enemies and bosses wait there and what lies along its edge. People at the base ask for things because of it, and what you do with the truth changes whose floors get harder or easier. All of it: `docs/LIVING_WORLD.md`.
 
+The five sides also act by themselves: they take a floor, burn a place, make peace, break it, or send help. A few of these stand on the map for some days, and winning that floor stops them.
+
+### The Master is watched too (new, not published yet)
+- **They read you.** People keep count of what you do: whether you pull them out, wait at the portal, look after the wounded, keep your word. What they are sure of changes how they fight, and some act on it before you decide. You can prove them wrong.
+- **Only witnesses.** You see every fight, they do not. Now and then a survivor tells it otherwise than it was. You can say so, speak to them alone, or let it stand and carry it with them.
+
+All of it: `docs/THREE_SYSTEMS.md`.
+
 ### How hard a world is ▸
 The seed decides it. An account that lets the world decide sees "???" until Floor 1 is cleared. A player may also choose.
 

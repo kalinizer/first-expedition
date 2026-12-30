@@ -52,7 +52,7 @@ An earlier version was worse (0.58 against 0.43 over four worlds), because grudg
 36 fights show the direction, not the exact size. Run again with `tests/LoreBalanceRun.gd`.
 
 ## What it does not do
-- **The sides do not live on by themselves.** What changes after the first day changes because of the player: knowledge, standing, deaths, errands. They do not fight new wars.
+- **The sides act by themselves since 31 December 2026** (`core/world/Moves.gd`, `docs/THREE_SYSTEMS.md`): they take floors, burn, make peace and break it. They do not fight wars that can be watched; what happens is told, and seen on the floors.
 - The maps, the goals and the bodies of enemies and bosses are the ones that exist. History chooses, marks, names and dresses them.
 - All text is by hand and in English: two or three ways to say each thing. Somebody who plays many accounts will meet a sentence again.
 - No person has played it yet. It was tested by programs and looked at in pictures.
