@@ -128,5 +128,81 @@
       "driftworm": {"name": "Worm in slices", "does": "One does not ask", "heal": 0.10},
       "icemoth": {"name": "Moth crisps", "does": "They glow a little on the way down", "calm": 6.0}
     }
+  },
+  "parley": {
+    "_note": "core/combat/Parley.gd. kinds: who can be talked to. share: how many of the bands that fit would talk, the first of them does, once a floor. asks: that much oftener in a land that remembers being paid. waits: seconds for an answer. near: metres at which they stop. goes: seconds until they are gone. price: of the floor's gold for each point of threat in the band, patrol: share of that on a cleared floor, dearer: more where they remember being paid. angry: how hard they hit after a refusal. word: how often somebody talked round says what waits. fades: days a land remembers. All other numbers are percent, added up and held between least and most; start is what every parley begins with. tales: see reputation.json, the loudest one counts.",
+    "on": true, "share": 0.5, "asks": 0.6, "waits": 9.0, "near": 6.5, "goes": 5.0, "price": 0.035, "patrol": 0.45, "dearer": 0.5, "angry": 1.08, "word": 0.5, "fades": 12, "least": 5, "most": 85,
+    "kinds": ["goblin", "slinger", "raider", "shaman", "spearman", "shieldbearer", "cutpurse", "standard", "firebrand", "hobgoblin"],
+    "why": {
+      "start": {"pay": 50, "scare": 25, "talk": 35, "text": "They have not drawn yet."},
+      "plain": {"text": "{who} speaks for you, no better and no worse than most."},
+      "more": {"scare": 10, "talk": 5, "text": "You are {ours}, they are {theirs}."},
+      "fewer": {"pay": -5, "scare": -12, "text": "They are {theirs}, you are {ours}."},
+      "fresh": {"from": 0.85, "scare": 6, "text": "Nobody of yours is badly hurt."},
+      "hurt": {"under": 0.55, "pay": -8, "scare": -15, "text": "They can see the blood on you."},
+      "captain": {"scare": -8, "talk": -5, "text": "One of them has a name to lose."},
+      "blood": {"from": 3, "scare": 8, "talk": -10, "text": "You have killed {n} of theirs here today."},
+      "mercy_now": {"pay": 4, "talk": 12, "text": "You let some of theirs go today."},
+      "mercy": {"pay": 4, "talk": 12, "text": "You have let some of theirs go before."},
+      "grudge": {"talk": -10, "text": "Somebody you let go tells it differently."},
+      "paid": {"pay": 12, "talk": -10, "text": "Bands in this land have had your money before."},
+      "bluffed": {"scare": -18, "text": "You threatened a band in this land, and it was only words."}
+    },
+    "voices": {
+      "Cold-Blooded": {"scare": 12, "talk": -8, "text": "{who} speaks for you, and means it."},
+      "Hardened": {"scare": 10, "text": "{who} speaks for you, and does not raise their voice."},
+      "Unbowed": {"scare": 10, "text": "{who} speaks for you, and does not look away."},
+      "Vengeful": {"scare": 8, "talk": -10, "text": "{who} speaks for you, and remembers everybody who died."},
+      "Hot-Blooded": {"scare": 6, "talk": -10, "text": "{who} speaks for you, loudly."},
+      "Reckless": {"scare": 6, "talk": -5, "text": "{who} speaks for you, and walks up much too close."},
+      "Stoic": {"scare": 5, "text": "{who} speaks for you, and nothing shows on their face."},
+      "Proud": {"pay": -8, "scare": 5, "text": "{who} speaks for you, and pays as if throwing it to a dog."},
+      "Quarrelsome": {"scare": 4, "talk": -12, "text": "{who} speaks for you, and finds fault with every word."},
+      "Grumbler": {"talk": -5, "text": "{who} speaks for you, and would rather not."},
+      "Hollow": {"scare": 6, "talk": -8, "text": "{who} speaks for you, as if reading it off a wall."},
+      "Timid": {"pay": 5, "scare": -15, "text": "{who} speaks for you, and their hands shake."},
+      "Tender-Hearted": {"scare": -10, "talk": 12, "text": "{who} speaks for you, and does not want anybody hurt."},
+      "Storyteller": {"talk": 12, "text": "{who} speaks for you, and they want to hear the end of it."},
+      "Patient": {"talk": 10, "text": "{who} speaks for you, and lets them finish."},
+      "Gallows Humour": {"talk": 8, "text": "{who} speaks for you, and one of them laughs."},
+      "Cautious": {"pay": 5, "talk": 4, "text": "{who} speaks for you, and keeps both hands where they can see them."}
+    },
+    "tales": {
+      "home": {"talk": 5, "text": "They have heard of {name}: your people come home."},
+      "kept": {"pay": 6, "talk": 8, "text": "They have heard of {name}: your word holds."},
+      "granted": {"talk": 6, "text": "They have heard of {name}: you listen."},
+      "taken": {"talk": 8, "text": "They have heard of {name}: you take people in."},
+      "rest": {"talk": 4, "text": "They have heard of {name}: people get old with you."},
+      "broke": {"pay": -10, "talk": -10, "text": "They have heard of {name}: your word does not hold."},
+      "gate": {"talk": -6, "text": "They have heard of {name}: you put people out."},
+      "sent": {"talk": -6, "text": "They have heard of {name}: you sell people."},
+      "refused": {"talk": -6, "text": "They have heard of {name}: you do not listen."},
+      "dead": {"scare": -6, "text": "They have heard of {name}: your people die."},
+      "pad": {"scare": 10, "talk": -10, "text": "They have heard of {name}, and what you do to your own."},
+      "example": {"scare": 10, "talk": -10, "text": "They have heard of {name}, and what happens at noon."}
+    },
+    "text": {
+      "title": "They stop and wait. {left} s",
+      "terms": "If they refuse they hit {angry}% harder. Money goes only if they take it. Talked round, {word} in 100 say what waits ahead. No answer is a fight.",
+      "held": "No way is ever under {least} or over {most}.",
+      "paid": "Word goes round in the {land} that you pay. For {days} days they will ask for it more often, and for more.",
+      "bluffed": "Word goes round in the {land} that you only talk. For {days} days it will be harder to scare them."
+    },
+    "says": {
+      "stops": ["Far enough. What do you want here?", "Stop. This is ours.", "You are a long way from home."],
+      "asks": ["You are the ones who pay. So pay.", "We heard about you. Hand it over."],
+      "pay": ["{who} holds up a purse.", "{who}: How much to look the other way?"],
+      "scare": ["{who}: Look at us. Then look at yourselves.", "{who}: You can still walk. For now."],
+      "talk": ["{who}: Nobody has to die here.", "{who}: We are only passing through."],
+      "pay_yes": ["We never saw you.", "Good weight. Go on, then."],
+      "scare_yes": ["Not worth it. Come on.", "Back. Back, all of you."],
+      "talk_yes": ["Go, then. Before somebody sees.", "Not today. Fine by me."],
+      "pay_no": ["We will take it off you anyway.", "Keep it. We want all of it."],
+      "scare_no": ["Big words. Get them.", "Was that all?"],
+      "talk_no": ["Talk to this.", "My brother talked to you people once."],
+      "word": ["{who}: They say somebody is hiding further on.", "{who}: There is an ambush ahead. He told me where."],
+      "no_word": ["{who}: He says nobody lies in wait from here on.", "{who}: No ambush ahead, he says."],
+      "enough": ["Enough. Get them.", "Time is up."]
+    }
   }
 }

@@ -370,7 +370,7 @@ func the_boss() -> CombatUnit:
 
 ## The enemies there is anything to do about: not one that is under the snow or lost in it.
 func in_sight() -> Array[CombatUnit]:
-	return living(1).filter(func(m: CombatUnit) -> bool: return not m.hidden)
+	return living(1).filter(func(m: CombatUnit) -> bool: return not m.hidden and not Parley.parted(m))
 
 
 func _nearest(to: Vector2, list: Array[CombatUnit]) -> CombatUnit:
@@ -462,6 +462,7 @@ func issue_tactical_arrow(from: Vector2, to: Vector2, target_part_id: String = "
 	if order_problem() != "":
 		return {"ok": false, "reason": order_problem()}
 	Rewatch.note(self, "arrow", [from, to, target_part_id])
+	Parley.broken(self)
 	var relayed: bool = not ctl.spend(arrow_cost())
 	if relayed:
 		# The Anomaly knows what you were about to say, and says it
@@ -887,6 +888,7 @@ func _spawn_due_waves() -> void:
 		next_wave += 1
 		quiet = 0.0
 		rush = RUSH_TIME
+		Parley.meet(self, w, band)
 
 
 ## Whoever comes for a reason of their own comes instead of others who are as dangerous together, best of the same kind.
@@ -1245,6 +1247,10 @@ func _think_hero(u: CombatUnit, dt: float) -> void:
 		if u.order_was_scary:
 			u.order_was_scary = false
 			u.hero.add_stress(8.0)       # obeyed while afraid: the bill comes afterwards
+	if Parley.on(self):
+		if not _off_the_fire(u, dt):
+			Parley.turn(self, u, dt)
+		return
 	var foes: Array[CombatUnit] = Mercy.foes(self, u)
 	if Trace.attend(self, u, dt):
 		return
@@ -1884,7 +1890,7 @@ func _think_monster(u: CombatUnit, dt: float) -> void:
 	if u.speed <= 0.0:                   # an egg has no opinions
 		u.set_state("idle")
 		return
-	if NightWatch.think_guard(self, u, dt):
+	if NightWatch.think_guard(self, u, dt) or Parley.turn(self, u, dt):
 		return
 	for t: Dictionary in telegraphs:
 		if t["uid"] == u.uid:

@@ -5,6 +5,7 @@ var s: GameSession
 var commands: bool = true          # false: never touches the fight, to measure what orders are worth
 var evacuates: bool = true
 var camps: bool = true             # lights a fire once they are worn enough for what it risks
+var parleys: bool = true           # answers a band that waits, when one of the ways is likely enough
 var forges: bool = true
 var purse: int = 1700              # Gold it wants to see before it summons someone it does not need
 
@@ -54,6 +55,14 @@ func _command(sim: CombatSimulator) -> void:
 				var away: Vector2 = (u.pos - (t["at"] as Vector2)).normalized() if t["shape"] == "circle" else (t["dir"] as Vector2).orthogonal()
 				s.issue_tactical_arrow(u.pos, u.pos + (away if away != Vector2.ZERO else Vector2.LEFT) * 4.2)
 				return
+	if parleys and Parley.open(sim):
+		var way: String = ""
+		for w: String in Parley.WAYS:
+			if (w != "pay" or s.citadel.gold >= Parley.price(sim) + 500) and Parley.chance(sim, w) >= 50 and (way == "" or Parley.chance(sim, w) > Parley.chance(sim, way)):
+				way = w
+		if way != "":
+			s.answer_band(way)
+			return
 	if camps and s.citadel.rations > 120.0 and sim.time > 60.0 and Cache.problem(sim) == "":
 		s.leave_here(Cache.SUPPLIES)
 	if camps and Camp.problem(sim) == "" and strength / people.size() < 0.75 - 0.4 * Camp.risk(sim):

@@ -24,6 +24,8 @@ var _reserve: Button                   # the second squad steps in
 var _camp: Button                      # a fire, on open land, with what it risks written on it
 var _leave: Button                     # something for whoever comes here next
 var _leaving: VBoxContainer
+var _parley: PanelContainer            # a band that waits for an answer
+var _parley_title: Label
 var _ground: Button                    # what the land offers just now, and only then
 var _question: PanelContainer         # something nobody was told about, and what can be done
 var _hold: Button                      # the order to hold back, and to stop holding back
@@ -171,7 +173,7 @@ func open(simulator: CombatSimulator, arena: ArenaView) -> void:
 ## What the overlay must not write over, in screen units: names and tags keep out of these.
 func covered() -> Array[Rect2]:
 	var out: Array[Rect2] = []
-	for c: Control in [_title, _clock, _pause, _boss, _cards, _right, _tray, _hint, _rooms]:
+	for c: Control in [_title, _clock, _pause, _boss, _cards, _right, _tray, _hint, _rooms, _parley]:
 		if c != null and is_instance_valid(c) and c.is_visible_in_tree() and c.modulate.a > 0.1:
 			out.append(c.get_global_rect())
 	return out
@@ -252,7 +254,7 @@ func _send_reserve() -> void:
 
 ## What the squad has found, with every way out of it and what that costs. It goes away by itself when the one who leads decides.
 func _ask() -> void:
-	var open: bool = not Surprise.of(sim).is_empty() and Surprise.of(sim)["state"] == "open" and sim.outcome == ""
+	var open: bool = not Surprise.of(sim).is_empty() and Surprise.of(sim)["state"] == "open" and sim.outcome == "" and sim.in_it(1).is_empty()
 	if not open:
 		if _question != null:
 			_question.queue_free()
@@ -284,6 +286,59 @@ func _answer(i: int) -> void:
 
 func _use_ground() -> void:
 	var r: Dictionary = GameState.use_ground(Ground.best(sim))
+	if not r["ok"]:
+		flash_reason(r["reason"], 2.4)
+
+
+# ------------------------------------------------------------------ words first
+
+## A band waits for an answer: three ways, how likely each is, and everything that number is made of.
+func _show_parley() -> void:
+	if not Parley.open(sim) or sim.mock:
+		if _parley != null:
+			_parley.queue_free()
+			_parley = null
+			_cards.visible = true
+			if _rooms != null:
+				_rooms.visible = true
+		return
+	if _parley == null:
+		_parley = _build_parley()
+		add_child(_parley)
+		_hint.move_to_front()            # why an answer did not count is read over it
+	_parley_title.text = Parley.words("title").format({"left": ceili(float(sim.tour["parley"]["left"]))})
+	_parley.reset_size()
+	_parley.position = Vector2(14.0, _hint.offset_top)       # where the map was, so that those it is about can be seen
+	if _rooms != null:
+		_rooms.visible = false
+	if _parley.get_rect().end.y > size.y - 4.0:      # a long list on a low screen: wider, so that fewer lines wrap
+		(_parley.get_child(0) as Control).custom_minimum_size.x = 470
+	_cards.visible = _parley.get_rect().end.y < _cards.position.y      # on a small screen it stands where they were, for as long as nobody strikes
+
+
+func _build_parley() -> PanelContainer:
+	_parley_title = UiKit.label("", 17, UiKit.TEXT, "title")
+	var body: VBoxContainer = UiKit.col([_parley_title], 1)
+	for r: Dictionary in sim.tour["parley"]["said"]:
+		body.add_child(UiKit.para(Parley.line(r), 13, UiKit.TEXT))
+	body.add_child(UiKit.para(Parley.terms(), 13))
+	body.custom_minimum_size.x = 316
+	var row: HBoxContainer = UiKit.row([], 6)
+	for way: String in Parley.WAYS:
+		var price: int = Parley.price(sim) if way == "pay" else 0
+		var b: Button = UiKit.button("%s, %d%%" % ["Pay %d" % price if way == "pay" else way.capitalize(), Parley.chance(sim, way)], "gold" if way == "pay" else "", _answer_band.bind(way))
+		b.custom_minimum_size = Vector2(90, 48)
+		b.disabled = GameState.session.citadel.gold < price
+		row.add_child(UiKit.grow(b))
+	body.add_child(row)
+	var card: PanelContainer = PanelContainer.new()
+	card.add_theme_stylebox_override("panel", UiKit.box(Color(UiKit.SLATE, 0.93), UiKit.LINE, 0, 8.0, 0))
+	card.add_child(body)
+	return card
+
+
+func _answer_band(way: String) -> void:
+	var r: Dictionary = GameState.answer_band(way)
 	if not r["ok"]:
 		flash_reason(r["reason"], 2.4)
 
@@ -497,6 +552,7 @@ func _process(_delta: float) -> void:
 	if land >= 0:
 		_ground.text = str(Ground.row(Ground.places(sim)[land])["call"])
 	_ask()
+	_show_parley()
 	_leave.visible = not sim.mock and Cache.problem(sim) == ""
 	if not _leave.visible and _leaving != null:
 		_leaving.queue_free()

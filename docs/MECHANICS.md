@@ -50,6 +50,7 @@ From one round of searching the web on 31 December 2026. These are reports and p
 - [x] The land as a weapon: `core/combat/Ground.gd`. Walls, dry grass, thin ice. Goblins with fire use the grass. `x_ground`.
 - [x] Moves for two: `core/combat/Pairs.gd`. Found by friends after a won fight, made of how both of them fight. `x_ground`.
 - [x] Something else up there: `core/combat/Surprise.gd`, on open land; the strips have `Turn` already. The hint on every button says what it does, and `x_surprise` checks that it does. Told nothing, the one who leads decides.
+- [x] Words first: `core/combat/Parley.gd`. Goblins and hobgoblins only, at most one band a floor, nine seconds for an answer. 120 fights with and without it, same seeds, on Floors 2, 4, 7 and 8, the simulated player answering: won 4.2 points more often (standard error 2.5), 0.09 fewer dead a fight (0.11), so a small help at most. A band that was paid took 414 gold on average. No person has played it. `x_parley`.
 
 ## After the seven
 
