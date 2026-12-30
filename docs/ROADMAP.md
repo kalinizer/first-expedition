@@ -538,4 +538,6 @@ Waiting at Checkpoint 1 for the owner. The diary, pictures and test output are i
 - Beyond the seven: **last wishes** (`LastWish`) and **what goes into the pot** (`Pot`). Neither has been measured on its own.
 - All of it looked at in the running game on a computer screen. Not on a phone, and no person has played it.
 - Random streams given out: MOVE 69, ACCOUNT 70, MAP 71, PLACE 72, FORM 73, RUMOUR 74, CACHE 75, GROUND 76, PAIR 77, PARLEY 78, SURPRISE 79, WISH 80, TAKEN 81. The next free one is 82.
-- Open: open country gives more experience than the strips did and is easier for it. Vows, trouble at home after a breakthrough and a way back that hurts are ideas, not begun.
+- Open country against the strips, eight accounts each, the same seeds, 40 trips: highest floor +1.5 +- 2.7, deaths per trip -0.04 +- 0.06, level after 30 trips +2.6 +- 6.2. An earlier note that open country is easier came from too few runs. Nothing was changed for it.
+- After a second round of measuring (480 single fights with squads too weak for the floor, 82 taken): being dragged off away from the others is rarer again (0.45), a floor that is won always gives back whoever was held there, and switching a mechanic off no longer strands somebody. Left supplies last longer, because in 27 cases the next squad found 2 whole and 3 robbed.
+- Not begun: vows, trouble at home after a breakthrough and a way back that hurts.

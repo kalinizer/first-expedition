@@ -144,6 +144,7 @@ func _together() -> void:
 	same(s.pairs.size(), 1, "a save keeps it")
 	calm(s)
 	var sim: CombatSimulator = _go(s, 6)
+	check(sim.mind.has("pairs"), "they bring it along")
 	for m: CombatUnit in sim.in_it(1):
 		m.dead = true
 	var two: Array = sim.in_it(0).filter(func(u: CombatUnit) -> bool: return s.pairs.keys()[0].contains(u.hero.hero_id))

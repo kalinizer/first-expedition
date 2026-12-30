@@ -29,10 +29,10 @@ static func left(s: GameSession) -> String:
 
 static func wait_for(s: GameSession, mission: String) -> void:
 	var f: int = s.raid.bp.floor_number
-	if mission != "" or not bool(table()["on"]) or SideDoors.is_door(f) or not s.raid.night.is_empty():
+	if mission != "" or SideDoors.is_door(f) or not s.raid.night.is_empty():
 		return
 	if not is_one(s):
-		if f >= int(table()["from_floor"]) and s.clock.day() - int(s.taken.get("last", -99)) >= int(table()["rest"]):
+		if bool(table()["on"]) and f >= int(table()["from_floor"]) and s.clock.day() - int(s.taken.get("last", -99)) >= int(table()["rest"]):
 			s.raid.taken = {"may": true}
 		return
 	if int(s.taken["floor"]) != f:
@@ -171,8 +171,8 @@ static func bring_home(s: GameSession, r: Dictionary) -> void:
 	if not is_one(s) or not s.raid.taken.has("held") or s.raid.outcome == "wipe":
 		return
 	var where: Array = (s.raid.tour.get("finds", []) as Array).filter(func(f: Dictionary) -> bool: return f["kind"] == KIND)
-	if where[0]["by"] == "" if not where.is_empty() else s.raid.outcome != "clear":
-		return
+	if s.raid.outcome != "clear" and (where.is_empty() or where[0]["by"] == ""):
+		return                           # whoever wins the floor has them, wherever they were kept
 	var h: HeroData = HeroData.from_dict(s.taken["hero"])
 	var days: int = maxi(1, s.clock.day() - int(s.taken["day"]))
 	var how: String = "hard" if h.composure >= 60.0 else "thankful" if days <= int(table()["soon"]) else "quiet"

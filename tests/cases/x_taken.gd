@@ -40,6 +40,7 @@ func run() -> void:
 	_never()
 	_apart()
 	_wiped()
+	_whoever_wins()
 	_left()
 	finished = true
 
@@ -166,7 +167,7 @@ func _apart() -> void:
 				sim.outcome = "clear"
 				s.finish_expedition()
 				check(s.taken.has("hero") and s.report["taken"]["text"].contains("too far from the others") and not s.report["survivors"].has(u.hero.hero_id) and s.report["dead"].all(func(d: Dictionary) -> bool: return d["id"] != u.hero.hero_id), "in a won fight too: %s" % s.report["taken"]["text"])
-	check(got["far"] >= 3 and got["far"] <= 13 and got["near"] == 0 and got["beast"] == 0 and got["last"] == 0, "only far from the others, only by what thinks, never the last one standing: %s of 14 each" % got)
+	check(got["far"] >= 2 and got["far"] <= 11 and got["near"] == 0 and got["beast"] == 0 and got["last"] == 0, "only far from the others, only by what thinks, never the last one standing: %s of 14 each" % got)
 
 
 ## Nobody came back, and one of them is still on the list.
@@ -189,6 +190,27 @@ func _wiped() -> void:
 			check(s.report["dead"].size() == all - 1 and s.memorial.of(s.taken["id"]).is_empty() and s.report["taken"]["text"].contains("all but one"), "one is not on the wall: %s" % s.report["taken"]["text"])
 			check(not s.report["timeline"].any(func(e: Dictionary) -> bool: return e["kind"] == "death" and e["hero"] == s.taken["id"]), "and the evening does not say they died")
 	check(kept >= 3 and kept <= 11, "it is not every time: %d of 12" % kept)
+
+
+## The floor is won but nobody came past where they lay; and the switch stops new ones, not the way to the old one.
+func _whoever_wins() -> void:
+	var was: Dictionary = Tables.table("mechanics").duplicate(true)
+	for how: String in ["clear", "evacuated"]:
+		var s: GameSession = _taken(true)
+		if s == null:
+			return
+		var id: String = s.taken["id"]
+		var off: Dictionary = was.duplicate(true)
+		off["taken"]["on"] = false
+		Tables.lay_over("mechanics", off)
+		var sim: CombatSimulator = _up(s, 4)
+		check(sim.taken.has("held"), "switched off, somebody who is held can still be fetched")
+		sim.outcome = how
+		for u: CombatUnit in sim.in_it(0):
+			u.gone = how == "evacuated"
+		s.finish_expedition()
+		check((s.hero(id) != null) == (how == "clear"), "%s without having found them: %s" % [how, "they come along" if how == "clear" else "they stay there"])
+		Tables.lay_over("mechanics", was)
 
 
 func _left() -> void:

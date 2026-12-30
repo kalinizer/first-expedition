@@ -63,7 +63,7 @@ func _command(sim: CombatSimulator) -> void:
 		if way != "":
 			s.answer_band(way)
 			return
-	if camps and s.citadel.rations > 120.0 and sim.time > 60.0 and Cache.problem(sim) == "":
+	if camps and s.citadel.rations > 45.0 and sim.time > 60.0 and Cache.problem(sim) == "":
 		s.leave_here(Cache.SUPPLIES)
 	if camps and Camp.problem(sim) == "" and strength / people.size() < 0.75 - 0.4 * Camp.risk(sim):
 		s.make_camp()

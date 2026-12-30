@@ -15,7 +15,7 @@
   },
   "taken": {
     "_note": "core/tower/Taken.gd. chance: that whoever goes down with the portal open is dragged off, when somebody else has got out and an enemy is within reach metres. apart: the same with no portal, when nobody of ours is within far metres. wipe: that one of a squad nobody came back from was kept. thinks: who keeps people at all. stay: days before it is too late. warn: days left when the list says so again. rest: days until it can happen again. takes: seconds to cut them loose. soon: days within which it was quick. changed: what it does to them.",
-    "on": true, "from_floor": 2, "chance": 0.5, "reach": 14.0, "apart": {"far": 4.0, "chance": 0.7}, "wipe": 0.5,
+    "on": true, "from_floor": 2, "chance": 0.5, "reach": 14.0, "apart": {"far": 4.0, "chance": 0.45}, "wipe": 0.5,
     "thinks": ["goblin", "slinger", "raider", "shaman", "spearman", "shieldbearer", "cutpurse", "standard", "firebrand", "warg_rider", "hobgoblin", "warlord", "overlord", "chieftain", "shellspear", "whitebow", "windcaller", "castellan", "harbourmaster"],
     "stay": 7, "warn": 2, "rest": 6, "takes": 2.5, "soon": 2, "stress": 20.0, "a_day": 5.0, "friend_stress": 12.0,
     "says": "Can you stand? Then stand.",
@@ -37,7 +37,7 @@
   },
   "cache": {
     "_note": "core/tower/Cache.gd. rest: quiet seconds before anybody puts anything down. rations: what supplies cost at home. safe: days nobody else finds them, robbed: chance a day after that. fed: health of the band that ate them. heal: share of full health for everybody. takes: seconds.",
-    "on": true, "rest": 1.5, "rations": 8, "safe": 4, "robbed": 0.12, "fed": 1.1,
+    "on": true, "rest": 1.5, "rations": 8, "safe": 7, "robbed": 0.06, "fed": 1.1,
     "kinds": {
       "supplies": {"name": "Supplies", "takes": 1.5, "heal": 0.22, "says": "Bread, bandages. {from} put a name on it.", "left": "{who} buries a sack and stamps the ground flat.", "line": "{who} buried supplies here, {days} days ago."},
       "warning": {"name": "A warning on a wall", "takes": 0.8, "says": "{from} was here. It says where they wait.", "left": "{who} scratches something into the stone.", "line": "{who} left a warning here, {days} days ago."},

@@ -75,6 +75,8 @@ static func dawn(s: GameSession) -> void:
 # ------------------------------------------------------------------ in the fight
 
 static func bring(s: GameSession) -> void:
+	if not bool(table()["on"]):
+		return
 	var here: Dictionary = {}
 	for key: String in s.pairs:
 		if s.raid_squad.has(key.get_slice("|", 0)) and s.raid_squad.has(key.get_slice("|", 1)):
