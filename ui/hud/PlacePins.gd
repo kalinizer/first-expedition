@@ -204,14 +204,14 @@ func _solve() -> void:
 			var far: float = -10.0 + 14.0 * (ring % 9 if ring < 18 else ring - 9)
 			for d: Vector2 in ([Vector2.ZERO] if ring == 0 else []) + (ROUND if ring < 9 else BETWEEN if ring < 18 else ROUND + BETWEEN):
 				var mid: Vector2 = d * (s / 2.0 + Vector2(far, far))
-				var r: Rect2 = Rect2(_inside(p["to"] + mid - s / 2.0, s), s)
+				var r: Rect2 = Rect2(_inside(p["to"] + mid - s / 2.0, s).round(), s)      # where it is really drawn: half a pixel is enough to touch
 				var cost: float = (absf(far) * 0.6 + 10.0 if d != Vector2.ZERO else 0.0) + (r.get_center() - p["to"] - mid).length() + (12.0 if d.y > 0.0 else 6.0 if d.y == 0.0 else 0.0)
 				for other: Rect2 in blocked:
 					if other.get_center().is_equal_approx(p["to"]):          # its own place
 						continue
 					var both: Rect2 = r.grow(GAP).intersection(other)
 					cost += 40.0 + both.size.x * both.size.y * 2.0 if both.has_area() else 0.0
-				if (taken + stand).any(func(o: Rect2) -> bool: return o.intersects(r)):
+				if (taken + stand).any(func(o: Rect2) -> bool: return o.grow(1.0).intersects(r)):
 					cost += ON_TOP                       # a long line, or one under another card, is better than two cards on one spot
 				if _hidden(p["to"].clamp(r.position, r.end), p["to"], taken):
 					cost += 400.0

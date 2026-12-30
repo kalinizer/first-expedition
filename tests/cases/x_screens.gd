@@ -173,6 +173,16 @@ func _pins(main: Node, g: Node) -> void:
 	for i: int in 6:
 		await suite.process_frame
 	check(main.hud.pins._pins["yard"]["button"].visible, "a place that comes into view late gets its pin all the same")
+	# a card is drawn on whole pixels. If the solver tried a spot between two, it can end up touching what it had just cleared
+	main.hud.pins.unsettle()
+	for i: int in 4:
+		await suite.process_frame
+	var elsewhere: Array[String] = []
+	for id: String in main.hud.pins._pins:
+		var p: Dictionary = main.hud.pins._pins[id]
+		if p["placed"] and not (p["to"] + p["off"] as Vector2).is_equal_approx((p["button"] as Button).position):
+			elsewhere.append("%s tried %s, drawn %s" % [id, p["to"] + p["off"], (p["button"] as Button).position])
+	check(elsewhere.is_empty(), "every pin is drawn exactly where it was found to have room", str(elsewhere.slice(0, 3)))
 	for at: Vector2i in [Vector2i(1280, 720), Vector2i(740, 360)]:
 		main.get_window().size = at
 		for ward: int in 3:

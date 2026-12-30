@@ -521,9 +521,14 @@ Waiting at Checkpoint 1 for the owner. The diary, pictures and test output are i
 - Fixed on the way: `tests/Climb.gd` had not started since the last join. `tools/dev/cases.sh` now loads every script before the whole suite.
 - 98 cases, 5,282 passed, 0 failed.
 
+### Mornings with a reason, 31 December 2026 (`core/ai/Mornings.gd`, `data/mornings.json`, `tests/cases/x_early.gd`)
+- Out of an unfinished draft of 29 December (`s-life`), built again on what is there now. Its lessons were left out: `Masters.gd` does that.
+- Somebody goes to thank whoever got them out; if that person died of it, they say it to the lantern, and the wall says so. Whoever was hurt while another ran keeps away from them until they win a floor together. Every 14 days since a death people go to the lantern, fewer each time.
+- Two hours of a morning, nothing to decide. In 42 test days it came four times, all of them thanks.
+
 ### Joined with main, and seven things to decide on a floor, 31 December 2026 (asked for by the owner), on the branch `visual-overhaul`
 - The three systems and the mornings from `main` are in. Both sides had given out stream numbers 69 and 70; those on `main` stay, techniques and word between Towers moved to 73 and 74.
-- Two checks from `main` changed: `x_early` looked for a brace in a printed dictionary, which always has one, and could not pass on `main` either; it looks for a gap nobody filled in now. `x_accounts` waits as long as a fight can last, because open country takes longer to cross.
+- One check from `main` changed (`x_early` was put right there in the meantime): `x_accounts` waits as long as a fight can last, because open country takes longer to cross.
 - The design of the seven, with what was read for it: `docs/MECHANICS.md`.
 - **Camp**: `core/combat/Camp.gd`, numbers and lines in `data/mechanics.json`, checks in `x_camp`. In 144 fights each with and without: lit in 39 of 100, wins +0.01 +- 0.01, deaths -0.02 +- 0.04, 3 seconds longer.
 - **Left behind** (`Cache`): supplies or a warning for the next squad on that floor. **Taken, not dead** (`Taken`): seven days to fetch somebody who was dragged off. In 477 simulated trips the first version never happened once, because it needed an open portal. Now it also happens far from all the others and to one of a squad nobody came back from: 6 in 300 trips, all fetched, before the odds were raised once more.
