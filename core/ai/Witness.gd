@@ -264,7 +264,7 @@ static func _own_lines(s: GameSession, story: Dictionary, h: HeroData, v: Dictio
 				if same and int(m["day"]) == int(story["day"]):
 					out.append("{dead} got me out that day. I couldn't do it back.")
 				elif same:
-					out.append("{dead} got me out once, on Floor %d. I never paid it back." % int(m["floor"]))
+					out.append(SideDoors.words("{dead} got me out once, on Floor {floor}. I never paid it back.", int(m["floor"])).replace("{floor}", str(int(m["floor"]))))
 			"left":
 				out.append("I went through the portal without {dead}." if same else "I left %s behind once. I know how this goes." % m["who"])
 			"saw_die":
@@ -334,7 +334,7 @@ static func text(story: Dictionary, v: Dictionary) -> String:
 	values["By"] = by.left(1).to_upper() + by.substr(1) if by.begins_with("the ") else Tables.a_or_an(by).left(1).to_upper() + Tables.a_or_an(by).substr(1)
 	values["aby"] = by if by.begins_with("the ") else Tables.a_or_an(by)
 	if story["kind"] == "rescue":
-		return str(t["rescue_saw" if v["saw"] else "rescue_told"]).format(values)
+		return SideDoors.words(str(t["rescue_saw" if v["saw"] else "rescue_told"]), int(story["floor"])).format(values)
 	var say: Dictionary = t["voices"].get(str(v.get("voice", "")), t)    # a version from an older save has no voice
 	var parts: Dictionary = {
 		"open": str(say["saw" if v["saw"] else "told"]),
@@ -352,7 +352,7 @@ static func text(story: Dictionary, v: Dictionary) -> String:
 			out.append(parts[key])
 	if str(v.get("own", "")) != "":          # a version from an older save has none
 		out.append(str(v["own"]))
-	return " ".join(out).format(values)
+	return SideDoors.words(" ".join(out), int(story["floor"])).format(values)
 
 
 ## The few holders whose accounts are furthest apart, so a page does not print the same thing three times.

@@ -66,6 +66,9 @@
   sanity, food, friendships, obedience, or nerve at the edge. The six from 0.1 keep their ids and gifts and have a price now, also for people in older saves.
 - An Engraving can be sought at the Bloodline Altar (`core/citadel/AltarDescent.gd`). The document has no such thing. The odds of dying are shown before the choice and are the ones
   rolled, the person may refuse, and a close friend asks you not to.
+- **Side doors** (`data/doors.json`, `core/tower/SideDoors.gd`) are the document's Daily Dungeons. It asks for biomes and drops that change by weekday; here each of the six also has one rule of its own in the
+  fight. A day runs from dawn to dawn, one squad goes through each open door once, and they open after Floor 2. They pay experience, gold, stones, potions, scrap or elements, never Gems.
+- Fire on the floor (the Hot Floor) burns enemies too, but does not finish them. The document's acid and magma only hurt people.
 - **One seed is one whole world.** The document draws every account's people from 32 to 64 dying worlds. The owner wants everybody from the seed's own world, and no end to how many worlds there are.
   So a new account has one world of 4 to 6 lands and 34 to 60 towns, put together from the seed (`core/world/OneWorld.gd`, `data/one_world.json`): sounds and names, lands, colouring, trades, arms,
   habits, customs, sides, what is ending it, and the light over the settlement. What the document says about a world of origin is now true of a town: compatriots, old enemies, harmonised synthesis,

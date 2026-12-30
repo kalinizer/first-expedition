@@ -44,7 +44,7 @@ func _show() -> void:
 	face.size = face.custom_minimum_size
 	face.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var words: VBoxContainer = UiKit.col([UiKit.named(str(d["name"]), 40, UiKit.SEPIA, 24, "title"),
-		UiKit.para(str(kept["how"]) if str(kept.get("how", "")) != "" else "%s, Floor %d." % [d["killer"], int(kept.get("floor", 0))], 17, soft)], 2)
+		UiKit.para(str(kept["how"]) if str(kept.get("how", "")) != "" else "%s, %s." % [d["killer"], SideDoors.name_of(int(kept.get("floor", 0)))], 17, soft)], 2)
 	if str(kept.get("last_words", "")) != "":
 		var said: Label = UiKit.para("\u201c%s\u201d" % kept["last_words"], 24, UiKit.SEPIA)
 		said.add_theme_font_override("font", UiKit.font("quote"))

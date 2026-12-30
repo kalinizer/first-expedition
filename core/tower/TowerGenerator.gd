@@ -12,10 +12,11 @@ static func top_floor() -> int:
 ## "missions" in the table: the same place with something in it that has to last.
 static func blueprint(root: int, floor_num: int, difficulty: String, patrol: bool = false, mission: String = "", airs: bool = false) -> FloorBlueprint:
 	var t: Dictionary = Tables.table("floors_1_20")
-	if not t["floors"].has(str(floor_num)):
+	var beside: bool = SideDoors.id_of(floor_num) != ""
+	if not t["floors"].has(str(SideDoors.depth_of(floor_num) if beside else floor_num)):
 		return null
-	var f: Dictionary = t["floors"][str(floor_num)]
-	var rng: DeterministicStream = DeterministicStream.derive(root, "TOWER", floor_num)
+	var f: Dictionary = SideDoors.ground(floor_num) if beside else t["floors"][str(floor_num)]
+	var rng: DeterministicStream = DeterministicStream.derive(root, "SIDE_DOOR" if beside else "TOWER", floor_num)
 	if mission != "":
 		f = f.merged(t["missions"][mission], true)
 		if not f.has("guards"):          # a night visit finds the very ground it knows from the day
@@ -38,6 +39,8 @@ static func blueprint(root: int, floor_num: int, difficulty: String, patrol: boo
 		b.walls.append({"x": float(w["x"]) + rng.range_f(-0.8, 0.8), "gap_from": float(w["gap"][0]) + slide, "gap_to": float(w["gap"][1]) + slide})
 	for m: Array in f["mud"]:
 		b.mud.append(Vector3(float(m[0]) + rng.range_f(-1.2, 1.2), clampf(float(m[1]) + rng.range_f(-1.5, 1.5), 2.0, b.size.y - 2.0), float(m[2])))
+	for z: Array in f.get("burns", []):
+		b.hazards.append({"kind": "magma", "pos": Vector2(float(z[0]) + rng.range_f(-0.8, 0.8), float(z[1]) + rng.range_f(-0.5, 0.5)), "radius": float(z[2]), "all": true})
 	for i: int in b.walls.size():
 		var w: Dictionary = b.walls[i]
 		var door: Vector2 = Vector2(w["x"], (float(w["gap_from"]) + float(w["gap_to"])) / 2.0)

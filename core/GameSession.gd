@@ -52,6 +52,8 @@ var last_rank: int = 0                    # my place on the board at the last da
 var everyone: String = ""                # an order to the whole settlement, until dawn: "train", "rest" or ""
 var patrol_day: int = 0                   # the day patrols_today counts for
 var patrols_today: int = 0                # patrols that brought something home on that day
+var doors_day: int = 0                    # the day doors_used counts for, dawn to dawn. See SideDoors.gd
+var doors_used: Array[String] = []        # side doors somebody has been through on it
 var rank_hidden: bool = false             # the world chose its own difficulty and has not shown it yet. See WorldRank.gd
 var base_level: int = 1                   # the last level of the base that was announced. See BaseLevel.gd
 var base_name: String = ""               # what the Master called it, or "" for the name it came with
@@ -1821,7 +1823,10 @@ func start_expedition(floor_num: int, squad: Array[String], leader_id: String, p
 		return no(busy())
 	if _plan_problem(plan, squad) != "":
 		return no(_plan_problem(plan, squad))
-	if floor_num > highest_open_floor() or floor_num < 1:
+	if SideDoors.is_door(floor_num):
+		if SideDoors.problem(self, floor_num) != "":
+			return no(SideDoors.problem(self, floor_num))
+	elif floor_num > highest_open_floor() or floor_num < 1:
 		return no("Clear Floor %d first" % highest_open_floor())
 	if mission != "" and not missions_open(floor_num).has(mission):
 		return no("There is nothing like that on this floor yet")
@@ -1857,6 +1862,8 @@ func start_expedition(floor_num: int, squad: Array[String], leader_id: String, p
 	raid.keepers.assign(second)
 	if not raid.night.is_empty():
 		raid.night["who"] = _captive().to_dict()
+	if SideDoors.is_door(floor_num):
+		SideDoors.enter(self, floor_num)
 	return OK
 
 
@@ -1923,8 +1930,9 @@ func finish_expedition() -> Dictionary:
 		return _finish_mock()
 	var found: Dictionary = Trace.bring_home(self)
 	_read_pages()                        # an Engraving can wake in the fight that kills its owner
-	var floor_num: int = raid.bp.floor_number
-	var first_clear: bool = raid.outcome == "clear" and floor_num > floors_cleared
+	var floor_num: int = SideDoors.place_of(raid.bp.floor_number)
+	var beside: bool = SideDoors.is_door(floor_num)
+	var first_clear: bool = raid.outcome == "clear" and floor_num > floors_cleared and not beside
 	var rng: DeterministicStream = _next_stream("RAID")
 	var r: Dictionary = {
 		"floor": floor_num, "floor_name": raid.bp.floor_name, "outcome": raid.outcome, "first_clear": first_clear, "seconds": raid.time,
@@ -1948,8 +1956,12 @@ func finish_expedition() -> Dictionary:
 	var mission: Dictionary = TowerGenerator.mission_row(raid.bp.mission)
 	if raid.outcome == "clear":
 		pay *= float(mission.get("quiet_pay" if NightWatch.quiet(raid) else "pay", 1.0))
+	if beside and raid.outcome == "clear" and bool(SideDoors.row(floor_num).get("per_kill", false)):
+		pay = _share_slain()
 	r["pay"] = roundi(pay * 100.0)
-	if raid.outcome == "clear":
+	if raid.outcome == "clear" and beside:
+		r["gains"] = SideDoors.pay(self, raid.bp, pay)
+	elif raid.outcome == "clear":
 		r["gains"] = _reward(raid.bp, first_clear, rng, pay)
 		if first_clear:
 			floors_cleared = floor_num
@@ -1958,12 +1970,15 @@ func finish_expedition() -> Dictionary:
 			if floor_num == int(BaseLevel.rules()["after_floor"]):
 				say(BaseLevel.rules()["open"])
 			note_level()
-	if raid.outcome == "clear":
+			if floor_num == int(SideDoors.table()["after_floor"]):
+				say(str(SideDoors.table()["text"]["opened"]).format({"fairy": Tables.word("fairy")}))
+				SideDoors.morning(self)
+	if raid.outcome == "clear" and not beside:      # the doors pay in everything except gems
 		_elite_gems(r, pay)
 	if not found.is_empty():
 		r["gains"]["gems"] = int(r["gains"].get("gems", 0)) + int(found["gems"])
 	var share: float = 1.0 if raid.outcome == "clear" else 0.35 * _share_slain()
-	var xp: int = roundi(float(raid.bp.reward["xp"]) * share * (1.0 if first_clear or raid.outcome != "clear" else float(Tables.table("floors_1_20")["patrol"]["xp"])) * pay)
+	var xp: int = roundi(float(raid.bp.reward["xp"]) * share * (1.0 if first_clear or beside or raid.outcome != "clear" else float(Tables.table("floors_1_20")["patrol"]["xp"])) * pay)
 	var bandages: int = support.size()
 	var rows: Array[Dictionary] = []
 	for u: CombatUnit in raid.units:
@@ -2002,6 +2017,8 @@ func finish_expedition() -> Dictionary:
 	r["renown"] = {"clear": 100 * floor_num if first_clear else 15, "evacuated": 5, "wipe": 0}[raid.outcome]
 	if not mission.is_empty():
 		_after_the_mission(r, mission)
+	if beside:
+		SideDoors.bring_home(self, r, pay)
 	if repeat:
 		r["renown"] = 0                  # the board hears about the first one
 	r["renown"] += int(found.get("renown", 0))
@@ -2186,7 +2203,7 @@ func memory_lines(hero_id: String) -> Array[String]:
 		return out
 	for i: int in range(h.memories.size() - 1, -1, -1):
 		var m: Dictionary = h.memories[i]
-		out.append("Day %d: %s." % [int(m["day"]), str(Tables.table("memories")["kinds"][m["kind"]]["line"]).format(m)])
+		out.append("Day %d: %s." % [int(m["day"]), SideDoors.words(str(Tables.table("memories")["kinds"][m["kind"]]["line"]), int(m.get("floor", 0))).format(m)])
 	return out
 
 
@@ -2207,7 +2224,7 @@ func _bury(u: CombatUnit, floor_num: int, r: Dictionary) -> void:
 		if e["kind"] == "death" and e["hero"] == h.hero_id:
 			killer = e["killer"]
 	r["dead"].append({"id": h.hero_id, "name": h.hero_name, "killer": killer, "visual": h.visual.duplicate(), "star": h.star_rank})
-	memorial.record_death(h, world_of(h).world_name, clock.day(), "Killed by %s, Floor %d" % [killer, floor_num], floor_num, {
+	memorial.record_death(h, world_of(h).world_name, clock.day(), "Killed by %s, %s" % [killer, SideDoors.name_of(floor_num)], floor_num, {
 		"killer": killer, "how": Grief.how(h, killer, raid), "last_words": Grief.last_words(h), "mourners": _grieve(h, killer),
 		"unfinished": "" if Nature.goal_done(h) else str(Nature.goal(h)["left"]), "bed": h.terrace})
 	if one_world and (r["dead"] as Array).size() == 1:      # once an expedition, however many it was
@@ -2270,7 +2287,7 @@ func _wound(u: CombatUnit, rng: DeterministicStream) -> String:
 	if got.is_empty():
 		return ""
 	# The wound names whoever really brought them that low, so the dossier and their memory agree
-	u.hero.add_injury(got["id"], got["grade"], "%s, Floor %d" % [u.worst_name if u.worst_name != "" else got["by"], raid.bp.floor_number])
+	u.hero.add_injury(got["id"], got["grade"], "%s, %s" % [u.worst_name if u.worst_name != "" else got["by"], SideDoors.name_of(raid.bp.floor_number)])
 	u.hero.station = "barracks"
 	return got["id"]
 
@@ -2421,7 +2438,7 @@ func resolve_decision(choice_id: String) -> Dictionary:
 			memorial.enshrine(relic)
 		elif e.has("inherit"):
 			memorial.recovered.erase(relic)
-			relic["history"] = "Carried by %s until Floor %d" % [relic["owner"], int(report.get("floor", 0))]
+			relic["history"] = "Carried by %s until %s" % [relic["owner"], SideDoors.name_of(int(report.get("floor", 0)))]
 			relic["quality"] = float(relic["quality"]) + 0.08
 			if friend != null and friend.weapon["kind"] == relic["kind"]:
 				_hand_over(friend, relic)
@@ -2938,6 +2955,7 @@ func _dawn(rng: DeterministicStream) -> void:
 	_read_pages()
 	_weekly_board()
 	_board_moved()
+	SideDoors.morning(self)
 	if decision.is_empty() and trial.is_empty() and raid == null:
 		_morning()
 	EventBus.day_started.emit(clock.day())
@@ -3065,7 +3083,7 @@ func to_dict() -> Dictionary:
 		"trial": trial.duplicate(true), "ruins": ruins.duplicate(true), "mock": mock.duplicate(true), "last_mock_day": last_mock_day,
 		"told": told.duplicate(true),
 		"support": support.duplicate(), "codex": codex.duplicate(true), "traces": traces.duplicate(true), "last_dispatch": last_dispatch, "sent_away": sent_away.duplicate(true), "last_rank": last_rank,
-		"everyone": everyone, "patrol_day": patrol_day, "patrols_today": patrols_today,
+		"everyone": everyone, "patrol_day": patrol_day, "patrols_today": patrols_today, "doors_day": doors_day, "doors_used": doors_used.duplicate(),
 		"base_generator_version": HomeDimension.version(citadel.dimension), "rank_hidden": rank_hidden, "base_level": base_level, "base_name": base_name, "named_day": named_day, "name_read": name_read,
 		"haunted": haunted.duplicate(true), "stories": stories.duplicate(true),
 		"threads": threads.duplicate(true), "nemesis": nemesis.duplicate(true), "recent": recent.duplicate(true),
@@ -3096,6 +3114,8 @@ static func from_dict(d: Dictionary) -> GameSession:
 	s.patrol_day = d.get("patrol_day", 0)
 	s.everyone = str(d.get("everyone", ""))
 	s.patrols_today = d.get("patrols_today", 0)
+	s.doors_day = d.get("doors_day", 0)
+	s.doors_used.assign(d.get("doors_used", []))
 	s.sent_away.assign((d.get("sent_away", []) as Array).duplicate(true))
 	s.heroes.assign(s.heroes.filter(func(h: HeroData) -> bool: return s.memorial.of(h.hero_id).is_empty()))     # nobody is both
 	s.floors_cleared = d["floors_cleared"]
