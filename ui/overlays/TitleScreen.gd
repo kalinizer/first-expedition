@@ -180,7 +180,7 @@ func _choices_of() -> Control:
 		c.add_child(Pennant.button("Choose a world", "world", false, _open_form))
 	else:
 		c.add_child(Pennant.button("Continue", "play", true, _enter))
-	c.add_child(Pennant.button("Play on a server", "world", false, _open_server))
+	c.add_child(Pennant.button("Play on a server", "chain", false, _open_server))
 	c.add_child(Pennant.button("News", "log", false, _open_news))
 	if not _account.is_empty():
 		c.add_child(Pennant.button("Account", "person", false, _open_account))

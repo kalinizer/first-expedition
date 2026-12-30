@@ -22,7 +22,7 @@ static func make(first: String = "") -> ServerOverlay:
 
 
 func _ready() -> void:
-	setup("Play on a server", 0.62, 0.86, true, "world")
+	setup("Play on a server", 0.62, 0.86, true, "chain")
 	_known = ServerLink.remembered()
 	body.add_child(UiKit.para("The account lies on the server and not on this device. Without the server there is no game. Your own account here stays as it is.", 15))
 	_address = _line("Address", _known["address"], 60)
@@ -48,18 +48,20 @@ func _line(hint: String, text: String, most: int) -> LineEdit:
 
 func _choices() -> void:
 	UiKit.clear(_foot)
+	var known: bool = str(_known["code"]) != ""
 	if _paste:
 		_code = _line("Transfer code", "", 40)
-		_foot.add_child(_code)
+		_foot.add_child(UiKit.row([UiKit.grow(_code), UiKit.button("Open", "main", func() -> void: _enter(_code.text), "check")], 8))
 		_foot.add_child(UiKit.row([UiKit.button("Back", "", func() -> void:
 			_paste = false
-			_choices(), "back"), UiKit.grow(UiKit.button("Open this account", "main", func() -> void: _enter(_code.text), "check"))], 8))
+			_say("")
+			_choices(), "back"), UiKit.grow(UiKit.button("New account", "", _register, "plus"))], 8))
 		return
-	var known: bool = str(_known["code"]) != ""
 	if known:
 		_foot.add_child(UiKit.button("Continue", "main", func() -> void: _enter(_known["code"]), "play"))
-	var others: HBoxContainer = UiKit.row([UiKit.grow(UiKit.button("I have a code", "", func() -> void:
+	var others: HBoxContainer = UiKit.row([UiKit.grow(UiKit.button("Another account" if known else "I have a code", "", func() -> void:
 		_paste = true
+		_say("This device remembers one code. Write yours down before you open another account." if known else "")
 		_choices(), "person"))], 8)
 	if known:
 		others.add_child(UiKit.grow(UiKit.button("Show my code", "", _show_code, "eye")))
@@ -112,7 +114,7 @@ func _entered() -> void:
 	# The one moment to see the code: the server does not know it any more
 	_show_code()
 	UiKit.clear(_foot)
-	_foot.add_child(UiKit.row([UiKit.grow(UiKit.button("Copy the code", "", func() -> void: DisplayServer.clipboard_set(l.code), "archive")), UiKit.grow(UiKit.button("Begin", "main", _go, "play"))], 8))
+	_foot.add_child(UiKit.row([UiKit.grow(UiKit.button("Copy the code", "", func() -> void: DisplayServer.clipboard_set(l.code), "archive")), UiKit.grow(UiKit.button("Start playing", "main", _go, "play"))], 8))
 
 
 func _go() -> void:
