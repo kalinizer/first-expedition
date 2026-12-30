@@ -796,7 +796,7 @@ func _begin_arrow(at: Vector2) -> void:
 	if GameState.paused:
 		combat_hud.flash_reason("Resume first")
 		return
-	var why: String = arena.sim.begin_aim()
+	var why: String = GameState.begin_aim()
 	if why != "":
 		combat_hud.flash_reason(why)
 		return
@@ -828,7 +828,7 @@ func _on_drop(at: Vector2) -> void:
 			_on_drag(at)
 			swipe.aiming = false
 			arena.follow = true
-			arena.sim.ctl.stop_slowmo()
+			GameState.stop_slow()
 			if swipe.from_point.distance_to(swipe.to_point) > 1.0:
 				var r: Dictionary = GameState.issue_tactical_arrow(swipe.from_point, swipe.to_point, swipe.part)
 				if not r["ok"]:
@@ -865,7 +865,7 @@ func _on_cancel() -> void:
 		swipe.placing = {}
 		swipe.aiming = false
 		arena.follow = true
-		arena.sim.ctl.stop_slowmo()
+		GameState.stop_slow()
 		return
 	if _lifted != "" and crowd != null:
 		var a: Dictionary = crowd.actors.get(_lifted, {})

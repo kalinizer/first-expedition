@@ -33,6 +33,7 @@ var notes: Array[Dictionary] = []         # {at, text, tone}
 var raid: CombatSimulator = null
 var raid_squad: Array[String] = []
 var raid_start: Dictionary = {}           # what the squad looked like on the way in
+var orders: Array[Array] = []              # what the Master has done in this fight, in order, with its ticks. Not saved. See FightRecord
 var report: Dictionary = {}               # the last debrief, until it has been read
 var decision: Dictionary = {}             # the choice waiting for the Master
 var trial: Dictionary = {}                # a finished Promotion trial not yet watched
@@ -85,6 +86,15 @@ static func create(seed_value: int, diff: String, whole: bool = true) -> GameSes
 	s.citadel.stock["healing_potion"] = 1      # left in the store by whoever was here before: neither is sold for Gems
 	s.citadel.stock["barricade"] = 1
 	s._build_atlas()
+	return s
+
+
+## The first moment of a new account. An empty difficulty leaves it to the world.
+static func begin(seed_value: int, diff: String) -> GameSession:
+	var s: GameSession = GameSession.create(seed_value, WorldRank.of(seed_value) if diff == "" else diff)
+	s.rank_hidden = diff == ""
+	HomeDimension.begin(s)
+	OneWorld.begin(s)
 	return s
 
 
@@ -1716,6 +1726,7 @@ func reasons(hero_id: String, squad: Array[String] = [], floor_num: int = 0, lea
 
 
 func _set_up_raid(floor_num: int, people: Array[HeroData], leader_id: String, stream: String, plan: Dictionary, side: String, mission: String = "") -> void:
+	orders.clear()
 	raid = CombatSimulator.new()
 	raid.minds = _next_stream("MINDS")
 	raid.ctl.tactics_level = citadel.level("tactics")
@@ -1830,7 +1841,7 @@ func buy_in_raid(item_id: String, at: Vector2) -> Dictionary:
 			citadel.stock[i["shelf"]] = int(citadel.stock[i["shelf"]]) - 1
 		else:
 			citadel.gems -= int(i["price"])
-		return r
+		return _written(r, ["buy", item_id, at.x, at.y])
 	return no("The shop does not carry that")
 
 
@@ -1912,19 +1923,49 @@ func appoint(office: String, id: String) -> Dictionary:
 
 
 func issue_tactical_arrow(from: Vector2, to: Vector2, part: String = "") -> Dictionary:
-	return raid.issue_tactical_arrow(from, to, part) if raid != null else no("Nobody is in the Tower")
+	if raid == null:
+		return no("Nobody is in the Tower")
+	return _written(raid.issue_tactical_arrow(from, to, part), ["arrow", from.x, from.y, to.x, to.y, part])
 
 
 func shift_formation(to: String) -> Dictionary:
-	return CombatRules.shift(raid, to) if raid != null else no("Nobody is in the Tower")
+	return _written(CombatRules.shift(raid, to), ["shift", to]) if raid != null else no("Nobody is in the Tower")
 
 
 func rally_flare(at: Vector2) -> Dictionary:
-	return raid.rally_flare(at) if raid != null else no("Nobody is in the Tower")
+	return _written(raid.rally_flare(at), ["flare", at.x, at.y]) if raid != null else no("Nobody is in the Tower")
 
 
 func emergency_evacuate() -> Dictionary:
-	return raid.emergency_evacuate() if raid != null else no("Nobody is in the Tower")
+	return _written(raid.emergency_evacuate(), ["evac"]) if raid != null else no("Nobody is in the Tower")
+
+
+## Slow time costs energy and moves the field, so it belongs to the record of the fight like any order.
+## "" when an arrow can be aimed, otherwise why not.
+func begin_aim() -> String:
+	if raid == null:
+		return "Nobody is in the Tower"
+	var why: String = raid.begin_aim()
+	if why == "":
+		_written(OK, ["aim"])
+	return why
+
+
+func start_slow() -> bool:
+	return raid != null and raid.ctl.start_slowmo() and _written(OK, ["slow"])["ok"]
+
+
+func stop_slow() -> void:
+	if raid != null and (raid.ctl.slowmo or raid.ctl.reserve > 0.0):
+		raid.ctl.stop_slowmo()
+		_written(OK, ["fast"])
+
+
+## Puts an order that was taken into the record, with the tick it was given on.
+func _written(result: Dictionary, order: Array) -> Dictionary:
+	if result["ok"]:
+		orders.append([raid.ticks] + order)
+	return result
 
 
 ## Patrols that have already paid today.

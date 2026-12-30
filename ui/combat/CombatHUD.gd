@@ -238,7 +238,7 @@ func _open_shop() -> void:
 		return
 	placing = {}
 	_close_stances()
-	_shop_slow = not sim.ctl.slowmo and sim.ctl.start_slowmo()
+	_shop_slow = not sim.ctl.slowmo and GameState.start_slow()
 	_tray = ShopTray.new()
 	_tray.anchor_left = 0.0
 	_tray.anchor_right = 1.0
@@ -275,7 +275,7 @@ func close_shop(keep_slow: bool = false) -> void:
 
 func _end_slow() -> void:
 	if _shop_slow:
-		sim.ctl.stop_slowmo()
+		GameState.stop_slow()
 	_shop_slow = false
 
 
