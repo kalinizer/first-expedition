@@ -42,6 +42,7 @@ var _account: Dictionary = {}              # what the save says, or empty
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	theme = UiKit.theme()
+	LiveContent.wake()
 	var status: int = GameState.save_status()
 	if status == IronmanSerializer.Status.OK:
 		_account = IronmanSerializer.newest(GameState.slot)["data"]
@@ -71,6 +72,8 @@ func _ready() -> void:
 	add_child(_signs)
 	_show_form(_menu == null)
 	_show_choices()
+	if GameState.parting != "":
+		_open_server()
 
 
 ## The picture is wider than any screen it has to fill: it is cut at the sides, and on a very wide phone at the top.
@@ -177,6 +180,7 @@ func _choices_of() -> Control:
 		c.add_child(Pennant.button("Choose a world", "world", false, _open_form))
 	else:
 		c.add_child(Pennant.button("Continue", "play", true, _enter))
+	c.add_child(Pennant.button("Play on a server", "world", false, _open_server))
 	c.add_child(Pennant.button("News", "log", false, _open_news))
 	if not _account.is_empty():
 		c.add_child(Pennant.button("Account", "person", false, _open_account))
@@ -235,6 +239,16 @@ func _enter() -> void:
 
 func _open_settings() -> void:
 	add_child(SettingsOverlay.new())
+
+
+## An account that lies somewhere else. The one on this device is not touched.
+func _open_server() -> void:
+	var page: ServerOverlay = ServerOverlay.make(GameState.parting)
+	GameState.parting = ""
+	page.ready_to_play.connect(func(link: ServerLink) -> void:
+		GameState.go_online(link)
+		started.emit())
+	add_child(page)
 
 
 func _open_news() -> void:

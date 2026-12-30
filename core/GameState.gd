@@ -20,6 +20,7 @@ var _bank: float = 0.0
 var _living: bool = false                 # an hour is being lived right now, with somebody watching
 var _news: String = ""
 var _away: bool = false                   # the client cannot be seen
+var parting: String = ""                  # why a server was left, for the title screen to say once
 var link: ServerLink = null               # the server that owns the account, or null: the account lies on this device
 
 

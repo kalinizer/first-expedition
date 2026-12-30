@@ -11,7 +11,6 @@ const NEW_A_MINUTE: int = 20
 const ACCOUNTS: int = 5000
 const TRIES: int = 5                      # wrong codes on one line
 const SILENCE: int = 30000                # ms without a word, and the line is closed
-const TALK: float = 30.0                  # messages a second one device may send, with a reserve of twice that
 const DONE_KEPT: int = 40                 # answers kept, for a device that did not hear them. More than ServerLink ever has waiting
 const AHEAD: int = 1200                   # ticks a fight may go on between two messages
 const MOST_ORDERS: int = 5000             # in one fight
@@ -19,6 +18,7 @@ const SLICE: int = 200                    # ticks of an abandoned fight in one p
 const HOURS_KEPT: float = 30.0            # lived hours a device may have saved up
 
 var store: AccountStore
+var talk: float = 30.0                    # messages a second one device may send, with a reserve of twice that
 var grace: int = 60000                    # ms after a cut line until a fight goes on without its Master
 var say: Callable = func(text: String) -> void: print("%s %s" % [Time.get_datetime_string_from_system(), text])
 var clock: Callable = Time.get_unix_time_from_system
@@ -35,7 +35,7 @@ class Line extends RefCounted:
 	var id: String = ""                   # whose account it plays
 	var wrong: int = 0
 	var heard: int = 0
-	var may: float = GameServer.TALK * 2.0
+	var may: float = 0.0
 	var filled: int = 0
 
 
@@ -87,9 +87,10 @@ func poll() -> void:
 		fresh.wire = Wire.new(peer, Wire.UP)
 		fresh.heard = now
 		fresh.filled = now
+		fresh.may = talk * 2.0
 		_lines.append(fresh)
 	for l: Line in _lines.duplicate():
-		l.may = minf(TALK * 2.0, l.may + (now - l.filled) / 1000.0 * TALK)
+		l.may = minf(talk * 2.0, l.may + (now - l.filled) / 1000.0 * talk)
 		l.filled = now
 		for m: Dictionary in l.wire.poll():
 			if l.wire.broken != "":
