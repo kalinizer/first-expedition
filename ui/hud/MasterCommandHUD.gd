@@ -36,6 +36,8 @@ var _alerts: Control               # what cannot wait, over the tray
 var _goal: Label
 var _goal_card: Control
 var _tower_note: Label
+var _doors_due: bool = false        # a new day, and its side doors are not named yet
+var _spoken: String = ""            # the last of it, whole
 var _lines: Array[String] = []     # what the fairy still has to say, a sentence or two at a time
 var pins: PlacePins
 var _orders: Button
@@ -88,6 +90,7 @@ func _ready() -> void:
 	_roster.graves_asked.connect(func() -> void: open_requested.emit("lost"))
 	EventBus.state_changed.connect(refresh)
 	EventBus.lobby_note.connect(_on_note)
+	EventBus.day_started.connect(func(_day: int) -> void: _doors_due = true)
 	resized.connect(_make_room)
 	refresh()
 
@@ -436,6 +439,7 @@ func _process(delta: float) -> void:
 
 
 func say(text: String, tone: String = "plain") -> void:
+	_spoken = text
 	_lines = _captions(text)
 	_orb.alert(tone)
 	_next_line()
@@ -444,6 +448,8 @@ func say(text: String, tone: String = "plain") -> void:
 
 ## Shows the next caption, if there is one.
 func _next_line() -> bool:
+	if _lines.is_empty() and _doors_due:
+		_name_doors()
 	if _lines.is_empty():
 		return false
 	_fairy.text = _lines.pop_front()
@@ -466,6 +472,14 @@ static func _captions(text: String) -> Array[String]:
 
 func _on_note(text: String, tone: String) -> void:
 	say(text, tone)
+
+
+## Only the last note of a dawn is spoken. The side doors are gone by the next one, so they are named when she is through with the rest.
+func _name_doors() -> void:
+	_doors_due = false
+	var doors: String = SideDoors.line(GameState.session) if GameState.session != null else ""
+	if doors != "" and _spoken != doors:
+		_lines = _captions(doors)
 
 
 ## One useful thing, chosen from what is actually true right now.

@@ -17,10 +17,11 @@ static func make(r: Dictionary) -> DebriefOverlay:
 
 
 func _ready() -> void:
-	var word: Dictionary = {"clear": "Floor %d cleared" % int(report["floor"]), "evacuated": "Pulled out of Floor %d" % int(report["floor"]), "wipe": "Floor %d took them all" % int(report["floor"])}
-	setup(word[report["outcome"]], 1.0, 1.0, false, {"clear": "check", "evacuated": "exit", "wipe": "skull"}[report["outcome"]])
+	var word: Dictionary = {"clear": "%s cleared", "evacuated": "Pulled out of %s", "wipe": "%s took them all"}
+	var place: String = SideDoors.name_of(int(report["floor"]))
+	setup(str(word[report["outcome"]]) % (place if report["outcome"] != "evacuated" else place.replace("The ", "the ")), 1.0, 1.0, false, {"clear": "check", "evacuated": "exit", "wipe": "skull"}[report["outcome"]])
 	(title_row.get_child(0) as Control).self_modulate = {"clear": UiKit.GREEN, "evacuated": UiKit.GOLD, "wipe": UiKit.RED}[report["outcome"]]
-	head(UiKit.label("%s, %s" % [report["floor_name"], clock(float(report["seconds"]))], 15, UiKit.FAINT), true)
+	head(UiKit.label("%s, %s" % [report["floor_name"] if not SideDoors.is_door(int(report["floor"])) else "Side door", clock(float(report["seconds"]))], 15, UiKit.FAINT), true)
 	_tall = clampf((get_viewport_rect().size.y - 84.0) / 5.0 - 4.0, 50.0, 70.0)
 	var people: VBoxContainer = UiKit.col([], 4)
 	for r: Dictionary in report.get("rows", []):
@@ -232,10 +233,13 @@ func _haul() -> VBoxContainer:
 		if report.has("freed"):
 			c.add_child(UiKit.para(report["freed"], 15, UiKit.GOLD))
 	# what belonged to somebody comes before what was paid
+	if report.has("found"):
+		c.add_child(UiKit.para(report["found"]["line"], 15, UiKit.PAPER))
 	for w: Dictionary in report["relics"]:
 		c.add_child(UiKit.para("%s's %s" % [str(w["owner"]).get_slice(" ", 0), w["name"]], 15, UiKit.GOLD))
 	var g: Dictionary = report["gains"]
-	for p: Array in [["gold", "Gold", "gold"], ["gems", "Gems", "gem"], ["stones", "Stones", "stone"], ["scrap", "Scrap", "scrap"], ["rations", "Rations", "ration"]]:
+	for p: Array in [["gold", "Gold", "gold"], ["gems", "Gems", "gem"], ["stones", "Stones", "stone"], ["scrap", "Scrap", "scrap"], ["rations", "Rations", "ration"],
+			["fire", "Fire", "fire"], ["water", "Water", "water"], ["wind", "Wind", "wind"], ["healing_potion", "Healing potion", "potion_red"], ["calming_potion", "Calming potion", "potion_blue"]]:
 		if int(g.get(p[0], 0)) > 0:
 			c.add_child(_gain(UiKit.icon(p[2], 18), p[1], int(g[p[0]])))
 	if int(report.get("renown", 0)) > 0:

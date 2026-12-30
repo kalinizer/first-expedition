@@ -449,7 +449,7 @@ func _react(e: Dictionary) -> void:
 			Sound.play("burst")
 		"shoot":
 			if e["kind"] == "magic":
-				fx.play(Fx.GLOW, at + to3(u.facing) * 0.5, Vector2.ONE * 1.6, COLD if CombatSimulator.hand_kind(u) == "wand" else Color("ff9a45"), 0.25)
+				fx.play(Fx.GLOW, at + to3(u.facing) * 0.5, Vector2.ONE * 1.6, COLD if u.hero != null and CombatSimulator.hand_kind(u) == "wand" else Color("ff9a45"), 0.25)
 			Sound.play("cast" if e["kind"] == "magic" else "shoot")
 		"act":
 			overlay.say(u.uid, str(e["name"]), Color("f3e7cf"))
@@ -904,6 +904,8 @@ func _draw_field(delta: float, pace: float) -> void:
 		fx.hold(Fx.DOOR, g + Vector3(0, 1.95, 0), Vector2(2.6, 3.9), Color("34d399"), clampf(open_for, 0.0, 1.0), 0.35, "up")
 		fx.hold(Fx.GLOW, g + Vector3(0, 1.5, 0), Vector2.ONE * 7.0, Color("34d399", 0.45), 0.0)
 		fx.hold(Fx.SPARKLE, g + Vector3(0, 2.0, 0.2), Vector2(3.4, 4.0), Color("a7f3d0"), fmod(_age * 0.6, 1.0), 0.0, "up", 0.0, 0.7)
+	for z: Dictionary in sim.bp.hazards:
+		_burning_ground(z)
 	for t: Dictionary in sim.telegraphs:
 		var fill: float = 1.0 - float(t["left"]) / float(t["total"])
 		if t["shape"] == "circle":
@@ -943,6 +945,19 @@ func _look_of(hero_id: String) -> String:
 		if u.hero != null and u.hero.hero_id == hero_id:
 			return u.hero.visual["main"]
 	return "main_sword"
+
+
+## A patch that hurts: its edge on the ground, and for fire some flames that stay inside it.
+func _burning_ground(z: Dictionary) -> void:
+	var tint: Color = {"magma": Color("ff6a24"), "acid": Color("8fbf4a"), "poison": Color("a071d8"), "frost": Color("7cc4ff")}.get(z["kind"], Color("ff6a24"))
+	var r: float = z["radius"]
+	for ring: Array in [[1.0, tint.darkened(0.45)], [0.86, tint.darkened(0.15)], [0.62, tint]]:      # embers, darker to the edge: no outline, that means a blow
+		marks.disc(to3(z["pos"], 0.004), r * float(ring[0]), ring[1], 0)
+	if z["kind"] != "magma":
+		return
+	for i: int in 5:
+		var off: Vector2 = Vector2.from_angle(i * 2.4) * r * (0.25 + 0.13 * i)
+		fx.hold(Fx.FLAME, to3((z["pos"] as Vector2) + off, 0.55), Vector2(0.8, 1.2), Color(tint, 0.9), fmod(_age * 0.9 + i * 0.37, 1.0), 0.0, "up")
 
 
 func _weapon_on_ground(at: Vector3, layer: String, color: Color) -> void:

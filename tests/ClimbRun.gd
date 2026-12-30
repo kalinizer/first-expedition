@@ -1,12 +1,15 @@
 class_name ClimbRun extends RefCounted
 ## The body of tests/Climb.gd, apart because it names project classes.
 ## The player it imitates patrols until the squad is about as strong as the floor asks, builds what helps, heals people first,
-## gives orders in the fight and promotes whoever is ready.
+## gives orders in the fight and promotes whoever is ready. With "doors" it also goes through the side doors.
 
 const RAIDS: int = 110                   # somebody who has not got further by then has given up
 ## Average level it waits for. Floors 4 and up name their own, and it goes in one below that.
 const READY: Array[int] = [0, 0, 3, 8]
 var hasty: bool = false                  # goes up whenever it has five people, whatever they can do
+
+var doors: bool = false                  # goes through a side door as well, on every second morning, when the squad is fit
+var _second: bool = false
 
 const BUILDS: Array[String] = ["yard", "barracks", "mess", "smithy", "tactics", "quarters"]
 
@@ -16,6 +19,7 @@ func run(a: PackedStringArray) -> void:
 	var diff: String = a[1] if a.size() > 1 else "Standard"
 	var from: int = int(a[2]) if a.size() > 2 else 1
 	hasty = a.size() > 3 and a[3] == "hasty"
+	doors = a.size() > 3 and a[3] == "doors"
 	for i: int in n:
 		print("CLIMB ", JSON.stringify(_play(from + i, diff)))
 
@@ -30,7 +34,7 @@ func _play(seed_value: int, diff: String) -> Dictionary:
 	var s: GameSession = GameSession.create(seed_value, diff)
 	HomeDimension.begin(s)
 	var bot: TestBot = TestBot.new(s)
-	var out: Dictionary = {"seed": seed_value, "diff": diff, "floors": {}, "raids": 0, "patrols": 0, "patrol_dead": 0, "promoted": 0, "trials": 0, "changed": []}
+	var out: Dictionary = {"seed": seed_value, "diff": diff, "floors": {}, "raids": 0, "patrols": 0, "patrol_dead": 0, "promoted": 0, "trials": 0, "changed": [], "doors": {}}
 	var idle: int = 0
 	while s.floors_cleared < TowerGenerator.top_floor() and int(out["raids"]) < RAIDS and idle < 40:
 		_morning(s, bot, out)
@@ -99,3 +103,24 @@ func _morning(s: GameSession, bot: TestBot, out: Dictionary) -> void:
 			out["promoted"] += int(s.trial["success"])
 			s.conclude_promotion()
 			break
+	_second = not _second
+	if doors and not _second:
+		_side_doors(s, bot, out)
+
+
+## For each door: how often they went, won, and how many stayed there.
+func _side_doors(s: GameSession, bot: TestBot, out: Dictionary) -> void:
+	for id: String in SideDoors.open(s):
+		var squad: Array[String] = bot.squad()
+		var tired: int = squad.filter(func(who: String) -> bool:
+			return s.hero(who).fatigue > 60.0 or s.hero(who).stress > 55.0 or not s.hero(who).persistent_injuries.is_empty()).size()
+		if squad.size() < 5 or tired > 1:
+			continue
+		var went: Dictionary = bot.go(SideDoors.number(s, id))
+		if went.is_empty():
+			continue
+		var row: Array = (out["doors"] as Dictionary).get_or_add(id, [0, 0, 0])
+		row[0] += 1
+		row[1] += int(went["outcome"] == "clear")
+		row[2] += (went["dead"] as Array).size()
+		bot.manage()

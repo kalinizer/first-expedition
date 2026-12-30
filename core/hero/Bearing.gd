@@ -47,7 +47,8 @@ static func grief(s: GameSession, h: HeroData) -> Dictionary:
 
 ## squad is who goes with them and floor where to; empty and 0 give everything they carry.
 static func parts(s: GameSession, h: HeroData, squad: Array = [], floor_num: int = 0, leader_id: String = "") -> Array[Dictionary]:
-	var out: Array[Dictionary] = []
+	var out: Array[Dictionary] = SideDoors.parts(h, floor_num)
+	floor_num = SideDoors.place_of(floor_num)
 	var g: Dictionary = grief(s, h)
 	if not g.is_empty():
 		var row: Dictionary = rules()["manners"][g["manner"]]
@@ -97,7 +98,7 @@ static func _remembered(s: GameSession, h: HeroData, squad: Array, floor_num: in
 				for k: String in NUMBERS:
 					if row.has(k):
 						part[k] = float(row[k])
-		part["text"] = str(row["why"]).format(m.merged({"effects": words(part)}))
+		part["text"] = SideDoors.words(str(row["why"]), int(m.get("floor", 0))).format(m.merged({"effects": words(part)}))
 		out.append(part)
 	return out
 

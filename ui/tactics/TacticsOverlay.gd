@@ -39,10 +39,10 @@ func _ready() -> void:
 	map = TacticsMap.new()
 	map.bp = s.floor_preview(floor_num, leader, mission)
 	map.leader = leader
-	title_row.add_child(UiKit.fit("%s, Floor %d" % [map.bp.floor_name, floor_num], 15, UiKit.FAINT))
+	title_row.add_child(UiKit.fit("%s, Floor %d" % [map.bp.floor_name, floor_num] if not SideDoors.is_door(floor_num) else map.bp.floor_name, 15, UiKit.FAINT))
 	title_row.get_child(2).queue_free()          # the spacer; the fitted label takes its place
 	title_row.add_child(UiKit.button("Start over", "", _reset, "again"))
-	if mission == "":                    # the table only knows the floor as it was
+	if mission == "" and not SideDoors.is_door(floor_num):                    # the table only knows the floor as it was
 		title_row.add_child(UiKit.button("Mock battle", "", _choose_side, "duel"))
 	title_row.add_child(UiKit.button("Use this plan", "main", func() -> void:
 		planned.emit(current_plan())

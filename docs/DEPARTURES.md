@@ -73,6 +73,9 @@
   Accounts from before keep their many worlds, also for whoever they summon next.
 - **Infiltration is a mission of its own on Floor 2** and not a floor of the climb, because losing it should cost a night and not the way up. The captive is ours: a person from the seed's world, never summoned.
 - **Every seed makes its own base** (`core/world/HomeMaker.gd`). The document has one settlement for everybody, and the rooms in the same places. Each base is also a little better at one kind of work and a little worse at another.
+- **Side doors** (`data/doors.json`, `core/tower/SideDoors.gd`) are the document's Daily Dungeons. It asks for biomes and drops that change by weekday; here each of the six also has one rule of its own in the
+  fight. A day runs from dawn to dawn, one squad goes through each open door once, and they open after Floor 2. They pay experience, gold, stones, potions, scrap or elements, never Gems.
+- Fire on the floor (the Hot Floor) burns enemies too, but does not finish them. The document's acid and magma only hurt people.
 
 ## From the pasted briefs, 30 December 2026
 Done as written unless it is listed here.

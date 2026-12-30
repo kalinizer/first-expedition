@@ -296,7 +296,7 @@ func _draw() -> void:
 		_patch(Vector2(m.x, m.y), m.z, Color("8a6440"), "mud", field)
 	if "hazards" in bp:
 		for h: Dictionary in bp.get("hazards"):
-			_patch(h["pos"], float(h["radius"]), {"acid": UiKit.GREEN, "poison": UiKit.VIOLET, "magma": UiKit.RED, "frost": UiKit.BLUE}.get(h["kind"], UiKit.GOLD), str(h["kind"]), field)
+			_patch(h["pos"], float(h["radius"]), {"acid": UiKit.GREEN, "poison": UiKit.VIOLET, "magma": UiKit.RED, "frost": UiKit.BLUE}.get(h["kind"], UiKit.GOLD), "fire" if h["kind"] == "magma" else str(h["kind"]), field)
 	for w: Dictionary in bp.walls:
 		var x: float = to_screen(Vector2(float(w["x"]), 0)).x
 		for part: Array in [[0.0, float(w["gap_from"])], [float(w["gap_to"]), bp.size.y]]:

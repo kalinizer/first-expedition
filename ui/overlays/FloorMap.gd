@@ -11,6 +11,7 @@ var at: int = 1
 var _left: VBoxContainer
 var _tower: VBoxContainer
 var _scroll: ScrollContainer
+var _beside: VBoxContainer                # the side doors of the day, under the stairs
 
 
 static func make(floor_num: int) -> FloorMap:
@@ -24,11 +25,13 @@ func _ready() -> void:
 	_left = UiKit.col([], 8)
 	_tower = UiKit.col([], 3)
 	_scroll = UiKit.scroll(_tower)
-	var cols: HBoxContainer = UiKit.row([UiKit.grow(_left, 0.9), UiKit.hairline(true), UiKit.grow(_scroll)], 16)
+	_beside = UiKit.col([], 3)
+	var cols: HBoxContainer = UiKit.row([UiKit.grow(_left, 0.9), UiKit.hairline(true), UiKit.grow(UiKit.col([_scroll, _beside], 6))], 16)
 	cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.add_child(cols)
 	_show()
-	_find.call_deferred()
+	if not SideDoors.is_door(at):
+		_find.call_deferred()
 
 
 ## Brings the chosen floor to the middle of what can be seen.
@@ -43,8 +46,62 @@ func _show() -> void:
 	UiKit.clear(_tower)
 	for f: int in range(TowerGenerator.top_floor(), 0, -1):
 		_tower.add_child(_floor(s, f))
+	UiKit.clear(_beside)
+	if SideDoors.unlocked(s):
+		_doors(s)
 	UiKit.clear(_left)
-	_about(s)
+	if SideDoors.is_door(at):
+		_about_door(s)
+	else:
+		_about(s)
+
+
+## Under the Tower: what stands open beside the stairs until the next dawn. A tap shows it, and the week with it.
+func _doors(s: GameSession) -> void:
+	_beside.add_child(UiKit.section("Beside the stairs", "until dawn"))
+	var line: HBoxContainer = UiKit.row([], 6)
+	for id: String in SideDoors.on_day(SideDoors.day(s)):
+		var f: int = SideDoors.number(s, id)
+		var been: bool = SideDoors.used(s, id)
+		line.add_child(UiKit.grow(UiKit.button(SideDoors.table()["doors"][id]["short"], "on" if at == f else "", func() -> void:
+			at = f
+			_show(), "check" if been else "door")))
+	_beside.add_child(line)
+
+
+## A side door: what it asks, what it gives, who stayed, and which day has which.
+func _about_door(s: GameSession) -> void:
+	var row: Dictionary = SideDoors.row(at)
+	var c: VBoxContainer = UiKit.col([], 8)
+	c.add_child(UiKit.col([UiKit.fit(str(row["name"]), 30, UiKit.TEXT, "title"), UiKit.fit("Gives %s" % row["gives"], 15, UiKit.SOFT)], -2))
+	c.add_child(UiKit.para(str(row["rule"]), 15, UiKit.MARK))
+	c.add_child(UiKit.para(str(row["intro"]), 15))
+	c.add_child(ExpeditionOverlay.door_pays(at))
+	var dead: Array[Dictionary] = lost_on(s, SideDoors.place_of(at))
+	if not dead.is_empty():
+		var names: Array[String] = []
+		for d: Dictionary in dead.slice(-6):
+			names.append(str(d["name"]).get_slice(" ", 0))
+		c.add_child(UiKit.section("Never came out"))
+		c.add_child(UiKit.para(", ".join(names) + ".", 17, UiKit.PAPER))
+	c.add_child(UiKit.section("The week"))
+	for i: int in SideDoors.DAYS:
+		var d: int = SideDoors.day(s) + i
+		var those: Array[String] = []
+		for id: String in SideDoors.on_day(d):
+			those.append(str(SideDoors.table()["doors"][id]["short"]))
+		var when: Label = UiKit.label("Today" if i == 0 else "Day %d" % d, 15, UiKit.MARK if i == 0 else UiKit.FAINT)
+		when.custom_minimum_size.x = 58
+		c.add_child(UiKit.row([when, UiKit.para(", ".join(those), 15, UiKit.TEXT if i == 0 else UiKit.SOFT)], 8))
+	_left.add_child(UiKit.scroll(c))
+	var why: String = SideDoors.problem(s, at)
+	var go: Button = UiKit.button("Choose who goes" if why == "" else "Been through today", "main", func() -> void:
+		picked.emit(at)
+		close(), "next")
+	go.disabled = why != ""
+	go.custom_minimum_size.y = 54
+	go.add_theme_font_size_override("font_size", 20)
+	_left.add_child(go)
 
 
 static func lost_on(s: GameSession, f: int) -> Array[Dictionary]:

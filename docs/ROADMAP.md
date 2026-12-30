@@ -21,7 +21,7 @@ Each pass takes the first round that is not ticked. A round too large for one pa
 - [x] 7. Item 29: support as a road from day one
 - [x] 8. Items 3 and 2: survival floors; goals that tell why a world fell
 - [x] 9. Item 4: infiltration, from branch `s-sight`
-- [ ] 10. Item 5: weekday dungeons
+- [x] 10. Item 5: weekday dungeons, from branch `round-10`
 - [x] 11. Items 17 and 18: master and pupil, from branch `s-life`; what is passed on
 - [x] 12. Items 30 and 31: events in chains, people who talk to each other
 - [ ] 13. Items 32 and 33: a story for each person; somebody who knows somebody
@@ -268,3 +268,19 @@ Measured with `tests/Climb.gd`: whole accounts from Floor 1, played by a bot tha
 - Mac only, not published. The code of the last entry with a new number.
 - Checked: signature, a first start from a freshly unpacked zip, a new account through its first expedition at 1280x720, and an older save of 29 December opened at Day 15.
 - Not played by hand.
+
+### Round 10, 30 December 2026: weekday dungeons
+- Six side doors beside the stairs, open from Floor 2 on, each on its own days and with one rule of its own (`data/doors.json`, `core/tower/SideDoors.gd`). One squad through each, once a day. No gems.
+- **The scare was a small sample.** Six accounts had buried 64 with the doors and 29 without. Sixteen Standard accounts, same seeds, once with and once without (`tests/Climb.gd -- 2 Standard <seed> doors`):
+
+| | Without | With |
+|---|---|---|
+| Buried, mean and median | 13.6 and 8.5 | 12.2 and 11 |
+| First tries won | 96% | 96% |
+| Level on Floor 10 | 21.0 | 24.2 |
+| Days until Floor 10 | 21.8 | 15.6 |
+
+- 12 of the 16 buried fewer with the doors, 4 more. All reach Floor 10. All 218 visits were won, 33 people stayed there: about one in seven visits costs somebody.
+- **Weak:** the climb is six days shorter, because the doors give experience. Whether that is too fast is for round 23, the economy along the whole climb. The bot never lost a door, so a door may be too safe to win and still not safe to enter.
+- Seen in the real client at 1280x720: the button on the expedition page, the door's page with its rule, its pay and the week. The fights inside were not looked at again after the merge.
+- 63 cases, 3,251 passed, 0 failed.
