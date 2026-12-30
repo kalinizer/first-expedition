@@ -27,7 +27,7 @@ Each pass takes the first round that is not ticked. A round too large for one pa
 - [x] 13. Items 32 and 33: a story for each person; somebody who knows somebody
 - [x] 14. Items 34 and 35: ageing in the job; the dead who stay with people
 - [x] 15. Items 11 and 12: officers and the rules of the house
-- [ ] 16. Items 13, 14 and 15: rebellion with a leader, truth as a danger, execution
+- [x] 16. Items 13, 14 and 15: rebellion with a leader, truth as a danger, execution
 - [x] 17. Item 16: engravings with grades and a price
 - [ ] 18. Items 36 and 39: enemies who remember; three rivals you know
 - [ ] 19. Items 37, 38 and 24: a reputation, a fairy with an interest of her own, a client that cracks
@@ -324,3 +324,17 @@ Measured with `tests/Climb.gd`: whole accounts from Floor 1, played by a bot tha
 - Each one has the loudness of the one it replaced, so the balance in a fight has not moved. File names are the same.
 - **Weak:** loudness, clipping, length and silence were measured. Nobody has listened to them in the game yet; the owner has a reel.
 - 66 cases, 3,404 passed, 0 failed.
+
+### Round 16, 30 December 2026: rebellion, truth, and an example
+- **Rebellion (item 13, `core/citadel/Revolt.gd`, `data/revolt.json`).** Three or more people, and three in ten, who no longer trust you: one of them talks at night, and you are told two days ahead. Then they are at your door. What they want follows from what happened: dead in the last week, somebody on the Pad, else money.
+- You grant it, sit down with them (it holds if as many stand with you), say no, or make an example of the one who speaks. After a no they strike for three days: no work, no expeditions. Then the leader and two more leave. Win the leader back and it is over at any point.
+- **A promise is a promise:** no expedition for three days, or nobody on the Pad for ten. The door still opens. Everybody sees it.
+- **Truth (item 14, `core/citadel/Truth.gd`).** Somebody with all three recollections back works out what the Tower is. That is what they say, not a confirmed fact of the story. It steadies them and ends their promotions. Keep it quiet (holds while they trust you), tell everybody, or have the chamber take it back.
+- **An example (item 15).** A leader, a caught deserter or somebody who knows, on the Pad in front of everybody. Nobody gets stronger by it. A week of quiet, and trust you do not get back. Barred by your own rule against synthesis, and for levies.
+- **Found on the way:** the question after an expedition was drawn from every row that is not a morning's, so rebels made demands in a content house with nobody dead, every three to six days. Only counting it over whole accounts showed it. Fixed, with a check.
+- **Measured:** a careful player, 5 accounts that finished in time: no rebellion, and the same account as without the feature. A cruel one (goes up unready, somebody on the Pad every third day), 4 accounts of 11 to 126 days: one to five each.
+- Eleven rules were broken on purpose; the checks noticed all eleven.
+- **Weak:** the numbers are my judgement and nobody has played it. The strikers stay by the bunks; they are not drawn sitting in the yard. Four of nine careful accounts and two of six cruel ones ran out of time and are missing.
+- Seen in the real client at 1280x720: the talk, the demand, the strike, the truth. The leaving and the example were checked, not watched.
+- **Open:** once in two whole runs, with the computer busy, the map drew the ruin's pin partly over the panel at the left edge (`x_screens`, ward 0 at 1280x720). Alone it passes. It has to do with timing and is not found yet.
+- 67 cases, 3,495 checks. In the last whole run 2 failed: that pin, and a mistake in this round's own test data. Both cases were run again alone and passed.

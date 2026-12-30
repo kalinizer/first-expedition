@@ -11,10 +11,10 @@ For whoever carries on: another Claude session, or somebody else's Claude. This 
 Only one of you works on this branch at a time. Pull before you start, and hand it back with a push that its owner has agreed to.
 
 ## Where it stands, 30 December 2026
-- Branch `lobby-rings`. 66 cases, 3,404 checks, 0 failed. Build 16 holds everything up to round 14.
+- Branch `lobby-rings`. 67 cases, 3,495 checks; one of them (`x_screens`, a map pin) fails now and then when the computer is busy. Build 16 holds everything up to round 14.
 - Two people work on this now: read `docs/SPLIT.md` for who owns what.
 - Checklist (`docs/NOVEL_CHECKLIST.md`, 40 items): 20 done, 6 partly, 14 open. The order is in `docs/ROADMAP.md`.
-- **Next: round 16**, items 13, 14 and 15 of `docs/NOVEL_CHECKLIST.md`. Ask the owner whether it is free before you begin. Rounds 1 to 15 and 17 are done.
+- **Next: round 18**, items 36 and 39 of `docs/NOVEL_CHECKLIST.md`. Ask the owner whether it is free before you begin. Rounds 1 to 17 are done.
 - Partly done by later work, so read the code first: house rules (`House.gd`), enemies who come back (`Nemesis.gd`), stories from the past (`past_*` in `data/events.json`), hometowns, five and six stars.
 
 ## Commands

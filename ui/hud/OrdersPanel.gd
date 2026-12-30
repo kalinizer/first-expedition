@@ -24,6 +24,8 @@ func refresh() -> void:
 	for o: Array in ORDERS:
 		line.add_child(UiKit.grow(UiKit.tile(o[1], o[2], "on" if now == o[0] else "", func() -> void: _say(o[0]), 48)))
 	var c: VBoxContainer = UiKit.col([UiKit.section("Everyone", "until dawn" if now != "" else ""), line], 8)
+	if Revolt.line(s) != "":
+		c.add_child(UiKit.para(Revolt.line(s), 15, UiKit.EMBER))
 	var plan: Array[Dictionary] = s.post_plan()
 	if not plan.is_empty():
 		var words: PackedStringArray = []

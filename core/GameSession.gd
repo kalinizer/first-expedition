@@ -270,6 +270,7 @@ func _remove(h: HeroData) -> void:
 	haunted.erase(h.hero_id)
 	Masters.left(self, h)
 	Officers.left(self, h)
+	Revolt.left(self, h)
 
 
 func assign_hero_to_station(id: String, station: String) -> Dictionary:
@@ -326,7 +327,7 @@ func order_everyone(what: String) -> Dictionary:
 			if h.persistent_injuries.is_empty():
 				h.activity = POST_ACTIVITY.get(h.station, "Rest")
 				went += 1
-		elif LobbyUtilityAI.obeys(h, what):
+		elif LobbyUtilityAI.obeys(h, what) and Revolt.refuses(self, h) == "":
 			h.activity = LobbyUtilityAI.WHOLE[what]
 			went += 1
 	return {"ok": true, "reason": "", "went": went, "of": heroes.size()}
@@ -788,6 +789,8 @@ func able_to_work(h: HeroData) -> float:
 
 ## Why a wounded person cannot take this post, or why there is no cot for them. "" when they can.
 func _post_problem(h: HeroData, station: String) -> String:
+	if station != "infirmary" and station != "barracks" and Revolt.refuses(self, h) != "":
+		return Revolt.refuses(self, h)
 	if station == "infirmary":
 		if h.persistent_injuries.is_empty():
 			return "One pair of hands at the cots is enough" if healer() != null else ""
@@ -1403,6 +1406,7 @@ func commit_synthesis(host_id: String, fodder_id: String) -> Dictionary:
 	var why: String = synthesis_problem(host, fodder)
 	if why != "":
 		return no(why)
+	Revolt.broke(self, "revolt_pad")
 	var result: Dictionary = SynthesisEngine.commit(host, fodder, bonds, _next_stream("SYNTHESIS"), _panic_scale())
 	_strip(fodder)
 	memorial.record_death(fodder, world_of(fodder).world_name, clock.day(), "Synthesised into " + host.hero_name, 0)
@@ -1622,7 +1626,9 @@ func squad_objections(squad: Array[String], leader_id: String) -> Dictionary:
 	var out: Dictionary = {}
 	var leader: HeroData = hero(leader_id)
 	for id: String in squad:
-		var tag: String = Psyche.refuses_deployment(hero(id))
+		var tag: String = Revolt.refuses(self, hero(id))
+		if tag == "":
+			tag = Psyche.refuses_deployment(hero(id))
 		if tag != "":
 			out[id] = tag
 	if leader != null and leader.loyalty >= 75.0:
@@ -1837,6 +1843,7 @@ func start_expedition(floor_num: int, squad: Array[String], leader_id: String, p
 		if support_objection(id) != "":
 			return no("Somebody at the portal cannot go: %s" % support_objection(id).to_lower())
 	raid_squad.assign(squad)
+	Revolt.broke(self, "revolt_dead")
 	support.assign(second)
 	raid_start = {}
 	for id: String in second:
@@ -2295,7 +2302,7 @@ func _next_decision(r: Dictionary) -> Dictionary:
 		if e["kind"] == "refusal" and survivors.has(e["hero"]):
 			refused = e
 	for ev: Dictionary in Tables.table("events")["events"]:
-		if ev["when"] == "dawn":
+		if ev["when"] in ["dawn", "revolt", "truth"]:      # those have a morning of their own
 			continue
 		var d: Dictionary = {"id": ev["id"], "subject": "", "friend": "", "values": {"fairy": Tables.word("fairy")}}
 		match ev["when"]:
@@ -2402,6 +2409,8 @@ func choice_problem(choice: Dictionary) -> String:
 		return "Not enough rations"
 	if bool(choice["effects"].get("enshrine", false)) and memorial.relics.size() >= memorial.slots():
 		return "The Archive is full"
+	if choice["effects"].has("example"):
+		return Revolt.example_problem(self, hero(decision["subject"]))
 	return ""
 
 
@@ -2496,6 +2505,8 @@ func resolve_decision(choice_id: String) -> Dictionary:
 		_remove(subject)
 		bonds.forget(subject.hero_id)
 		say("%s walked out at first light and did not look back." % subject.given_name(), "bad")
+	Revolt.answered(self, e, decision["id"], subject)
+	Truth.answered(self, e, subject)
 	Talk.answered(self, choice_id)
 	Before.answered(self, decision, choice_id)
 	Chains.begin(self, decision, choice_id)
@@ -2915,8 +2926,14 @@ func _dawn(rng: DeterministicStream) -> void:
 	_board_moved()
 	SideDoors.morning(self)
 	Officers.dawn(self)
+	var urgent: Dictionary = Revolt.dawn(self)
 	if decision.is_empty() and trial.is_empty() and raid == null:
-		_morning()
+		if urgent.is_empty():
+			urgent = Truth.dawn(self)
+		if urgent.is_empty():
+			_morning()
+		else:
+			_ask(urgent)
 	EventBus.day_started.emit(clock.day())
 
 
@@ -2942,6 +2959,11 @@ func _morning() -> void:
 		if days_since("fairy dawn") >= FairyVoice.CHATTER_DAYS and heroes.size() > 0:
 			fairy_says("dawn")
 		return
+	_ask(found)
+
+
+## Puts one morning to the Master.
+func _ask(found: Dictionary) -> void:
 	for ev: Dictionary in Tables.table("events")["events"]:
 		if ev["id"] == found["id"]:
 			decision = found

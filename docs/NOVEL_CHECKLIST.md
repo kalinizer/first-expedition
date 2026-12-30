@@ -30,9 +30,9 @@ permanent death with funerals and mourners, the ranker reborn as one star, world
 | 10 | **Hundreds of people**, with officers who run a part of the base for you | N | L | Eight to a few dozen today. Needs 11 first |
 | 11 | **Officers**: a second in command, quartermaster, head trainer, chosen from your people **Done in round 15.** | N | M | The novel's great lobby runs on them. Also the best cure for micromanagement |
 | 12 | **Rules of the house**: how strict, who is rewarded, what is punished **Done in round 15.** | N | M | Terraces reward by rank, but nothing says what kind of Master you are |
-| 13 | **Rebellion with a leader**, demands and sides | N | M | People refuse, and now and then one walks out. They never act together |
-| 14 | **Truth as a danger**: somebody learns what the Tower is, and cannot be promoted, or tells the others | N | M | Fits memory at promotion. Must be announced, or it is a loss nobody can explain |
-| 15 | **Synthesis as punishment or execution**, seen by everybody | N, D | S | The rules exist. No occasion for it |
+| 13 | **Rebellion with a leader**, demands and sides **Done in round 16.** | N | M | People refuse, and now and then one walks out. They never act together |
+| 14 | **Truth as a danger**: somebody learns what the Tower is, and cannot be promoted, or tells the others **Done in round 16.** | N | M | Fits memory at promotion. Must be announced, or it is a loss nobody can explain |
+| 15 | **Synthesis as punishment or execution**, seen by everybody **Done in round 16.** | N, D | S | The rules exist. No occasion for it |
 | 16 | **Engravings with grades, a price, and a way to seek one that may kill** | N | M | Six exist, all good, all by luck **Done in round 17.** |
 | 17 | **Learning from a person**: a master and a pupil, and a lost master's technique | N | M | Veterans speed up drill. Nobody passes on a skill of their own. Begun on `s-life` **Done in round 11.** |
 | 18 | **Skill transfer station** | N | S | Low priority: 17 does it with people **Done in round 11.** |

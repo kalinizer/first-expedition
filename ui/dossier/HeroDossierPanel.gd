@@ -204,6 +204,10 @@ func _story(c: VBoxContainer, s: GameSession, h: HeroData) -> void:
 		if not with.is_empty():
 			others += 1
 			c.add_child(_fact("duel" if with["kind"] == "clash" else "person", with["line"] + ".", UiKit.EMBER if with["kind"] == "clash" else UiKit.GREEN))
+	if Revolt.with_them(s, h):
+		c.add_child(_fact("person", "Sits with %s in the evenings" % s.citadel.revolt["name"] if s.citadel.revolt["leader"] != h.hero_id else "The others listen to them now", UiKit.EMBER))
+	if Truth.knows(h):
+		c.add_child(_fact("eye", "Has remembered all of it, and worked out the rest", UiKit.VIOLET))
 	var office: String = Officers.office_of(s, h.hero_id)
 	if office != "":
 		c.add_child(_fact(str(Officers.row(office)["icon"]), "%s. %s" % [Officers.row(office)["name"], Officers.way_text(office, h)], UiKit.GOLD))

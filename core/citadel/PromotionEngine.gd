@@ -17,6 +17,8 @@ const FLAWS: Dictionary = {
 static func problem(h: HeroData, stones: int) -> String:
 	if h.star_rank >= 6:
 		return "Cannot rise any further here"
+	if Truth.promotion_problem(h) != "":
+		return Truth.promotion_problem(h)
 	if h.level < h.promotion_level():
 		return "Needs level %d (now %d)" % [h.promotion_level(), h.level]
 	if h.skill_level(h.main_skill()) < 5:

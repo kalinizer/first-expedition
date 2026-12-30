@@ -9,6 +9,8 @@ const READY: Array[int] = [0, 0, 3, 8]
 var hasty: bool = false                  # goes up whenever it has five people, whatever they can do
 
 var doors: bool = false                  # goes through a side door as well, on every second morning, when the squad is fit
+var cruel: bool = false                  # goes up whoever is ready or not, and puts somebody on the Pad every third morning
+var tame: bool = false                   # to compare: they never stand up to the Master together
 var unworn: bool = false                 # to compare: nobody is ever worn down by the job
 var _second: bool = false
 
@@ -19,9 +21,12 @@ func run(a: PackedStringArray) -> void:
 	var n: int = int(a[0]) if a.size() > 0 else 4
 	var diff: String = a[1] if a.size() > 1 else "Standard"
 	var from: int = int(a[2]) if a.size() > 2 else 1
-	hasty = a.size() > 3 and a[3] == "hasty"
+	hasty = a.size() > 3 and a[3] in ["hasty", "cruel"]
 	doors = a.size() > 3 and a[3] == "doors"
 	unworn = a.size() > 3 and a[3] == "unworn"
+	if a.size() > 3 and a[3] == "tame":           # to compare: nobody ever stands up to the Master together
+		tame = true
+	cruel = a.size() > 3 and a[3] == "cruel"
 	for i: int in n:
 		print("CLIMB ", JSON.stringify(_play(from + i, diff)))
 
@@ -48,7 +53,7 @@ func _play(seed_value: int, diff: String) -> Dictionary:
 			patrol = false
 		var hurt: int = s.heroes.filter(func(h: HeroData) -> bool: return not h.persistent_injuries.is_empty() or h.stress > 60.0).size()
 		var went: Dictionary = {}
-		if hurt * 2 <= s.heroes.size():              # otherwise a day in bed
+		if hurt * 2 <= s.heroes.size() and not Revolt.gave_word(s, "revolt_dead"):              # otherwise a day in bed
 			went = bot.go(_patrol(s, level) if patrol else f)
 		if went.is_empty():
 			idle += 1
@@ -86,6 +91,11 @@ func _play(seed_value: int, diff: String) -> Dictionary:
 		for k: String in h.roads:
 			out["roads"].append("%s/%s" % [k, h.roads[k]])
 		out["techniques"].append_array(h.fused_skills)
+	out["days"] = s.clock.day()
+	out["asked"] = {}
+	for id: String in ["revolt_dead", "revolt_pad", "revolt_pay", "truth", "mutiny", "desertion"]:
+		if s.told.has(id):
+			out["asked"][id] = int(s.told[id]["times"])
 	return out
 
 
@@ -101,7 +111,11 @@ func _patrol(s: GameSession, level: float) -> int:
 func _morning(s: GameSession, bot: TestBot, out: Dictionary) -> void:
 	for h: HeroData in s.heroes if unworn else [] as Array[HeroData]:
 		h.expeditions = 0
+	if tame:
+		s.citadel.revolt = {"over": s.clock.day()}
 	bot.manage()
+	if cruel and s.clock.day() % 3 == 0 and s.heroes.size() > 6 and not Revolt.gave_word(s, "revolt_pad"):
+		s.commit_synthesis(s.heroes[0].hero_id, s.heroes[-1].hero_id)
 	if s.citadel.gold > 4000:
 		for id: String in BUILDS:
 			if s.upgrade_facility(id)["ok"]:
