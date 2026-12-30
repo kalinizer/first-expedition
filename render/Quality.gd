@@ -17,6 +17,9 @@ const TABLE: Dictionary = {
 	"high": {"scale": 1.0, "msaa": 2, "glow": true, "sun_shadow": 2048, "lamps": 5, "particles": 1.0, "nature": 0.8, "far_shadows": false, "detail": 1, "mist": true, "rim": true, "ink": false},
 	"ultra": {"scale": 1.0, "msaa": 3, "glow": true, "sun_shadow": 4096, "lamps": 5, "particles": 1.0, "nature": 1.0, "far_shadows": true, "detail": 1, "mist": true, "rim": true, "ink": false},
 }
+## The most lines the 3D picture has on a phone or tablet, whose screens have far more than anybody sees at that size. A tablet of 2136 lines
+## ran at 28 pictures a second on medium without this. The interface stays as sharp as the screen.
+const LINES: Dictionary = {"low": 720, "medium": 1080, "high": 1440, "ultra": 2160}
 const LABELS: Dictionary = {
 	"low": "Low. Softer picture, no cast shadows or pen lines. For older phones or a hot day.",
 	"medium": "Medium. Shadows without glow.",
@@ -25,6 +28,7 @@ const LABELS: Dictionary = {
 }
 
 static var level: String = ""
+static var eased: float = 1.0               # how much of that sharpness is left when the chip cannot follow, see Pace.gd
 ## Effects that can be switched off one by one, in settings.cfg under [effects]. All are on until somebody says otherwise.
 const EFFECTS: Array[String] = ["weather", "wind", "air", "halos", "glow", "flourish"]      # flourish: fireballs, drawn circles, spikes
 
@@ -84,13 +88,25 @@ static func set_level(to: String) -> void:
 	apply()
 
 
+## How much of the screen's own sharpness the 3D picture gets.
+static func scale_for(screen: Vector2i, handheld: bool) -> float:
+	var own: float = get_value("scale")
+	return minf(own, float(LINES[level]) / maxi(1, mini(screen.x, screen.y))) * eased if handheld else own
+
+
+static func ease_to(share: float) -> void:
+	eased = share
+	var tree: SceneTree = Engine.get_main_loop() as SceneTree
+	tree.root.scaling_3d_scale = scale_for(tree.root.size, true)
+
+
 static func apply() -> void:
 	_ensure()
 	var tree: SceneTree = Engine.get_main_loop() as SceneTree
 	if tree != null and tree.root != null:
 		tree.root.positional_shadow_atlas_size = 0      # no torch casts shadows, and the map for it is 8 to 32 MB
 		tree.root.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
-		tree.root.scaling_3d_scale = get_value("scale")
+		tree.root.scaling_3d_scale = scale_for(tree.root.size, OS.has_feature("mobile"))
 		tree.root.msaa_3d = int(get_value("msaa")) as Viewport.MSAA
 	var size: int = get_value("sun_shadow")
 	if size > 0:
