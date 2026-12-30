@@ -1,0 +1,62 @@
+{
+"_note": "What people ask of the Master because of what happened (core/world/Errands.gd). about says which situation an errand comes out of, goal what has to be done on the floor. {A} did it, {B} had it done to them, {G} asks, {n} is somebody, {gist}, {claim} and {town} come from the event. end: paper, person or nothing to decide.",
+"rules": {"gap": 3, "from_floor": 2, "most": 2, "gold": 1100, "gold_floor": 130, "gems": 40, "stand": 2},
+"goals": {
+  "clear": "Win on Floor {floor}.",
+  "with": "Win on Floor {floor} with {who} in the squad, and bring them back.",
+  "fast": "Win on Floor {floor} in under {seconds} seconds.",
+  "whole": "Win on Floor {floor} without losing anybody.",
+  "kill": "{n} is on Floor {floor}. See to it that they do not leave.",
+  "spare": "{n} is on Floor {floor}, armed and afraid. Hold back, and let them go alive.",
+  "mission": "{mission}, on Floor {floor}."
+},
+"text": {"left": "{days} days left.", "last_day": "Today is the last day.", "taken": "It is on the door of Floor {floor}.", "refused": "{who} nodded, and did not ask again.", "enter_kill": "{n} has seen you", "enter_spare": "{n} does not want to fight you"},
+"errands": [
+ {"id": "paper", "about": "proof", "goal": "clear", "days": 12, "end": "paper", "title": "Something in writing",
+  "ask": ["{claim} {who} does not believe a word of it. If anybody wrote down what really happened, it is still in {town}, and that is Floor {floor} now.", "{who} has been asking about {town}, and gets the same answer from everybody, in the same words. \"People who remember a thing do not agree about it,\" they say. They want to go back to Floor {floor} and look properly."],
+  "win": ["It was behind the panelling. {proof} {truth}"], "lose": ["Somebody has been to {town} before you. There is a clean square on the wall where it hung."]},
+ {"id": "race", "about": "proof", "goal": "fast", "days": 6, "end": "paper", "title": "Before it burns",
+  "ask": ["{A} has sent people up to {town} with lamp oil. Whatever is left there will be gone in a few days. {who} says you could still be faster.", "There is smoke on Floor {floor}. {who} has worked it out: they are burning the papers of {town} room by room, and they are slow, because they read them first."],
+  "win": ["The edges were still warm. {proof} {truth}"], "lose": ["You were too late. What is left of the papers of {town} went down in the wash with the coats."]},
+ {"id": "tie", "about": "tie", "goal": "with", "days": 14, "end": "paper", "title": "{who} knows the house",
+  "ask": ["{who} comes from {land}, and knows {town}. They know which stair creaks, and where people there hide things. They would rather not go. They will."],
+  "win": ["{who} went straight to it and did not look at anything else. {proof} {truth}"], "lose": ["{who} has stopped talking about {town}. You waited too long, and they have decided not to know."]},
+ {"id": "witness", "about": "witness", "goal": "spare", "days": 10, "end": "person", "title": "Somebody who was there",
+  "ask": ["{n} was in {town} when {gist}, and is still alive. They are on Floor {floor}, with a weapon and with people who will not let them leave. {who} says: do not kill that one.", "{G} would give a good deal to know what {n} saw in {town}. {n} is on Floor {floor}, and has no reason to trust anybody who comes up those stairs."],
+  "win": ["{n} put the weapon down and talked until it was dark. {truth}"], "lose": ["{n} is dead. Whatever they saw in {town}, nobody will hear it now.", "{n} is not on Floor {floor} any more. Somebody else asked first."]},
+ {"id": "hunt", "about": "crime", "goal": "kill", "days": 10, "end": "", "title": "{n}",
+  "ask": ["{G} has read what you found. They know now that it was {n} of {A}, in {town}. They are not asking for a trial. {n} has been seen on Floor {floor}.", "\"You have the paper,\" says the messenger from {G}. \"We have the graves.\" They want {n} of {A}, who is on Floor {floor}."],
+  "win": ["{n} is dead. {G} sent somebody to look, and then sent what was agreed. {A} knows who it was."], "lose": ["{n} got away. {G} has stopped writing."]},
+ {"id": "loose", "about": "loose", "goal": "kill", "days": 9, "end": "", "title": "{n} again",
+  "ask": ["{n} ran from you once and has been telling people about it. They have a new post on Floor {floor}, and they have asked for more money, because of you."],
+  "win": ["{n} did not run this time. They had written your name on the wall, and under it how you fight. It was quite good."], "lose": ["{n} has moved on. The price for standing in your way has gone up."]},
+ {"id": "thing", "about": "relic", "goal": "clear", "days": 14, "end": "thing", "title": "What {n} carried",
+  "ask": ["{G} is looking for something {n} had in {town}, on the day {gist}. It must still be on Floor {floor}. They say it is worth nothing and that they would pay a lot for it."],
+  "win": ["It was under a floorboard, wrapped in a child's shirt. {n} had scratched a name into it."], "lose": ["A trader came through with a cart full of things from {town}. You did not get to look at all of them."]},
+ {"id": "graves", "about": "graves", "goal": "whole", "days": 14, "end": "", "title": "The dead of {town}",
+  "ask": ["The dead of {town} were never buried. {G} asks whether you would go to Floor {floor} and do it. They ask one more thing: that nobody else should die there."],
+  "win": ["It took all afternoon. {who} read the names, and the others stood with their helmets off. {G} has heard of it."], "lose": ["Nobody has gone to {town}. {G} went themselves, and not all of them came back."]},
+ {"id": "road", "about": "mission", "goal": "mission", "days": 10, "end": "", "title": "{G} needs a hand",
+  "ask": ["There are people of {G} left up there, and they cannot get out by themselves. {who} has talked to one through a door. They know what {A} did in {town}, and they are being kept from telling anybody."],
+  "win": ["They are out. One of them would not let go of {who}'s sleeve. {G} says that they owe you something, and they do not say that often."], "lose": ["The door {who} talked through is open now. There is nobody behind it."]},
+ {"id": "between", "about": "between", "goal": "", "days": 0, "end": "between", "title": "Two people at the gate",
+  "ask": ["Somebody from {A} and somebody from {B} came to the gate on the same morning, and neither will go in while the other is there. Both want the paper from {town}. {A} wants it to go away. {B} wants it nailed to a door."]}
+],
+"ends": {
+ "paper": [
+  {"label": "Give it to {G}", "hint": "{G} will remember it. {A} will hear of it", "after": "{G} sent a cart for it, with a guard. The guard would not say what they were guarding.", "G": 3, "A": -1, "gold": 1500},
+  {"label": "Read it out in the yard", "hint": "Everybody will know what happened in {town}. {A} will not forgive it", "after": "{who} read it, and had to stop once.", "publish": true, "renown": 20, "all": 3},
+  {"label": "Lock it in the Archive", "hint": "You know, {A} knows that you know, and nobody says anything", "after": "It is in the Archive. A week later a basket of fruit came from {A}, without a card.", "A": 2, "gems": 80, "all": -1}],
+ "person": [
+  {"label": "Let {n} go", "hint": "They have said enough. Their own people will hear how you treated them", "after": "{n} went down the road at first light and looked back twice.", "P": 3, "all": 3},
+  {"label": "Ask {n} to say it to everybody", "hint": "It will be known. {n} will need another name after this", "after": "{n} said it standing up, to the whole yard, and then asked for water.", "publish": true, "renown": 25, "stress": 3},
+  {"label": "Hand {n} to {A}", "hint": "{A} pays well, and has never forgotten a favour. Your people will see it", "after": "{A} sent two men and a covered cart. {who} has not eaten at your table since.", "A": 3, "P": -3, "gold": 2600, "all": -5, "stress": 5}],
+ "thing": [
+  {"label": "Give it to {G}", "hint": "It is theirs, if it is anybody's", "after": "{G} did not say thank you. They held it for a long time.", "G": 3, "gold": 900},
+  {"label": "Keep it", "hint": "It goes on the rack. {G} will know", "after": "It hangs on the rack with a label. {G} has asked twice.", "G": -2, "relic": true},
+  {"label": "Give it to {who}", "hint": "They found it, and they would never ask", "after": "{who} sleeps with it beside the bed. {G} has been told that nothing was found.", "relic": true, "who": 8}],
+ "between": [
+  {"label": "{A} gets the paper", "hint": "It will never be seen again. {A} pays for it", "after": "{A}'s man burned it in the yard, in front of you, and counted the money out loud.", "A": 4, "B": -3, "gold": 2800, "bury": true, "all": -2},
+  {"label": "{B} gets the paper", "hint": "It will be on every door by the evening", "after": "By the evening it was on every door between here and the river.", "publish": true, "B": 2, "renown": 15},
+  {"label": "Make them sit down together", "hint": "Neither gets it. They may listen to each other, or to nobody ever again", "after": "They sat across from each other until the candles were changed. In the end both signed something, and both left it on the table.", "A": 1, "B": 1, "all": 1, "stress": -2}]
+}}

@@ -458,6 +458,22 @@ Waiting at Checkpoint 1 for the owner. The diary, pictures and test output are i
 - Seen on the World page, with a line on the Tower screen for what is done up there.
 - **Limits:** 8 long and 10 short outlines, so two worlds can share an outline with other names, culprits and reasons. The truth does not yet change floors or enemies.
 
+### The truth of a world in the Tower, 30 December 2026 (`core/tower/Keepers.gd`, `tests/cases/x_keepers.gd`)
+- **Keepers:** whoever lied about the end pays nine people to stand on nine floors, the same ones for the whole account. Each comes by name instead of others worth as much, and leaves a page of the truth. Never on a boss floor, on a mission, or beside a Nemesis, a grudge or somebody left behind.
+- **Marks:** two of the six kinds of elite carry the end of the world in name and numbers (Glass-Handed, Bark-Skinned, Hollow ...), fourteen in all.
+- **How the long story ends counts:** said aloud, the keepers go home. Kept quiet, they stay.
+- 24 squads with and without a keeper: 17 and 18 floors won, 36 and 32 dead.
+- Only for accounts of one world whose Tower has its air. The fixed finds on the floors ("Why it fell") are the same in every world: they tell what the summoning did, not this world's own secret.
+
+### Living worlds, 30 December 2026 (`docs/LIVING_WORLD.md`)
+- **Every new world has a history** of 10 to 14 events with causes, five sides, liars and proof (`Annals.gd`). It decides what each floor was, who holds it, which marks and bosses are there, what the keepers guard and what the long story is about.
+- **Told is not proven.** The World page keeps the two apart, and shows the gaps (`Lore.gd`).
+- **Ten kinds of errand** come out of what is known (`Errands.gd`), at most two at a time, never sooner than three days apart. What you do with a page changes how five sides stand to you, and that changes their floors.
+- **28 marks do something** instead of only having more health. Bosses have names, a side and a habit of their own.
+- Fixed on the way: the map pins could overlap at 1280x720, and whole-account runs printed nothing since the last join.
+- Accounts from before play as they did.
+- Not there: sides that act without the player, and new maps, goals or bodies. The document says so.
+
 ### On a real tablet, 30 December 2026, on the branch `visual-overhaul`
 - 28 to 60 pictures a second at home and in fights, measured on one tablet: `docs/DEVICE_PROFILING.md` has the numbers and what helped.
 - One finger looks around; orders start on the squad or with holding still (`docs/DEPARTURES.md`, checks in `x_touch.gd`). Menus are no longer torn on an Adreno 825.
@@ -479,4 +495,4 @@ Waiting at Checkpoint 1 for the owner. The diary, pictures and test output are i
 - What enemies know can be given to another player as a code of 43 letters: `core/evolve/Rumour.gd`. No server needed; on a server it is a command like any other (`hear`).
 - A trained network of 107 numbers leans squads a little: `core/evolve/Hunch.gd`, measured in `docs/EVOLUTION.md`, 8.
 - `tests/Climb.gd` had been broken by a join earlier that day. It runs again, and `x_tools` now loads every trial and report.
-- No old check was changed.
+- 99 cases, 5,407 passed, 0 failed, joined with the living worlds. No old check was changed for it.

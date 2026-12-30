@@ -22,6 +22,7 @@ var _seen_shift: float = 0.0
 var _still: int = 0
 var _came_from: Vector3 = Vector3.INF
 var _solved: bool = false
+var _solved_from: Vector3 = Vector3.INF
 var _names: float = READ
 var _wanted: String = ""                   # the place the fairy is talking about keeps its name
 
@@ -138,8 +139,9 @@ func _process(delta: float) -> void:
 	if cam == null or not is_visible_in_tree():
 		return
 	var moved: bool = cam.global_transform != _seen or cam.h_offset != _seen_shift
-	# The camera glides to a stop and is never quite there, so a hair's breadth a frame counts as standing
-	var slow: bool = cam.global_position.distance_to(_seen.origin) + absf(cam.h_offset - _seen_shift) < 0.02
+	# The camera glides to a stop and is never quite there, so a slow drift counts as standing: by the second, or a fast machine
+	# would take the middle of a glide for the end of it
+	var slow: bool = cam.global_position.distance_to(_seen.origin) + absf(cam.h_offset - _seen_shift) < 1.2 * minf(delta, 1.0 / 60.0)
 	_seen = cam.global_transform
 	_seen_shift = cam.h_offset
 	_still = mini(_still + 1, 10) if slow else 0
@@ -168,7 +170,10 @@ func _process(delta: float) -> void:
 			p["seen"] = near and not cam.is_position_behind(at) and free.has_point(p["to"])
 	if _pins.values().any(func(p: Dictionary) -> bool: return p["seen"] and not p["placed"]):
 		_solved = false              # it came into view in the last hair's breadth of the glide: without this it never got a pin
+	if _solved and slow and cam.global_position.distance_to(_solved_from) > 0.3:
+		_solved = false              # it drifted on since, far enough for two cards to have met
 	if not _solved and _still >= 2:
+		_solved_from = cam.global_position
 		_solve()
 	for id: String in _pins:
 		var p: Dictionary = _pins[id]

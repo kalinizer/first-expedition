@@ -10,7 +10,7 @@ static func top_floor() -> int:
 ## Returns null above the floors that exist. A patrol of a cleared floor meets one wave fewer, so three
 ## rookies can earn their way back after a disaster. Boss floors have no lighter version. mission is a row of
 ## "missions" in the table: the same place with something in it that has to last.
-static func blueprint(root: int, floor_num: int, difficulty: String, patrol: bool = false, mission: String = "", airs: bool = false) -> FloorBlueprint:
+static func blueprint(root: int, floor_num: int, difficulty: String, patrol: bool = false, mission: String = "", airs: bool = false, mood: Dictionary = {}) -> FloorBlueprint:
 	var t: Dictionary = Tables.table("floors_1_20")
 	var beside: bool = SideDoors.id_of(floor_num) != ""
 	if not t["floors"].has(str(SideDoors.depth_of(floor_num) if beside else floor_num)):
@@ -62,6 +62,8 @@ static func blueprint(root: int, floor_num: int, difficulty: String, patrol: boo
 		# "any" holds several bands, of which each account always meets the same one. A third entry marks the first of a
 		# kind as an elite, whose trait is drawn as well.
 		var band: Array = rng.pick(w["any"]) if w.has("any") else w["spawn"]
+		if w.has("any") and not mood.is_empty():
+			band = Remnants.band(w["any"], root, floor_num, band)
 		for pair: Array in band:
 			for n: int in int(pair[1]):
 				var one: Dictionary = {"kind": pair[0], "at": _place(b, wave["side"], pair[0], rng, wave["at_x"])}
@@ -89,6 +91,7 @@ static func blueprint(root: int, floor_num: int, difficulty: String, patrol: boo
 	b.patrol = patrol
 	if airs:
 		_air(b, root)
+		Keepers.mark(b, root)
 	if b.mission_mode == "Boss":
 		var titles: Dictionary = t["boss_titles"]
 		b.boss_title = "%s %s" % [rng.pick(f.get("names", titles["last"])), rng.pick(f.get("titles", titles["first"]))]
@@ -96,6 +99,8 @@ static func blueprint(root: int, floor_num: int, difficulty: String, patrol: boo
 		b.boss_weak_text = f.get("weak", t["boss_weak_points"])[b.boss_weak_point]
 		if difficulty != "Standard":
 			b.boss_affix = rng.pick(t["hardcore_affixes"])
+	if not mood.is_empty():
+		Remnants.tell(b, root, mood, difficulty)
 	return b
 
 

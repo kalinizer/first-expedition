@@ -54,7 +54,7 @@ static func open(s: GameSession) -> CombatSimulator:
 	var ties: SocialBondManager = SocialBondManager.new()
 	ties.from_dict(kept["bonds"])
 	var d: Dictionary = kept["raid"]
-	var bp: FloorBlueprint = TowerGenerator.blueprint(s.root, int(d["floor"]), s.difficulty, d["patrol"], d.get("mission", ""), bool(kept["air"]))
+	var bp: FloorBlueprint = TowerGenerator.blueprint(s.root, int(d["floor"]), s.difficulty, d["patrol"], d.get("mission", ""), bool(kept["air"]), d.get("mood", {}))
 	var sim: CombatSimulator = CombatSimulator.from_dict(d, bp, cast, ties, s.difficulty)
 	for id: String in sim.keepers:
 		sim.bench[id] = cast[id]

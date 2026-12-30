@@ -34,7 +34,7 @@ static func _blamed(w: Dictionary) -> String:
 
 
 ## {truth: {names and sentences}, shape, stories: {main|l<n>: {id, land, steps: [{goal, text}], v}}}
-static func plan(root: int, w: Dictionary) -> Dictionary:
+static func plan(root: int, w: Dictionary, a: Dictionary = {}) -> Dictionary:
 	var t: Dictionary = table()
 	var rng: DeterministicStream = DeterministicStream.derive(root, "SAGA", 0)
 	var towns: Array = rng.shuffled(w["towns"])
@@ -52,6 +52,15 @@ static func plan(root: int, w: Dictionary) -> Dictionary:
 	v["did"] = str(rng.pick(t["deeds"][w["end"]])).format(v)
 	v["why"] = str(rng.pick(t["why"])).format(v)
 	v["cost"] = str(rng.pick(t["cost"])).format(v)
+	if not a.is_empty():                   # its history knows who it was, and the long story is the way to hear of it
+		var last: Dictionary = a["events"][-2]
+		v["who"] = a["sides"][a["who"]]["name"]
+		v["liar"] = a["sides"][a["liar"]]["name"]
+		v["did"] = str(t["deeds"][w["end"]][a["deed"]]).format(v)
+		v["why"] = str(last["truth"]).get_slice(". ", 1).trim_suffix(".") + "."
+		for n: int in Annals.roots(a, last["n"]):
+			if a["events"][n]["act"] in ["harm", "silence", "hide", "warn"]:
+				v["cost"] = a["events"][n]["truth"]
 	v["truth"] = "%s. %s %s" % [_cap(v["did"]), v["why"], v["cost"]]
 	var shape: Dictionary = rng.pick(t["shapes"])
 	var out: Dictionary = {"truth": v, "shape": shape["id"], "stories": {MAIN: _story(shape, v, rng, "")}}
@@ -86,7 +95,8 @@ static func _story(row: Dictionary, v: Dictionary, rng: DeterministicStream, lan
 
 static func of(s: GameSession) -> Dictionary:
 	if s.saga_plan.is_empty() and s.one_world:
-		s.saga_plan = plan(s.root, s.world)
+		s.saga_plan = plan(s.root, s.world, Annals.of(s.root, s.world) if s.lived else {})
+		s.saga_plan["keepers"] = Keepers.plan(s.root, s.world)
 	return s.saga_plan
 
 
@@ -297,6 +307,7 @@ static func asks(s: GameSession) -> Dictionary:
 		for i: int in 3:
 			v["say%d" % i] = str(story["ends"][i]["label"]).format(v)
 			v["hint%d" % i] = str(story["ends"][i]["hint"]).format(v)
+		v["whole"] = id == MAIN and Lore.whole(s)
 		var out: Dictionary = CourtyardEvents._event(s.hero(o["who"]), s.hero(o["other"]), v)
 		out["id"] = "saga"
 		return out
@@ -315,6 +326,18 @@ static func answered(s: GameSession, e: Dictionary, d: Dictionary) -> void:
 	st.erase("open")
 	(st["told"] as Array).append({"day": s.clock.day(), "text": line})
 	s.say(line, "bond")
+	if id == MAIN:
+		if s.lived:
+			Lore.prove(s, Lore.annals(s)["events"].size() - 2)
+			if e.get("whole", false):
+				st["whole"] = true
+				for ev: Dictionary in Annals.hidden(Lore.annals(s)):
+					if Lore.proven(s, ev["n"]):
+						Lore.publish(s, ev["n"])
+				s.renown += 60
+				for h: HeroData in s.heroes:
+					h.add_loyalty(6.0)
+		Keepers.told(s)
 	var share: float = 1.0 if id == MAIN else 0.5
 	for h: HeroData in s.heroes:
 		var side: String = {"Loyalist": "crown", "Rebel": "risen"}.get(h.faction_polarity, "away")

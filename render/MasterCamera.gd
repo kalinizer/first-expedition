@@ -30,6 +30,7 @@ func _ready() -> void:
 func snap() -> void:
 	focus = goal_focus
 	distance = goal_distance
+	h_offset = side_shift * distance * 0.17       # there means there: a rest that still glides kept the pins waiting
 	_place()
 
 

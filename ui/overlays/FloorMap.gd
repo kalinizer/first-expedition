@@ -118,6 +118,8 @@ func _floor(s: GameSession, f: int) -> Control:
 	var number: Label = UiKit.label(str(f), 20, UiKit.MARK if f == at else ink, "mono")
 	number.custom_minimum_size.x = 28
 	var line: HBoxContainer = UiKit.row([number, UiKit.fit(str(row["name"]) if open else "Nobody has seen it", 17, ink, "strong")], 8)
+	if s.lived and not Errands.on(s, f).is_empty():             # somebody asked for something up there
+		line.add_child(UiKit.glyph("hand", 17, UiKit.GOLD))
 	if row["mode"] == "Boss":
 		line.add_child(UiKit.glyph("crown", 17, UiKit.GOLD if open else UiKit.FAINT))
 	var dead: int = lost_on(s, f).size()
@@ -145,6 +147,14 @@ func _about(s: GameSession) -> void:
 	var level: String = ", level %d" % int(row["level"]) if row.has("level") else ""
 	c.add_child(UiKit.col([UiKit.fit(str(row["name"]), 30, UiKit.TEXT, "title"), UiKit.fit("Floor %d. %s%s" % [at, row["mode"], level], 15, UiKit.SOFT)], -2))
 	c.add_child(UiKit.para(str(row["intro"]), 15))
+	var asked: Dictionary = Errands.on(s, at) if s.lived else {}
+	if not asked.is_empty():
+		c.add_child(UiKit.section(Annals.words("asked")))
+		c.add_child(UiKit.para(Errands.task(s, asked), 15, UiKit.GOLD))
+	var was: Array[String] = Lore.lines(s, at)
+	if not was.is_empty():
+		c.add_child(UiKit.section("Before the Tower"))
+		c.add_child(UiKit.para(" ".join(was), 15, UiKit.PAPER))
 	var dead: Array[Dictionary] = lost_on(s, at)
 	if at <= s.floors_cleared or not dead.is_empty():
 		c.add_child(UiKit.section("Seen there"))

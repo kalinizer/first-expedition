@@ -42,7 +42,7 @@ func _ready() -> void:
 		b.custom_minimum_size.y = 56
 		b.disabled = why != ""
 		var line: VBoxContainer = UiKit.col([UiKit.fit((c["label"] as String).format(s.decision["values"]), 20, UiKit.TEXT if why == "" else UiKit.FAINT, "title"),
-			UiKit.fit(why if why != "" else (c["hint"] as String).format(s.decision["values"]), 15, UiKit.FAINT)], -4)
+			_hint(why if why != "" else (c["hint"] as String).format(s.decision["values"]))], -4)
 		line.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		line.offset_left = 14
 		line.offset_right = -14
@@ -54,6 +54,11 @@ func _ready() -> void:
 
 static func _when(s: GameSession) -> String:
 	for ev: Dictionary in Tables.table("events")["events"]:
-		if ev["id"] == s.decision.get("id", "") and ev["when"] in ["dawn", "revolt", "truth", "fairy", "village", "season", "saga"]:
+		if ev["id"] == s.decision.get("id", "") and ev["when"] in ["dawn", "revolt", "truth", "fairy", "village", "season", "saga", "errand"]:
 			return "Day %d, dawn" % s.clock.day()
 	return "After " + SideDoors.name_of(int(s.report["floor"])).replace("The ", "the ") if s.report.has("floor") else "After the expedition"
+
+
+## What a choice leads to is never cut off: a long one takes two lines.
+static func _hint(text: String) -> Control:
+	return UiKit.fit(text, 15, UiKit.FAINT) if text.length() < 62 else UiKit.para(text, 13, UiKit.FAINT)

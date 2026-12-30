@@ -43,6 +43,12 @@ func _seeds() -> void:
 
 
 ## The rest of a floor is where it was, and what is added lies clear of the walls.
+## Only the names of the elites are the world's own now: Keepers.mark, checked in x_keepers.
+func _waves(b: FloorBlueprint) -> String:
+	return str(b.enemy_squad_definitions.map(func(w: Dictionary) -> Array:
+		return [w["at_x"], w["side"], (w["units"] as Array).map(func(u: Dictionary) -> Array: return [u["kind"], u["at"], u.has("elite")])]))
+
+
 func _ground() -> void:
 	var bad: Array[String] = []
 	var moved: Array[String] = []
@@ -50,7 +56,7 @@ func _ground() -> void:
 		for f: int in range(1, TowerGenerator.top_floor() + 1):
 			var was: FloorBlueprint = TowerGenerator.blueprint(i, f, "Standard")
 			var now: FloorBlueprint = TowerGenerator.blueprint(i, f, "Standard", false, "", true)
-			if str([was.walls, was.size, was.enemy_squad_definitions, was.boss_title]) != str([now.walls, now.size, now.enemy_squad_definitions, now.boss_title]):
+			if str([was.walls, was.size, _waves(was), was.boss_title]) != str([now.walls, now.size, _waves(now), now.boss_title]):
 				moved.append("%d/%d" % [i, f])
 			for m: Vector3 in now.mud:
 				if not was.mud.has(m) and (m.x - m.z < 0.0 or m.x + m.z > now.size.x or m.y - m.z < 0.0 or m.y + m.z > now.size.y

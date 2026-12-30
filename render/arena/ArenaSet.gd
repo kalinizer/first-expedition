@@ -60,6 +60,7 @@ static func build(host: Node3D, bp: FloorBlueprint, hour: float, from: Dictionar
 	s.look = ArenaLooks.look_for(bp)
 	s.light = ArenaLooks.light_at(s.look, 1.0 if bool(from.get("night", false)) else hour, from)
 	s.call("_dress_" + str(s.look["builder"]))
+	s._left_from_before(str(bp.lore.get("props", "")))
 	s._beyond()
 	s._mud()
 	s._arrival()
@@ -776,6 +777,42 @@ func _bones(at: Vector2, n: int) -> void:
 		else:
 			_k.at(_on(p), _rng.range_f(0, 180)).box(Vector3(0, 0.005, 0), Vector3(_rng.range_f(0.24, 0.42), 0.06, 0.08), "bone")
 	_k.at(Vector3.ZERO)
+
+
+## What this floor was when it was still a place in the world: along the far edge, where nobody fights. See Remnants.gd.
+func _left_from_before(what: String) -> void:
+	if what == "":
+		return
+	var own: DeterministicStream = _rng          # the rest of the set must not change with it
+	_rng = DeterministicStream.new(_bp.floor_number * 131 + 7)
+	for x: float in [_w * 0.3, _w * 0.68]:
+		var p: Vector2 = Vector2(x + _rng.range_f(-1.0, 1.0), -1.7)
+		match what:
+			"store":
+				_crates(p, 3)
+				_barrels(p + Vector2(2.2, 0.2), 2)
+			"camp":
+				_tent(p + Vector2(0, -0.8), 0.8)
+				_campfire(p + Vector2(1.9, 0.3))
+			"siege":
+				_stakes(p, 4, Vector2(0.7, 0.0), 0.4)
+				_cart(p + Vector2(3.4, -0.5), 24.0)
+			"graves":
+				for i: int in 5:
+					var at: Vector2 = p + Vector2(i * 0.85, _rng.range_f(-0.3, 0.3))
+					_wear(at, 0.5, "earth")
+					_k.at(_on(at), _rng.range_f(-9, 9)).box(Vector3(0, 0, 0), Vector3(0.09, 0.95, 0.09), "planks_old").box(Vector3(0, 0.58, 0), Vector3(0.5, 0.09, 0.07), "planks_old")
+				_k.at(Vector3.ZERO)
+			"cage":
+				_cage(p)
+				_bones(p + Vector2(2.0, 0.4), 3)
+			"burnt":
+				_wear(p + Vector2(0.5, 0.4), 2.2, "earth", 1.6)
+				_dead_tree(p + Vector2(-0.6, -0.4), 2.6)
+				for i: int in 4:
+					_k.at(_on(p + Vector2(0.4 + i * 0.6, _rng.range_f(-0.3, 0.3))), _rng.range_f(-30, 30)).box(Vector3.ZERO, Vector3(0.16, _rng.range_f(0.5, 1.5), 0.16), "logs_old")
+				_k.at(Vector3.ZERO)
+	_rng = own
 
 
 ## Leftovers of the last squad that came through.

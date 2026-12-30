@@ -4,7 +4,7 @@ class_name DebriefOverlay extends Sheet
 signal done
 signal again                             # they want to see it once more
 
-const SHOW: Array[String] = ["death", "turn", "reserve", "spared", "nemesis", "grudge", "left_one", "yield", "left_killed", "structure_down", "boss_kill", "trace", "last_kill", "chain", "fusion", "awaken", "refusal", "guard", "stair_held", "stair_fell", "sign", "weapon_own", "part", "mended", "scavenge", "shatter", "panic", "phase", "ambush_sprung", "ambush", "shop", "evac"]
+const SHOW: Array[String] = ["death", "turn", "reserve", "spared", "nemesis", "grudge", "keeper", "left_one", "yield", "left_killed", "structure_down", "boss_kill", "trace", "last_kill", "chain", "fusion", "awaken", "refusal", "guard", "stair_held", "stair_fell", "sign", "weapon_own", "part", "mended", "scavenge", "shatter", "panic", "phase", "ambush_sprung", "ambush", "shop", "evac"]
 const MAX_MARKS: int = 7
 
 var report: Dictionary
@@ -48,6 +48,12 @@ func _ready() -> void:
 		right.add_child(UiKit.para(str(report["trace"]["text"]), 15, UiKit.PAPER))
 		for i: int in 2:                   # what was found stands before what was earned
 			right.move_child(right.get_child(-1), 0)
+	if report.has("lore"):                 # what this world gave away comes before what was earned
+		var known: VBoxContainer = UiKit.col([UiKit.section("What you found out")], 6)
+		for f: Dictionary in report["lore"]:
+			known.add_child(UiKit.para(str(f["text"]), 15, {"told": UiKit.SOFT, "lost": UiKit.RED, "errand": UiKit.GOLD, "relic": UiKit.GOLD}.get(f["how"], UiKit.PAPER)))
+		right.add_child(known)
+		right.move_child(known, 0)
 	_learned(right)
 	_mattered(right)
 	var cols: HBoxContainer = UiKit.row([UiKit.grow(UiKit.scroll(people), 1.9), UiKit.hairline(true), UiKit.grow(UiKit.col([UiKit.scroll(right), UiKit.row(foot, 8)], 8))], 16)
@@ -154,6 +160,10 @@ static func describe(e: Dictionary) -> Array:
 			return ["skull", "%s was there, with %s's %s" % [e["name"], e["of"], e["what"]], UiKit.RED]
 		"grudge":
 			return ["skull", "%s came for %s" % [e["name"], e["with"]], UiKit.EMBER]
+		"rises":
+			return ["skull", "%s gets up again" % who, UiKit.EMBER]
+		"keeper":
+			return ["skull", "%s stood in the way" % e["name"], UiKit.EMBER]
 		"left_one":
 			return ["person", "%s of %s stood with them" % [e["name"], e["of"]], UiKit.VIOLET]
 		"yield":

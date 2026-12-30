@@ -345,6 +345,13 @@ func _react(e: Dictionary) -> void:
 		"grudge":
 			overlay.say(u.uid, "Looks for %s" % e["by"], Color("ff8a6b"))
 			Sound.play("ambush")
+		"keeper":
+			overlay.banner(str({"kill": "%s has seen you", "spare": "%s does not want to fight you"}.get(sim.keeper.get("errand", ""), "%s stands in the way")) % u.label, "bad")
+			Sound.play("ambush")
+		"rises":
+			overlay.say(u.uid, "Gets up again", Color("ff8a6b"))
+			_dust(u.pos, 8, 1.0, 0.9)
+			Sound.play("ambush")
 		"left_one":
 			overlay.say(u.uid, "%s, of %s" % [u.label, e["rival"]], Color("c4b5fd"))
 		"yield":
