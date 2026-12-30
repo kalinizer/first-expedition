@@ -46,6 +46,7 @@ var visual: Dictionary = {}                # sprite layer names and palette colo
 var injury_hours: Dictionary = {}          # injury id -> hours left
 var braced: Array[String] = []
 var fused_skills: Array[String] = []
+var forming: Dictionary = {}               # a technique somebody is showing them, see Schools
 var feats: Dictionary = {}                 # feat name -> count, drives skill fusion
 var hunger: float = 10.0
 var fatigue: float = 10.0
@@ -103,7 +104,7 @@ const FIELDS: Array[String] = [
 	"injury_hours", "braced", "fused_skills", "feats", "hunger", "fatigue", "station", "activity", "kills",
 	"expeditions", "favorability", "taste", "taste_known", "last_gift_day", "terrace", "overtime", "guarded", "fed", "armour",
 	"injury_grade", "injury_care", "injury_from", "wound_count", "lasting_marks", "arrived_day", "memories", "taken_goal", "changes", "last_lost", "roads",
-	"lessons", "kept", "handed", "teaching", "unshown", "doing", "lately", "asked_day", "no_until", "no_why", "habits",
+	"lessons", "kept", "handed", "teaching", "unshown", "doing", "lately", "asked_day", "no_until", "no_why", "habits", "forming",
 ]
 
 
@@ -126,6 +127,10 @@ static func from_dict(d: Dictionary) -> HeroData:
 		else:
 			h.set(f, v.duplicate(true) if v is Dictionary else v)
 	h.habits = Habits.sound(h.habits)
+	h.forming = Schools.forming(h.forming)
+	h.fused_skills.assign(h.fused_skills.filter(func(f: String) -> bool: return not Forms.is_one(f) or Forms.sound(f)))
+	while h.fused_skills.filter(Forms.is_one).size() > Forms.MOST:      # more than anybody could have come to
+		h.fused_skills.erase(h.fused_skills.filter(Forms.is_one)[-1])
 	if h.taste == "":
 		h.taste = taste_from_id(h.hero_id)
 	return h

@@ -646,7 +646,12 @@ Nobody starts with a tactic they have not earned. A fight writes down what happe
 - **The enemy** learns only from somebody who got away or was left standing, floor by floor, and forgets again. It learns whom to go for, never to hit harder. The page before the door says what they know, who told it and what helps.
 - **The house:** a teacher passes on part of how they fight, and what two people are sure of becomes a custom that outlives whoever began it. Nobody ever remembers what happened to somebody else.
 
-How it works and what was measured: [EVOLUTION.md](EVOLUTION.md).
+- **Techniques of their own:** somebody with enough climbs and skill makes one up: when this happens, they do that, at a price. What it is comes from what they have done most and who they are.
+- **Schools:** the day it is taught it has a name and a founder. Pupils may do it differently, and part from it. When nobody knows it any more it is over. The Archive keeps them all.
+- **Other Towers:** what your enemies know can be given to another player as a short code, and theirs told here.
+- **A hunch:** a very small network, trained beforehand, leans the squad a little by how the whole fight looks. The reckless hardly listen.
+
+How it works and what was measured: [EVOLUTION.md](EVOLUTION.md) and [SCHOOLS.md](SCHOOLS.md).
 
 ## 13. Enemies ▸
 42 kinds. Within a kind, clothes, colours and weapons differ.

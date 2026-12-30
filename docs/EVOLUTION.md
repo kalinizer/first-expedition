@@ -28,6 +28,8 @@ something published. **[O]** our own, with no published test we know of. **[?]**
 | Squads: how well they know each other, which plans they trust | `core/evolve/Drill.gd` | `HeroData.habits.with`, `.plans` |
 | The other side | `core/evolve/Folk.gd` | `GameSession.evolve.folk` |
 | Teachers and customs | `core/evolve/Custom.gd` | `GameSession.evolve.custom` |
+| A hunch about the whole fight | `core/evolve/Hunch.gd`, `data/hunch.json` | `CombatUnit.sway.now` |
+| Techniques, schools, word between Towers | [SCHOOLS.md](SCHOOLS.md) | |
 | Every rate, limit and sentence | `data/ways.json`, `data/schools.json` | |
 | Breeding | `tools/dev/breed.py`, `tests/Breed.gd` | |
 | Trials and the report for whoever works on this | `tests/WayTrial.gd`, `tests/LifeTrial.gd`, `tests/Minds.gd` | |
@@ -180,7 +182,20 @@ Why it is small: the judgement everybody starts from is already near its best, s
 
 **Whole accounts** (36 seeds, up to 60 climbs each, a simulated player, with learning on both sides and without): floors reached -0.3 +- 0.7 of 16.0, buried +0.4 +- 2.9 of 37.1. The first 12 seeds had shown six more buried; 24 new ones showed that this was luck. Learning does not move the balance of the game by anything that can be measured.
 
-**Joined with Floors 11 to 30 of `main`, 30 December 2026.** Every number above was measured before that, on the older Floors 11 to 20. They have not been measured again on the new floors. The people of Floors 16 to 30 (nest, road, bastion) learn by the same rules.
+**A hunch: the tiny network** (`core/evolve/Hunch.gd`, 107 numbers in `data/hunch.json`, trained offline by `tools/dev/train_hunch.py`). Twice a second it looks at the whole fight (health, breath, how many, how far apart) and leans the ways of the squad a little, inside their ends. What somebody has learned stays under it, and who they are decides how much they listen: the reckless hardly, the lone and the proud less. It gives no orders and learns nothing while you play. The rule for keeping it was fixed before each test.
+
+| Asked | Answer |
+|---|---|
+| More wins on fights it was not trained on? (720 pairs, two of the six places never trained on) | worth **+0.045 +- 0.012**, 488 won against 443 |
+| Also for squads that learn? (48 careers of 12 fights, new floors) | worth **+0.063 +- 0.018**, 64% won against 54%, deaths a fight -0.20 +- 0.07 |
+| Does everybody play the same now? (128 pairs: distance, company, breath, health, dodges, blocks) | people of one squad differ by 2.67 instead of 2.78, -0.108 +- 0.067. At most 9% less; the limit was 15%. What they go by differs more than before |
+| What does it cost? | 0.13 ms a look, about 3% of a step, on a computer |
+
+An earlier exam on 240 fights gave +0.040 +- 0.021, too little to believe, which is why the 720 were fought. `"on": false` in the file takes it out.
+
+**Learning on the new floors** (the same 48 careers, against nobody learning): worth +0.005 +- 0.011, last six fights +0.029 +- 0.021. The same small gain as before, again not proven by itself.
+
+**Joined with Floors 11 to 30 of `main`, 30 December 2026.** Every number above was measured before that, on the older Floors 11 to 20. Learning has been measured again since, see above; the single habits have not. The people of Floors 16 to 30 (nest, road, bastion) learn by the same rules.
 
 **A review that tried to break it found and fixed:** veterans whose friends were dead never got to know anybody new; a trial nobody could finish (a boss) stopped all other learning, it lapses after ten fights now; a custom lived on when everybody did the opposite; a bow habit was judged with a sword in hand; whoever stepped in from the portal fought without what they had learned; enemies left standing after a floor was held told nobody; a reason could say the opposite of what it explained. Checks: `_found_by_review` in `x_evolve.gd`.
 
@@ -190,4 +205,5 @@ Why it is small: the judgement everybody starts from is already near its best, s
 - The enemy's ways were not bred against ours; only ours were bred, and against enemies who know nothing.
 - One set of bred ways, from one seed. Another run would find others.
 - The simulated player never teaches on purpose and never keeps a squad together for its own sake.
-- **The tiny network** (`core/evolve/Hunch.gd`, `tools/dev/train_hunch.py`): built, switched off in `data/hunch.json`, not trained to an answer yet. While it is off nothing in a fight changes.
+- The tiny network was trained on floors 4, 14, 18 and 22 only, once, for 20 rounds. Another training would find other weights.
+- What it costs on a phone or tablet.

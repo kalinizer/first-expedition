@@ -28,6 +28,8 @@ static func skill_name(id: String) -> String:
 
 
 static func fusion_row(id: String) -> Dictionary:
+	if Forms.is_one(id):
+		return Forms.row(id)
 	for f: Dictionary in Tables.table("skills")["fusions"]:
 		if f["id"] == id:
 			return f

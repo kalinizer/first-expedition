@@ -1,0 +1,17 @@
+{
+ "_note": "What goes from the enemies of one Tower to those of another, see core/evolve/Rumour.gd. told: how much of it arrives. most: floors in one code, and more do not fit. A Tower is called by a number of its own, out of first and last.",
+ "told": 0.8, "most": 5, "keep": 40,
+ "first": ["Broken", "Long", "Drowned", "Patient", "Crooked", "Silent", "Burnt", "Second", "Hungry", "Leaning", "Blind", "Winter", "Hollow", "Unpaid", "Last", "Copper"],
+ "last": ["Lamp", "Stair", "Bell", "Door", "Crow", "Well", "Tooth", "Key", "Lantern", "Clock", "Gate", "Thorn", "Window", "Anvil", "Mirror", "Boot"],
+ "text": {
+  "name": "the Tower of the {first} {last}",
+  "what": "Yours is {name}. What its enemies know about you can be given to somebody as a code, and theirs told here. It says nothing about you or your people.",
+  "copied": "Copied. Whoever hears it out will meet enemies who know what yours know.",
+  "nothing": "Nobody up there knows anything about you yet. Let one get away.",
+  "bad": "That is no word from another Tower, or part of it is missing.",
+  "own": "That is your own.", "today": "Somebody has already talked today. Tomorrow.", "known": "They know all of that already.", "off": "Nobody learns anything in this house.",
+  "heard": "Word has come from {name}: what they know there is known on {floors} now.",
+  "line": "{name}, Day {day}. Known on {floors}.", "beat": " You have cleared {beaten} since.",
+  "beaten": "They had been told about you, by {name}. It did not help them."
+ }
+}

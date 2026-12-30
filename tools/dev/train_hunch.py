@@ -10,8 +10,8 @@ for k, v in dict(rounds=0, jobs=8, pairs=14, project=".", state="hunch_state.jso
     P.add_argument("--" + k, type=type(v), default=v)
 A = P.parse_args()
 SIZE = 13 * 5 + 6 * 7
-PLACES = [(4, 9, 2), (7, 16, 3), (14, 30, 4), (18, 38, 5)]
-UNSEEN = PLACES + [(6, 14, 3), (16, 35, 4)]
+PLACES = [(4, 9, 2), (14, 26, 4), (18, 34, 4), (22, 42, 4)]
+UNSEEN = PLACES + [(7, 15, 3), (24, 45, 5)]
 
 
 def judge(jobs):

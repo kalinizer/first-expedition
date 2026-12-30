@@ -1,0 +1,63 @@
+{
+ "_note": "What a technique somebody makes up for themselves is put together from, see core/school/Forms.gd. Its id says all of it: form:weapon:when:then:price:name. when: what sets it off (rest: seconds until it can come again, feat: what they have to have done often for it to come to them, usual: how often that is by then). then: what they do (worth: multiplies the rest, pull: which when it goes with badly is in not). price: what it costs, and pays: how much stronger it is for it. hands: melee, shot, magic, or mend for those who tend; none given is everybody. traits: who comes to it.",
+ "rules": {"skill": 5, "expeditions": 5, "chance": 0.3, "second_skill": 8, "most": 2, "hours": 8, "pupil_skill": 2, "changes": 0.25, "holds": 0.2, "style": 3, "share": 0.7, "drift": 0.02, "school_forms": 3},
+ "changers": ["Proud", "Competitive", "Perfectionist", "Lone Wolf", "Ambitious", "Unbowed"],
+ "keepers": ["Loyal", "Devout", "Grateful", "Patient"],
+ "when": {
+  "dodge": {"text": "After a dodge", "rest": 7, "feat": "dodges", "usual": 12, "traits": ["Light-Footed", "Timid", "Cautious"], "words": ["Empty", "Sidelong", "Missing", "Hollow"]},
+  "block": {"text": "After a blocked blow", "rest": 7, "feat": "blocks", "usual": 25, "hands": ["melee"], "traits": ["Patient", "Thick-Skinned", "Stoic", "Protective"], "words": ["Shut", "Answering", "Standing", "Iron"]},
+  "fresh": {"text": "On the first blow at somebody unhurt", "rest": 6, "feat": "first_blows", "usual": 20, "traits": ["Competitive", "Ambitious", "Hot-Blooded"], "words": ["First", "Early", "Unasked", "Morning"]},
+  "crit": {"text": "When a blow goes in deep", "rest": 6, "feat": "crits", "usual": 15, "traits": ["Perfectionist", "Cold-Blooded"], "words": ["Deep", "True", "Finding", "Narrow"]},
+  "behind": {"text": "From the side or behind", "rest": 8, "feat": "flanks", "usual": 25, "hands": ["melee"], "traits": ["Light-Footed", "Lone Wolf", "Cold-Blooded"], "words": ["Turned", "Quiet", "Left-Hand", "Unseen"]},
+  "kill": {"text": "When somebody falls to them", "rest": 5, "feat": "kills", "usual": 12, "traits": ["Reckless", "Vengeful", "Ambitious", "Hot-Blooded"], "words": ["Last", "Falling", "Harvest", "Next"]},
+  "crowd": {"text": "With three or more around them", "rest": 9, "feat": "crowd_kills", "usual": 5, "hands": ["melee"], "traits": ["Reckless", "Hot-Blooded", "Unbowed"], "words": ["Crowded", "Market", "Ringed", "Swarming"]},
+  "edge": {"text": "Badly hurt", "rest": 10, "feat": "edge_kills", "usual": 3, "traits": ["Unbowed", "Hardened", "Reckless", "Gallows Humour"], "words": ["Stubborn", "Red", "Unburied", "Late"]},
+  "friend": {"text": "When a friend beside them is badly hit", "rest": 8, "feat": "", "usual": 1, "traits": ["Protective", "Loyal", "Tender-Hearted", "Gentle Hands", "Needs Company"], "words": ["Borrowed", "Brother's", "Second", "Kept"]},
+  "far": {"text": "At a target far off", "rest": 7, "feat": "long_shots", "usual": 40, "hands": ["shot", "magic"], "traits": ["Patient", "Cautious", "Timid"], "words": ["Long", "Distant", "Horizon", "Patient"]},
+  "near": {"text": "With somebody right in front of them", "rest": 7, "feat": "near_shots", "usual": 15, "hands": ["shot", "magic"], "traits": ["Reckless", "Hot-Blooded", "Unbowed"], "words": ["Close", "Doorstep", "Uninvited", "Breathing"]},
+  "spent": {"text": "Out of breath", "rest": 9, "feat": "", "usual": 1, "traits": ["Tireless", "Unbowed", "Stoic"], "words": ["Spent", "Heavy", "Grey", "Final"]}
+ },
+ "then": {
+  "again": {"text": "they strike a second time at once", "worth": 1.0, "words": ["Echo", "Second Word", "Twin", "Return"], "traits": ["Competitive", "Hot-Blooded", "Quick Study"]},
+  "bleed": {"text": "they leave the enemy a wound that keeps bleeding", "worth": 1.0, "words": ["Thorn", "Red Line", "Slow Cut", "Splinter"], "traits": ["Cold-Blooded", "Patient", "Vengeful"]},
+  "stagger": {"text": "the enemy reels and loses their swing", "worth": 1.1, "words": ["Bell", "Hammerfall", "Stumble", "Knock"], "traits": ["Proud", "Quarrelsome", "Thick-Skinned"], "not": ["far"]},
+  "push": {"text": "the enemy is driven back", "worth": 0.8, "words": ["Gate", "Shove", "Tide", "Threshold"], "traits": ["Protective", "Cautious", "Timid"], "not": ["far"]},
+  "topple": {"text": "the enemy is nearly off their feet", "worth": 0.9, "words": ["Root", "Broken Step", "Ledge", "Furrow"], "traits": ["Patient", "Perfectionist"]},
+  "chill": {"text": "the enemy moves as if in cold water", "worth": 0.9, "words": ["Frost", "Still Water", "Winter", "Numb Hand"], "traits": ["Cold-Blooded", "Stoic"], "hands": ["magic", "shot", "mend"]},
+  "wide": {"text": "they catch everybody close by", "worth": 1.2, "words": ["Circle", "Scythe", "Open Arms", "Wheel"], "traits": ["Reckless", "Hot-Blooded", "Unbowed"], "hands": ["melee", "magic"], "not": ["far"]},
+  "slip": {"text": "they are suddenly behind them", "worth": 0.9, "words": ["Shadow", "Side Door", "Absence", "Turn"], "traits": ["Light-Footed", "Lone Wolf", "Timid"], "hands": ["melee"], "not": ["behind"]},
+  "breath": {"text": "they have their breath back", "worth": 0.8, "words": ["Breath", "Bellows", "Pause", "Candle"], "traits": ["Patient", "Tireless", "Stoic"]},
+  "mend": {"text": "they pull themselves together and win back some strength", "worth": 1.1, "words": ["Knot", "Bandage", "Hearth", "Scar"], "traits": ["Hardened", "Thick-Skinned", "Unbowed"]},
+  "shelter": {"text": "those beside them are covered for a moment", "worth": 1.0, "words": ["Roof", "Cloak", "Wall", "Lee"], "traits": ["Protective", "Loyal", "Tender-Hearted", "Gentle Hands"]},
+  "call": {"text": "those beside them hit harder for a moment", "worth": 1.0, "words": ["Horn", "Signal", "Banner", "Shout"], "traits": ["Proud", "Ambitious", "Storyteller", "Needs Company"]},
+  "calm": {"text": "nobody beside them is afraid any more", "worth": 0.8, "words": ["Lullaby", "Quiet", "Lamp", "Joke"], "traits": ["Gallows Humour", "Stoic", "Storyteller", "Tender-Hearted"]},
+  "draw": {"text": "everybody close by turns on them instead", "worth": 0.7, "words": ["Lure", "Insult", "Open Door", "Lantern"], "traits": ["Protective", "Reckless", "Proud", "Quarrelsome"], "hands": ["melee"]}
+ },
+ "price": {
+  "wind": {"text": "It costs a lot of breath", "pays": 1.25, "traits": ["Tireless", "Hot-Blooded", "Reckless"], "not": ["breath", "spent"]},
+  "slow": {"text": "They are slow to swing again after it", "pays": 1.2, "traits": ["Patient", "Stoic", "Perfectionist"]},
+  "bare": {"text": "For a moment they are open themselves", "pays": 1.3, "traits": ["Reckless", "Proud", "Unbowed"], "not": ["mend"]},
+  "blood": {"text": "It costs them a little blood", "pays": 1.35, "traits": ["Hardened", "Vengeful", "Devout"], "not": ["edge", "mend"]},
+  "edge_worn": {"text": "It is hard on the weapon", "pays": 1.15, "traits": ["Ambitious", "Quarrelsome"]},
+  "nerve": {"text": "It takes nerve, and leaves them shaken", "pays": 1.2, "traits": ["Timid", "Superstitious", "Hollow"], "not": ["calm"]},
+  "rare": {"text": "It does not come often", "pays": 1.4, "rest": 1.6, "traits": ["Cautious", "Lone Wolf", "Heavy Sleeper"]},
+  "plain": {"text": "It asks for nothing", "pays": 0.85, "traits": ["Gentle Hands", "Grateful", "Quick Study"]}
+ },
+ "ways": {
+  "care": ["Careful", "Bold"], "guard": ["Open Hand", "Lone"], "chase": ["Hunting", "Unmoved"], "finish": ["Final", "Merciful"], "together": ["Shoulder", "Scattered"], "flank": ["Crooked", "Straight"], "distance": ["Far", "Near"], "breath": ["Long-Breathed", "Burning"], "": ["Nameless", "Plain"]
+ },
+ "arms": {"sword": ["Blade", "Edge"], "spear": ["Point", "Shaft"], "dagger": ["Needle", "Knife"], "axe": ["Axe", "Wedge"], "bow": ["Arrow", "String"], "staff": ["Flame", "Ember"], "hammer": ["Hammer", "Anvil"], "twin": ["Pair", "Mirror"], "crossbow": ["Bolt", "Latch"], "wand": ["Charm", "Spark"], "fists": ["Fist", "Palm"], "satchel": ["Thread", "Hand"], "bulwark": ["Wall", "Door"], "banner": ["Banner", "Song"]},
+ "names": ["The {way} {arm}", "{founder}'s {arm}", "The {way} {arm} of {place}", "{founder}'s {way} {arm}"],
+ "plain_names": ["{founder}'s {arm}", "The {arm} of {place}"],
+ "text": {
+  "found": "{who} has made something of their own: {form}. {what}",
+  "began": "{who} is showing {pupil} the {form}.",
+  "founded": "What {who} teaches has a name from today, {school}.",
+  "learned": "{pupil} has learned the {form} from {who}. {school} goes on.",
+  "changed": "{pupil} learned the {form} from {who} and does it differently: {new}. {what}",
+  "branched": "{pupil} teaches it the new way. {school} has parted from {parent}.",
+  "lost": "Nobody is left who knows the {form}. {school} is over, after {days} days.",
+  "from": "Shown by %s.", "own": "Their own.", "learning": "{who} is learning the {form} from {from}: %d of %d hours.",
+  "none": "Nobody here has made a technique of their own yet. It takes somebody who has been up often enough to have a habit worth a name."
+ }
+}

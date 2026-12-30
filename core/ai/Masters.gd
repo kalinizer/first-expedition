@@ -240,6 +240,7 @@ static func _teach(s: GameSession, m: HeroData, p: HeroData) -> void:
 	s.bonds.spend_time(m, p, float(table()["together"]))
 	if not is_trade(what):
 		Custom.lesson(s, m, p)
+		Schools.lesson(s, m, p)
 	if fresh or l["art"] == "":
 		pass
 	elif p.fused_skills.has(l["art"]) or not Roads.open_to(p, SkillFusionGraph.fusion_row(l["art"])["road"]):

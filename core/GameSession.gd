@@ -676,6 +676,11 @@ func equip(id: String, armory_index: int) -> Dictionary:
 	return OK
 
 
+## What the enemies of another Tower know goes round in this one too: a code somebody gave you, see Rumour.
+func hear(code: String) -> Dictionary:
+	return Rumour.hear(self, code)
+
+
 ## A designed face, for the design tool; no screen of the game offers it. Looks only: nothing in a fight or in anybody's head reads it.
 func restyle(id: String, dna: String) -> Dictionary:
 	var h: HeroData = hero(id)
@@ -2348,7 +2353,9 @@ func _learn_from_it(r: Dictionary, floor_num: int) -> void:
 		if u.hero != null and not u.dead:
 			home_again.append(u.hero)
 			r["learned"].append_array(Habits.learn(u.hero, raid, u, clock.day()))
+			r["learned"].append_array(Schools.learn(self, u.hero))
 	r["learned"].append_array(Drill.learn(raid, home_again, clock.day(), heroes))
+	r["learned"].append_array(Rumour.beaten(self, raid, floor_num))
 	r["learned"].append_array(Folk.learn(self, raid, floor_num))
 
 
@@ -3204,6 +3211,7 @@ func _dawn(rng: DeterministicStream) -> void:
 			say("%s has found their own way with a weapon. %s: %s" % [h.given_name(), Roads.taken(h)["name"], Roads.taken(h)["text"]], "good")
 	Masters.dawn(self)
 	Custom.dawn(self)
+	Schools.dawn(self)
 	Folk.dawn(self)
 	_read_pages()
 	_weekly_board()
@@ -3404,7 +3412,7 @@ static func from_dict(d: Dictionary) -> GameSession:
 	Officers.from_branch(s, d.get("officers", {}))
 	var learned: Dictionary = Habits._dict(d.get("evolve"))
 	if not learned.is_empty():
-		s.evolve = {"v": int(Ways.table()["version"]), "folk": Folk.sound(learned.get("folk")), "custom": Custom.sound(learned.get("custom"))}
+		s.evolve = {"v": int(Ways.table()["version"]), "folk": Folk.sound(learned.get("folk")), "custom": Custom.sound(learned.get("custom")), "schools": Schools.sound(learned.get("schools")), "towers": Rumour.sound(learned.get("towers"))}
 	s.patrol_day = d.get("patrol_day", 0)
 	s.everyone = str(d.get("everyone", ""))
 	s.patrols_today = d.get("patrols_today", 0)

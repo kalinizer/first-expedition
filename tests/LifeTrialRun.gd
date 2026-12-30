@@ -3,6 +3,7 @@ class_name LifeTrialRun extends RefCounted
 ## but what they have learned: body, skills, nerves and wounds are put back after every fight, and the dead get up. So whatever
 ## changes over the fights is learning and nothing else. Every arm sees the same people and the same dice.
 ##   none  nobody learns     own  people and squads do     folk  only the enemy does     all  both sides
+##   hunch  own, and the network of HUNCH (a state file of tools/dev/train_hunch.py) with it
 ##   stuck  five who drift apart in every fight, and never learn     mends  the same five, learning
 
 
@@ -31,6 +32,7 @@ static func life(floor_num: int, level: int, star: int, seed_value: int, fights:
 	if arm == "stuck" or arm == "mends":
 		for h: HeroData in s.heroes:
 			h.habits = Habits.sound({"ways": {"swarm": {"together": -1.0}, "shots": {"together": -1.0}, "brutes": {"together": -1.0}, "boss": {"together": -1.0}}})
+	Hunch.trial = PackedFloat32Array(JSON.parse_string(FileAccess.get_file_as_string(OS.get_environment("HUNCH")))["w"]) if arm == "hunch" else PackedFloat32Array()
 	var trouble: Dictionary = {}
 	var out: Dictionary = {"trouble": trouble, "floor": floor_num, "level": level, "seed": seed_value, "arm": arm, "worth": [], "won": [], "dead": [], "said": []}
 	for n: int in fights:
@@ -57,7 +59,7 @@ static func life(floor_num: int, level: int, star: int, seed_value: int, fights:
 					var seen: Array = trouble.get_or_add(m, [])
 					seen.resize(n + 1)
 					seen[n] = float(seen[n] if seen[n] != null else 0.0) + Lived.total(u, m)
-		if arm in ["own", "all", "mends"]:
+		if arm in ["own", "all", "mends", "hunch"]:
 			var home: Array[HeroData] = []
 			for u: CombatUnit in s.raid.units:
 				if u.hero != null:       # the dead of a trial get up again, and know what killed them

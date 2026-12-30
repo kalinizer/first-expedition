@@ -203,7 +203,12 @@ func _kit(c: VBoxContainer, h: HeroData) -> void:
 	_learning(c, GameState.session, h)
 	c.add_child(UiKit.section("Skills"))
 	c.add_child(_skills(h))
+	if not h.forming.is_empty():
+		c.add_child(_fact("eye", Schools.learning(h), UiKit.TEXT))
 	for id: String in h.fused_skills:
+		if Forms.is_one(id):
+			c.add_child(_fact("star", "%s. %s %s" % [Forms.called(id), Forms.text(id), Schools.whence(GameState.session, h, id)], UiKit.GOLD))
+			continue
 		c.add_child(_fact("star", "%s. %s" % [SkillFusionGraph.skill_name(id), SkillFusionGraph.fusion_row(id)["text"]] + (" " + str(Masters.table()["page"]["handed"]).format({"m": h.handed[id]["from"]}) if h.handed.has(id) else ""), UiKit.GOLD))
 	c.add_child(UiKit.section("Engraving"))
 	c.add_child(engraving(h))

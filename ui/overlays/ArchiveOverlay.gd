@@ -189,8 +189,27 @@ func _base() -> void:
 		_content.add_child(UiKit.section("How things are done here"))
 		for line: String in customs:
 			_content.add_child(UiKit.row([UiKit.glyph("duel", 15, UiKit.MARK), UiKit.para(line, 15)], 7))
+	_schools(s)
 	if BaseLevel.name_lock(s) != "":
 		_sign()
+
+
+## The schools of this house, those that still are first, and what is taught there.
+func _schools(s: GameSession) -> void:
+	if not Habits.on():
+		return
+	_content.add_child(UiKit.section("Schools"))
+	var pages: Array[Dictionary] = Schools.pages(s)
+	if pages.is_empty():
+		_content.add_child(UiKit.para(str(Forms.table()["text"]["none"]), 15, UiKit.FAINT))
+	for p: Dictionary in pages:
+		var tone: Color = UiKit.FAINT if p["over"] > 0 else UiKit.TEXT
+		var lines: Array = [UiKit.para(p["name"], 17, tone), UiKit.para(p["line"], 15, UiKit.FAINT if p["over"] > 0 else UiKit.SOFT)]
+		for f: Dictionary in p["forms"]:
+			lines.append(UiKit.para("%s. %s" % [f["name"], f["text"]], 15, tone))
+		if p["style"] != "":
+			lines.append(UiKit.para(p["style"], 14, UiKit.FAINT))
+		_content.add_child(UiKit.row([UiKit.glyph("duel", 16, UiKit.FAINT if p["over"] > 0 else UiKit.GOLD), UiKit.grow(UiKit.col(lines, 3))], 8))
 
 
 ## What is told of the Master outside, and how sure they are of it out there.
@@ -200,6 +219,33 @@ func _heard_of() -> void:
 	_content.add_child(UiKit.para(Reputation.called(s), 17, UiKit.TEXT))
 	for t: Dictionary in Reputation.tales(s).slice(0, 4):
 		_content.add_child(UiKit.para(Reputation.line(t), 15))
+	if Habits.on():
+		_towers()
+
+
+## What the enemies here know, as a code to give away, and what those of other Towers know.
+func _towers() -> void:
+	var s: GameSession = GameState.session
+	_content.add_child(UiKit.section("Other Towers"))
+	_content.add_child(UiKit.para(Rumour.words("what").format({"name": Rumour.called(Rumour.tag(s))}), 15))
+	for line: String in Rumour.lines(s):
+		_content.add_child(UiKit.row([_top(UiKit.glyph("eye", 14, UiKit.MARK)), UiKit.grow(UiKit.para(line, 15))], 7))
+	var said: Label = UiKit.para("", 15, UiKit.GOLD)
+	said.visible = false
+	var code: String = Rumour.code(s)
+	_content.add_child(UiKit.row([UiKit.grow(UiKit.button("Copy the code", "", func() -> void:
+		if code != "":
+			DisplayServer.clipboard_set(code)
+		said.visible = true
+		said.text = Rumour.words("copied" if code != "" else "nothing"), "archive")),
+		UiKit.grow(UiKit.button("Hear one out", "", func() -> void:
+			var r: Dictionary = GameState.hear(DisplayServer.clipboard_get().strip_edges().left(60))
+			if not r["ok"]:
+				said.visible = true
+				said.text = r["reason"]
+				return
+			_show(), "eye"))], 8))
+	_content.add_child(said)
 
 
 ## The season that is on, or how the last ones ended.

@@ -456,6 +456,10 @@ func wear(id: String, index: int) -> Dictionary:
 	return _done(session.wear(id, index), "wear", [id, index])
 
 
+func hear(code: String) -> Dictionary:
+	return _done(session.hear(code), "hear", [code])
+
+
 func restyle(id: String, dna: String) -> Dictionary:
 	return _done(session.restyle(id, dna), "restyle", [id, dna])
 

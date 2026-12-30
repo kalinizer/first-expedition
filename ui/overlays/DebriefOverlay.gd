@@ -72,11 +72,11 @@ func _learned(into: VBoxContainer) -> void:
 		return
 	into.add_child(UiKit.section("What was learned"))
 	var left: int = 3
-	for kind: String in ["folk", "squad", "dropped", "kept", "trying", "halved"]:
+	for kind: String in ["form", "folk", "squad", "dropped", "kept", "trying", "halved"]:
 		for l: Dictionary in told:
 			if l["kind"] == kind and left > 0:
 				left -= 1
-				into.add_child(UiKit.row([UiKit.glyph({"folk": "eye", "squad": "chain", "dropped": "again"}.get(kind, "check" if kind == "kept" else "eye"), 16, UiKit.EMBER if kind == "folk" else UiKit.MARK), UiKit.grow(UiKit.para(l["line"], 15, UiKit.TEXT))], 7))
+				into.add_child(UiKit.row([UiKit.glyph({"folk": "eye", "squad": "chain", "dropped": "again"}.get(kind, "check" if kind == "kept" else "star" if kind == Schools.KIND else "eye"), 16, UiKit.EMBER if kind == "folk" else UiKit.MARK), UiKit.grow(UiKit.para(l["line"], 15, UiKit.TEXT))], 7))
 
 
 ## The few moments that decided it. The deaths have had their own pages.

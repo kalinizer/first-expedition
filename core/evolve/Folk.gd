@@ -70,8 +70,8 @@ static func seen(sim: CombatSimulator) -> Dictionary:
 
 ## What the house and the other side have learned, with every page there is and always in this order: a save must come back byte for byte.
 static func book(s: GameSession) -> Dictionary:
-	if not (s.evolve.has("v") and s.evolve.has("folk") and s.evolve.has("custom")):
-		s.evolve = {"v": int(Ways.table()["version"]), "folk": s.evolve.get("folk", {}), "custom": s.evolve.get("custom", {})}
+	if not (s.evolve.has("v") and s.evolve.has("folk") and s.evolve.has("custom") and s.evolve.has("schools") and s.evolve.has("towers")):
+		s.evolve = {"v": int(Ways.table()["version"]), "folk": s.evolve.get("folk", {}), "custom": s.evolve.get("custom", {}), "schools": s.evolve.get("schools", {}), "towers": s.evolve.get("towers", {})}
 	return s.evolve
 
 
@@ -172,7 +172,7 @@ static func words(s: GameSession, floor_num: int) -> Array[Dictionary]:
 		var y: Dictionary = den["why"].get(way, {})
 		var why: String = ""
 		if not y.is_empty():
-			why = "On Day %d %s: %s" % [int(y["day"]), "word came from Floor %d" % int(y["heard"]) if int(y["heard"]) > 0 else "%s saw it" % Tables.a_or_an(str(y["by"])), y["what"]]
+			why = "On Day %d %s: %s" % [int(y["day"]), "word came from Floor %d" % int(y["heard"]) if int(y["heard"]) > 0 else "word came from %s" % y["by"] if int(y["heard"]) < 0 else "%s saw it" % Tables.a_or_an(str(y["by"])), y["what"]]
 		out.append({"way": way, "value": v, "text": t["text"] if v > 0.0 else t["less"], "why": why, "answer": t["answer"] if v > 0.0 else ""})
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return absf(a["value"]) > absf(b["value"]) or absf(a["value"]) == absf(b["value"]) and a["way"] < b["way"])
 	return out

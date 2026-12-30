@@ -495,6 +495,8 @@ static func why_text(row: Dictionary) -> String:
 		return "Learned from %s." % why["taught"]
 	if why.has("house"):
 		return "It is how things are done here since %s." % why["house"]
+	if why.has("school"):
+		return "It is how it is done in %s." % (str(why["school"]).left(1).to_lower() + str(why["school"]).substr(1) if str(why["school"]).begins_with("The ") else why["school"])
 	if why.has("clicked"):
 		return "It fell into place with what they did already."
 	var best: String = ""
@@ -581,7 +583,7 @@ static func sound(d: Variant) -> Dictionary:
 static func _log_row(r: Dictionary) -> bool:
 	return r.get("sort") is String and r.get("way") is String and r.get("state") is String and Ways.SORTS.has(r["sort"]) and (Ways.table()["heroes"] as Dictionary).has(r.get("way", "")) and _number(r.get("from")) and _number(r.get("to")) \
 		and _number(r.get("rarer", 0.0)) and _number(r.get("came", 0)) and _number(r.get("day")) and _number(r.get("floor")) and r.get("why") is Dictionary and ["trying", "kept", "halved", "dropped", "custom"].has(r.get("state", "")) \
-		and (r["why"] as Dictionary).keys().all(func(k: Variant) -> bool: return k is String and (["taught", "house", "clicked"].has(k) or (Ways.table()["moments"] as Dictionary).has(k) and _number(r["why"][k])))
+		and (r["why"] as Dictionary).keys().all(func(k: Variant) -> bool: return k is String and (["taught", "house", "clicked", "school"].has(k) or (Ways.table()["moments"] as Dictionary).has(k) and _number(r["why"][k])))
 
 
 static func _moments(d: Dictionary) -> Dictionary:

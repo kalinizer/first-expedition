@@ -202,4 +202,7 @@ The document has fixed judgement for everybody in a fight. Now, and only through
 - **A squad that stays together** agrees sooner and shares what it trusts. Somebody new makes that weaker until they have been up a few times.
 - **The enemy learns** whom to go for from whoever of them got away, floor by floor, and forgets. Never more health, damage or speed. The page before the door says what, from whom, and what helps. Kill everybody and nobody tells.
 - **The house has customs**, taught and picked up, never a memory of somebody else's life.
+- **People make up techniques**, one sentence of when, then and price, and teach them. What is taught is a school, which can part and die out. `docs/SCHOOLS.md`.
+- **Enemies can hear of you from another player's Tower**, by a short code with nothing private in it.
+- **A network of 107 numbers** leans squads a little, trained beforehand, no service behind it. `docs/EVOLUTION.md`, 8.
 

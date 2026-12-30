@@ -162,6 +162,7 @@ var ground_weapons: Array[Dictionary] = []   # {kind, look, pos}
 var boss_parts: Array[Dictionary] = []   # {id, name, hp, max_hp, broken, effect}
 var bought: Array[String] = []           # Combat Shop items already used in this raid
 var mind: Dictionary = {}                # the squad's plan and what its dead have taught it, see SquadMind
+var busy_form: bool = false               # a technique is being carried out this very moment, see Forms
 var rush: float = 0.0                    # seconds left of a wedge's first charge
 var night: Dictionary = {}               # an infiltration, see NightWatch. Empty in every other fight
 var winter: Dictionary = {}              # fires, ice and whether it is blowing, see Winter. Empty below Floor 21
@@ -2568,7 +2569,7 @@ func _tick_shots(dt: float) -> void:
 
 ## u hits t. Works both ways round.
 func _strike(u: CombatUnit, t: CombatUnit, factor: float) -> void:
-	if t.team == 1 and t.hidden:
+	if t.dead or t.team == 1 and t.hidden:
 		return                           # there is nothing there but snow
 	if u.team == 0:
 		_refresh(u)
@@ -2592,7 +2593,8 @@ func _strike(u: CombatUnit, t: CombatUnit, factor: float) -> void:
 	if led != null:
 		led.helped += dmg * _worth_beside(led, "lead")
 		dmg *= 1.0 + _worth_beside(led, "lead")
-	if t.hp >= t.max_hp:
+	var fresh: bool = t.hp >= t.max_hp
+	if fresh:
 		h.add_feat("first_blows")
 	var combo: Dictionary = CombatRules.close(self, u, t, _doing)
 	CombatRules.open(u, t, _doing)
@@ -2665,7 +2667,7 @@ func _strike(u: CombatUnit, t: CombatUnit, factor: float) -> void:
 			Winter.slips(self, t, u, CombatRules.blow(u, factor))
 	if combo.has("splash"):
 		for m: CombatUnit in in_it(1):
-			if m != t and m.pos.distance_to(t.pos) <= float(combo["splash_radius"]) + m.radius:
+			if m != t and not m.dead and m.pos.distance_to(t.pos) <= float(combo["splash_radius"]) + m.radius:
 				m.hp -= dmg * float(combo["splash"])
 				u.damage_dealt += dmg * float(combo["splash"])
 				events.append({"t": "hit", "uid": m.uid, "by": u.uid, "amount": roundi(dmg * float(combo["splash"])), "crit": false})
@@ -2679,6 +2681,8 @@ func _strike(u: CombatUnit, t: CombatUnit, factor: float) -> void:
 		_kill_monster(t, u)
 	else:
 		LeftBehind.yields(self, t, u)
+		if t.active():
+			Forms.struck(self, u, t, front, crit, fresh)
 
 
 ## How much harder this blow is because of who is where. See _effects_note in skills.json.
@@ -2760,6 +2764,8 @@ func _leave_a_mark(u: CombatUnit, t: CombatUnit, dmg: float) -> void:
 
 
 func _kill_monster(t: CombatUnit, by: CombatUnit) -> void:
+	if t.dead:                           # an answer of somebody was quicker, see Forms
+		return
 	if LeftBehind.yields(self, t, by) or Mercy.spares(self, t, by):
 		return
 	LeftBehind.fell(self, t, by)
@@ -2819,6 +2825,7 @@ func _kill_monster(t: CombatUnit, by: CombatUnit) -> void:
 		WarBand.leaderless(self)         # the rest have seen enough
 	elif in_it(1).is_empty() and next_wave >= bp.enemy_squad_definitions.size():
 		timeline.append({"at": time, "kind": "last_kill", "hero": by.hero.hero_id, "name": by.label, "target": t.label})
+	Forms.on(self, by, "kill", t)
 
 
 func _hurt(t: CombatUnit, raw: float, by: CombatUnit, heavy: bool) -> void:
@@ -2829,6 +2836,7 @@ func _hurt(t: CombatUnit, raw: float, by: CombatUnit, heavy: bool) -> void:
 		events.append({"t": "dodge", "uid": t.uid})
 		_practise(t, "combat_instinct", 5)
 		h.add_feat("dodges")
+		Forms.on(self, t, "dodge", by)
 		if by.style == "melee" and h.effect("riposte") > 0.0 and rng.chance(h.effect("riposte")):
 			_strike(t, by, 0.7)
 		return
@@ -2852,10 +2860,13 @@ func _hurt(t: CombatUnit, raw: float, by: CombatUnit, heavy: bool) -> void:
 			by.windup = -1.0
 		if h.effect("counter_chance") > 0.0 and by.style == "melee" and rng.chance(h.effect("counter_chance")):
 			_strike(t, by, 0.8)
+		Forms.on(self, t, "block", by)
 	elif t.windup < 0.0:
 		t.set_state("hit", true)
 	if float(t.special_cd.get("walled", 0.0)) > 0.0:
 		dmg *= 1.0 - WALLED
+	if float(t.special_cd.get("bared", 0.0)) > 0.0:
+		dmg *= 1.0 + Forms.BARED
 	dmg *= 1.0 + h.effect("damage_taken") - h.skill_level("pain_tolerance") * 0.015 + (0.12 if h.has_trait("Reckless") else 0.0)
 	var roof: CombatUnit = _best_company(t, "cover")
 	if roof != null:
@@ -2888,6 +2899,7 @@ func _hurt(t: CombatUnit, raw: float, by: CombatUnit, heavy: bool) -> void:
 		_kill_hero(t, by.label, by.uid)
 	else:
 		CombatRules.shake(self, t, float(CombatRules.rules("footing")["taken"]) * solid)
+		Forms.friend_hit(self, t, by)
 		if by.style == "melee":
 			Winter.slips(self, t, by, float(CombatRules.rules("footing")["taken"]) * solid)
 

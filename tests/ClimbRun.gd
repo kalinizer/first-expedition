@@ -103,6 +103,10 @@ func _play(seed_value: int, diff: String) -> Dictionary:
 		for k: String in h.roads:
 			out["roads"].append("%s/%s" % [k, h.roads[k]])
 		out["techniques"].append_array(h.fused_skills)
+	out["schools"] = []                  # name, founder, how many know it, how many were taught, the day it was over
+	for id: String in s.evolve.get("schools", {}):
+		var r: Dictionary = s.evolve["schools"][id]
+		out["schools"].append([r["name"], r["founder"], Schools.people(s, id).size(), r["taught"], r["day"], r["over"], r["from"], r["forms"]])
 	out["days"] = s.clock.day()
 	out["heard"] = []                    # of those still here: what the road had done to them on arrival
 	for h: HeroData in s.heroes:
