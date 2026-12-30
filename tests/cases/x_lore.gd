@@ -57,6 +57,18 @@ func _knowing() -> void:
 			return b.enemy_squad_definitions.reduce(func(n: int, w: Dictionary) -> int: return n + w["units"].filter(func(u: Dictionary) -> bool: return u.has("elite")).size(), 0)
 		var calm: int = count.call(TowerGenerator.blueprint(s.root, f, "Standard", false, "", true, {"hostile": false}))
 		check(count.call(s.floor_preview(f)) > calm, "their floors are harder for it: Floor %d" % f)
+	var t: GameSession = _account(7101, 6)
+	var side: String = Lore.annals(t)["sides"].keys()[0]
+	for i: int in 6:
+		var q: Dictionary = Errands._new("graves", 0, 2, side)
+		Errands._fill(t, q, DeterministicStream.derive(1, "ERRAND", i))
+		Errands._over(t, q, false)
+	same(Lore.standing(t, side), 0, "saying nothing to six requests makes no enemy")
+	Lore.please(t, side, -6)
+	for i: int in 20:
+		t.clock.hours += 24
+		Lore.cool(t)
+	same(Lore.standing(t, side), -2, "and a grudge fades: twenty days take four off it")
 	var back: GameSession = GameSession.from_dict(str_to_var(var_to_str(s.to_dict())))
 	same(var_to_str(back.lore), var_to_str(s.lore), "all of it is in the save")
 	same(var_to_str(back.floor_preview(maxi(1, f)).enemy_squad_definitions), var_to_str(s.floor_preview(maxi(1, f)).enemy_squad_definitions), "and the floor is the same after loading")

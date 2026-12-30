@@ -116,6 +116,19 @@ static func please(s: GameSession, side: String, by: int) -> void:
 		note(s, Annals._line("{side} is on your side now. Their people will stand aside where they can.", {"side": side_name(s, side)}), "good")
 
 
+## Nobody hates for ever: every fifth morning a grudge is one smaller. Without this whole accounts were seen to play on against
+## three sides at once, for good. Goodwill does not wear off.
+static func cool(s: GameSession) -> void:
+	if s.clock.day() % 5 != 0:
+		return
+	for side: String in s.lore.get("stand", {}).keys():
+		if standing(s, side) < 0:
+			var was: int = standing(s, side)
+			s.lore["stand"][side] = was + 1
+			if was == FOE:
+				note(s, Annals._line("{side} has let it go. Their floors are as they were.", {"side": side_name(s, side)}))
+
+
 static func word(s: GameSession, side: String) -> String:
 	var n: int = standing(s, side)
 	return (Annals.table()["text"]["standing"] as Array)[0 if n <= FOE else 1 if n < 0 else 2 if n == 0 else 3 if n < FRIEND else 4]

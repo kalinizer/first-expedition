@@ -137,6 +137,7 @@ static func _new(id: String, n: int, floor_num: int, side: String, person: Strin
 static func dawn(s: GameSession) -> void:
 	if not s.lived:
 		return
+	Lore.cool(s)
 	for q: Dictionary in open(s):
 		if s.clock.day() > int(q["until"]):
 			_over(s, q, false)
@@ -311,7 +312,7 @@ static func _over(s: GameSession, q: Dictionary, ok: bool, r: Dictionary = {}) -
 		q["state"] = "lost"
 		Lore.note(s, line, "bad")
 		Lore._found(r, "lost", line)
-		Lore.please(s, q["side"], -1)
+		Lore.please(s, q["side"], -1 if Lore.standing(s, q["side"]) > 0 else 0)      # it costs goodwill, and never makes an enemy
 		if t["about"] in ["proof", "tie"] and not Lore.proven(s, q["event"]):
 			Lore.book(s, "lost")[str(q["event"])] = s.clock.day()
 		return
