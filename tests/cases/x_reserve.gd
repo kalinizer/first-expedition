@@ -68,12 +68,17 @@ func run() -> void:
 
 ## Looked at again, they step in at the same moment.
 func _again() -> void:
-	var s: GameSession = open(8801, 3, 2)
-	while s.raid.outcome == "" and s.raid.ticks < 9000:
-		s.raid.tick()
-		if Reserve.problem(s.raid) == "":
-			s.send_reserve()
-	var in_it: bool = s.raid.timeline.any(func(e: Dictionary) -> bool: return e["kind"] == "reserve")
+	var s: GameSession
+	var in_it: bool = false
+	for n: int in 8:                     # the first of these fights in which it comes to that
+		s = open(8801 + n, 3, 2)
+		while s.raid.outcome == "" and s.raid.ticks < 9000:
+			s.raid.tick()
+			if Reserve.problem(s.raid) == "":
+				s.send_reserve()
+		in_it = s.raid.timeline.any(func(e: Dictionary) -> bool: return e["kind"] == "reserve")
+		if in_it:
+			break
 	check(in_it, "somebody fell and somebody stepped in")
 	s.finish_expedition()
 	var sim: CombatSimulator = Rewatch.open(s)

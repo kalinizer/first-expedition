@@ -271,6 +271,6 @@ func _older() -> void:
 	d.erase("lore")
 	var old: GameSession = GameSession.from_dict(d)
 	check(not old.lived and Lore.mood(old, 5).is_empty() and Lore.lines(old, 4).is_empty() and Errands.asks(old).is_empty(), "an account from before has no history put under it")
-	same(var_to_str(old.floor_preview(4).enemy_squad_definitions), var_to_str(TowerGenerator.blueprint(old.root, 4, "Standard", true, "", true).enemy_squad_definitions.filter(func(w: Dictionary) -> bool: return not w["ambush"])), "and its floors are what they were")
+	same(var_to_str(old.floor_preview(4).enemy_squad_definitions), var_to_str(TowerGenerator.blueprint(old.root, 4, "Standard", true, "", true, {}, old.maps).enemy_squad_definitions.filter(func(w: Dictionary) -> bool: return not w["ambush"])), "and its floors are what they were")
 	_fight(old, 4)
 	check(old.lore.is_empty(), "also after a fight")
