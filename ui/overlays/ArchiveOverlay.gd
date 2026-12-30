@@ -46,7 +46,9 @@ func _show() -> void:
 			_memorial()
 		"base":
 			_home()
+			_heard_of()
 			_base()
+			_fairy()
 		"atlas":
 			_atlas()
 		"codex":
@@ -181,6 +183,35 @@ func _base() -> void:
 		_sign()
 
 
+## What is told of the Master outside, and how sure they are of it out there.
+func _heard_of() -> void:
+	var s: GameSession = GameState.session
+	_content.add_child(UiKit.section("What they say about you"))
+	_content.add_child(UiKit.para(Reputation.called(s), 17, UiKit.TEXT))
+	for t: Dictionary in Reputation.tales(s).slice(0, 4):
+		_content.add_child(UiKit.para(Reputation.line(t), 15))
+
+
+## The fairy: how she stands with you, what she wants for herself and what she is doing about it. She has told you all of it before.
+func _fairy() -> void:
+	var s: GameSession = GameState.session
+	_content.add_child(UiKit.section(Tables.word("fairy"), FairyWish.manner(s)))
+	for l: String in FairyWish.about(s):
+		_content.add_child(UiKit.para(l, 15))
+
+
+## What the company says, and what turned out here.
+func _small_print(s: GameSession) -> void:
+	_content.add_child(UiKit.section(Company.words("print")))
+	var known: Dictionary = Company.finds(s)
+	if known.is_empty():
+		_content.add_child(UiKit.para(Company.words("none"), 15))
+	for id: String in Company.table()["order"]:
+		if known.has(id):
+			_content.add_child(UiKit.col([UiKit.row([UiKit.grow(UiKit.para(Company.claim(id), 15, UiKit.FAINT)), UiKit.label("Day %d" % int(known[id]["day"]), 15, UiKit.FAINT, "mono")], 8),
+				TermsPage.by_hand(Company.margin(s.company, id))], 0))
+
+
 func _sign() -> void:
 	var s: GameSession = GameState.session
 	_content.add_child(UiKit.section("Name"))
@@ -275,7 +306,9 @@ func _codex() -> void:
 		p.custom_minimum_size = Vector2(38, 44)
 		figures.add_child(p)
 	_content.add_child(figures)
-	_content.add_child(UiKit.para("Seven figures, and nobody at the client will say what they open. Each different Engraving that wakes gives one.", 15, UiKit.FAINT))
+	var other: String = Company.crack(s.root, s.clock.day(), s.company, "codex")
+	_content.add_child(TermsPage.by_hand(other, 17) if other != "" else UiKit.para("Seven figures, and nobody at the client will say what they open. Each different Engraving that wakes gives one.", 15, UiKit.FAINT))
+	_small_print(s)
 	_content.add_child(UiKit.section("Pages", "%d of %d" % [s.codex.size(), Codex.total()]))
 	if s.codex.is_empty():
 		_content.add_child(UiKit.para("Empty. A floor cleared for the first time, an Engraving waking, or a third star would each put a page here.", 15))

@@ -107,6 +107,8 @@ func _about_floor(s: GameSession) -> Control:
 		UiKit.fit("Level %d, open until dawn" % bp.level if SideDoors.is_door(_floor) else "%s, %s minutes%s" % [bp.mission_mode, str(snappedf(bp.time_limit_sec / 60.0, 0.5)).trim_suffix(".0"), ", level %d" % bp.level if _floor > 3 and _mission == "" else ""], 15, UiKit.SOFT)], -1))
 	if Revolt.gave_word(s, "revolt_dead"):
 		c.add_child(_note("person", Revolt.line(s), UiKit.RED))
+	if FairyWish.gave_word(s, "door"):
+		c.add_child(_note("person", FairyWish.line(s), UiKit.RED))
 	if SideDoors.is_door(_floor):
 		c.add_child(_note("eye", SideDoors.row(_floor)["rule"], UiKit.MARK))
 	if _mission == "":
@@ -285,7 +287,7 @@ func _people(s: GameSession, objections: Dictionary) -> Control:
 			tone = UiKit.VIOLET.lerp(UiKit.TEXT, 0.25)
 			more.append_array(carried)
 		if not worries.is_empty():
-			lines.append("%s: %d warning%s." % [Tables.word("fairy"), worries.size(), "" if worries.size() == 1 else "s"])
+			lines.append("%s keeps her worries to herself." % Tables.word("fairy") if FairyWish.silence(s) != "" else "%s: %d warning%s." % [Tables.word("fairy"), worries.size(), "" if worries.size() == 1 else "s"])
 			tone = UiKit.RED.lerp(UiKit.TEXT, 0.45)
 			for i: int in worries.size():
 				more.insert(i, "%s: %s" % [Tables.word("fairy"), worries[i]])

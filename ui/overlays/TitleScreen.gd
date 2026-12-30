@@ -145,7 +145,7 @@ func _name_of(small: bool) -> Control:
 		under.draw_polyline_colors(PackedVector2Array([Vector2(1, y), Vector2(120, y), Vector2(214, y)]), PackedColorArray([UiKit.GILT, UiKit.GILT, Color(UiKit.GILT, 0.0)]), 1.0, true)
 		under.draw_colored_polygon(PackedVector2Array([Vector2(-3, y), Vector2(1, y - 4), Vector2(5, y), Vector2(1, y + 4)]), UiKit.GILT))
 	words.add_child(under)
-	var block: VBoxContainer = UiKit.col([words, UiKit.label("Nobody comes back twice.", 17, Color(UiKit.IVORY, 0.82), "quote")], 4)
+	var block: VBoxContainer = UiKit.col([words, UiKit.label(_motto(), 17, Color(UiKit.IVORY, 0.82), "quote")], 4)
 	block.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
 	block.anchor_right = 0.0
 	block.offset_left = SIDE
@@ -154,6 +154,12 @@ func _name_of(small: bool) -> Control:
 	UiKit.slide_in(block, Vector2(-26, 0), 0.5, 0.1)
 	UiKit.fade_in(whose, 0.5)
 	return all
+
+
+## The line under the name. In an account that has found something out it is another one on some days.
+func _motto() -> String:
+	var other: String = "" if _account.is_empty() else Company.crack(int(_account["root"]), int(_account["clock"]["hours"]) / 24 + 1, _account.get("company", {}), "title")
+	return other if other != "" else "Nobody comes back twice."
 
 
 ## Everything that is not a choice is one large button with nothing on it.
@@ -244,6 +250,13 @@ func _open_news() -> void:
 	var list: VBoxContainer = UiKit.col([], 14)
 	for n: Dictionary in Tables.table("news")["items"]:
 		list.add_child(UiKit.col([UiKit.label(n["kind"], 13, UiKit.MARK, "strong"), UiKit.para(n["title"], 20, UiKit.TEXT), UiKit.para(n["text"], 15)], 1))
+	for id: String in Company.news():
+		var beside: String = Company.margin(_account.get("company", {}), id)
+		var item: VBoxContainer = UiKit.col([UiKit.label(Company.words("from"), 13, UiKit.MARK, "strong"), UiKit.para(Company.row(id)["title"], 20, UiKit.TEXT if beside == "" else UiKit.FAINT),
+			UiKit.para(Company.claim(id), 15, UiKit.SOFT if beside == "" else UiKit.FAINT)], 1)
+		if beside != "":
+			item.add_child(TermsPage.by_hand(beside))
+		list.add_child(item)
 	page.body.add_child(UiKit.scroll(UiKit.pad(list, 0, 0, 8, 0)))
 
 

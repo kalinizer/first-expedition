@@ -26,6 +26,8 @@ func refresh() -> void:
 	var c: VBoxContainer = UiKit.col([UiKit.section("Everyone", "until dawn" if now != "" else ""), line], 8)
 	if Revolt.line(s) != "":
 		c.add_child(UiKit.para(Revolt.line(s), 15, UiKit.EMBER))
+	if FairyWish.line(s) != "":
+		c.add_child(UiKit.para(FairyWish.line(s), 15, UiKit.MARK))
 	var plan: Array[Dictionary] = s.post_plan()
 	if not plan.is_empty():
 		var words: PackedStringArray = []

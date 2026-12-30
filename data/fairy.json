@@ -1,0 +1,48 @@
+{
+  "_note": "What the fairy wants for herself, see core/ai/FairyWish.gd. The mornings on which she asks are in data/events.json, when fairy. She says what she wants, and what she will do about it before she does it. own: what she does herself when you leave it to her: say is what she announces, done what she says afterwards, the rest are the effects, at the next dawn. word: what you promised her and for how many days. rest: days between two wishes. quiet: days she keeps her worries about a squad to herself after a no.",
+  "from_day": 5, "floors": 1, "rest": 9, "chance": 0.4, "quiet": 3, "most": 3, "names_most": 6,
+  "regard": ["Works here", "Answers when she is asked", "Is short with you", "Has not made up her mind about you", "Stays in the room when she need not", "Tells you things before you ask", "Would rather be here than anywhere"],
+  "interest": {
+    "counts everything": "She wants one number that stays as it is.",
+    "apologises for you": "She wants somebody other than her to say it.",
+    "quotes the manual": "She is writing a manual of her own, and it does not agree with the other one.",
+    "keeps the gossip": "She wants to be told things, and not only to overhear them.",
+    "hopes too much": "She wants something here that is of no use at all."
+  },
+  "wants": {
+    "fairy_still": {"quirk": "counts everything", "word": {"what": "door", "days": 2}},
+    "fairy_wages": {"quirk": "counts everything", "dead": 1, "own": {"say": "Then I will take it out of the coal money. I am telling you now, so that nobody wonders tomorrow why it is cold.",
+      "done": "I took it out of the coal money, as I said. {gold} Gold. The box is under the stairs, and it is not locked.", "gold_each": 15, "all": {"stress": 2}}},
+    "fairy_letters": {"quirk": "apologises for you", "dead": 1, "own": {"say": "Then I will write them tonight, and I will sign with your name. I am telling you before I do it.",
+      "done": "The letters have gone, with your name under them, as I said. The board has heard that you apologise. You are {renown} renown poorer.", "renown": 15, "all": {"loyalty": 1}}},
+    "fairy_down": {"quirk": "apologises for you", "own": {"say": "Then I will go down and say that you are sorry. I do not know whether you are. I will say that as well.",
+      "done": "I went down and said it. They were polite about it. They asked why it was me.", "all": {"stress": -3, "loyalty": -1}}},
+    "fairy_section": {"quirk": "quotes the manual", "word": {"what": "pad", "days": 8}},
+    "fairy_dictate": {"quirk": "quotes the manual", "subject": "well", "own": {"say": "Then I will ask {subject} after work, when nobody needs them. They will be tired tomorrow. That will be my doing, and now you know it.",
+      "done": "{subject} sat up with me until late, as I said. We have a page and a half. Let them walk slowly today.", "subject": {"fatigue": 18, "loyalty": 2}}},
+    "fairy_tells": {"quirk": "keeps the gossip", "subject": "any", "own": {"say": "Then I will ask {subject} first. If they say no, I will be unbearable for a day, and I will tell you which day.",
+      "done": "I asked {subject}. They said no. It is today.", "subject": {"loyalty": 3}}},
+    "fairy_reads": {"quirk": "keeps the gossip", "own": {"say": "Then I will read it anyway, aloud, in the kitchen, tonight. You can still hide it. I am giving you until dark.",
+      "done": "I read it aloud, as I said. You left it on the table. You write that they are doing well. They had not known that.", "all": {"loyalty": 1, "composure": -1}}},
+    "fairy_seeds": {"quirk": "hopes too much", "own": {"say": "Then I will plant onions. The kitchen has onions. It will have fewer. I am telling you, so that nobody blames the cook.",
+      "done": "They are in. {rations} rations of onions, in a row, as I said. They looked very small down there.", "rations": 3, "all": {"stress": -2}}},
+    "fairy_place": {"quirk": "hopes too much", "dead": 1, "own": {"say": "Then I will use the broken plate, and put a little of everything on it. It is still food. I am saying so.",
+      "done": "I laid the place with the broken plate, as I said. It took {rations} rations. Somebody sat down in it by mistake and nobody told them.", "rations": 2, "all": {"stress": -1}}},
+    "fairy_stay": {"own": {"say": "Then it goes into the flour. I am telling you that it is in the flour.",
+      "done": "The book is in the flour, as I said. We are {rations} rations short, because of the flour.", "rations": 1}, "book": true}
+  },
+  "text": {
+    "no": "All right. Then I will keep my worries about your squads to myself for {days} days. I am saying so now, so that you do not take it for good news.",
+    "advice": "I am not saying what worries me until Day {day}. I told you that I would not.",
+    "speaks": "I am worrying aloud again. You may ask me about the squads.",
+    "kept": "You said it, and it held. I had an answer ready for the other case. I shall not need it.",
+    "broken": "You gave me your word. I am not going to do anything about it behind your back. I am only going to keep my worries about your squads to myself for {days} days, and I am telling you that to your face.",
+    "word": "You gave {fairy} your word: {what} for {days}.",
+    "door": "nobody goes through the door", "pad": "nobody goes on the Pad",
+    "none": "She has not asked you for anything yet.",
+    "will": "Tonight she does what she said she would do.",
+    "quiet": "Until Day {day} she keeps her worries about your squads to herself. She told you so.",
+    "book": {"shelf": "Her book lies on your shelf, beside the names. The company would like to know where it is.", "flour": "Her book is in the flour. She told you that it is in the flour.", "given": "She handed her book in. She had learned it by heart first, and she told you that too."},
+    "gave": "I handed the book in, as you said. I learned it by heart first. I am telling you that too."
+  }
+}

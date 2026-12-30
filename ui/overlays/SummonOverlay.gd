@@ -43,7 +43,9 @@ func _refresh() -> void:
 		var go: Button = _pull_button("Summon" if why == "" else why, b)
 		var part: VBoxContainer = UiKit.col([UiKit.label(row["title"], 20, UiKit.GOLD if gems else UiKit.TEXT, "title"), _odds(Tables.table("banners")["rates"][s.difficulty][b]), go], 7)
 		body.add_child(UiKit.pad(part, 0, 2, 0, 10))
-	foot.add_child(UiKit.para("%d summoned so far. No two alike, and none returned." % int(s.cursors.get("HERO", 0)), 15, UiKit.FAINT))
+	var so_far: int = int(s.cursors.get("HERO", 0))
+	var other: String = Company.crack(s.root, s.clock.day(), s.company, "plaza")
+	foot.add_child(TermsPage.by_hand(other.format({"count": so_far}), 17) if other != "" else UiKit.para("%d summoned so far. No two alike, and none returned." % so_far, 15, UiKit.FAINT))
 
 
 func _pull_button(text: String, banner: String) -> Button:
@@ -168,6 +170,11 @@ func _identity(h: HeroData) -> Control:
 		UiKit.row([UiKit.glyph("world", 16, UiKit.MARK), UiKit.fit(w.where() + (", gone" if s.collapsed.has(w.dimension_id) else ""), 15, UiKit.MARK, "strong")], 6),
 		UiKit.fit(h.profession, 20, UiKit.TEXT, "title"),
 		UiKit.para(h.bio, 15)], 5)
+	if Reputation.said(h) != "":               # what they had heard of you comes before where they are from
+		facts.add_child(TermsPage.by_hand("\"%s\"" % Reputation.said(h), 17))
+		facts.add_child(UiKit.para(Reputation.manner(h), 15, UiKit.MARK))
+		facts.move_child(facts.get_child(-1), 0)
+		facts.move_child(facts.get_child(-1), 0)
 	if h.taste_known:
 		facts.add_child(UiKit.para("%s. %s" % [h.taste, GiftEngine.table()["taste_lines"][h.taste]], 15, UiKit.GOLD))
 	facts.add_child(UiKit.section("Brought"))

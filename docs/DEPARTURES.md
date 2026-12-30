@@ -133,3 +133,12 @@ From the master prompt, Phase 1. Done as written unless it is listed here.
 - **A condition can be broken.** They come along anyway and hold it against you. A refusal would only be a locked door.
 - **No looks of their own yet.** Rank already changes armour and cape. More is on the art side.
 - **Nothing exclusive on a banner.** A weapon becomes somebody's by what the two of them did.
+
+## Reputation, the fairy and the company, 30 December 2026
+- **The fairy lies on orders, and not to harm.** She reads out what the company asks her to, one line of it about herself. She owns up to that one. What she wants for herself she always says, and what she does on her own
+  she announces a day ahead and tells again afterwards (`core/ai/FairyWish.gd`). A no costs her advice about squads for three days: she says so, and it stands where the advice would.
+- **The client cracks only in words** (`Company.crack`): the line on the title, the foot of the plaza, one line in the Codex. No false errors, nothing about saves or money, nothing that moves or blocks. Before something has been
+  found out in that account there is none.
+- **The terms are part of the story**, and the page says so at its foot. There is nothing to agree to.
+- **The dead are told loudest and weigh little.** What the Master chose to do weighs more. Otherwise whoever is losing people would be sent worse beginners for it, and losing would feed itself.
+- **A reputation fades** (half in twenty days) and is several stories, not one number. Whoever your people carried home has heard nothing: they saw it for themselves.

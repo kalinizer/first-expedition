@@ -60,11 +60,16 @@ var base_name: String = ""               # what the Master called it, or "" for 
 var named_day: int = 0
 var name_read: bool = false               # people have seen the sign, and it stays
 
-# Rebuilt from the seed, never saved
 var known: Dictionary = {}               # how the three Masters you know stand with you, see KnownMasters
 var left: Dictionary = {}                # who was left behind up there by one of them, see LeftBehind
 var grudge: Dictionary = {}              # who got away hurt and remembers, see Grudge
 var nemesis: Dictionary = {}             # who has a weapon that was one of ours, see Nemesis
+var deeds: Dictionary = {}               # what is told of the Master: deed -> days, see Reputation
+var called: Dictionary = {}              # the name people on the road have for the Master, see Reputation
+var wish: Dictionary = {}                # what the fairy wants and what she said she would do, see FairyWish
+var company: Dictionary = {}             # what the company has said and what turned out, see Company
+
+# Rebuilt from the seed, never saved
 var atlas: Array[DimensionData] = []
 var worlds: Dictionary = {}
 var home: Dictionary = {}                 # see HomeWorld.gd
@@ -244,7 +249,8 @@ func emergency_levy() -> Dictionary:
 	return {"ok": true, "reason": "", "hero": h}
 
 
-func _welcome(h: HeroData) -> void:
+## by_road: they came the way everybody comes, and heard what is said there. Not so whoever was carried home.
+func _welcome(h: HeroData, by_road: bool = true) -> void:
 	var others: Array[Dictionary] = []                # nobody new looks like somebody you have, or somebody you lost
 	for o: HeroData in heroes:
 		others.append(o.visual)
@@ -262,6 +268,8 @@ func _welcome(h: HeroData) -> void:
 		h.taste_known = true
 		h.trait_known = true
 	Before.arrive(self, h)                    # first, because a family has one name
+	if by_road:
+		Reputation.arrive(self, h)
 	EventBus.hero_summoned.emit(h)
 	bonds.on_arrival(h, heroes, worlds)
 	if heroes.size() == 1 and memorial.fallen.is_empty():     # the first one arrives as somebody, not as a number
@@ -284,6 +292,7 @@ func dismiss(id: String) -> Dictionary:
 	bonds.forget(id)
 	for o: HeroData in heroes:
 		o.add_loyalty(-3.0)
+	Reputation.note(self, "gate")
 	say("%s was sent out of the gate. There is nothing outside the gate." % h.given_name(), "bad")
 	return OK
 
@@ -1446,6 +1455,7 @@ func commit_synthesis(host_id: String, fodder_id: String) -> Dictionary:
 	if why != "":
 		return no(why)
 	Revolt.broke(self, "revolt_pad")
+	FairyWish.broke(self, "pad")
 	var result: Dictionary = SynthesisEngine.commit(host, fodder, bonds, _next_stream("SYNTHESIS"), _panic_scale())
 	_strip(fodder)
 	memorial.record_death(fodder, world_of(fodder).world_name, clock.day(), "Synthesised into " + host.hero_name, 0)
@@ -1898,6 +1908,7 @@ func start_expedition(floor_num: int, squad: Array[String], leader_id: String, p
 	raid_squad.assign(squad)
 	raid_squad.append_array(others.map(func(h: HeroData) -> String: return h.hero_id))
 	Revolt.broke(self, "revolt_dead")
+	FairyWish.broke(self, "door")
 	support.assign(second)
 	raid_start = {}
 	for id: String in second:
@@ -2073,6 +2084,8 @@ func finish_expedition() -> Dictionary:
 			"stress_from": raid_start[h.hero_id]["stress"], "stress_to": h.stress, "injury": hurt, "damage": roundi(u.damage_dealt), "helped": roundi(u.helped),
 			"grade": h.wound_grade(hurt) if hurt != "" else 0, "worse": strain["worse"], "mark": strain["mark"]})
 	r["rows"] = rows
+	if raid.outcome == "clear" and (r["dead"] as Array).is_empty():
+		Reputation.note(self, "home")
 	_portal_party(r, xp)
 	_after_the_fight(r)
 	_mend_feuds(r)
@@ -2148,9 +2161,10 @@ func _freed(r: Dictionary, who: HeroData) -> void:
 	var stays: bool = first and beds_left() > 0
 	var texts: Dictionary = TowerGenerator.mission_row("infiltration")
 	r["freed"] = str(texts["stays" if stays else "leaves"]).format({"name": who.hero_name, "given": who.given_name(), "town": world_of(who).world_name})
+	Reputation.note(self, "taken")
 	if stays:
 		taken_names[who.hero_name + "@" + str(who.home_dimension_id)] = true
-		_welcome(who)
+		_welcome(who, false)
 	say(r["freed"], "good")
 
 
@@ -2377,7 +2391,7 @@ func _next_decision(r: Dictionary) -> Dictionary:
 		if e["kind"] == "refusal" and survivors.has(e["hero"]):
 			refused = e
 	for ev: Dictionary in Tables.table("events")["events"]:
-		if ev["when"] in ["dawn", "revolt", "truth"]:      # those have a morning of their own
+		if ev["when"] in ["dawn", "revolt", "truth", "fairy"]:      # those have a morning of their own
 			continue
 		var d: Dictionary = {"id": ev["id"], "subject": "", "friend": "", "values": {"fairy": Tables.word("fairy")}}
 		match ev["when"]:
@@ -2593,6 +2607,8 @@ func resolve_decision(choice_id: String) -> Dictionary:
 	Talk.answered(self, choice_id)
 	Before.answered(self, decision, choice_id)
 	Chains.begin(self, decision, choice_id)
+	FairyWish.answered(self, e, decision)
+	Reputation.answered(self, decision["id"], choice_id)
 	decision = {}
 	return OK
 
@@ -3037,6 +3053,8 @@ func _dawn(rng: DeterministicStream) -> void:
 	SideDoors.morning(self)
 	Officers.dawn(self)
 	Grudge.dawn(self)
+	Reputation.dawn(self)
+	FairyWish.dawn(self)
 	var down: Dictionary = LeftBehind.dawn(self)
 	var urgent: Dictionary = Revolt.dawn(self)
 	if decision.is_empty() and trial.is_empty() and raid == null:
@@ -3044,6 +3062,10 @@ func _dawn(rng: DeterministicStream) -> void:
 			urgent = down
 		if urgent.is_empty():
 			urgent = Truth.dawn(self)
+		if urgent.is_empty():
+			urgent = Company.dawn(self)
+		if urgent.is_empty():
+			urgent = FairyWish.asks(self)
 		if urgent.is_empty():
 			_morning()
 		else:
@@ -3181,7 +3203,8 @@ func to_dict() -> Dictionary:
 		"everyone": everyone, "patrol_day": patrol_day, "patrols_today": patrols_today, "doors_day": doors_day, "doors_used": doors_used.duplicate(),
 		"base_generator_version": HomeDimension.version(citadel.dimension), "rank_hidden": rank_hidden, "base_level": base_level, "base_name": base_name, "named_day": named_day, "name_read": name_read,
 		"haunted": haunted.duplicate(true), "stories": stories.duplicate(true),
-		"threads": threads.duplicate(true), "nemesis": nemesis.duplicate(true), "known": known.duplicate(true), "left": left.duplicate(true), "grudge": grudge.duplicate(true), "recent": recent.duplicate(true),
+		"threads": threads.duplicate(true), "nemesis": nemesis.duplicate(true), "known": known.duplicate(true), "left": left.duplicate(true), "grudge": grudge.duplicate(true),
+		"deeds": deeds.duplicate(true), "called": called.duplicate(), "wish": wish.duplicate(true), "company": company.duplicate(true), "recent": recent.duplicate(true),
 	}
 
 
@@ -3194,7 +3217,7 @@ static func from_dict(d: Dictionary) -> GameSession:
 	s.memorial.from_dict(d["memorial"])
 	for row: Dictionary in d["heroes"]:
 		s.heroes.append(HeroData.from_dict(row))
-	for k: String in ["cursors", "taken_names", "mourning", "grief_for", "collapsed", "raid_start", "report", "decision", "trial", "ruins", "mock", "told", "haunted", "known", "left", "grudge"]:
+	for k: String in ["cursors", "taken_names", "mourning", "grief_for", "collapsed", "raid_start", "report", "decision", "trial", "ruins", "mock", "told", "haunted", "known", "left", "grudge", "deeds", "called", "wish", "company"]:
 		s.set(k, (d.get(k, {}) as Dictionary).duplicate(true))
 	s.last_mock_day = d.get("last_mock_day", 0)
 	s.nemesis = (d.get("nemesis", {}) as Dictionary).duplicate(true)

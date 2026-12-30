@@ -35,6 +35,9 @@ func _ready() -> void:
 	tell.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	right.add_child(UiKit.section("Something wrong?"))
 	right.add_child(UiKit.row([tell, UiKit.grow(_told)], 12))
+	var terms: Button = UiKit.button("Terms", "", func() -> void: add_child(TermsPage.new()), "log")
+	terms.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	right.add_child(UiKit.row([terms, UiKit.grow(UiKit.para("What %s says it owes you. Part of the story." % Tables.word("client"), 13))], 12))
 	for part: Array in HOW:
 		right.add_child(UiKit.pad(UiKit.section(part[0]), 0, 4 if right.get_child_count() > 0 else 0, 0, 0))
 		for line: Array in part[1]:

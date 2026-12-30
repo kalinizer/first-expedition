@@ -197,12 +197,13 @@ static func answered(s: GameSession, e: Dictionary) -> void:
 	var g: Dictionary = KnownMasters.gone(s, s.left["id"])
 	match str(e["left"]):
 		"take":
+			Reputation.note(s, "taken")
 			if not g.is_empty():
 				KnownMasters.come_home(s, g)
 			else:
 				var h: HeroData = HeroData.from_dict(s.left["hero"])
 				s.taken_names[h.hero_name + "@" + str(h.home_dimension_id)] = true
-				s._welcome(h)
+				s._welcome(h, false)
 				s.say(words("taken", s))
 		"send":
 			s.say(words("sent", s))

@@ -80,6 +80,8 @@ func _play(seed_value: int, diff: String) -> Dictionary:
 			if s.get(k).has("name") and not s.get(k).has("counted"):
 				s.get(k)["counted"] = true
 				out[k] = int(out.get(k, 0)) + 1
+		if s.called.has("id") and (out.get_or_add("called", []) as Array).find(s.called["id"]) < 0:
+			out["called"].append(s.called["id"])
 		if Traits.this_morning(s) != "":
 			for h: HeroData in s.heroes:
 				if not h.changes.is_empty() and int(h.changes[-1]["day"]) == s.clock.day():
@@ -101,6 +103,13 @@ func _play(seed_value: int, diff: String) -> Dictionary:
 			out["roads"].append("%s/%s" % [k, h.roads[k]])
 		out["techniques"].append_array(h.fused_skills)
 	out["days"] = s.clock.day()
+	out["heard"] = []                    # of those still here: what the road had done to them on arrival
+	for h: HeroData in s.heroes:
+		for m: Dictionary in h.memories:
+			if m["kind"] == "told_of":
+				out["heard"].append([m["what"], roundi(m["trust"]), roundi(m["fear"])])
+	out["wishes"] = s.told.keys().filter(func(k: String) -> bool: return FairyWish.row(k).size() > 0 or k == "fairy_first")
+	out["finds"] = Company.finds(s).keys()
 	out["asked"] = {}
 	for id: String in ["revolt_dead", "revolt_pad", "revolt_pay", "truth", "mutiny", "desertion"]:
 		if s.told.has(id):
