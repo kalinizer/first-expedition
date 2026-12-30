@@ -12,7 +12,7 @@
     "staff": {"skill": "lower_fire_magic",    "stat": "intelligence", "atk": 8,  "interval": 2.80, "range": 6.5, "style": "magic",  "anim": "attack"},
     "hammer":   {"skill": "basic_hammer",      "stat": "strength",     "atk": 16, "interval": 2.60, "range": 1.6, "style": "melee",  "anim": "weapon_swing", "like": "axe", "effects": {"stun": 0.12, "guard_power": 0.25}},
     "twin":     {"skill": "basic_twin_blades", "stat": "dexterity",    "atk": 5,  "interval": 1.45, "range": 1.4, "style": "melee",  "anim": "weapon_swing", "like": "sword", "pair": "sabre", "effects": {"double_strike": 0.10}},
-    "crossbow": {"skill": "basic_crossbow",    "stat": "strength",     "atk": 12, "interval": 2.90, "range": 7.0, "style": "ranged", "anim": "attack", "like": "bow", "effects": {"armor_pierce": 0.20}},
+    "crossbow": {"skill": "basic_crossbow",    "stat": "strength",     "atk": 14, "interval": 2.90, "range": 7.0, "style": "ranged", "anim": "attack", "like": "bow", "effects": {"armor_pierce": 0.20}},
     "wand":     {"skill": "lesser_charms",     "stat": "intelligence", "atk": 6,  "interval": 1.95, "range": 5.5, "style": "magic",  "anim": "attack", "like": "staff", "burst": 0.5, "effects": {"chill": 0.10}},
     "fists":    {"skill": "hand_to_hand",      "stat": "strength",     "atk": 3,  "interval": 1.30, "range": 1.2, "style": "melee",  "anim": "attack", "pair": "wraps", "lasts": true, "effects": {"dodge": 0.03}},
     "satchel":  {"skill": "field_dressing",    "stat": "intelligence", "atk": 4,  "interval": 2.10, "range": 4.5, "style": "ranged", "anim": "weapon_swing", "like": "bow", "pair": "satchel", "effects": {"mend": 0.6}},

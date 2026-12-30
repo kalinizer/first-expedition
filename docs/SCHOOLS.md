@@ -27,11 +27,17 @@ Asked for by the owner on 30 December 2026. People learning how to fight is in [
 - A code can hold nothing the enemies could not have learned by themselves, and cannot make them afraid. One wrong letter and it is refused; a wrong one changes nothing.
 - There is no reward for hearing one but the harder fight, and the Archive remembering that you cleared it anyway.
 
+## Stolen
+- An enemy who gets away having seen a technique twice takes it along. On that floor **one** of them has it from then on: the first who lands a blow, never a chieftain.
+- It carries your name for it, is weaker than yours and comes every 11 seconds at most. Six of the fourteen answers can be copied.
+- The page before the door says what it is and whose. **Kill the one who has it and the floor has lost it.** It is also forgotten when they forget you.
+
 ## Where it is
 | What | File | Saved in |
 |---|---|---|
 | Techniques: parts, making one, what it does in a fight | `core/school/Forms.gd`, `data/forms.json` | `HeroData.fused_skills` |
 | Schools: teaching, changing, branching, ending | `core/school/Schools.gd` | `GameSession.evolve.schools`, `HeroData.forming` |
+| What they copy | `core/evolve/Stolen.gd`, "stolen" in `data/forms.json` | `GameSession.evolve.folk`, `CombatSimulator.mind` |
 | Codes | `core/evolve/Rumour.gd`, `data/rumours.json` | `GameSession.evolve.towers` |
 | Measuring | `tests/FormTrial.gd`, `tests/Climb.gd` | |
 | Checks | `tests/cases/x_schools.gd`, `tests/cases/x_rumour.gd` | |
@@ -40,6 +46,8 @@ Asked for by the owner on 30 December 2026. People learning how to fight is in [
 On a computer, 30 December 2026. The figure after +- is one standard error.
 
 **Are techniques too strong?** The same fights with and without one each, 360 pairs on floors 4, 14, 18 and 22: worth +0.012 +- 0.015, 247 won against 239. They are used about once in 80 seconds by each person. They change how a fight looks, not who wins it.
+
+**Does a stolen one make a floor harder?** 288 pairs, one enemy with one against none: worth -0.004 +- 0.016, 185 won against 190. It is something to watch out for, not a wall.
 
 **Do schools happen by themselves?** Whole accounts of a simulated player, 60 climbs each:
 
@@ -61,4 +69,4 @@ A technique reached across the floor and through walls; one goblin could die twi
 ## Not known
 - Nobody has played with it. Whether anybody notices or likes it is open.
 - Not measured on a tablet or phone.
-- Enemies have no schools.
+- Enemies copy one technique a floor. They have no schools of their own.

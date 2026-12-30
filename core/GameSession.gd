@@ -1794,6 +1794,7 @@ func _set_up_raid(floor_num: int, people: Array[HeroData], leader_id: String, st
 	var folk: Dictionary = Folk.for_fight(self, floor_num)
 	if not folk.is_empty():
 		raid.mind["folk"] = folk
+	Stolen.bring(self, raid, floor_num)
 	if stream == "RAID":
 		Nemesis.wait_for(self, mission)
 		Grudge.wait_for(self, mission)
@@ -2364,6 +2365,7 @@ func _learn_from_it(r: Dictionary, floor_num: int) -> void:
 	r["learned"].append_array(Drill.learn(raid, home_again, clock.day(), heroes))
 	r["learned"].append_array(Rumour.beaten(self, raid, floor_num))
 	r["learned"].append_array(Folk.learn(self, raid, floor_num))
+	r["learned"].append_array(Stolen.learn(self, raid, floor_num))
 
 
 ## Enemies sent up together come home strained. A hard one shared, at each other's side, is how it ends.

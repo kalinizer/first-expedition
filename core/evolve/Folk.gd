@@ -3,7 +3,7 @@ class_name Folk extends RefCounted
 ## let go, or who was still standing when you left. Kill every one of them and they know nothing. What one floor knows, the
 ## floors next to it hear a day later, and less of it. It fades. It changes whom they go for and where they stand, never how
 ## strong they are, and they can only carry so much of it at once: every answer costs them another one.
-##   GameSession.evolve["folk"]  floor -> {ways: {way: value}, why: {way: {what, by, day, heard}}, fresh}
+##   GameSession.evolve["folk"]  floor -> {ways: {way: value}, why: {way: {what, by, day, heard}}, fresh, form}, form only if they have one, see Stolen
 
 
 static func rules() -> Dictionary:
@@ -192,6 +192,9 @@ static func sound(d: Variant) -> Dictionary:
 				if y.get("what") is String and y.get("by") is String and Habits._number(y.get("day")) and Habits._number(y.get("heard")):
 					den["why"][way] = {"what": y["what"], "by": y["by"], "many": int(y.get("many", 1)) if Habits._number(y.get("many", 1)) else 1, "day": int(y["day"]), "heard": int(y["heard"])}
 		_afford(den["ways"])
+		var form: Dictionary = Stolen.sound(from.get("form"))
+		if not form.is_empty():
+			den["form"] = form
 		if not (den["ways"] as Dictionary).is_empty():
 			out[f] = den
 	return out

@@ -366,7 +366,7 @@ Skills grow by use; there is no skill menu. 18 basic skills with 10 levels. 14 k
 | staff | Mage | 8 | 2.8 | 6.5 m | **Great fire** (every 20 s): Fire over a whole group of enemies. |
 | hammer | Breaker | 16 | 2.6 | 1.6 m | **Ground blow** (every 20 s): Brings the hammer down on the floor. Everybody around loses their footing. |
 | twin | Duellist | 5 | 1.45 | 1.4 m | **Flurry** (every 16 s): Four cuts before anybody has counted the first. |
-| crossbow | Arbalist | 12 | 2.9 | 7 m | **Heavy bolt** (every 20 s): One bolt, through everything that stands in the line. |
+| crossbow | Arbalist | 14 | 2.9 | 7 m | **Heavy bolt** (every 20 s): One bolt, through everything that stands in the line. |
 | wand | Conjurer | 6 | 1.95 | 5.5 m | **Hold still** (every 18 s): A group of enemies stops where it stands. |
 | fists | Brawler | 3 | 1.3 | 1.2 m | **Take hold** (every 16 s): Gets an arm round one enemy, who does nothing at all for a while. |
 | satchel | Bandager | 4 | 2.1 | 4.5 m | **Everybody, here** (every 24 s): Something for everybody wounded within reach. |

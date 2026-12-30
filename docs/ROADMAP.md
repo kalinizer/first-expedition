@@ -495,4 +495,6 @@ Waiting at Checkpoint 1 for the owner. The diary, pictures and test output are i
 - What enemies know can be given to another player as a code of 43 letters: `core/evolve/Rumour.gd`. No server needed; on a server it is a command like any other (`hear`).
 - A trained network of 107 numbers leans squads a little: `core/evolve/Hunch.gd`, measured in `docs/EVOLUTION.md`, 8.
 - `tests/Climb.gd` had been broken by a join earlier that day. It runs again, and `x_tools` now loads every trial and report.
-- 99 cases, 5,407 passed, 0 failed, joined with the living worlds. No old check was changed for it.
+- An enemy who saw a technique twice and got away brings it to that floor: `core/evolve/Stolen.gd`.
+- **The crossbow hits harder** (attack 14, was 12). The same squads with only one weapon changed (`tests/ArmsTrial.gd`): it was the weakest of fourteen in 72 squads, and again in 144 new ones, 62 won against 85 with a bow and 94 with a sword. Now 76. The staff looked weak too, but the test gives it to people with no head for magic, so it was left alone.
+- 100 cases, 5,428 passed, 0 failed, joined with the living worlds. No old check was changed for it.

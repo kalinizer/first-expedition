@@ -3,6 +3,7 @@ class_name FormTrialRun extends RefCounted
 
 
 func run(a: PackedStringArray) -> void:
+	var stolen: bool = a.size() > 5 and a[5] == "stolen"
 	for i: int in int(a[4]):
 		var seed_value: int = int(a[3]) + i * 101
 		for with: bool in [false, true]:
@@ -12,8 +13,11 @@ func run(a: PackedStringArray) -> void:
 			var forms: Array[String] = []
 			for h: HeroData in s.heroes:
 				WayTrialRun.ready_for(h, int(a[1]), int(a[2]))
-				if with:
+				if with and not stolen:
 					forms.append(give(h, seed_value, a[5] if a.size() > 5 else ""))
+			if with and stolen:          # one of theirs has one of yours
+				var all: Array = Forms.table()["stolen"]["then"].keys()
+				Folk.book(s)["folk"][a[0]] = {"ways": {}, "why": {}, "fresh": false, "form": {"id": "form:wand:fresh:%s:plain:1" % all[i % all.size()], "from": "x", "day": 1}}
 			s.start_expedition(int(a[0]), TestCase.ids(s), s.heroes[0].hero_id)
 			s.raid.turn = {}
 			var r: Dictionary = WayTrialRun.judged(s)

@@ -178,6 +178,7 @@ static func on(sim: CombatSimulator, u: CombatUnit, when: String, t: CombatUnit)
 			u.special_cd[id] = _rest(id)
 			_pay(sim, u, part(id, 4))
 			u.hero.add_feat("forms")
+			Stolen.shown(sim, id, u.hero.given_name())
 			sim.events.append({"t": "act", "uid": u.uid, "id": "form", "name": called(id)})
 			return
 

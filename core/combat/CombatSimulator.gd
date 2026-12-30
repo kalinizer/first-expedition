@@ -2913,6 +2913,7 @@ func _hurt(t: CombatUnit, raw: float, by: CombatUnit, heavy: bool) -> void:
 	else:
 		CombatRules.shake(self, t, float(CombatRules.rules("footing")["taken"]) * solid)
 		Forms.friend_hit(self, t, by)
+		Stolen.struck(self, by, t)
 		if by.style == "melee":
 			Winter.slips(self, t, by, float(CombatRules.rules("footing")["taken"]) * solid)
 

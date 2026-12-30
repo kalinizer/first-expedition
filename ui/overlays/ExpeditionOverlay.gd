@@ -151,6 +151,8 @@ func _about_floor(s: GameSession) -> Control:
 		c.add_child(_note("eye", food[0], UiKit.RED if food[1] else UiKit.GOLD))
 	if not bp.air.is_empty():
 		c.add_child(_note("eye", "%s. %s" % [bp.air["name"], bp.air["text"]], UiKit.SOFT))
+	if Stolen.word(s, _floor) != "":
+		c.add_child(_note("star", Stolen.word(s, _floor) + ".", UiKit.EMBER))
 	for known: Dictionary in Folk.words(s, _floor).slice(0, 2):          # what they have learned about you, and what can be done about it
 		c.add_child(_note("eye", "%s. %s%s" % [known["text"], known["why"] + "." if known["why"] != "" else "", " " + known["answer"] + "." if known["answer"] != "" else ""], UiKit.EMBER if known["value"] > 0.0 else UiKit.GREEN))
 	if SideDoors.is_door(_floor):

@@ -1,6 +1,13 @@
 {
  "_note": "What a technique somebody makes up for themselves is put together from, see core/school/Forms.gd. Its id says all of it: form:weapon:when:then:price:name. when: what sets it off (rest: seconds until it can come again, feat: what they have to have done often for it to come to them, usual: how often that is by then). then: what they do (worth: multiplies the rest, pull: which when it goes with badly is in not). price: what it costs, and pays: how much stronger it is for it. hands: melee, shot, magic, or mend for those who tend; none given is everybody. traits: who comes to it.",
  "rules": {"skill": 5, "expeditions": 5, "chance": 0.3, "second_skill": 8, "most": 2, "hours": 8, "pupil_skill": 2, "changes": 0.25, "holds": 0.2, "style": 3, "share": 0.7, "drift": 0.02, "school_forms": 3},
+ "stolen": {
+  "_note": "What one of theirs can copy and how much of it they manage, see core/evolve/Stolen.gd. seen: how often it has to have been used in one fight. rest: seconds between.",
+  "seen": 2, "rest": 11,
+  "then": {"again": 0.5, "stagger": 0.6, "push": 1.0, "topple": 18, "chill": 2.0, "mend": 0.06},
+  "does": {"again": "strikes twice", "stagger": "leaves people reeling", "push": "drives people back", "topple": "takes people off their feet", "chill": "slows people down", "mend": "gets some strength back"},
+  "text": {"took": "One of them got away with {form}. They will try it on you on Floor {floor}.", "word": "One of them has {form}, and {what} with it. Kill that one and they have lost it", "won_back": "Whoever had {form} up there is dead. Nobody on Floor {floor} knows it now."}
+ },
  "changers": ["Proud", "Competitive", "Perfectionist", "Lone Wolf", "Ambitious", "Unbowed"],
  "keepers": ["Loyal", "Devout", "Grateful", "Patient"],
  "when": {
