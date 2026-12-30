@@ -122,6 +122,9 @@ static func after(s: GameSession, r: Dictionary) -> void:
 ## Nobody came back. Sometimes one of them is still on the list.
 static func _kept(s: GameSession, r: Dictionary) -> void:
 	var sim: CombatSimulator = s.raid
+	if sim.taken.has("uid"):             # one had been dragged off before the others fell
+		sim.taken["news"] = "news_wipe"
+		return
 	var rng: DeterministicStream = DeterministicStream.derive(s.root, "TAKEN", int(s.cursors.get("RAID", 0)))
 	var by: Array = sim.units.filter(func(u: CombatUnit) -> bool: return u.team == 1 and not u.dead and (table()["thinks"] as Array).has(u.kind))
 	var fell: Array = sim.units.filter(func(u: CombatUnit) -> bool: return u.team == 0 and u.hero != null and u.dead)

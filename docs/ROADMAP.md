@@ -526,3 +526,11 @@ Waiting at Checkpoint 1 for the owner. The diary, pictures and test output are i
 - Two checks from `main` changed: `x_early` looked for a brace in a printed dictionary, which always has one, and could not pass on `main` either; it looks for a gap nobody filled in now. `x_accounts` waits as long as a fight can last, because open country takes longer to cross.
 - The design of the seven, with what was read for it: `docs/MECHANICS.md`.
 - **Camp**: `core/combat/Camp.gd`, numbers and lines in `data/mechanics.json`, checks in `x_camp`. In 144 fights each with and without: lit in 39 of 100, wins +0.01 +- 0.01, deaths -0.02 +- 0.04, 3 seconds longer.
+- **Left behind** (`Cache`): supplies or a warning for the next squad on that floor. **Taken, not dead** (`Taken`): seven days to fetch somebody who was dragged off. In 477 simulated trips the first version never happened once, because it needed an open portal. Now it also happens far from all the others and to one of a squad nobody came back from: 6 in 300 trips, all fetched, before the odds were raised once more.
+- **The land as a weapon** (`Ground`) and **moves for two** (`Pairs`). In whole playthroughs with six seeds, both together with the three above changed nothing one could measure: deaths per trip -0.01 +- 0.07, highest floor -0.5 +- 1.7.
+- **Something else up there** (`Surprise`): 72 fights each way, wins +0.02 +- 0.03, deaths -0.19 +- 0.12.
+- **Words first** (`Parley`): 120 fights each way, wins +4.2 +- 2.5 points, deaths -0.09 +- 0.11. The simulated player nearly always pays, so scaring and talking are hardly measured.
+- Beyond the seven: **last wishes** (`LastWish`) and **what goes into the pot** (`Pot`). Neither has been measured on its own.
+- All of it looked at in the running game on a computer screen. Not on a phone, and no person has played it.
+- Random streams given out: MOVE 69, ACCOUNT 70, MAP 71, PLACE 72, FORM 73, RUMOUR 74, CACHE 75, GROUND 76, PAIR 77, PARLEY 78, SURPRISE 79, WISH 80, TAKEN 81. The next free one is 82.
+- Open: open country gives more experience than the strips did and is easier for it. Vows, trouble at home after a breakthrough and a way back that hurts are ideas, not begun.

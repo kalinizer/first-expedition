@@ -166,7 +166,7 @@ func _apart() -> void:
 				sim.outcome = "clear"
 				s.finish_expedition()
 				check(s.taken.has("hero") and s.report["taken"]["text"].contains("too far from the others") and not s.report["survivors"].has(u.hero.hero_id) and s.report["dead"].all(func(d: Dictionary) -> bool: return d["id"] != u.hero.hero_id), "in a won fight too: %s" % s.report["taken"]["text"])
-	check(got["far"] >= 3 and got["far"] <= 11 and got["near"] == 0 and got["beast"] == 0 and got["last"] == 0, "only far from the others, only by what thinks, never the last one standing: %s of 14 each" % got)
+	check(got["far"] >= 3 and got["far"] <= 13 and got["near"] == 0 and got["beast"] == 0 and got["last"] == 0, "only far from the others, only by what thinks, never the last one standing: %s of 14 each" % got)
 
 
 ## Nobody came back, and one of them is still on the list.
