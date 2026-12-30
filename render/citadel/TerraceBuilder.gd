@@ -184,12 +184,6 @@ static func _keep() -> CitadelKit:
 static func _shut_house(k: CitadelKit, p: Vector3, yaw: float, roof: String, stone: String) -> void:
 	var keep: Vector3 = k.origin
 	k.from(Vector3.ZERO)
-	k.at(keep + p, yaw)
-	k.box(Vector3.ZERO, Vector3(3.0, 1.9, 2.2), stone, "", 0.0, 0.6)
-	k.at(keep + p + Vector3(0, 1.85, 0), yaw + 90.0).tent(Vector3.ZERO, 2.8, 3.5, 1.15, roof)
-	k.at(keep + p, yaw)
-	k.box(Vector3(0, 0, 1.1), Vector3(0.62, 1.15, 0.08), "dark_wood")
-	for x: float in [-0.95, 0.95]:
-		k.box(Vector3(x, 0.75, 1.1), Vector3(0.5, 0.55, 0.06), "dark", "")
-	k.box(Vector3(0.9, 2.1, -0.4), Vector3(0.4, 1.3, 0.4), stone, "dark")
+	k.at(Vector3.ZERO)
+	Architecture.cottage(k, keep + p, yaw, stone, roof)
 	k.from(keep)

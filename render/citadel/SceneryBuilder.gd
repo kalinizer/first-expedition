@@ -498,12 +498,4 @@ static func mark(k: CitadelKit, look: Dictionary, lamp: Color, rng: Deterministi
 
 ## Somebody in a long coat with their head bowed. Nobody knows who.
 static func figure(k: CitadelKit, p: Vector3, h: float, tile: String) -> void:
-	k.box(p, Vector3(h * 0.42, h * 0.14, h * 0.42), "wall", "wall_top")
-	var y: Vector3 = p + Vector3(0, h * 0.14, 0)
-	k.drum(y, h * 0.17, h * 0.09, h * 0.42, tile, "", 9)
-	k.drum(y + Vector3(0, h * 0.40, 0), h * 0.09, h * 0.13, h * 0.20, tile, tile, 9)
-	k.drum(y + Vector3(0, h * 0.60, h * 0.02), h * 0.05, h * 0.075, h * 0.07, tile, "", 8)
-	k.drum(y + Vector3(0, h * 0.67, h * 0.02), h * 0.075, h * 0.03, h * 0.08, tile, tile, 8)
-	for s: float in [-1.0, 1.0]:
-		k.box(y + Vector3(s * h * 0.14, h * 0.26, h * 0.02), Vector3(h * 0.05, h * 0.32, h * 0.07), tile)
-	k.box(y + Vector3(0, h * 0.24, h * 0.12), Vector3(h * 0.26, h * 0.05, h * 0.06), tile)
+	k.piece("figure", p, 0.0, Vector3.ONE * h * 0.98, {"marble": tile if tile != "gold" else "bronze"})

@@ -95,6 +95,13 @@ rune_violet rune     b070ff 1    1    0   0   0  0   0   1.8 0 p
 rune_red    rune     ff4a48 1    1    0   0   0  0   0   1.8 0 p
 crystal     crystal  7fd8e8 1.2  1    .1  1   .4 0   .3  .35 0
 crystal_violet crystal a878f0 1.2 1   .1  1   .4 0   .3  .5 0
+honey       plaster  d08a34 1.0  .5   0   .3  0  0   .4  0 0
+bread       plaster  b87a3c 1.0  .9   0   .5  .4 0   .4  0 0
+signal      metal    ff3a2c 1.0  1    0   0   0  0   0   1.6 0
+cactus      plaster  4f8048 1.0  .9   0   .5  .3 0   .3  0 0
+grass_blade linen    7a9a40 1.0  .9   0   .2  0  0   .8  0 0
+banner_blue_plain linen 2f5f96 1.4 1  0   1   .1 0   .3  0 .1
+rune_violet_plain metal b070ff 1.0 1  0   0   0  0   0   1.8 0
 dark        dirt     1c1816 2.56 1    0   .3  0  0   0   0 0
 """
 OUT = os.path.join(os.path.dirname(__file__), "../../assets/world/surfaces")

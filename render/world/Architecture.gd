@@ -56,8 +56,11 @@ static func roof(k: CitadelKit, on: Vector3, w: float, s: Dictionary, dye: Dicti
 	for i: int in n:
 		var x: float = on.x - w / 2.0 + (i + 0.5) * one
 		k.piece(s["roof"], Vector3(x, on.y, ridge + deep), 0.0, Vector3(one, steep, deep), dye)
-		k.piece(s["roof"], Vector3(x, on.y, ridge - 0.52), 180.0, Vector3(one, steep, 0.52), dye)
 		k.piece(s["ridge"], Vector3(x, on.y, ridge + deep), 0.0, Vector3(one, steep, deep), dye)
+	# The far side is hardly ever seen: one sheet of the same cover
+	var cover: String = {"roof_slate": "slate", "roof_shingle": "shingle", "roof_tile": "tile", "roof_thatch": "thatch"}[s["roof"]]
+	var up: float = on.y + 1.5 * steep
+	k.slope(Vector3(on.x + w / 2.0, up, ridge), Vector3(on.x - w / 2.0, up, ridge), Vector3(on.x - w / 2.0, on.y - 0.05, ridge - 0.9), Vector3(on.x + w / 2.0, on.y - 0.05, ridge - 0.9), dye.get(cover, cover))
 	for side: float in [-1.0, 1.0]:
 		var x: float = on.x + side * (w / 2.0 + 0.02)
 		k.piece("barge", Vector3(x, on.y, ridge + deep), 0.0, Vector3(1.0, steep, deep), dye)
@@ -75,3 +78,21 @@ static func _line(k: CitadelKit, name: String, a: Vector3, b: Vector3, length: f
 	var n: int = maxi(1, roundi(l / length))
 	for i: int in n:
 		k.piece(name, a.lerp(b, (i + 0.5) / n), yaw, Vector3(l / n / length, high, 1.0), dye)
+
+
+## A small house nobody enters, by the walls and the roof the land gives it. No lamp: its windows are enough.
+static func cottage(k: CitadelKit, p: Vector3, yaw: float, wall: String, cover: String, big: float = 1.0) -> void:
+	var kind: String = {"frontier": "cottage_frontier", "highland": "cottage_highland", "sunlit": "cottage_sunlit"}[table()["by_wall"].get(wall, FIRST)]
+	k.piece(kind, p, yaw, Vector3.ONE * big, _dyes(wall, cover))
+
+
+static func _dyes(wall: String, cover: String) -> Dictionary:
+	var out: Dictionary = {}
+	if cover in ["slate", "roof", "thatch", "canvas", "leaf"]:
+		var over: String = {"canvas": "hay", "leaf": "ivy"}.get(cover, cover)
+		out = {"shingle": over, "slate": over, "roof": over}
+	match wall:
+		"planks", "logs": out["plaster"] = "planks" if wall == "planks" else "stucco"
+		"moss_wall", "cliff": out["castle"] = wall
+		"ashlar": out["castle"] = "ashlar"
+	return out
