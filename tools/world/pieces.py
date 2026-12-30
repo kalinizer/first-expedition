@@ -664,15 +664,19 @@ def rope_rail(f): f.beam((0, -.35, -.5), (0, .92, -.5), .13, .13, "log", .035); 
 
 # ------------------------------------------------------------------ what grows, and what the land is made of
 
+def soften(f, at=None, keep=.35):
+    """Leaves take the light as the crown they belong to does, and not each on its own: normals away from `at`, or straight up."""
+    from mathutils import Vector
+    f.solids[-1] = [(co, [((n * keep + ((p - Vector(at)).normalized() if at else Vector((0, 1, 0))) * (1 - keep)).normalized()) for p, n in zip(co, ns)], *rest) for co, ns, *rest in f.solids[-1]]
 def blades(f, n, r, h, mat, w=.035, lean=.35, sway=1.0):
     import bmesh
     bm = bmesh.new()
     for i in range(n):
         a, k = f.r.uniform(0, 6.283), r * math.sqrt(f.r.random()); x, z = math.sin(a) * k, math.cos(a) * k; t = f.r.uniform(.6, 1) * h; b = f.r.uniform(0, 6.283); dx, dz = math.sin(b) * w, math.cos(b) * w; lx, lz = f.r.gauss(0, lean) * t, f.r.gauss(0, lean) * t
         p = [bm.verts.new((x - dx, 0, z - dz)), bm.verts.new((x + dx, 0, z + dz)), bm.verts.new((x + dx * .7 + lx * .4, t * .6, z + dz * .7 + lz * .4)), bm.verts.new((x + lx, t, z + lz)), bm.verts.new((x - dx * .7 + lx * .4, t * .6, z - dz * .7 + lz * .4))]; bm.faces.new(p)
-    return f.add(bm, mat, uvs=lambda p, _: (p.x, p.y), sway=lambda p: sway * p.y / h)
+    f.add(bm, mat, uvs=lambda p, _: (p.x, p.y), sway=lambda p: sway * p.y / h); soften(f, None, .1); return f
 @piece
-def grass_tuft(f): blades(f, 13, .22, .34, "grass_blade")
+def grass_tuft(f): blades(f, 14, .30, .36, "grass_blade", .04, .4)
 @piece
 def fern(f): blades(f, 9, .10, .55, "leaf", .06, .75, .8)
 @piece
@@ -732,6 +736,14 @@ def cliff_face(f):                           # 4 m wide, 4 m high, rock that a t
     for i in range(9): x = -1.8 + (i % 3) * 1.8 + f.r.uniform(-.3, .3); y = .5 + (i // 3) * 1.35; f.rock(1.35 + f.r.uniform(-.15, .2), (x, y, -.35 + f.r.uniform(-.1, .35)), "cliff", .85, 2)
 @piece
 def pine_far(f): f.lathe([(.10, 0), (.07, .9)], mat="bark", sides=5); [f.lathe([(r, 0), (r * .25, h), (0, h * 1.12)], (0, y, 0), "needles", 7, (0, i * 25, 0), 60, wobble=.12) for i, (y, r, h) in enumerate(((.6, 1.0, 1.3), (1.5, .78, 1.2), (2.4, .52, 1.3)))]
+@piece
+def tree_bare_far(f):
+    f.lathe([(.22, 0), (.12, .8), (.08, 1.5)], mat="bark", sides=5)
+    for i in range(6): a = i * 2.4; h = .8 + i * .16; d = (math.sin(a), math.cos(a)); q = (d[0] * .55, h + .55, d[1] * .55); f.beam((0, h, 0), q, .08, .08, "bark", 0, 0); f.beam(q, (d[0] * .95 + d[1] * .2, h + 1.0, d[1] * .95), .045, .045, "bark", 0, 0); f.beam(q, (d[0] * .5 - d[1] * .3, h + 1.15, d[1] * .5 + d[0] * .3), .04, .04, "bark", 0, 0)
+@piece
+def house_far(f):
+    f.box((3.0, 2.0, 2.5), mat="castle", bevel=0); f.box((.5, 4.0, .5), (.9, 0, -.5), "ashlar", bevel=0); f.lathe([(2.35, 0), (0, 1.7)], (0, 1.95, 0), "slate", 4, (0, 45, 0), 10)
+    for x in (-.8, .8): panel(f, .5, .6, (x, 1.1, 1.26), "window")
 @piece
 def tree_far(f): f.lathe([(.16, 0), (.10, 1.4)], mat="bark", sides=5); [f.blob((r, r * .85, r), (x, y, z), "leaf", 1, .22, sway=.3) for x, y, z, r in ((0, 2.3, 0, .95), (.6, 1.9, .25, .62), (-.6, 1.95, -.1, .66), (.05, 1.85, .6, .55))]
 
@@ -801,7 +813,7 @@ def crown(f, balls):
         bm.normal_update()
         for face in bm.faces:
             if face.normal.dot(face.calc_center_median()) < 0: face.normal_flip()
-        f.add(bm, "leaf", (x, y, z), smooth=None, uvs=lambda p, _: (p.x, p.y), sway=lambda p: .6)
+        f.add(bm, "leaf", (x, y, z), smooth=None, uvs=lambda p, _: (p.x, p.y), sway=lambda p: .6); soften(f, (x, y - r * .3, z))
 
 
 if __name__ == "__main__":

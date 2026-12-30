@@ -5,11 +5,11 @@
 [resource]
 script = ExtResource("1")
 layer = "mud"
-tint = Color(0.4196, 0.2902, 0.2000, 1)
-metres = 2.4
+tint = Color(0.5765, 0.4314, 0.3059, 1)
+metres = 3.4
 rough = 1.0
 metal = 0.0
-relief = 1.2
+relief = 0.8
 wear = 0.0
 moss = 0.0
 vary = 0.2

@@ -110,8 +110,6 @@ static func _dummy(k: CitadelKit, d: Vector3, armoured: bool) -> void:
 
 static func _yard(k: CitadelKit, level: int) -> void:
 	var p: Vector3 = at("yard")
-	k.patch(Vector2(p.x, p.z), 3.5, p.y + 0.03, "mud", 77)
-	k.patch(Vector2(p.x - 0.4, p.z - 0.4), 2.5, p.y + 0.036, "dirt", 78)
 	for i: int in 3:
 		k.piece("fence", p + Vector3(-2.2 + i * 2.2, 0, -2.5), 0.0, Vector3(1.1, 1, 1))
 	for i: int in 2:
@@ -238,7 +236,6 @@ static func _cots(k: CitadelKit, level: int) -> void:
 ## In the middle of everything, on purpose.
 static func _synthesis(k: CitadelKit) -> void:
 	var p: Vector3 = at("synthesis")
-	k.patch(Vector2(p.x, p.z), 3.1, p.y + 0.028, "fresh_earth", 91)      # nothing grows here
 	k.piece("dais", p, 0.0, Vector3(2.25, 1.0, 2.25), {"blocks": "castle", "trim": "iron", "stone_fine": "slate"})
 	k.seal(p + Vector3(0, 0.27, 0), 1.45, "rune_violet", 1.0)
 	k.lamp(p + Vector3(0, 0.9, 0), 6.0, Color("a06bff"), 1.9, true)

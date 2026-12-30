@@ -197,7 +197,8 @@ func slope(back_left: Vector3, back_right: Vector3, front_right: Vector3, front_
 
 ## What a facility looks like before anybody has paid for it: cleared ground, pegs and rope, and the first of what it will be made of.
 func foundation(c: Vector3, w: float, d: float, seed_value: int) -> CitadelKit:
-	patch(Vector2(c.x, c.z), minf(w, d) * 0.52, c.y + 0.03, "fresh_earth", seed_value)
+	if not ThreeTerraceCitadel.planned():                    # where there is a plan, the ground itself is bare there
+		patch(Vector2(c.x, c.z), minf(w, d) * 0.52, c.y + 0.03, "fresh_earth", seed_value)
 	var n: int = maxi(1, roundi(w / 2.0))
 	var m: int = maxi(1, roundi(d / 2.0))
 	for i: int in n:

@@ -19,11 +19,13 @@ varying vec3 lit;
 varying vec3 way;
 varying vec3 world;
 varying vec3 up_n;
+uniform int water = -1;                       // which preset is water
 
 void vertex() {
 	int id = int(UV2.x + 0.5);
 	own.z = id >= 100 ? 1.0 : 0.0;
 	id = id % 100;
+	own.z = id == water ? 2.0 : own.z;
 	own.x = fract(UV2.y);
 	own.y = floor(UV2.y) / 100.0;
 	tint = s_tint[id];
@@ -48,7 +50,7 @@ void vertex() {
 }
 
 void fragment() {
-	if (own.z > 0.5) {
+	if (own.z > 0.5 && own.z < 1.5) {
 		float dither = fract(52.9829189 * fract(dot(floor(FRAGCOORD.xy * 0.5), vec2(0.06711056, 0.00583715))));
 		for (int i = 0; i < 8; i++) {
 			if (cut[i].w > 0.5) {
@@ -76,7 +78,18 @@ void fragment() {
 	vec2 far = world.xz * 0.031 + world.y * 0.017;
 	float broad = texture(noise, far).r;
 	float fine = texture(noise, world.xz * 0.21 + world.y * 0.13).r;
-	if (form.x > 36.5 && form.x < 37.5) {                         // a banner: dyed cloth, the sign stays pale
+	if (own.z > 1.5) {                                            // pools, troughs and wells
+		vec2 w = world.xz + world.y;
+		float r0 = texture(noise, w * 0.16 + vec2(TIME * 0.02, 0.0)).r + texture(noise, w * 0.23 - vec2(0.0, TIME * 0.025)).r;
+		float rx = texture(noise, (w + vec2(0.12, 0.0)) * 0.16 + vec2(TIME * 0.02, 0.0)).r + texture(noise, (w + vec2(0.12, 0.0)) * 0.23 - vec2(0.0, TIME * 0.025)).r;
+		float rz = texture(noise, (w + vec2(0.0, 0.12)) * 0.16 + vec2(TIME * 0.02, 0.0)).r + texture(noise, (w + vec2(0.0, 0.12)) * 0.23 - vec2(0.0, TIME * 0.025)).r;
+		wn = normalize(vec3((r0 - rx) * 1.3, 1.0, (r0 - rz) * 1.3));
+		n = normalize((VIEW_MATRIX * vec4(wn, 0.0)).xyz);
+		c = mix(vec3(0.012, 0.085, 0.11), vec3(0.05, 0.27, 0.29), smoothstep(0.55, 1.6, r0)) + vec3(0.16) * smoothstep(1.45, 1.6, r0);
+		rough = 0.12;
+		metal = 0.0;
+		occ = 1.0;
+	} else if (form.x > 36.5 && form.x < 37.5) {                         // a banner: dyed cloth, the sign stays pale
 		float sign = smoothstep(0.55, 0.8, pic.r);
 		c = mix(tint.rgb * (pic.rgb * 3.2), vec3(0.80, 0.62, 0.30), sign);
 	} else if (form.x > 34.5 && form.x < 35.5) {                  // a window: dark glass by day, lamplight by night

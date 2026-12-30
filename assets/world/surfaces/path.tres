@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1")
 layer = "gravel"
-tint = Color(0.7529, 0.6431, 0.4706, 1)
+tint = Color(0.6902, 0.5804, 0.4078, 1)
 metres = 2.56
 rough = 1.0
 metal = 0.0

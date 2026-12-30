@@ -22,12 +22,14 @@ static func build(host: Node3D) -> Array[CitadelKit]:
 	var rng: DeterministicStream = DeterministicStream.new(int(ThreeTerraceCitadel.variant["scatter"]))
 	var out: Array[CitadelKit] = []
 	_host = host
+	var grown: Array[Array] = []
 	_lay_roads()
 	_keep_clear()
 	for t: int in 3:
 		var k: CitadelKit = CitadelKit.new()
 		k.ruin = ThreeTerraceCitadel.ruined(t)
 		_floor(k, t, look, lamp, rng)
+		grown.append([GroundMesh.laid, GroundMesh.known])
 		_middle(k, t, look, lamp, rng)
 		_houses(k, t, look, lamp, rng)
 		_plants(k, t, look, rng)
@@ -37,6 +39,7 @@ static func build(host: Node3D) -> Array[CitadelKit]:
 			RuinBuilder.ward(k, t)
 		out.append(k)
 		host.add_child(k.node())
+	Undergrowth.sow(host, grown, Vector3(ThreeTerraceCitadel.LANTERN_PLAZA.x, ThreeTerraceCitadel.LANTERN_PLAZA.y, 8.6))
 	var under: CitadelKit = CitadelKit.new()
 	under.fine = 0.0
 	SceneryBuilder.hold(under, look, rng)
@@ -228,7 +231,7 @@ static func _walls(t: int) -> Array:
 	if ThreeTerraceCitadel.planned():
 		for id: String in _things():
 			var it: Dictionary = _things()[id]
-			if it["ward"] == t and not (HomePlan.table()["wards"]["no_walls"] as Array).has(id):
+			if it["ward"] == t:                        # a yard and a ring are trodden as bare as the foot of a wall
 				out.append(HomePlan.quad(it["at"], (it["size"] as Vector2) - Vector2.ONE * 1.2, it["yaw"]))
 		return out
 	for room: Dictionary in ThreeTerraceCitadel.ROOMS:
@@ -316,6 +319,7 @@ static func _middle(k: CitadelKit, t: int, look: Dictionary, lamp: Color, rng: D
 ## Where the lanterns of the dead stand. They need the outer half of it, so only the middle may rise.
 static func _heart(k: CitadelKit, c: Vector2, y: float, look: Dictionary, lamp: Color, rng: DeterministicStream) -> void:
 	var at: Vector3 = Vector3(c.x, y, c.y)
+	IslandBuilder.kerb(k, c, 8.05, y, "trim")
 	match look["heart"]:
 		"pool":
 			k.drum(at, 8.1, 8.1, 0.02, look["wall"], "water", 36)
@@ -405,6 +409,8 @@ static func _head(k: CitadelKit, p: Vector3, look: Dictionary, lamp: Color, rng:
 static func _houses(k: CitadelKit, t: int, look: Dictionary, lamp: Color, rng: DeterministicStream) -> void:
 	var g: Vector3 = ThreeTerraceCitadel.RING[t]
 	var left: int = [8, 6, 4][t]
+	var heaps: int = 0
+	var first: int = rng.range_i(0, 9)
 	for i: int in 26:                                  # along the far side, where nobody ends up behind one
 		if left == 0:
 			break
@@ -415,18 +421,41 @@ static func _houses(k: CitadelKit, t: int, look: Dictionary, lamp: Color, rng: D
 		_take(p, 2.1)
 		left -= 1
 		_house(k, Vector3(p.x, ThreeTerraceCitadel.FLOOR[t], p.y), rad_to_deg(-a) - 90.0, look, rng)
-	for i: int in 30:                                  # and small things anywhere there is a gap
+	for i: int in 150:                                 # and the small things of a day, in heaps, wherever there is a gap
 		var p: Vector2 = Vector2(g.x, g.y) + Vector2.from_angle(rng.range_f(0, TAU)) * sqrt(rng.range_f(0.1, 1.0)) * g.z
-		var what: int = rng.range_i(0, 3)
-		if i > 12 or not has_room(p, 0.8, t):
+		var turn: float = rng.range_f(0, 360)
+		if not has_room(p, 0.5, t):
 			continue
-		_take(p, 0.9)
-		var at: Vector3 = Vector3(p.x, ThreeTerraceCitadel.FLOOR[t], p.y)
-		match what:
-			0: k.crate(at, rng.range_f(0.5, 0.8), rng.range_f(0, 90))
-			1: k.barrel(at, rng.range_f(0.7, 1.0), "water")
-			2: k.rock(at, rng.range_f(0.3, 0.7), i)
-			3: DimensionBuilder._post_lamp(k, at, 1.7, lamp)
+		if heaps >= 20 - t * 3:
+			break
+		_take(p, 1.8)
+		_heap(k, Vector3(p.x, ThreeTerraceCitadel.FLOOR[t], p.y), HEAPS[(heaps + first) % HEAPS.size()], turn, lamp)
+		heaps += 1
+
+
+## Things that belong together: {piece, x, z, turn, size}. A yard, not a warehouse: no more than four of anything.
+const HEAPS: Array = [
+	[["barrel", 0.0, 0.0, 0, 1.0], ["crate", 0.75, 0.1, 14, 0.85], ["sack", 0.3, 0.65, 0, 0.9]],
+	[["lamp_post", 0.0, 0.0, 0, 1.0], ["bench", -0.4, 0.75, 4, 0.9], ["flower_pot", 0.75, 0.7, 0, 0.9]],
+	[["cart", 0.0, 0.0, 0, 1.0], ["hay_bale", 0.2, 1.05, 12, 0.9]],
+	[["rock_b", 0.0, 0.0, 0, 1.0], ["bush", 0.8, 0.3, 0, 1.0], ["fern", -0.7, 0.5, 0, 1.0]],
+	[["firewood", 0.0, 0.0, 0, 1.0], ["bucket", 0.95, 0.35, 0, 1.0]],
+	[["notice", 0.0, 0.0, 0, 1.0], ["flower_pot", 0.8, 0.1, 0, 0.8]],
+	[["planter", 0.0, 0.0, 0, 1.2], ["flowers", -0.25, 0.0, 0, 1.0], ["flowers", 0.3, 0.02, 90, 0.9]],
+	[["lumber", 0.0, 0.0, 0, 1.0], ["block_pile", 0.1, 1.2, 40, 0.8]],
+	[["bush", 0.0, 0.0, 0, 1.2], ["flowers", 0.7, 0.35, 0, 1.2], ["flowers", -0.5, 0.6, 0, 1.0], ["rock_a", 0.2, 0.8, 30, 0.5]],
+	[["lamp_post", 0.0, 0.0, 0, 1.0], ["barrel_water", 0.55, 0.45, 0, 0.9]],
+]
+
+
+static func _heap(k: CitadelKit, at: Vector3, things: Array, turn: float, lamp: Color) -> void:
+	k.at(at, turn)
+	for it: Array in things:
+		var p: Vector3 = Vector3(it[1], 0.33 if it[0] == "flowers" and things[0][0] == "planter" else 0.0, it[2])
+		k.piece(it[0], p, it[3], Vector3.ONE * float(it[4]))
+		if it[0] == "lamp_post":
+			k.lamp(Vector3(0.5, 1.95, 0), 5.0, lamp, 1.2)
+	k.at(Vector3.ZERO)
 
 
 static func _house(k: CitadelKit, p: Vector3, yaw: float, look: Dictionary, rng: DeterministicStream) -> void:
@@ -448,8 +477,8 @@ static func _house(k: CitadelKit, p: Vector3, yaw: float, look: Dictionary, rng:
 
 static func _plants(k: CitadelKit, t: int, look: Dictionary, rng: DeterministicStream) -> void:
 	var g: Vector3 = ThreeTerraceCitadel.RING[t]
-	var left: int = [16, 12, 10][t]
-	for i: int in 90:
+	var left: int = [24, 18, 15][t]
+	for i: int in 140:
 		var a: float = rng.range_f(0, TAU)
 		var p: Vector2 = Vector2(g.x, g.y) + Vector2.from_angle(a) * ThreeTerraceCitadel.edge(t, Vector2.from_angle(a)) * rng.range_f(0.5, 0.96)
 		var h: float = rng.range_f(1.0, 1.6) if sin(a) > 0.0 else rng.range_f(2.2, 3.8)      # low toward the camera

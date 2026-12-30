@@ -4,6 +4,10 @@ class_name GroundMesh extends RefCounted
 const ROUND: int = 144
 const RINGS: int = 30
 
+## The points of the floor laid last and what was found out about each, for whatever grows on it.
+static var laid: PackedVector3Array = []
+static var known: PackedColorArray = []
+
 
 ## edge: the outline, first corner repeated at the end. roads: pairs of points. walls: four corners each. kinds: presets of floor, way, green, earth.
 static func build(edge: PackedVector2Array, middle: Vector2, y: float, roads: Array, walls: Array, kinds: Array[String], ruin: float, seed_value: int) -> MeshInstance3D:
@@ -35,12 +39,14 @@ static func build(edge: PackedVector2Array, middle: Vector2, y: float, roads: Ar
 				green = maxf(green, smoothstep(g.z, g.z * 0.35, p.distance_to(Vector2(g.x, g.y))) * 0.9)
 			points.append(Vector3(p.x, y, p.y))
 			normals.append(Vector3.UP)
-			colors.append(Color(smoothstep(1.75, 0.55, way), green * smoothstep(0.5, 1.8, wall), smoothstep(1.3, 0.1, wall) * 0.85, lerpf(0.62, 1.0, smoothstep(0.0, 0.9, wall))))
+			colors.append(Color(smoothstep(1.75, 0.55, way), green * smoothstep(0.5, 1.8, wall), smoothstep(1.3, 0.1, wall) * 0.85, lerpf(0.74, 1.0, smoothstep(0.0, 0.9, wall))))
 	for r: int in RINGS:
 		for a: int in ROUND:
 			var b: int = (a + 1) % ROUND
 			var i: int = r * ROUND
 			index.append_array(PackedInt32Array([i + a, i + ROUND + a, i + ROUND + b, i + a, i + ROUND + b, i + b]))
+	laid = points
+	known = colors
 	var all: Array = []
 	all.resize(Mesh.ARRAY_MAX)
 	all[Mesh.ARRAY_VERTEX] = points

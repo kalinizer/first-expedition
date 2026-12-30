@@ -1068,20 +1068,9 @@ func _build_light() -> void:
 	add_child(g)
 
 
-## What lies under a dimension that is not the first: water just under the wards, or burnt ground a long way down.
+## The land a home in another dimension lies in, see Surroundings.
 func _build_below() -> void:
-	var row: Dictionary = HomeDimension.row(dimension)["below"]
-	var plane: PlaneMesh = PlaneMesh.new()
-	plane.size = Vector2(900, 760)
-	_lattice = ShaderMaterial.new()
-	_lattice.shader = preload("res://render/shaders/citadel_below.gdshader")
-	_lattice.set_shader_parameter("mode", int(row["mode"]))
-	plane.material = _lattice
-	var g: MeshInstance3D = MeshInstance3D.new()
-	g.mesh = plane
-	g.position = Vector3(0, -3.0 if bool(row.get("near", int(row["mode"]) == 0)) else -30.0, -100)
-	g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(g)
+	_lattice = Surroundings.build(self)
 
 
 ## Collects every flame and window from the parts that stand now.
@@ -1185,6 +1174,7 @@ func set_hour(hour: float) -> void:
 		for part: String in ["deep", "haze"]:
 			_lattice.set_shader_parameter(part, (aired(Color(under[part])) * moonlit * dim).lerp(back, 0.18 if part == "deep" else 0.6))
 		_lattice.set_shader_parameter("line", Color(under["line"]) * moonlit * (dim if unlit or int(under["mode"]) == 0 else lerpf(1.0, 0.8, bright)))
+		_lattice.set_shader_parameter("night", night)
 		_mist.set_shader_parameter("mist", back.lightened(0.12 * bright))
 		_mist.set_shader_parameter("amount", 0.20)
 	WorldSkin.tell("night", night)

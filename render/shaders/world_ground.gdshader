@@ -8,6 +8,7 @@ render_mode diffuse_burley, specular_schlick_ggx;
 uniform ivec4 kinds = ivec4(0);              // presets: floor, way, green, earth
 uniform float ruin = 0.0;
 uniform float puddles = 0.35;
+uniform float zoom = 1.0;                     // smaller for land that is only seen from afar
 
 varying vec3 lit;
 varying vec3 way;
@@ -15,7 +16,8 @@ varying vec3 world;
 
 void vertex() {
 	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	UV = world.xz;
+	UV = world.xz * zoom;
+	NORMAL = normalize(NORMAL);
 	vec3 sum_lit;
 	vec3 sum_way;
 	lamps(world, vec3(0.0, 1.0, 0.0), sum_lit, sum_way);

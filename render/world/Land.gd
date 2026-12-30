@@ -16,3 +16,8 @@ static func green() -> String:
 
 static func earth() -> String:
 	return row()["earth"]
+
+
+static func below() -> Dictionary:
+	var mode: int = int(HomeDimension.row(ThreeTerraceCitadel.dimension)["below"]["mode"])
+	return Tables.table("land")["below"][str(mode)]

@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1")
 layer = "sand"
-tint = Color(0.8471, 0.8078, 0.7216, 1)
+tint = Color(0.7765, 0.7176, 0.5922, 1)
 metres = 2.2
 rough = 0.8
 metal = 0.0

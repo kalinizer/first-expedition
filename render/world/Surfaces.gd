@@ -46,6 +46,7 @@ static func preset(name: String) -> SurfacePreset:
 static func material() -> ShaderMaterial:
 	if _material == null:
 		_material = dressed(preload("res://render/shaders/world.gdshader"))
+		_material.set_shader_parameter("water", id("water"))
 	return _material
 
 
