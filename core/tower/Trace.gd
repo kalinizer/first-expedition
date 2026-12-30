@@ -58,7 +58,7 @@ static func open(sim: CombatSimulator) -> bool:
 
 ## Some things can only be read in peace, and some only while there is still somebody to stop you.
 static func right_moment(sim: CombatSimulator) -> bool:
-	var calm: bool = sim.living(1).is_empty()
+	var calm: bool = sim.in_it(1).is_empty()
 	match str(row(int(sim.trace["floor"])).get("when", "")):
 		"calm":
 			return calm
@@ -99,7 +99,7 @@ static func goes(sim: CombatSimulator, u: CombatUnit) -> bool:
 		return false
 	if (sim.trace["sent"] as Array).has(u.uid):
 		return true
-	if not sim.living(1).is_empty() or not sim.trace["seen"]:
+	if not sim.in_it(1).is_empty() or not sim.trace["seen"]:
 		return false
 	return _all(sim) and _anyone(sim) or u.hero.has_trait("Cautious")
 
@@ -109,11 +109,11 @@ static func _all(sim: CombatSimulator) -> bool:
 
 
 static func _anyone(sim: CombatSimulator) -> bool:
-	return sim.living(0).any(func(u: CombatUnit) -> bool: return (sim.trace["sent"] as Array).has(u.uid) or u.hero.has_trait("Cautious"))
+	return sim.in_it(0).any(func(u: CombatUnit) -> bool: return (sim.trace["sent"] as Array).has(u.uid) or u.hero.has_trait("Cautious"))
 
 
 static func _pressed(sim: CombatSimulator, u: CombatUnit) -> bool:
-	return sim.living(1).any(func(m: CombatUnit) -> bool: return not m.hidden and m.pos.distance_to(u.pos) < NEAR_FOE)
+	return sim.in_it(1).any(func(m: CombatUnit) -> bool: return not m.hidden and m.pos.distance_to(u.pos) < NEAR_FOE)
 
 
 ## One person's part of a tick. True when that is what they are doing.
@@ -134,7 +134,7 @@ static func tick(sim: CombatSimulator, dt: float) -> void:
 		return
 	var t: Dictionary = sim.trace
 	var r: Dictionary = row(int(t["floor"]))
-	var up: Array[CombatUnit] = sim.living(0)
+	var up: Array[CombatUnit] = sim.in_it(0)
 	if not t["seen"]:
 		for u: CombatUnit in up:
 			if u.panic <= 0.0 and u.pos.distance_to(sim.bp.trace[_next(sim, u.pos)]) < rule("notice"):
@@ -167,9 +167,9 @@ static func tick(sim: CombatSimulator, dt: float) -> void:
 
 ## A won fight does not end while somebody is still at it, and leaves a moment to send them once it has been noticed.
 static func waiting(sim: CombatSimulator) -> bool:
-	if not open(sim) or not sim.trace["seen"] or not right_moment(sim) or not sim.living(1).is_empty():
+	if not open(sim) or not sim.trace["seen"] or not right_moment(sim) or not sim.in_it(1).is_empty():
 		return false
-	return sim.quiet < rule("wait" if sim.living(0).any(func(u: CombatUnit) -> bool: return goes(sim, u)) else "grace")
+	return sim.quiet < rule("wait" if sim.in_it(0).any(func(u: CombatUnit) -> bool: return goes(sim, u)) else "grace")
 
 
 ## What the squad carries out, unless nobody came out. {} or {name, text, by, gems, renown}.

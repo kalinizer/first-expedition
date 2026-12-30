@@ -151,6 +151,8 @@ func _about_floor(s: GameSession) -> Control:
 		c.add_child(_note("eye", food[0], UiKit.RED if food[1] else UiKit.GOLD))
 	if not bp.air.is_empty():
 		c.add_child(_note("eye", "%s. %s" % [bp.air["name"], bp.air["text"]], UiKit.SOFT))
+	for known: Dictionary in Folk.words(s, _floor).slice(0, 2):          # what they have learned about you, and what can be done about it
+		c.add_child(_note("eye", "%s. %s%s" % [known["text"], known["why"] + "." if known["why"] != "" else "", " " + known["answer"] + "." if known["answer"] != "" else ""], UiKit.EMBER if known["value"] > 0.0 else UiKit.GREEN))
 	if SideDoors.is_door(_floor):
 		return UiKit.col([UiKit.scroll(c), UiKit.section("This pays"), door_pays(_floor)], 8)
 	if not bp.air.is_empty():
@@ -311,6 +313,11 @@ func _people(s: GameSession, objections: Dictionary) -> Control:
 		if _on_the_stair() and OtherStair.thin(_support.size()) != "":
 			lines.push_front(OtherStair.thin(_support.size()))
 			tone = UiKit.RED.lerp(UiKit.TEXT, 0.45)
+		var drilled: Dictionary = Drill.words(_squad.map(func(id: String) -> HeroData: return _h(id)))
+		if not drilled.is_empty():
+			more.append(drilled["text"])
+			if lines.is_empty():
+				lines.append(drilled["text"])
 		if not _support.is_empty():
 			more.append(str(OtherStair.table()["text"]["why" if _on_the_stair() else "portal"]) + ("" if _on_the_stair() else " When somebody falls you can send them in."))
 			if lines.is_empty():

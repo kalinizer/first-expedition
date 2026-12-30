@@ -112,20 +112,30 @@ func _shade() -> Control:
 	var c: Control = Control.new()
 	c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var none: Color = Color(UiKit.NIGHT, 0.0)
+	var left: Texture2D = _fade(Color(UiKit.NIGHT, 0.62), none, true)          # kept here: a picture that is let go is not drawn
+	var right: Texture2D = _fade(none, Color(UiKit.NIGHT, 0.30), true)
+	var below: Texture2D = _fade(none, Color(UiKit.NIGHT.darkened(0.45), 0.88), false)
+	var above: Texture2D = _fade(Color(UiKit.NIGHT, 0.45), none, false)
 	c.draw.connect(func() -> void:
 		var w: float = c.size.x
 		var h: float = c.size.y
-		var none: Color = Color(UiKit.NIGHT, 0.0)
-		_fade(c, Rect2(0, 0, w * 0.44, h), Color(UiKit.NIGHT, 0.62), none, true)
-		_fade(c, Rect2(w * 0.60, 0, w * 0.40, h), none, Color(UiKit.NIGHT, 0.30), true)
-		_fade(c, Rect2(0, h - 96.0, w, 96.0), none, Color(UiKit.NIGHT.darkened(0.45), 0.88), false)
-		_fade(c, Rect2(0, 0, w, 70.0), Color(UiKit.NIGHT, 0.45), none, false))
+		c.draw_texture_rect(left, Rect2(0, 0, w * 0.44, h), false)
+		c.draw_texture_rect(right, Rect2(w * 0.60, 0, w * 0.40, h), false)
+		c.draw_texture_rect(below, Rect2(0, h - 96.0, w, 96.0), false)
+		c.draw_texture_rect(above, Rect2(0, 0, w, 70.0), false))
 	return c
 
 
-static func _fade(on: Control, r: Rect2, from: Color, to: Color, across: bool) -> void:
-	var p: PackedVector2Array = [r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]
-	on.draw_polygon(p, PackedColorArray([from, to, to, from]) if across else PackedColorArray([from, from, to, to]))
+static func _fade(from: Color, to: Color, across: bool) -> Texture2D:
+	var g: Gradient = Gradient.new()
+	g.colors = PackedColorArray([from, to])
+	var picture: GradientTexture2D = GradientTexture2D.new()
+	picture.gradient = g
+	picture.width = 256 if across else 1
+	picture.height = 1 if across else 256
+	picture.fill_to = Vector2(1, 0) if across else Vector2(0, 1)
+	return picture
 
 
 ## Whose client it is in the corner, and the name of the game in two lines with the one thing to know about it under a rule.

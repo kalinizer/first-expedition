@@ -184,3 +184,22 @@ See `docs/research/chapter_notes_compared.md` for the whole list.
 
 ## Two versions of Floors 11 to 20, 30 December 2026
 - **Two were built at the same time.** The Drowned Streets and the Nest stayed, because Floors 21 to 30 are balanced on them. The other one, the Sunken Ruin with its Brood Mother, its venom and its Half-Black Dragon, is in commit `e2c1aba` and may come back as a side door.
+## Floors 11 to 20, 30 December 2026
+- **The land is the Sunken Ruin** (`biomes` in `data/floors_1_20.json`, `core/combat/Depths.gd`). A pool slows people to 80%, and iron counts three times over in it. Whoever bought the riding book during that fight, and everybody who lives there, is not slowed.
+- **The drowned get up once**, only if they fall in water, and can be put down for good while they lie there. They never run and never give up, so holding back does nothing with them.
+- **Venom and acid lie on the ground for a few seconds.** At most nine patches at once, and they are kept in the save.
+- **The half-black dragon** is our own: a dragon the summoning light took hold of and did not get all of. He shows where he will breathe two seconds before he does, and breaking his throat takes 45% of the breath away.
+- **Levels asked run from 21 to 39.** From about Floor 17 that means people of four stars, because three stars stop at level 30.
+
+## Touch, 30 December 2026, asked for by the owner
+- **One finger that moves looks around**, at home and in a fight, and a throw keeps going for a moment. The document (Part VI, 2) keeps the camera for two fingers. Two fingers still pinch, and either may stay down and go on dragging.
+- **An order in a fight** is a drag that starts on the squad, or one that holds still first (250 ms) from anywhere. A quick drag beside the squad costs no Command Energy. After five seconds the view drifts back to the squad.
+- **Lifting somebody at home** takes 250 ms of holding still, not 180. Letting go without having moved opens their page.
+
+## Minds that learn, 30 December 2026, asked for by the owner
+The document has fixed judgement for everybody in a fight. Now, and only through what happened to them (all of it in `docs/EVOLUTION.md`):
+- **People change how they fight.** Bounded, against one sort of enemy at a time, tried before it is kept. Their page says what and why.
+- **A squad that stays together** agrees sooner and shares what it trusts. Somebody new makes that weaker until they have been up a few times.
+- **The enemy learns** whom to go for from whoever of them got away, floor by floor, and forgets. Never more health, damage or speed. The page before the door says what, from whom, and what helps. Kill everybody and nobody tells.
+- **The house has customs**, taught and picked up, never a memory of somebody else's life.
+

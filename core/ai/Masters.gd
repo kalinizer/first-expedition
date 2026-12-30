@@ -238,6 +238,8 @@ static func _teach(s: GameSession, m: HeroData, p: HeroData) -> void:
 	else:
 		SkillFusionGraph.practise(p, what, roundi(float(table()["points"]) * (1.0 + Neighbours.gives(s.citadel, "drill")) * (1.25 if p.has_trait("Quick Study") else 1.0) * Traits.times(p, "learns")))
 	s.bonds.spend_time(m, p, float(table()["together"]))
+	if not is_trade(what):
+		Custom.lesson(s, m, p)
 	if fresh or l["art"] == "":
 		pass
 	elif p.fused_skills.has(l["art"]) or not Roads.open_to(p, SkillFusionGraph.fusion_row(l["art"])["road"]):

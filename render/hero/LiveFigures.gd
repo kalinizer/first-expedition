@@ -76,6 +76,8 @@ class Body:
 	var was_root: Transform3D
 	var chains: Array = []           # of loose cloth: {bones, hold, rest, long, off_legs, at, old}
 	var trail: Array = []            # [tip, further in, age]
+	var unmoved: float = 0.0         # seconds since it was last posed
+	var turns: int = 0
 
 
 func _ready() -> void:
@@ -142,8 +144,33 @@ func light_with(lamps: Dictionary) -> void:
 	_lamps = lamps
 
 
+## Makes the clothes of somebody who will come later, so that the game does not stop when they do.
+static func prepare(layers: Array[String], cut: String = "") -> void:
+	var kind: String = kind_of(layers)
+	_dress(_kind(kind), pieces_of(kind, layers, cut))
+
+
+var out_of_sight: bool = false       # leave people alone who are not in the picture
+var patient: bool = false            # new clothes may come a few frames late, so that nothing stops for them
+var every: int = 1                   # pose everybody only each so many frames, for when they are small. They still walk in every one
+var _edges: Array[Plane] = []
+
+
 func begin() -> void:
 	_seen.clear()
+	_edges.clear()
+	var eye: Camera3D = get_viewport().get_camera_3d() if out_of_sight else null
+	if eye != null:
+		_edges = eye.get_frustum()
+
+
+## Whether somebody can stay in the pose they have for this frame.
+func _rests(b: Body, at: Vector3) -> bool:
+	for p: Plane in _edges:
+		if p.distance_to(at + Vector3.UP) > 2.5:
+			return true
+	b.turns += 1
+	return every > 1 and b.turns % every != 0
 
 
 func finish(delta: float = 0.0) -> void:
@@ -257,8 +284,44 @@ static func _kind(called: String) -> Kind:
 ## All pieces as one mesh, so that a figure is one thing to draw however much it wears.
 static func _dress(k: Kind, pieces: Array[String]) -> Array:
 	var key: String = "|".join(pieces)
+	if not k.worn.has(key):
+		k.worn[key] = _sew(k, _cut_out(k, pieces))
+	return k.worn[key]
+
+
+static var _sewing: Dictionary = {}       # kind and pieces -> [task, what it made]
+static var _sewn_in: int = -1             # the frame in which something was last finished
+
+
+## Whether the clothes are ready. If not they are being made beside the game: it takes 10 ms, on a tablet 30, and when the hour
+## strikes everybody changes at once.
+static func _is_ready(called: String, k: Kind, pieces: Array[String]) -> bool:
+	var key: String = "|".join(pieces)
 	if k.worn.has(key):
-		return k.worn[key]
+		return true
+	var job: String = called + "|" + key
+	if not _sewing.has(job):
+		var made: Array = []
+		_sewing[job] = [WorkerThreadPool.add_task(func() -> void: made.append(_cut_out(k, pieces))), made]
+		return false
+	if _sewn_in == Engine.get_process_frames() or not WorkerThreadPool.is_task_completed(_sewing[job][0]):
+		return false
+	WorkerThreadPool.wait_for_task_completion(_sewing[job][0])
+	k.worn[key] = _sew(k, _sewing[job][1][0])
+	_sewing.erase(job)
+	_sewn_in = Engine.get_process_frames()
+	return true
+
+
+## Nothing may still be at work when the game closes: it would wait for it for ever.
+func _exit_tree() -> void:
+	for job: String in _sewing:
+		WorkerThreadPool.wait_for_task_completion(_sewing[job][0])
+	_sewing.clear()
+
+
+## The part that can be done on any thread: [mesh arrays, their coarser copies, which bones, tip of the weapon].
+static func _cut_out(k: Kind, pieces: Array[String]) -> Array:
 	var all: Array = []
 	all.resize(Mesh.ARRAY_MAX)
 	var tip: Vector3 = Vector3.INF
@@ -281,14 +344,17 @@ static func _dress(k: Kind, pieces: Array[String]) -> Array:
 			tip = _far_end(a[Mesh.ARRAY_VERTEX])
 		for b: int in a[Mesh.ARRAY_BONES]:
 			used[b] = true
+	return [all, _coarser(all), used, tip]
+
+
+static func _sew(k: Kind, cut: Array) -> Array:
 	var mesh: ArrayMesh = ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, all, [], _coarser(all))
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, cut[0], [], cut[1])
 	mesh.custom_aabb = AABB(Vector3(-2, -1, -2), Vector3(4, 4, 4))
 	var bones: Dictionary = {}
-	for b: int in used:
+	for b: int in cut[2]:
 		bones[k.skin.get_bind_name(b)] = true
-	k.worn[key] = [mesh, bones, tip]
-	return k.worn[key]
+	return [mesh, bones, cut[3]]
 
 
 ## The same body with fewer corners, for when it is small in the picture: {how far off the shape is, in metres: index}.
@@ -436,15 +502,23 @@ func add(who: Variant, layers: Array[String], row: int, at: Vector3, state: Stri
 	var b: Body = _bodies.get(who)
 	if b == null or b.key != key:
 		var kind: String = kind_of(layers)
+		var pieces: Array[String] = pieces_of(kind, layers, opts.get("cut", ""))
 		if b != null and b.kind != kind:
 			b.node.queue_free()
 			b = null
 		if b == null:
 			b = _make(kind, goal)
 			_bodies[who] = b
-		_wear(b, pieces_of(kind, layers, opts.get("cut", "")), key)
+			_wear(b, pieces, key)
+		elif not patient or _is_ready(kind, _kind(kind), pieces):          # until then they keep on what they have
+			_wear(b, pieces, key)
 	_seen[who] = true
-	delta = minf(delta, 0.05)
+	b.unmoved += delta
+	if (out_of_sight or every > 1) and b.act != "" and _rests(b, at):
+		b.node.position = at
+		return
+	delta = minf(b.unmoved, 0.05)
+	b.unmoved = 0.0
 	var act: String = act_of(b.kind, state, layers)
 	_turn(b, goal, act, delta)
 	_pose(b, act, t, delta)

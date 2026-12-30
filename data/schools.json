@@ -1,0 +1,59 @@
+{
+ "_note": "Ways of fighting found by breeding, see tools/dev/breed.py and docs/EVOLUTION.md. Nobody is given one. Whoever has found two parts of one for themselves may see the third.",
+ "schools": [
+  {
+   "name": "Hold the line, end it quickly",
+   "ways": {
+    "swarm": {
+     "care": 1,
+     "distance": -0.25
+    },
+    "shots": {
+     "care": 1,
+     "finish": 0.25
+    },
+    "brutes": {
+     "chase": -1,
+     "distance": -0.25,
+     "finish": 0.25,
+     "guard": -0.5,
+     "together": 0.5
+    },
+    "boss": {
+     "chase": 0.25,
+     "finish": 1.0,
+     "guard": -0.5,
+     "together": 0.5
+    }
+   },
+   "gain": 0.054,
+   "error": 0.017,
+   "won": 228,
+   "won_before": 197,
+   "fights": 360,
+   "bred": "candidate 284 of 288, twelve rounds, seed 1; checked on 120 and then on 360 fights it was not bred on"
+  }
+ ],
+ "_sense": "How much easier (or harder) a reading is to believe against that sort of enemy: from tools/dev/breed.py --sense, over 361 judgements of 8 fights each. Never more than half.",
+ "sense": {
+  "swarm": {
+   "care": 0.22,
+   "finish": 0.19,
+   "flank": 0.1,
+   "breath": -0.13
+  },
+  "shots": {
+   "guard": -0.15,
+   "together": 0.25
+  },
+  "brutes": {
+   "chase": -0.1,
+   "finish": 0.2,
+   "flank": -0.25
+  },
+  "boss": {
+   "flank": 0.18,
+   "distance": 0.1
+  }
+ }
+}

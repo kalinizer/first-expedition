@@ -4,7 +4,7 @@ class_name SettingsOverlay extends Sheet
 
 const HOW: Array[Array] = [
 	["In the base", [["hand", "Tap someone to read about them. Hold them, then drop them on a building to give them work."], ["world", "Drag to look around. Pinch to come closer."]]],
-	["In the Tower", [["next", "Hold the ground near your people, then drag to where they should go. It costs Command Energy."], ["flare", "Tap the ground for a flare. They gather there."]]],
+	["In the Tower", [["next", "Drag from your people to where they should go. From anywhere else, hold first. It costs Command Energy."],  ["world", "Drag the ground to look around. Pinch to come closer."], ["flare", "Tap the ground for a flare. They gather there."]]],
 	["What lasts", [["cross", "Wounds take days. The cots make them shorter."], ["skull", "The dead stay dead. Their names go to the Archive."]]],
 ]
 

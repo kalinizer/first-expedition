@@ -13,10 +13,11 @@ Only one of you works on this branch at a time. Pull before you start, and hand 
 ## Where it stands, 30 December 2026
 - Branch `lobby-rings`, joined with the owner's `visual-overhaul` and then put on `main`: the living lobby, the new look of home, world and fights, the recorded sounds, rounds 10 to 17, and the whole cast in 3D.
 - Two people work on this now: read `docs/SPLIT.md` for who owns what. **Figures and their data (`tools/figures`, `assets/live`, `render/hero/LiveFigures.gd`) belong to the owner's side: ask before touching them.**
-- 93 cases, more than 5,000 checks. Build 17 is older than the living worlds; build 18 is not made yet.
+- 95 cases, more than 5,200 checks. Build 17 is older than the living worlds; build 18 is not made yet.
 - **Living worlds are in** (`docs/LIVING_WORLD.md`): every new account has a history that decides its floors, enemies, keepers, bosses and errands. Do not change the acts in `data/history.json` without a version for accounts that already play: the history is made again from the seed each time.
 - Checklist (`docs/NOVEL_CHECKLIST.md`, 40 items): 21 done, 7 partly, 12 open. The order is in `docs/ROADMAP.md`.
 - **Next: nothing is free to take.** Rounds 1 to 24, 28, 29 and the living worlds are done, and Floors 21 to 30 of round 25. Everything is joined on `lobby-rings`. Floors 31 to 100 are on hold by the owner's decision, the ending (26) needs the owner's story, and the moving base (27) needs a yes from the owner. The next build number is 18: server and app now speak version 2, so build 17 cannot use the server.
+- Joined with the owner's newest `visual-overhaul` on 30 December 2026: speed on a tablet, one-finger touch, and minds that learn (`docs/EVOLUTION.md`).
 - For the look read `docs/visual-style.md` and `docs/visual/`; for where the sounds come from, `docs/licenses.md`.
 - Partly done by later work, so read the code first: house rules (`House.gd`), enemies who come back (`Nemesis.gd`), stories from the past (`past_*` in `data/events.json`), hometowns, five and six stars.
 

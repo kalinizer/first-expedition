@@ -1,0 +1,5 @@
+{
+ "_note": "The weights of Hunch.gd, from tools/dev/train_hunch.py. on: false, or no weights, and nobody has a hunch.",
+ "on": false,
+ "weights": []
+}

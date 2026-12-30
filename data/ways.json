@@ -1,0 +1,545 @@
+{
+ "_note": "What a life can move in how somebody fights, what a squad can make its own, and what a folk of the Tower can learn about you. See core/evolve/. on: false puts everybody back on the judgement they started from; nothing that was learned is lost. ends: how far a way can go, 0 being that judgement. more and less: what the dossier says.",
+ "on": true,
+ "version": 1,
+ "heroes": {
+  "care": {
+   "ends": [
+    -1,
+    1
+   ],
+   "more": "steps back sooner when it goes badly",
+   "less": "stays in longer when it goes badly"
+  },
+  "guard": {
+   "ends": [
+    -1,
+    1
+   ],
+   "more": "goes for whoever is on a friend",
+   "less": "leaves friends to look after themselves"
+  },
+  "chase": {
+   "ends": [
+    -1,
+    1
+   ],
+   "more": "goes further from the others after an enemy",
+   "less": "stays closer to the others"
+  },
+  "finish": {
+   "ends": [
+    -0.25,
+    1.0
+   ],
+   "more": "finishes the wounded first",
+   "less": "goes for the fresh ones first"
+  },
+  "together": {
+   "ends": [
+    -1,
+    1
+   ],
+   "more": "goes where a friend is about to strike",
+   "less": "picks a target alone"
+  },
+  "flank": {
+   "ends": [
+    -1,
+    1
+   ],
+   "more": "works round to the side",
+   "less": "meets them from the front"
+  },
+  "breath": {
+   "ends": [
+    0,
+    1
+   ],
+   "more": "waits for breath before the next blow",
+   "less": ""
+  },
+  "distance": {
+   "ends": [
+    -1,
+    1
+   ],
+   "more": "keeps further away",
+   "less": "shoots from closer"
+  }
+ },
+ "sorts": {
+  "swarm": "packs",
+  "shots": "whoever shoots",
+  "brutes": "the big ones",
+  "boss": "chieftains"
+ },
+ "moments": {
+  "_note": "What can happen to somebody in a fight and what may be read into it. ways: a reading each, with how strong it is. One person takes one reading: which one follows from who they are (see traits) and from what they already believe. least: how often in one fight before it says anything. trouble: something a new way should make rarer.",
+  "big_hit": {
+   "why": "was hit by a blow they could have left",
+   "ways": {
+    "care": 0.8,
+    "distance": 0.7,
+    "flank": 0.6
+   },
+   "trouble": true
+  },
+  "worn_down": {
+   "why": "was nearly killed",
+   "ways": {
+    "care": 1.0,
+    "guard": -0.5,
+    "finish": 0.6
+   },
+   "trouble": true
+  },
+  "swamped": {
+   "why": "was nearly killed with three on them",
+   "ways": {
+    "together": 0.9,
+    "care": 0.9,
+    "chase": -0.7,
+    "finish": 0.6
+   },
+   "trouble": true
+  },
+  "caught_alone": {
+   "why": "was nearly killed with nobody near",
+   "ways": {
+    "together": 1.0,
+    "chase": -0.7,
+    "care": 0.5
+   },
+   "trouble": true
+  },
+  "caught_close": {
+   "why": "was cut down to nothing with a bow or staff in hand",
+   "ways": {
+    "distance": 1.0,
+    "care": 0.6
+   },
+   "trouble": true
+  },
+  "out_of_breath": {
+   "why": "was hit with no breath left",
+   "ways": {
+    "breath": 1.0,
+    "care": 0.4
+   },
+   "least": 2,
+   "trouble": true
+  },
+  "saved_one": {
+   "why": "got a friend out of it",
+   "ways": {
+    "guard": 1.0,
+    "together": 0.6
+   }
+  },
+  "friend_fell": {
+   "why": "watched a friend fall close by",
+   "ways": {
+    "guard": 1.0,
+    "finish": 0.7,
+    "care": 0.6,
+    "together": 0.6
+   },
+   "trouble": true
+  },
+  "got_away": {
+   "why": "let one get away",
+   "ways": {
+    "finish": 0.9,
+    "chase": 0.8
+   },
+   "trouble": true
+  },
+  "ran_down": {
+   "why": "ran one down",
+   "ways": {
+    "chase": 0.8,
+    "finish": 0.5
+   }
+  },
+  "from_behind": {
+   "why": "did their best work from the side",
+   "ways": {
+    "flank": 0.8,
+    "together": 0.5
+   },
+   "least": 4
+  },
+  "opened": {
+   "why": "struck where a friend had made the opening",
+   "ways": {
+    "together": 1.0
+   },
+   "least": 1
+  },
+  "stepped_out": {
+   "why": "stepped back in time and lived",
+   "ways": {
+    "care": 0.8,
+    "together": 0.4
+   }
+  },
+  "stood": {
+   "why": "stood their ground hurt, and won",
+   "ways": {
+    "care": -0.8,
+    "finish": 0.5
+   }
+  },
+  "slow_work": {
+   "why": "saw it drag on",
+   "ways": {
+    "finish": 0.8,
+    "chase": 0.4,
+    "breath": 0.4
+   },
+   "trouble": true
+  }
+ },
+ "traits": {
+  "_note": "How much more (or less) readily somebody of this kind takes a reading. x: factor for pushing the way up, minus-x for pushing it down.",
+  "Protective": {
+   "guard": 1.7,
+   "-guard": 0.2,
+   "together": 1.2
+  },
+  "Reckless": {
+   "care": 0.35,
+   "-care": 1.8,
+   "chase": 1.4,
+   "-chase": 0.5,
+   "finish": 1.3
+  },
+  "Cautious": {
+   "care": 1.5,
+   "-care": 0.4,
+   "distance": 1.3,
+   "chase": 0.5,
+   "-chase": 1.3
+  },
+  "Proud": {
+   "together": 0.6,
+   "care": 0.7,
+   "-care": 1.3,
+   "finish": 1.3,
+   "flank": 0.8
+  },
+  "Timid": {
+   "care": 1.6,
+   "distance": 1.4,
+   "guard": 0.7,
+   "-care": 0.3
+  },
+  "Stoic": {
+   "breath": 1.4,
+   "care": 0.8
+  },
+  "Hot-Blooded": {
+   "chase": 1.5,
+   "finish": 1.3,
+   "breath": 0.6,
+   "care": 0.7
+  },
+  "Patient": {
+   "breath": 1.5,
+   "flank": 1.4,
+   "chase": 0.6
+  },
+  "Light-Footed": {
+   "flank": 1.5,
+   "distance": 1.2
+  },
+  "Thick-Skinned": {
+   "-care": 1.3,
+   "guard": 1.2
+  },
+  "Tender-Hearted": {
+   "guard": 1.5,
+   "finish": 0.7
+  },
+  "Cold-Blooded": {
+   "finish": 1.5,
+   "guard": 0.6,
+   "-guard": 1.5
+  },
+  "Competitive": {
+   "finish": 1.3,
+   "-guard": 1.2
+  },
+  "Lone Wolf": {
+   "together": 0.4,
+   "flank": 1.3,
+   "-chase": 0.6
+  },
+  "Needs Company": {
+   "together": 1.6,
+   "-chase": 1.4
+  },
+  "Vengeful": {
+   "finish": 1.5,
+   "chase": 1.3
+  },
+  "Loyal": {
+   "guard": 1.3,
+   "together": 1.2
+  },
+  "Unbowed": {
+   "-care": 1.3,
+   "guard": 1.2
+  },
+  "Hollow": {
+   "finish": 1.3,
+   "guard": 0.6
+  }
+ },
+ "learn": {
+  "_note": "fade: what is left of older evidence after each fight with that sort. need and fights: how much of it, from how many different fights, before anything changes. step: how far one change goes. try: fights before it is judged. Judged against what they were used to: keep above keep_over, drop under drop_under, in between it is halved. rest: fights before a dropped idea is looked at again. easy: what a fight nobody was in danger in teaches. often: how fast the count of how often a trouble comes follows. cure: what it is worth, beside how the fights went, that the trouble which taught them something stopped altogether. Measured in docs/EVOLUTION.md: one person's three fights cannot tell a small habit from luck, but they can tell this.",
+  "fade": 0.88,
+  "need": 1.8,
+  "fights": 2,
+  "step": 0.3,
+  "try": 3,
+  "keep_over": -0.02,
+  "drop_under": -0.09,
+  "rest": 6,
+  "easy": 0.3,
+  "usual": 0.3,
+  "taught_most": 0.6,
+  "log": 12,
+  "company": 8,
+  "sure_fear": 3.0,
+  "often": 0.2,
+  "cure": 0.12, "lapse": 10
+ },
+ "judge": {
+  "_note": "What a good fight is, and for whom: shares of won, self (their own lowest moment), work (their part of it) and others (who else came home).",
+  "all": {
+   "won": 0.35,
+   "self": 0.2,
+   "work": 0.2,
+   "others": 0.25
+  },
+  "traits": {
+   "Protective": {
+    "others": 0.2
+   },
+   "Tender-Hearted": {
+    "others": 0.15
+   },
+   "Proud": {
+    "work": 0.15
+   },
+   "Competitive": {
+    "work": 0.2
+   },
+   "Timid": {
+    "self": 0.2
+   },
+   "Cautious": {
+    "self": 0.1
+   },
+   "Cold-Blooded": {
+    "work": 0.1,
+    "others": -0.1
+   },
+   "Reckless": {
+    "self": -0.12,
+    "work": 0.1
+   },
+   "Loyal": {
+    "others": 0.1
+   },
+   "Ambitious": {
+    "won": 0.1,
+    "work": 0.1
+   }
+  }
+ },
+ "squad": {
+  "_note": "What people who go up together make their own. known: shared fights at which two people know each other half. drill: what knowing each other fully is worth, in together and guard. quick: how much less the plan has to be better, and how much sooner it may change. most: how far a plan can be liked or disliked. norm: how much better the exchange usually is while a plan is held than over the whole fight, measured with tests/LifeTrial.gd.",
+  "known": 6,
+  "drill": {
+   "together": 0.35,
+   "guard": 0.2
+  },
+  "quick": {
+   "margin": 0.08,
+   "keep": 1.5
+  },
+  "most": 0.3,
+  "rate": 0.35,
+  "least": 4.0,
+  "plans": {
+   "press": {
+    "norm": 0.0,
+    "name": "everybody on their own judgement"
+   },
+   "close": {
+    "norm": -0.05,
+    "name": "shoulder to shoulder"
+   },
+   "cover": {
+    "norm": -0.05,
+    "name": "the fresh ones cover the hurt"
+   },
+   "finish": {
+    "norm": 0.1,
+    "name": "nobody steps back at the end"
+   }
+  }
+ },
+ "folk": {
+  "reach_back": {
+   "ends": [
+    0,
+    0.8
+   ],
+   "text": "They go for whoever stands at the back",
+   "answer": "Keep somebody beside your bows and staffs"
+  },
+  "shield": {
+   "ends": [
+    0,
+    0.8
+   ],
+   "text": "They turn on whoever goes for their bowmen and shamans",
+   "answer": "Send somebody who can take it, or bait them with it"
+  },
+  "pick_off": {
+   "ends": [
+    0,
+    0.8
+   ],
+   "text": "They follow whoever is already hurt",
+   "answer": "Relieve people earlier, or draw them into a trap"
+  },
+  "break_up": {
+   "ends": [
+    0,
+    0.8
+   ],
+   "text": "They go for whoever is about to use a technique",
+   "answer": "Hold the techniques back, or let your strongest draw them"
+  },
+  "surround": {
+   "ends": [
+    0,
+    0.8
+   ],
+   "text": "They try to get round your front line",
+   "answer": "Fight in a doorway or back to back"
+  },
+  "keep_off": {
+   "ends": [
+    0,
+    0.8
+   ],
+   "text": "Their bowmen keep further away",
+   "answer": "They shoot less while they walk. Press them"
+  },
+  "nerve": {
+   "ends": [
+    -0.8,
+    0.8
+   ],
+   "text": "They have stopped being afraid of you",
+   "less": "They have heard about you, and run sooner",
+   "answer": "Beat them once with nobody lost"
+  }
+ },
+ "folk_learn": {
+  "_note": "What the other side can learn, and only from one of them who lived to tell it. seen: what they can have noticed, with the share of it at which it starts to say something (over) and what they do about it. most: how much they can carry at once, so that every answer costs another. own: how much one fight moves. told: how much of it the floors next to theirs hear, a day later. fade: what is left after a day without anybody new to learn from.",
+  "peoples": {
+   "goblins": [
+    1,
+    10
+   ],
+   "drowned": [
+    11,
+    15
+   ],
+   "nest": [
+    16,
+    20
+   ],
+   "road": [
+    21,
+    25
+   ],
+   "bastion": [
+    26,
+    30
+   ]
+  },
+  "most": 1.2,
+  "own": 0.3,
+  "told": 0.35,
+  "fade": 0.97,
+  "unsure": 0.1,
+  "seen": {
+   "shots": {
+    "over": 0.45,
+    "ways": {
+     "reach_back": 1.0
+    },
+    "what": "most of it came from your bows and staffs"
+   },
+   "blades": {
+    "over": 0.85,
+    "ways": {
+     "keep_off": 1.0
+    },
+    "what": "everything was done hand to hand"
+   },
+   "back_first": {
+    "over": 0.5,
+    "ways": {
+     "shield": 1.0
+    },
+    "what": "you went for their bowmen first"
+   },
+   "steps_out": {
+    "over": 0.4,
+    "ways": {
+     "pick_off": 1.0
+    },
+    "what": "your wounded step back"
+   },
+   "arts": {
+    "over": 0.5,
+    "ways": {
+     "break_up": 1.0
+    },
+    "what": "your techniques decided it"
+   },
+   "shields": {
+    "over": 0.4,
+    "ways": {
+     "surround": 1.0
+    },
+    "what": "your front line held"
+   }
+  },
+  "nerve": {
+   "won": 0.35,
+   "killed": 0.12,
+   "lost": -0.25
+  }
+ },
+ "custom": {
+  "_note": "What a house makes its own: how two or more of its people who are sure of a way pass it to whoever trains here. A way outlives whoever began it only as long as somebody still does it.",
+  "holds": 0.45,
+  "people": 2,
+  "grow": 0.12,
+  "fade": 0.03,
+  "teach": 0.03,
+  "lesson": 0.02,
+  "share": 0.6,
+  "least": 0.15
+ }
+}

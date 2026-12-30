@@ -8,7 +8,7 @@ const MOST: int = 5
 
 
 static func room(sim: CombatSimulator) -> int:
-	return MOST - sim.living(0).size()
+	return MOST - sim.in_it(0).size()
 
 
 ## Those at the portal who would go in, in the order they stand there.
@@ -39,7 +39,7 @@ static func send(sim: CombatSimulator) -> Dictionary:
 	sim.ctl.spend(COST)
 	var went: Array[String] = willing(sim).slice(0, room(sim))
 	var mid: Vector2 = Vector2.ZERO
-	var squad: Array[CombatUnit] = sim.living(0)
+	var squad: Array[CombatUnit] = sim.in_it(0)
 	for u: CombatUnit in squad:
 		mid += u.pos / squad.size()
 	# Behind the squad and on their side of any wall, where the portal opens too
@@ -53,6 +53,9 @@ static func send(sim: CombatSimulator) -> Dictionary:
 		u.team = 0
 		u.hero = h
 		u.label = h.given_name()
+		var ways: Dictionary = Habits.for_fight(h, Drill.known_by(h, squad.map(func(o: CombatUnit) -> HeroData: return o.hero) + [h]))
+		if not ways.is_empty():                  # they fight the way they have learned to, like everybody else
+			u.sway = {"ways": ways}
 		sim._refresh(u)
 		u.hp = u.max_hp
 		u.pos = Vector2(from, clampf(mid.y + (i - (went.size() - 1) * 0.5) * 1.5, 0.8, sim.bp.size.y - 0.8))

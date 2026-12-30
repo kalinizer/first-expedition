@@ -87,6 +87,7 @@ var lore: Dictionary = {}                # what has been found out of it and wha
 var tower_air: bool = false              # the Tower's air follows the world's ending. Only accounts that began with it
 var strike: Dictionary = {}              # your word to people who refused together, or the strike after you broke it. See Strike.gd
 var proposals: Array[Dictionary] = []    # what officers would do and may not. See Proposals.gd
+var evolve: Dictionary = {}              # what the house and the peoples of the Tower have learned: {v, folk, custom}, see Folk and Custom
 var saga: Dictionary = {}                 # how far the stories of this world have come. See Saga.gd
 var saga_plan: Dictionary = {}            # rebuilt from the seed, never saved
 var threads: Array[Dictionary] = []       # decided, and still to come back. See Chains.gd
@@ -1758,6 +1759,9 @@ func _sways(floor_num: int, people: Array[HeroData], leader_id: String = "") -> 
 	var out: Dictionary = {}
 	for h: HeroData in people:
 		out[h.hero_id] = Bearing.sway(self, h, squad, floor_num, leader_id)
+		var ways: Dictionary = Habits.for_fight(h, Drill.known_by(h, people))
+		if not ways.is_empty():
+			out[h.hero_id]["ways"] = ways
 	return out
 
 
@@ -1781,6 +1785,10 @@ func _set_up_raid(floor_num: int, people: Array[HeroData], leader_id: String, st
 	raid.setup(TowerGenerator.blueprint(root, floor_num, difficulty, floor_num <= floors_cleared, mission, tower_air, raid.mood), people, leader_id, bonds,
 		difficulty, _next_stream(stream), memorial.grief_factor(), plan, side, _sways(floor_num, people, leader_id))
 	raid.mind["lessons"] = memorial.lessons()
+	raid.mind.merge(Drill.for_fight(people))
+	var folk: Dictionary = Folk.for_fight(self, floor_num)
+	if not folk.is_empty():
+		raid.mind["folk"] = folk
 	if stream == "RAID":
 		Nemesis.wait_for(self, mission)
 		Grudge.wait_for(self, mission)
@@ -2207,6 +2215,7 @@ func finish_expedition() -> Dictionary:
 		Reputation.note(self, "home")
 	_portal_party(r, xp)
 	_after_the_fight(r)
+	_learn_from_it(r, floor_num)
 	_mend_feuds(r)
 	_remember_the_fight(r, floor_num)
 	Enough.came_home(self, r["survivors"])
@@ -2336,6 +2345,18 @@ func _after_the_fight(r: Dictionary) -> void:
 				say("They have given %s's weapon a name. %s." % [u.hero.given_name(), u.hero.weapon["epithet"]], "good")
 			if raid.timeline.any(func(e: Dictionary) -> bool: return str(e["kind"]).begins_with("weapon_") and e["hero"] == u.hero.hero_id):
 				say("%s does not put %s down any more. %s." % [u.hero.given_name(), u.hero.weapon["name"], HighStars.weapon_line(u.hero)], "good")
+
+
+## What everybody who saw it will do differently next time, on both sides. See Habits, Drill and Folk.
+func _learn_from_it(r: Dictionary, floor_num: int) -> void:
+	r["learned"] = []
+	var home_again: Array[HeroData] = []
+	for u: CombatUnit in raid.units:
+		if u.hero != null and not u.dead:
+			home_again.append(u.hero)
+			r["learned"].append_array(Habits.learn(u.hero, raid, u, clock.day()))
+	r["learned"].append_array(Drill.learn(raid, home_again, clock.day(), heroes))
+	r["learned"].append_array(Folk.learn(self, raid, floor_num))
 
 
 ## Enemies sent up together come home strained. A hard one shared, at each other's side, is how it ends.
@@ -3190,6 +3211,8 @@ func _dawn(rng: DeterministicStream) -> void:
 			h.feats.erase("road_news")
 			say("%s has found their own way with a weapon. %s: %s" % [h.given_name(), Roads.taken(h)["name"], Roads.taken(h)["text"]], "good")
 	Masters.dawn(self)
+	Custom.dawn(self)
+	Folk.dawn(self)
 	_read_pages()
 	_weekly_board()
 	_board_moved()
@@ -3361,7 +3384,7 @@ func to_dict() -> Dictionary:
 		"haunted": haunted.duplicate(true), "stories": stories.duplicate(true),
 		"threads": threads.duplicate(true), "nemesis": nemesis.duplicate(true), "known": known.duplicate(true), "left": left.duplicate(true), "grudge": grudge.duplicate(true),
 		"deeds": deeds.duplicate(true), "called": called.duplicate(), "wish": wish.duplicate(true), "company": company.duplicate(true), "village": village.duplicate(true), "village_last": village_last, "saga": saga.duplicate(true), "season": season.duplicate(true), "recent": recent.duplicate(true),
-		"strike": strike.duplicate(true), "proposals": proposals.duplicate(true),
+		"strike": strike.duplicate(true), "proposals": proposals.duplicate(true), "evolve": evolve.duplicate(true),
 		"last_fight": last_fight.merged({"log": raid.log.duplicate(true), "hand": raid.hand_left.duplicate()}, true) if raid != null and raid.recording else last_fight, "spared": spared.duplicate(),
 	}
 
@@ -3391,6 +3414,9 @@ static func from_dict(d: Dictionary) -> GameSession:
 	s.recent.assign((d.get("recent", []) as Array).duplicate(true))
 	s.proposals.assign((d.get("proposals", []) as Array).duplicate(true))
 	Officers.from_branch(s, d.get("officers", {}))
+	var learned: Dictionary = Habits._dict(d.get("evolve"))
+	if not learned.is_empty():
+		s.evolve = {"v": int(Ways.table()["version"]), "folk": Folk.sound(learned.get("folk")), "custom": Custom.sound(learned.get("custom"))}
 	s.patrol_day = d.get("patrol_day", 0)
 	s.everyone = str(d.get("everyone", ""))
 	s.patrols_today = d.get("patrols_today", 0)

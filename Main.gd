@@ -6,6 +6,8 @@ const CITADEL: PackedScene = preload("res://render/citadel/ThreeTerraceCitadel.t
 const HUD: PackedScene = preload("res://ui/hud/MasterCommandHUD.tscn")
 const DOSSIER: PackedScene = preload("res://ui/dossier/HeroDossierPanel.tscn")
 const LIST_ROOM: float = 3.0           # how far the camera looks past a ward, so the list of the living does not cover it
+const ORDER_REACH: float = 58.0         # a drag that starts this near to one of the squad, in interface units, is an order
+const SLOW_TAP_MS: int = 600           # still a touch, in milliseconds
 
 var camera: MasterCamera
 var gestures: GestureReader
@@ -24,6 +26,7 @@ var door: DoorScreen                 # in front of the Tower while it is being p
 var lost: LineLost                   # over everything while a server is out of reach
 var screen: Control                  # the one overlay that may be open
 var _lifted: String = ""
+var _held_at: Vector2
 var _carried_to: Vector2 = Vector2.ZERO
 var _ward: int = 0                    # the ward the camera was last in, and whether it is over the whole island
 var _whole: bool = false
@@ -54,6 +57,9 @@ func _ready() -> void:
 	camera.make_current()
 	gestures = GestureReader.new()
 	add_child(gestures)
+	if OS.has_feature("mobile"):
+		add_child(Pace.new())
+	_mend_picture()
 	gestures.tapped.connect(_on_tap)
 	gestures.held.connect(_on_hold)
 	gestures.swiped.connect(_on_swipe)
@@ -61,6 +67,7 @@ func _ready() -> void:
 	gestures.dropped.connect(_on_drop)
 	gestures.cancelled.connect(_on_cancel)
 	gestures.panned.connect(_on_pan)
+	gestures.flung.connect(_on_fling)
 	gestures.pinched.connect(func(f: float) -> void:
 		camera.zoom_by(f)
 		if _in_base():
@@ -110,6 +117,7 @@ func _show_title() -> void:
 	var t: TitleScreen = TitleScreen.new()
 	screen = t
 	root_control.add_child(t)
+	_rest_behind(t)
 	t.started.connect(func() -> void:
 		t.queue_free()
 		screen = null
@@ -118,6 +126,23 @@ func _show_title() -> void:
 			_through_the_door()
 		else:
 			_enter_base())
+
+
+## An Adreno 825 tears a full picture into bands of blocks, on the title and behind every menu. Not with smoothed edges, which cost
+## 80 MB at the size of a tablet: so only where it is needed.
+func _mend_picture() -> void:
+	if OS.has_feature("mobile") and Quality.tears(RenderingServer.get_video_adapter_name()):
+		get_viewport().msaa_2d = Viewport.MSAA_2X
+
+
+## Nobody sees the settlement behind the title. It is drawn for a moment, so that its shaders are ready, and then not until somebody goes in.
+func _rest_behind(t: TitleScreen) -> void:
+	var view: Viewport = get_viewport()
+	t.tree_exiting.connect(func() -> void: view.disable_3d = false)
+	await get_tree().create_timer(2.0).timeout
+	var whole: bool = root_control.get_global_rect().encloses(get_viewport().get_visible_rect())      # not beside a camera notch
+	if is_instance_valid(t) and t.is_inside_tree() and not t.is_queued_for_deletion() and whole:
+		view.disable_3d = true
 
 
 func _open_citadel_world() -> void:
@@ -185,7 +210,7 @@ func _enter_base() -> void:
 ## The base shows what the session says: what is built, dug out and remembered, and whose sky it is.
 ## An hour that merely went by is drawn a frame later, so that living it, saving it and drawing it do not all fall into one frame.
 func _on_change() -> void:
-	if GameState.by_itself:
+	if GameState.by_itself:              # the hour struck: that is work enough for one frame
 		await get_tree().process_frame
 	_dress_citadel()
 
@@ -848,6 +873,7 @@ func _open_dossier(id: String) -> void:
 
 
 func _on_hold(at: Vector2) -> void:
+	_held_at = at
 	if arena != null:
 		_begin_arrow(at)
 	elif _in_base():
@@ -862,10 +888,15 @@ func _on_hold(at: Vector2) -> void:
 			Sound.play("tap")
 
 
+## A finger that moves at once looks around. In a fight it gives an order if it started at the squad; from anywhere else an order
+## begins with holding still for a moment.
 func _on_swipe(from: Vector2, at: Vector2) -> void:
-	if arena != null:
+	if arena != null and rewatch == null and (not combat_hud.placing.is_empty() or arena.on_squad(from, ORDER_REACH)):
 		_begin_arrow(from)
 		_on_drag(at)
+	elif arena != null or _in_base():
+		gestures.look_around()
+		_on_pan(at - from)
 
 
 func _begin_arrow(at: Vector2) -> void:
@@ -891,6 +922,10 @@ func _begin_arrow(at: Vector2) -> void:
 
 
 func _on_drag(at: Vector2) -> void:
+	if (rewatch != null or _in_base() and _lifted == "") and at.distance_to(_held_at) > GestureReader.TAP_SLOP:
+		gestures.look_around()                   # held on nobody: then it is only a slow drag
+		_on_pan(at - _held_at)
+		return
 	if rewatch != null:
 		return
 	if arena != null:
@@ -920,6 +955,14 @@ func _on_drop(at: Vector2) -> void:
 				var r: Dictionary = GameState.issue_tactical_arrow(swipe.from_point, swipe.to_point, swipe.part)
 				if not r["ok"]:
 					combat_hud.flash_reason(r["reason"])
+		return
+	if at.distance_to(_held_at) < GestureReader.TAP_SLOP and Time.get_ticks_msec() - gestures.started_ms < SLOW_TAP_MS:
+		var whom: String = _lifted               # a slow touch is still a touch
+		_on_cancel()
+		if whom != "":
+			_open_dossier(whom)
+		else:
+			_on_tap(at)
 		return
 	if _lifted == "":
 		return
@@ -973,12 +1016,20 @@ func _on_cancel() -> void:
 
 
 func _on_pan(d: Vector2) -> void:
-	camera.pan_pixels(d)
+	var went: Vector3 = camera.pan_pixels(d, true)
 	if _in_base() and not _whole:
 		_ward = ThreeTerraceCitadel.terrace_of(camera.goal_focus)
 	if arena != null:
-		arena.pan_offset.x = clampf(arena.pan_offset.x - d.x * 0.03, -8.0, 8.0)
-		arena.pan_offset.z = clampf(arena.pan_offset.z - d.y * 0.04, -5.0, 5.0)
+		arena.pan_by(went)
+
+
+func _on_fling(speed: Vector2) -> void:
+	var was: Vector3 = camera.goal_focus
+	camera.fling(speed)
+	if arena != null:
+		arena.pan_by(camera.goal_focus - was)
+	elif _in_base() and not _whole:
+		_ward = ThreeTerraceCitadel.terrace_of(camera.goal_focus)
 
 
 ## Where a finger touches the terraces: try the highest level first.

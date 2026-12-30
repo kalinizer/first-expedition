@@ -473,3 +473,19 @@ Waiting at Checkpoint 1 for the owner. The diary, pictures and test output are i
 - Fixed on the way: the map pins could overlap at 1280x720, and whole-account runs printed nothing since the last join.
 - Accounts from before play as they did.
 - Not there: sides that act without the player, and new maps, goals or bodies. The document says so.
+
+### On a real tablet, 30 December 2026, on the branch `visual-overhaul`
+- 28 to 60 pictures a second at home and in fights, measured on one tablet: `docs/DEVICE_PROFILING.md` has the numbers and what helped.
+- One finger looks around; orders start on the squad or with holding still (`docs/DEPARTURES.md`, checks in `x_touch.gd`). Menus are no longer torn on an Adreno 825.
+- Fixed before anybody met it: clothes still being made when the game closed kept it from closing.
+- Touched in the friend's area, for speed only: `LiveFigures.gd`, `PortraitStudio.gd`, `TitleCast.gd`. Five portraits fetched the new way are the same to the last byte.
+- 81 cases, 4,074 passed, 0 failed. No old check was changed.
+
+
+### Minds that learn, 30 December 2026 (asked for by the owner), on the branch `visual-overhaul`
+- People, squads, the house and the enemy change from what happens to them: `core/evolve/`, numbers and words in `data/ways.json` and `data/schools.json`, design and every measurement in `docs/EVOLUTION.md`, research in `docs/research/ai/`.
+- Measured: one bred way of fighting won 228 of 360 unseen fights against 197. Learning alone: a small gain, probably real, not proven.
+- `tests/Minds.gd` prints why anybody fights the way they do, out of a save. `tests/LifeTrial.gd`, `tests/WayTrial.gd` and `tools/dev/breed.py` measure and breed.
+- A step of a fight takes about half of what it did; 18 fights on nine floors come out the same to the last decimal when nobody has learned anything.
+- A question about patents for the owner: `docs/EVOLUTION.md`, 6.
+- 82 cases, 4,164 passed, 0 failed. No old check was changed.

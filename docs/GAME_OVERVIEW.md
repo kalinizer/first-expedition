@@ -639,6 +639,18 @@ Changing it in a fight costs 15 energy. It is free every 18 seconds for a squad 
 
 **What the enemies do by themselves:** each trade fights in its own way (next section), some hunt the hurt, and half a band dead or a dead chief can make the rest run.
 
+### What a fight leaves behind in people
+
+Nobody starts with a tactic they have not earned. A fight writes down what happened to each person, and everybody who comes back reads one thing into it, by who they are: a friend falls, and one learns to guard, another to finish faster.
+
+- **One fight changes nobody.** Two with the same lesson, both close enough to mean something, and they try one thing against that sort of enemy (packs, whoever shoots, heavy ones, bosses). After three more fights it is kept, halved or given up. Their page says what, why and how it went.
+- **Eight things can move:** how early they step back, going for whoever is on a friend, running after somebody, finishing the wounded, staying together, going round behind, waiting for breath, keeping distance. Each has fixed ends.
+- **A squad** that has been up together often agrees sooner, and likes or distrusts plans it has tried. One new face makes that weaker until they belong.
+- **The enemy** learns only from somebody who got away or was left standing, floor by floor, and forgets again. It learns whom to go for, never to hit harder. The page before the door says what they know, who told it and what helps.
+- **The house:** a teacher passes on part of how they fight, and what two people are sure of becomes a custom that outlives whoever began it. Nobody ever remembers what happened to somebody else.
+
+How it works and what was measured: [EVOLUTION.md](EVOLUTION.md).
+
 ## 13. Enemies ▸
 42 kinds. Within a kind, clothes, colours and weapons differ.
 
@@ -846,7 +858,7 @@ All cut from recordings of real things: weapons, wood, iron, animals, a heart, w
 - **Chance** comes from separate streams (SplitMix64), each worked out from the seed, so nothing you do can shift another roll.
 - **Saving** happens after every command and every second in a fight. A file is written whole and swapped in, so a crash leaves the old or the new one, never half. A second copy, the seal, is written at everything final, so putting an old file back does not undo a death. This checks that a save is whole. It is not protection against cheating: whoever owns the device can get round it.
 - **Old saves load,** back to 0.1. The version of the base generator is stored with the account.
-- **Tests.** 62 cases, 2,983 checks, none failed (30 December 2026). Automatic players climb whole accounts for balance. The game is also driven by real touch events and photographed.
+- **Tests.** 82 cases, 4,164 checks, none failed (30 December 2026). Automatic players climb whole accounts for balance. The game is also driven by real touch events and photographed.
 - **Size.** About 54,800 lines of GDScript, tests included.
 - **Builds.** macOS, Windows, Linux, unsigned. The Windows build was never started on Windows by us.
 - **Server.** Runs on this computer only (`docs/SERVER.md`). It owns the account and plays every fight along from its orders.
