@@ -52,7 +52,7 @@ static func depth(s: GameSession) -> int:
 	for l: int in levels.slice(-GameSession.FIRST_SQUAD):
 		ready += float(l) / GameSession.FIRST_SQUAD
 	var out: int = int(table()["after_floor"])
-	for f: int in range(out, mini(s.floors_cleared, (table()["might"] as Array).size()) + 1):
+	for f: int in range(out, mini(s.floors_cleared, TowerGenerator.top_floor()) + 1):
 		if ready >= asks(f):
 			out = f
 	return out

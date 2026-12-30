@@ -28,7 +28,7 @@ static func after(s: GameSession, r: Dictionary) -> String:
 		var h: HeroData = _dead(s, e["hero"])
 		if by == null or h == null or by.elite == "" or by.boss or by.dead or s.raid.outcome == "clear" or _carried(s, h.hero_id):
 			continue
-		var up: int = s.raid.bp.floor_number + HIGHER
+		var up: int = place(s.raid.bp.floor_number + HIGHER)
 		if not (Tables.table("floors_1_20")["floors"] as Dictionary).has(str(up)):
 			continue
 		var weapon: Dictionary = MemorialArchive.relic_of(h, s.world_of(h).world_name)
@@ -49,10 +49,23 @@ static func _carried(s: GameSession, id: String) -> bool:
 	return s.raid.outcome != "wipe" and s.raid.drops.any(func(d: Dictionary) -> bool: return d["hero"] == id and d["taken"])
 
 
-## Before a fight: it waits with the first of them.
+## Where it can wait: a chieftain's floor has nobody else on it who would let it in, so there it goes one higher.
+static func place(floor_num: int) -> int:
+	var row: Dictionary = (Tables.table("floors_1_20")["floors"] as Dictionary).get(str(floor_num), {})
+	return floor_num + 1 if row.get("mode", "") == "Boss" else floor_num
+
+
+## Before a fight: it comes with the second of them.
 static func wait_for(s: GameSession, mission: String) -> void:
-	if not s.nemesis.is_empty() and mission == "" and int(s.nemesis["floor"]) == s.raid.bp.floor_number:
+	if not s.nemesis.is_empty() and mission == "" and place(int(s.nemesis["floor"])) == s.raid.bp.floor_number:
 		s.raid.hunter = {"kind": s.nemesis["kind"], "elite": s.nemesis["elite"], "name": s.nemesis["name"], "of": s.nemesis["of"], "weapon": s.nemesis["weapon"]["name"], "uid": -1}
+
+
+## What the floor's page says, or "".
+static func line(s: GameSession, floor_num: int) -> String:
+	if s.nemesis.is_empty() or place(int(s.nemesis["floor"])) != floor_num:
+		return ""
+	return "%s waits here with %s's %s." % [s.nemesis["name"], s.nemesis["of"], s.nemesis["weapon"]["name"]]
 
 
 static func enter(sim: CombatSimulator, at: Vector2) -> void:

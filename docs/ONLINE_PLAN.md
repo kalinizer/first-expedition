@@ -3,7 +3,8 @@
 **Decided by the owner on 29 December: the game runs from a server, and the server owns the account.** Where an older line below
 says otherwise, the section "The server owns the account" wins.
 
-Nothing here is built except the News page, which reads `data/news.json` from inside the app.
+**Built in round 28, for this computer only: steps 2, 3 and 4 of "Order" below. How to use it, what is safe and what is missing: `docs/SERVER.md`.**
+Not built: the tunnel (5), a host (6), and live content other than News.
 
 ## What the owner wants
 Players log in, their progress loads, and events and updates arrive without a new version of the app. The server is the
@@ -67,9 +68,9 @@ If the internet provider shares one address between customers, opening a router 
 
 ## Order
 1. Prove that a fight replays the same on Mac, Linux and a phone.
-2. Record the orders of a fight with their ticks, and fight it again from them.
-3. A server on this computer: guest account, commands, fights checked. Tests for each way it can go wrong: no connection, two devices, a kill halfway.
-4. Live content from the same server.
+2. Record the orders of a fight with their ticks, and fight it again from them. **Done.**
+3. A server on this computer: guest account, commands, fights checked. Tests for each way it can go wrong: no connection, two devices, a kill halfway. **Done.**
+4. Live content from the same server. **Done for News.**
 5. Tunnel and a few friends.
 6. An always-on host before the real playtest.
 

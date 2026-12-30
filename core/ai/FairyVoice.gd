@@ -44,6 +44,8 @@ static func moment_of(report: Dictionary) -> String:
 ## harder one only the first thing, and on an Unmeasurable seed she keeps it to herself.
 static func advice(s: GameSession, floor_num: int, squad: Array[String]) -> Array[String]:
 	var out: Array[String] = []
+	if FairyWish.silence(s) != "" and s.difficulty != "Unmeasurable":
+		return [FairyWish.silence(s)]
 	var tired: int = 0
 	var shooters: int = 0
 	var people: Array[HeroData] = []

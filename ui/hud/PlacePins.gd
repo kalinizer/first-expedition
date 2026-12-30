@@ -77,7 +77,7 @@ static func about(s: GameSession, id: String) -> Array:
 			return [sign, "Summon someone" if s.beds_left() > 0 else "No bed left", UiKit.BLUE]
 		"barracks":
 			var hurt: int = s.heroes.filter(WoundTag.hurt).size()
-			return [sign, "%d hurt" % hurt if hurt > 0 else "%d of %d beds" % [s.heroes.size(), s.citadel.housing_cap()], UiKit.RED if hurt > 0 or s.overcrowded() else UiKit.LINE]
+			return [sign, "%d hurt" % hurt if hurt > 0 else "%d of %d beds" % [s.sleepers(), s.citadel.housing_cap()], UiKit.RED if hurt > 0 or s.overcrowded() else UiKit.LINE]
 		"memorial":
 			var dead: int = s.memorial.fallen.size()
 			return [sign, "Nobody yet" if dead == 0 else "One name" if dead == 1 else "%d names" % dead, UiKit.PAPER if dead > 0 else UiKit.LINE]

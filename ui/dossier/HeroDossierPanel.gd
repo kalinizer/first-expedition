@@ -194,6 +194,11 @@ func _kit(c: VBoxContainer, h: HeroData) -> void:
 	var act: Dictionary = CombatSimulator.act_of(h)
 	if not act.is_empty():
 		c.add_child(_fact("flare", "%s. %s A flare makes them do it at once." % [act["name"], act["text"]], UiKit.TEXT))
+	if HighStars.has_will(h):
+		c.add_child(_fact("person", "\"%s\" It is the one thing they ask." % HighStars.table()["terms"][HighStars.term(h)]["line"], UiKit.GOLD))
+		if HighStars.sign_id(h) != "":
+			var own: Dictionary = HighStars.table()["signs"][HighStars.sign_id(h)]
+			c.add_child(_fact("star", "%s. %s" % [own["name"], own["text"]], UiKit.GOLD))
 	c.add_child(_road(h))
 	_learning(c, GameState.session, h)
 	c.add_child(UiKit.section("Skills"))
@@ -241,6 +246,8 @@ func _story(c: VBoxContainer, s: GameSession, h: HeroData) -> void:
 	var office: String = Officers.office_of(s, h.hero_id)
 	if office != "":
 		c.add_child(_fact(str(Officers.row(office)["icon"]), "%s. %s" % [Officers.row(office)["name"], Officers.way_text(office, h)], UiKit.GOLD))
+	if Enough.taught(s, h) > 0.0:
+		c.add_child(_fact("person", str(Enough.table()["text"]["taught"]).format({"percent": roundi(Enough.taught(s, h) * 100.0), "count": s.heroes.filter(func(o: HeroData) -> bool: return Enough.stopped(o)).size()}), UiKit.MARK))
 	if h.expeditions > 0:
 		var job: String = "Has been up %s." % ("once" if h.expeditions == 1 else "%d times" % h.expeditions)
 		if Enough.last_time(h):
@@ -382,6 +389,8 @@ func _weapon(h: HeroData) -> Control:
 	var maker: String = str(h.weapon["mark"]) if h.weapon.has("mark") else "Made by %s" % h.weapon["maker"] if h.weapon["maker"] != "" else str(h.weapon["history"]) if h.weapon["history"] != "" else "Brought from home"
 	if h.inherited():
 		maker = "Was %s's. They drill a quarter harder with it" % str(h.weapon.get("owner", "somebody else"))
+	if HighStars.weapon_line(h) != "":
+		maker = HighStars.weapon_line(h)
 	var d: float = h.equipped_weapon_durability
 	var info: VBoxContainer = UiKit.col([UiKit.fit(h.weapon["name"], 17, UiKit.TEXT, "strong"), UiKit.fit(maker, 15, UiKit.FAINT)], -2)
 	return UiKit.col([UiKit.section("Weapon", "%d%%" % roundi(float(h.weapon["quality"]) * 100.0)),

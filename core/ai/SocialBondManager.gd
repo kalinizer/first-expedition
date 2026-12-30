@@ -8,6 +8,7 @@ const EACH_FRIEND: float = 20.0        # and as much longer for every friend one
 var ties: Array[Dictionary] = []
 var announce: Callable = Callable()  # GameSession.say, so that ties reach the log
 var closeness: Dictionary = {}      # "idA|idB" -> hours spent on the same thing
+var pace: float = 1.0                # what an hour counts for. Set by Seasons.tune() and never saved
 
 
 static func _key(a: String, b: String) -> String:
@@ -122,7 +123,7 @@ func spend_time(a: HeroData, b: HeroData, hours: float) -> void:
 	if feuding(a.hero_id, b.hero_id):
 		return
 	var k: String = _key(a.hero_id, b.hero_id)
-	closeness[k] = float(closeness.get(k, 0.0)) + hours
+	closeness[k] = float(closeness.get(k, 0.0)) + hours * pace
 	var fits: Dictionary = complement(a, b)
 	if float(closeness[k]) >= _hours_for(a, b, not fits.is_empty()) and between(a.hero_id, b.hero_id).is_empty() and bonded_partners(a.hero_id).size() < 2 \
 			and bonded_partners(b.hero_id).size() < 2:

@@ -4,6 +4,7 @@ class_name ArchiveOverlay extends SidePanel
 var tab: String = "memorial"
 var lost: int = -1                     # someone from the list of the dead whose page to open at once
 var _content: VBoxContainer
+var _asked: bool = false               # the server, who else is on it
 var _tabs: VBoxContainer
 
 
@@ -45,8 +46,14 @@ func _show() -> void:
 		"memorial":
 			_memorial()
 		"base":
+			if not Seasons.now(GameState.session).is_empty():       # what is being tried comes before what is always so
+				_season()
 			_home()
+			_heard_of()
 			_base()
+			if Seasons.now(GameState.session).is_empty():
+				_season()
+			_fairy()
 		"atlas":
 			_atlas()
 		"codex":
@@ -177,12 +184,6 @@ func _base() -> void:
 			str(next["text"]).to_lower(), int(Tables.table("base")["points"]["floor"]), int(Tables.table("base")["points"]["building"])], 15))
 	for i: int in range(1, n):
 		_content.add_child(UiKit.row([UiKit.glyph("check", 15, UiKit.SOFT), UiKit.para("%s." % BaseLevel.levels()[i]["text"], 15)], 7))
-	var said: Array[Dictionary] = Repute.said(s)
-	_content.add_child(UiKit.section(str(Repute.rules()["text"]["title"])))
-	for r: Dictionary in said:
-		var good: bool = float((Repute.rules()["kinds"][r["kind"]] as Dictionary).get("loyalty", 0.0)) > 0.0
-		_content.add_child(UiKit.row([UiKit.glyph("person", 15, UiKit.MARK if good else UiKit.EMBER), UiKit.grow(UiKit.para(("The Master who %s. %s. %s" % [r["name"], r["why"], r["help"]]).strip_edges(), 15))], 7))
-	_content.add_child(UiKit.para(str(Repute.rules()["text"]["none" if said.is_empty() else "new"]), 14, UiKit.FAINT))
 	var customs: Array[String] = Custom.words(s)
 	if not customs.is_empty():
 		_content.add_child(UiKit.section("How things are done here"))
@@ -192,6 +193,60 @@ func _base() -> void:
 		_sign()
 
 
+## What is told of the Master outside, and how sure they are of it out there.
+func _heard_of() -> void:
+	var s: GameSession = GameState.session
+	_content.add_child(UiKit.section("What they say about you"))
+	_content.add_child(UiKit.para(Reputation.called(s), 17, UiKit.TEXT))
+	for t: Dictionary in Reputation.tales(s).slice(0, 4):
+		_content.add_child(UiKit.para(Reputation.line(t), 15))
+
+
+## The season that is on, or how the last ones ended.
+func _season() -> void:
+	var s: GameSession = GameState.session
+	if not Seasons.now(s).is_empty():
+		var id: String = Seasons.now(s)["id"]
+		_content.add_child(UiKit.section(Seasons.row(id)["name"], Seasons.words("head").format({"day": Seasons.day_of(s), "days": int(Seasons.table()["days"])})))
+		_content.add_child(UiKit.para(Seasons.row(id)["goal"], 17, UiKit.TEXT))
+		_content.add_child(UiKit.para(Seasons.progress(s) + ".", 15, UiKit.GOLD if Seasons.measure(s)["how"] == "kept" else UiKit.MARK))
+		if Seasons.missing(s) != "":
+			_content.add_child(UiKit.para(Seasons.missing(s), 15))
+		for rule: String in Seasons.rules(id):
+			_content.add_child(UiKit.row([_top(UiKit.glyph("next", 13, UiKit.FAINT)), UiKit.para(rule, 15)], 7))
+	elif s.floors_cleared >= int(Seasons.table()["after_floor"]):
+		_content.add_child(UiKit.section("Seasons"))
+		_content.add_child(UiKit.para(Seasons.words("none").format({"fairy": Tables.word("fairy")}), 15))
+	var was: Array = Seasons.done(s)
+	for i: int in range(was.size() - 1, maxi(-1, was.size() - 5), -1):
+		_content.add_child(UiKit.row([UiKit.grow(UiKit.para(Seasons.line(was[i]), 15)), _top(UiKit.label(Seasons.how(was[i]), 15, UiKit.GOLD if was[i]["how"] == "kept" else UiKit.FAINT))], 8))
+
+
+static func _top(c: Control) -> Control:
+	c.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	return c
+
+
+## The fairy: how she stands with you, what she wants for herself and what she is doing about it. She has told you all of it before.
+func _fairy() -> void:
+	var s: GameSession = GameState.session
+	_content.add_child(UiKit.section(Tables.word("fairy"), FairyWish.manner(s)))
+	for l: String in FairyWish.about(s):
+		_content.add_child(UiKit.para(l, 15))
+
+
+## What the company says, and what turned out here.
+func _small_print(s: GameSession) -> void:
+	_content.add_child(UiKit.section(Company.words("print")))
+	var known: Dictionary = Company.finds(s)
+	if known.is_empty():
+		_content.add_child(UiKit.para(Company.words("none"), 15))
+	for id: String in Company.table()["order"]:
+		if known.has(id):
+			_content.add_child(UiKit.col([UiKit.row([UiKit.grow(UiKit.para(Company.claim(id), 15, UiKit.FAINT)), UiKit.label("Day %d" % int(known[id]["day"]), 15, UiKit.FAINT, "mono")], 8),
+				TermsPage.by_hand(Company.margin(s.company, id))], 0))
+
+
 func _sign() -> void:
 	var s: GameSession = GameState.session
 	_content.add_child(UiKit.section("Name"))
@@ -199,7 +254,7 @@ func _sign() -> void:
 	if why != "":
 		_content.add_child(UiKit.para("%s is what it says over the gate, and it stays." % s.base_name if s.base_name != "" else why + ", and you can name this place.", 15))
 		return
-	_content.add_child(UiKit.para("You can change it until dawn. After that people have read it. A name that belonged to somebody here is noticed.", 15))
+	_content.add_child(UiKit.para("You can change it until dawn. After that people have read it. A name that belonged to somebody here is noticed.%s" % (" On this server the others see it too." if GameState.link != null else ""), 15))
 	var typed: LineEdit = LineEdit.new()
 	typed.text = s.base_name
 	typed.placeholder_text = HomeDimension.place(s)
@@ -247,10 +302,30 @@ func _their_world(who: String) -> String:
 
 
 ## The one world this account has: how it ends, how its people live, and what is still standing.
+## What its people still want from it: the open ones first, then the ones that are done.
+func _stories(s: GameSession) -> void:
+	_content.add_child(UiKit.section(Saga.words("section")))
+	var all: Array = Saga.of(s).get("stories", {}).keys().filter(func(id: String) -> bool: return not Saga.told(s, id).is_empty())
+	if all.is_empty():
+		_content.add_child(UiKit.para(Saga.words("none"), 15))
+	all.sort_custom(func(a: String, b: String) -> bool: return not Saga.finished(s, a) and Saga.finished(s, b))
+	for id: String in all:
+		var done: bool = Saga.finished(s, id)
+		var rows: Array = [UiKit.fit(str(Saga.of(s)["stories"][id]["title"]), 17, UiKit.FAINT if done else UiKit.TEXT, "title")]
+		for line: Dictionary in Saga.told(s, id).slice(-1 if done else -3):
+			rows.append(UiKit.para(str(line["text"]), 15, UiKit.FAINT if done else UiKit.SOFT))
+		if Saga.task(s, id) != "":
+			rows.append(UiKit.para(Saga.task(s, id), 15, UiKit.GOLD))
+		_content.add_child(UiKit.pad(UiKit.col(rows, 2), 0, 2, 0, 6))
+
+
 func _one_world(s: GameSession) -> void:
 	var w: Dictionary = s.world
 	_content.add_child(UiKit.label("%s, Dimension #%s" % [w["name"], UiKit.commas(int(w["number"]))], 20, UiKit.TEXT, "title"))
 	_content.add_child(UiKit.para("%s: %s. %s They blame %s." % [w["end"], w["end_text"], w["then"], w["blame"]], 15))
+	if Saga.known(s):
+		_content.add_child(TermsPage.by_hand(Saga.words("right").format(Saga.of(s)["truth"]), 17))
+	_stories(s)
 	_content.add_child(UiKit.section("Its lands"))
 	for l: Dictionary in w["lands"]:
 		var towns: Array = l["towns"]
@@ -286,7 +361,9 @@ func _codex() -> void:
 		p.custom_minimum_size = Vector2(38, 44)
 		figures.add_child(p)
 	_content.add_child(figures)
-	_content.add_child(UiKit.para("Seven figures, and nobody at the client will say what they open. Each different Engraving that wakes gives one.", 15, UiKit.FAINT))
+	var other: String = Company.crack(s.root, s.clock.day(), s.company, "codex")
+	_content.add_child(TermsPage.by_hand(other, 17) if other != "" else UiKit.para("Seven figures, and nobody at the client will say what they open. Each different Engraving that wakes gives one.", 15, UiKit.FAINT))
+	_small_print(s)
 	_content.add_child(UiKit.section("Pages", "%d of %d" % [s.codex.size(), Codex.total()]))
 	if s.codex.is_empty():
 		_content.add_child(UiKit.para("Empty. A floor cleared for the first time, an Engraving waking, or a third star would each put a page here.", 15))
@@ -296,23 +373,61 @@ func _codex() -> void:
 			UiKit.para(e["text"], 15), UiKit.para("Compare: %s." % e["see"] if e["see"] != "" else "It refers to a page you do not have.", 13, UiKit.MARK if e["see"] != "" else UiKit.FAINT)], 2))
 
 
+## The others on this server, newly asked for whenever the page is opened. They come a moment later, and the page is drawn again.
+func _ask_who_is_here() -> void:
+	if GameState.link == null or _asked:
+		return
+	_asked = true
+	GameState.link.heard_of.connect(func() -> void:
+		if tab == "ranking":
+			_show())
+	GameState.link.ask_board()
+
+
+static func _called(r: Dictionary) -> String:
+	return str(r["name"]) if str(r["name"]) != "" else "A Master without a name"
+
+
+## Somebody real: what is known of them, and a way to look at their base.
+func _real(r: Dictionary, place: Label) -> Control:
+	var words: VBoxContainer = UiKit.col([UiKit.fit(_called(r), 17, UiKit.TEXT if str(r["name"]) != "" else UiKit.SOFT, "strong"),
+		UiKit.para("On this server. Floor %d, day %d. %d people, %d on the wall.%s" % [r["floor"], r["day"], r["people"], r["dead"],
+			" %d season%s kept." % [r["kept"], "" if int(r["kept"]) == 1 else "s"] if int(r["kept"]) > 0 else ""], 13, UiKit.MARK)], -2)
+	var sign: Control = _shrink(UiKit.glyph("person", 24, UiKit.MARK))
+	sign.custom_minimum_size = Vector2(32, 32)
+	return UiKit.line_button(UiKit.row([place, sign, UiKit.grow(words), UiKit.label(UiKit.commas(int(r["renown"])), 20, UiKit.TEXT, "mono")], 11), false, func() -> void:
+		get_parent().add_child(FarBase.make(int(r["place"]), _called(r))), 60.0)
+
+
 func _ranking() -> void:
 	var rows: Array[Dictionary] = GameState.session.rankings()
+	var pays: int = GameState.session.my_rank()
+	_ask_who_is_here()
+	if GameState.link != null:
+		rows = PublicBoard.merged(rows, GameState.link.board)
 	var me: int = 0
 	for i: int in rows.size():
 		if rows[i]["you"]:
 			me = i
 	var line: String = "You are at the top. They are all looking down the list for your name."
 	if me > 0:
-		line = "%s Renown behind %s." % [UiKit.commas(int(rows[me - 1]["renown"]) - int(rows[me]["renown"]) + 1), rows[me - 1]["name"]]
+		line = "%s Renown behind %s." % [UiKit.commas(int(rows[me - 1]["renown"]) - int(rows[me]["renown"]) + 1), _called(rows[me - 1])]
+	for m: Dictionary in KnownMasters.three(GameState.session.root):
+		_content.add_child(_known(m))
+	_content.add_child(UiKit.section("Everybody", "You are number %d" % int(rows[me]["rank"])))
 	_content.add_child(UiKit.para("Renown comes from first clears. " + line, 15))
-	var mine: Control = null
+	if GameState.link != null:
+		_content.add_child(UiKit.para(("Nobody else on this server has cleared a floor yet." if GameState.link.board.is_empty() else "%d play on this server. Press one to look at their base." % GameState.link.board_of)
+			+ " They see your numbers and the name over your gate%s. Pay goes by your place among the Masters of the client: %d." % ["" if GameState.session.base_name != "" else ", once it has one", pays], 15, UiKit.FAINT))
 	for i: int in rows.size():
 		var r: Dictionary = rows[i]
 		var you: bool = r["you"]
 		var place: Label = UiKit.label(str(int(r["rank"])), 20, UiKit.GOLD if i < 3 else UiKit.SOFT, "mono")
 		place.custom_minimum_size.x = 28
 		place.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		if r.has("real"):
+			_content.add_child(_real(r, place))
+			continue
 		var arms: Control = RivalEmblem.make(int(r["emblem"]) + 8 * (str(r["name"]).hash() % 9973), 32) if not you else _shrink(UiKit.icon("eye", 26))
 		if you:
 			arms.custom_minimum_size = Vector2(32, 32)
@@ -321,11 +436,18 @@ func _ranking() -> void:
 			UiKit.para("%s%s. %s%s" % [r["doctrine"], guild, r["line"], _their_world(r["name"])] if not you else "%s. %s" % [_address(), str(HomeDimension.row(GameState.session.citadel.dimension).get("begin", ""))], 13, UiKit.FAINT)], -2)
 		var card: PanelContainer = _rank_line(UiKit.row([place, arms, UiKit.grow(words), UiKit.label(UiKit.commas(int(r["renown"])), 20, UiKit.MARK if you else UiKit.TEXT, "mono")], 11), you)
 		_content.add_child(card)
-		if you:
-			mine = card
-	await get_tree().process_frame
-	if is_instance_valid(mine):
-		_scroll.scroll_vertical = maxi(0, int(mine.position.y - _scroll.size.y * 0.45))
+
+
+## One of the three you know: who they are, how they stand with you, and whom of yours they have.
+func _known(m: Dictionary) -> Control:
+	var s: GameSession = GameState.session
+	var met: bool = (s.known.get(m["name"], {}) as Dictionary).has("met")
+	var c: VBoxContainer = UiKit.col([UiKit.row([UiKit.fit(m["name"], 20, UiKit.TEXT, "title"), UiKit.label(KnownMasters.manner(s, m["name"]) if met else "Has not written yet", 15, UiKit.MARK if met else UiKit.FAINT)], 8),
+		UiKit.para("%s. %s" % [m["doctrine"], m["habit"]], 15)], 0)
+	var yours: Array[String] = KnownMasters.has_of_yours(s, m["name"])
+	if not yours.is_empty():
+		c.add_child(UiKit.para("Took from you: %s" % ", ".join(yours), 15, UiKit.VIOLET))
+	return UiKit.row([RivalEmblem.make(int(m["emblem"]) + 8 * (str(m["name"]).hash() % 9973), 48), UiKit.grow(c)], 12)
 
 
 static func _rank_line(c: Control, you: bool) -> PanelContainer:

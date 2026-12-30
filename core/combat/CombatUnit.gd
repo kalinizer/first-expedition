@@ -82,11 +82,13 @@ var beside: Dictionary = {}    # enemy's id -> seconds fought within reach of th
 
 var wind: float = 100.0        # breath: what every blow and every block costs, see CombatSimulator._breathe
 var winded: bool = false       # out of it, until they have got some back
+var cold: float = 0.0          # 0 to 100, see Winter
 var elite: String = ""         # the trait of somebody the others make room for, see "elites" in the floor table
 var bound: float = 0.0         # seconds spent binding their own wound, once in a fight
 var bleed: float = 0.0         # health still to be lost to open cuts and burns
 var bleed_by: int = -1
 var band: int = -1             # the wave a monster came with, see WarBand
+var scars: Dictionary = {}     # enemy only: hero id -> harm done to it, see Grudge
 var watch: Dictionary = {}     # what a guard is doing and how sure he is, or how somebody creeps past him, see NightWatch
 
 var footing: float = 100.0      # how firmly they stand, see CombatRules
@@ -104,7 +106,7 @@ const FIELDS: Array[String] = [
 	"order_was_scary", "tag", "tag_left", "state", "state_time", "dead", "gone", "lowest", "awaken_rolled", "enraged",
 	"special_cd", "dodge_plan", "dodge_left", "damage_dealt", "helped", "slot", "slot_left", "scavenged", "hidden", "ambush",
 	"scavenged_hits", "path_i", "waited", "block_id", "lurker", "cornered", "sway", "saved_by", "saw", "worst_by", "worst_name", "beside", "wind", "winded", "band", "elite", "bound", "bleed",
-	"footing", "shield_down", "held_by", "arrows", "aim_part", "chain_by", "bleed_by", "watch", "lived",
+	"footing", "shield_down", "held_by", "arrows", "aim_part", "chain_by", "bleed_by", "watch", "scars", "cold", "lived",
 ]
 
 

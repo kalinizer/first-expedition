@@ -192,6 +192,11 @@ func _eval(code: String, gs: Node) -> Variant:
 	return r
 
 
+## For plans: rules("core/citadel/Village.gd").dawn(s)
+func rules(path: String) -> Variant:
+	return load("res://" + path)
+
+
 ## Plan coordinates are window pixels; events are sent the same way a touchscreen would send them.
 func _p(w: PackedStringArray, i: int) -> Vector2:
 	return Vector2(float(w[i]), float(w[i + 1]))

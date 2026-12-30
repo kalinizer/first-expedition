@@ -4,6 +4,10 @@ class_name TowerWorld extends RefCounted
 ## Rebuilt from the seed, never saved. The rule of the air is only for accounts that began with it: GameSession.tower_air.
 
 
+## The lands of a world are walked through once every ten floors, however tall the Tower gets: a floor somebody knows never turns into another.
+const SPAN: int = 10
+
+
 static var _rows: Dictionary = {}          # "root:floor" -> row
 
 
@@ -32,15 +36,14 @@ static func _make(root: int, floor_num: int) -> Dictionary:
 	var t: Dictionary = Tables.table("tower_worlds")
 	var w: Dictionary = OneWorld.generate(root)
 	var lands: Array = w["lands"]
-	var top: int = 10                    # every ten floors go through all the lands again, and past the first ten the ending is complete
-	var at: Dictionary = lands[mini(lands.size() - 1, posmod(floor_num - 1, top) * lands.size() / top)]
+	var at: Dictionary = lands[mini(lands.size() - 1, (floor_num - 1) % SPAN * lands.size() / SPAN)]
 	var l: Dictionary = t["lands"][at["kind"]]
 	var e: Dictionary = t["ends"][w["end"]]
 	var rng: DeterministicStream = DeterministicStream.derive(root, "TOWER_LOOK", floor_num)
 	var whole: DeterministicStream = DeterministicStream.derive(root, "TOWER_LOOK", 0)      # the same on every floor of one account
 	var turn: float = whole.range_f(-0.055, 0.055)
 	var strong: float = whole.range_f(0.85, 1.2)
-	var depth: float = lerpf(0.55, 1.0, clampf(float(floor_num - 1) / maxf(1.0, top - 1), 0.0, 1.0))
+	var depth: float = lerpf(0.55, 1.0, clampf(float(floor_num - 1) / (SPAN - 1), 0.0, 1.0))
 	var ground: Dictionary = {}
 	for k: String in ["grass", "soil", "rock"]:
 		ground[k] = _turned(Color(str(l[k])), turn + rng.range_f(-0.012, 0.012), strong)

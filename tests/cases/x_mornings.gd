@@ -378,6 +378,7 @@ func _order() -> void:
 ## Two weeks from the middle of a chain, once straight on and once through a save every morning.
 func _saved() -> void:
 	var s: GameSession = _loan(2206)
+	s.note_level()                       # cast() sets the floors by hand, and a save works out the beds they add
 	s.resolve_decision("give")
 	var t: GameSession = GameSession.from_dict(bytes_to_var(bytes(s)))
 	check(t.threads == s.threads and t.recent == s.recent, "a save keeps what is still to come back")

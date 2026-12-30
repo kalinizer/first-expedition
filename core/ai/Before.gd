@@ -27,6 +27,8 @@ static func _fitting(years: int, side: String) -> Array:
 
 ## Called once for each arrival, before the plain tie between people from one town. Ties them to somebody here, or has them ask for somebody buried.
 static func arrive(s: GameSession, h: HeroData) -> void:
+	if h.feats.has("of_house"):               # whom they know is known: the house
+		return
 	if h.home_dimension_id < 0 or (Tables.table("bonds")["authored"] as Array).any(func(r: Dictionary) -> bool: return h.summon_index == int(r["second"])):
 		return
 	var town: String = s.world_of(h).world_name

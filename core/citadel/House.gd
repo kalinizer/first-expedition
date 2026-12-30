@@ -108,3 +108,31 @@ static func turn(s: GameSession, id: String) -> Dictionary:
 		s.citadel.decrees.erase(id)
 	s.say(str(row(id)["on" if on else "off"]), "plain")
 	return {"ok": true, "reason": "", "on": on}
+
+
+## Whom hired teachers would take tonight and for how much: [{who, cost}], the furthest behind first, as far as the gold goes.
+## They stop well short of the next floor: the last part is only learned up there.
+static func school(s: GameSession, id: String = "hired_teachers") -> Array[Dictionary]:
+	var t: Dictionary = row(id)["school"]
+	var goal: int = floori(float(t["up_to"]) * SideDoors.asks(mini(s.floors_cleared + 1, TowerGenerator.top_floor())))
+	var people: Array[HeroData] = s.heroes.filter(func(h: HeroData) -> bool:
+		return h.level < goal and not h.at_level_cap() and not Enough.stopped(h) and Officers.works(h) and h.activity != "Tower")
+	people.sort_custom(func(a: HeroData, b: HeroData) -> bool: return a.level < b.level if a.level != b.level else a.hero_id < b.hero_id)
+	var gold: int = s.citadel.gold - int(t["keep"])
+	var out: Array[Dictionary] = []
+	for h: HeroData in people.slice(0, int(t["most"])):
+		var cost: int = int(t["base"]) + int(t["level"]) * h.level
+		if cost > gold:
+			break
+		gold -= cost
+		out.append({"who": h, "cost": cost})
+	return out
+
+
+static func teach(s: GameSession) -> void:
+	if not stands(s.citadel, "hired_teachers"):
+		return
+	for l: Dictionary in school(s):
+		var h: HeroData = l["who"]
+		s.citadel.gold -= int(l["cost"])
+		h.gain_xp(h.xp_to_next() - h.experience)

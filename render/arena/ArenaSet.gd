@@ -7,6 +7,7 @@ class_name ArenaSet extends RefCounted
 const MARGIN: Vector4 = Vector4(25.0, 18.0, 25.0, 14.0)    # west, north, east, south, in metres beyond the field
 const CELL: float = 0.5
 const LIGHT_STEP: float = 0.5
+const HEARTH: float = 0.95                  # snow throws back more light than earth does
 const DOODAD: Dictionary = {"grass_a": 0, "grass_b": 1, "grass_c": 2, "dry_a": 3, "dry_b": 4, "flower_white": 5, "flower_red": 6, "reeds": 7,
 	"fern": 8, "stones": 9, "skull": 10, "ribs": 11, "arrows": 12, "sword": 13, "shield": 14, "mushrooms": 15, "crow_up": 16, "crow_down": 17,
 	"crow_stand": 18, "helmet": 19, "candles": 20, "twigs": 21, "stones_b": 22, "arrows_b": 23}
@@ -39,6 +40,8 @@ var _coarse: FastNoiseLite = FastNoiseLite.new()
 var _fine: FastNoiseLite = FastNoiseLite.new()
 var _materials: Array[ShaderMaterial] = []  # ground, everything built, small drawn things
 var _light_map: ImageTexture
+var _lamp_color: PackedVector4Array = []     # of the props and ground; the hearths come first
+var _mist_look: ShaderMaterial
 
 
 static func build(host: Node3D, bp: FloorBlueprint, hour: float, from: Dictionary = {}) -> ArenaSet:
@@ -59,7 +62,6 @@ static func build(host: Node3D, bp: FloorBlueprint, hour: float, from: Dictionar
 	s.call("_dress_" + str(s.look["builder"]))
 	s._beyond()
 	s._mud()
-	s._water()
 	s._arrival()
 	s._light_map = s._bake_lights()
 	host.add_child(s._ground())
@@ -67,6 +69,8 @@ static func build(host: Node3D, bp: FloorBlueprint, hour: float, from: Dictionar
 	host.add_child(s._small_things())
 	s._sow(host)
 	host.add_child(s._mist())
+	if bp.water > 0.0:
+		host.add_child(s._water())
 	if not from.is_empty():
 		host.add_child(TowerScenery.air(s))
 	s._lights(host)
@@ -77,6 +81,25 @@ static func build(host: Node3D, bp: FloorBlueprint, hour: float, from: Dictionar
 func set_flicker(v: float) -> void:
 	for m: ShaderMaterial in _materials:
 		m.set_shader_parameter("flicker", v)
+
+
+## A hearth that burns, 1, or has gone out, 0. Its light on the ground goes with it.
+func set_hearth(i: int, burns: float) -> void:
+	var c: Color = Color("ff9140").srgb_to_linear() * HEARTH * burns
+	var now: Vector4 = Vector4(c.r, c.g, c.b, 0.0)
+	if i >= _lamp_color.size() or _lamp_color[i].is_equal_approx(now):
+		return
+	_lamp_color[i] = now
+	for m: ShaderMaterial in _materials.slice(0, 2):
+		m.set_shader_parameter("lamp_color", _lamp_color)
+
+
+## 0 to 1: how much of the place a gust of snow has taken away.
+func set_gust(v: float) -> void:
+	_mist_look.set_shader_parameter("density", float(light["mist"]) * (1.6 + 1.6 * v))
+	env.fog_light_color = (light["haze"] as Color).lerp(Color("cfdbe6"), v * 0.5)
+	env.fog_depth_curve = lerpf(1.4, 0.8, v)
+	env.adjustment_saturation = float(light["saturation"]) * lerpf(1.08, 0.92, v)
 
 
 ## Where the fight is. The ground beyond it falls into shade, so the eye stays with the people.
@@ -102,10 +125,6 @@ static func _climb(beyond: float, rule: Array) -> float:
 
 
 func height(p: Vector2) -> float:
-	for w: Vector3 in _bp.water:                 # the only thing on a field that is not flat, and nobody sinks past the shins
-		var off: float = p.distance_to(Vector2(w.x, w.y))
-		if off < w.z:
-			return -0.42 * (1.0 - smoothstep(w.z * 0.72, w.z, off))
 	if p.x > -0.3 and p.x < _w + 0.3 and p.y > -0.3 and p.y < _d + 0.3:
 		return 0.0
 	var r: Dictionary = look["relief"]
@@ -154,6 +173,20 @@ func _cover(p: Vector2) -> Vector3:
 		"pit", "warlord_hall":
 			c.x = 0.35 + n * 0.55 if look["builder"] == "pit" else 0.0
 			c.y = (_outside(p) - 2.2) / 2.0 + n * 0.7
+		"drowned":                       # paving, and slime where it is deepest
+			c.x = 0.62 + n * 0.4
+			c.z = 0.30 + n * 0.5
+			for d: Vector3 in _bp.dry:
+				if p.distance_to(Vector2(d.x, d.y)) < d.z:
+					c.z = 0.0
+		"nest":
+			c.x = 0.45 + n * 0.8 + f * 0.2
+			c.y = (_outside(p) - 1.0) / 2.0 + n * 0.6
+		"white":                         # a road that has been trodden a little, and tufts where the wind keeps it bare
+			c.x = 0.9 - absf(p.y - _road(p.x)) / 2.4 + f * 0.3
+			c.y = n * 1.5 - 0.35
+		"bastion":
+			c.x = 0.72 + n * 0.5
 		"trench":
 			c.y = n * 0.9 + 0.22 + clampf(_outside(p), 0.0, 1.0) * 0.4
 		"canyon":
@@ -257,6 +290,10 @@ func _skin(shader: Shader) -> ShaderMaterial:
 		m.set_shader_parameter("snowed", cover.a)
 		var lies: Color = cover.srgb_to_linear()
 		m.set_shader_parameter("snow_color", Vector3(lies.r, lies.g, lies.b))
+	if look.has("cover"):                       # it always lies here, whatever the account's own world makes of the floor
+		var snow: Color = Color(str(look["cover"][0])).srgb_to_linear()
+		m.set_shader_parameter("snowed", float(look["cover"][1]))
+		m.set_shader_parameter("snow_color", Vector3(snow.r, snow.g, snow.b))
 	m.set_shader_parameter("s_tint", tint)
 	m.set_shader_parameter("wet", float(look.get("wet", 0.0)))
 	m.set_shader_parameter("saturation", 1.0)
@@ -265,7 +302,11 @@ func _skin(shader: Shader) -> ShaderMaterial:
 	var at: PackedVector4Array = []
 	var color: PackedVector4Array = []
 	var dim: float = clampf(1.0 - float(light["sun_energy"]) * 0.38, 0.30, 0.8)
-	for f: Dictionary in near.slice(0, 28):
+	for h: Vector2 in _bp.hearths:
+		var c: Color = Color("ff9140").srgb_to_linear() * HEARTH
+		at.append(Vector4(h.x, 0.6, h.y, 5.4))
+		color.append(Vector4(c.r, c.g, c.b, 0.0))
+	for f: Dictionary in near.slice(0, 28 - at.size()):
 		var p: Vector3 = (f["at"] as Vector3) + Vector3(0, 0.5, 0)
 		var c: Color = Color("ff9140").srgb_to_linear() * {"torch": 1.5, "camp": 2.1, "brazier": 1.9}[f["kind"]] * dim
 		at.append(Vector4(p.x, p.y, p.z, {"torch": 4.8, "camp": 6.8, "brazier": 6.0}[f["kind"]]))
@@ -275,6 +316,7 @@ func _skin(shader: Shader) -> ShaderMaterial:
 	color.resize(28)
 	m.set_shader_parameter("lamp_at", at)
 	m.set_shader_parameter("lamp_color", color)
+	_lamp_color = color
 	_materials.append(m)
 	return m
 
@@ -438,6 +480,7 @@ func _mist() -> MeshInstance3D:
 	m.set_shader_parameter("noise", load("res://assets/noise.png"))
 	m.set_shader_parameter("tint", (light["haze"] as Color).lightened(0.18))
 	m.set_shader_parameter("density", float(light["mist"]) * 1.6)
+	_mist_look = m
 	var node: MeshInstance3D = MeshInstance3D.new()
 	node.mesh = st.commit()
 	node.material_override = m
@@ -529,18 +572,6 @@ func move_crows(away: float) -> void:
 func _mud() -> void:
 	for m: Vector3 in _bp.mud:
 		_wear(Vector2(m.x, m.y), m.z * 1.75, "wet", 1.25)
-
-
-## Pools in the floor. The ground dips and the water stands a hand below its edge.
-func _water() -> void:
-	for w: Vector3 in _bp.water:
-		_wear(Vector2(w.x, w.y), w.z * 1.25, "wet", 1.1)
-		_k.at(Vector3.ZERO).drum(Vector3(w.x, -0.13, w.y), w.z * 1.0, w.z * 1.0, 0.02, "deep_water", "deep_water", 28)
-		for i: int in 9:                           # the kerb it was built with, or what is left of it
-			if _rng.chance(0.6):
-				var a: float = TAU * (i + _rng.range_f(-0.2, 0.2)) / 9.0
-				_k.at(Vector3(w.x + cos(a) * w.z * 1.04, -0.05, w.y + sin(a) * w.z * 1.04), -rad_to_deg(a) + 90.0).box(Vector3.ZERO, Vector3(_rng.range_f(0.6, 1.1), 0.11, 0.26), "stone_dark", "wall_top")
-	_k.at(Vector3.ZERO)
 
 
 func _arrival() -> void:
@@ -1212,6 +1243,129 @@ func _dress_warlord_hall() -> void:
 	_remains(8)
 
 
+## Water over everything but the places that stand out of it.
+func _water() -> MeshInstance3D:
+	var plane: PlaneMesh = PlaneMesh.new()
+	plane.size = _area.size
+	var m: ShaderMaterial = ShaderMaterial.new()
+	m.shader = preload("res://render/shaders/arena_water.gdshader")
+	var dry: PackedVector3Array = PackedVector3Array()
+	for d: Vector3 in _bp.dry:
+		dry.append(d)
+	m.set_shader_parameter("many", dry.size())
+	dry.resize(6)
+	m.set_shader_parameter("dry", dry)
+	m.set_shader_parameter("deep", (light["ambient"] as Color).darkened(0.55).lerp(Color("0f4450"), 0.6))
+	m.set_shader_parameter("sky", (light["sky"] as Color).lerp(light["sun_color"], 0.25))
+	var node: MeshInstance3D = MeshInstance3D.new()
+	node.mesh = plane
+	node.material_override = m
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.position = Vector3(_area.get_center().x, 0.10 + _bp.water * 0.22, _area.get_center().y)
+	return node
+
+
+## A house front with its feet in the water. tall: metres of it still standing.
+func _drowned_front(x: float, wide: float, tall: float) -> void:
+	_k.box(Vector3(x + wide / 2.0, -0.2, -2.1), Vector3(wide - 0.1, tall, 1.0), "wall", "wall_top")
+	var n: int = maxi(1, int(wide / 1.7))
+	for i: int in n:
+		var c: float = x + wide * (i + 0.5) / n
+		if tall > 1.8:
+			_k.box(Vector3(c, 0.0, -1.62), Vector3(0.75, 1.35, 0.12), "stone_dark")
+			_k.box(Vector3(c, 1.35, -1.58), Vector3(1.0, 0.16, 0.2), "wall_top")
+		if tall > 3.0:
+			_k.box(Vector3(c, 2.05, -1.62), Vector3(0.6, 0.75, 0.12), "stone_dark")
+			_k.box(Vector3(c, 1.92, -1.56), Vector3(0.85, 0.12, 0.24), "wall_top")
+	if tall > 3.0 and _rng.chance(0.6):
+		_k.box(Vector3(x + wide / 2.0, tall - 0.2, -2.1), Vector3(wide + 0.1, 0.5, 1.4), "roof")
+
+
+func _dress_drowned() -> void:
+	var hall: bool = _bp.mission_mode == "Siege" or look_name == "drowned_hall"
+	var quay: bool = _bp.mission_mode == "Boss"
+	for d: Vector3 in _bp.dry:                       # slabs and fallen roofs: somewhere to stand
+		_k.drum(Vector3(d.x, -0.06, d.y), d.z + 0.12, d.z - 0.10, 0.10, "wall", "wall_top", 9)
+		_rubble(Vector2(d.x - d.z * 0.8, d.y - d.z * 0.75), 3)
+	var x: float = -5.0
+	while x < _w + 5.0:
+		var wide: float = _rng.range_f(3.2, 5.2)
+		if quay and _rng.chance(0.45):               # an open gap, with a mast behind it
+			_k.drum(Vector3(x + 1.6, -0.3, -3.2), 0.16, 0.08, 5.2, "planks", "", 6)
+			_k.box(Vector3(x + 1.6, 3.4, -3.2), Vector3(2.4, 0.12, 0.12), "planks")
+			_k.box(Vector3(x + 1.7, 1.5, -3.1), Vector3(1.9, 1.9, 0.05), "canvas_red")
+		else:
+			_drowned_front(x, wide, 3.6 if hall else _rng.pick([1.2, 2.2, 3.4, 4.0]))
+		x += wide + _rng.range_f(0.0, 0.5)
+	x = 2.5
+	var n: int = 0
+	while x < _w:
+		if hall:
+			_k.box(Vector3(x, -0.1, -0.9), Vector3(1.1, 0.4, 1.0), "wall", "wall_top").drum(Vector3(x, 0.3, -0.9), 0.38, 0.34, 3.1, "wall", "", 10)
+			if n % 2 == 0:
+				_brazier(Vector2(x + 1.9, -0.6))
+		elif n % 2 == 0:
+			_torch(Vector2(x, -0.8), 2.0)
+		elif _rng.chance(0.5):
+			_barrels(Vector2(x, -0.7), 2)
+		else:
+			_crates(Vector2(x, -0.7), 2)
+		if n % 3 == 1:
+			_k.box(Vector3(x, -0.2, _d + 1.2), Vector3(_rng.range_f(1.4, 2.8), 0.55, 0.7), "wall", "wall_top")
+		x += 4.2
+		n += 1
+	for w: Dictionary in _bp.walls:
+		_stone_wall(w["x"], w["gap_from"], w["gap_to"])
+	if hall:                                         # the bell, over the way they come in
+		var b: Vector3 = Vector3(_w - 1.0, 0, 1.0)
+		for z: float in [-0.9, 0.9]:
+			_k.box(b + Vector3(0, 0, z), Vector3(0.3, 3.4, 0.3), "planks")
+		_k.box(b + Vector3(0, 3.3, 0), Vector3(0.36, 0.3, 2.4), "planks").drum(b + Vector3(0, 2.2, 0), 0.62, 0.30, 0.95, "gold", "", 10)
+	if quay:
+		for i: int in 4:                             # bollards, and a boat nobody was in
+			_k.drum(Vector3(3.0 + i * _w / 4.0, -0.1, _d + 0.7), 0.26, 0.22, 0.8, "stone_dark", "wall_top", 8)
+		_k.at(Vector3(_w * 0.62, 0.05, -0.5), 8.0)
+		_k.box(Vector3.ZERO, Vector3(3.6, 0.5, 1.1), "planks").box(Vector3(0, 0.42, 0), Vector3(3.2, 0.12, 0.8), "stone_dark")
+		_k.at(Vector3.ZERO)
+	_remains(6)
+
+
+func _dress_nest() -> void:
+	var choir: bool = look_name == "nest_choir"
+	var shelf: bool = _bp.mission_mode == "Boss"
+	_rocks_along_north(2.6, 1.25)
+	var x: float = 1.5
+	var n: int = 0
+	while x < _w + 1.0:
+		if choir:                                    # what is left of the choir: arches, blackened
+			_k.box(Vector3(x, 0, -1.0), Vector3(1.0, 0.4, 0.9), "stone_dark", "wall_top").drum(Vector3(x, 0.4, -1.0), 0.34, 0.28, _rng.pick([1.4, 2.6, 3.2]), "stone_dark", "ash", 9)
+			_doodad("candles", Vector2(x + 1.4, -0.3), 0.9)
+		else:                                        # ribs, standing out of the ground in pairs
+			var h: float = _rng.range_f(1.5, 2.7)
+			for i: int in 3:
+				_k.drum(Vector3(x + i * 0.75, 0, -0.9), 0.15, 0.03, h * (1.0 - 0.14 * i), "bone", "", 6, 0.16)
+		if n % 2 == 0:
+			_brazier(Vector2(x + 2.6, -0.7))
+		else:
+			_skull_post(Vector2(x + 2.4, -0.5), 1.5)
+		x += 5.0
+		n += 1
+	for w: Dictionary in _bp.walls:
+		_stone_wall(w["x"], w["gap_from"], w["gap_to"])
+	for i: int in 7:                                 # shells, broken from the inside
+		var p: Vector2 = Vector2(_rng.range_f(1.0, _w - 1.0), _rng.pick([_rng.range_f(0.2, 1.2), _rng.range_f(_d - 1.0, _d + 0.4)]))
+		_k.drum(_on(p), 0.34, 0.42, 0.30, "bone", "stone_dark", 7, 0.10)
+	if shelf:
+		var s: Vector3 = Vector3(_w - 2.0, 0, _d * 0.5)
+		_k.drum(s, 3.4, 3.1, 0.16, "ash", "stone_dark", 13)
+		for i: int in 11:                            # what she lies on: branches, spears, a town's worth of buttons
+			var a: float = TAU * i / 11.0
+			_k.drum(s + Vector3(cos(a) * 3.2, 0.05, sin(a) * 3.2), 0.5, 0.12, 0.6, "logs" if i % 3 else "gold", "", 7)
+	for i: int in 6:
+		_bones(Vector2(_rng.range_f(2, _w - 2), _rng.pick([_rng.range_f(0.4, 1.6), _rng.range_f(_d - 1.6, _d - 0.4)])), 4)
+	_remains(10)
+
+
 func _banner_on_wall(b: Vector3) -> void:
 	_k.box(b, Vector3(1.6, 0.1, 0.1), _t("wood"))
 	_k.quad(b + Vector3(-0.65, -1.2, 0.08), b + Vector3(-0.65, 0, 0.08), b + Vector3(0.65, 0, 0.08), b + Vector3(0.65, -1.2, 0.08), "carpet",
@@ -1223,105 +1377,174 @@ func _banner_on_wall(b: Vector3) -> void:
 	_k.box(b + Vector3(0, -1.1, 0.10), Vector3(0.42, 0.42, 0.03), "bone")
 
 
-# ------------------------------------------------------------------ the Sunken Ruin
+## The fires of the cold floors stand where the rules have them, among the people. Low, so nobody is hidden. WinterView burns them.
+func _hearths() -> void:
+	for h: Vector2 in _bp.hearths:
+		var b: Vector3 = _on(h)
+		if str(look["builder"]) == "white":
+			_k.piece("campfire", b, _rng.range_f(0, 360), Vector3.ONE * 1.35)
+		else:                                        # an iron basin on the flagstones
+			_k.drum(b, 0.62, 0.70, 0.16, "stone_dark", "wall_top", 10).drum(b + Vector3(0, 0.16, 0), 0.42, 0.56, 0.24, "iron", "coal", 10)
+			_k.piece("firewood", b + Vector3(0, 0.30, 0), 20.0, Vector3.ONE * 0.55)
+		_wear(h, 1.9, "path", 1.1)
 
-## A hall behind the field: a wall with arches in it, some of them fallen, and the dark water that stands beyond them.
-func _ruin_hall(tall: float, broken: float) -> void:
-	var x: float = -5.0
-	var n: int = 0
+
+## Heaps the wind has left along the north side, and a few on the near edge.
+func _drifts(step: float, high: float) -> void:
+	var x: float = -6.0
 	while x < _w + 6.0:
-		var h: float = tall * (1.0 if not _rng.chance(broken) else _rng.range_f(0.25, 0.7))
-		_k.box(Vector3(x, 0, -2.0), Vector3(1.3, h, 1.1), "wall", "wall_top")
-		_k.box(Vector3(x, 0, -1.35), Vector3(1.55, 0.45, 0.5), "stone_dark", "wall_top")
-		if h > tall * 0.9:                             # a lintel to the next pier, or the stub of one
-			var whole: bool = not _rng.chance(broken)
-			_k.box(Vector3(x + (1.85 if whole else 0.95), h - 0.75, -2.0), Vector3(2.5 if whole else 0.8, 0.75, 0.95), "wall", "wall_top")
-			if n % 2 == 0:
-				_k.sway = 0.2
-				_k.quad(Vector3(x - 0.5, h - 1.9, -1.42), Vector3(x - 0.55, h - 0.1, -1.42), Vector3(x + 0.4, h - 0.1, -1.42), Vector3(x + 0.2, h - 1.4, -1.42), "ivy", [Vector2(0, 1.8), Vector2.ZERO, Vector2(1, 0), Vector2(0.8, 1.3)], 0.8, 1.0)
-				_k.sway = 0.0
-		else:
-			_rubble(Vector2(x + 0.6, -0.9), 6)
-		_k.box(Vector3(x + 1.85, 0, -2.1), Vector3(2.4, 0.5, 0.5), "stone_dark", "wall_top")
-		x += 3.7
-		n += 1
-	_k.box(Vector3(_w * 0.5, -0.2, -7.6), Vector3(_w + 40.0, 0.35, 10.0), "water", "water")
-	for i: int in 9:                                       # pillars that stand in it, farther off
-		var p: Vector2 = Vector2(_rng.range_f(-8, _w + 8), _rng.range_f(-10.0, -4.4))
-		var high: float = _rng.range_f(1.2, 4.6)
-		_k.drum(Vector3(p.x, -0.2, p.y), 0.62, 0.54, high, "wall", "wall_top", 10)
-		if high > 3.4:
-			_k.box(Vector3(p.x, high - 0.25, p.y), Vector3(1.5, 0.35, 1.5), "wall_top")
+		_mounds.append({"at": Vector2(x, -_rng.range_f(2.2, 3.6)), "radius": _rng.range_f(2.2, 3.8), "high": _rng.range_f(high * 0.5, high)})
+		if _rng.chance(0.5):
+			_mounds.append({"at": Vector2(x, _d + _rng.range_f(2.4, 3.6)), "radius": _rng.range_f(1.4, 2.2), "high": high * 0.3})
+		x += _rng.range_f(step * 0.7, step * 1.3)
 
 
-## Low things along the near edge, a pillar's foot and a stone or two.
-func _ruin_front() -> void:
-	var x: float = 0.5
-	while x < _w + 2.0:
-		if _rng.chance(0.6):
-			_k.drum(Vector3(x, 0, _d + 1.3), 0.62, 0.56, _rng.range_f(0.25, 0.7), "wall", "wall_top", 10)
-		else:
-			_rubble(Vector2(x, _d + 1.1), 4)
-		x += _rng.range_f(2.6, 4.4)
+## Ice that has hung there long enough to be part of the wall.
+func _icicles(from: Vector3, wide: float, n: int, long: float) -> void:
+	for i: int in n:
+		var l: float = _rng.range_f(long * 0.35, long)
+		_k.drum(from + Vector3(wide * (i + 0.5) / n, -l, 0), 0.0, _rng.range_f(0.05, 0.11), l, "crystal", "", 5)
 
 
-## Halls somebody flooded on purpose: arches, a gallery of pillars, benches in rows, lamps that were never lit.
-func _dress_sunken() -> void:
-	_ruin_hall(3.7, 0.35)
-	for w: Dictionary in _bp.walls:
-		_stone_wall(w["x"], w["gap_from"], w["gap_to"])
-	for i: int in 5:
-		_brazier(Vector2(_w * (0.08 + 0.21 * i), -0.75))
-	for i: int in 4:                                       # benches, still in their rows
-		var at: Vector2 = Vector2(_w * (0.18 + 0.2 * i), -0.35)
-		_k.at(_on(at), _rng.range_f(-6, 6)).box(Vector3(0, 0.28, 0), Vector3(1.7, 0.09, 0.34), "planks_old")
-		for s: float in [-0.7, 0.7]:
-			_k.box(Vector3(s, 0, 0), Vector3(0.1, 0.28, 0.3), "planks_old")
-	_k.at(Vector3.ZERO)
-	for i: int in 7:
-		_wear(Vector2(_rng.range_f(1, _w - 1), _rng.range_f(0.5, _d - 0.5)), _rng.range_f(0.7, 1.5), "wet", _rng.range_f(0.7, 1.1))
-	for i: int in 6:
-		_doodad("reeds", Vector2(_rng.range_f(0, _w), _rng.pick([-0.2, _d + 0.3])), _rng.range_f(0.7, 1.1))
-	_crates(Vector2(_w * 0.36, -0.7), 3)
-	_barrels(Vector2(_w * 0.78, -0.7), 3)
-	_bones(Vector2(_w * 0.6, 0.9), 4)
-	_remains(6)
-	_ruin_front()
-
-
-## Where they moved in: nests, eggs, skins, and what is left of dinner.
-func _dress_nest() -> void:
-	_ruin_hall(4.4, 0.55)
-	for w: Dictionary in _bp.walls:
-		_stone_wall(w["x"], w["gap_from"], w["gap_to"])
-	for i: int in 4:
-		_nest(Vector2(_w * (0.14 + 0.25 * i), -0.75), 1.0)
-	_nest(Vector2(_w + 1.2, _d * 0.5), 1.8)
-	for i: int in 5:                                       # a cage of ribs, each as long as a boat
-		var at: Vector2 = Vector2(_w * 0.5 + (i - 2) * 1.05, -4.0)
-		for s: float in [-1.0, 1.0]:
-			_k.at(_on(at + Vector2(0, s * 0.9)), s * 6.0).drum(Vector3.ZERO, 0.17, 0.10, 2.6 + 0.5 * sin(i * 0.8), "bone", "", 6).box(Vector3(0, 2.5 + 0.5 * sin(i * 0.8), -s * 0.4), Vector3(0.16, 0.16, 0.9), "bone")
-	_k.at(Vector3.ZERO)
+## The white road: poles and stones that say how far, and later what the snow has not quite covered.
+func _dress_white() -> void:
+	_drifts(4.0, 1.5)
+	_hearths()
+	var x: float = 1.5
+	var n: int = 0
+	match look_name:
+		"white_poles":
+			while x < _w + 1.0:
+				_k.piece("lamp_post", _on(Vector2(x, -0.8)), _rng.range_f(-8, 8), Vector3.ONE * 1.15)
+				if n % 3 != 1:                       # and every third one has gone out
+					_fire(_on(Vector2(x, -0.8), 2.45), "torch", 0.42)
+				x += 5.0
+				n += 1
+		"white_roofs":
+			while x < _w + 2.0:                     # roofs with the houses still under them
+				var b: Vector3 = _on(Vector2(x + 1.5, -2.7))
+				_k.at(b, _rng.range_f(-12, 12)).box(Vector3(0, -0.5, 0), Vector3(3.4, 0.7, 2.4), "planks_old")
+				_k.tent(Vector3(0, 0.2, 0), 4.0, 3.0, 1.7, "shingle")
+				_k.at(Vector3.ZERO)
+				_k.piece("chimney", b + Vector3(0.9, 0.7, 0.2), 0.0, Vector3.ONE * 1.25)
+				if n % 2 == 0:
+					smoke_from.append(b + Vector3(0.9, 2.4, 0.2))
+				x += _rng.range_f(5.4, 7.0)
+				n += 1
+			for p: Vector2 in [Vector2(_w * 0.3, _d + 1.4), Vector2(_w * 0.74, _d + 1.6)]:
+				_k.piece("chimney", _on(p, -0.3), 14.0, Vector3.ONE * 0.9)
+		"white_ring":
+			for w: Dictionary in _bp.walls:         # the wagons, drawn across the road, tail to shaft
+				var at: float = w["x"]
+				for z: float in [-1.4, 0.9, 2.9, float(w["gap_to"]) + 1.0, float(w["gap_to"]) + 3.1]:
+					if z < _d + 1.5 and (z < float(w["gap_from"]) - 0.5 or z > float(w["gap_to"]) + 0.3):
+						_cart(Vector2(at + _rng.range_f(-0.2, 0.2), z), 90.0 + _rng.range_f(-7, 7))
+			while x < _w * 0.6:
+				_cart(Vector2(x, -1.2), _rng.range_f(-10, 10))
+				_crates(Vector2(x + 2.4, -0.8), 2)
+				x += 4.6
+			_tent(Vector2(3.0, -3.6), 1.1, "canvas")
+			_tent(Vector2(9.5, -3.8), 1.1, "hide")
+			_barrels(Vector2(1.8, _d + 0.7), 3)
+		"white_hill":
+			_mounds.append({"at": Vector2(_w * 0.62, -7.5), "radius": 11.0, "high": 5.5})
+			_k.at(_on(Vector2(_w * 0.62, -2.6), -0.1))   # the way into it
+			for s: float in [-1.0, 1.0]:
+				_k.box(Vector3(s * 1.15, 0, 0), Vector3(0.7, 2.3, 0.9), "stone_dark", "wall_top")
+			_k.box(Vector3(0, 2.2, 0), Vector3(3.4, 0.6, 1.1), "stone_dark", "wall_top").box(Vector3(0, 0, -0.2), Vector3(1.7, 2.3, 0.3), "coal")
+			_k.at(Vector3.ZERO)
+			while x < _w:                            # what he shot, all of it, and kept
+				var b: Vector3 = _on(Vector2(x, -0.7))
+				_k.drum(b, 0.12, 0.09, 1.7, _t("wood"), "", 6)
+				_skull(b + Vector3(0, 1.6, 0), 0.8)
+				for s: float in [-1.0, 1.0]:
+					_k.box_between(b + Vector3(s * 0.15, 1.9, 0), b + Vector3(s * 0.75, 2.45, 0), 0.07, 0.07, "bone")
+					_k.box_between(b + Vector3(s * 0.75, 2.45, 0), b + Vector3(s * 0.62, 3.0, 0), 0.06, 0.06, "bone")
+					_k.box_between(b + Vector3(s * 0.45, 2.17, 0), b + Vector3(s * 0.38, 2.65, 0), 0.05, 0.05, "bone")
+				x += 3.4
+		_:
+			while x < _w + 1.0:
+				if n % 3 == 1:                       # milestones, each a little lower in the snow than the last
+					_k.at(_on(Vector2(x, -0.8), -0.15 - 0.05 * n), _rng.range_f(-12, 12))
+					_k.piece("stele", Vector3.ZERO, 0.0, Vector3.ONE * 1.1)
+					_k.at(Vector3.ZERO)
+				else:
+					_k.drum(_on(Vector2(x, -0.7)), 0.09, 0.07, _rng.range_f(1.8, 2.4), _t("wood"), "", 6)
+					_k.box(_on(Vector2(x, -0.62), 1.6), Vector3(0.5, 0.12, 0.05), "canvas_red")
+				x += 3.6
+				n += 1
+	if look_name != "white_ring":
+		_rocks_along_north(5.0, 1.1)
 	for i: int in 3:
-		_brazier(Vector2(_w * (0.26 + 0.25 * i), -0.7))
-	_brazier(Vector2(_w - 0.4, -0.5))
-	for i: int in 6:                                       # skins, lying where somebody grew out of them
-		var p: Vector2 = Vector2(_rng.range_f(2, _w - 2), _rng.pick([_rng.range_f(0.2, 1.2), _rng.range_f(_d - 1.1, _d - 0.1)]))
-		_k.patch(p, _rng.range_f(0.4, 0.8), 0.02, "tatter", i, 1.0)
-	for i: int in 7:
-		_bones(Vector2(_rng.range_f(3, _w - 2), _rng.pick([_rng.range_f(0.3, 1.5), _rng.range_f(_d - 1.5, _d - 0.3)])), 5)
-	_remains(9)
-	_ruin_front()
+		_bones(Vector2(_rng.range_f(3, _w - 3), _rng.pick([0.5, _d - 0.5])), 3)
+	_remains(6)
 
 
-func _nest(p: Vector2, big: float) -> void:
-	var b: Vector3 = _on(p)
-	for i: int in 9:
-		var a: float = TAU * i / 9.0
-		_k.at(b + Vector3(cos(a), 0, sin(a)) * 0.8 * big, -rad_to_deg(a) + _rng.range_f(-20, 20))
-		_k.piece("rock_a", Vector3.ZERO, 0.0, Vector3.ONE * 0.42 * big, {"rock": "castle"})
-	_k.at(Vector3.ZERO)
+## The Bastion, from its back door to the room at the top. Dressed stone, with the winter shut in.
+func _dress_bastion() -> void:
+	var high: float = 4.2 if look_name != "bastion_postern" else 3.4
+	var x: float = -5.0
+	while x < _w + 6.0:
+		_k.box(Vector3(x + 1.28, 0, -2.2), Vector3(2.56, high, 0.9), "wall", "wall_top")
+		if look_name in ["bastion_postern", "bastion_yard"]:
+			_k.box(Vector3(x + 0.7, high, -2.1), Vector3(1.1, 0.6, 0.6), "wall", "wall_top")
+		_icicles(Vector3(x, high - 0.1, -1.72), 2.5, 5, 1.3)
+		if _rng.chance(0.35):                         # where water came down once
+			_k.piece("shard_cluster", Vector3(x + 1.2, -0.1, -1.6), _rng.range_f(0, 360), Vector3.ONE * _rng.range_f(0.6, 1.0))
+		x += 2.56
+	_hearths()
+	x = 2.0
+	var n: int = 0
+	while x < _w + 1.0:
+		match look_name:
+			"bastion_postern":
+				if n % 3 == 0:
+					_torch(Vector2(x, -0.8), 1.9)
+				elif n % 3 == 1:
+					_crates(Vector2(x, -0.9), 3)
+				else:
+					_k.piece("sack", _on(Vector2(x, -0.8)), 20.0, Vector3.ONE * 1.3)
+					_barrels(Vector2(x + 0.7, -0.9), 2)
+			"bastion_yard":
+				_k.piece(["weapon_rack", "target", "banner_pole"][n % 3], _on(Vector2(x, -0.9)), 0.0, Vector3.ONE * 1.35)
+				if n % 3 == 2:
+					_torch(Vector2(x + 1.6, -0.9), 1.9)
+			"bastion_gallery":
+				_k.piece("plinth", Vector3(x, 0, -1.0), 0.0, Vector3.ONE * 1.15)
+				if n % 4 != 2:                       # one of them has already gone
+					_k.piece("figure", Vector3(x, 0.95, -1.0), 0.0, Vector3.ONE * 1.25, {"marble": "crystal", "bronze": "crystal", "wall": "crystal"})
+				if n % 2 == 0:
+					_brazier(Vector2(x + 2.0, -0.8))
+			"bastion_kitchen":                       # ovens, all but one of them black
+				_k.box(Vector3(x, 0, -1.3), Vector3(2.4, 1.7, 1.2), "brick", "wall_top").box(Vector3(x, 0.55, -0.72), Vector3(1.0, 0.75, 0.1), "coal")
+				_k.box(Vector3(x, 1.7, -1.5), Vector3(0.9, 2.2, 0.7), "brick", "coal")
+				if n == 1:
+					_fire(Vector3(x, 0.75, -0.62), "torch", 0.5)
+				elif n % 3 == 0:
+					_k.piece("firewood", _on(Vector2(x + 1.9, -0.6)), 0.0, Vector3.ONE * 1.1)
+				else:
+					_k.piece("table", _on(Vector2(x + 2.0, -0.7)), 0.0, Vector3.ONE * 1.1)
+			_:
+				_k.box(Vector3(x, 0, -1.1), Vector3(1.15, 0.35, 1.0), "wall", "wall_top").drum(Vector3(x, 0.35, -1.1), 0.42, 0.38, 3.5, "wall", "", 10).box(Vector3(x, 3.85, -1.1), Vector3(1.1, 0.35, 1.0), "wall", "wall_top")
+				_icicles(Vector3(x - 0.5, 3.8, -0.65), 1.0, 4, 0.9)
+				if n % 2 == 1:
+					_banner_on_wall(Vector3(x + 2.0, 3.4, -1.7))
+				else:
+					_brazier(Vector2(x + 2.0, -0.8))
+		if n % 2 == 0:
+			_k.box(Vector3(x + 1.0, 0, _d + 1.1), Vector3(_rng.range_f(1.2, 2.6), 0.5, 0.8), "wall", "wall_top")
+		x += 4.2
+		n += 1
+	for w: Dictionary in _bp.walls:
+		_stone_wall(w["x"], w["gap_from"], w["gap_to"])
+	if look_name == "bastion_keep":                  # the door he had walled up, and his chair turned to it
+		var s: Vector3 = Vector3(_w + 0.9, 0, _d * 0.5)
+		_k.box(s + Vector3(0, 0, 0), Vector3(1.0, 3.6, 5.2), "wall", "wall_top")
+		for i: int in 14:
+			_k.box(s + Vector3(-0.56, 0.42 * (i / 2), -0.62 + 1.24 * (i % 2)), Vector3(0.16, 0.40, 1.18), "ashlar" if i % 3 else "stone_dark")
+		_k.box(s + Vector3(-2.2, 0, 2.6), Vector3(1.0, 0.6, 1.1), "planks").box(s + Vector3(-2.65, 0.6, 2.6), Vector3(0.16, 1.5, 1.1), "planks")
+		for z: float in [-3.4, 3.4]:
+			_k.piece("shard_cluster", s + Vector3(-0.6, -0.1, z), 40.0, Vector3.ONE * 1.5)
 	for i: int in 4:
-		var o: Vector3 = b + Vector3(_rng.range_f(-0.42, 0.42), 0.02, _rng.range_f(-0.36, 0.36)) * big
-		var r: float = 0.19 * big
-		_k.drum(o, r * 0.7, r, 0.17 * big, "bone", "", 8).drum(o + Vector3(0, 0.17 * big, 0), r, r * 0.62, 0.2 * big, "bone", "", 8).drum(o + Vector3(0, 0.37 * big, 0), r * 0.62, 0.0, 0.1 * big, "bone", "", 8)
+		_rubble(Vector2(_rng.range_f(2, _w - 2), _d + 0.5), 4)
+	_remains(9)

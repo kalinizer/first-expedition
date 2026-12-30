@@ -4,7 +4,8 @@ const DIFFICULTY_SCALE: Dictionary = {"Standard": 1.0, "Hardcore": 1.25, "Unmeas
 
 
 static func row(kind: String) -> Dictionary:
-	return Tables.table("floors_1_20")["monsters"][kind]
+	var t: Dictionary = Tables.table("floors_1_20")
+	return t["monsters"][kind] if t["monsters"].has(kind) else t["people"][kind]
 
 
 static func elites() -> Dictionary:

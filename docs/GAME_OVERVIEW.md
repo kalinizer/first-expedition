@@ -481,7 +481,7 @@ Composure, sanity, stress and wounds move those odds, and the numbers on the scr
 **Composition Altar.** Fire, water and wind make one Attribute Stone, 87% of the time, up to 98% with help.
 
 ## 11. The Tower
-Twenty floors exist in two lands: the Goblin Frontier, 1 to 10, and the Sunken Ruin, 11 to 20. The plan is 100. In the Ruin deep water slows everybody, most of all whoever wears iron, the drowned get up once if it is water they fall into, and venom stays on the ground. The Brood Mother waits on Floor 15, the Half-Black Dragon on Floor 20. The seed shifts details, so two accounts meet different versions of a floor and one account always the same. ▸
+Thirty floors exist, in five lands: the Goblin Frontier (1 to 10), the Drowned Streets (11 to 15), the Nest (16 to 20), the White Road (21 to 25) and the Frozen Bastion (26 to 30). The plan is 100. The seed shifts details, so two accounts meet different versions of a floor and one account always the same. ▸
 
 | Floor | Name | Kind | Time | Waves | Who is there | Told before the door | First clear pays |
 |---|---|---|---|---|---|---|---|
@@ -495,18 +495,28 @@ Twenty floors exist in two lands: the Goblin Frontier, 1 to 10, and the Sunken R
 | 8 | The Second Palisade | Annihilation | 300 s | 4 | Goblin Spearman, Goblin Standard-Bearer, Goblin, Goblin Cutpurse, Warg, Goblin Shieldbearer, Goblin Firebrand, Hobgoblin Sergeant, Goblin Shaman, Goblin Raider | Two walls and a flag. While the flag is up they hit harder, and when it falls they forget what they were doing. | 4800 gold, 250 gems, 5 stones |
 | 9 | The Warlord's Gate | Siege | 330 s | 4 | Warg, Goblin Shieldbearer, Goblin Bowman, Warg Rider, Goblin Cutpurse, Goblin Firebrand, Goblin Raider, Hobgoblin Sergeant, Goblin Standard-Bearer, Goblin Spearman | We took their gate, and now they want it back. The stone behind you is the only way home, so stand in front of it. | 5400 gold, 300 gems, 5 stones |
 | 10 | The Hall of Stolen Crowns | Boss | 420 s | 1 | Hobgoblin Overlord, Hobgoblin Sergeant, Goblin Shieldbearer, Goblin Raider, Goblin Shaman | Every crown on his head had a town under it once. He keeps the ceiling loose for guests. | 10000 gold, 1000 gems, 8 stones |
-| 11 | The Drowned Stair | Annihilation | 270 s | 3 | Drowned, Drowned Bowman, Drowned Guard | The stairs go down now, which is new. The guard here is still on duty. Fight them on dry stone: what falls in the water gets up once more. | 6500 gold, 250 gems, 5 stones |
-| 12 | The Cistern Court | Annihilation | 270 s | 3 | Drake Hatchling, Drowned Bowman, Drowned Guard, Venom Drake, Drowned | Something has laid eggs in the drinking water. They have hatched, and they spit. Do not stand in it. | 6900 gold, 250 gems, 5 stones |
-| 13 | The Long Gallery | Survival | 130 s | 5 | Drowned, Drowned Bowman, Drowned Guard, Drake Hatchling, Drowned Cantor, Venom Drake | The far door is under water and the pumps are slow. Two minutes and a bit. They come up at both ends. | 7300 gold, 300 gems, 5 stones |
-| 14 | The Bell Under Water | Siege | 330 s | 4 | Drowned, Drowned Guard, Drowned Bowman, Ruin Drake, Drake Hatchling, Venom Drake, Drowned Cantor | A bell rings down there on the hour, and they all come when it does. The stone behind you is the way home. | 7800 gold, 300 gems, 6 stones |
-| 15 | The Hatching Hall | Boss | 390 s | 1 | Brood Mother, Drake Hatchling, Venom Drake, Ruin Drake | She has counted them, and we have been killing them for three floors. She does the arithmetic with her tail. | 12000 gold, 1000 gems, 8 stones |
-| 16 | The Shed Skins | Annihilation | 270 s | 4 | Ruin Drake, Drake Hatchling, Venom Drake | Everything on the floor is a skin, until one of them is not. | 8800 gold, 300 gems, 6 stones |
-| 17 | The Sluice | Survival | 150 s | 6 | Drowned Guard, Drowned, Drake Hatchling, Ruin Drake, Venom Drake, Drowned Cantor, Drowned Bowman | Somebody has to hold the wheel until the gate is up. The wheel squeaks. Everything down here knows what that means. | 9300 gold, 350 gems, 6 stones |
-| 18 | The Two Locks | Annihilation | 330 s | 4 | Drowned Guard, Drowned, Drowned Bowman, Drake Hatchling, Drowned Cantor, Ruin Drake, Venom Drake | Two gates, and the water between them has nowhere to go. While somebody sings to them they mend, so begin with the singer. | 9900 gold, 350 gems, 7 stones |
-| 19 | The Bone Causeway | Annihilation | 330 s | 4 | Ruin Drake, Drake Hatchling, Venom Drake, Drowned, Drowned Guard, Drowned Cantor | One dry road through the middle, paved with what he left over. Keep to it. | 10500 gold, 400 gems, 7 stones |
-| 20 | The Black Half | Boss | 480 s | 1 | Half-Black Dragon, Drake Hatchling, Drowned Cantor | The light took hold of him once. He pulled back, and only half of him came. When his throat glows, do not be in front of it. | 20000 gold, 2000 gems, 12 stones |
+| 11 | The Drowned Stair | Annihilation | 270 s | 3 | Drowned Watchman, Drowned Crossbowman, Drowned Gatekeeper | The steps go down, and the Tower goes up, and nobody can say how both are true. Iron is heavy in water. Leave some of it at home. | 5600 gold, 200 gems, 5 stones |
+| 12 | The Counting House | Annihilation | 270 s | 3 | Drowned Watchman, Drowned Crossbowman, Bell-Ringer | They came back for what they had saved, and the water came with them. If somebody rings a bell, find out who. | 6000 gold, 200 gems, 5 stones |
+| 13 | The Long Arcade | Annihilation | 300 s | 4 | Hatchling, Drowned Crossbowman, Drowned Watchman, Drowned Gatekeeper, Bell-Ringer, Spitting Drake | Arches on both sides, and something small swims between them. It did not drown here. It came down from somewhere warmer to eat. | 6500 gold, 250 gems, 5 stones |
+| 14 | The Bell Cistern | Siege | 330 s | 4 | Drowned Watchman, Drowned Crossbowman, Bell-Ringer, Drowned Gatekeeper | A whole town answers to this bell. The stone behind you is the only way home. Keep them off it, and mind who holds the rope. | 7000 gold, 300 gems, 6 stones |
+| 15 | The Quay of Last Orders | Boss | 420 s | 1 | The Harbourmaster, Drowned Watchman, Drowned Gatekeeper, Drowned Crossbowman | He closed the gates so that the ships would be safe, and the town was on the wrong side of them. He is still waiting to be told he did right. | 11000 gold, 900 gems, 8 stones |
+| 16 | The Warm Steps | Annihilation | 270 s | 3 | Hatchling, Egg, Shell Spearman, Spitting Drake, Grown Drake | It is warm here, and dry, and something has swept the floor. An egg left alone does not stay an egg. | 7600 gold, 250 gems, 6 stones |
+| 17 | The Shed Skin | Annihilation | 270 s | 4 | Shell Spearman, Hatchling, Spitting Drake, Egg, Nest Warden, Grown Drake | One skin, laid along the whole gorge like a carpet. It is this year's. People live in the end of it, and they have spears. | 8000 gold, 250 gems, 6 stones |
+| 18 | The Burnt Choir | Annihilation | 300 s | 4 | Shell Spearman, Nest Warden, Hatchling, Grown Drake, Spitting Drake | They used to sing to her here. Then she answered. The ones who are left still keep the hours. | 8500 gold, 300 gems, 7 stones |
+| 19 | The Cradle | Annihilation | 300 s | 4 | Hatchling, Egg, Shell Spearman, Nest Warden, Grown Drake, Spitting Drake | So many, and all of them warm. Nobody here has done anything to you yet. Somebody in the squad will say so. | 9000 gold, 350 gems, 7 stones |
+| 20 | The Shelf Above the Ash | Boss | 480 s | 1 | The Old One, Hatchling, Shell Spearman, Nest Warden, Egg | Ten floors of water and ash, and all of it was her doorstep. She has seen squads like yours. She kept the buttons. | 18000 gold, 1500 gems, 12 stones |
+| 21 | The Last Milestone | Annihilation | 300 s | 3 | Rime Wolf, White Archer, Drift Stag | The stone says how far it is, and somebody has scratched the number out. There are fires along the way. Whoever lit them wanted people to arrive. | 9500 gold, 250 gems, 7 stones |
+| 22 | The Lantern Poles | Annihilation | 300 s | 4 | White Archer, Lamp-Moth, Rime Wolf, False Lamp, Drift Stag | Every hundred steps a pole with a lamp, so that nobody loses the road. One of the lamps is not on a pole. | 10000 gold, 250 gems, 7 stones |
+| 23 | The Village Up to Its Roofs | Annihilation | 300 s | 4 | Drift Worm, White Archer, Wind-Caller, Rime Wolf, Drift Stag, Lamp-Moth | You are walking on the roofs. The chimneys that still smoke are not smoke. And something under you turns over every time somebody stops. | 10500 gold, 300 gems, 8 stones |
+| 24 | The Caravan That Stayed | Siege | 360 s | 4 | Rime Wolf, Lamp-Moth, White Archer, False Lamp, Drift Worm, Wind-Caller, Drift Stag | They put the wagons in a ring and the fire in the middle, as one should. The fire is still burning. Hold it, and the way-stone with it. | 11000 gold, 350 gems, 8 stones |
+| 25 | The Hollow Hill | Boss | 480 s | 1 | The White Hart, Rime Wolf, White Archer, Lamp-Moth | There was a king who hunted here until nothing was left to hunt. Then he took off his crown, and it grew back. Stay by the fires. | 20000 gold, 1600 gems, 12 stones |
+| 26 | The Postern | Annihilation | 300 s | 3 | Rime Guard, Skater, White Archer, Ice Mason, Frost-Belly | The small door at the back, for bread and for bad news. It was never locked. The floor inside has been washed, and then it froze. | 12000 gold, 350 gems, 9 stones |
+| 27 | The Drill Yard | Annihilation | 300 s | 4 | Skater, Rime Guard, White Archer, Frost-Belly, Ice Mason | They drilled here every morning until the morning they could not stop. The marks of their boots are still in the ice, all of them turning left. | 12500 gold, 350 gems, 9 stones |
+| 28 | The Gallery of Commanders | Annihilation | 300 s | 4 | Hall Statue, Skater, Ice Mason, Rime Guard, White Archer | One for every man who ever held this place, in ice, as large as he thought he was. Do not all look the same way at once. | 13000 gold, 400 gems, 10 stones |
+| 29 | The Kitchen That Went Out | Siege | 360 s | 4 | Rime Guard, Skater, Lamp-Moth, Frost-Belly, Hall Statue, Ice Mason | Forty ovens, and one of them kept warm for the way-stone. Everything in this house that is cold would like to come in. | 13500 gold, 450 gems, 10 stones |
+| 30 | The Keep Without a Door | Boss | 520 s | 1 | The Castellan, Rime Guard, Hall Statue, Skater, Ice Mason | He was told to hold until he was relieved, and he shut the winter in with him so that nobody could come and say it was over. He will hear you out. Then he will hold. | 26000 gold, 2000 gems, 16 stones |
 
-**Something on every floor that no goal mentions ▸.** Somebody who comes near says so; an arrow sends them there. The ten together tell why this world fell.
+**Something on every floor that no goal mentions ▸.** Somebody who comes near says so; an arrow sends them there. The first ten together tell why this world fell, the second ten who stayed, the third ten who did as they were told.
 
 | Floor | What it is | First words |
 |---|---|---|
@@ -520,6 +530,39 @@ Twenty floors exist in two lands: the Goblin Frontier, 1 to 10, and the Sunken R
 | 8 | The School Slate | Those are children's things. |
 | 9 | The Gate Order | There is an order nailed up out there. |
 | 10 | The Last Receipt | That chest came from somewhere else entirely. |
+| 11 | The Tide Marks | Somebody has been measuring the water. |
+| 12 | The Second Ledger | Two books. Nobody keeps two honest ones. |
+| 13 | The Lamplighter's Bed | Somebody slept out here. |
+| 14 | The Rope Roster | That is a list. The last name is fresh. |
+| 15 | The Order to Close | He keeps between us and that box. |
+| 16 | The Swept Step | Those stones were put there with care. |
+| 17 | The Skin Tithe | That cart is full of scales. They are sorted. |
+| 18 | The Hours | This one is burnt, but only at the edges. |
+| 19 | The Warm Stones | Stop. All of us. Look at how they are laid. |
+| 20 | The Buttons | She has not taken her eyes off that box. |
+| 21 | The Scratched Milestone | Somebody took a chisel to the number. |
+| 22 | The Lamplighter's Round | There is a book under that pole, wrapped in oilcloth. |
+| 23 | The Chimney | That is not a cairn. That is somebody's chimney. |
+| 24 | The Fifth Wagon | They made a bed in there, a small one. |
+| 25 | The Crown | He keeps coming back to that post. |
+| 26 | The Bread Hatch | There is a hatch down there, at the height of a child. |
+| 27 | The Left Turn | All the boots go the same way. |
+| 28 | The Empty Plinth | This one has nobody on it. Come and read it, all of you. |
+| 29 | The Last Order of Coal | There is paper in the coal box, and no coal. |
+| 30 | The Relief | He has never opened that letter. |
+
+**What the ground does from Floor 11**
+- *Water (11 to 15):* everybody who does not belong there wades, slower by their armour: a little in cloth, up to 40% in plate. The stone slabs are dry.
+- *The bell:* while a Bell-Ringer lives, the drowned who fall get up once more, with 45% of their health.
+- *Eggs (16 to 20):* an egg with nobody near it hatches after 26 seconds.
+- *Spit:* what the spitting drakes and the dragon throw stays on the ground for a few seconds and burns.
+
+**What the ground does from Floor 21** (`core/combat/Winter.gd`)
+- *Cold (21 to 30):* it takes breath first and, at the very end, health. Iron lets it in faster. A burning hearth takes it away, and people go to one by themselves.
+- *Fires go out,* by moths and by the Castellan's shout. Whoever stands by a dead one undisturbed lights it again, and somebody with a staff does it from a distance.
+- *Hot food:* with a Mess Hall and enough in the larder, 2 rations each go along by themselves and cold comes 30 to 50% slower. The page says so before the door.
+- *Gusts (21 to 25):* clear for 12 to 16 seconds, then snow for 8. Nobody shoots further than 4.2 m in it, unless they stand by a fire.
+- *Ice (26 to 30):* a blow on it pushes people and shakes their footing. Here armour is what holds. Fire melts it.
 
 **Missions on cleared floors ▸** (a plain patrol is always possible as well, at 45% of the gold):
 
@@ -533,7 +576,13 @@ Twenty floors exist in two lands: the Goblin Frontier, 1 to 10, and the Sunken R
 
 **The night on Floor 2 (infiltration).** The same ground in the dark: four guards on fixed rounds, a cage on the far side. One goes in, the others wait. Armour, haste and fear are heard. The light on the ground is exactly what a guard sees. A guard wonders first, then goes to look, and only then shouts. In the cage is a person of your world, who may stay.
 
-**The second squad** holds the portal and does not fight: they can grab one person each when it closes, and bind one wound. **Planned:** a second squad that really fights; daily side dungeons (finished on a branch, not merged, because bot accounts lost twice as many people with them).
+**The second squad** holds the portal, or goes up the other stair. At the portal they do not fight: they can grab one person each when it closes, and bind one wound. **The other stair** is there from Floor 6 on Annihilation and Siege floors with three waves or more. They fight a whole fight of their own out of sight, can die there, and fall back when fewer than half stand. If they hold it, half of the last wave never reaches the first squad. A quarter more pay.
+
+**High stars.** At five stars somebody names one condition, by who they are, and it never changes. Kept, they have one act of their own once a fight. Broken, they still go, but the act sleeps and they hold it against you. After three bosses in the same hand a weapon becomes somebody's.
+
+**Enough.** The job wears people down: a new floor more than a patrol. Whoever stops goes on living in the base, in a small house of their own instead of a bed, and those who stopped teach the new ones (each a quarter faster, at most double).
+
+**Hired teachers** (The house, Rules): every night one level for whoever is far behind, for gold, up to 60% of the level the next floor asks, never with your last 4,000.
 
 ## 12. Fighting
 
@@ -600,7 +649,7 @@ Nobody starts with a tactic they have not earned. A fight writes down what happe
 How it works and what was measured: [EVOLUTION.md](EVOLUTION.md).
 
 ## 13. Enemies ▸
-16 kinds. Within a kind, clothes, colours and weapons differ.
+42 kinds. Within a kind, clothes, colours and weapons differ.
 
 | Name | Health | Power | Armour | Reach | How it fights |
 |---|---|---|---|---|---|
@@ -620,6 +669,32 @@ How it works and what was measured: [EVOLUTION.md](EVOLUTION.md).
 | **Hobgoblin Warlord** (boss) | 7600 | 11 | 5 | 2.4 m | heavy blow you can see coming; charges; roars; calls others |
 | **Hobgoblin Overlord** (boss) | 11000 | 12 | 6 | 2.5 m | heavy blow you can see coming; charges; has a shield to break; roars; calls others; rains blows from above |
 | **Hobgoblin Chieftain** (boss) | 6400 | 10 | 5 | 2.3 m | heavy blow you can see coming; charges; has a shield to break; roars |
+| Drowned Watchman | 300 | 7.4 | 2 | 1.6 m | Not slowed by the water. Gets up again if a bell rings. |
+| Drowned Crossbowman | 210 | 7.0 | 0 | 7.5 m | The same, from a distance. Keeps away from blades. |
+| Drowned Gatekeeper | 420 | 7.8 | 5 | 1.6 m | A plank gate for a shield; go round it. |
+| Bell-Ringer | 330 | 6.4 | 0 | 6.0 m | Stays behind the others and rings. Kill this one first. |
+| Hatchling | 190 | 5.8 | 1 | 1.5 m | Small and fast, in packs. |
+| Spitting Drake | 300 | 6.2 | 2 | 6.5 m | Spits from afar, and the spit stays. |
+| Grown Drake | 640 | 9.4 | 4 | 2.2 m | Goes for the hurt, and rushes in a straight line. |
+| Egg | 170 | 0.0 | 1 | 0.5 m | Does nothing, until it hatches. |
+| Nest Warden | 360 | 6.6 | 1 | 6.0 m | Hides, and makes everybody near hit harder. |
+| Shell Spearman | 380 | 8.4 | 3 | 2.4 m | People in shell armour, who keep together. |
+| The Harbourmaster | 10500 | 11.5 | 6 | 2.5 m | Boss of 15. Great blows, a charge, and a voice people run from. |
+| The Old One | 15000 | 12.5 | 7 | 3.0 m | Boss of 20. A charge that leaves fire, and a roar the whole shelf hears. |
+| Rime Wolf | 330 | 8.6 | 1 | 1.6 m | Circles while the air is clear. Comes in with the snow, or when somebody stands alone. |
+| Lamp-Moth | 170 | 4.6 | 0 | 1.5 m | Flies to the nearest fire and puts it out. Its touch is cold. |
+| Drift Worm | 560 | 8.8 | 2 | 2.0 m | Goes under the snow, where nothing reaches it, and comes up under somebody. The ground shows where. |
+| Drift Stag | 520 | 8.4 | 2 | 1.9 m | Runs right through and turns for another run. |
+| White Archer | 270 | 8.0 | 0 | 7.5 m | Sees through the snow when nobody else does. |
+| Wind-Caller | 380 | 7.4 | 0 | 6.0 m | While this one stands the snow never stops. Kill first. |
+| False Lamp | 400 | 7.0 | 0 | 5.5 m | Looks like a fire. Cold people walk to it, once. |
+| Hall Statue | 700 | 12.0 | 6 | 1.9 m | Moves only when nobody looks at it. |
+| Rime Guard | 520 | 9.0 | 5 | 2.3 m | Two side by side grow the ice on their shields back. Fire stops that. |
+| Ice Mason | 460 | 8.0 | 1 | 5.5 m | Puts a shell of ice on the others, once each. |
+| Skater | 340 | 9.6 | 1 | 1.6 m | Cuts, glides through and is gone. |
+| Frost-Belly | 860 | 10.0 | 4 | 2.0 m | Bursts when it dies and leaves ice. |
+| The White Hart | 16500 | 13.0 | 6 | 2.8 m | Boss of 25. Steps out of sight and comes back at a run. Not near a fire. |
+| The Castellan | 19000 | 14.0 | 7 | 2.8 m | Boss of 30. The ice on him grows back away from a fire, and his shout puts fires out. |
 
 **Elites ▸:** Iron-Hided, Quick, Cruel, Reeking, Bloated, Much-Scarred. The trait is written over their head.
 
@@ -635,6 +710,11 @@ How it works and what was measured: [EVOLUTION.md](EVOLUTION.md).
 | Hobgoblin Chieftain | Gate shield | Soaks blows from the front. |
 | Hobgoblin Chieftain | Horned helm | Without it his roar frightens half as much, and arrows and fire hurt more. |
 | Hobgoblin Chieftain | Cleaver arm | Without it the slam is weak, so he charges more often. |
+| The White Hart | Left antler | Without it there is half as much coming at you out of the snow. |
+| The White Hart | Old trap wound | Without that leg he cannot rear. |
+| The Castellan | Ice on him | Soaks blows from the front, and grows back away from a fire. |
+| The Castellan | Ring of keys | Without them nothing in this house stands up for him. |
+| The Castellan | Cracked knee | Without it the hammer comes down light. |
 
 ## 14. Wounds, death and memory
 A wound comes from what caused it: clubs break, blades cut, wargs bite, fire burns. Three grades ▸: light, serious (x1) and grave (x1.35, and 60% longer).
@@ -696,7 +776,21 @@ Gold keeps the base running, gems bring people and help in a fight, rations feed
 | One-star Purist | Never pulled above one star on purpose. |
 | Tactician | Loses nobody, and will tell you so. |
 
-Once an in-world week one of them offers a contract for a trained person (level 15, two stars): 500 gems, and they are gone. Who the Master is matters to everybody at home. Letters come back, or they do not. Spare stones can be sold. None of these Masters are real people yet.
+Once an in-world week one of them offers a contract for a trained person (level 15, two stars): 500 gems, and they are gone. Who the Master is matters to everybody at home. Letters come back, or they do not. Spare stones can be sold. These Masters are invented.
+
+**On a server** the real accounts on it stand in the same ranking, by what the server worked out: a name if they put one over their gate, renown, floor, day, how many live there and how many are on the wall. Press one for a small drawing of their base. Nothing can be done to anybody from there. The daily gold still goes by the place among the invented ones.
+
+### 16.1 Seasons
+From day 9 and after Floor 3, some mornings begin with a question: a season is coming, does it begin here? It lasts fourteen days of the account's own calendar, never the real one. A no costs nothing, and it comes round again. Being kept pays no gold, gems or renown.
+
+| Season | What is different | What is asked for |
+|---|---|---|
+| The Long Dark | Hours together count double. Whoever has nobody sleeps badly, whoever has somebody sleeps better | Nobody is alone on the last morning |
+| The Open Road | Two to five people knock every night and need a free bed and a ration | Twenty-four nights given. One of them stays |
+| The Roll Call | Patrols and side doors pay more for people who have not been up, less for those who have been twice | Everybody goes up once and comes home |
+| The Low Bell | Only patrols on floors where somebody died pay in full | Bring their names home, with somebody who knew them |
+
+How it ended stands in the chronicle and in the memory of everybody who was there.
 
 ## 17. Screens and controls
 
@@ -764,15 +858,15 @@ All cut from recordings of real things: weapons, wood, iron, animals, a heart, w
 - **Tests.** 82 cases, 4,164 checks, none failed (30 December 2026). Automatic players climb whole accounts for balance. The game is also driven by real touch events and photographed.
 - **Size.** About 54,800 lines of GDScript, tests included.
 - **Builds.** macOS, Windows, Linux, unsigned. The Windows build was never started on Windows by us.
-- **Server (planned).** The server owns the account and replays every fight from its orders. Only a plan exists.
+- **Server.** Runs on this computer only (`docs/SERVER.md`). It owns the account and plays every fight along from its orders.
 
 ## 21. What is missing or weak
 
 **Missing**
-- Floors 21 to 100, their lands and enemies.
+- Floors 31 to 100, their lands and enemies.
 - Side dungeons (done, held back), a second fighting squad, a deputy who runs a ward, rebellion with a leader, people who learn what the Tower is, growing old in the job, rivals with a face, a fairy with her own interest, an ending.
 - Seven stars.
-- Accounts on a server, seasons, real other players.
+- A server other people can reach. Trade, contracts and war between real players.
 
 **Weak or unknown**
 - Almost everything was judged by tests and automatic players. Hardly anybody has played it by hand.

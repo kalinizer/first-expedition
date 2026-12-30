@@ -17,6 +17,11 @@
        {"id": "enshrine", "label": "Enshrine it", "hint": "Grief drops 5% for everyone, for good", "effects": {"enshrine": true, "all": {"loyalty": 3, "stress": -4}}},
        {"id": "inherit",  "label": "Give it to {friend}", "hint": "A better weapon and a promise. No relief for the rest", "effects": {"inherit": true, "friend": {"loyalty": 6, "composure": 3}, "all": {"stress": 2}}},
        {"id": "melt",     "label": "Melt it down", "hint": "+5 scrap. They will remember", "effects": {"scrap": 5, "all": {"loyalty": -7, "stress": 6}}}]},
+    {"id": "left_behind", "when": "left", "title": "Somebody who is not ours", "text": "{who} put the weapon down and walked home behind your people, ten steps back, because nobody told them not to. The coat is from the lobby of {rival}. {known} {subject} asks what happens now.",
+     "choices": [
+       {"id": "take", "label": "Show {who} where the beds are", "hint": "{who} stays. {rival} will hear of it", "effects": {"left": "take", "regard": -1, "all": {"loyalty": 2}, "subject": {"loyalty": 4, "stress": -4}}},
+       {"id": "word", "label": "Send word to {rival}", "hint": "They will send a cart. {rival} will remember it", "effects": {"left": "send", "regard": 1, "renown": 15, "all": {"loyalty": -2}, "subject": {"loyalty": -3, "stress": 4}}},
+       {"id": "go", "label": "Give them food and the road (3 rations)", "hint": "{who} belongs to nobody after that. Stress down for all", "rations": 3, "effects": {"left": "go", "rations": -3, "all": {"stress": -4, "loyalty": 1}}, "next": {"after": [6, 10], "ways": [{"id": "left_gift"}]}}]},
     {"id": "wipe", "when": "wipe", "title": "Nobody came back",
      "text": "The portal closed on an empty square. The ones who stayed behind have been standing there since.",
      "more": ["{fairy} had set the table for all of them. She is putting the plates back one at a time.", "The portal stayed open for its full four seconds. Nobody used them."],
@@ -83,9 +88,28 @@
        {"id": "buy", "label": "Buy the lot (300 gold)", "hint": "+16 rations", "gold": 300, "effects": {"rations": 16}},
        {"id": "barter", "label": "Offer scrap", "hint": "3 scrap for 9 rations", "scrap": 3, "effects": {"rations": 9}},
        {"id": "wave_off", "label": "Wave the cart on", "hint": "The cooks will have to manage", "effects": {"all": {"stress": 3}}}]},
+    {"id": "master_first", "when": "dawn", "rest": 4, "title": "{rival} writes for the first time", "text": "{letter} {fairy} keeps one line about every Master. For {rival} it says: {habit}",
+     "choices": [
+       {"id": "warm", "label": "Write back at length", "hint": "{rival} will think well of you", "effects": {"regard": 1, "all": {"stress": -1}}},
+       {"id": "short", "label": "Write back one line", "hint": "Nothing owed on either side", "effects": {}},
+       {"id": "cold", "label": "Send the letter back", "hint": "+15 renown. {rival} will not think well of you", "effects": {"regard": -1, "renown": 15}}]},
+    {"id": "met_again", "when": "dawn", "rest": 4, "title": "{who} at the gate", "text": "{scene} {subject} has seen them and has stopped working.",
+     "choices": [
+       {"id": "hour", "label": "Give them an hour in the yard", "hint": "{subject} gets their hour. {who} goes back with {rival}", "effects": {"regard": 1, "subject": {"loyalty": 6, "stress": -14}, "all": {"stress": -3}}},
+       {"id": "back", "label": "Ask for {who} back ({price} gold)", "hint": "{who} comes home, a little better than they left", "effects": {"home": true, "all": {"loyalty": 4}, "subject": {"loyalty": 8}}},
+       {"id": "gate", "label": "Have the gate shut", "hint": "Work goes on. {subject} saw who shut it", "effects": {"regard": -1, "subject": {"loyalty": -9, "stress": 8}}}]},
+    {"id": "their_champion", "when": "dawn", "rest": 4, "title": "The champion of {rival}", "text": "{rival} is passing with one hero, who fills the gate. {subject} says {who}, not loudly, to nobody. The hero turns round.",
+     "choices": [
+       {"id": "ask", "label": "Let {subject} ask what else it remembers", "hint": "It remembers a little. {subject} will not sleep, and will be steadier for it", "effects": {"subject": {"stress": 14, "composure": 4, "loyalty": 5}, "all": {"stress": 2}}},
+       {"id": "wall", "label": "Have {who}'s name put on the gate, facing out", "hint": "Loyalty up for all. {rival} can read", "effects": {"regard": -1, "all": {"loyalty": 4, "stress": 2}}},
+       {"id": "polite", "label": "Wish them a good journey", "hint": "{rival} thinks well of you. {subject} heard you", "effects": {"regard": 1, "subject": {"loyalty": -12, "stress": 8}}}]},
+    {"id": "left_gift", "when": "dawn", "step": true, "title": "By the gate", "text": "There is a sack by the gate, tied the way they tie them in the lobby of {rival}. Flour, a good knife, and a drawing of your yard with everybody in it. {who} drew it from memory. There is one person too many, standing ten steps back.",
+     "choices": [
+       {"id": "hang", "label": "Hang the drawing in the hall", "hint": "+6 rations. Stress down and loyalty up for all", "effects": {"rations": 6, "all": {"stress": -5, "loyalty": 3}}},
+       {"id": "sell", "label": "Sell the knife", "hint": "+6 rations, +180 gold", "effects": {"rations": 6, "gold": 180}}]},
     {"id": "rival_letter", "when": "dawn", "rest": 9, "title": "A letter from {rival}", "text": "{rival} is number {rank} on the board and short of food. The letter calls it a business matter. The handwriting does not.",
      "choices": [
-       {"id": "send", "label": "Send 8 rations", "hint": "+35 renown. They will tell people", "rations": 8, "effects": {"rations": -8, "renown": 35}},
+       {"id": "send", "label": "Send 8 rations", "hint": "+35 renown. {rival} will tell people, and remember it", "rations": 8, "effects": {"rations": -8, "renown": 35, "regard": 1}},
        {"id": "sell", "label": "Sell them 8 rations", "hint": "+320 gold", "rations": 8, "effects": {"rations": -8, "gold": 320}},
        {"id": "ignore", "label": "Leave it unanswered", "hint": "Nothing changes", "effects": {}}]},
     {"id": "nightmare", "when": "dawn", "rest": 6, "title": "Shouting in the night", "text": "{subject} woke half the building. They say they do not remember what it was about. {fairy} says it was a name.",
@@ -105,21 +129,21 @@
        {"id": "work", "label": "Say there is work to do", "hint": "Composure up, loyalty down", "effects": {"subject": {"composure": 4, "loyalty": -7}}}]},
     {"id": "buyout", "when": "dawn", "rest": 12, "title": "{rival} has seen {subject}", "text": "{rival} is number {rank} on the board and buys what others raise. The offer is for {subject}: {price} gold, today, no questions. {subject} is standing in the doorway while {fairy} reads it out.",
      "choices": [
-       {"id": "refuse", "label": "Tear it up", "hint": "{subject} saw you do it. Loyalty up", "effects": {"subject": {"loyalty": 12}, "all": {"loyalty": 2}}},
-       {"id": "sell", "label": "Take the {price} gold", "hint": "{subject} leaves for good. The rest work out their own price", "effects": {"sold": true, "all": {"loyalty": -7, "stress": 6}}},
+       {"id": "refuse", "label": "Tear it up", "hint": "{subject} saw you do it. Loyalty up", "effects": {"regard": -1, "subject": {"loyalty": 12}, "all": {"loyalty": 2}}},
+       {"id": "sell", "label": "Take the {price} gold", "hint": "{subject} leaves for good. The rest work out their own price", "effects": {"sold": true, "regard": 1, "all": {"loyalty": -7, "stress": 6}}},
        {"id": "brag", "label": "Send back a list of what they have done", "hint": "+30 renown. {subject} has to live up to it", "effects": {"renown": 30, "subject": {"stress": 9, "composure": 2}}}]},
     {"id": "spare_people", "when": "dawn", "rest": 14, "title": "{rival} asks for leftovers", "text": "{rival} has one very strong hero and nobody left to feed them. The letter offers an Attribute Stone for {subject}, who is described as surplus.",
      "choices": [
        {"id": "refuse", "label": "Answer in one word", "hint": "+10 renown. Everyone sleeps a little better", "effects": {"renown": 10, "all": {"loyalty": 2, "stress": -2}}},
-       {"id": "trade", "label": "Send {subject}", "hint": "+1 Attribute Stone. {subject} is gone, and they all know where", "effects": {"stones": 1, "sent": true, "panic": 14, "all": {"loyalty": -9, "stress": 10}}}]},
+       {"id": "trade", "label": "Send {subject}", "hint": "+1 Attribute Stone. {subject} is gone, and they all know where", "effects": {"stones": 1, "sent": true, "regard": 1, "panic": 14, "all": {"loyalty": -9, "stress": 10}}}]},
     {"id": "pupil_match", "when": "dawn", "rest": 10, "title": "A one-star at the gate", "text": "{rival} never keeps anyone above one star, and is proud of it. A thin person with a very straight back is waiting in the yard. The challenge is for {subject}.",
      "choices": [
        {"id": "accept", "label": "Send {subject} out", "hint": "{odds} +50 renown for a win, 15 lost with a defeat", "effects": {"match": true}},
-       {"id": "breakfast", "label": "Offer them breakfast instead (2 rations)", "hint": "They swap stories. Stress down for all", "rations": 2, "effects": {"rations": -2, "all": {"stress": -5}}},
+       {"id": "breakfast", "label": "Offer them breakfast instead (2 rations)", "hint": "They swap stories. Stress down for all", "rations": 2, "effects": {"regard": 1, "rations": -2, "all": {"stress": -5}}},
        {"id": "decline", "label": "Send them home", "hint": "Nothing changes, except what {subject} thinks", "effects": {"subject": {"loyalty": -3}}}]},
     {"id": "war_table", "when": "dawn", "rest": 11, "title": "{rival} disagrees with you", "text": "Four pages came from {rival}, with diagrams, about the last fight you led. Most of it is right. {subject} has read it twice already.",
      "choices": [
-       {"id": "lesson", "label": "Pay for the rest of it (200 gold)", "hint": "{subject} learns tactics. Composure up for all", "gold": 200, "effects": {"teach": {"tactics": 6}, "all": {"composure": 1.5}}},
+       {"id": "lesson", "label": "Pay for the rest of it (200 gold)", "hint": "{subject} learns tactics. Composure up for all", "gold": 200, "effects": {"regard": 1, "teach": {"tactics": 6}, "all": {"composure": 1.5}}},
        {"id": "answer", "label": "Let {subject} write the answer", "hint": "{subject} learns a little tactics, and enjoys it", "effects": {"teach": {"tactics": 3}, "subject": {"loyalty": 4, "fatigue": 12}}},
        {"id": "burn", "label": "Light the stove with it", "hint": "Everyone laughs. Stress down a little", "effects": {"all": {"stress": -4}}}]},
     {"id": "trainee_letter", "when": "dawn", "rest": 3, "title": "A letter from {who}", "text": "{who} writes from the lobby of {rival}. The food is worse. The beds are better. They ask whether {subject} still snores, and they enclose their first pay.",
@@ -939,6 +963,77 @@
     {"id": "revolt_dead", "when": "revolt", "title": "{count} at your door", "text": "{subject} has brought the names, written on the back of a ration list. They do not read them out. They want the door to stay shut until everybody has slept.", "choices": [{"id": "grant", "label": "Shut the door for three days", "hint": "No expedition for 3 days. They will count them", "effects": {"revolt": "yes", "all": {"stress": -6}}}, {"id": "sit", "label": "Sit down with them", "hint": "{talk}", "effects": {"revolt": "talk", "all": {"stress": -2}}}, {"id": "refuse", "label": "Say no", "hint": "They stop working. In {strike} days some of them leave", "effects": {"revolt": "no"}}, {"id": "example", "label": "Make an example of {subject}", "hint": "On the Pad, in front of everybody. It will be quiet for a week. Nobody forgets", "effects": {"example": true}}]},
     {"id": "revolt_pad", "when": "revolt", "title": "{count} at your door", "text": "Nobody in the row behind {subject} looks at the Pad while they talk about it. They want to know who is next. Then {subject} says that this was not a question.", "choices": [{"id": "grant", "label": "Promise nobody goes on the Pad", "hint": "No synthesis for 10 days. They will watch it", "effects": {"revolt": "yes", "all": {"stress": -6}}}, {"id": "sit", "label": "Sit down with them", "hint": "{talk}", "effects": {"revolt": "talk", "all": {"stress": -2}}}, {"id": "refuse", "label": "Say no", "hint": "They stop working. In {strike} days some of them leave", "effects": {"revolt": "no"}}, {"id": "example", "label": "Make an example of {subject}", "hint": "On the Pad, in front of everybody. It will be quiet for a week. Nobody forgets", "effects": {"example": true}}]},
     {"id": "revolt_pay", "when": "revolt", "title": "{count} at your door", "text": "{subject} puts a boot on your table. You can see the table through it. The others have brought theirs too.", "choices": [{"id": "grant", "label": "Pay them properly", "hint": "90 gold for each of them", "gold_each": 90, "effects": {"revolt": "yes"}}, {"id": "sit", "label": "Sit down with them", "hint": "{talk}", "effects": {"revolt": "talk", "all": {"stress": -2}}}, {"id": "refuse", "label": "Say no", "hint": "They stop working. In {strike} days some of them leave", "effects": {"revolt": "no"}}, {"id": "example", "label": "Make an example of {subject}", "hint": "On the Pad, in front of everybody. It will be quiet for a week. Nobody forgets", "effects": {"example": true}}]},
-    {"id": "truth", "when": "truth", "title": "{subject} has worked it out", "text": "{subject} has all of it back now, the last day of {world} too, and has not slept. They say it quietly, as if you might not know: {told} They are calm. They want to know what you would like them to do with it.", "choices": [{"id": "keep", "label": "Ask them to keep it to themselves", "hint": "{keeps}", "effects": {"truth": "keep", "subject": {"loyalty": -3}}}, {"id": "open", "label": "Call everybody together", "hint": "They hear it from you. It is a bad evening, and then it is over", "effects": {"truth": "open", "all": {"composure": 2}}}, {"id": "forget", "label": "Have the chamber take it back", "hint": "They forget, and can be promoted again. They lose what it gave them", "effects": {"truth": "forget", "subject": {"loyalty": -6, "sanity": -6}}}, {"id": "example", "label": "Make an example of {subject}", "hint": "On the Pad, before they can tell anybody. Everybody will wonder why", "effects": {"example": true}}]}
+    {"id": "truth", "when": "truth", "title": "{subject} has worked it out", "text": "{subject} has all of it back now, the last day of {world} too, and has not slept. They say it quietly, as if you might not know: {told} They are calm. They want to know what you would like them to do with it.", "choices": [{"id": "keep", "label": "Ask them to keep it to themselves", "hint": "{keeps}", "effects": {"truth": "keep", "subject": {"loyalty": -3}}}, {"id": "open", "label": "Call everybody together", "hint": "They hear it from you. It is a bad evening, and then it is over", "effects": {"truth": "open", "all": {"composure": 2}}}, {"id": "forget", "label": "Have the chamber take it back", "hint": "They forget, and can be promoted again. They lose what it gave them", "effects": {"truth": "forget", "subject": {"loyalty": -6, "sanity": -6}}}, {"id": "example", "label": "Make an example of {subject}", "hint": "On the Pad, before they can tell anybody. Everybody will wonder why", "effects": {"example": true}}]},
+    {"id": "village", "when": "village", "title": "Somebody from the {name} house is at the gate", "text": "{count} live in the {name} house now. {about} One of them has put everything they own in a sack, and stands where the others can see it from the window. They want a bed up here. They know what the bed is for.",
+     "choices": [
+       {"id": "in", "label": "Let them in", "hint": "They take a bed, and cost nothing. If they die, that house has lost somebody", "effects": {"village": "in"}},
+       {"id": "stay", "label": "Send them back down", "hint": "They stay in the house. Somebody may ask again in a while", "effects": {"village": "stay"}}]},
+    {"id": "fairy_still", "when": "fairy", "title": "{fairy} wants a day with nothing in it", "text": "\"I would like one day on which the number stays the same. Nobody goes out, so nobody can be missing. It is not for them, they would rather go. It is for me. I have never had one.\"",
+     "choices": [
+       {"id": "yes", "label": "Give her two days", "hint": "You give your word: the door stays shut for 2 days. Stress down a little for all", "effects": {"wish": "yes", "all": {"stress": -3}}},
+       {"id": "no", "label": "The door stays open", "hint": "She will not like it, and she will say what she does about it", "effects": {"wish": "no"}}]},
+    {"id": "fairy_wages", "when": "fairy", "title": "The dead are still on her list", "text": "{fairy} has gone on writing down wages for the ones on the wall. {count} names, every week, and a sum behind each. \"I know that they do not need it. I do not want to cross them out. I want a box, and I want the box to be allowed.\"",
+     "choices": [
+       {"id": "yes", "label": "Fill the box", "hint": "30 gold for each name. Loyalty up a little for everyone", "gold_each": 30, "effects": {"wish": "yes", "all": {"loyalty": 3}}},
+       {"id": "own", "label": "Tell her it is her box", "hint": "She sees to it herself, and tells you how", "effects": {"wish": "own"}},
+       {"id": "no", "label": "Cross them out", "hint": "She will not like it, and she will say what she does about it", "effects": {"wish": "no"}}]},
+    {"id": "fairy_letters", "when": "fairy", "title": "{fairy} has bought stamps", "text": "\"I should like to write to whoever is left at home, about the ones on the wall. I know that it changes nothing for you. The post to a world that is ending costs what it likes.\"",
+     "choices": [
+       {"id": "yes", "label": "Pay for the post (120 gold)", "hint": "Loyalty up for everyone. They all have somebody", "gold": 120, "effects": {"wish": "yes", "all": {"loyalty": 4, "stress": -2}}},
+       {"id": "own", "label": "Leave it to her", "hint": "She finds a way, and tells you which", "effects": {"wish": "own"}},
+       {"id": "no", "label": "No letters", "hint": "She will not like it, and she will say what she does about it", "effects": {"wish": "no"}}]},
+    {"id": "fairy_down", "when": "fairy", "title": "{fairy} would like you to come down", "text": "\"I have been sorry on your behalf since the first day. I would like you to do it once. Down there, with your own mouth. They will talk about it on the board and I do not care, and I thought you should know that I do not care.\"",
+     "choices": [
+       {"id": "yes", "label": "Go down and say it", "hint": "-40 renown. Loyalty up and stress down for everyone", "effects": {"wish": "yes", "renown": -40, "all": {"loyalty": 5, "stress": -5}}},
+       {"id": "own", "label": "Ask her to do it once more", "hint": "She goes, and tells you what she will say", "effects": {"wish": "own"}},
+       {"id": "no", "label": "There is nothing to say", "hint": "She will not like it, and she will say what she does about it", "effects": {"wish": "no"}}]},
+    {"id": "fairy_section", "when": "fairy", "title": "{fairy} has the manual open at section seven", "text": "\"Section seven is about the Pad. I want to take it out. Not lose it, take it out, with a knife, along the edge. For a week it would not be in there, and I would like it not to happen in that week. I am aware that you may need it.\"",
+     "choices": [
+       {"id": "yes", "label": "Hand her the knife", "hint": "You give your word: nobody goes on the Pad for 8 days. Stress down for all", "effects": {"wish": "yes", "all": {"stress": -5}}},
+       {"id": "no", "label": "Section seven stays in", "hint": "She will not like it, and she will say what she does about it", "effects": {"wish": "no"}}]},
+    {"id": "fairy_dictate", "when": "fairy", "title": "{fairy} needs a pair of hands", "text": "\"I am writing another manual. The first one is wrong about people. My hands are the size of a pea, so somebody has to hold the pen, and I would like {subject}. For the whole day. It is of no use to you whatever.\"",
+     "choices": [
+       {"id": "yes", "label": "Give her {subject} for the day", "hint": "{subject} is tired afterwards, and learned something. They like that you allowed it", "effects": {"wish": "yes", "subject": {"fatigue": 30, "loyalty": 6, "stress": -6}, "xp_subject": 40}},
+       {"id": "own", "label": "Not in working hours", "hint": "She finds a way, and tells you which", "effects": {"wish": "own"}},
+       {"id": "no", "label": "One manual is enough", "hint": "She will not like it, and she will say what she does about it", "effects": {"wish": "no"}}]},
+    {"id": "fairy_tells", "when": "fairy", "title": "{fairy} knows something about {subject}", "text": "\"I overheard it, so nobody told me, so it is not a secret. I want to tell the others. It is a good story and they need one. {subject} would mind. I am asking you first, which I did not use to do.\"",
+     "choices": [
+       {"id": "yes", "label": "Let her tell it", "hint": "Stress down for all. {subject} minds", "effects": {"wish": "yes", "all": {"stress": -5}, "subject": {"loyalty": -8, "stress": 11}}},
+       {"id": "own", "label": "Ask {subject}, not me", "hint": "She goes and asks, and tells you how it went", "effects": {"wish": "own"}},
+       {"id": "no", "label": "It is not hers to tell", "hint": "She will not like it, and she will say what she does about it", "effects": {"wish": "no"}}]},
+    {"id": "fairy_reads", "when": "fairy", "title": "{fairy} has seen that you write", "text": "\"You write things down about them, at night. I would like to read it to them. All of it. I have not read it. I want you to know that I was alone with it for an hour and did not read it.\"",
+     "choices": [
+       {"id": "yes", "label": "Give her the book", "hint": "-25 renown, because it gets around. Loyalty up for everyone", "effects": {"wish": "yes", "renown": -25, "all": {"loyalty": 4}}},
+       {"id": "own", "label": "Say nothing", "hint": "She takes that as she likes, and tells you how", "effects": {"wish": "own"}},
+       {"id": "no", "label": "Lock it away", "hint": "She will not like it, and she will say what she does about it", "effects": {"wish": "no"}}]},
+    {"id": "fairy_seeds", "when": "fairy", "title": "{fairy} wants flowers", "text": "\"Along the wall, all the way. They cannot be eaten and they do not stop anybody, and we would have less money. I have thought about how to say it so that it sounds useful, and it does not.\"",
+     "choices": [
+       {"id": "yes", "label": "Buy the seeds (150 gold)", "hint": "They are of no use. Stress down for all", "gold": 150, "effects": {"wish": "yes", "all": {"stress": -6, "sanity": 1}}},
+       {"id": "own", "label": "She may plant what we have", "hint": "She finds something, and tells you what", "effects": {"wish": "own"}},
+       {"id": "no", "label": "No flowers", "hint": "She will not like it, and she will say what she does about it", "effects": {"wish": "no"}}]},
+    {"id": "fairy_place", "when": "fairy", "title": "One plate too many", "text": "{fairy} has been laying a place for {who} again. \"I know. I know that. I should like to go on doing it for a while, with food on it, and I would like nobody to say anything.\"",
+     "choices": [
+       {"id": "yes", "label": "Let her lay it (5 rations)", "hint": "Loyalty up and stress down a little for everyone", "rations": 5, "effects": {"wish": "yes", "rations": -5, "all": {"loyalty": 2, "stress": -3}}},
+       {"id": "own", "label": "Not from the good plates", "hint": "She finds a way, and tells you which", "effects": {"wish": "own"}},
+       {"id": "no", "label": "Clear the place away", "hint": "She will not like it, and she will say what she does about it", "effects": {"wish": "no"}}]},
+    {"id": "fairy_first", "when": "fairy", "title": "{fairy} has something to say", "text": "\"I told you that you were my first Master. I was asked to say it. You are number {n}. The other {m} were told the same, and every one of them was nice about it.\" She has not sat down. \"I do not want anything for it. I wanted it said.\"",
+     "choices": [
+       {"id": "thank", "label": "Thank her for saying it", "hint": "She will read things out differently from now on", "effects": {"wish": "said", "warm": 1}},
+       {"id": "ask", "label": "Ask what became of the others", "hint": "She tells you. It takes a while", "effects": {"wish": "said", "others": true}},
+       {"id": "rather", "label": "Say you would rather not have known", "hint": "She nods. She had thought so", "effects": {"wish": "said", "warm": -1}}]},
+    {"id": "fairy_stay", "when": "fairy", "title": "{fairy} has a book", "text": "\"When the lamps go out somewhere, they come for the fairy and start her again, so that the next Master gets a first one. I have written everybody down. It is not their book, it is mine. I would like it to be here when I cannot be. They will look for it.\"",
+     "choices": [
+       {"id": "yes", "label": "Put it on the shelf with the names", "hint": "-60 renown: the company will ask, and you will have to say no", "effects": {"wish": "yes", "renown": -60, "all": {"loyalty": 3}}},
+       {"id": "own", "label": "Let her hide it herself", "hint": "She tells you where", "effects": {"wish": "own"}},
+       {"id": "no", "label": "Have her hand it in", "hint": "+30 renown. She will do it, and she will say what else she does", "effects": {"wish": "no", "renown": 30}}]},
+    {"id": "season_begins", "when": "season", "title": "{name}", "text": "{begins}\n\n{rules}\n\nWhat is asked for: {goal}",
+     "choices": [
+       {"id": "take", "label": "{take}", "hint": "It begins today and lasts fourteen days", "effects": {"season": "take"}},
+       {"id": "pass", "label": "Let it go by", "hint": "Nothing changes here. It comes round again", "effects": {"season": "pass"}}]},
+    {"id": "season_over", "when": "season", "title": "{name} is over", "text": "{how}",
+     "choices": [
+       {"id": "feast", "label": "Give them the evening ({cost} Gold)", "hint": "They sit together. Stress down, loyalty up a little", "gold_each": 15, "effects": {"season": "over", "all": {"stress": -8, "loyalty": 1}}},
+       {"id": "quiet", "label": "Go back to work", "hint": "It stands in the chronicle either way", "effects": {"season": "over"}}]},
+    {"id": "saga", "when": "saga", "title": "{title}", "text": "{words}", "choices": [{"id": "c0", "label": "{say0}", "hint": "{hint0}", "effects": {"saga": 0}}, {"id": "c1", "label": "{say1}", "hint": "{hint1}", "effects": {"saga": 1}}, {"id": "c2", "label": "{say2}", "hint": "{hint2}", "effects": {"saga": 2}}]}
   ]
 }

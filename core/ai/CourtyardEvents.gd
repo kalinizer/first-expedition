@@ -7,7 +7,7 @@ const ANGRY: float = 28.0              # loyalty below which somebody sits down 
 const CHANCE: float = 0.19             # low, because what was decided earlier comes back on top of it
 const COMES_BACK: float = 0.6          # for something decided earlier, each morning once it is due
 ## Not to be drowned out by all the rest: somebody who came for one of your dead, a sleeping engraving, and somebody close to breaking.
-const OFTEN: Dictionary = {"asks_after": 0.6, "engraving_stirs": 0.14, "nightmare": 0.14}
+const OFTEN: Dictionary = {"asks_after": 0.6, "engraving_stirs": 0.14, "nightmare": 0.14, "master_first": 0.3, "met_again": 0.5, "their_champion": 0.5}
 const STORY: float = 0.06              # a day, that somebody's own story begins: the past_ rows, three mornings over some weeks
 const TIRED: float = 0.5               # that somebody who has had enough says so this morning
 const STATE_CHANCE: float = 0.5         # that a morning is about the state of the base, when there is something to say about it
@@ -154,9 +154,8 @@ static func _find(id: String, s: GameSession, rng: DeterministicStream) -> Dicti
 				return _event(null, null, {"line": s.home["fairy_lines"]["low_food"]})
 		"rival_letter":
 			if s.citadel.rations >= s.heroes.size() * 3.0 + 8.0:
-				var others: Array = s.rankings().filter(func(row: Dictionary) -> bool: return not row["you"])
-				var from: Dictionary = rng.pick(others)
-				return _event(null, null, {"rival": from["name"], "rank": from["rank"]})
+				var from: Dictionary = rng.pick(KnownMasters.three(s.root))
+				return _event(null, null, {"rival": from["name"], "rank": s.rank_of(from["name"])})
 		"nightmare":
 			for h: HeroData in people:
 				if h.sanity < 70.0 or h.stress > 55.0:
@@ -182,6 +181,8 @@ static func _find(id: String, s: GameSession, rng: DeterministicStream) -> Dicti
 						return _event(h, s.hero(id2), {"world": s.world_of(h).world_name})
 		"buyout", "spare_people", "pupil_match", "war_table":
 			return _rival_calls(id, s, people)
+		"master_first", "met_again", "their_champion":
+			return KnownMasters.find(id, s, people)
 		"trainee_letter", "trainee_silence":
 			for gone: Dictionary in s.sent_away:
 				if gone["wrote"] or s.clock.day() - int(gone["day"]) < 4 or (gone["doctrine"] == "Synthesis Grinder") != (id == "trainee_silence"):
@@ -200,7 +201,7 @@ static func _rival_calls(id: String, s: GameSession, people: Array) -> Dictionar
 		return {}
 	var kind: String = {"buyout": "P2W Tyrant", "spare_people": "Synthesis Grinder", "pupil_match": "One-star Purist", "war_table": "Tactician"}[id]
 	var from: Dictionary = RivalMasters.one_of(s.root, kind, s.clock.day())
-	var fits: Array = people.filter(func(h: HeroData) -> bool: return not h.feats.has("levied"))
+	var fits: Array = people.filter(func(h: HeroData) -> bool: return not h.feats.has("levied") and not h.feats.has("came_back"))
 	match id:
 		"buyout":
 			fits = fits.filter(func(h: HeroData) -> bool: return h.star_rank >= 2 or h.level >= 8)
@@ -255,4 +256,5 @@ static func also(s: GameSession, e: Dictionary, subject: HeroData, friend: HeroD
 	if e.has("recall"):
 		subject.origin_memory = minf(1.0, subject.origin_memory + float(e["recall"]))
 	if e.has("promise"):
+		Reputation.note(s, "kept" if e["promise"] == "kept" else "broke")
 		subject.remember({"kind": "kept_word" if e["promise"] == "kept" else "broke_word", "day": s.clock.day(), "what": str(e["about"]).format(values), "who_id": id})

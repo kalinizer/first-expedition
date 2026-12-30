@@ -112,6 +112,65 @@ From the master prompt, Phase 1. Done as written unless it is listed here.
 - **Long shifts are not a matter of choice.** Whoever was asked to stay works until they cannot, as before.
 - **Supper is laid at 19:00** for whoever is half hungry, and the kitchen is dark at night. Before, everybody ate every fourteen hours, also at two in the morning.
 
+## Those who remember, 30 December 2026
+- **Contracts for a hero come only from the three Masters you know.** The checklist lets any Master ask. Somebody lent to a stranger is only a number, and lending should cost a name.
+- **Nobody is sent away twice.** Whoever came back has been through it once, and the second time would only be a cheaper version of the same story.
+- **Whoever remembers takes somebody's place.** An enemy with a grudge, or somebody left behind, stands in for others of the same worth. As extra people they turned 9 of 40 wins on level 10 into 1 or 2.
+
+## Floors 11 to 20, 30 December 2026
+- **Two lands of five floors, not one of ten.** The design names both in one bracket (Sunken Ruin and Dragon's Nest). Each has its own rule and its own boss.
+- **Water slows by armour alone** and never hurts. Drowning would be a second clock on top of the time limit.
+- **The bell raises the drowned once each,** with 45% of their health. Without an end to it the answer would be to outlast it, and not to find who rings.
+- **The dragon is whole.** The design has a half-black dragon that is to be subjugated. Taming one is a story for later.
+
+## Floors 21 to 30, 30 December 2026
+- **Two halves again.** The design asks for one Frozen Bastion with a blizzard. The snow is on the road there, and the fortress has ice. In the first half iron is a burden, in the second it is what holds.
+- **Not required, only better.** The design says these floors require warm rations and fire mages. A locked door for whoever has no mage would be a wall by luck. Hearths stand on every floor, and food and fire make it easier.
+- **Food goes along by itself** and is taken from the larder. A button for it would be pressed every time.
+- **Nobody is blind.** Snow shortens how far people shoot, not what the player sees. Hiding the fight from the player would only hide why somebody died.
+- **Cold takes breath long before it takes health,** and it is written over whoever has it.
+
+## The other stair, 30 December 2026
+- **One squad more, not two.** The checklist asks for a second and a third. A third fight at once means one nobody follows, and deaths nobody saw.
+- **Out of sight on purpose.** You hear from them and cannot command them. Two fights to steer would be micromanagement.
+- **Not where a boss waits,** and not before Floor 6: nobody has ten people before that.
+- **They fall back when fewer than half stand,** which the first squad never does by itself. Nobody is there to call them home.
+
+## High stars, 30 December 2026
+- **A condition can be broken.** They come along anyway and hold it against you. A refusal would only be a locked door.
+- **No looks of their own yet.** Rank already changes armour and cape. More is on the art side.
+- **Nothing exclusive on a banner.** A weapon becomes somebody's by what the two of them did.
+
+## Reputation, the fairy and the company, 30 December 2026
+- **The fairy lies on orders, and not to harm.** She reads out what the company asks her to, one line of it about herself. She owns up to that one. What she wants for herself she always says, and what she does on her own
+  she announces a day ahead and tells again afterwards (`core/ai/FairyWish.gd`). A no costs her advice about squads for three days: she says so, and it stands where the advice would.
+- **The client cracks only in words** (`Company.crack`): the line on the title, the foot of the plaza, one line in the Codex. No false errors, nothing about saves or money, nothing that moves or blocks. Before something has been
+  found out in that account there is none.
+- **The terms are part of the story**, and the page says so at its foot. There is nothing to agree to.
+- **The dead are told loudest and weigh little.** What the Master chose to do weighs more. Otherwise whoever is losing people would be sent worse beginners for it, and losing would feed itself.
+- **A reputation fades** (half in twenty days) and is several stories, not one number. Whoever your people carried home has heard nothing: they saw it for themselves.
+
+## The server, 30 December 2026
+From `docs/ONLINE_PLAN.md`, steps 2 to 4. Done as planned unless it is listed here.
+- **Offline is still there and still the default.** The plan says no server, no game. That holds for an account on a server, not for the one on the device.
+- **The device does each command itself as well,** not only the fight, and is corrected if the server comes to something else. Otherwise every tap would wait for the line.
+- **Only this computer can be dialled** until the line is encrypted.
+- **A fight nobody watches ends after ten minutes of it** even if nothing in it moves any more: whoever stands walks home without a reward.
+- **The daily copy stays on the same disk.** The plan wants a second place, and there is none yet.
+
+## The village, 30 December 2026
+- **A village instead of hundreds of people.** The checklist asks for a base of hundreds. An hour of a base with 120 people simulated in full took up to 0.4 seconds, and nobody grows fond of 200 names. The people one knows stay about thirty; the rest are houses with a name and a number.
+- **Nothing to run there.** No posts, no beds, no buildings. It answers to how the Master is spoken of.
+- **Whoever comes out of a house costs nothing,** and that house mourns them. It is not a cheaper banner: at most one asks in nine days, and only when a bed is free.
+
+## Seasons and a real ranking, 30 December 2026
+- **A season runs on the account's own calendar,** not on the real one. In the novel's kind of game a season ends on a date and whoever was away has missed it. Here it waits, and playing every day gains nothing. The price: two people on a server are not in the same season at the same time.
+- **It begins only with a yes.** Its rules change what is wise, and somebody in the middle of something else should not have that done to them.
+- **It pays no gold, gems or renown.** What it leaves is for the people in it: a friend, a new face, a name brought home. Otherwise saying no would be a mistake and the ranking would count seasons.
+- **Four, and they come round again.** Each asks for something the rest of the game does not: company, room, everybody's turn, going back.
+- **Pay does not follow the real ranking.** Only the invented 24 decide the daily gold. Real people should not cost each other anything by playing.
+- **The Crack is only a look.** No raids on people who are asleep, nothing that can be taken, and no contracts between accounts: a person sent to a real stranger needs both sides to be safe against cheating first.
+
 ## From the owner's chapter notes, 30 December 2026
 See `docs/research/chapter_notes_compared.md` for the whole list.
 - **Weekday dungeons** never pay gems, and their enemies are weaker than in the first version (`hard` in `data/doors.json`).
@@ -123,6 +182,8 @@ See `docs/research/chapter_notes_compared.md` for the whole list.
 - **The second squad** steps in only for somebody who fell, so never more than five fight. It costs 50 energy and a pair of hands at the portal.
 - **Watching a fight again** keeps the last expedition only, about 37 KB in the save. After a change to the rules an old fight can come out differently, and the screen says so.
 
+## Two versions of Floors 11 to 20, 30 December 2026
+- **Two were built at the same time.** The Drowned Streets and the Nest stayed, because Floors 21 to 30 are balanced on them. The other one, the Sunken Ruin with its Brood Mother, its venom and its Half-Black Dragon, is in commit `e2c1aba` and may come back as a side door.
 ## Floors 11 to 20, 30 December 2026
 - **The land is the Sunken Ruin** (`biomes` in `data/floors_1_20.json`, `core/combat/Depths.gd`). A pool slows people to 80%, and iron counts three times over in it. Whoever bought the riding book during that fight, and everybody who lives there, is not slowed.
 - **The drowned get up once**, only if they fall in water, and can be put down for good while they lie there. They never run and never give up, so holding back does nothing with them.
@@ -142,5 +203,3 @@ The document has fixed judgement for everybody in a fight. Now, and only through
 - **The enemy learns** whom to go for from whoever of them got away, floor by floor, and forgets. Never more health, damage or speed. The page before the door says what, from whom, and what helps. Kill everybody and nobody tells.
 - **The house has customs**, taught and picked up, never a memory of somebody else's life.
 
-## A reputation, 30 December 2026 (item 37 of the checklist)
-- **Newcomers have heard of you.** Two things at most, read out of what really happened in the last two weeks: how many died in the Tower, who was given to others or put to death, who was let go, what is kept in the memorial. It moves their first loyalty, stress and composure by a few points, by who they are. The Archive says what is told and why.

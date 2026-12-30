@@ -130,6 +130,9 @@ var mood: Dictionary = {}              # the light now, see Daylight
 var dull: float = 0.0                  # 0 clear, 1 overcast
 var _lattice: ShaderMaterial
 var _lost: CitadelKit
+var _homes: CitadelKit                  # what stands in front of the houses of the village
+var _village_node: Node3D
+var _village: Array[int] = []
 var _lost_node: MeshInstance3D
 var _lost_count: int = 0
 var _beds: Node3D
@@ -227,6 +230,9 @@ func fit_layout() -> void:
 	_lost = null
 	_lost_node = null
 	_lost_count = 0
+	_homes = null
+	_village_node = null
+	_village.clear()
 	_beds = null
 	_bed_names = ""
 	_spots = {}
@@ -889,6 +895,34 @@ func show_relics(count: int) -> void:
 	add_child(_relics)
 
 
+## A light and a few things of a day in front of every small house somebody lives in. folk: how many live in each.
+func show_village(folk: Array[int]) -> void:
+	if folk == _village:
+		return
+	_village = folk.duplicate()
+	if _village_node != null:
+		_village_node.queue_free()
+		_village_node = null
+	_homes = null
+	if not dimension.begins_with(HomeDimension.OWN) or folk.is_empty():
+		_gather_light()
+		return
+	_homes = CitadelKit.new()
+	for i: int in mini(folk.size(), GroundBuilder.homes.size()):
+		var home: Array = GroundBuilder.homes[i]
+		_homes.at(home[1], home[2])
+		_homes.piece("lamp_post", Vector3(-1.7, 0, 1.5))
+		_homes.lamp(Vector3(-1.2, 1.95, 1.5), 5.5, Color("ffb35c"), 1.35)
+		if folk[i] >= 4:
+			_homes.piece("bench", Vector3(0.4, 0, 1.9), 4.0, Vector3.ONE * 0.9)
+		if folk[i] >= 8:
+			_homes.piece("flower_pot", Vector3(-0.8, 0, 1.6), 0.0, Vector3.ONE * 0.9)
+	_homes.at(Vector3.ZERO)
+	_village_node = _homes.node()
+	add_child(_village_node)
+	_gather_light()
+
+
 ## One lantern for everybody who died, in the order they went, round the plaza at the front of the island. They are
 ## never taken away. It is the emptiest place there is on the first day, and the only one that fills by itself.
 func show_lost(count: int) -> void:
@@ -1084,7 +1118,7 @@ func _build_below() -> void:
 func _gather_light() -> void:
 	_lamps.clear()
 	var fires: Array[Dictionary] = []
-	for k: CitadelKit in _ground + _kits + ([_lost] as Array[CitadelKit]):
+	for k: CitadelKit in _ground + _kits + ([_lost, _homes] as Array[CitadelKit]):
 		if k != null:
 			_lamps.append_array(k.lamps)
 			fires.append_array(k.fires)

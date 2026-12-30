@@ -8,6 +8,7 @@ var _mission: String = ""            # what they go back for, "" for a plain pat
 var _squad: Array[String] = []
 var _leader: String = ""
 var _support: Array[String] = []     # Party 2, who hold the portal
+var _stair: bool = false              # or go up the other stair and fight
 var _cols: HBoxContainer
 var _tabs: Control
 var _plan: Dictionary = {}
@@ -106,8 +107,24 @@ func _about_floor(s: GameSession) -> Control:
 		UiKit.fit("Level %d, open until dawn" % bp.level if SideDoors.is_door(_floor) else "%s, %s minutes%s" % [bp.mission_mode, str(snappedf(bp.time_limit_sec / 60.0, 0.5)).trim_suffix(".0"), ", level %d" % bp.level if _floor > 3 and _mission == "" else ""], 15, UiKit.SOFT)], -1))
 	if Revolt.gave_word(s, "revolt_dead"):
 		c.add_child(_note("person", Revolt.line(s), UiKit.RED))
+	if FairyWish.gave_word(s, "door"):
+		c.add_child(_note("person", FairyWish.line(s), UiKit.RED))
+	if Seasons.squad_line(s, _floor, _squad) != "":
+		c.add_child(_note(str(Seasons.row(Seasons.now(s)["id"])["sign"]), Seasons.squad_line(s, _floor, _squad), UiKit.GOLD))
 	if SideDoors.is_door(_floor):
 		c.add_child(_note("eye", SideDoors.row(_floor)["rule"], UiKit.MARK))
+	if _mission == "":
+		if LeftBehind.line(s, _floor) != "":
+			c.add_child(_note("person", LeftBehind.line(s, _floor), UiKit.VIOLET))
+		if Nemesis.line(s, _floor) != "":
+			c.add_child(_note("skull", Nemesis.line(s, _floor), UiKit.RED))
+		if Grudge.line(s, _floor, _mission) != "":
+			c.add_child(_note("skull", Grudge.line(s, _floor, _mission), UiKit.EMBER))
+	var going: Array[HeroData] = []
+	for id: String in _squad:
+		going.append(_h(id))
+	for line: Array in HighStars.lines(going, _leader):
+		c.add_child(_note("star", line[0], UiKit.RED if line[1] else UiKit.GOLD))
 	if SideDoors.is_door(_floor) or not SideDoors.open(s).is_empty():
 		c.add_child(_beside_the_stairs(s))
 	if not s.missions_open(_floor).is_empty():
@@ -117,6 +134,13 @@ func _about_floor(s: GameSession) -> Control:
 	if _mission != "" and not bp.ward.is_empty():
 		c.add_child(_who_mends())
 	c.add_child(UiKit.para(bp.intro, 15))
+	if not SideDoors.is_door(_floor) and Lands.of(_floor).has("note"):
+		c.add_child(_note("eye", Lands.of(_floor)["note"], UiKit.SOFT))
+	var food: Array = Winter.food_line(s, _floor, _squad.size())
+	if not food.is_empty():
+		c.add_child(_note("eye", food[0], UiKit.RED if food[1] else UiKit.GOLD))
+	if not bp.air.is_empty():
+		c.add_child(_note("eye", "%s. %s" % [bp.air["name"], bp.air["text"]], UiKit.SOFT))
 	for known: Dictionary in Folk.words(s, _floor).slice(0, 2):          # what they have learned about you, and what can be done about it
 		c.add_child(_note("eye", "%s. %s%s" % [known["text"], known["why"] + "." if known["why"] != "" else "", " " + known["answer"] + "." if known["answer"] != "" else ""], UiKit.EMBER if known["value"] > 0.0 else UiKit.GREEN))
 	if SideDoors.is_door(_floor):
@@ -126,7 +150,7 @@ func _about_floor(s: GameSession) -> Control:
 	if bp.mission_mode == "Boss":
 		var lead: HeroData = _h(_leader)
 		var affix: String = ", %s" % str(bp.boss_affix["name"]).to_lower() if not bp.boss_affix.is_empty() else ""
-		c.add_child(_note("crown", "%s%s. %s" % [bp.boss_title, affix, "Your leader sees %s: use a %s." % [TowerGenerator.weak_points(bp.floor_number)[bp.boss_weak_point], bp.boss_weak_point]
+		c.add_child(_note("crown", "%s%s. %s" % [bp.boss_title, affix, "Your leader sees %s: use a %s." % [bp.boss_weak_text, bp.boss_weak_point]
 			if lead != null and (lead.is_anomaly or int(lead.artisan_aptitudes["tactics"]) >= 45) else "A leader with an eye for tactics might spot a weakness."], UiKit.GOLD))
 	elif _h(_leader) != null and _h(_leader).is_anomaly:
 		for w: Dictionary in bp.enemy_squad_definitions:
@@ -134,7 +158,7 @@ func _about_floor(s: GameSession) -> Control:
 				c.add_child(_note("eye", "%s has seen this one. They come from behind once you pass the gap." % _h(_leader).given_name(), UiKit.VIOLET))
 	var cleared: bool = _floor <= s.floors_cleared
 	var share: Dictionary = Tables.table("floors_1_20")["patrol"]
-	var part: float = s.patrol_percent() / 100.0 if cleared else 1.0
+	var part: float = s.patrol_percent() / 100.0 * Seasons.pay(s, _floor, _squad) if cleared else 1.0
 	var extra: float = float(TowerGenerator.mission_row(_mission).get("pay", 1.0))
 	var pays: HFlowContainer = HFlowContainer.new()
 	pays.add_theme_constant_override("h_separation", 14)
@@ -144,7 +168,7 @@ func _about_floor(s: GameSession) -> Control:
 		pays.add_child(UiKit.cost("gem", str(int(bp.reward["gems"]))))
 	if int(bp.reward["stones"]) > 0:
 		pays.add_child(UiKit.cost("stone", str(int(bp.reward["stones"])) if not cleared else "maybe"))
-	return UiKit.col([UiKit.scroll(c), UiKit.section("This pays" if _mission != "" else "Patrol pays" if cleared else "First clear pays", "%d%% today" % roundi(part * 100.0) if part < 1.0 else ""), pays], 8)
+	return UiKit.col([UiKit.scroll(c), UiKit.section("This pays" if _mission != "" else "Patrol pays" if cleared else "First clear pays", "%d%% today" % roundi(part * 100.0) if roundi(part * 100.0) != 100 else ""), pays], 8)
 
 
 ## One button: to the side doors while one stands open, or from a side door back to the Tower.
@@ -213,8 +237,22 @@ func _portal_line() -> Control:
 	var names: Array[String] = []
 	for id: String in _support:
 		names.append(_h(id).given_name())
-	return UiKit.section("At the portal: " + ", ".join(names) if not names.is_empty() else "Tap for the portal" if _squad.size() >= 5 else "Staying home",
+	var line: Control = UiKit.section(("Other stair: " if _on_the_stair() else "At the portal: ") + ", ".join(names) if not names.is_empty() else "Tap for the portal" if _squad.size() >= 5 else "Staying home",
 		"%d of 5" % _support.size() if _squad.size() >= 5 or not names.is_empty() else "")
+	if names.is_empty() or not _has_stair():
+		return line
+	return UiKit.row([UiKit.grow(line), UiKit.button("Hold the portal" if _stair else "Send them to fight", "on" if _stair else "", func() -> void:
+		_stair = not _stair
+		_refresh())], 8)
+
+
+func _has_stair() -> bool:
+	var s: GameSession = GameState.session
+	return _mission == "" and not SideDoors.is_door(_floor) and OtherStair.open(TowerGenerator.blueprint(s.root, _floor, s.difficulty, false, "", s.tower_air))
+
+
+func _on_the_stair() -> bool:
+	return _stair and not _support.is_empty() and _has_stair()
 
 
 ## Right: five places, everybody else below them, and the door.
@@ -258,19 +296,22 @@ func _people(s: GameSession, objections: Dictionary) -> Control:
 			tone = UiKit.VIOLET.lerp(UiKit.TEXT, 0.25)
 			more.append_array(carried)
 		if not worries.is_empty():
-			lines.append("%s: %d warning%s." % [Tables.word("fairy"), worries.size(), "" if worries.size() == 1 else "s"])
+			lines.append("%s keeps her worries to herself." % Tables.word("fairy") if FairyWish.silence(s) != "" else "%s: %d warning%s." % [Tables.word("fairy"), worries.size(), "" if worries.size() == 1 else "s"])
 			tone = UiKit.RED.lerp(UiKit.TEXT, 0.45)
 			for i: int in worries.size():
 				more.insert(i, "%s: %s" % [Tables.word("fairy"), worries[i]])
+		if _on_the_stair() and OtherStair.thin(_support.size()) != "":
+			lines.push_front(OtherStair.thin(_support.size()))
+			tone = UiKit.RED.lerp(UiKit.TEXT, 0.45)
 		var drilled: Dictionary = Drill.words(_squad.map(func(id: String) -> HeroData: return _h(id)))
 		if not drilled.is_empty():
 			more.append(drilled["text"])
 			if lines.is_empty():
 				lines.append(drilled["text"])
 		if not _support.is_empty():
-			more.append("At the portal each can grab one straggler and bind one wound. When somebody falls you can send them in.")
+			more.append(str(OtherStair.table()["text"]["why" if _on_the_stair() else "portal"]) + ("" if _on_the_stair() else " When somebody falls you can send them in."))
 			if lines.is_empty():
-				lines.append("They wait at the portal.")
+				lines.append("Party 2 fights on its own." if _on_the_stair() else "They wait at the portal.")
 		words = "\n".join(lines) if not lines.is_empty() else "The crown leads. Tap a face to leave them at home."
 	var said: Label = UiKit.para(words, 13, tone)
 	said.max_lines_visible = 3 if get_viewport_rect().size.y > 380.0 else 2
@@ -483,7 +524,7 @@ func _open_tactics() -> void:
 
 func _depart() -> void:
 	_remember()
-	var r: Dictionary = GameState.start_expedition(_floor, _squad, _leader, _plan, _support, _mission)
+	var r: Dictionary = GameState.start_expedition(_floor, _squad, _leader, _plan, _support, _mission, _on_the_stair())
 	if r["ok"]:
 		departed.emit()
 		queue_free()

@@ -52,7 +52,7 @@ static func blow(sim: CombatSimulator, u: CombatUnit) -> float:
 
 ## Whom somebody still goes for: not those who are already on their way out.
 static func foes(sim: CombatSimulator, u: CombatUnit) -> Array[CombatUnit]:
-	var all: Array[CombatUnit] = sim.in_it(1)
+	var all: Array[CombatUnit] = sim.in_sight()
 	if not on(sim) or not listens(u):
 		return all
 	return all.filter(func(m: CombatUnit) -> bool: return not m.special_cd.has("leaving"))
@@ -60,7 +60,7 @@ static func foes(sim: CombatSimulator, u: CombatUnit) -> Array[CombatUnit]:
 
 ## Whether a blow that would have killed lets them go instead.
 static func spares(sim: CombatSimulator, t: CombatUnit, by: CombatUnit) -> bool:
-	if not on(sim) or t.boss or Depths.cold(t) or by == null or by.hero == null or not listens(by):
+	if not on(sim) or t.boss or cold(t) or by == null or by.hero == null or not listens(by):
 		return false
 	_let_go(sim, t)
 	return true
@@ -70,7 +70,7 @@ static func tick(sim: CombatSimulator) -> void:
 	if not on(sim):
 		return
 	for m: CombatUnit in sim.in_it(1):
-		if not m.boss and not Depths.cold(m) and m.ratio() < float(rules()["yields"]) and not m.special_cd.has("leaving"):
+		if not m.boss and not cold(m) and m.ratio() < float(rules()["yields"]) and not m.special_cd.has("leaving"):
 			_let_go(sim, m)
 
 
@@ -129,3 +129,8 @@ static func who_comes(sim: CombatSimulator, band: Array) -> Array:
 	if warned(sim):
 		return band.filter(func(m: Dictionary) -> bool: return not is_same(m, one)) if band.size() > 1 else band
 	return band + [{"kind": one["kind"], "at": (one["at"] as Vector2) + Vector2(0.0, 1.0 if (one["at"] as Vector2).y < sim.bp.size.y * 0.5 else -1.0)}]
+
+
+## The drowned are past giving up, and there is nothing left to spare.
+static func cold(u: CombatUnit) -> bool:
+	return bool(MonsterFactory.row(u.kind).get("drowned", false))

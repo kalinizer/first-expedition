@@ -29,18 +29,18 @@ Each pass takes the first round that is not ticked. A round too large for one pa
 - [x] 15. Items 11 and 12: officers and the rules of the house
 - [x] 16. Items 13, 14 and 15: rebellion with a leader, truth as a danger, execution
 - [x] 17. Item 16: engravings with grades and a price
-- [ ] 18. Items 36 and 39: enemies who remember; three rivals you know
-- [ ] 19. Items 37, 38 and 24: a reputation, a fairy with an interest of her own, a client that cracks
+- [x] 18. Items 36 and 39: enemies who remember; three rivals you know
+- [x] 19. Items 37, 38 and 24: a reputation, a fairy with an interest of her own, a client that cracks
 - [x] 20. Item 1, first part: Floors 11 to 20, their land, enemies and two bosses
-- [ ] 21. Item 9: a second squad who really fight
-- [ ] 22. Items 19 and 20: what five and six stars are; exclusive arms
-- [ ] 23. Item 40: the economy along the whole climb
-- [ ] 24. Item 10: a base of hundreds
-- [ ] 25. Item 1, the rest: Floors 21 to 100, one land a round
+- [x] 21. Item 9: a second squad who really fight
+- [x] 22. Items 19 and 20: what five and six stars are; exclusive arms
+- [x] 23. Item 40: the economy along the whole climb
+- [x] 24. Item 10: a base of hundreds
+- [ ] 25. Item 1, the rest: Floors 21 to 100, one land a round. **Floors 21 to 30 are done. 31 to 100 wait: the owner put them on hold on 30 December 2026**
 - [ ] 26. Item 25: an ending of our own
 - [ ] 27. Item 23: a base that moves
-- [ ] 28. Item 7: the server on this computer only
-- [ ] 29. Items 22 and 21: seasons, a real ranking, the Crack
+- [x] 28. Item 7: the server on this computer only
+- [x] 29. Items 22 and 21: seasons, a real ranking, the Crack (the Crack only as a look at another base)
 
 ## Log
 
@@ -370,14 +370,93 @@ Waiting at Checkpoint 1 for the owner. The diary, pictures and test output are i
 - New: an Android preset, 64-bit ARM. It needs the Android SDK, a Java 17 and a signing key on the machine that builds; none of them is in the repository.
 - Seen in the real client at 1280x720: home by day and night, the beds, the boss of Floor 3. No phone was measured.
 
-### Round 20: Floors 11 to 20, the Sunken Ruin, 30 December 2026, on the branch `visual-overhaul`
-- Ten floors, nine kinds of enemies, two bosses: the Brood Mother on 15, the Half-Black Dragon on 20. Deep water, the drowned who get up once, venom that stays, a breath you see coming. Rules in `core/combat/Depths.gd`, checks in `x_depths.gd`. Pictures: `docs/visual/ruin/floors.jpg`.
-- All of them are live 3D figures. The five drakes come from `tools/figures/drakes.py`; the drowned wear pieces that were already there, in wet colours. No human figure was changed.
-- `main` at build 17 is merged in. Offices and rules are the ones from `main`; what officers may only propose is `Proposals.gd`. The rebellion does not begin while a strike is open.
-- **Balance was measured on whole accounts, because single fights misled.** `TurnTrial` uses people in plain gear: tuned with it, seven real accounts won every first try on 11 to 20 and hardly lost anybody. Enemies there are now about 1.5 times as strong and a first clear gives about half the experience.
-- Fixed: the Orders panel ran off the top of the screen once officers had something to propose. It scrolls now (`x_proposals.gd`).
-- Fixed: snow lay on open water.
-- 80 cases, 4,043 passed, 0 failed.
+### Round 18, 30 December 2026: those who remember
+- **Three Masters you know (item 39, `core/endgame/KnownMasters.gd`, `data/known.json`).** One each of three doctrines, picked by the seed, twelve people to pick from. They write once to introduce themselves, and only they send contracts and letters. How you answer is kept (seven steps, in words on the Ranking page) and moves what they pay and ask, a tenth a step.
+- **Whoever you send away is kept whole** and met again after six days, at your gate, with the friend they left. An hour in the yard, a shut gate, or you pay and the same person comes home, two or three levels on. If the friend died meanwhile, they ask for them first. Whoever went to a Grinder is not met again; their champion is, and turns round at the name.
+- **Somebody your people do not want to kill (item 36, `core/tower/LeftBehind.gd`).** A Master leaves too early and somebody stays up there, by preference somebody you sent away. The floor's page says who and for how long. In the fight your people go for the others first and hold back, and at half their health the person puts the weapon down. Then you decide: a bed, a cart back, or food and the road. Only Cold-Blooded and Hollow people kill them.
+- **An enemy who remembers (item 36, `core/tower/Grudge.gd`).** One that ran away hurt gets a name and comes back for the person who hurt it, higher up, and only if they come. Three times in vain and it gives up. If it wins, it walks off with their weapon and is the nemesis from then on.
+- **Measured, 40 fights each on Floor 4 (`tests/RememberTrial.gd`), won and dead a fight:** level 12: 37 and 1.10 as usual, 35 and 1.55 with somebody left behind, 30 and 2.35 with a grudge. Level 14: 39 and 0.68, 39 and 0.78, 39 and 1.00. As first built each was one enemy more, and at level 10 won fights fell from 9 to 1 and 2. Now they take the place of others. A grudge is still harder; you are told, and can leave that person at home.
+- **Found on the way:** a nemesis whose floor was a chieftain's never came, because nobody follows the first wave there, and no second one could form. It goes one floor higher now, also in older saves. And sending somebody away and buying them back would have been a way to turn Gold into Gems: nobody is sent twice, and coming back costs more than anybody pays.
+- **Whole accounts, the same 12 on Standard before and after:** all reach Floor 10. Buried 179 before and 201 after, days 316 and 335. Single accounts swing by more than that both ways, so 12 cannot tell it from chance. Every account met a grudge, nine of them somebody left behind. 73 cases, 0 failed.
+- **Weak:** the numbers of regard are my judgement. Nobody has played it. The bot of the whole accounts never sends anybody away, so meeting them again is only checked, not measured.
+
+### Round 19, 30 December 2026: what they say about you, what she wants, and the small print
+- **The Master (item 37, `core/citadel/Reputation.gd`, `data/reputation.json`).** Twelve stories, each from something that really happened: the dead, whoever was sent away, the Pad, examples, promises kept and broken, people taken in, how a rebellion ended. A newcomer has heard the loudest and one other, says so at the gate, and comes in trusting or afraid because of it. Stories fade by half in twenty days. Whoever your people carried home has heard nothing.
+- **The fairy (item 38, `core/ai/FairyWish.gd`, `data/fairy.json`).** She wants things of her own, and always says so. Yes, no, or do it yourself: then she says what she will do, does it the next morning, and tells you. After a no she keeps her worries about squads to herself for three days, and that stands where the advice would.
+- **The company (item 24, `core/world/Company.gd`, `data/company.json`).** News, terms and fairy make seven claims. Each turns out false only once it has happened in your account, and somebody writes it in the margin. After the first find a line on the title, the plaza or in the Codex is now and then not the company's. Never a false error, nothing about saves or money.
+- **What it does to an account:** six seeds with and without, all to Floor 10: buried mean 18.8 against 12.8, median 12.5 against 13.5. The mean is one account (61 against 19), and the reason is not known.
+- 20 rules broken on purpose, 20 noticed. Seen in the real client at 1280x720 and partly at 740x360.
+- **Weak:** six accounts are too few to call it harmless. A cruel Master was not measured. The company's story and her wishes are invented on placeholder names; the owner reads them before a release. Nobody has played it.
+
+### Round 20, 30 December 2026: Floors 11 to 20
+- **Ten floors, twelve new enemies, two bosses**, water and nest grounds with rules of their own (`core/combat/Lands.gd`, numbers in `data/floors_1_20.json`), ten things to find and a second closing page. Known floors keep their scenery: Floors 1 to 10 came out identical for 40 accounts before and after.
+- **Measured with whole accounts, not with test squads.** Real accounts have forged gear, engravings and more stars, and the first numbers were far too easy: 0 to 3 dead in 58 first clears. Levels and strength went up and experience came down. After that, seeds 7, 9, 11 and 13: all reached Floor 20, 11 dead in 40 first clears of Floors 11 to 20, every first try won, nobody dead on 17 to 20. Floors 17 to 20 were then made 12% stronger.
+- **Checks whose expectation changed, because floors were added and not to make them pass:** `x_frontier`, `x_live_cast`, `node5_tower`, `x_house` (figures with only a 3D body), `x_traces` (a second page).
+- **Weak:** Hardcore and Unmeasurable are not measured up here. Nobody has played it.
+
+### Round 21, 30 December 2026: the other stair
+- **A second squad that really fights (item 9, `core/combat/OtherStair.gd`, `data/other_stair.json`).** From Floor 6, on Annihilation and Siege floors with three waves or more, the second party goes up the other stair or holds the portal. They have a whole fight of their own, are in the save, and can die there. Below half standing they fall back. Held, half of the floor's last wave never reaches the first squad. A quarter more pay. The page warns when fewer than four go.
+- **Measured, 24 fights each on Floor 7 (`tests/StairTrial.gd`), won and dead a fight, one squad and then two:** level 15: 2 and 4.62, 4 and 4.21. Level 18: 6 and 3.96, 10 and 3.17. As first built the whole last wave went away, and level 15 won 12 and level 18 won 15: no choice at all, only the right answer.
+- **Weak:** squads in these fights have plain gear and no plan, so only the comparison counts. The bot of the whole accounts does not use the other stair.
+
+### Round 22, 30 December 2026: high stars, and a weapon that is somebody's
+- **At five stars somebody names one condition (item 19, `core/hero/HighStars.gd`, `data/high_stars.json`)**, picked by who they are, and it never changes. The page says it and who breaks it today. Kept, they have one act of their own, once a fight. Broken, they still go, but the act sleeps, and it costs loyalty and strain.
+- **A weapon becomes somebody's (item 20)** after three bosses in the same hand: a name, 6% power and 3% critical, in that hand only.
+- **Measured, 30 fights each on Floor 7 at level 17 (`tests/StarTrial.gd`), won and dead a fight:** no high star 8 and 4.17, condition kept 13 and 3.27, broken 11 and 3.77. Good to have, not needed.
+- **Weak:** measured on Floor 7 only. The plan said Floor 20.
+
+### Round 28, 30 December 2026: a game server on this computer
+- **The server plays every account along (item 7, `net/`, `docs/SERVER.md`).** A device does a command at once and sends it up. The server does the same with the same rules and compares a fingerprint of the whole account. If they differ, the server is right. Fights are sent as orders with their tick and fought again. A cut line stops the game and is tried again; in the Tower the server waits a minute and then plays the fight to its end. News is signed and arrives without a new app. Playing offline is as before.
+- **On 127.0.0.1 only,** and the app refuses any other address: the line is not encrypted.
+- **Found on the way:** honest fights were thrown out after a cut line, because the device reported its last order and not the end of the fight, and caught up in steps larger than the server takes. Fixed in the device, no limit loosened. When the branches were joined, the server did not know the other stair and refused every fight with two squads; now it does, and one is fought over the line in `x_server`.
+- **Weak:** only this Mac was tested, so whether a phone or Windows fights to the same last number is not known. A lost code cannot be replaced. How many can play at once is not measured. What friends need before they can join is listed in `docs/SERVER.md`.
+
+### Round 25, first part, 30 December 2026: Floors 21 to 30
+- **Ten floors, twelve new enemies, two bosses, eight new bodies.** The White Road (21 to 25): snow in gusts that shortens how far people shoot, and cold that takes breath first. The Frozen Bastion (26 to 30): ice, where iron holds (`core/combat/Winter.gd`, `render/arena/WinterView.gd`, numbers in `data/floors_1_20.json`). Hearths, staffs and hot food are the answer, and people use them by themselves. Ten things to find and a third closing page.
+- **Known floors did not move:** 100 fingerprints of Floors 1 to 20 are identical before and after, and so are the diaries of three whole accounts up to Floor 20.
+- **Measured with whole accounts, Standard:** seeds 40, 41 and 42 cleared Floor 30 on days 87, 119 and 142, in 11, 15 and 11 tries, with 7, 14 and 10 dead on these ten floors. 25 of 30 first tries won. Seed 45 lost four strong people on 21 and 22 and was not ready for 22 again by day 134, when it was stopped.
+- **Weak:** getting back up after losing the best people can take more than fifty days. Floors 25, 26 and 28 cost nobody. Hardcore and Unmeasurable are not measured. Floors 22, 24, 26 and 29 have not been looked at in the client. Speed on a phone is not measured.
+
+### Round 24, 30 December 2026: a village
+- **Whoever stops going up founds a house,** and others move in, up to twelve a house and 25 houses. A house is a name and a number: nothing to post, feed or build. It gives a tenth of a meal and one gold a day for each of them.
+- **It answers to how the Master is spoken of.** Whoever puts people out and breaks their word sees it empty.
+- **Now and then somebody of a house asks to come in,** at most one in nine days and only when a bed is free. They cost nothing, carry the name of the house and know its founder. When one dies, the house sends nobody for 20 days.
+- **Seen in the base:** a lamp and a few things of a day in front of the small houses at the edge that somebody lives in. The page of all people has a line for each house.
+- **Why not hundreds of people in full:** an hour of base life took 20 ms with 25 people, 41 with 60 and 136 with 120, and the longest 388 ms.
+- **Weak:** the lamps are small beside the big buildings. What the village does to a whole account is not measured yet. The first settlement and hand-made bases have no small houses, so there it is only on the page.
+
+### Round 29, 30 December 2026: seasons, and a ranking with real people on it
+- **Four seasons** of fourteen days in the account's own calendar: The Long Dark, The Open Road, The Roll Call, The Low Bell. Each has two rules and a goal, begins only with a yes, and comes round again after a no. Keeping one pays no gold, gems or renown.
+- **The ranking on a server** has the real accounts beside the invented Masters, by what the server worked out. Never an id, a seed or a code. The daily gold still goes by the invented ones.
+- **The Crack, a first look:** a small drawing of another account's base. Nothing can be done to anybody from there. No contracts, trade or raids: those need both sides to be safe against cheating first.
+- **The line speaks version 2:** server and app have to be renewed together.
+- **Weak:** three automatic accounts that ignore seasons kept none of five; whether somebody who tries can keep one is not measured. No filter for rude base names, and nobody can report one.
+
+### Round 23, 30 December 2026: what gold is for, and accounts that never got up again
+- **Found with a diary of whole accounts** (`tests/ClimbRun.gd diary`): one account sat on Floor 18 for 170 days with 20 strong people and 160,000 gold. All of them had stopped going up, every bed was theirs, and only pairs of beginners went out and died. Gold was short until about day 75 and had no use at all after that.
+- **Whoever stops gives up their bed** and stays, in a house of their own. By itself that was not enough: two of three accounts still stuck.
+- **A patrol wears half as much as a new floor,** and whoever has stopped teaches: a quarter faster for each of them, at most double, for people under 60% of the best teacher's level.
+- **Hired teachers** (The house, Rules): a level a night for whoever is far behind, for gold, up to 60% of what the next floor asks, eight people at most, never the last 4,000. One switch.
+- **Whole accounts on Standard to Floor 20, before the teachers and after:** seed 1 never (84 dead by day 193) and day 73 with 53 dead; 11 day 64 and 41, day 55 and 20; 15 day 109 and 53, day 50 and 22. Seed 3 was last played before patrols changed: day 62, then day 35 and 9. Round 19 was joined in between, so not all of it is the teachers.
+- **The harder two:** Hardcore day 91 with 53 dead and day 196 with 169. Unmeasurable day 31 with 8 dead, and one that lost five on Floor 20 on day 152 and had not come back by day 243, with 161 dead.
+- **Weak:** two accounts a difficulty. An account that loses its best squad late can still need a hundred days. The bot always lets people stop, and turns the teachers on at 12,000 gold.
+
+### Round 24, the plan (not built yet)
+- **Measured first (`tests/CrowdTrial.gd`, this Mac, busy with other runs):** an hour of the base takes 20 ms with 25 people, 41 with 60, 136 with 120, the longest single hour 43, 111 and 388. The save grows from 133 to 567 KB. Hundreds of people simulated in full would stutter, on a phone more so.
+- **It would also be the wrong hundreds.** Nobody is attached to 200 names, and nobody wants to look after them. So: the people one knows stay as they are, around thirty, and a village grows round them.
+- **The village.** Whoever stops going up founds a house. Settlers join it because of who lives there and what is told of the Master (`Reputation`). A house is one line: who leads it, how many live there, what it gives. No beds, no posts, nothing to assign.
+- **What it is for.** A little food and gold, and now and then somebody of a house steps forward with a name, a face and somebody they come from. When they die, that house loses somebody and says so.
+- **Loss.** When the founder dies or is sent away the house goes on under somebody else, or empties. A cruel Master has an empty village.
+- Seen in the base as lights and people further out, not as a list.
+
+### Round 20, a second time: the Sunken Ruin, 30 December 2026
+- Built on `main` while this one was built on `lobby-rings`. Not in the game, see `docs/DEPARTURES.md`. Its general parts are in: strikes, proposals of the officers, holding back, goals that change, sending in the second squad, protection from synthesis, watching a fight again.
+
+### The stories of a world, 30 December 2026 (`core/world/Saga.gd`, `data/saga.json`, `tests/cases/x_saga.gd`)
+- **Every world has a truth of its own**, from the seed alone: who brought its end on, why, what it cost, and who told it otherwise. What everybody believes is wrong. 300 seeds gave 300 truths.
+- **Quests come out of it:** one long story of five steps and a short one for every land, carried by somebody of yours. Steps are done by playing on; only the end asks a question. If the carrier dies, whoever was closest takes it over.
+- Seen on the World page, with a line on the Tower screen for what is done up there.
+- **Limits:** 8 long and 10 short outlines, so two worlds can share an outline with other names, culprits and reasons. The truth does not yet change floors or enemies.
 
 ### On a real tablet, 30 December 2026, on the branch `visual-overhaul`
 - 28 to 60 pictures a second at home and in fights, measured on one tablet: `docs/DEVICE_PROFILING.md` has the numbers and what helped.

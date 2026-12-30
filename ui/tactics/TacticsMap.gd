@@ -294,8 +294,6 @@ func _draw() -> void:
 		draw_line(o + Vector2(0, z * k), o + Vector2(field.size.x, z * k), Color(UiKit.MARK, 0.10 if z % 10 else 0.2), 1.0)
 	for m: Vector3 in bp.mud:
 		_patch(Vector2(m.x, m.y), m.z, Color("8a6440"), "mud", field)
-	for m: Vector3 in bp.water:
-		_patch(Vector2(m.x, m.y), m.z, UiKit.BLUE, "water", field)
 	if "hazards" in bp:
 		for h: Dictionary in bp.get("hazards"):
 			_patch(h["pos"], float(h["radius"]), {"acid": UiKit.GREEN, "poison": UiKit.VIOLET, "magma": UiKit.RED, "frost": UiKit.BLUE}.get(h["kind"], UiKit.GOLD), "fire" if h["kind"] == "magma" else str(h["kind"]), field)

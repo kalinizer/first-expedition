@@ -55,6 +55,17 @@ static func summon(root: int, difficulty: String, banner: String, index: int, at
 	return build(rng, 1 if anomaly else star, world, index, anomaly, authored, taken_names, carers)
 
 
+## Somebody from a house round the base: a normal summon, only that the world is known.
+static func villager(root: int, difficulty: String, index: int, atlas: Array[DimensionData], world_id: int, taken_names: Dictionary) -> HeroData:
+	var rng: DeterministicStream = DeterministicStream.derive(root, "HERO", index * 2)
+	var star: int = star_for_roll(difficulty, "normal", rng.range_i(0, 9999))
+	var from: DimensionData = rng.pick(atlas)              # drawn also when the world is known
+	for w: DimensionData in atlas:
+		if w.dimension_id == world_id:
+			from = w
+	return build(rng, star, from, index, false, {}, taken_names)
+
+
 static func levy(root: int, difficulty: String, index: int, atlas: Array[DimensionData], taken_names: Dictionary) -> HeroData:
 	var rng: DeterministicStream = DeterministicStream.derive(root, "HERO", index * 2)
 	var h: HeroData = build(rng, 1, rng.pick(atlas), index, index == anomaly_index(root, difficulty), {}, taken_names)

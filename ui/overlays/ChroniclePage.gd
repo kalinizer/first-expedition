@@ -69,6 +69,11 @@ func _write(list: VBoxContainer, s: GameSession) -> void:
 	for f: Dictionary in fallen:
 		list.add_child(_dead(s, f))
 
+	if not Seasons.done(s).is_empty():
+		list.add_child(_head("Seasons"))
+	for d: Dictionary in Seasons.done(s):
+		list.add_child(_text("%s %s." % [Seasons.line(d), Seasons.how(d)], 15, UiKit.SEPIA))
+
 	var unrecorded: int = came - accounted
 	if s.sent_away.is_empty() and unrecorded == 0:
 		return

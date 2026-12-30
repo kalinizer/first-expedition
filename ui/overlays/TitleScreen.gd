@@ -42,6 +42,7 @@ var _account: Dictionary = {}              # what the save says, or empty
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	theme = UiKit.theme()
+	LiveContent.wake()
 	var status: int = GameState.save_status()
 	if status == IronmanSerializer.Status.OK:
 		_account = IronmanSerializer.newest(GameState.slot)["data"]
@@ -71,6 +72,8 @@ func _ready() -> void:
 	add_child(_signs)
 	_show_form(_menu == null)
 	_show_choices()
+	if GameState.parting != "":
+		_open_server()
 
 
 ## The picture is wider than any screen it has to fill: it is cut at the sides, and on a very wide phone at the top.
@@ -155,7 +158,7 @@ func _name_of(small: bool) -> Control:
 		under.draw_polyline_colors(PackedVector2Array([Vector2(1, y), Vector2(120, y), Vector2(214, y)]), PackedColorArray([UiKit.GILT, UiKit.GILT, Color(UiKit.GILT, 0.0)]), 1.0, true)
 		under.draw_colored_polygon(PackedVector2Array([Vector2(-3, y), Vector2(1, y - 4), Vector2(5, y), Vector2(1, y + 4)]), UiKit.GILT))
 	words.add_child(under)
-	var block: VBoxContainer = UiKit.col([words, UiKit.label("Nobody comes back twice.", 17, Color(UiKit.IVORY, 0.82), "quote")], 4)
+	var block: VBoxContainer = UiKit.col([words, UiKit.label(_motto(), 17, Color(UiKit.IVORY, 0.82), "quote")], 4)
 	block.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
 	block.anchor_right = 0.0
 	block.offset_left = SIDE
@@ -164,6 +167,12 @@ func _name_of(small: bool) -> Control:
 	UiKit.slide_in(block, Vector2(-26, 0), 0.5, 0.1)
 	UiKit.fade_in(whose, 0.5)
 	return all
+
+
+## The line under the name. In an account that has found something out it is another one on some days.
+func _motto() -> String:
+	var other: String = "" if _account.is_empty() else Company.crack(int(_account["root"]), int(_account["clock"]["hours"]) / 24 + 1, _account.get("company", {}), "title")
+	return other if other != "" else "Nobody comes back twice."
 
 
 ## Everything that is not a choice is one large button with nothing on it.
@@ -187,6 +196,7 @@ func _choices_of() -> Control:
 		c.add_child(Pennant.button("Choose a world", "world", false, _open_form))
 	else:
 		c.add_child(Pennant.button("Continue", "play", true, _enter))
+	c.add_child(Pennant.button("Play on a server", "chain", false, _open_server))
 	c.add_child(Pennant.button("News", "log", false, _open_news))
 	if not _account.is_empty():
 		c.add_child(Pennant.button("Account", "person", false, _open_account))
@@ -247,6 +257,16 @@ func _open_settings() -> void:
 	add_child(SettingsOverlay.new())
 
 
+## An account that lies somewhere else. The one on this device is not touched.
+func _open_server() -> void:
+	var page: ServerOverlay = ServerOverlay.make(GameState.parting)
+	GameState.parting = ""
+	page.ready_to_play.connect(func(link: ServerLink) -> void:
+		GameState.go_online(link)
+		started.emit())
+	add_child(page)
+
+
 func _open_news() -> void:
 	var page: Sheet = Sheet.new()
 	add_child(page)
@@ -254,6 +274,13 @@ func _open_news() -> void:
 	var list: VBoxContainer = UiKit.col([], 14)
 	for n: Dictionary in Tables.table("news")["items"]:
 		list.add_child(UiKit.col([UiKit.label(n["kind"], 13, UiKit.MARK, "strong"), UiKit.para(n["title"], 20, UiKit.TEXT), UiKit.para(n["text"], 15)], 1))
+	for id: String in Company.news():
+		var beside: String = Company.margin(_account.get("company", {}), id)
+		var item: VBoxContainer = UiKit.col([UiKit.label(Company.words("from"), 13, UiKit.MARK, "strong"), UiKit.para(Company.row(id)["title"], 20, UiKit.TEXT if beside == "" else UiKit.FAINT),
+			UiKit.para(Company.claim(id), 15, UiKit.SOFT if beside == "" else UiKit.FAINT)], 1)
+		if beside != "":
+			item.add_child(TermsPage.by_hand(beside))
+		list.add_child(item)
 	page.body.add_child(UiKit.scroll(UiKit.pad(list, 0, 0, 8, 0)))
 
 

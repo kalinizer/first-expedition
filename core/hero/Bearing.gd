@@ -11,6 +11,7 @@ class_name Bearing extends RefCounted
 ##   near  {hero id: calm}: less afraid while that person fights beside them
 ##   guard hero id they step in for
 ##   dread {monster kind: fear}: more afraid while one of those is close
+##   warm  share of the cold it keeps off (see Winter)
 ##   memory true when it comes from a memory, whose fear together has a ceiling
 ##   estranged hero id of an enemy in the same squad: they do not step in for each other
 
@@ -68,6 +69,7 @@ static func parts(s: GameSession, h: HeroData, squad: Array = [], floor_num: int
 				"Sworn enemy of %s: in one squad, %s, and neither will step in for the other") % [foe.given_name(), words({"fear": fear})]})
 	out.append_array(_remembered(s, h, squad, floor_num))
 	out.append_array(Enough.parts(s, h))
+	out.append_array(Winter.parts(s, h, squad, floor_num))
 	out.append_array(House.parts(s))
 	out.append_array(Witness.parts(s, h, squad))
 	out.append_array(Nature.clashes(s, h, squad, leader_id))
@@ -143,6 +145,8 @@ static func sway(s: GameSession, h: HeroData, squad: Array, floor_num: int, lead
 		for k: String in ["guard", "estranged"]:
 			if part.has(k):
 				out[k].append(part[k])
+		if part.has("warm"):
+			out["warm"] = float(out.get("warm", 0.0)) + float(part["warm"])
 		if part.has("haunt") and not out.has("haunt"):
 			out["haunt"] = part["haunt"]
 		out["why"].append(part["text"])

@@ -1,0 +1,21 @@
+{
+  "_note": "Round 21, core/combat/OtherStair.gd. A second squad that fights at the same time. from_floor: the first floor with another stair. waves: how many waves a floor needs for it. most: how many of theirs the second squad meets as one wave. stand: fewer than this share of them on their feet, and they fall back. left: how much of the last wave still comes to the first squad. few: fewer than this and the page says so. pay: what holding it adds to everything the floor pays.",
+  "from_floor": 6,
+  "modes": ["Annihilation", "Siege"],
+  "waves": 3,
+  "left": 0.5,
+  "few": 4,
+  "stand": 0.5,
+  "pay": 0.25,
+  "text": {
+    "why": "Party 2 goes up the other stair and fights there on its own. If they hold, only half of the last attack reaches the others, and the floor pays a quarter more. If they fall back, whoever is left comes up behind the first squad.",
+    "alone": "One person against two waves. They will not hold that stair.",
+    "thin": "{count} people against two waves is thin.",
+    "portal": "At the portal nobody fights. Each can grab one straggler and bind one wound.",
+    "down": "{name} is down, on the other stair.",
+    "held": "The other stair is ours!",
+    "fell": "They are coming up behind us!",
+    "said_held": "The second squad held the other stair.",
+    "said_fell": "The second squad was driven off the other stair."
+  }
+}

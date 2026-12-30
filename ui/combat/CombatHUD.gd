@@ -287,7 +287,7 @@ func _open_shop() -> void:
 		return
 	placing = {}
 	_close_stances()
-	_shop_slow = not sim.ctl.slowmo and sim.ctl.start_slowmo()
+	_shop_slow = not sim.ctl.slowmo and GameState.start_slow()
 	_tray = ShopTray.new()
 	_tray.anchor_left = 0.0
 	_tray.anchor_right = 1.0
@@ -324,7 +324,7 @@ func close_shop(keep_slow: bool = false) -> void:
 
 func _end_slow() -> void:
 	if _shop_slow:
-		sim.ctl.stop_slowmo()
+		GameState.stop_slow()
 	_shop_slow = false
 
 
@@ -442,6 +442,8 @@ static func objective(s: CombatSimulator) -> String:
 		return "Portal closes in %d s. %s" % [ceili(s.ctl.portal_left), who]
 	var foes: int = s.living(1).size()
 	var where: String = "Mock battle, Floor %d" % s.bp.floor_number if s.mock else SideDoors.name_of(s.bp.floor_number)
+	if s.front != null:
+		where += ", other stair " + {"": "%d up" % OtherStair.standing(s), "clear": "held"}.get(s.front.outcome, "lost")
 	for b: Dictionary in s.structures:
 		if b["kind"] in ["gate", "crystal", "wagon"]:
 			return "%s, %s %d%%" % [where, s.bp.ward.get("name", b["kind"]), ceili(100.0 * float(b["hp"]) / float(b["max_hp"]))]

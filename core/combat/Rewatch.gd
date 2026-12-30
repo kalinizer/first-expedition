@@ -8,6 +8,9 @@ const ORDERS: Array[String] = ["arrow", "flare", "evac", "hold", "shift", "shop"
 
 ## Called when everything about an expedition is settled and nobody has moved yet.
 static func begin(s: GameSession) -> void:
+	if s.raid.front != null:                 # two fights at once are not kept: one alone would come out differently
+		s.last_fight = {}
+		return
 	var people: Array[Dictionary] = []
 	for u: CombatUnit in s.raid.units:
 		if u.hero != null:

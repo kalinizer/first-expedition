@@ -1,0 +1,24 @@
+{
+  "_note": "Round 22, core/hero/HighStars.gd. from: the star at which somebody has a will and a fight of their own. terms: the one condition they go on. of: the past that makes them ask for it; everybody else is given one by who they are. line: what they say. broken: who breaks it today.",
+  "from": 5,
+  "terms": {
+    "whole": {"of": ["Plague-marked"], "line": "Nobody goes up hurt.", "broken": "{other} is hurt"},
+    "ready": {"of": ["Mentor"], "line": "Nobody goes who is not ready.", "broken": "{other} is not half as far as they are", "share": 0.5},
+    "rested": {"of": ["Buried"], "line": "Nobody goes who has not slept.", "broken": "{other} is worn out", "stress": 60},
+    "full": {"of": ["Sole Survivor", "Orphaned"], "line": "Five go, or nobody does.", "broken": "there are only {count} of you", "count": 5},
+    "led": {"of": ["Deserter", "Oathbroken"], "line": "I follow nobody I have outgrown.", "broken": "{other} leads, and is two stars below them", "below": 2}
+  },
+  "kept": {"loyalty": 1.5},
+  "broke": {"loyalty": -5.0, "stress": 7.0},
+  "_signs_note": "The act only they have, once in a fight. By what they hold. friends: how many have to be under share of their health; edge: or how low they are themselves; a boss who is enraged is always reason enough.",
+  "when": {"friends": 2, "share": 0.45, "edge": 0.35},
+  "sixth": 1.35,
+  "signs": {
+    "wall": {"of": ["sword", "bulwark", "hammer"], "name": "Not One Step", "text": "Once in a fight every enemy near them turns on them, and everybody else takes 30% less for six seconds.", "time": 6.0},
+    "storm": {"of": ["axe", "twin", "dagger", "fists", "spear"], "name": "All of It at Once", "text": "Once in a fight they hit everybody within four metres, twice as hard as they can.", "reach": 4.0, "power": 2.0},
+    "still": {"of": ["bow", "crossbow", "wand", "staff"], "name": "Nobody Moves", "text": "Once in a fight every enemy in sight is stopped for two seconds, and what they were about to do is broken off.", "time": 2.0, "boss": 0.8},
+    "hearth": {"of": ["satchel", "banner"], "name": "Everybody Goes Home", "text": "Once in a fight everybody gets a fifth of their health back, and whoever had lost their head finds it.", "heal": 0.2}
+  },
+  "_own_note": "A weapon that has killed this many bosses in one hand is that person's. effects: what it gives them. Whoever takes it up after them has to kill wakes bosses with it first.",
+  "own": {"bosses": 3, "wakes": 1, "effects": {"power": 0.06, "crit": 0.03}}
+}

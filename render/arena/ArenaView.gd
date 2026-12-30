@@ -33,13 +33,12 @@ const COLD: Color = Color("7fd0f5")       # what a wand throws
 const BLOWS: Dictionary = {"sword": "cut", "dagger": "stab", "spear": "stab", "axe": "chop", "bow": "pierce", "staff": "scorch", "club": "chop",
 	"hammer": "smash", "twin": "cut", "crossbow": "pierce", "wand": "sting", "fists": "punch", "satchel": "clink", "bulwark": "bash", "banner": "stab"}
 const VOICE: Dictionary = {"warg": 0.62, "warg_rider": 0.85, "toad": 0.5, "hobgoblin": 0.7, "shaman": 1.12, "cutpurse": 1.15,
-	"drowned": 0.55, "drowned_bow": 0.6, "drowned_guard": 0.48, "drowned_cantor": 0.7, "hatchling": 1.2, "spitter": 0.9, "drake": 0.6}      # how high they cry out
+	"drowned": 0.55, "drowned_bow": 0.6, "drowned_guard": 0.48, "hatchling": 1.2, "spitter": 0.9, "drake": 0.6}      # how high they cry out
 const LIES: float = 0.42                 # when a falling body meets the ground
 const TEAM: Color = Color("5fd0ff")
 const LEAD: Color = Color("ffc94d")
 const WOOD: Array[Color] = [Color("8a6442"), Color("6c4c30"), Color("a87346"), Color("4b3423")]
 const EARTH: Array[Color] = [Color("6b5442"), Color("4f3f31"), Color("8a7258")]
-const DROWNED: Color = Color(1.3, 1.62, 1.6)
 const STEEL: Array[Color] = [Color("b9c4cf"), Color("7d8896"), Color("e6edf3")]
 
 var sim: CombatSimulator
@@ -85,6 +84,7 @@ var _plate_at: Dictionary = {}      # uid -> {pick, off}: where the plate went l
 var _bolt_lamp: OmniLight3D
 var _gate_lamp: OmniLight3D
 var _night: NightView                    # only in an infiltration
+var _winter: WinterView                  # only on a cold floor
 var _built: Dictionary = {}         # structure id -> node
 var _falling: Array[Dictionary] = []
 
@@ -122,6 +122,9 @@ func open(simulator: CombatSimulator, cam: MasterCamera, over: TacticalSwipeOver
 	if not sim.night.is_empty():
 		_night = NightView.new(sim)
 		add_child(_night)
+	if not sim.winter.is_empty():
+		_winter = WinterView.new(sim, place)
+		add_child(_winter)
 	people.cast_shadows(place.shadow_lean)
 	_expect_company()
 	camera.min_distance = 13.0
@@ -339,6 +342,14 @@ func _react(e: Dictionary) -> void:
 		"nemesis":
 			overlay.say(u.uid, "%s's %s" % [e["of"], e["weapon"]], Color("ff8a6b"))
 			Sound.play("ambush")
+		"grudge":
+			overlay.say(u.uid, "Looks for %s" % e["by"], Color("ff8a6b"))
+			Sound.play("ambush")
+		"left_one":
+			overlay.say(u.uid, "%s, of %s" % [u.label, e["rival"]], Color("c4b5fd"))
+		"yield":
+			overlay.say(u.uid, "Puts it down", Color("c4b5fd"))
+			_dust(u.pos, 4, 0.7, 0.6)
 		"chain":
 			var hit: CombatUnit = sim.unit(int(e["on"]))
 			overlay.say(u.uid, str(e["name"]), Color("ffd45e"))
@@ -373,7 +384,7 @@ func _react(e: Dictionary) -> void:
 				_startle()
 				Sound.play("roar", 0.0, 0.72)
 			else:
-				Sound.play("squeal", 0.0, VOICE.get(u.kind, 1.0))
+				Sound.play("squeal" if u.kind != LeftBehind.KIND else "death", 0.0, VOICE.get(u.kind, 1.0))
 		"hero_die":
 			var fall: Vector2 = _blow.get(u.uid, -u.facing)
 			_drops_of_blood(at, fall.normalized(), 6)
@@ -534,13 +545,6 @@ func _react(e: Dictionary) -> void:
 				var a: CombatUnit = sim.unit(id)
 				if a != null:
 					fx.play(Fx.RING, to3(a.pos, 0.08), Vector2.ONE * 3.0, Color("38bdf8"), 0.5, 0.0, "flat")
-		"rises":
-			fx.play(Fx.RING, to3(e["at"], 0.06), Vector2.ONE * 2.6, Color("6fd8cc"), 0.6, 0.0, "flat")
-			sparks.burst(to3(e["at"], 0.3), Color("a6f4e0"), 9, 2.4, 0.6, 4.0)
-			Sound.play("splash", -4.0, 0.9)
-		"breath":
-			fx.play(Fx.GLOW, at + Vector3(0, 1.2, 0), Vector2.ONE * 5.0, Color("9ad84a", 0.8), 1.6)
-			overlay.banner("His throat glows", "bad")
 		"rout":
 			_dust(u.pos, 6, 0.9, 0.9)
 			sparks.burst(at + Vector3(0, 0.8, 0), Color("a78bfa"), 5, 2.0, 0.5, 2.0)
@@ -599,6 +603,40 @@ func _react(e: Dictionary) -> void:
 				camera.shake = 0.7
 				_stop(0.08)
 				Sound.play("slam")
+		"gust":
+			if bool(e["on"]):
+				camera.shake = maxf(camera.shake, 0.12)
+				Sound.play("whiff", 2.0)
+		"relight":
+			fx.play(Fx.BLAST, to3(e["at"], 0.8), Vector2.ONE * 2.2, Color("ff8a2e"), 0.5, 1.0, "face", 0.0, Vector3(0, 0.8, 0))
+			fx.play(Fx.RING, to3(e["at"], 0.08), Vector2.ONE * 5.6, Color("ffb45c"), 0.5, 0.0, "flat")
+			fx.light(to3(e["at"], 1.2), Color("ff9a3d"), 6.0, 2.6, 0.5)
+			Sound.play("plant")
+		"snuff":
+			_dust(e["at"], 7, 1.1, 0.9, Color("7c8490"))
+			fx.play(Fx.RING, to3(e["at"], 0.08), Vector2.ONE * 5.6, COLD, 0.6, 0.0, "flat")
+			Sound.play("sting", -2.0)
+		"spark":
+			fx.play(Fx.SPARKLE, at, Vector2(1.2, 1.8), Color("ff9a3d"), 0.5, 0.0, "up")
+		"burrow", "emerge":
+			_dust(e["at"], 11, 1.3, 1.5, WinterView.SNOW)
+			sparks.debris(to3(e["at"], 0.4), [WinterView.SNOW, Color("c4d4e4"), Color("9cb4cc")], 14, 5.0, 2.2, 0.5)
+			camera.shake = maxf(camera.shake, 0.22)
+			Sound.play("smash", -2.0)
+		"vanish":
+			_dust(e["at"], 12, 1.7, 1.8, WinterView.SNOW)
+			Sound.play("whiff")
+		"clad", "refreeze":
+			fx.play(Fx.SPIKES, to3(u.pos, 1.0), Vector2(2.4, 2.0) * (1.6 if u.boss else 1.0), Color("7cc4ee"), 0.7, 0.0, "up")
+			fx.play(Fx.RING, to3(u.pos, 0.08), Vector2.ONE * 2.6, COLD, 0.4, 0.0, "flat")
+			if e.has("from"):                # whose hands it came from
+				fx.play(Fx.SPARKLE, shown_position(int(e["from"])) + Vector3(0, 1.4, 0), Vector2(1.4, 2.0), COLD, 0.6, 0.0, "up")
+			Sound.play("block")
+		"slide":
+			var way: Vector2 = u.pos - (e["from"] as Vector2)
+			_dust((e["from"] as Vector2) + way * 0.5, 3, 0.7, 0.6, Color("cfe6f4"))
+		"hazard" when str(e["kind"]) == "frost":
+			fx.play(Fx.SPARKLE, to3(e["at"], 1.2), Vector2(1.2, 2.0), COLD, 0.6, 0.0, "up")
 		"hazard":
 			if str(e["kind"]) == "fire":
 				fx.play(Fx.GLOW, to3(e["at"], 0.6), Vector2.ONE * 2.6, Color("ff7a35"), 0.5)
@@ -990,6 +1028,8 @@ func _draw_field(delta: float, pace: float) -> void:
 		_draw_trace()
 	if _night != null:
 		_night.draw(marks, people, delta)
+	if _winter != null:
+		_winter.draw(marks, fx, delta)
 	for u: CombatUnit in sim.units:
 		_draw_unit(u, blend, delta)
 	marks.finish()
@@ -1053,11 +1093,15 @@ func _draw_shots() -> Array[Dictionary]:
 
 
 func _draw_unit(u: CombatUnit, blend: float, delta: float) -> void:
-	if u.gone:
+	var kneels: bool = u.gone and u.kind == LeftBehind.KIND      # they stay where they put the weapon down
+	if u.gone and not kneels:
 		_fade[u.uid] = float(_fade.get(u.uid, 1.0)) + delta * 2.5
 		if float(_fade[u.uid]) >= 1.0:
 			return
 	if u.dead and u.team == 1 and not u.boss and u.state_time > 2.2:
+		return
+	if u.team == 1 and u.hidden and u.active():      # under the snow, or lost in it: WinterView shows what there is to see
+		_shown[u.uid] = to3(u.pos)
 		return
 	var p: Vector3 = to3(u.last_pos.lerp(u.pos, blend) if u.active() else u.pos) + Vector3(float(_aside.get(u.uid, 0.0)), 0, 0)
 	_shown[u.uid] = p
@@ -1070,17 +1114,14 @@ func _draw_unit(u: CombatUnit, blend: float, delta: float) -> void:
 	if u.dead and not u.boss:
 		var gone: float = clampf(u.state_time / LIES, 0.0, 1.0)
 		p += to3((_blow.get(u.uid, -u.facing) as Vector2) * SLIDE * (1.0 - (1.0 - gone) * (1.0 - gone)))
-	if not sim.bp.water.is_empty():         # the bed of a pool lies lower than the floor, and whoever wades is in it to the shins
-		var deepest: float = 0.0
-		for w: Vector3 in sim.bp.water:
-			deepest = maxf(deepest, 1.0 - smoothstep(w.z * 0.72, w.z, Vector2(p.x, p.z).distance_to(Vector2(w.x, w.y))))
-		p.y -= (0.42 if not u.boss else 0.25) * deepest
 	var white: float = (0.12 if u.boss else 0.24) if float(_flash[u.uid]) > 0.0 else 0.0
-	var fade: float = float(_fade.get(u.uid, 0.0)) if u.gone else clampf((u.state_time - 1.2), 0.0, 1.0) if u.dead and u.team == 1 and not u.boss else 0.0
+	var fade: float = 0.0 if kneels else float(_fade.get(u.uid, 0.0)) if u.gone else clampf((u.state_time - 1.2), 0.0, 1.0) if u.dead and u.team == 1 and not u.boss else 0.0
 	if not u.dead:
 		marks.shadow(p, 0.52 if u.team == 0 else 0.46 if not u.boss else 0.95)
 		if u.team == 0:
 			marks.disc(p, 0.66, Color("fbbf24", 0.75) if u.leader else Color("7dd3fc", 0.55), 5)
+		elif u.kind == LeftBehind.KIND:
+			marks.disc(p, 0.6, Color("c4b5fd", 0.6), 5)
 		elif not u.boss:
 			marks.disc(p, 0.54, Color("ff5d73", 0.42), 5)
 	var glow: float = 0.0
@@ -1150,6 +1191,14 @@ func _draw_unit(u: CombatUnit, blend: float, delta: float) -> void:
 		opts["cut"] = LiveFigures.cut_of(u.hero.visual)
 		people.add(u.uid, ModularSpriteAssembler.hero_layers(u.hero.visual, u.hero.star_rank, u.hero.engraving_awake, u.hero.weapon_broken()),
 			Palettes.hero_row(u.hero.visual), p, act, t, look, delta, white, fade, glow, 1.0, opts)
+	elif u.kind == LeftBehind.KIND:
+		var h: HeroData = LeftBehind.person(sim)
+		if kneels:
+			act = "chop"
+			t = KNEEL_POSE
+		opts["cut"] = LiveFigures.cut_of(h.visual)
+		opts["mood"] = "worried"
+		people.add(u.uid, ModularSpriteAssembler.hero_layers(h.visual, h.star_rank, h.engraving_awake, false), Palettes.hero_row(h.visual), p, act, t, look, delta, white, fade, 0.0, 1.0, opts)
 	elif u.boss and not MonsterFactory.row(u.kind).has("layers"):
 		var layers: Array[String] = ModularSpriteAssembler.chief_layers(u.guard > 0.0)
 		people.add(u.uid, layers, Palettes.row_for("chief"), p, u.state, t, u.facing, delta, white, fade, 0.3 if u.enraged else 0.0, 1.0,
@@ -1162,8 +1211,6 @@ func _draw_unit(u: CombatUnit, blend: float, delta: float) -> void:
 			parts = parts.filter(func(l: String) -> bool: return not l.begins_with("off_"))
 		if u.elite != "":
 			opts["outline"] = ELITE
-		if Depths.cold(u):               # wet skin takes the light, and they have to stand out from the squad
-			opts["tint"] = DROWNED
 		if u.boss and _boss_thin > 0.0:
 			opts["tint"] = Color.WHITE.lerp(Color(0.52, 0.52, 0.74), _boss_thin)
 		people.add(u.uid, parts, Palettes.foe_row(u.kind, who), p, act, t, look, delta, white, fade, 0.3 if u.enraged else 0.0, float(row.get("size", 1.0)) * (1.12 if u.elite != "" else 1.0), opts)

@@ -17,6 +17,12 @@ static func table(file: String) -> Dictionary:
 	return _cache[file]
 
 
+## Lays a newer copy over the one in the app, until the app is closed. Only for what LiveContent has checked.
+static func lay_over(file: String, newer: Dictionary) -> void:
+	newer.make_read_only()
+	_cache[file] = newer
+
+
 static func word(key: String) -> String:
 	return str(table("names").get(key, key))
 

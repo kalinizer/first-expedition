@@ -12,6 +12,7 @@ static var _roads: Array[Array] = [[], [], []]     # per ward: the ways people t
 static var _host: Node3D
 static var _taken: Array[Vector3] = []          # x, z and radius of what is kept clear, and of what already stands
 static var _rects: Array[Rect2] = []
+static var homes: Array[Array] = []                    # the small houses that stand: [ward, place, yaw], for whoever moves in
 static var _quads: Array[PackedVector2Array] = []      # the same in a plan, where buildings are turned
 
 
@@ -22,6 +23,7 @@ static func build(host: Node3D) -> Array[CitadelKit]:
 	var rng: DeterministicStream = DeterministicStream.new(int(ThreeTerraceCitadel.variant["scatter"]))
 	var out: Array[CitadelKit] = []
 	_host = host
+	homes.clear()
 	var grown: Array[Array] = []
 	_lay_roads()
 	_keep_clear()
@@ -421,6 +423,8 @@ static func _houses(k: CitadelKit, t: int, look: Dictionary, lamp: Color, rng: D
 		_take(p, 2.1)
 		left -= 1
 		_house(k, Vector3(p.x, ThreeTerraceCitadel.FLOOR[t], p.y), rad_to_deg(-a) - 90.0, look, rng)
+		if ThreeTerraceCitadel.ruined(t) <= 0.0:
+			homes.append([t, Vector3(p.x, ThreeTerraceCitadel.FLOOR[t], p.y), rad_to_deg(-a) - 90.0])
 	for i: int in 150:                                 # and the small things of a day, in heaps, wherever there is a gap
 		var p: Vector2 = Vector2(g.x, g.y) + Vector2.from_angle(rng.range_f(0, TAU)) * sqrt(rng.range_f(0.1, 1.0)) * g.z
 		var turn: float = rng.range_f(0, 360)

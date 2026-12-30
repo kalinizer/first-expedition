@@ -4,6 +4,7 @@ class_name Trace extends RefCounted
 ## the numbers are in data/traces.json. A fight keeps its state in CombatSimulator.trace:
 ## {floor, places: [bool], left, sent: [uid], seen, done, by: hero id}. {} when there is nothing left to find.
 
+const LASTS: Array[String] = ["last", "last2", "last3"]     # what ten of them say together
 const NEAR_FOE: float = 3.0            # with a blade this close nobody reads
 
 
@@ -19,18 +20,15 @@ static func rule(key: String) -> float:
 	return float(table()["rules"][key])
 
 
-## A page of the Archive: a floor's number, or what ten of them say together.
+## A page of the Archive: a floor's number, or one of LASTS.
 static func page(key: String) -> Dictionary:
-	return table()[key] if key.begins_with("last") else row(int(key))
+	return table()[key] if LASTS.has(key) else row(int(key))
 
 
-## Which of the pages that need ten others have been earned: "last" for the Frontier, "last_ruin" for the Ruin.
-static func complete(s: GameSession) -> Array[String]:
-	var out: Array[String] = []
-	for key: String in ["last", "last_ruin"]:
-		if range(int(table()[key]["floors"][0]), int(table()[key]["floors"][1]) + 1).all(func(f: int) -> bool: return s.traces.has(str(f))):
-			out.append(key)
-	return out
+## Those of LASTS for which everything has been found.
+static func whole(s: GameSession) -> Array[String]:
+	return LASTS.filter(func(k: String) -> bool:
+		return range(int(table()[k]["floors"][0]), int(table()[k]["floors"][1]) + 1).all(func(f: int) -> bool: return s.traces.has(str(f))))
 
 
 ## Where it lies. From a stream of its own, so that nothing else on a floor has moved.
@@ -182,11 +180,11 @@ static func bring_home(s: GameSession) -> Dictionary:
 	var f: int = int(t["floor"])
 	var r: Dictionary = row(f)
 	var by: HeroData = s.hero(str(t["by"]))
-	var had: Array[String] = complete(s)
+	var before: Array[String] = whole(s)
 	s.traces[str(f)] = {"day": s.clock.day(), "who": by.given_name()}
 	by.remember({"kind": "trace", "day": s.clock.day(), "floor": f, "what": r["short"]})
 	s.citadel.gems += int(rule("gems"))
-	for key: String in complete(s):
-		if not had.has(key):
-			s.say(str(table()[key]["text"]))
+	for k: String in whole(s):
+		if not before.has(k):
+			s.say(str(table()[k]["text"]))
 	return {"name": r["name"], "text": r["text"], "by": by.given_name(), "gems": int(rule("gems")), "renown": int(rule("renown"))}

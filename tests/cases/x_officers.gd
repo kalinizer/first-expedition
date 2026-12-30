@@ -18,8 +18,39 @@ func run() -> void:
 	_one_of_each()
 	_what_rules_do()
 	_a_week_alone()
+	_teachers()
 	_saved()
 	finished = true
+
+
+func _teachers() -> void:
+	var s: GameSession = _base()
+	s.floors_cleared = 9
+	s.citadel.gold = 20000
+	for h: HeroData in s.heroes:
+		h.level = 12
+	var low: HeroData = s.heroes[0]
+	low.level = 3
+	low.experience = 0
+	low.star_rank = 1
+	var gone: HeroData = s.heroes[1]
+	gone.level = 2
+	gone.feats["stopped"] = 1
+	var tonight: Array[Dictionary] = House.school(s)
+	check(tonight.size() == 1 and tonight[0]["who"] == low, "they take whoever is far behind, and nobody who has stopped")
+	House.teach(s)
+	same(low.level, 3, "nobody is taught before it was read out")
+	check(s.turn_decree("hired_teachers")["ok"], "it can be read out from the first day")
+	House.teach(s)
+	same(low.level, 4, "one level in a night")
+	same(s.citadel.gold, 20000 - 60 - 90, "for its price")
+	s.citadel.gold = 4100
+	House.teach(s)
+	same(low.level, 4, "and never with the last of the gold")
+	s.citadel.gold = 50000
+	for i: int in 30:
+		House.teach(s)
+	check(low.level <= floori(0.6 * SideDoors.asks(10)), "they stop well before what the next floor asks")
 
 
 func _base(people: int = 8) -> GameSession:

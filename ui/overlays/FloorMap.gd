@@ -76,6 +76,9 @@ func _about_door(s: GameSession) -> void:
 	c.add_child(UiKit.col([UiKit.fit(str(row["name"]), 30, UiKit.TEXT, "title"), UiKit.fit("Gives %s" % row["gives"], 15, UiKit.SOFT)], -2))
 	c.add_child(UiKit.para(str(row["rule"]), 15, UiKit.MARK))
 	c.add_child(UiKit.para(str(row["intro"]), 15))
+	for id: String in Saga.running(s):
+		if Saga.task(s, id) != "" and Saga.open(s, id)["goal"] in ["climb", "pair", "whole", "kills"]:
+			c.add_child(UiKit.para("%s: %s" % [Saga.of(s)["stories"][id]["title"], Saga.task(s, id)], 15, UiKit.GOLD))
 	c.add_child(ExpeditionOverlay.door_pays(at))
 	var dead: Array[Dictionary] = lost_on(s, SideDoors.place_of(at))
 	if not dead.is_empty():

@@ -27,9 +27,6 @@ const PIECES: Dictionary = {"main_wraps": ["wraps_r"], "off_wraps": ["wraps_l"],
 const MOVING: Dictionary = {"eyes": 5.0, "shut": 6.0, "arrow": 7.0, "brows": 8.0}
 const MOODS: Dictionary = {"worried": 1.0, "shocked": 2.0, "angry": 3.0, "tired": 4.0}
 
-## Animals whole in one piece, each with a file of its own (tools/figures/drakes.py).
-const DRAKES: Array[String] = ["body_hatchling", "body_spitter", "body_drake", "body_brood_mother", "body_black_dragon"]
-
 var _looks: Array[ShaderMaterial] = []      # plain, and the one that shows through whoever stands in front
 var _shaders: Array[ShaderMaterial] = []    # every pass, for what all of them have to know
 var _lean: Basis
@@ -190,8 +187,7 @@ static func kind_of(layers: Array[String]) -> String:
 	var slight: bool = false
 	for l: String in layers:
 		if l == "body_chief": return "chief"
-		if l == "body_toad": return "toad"
-		if DRAKES.has(l): return l.trim_prefix("body_")
+		if l in ["body_toad", "body_drake", "body_dragon", "body_egg", "body_wolf", "body_stag", "body_hart", "body_tusker", "body_moth", "body_worm", "body_statue", "body_castellan"]: return l.trim_prefix("body_")
 		if l.begins_with("body_warg"): return "warg"
 		if l.begins_with("body_goblin"): return "goblin"
 		if l.begins_with("body_hob"): return "hob"

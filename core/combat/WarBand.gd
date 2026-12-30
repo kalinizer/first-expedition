@@ -163,7 +163,7 @@ static func thinned(sim: CombatSimulator, fallen: CombatUnit) -> void:
 	if fallen.boss or size < BAND or down * 2 < size:
 		return
 	for m: CombatUnit in sim.in_it(1):
-		if m.band != fallen.band or not CombatSimulator.way_of(m) in ["pack", "skirmish"] or m.special_cd.has("wavered") or Depths.cold(m):
+		if m.band != fallen.band or not CombatSimulator.way_of(m) in ["pack", "skirmish"] or m.special_cd.has("wavered"):
 			continue
 		m.special_cd["wavered"] = 0.0
 		if sim.minds.chance(RUN_CHANCE * (1.0 - 0.6 * Ways.folk(sim, "nerve"))):
