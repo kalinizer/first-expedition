@@ -140,4 +140,4 @@ static func tie(s: GameSession, h: HeroData, id: String) -> void:
 ## One line for a page: {title, text}.
 static func line(s: GameSession, id: String) -> Dictionary:
 	var house: Dictionary = s.village[id]
-	return {"title": words("line").format({"name": house["name"], "count": house["folk"]}), "text": words("with" if s.hero(id) != null else "without").format(house)}
+	return {"title": words(["line_none", "line_one"][int(house["folk"])] if int(house["folk"]) < 2 else "line").format({"name": house["name"], "count": house["folk"]}), "text": words("with" if s.hero(id) != null else "without").format(house)}

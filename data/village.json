@@ -15,7 +15,7 @@
     "stay": "The {name} house was told no. They unpacked again.",
     "tie": "One kitchen", "tie_text": "{b} lived in the house {a} founded. They have eaten at one table.",
     "page": "The village",
-    "line": "The {name} house, {count}",
+    "line": "The {name} house, {count} people", "line_one": "The {name} house, one person", "line_none": "The {name} house, nobody else yet",
     "with": "{who} lives there.",
     "without": "{who} founded it.",
     "none": "Whoever stops going up lives in a house by the gate, and others join them."
