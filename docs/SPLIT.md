@@ -19,7 +19,7 @@ Code asks for a movement, a part or a look by name. Art draws it under that name
 - `assets/sprites.png` and `sprites.json` cannot be merged. Only Art writes them.
 
 ## Sound
-Only real recordings with a free licence (CC0). Nothing calculated by a script: the owner hears it. The game's own sounds are still the old, calculated ones (`tools/gen_audio.py`, `tools/gen_effects.py`). Replacing them is Art's job.
+Only real recordings with a free licence (CC0). Nothing calculated by a script: the owner hears it. The game's own sounds are recordings too since 30 December (`docs/SOUND.md`).
 
 ## How a day goes
 1. `git fetch`, then merge `lobby-rings` into your own branch.

@@ -15,7 +15,7 @@ Each pass takes the first round that is not ticked. A round too large for one pa
 - [x] 2. Items 6 and 8: difficulty from the seed; a level for the whole base; naming it
 - [x] 3. The three screens: loading, after the expedition, floor map
 - [x] 4. Sound (S): variations, layers, no sound twice in a row
-- [ ] 4b. Needs the owner: recordings from OpenGameArt under the generated blows, once the downloads are allowed
+- [x] 4b. Every sound cut from CC0 recordings (`docs/SOUND.md`), 30 December. The owner still has to listen
 - [x] 5. Item 27: 25 traits and more, pairs that clash, traits that change
 - [x] 6. Items 26 and 28: more skills and weapons, two roads for each weapon
 - [x] 7. Item 29: support as a road from day one
@@ -317,4 +317,10 @@ Measured with `tests/Climb.gd`: whole accounts from Floor 1, played by a bot tha
 - **Found on the way:** with larger text two names on the new page were cut off. They wrap now. And a check that failed now and then under load was a real fault of the map: a place that came into view in the last moment of the camera's glide never got its pin. It does now.
 - **Weak:** the climbing bot does not use officers or rules, so their effect on a whole account is not measured. The numbers of the six new rules are my judgement. Nobody has played with them.
 - Seen in the real client at 1280x720: both pages, before and after choosing. An officer's death was checked, not watched.
+- 66 cases, 3,404 passed, 0 failed.
+
+### Sounds, 30 December 2026: recordings instead of a script's tones (asked for by the owner)
+- All 154 files in `assets/audio` are cut from real recordings now, all CC0. Where each pack comes from is in `docs/SOUND.md`; the cutting is `tools/cut_sounds.py`. The two scripts that calculated the old sounds are gone.
+- Each one has the loudness of the one it replaced, so the balance in a fight has not moved. File names are the same.
+- **Weak:** loudness, clipping, length and silence were measured. Nobody has listened to them in the game yet; the owner has a reel.
 - 66 cases, 3,404 passed, 0 failed.

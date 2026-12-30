@@ -1,5 +1,5 @@
 class_name Sound extends RefCounted
-## Everything you hear, from tools/gen_effects.py and tools/gen_audio.py. Short sounds share a small pool of players, so a
+## Everything you hear, cut from recordings by tools/cut_sounds.py (docs/SOUND.md). Short sounds share a small pool of players, so a
 ## busy fight does not cut itself off, and the same sound cannot stack more than once every 40 ms.
 ## A sound that is heard often has versions, name_1 and up. They are played in a shuffled order, never one twice running.
 ## Loops (music and ambience) keep a player each and fade in and out.
