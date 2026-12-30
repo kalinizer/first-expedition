@@ -374,3 +374,14 @@ Waiting at Checkpoint 1 for the owner. The diary, pictures and test output are i
 - **Found on the way:** a nemesis whose floor was a chieftain's never came, because nobody follows the first wave there, and no second one could form. It goes one floor higher now, also in older saves. And sending somebody away and buying them back would have been a way to turn Gold into Gems: nobody is sent twice, and coming back costs more than anybody pays.
 - **Whole accounts, the same 12 on Standard before and after:** all reach Floor 10. Buried 179 before and 201 after, days 316 and 335. Single accounts swing by more than that both ways, so 12 cannot tell it from chance. Every account met a grudge, nine of them somebody left behind. 73 cases, 0 failed.
 - **Weak:** the numbers of regard are my judgement. Nobody has played it. The bot of the whole accounts never sends anybody away, so meeting them again is only checked, not measured.
+
+### Round 22, the plan (not built yet)
+Rules in `core/hero/HighStars.gd`, numbers and words in `data/high_stars.json`, case `x_high_stars`. Nothing new to press.
+- **A will of their own.** On reaching five stars somebody names one condition, picked by who they are, and it never changes: nobody goes hurt; nobody goes who is
+  not ready (under half their level); nobody goes worn out (stress over 60); never fewer than five; no leader they have outgrown. The Expedition page says it, and who breaks it today.
+  Kept: loyalty. Broken: they still go, but their own act stays asleep in that fight, and it costs loyalty and stress afterwards.
+- **A fight of their own.** One act that only they have, once in a fight, used on their own judgement when it is bad (two friends badly hurt, a boss enraged, or themselves
+  nearly down). Built from the acts that exist (stand, shelter, flurry, crush, pin, fire, triage, rally), for the whole squad instead of those close by. Stronger at six.
+- **A weapon that is somebody's.** After three bosses in the same hand a weapon becomes theirs, takes a name from what it did, and gives a little more, in that hand only. For
+  whoever takes it up after them it sleeps until they have killed a boss with it. Nothing like it is sold or drawn from a banner.
+- Measure first: fights at Floor 20 with and without, 40 each. It must not make five stars necessary.
