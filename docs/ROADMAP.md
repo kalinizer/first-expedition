@@ -464,3 +464,12 @@ Waiting at Checkpoint 1 for the owner. The diary, pictures and test output are i
 - **How the long story ends counts:** said aloud, the keepers go home. Kept quiet, they stay.
 - 24 squads with and without a keeper: 17 and 18 floors won, 36 and 32 dead.
 - Only for accounts of one world whose Tower has its air. The fixed finds on the floors ("Why it fell") are the same in every world: they tell what the summoning did, not this world's own secret.
+
+### Living worlds, 30 December 2026 (`docs/LIVING_WORLD.md`)
+- **Every new world has a history** of 10 to 14 events with causes, five sides, liars and proof (`Annals.gd`). It decides what each floor was, who holds it, which marks and bosses are there, what the keepers guard and what the long story is about.
+- **Told is not proven.** The World page keeps the two apart, and shows the gaps (`Lore.gd`).
+- **Ten kinds of errand** come out of what is known (`Errands.gd`), at most two at a time, never sooner than three days apart. What you do with a page changes how five sides stand to you, and that changes their floors.
+- **28 marks do something** instead of only having more health. Bosses have names, a side and a habit of their own.
+- Fixed on the way: the map pins could overlap at 1280x720, and whole-account runs printed nothing since the last join.
+- Accounts from before play as they did.
+- Not there: sides that act without the player, and new maps, goals or bodies. The document says so.

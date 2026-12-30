@@ -60,6 +60,9 @@ A world consists of:
 
 **What cannot come back and what can:** no two worlds were alike in 600 compared in detail. Themes do repeat, because there are 14 endings and 18 kinds of land.
 
+### What happened to a world (new, not published yet)
+Every new world has a history of 10 to 14 events that lead to its end: who found something, who took it, who died of it, who hid it. Five sides took part, and some of them lie about it. Each floor of the Tower was a place in that history, so the history decides who holds it, which marked enemies and bosses wait there and what lies along its edge. People at the base ask for things because of it, and what you do with the truth changes whose floors get harder or easier. All of it: `docs/LIVING_WORLD.md`.
+
 ### How hard a world is ▸
 The seed decides it. An account that lets the world decide sees "???" until Floor 1 is cleared. A player may also choose.
 
