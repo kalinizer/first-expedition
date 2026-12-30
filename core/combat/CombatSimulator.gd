@@ -264,7 +264,7 @@ func _formation_place(u: CombatUnit) -> Vector2:
 func _refresh(u: CombatUnit) -> void:
 	var h: HeroData = u.hero
 	h.forget_sums()
-	var broken: bool = h.weapon_broken()
+	var broken: bool = h.weapon_broken() or u.scavenged != ""
 	var w: Dictionary = hand_row(u)
 	u.style = w["style"]
 	u.swing = w["anim"]
@@ -290,10 +290,9 @@ func _refresh(u: CombatUnit) -> void:
 
 ## What is in their hands right now: their own weapon, something picked up, or nothing.
 static func hand_row(u: CombatUnit) -> Dictionary:
-	if not u.hero.weapon_broken():
-		return u.hero.weapon_row()
-	var t: Dictionary = Tables.table("floors_1_20")
-	return t["scavenged"][u.scavenged] if u.scavenged != "" else t["barehanded"]
+	if u.scavenged != "":
+		return u.borrowed if not u.borrowed.is_empty() else Tables.table("floors_1_20")["scavenged"][u.scavenged]
+	return u.hero.weapon_row() if not u.hero.weapon_broken() else Tables.table("floors_1_20")["barehanded"]
 
 
 ## A Knight is only a Knight with a sword in hand, their own or one off the ground.
@@ -308,7 +307,7 @@ static func _sly(u: CombatUnit) -> bool:
 
 ## The kind of weapon in hand, for weak points. "none" when bare.
 static func hand_kind(u: CombatUnit) -> String:
-	return u.hero.weapon["kind"] if not u.hero.weapon_broken() else str(hand_row(u)["kind"])
+	return u.hero.weapon["kind"] if not u.hero.weapon_broken() and u.scavenged == "" else str(hand_row(u)["kind"])
 
 
 ## Whether a kind of weapon fits the gap in a boss's armor: the kind itself, or one that works like it.
@@ -1249,7 +1248,7 @@ func _think_hero(u: CombatUnit, dt: float) -> void:
 	if u.order_left <= 0.0 and _baiting(u, foes):
 		u.set_state("idle")
 		return
-	if u.order_left <= 0.0 and _scavenge(u, dt):
+	if u.order_left <= 0.0 and Grab.turn(self, u, foes, dt):
 		return
 	if u.order_left <= 0.0 and _repair(u, foes, dt):
 		return
@@ -1758,33 +1757,6 @@ func _baiting(u: CombatUnit, foes: Array[CombatUnit]) -> bool:
 func _step_out(u: CombatUnit) -> void:
 	u.hidden = false
 	u.path_i = -1
-
-
-## Someone with a broken weapon looks for another. Anything will do.
-func _scavenge(u: CombatUnit, dt: float) -> bool:
-	if not u.hero.weapon_broken() or u.scavenged != "" or ground_weapons.is_empty():
-		return false
-	var best: Dictionary = {}
-	var top: float = SCAVENGE_REACH
-	for w: Dictionary in ground_weapons:
-		var d: float = u.pos.distance_to(w["pos"]) - (2.0 if w["kind"] == u.hero.weapon["kind"] else 0.0)
-		if d < top and bp.together(u.pos, (w["pos"] as Vector2)):
-			top = d
-			best = w
-	if best.is_empty():
-		return false
-	if u.pos.distance_to(best["pos"]) > 0.6:
-		_walk(u, best["pos"], dt, 1.2)
-		return true
-	ground_weapons.erase(best)
-	u.scavenged = best["look"]
-	u.scavenged_hits = int(hand_row(u)["hits"])
-	u.hero.add_stress(-4.0)
-	u.slot = -1
-	_refresh(u)
-	events.append({"t": "scavenge", "uid": u.uid, "look": u.scavenged})
-	timeline.append({"at": time, "kind": "scavenge", "hero": u.hero.hero_id, "name": u.label, "what": hand_row(u)["name"]})
-	return true
 
 
 func _choose_for_hero(u: CombatUnit, foes: Array[CombatUnit]) -> CombatUnit:
@@ -2556,8 +2528,9 @@ func _land(u: CombatUnit) -> void:
 		events.append({"t": "shoot", "uid": u.uid, "kind": u.style})
 		CombatRules.loose(self, u)
 	if u.hero != null:
-		_wear(u, 0.22)
-		if u.scavenged != "":
+		if u.scavenged == "":
+			_wear(u, 0.22)
+		else:
 			u.scavenged_hits -= 1
 			if u.scavenged_hits <= 0:
 				events.append({"t": "shatter", "uid": u.uid})
@@ -2589,6 +2562,8 @@ func _tick_shots(dt: float) -> void:
 		if from.team == 0 and (s["start"] as Vector2).distance_to(t.pos) > 5.0:
 			from.hero.add_feat("long_shots")
 		_strike(from, t, float(s.get("factor", 1.0)))
+		if s["kind"] == "thrown":
+			Grab.landed(self, s, t)
 		if from.team == 1 and MonsterFactory.row(from.kind).has("fear") and t.active():
 			t.hero.add_stress(float(MonsterFactory.row(from.kind)["fear"]))
 		if from.team == 1 and t.active() and MonsterFactory.row(from.kind).has("pins"):
@@ -2717,7 +2692,8 @@ func _strike(u: CombatUnit, t: CombatUnit, factor: float) -> void:
 	events.append({"t": "hit", "uid": t.uid, "by": u.uid, "amount": roundi(dmg), "crit": crit})
 	if not t.boss and t.windup < 0.0:
 		t.set_state("hit", true)
-	_practise(u, h.main_skill() if not h.weapon_broken() else "combat_instinct", 4 if not h.weapon_broken() else 2)
+	var own: bool = not h.weapon_broken() and u.scavenged == ""
+	_practise(u, h.main_skill() if own else "combat_instinct", 4 if own else 2)
 	if t.hp <= 0.0:
 		_kill_monster(t, u)
 	else:
@@ -2838,9 +2814,9 @@ func _kill_monster(t: CombatUnit, by: CombatUnit) -> void:
 	for layer: String in MonsterFactory.row(t.kind).get("layers", ["main_cleaver"]):
 		var l: String = layer.trim_suffix("_hob")
 		if l.begins_with("main_") and (Tables.table("floors_1_20")["scavenged"] as Dictionary).has(l):
-			ground_weapons.append({"kind": Tables.table("floors_1_20")["scavenged"][l]["kind"], "look": l, "pos": t.pos})
-			if ground_weapons.size() > 8:
-				ground_weapons.pop_front()
+			Grab.drop(self, {"kind": Tables.table("floors_1_20")["scavenged"][l]["kind"], "look": l, "pos": t.pos})
+	if t.elite != "":                    # those who lead the others carry something for themselves
+		Grab.drop(self, {"kind": Grab.FLASK, "look": Grab.FLASK, "pos": t.pos + Vector2(0.4, 0.2)})
 	var bare: bool = by.hero.weapon_broken() and by.scavenged == ""
 	if bare:
 		_deed(by, "bare_kills")

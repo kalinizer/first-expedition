@@ -495,6 +495,14 @@ static func furnish(b: FloorBlueprint, root: int, town: String = "") -> void:
 	for i: int in mini(spots.size(), int(t["most_finds"])):
 		var fits_it: String = str(Places.use(b, spots[i])["find"])
 		b.finds.append({"kind": fits_it if fits_it != "" else kinds[i % kinds.size()], "room": spots[i], "at": spot(b, spots[i], 1.0, rng)})
+	# And what comes in handy when somebody is after you
+	var arms: Dictionary = t["arms"]
+	for r: int in b.rooms.size():
+		if (Places.use(b, r).get("props", []) as Array).has("rack"):
+			for i: int in int(arms["rack"]):
+				b.arms.append({"look": rng.pick(arms["looks"]), "pos": spot(b, r, 1.0, rng)})
+	for i: int in int(arms["flasks"]):
+		b.arms.append({"look": Grab.FLASK, "pos": spot(b, rng.range_i(0, b.rooms.size() - 1), 1.0, rng)})
 	for i: int in b.trace.size():
 		b.trace[i] = spot(b, spots[i % spots.size()] if not spots.is_empty() else b.start_room, 1.0, rng)
 	# Mud, dry ground, ice, fires: as many for the space as the strip had

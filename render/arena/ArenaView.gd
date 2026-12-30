@@ -240,10 +240,8 @@ static func screen_dir(d: Vector2) -> Vector2:
 static func blow_sound(by: CombatUnit) -> String:
 	if by == null or by.hero == null:
 		return "cut" if by == null or not by.boss else "chop"
-	if by.hero.weapon_broken() and by.scavenged == "":
-		return "hit"
-	var held: String = str(Tables.table("floors_1_20")["scavenged"][by.scavenged]["kind"]) if by.scavenged != "" else str(by.hero.weapon["kind"])
-	return BLOWS.get(held, "cut")
+	var held: String = CombatSimulator.hand_kind(by)
+	return "hit" if held == "none" else BLOWS.get(held, "cut")
 
 
 func _react(e: Dictionary) -> void:
@@ -1040,7 +1038,12 @@ func _draw_field(delta: float, pace: float) -> void:
 			_weapon_on_ground(to3(d["at"]), _look_of(d["hero"]), Color("fbbf24"))
 	if "ground_weapons" in sim:
 		for w: Dictionary in sim.get("ground_weapons"):
-			_weapon_on_ground(to3(w["pos"]), str(w["look"]), Color("c8d4e0"))
+			if not _lit(to3(w["pos"])):
+				continue
+			if w["kind"] == Grab.FLASK:
+				_flask_on_ground(to3(w["pos"]))
+			else:
+				_weapon_on_ground(to3(w["pos"]), str(w["look"]), Color("c8d4e0"))
 	if "structures" in sim:
 		_draw_structures()
 	if "trace" in sim:
@@ -1077,6 +1080,12 @@ func _burning_ground(z: Dictionary) -> void:
 		fx.hold(Fx.FLAME, to3((z["pos"] as Vector2) + off, 0.55), Vector2(0.8, 1.2), Color(tint, 0.9), fmod(_age * 0.9 + i * 0.37, 1.0), 0.0, "up")
 
 
+func _flask_on_ground(at: Vector3) -> void:
+	marks.disc(at, 0.34, Color("6fbf4a", 0.5), 5)
+	fx.hold(Fx.GLOW, at + Vector3(0, 0.25, 0), Vector2.ONE * (0.75 + 0.08 * sin(_age * 3.0 + at.x)), Color("93e06a", 0.75), 0.0)
+	fx.hold(Fx.SPARK, at + Vector3(0, 0.3, 0.05), Vector2.ONE * 0.34, Color("e9ffd8"), 0.35)
+
+
 func _weapon_on_ground(at: Vector3, layer: String, color: Color) -> void:
 	marks.disc(at, 0.42, Color(color, 0.5), 5)
 	var wink: float = fmod(_age * 0.55 + at.x * 0.37, 1.0)
@@ -1096,6 +1105,10 @@ func _draw_shots() -> Array[Dictionary]:
 			continue
 		var v: Vector2 = (target.pos - (s["at"] as Vector2)).normalized()
 		var at: Vector3 = to3((s["at"] as Vector2) + v * float(s["speed"]) * STEP * blend, CHEST + 0.1)
+		if s["kind"] == "thrown":            # end over end
+			people.add(["thrown", s["from"]], [str(s["look"])] as Array[String], Palettes.row_for("goblin"), at + Vector3(0, -0.5 + 0.25 * sin(_age * 18.0), 0), "idle", 0.0, v, 0.0, 0.0, 0.0, 0.25)
+			fx.hold(Fx.STREAK, at - to3(v) * 0.6, Vector2(1.3, 0.3), Color("e6edf3", 0.8), 0.0, 0.0, "face", screen_angle(v))
+			continue
 		var bolt: bool = s["kind"] == "bolt"
 		var from: CombatUnit = sim.unit(s["from"])
 		var cold: bool = bolt and from != null and from.hero != null and CombatSimulator.hand_kind(from) == "wand"
@@ -1111,6 +1124,16 @@ func _draw_shots() -> Array[Dictionary]:
 			_bolt_lamp.visible = not cold            # the lamp is firelight
 			_bolt_lamp.position = at + Vector3(0, 0.4, 0.3)
 	return shots
+
+
+## Somebody with something in their hands that is not their own.
+static func _layers(u: CombatUnit) -> Array[String]:
+	var out: Array[String] = ModularSpriteAssembler.hero_layers(u.hero.visual, u.hero.star_rank, u.hero.engraving_awake, u.hero.weapon_broken())
+	if u.scavenged != "":
+		for i: int in out.size():
+			if out[i].begins_with("main_"):
+				out[i] = u.scavenged
+	return out
 
 
 func _draw_unit(u: CombatUnit, blend: float, delta: float) -> void:
@@ -1212,7 +1235,7 @@ func _draw_unit(u: CombatUnit, blend: float, delta: float) -> void:
 		opts["mood"] = "worried"
 	if u.team == 0:
 		opts["cut"] = LiveFigures.cut_of(u.hero.visual)
-		people.add(u.uid, ModularSpriteAssembler.hero_layers(u.hero.visual, u.hero.star_rank, u.hero.engraving_awake, u.hero.weapon_broken()),
+		people.add(u.uid, _layers(u),
 			Palettes.hero_row(u.hero.visual), p, act, t, look, delta, white, fade, glow, 1.0, opts)
 	elif u.kind == LeftBehind.KIND:
 		var h: HeroData = LeftBehind.person(sim)

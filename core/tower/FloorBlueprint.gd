@@ -17,6 +17,7 @@ var place: Dictionary = {}           # what it used to be, see Places: {kind, fa
 var uses: Array[String] = []         # and what each room was for
 var lure: Array[float] = []          # how much each room makes people want to look, 0 to 1
 var finds: Array[Dictionary] = []    # {kind, room, at}, see Explore
+var arms: Array[Dictionary] = []     # {look, pos}: weapons and flasks that lie about on a floor to explore
 var water: float = 0.0              # how deep the whole place stands in it, 0 to 1
 var dry: Array[Vector3] = []         # x, z, radius: where it does not
 var winter: Dictionary = {}          # {bite, calm, blow}: how cold it is and how the snow comes, see Winter. {} where it is not

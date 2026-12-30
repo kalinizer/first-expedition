@@ -191,7 +191,7 @@ func _draw_front() -> void:
 	c.draw_rect(Rect2(6, 81, (s.x - 12) * clampf(unit.ratio(), 0.0, 1.0), 7), UiKit.RED if low else UiKit.TEXT)
 	_bar(90, 3, unit.wind / 100.0, UiKit.RED if unit.winded else UiKit.BLUE)
 	# Left the weapon, right the fear
-	if h.weapon_broken():
+	if h.weapon_broken() or unit.scavenged != "":
 		c.draw_string(UiKit.font("label"), Vector2(6, 102), "picked up" if unit.scavenged != "" else "bare hands", HORIZONTAL_ALIGNMENT_LEFT, s.x * 0.55, 11, UiKit.GOLD if unit.scavenged != "" else UiKit.RED)
 	else:
 		var n: int = pips(h.equipped_weapon_durability)

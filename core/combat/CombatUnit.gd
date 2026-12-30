@@ -65,6 +65,7 @@ var helped: float = 0.0         # health given back, blows kept off others and w
 var slot: int = -1             # which place around its target it is making for, see CombatSimulator.RING
 var slot_left: float = 0.0     # seconds until it thinks about that place again
 var scavenged: String = ""     # layer name of a weapon picked up from the ground, "" when none
+var borrowed: Dictionary = {}   # and what it can do, when it was a fallen friend's and not some goblin's
 var scavenged_hits: int = 0     # blows left before it falls apart
 var path_i: int = 0            # next point of the path drawn for it before the fight
 var waited: float = 0.0        # seconds spent lying in ambush
@@ -106,7 +107,7 @@ const FIELDS: Array[String] = [
 	"order_was_scary", "tag", "tag_left", "state", "state_time", "dead", "gone", "lowest", "awaken_rolled", "enraged",
 	"special_cd", "dodge_plan", "dodge_left", "damage_dealt", "helped", "slot", "slot_left", "scavenged", "hidden", "ambush",
 	"scavenged_hits", "path_i", "waited", "block_id", "lurker", "cornered", "sway", "saved_by", "saw", "worst_by", "worst_name", "beside", "wind", "winded", "band", "elite", "bound", "bleed",
-	"footing", "shield_down", "held_by", "arrows", "aim_part", "chain_by", "bleed_by", "watch", "scars", "cold", "lived",
+	"footing", "shield_down", "held_by", "arrows", "aim_part", "chain_by", "bleed_by", "watch", "scars", "cold", "lived", "borrowed",
 ]
 
 

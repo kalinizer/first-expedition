@@ -48,7 +48,7 @@ func _table() -> void:
 				bad.append("%s: use %s" % [k, u])
 	for u: String in t["uses"]:
 		var find: String = t["uses"][u]["find"]
-		if find != "" and not (FloorRooms.table()["finds"] as Dictionary).has(find):
+		if find != "" and not (Wilds.table()["finds"] as Dictionary).has(find):
 			bad.append("%s: find %s" % [u, find])
 		if not (t["kinds"] as Dictionary).values().any(func(row: Dictionary) -> bool: return (row["uses"] as Dictionary).has(u)):
 			bad.append("%s: nobody has such a room" % u)

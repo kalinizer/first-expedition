@@ -166,7 +166,7 @@ static func _rest(id: String) -> float:
 
 ## Something happened to u that could set one off. t is whom it is about: whoever struck, was struck, or fell.
 static func on(sim: CombatSimulator, u: CombatUnit, when: String, t: CombatUnit) -> void:
-	if u.hero == null or not u.active() or u.panic > 0.0 or sim.busy_form or u.hero.weapon_broken() or NightWatch.quiet(sim):
+	if u.hero == null or not u.active() or u.panic > 0.0 or sim.busy_form or u.hero.weapon_broken() or u.scavenged != "" or NightWatch.quiet(sim):
 		return
 	for id: String in u.hero.fused_skills:
 		if not is_one(id) or part(id, 2) != when or part(id, 1) != str(u.hero.weapon["kind"]) or float(u.special_cd.get(id, 0.0)) > 0.0 or row(id).is_empty():

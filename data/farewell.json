@@ -112,7 +112,11 @@
    "fetch": "{who} takes {friend} by the arm",
    "goes_in": "{who} goes in after {friend}",
     "parry": "{who} stops it cold",
-    "has": "{who} has {friend}'s {what}"
+    "has": "{who} has {friend}'s {what}",
+    "arms_of": "{who} takes up {friend}'s weapon",
+    "cornered": "{who}: Too close. This will do.",
+    "throws": "{who} throws it for {friend}!",
+    "flask": "{who} drinks what they had left"
   },
   "funeral": {
     "honours": {"label": "Hold a funeral", "hint": "4 rations. Everybody stops work and stands together", "rations": 4, "sanity": 3, "stress": -8, "loyalty": 4, "hours": 0.5},

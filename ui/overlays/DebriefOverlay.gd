@@ -4,7 +4,7 @@ class_name DebriefOverlay extends Sheet
 signal done
 signal again                             # they want to see it once more
 
-const SHOW: Array[String] = ["death", "turn", "reserve", "spared", "nemesis", "grudge", "keeper", "left_one", "yield", "left_killed", "structure_down", "boss_kill", "trace", "find", "last_kill", "chain", "fusion", "awaken", "refusal", "guard", "stair_held", "stair_fell", "sign", "weapon_own", "part", "mended", "scavenge", "shatter", "panic", "phase", "ambush_sprung", "ambush", "shop", "evac"]
+const SHOW: Array[String] = ["death", "turn", "reserve", "spared", "nemesis", "grudge", "keeper", "left_one", "yield", "left_killed", "structure_down", "boss_kill", "trace", "find", "last_kill", "chain", "fusion", "awaken", "refusal", "guard", "stair_held", "stair_fell", "sign", "weapon_own", "part", "mended", "scavenge", "throws", "flask", "shatter", "panic", "phase", "ambush_sprung", "ambush", "shop", "evac"]
 const MAX_MARKS: int = 7
 
 var report: Dictionary
@@ -186,6 +186,10 @@ static func describe(e: Dictionary) -> Array:
 			return ["alert", {"crystal": "The way-stone breaks", "wagon": "The wagon is lost"}.get(e["what"], "A barricade falls"), UiKit.RED if e["what"] != "barricade" else UiKit.SOFT]
 		"scavenge":
 			return ["again", "%s picks up a %s" % [who, str(e.get("what", "weapon")).to_lower()], UiKit.GOLD]
+		"throws":
+			return ["again", "%s throws what lies there, for %s" % [who, e["what"]], UiKit.GOLD]
+		"flask":
+			return ["again", "%s finds a flask in time" % who, UiKit.GREEN]
 		"trace":
 			return ["eye", "%s finds %s" % [who, e["what"]], UiKit.PAPER]
 		"find":

@@ -1,68 +1,64 @@
 extends TestCase
-## Floors to explore: core/tower/FloorRooms.gd. The ground itself, before anybody fights on it.
+## Floors to explore: core/tower/Wilds.gd grows them, core/tower/Country.gd knows the way. First the ground itself, then
+## with people on it.
 
 
 func title() -> String:
-	return "Rooms on every side, more ways than one, and nobody goes through a wall"
+	return "Open country, no two alike, and nobody goes through a wall"
 
 
 func _map(root: int, floor_num: int) -> FloorBlueprint:
-	var b: FloorBlueprint = FloorBlueprint.new()
-	b.floor_number = floor_num
-	FloorRooms.lay(b, root)
-	return b
+	return TowerGenerator.blueprint(root, floor_num, "Standard", false, "", true, {}, true)
 
 
 func _told(b: FloorBlueprint) -> String:
-	return var_to_str([b.size, b.rooms, b.cells, b.sides, b.start_room, b.goal_room])
+	return "%s %d %d" % [b.land.solid.hex_encode().md5_text(), b.land.start, b.land.goal]
 
 
 func run() -> void:
-	same(_told(_map(7, 4)), _told(_map(7, 4)), "the same account finds the same floor")
+	var floors: Array[int] = []
+	for f: int in range(1, TowerGenerator.top_floor() + 1):
+		if _map(7, f).land != null:
+			floors.append(f)
+	check(floors.size() >= 14, "%d floors are open country" % floors.size())
+	same(_told(_map(7, floors[1])), _told(_map(7, floors[1])), "the same account finds the same floor")
 	var seen: Dictionary = {}
-	var whole: bool = true
-	var both: bool = true
-	var looped: int = 0
-	var ended: int = 0
-	var long: int = 0
-	var apart: bool = true
-	var fits: bool = true
+	var cut_off: String = ""
+	var short: int = 0
 	var starts: Dictionary = {}
+	var share: Array[float] = []
+	var bad_spot: String = ""
 	var all: int = 0
-	for root: int in range(1, 21):
-		for f: int in range(1, 31):
-			var b: FloorBlueprint = _map(root, f)
+	for root: int in range(1, 7):
+		for f: int in floors:
+			var b: FloorBlueprint = _map(root * 977, f)
+			var l: Country = b.land
 			all += 1
 			seen[_told(b)] = true
-			whole = whole and FloorRooms.steps(b, b.start_room).size() == b.rooms.size()
-			var openings: int = 0
-			for r: int in b.rooms.size():
-				openings += (b.room_nav_graph[r] as Array).size()
-				for d: Dictionary in b.room_nav_graph[r]:
-					both = both and (b.room_nav_graph[d["to"]] as Array).any(func(o: Dictionary) -> bool: return o["to"] == r and o["at"] == d["at"])
-				fits = fits and b.room_of(b.rooms[r].get_center()) == r
-			looped += int(openings / 2 >= b.rooms.size())
-			ended += int(not FloorRooms.dead_ends(b).is_empty())
-			long += int(FloorRooms.way(b).size() >= int(FloorRooms.table()["way"]))
-			apart = apart and b.start_room != b.goal_room
-			var from: Vector2 = b.spawn_point() / b.size
-			var to: Vector2 = b.objective_point() / b.size
-			starts[("east" if to.x > from.x else "west") if absf(to.x - from.x) > absf(to.y - from.y) else "south" if to.y > from.y else "north"] = true
-			for s: Dictionary in b.sides:
-				if s["gap_to"] > s["gap_from"]:
-					fits = fits and s["gap_from"] > s["from"] + 1.0 and s["gap_to"] < s["to"] - 1.0
-	same(seen.size(), all, "six hundred floors, no two alike")
-	check(whole, "every room can be reached")
-	check(both, "and every opening goes both ways")
-	check(fits, "openings keep clear of the corners, and a room knows its own middle")
-	same(looped, all, "there is always a way round somewhere")
-	print("    dead ends on %d, long enough %d of %d" % [ended, long, all])
-	check(ended > all * 0.95, "nearly always a dead end")
-	check(long > all * 0.95, "nearly always four rooms or more to the goal")
-	check(apart, "the goal is never where they come in")
+			if Wilds.steps(b, b.start_room).size() != b.rooms.size():
+				cut_off = "%d on %d: a part nobody can get to" % [root, f]
+			for r: int in l.sites.size():
+				if l.at(l.sites[r]) != Country.OPEN or l.next(b.spawn_point(), l.sites[r]) == b.spawn_point() and r != b.start_room:
+					cut_off = "%d on %d: no way to part %d" % [root, f, r]
+			for d: Dictionary in b.finds + b.arms.map(func(a: Dictionary) -> Dictionary: return {"at": a["pos"]}):
+				if l.at(d["at"]) != Country.OPEN:
+					bad_spot = "%d on %d: %s" % [root, f, d]
+			short += int(b.spawn_point().distance_to(b.objective_point()) < 12.0)
+			var open: int = l.solid.count(Country.OPEN)
+			share.append(float(open) / l.solid.size())
+			var way: Vector2 = b.objective_point() - b.spawn_point()
+			starts[("east" if way.x > 0 else "west") if absf(way.x) > absf(way.y) else "south" if way.y > 0 else "north"] = true
+	same(seen.size(), all, "%d floors, no two alike" % all)
+	same(cut_off, "", "every part can be walked to")
+	same(bad_spot, "", "and nothing worth having lies in a rock")
+	check(short < all * 0.05, "the goal is a walk away", "%d of %d are not" % [short, all])
 	same(starts.size(), 4, "and it can lie in any direction")
-	_walk_all()
-	_shove()
+	share.sort()
+	print("    open ground: %.2f to %.2f of the land, half have over %.2f" % [share[0], share[-1], share[share.size() / 2]])
+	check(share[0] > 0.2 and share[-1] < 0.9, "there is room to walk, and always something in the way")
+	_walk_all(floors)
+	_shove(floors)
+	_eyes(floors)
 	_fight()
 	_saved()
 	_point()
@@ -71,58 +67,77 @@ func run() -> void:
 	finished = true
 
 
+func _anywhere(l: Country, rng: DeterministicStream) -> Vector2:
+	while true:
+		var p: Vector2 = Vector2(rng.randf01(), rng.randf01()) * l.size()
+		if l.at(p) == Country.OPEN and l.metres(l.sites[l.start], p) < 900.0:
+			return p
+	return Vector2.ZERO
+
+
 ## From anywhere to anywhere, with the simulator's own feet.
-func _walk_all() -> void:
+func _walk_all(floors: Array[int]) -> void:
 	var lost: String = ""
 	var through: String = ""
 	var rng: DeterministicStream = DeterministicStream.new(5)
 	for n: int in 60:
-		var b: FloorBlueprint = _map(100 + n, 1 + n % 30)
+		var b: FloorBlueprint = _map(100 + n / 5, floors[n / 5 % floors.size()])
 		var sim: CombatSimulator = CombatSimulator.new()
 		sim.bp = b
 		var u: CombatUnit = CombatUnit.new()
 		u.speed = 3.0
-		var from: Rect2 = b.rooms[rng.range_i(0, b.rooms.size() - 1)].grow(-0.8)
-		var to: Rect2 = b.rooms[rng.range_i(0, b.rooms.size() - 1)].grow(-0.8)
-		u.pos = from.position + from.size * Vector2(rng.randf01(), rng.randf01())
-		var goal: Vector2 = to.position + to.size * Vector2(rng.randf01(), rng.randf01())
-		var left: int = 1200
+		u.pos = b.land.sites[rng.range_i(0, b.rooms.size() - 1)]
+		var goal: Vector2 = b.land.beside(_anywhere(b.land, rng), b.land.sites[rng.range_i(0, b.rooms.size() - 1)])
+		if b.land.nearest(goal) != Vector2i(goal.floor()):
+			goal = Vector2(b.land.nearest(goal)) + Vector2(0.5, 0.5)
+		var left: int = 2400
 		while u.pos.distance_to(goal) > 0.3 and left > 0:
 			var was: Vector2 = u.pos
 			sim._walk(u, goal, 0.05, 1.0)
 			left -= 1
-			if b.room_of(was) != b.room_of(u.pos) and not _open(b, was, u.pos):
+			if b.land.at(u.pos) != Country.OPEN or not b.land.open_line(was, u.pos):
 				through = "%d: %s to %s" % [n, was, u.pos]
 		if left == 0:
-			lost = "%d: at %s, wants %s" % [n, u.pos, goal]
+			lost = "%d on %d: at %s, wants %s" % [n, b.floor_number, u.pos, goal]
 	same(lost, "", "everybody gets where they are going")
-	same(through, "", "and always through an opening")
-
-
-func _open(b: FloorBlueprint, was: Vector2, now: Vector2) -> bool:
-	return (b.room_nav_graph[b.room_of(was)] as Array).any(func(d: Dictionary) -> bool:
-		return d["to"] == b.room_of(now) and (d["at"] as Vector2).distance_to(now) < 2.3)
+	same(through, "", "round everything, through nothing")
 
 
 ## Hard knocks, in every direction and further than anything in the game throws anybody.
-func _shove() -> void:
+func _shove(floors: Array[int]) -> void:
 	var rng: DeterministicStream = DeterministicStream.new(6)
 	var bad: String = ""
+	var sim: CombatSimulator = CombatSimulator.new()
 	for n: int in 4000:
-		var b: FloorBlueprint = _map(n % 40, 1 + n % 30) if n % 100 == 0 or n == 0 else _last
-		_last = b
-		var sim: CombatSimulator = CombatSimulator.new()
-		sim.bp = b
+		if n % 250 == 0:
+			sim.bp = _map(n, floors[n / 250 % floors.size()])
 		var u: CombatUnit = CombatUnit.new()
-		var room: int = rng.range_i(0, b.rooms.size() - 1)
-		var box: Rect2 = b.rooms[room].grow(-0.7)
-		var before: Vector2 = box.position + box.size * Vector2(rng.randf01(), rng.randf01())
+		var before: Vector2 = _anywhere(sim.bp.land, rng)
 		u.pos = before + Vector2.from_angle(rng.range_f(0.0, TAU)) * rng.range_f(0.2, 4.0)
 		sim._keep_inside(u, before)
-		var now: int = b.room_of(u.pos)
-		if now != room and not (b.room_nav_graph[room] as Array).any(func(d: Dictionary) -> bool: return d["to"] == now):
+		if sim.bp.land.at(u.pos) != Country.OPEN or sim.bp.land.metres(before, u.pos) > 14.0:
 			bad = "%s to %s" % [before, u.pos]
-	same(bad, "", "four thousand hard knocks, and nobody ends up behind a wall")
+	same(bad, "", "four thousand hard knocks, and nobody ends up in a rock or behind a wall")
+
+
+## Sight goes both ways, over water and not through a wood.
+func _eyes(floors: Array[int]) -> void:
+	var rng: DeterministicStream = DeterministicStream.new(8)
+	var one_way: int = 0
+	var blind: int = 0
+	var clear: int = 0
+	for n: int in 1500:
+		if n % 100 == 0:
+			_last = _map(n, floors[n / 100 % floors.size()])
+		var a: Vector2 = _anywhere(_last.land, rng)
+		var c: Vector2 = a + Vector2.from_angle(rng.range_f(0.0, TAU)) * rng.range_f(3.0, 10.0)
+		if _last.land.at(c) != Country.OPEN:
+			continue
+		one_way += int(_last.sees(a, c) != _last.sees(c, a))
+		blind += int(not _last.sees(a, c))
+		clear += int(_last.sees(a, c))
+	same(one_way, 0, "whoever can be seen can see")
+	check(blind > 50 and clear > 50, "some of it is out of sight, some is not", "%d and %d" % [blind, clear])
 
 
 var _last: FloorBlueprint
@@ -146,7 +161,7 @@ func _fight() -> void:
 	check(_in(3, 5).raid.bp.rooms.is_empty(), "and a boss keeps his arena")
 	var s: GameSession = _in(3, 4)
 	var sim: CombatSimulator = s.raid
-	check(sim.bp.rooms.size() >= 4 and Explore.on(sim), "a plain floor is rooms")
+	check(sim.bp.rooms.size() >= 4 and Explore.on(sim), "a plain floor is open country")
 	var bot: TestBot = TestBot.new(s)
 	var dark: bool = true
 	var walls: bool = true
@@ -156,10 +171,10 @@ func _fight() -> void:
 			bot._command(sim)
 		for i: int in sim.next_wave:
 			dark = dark and Explore.seen(sim, sim.bp.enemy_squad_definitions[i]["room"])
-		for u: CombatUnit in sim.in_it(0):
-			walls = walls and Explore.seen(sim, sim.bp.room_of(u.pos))
+		for u: CombatUnit in sim.units:
+			walls = walls and (not u.active() or sim.bp.land.at(u.pos) == Country.OPEN)
 	check(dark, "whoever has not been seen has not been met")
-	check(walls, "and nobody stands in a room nobody has seen")
+	check(walls, "and nobody ever stands in a tree or a wall")
 	check(sim.outcome != "", "it comes to an end: %s after %.0f seconds" % [sim.outcome, sim.time])
 	if sim.outcome == "clear":
 		check(Explore.seen(sim, sim.bp.goal_room), "won at the goal")
@@ -199,15 +214,16 @@ func _point() -> void:
 	var sim: CombatSimulator = s.raid
 	for m: Dictionary in sim.bp.enemy_squad_definitions:
 		m["units"] = []
-	var room: int = FloorRooms.dead_ends(sim.bp)[0]
+	var way: Array[int] = Wilds.way(sim.bp)
+	var room: int = range(sim.bp.rooms.size()).filter(func(r: int) -> bool: return not way.has(r))[-1]
 	check(not Explore.point(sim, Vector2(-4, 2))["ok"], "nobody goes off the map")
-	check(s.point_way(sim.bp.rooms[room].get_center())["ok"], "they are shown a room")
+	check(s.point_way(sim.bp.rooms[room].get_center())["ok"], "they are shown a place")
 	same((s.orders[-1] as Array).slice(1, 2), ["point"], "and a server would hear of it")
 	for i: int in 3000:
 		sim.tick()
 		if (sim.tour["looked"] as Array).has(room) or sim.outcome != "":
 			break
-	check((sim.tour["looked"] as Array).has(room), "and go there, though it is a dead end")
+	check((sim.tour["looked"] as Array).has(room), "and go there, though it is off the way")
 	same(int(sim.tour["told"]), -1, "after which they think for themselves again")
 
 
@@ -226,8 +242,8 @@ func _character() -> void:
 			while s.raid.outcome == "" and s.raid.ticks < 5000:
 				s.raid.tick()
 			been[nature] += (s.raid.tour["looked"] as Array).size()
-	print("    rooms looked into on twelve floors: ", been)
-	check(int(been["Reckless"]) > int(been["Timid"]) * 1.3, "the bold look into far more rooms than the timid")
+	print("    places looked into on twelve floors: ", been)
+	check(int(been["Reckless"]) > int(been["Timid"]) * 1.3, "the bold look into far more than the timid")
 
 
 func _home() -> void:

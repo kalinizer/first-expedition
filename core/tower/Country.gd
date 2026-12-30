@@ -188,7 +188,7 @@ func keep_out(to: Vector2, before: Vector2) -> Vector2:
 	var d: Vector2 = (to - p) / n
 	for i: int in n:
 		var q: Vector2 = p + d
-		if at(q) == OPEN:
+		if at(q) == OPEN and (at(Vector2(q.x, p.y)) == OPEN or at(Vector2(p.x, q.y)) == OPEN):      # never between two corners that touch
 			p = q
 		elif at(Vector2(q.x, p.y)) == OPEN:
 			p.x = q.x
