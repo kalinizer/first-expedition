@@ -439,59 +439,87 @@ func _stale() -> void:
 	d.link.close()
 
 
-## Every command in the list, with things it may be given and mostly should not be. No rule may stumble over any, a no must
+## What a word in a command can sensibly be, besides somebody's id.
+const WORDS: Dictionary = {
+	"summon": ["normal", "advanced"], "assign_hero_to_station": ["yard", "mess", "smithy", "infirmary", "workshop", "altar", "tactics", "arena", "barracks", "dig"], "order_everyone": ["train", "rest", ""],
+	"upgrade_facility": ["workshop", "altar", "quarters", "arena", "tactics", "gifts", "mess", "smithy", "yard", "barracks"], "treat": ["tonic", "brace"],
+	"choose_road": ["wall", "edge", "line", "point", "hunt", "near", "pyre", "lantern"], "give_gift": ["honey_cakes", "whetstone", "ink_and_paper", "good_boots"],
+	"craft_item": ["hunting_bow", "shield_set", "barricade", "calming_potion", "healing_potion"], "use_item": ["calming_potion", "healing_potion"],
+	"start_dig": ["bloodline_altar", "lost_forge", "stasis_crypt"], "use_ruin": ["bloodline_altar", "lost_forge", "stasis_crypt"], "seek_engraving": ["shallow", "deep", "first"],
+	"turn_decree": ["strict_rationing", "no_synthesis", "night_watch", "hard_hand", "fines"], "appoint": ["second", "stores", "yard"],
+}
+
+
+## Every command in the list, with things it may be given and things it should not be. No rule may stumble over any, a no must
 ## change nothing, and whenever the answer is yes both sides have to come to the same.
 func _every_command() -> void:
 	var rng: DeterministicStream = DeterministicStream.new(20261230)
 	var d: Device = _join()
 	_gift(d)
-	for i: int in 6:
+	for i: int in 8:
 		d.act("summon", ["normal"])
-	_both(d, calm)
 	var yes: Dictionary = {}
 	var kept: Array[String] = []
 	var tried: int = 0
-	var seldom: Array[String] = ["start_expedition", "start_mock", "commit_synthesis", "dismiss", "dispatch_trainee"]
-	for round_num: int in 8:
+	var seldom: Array[String] = ["start_expedition", "start_mock", "commit_synthesis", "dismiss", "dispatch_trainee", "start_promotion", "wait_until_dawn"]
+	for round_num: int in 24:
+		if round_num % 6 == 0:
+			_both(d, func(s: GameSession) -> void:
+				calm(s)
+				s.decision = {}
+				s.floors_cleared = 3
+				s.citadel.gold = 90000
+				s.citadel.gems = 9000
+				s.citadel.scrap = 500
+				s.citadel.stones = 40
+				s.citadel.rations = 200.0
+				for id: String in s.citadel.levels:
+					s.citadel.levels[id] = maxi(1, int(s.citadel.levels[id])))
 		for c: String in CommandGate.COMMANDS:
 			var s: GameSession = d.s()
-			if c in ["live", "come_back"] or c in seldom and round_num < 7 or s.heroes.is_empty() or d.link.state == ServerLink.OVER:
+			if c in ["live", "come_back"] or c in seldom and round_num % 6 != 5 or s.heroes.is_empty() or d.link.state == ServerLink.OVER:
 				continue
-			var words: Array = [s.heroes[rng.range_i(0, s.heroes.size() - 1)].hero_id, s.heroes[0].hero_id, s.heroes[-1].hero_id, "nobody", ""]
+			var people: Array = [s.heroes[rng.range_i(0, s.heroes.size() - 1)].hero_id, s.heroes[0].hero_id, s.heroes[-1].hero_id]
+			if not s.decision.is_empty() and c == "resolve_decision":
+				people = s.decision_choices().map(func(x: Dictionary) -> String: return x["id"])
 			var args: Array = []
 			for kind: String in CommandGate.COMMANDS[c]:
 				match kind:
 					"word":
-						args.append(rng.pick(words + words + ["normal", "yard", "mess", "smithy", "train", "sword", "tonic", "tactics", "workshop", "infirmary", "healing_potion", "simple", "no such thing"]))
+						args.append(rng.pick(["nobody", "", "no such thing", "yard"]) if rng.chance(0.15) else rng.pick(people + (WORDS.get(c, []) as Array)))
 					"gear":
-						args.append(rng.pick(["sword", "axe", "bow", "staff"]))
+						args.append(rng.pick(["sword", "axe", "bow", "staff"] + (Tables.table("heroes")["armours"] as Dictionary).keys()))
 					"text":
 						args.append("Harrow End")
 					"count":
-						args.append(rng.range_i(0, 3))
+						args.append(rng.range_i(0, 5))
 					"share":
 						args.append(rng.randf01())
 					"flag":
 						args.append(rng.chance(0.5))
 					"people":
-						args.append(ids(s, rng.range_i(0, 2)))
+						args.append(ids(s, rng.range_i(1, 3) if args.size() < 4 else 0))
 					"plan":
-						args.append({})
+						args.append({"formation": "wedge", "aggro": {}, "groups": [{"heroes": ids(s, 1), "ambush": false, "path": [Vector2(3.3, 4.4), Vector2(6.1, 5.7)] as Array[Vector2]}] as Array[Dictionary]} if rng.chance(0.5) else {})
+			if c in ["start_expedition", "start_mock"]:
+				args[0] = 1
+				args[-1] = "" if c == "start_expedition" else "heroes"
 			tried += 1
 			var before: String = Wire.digest(s)
 			var r: Dictionary = d.act(c, args)
 			if r["ok"]:
-				yes[c] = true
+				yes[c] = int(yes.get(c, 0)) + 1
 			elif Wire.digest(s) != before:
 				kept.append(c)
 			if d.s().raid != null:
 				d.fight(FightRecord.LONGEST, false)
 				d.act("finish_expedition")
-			if tried % 40 == 0:
+				_settle(d)
+			if tried % 60 == 0:
 				_agree(d, "after %d commands both sides agree" % tried)
 	_agree(d, "after all %d they agree" % tried)
 	check(kept.is_empty(), "a no changes nothing", ", ".join(kept))
-	check(yes.size() >= 12, "%d kinds of command were taken: %s" % [yes.size(), ", ".join(yes.keys())])
+	check(yes.size() >= 24, "%d kinds of command were taken: %s" % [yes.size(), ", ".join(yes.keys())])
 	d.link.close()
 
 

@@ -8,6 +8,7 @@ mkdir -p "$DATA"
 rm -f "$DATA/stop" "$PIDFILE"
 if [ -f "$LOG" ] && [ "$(wc -c <"$LOG")" -gt 5000000 ]; then mv "$LOG" "$LOG.old"; fi
 if ! "$GODOT" --headless --path "$REPO" --import >"$DATA/import.log" 2>&1; then echo "The project could not be prepared, see $DATA/import.log"; exit 1; fi
+touch "$LOG"
 from=$(($(wc -l <"$LOG" 2>/dev/null || echo 0) + 1))
 nohup "$GODOT" --headless --path "$REPO" --script res://net/ServerMain.gd -- "$DATA" "$PORT" >>"$LOG" 2>&1 </dev/null &
 pid=$!
