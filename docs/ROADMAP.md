@@ -375,13 +375,19 @@ Waiting at Checkpoint 1 for the owner. The diary, pictures and test output are i
 - **Whole accounts, the same 12 on Standard before and after:** all reach Floor 10. Buried 179 before and 201 after, days 316 and 335. Single accounts swing by more than that both ways, so 12 cannot tell it from chance. Every account met a grudge, nine of them somebody left behind. 73 cases, 0 failed.
 - **Weak:** the numbers of regard are my judgement. Nobody has played it. The bot of the whole accounts never sends anybody away, so meeting them again is only checked, not measured.
 
-### Round 22, the plan (not built yet)
-Rules in `core/hero/HighStars.gd`, numbers and words in `data/high_stars.json`, case `x_high_stars`. Nothing new to press.
-- **A will of their own.** On reaching five stars somebody names one condition, picked by who they are, and it never changes: nobody goes hurt; nobody goes who is
-  not ready (under half their level); nobody goes worn out (stress over 60); never fewer than five; no leader they have outgrown. The Expedition page says it, and who breaks it today.
-  Kept: loyalty. Broken: they still go, but their own act stays asleep in that fight, and it costs loyalty and stress afterwards.
-- **A fight of their own.** One act that only they have, once in a fight, used on their own judgement when it is bad (two friends badly hurt, a boss enraged, or themselves
-  nearly down). Built from the acts that exist (stand, shelter, flurry, crush, pin, fire, triage, rally), for the whole squad instead of those close by. Stronger at six.
-- **A weapon that is somebody's.** After three bosses in the same hand a weapon becomes theirs, takes a name from what it did, and gives a little more, in that hand only. For
-  whoever takes it up after them it sleeps until they have killed a boss with it. Nothing like it is sold or drawn from a banner.
-- Measure first: fights at Floor 20 with and without, 40 each. It must not make five stars necessary.
+### Round 20, 30 December 2026: Floors 11 to 20
+- **Ten floors, twelve new enemies, two bosses**, water and nest grounds with rules of their own (`core/combat/Lands.gd`, numbers in `data/floors_1_20.json`), ten things to find and a second closing page. Known floors keep their scenery: Floors 1 to 10 came out identical for 40 accounts before and after.
+- **Measured with whole accounts, not with test squads.** Real accounts have forged gear, engravings and more stars, and the first numbers were far too easy: 0 to 3 dead in 58 first clears. Levels and strength went up and experience came down. After that, seeds 7, 9, 11 and 13: all reached Floor 20, 11 dead in 40 first clears of Floors 11 to 20, every first try won, nobody dead on 17 to 20. Floors 17 to 20 were then made 12% stronger.
+- **Checks whose expectation changed, because floors were added and not to make them pass:** `x_frontier`, `x_live_cast`, `node5_tower`, `x_house` (figures with only a 3D body), `x_traces` (a second page).
+- **Weak:** Hardcore and Unmeasurable are not measured up here. Nobody has played it.
+
+### Round 21, 30 December 2026: the other stair
+- **A second squad that really fights (item 9, `core/combat/OtherStair.gd`, `data/other_stair.json`).** From Floor 6, on Annihilation and Siege floors with three waves or more, the second party goes up the other stair or holds the portal. They have a whole fight of their own, are in the save, and can die there. Below half standing they fall back. Held, half of the floor's last wave never reaches the first squad. A quarter more pay. The page warns when fewer than four go.
+- **Measured, 24 fights each on Floor 7 (`tests/StairTrial.gd`), won and dead a fight, one squad and then two:** level 15: 2 and 4.62, 4 and 4.21. Level 18: 6 and 3.96, 10 and 3.17. As first built the whole last wave went away, and level 15 won 12 and level 18 won 15: no choice at all, only the right answer.
+- **Weak:** squads in these fights have plain gear and no plan, so only the comparison counts. The bot of the whole accounts does not use the other stair.
+
+### Round 22, 30 December 2026: high stars, and a weapon that is somebody's
+- **At five stars somebody names one condition (item 19, `core/hero/HighStars.gd`, `data/high_stars.json`)**, picked by who they are, and it never changes. The page says it and who breaks it today. Kept, they have one act of their own, once a fight. Broken, they still go, but the act sleeps, and it costs loyalty and strain.
+- **A weapon becomes somebody's (item 20)** after three bosses in the same hand: a name, 6% power and 3% critical, in that hand only.
+- **Measured, 30 fights each on Floor 7 at level 17 (`tests/StarTrial.gd`), won and dead a fight:** no high star 8 and 4.17, condition kept 13 and 3.27, broken 11 and 3.77. Good to have, not needed.
+- **Weak:** measured on Floor 7 only. The plan said Floor 20.
