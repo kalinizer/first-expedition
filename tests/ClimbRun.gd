@@ -6,10 +6,9 @@ class_name ClimbRun extends RefCounted
 var raids: int = 110                   # somebody who has not got further by then has given up
 ## Average level it waits for. Floors 4 and up name their own, and it goes in one below that.
 const READY: Array[int] = [0, 0, 3, 8]
-var doors: bool = false                 # goes through an open weekday door instead of on patrol, when the squad is up to it
+var doors: bool = false                  # goes through a side door as well, on every second morning, when the squad is fit
 var hasty: bool = false                  # goes up whenever it has five people, whatever they can do
 
-var doors: bool = false                  # goes through a side door as well, on every second morning, when the squad is fit
 var cruel: bool = false                  # goes up whoever is ready or not, and puts somebody on the Pad every third morning
 var tame: bool = false                   # to compare: they never stand up to the Master together
 var unworn: bool = false                 # to compare: nobody is ever worn down by the job
@@ -63,7 +62,6 @@ func _play(seed_value: int, diff: String) -> Dictionary:
 			out["raids"] += 1
 			if patrol:
 				out["patrols"] += 1
-				out["doors"] = int(out.get("doors", 0)) + int(SideDoors.is_door(int(went["floor"])))
 				out["patrol_dead"] += went["dead"].size()
 			else:
 				var row: Dictionary = out["floors"].get(str(f), {"tries": 0, "dead": 0, "level": level, "first": went["outcome"], "day": s.clock.day()})
@@ -103,19 +101,11 @@ func _play(seed_value: int, diff: String) -> Dictionary:
 
 ## The highest cleared floor the squad is comfortably above.
 func _patrol(s: GameSession, level: float) -> int:
-	if doors and squad_is_up_to(s, level):
-		for id: String in SideDoors.open(s):
-			if SideDoors.problem(s, SideDoors.number(s, id)) == "":
-				return SideDoors.number(s, id)
 	var best: int = 1
 	for f: int in range(2, s.floors_cleared + 1):
 		if level >= _ready_for(s, f) + 1:
 			best = f
 	return best
-
-
-func squad_is_up_to(s: GameSession, level: float) -> bool:
-	return SideDoors.unlocked(s) and level >= SideDoors.asks(SideDoors.depth(s))
 
 
 func _morning(s: GameSession, bot: TestBot, out: Dictionary) -> void:

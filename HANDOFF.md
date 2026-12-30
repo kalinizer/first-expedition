@@ -9,7 +9,7 @@ dead. The design is the owner's own document: `docs/DESIGN_DOCUMENT.md`. Prototy
 ## What the owner has decided, in order
 1. Build Prototype 0.1 from the document, using subagents. Done, on `main`.
 2. "looks fine ig but keep on improve it according to the specs", then "improve everything".
-3. Ten floors are built (`floors` in `data/floors_1_20.json`). Floors 1 to 3 stay as they are. The owner adds more during the alpha: a new row is a new floor.
+3. Twenty floors are built (`floors` in `data/floors_1_20.json`). Floors 1 to 3 stay as they are. The owner adds more during the alpha: a new row is a new floor.
 4. **Sprites and UI come first**, mechanics beside them.
 5. The next build must come with old and new pictures side by side, a playable zip and a short video.
 6. The owner prefers this build over another agent's attempt (`moebius-first-expedition`). A piece of it may be reused if it is clearly better.

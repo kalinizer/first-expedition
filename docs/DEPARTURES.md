@@ -116,8 +116,16 @@ From the master prompt, Phase 1. Done as written unless it is listed here.
 See `docs/research/chapter_notes_compared.md` for the whole list.
 - **Weekday dungeons** never pay gems, and their enemies are weaker than in the first version (`hard` in `data/doors.json`).
 - **A strike** ends with your word or without it. Breaking it stops everybody involved for 36 hours; nobody is killed by a strike.
-- **Officers** never summon, sacrifice or send anybody into the Tower. They do small things at dawn and propose the rest.
+- **Officers** never summon, sacrifice or send anybody into the Tower. They do small things at dawn (`Officers.gd`) and propose the rest (`Proposals.gd`).
+- **A strike and the rebellion** are two things. A strike is about one demand and your word (`Strike.gd`); the rebellion has a leader and sides, and people can leave (`Revolt.gd`). The rebellion does not begin while a strike is open.
 - **A goal that changes** comes on Floors 4, 6, 7 and 8 only, four times in ten, when the last band is still to come. Bosses, missions and dungeons keep their goal.
 - **Holding back** pulls blows to 72%; whoever is under 30% health gives up. Bosses never do. Vengeful and Cold-Blooded people do not listen. Nobody is captured. Pay is the same, but elites who were let go bring no gems.
 - **The second squad** steps in only for somebody who fell, so never more than five fight. It costs 50 energy and a pair of hands at the portal.
 - **Watching a fight again** keeps the last expedition only, about 37 KB in the save. After a change to the rules an old fight can come out differently, and the screen says so.
+
+## Floors 11 to 20, 30 December 2026
+- **The land is the Sunken Ruin** (`biomes` in `data/floors_1_20.json`, `core/combat/Depths.gd`). A pool slows people to 80%, and iron counts three times over in it. Whoever bought the riding book during that fight, and everybody who lives there, is not slowed.
+- **The drowned get up once**, only if they fall in water, and can be put down for good while they lie there. They never run and never give up, so holding back does nothing with them.
+- **Venom and acid lie on the ground for a few seconds.** At most nine patches at once, and they are kept in the save.
+- **The half-black dragon** is our own: a dragon the summoning light took hold of and did not get all of. He shows where he will breathe two seconds before he does, and breaking his throat takes 45% of the breath away.
+- **Levels asked run from 21 to 39.** From about Floor 17 that means people of four stars, because three stars stop at level 30.

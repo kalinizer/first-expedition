@@ -31,7 +31,7 @@ Each pass takes the first round that is not ticked. A round too large for one pa
 - [x] 17. Item 16: engravings with grades and a price
 - [ ] 18. Items 36 and 39: enemies who remember; three rivals you know
 - [ ] 19. Items 37, 38 and 24: a reputation, a fairy with an interest of her own, a client that cracks
-- [ ] 20. Item 1, first part: Floors 11 to 20, their land, enemies and two bosses
+- [x] 20. Item 1, first part: Floors 11 to 20, their land, enemies and two bosses
 - [ ] 21. Item 9: a second squad who really fight
 - [ ] 22. Items 19 and 20: what five and six stars are; exclusive arms
 - [ ] 23. Item 40: the economy along the whole climb
@@ -369,3 +369,12 @@ Waiting at Checkpoint 1 for the owner. The diary, pictures and test output are i
 - Fixed: sleepers lay beside their pillows wherever a house was turned.
 - New: an Android preset, 64-bit ARM. It needs the Android SDK, a Java 17 and a signing key on the machine that builds; none of them is in the repository.
 - Seen in the real client at 1280x720: home by day and night, the beds, the boss of Floor 3. No phone was measured.
+
+### Round 20: Floors 11 to 20, the Sunken Ruin, 30 December 2026, on the branch `visual-overhaul`
+- Ten floors, nine kinds of enemies, two bosses: the Brood Mother on 15, the Half-Black Dragon on 20. Deep water, the drowned who get up once, venom that stays, a breath you see coming. Rules in `core/combat/Depths.gd`, checks in `x_depths.gd`. Pictures: `docs/visual/ruin/floors.jpg`.
+- All of them are live 3D figures. The five drakes come from `tools/figures/drakes.py`; the drowned wear pieces that were already there, in wet colours. No human figure was changed.
+- `main` at build 17 is merged in. Offices and rules are the ones from `main`; what officers may only propose is `Proposals.gd`. The rebellion does not begin while a strike is open.
+- **Balance was measured on whole accounts, because single fights misled.** `TurnTrial` uses people in plain gear: tuned with it, seven real accounts won every first try on 11 to 20 and hardly lost anybody. Enemies there are now about 1.5 times as strong and a first clear gives about half the experience.
+- Fixed: the Orders panel ran off the top of the screen once officers had something to propose. It scrolls now (`x_proposals.gd`).
+- Fixed: snow lay on open water.
+- 80 cases, 4,043 passed, 0 failed.

@@ -8,6 +8,9 @@ if [ "$1" = "-j" ]; then jobs=$2; shift 2; fi
 mkdir -p "$LOGS"
 "$GODOT" --headless --path . --import > "$LOGS/import.log" 2>&1 || { tail -20 "$LOGS/import.log"; exit 1; }
 if [ $# -eq 0 ]; then set -- $(ls tests/cases/*.gd | xargs -n1 basename | sed 's/\.gd$//' | grep -vx TestCase); fi
+# The longest first, so that nothing long is left alone at the end.
+long="s1_systems x_dimensions x_screens x_depth"
+[ $# -gt 8 ] && set -- $(for c in $long; do printf '%s\n' "$@" | grep -x "$c"; done) $(printf '%s\n' "$@" | grep -vxF "$(printf '%s\n' $long)")
 out="$LOGS/last.txt"
 printf '%s\n' "$@" | xargs -P "$jobs" -I{} bash -c 'mkdir -p "$LOGS/home-$1"; HOME="$LOGS/home-$1" perl -e "alarm 300; exec @ARGV" "$GODOT" --headless --path . --script res://tests/HeadlessSuite.gd -- "$1" > "$LOGS/$1.log" 2>&1; echo "$1 exit $? | $(grep -E "^[0-9]+ passed" "$LOGS/$1.log")"' _ {} > "$out"
 grep -v 'exit 0 | .* 0 failed' "$out"

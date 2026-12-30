@@ -12,6 +12,7 @@ func run() -> void:
 	_second()
 	_never()
 	_leaves()
+	await _panel()
 	finished = true
 
 
@@ -97,3 +98,29 @@ func _leaves() -> void:
 	check(not s.proposals.is_empty() and back.proposals == s.proposals, "a save keeps them")
 	s.dismiss(s.heroes[0].hero_id)
 	check(s.proposals.is_empty(), "whoever is gone proposes nothing")
+
+
+## A long morning on a small phone: the panel scrolls, it does not leave the screen.
+func _panel() -> void:
+	var g: Node = suite.root.get_node("GameState")
+	var s: GameSession = base(8309)
+	for i: int in 4:
+		s.proposals.append({"id": "p%d" % i, "kind": "build", "text": "Somebody would raise the Training Yard to level 2. 1500 Gold.", "station": "yard", "hero": ""})
+	var old: bool = g.autosave
+	g.autosave = false
+	g.session = s
+	for at: Vector2i in [Vector2i(740, 360), Vector2i(844, 390), Vector2i(1280, 720)]:
+		var port: SubViewport = SubViewport.new()
+		port.size = at
+		suite.root.add_child(port)
+		var hud: MasterCommandHUD = MasterCommandHUD.new()
+		port.add_child(hud)
+		hud._toggle_orders()
+		for i: int in 8:
+			await suite.process_frame
+		var r: Rect2 = hud._orders_panel.get_global_rect()
+		check(r.position.y >= 0.0 and r.end.y <= at.y - MasterCommandHUD.TRAY and r.size.y > 150.0, "the orders fit between the top and the tray at %s" % at, str(r))
+		port.queue_free()
+		await suite.process_frame
+	g.session = null
+	g.autosave = old

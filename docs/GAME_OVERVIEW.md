@@ -481,7 +481,7 @@ Composure, sanity, stress and wounds move those odds, and the numbers on the scr
 **Composition Altar.** Fire, water and wind make one Attribute Stone, 87% of the time, up to 98% with help.
 
 ## 11. The Tower
-Ten floors exist, all in one land, the Goblin Frontier. The plan is 100. The seed shifts details, so two accounts meet different versions of a floor and one account always the same. ▸
+Twenty floors exist in two lands: the Goblin Frontier, 1 to 10, and the Sunken Ruin, 11 to 20. The plan is 100. In the Ruin deep water slows everybody, most of all whoever wears iron, the drowned get up once if it is water they fall into, and venom stays on the ground. The Brood Mother waits on Floor 15, the Half-Black Dragon on Floor 20. The seed shifts details, so two accounts meet different versions of a floor and one account always the same. ▸
 
 | Floor | Name | Kind | Time | Waves | Who is there | Told before the door | First clear pays |
 |---|---|---|---|---|---|---|---|
@@ -495,6 +495,16 @@ Ten floors exist, all in one land, the Goblin Frontier. The plan is 100. The see
 | 8 | The Second Palisade | Annihilation | 300 s | 4 | Goblin Spearman, Goblin Standard-Bearer, Goblin, Goblin Cutpurse, Warg, Goblin Shieldbearer, Goblin Firebrand, Hobgoblin Sergeant, Goblin Shaman, Goblin Raider | Two walls and a flag. While the flag is up they hit harder, and when it falls they forget what they were doing. | 4800 gold, 250 gems, 5 stones |
 | 9 | The Warlord's Gate | Siege | 330 s | 4 | Warg, Goblin Shieldbearer, Goblin Bowman, Warg Rider, Goblin Cutpurse, Goblin Firebrand, Goblin Raider, Hobgoblin Sergeant, Goblin Standard-Bearer, Goblin Spearman | We took their gate, and now they want it back. The stone behind you is the only way home, so stand in front of it. | 5400 gold, 300 gems, 5 stones |
 | 10 | The Hall of Stolen Crowns | Boss | 420 s | 1 | Hobgoblin Overlord, Hobgoblin Sergeant, Goblin Shieldbearer, Goblin Raider, Goblin Shaman | Every crown on his head had a town under it once. He keeps the ceiling loose for guests. | 10000 gold, 1000 gems, 8 stones |
+| 11 | The Drowned Stair | Annihilation | 270 s | 3 | Drowned, Drowned Bowman, Drowned Guard | The stairs go down now, which is new. The guard here is still on duty. Fight them on dry stone: what falls in the water gets up once more. | 6500 gold, 250 gems, 5 stones |
+| 12 | The Cistern Court | Annihilation | 270 s | 3 | Drake Hatchling, Drowned Bowman, Drowned Guard, Venom Drake, Drowned | Something has laid eggs in the drinking water. They have hatched, and they spit. Do not stand in it. | 6900 gold, 250 gems, 5 stones |
+| 13 | The Long Gallery | Survival | 130 s | 5 | Drowned, Drowned Bowman, Drowned Guard, Drake Hatchling, Drowned Cantor, Venom Drake | The far door is under water and the pumps are slow. Two minutes and a bit. They come up at both ends. | 7300 gold, 300 gems, 5 stones |
+| 14 | The Bell Under Water | Siege | 330 s | 4 | Drowned, Drowned Guard, Drowned Bowman, Ruin Drake, Drake Hatchling, Venom Drake, Drowned Cantor | A bell rings down there on the hour, and they all come when it does. The stone behind you is the way home. | 7800 gold, 300 gems, 6 stones |
+| 15 | The Hatching Hall | Boss | 390 s | 1 | Brood Mother, Drake Hatchling, Venom Drake, Ruin Drake | She has counted them, and we have been killing them for three floors. She does the arithmetic with her tail. | 12000 gold, 1000 gems, 8 stones |
+| 16 | The Shed Skins | Annihilation | 270 s | 4 | Ruin Drake, Drake Hatchling, Venom Drake | Everything on the floor is a skin, until one of them is not. | 8800 gold, 300 gems, 6 stones |
+| 17 | The Sluice | Survival | 150 s | 6 | Drowned Guard, Drowned, Drake Hatchling, Ruin Drake, Venom Drake, Drowned Cantor, Drowned Bowman | Somebody has to hold the wheel until the gate is up. The wheel squeaks. Everything down here knows what that means. | 9300 gold, 350 gems, 6 stones |
+| 18 | The Two Locks | Annihilation | 330 s | 4 | Drowned Guard, Drowned, Drowned Bowman, Drake Hatchling, Drowned Cantor, Ruin Drake, Venom Drake | Two gates, and the water between them has nowhere to go. While somebody sings to them they mend, so begin with the singer. | 9900 gold, 350 gems, 7 stones |
+| 19 | The Bone Causeway | Annihilation | 330 s | 4 | Ruin Drake, Drake Hatchling, Venom Drake, Drowned, Drowned Guard, Drowned Cantor | One dry road through the middle, paved with what he left over. Keep to it. | 10500 gold, 400 gems, 7 stones |
+| 20 | The Black Half | Boss | 480 s | 1 | Half-Black Dragon, Drake Hatchling, Drowned Cantor | The light took hold of him once. He pulled back, and only half of him came. When his throat glows, do not be in front of it. | 20000 gold, 2000 gems, 12 stones |
 
 **Something on every floor that no goal mentions ▸.** Somebody who comes near says so; an arrow sends them there. The ten together tell why this world fell.
 
@@ -747,7 +757,7 @@ All cut from recordings of real things: weapons, wood, iron, animals, a heart, w
 ## 21. What is missing or weak
 
 **Missing**
-- Floors 11 to 100, their lands and enemies.
+- Floors 21 to 100, their lands and enemies.
 - Side dungeons (done, held back), a second fighting squad, a deputy who runs a ward, rebellion with a leader, people who learn what the Tower is, growing old in the job, rivals with a face, a fairy with her own interest, an ending.
 - Seven stars.
 - Accounts on a server, seasons, real other players.
