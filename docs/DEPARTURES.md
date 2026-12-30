@@ -123,6 +123,13 @@ From the master prompt, Phase 1. Done as written unless it is listed here.
 - **The bell raises the drowned once each,** with 45% of their health. Without an end to it the answer would be to outlast it, and not to find who rings.
 - **The dragon is whole.** The design has a half-black dragon that is to be subjugated. Taming one is a story for later.
 
+## Floors 21 to 30, 30 December 2026
+- **Two halves again.** The design asks for one Frozen Bastion with a blizzard. The snow is on the road there, and the fortress has ice. In the first half iron is a burden, in the second it is what holds.
+- **Not required, only better.** The design says these floors require warm rations and fire mages. A locked door for whoever has no mage would be a wall by luck. Hearths stand on every floor, and food and fire make it easier.
+- **Food goes along by itself** and is taken from the larder. A button for it would be pressed every time.
+- **Nobody is blind.** Snow shortens how far people shoot, not what the player sees. Hiding the fight from the player would only hide why somebody died.
+- **Cold takes breath long before it takes health,** and it is written over whoever has it.
+
 ## The other stair, 30 December 2026
 - **One squad more, not two.** The checklist asks for a second and a third. A third fight at once means one nobody follows, and deaths nobody saw.
 - **Out of sight on purpose.** You hear from them and cannot command them. Two fights to steer would be micromanagement.

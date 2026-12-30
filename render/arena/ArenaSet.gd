@@ -7,6 +7,7 @@ class_name ArenaSet extends RefCounted
 const MARGIN: Vector4 = Vector4(25.0, 18.0, 25.0, 14.0)    # west, north, east, south, in metres beyond the field
 const CELL: float = 0.5
 const LIGHT_STEP: float = 0.5
+const HEARTH: float = 0.95                  # snow throws back more light than earth does
 const DOODAD: Dictionary = {"grass_a": 0, "grass_b": 1, "grass_c": 2, "dry_a": 3, "dry_b": 4, "flower_white": 5, "flower_red": 6, "reeds": 7,
 	"fern": 8, "stones": 9, "skull": 10, "ribs": 11, "arrows": 12, "sword": 13, "shield": 14, "mushrooms": 15, "crow_up": 16, "crow_down": 17,
 	"crow_stand": 18, "helmet": 19, "candles": 20, "twigs": 21, "stones_b": 22, "arrows_b": 23}
@@ -84,7 +85,7 @@ func set_flicker(v: float) -> void:
 
 ## A hearth that burns, 1, or has gone out, 0. Its light on the ground goes with it.
 func set_hearth(i: int, burns: float) -> void:
-	var c: Color = Color("ff9140").srgb_to_linear() * 2.1 * burns
+	var c: Color = Color("ff9140").srgb_to_linear() * HEARTH * burns
 	var now: Vector4 = Vector4(c.r, c.g, c.b, 0.0)
 	if i >= _lamp_color.size() or _lamp_color[i].is_equal_approx(now):
 		return
@@ -98,7 +99,7 @@ func set_gust(v: float) -> void:
 	_mist_look.set_shader_parameter("density", float(light["mist"]) * (1.6 + 1.6 * v))
 	env.fog_light_color = (light["haze"] as Color).lerp(Color("cfdbe6"), v * 0.5)
 	env.fog_depth_curve = lerpf(1.4, 0.8, v)
-	env.adjustment_saturation = float(light["saturation"]) * lerpf(1.08, 0.80, v)
+	env.adjustment_saturation = float(light["saturation"]) * lerpf(1.08, 0.92, v)
 
 
 ## Where the fight is. The ground beyond it falls into shade, so the eye stays with the people.
@@ -302,7 +303,7 @@ func _skin(shader: Shader) -> ShaderMaterial:
 	var color: PackedVector4Array = []
 	var dim: float = clampf(1.0 - float(light["sun_energy"]) * 0.38, 0.30, 0.8)
 	for h: Vector2 in _bp.hearths:
-		var c: Color = Color("ff9140").srgb_to_linear() * 2.1
+		var c: Color = Color("ff9140").srgb_to_linear() * HEARTH
 		at.append(Vector4(h.x, 0.6, h.y, 5.4))
 		color.append(Vector4(c.r, c.g, c.b, 0.0))
 	for f: Dictionary in near.slice(0, 28 - at.size()):

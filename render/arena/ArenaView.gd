@@ -576,7 +576,7 @@ func _react(e: Dictionary) -> void:
 		"gust":
 			if bool(e["on"]):
 				camera.shake = maxf(camera.shake, 0.12)
-				Sound.play("dodge", 2.0)
+				Sound.play("whiff", 2.0)
 		"relight":
 			fx.play(Fx.BLAST, to3(e["at"], 0.8), Vector2.ONE * 2.2, Color("ff8a2e"), 0.5, 1.0, "face", 0.0, Vector3(0, 0.8, 0))
 			fx.play(Fx.RING, to3(e["at"], 0.08), Vector2.ONE * 5.6, Color("ffb45c"), 0.5, 0.0, "flat")
@@ -595,12 +595,12 @@ func _react(e: Dictionary) -> void:
 			Sound.play("smash", -2.0)
 		"vanish":
 			_dust(e["at"], 12, 1.7, 1.8, WinterView.SNOW)
-			Sound.play("dodge")
+			Sound.play("whiff")
 		"clad", "refreeze":
 			fx.play(Fx.SPIKES, to3(u.pos, 1.0), Vector2(2.4, 2.0) * (1.6 if u.boss else 1.0), Color("7cc4ee"), 0.7, 0.0, "up")
 			fx.play(Fx.RING, to3(u.pos, 0.08), Vector2.ONE * 2.6, COLD, 0.4, 0.0, "flat")
-			if e.has("from"):
-				fx.play(Fx.SPARKLE, to3(e["from"], 1.4), Vector2(1.4, 2.0), COLD, 0.6, 0.0, "up")
+			if e.has("from"):                # whose hands it came from
+				fx.play(Fx.SPARKLE, shown_position(int(e["from"])) + Vector3(0, 1.4, 0), Vector2(1.4, 2.0), COLD, 0.6, 0.0, "up")
 			Sound.play("block")
 		"slide":
 			var way: Vector2 = u.pos - (e["from"] as Vector2)

@@ -374,8 +374,9 @@ static func _circles(sim: CombatSimulator, u: CombatUnit, foes: Array[CombatUnit
 	for h: CombatUnit in foes:
 		mid += h.pos / foes.size()
 	var way: Vector2 = (u.pos - mid).normalized() if u.pos != mid else Vector2.RIGHT
-	u.tag = WAITS
-	u.tag_left = 0.3
+	if not sim.living(1).any(func(m: CombatUnit) -> bool: return m != u and m.tag == WAITS):      # one of them says it for all
+		u.tag = WAITS
+		u.tag_left = 0.3
 	sim._walk(u, (mid + way.rotated(0.45 if u.uid % 2 == 0 else -0.45) * 6.2).clamp(Vector2(0.8, 0.8), sim.bp.size - Vector2(0.8, 0.8)), dt, 0.8)
 	return true
 

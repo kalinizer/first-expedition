@@ -71,9 +71,11 @@ func draw(marks: GroundMarks, fx: Fx, delta: float) -> void:
 	_hearths(marks, fx, delta)
 	_floor()
 	for u: CombatUnit in sim.units:
-		if u.active() and u.team == 1 and u.hidden:
+		if u.team == 0 or not u.active():
+			continue
+		if u.hidden:
 			_under(u, fx)
-		elif u.active() and MonsterFactory.row(u.kind).get("does", "") == "lure":
+		elif MonsterFactory.row(u.kind).get("does", "") == "lure":
 			var beat: float = 1.0 + 0.10 * sin(_age * 7.0 + u.uid)
 			fx.hold(Fx.GLOW, ArenaView.to3(u.pos, 1.7) + Vector3(0, 0, 0.2), Vector2.ONE * 3.4 * beat, Color("ffb04a", 0.55), 0.0)
 
@@ -92,9 +94,9 @@ func _hearths(marks: GroundMarks, fx: Fx, delta: float) -> void:
 		if b > 0.02:
 			var lean: Vector3 = Vector3(-0.35 * _blow, 0, 0)
 			marks.disc(at, warm, Color(WARM, 0.55 * b), 5)
-			fx.hold(Fx.GLOW, at + Vector3(0, 0.10, 0), Vector2.ONE * warm * 2.0, Color(WARM, 0.32 * b * beat), 0.0, 0.0, "flat")
-			fx.hold(Fx.GLOW, at + Vector3(0, 0.7, 0.05), Vector2.ONE * 3.6 * beat * b, Color(WARM, 0.45), 0.0)
-			fx.hold(Fx.FLAME, at + lean + Vector3(0, 0.85, 0.1), Vector2(1.2, 1.9 * beat) * b, Color("ff8126"), 0.0, 0.75, "up", -0.5 * _blow, fmod(i * 0.37, 1.0))
+			fx.hold(Fx.GLOW, at + Vector3(0, 0.10, 0), Vector2.ONE * warm * 2.0, Color("ff7a28", 0.12 * b * beat), 0.0, 0.0, "flat")
+			fx.hold(Fx.GLOW, at + Vector3(0, 0.7, 0.05), Vector2.ONE * 3.6 * beat * b, Color("ff7a28", 0.26), 0.0)
+			fx.hold(Fx.FLAME, at + lean + Vector3(0, 0.85, 0.1), Vector2(1.2, 1.9 * beat) * b, Color("ff7416"), 0.0, 1.0, "up", -0.5 * _blow, fmod(i * 0.37, 1.0))
 		else:
 			marks.disc(at, warm, Color("8fa8c0", 0.35), 5)
 			var work: float = float(f["work"]) / float(Winter.table()["relight"])
@@ -110,7 +112,7 @@ func _floor() -> void:
 		var m: ShaderMaterial = ShaderMaterial.new()
 		m.shader = preload("res://render/shaders/arena_frost.gdshader")
 		m.set_shader_parameter("noise", preload("res://assets/noise.png"))
-		m.set_shader_parameter("deep", (place.light["ambient"] as Color).lerp(Color("3f6c8e"), 0.6))
+		m.set_shader_parameter("deep", (place.light["ambient"] as Color).lerp(Color("2c6c98"), 0.8))
 		m.render_priority = -2
 		var q: PlaneMesh = PlaneMesh.new()
 		q.size = Vector2.ONE * 2.0
