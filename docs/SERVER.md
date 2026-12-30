@@ -60,7 +60,7 @@ Only the News page can be changed this way. Numbers, odds and event texts cannot
 
 ## What is safe, and what is not
 Tested in `tests/cases/x_server.gd`: no connection, two devices, a wrong code, stale numbers, twenty-eight wrong commands, broken and oversized
-messages, a device that cheats in a fight, a cut line, a server killed between commands and in a fight, a damaged file.
+messages, a device that cheats in a fight, a cut line (also with a whole fight lost on the way), a server killed between commands and in a fight, a damaged file.
 
 Weak spots, all known:
 - **The line is not encrypted.** The code goes over it as it is. For that reason the app refuses any address but this computer.

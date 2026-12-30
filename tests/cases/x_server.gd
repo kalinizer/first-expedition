@@ -608,28 +608,39 @@ func _cut_line() -> void:
 ## Nothing of a long fight arrived before the line went: all of it goes up again, in steps the server takes.
 func _all_of_it_lost() -> void:
 	for started: bool in [true, false]:       # the server knows the squad left, or not even that
-		var d: Device = _join()
-		_gift(d)
-		for i: int in 5:
-			d.act("summon", ["normal"])
-		_both(d, func(s: GameSession) -> void:
-			calm(s)
-			s.floors_cleared = 1)
-		if not started:
-			d.link._wire.peer.disconnect_from_host()
-		check(d.act("start_expedition", [2, ids(d.s()), d.s().heroes[0].hero_id, {}, [] as Array[String], ""])["ok"], "a squad leaves for a long fight")
-		if started:
-			_settle(d)
-			d.link._wire.peer.disconnect_from_host()
-		while d.s().raid.outcome == "" and d.s().raid.ticks < GameServer.AHEAD + 100:
-			d.fight(1)
+		var d: Device = null
+		for i: int in 20:                      # until there is a fight that lasts long enough when nobody says a word
+			d = _to_a_long_fight(started)
+			var ahead: GameSession = GameSession.from_dict(d.s().to_dict())
+			FightRecord.play(ahead, [], 0, FightRecord.LONGEST)
+			if ahead.raid.ticks > GameServer.AHEAD + 100:
+				break
+			d.link.close()
+		d.fight(GameServer.AHEAD + 50, false)
 		d.s().rally_flare(d.s().raid.bp.size * 0.5)
-		d.s().emergency_evacuate()
 		d.fight(FightRecord.LONGEST)
-		check(int(d.s().orders[-1][0]) > GameServer.AHEAD, "with an order later than one message may reach", str(d.s().orders[-1]))
+		check(not d.s().orders.is_empty() and int(d.s().orders[-1][0]) > GameServer.AHEAD, "with an order later than one message may reach", str(d.s().orders))
 		d.act("finish_expedition")
 		_agree(d, "all of it was lost on the way, %s: it still counts as it was fought" % ("but for the start" if started else "and the start too"))
 		d.link.close()
+
+
+## The line is cut right after the squad has left, or right before.
+func _to_a_long_fight(started: bool) -> Device:
+	var d: Device = _join()
+	_gift(d)
+	for i: int in 5:
+		d.act("summon", ["normal"])
+	_both(d, func(s: GameSession) -> void:
+		calm(s)
+		s.floors_cleared = 1)
+	if not started:
+		d.link._wire.peer.disconnect_from_host()
+	check(d.act("start_expedition", [2, ids(d.s()), d.s().heroes[0].hero_id, {}, [] as Array[String], ""])["ok"], "a squad leaves for a long fight")
+	if started:
+		_settle(d)
+		d.link._wire.peer.disconnect_from_host()
+	return d
 
 
 ## The last seconds were slow, and the line went before the server heard how it ended.
