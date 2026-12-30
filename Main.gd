@@ -111,6 +111,7 @@ func _show_title() -> void:
 	var t: TitleScreen = TitleScreen.new()
 	screen = t
 	root_control.add_child(t)
+	_rest_behind(t)
 	t.started.connect(func() -> void:
 		t.queue_free()
 		screen = null
@@ -119,6 +120,16 @@ func _show_title() -> void:
 			_through_the_door()
 		else:
 			_enter_base())
+
+
+## Nobody sees the settlement behind the title. It is drawn for a moment, so that its shaders are ready, and then not until somebody goes in.
+func _rest_behind(t: TitleScreen) -> void:
+	var view: Viewport = get_viewport()
+	t.tree_exiting.connect(func() -> void: view.disable_3d = false)
+	await get_tree().create_timer(2.0).timeout
+	var whole: bool = root_control.get_global_rect().encloses(get_viewport().get_visible_rect())      # not beside a camera notch
+	if is_instance_valid(t) and t.is_inside_tree() and not t.is_queued_for_deletion() and whole:
+		view.disable_3d = true
 
 
 func _open_citadel_world() -> void:

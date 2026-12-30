@@ -73,6 +73,12 @@ func _draw_them() -> void:
 		add_child(stage)
 		stage.seat(look, hand[1])
 		await RenderingServer.frame_post_draw
+		for n: int in 3:                           # the first drawing of a cold start came out speckled on an Adreno 825 now and then
+			await get_tree().process_frame
+		if not is_inside_tree():
+			return
+		stage.spin(0.0)
+		await RenderingServer.frame_post_draw
 		if not is_inside_tree():
 			return
 		var image: Image = stage.get_texture().get_image()

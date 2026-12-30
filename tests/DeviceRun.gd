@@ -105,6 +105,19 @@ func _try(what: String, much: float) -> void:
 				print("DEVICE  ", r[1])
 			for k: String in ["VISIBLE", "SHADOW"]:
 				print("DEVICE   ", k, " triangles ", RenderingServer.viewport_get_render_info(get_tree().root.get_viewport_rid(), 0 if k == "VISIBLE" else 1, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME))
+		"deep2d":
+			view.use_hdr_2d = much > 0.0
+			print("DEVICE   look deep2d %d" % int(much))
+		"smooth2d":
+			view.msaa_2d = int(much) as Viewport.MSAA
+			print("DEVICE   look smooth2d %d" % int(much))
+		"lines":                               # the whole picture coarser, interface too
+			view.content_scale_mode = Window.CONTENT_SCALE_MODE_VIEWPORT if much > 0.0 else Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
+			print("DEVICE   look lines %d mode %d size %s" % [int(much), view.content_scale_mode, view.get_texture().get_size()])
+		"without":                             # one part of the screen in front, by its place in the order they are drawn
+			var part: CanvasItem = _main.screen.get_child(int(much))
+			part.visible = false
+			print("DEVICE   without %d %s" % [int(much), part.get_script().resource_path.get_file() if part.get_script() else part.get_class()])
 		"idle":                                # no script works any more: what is left is drawing
 			for n: Node in get_tree().root.find_children("*", "", true, false):
 				if n != self:
