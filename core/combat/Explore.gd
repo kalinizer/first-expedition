@@ -17,6 +17,13 @@ static func table() -> Dictionary:
 	return Wilds.table()
 
 
+## A thing that lies there: out of the land itself, or put there by people, see Taken and Cache.
+static func row(kind: String) -> Dictionary:
+	if kind == Taken.KIND:
+		return Taken.table()
+	return Cache.table()["kinds"][kind] if (Cache.table()["kinds"] as Dictionary).has(kind) else table()["finds"][kind]
+
+
 static func begin(sim: CombatSimulator) -> void:
 	if sim.bp.rooms.is_empty():
 		return
@@ -310,14 +317,16 @@ static func _hand(sim: CombatSimulator, f: Dictionary) -> CombatUnit:
 
 static func _take(sim: CombatSimulator, f: Dictionary, by: CombatUnit) -> void:
 	f["by"] = by.hero.hero_id
-	var r: Dictionary = table()["finds"][f["kind"]]
+	var r: Dictionary = row(f["kind"])
+	if f["kind"] == Cache.WARNING:
+		sim.tour["warned"] = true
 	if r.has("heal"):
 		for u: CombatUnit in sim.in_it(0):
 			u.hp = minf(u.max_hp, u.hp + u.max_hp * float(r["heal"]))
 			u.wind = 100.0
 	sim.events.append({"t": "find", "kind": f["kind"], "at": f["at"], "uid": by.uid})
-	sim.events.append({"t": "callout", "kind": "look", "uid": by.uid, "text": "%s: %s" % [by.label, r["says"]]})
-	sim.timeline.append({"at": sim.time, "kind": "find", "hero": by.hero.hero_id, "name": by.label, "what": r["name"]})
+	sim.events.append({"t": "callout", "kind": "look", "uid": by.uid, "text": "%s: %s" % [by.label, str(r["says"]).format({"from": f.get("from", "")})]})
+	sim.timeline.append({"at": sim.time, "kind": "find", "hero": by.hero.hero_id, "name": by.label, "what": r["name"] if f["kind"] != Taken.KIND else sim.taken["held"]})
 
 
 ## What they carry out of there, unless nobody came out: [{name, by, gold, scrap}]. A page tells something that happened here.
@@ -326,7 +335,7 @@ static func bring_home(s: GameSession, r: Dictionary) -> void:
 		return
 	var out: Array[Dictionary] = []
 	for f: Dictionary in s.raid.tour["finds"]:
-		if f["by"] == "":
+		if f["by"] == "" or not (table()["finds"] as Dictionary).has(f["kind"]):
 			continue
 		var row: Dictionary = table()["finds"][f["kind"]]
 		var who: Array = s.raid.units.filter(func(u: CombatUnit) -> bool: return u.hero != null and u.hero.hero_id == f["by"])       # they may have died since

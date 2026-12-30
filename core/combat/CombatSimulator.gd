@@ -160,6 +160,7 @@ var slighted: Array[String] = []         # whose one condition was broken at the
 var mock: bool = false                   # a wargame in the Tactical Post, on copies
 var mock_side: String = ""               # "heroes" or "monsters": whom the Master commands in it
 var structures: Array[Dictionary] = []   # {id, kind, pos, hp, max_hp, radius}
+var taken: Dictionary = {}               # somebody they may drag off, have dragged off or hold here, see Taken
 var tour: Dictionary = {}                # where they have been on a floor to explore, see Explore
 var trace: Dictionary = {}                   # what lies here that no goal mentions. See Trace.gd
 var ground_weapons: Array[Dictionary] = []   # {kind, look, pos}
@@ -859,6 +860,9 @@ func _spawn_due_waves() -> void:
 			m.lurker = w["ambush"]
 			m.band = next_wave
 			m.hp *= float(s.get("worn", 1.0))
+			if Cache.fed(self, w) > 1.0:
+				m.max_hp *= Cache.fed(self, w)
+				m.hp *= Cache.fed(self, w)
 			band.append(m)
 		Turn.arrived(self, band)
 		if int(hunter.get("uid", 0)) == -1 and not (w["units"] as Array).is_empty():
@@ -871,7 +875,7 @@ func _spawn_due_waves() -> void:
 			LeftBehind.enter(self, w["units"][0]["at"])
 		if w["ambush"]:
 			# Whoever has died in this place before knows where they come from
-			var foreseen: bool = anomaly_leads() or Mercy.warned(self)
+			var foreseen: bool = anomaly_leads() or Mercy.warned(self) or bool(tour.get("warned", false))
 			events.append({"t": "ambush", "foreseen": foreseen})
 			timeline.append({"at": time, "kind": "ambush", "foreseen": foreseen})
 			_warn("ambush")
@@ -2949,6 +2953,8 @@ func _maybe_awaken(t: CombatUnit) -> void:
 
 
 func _kill_hero(t: CombatUnit, killer: String, by: int = -1) -> void:
+	if Taken.takes(self, t, killer):
+		return
 	t.dead = true
 	t.hp = 0.0
 	t.set_state("death", true)
@@ -3139,7 +3145,7 @@ func _tick_portal(dt: float) -> void:
 			_kill_hero(u, "the closing portal")
 		outcome = "wipe"
 		for u: CombatUnit in units:
-			if u.gone:
+			if u.gone and not Taken.is_him(self, u):
 				outcome = "evacuated"
 		if not night.is_empty():
 			outcome = NightWatch.ending(self)
@@ -3205,7 +3211,7 @@ func to_dict() -> Dictionary:
 		"grief": grief, "patrol": bp.patrol, "mission": bp.mission, "plan": plan.duplicate(true), "mock": mock, "mock_side": mock_side,
 		"structures": structures.duplicate(true), "ground_weapons": ground_weapons.duplicate(true), "boss_parts": boss_parts.duplicate(true),
 		"turn": turn.duplicate(), "mercy": mercy.duplicate(),
-		"winter": winter.duplicate(true), "trace": trace.duplicate(true), "tour": tour.duplicate(true), "bought": bought.duplicate(), "mind": mind.duplicate(true), "night": night.duplicate(true),
+		"winter": winter.duplicate(true), "trace": trace.duplicate(true), "tour": tour.duplicate(true), "taken": taken.duplicate(), "bought": bought.duplicate(), "mind": mind.duplicate(true), "night": night.duplicate(true),
 		"mock_heroes": units.filter(func(u: CombatUnit) -> bool: return mock and u.hero != null).map(func(u: CombatUnit) -> Dictionary: return u.hero.to_dict()),
 	}
 
@@ -3235,7 +3241,7 @@ static func from_dict(d: Dictionary, blueprint: FloorBlueprint, heroes: Dictiona
 	for k: String in ["time", "ticks", "next_uid", "next_wave", "quiet", "reinforce_in", "outcome", "grief"]:
 		s.set(k, d[k])
 	# Added after 0.1. An older save simply has none of them.
-	for k: String in ["plan", "mock", "mock_side", "rush", "mind", "trace", "tour", "night", "shift_rest", "chained", "grudge", "keeper", "mood", "guest", "winter"]:
+	for k: String in ["plan", "mock", "mock_side", "rush", "mind", "trace", "tour", "taken", "night", "shift_rest", "chained", "grudge", "keeper", "mood", "guest", "winter"]:
 		s.set(k, d.get(k, s.get(k)))
 	Explore.restore(s)
 	for k: String in ["turn", "mercy"]:

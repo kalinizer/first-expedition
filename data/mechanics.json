@@ -12,5 +12,32 @@
       "heard": ["{a}: Up. Somebody is coming.", "{a} kicks the fire apart. Up, all of you."],
       "caught": ["They were already at the fire.", "Nobody heard them until the pot went over."]
     }
+  },
+  "taken": {
+    "_note": "core/tower/Taken.gd. chance: that whoever goes down with the portal open is dragged off, when somebody else has got out and an enemy is within reach metres. stay: days before it is too late. warn: days left when the list says so again. rest: days until it can happen again. takes: seconds to cut them loose. soon: days within which it was quick. changed: what it does to them.",
+    "on": true, "from_floor": 2, "chance": 0.5, "reach": 14.0, "stay": 7, "warn": 2, "rest": 6, "takes": 2.5, "soon": 2, "stress": 20.0, "a_day": 5.0, "friend_stress": 12.0,
+    "says": "Can you stand? Then stand.",
+    "changed": {
+      "hard": {"composure": 6.0, "loyalty": 6.0, "text": "{who} asked who had the watch tonight, and took it."},
+      "thankful": {"loyalty": 14.0, "text": "{who} went to everybody who had been there, one after the other."},
+      "quiet": {"composure": -6.0, "loyalty": 8.0, "text": "{who} sleeps with the lamp lit now. Nobody has said anything about it."}
+    },
+    "text": {
+      "news": "{who} did not reach the light, and is not dead. {by} dragged them off on Floor {floor}. The client gives them {left}.",
+      "clue": "The client still lists {who} on Floor {floor}. It has started to count: {left}.",
+      "line": "{who} is held here. {left} to fetch them, and your people saw which way they were dragged.",
+      "home": "{who} walked out of the light with the others.",
+      "late": "The client has taken {who} off the list of Floor {floor}. Nobody came.",
+      "cause": "Taken on Floor {floor}. Nobody came in time", "how": "They were alive for days. Everybody here knew that."
+    }
+  },
+  "cache": {
+    "_note": "core/tower/Cache.gd. rest: quiet seconds before anybody puts anything down. rations: what supplies cost at home. safe: days nobody else finds them, robbed: chance a day after that. fed: health of the band that ate them. heal: share of full health for everybody. takes: seconds.",
+    "on": true, "rest": 1.5, "rations": 8, "safe": 4, "robbed": 0.12, "fed": 1.1,
+    "kinds": {
+      "supplies": {"name": "Supplies", "takes": 1.5, "heal": 0.22, "says": "Bread, bandages. {from} put a name on it.", "left": "{who} buries a sack and stamps the ground flat.", "line": "{who} buried supplies here, {days} days ago."},
+      "warning": {"name": "A warning on a wall", "takes": 0.8, "says": "{from} was here. It says where they wait.", "left": "{who} scratches something into the stone.", "line": "{who} left a warning here, {days} days ago."},
+      "robbed": {"name": "An empty sack", "takes": 0.8, "says": "{from} buried it well. Somebody dug better.", "left": "", "line": ""}
+    }
   }
 }

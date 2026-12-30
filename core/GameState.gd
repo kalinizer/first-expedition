@@ -378,6 +378,10 @@ func make_camp() -> Dictionary:
 	return _order(session.make_camp)
 
 
+func leave_here(kind: String) -> Dictionary:
+	return _order(session.leave_here.bind(kind))
+
+
 func hold_back(on: bool) -> Dictionary:
 	return _order(session.hold_back.bind(on))
 

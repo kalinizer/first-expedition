@@ -581,6 +581,12 @@ func _react(e: Dictionary) -> void:
 			fx.light(to3(e["at"], 1.5), Color("34d399"), 9.0, 4.0, 0.8)
 			overlay.banner("Four seconds", "portal")
 			Sound.play("portal")
+		"taken":
+			_fade[u.uid] = 0.0
+			_dust(u.pos, 12, 1.4, 1.4)
+			overlay.banner("%s is dragged off" % u.label, "grave")
+			camera.shake = 0.4
+			Sound.play("slam")
 		"escape":
 			_fade[u.uid] = 0.0
 			fx.play(Fx.SPARKLE, to3(u.pos, 1.3), Vector2(1.4, 2.6), Color("34d399"), 0.7, 0.0, "up")
@@ -1401,7 +1407,7 @@ func _draw_tour() -> void:
 		var id: String = "find%d" % i
 		if not _built.has(id):
 			var kit: ArenaKit = ArenaKit.new()
-			ArenaThings.build(kit, {"chest": "box", "camp": "bed", "page": "post"}[f["kind"]], 0.8)
+			ArenaThings.build(kit, {"chest": "box", "camp": "bed", "page": "post", "captive": "post", "supplies": "box", "warning": "post", "robbed": "box"}[f["kind"]], 0.8)
 			var n: MeshInstance3D = kit.node()
 			n.material_override = place.prop_material()
 			n.position = at
@@ -1413,7 +1419,7 @@ func _draw_tour() -> void:
 		var wink: float = fmod(_age * 0.5 + i * 0.37, 1.0)
 		if wink < 0.25:
 			fx.hold(Fx.SPARK, at + Vector3(0.1, 1.0, 0.4), Vector2.ONE * 0.8, Color("fbbf24"), wink / 0.25)
-		var part: float = 1.0 - float(f["left"]) / float(Explore.table()["finds"][f["kind"]]["takes"])
+		var part: float = 1.0 - float(f["left"]) / float(Explore.row(f["kind"])["takes"])
 		if part > 0.0:
 			marks.disc(at, 0.3 + 0.9 * part, Color("fbbf24", 0.75), 3)
 

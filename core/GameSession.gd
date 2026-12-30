@@ -85,6 +85,8 @@ var one_world: bool = true                # everybody comes from the seed's own 
 var lived: bool = false                  # its world has a history that can be found out. Only accounts that began with one. See Annals.gd
 var mornings: Dictionary = {}            # what they get up early for, see Mornings.gd
 var accounts: Dictionary = {}            # what the survivors tell at home, see Accounts.gd
+var taken: Dictionary = {}               # somebody they dragged off, and how long there is, see Taken.gd
+var caches: Dictionary = {}              # floor -> what a squad left there, see Cache.gd
 var offer: Dictionary = {}               # you said that nobody hurt goes up, see Reading.gd
 var lore: Dictionary = {}                # what has been found out of it and what came of that. See Lore.gd
 var maps: bool = false                   # plain floors are rooms to explore, see Wilds. A fight that began on a strip ends on it
@@ -1841,6 +1843,8 @@ func _set_up_raid(floor_num: int, people: Array[HeroData], leader_id: String, st
 		Nemesis.wait_for(self, mission)
 		Grudge.wait_for(self, mission)
 		LeftBehind.wait_for(self, mission)
+		Taken.wait_for(self, mission)
+		Cache.wait_for(self, mission)
 		Errands.wait_for(self, mission)
 		Keepers.wait_for(self, mission)
 		if Turn.fits(raid.bp):
@@ -2104,6 +2108,19 @@ func make_camp() -> Dictionary:
 	return _written(Camp.order(raid), ["camp"]) if raid != null else no("Nobody is in the Tower")
 
 
+## Something for whoever comes to this floor next, see Cache. Supplies come out of the larder at home.
+func leave_here(kind: String) -> Dictionary:
+	if raid == null:
+		return no("Nobody is in the Tower")
+	var price: int = int(Cache.table()["rations"]) if kind == Cache.SUPPLIES else 0
+	if citadel.rations < price:
+		return no("The larder is too empty for that")
+	var r: Dictionary = Cache.order(raid, kind)
+	if r["ok"]:
+		citadel.rations -= price
+	return _written(r, ["leave", kind])
+
+
 func rally_flare(at: Vector2) -> Dictionary:
 	return _written(raid.rally_flare(at), ["flare", at.x, at.y]) if raid != null else no("Nobody is in the Tower")
 
@@ -2189,6 +2206,7 @@ func finish_expedition() -> Dictionary:
 		"floor": floor_num, "floor_name": raid.bp.floor_name, "outcome": raid.outcome, "first_clear": first_clear, "seconds": raid.time,
 		"timeline": raid.timeline.duplicate(true), "dead": [], "survivors": [], "injured": {}, "relics": [], "gains": {},
 	}
+	Taken.after(self, r)
 	for u: CombatUnit in raid.units:
 		if u.hero == null:
 			continue
@@ -2200,6 +2218,7 @@ func finish_expedition() -> Dictionary:
 		r["trace"] = found
 	Explore.bring_home(self, r)
 	Camp.bring_home(self, r)
+	Cache.bring_home(self)
 	Mercy.bring_home(self, r)
 	var word: String = Nemesis.after(self, r)
 	if word != "":
@@ -2299,6 +2318,7 @@ func finish_expedition() -> Dictionary:
 	if patrol and share > 0.0:
 		patrols_today = _patrols() + 1
 		patrol_day = clock.day()
+	Taken.bring_home(self, r)
 	raid = null
 	raid_squad.clear()
 	support.clear()
@@ -3303,6 +3323,8 @@ func _dawn(rng: DeterministicStream) -> void:
 	Reading.dawn(self)
 	Accounts.dawn(self)
 	Mornings.dawn(self)
+	Taken.dawn(self)
+	Cache.dawn(self)
 	var down: Dictionary = LeftBehind.dawn(self)
 	Proposals.dawn(self)
 	var urgent: Dictionary = Revolt.dawn(self)
@@ -3455,7 +3477,7 @@ func to_dict() -> Dictionary:
 	return {
 		"root": root, "difficulty": difficulty, "clock": clock.to_dict(), "citadel": citadel.to_dict(), "bonds": bonds.to_dict(),
 		"memorial": memorial.to_dict(), "heroes": people, "cursors": cursors.duplicate(), "taken_names": taken_names.duplicate(),
-		"one_world": one_world, "tower_air": tower_air, "maps": maps, "lived": lived, "lore": lore.duplicate(true), "offer": offer.duplicate(true), "accounts": accounts.duplicate(true), "mornings": mornings.duplicate(true), "floors_cleared": floors_cleared, "renown": renown, "opened": opened.duplicate(), "mourning": mourning.duplicate(), "grief_for": grief_for.duplicate(true), "collapsed": collapsed.duplicate(),
+		"one_world": one_world, "tower_air": tower_air, "maps": maps, "lived": lived, "lore": lore.duplicate(true), "offer": offer.duplicate(true), "taken": taken.duplicate(true), "caches": caches.duplicate(true), "accounts": accounts.duplicate(true), "mornings": mornings.duplicate(true), "floors_cleared": floors_cleared, "renown": renown, "opened": opened.duplicate(), "mourning": mourning.duplicate(), "grief_for": grief_for.duplicate(true), "collapsed": collapsed.duplicate(),
 		"notes": notes.duplicate(true), "raid": raid.to_dict() if raid != null else {}, "raid_squad": raid_squad.duplicate(),
 		"raid_start": raid_start.duplicate(true), "report": report.duplicate(true), "decision": decision.duplicate(true),
 		"trial": trial.duplicate(true), "ruins": ruins.duplicate(true), "mock": mock.duplicate(true), "last_mock_day": last_mock_day,
@@ -3482,7 +3504,7 @@ static func from_dict(d: Dictionary) -> GameSession:
 	s.memorial.from_dict(d["memorial"])
 	for row: Dictionary in d["heroes"]:
 		s.heroes.append(HeroData.from_dict(row))
-	for k: String in ["cursors", "taken_names", "mourning", "grief_for", "collapsed", "raid_start", "report", "decision", "trial", "ruins", "mock", "told", "haunted", "known", "left", "grudge", "deeds", "called", "wish", "company", "village", "season", "strike", "last_fight", "spared", "saga", "lore", "offer", "accounts", "mornings"]:
+	for k: String in ["cursors", "taken_names", "mourning", "grief_for", "collapsed", "raid_start", "report", "decision", "trial", "ruins", "mock", "told", "haunted", "known", "left", "grudge", "deeds", "called", "wish", "company", "village", "season", "strike", "last_fight", "spared", "saga", "lore", "offer", "taken", "caches", "accounts", "mornings"]:
 		s.set(k, (d.get(k, {}) as Dictionary).duplicate(true))
 	s.village_last = int(d.get("village_last", 0))
 	s.last_mock_day = d.get("last_mock_day", 0)

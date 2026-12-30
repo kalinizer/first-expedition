@@ -25,7 +25,7 @@ From one round of searching the web on 31 December 2026. These are reports and p
 1. **Camp.** On open land, once half of it is seen and nobody is near, the squad can light a fire. It takes a while. Everybody gets back health, breath and
    warmth, and one thing happens between two of them: somebody patches a wound, teaches, makes up, or tells of a dead friend. Whoever is most awake keeps
    watch. The fire is seen: a band that is still out there may come. The watch decides how early it is heard. Once a floor.
-2. **Left behind.** A squad on its way out can leave one thing on that floor: supplies, a marked way, or a warning. The next squad there finds it with the
+2. **Left behind.** A squad on its way out can leave one thing on that floor: supplies or a warning. The next squad there finds it with the
    name on it. What lies there for long, the enemy finds first.
 3. **Taken, not dead.** Somebody who goes down while the others have to leave may be dragged off. Nobody is told they are dead. There is a last day and a
    floor. Bring them back and they are changed by it. Too late, and they are dead for good. Never more than one at a time, and death stays the rule.
@@ -45,3 +45,5 @@ From one round of searching the web on 31 December 2026. These are reports and p
 ## Built
 
 - [x] Camp. The simulated player lights one when the squad is worn out for what it risks. No person has played it.
+- [x] Left behind: `core/tower/Cache.gd`. Supplies cost 8 rations at home. A marked way was dropped: they already know the direction of the goal, so it would have said nothing.
+- [x] Taken: `core/tower/Taken.gd`. Only with the portal open and somebody else out; one at a time; seven days. `x_taken`.
