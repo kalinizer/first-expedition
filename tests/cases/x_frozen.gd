@@ -127,7 +127,7 @@ func _fire() -> void:
 	check(Winter.warms_up(sim, u, [], 0.05) and f["lit"], "somebody with a staff lights it from where they stand")
 	u.hero.weapon["kind"] = "sword"
 	u.cold = 60.0
-	u.pos = f["at"] + Vector2(6.0, 0)
+	u.pos = f["at"] - Vector2(5.5, 0)              # on the side away from the next fire
 	var before: float = u.pos.distance_to(f["at"])
 	check(Winter.warms_up(sim, u, [], 0.1) and u.pos.distance_to(f["at"]) < before, "and nobody has to be told to go to a fire")
 
@@ -155,6 +155,7 @@ func _gust() -> void:
 	var archer: CombatUnit = sim._spawn("whitebow", Vector2(13, 11))
 	var far: float = archer.reach
 	var u: CombatUnit = sim.living(0)[0]
+	u.hero.weapon["kind"] = "bow"
 	u.style = "ranged"
 	u.pos = Vector2(12.5, 11.0)
 	Winter.tick(sim, 0.05)
