@@ -21,6 +21,15 @@ uniform float mossy : hint_range(0.0, 1.0) = 0.5;
 uniform vec3 moss_color : source_color = vec3(0.33, 0.42, 0.17);
 uniform vec3 floors = vec3(0.0, 5.0, 10.0);  // heights of the wards, for dirt that gathers near the ground
 
+// What nobody has laid eyes on yet, see Unseen: white where there is no such thing
+uniform sampler2D seen_map : filter_linear, repeat_disable, hint_default_white;
+uniform vec4 seen_area = vec4(0.0, 0.0, 1.0, 1.0);
+const vec3 DARK = vec3(0.0035, 0.0042, 0.0070);
+
+float known(vec2 at) {
+	return smoothstep(0.02, 0.85, textureLod(seen_map, (at - seen_area.xy) / seen_area.zw, 0.0).r);
+}
+
 // The light of torches and forges at a point, and the way it comes from.
 void lamps(vec3 world, vec3 n, out vec3 lit, out vec3 way) {
 	lit = vec3(0.0);

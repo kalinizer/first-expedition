@@ -21,11 +21,15 @@ var fires: Array[Dictionary] = []           # {at, size, kind: "torch" | "camp" 
 var crows: Array[Vector3] = []              # where crows sit until something loud happens
 var shadow_lean: Vector2                    # where the top of a one metre tall thing falls
 var smoke_from: Array[Vector3] = []
+var scape: Scape = null                     # the lie of the land on a floor to explore
+var unseen: Unseen = null
 
 var _small: MultiMesh
 var _first_crow: int = 0
 
 var _k: ArenaKit = ArenaKit.new()
+var _whole: ArenaKit
+var _corners: Dictionary = {}               # corner of the land -> what is built there
 var _rng: DeterministicStream
 var _bp: FloorBlueprint
 var _w: float
@@ -52,12 +56,18 @@ static func build(host: Node3D, bp: FloorBlueprint, hour: float, from: Dictionar
 	s._d = bp.size.y
 	s._area = Rect2(-MARGIN.x, -MARGIN.y, s._w + MARGIN.x + MARGIN.z, s._d + MARGIN.y + MARGIN.w)
 	s._rng = DeterministicStream.new(bp.floor_number * 77 + bp.walls.size() + int(from.get("scatter", 0)))
+	if not bp.place.is_empty():              # no two places are littered the same
+		s._rng = DeterministicStream.new(bp.floor_number * 77 + str(bp.place["name"]).hash() % 99991)
 	s._coarse.seed = bp.floor_number * 13 + int(from.get("scatter", 0)) % 9973
 	s._coarse.frequency = 0.17
 	s._fine.seed = bp.floor_number * 31
 	s._fine.frequency = 0.62
 	s.look_name = ArenaLooks.name_for(bp)
 	s.look = ArenaLooks.look_for(bp)
+	if bp.land != null:
+		s.look["builder"] = "country"        # its tiles and its light, on another plan
+		s.scape = Scape.new(s)
+		s.unseen = Unseen.new(bp.land, s._area)
 	s.light = ArenaLooks.light_at(s.look, 1.0 if bool(from.get("night", false)) else hour, from)
 	s.call("_dress_" + str(s.look["builder"]))
 	s._left_from_before(str(bp.lore.get("props", "")))
@@ -67,10 +77,15 @@ static func build(host: Node3D, bp: FloorBlueprint, hour: float, from: Dictionar
 	s._light_map = s._bake_lights()
 	host.add_child(s._ground())
 	host.add_child(s._props())
+	for corner: Vector2i in s._corners:
+		var node: MeshInstance3D = (s._corners[corner] as ArenaKit).node()
+		if node.mesh != null and node.mesh.get_surface_count() > 0:
+			node.material_override = s.prop_material()
+			host.add_child(node)
 	host.add_child(s._small_things())
 	s._sow(host)
 	host.add_child(s._mist())
-	if bp.water > 0.0:
+	if bp.water > 0.0 or s.scape != null and bp.land.solid.has(Country.WATER):
 		host.add_child(s._water())
 	if not from.is_empty():
 		host.add_child(TowerScenery.air(s))
@@ -126,6 +141,12 @@ static func _climb(beyond: float, rule: Array) -> float:
 
 
 func height(p: Vector2) -> float:
+	if scape != null:
+		return scape.height(p) + (_relief(p) if _outside(p) > 0.0 else 0.0)
+	return _relief(p)
+
+
+func _relief(p: Vector2) -> float:
 	if p.x > -0.3 and p.x < _w + 0.3 and p.y > -0.3 and p.y < _d + 0.3:
 		return 0.0
 	var r: Dictionary = look["relief"]
@@ -188,6 +209,8 @@ func _cover(p: Vector2) -> Vector3:
 			c.y = n * 1.5 - 0.35
 		"bastion":
 			c.x = 0.72 + n * 0.5
+		"country":
+			c = scape.cover(p, n, f)
 		"trench":
 			c.y = n * 0.9 + 0.22 + clampf(_outside(p), 0.0, 1.0) * 0.4
 		"canyon":
@@ -348,9 +371,16 @@ func _shader(file: String) -> ShaderMaterial:
 	var m: ShaderMaterial = ShaderMaterial.new()
 	m.shader = load("res://render/shaders/%s.gdshader" % file)
 	m.set_shader_parameter("light_map", _light_map)
+	_veil(m)
 	m.set_shader_parameter("area", Vector4(_area.position.x, _area.position.y, _area.size.x, _area.size.y))
 	_materials.append(m)
 	return m
+
+
+func _veil(m: ShaderMaterial) -> void:
+	if unseen != null:
+		m.set_shader_parameter("seen_map", unseen.picture)
+		m.set_shader_parameter("seen_area", Vector4(unseen.area.position.x, unseen.area.position.y, unseen.area.size.x, unseen.area.size.y))
 
 
 func _props() -> MeshInstance3D:
@@ -577,6 +607,8 @@ func _mud() -> void:
 
 func _arrival() -> void:
 	var p: Vector3 = Vector3(0.9, 0, _d / 2.0)
+	if _bp.land != null:
+		p = Vector3(_bp.spawn_point().x, 0, _bp.spawn_point().y)
 	_k.piece("dais", p - Vector3(0, 0.16, 0), 0.0, Vector3(1.5, 0.9, 1.5))
 	for i: int in 6:
 		var a: float = TAU * (i + 0.5) / 6.0
@@ -642,7 +674,7 @@ func _skull(b: Vector3, s: float) -> void:
 
 
 func _tree(p: Vector2, h: float) -> void:
-	if p.y > -0.4 and p.y < _d + 0.4 and p.x > -1.0 and p.x < _w + 1.0:
+	if scape == null and p.y > -0.4 and p.y < _d + 0.4 and p.x > -1.0 and p.x < _w + 1.0:
 		return
 	TowerScenery.tree(self, _k, _on(p, -0.1), h, str(world["tree"]) if not world.is_empty() else "pine")
 
@@ -917,6 +949,19 @@ func _dress_palisade() -> void:
 	_remains(5)
 	_rail_of_trees(26, Vector2(3.2, 5.4), 5.2)
 	_foreground()
+
+
+## A floor to explore, drawn by Scape.
+func _dress_country() -> void:
+	_whole = _k
+	scape.dress()
+
+
+## What is built from here on belongs to this corner of the land.
+func _part(corner: Vector2i) -> void:
+	if not _corners.has(corner):
+		_corners[corner] = ArenaKit.new()
+	_k = _corners[corner]
 
 
 func _log_wall(w: Dictionary) -> void:
@@ -1292,13 +1337,14 @@ func _water() -> MeshInstance3D:
 	m.set_shader_parameter("many", dry.size())
 	dry.resize(6)
 	m.set_shader_parameter("dry", dry)
+	_veil(m)
 	m.set_shader_parameter("deep", (light["ambient"] as Color).darkened(0.55).lerp(Color("0f4450"), 0.6))
 	m.set_shader_parameter("sky", (light["sky"] as Color).lerp(light["sun_color"], 0.25))
 	var node: MeshInstance3D = MeshInstance3D.new()
 	node.mesh = plane
 	node.material_override = m
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	node.position = Vector3(_area.get_center().x, 0.10 + _bp.water * 0.22, _area.get_center().y)
+	node.position = Vector3(_area.get_center().x, 0.10 + _bp.water * 0.22 if _bp.water > 0.0 else -0.16, _area.get_center().y)
 	return node
 
 

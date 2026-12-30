@@ -370,6 +370,10 @@ func hold_back(on: bool) -> Dictionary:
 	return _order(session.hold_back.bind(on))
 
 
+func point_way(at: Vector2) -> Dictionary:
+	return _order(session.point_way.bind(at))
+
+
 func rally_flare(at: Vector2) -> Dictionary:
 	return _order(session.rally_flare.bind(at))
 

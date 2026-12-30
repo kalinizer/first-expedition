@@ -76,7 +76,7 @@ static func holder(sim: CombatSimulator, u: CombatUnit, foes: Array[CombatUnit])
 	var top: float = float(rules("intercept")["radius"])
 	for h: CombatUnit in foes:
 		var d: float = h.pos.distance_to(u.pos)
-		if d <= top and can_hold(h) and before(h, u.pos) and sim.bp.room_of(h.pos) == sim.bp.room_of(u.pos):
+		if d <= top and can_hold(h) and before(h, u.pos) and sim.bp.together(h.pos, u.pos):
 			top = d
 			best = h
 	return best
@@ -295,7 +295,7 @@ static func shift(sim: CombatSimulator, to: String) -> Dictionary:
 		if u.aim_part != "":
 			continue
 		var at: Vector2 = (middle + sim._formation_place(u)).clamp(Vector2(0.8, 0.8), sim.bp.size - Vector2(0.8, 0.8))
-		if sim.bp.room_of(at) == sim.bp.room_of(u.pos):
+		if sim.bp.together(at, u.pos):
 			u.order_pos = at
 			u.order_left = float(r["walk"])
 			u.windup = -1.0

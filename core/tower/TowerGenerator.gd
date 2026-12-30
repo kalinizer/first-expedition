@@ -101,8 +101,9 @@ static func blueprint(root: int, floor_num: int, difficulty: String, patrol: boo
 			b.boss_affix = rng.pick(t["hardcore_affixes"])
 	if not mood.is_empty():
 		Remnants.tell(b, root, mood, difficulty)
-	if maps and FloorRooms.fits(b):
-		FloorRooms.furnish(b, root)
+	if maps and Wilds.fits(b):
+		var happened: Array = Annals.of(root)["events"] if not mood.is_empty() else []
+		Wilds.furnish(b, root, str(happened[floor_num % happened.size()]["town"]) if not happened.is_empty() and floor_num % 2 == 0 else "")
 	return b
 
 

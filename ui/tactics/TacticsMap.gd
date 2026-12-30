@@ -27,6 +27,7 @@ var _doing: Doing = Doing.NOTHING
 var _trace: PackedVector2Array = []  # screen points of the drag
 var _line: Array[Vector2] = []       # field points of the path being drawn
 var _pulse: float = 0.0
+var _ground: Array[Array] = []         # [where, colour] of open country, as far as they can see
 var _faces: Dictionary = {}           # hero id -> the small picture that stands for them
 
 
@@ -128,16 +129,22 @@ func toggle_ambush(i: int = -1) -> void:
 
 # ------------------------------------------------------------------ field <-> screen
 
+## What of the floor lies on the table: all of a strip, and of open country only what is round the way in.
+func _area() -> Rect2:
+	return Rect2(Vector2.ZERO, bp.size) if bp.land == null else Rect2(bp.spawn_point() - Vector2(15.0, 10.5), Vector2(30.0, 21.0))
+
+
 func _scale_of() -> float:
-	return minf((size.x - 16.0) / bp.size.x, (size.y - 44.0) / bp.size.y)
+	return minf((size.x - 16.0) / _area().size.x, (size.y - 44.0) / _area().size.y)
 
 
 func to_screen(p: Vector2) -> Vector2:
-	return (size - Vector2(0, 20) - bp.size * _scale_of()) / 2.0 + p * _scale_of()
+	return (size - Vector2(0, 20) - _area().size * _scale_of()) / 2.0 + (p - _area().position) * _scale_of()
 
 
 func to_field(s: Vector2) -> Vector2:
-	return ((s - (size - Vector2(0, 20) - bp.size * _scale_of()) / 2.0) / _scale_of()).clamp(Vector2(0.8, 0.8), bp.size - Vector2(0.8, 0.8))
+	var p: Vector2 = (s - (size - Vector2(0, 20) - _area().size * _scale_of()) / 2.0) / _scale_of() + _area().position
+	return p.clamp(_area().position.max(Vector2.ZERO) + Vector2(0.8, 0.8), _area().end.min(bp.size) - Vector2(0.8, 0.8))
 
 
 func _middle(i: int) -> Vector2:
@@ -285,18 +292,24 @@ func _draw() -> void:
 		return
 	draw_rect(Rect2(Vector2.ZERO, size), Color("0a080b"))
 	var k: float = _scale_of()
-	var o: Vector2 = to_screen(Vector2.ZERO)
-	var field: Rect2 = Rect2(o, bp.size * k)
+	var o: Vector2 = to_screen(_area().position)
+	var field: Rect2 = Rect2(o, _area().size * k)
 	draw_rect(field, Color("171215"))
-	for x: int in range(0, int(bp.size.x) + 1, 2):
+	for x: int in range(0, int(_area().size.x) + 1, 2):
 		draw_line(o + Vector2(x * k, 0), o + Vector2(x * k, field.size.y), Color(UiKit.MARK, 0.10 if x % 10 else 0.2), 1.0)
-	for z: int in range(0, int(bp.size.y) + 1, 2):
+	for z: int in range(0, int(_area().size.y) + 1, 2):
 		draw_line(o + Vector2(0, z * k), o + Vector2(field.size.x, z * k), Color(UiKit.MARK, 0.10 if z % 10 else 0.2), 1.0)
 	for m: Vector3 in bp.mud:
 		_patch(Vector2(m.x, m.y), m.z, Color("8a6440"), "mud", field)
 	if "hazards" in bp:
 		for h: Dictionary in bp.get("hazards"):
 			_patch(h["pos"], float(h["radius"]), {"acid": UiKit.GREEN, "poison": UiKit.VIOLET, "magma": UiKit.RED, "frost": UiKit.BLUE}.get(h["kind"], UiKit.GOLD), "fire" if h["kind"] == "magma" else str(h["kind"]), field)
+	if bp.land != null:                      # nobody has been there: as much as can be seen from where they come in
+		if _ground.is_empty():
+			_survey()
+		draw_rect(field, Color("0c0a0b"))
+		for g: Array in _ground:
+			draw_rect(Rect2(to_screen(g[0]) - Vector2(0.27, 0.27) * k, Vector2(0.54, 0.54) * k), g[1])
 	for w: Dictionary in bp.walls:
 		var x: float = to_screen(Vector2(float(w["x"]), 0)).x
 		for part: Array in [[0.0, float(w["gap_from"])], [float(w["gap_to"]), bp.size.y]]:
@@ -332,7 +345,20 @@ func _patch(at: Vector2, radius: float, c: Color, word: String, field: Rect2) ->
 
 
 ## The enemy as far as anyone knows: the first ones where they stand, the later ones fainter, in their turn.
+func _survey() -> void:
+	var from: Vector2 = bp.spawn_point()
+	for y: int in bp.land.deep:
+		for x: int in bp.land.wide:
+			var at: Vector2 = Vector2(x + 0.5, y + 0.5) * Country.CELL
+			var d: float = at.distance_to(from)
+			if d < Explore.EYES and bp.sees(at.move_toward(from, 0.8), from):
+				var c: Color = [Color("6b5a44"), Color("4a5638"), Color("625c56"), Color("3f6675"), Color("8a6440")][bp.land.solid[y * bp.land.wide + x]]
+				_ground.append([at, Color("0c0a0b").lerp(c, clampf((Explore.EYES - d) / 3.0, 0.0, 1.0))])
+
+
 func _draw_foes(small: Font) -> void:
+	if bp.land != null:
+		return                               # who lives there is found out up there
 	var taken: Array[Rect2] = []             # where a wave's word already stands
 	for i: int in bp.enemy_squad_definitions.size():
 		var w: Dictionary = bp.enemy_squad_definitions[i]

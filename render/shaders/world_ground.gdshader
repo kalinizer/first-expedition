@@ -101,11 +101,13 @@ void fragment() {
 	float occ = COLOR.a * mix(1.0, s.a, 0.8);
 	float facing = length(way) > 0.001 ? max(0.0, dot(wn, normalize(way))) : 0.0;
 	c *= mix(vec3(1.0), vec3(0.58, 0.62, 0.78), smoothstep(0.75, 1.75, length((world.xz - focus.xy) * vec2(0.62, 1.0)) / focus.z));
+	float k = known(world.xz);
+	c *= k;
 	ALBEDO = c * mix(1.0, occ, 0.55);
 	NORMAL = n;
 	ROUGHNESS = clamp(rough, 0.05, 1.0);
-	SPECULAR = 0.4;
+	SPECULAR = 0.4 * k;
 	AO = occ;
 	AO_LIGHT_AFFECT = 0.35;
-	EMISSION = c * lit * (0.45 + 0.85 * facing) * mix(0.55, 1.0, occ);
+	EMISSION = c * lit * (0.45 + 0.85 * facing) * mix(0.55, 1.0, occ) + DARK * (1.0 - k) * (0.6 + 0.9 * broad);
 }

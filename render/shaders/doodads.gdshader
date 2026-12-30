@@ -10,6 +10,10 @@ uniform vec2 grid = vec2(8.0, 3.0);
 uniform float flicker = 1.0;
 uniform float height_stretch = 1.47;
 
+uniform sampler2D seen_map : filter_linear, repeat_disable, hint_default_white;
+uniform vec4 seen_area = vec4(0.0, 0.0, 1.0, 1.0);
+varying flat float k;
+
 varying flat vec4 info;
 varying flat vec3 warm;
 
@@ -20,6 +24,7 @@ void vertex() {
 	VERTEX = vec3(VERTEX.x + sway * 0.055 * info.y * UV.y * 0.0, VERTEX.y * height_stretch, 0.0);
 	VERTEX.x += sway * 0.06 * info.y * (1.0 - UV.y);
 	NORMAL = normalize(vec3(0.0, 1.0, 0.45));
+	k = smoothstep(0.02, 0.85, textureLod(seen_map, (root.xz - seen_area.xy) / seen_area.zw, 0.0).r);
 	warm = textureLod(light_map, (root.xz - area.xy) / area.zw, 0.0).rgb;
 }
 
@@ -29,7 +34,7 @@ void fragment() {
 	if (t.a < 0.5) {
 		discard;
 	}
-	ALBEDO = t.rgb * COLOR.rgb;
+	ALBEDO = t.rgb * COLOR.rgb * k;
 	ROUGHNESS = 1.0;
-	EMISSION = t.rgb * warm * flicker;
+	EMISSION = t.rgb * warm * flicker * k;
 }

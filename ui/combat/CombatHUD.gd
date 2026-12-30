@@ -34,6 +34,9 @@ var _sure_until: int = 0
 var _shop_slow: bool = false          # the shop started this slow-mo, so the shop ends it
 
 
+var _rooms: LandMap                 # on a floor to explore
+
+
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -133,6 +136,12 @@ func open(simulator: CombatSimulator, arena: ArenaView) -> void:
 		_clock.offset_right = -72
 		_clock.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_hint.offset_top = HINT_TOP_BOSS if _boss.visible else HINT_TOP
+	if Explore.on(sim):
+		_rooms = LandMap.new()
+		_rooms.sim = sim
+		_rooms.view = arena
+		_rooms.position = Vector2(14, 48)
+		add_child(_rooms)
 	_shop.visible = not sim.mock
 	_hold.visible = sim.mock_side != "monsters" and sim.night.is_empty()
 	_evac.visible = not sim.mock
@@ -148,7 +157,7 @@ func open(simulator: CombatSimulator, arena: ArenaView) -> void:
 ## What the overlay must not write over, in screen units: names and tags keep out of these.
 func covered() -> Array[Rect2]:
 	var out: Array[Rect2] = []
-	for c: Control in [_title, _clock, _pause, _boss, _cards, _right, _tray, _hint]:
+	for c: Control in [_title, _clock, _pause, _boss, _cards, _right, _tray, _hint, _rooms]:
 		if c != null and is_instance_valid(c) and c.is_visible_in_tree() and c.modulate.a > 0.1:
 			out.append(c.get_global_rect())
 	return out
@@ -457,7 +466,7 @@ static func objective(s: CombatSimulator) -> String:
 		return where
 	if s.bp.mission_mode == "Survival":
 		return "%s, hold out: %d in sight" % [where, foes]
-	return "%s, %s" % [where, "%d in sight" % foes if foes > 0 else "push on"]
+	return "%s, %s" % [where, "%d in sight" % foes if foes > 0 else "push on" if not Explore.on(s) else str(Places.use(s.bp, s.bp.room_of(Explore.middle(s))).get("name", "looking around"))]
 
 
 ## The screen edge darkens when someone is close to dying or breaking.

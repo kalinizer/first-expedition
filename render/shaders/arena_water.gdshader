@@ -6,6 +6,8 @@ uniform vec3 dry[6];          // x, z, radius
 uniform int many = 0;
 uniform vec4 deep : source_color = vec4(0.06, 0.12, 0.15, 1.0);
 uniform vec4 sky : source_color = vec4(0.5, 0.65, 0.7, 1.0);
+uniform sampler2D seen_map : filter_linear, repeat_disable, hint_default_white;
+uniform vec4 seen_area = vec4(0.0, 0.0, 1.0, 1.0);
 varying vec2 at;
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -34,5 +36,6 @@ void fragment() {
 	float broad = step(0.56, noise(at * vec2(0.22, 0.5) + vec2(t * 0.3, 0.0)));
 	float rim = step(edge, 0.10 + 0.05 * sin(TIME * 1.4 + at.x * 1.7));
 	ALBEDO = mix(deep.rgb * (1.0 + 0.22 * broad), sky.rgb, max(glint * 0.40, rim * 0.5));
+	ALBEDO *= smoothstep(0.02, 0.85, textureLod(seen_map, (at - seen_area.xy) / seen_area.zw, 0.0).r);
 	ALPHA = mix(0.70, 0.85, max(glint, rim));
 }

@@ -84,7 +84,7 @@ var world: Dictionary = {}                # see OneWorld.gd; empty in accounts w
 var one_world: bool = true                # everybody comes from the seed's own world. False only in older saves
 var lived: bool = false                  # its world has a history that can be found out. Only accounts that began with one. See Annals.gd
 var lore: Dictionary = {}                # what has been found out of it and what came of that. See Lore.gd
-var maps: bool = false                   # plain floors are rooms to explore, see FloorRooms. A fight that began on a strip ends on it
+var maps: bool = false                   # plain floors are rooms to explore, see Wilds. A fight that began on a strip ends on it
 var tower_air: bool = false              # the Tower's air follows the world's ending. Only accounts that began with it
 var strike: Dictionary = {}              # your word to people who refused together, or the strike after you broke it. See Strike.gd
 var proposals: Array[Dictionary] = []    # what officers would do and may not. See Proposals.gd
@@ -2053,6 +2053,11 @@ func hold_back(on: bool) -> Dictionary:
 	return _written(Mercy.order(raid, on), ["hold", int(on)]) if raid != null else no("Nobody is in the Tower")
 
 
+## Where they should look next, on a floor to explore. It costs nothing, see Explore.
+func point_way(at: Vector2) -> Dictionary:
+	return _written(Explore.point(raid, at), ["point", at.x, at.y]) if raid != null else no("Nobody is in the Tower")
+
+
 func rally_flare(at: Vector2) -> Dictionary:
 	return _written(raid.rally_flare(at), ["flare", at.x, at.y]) if raid != null else no("Nobody is in the Tower")
 
@@ -3404,7 +3409,7 @@ func to_dict() -> Dictionary:
 static func from_dict(d: Dictionary) -> GameSession:
 	var s: GameSession = GameSession.create(d["root"], d["difficulty"], d.get("one_world", false))
 	s.tower_air = d.get("tower_air", false)
-	s.maps = d.get("maps", false)
+	s.maps = d.get("maps", true)             # an older account has them from its next door on
 	s.lived = d.get("lived", false)
 	s.clock.from_dict(d["clock"])
 	s.citadel.from_dict(d["citadel"])

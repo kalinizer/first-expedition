@@ -19,6 +19,6 @@ func run(a: PackedStringArray) -> void:
 			var sim: CombatSimulator = s.raid
 			var row: Dictionary = {"floor": int(a[0]), "seed": seed_value, "with": with, "worth": r["worth"], "won": int(r["won"]), "dead": r["dead"], "secs": sim.time, "out": sim.outcome, "us": (Time.get_ticks_usec() - t0) / maxf(1.0, sim.ticks)}
 			if with and Explore.on(sim):
-				row.merge({"rooms": sim.bp.rooms.size(), "been": (sim.tour["looked"] as Array).size(), "way": FloorRooms.way(sim.bp).size(), "finds": (sim.tour["finds"] as Array).size(),
+				row.merge({"rooms": sim.bp.rooms.size(), "been": (sim.tour["looked"] as Array).size(), "way": Wilds.way(sim.bp).size(), "finds": (sim.tour["finds"] as Array).size(),
 					"got": (sim.tour["finds"] as Array).filter(func(f: Dictionary) -> bool: return f["by"] != "").size()})
 			print("MAP ", JSON.stringify(row))

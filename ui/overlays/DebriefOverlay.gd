@@ -4,7 +4,7 @@ class_name DebriefOverlay extends Sheet
 signal done
 signal again                             # they want to see it once more
 
-const SHOW: Array[String] = ["death", "turn", "reserve", "spared", "nemesis", "grudge", "keeper", "left_one", "yield", "left_killed", "structure_down", "boss_kill", "trace", "last_kill", "chain", "fusion", "awaken", "refusal", "guard", "stair_held", "stair_fell", "sign", "weapon_own", "part", "mended", "scavenge", "shatter", "panic", "phase", "ambush_sprung", "ambush", "shop", "evac"]
+const SHOW: Array[String] = ["death", "turn", "reserve", "spared", "nemesis", "grudge", "keeper", "left_one", "yield", "left_killed", "structure_down", "boss_kill", "trace", "find", "last_kill", "chain", "fusion", "awaken", "refusal", "guard", "stair_held", "stair_fell", "sign", "weapon_own", "part", "mended", "scavenge", "shatter", "panic", "phase", "ambush_sprung", "ambush", "shop", "evac"]
 const MAX_MARKS: int = 7
 
 var report: Dictionary
@@ -48,6 +48,12 @@ func _ready() -> void:
 		right.add_child(UiKit.para(str(report["trace"]["text"]), 15, UiKit.PAPER))
 		for i: int in 2:                   # what was found stands before what was earned
 			right.move_child(right.get_child(-1), 0)
+	if report.has("finds"):
+		var off: VBoxContainer = UiKit.col([UiKit.section("Off the way")], 6)
+		for f: Dictionary in report["finds"]:
+			off.add_child(UiKit.para("%s, found by %s.%s" % [f["name"], f["by"], " %s gold%s." % [UiKit.commas(int(f["gold"])), ", %d scrap" % int(f["scrap"]) if int(f["scrap"]) > 0 else ""] if int(f["gold"]) > 0 else ""], 15, UiKit.PAPER))
+		right.add_child(off)
+		right.move_child(off, 0)
 	if report.has("lore"):                 # what this world gave away comes before what was earned
 		var known: VBoxContainer = UiKit.col([UiKit.section("What you found out")], 6)
 		for f: Dictionary in report["lore"]:
@@ -182,6 +188,8 @@ static func describe(e: Dictionary) -> Array:
 			return ["again", "%s picks up a %s" % [who, str(e.get("what", "weapon")).to_lower()], UiKit.GOLD]
 		"trace":
 			return ["eye", "%s finds %s" % [who, e["what"]], UiKit.PAPER]
+		"find":
+			return ["eye", "%s finds %s" % [who, str(e["what"]).to_lower()], UiKit.GOLD]
 		"shop":
 			return ["drop", "%s dropped in" % str(e["what"]).trim_prefix("Skill book: "), UiKit.MARK]
 	return ["exit", "Evacuation called", UiKit.GREEN]

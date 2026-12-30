@@ -201,7 +201,8 @@ func _point() -> void:
 		m["units"] = []
 	var room: int = FloorRooms.dead_ends(sim.bp)[0]
 	check(not Explore.point(sim, Vector2(-4, 2))["ok"], "nobody goes off the map")
-	check(Explore.point(sim, sim.bp.rooms[room].get_center())["ok"], "they are shown a room")
+	check(s.point_way(sim.bp.rooms[room].get_center())["ok"], "they are shown a room")
+	same((s.orders[-1] as Array).slice(1, 2), ["point"], "and a server would hear of it")
 	for i: int in 3000:
 		sim.tick()
 		if (sim.tour["looked"] as Array).has(room) or sim.outcome != "":

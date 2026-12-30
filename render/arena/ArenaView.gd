@@ -408,6 +408,9 @@ func _react(e: Dictionary) -> void:
 			_stop(0.12)
 			_startle()
 			Sound.play("death")
+		"find":
+			fx.play(Fx.RING, to3(e["at"], 0.08), Vector2.ONE * 3.0, Color("fbbf24"), 1.0, 0.0, "flat")
+			Sound.play("chime")
 		"trace":
 			fx.play(Fx.RING, to3(e["at"], 0.08), Vector2.ONE * 3.0, Color("e8dcc0"), 1.0, 0.0, "flat")
 			Sound.play("chime")
@@ -696,7 +699,11 @@ func _aim_camera(delta: float) -> void:
 		elif away < 16.0:
 			box = box.expand(own.get_center() + (Vector2(m.pos.x, m.pos.y * tilt) - own.get_center()).normalized() * 7.0)
 	if sim.living(1).is_empty():
-		box = box.expand(own.get_center() + Vector2(5.0, 0.0))
+		var ahead: Vector2 = Vector2(5.0, 0.0)
+		if Explore.on(sim):              # towards where they are going
+			var to: Vector2 = Explore.heading(sim)
+			ahead = Vector2(to.x, to.y * tilt).limit_length(5.0)
+		box = box.expand(own.get_center() + ahead)
 	for t: Dictionary in sim.telegraphs:
 		box = box.expand(Vector2((t["at"] as Vector2).x, (t["at"] as Vector2).y * tilt))
 	var shape: Vector2 = get_viewport().get_visible_rect().size
@@ -732,7 +739,7 @@ static func roam(field: Vector2, distance: float, half: float, aspect: float) ->
 	var across: float = high / sin(pitch - lens) * cos(lens) * half * aspect
 	var m: Vector4 = ArenaSet.MARGIN
 	var x: Vector2 = _between(maxf(4.0, across - m.x), minf(field.x - 4.0, field.x + m.z - across))
-	var z: Vector2 = _between(maxf(field.y * 0.5 - 4.6, up - m.y), minf(field.y + 2.6, field.y + m.w - down))
+	var z: Vector2 = _between(maxf(minf(field.y * 0.5 - 4.6, 6.0), up - m.y), minf(field.y + 2.6, field.y + m.w - down))
 	return Rect2(x.x, z.x, x.y - x.x, z.y - z.x)
 
 
@@ -943,7 +950,7 @@ func _ambient(delta: float) -> void:
 	for i: int in place.fires.size():
 		var f: Dictionary = place.fires[i]
 		var at: Vector3 = f["at"]
-		if absf(at.x - camera.focus.x) > 19.0:
+		if absf(at.x - camera.focus.x) > 19.0 or not _lit(at):
 			continue
 		var s: float = f["size"]
 		var beat: float = 1.0 + 0.08 * sin(_age * 11.0 + i * 2.0)
@@ -955,7 +962,7 @@ func _ambient(delta: float) -> void:
 	_breath = 0.0
 	if not place.fires.is_empty():
 		var f: Dictionary = place.fires[randi() % place.fires.size()]
-		if absf((f["at"] as Vector3).x - camera.focus.x) < 18.0:
+		if absf((f["at"] as Vector3).x - camera.focus.x) < 18.0 and _lit(f["at"]):
 			sparks.ember((f["at"] as Vector3) + Vector3(0, 0.4, 0))
 	if randf() < 0.35 and not place.smoke_from.is_empty():
 		var from: Vector3 = place.smoke_from[randi() % place.smoke_from.size()]
@@ -963,6 +970,11 @@ func _ambient(delta: float) -> void:
 	for u: CombatUnit in sim.units:
 		if u.active() and u.state == "walk" and randf() < 0.30:
 			fx.play(Fx.SMOKE, to3(u.pos, 0.14), Vector2.ONE * (0.45 if not u.boss else 1.0), Color("9a8468", 0.55), 0.45, 0.8, "face", 0.0, Vector3(-u.facing.x * 0.4, 0.3, 0), 0.6)
+
+
+## Whether a fire can be seen: not where nobody has looked.
+func _lit(at: Vector3) -> bool:
+	return place.unseen == null or place.unseen.at(Vector2(at.x, at.z)) > 0.4
 
 
 ## The gate everybody has to reach, or the ground they hold until the bell.
@@ -1033,6 +1045,8 @@ func _draw_field(delta: float, pace: float) -> void:
 		_draw_structures()
 	if "trace" in sim:
 		_draw_trace()
+	if Explore.on(sim):
+		_draw_tour()
 	if _night != null:
 		_night.draw(marks, people, delta)
 	if _winter != null:
@@ -1106,6 +1120,8 @@ func _draw_unit(u: CombatUnit, blend: float, delta: float) -> void:
 		if float(_fade[u.uid]) >= 1.0:
 			return
 	if u.dead and u.team == 1 and not u.boss and u.state_time > 2.2:
+		return
+	if u.team == 1 and not _lit(to3(u.pos)):
 		return
 	if u.team == 1 and u.hidden and u.active():      # under the snow, or lost in it: WinterView shows what there is to see
 		_shown[u.uid] = to3(u.pos)
@@ -1333,6 +1349,32 @@ func _draw_structures() -> void:
 			marks.disc(node.position, float(s["radius"]) + 0.35, Color("34d399").lerp(Color("f43f5e"), worn), 3)
 		if worn > 0.6 and randf() < 0.05:
 			fx.play(Fx.SMOKE, node.position + Vector3(0, 1.0, 0), Vector2.ONE, Color("4a4444", 0.7), 1.4, 0.9, "face", 0.0, Vector3(0.2, 1.0, 0), 1.0)
+
+
+## What nobody has seen is dark, see Unseen. What there is to find lies where it lies.
+func _draw_tour() -> void:
+	place.unseen.follow(sim, get_process_delta_time())
+	for i: int in (sim.tour["finds"] as Array).size():
+		var f: Dictionary = sim.tour["finds"][i]
+		var at: Vector3 = to3(f["at"])
+		var id: String = "find%d" % i
+		if not _built.has(id):
+			var kit: ArenaKit = ArenaKit.new()
+			ArenaThings.build(kit, {"chest": "box", "camp": "bed", "page": "post"}[f["kind"]], 0.8)
+			var n: MeshInstance3D = kit.node()
+			n.material_override = place.prop_material()
+			n.position = at
+			add_child(n)
+			_built[id] = n
+		if f["by"] != "" or place.unseen.at(f["at"]) < 0.4:
+			continue
+		marks.shadow(at, 0.85)
+		var wink: float = fmod(_age * 0.5 + i * 0.37, 1.0)
+		if wink < 0.25:
+			fx.hold(Fx.SPARK, at + Vector3(0.1, 1.0, 0.4), Vector2.ONE * 0.8, Color("fbbf24"), wink / 0.25)
+		var part: float = 1.0 - float(f["left"]) / float(Explore.table()["finds"][f["kind"]]["takes"])
+		if part > 0.0:
+			marks.disc(at, 0.3 + 0.9 * part, Color("fbbf24", 0.75), 3)
 
 
 ## The thing no goal mentions. It is simply there. The only hint is a glint, the same one a dropped weapon has.

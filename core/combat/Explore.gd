@@ -1,22 +1,26 @@
 class_name Explore extends RefCounted
-## A squad on a floor nobody has drawn for them, see FloorRooms. They see a room when they stand in it or in its opening.
+## A squad in country nobody has drawn for them, see Wilds. They know what they have laid eyes on and nothing else.
 ## Between fights they agree where to look next, and who they are decides how far they stray from the way to the goal.
-## The Master can point at a room and they go there first. What is under way lies in sim.tour:
-## {seen: [room], order: [wave], aim, told, looked: [room], finds: [{kind, room, at, left, by}]}. {} on every other floor.
+## The Master can point somewhere and they go there first. What is under way lies in sim.tour:
+## {seen: [room], order: [wave], aim, told, looked: [room], finds: [{kind, room, at, left, by}],
+## trail: squares of two metres somebody has stood on, from which whoever watches knows what has been seen}. A room is a part of the land. {} on every other floor.
 
-const SIGHT: float = 2.2                 # this near an opening they see what is behind it
+const EYES: float = 10.5                 # how far they see, where nothing is in the way
+const THERE: float = 4.0                 # this near the middle of a part they have been to it
+const TRAIL: float = 2.0
+const CLOSE: float = 6.5                 # and this near a second band joins a fight that is already on
 const TOGETHER: float = 5.0              # nobody goes on further than this ahead of the last
 const AT_HAND: float = 1.0
 
 
 static func table() -> Dictionary:
-	return FloorRooms.table()
+	return Wilds.table()
 
 
 static func begin(sim: CombatSimulator) -> void:
 	if sim.bp.rooms.is_empty():
 		return
-	sim.tour = {"seen": [], "order": sim.bp.enemy_squad_definitions.map(func(w: Dictionary) -> int: return int(w["no"])), "aim": -1, "told": -1, "looked": [],
+	sim.tour = {"seen": [], "order": sim.bp.enemy_squad_definitions.map(func(w: Dictionary) -> int: return int(w["no"])), "aim": -1, "told": -1, "looked": [], "trail": [],
 		"finds": sim.bp.finds.map(func(f: Dictionary) -> Dictionary: return {"kind": f["kind"], "room": f["room"], "at": f["at"], "left": float(table()["finds"][f["kind"]]["takes"]), "by": ""})}
 	_look(sim)
 
@@ -50,8 +54,10 @@ static func due(sim: CombatSimulator) -> bool:
 			continue
 		if w["after_clear"] and (not sim.in_it(1).is_empty() or sim.quiet < 1.8 or range(sim.next_wave, i).any(func(o: int) -> bool: return int(all[o]["room"]) == room)):
 			continue
-		if w["ambush"] and not sim.in_it(0).any(func(u: CombatUnit) -> bool: return sim.bp.room_of(u.pos) == room):
+		if w["ambush"] and not sim.in_it(0).any(func(u: CombatUnit) -> bool: return u.pos.distance_to(sim.bp.land.sites[room]) < THERE + 1.5 and sim.bp.sees(u.pos, sim.bp.land.sites[room])):
 			continue
+		if not sim.in_it(1).is_empty() and not sim.in_it(0).any(func(u: CombatUnit) -> bool: return u.pos.distance_to(sim.bp.land.sites[room]) < CLOSE):
+			continue                     # across open ground they watch the others fight first
 		all.remove_at(i)
 		all.insert(sim.next_wave, w)
 		if w["goal"]:
@@ -72,7 +78,7 @@ static func tick(sim: CombatSimulator, dt: float) -> void:
 		if f["by"] != "" or not calm:
 			continue
 		for u: CombatUnit in sim.in_it(0):
-			if u.panic <= 0.0 and u.pos.distance_to(f["at"]) <= AT_HAND and sim.bp.room_of(u.pos) == int(f["room"]):
+			if u.panic <= 0.0 and u.pos.distance_to(f["at"]) <= AT_HAND:
 				f["left"] = float(f["left"]) - dt
 				if float(f["left"]) <= 0.0:
 					_take(sim, f, u)
@@ -82,16 +88,23 @@ static func tick(sim: CombatSimulator, dt: float) -> void:
 
 
 static func _look(sim: CombatSimulator) -> void:
+	var l: Country = sim.bp.land
+	var looked: Array = sim.tour["looked"]
 	for u: CombatUnit in sim.in_it(0):
-		var here: int = sim.bp.room_of(u.pos)
-		_see(sim, here, u)
-		if not (sim.tour["looked"] as Array).has(here):
-			(sim.tour["looked"] as Array).append(here)
-			if here == int(sim.tour["told"]):
-				sim.tour["told"] = -1
-		for d: Dictionary in sim.bp.room_nav_graph[here]:
-			if u.pos.distance_to(d["at"]) < SIGHT:
-				_see(sim, d["to"], u)
+		var square: int = floori(u.pos.y / TRAIL) * 1000 + floori(u.pos.x / TRAIL)
+		if not (sim.tour["trail"] as Array).has(square):
+			(sim.tour["trail"] as Array).append(square)
+		for r: int in l.sites.size():
+			var d: float = u.pos.distance_to(l.sites[r])
+			if d > EYES or looked.has(r):
+				continue
+			if d < THERE and l.sees(u.pos, l.sites[r]):
+				_see(sim, r, u)
+				looked.append(r)
+				if r == int(sim.tour["told"]):
+					sim.tour["told"] = -1
+			elif not seen(sim, r) and l.sees(u.pos, l.sites[r]):
+				_see(sim, r, u)
 
 
 static func _see(sim: CombatSimulator, room: int, u: CombatUnit) -> void:
@@ -143,8 +156,8 @@ static func _choose(sim: CombatSimulator) -> int:
 	if told >= 0:
 		return told
 	var here: int = sim.bp.room_of(middle(sim))
-	var from_here: Dictionary = FloorRooms.steps(sim.bp, here)
-	var to_goal: Dictionary = FloorRooms.steps(sim.bp, sim.bp.goal_room)
+	var from_here: Dictionary = Wilds.steps(sim.bp, here)
+	var to_goal: Dictionary = Wilds.steps(sim.bp, sim.bp.goal_room)
 	var t: Dictionary = table()
 	var urge: float = appetite(sim)
 	var best: int = -1
@@ -186,11 +199,17 @@ static func middle(sim: CombatSimulator) -> Vector2:
 	return up[0].pos if not up.is_empty() else sim.bp.spawn_point()
 
 
+## From the leader to where they are going next, for whoever is watching.
+static func heading(sim: CombatSimulator) -> Vector2:
+	var at: Vector2 = middle(sim)
+	return sim.bp.land.next(at, sim.bp.land.sites[int(sim.tour["aim"])]) - at if int(sim.tour["aim"]) >= 0 else Vector2.ZERO
+
+
 ## The Master points at a room. It costs nothing and is no order: they go there next, once nobody is trying to kill them.
 static func point(sim: CombatSimulator, at: Vector2) -> Dictionary:
 	if not on(sim) or sim.outcome != "" or sim.ctl.evac_called:
 		return {"ok": false, "reason": "There is nowhere to point"}
-	if not Rect2(Vector2.ZERO, sim.bp.size).has_point(at):
+	if not (at.x >= 0.0 and at.y >= 0.0 and at.x < sim.bp.size.x and at.y < sim.bp.size.y):
 		return {"ok": false, "reason": "There is nothing there"}
 	var room: int = sim.bp.room_of(at)
 	if _done(sim, room) and room != sim.bp.goal_room:
@@ -212,11 +231,11 @@ static func place(sim: CombatSimulator, u: CombatUnit) -> Vector2:
 		if seen(sim, room) and _hand(sim, f) == u:
 			goal = f["at"]
 			return goal
-	var mine: float = FloorRooms.metres(sim.bp, u.pos, goal)
+	var mine: float = sim.bp.land.metres(u.pos, goal)
 	for a: CombatUnit in sim.in_it(0):
-		if a != u and not a.hidden and a.panic <= 0.0 and a.pos.distance_to(u.pos) > TOGETHER and FloorRooms.metres(sim.bp, a.pos, goal) > mine + TOGETHER:
+		if a != u and not a.hidden and a.panic <= 0.0 and a.pos.distance_to(u.pos) > TOGETHER and sim.bp.land.metres(a.pos, goal) > mine + TOGETHER:
 			return Vector2.INF
-	return FloorRooms.beside(sim.bp, goal + sim._formation_place(u) * 0.8, goal)
+	return sim.bp.land.beside(goal + sim._formation_place(u) * 0.8, goal)
 
 
 ## Whoever is nearest picks it up.

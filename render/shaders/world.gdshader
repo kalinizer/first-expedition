@@ -137,12 +137,14 @@ void fragment() {
 	// Lamps were gathered at the corners; the surface decides here how much of them it catches
 	float facing = length(way) > 0.001 ? max(0.0, dot(wn, normalize(way))) : 0.0;
 	vec3 lamp = lit * (0.45 + 0.85 * facing) * mix(0.55, 1.0, occ);
+	float k = known(world.xz);
+	c *= k;
 	ALBEDO = c * mix(1.0, occ, 0.45);
 	NORMAL = n;
 	ROUGHNESS = clamp(rough, 0.08, 1.0);
 	METALLIC = metal;
-	SPECULAR = more.z > 0.5 ? 0.15 : 0.4;
+	SPECULAR = (more.z > 0.5 ? 0.15 : 0.4) * k;
 	AO = occ;
 	AO_LIGHT_AFFECT = 0.25;
-	EMISSION = c * lamp + c * glow * (1.3 + 0.7 * night);
+	EMISSION = c * lamp + c * glow * (1.3 + 0.7 * night) + DARK * (1.0 - k);
 }

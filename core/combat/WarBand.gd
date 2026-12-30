@@ -54,7 +54,7 @@ static func cowers(sim: CombatSimulator, u: CombatUnit, foes: Array[CombatUnit],
 			return false
 		u.special_cd["cower"] = NERVE_TIME
 	var other: CombatUnit = sim._nearest(u.pos, sim.in_it(1).filter(func(m: CombatUnit) -> bool:
-		return m != u and m.ratio() > 0.5 and m.pos.distance_to(u.pos) < SHELTER_REACH and sim.bp.room_of(m.pos) == sim.bp.room_of(u.pos)))
+		return m != u and m.ratio() > 0.5 and m.pos.distance_to(u.pos) < SHELTER_REACH and sim.bp.together(m.pos, u.pos)))
 	var near: CombatUnit = sim._nearest(u.pos, foes)
 	if other == null or near == null:
 		u.special_cd["cower"] = 0.0
@@ -110,7 +110,7 @@ static func mark(sim: CombatSimulator, u: CombatUnit, h: CombatUnit, way: String
 
 ## A bowman with somebody in the way steps aside for a moment before he settles for what he has.
 static func find_shot(sim: CombatSimulator, u: CombatUnit, h: CombatUnit, dt: float) -> bool:
-	if u.cooldown > 0.0 or sim.bp.room_of(u.pos) != sim.bp.room_of(h.pos) or clear_shot(sim, u, h):
+	if u.cooldown > 0.0 or not sim.bp.together(u.pos, h.pos) or clear_shot(sim, u, h):
 		return false
 	if float(u.special_cd.get("looking", 0.0)) <= 0.0:
 		if float(u.special_cd.get("looked", 0.0)) > 0.0:
@@ -134,7 +134,7 @@ static func shelter(sim: CombatSimulator, u: CombatUnit, foes: Array[CombatUnit]
 	if near.pos.distance_to(u.pos) > SHELTER_REACH or _screened(sim, near.pos, u.pos, u, 1):
 		return false
 	var body: CombatUnit = sim._nearest(u.pos, sim.in_it(1).filter(func(m: CombatUnit) -> bool:
-		return m != u and m.style == "melee" and sim.bp.room_of(m.pos) == sim.bp.room_of(u.pos) \
+		return m != u and m.style == "melee" and sim.bp.together(m.pos, u.pos) \
 			and float(m.special_cd.get("rout", 0.0)) <= 0.0 and not m.special_cd.has("leaving")))
 	if body == null:
 		return false
@@ -186,22 +186,24 @@ static func _go(sim: CombatSimulator, m: CombatUnit) -> void:
 	sim.events.append({"t": "rout", "uid": m.uid})
 
 
+## Out in the country nobody runs for an edge. They run for wherever nobody can see them.
 static func _slips_out(sim: CombatSimulator, u: CombatUnit, near: CombatUnit, dt: float) -> bool:
 	u.tag = CombatSimulator.ROUTED
 	u.tag_left = 0.3
-	var best: Dictionary = {}
-	var top: float = -INF
-	for d: Dictionary in sim.bp.room_nav_graph[sim.bp.room_of(u.pos)]:
-		var good: float = (near.pos.distance_to(d["at"]) if near != null else 0.0) - u.pos.distance_to(d["at"])
-		if good > top:
-			top = good
-			best = d
-	if float(u.special_cd["leaving"]) <= 0.0 or u.pos.distance_to(best["at"]) < 0.9:
+	var far: float = near.pos.distance_to(u.pos) if near != null else INF
+	if float(u.special_cd["leaving"]) <= 0.0 or far > Explore.EYES or far > 6.0 and not sim.in_it(0).any(func(a: CombatUnit) -> bool: return a.pos.distance_to(u.pos) < Explore.EYES and sim.bp.sees(a.pos, u.pos)):
 		u.gone = true
 		sim.events.append({"t": "ran", "uid": u.uid})
 		Lived.got_away(sim, u)
 		return true
-	sim._walk(u, best["at"], dt, CombatSimulator.PANIC_PACE)
+	var best: Dictionary = {}
+	var top: float = -INF
+	for d: Dictionary in sim.bp.room_nav_graph[sim.bp.room_of(u.pos)]:
+		var good: float = near.pos.distance_to(sim.bp.land.sites[d["to"]]) - u.pos.distance_to(sim.bp.land.sites[d["to"]])
+		if good > top:
+			top = good
+			best = d
+	sim._walk(u, sim.bp.land.sites[best["to"]], dt, CombatSimulator.PANIC_PACE)
 	return true
 
 
@@ -210,7 +212,7 @@ static func leaves(sim: CombatSimulator, u: CombatUnit, dt: float) -> bool:
 	if not u.special_cd.has("leaving"):
 		return false
 	var near: CombatUnit = sim._nearest(u.pos, sim.in_it(0))
-	if not sim.bp.rooms.is_empty():      # out of the room and gone, by an opening nobody stands in
+	if not sim.bp.rooms.is_empty():      # out of sight and gone
 		return _slips_out(sim, u, near, dt)
 	var right: bool = near == null or u.pos.x >= near.pos.x
 	u.tag = CombatSimulator.ROUTED

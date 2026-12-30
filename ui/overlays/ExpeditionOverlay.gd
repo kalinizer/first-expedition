@@ -98,7 +98,7 @@ func _refresh() -> void:
 
 ## Left: what is behind the door, and what it pays.
 func _about_floor(s: GameSession) -> Control:
-	var bp: FloorBlueprint = TowerGenerator.blueprint(s.root, _floor, s.difficulty, false, _mission, s.tower_air, Lore.mood(s, _floor, _mission))
+	var bp: FloorBlueprint = TowerGenerator.blueprint(s.root, _floor, s.difficulty, false, _mission, s.tower_air, Lore.mood(s, _floor, _mission), s.maps)
 	var c: VBoxContainer = UiKit.col([], 8)
 	var name_of: Label = UiKit.para(bp.floor_name, 30, UiKit.TEXT)
 	name_of.add_theme_font_override("font", UiKit.font("title"))
@@ -149,6 +149,8 @@ func _about_floor(s: GameSession) -> Control:
 	var food: Array = Winter.food_line(s, _floor, _squad.size())
 	if not food.is_empty():
 		c.add_child(_note("eye", food[0], UiKit.RED if food[1] else UiKit.GOLD))
+	if not bp.place.is_empty():
+		c.add_child(_note("plan", str(bp.place["text"]), UiKit.SOFT))
 	if not bp.air.is_empty():
 		c.add_child(_note("eye", "%s. %s" % [bp.air["name"], bp.air["text"]], UiKit.SOFT))
 	if Stolen.word(s, _floor) != "":
@@ -157,8 +159,6 @@ func _about_floor(s: GameSession) -> Control:
 		c.add_child(_note("eye", "%s. %s%s" % [known["text"], known["why"] + "." if known["why"] != "" else "", " " + known["answer"] + "." if known["answer"] != "" else ""], UiKit.EMBER if known["value"] > 0.0 else UiKit.GREEN))
 	if SideDoors.is_door(_floor):
 		return UiKit.col([UiKit.scroll(c), UiKit.section("This pays"), door_pays(_floor)], 8)
-	if not bp.air.is_empty():
-		c.add_child(_note("eye", "%s. %s" % [bp.air["name"], bp.air["text"]], UiKit.SOFT))
 	if bp.mission_mode == "Boss":
 		var lead: HeroData = _h(_leader)
 		var affix: String = ", %s" % str(bp.boss_affix["name"]).to_lower() if not bp.boss_affix.is_empty() else ""
@@ -167,7 +167,8 @@ func _about_floor(s: GameSession) -> Control:
 	elif _h(_leader) != null and _h(_leader).is_anomaly:
 		for w: Dictionary in bp.enemy_squad_definitions:
 			if w["ambush"]:
-				c.add_child(_note("eye", "%s has seen this one. They come from behind once you pass the gap." % _h(_leader).given_name(), UiKit.VIOLET))
+				c.add_child(_note("eye", "%s has seen this one. %s" % [_h(_leader).given_name(), "They come from behind once you pass the gap." if bp.rooms.is_empty() else "They wait along the walls of a room off the way."], UiKit.VIOLET))
+				break
 	var cleared: bool = _floor <= s.floors_cleared
 	var share: Dictionary = Tables.table("floors_1_20")["patrol"]
 	var part: float = s.patrol_percent() / 100.0 * Seasons.pay(s, _floor, _squad) if cleared else 1.0

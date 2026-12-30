@@ -60,7 +60,7 @@ static func send(sim: CombatSimulator) -> Dictionary:
 		u.hp = u.max_hp
 		u.pos = Vector2(from, clampf(mid.y + (i - (went.size() - 1) * 0.5) * 1.5, 0.8, sim.bp.size.y - 0.8))
 		if not sim.bp.rooms.is_empty():
-			u.pos = FloorRooms.beside(sim.bp, u.pos, mid)
+			u.pos = sim.bp.land.beside(u.pos, mid)
 		u.last_pos = u.pos
 		sim.units.append(u)
 		sim.keepers.erase(went[i])

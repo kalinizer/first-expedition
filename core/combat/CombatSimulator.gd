@@ -596,10 +596,10 @@ func _open_portal(mid: Vector2) -> void:
 	if bp.rooms.is_empty():
 		var left_edge: float = 1.4 if room == 0 else float(bp.walls[room - 1]["x"]) + 1.4
 		ctl.portal = Vector2(maxf(mid.x - 4.5, left_edge), clampf(mid.y, 1.5, bp.size.y - 1.5))
-	else:                                # in the room they are in, away from whoever is nearest
+	else:                                # on open ground, away from whoever is nearest
 		var foe: CombatUnit = _nearest(mid, in_it(1))
 		var away: Vector2 = (mid - foe.pos).normalized() if foe != null else Vector2.LEFT
-		ctl.portal = FloorRooms.beside(bp, mid + away * 4.5, mid, 1.4)
+		ctl.portal = bp.land.beside(mid + away * 4.5, mid)
 	ctl.portal_left = InterferenceController.PORTAL_TIME
 	ctl.evac_called = true
 	if not night.is_empty():
@@ -1014,7 +1014,7 @@ func _strain(u: CombatUnit, cost: float) -> void:
 ## In the opening of a wall there is no side to come from.
 func _narrow(p: Vector2) -> bool:
 	if not bp.rooms.is_empty():
-		return (bp.room_nav_graph[bp.room_of(p)] as Array).any(func(d: Dictionary) -> bool: return p.distance_to(d["at"]) < NARROW + 0.6)
+		return bp.land.narrow(p)
 	return bp.walls.any(func(w: Dictionary) -> bool: return absf(p.x - float(w["x"])) < NARROW)
 
 
@@ -1113,7 +1113,7 @@ func _tend(u: CombatUnit, dt: float) -> bool:
 	if u.hero.effect("mend") <= 0.0 or float(u.special_cd.get("mend", 0.0)) > 1.0 or u.ratio() < FALL_BACK:
 		return false
 	var who: CombatUnit = _worst_off(u, TEND_WALK, TEND_FROM)
-	if who == null or who == u or who.pos.distance_to(u.pos) < TEND_REACH + u.hero.effect("mend_reach") or bp.room_of(who.pos) != bp.room_of(u.pos):
+	if who == null or who == u or who.pos.distance_to(u.pos) < TEND_REACH + u.hero.effect("mend_reach") or not bp.together(who.pos, u.pos):
 		return false
 	_walk(u, who.pos, dt, 1.1)
 	return true
@@ -1282,7 +1282,7 @@ func _think_hero(u: CombatUnit, dt: float) -> void:
 	if u.style != "melee" and gap < 2.4 + 1.2 * Ways.of(u, t, "distance") and u.cooldown > u.interval * 0.55:
 		_walk(u, u.pos + (u.pos - t.pos).normalized() * 2.0, dt, 0.9)
 		return
-	if gap <= u.reach and bp.room_of(u.pos) == bp.room_of(t.pos) or (u.style != "melee" and gap <= u.reach and bp.sees(u.pos, t.pos)):
+	if gap <= u.reach and bp.together(u.pos, t.pos) or (u.style != "melee" and gap <= u.reach and bp.sees(u.pos, t.pos)):
 		_face(u, t.pos)
 		if u.cooldown <= 0.0 and not Ways.breathes(u, t):
 			_swing(u)
@@ -1345,7 +1345,7 @@ func _refuge(u: CombatUnit) -> CombatUnit:
 	return _nearest(u.pos, in_it(0).filter(func(a: CombatUnit) -> bool:
 		return a != u and not a.hidden and a.panic <= 0.0 and a.ratio() > FALL_BACK + 0.15 and not _estranged(a, u) \
 			and (a.block > 0.0 or a.hero.hero_class == "Priest" or a.hero.effect("mend") > 0.0) \
-			and a.pos.distance_to(u.pos) < FALL_BACK_REACH and bp.room_of(a.pos) == bp.room_of(u.pos)))
+			and a.pos.distance_to(u.pos) < FALL_BACK_REACH and bp.together(a.pos, u.pos)))
 
 
 ## A place with somebody between it and the danger.
@@ -1380,7 +1380,7 @@ func _technique(u: CombatUnit, t: CombatUnit, foes: Array[CombatUnit]) -> bool:
 	var row: Dictionary = act_of(u.hero)
 	var urged: bool = float(u.special_cd.get("urged", 0.0)) > 0.0 or CombatRules.ready_for(u, t) or CombatRules.partner(self, u, t)
 	var close: Array[CombatUnit] = foes.filter(func(m: CombatUnit) -> bool:
-		return m.pos.distance_to(u.pos) - m.radius < u.reach + 0.6 and bp.room_of(m.pos) == bp.room_of(u.pos))
+		return m.pos.distance_to(u.pos) - m.radius < u.reach + 0.6 and bp.together(m.pos, u.pos))
 	if u.style == "melee" and close.has(t) == false and row["id"] in ["crush", "sweep", "flurry", "grapple"]:
 		return false
 	match row["id"]:
@@ -1421,7 +1421,7 @@ func _technique(u: CombatUnit, t: CombatUnit, foes: Array[CombatUnit]) -> bool:
 			u.set_state(u.swing, true)
 			events.append({"t": "burst", "at": u.pos, "radius": QUAKE_WIDE, "look": "dust"})
 			for m: CombatUnit in foes:
-				if m.pos.distance_to(u.pos) - m.radius < QUAKE_WIDE and bp.room_of(m.pos) == bp.room_of(u.pos):
+				if m.pos.distance_to(u.pos) - m.radius < QUAKE_WIDE and bp.together(m.pos, u.pos):
 					_strike(u, m, 0.5)
 					if m.active():
 						m.windup = -1.0
@@ -1442,12 +1442,12 @@ func _technique(u: CombatUnit, t: CombatUnit, foes: Array[CombatUnit]) -> bool:
 				t.windup = -1.0
 				t.stagger = maxf(t.stagger, 2.4)
 		"bolt":
-			if t.pos.distance_to(u.pos) > u.reach or bp.room_of(t.pos) != bp.room_of(u.pos):
+			if t.pos.distance_to(u.pos) > u.reach or not bp.together(t.pos, u.pos):
 				return false
 			var way: Vector2 = (t.pos - u.pos).normalized()
 			var hit: Array[CombatUnit] = foes.filter(func(m: CombatUnit) -> bool:
 				var off: Vector2 = m.pos - u.pos
-				return off.dot(way) > 0.0 and off.length() < u.reach + 1.5 and absf(off.cross(way)) < m.radius + 0.35 and bp.room_of(m.pos) == bp.room_of(u.pos))
+				return off.dot(way) > 0.0 and off.length() < u.reach + 1.5 and absf(off.cross(way)) < m.radius + 0.35 and bp.together(m.pos, u.pos))
 			if not urged and hit.size() < 2 and t.hp < u.power * 2.0:
 				return false
 			_face(u, t.pos)
@@ -1476,7 +1476,7 @@ func _technique(u: CombatUnit, t: CombatUnit, foes: Array[CombatUnit]) -> bool:
 					m.special_cd["pinned"] = PIN_TIME
 					m.special_cd["chilled"] = PIN_TIME + 1.0
 		"slip":
-			if t.pos.distance_to(u.pos) > 3.5 or bp.room_of(t.pos) != bp.room_of(u.pos) or not urged and (t.target == u.uid or t.target < 0):
+			if t.pos.distance_to(u.pos) > 3.5 or not bp.together(t.pos, u.pos) or not urged and (t.target == u.uid or t.target < 0):
 				return false
 			var from: Vector2 = u.pos
 			u.pos = (t.pos - t.facing * (t.radius + 0.9)).clamp(Vector2(0.8, 0.8), bp.size - Vector2(0.8, 0.8))
@@ -1602,7 +1602,7 @@ func _shielded(t: CombatUnit, raw: float, by: CombatUnit) -> bool:
 	for a: CombatUnit in in_it(0):
 		if a == t or a.special_cd.has("shield_used") or _estranged(a, t) or a.hidden or a.panic > 0.0 or a.stagger > 0.0 \
 				or float(a.special_cd.get("frozen", 0.0)) > 0.0 or a.ratio() < t.ratio() + 0.2 or a.pos.distance_to(t.pos) > SHIELD_REACH \
-				or bp.room_of(a.pos) != bp.room_of(t.pos) or not (_dear(a, t.hero.hero_id) or a.hero.has_trait("Protective")):
+				or not bp.together(a.pos, t.pos) or not (_dear(a, t.hero.hero_id) or a.hero.has_trait("Protective")):
 			continue
 		var from: Vector2 = a.pos
 		a.special_cd["shield_used"] = 0.0
@@ -1637,7 +1637,7 @@ func _go_back(u: CombatUnit, dt: float, leaving: bool) -> bool:
 		var at: Vector2 = d["at"]
 		if leaving:
 			var metres: float = maxf(0.0, u.pos.distance_to(at) - 2.0) + at.distance_to(ctl.portal)
-			if bp.room_of(at) != bp.room_of(u.pos) or metres / (u.speed * PORTAL_PACE) > ctl.portal_left - 0.4:
+			if not bp.together(at, u.pos) or metres / (u.speed * PORTAL_PACE) > ctl.portal_left - 0.4:
 				continue
 		if int(d.get("by", -1)) != u.uid:
 			d["by"] = u.uid
@@ -1768,7 +1768,7 @@ func _scavenge(u: CombatUnit, dt: float) -> bool:
 	var top: float = SCAVENGE_REACH
 	for w: Dictionary in ground_weapons:
 		var d: float = u.pos.distance_to(w["pos"]) - (2.0 if w["kind"] == u.hero.weapon["kind"] else 0.0)
-		if d < top and bp.room_of(u.pos) == bp.room_of((w["pos"] as Vector2)):
+		if d < top and bp.together(u.pos, (w["pos"] as Vector2)):
 			top = d
 			best = w
 	if best.is_empty():
@@ -1811,7 +1811,7 @@ func _choose_for_hero(u: CombatUnit, foes: Array[CombatUnit]) -> CombatUnit:
 	var protective: bool = u.hero.has_trait("Protective")
 	for m: CombatUnit in foes:
 		var s: float = u.pos.distance_to(m.pos)
-		if my_room != bp.room_of(m.pos):
+		if my_room != bp.room_of(m.pos) if bp.land == null else not bp.land.together(u.pos, m.pos):
 			s += 5.0
 		if m.uid == u.target:
 			s -= 1.6
@@ -1949,7 +1949,7 @@ func _think_monster(u: CombatUnit, dt: float) -> void:
 		var s: float = u.pos.distance_to(h.pos) - (1.4 if h.uid == u.target else 0.0) - (1.6 if h.block > 0.0 else 0.0) \
 			- h.hero.effect("draw") - (KNIGHT_PULL if _knightly(h) else 0.0) + (SLY_LOST if _sly(h) else 0.0) \
 			- (STAND_PULL if float(h.special_cd.get("stand", 0.0)) > 0.0 and u.pos.distance_to(h.pos) < ACT_REACH else 0.0)
-		if bp.room_of(u.pos) != bp.room_of(h.pos):
+		if not bp.together(u.pos, h.pos):
 			s += 4.0
 		if u.style == "ranged":
 			s += h.armor * 0.5
@@ -1983,7 +1983,7 @@ func _think_monster(u: CombatUnit, dt: float) -> void:
 		return
 	if _rush(u, best, foes):
 		return
-	if gap <= u.reach and (u.style != "melee" and bp.sees(u.pos, best.pos) or bp.room_of(u.pos) == bp.room_of(best.pos)):
+	if gap <= u.reach and (u.style != "melee" and bp.sees(u.pos, best.pos) or bp.together(u.pos, best.pos)):
 		_face(u, best.pos)
 		if u.cooldown <= 0.0 and _heavy(u, best, foes):
 			return
@@ -1992,7 +1992,7 @@ func _think_monster(u: CombatUnit, dt: float) -> void:
 		else:
 			_settle(u, best, dt)
 		return
-	if u.style != "melee" and bp.room_of(u.pos) != bp.room_of(best.pos):
+	if u.style != "melee" and not bp.together(u.pos, best.pos):
 		u.set_state("idle")              # archers keep behind their wall until someone comes through it
 		return
 	var wall: Dictionary = _in_the_way(u, best.pos)
@@ -2030,7 +2030,7 @@ func _rush(u: CombatUnit, at: CombatUnit, foes: Array[CombatUnit]) -> bool:
 	if row.is_empty() or u.cooldown > 0.0 or float(u.special_cd.get("rush", 0.0)) > 0.0:
 		return false
 	var far: float = u.pos.distance_to(at.pos)
-	if far < float(row["from"]) or far > float(row["to"]) or bp.room_of(u.pos) != bp.room_of(at.pos):
+	if far < float(row["from"]) or far > float(row["to"]) or not bp.together(u.pos, at.pos):
 		return false
 	_face(u, at.pos)
 	var past: float = float(row.get("past", 0.8))
@@ -2038,7 +2038,7 @@ func _rush(u: CombatUnit, at: CombatUnit, foes: Array[CombatUnit]) -> bool:
 		while past > 0.8 and not Rect2(Vector2.ZERO, bp.size).has_point(u.pos + u.facing * (far + past)):
 			past -= 0.5
 	var ends: Vector2 = u.pos + u.facing * (far + past)
-	if bp.room_of(ends) != bp.room_of(u.pos):
+	if not bp.together(ends, u.pos):
 		return false
 	u.special_cd["rush"] = float(row["cooldown"])
 	_telegraph({"uid": u.uid, "shape": "line", "at": u.pos, "dir": u.facing, "length": far + past, "width": row["width"], "left": row["windup"], "total": row["windup"],
@@ -2102,7 +2102,7 @@ func _keep_away(u: CombatUnit, foes: Array[CombatUnit], way: String, dt: float) 
 	var goal: Vector2 = _open_ground(u, near.pos, 2.0)
 	if way == "hide":
 		var body: CombatUnit = _nearest(u.pos, in_it(1).filter(func(m: CombatUnit) -> bool:
-			return m != u and m.style == "melee" and bp.room_of(m.pos) == bp.room_of(u.pos) and float(m.special_cd.get("rout", 0.0)) <= 0.0))
+			return m != u and m.style == "melee" and bp.together(m.pos, u.pos) and float(m.special_cd.get("rout", 0.0)) <= 0.0))
 		if body != null:
 			goal = _behind(body, near.pos, 1.8)
 	if goal.distance_to(u.pos) < 0.4:
@@ -2115,7 +2115,13 @@ func _keep_away(u: CombatUnit, foes: Array[CombatUnit], way: String, dt: float) 
 func _open_ground(u: CombatUnit, danger: Vector2, far: float) -> Vector2:
 	var away: Vector2 = (u.pos - danger).normalized() if u.pos != danger else Vector2.RIGHT
 	var goal: Vector2 = (u.pos + away * far).clamp(Vector2(0.8, 0.8), bp.size - Vector2(0.8, 0.8))
-	if goal.distance_to(u.pos) > far * 0.5 and bp.room_of(goal) == bp.room_of(u.pos):
+	if goal.distance_to(u.pos) > far * 0.5 and bp.together(goal, u.pos):
+		return goal
+	if bp.land != null:                  # as near to straight away as the country lets them
+		for turn: float in [0.0, 0.7, -0.7, 1.3, -1.3, 1.9, -1.9]:
+			goal = bp.land.beside(u.pos + away.rotated(turn) * far, u.pos)
+			if goal.distance_to(u.pos) > far * 0.5:
+				return goal
 		return goal
 	return Vector2(u.pos.x, clampf(u.pos.y + (far if u.pos.y < bp.size.y * 0.5 else -far), 0.8, bp.size.y - 0.8))
 
@@ -2127,7 +2133,7 @@ func _go_for_ward(u: CombatUnit, near: CombatUnit, dt: float) -> bool:
 	var at: Vector2 = ward()["pos"]
 	var gap: float = u.pos.distance_to(at) - float(ward()["radius"])
 	var man: float = u.pos.distance_to(near.pos) - near.radius
-	if man < WARD_HELD and bp.room_of(u.pos) == bp.room_of(near.pos) or gap - WARD_PULL > man:
+	if man < WARD_HELD and bp.together(u.pos, near.pos) or gap - WARD_PULL > man:
 		return false
 	var wall: Dictionary = _in_the_way(u, at)
 	if wall.is_empty() and gap > u.reach:
@@ -2293,7 +2299,7 @@ static func _crowding(p: Vector2, o: Vector2) -> float:
 
 ## The best free place around the target, thought about twice a second.
 func _place_at(u: CombatUnit, t: CombatUnit, dt: float) -> Vector2:
-	if not bp.rooms.is_empty() and bp.room_of(u.pos) != bp.room_of(t.pos):
+	if not bp.rooms.is_empty() and not bp.together(u.pos, t.pos):
 		return t.pos                     # first into the room, then around them
 	u.slot_left -= dt
 	var count: int = RING.size() if u.style == "melee" else LANES.size()
@@ -2306,7 +2312,7 @@ func _place_at(u: CombatUnit, t: CombatUnit, dt: float) -> Vector2:
 	for i: int in count:
 		var p: Vector2 = _slot_pos(u, t, i)
 		var cost: float = p.distance_to(u.pos) - (0.9 if i == u.slot else 0.0)
-		if not Rect2(0.6, 0.6, bp.size.x - 1.2, bp.size.y - 1.2).has_point(p) or bp.room_of(p) != bp.room_of(t.pos) and u.style == "melee":
+		if not Rect2(0.6, 0.6, bp.size.x - 1.2, bp.size.y - 1.2).has_point(p) or not bp.together(p, t.pos) and u.style == "melee":
 			cost += 12.0
 		if u.team == 0 and not burning(p).is_empty():
 			cost += 5.0
@@ -3034,7 +3040,7 @@ func _walk(u: CombatUnit, goal: Vector2, dt: float, pace: float) -> void:
 	var path: Array[Vector2] = []
 	if bp.rooms.is_empty():
 		path = bp.route(u.pos, goal)
-	var next: Vector2 = path[0] if not path.is_empty() else goal if bp.rooms.is_empty() else FloorRooms.next(bp, u.pos, goal)
+	var next: Vector2 = path[0] if not path.is_empty() else goal if bp.rooms.is_empty() else bp.land.next(u.pos, goal)
 	if path.size() > 1:
 		# Through the opening wherever they happen to be, not all through the middle of it
 		for w: Dictionary in bp.walls:
@@ -3063,7 +3069,7 @@ func _walk(u: CombatUnit, goal: Vector2, dt: float, pace: float) -> void:
 func _keep_inside(u: CombatUnit, before: Vector2) -> void:
 	u.pos = u.pos.clamp(Vector2(u.radius, u.radius), bp.size - Vector2(u.radius, u.radius))
 	if not bp.rooms.is_empty():
-		u.pos = FloorRooms.keep_out(bp, u.pos, before, u.radius)
+		u.pos = bp.land.keep_out(u.pos, before)
 	for w: Dictionary in bp.walls:
 		var x: float = w["x"]
 		var open: bool = u.pos.y > float(w["gap_from"]) + 0.2 and u.pos.y < float(w["gap_to"]) - 0.2

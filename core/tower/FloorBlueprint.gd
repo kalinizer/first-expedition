@@ -9,13 +9,12 @@ var hazard_tag: String
 var time_limit_sec: float
 var size: Vector2
 var walls: Array[Dictionary] = []    # {x, gap_from, gap_to}: a wall across the field with one opening
-var rooms: Array[Rect2] = []         # a floor to explore, see FloorRooms: its rooms, and none on the old strips
-var sides: Array[Dictionary] = []    # the walls between them
-var lines_x: Array[float] = []       # the grid they lie on
-var lines_y: Array[float] = []
-var cells: Array[int] = []           # which room a cell of it belongs to
+var land: Country = null                # a floor to explore, see Wilds: its ground. None on the old strips
+var rooms: Array[Rect2] = []         # and its parts: each round the middle of one, as far as there is free ground
 var start_room: int = 0
 var goal_room: int = 0
+var place: Dictionary = {}           # what it used to be, see Places: {kind, fate, age, walls, name, text}
+var uses: Array[String] = []         # and what each room was for
 var lure: Array[float] = []          # how much each room makes people want to look, 0 to 1
 var finds: Array[Dictionary] = []    # {kind, room, at}, see Explore
 var water: float = 0.0              # how deep the whole place stands in it, 0 to 1
@@ -51,14 +50,8 @@ var air: Dictionary = {}             # what the dying world does to both sides h
 
 
 func room_of(p: Vector2) -> int:
-	if not rooms.is_empty():
-		var col: int = 0
-		while col < lines_x.size() - 2 and p.x > lines_x[col + 1]:
-			col += 1
-		var row: int = 0
-		while row < lines_y.size() - 2 and p.y > lines_y[row + 1]:
-			row += 1
-		return cells[row * (lines_x.size() - 1) + col]
+	if land != null:
+		return land.part_of(p)
 	var r: int = 0
 	for w: Dictionary in walls:
 		if p.x > float(w["x"]):
@@ -68,7 +61,12 @@ func room_of(p: Vector2) -> int:
 
 ## Whether a shot from one place reaches another. On the strips it always has, through any opening or none.
 func sees(from: Vector2, to: Vector2) -> bool:
-	return rooms.is_empty() or FloorRooms.clear(self, from, to)
+	return land == null or land.sees(from, to)
+
+
+## Whether two can get at each other without going round anything: on one side of every wall, or with open ground between them.
+func together(a: Vector2, b: Vector2) -> bool:
+	return room_of(a) == room_of(b) if land == null else land.together(a, b)
 
 
 func spawn_point() -> Vector2:
@@ -86,6 +84,8 @@ func ward_end() -> float:
 
 ## Breadth-first through the openings. Empty when there is no way.
 func route(from: Vector2, to: Vector2) -> Array[Vector2]:
+	if land != null:
+		return [to] if land.open_line(from, to) else [land.next(from, to), to]
 	var start: int = room_of(from)
 	var goal: int = room_of(to)
 	var came: Dictionary = {start: [-1, Vector2.ZERO]}
