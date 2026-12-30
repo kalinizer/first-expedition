@@ -18,6 +18,7 @@ Only one of you works on this branch at a time. Pull before you start, and hand 
 - Checklist (`docs/NOVEL_CHECKLIST.md`, 40 items): 21 done, 7 partly, 12 open. The order is in `docs/ROADMAP.md`.
 - **Next: nothing is free to take.** Rounds 1 to 24, 28, 29 and the living worlds are done, and Floors 21 to 30 of round 25. Everything is joined on `lobby-rings`. Floors 31 to 100 are on hold by the owner's decision, the ending (26) needs the owner's story, and the moving base (27) needs a yes from the owner. The next build number is 18: server and app now speak version 2, so build 17 cannot use the server.
 - Joined with the owner's newest `visual-overhaul` on 30 December 2026: speed on a tablet, one-finger touch, and minds that learn (`docs/EVOLUTION.md`).
+- **New on `visual-overhaul`, 30 December 2026:** floors to explore (`docs/EXPLORING.md`), people who grab what lies there, promotion as a walk through somebody's own past, and a tool that films teasers out of real fights (`tools/teaser`). The logs are at the end of `docs/ROADMAP.md`.
 - For the look read `docs/visual-style.md` and `docs/visual/`; for where the sounds come from, `docs/licenses.md`.
 - Partly done by later work, so read the code first: house rules (`House.gd`), enemies who come back (`Nemesis.gd`), stories from the past (`past_*` in `data/events.json`), hometowns, five and six stars.
 
@@ -38,7 +39,7 @@ On 8 GB of memory run at most three Godot processes at once.
 - "Infinite" means every seed is its own world and its own base. One seed is one world for everybody in it.
 
 ## Not in the repository
-- The trailer and its tools. The owner found the first one unclear and stiff; a version in drawn panels is being tested.
+- The films themselves. The tool for the teaser out of real fights is `tools/teaser`; the earlier trailer in drawn panels and its tools are elsewhere.
 - Builds and export templates. Release files are made on the owner's computer.
 
 ## Only with the owner's yes

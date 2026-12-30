@@ -85,6 +85,20 @@ func _cornered() -> void:
 	foe.pos = Vector2(14, 6)
 	Grab.turn(sim, a, foes, 0.05)
 	check(a.scavenged == "" and a.style == "ranged" and sim.ground_weapons.size() == 1, "with room again they drop it and shoot")
+	var n: Array = _scene("bow", Vector2(7.2, 6))
+	sim = n[0]
+	a = n[1]
+	var b: CombatUnit = n[2]
+	foes.assign([n[3]])
+	b.hero.weapon["kind"] = "sword"
+	b.pos = a.pos + Vector2(0, 1.5)
+	sim._refresh(b)
+	sim._kill_hero(b, "a goblin")
+	sim.ground_weapons.append({"kind": "axe", "look": "main_axe", "pos": a.pos + Vector2(0.5, 0)})
+	check(Grab.turn(sim, a, foes, 0.05) and CombatSimulator.hand_kind(a) == "sword" and sim.drops[0]["taken"], "a fallen friend's sword comes before any goblin's axe")
+	(n[3] as CombatUnit).pos = Vector2(14, 6)
+	Grab.turn(sim, a, foes, 0.05)
+	check(a.scavenged == "" and a.borrowed.is_empty() and not sim.drops[0]["taken"] and sim.ground_weapons.size() == 1, "and with room again it lies there as the friend's, not as anybody's")
 
 
 func _thrown() -> void:
@@ -97,7 +111,10 @@ func _thrown() -> void:
 	var foes: Array[CombatUnit] = [foe]
 	sim.ground_weapons.append({"kind": "spear", "look": "main_spear", "pos": b.pos + Vector2(0.3, 0)})
 	check(not Grab.turn(sim, b, foes, 0.05), "nobody throws anything while a friend is well")
+	foe.power = a.max_hp * 0.02
 	a.hp = a.max_hp * 0.2
+	check(not Grab.turn(sim, b, foes, 0.05), "nor while that friend can take ten more like it")
+	foe.power = a.max_hp * 0.1
 	check(Grab.turn(sim, b, foes, 0.05) and sim.shots.size() == 1, "a friend about to die, too far to run: they throw what lies there")
 	foe.windup = 0.3
 	var had: float = foe.hp

@@ -212,6 +212,8 @@ func setup(blueprint: FloorBlueprint, squad: Array[HeroData], leader_id: String,
 		fighters.append(u)
 	for u: CombatUnit in fighters:
 		u.pos = (bp.spawn_point() + _formation_place(u)).clamp(Vector2(0.8, 0.8), bp.size - Vector2(0.8, 0.8))
+		if bp.land != null:
+			_keep_inside(u, bp.spawn_point())   # nobody starts in a wall, or behind one
 		u.last_pos = u.pos
 	if not bp.ward.is_empty():
 		_build(bp.ward["kind"], Vector2(float(bp.ward["at"][0]), float(bp.ward["at"][1])), float(bp.ward["hp"]), float(bp.ward["radius"]))
@@ -2481,6 +2483,8 @@ func _tick_telegraphs(dt: float) -> void:
 		Lands.leaves(self, t)
 		if t["shape"] == "line" and not bool(t.get("stays", false)):
 			u.pos = ((t["at"] as Vector2) + (t["dir"] as Vector2) * float(t["length"])).clamp(Vector2(1, 1), bp.size - Vector2(1, 1))
+			if bp.land != null:
+				_keep_inside(u, t["at"])
 			u.set_state("weapon_swing", true)
 		u.cooldown = 1.1
 		events.append({"t": "impact", "at": (t["at"] as Vector2) + (t["dir"] as Vector2) * float(t["length"]) * 0.5 if breath else u.pos if t["shape"] == "line" else t["at"], "shape": t["shape"], "small": not u.boss})
@@ -3037,7 +3041,7 @@ func _walk(u: CombatUnit, goal: Vector2, dt: float, pace: float) -> void:
 	var before: Vector2 = u.pos
 	u.pos += v.limit_length(step)
 	if u.team == 0 and u.panic <= 0.0 and not bp.hazards.is_empty():
-		_round_the_fire(u, before, goal)
+		_round_the_fire(u, before, goal if bp.rooms.is_empty() else next)      # by the side the way leads on, where the way has bends
 	_keep_inside(u, before)
 	u.set_state("walk")
 

@@ -34,7 +34,7 @@ static func restore(sim: CombatSimulator) -> void:
 	var by: Dictionary = {}
 	for w: Dictionary in sim.bp.enemy_squad_definitions:
 		by[int(w["no"])] = w
-	sim.bp.enemy_squad_definitions.assign((sim.tour["order"] as Array).map(func(n: int) -> Dictionary: return by[n]))
+	sim.bp.enemy_squad_definitions.assign((sim.tour["order"] as Array).filter(func(n: int) -> bool: return by.has(n)).map(func(n: int) -> Dictionary: return by[n]))      # the country may have been drawn anew since
 
 
 static func on(sim: CombatSimulator) -> bool:
@@ -155,8 +155,9 @@ static func appetite(sim: CombatSimulator) -> float:
 ## is worth the way round, and else the next one towards the goal, which they always know the direction of.
 static func _choose(sim: CombatSimulator) -> int:
 	var told: int = int(sim.tour["told"])
-	if told >= 0:
+	if told >= 0 and not _done(sim, told):
 		return told
+	sim.tour["told"] = -1
 	var here: int = sim.bp.room_of(middle(sim))
 	var from_here: Dictionary = Wilds.steps(sim.bp, here)
 	var to_goal: Dictionary = Wilds.steps(sim.bp, sim.bp.goal_room)
@@ -173,10 +174,13 @@ static func _choose(sim: CombatSimulator) -> int:
 			top = score
 			best = r
 	if best < 0:
-		best = here
-		for d: Dictionary in sim.bp.room_nav_graph[here]:
-			if int(to_goal[d["to"]]) < int(to_goal[best]):
-				best = d["to"]
+		best = here                      # the first part on the way that is not done with: one they have been to is no aim, and which way leads on from it depends on where they stand
+		while best != sim.bp.goal_room and (best == here or _done(sim, best)):
+			var on_from: int = best
+			for d: Dictionary in sim.bp.room_nav_graph[best]:
+				if int(to_goal[d["to"]]) < int(to_goal[on_from]):
+					on_from = d["to"]
+			best = on_from
 	elif int(from_here[best]) + int(to_goal[best]) > int(to_goal[here]):
 		_say(sim, "aside")
 	return best
@@ -266,7 +270,8 @@ static func bring_home(s: GameSession, r: Dictionary) -> void:
 		if f["by"] == "":
 			continue
 		var row: Dictionary = table()["finds"][f["kind"]]
-		var one: Dictionary = {"name": row["name"], "by": s.hero(f["by"]).given_name() if s.hero(f["by"]) != null else "", "gold": 0, "scrap": 0}
+		var who: Array = s.raid.units.filter(func(u: CombatUnit) -> bool: return u.hero != null and u.hero.hero_id == f["by"])       # they may have died since
+		var one: Dictionary = {"name": row["name"], "by": (who[0] as CombatUnit).hero.given_name() if not who.is_empty() else "", "gold": 0, "scrap": 0}
 		if row.has("gold"):
 			var share: float = float(row["gold"]) * (1.0 if not s.raid.bp.patrol else float(table()["patrol"]))
 			one["gold"] = roundi(float(s.raid.bp.reward["gold"]) * share)
@@ -274,7 +279,8 @@ static func bring_home(s: GameSession, r: Dictionary) -> void:
 			s.citadel.gold += int(one["gold"])
 			s.citadel.scrap += int(one["scrap"])
 		if f["kind"] == "page" and s.lived:
-			for e: Dictionary in Lore.annals(s)["events"]:
+			var all: Array = Lore.annals(s)["events"]
+			for e: Dictionary in ([all[s.raid.bp.lore["event"]]] if s.raid.bp.lore.has("event") else []) + all:      # what happened here, before anything else
 				if not Lore.told(s, e["n"]):
 					Lore.tell(s, e["n"], e["by"], r)
 					break

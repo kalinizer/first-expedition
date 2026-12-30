@@ -80,13 +80,15 @@ func _walk_all(floors: Array[int]) -> void:
 	var lost: String = ""
 	var through: String = ""
 	var rng: DeterministicStream = DeterministicStream.new(5)
-	for n: int in 60:
-		var b: FloorBlueprint = _map(100 + n / 5, floors[n / 5 % floors.size()])
+	var b: FloorBlueprint
+	for n: int in 600:
+		if n % 20 == 0:
+			b = _map(100 + n / 20, floors[n / 20 % floors.size()])
 		var sim: CombatSimulator = CombatSimulator.new()
 		sim.bp = b
 		var u: CombatUnit = CombatUnit.new()
 		u.speed = 3.0
-		u.pos = b.land.sites[rng.range_i(0, b.rooms.size() - 1)]
+		u.pos = b.land.sites[rng.range_i(0, b.rooms.size() - 1)] if n % 3 == 0 else _anywhere(b.land, rng)       # in a corner behind a bush as well: that is where they once stood for good
 		var goal: Vector2 = b.land.beside(_anywhere(b.land, rng), b.land.sites[rng.range_i(0, b.rooms.size() - 1)])
 		if b.land.nearest(goal) != Vector2i(goal.floor()):
 			goal = Vector2(b.land.nearest(goal)) + Vector2(0.5, 0.5)
@@ -98,7 +100,7 @@ func _walk_all(floors: Array[int]) -> void:
 			if b.land.at(u.pos) != Country.OPEN or not b.land.open_line(was, u.pos):
 				through = "%d: %s to %s" % [n, was, u.pos]
 		if left == 0:
-			lost = "%d on %d: at %s, wants %s" % [n, b.floor_number, u.pos, goal]
+			lost += "%d on %d: at %s, wants %s; " % [n, b.floor_number, u.pos, goal]
 	same(lost, "", "everybody gets where they are going")
 	same(through, "", "round everything, through nothing")
 
@@ -243,6 +245,12 @@ func _point() -> void:
 			break
 	check((sim.tour["looked"] as Array).has(room), "and go there, though it is off the way")
 	same(int(sim.tour["told"]), -1, "after which they think for themselves again")
+	sim.tour["told"] = room                  # pointed at while somebody was just stepping into it
+	sim.tour["aim"] = room
+	for f: Dictionary in Explore.lying(sim, room):
+		f["by"] = sim.unit(0).hero.hero_id
+	Explore.tick(sim, 0.05)
+	check(int(sim.tour["told"]) == -1 and int(sim.tour["aim"]) != room, "and a place they are done with holds nobody")
 
 
 ## The same floors, the same people but for one thing.
@@ -268,6 +276,8 @@ func _home() -> void:
 	var s: GameSession = _in(51, 4)
 	for f: Dictionary in s.raid.tour["finds"]:
 		f["by"] = s.heroes[1].hero_id
+	var name: String = s.heroes[1].given_name()
+	s.heroes.remove_at(1)
 	var gold: int = s.citadel.gold
 	var r: Dictionary = {"dead": []}
 	s.raid.outcome = "wipe"
@@ -276,6 +286,7 @@ func _home() -> void:
 	s.raid.outcome = "clear"
 	Explore.bring_home(s, r)
 	same((r["finds"] as Array).size(), (s.raid.tour["finds"] as Array).size(), "what they found comes home")
+	check((r["finds"] as Array).all(func(f: Dictionary) -> bool: return f["by"] == name), "under the name of whoever found it, dead or not")
 	var worth: int = 0
 	for f: Dictionary in r["finds"]:
 		worth += int(f["gold"])

@@ -18,6 +18,7 @@
 	"side_ambush": 0.3,
 	"hearths": 0.7,
 	"most_finds": 3,
+	"by_the_way": 0,
 	"arms": {"_note": "What lies about to be used in a fight: so many weapons where a rack stands, and so many flasks a floor", "rack": 2, "flasks": 2, "looks": ["main_axe", "main_spear", "main_greatsword", "main_club"]},
 	"_wish_note": "What the squad does by itself, see core/combat/Explore.gd. They look into a room when curious + who they are + lure of the room - wounds - time gone - way round is over worth. wish: what each trait adds, the leader counting twice.",
 	"curious": 0.45,

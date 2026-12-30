@@ -489,8 +489,10 @@ static func furnish(b: FloorBlueprint, root: int, town: String = "") -> void:
 		waves.push_front(w)
 	for i: int in waves.size():
 		waves[i]["no"] = i
-	# What there is to find, off the way
+	# What there is to find, off the way, and some of it where they come by anyhow
 	var spots: Array = rng.shuffled(off)
+	for r: int in rng.shuffled(path.slice(1, -1)).slice(0, int(t["by_the_way"])):
+		spots.push_front(r)
 	var kinds: Array = rng.shuffled(t["finds"].keys())
 	for i: int in mini(spots.size(), int(t["most_finds"])):
 		var fits_it: String = str(Places.use(b, spots[i])["find"])

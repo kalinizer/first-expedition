@@ -50,7 +50,13 @@ static func _take_up(sim: CombatSimulator, u: CombatUnit, look: String, borrowed
 
 ## Back to their own.
 static func _let_go(sim: CombatSimulator, u: CombatUnit) -> void:
-	sim.ground_weapons.append({"kind": CombatSimulator.hand_kind(u), "look": u.scavenged, "pos": u.pos})
+	if u.borrowed.is_empty():
+		sim.ground_weapons.append({"kind": CombatSimulator.hand_kind(u), "look": u.scavenged, "pos": u.pos})
+	for d: Dictionary in sim.drops:          # what was a friend's stays a friend's
+		if d["hero"] == u.borrowed.get("of", ""):
+			d["at"] = u.pos
+			d["taken"] = false
+	u.borrowed = {}
 	u.scavenged = ""
 	u.slot = -1
 	sim._refresh(u)
@@ -71,13 +77,16 @@ static func _friends(sim: CombatSimulator, u: CombatUnit, dt: float) -> bool:
 	if top > 0.7:
 		sim._walk(u, best["at"], dt, 1.2)
 		return true
-	var h: HeroData = _owner(sim, best).hero
+	_arm(sim, u, best, _owner(sim, best).hero)
+	return true
+
+
+static func _arm(sim: CombatSimulator, u: CombatUnit, best: Dictionary, h: HeroData) -> void:
 	var row: Dictionary = h.weapon_row().duplicate()
-	row.merge({"kind": h.weapon["kind"], "name": h.weapon["name"], "atk": float(row["atk"]) * float(h.weapon["quality"]), "power": 1.0, "hits": int(rules("friend")["hits"])}, true)
+	row.merge({"kind": h.weapon["kind"], "name": h.weapon["name"], "atk": float(row["atk"]) * float(h.weapon["quality"]), "power": 1.0, "hits": int(rules("friend")["hits"]), "of": h.hero_id}, true)
 	best["taken"] = true
 	_take_up(sim, u, str(h.visual["main"]), row)
 	sim._callout(u, "arms_of", {"friend": h.given_name()})
-	return true
 
 
 ## Somebody whose weapon was still whole when they fell.
@@ -109,6 +118,12 @@ static func _cornered(sim: CombatSimulator, u: CombatUnit, gap: float) -> bool:
 		return false
 	var empty: bool = CombatRules.restocking(u)
 	var own: float = u.power / u.interval
+	if bool(r.get("friends", false)):    # a fallen friend's blade before any goblin's
+		for d: Dictionary in sim.drops:
+			var o: CombatUnit = _owner(sim, d) if not d["taken"] and u.pos.distance_to(d["at"]) < float(r["reach"]) and sim.bp.together(u.pos, d["at"]) else null
+			if o != null and str(o.hero.weapon_row()["style"]) == "melee":
+				_arm(sim, u, d, o.hero)
+				return true
 	var w: Dictionary = _near(sim, u, float(r["reach"]), func(o: Dictionary) -> bool:
 		var row: Dictionary = Tables.table("floors_1_20")["scavenged"].get(o["look"], {})
 		return not row.is_empty() and row["style"] == "melee" and (empty or (float(row["atk"]) + float(u.hero.get(row["stat"]))) * 0.8 / float(row["interval"]) > own * float(r["worth"])))
@@ -133,7 +148,7 @@ static func _throw(sim: CombatSimulator, u: CombatUnit, foes: Array[CombatUnit],
 			continue
 		for m: CombatUnit in foes:
 			var far: float = m.pos.distance_to(u.pos)
-			if m.target == a.uid and m.pos.distance_to(a.pos) - a.radius <= m.reach + 0.7 and far > u.reach + m.radius + float(r["beyond"]) and far < float(r["far"]) \
+			if a.hp <= m.power * float(r["hits"]) and m.target == a.uid and m.pos.distance_to(a.pos) - a.radius <= m.reach + 0.7 and far > u.reach + m.radius + float(r["beyond"]) and far < float(r["far"]) \
 					and (at == null or m.ratio() < at.ratio()) and sim.bp.sees(u.pos, m.pos):
 				at = m
 				whom = a

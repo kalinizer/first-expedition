@@ -152,14 +152,18 @@ func _towns() -> void:
 	var towns: Array = (Annals.of(s.root)["events"] as Array).map(func(e: Dictionary) -> String: return e["town"])
 	var ok: bool = s.lived
 	var count: int = 0
+	var torn: String = ""
 	for f: int in _floors:
 		var b: FloorBlueprint = s.floor_preview(f)
 		if b.place.is_empty():               # its history can put something there that keeps the old ground
 			continue
+		if b.lore.has("event") and b.place["name"] != towns[b.lore["event"]]:
+			torn += "%d is %s and %s; " % [f, b.place["name"], towns[b.lore["event"]]]
 		if f % 2 == 0 and not Lore.mood(s, f).is_empty():
 			count += 1
 			ok = ok and towns.has(b.place["name"]) and str(b.place["text"]).begins_with(b.place["name"])
 	check(ok and count > 0, "%d of its floors are towns out of its own history" % count)
+	same(torn, "", "and what the ground is called is what its history calls it")
 
 
 ## Draws one word alone and says whether anything came of it.

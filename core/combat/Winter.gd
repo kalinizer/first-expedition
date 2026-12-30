@@ -90,6 +90,22 @@ static func _fire(sim: CombatSimulator, p: Vector2, reach: float, lit: bool) -> 
 	return best
 
 
+## The fire they set out for. In open country that goes by how far the walk is, and by what they have seen, not by whether it is in
+## sight from where they stand: behind a corner that changes with every step, and they would never get to any.
+static func _next_fire(sim: CombatSimulator, u: CombatUnit, reach: float, lit: bool) -> Dictionary:
+	if not Explore.on(sim):
+		return _fire(sim, u.pos, reach, lit)
+	var best: Dictionary = {}
+	for f: Dictionary in sim.winter.get("fires", []):
+		if bool(f["lit"]) != lit or u.pos.distance_to(f["at"]) > reach or not Explore.seen(sim, sim.bp.room_of(f["at"])):
+			continue
+		var d: float = sim.bp.land.metres(u.pos, f["at"])
+		if d <= reach:
+			reach = d
+			best = f
+	return best
+
+
 static func carries_fire(u: CombatUnit) -> bool:
 	return u.hero != null and u.active() and CombatSimulator.hand_kind(u) == "staff"
 
@@ -181,9 +197,9 @@ static func warms_up(sim: CombatSimulator, u: CombatUnit, foes: Array[CombatUnit
 		u.special_cd["warming"] = 0.0
 		return false
 	var far: float = float(r["walk"][0 if calm else 1])
-	var fire: Dictionary = lit_by(sim, u.pos, far)
+	var fire: Dictionary = _next_fire(sim, u, far, true)
 	if fire.is_empty():
-		fire = _fire(sim, u.pos, far, false)
+		fire = _next_fire(sim, u, far, false)
 	# A light in the snow is a light in the snow. Once
 	if float(u.special_cd.get("fooled", 0.0)) <= 0.0:
 		for m: CombatUnit in foes:
