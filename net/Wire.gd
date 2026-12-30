@@ -3,7 +3,7 @@ class_name Wire extends RefCounted
 ## Nothing that comes in is ever turned into an object or a script, and a message over the limit is not read at all.
 ## The limit is what keeps a stranger from filling the memory: at most one message and one read wait at any time.
 
-const PROTOCOL: int = 1
+const PROTOCOL: int = 2                   # 2: the board of a server and a look at another base
 const UP: int = 65536                     # the longest message a device may send
 const DOWN: int = 16777216                # and a server: a whole account is in it
 const AT_ONCE: int = 32                   # messages taken in one go
