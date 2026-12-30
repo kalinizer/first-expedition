@@ -1,44 +1,31 @@
 #!/usr/bin/env python3
-"""Synthesises the ambience loops and four pieces of music. The short sounds come from gen_effects.py.
-Needs numpy, and ffmpeg with libvorbis.
+"""The music and the ambience. The score is written here note by note; every note is a recorded one, played by people on real instruments
+(Versilian Studios' VSCO 2 and VCSL, CC0), and what birds, wind, crickets, rain and fire there is was recorded outdoors.
+
+    python3 tools/sound/fetch.py
+    python3 tools/sound/music.py [only ...]      # writes assets/audio/*.ogg. Needs numpy, and ffmpeg with libvorbis
 """
-import subprocess
+import fcntl, json, os, re, subprocess, sys
+from functools import lru_cache
 from pathlib import Path
 import numpy as np
 
-SR = 22050
-OUT = Path(__file__).resolve().parent.parent / "assets" / "audio"
+HERE = Path(__file__).resolve().parent
+SRC = Path(os.environ.get("SOUND_SOURCES", HERE / "sources"))
+OUT = HERE.parent.parent / "assets" / "audio"
 R = np.random.default_rng(7)
+used = set()
 
 
-def t(d): return np.arange(int(SR * d)) / SR
-def env(x, a=0.004, k=8.0): return np.minimum(x / a, 1) * np.exp(-k * x)
-def tone(f, x, shape="sine"):
-    ph = 2 * np.pi * np.cumsum(np.broadcast_to(f, x.shape)) / SR
-    return np.sin(ph) if shape == "sine" else np.sign(np.sin(ph)) * 0.5 if shape == "square" else 2 / np.pi * np.arcsin(np.sin(ph))
-def noise(x, smooth=1):
-    n = R.uniform(-1, 1, len(x) + smooth)
-    return np.convolve(n, np.ones(smooth) / smooth, "valid")[:len(x)] * smooth ** 0.5
 def mix(*parts):
-    n = max(len(p) for p in parts); out = np.zeros(n)
+    out = np.zeros(max(len(p) for p in parts))
     for p in parts: out[:len(p)] += p
     return out
-def late(p, s): return np.concatenate([np.zeros(int(SR * s)), p])
 
 
-OUT.mkdir(parents=True, exist_ok=True)
-
-
-def lowpass(sig, hz, sr=SR):
-    """Zero-phase, through the spectrum: gentle 12 dB per octave."""
+def lowpass(sig, hz, sr):
     f = np.fft.rfftfreq(len(sig), 1 / sr)
     return np.fft.irfft(np.fft.rfft(sig) / (1 + (f / hz) ** 2), len(sig))
-
-
-def highpass(sig, hz, sr=SR): return sig - lowpass(sig, hz, sr)
-
-
-def glass(f, x): return sum(a * tone(f * m, x) * np.exp(-k * x) for m, a, k in ((1, 1.0, 2.0), (2.76, 0.45, 3.4), (5.40, 0.22, 5.5), (8.93, 0.10, 8.0)))
 
 
 # ------------------------------------------------------------------ loops
@@ -77,13 +64,6 @@ class Loop:
         return out
 
 
-def loop_noise(n, low, high):
-    """Noise whose end meets its beginning, because it is built from whole cycles."""
-    f = np.fft.rfftfreq(n, 1 / LR)
-    amp = np.where((f > low * 0.3) & (f < high * 4), 1 / (1 + (low / np.maximum(f, 1e-6)) ** 4) / (1 + (f / high) ** 4), 0) / np.sqrt(np.maximum(f, 20))
-    z = np.fft.irfft(amp * np.exp(2j * np.pi * R.uniform(0, 1, len(f))), n); return z / z.std()
-
-
 def save_loop(name, st, rms_db, ceiling_db=-3.0, quality=2):
     """Levels by loudness and not by peak, then rounds off what still sticks out."""
     st = np.roll(st - st.mean(axis=0), int(0.03 * LR), axis=0)      # the cut falls just before the first beat, not on it
@@ -94,86 +74,80 @@ def save_loop(name, st, rms_db, ceiling_db=-3.0, quality=2):
         "-map_metadata", "-1", "-fflags", "+bitexact", "-flags:a", "+bitexact", str(OUT / f"{name}.ogg")], input=(st * 32767).astype("<i2").tobytes(), check=True)
 
 
-_plucks = {}
-def pluck(f, d=2.2, soft=0.5):
-    """A string: a burst of noise that goes round and loses its edge every time."""
-    key = (round(f, 2), d, soft)
-    if key not in _plucks:
-        n = max(2, int(LR / f)); rng = np.random.default_rng(int(f * 10)); p = rng.uniform(-1, 1, n)
-        for _ in range(int(2 + 6 * soft)): p = 0.5 * (p + np.roll(p, 1))
-        p -= p.mean(); p /= np.abs(p).max(); out = []; keep = 0.996 ** (220 / f)
-        for _ in range(int(d * LR / n) + 1):
-            out.append(p); p = keep * (0.5 * p + 0.5 * np.roll(p, 1))
-        y = np.concatenate(out)[:int(d * LR)]
-        y = np.interp(np.arange(len(y)) * (f * n / LR), np.arange(len(y)), y, right=0.0)      # from the nearest whole period to the true pitch
-        y[-400:] *= np.linspace(1, 0, 400); _plucks[key] = y
-    return _plucks[key]
+# ------------------------------------------------------------------ the players
+
+@lru_cache(None)
+def rec(name):
+    f = next(p for p in (SRC / (name + e) for e in (".wav", ".mp3", ".ogg")) if p.exists()); used.add(name)
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", str(f), "-ac", "1", "-ar", str(LR), "-f", "f32le", "-"], capture_output=True, check=True).stdout
+    return np.frombuffer(raw, "<f4").astype(float)
 
 
-def shape(x, d, a, r): return np.minimum(x / a, 1) * np.clip((d - x) / r, 0, 1)
-def ph(f, x): return 2 * np.pi * np.cumsum(np.broadcast_to(f, x.shape)) / LR
+def begun(a):
+    """From where it can first be heard."""
+    e = np.sqrt(np.convolve(a ** 2, np.ones(160) / 160, "same")); return a[max(0, int(np.argmax(e > e.max() * 0.06)) - 90):]
 
 
-def flute(f, d):
-    x = lt(d + 0.12); vib = f * (1 + 0.005 * np.sin(2 * np.pi * 5.1 * x) * np.clip((x - 0.25) * 3, 0, 1)); p = ph(vib, x)
-    breath = lowpass(R.normal(0, 1, len(x)), 2600, LR) * 0.05
-    return (np.sin(p) + 0.32 * np.sin(2 * p) + 0.12 * np.sin(3 * p) + breath) * shape(x, d + 0.12, 0.07, 0.14)
+def heard(a, near):
+    """The pitch that is really in a recording: the octave its name is off by, and how far it is out of tune."""
+    b = a[int(0.08 * LR):int(0.08 * LR) + 8192]; b = b * np.hanning(len(b)); s = np.abs(np.fft.rfft(b, 65536)); f = np.fft.rfftfreq(65536, 1 / LR); best = None
+    for octave in (0.5, 1, 2, 4):
+        for cents in range(-60, 61, 4):
+            p = near * octave * 2 ** (cents / 1200); at = [int(round(p * h / f[1])) for h in range(1, 9) if p * h < 7000]
+            score = sum(s[i] ** 0.5 / h ** 0.35 for h, i in enumerate(at, 1)) - 0.8 * sum(s[int(round(p * (h - 0.5) / f[1]))] ** 0.5 / h ** 0.35 for h in range(1, len(at) + 1))
+            if best is None or score > best[0]: best = (score, p)
+    return best[1]
 
 
-def strings(f, d, a=0.5, r=0.7, bright=7):
-    x = lt(d + r); out = np.zeros(len(x))
-    for det in (-0.004, 0.0, 0.0035):
-        p = ph(f * (1 + det) * (1 + 0.0025 * np.sin(2 * np.pi * (4.6 + det * 90) * x)), x) + det * 900
-        out += sum(np.sin(h * p) / h ** 1.35 for h in range(1, bright + 1) if f * h < 9000)
-    return out / 3 * shape(x, d + r, a, r)
+@lru_cache(None)
+def section(who):
+    """Everything one instrument has recorded: [(pitch, sound at one loudness)]. The octave is settled once for the whole instrument."""
+    rows = []
+    for f in sorted(SRC.glob(who + "__*")):
+        m = re.search(r"_([A-G]#?)(\d)_", f.stem)
+        if m: a = begun(rec(f.stem)); rows.append((pitch(m[1] + m[2]), a, f.stem))
+    off = np.median([np.log2(heard(a, p) / p) for p, a, _ in rows]); octave = 2.0 ** round(off)
+    return [(p * octave, a / (np.sqrt((a[:LR] ** 2).mean()) * 4 + 1e-9)) for p, a, _ in rows]
 
 
-def stab(f, d=0.16):
-    x = lt(d + 0.10); p = ph(f, x)
-    return sum(np.sin(h * p + h) / h * np.exp(-x * h * 1.6) for h in range(1, 13) if f * h < 11000) * shape(x, d + 0.10, 0.008, 0.10)
+@lru_cache(4000)
+def note(who, f, d, a=0.004, r=0.12, late=0.0):
+    p, s = min(section(who), key=lambda x: abs(np.log2(x[0] / f)) + (0.15 if x[0] > f * 1.3 else 0)); k = f / p; n = int((d + r) * LR); s = s[int(late * LR):]
+    y = np.interp(np.arange(n) * k, np.arange(len(s)), s, right=0.0); x = np.arange(n) / LR
+    return y * np.minimum(x / a, 1) * np.clip((d + r - x) / r, 0, 1)
 
 
+@lru_cache(None)
+def struck(name, d, k=1.0):
+    a = begun(rec(name)); y = np.interp(np.arange(int(d * LR)) * k, np.arange(len(a)), a, right=0.0); y[-1600:] *= np.linspace(1, 0, 1600); return y / (np.abs(y).max() + 1e-9)
+
+
+def pluck(f, d=2.2, soft=0.5): return note("harp", f, d, r=0.4) * 1.1
+def flute(f, d): return note("flute", f, d, 0.03, 0.16) * 1.5
+def strings(f, d, a=0.5, r=0.7, bright=7): return note("cello" if f < 200 else "violin", f, d, min(a, 0.35), r) * 2.2
+def stab(f, d=0.16): return note("cellost" if f < 200 else "violinst", f, 0.35, r=0.2) * 3.0
 def horn(f, d):
-    x = lt(d + 0.10); p = ph(f * (1 - 0.02 * np.exp(-40 * x)), x); push = np.minimum(x / 0.09, 1) * (0.75 + 0.25 * np.exp(-3 * x))
-    return sum(np.sin(h * p) / h ** (2.1 - 1.15 * push) for h in range(1, 11) if f * h < 9000) * shape(x, d + 0.10, 0.035, 0.10)
+    """A French horn as far up as it was recorded, a trumpet above that."""
+    if f > 290: return note("trumpet", f, d, 0.012, 0.14) * 1.2
+    return note("hornst" if d < 0.3 else "horn", f, d, 0.01, 0.16) * 1.5
+def pulse(f, d, duty=0.25): return note("oboe", f, d, 0.012, 0.1) * 1.3
+def bass(f, d): return note("bass", f, max(d, 0.4), r=0.12) * 1.9
+def box(f, d=2.6): return note("kalimba", f / 2, d, r=0.5) * 1.2
+def choir(f, d): return note("bassoon" if f < 330 else "horn", f, d, 0.2, 0.5) * 1.3 + note("violin", f * 2, d, 0.3, 0.5) * 0.5
 
 
-def pulse(f, d, duty=0.25):
-    x = lt(d + 0.03); p = ph(f * (1 + 0.004 * np.sin(2 * np.pi * 5.6 * x) * np.clip((x - 0.18) * 5, 0, 1)), x)
-    return sum(np.sin(np.pi * h * duty) / h * np.cos(h * p) for h in range(1, 22) if f * h < 9500) * shape(x, d + 0.03, 0.006, 0.05) * (0.65 + 0.35 * np.exp(-6 * x))
+def taiko(f=62, d=0.7): return struck("vsco_mallet_EthnicLargeMallet_hit_ff_%d" % R.integers(1, 3), 1.1, f / 62 if f <= 62 else 1 + (f - 62) / 90)
+def frame_drum(): return struck(['vcsl_FrameDrum_HDrumL_Hit_v3_rr1_Sum', 'vcsl_FrameDrum_HDrumL_Hit_v3_rr2_Sum'][R.integers(0, 2)], 0.9)
+def snare(): return struck(['snare__RopeSnare_low_sn_Main_vl3_rr1', 'snare__RopeSnare_low_sn_Main_vl3_rr3'][R.integers(0, 2)], 0.4)
+def hat(k=60): return struck("shaker__Mid_ShakerDouble_%s_rr%d" % ("Down" if k < 80 else "Up", R.integers(1, 3)), 0.14)
 
 
-def bass(f, d):
-    x = lt(d); p = ph(f, x)
-    return (np.sin(p) + 0.55 * np.sin(2 * p) * np.exp(-5 * x) + 0.35 * np.sin(3 * p) * np.exp(-8 * x) + 0.18 * np.sin(5 * p) * np.exp(-14 * x)) * shape(x, d, 0.005, 0.05)
-
-
-def box(f, d=2.6):
-    x = lt(d); return (np.sin(ph(f, x)) * np.exp(-1.9 * x) + 0.35 * np.sin(ph(f * 3.0, x)) * np.exp(-5 * x) + 0.12 * np.sin(ph(f * 6.2, x)) * np.exp(-12 * x)) * shape(x, d, 0.003, 0.2)
-
-
-def choir(f, d):
-    x = lt(d + 0.5); out = np.zeros(len(x))
-    for det, rate in ((-0.006, 4.3), (0.0, 5.0), (0.006, 5.6)):
-        p = ph(f * (1 + det) * (1 + 0.006 * np.sin(2 * np.pi * rate * x)), x)
-        out += sum(np.sin(h * p) * np.exp(-((f * h - 640) / 420) ** 2) + 0.35 * np.sin(h * p) * np.exp(-((f * h - 1080) / 260) ** 2) + 0.05 * np.sin(h * p) for h in range(1, 13) if f * h < 4000)
-    return out / 3 * shape(x, d + 0.5, 0.22, 0.5)
-
-
-def taiko(f=62, d=0.7):
-    x = lt(d); return np.sin(ph(f * (1 + 0.9 * np.exp(-34 * x)), x)) * np.exp(-6.5 * x) + lowpass(R.normal(0, 1, len(x)), 700, LR) * np.exp(-34 * x) * 1.2
-
-
-def frame_drum():
-    x = lt(0.45); return np.sin(ph(104 * (1 + 0.35 * np.exp(-30 * x)), x)) * np.exp(-9 * x) + lowpass(R.normal(0, 1, len(x)), 1400, LR) * np.exp(-45 * x) * 0.5
-
-
-def snare():
-    x = lt(0.24); return highpass(R.normal(0, 1, len(x)), 1100, LR) * np.exp(-19 * x) * 0.6 + np.sin(ph(196 * (1 + 0.3 * np.exp(-60 * x)), x)) * np.exp(-24 * x)
-
-
-def hat(k=60):
-    x = lt(0.09); return highpass(R.normal(0, 1, len(x)), 6500, LR) * np.exp(-k * x)
+def outside(L, name, start, gain, low=60, high=9000):
+    """A stretch of a recording laid under the whole loop. Its end runs into its beginning, so nothing jumps."""
+    a = rec(name)[int(start * LR):]; over = min(3 * LR, L.n // 4); need = L.n + over
+    while len(a) < need: a = np.concatenate([a[:-over], a[-over:] * np.linspace(1, 0, over) + a[:over] * np.linspace(0, 1, over), a[over:]])
+    a = a[:need].copy(); a = lowpass(a, high, LR); a -= lowpass(a, low, LR); y = a[:L.n].copy(); w = np.sqrt(np.linspace(0, 1, over)); y[:over] = a[:over] * w + a[L.n:] * w[::-1]
+    y *= gain / np.sqrt((y ** 2).mean()); L.dry += np.stack([y, np.roll(y, 411)], 1)
 
 
 CHORDS = {"Dm": "D3 F3 A3", "C": "C3 E3 G3", "G": "G2 B2 D3", "F": "F2 A2 C3", "Am": "A2 C3 E3", "Bb": "Bb2 D3 F3", "A": "A2 C#3 E3", "Gm": "G2 Bb2 D3",
@@ -210,6 +184,7 @@ def base_day():
     melody(L, "F5:1 E5:.5 D5:.5 C5:2 | D5:1 B4:1 G4:2 | C5:1 B4:.5 C5:.5 E5:2 | A4:3 -:1 | D5:1.5 C5:.5 Bb4:2 | E5:1.5 D5:.5 C5:2 | F5:1 E5:1 D5:1 A4:1 | C#5:2 E5:1 -:1", 8, beat, lambda f, d: pluck(f, 2.0, 0.15), 0.50, 0.3, 0.4)
     melody(L, tune % "D5:1 C5:.5 A4:.5 D4:2", 16, beat, flute, 0.28, 0.2)
     melody(L, "F4:2 A4:2 | G4:4 | G4:2 B4:2 | F4:4 | A4:2 C5:2 | E4:4 | C4:2 E4:2 | F4:4", 16, beat, lambda f, d: strings(f, d, 0.25, 0.4), 0.12, -0.4, 0.5)
+    outside(L, "nps_YELLDawnChorus", 4, 0.022, 300)          # birds at first light, Yellowstone
     return L.finish(1.9)
 
 
@@ -222,6 +197,7 @@ def base_night():
         L.add(i * 4 * beat, strings(c[0] / 2, 4 * beat, 1.0, 1.5, 3), 0.30, 0.0, 0.3)
         if i % 2: L.add((i * 4 + 2) * beat, pluck(c[2] * 2, 3.0, 0.8), 0.24, -0.4, 0.5)
     melody(L, "A4:3 G4:1 | F4:2 D4:2 | C5:3 A4:1 | G4:4 | Bb4:2 D5:2 | A4:4 | F4:1 G4:1 Bb4:2 | A4:3 -:1 | D5:2 A4:1 F4:1 | G4:2 F4:2 | D4:4 | E4:2 C#4:1 -:1", 0, beat, lambda f, d: box(f * 2), 0.34, 0.25, 0.7)
+    outside(L, "nps_YELLLakeSoundscape20160914T03ms", 5, 0.010, 150)      # a lake at night
     return L.finish(3.2, 2600)
 
 
@@ -283,37 +259,37 @@ def chimes():
     L = Loop(23.0); at = 0.6
     for gust in range(5):
         for _ in range(int(R.integers(2, 6))):
-            f = R.choice([587.3, 659.3, 880.0, 987.8, 1174.7]); x = lt(3.4)
-            L.add(at + R.uniform(0, 1.7), sum(a * np.sin(2 * np.pi * f * m * x) * np.exp(-k * x) for m, a, k in ((1, 1, 1.3), (2.76, 0.5, 2.4), (5.4, 0.2, 4.5))) * np.minimum(x / 0.003, 1), R.uniform(0.35, 1.0), R.uniform(-0.7, 0.7), 0.5)
+            L.add(at + R.uniform(0, 1.7), note("handchime", float(R.choice([587.3, 659.3, 880.0, 1174.7])), 3.0, r=0.6), R.uniform(0.35, 1.0), R.uniform(-0.7, 0.7), 0.5)
         at += 4.4
-    st = L.finish(2.6, 3000); st /= np.abs(st).max(); x = np.arange(L.n) / LR
-    for c in range(2): st[:, c] += loop_noise(L.n, 160, 520) * 0.018 * (1 + 0.6 * np.sin(2 * np.pi * x * 2 / 23.0 + c))
-    return st
+    outside(L, "nps_040201LowerGeyserBasinWindInTreesBinaural01011", 20, 0.02, 120, 3000); return L.finish(2.6, 3000)
 
 
 def anvil_far():
     """Two smiths' rhythm heard across a square: the ring, the second lighter tap, the pause while the iron turns."""
-    L = Loop(9.6); x = lt(1.4)
+    L = Loop(9.6)
     for s, g in ((0.0, 1.0), (0.42, 0.35), (1.2, 0.95), (1.62, 0.33), (2.4, 1.0), (2.82, 0.36), (3.6, 0.8), (6.0, 1.0), (6.42, 0.35), (7.2, 0.9), (7.62, 0.3), (8.4, 0.75)):
-        d = R.uniform(0.992, 1.008); ring = sum(a * np.sin(2 * np.pi * f * d * x) * np.exp(-k * x) for f, a, k in ((1180, 1, 7), (1965, 0.7, 9), (3110, 0.4, 14), (640, 0.25, 12)))
-        L.add(s, lowpass(ring * np.minimum(x / 0.001, 1) + R.normal(0, 1, len(x)) * np.exp(-140 * x), 2400, LR), g, R.uniform(-0.1, 0.1), 0.35)
+        L.add(s, lowpass(struck("vcsl_Anvil_Anvil_Hit%d_v%d_rr1_Mid" % (R.integers(1, 4), 3 if g > 0.5 else 2), 1.4), 2600, LR), g, R.uniform(-0.1, 0.1), 0.35)
     return L.finish(1.2, 1800)
 
 
 def heartbeat_slow():
-    """Your own pulse in your ears while time runs at a quarter speed."""
-    L = Loop(2.4)
-    for start in (0.0, 1.2):
-        for s, g, f in ((0.0, 1.0, 50), (0.30, 0.72, 43)):
-            x = lt(0.6); L.add(start + s, sum(a * np.sin(ph(f * m * (1 + 0.7 * np.exp(-28 * x)), x)) * np.exp(-k * x) for m, a, k in ((1, 1.0, 8.5), (2, 0.5, 11), (3, 0.38, 14), (5, 0.2, 20))) * np.minimum(x / 0.008, 1), g,      # the upper partials are what a phone speaker can play
-                0.0, 0.1)
-    st = L.finish(0.6, 300); st /= np.abs(st).max()
-    for c in range(2): st[:, c] += loop_noise(L.n, 40, 110) * 0.03
-    return st
+    """A real heart, slowed down: your own pulse in your ears while time runs at a quarter speed."""
+    L = Loop(2.4); a = rec("wiki_heartbeat"); e = np.convolve(a ** 2, np.ones(1600) / 1600, "same"); top = int(np.argmax(e[LR:-LR])) + LR; beat = a[top - 2400:top + int(0.42 * LR)]
+    y = np.interp(np.arange(int(len(beat) / 0.5)) * 0.5, np.arange(len(beat)), beat); y *= np.minimum(np.arange(len(y)) / 900, 1) * np.linspace(1, 0, len(y)) ** 0.5; y /= np.abs(y).max()
+    for start in (0.1, 1.3): L.add(start, y, 1.0, 0.0, 0.1)
+    return L.finish(0.6, 400)
 
 
-for piece, level in ((base_day, -21), (base_night, -24), (fight, -19), (boss, -18.5)):
-    save_loop(piece.__name__, piece(), level)
-for piece, level, q in ((chimes, -30, 1), (anvil_far, -29, 1), (heartbeat_slow, -17, 0)):
-    save_loop(piece.__name__, piece(), level, -3.0, q)
-print("wrote", len(list(OUT.glob("*.ogg"))), "loops")
+def rain():
+    """Rain, recorded in the rain."""
+    L = Loop(24.0); outside(L, "fsd_416961", 0, 0.1, 150, 12000); return L.dry
+
+
+PIECES = [(base_day, -21, 3), (base_night, -24, 3), (fight, -19, 3), (boss, -18.5, 3), (chimes, -30, 1), (anvil_far, -29, 1), (heartbeat_slow, -17, 0), (rain, -27, 2)]
+if __name__ == "__main__":
+    for piece, level, q in PIECES:
+        if sys.argv[1:] and piece.__name__ not in sys.argv[1:]: continue
+        used.clear(); rec.cache_clear(); section.cache_clear(); note.cache_clear(); struck.cache_clear()      # so that each piece lists what it uses itself
+        save_loop(piece.__name__, piece(), level, -3.0, q); f = HERE / "used.json"
+        with open(HERE / ".lock", "w") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX); d = json.loads(f.read_text()) if f.exists() else {}; d[piece.__name__] = sorted(used); f.write_text(json.dumps(d, indent=1, sort_keys=True) + "\n")

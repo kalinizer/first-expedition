@@ -1,11 +1,12 @@
 class_name Sound extends RefCounted
-## Everything you hear, from tools/gen_effects.py and tools/gen_audio.py. Short sounds share a small pool of players, so a
+## Everything you hear. All of it is cut from recordings of real things and real instruments: tools/sound/effects.py and
+## tools/sound/music.py, and docs/licenses.md for who recorded what. Short sounds share a small pool of players, so a
 ## busy fight does not cut itself off, and the same sound cannot stack more than once every 40 ms.
 ## A sound that is heard often has versions, name_1 and up. They are played in a shuffled order, never one twice running.
 ## Loops (music and ambience) keep a player each and fade in and out.
 ## Volumes live in user://settings.cfg, apart from the save, so a new account keeps them.
 
-const LOOPS: Array[String] = ["base_day", "base_night", "anvil_far", "chimes", "fight", "boss", "heartbeat_slow"]
+const LOOPS: Array[String] = ["base_day", "base_night", "anvil_far", "chimes", "fight", "boss", "heartbeat_slow", "rain"]
 const MUSIC: Array[String] = ["base_day", "base_night", "fight", "boss"]
 const SETTINGS: String = "user://settings.cfg"
 const FADE_DB: float = 48.0            # decibels a second, so a loop takes about a second to leave

@@ -28,6 +28,9 @@ func _process(delta: float) -> void:
 		_stinger(main.arena.sim)
 	elif not watching and GameState.session != null and main.citadel != null and main.hud != null:
 		wanted = base_mix(GameState.session, main.camera.position, main.screen != null)
+		var rain: float = main.citadel.raining()
+		if rain > 0.05:
+			wanted["rain"] = linear_to_db(rain) - (6.0 if main.screen != null else 0.0)
 	elif not watching and main.screen is TitleScreen:
 		wanted = {"base_night": -3.0}
 	if watching:

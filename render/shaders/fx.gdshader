@@ -28,6 +28,8 @@ vec3 band(vec3 c, float d) {
 	return d < 0.27 ? mix(c, vec3(1.0), 0.97) : d < 0.47 ? mix(c, pale, 0.55) : d < 0.75 ? c : deep;
 }
 
+float uv_up(vec2 uv) { return 1.0 - uv.y; }
+
 void vertex() {
 	vec4 clip = PROJECTION_MATRIX * MODELVIEW_MATRIX * vec4(0.0, 0.0, 0.0, 1.0);
 	middle = clip.xy / clip.w * 0.5 + 0.5;
@@ -100,11 +102,19 @@ void fragment() {
 		float heat = 1.0 - abs(p.x) * (1.25 + 1.5 * (1.0 - uv.y)) - (1.0 - uv.y) * 0.72 + (lick - 0.5) * 0.85;
 		k = heat > 0.12 ? 1.0 : 0.0;
 		hot = heat > 0.62 ? 1.0 : heat > 0.38 ? 0.45 : 0.0;
-	} else if (shape == 5) {                       // a column of light standing on the ground
-		float w = mix(0.95, 0.30, t);
-		float edge = 1.0 - smoothstep(w * 0.30, w, abs(p.x));
-		k = edge * edge * (0.25 + 0.75 * uv.y) * (1.0 - t * t);
-		hot = abs(p.x) < w * 0.22 ? 0.75 : 0.05;
+	} else if (shape == 5) {                       // a column of light: threads of it, motes climbing, no edge at the top
+		float w = mix(0.95, 0.42, t);
+		float thread = texture(noise, vec2(uv.x * 0.55 + info.z, uv.y * 0.03 - t * 0.10)).r;
+		float edge = 1.0 - smoothstep(w * 0.12, w, abs(p.x));
+		float up = smoothstep(0.0, 0.62, uv.y) * smoothstep(1.0, 0.97, uv.y + abs(p.x) * 0.03);
+		k = edge * edge * (0.25 + 0.75 * smoothstep(0.35, 0.65, thread)) * up * (1.0 - t * t) * 0.62;
+		hot = abs(p.x) < w * 0.12 ? 0.35 : 0.0;
+		vec2 g = vec2(uv.x * 7.0, uv.y * 7.0 * cells.y / cells.x + t * 7.0);
+		float h = fract(sin(dot(floor(g), vec2(12.9, 78.2)) + info.z * 40.0) * 43758.5);
+		if (h > 0.86 && abs(p.x) < w * 0.8 && length(fract(g) - 0.5) < 0.20) {
+			k = max(k, (1.0 - t) * smoothstep(0.0, 0.3, uv.y));
+			hot = 0.8;
+		}
 	} else if (shape == 6) {                       // a ring running outward over the ground: one clean line and a thinner one behind it
 		float r = 0.15 + 0.83 * (1.0 - pow(1.0 - t, 2.6));
 		float w = (0.17 * (1.0 - t) + 0.025) / metres;
@@ -157,6 +167,53 @@ void fragment() {
 		k = abs(p.y) < w && uv.x < run ? 1.0 : 0.0;
 		hot = abs(p.y) < w * 0.55 ? 1.0 : 0.0;
 		body = max(body, 0.95);
+	} else if (shape == 13) {                      // a ball of fire in flat bands. It boils, breaks up from the inside and leaves smoke
+		float swell = 0.45 + 0.53 * (1.0 - pow(1.0 - t, 3.0));
+		float boil = texture(noise, vec2(a * 0.16 + info.z, d * 0.18 - t * 0.35 + info.z * 3.0)).r;
+		float r = d / (swell * (0.70 + 0.42 * boil));
+		float hole = texture(noise, uv * 0.40 + vec2(info.z * 3.7, info.z - t * 0.20)).r;
+		float heat = 1.0 - r * 0.55 - t * 1.05 + (hole - 0.5) * 0.7;
+		k = r < 1.0 && hole > t * 1.25 - 0.42 ? 1.0 : 0.0;
+		vec3 soot = mix(tint.rgb * 0.10, vec3(0.035, 0.026, 0.034), 0.6);
+		paint = heat > 0.62 ? vec3(1.0, 0.93, 0.66) : heat > 0.38 ? mix(tint.rgb, vec3(1.0, 0.72, 0.20), 0.6) : heat > 0.12 ? tint.rgb : heat > -0.06 ? tint.rgb * tint.rgb * 0.55 : soot;
+		body = 1.0;
+	} else if (shape == 14) {                      // a drawn circle on the ground that turns while somebody works magic
+		float turn = a + (t * 1.6 + info.z * 6.0);
+		float open = min(1.0, t * 5.0);
+		float fine = 1.6 / cells.x;                  // about one art pixel and a half
+		float r = 0.94 * open;
+		vec2 q = vec2(cos(turn), sin(turn)) * d;
+		float line = min(abs(d - r), abs(d - r * 0.80));
+		for (int i = 0; i < 2; i++) {                // two triangles, one the other way up
+			float s = i == 0 ? 1.0 : -1.0;
+			float tri = max(q.y * s, max(-0.5 * q.y * s + 0.866 * q.x, -0.5 * q.y * s - 0.866 * q.x));
+			line = min(line, abs(tri - r * 0.40));
+		}
+		float sign_at = turn * 12.0 / 6.28318;       // twelve signs between the two circles
+		bool mark = d > r * 0.835 && d < r * 0.905 && abs(fract(sign_at) - 0.5) < 0.12 + 0.24 * rnd(floor(sign_at) + 3.0);
+		k = line < fine || mark ? 1.0 : d < r ? 0.10 : 0.0;
+		k *= 1.0 - smoothstep(0.55, 1.0, t);
+		hot = line < fine ? 0.30 : 0.0;
+		body = max(body, k > 0.5 ? 0.6 : 0.0);
+	} else if (shape == 15) {                      // spikes that shoot out of the ground: ice, or broken stone. The card's foot is the ground
+		float out_there = min(1.0, t * 7.0);
+		float here = 0.0;
+		float side = 0.0;
+		for (int i = 0; i < 5; i++) {
+			float n = float(i);
+			float lean = (n - 2.0) / 2.0;
+			float tall = (0.95 - 0.55 * abs(lean) + 0.22 * (rnd(n + info.z * 9.0) - 0.5)) * out_there;
+			vec2 v = vec2(p.x - lean * 0.40 - lean * uv_up(uv) * 0.42, uv_up(uv));
+			float w = 0.23 * (1.0 - v.y / max(tall, 0.01));
+			if (v.y < tall && abs(v.x) < w) {
+				here = 1.0;
+				side = v.x < -w * 0.15 ? 1.0 : v.x < w * 0.45 ? 0.5 : 0.0;
+			}
+		}
+		float gone = texture(noise, uv * 0.5 + info.z).r;
+		k = here > 0.5 && gone > (t - 0.55) * 2.4 ? 1.0 : 0.0;
+		paint = side > 0.8 ? mix(tint.rgb, vec3(1.0), info.w > 0.5 ? 0.22 : 0.70) : side > 0.3 ? tint.rgb : tint.rgb * (tint.rgb * 0.45 + 0.18);
+		body = max(info.w, 0.88);
 	}
 	if (k < 0.004) {
 		discard;

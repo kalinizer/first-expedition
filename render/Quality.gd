@@ -26,7 +26,7 @@ const LABELS: Dictionary = {
 
 static var level: String = ""
 ## Effects that can be switched off one by one, in settings.cfg under [effects]. All are on until somebody says otherwise.
-const EFFECTS: Array[String] = ["weather", "wind", "air", "halos", "glow"]
+const EFFECTS: Array[String] = ["weather", "wind", "air", "halos", "glow", "flourish"]      # flourish: fireballs, drawn circles, spikes
 
 static var _off: Dictionary = {}
 static var _known: Array[WeakRef] = []      # {what, node}: suns, skies, lamps and mist that follow the level

@@ -6,6 +6,7 @@ extends SceneTree
 ## "crowd" puts two of the squad behind the boss (or behind the enemies) and one friend behind another.
 ## "out" and "in" pinch the camera to its ends, "bare" hides the interface; each keeps its effect for the pictures after it.
 ## "melee" puts the whole squad and eight goblins in one heap.
+## "show_frost", "show_fire", "show_slam", "show_heal", "show_fusion", "show_portal", "show_death", "show_cast" play one effect in an empty spot.
 ## look: draws the floor with another set from data/arena_looks.json.
 
 var _seen: Dictionary = {}
@@ -69,20 +70,26 @@ func _run() -> void:
 		elif word in ["out", "in"]:
 			main.arena._zoom = 1.5 if word == "out" else 0.55
 			main.arena._set_distance = 0.0
+		elif word.begins_with("show_"):
+			_show(main.arena, s.raid, word.trim_prefix("show_"))
 		elif word == "bare":
 			main.combat_hud.visible = false
 			main.swipe.visible = false
 		# Nothing is drawn until just before the moment, so a picture costs seconds even on a slow machine
+		if s.raid == null:
+			break                                # it ended before this moment came
 		var until: float = float(word) - 0.5 if word.is_valid_float() else INF
-		while s.raid.outcome == "" and s.raid.time < until and not _seen.has(word) and word not in ["crowd", "melee", "out", "in", "bare"]:
+		while s.raid != null and s.raid.outcome == "" and s.raid.time < until and not _seen.has(word) and not word.begins_with("show_") and word not in ["crowd", "melee", "out", "in", "bare"]:
 			main.arena.fx._live.clear()          # or everything since the start would still be in the air
 			main.arena.sparks._live.clear()
 			main.swipe._numbers.clear()
 			gs.advance_raid(0.05)
-			if s.raid.time > asks:
+			if s.raid != null and s.raid.time > asks:
 				asks = s.raid.time + 0.4
 				bot._command(s.raid)
 		gs.paused = false
+		if s.raid == null:
+			break
 		var stop: float = float(word) if word.is_valid_float() else s.raid.time + late
 		var frames: int = 0
 		main.arena._aim_camera(0.0)
@@ -98,6 +105,15 @@ func _run() -> void:
 			"+", RenderingServer.viewport_get_render_info(root.get_viewport_rid(), RenderingServer.VIEWPORT_RENDER_INFO_TYPE_SHADOW, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME), " at ", snappedf(s.raid.time, 0.1) if s.raid != null else -1.0,
 			"  calls ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
 	quit()
+
+
+func _show(view: Object, sim: Object, what: String) -> void:
+	var u: Object = sim.living(0)[0]
+	var at: Vector2 = u.pos + Vector2(2.6, 0.4)
+	view.fx._live.clear()
+	view._react({"frost": {"t": "burst", "look": "frost", "at": at, "radius": 1.5}, "fire": {"t": "burst", "at": at, "radius": 1.5}, "slam": {"t": "impact", "at": at},
+		"heal": {"t": "heal", "uid": u.uid}, "fusion": {"t": "fusion", "uid": u.uid, "name": "Test"}, "portal": {"t": "portal", "at": at},
+		"death": {"t": "hero_die", "uid": u.uid}, "cast": {"t": "shoot", "kind": "magic", "uid": u.uid}}[what])
 
 
 ## The worst case a phone has to show: five heroes and eight goblins within three metres.

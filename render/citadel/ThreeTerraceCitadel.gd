@@ -1135,6 +1135,11 @@ func show_weather(hours: float) -> void:
 	wear_weather(Weather.at(int(variant.get("scatter", 7)), hours, str(HomeDimension.row(dimension)["look"]["air"]) if planned() else ""))
 
 
+## How hard it rains, 0 to 1. Nothing when the weather is switched off.
+func raining() -> float:
+	return float(_now.get("rain", 0.0))
+
+
 func wear_weather(w: Dictionary) -> void:
 	_now = w if Quality.effect("weather") else {"dull": 0.0, "rain": 0.0, "snow": 0.0, "wet": 0.0, "snowed": 0.0, "wind": 1.0}
 	dull = _now["dull"]
