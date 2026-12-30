@@ -2092,6 +2092,11 @@ func point_way(at: Vector2) -> Dictionary:
 	return _written(Explore.point(raid, at), ["point", at.x, at.y]) if raid != null else no("Nobody is in the Tower")
 
 
+## A fire on a floor to explore, see Camp.
+func make_camp() -> Dictionary:
+	return _written(Camp.order(raid), ["camp"]) if raid != null else no("Nobody is in the Tower")
+
+
 func rally_flare(at: Vector2) -> Dictionary:
 	return _written(raid.rally_flare(at), ["flare", at.x, at.y]) if raid != null else no("Nobody is in the Tower")
 
@@ -2187,6 +2192,7 @@ func finish_expedition() -> Dictionary:
 	if not found.is_empty():
 		r["trace"] = found
 	Explore.bring_home(self, r)
+	Camp.bring_home(self, r)
 	Mercy.bring_home(self, r)
 	var word: String = Nemesis.after(self, r)
 	if word != "":

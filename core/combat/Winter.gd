@@ -178,7 +178,7 @@ static func snuff(sim: CombatSimulator, f: Dictionary) -> void:
 
 ## What people do about it by themselves. True while they are on their way to a fire, or by it.
 static func warms_up(sim: CombatSimulator, u: CombatUnit, foes: Array[CombatUnit], dt: float) -> bool:
-	if sim.winter.is_empty():
+	if sim.winter.is_empty() or Camp.on(sim):
 		return false
 	var r: Dictionary = table()
 	if carries_fire(u) and float(u.special_cd.get("spark", 0.0)) <= 0.0:

@@ -374,6 +374,10 @@ func send_reserve() -> Dictionary:
 	return _order(session.send_reserve)
 
 
+func make_camp() -> Dictionary:
+	return _order(session.make_camp)
+
+
 func hold_back(on: bool) -> Dictionary:
 	return _order(session.hold_back.bind(on))
 

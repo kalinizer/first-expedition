@@ -620,6 +620,12 @@ func _react(e: Dictionary) -> void:
 			fx.play(Fx.RING, to3(e["at"], 0.08), Vector2.ONE * 5.6, Color("ffb45c"), 0.5, 0.0, "flat")
 			fx.light(to3(e["at"], 1.2), Color("ff9a3d"), 6.0, 2.6, 0.5)
 			Sound.play("plant")
+		"camp":
+			fx.play(Fx.BLAST, to3(e["at"], 0.6), Vector2.ONE * 1.6, Color("ff8a2e"), 0.5, 1.0, "face", 0.0, Vector3(0, 0.6, 0))
+			Sound.play("plant")
+		"camp_out":
+			_dust(e["at"], 7, 1.0, 0.9, Color("7c8490"))
+			fx.play(Fx.SMOKE, to3(e["at"], 0.5), Vector2.ONE * 1.2, Color("6c7480", 0.6), 2.4, 0.9, "face", 0.0, Vector3(0.2, 0.9, 0), 1.2)
 		"snuff":
 			_dust(e["at"], 7, 1.1, 0.9, Color("7c8490"))
 			fx.play(Fx.RING, to3(e["at"], 0.08), Vector2.ONE * 5.6, COLD, 0.6, 0.0, "flat")
@@ -911,6 +917,16 @@ func _place_plate(uid: int, top: Vector2, s: Vector2, taken: Array[Rect2], faces
 
 # ------------------------------------------------------------------ every frame
 
+## The fire they sit around, and its light on the ground.
+func _campfire(c: Dictionary) -> void:
+	var at: Vector3 = to3(c["at"])
+	var beat: float = 1.0 + 0.08 * sin(sim.time * 11.0)
+	marks.disc(at, 2.2, Color(WinterView.WARM, 0.5), 5)
+	fx.hold(Fx.GLOW, at + Vector3(0, 0.10, 0), Vector2.ONE * 5.2, Color("ff7a28", 0.14 * beat), 0.0, 0.0, "flat")
+	fx.hold(Fx.GLOW, at + Vector3(0, 0.6, 0.05), Vector2.ONE * 2.8 * beat, Color("ff7a28", 0.26), 0.0)
+	fx.hold(Fx.FLAME, at + Vector3(0, 0.65, 0.1), Vector2(0.9, 1.4 * beat), Color("ff7416"), 0.0, 1.0, "up", 0.0, 0.3)
+
+
 func _process(delta: float) -> void:
 	if sim == null:
 		return
@@ -1054,6 +1070,8 @@ func _draw_field(delta: float, pace: float) -> void:
 		_night.draw(marks, people, delta)
 	if _winter != null:
 		_winter.draw(marks, fx, delta)
+	if Camp.on(sim):
+		_campfire(sim.tour["camp"])
 	for u: CombatUnit in sim.units:
 		_draw_unit(u, blend, delta)
 	marks.finish()

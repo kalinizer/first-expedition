@@ -52,6 +52,11 @@ static func due(sim: CombatSimulator) -> bool:
 	for i: int in range(sim.next_wave, all.size()):
 		var w: Dictionary = all[i]
 		var room: int = w["room"]
+		if Camp.brings(sim, w):
+			all.remove_at(i)
+			all.insert(sim.next_wave, w)
+			sim.tour["order"] = all.map(func(o: Dictionary) -> int: return int(o["no"]))
+			return true
 		if w.has("round"):
 			if not _run_into(sim, w):
 				continue
@@ -115,6 +120,9 @@ static func tick(sim: CombatSimulator, dt: float) -> void:
 	if not on(sim) or sim.ctl.evac_called:
 		return
 	_look(sim)
+	Camp.tick(sim, dt)
+	if Camp.on(sim):
+		return
 	var calm: bool = sim.in_it(1).is_empty()
 	_listen(sim)
 	for f: Dictionary in sim.tour["finds"]:
@@ -270,6 +278,8 @@ static func point(sim: CombatSimulator, at: Vector2) -> Dictionary:
 
 ## Where somebody walks when there is nobody to fight. INF when they should stand and wait for the others.
 static func place(sim: CombatSimulator, u: CombatUnit) -> Vector2:
+	if Camp.on(sim):
+		return Camp.seat(sim, u)
 	var room: int = int(sim.tour["aim"])
 	if room < 0:
 		return Vector2.INF

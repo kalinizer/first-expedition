@@ -4,6 +4,7 @@ class_name TestBot extends RefCounted
 var s: GameSession
 var commands: bool = true          # false: never touches the fight, to measure what orders are worth
 var evacuates: bool = true
+var camps: bool = true             # lights a fire once they are worn enough for what it risks
 var forges: bool = true
 var purse: int = 1700              # Gold it wants to see before it summons someone it does not need
 
@@ -53,6 +54,8 @@ func _command(sim: CombatSimulator) -> void:
 				var away: Vector2 = (u.pos - (t["at"] as Vector2)).normalized() if t["shape"] == "circle" else (t["dir"] as Vector2).orthogonal()
 				s.issue_tactical_arrow(u.pos, u.pos + (away if away != Vector2.ZERO else Vector2.LEFT) * 4.2)
 				return
+	if camps and strength / people.size() < 0.75 - 0.4 * Camp.risk(sim) and Camp.problem(sim) == "":
+		s.make_camp()
 	if panicked >= 2 and sim.ctl.ce >= 40.0:
 		s.rally_flare(middle)
 

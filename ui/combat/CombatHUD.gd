@@ -21,6 +21,7 @@ var _shop: Button
 var _tray: ShopTray
 var _stance: Button
 var _reserve: Button                   # the second squad steps in
+var _camp: Button                      # a fire, on open land, with what it risks written on it
 var _hold: Button                      # the order to hold back, and to stop holding back
 var _stances: Control                # the other three, while somebody is choosing
 var _boss: BossBar
@@ -92,10 +93,13 @@ func _ready() -> void:
 	_hold = UiKit.button("Hold back", "", _hold_back, "hand")
 	_hold.custom_minimum_size = Vector2(124, 48)
 	_hold.size_flags_horizontal = Control.SIZE_SHRINK_END
+	_camp = UiKit.button("Camp", "", _make_camp, "fire")
+	_camp.custom_minimum_size = Vector2(124, 48)
+	_camp.visible = false
 	_reserve = UiKit.button("Send in %d" % int(Reserve.COST), "", _send_reserve, "person")
 	_reserve.custom_minimum_size = Vector2(124, 48)
 	_reserve.visible = false
-	for b: Button in [_evac, _shop, _stance, _hold, _reserve]:
+	for b: Button in [_evac, _shop, _stance, _hold, _reserve, _camp]:
 		b.add_theme_stylebox_override("normal", UiKit.cut(Color(UiKit.SLATE, 0.86)))
 	_shop.size_flags_horizontal = Control.SIZE_SHRINK_END
 	var _shop_row: HBoxContainer = UiKit.row([_stance, _shop], 6)
@@ -218,7 +222,7 @@ func _card(u: CombatUnit) -> void:
 
 
 func _reserve_row() -> HBoxContainer:
-	var row: HBoxContainer = UiKit.row([_reserve, _hold], 6)
+	var row: HBoxContainer = UiKit.row([_reserve, _camp, _hold], 6)
 	row.size_flags_horizontal = Control.SIZE_SHRINK_END
 	return row
 
@@ -234,6 +238,12 @@ func _send_reserve() -> void:
 			_card(u)
 			names.append(u.label)
 	flash_reason("%s %s in. The portal has fewer hands now." % [" and ".join(names), "steps" if names.size() == 1 else "step"], 3.0)
+
+
+func _make_camp() -> void:
+	var r: Dictionary = GameState.make_camp()
+	if not r["ok"]:
+		flash_reason(r["reason"], 2.4)
 
 
 func _hold_back() -> void:
@@ -405,6 +415,10 @@ func _process(_delta: float) -> void:
 	_evac.text = "Press again" if Time.get_ticks_msec() < _sure_until and not sim.ctl.evac_called else "Evacuate 80"
 	_reserve.visible = not sim.mock and not sim.keepers.is_empty() and Reserve.room(sim) > 0 and sim.night.is_empty()
 	_reserve.disabled = Reserve.problem(sim) != ""
+	_camp.visible = not sim.mock and Camp.problem(sim) == ""
+	if _camp.visible:
+		var near: int = roundi(Camp.risk(sim) * 100.0)
+		_camp.text = "Camp, %d%% risk" % near if near > 0 else "Camp, safe"
 	_hold.text = "No mercy" if Mercy.on(sim) else "Hold back"
 	_hold.disabled = Mercy.problem(sim) != ""
 	var price: float = CombatRules.shift_cost(sim)

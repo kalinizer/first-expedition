@@ -1,0 +1,16 @@
+{
+  "_note": "Things to decide on a floor, see docs/MECHANICS.md. camp: core/combat/Camp.gd. from: how much of the land they must have seen first. rest: quiet seconds before anybody sits down. takes: seconds. heal: share of full health in that time. thaw: cold a second. stress: what the evening takes off everybody. risk: that somebody comes at all, and more for every band still out there within reach metres on foot, never over most. far, near: how far off they are when the watch hears them, and when nobody does. caught: seconds until those who were sitting are up. hours: what the evening is worth between the two it is about.",
+  "camp": {
+    "on": true, "from": 0.5, "rest": 3.0, "takes": 9.0, "heal": 0.3, "thaw": 9.0, "stress": 5.0,
+    "risk": 0.12, "each": 0.12, "reach": 45.0, "most": 0.6, "far": 11.0, "near": 6.5, "caught": 1.1, "hours": 8.0, "wound": 0.12, "tale": 5.0,
+    "says": {
+      "watch": ["{a}: I will sit up. Eat something.", "{a} takes the first watch.", "{a}: Sleep. I have the dark."],
+      "patch": ["{a} sews up {b}. Nobody watches.", "{a}: Hold still. {b} does not."],
+      "teach": ["{a} shows {b} how to stand. Again. Again.", "{a} hands {b} the sword and says nothing."],
+      "peace": ["{a} gives {b} the larger half.", "{a} and {b} look into the same fire. It is a start."],
+      "tale": ["{a} tells {b} about somebody who is not here.", "{b} asks {a} about home. It takes a while."],
+      "heard": ["{a}: Up. Somebody is coming.", "{a} kicks the fire apart. Up, all of you."],
+      "caught": ["They were already at the fire.", "Nobody heard them until the pot went over."]
+    }
+  }
+}

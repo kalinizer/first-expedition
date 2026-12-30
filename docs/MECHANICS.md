@@ -1,0 +1,47 @@
+# Seven things to decide on a floor
+
+Asked for by the owner on 31 December 2026. This is the design; what is built is ticked at the end.
+
+## What other games taught
+
+From one round of searching the web on 31 December 2026. These are reports and players' posts, mostly not studies, and no designer's talk on them was found.
+
+| Seen in | What went wrong or right there | Rule here |
+|---|---|---|
+| Darkest Dungeon, camping | A player [did not know that camping can bring an attack](https://steamcommunity.com/app/262060/discussions/0/1694923613859603814). | What may come, and how likely, is written on the button before the fire is lit. |
+| Darkest Dungeon 2, affinity | The studio [reworked it](https://www.pcgamesn.com/darkest-dungeon-2/update-relationship-system): fewer big moments, and clearer what annoys whom. | A pair has one move, it comes at most once a fight, and their page says what sets it off. |
+| XCOM 2, captured soldiers | Players [could not tell whether a rescue would ever come](https://steamcommunity.com/app/268500/discussions/0/1700542332315433520). | The way to them is open the next morning. The last day is written down. |
+| Divinity: Original Sin | [The ground is a tool](https://larian.com/support/faqs/what-is-environment-interaction_35): one thing done to it hits everybody who stands there. | Few kinds of ground, each with one clear use, for both sides. |
+| Shin Megami Tensei, talking to demons | [Random answers, and payment lost for nothing](https://www.cbr.com/shin-megami-tensei-v-demon-negotiation-improvements-tips/). The voices are what people like. | The reasons for the chance are listed. Nothing is paid unless they accept. |
+| Death Stranding, what others built | [Things left behind help whoever comes later](https://pcgamer.com/quiet-co-operation-with-other-players-makes-death-stranding-special). | What a squad leaves has the name of whoever left it. |
+
+## What is there already and is used, not built again
+
+`Turn` (a goal that changes in the middle), `LeftBehind` (somebody of another Master with the enemy), `Mercy` (holding back, giving up), `Errands`, `Winter`
+(fires), `Explore` (parts of the land, bands, finds), `Grab`, `Trace`, `Witness` (who saw what), the bonds.
+
+## The seven
+
+1. **Camp.** On open land, once half of it is seen and nobody is near, the squad can light a fire. It takes a while. Everybody gets back health, breath and
+   warmth, and one thing happens between two of them: somebody patches a wound, teaches, makes up, or tells of a dead friend. Whoever is most awake keeps
+   watch. The fire is seen: a band that is still out there may come. The watch decides how early it is heard. Once a floor.
+2. **Left behind.** A squad on its way out can leave one thing on that floor: supplies, a marked way, or a warning. The next squad there finds it with the
+   name on it. What lies there for long, the enemy finds first.
+3. **Taken, not dead.** Somebody who goes down while the others have to leave may be dragged off. Nobody is told they are dead. There is a last day and a
+   floor. Bring them back and they are changed by it. Too late, and they are dead for good. Never more than one at a time, and death stays the rule.
+4. **The land as a weapon.** Ice breaks under the heavy ones, dry grass burns, a cracked wall comes down. People use it when it is worth it, the player can
+   point at it, and the enemy may do the same.
+5. **Moves for two.** Two who trust each other far enough find one move, made out of how both of them fight. Once a fight. It is gone when one of them is.
+6. **Something else up there.** A village on fire, a deserter, two sides of the enemy at each other's throats. The squad says what it sees, the player
+   chooses, and not choosing is a choice.
+7. **Words first.** A band that has not attacked yet can be paid, scared or talked round. What speaks for it and against it is listed.
+
+## Rules for all of them
+
+- `core/` decides, chance comes from a stream of its own, numbers and lines are in `data/mechanics.json`. Old saves load, a fight under way ends as it would have.
+- Nothing that happens to a person is hidden from the player, and nothing undoes a choice in secret.
+- Each has a switch, a test of its own, and is measured against the same fights without it before it stays.
+
+## Built
+
+Nothing yet.
