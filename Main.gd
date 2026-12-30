@@ -177,7 +177,6 @@ func _enter_base() -> void:
 	hud.officer_asked.connect(_on_dossier_action)
 	hud.place_requested.connect(open_place)
 	hud.event_requested.connect(look_at_event)
-	hud.refresh()
 	dossier = DOSSIER.instantiate()
 	root_control.add_child(dossier)
 	dossier.action_requested.connect(_on_dossier_action)
@@ -194,6 +193,7 @@ func _enter_base() -> void:
 	_sky_hour = _sky_goal
 	var s: GameSession = GameState.session
 	_dress_citadel()
+	hud.refresh()                  # after the houses stand: open ground somebody has built on has no sign
 	if not s.report.is_empty():
 		_show_debrief()
 	elif not s.trial.is_empty():

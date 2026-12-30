@@ -14,7 +14,7 @@ var _ticks_seen: Dictionary = {}         # tick -> how things stood
 var _heard: Dictionary = {}              # sound -> the frame it was last begun in
 var _hush: float = 0.0                   # milliseconds smaller sounds still step back
 var _hush_to: int = 0
-var _line: Label                         # what is written over the shot
+var _line: Control                       # what is written over the shot
 var _said_from: int = -1
 var _say_until: float = 0.0
 
@@ -35,6 +35,10 @@ func run(what: PackedStringArray) -> int:
 			var shot: Dictionary = (list["shots"] as Array)[int(what[2])]
 			if shot.has("title"):
 				return await title(shot)
+			if shot.has("trauma"):
+				return await depths(shot)
+			if shot.has("screen"):
+				return await screen(shot)
 			if shot.has("base"):
 				return await base(shot)
 			return await film(shot)
@@ -176,24 +180,187 @@ func film(shot: Dictionary) -> int:
 	return 0
 
 
-## One dry line at the foot of the picture.
+## What is written over the shot: "head" is the name of a part of the game, "say" one dry line below it. On a soft dark edge, so it can
+## be read over anything. "side": left, middle (as it is without a head) or right; "high" puts it at the top, where a screen has its buttons below.
 func _say(shot: Dictionary) -> void:
-	if not shot.has("say"):
+	if not shot.has("say") and not shot.has("head"):
 		return
 	var over: CanvasLayer = CanvasLayer.new()
 	over.layer = 90
 	add_child(over)
-	_line = UiKit.label(str(shot["say"]), 25, UiKit.IVORY, "title")
+	_line = Control.new()
 	_line.theme = UiKit.theme()
-	_line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_line.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	_line.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_line.offset_bottom = -34.0
-	_line.add_theme_constant_override("outline_size", 7)
-	_line.add_theme_color_override("font_outline_color", Color(0.02, 0.015, 0.03, 0.9))
+	_line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_line.modulate.a = 0.0
 	over.add_child(_line)
+	var high: bool = shot.has("high")
+	var shade: TextureRect = TextureRect.new()
+	var fade: GradientTexture2D = GradientTexture2D.new()
+	fade.gradient = Gradient.new()
+	fade.gradient.colors = PackedColorArray([Color(0.02, 0.015, 0.03, 0.0), Color(0.02, 0.015, 0.03, 0.88)])
+	fade.fill_from = Vector2(0, 1 if high else 0)
+	fade.fill_to = Vector2(0, 0 if high else 1)
+	shade.texture = fade
+	shade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	shade.stretch_mode = TextureRect.STRETCH_SCALE
+	shade.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE if high else Control.PRESET_BOTTOM_WIDE)
+	if high:
+		shade.offset_bottom = 120.0
+	else:
+		shade.offset_top = -130.0
+	_line.add_child(shade)
+	var box: VBoxContainer = VBoxContainer.new()
+	box.add_theme_constant_override("separation", 0)
+	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	box.offset_left = 34.0
+	box.offset_right = -34.0
+	box.offset_top = 16.0
+	box.offset_bottom = -20.0
+	box.alignment = BoxContainer.ALIGNMENT_BEGIN if high else BoxContainer.ALIGNMENT_END
+	_line.add_child(box)
+	var side: String = str(shot.get("side", "left" if shot.has("head") else "middle"))
+	for what: Array in [["head", 38, UiKit.IVORY], ["say", 19 if shot.has("head") else 25, Color("e2c98f") if shot.has("head") else UiKit.IVORY]]:
+		if not shot.has(what[0]):
+			continue
+		var l: Label = UiKit.label(str(shot[what[0]]), what[1], what[2], "title")
+		l.horizontal_alignment = {"left": HORIZONTAL_ALIGNMENT_LEFT, "right": HORIZONTAL_ALIGNMENT_RIGHT}.get(side, HORIZONTAL_ALIGNMENT_CENTER)
+		l.add_theme_constant_override("outline_size", 6)
+		l.add_theme_color_override("font_outline_color", Color(0.02, 0.015, 0.03, 0.9))
+		box.add_child(l)
 	_say_until = float(shot["seconds"])
+
+
+## An account out of a file, as the bot has lived it (tools/teaser/live.gd), or a new one.
+func _account(shot: Dictionary) -> GameSession:
+	GameState.autosave = false
+	if shot.has("save"):
+		GameState.session = GameSession.from_dict(bytes_to_var(FileAccess.get_file_as_bytes(str(shot["save"]))))
+	else:
+		GameState.new_account(int(shot.get("seed", 4812)), "Standard")
+	var s: GameSession = GameState.session   # nothing that waits for an answer covers what is to be seen
+	s.report = {}
+	s.trial = {}
+	s.decision = {}
+	if shot.has("hour"):                     # of the day they are in
+		GameState.session.clock.hours = floorf(GameState.session.clock.hours / 24.0) * 24.0 + float(shot["hour"])
+	return GameState.session
+
+
+## Everybody has just been put somewhere: let them walk off to what they do, at eight times the speed, before the film begins.
+func _settle(seconds: float) -> void:
+	Engine.time_scale = 8.0
+	for i: int in roundi(seconds * FPS / 8.0):
+		await get_tree().process_frame
+	Engine.time_scale = 1.0
+
+
+## A real screen of the real client. "do": [[second, what]]: things done meanwhile, as a player would, with main, s (the account),
+## g (GameState) and screen (what is open). "first": the same before anything is filmed. "skip": seconds that pass unseen.
+func screen(shot: Dictionary) -> int:
+	Sound.muted = true
+	_main = (load("res://Main.tscn") as PackedScene).instantiate()
+	get_tree().root.add_child(_main)
+	await get_tree().process_frame
+	seed(int(shot.get("seed", 4812)))
+	_account(shot)
+	(_main.screen as Node).queue_free()
+	_main.screen = null
+	_main._enter_base()
+	Sound.levels["music"] = 0.0
+	Sound._apply()
+	await _settle(float(shot.get("settle", 4.0)))
+	for what: String in shot.get("first", []):
+		_do(what)
+		await get_tree().process_frame
+	if shot["screen"] != "":
+		_main.open_screen(shot["screen"])
+	_say(shot)
+	var skip: int = roundi(float(shot.get("skip", 0.6)) * FPS)
+	var todo: Array = (shot.get("do", []) as Array).duplicate()
+	var first: int = 0
+	for i: int in roundi(float(shot["seconds"]) * FPS) + skip:
+		if i == skip:
+			first = Engine.get_process_frames()
+			Sound.muted = false
+			_said_from = _frames
+		while not todo.is_empty() and float(todo[0][0]) * FPS <= i - skip:
+			_do(todo.pop_front()[1])
+		await get_tree().process_frame
+	print("TAKE ", JSON.stringify({"first": first, "frames": Engine.get_process_frames() - first}))
+	return 0
+
+
+## A promotion as it is played: somebody walks through what they lived, and the light goes where a player would drag it.
+## "trauma" and "seed" choose the past, "room" where the film begins, "in" how many seconds into that room.
+func depths(shot: Dictionary) -> int:
+	Sound.muted = true
+	GameState.autosave = false
+	var s: GameSession
+	for n: int in 60:
+		s = GameSession.create(int(shot.get("seed", 4812)) + n, "Standard")
+		HomeDimension.begin(s)
+		while s.heroes.size() < 6:
+			s.heroes.append(MoebiusSummoner.summon(int(shot.get("seed", 4812)) + n, "Standard", "normal", 100 + s.heroes.size(), s.atlas))
+		var h: HeroData = s.heroes[0]
+		h.trauma = str(shot["trauma"])
+		h.level = h.promotion_level()
+		h.skill_proficiencies[h.main_skill()] = 100000
+		h.growth_ceiling = 6
+		s.citadel.stones = 50
+		var f: HeroData = s.heroes[1]
+		h.remember({"kind": "saw_die", "day": 2, "floor": 7, "who": f.given_name(), "who_id": f.hero_id})
+		h.remember({"kind": "wounded", "day": 3, "floor": 9, "foe": "hobgoblin", "boss": false, "foe_name": "a Hobgoblin"})
+		s.start_promotion(h.hero_id)
+		if not s.trial.is_empty() and s.trial["success"]:
+			break
+	GameState.session = s
+	_main = (load("res://Main.tscn") as PackedScene).instantiate()
+	get_tree().root.add_child(_main)
+	await get_tree().process_frame
+	(_main.screen as Node).queue_free()
+	_main.screen = null
+	seed(int(shot.get("seed", 4812)))
+	_main._enter_base()                      # opens the promotion by itself, since one is under way
+	Sound.levels["music"] = 0.0
+	Sound._apply()
+	for i: int in 3:
+		await get_tree().process_frame
+	var p: DepthsPlay = null
+	for c: Node in (_main.screen as Node).get_children():
+		if c is DepthsPlay:
+			p = c
+	if p == null:
+		print("TAKE ", JSON.stringify({"error": "nobody walks"}))
+		return 1
+	_say(shot)
+	var first: int = -1
+	var total: int = roundi(float(shot["seconds"]) * FPS)
+	for i: int in 90 * FPS:
+		if first < 0 and is_instance_valid(p) and (p._room > int(shot["room"]) or p._room == int(shot["room"]) and p._in >= float(shot.get("in", 0.0))):
+			first = Engine.get_process_frames()
+			Sound.muted = false
+			_said_from = _frames
+		if first >= 0 and Engine.get_process_frames() - first >= total:
+			break
+		if is_instance_valid(p) and p.view != null:
+			if p._in > float(shot.get("search", 1.6)) and p._room < p._last():
+				p._wanted = p._wanted.lerp(p.view.keepsake, 0.035)
+			if p._room == p._last() and p._in > 3.0 and not p.trial.has("word"):
+				p._speak("look")
+		await get_tree().process_frame
+	print("TAKE ", JSON.stringify({"first": maxi(first, 0), "frames": total} if first >= 0 else {"error": "never came to that room"}))
+	return 0
+
+
+func _do(what: String) -> void:
+	var e: Expression = Expression.new()
+	if e.parse(what, ["main", "s", "g", "screen"]) != OK:
+		push_error("%s: %s" % [what, e.get_error_text()])
+		return
+	e.execute([_main, GameState.session, GameState, _main.screen], self)
+	if e.has_execute_failed():
+		push_error("%s: %s" % [what, e.get_error_text()])
 
 
 ## The settlement of an account that has come far, with the camera going slowly from one place to another.
@@ -204,21 +371,18 @@ func base(shot: Dictionary) -> int:
 	get_tree().root.add_child(_main)
 	await get_tree().process_frame
 	seed(int(shot.get("seed", 4812)))
-	GameState.new_account(int(shot.get("seed", 4812)), "Standard")
-	var s: GameSession = GameState.session
-	for i: int in int(shot.get("people", 24)):
+	var s: GameSession = _account(shot)
+	for i: int in int(shot.get("people", 0 if shot.has("save") else 24)):
 		s.heroes.append(MoebiusSummoner.summon(4812, "Standard", "normal", 100 + i, s.atlas))
-	for id: String in s.citadel.levels.keys():
+	for id: String in s.citadel.levels.keys() if not shot.has("save") else []:
 		s.citadel.levels[id] = int(Tables.table("facilities")["facilities"][id]["max_level"])
-	s.clock.hours = int(shot["hour"])
-	for h: HeroData in s.heroes:
-		h.star_rank = 2 + h.summon_index % 3
 	(_main.screen as Node).queue_free()
 	_main.screen = null
 	_main._enter_base()
 	_main.root_control.visible = false
 	Sound.levels["music"] = 0.0
 	Sound._apply()
+	await _settle(float(shot.get("settle", 24.0)))
 	_say(shot)
 	var there: Vector3 = ThreeTerraceCitadel.PADS[shot["at"]]["at"]           # where it stands in this layout
 	var a: Array = shot["from_at"]
