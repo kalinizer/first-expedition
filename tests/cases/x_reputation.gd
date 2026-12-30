@@ -520,7 +520,8 @@ func _saved() -> void:
 	var s: GameSession = _full()
 	for i: int in 12:
 		_next_day(s)
-		Company.dawn(s)
+		if not Company.dawn(s).is_empty():
+			Company.confessed(s, Company.proof(s, "first"), false)
 	Reputation.note(s, "broke")
 	Reputation.dawn(s)
 	_wish(s, "fairy_down")
