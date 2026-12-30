@@ -54,6 +54,6 @@ func _ready() -> void:
 
 static func _when(s: GameSession) -> String:
 	for ev: Dictionary in Tables.table("events")["events"]:
-		if ev["id"] == s.decision.get("id", "") and ev["when"] in ["dawn", "revolt", "truth", "fairy", "village", "season"]:
+		if ev["id"] == s.decision.get("id", "") and ev["when"] in ["dawn", "revolt", "truth", "fairy", "village", "season", "saga"]:
 			return "Day %d, dawn" % s.clock.day()
 	return "After " + SideDoors.name_of(int(s.report["floor"])).replace("The ", "the ") if s.report.has("floor") else "After the expedition"

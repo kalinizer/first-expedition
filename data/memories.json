@@ -21,6 +21,7 @@
     "last_time":  {"core": true, "weight": 9, "line": "Came home from the last of {what} expeditions"},
     "asked_back": {"weight": 7, "line": "Had stopped, and you asked them to go up again", "why": "You asked them to go up again: {effects}", "obey": -4},
     "heard":      {"weight": 3, "line": "You listened, about {who}"},
+    "saga":       {"core": true, "weight": 5, "line": "{what}. They saw it through to the end"},
     "of_house":   {"core": true, "weight": 5, "line": "From the {what} house, down by the gate"},
     "told_of":    {"weight": 2, "line": "Had heard of you on the road, as {what}"},
     "unheard":    {"weight": 4, "line": "You would not hear it, about {who}"},
