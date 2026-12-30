@@ -495,3 +495,8 @@ Waiting at Checkpoint 1 for the owner. The diary, pictures and test output are i
 - Eight accounts with and without: 0.49 and 0.48 dead per trip.
 - Fixed on the way: `tests/Climb.gd` had not started since the last join. `tools/dev/cases.sh` now loads every script before the whole suite.
 - 98 cases, 5,282 passed, 0 failed.
+
+### Mornings with a reason, 31 December 2026 (`core/ai/Mornings.gd`, `data/mornings.json`, `tests/cases/x_early.gd`)
+- Out of an unfinished draft of 29 December (`s-life`), built again on what is there now. Its lessons were left out: `Masters.gd` does that.
+- Somebody goes to thank whoever got them out; if that person died of it, they say it to the lantern, and the wall says so. Whoever was hurt while another ran keeps away from them until they win a floor together. Every 14 days since a death people go to the lantern, fewer each time.
+- Two hours of a morning, nothing to decide. In 42 test days it came four times, all of them thanks.

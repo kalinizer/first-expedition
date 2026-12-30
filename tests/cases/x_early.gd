@@ -25,8 +25,9 @@ func _fresh(seed_value: int, people: int = 7) -> GameSession:
 	return s
 
 
+## A word in brackets that nobody filled in.
 func _open(text: String) -> bool:
-	return text.contains("{")
+	return RegEx.create_from_string("\\{[a-z_]+\\}").search(text) != null
 
 
 ## A fight that went the way the test needs.
@@ -156,7 +157,9 @@ func _real() -> void:
 				bot.manage()
 				if bot.squad().size() >= 5:
 					bot.go(mini(s.floors_cleared + 1, 4))
-				s.wait_until_dawn()
+				s.decision = {}
+				if not s.wait_until_dawn()["ok"]:
+					continue
 				s.decision = {}
 				var seen: Array = []
 				for p: Dictionary in s.mornings.get("plans", []):
@@ -176,4 +179,5 @@ func _real() -> void:
 			same(logs[0], logs[1], "the same account has the same mornings")
 	check(bad.is_empty(), "nobody is in two places, every line is whole", str(bad.slice(0, 3)))
 	check(not kinds.is_empty(), "in %d days: %s" % [days, kinds])
-	print("      ", "\n      ".join(lines.slice(0, 10)))
+	for l: String in lines.slice(0, 10):
+		print("      ", l)

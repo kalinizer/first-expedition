@@ -367,6 +367,8 @@ func _words_of(s: GameSession, h: HeroData) -> String:
 	if not _talk.is_empty() and _talk["lines"][_talk["at"]]["who"] == h.hero_id:
 		return _talk["lines"][_talk["at"]]["text"]
 	if not _lessons.has(h.hero_id):
+		if not _talk.is_empty() and (_talk["lines"] as Array).any(func(l: Dictionary) -> bool: return l["who"] == h.hero_id):
+			return ""                    # in the middle of a talk, it is the other one's turn
 		var early: String = Mornings.over(s, h)
 		return early if early != "" and fmod(_read + float(absi(hash(h.hero_id)) % 11), 11.0) < 5.0 else ""
 	var t: float = _read + float(absi(hash(str(h.lessons.get("id", h.hero_id)))) % 14)
