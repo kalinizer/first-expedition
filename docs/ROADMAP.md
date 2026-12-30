@@ -406,6 +406,21 @@ Waiting at Checkpoint 1 for the owner. The diary, pictures and test output are i
 - **Found on the way:** honest fights were thrown out after a cut line, because the device reported its last order and not the end of the fight, and caught up in steps larger than the server takes. Fixed in the device, no limit loosened. When the branches were joined, the server did not know the other stair and refused every fight with two squads; now it does, and one is fought over the line in `x_server`.
 - **Weak:** only this Mac was tested, so whether a phone or Windows fights to the same last number is not known. A lost code cannot be replaced. How many can play at once is not measured. What friends need before they can join is listed in `docs/SERVER.md`.
 
+### Round 24, 30 December 2026: a village
+- **Whoever stops going up founds a house,** and others move in, up to twelve a house and 25 houses. A house is a name and a number: nothing to post, feed or build. It gives a tenth of a meal and one gold a day for each of them.
+- **It answers to how the Master is spoken of.** Whoever puts people out and breaks their word sees it empty.
+- **Now and then somebody of a house asks to come in,** at most one in nine days and only when a bed is free. They cost nothing, carry the name of the house and know its founder. When one dies, the house sends nobody for 20 days.
+- **Seen in the base:** a lamp and a few things of a day in front of the small houses at the edge that somebody lives in. The page of all people has a line for each house.
+- **Why not hundreds of people in full:** an hour of base life took 20 ms with 25 people, 41 with 60 and 136 with 120, and the longest 388 ms.
+- **Weak:** the lamps are small beside the big buildings. What the village does to a whole account is not measured yet. The first settlement and hand-made bases have no small houses, so there it is only on the page.
+
+### Round 29, 30 December 2026: seasons, and a ranking with real people on it
+- **Four seasons** of fourteen days in the account's own calendar: The Long Dark, The Open Road, The Roll Call, The Low Bell. Each has two rules and a goal, begins only with a yes, and comes round again after a no. Keeping one pays no gold, gems or renown.
+- **The ranking on a server** has the real accounts beside the invented Masters, by what the server worked out. Never an id, a seed or a code. The daily gold still goes by the invented ones.
+- **The Crack, a first look:** a small drawing of another account's base. Nothing can be done to anybody from there. No contracts, trade or raids: those need both sides to be safe against cheating first.
+- **The line speaks version 2:** server and app have to be renewed together.
+- **Weak:** three automatic accounts that ignore seasons kept none of five; whether somebody who tries can keep one is not measured. No filter for rude base names, and nobody can report one.
+
 ### Round 23, 30 December 2026: what gold is for, and accounts that never got up again
 - **Found with a diary of whole accounts** (`tests/ClimbRun.gd diary`): one account sat on Floor 18 for 170 days with 20 strong people and 160,000 gold. All of them had stopped going up, every bed was theirs, and only pairs of beginners went out and died. Gold was short until about day 75 and had no use at all after that.
 - **Whoever stops gives up their bed** and stays, in a house of their own. By itself that was not enough: two of three accounts still stuck.

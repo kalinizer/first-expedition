@@ -183,13 +183,18 @@ func _step(t: String, gs: Node) -> void:
 
 func _eval(code: String, gs: Node) -> Variant:
 	var e: Expression = Expression.new()
-	if e.parse(code, ["s", "g", "m", "village"]) != OK:
+	if e.parse(code, ["s", "g", "m"]) != OK:
 		printerr("Bad expression: ", code, " ", e.get_error_text())
 		return null
-	var r: Variant = e.execute([gs.session, gs, _main, load("res://core/citadel/Village.gd")], self)
+	var r: Variant = e.execute([gs.session, gs, _main], self)
 	if e.has_execute_failed():
 		printerr("Failed: ", code, " ", e.get_error_text())
 	return r
+
+
+## For plans: rules("core/citadel/Village.gd").dawn(s)
+func rules(path: String) -> Variant:
+	return load("res://" + path)
 
 
 ## Plan coordinates are window pixels; events are sent the same way a touchscreen would send them.
