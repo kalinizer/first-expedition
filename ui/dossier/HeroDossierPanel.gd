@@ -274,6 +274,7 @@ func _story(c: VBoxContainer, s: GameSession, h: HeroData) -> void:
 				if not r["ok"]:
 					EventBus.lobby_note.emit(r["reason"], "bad"), "duel"))
 	_fights(c, h)
+	_expects(c, h)
 	var kept: Array[String] = s.memory_lines(h.hero_id)
 	if not kept.is_empty():
 		c.add_child(UiKit.section("Remembers"))
@@ -320,6 +321,18 @@ func _fights(c: VBoxContainer, h: HeroData) -> void:
 		c.add_child(_fact("eye" if l["state"] == "trying" else "duel", "%s. %s%s" % [l["text"], l["why"], more], UiKit.MARK if l["state"] == "trying" else UiKit.SOFT if l["fits"] else UiKit.FAINT))
 	if not gave_up.is_empty():
 		c.add_child(_fact("again", Habits.told(h, gave_up), UiKit.FAINT))
+
+
+## What they think the Master will do, and where they have it from.
+func _expects(c: VBoxContainer, h: HeroData) -> void:
+	var all: Array[Dictionary] = Reading.about(h)
+	if Reading.hides(h):
+		c.add_child(_fact("eye", Reading.words("hiding"), UiKit.EMBER))
+	if all.is_empty():
+		return
+	c.add_child(UiKit.section(Reading.words("section")))
+	for l: Dictionary in all:
+		c.add_child(_fact("eye", "%s. %s" % [l["text"], l["why"]], UiKit.EMBER if l["how"] == "bad" else UiKit.GREEN))
 
 
 ## What watching them has shown so far, and what would show more.

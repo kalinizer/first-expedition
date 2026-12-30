@@ -230,6 +230,7 @@ static func _settle(s: GameSession, w: Dictionary, loyalty: float, text: String,
 		if s.hero(id) != null:
 			s.hero(id).add_loyalty(loyalty)
 	Reputation.note(s, "kept" if text == "kept" else "broke")
+	Reading.seen(s, "word", text == "kept", w["with"])
 	s.say(words(text).format(w), tone)
 	s.citadel.revolt.erase("word")
 

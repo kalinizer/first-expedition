@@ -90,6 +90,7 @@ static func break_word(s: GameSession) -> void:
 		if h.activity != "Rest" and not (s.raid != null and s.raid_squad.has(h.hero_id)):
 			LobbyLife.begin(s, h, "Rest", "refuses")
 	_remember(s, "broke_word")
+	Reading.seen(s, "word", false, s.strike["who"])
 	s.citadel.lobby_panic = clampf(s.citadel.lobby_panic + float(t["broken"]["panic"]), 0.0, 100.0)
 	s.say(_say(s, "broken" if (s.strike["who"] as Array).size() > 1 else "alone"), "bad")
 
@@ -121,6 +122,7 @@ static func _look(s: GameSession) -> void:
 			h.add_stress(float(table()["kept"]["stress"]))
 	if kept:
 		_remember(s, "kept_word")
+		Reading.seen(s, "word", true, s.strike["who"])
 	s.say(_say(s, "kept" if kept else "met"), "good")
 	s.strike = {}
 

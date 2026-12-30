@@ -121,6 +121,9 @@ func _about_floor(s: GameSession) -> Control:
 		var mood: Dictionary = Lore.mood(s, _floor, _mission)
 		c.add_child(_note("world", was[0], UiKit.PAPER))
 		c.add_child(_note("skull" if mood["hostile"] or mood["known"] else "person", was[1], UiKit.RED if mood["hostile"] else UiKit.GREEN if mood["friendly"] else UiKit.SOFT))
+	var thinks: Dictionary = Reading.at_the_door(s, _squad)
+	if not thinks.is_empty():
+		c.add_child(_note("person", thinks["text"], UiKit.EMBER if thinks["how"] == "bad" else UiKit.GREEN))
 	if Moves.line(s, _floor, _mission) != "":
 		c.add_child(_note("eye", Moves.line(s, _floor, _mission), UiKit.GOLD))
 	if _mission == "":

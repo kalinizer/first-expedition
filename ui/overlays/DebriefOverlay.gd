@@ -54,6 +54,10 @@ func _ready() -> void:
 			known.add_child(UiKit.para(str(f["text"]), 15, {"told": UiKit.SOFT, "lost": UiKit.RED, "errand": UiKit.GOLD, "relic": UiKit.GOLD}.get(f["how"], UiKit.PAPER)))
 		right.add_child(known)
 		right.move_child(known, 0)
+	if report.has("read"):
+		right.add_child(UiKit.section(Reading.words("report")))
+		for f: Dictionary in (report["read"] as Array).slice(0, 3):
+			right.add_child(UiKit.para(str(f["text"]), 15, UiKit.GREEN if f["good"] else UiKit.EMBER))
 	_learned(right)
 	_mattered(right)
 	var cols: HBoxContainer = UiKit.row([UiKit.grow(UiKit.scroll(people), 1.9), UiKit.hairline(true), UiKit.grow(UiKit.col([UiKit.scroll(right), UiKit.row(foot, 8)], 8))], 16)
@@ -204,7 +208,7 @@ func _survivor(r: Dictionary) -> Control:
 			reached[e["what"]] = int(e["level"])
 	var below: HBoxContainer = UiKit.row([], 10)
 	if r["injury"] != "":
-		below.add_child(UiKit.label(str(Tables.table("injuries")[r["injury"]]["name"]), 15, UiKit.RED))
+		below.add_child(UiKit.label(str(Tables.table("injuries")[r["injury"]]["name"]) + (", and says it is nothing" if h != null and Reading.hides(h) else ""), 15, UiKit.RED))
 	if int(r["levels"]) > 0:
 		below.add_child(UiKit.label("Level %d" % h.level if h != null else "Level up", 15, UiKit.GREEN))
 	var before: int = roundi(float(r["stress_from"]))

@@ -1,0 +1,23 @@
+{
+"_note": "What people expect of the Master (core/ai/Reading.gd). good and bad are the two things the Master can do in the same kind of situation. thinks: what they say of it, before anything is decided. does: what they do about it now, with the numbers of Bearing. right and wrong: said when it came the other way than they thought. {who} is them, {friend} the closest one here.",
+"rules": {"sure": 0.7, "least": 1.9, "home": 0.4, "told": 0.4, "told_most": 1.4, "fade": 0.985, "turn": 0.4, "deepest": 5.0, "wears": 0.8, "surprise": 1.6, "most": 2, "loyalty": [5, -4], "stress": [-5, 4], "offer_gap": 9, "promise": 4},
+"habits": {
+ "back": {"good": {"thinks": "that you will call them back in time", "part": {"fear": -3}, "does": "Thinks you will call them back in time: {effects}", "proof": "You called people back"},
+  "bad": {"thinks": "that you will not call them back", "part": {"fear": 3}, "does": "Thinks you will not call them back: {effects}", "with": "Thinks you will not call them back: {effects}, and stays close to {friend}", "proof": "Somebody died, and you did not call the others back"},
+  "wrong_good": "{who} was sure that you would let it go on. You opened the portal.", "wrong_bad": "{who} was waiting for the portal. It did not open."},
+ "wait": {"good": {"thinks": "that nobody gets left at the portal", "part": {"obey": 3}, "does": "Thinks you leave nobody at the portal: {effects}", "proof": "Everybody who could walk got through the portal"},
+  "bad": {"thinks": "that they will be the one left at the portal", "part": {"obey": -4}, "does": "Thinks they will be the one left at the portal: {effects}", "proof": "The portal closed on somebody"},
+  "wrong_good": "{who} had counted on being the one who stays behind. Everybody came through.", "wrong_bad": "{who} used to say that you leave nobody behind. They have stopped saying it."},
+ "hurt": {"good": {"thinks": "that nobody hurt has to go up", "does": "Thinks nobody hurt has to go up, and says where it hurts", "proof": "Whoever was hurt stayed at home"},
+  "bad": {"thinks": "that you send people up hurt", "does": "Thinks you send people up hurt, and would hide a small wound", "proof": "You took somebody up who was hurt, while others were well"},
+  "wrong_good": "{who} had their boots on already. You left the hurt at home.", "wrong_bad": "{who} did not think you would take somebody up in bandages."},
+ "word": {"good": {"thinks": "that you keep your word", "part": {"obey": 2}, "does": "Thinks you keep your word: {effects}", "proof": "You kept your word"},
+  "bad": {"thinks": "that your word is worth nothing", "part": {"obey": -3}, "does": "Thinks your word is worth nothing: {effects}", "proof": "You broke your word"},
+  "wrong_good": "{who} had bet a week of bread that you would forget. You did not.", "wrong_bad": "{who} had told everybody that you would keep your word."},
+ "pad": {"bad": {"thinks": "that they are next on the Pad", "part": {"fear": 2}, "does": "Thinks they are next on the Pad: {effects}", "proof": "Somebody went on the Pad"}}
+},
+"text": {"line": "{who} thinks {thinks}.", "section": "What they expect of you", "report": "What they thought you would do", "seen": "{proof}. {times}", "once": "They count it once.", "often": "They count it {n} times.", "heard": "They only have it from others.",
+ "hides": "{who} says it is nothing, and holds one arm with the other.", "hiding": "Says it is nothing. Look at them, or send them to the infirmary.", "found": "{friend} saw the blood on {who}'s blanket. {who} had not told you, because {who} thinks you send people up hurt.", "noticed": "You sent {who} to the infirmary. {who} had been hiding it, and did not know what to say.",
+ "tells": "{who} came to you with it at once.", "kept_hurt": "Four days, and nobody hurt has gone up. {who} has unpacked.", "broke_hurt": "You had said that nobody hurt goes up. {who} went up.",
+ "wall_good": "They kept looking at the place where the portal opens.", "wall_bad": "They had not expected you to call."}
+}

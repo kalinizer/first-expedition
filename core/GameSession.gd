@@ -83,6 +83,7 @@ var world: Dictionary = {}                # see OneWorld.gd; empty in accounts w
 
 var one_world: bool = true                # everybody comes from the seed's own world. False only in older saves
 var lived: bool = false                  # its world has a history that can be found out. Only accounts that began with one. See Annals.gd
+var offer: Dictionary = {}               # you said that nobody hurt goes up, see Reading.gd
 var lore: Dictionary = {}                # what has been found out of it and what came of that. See Lore.gd
 var tower_air: bool = false              # the Tower's air follows the world's ending. Only accounts that began with it
 var strike: Dictionary = {}              # your word to people who refused together, or the strike after you broke it. See Strike.gd
@@ -303,6 +304,7 @@ func _welcome(h: HeroData, by_road: bool = true) -> void:
 	Before.arrive(self, h)                    # first, because a family has one name
 	if by_road:
 		Reputation.arrive(self, h)
+	Reading.arrive(self, h)
 	EventBus.hero_summoned.emit(h)
 	bonds.on_arrival(h, heroes, worlds)
 	if heroes.size() == 1 and memorial.fallen.is_empty():     # the first one arrives as somebody, not as a number
@@ -383,6 +385,8 @@ func assign_hero_to_station(id: String, station: String) -> Dictionary:
 	if there >= int(places[station]):
 		return no("No room left there")
 	h.station = station
+	if station == "infirmary":
+		Reading.noticed(self, h)
 	if station == "barracks":
 		h.feats["kept_back"] = clock.day()       # by hand: no officer finds them something to do
 	else:
@@ -1495,6 +1499,7 @@ func commit_synthesis(host_id: String, fodder_id: String) -> Dictionary:
 	if why != "":
 		return no(why)
 	Revolt.broke(self, "revolt_pad")
+	Reading.seen(self, "pad", false, heroes.map(func(o: HeroData) -> String: return o.hero_id))
 	FairyWish.broke(self, "pad")
 	var result: Dictionary = SynthesisEngine.commit(host, fodder, bonds, _next_stream("SYNTHESIS"), _panic_scale())
 	_strip(fodder)
@@ -2147,6 +2152,7 @@ func finish_expedition() -> Dictionary:
 	Grudge.after(self, r)
 	Keepers.after(self, r)
 	LeftBehind.after(self)
+	Reading.after(self, r)
 	var patrol: bool = raid.bp.patrol
 	var pay: float = patrol_percent() / 100.0 if patrol else 1.0
 	var repeat: bool = patrol and _patrols() > 0
@@ -2243,6 +2249,7 @@ func finish_expedition() -> Dictionary:
 	_read_pages()
 	decision = _next_decision(r)
 	_fill_cots(r["injured"], str(decision.get("subject", "")))
+	Reading.wounds(self, r)
 	for d: Dictionary in r["dead"]:
 		bonds.forget(d["id"])           # only now: the relic goes to whoever was closest
 	for i: int in RAID_HOURS:
@@ -2456,7 +2463,7 @@ func _bury(u: CombatUnit, floor_num: int, r: Dictionary) -> void:
 			killer = e["killer"]
 	r["dead"].append({"id": h.hero_id, "name": h.hero_name, "killer": killer, "visual": h.visual.duplicate(), "star": h.star_rank})
 	memorial.record_death(h, world_of(h).world_name, clock.day(), "Killed by %s, %s" % [killer, SideDoors.name_of(floor_num)], floor_num, {
-		"killer": killer, "how": (Grief.how(h, killer, raid) + (" " + str(Enough.table()["text"]["died"]) if Enough.last_time(h) else "") + " " + Officers.for_the_wall(self, h)).strip_edges(), "last_words": Grief.last_words(h), "mourners": _grieve(h, killer),
+		"killer": killer, "how": (Grief.how(h, killer, raid) + (" " + str(Enough.table()["text"]["died"]) if Enough.last_time(h) else "") + " " + Officers.for_the_wall(self, h) + " " + Reading.for_the_wall(self, h)).strip_edges(), "last_words": Grief.last_words(h), "mourners": _grieve(h, killer),
 		"unfinished": "" if Nature.goal_done(h) else str(Nature.goal(h)["left"]), "bed": h.terrace}.merged(Enough.for_the_wall(h)))
 	if one_world and (r["dead"] as Array).size() == 1:      # once an expedition, however many it was
 		say("As they do in %s: %s" % [world["name"], str(world["dead"])], "bond")
@@ -2534,7 +2541,7 @@ func _next_decision(r: Dictionary) -> Dictionary:
 		if e["kind"] == "refusal" and survivors.has(e["hero"]):
 			refused = e
 	for ev: Dictionary in Tables.table("events")["events"]:
-		if ev["when"] in ["dawn", "revolt", "truth", "fairy", "village", "season", "saga", "errand"]:      # those have a morning of their own
+		if ev["when"] in ["dawn", "revolt", "truth", "fairy", "village", "season", "saga", "errand", "read"]:      # those have a morning of their own
 			continue
 		var d: Dictionary = {"id": ev["id"], "subject": "", "friend": "", "values": {"fairy": Tables.word("fairy")}}
 		match ev["when"]:
@@ -2758,6 +2765,7 @@ func resolve_decision(choice_id: String) -> Dictionary:
 	Seasons.answered(self, e, decision)
 	Saga.answered(self, e, decision)
 	Errands.answered(self, e, decision)
+	Reading.answered(self, e, subject, friend)
 	decision = {}
 	return OK
 
@@ -3225,6 +3233,7 @@ func _dawn(rng: DeterministicStream) -> void:
 	Seasons.dawn(self)
 	Saga.dawn(self)
 	Errands.dawn(self)
+	Reading.dawn(self)
 	var down: Dictionary = LeftBehind.dawn(self)
 	Proposals.dawn(self)
 	var urgent: Dictionary = Revolt.dawn(self)
@@ -3243,6 +3252,8 @@ func _dawn(rng: DeterministicStream) -> void:
 			urgent = Village.asks(self)
 		if urgent.is_empty():
 			urgent = Saga.asks(self)
+		if urgent.is_empty():
+			urgent = Reading.asks(self)
 		if urgent.is_empty():
 			urgent = Errands.asks(self)
 		if urgent.is_empty():
@@ -3373,7 +3384,7 @@ func to_dict() -> Dictionary:
 	return {
 		"root": root, "difficulty": difficulty, "clock": clock.to_dict(), "citadel": citadel.to_dict(), "bonds": bonds.to_dict(),
 		"memorial": memorial.to_dict(), "heroes": people, "cursors": cursors.duplicate(), "taken_names": taken_names.duplicate(),
-		"one_world": one_world, "tower_air": tower_air, "lived": lived, "lore": lore.duplicate(true), "floors_cleared": floors_cleared, "renown": renown, "opened": opened.duplicate(), "mourning": mourning.duplicate(), "grief_for": grief_for.duplicate(true), "collapsed": collapsed.duplicate(),
+		"one_world": one_world, "tower_air": tower_air, "lived": lived, "lore": lore.duplicate(true), "offer": offer.duplicate(true), "floors_cleared": floors_cleared, "renown": renown, "opened": opened.duplicate(), "mourning": mourning.duplicate(), "grief_for": grief_for.duplicate(true), "collapsed": collapsed.duplicate(),
 		"notes": notes.duplicate(true), "raid": raid.to_dict() if raid != null else {}, "raid_squad": raid_squad.duplicate(),
 		"raid_start": raid_start.duplicate(true), "report": report.duplicate(true), "decision": decision.duplicate(true),
 		"trial": trial.duplicate(true), "ruins": ruins.duplicate(true), "mock": mock.duplicate(true), "last_mock_day": last_mock_day,
@@ -3399,7 +3410,7 @@ static func from_dict(d: Dictionary) -> GameSession:
 	s.memorial.from_dict(d["memorial"])
 	for row: Dictionary in d["heroes"]:
 		s.heroes.append(HeroData.from_dict(row))
-	for k: String in ["cursors", "taken_names", "mourning", "grief_for", "collapsed", "raid_start", "report", "decision", "trial", "ruins", "mock", "told", "haunted", "known", "left", "grudge", "deeds", "called", "wish", "company", "village", "season", "strike", "last_fight", "spared", "saga", "lore"]:
+	for k: String in ["cursors", "taken_names", "mourning", "grief_for", "collapsed", "raid_start", "report", "decision", "trial", "ruins", "mock", "told", "haunted", "known", "left", "grudge", "deeds", "called", "wish", "company", "village", "season", "strike", "last_fight", "spared", "saga", "lore", "offer"]:
 		s.set(k, (d.get(k, {}) as Dictionary).duplicate(true))
 	s.village_last = int(d.get("village_last", 0))
 	s.last_mock_day = d.get("last_mock_day", 0)
