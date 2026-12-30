@@ -105,6 +105,9 @@ static func become(s: GameSession, h: HeroData, c: Dictionary, with: HeroData, d
 				h.memories.assign([{"kind": v, "day": s.clock.day() - 1, "who": m_who.given_name(), "who_id": m_who.hero_id, "floor": 2, "what": "a handcart", "foe": "goblin", "foe_name": "a goblin", "star": 2}])
 			"fresh_wound":
 				pass
+			"worn_out", "cannot_stop":
+				h.expeditions = int(Enough.table()["worn"])
+				h.personality_traits.assign(["Proud"] if k == "cannot_stop" else ["Cautious"])
 			"tie":
 				if v != "none":
 					s.bonds.bind(h, with, v, "t", "t")
@@ -128,6 +131,10 @@ static func cast(e: Dictionary, seed_value: int) -> GameSession:
 	if c.has("dead"):
 		die(s, s.heroes[6], s.clock.day() - maxi(3, int(c["dead"].get("since", 0))))
 		dead = s.memorial.fallen[-1]
+		if c["dead"].has("asked"):
+			dead["asked"] = true
+		if c["dead"].has("said"):
+			dead["last_words"] = "Is everyone out?"
 	if (c.get("base", {}) as Dictionary).has("dead_over"):
 		for i: int in int(c["base"]["dead_over"]):
 			die(s, s.heroes[-1], 5)
@@ -423,7 +430,8 @@ func _not_too_many() -> void:
 	var days: int = 0
 	var kinds: Dictionary = {}
 	var again: Array[String] = []
-	for seed_value: int in range(2211, 2219):      # four accounts gave anything from 16 to 29 kinds, by luck alone
+	var ends: int = 0
+	for seed_value: int in range(2211, 2227):      # eight accounts are too few: 29 to 40 kinds by luck alone
 		var s: GameSession = account(seed_value, 7)
 		var last: Dictionary = {}
 		for day: int in 50:
@@ -438,6 +446,7 @@ func _not_too_many() -> void:
 			mornings += 1
 			var id: String = s.decision["id"]
 			kinds[id] = true
+			ends += int(id.begins_with("past_") and id.ends_with("_three"))
 			if not s.decision.has("chain") and last.has(id) and s.clock.day() - int(last[id]) < int(CourtyardEvents.REST[id]):
 				again.append(id)
 			last[id] = s.clock.day()
@@ -446,7 +455,8 @@ func _not_too_many() -> void:
 					break
 	var rate: float = float(mornings) / days
 	check(rate > 0.2 and rate < 0.45, "a morning in three asks something, as before (%.2f a day)" % rate)
-	check(kinds.size() >= 30 and again.is_empty(), "and seldom the same thing: %d kinds in %d mornings" % [kinds.size(), mornings], str(again))
+	check(kinds.size() >= 45 and again.is_empty(), "and seldom the same thing: %d kinds in %d mornings" % [kinds.size(), mornings], str(again))
+	check(ends >= 16, "in fifty days somebody in most settlements comes to the end of their own story (%d in 16)" % ends)
 
 
 # ------------------------------------------------------------------ talk

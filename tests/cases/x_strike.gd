@@ -142,6 +142,6 @@ func _saved() -> void:
 	var back: GameSession = GameSession.from_dict(bytes_to_var(var_to_bytes(s.to_dict())))
 	same(back.strike, s.strike, "a save keeps your word")
 	var old: Dictionary = s.to_dict()
-	for k: String in ["strike", "officers", "proposals", "resting"]:
+	for k: String in ["strike", "proposals"]:
 		old.erase(k)
 	check(not Strike.on(GameSession.from_dict(old)), "an older save has given none")

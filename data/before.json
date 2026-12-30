@@ -1,0 +1,21 @@
+{
+  "_note": "Somebody arrives who knew one of yours before the light, see core/ai/Before.gd. Only people from the same town. chance: how often it is more than an accent, for somebody living and for somebody buried. A row fits when their ages do: near is the most years between them, gap the fewest. side: with or against, by which side of the end each was on. kin: a death between them is a death in the family. house: they share a family name. what: how the one who came asks for the other, once the other is dead. {a} was here first, {b} has just arrived, {world} is their town.",
+  "chance": {"living": 0.7, "dead": 0.85},
+  "told": {"hours": 96, "weight": 1.0},
+  "rows": [
+    {"id": "house", "side": "with", "near": 12, "kin": true, "house": true, "title": "One House", "what": "who grew up in the same house",
+      "texts": ["{b} stopped halfway through the gate. {a} had already dropped what was in both hands. They grew up in the same house in {world}.", "{a} said a name nobody here uses, and {b} answered to it. There were two of them in that house in {world}, and each thought there was one left."]},
+    {"id": "parent", "side": "with", "gap": 18, "kin": true, "house": true, "title": "Parent and Child", "what": "from their own house in {world}",
+      "texts": ["{a} and {b} are from the same house in {world}, one generation apart. The older one asked if the younger one had eaten. That was all, for quite a while.", "The younger of the two is taller than the other remembers. {a} and {b} had set the table together in {world}, once a day, for years."]},
+    {"id": "promised", "side": "with", "near": 10, "kin": true, "title": "Promised", "what": "whom they were going to marry",
+      "texts": ["{a} and {b} were to be married in {world}, the week after it ended. Neither of them has said the word yet. Everybody else has.", "{b} still had the ring on a string. {a} had sold the other one for bread, in {world}, and said so at once."]},
+    {"id": "taught", "side": "with", "gap": 8, "title": "The Same Bench", "what": "who taught them their trade",
+      "texts": ["{a} and {b} worked at the same bench in {world}, one as the hands and one as the voice. They have not agreed yet on who was which."]},
+    {"id": "debt", "side": "with", "title": "A Debt", "what": "who once hid them for a winter",
+      "texts": ["One winter in {world}, one of these two hid the other behind a wall and told nobody. {a} says it was nothing. {b} says it was eleven weeks."]},
+    {"id": "gate", "side": "against", "title": "The Shut Gate", "what": "who shut a gate on them",
+      "texts": ["There was a gate in {world}. One of these two was told to keep it shut, and the other was outside. {a} and {b} both remember the hinges."]},
+    {"id": "split", "side": "against", "near": 12, "kin": true, "house": true, "title": "A House Divided", "what": "who grew up in the same house and left it by the other door",
+      "texts": ["{a} and {b} grew up in one house in {world} and left it by different doors, for different sides. {b} saw who was at the gate and asked if there was another gate."]}
+  ]
+}

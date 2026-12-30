@@ -38,12 +38,11 @@ const TEAM: Color = Color("5fd0ff")
 const LEAD: Color = Color("ffc94d")
 const WOOD: Array[Color] = [Color("8a6442"), Color("6c4c30"), Color("a87346"), Color("4b3423")]
 const EARTH: Array[Color] = [Color("6b5442"), Color("4f3f31"), Color("8a7258")]
+const DROWNED: Color = Color(1.3, 1.62, 1.6)
 const STEEL: Array[Color] = [Color("b9c4cf"), Color("7d8896"), Color("e6edf3")]
 
 var sim: CombatSimulator
-var people: ModularSpriteAssembler
-var bosses: ModularSpriteAssembler
-var deep: ModularSpriteAssembler          # the Ruin's own people have a sheet of their own, loaded only where they live
+var people: LiveFigures
 var marks: GroundMarks
 var sparks: Sparks
 var fx: Fx
@@ -91,13 +90,8 @@ var _falling: Array[Dictionary] = []
 func _ready() -> void:
 	marks = GroundMarks.new()
 	add_child(marks)
-	people = ModularSpriteAssembler.new()
+	people = LiveFigures.new()
 	add_child(people)
-	people.fit_to_pitch(MasterCamera.PITCH)
-	bosses = ModularSpriteAssembler.new()
-	bosses.sheet = "boss"
-	add_child(bosses)
-	bosses.fit_to_pitch(MasterCamera.PITCH)
 	sparks = Sparks.new()
 	add_child(sparks)
 	fx = Fx.new()
@@ -125,8 +119,7 @@ func open(simulator: CombatSimulator, cam: MasterCamera, over: TacticalSwipeOver
 	if not sim.night.is_empty():
 		_night = NightView.new(sim)
 		add_child(_night)
-	for crowd: ModularSpriteAssembler in [people, bosses]:
-		_cast_shadows(crowd)
+	people.cast_shadows(place.shadow_lean)
 	camera.min_distance = 13.0
 	camera.max_distance = 40.0
 	_aim_camera(0.0)
@@ -136,27 +129,6 @@ func open(simulator: CombatSimulator, cam: MasterCamera, over: TacticalSwipeOver
 			fx.play(Fx.BEAM, to3(u.pos, 2.2), Vector2(1.1, 4.4), Color("6fd3ff"), 0.9, 0.0, "up", 0.0, Vector3.ZERO, 0.0, 0.10 * u.uid)
 			fx.play(Fx.RING, to3(u.pos, 0.07), Vector2(2.4, 2.4), Color("6fd3ff"), 0.7, 0.0, "flat", 0.0, Vector3.ZERO, 0.0, 0.10 * u.uid)
 	GameState.raid_ticked.connect(_on_tick)
-
-
-## The crowd's own instances again, laid on the ground by another material: one more draw call and every
-## swing and stagger has its shadow.
-func _cast_shadows(crowd: ModularSpriteAssembler) -> void:
-	var source: MultiMeshInstance3D = crowd.get_child(0)
-	source.layers = 2
-	var m: ShaderMaterial = ShaderMaterial.new()
-	m.shader = load("res://render/shaders/sprite_shadow.gdshader")
-	m.set_shader_parameter("sprite_atlas", load("res://assets/%s.png" % crowd.sheet))
-	m.set_shader_parameter("frame_table", ModularSpriteAssembler.frame_table(crowd.sheet))
-	m.set_shader_parameter("cell_foot", Vector2(crowd.meta["cell"], crowd.meta["foot"]))
-	m.set_shader_parameter("pixels_per_meter", float(crowd.meta.get("ppm", 28.0)))
-	m.set_shader_parameter("one_byte", crowd.meta.has("ppm"))
-	m.set_shader_parameter("lean", place.shadow_lean)
-	m.render_priority = -1
-	var node: MultiMeshInstance3D = MultiMeshInstance3D.new()
-	node.multimesh = source.multimesh
-	node.material_override = m
-	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(node)
 
 
 func _exit_tree() -> void:
@@ -929,9 +901,6 @@ func _draw_field(delta: float, pace: float) -> void:
 	var blend: float = clampf(_since_tick / STEP, 0.0, 1.0)
 	marks.begin()
 	people.begin()
-	bosses.begin()
-	if deep != null:
-		deep.begin()
 	_spread(delta)
 	_boss_thin = move_toward(_boss_thin, _boss_hides(), delta * 3.0)
 	for f: Dictionary in _flares.duplicate():
@@ -978,7 +947,7 @@ func _draw_field(delta: float, pace: float) -> void:
 			_weapon_on_ground(to3(d["at"]), _look_of(d["hero"]), Color("fbbf24"))
 	if "ground_weapons" in sim:
 		for w: Dictionary in sim.get("ground_weapons"):
-			_weapon_on_ground(to3(w["pos"]), "main_" + str(w["look"]), Color("c8d4e0"))
+			_weapon_on_ground(to3(w["pos"]), str(w["look"]), Color("c8d4e0"))
 	if "structures" in sim:
 		_draw_structures()
 	if "trace" in sim:
@@ -988,10 +957,7 @@ func _draw_field(delta: float, pace: float) -> void:
 	for u: CombatUnit in sim.units:
 		_draw_unit(u, blend, delta)
 	marks.finish()
-	people.finish()
-	bosses.finish()
-	if deep != null:
-		deep.finish()
+	people.finish(delta)
 
 
 func _look_of(hero_id: String) -> String:
@@ -1014,23 +980,13 @@ func _burning_ground(z: Dictionary) -> void:
 		fx.hold(Fx.FLAME, to3((z["pos"] as Vector2) + off, 0.55), Vector2(0.8, 1.2), Color(tint, 0.9), fmod(_age * 0.9 + i * 0.37, 1.0), 0.0, "up")
 
 
-func _deep_crowd() -> ModularSpriteAssembler:
-	if deep == null:
-		deep = ModularSpriteAssembler.new()
-		deep.sheet = "deep"
-		add_child(deep)
-		deep.fit_to_pitch(MasterCamera.PITCH)
-		deep.begin()
-	return deep
-
-
 func _weapon_on_ground(at: Vector3, layer: String, color: Color) -> void:
 	marks.disc(at, 0.42, Color(color, 0.5), 5)
 	var wink: float = fmod(_age * 0.55 + at.x * 0.37, 1.0)
 	if wink < 0.22:                  # a glint now and then says "take me" without shouting
 		fx.hold(Fx.SPARK, at + Vector3(0.12, 0.62, 0.1), Vector2.ONE * 0.6, color, wink / 0.22)
 	var parts: Array[String] = [layer if layer.begins_with("main_") else "main_" + layer]
-	people.add(parts, Palettes.row_for("goblin"), at + Vector3(0, -0.45, 0), "idle", 0.0, Vector2.RIGHT, 0.0, 0.0, 0.25)
+	people.add(["dropped", at], parts, Palettes.row_for("goblin"), at + Vector3(0, -0.10, 0), "idle", 0.0, Vector2.RIGHT, 0.0, 0.0, 0.0, 0.25)
 
 
 func _draw_shots() -> Array[Dictionary]:
@@ -1155,24 +1111,26 @@ func _draw_unit(u: CombatUnit, blend: float, delta: float) -> void:
 		t = KNEEL_POSE
 		opts["mood"] = "worried"
 	if u.team == 0:
-		people.add(ModularSpriteAssembler.hero_layers(u.hero.visual, u.hero.star_rank, u.hero.engraving_awake, u.hero.weapon_broken()),
-			Palettes.hero_row(u.hero.visual), p, act, t, look, white, fade, glow, 1.0, opts)
+		opts["cut"] = LiveFigures.cut_of(u.hero.visual)
+		people.add(u.uid, ModularSpriteAssembler.hero_layers(u.hero.visual, u.hero.star_rank, u.hero.engraving_awake, u.hero.weapon_broken()),
+			Palettes.hero_row(u.hero.visual), p, act, t, look, delta, white, fade, glow, 1.0, opts)
 	elif u.boss and not MonsterFactory.row(u.kind).has("layers"):
 		var layers: Array[String] = ModularSpriteAssembler.chief_layers(u.guard > 0.0)
-		bosses.add(layers, Palettes.row_for("chieftain"), p, u.state, t, u.facing, white, fade, 0.3 if u.enraged else 0.0, 1.0,
+		people.add(u.uid, layers, Palettes.row_for("chief"), p, u.state, t, u.facing, delta, white, fade, 0.3 if u.enraged else 0.0, 1.0,
 			{"tint": Color.WHITE.lerp(Color(0.52, 0.52, 0.74), _boss_thin)} if _boss_thin > 0.0 else {})
 	else:
 		var row: Dictionary = MonsterFactory.row(u.kind)
 		var who: int = u.uid + sim.bp.floor_number * 3
-		var on: String = str(row.get("sheet", "sprites"))
-		var parts: Array[String] = ModularSpriteAssembler.monster_layers(ModularSpriteAssembler.looks_of(u.kind, who), on)
+		var parts: Array[String] = ModularSpriteAssembler.monster_layers(ModularSpriteAssembler.looks_of(u.kind, who))
 		if u.guard_max > 0.0 and u.guard <= 0.0:
 			parts = parts.filter(func(l: String) -> bool: return not l.begins_with("off_"))
 		if u.elite != "":
 			opts["outline"] = ELITE
+		if Depths.cold(u):               # wet skin takes the light, and they have to stand out from the squad
+			opts["tint"] = DROWNED
 		if u.boss and _boss_thin > 0.0:
 			opts["tint"] = Color.WHITE.lerp(Color(0.52, 0.52, 0.74), _boss_thin)
-		(people if on == "sprites" else _deep_crowd()).add(parts, Palettes.foe_row(u.kind, who), p, act, t, look, white, fade, 0.3 if u.enraged else 0.0, float(row.get("size", 1.0)) * (1.12 if u.elite != "" else 1.0), opts)
+		people.add(u.uid, parts, Palettes.foe_row(u.kind, who), p, act, t, look, delta, white, fade, 0.3 if u.enraged else 0.0, float(row.get("size", 1.0)) * (1.12 if u.elite != "" else 1.0), opts)
 
 
 ## Where in its animation somebody is. The rules know only how long a wind-up lasts, so a swing is stretched or squeezed

@@ -53,7 +53,7 @@ static func topics(s: GameSession, a: HeroData, b: HeroData) -> Array[Dictionary
 	for f: Dictionary in s.memorial.fallen:
 		if a.arrived_day > int(f["day"]) or b.arrived_day > int(f["day"]) or str(f["cause"]) in ["Synthesised into " + a.hero_name, "Synthesised into " + b.hero_name]:
 			continue                         # they never met, or it is not a thing to say to that face
-		var about: String = "death" if int(f["floor"]) > 0 else "pad" if str(f["cause"]).begins_with("Synthesised") \
+		var about: String = "death" if int(f["floor"]) > 0 else "pad" if str(f["cause"]).begins_with("Synthesised") or f["cause"] == Revolt.words("cause") \
 			else "altar" if f["cause"] == AltarDescent.rules()["cause"] else "chamber"
 		var ago: int = day - int(f["day"])
 		if ago > _days(about):

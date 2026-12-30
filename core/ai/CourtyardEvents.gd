@@ -6,8 +6,10 @@ const FIRST_DAY: int = 3
 const ANGRY: float = 28.0              # loyalty below which somebody sits down with the others
 const CHANCE: float = 0.19             # low, because what was decided earlier comes back on top of it
 const COMES_BACK: float = 0.6          # for something decided earlier, each morning once it is due
-## Not to be drowned out by all the rest: a sleeping engraving, and somebody close to breaking.
-const OFTEN: Dictionary = {"engraving_stirs": 0.14, "nightmare": 0.14}
+## Not to be drowned out by all the rest: somebody who came for one of your dead, a sleeping engraving, and somebody close to breaking.
+const OFTEN: Dictionary = {"asks_after": 0.6, "engraving_stirs": 0.14, "nightmare": 0.14}
+const STORY: float = 0.06              # a day, that somebody's own story begins: the past_ rows, three mornings over some weeks
+const TIRED: float = 0.5               # that somebody who has had enough says so this morning
 const STATE_CHANCE: float = 0.5         # that a morning is about the state of the base, when there is something to say about it
 const FRESH: int = 3                  # days after a death in which nothing light is brought up
 ## Days before the same thing can happen again at all, by event. The numbers are in data/events.json.
@@ -41,7 +43,8 @@ static func roll(s: GameSession, day: int) -> Dictionary:
 		var id: String = row["id"]
 		if row["when"] != "dawn" or row.has("step") or s.days_since(id) < int(REST[id]) or (loss and row.has("light")) or not Chains.can_begin(s, row):
 			continue
-		var e: Dictionary = _find(id, s, rng)
+		# Dice of its own for each, so that writing a new event does not change what happens on every other morning
+		var e: Dictionary = _find(id, s, DeterministicStream.derive(s.root, "EVENT", DeterministicStream.hash_text("%s %d" % [id, day])))
 		if not e.is_empty() and (URGENT.has(id) or e["subject"] == "" or s.days_since(id + " " + str(e["subject"])) >= REST_PERSON):
 			e["id"] = id
 			fits.append(e)
@@ -57,6 +60,10 @@ static func roll(s: GameSession, day: int) -> Dictionary:
 			# Two enemies squared up since yesterday: that one does not wait for chance
 			if e["id"] == "night_duel" and [e["subject"], e["friend"]].any(func(id: String) -> bool: return int(s.hero(id).feats.get("squared_day", 0)) >= day - 1):
 				return e
+	# Somebody worn out is heard also where people die every day: there most of all
+	var tired: Array = fits.filter(func(e: Dictionary) -> bool: return e["id"] == "enough" or e["id"] == "cannot_stop")
+	if not urgent and not tired.is_empty() and rng.chance(TIRED):
+		return tired[0]
 	# Something that happened to them comes before anything that merely happens
 	if not urgent:
 		var hard: Array = fits.filter(func(e: Dictionary) -> bool: return Dilemma.IDS.has(e["id"]))
@@ -65,6 +72,9 @@ static func roll(s: GameSession, day: int) -> Dictionary:
 		var back: Dictionary = Chains.due(s, day)
 		if not back.is_empty() and rng.chance(COMES_BACK):
 			return back
+		var stories: Array = fits.filter(func(e: Dictionary) -> bool: return str(e["id"]).begins_with("past_"))
+		if not stories.is_empty() and rng.chance(STORY):
+			return rng.pick(stories)
 		for e: Dictionary in fits:
 			if OFTEN.has(e["id"]) and rng.chance(float(OFTEN[e["id"]])):
 				return e
@@ -96,7 +106,7 @@ static func _event(subject: HeroData, friend: HeroData = null, more: Dictionary 
 
 
 static func _find(id: String, s: GameSession, rng: DeterministicStream) -> Dictionary:
-	if House.quiets(s.citadel, id):
+	if House.quiets(s.citadel, id) or Revolt.quiets(s, id):
 		return {}
 	var people: Array = rng.shuffled(s.heroes)
 	if Dilemma.IDS.has(id):
@@ -237,6 +247,7 @@ static func also(s: GameSession, e: Dictionary, subject: HeroData, friend: HeroD
 			and s._next_stream("EVENT_CHOICE").chance(float(e["settle"])):
 		s.bonds.settle(subject.hero_id, friend.hero_id)
 		s.say(str(Tables.table("events")["settled"]).format(values), "bond")
+	Enough.answered(s, e, subject)
 	if subject == null:
 		return
 	if e.has("known"):

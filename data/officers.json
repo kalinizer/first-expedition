@@ -1,17 +1,69 @@
 {
-  "_note": "People who run a part of the base for you. They act at dawn, on their own, and only in what is listed here. What costs gold or could cost a life they can only propose. They never summon, never use the Synthesis Pad and never send anybody into the Tower. tired: what a day of it adds to their fatigue.",
-  "after_floor": 3, "people": 6, "stars": 2, "loyalty": 50, "tired": 8, "trusted": 0.5, "let_go": -6,
-  "tired_at": 75, "rested_at": 40, "larder": 4, "purse": 0.6,
-  "talk": {"loyalty": 3, "stress": -3}, "refuse": 0.6, "strained": 55,
-  "roles": {
-    "quartermaster": {"name": "Quartermaster", "text": "Keeps somebody in the kitchen and fills empty posts at dawn. Proposes what to build.", "on": "{name} has the keys to the stores now, and has already counted everything twice.", "off": "{name} gave the keys back."},
-    "drill": {"name": "Drill master", "text": "Sends worn-out people to bed and back to the yard, and stops long shifts before they hurt somebody. Says who is ready for promotion.", "on": "{name} has the yard now. Everybody was up before the bell.", "off": "{name} put the whistle on your table."},
-    "second": {"name": "Second in command", "text": "Talks each day to whoever trusts you least. Fewer people refuse to work. Tells you when everybody needs a day off.", "on": "{name} speaks for you when you are not there. They asked whether that was a joke.", "off": "{name} speaks only for themselves again."}
+  "_note": "Three offices, held by the Master's own people, see core/citadel/Officers.gd. days and loyalty: who can be asked. Every dawn they do the chores of their office and one line says what. ways: how they go about it, by trait, the first that fits; loyalty and stress are a day for everybody, drill multiplies practice in the yard. keep: days of wages the quartermaster never touches. mend: a blade below this is seen to, mends of them a day. pull: from this much tiredness or stress on the trainer sends somebody to bed. calm: nobody more strained than this is put to work.",
+  "days": 3,
+  "loyalty": 35,
+  "chosen": 6,
+  "removed": -10,
+  "keep": 3,
+  "mend": 50,
+  "mends": 2,
+  "pull": {"fatigue": 85, "stress": 75},
+  "calm": 60,
+  "passed": {"traits": ["Proud", "Ambitious", "Competitive"], "loyalty": -6, "text": "{who} read the list twice, and then once more. It is {name} who has the job."},
+  "offices": {
+    "second": {
+      "name": "Second in command", "icon": "hand",
+      "does": "Finds a post for whoever has none, every dawn.",
+      "on": "{name} has your keys, and a list. Whoever has nothing to do tomorrow will not have nothing to do for long.",
+      "empty": "Nobody has the keys now. {name} did.",
+      "wall": "They had your keys.",
+      "ways": {
+        "Loyal": {"loyalty": 0.5, "text": "Asks what you would want, and then does that."},
+        "Tender-Hearted": {"stress": -1.0, "text": "Knows who slept badly before they say it."},
+        "Quarrelsome": {"stress": 1.0, "text": "Everything is a shouting match. It does get done."},
+        "Proud": {"stress": 1.0, "text": "Likes the keys a little too much."}
+      }
+    },
+    "stores": {
+      "name": "Quartermaster", "icon": "log",
+      "does": "Sends a cook to the kitchen before the larder is empty, and has the worst blades mended. Never touches the last three days of wages.",
+      "on": "{name} has counted the larder already. Twice, they say, because the first number was a joke.",
+      "empty": "Nobody keeps the stores now. {name} did. The last page is half full.",
+      "wall": "They kept the stores.",
+      "ways": {
+        "Perfectionist": {"mend": 75, "text": "Cannot walk past a dull blade."},
+        "Grateful": {"loyalty": 0.5, "text": "Everybody gets their share, and a word with it."},
+        "Grumbler": {"loyalty": -0.5, "text": "Nobody takes a candle without a speech."}
+      }
+    },
+    "yard": {
+      "name": "Head trainer", "icon": "yard",
+      "does": "Sends the worn-out from the yard to bed, and gives their place to somebody rested.",
+      "on": "{name} walked the yard once around before breakfast. The others stood straighter without being told.",
+      "empty": "Nobody calls the drill now. {name} did. They still start at the same hour.",
+      "wall": "They called the drill.",
+      "ways": {
+        "Patient": {"drill": 1.05, "text": "Shows it again. And again."},
+        "Hot-Blooded": {"drill": 1.1, "stress": 1.0, "text": "Loud. They learn fast and sleep badly."},
+        "Reckless": {"drill": 1.1, "stress": 1.0, "text": "Drills with real edges. They learn fast and sleep badly."},
+        "Gentle Hands": {"stress": -1.0, "text": "Nobody leaves the yard ashamed."}
+      }
+    }
   },
-  "propose": {
-    "build": "{by} would raise the {what} to level {level}. {cost} Gold.",
-    "raise": "{by} would build the {what}. {cost} Gold.",
-    "promote": "{by} thinks {who} is ready for the Promotion Chamber.",
-    "rest": "{by} says everybody needs a day off."
+  "text": {
+    "after": "The list was still in {last}'s hand. {name} did not start a new one.",
+    "report": "{name} saw to it: {what}.",
+    "unknown": "Nobody knows yet how they will go about it.",
+    "plain": "Does it without fuss."
+  },
+  "proposals": {
+    "_note": "What they may only propose, see core/citadel/Proposals.gd. purse: the share of the gold a building may cost. talk: what a day of the second in command does for whoever trusts you least. refuse: how much rarer refusals are with them. strained: average stress from which they ask for a day off.",
+    "purse": 0.6, "talk": {"loyalty": 3, "stress": -3}, "refuse": 0.6, "strained": 55,
+    "text": {
+      "build": "{by} would raise the {what} to level {level}. {cost} Gold.",
+      "raise": "{by} would build the {what}. {cost} Gold.",
+      "promote": "{by} thinks {who} is ready for the Promotion Chamber.",
+      "rest": "{by} says everybody needs a day off."
+    }
   }
 }

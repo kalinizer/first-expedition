@@ -10,6 +10,11 @@ const GETS_UP: String = "Gets up again"
 const MOST_SPILLS: int = 9
 
 
+## Whether this kind belongs to the Ruin and not to the Frontier.
+static func lives_there(kind: String) -> bool:
+	return bool(MonsterFactory.row(kind).get("swims", false))
+
+
 static func in_water(sim: CombatSimulator, p: Vector2) -> bool:
 	return sim.bp.water.any(func(w: Vector3) -> bool: return p.distance_to(Vector2(w.x, w.y)) < w.z)
 

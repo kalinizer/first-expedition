@@ -59,6 +59,8 @@ static func _holds(s: GameSession, h: HeroData, k: String, v: Variant, with: Her
 			return h.lessons.is_empty() != bool(v)
 		"home_gone":
 			return land_gone(s, h) == bool(v)
+		"worn_out", "cannot_stop":
+			return (Enough.due(h) and Enough.cannot_stop(h) == (k == "cannot_stop")) == bool(v)
 		"mark":
 			return h.dormant_engraving != "" and h.engraving_awake == (v == "awake")
 		"apt":
@@ -153,6 +155,8 @@ static func find(s: GameSession, c: Dictionary, people: Array) -> Dictionary:
 	if c.has("dead"):
 		graves = s.memorial.fallen.filter(func(f: Dictionary) -> bool:
 			var ago: int = s.clock.day() - int(f["day"])
+			if (c["dead"].has("asked") and not bool(f.get("asked", false))) or (c["dead"].has("said") and str(f.get("last_words", "")) == ""):
+				return false
 			return ago >= int(c["dead"].get("since", 0)) and ago <= int(c["dead"].get("within", 9999)))
 		graves.reverse()
 	for dead: Dictionary in graves:
@@ -179,6 +183,8 @@ static func words(s: GameSession, h: HeroData, o: HeroData, dead: Dictionary = {
 		out["friend_weapon"] = o.weapon["name"]
 	if not dead.is_empty():
 		out["dead"] = str(dead["name"]).get_slice(" ", 0)
+		if str(dead.get("last_words", "")) != "":
+			out["said"] = str(dead["last_words"])
 	for k: String in ["who", "floor", "what", "foe_name"]:
 		if m.has(k):
 			out[k] = str(int(m[k])) if k == "floor" else str(m[k])

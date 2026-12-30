@@ -1,0 +1,661 @@
+class_name LiveFigures extends Node3D
+## People and monsters with real bodies: they turn through every angle, one movement flows into the next, and cloth and hair swing after
+## them. Takes the same layers as the drawn figures did (ModularSpriteAssembler.hero_layers and so on): begin(), add() for each, finish().
+##
+## assets/live/<kind>.glb holds one skeleton, one long clip with every movement, and every piece that kind can wear as a mesh of its own
+## (built by tools/figures). The pieces somebody wears are joined into one mesh, kept for everybody dressed alike.
+##
+## The camera looks down steeply, but the figures are meant to be seen almost level. So every body is leaned onto an upright plane (see
+## lean()): the picture has the proportions of a standing person, the depth stays honest enough to walk behind a post.
+
+const SEEN_FROM: float = 14.0        # degrees above level
+const BLEND: Dictionary = {"hit": 0.05, "death": 0.10, "weapon_swing": 0.09, "attack": 0.09, "stab": 0.09, "chop": 0.09, "block": 0.07}
+const BLEND_ELSE: float = 0.18
+const TURN: float = 11.0             # how briskly somebody turns
+const STILL: Array[String] = ["idle", "ready", "idle_pole", "ready_pole", "ready_bow"]
+const CUTS: Array[String] = ["weapon_swing", "chop"]
+const POLES: Array[String] = ["spear", "fork", "staff", "crook", "standard", "banner"]
+const LEGS: Array[String] = ["thigh_l", "calf_l", "foot_l", "ball_l", "thigh_r", "calf_r", "foot_r", "ball_r"]
+const FINGERS: Array[String] = ["index", "middle", "ring", "pinky", "thumb"]
+const LOOSE: Array[String] = ["skirt", "cape", "scarf", "hair_"]
+const LIMBS: Array = [["thigh_l", "calf_l", 0.105], ["thigh_r", "calf_r", 0.105], ["calf_l", "foot_l", 0.085], ["calf_r", "foot_r", 0.085]]
+## How the head of the drawn figures is put together here.
+const HEADS: Dictionary = {"bald": [], "beard": ["hair_receding", "beard_full"], "topknot": ["hair_topknot", "beard_goatee"],
+	"bandana": ["hair_under", "hat_bandana"], "hood": ["hair_under", "hat_hood"], "helm": ["hat_helm"]}
+const PIECES: Dictionary = {"main_wraps": ["wraps_r"], "off_wraps": ["wraps_l"], "off_satchel": ["satchel"], "main_bow": ["main_bow", "arrow", "quiver"]}
+## What the shader has to know a piece by: eyes can shut, an arrow leaves the string, brows show the mood.
+const MOVING: Dictionary = {"eyes": 5.0, "shut": 6.0, "arrow": 7.0, "brows": 8.0}
+const MOODS: Dictionary = {"worried": 1.0, "shocked": 2.0, "angry": 3.0, "tired": 4.0}
+
+## Animals whole in one piece, each with a file of its own (tools/figures/drakes.py).
+const DRAKES: Array[String] = ["body_hatchling", "body_spitter", "body_drake", "body_brood_mother", "body_black_dragon"]
+
+var _looks: Array[ShaderMaterial] = []      # plain, and the one that shows through whoever stands in front
+var _shaders: Array[ShaderMaterial] = []    # every pass, for what all of them have to know
+var _lean: Basis
+var _bodies: Dictionary = {}                # who -> Body
+var _seen: Dictionary = {}
+var _lamps: Dictionary = {}
+var _trails: ImmediateMesh
+static var _kinds: Dictionary = {}
+
+
+class Kind:
+	var scene: PackedScene
+	var clip: Animation
+	var spans: Dictionary
+	var start: float
+	var tall: float
+	var pieces: Dictionary = {}      # name -> mesh arrays
+	var skin: Skin
+	var worn: Dictionary = {}        # which pieces -> [mesh, {bone name: true}, tip of the weapon]
+
+
+class Body:
+	var kind: String
+	var key: String
+	var node: Node3D
+	var root: Node3D                 # carries the falling over and the steps of a movement
+	var bones: Skeleton3D
+	var mesh: MeshInstance3D
+	var turn_of: Array = []          # [track, bone]
+	var turn_fingers: Array = []
+	var move_of: Array = []
+	var root_turn: int = -1
+	var root_move: int = -1
+	var legs: Dictionary = {}
+	var limbs: Array = []
+	var hand: int = -1
+	var tip: Vector3
+	var act: String = ""
+	var time: float = 0.0
+	var yaw: float = 0.0
+	var spin: float = 0.0
+	var steps: float = 0.0
+	var mix: float = 1.0
+	var mix_for: float = 0.1
+	var was: Array[Quaternion] = []
+	var was_at: Dictionary = {}
+	var was_root: Transform3D
+	var chains: Array = []           # of loose cloth: {bones, hold, rest, long, off_legs, at, old}
+	var trail: Array = []            # [tip, further in, age]
+
+
+func _ready() -> void:
+	for seen_through: bool in [false, true]:
+		var skin: ShaderMaterial = _pass(preload("res://render/shaders/live_figure.gdshader"))
+		skin.set_shader_parameter("palette_lut", Palettes.texture())
+		var ink: ShaderMaterial = _pass(preload("res://render/shaders/live_ink.gdshader"))
+		skin.next_pass = ink
+		if seen_through:
+			ink.next_pass = _pass(preload("res://render/shaders/live_xray.gdshader"))
+			(ink.next_pass as ShaderMaterial).render_priority = 1
+		_looks.append(skin)
+	_trails = ImmediateMesh.new()
+	var node: MeshInstance3D = MeshInstance3D.new()
+	node.mesh = _trails
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var plain: StandardMaterial3D = StandardMaterial3D.new()
+	plain.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	plain.vertex_color_use_as_albedo = true
+	plain.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	plain.cull_mode = BaseMaterial3D.CULL_DISABLED
+	node.material_override = plain
+	add_child(node)
+	fit_to_pitch(MasterCamera.PITCH)
+
+
+func _pass(shader: Shader) -> ShaderMaterial:
+	var m: ShaderMaterial = ShaderMaterial.new()
+	m.shader = shader
+	_shaders.append(m)
+	return m
+
+
+## Lays everybody on the ground along the sunlight, for one more draw call each. lean: where the tip of a one metre tall thing falls.
+func cast_shadows(lean: Vector2) -> void:
+	for skin: ShaderMaterial in _looks:
+		var m: ShaderMaterial = _pass(preload("res://render/shaders/live_shadow.gdshader"))
+		m.set_shader_parameter("lean", lean)
+		m.render_priority = -1
+		m.next_pass = skin.next_pass.next_pass
+		skin.next_pass.next_pass = m
+	fit_to_pitch(MasterCamera.PITCH)
+
+
+## Where the chin of somebody standing is, from their feet.
+func chin(kind: String) -> Vector3:
+	return _lean * Vector3(0, _kind(kind).tall * 0.865, 0)
+
+
+## Matches the lean of the bodies to the camera.
+func fit_to_pitch(pitch: float) -> void:
+	var stretch: float = lerpf(1.0, 1.0 / cos(deg_to_rad(pitch)), 0.85)
+	var a: float = deg_to_rad(SEEN_FROM)
+	var toward: Vector3 = Vector3(0, sin(deg_to_rad(pitch)), cos(deg_to_rad(pitch))) * 0.5
+	_lean = Basis(Vector3.RIGHT, Vector3.UP * stretch * cos(a) + toward * sin(a), Vector3.DOWN * stretch * sin(a) + toward * cos(a))
+	for m: ShaderMaterial in _shaders:
+		m.set_shader_parameter("upright", Basis(Vector3.RIGHT, a) * _lean.inverse())
+		m.set_shader_parameter("leaned", _lean)
+		m.set_shader_parameter("unleaned", _lean.inverse())
+
+
+## Lights people with the same lamps as the stone they stand on.
+func light_with(lamps: Dictionary) -> void:
+	_lamps = lamps
+
+
+func begin() -> void:
+	_seen.clear()
+
+
+func finish(delta: float = 0.0) -> void:
+	for who: Variant in _bodies.keys():
+		if not _seen.has(who):
+			(_bodies[who] as Body).node.queue_free()
+			_bodies.erase(who)
+	_draw_trails(delta)
+
+
+# ------------------------------------------------------------------ what somebody is made of
+
+static func kind_of(layers: Array[String]) -> String:
+	var slight: bool = false
+	for l: String in layers:
+		if l == "body_chief": return "chief"
+		if l == "body_toad": return "toad"
+		if DRAKES.has(l): return l.trim_prefix("body_")
+		if l.begins_with("body_warg"): return "warg"
+		if l.begins_with("body_goblin"): return "goblin"
+		if l.begins_with("body_hob"): return "hob"
+		slight = slight or l.ends_with("_slim") or ModularSpriteAssembler.SLIGHT_HEADS.has(l)
+	if layers.size() == 1 and layers[0].begins_with("main_"):          # lying about: whoever has one like it
+		for kind: String in ["man", "goblin", "hob"]:
+			if not pieces_of(kind, layers).is_empty():
+				return kind
+	return "woman" if slight else "man"
+
+
+static var _cuts: Dictionary = {}         # worked out once for each set of looks
+
+## The haircut of somebody's portrait. "" when their looks do not say.
+static func cut_of(visual: Dictionary) -> String:
+	if visual.is_empty():
+		return ""
+	var key: int = visual.hash()
+	if not _cuts.has(key):
+		if _cuts.size() > 400:
+			_cuts.clear()
+		_cuts[key] = Dna.pick(Dna.of(visual), "hair")
+	return _cuts[key]
+
+
+## The pieces for a set of layers. cut: the exact haircut, when it is known; the layers only say roughly.
+static func pieces_of(kind: String, layers: Array[String], cut: String = "") -> Array[String]:
+	var out: Array[String] = []
+	var known: Dictionary = _kind(kind).pieces
+	var whole: bool = layers.any(func(l: String) -> bool: return l.begins_with("body_") or l.begins_with("head_"))
+	for l: String in ["face", "eyes", "shut", "brows"]:
+		if known.has(l) and whole:       # a weapon can also lie about by itself
+			out.append(l)
+	for l: String in layers:
+		var plain: String = l.trim_suffix("_slim")
+		if plain.begins_with("main_") or plain.begins_with("off_"):
+			plain = plain.trim_suffix("_gob").trim_suffix("_hob")
+		if plain == "body_warg_rider":
+			plain = "body_warg"
+		var add_these: Array = PIECES.get(plain, [plain])
+		if plain.begins_with("head_") and (kind == "man" or kind == "woman"):
+			var head: String = plain.trim_prefix("head_")
+			add_these = HEADS.get(head, ["hair_" + head])
+			if known.has("hair_" + cut) and not head in ["bandana", "hood", "helm", "bald"]:
+				add_these = ["hair_" + cut] + add_these.filter(func(p: String) -> bool: return p.begins_with("beard"))
+		elif plain.begins_with("hair_"):
+			continue                     # the back of a head of hair, which here is one piece with the front
+		for p: String in add_these:
+			if known.has(p) and not out.has(p):
+				out.append(p)
+	return out
+
+
+static func _kind(called: String) -> Kind:
+	if _kinds.has(called):
+		return _kinds[called]
+	var k: Kind = Kind.new()
+	k.scene = load("res://assets/live/%s.glb" % called)
+	var told: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/live/%s.json" % called))
+	k.spans = told["spans"]
+	k.tall = told["tall"]
+	var one: Node = k.scene.instantiate()
+	var player: AnimationPlayer = one.find_children("*", "AnimationPlayer", true, false)[0]
+	k.clip = player.get_animation(player.get_animation_list()[0])
+	k.start = INF
+	for i: int in k.clip.get_track_count():
+		k.start = minf(k.start, k.clip.track_get_key_time(i, 0))
+	for m: MeshInstance3D in one.find_children("*", "MeshInstance3D", true, false):
+		var a: Array = m.mesh.surface_get_arrays(0)
+		var at: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		var flat: PackedVector2Array = PackedVector2Array()
+		var deep: PackedVector2Array = PackedVector2Array()
+		for v: Vector3 in at:            # where a corner is at rest, for what is painted on: nicks, dirt
+			flat.append(Vector2(v.x, v.y))
+			deep.append(Vector2(v.z, 0.0))
+		if MOVING.has(String(m.name)):
+			var c: PackedColorArray = a[Mesh.ARRAY_COLOR]
+			for i: int in c.size():
+				c[i].b = float(MOVING[String(m.name)]) / 16.0
+			a[Mesh.ARRAY_COLOR] = c
+		var keep: Array = []
+		keep.resize(Mesh.ARRAY_MAX)
+		for what: int in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_COLOR, Mesh.ARRAY_BONES, Mesh.ARRAY_WEIGHTS, Mesh.ARRAY_INDEX]:
+			keep[what] = a[what]
+		keep[Mesh.ARRAY_TEX_UV] = flat
+		keep[Mesh.ARRAY_TEX_UV2] = deep
+		k.pieces[String(m.name)] = keep
+		k.skin = m.skin
+	one.free()
+	_kinds[called] = k
+	return k
+
+
+## All pieces as one mesh, so that a figure is one thing to draw however much it wears.
+static func _dress(k: Kind, pieces: Array[String]) -> Array:
+	var key: String = "|".join(pieces)
+	if k.worn.has(key):
+		return k.worn[key]
+	var all: Array = []
+	all.resize(Mesh.ARRAY_MAX)
+	var tip: Vector3 = Vector3.INF
+	var used: Dictionary = {}
+	for p: String in pieces:
+		var a: Array = k.pieces[p]
+		var n: int = 0 if all[Mesh.ARRAY_VERTEX] == null else (all[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+		var index: PackedInt32Array = (a[Mesh.ARRAY_INDEX] as PackedInt32Array).duplicate()
+		for i: int in index.size():
+			index[i] += n
+		for what: int in Mesh.ARRAY_MAX:
+			var more: Variant = index if what == Mesh.ARRAY_INDEX else a[what]
+			if more == null:
+				continue
+			if all[what] == null:
+				all[what] = more.duplicate()
+			else:
+				all[what].append_array(more)
+		if p.begins_with("main_"):
+			tip = _far_end(a[Mesh.ARRAY_VERTEX])
+		for b: int in a[Mesh.ARRAY_BONES]:
+			used[b] = true
+	var mesh: ArrayMesh = ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, all, [], _coarser(all))
+	mesh.custom_aabb = AABB(Vector3(-2, -1, -2), Vector3(4, 4, 4))
+	var bones: Dictionary = {}
+	for b: int in used:
+		bones[k.skin.get_bind_name(b)] = true
+	k.worn[key] = [mesh, bones, tip]
+	return k.worn[key]
+
+
+## The same body with fewer corners, for when it is small in the picture: {how far off the shape is, in metres: index}.
+static func _coarser(all: Array) -> Dictionary:
+	var im: ImporterMesh = ImporterMesh.new()
+	im.add_surface(Mesh.PRIMITIVE_TRIANGLES, all)
+	im.generate_lods(60.0, 0.0, [])
+	var out: Dictionary = {}
+	for i: int in im.get_surface_lod_count(0):
+		out[im.get_surface_lod_size(0, i)] = im.get_surface_lod_indices(0, i)
+	return out
+
+
+## The corner of a weapon farthest from its middle on the side that is not the grip: the point.
+static func _far_end(at: PackedVector3Array) -> Vector3:
+	var middle: Vector3 = Vector3.ZERO
+	for v: Vector3 in at:
+		middle += v / at.size()
+	var best: Vector3 = at[0]
+	for v: Vector3 in at:
+		if v.distance_squared_to(middle) > best.distance_squared_to(middle):
+			best = v
+	return best
+
+
+func _make(kind: String, yaw: float) -> Body:
+	var k: Kind = _kind(kind)
+	var b: Body = Body.new()
+	b.kind = kind
+	b.yaw = yaw
+	b.node = Node3D.new()
+	add_child(b.node)
+	var scene: Node = k.scene.instantiate()
+	b.node.add_child(scene)
+	b.bones = scene.find_children("*", "Skeleton3D", true, false)[0]
+	var player: AnimationPlayer = scene.find_children("*", "AnimationPlayer", true, false)[0]
+	b.root = b.bones
+	for i: int in k.clip.get_track_count():
+		var path: NodePath = k.clip.track_get_path(i)
+		var turns: bool = k.clip.track_get_type(i) == Animation.TYPE_ROTATION_3D
+		var moves: bool = k.clip.track_get_type(i) == Animation.TYPE_POSITION_3D
+		if path.get_subname_count() == 0:
+			b.root = player.get_node(player.root_node).get_node(path)
+			if turns: b.root_turn = i
+			elif moves: b.root_move = i
+			continue
+		var called: String = path.get_subname(0)
+		var bone: int = b.bones.find_bone(called)
+		if LOOSE.any(func(l: String) -> bool: return called.begins_with(l)):
+			continue
+		if turns and FINGERS.any(func(f: String) -> bool: return called.begins_with(f)): b.turn_fingers.append([i, bone])
+		elif turns: b.turn_of.append([i, bone])
+		elif moves: b.move_of.append([i, bone])
+		else: b.bones.set_bone_pose_scale(bone, k.clip.scale_track_interpolate(i, k.start))
+	player.queue_free()
+	for l: String in LEGS:
+		if b.bones.find_bone(l) >= 0:
+			b.legs[b.bones.find_bone(l)] = true
+	if b.bones.find_bone("thigh_l") >= 0:
+		for l: Array in LIMBS:
+			b.limbs.append([b.bones.find_bone(l[0]), b.bones.find_bone(l[1]), l[2]])
+	b.hand = b.bones.find_bone("hand_r")
+	var many: Array = scene.find_children("*", "MeshInstance3D", true, false)
+	b.mesh = many[0]
+	for i: int in range(1, many.size()):
+		many[i].free()
+	b.mesh.skin = k.skin
+	b.mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return b
+
+
+func _wear(b: Body, pieces: Array[String], key: String) -> void:
+	var made: Array = _dress(_kind(b.kind), pieces)
+	b.key = key
+	b.mesh.mesh = made[0]
+	b.tip = b.bones.get_bone_global_rest(b.hand).affine_inverse() * (made[2] as Vector3) if b.hand >= 0 and (made[2] as Vector3).is_finite() else Vector3.INF
+	b.chains.clear()
+	if b.bones.find_bone("skirt_0_0") < 0:
+		return
+	for c: int in 8:
+		_chain(b, "skirt_%d_" % c, 3, made[1])
+	for c: int in 3:
+		_chain(b, "cape_%d_" % c, 4, made[1])
+	_chain(b, "scarf_", 4, made[1])
+	_chain(b, "hair_", 3, made[1])
+
+
+func _chain(b: Body, called: String, n: int, used: Dictionary) -> void:
+	while n > 0 and not used.has(StringName(called + str(n - 1))):
+		n -= 1
+	if n == 0:
+		return
+	var ids: Array[int] = []
+	var rest: Array[Transform3D] = []
+	var hold: int = b.bones.get_bone_parent(b.bones.find_bone(called + "0"))
+	var into: Transform3D = b.bones.get_bone_global_rest(hold).affine_inverse()
+	for j: int in n:
+		ids.append(b.bones.find_bone(called + str(j)))
+		rest.append(into * b.bones.get_bone_global_rest(ids[j]))
+	var next: int = b.bones.find_bone(called + "1")
+	b.chains.append({"bones": ids, "hold": hold, "rest": rest, "long": (b.bones.get_bone_global_rest(ids[0]).origin).distance_to(b.bones.get_bone_global_rest(next).origin),
+		"stiff": 0.10 if called.begins_with("skirt") else 0.05 if called.begins_with("cape") else 0.045 if called.begins_with("scarf") else 0.12,
+		"off_legs": called.begins_with("skirt") or called.begins_with("cape"), "at": PackedVector3Array(), "old": PackedVector3Array()})
+
+
+# ------------------------------------------------------------------ every frame
+
+## Which movement a state is with this in the hands.
+static func act_of(kind: String, state: String, layers: Array[String]) -> String:
+	var act: String = ModularSpriteAssembler.act(state, layers)
+	var has: Dictionary = _kind(kind).spans
+	var main: String = ""
+	var both: bool = true
+	for l: String in layers:
+		if l.begins_with("main_"):
+			main = l.trim_prefix("main_").trim_suffix("_slim").trim_suffix("_gob").trim_suffix("_hob")
+		elif l.begins_with("off_") and not l.begins_with("off_satchel"):
+			both = false
+	var pole: bool = POLES.has(main)
+	var better: String = act
+	if has.has(state) and state.begins_with("ride"):
+		return state
+	match act:
+		"ready": better = "ready_bow" if main == "bow" else "ready_pole" if pole and both else act
+		"idle": better = "idle_pole" if pole else act
+		"attack": better = act if pole and both else "stab"
+		"shoot": better = "shoot_cross" if main == "crossbow" else "cast" if main == "crook" else act
+	return better if has.has(better) else act if has.has(act) else state if has.has(state) else "idle"
+
+
+## who: anything that stays the same for this one from frame to frame.
+## face: direction on the ground; toward +y is toward the camera.
+## opts, all optional:
+##   outline: Color   a line of that colour around the whole figure
+##   xray: Color      (or true for cyan) shows as a flat shape through anyone standing in front
+##   tint: Color      multiplies the colours, for frost, poison or a corpse
+##   worn: bool       the steel is dull and nicked
+##   light: float     1.0 is normal; scales what glows by itself
+##   mood: String     "worried", "shocked", "angry" or "tired"
+##   cut: String      the exact haircut
+func add(who: Variant, layers: Array[String], row: int, at: Vector3, state: String, t: float, face: Vector2, delta: float,
+		flash: float = 0.0, fade: float = 0.0, glow: float = 0.0, size: float = 1.0, opts: Dictionary = {}) -> void:
+	var goal: float = atan2(face.x, face.y)
+	var key: String = "|".join(layers) + str(opts.get("cut", ""))
+	var b: Body = _bodies.get(who)
+	if b == null or b.key != key:
+		var kind: String = kind_of(layers)
+		if b != null and b.kind != kind:
+			b.node.queue_free()
+			b = null
+		if b == null:
+			b = _make(kind, goal)
+			_bodies[who] = b
+		_wear(b, pieces_of(kind, layers, opts.get("cut", "")), key)
+	_seen[who] = true
+	delta = minf(delta, 0.05)
+	var act: String = act_of(b.kind, state, layers)
+	_turn(b, goal, act, delta)
+	_pose(b, act, t, delta)
+	b.node.transform = Transform3D(_lean * Basis(Vector3.UP, b.yaw).scaled(Vector3.ONE * size), at)
+	if layers.has("body_warg_rider"):
+		_rider(who, b, row, at, state, t, face, delta, flash, fade, glow, size, opts)
+	elif opts.has("sits_on"):            # the seat is where the hips have to be
+		b.node.position += (opts["sits_on"] as Vector3) - b.node.transform * _between(b) * b.bones.get_bone_global_pose(b.bones.find_bone("pelvis")).origin
+	_cloth(b, Transform3D(Basis(Vector3.UP, b.yaw), at / size), delta)
+	_trail(b, delta)
+	var through: Variant = opts.get("xray")
+	var hidden: bool = through is Color or (through is bool and through)
+	var ring: Variant = opts.get("outline")
+	var tint: Color = opts.get("tint", Color.WHITE)
+	var c: Color = (ring as Color).srgb_to_linear() if ring is Color else Color(0.0044, 0.0033, 0.0070)
+	var shut: bool = state in ["hit", "death"] and (state == "hit" or t > 0.45) or bool(opts.get("asleep", false)) or state == "idle" and fposmod(t + float(hash(who) % 40) * 0.1, 4.1) < 0.14
+	var aimed: bool = act == "shoot" and b.time < 5.0 / 12.0
+	var m: MeshInstance3D = b.mesh
+	m.material_override = _looks[int(hidden)]
+	m.set_instance_shader_parameter("row", float(row))
+	m.set_instance_shader_parameter("mods", Vector4(flash, fade, glow, float(opts.get("light", 1.0))))
+	m.set_instance_shader_parameter("tint", Vector3(tint.r, tint.g, tint.b))
+	m.set_instance_shader_parameter("ring", Vector4(c.r, c.g, c.b, 1.0 if ring is Color else 0.0))
+	m.set_instance_shader_parameter("look", Vector4(float(shut), float(aimed), float(MOODS.get(opts.get("mood", ""), 0.0)), float(opts.get("worn", false))))
+	if hidden:
+		var x: Color = (through as Color if through is Color else Color("38bdf8")).srgb_to_linear()
+		m.set_instance_shader_parameter("through", Vector3(x.r, x.g, x.b))
+	if not _lamps.is_empty():
+		_lamplight(m, at)
+
+
+const RIDER: Array[String] = ["body_goblin_leather", "head_goblin", "main_spear"]
+
+## A goblin in the saddle, until the beast falls.
+func _rider(who: Variant, beast: Body, row: int, at: Vector3, state: String, t: float, face: Vector2, delta: float, flash: float, fade: float, glow: float, size: float, opts: Dictionary) -> void:
+	var more: Dictionary = opts.duplicate()
+	var does: String = state
+	if state != "death" or t < 0.3:
+		var s: Skeleton3D = beast.bones
+		more["sits_on"] = beast.node.transform * _between(beast) * (s.get_bone_global_pose(s.find_bone("waist")) * Vector3(0, -0.02, 0)) + _lean * Vector3(0, 0.24, 0) * size
+		does = "ride_stab" if state in ["attack", "weapon_swing"] else "ride"
+	add([who, "rider"], RIDER, row, at + (Vector3(face.y, 0, -face.x).normalized() * 0.85 if does == "death" else Vector3.ZERO), does, t, face, delta, flash, fade, glow, size, more)
+
+
+## What the lamps of the base throw on somebody: how much of which colour, and from which side of the picture.
+func _lamplight(m: MeshInstance3D, at: Vector3) -> void:
+	var sum: Vector3 = Vector3.ZERO
+	var side: Vector2 = Vector2.ZERO
+	var chest: Vector3 = at + Vector3(0, 1.2, 0)
+	var where: Array = _lamps["lamp_at"]
+	var colour: Array = _lamps["lamp_color"]
+	for i: int in int(_lamps["lamp_count"]):
+		var l: Vector4 = where[i]
+		var d: Vector3 = Vector3(l.x, l.y, l.z) - chest
+		var q: float = d.length_squared() / (l.w * l.w)
+		if q < 1.0:
+			var near: float = (1.0 - q) * (1.0 - q)
+			var c: Vector4 = colour[i]
+			sum += Vector3(c.x, c.y, c.z) * near
+			side += Vector2(d.x, d.y) / maxf(d.length(), 0.1) * near
+	m.set_instance_shader_parameter("lamp", (sum * 0.75).min(Vector3.ONE * 1.3))
+	m.set_instance_shader_parameter("lampside", side)
+
+
+## Gathers speed and loses it again, never past the goal, and always the short way round.
+func _turn(b: Body, goal: float, act: String, delta: float) -> void:
+	if act == "death":
+		return
+	b.spin += (angle_difference(b.yaw, goal) * TURN * TURN - b.spin * 2.0 * TURN) * delta
+	b.yaw = wrapf(b.yaw + b.spin * delta, -PI, PI)
+
+
+## Where in the clip a moment of a movement lies.
+func _clip_time(k: Kind, act: String, t: float) -> float:
+	var s: Array = k.spans[act]
+	return k.start + float(s[0]) + (fposmod(t, float(s[1])) if s[2] else clampf(t, 0.0, float(s[1])))
+
+
+func _pose(b: Body, act: String, t: float, delta: float) -> void:
+	var s: Skeleton3D = b.bones
+	var k: Kind = _kinds[b.kind]
+	var changed: bool = act != b.act
+	if changed:
+		if b.act != "":
+			b.was.clear()
+			for r: Array in b.turn_of:
+				b.was.append(s.get_bone_pose_rotation(r[1]))
+			for r: Array in b.move_of:
+				b.was_at[r[1]] = s.get_bone_pose_position(r[1])
+			b.was_root = b.root.transform
+			b.mix = 0.0
+			b.mix_for = float(BLEND.get(act, BLEND_ELSE))
+		b.act = act
+		b.time = t
+	elif bool(k.spans[act][2]) or absf(t - b.time) < delta * 2.5:
+		b.time = t
+	else:
+		b.time = move_toward(b.time, t, delta * 2.5)      # a technique jumps between drawings; a body has to get there
+	b.mix = minf(1.0, b.mix + delta / b.mix_for)
+	var mix: float = smoothstep(0.0, 1.0, b.mix)
+	var time: float = _clip_time(k, act, b.time)
+	# Whoever turns on the spot takes small steps for it
+	var stepping: float = clampf(absf(b.spin) * 0.16 - 0.12, 0.0, 0.6) if STILL.has(act) and not b.legs.is_empty() else 0.0
+	b.steps += delta * 1.3
+	var step_time: float = _clip_time(k, "walk", b.steps)
+	for i: int in b.turn_of.size():
+		var bone: int = b.turn_of[i][1]
+		var q: Quaternion = k.clip.rotation_track_interpolate(b.turn_of[i][0], time)
+		if stepping > 0.0 and b.legs.has(bone):
+			q = q.slerp(k.clip.rotation_track_interpolate(b.turn_of[i][0], step_time), stepping)
+		s.set_bone_pose_rotation(bone, b.was[i].slerp(q, mix) if mix < 1.0 else q)
+	if changed:                          # a grip hardly changes within a movement
+		for r: Array in b.turn_fingers:
+			s.set_bone_pose_rotation(r[1], k.clip.rotation_track_interpolate(r[0], time))
+	for r: Array in b.move_of:
+		var p: Vector3 = k.clip.position_track_interpolate(r[0], time)
+		s.set_bone_pose_position(r[1], (b.was_at[r[1]] as Vector3).lerp(p, mix) if mix < 1.0 else p)
+	if b.root_turn >= 0:
+		var whole: Transform3D = Transform3D(Basis(k.clip.rotation_track_interpolate(b.root_turn, time)),
+			k.clip.position_track_interpolate(b.root_move, time) if b.root_move >= 0 else b.root.position)
+		b.root.transform = b.was_root.interpolate_with(whole, mix) if mix < 1.0 else whole
+
+
+## Cloth hangs from the body and comes after it: points on strings, held a little to the shape they were cut in, kept off the legs.
+func _cloth(b: Body, stand: Transform3D, delta: float) -> void:
+	if b.chains.is_empty() or delta <= 0.0:
+		return
+	var s: Skeleton3D = b.bones
+	var out: Transform3D = stand * _between(b)           # from the skeleton to the ground it stands on, without the lean
+	var back: Transform3D = out.affine_inverse()
+	var from: Array[Vector3] = []
+	var to: Array[Vector3] = []
+	for l: Array in b.limbs:
+		from.append(out * s.get_bone_global_pose(l[0]).origin)
+		to.append(out * s.get_bone_global_pose(l[1]).origin)
+	var drag: float = pow(0.90, delta * 60.0)
+	for c: Dictionary in b.chains:
+		var ids: Array[int] = c["bones"]
+		var n: int = ids.size()
+		var held: Transform3D = s.get_bone_global_pose(c["hold"])
+		var hold: Transform3D = out * held
+		var at: PackedVector3Array = c["at"]
+		var old: PackedVector3Array = c["old"]
+		var long: float = c["long"]
+		var want: PackedVector3Array = PackedVector3Array()
+		for j: int in n:
+			want.append(hold * (c["rest"][j] as Transform3D).origin)
+		want.append(want[n - 1] + (hold.basis * (c["rest"][n - 1] as Transform3D).basis.y).normalized() * long)
+		if at.is_empty() or at[0].distance_to(want[0]) > 1.5:
+			at = want.duplicate()
+			old = want.duplicate()
+		at[0] = want[0]
+		var stiff: float = float(c["stiff"]) * delta * 60.0
+		for j: int in range(1, n + 1):
+			var here: Vector3 = at[j]
+			var p: Vector3 = here + (here - old[j]) * drag + Vector3.DOWN * 9.0 * delta * delta
+			old[j] = here
+			p = p.lerp(at[j - 1] + (want[j] - want[j - 1]), stiff)
+			if c["off_legs"]:
+				for i: int in from.size():
+					var wide: float = b.limbs[i][2]
+					var on: Vector3 = Geometry3D.get_closest_point_to_segment(p, from[i], to[i])
+					var off: Vector3 = p - on
+					if off.length_squared() < wide * wide:
+						p = on + (off.normalized() if off.length() > 0.001 else (want[j] - on).normalized()) * wide
+			p.y = maxf(p.y, stand.origin.y + 0.03)
+			at[j] = at[j - 1] + (p - at[j - 1]).normalized() * long
+		c["at"] = at
+		c["old"] = old
+		for j: int in n:
+			var cut: Transform3D = held * (c["rest"][j] as Transform3D)
+			var was: Vector3 = (back.basis * (want[j + 1] - want[j])).normalized()
+			var now: Vector3 = (back.basis * (at[j + 1] - at[j])).normalized()
+			s.set_bone_global_pose(ids[j], Transform3D(Basis(Quaternion(was, now)) * cut.basis, back * at[j]))
+
+
+## From the skeleton up to the node that is placed on the ground.
+func _between(b: Body) -> Transform3D:
+	var out: Transform3D = Transform3D.IDENTITY
+	var n: Node3D = b.bones
+	while n != b.node:
+		out = n.transform * out
+		n = n.get_parent()
+	return out
+
+
+## A cut leaves its path in the air for a moment.
+func _trail(b: Body, delta: float) -> void:
+	for p: Array in b.trail:
+		p[2] += delta
+	b.trail = b.trail.filter(func(p: Array) -> bool: return p[2] < 0.10)
+	if CUTS.has(b.act) and b.tip.is_finite() and b.time > 0.17 and b.time < 0.42 and delta > 0.0:
+		var hand: Transform3D = b.node.transform * _between(b) * b.bones.get_bone_global_pose(b.hand)
+		b.trail.append([hand * b.tip, hand * (b.tip * 0.62), 0.0])
+
+
+func _draw_trails(_delta: float) -> void:
+	_trails.clear_surfaces()
+	for who: Variant in _bodies:
+		var path: Array = (_bodies[who] as Body).trail
+		if path.size() < 2:
+			continue
+		_trails.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+		for p: Array in path:
+			var left: float = 1.0 - float(p[2]) / 0.10
+			_trails.surface_set_color(Color(0.93, 0.95, 1.0, 0.75 * left))
+			_trails.surface_add_vertex(p[0])
+			_trails.surface_set_color(Color(0.93, 0.95, 1.0, 0.0))
+			_trails.surface_add_vertex((p[0] as Vector3).lerp(p[1], left))
+		_trails.surface_end()

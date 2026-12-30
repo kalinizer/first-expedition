@@ -16,27 +16,27 @@
     "drowned_stair": {
       "builder": "sunken", "beyond": {}, "clock": false, "wet": 0.35,
       "relief": {"north": [0.8, 0.0, 1, 1.0], "south": [1.2, -2.0, 1, 1.0], "west": [2.0, 0.0, 1, 1.0], "east": [2.0, 0.0, 1, 1.0]},
-      "light": {"sun": [-52, 150], "sun_color": "cfe6e0", "sun_energy": 1.15, "ambient": "6f94a0", "ambient_energy": 0.78, "haze": "2c4a50", "mist": 0.55, "sky": "7fa8b0", "saturation": 1.0}},
+      "light": {"sun": [-52, 150], "sun_color": "cfe6e0", "sun_energy": 1.15, "ambient": "6f94a0", "ambient_energy": 0.78, "haze": "2c4a50", "mist": 0.28, "sky": "7fa8b0", "saturation": 1.0}},
     "cistern": {
       "builder": "sunken", "beyond": {}, "clock": false, "wet": 0.35,
       "relief": {"north": [0.8, 0.0, 1, 1.0], "south": [1.2, -2.0, 1, 1.0], "west": [2.0, 0.0, 1, 1.0], "east": [2.0, 0.0, 1, 1.0]},
-      "light": {"sun": [-58, 140], "sun_color": "9fd0d8", "sun_energy": 0.95, "ambient": "5f86a4", "ambient_energy": 0.8, "haze": "1c3844", "mist": 0.45, "sky": "5f94a8", "saturation": 1.04}},
+      "light": {"sun": [-58, 140], "sun_color": "9fd0d8", "sun_energy": 0.95, "ambient": "5f86a4", "ambient_energy": 0.8, "haze": "1c3844", "mist": 0.28, "sky": "5f94a8", "saturation": 1.04}},
     "gallery": {
       "builder": "sunken", "beyond": {}, "clock": false, "wet": 0.35,
       "relief": {"north": [0.8, 0.0, 1, 1.0], "south": [1.2, -2.0, 1, 1.0], "west": [2.0, 0.0, 1, 1.0], "east": [2.0, 0.0, 1, 1.0]},
-      "light": {"sun": [-40, 158], "sun_color": "f0d8a8", "sun_energy": 1.25, "ambient": "6a8494", "ambient_energy": 0.7, "haze": "3a4648", "mist": 0.5, "sky": "b0b8a0", "saturation": 1.0}},
+      "light": {"sun": [-40, 158], "sun_color": "f0d8a8", "sun_energy": 1.25, "ambient": "6a8494", "ambient_energy": 0.7, "haze": "3a4648", "mist": 0.28, "sky": "b0b8a0", "saturation": 1.0}},
     "hatchery": {
       "builder": "nest", "beyond": {}, "clock": false, "tiles": {"grass": "ash"}, "wet": 0.35,
       "relief": {"north": [0.8, 0.0, 1, 1.0], "south": [1.2, -2.0, 1, 1.0], "west": [2.0, 0.0, 1, 1.0], "east": [2.0, 0.0, 1, 1.0]},
-      "light": {"sun": [-46, 150], "sun_color": "e8b080", "sun_energy": 1.05, "ambient": "6a7aa0", "ambient_energy": 0.72, "haze": "2a2a38", "mist": 0.45, "sky": "8a7a80", "saturation": 1.06}},
+      "light": {"sun": [-46, 150], "sun_color": "e8b080", "sun_energy": 1.05, "ambient": "6a7aa0", "ambient_energy": 0.72, "haze": "2a2a38", "mist": 0.28, "sky": "8a7a80", "saturation": 1.06}},
     "shed_skins": {
       "builder": "nest", "beyond": {}, "clock": false, "wet": 0.35,
       "relief": {"north": [0.8, 0.0, 1, 1.0], "south": [1.2, -2.0, 1, 1.0], "west": [2.0, 0.0, 1, 1.0], "east": [2.0, 0.0, 1, 1.0]},
-      "light": {"sun": [-50, 140], "sun_color": "d8dcc8", "sun_energy": 1.1, "ambient": "70889a", "ambient_energy": 0.76, "haze": "34423f", "mist": 0.55, "sky": "94a8a0", "saturation": 0.96}},
+      "light": {"sun": [-50, 140], "sun_color": "d8dcc8", "sun_energy": 1.1, "ambient": "70889a", "ambient_energy": 0.76, "haze": "34423f", "mist": 0.28, "sky": "94a8a0", "saturation": 0.96}},
     "causeway": {
       "builder": "nest", "beyond": {}, "clock": false, "tiles": {"path": "stone_pale"}, "wet": 0.35,
       "relief": {"north": [0.8, 0.0, 1, 1.0], "south": [1.2, -2.0, 1, 1.0], "west": [2.0, 0.0, 1, 1.0], "east": [2.0, 0.0, 1, 1.0]},
-      "light": {"sun": [-44, 160], "sun_color": "a8c4ff", "sun_energy": 0.95, "ambient": "5a70a8", "ambient_energy": 0.78, "haze": "1c2a44", "mist": 0.55, "sky": "5a78b0", "saturation": 1.02}},
+      "light": {"sun": [-44, 160], "sun_color": "a8c4ff", "sun_energy": 0.95, "ambient": "5a70a8", "ambient_energy": 0.78, "haze": "1c2a44", "mist": 0.28, "sky": "5a78b0", "saturation": 1.02}},
     "black_half": {
       "builder": "nest", "beyond": {}, "clock": false, "tiles": {"earth": "stone_dark", "grass": "ash", "path": "stone_pale"}, "wet": 0.35,
       "relief": {"north": [0.8, 0.0, 1, 1.0], "south": [1.2, -2.0, 1, 1.0], "west": [2.0, 0.0, 1, 1.0], "east": [2.0, 0.0, 1, 1.0]},

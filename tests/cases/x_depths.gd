@@ -65,7 +65,7 @@ func _floors() -> void:
 	check(fair, "no more than six at once")
 	check(open, "no pool is as wide as the hall")
 	for kind: String in Tables.table("floors_1_20")["monsters"]:
-		if MonsterFactory.row(kind).get("sheet", "") == "deep":
+		if Depths.lives_there(kind):
 			check(met.has(kind), "%s is met down there" % kind)
 			check(not Tables.table("floors_1_20")["monsters"][kind].has("mindless"), "%s has no word nobody reads" % kind)
 	for f: int in range(11, 21):
@@ -152,6 +152,7 @@ func _breath() -> void:
 	target.pos = Vector2(11, 8)
 	var foes: Array[CombatUnit] = [target]
 	dragon.special_cd["breath"] = 0.0
+	sim.time = 10.0                      # no boss does anything special in the first five seconds
 	for k: String in ["slam", "charge", "roar", "call"]:
 		dragon.special_cd[k] = 99.0
 	for i: int in 400:

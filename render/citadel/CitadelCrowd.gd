@@ -13,7 +13,6 @@ const PIPS: Dictionary = {"sweat": 0, "spark": 1, "eye": 2, "quarrel": 3, "sleep
 ## What floats, small, over whoever does it. The larger marks are for what the Master can do something about, and take its place.
 const SIGNS: Dictionary = {"Train": "swords", "Craft": "spark", "Cook": "pot", "Eat": "bowl", "Rest": "seat", "Heal": "cross", "Talk": "words", "Mourn": "candle",
 	"Duel": "quarrel", "Brood": "cloud", "Petition": "letter", "Build": "saw", "Compose": "gem", "Dig": "shovel", "Study": "map", "Spar": "swords"}
-const NO_OPTS: Dictionary = {}
 const ABED: float = 0.80               # a head on a pillow, smaller than one on its feet, because beds are
 
 const LOW: float = ThreeTerraceCitadel.LOW
@@ -56,7 +55,7 @@ const KEEP_SPOTS: Dictionary = {
 ## Whose ground each kind of standing place belongs to.
 const BELONGS: Dictionary = {"Build": "workshop", "Compose": "altar", "Study": "tactics", "Spar": "arena"}
 
-var assembler: ModularSpriteAssembler
+var figures: LiveFigures
 var marks: GroundMarks
 var sparks: Sparks
 var citadel: ThreeTerraceCitadel
@@ -70,7 +69,6 @@ var _lived: float = 0.0               # lobby seconds so far: every movement goe
 var _read: float = 0.0                # real seconds in which time was running: words stay as long as it takes to read them
 var _pip_rows: Array[Array] = []
 var _night: bool = false
-var _chin_at: float = 0.0
 var _worn: Dictionary = {}             # hero id -> {until, row, base, by_job}: what they wear, worked out twice a second, not sixty times
 var _feuds_in: float = 0.0
 var _lessons: Dictionary = {}          # hero id -> its place in "Lesson" above, or -1 for a lesson at a post
@@ -83,9 +81,8 @@ static var _heard: Dictionary = {}     # exchange id -> when, so that an hour go
 func _ready() -> void:
 	marks = GroundMarks.new()
 	add_child(marks)
-	assembler = ModularSpriteAssembler.new()
-	add_child(assembler)
-	assembler.fit_to_pitch(MasterCamera.PITCH)
+	figures = LiveFigures.new()
+	add_child(figures)
 	sparks = Sparks.new()
 	add_child(sparks)
 	var q: QuadMesh = QuadMesh.new()
@@ -153,11 +150,11 @@ func _beds(h: HeroData) -> Array:
 	if h.terrace >= 3 and s.citadel.level("quarters") > 0:
 		var places: int = mini(10, 5 * s.citadel.level("quarters"))
 		for i: int in places:            # the bunks above first, where people can be seen
-			out.append([FacilityBuilder.suite_at((i + 5) % 10 if places > 5 else i), Vector2(0.1, 1), "sleep"])
+			out.append([FacilityBuilder.suite_at((i + 5) % 10 if places > 5 else i), FacilityBuilder.foot_of(FacilityBuilder._suite((i + 5) % 10 if places > 5 else i)), "sleep"])
 	var cap: int = mini(20, s.citadel.housing_cap())
 	var rough: Array = []
 	for i: int in cap:
-		var bed: Array = [FacilityBuilder.bed_at(i), Vector2(0.1, 1), "sleep"]
+		var bed: Array = [FacilityBuilder.bed_at(i), FacilityBuilder.foot_of(FacilityBuilder._bed(i)), "sleep"]
 		if i < 8 and i + 8 < cap:
 			rough.append(bed)            # under a bunk: taken last, because nobody can be seen there
 		else:
@@ -237,7 +234,7 @@ func _process(real: float) -> void:
 	_lived += delta
 	_read += real if delta > 0.0 else 0.0
 	marks.begin()
-	assembler.begin()
+	figures.begin()
 	_pip_rows.clear()
 	var s: GameSession = GameState.session
 	var hidden: Array[Vector3] = []
@@ -274,10 +271,10 @@ func _process(real: float) -> void:
 			hidden.resize(mini(hidden.size(), 8))
 			citadel.open_for(hidden, cam.global_position)
 	if citadel != null and is_instance_valid(citadel):
-		assembler.light_with(citadel.burning_lamps)
+		figures.light_with(citadel.burning_lamps)
 	_put_pips()
 	sparks.draw(delta, bolts)
-	assembler.finish()
+	figures.finish(delta)
 	marks.finish()
 
 
@@ -585,9 +582,10 @@ func _draw(s: GameSession, h: HeroData, a: Dictionary, delta: float) -> void:
 		"sleep", "cot":
 			# Only the head shows; the blanket has the rest
 			size = ABED * SIZE
-			draw_at = pos + Vector3(0, 0.30 - _chin() * size, -0.42)
+			var foot: Vector2 = (a["face"] as Vector2).normalized()         # a bed turns with its house, and the pillow with it
+			draw_at = pos + Vector3(-foot.x * 0.66, 0.44, -foot.y * 0.66) - figures.chin(LiveFigures.kind_of(layers)) * size
 			state = "idle"
-			a["t"] = 1.10                # the frame with the eyes closed
+			a["t"] = 0.0
 			look = Vector2(1.0 if absi(hash(h.hero_id)) % 2 == 0 else -1.0, 1.0)
 			head = pos + Vector3(0, 1.5, -0.4)
 			# breathing
@@ -596,18 +594,19 @@ func _draw(s: GameSession, h: HeroData, a: Dictionary, delta: float) -> void:
 			state = "death"
 			a["t"] = 9.0
 		"sit", "eat":
-			draw_at = pos + Vector3(0, -0.22, 0.0)
-			head.y -= 0.22
+			state = "sit"
+			head.y -= 0.42
 		"kneel":
-			draw_at = pos + Vector3(0, -0.34, 0.0)
-			head.y -= 0.34
+			state = "kneel"
+			head.y -= 0.46
 	if not doing in ["sleep", "cot"]:
 		marks.shadow(Vector3(pos.x, pos.y if still else ThreeTerraceCitadel.height_at(pos.x, pos.z), pos.z) if h.hero_id != lifted else lifted_at, 0.48)
 	_speak(s, h, head, still and h.hero_id != lifted)
 	var mood: String = _face_of(h, a, doing)
 	if state == "walk":
 		state = ModularSpriteAssembler.gait(1.0, worn["leg"])
-	assembler.add(layers, worn["row"], draw_at, state, float(a["t"]), look, flash, fade, 0.0, size, {"mood": mood, "worn": worn["dull"]} if mood != "" or worn["dull"] else NO_OPTS)
+	figures.add(h.hero_id, layers, worn["row"], draw_at, state, float(a["t"]), look, delta, flash, fade, 0.0, size,
+		{"mood": mood, "worn": worn["dull"], "cut": worn["cut"], "asleep": doing in ["sleep", "cot", "sleep_rough"]})
 	# Marks over a head only when the Master can do something about it
 	if h.stress >= 85.0:
 		_pip_rows.append([head, "sweat"])
@@ -635,7 +634,7 @@ func _wardrobe(h: HeroData) -> Dictionary:
 	var now: int = Time.get_ticks_msec()
 	var w: Dictionary = _worn.get(h.hero_id, {})
 	if w.is_empty() or now > int(w["until"]):
-		w = {"until": now + 500, "row": Palettes.hero_row(h.visual), "by_job": {}, "leg": ModularSpriteAssembler.bad_leg(h),
+		w = {"until": now + 500, "cut": LiveFigures.cut_of(h.visual), "row": Palettes.hero_row(h.visual), "by_job": {}, "leg": ModularSpriteAssembler.bad_leg(h),
 			"dull": h.equipped_weapon_durability < ModularSpriteAssembler.WORN,
 			"base": ModularSpriteAssembler.hero_layers(h.visual, h.star_rank, h.engraving_awake, h.weapon_broken())}
 		_worn[h.hero_id] = w
@@ -671,19 +670,6 @@ static func _face_of(h: HeroData, a: Dictionary, doing: String) -> String:
 	if h.fatigue >= 75.0:
 		return "tired"
 	return "glad" if doing in ["eat", "talk"] and h.stress < 40.0 else ""
-
-
-## How high the chin is above the feet on this sheet, drawn at size 1. Read from the head with the shortest hair.
-func _chin() -> float:
-	if _chin_at <= 0.0:
-		var m: Dictionary = assembler.meta
-		for part: String in m["variants"]:
-			if part.begins_with("head_"):
-				var r: Dictionary = ModularSpriteAssembler.frame_rect(m, part, 4)
-				var low: int = (r["at"] as Vector2i).y + (r["region"] as Rect2i).size.y
-				_chin_at = maxf(_chin_at, float(int(m["cell"]) - int(m["foot"]) - low) / float(m.get("ppm", ModularSpriteAssembler.PIXELS_PER_METER)))
-		_chin_at *= lerpf(1.0, 1.0 / cos(deg_to_rad(MasterCamera.PITCH)), 0.85)
-	return _chin_at
 
 
 static func _only(layers: Array[String], starts: Array) -> Array[String]:

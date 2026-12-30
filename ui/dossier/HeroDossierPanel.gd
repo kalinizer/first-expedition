@@ -161,31 +161,7 @@ func _orders(c: VBoxContainer, s: GameSession, h: HeroData) -> void:
 		c.add_child(UiKit.para(".\n".join(why.slice(0, 3)) + ".", 15, UiKit.VIOLET.lerp(UiKit.TEXT, 0.35)))
 	c.add_child(meters)
 	c.add_child(_care(s, h))
-	_office(c, s, h)
 	c.add_child(_beds(s, h))
-
-
-## Which part of the base they run for you, once there is a base to run.
-func _office(c: VBoxContainer, s: GameSession, h: HeroData) -> void:
-	if not Officers.open(s):
-		return
-	var mine: String = Officers.role_of(s, h.hero_id)
-	c.add_child(UiKit.section("Officer"))
-	for id: String in Officers.table()["roles"]:
-		var row: Dictionary = Officers.role(id)
-		var holder: HeroData = s.hero(s.officers.get(id, ""))
-		var why: String = Officers.problem(s, id, h)
-		var b: Button = UiKit.button(row["name"] if holder == null or holder == h else "%s, now %s" % [row["name"], holder.given_name()], "on" if mine == id else "", func() -> void:
-			var r: Dictionary = GameState.appoint(id, h.hero_id)
-			if not r["ok"]:
-				EventBus.lobby_note.emit(r["reason"], "bad")
-			refresh())
-		b.disabled = why != ""
-		c.add_child(b)
-		if mine == id or mine == "" and why == "":
-			c.add_child(UiKit.para(row["text"], 15, UiKit.SOFT))
-	if mine == "" and Officers.problem(s, "second", h) != "":
-		c.add_child(UiKit.para(Officers.problem(s, "second", h) + ".", 15, UiKit.FAINT))
 
 
 ## What they are doing, why, and the five things before it.
@@ -258,6 +234,22 @@ func _story(c: VBoxContainer, s: GameSession, h: HeroData) -> void:
 		if not with.is_empty():
 			others += 1
 			c.add_child(_fact("duel" if with["kind"] == "clash" else "person", with["line"] + ".", UiKit.EMBER if with["kind"] == "clash" else UiKit.GREEN))
+	if Revolt.with_them(s, h):
+		c.add_child(_fact("person", "Sits with %s in the evenings" % s.citadel.revolt["name"] if s.citadel.revolt["leader"] != h.hero_id else "The others listen to them now", UiKit.EMBER))
+	if Truth.knows(h):
+		c.add_child(_fact("eye", "Has remembered all of it, and worked out the rest", UiKit.VIOLET))
+	var office: String = Officers.office_of(s, h.hero_id)
+	if office != "":
+		c.add_child(_fact(str(Officers.row(office)["icon"]), "%s. %s" % [Officers.row(office)["name"], Officers.way_text(office, h)], UiKit.GOLD))
+	if h.expeditions > 0:
+		var job: String = "Has been up %s." % ("once" if h.expeditions == 1 else "%d times" % h.expeditions)
+		if Enough.last_time(h):
+			job += " The next one is the last."
+		elif Enough.stopped(h):
+			job += " Stopped on Day %d." % int(h.feats["stopped"])
+		elif Enough.worn(h):
+			job += " It shows in their hands."
+		c.add_child(_fact("door", job, UiKit.SOFT))
 	_seen(c, s, h)
 	_before(c, s, h)
 	for tie: Dictionary in s.bonds.ties:
@@ -267,7 +259,8 @@ func _story(c: VBoxContainer, s: GameSession, h: HeroData) -> void:
 		if other == null:
 			continue
 		var feud: bool = tie["type"] == "sworn_enemies" and not tie["settled"]
-		c.add_child(_fact("chain" if tie["type"] == "bonded" else "duel", "%s: %s" % [tie["title"], other.given_name()], UiKit.RED if feud else UiKit.GOLD))
+		var knew: String = " " + str(tie["text"]) if tie.has("before") else ""       # from before the light: it is part of who they are
+		c.add_child(_fact("chain" if tie["type"] == "bonded" else "duel", "%s: %s.%s" % [tie["title"], other.given_name(), knew], UiKit.RED if feud else UiKit.GOLD))
 		if feud:
 			c.add_child(UiKit.button("Let them fight it out", "", func() -> void:
 				var r: Dictionary = GameState.duel(h.hero_id, other.hero_id)
@@ -283,6 +276,12 @@ func _story(c: VBoxContainer, s: GameSession, h: HeroData) -> void:
 			rooms.add_child(UiKit.grow(UiKit.button(room[1], "", func() -> void: action_requested.emit(room[2], hero_id), room[3])))
 	rooms.visible = rooms.get_child_count() > 0
 	c.add_child(rooms)
+	if Enough.stopped(h) and not Enough.last_time(h):
+		var why_not: String = Enough.back_problem(h)
+		var ask: Button = UiKit.button("Ask them to go up once more", "", func() -> void: GameState.ask_back(h.hero_id), "door")
+		ask.disabled = why_not != ""
+		c.add_child(ask)
+		c.add_child(UiKit.para(why_not + "." if why_not != "" else "They would go. They would not forget that you asked.", 15, UiKit.FAINT))
 	if Onboarding.revealed(s, "synthesis") or h.guarded:
 		c.add_child(UiKit.button("Protected from synthesis" if h.guarded else "Protect from synthesis", "on" if h.guarded else "", func() -> void:
 			GameState.set_guarded(hero_id, not h.guarded)

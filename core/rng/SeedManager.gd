@@ -6,7 +6,7 @@ const STREAMS: Dictionary = {
 	# Prototype additions. Each needs a stream of its own so that it can never shift the seven above.
 	"RAID": 7, "PROMOTION": 8, "SYNTHESIS": 9, "FORGE": 10, "LOBBY": 11, "DUEL": 12,
 	"GIFT": 13, "COMPOSE": 14, "DIG": 15, "EVENT": 16, "SHOP": 17, "MOCK": 18,
-	"CRAFT": 19, "DIG_USE": 20, "EVENT_CHOICE": 21, "PLANS": 22, "STORY": 23, "NATURE": 24, "DIMENSION": 25, "MINDS": 26, "CUT": 27, "LOOK": 28, "FACE": 29, "MISSION": 30, "RECALL": 31, "RANK": 32, "TRACE": 33, "ENGRAVE": 37, "ONE_WORLD": 38, "MASTER": 34, "NIGHT": 39, "SIDE_DOOR": 35, "TALK": 36, "TOWER_LOOK": 40, "TOWER_AIR": 41, "WARD": 42, "KIN": 43, "ELITE": 44, "LIFE": 45,
+	"CRAFT": 19, "DIG_USE": 20, "EVENT_CHOICE": 21, "PLANS": 22, "STORY": 23, "NATURE": 24, "DIMENSION": 25, "MINDS": 26, "CUT": 27, "LOOK": 28, "FACE": 29, "MISSION": 30, "RECALL": 31, "RANK": 32, "TRACE": 33, "ENGRAVE": 37, "ONE_WORLD": 38, "MASTER": 34, "SIDE_DOOR": 35, "NIGHT": 39, "TALK": 36, "TOWER_LOOK": 40, "TOWER_AIR": 41, "WARD": 42, "KIN": 43, "ELITE": 44, "BEFORE": 45, "LIFE": 46,
 }
 
 var root_seed: int = 0

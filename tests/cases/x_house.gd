@@ -261,6 +261,8 @@ func _data() -> void:
 						wrong.append("floor %s spawns %s" % [f, pair[0]])
 	var parts: Dictionary = ModularSpriteAssembler.sheet_meta("sprites")["variants"]
 	for k: String in t["monsters"]:
+		if Depths.lives_there(k):            # never were drawings: x_live_cast looks at their bodies
+			continue
 		for l: String in ModularSpriteAssembler.monster_layers(t["monsters"][k].get("layers", [])):
 			if not parts.has(l):
 				wrong.append("%s wears %s" % [k, l])

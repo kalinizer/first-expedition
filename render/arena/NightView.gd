@@ -26,7 +26,7 @@ func _init(s: CombatSimulator) -> void:
 	_look.render_priority = -2
 
 
-func draw(marks: GroundMarks, people: ModularSpriteAssembler, delta: float) -> void:
+func draw(marks: GroundMarks, people: LiveFigures, delta: float) -> void:
 	var on: Dictionary = {}
 	for g: CombatUnit in NightWatch.guards(sim):
 		on[g.uid] = true
@@ -91,7 +91,7 @@ func _field(g: CombatUnit, color: Color) -> ArrayMesh:
 	return out
 
 
-func _captive(marks: GroundMarks, people: ModularSpriteAssembler, delta: float) -> void:
+func _captive(marks: GroundMarks, people: LiveFigures, delta: float) -> void:
 	var n: Dictionary = sim.night
 	if n["out"] or not n.has("who"):
 		return
@@ -108,5 +108,5 @@ func _captive(marks: GroundMarks, people: ModularSpriteAssembler, delta: float) 
 	elif float(n["opened"]) > 0.0:
 		marks.disc(ArenaView.to3(sim.bp.cage), 0.8, CALM, 1, float(n["opened"]))
 	var layers: Array[String] = ModularSpriteAssembler.hero_layers(visual, 1, false, true).filter(func(l: String) -> bool: return not l.begins_with("main_") and not l.begins_with("off_"))
-	people.add(layers, Palettes.hero_row(visual), p, "walk" if free and _walks > 0.0 else "idle", float(Time.get_ticks_msec()) / 1000.0,
-		moved.normalized() if moved.length() > 0.001 else Vector2.LEFT, 0.0, 0.0, 0.0, 1.0 if free else 0.8, {"mood": "worried"})
+	people.add("captive", layers, Palettes.hero_row(visual), p, "walk" if free and _walks > 0.0 else "idle", float(Time.get_ticks_msec()) / 1000.0,
+		moved.normalized() if moved.length() > 0.001 else Vector2.LEFT, delta, 0.0, 0.0, 0.0, 1.0 if free else 0.8, {"mood": "worried", "cut": LiveFigures.cut_of(visual)})

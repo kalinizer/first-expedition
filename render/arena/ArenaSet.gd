@@ -535,7 +535,7 @@ func _mud() -> void:
 func _water() -> void:
 	for w: Vector3 in _bp.water:
 		_wear(Vector2(w.x, w.y), w.z * 1.25, "wet", 1.1)
-		_k.at(Vector3.ZERO).drum(Vector3(w.x, -0.13, w.y), w.z * 1.0, w.z * 1.0, 0.02, "water", "water", 28)
+		_k.at(Vector3.ZERO).drum(Vector3(w.x, -0.13, w.y), w.z * 1.0, w.z * 1.0, 0.02, "deep_water", "deep_water", 28)
 		for i: int in 9:                           # the kerb it was built with, or what is left of it
 			if _rng.chance(0.6):
 				var a: float = TAU * (i + _rng.range_f(-0.2, 0.2)) / 9.0

@@ -15,19 +15,19 @@ Each pass takes the first round that is not ticked. A round too large for one pa
 - [x] 2. Items 6 and 8: difficulty from the seed; a level for the whole base; naming it
 - [x] 3. The three screens: loading, after the expedition, floor map
 - [x] 4. Sound (S): variations, layers, no sound twice in a row
-- [ ] 4b. Needs the owner: recordings from OpenGameArt under the generated blows, once the downloads are allowed
+- [x] 4b. Every sound cut from CC0 recordings (`docs/licenses.md`), 30 December. The owner still has to listen
 - [x] 5. Item 27: 25 traits and more, pairs that clash, traits that change
 - [x] 6. Items 26 and 28: more skills and weapons, two roads for each weapon
 - [x] 7. Item 29: support as a road from day one
 - [x] 8. Items 3 and 2: survival floors; goals that tell why a world fell
 - [x] 9. Item 4: infiltration, from branch `s-sight`
-- [ ] 10. Item 5: weekday dungeons
+- [x] 10. Item 5: weekday dungeons, from branch `round-10`
 - [x] 11. Items 17 and 18: master and pupil, from branch `s-life`; what is passed on
 - [x] 12. Items 30 and 31: events in chains, people who talk to each other
-- [ ] 13. Items 32 and 33: a story for each person; somebody who knows somebody
-- [ ] 14. Items 34 and 35: ageing in the job; the dead who stay with people
-- [ ] 15. Items 11 and 12: officers and the rules of the house
-- [ ] 16. Items 13, 14 and 15: rebellion with a leader, truth as a danger, execution
+- [x] 13. Items 32 and 33: a story for each person; somebody who knows somebody
+- [x] 14. Items 34 and 35: ageing in the job; the dead who stay with people
+- [x] 15. Items 11 and 12: officers and the rules of the house
+- [x] 16. Items 13, 14 and 15: rebellion with a leader, truth as a danger, execution
 - [x] 17. Item 16: engravings with grades and a price
 - [ ] 18. Items 36 and 39: enemies who remember; three rivals you know
 - [ ] 19. Items 37, 38 and 24: a reputation, a fairy with an interest of her own, a client that cracks
@@ -270,6 +270,76 @@ Measured with `tests/Climb.gd`: whole accounts from Floor 1, played by a bot tha
 - Checked: signature, a first start from a freshly unpacked zip, a new account through its first expedition at 1280x720, and an older save of 29 December opened at Day 15.
 - Not played by hand.
 
+### Round 10, 30 December 2026: weekday dungeons
+- Six side doors beside the stairs, open from Floor 2 on, each on its own days and with one rule of its own (`data/doors.json`, `core/tower/SideDoors.gd`). One squad through each, once a day. No gems.
+- **The scare was a small sample.** Six accounts had buried 64 with the doors and 29 without. Sixteen Standard accounts, same seeds, once with and once without (`tests/Climb.gd -- 2 Standard <seed> doors`):
+
+| | Without | With |
+|---|---|---|
+| Buried, mean and median | 13.6 and 8.5 | 12.2 and 11 |
+| First tries won | 96% | 96% |
+| Level on Floor 10 | 21.0 | 24.2 |
+| Days until Floor 10 | 21.8 | 15.6 |
+
+- 12 of the 16 buried fewer with the doors, 4 more. All reach Floor 10. All 218 visits were won, 33 people stayed there: about one in seven visits costs somebody.
+- **Weak:** the climb is six days shorter, because the doors give experience. Whether that is too fast is for round 23, the economy along the whole climb. The bot never lost a door, so a door may be too safe to win and still not safe to enter.
+- Seen in the real client at 1280x720: the button on the expedition page, the door's page with its rule, its pay and the week. The fights inside were not looked at again after the merge.
+- 63 cases, 3,251 passed, 0 failed.
+
+### Round 13, 30 December 2026: somebody who knows somebody
+- Somebody new can turn out to have grown up in the same house as one of yours, to have been promised to them, taught by them, hidden by them, or left outside a gate by them. Seven ways, by their ages and their sides (`data/before.json`, `core/ai/Before.gd`). A family has one family name. Their page keeps the sentence.
+- They can also come too late. Then they ask you for somebody who is on your wall. You take them to the name, tell all of it, or say that person is up the Tower. Told a lie they are braver, until they read the wall. If they die first, somebody else asks where the name goes.
+- A death in the family weighs more than any other, also between two who had not spoken for years.
+- **Found by measuring: item 32 existed on paper.** Of 56 people in fifty days, 3 had their own story begin and 2 saw its end. They now have a chance of their own: 24 and 19.
+- **Found on the way:** all events drew from one row of dice, so every new event changed all mornings after it, and checks failed by luck. Each event has its own now. Sixteen accounts of fifty days give 58 kinds of mornings, before 35. Mornings in accounts already running will differ from what they would have been; nothing saved is lost.
+- How common: in 12 accounts of 14 people, 8 had somebody who knew somebody, 11 pairs in all.
+- One check in `x_mornings` was changed: 16 accounts in place of 8 and at least 45 kinds in place of 30, plus a new one that stories reach their end.
+- **Weak:** a morning asks something on 40 days in 100, before 27. If that is too much, `STORY` in `CourtyardEvents.gd` is the number. Somebody whose past says they are the last of their village can still meet somebody from it.
+- Seen in the real client at 1280x720: the person page, and the question on Day 5 of an account where only the death was set up. The two mornings that follow the lie were checked, not looked at.
+- 64 cases, 3,291 passed, 0 failed.
+
+### Round 14, 30 December 2026: enough
+- **The job wears people down** (`core/ai/Enough.gd`, `data/veterans.json`): every expedition, every wound, lasting marks most. Scars alone would never have worked: six whole accounts had not one, while those who live reach 11 to 28 expeditions. From 20 on they hit less hard, up to 12%.
+- Most of them bring you their boots. The proud, reckless, ambitious, hot-blooded and loyal do not; somebody else tells you. You take the boots, ask for one last time, or send them on. Asked once, and again only after eight more. No new daily work.
+- **One last time:** steadier and stronger, once. Whoever comes home has stopped. If they do not, the wall says it was to be the last.
+- **Whoever stops** brings somebody up to it first (their pupil, else a friend, else the nearest), who makes up half the levels between them. They stay, hold the portal, and newcomers are less afraid for having asked them. From their page you can ask them up once more; it costs trust.
+- **The dead (item 35)** were mostly there. New: somebody says aloud that you had sent a worn-out person; the last words of the dead are said again, and weeks later by people who take them for a proverb; everything that breaks is blamed on somebody who is not there.
+- **Found on the way:** mornings about a fresh death took 80 in 100, so where people died daily nobody worn out was ever heard. They come first now.
+- **What it does to an account:** same seeds with and without, 14 accounts finished in both: buried mean 19.0 against 16.5, median 14.0 against 14.5. The mean is one account (63 against 29). Three people had stopped by Floor 10. **Weak:** accounts drift apart after one difference, so 14 are too few to call it harmless; two long accounts ran out of time and are missing. The bot always takes the boots and never asks for a last time.
+- Seen in the real client at 1280x720: the boots, the person page of somebody who stopped, the button to ask them back. A last expedition was checked, not watched. The new mornings about the dead were checked, not looked at.
+- 65 cases, 3,336 passed, 0 failed.
+
+### Round 15, 30 December 2026: officers, and how you run the house
+- **Three offices** (`core/citadel/Officers.gd`, `data/officers.json`), held by your own people: a second in command who finds a post for whoever has none, a quartermaster who sends a cook to the kitchen in time and has the two worst blades mended, a head trainer who sends the worn-out to bed. Every dawn, one line says what was done.
+- **Measured, the same base left alone for seven days:** empty posts 42 without officers, 1 with them. Food at the end 0 against 61. That is a made-up base with 5,000 Gold and no expeditions, not a played account.
+- They take chores, never decisions. Whoever you send to the cots by hand stays there. The last three days of wages are not touched. Nobody above 60 stress is put to work. A hurt officer does nothing.
+- **It is about people:** being asked pleases them once, losing the job hurts more. An ambitious person with a higher level minds being passed over, once in a life. How they do the job follows from their nature, and is not told before you know it. When one dies the office stands empty, the wall says what they did, and the next one is told whose list it was.
+- **How you run the house:** a hard or an easy hand, the best first or even shares, it costs them or it is talked over. One of each, from the first day, changed at most once a day. The three rules of the High Keep stay as they were. All rules moved from the beds page to one page under Orders.
+- **Found on the way:** with larger text two names on the new page were cut off. They wrap now. And a check that failed now and then under load was a real fault of the map: a place that came into view in the last moment of the camera's glide never got its pin. It does now.
+- **Weak:** the climbing bot does not use officers or rules, so their effect on a whole account is not measured. The numbers of the six new rules are my judgement. Nobody has played with them.
+- Seen in the real client at 1280x720: both pages, before and after choosing. An officer's death was checked, not watched.
+- 66 cases, 3,404 passed, 0 failed.
+
+### Sounds, 30 December 2026: recordings instead of a script's tones (asked for by the owner)
+- All 154 files in `assets/audio` were cut from real recordings, all CC0. **Replaced the same day** by the set from the owner's `visual-overhaul`, also recordings (`tools/sound/`, `docs/licenses.md`).
+- Each one has the loudness of the one it replaced, so the balance in a fight has not moved. File names are the same.
+- **Weak:** loudness, clipping, length and silence were measured. Nobody has listened to them in the game yet; the owner has a reel.
+- 66 cases, 3,404 passed, 0 failed.
+
+### Round 16, 30 December 2026: rebellion, truth, and an example
+- **Rebellion (item 13, `core/citadel/Revolt.gd`, `data/revolt.json`).** Three or more people, and three in ten, who no longer trust you: one of them talks at night, and you are told two days ahead. Then they are at your door. What they want follows from what happened: dead in the last week, somebody on the Pad, else money.
+- You grant it, sit down with them (it holds if as many stand with you), say no, or make an example of the one who speaks. After a no they strike for three days: no work, no expeditions. Then the leader and two more leave. Win the leader back and it is over at any point.
+- **A promise is a promise:** no expedition for three days, or nobody on the Pad for ten. The door still opens. Everybody sees it.
+- **Truth (item 14, `core/citadel/Truth.gd`).** Somebody with all three recollections back works out what the Tower is. That is what they say, not a confirmed fact of the story. It steadies them and ends their promotions. Keep it quiet (holds while they trust you), tell everybody, or have the chamber take it back.
+- **An example (item 15).** A leader, a caught deserter or somebody who knows, on the Pad in front of everybody. Nobody gets stronger by it. A week of quiet, and trust you do not get back. Barred by your own rule against synthesis, and for levies.
+- **Found on the way:** the question after an expedition was drawn from every row that is not a morning's, so rebels made demands in a content house with nobody dead, every three to six days. Only counting it over whole accounts showed it. Fixed, with a check.
+- **Measured:** a careful player, 5 accounts that finished in time: no rebellion, and the same account as without the feature. A cruel one (goes up unready, somebody on the Pad every third day), 4 accounts of 11 to 126 days: one to five each.
+- Eleven rules were broken on purpose; the checks noticed all eleven.
+- **Weak:** the numbers are my judgement and nobody has played it. The strikers stay by the bunks; they are not drawn sitting in the yard. Four of nine careful accounts and two of six cruel ones ran out of time and are missing.
+- Seen in the real client at 1280x720: the talk, the demand, the strike, the truth. The leaving and the example were checked, not watched.
+- **Open:** once in two whole runs, with the computer busy, the map drew the ruin's pin partly over the panel at the left edge (`x_screens`, ward 0 at 1280x720). Alone it passes. It has to do with timing and is not found yet.
+- 67 cases, 3,495 checks. In the last whole run 2 failed: that pin, and a mistake in this round's own test data. Both cases were run again alone and passed.
+
 ### The living lobby, 30 December 2026: Phase 1 of the master prompt, on the branch `living-citadel`
 Waiting at Checkpoint 1 for the owner. The diary, pictures and test output are in `docs/checkpoint1/`.
 - Pause and 1x to 5x, an hour is ten seconds at 1x. The same hours whether watched, skipped or away. Slows down for bad news.
@@ -292,3 +362,10 @@ Waiting at Checkpoint 1 for the owner. The diary, pictures and test output are i
 - 8 simulated accounts with dungeons buried 119 people, the same 8 without 131. Six reached Floor 10 with them and seven without. Before the enemies were eased it was 64 against 29 in six accounts.
 - `tests/TurnTrial.gd` compares a floor with each changed goal, with holding back and plain. 8 to 12 fights a line, so differences under about 25 points mean little.
 - 74 cases, 3,617 checks, 0 failed. Officers, strikes, the second squad and holding back are not used by the simulated player.
+### Joined, 30 December 2026: `visual-overhaul` and `lobby-rings`
+- The living lobby, the new worlds and sounds, rounds 10 to 17 and the 3D cast are one version now. 72 cases, 3,690 passed, 0 failed.
+- Both sides had taken random stream 45: `BEFORE` keeps it, because pasts are saved from it, and `LIFE` is 46. Hours at home in accounts played on `visual-overhaul` go differently from here on; nothing saved is lost.
+- Of the two sets of recorded sounds the one from `visual-overhaul` stayed.
+- Fixed: sleepers lay beside their pillows wherever a house was turned.
+- New: an Android preset, 64-bit ARM. It needs the Android SDK, a Java 17 and a signing key on the machine that builds; none of them is in the repository.
+- Seen in the real client at 1280x720: home by day and night, the beds, the boss of Floor 3. No phone was measured.

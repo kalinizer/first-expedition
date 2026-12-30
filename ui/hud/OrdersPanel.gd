@@ -4,6 +4,7 @@ class_name OrdersPanel extends PanelContainer
 signal spoken(text: String, tone: String)
 signal finished
 signal asked(action: String, id: String)
+signal house_requested
 
 const ORDERS: Array[Array] = [["train", "yard", "Train"], ["rest", "bed", "Rest"], ["eat", "pot", "Eat"], ["work", "wrench", "Own work"]]
 const WIDE: float = 300.0
@@ -24,6 +25,8 @@ func refresh() -> void:
 	for o: Array in ORDERS:
 		line.add_child(UiKit.grow(UiKit.tile(o[1], o[2], "on" if now == o[0] else "", func() -> void: _say(o[0]), 48)))
 	var c: VBoxContainer = UiKit.col([UiKit.section("Everyone", "until dawn" if now != "" else ""), line], 8)
+	if Revolt.line(s) != "":
+		c.add_child(UiKit.para(Revolt.line(s), 15, UiKit.EMBER))
 	var plan: Array[Dictionary] = s.post_plan()
 	if not plan.is_empty():
 		var words: PackedStringArray = []
@@ -45,6 +48,7 @@ func refresh() -> void:
 		var yes: String = "Go there" if p["kind"] == "promote" else "Agreed"
 		c.add_child(UiKit.para(p["text"], 15, UiKit.SOFT))
 		c.add_child(UiKit.row([UiKit.grow(UiKit.button(yes, "", _answer.bind(p, true), "check")), UiKit.grow(UiKit.button("Not now", "", _answer.bind(p, false)))], 6))
+	c.add_child(UiKit.button("Officers and rules", "", func() -> void: house_requested.emit(), "hand"))
 	add_child(c)
 
 

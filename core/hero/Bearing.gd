@@ -67,6 +67,8 @@ static func parts(s: GameSession, h: HeroData, squad: Array = [], floor_num: int
 			"text": ("In one squad with %s: %s, and neither will step in for the other" if not squad.is_empty() else
 				"Sworn enemy of %s: in one squad, %s, and neither will step in for the other") % [foe.given_name(), words({"fear": fear})]})
 	out.append_array(_remembered(s, h, squad, floor_num))
+	out.append_array(Enough.parts(s, h))
+	out.append_array(House.parts(s))
 	out.append_array(Witness.parts(s, h, squad))
 	out.append_array(Nature.clashes(s, h, squad, leader_id))
 	out.append_array(Traits.parts(s, h, squad, floor_num, leader_id))
@@ -118,6 +120,8 @@ static func words(part: Dictionary) -> String:
 		out.append("steadier")
 	if float(part.get("power", 0.0)) >= 0.005:
 		out.append("hits harder")
+	elif float(part.get("power", 0.0)) <= -0.005:
+		out.append("hits less hard")
 	if float(part.get("hunt", 0.0)) >= 0.05:
 		out.append("goes for the worst enemy")
 	return ", ".join(out) if not out.is_empty() else "much as usual"

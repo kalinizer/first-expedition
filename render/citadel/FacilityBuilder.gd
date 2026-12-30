@@ -188,6 +188,11 @@ static func bed_at(n: int) -> Vector3:
 	return ThreeTerraceCitadel.moved(_bed(n)) if ThreeTerraceCitadel.planned() else _bed(n)
 
 
+## Which way the foot of a bed points, for a bed of the first settlement.
+static func foot_of(home: Vector3) -> Vector2:
+	return ThreeTerraceCitadel.turned(home, Vector2(0, 1))
+
+
 static func _bed(n: int) -> Vector3:
 	if n >= 16:
 		var home: Vector3 = [Vector3(3.3, LOW, 6.3), Vector3(-14.4, LOW, 14.0), Vector3(-12.9, LOW, 14.0), Vector3(-11.4, LOW, 14.0)][mini(n - 16, 3)]

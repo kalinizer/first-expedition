@@ -607,6 +607,14 @@
   "set": "FSD50K",
   "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/eval/127989.wav"
  },
+ "fsd_148317.wav": {
+  "title": "Medium Splash 1.aif",
+  "author": "timgormly",
+  "license": "CC0 1.0",
+  "page": "https://freesound.org/s/148317/",
+  "set": "FSD50K",
+  "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/eval/148317.wav"
+ },
  "fsd_161996.wav": {
   "title": "Hockey - Huge Body Check Hit Into Boards",
   "author": "producerdan",
@@ -687,6 +695,14 @@
   "set": "FSD50K",
   "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/eval/260640.wav"
  },
+ "fsd_316744.wav": {
+  "title": "Big Splash.wav",
+  "author": "Bird_man",
+  "license": "CC0 1.0",
+  "page": "https://freesound.org/s/316744/",
+  "set": "FSD50K",
+  "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/eval/316744.wav"
+ },
  "fsd_318557.wav": {
   "title": "pencilscratch.wav",
   "author": "kbt3",
@@ -750,6 +766,14 @@
   "page": "https://freesound.org/s/369701/",
   "set": "FSD50K",
   "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/eval/369701.wav"
+ },
+ "fsd_378262.wav": {
+  "title": "rock splash.wav",
+  "author": "13GPanska_Kubinova_Karolina",
+  "license": "CC0 1.0",
+  "page": "https://freesound.org/s/378262/",
+  "set": "FSD50K",
+  "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/eval/378262.wav"
  },
  "fsd_386196.wav": {
   "title": "Leg vise - Clang",

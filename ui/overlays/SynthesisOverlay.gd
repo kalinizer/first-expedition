@@ -43,6 +43,8 @@ func _refresh() -> void:
 			var go: HoldButton = HoldButton.make("Hold to use up %s" % fodder.given_name(), _commit)
 			go.filled.connect(circle.burn)
 			middle.add_child(go)
+			if Revolt.gave_word(s, "revolt_pad"):
+				middle.add_child(UiKit.para(Revolt.line(s), 15, UiKit.RED))
 	_cols.add_child(UiKit.grow(UiKit.pad(middle, 10, 10, 10, 12)))
 	var right: Control = _forecast(s, host, fodder)
 	right.size_flags_vertical = Control.SIZE_EXPAND_FILL

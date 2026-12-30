@@ -210,7 +210,7 @@ static func _ask(s: GameSession, h: HeroData, ctx: Dictionary, rng: Deterministi
 	if h.asked_day == s.clock.day() or hour < int(r["from"]) or hour > int(r["to"]) or not WORK.any(func(a: String) -> bool: return _asked_of(h, ctx, a)):
 		return
 	h.asked_day = s.clock.day()
-	if not rng.chance(refusal_chance(h) * Officers.calms(s)):
+	if not rng.chance(refusal_chance(h) * Proposals.calms(s)):
 		return
 	h.no_until = s.clock.hours + int(r["hours"])
 	h.no_why = _why_not(s, h, "yard" if h.station == "barracks" else h.station)

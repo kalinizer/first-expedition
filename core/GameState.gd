@@ -283,6 +283,10 @@ func ask_to_teach(id: String) -> Dictionary:
 	return _done(session.ask_to_teach(id))
 
 
+func ask_back(id: String) -> Dictionary:
+	return _done(session.ask_back(id))
+
+
 func duel(a: String, b: String) -> Dictionary:
 	return _done(session.duel(a, b))
 
@@ -385,6 +389,11 @@ func turn_decree(id: String) -> Dictionary:
 	return _done(session.turn_decree(id))
 
 
+## An empty id takes the job away from whoever has it.
+func appoint(office: String, id: String) -> Dictionary:
+	return _done(session.appoint(office, id))
+
+
 func wear(id: String, index: int) -> Dictionary:
 	return _done(session.wear(id, index))
 
@@ -399,10 +408,6 @@ func set_overtime(id: String, on: bool) -> Dictionary:
 
 func set_guarded(id: String, on: bool) -> Dictionary:
 	return _done(session.set_guarded(id, on))
-
-
-func appoint(role: String, id: String) -> Dictionary:
-	return _done(session.appoint(role, id))
 
 
 func answer_proposal(id: String, yes: bool) -> Dictionary:

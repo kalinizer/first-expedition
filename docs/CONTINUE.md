@@ -11,13 +11,12 @@ For whoever carries on: another Claude session, or somebody else's Claude. This 
 Only one of you works on this branch at a time. Pull before you start, and hand it back with a push that its owner has agreed to.
 
 ## Where it stands, 30 December 2026
-- Branch `visual-overhaul`. 74 cases, 3,617 checks, 0 failed.
-- Checklist (`docs/NOVEL_CHECKLIST.md`, 40 items): 14 done, 8 partly, 18 open. The order is in `docs/ROADMAP.md`.
-- **The branch `visual-overhaul` is the newest.** It holds the living lobby (Phase 1), the new look of home, world and fights, and every sound from recordings.
-  Read `docs/visual-style.md`, `docs/visual/` and `docs/licenses.md`. Phases of the owner's master prompt: 1, 3 and 5 done, 4 done except the heroes.
-  **Phase 2 and everything about human characters belongs to a friend of the owner. Do not touch figures, portraits or their data without asking.**
-- Weekday dungeons (round 10), strikes, officers, goals that change, holding back, the second squad and watching a fight again are in, from the owner's chapter notes. What was left out and why: `docs/research/chapter_notes_compared.md`.
-- **Next:** Floors 11 to 20 (`docs/ROADMAP.md`), and a phone in somebody's hand.
+- Branch `lobby-rings`, joined with the owner's `visual-overhaul` and then put on `main`: the living lobby, the new look of home, world and fights, the recorded sounds, rounds 10 to 17, and the whole cast in 3D.
+- Two people work on this now: read `docs/SPLIT.md` for who owns what. **Figures and their data (`tools/figures`, `assets/live`, `render/hero/LiveFigures.gd`) belong to the owner's side: ask before touching them.**
+- 72 cases, 3,690 checks, 0 failed after the join. Build 17 is made from it.
+- Checklist (`docs/NOVEL_CHECKLIST.md`, 40 items): 20 done, 6 partly, 14 open. The order is in `docs/ROADMAP.md`.
+- **Next: round 18**, items 36 and 39 of `docs/NOVEL_CHECKLIST.md`. Ask the owner whether it is free before you begin. Rounds 1 to 17 are done.
+- For the look read `docs/visual-style.md` and `docs/visual/`; for where the sounds come from, `docs/licenses.md`.
 - Partly done by later work, so read the code first: house rules (`House.gd`), enemies who come back (`Nemesis.gd`), stories from the past (`past_*` in `data/events.json`), hometowns, five and six stars.
 
 ## Commands

@@ -1,193 +1,198 @@
 class_name Officers extends RefCounted
-## People who run a part of the base for you: data/officers.json. GameSession.officers is {role: hero id}, proposals what they would
-## like to do and may not: [{id, role, kind, text, and what the answer needs}]. A proposal lasts until the next dawn.
-## Nothing here summons, uses the Synthesis Pad or sends anybody into the Tower, and no proposal ever does either.
+## People of yours who run a part of the base: data/officers.json. They take chores off the Master, never decisions: whoever you
+## sent to the cots by hand stays there, and nobody is taken from a post you gave them except by the trainer, to sleep.
+## CitadelState.officers: office -> {id, last}. last is the name of whoever held it before, when they are gone.
 
 
 static func table() -> Dictionary:
 	return Tables.table("officers")
 
 
-static func role(id: String) -> Dictionary:
-	return table()["roles"].get(id, {})
+static func row(office: String) -> Dictionary:
+	return table()["offices"].get(office, {})
 
 
-static func open(s: GameSession) -> bool:
-	return s.floors_cleared >= int(table()["after_floor"]) and s.heroes.size() >= int(table()["people"]) or not s.officers.is_empty()
+static func holder(s: GameSession, office: String) -> HeroData:
+	return s.hero(str((s.citadel.officers.get(office, {}) as Dictionary).get("id", "")))
 
 
-static func role_of(s: GameSession, id: String) -> String:
-	for r: String in s.officers:
-		if s.officers[r] == id:
-			return r
+## The office somebody holds, or "".
+static func office_of(s: GameSession, id: String) -> String:
+	for office: String in s.citadel.officers:
+		if id != "" and s.citadel.officers[office].get("id", "") == id:
+			return office
 	return ""
 
 
-## Whoever holds it and can do it today, or null.
-static func at(s: GameSession, r: String) -> HeroData:
-	var h: HeroData = s.hero(s.officers.get(r, ""))
-	if h == null or not h.persistent_injuries.is_empty() or Strike.out(s, h.hero_id) or s.raid != null and s.raid_squad.has(h.hero_id):
-		return null
-	return h
-
-
-static func problem(s: GameSession, r: String, h: HeroData) -> String:
-	if role(r).is_empty():
+## Why somebody cannot be asked, or "".
+static func problem(s: GameSession, office: String, id: String) -> String:
+	var h: HeroData = s.hero(id)
+	if row(office).is_empty():
 		return "There is no such office"
-	if h == null:
-		return "They are gone"
 	if s.busy() != "":
 		return s.busy()
-	if s.officers.get(r, "") == h.hero_id:
-		return ""
-	if not open(s):
-		return "Clear Floor %d first, and have %d people" % [int(table()["after_floor"]), int(table()["people"])]
-	if h.star_rank < int(table()["stars"]):
-		return "Nobody listens to them yet. It takes %d stars" % int(table()["stars"])
-	if h.loyalty < float(table()["loyalty"]):
-		return "They do not trust you enough to speak for you"
-	return ""
+	if h == null:
+		return "They are gone"
+	if office_of(s, id) != "":
+		return "%s is %s already" % [h.given_name(), str(row(office_of(s, id))["name"]).to_lower()]
+	if s.clock.day() - maxi(1, h.arrived_day) < int(table()["days"]):
+		return "%s has only just come" % h.given_name()
+	return "%s would not do it for you" % h.given_name() if h.loyalty < float(table()["loyalty"]) else ""
 
 
-## Gives somebody an office, or takes it back when it is already theirs. One person holds one at a time.
-static func appoint(s: GameSession, r: String, id: String) -> Dictionary:
-	var h: HeroData = s.hero(id)
-	var why: String = problem(s, r, h)
+static func appoint(s: GameSession, office: String, id: String) -> Dictionary:
+	var why: String = problem(s, office, id)
 	if why != "":
-		return GameSession.no(why)
-	if s.officers.get(r, "") == id:
-		s.officers.erase(r)
-		h.add_loyalty(float(table()["let_go"]))
-		s.say(str(role(r)["off"]).format({"name": h.given_name()}))
-		_forget(s, r)
-		return {"ok": true, "reason": "", "on": false}
-	var before: HeroData = s.hero(s.officers.get(r, ""))
+		return s.no(why)
+	var h: HeroData = s.hero(id)
+	var before: HeroData = holder(s, office)
 	if before != null:
-		before.add_loyalty(float(table()["let_go"]))
-	var had: String = role_of(s, id)
-	if had != "":
-		s.officers.erase(had)
-		_forget(s, had)
-	_forget(s, r)
-	s.officers[r] = id
-	s.say(str(role(r)["on"]).format({"name": h.given_name()}), "good")
-	return {"ok": true, "reason": "", "on": true}
+		_step_down(before)
+	var last: String = str((s.citadel.officers.get(office, {}) as Dictionary).get("last", ""))
+	s.citadel.officers[office] = {"id": id, "last": ""}
+	if not h.feats.has("office_once"):          # being asked is only an honour the first time
+		h.feats["office_once"] = s.clock.day()
+		h.add_loyalty(float(table()["chosen"]))
+	s.say(str(row(office)["on"]).format({"name": h.given_name()}), "good")
+	if last != "":
+		s.say(str(table()["text"]["after"]).format({"last": last, "name": h.given_name()}), "bond")
+	var hurt: HeroData = _passed_over(s, h)
+	if hurt != null:
+		hurt.feats["passed_over"] = s.clock.day()
+		hurt.add_loyalty(float(table()["passed"]["loyalty"]))
+		s.say(str(table()["passed"]["text"]).format({"who": hurt.given_name(), "name": h.given_name()}), "bad")
+	return {"ok": true, "reason": ""}
 
 
-static func left(s: GameSession, id: String) -> void:
-	var r: String = role_of(s, id)
-	if r != "":
-		s.officers.erase(r)
-		_forget(s, r)
-	s.resting.erase(id)
-	s.proposals.assign(s.proposals.filter(func(p: Dictionary) -> bool: return p.get("hero", "") != id))
+static func dismiss(s: GameSession, office: String) -> Dictionary:
+	if s.busy() != "":
+		return s.no(s.busy())
+	var h: HeroData = holder(s, office)
+	if h == null:
+		return s.no("Nobody has that job")
+	s.citadel.officers.erase(office)
+	_step_down(h)
+	return {"ok": true, "reason": ""}
 
 
-static func _forget(s: GameSession, r: String) -> void:
-	s.proposals.assign(s.proposals.filter(func(p: Dictionary) -> bool: return p["role"] != r))
-	if r == "drill":
-		s.resting.clear()
+static func _step_down(h: HeroData) -> void:
+	h.add_loyalty(float(table()["removed"]))
 
 
-# ------------------------------------------------------------------ the day's work
+## The one person who thinks it should have been them. Once in a life, or every change of mind would cost.
+static func _passed_over(s: GameSession, chosen: HeroData) -> HeroData:
+	var out: HeroData = null
+	for h: HeroData in s.heroes:
+		if h == chosen or h.level <= chosen.level or h.feats.has("passed_over") or office_of(s, h.hero_id) != "":
+			continue
+		if (table()["passed"]["traits"] as Array).any(func(t: String) -> bool: return h.has_trait(t)) and (out == null or h.level > out.level):
+			out = h
+	return out
+
+
+## Somebody is gone, however it happened. The office stays empty until the Master asks another.
+static func left(s: GameSession, h: HeroData) -> void:
+	var office: String = office_of(s, h.hero_id)
+	if office == "":
+		return
+	s.citadel.officers[office] = {"id": "", "last": h.given_name()}
+	s.say(str(row(office)["empty"]).format({"name": h.given_name()}), "bad")
+
+
+## What the wall adds about them, or "".
+static func for_the_wall(s: GameSession, h: HeroData) -> String:
+	return str(row(office_of(s, h.hero_id)).get("wall", ""))
+
+
+## How this person goes about it: {text, and any of loyalty, stress, drill, mend}.
+static func way(office: String, h: HeroData) -> Dictionary:
+	var ways: Dictionary = row(office).get("ways", {})
+	for t: String in ways:
+		if h.has_trait(t):
+			return ways[t]
+	return {}
+
+
+static func way_text(office: String, h: HeroData) -> String:
+	return str(way(office, h).get("text", table()["text"]["plain"])) if h.trait_known else str(table()["text"]["unknown"])
+
+
+static func drill(s: GameSession) -> float:
+	var h: HeroData = holder(s, "yard")
+	return float(way("yard", h).get("drill", 1.0)) if h != null and works(h) else 1.0
+
+
+static func works(h: HeroData) -> bool:
+	return h.persistent_injuries.is_empty()
+
+
+## Saves from the branch where offices were {role: hero id} on the session.
+static func from_branch(s: GameSession, old: Dictionary) -> void:
+	for role: String in old:
+		var office: String = {"quartermaster": "stores", "drill": "yard"}.get(role, role)
+		if s.citadel.officers.is_empty() or not s.citadel.officers.has(office):
+			if s.hero(str(old[role])) != null and not row(office).is_empty():
+				s.citadel.officers[office] = {"id": str(old[role]), "last": ""}
+
+
+# ------------------------------------------------------------------ every dawn
 
 static func dawn(s: GameSession) -> void:
-	s.proposals.clear()
-	if s.officers.is_empty() or s.busy() != "":
+	if s.busy() != "":
 		return
-	for r: String in ["drill", "quartermaster", "second"]:      # first who must rest, then who fills the gap
-		var h: HeroData = at(s, r)
-		if h == null:
+	for office: String in ["yard", "stores", "second"]:      # the kitchen and the yard are asked first, then whoever is left
+		var h: HeroData = holder(s, office)
+		if h == null or not works(h):
 			continue
-		h.fatigue = minf(100.0, h.fatigue + float(table()["tired"]))
-		h.add_loyalty(float(table()["trusted"]))
-		match r:
-			"drill":
-				_drill(s, h)
-			"quartermaster":
-				_stores(s, h)
-			"second":
-				_second(s, h)
+		var w: Dictionary = way(office, h)
+		for o: HeroData in s.heroes:
+			o.add_loyalty(float(w.get("loyalty", 0.0)))
+			o.add_stress(float(w.get("stress", 0.0)))
+		var did: Array[String] = []
+		match office:
+			"yard": did = _yard(s)
+			"stores": did = _stores(s, h)
+			"second": did = _fill(s, s.post_plan())
+		if not did.is_empty():
+			s.say(str(table()["text"]["report"]).format({"name": h.given_name(), "what": ", ".join(did)}))
 
 
-static func _drill(s: GameSession, by: HeroData) -> void:
+static func _yard(s: GameSession) -> Array[String]:
+	var tired: int = 0
 	for h: HeroData in s.heroes:
-		if h.overtime and h.fatigue >= float(table()["tired_at"]):
-			s.set_overtime(h.hero_id, false)
-		if h.station == "yard" and h.fatigue >= float(table()["tired_at"]):
-			if s.assign_hero_to_station(h.hero_id, "barracks")["ok"] and not s.resting.has(h.hero_id):
-				s.resting.append(h.hero_id)
-		elif s.resting.has(h.hero_id) and (h.fatigue <= float(table()["rested_at"]) or h.station != "barracks"):
-			s.resting.erase(h.hero_id)
-			if h.station == "barracks" and h.persistent_injuries.is_empty():
-				s.assign_hero_to_station(h.hero_id, "yard")
-	for h: HeroData in s.heroes:
-		if h != by and PromotionEngine.problem(h, s.citadel.stones) == "" and h.stress < 50.0 and h.persistent_injuries.is_empty():
-			_propose(s, "drill", "promote", {"by": by.given_name(), "who": h.given_name()}, {"hero": h.hero_id})
-			return
+		if h.station == "yard" and (h.fatigue >= float(table()["pull"]["fatigue"]) or h.stress >= float(table()["pull"]["stress"])):
+			h.station = "barracks"
+			tired += 1
+	var out: Array[String] = _fill(s, s.post_plan().filter(func(p: Dictionary) -> bool: return p["station"] == "yard"))
+	if tired > 0:
+		out.push_front("%d from the yard to bed" % tired)
+	return out
 
 
-static func _stores(s: GameSession, by: HeroData) -> void:
-	if s.citadel.built("mess") and s.citadel.rations < s.heroes.size() * float(table()["larder"]) and not s.heroes.any(func(h: HeroData) -> bool: return h.station == "mess"):
-		var cook: HeroData = null
-		for h: HeroData in s.heroes:
-			if h.station in ["barracks", "yard"] and h.persistent_injuries.is_empty() and h.fatigue < 80.0 \
-					and (cook == null or int(h.artisan_aptitudes["cooking"]) > int(cook.artisan_aptitudes["cooking"])):
-				cook = h
-		if cook != null:
-			s.assign_hero_to_station(cook.hero_id, "mess")
-	s.fill_posts()
-	var best: String = ""
-	var least: int = 0
-	for id: String in CitadelState.rows():
-		if s.build_lock(id) != "":
+static func _stores(s: GameSession, by: HeroData) -> Array[String]:
+	var out: Array[String] = []
+	if s.citadel.rations < s.heroes.size() * 2.0:
+		out = _fill(s, s.post_plan().filter(func(p: Dictionary) -> bool: return p["station"] == "mess"))
+	var poor: Array = s.heroes.filter(func(h: HeroData) -> bool: return h.equipped_weapon_durability < float(way("stores", by).get("mend", table()["mend"])))
+	poor.sort_custom(func(a: HeroData, b: HeroData) -> bool:
+		return a.equipped_weapon_durability < b.equipped_weapon_durability if a.equipped_weapon_durability != b.equipped_weapon_durability else a.hero_id < b.hero_id)
+	var spent: int = s.citadel.gold
+	var n: int = 0
+	for h: HeroData in poor.slice(0, int(table()["mends"])):
+		if s.citadel.gold - int(Tables.economy("repair_gold")) >= s.daily_upkeep() * int(table()["keep"]) and s.repair(h.hero_id)["ok"]:
+			n += 1
+	if n > 0:
+		out.append("%d blade%s mended for %d Gold" % [n, "" if n == 1 else "s", spent - s.citadel.gold])
+	return out
+
+
+## Only people who are up to it, and never somebody the Master sent to the cots by hand.
+static func _fill(s: GameSession, plan: Array[Dictionary]) -> Array[String]:
+	var out: Array[String] = []
+	for p: Dictionary in plan:
+		var h: HeroData = s.hero(p["id"])
+		if h.feats.has("kept_back") or h.stress > float(table()["calm"]):
 			continue
-		var cost: int = s.build_cost(id, s.ground_for(id))
-		if cost > 0 and cost <= s.citadel.gold * float(table()["purse"]) and (best == "" or cost < least):
-			best = id
-			least = cost
-	if best != "":
-		_propose(s, "quartermaster", "build", {"by": by.given_name(), "what": str(CitadelState.rows()[best]["name"]).trim_prefix("The "), "level": s.citadel.level(best) + 1, "cost": least},
-			{"station": best}, "raise" if s.citadel.level(best) == 0 else "build")
-
-
-static func _second(s: GameSession, by: HeroData) -> void:
-	var low: HeroData = null
-	var strain: float = 0.0
-	for h: HeroData in s.heroes:
-		strain += h.stress / s.heroes.size()
-		if h != by and (low == null or h.loyalty < low.loyalty):
-			low = h
-	if low != null:
-		low.add_loyalty(float(table()["talk"]["loyalty"]))
-		low.add_stress(float(table()["talk"]["stress"]))
-		s.bonds.spend_time(by, low, 1.0)
-	if strain >= float(table()["strained"]) or Strike.on(s) and s.strike["want"] == "rest":
-		_propose(s, "second", "rest", {"by": by.given_name()}, {})
-
-
-static func _propose(s: GameSession, r: String, kind: String, words: Dictionary, more: Dictionary, text: String = "") -> void:
-	var p: Dictionary = {"id": "%s %d" % [r, s.clock.day()], "role": r, "kind": kind, "text": str(table()["propose"][text if text != "" else kind]).format(words)}
-	p.merge(more)
-	s.proposals.append(p)
-
-
-## Yes or no to a proposal. A promotion is only pointed out: the Chamber asks for itself, and says what it can cost.
-static func answer(s: GameSession, id: String, yes: bool) -> Dictionary:
-	for p: Dictionary in s.proposals:
-		if p["id"] != id:
-			continue
-		var r: Dictionary = {"ok": true, "reason": ""}
-		if yes and p["kind"] == "build":
-			r = s.upgrade_facility(p["station"])
-		elif yes and p["kind"] == "rest":
-			r = s.order_everyone("rest")
-		if r["ok"]:
-			s.proposals.erase(p)
-		return r
-	return GameSession.no("That is no longer on the table")
-
-
-## How much rarer refusals are with somebody to speak for you.
-static func calms(s: GameSession) -> float:
-	return float(table()["refuse"]) if at(s, "second") != null else 1.0
+		if s.assign_hero_to_station(p["id"], p["station"])["ok"]:
+			out.append("%s to the %s" % [p["name"], str(CitadelState.rows()[p["station"]]["name"])])
+	return out

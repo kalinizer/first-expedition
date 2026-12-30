@@ -8,7 +8,7 @@ The rule: CC0, public domain or our own work. A new asset gets its row here in t
 | Tool | Used for | Licence |
 |---|---|---|
 | Godot 4.8 | The engine, shipped with the game | MIT |
-| Blender 5.3.1 | Building pieces (`tools/world/pieces.py`). Only a tool: what it makes is ours | GPL-3.0-or-later |
+| Blender 5.3.1 | Building pieces (`tools/world/pieces.py`) and the drakes (`tools/figures/drakes.py`). Only a tool: what it makes is ours | GPL-3.0-or-later |
 | Python, NumPy, Pillow | Baking textures and cutting sounds | PSF, BSD-3-Clause, MIT-CMU |
 | FFmpeg | Reading recordings and writing Ogg Vorbis. Only a tool | LGPL-2.1-or-later, parts GPL |
 
@@ -65,7 +65,7 @@ Layers not listed (metal, window, books, banner, rune, crystal) are computed by 
 ## Sounds and music
 
 Every sound is cut from recordings; none is computed. `tools/sound/effects.py` and `tools/sound/music.py` trim, pitch, filter and layer them. The notes of the music are our own, played by recorded instruments.
-320 recordings are used. The exact file and address of each is in `tools/sound/sources.json`, and which piece uses which in `tools/sound/used.json`.
+323 recordings are used. The exact file and address of each is in `tools/sound/sources.json`, and which piece uses which in `tools/sound/used.json`.
 
 ### Instruments, drums, bells, glass and iron
 
@@ -99,6 +99,9 @@ From Freesound, taken from the [FSD50K](https://zenodo.org/records/4060432) coll
 | [grunting_Pigs_and_shouting_Geese.wav](https://freesound.org/s/127989/) | 1pjladd2 | CC0 1.0 |
 | [Hockey - Huge Body Check Hit Into Boards](https://freesound.org/s/161996/) | producerdan | CC0 1.0 |
 | [stonecrushing](https://freesound.org/s/164747/) | rucisko | CC0 1.0 |
+| [Medium Splash 1.aif](https://freesound.org/s/148317/) | timgormly | CC0 1.0 |
+| [Big Splash.wav](https://freesound.org/s/316744/) | Bird_man | CC0 1.0 |
+| [rock splash.wav](https://freesound.org/s/378262/) | 13GPanska_Kubinova_Karolina | CC0 1.0 |
 | [Log Split](https://freesound.org/s/177045/) | Veridiansunrise | CC0 1.0 |
 | [Short Swooshes.wav](https://freesound.org/s/181263/) | CapsLok | CC0 1.0 |
 | [Bonfire Being Lit](https://freesound.org/s/186374/) | samararaine | CC0 1.0 |

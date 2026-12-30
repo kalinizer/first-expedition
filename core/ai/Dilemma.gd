@@ -59,7 +59,7 @@ static func answer(s: GameSession, effects: Dictionary, subject: HeroData, dead:
 		subject.remember({"kind": effects["remember"], "day": s.clock.day(), "who": dead, "who_id": _id_of(s, dead)})
 	if effects.has("rest"):
 		subject.station = "barracks"
-		subject.activity = "Rest"
+		LobbyLife.begin(s, subject, "Rest", "nothing")
 		subject.fatigue = maxf(0.0, subject.fatigue - 30.0)
 	if effects.has("finish"):
 		subject.feats["goal_hours"] = int(Nature.goal(subject)["hours"])

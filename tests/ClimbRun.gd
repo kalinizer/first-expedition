@@ -1,13 +1,19 @@
 class_name ClimbRun extends RefCounted
 ## The body of tests/Climb.gd, apart because it names project classes.
 ## The player it imitates patrols until the squad is about as strong as the floor asks, builds what helps, heals people first,
-## gives orders in the fight and promotes whoever is ready.
+## gives orders in the fight and promotes whoever is ready. With "doors" it also goes through the side doors.
 
 var raids: int = 110                   # somebody who has not got further by then has given up
 ## Average level it waits for. Floors 4 and up name their own, and it goes in one below that.
 const READY: Array[int] = [0, 0, 3, 8]
 var doors: bool = false                 # goes through an open weekday door instead of on patrol, when the squad is up to it
 var hasty: bool = false                  # goes up whenever it has five people, whatever they can do
+
+var doors: bool = false                  # goes through a side door as well, on every second morning, when the squad is fit
+var cruel: bool = false                  # goes up whoever is ready or not, and puts somebody on the Pad every third morning
+var tame: bool = false                   # to compare: they never stand up to the Master together
+var unworn: bool = false                 # to compare: nobody is ever worn down by the job
+var _second: bool = false
 
 const BUILDS: Array[String] = ["yard", "barracks", "mess", "smithy", "tactics", "quarters"]
 
@@ -16,8 +22,11 @@ func run(a: PackedStringArray) -> void:
 	var n: int = int(a[0]) if a.size() > 0 else 4
 	var diff: String = a[1] if a.size() > 1 else "Standard"
 	var from: int = int(a[2]) if a.size() > 2 else 1
-	hasty = a.size() > 3 and a[3] == "hasty"
+	hasty = a.size() > 3 and a[3] in ["hasty", "cruel"]
 	doors = a.size() > 3 and a[3] == "doors"
+	unworn = a.size() > 3 and a[3] == "unworn"
+	tame = a.size() > 3 and a[3] == "tame"
+	cruel = a.size() > 3 and a[3] == "cruel"
 	raids = int(a[4]) if a.size() > 4 else raids
 	for i: int in n:
 		print("CLIMB ", JSON.stringify(_play(from + i, diff)))
@@ -33,7 +42,7 @@ func _play(seed_value: int, diff: String) -> Dictionary:
 	var s: GameSession = GameSession.create(seed_value, diff)
 	HomeDimension.begin(s)
 	var bot: TestBot = TestBot.new(s)
-	var out: Dictionary = {"seed": seed_value, "diff": diff, "floors": {}, "raids": 0, "patrols": 0, "patrol_dead": 0, "promoted": 0, "trials": 0, "changed": []}
+	var out: Dictionary = {"seed": seed_value, "diff": diff, "floors": {}, "raids": 0, "patrols": 0, "patrol_dead": 0, "promoted": 0, "trials": 0, "changed": [], "doors": {}}
 	var idle: int = 0
 	while s.floors_cleared < TowerGenerator.top_floor() and int(out["raids"]) < raids and idle < 40:
 		_morning(s, bot, out)
@@ -45,7 +54,7 @@ func _play(seed_value: int, diff: String) -> Dictionary:
 			patrol = false
 		var hurt: int = s.heroes.filter(func(h: HeroData) -> bool: return not h.persistent_injuries.is_empty() or h.stress > 60.0).size()
 		var went: Dictionary = {}
-		if hurt * 2 <= s.heroes.size():              # otherwise a day in bed
+		if hurt * 2 <= s.heroes.size() and not Revolt.gave_word(s, "revolt_dead"):              # otherwise a day in bed
 			went = bot.go(_patrol(s, level) if patrol else f)
 		if went.is_empty():
 			idle += 1
@@ -71,6 +80,11 @@ func _play(seed_value: int, diff: String) -> Dictionary:
 	out["reached"] = s.floors_cleared
 	out["days"] = s.clock.day()
 	out["buried"] = s.memorial.fallen.size()
+	out["scars"] = s.heroes.map(func(h: HeroData) -> int: return h.lasting_marks.size())
+	out["wear"] = s.heroes.map(func(h: HeroData) -> int: return Enough.wear(h))
+	out["stopped"] = s.heroes.filter(func(h: HeroData) -> bool: return Enough.stopped(h)).size()
+	out["last_times"] = s.memorial.fallen.filter(func(f: Dictionary) -> bool: return bool(f.get("last_time", false))).size()
+	out["trips"] = s.heroes.map(func(h: HeroData) -> int: return h.expeditions)
 	out["people"] = s.heroes.size()
 	out["level"] = bot.average_level()
 	out["roads"] = []                   # of those still here
@@ -79,6 +93,11 @@ func _play(seed_value: int, diff: String) -> Dictionary:
 		for k: String in h.roads:
 			out["roads"].append("%s/%s" % [k, h.roads[k]])
 		out["techniques"].append_array(h.fused_skills)
+	out["days"] = s.clock.day()
+	out["asked"] = {}
+	for id: String in ["revolt_dead", "revolt_pad", "revolt_pay", "truth", "mutiny", "desertion"]:
+		if s.told.has(id):
+			out["asked"][id] = int(s.told[id]["times"])
 	return out
 
 
@@ -100,7 +119,13 @@ func squad_is_up_to(s: GameSession, level: float) -> bool:
 
 
 func _morning(s: GameSession, bot: TestBot, out: Dictionary) -> void:
+	for h: HeroData in s.heroes if unworn else [] as Array[HeroData]:
+		h.expeditions = 0
+	if tame:
+		s.citadel.revolt = {"over": s.clock.day()}
 	bot.manage()
+	if cruel and s.clock.day() % 3 == 0 and s.heroes.size() > 6 and not Revolt.gave_word(s, "revolt_pad"):
+		s.commit_synthesis(s.heroes[0].hero_id, s.heroes[-1].hero_id)
 	if s.citadel.gold > 4000:
 		for id: String in BUILDS:
 			if s.upgrade_facility(id)["ok"]:
@@ -111,3 +136,24 @@ func _morning(s: GameSession, bot: TestBot, out: Dictionary) -> void:
 			out["promoted"] += int(s.trial["success"])
 			s.conclude_promotion()
 			break
+	_second = not _second
+	if doors and not _second:
+		_side_doors(s, bot, out)
+
+
+## For each door: how often they went, won, and how many stayed there.
+func _side_doors(s: GameSession, bot: TestBot, out: Dictionary) -> void:
+	for id: String in SideDoors.open(s):
+		var squad: Array[String] = bot.squad()
+		var tired: int = squad.filter(func(who: String) -> bool:
+			return s.hero(who).fatigue > 60.0 or s.hero(who).stress > 55.0 or not s.hero(who).persistent_injuries.is_empty()).size()
+		if squad.size() < 5 or tired > 1:
+			continue
+		var went: Dictionary = bot.go(SideDoors.number(s, id))
+		if went.is_empty():
+			continue
+		var row: Array = (out["doors"] as Dictionary).get_or_add(id, [0, 0, 0])
+		row[0] += 1
+		row[1] += int(went["outcome"] == "clear")
+		row[2] += (went["dead"] as Array).size()
+		bot.manage()

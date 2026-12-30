@@ -166,6 +166,8 @@ func _process(delta: float) -> void:
 			at = ThreeTerraceCitadel.places()[id]["else"]
 			p["to"] = cam.unproject_position(at)
 			p["seen"] = near and not cam.is_position_behind(at) and free.has_point(p["to"])
+	if _pins.values().any(func(p: Dictionary) -> bool: return p["seen"] and not p["placed"]):
+		_solved = false              # it came into view in the last hair's breadth of the glide: without this it never got a pin
 	if not _solved and _still >= 2:
 		_solve()
 	for id: String in _pins:

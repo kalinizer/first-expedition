@@ -163,6 +163,16 @@ func _pins(main: Node, g: Node) -> void:
 	var ruined: Dictionary = g.session.citadel.wards.duplicate(true)
 	g.session.citadel.wards.clear()              # everything open, as in an older account
 	g.commit()
+	main.show_ward(0)
+	main.camera.snap()
+	for i: int in 40:
+		await suite.process_frame
+	main.hud.pins._pins["yard"]["placed"] = false      # as if it had come into view just after the spots were given out
+	main.hud.pins._solved = true
+	main.hud.pins._seen_shift += 0.001
+	for i: int in 6:
+		await suite.process_frame
+	check(main.hud.pins._pins["yard"]["button"].visible, "a place that comes into view late gets its pin all the same")
 	for at: Vector2i in [Vector2i(1280, 720), Vector2i(740, 360)]:
 		main.get_window().size = at
 		for ward: int in 3:
@@ -372,6 +382,8 @@ func _larger_text(g: Node) -> void:
 		["archive", func() -> Control: return ArchiveOverlay.new()],
 		["expedition", func() -> Control: return ExpeditionOverlay.new()],
 		["quarters", func() -> Control: return QuartersOverlay.new()],
+		["house", func() -> Control: return HouseOverlay.new()],
+		["house rules", func() -> Control: return _house_rules()],
 		["altar", func() -> Control: return AltarOverlay.new()],
 		["workshop", func() -> Control: return WorkshopOverlay.new()],
 		["gifts", func() -> Control: return GiftOverlay.new()],
@@ -594,3 +606,9 @@ func _words(make: Callable, at: Vector2i, look: Callable = Callable()) -> Array[
 	port.queue_free()
 	await suite.process_frame
 	return out
+
+
+func _house_rules() -> Control:
+	var o: HouseOverlay = HouseOverlay.new()
+	o.rules = true
+	return o

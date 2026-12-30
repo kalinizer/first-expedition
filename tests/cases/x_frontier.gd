@@ -60,7 +60,7 @@ func _rows() -> void:
 				fair = fair and (w["units"] as Array).size() <= 6
 			bands[[f, str(names)]] = true
 	for kind: String in Tables.table("floors_1_20")["monsters"]:
-		if kind != "chieftain" and MonsterFactory.row(kind).get("sheet", "") != "deep":      # x_depths meets those
+		if kind != "chieftain" and not Depths.lives_there(kind):      # x_depths meets those
 			check(met.has(kind), "%s is met somewhere from Floor 4 up" % kind)
 	check(twice, "an account always meets the same ones")
 	check(bands.size() >= 14, "and different accounts meet different ones", str(bands.size()))
@@ -76,14 +76,13 @@ func _rows() -> void:
 func _looks() -> void:
 	var drawn: bool = true
 	var missing: String = ""
+	var known: Dictionary = ModularSpriteAssembler.sheet_meta("sprites")["variants"]
 	for kind: String in Tables.table("floors_1_20")["monsters"]:
 		var row: Dictionary = MonsterFactory.row(kind)
-		if not row.has("layers") or kind == "chieftain":
+		if not row.has("layers") or kind == "chieftain" or Depths.lives_there(kind):      # those were never drawings: x_live_cast
 			continue
-		var sheet: String = row.get("sheet", "sprites")
-		var known: Dictionary = ModularSpriteAssembler.sheet_meta(sheet)["variants"]
 		for who: int in 40:
-			for l: String in ModularSpriteAssembler.monster_layers(ModularSpriteAssembler.looks_of(kind, who), sheet):
+			for l: String in ModularSpriteAssembler.monster_layers(ModularSpriteAssembler.looks_of(kind, who)):
 				if not known.has(l):
 					drawn = false
 					missing = l

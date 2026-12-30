@@ -104,6 +104,8 @@ func _about_floor(s: GameSession) -> Control:
 	name_of.add_theme_constant_override("line_spacing", -6)
 	c.add_child(UiKit.col([UiKit.fit(bp.biome_type if not SideDoors.is_door(_floor) else "Side door", 15, UiKit.MARK, "strong"), name_of,
 		UiKit.fit("Level %d, open until dawn" % bp.level if SideDoors.is_door(_floor) else "%s, %s minutes%s" % [bp.mission_mode, str(snappedf(bp.time_limit_sec / 60.0, 0.5)).trim_suffix(".0"), ", level %d" % bp.level if _floor > 3 and _mission == "" else ""], 15, UiKit.SOFT)], -1))
+	if Revolt.gave_word(s, "revolt_dead"):
+		c.add_child(_note("person", Revolt.line(s), UiKit.RED))
 	if SideDoors.is_door(_floor):
 		c.add_child(_note("eye", SideDoors.row(_floor)["rule"], UiKit.MARK))
 	if SideDoors.is_door(_floor) or not SideDoors.open(s).is_empty():
