@@ -29,6 +29,8 @@ const LIMBS: Array = [["thigh_l", "calf_l", 0.105], ["thigh_r", "calf_r", 0.105]
 const HEADS: Dictionary = {"bald": [], "beard": ["hair_receding", "beard_full"], "topknot": ["hair_topknot", "beard_goatee"],
 	"bandana": ["hair_under", "hat_bandana"], "hood": ["hair_under", "hat_hood"], "helm": ["hat_helm"]}
 const PIECES: Dictionary = {"main_wraps": ["wraps_r"], "off_wraps": ["wraps_l"], "off_satchel": ["satchel"], "main_bow": ["main_bow", "arrow", "quiver"]}
+## Clothes that get a collar, and which colour of the person it has
+const COLLARS: Dictionary = {"body_leather": 6, "body_vest": 6, "body_tunic": 3, "body_apron": 3, "body_rags": 3, "body_mail": 3, "body_coat": 3}
 ## What the shader has to know a piece by: eyes can shut, an arrow leaves the string, brows show the mood.
 const MOVING: Dictionary = {"eyes": 5.0, "shut": 6.0, "arrow": 7.0, "brows": 8.0}
 const MOODS: Dictionary = {"worried": 1.0, "shocked": 2.0, "angry": 3.0, "tired": 4.0}
@@ -49,6 +51,8 @@ class Kind:
 	var spans: Dictionary
 	var start: float
 	var tall: float
+	var woman: bool = false
+	var neck: Vector2i = Vector2i.ZERO   # the bones of neck and chest, as the skin counts them
 	var pieces: Dictionary = {}      # name -> mesh arrays
 	var skin: Skin
 	var worn: Dictionary = {}        # which pieces -> [mesh, {bone name: true}, tip of the weapon]
@@ -217,7 +221,7 @@ static func kind_of(layers: Array[String]) -> String:
 
 static var _cuts: Dictionary = {}         # worked out once for each set of looks
 
-## The haircut of somebody's portrait. "" when their looks do not say.
+## The haircut of somebody's portrait, and their face as LiveFace writes it down. "" when their looks do not say.
 static func cut_of(visual: Dictionary) -> String:
 	if visual.is_empty():
 		return ""
@@ -225,7 +229,8 @@ static func cut_of(visual: Dictionary) -> String:
 	if not _cuts.has(key):
 		if _cuts.size() > 400:
 			_cuts.clear()
-		_cuts[key] = Dna.pick(Dna.of(visual), "hair")
+		var d: PackedByteArray = Dna.of(visual)
+		_cuts[key] = Dna.pick(d, "hair") + LiveFace.FIRST + LiveFace.word_of(d)
 	return _cuts[key]
 
 
@@ -233,6 +238,9 @@ static func cut_of(visual: Dictionary) -> String:
 static func pieces_of(kind: String, layers: Array[String], cut: String = "") -> Array[String]:
 	var out: Array[String] = []
 	var known: Dictionary = _kind(kind).pieces
+	var face: String = cut.get_slice(LiveFace.FIRST, 1) if cut.contains(LiveFace.FIRST) else ""
+	cut = cut.get_slice(LiveFace.FIRST, 0)
+	var people: bool = kind == "man" or kind == "woman"
 	var whole: bool = layers.any(func(l: String) -> bool: return l.begins_with("body_") or l.begins_with("head_"))
 	for l: String in ["face", "eyes", "shut", "brows"]:
 		if known.has(l) and whole:       # a weapon can also lie about by itself
@@ -254,6 +262,13 @@ static func pieces_of(kind: String, layers: Array[String], cut: String = "") -> 
 		for p: String in add_these:
 			if known.has(p) and not out.has(p):
 				out.append(p)
+	if people and whole:
+		var beard: Variant = LiveFace.beard_of(face)
+		if beard != null and kind == "man" and not layers.any(func(l: String) -> bool: return l in ["head_hood", "head_helm"]):
+			out.assign(out.filter(func(p: String) -> bool: return not p.begins_with("beard_")))
+			if beard != "":
+				out.append(beard)
+		out[0] = "face" + LiveFace.FIRST + face
 	return out
 
 
@@ -265,6 +280,7 @@ static func _kind(called: String) -> Kind:
 	var told: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/live/%s.json" % called))
 	k.spans = told["spans"]
 	k.tall = told["tall"]
+	k.woman = called == "woman"
 	var one: Node = k.scene.instantiate()
 	var player: AnimationPlayer = one.find_children("*", "AnimationPlayer", true, false)[0]
 	k.clip = player.get_animation(player.get_animation_list()[0])
@@ -292,6 +308,9 @@ static func _kind(called: String) -> Kind:
 		keep[Mesh.ARRAY_TEX_UV2] = deep
 		k.pieces[String(m.name)] = keep
 		k.skin = m.skin
+	for i: int in k.skin.get_bind_count():
+		if k.skin.get_bind_name(i) == &"neck_01": k.neck.x = i
+		if k.skin.get_bind_name(i) == &"spine_03": k.neck.y = i
 	one.free()
 	_kinds[called] = k
 	return k
@@ -342,8 +361,15 @@ static func _cut_out(k: Kind, pieces: Array[String]) -> Array:
 	all.resize(Mesh.ARRAY_MAX)
 	var tip: Vector3 = Vector3.INF
 	var used: Dictionary = {}
+	var own: Dictionary = {}                 # a person's own face
+	if not pieces.is_empty() and pieces[0].contains(LiveFace.FIRST):
+		own = LiveFace.draw(k.pieces, pieces[0].get_slice(LiveFace.FIRST, 1), k.woman)
+		for p: String in pieces:
+			if COLLARS.has(p):
+				own[p] = LiveFace.joined(k.pieces[p], LiveFace.collar(k.pieces, COLLARS[p], k.neck, k.woman))
 	for p: String in pieces:
-		var a: Array = k.pieces[p]
+		var plain: String = p.get_slice(LiveFace.FIRST, 0)
+		var a: Array = own[plain] if own.has(plain) else k.pieces[p]
 		var n: int = 0 if all[Mesh.ARRAY_VERTEX] == null else (all[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
 		var index: PackedInt32Array = (a[Mesh.ARRAY_INDEX] as PackedInt32Array).duplicate()
 		for i: int in index.size():
@@ -425,6 +451,8 @@ func _make(kind: String, yaw: float) -> Body:
 		elif turns: b.turn_of.append([i, bone])
 		elif moves: b.move_of.append([i, bone])
 		else: b.bones.set_bone_pose_scale(bone, k.clip.scale_track_interpolate(i, k.start))
+	if k.pieces.has("brows") and b.bones.find_bone("head") >= 0:      # shoulders like these want a little more head
+		b.bones.set_bone_pose_scale(b.bones.find_bone("head"), Vector3.ONE * (1.10 if k.woman else 1.12))
 	player.queue_free()
 	for l: String in LEGS:
 		if b.bones.find_bone(l) >= 0:
