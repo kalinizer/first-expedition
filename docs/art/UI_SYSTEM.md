@@ -5,16 +5,21 @@ The code is the source: `ui/UiKit.gd` (tokens and builders), `ui/parts/Frame.gd`
 ## The idea
 The document asks for a clean, minimal, dark client and not for ornate fantasy. The owner's reference has framed character cards. Both hold with one rule:
 
-**Metalwork belongs to people and to what cannot be undone. Everything pressed all day is plain.**
+**Metalwork belongs to what cannot be undone. People stand in leaning panels. Everything pressed all day is plain.**
+
+The client reads like a manhwa page (`ui/look/`): people and places are panels that lean, top to the right, about 8 degrees
+(`PageGround.LEAN`), edge to edge with one dark line between them (`LeanRow`), and the face fills its panel like a close-up. One picture
+leads a screen, at most three lines about it are open, and the rest is behind one line that says how much there is. A page is black ink
+with the light of its place washed over it, 17% at the brightest corner (`PageGround.page`, `Sheet.lit_by`).
 
 If frames spread to ordinary panels, they stop meaning anything. Noted in `../DEPARTURES.md`.
 
 ## Colour
 | Token | Value | Use |
 |---|---|---|
-| SLATE / CARD / RAISED | 0b090c / 151114 / 1f191c | page / something on it / hovered |
-| LINE | 43363a | hairlines and idle borders |
-| TEXT / SOFT / FAINT | ede2cb / bdae95 / 998b76 | read this / supporting / notes and disabled |
+| SLATE / CARD / RAISED | 0b090c / 1a1514 / 292120 | page / something on it / hovered |
+| LINE | 40352f | hairlines and idle borders |
+| TEXT / SOFT / FAINT | ede2cb / c6b89f / a49680 | read this / supporting / notes and disabled |
 | MARK | f6e3b4 | the client's own voice, and what is selected |
 | EMBER | cf4429 | the slab under the one main action |
 | GOLD | dfb050 | value, stars, the leader |
@@ -47,14 +52,16 @@ Gaps are 4, 8, 12 or 16. Groups are told apart by space and one hairline with a 
 | Tab | `tab` | words on a hairline, the chosen one underlined |
 | Page | `Sheet` | covers the base; title, tabs, close at the top right |
 | Side panel | `SidePanel` | when the place it talks about should stay visible |
-| Character card | `HeroPlate`, tall or bust | metal by star rank, round ward wall behind, one lit stone per star, name on a rule |
+| Character card | `HeroPlate`, tall or bust | leans; the stroke down its left side has the colour of the rank; eyes in the upper third, the name in the shade at the foot |
 | Fight card | `SquadCard` | same frame, gold for the leader; health, breath, fear, five marks of weapon |
-| Wide header | `HeroPlate`, wide | no frame: it is a heading, and one blade of light per star is enough |
+| Wide header | `HeroPlate`, wide | a heading: words on the left, the person in a leaning panel at the right |
 | Notice | `Notice.tell` | one sentence about something that cannot be undone. Not for news or errors |
 | Title choice | `Pennant.button` | title screen only. The light one is the way in; lit means under the pointer or chosen with the arrow keys |
 | Sign on a place | `PlacePins` | 48 to touch, 19 to see. No plate, and no words that stay unless they are red |
-| Ink | `assets/ink`, painted by `tools/art/ink.py` | the base only: what hangs from the top, behind a face, behind a place's name. Never behind reading text on a page |
-| Fairy caption | HUD | news and advice, three lines; the goal stays readable below it |
+| Ink | `assets/ink`, painted by `tools/art/ink.py` | the base only: behind the sign of a place. Never behind reading text on a page |
+| Fairy caption | HUD | news and advice, two lines at a time; the goal waits while she speaks |
+| News | `EventFeed` | one line and a number; after 12 seconds only the number stays. The number opens all of them in full |
+| Picture of a place | `ExpeditionPage` | `ui/look/floors/<land>.webp`, 640 x 400. Without one a wash of its light with ridges of ink |
 
 There are no tooltips: a phone has no hover. A disabled button says why, in the button or right beside it.
 
