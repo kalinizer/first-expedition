@@ -4,8 +4,8 @@ class_name PersonLook extends RefCounted
 
 ## What the muscles do in each mood. Names are the shapes in the library.
 const MOODS: Dictionary = {
-	"neutral": {"m:mouth-corner-puller": 0.14, "m:eyebrows-down": 0.42, "m:eye-slit": 0.46},
-	"happy": {"m:mouth-corner-puller": 0.95, "m:mouth-part-later": 0.25, "m:eye-slit": 0.30, "m:eyebrows-up": 0.12},
+	"neutral": {"m:eyebrows-down": 0.42, "m:eye-slit": 0.46},
+	"happy": {"m:mouth-corner-puller": 0.42, "m:eye-slit": 0.62, "m:eyebrows-up": 0.10},         # a smile is mostly in the eyes: a wide mouth under calm eyes is a mask
 	"angry": {"m:eyebrows-down": 1.0, "m:nose-compression": 0.55, "m:mouth-compression": 0.45, "m:eye-slit": 0.25, "m:mouth-depression": 0.35, "m:nose-elevation": 0.35},
 	"sad": {"m:eyebrows-inner-up": 1.0, "m:mouth-depression": 0.75, "m:eye-slit": 0.38, "m:mouth-elevation": 0.25},
 	"afraid": {"m:eyebrows-inner-up": 0.9, "m:eyebrows-up": 0.55, "m:eye-opened-up": 0.95, "m:mouth-open": 0.22, "m:mouth-retraction": 0.50, "m:neck-platysma": 0.4},

@@ -240,7 +240,7 @@ static func _nose_and_mouth(pen: Pen, skin: Array, ey: float, word: String, woma
 		pen.shape([Vector2(-half * 0.80, my), Vector2(half * 0.80, my), Vector2(half * 0.38, my - full * 0.95), Vector2(-half * 0.38, my - full * 0.95)], Vector2i(1, 1), 0.0)
 	else:
 		pen.stroke(_curve(Vector2(-half * 0.42, my - 0.0070 - full), Vector2(-half * 0.15, my - 0.0082 - full), Vector2(half * 0.15, my - 0.0082 - full), Vector2(half * 0.42, my - 0.0070 - full), 5), _swell(5, 0.0004, 0.0018, 0.0004, 0.5), Vector2i(1, 1), 0.0)
-	pen.stroke(_curve(Vector2(-half, my + 0.0002), Vector2(-half * 0.4, my - 0.0012), Vector2(half * 0.4, my - 0.0012), Vector2(half, my + 0.0002), 10), _swell(10, 0.0005, 0.0016, 0.0005, 0.5), Vector2i(1, 0), 0.0007)
+	pen.stroke(_curve(Vector2(-half, my - 0.0004), Vector2(-half * 0.4, my - 0.0002), Vector2(half * 0.4, my - 0.0002), Vector2(half, my - 0.0004), 10), _swell(10, 0.0005, 0.0016, 0.0005, 0.5), Vector2i(1, 0), 0.0007)
 	if old_age > 0.6:
 		for s: float in [-1.0, 1.0]:
 			var a: Vector2 = Vector2(s * 0.0170, ny - 0.001)
