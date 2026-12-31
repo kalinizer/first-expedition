@@ -22,6 +22,7 @@
   "Nobody would know it again"
  ],
  "kinds": {
+		"oath": {"weight": 6, "line": "You swore that {who} had it right, and not {to}.", "know": "all", "takes": [{"id": "right", "part": "who", "say": "You were looking. I had hoped so."}, {"id": "caught", "part": "to", "say": "I didn't think anybody was looking."}, {"id": "looks", "say": "You only swear to what you saw. Good."}]},
   "won": {
    "weight": 2,
    "line": "{names} won {place}.",
