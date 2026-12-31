@@ -17,8 +17,9 @@ static func words(key: String) -> String:
 	return str(table()["text"][key])
 
 
+## Only after() puts it into the account: asking, or a no, leaves nothing behind.
 static func _own(s: GameSession) -> Dictionary:
-	return s.salin.get_or_add("oath", {"next": 1, "fights": [], "sworn": [], "told": []})
+	return s.salin.get("oath", {"next": 1, "fights": [], "sworn": [], "told": []})
 
 
 static func tick_of(seconds: float) -> int:
@@ -108,6 +109,7 @@ static func after(s: GameSession, r: Dictionary) -> void:
 	if not Salin.on(s, "oath"):
 		return
 	var own: Dictionary = _own(s)
+	s.salin["oath"] = own
 	var f: Dictionary = {"n": int(own["next"]), "day": s.clock.day(), "floor": int(r["floor"]), "end": tick_of(s.raid.time), "who": _squad(s.raid), "deaths": [], "accounts": []}
 	own["next"] = int(own["next"]) + 1
 	var off: String = str((r.get("taken", {}) as Dictionary).get("id", ""))      # dragged away, and no longer among the units: they were there

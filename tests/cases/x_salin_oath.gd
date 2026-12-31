@@ -136,11 +136,12 @@ func _eye() -> void:
 func _cannot_be() -> void:
 	var s: GameSession = _fought(9601)
 	var one: String = _all_of(s)[0]
-	var before: PackedByteArray = var_to_bytes(s.salin.get("watched", []))
+	var before: PackedByteArray = bytes(s)
+	same(s.swear_oath("1:d0:alone")["ok"], false, "nothing to swear to before the first fight is over")
 	var many: Array = range(61).map(func(i: int) -> String: return "%s:%d:%d" % [one, i, i])
 	for bad: Array in [["nobody:0:10"], [one + ":10:5"], [one + ":-5:5"], [one + ":0:401"], [one + ":0"], [one + ":a:b"], [one + ":0:99999999999999999999"], [one + ":0:1.5"], [""], [one + ":0:10", "nobody:0:10"], [s.heroes[6].hero_id + ":0:10"], many]:
 		same(s.watched_fight(_spans(bad))["ok"], false, "not believed: %s" % str(bad).left(60))
-	same(var_to_bytes(s.salin.get("watched", [])), before, "and nothing of it is kept")
+	same(bytes(s), before, "and a no leaves nothing behind in the account")
 	check(s.watched_fight(_spans([one + ":0:400"]))["ok"], "to the last tick is believed")
 	same(s.watched_fight(_spans([one + ":0:300"]))["ok"], false, "but only once for a fight")
 	s.finish_expedition()
