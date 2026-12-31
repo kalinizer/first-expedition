@@ -6,7 +6,7 @@ class_name PlacePins extends Control
 signal asked(id: String)
 
 const NAMES: Dictionary = {"workshop": "Workshop", "quarters": "Quarters", "infirmary": "Cots", "dig": "Ruins", "ward2": "Middle Terrace", "ward3": "High Keep"}
-const FAR: float = 62.0                    # from further off than this the wards are the thing to touch
+const FAR: float = 69.0                    # from further off than this the wards are the thing to touch
 const GAP: float = 3.0
 const ON_TOP: float = 1000.0
 const ROUND: Array[Vector2] = [Vector2(0, -1), Vector2(-0.6, -1), Vector2(0.6, -1), Vector2(-1, 0), Vector2(1, 0), Vector2(0, 1), Vector2(-0.6, 1), Vector2(0.6, 1)]

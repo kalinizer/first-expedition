@@ -421,7 +421,7 @@ static func _frame(ward: int) -> void:
 	var pitch: float = deg_to_rad(MasterCamera.PITCH)
 	var half: float = tan(deg_to_rad(15.0))
 	var least: float = INF
-	for back: int in range(0, 9, 2):          # further off than sixty the pins go, see PlacePins.FAR
+	for back: int in range(0, 17, 2):         # past sixty only if a place would be lost. Further off the pins go, see PlacePins.FAR
 		var far: float = WARD_DISTANCE + back
 		for i: int in range(-6, 7):
 			for j: int in range(-6, 13):
@@ -433,7 +433,9 @@ static func _frame(ward: int) -> void:
 					var x: float = d.x / (deep * 16.0 / 9.0)
 					var y: float = -d.y * sin(pitch) / deep
 					out += maxf(0.0, maxf(x - 0.76, -0.84 - x)) + maxf(0.0, maxf(y - 0.60, -0.68 - y))
-				var cost: float = out * 100.0 + back * 0.5 + (absf(i) + absf(j)) * 0.01
+					if x > 0.90 or x < -0.94 or y > 0.96 or y < -0.96:
+						out += 2.0               # outside the picture: its pin would be missing until somebody drags the ground
+				var cost: float = out * 100.0 + back * 0.5 + maxf(0.0, back - 8.0) * 15.0 + (absf(i) + absf(j)) * 0.01
 				if cost < least:
 					least = cost
 					WARD_VIEW[ward] = Vector3(look.x - 3.0, FLOOR[ward], look.y)      # Main looks three metres past it
