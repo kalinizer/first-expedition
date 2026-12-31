@@ -352,6 +352,10 @@ static func tick(sim: CombatSimulator, dt: float) -> void:
 		return
 	if now["why"] == "":
 		now["why"] = _mistake(sim, f, now).get("text", "")
+	var bait: CombatUnit = _bait(sim, now)
+	if bait != null and not now["wary"] and float(bait.special_cd.get("covering", 0.0)) > 0.0 and bait.pos.distance_to(mark.pos) < CombatSimulator.ACT_REACH and sim.bp.sees(mark.pos, bait.pos):
+		mark.target = bait.uid               # with "covering" this decides whom it goes for, and whom the arrow on the string is for
+		mark.special_cd["backed"] = 0.3      # and it does not think of moving off
 	now["left"] = float(now["left"]) - dt
 	while int(now["step"]) <= int(now["last_step"]):
 		var open: Array = []
@@ -421,11 +425,12 @@ static func _act(sim: CombatSimulator, now: Dictionary, u: CombatUnit, mark: Com
 			if u.pos.distance_to(at) <= 1.0 and (now["wary"] or mark.target == u.uid):
 				b["done"] = true
 		"round":
-			if u.pos.distance_to(at) <= 0.6:
+			var there: bool = absf((u.pos - mark.pos).angle_to(at - mark.pos)) < 0.6 and u.pos.distance_to(mark.pos) <= _reach(u) + 0.9
+			if u.pos.distance_to(at) <= 0.6 or there and sim.bp.together(u.pos, mark.pos):
 				b["done"] = true
 				_stand(sim, u, mark)
 			else:
-				sim._walk(u, _round(sim, u.pos, mark.pos, at), dt, _pace(now, u))
+				sim._walk(u, _round(sim, u.pos, mark.pos, at, b), dt, _pace(now, u))
 		"hold":
 			b["held"] = float(b.get("held", 0.0)) + dt
 			b["done"] = b["held"] >= float(table()["hold"])
@@ -451,16 +456,32 @@ static func _act(sim: CombatSimulator, now: Dictionary, u: CombatUnit, mark: Com
 				mark.stagger = maxf(mark.stagger, float(table()["reel"]))
 
 
-## Past it in a curve and not through it.
-static func _round(sim: CombatSimulator, from: Vector2, about: Vector2, goal: Vector2) -> Vector2:
+## Past it in a curve and not through it, always the same way round, the shorter one that is open. b["turn"]: 1 or -1, 0 for straight there.
+static func _round(sim: CombatSimulator, from: Vector2, about: Vector2, goal: Vector2, b: Dictionary) -> Vector2:
 	var angle: float = (from - about).angle_to(goal - about)
-	if absf(angle) < 1.1 or from.distance_to(about) > 5.0 and absf(angle) < 1.6:
+	if absf(angle) < 0.9:
 		return goal
-	for side: float in [signf(angle), -signf(angle)]:
-		var p: Vector2 = about + (from - about).normalized().rotated(side * 1.0) * float(table()["far"]) * 0.8
-		if Rect2(Vector2(0.6, 0.6), sim.bp.size - Vector2(1.2, 1.2)).has_point(p) and sim.bp.together(p, about):
-			return p
-	return goal
+	var wide: float = maxf(2.2, goal.distance_to(about) + 0.4)
+	if not b.has("turn"):
+		b["turn"] = 0
+		for side: int in [1, -1] if angle > 0.0 else [-1, 1]:
+			if _open_curve(sim, about, (from - about).normalized() * wide, fposmod(angle * side, TAU), side):
+				b["turn"] = side
+				break
+	if int(b["turn"]) == 0:
+		return goal
+	return about + (from - about).normalized().rotated(int(b["turn"]) * 0.8) * wide
+
+
+static func _open_curve(sim: CombatSimulator, about: Vector2, arm: Vector2, angle: float, side: int) -> bool:
+	var room: Rect2 = Rect2(Vector2(0.5, 0.5), sim.bp.size - Vector2(1.0, 1.0))
+	var last: Vector2 = about + arm
+	for i: int in range(1, ceili(angle / 0.5) + 1):
+		var p: Vector2 = about + arm.rotated(side * minf(angle, i * 0.5))
+		if not room.has_point(p) or not sim.bp.together(p, about) or sim.bp.land != null and not sim.bp.land.passes(last, p):
+			return false
+		last = p
+	return true
 
 
 ## Whoever the target is looking at because of the word, or null.

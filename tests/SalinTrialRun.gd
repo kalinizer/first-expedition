@@ -28,7 +28,8 @@ static func fight(f: int, n: int, off: int, who: String) -> Dictionary:
 				count["worked"] += int(str(e["text"]).begins_with("It worked"))
 				count["lines"].append(e["text"])
 		if s.raid.ticks % 6 == 0:
-			bot._command(s.raid)
+			if (SalinFight.state(s.raid)["now"] as Dictionary).is_empty():
+				bot._command(s.raid)     # nobody calls people away from a word they have just shouted
 			if who != "none" and wants(s.raid, who) and s.shout_word("well")["ok"]:
 				count["shouts"] += 1
 	var ours: Array = s.raid.units.filter(func(u: CombatUnit) -> bool: return u.team == 0)
