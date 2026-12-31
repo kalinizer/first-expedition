@@ -564,7 +564,7 @@ func _every_command() -> void:
 					"people":
 						args.append(ids(s, rng.range_i(1, 3) if args.size() < 4 else 0))
 					"words":
-						args.append(SupperTable.tonight(s) if c == "seat_table" else ["%s:0:9" % people[0]] as Array[String])
+						args.append(SupperTable.tonight(s) if c == "seat_table" else Array(["%s:0:9" % people[0]], TYPE_STRING, "", null))
 					"plan":
 						args.append({"formation": "wedge", "aggro": {}, "groups": [{"heroes": ids(s, 1), "ambush": false, "path": [Vector2(3.3, 4.4), Vector2(6.1, 5.7)] as Array[Vector2]}] as Array[Dictionary]} if rng.chance(0.5) else {})
 			if c in ["start_expedition", "start_mock"]:

@@ -160,7 +160,7 @@ func _both_orders() -> void:
 	early.finish_expedition()
 	late.finish_expedition()
 	check(late.watched_fight(spans)["ok"], "or right after it")
-	same(var_to_bytes(late.salin), var_to_bytes(early.salin), "it comes to the same")
+	check(late.salin == early.salin and late.salin.has("watched"), "it comes to the same")     # whatever order the keys were written in
 	var row: Dictionary = early.salin["watched"][0]
 	for first: bool in [true, false]:                 # somebody is dragged off: they were on the screen all the same
 		var s: GameSession = _fought(9617)
