@@ -54,6 +54,9 @@ func _shadows() -> void:
 	does[1]["at"] = (does[0]["at"] as Vector2) + Vector2(0.3, 0)
 	same(SalinShadows.places(sim)[1]["steps"], "1, 2", "two steps in one place are one shadow with both numbers")
 	does[1]["at"] = far
+	does[0]["at"] = all[0]["at"]
+	var both: Array[Dictionary] = SalinShadows.places(sim)
+	check(both[1]["at"] == both[0]["at"] and (both[1]["shown"] as Vector2).distance_to(both[0]["shown"]) > 0.5, "two people who believe in the same place are drawn side by side", str(both))
 	does.reverse()
 	same(SalinShadows.places(sim)[1]["steps"], "1", "the first step comes first, however they are written down")
 	does.reverse()
@@ -179,11 +182,9 @@ func _many(g: Node) -> void:
 	var kept: int = SalinHud._lessons
 	SalinHud._lessons = 0
 	var shown: Array[bool] = []
-	Dev.shout(s.raid)
 	for i: int in 3:
-		s.raid.events.append({"t": "salin", "id": "well", "word": "Well!", "bluff": false})
-		g.raid_ticked.emit(s.raid)
-		s.raid.events.clear()
+		Dev.shout(s.raid)
+		s.raid.mind["salin"]["fight"]["now"]["since"] = float(i)
 		await _frames(2)
 		shown.append(over._legend.visible)
 		over._learned = 0.0
