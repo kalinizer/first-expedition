@@ -13,7 +13,7 @@ const LEVELS: Array[String] = ["low", "medium", "high", "ultra"]
 ## plain ones; that one is read while a place is being built, so it takes hold the next time one is.
 const TABLE: Dictionary = {
 	"low": {"scale": 0.75, "msaa": 0, "glow": false, "sun_shadow": 0, "lamps": 1, "particles": 0.45, "nature": 0.3, "far_shadows": false, "detail": 0, "mist": false, "rim": false, "ink": false},
-	"medium": {"scale": 1.0, "msaa": 2, "glow": false, "sun_shadow": 1024, "lamps": 3, "particles": 0.75, "nature": 0.6, "far_shadows": false, "detail": 0, "mist": true, "rim": true, "ink": false},
+	"medium": {"scale": 0.9, "msaa": 2, "glow": false, "sun_shadow": 1024, "lamps": 3, "particles": 0.75, "nature": 0.6, "far_shadows": false, "detail": 0, "mist": true, "rim": true, "ink": false},
 	"high": {"scale": 1.0, "msaa": 2, "glow": true, "sun_shadow": 2048, "lamps": 5, "particles": 1.0, "nature": 0.8, "far_shadows": false, "detail": 1, "mist": true, "rim": true, "ink": false},
 	"ultra": {"scale": 1.0, "msaa": 3, "glow": true, "sun_shadow": 4096, "lamps": 5, "particles": 1.0, "nature": 1.0, "far_shadows": true, "detail": 1, "mist": true, "rim": true, "ink": false},
 }

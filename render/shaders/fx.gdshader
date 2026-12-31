@@ -114,7 +114,12 @@ void fragment() {
 		float lick = texture(noise, vec2(uv.x * 0.20 + info.z, uv.y * 0.22 + TIME * 0.55)).r;
 		float heat = 1.0 - abs(p.x) * (1.25 + 1.5 * (1.0 - uv.y)) - (1.0 - uv.y) * 0.72 + (lick - 0.5) * 0.85;
 		k = smoothstep(0.08, 0.22, heat);
-		hot = 0.45 * smoothstep(0.26, 0.46, heat) + 0.50 * smoothstep(0.50, 0.74, heat);
+		k *= smoothstep(1.0, 0.90, uv.y) * smoothstep(0.0, 0.16, uv.y - 0.05 * lick);
+		bool cold = tint.b > tint.r;
+		vec3 warm = cold ? mix(tint.rgb, vec3(1.0), 0.35) : mix(tint.rgb, vec3(1.0, 0.62, 0.10) * max(tint.r, 0.5), 0.75);
+		paint = mix(tint.rgb * vec3(1.0, 0.75, 0.6), warm, smoothstep(0.20, 0.42, heat));
+		paint = mix(paint, cold ? mix(tint.rgb, vec3(1.0), 0.7) : vec3(1.0, 0.88, 0.50), smoothstep(0.42, 0.66, heat));
+		paint = mix(paint, vec3(1.0, 0.97, 0.84), smoothstep(0.66, 0.95, heat));
 	} else if (shape == 5) {                       // a column of light: threads of it, motes climbing, no edge at the top
 		float w = mix(0.95, 0.42, t);
 		float thread = texture(noise, vec2(uv.x * 0.55 + info.z, uv.y * 0.03 - t * 0.10)).r;
@@ -141,7 +146,7 @@ void fragment() {
 		float w = pow(max(0.0, sin(pow(uv.x, 2.6) * 3.1416)), 0.7) * (1.0 - s * 0.75);
 		float out_there = abs(p.y) / max(w, 0.001);
 		float torn = texture(noise, vec2(uv.y * 0.8 + info.z * 7.0, uv.x * 0.04)).r;
-		k = edge(1.0 - out_there) * smoothstep(0.0, 0.14, uv.x - torn * (0.62 * clamp(out_there * 1.2 + 0.15, 0.0, 1.0) + 0.5 * s) - s * 0.45 + 0.05);
+		k = smoothstep(0.02, 0.06, w) * smoothstep(1.0, 0.25, max(out_there - 0.75, 0.0) * 4.0) * smoothstep(0.0, 0.14, uv.x - torn * (0.62 * clamp(out_there * 1.2 + 0.15, 0.0, 1.0) + 0.5 * s) - s * 0.45 + 0.05);
 		paint = band(tint.rgb, out_there * 0.98 + s * 0.25);
 		body = max(body, 0.95);
 	} else if (shape == 8) {                       // a crack in the ground: arms that wander, fork and thin out, with a lit lip on the far side

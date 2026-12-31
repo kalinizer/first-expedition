@@ -5,9 +5,9 @@ class_name FigureStage extends SubViewport
 const NEAR: float = 1500.0                       # picture pixels to a metre in a close-up, so that a head with its hair is as tall as FaceSketch drew it
 const TALL: float = 2.16                         # how many metres of the world a whole figure's picture holds
 const FEET: float = 0.075                        # and how far its feet stand over the lower edge
-const TURNED: float = 27.0                       # degrees. Nobody is seen straight from the front
+const TURNED: float = 22.0                       # degrees. Nobody is seen straight from the front
 ## How each feeling of a portrait shows: the shape of the face, and what the brows do (see LiveFigures.MOODS).
-const FEELS: Dictionary = {"neutral": ["", ""], "happy": ["smile", ""], "angry": ["angry", ""], "sad": ["sad~brow_sad", ""], "afraid": ["wide~brow_up", ""], "exhausted": ["blink_half~brow_sad", ""],
+const FEELS: Dictionary = {"neutral": ["", ""], "happy": ["smile", ""], "angry": ["angry", ""], "sad": ["sad~brow_sad", ""], "afraid": ["wide_half~brow_up", ""], "exhausted": ["blink_half~brow_sad", ""],
 	"hurt": ["grim~brow_down", ""], "determined": ["brow_down", ""]}
 
 var one: float = NEAR                            # pixels to a metre
@@ -37,6 +37,7 @@ func _init() -> void:
 
 func _ready() -> void:
 	_people = LiveFigures.new()
+	_people.fineness = 4.0
 	add_child(_people)
 	_people.stand_straight()
 	_camera = Camera3D.new()
@@ -56,6 +57,12 @@ func _ready() -> void:
 	_sun.light_color = Color(1.0, 0.95, 0.88)
 	_sun.light_energy = 0.92
 	add_child(_sun)
+
+
+## Lets go of the large pictures it draws into, until somebody is seated again.
+func rest() -> void:
+	render_target_update_mode = SubViewport.UPDATE_DISABLED
+	size = Vector2i(2, 2)
 
 
 ## Which clothes and which face somebody has. whole: with what they carry.
@@ -81,7 +88,7 @@ func seat(visual: Dictionary, star: int, face: String, worn: Dictionary = {}, st
 	while not LiveFigures.is_ready(kind, layers, with[1]):
 		await get_tree().process_frame
 	var right: bool = Dna.pick(Dna.of(visual), "side") == "right"
-	var yaw: float = deg_to_rad(TURNED if right else -TURNED) * (0.8 if state == "" else 1.0)
+	var yaw: float = deg_to_rad((TURNED if right else -TURNED) if state == "" else 32.0 if right else -4.0)       # whoever is ready for a fight stands half turned already
 	var way: Vector2 = Vector2(sin(yaw), cos(yaw))
 	for i: int in 14:                            # cloth has to fall before the picture is taken
 		_people.begin()

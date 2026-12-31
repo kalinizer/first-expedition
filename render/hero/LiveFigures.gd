@@ -201,6 +201,7 @@ static func prepare(layers: Array[String], cut: String = "") -> void:
 
 var out_of_sight: bool = false       # leave people alone who are not in the picture
 var patient: bool = false            # new clothes may come a few frames late, so that nothing stops for them
+var fineness: float = 0.0            # how early somebody gets the coarser copies of their mesh when they are small. 0: by the quality level; more is finer
 var every: int = 1                   # pose everybody only each so many frames, for when they are small. They still walk in every one
 var _edges: Array[Plane] = []
 
@@ -394,6 +395,15 @@ static func _kind(called: String) -> Kind:
 		keep[Mesh.ARRAY_TEX_UV2] = deep
 		k.pieces[String(m.name)] = keep
 		k.skin = m.skin
+	# From here on only the bones and the movements of that scene are needed. Without its meshes the card does not have to hold every
+	# piece of clothing there is, only what somebody wears
+	var all: Array[Node] = one.find_children("*", "MeshInstance3D", true, false)
+	(all[0] as MeshInstance3D).mesh = null
+	for i: int in range(1, all.size()):
+		all[i].free()
+	var bare: PackedScene = PackedScene.new()
+	if bare.pack(one) == OK:
+		k.scene = bare
 	one.free()
 	_kinds[called] = k
 	return k
@@ -560,6 +570,7 @@ func _make(kind: String, yaw: float) -> Body:
 		many[i].free()
 	b.mesh.skin = k.skin
 	b.mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	b.mesh.lod_bias = fineness if fineness > 0.0 else 0.45 if Quality.level in ["low", "medium"] else 1.0
 	return b
 
 

@@ -338,7 +338,7 @@ def collar(ramp,h=.055,out=.010,flare=.012,trim=None,gap=0,bone="neck_01",z0=-.0
         for i in range(j*m,j*m+m): f_=max(0,min(1,(nk.y+.01*k-v[i][1])/(.05*k))); v[i]=v[i] if v[i][2]<top_z else np.array([v[i][0],v[i][1],lerp(v[i][2],top_z+.002*k*j,f_)])
     f=[(j*m+i,j*m+(i+1)%m,(j+1)*m+(i+1)%m,(j+1)*m+i) for j in range(rows-1) for i in range(m if full else m-1)]; o=mesh("collar",v,f,paint(ramp,how)); q0=o.data.polygons[0]
     if np.array(q0.normal)@(np.array(q0.center)-np.array([nk.x,nk.y,q0.center[2]]))<0: o.data.flip_normals()
-    w_=on(bone,o) if bone!="both" else sewn(o,("neck","spine_03","clavicle")); top_=v[(rows-1)*m:]; on(bone,rope(top_,.0042*k,paint(trim or ramp),full,5)); return o
+    w_=on(bone,o) if bone!="both" else sewn(o,("neck","spine_03","clavicle")); top_=v[(rows-1)*m:]; e_=rope(top_,.0042*k,paint(trim or ramp),full,5); on(bone,e_) if bone!="both" else sewn(e_,("neck","spine_03","clavicle")); return o
 def harness_chest(ramp="steel",trim="gold",off=.026,ridge=.016,part_z=.30):
     """A breastplate and a back plate that follow the ribs, with a ridge down the middle, and bands over the belly."""
     form=lambda q,nr:(ridge*np.exp(-(q[:,0]/(.040*k))**2)*(nr[:,1]<0)*np.clip((nk.z-.04*k-q[:,2])/(.10*k),0,1)+.010*np.exp(-((np.abs(q[:,0])-.085*k)/(.050*k))**2-((q[:,2]-(nk.z-.17*k))/(.060*k))**2)*(nr[:,1]<0))*k

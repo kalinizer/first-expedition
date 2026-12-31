@@ -194,6 +194,8 @@ func _work() -> void:
 			if call.is_valid():
 				call.call(done)
 	_busy = false
+	if _figure != null:
+		_figure.rest()
 
 
 ## Seats the hero on the little stage and takes the picture.

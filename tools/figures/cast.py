@@ -239,10 +239,20 @@ def strip(a,b,w,m,n=5):
     a,b=V((*a,0)),V((*b,0)); d=(b-a).normalized(); s=V((-d.y,d.x,0))*w/2
     for i in range(n): p0,p1=a.lerp(b,i/n),a.lerp(b,(i+1)/n); decal([(p0+s)[:2],(p1+s)[:2],(p1-s)[:2],(p0-s)[:2]],m)
 if HERO:
-    PART[0]="mark_scar"; strip((.050,.050),(.030,-.055),.007,paint("accent",PLAIN,3)); PART[0]="mark_paint"; [strip((s*.022,-.018),(s*.066,-.030),.014,paint("accent",PLAIN,2)) for s in(1,-1)]; strip((0,.070),(0,.030),.012,paint("accent",PLAIN,2),3)
-    PART[0]="mark_freckles"; [strip((x,z),(x+.006,z),.006,paint("skin",PLAIN,1),1) for x,z in((.024,-.026),(.036,-.020),(.048,-.030),(-.024,-.024),(-.037,-.031),(-.049,-.021),(.008,-.022))]
-    PART[0]="mark_burn"; [strip((.030+i*.008,.012-i*.004),(.026+i*.008,-.060+i*.010),.011,paint("skin",PLAIN,1),4) for i in range(5)]; PART[0]="mark_ink"; [strip((-.050+.009*i,-.014),(-.058+.007*i,-.060),.005,paint("hair",PLAIN,1),3) for i in range(3)]
-    PART[0]="mark_patch"; on("head",ball((-ex,ef-.012,eye[2]),.030*k,paint("lea",PLAIN,0),8,(1,.5,1))); o=lathe([(1,-.006),(1,.006)],paint("lea",PLAIN,0),20,(0,hc.y,eye[2]+.022*k),(0,16,0)); o.scale=(HW+.010,HD_+.010,1); on("head",o)
+    def blob(cx,cz,rx,rz,m,rag=.0,off=.0045,dome=0.0,n=22,rows=4,seed=1,lean=0.0):
+        """A patch with a soft outline that lies on the face."""
+        q_=random.Random(seed); ph=[q_.uniform(0,6.28) for _ in range(4)]; v=[skin_at(cx,cz,off+dome)]
+        for j in range(1,rows+1):
+            for i in range(n): a=2*math.pi*i/n; r=j/rows*(1+rag*(math.sin(a*3+ph[0])*.5+math.sin(a*5+ph[1])*.35+math.sin(a*9+ph[2])*.25)); x,z=math.cos(a)*rx*r,math.sin(a)*rz*r; v.append(skin_at(cx+x*math.cos(lean)-z*math.sin(lean),cz+x*math.sin(lean)+z*math.cos(lean),off*(1 if j<rows else .35)+dome*(1-(j/rows)**2)))
+        f=[(0,1+i,1+(i+1)%n) for i in range(n)]+[(1+j*n+i,1+(j+1)*n+i,1+(j+1)*n+(i+1)%n,1+j*n+(i+1)%n) for j in range(rows-1) for i in range(n)]; o=mesh("blob",v,f,m); q0=o.data.polygons[0]
+        if q0.normal[1]>0: o.data.flip_normals()
+        return on("head",o)
+    PART[0]="mark_scar"; blob(.043,-.004,.0032,.062,paint("skin",PLAIN,1),.25,.0030,seed=4,n=26,rows=3,lean=-.20); [blob(.043+.010*t_*.9,-.004+.030*t_,.0085,.0016,paint("skin",PLAIN,1),.0,.0032,seed=9+t_,n=10,rows=2,lean=.35) for t_ in(-1,1)]
+    PART[0]="mark_paint"; [blob(s*.044,-.026,.024,.0058,paint("accent",PLAIN,2),.12,.0032,seed=3,lean=-s*.26,rows=3) for s in(1,-1)]; blob(0,.052,.0055,.019,paint("accent",PLAIN,2),.12,.0032,seed=5,rows=3)
+    PART[0]="mark_freckles"; [blob(x,z,.0021*r_,.0019*r_,paint("skin",PLAIN,1),.0,.0026,n=8,rows=1) for x,z,r_ in((.022,-.024,1),(.031,-.017,.8),(.039,-.026,1.1),(.049,-.020,.8),(.027,-.034,.7),(-.021,-.021,1),(-.030,-.028,.9),(-.038,-.018,1.1),(-.048,-.026,.8),(-.034,-.036,.7),(.007,-.019,.8),(-.006,-.024,.7),(.044,-.036,.6),(-.054,-.017,.6))]
+    PART[0]="mark_burn"; blob(.050,-.034,.021,.031,paint("skin",PLAIN,1),.42,.0028,seed=8,rows=4,lean=.25); blob(.052,-.036,.013,.020,paint("skin",PLAIN,2),.55,.0040,seed=12,rows=3,lean=.2); blob(.036,-.066,.010,.008,paint("skin",PLAIN,1),.45,.0028,seed=6,rows=2)
+    PART[0]="mark_ink"; [blob(-.050+.0105*i,-.034-.004*i,.0020,.019-.003*i,paint("hair",PLAIN,1),.0,.0030,seed=i,n=14,rows=2,lean=.16) for i in range(3)]; blob(-.040,-.010,.0032,.0032,paint("hair",PLAIN,1),.0,.0030,n=10,rows=1)
+    PART[0]="mark_patch"; blob(-ex/k,-.001,.0265,.0245,paint("lea",PLAIN,0),.05,.0060,.0070,n=24,rows=5,seed=2); on("head",rope([skin_at(-ex/k+.0262*math.cos(t),-.001+.0242*math.sin(t),.0060) for t in[2*math.pi*i/26 for i in range(26)]],.0016*k,paint("lea",PLAIN,1),True,5)); o=lathe([(1,-.005),(1,.005)],paint("lea",PLAIN,0),28,(0,hc.y,eye[2]+.022*k),(0,16,0)); o.scale=(HW+.010,HD_+.010,1); on("head",o)
     # hair: grown lock by lock
     exec(open(H+"/locks.py").read()); exec(open(H+"/cuts.py").read())
     exec(open(H+"/hats.py").read())

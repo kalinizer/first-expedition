@@ -7,6 +7,12 @@ uniform float forgotten = 0.0;
 uniform vec4 seen = vec4(0.0, 0.0, 1.0, 1.0);      // the part of the picture its box shows: a drawing fades out inside that, not where it is cut
 uniform vec4 pane = vec4(-9.0, 9.0, 0.0, 0.0);     // a leaning panel: its left and right side at the top of the picture, and how far both move on the way down
 
+varying vec4 tone;                                 // what the interface multiplies the picture with. COLOR in fragment() already has the picture in it
+
+void vertex() {
+	tone = COLOR;
+}
+
 float grain(vec2 p) {
 	return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);
 }
@@ -40,5 +46,5 @@ void fragment() {
 		float rubbed = cloud(UV * 7.0) * 0.75 + cloud(UV * 31.0) * 0.25;
 		a *= mix(1.0, smoothstep(forgotten * 0.85 - 0.18, forgotten * 0.85 + 0.12, rubbed), min(1.0, forgotten * 2.0));
 	}
-	COLOR = vec4(mix(c.rgb, shape, dim), a) * COLOR;
+	COLOR = vec4(mix(c.rgb, shape, dim), a) * tone;
 }
