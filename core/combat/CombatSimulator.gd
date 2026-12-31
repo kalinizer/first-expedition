@@ -92,6 +92,9 @@ const IN_THE_FIRE: float = 6.0           # metres further an enemy seems who sta
 const PLANTED: float = 1.6               # seconds somebody keeps the ground they have taken before they look for better
 const ELBOWS: float = 0.45               # how much they put up with there, see _crowding
 const BACK_OFF: float = 2.4              # metres an archer goes back in one go, and then stands and shoots
+const TO_A_BLADE: float = 9.0            # metres to a friend with a blade worth backing towards
+const OFF_THE_BOW: float = 1.6            # how much sooner a blade takes on whoever stands in front of an archer
+const ON_THE_TOES: float = 1.6
 const BACK_REST: float = 2.6             # seconds until they do it again
 const MY_OWN: float = 2.4                # metres nearer whoever they are on already seems
 const ON_IT: float = 2.4                 # metres further an enemy seems for each friend too many already on it
@@ -1315,8 +1318,14 @@ func _think_hero(u: CombatUnit, dt: float) -> void:
 		return
 	var gap: float = u.pos.distance_to(t.pos) - t.radius
 	# Step back from a blade, but only while there is time to: otherwise a chase never ends
-	if u.style != "melee" and _back_off(u, t, dt, gap < 2.4 + 1.2 * Ways.of(u, t, "distance") and u.cooldown > u.interval * 0.55):
-		return
+	if u.style != "melee":
+		var near: CombatUnit = t             # whoever stands closest, whoever the arrow is meant for
+		for m: CombatUnit in foes:
+			if m.style == "melee" and u.pos.distance_to(m.pos) - m.radius < minf(ON_THE_TOES, u.pos.distance_to(near.pos) - near.radius) and bp.together(u.pos, m.pos):
+				near = m
+		var room: float = u.pos.distance_to(near.pos) - near.radius
+		if _back_off(u, near, dt, room < 2.4 + 1.2 * Ways.of(u, t, "distance") and u.cooldown > u.interval * (0.55 if near == t else 0.2)):
+			return
 	if gap <= u.reach and bp.together(u.pos, t.pos) or (u.style != "melee" and gap <= u.reach and bp.sees(u.pos, t.pos)):
 		_face(u, t.pos)
 		if u.cooldown <= 0.0 and not Ways.breathes(u, t):
@@ -1868,6 +1877,8 @@ func _choose_for_hero(u: CombatUnit, foes: Array[CombatUnit]) -> CombatUnit:
 				s -= 2.0
 			elif victim.ratio() < SHIELD_PERIL and not _estranged(u, victim):
 				s -= PEEL_PULL
+			elif u.style == "melee" and victim.style != "melee" and m.style == "melee" and m.pos.distance_to(victim.pos) < 2.4:
+				s -= OFF_THE_BOW
 		s -= SquadMind.pull(self, u, m, victim)
 		if CombatRules.ready_for(u, m):
 			s -= float(Tables.table("chain_reactions")["pull"])
@@ -2157,7 +2168,7 @@ func _back_off(u: CombatUnit, from: CombatUnit, dt: float, wants: bool) -> bool:
 	if float(u.special_cd.get("backing", 0.0)) <= 0.0:
 		if not wants or float(u.special_cd.get("backed", 0.0)) > 0.0:
 			return false
-		u.dodge_plan = _open_ground(u, from.pos, BACK_OFF)
+		u.dodge_plan = _open_ground(u, _behind_a_blade(u, from), BACK_OFF)
 		u.special_cd["backed"] = BACK_REST
 		if u.dodge_plan.distance_to(u.pos) < 0.9:
 			return false                 # nowhere to go: better to shoot
@@ -2171,6 +2182,23 @@ func _back_off(u: CombatUnit, from: CombatUnit, dt: float, wants: bool) -> bool:
 	if u.pos.distance_to(was) < u.speed * dt * 0.2:
 		u.special_cd["backing"] = 0.0
 	return true
+
+
+## Where to back away from: the enemy, turned a little so that it leads past somebody with a blade.
+func _behind_a_blade(u: CombatUnit, from: CombatUnit) -> Vector2:
+	var away: Vector2 = u.pos - from.pos
+	var best: float = TO_A_BLADE
+	var to: Vector2 = Vector2.ZERO
+	for a: CombatUnit in in_it(u.team):
+		if a == u or a.style != "melee" or a.panic > 0.0 or not bp.together(u.pos, a.pos):
+			continue
+		var d: float = a.pos.distance_to(u.pos)
+		if d < best and absf(away.angle_to(a.pos - u.pos)) < 1.9:         # not through the enemy
+			best = d
+			to = a.pos - u.pos
+	if to == Vector2.ZERO:
+		return from.pos
+	return u.pos - (away.normalized() + to.normalized()).normalized()
 
 
 ## Straight away from the danger, or along the wall when there is a wall.
