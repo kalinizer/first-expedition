@@ -10,6 +10,7 @@ const STREAMS: Dictionary = {
 	"VOW": 82,                                # by day: whether somebody swears something that morning, see Vows
 	"WAYBACK": 83,                            # by trip: whether the way home is a way of its own, and why. See WayBack
 	"ECHO": 84,                               # by day: whether a beaten boss stands there again, where, and which gap it has left open. See Echo
+	"TESTROOM": 85,                           # by day: which side room opens and where; and one throw for each that is tried. See TestRooms
 }
 
 var root_seed: int = 0

@@ -128,6 +128,9 @@ func _about_floor(s: GameSession) -> Control:
 		c.add_child(_note("person", thinks["text"], UiKit.EMBER if thinks["how"] == "bad" else UiKit.GREEN))
 	if Moves.line(s, _floor, _mission) != "":
 		c.add_child(_note("eye", Moves.line(s, _floor, _mission), UiKit.GOLD))
+	if TestRooms.line(s, _floor) != "":
+		c.add_child(_note("door", TestRooms.line(s, _floor), UiKit.VIOLET))
+		c.add_child(UiKit.button("Look into the side room", "", _look_into_the_room, "eye"))
 	for sign: Array in Echo.signs(s, _floor, _mission):
 		c.add_child(_note(sign[0], sign[1], UiKit.EMBER if sign[2] == "bad" else UiKit.GREEN if sign[2] == "good" else UiKit.VIOLET))
 	if _mission == "":
@@ -548,6 +551,14 @@ func _open_map(at: int) -> void:
 	m.picked.connect(func(f: int) -> void:
 		if f != _floor:
 			_choose_floor(f))
+
+
+func _look_into_the_room() -> void:
+	var o: TestRoomOverlay = TestRoomOverlay.new()
+	add_child(o)
+	o.tree_exited.connect(func() -> void:
+		if is_inside_tree():
+			_refresh())
 
 
 func _open_tactics() -> void:

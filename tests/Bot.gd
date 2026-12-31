@@ -8,6 +8,7 @@ var camps: bool = true             # lights a fire once they are worn enough for
 var parleys: bool = true           # answers a band that waits, when one of the ways is likely enough
 static var ways_back: bool = true  # chooses how they get home by the number on the button and by who is still well
 static var echoes: bool = true               # brings another hand and another order against an echo
+var rooms: bool = true             # sends people into a side room when it looks better than even
 var vows: bool = true              # gives the order to hold back when somebody has sworn that nobody is killed who gives up
 var forges: bool = true
 var purse: int = 1700              # Gold it wants to see before it summons someone it does not need
@@ -114,6 +115,10 @@ func manage() -> void:
 			s.assign_hero_to_station(h.hero_id, "barracks")
 	_forge()
 	_wards()
+	if rooms and not TestRooms.open(s).is_empty():
+		var who: Array[String] = suited()
+		if who.size() == TestRooms.roles(s).size() and TestRooms.chance(s, who.map(func(id: String) -> HeroData: return s.hero(id)), true) >= 55:
+			s.enter_test_room(who)
 
 
 ## Wins the wards back when there is money left over for it, with the three who fight worst.
@@ -182,6 +187,29 @@ func _against(floor_num: int, q: Array[String]) -> Array[String]:
 			if not q.has(h.hero_id) and h.level >= s.hero(known).level - 3 and s.squad_objections(other, "").is_empty():
 				return other
 	return q
+
+
+## Who does what in the side room: for every role the one with the most in favour of it, as far as anybody knows.
+func suited() -> Array[String]:
+	var out: Array[String] = []
+	for i: int in TestRooms.roles(s).size():
+		var best: String = ""
+		var most: int = -999
+		for h: HeroData in s.heroes:
+			if out.has(h.hero_id) or TestRooms.objection(s, h.hero_id) != "":
+				continue
+			var n: int = 0
+			for p: Dictionary in TestRooms.parts(s, h, i):
+				n += 0 if bool(p["hidden"]) else int(p["n"])
+			for id: String in out:
+				for p: Dictionary in TestRooms.ties(s, [s.hero(id), h]):
+					n += int(p["n"])
+			if n > most:
+				most = n
+				best = h.hero_id
+		if best != "":
+			out.append(best)
+	return out
 
 
 func go(floor_num: int) -> Dictionary:

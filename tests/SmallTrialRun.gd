@@ -3,6 +3,9 @@ class_name SmallTrialRun extends RefCounted
 
 
 func run(a: PackedStringArray) -> void:
+	if a[0] == "rooms":
+		_rooms(int(a[1]), int(a[2]), int(a[3]))
+		return
 	var f: int = int(a[1])
 	for i: int in int(a[2]):
 		var n: int = int(a[3]) + i
@@ -17,6 +20,33 @@ func run(a: PackedStringArray) -> void:
 
 func _pair(a: PackedStringArray, n: int, plain: Dictionary, with: Dictionary) -> void:
 	print("PAIR ", JSON.stringify({"what": a[0], "how": a[4] if a.size() > 4 else "", "floor": int(a[1]), "seed": n, "plain": plain, "with": with}))
+
+
+## How a side room stands for whoever would be sent and for anybody at all, over many houses. Nothing is fought in there, so there is no pair.
+func _rooms(people: int, houses: int, first: int) -> void:
+	for id: String in TestRooms.table()["rooms"]:
+		var best: Array[float] = []
+		var any: Array[float] = []
+		for n: int in range(first, first + houses):
+			var s: GameSession = TestCase.account(n, people)
+			TestCase.calm(s)
+			s.floors_cleared = 6
+			for h: HeroData in s.heroes:
+				h.trait_known = true
+			TestRooms.unlock(s, id, 4)
+			best.append(float(TestRooms.chance(s, TestBot.new(s).suited().map(func(x: String) -> HeroData: return s.hero(x)))))
+			any.append(float(TestRooms.chance(s, DeterministicStream.derive(n, "TESTROOM", 1).shuffled(s.heroes).slice(0, TestRooms.roles(s).size()))))
+		print("ROOM %s people=%d houses=%d suited=%s anybody=%s" % [id, people, houses, _spread(best), _spread(any)])
+
+
+static func _spread(of: Array[float]) -> String:
+	var mean: float = 0.0
+	for x: float in of:
+		mean += x / of.size()
+	var out: float = 0.0
+	for x: float in of:
+		out += (x - mean) * (x - mean) / maxi(1, of.size() - 1)
+	return "%.1f+-%.1f (%d to %d)" % [mean, sqrt(out / of.size()), roundi(of.min()), roundi(of.max())]
 
 
 ## Five people about as strong as the floor asks for.

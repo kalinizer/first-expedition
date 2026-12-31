@@ -90,6 +90,7 @@ var parleys: Dictionary = {}             # land -> the day a band there was paid
 var caches: Dictionary = {}              # floor -> what a squad left there, see Cache.gd
 var wishes: Array = []                   # what the dead asked of their friends, see LastWish.gd
 var echoes: Dictionary = {}              # how the bosses were beaten, and the one that stands there again, see Echo.gd
+var testroom: Dictionary = {}            # the side room that asks something of people, see TestRooms.gd
 var vows: Dictionary = {}                # what somebody has sworn before going up, see Vows.gd
 var recipes: Dictionary = {}             # what of all that can be cooked, see Pot.gd
 var pairs: Dictionary = {}               # moves two people have found together, see Pairs.gd
@@ -2073,6 +2074,11 @@ func turn_decree(id: String) -> Dictionary:
 	return House.turn(self, id)
 
 
+## Sends people into the side room, in the order of what there is to do. See TestRooms.
+func enter_test_room(people: Array[String]) -> Dictionary:
+	return TestRooms.enter(self, people)
+
+
 ## Asks somebody to take back what they have sworn, see Vows.
 func ask_not_to_swear(id: String) -> Dictionary:
 	return Vows.ask_not_to(self, id)
@@ -3390,6 +3396,7 @@ func _dawn(rng: DeterministicStream) -> void:
 	LastWish.dawn(self)
 	Vows.dawn(self)
 	Echo.dawn(self)
+	TestRooms.dawn(self)
 	var down: Dictionary = LeftBehind.dawn(self)
 	Proposals.dawn(self)
 	var urgent: Dictionary = Revolt.dawn(self)
@@ -3542,7 +3549,7 @@ func to_dict() -> Dictionary:
 	return {
 		"root": root, "difficulty": difficulty, "clock": clock.to_dict(), "citadel": citadel.to_dict(), "bonds": bonds.to_dict(),
 		"memorial": memorial.to_dict(), "heroes": people, "cursors": cursors.duplicate(), "taken_names": taken_names.duplicate(),
-		"one_world": one_world, "tower_air": tower_air, "maps": maps, "lived": lived, "lore": lore.duplicate(true), "offer": offer.duplicate(true), "taken": taken.duplicate(true), "caches": caches.duplicate(true), "parleys": parleys.duplicate(true), "pairs": pairs.duplicate(true), "recipes": recipes.duplicate(true), "wishes": wishes.duplicate(true), "vows": vows.duplicate(true), "echoes": echoes.duplicate(true), "accounts": accounts.duplicate(true), "mornings": mornings.duplicate(true), "floors_cleared": floors_cleared, "renown": renown, "opened": opened.duplicate(), "mourning": mourning.duplicate(), "grief_for": grief_for.duplicate(true), "collapsed": collapsed.duplicate(),
+		"one_world": one_world, "tower_air": tower_air, "maps": maps, "lived": lived, "lore": lore.duplicate(true), "offer": offer.duplicate(true), "taken": taken.duplicate(true), "caches": caches.duplicate(true), "parleys": parleys.duplicate(true), "pairs": pairs.duplicate(true), "recipes": recipes.duplicate(true), "wishes": wishes.duplicate(true), "vows": vows.duplicate(true), "echoes": echoes.duplicate(true), "testroom": testroom.duplicate(true), "accounts": accounts.duplicate(true), "mornings": mornings.duplicate(true), "floors_cleared": floors_cleared, "renown": renown, "opened": opened.duplicate(), "mourning": mourning.duplicate(), "grief_for": grief_for.duplicate(true), "collapsed": collapsed.duplicate(),
 		"notes": notes.duplicate(true), "raid": raid.to_dict() if raid != null else {}, "raid_squad": raid_squad.duplicate(),
 		"raid_start": raid_start.duplicate(true), "report": report.duplicate(true), "decision": decision.duplicate(true),
 		"trial": trial.duplicate(true), "ruins": ruins.duplicate(true), "mock": mock.duplicate(true), "last_mock_day": last_mock_day,
@@ -3570,7 +3577,7 @@ static func from_dict(d: Dictionary) -> GameSession:
 	for row: Dictionary in d["heroes"]:
 		s.heroes.append(HeroData.from_dict(row))
 	s.wishes = (d.get("wishes", []) as Array).duplicate(true)
-	for k: String in ["cursors", "taken_names", "mourning", "grief_for", "collapsed", "raid_start", "report", "decision", "trial", "ruins", "mock", "told", "haunted", "known", "left", "grudge", "deeds", "called", "wish", "company", "village", "season", "strike", "last_fight", "spared", "saga", "lore", "offer", "taken", "caches", "parleys", "pairs", "recipes", "accounts", "mornings", "vows", "echoes"]:
+	for k: String in ["cursors", "taken_names", "mourning", "grief_for", "collapsed", "raid_start", "report", "decision", "trial", "ruins", "mock", "told", "haunted", "known", "left", "grudge", "deeds", "called", "wish", "company", "village", "season", "strike", "last_fight", "spared", "saga", "lore", "offer", "taken", "caches", "parleys", "pairs", "recipes", "accounts", "mornings", "vows", "echoes", "testroom"]:
 		s.set(k, (d.get(k, {}) as Dictionary).duplicate(true))
 	s.village_last = int(d.get("village_last", 0))
 	s.last_mock_day = d.get("last_mock_day", 0)

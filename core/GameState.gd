@@ -520,6 +520,10 @@ func wait_until_dawn() -> Dictionary:
 	return _done(session.wait_until_dawn(), "wait_until_dawn", [])
 
 
+func enter_test_room(people: Array[String]) -> Dictionary:
+	return _done(session.enter_test_room(people), "enter_test_room", [people])
+
+
 func ask_not_to_swear(id: String) -> Dictionary:
 	return _done(session.ask_not_to_swear(id), "ask_not_to_swear", [id])
 

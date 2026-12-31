@@ -224,6 +224,71 @@
     "won_same": "The echo of {boss} is gone. It knew {who}'s hand, and it did not help.",
     "won_other": "The echo of {boss} is gone. It was still watching {who} when {now} hit it."
   },
+  "testroom": {
+    "_note": "core/tower/TestRooms.gd. chance: per morning, rest: days between two, stands: days a room is open, from_floor: cleared floors before the first. base: percent before anybody goes, plus every reason that is true of those who go, between least and most. roles: in the order the people are named; traits and traumas: points, stat: points for each one above or below from, never more than most. between: for every two who go. prize: [flat, for each floor].",
+    "on": true, "chance": 0.16, "rest": 6, "stands": 3, "from_floor": 2, "least": 5, "most": 95, "fatigue": 18.0,
+    "opens": "There is a door on Floor {floor} that was a wall yesterday. {room}. It is open until day {until}.",
+    "line": "A side room is open here until day {until}: {room}. Nobody to fight in there.",
+    "shut": "The side room on Floor {floor} is a wall again.",
+    "unknown": "You do not know {who} well enough to be sure.",
+    "risk": "One try. Nobody dies of it. When it goes wrong they come out worn, and further apart than they went in.",
+    "held": {"stress": -3.0, "composure": 3.0, "hours": 10.0},
+    "failed": {"stress": 12.0, "composure": -2.0, "hours": -6.0},
+    "why": {
+      "stress": {"from": 60, "n": -12, "text": "{who} is on edge"},
+      "calm": {"from": 65, "n": 8, "text": "{who} keeps their head"},
+      "saw": {"n": -14, "text": "{who} watched {dead} die on this floor"}
+    },
+    "between": {
+      "bonded": {"n": 14, "text": "{a} and {b} are friends"},
+      "rivals": {"n": 5, "text": "{a} and {b} will not fail in front of each other"},
+      "sworn_enemies": {"n": -30, "text": "{a} and {b} are enemies"},
+      "strangers": {"under": 8, "n": -6, "text": "{a} and {b} hardly know each other"}
+    },
+    "rooms": {
+      "weight": {
+        "name": "The Low Ceiling", "base": 38, "asks": "A slab hangs over a passage, and the chain is broken. One holds it up. The other crawls under it, takes what lies there, and crawls back.",
+        "what": "Held up a ceiling for somebody", "prize": {"stones": [1, 0.1], "scrap": [6, 0.8]},
+        "roles": [
+          {"does": "Holds the slab", "traits": {"Stoic": 10, "Patient": 12, "Thick-Skinned": 12, "Protective": 14, "Unbowed": 10, "Timid": -14, "Reckless": -8, "Light-Footed": -8}, "traumas": {"Oathbroken": -12},
+            "stat": {"is": "strength", "from": 14, "per": 1.5, "most": 24, "strong": "{who} is strong", "weak": "{who} is not strong"}},
+          {"does": "Goes under it", "traits": {"Light-Footed": 14, "Reckless": 8, "Loyal": 6, "Superstitious": -8, "Cautious": -6}, "traumas": {"Buried": -28}}
+        ],
+        "held": "{a} held the slab until {b} was out again, and then some. {b} had to tell them twice to let go.",
+        "failed": "{a} called out, {b} came back with nothing, and the slab is down. Nobody was under it."
+      },
+      "door": {
+        "name": "The Door That Shuts", "base": 40, "asks": "There are two rooms and one door, and it opens only while somebody is locked in the first. One stays behind it. The other has the second room to themselves, and has to come back.",
+        "what": "Stayed behind a locked door for somebody", "prize": {"gems": [60, 8]},
+        "roles": [
+          {"does": "Stays behind the door", "traits": {"Lone Wolf": 14, "Stoic": 10, "Loyal": 12, "Devout": 10, "Grateful": 8, "Needs Company": -16, "Disillusioned": -14, "Hot-Blooded": -8}, "traumas": {"Buried": -24, "Sole Survivor": -10}},
+          {"does": "Goes on alone", "traits": {"Protective": 12, "Loyal": 10, "Tender-Hearted": 8, "Lone Wolf": -10, "Cold-Blooded": -12, "Ambitious": -8}, "traumas": {"Deserter": -14}}
+        ],
+        "held": "The door shut on {a}. It took {b} an hour, and {a} had started to count. {b} came back.",
+        "failed": "{a} beat on the door until {b} turned round. The second room is still full."
+      },
+      "dark": {
+        "name": "The Room Without a Lamp", "base": 48, "asks": "Every light goes out in there, and stays out for whoever moves. One person sits down in the middle and waits until something can be seen.",
+        "what": "Sat in the dark until it was over", "loyalty": 2.0, "prize": {"gems": [30, 4], "gold": [400, 60]},
+        "roles": [
+          {"does": "Waits in the dark", "traits": {"Patient": 18, "Night Owl": 14, "Hollow": 12, "Devout": 10, "Stoic": 12, "Unbowed": 14, "Superstitious": -18, "Timid": -16, "Needs Company": -14, "Hot-Blooded": -10, "Reckless": -8}, "traumas": {"Buried": -26, "Deserter": -8, "Sole Survivor": -6}}
+        ],
+        "held": "{a} sat still. After a long time there was a line of light on the floor, and it led to a chest.",
+        "failed": "{a} got up. They will not say what they thought was in there with them."
+      },
+      "cup": {
+        "name": "One Cup", "base": 36, "asks": "Three go in, and it is hot, and the way out opens in the evening. There is one cup of water. One of them goes without, one drinks, and one has to watch it and say nothing.",
+        "what": "Went without, so that somebody else could drink", "loyalty": 3.0, "prize": {"rations": [10, 1.5], "gold": [300, 50]},
+        "roles": [
+          {"does": "Goes without", "traits": {"Small Eater": 14, "Tender-Hearted": 12, "Protective": 12, "Stoic": 10, "Devout": 10, "Big Eater": -18, "Grumbler": -8, "Ambitious": -6}, "traumas": {"Plague-marked": 8}},
+          {"does": "Drinks", "traits": {"Grateful": 12, "Proud": -14, "Grudge-Bearer": -6}, "traumas": {"Sole Survivor": -8}},
+          {"does": "Watches", "traits": {"Patient": 10, "Loyal": 8, "Gallows Humour": 14, "Quarrelsome": -16, "Competitive": -8}, "traumas": {"Deserter": -6}}
+        ],
+        "held": "{b} drank. {a} said they had not been thirsty. {c} looked at the wall the whole time.",
+        "failed": "They argued until the cup was on the floor. {a} has not looked at {b} since."
+      }
+    }
+  },
   "pot": {
     "_note": "core/combat/Pot.gd. base + skill * cooking + again * tries: how likely something nobody has cooked turns out. sick: share of health a bad one costs, sour: the mood after it. heal is a share of full health, power holds for the rest of this floor.",
     "on": true, "base": 0.45, "skill": 0.45, "again": 0.25, "sick": 0.05, "sour": 3.0,
