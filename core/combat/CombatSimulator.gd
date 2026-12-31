@@ -84,6 +84,18 @@ const CHILLED: float = 0.6
 const CHILL_TIME: float = 2.5
 const MOURN_WAIT: float = 9.0            # a won fight waits this long, at most, for somebody to reach a body
 const SLOT_THINK: float = 0.5
+const PLAINER: float = 0.12              # how much likelier they get out of a blow on the second look
+const HOLDS: float = 1.4                 # seconds somebody who got out of trouble stays out, unless it follows
+const WAY_KEPT: float = 0.8              # seconds a corner on the way is kept in mind
+const THROUGH: float = 1.8               # seconds somebody runs through fire that cannot be walked round
+const IN_THE_FIRE: float = 6.0           # metres further an enemy seems who stands in it, to somebody with a blade
+const PLANTED: float = 1.6               # seconds somebody keeps the ground they have taken before they look for better
+const ELBOWS: float = 0.45               # how much they put up with there, see _crowding
+const BACK_OFF: float = 2.4              # metres an archer goes back in one go, and then stands and shoots
+const BACK_REST: float = 2.6             # seconds until they do it again
+const MY_OWN: float = 2.4                # metres nearer whoever they are on already seems
+const ON_IT: float = 2.4                 # metres further an enemy seems for each friend too many already on it
+const SEE_IT_THROUGH: float = 1.5        # and anybody they can hit from where they stand
 const SWING_WIND: float = 4.4            # breath a second of swinging takes, before stamina and armour
 const SHOT_WIND: float = 0.55            # a bow or a staff takes this share of it
 const BLOCK_WIND: float = 3.0
@@ -984,6 +996,7 @@ func _tick_timers(u: CombatUnit, dt: float) -> void:
 	u.flare = maxf(0.0, u.flare - dt)
 	u.order_left = maxf(0.0, u.order_left - dt)
 	u.dodge_left = maxf(0.0, u.dodge_left - dt)
+	u.way_left = maxf(0.0, u.way_left - dt)
 	u.tag_left = maxf(0.0, u.tag_left - dt)
 	u.ambush = maxf(0.0, u.ambush - dt)
 	u.state_time += dt
@@ -1217,7 +1230,7 @@ func _think_hero(u: CombatUnit, dt: float) -> void:
 		elif u.flees and NightWatch.quiet(self):
 			_walk(u, NightWatch.door(bp), dt, PANIC_PACE)
 		elif u.flees and threat != null:
-			_walk(u, u.pos + (u.pos - threat.pos).normalized() * 3.0, dt, PANIC_PACE)
+			_walk(u, _open_ground(u, threat.pos, 3.0), dt, PANIC_PACE)
 		else:
 			u.set_state("hit")
 		return
@@ -1240,6 +1253,7 @@ func _think_hero(u: CombatUnit, dt: float) -> void:
 		return
 	if u.dodge_left > 0.0 and u.pos.distance_to(u.dodge_plan) > 0.3:
 		_walk(u, u.dodge_plan, dt, 1.25)
+		u.special_cd["hold"] = u.dodge_left      # and not back into it before it has come down
 		return
 	if float(u.special_cd.get("shielding", 0.0)) > 0.0:
 		u.set_state("block")
@@ -1294,17 +1308,14 @@ func _think_hero(u: CombatUnit, dt: float) -> void:
 	var t: CombatUnit = sent if sent != null else _choose_for_hero(u, foes)
 	u.target = t.uid
 	if CombatRules.restocking(u):
-		if u.pos.distance_to(t.pos) - t.radius < 2.4:
-			_walk(u, u.pos + (u.pos - t.pos).normalized() * 2.0, dt, 0.9)
-		else:
+		if not _back_off(u, t, dt, u.pos.distance_to(t.pos) - t.radius < 2.4):
 			u.set_state("idle")
 		return
 	if HighStars.act(self, u, foes) or _mend(u) or _act(u, t, foes):
 		return
 	var gap: float = u.pos.distance_to(t.pos) - t.radius
 	# Step back from a blade, but only while there is time to: otherwise a chase never ends
-	if u.style != "melee" and gap < 2.4 + 1.2 * Ways.of(u, t, "distance") and u.cooldown > u.interval * 0.55:
-		_walk(u, u.pos + (u.pos - t.pos).normalized() * 2.0, dt, 0.9)
+	if u.style != "melee" and _back_off(u, t, dt, gap < 2.4 + 1.2 * Ways.of(u, t, "distance") and u.cooldown > u.interval * 0.55):
 		return
 	if gap <= u.reach and bp.together(u.pos, t.pos) or (u.style != "melee" and gap <= u.reach and bp.sees(u.pos, t.pos)):
 		_face(u, t.pos)
@@ -1319,6 +1330,10 @@ func _think_hero(u: CombatUnit, dt: float) -> void:
 		return
 	if u.order_left > 0.0 and t.pos.distance_to(u.order_pos) > 4.5:
 		u.set_state("idle")              # told to hold here, so hold
+		return
+	if u.order_left <= 0.0 and float(u.special_cd.get("hold", 0.0)) > 0.0:
+		_face(u, t.pos)
+		u.set_state("idle")
 		return
 	var place: Vector2 = _place_at(u, t, dt)
 	if u.order_left <= 0.0 and u.style == "melee" and t.ratio() > SCORCHED and not burning(place).is_empty():
@@ -1359,6 +1374,7 @@ func _fall_back(u: CombatUnit, foes: Array[CombatUnit], dt: float) -> bool:
 	var goal: Vector2 = _behind(to, from.pos, 1.8)
 	if u.pos.distance_to(goal) < 0.5:
 		u.special_cd["fall_back"] = 0.0
+		u.special_cd["hold"] = HOLDS
 		return false
 	u.tag = Psyche.FALLS_BACK
 	u.tag_left = 0.3
@@ -1813,7 +1829,14 @@ func _choose_for_hero(u: CombatUnit, foes: Array[CombatUnit]) -> CombatUnit:
 		if my_room != bp.room_of(m.pos) if bp.land == null else not bp.land.together(u.pos, m.pos):
 			s += 5.0
 		if m.uid == u.target:
-			s -= 1.6
+			s -= MY_OWN
+		if u.pos.distance_to(m.pos) - m.radius <= u.reach:
+			s -= SEE_IT_THROUGH          # nobody walks past a blade to get at another one
+		if not m.boss:                   # whoever is on it already stays, the next one looks for somebody else
+			var on_it: int = 0
+			for a: CombatUnit in others:
+				on_it += int(a.target == m.uid)
+			s += ON_IT * maxi(0, on_it - _hands_for(u, m) + (0 if m.uid != u.target else -1))
 		if m.special_cd.has("leaving"):
 			s += 4.0                     # whoever still stands comes first
 		s += LeftBehind.apart(self, u, m)
@@ -1825,6 +1848,8 @@ func _choose_for_hero(u: CombatUnit, foes: Array[CombatUnit]) -> CombatUnit:
 			s += m.pos.distance_to(ward_at) * WARD_GUARD
 		if reckless and m.boss:
 			s -= 3.0
+		if u.style == "melee" and not bp.hazards.is_empty() and m.ratio() > SCORCHED and not burning(m.pos).is_empty():
+			s += IN_THE_FIRE
 		if u.sway.get("hunt", 0.0) > 0.0:
 			s -= float(MonsterFactory.row(m.kind)["threat"]) * 2.0 * float(u.sway["hunt"])
 		var victim: CombatUnit = unit(m.target)
@@ -1859,6 +1884,11 @@ func _choose_for_hero(u: CombatUnit, foes: Array[CombatUnit]) -> CombatUnit:
 			top = s
 			best = m
 	return best
+
+
+## How many others are plenty on one enemy: what is left of it, measured in this one's blows. The rest see to somebody else.
+func _hands_for(u: CombatUnit, m: CombatUnit) -> int:
+	return clampi(floori(m.hp / maxf(1.0, u.power * 3.0)), 1, 2 if m.elite == "" else 4)
 
 
 func _advance(u: CombatUnit, dt: float) -> void:
@@ -2106,7 +2136,32 @@ func _keep_away(u: CombatUnit, foes: Array[CombatUnit], way: String, dt: float) 
 			goal = _behind(body, near.pos, 1.8)
 	if goal.distance_to(u.pos) < 0.4:
 		return false
-	_walk(u, goal, dt, 0.95)
+	return _back_off(u, near, dt, true) if way != "hide" else _went(u, goal, dt, 0.95)
+
+
+func _went(u: CombatUnit, goal: Vector2, dt: float, pace: float) -> bool:
+	_walk(u, goal, dt, pace)
+	return true
+
+
+## One stretch back from a blade, to a place picked once, and there they stand. Without that they go half a step to and fro, or into a wall.
+func _back_off(u: CombatUnit, from: CombatUnit, dt: float, wants: bool) -> bool:
+	if float(u.special_cd.get("backing", 0.0)) <= 0.0:
+		if not wants or float(u.special_cd.get("backed", 0.0)) > 0.0:
+			return false
+		u.dodge_plan = _open_ground(u, from.pos, BACK_OFF)
+		u.special_cd["backed"] = BACK_REST
+		if u.dodge_plan.distance_to(u.pos) < 0.9:
+			return false                 # nowhere to go: better to shoot
+		u.special_cd["backing"] = 1.2
+	if u.pos.distance_to(u.dodge_plan) < 0.3:
+		u.special_cd["backing"] = 0.0
+		u.special_cd["planted"] = PLANTED
+		return false
+	var was: Vector2 = u.pos
+	_walk(u, u.dodge_plan, dt, 0.95)
+	if u.pos.distance_to(was) < u.speed * dt * 0.2:
+		u.special_cd["backing"] = 0.0
 	return true
 
 
@@ -2225,7 +2280,7 @@ func burning(p: Vector2) -> Dictionary:
 ## Whoever finds themselves in it gets out by the shortest way, unless they were sent there.
 func _off_the_fire(u: CombatUnit, dt: float) -> bool:
 	var z: Dictionary = burning(u.pos)
-	if z.is_empty():
+	if z.is_empty() or float(u.special_cd.get("through", 0.0)) > 0.0:
 		return false
 	var out: Vector2 = (u.pos - (z["pos"] as Vector2)).normalized()
 	_walk(u, (z["pos"] as Vector2) + (out if out != Vector2.ZERO else Vector2.LEFT) * (float(z["radius"]) + 0.5), dt, 1.15)
@@ -2233,16 +2288,23 @@ func _off_the_fire(u: CombatUnit, dt: float) -> bool:
 
 
 ## People with their wits about them walk round a patch, not through it, unless it is where they are going.
-func _round_the_fire(u: CombatUnit, before: Vector2, goal: Vector2) -> void:
+func _round_the_fire(u: CombatUnit, before: Vector2, goal: Vector2, next: Vector2) -> bool:
+	var round: bool = false
 	for z: Dictionary in bp.hazards:
 		var at: Vector2 = z["pos"]
 		var rim: float = float(z["radius"]) + 0.05
 		if before.distance_to(at) < rim - 0.05 or u.pos.distance_to(at) >= rim or goal.distance_to(at) < rim:
 			continue
+		var on: Vector2 = next if next.distance_to(at) >= rim else goal      # by the side the way leads on, where the way has bends
 		var along: Vector2 = (before - at).normalized().orthogonal()
-		if along.dot(goal - before) < 0.0:
+		var side: String = "round_a" if float(u.special_cd.get("round_a", 0.0)) > 0.0 else "round_b" if float(u.special_cd.get("round_b", 0.0)) > 0.0 \
+			else "round_a" if along.dot(on - before) >= 0.0 else "round_b"
+		u.special_cd[side] = 1.2         # one way round, not a step this way and a step that way
+		if side == "round_b":
 			along = -along
 		u.pos = at + (before + along * before.distance_to(u.pos) - at).normalized() * maxf(rim, before.distance_to(at))
+		round = true
+	return round
 
 
 ## Acid and fire on the ground. Both eat weapons as well as people. A patch marked "all" burns monsters too, down to
@@ -2310,7 +2372,7 @@ func _place_at(u: CombatUnit, t: CombatUnit, dt: float) -> Vector2:
 	var behind: bool = u.team == 1 and way_of(u) == "pack" and t.target != u.uid
 	for i: int in count:
 		var p: Vector2 = _slot_pos(u, t, i)
-		var cost: float = p.distance_to(u.pos) - (0.9 if i == u.slot else 0.0)
+		var cost: float = p.distance_to(u.pos) - (1.8 if i == u.slot else 0.0)
 		if not Rect2(0.6, 0.6, bp.size.x - 1.2, bp.size.y - 1.2).has_point(p) or not bp.together(p, t.pos) and u.style == "melee":
 			cost += 12.0
 		if u.team == 0 and not burning(p).is_empty():
@@ -2342,16 +2404,36 @@ func _place_at(u: CombatUnit, t: CombatUnit, dt: float) -> Vector2:
 	return _slot_pos(u, t, best)
 
 
-## Between swings: drift to the place, or stand.
+## Between blows they stand. They only look for another place when somebody is standing in them, or when they hunt in a
+## pack and it is not them the prey is looking at, and then they keep the new one for a while.
 func _settle(u: CombatUnit, t: CombatUnit, dt: float) -> void:
 	if u.state in ["attack", "weapon_swing", "block", "hit"] and u.state_time <= 0.45:
 		return
-	var p: Vector2 = u.pos if u.boss or u.order_left > 0.0 else _place_at(u, t, dt)
+	if u.boss or u.order_left > 0.0 or float(u.special_cd.get("planted", 0.0)) > 0.0 or u.state != "walk" and _stands_well(u, t):
+		u.set_state("idle")
+		return
+	var p: Vector2 = _place_at(u, t, dt)
+	var was: Vector2 = u.pos
 	if p.distance_to(u.pos) > (0.35 if u.state == "walk" else 0.7):
 		_walk(u, p, dt, 0.75)
 		_face(u, t.pos)
-	else:
-		u.set_state("idle")
+		if u.pos.distance_to(was) > u.speed * dt * 0.2:
+			return
+	u.special_cd["planted"] = PLANTED    # there, or held up on the way: good enough
+	u.set_state("idle")
+
+
+func _stands_well(u: CombatUnit, t: CombatUnit) -> bool:
+	if u.team == 1 and way_of(u) == "pack" and t.target != u.uid and t.facing.dot((u.pos - t.pos).normalized()) > 0.25:
+		return false
+	if t.boss and u.pos.y < t.pos.y and u.pos.y > t.pos.y - 4.0 and absf(u.pos.x - t.pos.x) < 1.9:
+		return false                     # nobody can be seen behind him
+	if not burning(u.pos).is_empty():
+		return false
+	for o: CombatUnit in units:
+		if o != u and o != t and o.active() and not o.boss and _crowding(u.pos, o.pos) > ELBOWS:
+			return false
+	return true
 
 
 func _boss_special(u: CombatUnit, foes: Array[CombatUnit]) -> bool:
@@ -2439,7 +2521,7 @@ func _inside(t: Dictionary, p: Vector2) -> bool:
 	return along > -0.5 and along < float(t["length"]) + 0.5 and absf(rel.cross(t["dir"])) < float(t["width"]) / 2.0 + 0.35
 
 
-## Some heroes read the wind-up and step out by themselves. The rest need an arrow.
+## A blow that can be seen coming.
 func _telegraph(t: Dictionary, foes: Array[CombatUnit]) -> void:
 	telegraphs.append(t)
 	events.append({"t": "telegraph"})
@@ -2447,10 +2529,15 @@ func _telegraph(t: Dictionary, foes: Array[CombatUnit]) -> void:
 	events.append({"t": "heavy_windup_telegraph", "uid": t["uid"], "shape": t["shape"], "origin": t["at"], "angle": (t["dir"] as Vector2).angle() if line else unit(t["uid"]).facing.angle(),
 		"radius": float(t["length"]) if line else float(t["radius"]), "remaining_time": float(t["left"])})
 	_warn("slam")
+	_sidestep(t, foes, 0.0)
+
+
+## Who sees it and gets out. Asked when the arm goes up and once more half way through, when it is plainer. The rest need an arrow.
+func _sidestep(t: Dictionary, foes: Array[CombatUnit], plainer: float) -> void:
 	for u: CombatUnit in foes:
-		if not _inside(t, u.pos) or u.panic > 0.0:
+		if not _inside(t, u.pos) or u.panic > 0.0 or u.dodge_left > 0.0 or plainer > 0.0 and u.stagger > 0.0:
 			continue
-		var p: float = 0.10 + u.hero.composure * 0.0030 + u.hero.skill_level("combat_instinct") * 0.03 - u.fear * 0.003 + _shape("sidestep", 0.0)
+		var p: float = plainer + 0.10 + u.hero.composure * 0.0030 + u.hero.skill_level("combat_instinct") * 0.03 - u.fear * 0.003 + _shape("sidestep", 0.0)
 		if not rng.chance(p):
 			continue
 		var out: Vector2
@@ -2470,6 +2557,9 @@ func _tick_telegraphs(dt: float) -> void:
 	for t: Dictionary in telegraphs.duplicate():
 		var u: CombatUnit = unit(t["uid"])
 		t["left"] = float(t["left"]) - dt
+		if u.team == 1 and not t.has("again") and float(t["left"]) <= float(t.get("total", 0.0)) * 0.5:
+			t["again"] = true
+			_sidestep(t, in_it(0), PLAINER)
 		if not t.has("after") and (not u.active() or u.stagger > 0.0):
 			telegraphs.erase(t)
 			continue
@@ -3055,6 +3145,12 @@ func _walk(u: CombatUnit, goal: Vector2, dt: float, pace: float) -> void:
 	if bp.rooms.is_empty():
 		path = bp.route(u.pos, goal)
 	var next: Vector2 = path[0] if not path.is_empty() else goal if bp.rooms.is_empty() else bp.land.next(u.pos, goal)
+	if not bp.rooms.is_empty() and next != goal:
+		if u.way_left > 0.0 and u.way_on.distance_to(u.pos) > 0.35 and bp.land.passes(u.pos, u.way_on):
+			next = u.way_on              # two corners as good as each other, and nobody gets anywhere who asks anew at every step
+		else:
+			u.way_on = next
+			u.way_left = WAY_KEPT
 	if path.size() > 1:
 		# Through the opening wherever they happen to be, not all through the middle of it
 		for w: Dictionary in bp.walls:
@@ -3074,9 +3170,10 @@ func _walk(u: CombatUnit, goal: Vector2, dt: float, pace: float) -> void:
 	_face(u, next)
 	var before: Vector2 = u.pos
 	u.pos += v.limit_length(step)
-	if u.team == 0 and u.panic <= 0.0 and not bp.hazards.is_empty():
-		_round_the_fire(u, before, goal if bp.rooms.is_empty() else next)      # by the side the way leads on, where the way has bends
+	var round: bool = u.team == 0 and u.panic <= 0.0 and not bp.hazards.is_empty() and float(u.special_cd.get("through", 0.0)) <= 0.0 and _round_the_fire(u, before, goal, next)
 	_keep_inside(u, before)
+	if round and u.pos.distance_to(before) < step * 0.25:
+		u.special_cd["through"] = THROUGH      # no way round: then once, and quickly, and not a step in and a step out
 	u.set_state("walk")
 
 

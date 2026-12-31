@@ -148,8 +148,9 @@ static func step_out(sim: CombatSimulator, u: CombatUnit, foes: Array[CombatUnit
 		Lived.stepped_out(sim, u)
 		return false
 	var goal: Vector2 = sim._behind(to, on[0].pos, 1.8)
-	if u.pos.distance_to(goal) < 0.5:
-		return false
+	if float(u.special_cd.get("hold", 0.0)) > 0.0 or u.pos.distance_to(goal) < 0.5:
+		u.special_cd["hold"] = maxf(float(u.special_cd.get("hold", 0.0)), minf(CombatSimulator.HOLDS, float(u.special_cd["out"])))
+		return false                     # there: they stay behind him, and hit what comes after them
 	u.tag = STEPS_OUT
 	u.tag_left = 0.3
 	sim._walk(u, goal, dt, 1.15)

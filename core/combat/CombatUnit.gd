@@ -60,6 +60,8 @@ var enraged: bool = false
 var special_cd: Dictionary = {}
 var dodge_plan: Vector2
 var dodge_left: float = 0.0
+var way_on: Vector2             # the corner they are making for on open country, kept until it is reached
+var way_left: float = 0.0
 var damage_dealt: float = 0.0
 var helped: float = 0.0         # health given back, blows kept off others and what others hit harder for them
 var slot: int = -1             # which place around its target it is making for, see CombatSimulator.RING
@@ -107,7 +109,7 @@ const FIELDS: Array[String] = [
 	"order_was_scary", "tag", "tag_left", "state", "state_time", "dead", "gone", "lowest", "awaken_rolled", "enraged",
 	"special_cd", "dodge_plan", "dodge_left", "damage_dealt", "helped", "slot", "slot_left", "scavenged", "hidden", "ambush",
 	"scavenged_hits", "path_i", "waited", "block_id", "lurker", "cornered", "sway", "saved_by", "saw", "worst_by", "worst_name", "beside", "wind", "winded", "band", "elite", "bound", "bleed",
-	"footing", "shield_down", "held_by", "arrows", "aim_part", "chain_by", "bleed_by", "watch", "scars", "cold", "lived", "borrowed",
+	"footing", "shield_down", "held_by", "arrows", "aim_part", "chain_by", "bleed_by", "watch", "scars", "cold", "lived", "borrowed", "way_on", "way_left",
 ]
 
 
