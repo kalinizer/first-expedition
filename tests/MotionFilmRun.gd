@@ -22,9 +22,10 @@ func run(tree: SceneTree) -> void:
 		post.position = Vector3(i - 4, 0, 0)
 		tree.root.add_child(post)
 	var dt: float = 1.0 / 60.0
+	var fast: float = float(OS.get_cmdline_user_args()[0]) if not OS.get_cmdline_user_args().is_empty() else 1.4
 	for i: int in 180:
 		var t: float = i * dt
-		var x: float = minf(t, 2.0) * 1.4
+		var x: float = minf(t, 2.0) * fast
 		for n: int in 2:
 			Motion.on = n == 1
 			(both[n] as LiveFigures).begin()
@@ -33,7 +34,7 @@ func run(tree: SceneTree) -> void:
 				layers.assign(MEN[m])
 				both[n].add(m, layers, 0, Vector3(x - 4.2 + m * 2.3, 0, -1.2 + n * 2.9), "walk" if t < 2.0 else "ready", t, Vector2.RIGHT, dt)
 			both[n].finish(dt)
-		eye.position = Vector3(0, 0, 0) + eye.basis.z * 20.0
+		eye.position = Vector3(x - 1.9 if fast > 1.5 else 0.0, 0, 0) + eye.basis.z * 20.0
 		await tree.process_frame
 	Motion.on = true
 	tree.quit()

@@ -1,19 +1,34 @@
 class_name Motion extends RefCounted
-## Apex Motion: what happens to a pose between the clip and the picture. LiveFigures samples the clip, this makes a body of it:
-##   carry   a new movement takes over the speed of every joint from the old one, and what is left of the old one fades (inertialization)
-##   stride  legs go as fast as the ground passes under them, whatever the clock says
+## Apex Motion: one body that keeps moving. A clip is never shown; it only says where the joints want to be. What is in the picture is
+## one unbroken movement towards that, from wherever the body is and however fast it is going there:
+##   stream  no joint can change its speed faster than its weight allows, so nothing can start, stop or turn round at once
+##   stride  legs go as fast as the ground passes under them, and a walk begins with the step that is nearest to how the legs stand
 ##   feet    a foot that stands stays where it stands, and the leg reaches for it
-##   weight  the trunk leans into a start, against a stop and into a bend
-##   gaze    the head goes first when somebody turns, the body follows
+##   weight  the trunk leans into a start, against a stop and into a bend; a heavy weapon gathers speed slowly
+##   order   eyes and head go first, then the chest, then the hips, then the feet
 ##   state   somebody out of breath hangs forward and heaves, somebody hurt bends over the wound
-##   blow    a hit throws the trunk the way it was struck, as hard as it was struck, and springs back
+##   blow    a hit is a push into the movement that is going on, the way it came and as hard as it was, never a movement of its own
 ## It only shows. Nothing in core/ reads anything from here, so no blow lands earlier, later or harder because of it.
 ## All of it is worked out in "body space": metres of an upright body on flat ground, before LiveFigures leans it towards the camera.
 
 const SAMPLES: int = 24
+const BIG: float = 1.6                # and never longer than this
+const SPRINGY: float = 0.45           # how bent a runner's knee is while it carries, radians for a stride twice as long
+const FOLDS: float = 1.7              # how much further it folds while the leg swings through
+const LIFTS: float = 1.0             # and how far the thigh comes up for that
 const LOW: float = 0.035              # a foot this close to its lowest point stands
 const LET_GO: float = 0.24            # a foot this far from where the body needs it is lifted
-const FADES: float = 13.0
+const FRAME: float = 60.0 * 60.0      # degrees a frame a frame, in degrees a second a second
+## How fast a joint may change its speed, in degrees a frame a frame at 60 frames. The nearer to the middle, the heavier.
+const HEAVY: float = 2.0
+const LIMB: float = 3.2
+const LIGHT: float = 4.2
+const LEGS: float = 4.8               # the ground is hard, and stops a leg sooner than muscles do
+const MOST: float = 5.6 * 62.8318      # and no joint ever more than this, in radians a second a second
+const KEEN: float = 22.0              # how eagerly a joint goes for its goal
+const PLACE: float = 42.0             # the same for the whole body over the ground, metres a second a second
+const ARMS: Array[String] = ["clavicle", "upperarm", "lowerarm", "arm_", "fore_", "calf", "shank", "neck", "head", "jaw", "tail"]
+const ENDS: Array[String] = ["hand", "paw", "foot", "ball", "shield", "nock"]
 const GAITS: Array[String] = ["walk", "limp_walk", "panicked"]
 const SPINE: Array[String] = ["spine_01", "waist"]
 const CHEST: Array[String] = ["spine_03", "chest"]
@@ -26,25 +41,38 @@ static var _steps: Dictionary = {}    # kind|act -> {speed, down: [left, right],
 ## What a body has to remember from one frame to the next.
 class State:
 	var ready: bool = false
-	var shown: Array[Quaternion] = []     # the last two poses, for the speed of every joint
-	var before: Array[Quaternion] = []
-	var dt: float = 0.016
-	var left: PackedVector3Array = []     # what is left of the old movement, and how fast it was changing
+	var shown: Array[Quaternion] = []     # how every joint is, how fast it turns, and where it wanted to be last
 	var speed: PackedVector3Array = []
-	var since: float = 9.0
-	var lasts: float = 0.2
+	var wanted: Array[Quaternion] = []
+	var most: PackedFloat32Array = []     # how fast each may change its speed, radians a second a second
+	var arm: Array[int] = []              # which of them carry the weapon
+	var place: Array = []                 # the same for whatever moves instead of turning: [where, speed, wanted]
+	var stands: Vector3 = Vector3.INF     # the body itself over the ground
+	var over: Array = []
 	var at: Vector3 = Vector3.INF
 	var going: Vector3 = Vector3.ZERO     # metres a second over the ground, smoothed
 	var pull: Vector3 = Vector3.ZERO      # how that changes
 	var phase: float = 0.0
+	var big: float = 1.0                  # how much longer their strides are than in the clip: 1 walks, above it they run
 	var lean: Vector2 = Vector2.ZERO      # forward, to the side
 	var knock: Vector2 = Vector2.ZERO     # the same two, thrown by a blow
 	var knock_v: Vector2 = Vector2.ZERO
-	var gaze: float = 0.0
+	var lean_v: Vector2 = Vector2.ZERO
+	var long: float = 0.9                 # a leg, from hip to ankle
+	var above: float = 0.0                # how far the lower foot stays off the ground at the lowest, lately
+	var toes: Array[int] = []
+	var sink: float = 0.0                 # how far the body has gone down for it
+	var sink_v: float = 0.0
+	var gaze: float = 0.0                 # how far the head is turned ahead of the hips, and the chest
+	var gaze_v: float = 0.0
+	var turned: float = 0.0
+	var turned_v: float = 0.0
+	var push: Vector2 = Vector2.ZERO      # what of a blow has not gone into the body yet
+	var rise: float = 0.0                 # seconds left of getting up
 	var spent: float = 0.0                # out of breath, 0 to 1
 	var hurt: float = 0.0                 # how much of their health is gone, 0 to 1
 	var breath: float = 0.0
-	var foot: Array = []                  # [thigh, shin, foot, held (bool), where, what is left of it]
+	var foot: Array = []                  # [thigh, shin, foot, let go of (bool), where it is, how far off the clip that is, how much weight it carries, which way the knee bends, and how hip, knee and foot turn: [how, speed, wanted] each]
 	var trunk: int = -1
 	var chest: int = -1
 	var neck: int = -1
@@ -55,7 +83,15 @@ static func begin(bones: Skeleton3D) -> State:
 	for side: String in ["l", "r"]:
 		var shin: int = maxi(bones.find_bone("calf_" + side), bones.find_bone("shank_" + side))
 		if shin >= 0 and bones.find_bone("foot_" + side) >= 0:
-			m.foot.append([bones.find_bone("thigh_" + side), shin, bones.find_bone("foot_" + side), false, Vector3.ZERO, Vector3.ZERO])
+			m.foot.append([bones.find_bone("thigh_" + side), shin, bones.find_bone("foot_" + side), false, Vector3.INF, Vector3.ZERO, 0.0, 0.0, [], [], []])
+	for side: String in ["l", "r"]:                    # whoever goes on four has two more
+		if bones.find_bone("paw_" + side) >= 0:
+			m.foot.append([bones.find_bone("arm_" + side), bones.find_bone("fore_" + side), bones.find_bone("paw_" + side), false, Vector3.INF, Vector3.ZERO, 0.0, 0.0, [], [], []])
+	for t: String in ["ball_l", "ball_r"]:
+		if bones.find_bone(t) >= 0:
+			m.toes.append(bones.find_bone(t))
+	if not m.foot.is_empty():
+		m.long = bones.get_bone_global_rest(m.foot[0][0]).origin.distance_to(bones.get_bone_global_rest(m.foot[0][2]).origin)
 	m.trunk = _first(bones, SPINE)
 	m.chest = _first(bones, CHEST)
 	m.neck = _first(bones, NECK)
@@ -79,8 +115,9 @@ static func travel(m: State, at: Vector3, real: float) -> void:
 		m.at = at                                  # put somewhere else, not walked there
 		m.going = Vector3.ZERO
 		for f: Array in m.foot:
-			f[3] = false
+			f[4] = Vector3.INF
 			f[5] = Vector3.ZERO
+			f[6] = 0.0
 	var now: Vector3 = (at - m.at) / real
 	now.y = 0.0
 	var was: Vector3 = m.going
@@ -94,8 +131,12 @@ static func stride(m: State, act: String, t: float, about: Dictionary, delta: fl
 	var own: float = float(about.get("speed", 0.0))
 	if not GAITS.has(act) or own < 0.3:
 		m.phase = t
+		m.big = lerpf(m.big, 1.0, 1.0 - exp(-delta * 7.0))
 		return t
-	m.phase += delta * clampf(m.going.length() / own, 0.35, 2.2) * float(about["way"])
+	# Twice as fast is not twice as many steps: the strides get longer just as much as they get quicker
+	var fast: float = maxf(0.35, m.going.length() / own)
+	m.big = lerpf(m.big, clampf(sqrt(fast), 1.0, BIG), 1.0 - exp(-delta * 7.0))
+	m.phase += delta * minf(fast / m.big, 2.0) * float(about["way"])
 	return m.phase
 
 
@@ -104,13 +145,35 @@ static func steps_of(kind: String, act: String, long: float, bones: Skeleton3D, 
 	var key: String = kind + "|" + act
 	if _steps.has(key):
 		return _steps[key]
-	var out: Dictionary = {"speed": 0.0, "down": [], "way": 1.0}
+	var out: Dictionary = {"speed": 0.0, "down": [], "way": 1.0, "base": {}, "hinge": {}, "swings": {}, "level": INF}
 	var paths: Array = m.foot.map(func(_f: Array) -> PackedVector3Array: return PackedVector3Array())
+	var straight: Dictionary = {}
 	for i: int in SAMPLES:
 		pose_at.call(long * i / SAMPLES)
 		for f: int in m.foot.size():
 			paths[f].append(between * bones.get_bone_global_pose(m.foot[f][2]).origin)
-	var gait: bool = GAITS.has(act) and paths.size() == 2
+			var hip: Quaternion = bones.get_bone_pose_rotation(m.foot[f][0])
+			var sum: Quaternion = out["base"].get(m.foot[f][0], hip)
+			out["base"][m.foot[f][0]] = sum.slerp(hip, 1.0 / (i + 1.0))
+			var reaches: float = bones.get_bone_global_pose(m.foot[f][0]).origin.distance_to(bones.get_bone_global_pose(m.foot[f][2]).origin)
+			if reaches > float(straight.get(f, 0.0)):        # hips swing about their middle, knees bend from straight
+				straight[f] = reaches
+				out["base"][m.foot[f][1]] = bones.get_bone_pose_rotation(m.foot[f][1])
+	var front: Dictionary = {}
+	for i: int in SAMPLES:                          # which way every knee goes when it bends
+		pose_at.call(long * i / SAMPLES)
+		for f: Array in m.foot:
+			var v: Vector3 = _turn_of(bones.get_bone_pose_rotation(f[1]) * (out["base"][f[1]] as Quaternion).inverse())
+			if v.length() > (out["hinge"].get(f[1], Vector3.ZERO) as Vector3).length():
+				out["hinge"][f[1]] = v
+		for f: int in m.foot.size():                # and which way every thigh goes forward
+			var z: float = paths[f][i].z
+			if z > float(front.get(f, -INF)):
+				front[f] = z
+				out["hinge"][m.foot[f][0]] = _turn_of(bones.get_bone_pose_rotation(m.foot[f][0]) * (out["base"][m.foot[f][0]] as Quaternion).inverse())
+	for f: int in out["hinge"]:
+		out["hinge"][f] = (out["hinge"][f] as Vector3).normalized()
+	var gait: bool = GAITS.has(act) and paths.size() >= 2
 	var step: float = 2.0 * long / SAMPLES
 	var went: Array[float] = []                      # how the lower foot moves: back, when somebody walks forward
 	for i: int in SAMPLES if gait else 0:
@@ -126,55 +189,132 @@ static func steps_of(kind: String, act: String, long: float, bones: Skeleton3D, 
 		var lowest: float = INF
 		for p: Vector3 in path:
 			lowest = minf(lowest, p.y)
+		out["level"] = minf(out["level"], lowest)
 		var down: Array[bool] = []
 		for i: int in SAMPLES:
-			var over: float = path[i].y - (paths[1 - f][i].y if paths.size() == 2 else INF)
+			var over: float = path[i].y - (paths[f ^ 1][i].y if paths.size() >= 2 else INF)
 			var z: float = (path[(i + 1) % SAMPLES].z - path[(i + SAMPLES - 1) % SAMPLES].z) / step * float(out["way"])
 			down.append(over < 0.01 and z < -0.3 * float(out["speed"]) if gait else path[i].y < lowest + LOW)
 		out["down"].append(down)
+		var swings: PackedFloat32Array = []                  # the same as a soft curve: 1 in the middle of the way through the air
+		for i: int in SAMPLES:
+			var sum: float = 0.0
+			for j: int in range(-3, 4):
+				sum += 0.0 if down[(i + j + SAMPLES) % SAMPLES] else 1.0 / 7.0
+			swings.append(sum)
+		out["swings"][m.foot[f][0]] = swings
+		out["swings"][m.foot[f][1]] = swings
 	_steps[key] = out
 	return out
 
 
-# ------------------------------------------------------------------ from one movement into the next
+# ------------------------------------------------------------------ one stream
 
-## m.shown is what was in the picture last, new what the new movement would show now.
-static func hand_over(m: State, new: Array[Quaternion], seconds: float) -> void:
-	m.left.resize(new.size())
-	m.speed.resize(new.size())
-	m.lasts = maxf(0.04, seconds * 1.35)
-	for i: int in new.size():
-		m.left[i] = _turn_of(m.shown[i] * new[i].inverse())
-		var v: Vector3 = _turn_of(m.shown[i] * m.before[i].inverse()) / m.dt
-		m.speed[i] = v.limit_length(9.0)
-	m.since = 0.0
+## A joint of the leg in a longer stride than the clip has. bend: how much further round its hinge, radians.
+static func bigger(q: Quaternion, base: Quaternion, by: float, hinge: Vector3, bend: float) -> Quaternion:
+	var v: Vector3 = _turn_of(q * base.inverse()) * by + hinge * bend
+	var a: float = v.length()
+	return base if a < 0.0005 else Quaternion(v / a, a) * base
 
 
-## The new movement with what is left of the old one on top.
-static func carry(m: State, new: Array[Quaternion], delta: float) -> void:
-	m.since += delta
-	var part: float = m.since / m.lasts
-	if part >= 1.0:
+## The speed to have, a certain way from the goal, to be able to stop there.
+static func _pace(far: float, most: float) -> float:
+	return minf(KEEN * far, sqrt(1.3 * most * far))
+
+
+## Moves every joint one frame on towards where the clip wants it. fresh: the clip is another one than before, so what lies between the
+## two is no speed. heft: how heavy the weapon is, 1 for a sword, less while they strike.
+static func stream(m: State, bones: Skeleton3D, which: Array, goal: Array[Quaternion], fresh: bool, heft: float, delta: float) -> void:
+	if m.shown.size() != goal.size():
+		m.shown = goal.duplicate()
+		m.wanted = goal.duplicate()
+		m.speed.resize(goal.size())
+		m.speed.fill(Vector3.ZERO)
+		m.most.resize(goal.size())
+		m.arm.clear()
+		for i: int in goal.size():
+			var called: String = bones.get_bone_name(which[i][1]) if which[i][1] >= 0 else "root"
+			m.most[i] = deg_to_rad(FRAME * (LIGHT if ENDS.any(func(e: String) -> bool: return called.begins_with(e)) else LIMB if ARMS.any(func(e: String) -> bool: return called.begins_with(e)) else HEAVY))
+			if called in ["upperarm_r", "lowerarm_r", "hand_r"]:
+				m.arm.append(i)
 		return
-	var a: float = 1.0 - smoothstep(0.0, 1.0, part)
-	var b: float = m.since * pow(1.0 - part, 3.0)
-	for i: int in new.size():
-		var r: Vector3 = m.left[i] * a + m.speed[i] * b
-		var far: float = r.length()
-		if far > 0.0005:
-			new[i] = Quaternion(r / far, far) * new[i]
+	delta = maxf(delta, 0.001)
+	for i: int in goal.size():
+		var g: Quaternion = goal[i]
+		var o: Quaternion = m.shown[i]
+		var goes: Vector3 = Vector3.ZERO if fresh else (_turn_of(g * m.wanted[i].inverse()) / delta).limit_length(24.0)
+		m.wanted[i] = g
+		var off: Vector3 = _turn_of(g * o.inverse()) - goes * delta
+		var far: float = off.length()
+		var v: Vector3 = m.speed[i]
+		if far < 0.0003 and v.distance_squared_to(goes) < 0.0004:
+			m.shown[i] = g
+			m.speed[i] = goes
+			continue
+		var most: float = minf(m.most[i] / heft, MOST) if m.arm.has(i) else m.most[i]
+		var want: Vector3 = goes + (off / far * _pace(far, most) if far > 0.0001 else Vector3.ZERO)
+		v += (want - v).limit_length(most * delta)
+		m.speed[i] = v
+		var turn: float = v.length() * delta
+		if turn > 0.00001:
+			m.shown[i] = (Quaternion(v / (turn / delta), turn) * o).normalized()
 
 
-static func remember(m: State, new: Array[Quaternion], delta: float) -> void:
-	var old: Array[Quaternion] = m.before
-	m.before = m.shown if m.ready else new.duplicate()
-	if old.size() != new.size():
-		old = new.duplicate()
-	for i: int in new.size():
-		old[i] = new[i]
-	m.shown = old
-	m.dt = maxf(delta, 0.004)
-	m.ready = true
+## One joint of a leg the same way. s: [how it is, how fast it turns, how it wanted to be].
+static func _soften(s: Array, goal: Quaternion, delta: float) -> Quaternion:
+	if s.is_empty():
+		s.append_array([goal, Vector3.ZERO, goal])
+		return goal
+	delta = maxf(delta, 0.001)
+	var goes: Vector3 = (_turn_of(goal * (s[2] as Quaternion).inverse()) / delta).limit_length(24.0)
+	s[2] = goal
+	var off: Vector3 = _turn_of(goal * (s[0] as Quaternion).inverse()) - goes * delta
+	var far: float = off.length()
+	var most: float = deg_to_rad(FRAME * LEGS)
+	var want: Vector3 = goes + (off / far * _pace(far, most) if far > 0.0001 else Vector3.ZERO)
+	s[1] = (s[1] as Vector3) + (want - (s[1] as Vector3)).limit_length(most * delta)
+	var turn: float = (s[1] as Vector3).length() * delta
+	if turn > 0.00001:
+		s[0] = (Quaternion((s[1] as Vector3) * (delta / turn), turn) * (s[0] as Quaternion)).normalized()
+	return s[0]
+
+
+## The same for something that moves. s: [where, speed, wanted]. Answers where it is now.
+static func glide(s: Array, goal: Vector3, fresh: bool, most: float, delta: float) -> Vector3:
+	if s.is_empty():
+		s.append_array([goal, Vector3.ZERO, goal])
+		return goal
+	delta = maxf(delta, 0.001)
+	var goes: Vector3 = Vector3.ZERO if fresh else ((goal - (s[2] as Vector3)) / delta).limit_length(9.0)
+	s[2] = goal
+	var off: Vector3 = goal - (s[0] as Vector3) - goes * delta
+	var far: float = off.length()
+	var want: Vector3 = goes + (off / far * _pace(far, most) if far > 0.00001 else Vector3.ZERO)
+	s[1] = (s[1] as Vector3) + (want - (s[1] as Vector3)).limit_length(most * delta)
+	s[0] = (s[0] as Vector3) + (s[1] as Vector3) * delta
+	return s[0]
+
+
+## A single number the same way, and its speed.
+static func ease_to(x: float, v: float, goal: float, most: float, delta: float) -> Vector2:
+	var off: float = goal - x
+	v = move_toward(v, signf(off) * _pace(absf(off), most), most * delta)
+	return Vector2(x + v * delta, v)
+
+
+## Where in a walk the legs are nearest to how they are now, so that the first step grows out of the way somebody stands.
+static func first_step(m: State, legs: Dictionary, which: Array, long: float, pose_of: Callable) -> float:
+	var best: float = INF
+	var out: float = 0.0
+	for i: int in 12:
+		var sum: float = 0.0
+		for j: int in which.size():
+			if legs.has(which[j][1]) and j < m.shown.size():
+				sum += (pose_of.call(which[j][0], long * i / 12.0) as Quaternion).angle_to(m.shown[j])
+		if sum < best:
+			best = sum
+			out = long * i / 12.0
+	return out
 
 
 ## A turn as a vector: its axis, as long as its angle, the short way round.
@@ -191,29 +331,44 @@ static func _turn_of(q: Quaternion) -> Vector3:
 ## A blow. way: over the ground, from whoever struck. hard: 0 to 1. yaw: how the body stands.
 static func struck(m: State, way: Vector2, hard: float, yaw: float) -> void:
 	var w: Vector2 = way.normalized().rotated(yaw)        # x to its left, y forward
-	m.knock_v += Vector2(w.y, w.x) * lerpf(2.2, 7.5, clampf(hard, 0.0, 1.0))
+	m.push = (m.push + Vector2(w.y, w.x) * lerpf(2.5, 9.0, clampf(hard, 0.0, 1.0))).limit_length(12.0)
 
 
-static func trunk(m: State, bones: Skeleton3D, between: Transform3D, yaw: float, spin: float, goal: float, looks: bool, delta: float) -> void:
+## goal: where the body turns to. eyes: where the eyes are, which may be somewhere else.
+static func trunk(m: State, bones: Skeleton3D, between: Transform3D, yaw: float, spin: float, goal: float, eyes: float, looks: bool, delta: float) -> void:
 	var into: Basis = Basis(Vector3.UP, -yaw)
 	var pull: Vector3 = into * m.pull
 	var fast: float = m.going.length()
 	var want: Vector2 = Vector2(clampf(pull.z * 0.022 + fast * 0.02, -0.16, 0.2), clampf(pull.x * 0.022 + spin * fast * 0.022, -0.2, 0.2))
-	m.lean = m.lean.lerp(want if looks else Vector2.ZERO, 1.0 - exp(-delta * 9.0))
+	if not looks:
+		want = Vector2.ZERO
+	var lx: Vector2 = ease_to(m.lean.x, m.lean_v.x, want.x, 22.0, delta)
+	var ly: Vector2 = ease_to(m.lean.y, m.lean_v.y, want.y, 22.0, delta)
+	m.lean = Vector2(lx.x, ly.x)
+	m.lean_v = Vector2(lx.y, ly.y)
+	var goes_in: Vector2 = m.push * minf(1.0, delta * 22.0)      # a push takes a moment to go through a body
+	m.push -= goes_in
+	m.knock_v += goes_in
 	m.breath = fmod(m.breath + delta * lerpf(1.6, 6.5, m.spent), TAU)
 	m.knock_v += (-m.knock * 210.0 - m.knock_v * 17.0) * delta
 	m.knock = (m.knock + m.knock_v * delta).limit_length(0.6)
-	m.gaze = lerpf(m.gaze, clampf(angle_difference(yaw, goal) * 0.55, -0.85, 0.85) if looks else 0.0, 1.0 - exp(-delta * 16.0))
+	# The head is where the eyes go, the chest comes after it, the hips (yaw) last of all
+	var g: Vector2 = ease_to(m.gaze, m.gaze_v, clampf(angle_difference(yaw, eyes), -1.15, 1.15) if looks else 0.0, 110.0, delta)
+	m.gaze = g.x
+	m.gaze_v = g.y
+	g = ease_to(m.turned, m.turned_v, clampf(angle_difference(yaw, goal) * 0.4 + (angle_difference(yaw, eyes) * 0.12), -0.5, 0.5) if looks else 0.0, 90.0, delta)
+	m.turned = g.x
+	m.turned_v = g.y
 	var to: Quaternion = between.basis.get_rotation_quaternion()
 	# Whoever is spent hangs forward and heaves; whoever is hurt bends over it, a little to one side
 	var bent: Vector2 = Vector2(m.spent * (0.13 + 0.045 * sin(m.breath)) + m.hurt * 0.1, m.hurt * 0.06) if looks else Vector2.ZERO
 	var tip: Vector2 = m.lean + m.knock + bent
 	if m.trunk >= 0 and tip.length_squared() > 0.00001:
 		_add(bones, m.trunk, to, Quaternion(Vector3.RIGHT, tip.x * 0.6) * Quaternion(Vector3.BACK, -tip.y * 0.6))
-	if m.chest >= 0 and tip.length_squared() > 0.00001:
-		_add(bones, m.chest, to, Quaternion(Vector3.RIGHT, tip.x * 0.4) * Quaternion(Vector3.BACK, -tip.y * 0.4))
-	if m.neck >= 0 and absf(m.gaze) + m.knock.length_squared() > 0.001:      # the head stays behind when the chest is thrown
-		_add(bones, m.neck, to, Quaternion(Vector3.UP, m.gaze) * Quaternion(Vector3.RIGHT, -m.knock.x * 0.7) * Quaternion(Vector3.BACK, m.knock.y * 0.7))
+	if m.chest >= 0 and tip.length_squared() + absf(m.turned) > 0.00001:
+		_add(bones, m.chest, to, Quaternion(Vector3.UP, m.turned) * Quaternion(Vector3.RIGHT, tip.x * 0.4) * Quaternion(Vector3.BACK, -tip.y * 0.4))
+	if m.neck >= 0 and absf(m.gaze) + absf(m.turned) + m.knock.length_squared() > 0.001:      # the head stays behind when the chest is thrown
+		_add(bones, m.neck, to, Quaternion(Vector3.UP, m.gaze - m.turned) * Quaternion(Vector3.RIGHT, -m.knock.x * 0.7) * Quaternion(Vector3.BACK, m.knock.y * 0.7))
 
 
 ## Turns one joint, and all that hangs on it, by a turn given in body space.
@@ -225,6 +380,20 @@ static func _add(bones: Skeleton3D, bone: int, to: Quaternion, turn: Quaternion)
 
 # ------------------------------------------------------------------ the feet
 
+## Bent knees bring the body down, not the feet up. Answers how far.
+static func settle(m: State, bones: Skeleton3D, between: Transform3D, level: float, delta: float) -> float:
+	var low: float = INF
+	for f: Array in m.foot:
+		low = minf(low, (between * bones.get_bone_global_pose(f[2]).origin).y - level)
+	for b: int in m.toes:
+		low = minf(low, (between * bones.get_bone_global_pose(b).origin).y - 0.015)
+	low = clampf(low, 0.0, 0.4 * m.long)
+	m.above = lerpf(m.above, low, 1.0 - exp(-delta * (30.0 if low < m.above else 2.5)))
+	var s: Vector2 = ease_to(m.sink, m.sink_v, m.above if m.big > 1.02 else 0.0, 18.0, delta)
+	m.sink = s.x
+	m.sink_v = s.y
+	return m.sink
+
 ## down: for each foot whether it stands now. stand: from body space to the ground it stands on.
 static func feet(m: State, bones: Skeleton3D, between: Transform3D, stand: Transform3D, down: Array, delta: float) -> void:
 	var out: Transform3D = stand * between
@@ -232,39 +401,55 @@ static func feet(m: State, bones: Skeleton3D, between: Transform3D, stand: Trans
 	for i: int in m.foot.size():
 		var f: Array = m.foot[i]
 		var is_at: Vector3 = out * bones.get_bone_global_pose(f[2]).origin
-		if down[i]:
-			if not f[3]:
-				f[3] = true
-				f[4] = is_at + (f[5] as Vector3)
-			var off: Vector3 = (f[4] as Vector3) - is_at
-			off.y = 0.0
-			if off.length() > LET_GO:
-				f[3] = false
-				off = off.limit_length(LET_GO)
-			f[5] = off
-		else:
+		# The more weight a foot carries, the less it goes along with the body; without any it swings back under it
+		var off: Vector3 = f[5]
+		if off.length() > LET_GO:
+			f[3] = true
+		elif off.length() < LET_GO * 0.4:
 			f[3] = false
-		if not f[3]:
-			f[5] = (f[5] as Vector3) * exp(-FADES * delta)
+		# Running, a foot is down only while it is under the body, and between two steps nobody touches the ground
+		var ahead: float = absf((stand.affine_inverse() * is_at).z - (between * bones.get_bone_global_pose(f[0]).origin).z)
+		var stays: bool = down[i] and not f[3] and (m.big < 1.12 or ahead < 0.30 * m.long)
+		f[6] = move_toward(f[6], 1.0 if stays else 0.0, delta * (12.0 if m.big < 1.12 else 20.0))
+		var w: float = smoothstep(0.0, 1.0, f[6])
+		if (f[4] as Vector3).is_finite():
+			off = (is_at + off).lerp(f[4], w) - is_at
+			off.y = 0.0
+		off *= exp(-10.0 * (1.0 - w) * delta)
+		f[5] = off
+		f[4] = is_at + off
 		if (f[5] as Vector3).length_squared() > 0.000004:
-			reach(bones, f[0], f[1], f[2], back * (is_at + (f[5] as Vector3)))
+			f[7] = reach(bones, f[0], f[1], f[2], back * (is_at + (f[5] as Vector3)), (between.basis.inverse() * Vector3.RIGHT).normalized(), f[7])
+		for j: int in 3:                                      # whatever the ground asks for, a leg moves like the rest of the body
+			bones.set_bone_pose_rotation(f[j], _soften(f[8 + j], bones.get_bone_pose_rotation(f[j]), delta))
 
 
 ## Bends hip and knee so that the foot is at goal, in the space of the skeleton. The foot keeps its angle to the ground.
-static func reach(bones: Skeleton3D, hip: int, knee: int, foot: int, goal: Vector3) -> void:
+## side: the way across the body. bends: 1 or -1, the way round it this knee bends, 0 when not known yet; answers what it is.
+static func reach(bones: Skeleton3D, hip: int, knee: int, foot: int, goal: Vector3, side: Vector3, bends: float) -> float:
 	var h: Transform3D = bones.get_bone_global_pose(hip)
 	var k: Transform3D = bones.get_bone_global_pose(knee)
 	var f: Transform3D = bones.get_bone_global_pose(foot)
 	var a: float = h.origin.distance_to(k.origin)
 	var b: float = k.origin.distance_to(f.origin)
 	var is_far: float = h.origin.distance_to(f.origin)
-	var far: float = clampf(h.origin.distance_to(goal), absf(a - b) + 0.01, a + b - 0.002)
+	var far: float = maxf(h.origin.distance_to(goal), absf(a - b) + 0.01)
 	if a < 0.01 or b < 0.01 or is_far < 0.01:
-		return
+		return bends
+	# A leg gives way the more, the straighter it gets, and never snaps straight
+	var firm: float = maxf(is_far, (a + b) * 0.95)
+	var give: float = (a + b) * 0.998 - firm
+	if far > firm:
+		far = firm + give * (1.0 - exp(-(far - firm) / give)) if give > 0.001 else firm
 	var axis: Vector3 = (f.origin - h.origin).cross(k.origin - h.origin)
-	if axis.length_squared() < 0.0000001:
-		return
-	axis = axis.normalized()
+	var bent: float = axis.length() / (a * b)
+	if bends == 0.0:
+		if bent < 0.2:
+			return 0.0
+		bends = signf(axis.dot(side))
+	var along: Vector3 = (f.origin - h.origin) / is_far
+	var across: Vector3 = (side - along * side.dot(along)).normalized() * bends
+	axis = across.lerp(axis.normalized(), smoothstep(0.05, 0.35, bent) if axis.dot(across) > 0.0 else 0.0).normalized()
 	var at_hip: Quaternion = Quaternion(axis, _corner(a, far, b) - _corner(a, is_far, b))
 	var at_knee: Quaternion = Quaternion(axis, _corner(a, b, far) - _corner(a, b, is_far))
 	var aim: Quaternion = Quaternion((f.origin - h.origin).normalized(), (goal - h.origin).normalized())
@@ -275,6 +460,7 @@ static func reach(bones: Skeleton3D, hip: int, knee: int, foot: int, goal: Vecto
 	bones.set_bone_pose_rotation(hip, (p.inverse() * hip_q).normalized())
 	bones.set_bone_pose_rotation(knee, (hip_q.inverse() * knee_q).normalized())
 	bones.set_bone_pose_rotation(foot, (knee_q.inverse() * f.basis.get_rotation_quaternion()).normalized())
+	return bends
 
 
 ## The corner between two sides of a triangle, across from the third.

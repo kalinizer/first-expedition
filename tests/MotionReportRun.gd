@@ -4,12 +4,14 @@ class_name MotionReportRun extends RefCounted
 ## of all changes. cost: microseconds for one body and frame.
 
 const DT: float = 1.0 / 60.0
+const TOUCHES: float = 0.045          # metres: toes lower than this are on the ground
 const MAN: Array[String] = ["body_leather", "head_short", "main_sword"]
 ## name, seconds, func(t) -> [speed over the ground, direction, state]
 var plays: Dictionary = {
 	"walk slow": func(_t: float) -> Array: return [0.7, 0.0, "walk"],
 	"walk": func(_t: float) -> Array: return [1.4, 0.0, "walk"],
 	"walk fast": func(_t: float) -> Array: return [2.2, 0.0, "walk"],
+	"run": func(_t: float) -> Array: return [3.0, 0.0, "walk"],
 	"start and stop": func(t: float) -> Array: return [1.6, 0.0, "walk"] if fmod(t, 1.6) < 0.8 else [0.0, 0.0, "ready"],
 	"turn about": func(t: float) -> Array: return [1.5, PI * float(int(t / 1.2) % 2), "walk"],
 	"fight": func(t: float) -> Array: return [0.0, 0.0, ["ready", "weapon_swing", "ready", "hit", "block", "attack"][int(t / 0.4) % 6]],
@@ -19,11 +21,13 @@ var plays: Dictionary = {
 
 
 func run(tree: SceneTree) -> void:
-	for kind: Array in [MAN, ["body_goblin_leather", "head_goblin", "main_spear"] as Array[String]]:
+	for kind: Array in [MAN, ["body_goblin_leather", "head_goblin", "main_spear"] as Array[String], ["body_warg"] as Array[String]]:
+		if kind == ["body_warg"]:
+			continue                             # its toes have no joint of their own to measure
 		for called: String in plays:
 			for on: bool in [false, true]:
 				var r: Dictionary = measure(tree, kind, plays[called], on)
-				print("MOTION %-8s %-17s %-6s slide %.3f m/s  jerk %.2f  cost %d us" % [LiveFigures.kind_of(kind), called, "apex" if on else "before", r["slide"], r["jerk"], r["cost"]])
+				print("MOTION %-8s %-17s %-6s slide %.3f m/s  air %.0f %%  jerk %.2f  cost %d us" % [LiveFigures.kind_of(kind), called, "apex" if on else "before", r["slide"], r["air"], r["jerk"], r["cost"]])
 
 
 static func measure(tree: SceneTree, layers: Array[String], play: Callable, on: bool, seconds: float = 6.0) -> Dictionary:
@@ -37,6 +41,7 @@ static func measure(tree: SceneTree, layers: Array[String], play: Callable, on: 
 	var slid: float = 0.0
 	var stood: float = 0.0
 	var last: Array = []
+	var air: int = 0                      # how often both feet are off the ground, and how high at most
 	var poses: Array = []
 	var jerks: Array[float] = []
 	var hardest: float = 0.0
@@ -60,13 +65,16 @@ static func measure(tree: SceneTree, layers: Array[String], play: Callable, on: 
 		figures.finish(DT)
 		cost += Time.get_ticks_usec() - began
 		var b: LiveFigures.Body = figures._bodies[1]
-		var out: Transform3D = Transform3D(Basis(Vector3.UP, b.yaw), at) * figures._between(b)
-		var feet: Array = ["foot_l", "foot_r"].map(func(f: String) -> Vector3: return out * b.bones.get_bone_global_pose(b.bones.find_bone(f)).origin)
+		var out: Transform3D = Transform3D(Basis(Vector3.UP, b.yaw), at + Vector3(0, b.hop, 0)) * figures._between(b)
+		var feet: Array = (["ball_l", "ball_r"] if b.bones.find_bone("ball_l") >= 0 else ["foot_l", "foot_r"]).map(func(f: String) -> Vector3: return out * b.bones.get_bone_global_pose(b.bones.find_bone(f)).origin)
 		if not last.is_empty() and i > 30:
-			var low: int = 0 if feet[0].y < feet[1].y else 1
-			if absf(feet[low].y - last[low].y) < 0.006:
-				slid += Vector2(feet[low].x - last[low].x, feet[low].z - last[low].z).length()
-				stood += DT
+			var on_ground: int = 0
+			for f: int in feet.size():
+				if feet[f].y < TOUCHES and last[f].y < TOUCHES:
+					slid += Vector2(feet[f].x - last[f].x, feet[f].z - last[f].z).length()
+					stood += DT
+					on_ground += 1
+			air += int(on_ground == 0)
 		last = feet
 		var pose: Array[Quaternion] = []
 		for r: Array in b.turn_of:
@@ -86,4 +94,4 @@ static func measure(tree: SceneTree, layers: Array[String], play: Callable, on: 
 	jerks.sort()
 	figures.free()
 	Motion.on = true
-	return {"worst": worst, "slide": slid / maxf(stood, DT), "jerk": jerks[jerks.size() / 2] if not jerks.is_empty() else hardest, "cost": cost / int(seconds / DT)}
+	return {"air": 100.0 * air * DT / seconds, "worst": worst, "slide": slid / maxf(stood, DT), "jerk": jerks[jerks.size() / 2] if not jerks.is_empty() else hardest, "cost": cost / int(seconds / DT)}

@@ -12,6 +12,10 @@ const SEEN_FROM: float = 14.0        # degrees above level
 const BLEND: Dictionary = {"hit": 0.05, "death": 0.10, "weapon_swing": 0.09, "attack": 0.09, "stab": 0.09, "chop": 0.09, "block": 0.07}
 const SEAM: float = 0.07              # seconds on either side of the join of a looping clip that are bridged
 const BLEND_ELSE: float = 0.18
+const STRIKES: Array[String] = ["weapon_swing", "attack", "stab", "chop", "shoot", "cast", "block", "shoot_cross"]
+const AHEAD: float = 0.04
+const HEFT: Dictionary = {"great": 1.35, "hammer": 1.35, "maul": 1.45, "axe": 1.2, "mace": 1.2, "club": 1.2, "dagger": 0.85, "knife": 0.85, "wand": 0.85}
+const TURNS: float = 95.0            # how fast a body can begin or end a turn, radians a second a second
 const TURN: float = 11.0             # how briskly somebody turns
 const STILL: Array[String] = ["idle", "ready", "idle_pole", "ready_pole", "ready_bow"]
 const CUTS: Array[String] = ["weapon_swing", "chop"]
@@ -80,6 +84,11 @@ class Body:
 	var unmoved: float = 0.0         # seconds since it was last posed
 	var turns: int = 0
 	var motion: Motion.State
+	var hop: float = 0.0                  # how high they are off the ground, running
+	var up: float = 0.0
+	var arms: Dictionary = {}
+	var falls: float = NAN               # which way they turn as they go down
+	var guard: String = "ready"          # how they last stood
 
 
 func _ready() -> void:
@@ -419,6 +428,9 @@ func _make(kind: String, yaw: float) -> Body:
 		for l: Array in LIMBS:
 			b.limbs.append([b.bones.find_bone(l[0]), b.bones.find_bone(l[1]), l[2]])
 	b.hand = b.bones.find_bone("hand_r")
+	for a: String in ["upperarm_l", "lowerarm_l", "lowerarm_r"]:
+		if b.bones.find_bone(a) >= 0:
+			b.arms[b.bones.find_bone(a)] = true
 	b.motion = Motion.begin(b.bones)
 	var many: Array = scene.find_children("*", "MeshInstance3D", true, false)
 	b.mesh = many[0]
@@ -499,6 +511,8 @@ static func act_of(kind: String, state: String, layers: Array[String]) -> String
 ##   mood: String     "worried", "shocked", "angry" or "tired"
 ##   cut: String      the exact haircut
 ##   state: Vector2   how much out of breath (x) and how badly hurt (y), 0 to 1
+##   eyes: float      where they look, as an angle over the ground, when it is not where they turn to
+##   falls: Vector2   killed: the way they are thrown, over the ground
 ##   blow: Vector3    just struck: the way it went over the ground (x, y) and how hard, 0 to 1 (z)
 func add(who: Variant, layers: Array[String], row: int, at: Vector3, state: String, t: float, face: Vector2, delta: float,
 		flash: float = 0.0, fade: float = 0.0, glow: float = 0.0, size: float = 1.0, opts: Dictionary = {}) -> void:
@@ -523,6 +537,11 @@ func add(who: Variant, layers: Array[String], row: int, at: Vector3, state: Stri
 		b.node.position = at
 		return
 	if Motion.on:
+		if b.motion.place.is_empty() or b.motion.stands.distance_to(at) > 2.0:
+			b.motion.stands = at
+			b.motion.over = []
+		at = Motion.glide(b.motion.over, at, false, Motion.PLACE, minf(b.unmoved, 0.05))
+		b.motion.stands = at
 		Motion.travel(b.motion, at / size, b.unmoved)
 		var how: Vector2 = opts.get("state", Vector2.ZERO)
 		b.motion.spent = lerpf(b.motion.spent, how.x, minf(1.0, b.unmoved * 3.0))
@@ -533,12 +552,17 @@ func add(who: Variant, layers: Array[String], row: int, at: Vector3, state: Stri
 	delta = minf(b.unmoved, 0.05)
 	b.unmoved = 0.0
 	var act: String = act_of(b.kind, state, layers)
+	if act != "death":
+		b.falls = NAN
+	elif is_nan(b.falls) and opts.has("falls"):         # everybody falls on their back, so whoever is thrown turns it that way, as far as a falling body can
+		var way: Vector2 = opts["falls"]
+		b.falls = b.yaw + clampf(angle_difference(b.yaw, atan2(-way.x, -way.y)), -1.5, 1.5)
 	_turn(b, goal, act, delta)
 	if Motion.on:
-		_live(b, act, t, delta, goal, Transform3D(Basis(Vector3.UP, b.yaw), at / size), opts.has("sits_on"))
+		_live(b, act, t, delta, goal, float(opts.get("eyes", goal)), _heft(layers), Transform3D(Basis(Vector3.UP, b.yaw), at / size), opts.has("sits_on"))
 	else:
 		_pose(b, act, t, delta)
-	b.node.transform = Transform3D(_lean * Basis(Vector3.UP, b.yaw).scaled(Vector3.ONE * size), at)
+	b.node.transform = Transform3D(_lean * Basis(Vector3.UP, b.yaw).scaled(Vector3.ONE * size), at + _lean * Vector3(0, b.hop * size, 0))
 	if layers.has("body_warg_rider"):
 		_rider(who, b, row, at, state, t, face, delta, flash, fade, glow, size, opts)
 	elif opts.has("sits_on"):            # the seat is where the hips have to be
@@ -601,10 +625,27 @@ func _lamplight(m: MeshInstance3D, at: Vector3) -> void:
 
 ## Gathers speed and loses it again, never past the goal, and always the short way round.
 func _turn(b: Body, goal: float, act: String, delta: float) -> void:
+	if Motion.on:
+		if act == "death":
+			goal = b.falls if is_finite(b.falls) else b.yaw
+		var e: Vector2 = Motion.ease_to(0.0, b.spin, angle_difference(b.yaw, goal), TURNS, delta)
+		b.spin = e.y
+		b.yaw = wrapf(b.yaw + e.x, -PI, PI)
+		return
 	if act == "death":
 		return
 	b.spin += (angle_difference(b.yaw, goal) * TURN * TURN - b.spin * 2.0 * TURN) * delta
 	b.yaw = wrapf(b.yaw + b.spin * delta, -PI, PI)
+
+
+## How heavy what somebody swings is, 1 for a sword.
+static func _heft(layers: Array[String]) -> float:
+	for l: String in layers:
+		if l.begins_with("main_"):
+			for w: String in HEFT:
+				if l.contains(w):
+					return HEFT[w]
+	return 1.0
 
 
 ## Where in the clip a moment of a movement lies.
@@ -625,23 +666,35 @@ func _clip_pose(b: Body, k: Kind, time: float) -> void:
 
 
 ## The same as _pose, with a body in it: see render/motion/Motion.gd.
-func _live(b: Body, act: String, t: float, delta: float, goal: float, stand: Transform3D, sits: bool) -> void:
+func _live(b: Body, act: String, t: float, delta: float, goal: float, eyes: float, heft: float, stand: Transform3D, sits: bool) -> void:
 	var s: Skeleton3D = b.bones
 	var k: Kind = _kinds[b.kind]
 	var m: Motion.State = b.motion
+	if b.act == "death" and act != "death" and k.spans.has("kneel"):
+		m.rise = 0.55                                   # nobody stands up without getting to their knees first
+	if m.rise > 0.0 and act != "death":
+		m.rise -= delta
+		act = "kneel"
+	if STILL.has(act):
+		b.guard = act
+	elif act == "hit" and k.spans.has(b.guard):         # struck, they go on with what they did; the blow itself is a push, see Motion.trunk
+		act = b.guard
+		t = b.time + delta
+	if STRIKES.has(act):                                # the one thing somebody puts everything into, and begins a little early to be there in time
+		t += AHEAD
+		heft /= 1.5
 	var span: Array = k.spans[act]
-	var about: Dictionary = Motion.steps_of(b.kind, act, float(span[1]), s, m, _between(b), func(at: float) -> void: _clip_pose(b, k, k.start + float(span[0]) + at)) if not m.foot.is_empty() else {}
+	var long: float = float(span[1])
+	var about: Dictionary = Motion.steps_of(b.kind, act, long, s, m, _between(b), func(at: float) -> void: _clip_pose(b, k, k.start + float(span[0]) + at)) if not m.foot.is_empty() else {}
 	var changed: bool = act != b.act
 	if changed:
-		for r: Array in b.move_of:
-			b.was_at[r[1]] = s.get_bone_pose_position(r[1])
-		b.was_root = b.root.transform
-		b.mix = 0.0 if b.act != "" else 1.0
-		b.mix_for = float(BLEND.get(act, BLEND_ELSE))
 		if Motion.GAITS.has(act) and not Motion.GAITS.has(b.act):
+			t = Motion.first_step(m, b.legs, b.turn_of, long, func(track: int, at: float) -> Quaternion: return k.clip.rotation_track_interpolate(track, k.start + float(span[0]) + at))
 			m.phase = t
 		b.act = act
 		b.time = t
+		for r: Array in b.turn_fingers:                    # a grip hardly changes within a movement
+			s.set_bone_pose_rotation(r[1], k.clip.rotation_track_interpolate(r[0], _clip_time(k, act, t)))
 	elif bool(span[2]) or absf(t - b.time) < delta * 2.5:
 		b.time = t
 	else:
@@ -651,7 +704,7 @@ func _live(b: Body, act: String, t: float, delta: float, goal: float, stand: Tra
 	var time: float = _clip_time(k, act, b.time)
 	# The first drawing of the looping clips does not fit their last one, so whatever is near the seam goes straight across it
 	var over: float = -1.0
-	var ends: float = k.start + float(span[0]) + float(span[1]) - SEAM
+	var ends: float = k.start + float(span[0]) + long - SEAM
 	var starts: float = k.start + float(span[0]) + SEAM
 	if bool(span[2]) and (time > ends or time < starts):
 		over = (time - ends if time > ends else time - starts + 2.0 * SEAM) / (2.0 * SEAM)
@@ -659,41 +712,49 @@ func _live(b: Body, act: String, t: float, delta: float, goal: float, stand: Tra
 	var stepping: float = clampf(absf(b.spin) * 0.16 - 0.12, 0.0, 0.6) if STILL.has(act) and not b.legs.is_empty() else 0.0
 	b.steps += delta * 1.3
 	var step_time: float = _clip_time(k, "walk", b.steps)
-	var new: Array[Quaternion] = []
+	var want: Array[Quaternion] = []
+	var base: Dictionary = about.get("base", {})
+	var on_guard: float = k.start + float((k.spans[b.guard] if k.spans.has(b.guard) else span)[0]) + 0.3
+	var drawing: int = int(fposmod(b.time / long, 1.0) * Motion.SAMPLES) % Motion.SAMPLES
+	var knees: Array = m.foot.map(func(f: Array) -> int: return f[1])
+	var runs: bool = m.big > 1.01 and Motion.GAITS.has(act)
 	for r: Array in b.turn_of:
 		var q: Quaternion = k.clip.rotation_track_interpolate(r[0], time) if over < 0.0 else k.clip.rotation_track_interpolate(r[0], ends).slerp(k.clip.rotation_track_interpolate(r[0], starts), over)
 		if stepping > 0.0 and b.legs.has(r[1]):
 			q = q.slerp(k.clip.rotation_track_interpolate(r[0], step_time), stepping)
-		new.append(q)
-	if changed:
-		for r: Array in b.turn_fingers:                    # a grip hardly changes within a movement
-			s.set_bone_pose_rotation(r[1], k.clip.rotation_track_interpolate(r[0], time))
-		if m.ready and m.shown.size() == new.size():
-			Motion.hand_over(m, new, b.mix_for)
-	if not m.left.is_empty():
-		Motion.carry(m, new, delta)
-	Motion.remember(m, new, delta)
-	for i: int in new.size():
-		s.set_bone_pose_rotation(b.turn_of[i][1], new[i])
-	b.mix = minf(1.0, b.mix + delta / b.mix_for)
-	var mix: float = smoothstep(0.0, 1.0, b.mix)
-	for r: Array in b.move_of:
-		var p: Vector3 = k.clip.position_track_interpolate(r[0], time)
-		s.set_bone_pose_position(r[1], (b.was_at[r[1]] as Vector3).lerp(p, mix) if mix < 1.0 else p)
+		if runs and base.has(r[1]):
+			q = Motion.bigger(q, base[r[1]], m.big, about["hinge"].get(r[1], Vector3.ZERO),
+				(m.big - 1.0) * (float(knees.has(r[1])) if m.foot.size() > 2 else Motion.SPRINGY + Motion.FOLDS * float(about["swings"][r[1]][drawing]) if knees.has(r[1]) else Motion.LIFTS * float(about["swings"][r[1]][drawing])))
+		elif runs and b.arms.has(r[1]):                 # nobody runs with hanging arms: they come up halfway to the guard
+			q = q.slerp(k.clip.rotation_track_interpolate(r[0], on_guard), minf(0.75, (m.big - 1.0) * 1.5))
+		want.append(q)
 	if b.root_turn >= 0:
-		var whole: Transform3D = Transform3D(Basis(k.clip.rotation_track_interpolate(b.root_turn, time)),
-			k.clip.position_track_interpolate(b.root_move, time) if b.root_move >= 0 else b.root.position)
-		b.root.transform = b.was_root.interpolate_with(whole, mix) if mix < 1.0 else whole
-	if act == "death" or sits:
+		want.append(k.clip.rotation_track_interpolate(b.root_turn, time))
+	Motion.stream(m, s, b.turn_of + [[-1, -1]] if b.root_turn >= 0 else b.turn_of, want, changed, heft, delta)
+	for i: int in b.turn_of.size():
+		s.set_bone_pose_rotation(b.turn_of[i][1], m.shown[i])
+	while m.place.size() < b.move_of.size() + 1:
+		m.place.append([])
+	for i: int in b.move_of.size():
+		s.set_bone_pose_position(b.move_of[i][1], Motion.glide(m.place[i], k.clip.position_track_interpolate(b.move_of[i][0], time), changed, Motion.PLACE * 0.6, delta))
+	if b.root_turn >= 0:
+		var where: Vector3 = k.clip.position_track_interpolate(b.root_move, time) if b.root_move >= 0 else b.root.position
+		b.root.transform = Transform3D(Basis(m.shown[m.shown.size() - 1]), Motion.glide(m.place[b.move_of.size()], where, changed, Motion.PLACE * 0.6, delta))
+	var hop: float = 0.0
+	if runs:                                             # off the ground twice in every pair of steps
+		hop = (m.big - 1.0) * 0.13 * (0.5 - 0.5 * cos(b.time / long * 2.0 * TAU))
+	b.up = lerpf(b.up, hop, minf(1.0, delta * 20.0))
+	b.hop = b.up - (Motion.settle(m, s, _between(b), float(about["level"]), delta) if not sits and about.has("level") else 0.0)
+	stand.origin.y += b.hop
+	if sits:
 		return
 	var between: Transform3D = _between(b)
-	Motion.trunk(m, s, between, b.yaw, b.spin, goal, act != "kneel" and act != "sit", delta)
-	if m.foot.size() == 2 and not about.is_empty():
-		var i: int = int(fposmod(b.time / float(span[1]), 1.0) * Motion.SAMPLES) if bool(span[2]) else mini(int(b.time / float(span[1]) * Motion.SAMPLES), Motion.SAMPLES - 1)
-		var down: Array = [about["down"][0][i], about["down"][1][i]]
+	Motion.trunk(m, s, between, b.yaw, b.spin, goal, eyes, not act in ["kneel", "sit", "death"], delta)
+	if m.foot.size() >= 2 and not about.is_empty():
+		var i: int = int(fposmod(b.time / long, 1.0) * Motion.SAMPLES) if bool(span[2]) else mini(int(b.time / long * Motion.SAMPLES), Motion.SAMPLES - 1)
+		var down: Array = (about["down"] as Array).map(func(d: Array) -> bool: return d[i] and act != "death")
 		if stepping > 0.05:
-			var n: int = int(fposmod(b.steps / float(k.spans["walk"][1]), 1.0) * 2.0)
-			down[n] = false
+			down[int(fposmod(b.steps / float(k.spans["walk"][1]), 1.0) * 2.0)] = false
 		Motion.feet(m, s, between, stand, down, delta)
 
 

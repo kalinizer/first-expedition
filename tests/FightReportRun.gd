@@ -1,0 +1,123 @@
+class_name FightReportRun extends RefCounted
+## The body of tests/FightReport.gd. A real fight, 60 pictures a second, every joint of everybody in every one of them.
+## sudden: how often in a second of one body some joint changes its speed by more than SUDDEN degrees a frame from one frame to the next.
+## hard: how hard the hardest joint does it, middle of all frames, the worst in a hundred, and the worst of all.
+## start: the same for the whole body over the ground, in centimetres per frame per frame.
+## land: how far the weapon arm is from where the clip wants it when a blow lands, degrees over shoulder, elbow and wrist together.
+
+const DT: float = 1.0 / 60.0
+const SUDDEN: float = 6.0
+
+var joints: Dictionary = {}
+var after: Dictionary = {}            # what somebody was doing -> how many sudden moments
+
+
+func run(tree: SceneTree) -> void:
+	var args: PackedStringArray = OS.get_cmdline_user_args()
+	var floor_num: int = int(args[0]) if args.size() > 0 else 6
+	var seconds: float = float(args[1]) if args.size() > 1 else 25.0
+	for on: bool in [false, true]:
+		var r: Dictionary = await fight(tree, floor_num, seconds, on)
+		print("FIGHT floor %d %-6s sudden %.2f a second  hard %.2f / %.1f / %.1f  start %.2f / %.1f cm  land %.0f  bodies %d  cost %d us  after %s joints %s" % [floor_num, "apex" if on else "before",
+			r["sudden"], r["mid"], r["p99"], r["worst"], r["start"], r["start_worst"], r["land"], r["bodies"], r["cost"], r["after"], joints])
+
+
+func fight(tree: SceneTree, floor_num: int, seconds: float, on: bool, seed_value: int = 11) -> Dictionary:
+	Motion.on = on
+	seed(5)
+	var s: GameSession = TheftTrialRun.begun(floor_num, seed_value, false, [] as Array[String])
+	var sim: CombatSimulator = s.raid
+	var bot: TestBot = TestBot.new(s)
+	var game: Node = tree.root.get_node("GameState")
+	game.session = s
+	var view: ArenaView = ArenaView.new()
+	var eye: MasterCamera = MasterCamera.new()
+	var over_it: TacticalSwipeOverlay = TacticalSwipeOverlay.new()
+	tree.root.add_child(eye)
+	tree.root.add_child(view)
+	view.set_process(false)
+	view.open(sim, eye, over_it)
+	await tree.process_frame
+	var past: Dictionary = {}             # who -> [rotations, speeds, place, speed over the ground]
+	var hards: Array[float] = []
+	var starts: Array[float] = []
+	var lands: Array[float] = []
+	var paces: Array[float] = []          # how fast whoever walks goes, metres a second
+	after = {}
+	joints = {}
+	var sudden: int = 0
+	var bank: float = 0.0
+	var cost: int = 0
+	var drawn: int = 0
+	var frames: int = 0
+	while frames < int(seconds / DT) and sim.outcome == "":
+		frames += 1
+		bank += DT
+		if bank >= CombatSimulator.DT:
+			bank -= CombatSimulator.DT
+			sim.events.clear()
+			sim.tick()
+			if sim.ticks % 6 == 0:
+				bot._command(sim)
+			view._on_tick(sim)
+			for e: Dictionary in sim.events:
+				var hits: LiveFigures.Body = view.people._bodies.get(e.get("by", -1)) if e["t"] == "hit" else null
+				if on and hits != null and not hits.motion.wanted.is_empty():
+					var off: float = 0.0
+					for j: int in hits.motion.arm:
+						off += rad_to_deg(hits.motion.shown[j].angle_to(hits.motion.wanted[j]))
+					lands.append(off)
+		var began: int = Time.get_ticks_usec()
+		view._process(DT)
+		cost += Time.get_ticks_usec() - began
+		for who: Variant in view.people._bodies:
+			var b: LiveFigures.Body = view.people._bodies[who]
+			var turns: Array[Quaternion] = []
+			for r: Array in b.turn_of:
+				turns.append(b.bones.get_bone_pose_rotation(r[1]))
+			turns.append(Quaternion(Vector3.UP, b.yaw))
+			drawn += 1
+			var old: Array = past.get(who, [])
+			var speeds: PackedVector3Array = []
+			var over: Vector3 = Vector3.ZERO
+			if not old.is_empty() and (old[0] as Array).size() == turns.size():
+				over = b.node.position - (old[2] as Vector3)
+				if b.act == "walk":
+					paces.append(over.length() / DT)
+				var most: float = 0.0
+				var which: int = 0
+				for i: int in turns.size():
+					speeds.append(Motion._turn_of(turns[i] * (old[0][i] as Quaternion).inverse()))
+					if not (old[1] as PackedVector3Array).is_empty():
+						var much: float = speeds[i].distance_to(old[1][i])
+						if much > most:
+							most = much
+							which = i
+				if not (old[1] as PackedVector3Array).is_empty():
+					most = rad_to_deg(most)
+					hards.append(most)
+					starts.append(over.distance_to(old[3]) * 100.0)
+					if most > SUDDEN:
+						sudden += 1
+						after[b.act] = int(after.get(b.act, 0)) + 1
+						var called: String = b.bones.get_bone_name(b.turn_of[which][1]) if which < b.turn_of.size() else "whole body"
+						joints[b.kind + " " + called] = int(joints.get(b.kind + " " + called, 0)) + 1
+			past[who] = [turns, speeds, b.node.position, over]
+	hards.sort()
+	starts.sort()
+	lands.sort()
+	paces.sort()
+	print("PACE %.2f %.2f %.2f %.2f" % [at(paces, 0.1), at(paces, 0.5), at(paces, 0.9), at(paces, 1.0)])
+	var body_seconds: float = maxf(DT, drawn * DT)
+	var out: Dictionary = {"sudden": sudden / body_seconds, "mid": at(hards, 0.5), "p99": at(hards, 0.99), "worst": at(hards, 1.0), "start": at(starts, 0.5), "start_worst": at(starts, 0.99),
+		"land": at(lands, 0.5), "bodies": drawn / maxi(1, frames), "cost": cost / maxi(1, frames), "after": after}
+	view.free()
+	eye.free()
+	over_it.free()
+	game.session = null
+	Motion.on = true
+	return out
+
+
+static func at(sorted: Array[float], part: float) -> float:
+	return sorted[int((sorted.size() - 1) * part)] if not sorted.is_empty() else 0.0

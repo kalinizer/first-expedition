@@ -1032,7 +1032,7 @@ func _process(delta: float) -> void:
 	_ambient(delta * pace)
 	if _hold > 0.0:
 		_hold -= delta
-	else:
+	if _hold <= 0.0 or Motion.on:      # the picture used to stand still here and then jump after the fight, which goes on meanwhile
 		_draw_field(delta, pace)
 	var shots: Array[Dictionary] = _draw_shots()
 	sparks.draw(delta * pace if _hold <= 0.0 else 0.0, shots)
@@ -1338,6 +1338,13 @@ func _draw_unit(u: CombatUnit, blend: float, delta: float) -> void:
 		opts["mood"] = "worried"
 	if u.active() and not u.boss:
 		opts["state"] = Vector2(smoothstep(0.55, 0.05, u.wind / 100.0), smoothstep(0.6, 0.1, u.ratio()))
+	if u.dead and _blow.has(u.uid) and not u.boss:
+		opts["falls"] = _blow[u.uid]
+	elif u.active() and act == "walk":     # they run where they have to and keep an eye on whoever is closest
+		var danger: CombatUnit = _closest_foe(u)
+		if danger != null and danger.pos.distance_to(u.pos) < 8.0:
+			var there: Vector2 = danger.pos - u.pos
+			opts["eyes"] = atan2(there.x, there.y)
 	if _blows.has(u.uid):
 		opts["blow"] = _blows[u.uid]
 		_blows.erase(u.uid)
