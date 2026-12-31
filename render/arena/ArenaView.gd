@@ -142,10 +142,15 @@ func open(simulator: CombatSimulator, cam: MasterCamera, over: TacticalSwipeOver
 func _expect_company() -> void:
 	if DisplayServer.get_name() == "headless":
 		return
+	for d: Dictionary in sim.mind.get("rift", {}).get("people", []):
+		var h: HeroData = HeroData.from_dict(d)
+		LiveFigures.prepare(ModularSpriteAssembler.hero_layers(h.visual, h.star_rank, h.engraving_awake, false), LiveFigures.cut_of(h.visual))
 	var uid: int = sim.next_uid
 	for i: int in range(sim.next_wave, sim.bp.enemy_squad_definitions.size()):
 		for s: Dictionary in sim.bp.enemy_squad_definitions[i]["units"]:
-			if MonsterFactory.row(s["kind"]).has("layers"):
+			if RiftRaidManager.is_person(s["kind"]):
+				pass                             # dressed above, each as themselves
+			elif MonsterFactory.row(s["kind"]).has("layers"):
 				LiveFigures.prepare(ModularSpriteAssembler.monster_layers(ModularSpriteAssembler.looks_of(s["kind"], uid + sim.bp.floor_number * 3)))
 			else:
 				LiveFigures.prepare(ModularSpriteAssembler.chief_layers(true))
