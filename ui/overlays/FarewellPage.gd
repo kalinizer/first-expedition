@@ -6,6 +6,7 @@ signal turned_all
 var dead: Array = []                      # rows of report["dead"]
 var _at: int = 0
 var _on: Control
+var _asked: Dictionary = {}               # hero id -> the counting that was begun for them, see Fate.Work
 
 
 static func make(of: Array) -> FarewellPage:
@@ -22,6 +23,10 @@ func _ready() -> void:
 
 
 func turn() -> void:
+	for c: Node in get_children():
+		if c is FatePage:                  # going back closes the question first
+			(c as FatePage).close()
+			return
 	_at += 1
 	if _at >= dead.size():
 		turned_all.emit()
@@ -65,11 +70,22 @@ func _show() -> void:
 	next.add_theme_font_override("font", UiKit.font("title"))
 	next.custom_minimum_size = Vector2(140, UiKit.TOUCH)
 	var foot: HBoxContainer = UiKit.row([UiKit.label("%d of %d" % [_at + 1, dead.size()] if dead.size() > 1 else "", 15, soft, "strong"), UiKit.spacer(), next], 8)
+	if Fate.problem(GameState.session, str(d["id"])) == "":
+		var why: Button = LostPage._pen(Fate.table()["text"]["ask"], _was_it_me.bind(str(d["id"])))
+		why.custom_minimum_size = Vector2(150, UiKit.TOUCH)
+		foot.add_child(why)
+		foot.move_child(why, next.get_index())
 	var cols: HBoxContainer = UiKit.row([face, UiKit.grow(UiKit.col([text, foot], 4))], 30)
 	_on = UiKit.pad(cols, 44, 28, 48, 24)
 	_on.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(_on)
 	UiKit.fade_in(_on, 0.45)
+
+
+func _was_it_me(id: String) -> void:
+	if not _asked.has(id):
+		_asked[id] = Fate.ask(GameState.session, id)
+	add_child(FatePage.make(_asked[id]))
 
 
 func _draw() -> void:
