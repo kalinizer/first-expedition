@@ -1,0 +1,24 @@
+{
+"_note": "Salin, stage 7: enemies who heard a word and got away. core/salin/Theft.gd. earshot, behind_wall: metres. most: words one floor can know. forgets: days without hearing it. teaches: days between two floors telling each other. beside: metres from the target within which they answer too. trust: how likely one of them is to act on the word (start), what a bluff takes from that (bluff) and a plain word adds (plain), and its ends. open: seconds somebody fooled stands open, boss the same for a chieftain. holds: how long they wait for whoever comes round at most, near: metres from the place at which somebody counts as there.",
+"earshot": 14.0,
+"behind_wall": 7.0,
+"most": 2,
+"forgets": 21,
+"teaches": 4,
+"beside": 3.5,
+"trust": {"start": 0.5, "bluff": 0.15, "plain": 0.15, "least": 0.25, "most": 0.75},
+"open": 0.9,
+"open_boss": 0.4,
+"holds": 6.0,
+"near": 1.2,
+"text": {
+	"first": "Somebody up here has heard {word} before.",
+	"took": "One of them got away, and has heard {word}. They know how it begins now.",
+	"floor": "Up here they know how {words} begins. A bluff may turn them the wrong way.",
+	"floor_two": "Up here they know how {words} begin. A bluff may turn them the wrong way.",
+	"known": "They know how it begins",
+	"doubted": "They know it, but trust it less",
+	"salin_known": "Knew it",
+	"salin_fooled": "Fooled"
+}
+}

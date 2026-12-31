@@ -1,0 +1,19 @@
+{
+"_note": "What the player reads about a word: on its page before the fight. acts: what somebody does, {side} is one of sides. parts: what a role is called, after the first thing it really did. how: how somebody has it, {who} told them.",
+"acts": {"bait": "stands {side}", "round": "goes round {side}", "hold": "holds {side}", "strike": "strikes"},
+"sides": {"front": "in front", "behind": "behind", "left": "on the left", "right": "on the right", "": "where they are"},
+"mate": " of a friend",
+"parts": {"bait": "As the lure", "round": "As the runner", "hold": "As the wall", "strike": "As the blade"},
+"part_else": "Otherwise",
+"nothing": "does nothing",
+"waits": "waits, then ",
+"then": ", then ",
+"first": " first",
+"unknown": "does not know it",
+"how": {"did": "was there", "saw": "saw it", "heard": "heard it from {who}"},
+"somebody": "somebody",
+"nobody": "Nobody in this squad knows this word. Nobody will answer.",
+"empty": "Nobody is going yet.",
+"no_words": "There is no word yet.",
+"legend": {"did": "was there", "saw": "saw it", "heard": "was told"}
+}

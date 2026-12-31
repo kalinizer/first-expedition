@@ -43,6 +43,8 @@ var _shop_slow: bool = false          # the shop started this slow-mo, so the sh
 
 
 var _rooms: LandMap                 # on a floor to explore
+var watching: Watching               # what was really on the screen, see Oath
+var _salin: SalinHud                # the words, while Salin is on
 
 
 func _ready() -> void:
@@ -160,9 +162,12 @@ func open(simulator: CombatSimulator, arena: ArenaView) -> void:
 		_rooms.position = Vector2(14, 48)
 		add_child(_rooms)
 	if sim.mind.has("salin"):
-		var salin: SalinHud = SalinHud.new()
-		salin.hud = self
-		add_child(salin)
+		_salin = SalinHud.new()
+		_salin.hud = self
+		add_child(_salin)
+		watching = Watching.beside(self)
+		add_child(watching)
+		_hint.move_to_front()
 	_shop.visible = not sim.mock
 	_hold.visible = sim.mock_side != "monsters" and sim.night.is_empty()
 	_evac.visible = not sim.mock
@@ -181,6 +186,8 @@ func covered() -> Array[Rect2]:
 	for c: Control in [_title, _clock, _pause, _boss, _cards, _right, _tray, _hint, _rooms, _parley]:
 		if c != null and is_instance_valid(c) and c.is_visible_in_tree() and c.modulate.a > 0.1:
 			out.append(c.get_global_rect())
+	if _salin != null:
+		out.append_array(_salin.covered())
 	return out
 
 

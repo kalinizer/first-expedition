@@ -31,10 +31,7 @@ func _ready() -> void:
 		people.add_child(_lost(d))
 	for i: int in people.get_child_count():
 		UiKit.slide_in(people.get_child(i), Vector2(-18, 0), 0.24, 0.1 + 0.07 * i)
-	var go: Button = UiKit.button("Go home", "main", func() -> void:
-		GameState.clear_report()
-		done.emit()
-		close(), "next")
+	var go: Button = UiKit.button("Go home", "main", _leave, "next")
 	go.custom_minimum_size.y = 54
 	go.add_theme_font_size_override("font_size", 20)
 	var foot: Array = [UiKit.grow(go)]
@@ -96,6 +93,22 @@ func _ready() -> void:
 	var cols: HBoxContainer = UiKit.row([UiKit.grow(UiKit.scroll(people), 1.9), UiKit.hairline(true), UiKit.grow(UiKit.col([UiKit.scroll(right), UiKit.row(foot, 8)], 8))], 16)
 	cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.add_child(cols)
+
+
+## One calm step on the way out, when they did something that could have a word.
+func _leave() -> void:
+	if SalinMoments.offers(GameState.session).is_empty():
+		_go_home()
+		return
+	var ask: NamePage = NamePage.new()
+	ask.closed.connect(_go_home)
+	add_child(ask)
+
+
+func _go_home() -> void:
+	GameState.clear_report()
+	done.emit()
+	close()
 
 
 ## The pages for the dead lie over the numbers until the last one is turned.

@@ -17,6 +17,7 @@ var _then: String = ""
 var _deed: int = 0
 var _who: String = ""
 var _said: String = ""                  # what came of the last piece
+var _two: Dictionary = {}               # deeds that are told in two ways
 
 
 static func open_on(parent: Node, deed: int = 0) -> MeshPage:
@@ -59,6 +60,9 @@ func _show() -> void:
 	var wrong: Dictionary = {}
 	for c: Dictionary in Inquiry.open(s):
 		wrong[int(c["deed"]["id"])] = int(wrong.get(int(c["deed"]["id"]), 0)) + 1
+	_two.clear()
+	for o: Dictionary in Oath.open(s):
+		_two[int(o["deed"])] = true
 	var left: int = Inquiry.talks_left(s)
 	_talks.text = "No more talks today" if left <= 0 else "One talk left today" if left == 1 else "%d talks left today" % left
 	UiKit.clear(_tabs)
@@ -94,7 +98,8 @@ func _turn_to(tab: int) -> void:
 
 
 func _row(d: Dictionary, wrong: bool) -> Button:
-	var words: VBoxContainer = UiKit.col([ChroniclePage._text("Day %d%s" % [int(d["day"]), ", and somebody has it wrong" if wrong else ""], 13, LostPage.RUST if wrong else ChroniclePage.FADED),
+	var two: bool = _two.has(int(d["id"]))
+	var words: VBoxContainer = UiKit.col([ChroniclePage._text("Day %d%s" % [int(d["day"]), ", told in two ways" if two else ", and somebody has it wrong" if wrong else ""], 13, LostPage.RUST if wrong or two else ChroniclePage.FADED),
 		ChroniclePage._text(Deeds.line(d), 15, UiKit.SEPIA)], 0)
 	return _pressable(words, int(d["id"]) == _deed, _choose.bind(int(d["id"])))
 
@@ -138,6 +143,7 @@ func _open(s: GameSession) -> void:
 		_page.add_child(ChroniclePage._text("Part of it: " + Deeds.line(whole), 14, ChroniclePage.FADED))
 	if _said != "":
 		_page.add_child(ChroniclePage._text(_said, 16, LostPage.RUST))
+	_oaths(s)
 	var all: Array[HeroData] = Minds.holders(s, d)
 	all.sort_custom(func(a: HeroData, b: HeroData) -> bool:
 		var x: Dictionary = Minds.of(s, d, a.hero_id)
@@ -150,6 +156,31 @@ func _open(s: GameSession) -> void:
 		_page.add_child(_mind(s, d, h))
 		if h.hero_id == _who:
 			_page.add_child(UiKit.pad(_pieces(s, d, h), 14, 0, 0, 6))
+
+
+## Two of them tell this one differently. The Master can swear to it, if it was on the screen. See core/salin/Oath.gd.
+func _oaths(s: GameSession) -> void:
+	var here: Array[Dictionary] = Oath.open(s).filter(func(o: Dictionary) -> bool: return int(o["deed"]) == _deed)
+	if here.is_empty():
+		return
+	_page.add_child(ChroniclePage._head(Oath.words("head")))
+	for o: Dictionary in here:
+		for who: String in ["a", "b"]:
+			_page.add_child(ChroniclePage._text("%s: \u201c%s\u201d" % [Deeds.name_of(s, o[who]), o["says_" + who]], 16, UiKit.SEPIA))
+		var why: String = Oath.problem(s, o["id"])
+		if why != "":
+			_page.add_child(ChroniclePage._text(why if why.ends_with(".") else why + ".", 15, ChroniclePage.FADED))
+			continue
+		var b: Button = UiKit.button(Oath.words("button"), "main", _swear.bind(o["id"]))
+		b.custom_minimum_size = Vector2(220, 54)
+		b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		_page.add_child(b)
+
+
+func _swear(id: String) -> void:
+	var r: Dictionary = GameState.swear_oath(id)
+	_said = str(r["text"]) if r["ok"] else str(r["reason"])
+	_show()
 
 
 func _mind(s: GameSession, d: Dictionary, h: HeroData) -> Button:

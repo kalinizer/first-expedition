@@ -109,6 +109,7 @@ func _ready() -> void:
 	n.multimesh = _pips
 	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(n)
+	add_child(ToldWall.new())            # what people say, on the cloth behind the fire. Nothing while Salin is off
 
 
 func _stage() -> ThreeTerraceCitadel:

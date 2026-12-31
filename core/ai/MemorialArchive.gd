@@ -5,6 +5,7 @@ var extra_slots: int = 0                 # from the building's level, set by Gam
 var fallen: Array[Dictionary] = []      # see record_death(). A name on this list never comes off it
 var relics: Array[Dictionary] = []      # enshrined weapons
 var recovered: Array[Dictionary] = []   # carried home, waiting for the Master to decide
+var words: Array[Dictionary] = []       # what nobody can shout any more: {word, last: hero id, name, day, line}, see SalinMoments
 
 
 func slots() -> int:
@@ -21,6 +22,10 @@ func record_death(h: HeroData, world: String, day: int, cause: String, floor_num
 	}
 	row.merge(story, true)
 	fallen.append(row)
+
+
+func record_word(row: Dictionary) -> void:
+	words.append(row.duplicate())
 
 
 ## By whose hand it ended, where that matters to those who stay: "pad", "example", "altar", "chamber", or "" for the Tower. A row from
@@ -88,7 +93,10 @@ func grief_factor() -> float:
 
 
 func to_dict() -> Dictionary:
-	return {"fallen": fallen.duplicate(true), "relics": relics.duplicate(true), "recovered": recovered.duplicate(true)}
+	var d: Dictionary = {"fallen": fallen.duplicate(true), "relics": relics.duplicate(true), "recovered": recovered.duplicate(true)}
+	if not words.is_empty():
+		d["words"] = words.duplicate(true)
+	return d
 
 
 func from_dict(d: Dictionary) -> void:
@@ -99,3 +107,4 @@ func from_dict(d: Dictionary) -> void:
 			one.erase("star")
 	relics.assign((d["relics"] as Array).duplicate(true))
 	recovered.assign((d["recovered"] as Array).duplicate(true))
+	words.assign((d.get("words", []) as Array).duplicate(true))      # older saves have none

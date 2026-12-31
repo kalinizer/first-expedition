@@ -35,6 +35,7 @@ var _stores: Control               # everything that hangs from the top
 var _whose_place: Label
 var _how_hard: Label
 var _seal: Control
+var _supper: Button                # only with Salin, and while nobody has sat down yet
 var _alerts: Control               # what cannot wait, over the tray
 var _goal: Label
 var _goal_card: Control
@@ -338,7 +339,8 @@ func _thumb_cluster() -> void:
 	tray.add_theme_stylebox_override("panel", ground)
 	tray.add_child(UiKit.row([_orders, _tower, _strip, _dawn], 3))
 	tray.draw.connect(func() -> void: _corners(tray))
-	_alerts = UiKit.row([_levy, _decide], 8)
+	_supper = UiKit.button(TableOverlay.words()["open"], "gold", func() -> void: open_requested.emit("table"), "pot")
+	_alerts = UiKit.row([_levy, _decide, _supper], 8)
 	(_alerts as HBoxContainer).alignment = BoxContainer.ALIGNMENT_CENTER
 	tray.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	var c: VBoxContainer = UiKit.col([_alerts, _slowed, tray], 6)
@@ -400,7 +402,8 @@ func refresh() -> void:
 	_beds.add_theme_color_override("font_color", UiKit.RED if s.overcrowded() else UiKit.GOLD if s.beds_left() == 0 else UiKit.TEXT)
 	_levy.visible = s.levy_available()
 	_decide.visible = not s.decision.is_empty()
-	_alerts.visible = _levy.visible or _decide.visible
+	_supper.visible = SupperTable.problem(s) == "" and SupperTable.worth_it(s)
+	_alerts.visible = _levy.visible or _decide.visible or _supper.visible
 	_mind_share = 1.0
 	for h: HeroData in s.heroes:
 		_mind_share -= (1.0 - h.sanity / 100.0) / s.heroes.size()

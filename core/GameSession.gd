@@ -322,6 +322,8 @@ func _welcome(h: HeroData, by_road: bool = true) -> void:
 	h.visual["look"] = Looks.choose(FaceGenes.of(h.visual)["slight"], DeterministicStream.derive(root, "LOOK", h.summon_index))
 	h.visual["cut"] = Looks.cut(h.visual["head"], DeterministicStream.derive(root, "CUT", h.summon_index))
 	heroes.append(h)
+	if heroes.size() >= 5 and Salin.on(self, "word"):
+		SalinFight.begin(self)           # so that the ready-made word can be looked at before the first fight
 	h.add_composure(Neighbours.gives(citadel, "composure"))      # they see the names first, and that somebody keeps them
 	h.arrived_day = clock.day()
 	h.unshown = Masters.lost_arts(self)

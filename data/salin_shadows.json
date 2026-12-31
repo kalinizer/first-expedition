@@ -1,0 +1,27 @@
+{
+"_note": "How large somebody is in what is told of them, core/salin/ToldSize.gd. 1 is as it was. lies: what an account that still stands (Accounts.gd) adds to whoever tells it, and to the one it was taken from. deeds: how much a deed is worth being spoken of. All texts are read by the Master, who saw it.",
+"least": 0.5, "most": 2.2, "quiet": 0.08,
+"lies": {"ran": {"teller": 0.9}, "late": {"teller": 0.85}, "refused": {"teller": 0.75}, "credit": {"teller": 0.95, "other": -0.35}},
+"stands": ["open", "stands", "never", "kept", "alone"],
+"in_the_know": 0.75,
+"fresh_days": 20, "gone_days": 60,
+"deeds": {"boss": 1.0, "rescue": 1.0, "burned": 0.5, "revived": 0.5},
+"grown": 0.9, "alone": 0.8, "shared": -0.4,
+"brave": 0.6, "danger": -0.5, "blamed": -0.9,
+"silent": {"after": 3, "from": 0.5, "enough": 2.0, "most": 0.5},
+"why": {
+	"ran": "They say {dead} told {name} to go. Nobody did. {name} ran.",
+	"late": "They say {name} was too far away to help {dead}. It was a few steps.",
+	"refused": "They say no order ever came. It came, and {name} heard it.",
+	"credit": "They say {name} finished it. It was {other}.",
+	"robbed": "{name} finished it. They say it was {other}.",
+	"grown": "{name} did it, and every time it is told it gets bigger.",
+	"alone": "They say {name} brought down {by} alone. {helped} stood beside them.",
+	"alone_one": "They say {name} brought down {by} alone. Somebody stood beside them.",
+	"shared": "They say everybody brought down {by}. {name} was alone.",
+	"brave": "They call it brave that {name} did not listen. It cost somebody their life.",
+	"danger": "They say {name} put them all in danger. Nobody came to harm.",
+	"blamed": "Some say {dead} died because of {name}. It was {by}.",
+	"silent": "{name} did more than most here, and hardly anybody speaks of it."},
+"cloth": {"wide": 5.6, "tall": 3.9, "behind": [2.7, 3.2, 3.7], "reach": 4.6, "from_night": 0.12, "to_night": 0.4, "each": 2, "at_once": 4, "lit": 7.0}
+}
