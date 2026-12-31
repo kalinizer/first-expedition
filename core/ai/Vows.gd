@@ -96,7 +96,10 @@ static func dawn(s: GameSession) -> void:
 		return
 	var all: Array[Dictionary] = reasons(s)
 	var rng: DeterministicStream = DeterministicStream.derive(s.root, "VOW", s.clock.day())
-	if not all.is_empty() and rng.chance(float(t["chance"])):
+	var fresh: Array[Dictionary] = all.filter(func(v: Dictionary) -> bool: return v["kind"] != SPARE)
+	if not fresh.is_empty():             # what has happened to them comes before what they are like: that is there every day
+		all = fresh
+	if not all.is_empty() and rng.chance(float(t["chance"] if fresh.is_empty() else t["fresh"])):
 		swear(s, rng.pick(all))
 
 

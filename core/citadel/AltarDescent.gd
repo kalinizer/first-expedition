@@ -127,9 +127,10 @@ static func go(s: GameSession, h: HeroData, depth_id: String, rng: Deterministic
 ## Nobody saw it, but it is a death like any other: the Archive, the mourning, what they left undone and what they carried.
 static func _lose(s: GameSession, h: HeroData, how: String) -> void:
 	var world: String = s.world_of(h).world_name
-	s.memorial.record_death(h, world, s.clock.day(), rules()["cause"], 0, {"how": how, "last_words": Grief.last_words(h), "mourners": Grief.spread(s, h),
+	s.memorial.record_death(h, world, s.clock.day(), rules()["cause"], 0, {"way": "altar", "how": how, "last_words": Grief.last_words(h), "mourners": Grief.spread(s, h),
 		"unfinished": "" if Nature.goal_done(h) else str(Nature.goal(h)["left"]), "bed": h.terrace})
 	Nature.inherit(s, h)
+	Mornings.buried(s, h)
 	s.leave_things(h)                    # on the top step
 	Deeds.note(s, "altar", [h.hero_id])
 	s._remove(h)

@@ -18,6 +18,7 @@ func run() -> void:
 	_crush()
 	_edge()
 	_friends()
+	_not_in_a_fight()
 	finished = true
 
 
@@ -230,3 +231,30 @@ func _friends() -> void:
 	check(s.bonds.bonded_partners(shy.hero_id).is_empty(), "and takes twice as long")
 	s.bonds.spend_time(b, shy, 1.0)
 	check(s.bonds.bonded_partners(shy.hero_id).has(b.hero_id), "to make a friend")
+
+
+## Whoever dies at the altar, or is fetched too late, is as dead as the others: friends sit at the wall, and what was left undone stands on it.
+func _not_in_a_fight() -> void:
+	for way: String in ["altar", "late"]:
+		var s: GameSession = account(8800, 6)
+		calm(s)
+		var h: HeroData = s.heroes[0]
+		var friend: HeroData = s.heroes[1]
+		s.bonds.ties.clear()
+		s.bonds.spend_time(h, friend, 200.0)
+		var open: String = "" if Nature.goal_done(h) else str(Nature.goal(h)["left"])
+		if way == "altar":
+			AltarDescent._lose(s, h, "x")
+		else:
+			s.taken = {"id": h.hero_id, "name": h.given_name(), "floor": 2, "day": s.clock.day(), "until": s.clock.day(), "by": "a wolf", "told": true, "hero": h.to_dict(),
+				"ties": s.bonds.ties.duplicate(true)}
+			s._remove(h)
+			s.bonds.forget(h.hero_id)
+			Taken.dawn(s)
+		var row: Dictionary = s.memorial.of(h.hero_id)
+		check((row.get("close", []) as Array).has(friend.hero_id) and str(row.get("unfinished", "")) == open, "%s: the wall knows who was close and what was left undone" % way)
+	var old: Dictionary = {"cause": "Synthesised into Ada Wren", "floor": 0}
+	check(MemorialArchive.way(old) == "pad" and MemorialArchive.way({"cause": Revolt.words("cause"), "floor": 0}) == "example"
+		and MemorialArchive.way({"cause": AltarDescent.rules()["cause"], "floor": 0}) == "altar" and MemorialArchive.way({"cause": "Killed by a wolf", "floor": 3}) == "",
+		"rows from old saves are still known by their words")
+	check(MemorialArchive.way({"cause": "in any language", "way": "pad", "floor": 0}) == "pad", "new ones by what is written beside them")

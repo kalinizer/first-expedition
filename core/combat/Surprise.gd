@@ -204,3 +204,6 @@ static func bring_home(s: GameSession, r: Dictionary) -> void:
 	for id: String in r["survivors"]:
 		s.hero(id).add_loyalty(float(o.get("loyalty", 0.0)))
 	r["surprise"] = {"title": row(s.raid)["title"], "text": str(o["home"])}
+	var u: CombatUnit = s.raid.unit(int(q.get("doer", -1))) if o.has("deed") else null
+	if u != null and u.hero != null:     # written down by Deeds, with the rest of the day
+		r["surprise"].merge({"deed": str(o["deed"]), "who": u.hero.hero_id})

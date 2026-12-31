@@ -38,9 +38,9 @@ static func days(s: GameSession, deed: String) -> Array:
 		"dead":
 			return _graves(s, func(f: Dictionary) -> bool: return int(f["floor"]) != 0)
 		"pad":
-			return _graves(s, func(f: Dictionary) -> bool: return str(f["cause"]).begins_with("Synthesised"))
+			return _graves(s, func(f: Dictionary) -> bool: return MemorialArchive.way(f) == "pad")
 		"example":
-			return _graves(s, func(f: Dictionary) -> bool: return f["cause"] == Revolt.words("cause"))
+			return _graves(s, func(f: Dictionary) -> bool: return MemorialArchive.way(f) == "example")
 		"sent":
 			return s.sent_away.map(func(g: Dictionary) -> int: return int(g["day"]))
 		"rest":

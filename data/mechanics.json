@@ -77,7 +77,7 @@
       "house": {
         "title": "A house on fire", "sees": "That one still burns. Listen. There is somebody in it.",
         "options": [
-          {"label": "Get them out", "hint": "One goes in and is hurt by it. Your people will remember", "takes": 5.0, "hurt": 0.22, "loyalty": 3.0, "renown": 12, "rations": 6, "says": "Hold my things.", "then": "They are out. Both of them.", "did": "goes into a burning house", "home": "Two people walked out of a burning house and told everybody at the next well whose people it was. Somebody sent bread."},
+          {"label": "Get them out", "deed": "burned", "hint": "One goes in and is hurt by it. Your people will remember", "takes": 5.0, "hurt": 0.22, "loyalty": 3.0, "renown": 12, "rations": 6, "says": "Hold my things.", "then": "They are out. Both of them.", "did": "goes into a burning house", "home": "Two people walked out of a burning house and told everybody at the next well whose people it was. Somebody sent bread."},
           {"label": "Go on", "hint": "Nobody is hurt. Nobody will like it", "takes": 0.0, "stress": 6.0, "loyalty": -1.0, "says": "We go on. Do not look at it.", "did": "walks past a burning house", "home": "Nobody has said anything about the house. Several people have not said it twice."}
         ]
       },
@@ -121,8 +121,8 @@
     }
   },
   "vow": {
-    "_note": "core/ai/Vows.gd. chance: how likely a morning is on which somebody who has a reason swears. rest: days until the next one in the whole house, again: until the same person. heeds: loyalty from which they let themselves be asked not to. beside: metres from the portal at which they wait, last_moment: seconds before it closes at which they go after all. Per kind, fear, obey, power and hunt as in Bearing; within: how old the memory may be; days: how long it stands, back: metres an order may lead away from the nearest enemy. kept and broken: hours are hours spent together, added to or taken from what lies between them and those it was about.",
-    "on": true, "chance": 0.16, "rest": 5, "again": 21, "heeds": 35, "beside": 2.2, "last_moment": 0.9, "title": "A vow",
+    "_note": "core/ai/Vows.gd. chance: how likely a morning is on which somebody who has a reason swears. fresh: the same when the reason is something that has happened, which then goes first. rest: days until the next one in the whole house, again: until the same person. heeds: loyalty from which they let themselves be asked not to. beside: metres from the portal at which they wait, last_moment: seconds before it closes at which they go after all. Per kind, fear, obey, power and hunt as in Bearing; within: how old the memory may be; days: how long it stands, back: metres an order may lead away from the nearest enemy. kept and broken: hours are hours spent together, added to or taken from what lies between them and those it was about.",
+    "on": true, "chance": 0.16, "fresh": 0.3, "rest": 5, "again": 21, "heeds": 35, "beside": 2.2, "last_moment": 0.9, "title": "A vow",
     "asked": {"stress": 4.0, "loyalty": -2.0},
     "kept": {"stress": -10.0, "loyalty": 4.0, "composure": 4.0, "hours": 10.0},
     "broken": {"stress": 14.0, "loyalty": -2.0, "composure": -4.0, "hours": -10.0},

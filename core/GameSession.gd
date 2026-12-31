@@ -1608,7 +1608,7 @@ func commit_synthesis(host_id: String, fodder_id: String) -> Dictionary:
 	FairyWish.broke(self, "pad")
 	var result: Dictionary = SynthesisEngine.commit(host, fodder, bonds, _next_stream("SYNTHESIS"), _panic_scale())
 	_strip(fodder)
-	memorial.record_death(fodder, world_of(fodder).world_name, clock.day(), "Synthesised into " + host.hero_name, 0)
+	memorial.record_death(fodder, world_of(fodder).world_name, clock.day(), "Synthesised into " + host.hero_name, 0, {"way": "pad", "into": host.hero_id})
 	var friends: Array[String] = bonds.bonded_partners(fodder.hero_id)
 	Deeds.note(self, "synthesis", [fodder.hero_id], {"to": [host.hero_id]})      # while their friends are still their friends
 	_remove(fodder)
@@ -1695,9 +1695,11 @@ func _out_of_the_dark(t: Dictionary, h: HeroData) -> void:
 		h.remember({"kind": "came_out", "day": clock.day()})
 		return
 	memorial.record_death(h, world_of(h).world_name, clock.day(), "Did not come out of the Promotion Chamber", 0,
-		{"how": "The doors opened on an empty room.", "mourners": _grieve(h, "")})
+		{"way": "chamber", "how": "The doors opened on an empty room.", "mourners": _grieve(h, ""),
+			"unfinished": "" if Nature.goal_done(h) else str(Nature.goal(h)["left"]), "bed": h.terrace})
 	Deeds.note(self, "chamber", [h.hero_id])
 	Nature.inherit(self, h)
+	Mornings.buried(self, h)
 	leave_things(h)
 	_remove(h)
 	bonds.forget(h.hero_id)

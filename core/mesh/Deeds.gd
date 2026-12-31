@@ -171,6 +171,8 @@ static func after(s: GameSession, r: Dictionary) -> void:
 		note(s, "avenged", home, {"floor": floor_num, "by": str(r["avenged"]["name"]), "what": str(r["avenged"]["of"]), "of": root, "saw": home})
 	if int(s.nemesis.get("day", -1)) == s.clock.day() and fell.has(s.nemesis.get("of_id", "")):
 		note(s, "killer", [s.nemesis["of_id"]], {"floor": floor_num, "names": names, "by": str(s.nemesis["name"]), "of": root, "saw": home})
+	if (r.get("surprise", {}) as Dictionary).has("deed"):
+		note(s, r["surprise"]["deed"], [r["surprise"]["who"]], {"floor": floor_num, "names": names, "of": root, "saw": home})
 	if r.has("pair"):
 		note(s, "found", home.filter(func(id: String) -> bool: return str(r["pair"]["text"]).contains(names.get(id, "?"))).slice(0, 2), {"what": str(r["pair"]["name"]), "floor": floor_num, "names": names, "of": root, "saw": home})
 	var said_no: Dictionary = {}

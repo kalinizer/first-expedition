@@ -154,8 +154,10 @@ static func _too_late(s: GameSession) -> void:
 	var h: HeroData = HeroData.from_dict(s.taken["hero"])
 	s.bonds.ties.append_array((s.taken["ties"] as Array).filter(func(t: Dictionary) -> bool: return s.hero(t["b"] if t["a"] == h.hero_id else t["a"]) != null))
 	s.memorial.record_death(h, s.world_of(h).world_name, s.clock.day(), words(s, "cause"), int(s.taken["floor"]),
-		{"how": words(s, "how"), "last_words": Grief.last_words(h), "mourners": Grief.spread(s, h)})
+		{"how": words(s, "how"), "last_words": Grief.last_words(h), "mourners": Grief.spread(s, h),
+			"unfinished": "" if Nature.goal_done(h) else str(Nature.goal(h)["left"]), "bed": h.terrace})
 	Nature.inherit(s, h)
+	Mornings.buried(s, h)
 	Deeds.note(s, "came_late", [h.hero_id], {"floor": int(s.taken["floor"])})
 	s.say("%s's %s stayed up there with them." % [h.given_name(), h.weapon["name"]], "bad")
 	s.bonds.forget(h.hero_id)

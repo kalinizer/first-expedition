@@ -596,3 +596,15 @@ The owner said the AI was stupid, in everything. So it is counted now: `tools/de
 - **Measured**, 48 fights with and without hills: won 96 % and 94 %, dead a fight .56 and .54, 129 and 130 seconds; 19 % of the open ground lies above 0.8 m, the steepest slope rises 1.1 m a metre.
 - **Over whole accounts**, eight of them, forty trips, with and without hills: highest floor +1.8 ± 2.0, won 97 % and 96 %, deaths a trip −.07 ± .05. The hills make it no harder.
 - **Seen for the first time**: the side room, the echo at the door and the way home were photographed. The question on the way home stood over one of the buttons and let the speech behind it through; the small orders now make room for it. Dust was white in the dark and takes the colour of the ground now, a little darker.
+
+### How often things happen, 31 December 2026
+
+Fifteen Standard accounts played by the computer, forty trips each, 580 trips in all (`tests/Climb.gd`, which counts everything now).
+
+- **In every account:** ambushes, refusals, bonded strikes, watchers, rifts, stories, the travelling truth, parleys, side rooms, the way home, surprises. An echo at the door came in 6 of the 7 accounts it was counted in.
+- **Rare, and meant to be:** a revolt or a mutiny once each, a last door once, somebody taken about once an account.
+- **Vows were lopsided:** 21 in 263 trips, 18 of them the same one, because a gentle nature is a reason every single morning and a death or a rescue only for some days. What has happened to somebody goes first now, and is sworn on more mornings (`fresh` in `data/mechanics.json`).
+- **Dead outside a fight:** friends sit at the wall for whoever stayed in the chamber, at the altar or up there with those who took them, and what they left undone stands on it. The Pad and the example stay as cold as they were meant to be.
+- The wall keeps by whose hand somebody ended beside the words, so nothing hangs on an English sentence any more. Old saves are still read by their words.
+- Whoever goes into the burning house is remembered for it: the deed had its words and was never written down.
+- `x_standstill` counted a question to the Master and a camp fire as standing about. It leaves both out now.

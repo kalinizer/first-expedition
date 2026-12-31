@@ -41,6 +41,7 @@ func run() -> void:
 	_every_way()
 	_by_themselves()
 	_whole()
+	_told()
 	finished = true
 
 
@@ -121,3 +122,16 @@ func _whole() -> void:
 		if back != null and Rewatch.mark(back.raid) != Rewatch.mark(s.raid):
 			bad.append("floor %d seed %d ends otherwise after a save" % [f, 640 + n])
 	check(met >= 5 and bad.is_empty(), "met in %d of 9 fights, every one ends, and as it would have without the save" % met, str(bad))
+
+
+## Going into a burning house is something people talk about.
+func _told() -> void:
+	var s: GameSession = _before("house")
+	s.answer_surprise(0)
+	for i: int in 400:
+		Surprise.tick(s.raid, 0.05)
+	var who: String = s.raid.unit(int(Surprise.of(s.raid)["doer"])).hero.hero_id
+	s.raid.outcome = "evacuated"
+	s.finish_expedition()
+	var all: Array = Deeds.all(s).filter(func(d: Dictionary) -> bool: return d["kind"] == "burned")
+	check(all.size() == 1 and all[0]["who"] == [who] and int(all[0]["of"]) > 0, "whoever went into the burning house is remembered for it", str(all))

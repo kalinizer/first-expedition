@@ -23,6 +23,21 @@ func record_death(h: HeroData, world: String, day: int, cause: String, floor_num
 	fallen.append(row)
 
 
+## By whose hand it ended, where that matters to those who stay: "pad", "example", "altar", "chamber", or "" for the Tower. A row from
+## before this was written down is known by its words.
+static func way(f: Dictionary) -> String:
+	if f.has("way"):
+		return f["way"]
+	var cause: String = str(f.get("cause", ""))
+	return "pad" if cause.begins_with("Synthesised") else "example" if cause == Revolt.words("cause") else "altar" if cause == AltarDescent.rules()["cause"] \
+		else "chamber" if int(f.get("floor", 0)) == 0 else ""
+
+
+## Whether somebody was put into this person on the Pad.
+static func went_into(f: Dictionary, h: HeroData) -> bool:
+	return f["into"] == h.hero_id if f.has("into") else str(f.get("cause", "")) == "Synthesised into " + h.hero_name
+
+
 ## What killed ours, and how often. The ones who came home can only say what did not: this is counted from the ones who did not.
 func lessons() -> Dictionary:
 	var out: Dictionary = {}
