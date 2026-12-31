@@ -5,6 +5,7 @@ class_name Motion extends RefCounted
 ##   feet    a foot that stands stays where it stands, and the leg reaches for it
 ##   weight  the trunk leans into a start, against a stop and into a bend
 ##   gaze    the head goes first when somebody turns, the body follows
+##   state   somebody out of breath hangs forward and heaves, somebody hurt bends over the wound
 ##   blow    a hit throws the trunk the way it was struck, as hard as it was struck, and springs back
 ## It only shows. Nothing in core/ reads anything from here, so no blow lands earlier, later or harder because of it.
 ## All of it is worked out in "body space": metres of an upright body on flat ground, before LiveFigures leans it towards the camera.
@@ -40,6 +41,9 @@ class State:
 	var knock: Vector2 = Vector2.ZERO     # the same two, thrown by a blow
 	var knock_v: Vector2 = Vector2.ZERO
 	var gaze: float = 0.0
+	var spent: float = 0.0                # out of breath, 0 to 1
+	var hurt: float = 0.0                 # how much of their health is gone, 0 to 1
+	var breath: float = 0.0
 	var foot: Array = []                  # [thigh, shin, foot, held (bool), where, what is left of it]
 	var trunk: int = -1
 	var chest: int = -1
@@ -196,11 +200,14 @@ static func trunk(m: State, bones: Skeleton3D, between: Transform3D, yaw: float,
 	var fast: float = m.going.length()
 	var want: Vector2 = Vector2(clampf(pull.z * 0.022 + fast * 0.02, -0.16, 0.2), clampf(pull.x * 0.022 + spin * fast * 0.022, -0.2, 0.2))
 	m.lean = m.lean.lerp(want if looks else Vector2.ZERO, 1.0 - exp(-delta * 9.0))
+	m.breath = fmod(m.breath + delta * lerpf(1.6, 6.5, m.spent), TAU)
 	m.knock_v += (-m.knock * 210.0 - m.knock_v * 17.0) * delta
 	m.knock = (m.knock + m.knock_v * delta).limit_length(0.6)
 	m.gaze = lerpf(m.gaze, clampf(angle_difference(yaw, goal) * 0.55, -0.85, 0.85) if looks else 0.0, 1.0 - exp(-delta * 16.0))
 	var to: Quaternion = between.basis.get_rotation_quaternion()
-	var tip: Vector2 = m.lean + m.knock
+	# Whoever is spent hangs forward and heaves; whoever is hurt bends over it, a little to one side
+	var bent: Vector2 = Vector2(m.spent * (0.13 + 0.045 * sin(m.breath)) + m.hurt * 0.1, m.hurt * 0.06) if looks else Vector2.ZERO
+	var tip: Vector2 = m.lean + m.knock + bent
 	if m.trunk >= 0 and tip.length_squared() > 0.00001:
 		_add(bones, m.trunk, to, Quaternion(Vector3.RIGHT, tip.x * 0.6) * Quaternion(Vector3.BACK, -tip.y * 0.6))
 	if m.chest >= 0 and tip.length_squared() > 0.00001:

@@ -13,6 +13,7 @@ var plays: Dictionary = {
 	"start and stop": func(t: float) -> Array: return [1.6, 0.0, "walk"] if fmod(t, 1.6) < 0.8 else [0.0, 0.0, "ready"],
 	"turn about": func(t: float) -> Array: return [1.5, PI * float(int(t / 1.2) % 2), "walk"],
 	"fight": func(t: float) -> Array: return [0.0, 0.0, ["ready", "weapon_swing", "ready", "hit", "block", "attack"][int(t / 0.4) % 6]],
+	"on guard": func(_t: float) -> Array: return [0.0, 0.0, "ready"],
 	"turn on the spot": func(t: float) -> Array: return [0.0, 1.6 * float(int(t / 1.0) % 2), "ready"],
 }
 
@@ -41,6 +42,7 @@ static func measure(tree: SceneTree, layers: Array[String], play: Callable, on: 
 	var hardest: float = 0.0
 	var after: int = 99
 	var cost: int = 0
+	var worst: Dictionary = {}            # joint and frame after the change -> how hard
 	for i: int in int(seconds / DT):
 		var now: Array = play.call(i * DT)
 		since = 0.0 if now[2] != was else since + DT
@@ -72,13 +74,16 @@ static func measure(tree: SceneTree, layers: Array[String], play: Callable, on: 
 		poses.append(pose)
 		if poses.size() > 3:
 			poses.pop_front()
-		if poses.size() == 3 and after < 18:
+		if poses.size() == 3 and (after < 18 or now[2] == "ready"):
 			for j: int in pose.size():
 				var one: Vector3 = Motion._turn_of(poses[1][j] * (poses[0][j] as Quaternion).inverse())
 				var two: Vector3 = Motion._turn_of(poses[2][j] * (poses[1][j] as Quaternion).inverse())
-				hardest = maxf(hardest, rad_to_deg(one.distance_to(two)))
+				var hard: float = rad_to_deg(one.distance_to(two))
+				if hard > hardest:
+					hardest = hard
+					worst[b.bones.get_bone_name(b.turn_of[j][1]) + " %d" % after] = snappedf(hard, 0.1)
 		after += 1
 	jerks.sort()
 	figures.free()
 	Motion.on = true
-	return {"slide": slid / maxf(stood, DT), "jerk": jerks[jerks.size() / 2] if not jerks.is_empty() else hardest, "cost": cost / int(seconds / DT)}
+	return {"worst": worst, "slide": slid / maxf(stood, DT), "jerk": jerks[jerks.size() / 2] if not jerks.is_empty() else hardest, "cost": cost / int(seconds / DT)}

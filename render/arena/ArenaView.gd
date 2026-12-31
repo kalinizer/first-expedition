@@ -1336,6 +1336,8 @@ func _draw_unit(u: CombatUnit, blend: float, delta: float) -> void:
 		act = "chop"                     # the end of a chop, held, is somebody bent over what lies there
 		t = KNEEL_POSE
 		opts["mood"] = "worried"
+	if u.active() and not u.boss:
+		opts["state"] = Vector2(smoothstep(0.55, 0.05, u.wind / 100.0), smoothstep(0.6, 0.1, u.ratio()))
 	if _blows.has(u.uid):
 		opts["blow"] = _blows[u.uid]
 		_blows.erase(u.uid)

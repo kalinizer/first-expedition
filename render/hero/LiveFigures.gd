@@ -10,6 +10,7 @@ class_name LiveFigures extends Node3D
 
 const SEEN_FROM: float = 14.0        # degrees above level
 const BLEND: Dictionary = {"hit": 0.05, "death": 0.10, "weapon_swing": 0.09, "attack": 0.09, "stab": 0.09, "chop": 0.09, "block": 0.07}
+const SEAM: float = 0.07              # seconds on either side of the join of a looping clip that are bridged
 const BLEND_ELSE: float = 0.18
 const TURN: float = 11.0             # how briskly somebody turns
 const STILL: Array[String] = ["idle", "ready", "idle_pole", "ready_pole", "ready_bow"]
@@ -497,6 +498,7 @@ static func act_of(kind: String, state: String, layers: Array[String]) -> String
 ##   light: float     1.0 is normal; scales what glows by itself
 ##   mood: String     "worried", "shocked", "angry" or "tired"
 ##   cut: String      the exact haircut
+##   state: Vector2   how much out of breath (x) and how badly hurt (y), 0 to 1
 ##   blow: Vector3    just struck: the way it went over the ground (x, y) and how hard, 0 to 1 (z)
 func add(who: Variant, layers: Array[String], row: int, at: Vector3, state: String, t: float, face: Vector2, delta: float,
 		flash: float = 0.0, fade: float = 0.0, glow: float = 0.0, size: float = 1.0, opts: Dictionary = {}) -> void:
@@ -522,6 +524,9 @@ func add(who: Variant, layers: Array[String], row: int, at: Vector3, state: Stri
 		return
 	if Motion.on:
 		Motion.travel(b.motion, at / size, b.unmoved)
+		var how: Vector2 = opts.get("state", Vector2.ZERO)
+		b.motion.spent = lerpf(b.motion.spent, how.x, minf(1.0, b.unmoved * 3.0))
+		b.motion.hurt = lerpf(b.motion.hurt, how.y, minf(1.0, b.unmoved * 3.0))
 		if opts.has("blow"):
 			var blow: Vector3 = opts["blow"]
 			Motion.struck(b.motion, Vector2(blow.x, blow.y), blow.z, b.yaw)
@@ -644,13 +649,19 @@ func _live(b: Body, act: String, t: float, delta: float, goal: float, stand: Tra
 	if not sits:
 		b.time = Motion.stride(m, act, b.time, about, delta)
 	var time: float = _clip_time(k, act, b.time)
+	# The first drawing of the looping clips does not fit their last one, so whatever is near the seam goes straight across it
+	var over: float = -1.0
+	var ends: float = k.start + float(span[0]) + float(span[1]) - SEAM
+	var starts: float = k.start + float(span[0]) + SEAM
+	if bool(span[2]) and (time > ends or time < starts):
+		over = (time - ends if time > ends else time - starts + 2.0 * SEAM) / (2.0 * SEAM)
 	# Whoever turns on the spot takes small steps for it
 	var stepping: float = clampf(absf(b.spin) * 0.16 - 0.12, 0.0, 0.6) if STILL.has(act) and not b.legs.is_empty() else 0.0
 	b.steps += delta * 1.3
 	var step_time: float = _clip_time(k, "walk", b.steps)
 	var new: Array[Quaternion] = []
 	for r: Array in b.turn_of:
-		var q: Quaternion = k.clip.rotation_track_interpolate(r[0], time)
+		var q: Quaternion = k.clip.rotation_track_interpolate(r[0], time) if over < 0.0 else k.clip.rotation_track_interpolate(r[0], ends).slerp(k.clip.rotation_track_interpolate(r[0], starts), over)
 		if stepping > 0.0 and b.legs.has(r[1]):
 			q = q.slerp(k.clip.rotation_track_interpolate(r[0], step_time), stepping)
 		new.append(q)
