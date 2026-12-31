@@ -124,8 +124,9 @@ func _blows() -> void:
 	check(not told.is_empty() and boss.label.ends_with("as told"), "it stands there: %s" % boss.label)
 	check(sim.events.any(func(e: Dictionary) -> bool: return e["t"] == "callout" and str(e["text"]).begins_with("They do not agree")), "and somebody says what they do not agree on")
 	told["there"] = []                           # nobody who could hold a part
-	var u: CombatUnit = sim.units[1]
-	u.style = "melee"
+	var blades: Array = sim.units.filter(func(x: CombatUnit) -> bool: return x.hero != null and x.style == "melee")
+	check(not blades.is_empty(), "somebody has a blade")
+	var u: CombatUnit = blades[0]
 	u.pos = boss.pos - boss.facing * 1.5
 	_part(sim, "arm")["solid"] = false
 	u.aim_part = "arm"
@@ -137,7 +138,7 @@ func _blows() -> void:
 	_part(sim, "arm")["solid"] = true
 	var arm: float = float(CombatRules.part(sim, "arm")["hp"])
 	sim._strike(u, boss, 1.0)
-	check(boss.hp < hp and float(CombatRules.part(sim, "arm")["hp"]) < arm, "at an agreed part they land and wear it down")
+	check(boss.hp < hp and float(CombatRules.part(sim, "arm")["hp"]) < arm, "at an agreed part they land and wear it down", "%s of %s, %s of %s, %s" % [boss.hp, hp, CombatRules.part(sim, "arm"), arm, boss.facing])
 	u.aim_part = ""
 	_part(sim, "arm")["solid"] = false
 	told["out"] = 1.6
@@ -332,13 +333,14 @@ func _prize() -> void:
 func _same_after_a_save() -> void:
 	for f: int in [3, 5]:
 		var a: GameSession = _in(f, 7600)
+		ToldBoss.of(a.raid)["there"] = []        # nobody holds a part, so disputed ones are struck
 		for i: int in 333:
 			a.raid.tick()
 		var tries: int = 0
 		while tries < 400 and not (ToldBoss.of(a.raid)["parts"] as Array).any(func(p: Dictionary) -> bool: return float(p["keep"]) >= 0.0):
 			a.raid.tick()                        # the worst moment: a part is out of reach between two ticks
 			tries += 1
-		check(tries < 400, "floor %d: a blow on a disputed part lands" % f)
+		check(tries < 400, "floor %d: a blow on a disputed part lands" % f, str(ToldBoss.of(a.raid)["parts"]) + a.raid.outcome)
 		var b: GameSession = _again(a)
 		for s: GameSession in [a, b]:
 			while s.raid.outcome == "" and s.raid.ticks < 5000:

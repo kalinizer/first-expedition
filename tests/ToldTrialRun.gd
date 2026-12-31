@@ -6,11 +6,13 @@ const HOWS: Array[String] = ["plain", "echo", "same", "agree", "split", "right"]
 
 func run(a: PackedStringArray) -> void:
 	var f: int = int(a[0])
+	var hows: Array = Array(a.slice(4)) if a.size() > 4 else HOWS
 	var all: Dictionary = {}
 	for i: int in int(a[1]):
-		for how: String in HOWS:
+		for how: String in hows:
 			(all.get_or_add(how, []) as Array).append(fight(how, f, int(a[2]) + i, int(a[3]) if a.size() > 3 else 0))
-	for how: String in HOWS:
+			print("ONE ", how, " ", JSON.stringify(all[how].back()))
+	for how: String in hows:
 		var of: Array = all[how]
 		print("TOLD floor=%d %-5s fights=%d won=%d%% dead=%s seconds=%s disputed=%s passed=%s%% whiffs=%s" % [f, how, of.size(), roundi(100.0 * of.filter(func(x: Dictionary) -> bool: return x["won"]).size() / of.size()),
 			_spread(of, "dead"), _spread(of, "seconds"), _spread(of, "disputed"), _spread(of, "passed"), _spread(of, "whiffs")])

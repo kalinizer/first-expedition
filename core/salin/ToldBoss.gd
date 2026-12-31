@@ -334,10 +334,11 @@ static func broken(sim: CombatSimulator, id: String) -> bool:
 	return bool(CombatRules.part(sim, id).get("broken", false))
 
 
-## The part a blow of u lands on: the one they were sent at, else the one the blow reaches from there, else the body.
+## The part a blow of u lands on. Being sent at one that is not there means striking at nothing. Else it is what the blow reaches from
+## where they stand, as in CombatSimulator._hit_part, and the body when that is no part or a broken one.
 static func lands_on(sim: CombatSimulator, u: CombatUnit, boss: CombatUnit) -> Dictionary:
 	var told: Dictionary = of(sim)
-	if u.aim_part != "" and not _part(told, u.aim_part).is_empty() and not broken(sim, u.aim_part):
+	if u.aim_part != "" and not _part(told, u.aim_part).is_empty() and not broken(sim, u.aim_part) and not solid(sim, _part(told, u.aim_part)):
 		return _part(told, u.aim_part)
 	var where: String = "shots" if u.style != "melee" else "flank" if boss.facing.dot((u.pos - boss.pos).normalized()) < 0.55 else "guard"
 	for b: Dictionary in sim.boss_parts:
@@ -408,7 +409,7 @@ static func tick(sim: CombatSimulator, dt: float) -> void:
 		next["solid"] = true
 		_count(told)
 		sim.events.append({"t": "told_solid", "part": next["id"]})
-	if boss.windup >= 0.0 and boss.windup - dt < 0.0 and boss.block_id < 0 and out(sim):
+	if boss.windup >= 0.0 and boss.windup - dt < 0.0 and boss.block_id < 0 and out(sim) and fposmod(sim.time, float(table()["cycle"])) >= float(table()["cycle"]) - float(told["out"]) * float(table()["whiff"]):
 		boss.windup = -1.0                                 # what is not there does not hit either
 		sim.events.append({"t": "told_miss", "uid": boss.uid, "by": boss.uid, "part": ""})
 
