@@ -220,9 +220,26 @@ func _solve() -> void:
 				if cost < best:
 					best = cost
 					p["off"] = r.position - p["to"]
+		if best >= ON_TOP:
+			p["off"] = _anywhere(p["to"], s, taken + stand, p["off"])
 		p["placed"] = true
 		stand.append(Rect2(p["to"] + p["off"], s))
 		blocked.append(stand[-1])
+
+
+## A crowded corner: every spot round the place touches something. The nearest one in the whole room that does not.
+func _anywhere(to: Vector2, s: Vector2, full: Array[Rect2], else_off: Vector2) -> Vector2:
+	var best: float = INF
+	var off: Vector2 = else_off
+	var last: Vector2 = (room.end - s).floor()
+	for y: int in range(ceili(room.position.y), int(last.y) + 1, 6):
+		for x: int in range(ceili(room.position.x), int(last.x) + 1, 6):
+			var r: Rect2 = Rect2(Vector2(x, y), s)
+			var far: float = r.get_center().distance_squared_to(to)
+			if far < best and not full.any(func(o: Rect2) -> bool: return o.grow(1.0).intersects(r)):
+				best = far
+				off = r.position - to
+	return off
 
 
 ## Whether a line between the two would run under any of these.
