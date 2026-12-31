@@ -18,16 +18,15 @@ void vertex() {
 
 void fragment() {
 	vec2 p = on_ball.xy;
-	vec2 q = (p - gaze) / (0.80 * (1.0 - small));
+	vec2 q = (p - gaze - vec2(0.0, 0.10)) / (0.64 * (1.0 - small));          // the upper lid lies over the top of the iris: a whole ring showing is a stare
 	float r = length(q * vec2(1.0, 0.94));
-	vec3 c = white.rgb * mix(0.70, 1.0, smoothstep(0.30, 0.24, p.y));
-	c = mix(c, white.rgb * vec3(0.86, 0.72, 0.70), smoothstep(0.75, 1.0, abs(p.x)) * 0.6);
-	vec3 i = mix(iris.rgb * 1.25, iris.rgb * 0.55, smoothstep(-0.02, 0.06, q.y));
-	
-	c = mix(c, i, 1.0 - smoothstep(0.94, 1.02, r));
-	c = mix(c, line.rgb, smoothstep(0.78, 0.92, r) * (1.0 - smoothstep(0.98, 1.05, r)) * 0.9);
-	c = mix(c, line.rgb, 1.0 - smoothstep(0.38, 0.45, r));
-	c = mix(c, vec3(1.0, 0.98, 0.95), 1.0 - smoothstep(0.13, 0.18, length(q - vec2(-0.32, 0.16))));
-	c = mix(c, vec3(1.0, 0.98, 0.95), (1.0 - smoothstep(0.07, 0.11, length(q - vec2(0.36, -0.42)))) * 0.6);
+	vec3 c = white.rgb * mix(0.62, 0.93, smoothstep(0.34, 0.22, p.y));
+	c = mix(c, white.rgb * vec3(0.78, 0.68, 0.66), smoothstep(0.70, 1.0, abs(p.x)) * 0.6);
+	vec3 calm = mix(vec3(dot(iris.rgb, vec3(0.3, 0.59, 0.11))), iris.rgb, 0.62);
+	vec3 i = mix(calm * 0.92, calm * 0.48, smoothstep(-0.10, 0.22, q.y));
+	i = mix(i, i * 0.62, smoothstep(0.70, 1.0, r));
+	c = mix(c, i, 1.0 - smoothstep(0.93, 1.05, r));
+	c = mix(c, line.rgb, (1.0 - smoothstep(0.34, 0.48, r)) * 0.92);
+	c = mix(c, vec3(0.94, 0.92, 0.90), (1.0 - smoothstep(0.06, 0.20, length(q - vec2(-0.26, 0.22)))) * 0.62);
 	ALBEDO = c;
 }

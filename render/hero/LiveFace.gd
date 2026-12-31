@@ -158,12 +158,12 @@ static func _draw(pieces: Dictionary, word: String, woman: bool) -> Dictionary:
 		for i: int in 16:
 			lid.append(mid + Vector2(cos(TAU * i / 16.0) * wide * 0.56, sin(TAU * i / 16.0) * tall * 0.80))
 		pen.shape(lid, Vector2i(1, 2), 0.0)
-		open.shape(whole, WHITE, 0.0008)
+		open.shape(whole, Vector2i(7, 3), 0.0008)
 		# The iris is cut off by the lids, the way it is on anybody who is not frightened
 		var round_: PackedVector2Array = []
 		var dot: PackedVector2Array = []
-		var r: float = tall * (0.50 if woman else 0.56)
-		var gaze: Vector2 = mid + Vector2(-s * wide * 0.02, tall * 0.08)
+		var r: float = tall * (0.60 if woman else 0.66)
+		var gaze: Vector2 = mid + Vector2(-s * wide * 0.02, tall * 0.09)          # both lids lie over it: white above or below is a stare
 		for i: int in 14:
 			var way: Vector2 = Vector2(cos(TAU * i / 14.0), sin(TAU * i / 14.0))
 			round_.append(gaze + way * Vector2(r * 0.92, r * 1.08))
@@ -172,17 +172,17 @@ static func _draw(pieces: Dictionary, word: String, woman: bool) -> Dictionary:
 			open.shape(part, INK, 0.0014)
 		var inside: PackedVector2Array = []
 		for p: Vector2 in round_:
-			inside.append(gaze + (p - gaze) * 0.80)
+			inside.append(gaze + (p - gaze) * 0.90)
 		for part: PackedVector2Array in Geometry2D.intersect_polygons(inside, whole):
 			open.shape(part, iris, 0.0019)
 		for part: PackedVector2Array in Geometry2D.intersect_polygons(dot, whole):
-			open.shape(part, INK, 0.0024)
-		var shine: Vector2 = gaze + Vector2(-r * 0.34, r * 0.36)
-		open.shape([shine + Vector2(-r, 0) * 0.24, shine + Vector2(0, r) * 0.28, shine + Vector2(r, 0) * 0.24, shine + Vector2(0, -r) * 0.28], WHITE, 0.0029)
+			open.shape(part, INK, 0.0040)
+		var shine: Vector2 = gaze + Vector2(-r * 0.32, r * 0.18)
+		open.shape([shine + Vector2(-r, 0) * 0.13, shine + Vector2(0, r) * 0.15, shine + Vector2(r, 0) * 0.13, shine + Vector2(0, -r) * 0.15], WHITE, 0.0050)
 		# Lashes: heaviest past the middle. A woman's run on past the corner
 		var line: PackedVector2Array = over.duplicate()
 		line.append(outer + Vector2(s * (0.0036 if woman else 0.0016), 0.0018 if woman else -0.0004))
-		open.stroke(line, _swell(11, 0.0010, 0.0050 if woman else 0.0042, 0.0008, 0.72), INK, 0.0034)
+		open.stroke(line, _swell(11, 0.0010, 0.0050 if woman else 0.0042, 0.0008, 0.72), INK, 0.0054)
 		open.stroke(under.slice(0, 6), _swell(5, 0.0014, 0.0011, 0.0003, 0.2), Vector2i(1, 0), 0.0030)
 		# The fold of the lid
 		var fold: PackedVector2Array = []

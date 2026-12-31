@@ -4,14 +4,14 @@ class_name PersonLook extends RefCounted
 
 ## What the muscles do in each mood. Names are the shapes in the library.
 const MOODS: Dictionary = {
-	"neutral": {"m:mouth-corner-puller": 0.14, "m:eyebrows-down": 0.42, "m:eye-slit": 0.24},
+	"neutral": {"m:mouth-corner-puller": 0.14, "m:eyebrows-down": 0.42, "m:eye-slit": 0.46},
 	"happy": {"m:mouth-corner-puller": 0.95, "m:mouth-part-later": 0.25, "m:eye-slit": 0.30, "m:eyebrows-up": 0.12},
 	"angry": {"m:eyebrows-down": 1.0, "m:nose-compression": 0.55, "m:mouth-compression": 0.45, "m:eye-slit": 0.25, "m:mouth-depression": 0.35, "m:nose-elevation": 0.35},
 	"sad": {"m:eyebrows-inner-up": 1.0, "m:mouth-depression": 0.75, "m:eye-slit": 0.38, "m:mouth-elevation": 0.25},
 	"afraid": {"m:eyebrows-inner-up": 0.9, "m:eyebrows-up": 0.55, "m:eye-opened-up": 0.95, "m:mouth-open": 0.22, "m:mouth-retraction": 0.50, "m:neck-platysma": 0.4},
 	"exhausted": {"m:eye-slit": 0.95, "m:eyebrows-inner-up": 0.35, "m:mouth-open": 0.10, "m:mouth-depression": 0.40},
 	"hurt": {"m:eye-left-closure": 0.92, "m:eye-slit": 0.45, "m:eyebrows-down": 0.75, "m:mouth-retraction": 0.35, "m:mouth-depression": 0.8, "m:mouth-open": 0.14, "m:nose-compression": 0.5},
-	"determined": {"m:eyebrows-down": 0.55, "m:mouth-compression": 0.35, "m:eye-slit": 0.12},
+	"determined": {"m:eyebrows-down": 0.55, "m:mouth-compression": 0.35, "m:eye-slit": 0.34},
 }
 const BROWS: Dictionary = {"neutral": -0.022, "sad": 0.085, "afraid": 0.075, "exhausted": 0.045, "angry": -0.055, "hurt": -0.03, "determined": -0.03}          # how far the inner end goes up
 const NOD: Dictionary = {"sad": 0.10, "exhausted": 0.13, "angry": 0.06, "determined": 0.05, "afraid": -0.05, "hurt": 0.08, "happy": -0.03}
@@ -63,8 +63,8 @@ static func grown(d: PackedByteArray, visual: Dictionary, _star: int, mood: Stri
 	if int(worn.get("years", 0)) > 0 and not visual.has("dna"):
 		l.age = maxf(l.age * 0.6, clampf((float(worn["years"]) - 26.0) / 44.0, 0.0, 1.0))
 	l._bones(d)
-	for m: String in MOODS.get(mood, {}):
-		l.weights[m] = float(MOODS[mood][m])
+	for m: String in MOODS.get(mood, MOODS["neutral"]):
+		l.weights[m] = float(MOODS.get(mood, MOODS["neutral"])[m])
 	l._pose(d, mood)
 	l._dress(visual, d, rng)
 
@@ -128,7 +128,7 @@ func _bones(d: PackedByteArray) -> void:
 				weights["%s/%s/%s/%s" % [s, a, m, "max" if heavy > 0.0 else "min"]] = wm * absf(heavy) * 0.7
 	# What fine features have in common, on top of whatever kind of face it is. A man's differ more from his middle than a woman's
 	var grace: float = lerpf(0.75, 1.10, Dna.much(d, "grace"))      # everybody is drawn, so nobody is without it
-	var fine: Dictionary = {"eyes": lerpf(0.75, 1.05, soft), "eyes_open": 0.05, "jaw": lerpf(-0.45, -0.15, soft), "wide": -0.22, "fore": -0.30, "neck": -0.25, "nose": -0.36, "nose_wide": -0.45,
+	var fine: Dictionary = {"eyes": lerpf(0.35, 0.60, soft), "eyes_open": 0.05, "jaw": lerpf(-0.45, -0.15, soft), "wide": -0.22, "fore": -0.30, "neck": -0.25, "nose": -0.36, "nose_wide": -0.45,
 		"chin_wide": lerpf(-0.30, -0.10, soft), "cheek_full": 0.34, "chin": -0.42, "lips": 0.22, "mouth": -0.20, "mouth_high": 0.34, "nose_tip": 0.12, "ears": -0.32, "ears_out": -0.35, "long": -0.50}
 	# gene, how far it can go, where a woman's middle is, how much of its range a woman uses
 	for k: Array in [["long", 0.55, -0.15, 0.8], ["wide", 0.5, -0.10, 0.8], ["fore", 0.5, 0.05, 1.0], ["cheek", 0.9, 0.15, 0.8], ["cheek_full", 0.6, 0.0, 0.8], ["ears", 0.5, -0.1, 1.0], ["ears_out", 0.5, -0.1, 1.0], ["neck", 0.4, -0.40, 0.6],
