@@ -79,9 +79,10 @@ static func breaks(s: GameSession, deed: Dictionary, id: String) -> Array[String
 		return out
 	if str(deed["story"]) != "":
 		var story: Dictionary = Minds._story(s, deed)
-		var blamed: String = str((story.get("versions", {}) as Dictionary).get(id, {}).get("blame", ""))
+		var version: Dictionary = (story.get("versions", {}) as Dictionary).get(id, {})
+		var blamed: String = str(version.get("blame", ""))
 		for o: String in story.get("fight", {}):
-			if blamed != "" and blamed != "master" and o != id and s.hero(o) != null and s.hero(o).given_name() == blamed and (story["fight"][o] as Array).has(WEAK):
+			if blamed != "" and blamed != "master" and o != id and s.hero(o) != null and (o == version["blame_id"] if version.has("blame_id") else s.hero(o).given_name() == blamed) and (story["fight"][o] as Array).has(WEAK):
 				out.append("weak:" + o)
 		return out
 	var t: Dictionary = Minds._take(deed, m["take"])

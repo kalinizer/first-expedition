@@ -59,7 +59,7 @@ func _ready() -> void:
 		add_child(_anywhere())
 	add_child(_name_of(small))
 	_bar()
-	if status != IronmanSerializer.Status.DAMAGED:
+	if status not in [IronmanSerializer.Status.DAMAGED, IronmanSerializer.Status.NEWER]:
 		_menu = _choices_of()
 		add_child(_menu)
 	_form = _register_form(status, small)
@@ -302,7 +302,9 @@ func _open_account() -> void:
 func _register_form(status: int, small: bool) -> Control:
 	var c: VBoxContainer = UiKit.col([], 8)
 	var back: Button = null
-	if status != IronmanSerializer.Status.DAMAGED:
+	if status == IronmanSerializer.Status.NEWER:
+		c.add_child(UiKit.para("The saved account was last played in a newer version of the game. Nothing is wrong with it. Update the game and it opens.", 15, UiKit.GOLD))
+	elif status != IronmanSerializer.Status.DAMAGED:
 		back = UiKit.sign_button("back", "Back", func() -> void: _show_form(false))
 	elif status == IronmanSerializer.Status.DAMAGED:
 		c.add_child(UiKit.para("The saved account is damaged and cannot be opened. Registering a new one replaces it.", 15, UiKit.RED))
@@ -320,6 +322,7 @@ func _register_form(status: int, small: bool) -> Control:
 	_about.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	c.add_child(_about)
 	_new = Pennant.button("Register", "", true, _register)
+	_new.disabled = status == IronmanSerializer.Status.NEWER         # it would be written over
 	_new.custom_minimum_size.y = UiKit.TOUCH if small else 56.0
 	c.alignment = BoxContainer.ALIGNMENT_CENTER
 	c.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -375,6 +378,8 @@ func _show_choices() -> void:
 
 
 func _register() -> void:
+	if _new.disabled:
+		return
 	if GameState.has_save() and not _sure:
 		_sure = true
 		_new.text = "This erases the saved account. Press again"

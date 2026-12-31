@@ -18,7 +18,7 @@ const VERSION: int = 1
 
 const SEAL: String = ".seal"
 
-enum Status { OK, MISSING, DAMAGED }
+enum Status { OK, MISSING, DAMAGED, NEWER }      # NEWER: whole, and written by a later version than this one
 
 
 static var _number: Dictionary = {}      # path -> number of the newest save written or read
@@ -68,6 +68,9 @@ static func newest(path: String) -> Dictionary:
 	var seal: Dictionary = read(path + SEAL)
 	var use_seal: bool = seal["status"] == Status.OK and (slot["status"] != Status.OK or int(seal["number"]) > int(slot["number"]))
 	var out: Dictionary = seal if use_seal else slot
+	if slot["status"] == Status.NEWER or seal["status"] == Status.NEWER:      # an older copy beside it must not be opened and kept over it
+		out = slot if slot["status"] == Status.NEWER else seal
+		use_seal = false
 	out["put_back"] = use_seal and slot["status"] == Status.OK
 	_number[path] = maxi(int(_number.get(path, 0)), int(out["number"]))
 	return out
@@ -84,6 +87,8 @@ static func read(path: String) -> Dictionary:
 	if _digest(body) != raw.slice(4, 36):
 		return {"status": Status.DAMAGED, "data": {}, "number": 0}
 	var parsed: Variant = bytes_to_var(body)
+	if parsed is Dictionary and int(parsed.get("version", 0)) > VERSION:
+		return {"status": Status.NEWER, "data": {}, "number": int(parsed.get("number", 0))}
 	if not parsed is Dictionary or int(parsed.get("version", 0)) != VERSION:
 		return {"status": Status.DAMAGED, "data": {}, "number": 0}
 	return {"status": Status.OK, "data": parsed["data"], "number": int(parsed.get("number", 0))}

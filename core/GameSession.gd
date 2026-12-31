@@ -2954,7 +2954,7 @@ func resolve_decision(choice_id: String) -> Dictionary:
 	CourtyardEvents.also(self, e, subject, friend, decision["values"], decision["id"])
 	if e.has("vow"):
 		Strike.promise(self, subject, str((decision["values"] as Dictionary).get("want", "")))
-	Dilemma.answer(self, e, subject, str((decision["values"] as Dictionary).get("dead", "")))
+	Dilemma.answer(self, e, subject, str((decision["values"] as Dictionary).get("dead", "")), str((decision["values"] as Dictionary).get("dead_id", "")))
 	if e.has("wrote"):
 		for gone: Dictionary in sent_away:
 			if gone["rival"] == decision["values"]["rival"] and str(gone["name"]).begins_with(str(decision["values"]["who"])):

@@ -63,7 +63,7 @@ static func _temper(h: HeroData) -> String:
 
 
 ## What one person makes of it at first, from who they are and whether they were there.
-static func first_version(s: GameSession, story: Dictionary, h: HeroData, saw: bool, near: String) -> Dictionary:
+static func first_version(s: GameSession, story: Dictionary, h: HeroData, saw: bool, near: String, near_id: String = "") -> Dictionary:
 	var pick: DeterministicStream = DeterministicStream.derive(DeterministicStream.hash_text(h.hero_id + str(story["id"])), "STORY", 0)
 	var friend: bool = s.bonds.bonded_partners(h.hero_id).has(story["about_id"])
 	var v: Dictionary = {"saw": saw, "from": "", "many": 1, "stance": str(pick.pick(["", "standing", "alone", "first"])), "blame": "",
@@ -76,6 +76,8 @@ static func first_version(s: GameSession, story: Dictionary, h: HeroData, saw: b
 		"Protective":
 			v["stance"] = "alone"
 			v["blame"] = near if friend else ""
+			if v["blame"] != "" and near_id != "":
+				v["blame_id"] = near_id             # two people can be called the same
 		"Reckless":
 			v["stance"] = "first"
 		"Cautious":
@@ -128,14 +130,16 @@ static func death(s: GameSession, about_id: String, about: String, by: String, f
 	story["knew"] = s.heroes.map(func(h: HeroData) -> String: return h.hero_id).filter(func(id: String) -> bool: return id != about_id)
 	_keep_facts(s, story, saw)
 	var near: String = ""
+	var near_id: String = ""
 	for id: String in saw:
 		var h: HeroData = s.hero(id)
 		if h != null:
-			story["versions"][id] = first_version(s, story, h, true, near)
+			story["versions"][id] = first_version(s, story, h, true, near, near_id)
 			near = h.given_name()
+			near_id = id
 	for id: String in there:                 # in the same fight, and too far off to see it
 		if not saw.has(id) and s.hero(id) != null:
-			story["versions"][id] = first_version(s, story, s.hero(id), false, near)
+			story["versions"][id] = first_version(s, story, s.hero(id), false, near, near_id)
 			story["versions"][id]["from"] = near if near != "" else Tables.word("fairy")
 			story["versions"][id]["words"] = ""
 	if saw.is_empty() and there.is_empty():           # nobody came back to say: the two closest at home have it from the fairy
@@ -350,7 +354,7 @@ static func text(story: Dictionary, v: Dictionary) -> String:
 		"words": "" if v["words"] == "" else str(say["words"])}
 	if v["blame"] == "master":
 		parts["blame"] = str(say["blame_master"])
-	elif v["blame"] != "" and v["blame"] != story["about"]:
+	elif v["blame"] != "" and (v["blame"] != story["about"] or v.has("blame_id")):
 		parts["blame"] = str(say["blame_one"]).replace("{name}", str(v["blame"]))
 	var out: Array[String] = []
 	for key: String in say.get("order", ["open", "foe", "stance", "blame", "words"]):

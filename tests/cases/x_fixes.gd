@@ -12,6 +12,8 @@ func run() -> void:
 	_twice()
 	_streams()
 	_who_died()
+	_same_name()
+	_newer()
 	_crush()
 	_edge()
 	_friends()
@@ -90,6 +92,38 @@ func _who_died() -> void:
 	var kind: String = str((Tables.table("memories")["kinds"] as Dictionary).keys()[0])
 	Dilemma.answer(s, {"remember": kind}, left, lost.given_name())
 	same(str(left.memories[-1]["who_id"]), lost.hero_id, "an answer about the dead is remembered with who it was, not only a name")
+
+
+## Two people called the same: the blame stays with the one it is about.
+func _same_name() -> void:
+	var s: GameSession = _built(406)
+	var by: HeroData = s.heroes[0]
+	var first: HeroData = s.heroes[1]
+	var other: HeroData = s.heroes[2]
+	other.hero_name = first.given_name() + " Otherwise"
+	for h: HeroData in [first, other]:
+		s.memorial.record_death(h, "w", s.clock.day(), "c", 1)
+	var stories: Array = [Witness.death(s, first.hero_id, first.given_name(), "goblin", 1, "", [by.hero_id]), Witness.death(s, other.hero_id, other.given_name(), "goblin", 1, "", [by.hero_id])]
+	stories[0]["versions"][by.hero_id]["blame"] = "master"
+	stories[1]["versions"][by.hero_id]["blame"] = "master"
+	Dilemma.answer(s, {"remember": (Tables.table("memories")["kinds"] as Dictionary).keys()[0], "forgive": true}, by, first.given_name(), first.hero_id)
+	same(str(by.memories[-1]["who_id"]), first.hero_id, "of two dead with one name it is the right one who is remembered")
+	check(stories[0]["versions"][by.hero_id]["blame"] == "" and stories[1]["versions"][by.hero_id]["blame"] == "master", "and only that death is forgiven")
+
+
+## A save from a later version is not a damaged one, and an older copy beside it is not opened instead.
+func _newer() -> void:
+	var path: String = "user://x_newer_test.sav"
+	IronmanSerializer.erase(path)
+	IronmanSerializer.write(path + IronmanSerializer.SEAL, {"a": 1}, 4)
+	var body: PackedByteArray = var_to_bytes({"version": IronmanSerializer.VERSION + 1, "data": {"a": 2}, "number": 5})
+	var f: FileAccess = FileAccess.open(path, FileAccess.WRITE)
+	f.store_buffer(IronmanSerializer.MAGIC.to_ascii_buffer())
+	f.store_buffer(IronmanSerializer._digest(body))
+	f.store_buffer(body)
+	f.close()
+	same(IronmanSerializer.newest(path)["status"], IronmanSerializer.Status.NEWER, "a save from a newer version says so, whatever lies beside it")
+	IronmanSerializer.erase(path)
 
 
 func _crush() -> void:
