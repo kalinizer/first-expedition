@@ -275,6 +275,7 @@ func open_screen(which: String) -> void:
 					dossier.dismiss()
 				_wide_shot())
 			who.summon_requested.connect(func() -> void: _next(open_screen.bind("summon")))
+			who.market_requested.connect(func() -> void: _next(func() -> void: _beside(MarketOverlay.new(), "gifts" if GameState.session.citadel.built("gifts") else "barracks")))
 		"build":
 			_open_build()
 		"archive", "ranking", "home":

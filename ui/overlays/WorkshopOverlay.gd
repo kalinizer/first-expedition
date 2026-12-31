@@ -1,5 +1,5 @@
 class_name WorkshopOverlay extends SidePanel
-## Woodwork on one side of the room, glass on the other. One press makes one thing. Through the back door is the market of the village.
+## Woodwork on one side of the room, glass on the other. One press makes one thing.
 
 var _said: Label
 
@@ -13,7 +13,6 @@ func _ready() -> void:
 
 func _refresh() -> void:
 	UiKit.clear(body)
-	_market()
 	var trade: String = ""
 	for i: Dictionary in GameState.session.workshop_catalog():
 		if i["skill"] != trade:
@@ -35,41 +34,6 @@ func _refresh() -> void:
 		for i: Dictionary in GameState.session.workshop_catalog():
 			if i["maker"] == "":
 				_say(i["locked"], false)
-
-
-## What there is to buy and sell today, and why it costs what it costs.
-func _market() -> void:
-	var s: GameSession = GameState.session
-	if s.market.is_empty():
-		return
-	body.add_child(UiKit.section("Market"))
-	body.add_child(UiKit.para(Market.why(s), 15, UiKit.SOFT))
-	for good: String in Market.table()["goods"]:
-		var g: Dictionary = Market.table()["goods"][good]
-		var buttons: Array = []
-		for n: int in [1, 5]:
-			var b: Button = UiKit.button("Buy %d" % n, "", _trade.bind(true, good, n))
-			b.disabled = Market.buy_problem(s, good, n) != ""
-			buttons.append(b)
-		var off: Button = UiKit.button("Sell 5", "", _trade.bind(false, good, 5))
-		off.disabled = Market.sell_problem(s, good, 5) != ""
-		buttons.append(off)
-		for b: Button in buttons:
-			b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			b.custom_minimum_size.x = 72
-		body.add_child(UiKit.pad(UiKit.col([UiKit.row([UiKit.label(g["name"], 20, UiKit.TEXT, "title"), UiKit.cost("gold", str(Market.price(s, good)), s.citadel.gold >= Market.price(s, good)),
-			UiKit.label("you get %d" % Market.price(s, good, true), 15, UiKit.FAINT), UiKit.label("%d left" % Market._stock(s, good), 15, UiKit.SOFT)], 10), UiKit.row(buttons, 8)], 4), 0, 2, 0, 6))
-	var shops: Array[String] = Market.shops(s)
-	for line: String in shops:
-		body.add_child(UiKit.para(line, 15, UiKit.SOFT))
-	if shops.is_empty():
-		body.add_child(UiKit.para(str(Market.table()["text"]["none"]), 14, UiKit.FAINT))
-
-
-func _trade(buys: bool, good: String, n: int) -> void:
-	var r: Dictionary = GameState.market_buy(good, n) if buys else GameState.market_sell(good, n)
-	_say(str(r["text"]) if r["ok"] else str(r["reason"]), r["ok"])
-	_refresh()
 
 
 func _make(id: String) -> void:

@@ -4,6 +4,7 @@ class_name RosterOverlay extends SidePanel
 
 signal chosen(hero_id: String)
 signal summon_requested
+signal market_requested
 
 var tab: String = "all"
 var picked: String = ""
@@ -45,6 +46,9 @@ func _refresh() -> void:
 			for id: String in Village.lived_in(s):
 				var row: Dictionary = Village.line(s, id)
 				body.add_child(UiKit.para("%s. %s" % [row["title"], row["text"]], 15, UiKit.SOFT))
+		body.add_child(UiKit.button("To the market", "", func() -> void:
+			market_requested.emit()
+			close(), "gift"))
 		if s.beds_left() > 0:
 			body.add_child(UiKit.button("Summon someone", "main" if s.heroes.is_empty() else "", func() -> void:
 				summon_requested.emit()
