@@ -11,6 +11,7 @@ func run() -> void:
 	_lies()
 	_deeds()
 	_same_again()
+	_who_stands_near()
 	_off()
 	finished = true
 
@@ -126,6 +127,20 @@ func _same_again() -> void:
 	for i: int in 500:
 		ToldSize.of(t, ids[i % 8])
 	same(ToldSize.worked, n, "worked out once, then remembered")
+
+
+## Two places on a cloth: the nearest get them, a shadow that says something before one that does not, and nobody from far off.
+func _who_stands_near() -> void:
+	var rule: Dictionary = ToldSize.table()["cloth"]
+	var cloth: ToldWall.HungCloth = ToldWall.HungCloth.new(Vector3.ZERO, Vector3(0, 0, 2.7), Basis.IDENTITY, rule)
+	same(cloth.casts.size(), 2, "two places")
+	same(cloth.choose([["a", Vector3(0, 0, 3.0), 1.0], ["b", Vector3(1, 0, 1.5), 1.0], ["c", Vector3(-1, 0, 2.0), 1.0]]), ["b", "c"], "the two nearest")
+	same(cloth.choose([["a", Vector3(0, 0, 3.0), 2.2], ["b", Vector3(1, 0, 1.5), 1.0], ["c", Vector3(-1, 0, 2.0), 1.0]])[0], "a", "whoever is told larger than they are comes first")
+	same(cloth.choose([["far", Vector3(0, 0, 9.0), 2.2], ["behind", Vector3(0, 0, -1.0), 2.2], ["below", Vector3(0, -5.0, 2.0), 2.2]]), [], "nobody from far off, from behind, or from another ward")
+	for row: String in ["cloth", "fight"]:
+		var r: Dictionary = ToldSize.table()[row]
+		check(int(r["at_once"]) <= 4 and int(r["each"]) <= 2, "never more than four at once", row)
+	cloth.free()
 
 
 func _off() -> void:
