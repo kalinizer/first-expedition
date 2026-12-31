@@ -12,6 +12,7 @@ const FEELS: Dictionary = {"neutral": ["", ""], "happy": ["smile", ""], "angry":
 
 var one: float = NEAR                            # pixels to a metre
 var eyes_at: Vector2 = PortraitStudio.EYES       # where they are in a close-up
+var cloaked: bool = false                        # a cape over the shoulders, whatever their rank
 var sun_way: float = 1.0                         # 1: the light comes from the left of the picture, -1: from the right
 
 var _people: LiveFigures
@@ -84,6 +85,8 @@ static func dress(visual: Dictionary, star: int, awake: bool, broken: bool, face
 func seat(visual: Dictionary, star: int, face: String, worn: Dictionary = {}, state: String = "", awake: bool = false, broken: bool = false) -> void:
 	var with: Array = dress(visual, star, awake, broken, face, state != "", int(worn.get("years", 0)))
 	var layers: Array[String] = with[0]
+	if cloaked and not layers.any(func(l: String) -> bool: return l.begins_with("cape_")):
+		layers.push_front("cape_5")
 	var kind: String = LiveFigures.kind_of(layers)
 	while not LiveFigures.is_ready(kind, layers, with[1]):
 		await get_tree().process_frame

@@ -4,11 +4,11 @@ class_name PortraitStudio extends Node
 ## (PersonLook, PersonParts, PersonStage). If that library is missing too they are painted flat the old way, by FaceSketch:
 ## Four pictures are drawn in the same frame, each inside the next: flat colour, brush strokes over it, pencil lines, and the finish.
 
-const SIZE: Vector2i = Vector2i(512, 576)
+const SIZE: Vector2i = Vector2i(640, 576)
 const WHOLE: Vector2i = Vector2i(640, 800)       # a whole figure
-const EYES: Vector2 = Vector2(262, 262)         # between the eyes, in the finished picture
+const EYES: Vector2 = Vector2(326, 262)         # between the eyes, in the finished picture
 const SCALE: float = 0.86                       # picture pixels to one drawing unit
-const KEEP: int = 72                            # pictures held at once, about 1.5 MB each
+const KEEP: int = 72                            # pictures held at once, about 1.9 MB each
 const KEEP_SMALL: int = 32                      # on a phone or tablet
 const LAYERS: Array = [[12.0, 0.0], [6.2, 0.035], [3.1, 0.07]]          # radius of the brush, and how much must be going on
 

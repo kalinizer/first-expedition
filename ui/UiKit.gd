@@ -48,6 +48,7 @@ static var _glyph_cache: Dictionary = {}
 static var _fonts: Dictionary = {}
 static var _icon_index: Dictionary = {}
 static var _icon_cache: Dictionary = {}
+static var _gear_index: Dictionary = {}
 
 
 static func font(which: String) -> Font:
@@ -513,8 +514,14 @@ static func whole(size: float) -> float:
 static func icon_texture(id: String) -> AtlasTexture:
 	if _icon_index.is_empty():
 		_icon_index = JSON.parse_string(FileAccess.get_file_as_string("res://assets/icons.json"))
+		_gear_index = JSON.parse_string(FileAccess.get_file_as_string("res://assets/icons_gear.json"))
 	if not _icon_cache.has(id):
 		var a: AtlasTexture = AtlasTexture.new()
+		if _gear_index.has(id):                    # weapons and armour: pictures of the models, see tools/dev/WeaponIcons.gd
+			a.atlas = load("res://assets/icons_gear.png")
+			a.region = Rect2(int(_gear_index[id]) * 96, 0, 96, 96)
+			_icon_cache[id] = a
+			return a
 		a.atlas = load("res://assets/icons.png")
 		a.region = Rect2(int(_icon_index[id]) * 24, 0, 24, 24)
 		_icon_cache[id] = a
@@ -522,7 +529,11 @@ static func icon_texture(id: String) -> AtlasTexture:
 
 
 static func icon(id: String, size: float = 18.0) -> TextureRect:
-	return _picture(icon_texture(id), whole(size))
+	var t: TextureRect = _picture(icon_texture(id), whole(size))
+	if _gear_index.has(id):
+		t.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		t.custom_minimum_size = Vector2(size, size) * 1.4
+	return t
 
 
 ## Stars stand close together, in the light of their rank from the fourth on.
