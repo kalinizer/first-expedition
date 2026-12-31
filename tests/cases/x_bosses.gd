@@ -72,7 +72,7 @@ func _meets() -> void:
 		h.persistent_injuries.clear()
 	s.decision = {}
 	m = _visit(s, false)
-	check(m != null and s.raid.mind.has("boss"), "you go back")
+	check(m != null and s.raid.mind.has("knows"), "you go back")
 	if m == null:
 		return
 	check(m.hp < m.max_hp * 0.85, "it is still hurt", "%.2f" % m.ratio())

@@ -653,6 +653,9 @@ func _react(e: Dictionary) -> void:
 		"surprise":
 			fx.play(Fx.RING, to3(e["at"], 0.08), Vector2.ONE * 6.0, Color("ffd45e"), 1.2, 0.0, "flat")
 			Sound.play("chime")
+		"wayback":
+			fx.play(Fx.RING, to3(e["at"], 0.08), Vector2.ONE * 6.0, Color("34d399"), 1.2, 0.0, "flat")
+			Sound.play("chime")
 		"camp_out":
 			_dust(e["at"], 7, 1.0, 0.9, Color("7c8490"))
 			fx.play(Fx.SMOKE, to3(e["at"], 0.5), Vector2.ONE * 1.2, Color("6c7480", 0.6), 2.4, 0.9, "face", 0.0, Vector3(0.2, 0.9, 0), 1.2)
@@ -1107,6 +1110,7 @@ func _draw_field(delta: float, pace: float) -> void:
 		_draw_tour()
 		_draw_ground()
 		_draw_surprise()
+		_draw_way_back()
 	if _night != null:
 		_night.draw(marks, people, delta)
 	if _winter != null:
@@ -1462,6 +1466,17 @@ func _draw_surprise() -> void:
 			if fmod(_age, 0.35) < get_process_delta_time():
 				_dust((q["at"] as Vector2) + Vector2.from_angle(_age * 7.0) * 1.4, 5, 1.2, 1.0)
 				sparks.burst(at + Vector3(0, 0.9, 0), Color("ffd45e"), 6, 2.4, 0.4, 0.0)
+
+
+## The way home: the portal where they came in, and the weather on the way if that is what it is.
+func _draw_way_back() -> void:
+	if not WayBack.on(sim):
+		return
+	var door: Vector3 = to3(sim.bp.spawn_point())
+	marks.disc(door, 1.3 + 0.1 * sin(_age * 3.0), Color("34d399", 0.6), 3)
+	fx.hold(Fx.GLOW, door + Vector3(0, 1.2, 0), Vector2.ONE * 4.0, Color("34d399", 0.35), 0.0)
+	if WayBack.of(sim)["kind"] == "weather" and fmod(_age, 0.22) < get_process_delta_time():
+		_dust(Explore.middle(sim) + Vector2.from_angle(_age * 5.0) * 5.0, 4, 1.6, 2.4)
 
 
 ## Places that are good for more than standing on. Quiet marks: brighter when somebody stands where it would hurt.

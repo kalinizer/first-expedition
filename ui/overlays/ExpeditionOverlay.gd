@@ -111,6 +111,8 @@ func _about_floor(s: GameSession) -> Control:
 		c.add_child(_note("person", FairyWish.line(s), UiKit.RED))
 	if Seasons.squad_line(s, _floor, _squad) != "":
 		c.add_child(_note(str(Seasons.row(Seasons.now(s)["id"])["sign"]), Seasons.squad_line(s, _floor, _squad), UiKit.GOLD))
+	for v: Dictionary in Vows.open(s):
+		c.add_child(_sworn(s, v))
 	if SideDoors.is_door(_floor):
 		c.add_child(_note("eye", SideDoors.row(_floor)["rule"], UiKit.MARK))
 	var asked: Dictionary = Errands.on(s, _floor) if s.lived else {}
@@ -126,6 +128,11 @@ func _about_floor(s: GameSession) -> Control:
 		c.add_child(_note("person", thinks["text"], UiKit.EMBER if thinks["how"] == "bad" else UiKit.GREEN))
 	if Moves.line(s, _floor, _mission) != "":
 		c.add_child(_note("eye", Moves.line(s, _floor, _mission), UiKit.GOLD))
+	if TestRooms.line(s, _floor) != "":
+		c.add_child(_note("door", TestRooms.line(s, _floor), UiKit.VIOLET))
+		c.add_child(UiKit.button("Look into the side room", "", _look_into_the_room, "eye"))
+	for sign: Array in Echo.signs(s, _floor, _mission):
+		c.add_child(_note(sign[0], sign[1], UiKit.EMBER if sign[2] == "bad" else UiKit.GREEN if sign[2] == "good" else UiKit.VIOLET))
 	if _mission == "":
 		for word: String in LastWish.at_door(s, _floor):
 			c.add_child(_note("person", word, UiKit.GOLD))
@@ -174,7 +181,7 @@ func _about_floor(s: GameSession) -> Control:
 		c.add_child(_note("eye", "%s. %s%s" % [known["text"], known["why"] + "." if known["why"] != "" else "", " " + known["answer"] + "." if known["answer"] != "" else ""], UiKit.EMBER if known["value"] > 0.0 else UiKit.GREEN))
 	if SideDoors.is_door(_floor):
 		return UiKit.col([UiKit.scroll(c), UiKit.section("This pays"), door_pays(_floor)], 8)
-	if bp.mission_mode == "Boss":
+	if bp.mission_mode == "Boss" and Echo.at(s, _floor, _mission).is_empty():      # an echo has another gap, and says so itself
 		var lead: HeroData = _h(_leader)
 		var affix: String = ", %s" % str(bp.boss_affix["name"]).to_lower() if not bp.boss_affix.is_empty() else ""
 		c.add_child(_note("crown", "%s%s. %s" % [bp.boss_title, affix, "Your leader sees %s: use a %s." % [bp.boss_weak_text, bp.boss_weak_point]
@@ -197,6 +204,23 @@ func _about_floor(s: GameSession) -> Control:
 	if int(bp.reward["stones"]) > 0:
 		pays.add_child(UiKit.cost("stone", str(int(bp.reward["stones"])) if not cleared else "maybe"))
 	return UiKit.col([UiKit.scroll(c), UiKit.section("This pays" if _mission != "" else "Patrol pays" if cleared else "First clear pays", "%d%% today" % roundi(part * 100.0) if roundi(part * 100.0) != 100 else ""), pays], 8)
+
+
+## What somebody has sworn, and the one thing to be done about it. Whether it counts here stands beside it.
+func _sworn(s: GameSession, v: Dictionary) -> Control:
+	var out: VBoxContainer = UiKit.col([_note("star", "%s. %s" % [_h(v["who"]).given_name(), Vows.line(s, v["who"])], UiKit.GOLD)], 4)
+	if _squad.has(v["who"]) and v["other"] != "" and not _squad.has(v["other"]):
+		out.add_child(_note("eye", "It means nothing up there without %s." % v["other_name"], UiKit.SOFT))
+	var why: String = Vows.problem(s, v["who"])
+	if why != "":
+		out.add_child(_note("person", why, UiKit.SOFT))
+	else:
+		out.add_child(UiKit.button("Ask them not to", "", func() -> void:
+			var r: Dictionary = GameState.ask_not_to_swear(v["who"])
+			if not r["ok"]:
+				EventBus.lobby_note.emit(r["reason"], "bad")
+			_refresh(), "person"))
+	return out
 
 
 ## One button: to the side doors while one stands open, or from a side door back to the Tower.
@@ -531,6 +555,14 @@ func _open_map(at: int) -> void:
 	m.picked.connect(func(f: int) -> void:
 		if f != _floor:
 			_choose_floor(f))
+
+
+func _look_into_the_room() -> void:
+	var o: TestRoomOverlay = TestRoomOverlay.new()
+	add_child(o)
+	o.tree_exited.connect(func() -> void:
+		if is_inside_tree():
+			_refresh())
 
 
 func _open_tactics() -> void:

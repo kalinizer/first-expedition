@@ -39,6 +39,10 @@
     "kept_word":  {"weight": 4, "line": "You kept your word about {what}", "why": "You kept your word about {what}: {effects}", "obey": 3},
     "broke_word": {"weight": 5, "line": "You did not keep your word about {what}", "why": "You did not keep your word about {what}: {effects}", "obey": -4},
     "wish_kept":  {"core": true, "weight": 8, "line": "Did what {who} asked for at the end", "why": "Did what {who} asked for: {effects}", "fear": -4, "obey": 2},
+    "test_held":  {"weight": 4, "line": "{what}, on Floor {floor}", "why": "{what}: {effects}", "fear": -2},
+    "test_failed": {"weight": 3, "line": "Could not do it, in a side room on Floor {floor}"},
+    "vow_kept": {"core": true, "weight": 8, "line": "Swore {what}, and kept it", "why": "Swore {what}, and kept it: {effects}", "fear": -3, "obey": 1},
+    "vow_broken": {"core": true, "weight": 8, "line": "Swore {what}, and did not keep it", "why": "Swore {what}, and did not keep it: {effects}", "fear": 3},
     "wish_broken": {"core": true, "weight": 8, "line": "Did not do what {who} asked for at the end", "why": "Did not do what {who} asked for: {effects}", "fear": 3},
     "season":     {"weight": 3, "line": "{what}"}
   }

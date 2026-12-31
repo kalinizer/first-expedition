@@ -178,6 +178,7 @@ static func leaderless(sim: CombatSimulator) -> void:
 
 static func _go(sim: CombatSimulator, m: CombatUnit) -> void:
 	m.special_cd["leaving"] = LEAVE_TIME
+	Vows.spared(sim, m)
 	m.windup = -1.0
 	m.block_id = -1
 	for t: Dictionary in sim.telegraphs.duplicate():

@@ -9,7 +9,7 @@ class_name Bearing extends RefCounted
 ##   power share added to how hard they hit
 ##   hunt  0 to 1, how much they go for the most dangerous enemy instead of the nearest
 ##   near  {hero id: calm}: less afraid while that person fights beside them
-##   guard hero id they step in for
+##   guard hero id they step in for, or a list of them
 ##   dread {monster kind: fear}: more afraid while one of those is close
 ##   warm  share of the cold it keeps off (see Winter)
 ##   memory true when it comes from a memory, whose fear together has a ceiling
@@ -80,6 +80,7 @@ static func parts(s: GameSession, h: HeroData, squad: Array = [], floor_num: int
 	out.append_array(Mastery.parts(s, h, floor_num))
 	out.append_array(Ambition.parts(s, h, squad, floor_num, leader_id))
 	out.append_array(Watchers.parts(s, h))
+	out.append_array(Vows.parts(s, h, squad))
 	return out
 
 
@@ -148,7 +149,9 @@ static func sway(s: GameSession, h: HeroData, squad: Array, floor_num: int, lead
 		out["near"].merge(part.get("near", {}))
 		out["dread"].merge(part.get("dread", {}))
 		for k: String in ["guard", "estranged"]:
-			if part.has(k):
+			if part.has(k) and part[k] is Array:
+				out[k].append_array(part[k])
+			elif part.has(k):
 				out[k].append(part[k])
 		if part.has("warm"):
 			out["warm"] = float(out.get("warm", 0.0)) + float(part["warm"])

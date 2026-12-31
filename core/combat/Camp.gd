@@ -30,6 +30,8 @@ static func problem(sim: CombatSimulator) -> String:
 		return "There is nowhere to sit down here"
 	if sim.outcome != "" or sim.ctl.evac_called:
 		return "Too late for that"
+	if WayBack.on(sim):
+		return "They want to go home"
 	if Surprise.waits(sim):
 		return "There is something else to decide first"
 	if made(sim):

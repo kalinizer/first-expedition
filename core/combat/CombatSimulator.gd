@@ -488,6 +488,8 @@ func issue_tactical_arrow(from: Vector2, to: Vector2, target_part_id: String = "
 		var danger: float = there if there > danger_at(u.pos) else there * 0.3
 		var tag: String = Psyche.PANICKED if u.panic > 0.0 else Psyche.judge_order(
 			u.hero, u.fear, danger, _ally_in_need(u, goal, false), _ally_in_need(u, goal, true), float(u.sway.get("obey", 0.0)))
+		if tag == "" and Vows.refuses(self, u, goal):
+			tag = Psyche.SWORN
 		if tag == "":
 			var spread: Vector2 = (u.pos - from).limit_length(1.6)
 			u.order_pos = (goal + spread).clamp(Vector2(0.8, 0.8), bp.size - Vector2(0.8, 0.8))
@@ -698,13 +700,15 @@ func apply_shop(item_id: String, at: Vector2) -> Dictionary:
 	Rewatch.note(self, "shop", [item_id, at])
 	match item_id:
 		"healing_draught":
-			var near: Array[CombatUnit] = in_it(0).filter(func(u: CombatUnit) -> bool: return u.pos.distance_to(spot) <= float(row["radius"]) and u.hp < u.max_hp)
+			var near: Array[CombatUnit] = in_it(0).filter(func(u: CombatUnit) -> bool: return u.pos.distance_to(spot) <= float(row["radius"]) and u.hp < u.max_hp and not Vows.dry(self, u))
 			if near.is_empty():
 				return {"ok": false, "reason": "Nobody hurt is standing there"}
 			for u: CombatUnit in near:
 				u.hp = minf(u.max_hp, u.hp + u.max_hp * float(row["heal"]))
 		"nerve_draught":
 			for u: CombatUnit in in_it(0):
+				if Vows.dry(self, u):
+					continue
 				u.panic = 0.0
 				u.special_cd["steady"] = float(row["steady"])
 				u.hero.add_stress(float(row["stress"]))
@@ -731,7 +735,7 @@ func apply_shop(item_id: String, at: Vector2) -> Dictionary:
 func shop_use(item_id: String) -> String:
 	match item_id:
 		"healing_draught":
-			return "" if in_it(0).any(func(u: CombatUnit) -> bool: return u.hp < u.max_hp) else "Nobody is hurt"
+			return "" if in_it(0).any(func(u: CombatUnit) -> bool: return u.hp < u.max_hp and not Vows.dry(self, u)) else "Nobody is hurt"
 		"spare_weapons":
 			return "" if in_it(0).any(func(u: CombatUnit) -> bool: return u.hero.weapon_broken()) else "Nobody's weapon is broken"
 		"antidote_craft":
@@ -1084,6 +1088,7 @@ func _tick_mind(u: CombatUnit, dt: float, calm: float) -> void:
 		_step_out(u)
 		events.append({"t": "panic", "uid": u.uid})
 		timeline.append({"at": time, "kind": "panic", "hero": h.hero_id, "name": u.label})
+		Vows.panicked(self, u)
 
 
 ## Whether this is somebody they are at war with, and were made to share a line with anyway.
@@ -1218,7 +1223,9 @@ func _think_hero(u: CombatUnit, dt: float) -> void:
 		return
 	if ctl.portal_left > 0.0:
 		u.windup = -1.0
-		if not _go_back(u, dt, true):
+		if Vows.lingers(self, u):
+			u.set_state("idle")
+		elif not _go_back(u, dt, true):
 			_walk(u, ctl.portal, dt, PORTAL_PACE)
 		return
 	if _frozen(u):
@@ -1332,6 +1339,8 @@ func _callout(u: CombatUnit, key: String, words: Dictionary, extra: Dictionary =
 
 ## Badly hurt and with blades on them, they get behind a shield or to a Priest, if there is one. Not the Reckless.
 func _fall_back(u: CombatUnit, foes: Array[CombatUnit], dt: float) -> bool:
+	if Vows.stands(self, u):
+		return false
 	if float(u.special_cd.get("fall_back", 0.0)) <= 0.0:
 		var on: Array[CombatUnit] = SquadMind.hunters(u, foes)
 		if u.ratio() >= FALL_BACK + (0.0 if on.is_empty() else 0.12 * Ways.of(u, on[0], "care")) or float(u.special_cd.get("fell_back", 0.0)) > 0.0 or u.hero.has_trait("Reckless") \
@@ -1858,7 +1867,7 @@ func _advance(u: CombatUnit, dt: float) -> void:
 		if to == Vector2.INF or u.pos.distance_to(to) < 0.5:
 			u.set_state("idle")
 		else:
-			_walk(u, to, dt, _shape("march"))
+			_walk(u, to, dt, _shape("march") * WayBack.pace(self))
 		return
 	var last: bool = next_wave >= bp.enemy_squad_definitions.size()
 	var shape: Vector2 = Vector2((0.6 if u.uid % 2 == 0 else -0.6) + (0.0 if u.style == "melee" else -2.4), (u.uid - 2) * 1.5)
@@ -2609,7 +2618,7 @@ func _strike(u: CombatUnit, t: CombatUnit, factor: float) -> void:
 	var dmg: float = u.power * factor * rng.range_f(0.85, 1.15)
 	if u.team == 1:
 		var row: Dictionary = MonsterFactory.row(u.kind)
-		dmg *= (1.0 + rallied(u)) * Marks.power(self, u)
+		dmg *= (1.0 + rallied(u)) * Marks.power(self, u) * Echo.presses(self, u)
 		var before: float = t.hp
 		if row.has("backstab") and t.facing.dot((u.pos - t.pos).normalized()) < 0.0:
 			dmg *= float(row["backstab"])
@@ -2684,12 +2693,16 @@ func _strike(u: CombatUnit, t: CombatUnit, factor: float) -> void:
 			for p: Dictionary in boss_parts:
 				if t.boss and p["hit"] == "guard":
 					_break_part(t, p, u)
-	elif t.boss and finds_weak_point(hand_kind(u), bp.boss_weak_point):
+	elif t.boss and finds_weak_point(hand_kind(u), Echo.gap(self)):
 		dmg *= 1.35
+	if t.boss:
+		dmg *= Echo.knows(self, u)
 	dmg = maxf(1.0, dmg - t.armor * (1.0 - maxf(h.effect("armor_pierce"), float(combo.get("ignore_armor", 0.0)))))
 	t.hp -= dmg
 	u.damage_dealt += dmg
 	Marks.struck(self, t, u, dmg)
+	if t.boss:
+		Echo.note(self, u, dmg)
 	Lived.struck(u, t, dmg, not front, _doing != "", not combo.is_empty())
 	t.scars[h.hero_id] = float(t.scars.get(h.hero_id, 0.0)) + dmg
 	if t.boss:
@@ -2806,6 +2819,7 @@ func _kill_monster(t: CombatUnit, by: CombatUnit) -> void:
 	if LeftBehind.yields(self, t, by) or Mercy.spares(self, t, by) or Marks.rises(self, t):
 		return
 	LeftBehind.fell(self, t, by)
+	Vows.slain(self, t)
 	Grudge.fell(self, t, by)
 	Keepers.fell(self, t, by)
 	if _close_to(by.pos) >= 3:
@@ -3145,7 +3159,7 @@ func _tick_portal(dt: float) -> void:
 		for d: Dictionary in drops:
 			if not d["taken"] and u.pos.distance_to(d["at"]) < 2.2:
 				_take(u, d)
-		if u.pos.distance_to(ctl.portal) < 0.8:
+		if u.pos.distance_to(ctl.portal) < 0.8 and not Vows.lingers(self, u):
 			u.gone = true
 			events.append({"t": "escape", "uid": u.uid})
 	ctl.portal_left -= dt
@@ -3158,6 +3172,8 @@ func _tick_portal(dt: float) -> void:
 		for u: CombatUnit in units:
 			if u.gone and not Taken.is_him(self, u):
 				outcome = "evacuated"
+		if outcome == "evacuated" and WayBack.called_back(self):
+			outcome = "clear"
 		if not night.is_empty():
 			outcome = NightWatch.ending(self)
 
@@ -3201,7 +3217,7 @@ func _check_end(dt: float) -> void:
 		return                           # over when nobody is left up here, however quiet it is
 	if in_it(1).is_empty():
 		quiet += dt
-		if next_wave >= bp.enemy_squad_definitions.size() and (bp.ward.is_empty() or _ward_stands() and ward_home()) and quiet > 1.6 and (quiet > MOURN_WAIT or not _mourning()) and not Surprise.waits(self) and not Trace.waiting(self):
+		if next_wave >= bp.enemy_squad_definitions.size() and (bp.ward.is_empty() or _ward_stands() and ward_home()) and quiet > 1.6 and (quiet > MOURN_WAIT or not _mourning()) and not Surprise.waits(self) and not Trace.waiting(self) and not WayBack.holds(self):
 			outcome = "clear"
 			for d: Dictionary in drops:
 				d["taken"] = true

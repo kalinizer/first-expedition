@@ -394,6 +394,10 @@ func answer_surprise(i: int) -> Dictionary:
 	return _order(session.answer_surprise.bind(i))
 
 
+func choose_way_back(i: int) -> Dictionary:
+	return _order(session.choose_way_back.bind(i))
+
+
 func hold_back(on: bool) -> Dictionary:
 	return _order(session.hold_back.bind(on))
 
@@ -542,6 +546,14 @@ func market_buy(good: String, n: int) -> Dictionary:
 
 func market_sell(good: String, n: int) -> Dictionary:
 	return _done(session.market_sell(good, n), "market_sell", [good, n])
+
+
+func enter_test_room(people: Array[String]) -> Dictionary:
+	return _done(session.enter_test_room(people), "enter_test_room", [people])
+
+
+func ask_not_to_swear(id: String) -> Dictionary:
+	return _done(session.ask_not_to_swear(id), "ask_not_to_swear", [id])
 
 
 func hold_funeral(kind: String) -> Dictionary:

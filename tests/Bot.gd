@@ -6,6 +6,10 @@ var commands: bool = true          # false: never touches the fight, to measure 
 var evacuates: bool = true
 var camps: bool = true             # lights a fire once they are worn enough for what it risks
 var parleys: bool = true           # answers a band that waits, when one of the ways is likely enough
+static var ways_back: bool = true  # chooses how they get home by the number on the button and by who is still well
+static var echoes: bool = true               # brings another hand and another order against an echo
+var rooms: bool = true             # sends people into a side room when it looks better than even
+var vows: bool = true              # gives the order to hold back when somebody has sworn that nobody is killed who gives up
 var forges: bool = true
 var purse: int = 1700              # Gold it wants to see before it summons someone it does not need
 
@@ -55,6 +59,12 @@ func _command(sim: CombatSimulator) -> void:
 				var away: Vector2 = (u.pos - (t["at"] as Vector2)).normalized() if t["shape"] == "circle" else (t["dir"] as Vector2).orthogonal()
 				s.issue_tactical_arrow(u.pos, u.pos + (away if away != Vector2.ZERO else Vector2.LEFT) * 4.2)
 				return
+	if ways_back and WayBack.open(sim):
+		var pick: int = 1 if WayBack.chance(sim, 1) < WayBack.chance(sim, 0) else 0
+		s.choose_way_back(pick if WayBack.chance(sim, pick) <= roundi(100.0 * strength / 5.0) else 2)
+		return
+	if echoes and Echo.on(sim) and sim.the_boss() != null and Echo.presses(sim, sim.the_boss()) > 1.0 and sim.ctl.ce >= 60.0:
+		s.shift_formation("line" if str(sim.plan.get("formation", "loose")) != "line" else "loose")
 	if parleys and Parley.open(sim):
 		var way: String = ""
 		for w: String in Parley.WAYS:
@@ -67,6 +77,8 @@ func _command(sim: CombatSimulator) -> void:
 		s.leave_here(Cache.SUPPLIES)
 	if camps and Camp.problem(sim) == "" and strength / people.size() < 0.75 - 0.4 * Camp.risk(sim):
 		s.make_camp()
+	if vows and not Mercy.on(sim) and Mercy.problem(sim) == "" and people.any(func(u: CombatUnit) -> bool: return Vows.lets_be(sim, u)) and foes.any(func(m: CombatUnit) -> bool: return m.special_cd.has("leaving")):
+		s.hold_back(true)
 	if panicked >= 2 and sim.ctl.ce >= 40.0:
 		s.rally_flare(middle)
 
@@ -103,6 +115,10 @@ func manage() -> void:
 			s.assign_hero_to_station(h.hero_id, "barracks")
 	_forge()
 	_wards()
+	if rooms and not TestRooms.open(s).is_empty():
+		var who: Array[String] = suited()
+		if who.size() == TestRooms.roles(s).size() and TestRooms.chance(s, who.map(func(id: String) -> HeroData: return s.hero(id)), true) >= 55:
+			s.enter_test_room(who)
 
 
 ## Wins the wards back when there is money left over for it, with the three who fight worst.
@@ -161,8 +177,43 @@ func squad() -> Array[String]:
 	return out
 
 
+## Reads the signs of an echo: somebody else instead of the hand it knows, when there is anybody left to go.
+func _against(floor_num: int, q: Array[String]) -> Array[String]:
+	var known: String = str(Echo.at(s, floor_num)["was"]["who_id"]) if echoes and not Echo.at(s, floor_num).is_empty() else ""
+	if q.has(known):
+		for h: HeroData in s.heroes:
+			var other: Array[String] = q.duplicate()
+			other[q.find(known)] = h.hero_id
+			if not q.has(h.hero_id) and h.level >= s.hero(known).level - 3 and s.squad_objections(other, "").is_empty():
+				return other
+	return q
+
+
+## Who does what in the side room: for every role the one with the most in favour of it, as far as anybody knows.
+func suited() -> Array[String]:
+	var out: Array[String] = []
+	for i: int in TestRooms.roles(s).size():
+		var best: String = ""
+		var most: int = -999
+		for h: HeroData in s.heroes:
+			if out.has(h.hero_id) or TestRooms.objection(s, h.hero_id) != "":
+				continue
+			var n: int = 0
+			for p: Dictionary in TestRooms.parts(s, h, i):
+				n += 0 if bool(p["hidden"]) else int(p["n"])
+			for id: String in out:
+				for p: Dictionary in TestRooms.ties(s, [s.hero(id), h]):
+					n += int(p["n"])
+			if n > most:
+				most = n
+				best = h.hero_id
+		if best != "":
+			out.append(best)
+	return out
+
+
 func go(floor_num: int) -> Dictionary:
-	var q: Array[String] = squad()
+	var q: Array[String] = _against(floor_num, squad())
 	if q.is_empty():
 		return {}
 	var r: Dictionary = s.start_expedition(floor_num, q, q[0])

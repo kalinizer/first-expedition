@@ -4,7 +4,7 @@ class_name BossMemory extends RefCounted
 ## still stands in its way; and whoever comes back soon meets it hurt. When it dies, its memory dies with it. The floor's page says all of
 ## it beforehand. Numbers and words: data/mechanics.json, "boss_memory".
 ##   GameSession.bosses       floor -> {kind, name, met, by, by_id, lost, day}
-##   CombatSimulator.mind["boss"]  {by, by_id, met, scar, uid}, for the fight
+##   CombatSimulator.mind["knows"]  {by, by_id, met, scar, uid}, for the fight
 
 
 static func table() -> Dictionary:
@@ -48,14 +48,14 @@ static func wait_for(s: GameSession, mission: String) -> void:
 	var row: Dictionary = _row(s, floor_num)
 	if row.is_empty() or mission != "":
 		return
-	s.raid.mind["boss"] = {"kind": row["kind"], "by": row["by"], "by_id": row["by_id"] if s.raid_squad.has(row["by_id"]) else "", "met": row["met"], "scar": scar(s, floor_num), "uid": -1}
+	s.raid.mind["knows"] = {"kind": row["kind"], "by": row["by"], "by_id": row["by_id"] if s.raid_squad.has(row["by_id"]) else "", "met": row["met"], "scar": scar(s, floor_num), "uid": -1}
 	for m: CombatUnit in s.raid.units:          # on some floors it is there from the start
 		if m.boss and m.team == 1:
 			enter(s.raid, m)
 
 
 static func enter(sim: CombatSimulator, m: CombatUnit) -> void:
-	var b: Dictionary = sim.mind.get("boss", {})
+	var b: Dictionary = sim.mind.get("knows", {})
 	if b.is_empty() or int(b["uid"]) >= 0 or b["kind"] != m.kind:
 		return
 	b["uid"] = m.uid
@@ -67,9 +67,9 @@ static func enter(sim: CombatSimulator, m: CombatUnit) -> void:
 
 ## Metres nearer somebody seems to it because it has not forgotten them.
 static func pull(sim: CombatSimulator, u: CombatUnit, h: CombatUnit) -> float:
-	if not u.boss or not sim.mind.has("boss") or h.hero == null:
+	if not u.boss or not sim.mind.has("knows") or h.hero == null:
 		return 0.0
-	var b: Dictionary = sim.mind["boss"]
+	var b: Dictionary = sim.mind["knows"]
 	return float(table()["pull"]) if int(b["uid"]) == u.uid and h.hero.hero_id == b["by_id"] else 0.0
 
 

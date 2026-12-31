@@ -120,6 +120,179 @@
         "broken": "{who} went back to Floor {floor}. {dead} had asked for one thing."}
     }
   },
+  "vow": {
+    "_note": "core/ai/Vows.gd. chance: how likely a morning is on which somebody who has a reason swears. rest: days until the next one in the whole house, again: until the same person. heeds: loyalty from which they let themselves be asked not to. beside: metres from the portal at which they wait, last_moment: seconds before it closes at which they go after all. Per kind, fear, obey, power and hunt as in Bearing; within: how old the memory may be; days: how long it stands, back: metres an order may lead away from the nearest enemy. kept and broken: hours are hours spent together, added to or taken from what lies between them and those it was about.",
+    "on": true, "chance": 0.16, "rest": 5, "again": 21, "heeds": 35, "beside": 2.2, "last_moment": 0.9, "title": "A vow",
+    "asked": {"stress": 4.0, "loyalty": -2.0},
+    "kept": {"stress": -10.0, "loyalty": 4.0, "composure": 4.0, "hours": 10.0},
+    "broken": {"stress": 14.0, "loyalty": -2.0, "composure": -4.0, "hours": -10.0},
+    "passed": "Nothing came of what {who} swore. They have not mentioned it again.",
+    "deaf": "{who} hears you out. They do not trust you enough to take it back.",
+    "let_go": "{who} took it back because you asked. They would have liked to mean it.",
+    "no_draught": "{who} has sworn not to",
+    "kinds": {
+      "stand": {"days": 5, "back": 1.5, "power": 0.12, "fear": -8.0,
+        "what": "not to step back while {other} stood", "short": "Swore not to step back while {other} stands",
+        "sworn": "{who} will not take one step back while {other} is standing.",
+        "line": "Swore not to step back while {other} stands.", "why": "{other} pulled them out on day {day}.",
+        "price": "Hits harder. Will not get behind anybody when hurt, follows no order to fall back, and goes through the portal after {other}.",
+        "breaks": "I said I would stand.",
+        "kept": "{who} did not step back while {other} stood. {other} has asked them not to do that again.",
+        "broken": "{who} had sworn to stand by {other}, and went first."},
+      "spare": {"days": 5, "power": 0.05, "fear": -6.0, "obey": 4.0, "traits": ["Tender-Hearted", "Gentle Hands"],
+        "what": "that nobody would be killed who had given up", "short": "Swore that nobody who gives up is killed",
+        "sworn": "Whoever gives up goes home, says {who}. Theirs too.",
+        "line": "Swore that nobody is killed who has given up.", "why": "They are {trait}, and have seen enough of it.",
+        "price": "Steadier, and quicker to listen. Lets everybody run who runs. When one of yours cuts down somebody running in front of them, it is broken. The order to hold back helps.",
+        "breaks": "They had stopped. They had stopped!",
+        "kept": "They ran, and nobody went after them. {who} slept that night.",
+        "broken": "Somebody had given up and was killed all the same. {who} washed for a long time."},
+      "dry": {"days": 10, "within": 14, "power": 0.1, "fear": -4.0, "hunt": 0.2, "traits": ["Vengeful", "Proud", "Hot-Blooded", "Grudge-Bearer", "Devout", "Loyal"],
+        "what": "to touch nothing good until {other} was avenged", "short": "No draught and no warm meal until {other} is avenged",
+        "sworn": "Bread and water for {who}, until {other} is avenged.",
+        "line": "Swore off every draught and every warm meal until Floor {floor} is won. Until day {until}.", "why": "{dead} died there.",
+        "price": "Hits harder and goes for the worst of them. Draughts and the pot do nothing for them, and meals at home do not lift them.",
+        "breaks": "",
+        "kept": "Floor {floor} is won. {who} ate two plates and then sat outside for a while.",
+        "others": "Others have won Floor {floor}. {who} has taken a plate again and said nothing.",
+        "broken": "Floor {floor} still stands. {who} ate in the kitchen, at night, with the lamp out."},
+      "home": {"days": 5, "within": 12, "power": 0.04, "fear": -6.0, "traits": ["Protective", "Loyal", "Tender-Hearted", "Grateful", "Stoic", "Devout"],
+        "what": "to bring everybody home", "short": "Swore to bring everybody home",
+        "sworn": "This time everybody comes home, says {who}.",
+        "line": "Swore to bring everybody home.", "why": "{dead} did not, on day {day}.",
+        "price": "Steps into blows meant for any of the others, and goes through the portal last. One dead and it is broken.",
+        "breaks": "Go. Go! I am right behind you.",
+        "kept": "{who} counted them at the door, and then counted them again. All of them.",
+        "broken": "{who} had said everybody. They have stopped counting at the door."}
+    }
+  },
+  "wayback": {
+    "_note": "core/combat/WayBack.gd. chance: how many trips on open land have one, once the goal is won. think: seconds until the one who leads decides, drops and waits: the health of the squad under which they leave the loot or wait. down: health under which one of them is carried, without one there is no such way back. short: metres to the door under which nobody asks. risk: percent that somebody stands in the way, plus every why that is true, between least and most; 0 stays 0. hurt: share of full health the weather costs on the whole way, never below floor. heal: share of full health in the time they wait (takes). worth: health of those who stand there, band: how many at most, out of the largest band of the floor; ahead: metres off when they are seen. put_down: seconds the carried one and whoever carries them need. keep: share of the heavy loot that comes home, called: the same when they are called back on the way.",
+    "on": true, "from_floor": 4, "chance": 0.22, "think": 14.0, "drops": 0.3, "waits": 0.5, "down": 0.4, "short": 18.0, "least": 5, "most": 85, "floor": 0.15,
+    "ahead": 9.0, "put_down": 1.6, "called": 0.4, "heavy": ["gold", "rations", "scrap"], "loyalty": 1.0, "composure": 2.0,
+    "nobody": "Nobody is in the way", "somebody": "{n}% that somebody is in the way",
+    "met": "There. On the path. They were waiting for us to be tired.", "met_did": "runs into a band on the way home",
+    "met_home": "The floor was won, and then they had to win the way home as well.",
+    "called_home": "The floor is won. They dropped the bags and ran for the light.",
+    "why": {
+      "ran": {"n": 7, "most": 21, "text": "{n} of theirs got away from you today."},
+      "mercy": {"n": -10, "text": "You let some of theirs go, and they will have said so."},
+      "warned": {"n": -8, "text": "You were told where they like to wait."},
+      "late": {"n": 8, "from": 0.6, "text": "It has taken a long time. The noise has gone round."},
+      "eyes": {"n": -8, "traits": ["Cautious", "Light-Footed", "Patient", "Night Owl"], "text": "{who} goes ahead and looks first."}
+    },
+    "kinds": {
+      "weather": {
+        "title": "The weather has turned", "band": 4, "worth": 0.8, "sees": "Look at the sky. We are not going home the way we came.",
+        "options": [
+          {"label": "Go now", "hint": "Everybody loses a fifth of their health on the way, nobody dies of it", "takes": 0.0, "risk": 12, "hurt": 0.2, "keep": 1.0, "says": "Heads down. Hold on to whoever is in front.", "did": "leads them home through the storm", "home": "They came home through it, all their bags with them. The boots are still on the stove."},
+          {"label": "Wait it out", "hint": "They sit down and get a little back. Others wait it out as well", "takes": 10.0, "risk": 40, "heal": 0.06, "keep": 1.0, "says": "Against the wall. Close together. It will pass.", "did": "waits for the storm to pass", "home": "They sat in a corner until it was over and came home dry."},
+          {"label": "Leave the loot", "hint": "The portal here and now. Half the gold, rations and scrap stay", "takes": 0.0, "risk": 0, "keep": 0.5, "here": true, "says": "Drop it. All of it that is heavy.", "did": "leaves the bags in the rain", "home": "Half of what they won is lying up there in the rain."}
+        ]
+      },
+      "behind": {
+        "title": "Tracks over your tracks", "band": 6, "worth": 1.0, "sees": "Those are our footprints. And those are on top of them.",
+        "options": [
+          {"label": "Go now", "hint": "Straight back, before there are more", "takes": 0.0, "risk": 60, "keep": 1.0, "says": "Weapons out. We go home.", "did": "leads them back over the tracks", "home": "Somebody had walked in behind them and had not stayed. The bags came home full."},
+          {"label": "Let them move on", "hint": "They sit still and get a little back. Some bands lose patience", "takes": 12.0, "risk": 38, "heal": 0.05, "keep": 1.0, "says": "Quiet. Let them get bored.", "did": "lets the others get bored", "home": "They sat still until whoever was behind them had gone home. Then they did the same."},
+          {"label": "Leave the loot", "hint": "The portal here and now. Half the gold, rations and scrap stay", "takes": 0.0, "risk": 0, "keep": 0.5, "here": true, "says": "Leave the bags. They want the bags.", "did": "leaves the bags for whoever is behind them", "home": "Somebody else has half of what they won. Nobody was hurt for it."}
+        ]
+      },
+      "carried": {
+        "title": "One of them cannot walk", "pace": 0.6, "band": 5, "worth": 0.85, "sees": "{hurt} cannot walk. Somebody has to carry them.",
+        "options": [
+          {"label": "Carry them now", "hint": "It is slow, and in a fight two of them need a moment first", "takes": 0.0, "risk": 45, "keep": 1.0, "says": "On my back. Do not argue.", "did": "has somebody carried home", "home": "They carried one of their own the whole way and did not put the bags down either."},
+          {"label": "Bind them up first", "hint": "Everybody gets a tenth of their health back. It is still slow", "takes": 14.0, "risk": 58, "heal": 0.1, "keep": 1.0, "says": "Sit. Let me see that. Properly.", "did": "stops to bind somebody up", "home": "It took them an hour to bind one leg, and it held."},
+          {"label": "Leave the loot", "hint": "The portal here and now. Half the gold, rations and scrap stay", "takes": 0.0, "risk": 0, "keep": 0.5, "here": true, "says": "We carry people. Not bags.", "did": "leaves the bags and takes the wounded", "home": "They came home with everybody and half of what they won."}
+        ]
+      }
+    }
+  },
+  "echo": {
+    "_note": "core/tower/Echo.gd. after: days between the won fight and the first morning on which it can stand there again, chance: per morning from then on, stands: days it stays, rest: days between two of them in the whole Tower, season: length in days of the stretch in which one boss does this once. used: share of a boss's health that has to go through a gap before the echo has shut it. hp: its health against that of an ordinary patrol. knows: what a blow of the hand that struck last still does, presses: how much harder it hits a squad in the order it remembers. prize: share of what the first clear of that floor paid, on top of the patrol.",
+    "on": true, "after": 6, "chance": 0.2, "stands": 7, "rest": 5, "season": 14, "used": 0.12, "hp": 1.12, "knows": 0.6, "presses": 1.2,
+    "prize": {"gems": 0.3, "stones": 0.5, "gold": 0.4},
+    "title": "An echo", "name": "Echo of {boss}", "seen": "We killed that one. We all saw it.",
+    "orders": {"loose": "loose", "line": "in a line", "wedge": "in a wedge", "column": "in a column"},
+    "rises": "Something stands on Floor {floor} again. It has the shape of {boss}, and it holds itself the way {boss} did at the end.",
+    "gone": "Floor {floor} is empty again. Whatever stood there has forgotten {boss}.",
+    "signs": {
+      "stands": "What is left of {boss} stands here until day {until}. It is made of the fight of day {day}.",
+      "hand": "Its face follows {who}, who struck last. {who}'s blows do 40% less to it.",
+      "hand_gone": "It still looks for {who}, who struck last. {who} is not coming.",
+      "order": "Its footprints go round a squad that came {formation}. It hits a squad that comes like that 20% harder.",
+      "shut": "It holds a hand over {gap}. Nobody thought of {open} that day: use a {weapon}.",
+      "still": "Nobody went for {gap} that day, and it has not noticed: use a {weapon}.",
+      "prize": "On top of the patrol: {gold} gold, {gems} gems, {stones} stones."
+    },
+    "won_same": "The echo of {boss} is gone. It knew {who}'s hand, and it did not help.",
+    "won_other": "The echo of {boss} is gone. It was still watching {who} when {now} hit it."
+  },
+  "testroom": {
+    "_note": "core/tower/TestRooms.gd. chance: per morning, rest: days between two, stands: days a room is open, from_floor: cleared floors before the first. base: percent before anybody goes, plus every reason that is true of those who go, between least and most. roles: in the order the people are named; traits and traumas: points, stat: points for each one above or below from, never more than most. between: for every two who go. prize: [flat, for each floor].",
+    "on": true, "chance": 0.16, "rest": 6, "stands": 3, "from_floor": 2, "least": 5, "most": 95, "fatigue": 18.0,
+    "opens": "There is a door on Floor {floor} that was a wall yesterday. {room}. It is open until day {until}.",
+    "line": "A side room is open here until day {until}: {room}. Nobody to fight in there.",
+    "shut": "The side room on Floor {floor} is a wall again.",
+    "unknown": "You do not know {who} well enough to be sure.",
+    "risk": "One try. Nobody dies of it. When it goes wrong they come out worn, and further apart than they went in.",
+    "held": {"stress": -3.0, "composure": 3.0, "hours": 10.0},
+    "failed": {"stress": 12.0, "composure": -2.0, "hours": -6.0},
+    "why": {
+      "stress": {"from": 60, "n": -12, "text": "{who} is on edge"},
+      "calm": {"from": 65, "n": 8, "text": "{who} keeps their head"},
+      "saw": {"n": -14, "text": "{who} watched {dead} die on this floor"}
+    },
+    "between": {
+      "bonded": {"n": 14, "text": "{a} and {b} are friends"},
+      "rivals": {"n": 5, "text": "{a} and {b} will not fail in front of each other"},
+      "sworn_enemies": {"n": -30, "text": "{a} and {b} are enemies"},
+      "strangers": {"under": 8, "n": -6, "text": "{a} and {b} hardly know each other"}
+    },
+    "rooms": {
+      "weight": {
+        "name": "The Low Ceiling", "base": 38, "asks": "A slab hangs over a passage, and the chain is broken. One holds it up. The other crawls under it, takes what lies there, and crawls back.",
+        "what": "Held up a ceiling for somebody", "prize": {"stones": [1, 0.1], "scrap": [6, 0.8]},
+        "roles": [
+          {"does": "Holds the slab", "traits": {"Stoic": 10, "Patient": 12, "Thick-Skinned": 12, "Protective": 14, "Unbowed": 10, "Timid": -14, "Reckless": -8, "Light-Footed": -8}, "traumas": {"Oathbroken": -12},
+            "stat": {"is": "strength", "from": 14, "per": 1.5, "most": 24, "strong": "{who} is strong", "weak": "{who} is not strong"}},
+          {"does": "Goes under it", "traits": {"Light-Footed": 14, "Reckless": 8, "Loyal": 6, "Superstitious": -8, "Cautious": -6}, "traumas": {"Buried": -28}}
+        ],
+        "held": "{a} held the slab until {b} was out again, and then some. {b} had to tell them twice to let go.",
+        "failed": "{a} called out, {b} came back with nothing, and the slab is down. Nobody was under it."
+      },
+      "door": {
+        "name": "The Door That Shuts", "base": 40, "asks": "There are two rooms and one door, and it opens only while somebody is locked in the first. One stays behind it. The other has the second room to themselves, and has to come back.",
+        "what": "Stayed behind a locked door for somebody", "prize": {"gems": [60, 8]},
+        "roles": [
+          {"does": "Stays behind the door", "traits": {"Lone Wolf": 14, "Stoic": 10, "Loyal": 12, "Devout": 10, "Grateful": 8, "Needs Company": -16, "Disillusioned": -14, "Hot-Blooded": -8}, "traumas": {"Buried": -24, "Sole Survivor": -10}},
+          {"does": "Goes on alone", "traits": {"Protective": 12, "Loyal": 10, "Tender-Hearted": 8, "Lone Wolf": -10, "Cold-Blooded": -12, "Ambitious": -8}, "traumas": {"Deserter": -14}}
+        ],
+        "held": "The door shut on {a}. It took {b} an hour, and {a} had started to count. {b} came back.",
+        "failed": "{a} beat on the door until {b} turned round. The second room is still full."
+      },
+      "dark": {
+        "name": "The Room Without a Lamp", "base": 48, "asks": "Every light goes out in there, and stays out for whoever moves. One person sits down in the middle and waits until something can be seen.",
+        "what": "Sat in the dark until it was over", "loyalty": 2.0, "prize": {"gems": [30, 4], "gold": [400, 60]},
+        "roles": [
+          {"does": "Waits in the dark", "traits": {"Patient": 18, "Night Owl": 14, "Hollow": 12, "Devout": 10, "Stoic": 12, "Unbowed": 14, "Superstitious": -18, "Timid": -16, "Needs Company": -14, "Hot-Blooded": -10, "Reckless": -8}, "traumas": {"Buried": -26, "Deserter": -8, "Sole Survivor": -6}}
+        ],
+        "held": "{a} sat still. After a long time there was a line of light on the floor, and it led to a chest.",
+        "failed": "{a} got up. They will not say what they thought was in there with them."
+      },
+      "cup": {
+        "name": "One Cup", "base": 36, "asks": "Three go in, and it is hot, and the way out opens in the evening. There is one cup of water. One of them goes without, one drinks, and one has to watch it and say nothing.",
+        "what": "Went without, so that somebody else could drink", "loyalty": 3.0, "prize": {"rations": [10, 1.5], "gold": [300, 50]},
+        "roles": [
+          {"does": "Goes without", "traits": {"Small Eater": 14, "Tender-Hearted": 12, "Protective": 12, "Stoic": 10, "Devout": 10, "Big Eater": -18, "Grumbler": -8, "Ambitious": -6}, "traumas": {"Plague-marked": 8}},
+          {"does": "Drinks", "traits": {"Grateful": 12, "Proud": -14, "Grudge-Bearer": -6}, "traumas": {"Sole Survivor": -8}},
+          {"does": "Watches", "traits": {"Patient": 10, "Loyal": 8, "Gallows Humour": 14, "Quarrelsome": -16, "Competitive": -8}, "traumas": {"Deserter": -6}}
+        ],
+        "held": "{b} drank. {a} said they had not been thirsty. {c} looked at the wall the whole time.",
+        "failed": "They argued until the cup was on the floor. {a} has not looked at {b} since."
+      }
+    }
+  },
   "pot": {
     "_note": "core/combat/Pot.gd. base + skill * cooking + again * tries: how likely something nobody has cooked turns out. sick: share of health a bad one costs, sour: the mood after it. heal is a share of full health, power holds for the rest of this floor.",
     "on": true, "base": 0.45, "skill": 0.45, "again": 0.25, "sick": 0.05, "sour": 3.0,
