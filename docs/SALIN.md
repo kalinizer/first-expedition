@@ -50,9 +50,10 @@ Limits: a word needs a situation it fits, it tires whoever does it, and enemies 
 ## Measured (computer only, no person has played it yet)
 - Four saves of build 20 with a fight going on: with the switch off the fight, four more days and the gold are those of build 20. With it on they go on without an error.
 - The shouted word on floor 7, 60 fights for each player, seeds not used for tuning (standard error 6): good 55 % won and 2.03 dead a fight, normal 43 % and 2.63, lazy 33 % and 2.53, nobody shouting 28 % and 3.22. Good means that the copies heard wrong stay at home, normal that they do every second time. Between two neighbours the difference is within chance; between good and nobody it is not.
-- The Told, theft and the empty place were measured before the word was made stronger.
+- The Told and the empty place were measured before the word was made stronger.
 - The empty place, floors 4, 10, 17 and 22, 96 pairs of fights: won 45 without and 42 with it, deaths 2.24 and 2.44 a fight (difference 0.20, standard error 0.21).
-- Theft on floor 6, 40 seeds: open blows a shout: plain 0.22, bluff 0.30, a mix 0.23 (each about 0.06 either way). No clear best.
+- Theft on floor 6, 40 seeds, with the stronger word: open blows a shout: plain 0.63, bluff 0.70, a mix 0.73 (each about 0.07 either way), won 93, 90 and 93 %, nobody shouting 85 %. No clear best.
+- Speed of one step of a fight on a quiet computer, 12,000 steps, three times: build 20 0.84 ms, now with Salin off 0.85 ms, with it on 0.87 to 0.89 ms. Not measured on a phone.
 - The Told on floor 3, 40 fights: an echo won 92 %, The Told agreed on 95 %, disputed 65 %.
 - Fate: one question took 3 to 28 s of computing, in slices of 4 ms, so up to 100 s on the screen of a computer. A phone is slower.
 
