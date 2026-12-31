@@ -63,7 +63,7 @@ func _hang() -> void:
 		for back: float in t["behind"]:
 			var foot: Vector3 = fire - Vector3(0, 0, back)
 			if _free(foot, float(t["wide"]) * 0.5 + 0.2) and not _sheets.any(func(o: HungCloth) -> bool: return o.position.distance_to(foot) < 9.0):
-				var sheet: HungCloth = HungCloth.new(foot, fire, crowd().figures._lean, int(t["each"]))
+				var sheet: HungCloth = HungCloth.new(foot, fire, crowd().figures._lean, t)
 				_sheets.append(sheet)
 				add_child(sheet)
 				break
@@ -85,6 +85,7 @@ static func _free(at: Vector3, half: float) -> bool:
 func _choose(s: GameSession, dark: float) -> void:
 	var used: Dictionary = {}
 	for sheet: HungCloth in _sheets:
+		sheet.let_through(crowd().actors.values().any(func(a: Dictionary) -> bool: return sheet.hides(a["pos"])))
 		var near: Array[Array] = []
 		if dark > 0.0:
 			for id: String in crowd().actors:
@@ -104,6 +105,8 @@ shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled;
 uniform vec3 day = vec3(1.0);
 uniform float fire = 0.0;                // how much of the light comes from the fire in front of it
+uniform float bright = 1.0;
+uniform float thin = 0.0;                // holes in it, while somebody stands behind it
 uniform float wide = 5.6;
 uniform float tall = 3.9;
 varying vec3 at;
@@ -113,20 +116,24 @@ void vertex() {
 	VERTEX.z += loose * 0.10 * sin(TIME * 1.1 + at.x * 1.3);
 }
 void fragment() {
+	if (thin > 0.5 && mod(floor(FRAGCOORD.x) + floor(FRAGCOORD.y), 2.0) < 0.5) {
+		discard;
+	}
 	float fold = 0.94 + 0.06 * sin(at.x * 5.2 + sin(at.y * 1.4) * 0.7);
 	float hem = 1.0 - 0.18 * COLOR.a * step(at.y, 0.42);
 	vec2 off = vec2(at.x / (wide * 0.62), (at.y - tall * 0.30) / (tall * 0.95));
 	float glow = fire * exp(-dot(off, off) * 0.9) * (0.96 + 0.04 * sin(TIME * 9.0) * sin(TIME * 5.3));
-	ALBEDO = COLOR.rgb * mix(1.0, fold * hem, COLOR.a) * (day * mix(1.0, 0.55, fire) + vec3(1.35, 0.78, 0.34) * glow);
+	ALBEDO = COLOR.rgb * mix(1.0, fold * hem, COLOR.a) * (day * mix(1.0, 0.55, fire) + vec3(1.35, 0.78, 0.34) * glow) * bright;
 }
 "
 	static var _shader: Shader
 	var casts: Array[Thrown] = []
 	var fire: Vector3
+	var rule: Dictionary                 # "cloth" or "fight" in data/salin_shadows.json
 	var _look: ShaderMaterial = ShaderMaterial.new()
 
-	func _init(foot: Vector3, light: Vector3, lean: Basis, each: int) -> void:
-		var t: Dictionary = ToldSize.table()["cloth"]
+	func _init(foot: Vector3, light: Vector3, lean: Basis, t: Dictionary) -> void:
+		rule = t
 		fire = light
 		position = foot
 		if _shader == null:
@@ -135,19 +142,27 @@ void fragment() {
 		_look.shader = _shader
 		_look.set_shader_parameter("wide", float(t["wide"]))
 		_look.set_shader_parameter("tall", float(t["tall"]))
+		_look.set_shader_parameter("bright", float(t.get("bright", 1.0)))
 		var node: MeshInstance3D = MeshInstance3D.new()
 		node.mesh = _sew(float(t["wide"]), float(t["tall"]))
 		node.material_override = _look
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		node.basis = Basis(lean.x, lean.y, Vector3.BACK)      # as upright as the people are, see LiveFigures
 		add_child(node)
-		for i: int in each:
+		for i: int in int(t["each"]):
 			var c: Thrown = Thrown.new(self, lean)
 			casts.append(c)
 			add_child(c)
 
 	func reaches(p: Vector3) -> bool:
-		return absf(p.y - fire.y) < 1.0 and p.z > position.z + 0.3 and Vector2(p.x - fire.x, p.z - fire.z).length() < float(ToldSize.table()["cloth"]["reach"])
+		return absf(p.y - fire.y) < 1.0 and p.z > position.z + 0.3 and Vector2(p.x - fire.x, p.z - fire.z).length() < float(rule["reach"])
+
+	## The strip of ground it hides from the camera.
+	func hides(p: Vector3) -> bool:
+		return absf(p.x - position.x) < float(rule["wide"]) * 0.5 + 0.3 and p.z < position.z and p.z > position.z - float(rule["tall"]) * 1.3
+
+	func let_through(yes: bool) -> void:
+		_look.set_shader_parameter("thin", float(yes))
 
 	func shine(day: Color, dark: float) -> void:
 		_look.set_shader_parameter("day", Vector3(day.r, day.g, day.b))
@@ -178,7 +193,10 @@ void fragment() {
 				for o: Thrown in casts:
 					if c == null and typeof(o.who) == TYPE_STRING and o.who == "":
 						c = o
+				if c == null:                # the last one is still fading: at the next look
+					continue
 				c.come(a[1], a[2])
+			c._leaves = false
 			c.goal = a[2]
 		return now
 
@@ -240,6 +258,7 @@ uniform float grown = 1.0;
 uniform float half_wide = 2.6;
 uniform float strength = 0.0;
 uniform float middle = 0.0;
+uniform float tall = 3.8;
 varying float side;
 varying float high;
 void vertex() {
@@ -251,7 +270,7 @@ void vertex() {
 	POSITION = PROJECTION_MATRIX * (VIEW_MATRIX * vec4(foot + vec3(p.x, 0.0, 0.14) + up * p.y, 1.0));
 }
 void fragment() {
-	if (abs(side) > half_wide || high < 0.24) {
+	if (abs(side) > half_wide || high < 0.24 || high > tall) {
 		discard;
 	}
 	ALBEDO = vec3(0.045, 0.025, 0.05);
@@ -286,6 +305,7 @@ void fragment() {
 	var _size: float = 1.0
 	var _there: float = 0.0              # 0 to 1, how far it has come up
 	var _leaves: bool = false
+	var _upright: Basis
 	var _foot_x: float = INF
 	var _body: MeshInstance3D = MeshInstance3D.new()
 	var _floor: MeshInstance3D = MeshInstance3D.new()
@@ -293,6 +313,7 @@ void fragment() {
 
 	func _init(on: HungCloth, lean: Basis) -> void:
 		sheet = on
+		_upright = lean.inverse()
 		if _shade == null:
 			_shade = Shader.new()
 			_shade.code = SHADE
@@ -300,9 +321,10 @@ void fragment() {
 			_strip.code = STRIP
 		_looks[0].shader = _shade
 		_looks[1].shader = _strip
-		_looks[0].set_shader_parameter("unleaned", lean.inverse())
+		_looks[0].set_shader_parameter("unleaned", _upright)
+		_looks[0].set_shader_parameter("tall", float(on.rule["tall"]) - 0.1)
 		_looks[0].set_shader_parameter("up", lean.y)
-		_looks[0].set_shader_parameter("half_wide", float(ToldSize.table()["cloth"]["wide"]) * 0.5 - 0.22)
+		_looks[0].set_shader_parameter("half_wide", float(on.rule["wide"]) * 0.5 - 0.22)
 		_floor.mesh = QuadMesh.new()
 		for i: int in 2:
 			var m: MeshInstance3D = [_body, _floor][i]
@@ -338,8 +360,10 @@ void fragment() {
 			_body.skin = b.mesh.skin
 			_body.skeleton = _body.get_path_to(b.bones)
 		_body.global_transform = b.mesh.global_transform
-		var t: Dictionary = ToldSize.table()["cloth"]
-		var high: float = LiveFigures._kind(b.kind).tall * b.node.basis.x.length() * (0.74 if b.act == "sit" or b.act == "kneel" else 1.0)
+		var t: Dictionary = sheet.rule
+		var head: int = b.bones.find_bone("head")
+		var crown: float = (_upright * (b.mesh.global_basis * b.bones.get_bone_global_pose(head).origin)).y + 0.34 * b.node.basis.x.length() if head >= 0 else 2.2
+		var high: float = maxf(0.6, crown)     # as they stand, sit or bend now
 		grown = minf(_size, (float(t["tall"]) - 0.12) / high)
 		# Away from the fire, as a shadow goes, and never past the end of the cloth
 		var off: float = at.x - sheet.fire.x

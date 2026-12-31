@@ -23,5 +23,6 @@
 	"danger": "They say {name} put them all in danger. Nobody came to harm.",
 	"blamed": "Some say {dead} died because of {name}. It was {by}.",
 	"silent": "{name} did more than most here, and hardly anybody speaks of it."},
-"cloth": {"wide": 5.6, "tall": 3.9, "behind": [2.7, 3.2, 3.7], "reach": 4.6, "from_night": 0.12, "to_night": 0.4, "each": 2, "at_once": 4, "lit": 7.0}
+"cloth": {"wide": 5.6, "tall": 3.9, "behind": [2.7, 3.2, 3.7], "reach": 4.6, "from_night": 0.12, "to_night": 0.4, "each": 2, "at_once": 4},
+"fight": {"wide": 4.4, "tall": 3.3, "reach": 4.6, "each": 2, "at_once": 4, "lit": 7.0, "bright": 0.5}
 }
