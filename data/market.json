@@ -1,0 +1,34 @@
+{
+ "_note": "core/citadel/Market.gd. goods: gold for one at price 1.0, usual: how many lie there on a good day, brings: how many come in a day. least, most: bounds of the price. sell: share of the price you get for your own; least / most is above it, so nobody can live from buying and selling. moves: how far one bought or sold takes the price. back: how much of the way home the price goes in a day. lean, rich: how much grows (1.0 is usual) under and over which it shows. cut: price of food while a side of this world that hates you holds the road. shops: what somebody of a house who has stopped going up opens, by what their hands are best at. opens: days after moving in, folk: people it takes, tax: gold a day, fails: days of a bad market until it closes.",
+ "on": true,
+ "goods": {
+  "rations": {"name": "Rations", "icon": "ration", "gold": 30, "usual": 14, "brings": 5, "least": 0.6, "most": 2.0, "keep": 10},
+  "scrap": {"name": "Scrap", "icon": "scrap", "gold": 70, "usual": 5, "brings": 1, "least": 0.7, "most": 1.8, "keep": 0}
+ },
+ "rules": {"sell": 0.28, "moves": 0.03, "back": 0.25, "lean": 0.75, "rich": 1.2, "cut": 1.3, "opens": 4, "folk": 3, "tax": 25, "fails": 12, "again": 10, "shops": 6},
+ "shops": {
+  "cooking": {"name": "bakery", "good": "rations", "more": 3},
+  "blacksmithing": {"name": "scrapyard", "good": "scrap", "more": 1},
+  "alchemy": {"name": "apothecary", "good": "", "more": 0, "tax": 45},
+  "carpentry": {"name": "joinery", "good": "", "more": 0, "tax": 40},
+  "tactics": {"name": "tavern", "good": "", "more": 0, "tax": 45},
+  "": {"name": "general store", "good": "rations", "more": 1}
+ },
+ "text": {
+  "opened": "{who} has opened a {shop} in the village.",
+  "closed": "The {shop} of the {house} house has closed. Nobody could buy anything.",
+  "passed": "The {house} house keeps the {shop} open. {who}'s name stays over the door.",
+  "lean": "Little is growing up there, and everybody knows it. Food is dear.",
+  "rich": "It is a good year. Food is cheap.",
+  "cut": "The road is not safe. Whoever brings food wants to be paid for that.",
+  "plain": "An ordinary day at the market.",
+  "crisis": "There is hardly any food at the market, and what there is costs twice as much.",
+  "over": "Carts have come through. There is food at the market again.",
+  "none": "Nobody has a shop yet. Whoever stops going up and founds a house may open one.",
+  "sold_out": "There is none left today",
+  "no_gold": "Not enough gold",
+  "nothing": "You have none to spare",
+  "bought": "Bought {n} {what} for {gold}.",
+  "sold": "Sold {n} {what} for {gold}."
+ }
+}
