@@ -3,7 +3,7 @@ EXTRA[part] keeps what a plain piece does not have, one entry for each point: uv
 _h=np.load(H+f"/heads/{KIND}.npz"); AT=json.load(open(H+"/heads/atlas.json")); EXTRA={}
 SKINTEX,DARK,BROWS,IRIS,WHITE,LOCK=9,10,11,12,13,14                     # how the shader reads a corner; see live_figure.gdshader
 code=lambda how,ramp=1,step=0:(ramp/16,step/16,how/16)
-_eyes=_h["white0_p"]; EY=_eyes[:,2].mean(); EX=np.abs(_eyes[:,0]).mean(); EF=_eyes[:,1].min(); BIG=(.955 if MAN else .965)
+_eyes=_h["white0_p"]; EY=_eyes[:,2].mean(); EX=np.abs(_eyes[:,0]).mean(); EF=_eyes[:,1].min(); BIG=(.905 if MAN else .925)
 bump=lambda x,c,w:np.exp(-((x-c)/w)**2); step_=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
 def grown(p):
     """From a schoolboy of a cartoon to a grown one: calmer eyes, a longer face, a jaw, a nose with a bridge."""

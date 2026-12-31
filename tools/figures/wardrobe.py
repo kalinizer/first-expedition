@@ -36,11 +36,6 @@ def mail():
     drape("body_mail",.50,"steel",(-180,180),how=DIM,pleat=.45,rows=7); drape("body_mail",.80,"cloth",(146,214),hem="gold",out=.016,pleat=.7,hemw=.05); drape("body_mail",.80,"cloth",(-34,34),hem="gold",out=.016,pleat=.7,hemw=.05); PART[0]="body_mail"
     girdle(T,pz+.012*k,.056); pouch(T,64,pz-.045*k,.9); collar("steel",.060,.010,.010,None,0,"neck_01",how=DIM); collar("under",.075,.002,.004)
     stud(*surf(T,0,nk.z-.21*k,.004*k),.030); 
-def harness_chest(ramp="steel",trim="gold",off=.026,ridge=.016,part_z=.30):
-    """A breastplate and a back plate that follow the ribs, with a ridge down the middle, and bands over the belly."""
-    form=lambda q,nr:(ridge*np.exp(-(q[:,0]/(.040*k))**2)*(nr[:,1]<0)*np.clip((nk.z-.04*k-q[:,2])/(.10*k),0,1)+.010*np.exp(-((np.abs(q[:,0])-.085*k)/(.050*k))**2-((q[:,2]-(nk.z-.17*k))/(.060*k))**2)*(nr[:,1]<0))*k
-    a=suit(("spine_02","spine_03","clavicle"),off*k,ramp,z=(nk.z-part_z*k,nk.z-.035*k),relax=12,trim=trim,bead=.0062,shape=form,keep=lambda c:abs(c[0])<.185*k,fine_=.9)
-    b=[suit(("spine_01","spine_02","pelvis"),(off-.004-.0045*i)*k,ramp,z=(nk.z-part_z*k-.055*k*(i+1)-.012*k,nk.z-part_z*k-.055*k*i+.012*k),relax=6,trim=ramp,bead=.0042,shape=lambda q,nr:form(q,nr)*.6,fine_=.9) for i in range(2)]; return a,b
 def plated():
     body("plate"); PART[0]="body_plate"; u=suit(TORSO+ARMS,.009*k,"under",fold=.003,fine_=.35); base_legs("under",.003); boot("steel",.30,0,straps=0,how=None); palms("steel"); a,b=harness_chest(); T=layer(u,a,*b)
     for sd,_ in SIDES: s,e=JN("upperarm_"+sd),JN("lowerarm_"+sd); tube_(s,e,[.34,.40,.60,.80,.86],[.018,.014,.014,.015,.019],"steel","upperarm_"+sd,16,"steel")

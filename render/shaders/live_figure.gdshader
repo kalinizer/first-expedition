@@ -8,6 +8,7 @@ uniform sampler2D face_art : source_color, filter_linear_mipmap_anisotropic, rep
 uniform sampler2D detail_art : filter_linear_mipmap, repeat_enable;           // R hair, G cloth, B leather, A steel
 #include "live_common.gdshaderinc"
 uniform vec3 sun = vec3(-0.42, 0.62, 0.66);
+uniform float keep = 0.20;                               // how much of their own color people keep however dark the place is
 uniform float edge = 0.40;                               // the light along the side the sun is on, which sets people off from the ground
 uniform vec3 edge_color : source_color = vec3(1.0, 0.92, 0.80);
 instance uniform float row : instance_index(0) = 0.0;
@@ -113,7 +114,7 @@ void fragment() {
 			float soft = mix(smoothstep(0.34, 0.60, t + grain_ * 0.10), t, 0.45);
 			float k = 0.55 + 2.45 * soft * shut_out + grain_ * 0.9 - (how == 4.0 ? 0.6 : 0.0);
 			if (ramp == 1.0) {
-				k = how == 2.0 ? 0.70 + 1.95 * smoothstep(0.26, 0.86, t) * shut_out + grain_ * 0.6 + d.g * 1.1 + d.a * 0.8 : 1.15 + 2.05 * smoothstep(0.28, 0.66, t) * shut_out;
+				k = how == 2.0 ? 0.70 + 1.95 * smoothstep(0.26, 0.86, t) * shut_out + grain_ * 0.6 + d.g * 1.1 + d.a * 0.8 : 1.80 + 1.50 * smoothstep(0.28, 0.62, t * shut_out);
 			}
 			if (fixed_step >= 0.0) {
 				k = fixed_step + (soft - 0.6) * 0.9;
@@ -130,7 +131,7 @@ void fragment() {
 	float rim = pow(1.0 - clamp(n.z, 0.0, 1.0), 3.0) * smoothstep(0.0, 0.6, dot(normalize(n.xy + vec2(1e-4)), normalize(s.xy)));
 	NORMAL = normalize(front);
 	ALBEDO = mix(c, vec3(1.0), mods.x);
-	EMISSION = (c * 1.1 + vec3(0.03)) * edge_color * rim * edge * open + own * 0.6 + c * mods.w * (ramp > 8.5 && how < 9.0 ? 1.7 : 0.10) + vec3(mods.x * 0.5) + c * mods.z
+	EMISSION = c * keep + (c * 1.1 + vec3(0.03)) * edge_color * rim * edge * open + own * 0.6 + c * mods.w * (ramp > 8.5 && how < 9.0 ? 1.7 : 0.10) + vec3(mods.x * 0.5) + c * mods.z
 		+ c * lamp * (1.0 + clamp(dot(n.xy, lampside), 0.0, 1.0) * 1.4);
 	ROUGHNESS = 1.0;
 	ALPHA = a;
