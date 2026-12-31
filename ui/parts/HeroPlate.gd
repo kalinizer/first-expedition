@@ -3,6 +3,8 @@ class_name HeroPlate extends Control
 ## side has the colour of their rank, so that can be read before the stars are. The words stand in the shade at its foot.
 ## A wide one is a heading: the words on the left, and the person in a panel at the right.
 
+const FIGURES: bool = true             # tall panels show the whole drawn figure. false: the painted face as a close-up
+const TALL_ENOUGH: float = 200.0       # from this height on
 const DEEP: Array[Color] = [Color("382c2c"), Color("382c2c"), Color("24414f"), Color("3f3168"), Color("6e4412"), Color("7d2a1a"), Color("6b2038"), Color("6a5f58")]
 const EDGE: float = 4.0                # the stroke in the colour of the rank
 
@@ -150,6 +152,9 @@ func _stand() -> void:
 	if size.x < 4.0 or size.y < 4.0:
 		return
 	_set_in_words()
+	if FIGURES and not plain and not dark and not _wide() and size.y >= TALL_ENOUGH:
+		_stand_whole()
+		return
 	var under: float = _words.get_combined_minimum_size().y + 8.0 if _words != null and not _wide() else 0.0
 	if _face == null or not size.is_equal_approx(_box):
 		_box = size
@@ -177,6 +182,37 @@ func _stand() -> void:
 	_face.size = size
 	_face.position = Vector2.ZERO
 	_face.pivot_offset = size / 2.0
+	_face.scale.x = -1.0 if mirror else 1.0
+	_veil.queue_redraw()
+	queue_redraw()
+
+
+## The whole person as the drawn pixel figure, feet just behind the words. In a panel this tall that shows who they are, what they wear
+## and what they carry, and it is the picture of them that the game itself uses.
+func _stand_whole() -> void:
+	var under: float = _words.get_combined_minimum_size().y if _words != null else 0.0
+	var r: Rect2 = _pane()
+	var s: float = PageGround.lean_of(r.size)
+	var tall: float = minf(size.y - under + 14.0, (r.size.x - s) * 2.7)
+	var box: Vector2 = Portrait.WHOLE.size * (tall / Portrait.WHOLE.size.y)
+	if _face == null or not size.is_equal_approx(_box):
+		_box = size
+		if _face != null:
+			_face.queue_free()
+		_face = Portrait.make(look, star, hero != null and hero.engraving_awake, 1)
+		_face.broken = hero != null and hero.weapon_broken()
+		_face.state = "ready"
+		_face.clip_contents = false
+		_face.custom_minimum_size = box
+		add_child(_face)
+		move_child(_face, 0)
+	_face.size = box
+	# It is drawn at whole pixels, so it may come out taller than asked for. Then the hair stays in the picture and the boots go behind the words
+	var f: float = get_tree().root.content_scale_factor if is_inside_tree() else 1.0
+	var k: float = tall / Portrait.WHOLE.size.y
+	var real: float = Portrait.WHOLE.size.y * (roundf(k * f) / f if k * f >= 1.75 else k)
+	_face.position = Vector2(r.position.x + (r.size.x - s) * lean + s * 0.5 - box.x * 0.5 + 5.0, maxf(size.y - under + 14.0, real - 3.0) - box.y).round()
+	_face.pivot_offset = box / 2.0
 	_face.scale.x = -1.0 if mirror else 1.0
 	_veil.queue_redraw()
 	queue_redraw()
