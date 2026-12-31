@@ -136,11 +136,12 @@ func _eye() -> void:
 func _cannot_be() -> void:
 	var s: GameSession = _fought(9601)
 	var one: String = _all_of(s)[0]
-	var before: PackedByteArray = var_to_bytes(s.salin.get("watched", []))
+	var before: PackedByteArray = bytes(s)
+	same(s.swear_oath("1:d0:alone")["ok"], false, "nothing to swear to before the first fight is over")
 	var many: Array = range(61).map(func(i: int) -> String: return "%s:%d:%d" % [one, i, i])
 	for bad: Array in [["nobody:0:10"], [one + ":10:5"], [one + ":-5:5"], [one + ":0:401"], [one + ":0"], [one + ":a:b"], [one + ":0:99999999999999999999"], [one + ":0:1.5"], [""], [one + ":0:10", "nobody:0:10"], [s.heroes[6].hero_id + ":0:10"], many]:
 		same(s.watched_fight(_spans(bad))["ok"], false, "not believed: %s" % str(bad).left(60))
-	same(var_to_bytes(s.salin.get("watched", [])), before, "and nothing of it is kept")
+	same(bytes(s), before, "and a no leaves nothing behind in the account")
 	check(s.watched_fight(_spans([one + ":0:400"]))["ok"], "to the last tick is believed")
 	same(s.watched_fight(_spans([one + ":0:300"]))["ok"], false, "but only once for a fight")
 	s.finish_expedition()
@@ -161,6 +162,18 @@ func _both_orders() -> void:
 	check(late.watched_fight(spans)["ok"], "or right after it")
 	same(var_to_bytes(late.salin), var_to_bytes(early.salin), "it comes to the same")
 	var row: Dictionary = early.salin["watched"][0]
+	for first: bool in [true, false]:                 # somebody is dragged off: they were on the screen all the same
+		var s: GameSession = _fought(9617)
+		var off: CombatUnit = _ours(s)[2]
+		off.gone = true
+		var said: Dictionary = {}
+		if first:
+			said = s.watched_fight(_spans([off.hero.hero_id + ":0:400"]))
+		s.raid.taken = {"uid": off.uid, "by": "Goblin", "may": true}
+		s.finish_expedition()
+		if not first:
+			said = s.watched_fight(_spans([off.hero.hero_id + ":0:400"]))
+		check(said["ok"] and s.hero(off.hero.hero_id) == null, "somebody who was dragged off had been there, told %s" % ("before" if first else "after"), str(said))
 	same([row["day"], row["floor"], row["spans"]], [early.clock.day(), 3, Array(spans)], "day, floor and stretches are kept")
 
 
@@ -211,7 +224,7 @@ func _deaths() -> void:
 	same([r["wrong"], r["right"]], [squad[1], squad[2]], "others were beside them, so whoever says alone is wrong")
 	check(a.loyalty < loyal[0] and b.loyalty > loyal[1], "it costs with the one and gives with the other")
 	var v: Dictionary = Witness.of(s, squad[0])["versions"][squad[1]]
-	same([v["stance"], (v["old"] as Array).size()], ["shielding", 1], "they see it as it was, and what they thought stays written down")
+	same([v["stance"], (v["old"] as Array).size()], ["", 1], "they do not say alone any more, and what they thought stays written down")
 	check(Oath.open(s).is_empty(), "and nobody disagrees any more")
 	check(Deeds.all(s)[-1]["kind"] in ["oath", "word_kept"] and Deeds.all(s)[-1]["who"] == [squad[2]] and Minds.sound(s) == "", "an oath is a deed")
 	# Blame: 3 says that 2 could have helped.

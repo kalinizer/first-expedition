@@ -15,7 +15,7 @@
  "portal": "The portal was held as long as it could be."
 },
 "deaths": {
- "alone": {"says": "{dead} was alone.", "other": "{dead} was not alone. They stepped in front of somebody."},
+ "alone": {"says": "{dead} was alone.", "other": "{dead} was not alone."},
  "running": {"says": "{dead} was running.", "other": "{dead} stood their ground."},
  "blame": {"says": "{name} could have saved {dead}.", "other": "I could not have helped {dead}."}
 },
