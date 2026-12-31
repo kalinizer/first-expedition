@@ -78,6 +78,11 @@ static func panel(r: Rect2, lean: float) -> PackedVector2Array:
 	return slice(r, lean, 0.0, r.size.y)
 
 
+## A strip of ink on the world, for one line of words. Both its ends lean.
+static func strip(c: CanvasItem, r: Rect2, dark: float = 0.80) -> void:
+	c.draw_colored_polygon(panel(r, r.size.y * LEAN * 1.6), Color(UiKit.SLATE, dark))
+
+
 ## A stroke down the leaning left side of a panel.
 static func left_edge(r: Rect2, lean: float, wide: float) -> PackedVector2Array:
 	return PackedVector2Array([r.position + Vector2(lean, 0), r.position + Vector2(lean + wide, 0), r.position + Vector2(wide, r.size.y), r.position + Vector2(0, r.size.y)])
