@@ -1,5 +1,5 @@
 class_name SynthesisEngine extends RefCounted
-## One person is spent on another. forecast() is what the screen shows; commit() is what happens.
+## One person, or several one after the other, is spent on another. forecast() is what the screen shows; commit() is what happens.
 ## Both use the same numbers, so the forecast is never a lie. Only the exact share and the skill are rolled.
 
 const STATS: Array[String] = ["strength", "dexterity", "intelligence", "stamina"]
@@ -7,6 +7,7 @@ const SHARE_MIN: float = 0.35
 const SHARE_MAX: float = 0.60
 const TRAIT_CHANCE: float = 0.40        # that a habit of theirs comes through as well
 const MOST_TRAITS: int = 4
+const AT_ONCE: int = 5                 # how many can go in together
 
 
 static func sanity_cost(host: HeroData, fodder: HeroData, bonds: SocialBondManager) -> float:

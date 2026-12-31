@@ -323,6 +323,10 @@ func treat(id: String, method: String) -> Dictionary:
 	return _done(session.treat(id, method), "treat", [id, method])
 
 
+func synthesize(host_id: String, fodder_ids: Array[String]) -> Dictionary:
+	return _done(session.synthesize(host_id, fodder_ids), "synthesize", [host_id, fodder_ids])
+
+
 func commit_synthesis(host_id: String, fodder_id: String) -> Dictionary:
 	return _done(session.commit_synthesis(host_id, fodder_id), "commit_synthesis", [host_id, fodder_id])
 

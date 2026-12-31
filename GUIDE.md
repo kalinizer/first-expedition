@@ -55,6 +55,7 @@ someone round the back, or break it. Below half health it roars, and frightened 
 **Numbers I changed to fit three floors:**
 - Skill fusions need fewer repetitions. The document's figure sits beside mine in `data/skills.json` as `design_count`.
 - Synthesis gives half the listed 35 to 60%. At full strength one sacrifice beat eight levels.
+- Up to five people can go into the Pad at once (`GameSession.synthesize`). It is exactly the same as one after the other, price included, and all of them go or nobody does.
 - Facilities are already built. Their full-game prices are not charged.
 
 ## Two mistakes in the document's shader

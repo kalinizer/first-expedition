@@ -1605,14 +1605,78 @@ func synthesis_problem(host: HeroData, fodder: HeroData) -> String:
 
 
 func commit_synthesis(host_id: String, fodder_id: String) -> Dictionary:
+	return synthesize(host_id, [fodder_id] as Array[String])
+
+
+## What several at once would give and cost: exactly the sum of doing it one after the other.
+func synthesize_forecast(host: HeroData, gone: Array[HeroData]) -> Dictionary:
+	var out: Dictionary = {}
+	var after: HeroData = HeroData.from_dict(host.to_dict())         # somebody who is grown in the middle of it learns nothing from the rest
+	for fodder: HeroData in gone:
+		var f: Dictionary = SynthesisEngine.forecast(after, fodder, bonds)
+		f["panic"] = float(f["panic"]) * _panic_scale()
+		after.gain_xp(int(f["xp"]))
+		if out.is_empty():
+			out = f
+			continue
+		for k: String in SynthesisEngine.STATS:
+			for n: int in 2:
+				out["stats"][k][n] += f["stats"][k][n]
+		for k: String in ["xp", "sanity", "panic"]:
+			out[k] += f[k]
+		out["harmonised"] = out["harmonised"] or f["harmonised"]
+		for x: String in f["traits"]:
+			if not (out["traits"] as Array).has(x):
+				(out["traits"] as Array).append(x)
+	return out
+
+
+## Why these cannot go on the Pad together, or nothing.
+func synthesize_problem(host: HeroData, gone: Array[HeroData]) -> String:
+	if gone.size() > SynthesisEngine.AT_ONCE:
+		return "The Pad takes %d at a time" % SynthesisEngine.AT_ONCE
+	for i: int in gone.size():
+		if gone.find(gone[i]) != i:
+			return "Nobody can be used up twice"
+		var why: String = synthesis_problem(host, gone[i])
+		if why != "":
+			return why
+	return "" if not gone.is_empty() else synthesis_problem(host, null)
+
+
+## Everybody on the list is spent on the one who stays, one after the other, at the price each of them always had. All of them or nobody.
+func synthesize(host_id: String, fodder_ids: Array[String]) -> Dictionary:
 	var host: HeroData = hero(host_id)
-	var fodder: HeroData = hero(fodder_id)
-	var why: String = synthesis_problem(host, fodder)
+	var gone: Array[HeroData] = []
+	for id: String in fodder_ids:
+		gone.append(hero(id))
+	var why: String = synthesize_problem(host, gone)
 	if why != "":
 		return no(why)
 	Revolt.broke(self, "revolt_pad")
-	Reading.seen(self, "pad", false, heroes.map(func(o: HeroData) -> String: return o.hero_id))
 	FairyWish.broke(self, "pad")
+	var each: Array[Dictionary] = []
+	for fodder: HeroData in gone:
+		each.append(_use_up(host, fodder))
+	fairy_says("synthesis", "bad")
+	var out: Dictionary = each[-1].duplicate(true)
+	for r: Dictionary in each.slice(0, -1):
+		for k: String in SynthesisEngine.STATS:
+			out["stats"][k] += r["stats"][k]
+		for k: String in ["share", "xp", "levels", "sanity", "panic"]:
+			out[k] += r[k]
+		for k: String in ["trait", "fragment", "note"]:
+			if out[k] == "":
+				out[k] = r[k]
+	out["share"] = float(out["share"]) / each.size()
+	out["each"] = each
+	out["ok"] = true
+	out["reason"] = ""
+	return out
+
+
+func _use_up(host: HeroData, fodder: HeroData) -> Dictionary:
+	Reading.seen(self, "pad", false, heroes.map(func(o: HeroData) -> String: return o.hero_id))
 	var result: Dictionary = SynthesisEngine.commit(host, fodder, bonds, _next_stream("SYNTHESIS"), _panic_scale())
 	_strip(fodder)
 	memorial.record_death(fodder, world_of(fodder).world_name, clock.day(), "Synthesised into " + host.hero_name, 0, {"way": "pad", "into": host.hero_id})
@@ -1636,9 +1700,8 @@ func commit_synthesis(host_id: String, fodder_id: String) -> Dictionary:
 	if result["note"] == "Ego Fracture":
 		haunted[host.hero_id] = {"name": fodder.given_name(), "nights": 12}
 		say("%s answers to two names now." % host.given_name(), "bad")
-	fairy_says("synthesis", "bad")
-	result["ok"] = true
-	result["reason"] = ""
+	result["id"] = fodder.hero_id
+	result["name"] = fodder.given_name()
 	return result
 
 

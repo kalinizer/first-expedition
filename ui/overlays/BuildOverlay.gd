@@ -14,7 +14,7 @@ const ORDER: Array[String] = ["plaza", "barracks", "yard", "memorial", "mess", "
 const SIGNS: Dictionary = {"plaza": "summon", "barracks": "bed", "yard": "yard", "memorial": "archive", "mess": "pot", "smithy": "anvil", "workshop": "flask",
 	"altar": "stone", "synthesis": "chain", "quarters": "crown", "arena": "duel", "tactics": "plan", "gifts": "gift", "promotion": "door"}
 const ROOMS: Dictionary = {"plaza": "Summon someone", "barracks": "Who sleeps where", "memorial": "Look at the shelf", "smithy": "Forge a weapon", "workshop": "Make something",
-	"altar": "Compose a stone", "synthesis": "Choose two people", "quarters": "Who sleeps where", "arena": "Hold a bout", "gifts": "Choose a gift", "promotion": "Choose someone"}
+	"altar": "Compose a stone", "synthesis": "Choose who stays", "quarters": "Who sleeps where", "arena": "Hold a bout", "gifts": "Choose a gift", "promotion": "Choose someone"}
 
 var tab: String = "buildings"
 var listed: bool = true                    # false for somebody who came from a building and has already chosen

@@ -89,7 +89,7 @@ static func about(s: GameSession, id: String) -> Array:
 				return [sign, "No cook", UiKit.RED if s.citadel.rations < s.heroes.size() * 1.5 else UiKit.LINE]
 			return [sign, "%s cooks" % here[0].given_name() if here.size() == 1 else "%d cooks" % here.size(), UiKit.GREEN]
 		"synthesis":
-			return [sign, "Two go in", UiKit.VIOLET]
+			return [sign, "One stays", UiKit.VIOLET]
 		"promotion":
 			var ready: int = s.heroes.filter(func(h: HeroData) -> bool: return PromotionEngine.problem(h, s.citadel.stones) == "").size()
 			return [sign, "Nobody is ready" if ready == 0 else "One is ready" if ready == 1 else "%d are ready" % ready, UiKit.GOLD if ready > 0 else UiKit.LINE]

@@ -1,26 +1,30 @@
 class_name SynthesisCircle extends Control
-## The violet circle, and the two cards that lie on it. It burns round the edge while the button is held.
+## The violet circle, and the cards that lie on it: one stays, up to five go. It burns round the edge while the button is held.
 
-signal lifted(stays: bool)                 # one of the cards was touched
+signal lifted(id: String)                  # one of the cards was touched
 
 var share: float = 0.0
 var _stays: Control
-var _goes: Control
-var _goes_plate: HeroPlate
+var _goes: Array[Control] = []         # one card, or a small one for each when there are several
+var _goes_plates: Array[Control] = []
 
 
-func lay(host: HeroData, fodder: HeroData) -> void:
+func lay(host: HeroData, gone: Array[HeroData]) -> void:
 	UiKit.clear(self)
-	_goes_plate = null
-	_goes = _place(fodder, false)
+	_goes_plates.clear()
+	_goes.clear()
+	for h: HeroData in gone:
+		_goes.append(_place(h, false) if gone.size() == 1 else _small(h))
+	if gone.is_empty():
+		_goes.append(_place(null, false))
 	_stays = _place(host, true)
 	_arrange()
 
 
 func burn(to: float) -> void:
 	share = to
-	if _goes_plate != null:
-		_goes_plate.modulate = Color.WHITE.lerp(Color(0.34, 0.30, 0.38), to)
+	for p: Control in _goes_plates:
+		p.modulate = Color.WHITE.lerp(Color(0.34, 0.30, 0.38), to)
 	queue_redraw()
 
 
@@ -48,11 +52,33 @@ func _place(h: HeroData, stays: bool) -> Control:
 			UiKit.label("Stays" if stays else "Is gone", 13, UiKit.GREEN if stays else UiKit.RED, "strong")], -2))
 		plate._words.offset_bottom = -15           # the card leans, and its last line with it
 		if not stays:
-			_goes_plate = plate
-		c = HeroPlate.pressable(plate, false, func() -> void: lifted.emit(stays))
+			_goes_plates.append(plate)
+		c = HeroPlate.pressable(plate, false, func() -> void: lifted.emit(h.hero_id))
 		c.tooltip_text = "Take %s off the circle" % h.given_name()
 	add_child(c)
 	return c
+
+
+## Only a face with a red edge: the names stand in the list.
+func _small(h: HeroData) -> Control:
+	var b: Button = Button.new()
+	b.flat = true
+	b.focus_mode = Control.FOCUS_NONE
+	b.clip_contents = true
+	b.tooltip_text = "Take %s off the circle" % h.given_name()
+	b.pressed.connect(func() -> void: lifted.emit(h.hero_id))
+	var face: Control = HeroPlate.face(h, Vector2(10, 10))
+	face.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	face.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	b.add_child(face)
+	var edge: Panel = Panel.new()
+	edge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	edge.add_theme_stylebox_override("panel", UiKit.box(Color.TRANSPARENT, UiKit.RED, 0, 0.0, 1))
+	edge.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	b.add_child(edge)
+	_goes_plates.append(face)
+	add_child(b)
+	return b
 
 
 func _middle() -> Vector2:
@@ -69,7 +95,20 @@ func _arrange() -> void:
 		return
 	var tall: float = clampf(_radius() * 1.16, 124.0, 230.0)
 	var wide: float = maxf(tall * 0.68, minf(98.0, size.x / 2.0 - 6.0))      # a name has to fit, on the smallest screen too
-	for side: Array in [[_goes, -1.0], [_stays, 1.0]]:
+	var cards: Array = [[_stays, 1.0]]
+	if _goes.size() == 1:
+		cards.append([_goes[0], -1.0])
+	else:                                   # two beside each other, as many rows as it takes, on the ground one card would have
+		var rows: int = ceili(_goes.size() / 2.0)
+		var cell: Vector2 = Vector2(minf((_middle().x - 12.0) / 2.0, wide * 0.62), minf(tall * 0.62, (minf(size.y, tall * 1.45) - 5.0 * (rows - 1)) / rows))
+		for i: int in _goes.size():
+			var last: bool = i == _goes.size() - 1 and _goes.size() % 2 == 1
+			var c: Control = _goes[i]
+			c.custom_minimum_size = Vector2.ZERO
+			c.size = cell
+			c.rotation_degrees = 0.0
+			c.position = _middle() + Vector2(-6.0 - cell.x * (1.5 if last else 2.0 - i % 2) - (2.5 if last else 5.0 * (1 - i % 2)), (cell.y + 5.0) * (i / 2 - rows / 2.0) + 2.5)
+	for side: Array in cards:
 		var c: Control = side[0]
 		c.custom_minimum_size = Vector2.ZERO
 		c.size = Vector2(wide, tall)

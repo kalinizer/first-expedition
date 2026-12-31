@@ -10,7 +10,7 @@ const SYSTEMS: Array[Array] = [
 	["memorial", "The shelf by the plaza is the Memorial Archive. I hope you will not need it. You will need it."],
 	["smithy", "The Smithy is warm. Put someone in it and we can forge, and mend what broke up there."],
 	["gift", "You may give people things now. Tap someone and choose Gift. They all like something."],
-	["synthesis", "The violet circle on the Middle Terrace is the Synthesis Pad. Two go in. I am required to mention it."],
+	["synthesis", "The violet circle on the Middle Terrace is the Synthesis Pad. One stays and the others go in. I am required to mention it."],
 	["promotion", "The doors on the High Keep are the Promotion Chamber. One goes in, at the end of what they can be."],
 	["dig", "There is something under the rubble. Press Ruins and give someone a shovel."],
 	["workshop", "We could raise a workshop. Bows, shields, and potions that help people sleep."],
