@@ -67,7 +67,7 @@ static func fight(sim: CombatSimulator, s: GameSession, more: int = 1) -> void:
 
 
 ## The word is out: a holds their eye in front, b goes round and strikes. b heard it, and goes round on the wrong side.
-static func shout(sim: CombatSimulator, seconds: float = 4.0) -> void:
+static func shout(sim: CombatSimulator, seconds: float = 4.0, side: float = 1.2) -> void:
 	var ours: Array[CombatUnit] = sim.living(0)
 	var a: CombatUnit = ours[0]
 	var b: CombatUnit = ours[1]
@@ -79,9 +79,9 @@ static func shout(sim: CombatSimulator, seconds: float = 4.0) -> void:
 	var way: Vector2 = (a.pos - at).normalized()
 	sim.mind["salin"]["fight"]["now"] = {"id": "well", "bluff": false, "target": mark.uid if mark != null else -1, "since": sim.time, "wait": seconds,
 		"cast": {"a": a.hero.hero_id, "b": b.hero.hero_id}, "why": "", "does": {
-			a.uid: [{"does": "bait", "to": "target", "side": "front", "when": 0, "at": at + way * 1.8, "done": false}],
-			b.uid: [{"does": "round", "to": "target", "side": "front", "when": 0, "at": at + way.rotated(0.9) * 2.6, "done": false},
-				{"does": "strike", "to": "target", "side": "", "when": 1, "at": at + way.rotated(0.9) * 1.1, "done": false}]}}
+			a.uid: [{"does": "bait", "to": "target", "side": "front", "when": 0, "at": at + way * 2.2, "done": false}],
+			b.uid: [{"does": "round", "to": "target", "side": "front", "when": 0, "at": at + way.rotated(side) * 3.2, "done": false},
+				{"does": "strike", "to": "target", "side": "", "when": 1, "at": at + way.rotated(side) * 1.3, "done": false}]}}
 
 
 static func say(sim: CombatSimulator, text: String) -> void:

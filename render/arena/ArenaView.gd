@@ -12,6 +12,7 @@ const CHEST_FOE: float = 1.45
 const CHEST_BOSS: float = 2.3
 const TOP_ROOM: float = 46.0             # what the interface keeps at the top, in interface units
 const TOP_ROOM_BOSS: float = 76.0        # his bar takes more
+const ORDERS_WIDE: float = 215.0         # what the orders on the right take, in interface units, less the usual margin
 const TALL: float = 2.85                 # how high a person reaches on screen, name included, in metres across the view
 const TALL_BOSS: float = 4.7
 const WIDER: float = 1.2                 # how much farther back the camera stands than the closest frame that fits
@@ -761,12 +762,13 @@ func _aim_camera(delta: float) -> void:
 		box = box.expand(own.get_center() + ahead)
 	for t: Dictionary in sim.telegraphs:
 		box = box.expand(Vector2((t["at"] as Vector2).x, (t["at"] as Vector2).y * tilt))
-	if salin != null:
-		for s: Dictionary in SalinShadows.places(sim):
-			var stands: Vector2 = Vector2((s["at"] as Vector2).x, (s["at"] as Vector2).y * tilt)
-			box = box.merge(Rect2(stands - Vector2(0.6, TALL), Vector2(1.2, TALL)))
 	var shape: Vector2 = get_viewport().get_visible_rect().size
 	var half: float = tan(deg_to_rad(camera.fov / 2.0))
+	if salin != null:                    # a shadow has to be seen before its body moves, so not under the orders on the right
+		var orders: float = ORDERS_WIDE / shape.y * 2.0 * half * clampf(camera.goal_distance, NEAREST, FARTHEST)
+		for s: Dictionary in SalinShadows.places(sim):
+			var stands: Vector2 = Vector2((s["at"] as Vector2).x, (s["at"] as Vector2).y * tilt)
+			box = box.merge(Rect2(stands - Vector2(0.6, TALL), Vector2(1.2 + orders, TALL)))
 	# Top and bottom of the free part of the screen, as shares of its height
 	var top: float = ((TOP_ROOM_BOSS if boss else TOP_ROOM) + hint_room) / shape.y
 	var bottom: float = 1.0 - (SquadCard.TALL + 20.0 + foot_room) / shape.y
