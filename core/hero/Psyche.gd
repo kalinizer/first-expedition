@@ -8,6 +8,7 @@ const WINDED: String = "[Winded]"
 const FALLS_BACK: String = "[Falls back]"
 const SWORN_ENEMY: String = "[Sworn Enemy]"
 const BROKEN: String = "[Broken]"
+const SWORN: String = "[Swore to stand]"
 
 
 ## 0 to 100. hp_ratio, deaths seen and menace (boss aura, telegraphs, darkness) come from the battlefield.

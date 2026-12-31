@@ -51,6 +51,8 @@ static func serve(sim: CombatSimulator) -> void:
 	var dish: Dictionary = t["dishes"][p["kind"]]
 	var cook: CombatUnit = sim.unit(int(p["cook"]))
 	for u: CombatUnit in sim.in_it(0):
+		if Vows.dry(sim, u):
+			continue
 		if p["good"]:
 			u.hp = minf(u.max_hp, u.hp + u.max_hp * float(dish.get("heal", 0.0)))
 			u.power *= float(dish.get("power", 1.0))

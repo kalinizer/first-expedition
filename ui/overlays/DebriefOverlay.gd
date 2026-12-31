@@ -4,7 +4,7 @@ class_name DebriefOverlay extends Sheet
 signal done
 signal again                             # they want to see it once more
 
-const SHOW: Array[String] = ["death", "taken", "leaves", "pair", "ground", "surprise", "pot", "parley", "turn", "reserve", "spared", "nemesis", "grudge", "keeper", "left_one", "yield", "left_killed", "structure_down", "boss_kill", "trace", "find", "camp", "last_kill", "chain", "fusion", "awaken", "refusal", "guard", "stair_held", "stair_fell", "sign", "weapon_own", "part", "mended", "scavenge", "throws", "flask", "shatter", "panic", "phase", "ambush_sprung", "ambush", "shop", "evac"]
+const SHOW: Array[String] = ["death", "taken", "vow", "leaves", "pair", "ground", "surprise", "pot", "parley", "turn", "reserve", "spared", "nemesis", "grudge", "keeper", "left_one", "yield", "left_killed", "structure_down", "boss_kill", "trace", "find", "camp", "last_kill", "chain", "fusion", "awaken", "refusal", "guard", "stair_held", "stair_fell", "sign", "weapon_own", "part", "mended", "scavenge", "throws", "flask", "shatter", "panic", "phase", "ambush_sprung", "ambush", "shop", "evac"]
 const MAX_MARKS: int = 7
 
 var report: Dictionary
@@ -54,6 +54,9 @@ func _ready() -> void:
 	for w: Dictionary in report.get("wishes", []):
 		right.add_child(UiKit.section(str(w["title"])))
 		right.add_child(UiKit.para(str(w["text"]), 15, UiKit.PAPER))
+	if report.has("vow"):
+		right.add_child(UiKit.section(str(report["vow"]["title"])))
+		right.add_child(UiKit.para(str(report["vow"]["text"]), 15, UiKit.PAPER if report["vow"]["kept"] else UiKit.RED))
 	if report.has("surprise"):
 		right.add_child(UiKit.section(str(report["surprise"]["title"])))
 		right.add_child(UiKit.para(str(report["surprise"]["text"]), 15, UiKit.PAPER))
@@ -232,6 +235,8 @@ static func describe(e: Dictionary) -> Array:
 			var did: String = {"pay": "%s pays them off" % who, "scare": "%s scares them off" % who, "talk": "%s talks them round" % who}[e["way"]]
 			var tried: String = {"pay": "They will not take %s's money" % who, "scare": "They laugh at %s" % who, "talk": "They will not listen to %s" % who}[e["way"]]
 			return ["person", did if e["taken"] else tried, UiKit.GREEN if e["taken"] else UiKit.EMBER]
+		"vow":
+			return ["person", "%s breaks a vow" % who, UiKit.RED]
 		"camp":
 			return ["flare", "A fire. %s sits up" % who, UiKit.GOLD]
 		"shop":

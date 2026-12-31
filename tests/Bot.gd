@@ -6,6 +6,7 @@ var commands: bool = true          # false: never touches the fight, to measure 
 var evacuates: bool = true
 var camps: bool = true             # lights a fire once they are worn enough for what it risks
 var parleys: bool = true           # answers a band that waits, when one of the ways is likely enough
+var vows: bool = true              # gives the order to hold back when somebody has sworn that nobody is killed who gives up
 var forges: bool = true
 var purse: int = 1700              # Gold it wants to see before it summons someone it does not need
 
@@ -67,6 +68,8 @@ func _command(sim: CombatSimulator) -> void:
 		s.leave_here(Cache.SUPPLIES)
 	if camps and Camp.problem(sim) == "" and strength / people.size() < 0.75 - 0.4 * Camp.risk(sim):
 		s.make_camp()
+	if vows and not Mercy.on(sim) and Mercy.problem(sim) == "" and people.any(func(u: CombatUnit) -> bool: return Vows.lets_be(sim, u)) and foes.any(func(m: CombatUnit) -> bool: return m.special_cd.has("leaving")):
+		s.hold_back(true)
 	if panicked >= 2 and sim.ctl.ce >= 40.0:
 		s.rally_flare(middle)
 

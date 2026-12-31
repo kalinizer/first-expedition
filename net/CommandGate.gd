@@ -18,7 +18,7 @@ const COMMANDS: Dictionary = {
 	"craft_item": ["word"], "use_item": ["word", "word"], "start_dig": ["word"], "restore_ward": ["count"], "use_ruin": ["word", "word"],
 	"seek_engraving": ["word", "word"], "assign_terrace": ["word", "count"], "spar": ["word", "word"], "sell_stones": ["count"], "turn_decree": ["word"],
 	"appoint": ["word", "word"], "wear": ["word", "count"], "set_overtime": ["word", "flag"], "dispatch_trainee": ["word"], "wait_until_dawn": [],
-	"hold_funeral": ["word"], "set_guarded": ["word", "flag"], "answer_proposal": ["word", "flag"], "hear": ["word"],
+	"hold_funeral": ["word"], "ask_not_to_swear": ["word"], "set_guarded": ["word", "flag"], "answer_proposal": ["word", "flag"], "hear": ["word"],
 	"clear_report": [], "live": ["count"], "come_back": [],          # the server does these itself
 }
 

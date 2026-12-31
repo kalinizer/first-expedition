@@ -111,6 +111,8 @@ func _about_floor(s: GameSession) -> Control:
 		c.add_child(_note("person", FairyWish.line(s), UiKit.RED))
 	if Seasons.squad_line(s, _floor, _squad) != "":
 		c.add_child(_note(str(Seasons.row(Seasons.now(s)["id"])["sign"]), Seasons.squad_line(s, _floor, _squad), UiKit.GOLD))
+	for v: Dictionary in Vows.open(s):
+		c.add_child(_sworn(s, v))
 	if SideDoors.is_door(_floor):
 		c.add_child(_note("eye", SideDoors.row(_floor)["rule"], UiKit.MARK))
 	var asked: Dictionary = Errands.on(s, _floor) if s.lived else {}
@@ -193,6 +195,23 @@ func _about_floor(s: GameSession) -> Control:
 	if int(bp.reward["stones"]) > 0:
 		pays.add_child(UiKit.cost("stone", str(int(bp.reward["stones"])) if not cleared else "maybe"))
 	return UiKit.col([UiKit.scroll(c), UiKit.section("This pays" if _mission != "" else "Patrol pays" if cleared else "First clear pays", "%d%% today" % roundi(part * 100.0) if roundi(part * 100.0) != 100 else ""), pays], 8)
+
+
+## What somebody has sworn, and the one thing to be done about it. Whether it counts here stands beside it.
+func _sworn(s: GameSession, v: Dictionary) -> Control:
+	var out: VBoxContainer = UiKit.col([_note("star", "%s. %s" % [_h(v["who"]).given_name(), Vows.line(s, v["who"])], UiKit.GOLD)], 4)
+	if _squad.has(v["who"]) and v["other"] != "" and not _squad.has(v["other"]):
+		out.add_child(_note("eye", "It means nothing up there without %s." % v["other_name"], UiKit.SOFT))
+	var why: String = Vows.problem(s, v["who"])
+	if why != "":
+		out.add_child(_note("person", why, UiKit.SOFT))
+	else:
+		out.add_child(UiKit.button("Ask them not to", "", func() -> void:
+			var r: Dictionary = GameState.ask_not_to_swear(v["who"])
+			if not r["ok"]:
+				EventBus.lobby_note.emit(r["reason"], "bad")
+			_refresh(), "person"))
+	return out
 
 
 ## One button: to the side doors while one stands open, or from a side door back to the Tower.

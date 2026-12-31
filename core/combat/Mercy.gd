@@ -53,14 +53,14 @@ static func blow(sim: CombatSimulator, u: CombatUnit) -> float:
 ## Whom somebody still goes for: not those who are already on their way out.
 static func foes(sim: CombatSimulator, u: CombatUnit) -> Array[CombatUnit]:
 	var all: Array[CombatUnit] = sim.in_sight()
-	if not on(sim) or not listens(u):
+	if (not on(sim) or not listens(u)) and not Vows.lets_be(sim, u):
 		return all
 	return all.filter(func(m: CombatUnit) -> bool: return not m.special_cd.has("leaving"))
 
 
 ## Whether a blow that would have killed lets them go instead.
 static func spares(sim: CombatSimulator, t: CombatUnit, by: CombatUnit) -> bool:
-	if not on(sim) or t.boss or cold(t) or by == null or by.hero == null or not listens(by):
+	if t.boss or cold(t) or by == null or by.hero == null or (not on(sim) or not listens(by)) and not (t.special_cd.has("leaving") and Vows.lets_be(sim, by)):
 		return false
 	_let_go(sim, t)
 	return true
