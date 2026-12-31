@@ -78,6 +78,7 @@ func run() -> void:
 	_fits()
 	_without_bait()
 	_reserve()
+	_off_guard()
 	_dark()
 	_replayed()
 	finished = true
@@ -407,6 +408,23 @@ func _without_bait() -> void:
 	_body(late.raid, "b").speed = 0.1
 	late.shout_word("well")
 	same(_line(late.raid), _body(late.raid, "b").label + " came too late.", "nobody strikes in it, and the one who was late is named")
+
+
+## Whoever was startled is open to everybody for a while, and nobody is without a word that worked.
+func _off_guard() -> void:
+	var s: GameSession = _stage()
+	var t: CombatUnit = s.raid.units.filter(func(u: CombatUnit) -> bool: return u.team == 1 and not u.boss)[0]
+	same(SalinFight.opening(t), 1.0, "nobody is off guard before")
+	SalinFight._startle(s.raid, t)
+	check(SalinFight.opening(t) > 1.2, "a word that worked leaves it open", str(SalinFight.opening(t)))
+	same(t.tag, "Off guard", "and that can be read above it")
+	var plain: float = SalinFight.opening(t)
+	t.boss = true
+	check(SalinFight.opening(t) > 1.0 and SalinFight.opening(t) < plain, "a boss less so")
+	t.boss = false
+	for i: int in 70:
+		s.raid._tick_timers(t, 0.1)
+	same(SalinFight.opening(t), 1.0, "and it passes")
 
 
 ## Party 2 carries what it knows, though it is not on the field yet.

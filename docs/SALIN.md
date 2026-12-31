@@ -50,15 +50,17 @@ Limits: a word needs a situation it fits, it tires whoever does it, and enemies 
 ## Measured (computer only, no person has played it yet)
 - Four saves of build 20 with a fight going on: with the switch off the fight, four more days and the gold are those of build 20. With it on they go on without an error.
 - The shouted word on floor 7, 60 fights for each player, seeds not used for tuning (standard error 6): good 55 % won and 2.03 dead a fight, normal 43 % and 2.63, lazy 33 % and 2.53, nobody shouting 28 % and 3.22. Good means that the copies heard wrong stay at home, normal that they do every second time. Between two neighbours the difference is within chance; between good and nobody it is not.
-- The Told, theft and the empty place were measured before the word was made stronger.
+- The Told and the empty place were measured before the word was made stronger.
 - The empty place, floors 4, 10, 17 and 22, 96 pairs of fights: won 45 without and 42 with it, deaths 2.24 and 2.44 a fight (difference 0.20, standard error 0.21).
-- Theft on floor 6, 40 seeds: open blows a shout: plain 0.22, bluff 0.30, a mix 0.23 (each about 0.06 either way). No clear best.
+- Theft on floor 6, 40 seeds, with the stronger word: open blows a shout: plain 0.63, bluff 0.70, a mix 0.73 (each about 0.07 either way), won 93, 90 and 93 %, nobody shouting 85 %. No clear best.
+- Speed of one step of a fight on a quiet computer, 12,000 steps, three times: build 20 0.84 ms, now with Salin off 0.85 ms, with it on 0.87 to 0.89 ms. Not measured on a phone.
 - The Told on floor 3, 40 fights: an echo won 92 %, The Told agreed on 95 %, disputed 65 %.
 - Fate: one question took 3 to 28 s of computing, in slices of 4 ms, so up to 100 s on the screen of a computer. A phone is slower.
 
 ## Known problems
 - For a lazy player the ready-made word almost never works (0.1 times a fight): with the usual five along there is always a wrong copy. That is the point of the game, but it may read as broken.
-- Only the word "Well!" and only floor 7 were measured in fights.
+- Only the word "Well!" was measured in fights. Since then a word that worked also leaves everybody near it "Off guard" for 6 seconds: they take half as much again from every blow, a boss a quarter. Measured with that on seeds not used before: floor 7, 40 pairs, 48 % won against 22 % without the word (+0.25, error 0.07); floor 22, 44 pairs, 61 % against 41 % (+0.20, error 0.08).
+- **On floors where the wall has to be held the word does not help.** Floor 14: 41 % against 54 % in 100 pairs, 54 % against 57 % in another 72. The shout itself works (487 health off them in 8 seconds), but then all of them strike back at once, those left stand further off, our people do not leave the wall to reach them, and after 40 seconds the lead is gone. Tried without any gain: a stronger and longer effect, weaker blows from whoever is off guard, a pause before the next wave, a longer rest after it, and keeping the squad's saved skills. Not solved.
 - At 740 x 360 the legend and the line crowd the fight during the first two shouts.
 - The marks on the parts of The Told crowd together when the boss bends.
 - A move for two and "held while others got away" are offered in tests, but never came up in the fights the helpers played.

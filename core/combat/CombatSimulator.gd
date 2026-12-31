@@ -2825,7 +2825,7 @@ func _strike(u: CombatUnit, t: CombatUnit, factor: float) -> void:
 	if stuck:
 		dmg *= float(CombatRules.rules("arrow_shield")["share"])
 		events.append({"t": "guard", "uid": t.uid})
-	dmg *= CombatRules.open_to(t, u.style)
+	dmg *= CombatRules.open_to(t, u.style) * SalinFight.opening(t)
 	if hand_kind(u) == "staff":
 		Winter.burns(self, t)
 	if t.guard > 0.0 and (front or bool(combo.get("break_guard", false))) and u.style != "magic":
