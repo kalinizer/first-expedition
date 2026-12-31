@@ -254,32 +254,45 @@ func _send_reserve() -> void:
 
 ## What the squad has found, with every way out of it and what that costs. It goes away by itself when the one who leads decides.
 func _ask() -> void:
-	var open: bool = not Surprise.of(sim).is_empty() and Surprise.of(sim)["state"] == "open" and sim.outcome == "" and sim.in_it(1).is_empty()
+	var home: bool = WayBack.open(sim)
+	var open: bool = (home or not Surprise.of(sim).is_empty() and Surprise.of(sim)["state"] == "open") and sim.outcome == "" and sim.in_it(1).is_empty()
 	if not open:
 		if _question != null:
 			_question.queue_free()
 			_question = null
+			_cards.visible = true
+			if _rooms != null:
+				_rooms.visible = true
 		return
+	var low: bool = home and size.y < 480.0
 	if _question == null:
 		var ways: HBoxContainer = UiKit.row([], 10)
-		for i: int in Surprise.options(sim).size():
-			var o: Dictionary = Surprise.options(sim)[i]
+		var all: Array = WayBack.options(sim) if home else Surprise.options(sim)
+		for i: int in all.size():
+			var o: Dictionary = all[i]
 			var b: Button = UiKit.button(str(o["label"]), "", _answer.bind(i))
-			b.custom_minimum_size = Vector2(200, 48)
-			var way: VBoxContainer = UiKit.col([b, UiKit.para(str(o["hint"]), 13, UiKit.SOFT)], 4)
-			way.custom_minimum_size = Vector2(200, 0)
+			b.custom_minimum_size = Vector2(160 if low else 200, 48)
+			var way: VBoxContainer = UiKit.col([b, UiKit.para(WayBack.hint(sim, i) if home else str(o["hint"]), 13, UiKit.SOFT)], 4)
+			way.custom_minimum_size = Vector2(160 if low else 200, 0)
 			ways.add_child(way)
-		var c: VBoxContainer = UiKit.col([UiKit.label(str(Surprise.row(sim)["title"]), 20, UiKit.GOLD, "title"), UiKit.para(str(Surprise.row(sim)["sees"]), 15, UiKit.TEXT), ways], 6)
+		var c: VBoxContainer = UiKit.col([UiKit.label(str((WayBack.row(sim) if home else Surprise.row(sim))["title"]), 20, UiKit.GOLD, "title"), UiKit.para(WayBack.sees(sim) if home else str(Surprise.row(sim)["sees"]), 15, UiKit.TEXT), ways], 6)
+		if home:                         # what the numbers under the buttons are made of
+			c.add_child(UiKit.para(" ".join(WayBack.lines(sim)), 13, UiKit.SOFT))
 		_question = PanelContainer.new()
 		_question.add_theme_stylebox_override("panel", UiKit.cut(Color(UiKit.SLATE, 0.94)))
 		_question.add_child(c)
 		add_child(_question)
 	_question.reset_size()               # the lines know how often they break only once they know how wide they are
 	_question.position = Vector2((size.x - _question.size.x) * 0.5, 96.0)      # over the field, clear of the people below
+	if low:                              # nobody fights while they look back, so it may stand where the map and the people are
+		_question.position = Vector2(8.0, 48.0)
+		_cards.visible = false
+		if _rooms != null:
+			_rooms.visible = false
 
 
 func _answer(i: int) -> void:
-	var r: Dictionary = GameState.answer_surprise(i)
+	var r: Dictionary = GameState.choose_way_back(i) if WayBack.open(sim) else GameState.answer_surprise(i)
 	if not r["ok"]:
 		flash_reason(r["reason"], 2.4)
 
@@ -618,6 +631,8 @@ static func objective(s: CombatSimulator) -> String:
 		return "%s, %s" % [where, Turn.row(s)["goal"]]
 	if Trace.waiting(s):
 		return "%s, quiet now" % where
+	if WayBack.on(s):
+		return "%s won, %s" % [where, "the way home" if foes == 0 else "%d in the way" % foes]
 	if s.bp.mission_mode == "Boss":
 		return where
 	if s.bp.mission_mode == "Survival":

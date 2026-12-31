@@ -134,7 +134,8 @@ static func tick(sim: CombatSimulator, dt: float) -> void:
 	Parley.tick(sim, dt)
 	Camp.tick(sim, dt)
 	Surprise.tick(sim, dt)
-	if Camp.on(sim) or Surprise.waits(sim):
+	WayBack.tick(sim, dt)
+	if Camp.on(sim) or Surprise.waits(sim) or WayBack.on(sim):
 		return
 	var calm: bool = sim.in_it(1).is_empty()
 	_listen(sim)
@@ -279,6 +280,8 @@ static func point(sim: CombatSimulator, at: Vector2) -> Dictionary:
 		return {"ok": false, "reason": "There is nowhere to point"}
 	if not (at.x >= 0.0 and at.y >= 0.0 and at.x < sim.bp.size.x and at.y < sim.bp.size.y):
 		return {"ok": false, "reason": "There is nothing there"}
+	if WayBack.on(sim):
+		return {"ok": false, "reason": "They are on their way home"}
 	var room: int = sim.bp.room_of(at)
 	if _done(sim, room) and room != sim.bp.goal_room:
 		return {"ok": false, "reason": "They have been there"}
@@ -296,6 +299,8 @@ static func place(sim: CombatSimulator, u: CombatUnit) -> Vector2:
 		return Camp.seat(sim, u)
 	if Surprise.waits(sim):
 		return Surprise.place(sim, u)
+	if WayBack.on(sim):
+		return WayBack.place(sim, u)
 	var room: int = int(sim.tour["aim"])
 	if room < 0:
 		return Vector2.INF

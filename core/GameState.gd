@@ -394,6 +394,10 @@ func answer_surprise(i: int) -> Dictionary:
 	return _order(session.answer_surprise.bind(i))
 
 
+func choose_way_back(i: int) -> Dictionary:
+	return _order(session.choose_way_back.bind(i))
+
+
 func hold_back(on: bool) -> Dictionary:
 	return _order(session.hold_back.bind(on))
 

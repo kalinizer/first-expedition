@@ -1863,6 +1863,7 @@ func _set_up_raid(floor_num: int, people: Array[HeroData], leader_id: String, st
 		Mercy.remember(self, DeterministicStream.derive(root, "MERCY", int(cursors["RAID"])))
 		Parley.lay(self)
 		Vows.bring(self)
+		WayBack.lay(self, mission)
 	Trace.lay(raid, traces)
 
 
@@ -2149,6 +2150,11 @@ func answer_surprise(i: int) -> Dictionary:
 	return _written(Surprise.order(raid, i), ["surprise", i]) if raid != null else no("Nobody is in the Tower")
 
 
+## How they get home once the goal is won, see WayBack.
+func choose_way_back(i: int) -> Dictionary:
+	return _written(WayBack.order(raid, i), ["wayback", i]) if raid != null else no("Nobody is in the Tower")
+
+
 ## An answer to a band that waits for one, see Parley. The gold goes from home, and only if they take it.
 func answer_band(way: String) -> Dictionary:
 	if raid == null:
@@ -2366,6 +2372,7 @@ func finish_expedition() -> Dictionary:
 		patrols_today = _patrols() + 1
 		patrol_day = clock.day()
 	Taken.bring_home(self, r)
+	WayBack.bring_home(self, r)
 	raid = null
 	raid_squad.clear()
 	support.clear()

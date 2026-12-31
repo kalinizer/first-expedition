@@ -66,7 +66,7 @@ func _draw() -> void:
 		if f["by"] == "" and view.place.unseen.at(f["at"]) > 0.4:
 			var at: Vector2 = to_map(f["at"])
 			draw_colored_polygon(PackedVector2Array([at + Vector2(0, -5), at + Vector2(5, 0), at + Vector2(0, 5), at + Vector2(-5, 0)]), UiKit.GOLD)
-	var goal: Vector2 = _held(to_map(sim.bp.objective_point()), 10.0)
+	var goal: Vector2 = _held(to_map(sim.bp.objective_point() if not WayBack.on(sim) else sim.bp.spawn_point()), 10.0)
 	draw_line(goal + Vector2(-3, 7), goal + Vector2(-3, -7), UiKit.TEXT, 2.0)
 	draw_colored_polygon(PackedVector2Array([goal + Vector2(-2, -7), goal + Vector2(8, -3.5), goal + Vector2(-2, 0)]), UiKit.RED)
 	for u: CombatUnit in sim.units:

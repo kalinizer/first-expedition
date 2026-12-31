@@ -1865,7 +1865,7 @@ func _advance(u: CombatUnit, dt: float) -> void:
 		if to == Vector2.INF or u.pos.distance_to(to) < 0.5:
 			u.set_state("idle")
 		else:
-			_walk(u, to, dt, _shape("march"))
+			_walk(u, to, dt, _shape("march") * WayBack.pace(self))
 		return
 	var last: bool = next_wave >= bp.enemy_squad_definitions.size()
 	var shape: Vector2 = Vector2((0.6 if u.uid % 2 == 0 else -0.6) + (0.0 if u.style == "melee" else -2.4), (u.uid - 2) * 1.5)
@@ -3166,6 +3166,8 @@ func _tick_portal(dt: float) -> void:
 		for u: CombatUnit in units:
 			if u.gone and not Taken.is_him(self, u):
 				outcome = "evacuated"
+		if outcome == "evacuated" and WayBack.called_back(self):
+			outcome = "clear"
 		if not night.is_empty():
 			outcome = NightWatch.ending(self)
 
@@ -3209,7 +3211,7 @@ func _check_end(dt: float) -> void:
 		return                           # over when nobody is left up here, however quiet it is
 	if in_it(1).is_empty():
 		quiet += dt
-		if next_wave >= bp.enemy_squad_definitions.size() and (bp.ward.is_empty() or _ward_stands() and ward_home()) and quiet > 1.6 and (quiet > MOURN_WAIT or not _mourning()) and not Surprise.waits(self) and not Trace.waiting(self):
+		if next_wave >= bp.enemy_squad_definitions.size() and (bp.ward.is_empty() or _ward_stands() and ward_home()) and quiet > 1.6 and (quiet > MOURN_WAIT or not _mourning()) and not Surprise.waits(self) and not Trace.waiting(self) and not WayBack.holds(self):
 			outcome = "clear"
 			for d: Dictionary in drops:
 				d["taken"] = true

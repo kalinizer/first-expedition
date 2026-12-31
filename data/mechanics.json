@@ -162,6 +162,48 @@
         "broken": "{who} had said everybody. They have stopped counting at the door."}
     }
   },
+  "wayback": {
+    "_note": "core/combat/WayBack.gd. chance: how many trips on open land have one, once the goal is won. think: seconds until the one who leads decides, drops and waits: the health of the squad under which they leave the loot or wait. down: health under which one of them is carried, without one there is no such way back. short: metres to the door under which nobody asks. risk: percent that somebody stands in the way, plus every why that is true, between least and most; 0 stays 0. hurt: share of full health the weather costs on the whole way, never below floor. heal: share of full health in the time they wait (takes). worth: health of those who stand there, band: how many at most, out of the largest band of the floor; ahead: metres off when they are seen. put_down: seconds the carried one and whoever carries them need. keep: share of the heavy loot that comes home, called: the same when they are called back on the way.",
+    "on": true, "from_floor": 4, "chance": 0.22, "think": 14.0, "drops": 0.3, "waits": 0.5, "down": 0.4, "short": 18.0, "least": 5, "most": 85, "floor": 0.15,
+    "ahead": 9.0, "put_down": 1.6, "called": 0.4, "heavy": ["gold", "rations", "scrap"], "loyalty": 1.0, "composure": 2.0,
+    "nobody": "Nobody is in the way", "somebody": "{n}% that somebody is in the way",
+    "met": "There. On the path. They were waiting for us to be tired.", "met_did": "runs into a band on the way home",
+    "met_home": "The floor was won, and then they had to win the way home as well.",
+    "called_home": "The floor is won. They dropped the bags and ran for the light.",
+    "why": {
+      "ran": {"n": 7, "most": 21, "text": "{n} of theirs got away from you today."},
+      "mercy": {"n": -10, "text": "You let some of theirs go, and they will have said so."},
+      "warned": {"n": -8, "text": "You were told where they like to wait."},
+      "late": {"n": 8, "from": 0.6, "text": "It has taken a long time. The noise has gone round."},
+      "eyes": {"n": -8, "traits": ["Cautious", "Light-Footed", "Patient", "Night Owl"], "text": "{who} goes ahead and looks first."}
+    },
+    "kinds": {
+      "weather": {
+        "title": "The weather has turned", "band": 4, "worth": 0.8, "sees": "Look at the sky. We are not going home the way we came.",
+        "options": [
+          {"label": "Go now", "hint": "Everybody loses a fifth of their health on the way, nobody dies of it", "takes": 0.0, "risk": 12, "hurt": 0.2, "keep": 1.0, "says": "Heads down. Hold on to whoever is in front.", "did": "leads them home through the storm", "home": "They came home through it, all their bags with them. The boots are still on the stove."},
+          {"label": "Wait it out", "hint": "They sit down and get a little back. Others wait it out as well", "takes": 10.0, "risk": 40, "heal": 0.06, "keep": 1.0, "says": "Against the wall. Close together. It will pass.", "did": "waits for the storm to pass", "home": "They sat in a corner until it was over and came home dry."},
+          {"label": "Leave the loot", "hint": "The portal here and now. Half the gold, rations and scrap stay", "takes": 0.0, "risk": 0, "keep": 0.5, "here": true, "says": "Drop it. All of it that is heavy.", "did": "leaves the bags in the rain", "home": "Half of what they won is lying up there in the rain."}
+        ]
+      },
+      "behind": {
+        "title": "Tracks over your tracks", "band": 6, "worth": 1.0, "sees": "Those are our footprints. And those are on top of them.",
+        "options": [
+          {"label": "Go now", "hint": "Straight back, before there are more", "takes": 0.0, "risk": 60, "keep": 1.0, "says": "Weapons out. We go home.", "did": "leads them back over the tracks", "home": "Somebody had walked in behind them and had not stayed. The bags came home full."},
+          {"label": "Let them move on", "hint": "They sit still and get a little back. Some bands lose patience", "takes": 12.0, "risk": 38, "heal": 0.05, "keep": 1.0, "says": "Quiet. Let them get bored.", "did": "lets the others get bored", "home": "They sat still until whoever was behind them had gone home. Then they did the same."},
+          {"label": "Leave the loot", "hint": "The portal here and now. Half the gold, rations and scrap stay", "takes": 0.0, "risk": 0, "keep": 0.5, "here": true, "says": "Leave the bags. They want the bags.", "did": "leaves the bags for whoever is behind them", "home": "Somebody else has half of what they won. Nobody was hurt for it."}
+        ]
+      },
+      "carried": {
+        "title": "One of them cannot walk", "pace": 0.6, "band": 5, "worth": 0.85, "sees": "{hurt} cannot walk. Somebody has to carry them.",
+        "options": [
+          {"label": "Carry them now", "hint": "It is slow, and in a fight two of them need a moment first", "takes": 0.0, "risk": 45, "keep": 1.0, "says": "On my back. Do not argue.", "did": "has somebody carried home", "home": "They carried one of their own the whole way and did not put the bags down either."},
+          {"label": "Bind them up first", "hint": "Everybody gets a tenth of their health back. It is still slow", "takes": 14.0, "risk": 58, "heal": 0.1, "keep": 1.0, "says": "Sit. Let me see that. Properly.", "did": "stops to bind somebody up", "home": "It took them an hour to bind one leg, and it held."},
+          {"label": "Leave the loot", "hint": "The portal here and now. Half the gold, rations and scrap stay", "takes": 0.0, "risk": 0, "keep": 0.5, "here": true, "says": "We carry people. Not bags.", "did": "leaves the bags and takes the wounded", "home": "They came home with everybody and half of what they won."}
+        ]
+      }
+    }
+  },
   "pot": {
     "_note": "core/combat/Pot.gd. base + skill * cooking + again * tries: how likely something nobody has cooked turns out. sick: share of health a bad one costs, sour: the mood after it. heal is a share of full health, power holds for the rest of this floor.",
     "on": true, "base": 0.45, "skill": 0.45, "again": 0.25, "sick": 0.05, "sour": 3.0,

@@ -6,6 +6,7 @@ var commands: bool = true          # false: never touches the fight, to measure 
 var evacuates: bool = true
 var camps: bool = true             # lights a fire once they are worn enough for what it risks
 var parleys: bool = true           # answers a band that waits, when one of the ways is likely enough
+static var ways_back: bool = true  # chooses how they get home by the number on the button and by who is still well
 var vows: bool = true              # gives the order to hold back when somebody has sworn that nobody is killed who gives up
 var forges: bool = true
 var purse: int = 1700              # Gold it wants to see before it summons someone it does not need
@@ -56,6 +57,10 @@ func _command(sim: CombatSimulator) -> void:
 				var away: Vector2 = (u.pos - (t["at"] as Vector2)).normalized() if t["shape"] == "circle" else (t["dir"] as Vector2).orthogonal()
 				s.issue_tactical_arrow(u.pos, u.pos + (away if away != Vector2.ZERO else Vector2.LEFT) * 4.2)
 				return
+	if ways_back and WayBack.open(sim):
+		var pick: int = 1 if WayBack.chance(sim, 1) < WayBack.chance(sim, 0) else 0
+		s.choose_way_back(pick if WayBack.chance(sim, pick) <= roundi(100.0 * strength / 5.0) else 2)
+		return
 	if parleys and Parley.open(sim):
 		var way: String = ""
 		for w: String in Parley.WAYS:
