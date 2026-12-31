@@ -1,6 +1,6 @@
 class_name Truth extends RefCounted
-## Somebody who has remembered everything puts it together: what the Tower is. It steadies them and it ends their promotions, because the
-## chamber works by showing people what they do not know. The Master is told at once and decides who else hears it. Numbers in data/revolt.json.
+## Somebody who has remembered everything puts it together: what the Tower is. It steadies them. It does not
+## keep them from the chamber: they can be promoted like everybody else. The Master is told at once and decides who else hears it. Numbers in data/revolt.json.
 ## feats: truth_day, since when they know; truth_kept, they promised to say nothing.
 
 
@@ -72,7 +72,3 @@ static func heard(s: GameSession, by: HeroData, share: float) -> void:
 		o.add_stress(float(rules()["heard"]["stress"]) * share)
 		if o.loyalty < float(rules()["ours"]):
 			o.add_loyalty(float(rules()["heard"]["loyalty"]) * share)
-
-
-static func promotion_problem(h: HeroData) -> String:
-	return Revolt.words("chamber") if knows(h) else ""

@@ -364,9 +364,17 @@ static func _cut_out(k: Kind, pieces: Array[String]) -> Array:
 	var own: Dictionary = {}                 # a person's own face
 	if not pieces.is_empty() and pieces[0].contains(LiveFace.FIRST):
 		own = LiveFace.draw(k.pieces, pieces[0].get_slice(LiveFace.FIRST, 1), k.woman)
+		var build: Vector2 = LiveFace.build_of(pieces[0].get_slice(LiveFace.FIRST, 1))
 		for p: String in pieces:
-			if COLLARS.has(p):
-				own[p] = LiveFace.joined(k.pieces[p], LiveFace.collar(k.pieces, COLLARS[p], k.neck, k.woman))
+			if p.begins_with("body_") or p.begins_with("gear_"):
+				var made: Array = k.pieces[p]
+				if COLLARS.has(p):
+					made = LiveFace.joined(made, LiveFace.collar(k.pieces, COLLARS[p], k.neck, k.woman))
+				if p.begins_with("body_"):
+					var hems: Array = LiveBuild.hems(k.pieces[p], k.skin)
+					if not hems.is_empty():
+						made = LiveFace.joined(made, hems)
+				own[p] = LiveBuild.shaped(made, k.skin, build.x, build.y, p.begins_with("gear_"))
 	for p: String in pieces:
 		var plain: String = p.get_slice(LiveFace.FIRST, 0)
 		var a: Array = own[plain] if own.has(plain) else k.pieces[p]
@@ -453,6 +461,8 @@ func _make(kind: String, yaw: float) -> Body:
 		else: b.bones.set_bone_pose_scale(bone, k.clip.scale_track_interpolate(i, k.start))
 	if k.pieces.has("brows") and b.bones.find_bone("head") >= 0:      # shoulders like these want a little more head
 		b.bones.set_bone_pose_scale(b.bones.find_bone("head"), Vector3.ONE * (1.10 if k.woman else 1.12))
+		for l: String in ["upperarm_l", "upperarm_r"]:
+			b.bones.set_bone_pose_position(b.bones.find_bone(l), b.bones.get_bone_rest(b.bones.find_bone(l)).origin * (0.88 if k.woman else 0.86))
 	player.queue_free()
 	for l: String in LEGS:
 		if b.bones.find_bone(l) >= 0:

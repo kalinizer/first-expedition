@@ -278,7 +278,12 @@ func _truth() -> void:
 	s = _knower(70.0)
 	same(s.decision.get("id", ""), "truth", "somebody who has remembered everything does")
 	var h: HeroData = s.heroes[2]
-	check(Truth.knows(h) and PromotionEngine.problem(h, 999) == Revolt.words("chamber"), "and the chamber has nothing left to show them")
+	check(Truth.knows(h), "and they know it")
+	for star: int in range(1, 6):
+		h.star_rank = star
+		h.level = h.promotion_level()
+		h.skill_proficiencies[h.main_skill()] = 100000
+		same(PromotionEngine.problem(h, 999), "", "whoever knows can still go from %d stars to %d" % [star, star + 1])
 	check(str(s.decision["values"]["keeps"]) == "They will.", "the Master is told whether they will keep it")
 	_answer(s, "keep")
 	check(h.feats.has("truth_kept") and not s.heroes[0].feats.has("truth_heard"), "they keep it")
@@ -288,7 +293,6 @@ func _truth() -> void:
 	s = _knower(70.0)
 	_answer(s, "forget")
 	check(not Truth.knows(s.heroes[2]) and not Truth.close_to_it(s.heroes[2]), "what the chamber takes back is gone")
-	check(PromotionEngine.problem(s.heroes[2], 999) != Revolt.words("chamber"), "and they can rise again")
 	s = _base(8, 0)
 	s.floors_cleared = 5
 	s.heroes[2].origin_memory = 1.0

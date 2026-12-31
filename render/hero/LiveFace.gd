@@ -20,7 +20,13 @@ static func word_of(d: PackedByteArray) -> String:
 		out += str(clampi(roundi(Dna.slide(d, g) / Dna.BORN * 2.0) + 2, 0, 4))
 	for g: String in ["iris", "brow_kind", "beard"]:
 		out += str((Dna.PICKS[g] as Array).find(Dna.pick(d, g)))
-	return out + str(clampi(roundi(Dna.much(d, "age") * 3.0), 0, 3))
+	return out + str(clampi(roundi(Dna.slide(d, "heavy") / Dna.BORN * 2.0) + 2, 0, 4)) + str(clampi(roundi(Dna.much(d, "strong") * 4.0), 0, 4)) + str(clampi(roundi(Dna.much(d, "age") * 3.0), 0, 3))
+
+
+## How heavy (-1 to 1) and how strong (0 to 1) the word says somebody is.
+static func build_of(word: String) -> Vector2:
+	var i: int = SLIDES.size() + 3
+	return Vector2((int(word[i]) - 2) * 0.5, int(word[i + 1]) * 0.25) if word.length() > i + 1 else Vector2(0.0, 0.5)
 
 
 static func _of(word: String, gene: String) -> float:

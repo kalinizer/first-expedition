@@ -29,7 +29,6 @@
     "barred": "Your own rule forbids it",
     "cowed": "They have started to look you in the face again. It is not a friendly look.",
     "tells": "{name} did not keep it. By breakfast everybody had heard that {told}",
-    "told": "the light that took them here is the light that ended their world.",
-    "chamber": "They know what the Tower is. The chamber has nothing left to show them"
+    "told": "the light that took them here is the light that ended their world."
   }
 }
