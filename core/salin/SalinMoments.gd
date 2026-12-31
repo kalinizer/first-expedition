@@ -3,7 +3,7 @@ class_name SalinMoments extends RefCounted
 ## Nothing here is made up: every offer points at an entry of the timeline, and what the entry does not say comes from what the bodies
 ## still carry when the fight is over (whom an enemy was after, who struck it, whom it could not get past).
 ## GameSession.salin["offers"]: [{shape, roles, fits, beats, place, day, line, entry: number in the timeline, at, people: {role: hero id}, saw: [ids], words: [3]}]
-## GameSession.salin["told"]: {who listened: {moment id: [eyewitnesses who told them]}}
+## GameSession.salin["heard_from"]: {who listened: {moment id: [eyewitnesses who told them]}}
 
 
 static func table() -> Dictionary:
@@ -220,7 +220,7 @@ static func name_it(s: GameSession, i: int, word: String) -> Dictionary:
 	var n: int = (book["moments"] as Dictionary).size() + 1
 	while (book["moments"] as Dictionary).has("w%d" % n):
 		n += 1
-	var v: String = SalinCore.add(book, {"id": "w%d" % n, "word": w, "day": o["day"], "place": o["place"], "roles": o["roles"], "fits": o["fits"], "beats": o["beats"], "line": o["line"]})
+	var v: String = SalinCore.add(book, {"id": "w%d" % n, "word": w, "day": o["day"], "place": o["place"], "roles": o["roles"], "fits": o["fits"], "beats": o["beats"], "line": o["line"], "who": (o["people"] as Dictionary).duplicate()})
 	var trust: Dictionary = Salin.table()["trust"]
 	for id: String in did:
 		SalinCore.give(book, id, v, "did", "", float(trust["did"]), int(o["day"]))
@@ -286,7 +286,7 @@ static func _could(s: GameSession) -> Array[Dictionary]:
 
 
 static func _told(s: GameSession, who: String, moment: String) -> Array:
-	return ((s.salin.get("told", {}) as Dictionary).get(who, {}) as Dictionary).get(moment, [])
+	return ((s.salin.get("heard_from", {}) as Dictionary).get(who, {}) as Dictionary).get(moment, [])
 
 
 ## One telling, for the night and for the table. Returns "new" (now they have heard of it, with one part wrong), "right" (the second
@@ -298,7 +298,7 @@ static func tell(s: GameSession, from: String, to: String, moment: String, roll:
 	if has.is_empty() or s.hero(to) == null or not had.is_empty() and had["how"] != "heard":
 		return ""
 	if has["how"] != "heard":
-		var by: Array = ((s.salin.get_or_add("told", {}) as Dictionary).get_or_add(to, {}) as Dictionary).get_or_add(moment, [])
+		var by: Array = ((s.salin.get_or_add("heard_from", {}) as Dictionary).get_or_add(to, {}) as Dictionary).get_or_add(moment, [])
 		if not by.has(from):
 			by.append(from)
 		if by.size() >= 2 and (had.is_empty() or not SalinCore.right(book, had["version"])):
@@ -330,7 +330,7 @@ static func lost(s: GameSession, mark: Dictionary) -> void:
 	if not Salin.on(s, "full"):
 		return
 	var v: Dictionary = {"name": mark["name"], "word": quoted(mark["word"])}
-	for who: String in s.salin.get("told", {}):
-		(s.salin["told"][who] as Dictionary).erase(mark["moment"])
+	for who: String in s.salin.get("heard_from", {}):
+		(s.salin["heard_from"][who] as Dictionary).erase(mark["moment"])
 	s.memorial.record_word({"word": mark["word"], "last": mark["last"], "name": mark["name"], "day": int(mark["day"]), "line": str(table()["lost"]["wall"]).format(v)})
 	s.say(str(table()["lost"]["say"]).format(v), "grief")
