@@ -1,0 +1,26 @@
+{
+ "_note": "core/citadel/Mastery.gd: what the Master gets better at by doing it. There is nothing to pick. crafts: name, does (what level n gives, {n} is the number), like / minds: traits that take well or badly to a Master known for it (loyalty once, when a level is reached), word: how others say it. does numbers are for one level. rules: at = practice for level 1, 2, 3. a_day = the most one craft counts in a day. idle = days without practice before it fades, fade = what is left of it after each day more, keep = never under this share of the best it has been. known = the level from which people talk about it. table_days = how long a floor fought through at the table stays fresh.",
+ "rules": {"at": [10, 40, 110], "a_day": 3, "idle": 14, "fade": 0.99, "keep": 0.6, "known": 2, "loyalty": [3, -3], "table_days": 5, "lines": 12},
+ "crafts": {
+  "command": {"name": "Giving orders", "gives": 2.0, "does": "People listen {n} points more readily when you call something up to them. Somebody proud does not.", "like": ["Loyal", "Timid"], "minds": ["Proud", "Lone Wolf"], "word": "calls everything themself"},
+  "welcome": {"name": "Welcoming people", "gives": 2.0, "does": "Whoever arrives trusts you {n} points more from the start.", "like": ["Needs Company", "Homesick"], "minds": ["Lone Wolf"], "word": "stands at the plaza when somebody comes"},
+  "training": {"name": "Training", "gives": 0.06, "does": "A bout in the arena teaches {n}% more.", "like": ["Competitive", "Ambitious"], "minds": ["Heavy Sleeper"], "word": "has people on the sand every day"},
+  "building": {"name": "Building", "gives": 0.03, "does": "Building costs {n}% less.", "like": ["Patient", "Tireless"], "minds": ["Grumbler"], "word": "is always putting up a wall somewhere"},
+  "talking": {"name": "Talking to people", "gives": 0.7, "does": "You have time for {n} more talks a day.", "like": ["Tender-Hearted", "Storyteller"], "minds": ["Hot-Blooded"], "word": "asks before they decide"},
+  "digging": {"name": "Finding things out", "gives": 0.06, "does": "Digging goes {n}% faster.", "like": ["Quick Study", "Perfectionist"], "minds": ["Superstitious"], "word": "cannot leave a closed door alone"},
+  "table": {"name": "Fighting it through at the table", "gives": 1.0, "does": "Whoever goes to a floor you went through at the table in the last five days is {n} points less afraid there.", "like": ["Cautious", "Stoic"], "minds": ["Reckless"], "word": "has fought it three times before anybody leaves"}
+ },
+ "text": {
+  "section": "What you have become good at",
+  "none": "Nothing yet. You get better at what you do often.",
+  "level": ["", "You are getting the hang of it: {craft}. {does}", "People have noticed that you are good at it: {craft}. {does}", "Nobody here does it better than you: {craft}. {does}"],
+  "stage": ["a beginning", "some practice", "good at it", "very good at it"],
+  "fades": "Out of practice for {days} days.",
+  "liked": "{who} likes that you are somebody who {word}.",
+  "minded": "{who} does not much like that you are somebody who {word}.",
+  "part": "You are known for giving orders: {effects}",
+  "part_proud": "Has had enough of being told what to do: {effects}",
+  "part_table": "Has been through this floor at the table with you: {effects}",
+  "since": "Day {day}: {craft}, {stage}."
+ }
+}

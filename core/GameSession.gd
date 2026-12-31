@@ -89,6 +89,7 @@ var taken: Dictionary = {}               # somebody they dragged off, and how lo
 var parleys: Dictionary = {}             # land -> the day a band there was paid or saw through a threat, see Parley
 var caches: Dictionary = {}              # floor -> what a squad left there, see Cache.gd
 var mesh: Dictionary = {}                 # what really happened, and what each of them holds of it: see core/mesh/Deeds.gd and Minds.gd
+var mastery: Dictionary = {}              # what the Master has become good at, see Mastery
 var market: Dictionary = {}               # prices, stalls and shops of the village, see Market
 var wild: Dictionary = {}                 # what lives on the floors while nobody is there, see Wild
 var wishes: Array = []                   # what the dead asked of their friends, see LastWish.gd
@@ -263,6 +264,7 @@ func summon(banner: String) -> Dictionary:
 	var alone: bool = index == FIRST_SQUAD and not heroes.any(func(o: HeroData) -> bool: return MoebiusSummoner.SUPPORT.has(o.weapon["kind"]))
 	var h: HeroData = MoebiusSummoner.summon(root, difficulty, banner, index, atlas, taken_names, alone)
 	_welcome(h)
+	Mastery.did(self, "welcome", 2.0)
 	return {"ok": true, "reason": "", "hero": h}
 
 
@@ -317,6 +319,8 @@ func _welcome(h: HeroData, by_road: bool = true) -> void:
 	if by_road:
 		Reputation.arrive(self, h)
 	Reading.arrive(self, h)
+	if Mastery.level(self, "welcome") > 0:
+		h.add_loyalty(Mastery.gives(self, "welcome"))
 	EventBus.hero_summoned.emit(h)
 	bonds.on_arrival(h, heroes, worlds)
 	if heroes.size() == 1 and memorial.fallen.is_empty():     # the first one arrives as somebody, not as a number
@@ -525,6 +529,7 @@ func upgrade_facility(station: String, plot: String = "") -> Dictionary:
 		hands.fatigue = minf(100.0, hands.fatigue + 15.0)
 	note_level()
 	renown += int(Tables.economy("renown_building"))
+	Mastery.did(self, "building", 3.0)
 	var called: String = CitadelState.rows()[station]["name"]
 	say(("%s%s is built." % ["" if called.contains(" and ") else "The ", called]) if citadel.level(station) == 1 else
 		"%s raised to level %d." % [called, citadel.level(station)], "good")
@@ -654,6 +659,8 @@ func build_cost(station: String, plot: String = "") -> int:
 		cost = roundi(cost * (1.0 - float(CitadelState.ground()["stairs_discount"])) / 10.0) * 10      # the stone does not have to be carried far
 	if cost > 0:
 		cost = roundi(cost * HomeDimension.times(self, "build") / 10.0) * 10
+	if cost > 0 and Mastery.level(self, "building") > 0:
+		cost = roundi(cost * (1.0 - Mastery.gives(self, "building")) / 10.0) * 10
 	if cost <= 0 or hands == null:
 		return cost
 	return roundi(cost * (1.0 - 0.25 * float(hands.artisan_aptitudes["carpentry"]) / 100.0 * able_to_work(hands)) / 10.0) * 10
@@ -749,7 +756,7 @@ func choose_road(id: String, road: String) -> Dictionary:
 func ask_to_teach(id: String) -> Dictionary:
 	if busy() != "":
 		return no(busy())
-	return Masters.ask(self, hero(id)) if hero(id) != null else no("They are not here")
+	return _practised(Masters.ask(self, hero(id)), "training") if hero(id) != null else no("They are not here")
 
 
 ## Puts something from the rack on somebody. What they wore before goes back on it.
@@ -963,20 +970,27 @@ func _strain(h: HeroData, rng: DeterministicStream) -> Dictionary:
 
 ## The Master asks somebody what they know of something, and lays a piece in front of somebody who has it wrong. See Inquiry.gd.
 func ask_about(deed_id: int, id: String) -> Dictionary:
-	return Inquiry.ask(self, deed_id, id)
+	return _practised(Inquiry.ask(self, deed_id, id), "talking")
 
 
 func set_right(deed_id: int, id: String, piece: String) -> Dictionary:
-	return Inquiry.put(self, deed_id, id, piece)
+	return _practised(Inquiry.put(self, deed_id, id, piece), "talking")
+
+
+## Something the Master did that worked, see Mastery.
+func _practised(r: Dictionary, craft: String) -> Dictionary:
+	if r["ok"]:
+		Mastery.did(self, craft)
+	return r
 
 
 ## What somebody remembers of a school that is over, and somebody trying to put it together again. See Origins.gd.
 func ask_school(lost_id: String, id: String) -> Dictionary:
-	return Origins.recall(self, lost_id, id)
+	return _practised(Origins.recall(self, lost_id, id), "digging")
 
 
 func try_school(lost_id: String, id: String, when: String, then: String) -> Dictionary:
-	return Origins.put_together(self, lost_id, id, when, then)
+	return _practised(Origins.put_together(self, lost_id, id, when, then), "digging")
 
 
 func market_buy(good: String, n: int) -> Dictionary:
@@ -1232,6 +1246,7 @@ func start_dig(id: String) -> Dictionary:
 	var st: Dictionary = RuinEngine.fresh()
 	st["state"] = RuinEngine.DIGGING
 	ruins[id] = st
+	Mastery.did(self, "digging", 3.0)
 	say("Props and shovels bought. Send up to %d people to dig." % DIG_SLOTS)
 	return OK
 
@@ -1242,7 +1257,7 @@ func _dig(h: HeroData, able: float) -> void:
 		h.station = "barracks"
 		return
 	var st: Dictionary = ruins[id]
-	st["labour"] = float(st["labour"]) + RuinEngine.labour_of(h, able) * HomeDimension.times(self, "dig")
+	st["labour"] = float(st["labour"]) + RuinEngine.labour_of(h, able) * HomeDimension.times(self, "dig") * (1.0 + Mastery.gives(self, "digging"))
 	if float(st["labour"]) < float(RuinEngine.row(id)["labour"]):
 		return
 	st["state"] = RuinEngine.OPEN
@@ -1704,7 +1719,7 @@ func spar(a_id: String, b_id: String) -> Dictionary:
 	var feud: bool = bonds.feuding(a_id, b_id)
 	var rivals: bool = bonds.rival_of(a_id) == b_id
 	var r: Dictionary = _fight_duel(a, b, false)
-	var xp: int = roundi(45.0 * citadel.power("arena") * (1.5 if rivals else 1.0) * (1.0 + Neighbours.gives(citadel, "drill")))
+	var xp: int = roundi(45.0 * citadel.power("arena") * (1.5 if rivals else 1.0) * (1.0 + Neighbours.gives(citadel, "drill")) * (1.0 + Mastery.gives(self, "training")))
 	r["friends_now"] = bonds.bout(a, b)
 	r["revealed"] = []
 	for i: int in 2:
@@ -1719,6 +1734,7 @@ func spar(a_id: String, b_id: String) -> Dictionary:
 	var won: HeroData = hero(r["winner"])
 	var lost: HeroData = b if won == a else a
 	r["xp"] = xp
+	Mastery.did(self, "training")
 	if won.star_rank < lost.star_rank:
 		won.add_loyalty(6.0)
 		won.add_stress(-6.0)
@@ -1883,6 +1899,7 @@ func reasons(hero_id: String, squad: Array[String] = [], floor_num: int = 0, lea
 
 func _set_up_raid(floor_num: int, people: Array[HeroData], leader_id: String, stream: String, plan: Dictionary, side: String, mission: String = "", two_stairs: bool = false) -> void:
 	orders.clear()
+	mastery.erase("calls")
 	raid = CombatSimulator.new()
 	raid.minds = _next_stream("MINDS")
 	raid.ctl.tactics_level = citadel.level("tactics")
@@ -1953,6 +1970,8 @@ func _finish_mock() -> Dictionary:
 		"outcome": raid.outcome, "first_clear": false, "seconds": raid.time, "timeline": raid.timeline.duplicate(true), "dead": [],
 		"survivors": raid_squad.duplicate(), "injured": {}, "relics": [], "gains": {}, "rows": []}
 	var fresh: bool = last_mock_day != clock.day()
+	Mastery.fought(self)
+	Mastery.rehearsed(self, raid.bp.floor_number)
 	last_mock_day = clock.day()
 	for u: CombatUnit in raid.units:
 		if u.hero == null:
@@ -2239,6 +2258,7 @@ func stop_slow() -> void:
 func _written(result: Dictionary, order: Array) -> Dictionary:
 	if result["ok"]:
 		orders.append([raid.ticks] + order)
+		Mastery.called(self, str(order[0]))
 	return result
 
 
@@ -2411,6 +2431,7 @@ func finish_expedition() -> Dictionary:
 	Taken.bring_home(self, r)
 	Wild.after(self, r)
 	Origins.after(self, r)
+	Mastery.fought(self)
 	Deeds.after(self, r)                 # last, while the raid is still there: the report has everything in it by now
 	raid = null
 	raid_squad.clear()
@@ -3421,6 +3442,7 @@ func _dawn(rng: DeterministicStream) -> void:
 	FairyWish.dawn(self)
 	Village.dawn(self)
 	Market.dawn(self)
+	Mastery.dawn(self)
 	Seasons.dawn(self)
 	Saga.dawn(self)
 	Errands.dawn(self)
@@ -3585,7 +3607,7 @@ func to_dict() -> Dictionary:
 	return {
 		"root": root, "difficulty": difficulty, "clock": clock.to_dict(), "citadel": citadel.to_dict(), "bonds": bonds.to_dict(),
 		"memorial": memorial.to_dict(), "heroes": people, "cursors": cursors.duplicate(), "taken_names": taken_names.duplicate(),
-		"one_world": one_world, "tower_air": tower_air, "maps": maps, "lived": lived, "lore": lore.duplicate(true), "offer": offer.duplicate(true), "taken": taken.duplicate(true), "caches": caches.duplicate(true), "parleys": parleys.duplicate(true), "pairs": pairs.duplicate(true), "recipes": recipes.duplicate(true), "wishes": wishes.duplicate(true), "mesh": mesh.duplicate(true), "wild": wild.duplicate(true), "market": market.duplicate(true), "accounts": accounts.duplicate(true), "mornings": mornings.duplicate(true), "floors_cleared": floors_cleared, "renown": renown, "opened": opened.duplicate(), "mourning": mourning.duplicate(), "grief_for": grief_for.duplicate(true), "collapsed": collapsed.duplicate(),
+		"one_world": one_world, "tower_air": tower_air, "maps": maps, "lived": lived, "lore": lore.duplicate(true), "offer": offer.duplicate(true), "taken": taken.duplicate(true), "caches": caches.duplicate(true), "parleys": parleys.duplicate(true), "pairs": pairs.duplicate(true), "recipes": recipes.duplicate(true), "wishes": wishes.duplicate(true), "mesh": mesh.duplicate(true), "wild": wild.duplicate(true), "market": market.duplicate(true), "mastery": mastery.duplicate(true), "accounts": accounts.duplicate(true), "mornings": mornings.duplicate(true), "floors_cleared": floors_cleared, "renown": renown, "opened": opened.duplicate(), "mourning": mourning.duplicate(), "grief_for": grief_for.duplicate(true), "collapsed": collapsed.duplicate(),
 		"notes": notes.duplicate(true), "raid": raid.to_dict() if raid != null else {}, "raid_squad": raid_squad.duplicate(),
 		"raid_start": raid_start.duplicate(true), "report": report.duplicate(true), "decision": decision.duplicate(true),
 		"trial": trial.duplicate(true), "ruins": ruins.duplicate(true), "mock": mock.duplicate(true), "last_mock_day": last_mock_day,
@@ -3613,7 +3635,7 @@ static func from_dict(d: Dictionary) -> GameSession:
 	for row: Dictionary in d["heroes"]:
 		s.heroes.append(HeroData.from_dict(row))
 	s.wishes = (d.get("wishes", []) as Array).duplicate(true)
-	for k: String in ["cursors", "taken_names", "mourning", "grief_for", "collapsed", "raid_start", "report", "decision", "trial", "ruins", "mock", "told", "haunted", "known", "left", "grudge", "deeds", "called", "wish", "company", "village", "season", "strike", "last_fight", "spared", "saga", "lore", "offer", "taken", "caches", "parleys", "pairs", "recipes", "mesh", "wild", "market", "accounts", "mornings"]:
+	for k: String in ["cursors", "taken_names", "mourning", "grief_for", "collapsed", "raid_start", "report", "decision", "trial", "ruins", "mock", "told", "haunted", "known", "left", "grudge", "deeds", "called", "wish", "company", "village", "season", "strike", "last_fight", "spared", "saga", "lore", "offer", "taken", "caches", "parleys", "pairs", "recipes", "mesh", "wild", "market", "mastery", "accounts", "mornings"]:
 		s.set(k, (d.get(k, {}) as Dictionary).duplicate(true))
 	s.village_last = int(d.get("village_last", 0))
 	s.last_mock_day = d.get("last_mock_day", 0)

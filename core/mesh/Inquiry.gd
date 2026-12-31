@@ -17,11 +17,11 @@ static func words(key: String) -> String:
 
 static func talks_left(s: GameSession) -> int:
 	var t: Dictionary = s.mesh.get("talks", {})
-	return int(table()["talks"]) - (int(t["n"]) if int(t.get("day", -1)) == s.clock.day() else 0)
+	return int(table()["talks"]) + Mastery.more_talks(s) - (int(t["n"]) if int(t.get("day", -1)) == s.clock.day() else 0)
 
 
 static func _talk(s: GameSession) -> void:
-	s.mesh["talks"] = {"day": s.clock.day(), "n": int(table()["talks"]) - talks_left(s) + 1}
+	s.mesh["talks"] = {"day": s.clock.day(), "n": int(table()["talks"]) + Mastery.more_talks(s) - talks_left(s) + 1}
 
 
 ## Whether what this person holds is not so.

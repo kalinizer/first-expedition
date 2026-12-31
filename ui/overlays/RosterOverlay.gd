@@ -46,6 +46,13 @@ func _refresh() -> void:
 			for id: String in Village.lived_in(s):
 				var row: Dictionary = Village.line(s, id)
 				body.add_child(UiKit.para("%s. %s" % [row["title"], row["text"]], 15, UiKit.SOFT))
+		body.add_child(UiKit.section(str(Mastery.data()["text"]["section"])))
+		for l: Dictionary in Mastery.lines(s):
+			body.add_child(UiKit.para("%s: %s. %s %s" % [l["name"], l["stage"], l["does"], l["out"]], 15, UiKit.SOFT if int(l["level"]) > 0 else UiKit.FAINT))
+		for line: String in Mastery.history(s).slice(0, 4):
+			body.add_child(UiKit.para(line, 14, UiKit.FAINT))
+		if Mastery.lines(s).is_empty():
+			body.add_child(UiKit.para(str(Mastery.data()["text"]["none"]), 15, UiKit.FAINT))
 		body.add_child(UiKit.button("To the market", "", func() -> void:
 			market_requested.emit()
 			close(), "gift"))
