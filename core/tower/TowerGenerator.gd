@@ -11,6 +11,10 @@ static func top_floor() -> int:
 ## rookies can earn their way back after a disaster. Boss floors have no lighter version. mission is a row of
 ## "missions" in the table: the same place with something in it that has to last.
 static func blueprint(root: int, floor_num: int, difficulty: String, patrol: bool = false, mission: String = "", airs: bool = false, mood: Dictionary = {}, maps: bool = false) -> FloorBlueprint:
+	var wild: Dictionary = mood.get("wild", {})      # what lives there today, see Wild; the rest of the mood is history
+	if mood.has("wild"):
+		mood = mood.duplicate()
+		mood.erase("wild")
 	var t: Dictionary = Tables.table("floors_1_20")
 	var beside: bool = SideDoors.id_of(floor_num) != ""
 	if not t["floors"].has(str(SideDoors.depth_of(floor_num) if beside else floor_num)):
@@ -105,6 +109,8 @@ static func blueprint(root: int, floor_num: int, difficulty: String, patrol: boo
 		var happened: Array = Annals.of(root)["events"] if not mood.is_empty() else []
 		var town: String = str(happened[floor_num % happened.size()]["town"]) if not happened.is_empty() and floor_num % 2 == 0 else ""
 		Wilds.furnish(b, root, str(happened[b.lore["event"]]["town"]) if b.lore.has("event") else town)      # one floor, one town
+	if not wild.is_empty():
+		Wild.apply(b, root, wild)
 	return b
 
 

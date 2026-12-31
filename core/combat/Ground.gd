@@ -52,6 +52,11 @@ static func lay(s: GameSession) -> void:
 	sim.tour["ground"] = out
 
 
+## Nothing burns in the rain.
+static func _wet(sim: CombatSimulator, p: Dictionary) -> bool:
+	return p["kind"] == "grass" and Wild.wet(sim)
+
+
 static func _in(p: Dictionary, units: Array) -> Array:
 	return units.filter(func(u: CombatUnit) -> bool: return u.pos.distance_to(p["at"]) < float(p["radius"]) and not u.hidden and not Parley.parted(u))
 
@@ -59,6 +64,8 @@ static func _in(p: Dictionary, units: Array) -> Array:
 ## What it would hit. Two small ones are worth it, or one that is not small. Ice only minds the heavy.
 static func worth(sim: CombatSimulator, p: Dictionary) -> int:
 	var n: int = 0
+	if _wet(sim, p):
+		return 0
 	for m: CombatUnit in _in(p, sim.in_it(1)):
 		if p["kind"] == "ice" and not heavy(m):
 			continue
@@ -133,7 +140,7 @@ static func tick(sim: CombatSimulator) -> void:
 	if sim.ticks % 10 != 0 or Parley.on(sim):
 		return
 	for p: Dictionary in places(sim):
-		if p["done"] or p["kind"] != "grass" or _in(p, sim.in_it(0)).size() < 2 or not _in(p, sim.in_it(1)).is_empty():
+		if p["done"] or p["kind"] != "grass" or _wet(sim, p) or _in(p, sim.in_it(0)).size() < 2 or not _in(p, sim.in_it(1)).is_empty():
 			continue
 		for m: CombatUnit in sim.in_it(1):
 			if (table()["burners"] as Array).has(m.kind) and m.stagger <= 0.0 and m.pos.distance_to(p["at"]) < float(table()["throws"]) and sim.bp.sees(m.pos, p["at"]):
@@ -161,6 +168,8 @@ static func order(sim: CombatSimulator, i: int) -> Dictionary:
 		return {"ok": false, "reason": "Too late for that"}
 	if i < 0 or i >= all.size() or all[i]["done"]:
 		return {"ok": false, "reason": "There is nothing there to use"}
+	if _wet(sim, all[i]):
+		return {"ok": false, "reason": "It is too wet to burn"}
 	Rewatch.note(sim, "ground", [i])
 	Parley.broken(sim)
 	all[i]["called"] = true

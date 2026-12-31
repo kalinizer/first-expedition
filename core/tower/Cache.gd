@@ -73,7 +73,7 @@ static func dawn(s: GameSession) -> void:
 	for f: int in s.caches:
 		var c: Dictionary = s.caches[f]
 		if c["kind"] == SUPPLIES and not c["robbed"] and s.clock.day() - int(c["day"]) > int(table()["safe"]) \
-				and DeterministicStream.derive(s.root, "CACHE", s.clock.day() * 64 + f).chance(float(table()["robbed"])):
+				and DeterministicStream.derive(s.root, "CACHE", s.clock.day() * 64 + f).chance(float(table()["robbed"]) * Wild.dig(s, f)):
 			c["robbed"] = true
 
 

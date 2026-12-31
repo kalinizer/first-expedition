@@ -70,6 +70,7 @@ static func build(host: Node3D, bp: FloorBlueprint, hour: float, from: Dictionar
 		s.scape = Scape.new(s)
 		s.unseen = Unseen.new(bp.land, s._area)
 	s.light = ArenaLooks.light_at(s.look, 1.0 if bool(from.get("night", false)) else hour, from)
+	s.light = FloorWeather.light(s.light, bp.weather)
 	s.call("_dress_" + str(s.look["builder"]))
 	s._left_from_before(str(bp.lore.get("props", "")))
 	s._beyond()
@@ -101,6 +102,10 @@ static func build(host: Node3D, bp: FloorBlueprint, hour: float, from: Dictionar
 		host.add_child(s._water())
 	if not from.is_empty():
 		host.add_child(TowerScenery.air(s))
+	if bp.weather in ["rain", "fog"]:
+		host.add_child(FloorWeather.sheet(s._w, s._d, bp.weather, s.light))
+	if bp.weather == "rain":
+		host.add_child(FloorWeather.rain(s._w, s._d))
 	s._lights(host)
 	return s
 

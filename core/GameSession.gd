@@ -89,6 +89,7 @@ var taken: Dictionary = {}               # somebody they dragged off, and how lo
 var parleys: Dictionary = {}             # land -> the day a band there was paid or saw through a threat, see Parley
 var caches: Dictionary = {}              # floor -> what a squad left there, see Cache.gd
 var mesh: Dictionary = {}                 # what really happened, and what each of them holds of it: see core/mesh/Deeds.gd and Minds.gd
+var wild: Dictionary = {}                 # what lives on the floors while nobody is there, see Wild
 var wishes: Array = []                   # what the dead asked of their friends, see LastWish.gd
 var recipes: Dictionary = {}             # what of all that can be cooked, see Pot.gd
 var pairs: Dictionary = {}               # moves two people have found together, see Pairs.gd
@@ -1829,7 +1830,7 @@ func squad_objections(squad: Array[String], leader_id: String) -> Dictionary:
 ## The floor as the Tactical Post knows it. Ambushes are only on the map when someone who has seen a
 ## hundred floors reads it: the Self-Aware Anomaly, leading.
 func floor_preview(floor_num: int, leader_id: String = "", mission: String = "", two_stairs: bool = false) -> FloorBlueprint:
-	var bp: FloorBlueprint = TowerGenerator.blueprint(root, floor_num, difficulty, floor_num <= floors_cleared, mission, tower_air, Lore.mood(self, floor_num, mission), maps and not two_stairs)
+	var bp: FloorBlueprint = TowerGenerator.blueprint(root, floor_num, difficulty, floor_num <= floors_cleared, mission, tower_air, Wild.mood(self, floor_num, mission), maps and not two_stairs)
 	var leader: HeroData = hero(leader_id)
 	if bp != null and (leader == null or not leader.is_anomaly):
 		bp.enemy_squad_definitions.assign(bp.enemy_squad_definitions.filter(func(w: Dictionary) -> bool: return not w["ambush"]))
@@ -1876,7 +1877,7 @@ func _set_up_raid(floor_num: int, people: Array[HeroData], leader_id: String, st
 	raid = CombatSimulator.new()
 	raid.minds = _next_stream("MINDS")
 	raid.ctl.tactics_level = citadel.level("tactics")
-	raid.mood = Lore.mood(self, floor_num, mission)
+	raid.mood = Wild.mood(self, floor_num, mission) if stream == "RAID" else Lore.mood(self, floor_num, mission)
 	raid.setup(TowerGenerator.blueprint(root, floor_num, difficulty, floor_num <= floors_cleared, mission, tower_air, raid.mood, maps and not two_stairs), people, leader_id, bonds,
 		difficulty, _next_stream(stream), memorial.grief_factor(), plan, side, _sways(floor_num, people, leader_id))
 	raid.mind["lessons"] = memorial.lessons()
@@ -1892,6 +1893,7 @@ func _set_up_raid(floor_num: int, people: Array[HeroData], leader_id: String, st
 		Taken.wait_for(self, mission)
 		Cache.wait_for(self, mission)
 		Ground.lay(self)
+		Wild.lay(self)
 		Surprise.lay(self, mission)
 		Pairs.bring(self)
 		Pot.bring(self)
@@ -2398,6 +2400,7 @@ func finish_expedition() -> Dictionary:
 		patrols_today = _patrols() + 1
 		patrol_day = clock.day()
 	Taken.bring_home(self, r)
+	Wild.after(self, r)
 	Origins.after(self, r)
 	Deeds.after(self, r)                 # last, while the raid is still there: the report has everything in it by now
 	raid = null
@@ -3415,6 +3418,7 @@ func _dawn(rng: DeterministicStream) -> void:
 	Accounts.dawn(self)
 	Mornings.dawn(self)
 	Taken.dawn(self)
+	Wild.dawn(self)
 	Cache.dawn(self)
 	Pairs.dawn(self)
 	LastWish.dawn(self)
@@ -3571,7 +3575,7 @@ func to_dict() -> Dictionary:
 	return {
 		"root": root, "difficulty": difficulty, "clock": clock.to_dict(), "citadel": citadel.to_dict(), "bonds": bonds.to_dict(),
 		"memorial": memorial.to_dict(), "heroes": people, "cursors": cursors.duplicate(), "taken_names": taken_names.duplicate(),
-		"one_world": one_world, "tower_air": tower_air, "maps": maps, "lived": lived, "lore": lore.duplicate(true), "offer": offer.duplicate(true), "taken": taken.duplicate(true), "caches": caches.duplicate(true), "parleys": parleys.duplicate(true), "pairs": pairs.duplicate(true), "recipes": recipes.duplicate(true), "wishes": wishes.duplicate(true), "mesh": mesh.duplicate(true), "accounts": accounts.duplicate(true), "mornings": mornings.duplicate(true), "floors_cleared": floors_cleared, "renown": renown, "opened": opened.duplicate(), "mourning": mourning.duplicate(), "grief_for": grief_for.duplicate(true), "collapsed": collapsed.duplicate(),
+		"one_world": one_world, "tower_air": tower_air, "maps": maps, "lived": lived, "lore": lore.duplicate(true), "offer": offer.duplicate(true), "taken": taken.duplicate(true), "caches": caches.duplicate(true), "parleys": parleys.duplicate(true), "pairs": pairs.duplicate(true), "recipes": recipes.duplicate(true), "wishes": wishes.duplicate(true), "mesh": mesh.duplicate(true), "wild": wild.duplicate(true), "accounts": accounts.duplicate(true), "mornings": mornings.duplicate(true), "floors_cleared": floors_cleared, "renown": renown, "opened": opened.duplicate(), "mourning": mourning.duplicate(), "grief_for": grief_for.duplicate(true), "collapsed": collapsed.duplicate(),
 		"notes": notes.duplicate(true), "raid": raid.to_dict() if raid != null else {}, "raid_squad": raid_squad.duplicate(),
 		"raid_start": raid_start.duplicate(true), "report": report.duplicate(true), "decision": decision.duplicate(true),
 		"trial": trial.duplicate(true), "ruins": ruins.duplicate(true), "mock": mock.duplicate(true), "last_mock_day": last_mock_day,
@@ -3599,7 +3603,7 @@ static func from_dict(d: Dictionary) -> GameSession:
 	for row: Dictionary in d["heroes"]:
 		s.heroes.append(HeroData.from_dict(row))
 	s.wishes = (d.get("wishes", []) as Array).duplicate(true)
-	for k: String in ["cursors", "taken_names", "mourning", "grief_for", "collapsed", "raid_start", "report", "decision", "trial", "ruins", "mock", "told", "haunted", "known", "left", "grudge", "deeds", "called", "wish", "company", "village", "season", "strike", "last_fight", "spared", "saga", "lore", "offer", "taken", "caches", "parleys", "pairs", "recipes", "mesh", "accounts", "mornings"]:
+	for k: String in ["cursors", "taken_names", "mourning", "grief_for", "collapsed", "raid_start", "report", "decision", "trial", "ruins", "mock", "told", "haunted", "known", "left", "grudge", "deeds", "called", "wish", "company", "village", "season", "strike", "last_fight", "spared", "saga", "lore", "offer", "taken", "caches", "parleys", "pairs", "recipes", "mesh", "wild", "accounts", "mornings"]:
 		s.set(k, (d.get(k, {}) as Dictionary).duplicate(true))
 	s.village_last = int(d.get("village_last", 0))
 	s.last_mock_day = d.get("last_mock_day", 0)

@@ -164,6 +164,8 @@ func _about_floor(s: GameSession) -> Control:
 		c.add_child(_note("plan", str(bp.place["text"]), UiKit.SOFT))
 	if not bp.air.is_empty():
 		c.add_child(_note("eye", "%s. %s" % [bp.air["name"], bp.air["text"]], UiKit.SOFT))
+	for word: Array in Wild.lines(s, _floor, _mission):
+		c.add_child(_note("eye", word[0], UiKit.EMBER if word[1] == "bad" else UiKit.GREEN if word[1] == "good" else UiKit.SOFT))
 	if Stolen.word(s, _floor) != "":
 		c.add_child(_note("star", Stolen.word(s, _floor) + ".", UiKit.EMBER))
 	for known: Dictionary in Folk.words(s, _floor).slice(0, 2):          # what they have learned about you, and what can be done about it

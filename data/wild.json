@@ -1,0 +1,37 @@
+{
+ "_note": "core/tower/Wild.gd. What lives on a floor between two visits. 1.0 is as many as the floor was made for. yield: food that grows in a day, by land. eats: what 1.0 of them eats in a day. grow, starve: a day. hunt: how many of the folk the beasts take in a day. move: how many go to the next floor when it is better there by at least better. swing, year: how far good and bad times go on a floor, and how many days from one to the next. killed: how much of what fell is missing afterwards. least, most: bounds. fewer, more: how far that changes who stands there, only on floors that were won before. weather: how often (weight by land), what it does to the food, and what it does in a fight (times breath, pace, shots, both sides alike). mend: days until a used place in the land can be used again, 0 never.",
+ "rules": {"eats": 0.1, "beast_eats": 0.06, "grow": 0.05, "starve": 0.08, "hunt": 0.012, "swing": 0.6, "year": 26, "feeds": 0.5, "move": 0.12, "better": 0.3, "killed": 0.65, "least": 0.15, "most": 1.6, "larder": 1.5, "fewer": 0.4, "more": 0.3, "hungry": 0.15, "few": 0.6, "many": 1.2, "spell": 2, "catch_up": 40},
+ "lands": {
+  "Goblin Frontier": {"yield": 0.17, "beast": "warg", "pack": "wargs", "weather": {"clear": 5, "rain": 2, "fog": 1, "wind": 1, "heat": 1}},
+  "The Drowned Streets": {"yield": 0.16, "beast": "toad", "pack": "toads", "weather": {"clear": 3, "rain": 4, "fog": 3}},
+  "The Nest": {"yield": 0.15, "beast": "spitter", "pack": "young drakes", "weather": {"clear": 4, "heat": 3, "wind": 3}},
+  "The White Road": {"yield": 0.15, "beast": "rimewolf", "pack": "wolves", "weather": {}},
+  "The Frozen Bastion": {"yield": 0.14, "beast": "rimewolf", "pack": "wolves", "weather": {}}
+ },
+ "weather": {
+  "clear": {"name": "Clear", "food": 1.0},
+  "rain": {"name": "Rain", "text": "It has rained since yesterday. Nothing burns, and a bow string is a wet string.", "food": 1.35, "shots": 0.9, "wet": true},
+  "fog": {"name": "Fog", "text": "Fog down to the ground. Nobody shoots at what they cannot see, on either side.", "food": 1.0, "shots": 0.7},
+  "wind": {"name": "Wind", "text": "A wind that takes arrows with it.", "food": 0.9, "shots": 0.8},
+  "heat": {"name": "Heat", "text": "The air stands still. Everybody is out of breath sooner.", "food": 0.6, "breath": 0.88}
+ },
+ "mend": {"wall": 0, "grass": 9, "ice": 4},
+ "after": {
+  "house 0": {"days": 40, "food": 3, "line": "The two from the burning house have built a new one. There is a sack at the door for whoever comes home past it.", "home": "The two from the burning house sent {n} rations along."},
+  "house 1": {"days": 25, "food": 0, "line": "The house that burned is black. Nobody has touched it."},
+  "deserter 0": {"days": 25, "food": 0, "line": "There is a goblin on this floor who nods when it sees your people, and goes the other way."},
+  "quarrel 1": {"days": 20, "food": 0, "line": "One of the bands here still thinks it owes you something."}
+ },
+ "text": {
+  "few": "Few of them are left here.",
+  "few_you": "Few of them are left here. That was you, {days}.",
+  "many": "There are more of them than there used to be.",
+  "came": "There are more of them than there used to be. They came from Floor {from}, {why}.",
+  "why_food": "where there was nothing left to eat",
+  "why_room": "where it had become too crowded",
+  "hungry": "They have nothing left to eat. Whatever anybody buries here will not stay buried long.",
+  "beasts": "The {pack} have taken over. They do not share.",
+  "used": "The wall your people brought down is still down.",
+  "today": "today", "yesterday": "yesterday", "ago": "{n} days ago"
+ }
+}
