@@ -278,7 +278,10 @@
     "blame_master": "You knew what was up there and sent them anyway.",
     "blame_one": "{name} was close enough to help.",
     "words": "The last thing they said was: \"{words}\"",
-    "words_changed": ["Don't wait for me.", "Tell them I wasn't scared.", "Go.", "Is it morning?", "Keep the others close."],
+    "truth": {"more": "{teller} told {who} at supper how it really was with {dead}. {left} others still hold it against you.",
+		"one": "{teller} told {who} at supper how it really was with {dead}. One other still holds it against you.",
+		"last": "{teller} told {who} at supper how it really was with {dead}. Nobody holds it against you any more."},
+		"words_changed": ["Don't wait for me.", "Tell them I wasn't scared.", "Go.", "Is it morning?", "Keep the others close."],
     "rescue_saw": "{by} hauled {dead} out. I saw it.",
     "rescue_told": "{from} says {by} carried {dead} through half the floor."
   }

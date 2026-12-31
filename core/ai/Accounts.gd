@@ -196,11 +196,13 @@ static func _blame(s: GameSession, a: Dictionary, master: bool) -> void:
 		return
 	for story: Dictionary in s.stories:
 		if story["kind"] == "death" and story["about_id"] == a["dead"] and a["dead"] != "":
-			for id: String in story["versions"]:
-				if master and id == a["teller"]:
-					story["versions"][id]["blame"] = "master"
-				elif not master and story["versions"][id]["blame"] == "master":
-					story["versions"][id]["blame"] = ""
+			if master:
+				if (story["versions"] as Dictionary).has(a["teller"]):
+					story["versions"][a["teller"]]["blame"] = "master"
+				continue
+			# Only who was in on it knows today. The others hear it at supper, one from the other. See Witness.supper
+			var know: Array = [a["teller"], a["friend"], a["other"], str(a.get("witness", ""))] + (a["saw"] as Array)
+			Witness.set_right(s, story, know.filter(func(id: String) -> bool: return id != "" and s.hero(id) != null))
 
 
 ## The wall says it the way it is told here. What really happened stands above it, and only the Master reads that.

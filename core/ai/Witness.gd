@@ -172,6 +172,7 @@ static func rescue(s: GameSession, saved: HeroData, saver: HeroData, floor_num: 
 ## One telling each, at most, from everyone at home who holds a fresh story: friends first.
 static func supper(s: GameSession) -> void:
 	for story: Dictionary in s.stories:
+		_truth_goes_round(s, story)
 		if s.clock.day() - int(story["day"]) > SPREAD_DAYS:
 			continue
 		var told: Array[String] = []
@@ -187,9 +188,65 @@ static func supper(s: GameSession) -> void:
 			var rng: DeterministicStream = s._next_stream("STORY")
 			var who: String = rng.pick(listeners)
 			story["versions"][who] = retold(story["versions"][id], s.hero(who), teller.given_name(), rng)
+			if (story.get("cleared", []) as Array).has(id):      # whoever knows better tells it better
+				story["cleared"].append(who)
+				if story["versions"][who]["blame"] == "master":
+					story["versions"][who]["blame"] = ""
 			told.append(who)
 		if story["kind"] == "death":
 			_settle(s, story)
+
+
+## It turns out not to have been the Master's fault, and these know it. An untruth is out of the door before the truth has its boots on,
+## so everybody else goes on believing what they were told until one of these tells them.
+static func set_right(s: GameSession, story: Dictionary, know: Array) -> void:
+	var cleared: Array = story.get_or_add("cleared", [])
+	story["cleared_day"] = s.clock.day()
+	for id: String in know:
+		if not cleared.has(id):
+			cleared.append(id)
+		if (story["versions"] as Dictionary).get(id, {}).get("blame", "") == "master":
+			story["versions"][id]["blame"] = ""
+
+
+## Who still blames the Master for this one, though it is known not to be so.
+static func not_heard(s: GameSession, story: Dictionary) -> Array[String]:
+	var out: Array[String] = []
+	if story.has("cleared"):
+		for id: String in story["versions"]:
+			if story["versions"][id]["blame"] == "master" and not story["cleared"].has(id) and s.hero(id) != null:
+				out.append(id)
+	return out
+
+
+## Everyone at home who knows better tells one who does not, friends first. Nobody takes it from somebody they cannot stand.
+static func _truth_goes_round(s: GameSession, story: Dictionary) -> void:
+	if s.clock.day() - int(story.get("cleared_day", -99)) > SPREAD_DAYS:
+		return
+	var first: String = ""
+	var heard: String = ""
+	for id: String in (story["cleared"] as Array).duplicate():
+		if s.hero(id) == null or s.raid != null and s.raid_squad.has(id):
+			continue
+		var left: Array = not_heard(s, story).filter(func(o: String) -> bool: return not s.bonds.feuding(id, o) and not (s.raid != null and s.raid_squad.has(o)))
+		if left.is_empty():
+			continue
+		var friends: Array = left.filter(func(o: String) -> bool: return s.bonds.bonded_partners(id).has(o))
+		var who: String = s._next_stream("STORY").pick(friends if not friends.is_empty() else left)
+		set_right_one(story, who)
+		first = id
+		heard = who
+	if heard == "":
+		return
+	var still: int = not_heard(s, story).size()
+	var t: Dictionary = Nature.table()["story"]["truth"]
+	s.say(str(t["last" if still == 0 else "one" if still == 1 else "more"]).format({"teller": s.hero(first).given_name(), "who": s.hero(heard).given_name(),
+		"dead": story["about"], "left": still}), "bond")
+
+
+static func set_right_one(story: Dictionary, id: String) -> void:
+	story["cleared"].append(id)
+	story["versions"][id]["blame"] = ""
 
 
 ## At a funeral everybody hears it, and whoever still has some faith in you stops holding it against you.

@@ -584,3 +584,8 @@ The owner said the AI was stupid, in everything. So it is counted now: `tools/de
 - **At home over 14 days**, 16 accounts: friendships 4.9 > 4.4, hours of practice 682 > 634.
 - **Found on the way**: a trace of a lost school and a tablet found on a floor were written under the same name in the report, so the page after a fight could stop half way when there was the one and not the other. Build 18 has that. They have a name each now, and `x_origins` asks for the new one. People on strike could still go and drill for themselves; they do not any more.
 - Not known: how it feels. That takes somebody playing it.
+
+## After build 19 (31 December 2026)
+
+- **Archers** back away from whoever stands next to them, not only from whoever they are shooting at, and they go towards a friend with a blade, who takes the enemy off them. Seconds with somebody on their toes, a minute and head: 1.3 > 0.8 on one set of 48 fights, 1.1 > 0.8 on the other. Won .94 and .83, as before.
+- **The truth travels** (`core/ai/Witness.gd`, `Accounts.gd`): when it comes out that a death was not the Master's fault, only whoever was in on it knows. At supper each of them tells one other, friends first, and nobody takes it from somebody they cannot stand. Until then the rest go on blaming the Master, and tell it wrong to others. Before, everybody knew within the hour. `x_accounts`. How often it comes up in a normal game has not been counted.

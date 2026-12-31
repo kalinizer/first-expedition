@@ -10,6 +10,7 @@ func run() -> void:
 	_every_way()
 	_from_fights()
 	_quiet()
+	_travels()
 	finished = true
 
 
@@ -129,3 +130,40 @@ func _quiet() -> void:
 	var d: Dictionary = s.to_dict()
 	d.erase("accounts")
 	check(GameSession.from_dict(d).accounts.is_empty(), "an older save has none")
+
+
+## The truth goes from one to the next. It does not fall on everybody in the same hour.
+func _travels() -> void:
+	var s: GameSession = _account(9340)
+	var who: Array = s.heroes.map(func(h: HeroData) -> String: return h.hero_id)
+	var dead: HeroData = s.heroes[7]
+	s.memorial.record_death(dead, "x", 1, "Killed", 3, {"how": "A raider, one minute in."})
+	s.heroes.erase(dead)
+	s.bonds.ties.clear()
+	var story: Dictionary = Witness._story(s, "death", dead.hero_id, dead.given_name(), "raider", 3, "")
+	for id: String in who.slice(0, 7):
+		story["versions"][id] = Witness.first_version(s, story, s.hero(id), false, "")
+		story["versions"][id]["blame"] = "master"
+	s.bonds.bind(s.heroes[0], s.heroes[6], "sworn_enemies", "x", "x")
+	Witness.set_right(s, story, [who[0]])
+	check(Witness.blames_master(s, who[0]).is_empty() and not Witness.blames_master(s, who[1]).is_empty(), "whoever was there knows, the others do not yet")
+	same(Witness.not_heard(s, story).size(), 6, "six are still angry with you")
+	Witness.supper(s)
+	same(Witness.not_heard(s, story).size(), 5, "one supper, one person")
+	check(not Witness.blames_master(s, who[6]).is_empty(), "and not the one who cannot stand the teller")
+	var back: GameSession = GameSession.from_dict(str_to_var(var_to_str(s.to_dict())))
+	for g: GameSession in [s, back]:
+		Witness.supper(g)
+	same(var_to_str(back.stories), var_to_str(s.stories), "the same after loading")
+	same(Witness.not_heard(s, story).size(), 3, "two can tell two")
+	for i: int in 3:
+		Witness.supper(s)
+	same(Witness.not_heard(s, story).size(), 0, "in the end everybody has heard")
+	check(str(s.notes[-1]).contains("Nobody holds it against you"), "and you are told", str(s.notes[-1]))
+	var quiet: int = s.notes.size()
+	Witness.supper(s)
+	same(s.notes.size(), quiet, "once")
+	story.erase("cleared")
+	story.erase("cleared_day")
+	Witness.supper(s)
+	check(true, "a story from an older save is left alone")
