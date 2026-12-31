@@ -82,6 +82,8 @@ func _play(seed_value: int, diff: String) -> Dictionary:
 			for k: String in ["taken", "fetched"]:
 				out[k] += int(went.has(k))
 			out["pairs"] += int(went.has("pair"))
+			if went.has("vow"):
+				_more(out, "vow kept" if went["vow"]["kept"] else "vow broken")
 			for e: Dictionary in went["timeline"]:
 				if e["kind"] in ["camp", "leaves", "ground", "pair"]:
 					out["did"][e["kind"]] = int(out["did"].get(e["kind"], 0)) + 1
@@ -100,6 +102,8 @@ func _play(seed_value: int, diff: String) -> Dictionary:
 				out["floors"][str(f)] = row
 		_morning(s, bot, out)
 		s.wait_until_dawn()
+		if int(s.vows.get("day", -1)) == s.clock.day():
+			_more(out, "vow sworn " + str(Vows.open(s)[-1]["kind"]))
 		for k: String in ["left", "grudge"]:      # what remembers: how many of each an account had
 			if s.get(k).has("name") and not s.get(k).has("counted"):
 				s.get(k)["counted"] = true
@@ -140,6 +144,10 @@ func _play(seed_value: int, diff: String) -> Dictionary:
 	out["wishes"] = s.told.keys().filter(func(k: String) -> bool: return FairyWish.row(k).size() > 0 or k == "fairy_first")
 	out["finds"] = Company.finds(s).keys()
 	out["seasons"] = Seasons.done(s).map(func(d: Dictionary) -> String: return "%s %s %d/%d" % [d["id"], d["how"], d["have"], d["of"]])
+	for f: String in s.echoes.get("met", {}):
+		_more(out, "echo")
+	for id: String in s.testroom.get("had", {}):
+		out["all"]["side room"] = int(out["all"].get("side room", 0)) + int(s.testroom["had"][id])
 	out["told"] = {}                     # everything the account was ever asked or shown, and how often
 	for id: String in s.told:
 		out["told"][id] = int((s.told[id] as Dictionary).get("times", 1)) if s.told[id] is Dictionary else 1
@@ -149,6 +157,10 @@ func _play(seed_value: int, diff: String) -> Dictionary:
 		if s.told.has(id):
 			out["asked"][id] = int(s.told[id]["times"])
 	return out
+
+
+func _more(out: Dictionary, what: String) -> void:
+	out["all"][what] = int(out["all"].get(what, 0)) + 1
 
 
 ## The highest cleared floor the squad is comfortably above.

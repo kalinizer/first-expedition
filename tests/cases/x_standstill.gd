@@ -3,7 +3,7 @@ extends TestCase
 ## them could not get past a corner, circled a rock, could not choose between two fires, or two of them
 ## took turns at being nearest to a chest behind a wall,
 ## or one froze a step from the fire with a corner in between, and all the others waited for them
-## until the time was up. These are the floors and seeds it happened on, and what is measured is any standstill, whatever the reason.
+## until the time was up. A question to the Master and a camp fire are over by themselves and do not count. These are the floors and seeds it happened on, and what is measured is any standstill, whatever the reason.
 
 const LONGEST: float = 20.0              # catching up over the whole map takes less
 
@@ -34,7 +34,7 @@ func run() -> void:
 			sim.tick()
 			if sim.ticks % 6 == 0:
 				bot._command(sim)
-			if not sim.in_it(1).is_empty() or Explore.middle(sim).distance_to(mark) > 1.5:
+			if not sim.in_it(1).is_empty() or Surprise.waits(sim) or Camp.on(sim) or Explore.middle(sim).distance_to(mark) > 1.5:
 				mark = Explore.middle(sim)
 				since = sim.time
 			most = maxf(most, sim.time - since)
