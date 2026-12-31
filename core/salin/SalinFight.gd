@@ -3,7 +3,7 @@ class_name SalinFight extends RefCounted
 ## sim.mind["salin"]["fight"]: see docs/SALIN.md. Beside what stands there:
 ##   word:    fits, roles, truth (the beats as it was), who {role: hero id of whoever did it}, and in a carrier: wrong {role: line key of what is wrong with it}
 ##   now:     axis (from the target towards the bait's side), step, left (seconds for this step), last_step, wary, slow {uid: pace}, out {uid: why}, hit ("", "plain", "open"), by (whose blow that was),
-##            struck {uid: when}, late (uid of the first who did not get done in time, or -1), told (the mistake is told already)
+##            struck {uid: when}, late (uid of the first who did not get done in time, or -1), told (the mistake is told already), sure [uid of whoever has their part right]
 ##   uses:    hero id -> how often while tired; rest: seconds until the next shout
 ## A side is always seen from the target: "front" is where the squad stood when it was shouted.
 
@@ -164,7 +164,7 @@ static func _begin(sim: CombatSimulator, f: Dictionary, w: Dictionary, mark: Com
 		middle += _body(sim, id).pos / cast.size()
 	var axis: Vector2 = (middle - mark.pos).normalized() if middle.distance_to(mark.pos) > 0.1 else Vector2.LEFT
 	var now: Dictionary = {"id": w["id"], "bluff": bluff, "target": mark.uid, "since": sim.time, "wait": float(t["wait"]), "cast": cast, "does": {}, "why": "",
-		"axis": axis, "step": 0, "left": float(t["step"]), "last_step": 0, "wary": false, "slow": {}, "out": {}, "hit": "", "by": -1, "struck": {}, "late": -1, "told": false}
+		"axis": axis, "step": 0, "left": float(t["step"]), "last_step": 0, "wary": false, "slow": {}, "out": {}, "hit": "", "by": -1, "struck": {}, "late": -1, "told": false, "sure": []}
 	for role: String in cast:
 		var u: CombatUnit = _body(sim, cast[role])
 		var c: Dictionary = w["carriers"][cast[role]]
@@ -178,6 +178,8 @@ static func _begin(sim: CombatSimulator, f: Dictionary, w: Dictionary, mark: Com
 			todo.append({"does": b["does"], "to": b["to"], "side": side, "when": int(b["when"]), "at": u.pos, "done": false})
 			now["last_step"] = maxi(now["last_step"], int(b["when"]))
 		now["does"][u.uid] = todo
+		if not (c["wrong"] as Dictionary).has(role):
+			now["sure"].append(u.uid)
 		if int(f["uses"].get(cast[role], 0)) > 0:
 			now["slow"][u.uid] = float(t["weary"])
 		f["uses"][cast[role]] = int(f["uses"].get(cast[role], 0)) + 1
@@ -430,6 +432,9 @@ static func turn(sim: CombatSimulator, u: CombatUnit, dt: float) -> bool:
 		return false
 	if float(now["wait"]) > 0.0:
 		return _stand(sim, u, mark)
+	if now["sure"].has(u.uid):               # whoever knows what comes next is not where the blow lands
+		u.special_cd["bound_up"] = maxf(0.2, float(u.special_cd.get("bound_up", 0.0)))
+		u.sway["bound"] = maxf(float(table()["sure"]), float(u.sway.get("bound", 0.0)))
 	var later: bool = false
 	var bait: Dictionary = {}
 	for b: Dictionary in mine:
