@@ -121,9 +121,11 @@ static func weigh(s: GameSession, h: HeroData, ctx: Dictionary) -> Dictionary:
 	for act: String in r["seats"]:
 		if int(there.get(act, 0)) >= int(r["seats"][act]) and not _has_place(h, act, ctx):
 			v[act] = 0.0
-	if refusing(s, h):
-		for act: String in WORK:
-			if _asked_of(h, ctx, act):
+	var struck: bool = Strike.out(s, h.hero_id)
+	if struck or refusing(s, h):
+		v["Help"] = 0.0
+		for act: String in WORK:              # on strike they do not drill for themselves either
+			if struck or _asked_of(h, ctx, act):
 				v[act] = 0.0
 	for act: String in v:
 		var plain: Array = _plain_reason(s, h, ctx, act)

@@ -13,6 +13,7 @@ func run() -> void:
 	_days()
 	_goals()
 	_help()
+	_refused()
 	_squares()
 	finished = true
 
@@ -121,6 +122,17 @@ func _help() -> void:
 	check(float(w["scores"]["Help"]) > 0.0 and w["with"] == s.heroes[1].hero_id and w["who"]["Help"] == s.heroes[1].given_name(), "whoever works can be helped, by name")
 	s.bonds.bind(h, s.heroes[1], "sworn_enemies", "x", "x")
 	same(float(LobbyLife.weigh(s, h, _noon())["scores"]["Help"]), 0.0, "not by somebody who cannot stand them")
+
+
+## Whoever will not work does not go and do somebody else's.
+func _refused() -> void:
+	var s: GameSession = account(33, 3)
+	var h: HeroData = s.heroes[0]
+	s.heroes[1].station = "smithy"
+	s.heroes[1].activity = "Craft"
+	h.fatigue = 0.0
+	h.no_until = s.clock.hours + 5
+	same(float(LobbyLife.weigh(s, h, _noon())["scores"]["Help"]), 0.0, "whoever refuses to work does not lend a hand either")
 
 
 func _squares() -> void:

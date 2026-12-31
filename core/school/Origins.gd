@@ -157,8 +157,8 @@ static func after(s: GameSession, r: Dictionary) -> void:
 	for id: String in lost(s):
 		if lost(s)[id]["school"] == "" and not (lost(s)[id]["traces"] as Array).is_empty():
 			var t: String = _next(s, id)
-			r["trace"] = _say("trace", {"name": lost(s)[id]["name"], "text": t})
-			s.say(r["trace"], "good")
+			r["lost_trace"] = _say("trace", {"name": lost(s)[id]["name"], "text": t})
+			s.say(r["lost_trace"], "good")
 			return
 	if lost(s).values().any(func(x: Dictionary) -> bool: return x["school"] == ""):
 		return                           # one at a time: that one is waiting to be put together
@@ -173,8 +173,8 @@ static func after(s: GameSession, r: Dictionary) -> void:
 	var called: String = str(names[rng.range_i(0, names.size() - 1)]).format({"founder": founder, "way": ways[way][rng.range_i(0, 1)], "arm": Forms.table()["arms"][weapon][rng.range_i(0, 1)]})
 	var made: String = _open(s, {"name": called, "founder": founder, "weapon": weapon, "form": _any(weapon, rng), "school": ""}, rng)
 	_next(s, made)
-	r["trace"] = _say("opened", {"name": called})
-	s.say(r["trace"], "good")
+	r["lost_trace"] = _say("opened", {"name": called})
+	s.say(r["lost_trace"], "good")
 
 
 static func _any(weapon: String, rng: DeterministicStream) -> String:

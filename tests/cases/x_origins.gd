@@ -104,13 +104,13 @@ func _found() -> void:
 	for i: int in 60:
 		var r: Dictionary = {"outcome": "clear", "floor": 6, "survivors": ids(s)}
 		Origins.after(s, r)
-		told += int(r.has("trace"))
+		told += int(r.has("lost_trace"))
 		if not Origins.lost(s).is_empty():
 			left = Origins.lost(s).values()[0]["traces"].size()
 	check(told >= 3 and left == 0 and Origins.lost(s).size() == 1, "traces turn up on floors that are won, one school at a time", "%d, %d left" % [told, left])
 	var low: Dictionary = {"outcome": "clear", "floor": 2, "survivors": ids(s)}
 	Origins.after(s, low)
-	check(not low.has("trace"), "and not on the first floors")
+	check(not low.has("lost_trace"), "and not on the first floors")
 	var id: String = Origins.lost(s).keys()[0]
 	var row: Dictionary = Origins.lost(s)[id]
 	var h: HeroData = s.heroes[0]
