@@ -160,7 +160,7 @@ static func seat(s: GameSession, seats: Array[String]) -> Dictionary:
 	var book: Dictionary = Salin.book(s)
 	for l: Dictionary in _work(s, seats, book):
 		SalinCore.give(book, l["person"], l["version"], "heard", l["from"][0], _believed(s, l), s.clock.day())
-		var by: Array = ((s.salin.get_or_add("told", {}) as Dictionary).get_or_add(l["person"], {}) as Dictionary).get_or_add(l["moment"], [])
+		var by: Array = ((s.salin.get_or_add("heard_from", {}) as Dictionary).get_or_add(l["person"], {}) as Dictionary).get_or_add(l["moment"], [])
 		for id: String in l["from"]:     # so that a second eyewitness on another night puts it right
 			if _was_there(book, id, l["moment"]) and not by.has(id):
 				by.append(id)
