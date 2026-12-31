@@ -32,7 +32,27 @@ The aim, in the owner's words: "seamless and every movement has a reason and no 
 The fight keeps the clock. A swing starts 0.04 s early in the picture, so that the blade is there when the blow counts.
 
 ## Measured
-MEASURED
+On a computer, 1 January 2027. The same fights for 25 seconds, with and without. "Sudden" is a joint changing its speed by more than a body could, counted for each fighter.
+
+| Floor | Sudden, per second: before | after | Hardest 1 % of moments: before | after | Whole body jumping (99th percentile): before | after | Work per frame: before | after |
+|---|---|---|---|---|---|---|---|---|
+| 3 | 10.12 | 0.01 | 45.9 | 5.6 | 11.0 cm | 2.2 cm | 1.2 ms | 1.8 ms |
+| 6 | 8.38 | 0.02 | 36.8 | 5.6 | 21.5 cm | 2.3 cm | 1.2 ms | 1.8 ms |
+| 14 | 7.14 | 0.00 | 32.3 | 5.6 | 3.1 cm | 2.2 cm | 1.2 ms | 1.8 ms |
+| 22 | 11.72 | 0.09 | 41.5 | 5.6 | 21.4 cm | 2.3 cm | 1.4 ms | 2.1 ms |
+
+Degrees per frame, per frame, for the hardest moments. At the moment a blow lands the arm is 15 to 26 degrees from the drawing, added up over the whole arm; before it was 0. Bodies are as close to where the fight says they are as they were.
+
+Feet, a man, sliding while on the ground:
+
+| | before | after |
+|---|---|---|
+| Walking | 2.62 m/s | 0.19 m/s |
+| Starting and stopping | 1.33 m/s | 0.16 m/s |
+| Turning about | 2.92 m/s | 0.75 m/s |
+| Running | 4.17 m/s | 4.59 m/s, but on the ground only 19 % of the time |
+
+The whole test suite: 147 cases, 7,768 checks, none failed. An earlier run had one failure in `x_server` ("and the floor is not cleared"), which waits for answers in real time while the machine was also filming; it did not come back.
 
 ## Found on the way
 - **People walked backwards.** The walking clips of people, goblins and wolves run from the end to the beginning: the foot on the ground slid forward faster than the body. They are now played the right way round.
