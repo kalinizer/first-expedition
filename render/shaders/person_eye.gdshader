@@ -18,12 +18,12 @@ void vertex() {
 
 void fragment() {
 	vec2 p = on_ball.xy;
-	vec2 q = (p - gaze) / (0.66 * (1.0 - small));
+	vec2 q = (p - gaze) / (0.80 * (1.0 - small));
 	float r = length(q * vec2(1.0, 0.94));
-	vec3 c = white.rgb * mix(0.66, 1.0, smoothstep(0.55, 0.05, p.y));
+	vec3 c = white.rgb * mix(0.70, 1.0, smoothstep(0.30, 0.24, p.y));
 	c = mix(c, white.rgb * vec3(0.86, 0.72, 0.70), smoothstep(0.75, 1.0, abs(p.x)) * 0.6);
-	vec3 i = mix(iris.rgb * 1.55, iris.rgb * 0.40, smoothstep(-0.55, 0.45, q.y));
-	i *= 0.86 + 0.28 * step(0.5, fract(atan(q.y, q.x) * 3.5)) * smoothstep(0.35, 0.6, r);
+	vec3 i = mix(iris.rgb * 1.25, iris.rgb * 0.55, smoothstep(-0.02, 0.06, q.y));
+	
 	c = mix(c, i, 1.0 - smoothstep(0.94, 1.02, r));
 	c = mix(c, line.rgb, smoothstep(0.78, 0.92, r) * (1.0 - smoothstep(0.98, 1.05, r)) * 0.9);
 	c = mix(c, line.rgb, 1.0 - smoothstep(0.38, 0.45, r));

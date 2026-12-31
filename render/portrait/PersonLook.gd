@@ -4,7 +4,7 @@ class_name PersonLook extends RefCounted
 
 ## What the muscles do in each mood. Names are the shapes in the library.
 const MOODS: Dictionary = {
-	"neutral": {"m:mouth-corner-puller": 0.12},
+	"neutral": {"m:mouth-corner-puller": 0.14, "m:eyebrows-down": 0.42, "m:eye-slit": 0.24},
 	"happy": {"m:mouth-corner-puller": 0.95, "m:mouth-part-later": 0.25, "m:eye-slit": 0.30, "m:eyebrows-up": 0.12},
 	"angry": {"m:eyebrows-down": 1.0, "m:nose-compression": 0.55, "m:mouth-compression": 0.45, "m:eye-slit": 0.25, "m:mouth-depression": 0.35, "m:nose-elevation": 0.35},
 	"sad": {"m:eyebrows-inner-up": 1.0, "m:mouth-depression": 0.75, "m:eye-slit": 0.38, "m:mouth-elevation": 0.25},
@@ -13,7 +13,7 @@ const MOODS: Dictionary = {
 	"hurt": {"m:eye-left-closure": 0.92, "m:eye-slit": 0.45, "m:eyebrows-down": 0.75, "m:mouth-retraction": 0.35, "m:mouth-depression": 0.8, "m:mouth-open": 0.14, "m:nose-compression": 0.5},
 	"determined": {"m:eyebrows-down": 0.55, "m:mouth-compression": 0.35, "m:eye-slit": 0.12},
 }
-const BROWS: Dictionary = {"sad": 0.085, "afraid": 0.075, "exhausted": 0.045, "angry": -0.055, "hurt": -0.03, "determined": -0.03}          # how far the inner end goes up
+const BROWS: Dictionary = {"neutral": -0.022, "sad": 0.085, "afraid": 0.075, "exhausted": 0.045, "angry": -0.055, "hurt": -0.03, "determined": -0.03}          # how far the inner end goes up
 const NOD: Dictionary = {"sad": 0.10, "exhausted": 0.13, "angry": 0.06, "determined": 0.05, "afraid": -0.05, "hurt": 0.08, "happy": -0.03}
 const IRIS: Array[Color] = [Color("5d3a1c"), Color("3a2416"), Color("8a5a22"), Color("5f6b34"), Color("3f5f7d"), Color("6d7d86"), Color("2c1c16"), Color("a4752c")]
 const FIXED: Dictionary = {"linen": [Color("d6cbb4"), Color("8d7c70"), Color("efe7d4")], "leather": [Color("6b452e"), Color("38211c"), Color("9a6b46")], "steel": [Color("8b919e"), Color("414656"), Color("e4e8ee")], "fur": [Color("8a7763"), Color("4b3c37"), Color("bda98d")]}
@@ -69,8 +69,8 @@ static func grown(d: PackedByteArray, visual: Dictionary, _star: int, mood: Stri
 	l._dress(visual, d, rng)
 
 	l.colors = FIXED.duplicate()
-	l.colors["skin"] = [_c(skin, 3), _c(skin, 2).lerp(_c(skin, 1), 0.35), _c(skin, 4)]
-	var grey: float = smoothstep(0.55, 1.0, l.age) * 0.75
+	l.colors["skin"] = [_c(skin, 2).lerp(_c(skin, 3), 0.45), _c(skin, 1).lerp(_c(skin, 2), 0.25), _c(skin, 3)]          # the figures' own steps, a little lighter
+	var grey: float = smoothstep(0.70, 1.0, l.age) * 0.55
 	var ash: Color = Color("b9b4b0")
 	l.colors["hair"] = [_c(hair, 2).lerp(ash, grey), _c(hair, 1).lerp(ash * 0.55, grey), _c(hair, 4).lerp(Color("eeeae6"), grey)]
 	l.colors["stubble"] = [_c(skin, 2).lerp(_c(hair, 2), 0.55), _c(skin, 1).lerp(_c(hair, 1), 0.55), _c(skin, 3)]
@@ -80,7 +80,7 @@ static func grown(d: PackedByteArray, visual: Dictionary, _star: int, mood: Stri
 	l.ink = _c(skin, 0).lerp(Color("140c12"), 0.55)
 	l.colors["ink"] = [l.ink, l.ink, l.ink]
 	l.colors["brow"] = [(l.colors["hair"][0] as Color).lerp(_c(skin, 2), 0.12), (l.colors["hair"][1] as Color).lerp(_c(skin, 1), 0.15), l.colors["hair"][0]]
-	l.colors["crease"] = [_c(skin, 1).lerp(_c(skin, 2), 0.35), _c(skin, 1), _c(skin, 1)]
+	l.colors["crease"] = [_c(skin, 1).lerp(_c(skin, 2), 0.62), _c(skin, 1), _c(skin, 1)]
 	l.iris = IRIS[d[Dna.place("iris")] % IRIS.size()]
 	l.mark = str(visual.get("mark", ""))
 	l.mark_side = -1.0 if rng.chance(0.5) else 1.0
@@ -107,7 +107,7 @@ func _pair(name: String, amount: float) -> void:
 func _bones(d: PackedByteArray) -> void:
 	var man: float = Dna.much(d, "man")
 	var soft: float = 1.0 - smoothstep(0.15, 0.6, man)          # the same genes show softer on a woman
-	var old: float = age * 0.85
+	var old: float = age * 0.45          # years are drawn more than modelled: a real old skull with drawn eyes in it looks like a mask
 	var heavy: float = Dna.slide(d, "heavy")
 	var strong: float = Dna.much(d, "strong") * lerpf(1.0, 0.25, soft)
 	var kin: Array[float] = [Dna.much(d, "african"), Dna.much(d, "asian"), Dna.much(d, "caucasian")]
@@ -127,9 +127,9 @@ func _bones(d: PackedByteArray) -> void:
 				weights["%s/%s/%s/average" % [s, a, m]] = wm * (1.0 - absf(heavy) * 0.7)
 				weights["%s/%s/%s/%s" % [s, a, m, "max" if heavy > 0.0 else "min"]] = wm * absf(heavy) * 0.7
 	# What fine features have in common, on top of whatever kind of face it is. A man's differ more from his middle than a woman's
-	var grace: float = Dna.much(d, "grace")
-	var fine: Dictionary = {"eyes": lerpf(0.45, 0.45, soft), "eyes_open": 0.05, "jaw": lerpf(-0.45, -0.15, soft), "wide": -0.22, "fore": -0.30, "neck": -0.25, "nose": -0.12, "nose_wide": -0.20,
-		"chin_wide": lerpf(-0.30, -0.10, soft), "cheek_full": 0.18, "chin": -0.12, "lips": 0.22, "mouth": -0.08, "mouth_high": 0.34, "nose_tip": 0.12, "ears": -0.30, "ears_out": -0.35, "long": -0.10}
+	var grace: float = lerpf(0.75, 1.10, Dna.much(d, "grace"))      # everybody is drawn, so nobody is without it
+	var fine: Dictionary = {"eyes": lerpf(0.75, 1.05, soft), "eyes_open": 0.05, "jaw": lerpf(-0.45, -0.15, soft), "wide": -0.22, "fore": -0.30, "neck": -0.25, "nose": -0.36, "nose_wide": -0.45,
+		"chin_wide": lerpf(-0.30, -0.10, soft), "cheek_full": 0.34, "chin": -0.42, "lips": 0.22, "mouth": -0.20, "mouth_high": 0.34, "nose_tip": 0.12, "ears": -0.32, "ears_out": -0.35, "long": -0.50}
 	# gene, how far it can go, where a woman's middle is, how much of its range a woman uses
 	for k: Array in [["long", 0.55, -0.15, 0.8], ["wide", 0.5, -0.10, 0.8], ["fore", 0.5, 0.05, 1.0], ["cheek", 0.9, 0.15, 0.8], ["cheek_full", 0.6, 0.0, 0.8], ["ears", 0.5, -0.1, 1.0], ["ears_out", 0.5, -0.1, 1.0], ["neck", 0.4, -0.40, 0.6],
 			["jaw", 0.75, -0.80, 0.55], ["chin", 0.6, -0.20, 0.6], ["chin_wide", 0.5, -0.70, 0.5], ["chin_out", 0.55, 0.05, 0.7], ["eyes", 0.55, 0.45, 0.8], ["eyes_open", 0.45, 0.12, 1.0], ["gap", 0.45, 0.0, 1.0], ["tilt", 0.7, 0.10, 1.0],

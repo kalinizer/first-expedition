@@ -152,9 +152,9 @@ func _calmed(normals: PackedVector3Array) -> PackedVector3Array:
 			var nose: float = exp(-pow(r.x / 0.17, 2.0) - pow((r.y - 7.05) / 0.26, 2.0)) * smoothstep(1.1, 1.4, r.z)
 			var eye: float = exp(-pow((absf(r.x) - 0.29) / 0.22, 2.0) - pow((r.y - 7.36) / 0.13, 2.0)) * smoothstep(0.8, 1.0, r.z)
 			var ear: float = smoothstep(0.66, 0.74, absf(r.x)) * smoothstep(6.8, 6.95, r.y) * (1.0 - smoothstep(0.5, 0.7, r.z))
-			_calm[i] = (1.0 - maxf(maxf(minf(1.0, nose * 1.4), eye), ear)) * smoothstep(5.7, 6.2, r.y)
+			_calm[i] = (1.0 - maxf(maxf(minf(1.0, nose * 0.9), eye * 0.35), ear)) * smoothstep(5.7, 6.2, r.y)
 	var now: PackedVector3Array = normals
-	for pass_: int in 6:
+	for pass_: int in 14:
 		var sum: PackedVector3Array = []
 		sum.resize(now.size())
 		for i: int in range(0, skin.size(), 3):

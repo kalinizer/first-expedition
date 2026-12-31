@@ -71,22 +71,22 @@ void fragment() {
 		float arch = sqrt(max(0.0, 1.0 - pow(q.x / 0.25, 2.0)));
 		float edge = low > 0.0 ? 0.078 * arch * (0.86 + 0.20 * smoothstep(0.0, 0.05, q.x)) - low : 0.095 * arch + low;
 		float lips = smoothstep(-0.004, 0.016, edge) * step(0.8, UV2.y) * smoothstep(0.265, 0.235, q.x);
-		float t = max(UV2.x * (0.55 + flush), lips * (low > 0.0 ? 0.66 : 0.46)) * (1.0 - 0.7 * pale);
+		float t = max(smoothstep(0.42, 0.50, UV2.x) * (0.10 + flush * 0.6), lips * (low > 0.0 ? 0.50 : 0.30)) * (1.0 - 0.7 * pale);
 		a = mix(a, red, clamp(t, 0.0, 0.9));
 		b = mix(b, red * 0.55, clamp(t, 0.0, 0.9) * 0.6);
 		a = mix(a, vec3(dot(a, vec3(0.3, 0.6, 0.1))) * vec3(0.98, 1.0, 1.03), pale * 0.42);
 		float front = smoothstep(0.55, 0.95, UV2.y);
 		// round the eyes
 		float hollow = exp(-pow(length((q - vec2(0.29, 7.24)) / vec2(0.20, 0.085)), 2.0)) * front;
-		a = mix(a, b * vec3(1.0, 0.92, 1.05), hollow * (0.18 + 0.45 * tired + 0.25 * age));
+		a = mix(a, b, step(0.45, hollow * (0.60 * tired + 0.25 * age)) * 0.55);
 		// years
-		float lines = stroke(q, vec2(0.20, 6.95), vec2(0.33, 6.66), 0.020) * smoothstep(0.35, 0.9, age);
-		lines = max(lines, stroke(q, vec2(0.46, 7.40), vec2(0.60, 7.47), 0.013) * smoothstep(0.3, 0.7, age));
-		lines = max(lines, stroke(q, vec2(0.46, 7.33), vec2(0.60, 7.31), 0.013) * smoothstep(0.35, 0.75, age));
+		float lines = stroke(q, vec2(0.20, 6.95), vec2(0.33, 6.66), 0.020) * smoothstep(0.62, 1.0, age);
+		lines = max(lines, stroke(q, vec2(0.46, 7.40), vec2(0.60, 7.47), 0.013) * smoothstep(0.62, 1.0, age));
+		lines = max(lines, stroke(q, vec2(0.46, 7.33), vec2(0.60, 7.31), 0.013) * smoothstep(0.75, 1.0, age));
 		lines = max(lines, stroke(p, vec2(-0.34, 7.90 + 0.02 * sin(p.x * 9.0)), vec2(0.34, 7.91), 0.013) * smoothstep(0.6, 1.0, age));
 		lines = max(lines, stroke(p, vec2(-0.27, 8.01), vec2(0.30, 8.00 + 0.02 * sin(p.x * 7.0)), 0.012) * smoothstep(0.75, 1.0, age));
-		lines = max(lines, stroke(q, vec2(0.10, 7.17), vec2(0.34, 7.15), 0.014) * max(tired, smoothstep(0.3, 0.8, age)));
-		a = mix(a, b, lines * 0.55 * front);
+		lines = max(lines, stroke(q, vec2(0.10, 7.17), vec2(0.34, 7.15), 0.014) * max(tired, smoothstep(0.62, 1.0, age)));
+		a = mix(a, b, lines * 0.45 * front);
 		b = mix(b, b * 0.7, lines * 0.6 * front);
 		// a shaved jaw
 		float jaw = smoothstep(0.12, -0.16, p.y - (6.80 + 0.55 * smoothstep(0.30, 0.75, q.x))) * smoothstep(6.15, 6.35, p.y) * (0.75 + 0.5 * mist(at * 26.0));
@@ -104,8 +104,8 @@ void fragment() {
 				float under_lip = q.x < 0.32 ? -0.125 - lip + 0.9 * max(0.0, q.x - 0.17) : 1.0;
 				hair = max(hair, min(min(under_lip, 6.60 + 1.05 * pow(clamp((q.x - 0.30) / 0.45, 0.0, 1.0), 1.3) - p.y), p.y - 6.20 - 0.22 * clamp(q.x / 0.7, 0.0, 1.0)));
 			}
-			float much = smoothstep(-0.015, 0.045, hair + fuzz) * smoothstep(-0.2, 0.1, UV2.y);
-			a = mix(a, mix(beard.rgb * 1.25, beard.rgb * 0.85, mist(vec3(at.x * 55.0, at.y * 14.0, at.z * 55.0))), much * 0.92);
+			float much = smoothstep(0.010, 0.018, hair + fuzz) * smoothstep(-0.2, 0.1, UV2.y);
+			a = mix(a, beard.rgb * (0.94 + 0.16 * step(0.62, mist(vec3(at.x * 34.0, at.y * 7.0, at.z * 34.0)))), much);
 			b = mix(b, beard.rgb * 0.6, much * 0.92);
 		}
 		if (mark == 1) {
@@ -159,14 +159,14 @@ void fragment() {
 			float own = hash1n(floor(x));
 			float seen = clamp(1.4 - fwidth(x) * 2.2, 0.0, 1.0);          // strands too fine for the picture fade out instead of flickering
 			float gap = 1.0 - smoothstep(0.0, 0.22, min(fract(x), 1.0 - fract(x)));
-			a = mix(a, b, (gap * 0.42 + own * 0.20) * seen);
+			a = mix(a, b, (step(0.5, gap) * 0.30 + step(0.72, own) * 0.32) * seen);
 			b = mix(b, b * 0.72, gap * 0.6 * seen);
 			strand_light = (own - 0.5) * seen;
 			a = mix(b, a, UV2.x >= 0.0 ? smoothstep(-0.05, 0.30, UV.x) * 0.45 + 0.55 : 0.62);
 		}
 	} else if (kind == 0) {
 		a = mix(a, UV.y > 0.5 ? glint.rgb : b, abs(UV.y - 0.5) * 0.9);
-		a *= 0.94 + 0.12 * mist(vec3(at.x * 5.0, at.y * 2.0, at.z * 5.0) + seed);
+		
 		a = mix(b, a, smoothstep(3.6, 5.2, at.y) * 0.55 + 0.45);          // clothes go dark toward the bottom: the face is what counts
 	} else if (kind == 3) {
 		a = mix(b, a, smoothstep(3.6, 5.4, at.y) * 0.4 + 0.4);
@@ -199,14 +199,14 @@ void fragment() {
 
 void light() {
 	if (kind != 4) {
-		float n = dot(NORMAL, LIGHT) + (mist(at * 7.0) - 0.5) * 0.14;
-		float edge = kind == 1 ? 0.10 : kind == 3 ? 0.05 : kind == 2 ? 0.16 : 0.15;
+		float n = dot(NORMAL, LIGHT);
+		float edge = 0.012;          // one clean edge, as on the figures
 		float ends = kind == 0 || kind == 3 ? 0.20 : 0.06;          // on wide smooth cloth the dark begins before the shadow map starts to streak
-		float on = smoothstep(ends - edge, ends + edge, n) * (kind == 2 ? mix(0.45, 1.0, ATTENUATION) : kind != 1 ? mix(0.40, 1.0, ATTENUATION) : smoothstep(0.25, 0.75, ATTENUATION)) * (1.0 - under_jaw);
+		float on = smoothstep(ends - edge, ends + edge, n) * (kind == 2 ? mix(0.45, 1.0, ATTENUATION) : kind != 1 ? mix(0.40, 1.0, ATTENUATION) : smoothstep(0.46, 0.54, ATTENUATION)) * (1.0 - under_jaw);
 		vec3 c = mix(color_dark, color_lit, on);
 		if (kind == 1) {
-			c = mix(c, c * vec3(1.10, 0.80, 0.74), 4.0 * on * (1.0 - on) * 0.55);          // blood shows where light runs out
-			c = mix(c, glint.rgb, smoothstep(0.78, 0.98, n) * on * 0.40);
+			c = mix(c, c * vec3(1.10, 0.80, 0.74), 4.0 * on * (1.0 - on) * 0.30);          // blood shows where light runs out
+			c = mix(c, glint.rgb, smoothstep(0.955, 0.965, n) * on * 0.45);
 		} else if (kind == 2) {
 			vec3 up = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
 			float band = dot(normalize(LIGHT + VIEW + up * 0.35), NORMAL);
@@ -214,7 +214,7 @@ void light() {
 		} else if (kind == 3) {
 			c = mix(c, glint.rgb, smoothstep(0.90, 0.95, dot(normalize(LIGHT + VIEW), NORMAL)) * on * (UV.y < 0.4 ? 0.25 : 0.38));
 		} else {
-			c = mix(c, glint.rgb, smoothstep(0.80, 1.0, n) * on * 0.30);
+			c = mix(c, glint.rgb, smoothstep(0.86, 0.875, n) * on * 0.35);
 		}
 		DIFFUSE_LIGHT += c;
 	}
