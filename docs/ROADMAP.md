@@ -608,3 +608,13 @@ Fifteen Standard accounts played by the computer, forty trips each, 580 trips in
 - The wall keeps by whose hand somebody ended beside the words, so nothing hangs on an English sentence any more. Old saves are still read by their words.
 - Whoever goes into the burning house is remembered for it: the deed had its words and was never written down.
 - `x_standstill` counted a question to the Master and a camp fire as standing about. It leaves both out now.
+
+### The other Masters feel it, 31 December 2026
+
+Their renown was a function of the day and nothing else (`core/endgame/RivalLife.gd`, words and numbers in `data/rivals.json`, "life", case `x_rivals`).
+
+- A rift won against them costs them renown, more for every one of their people who died in it; one they hold gives them some. Whoever you send away makes them stronger, and is missed when they come home.
+- Whoever you pass on the board sleeps on it and does what somebody like them does: the Tyrant opens the purse, the Grinder has fewer people in the morning, the Tactician asks for diagrams, the Purist sends a basket. Once in three weeks for each, and it only ever moves their own renown.
+- What the others did was worked out all along and shown nowhere. It stands on the ranking page now ("Lately"), what concerns you in gold.
+- Everything is worth so many of their own ordinary days, so that it weighs the same for the first and the last. Kept in the save; an old one has a board as before.
+- **Vows, counted again** on the same seven accounts: 14 of the gentle kind, 13 to stand by somebody and 1 to bring everybody home in 280 trips, where it was 18, 3 and 0. The one against draughts was not seen. A rescue older than twenty days is no reason any more, which is not in that count.

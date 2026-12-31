@@ -1,4 +1,15 @@
 {
+ "life": {
+  "_note": "core/endgame/RivalLife.gd. What happens between you and them, worth so many of their own ordinary days of renown. again: days until being passed stings the same one again.",
+  "rift": {"lost": 3, "each": 0.5, "won": 2, "text_lost": "lost a rift to you, and brought everybody home.", "text_dead": "lost a rift to you, and {n} of their people in it.", "text_won": "held a rift against you, and has mentioned it since."},
+  "joined": {"star": 1.0, "text": "has {who} now, who was yours."},
+  "left": {"star": 1.0, "text": "no longer has {who}, who went home to you."},
+  "passed": {"again": 21,
+   "P2W Tyrant": {"days": 3, "text": "saw you go past, and opened the purse."},
+   "Synthesis Grinder": {"days": 4, "text": "saw you go past. There are fewer people in that lobby this morning."},
+   "One-star Purist": {"days": 0, "text": "saw you go past, and sent a basket."},
+   "Tactician": {"days": 2, "text": "saw you go past, and has asked for the diagrams of your last floors."}}
+ },
  "doctrines": {
   "P2W Tyrant": {
    "line": "Buys what others raise.",

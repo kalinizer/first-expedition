@@ -563,6 +563,10 @@ func _ranking() -> void:
 		line = "%s Renown behind %s." % [UiKit.commas(int(rows[me - 1]["renown"]) - int(rows[me]["renown"]) + 1), _called(rows[me - 1])]
 	for m: Dictionary in KnownMasters.three(GameState.session.root):
 		_content.add_child(_known(m))
+	_content.add_child(UiKit.section("Lately", ""))
+	for n: Dictionary in GameState.session.rival_news(4).slice(0, 6):
+		var got: String = " %+d" % int(n["gained"]) if int(n["gained"]) != 0 else ""
+		_content.add_child(UiKit.para("Day %d. %s %s%s" % [n["day"], n["name"], n["text"], got], 14, UiKit.GOLD if n.get("yours", false) else UiKit.SOFT))
 	_content.add_child(UiKit.section("Everybody", "You are number %d" % int(rows[me]["rank"])))
 	_content.add_child(UiKit.para("Renown comes from first clears. " + line, 15))
 	if GameState.link != null:

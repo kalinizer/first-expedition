@@ -1,6 +1,6 @@
 class_name RivalMasters extends RefCounted
-## 24 other Masters. Nothing about them is simulated or saved: who they are comes from Stream 5, and
-## their renown is a function of the day, so the board is the same however often it is opened.
+## 24 other Masters. Who they are comes from Stream 5, and what they reach by themselves is a function of the day, so the board is the same
+## however often it is opened. What has happened between them and you comes on top and is saved, see RivalLife.
 
 const COUNT: int = 24
 
@@ -48,11 +48,11 @@ static func stone_price(root: int, day: int) -> int:
 	return DeterministicStream.derive(root, "RIVALS", 1000 + day).range_i(22, 38) * 10
 
 
-static func board(root: int, day: int, my_name: String, my_renown: int) -> Array[Dictionary]:
+static func board(root: int, day: int, my_name: String, my_renown: int, more: Dictionary = {}) -> Array[Dictionary]:
 	var rows: Array[Dictionary] = [{"name": my_name, "doctrine": "You", "line": "", "guild": "", "emblem": -1, "renown": my_renown, "you": true}]
 	for r: Dictionary in roster(root):
 		rows.append({"name": r["name"], "doctrine": r["doctrine"], "line": r["line"], "guild": r["guild"], "emblem": r["emblem"],
-			"renown": renown_on(r, day), "you": false})
+			"renown": renown_on(r, day) + int(more.get(r["name"], 0)), "you": false})
 	rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return a["renown"] > b["renown"] if a["renown"] != b["renown"] else a["name"] < b["name"])
 	for i: int in rows.size():

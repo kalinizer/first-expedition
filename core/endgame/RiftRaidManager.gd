@@ -166,6 +166,8 @@ static func after(s: GameSession, r: Dictionary) -> void:
 	var master: String = s.raid.mind["rift"]["master"]
 	var dead: int = s.raid.units.filter(func(m: CombatUnit) -> bool: return is_person(m.kind) and m.dead).size()
 	var rules: Dictionary = table()["rules"]
+	if s.raid.outcome == "clear" or s.raid.outcome == "wipe":
+		RivalLife.rift(s, master, s.raid.outcome == "clear", dead)
 	if dead >= int(rules["many"]):
 		KnownMasters.change(s, master, -1)
 		for id: String in r["survivors"]:

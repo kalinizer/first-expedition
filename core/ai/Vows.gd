@@ -64,7 +64,7 @@ static func reasons(s: GameSession) -> Array[Dictionary]:
 			out.append(_one(h, SPARE, null, 0, str(row(SPARE)["why"]).format({"trait": kind_of})))
 		for m: Dictionary in h.memories:
 			var ago: int = day - int(m["day"])
-			if m["kind"] == "saved" and s.hero(m["who_id"]) != null and s.hero(m["who_id"]) != h:
+			if m["kind"] == "saved" and ago <= int(row(STAND)["within"]) and s.hero(m["who_id"]) != null and s.hero(m["who_id"]) != h:
 				out.append(_one(h, STAND, s.hero(m["who_id"]), 0, str(row(STAND)["why"]).format({"other": s.hero(m["who_id"]).given_name(), "day": int(m["day"])})))
 			if m["kind"] != "saw_die" or bool(m.get("faced", false)):
 				continue

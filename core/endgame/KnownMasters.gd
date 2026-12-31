@@ -139,6 +139,7 @@ static func answered(s: GameSession, e: Dictionary, id: String, values: Dictiona
 static func come_home(s: GameSession, g: Dictionary) -> HeroData:
 	var h: HeroData = HeroData.from_dict(g["hero"])
 	s.sent_away.erase(g)
+	RivalLife.left_them(s, h, g["rival"])
 	for i: int in (s.clock.day() - int(g["day"])) / 4:
 		h.gain_xp(h.xp_to_next())
 	h.station = "barracks"

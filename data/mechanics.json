@@ -131,7 +131,7 @@
     "let_go": "{who} took it back because you asked. They would have liked to mean it.",
     "no_draught": "{who} has sworn not to",
     "kinds": {
-      "stand": {"days": 5, "back": 1.5, "power": 0.12, "fear": -8.0,
+      "stand": {"within": 20, "days": 5, "back": 1.5, "power": 0.12, "fear": -8.0,
         "what": "not to step back while {other} stood", "short": "Swore not to step back while {other} stands",
         "sworn": "{who} will not take one step back while {other} is standing.",
         "line": "Swore not to step back while {other} stands.", "why": "{other} pulled them out on day {day}.",
