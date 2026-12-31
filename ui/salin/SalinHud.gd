@@ -3,8 +3,8 @@ class_name SalinHud extends Control
 ## It only reads sim.mind["salin"] and calls GameState.
 
 const MOST: int = 3
-const TALL: float = 56.0
-const GAP: float = 6.0
+const TALL: float = 52.0
+const GAP: float = 4.0
 const LINE_SIZE: int = 20
 const INK: Color = Color("14100f")
 const PALE: Color = Color("fff6e0")
@@ -149,6 +149,10 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 
+static func _wide(text: String, size_of: int) -> float:
+	return UiKit.font("strong").get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.pt(size_of)).x
+
+
 func _tell(delta: float) -> void:
 	var text: String = str(_fight().get("last", ""))
 	if text != _last:
@@ -160,10 +164,15 @@ func _tell(delta: float) -> void:
 	_line.visible = _left > 0.0 and hud._tray == null and hud._question == null
 	if _line.visible:
 		var room: Rect2 = Rect2(12.0, 0.0, hud._right.position.x - 24.0, hud._cards.position.y - 9.0)      # a card may stand 7 out of its row
-		var one: float = _said.get_theme_font("font").get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, _said.get_theme_font_size("font_size")).x
-		var wraps: bool = one > room.size.x - 26.0
+		var wide: float = room.size.x - 26.0
+		var size_of: int = LINE_SIZE
+		var one: float = _wide(text, size_of)
+		if one > wide:                        # two lines at most, or it hides the fight
+			size_of = 17 if _wide(text, 17) < wide * 1.85 else 15
+		var wraps: bool = _wide(text, size_of) > wide
+		_said.add_theme_font_size_override("font_size", UiKit.pt(size_of))
 		_said.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if wraps else TextServer.AUTOWRAP_OFF
-		_said.custom_minimum_size.x = room.size.x - 26.0 if wraps else 0.0
+		_said.custom_minimum_size.x = wide if wraps else 0.0
 		_line.reset_size()
 		_line.position = Vector2(room.position.x + (room.size.x - _line.size.x) / 2.0, room.end.y - _line.size.y)
 		_line.modulate.a = minf(1.0, _left * 3.0)
@@ -173,22 +182,34 @@ func _tell(delta: float) -> void:
 
 # ------------------------------------------------------------------ the marks over the shadows
 
-const HALF: Vector2 = Vector2(15, 13)
+const HALF: Vector2 = Vector2(12, 11)
 
 func _place_marks() -> void:
 	_marks.clear()
 	if not is_instance_valid(hud.view) or hud.view.salin == null or hud.view.camera == null:
 		return
+	var top: float = 82.0 if hud._boss.visible else 46.0          # below the bar, and below the hint while it is up
+	if hud._hint.visible:
+		top = hud._hint.get_rect().end.y + 3.0
 	for s: Dictionary in SalinShadows.places(hud.sim):
 		var at: Vector2 = hud.view.camera.unproject_position(ArenaView.to3(s["at"], ArenaView.HEAD_TOP + 0.1)) - global_position
 		var wide: Vector2 = HALF + Vector2(5.0 * (str(s["steps"]).length() - 1), 0)
 		var r: Rect2 = Rect2(at - Vector2(wide.x, wide.y * 2.0 + 5.0), wide * 2.0)
-		while _marks.any(func(m: Dictionary) -> bool: return (m["rect"] as Rect2).intersects(r)):
-			r.position.y -= 4.0
-		_marks.append({"rect": r, "how": s["how"], "text": s["steps"]})
+		r.position.y = maxf(r.position.y, top)
+		while _marks.any(func(m: Dictionary) -> bool: return (m["rect"] as Rect2).grow(3.0).intersects(r)):
+			if r.position.y - 4.0 >= top:
+				r.position.y -= 4.0
+			else:                                 # no room above it, so beside it
+				r.position.x += 4.0
+		_marks.append({"rect": r, "head": at, "how": s["how"], "text": s["steps"]})
 
 
 func _draw() -> void:
+	for m: Dictionary in _marks:              # one that had to step aside keeps a line to its figure
+		var foot: Vector2 = Vector2((m["rect"] as Rect2).get_center().x, (m["rect"] as Rect2).end.y)
+		if foot.distance_to(m["head"]) > 12.0:
+			draw_line(foot, m["head"], INK, 5.0, true)
+			draw_line(foot, m["head"], PALE, 2.0, true)
 	for m: Dictionary in _marks:
 		badge(self, m["rect"], m["how"], m["text"])
 
@@ -215,4 +236,4 @@ static func badge(c: CanvasItem, r: Rect2, how: String, text: String) -> void:
 	c.draw_polyline(ring, PALE, 2.5, true)
 	if text != "":
 		var f: Font = UiKit.font("heavy")
-		c.draw_string(f, Vector2(r.position.x, mid.y + 7.0), text, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 19, INK if solid else PALE)
+		c.draw_string(f, Vector2(r.position.x, mid.y + 6.0), text, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 17, INK if solid else PALE)

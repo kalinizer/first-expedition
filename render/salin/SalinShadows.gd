@@ -5,7 +5,7 @@ class_name SalinShadows extends Node3D
 const NEAR: float = 0.9              # two steps closer than this are one figure
 const APART: float = 0.42            # metres between two dots
 const CAPACITY: int = 300
-const FADED: float = 0.16            # how much of the figure the grain takes away
+const TINT: Color = Color("17233a")     # the line round it
 
 var arena: ArenaView
 var _dots: MultiMesh
@@ -85,7 +85,7 @@ func draw(people: LiveFigures, delta: float) -> void:
 		var look: Vector2 = (target.pos - at).normalized() if target != null and target.pos.distance_to(at) > 0.1 else u.facing
 		if u.hero != null:
 			people.add("salin %d %d" % [u.uid, n], ArenaView._layers(u), Palettes.hero_row(u.hero.visual), ArenaView.to3(at), "idle", 1.0, look, delta,
-				1.0, FADED, 0.0, 1.0, {"cut": LiveFigures.cut_of(u.hero.visual), "outline": Color("17233a")})
+				1.0, 0.0, 0.0, 1.0, {"cut": LiveFigures.cut_of(u.hero.visual), "outline": TINT, "xray": SalinHud.PALE})
 	_dots.visible_instance_count = used
 
 
