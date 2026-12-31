@@ -17,7 +17,7 @@ static func words(key: String) -> String:
 	return str(table()["text"][key])
 
 
-## Only after() puts it into the account: asking, or a no, leaves nothing behind.
+## Only a fight or what was seen of it puts this into the account: asking, or a no, leaves nothing behind.
 static func _own(s: GameSession) -> Dictionary:
 	return s.salin.get("oath", {"next": 1, "fights": [], "sworn": [], "told": []})
 
@@ -58,6 +58,7 @@ static func watched(s: GameSession, spans: Array[String]) -> Dictionary:
 		if p.is_empty() or not who.has(p["id"]) or int(p["to"]) > end:
 			return GameSession.no(words("cannot_be"))
 	row["spans"] = Array(spans)
+	s.salin["oath"] = own
 	var list: Array = s.salin.get_or_add("watched", [])
 	list.append(row)
 	while list.size() > int(table()["keep"]):
