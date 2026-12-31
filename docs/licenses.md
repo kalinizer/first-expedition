@@ -152,3 +152,51 @@ From Freesound, taken from the [FSD50K](https://zenodo.org/records/4060432) coll
 | [Fireworks 3](https://freesound.org/s/434205/) | JacksonML | CC0 1.0 |
 | [ool Door.wavScrumtrelecent Door.wav](https://freesound.org/s/62601/) | bsumusictech | CC0 1.0 |
 | [Infant Heartbeat.ogg](https://commons.wikimedia.org/wiki/File:Infant_Heartbeat.ogg) | Huckelberry A. Finne | Public domain |
+
+## The teaser and the promotional pictures (not in the game)
+
+Used for the 60 second film and the banners only. None of these files is in the game or in this repository.
+
+| What | Made by | Licence |
+|---|---|---|
+| [Signal to Noise](https://www.scottbuckley.com.au), the music of the film | Scott Buckley | CC-BY 4.0, credit needed wherever the film is shown |
+| Blender 5.3.1, the rendered scenes | Blender Foundation | GPL, the pictures made with it are ours |
+| [aerial_grass_rock](https://polyhaven.com/a/aerial_grass_rock) | Poly Haven | CC0 1.0 |
+| [antique_estoc](https://polyhaven.com/a/antique_estoc) | Poly Haven | CC0 1.0 |
+| [belfast_sunset_puresky](https://polyhaven.com/a/belfast_sunset_puresky) | Poly Haven | CC0 1.0 |
+| [castle_brick_07](https://polyhaven.com/a/castle_brick_07) | Poly Haven | CC0 1.0 |
+| [castle_brick_broken_06](https://polyhaven.com/a/castle_brick_broken_06) | Poly Haven | CC0 1.0 |
+| [coastal_cliff_01](https://polyhaven.com/a/coastal_cliff_01) | Poly Haven | CC0 1.0 |
+| [dead_tree_trunk](https://polyhaven.com/a/dead_tree_trunk) | Poly Haven | CC0 1.0 |
+| [dead_tree_trunk_02](https://polyhaven.com/a/dead_tree_trunk_02) | Poly Haven | CC0 1.0 |
+| [dikhololo_night](https://polyhaven.com/a/dikhololo_night) | Poly Haven | CC0 1.0 |
+| [evening_road_01_puresky](https://polyhaven.com/a/evening_road_01_puresky) | Poly Haven | CC0 1.0 |
+| [fern_02](https://polyhaven.com/a/fern_02) | Poly Haven | CC0 1.0 |
+| [fir_sapling_medium](https://polyhaven.com/a/fir_sapling_medium) | Poly Haven | CC0 1.0 |
+| [fir_tree_01](https://polyhaven.com/a/fir_tree_01) | Poly Haven | CC0 1.0 |
+| [forrest_ground_01](https://polyhaven.com/a/forrest_ground_01) | Poly Haven | CC0 1.0 |
+| [gothic_statue](https://polyhaven.com/a/gothic_statue) | Poly Haven | CC0 1.0 |
+| [grass_medium_01](https://polyhaven.com/a/grass_medium_01) | Poly Haven | CC0 1.0 |
+| [grass_medium_02](https://polyhaven.com/a/grass_medium_02) | Poly Haven | CC0 1.0 |
+| [horse_statue_01](https://polyhaven.com/a/horse_statue_01) | Poly Haven | CC0 1.0 |
+| [kite_shield](https://polyhaven.com/a/kite_shield) | Poly Haven | CC0 1.0 |
+| [kloppenheim_02_puresky](https://polyhaven.com/a/kloppenheim_02_puresky) | Poly Haven | CC0 1.0 |
+| [medieval_blocks_02](https://polyhaven.com/a/medieval_blocks_02) | Poly Haven | CC0 1.0 |
+| [modular_fort_01](https://polyhaven.com/a/modular_fort_01) | Poly Haven | CC0 1.0 |
+| [mountainside](https://polyhaven.com/a/mountainside) | Poly Haven | CC0 1.0 |
+| [namaqualand_boulder_02](https://polyhaven.com/a/namaqualand_boulder_02) | Poly Haven | CC0 1.0 |
+| [namaqualand_boulder_05](https://polyhaven.com/a/namaqualand_boulder_05) | Poly Haven | CC0 1.0 |
+| [namaqualand_cliff_01](https://polyhaven.com/a/namaqualand_cliff_01) | Poly Haven | CC0 1.0 |
+| [qwantani_dusk_2_puresky](https://polyhaven.com/a/qwantani_dusk_2_puresky) | Poly Haven | CC0 1.0 |
+| [rock_face_03](https://polyhaven.com/a/rock_face_03) | Poly Haven | CC0 1.0 |
+| [rock_moss_set_01](https://polyhaven.com/a/rock_moss_set_01) | Poly Haven | CC0 1.0 |
+| [rock_moss_set_02](https://polyhaven.com/a/rock_moss_set_02) | Poly Haven | CC0 1.0 |
+| [rocky_trail](https://polyhaven.com/a/rocky_trail) | Poly Haven | CC0 1.0 |
+| [shrub_02](https://polyhaven.com/a/shrub_02) | Poly Haven | CC0 1.0 |
+| [snow_field_aerial](https://polyhaven.com/a/snow_field_aerial) | Poly Haven | CC0 1.0 |
+| [stone_fire_pit](https://polyhaven.com/a/stone_fire_pit) | Poly Haven | CC0 1.0 |
+| [table_mountain_1_puresky](https://polyhaven.com/a/table_mountain_1_puresky) | Poly Haven | CC0 1.0 |
+| [tree_stump_01](https://polyhaven.com/a/tree_stump_01) | Poly Haven | CC0 1.0 |
+| [wooden_bowl_01](https://polyhaven.com/a/wooden_bowl_01) | Poly Haven | CC0 1.0 |
+| [wooden_bowl_02](https://polyhaven.com/a/wooden_bowl_02) | Poly Haven | CC0 1.0 |
+| [wooden_lantern_01](https://polyhaven.com/a/wooden_lantern_01) | Poly Haven | CC0 1.0 |

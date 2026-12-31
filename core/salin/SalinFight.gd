@@ -580,11 +580,25 @@ static func _startle(sim: CombatSimulator, mark: CombatUnit) -> void:
 		if m != mark and not m.boss and m.pos.distance_to(mark.pos) <= float(table()["startle"]):
 			m.windup = -1.0
 			m.stagger = maxf(m.stagger, float(table()["gape"]))
+			_bare(m)
+	if mark.active():
+		_bare(mark)
 	for u: CombatUnit in sim.in_it(0):
 		if u.panic <= 0.0 and u.pos.distance_to(mark.pos) <= float(table()["cheer"]):
 			u.wind = minf(CombatSimulator.wind_top(u), u.wind + CombatSimulator.FLARE_WIND)
 			u.special_cd["act"] = 0.0
 			u.special_cd["urged"] = float(table()["urged"])
+
+
+static func _bare(m: CombatUnit) -> void:
+	m.special_cd["gaping"] = float(table()["bare"])
+	m.tag = str(table()["bare_tag"])
+	m.tag_left = float(table()["bare"])
+
+
+## What every blow of ours is worth against somebody who has just been startled. 1 without Salin.
+static func opening(m: CombatUnit) -> float:
+	return 1.0 if float(m.special_cd.get("gaping", 0.0)) <= 0.0 else 1.0 + float(table()["bare_boss" if m.boss else "bare_worth"])
 
 
 static func _apart(a: CombatUnit, b: CombatUnit, mark: CombatUnit) -> bool:

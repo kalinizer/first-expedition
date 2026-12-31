@@ -58,7 +58,8 @@ Limits: a word needs a situation it fits, it tires whoever does it, and enemies 
 
 ## Known problems
 - For a lazy player the ready-made word almost never works (0.1 times a fight): with the usual five along there is always a wrong copy. That is the point of the game, but it may read as broken.
-- Only the word "Well!" and only floor 7 were measured in fights.
+- Only the word "Well!" was measured in fights. Since then a word that worked also leaves everybody near it "Off guard" for 6 seconds: they take half as much again from every blow, a boss a quarter. Measured with that on seeds not used before: floor 7, 40 pairs, 48 % won against 22 % without the word (+0.25, error 0.07); floor 22, 44 pairs, 61 % against 41 % (+0.20, error 0.08).
+- **On floors where the wall has to be held the word does not help.** Floor 14: 41 % against 54 % in 100 pairs, 54 % against 57 % in another 72. The shout itself works (487 health off them in 8 seconds), but then all of them strike back at once, those left stand further off, our people do not leave the wall to reach them, and after 40 seconds the lead is gone. Tried without any gain: a stronger and longer effect, weaker blows from whoever is off guard, a pause before the next wave, a longer rest after it, and keeping the squad's saved skills. Not solved.
 - At 740 x 360 the legend and the line crowd the fight during the first two shouts.
 - The marks on the parts of The Told crowd together when the boss bends.
 - A move for two and "held while others got away" are offered in tests, but never came up in the fights the helpers played.
