@@ -308,7 +308,12 @@ func open_screen(which: String) -> void:
 			_push(SettingsOverlay.new())
 		"decision":
 			if not GameState.session.decision.is_empty():
-				_push(DecisionOverlay.new())
+				var asked: DecisionOverlay = DecisionOverlay.new()
+				var before: String = LastDoor.chosen(GameState.session)
+				_push(asked)
+				asked.decided.connect(func() -> void:
+					if LastDoor.chosen(GameState.session) != before:
+						_next(func() -> void: _push(EndingOverlay.new())))
 		"dawn":
 			var r: Dictionary = GameState.wait_until_dawn()
 			if r["ok"]:

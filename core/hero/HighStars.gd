@@ -105,7 +105,7 @@ static func act(sim: CombatSimulator, u: CombatUnit, foes: Array[CombatUnit]) ->
 	if low < int(when["friends"]) and u.ratio() >= float(when["edge"]) and (boss == null or not boss.active() or not boss.enraged):
 		return false
 	var row: Dictionary = table()["signs"][id]
-	var more: float = float(table()["sixth"]) if u.hero.star_rank >= 6 else 1.0
+	var more: float = float(table()["seventh" if u.hero.star_rank >= 7 else "sixth"]) if u.hero.star_rank >= 6 else 1.0
 	match id:
 		"wall":
 			u.special_cd["stand"] = float(row["time"]) * more

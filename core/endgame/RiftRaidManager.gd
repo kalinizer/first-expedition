@@ -174,6 +174,7 @@ static func after(s: GameSession, r: Dictionary) -> void:
 		s.say(_say("killed", {"n": dead, "master": master}), "bad")
 	elif s.raid.outcome == "clear" and dead == 0:
 		s.renown += int(rules["spared_renown"])
+		ReverseHeavenQuest.advance(s, "rift")
 		s.say(_say("spared", {"master": master}), "good")
 	if s.raid.outcome != "clear":
 		return

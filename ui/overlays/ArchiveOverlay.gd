@@ -49,6 +49,7 @@ func _show() -> void:
 			if not Seasons.now(GameState.session).is_empty():       # what is being tried comes before what is always so
 				_season()
 			_home()
+			_last_page()
 			_heard_of()
 			_base()
 			if Seasons.now(GameState.session).is_empty():
@@ -172,6 +173,28 @@ func _home() -> void:
 
 
 ## How far it has come, what the next level adds, and the sign over the gate.
+## The page at the end, once there is one.
+func _last_page() -> void:
+	var s: GameSession = GameState.session
+	if LastDoor.chosen(s) == "":
+		return
+	_content.add_child(UiKit.section("The door on Floor 30", "Day %d" % int(s.ending["day"])))
+	for line: String in s.ending["page"]:
+		_content.add_child(UiKit.para(line, 15))
+
+
+## The leaves of the Book of Reverse Heaven, and what is still needed to read it. Not a word about it before the first one turns up.
+func _book(s: GameSession) -> void:
+	if ReverseHeavenQuest.leaves(s).is_empty():
+		return
+	_content.add_child(UiKit.section("The Book of Reverse Heaven", "%d of 7" % ReverseHeavenQuest.leaves(s).size()))
+	var now: Dictionary = ReverseHeavenQuest.stage(s)
+	_content.add_child(UiKit.para(now["reason"] if not now["ok"] else "%s could read it." % s.hero(now["who"]).given_name(), 15, UiKit.GOLD))
+	for p: Array in ReverseHeavenQuest.pages(s):
+		if p[1] != "":
+			_content.add_child(UiKit.col([UiKit.row([UiKit.fit(p[0], 17, UiKit.TEXT, "title"), UiKit.label("Day %d" % p[2], 15, UiKit.FAINT, "mono")], 8), UiKit.para(p[1], 15)], 0))
+
+
 func _base() -> void:
 	var s: GameSession = GameState.session
 	if BaseLevel.name_lock(s) == "":              # there is something to do here, so it comes first
@@ -459,6 +482,7 @@ func _codex() -> void:
 	_content.add_child(figures)
 	var other: String = Company.crack(s.root, s.clock.day(), s.company, "codex")
 	_content.add_child(TermsPage.by_hand(other, 17) if other != "" else UiKit.para("Seven figures, and nobody at the client will say what they open. Each different Engraving that wakes gives one.", 15, UiKit.FAINT))
+	_book(s)
 	_small_print(s)
 	_content.add_child(UiKit.section("Pages", "%d of %d" % [s.codex.size(), Codex.total()]))
 	if s.codex.is_empty():

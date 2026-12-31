@@ -1,0 +1,20 @@
+{
+ "_note": "core/endgame/ReverseHeavenQuest.gd. need: how many of the seven leaves are enough. again: days until it is asked once more. loyalty: what the reader has to think of you.",
+ "rules": {"after_floor": 10, "need": 5, "again": 10, "loyalty": 50, "friends_stress": 8, "renown": 150},
+ "leaves": {
+  "wall": {"name": "The leaf with a name on it", "text": "The first name on your wall is written here, in a hand that is older than the wall. Under it: this one was counted."},
+  "star": {"name": "The leaf about the fifth star", "text": "It says that a soul gets heavier with every star, and that the Tower was built to stand on heavy things."},
+  "boss": {"name": "The leaf that was torn out", "text": "It is about something that waited on a floor for people it knew by name. It asks who was the monster in that story, and leaves room for an answer."},
+  "watcher": {"name": "The leaf with an eye on it", "text": "Those who look on have looked on before. They cannot go up either. That is why they give things away."},
+  "school": {"name": "The leaf of small drawings", "text": "Feet, hands, a blade held low. Somebody drew what they knew before there was nobody left to show it to. It is the only leaf with a drawing of a person smiling."},
+  "rift": {"name": "The leaf in two hands", "text": "Half of it was written on the other side of a crack, by people like yours. Both halves say: we could have killed them, and did not."},
+  "truth": {"name": "The leaf nobody signed", "text": "Who ended the world, and who let somebody else be blamed for it. The Tower keeps the account. It adds up."}
+ },
+ "text": {
+  "leaf": "There is a loose leaf on the table in the Archive that was not there yesterday: {name}. That makes {n} of seven.",
+  "few": "{have} leaves of seven. {need} are enough to read it.",
+  "nobody": "There are enough leaves to read it. It takes somebody with six stars, unhurt, who trusts you.",
+  "read": "{name} read it aloud on Day {day}.",
+  "done": "{name} read the Book from the last leaf to the first. There are seven stars. {name} asked, politely, what everybody here is called."
+ }
+}

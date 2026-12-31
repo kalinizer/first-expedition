@@ -13,6 +13,7 @@
   "_signs_note": "The act only they have, once in a fight. By what they hold. friends: how many have to be under share of their health; edge: or how low they are themselves; a boss who is enraged is always reason enough.",
   "when": {"friends": 2, "share": 0.45, "edge": 0.35},
   "sixth": 1.35,
+  "seventh": 1.7,
   "signs": {
     "wall": {"of": ["sword", "bulwark", "hammer"], "name": "Not One Step", "text": "Once in a fight every enemy near them turns on them, and everybody else takes 30% less for six seconds.", "time": 6.0},
     "storm": {"of": ["axe", "twin", "dagger", "fists", "spear"], "name": "All of It at Once", "text": "Once in a fight they hit everybody within four metres, twice as hard as they can.", "reach": 4.0, "power": 2.0},

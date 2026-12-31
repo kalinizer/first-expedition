@@ -982,6 +982,16 @@
      "choices": [
        {"id": "rid", "label": "Help {subject} give it back", "hint": "The gift is gone. {subject} is worn out for days", "effects": {"watcher": "rid"}},
        {"id": "keep", "label": "We need it", "hint": "The gift stays, and so does the price. {subject} trusts you less", "effects": {"watcher": "keep"}}]},
+    {"id": "last_door", "when": "ending", "title": "There is a door beside the stair on Floor 30", "text": "It was behind the one who fell there. It is not one of the week's. {fairy} looked through the keyhole and has said nothing since. It goes to what is left of {world}. Beside it the stair goes on.",
+     "choices": [
+       {"id": "home", "needs": "some", "label": "Open it for whoever wants to go home", "hint": "{who} would go, and would not come back", "effects": {"ending": "home"}},
+       {"id": "hold", "needs": "seven", "label": "Let {subject} stand in it", "hint": "{subject} stays in the door for good. Nothing of {world} that still stands will ever fall", "effects": {"ending": "hold"}},
+       {"id": "shut", "label": "Nail it shut", "hint": "Everybody stays. Those who wanted to go will not thank you", "effects": {"ending": "shut"}},
+       {"id": "later", "label": "Not yet", "hint": "It will still be there in a week", "effects": {"ending": "later"}}]},
+    {"id": "book", "when": "book", "title": "The Book of Reverse Heaven can be read", "text": "The leaves are in order, or in the only order in which they make sense, which is from the last to the first. {subject} has read them through twice and says: it wants to be read aloud, by somebody who can carry it. I can.",
+     "choices": [
+       {"id": "read", "label": "Let {subject} read it", "hint": "A seventh star. {subject} loses every memory of home, and everybody they are close to here becomes a stranger", "effects": {"book": "read"}},
+       {"id": "leave", "label": "Leave it on the table", "hint": "Nothing happens. You can be asked again", "effects": {"book": "leave"}}]},
     {"id": "rift", "when": "rift", "title": "There is a crack in the air behind the mess hall", "text": "Behind it is another yard, with another door in it. It is {master}'s. {line}{yours} The crack goes both ways. If it stays open, your people can go through today. If nobody does, theirs will tonight.",
      "choices": [
        {"id": "open", "label": "Leave it open for a day", "hint": "It is with the side doors until dawn. If nobody of yours goes, they may come for your gold", "effects": {"rift": "open"}},

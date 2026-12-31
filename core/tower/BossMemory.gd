@@ -81,6 +81,8 @@ static func after(s: GameSession) -> void:
 		if not m.boss or m.team != 1:
 			continue
 		if m.dead:
+			if s.bosses.has(f):
+				ReverseHeavenQuest.advance(s, "boss")
 			s.bosses.erase(f)
 			return
 		var worst: CombatUnit = null

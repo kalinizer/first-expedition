@@ -1,0 +1,22 @@
+{
+ "_note": "core/endgame/LastDoor.gd. floor: after which it is asked. stay: this many people are never let go. most: how many go at once. distrust: loyalty under which somebody would rather go. shut: loyalty it gives, and takes from those who wanted to go.",
+ "rules": {"floor": 30, "again": 7, "stay": 6, "most": 8, "distrust": 30, "shut": 6, "renown": 300},
+ "text": {
+  "home": "{who} went through the door. Somebody on the other side had put the kettle on.",
+  "shut": "The door is nailed shut. It took eleven nails. Everybody hammered one in who wanted to.",
+  "hold": "{name} went and stood in the door, and it stopped being a door. Nothing ends any more that has not ended yet."
+ },
+ "page": {
+  "begin": "Day {day}. {base} has people in it, and {floors} floors above it are quiet.",
+  "none": "Nobody died. The fairy counted twice, and then sat down.",
+  "first": "The first was {name}, {floor}, Day {day}.",
+  "dead": "There are {n} names on the wall. The last one is {last}.",
+  "oldest": "{name} has been here since Day {day} and went up {n} times.",
+  "truth": "It is known now what happened to {world}, and who said it was somebody else.",
+  "book": "{name} read the Book of Reverse Heaven on Day {day}, and does not remember who taught them to read.",
+  "home": "{who} went home. {n} stayed. Nobody was asked why.",
+  "shut": "There was a door, and {n} people stood in front of it, and then they had supper.",
+  "hold": "{name} stands in the door. What is left of {world} will be there tomorrow, and the day after. It took one soul, large enough and willing.",
+  "end": "The stair goes on. In the morning somebody will have to see to the bread."
+ }
+}
