@@ -35,13 +35,15 @@ if HERO:
     cfg=dict(sex="male" if MAN else "female",race="asian",build="max" if MAN else "average",weight="min",brow="thick" if MAN else "plain",tall=.25 if MAN else .30,mood=SAD)
     if WOMAN: cfg["genes"]={"chin/chin-width-decr":.9,"chin/chin-bones-decr":.9,"chin/chin-prominent-decr":.3}
 else:
-    g={f"ears/{s}-ear-scale-decr":1.0 for s in "lr"}
-    if GOB: g.update({"nose/nose-hump-incr":1.6,"nose/nose-scale-depth-incr":2.4,"nose/nose-scale-vert-incr":1.0,"nose/nose-point-down":1.2,"chin/chin-prognathism-incr":1.6,"chin/chin-bones-incr":1.0,"chin/chin-width-incr":.8,"mouth/mouth-scale-horiz-incr":2.0,"head/head-scale-vert-decr":1.0,"head/head-scale-depth-incr":.8})
-    else: g.update({"nose/nose-scale-horiz-incr":1.4,"nose/nose-scale-depth-incr":.8,"nose/nose-hump-incr":.8,"chin/chin-prognathism-incr":1.8,"chin/chin-bones-incr":1.6,"chin/chin-width-incr":1.6,"mouth/mouth-scale-horiz-incr":1.4,"head/head-scale-vert-decr":.6})
-    cfg=dict(sex="male",race="african",old=.5 if GOB else .25,build="max",weight="min" if GOB else "average" if HOB else "max",brow="thick",size=.80 if GOB else 1.02 if HOB else 1.18,genes=g,mood={"eyebrows-left-down":1,"eyebrows-right-down":1})
+    g={"ears/{lr}-ear-scale-decr":1.0,"ears/{lr}-ear-wing-decr":1.0,"eyebrows/eyebrows-trans-down":.8,"eyebrows/eyebrows-trans-forward":.9,"cheek/{lr}-cheek-bones-incr":1.2,"cheek/{lr}-cheek-inner-decr":.9,"eyes/{lr}-eye-corner2-up":1.0,"eyes/{lr}-eye-bag-incr":.8}
+    if GOB: g.update({"nose/nose-hump-incr":1.5,"nose/nose-scale-depth-incr":1.7,"nose/nose-scale-vert-incr":1.2,"nose/nose-point-down":1.4,"nose/nose-scale-horiz-incr":.5,"chin/chin-prominent-incr":1.6,"chin/chin-width-decr":.8,"chin/chin-triangle":.7,"chin/chin-jaw-drop-incr":.6,"mouth/mouth-scale-horiz-incr":2.0,"mouth/mouth-angles-up":.8,"head/head-scale-vert-decr":.5,"head/head-fat-decr":1.0,"eyes/{lr}-eye-scale-incr":1.5,"arms/measure-lowerarm-length-incr":.8,"hands/{lr}-hand-scale-incr":1.2,"hands/{lr}-hand-fingers-length-incr":1.0})
+    else: g.update({"nose/nose-scale-horiz-incr":1.6,"nose/nose-scale-depth-incr":.4,"nose/nose-hump-incr":.7,"nose/nose-compression-compress":.5,"chin/chin-prognathism-incr":1.5,"chin/chin-bones-incr":1.8,"chin/chin-width-incr":1.5,"chin/chin-height-incr":.6,"mouth/mouth-scale-horiz-incr":1.7,"mouth/mouth-angles-down":1.0,"neck/neck-scale-horiz-incr":1.0,"hands/{lr}-hand-scale-incr":.8})
+    cfg=dict(sex="male",race="african",old=.75 if GOB else .45,build="max",weight="min" if GOB else "average" if HOB else "max",brow=None,size=.80 if GOB else 1.02 if HOB else 1.18,genes=g,mood={"eyebrows-left-down":1.2,"eyebrows-right-down":1.2,"nose-compression":.9,"mouth-open":.42 if GOB else .20,"mouth-upward-retraction":.8,"mouth-retraction":.7,"eye-left-slit":.35,"eye-right-slit":.35})
 def person(hair=None,beard=None,**k):
     q=dict(shirt="cloth",trousers="under",boots="lea",accent="accent",skin="skin",haircol="hair",collar=False,sleeves=False); q.update(cfg); q.update(k); return Person(hair=hair,beard=beard,**q)
-PART[0]="junk"; p=person(); arm=p.rig; PB=arm.pose.bones; k=p.H/1.75; W,w8,MAINB=p.W,p.w,p.main; BONES=p.bones; J=lambda b:p.rest[b].translation; quads=kit._quads
+PART[0]="junk"; p=person(); arm=p.rig; PB=arm.pose.bones; k=p.H/1.75; W,w8,MAINB=p.W,p.w,p.main; BONES=p.bones; T=kit.T;
+if not HERO: exec(open(H+"/sculpt.py").read())
+J=lambda b:p.rest[b].translation; quads=kit._quads
 for o in p.parts:
     n=o.name.split(".")[0]
     if n in("lash","crease","brow","mouth"): o["part"]="face"; o["fine"]=.6 if n!="brow" else 1.0
@@ -214,41 +216,12 @@ if HERO:
     PART[0]="quiver"; o=lathe([(.034*k,-.22*k),(.044*k,.16*k)],paint("lea"),10,(.03*k,BACK+.075*k,nk.z-.20*k),(0,28,0)); on("spine_03",o)
     for i in range(4): a=V((.10*k+.018*k*i-.027*k,BACK+(.062+.02*(i%2))*k,nk.z-.06*k)); on("spine_03",along(a,a+V((.055,0,.105))*k,((0,.004*k),(1,.004*k)),paint("under"),4)); on("spine_03",box((.022*k,.004,.045*k),paint("accent"),tuple(a+V((.055,0,.10))*k),(0,28,0)))
     PART[0]="satchel"; on("pelvis",box((.09*k,.17*k,.15*k),paint("lea"),(BR[0]+.055*k,c0[1]+.01,pz-.10*k),(0,-8,0),jig=.006)); on("pelvis",box((.10*k,.18*k,.05*k),paint("under"),(BR[0]+.058*k,c0[1]+.01,pz-.04*k),(0,-8,0))); on("spine_03",box((.03*k,.014,.46*k),paint("lea"),(0,FRONT-.026,nk.z-.24*k),(0,38,0)))
-else:
-    bare=lambda:(shell(TORSO,0,paint("skin"),"body",fine_=.20),shell(ARMS,0,paint("skin"),"body",fine_=.20),shell(LEGS,0,paint("skin"),"body",fine_=.20),shell(("foot","ball"),0,paint("skin"),"body",fine_=.20),hands(),cuffs("lea",.42,.052 if GOB else .078,.10),bracer("lea",.55,.88,.042 if GOB else .062))
-    if GOB:
-        body("goblin"); bare(); belt("lea",None,.05); skirt("body_goblin",.34,"cloth",(-60,60),torn=.08); skirt("body_goblin",.42,"cloth",(140,220),torn=.08); shoulder("r","lea",.090,1)
-        body("goblin_leather"); bare(); shell(("spine",),.014,paint("cloth")); belt("lea","gold",.05); skirt("body_goblin_leather",.36,"lea",(-180,180),torn=.06); on("spine_03",box((.03*k,.014,.42*k),paint("lea"),(0,FRONT-.026,nk.z-.22*k),(0,-38,0))); o=lathe([(.034*k,-.20*k),(.044*k,.16*k)],paint("lea"),8,(.05*k,BACK+.07*k,nk.z-.18*k),(0,28,0)); on("spine_03",o)
-        for i in range(3): a=V((.12*k+.018*k*i-.02*k,BACK+.07*k,nk.z-.05*k)); on("spine_03",box((.024*k,.006,.09*k),paint("accent"),tuple(a),(0,28,0)))
-        body("goblin_raider"); bare(); shell(("spine",),.012,paint("under")); belt("lea","steel",.055); skirt("body_goblin_raider",.46,"cloth",(-180,180),torn=.07); shoulder("r","steel",.105,2,None,3); knees("steel",.056); bracer("steel",.30,.88,.046)
-        body("goblin_robe"); bare(); shell(TORSO,.014,paint("cloth")); shell(("upperarm",),.014,paint("cloth")); belt("accent","gold",.06); skirt("body_goblin_robe",1.12,"cloth",(-172,172),"under",torn=.09,flare=1.1); on("spine_03",lathe([(.080*k,.045*k),(.135*k,.015*k),(.215*k,-.055*k),(.235*k,-.105*k)],paint("cloth"),14,(0,(BACK+FRONT)/2,nk.z)))
-        for i in range(7): a=R(200+23*i); on("spine_03",ball((.13*k*math.cos(a),FRONT-.01-.03*k+.05*k*(1+math.sin(a)),nk.z-.02*k+.07*k*math.sin(a)),.014*k,paint("under",PLAIN,4),5))
-    if HOB:
-        for nm in("hob","hob_warlord","hob_overlord"):
-            body(nm); bare(); shell(("spine",),.022,paint("steel")); belt("lea","gold",.07,out=.01); skirt("body_"+nm,.52,"cloth" if nm=="hob" else "accent",(-180,180),"under",None if nm=="hob" else "gold",torn=.06); shoulder("r","steel",.120,3,None if nm=="hob" else "gold",3); shoulder("l","steel",.112,2,None if nm=="hob" else "gold",3 if nm!="hob" else 0)
-            shell(("calf",),.022,paint("steel")); knees("steel",.080); bracer("steel",.22,.90,.066)
-            if nm!="hob": cape("body_"+nm,.92 if nm=="hob_warlord" else 1.0,"accent",1.3,"gold" if nm=="hob_overlord" else None,"under",torn=.05)
-            if nm=="hob_overlord":
-                for i in range(9): a=R(190+20*i); on("spine_03",ball((.17*k*math.cos(a),FRONT-.05*k+.05*k*(1+math.sin(a)),nk.z-.03*k+.12*k*math.sin(a)),.020*k,paint("gold"),6))
-    if CHIEF:
-        body("chief"); bare(); shell(("spine_01","spine_02"),.016,paint("lea")); belt("lea","gold",.10,out=.02); skirt("body_chief",.56,"under",(-180,180),torn=.08); skirt("body_chief",.70,"accent",(150,210),torn=.06,out=.03); shoulder("r","steel",.135,3,None,3); shoulder("l","lea",.120,2)
-        on("spine_03",box((.05*k,.016,.52*k),paint("lea"),(0,FRONT-.050,nk.z-.26*k),(0,-40,0))); [on("pelvis",ball((x*k,c0[1]-BR[1]-.05,pz-.07*k),.036*k,paint("under",PLAIN,4),7,(1,.8,1.1))) for x in(-.13,.14)]
-        cape("body_chief",.50,"hair",1.3,torn=.08); on("spine_03",lathe([(.10*k,.05*k),(.18*k,.03*k),(.27*k,-.04*k),(.26*k,-.10*k)],paint("hair"),14,(0,(BACK+FRONT)/2,nk.z-.02*k)))
+else: exec(open(H+"/horde.py").read())
 # ---------- heads
-PART[0]="face"; heady=lambda x:x in("head","neck_01"); face=shell(heady,0,paint("skin"),"body",fine_=.35)
+PART[0]="face"; heady=lambda x:x in("head","neck_01"); face=shell(heady,0,paint("skin",PLAIN if HERO else SOFT),"body",fine_=.35 if HERO else .85)
 eye=(W[14598:14670].mean(0)+W[14670:14742].mean(0))/2; hc=V((0,eye[1]+.095*k,eye[2]+.035*k)); rr=random.Random(5)
-h_=W[(W[:,2]>eye[2])&(abs(W[:,0])<.16*k)&(np.arange(len(W))<13380)]; TOP=h_[:,2].max()-hc.z; HW=abs(h_[:,0]).max()*.94; HD_=(h_[:,1].max()-h_[:,1].min())/2; hc.y=(h_[:,1].max()+h_[:,1].min())/2
+h_=W[(W[:,2]>eye[2])&(abs(W[:,0])<.16*k)&(np.arange(len(W))<13380)]; TOP=h_[:,2].max()-hc.z; HW=abs(h_[:,0]).max()*.94 if HERO else abs(h_[h_[:,2]>eye[2]+.05*k][:,0]).max(); HD_=(h_[:,1].max()-h_[:,1].min())/2; hc.y=(h_[:,1].max()+h_[:,1].min())/2
 ex=abs(W[14598:14670].mean(0)[0]); ef=W[14598:14670][:,1].min()
-for sg in(1,-1):
-    B=lambda sz,m,dx,dy,dz:on("head",box(tuple(v*hs for v in sz),m,tuple(f+V((sg*dx,dy,dz))*hs),(0,tilt,yaw)))
-    if HERO:
-        hs=k; f=V((sg*ex,ef-.015*hs,eye[2])); tilt=sg*-9; yaw=sg*14; lid=.040 if MAN else .043
-        PART[0]="eyes"; B((.032,.016,.013),paint("skin",PLAIN,4),0,.004,-.004); B((.015,.018,.013),INK(),-.001,.001,-.004)
-        PART[0]="shut"; B((.036,.016,.005),INK(),0,.002,-.006); PART[0]="face"; B((lid,.020,.010 if MAN else .012),INK(),.002,.003,.007)
-        PART[0]="brows"; B((.052 if MAN else .046,.022,.013 if MAN else .009),paint("hair",PLAIN,0),.003,.003,.031)
-    else:
-        hs=k*(1.05 if GOB else .92); f=V((sg*ex,ef-.018*hs,eye[2])); tilt=sg*-14; yaw=sg*14
-        PART[0]="eyes"; B((.036,.010,.019),paint("glow",PLAIN,3),0,0,-.003); B((.012,.012,.017),paint("glow",PLAIN,1),-.004,-.004,-.003); PART[0]="face"; B((.052,.026,.014),INK(),0,-.006,.013); B((.060,.032,.018),paint("skin"),0,-.002,.028)
 from mathutils.bvhtree import BVHTree
 if HERO:
     face["part"]="junk"
@@ -288,20 +261,12 @@ if HERO:
     [on("head",box((.012,.07*k,.10*k),paint("steel"),(s*(HW+.018),hc.y-.02*k,eye[2]-.035*k),(0,0,s*6))) for s in(1,-1)]
     for i in range(7): a=R(-55+27*i); on("head",cone(hc+V((0,math.sin(a)*(HD_+.02),math.cos(a)*(TOP+.028))),hc+V((0,math.sin(a)*(HD_+.085*k)+.03*k,math.cos(a)*(TOP+.100*k)+.01)),.026*k,paint("accent"),5))
 else:
-    PART[0]="face"; big=1.0 if GOB else .80
-    for sg in(1,-1):                                               # ears like torn leaves
-        b=V((sg*(.062 if GOB else .078)*k,eye[1]+.10*k,eye[2]-.01)); o_=[(0,-.030,-.05),(0,.03,-.045),(0,.035,.05),(0,-.022,.055),(.10,.045,-.015),(.115,.055,.075),(.24,.11,.10)]; o_=[tuple(x*k*big for x in q) for q in o_]
-        v=[b+V((sg*x,y+dy,z)) for dy in(0,.016) for x,y,z in o_]; fc=[(0,4,3),(4,5,3),(4,6,5)]; fs=fc+[tuple(i+7 for i in q[::-1]) for q in fc]+[(0,4,11,7),(4,6,13,11),(6,5,12,13),(5,3,10,12)]
-        if sg<0: fs=[q[::-1] for q in fs]
-        on("head",mesh("ear",v,fs,paint("skin"),False)); q=[b+V((sg*x,y-.004,z))*1.0 if 0 else b+V((sg*x*k*big,(y-.004)*k*big,z*k*big)) for x,y,z in((.012,-.020,-.026),(.014,-.012,.030),(.10,.050,.034),(.185,.085,.074),(.095,.044,.004))]; on("head",mesh("in",q,[(0,1,2,3,4) if sg>0 else(4,3,2,1,0)],paint("accent",DIM),False))
-    my=eye[2]-.080*k; jw=1.15 if GOB else 1.45
-    jaw=lathe([(.001*k,-.030*k),(.040*k,-.022*k),(.056*k,0),(.052*k,.010*k),(.001*k,.012*k)],paint("skin"),14,(0,eye[1]-.012*k,my-.012*k),(8,0,0)); jaw.scale=(jw,1.1,1.15 if GOB else 1.5); on("head",jaw)
-    gum=lathe([(.001*k,0),(.050*k,0),(.052*k,.014*k),(.001*k,.014*k)],paint("accent",DIM),14,(0,eye[1]-.013*k,my+.002*k),(8,0,0)); gum.scale=(jw,1.12,1); on("head",gum)
-    for i in range(6): t=R(-70+28*i); tall=(.034 if i%2 else .024) if GOB else (.060 if i in(1,4) else .018); q=V((math.sin(t)*.057*jw*k,eye[1]-.013*k-math.cos(t)*.064*k,my+.004*k)); on("head",cone(q,q+V((0,-.004,tall))*k,(.011 if GOB else .013)*k,paint("skin",PLAIN,4),5))
-    if GOB: on("head",cone((0,eye[1]-.010*k,eye[2]-.004*k),(0,eye[1]-.105*k,eye[2]-.040*k),.019*k,paint("skin"),7,(0,0,.02)))
-    else: on("head",ball((0,eye[1]-.040*k,eye[2]-.040*k),.030*k,paint("skin"),8,(1.25,1,.85)))
-    def crest(m,n=5,h=.040):
-        for i in range(n): on("head",cone(hc+V((rr.uniform(-.010,.010),(-.045+.030*i),TOP/k-.012-.010*abs(i-1.5)))*1.0*1 if 0 else V((hc.x+rr.uniform(-.01,.01)*k,hc.y+(-.045+.030*i)*k,hc.z+TOP-(.012+.010*abs(i-1.5))*k)),V((hc.x,hc.y+(-.03+.050*i)*k,hc.z+TOP+h*k)),.013*k,m,5))
+    exec(open(H+"/mhead.py").read())
+    def crest(m,n=9,h=.050):
+        for i in range(n):
+            u=i/(n-1); y0=lerp(hc.y-HD_*.80,hc.y+HD_*.95,u); q=_bv.ray_cast(V((0,y0,hc.z+.5)),V((0,0,-1)))
+            if q[0] is None: continue
+            for s_ in(-1,0,1): c=np.array(q[0])+np.array([s_*.010,rr.uniform(-.004,.004),-.010])*k; d=unit(np.array(q[1])+np.array([s_*.35,.75,.1])); on("head",cone(c,c+d*h*k*(.65+.6*math.sin(math.pi*min(1,.25+u*.8)))*rr.uniform(.85,1.15),.013*k,m,6,tuple(np.array([0,.0,.010])*k)))
     def horn(sg,m,x=.070,out=.10,high=.15,r=.024,z=.6):
         a=V((sg*x*k,hc.y,hc.z+TOP*z)); m1=a+V((sg*out,-.01,.03))*k; e=a+V((sg*out*1.15,-.03,high))*k; on("head",along(a,m1,((0,r*k),(1,r*.80*k)),m,7)); on("head",cone(m1,e,r*.82*k,m,7,(sg*.02,0,0)))
     def lid(m,grow=.018,down=.48,tip=8):

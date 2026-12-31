@@ -1,6 +1,6 @@
 """Second half of cast.py: takes the pieces apart into skinned meshes, puts weapons into the fists, poses every movement and exports."""
-FPS=30; HEADS=dict(man=1.10,woman=1.13,goblin=2.25,hob=1.45,chief=1.25)[KIND]
-for e in p.eyes if not HERO else []:
+FPS=30; HEADS=dict(man=1.10,woman=1.13,goblin=1.62,hob=1.22,chief=1.14)[KIND]
+for e in []:
     for b in e.children: b["part"]="face"; b["fine"]=.12; b.data.materials[0]=paint("skin",PLAIN,4) if HERO else paint("glow",PLAIN,3)
 # ---------- pieces -> plain lists, at rest
 PARTS={}                                                          # name -> [points, faces, weights, colours]
@@ -157,6 +157,7 @@ if GOB: ARMS_R.update(banner=banner,pot=pot)
 if HOB: ARMS_R={n:ARMS_R[n] for n in("greatsword","axe","hammer","cleaver","club","stub")}; ARMS_R["banner"]=banner
 if CHIEF: ARMS_R=dict(cleaver=lambda:cleaver(1.55))
 SHIELD=dict(round=round_shield,buckler=buckler,kite=kite,tower=tower) if HERO else dict(planks=planks) if GOB else dict(planks=lambda:planks(1.25)) if HOB else dict(door=door)
+exec(open(H+"/smithy.py").read())
 size=M.Scale(k*(1.10 if GOB else 1.0),4); before=set(C.objects)
 def forge(part,f,rel,bone):
     PART[0]=part; f(); up()
@@ -217,7 +218,7 @@ for nm,(vs,fs,ws,cs) in sorted(PARTS.items()):
             for sn,l in sorted(x_["shapes"].items()):
                 kb=o.shape_key_add(name=sn); 
                 for i,q in enumerate(l): kb.data[n0+i].co=V(vs[n0+i])+V(q)
-    elif not nm.startswith("hair"): d.set_sharp_from_angle(angle=R(48))
+    elif not nm.startswith("hair"): d.set_sharp_from_angle(angle=R(17 if nm.startswith(("main_","off_")) and nm!="off_satchel" else 48))
     for i,w in enumerate(ws):
         top=sorted(w.items(),key=lambda q:-q[1])[:4]; s=sum(q[1] for q in top)
         if s<=0: top=[("spine_03",1.0)]; s=1

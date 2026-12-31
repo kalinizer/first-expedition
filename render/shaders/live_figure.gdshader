@@ -109,11 +109,11 @@ void fragment() {
 		} else if (ramp > 8.5) {
 			c = along(ramp, fixed_step >= 0.0 ? fixed_step : 1.6 + 2.2 * t);
 		} else {
-			float grain_ = ramp == 6.0 ? d.b * 1.5 : ramp == 1.0 ? 0.0 : ramp == 2.0 ? d.r : d.g * 1.0;
+			float grain_ = ramp == 6.0 ? d.b * 1.5 : ramp == 1.0 ? (how == 2.0 ? d.b * 0.9 : 0.0) : ramp == 2.0 ? d.r : d.g * 1.0;
 			float soft = mix(smoothstep(0.34, 0.60, t + grain_ * 0.10), t, 0.45);
 			float k = 0.55 + 2.45 * soft * shut_out + grain_ * 0.9 - (how == 4.0 ? 0.6 : 0.0);
 			if (ramp == 1.0) {
-				k = 1.15 + 2.05 * smoothstep(0.28, 0.66, t) * shut_out;
+				k = how == 2.0 ? 0.70 + 1.95 * smoothstep(0.26, 0.86, t) * shut_out + grain_ * 0.6 + d.g * 1.1 + d.a * 0.8 : 1.15 + 2.05 * smoothstep(0.28, 0.66, t) * shut_out;
 			}
 			if (fixed_step >= 0.0) {
 				k = fixed_step + (soft - 0.6) * 0.9;
