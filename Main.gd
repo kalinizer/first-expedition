@@ -233,8 +233,8 @@ func _dress_citadel() -> void:
 		spots[id] = s.citadel.spot_of(id)
 	citadel.show_built(s.citadel.levels, spots)
 	citadel.show_ruins(s.ruin_sites())
-	if citadel.sky != str(s.home["sky"]):
-		citadel.set_sky(str(s.home["sky"]))
+	if citadel.sky != Course.sky(s):
+		citadel.set_sky(Course.sky(s))
 
 
 func _leave_base() -> void:

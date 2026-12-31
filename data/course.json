@@ -1,0 +1,18 @@
+{
+ "_note": "core/citadel/Course.gd: the island moves. days: at least this long, and one more for every land between. gold and rations: a day. calls: how often whoever is called comes from the land below. rest: stress a day for people born there.",
+ "rules": {"after_floor": 10, "days": 2, "gold": 150, "rations": 6, "calls": 0.6, "rest": -4},
+ "skies": ["dawn_rose", "pale_gold", "storm_green", "cold_blue"],
+ "text": {
+  "nowhere": "The island hangs over nothing in particular. It can be moved.",
+  "over": "The island hangs over {land}. More of those you call come from there, and people born there sleep better.",
+  "moving": "The island is on its way to {land} and gets there on Day {day}.",
+  "here": "It is below you already",
+  "gone": "There is nothing left there to hang over",
+  "shut": "Nobody knows how to move the island yet",
+  "poor": "That takes {gold} gold and {rations} rations",
+  "off": "The ground shook once, politely, and the island set out for {land}. {days} days, says the fairy, if nobody leans out.",
+  "there": "There are lights below. The island is over {land}. Half the village is standing at the wall.",
+  "dark": "There is nothing left of {land} below. The island drifts.",
+  "ladder": "Somebody let the long ladder down before {town} went dark. {name} was the only one who got hold of it."
+ }
+}

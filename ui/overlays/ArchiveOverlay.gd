@@ -183,6 +183,19 @@ func _last_page() -> void:
 		_content.add_child(UiKit.para(line, 15))
 
 
+## Taking the island there, and what that costs.
+func _steer(s: GameSession, land: int) -> Control:
+	var price: Dictionary = Course.cost(s, land)
+	var why: String = Course.problem(s, land)
+	if Course.over(s) == land:
+		return UiKit.para(why + ("" if why.ends_with(".") else "."), 13, UiKit.SOFT)
+	var b: Button = UiKit.button("Take the island there, %d days" % Course.days(s, land), "", func() -> void:
+		GameState.steer(land)
+		_show())
+	b.disabled = why != ""
+	return UiKit.row([b, UiKit.cost("gold", str(price["gold"]), s.citadel.gold >= int(price["gold"])), UiKit.label("%d rations" % price["rations"], 15, UiKit.SOFT)], 10)
+
+
 ## The leaves of the Book of Reverse Heaven, and what is still needed to read it. Not a word about it before the first one turns up.
 func _book(s: GameSession) -> void:
 	if ReverseHeavenQuest.leaves(s).is_empty():
@@ -446,6 +459,8 @@ func _one_world(s: GameSession) -> void:
 	if s.lived:
 		_history(s)
 	_content.add_child(UiKit.section("Its lands"))
+	if Course.open(s):
+		_content.add_child(UiKit.para(Course.line(s), 15, UiKit.GOLD))
 	for l: Dictionary in w["lands"]:
 		var towns: Array = l["towns"]
 		var up: Array = towns.filter(func(d: DimensionData) -> bool: return not s.collapsed.has(d.dimension_id))
@@ -461,6 +476,8 @@ func _one_world(s: GameSession) -> void:
 			UiKit.para(str(l["word"]).left(1).to_upper() + str(l["word"]).substr(1) + ".", 15)]
 		if not here.is_empty():
 			rows.append(UiKit.para("From there: %s." % ", ".join(here), 15, UiKit.MARK))
+		if Course.open(s) and not up.is_empty() and Course.going(s) < 0:      # on the way it is said once, above
+			rows.append(_steer(s, (w["lands"] as Array).find(l)))
 		_content.add_child(UiKit.pad(UiKit.col(rows, 1), 0, 2, 0, 5))
 	_content.add_child(UiKit.section("Its people"))
 	_content.add_child(UiKit.para("Their magic is %s. %s They are known for their %s and their %s." % [str(w["magic"]).to_lower(), w["price"], Tables.table("one_world")["arms"][w["arms"][0]], Tables.table("one_world")["arms"][w["arms"][1]]], 15))

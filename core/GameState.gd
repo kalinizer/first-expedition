@@ -532,6 +532,10 @@ func try_school(lost_id: String, id: String, when: String, then: String) -> Dict
 	return _done(session.try_school(lost_id, id, when, then), "try_school", [lost_id, id, when, then])
 
 
+func steer(land: int) -> Dictionary:
+	return _done(session.steer(land), "steer", [land])
+
+
 func market_buy(good: String, n: int) -> Dictionary:
 	return _done(session.market_buy(good, n), "market_buy", [good, n])
 

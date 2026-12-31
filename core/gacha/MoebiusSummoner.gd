@@ -41,13 +41,15 @@ static func anomaly_index(root: int, difficulty: String) -> int:
 
 
 static func summon(root: int, difficulty: String, banner: String, index: int, atlas: Array[DimensionData],
-		taken_names: Dictionary = {}, carers: bool = false) -> HeroData:
+		taken_names: Dictionary = {}, carers: bool = false, below: DimensionData = null) -> HeroData:
 	var rng: DeterministicStream = DeterministicStream.derive(root, "HERO", index * 2 + BANNERS.find(banner))
 	var star: int = star_for_roll(difficulty, banner, rng.range_i(0, 9999))
 	var anomaly: bool = index == anomaly_index(root, difficulty)
 	var world: DimensionData = rng.pick(atlas)
 	if index > 0 and DeterministicStream.derive(root, "KIN", index).chance(HOMETOWN):
 		world = home_of(root, index, atlas)
+	if below != null:                      # see Course
+		world = below
 	var authored: Dictionary = _authored_for(index)
 	if authored.has("share_world"):
 		# Both halves of a hand-written rivalry come from one world, chosen by the seed alone.
