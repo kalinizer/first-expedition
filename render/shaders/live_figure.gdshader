@@ -103,8 +103,8 @@ void fragment() {
 			// Steel and gold: a bright sky, a dark band where the land begins, and a little light from below
 			vec3 r = reflect(vec3(0.0, 0.0, -1.0), n);
 			float h = r.y + d.a * 0.30;
-			float sky = 1.75 + 1.7 * smoothstep(0.0, 0.55, h) - 0.7 * smoothstep(0.62, 0.95, h) - 1.25 * exp(-pow((h + 0.24) / 0.17, 2.0)) - 0.35 * smoothstep(-0.45, -0.95, h);
-			float k = (how == 4.0 ? 0.62 : 1.0) * sky * (0.62 + 0.55 * t) * shut_out;
+			float sky = 1.55 + 1.35 * smoothstep(0.0, 0.65, h) - 0.7 * smoothstep(0.62, 0.95, h) - 1.25 * exp(-pow((h + 0.24) / 0.17, 2.0)) - 0.35 * smoothstep(-0.45, -0.95, h);
+			float k = (how == 4.0 ? 0.66 : 1.0) * sky * (0.62 + 0.55 * t) * shut_out;
 			if (fixed_step >= 0.0) {
 				k = mix(k, fixed_step, 0.6);
 			}

@@ -1,5 +1,8 @@
 """Goblins, hobgoblins and their chief: what they wear and what their heads carry. Run by cast.py after tailor.py. Heads are shaped by sculpt() before
 anything is cut from the body."""
+_paint=paint
+def paint(r,how=None,step=None,*a):                                     # what these people call armour is black iron, not steel
+    return _paint(r,DIM if r=="steel" and how is None else how,step,*a) if step is not None else _paint(r,DIM if r=="steel" and how is None else how)
 BONE=lambda step=3:paint("under",PLAIN,step); HIDE=lambda:paint("skin",SOFT)
 def fingers(r=.0085,long=.030,m=None):
     for sd,_ in SIDES:
@@ -20,7 +23,7 @@ def beads(T,line,n,r=.014,ramp=None,only="spine_03",tooth=0):
     for i in range(n):
         u=i/(n-1)*(len(line)-1); j=min(len(line)-2,int(u)); f=u-j; a=lerp(line[j][0],line[j+1][0],f); z=lerp(line[j][1],line[j+1][1],f); q,n_=surf(T,a,z,r*.8*k)
         if tooth and i%tooth==0: on(only,cone(q,q+n_*.010*k+np.array([0,0,-.055*k]),r*.85*k,BONE(3),6,(0,0,0)))
-        else: on(only,ball(tuple(q),r*k*(1 if i%2 else .8),paint("lea") if i%2 else (ramp or BONE(2)),7))
+        else: on(only,ball(tuple(q),r*k*(.78 if i%2 else .62),paint("lea") if i%2 else (ramp or BONE(2)),10))
 def goblin_scout():
     body("goblin"); naked(); T=layer(*[o for o in C.objects if o.get("part")=="body_goblin"])
     wrap(("lowerarm_","hand_"),.42,.90,4); wrap(("calf_","foot_"),.45,.90,4,.009)
@@ -41,7 +44,7 @@ def goblin_raider():
     lames("r","steel",3,.094,"lea",spike=3); lames("l","lea",2,.080,"under"); vambrace("steel",.24,.88,"lea",.012); knee("steel","lea",.056,False); greave("steel","lea",.22,.80); wrap(("calf_","foot_"),.80,.98,2,.010,"lea")
     drape("body_goblin_raider",.62,"cloth",(-180,180),torn=.14,rows=8,hem=None); [tasset("body_goblin_raider",t_,.30,"steel",40,trim="lea",bands=2) for t_ in(118,-118)]; PART[0]="body_goblin_raider"; girdle(T,pz+.012*k,.056,"lea","steel"); beads(T,[(-40,pz-.01*k),(0,pz-.028*k),(40,pz-.01*k)],7,.013,only="pelvis",tooth=2)
 def goblin_robe():
-    body("goblin_robe"); naked(False,False); shell(("foot","ball","calf"),0,HIDE(),"body",fine_=.5,z=(-9,JN("calf_l")[2]*.62)); t=suit(TORSO+("upperarm",),.016*k,"cloth",fold=.007,relax=4,fine_=.7); T=layer(t)
+    body("goblin_robe"); naked(False,False); shell(("foot","ball","calf"),0,HIDE(),"body",fine_=.5,z=(-9,JN("calf_l")[2]*.40)); t=suit(TORSO+("upperarm",),.016*k,"cloth",fold=.007,relax=4,fine_=.7); T=layer(t)
     for sd in "rl": e,h=JN("lowerarm_"+sd),JN("hand_"+sd); tube_(JN("upperarm_"+sd),e,[.60,.80,1.02],[.022,.034,.050],"cloth","upperarm_"+sd,16,"accent",None,.005,both=False)
     wrap(("lowerarm_","hand_"),.35,.90,4,.007,"accent")
     m=suit(("spine_03","clavicle","upperarm"),.032*k,"under",z=(nk.z-.17*k,nk.z-.005*k),relax=10,fold=.006,shape=lambda q,nr:.014*np.sin(q[:,0]*80+q[:,1]*50)*np.clip((nk.z-.09*k-q[:,2])/(.07*k),0,1)*k,fine_=.9); T=layer(t,m)
@@ -59,7 +62,7 @@ def chief_():
     lames("r","steel",4,.124,"lea",spike=3); lames("l","lea",3,.106,"under"); wrap(("lowerarm_","hand_"),.25,.92,5,.010,"lea"); wrap(("calf_","foot_"),.35,.92,5,.012,"under"); wrap(("upperarm_","lowerarm_"),.55,.72,1,.009,"accent")
     drape("body_chief",.66,"under",(-180,180),torn=.14,rows=8); drape("body_chief",.86,"accent",(148,212),torn=.12,out=.018,rows=9); [tasset("body_chief",t_,.40,"lea",44,out=.022,trim="steel",bands=2) for t_ in(108,-108)]; PART[0]="body_chief"; girdle(T,pz+.018*k,.110,"lea","gold",out=.018)
     strap(T,[(-64,nk.z-.08*k),(-34,nk.z-.17*k),(0,nk.z-.28*k),(44,pz+.15*k),(90,pz+.13*k),(140,pz+.18*k),(186,nk.z-.20*k),(222,nk.z-.09*k)],.056,"lea",.006*k,.008); [stud(*surf(T,-54+18*i,nk.z-(.11+.045*i)*k,.012*k),.013,"steel") for i in range(5)]
-    for x in(-26,24): q=surf(T,x,pz-.075*k,.050*k)[0]; [on("pelvis",o_) for o_ in(ball(tuple(q),.040*k,BONE(3),9,(1,.9,1.1)),ball(tuple(q+np.array([.015,-.032,.004])*k),.011*k,INK(),6),ball(tuple(q+np.array([-.015,-.032,.004])*k),.011*k,INK(),6),ball(tuple(q+np.array([0,-.022,-.034])*k),.020*k,BONE(3),7))]
+    for x in(-26,24): q=surf(T,x,pz-.075*k,.092*k)[0]; [on("pelvis",o_) for o_ in(ball(tuple(q),.040*k,BONE(3),9,(1,.9,1.1)),ball(tuple(q+np.array([.015,-.032,.004])*k),.011*k,INK(),6),ball(tuple(q+np.array([-.015,-.032,.004])*k),.011*k,INK(),6),ball(tuple(q+np.array([0,-.022,-.034])*k),.020*k,BONE(3),7))]
     beads(T,[(-56,nk.z-.045*k),(-28,nk.z-.13*k),(0,nk.z-.19*k),(28,nk.z-.13*k),(56,nk.z-.045*k)],11,.024,tooth=2); mantle("body_chief",.52,"hair",1.2,torn=.16,rows=8); fur("body_chief","hair",24)
 if GOB: [f() for f in(goblin_scout,goblin_bow,goblin_raider,goblin_robe)]
 elif HOB: [hob_armour(nm) for nm in("hob","hob_warlord","hob_overlord")]

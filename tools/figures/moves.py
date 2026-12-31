@@ -21,7 +21,7 @@ for o in list(C.objects):
     if o.type=="MESH" and o.get("part","junk")=="junk": bpy.data.objects.remove(o)
 arm.data.pose_position="REST"; up()
 for o in [o for o in C.objects if o.type=="MESH"]: take(o)
-if HERO:
+if PARTS_:
     for nm,g_ in PARTS_.items():                                   # heads and hair, which bring their own pictures and shapes
         g=PARTS.setdefault(nm,[[],[],[],[]]); n0=len(g[0]); e=EXTRA[nm]=dict(EXTRA[nm]); e["n0"]=n0; g[0]+=g_[0]; g[1]+=[[i+n0 for i in f] for f in g_[1]]; g[2]+=g_[2]; g[3]+=g_[3]
 else: EXTRA={}

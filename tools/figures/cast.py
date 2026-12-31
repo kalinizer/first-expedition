@@ -246,30 +246,5 @@ if HERO:
     exec(open(H+"/hats.py").read())
 else:
     exec(open(H+"/mhead.py").read())
-    def crest(m,n=9,h=.050):
-        for i in range(n):
-            u=i/(n-1); y0=lerp(hc.y-HD_*.80,hc.y+HD_*.95,u); q=_bv.ray_cast(V((0,y0,hc.z+.5)),V((0,0,-1)))
-            if q[0] is None: continue
-            for s_ in(-1,0,1): c=np.array(q[0])+np.array([s_*.010,rr.uniform(-.004,.004),-.010])*k; d=unit(np.array(q[1])+np.array([s_*.35,.75,.1])); on("head",cone(c,c+d*h*k*(.65+.6*math.sin(math.pi*min(1,.25+u*.8)))*rr.uniform(.85,1.15),.013*k,m,6,tuple(np.array([0,.0,.010])*k)))
-    def horn(sg,m,x=.070,out=.10,high=.15,r=.024,z=.6):
-        a=V((sg*x*k,hc.y,hc.z+TOP*z)); m1=a+V((sg*out,-.01,.03))*k; e=a+V((sg*out*1.15,-.03,high))*k; on("head",along(a,m1,((0,r*k),(1,r*.80*k)),m,7)); on("head",cone(m1,e,r*.82*k,m,7,(sg*.02,0,0)))
-    def lid(m,grow=.018,down=.48,tip=8):
-        o=lathe([(max(.001,math.sin(q)),math.cos(q)) for q in[math.pi*down*(1-j/8) for j in range(9)]],m,16); o.scale=(HW+grow*k,HD_+grow*k,TOP+grow*k); o.location=hc+V((0,.006,.006)); o.rotation_euler=(R(tip),0,0); return on("head",o)
-    if GOB:
-        PART[0]="head_goblin"; crest(paint("hair")); PART[0]="head_goblin_cap"; lid(paint("cloth"),.016,.56,14); on("head",cone(hc+V((0,HD_*.6,TOP*.7)),hc+V((0,HD_+.14*k,TOP*.55)),.040*k,paint("cloth"),6,(0,0,.03)))
-        PART[0]="head_goblin_raider"; lid(paint("steel"),.018,.46); on("head",cone(hc+V((0,0,TOP)),hc+V((0,.02*k,TOP+.075*k)),.018*k,paint("steel"),6)); [strip((s*.02,-.012),(s*.062,-.045),.013,paint("accent",PLAIN,3)) for s in(1,-1)]
-        PART[0]="head_goblin_skull"; bone=paint("under",PLAIN,4); lid(paint("under"),.022,.44); on("head",cone(hc+V((0,-HD_*.75,TOP*.62)),V((0,eye[1]-.135*k,eye[2]-.010*k)),.044*k,paint("under"),7)); [on("head",ball((s*.036*k,eye[1]-.050*k,eye[2]+.030*k),.013*k,INK(),6)) for s in(1,-1)]
-        for s in(1,-1):
-            a=V((s*.045*k,hc.y,hc.z+TOP*.85)); pts=[a,a+V((s*.06,.02,.08))*k,a+V((s*.075,.03,.17))*k]
-            for i in(0,1): on("head",along(pts[i],pts[i+1],((0,.013*k),(1,.010*k)),paint("lea"),6))
-            on("head",cone(pts[1],pts[1]+V((s*.075,-.03,.05))*k,.010*k,paint("lea"),5)); on("head",cone(pts[2],pts[2]+V((-s*.02,0,.08))*k,.010*k,paint("lea"),5)); on("head",cone(pts[2],pts[2]+V((s*.07,0,.05))*k,.009*k,paint("lea"),5))
-    else:
-        nm="hob" if HOB else "chief"
-        def tail(): lid(paint("hair"),.010,.34); on("head",ball(tuple(hc+V((0,HD_*.35,TOP+.012*k))),.034*k,paint("hair"),8)); [on("head",cone(hc+V((0,HD_*.45,TOP+.016*k)),hc+V((s*.03*k,HD_+.12*k,TOP-.02*k)),.022*k,paint("hair"),5,(0,0,.05))) for s in(-1,0,1)]
-        def helm(m,h): lid(paint(m),.022,.50); on("head",box((.022*k,.020,.10*k),paint(m),(0,hc.y-HD_-.022*k,eye[2]-.002*k))); [horn(s,paint("under"),.080,.11,h,.030) for s in(1,-1)]; o=lathe([(1,-.014*k),(1.04,0),(1,.014*k)],paint("gold"),16,tuple(hc+V((0,.004,.012*k)))); o.scale=(HW+.026*k,HD_+.026*k,1); on("head",o)
-        PART[0]="head_hob" if HOB else "head_chief_bare"; tail(); PART[0]="head_hob_helm" if HOB else "head_chief"; helm("steel",.17 if HOB else .20)
-        if HOB:
-            PART[0]="head_hob_crown"; lid(paint("lea"),.016,.44); [horn(s,paint("under"),.082,.13,.23,.034,.5) for s in(1,-1)]
-            for i in range(9): a=R(-120+30*i); on("head",cone(hc+V((math.sin(a)*(HW+.020*k),-math.cos(a)*(HD_+.020*k),.045*k)),hc+V((math.sin(a)*(HW+.034*k),-math.cos(a)*(HD_+.034*k),(.125 if i%2==0 else .10)*k)),.020*k,paint("gold"),4))
-            o=lathe([(1,-.020*k),(1.03,0),(1,.020*k)],paint("gold"),16,tuple(hc+V((0,0,.045*k)))); o.scale=(HW+.022*k,HD_+.022*k,1); on("head",o)
+    exec(open(H+"/crowns.py").read())
 exec(open(H+"/moves.py").read())
