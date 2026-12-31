@@ -85,8 +85,10 @@ func _lay() -> void:
 		b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		words.visible = not _folded
 		words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if _open else TextServer.AUTOWRAP_OFF
+		words.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING if _open else TextServer.OVERRUN_TRIM_ELLIPSIS
 		words.max_lines_visible = 2
 		words.add_theme_constant_override("line_spacing", -3)
+		line.offset_right = -UiKit.TOUCH if i == 0 else -14.0
 		b.queue_redraw()
 		if i == 0:
 			var number: Button = b.get_child(1)

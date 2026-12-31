@@ -435,7 +435,7 @@ func _show_goal() -> void:
 	# One voice at a time: while she speaks the goal waits, and what she says is not written under it once more
 	var asked: bool = GameState.session != null and not GameState.session.decision.is_empty()
 	_goal_card.visible = _goal.text != "" and not _aside and _orders_panel == null and not _fairy_card.visible and not asked
-	_feed.visible = not _aside and not (_fairy_card.visible and _feed.newest() == _spoken)
+	_feed.visible = not _aside and _orders_panel == null and not (_fairy_card.visible and _feed.newest() == _spoken)
 	_make_room()
 
 
