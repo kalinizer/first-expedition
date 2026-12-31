@@ -311,6 +311,7 @@ func _react(e: Dictionary) -> void:
 			_flash[u.uid] = 0.09
 			_blow[u.uid] = -u.facing
 			_shove[u.uid] = -u.facing * lerpf(0.18, 0.5, hard)
+			_blows[u.uid] = Vector3(-u.facing.x, -u.facing.y, hard)      # nobody says who struck: from the front, as the shove has it
 			_bite(u.uid, lerpf(0.04, 0.09, hard))
 			_drops_of_blood(at + way3(u.facing) * 0.2 + Vector3(0, 0, 0.2), -u.facing, 3 + roundi(3.0 * hard))
 			fx.play(Fx.SPARK, at + way3(u.facing) * 0.3 + Vector3(0, 0, 0.2), Vector2.ONE * lerpf(1.3, 2.0, hard), Color("ff4a62"), 0.16)
