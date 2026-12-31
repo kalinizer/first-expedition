@@ -9,7 +9,7 @@ uniform float strength = 0.42;
 uniform vec3 shade_color : source_color = vec3(0.04, 0.03, 0.09);
 
 void vertex() {
-	vec3 p = unleaned * (mat3(MODEL_MATRIX) * face_of(VERTEX, floor(COLOR.b * 16.0 + 0.5), UV));
+	vec3 p = unleaned * (mat3(MODEL_MATRIX) * face_of(VERTEX, floor(COLOR.b * 16.0 + 0.5), UV, CUSTOM0.xyz));
 	p.y = max(p.y, 0.0);
 	vec4 ground = vec4(MODEL_MATRIX[3].xyz + vec3(p.x + lean.x * p.y, 0.035, p.z + lean.y * p.y), 1.0);
 	POSITION = PROJECTION_MATRIX * (VIEW_MATRIX * ground);

@@ -8,6 +8,8 @@ class_name LiveFigures extends Node3D
 ## The camera looks down steeply, but the figures are meant to be seen almost level. So every body is leaned onto an upright plane (see
 ## lean()): the picture has the proportions of a standing person, the depth stays honest enough to walk behind a post.
 
+const MODELS: String = "res://assets/figures/"        # the models in use. Whatever is not there yet comes from the old ones
+const OLD_MODELS: String = "res://assets/live/"
 const SEEN_FROM: float = 14.0        # degrees above level
 const UPRIGHT: float = 0.9           # how much of the tipping towards the sides of the picture is taken back
 const BLEND: Dictionary = {"hit": 0.05, "death": 0.10, "weapon_swing": 0.09, "attack": 0.09, "stab": 0.09, "chop": 0.09, "block": 0.07}
@@ -28,6 +30,8 @@ const PIECES: Dictionary = {"main_wraps": ["wraps_r"], "off_wraps": ["wraps_l"],
 const MOVING: Dictionary = {"eyes": 5.0, "shut": 6.0, "arrow": 7.0, "brows": 8.0}
 const MOODS: Dictionary = {"worried": 1.0, "shocked": 2.0, "angry": 3.0, "tired": 4.0}
 
+const MOVES: int = Mesh.ARRAY_CUSTOM_RGB_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
+
 var _looks: Array[ShaderMaterial] = []      # plain, and the one that shows through whoever stands in front
 var _shaders: Array[ShaderMaterial] = []    # every pass, for what all of them have to know
 var _lean: Basis
@@ -45,6 +49,7 @@ class Kind:
 	var start: float
 	var tall: float
 	var pieces: Dictionary = {}      # name -> mesh arrays
+	var shapes: Dictionary = {}      # name -> {shape of the face: how far each corner moves}
 	var skin: Skin
 	var worn: Dictionary = {}        # which pieces -> [mesh, {bone name: true}, tip of the weapon]
 
@@ -85,7 +90,10 @@ func _ready() -> void:
 	for seen_through: bool in [false, true]:
 		var skin: ShaderMaterial = _pass(preload("res://render/shaders/live_figure.gdshader"))
 		skin.set_shader_parameter("palette_lut", Palettes.texture())
+		skin.set_shader_parameter("face_art", preload("res://assets/figures/skin/face.png"))
+		skin.set_shader_parameter("detail_art", preload("res://assets/figures/skin/detail.png"))
 		var ink: ShaderMaterial = _pass(preload("res://render/shaders/live_ink.gdshader"))
+		ink.set_shader_parameter("palette_lut", Palettes.texture())
 		skin.next_pass = ink
 		if seen_through:
 			ink.next_pass = _pass(preload("res://render/shaders/live_xray.gdshader"))
@@ -259,8 +267,9 @@ static func _kind(called: String) -> Kind:
 	if _kinds.has(called):
 		return _kinds[called]
 	var k: Kind = Kind.new()
-	k.scene = load("res://assets/live/%s.glb" % called)
-	var told: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/live/%s.json" % called))
+	var from: String = MODELS if ResourceLoader.exists(MODELS + called + ".glb") else OLD_MODELS
+	k.scene = load(from + called + ".glb")
+	var told: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(from + called + ".json"))
 	k.spans = told["spans"]
 	k.tall = told["tall"]
 	var one: Node = k.scene.instantiate()
@@ -277,8 +286,9 @@ static func _kind(called: String) -> Kind:
 		for v: Vector3 in at:            # where a corner is at rest, for what is painted on: nicks, dirt
 			flat.append(Vector2(v.x, v.y))
 			deep.append(Vector2(v.z, 0.0))
-		if MOVING.has(String(m.name)):
-			var c: PackedColorArray = a[Mesh.ARRAY_COLOR]
+		var c: PackedColorArray = a[Mesh.ARRAY_COLOR]
+		var pictured: bool = c[c.size() - 1].b > 8.5 / 16.0       # a face or hair, which reads its colours from a picture
+		if MOVING.has(String(m.name)) and not pictured:
 			for i: int in c.size():
 				c[i].b = float(MOVING[String(m.name)]) / 16.0
 			a[Mesh.ARRAY_COLOR] = c
@@ -286,6 +296,17 @@ static func _kind(called: String) -> Kind:
 		keep.resize(Mesh.ARRAY_MAX)
 		for what: int in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_COLOR, Mesh.ARRAY_BONES, Mesh.ARRAY_WEIGHTS, Mesh.ARRAY_INDEX]:
 			keep[what] = a[what]
+		if pictured:
+			var uv: PackedVector2Array = a[Mesh.ARRAY_TEX_UV]
+			for i: int in c.size():
+				if c[i].b > 8.5 / 16.0:
+					flat[i] = uv[i]
+			k.shapes[String(m.name)] = _shapes_of(m.mesh, at)
+			if k.shapes[String(m.name)].has("blink"):
+				var shut: PackedFloat32Array = PackedFloat32Array()
+				for v: Vector3 in k.shapes[String(m.name)]["blink"]:
+					shut.append_array([v.x, v.y, v.z])
+				keep[Mesh.ARRAY_CUSTOM0] = shut
 		keep[Mesh.ARRAY_TEX_UV] = flat
 		keep[Mesh.ARRAY_TEX_UV2] = deep
 		k.pieces[String(m.name)] = keep
@@ -293,6 +314,17 @@ static func _kind(called: String) -> Kind:
 	one.free()
 	_kinds[called] = k
 	return k
+
+
+static func _shapes_of(mesh: ArrayMesh, at: PackedVector3Array) -> Dictionary:
+	var out: Dictionary = {}
+	var all: Array = mesh.surface_get_blend_shape_arrays(0)
+	for i: int in all.size():
+		var to: PackedVector3Array = all[i][Mesh.ARRAY_VERTEX]
+		for j: int in to.size():
+			to[j] -= at[j]
+		out[String(mesh.get_blend_shape_name(i))] = to
+	return out
 
 
 ## All pieces as one mesh, so that a figure is one thing to draw however much it wears.
@@ -348,6 +380,14 @@ static func _cut_out(k: Kind, pieces: Array[String]) -> Array:
 			index[i] += n
 		for what: int in Mesh.ARRAY_MAX:
 			var more: Variant = index if what == Mesh.ARRAY_INDEX else a[what]
+			if what == Mesh.ARRAY_CUSTOM0 and (more == null and all[what] != null or more != null and all[what] == null and n > 0):
+				var none: PackedFloat32Array = PackedFloat32Array()       # pieces that do not blink, before or after one that does
+				if more == null:
+					none.resize((a[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() * 3)
+					more = none
+				else:
+					none.resize(n * 3)
+					all[what] = none
 			if more == null:
 				continue
 			if all[what] == null:
@@ -363,7 +403,7 @@ static func _cut_out(k: Kind, pieces: Array[String]) -> Array:
 
 static func _sew(k: Kind, cut: Array) -> Array:
 	var mesh: ArrayMesh = ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, cut[0], [], cut[1])
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, cut[0], [], cut[1], MOVES)
 	mesh.custom_aabb = AABB(Vector3(-2, -1, -2), Vector3(4, 4, 4))
 	var bones: Dictionary = {}
 	for b: int in cut[2]:
@@ -374,7 +414,7 @@ static func _sew(k: Kind, cut: Array) -> Array:
 ## The same body with fewer corners, for when it is small in the picture: {how far off the shape is, in metres: index}.
 static func _coarser(all: Array) -> Dictionary:
 	var im: ImporterMesh = ImporterMesh.new()
-	im.add_surface(Mesh.PRIMITIVE_TRIANGLES, all)
+	im.add_surface(Mesh.PRIMITIVE_TRIANGLES, all, [], {}, null, "", MOVES)
 	im.generate_lods(60.0, 0.0, [])
 	var out: Dictionary = {}
 	for i: int in im.get_surface_lod_count(0):

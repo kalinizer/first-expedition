@@ -8,7 +8,7 @@ KIND=sys.argv[sys.argv.index("--")+1]
 import kit; from kit import *
 import rig as moves, oldposes as old
 from mats import RAMPS
-OUT=os.path.join(H,"../../assets/live"); RN=list(RAMPS); MAN,WOMAN,GOB,HOB,CHIEF=[KIND==x for x in("man","woman","goblin","hob","chief")]; HERO=MAN or WOMAN; BRUTE=HOB or CHIEF
+OUT=os.path.join(H,"../../assets/figures"); RN=list(RAMPS); MAN,WOMAN,GOB,HOB,CHIEF=[KIND==x for x in("man","woman","goblin","hob","chief")]; HERO=MAN or WOMAN; BRUTE=HOB or CHIEF
 PLAIN,STEEL,SOFT,LINED,DIM=range(5); up=bpy.context.view_layer.update; R=math.radians
 # ---------- paint: a material only remembers which ramp it stands for
 _p={}
@@ -198,18 +198,11 @@ def dress():
     body("dress"); shell(TORSO,.013,paint("cloth")); shell(ARMS,.011,paint("cloth")); shell(LEGS,.006,paint("under")); boots(); hands(); chestskin()
     for sd,sg in SIDES: a,b=J("upperarm_"+sd),J("lowerarm_"+sd); on("upperarm_"+sd,along(a,b,((-.12,.040*k),(.05,.082*k),(.34,.086*k),(.52,.056*k)),paint("cloth"))); on("lowerarm_"+sd,along(J("lowerarm_"+sd),J("hand_"+sd),((.76,.044*k),(.92,.046*k)),paint("gold")))
     belt("accent","gold",.085); skirt("body_dress",.92,"cloth",(-180,180),"under","gold",torn=0,flare=1.5); skirt("body_dress",.60,"accent",(-60,-25),out=.02,torn=.05); on("spine_03",box((.06*k,.012,.16*k),paint("under"),(0,FRONT-.016,nk.z-.14*k),(5,0,0)))
+exec(open(H+"/tailor.py").read())
 if HERO:
-    for f in(coat,robe,mail,plated,tunic,vest,apron,rags,leather,dress): f()
-    # rank: it changes the outline
-    PART[0]="gear_2"; shoulder("r","lea",.094,2); on("spine_03",box((.035*k,.014,.42*k),paint("lea"),(.0,FRONT-.030,nk.z-.22*k),(0,-38,0)))
-    PART[0]="gear_3"; shoulder("r","steel",.102,3); bracer("steel",.20,.88,.056)
-    def breast(trim=None):
-        shell(("spine_02","spine_03","clavicle"),.034,paint("steel"),fine_=.22,z=(-9,nk.z-.03*k))
-        if trim: on("spine_03",box((.014*k,.016,.24*k),paint(trim),(0,FRONT-.040,nk.z-.20*k))); ring("neck_01",(nk.x,nk.y,nk.z-.010*k),.082*k,.045*k,trim)
-    PART[0]="gear_4"; breast(); [shoulder(s,"steel",.104,3) for s in "rl"]; bracer("steel",.16,.90,.057)
-    PART[0]="gear_5"; breast("gold"); [shoulder(s,"steel",.112,3,"gold") for s in "rl"]; bracer("steel",.12,.90,.058); [skirt("gear_5",.36,"steel",(t-24,t+24),out=.026,fold=0,torn=0,seg=3,hem="gold") for t in(-118,118)]
-    PART[0]="gear_6"; breast("glow"); [shoulder(s,"steel",.120,3,"gold",3) for s in "rl"]; bracer("steel",.08,.92,.061); [skirt("gear_6",.42,"steel",(t-24,t+24),out=.026,fold=0,torn=0,seg=3,hem="glow") for t in(-118,118)]; knees("gold",.066)
-    PART[0]="cape_4"; cape("cape_4",.56,"accent",.8,back="under",x0=-.1,x1=1.15); PART[0]="cape_5"; cape("cape_5",.92,"accent",1.2,"gold","under"); PART[0]="cape_6"; cape("cape_6",1.0,"accent",1.5,"glow","under",torn=.05)
+    exec(open(H+"/wardrobe.py").read()); WEARS=(coat,robe,mail,plated,tunic,vest,apron,rags,leather,dress,gears)
+    for f in WEARS:
+        if not os.environ.get('WEAR') or f.__name__ in os.environ['WEAR'].split(','): print("WEARS",f.__name__,flush=True); f()
     for part,ss in(("aura_rune","r"),("aura_rune_high","rl")):
         PART[0]=part
         for sd in ss:
@@ -257,7 +250,13 @@ for sg in(1,-1):
         hs=k*(1.05 if GOB else .92); f=V((sg*ex,ef-.018*hs,eye[2])); tilt=sg*-14; yaw=sg*14
         PART[0]="eyes"; B((.036,.010,.019),paint("glow",PLAIN,3),0,0,-.003); B((.012,.012,.017),paint("glow",PLAIN,1),-.004,-.004,-.003); PART[0]="face"; B((.052,.026,.014),INK(),0,-.006,.013); B((.060,.032,.018),paint("skin"),0,-.002,.028)
 from mathutils.bvhtree import BVHTree
-_bv=BVHTree.FromPolygons([tuple(v.co) for v in face.data.vertices],[tuple(f.vertices) for f in face.data.polygons])
+if HERO:
+    face["part"]="junk"
+    for o in C.objects:
+        if o.get("part") in("face","eyes","shut","brows") and o!=arm: o["part"]="junk"
+    exec(open(H+"/vhead.py").read()); PART[0]="face"
+    shell(lambda b:b in("neck_01","head"),-.001,paint("skin"),"body",fine_=1.0,keep=lambda c:c[2]<eye[2]-.045*k and c[1]>eye[1]+(.030 if c[2]>eye[2]-.095*k else .02)*k)
+else: _bv=BVHTree.FromPolygons([tuple(v.co) for v in face.data.vertices],[tuple(f.vertices) for f in face.data.polygons])
 def skin_at(x,z,off=.0035,side=0):
     """The point of the face in front of (x,z), in head widths from between the eyes."""
     o=V((x*k,-2 if not side else 0,eye[2]+z*k)); h=_bv.ray_cast(o,V((0,1,0))); return h[0]+h[1]*off if h[0] else V((x*k,ef,eye[2]+z*k))
@@ -270,25 +269,8 @@ if HERO:
     PART[0]="mark_freckles"; [strip((x,z),(x+.006,z),.006,paint("skin",PLAIN,1),1) for x,z in((.024,-.026),(.036,-.020),(.048,-.030),(-.024,-.024),(-.037,-.031),(-.049,-.021),(.008,-.022))]
     PART[0]="mark_burn"; [strip((.030+i*.008,.012-i*.004),(.026+i*.008,-.060+i*.010),.011,paint("skin",PLAIN,1),4) for i in range(5)]; PART[0]="mark_ink"; [strip((-.050+.009*i,-.014),(-.058+.007*i,-.060),.005,paint("hair",PLAIN,1),3) for i in range(3)]
     PART[0]="mark_patch"; on("head",ball((-ex,ef-.012,eye[2]),.030*k,paint("lea",PLAIN,0),8,(1,.5,1))); o=lathe([(1,-.006),(1,.006)],paint("lea",PLAIN,0),20,(0,hc.y,eye[2]+.022*k),(0,16,0)); o.scale=(HW+.010,HD_+.010,1); on("head",o)
-    # hair: the same pieces the portraits wear
-    chinz=eye[2]-.10*k; hang=lambda co:{f"hair_{j}":x for j,x in spread(max(0,min(1,(hz-.13*k-co.z)/(.44*k))),3)} if co.y>hc.y+.02 and co.z<chinz+.03*k else {"head":1.0}
-    PJ=kit.PJ["parts"]
-    for n,loose in(("crop",0),("shag",0),("open",0),("spiky",0),("undercut",0),("curly",0),("topknot",0),("pony",1),("bun",0),("bob",0),("long",1),("half",1),("braid",1),("curtains",0),("wolf",0),("swept",0),("waves",1),("hime",1),("lob",0),("receding",0),("under",0)):
-        PART[0]="hair_"+n; before=set(C.objects); q=person(hair=n); tri=sum(len(o.data.polygons) for o in q.parts if o.name.startswith("hair"))
-        for o in set(C.objects)-before:
-            if o.type=="MESH" and o.name.startswith("hair"):
-                o["fine"]=min(1.0,(1500 if n in("curly","waves","hime","wolf") else 1250)/max(tri,1)); o["part"]=PART[0]
-                if loose: o.vertex_groups.clear(); [m for m in o.modifiers if o.modifiers.remove(m)]; weights(o,hang)
-            elif o.get("part")==PART[0]: o["part"]="junk"
-    trail=lambda co:{f"hair_{j}":x for j,x in spread(max(0,min(1,(hz-.13*k-co.z)/(.44*k))),3)}
-    knot=V((0,hback+.030*k,hz-.075*k)); PART[0]="hair_pony"; pts=[(0,.0,.0,.026),(0,.045,.012,.036),(0,.060,-.09,.044),(0,.050,-.20,.040),(0,.040,-.31,.030),(0,.045,-.42,.006)]
-    for dx in(-.018,.018): o=mesh("tail",[knot+V((dx*(1+j*.35)+r_*math.cos(2*math.pi*i/7),y+r_*.8*math.sin(2*math.pi*i/7),z))*k for j,(_,y,z,r_) in enumerate(pts) for i in range(7)],[(j*7+i,j*7+(i+1)%7,(j+1)*7+(i+1)%7,(j+1)*7+i) for j in range(5) for i in range(7)],paint("hair")); weights(o,trail)
-    on("head",ball(knot+V((0,.004*k,.004*k)),.027*k,paint("accent"),7))
-    PART[0]="hair_braid"
-    for j in range(9):
-        r_=(.036-.0022*j)*k; q=V(((.012 if j%2 else -.012)*k,hback+(.050+.030*math.sin(j*.4))*k,hz-.19*k-.040*k*j)); v=[q+V((r_*math.sin(t)*math.cos(a),r_*.8*math.sin(t)*math.sin(a),r_*.85*math.cos(t))) for t in[.02,.8,1.57,2.35,3.12] for a in[2*math.pi*i/6 for i in range(6)]]
-        weights(mesh("braid",v,[(l*6+i,(l+1)*6+i,(l+1)*6+(i+1)%6,l*6+(i+1)%6) for l in range(4) for i in range(6)],paint("hair")),trail)
-    o=mesh("tie",[V((.024*k*math.cos(a),hback+.060*k+.022*k*math.sin(a),hz-.19*k-.040*k*8.6+dz*k)) for dz in(-.012,.012) for a in[i*1.047 for i in range(6)]],[(i,(i+1)%6,6+(i+1)%6,6+i) for i in range(6)],paint("accent")); weights(o,trail)
+    # hair: grown lock by lock
+    exec(open(H+"/locks.py").read()); exec(open(H+"/cuts.py").read())
     for n in("goatee","short","full"):
         PART[0]="beard_"+n; before=set(C.objects); q=person(beard=n)
         for o in set(C.objects)-before:

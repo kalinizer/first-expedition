@@ -1,6 +1,6 @@
 """Second half of cast.py: takes the pieces apart into skinned meshes, puts weapons into the fists, poses every movement and exports."""
 FPS=30; HEADS=dict(man=1.10,woman=1.13,goblin=2.25,hob=1.45,chief=1.25)[KIND]
-for e in p.eyes:
+for e in p.eyes if not HERO else []:
     for b in e.children: b["part"]="face"; b["fine"]=.12; b.data.materials[0]=paint("skin",PLAIN,4) if HERO else paint("glow",PLAIN,3)
 # ---------- pieces -> plain lists, at rest
 PARTS={}                                                          # name -> [points, faces, weights, colours]
@@ -21,6 +21,10 @@ for o in list(C.objects):
     if o.type=="MESH" and o.get("part","junk")=="junk": bpy.data.objects.remove(o)
 arm.data.pose_position="REST"; up()
 for o in [o for o in C.objects if o.type=="MESH"]: take(o)
+if HERO:
+    for nm,g_ in PARTS_.items():                                   # heads and hair, which bring their own pictures and shapes
+        g=PARTS.setdefault(nm,[[],[],[],[]]); n0=len(g[0]); e=EXTRA[nm]=dict(EXTRA[nm]); e["n0"]=n0; g[0]+=g_[0]; g[1]+=[[i+n0 for i in f] for f in g_[1]]; g[2]+=g_[2]; g[3]+=g_[3]
+else: EXTRA={}
 for o in list(C.objects):
     if o!=arm: bpy.data.objects.remove(o)
 arm.data.pose_position="POSE"; PB=arm.pose.bones
@@ -181,10 +185,39 @@ if HERO or GOB:
     bpy.context.view_layer.objects.active=arm; bpy.ops.object.mode_set(mode="EDIT"); b=arm.data.edit_bones.new("nock"); b.head=NOCK; b.tail=NOCK+TOWARD*.1; b.parent=arm.data.edit_bones["hand_l"]; bpy.ops.object.mode_set(mode="OBJECT"); PB=arm.pose.bones; PB["nock"].rotation_mode="QUATERNION"; up()
 # ---------- meshes with weights and colours
 made=[]
+from mathutils.bvhtree import BVHTree as _BT
+RAYS=[V((math.sqrt(1-((i+.5)/24)**2)*math.cos(i*2.4),math.sqrt(1-((i+.5)/24)**2)*math.sin(i*2.4),(i+.5)/24)) for i in range(24)]
+def shade(vs,nr,with_,reach=.22):
+    """How open each corner is, 0 to 1, among the piece itself and what it is worn with."""
+    trees=[_BT.FromPolygons(a,b) for a,b in with_]; out=[]
+    for v,n in zip(vs,nr):
+        n=V(n); q=n.to_track_quat("Z","Y"); o=V(v)+n*.004; open_=0; w=0
+        for r in RAYS:
+            d=q@r; hit=min((h[3] for h in (t.ray_cast(o,d,reach*k) for t in trees) if h[0] is not None),default=None); w+=r.z; open_+=r.z*(1 if hit is None else (hit/(reach*k))**.8)
+        out.append(open_/w)
+    return out
 for nm,(vs,fs,ws,cs) in sorted(PARTS.items()):
-    d=bpy.data.meshes.new(nm); d.from_pydata(vs,[],fs); o=bpy.data.objects.new(nm,d); C.objects.link(o); d.polygons.foreach_set("use_smooth",[True]*len(fs)); at=d.color_attributes.new("Col","FLOAT_COLOR","CORNER"); d.color_attributes.active_color=at; col=[]
-    for f,c in zip(d.polygons,cs): col+=[*c,1.0]*len(f.vertices)
-    at.data.foreach_set("color",col); d.update(); by={}
+    d=bpy.data.meshes.new(nm); d.from_pydata(vs,[],fs); o=bpy.data.objects.new(nm,d); C.objects.link(o); d.polygons.foreach_set("use_smooth",[True]*len(fs)); d.update()
+    x_=EXTRA.get(nm); n0=x_["n0"] if x_ else 0; nr=[tuple(v.normal) for v in d.vertices]
+    if x_: nr=nr[:n0]+[tuple(q) if q is not None else nr[n0+i] for i,q in enumerate(x_["nor"])]
+    dark=[1.0]*len(vs)
+    if nm.startswith(tuple((os.environ.get("AO") or "body_,gear_,face,head_,hat_,cape_").split(","))) and nm.startswith(("body_","gear_","face","head_","hat_","cape_")) and not os.environ.get("QUICK"):
+        with_=[(vs,fs)]+([(PARTS["face"][0],PARTS["face"][1])] if nm.startswith("body_") else [])+([(PARTS["body_tunic"][0],PARTS["body_tunic"][1])] if nm.startswith("gear_") else [])
+        dark=shade(vs,nr,with_)
+    if x_ and "dark" in x_: dark=dark[:n0]+x_["dark"]
+    at=d.color_attributes.new("Col","FLOAT_COLOR","CORNER"); d.color_attributes.active_color=at; col=[]
+    for f,c in zip(d.polygons,cs):
+        for i in f.vertices: col+=[*c,dark[i]]
+    at.data.foreach_set("color",col); by={}
+    if x_:
+        uv=[(0,0)]*n0+list(x_["uv"]); l_=d.uv_layers.new(name="UV"); l_.data.foreach_set("uv",[q for lp in d.loops for q in(uv[lp.vertex_index][0],1-uv[lp.vertex_index][1])])
+        d.normals_split_custom_set_from_vertices(nr)
+        if x_["shapes"]:
+            o.shape_key_add(name="rest")
+            for sn,l in sorted(x_["shapes"].items()):
+                kb=o.shape_key_add(name=sn); 
+                for i,q in enumerate(l): kb.data[n0+i].co=V(vs[n0+i])+V(q)
+    elif not nm.startswith("hair"): d.set_sharp_from_angle(angle=R(48))
     for i,w in enumerate(ws):
         top=sorted(w.items(),key=lambda q:-q[1])[:4]; s=sum(q[1] for q in top)
         if s<=0: top=[("spine_03",1.0)]; s=1
@@ -220,5 +253,5 @@ for st,ps in keyed:
 S.frame_start=1; S.frame_end=at_f; S.render.fps=FPS
 for o in made: o.hide_viewport=False
 arm.name=KIND; os.makedirs(OUT,exist_ok=True)
-bpy.ops.export_scene.gltf(filepath=f"{OUT}/{KIND}.glb",export_format="GLB",export_yup=True,export_apply=False,export_animations=True,export_animation_mode="ACTIVE_ACTIONS",export_force_sampling=True,export_vertex_color="ACTIVE",export_all_vertex_colors=False,export_materials="EXPORT",export_skins=True,export_def_bones=False,export_optimize_animation_size=True)
+bpy.ops.export_scene.gltf(filepath=f"{OUT}/{KIND}.glb",export_format="GLB",export_yup=True,export_apply=False,export_animations=True,export_animation_mode="ACTIVE_ACTIONS",export_force_sampling=True,export_vertex_color="ACTIVE",export_all_vertex_colors=False,export_materials="EXPORT",export_morph=True,export_morph_normal=False,export_morph_animation=False,export_skins=True,export_def_bones=False,export_optimize_animation_size=True)
 json.dump({"spans":spans,"tall":p.H,"parts":sorted(PARTS)},open(f"{OUT}/{KIND}.json","w")); print("DONE",KIND,at_f)
