@@ -29,6 +29,13 @@ func _ready_to_sit(sim: CombatSimulator) -> void:
 		m.dead = true
 
 
+## Whoever would stand up the next moment was never there.
+func _nobody_in_sight(sim: CombatSimulator) -> void:
+	for i: int in range(sim.bp.enemy_squad_definitions.size() - 1, sim.next_wave - 1, -1):
+		if Explore.about_to_meet(sim):
+			sim.bp.enemy_squad_definitions.remove_at(i)
+
+
 func run() -> void:
 	_when()
 	_evening()
@@ -45,6 +52,9 @@ func _when() -> void:
 	sim.quiet = 0.5
 	check(Camp.problem(sim) != "", "nor right after a fight")
 	sim.quiet = 10.0
+	if Explore.about_to_meet(sim):
+		check(Camp.problem(sim) != "", "nor with a band in plain sight that has not stood up yet")
+	_nobody_in_sight(sim)
 	same(Camp.problem(sim), "", "with half of it seen and nobody near they can")
 	check(Camp.risk(sim) >= 0.0 and Camp.risk(sim) <= float(Camp.table()["most"]), "what it risks is known before")
 	check(s.make_camp()["ok"], "the fire is lit")
@@ -104,6 +114,7 @@ func _visitors() -> void:
 		var s: GameSession = _in([4, 7, 12, 16, 22, 28][n % 6], 400 + n)
 		var sim: CombatSimulator = s.raid
 		_ready_to_sit(sim)
+		_nobody_in_sight(sim)
 		said += Camp.risk(sim)
 		for u: CombatUnit in sim.in_it(0):       # every other squad is worn out
 			u.hero.stress = 85.0 if n % 2 == 0 else 0.0
@@ -137,7 +148,7 @@ func _same() -> void:
 			break
 		s.raid.tick()
 	check(s.make_camp()["ok"], "in a real fight there comes a moment for it")
-	for i: int in 10:                     # sooner than anybody can come and put it out
+	for i: int in 30:
 		s.raid.tick()
 	var back: GameSession = GameSession.from_dict(bytes_to_var(var_to_bytes(s.to_dict())))
 	check(Camp.on(back.raid), "a save finds them by the fire")

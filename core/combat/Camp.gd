@@ -36,7 +36,7 @@ static func problem(sim: CombatSimulator) -> String:
 		return "There is something else to decide first"
 	if made(sim):
 		return "One fire a floor. The smoke hangs for hours"
-	if not sim.in_it(1).is_empty() or sim.quiet < float(r["rest"]):
+	if not sim.in_it(1).is_empty() or sim.quiet < float(r["rest"]) or Explore.about_to_meet(sim):
 		return "Not with them so near"
 	if (sim.tour["seen"] as Array).size() < ceili(sim.bp.rooms.size() * float(r["from"])):
 		return "They do not know the land well enough yet"

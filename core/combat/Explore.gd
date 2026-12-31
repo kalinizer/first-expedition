@@ -5,6 +5,7 @@ class_name Explore extends RefCounted
 ## {seen: [room], order: [wave], aim, told, looked: [room], finds: [{kind, room, at, left, by}],
 ## trail: squares of two metres somebody has stood on, from which whoever watches knows what has been seen}. A room is a part of the land. {} on every other floor.
 
+const NEAR_ENOUGH: float = 16.0          # metres to a band in plain sight at which nobody sits down
 const EYES: float = 10.5                 # how far they see, where nothing is in the way
 const THERE: float = 4.0                 # this near the middle of a part they have been to it
 const TRAIL: float = 2.0
@@ -91,6 +92,20 @@ static func due(sim: CombatSimulator) -> bool:
 					all.remove_at(o)
 		sim.tour["order"] = all.map(func(o: Dictionary) -> int: return int(o["no"]))
 		return true
+	return false
+
+
+## Whether they have just come in sight of somebody who stands up the next moment. Changes nothing, unlike due().
+static func about_to_meet(sim: CombatSimulator) -> bool:
+	for i: int in range(sim.next_wave, sim.bp.enemy_squad_definitions.size()):
+		var w: Dictionary = sim.bp.enemy_squad_definitions[i]
+		if w["ambush"] or Surprise.holds(sim, w):
+			continue                         # nobody can know that yet
+		if w["after_clear"] or not w.has("round") and not seen(sim, int(w["room"])):
+			continue
+		var at: Vector2 = whereabouts(sim, w) if w.has("round") else sim.bp.land.sites[int(w["room"])]
+		if sim.in_it(0).any(func(u: CombatUnit) -> bool: return u.pos.distance_to(at) < (EYES if w.has("round") else NEAR_ENOUGH) and sim.bp.land.sees(u.pos, at)):
+			return true
 	return false
 
 
