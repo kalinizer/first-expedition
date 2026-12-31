@@ -41,39 +41,42 @@ func run() -> void:
 	_own_luck()
 	_whom_it_came_to()
 	_saved()
-	_counted()
+	await _counted()
 	_nothing_to_ask()
 	_sentences()
 	_off()
 	finished = true
 
 
-## One of them draws something else. In the same step nobody else's draws move, and with one luck for all they do.
+## Everybody far away draws something else, and somebody draws the same as before.
 func _own_luck() -> void:
 	var s: GameSession = _in(3, 9132)
 	var drew: int = 0
 	var moved: int = 0
 	var late: Array[int] = []
-	while s.raid.outcome == "" and s.raid.ticks < 700:
-		s.raid.tick()
-		if s.raid.ticks % 25 != 0:
-			continue
+	_fight(s, false, 250)
+	while s.raid.outcome == "" and s.raid.ticks < 900 and drew < 12:
+		var kept: PackedByteArray = var_to_bytes(s.to_dict())
 		var before: Dictionary = _states(s)
-		var twin: GameSession = _again(s)
-		var plain: GameSession = _again(s)
-		var one: CombatUnit = s.raid.in_it(0)[0]
-		twin.raid.mind["salin"]["fate"]["luck"][one.uid] = 12345 + s.raid.ticks
-		for i: int in 3:
-			twin.raid.tick()
-			plain.raid.tick()
-		for u: CombatUnit in s.raid.units:
-			if u.uid == one.uid or not before.has(u.uid) or u.pos.distance_to(one.pos) < 6.0:
+		var who: Array = before.keys().filter(func(uid: int) -> bool: return s.raid.unit(uid).active())
+		var at: Dictionary = {}
+		for uid: int in who:
+			at[uid] = s.raid.unit(uid).pos
+		s.raid.tick()
+		var after: Dictionary = _states(s)
+		for uid: int in who.filter(func(u: int) -> bool: return after[u] != before[u]):
+			var far: Array = who.filter(func(o: int) -> bool: return (at[o] as Vector2).distance_to(at[uid]) > 3.5)
+			if far.is_empty():
 				continue
-			drew += int(_states(plain)[u.uid] != before[u.uid])
-			moved += int(_states(plain)[u.uid] != _states(twin)[u.uid])
-		for uid: int in before:
-			if s.raid.unit(uid).team == 1 and not late.has(uid):
-				late.append(uid)
+			var twin: GameSession = GameSession.from_dict(bytes_to_var(kept))      # that step once more, with another luck for all who are far away
+			for o: int in far:
+				twin.raid.mind["salin"]["fate"]["luck"][o] = 12345 + o
+			twin.raid.tick()
+			drew += 1
+			moved += int(_states(twin)[uid] != after[uid])
+	for uid: int in _states(s):
+		if s.raid.unit(uid).team == 1:
+			late.append(uid)
 	check(drew >= 5, "people far away did draw in the steps looked at (%d times)" % drew)
 	same(moved, 0, "and drew the same, whatever somebody else drew")
 	var states: Array = _states(s).values()
@@ -123,8 +126,8 @@ func _whom_it_came_to() -> void:
 
 
 func _saved() -> void:
-	var s: GameSession = _in(3, 9132)
-	_fight(s, true, 900)
+	var s: GameSession = _in(5, 9150)
+	_fight(s, true, 450)
 	var twin: GameSession = _again(s)
 	same(_states(twin), _states(s), "everybody's luck is in the save")
 	_fight(s)
@@ -133,7 +136,7 @@ func _saved() -> void:
 
 
 func _counted() -> void:
-	var s: GameSession = _in(3, 9132)
+	var s: GameSession = _in(5, 9150)
 	_fight(s)
 	s.finish_expedition()
 	var sim: CombatSimulator = Rewatch.open(s)
@@ -183,6 +186,9 @@ func _counted() -> void:
 	same(other.marks, w.marks, "counted again out of the save, in other pieces, every single run is the same")
 	same(other.result(), r, "and so is the number")
 
+	check(int(r["with"]) < 40, "other luck does let somebody live")
+	await _page(s, id)
+
 	s.salin["on"]["fate"] = false
 	check(Fate.ask(s, id) == null, "switched off, nobody asks")
 	s.salin["on"]["fate"] = true
@@ -190,8 +196,31 @@ func _counted() -> void:
 	check(Fate.ask(s, id) == null, "and only the last fight can be asked about")
 
 
+## The page of the dead has the question on it, the question works while the page is open, and going back closes the question first.
+func _page(s: GameSession, who: String) -> void:
+	var was: GameSession = GameState.session
+	GameState.session = s
+	var paper: FarewellPage = FarewellPage.make((s.report["dead"] as Array).filter(func(d: Dictionary) -> bool: return d["id"] == who))
+	suite.root.add_child(paper)
+	await suite.process_frame
+	var ask: Array = paper.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.text == Fate.table()["text"]["ask"])
+	check(ask.size() == 1 and ask[0].size.y >= 48.0, "the question stands on the page of the dead")
+	ask[0].pressed.emit()
+	var open: Array = paper.get_children().filter(func(c: Node) -> bool: return c is FatePage)
+	var limit: int = Time.get_ticks_msec() + 15000
+	while open.size() == 1 and open[0].work.marks["with"].is_empty() and Time.get_ticks_msec() < limit:
+		await suite.process_frame
+	check(open.size() == 1 and open[0].work.marks["with"].size() > 0, "the marks come in while it is open")
+	paper.turn()
+	await suite.process_frame
+	check(is_instance_valid(paper) and paper.get_children().all(func(c: Node) -> bool: return not c is FatePage), "going back closes the question, not the page")
+	paper.queue_free()
+	await suite.process_frame
+	GameState.session = was
+
+
 func _nothing_to_ask() -> void:
-	var s: GameSession = _in(3, 9132)
+	var s: GameSession = _in(5, 9150)
 	_fight(s, false)
 	s.finish_expedition()
 	var dead: Array = s.report["dead"]
@@ -215,7 +244,7 @@ func _sentences() -> void:
 func _off() -> void:
 	var ends: Array = []
 	for on: Dictionary in [{}, {"fate": false}, {"fate": true}]:
-		var s: GameSession = _in(2, 9124, on)
+		var s: GameSession = _in(5, 9150, on)
 		var t0: int = Time.get_ticks_usec()
 		_fight(s)
 		print("      %s: %d steps, %d us each, ends %s" % [on, s.raid.ticks, (Time.get_ticks_usec() - t0) / s.raid.ticks, _end(s.raid)])
