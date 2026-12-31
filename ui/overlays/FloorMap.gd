@@ -124,6 +124,8 @@ func _floor(s: GameSession, f: int) -> Control:
 		line.add_child(UiKit.glyph("eye", 17, UiKit.EMBER))
 	if not Echo.at(s, f).is_empty():                             # one they have beaten stands there again
 		line.add_child(UiKit.glyph("again", 17, UiKit.VIOLET))
+	if not ToldBoss.at(s, f, "").is_empty():                     # and what is told about one of them
+		line.add_child(UiKit.glyph("crown", 17, UiKit.VIOLET))
 	if not TestRooms.at(s, f).is_empty():
 		line.add_child(UiKit.glyph("door", 17, UiKit.VIOLET))
 	if row["mode"] == "Boss":
@@ -165,7 +167,7 @@ func _about(s: GameSession) -> void:
 		c.add_child(UiKit.para(Moves.line(s, at), 15, UiKit.EMBER))
 	if TestRooms.line(s, at) != "":
 		c.add_child(UiKit.para(TestRooms.line(s, at), 15, UiKit.VIOLET))
-	for sign: Array in Echo.signs(s, at):
+	for sign: Array in Echo.signs(s, at) + ToldBoss.signs(s, at, []):
 		c.add_child(UiKit.para(sign[1], 15, UiKit.EMBER if sign[2] == "bad" else UiKit.GREEN if sign[2] == "good" else UiKit.VIOLET))
 	var dead: Array[Dictionary] = lost_on(s, at)
 	if at <= s.floors_cleared or not dead.is_empty():

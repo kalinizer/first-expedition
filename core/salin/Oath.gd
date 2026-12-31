@@ -303,6 +303,7 @@ static func swear(s: GameSession, id: String) -> Dictionary:
 	var right: String = d["b"] if wrong == d["a"] else d["a"]
 	var deed: int = _deed(s, d)
 	_own(s)["sworn"].append(id)
+	ToldBoss.sworn(s, int(d["floor"]))            # one thing less that is disputed about the one on that floor
 	match str(d["sort"]):
 		"account":
 			_say_it(s, _account(s, d["key"]))
