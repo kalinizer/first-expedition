@@ -43,6 +43,7 @@ var _shop_slow: bool = false          # the shop started this slow-mo, so the sh
 
 
 var _rooms: LandMap                 # on a floor to explore
+var watching: Watching               # what was really on the screen, see Oath
 var _salin: SalinHud                # the words, while Salin is on
 
 
@@ -164,7 +165,8 @@ func open(simulator: CombatSimulator, arena: ArenaView) -> void:
 		_salin = SalinHud.new()
 		_salin.hud = self
 		add_child(_salin)
-		add_child(Watching.beside(self))
+		watching = Watching.beside(self)
+		add_child(watching)
 		_hint.move_to_front()
 	_shop.visible = not sim.mock
 	_hold.visible = sim.mock_side != "monsters" and sim.night.is_empty()

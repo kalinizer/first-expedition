@@ -36,7 +36,8 @@ func _process(delta: float) -> void:
 		_look()
 	if sim.outcome != "":
 		_sent = true
-		GameState.watched_fight(spans())
+		if GameState.link == null:       # a server takes nothing else before the fight is put away, see Main
+			GameState.watched_fight(spans())
 
 
 func _look() -> void:

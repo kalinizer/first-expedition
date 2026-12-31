@@ -20,6 +20,9 @@ static func lay(s: GameSession) -> void:
 	for u: CombatUnit in s.raid.units:
 		if u.hero != null and (s.salin.get("empty_slain", {}) as Dictionary).has(u.hero.hero_id):
 			slain[u.hero.hero_id] = (s.salin["empty_slain"][u.hero.hero_id] as Dictionary).duplicate()
+	for id: String in s.support:             # whoever holds the portal may still be sent in
+		if (s.salin.get("empty_slain", {}) as Dictionary).has(id):
+			slain[id] = (s.salin["empty_slain"][id] as Dictionary).duplicate()
 	var d: Dictionary = {"id": "", "slain": slain, "seen": (s.salin.get("empty_seen", []) as Array).duplicate()}
 	s.raid.mind["salin"]["empty"] = d
 	var all: Array = s.salin.get("empty", [])

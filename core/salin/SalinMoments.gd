@@ -207,7 +207,7 @@ static func name_it(s: GameSession, i: int, word: String) -> Dictionary:
 	if i < 0 or i >= all.size():
 		return GameSession.no(t["none"])
 	var book: Dictionary = Salin.book(s)
-	if (book["moments"] as Dictionary).size() >= int(rules()["words"]):
+	if (book["moments"] as Dictionary).keys().filter(func(m: String) -> bool: return not SalinCore.lost(book, m)).size() >= int(rules()["words"]):
 		return GameSession.no(t["full"])
 	var w: String = word.strip_edges()
 	var why: String = wrong(s, w)

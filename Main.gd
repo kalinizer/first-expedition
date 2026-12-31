@@ -570,7 +570,12 @@ func _enter_tower() -> void:
 
 func _leave_tower() -> void:
 	GameState.paused = false
+	var seen: Array[String] = []
+	if GameState.link != null and combat_hud.watching != null and Salin.in_fight(combat_hud.sim, "oath"):
+		seen = combat_hud.watching.spans()
 	GameState.finish_expedition()
+	if not seen.is_empty():
+		GameState.watched_fight(seen)
 	for n: Node in [arena, swipe, combat_hud]:
 		n.queue_free()
 	arena = null
@@ -758,6 +763,8 @@ func _go_back() -> void:
 			(screen as Sheet).close()
 	elif screen is SidePanel:
 		(screen as SidePanel).close()
+	elif screen is TableOverlay:
+		(screen as TableOverlay).close()
 	elif screen is ForgeOverlay:              # not a sheet or a side panel, so it needs its own way out
 		(screen as ForgeOverlay).closed.emit()
 		screen.queue_free()
