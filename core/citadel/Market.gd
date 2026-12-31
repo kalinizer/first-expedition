@@ -155,10 +155,10 @@ static func buy_problem(s: GameSession, good: String, n: int) -> String:
 
 
 static func buy(s: GameSession, good: String, n: int) -> Dictionary:
-	_open(s)
 	var why: String = buy_problem(s, good, n)
 	if why != "":
-		return GameSession.no(why)
+		return GameSession.no(why)             # before anything is written: a no changes nothing, or a server and a device drift apart
+	_open(s)
 	var gold: int = price(s, good) * n
 	s.citadel.gold -= gold
 	_give(s, good, n)
@@ -174,10 +174,10 @@ static func sell_problem(s: GameSession, good: String, n: int) -> String:
 
 
 static func sell(s: GameSession, good: String, n: int) -> Dictionary:
-	_open(s)
 	var why: String = sell_problem(s, good, n)
 	if why != "":
-		return GameSession.no(why)
+		return GameSession.no(why)             # before anything is written: a no changes nothing, or a server and a device drift apart
+	_open(s)
 	var gold: int = price(s, good, true) * n
 	s.citadel.gold += gold
 	_give(s, good, -n)

@@ -11,6 +11,7 @@ func run() -> void:
 	_trade()
 	_shops()
 	_saved()
+	_refused()
 	finished = true
 
 
@@ -118,3 +119,12 @@ func _saved() -> void:
 	d.erase("market")
 	var old: GameSession = GameSession.from_dict(d)
 	check(old.market.is_empty() and Market.why(old) != "" and old.market_buy("rations", 1)["ok"], "and an account from before finds one there")
+
+
+## A server and a device only stay the same if a trade that is refused leaves no trace, also on the very first day.
+func _refused() -> void:
+	var s: GameSession = _account()
+	s.market = {}
+	var was: PackedByteArray = bytes(s)
+	check(not s.market_buy("nothing", 3)["ok"] and not s.market_sell("nothing", 3)["ok"] and not s.market_buy("rations", 100000)["ok"], "a trade that cannot be is refused")
+	check(bytes(s) == was, "and changes nothing")
