@@ -94,8 +94,27 @@ static func _swell(n: int, from: float, most: float, to: float, peak: float) -> 
 	return out
 
 
+static var _drawn: Dictionary = {}           # word and body -> what draw() made: clothes change far more often than faces
+static var _lock: Mutex = Mutex.new()
+
+
 ## pieces: the arrays of the model ("face", "eyes", ...). Gives the same names, drawn anew. Works on any thread.
 static func draw(pieces: Dictionary, word: String, woman: bool) -> Dictionary:
+	var key: String = word + ("w" if woman else "m")
+	_lock.lock()
+	var known: Dictionary = _drawn.get(key, {})
+	_lock.unlock()
+	if known.is_empty():
+		known = _draw(pieces, word, woman)
+		_lock.lock()
+		if _drawn.size() > 80:
+			_drawn.clear()
+		_drawn[key] = known
+		_lock.unlock()
+	return known.duplicate()
+
+
+static func _draw(pieces: Dictionary, word: String, woman: bool) -> Dictionary:
 	var old: Array = pieces["face"]
 	var eyes: PackedVector3Array = (pieces["eyes"] as Array)[Mesh.ARRAY_VERTEX]
 	var box: AABB = AABB(eyes[0], Vector3.ZERO)
@@ -266,16 +285,20 @@ static func _ground(skin: Array, mid: Vector2, reach: Vector2) -> Array:
 	var at: PackedVector3Array = skin[Mesh.ARRAY_VERTEX]
 	var index: PackedInt32Array = skin[Mesh.ARRAY_INDEX]
 	var near: Array[PackedVector3Array] = []
+	var x0: float = mid.x - reach.x - 0.016
+	var x1: float = mid.x + reach.x + 0.016
+	var y0: float = mid.y - reach.y - 0.016
+	var y1: float = mid.y + reach.y + 0.016
 	for i: int in range(0, index.size(), 3):
 		var a: Vector3 = at[index[i]]
-		if absf(a.x - mid.x) > reach.x * 2.5 or absf(a.y - mid.y) > reach.y * 2.5 + 0.01 or a.z < 0.05:
+		if a.z < 0.05 or a.x < x0 or a.x > x1 or a.y < y0 or a.y > y1:
 			continue
 		near.append(PackedVector3Array([a, at[index[i + 1]], at[index[i + 2]]]))
 	var rows: Array[PackedFloat64Array] = []
 	var goal: PackedFloat64Array = []
-	for i: int in 9:
-		for j: int in 7:
-			var p: Vector2 = mid + Vector2((i - 4) / 4.0 * reach.x, (j - 3) / 3.0 * reach.y)
+	for i: int in 6:
+		for j: int in 5:
+			var p: Vector2 = mid + Vector2((i - 2.5) / 2.5 * reach.x, (j - 2) / 2.0 * reach.y)
 			var z: float = -INF
 			for t: PackedVector3Array in near:
 				var hit: Variant = Geometry3D.ray_intersects_triangle(Vector3(p.x, p.y, 1.0), Vector3.FORWARD, t[0], t[1], t[2])
