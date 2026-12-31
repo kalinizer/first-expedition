@@ -75,6 +75,7 @@ var _boss_thin: float = 0.0         # how far the boss has dimmed while he hides
 var _breath: float = 0.0            # paces embers, dust and smoke
 var hint_room: float = 0.0          # interface units the hint takes under the top line; the HUD sets it
 var foot_room: float = 0.0          # and what a line over the cards takes, see SalinHud
+var side_room: float = 0.0          # and what many words take on the right, beyond the orders
 var salin: SalinShadows = null      # only while Salin is on
 var orders_given: int = 0           # arrows and flares so far, so the HUD knows when its first hint is no longer needed
 var _wind: Dictionary = {}          # uid -> how long the wind-up of the current swing was
@@ -769,9 +770,13 @@ func _aim_camera(delta: float) -> void:
 	var shape: Vector2 = get_viewport().get_visible_rect().size
 	var half: float = tan(deg_to_rad(camera.fov / 2.0))
 	if salin != null:                    # a shadow has to be seen before its body moves, so not under the orders on the right
-		var orders: float = ORDERS_WIDE / shape.y * 2.0 * half * clampf(camera.goal_distance, NEAREST, FARTHEST)
-		for s: Dictionary in SalinShadows.places(sim):
-			var stands: Vector2 = Vector2((s["at"] as Vector2).x, (s["at"] as Vector2).y * tilt)
+		var orders: float = (ORDERS_WIDE + side_room) / shape.y * 2.0 * half * clampf(camera.goal_distance, NEAREST, FARTHEST)
+		var seen: Array = SalinShadows.places(sim).map(func(s: Dictionary) -> Vector2: return s["shown"])
+		var mark: CombatUnit = sim.unit(int((SalinFight.state(sim).get("now", {}) as Dictionary).get("target", -1)))
+		if mark != null and mark.active():       # and what they do it to
+			seen.append(mark.pos)
+		for p: Vector2 in seen:
+			var stands: Vector2 = Vector2(p.x, p.y * tilt)
 			box = box.merge(Rect2(stands - Vector2(0.6, TALL), Vector2(1.2 + orders, TALL)))
 	# Top and bottom of the free part of the screen, as shares of its height
 	var top: float = ((TOP_ROOM_BOSS if boss else TOP_ROOM) + hint_room) / shape.y

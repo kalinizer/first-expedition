@@ -3,6 +3,7 @@ class_name SalinShadows extends Node3D
 ## the ground from the body to it. It only reads arena.sim. The number over it and how they know it are drawn by SalinHud.
 
 const NEAR: float = 0.9              # two steps closer than this are one figure
+const BESIDE: float = 0.75           # how far apart two people are drawn who believe in the same place
 const APART: float = 0.42            # metres between two dots
 const CAPACITY: int = 300
 const TINT: Color = Color("17233a")     # the line round it
@@ -38,7 +39,7 @@ func _ready() -> void:
 	add_child(node)
 
 
-## Every shadow there is now: [{uid, at, steps: "1" or "1, 2", how, first: whether it is the next one of this person}]
+## Every shadow there is now: [{uid, at, steps: "1" or "1, 2", how, shown: at, or beside it when another shadow stands there, first: whether it is the next one of this person}]
 static func places(sim: CombatSimulator) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var fight: Dictionary = (sim.mind.get("salin", {}) as Dictionary).get("fight", {})
@@ -61,7 +62,10 @@ static func places(sim: CombatSimulator) -> Array[Dictionary]:
 			if not mine.is_empty() and (mine["at"] as Vector2).distance_to(b["at"]) < NEAR:
 				mine["steps"] += ", %d" % (int(b["when"]) + 1)
 				continue
-			mine = {"uid": uid, "at": b["at"], "steps": str(int(b["when"]) + 1), "how": how, "first": mine.is_empty()}
+			var shown: Vector2 = b["at"]
+			while out.any(func(o: Dictionary) -> bool: return (o["shown"] as Vector2).distance_to(shown) < BESIDE * 0.8):
+				shown.x -= BESIDE
+			mine = {"uid": uid, "at": b["at"], "shown": shown, "steps": str(int(b["when"]) + 1), "how": how, "first": mine.is_empty()}
 			out.append(mine)
 	return out
 
@@ -74,7 +78,7 @@ func draw(people: LiveFigures, delta: float) -> void:
 	var count: Dictionary = {}
 	for s: Dictionary in places(arena.sim):
 		var u: CombatUnit = arena.sim.unit(s["uid"])
-		var at: Vector2 = s["at"]
+		var at: Vector2 = s["shown"]
 		if s["first"]:
 			from = Vector2(arena.shown_position(u.uid).x, arena.shown_position(u.uid).z)
 		var n: int = int(count.get(u.uid, 0))

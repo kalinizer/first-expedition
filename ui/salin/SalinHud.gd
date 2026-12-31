@@ -18,6 +18,7 @@ var _said: Label
 var _left: float = 0.0                    # seconds the line still stays
 var _last: String = ""
 var _why: String = ""
+var _since: float = -1.0                  # when the word that is out was shouted
 var _page: int = 0                        # which three of them
 var _legend: PanelContainer
 var _learned: float = 0.0                 # seconds what the marks mean still stays
@@ -56,11 +57,8 @@ func _on_tick(s: CombatSimulator) -> void:
 	if s != hud.sim:
 		return
 	for e: Dictionary in s.events:
-		match e.get("t", ""):
-			"salin_line":                         # the same words a second time are news as well
-				_last = ""
-			"salin":
-				_teach()
+		if e.get("t", "") == "salin_line":        # the same words a second time are news as well
+			_last = ""
 
 
 # ------------------------------------------------------------------ the buttons
@@ -122,7 +120,7 @@ func _button(id: String, word: String, known: bool, out: bool, of: int) -> Butto
 	b.name = "Word_" + id
 	b.add_theme_font_override("font", UiKit.font("title"))
 	var most: float = 210.0 if of == 1 else 132.0 if of == 2 else 104.0
-	var size_of: int = 30 if of == 1 else 24
+	var size_of: int = 26 if of == 1 else 24
 	while size_of > 15 and UiKit.font("title").get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.pt(size_of)).x > most - 20.0:
 		size_of -= 1
 	b.add_theme_font_size_override("font_size", size_of)
@@ -142,6 +140,8 @@ func _shout(id: String, bluff: bool) -> void:
 	var r: Dictionary = GameState.shout_word(id, bluff)
 	if not r["ok"]:
 		hud.flash_reason(r["reason"], 2.4)
+	else:
+		_last = ""                            # what an order says at once is gone from the events before the next tick
 	_wait = 0.0
 
 
@@ -183,7 +183,11 @@ static func _wide(text: String, size_of: int) -> float:
 
 func _tell(delta: float) -> void:
 	var text: String = str(_fight().get("last", ""))
-	var why: String = str((_fight().get("now", {}) as Dictionary).get("why", ""))
+	var now: Dictionary = _fight().get("now", {})
+	var why: String = str(now.get("why", ""))
+	if not now.is_empty() and float(now.get("since", 0.0)) != _since:
+		_since = float(now.get("since", 0.0))
+		_teach()
 	if not GameState.paused:
 		_left -= delta
 		_learned -= delta
@@ -213,7 +217,8 @@ func _tell(delta: float) -> void:
 	if _legend.visible:                       # over the line, when there is one
 		_legend.position = Vector2(12.0, (_line.position.y if _line.visible else hud._cards.position.y - 9.0) - _legend.size.y - (4.0 if _line.visible else 0.0))
 	if is_instance_valid(hud.view):           # the camera keeps feet out from under it
-		hud.view.foot_room = _line.size.y + 8.0 if _line.visible else 0.0
+		hud.view.side_room = maxf(0.0, _row.size.x - 240.0) if _row.visible else 0.0
+		hud.view.foot_room = (_line.size.y + 8.0 if _line.visible else 0.0) + (_legend.size.y + 4.0 if _legend.visible else 0.0)
 
 
 ## Something to read. The same words again, while they still stand there, only stay a little longer.
@@ -250,7 +255,7 @@ func _teach() -> void:
 	if _lessons < 0:
 		c.load(Sound.settings_path)
 		_lessons = int(c.get_value("salin", "lessons", 0))
-	if _lessons >= LESSONS or (_fight().get("now", {}) as Dictionary).is_empty():
+	if _lessons >= LESSONS:
 		return
 	_lessons += 1
 	_learned = 7.0
@@ -271,15 +276,17 @@ func _place_marks() -> void:
 	if hud._hint.visible:
 		top = hud._hint.get_rect().end.y + 3.0
 	for s: Dictionary in SalinShadows.places(hud.sim):
-		var at: Vector2 = hud.view.camera.unproject_position(ArenaView.to3(s["at"], ArenaView.HEAD_TOP + 0.1)) - global_position
+		var at: Vector2 = hud.view.camera.unproject_position(ArenaView.to3(s["shown"], ArenaView.HEAD_TOP + 0.1)) - global_position
 		var wide: Vector2 = HALF + Vector2(5.0 * (str(s["steps"]).length() - 1), 0)
 		var r: Rect2 = Rect2(at - Vector2(wide.x, wide.y * 2.0 + 5.0), wide * 2.0)
 		r.position.y = maxf(r.position.y, top)
+		if _row.visible and _row.get_rect().grow(4.0).intersects(r):      # nor under the words
+			r.position.x = _row.position.x - r.size.x - 5.0
 		while _marks.any(func(m: Dictionary) -> bool: return (m["rect"] as Rect2).grow(3.0).intersects(r)):
 			if r.position.y - 4.0 >= top:
 				r.position.y -= 4.0
 			else:                                 # no room above it, so beside it
-				r.position.x += 4.0
+				r.position.x -= 4.0
 		_marks.append({"rect": r, "head": at, "how": s["how"], "text": s["steps"]})
 
 
