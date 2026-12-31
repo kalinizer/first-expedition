@@ -8,7 +8,7 @@ class_name Moments extends RefCounted
 
 const KINDS: Array[String] = ["kill", "boss_kill", "fall", "parry", "shield", "hold", "throw", "awaken", "heavy", "break", "block"]
 ## What wins when two things happen at once.
-const WORTH: Dictionary = {"boss_kill": 10.0, "awaken": 9.0, "shield": 8.0, "fall": 7.0, "parry": 7.0, "throw": 6.0, "heavy": 5.0, "break": 5.0, "kill": 4.0, "hold": 2.0, "block": 1.0}
+const WORTH: Dictionary = {"boss_kill": 10.0, "keeper": 9.0, "awaken": 9.0, "shield": 8.0, "fall": 7.0, "parry": 7.0, "throw": 6.0, "heavy": 5.0, "break": 5.0, "kill": 4.0, "hold": 2.0, "block": 1.0}
 
 
 static func read(sim: CombatSimulator) -> Array[Dictionary]:
@@ -20,6 +20,8 @@ static func read(sim: CombatSimulator) -> Array[Dictionary]:
 				out.append(_moment(sim, "boss_kill" if u.boss else "kill", _struck_by(sim, u.uid), u.uid))
 			"hero_die":
 				out.append(_moment(sim, "fall", int(e["uid"]), _nearest_foe(sim, int(e["uid"]))))
+			"keeper":
+				out.append(_moment(sim, "keeper", int(e["uid"]), _nearest_foe(sim, int(e["uid"]))))
 			"block":
 				out.append(_moment(sim, "block", int(e["uid"]), _nearest_foe(sim, int(e["uid"]))))
 			"awaken":
@@ -42,6 +44,10 @@ static func read(sim: CombatSimulator) -> Array[Dictionary]:
 					out.append(_moment(sim, "heavy", boss.uid, _under(sim, e["at"])))
 			"guard_break", "part_break":
 				out.append(_moment(sim, "break", int(e["uid"]), _nearest_foe(sim, int(e["uid"]))))
+	for u: CombatUnit in sim.units:              # let go after "Hold back", in the tick in which they turn round
+		if u.team == 1 and u.special_cd.has("leaving") and not u.has_meta("seen_off"):
+			u.set_meta("seen_off", true)            # not part of the fight: it is never saved
+			out.append(_moment(sim, "mercy", u.uid, _nearest_foe(sim, u.uid)))
 	return out
 
 

@@ -670,7 +670,7 @@ func _react(e: Dictionary) -> void:
 			else:
 				var ice: bool = e["kind"] == "ice"
 				_dust(e["at"], 18, wide, 2.2, WinterView.SNOW if ice else Color("a89a86"))
-				sparks.debris(to3(e["at"], 0.6), [WinterView.SNOW, Color("9cb4cc")] if ice else [Color("8a7d6c"), Color("6b6055")], 26, 5.0, 3.0, 0.7)
+				sparks.debris(to3(e["at"], 0.6), ([WinterView.SNOW, Color("9cb4cc")] as Array[Color]) if ice else ([Color("8a7d6c"), Color("6b6055")] as Array[Color]), 26, 5.0, 3.0, 0.7)
 				camera.shake = maxf(camera.shake, 0.55)
 				Sound.play("slam")
 			fx.play(Fx.RING, to3(e["at"], 0.08), Vector2.ONE * wide * 2.2, Color("ffd45e"), 0.6, 0.0, "flat")
