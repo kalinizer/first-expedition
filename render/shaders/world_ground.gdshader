@@ -13,6 +13,9 @@ uniform float zoom = 1.0;                     // smaller for land that is only s
 uniform int rock = -1;
 uniform float standing = 0.0;
 uniform vec2 field = vec2(0.0);
+// How far the ground is painted rather than photographed, 0 to 1. A photograph under small drawn people is noise: here every material gives up
+// most of its grain, light and dark fall in a few clear shapes, and what is walked on is always lighter than what lies beside it.
+uniform float painted = 0.62;
 uniform vec3 focus = vec3(0.0, 0.0, 100000.0);      // x, z of the fight, and how far its light reaches
 
 varying vec3 lit;
@@ -76,13 +79,31 @@ void fragment() {
 	s /= sum;
 	f /= sum;
 	relief /= sum;
+	float open = max(0.0, 1.0 - path - green - earth);
+	vec3 mean = (s_tint[kinds.x].rgb * open + s_tint[kinds.y].rgb * path + s_tint[kinds.z].rgb * green + s_tint[kinds.w].rgb * earth) / max(0.05, open + path + green + earth);
+	// A yard of nothing but earth is one brown field. What grows in this land creeps over it in broad patches, thickest away from the ways
+	float creep = painted * open * smoothstep(0.50, 0.57, broad * 0.8 + mid * 0.2 + 0.10 * COLOR.g - 0.16 * COLOR.r) * 0.72;
+	mean = mix(mean, mix(s_tint[kinds.z].rgb, moss_color, 0.42), creep);
+	float calm = max(painted * (1.0 - 0.45 * steep) * (1.0 - 0.45 * path), creep);      // paving keeps its joints
 	if (field.x > 0.0) {
 		vec2 beyond = max(-world.xz, world.xz - field);
-		float calm = 0.42 * (1.0 - smoothstep(-0.4, 1.6, max(beyond.x, beyond.y)));
-		vec3 mean = s_tint[kinds.x].rgb * max(0.0, 1.0 - path - green - earth) + s_tint[kinds.y].rgb * path + s_tint[kinds.z].rgb * green + s_tint[kinds.w].rgb * earth;
-		c = mix(c, mean / max(0.05, max(0.0, 1.0 - path - green - earth) + path + green + earth), calm);
+		calm = max(calm, 0.80 * (1.0 - smoothstep(-0.4, 1.6, max(beyond.x, beyond.y))) * (1.0 - steep));
 	}
-	c *= 0.72 + 0.56 * broad;
+	c = mix(c, mean, calm);
+	// Each kind of ground is drawn towards a brightness of its own, whatever land it came from
+	float want = (0.135 * open + 0.265 * path + 0.120 * green + 0.100 * earth) / max(0.05, open + path + green + earth);
+	float has = max(0.012, dot(c, vec3(0.3, 0.55, 0.15)));
+	c *= mix(1.0, clamp(want / has, 0.45, 2.4), 0.62 * painted * (1.0 - steep));
+	c = mix(vec3(dot(c, vec3(0.3, 0.55, 0.15))), c, 1.0 + 0.16 * painted);
+	c = max(c, vec3(0.0));
+	// Broad brush: three washes with a soft edge between them, the light one warm and the dark one cool
+	float wash_at = broad * 0.72 + mid * 0.28;
+	float washes = smoothstep(0.40, 0.44, wash_at) + smoothstep(0.55, 0.59, wash_at);
+	vec3 brushed = washes < 1.0 ? mix(vec3(0.80, 0.84, 0.96), vec3(1.0), washes) : mix(vec3(1.0), vec3(1.16, 1.10, 0.96), washes - 1.0);
+	c *= mix(vec3(0.72 + 0.56 * broad), brushed, painted);
+	// Where one ground ends and the next begins there is a drawn edge
+	float hem = max(1.0 - abs(path - 0.5) * 2.0, (1.0 - abs(green - 0.5) * 2.0) * 0.8);
+	c *= 1.0 - 0.34 * painted * smoothstep(0.25, 0.95, hem) * (1.0 - steep);
 	c *= 1.0 + vec3(0.10, 0.02, -0.12) * (mid - 0.5);
 	float rough = s.b * f.x;
 	float pool = smoothstep(0.60, 0.70, mid * 0.75 + fine * 0.10 + 0.22 * max(path, earth) - (s.a - 0.7) * 0.4) * clamp(puddles + wet, 0.0, 1.0) * step(COLOR.g, 0.6);

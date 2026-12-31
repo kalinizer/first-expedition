@@ -26,27 +26,16 @@ static func on(o: Sheet) -> ExpeditionPage:
 	return o.get_meta("look")
 
 
-## The place itself is the title of this page. The way out moves to the corner, over the last panel.
+## The place itself is the title of this page. The way out moves in front of it.
 func _clear_the_head() -> void:
 	var line: Control = page.title_row.get_parent()
 	(line.get_child(1) as Control).visible = false
 	for i: int in 2:
 		(page.title_row.get_child(i) as Control).visible = false
 	var out: Button = page.title_row.get_child(-1)
-	page.title_row.remove_child(out)
-	page.add_child(out)
-	out.anchor_left = 1.0
-	out.anchor_right = 1.0
-	out.offset_left = -UiKit.TOUCH - 2.0
-	out.offset_right = -2.0
-	out.offset_top = 2.0
-	out.offset_bottom = 2.0 + UiKit.TOUCH
-	var tab: Control = Control.new()             # a corner of ink, or the cross is lost on somebody's hair
-	tab.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	tab.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	tab.show_behind_parent = true
-	tab.draw.connect(func() -> void: tab.draw_colored_polygon(PackedVector2Array([Vector2(7, -2), Vector2(50, -2), Vector2(50, 42), Vector2(1, 42)]), Color(UiKit.SLATE, 0.72)))
-	out.add_child(tab)
+	page.title_row.move_child(out, 0)            # where a page is left: before its name, and never over somebody's face
+	page.title_row.add_theme_constant_override("separation", 4)
+	out.custom_minimum_size.x = 44.0
 
 
 # ------------------------------------------------------------------ the place

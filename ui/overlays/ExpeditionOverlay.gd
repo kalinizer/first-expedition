@@ -514,7 +514,7 @@ func _choose_floor(f: int) -> void:
 ## The floor's name. It opens the Tower, cut open.
 func _floor_picker() -> Control:
 	var b: Button = UiKit.button("Floor %d" % _floor if not SideDoors.is_door(_floor) else str(SideDoors.row(_floor)["short"]), "", func() -> void: _open_map(_floor), "tower")
-	b.custom_minimum_size = Vector2(110, UiKit.TOUCH)
+	b.custom_minimum_size = Vector2(100, UiKit.TOUCH)
 	b.accessibility_description = "All floors"
 	return b
 

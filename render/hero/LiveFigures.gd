@@ -9,6 +9,7 @@ class_name LiveFigures extends Node3D
 ## lean()): the picture has the proportions of a standing person, the depth stays honest enough to walk behind a post.
 
 const SEEN_FROM: float = 14.0        # degrees above level
+const UPRIGHT: float = 0.9           # how much of the tipping towards the sides of the picture is taken back
 const BLEND: Dictionary = {"hit": 0.05, "death": 0.10, "weapon_swing": 0.09, "attack": 0.09, "stab": 0.09, "chop": 0.09, "block": 0.07}
 const BLEND_ELSE: float = 0.18
 const TURN: float = 11.0             # how briskly somebody turns
@@ -125,6 +126,19 @@ func cast_shadows(lean: Vector2) -> void:
 ## Where the chin of somebody standing is, from their feet.
 func chin(kind: String) -> Vector3:
 	return _lean * Vector3(0, _kind(kind).tall * 0.865, 0)
+
+
+## The lean brings a head nearer to the camera than the feet, so near the sides of the picture people would tip outwards like nine-pins.
+## This turns most of that back, for the place they stand on.
+func _stands(at: Vector3) -> Basis:
+	var eye: Camera3D = get_viewport().get_camera_3d()
+	if eye == null or eye.projection != Camera3D.PROJECTION_PERSPECTIVE:
+		return _lean
+	var from: Transform3D = eye.global_transform
+	var there: Vector3 = at - from.origin
+	var deep: float = maxf(2.0, -there.dot(from.basis.z))
+	var over: float = there.dot(from.basis.x) * _lean.y.dot(from.basis.z) / deep
+	return Basis(_lean.x, _lean.y - from.basis.x * over * UPRIGHT, _lean.z)
 
 
 ## Matches the lean of the bodies to the camera.
@@ -522,7 +536,7 @@ func add(who: Variant, layers: Array[String], row: int, at: Vector3, state: Stri
 	var act: String = act_of(b.kind, state, layers)
 	_turn(b, goal, act, delta)
 	_pose(b, act, t, delta)
-	b.node.transform = Transform3D(_lean * Basis(Vector3.UP, b.yaw).scaled(Vector3.ONE * size), at)
+	b.node.transform = Transform3D(_stands(at) * Basis(Vector3.UP, b.yaw).scaled(Vector3.ONE * size), at)
 	if layers.has("body_warg_rider"):
 		_rider(who, b, row, at, state, t, face, delta, flash, fade, glow, size, opts)
 	elif opts.has("sits_on"):            # the seat is where the hips have to be
