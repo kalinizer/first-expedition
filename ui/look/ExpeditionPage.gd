@@ -238,8 +238,10 @@ func _draw_place() -> void:
 	var none: Color = Color(ink, 0.0)
 	var top: float = minf(70.0, foot.y * 0.45)
 	c.draw_polygon(_band(foot, lean, 0.0, top), PackedColorArray([Color(ink, 0.55), Color(ink, 0.55), none, none]))
-	var from: float = foot.y - (_block.get_child(0) as Control).size.y - 44.0
-	c.draw_polygon(_band(foot, lean, maxf(from, 0.0), foot.y), PackedColorArray([none, none, Color(ink, 0.96), Color(ink, 0.96)]))
+	var words: float = maxf(foot.y - (_block.get_child(0) as Control).size.y - 8.0, 2.0)
+	var most: Color = Color(ink, 0.66)              # a real picture can be as bright as snow just there
+	c.draw_polygon(_band(foot, lean, maxf(words - 46.0, 0.0), words), PackedColorArray([none, none, most, most]))
+	c.draw_polygon(_band(foot, lean, words, foot.y), PackedColorArray([most, most, Color(ink, 0.97), Color(ink, 0.97)]))
 	c.draw_line(shape[1], shape[2], Color(UiKit.TEXT, 0.8), 1.5, true)
 	c.draw_line(shape[2], shape[3], Color(light, 0.55), 1.0)
 
