@@ -1,7 +1,7 @@
 class_name Portrait extends Control
-## A person in the interface. Head and shoulders are an oil portrait from PortraitStudio, painted for this one person and for how
-## they feel now. A whole figure, and a face too small to paint, use the sprite sheet like the 3D world, and there one sheet pixel
-## is a whole number of screen pixels.
+## A person in the interface: a picture from PortraitStudio of the same body, face and clothes that they have in a fight, looking as they
+## feel now. Only where the models are missing, or a face is a few pixels small, the old sprite sheet is used, and there one sheet
+## pixel is a whole number of screen pixels.
 
 ## Windows onto the sprite cell, in halves of a sprite pixel's old size.
 const BUST: Rect2 = Rect2(100, 88, 56, 52)        # head and shoulders
@@ -39,6 +39,7 @@ var _parts: Array[TextureRect] = []
 var _layers: Array[String] = []
 var _art: Control               # holds the layers, so they can be nudged onto whole screen pixels
 var _detailed: bool = false     # painted, not a sprite
+var _whole: bool = false        # from head to foot
 var cut_out: bool = false       # without the wall behind them
 var covered: float = -1.0       # on a card: how much of the bottom lies under words. The whole head is then shown, hair and all
 var spot: Vector3 = Vector3.ZERO     # in a leaning panel, see HeroPlate: where the middle of the head is, how far down the eyes, and the scale
@@ -128,7 +129,8 @@ func _build() -> void:
 		r.queue_free()
 	_parts.clear()
 	_layers.clear()
-	_detailed = bust and custom_minimum_size.y * _screen_scale() >= SMALLEST
+	_whole = not bust and PortraitStudio.has_figures() and PortraitStudio.get_one() != null
+	_detailed = _whole or bust and custom_minimum_size.y * _screen_scale() >= SMALLEST
 	if _detailed:
 		_ask()
 		return
@@ -161,7 +163,7 @@ func _build() -> void:
 func _ask() -> void:
 	var studio: PortraitStudio = PortraitStudio.get_one()
 	if studio != null:
-		studio.ask(visual, star, expression, on_paper, worn, _hang.bind(expression))
+		studio.ask(visual, star, expression, on_paper, worn, _hang.bind(expression), [state, awake, broken] if _whole else [])
 
 
 func _hang(picture: ImageTexture, face: String) -> void:
@@ -174,7 +176,7 @@ func _hang(picture: ImageTexture, face: String) -> void:
 	var r: TextureRect = TextureRect.new()
 	var m: ShaderMaterial = ShaderMaterial.new()
 	m.shader = preload("res://render/shaders/portrait_show.gdshader")
-	m.set_shader_parameter("cut", 0.0 if on_paper else 1.0 if cut_out else 0.0)
+	m.set_shader_parameter("cut", 1.0 if _whole else 0.0 if on_paper else 1.0 if cut_out else 0.0)
 	m.set_shader_parameter("forgotten", forgotten)
 	m.set_shader_parameter("paper", 1.0 if on_paper else 0.0)
 	m.set_shader_parameter("dim", dim)
@@ -193,7 +195,7 @@ func _hang(picture: ImageTexture, face: String) -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
-	if not bust:
+	if not bust and not _whole:
 		_show_frame()
 	# A layout may put this control between two screen pixels; the art is moved back onto one.
 	var f: float = _screen_scale()
@@ -243,6 +245,11 @@ func _show_portrait() -> void:
 	if _parts.is_empty():
 		return
 	var box: Vector2 = custom_minimum_size
+	if _whole:                                      # it stands on the lower edge
+		var fits: float = box.y / PortraitStudio.WHOLE.y
+		_parts[0].size = Vector2(PortraitStudio.WHOLE) * fits
+		_parts[0].position = Vector2((box.x - PortraitStudio.WHOLE.x * fits) * 0.5, 0.0)
+		return
 	var k: float = box.y / lerpf(TALL_SMALL, TALL, smoothstep(60.0, 150.0, box.y))      # units of the interface to one picture pixel
 	var eyes: float = lerpf(EYES_SMALL, EYES_DOWN, smoothstep(60.0, 150.0, box.y))
 	var at: Vector2

@@ -95,7 +95,8 @@ void fragment() {
 		vec2 at = vec2(rest.x + rest.z * 0.8, rest.y);
 		vec4 d = (texture(detail_art, at * 2.6) - 0.5) * near;
 		float fixed_step = what.g - 1.0;
-		if (how == 3.0 && !FRONT_FACING) {
+		bool ice = how == 3.0 && ramp == 2.0;
+		if (how == 3.0 && !ice && !FRONT_FACING) {
 			ramp = 5.0;
 			shut_out *= 0.75;
 		}
@@ -113,6 +114,16 @@ void fragment() {
 			}
 			c = along(ramp, k);
 			own = step_color(ramp, 4.0) * pow(shine, 60.0) * 0.8 * open * (look.w > 0.5 ? 0.2 : 1.0);
+		} else if (ice) {
+			// Ice: it bends the light behind it, is brightest at its edges, holds white veins and wears snow where it looks up
+			vec3 r = refract(vec3(0.0, 0.0, -1.0), n, 0.76);
+			float deep = 0.5 + 0.5 * sin(rest.y * 23.0 + r.x * 6.0 + d.a * 5.0 + rest.x * 9.0);
+			float vein = smoothstep(0.22, 0.40, d.a + d.g * 0.5) * 0.9;
+			float rim_ = pow(1.0 - clamp(n.z, 0.0, 1.0), 2.0);
+			float k = fixed_step >= 0.0 ? fixed_step : 0.75 + 1.35 * t * shut_out + deep * 0.55 + rim_ * 1.25 + vein;
+			c = along(2.0, k);
+			c = mix(c, step_color(4.0, 3.6), smoothstep(0.62, 0.92, n.y + d.g * 0.5) * 0.75 * open);
+			own = step_color(2.0, 4.0) * pow(shine, 38.0) * 1.1 * open + along(2.0, 2.0) * 0.10;
 		} else if (ramp > 8.5) {
 			c = along(ramp, fixed_step >= 0.0 ? fixed_step : 1.6 + 2.2 * t);
 		} else {

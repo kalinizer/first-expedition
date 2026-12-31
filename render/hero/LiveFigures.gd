@@ -161,6 +161,33 @@ func fit_to_pitch(pitch: float) -> void:
 		m.set_shader_parameter("unleaned", _lean.inverse())
 
 
+## For a picture taken from in front: nobody is leaned back to meet a camera above them.
+func stand_straight() -> void:
+	_lean = Basis.IDENTITY
+	for m: ShaderMaterial in _shaders:
+		for part: String in ["upright", "leaned", "unleaned"]:
+			m.set_shader_parameter(part, Basis.IDENTITY)
+
+
+## Where the point between somebody's eyes is, in the world.
+func eyes_of(who: Variant) -> Vector3:
+	var b: Body = _bodies[who]
+	var k: Kind = _kind(b.kind)
+	if not k.has_meta("eyes"):
+		var sum: Vector3 = Vector3.ZERO
+		var all: PackedVector3Array = k.pieces["eyes"][Mesh.ARRAY_VERTEX]
+		for v: Vector3 in all:
+			sum += v / all.size()
+		k.set_meta("eyes", sum)
+	var head: int = b.bones.find_bone("head")
+	return b.node.transform * _between(b) * b.bones.get_bone_global_pose(head) * b.bones.get_bone_global_rest(head).affine_inverse() * (k.get_meta("eyes") as Vector3)
+
+
+## Whether the clothes for these layers are sewn. If not, that has begun: ask again in the next frame.
+static func is_ready(kind: String, layers: Array[String], cut: String = "") -> bool:
+	return _is_ready(kind, _kind(kind), pieces_of(kind, layers, cut))
+
+
 ## Lights people with the same lamps as the stone they stand on.
 func light_with(lamps: Dictionary) -> void:
 	_lamps = lamps
@@ -259,6 +286,9 @@ static func pieces_of(kind: String, layers: Array[String], cut: String = "") -> 
 	for l: String in ["face", "eyes", "shut", "brows"]:
 		if known.has(l) and whole:       # a weapon can also lie about by itself
 			out.append(l)
+	for l: String in known:
+		if l.begins_with("own_"):            # whoever has only one dress, like the statues of the keep
+			out.append(l)
 	for l: String in layers:
 		var plain: String = l.trim_suffix("_slim")
 		if plain.begins_with("main_") or plain.begins_with("off_"):
@@ -276,6 +306,11 @@ static func pieces_of(kind: String, layers: Array[String], cut: String = "") -> 
 		for p: String in add_these:
 			if known.has(p) and not out.has(p):
 				out.append(p)
+	if out.has("of_shellcap") or out.has("of_captain") or out.has("of_lamphat"):      # one hat at a time, and no knot of hair through it
+		out = out.filter(func(p: String) -> bool: return p != "hat_helm" and p != "hat_hood" and p != "hat_bandana")
+		for i: int in out.size():
+			if out[i] == "hair_topknot" or out[i] == "hair_bun":
+				out[i] = "hair_under"
 	if face != "" and _kind(kind).shapes.has("face"):
 		for i: int in out.size():
 			if out[i] in ["face", "eyes", "brows"]:
@@ -292,12 +327,14 @@ static func _piece(k: Kind, p: String) -> Array:
 	a = a.duplicate()
 	var how: String = p.get_slice("#", 1)
 	var by: Dictionary = k.shapes.get(plain, {})
-	for shape: String in ["f_" + how.get_slice(".", 0), how.get_slice("~", 1) if how.contains("~") else ""]:
+	for shape: String in ["f_" + how.get_slice("~", 0).get_slice(".", 0)] + Array(how.split("~")).slice(1):
+		var half: bool = shape.ends_with("_half")
+		shape = shape.trim_suffix("_half")
 		if by.has(shape):
 			var to: PackedVector3Array = by[shape]
 			var at: PackedVector3Array = (a[Mesh.ARRAY_VERTEX] as PackedVector3Array).duplicate()
 			for i: int in at.size():
-				at[i] += to[i]
+				at[i] += to[i] * (0.45 if half else 1.0)
 			a[Mesh.ARRAY_VERTEX] = at
 	if how.contains(".o"):
 		var uv: PackedVector2Array = (a[Mesh.ARRAY_TEX_UV] as PackedVector2Array).duplicate()
@@ -440,7 +477,7 @@ static func _cut_out(k: Kind, pieces: Array[String]) -> Array:
 				all[what] = more.duplicate()
 			else:
 				all[what].append_array(more)
-		if p.begins_with("main_"):
+		if p.begins_with("main_") or p == "own_weapon":
 			tip = _far_end(a[Mesh.ARRAY_VERTEX])
 		for b: int in a[Mesh.ARRAY_BONES]:
 			used[b] = true
@@ -596,7 +633,8 @@ static func act_of(kind: String, state: String, layers: Array[String]) -> String
 ##   worn: bool       the steel is dull and nicked
 ##   light: float     1.0 is normal; scales what glows by itself
 ##   mood: String     "worried", "shocked", "angry" or "tired"
-##   cut: String      the exact haircut
+##   cut: String      the exact haircut and face, see cut_of()
+##   awake: bool      never blinks, for a picture
 func add(who: Variant, layers: Array[String], row: int, at: Vector3, state: String, t: float, face: Vector2, delta: float,
 		flash: float = 0.0, fade: float = 0.0, glow: float = 0.0, size: float = 1.0, opts: Dictionary = {}) -> void:
 	var goal: float = atan2(face.x, face.y)
@@ -636,7 +674,7 @@ func add(who: Variant, layers: Array[String], row: int, at: Vector3, state: Stri
 	var ring: Variant = opts.get("outline")
 	var tint: Color = opts.get("tint", Color.WHITE)
 	var c: Color = (ring as Color).srgb_to_linear() if ring is Color else Color(0.0044, 0.0033, 0.0070)
-	var shut: bool = state in ["hit", "death"] and (state == "hit" or t > 0.45) or bool(opts.get("asleep", false)) or state == "idle" and fposmod(t + float(hash(who) % 40) * 0.1, 4.1) < 0.14
+	var shut: bool = state in ["hit", "death"] and (state == "hit" or t > 0.45) or bool(opts.get("asleep", false)) or state == "idle" and not opts.has("awake") and fposmod(t + float(hash(who) % 40) * 0.1, 4.1) < 0.14
 	var aimed: bool = act == "shoot" and b.time < 5.0 / 12.0
 	var m: MeshInstance3D = b.mesh
 	m.material_override = _looks[int(hidden)]

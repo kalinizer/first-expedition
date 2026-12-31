@@ -8,7 +8,7 @@ KIND=sys.argv[sys.argv.index("--")+1]
 import kit; from kit import *
 import rig as moves, oldposes as old
 from mats import RAMPS
-OUT=os.path.join(H,"../../assets/figures"); RN=list(RAMPS); MAN,WOMAN,GOB,HOB,CHIEF=[KIND==x for x in("man","woman","goblin","hob","chief")]; HERO=MAN or WOMAN; BRUTE=HOB or CHIEF
+OUT=os.path.join(H,"../../assets/figures"); RN=list(RAMPS); LORD=KIND in("statue","castellan"); SEX="man" if LORD else KIND; MAN,WOMAN,GOB,HOB,CHIEF=[SEX==x for x in("man","woman","goblin","hob","chief")]; HERO=MAN or WOMAN; BRUTE=HOB or CHIEF
 PLAIN,STEEL,SOFT,LINED,DIM=range(5); up=bpy.context.view_layer.update; R=math.radians
 # ---------- paint: a material only remembers which ramp it stands for
 _p={}
@@ -33,6 +33,7 @@ def fine(o,x): o["fine"]=x; return o
 SAD={"eyebrows-left-down":.6,"eyebrows-right-down":.6}
 if HERO:
     cfg=dict(sex="male" if MAN else "female",race="asian",build="max" if MAN else "average",weight="min",brow="thick" if MAN else "plain",tall=.25 if MAN else .30,mood=SAD)
+    if LORD: cfg.update(size=1.15 if KIND=="statue" else 1.20,weight="average")
     if WOMAN: cfg["genes"]={"chin/chin-width-decr":.9,"chin/chin-bones-decr":.9,"chin/chin-prominent-decr":.3}
 else:
     g={"ears/{lr}-ear-scale-decr":1.0,"ears/{lr}-ear-wing-decr":1.0,"eyebrows/eyebrows-trans-down":.8,"eyebrows/eyebrows-trans-forward":.9,"cheek/{lr}-cheek-bones-incr":1.2,"cheek/{lr}-cheek-inner-decr":.9,"eyes/{lr}-eye-corner2-up":1.0,"eyes/{lr}-eye-bag-incr":.8}
@@ -226,6 +227,7 @@ if HERO:
         if o.get("part") in("face","eyes","shut","brows") and o!=arm: o["part"]="junk"
     exec(open(H+"/vhead.py").read()); PART[0]="face"
     exec(open(H+"/wardrobe.py").read()); WEARS=(coat,robe,mail,plated,tunic,vest,apron,rags,leather,dress,gears)
+    if LORD: exec(open(H+"/lords.py").read()); WEARS=(statue,) if STATUE else (castellan,)
     for f in WEARS:
         if not os.environ.get('WEAR') or f.__name__ in os.environ['WEAR'].split(','): print("WEARS",f.__name__,flush=True); f()
 else: _bv=BVHTree.FromPolygons([tuple(v.co) for v in face.data.vertices],[tuple(f.vertices) for f in face.data.polygons])
@@ -244,6 +246,8 @@ if HERO:
     # hair: grown lock by lock
     exec(open(H+"/locks.py").read()); exec(open(H+"/cuts.py").read())
     exec(open(H+"/hats.py").read())
+    if LORD and not STATUE: frozen_crown()
+    if not LORD: exec(open(H+"/folk.py").read())
 else:
     exec(open(H+"/mhead.py").read())
     exec(open(H+"/crowns.py").read())

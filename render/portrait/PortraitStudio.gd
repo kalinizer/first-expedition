@@ -1,10 +1,11 @@
 class_name PortraitStudio extends Node
 ## Makes portraits, one at a time, and keeps the pictures. Nothing is stored on disk: the same person always comes out the same.
-## People are put together from the parts in assets/people (PersonLook, PersonParts, PersonStage) and finished by person_finish.
-## If that library is missing they are painted flat the old way, by FaceSketch:
+## Everybody is seen as they are in a fight: FigureStage has the same models. Without them people are put together from the parts in assets/people
+## (PersonLook, PersonParts, PersonStage). If that library is missing too they are painted flat the old way, by FaceSketch:
 ## Four pictures are drawn in the same frame, each inside the next: flat colour, brush strokes over it, pencil lines, and the finish.
 
 const SIZE: Vector2i = Vector2i(512, 576)
+const WHOLE: Vector2i = Vector2i(640, 800)       # a whole figure
 const EYES: Vector2 = Vector2(262, 262)         # between the eyes, in the finished picture
 const SCALE: float = 0.86                       # picture pixels to one drawing unit
 const KEEP: int = 72                            # pictures held at once, about 1.5 MB each
@@ -17,6 +18,8 @@ var _made: Dictionary = {}                      # key -> ImageTexture, oldest fi
 var _asked: Dictionary = {}                     # key -> {sketch data, waiting: Array[Callable]}
 var _busy: bool = false
 var _stage: PersonStage                         # null when the parts are missing
+var _figure: FigureStage                        # null when the models are missing
+var _tall: SubViewport                          # whole figures, cut out
 var _over: SubViewport
 var _over_mat: ShaderMaterial
 var _finish: SubViewport
@@ -38,14 +41,22 @@ static func get_one() -> PortraitStudio:
 	return _one
 
 
-static func key_of(visual: Dictionary, star: int, face: String, paper: bool, worn: Dictionary) -> String:
+static func key_of(visual: Dictionary, star: int, face: String, paper: bool, worn: Dictionary, whole: Array = []) -> String:
+	if not whole.is_empty():
+		return "%s/%d/%s/%s/%s" % [visual.hash(), star, face, worn, whole]
 	return "%d/%s/%s/%s/%s/%s/%s/%s/%d/%s/%s/%s/%s" % [FaceGenes.seed_of(visual), visual.get("head", ""), visual.get("skin", 0), visual.get("hair", 0), visual.get("cloth", 0),
-		visual.get("trim", 0), visual.get("body", ""), visual.get("mark", "?"), mini(star, 5), face, paper, worn, visual.get("dna", "")]
+		visual.get("trim", 0), visual.get("body", ""), visual.get("mark", "?"), star, face, paper, worn, visual.get("dna", "")]
+
+
+## Whether it can show somebody from head to foot.
+static func has_figures() -> bool:
+	return FigureStage.here()
 
 
 ## Calls done with the picture: at once if it exists, otherwise in a moment.
-func ask(visual: Dictionary, star: int, face: String, paper: bool, worn: Dictionary, done: Callable) -> void:
-	var key: String = key_of(visual, star, face, paper, worn)
+## whole: [movement, whether their engraving is awake, whether their weapon is broken] for a picture from head to foot, only where has_figures().
+func ask(visual: Dictionary, star: int, face: String, paper: bool, worn: Dictionary, done: Callable, whole: Array = []) -> void:
+	var key: String = key_of(visual, star, face, paper, worn, whole)
 	if _made.has(key):
 		var held: ImageTexture = _made[key]
 		_made.erase(key)
@@ -55,7 +66,7 @@ func ask(visual: Dictionary, star: int, face: String, paper: bool, worn: Diction
 	if _asked.has(key):
 		_asked[key]["waiting"].append(done)
 	else:
-		_asked[key] = {"visual": visual.duplicate(), "star": star, "face": face, "paper": paper, "worn": worn.duplicate(), "waiting": [done]}
+		_asked[key] = {"visual": visual.duplicate(), "star": star, "face": face, "paper": paper, "worn": worn.duplicate(), "whole": whole, "waiting": [done]}
 	if not _busy and is_inside_tree():
 		_work()
 
@@ -63,6 +74,24 @@ func ask(visual: Dictionary, star: int, face: String, paper: bool, worn: Diction
 func _ready() -> void:
 	Tables.table("worlds")                        # read once here, so the worker never reads a file
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	if FigureStage.here():
+		_over = _view(self)
+		_over.transparent_bg = true
+		_figure = FigureStage.new()
+		_over.add_child(_figure)
+		_rect(_over, "res://render/shaders/person_finish.gdshader")
+		_over_mat = _mats.pop_back()
+		_over_mat.set_shader_parameter("person", _figure.get_texture())
+		_tall = _view(self)
+		_tall.size = WHOLE
+		_tall.transparent_bg = true
+		_rect(_tall, "res://render/shaders/figure_finish.gdshader")
+		(_tall.get_child(0) as Control).size = WHOLE
+		_mats[-1].set_shader_parameter("size", Vector2(WHOLE))
+		(_mats.pop_back() as ShaderMaterial).set_shader_parameter("person", _figure.get_texture())
+		if not _asked.is_empty():
+			_work()
+		return
 	if PersonParts.get_one() != null:
 		_over = _view(self)
 		_over.transparent_bg = true
@@ -155,7 +184,7 @@ func _work() -> void:
 	while not _asked.is_empty():
 		var key: String = _asked.keys()[0]
 		var job: Dictionary = _asked[key]
-		var image: Image = await _put_together(job) if _stage != null else await _paint_flat(job)
+		var image: Image = await _take(job) if _figure != null else await _put_together(job) if _stage != null else await _paint_flat(job)
 		var done: ImageTexture = ImageTexture.create_from_image(image)
 		_made[key] = done
 		if _made.size() > (KEEP_SMALL if OS.has_feature("mobile") else KEEP):
@@ -165,6 +194,23 @@ func _work() -> void:
 			if call.is_valid():
 				call.call(done)
 	_busy = false
+
+
+## Seats the hero on the little stage and takes the picture.
+func _take(job: Dictionary) -> Image:
+	var whole: Array = job["whole"]
+	_figure.size = SIZE if whole.is_empty() else WHOLE
+	if whole.is_empty():
+		await _figure.seat(job["visual"], job["star"], job["face"], job["worn"])
+		_over_mat.set_shader_parameter("seed", float(FaceGenes.seed_of(job["visual"]) % 997))
+		_over_mat.set_shader_parameter("paper", 1.0 if job["paper"] else 0.0)
+	else:
+		await _figure.seat(job["visual"], job["star"], job["face"], job["worn"], whole[0], whole[1], whole[2])
+	var view: SubViewport = _over if whole.is_empty() else _tall
+	await RenderingServer.frame_post_draw           # the person first, and then what is made of the picture
+	view.render_target_update_mode = SubViewport.UPDATE_ONCE
+	await RenderingServer.frame_post_draw
+	return await _fetch(view)
 
 
 ## Which shapes, parts and colours is worked out off the main thread, so a fight does not hitch.
@@ -219,8 +265,8 @@ func _fetch(view: SubViewport) -> Image:
 				if not got.is_empty():
 					break
 				await get_tree().process_frame
-			if not got.is_empty() and got[0].size() == SIZE.x * SIZE.y * 4:
-				var made: Image = Image.create_from_data(SIZE.x, SIZE.y, false, Image.FORMAT_RGBA8, got[0])
+			if not got.is_empty() and got[0].size() == view.size.x * view.size.y * 4:
+				var made: Image = Image.create_from_data(view.size.x, view.size.y, false, Image.FORMAT_RGBA8, got[0])
 				var task: int = WorkerThreadPool.add_task(func() -> void: made.generate_mipmaps())
 				while not WorkerThreadPool.is_task_completed(task):
 					await get_tree().process_frame

@@ -79,14 +79,17 @@ class Chips extends Sparks:
 		_nearer(n)
 
 	## An arrow is drawn thick enough to be seen from above. Here it would be a plank.
+	func _arrow_size() -> Vector3:
+		return super().lerp(Vector3.ONE * 0.9, near)
+
+	func _bolt_size() -> float:
+		return lerpf(1.0, 0.35, near)
+
 	func draw(delta: float, shots: Array[Dictionary]) -> void:
-		super(delta, shots)
 		if near > 0.0:
-			for i: int in range(maxi(0, _mesh.visible_instance_count - shots.size()), _mesh.visible_instance_count):
-				var t: Transform3D = _mesh.get_instance_transform(i)
-				t.origin.y *= lerpf(1.0, LOWER, near)
-				t.basis = t.basis.scaled_local(Vector3(lerpf(1.0, 0.35, near), lerpf(1.0, 0.35, near), 1.0))
-				_mesh.set_instance_transform(i, t)
+			for s: Dictionary in shots:
+				s["at"] = (s["at"] as Vector3) * Vector3(1.0, lerpf(1.0, LOWER, near), 1.0)
+		super(delta, shots)
 
 
 class Floor extends GroundMarks:

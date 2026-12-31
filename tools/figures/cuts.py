@@ -44,8 +44,8 @@ CUTS=dict(
  lob=lambda:style(count=100,wide=.034,lift=.014,fall=.95,mess=.12,part=.020,layers=.012,blunt=.35,segs=8,longer=lambda p,az,h,L:max(.05,(p[2]-(eye[2]-.155*SC if abs(az)>.55 else eye[2]-.01*SC))/SC*1.12)),
  receding=lambda:style(count=92,front=.050,side_=.035,back=.040,top=.060,wide=.024,lift=.006,fall=.3,pullback=.8,bang=0,mess=.18,layers=.006,skip=lambda p,az,h:abs(az)<.95 and h<.40),
  under=lambda:style(count=90,front=.070,side_=.060,back=.055,top=.05,wide=.024,lift=.003,fall=.9,mess=.18,layers=.0,skip=lambda p,az,h:h>.40))
-ONLY=os.environ.get("CUTS","").split(",") if os.environ.get("CUTS") else list(CUTS)
+ONLY=os.environ.get("CUTS","").split(",") if os.environ.get("CUTS") else ["long"] if LORD else list(CUTS)
 for n in CUTS:
     hr=np.random.default_rng(sum(map(ord,n))); loose=n in("pony","long","half","braid","waves","hime")
     if n in ONLY: grown_hair("hair_"+n,CUTS[n](),hangs if loose else None,capline=.026 if n=="receding" else 0.0)
-    else: PARTS_["hair_"+n]=[list(q) for q in PARTS_["hair_"+ONLY[0]]] if "hair_"+ONLY[0] in PARTS_ else PARTS_.get("hair_"+n); EXTRA["hair_"+n]=EXTRA.get("hair_"+ONLY[0])
+    elif not LORD: PARTS_["hair_"+n]=[list(q) for q in PARTS_["hair_"+ONLY[0]]] if "hair_"+ONLY[0] in PARTS_ else PARTS_.get("hair_"+n); EXTRA["hair_"+n]=EXTRA.get("hair_"+ONLY[0])

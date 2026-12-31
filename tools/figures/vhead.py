@@ -1,6 +1,6 @@
 """The heads of men and women: the CC0 heads in heads/ made into grown people, with the shapes a face can take. Run by cast.py.
 EXTRA[part] keeps what a plain piece does not have, one entry for each point: uv, normals, and shapes = {name: how far each point moves}."""
-_h=np.load(H+f"/heads/{KIND}.npz"); AT=json.load(open(H+"/heads/atlas.json")); EXTRA={}
+_h=np.load(H+f"/heads/{SEX}.npz"); AT=json.load(open(H+"/heads/atlas.json")); EXTRA={}
 SKINTEX,DARK,BROWS,IRIS,WHITE,LOCK=9,10,11,12,13,14                     # how the shader reads a corner; see live_figure.gdshader
 code=lambda how,ramp=1,step=0:(ramp/16,step/16,how/16)
 _eyes=_h["white0_p"]; EY=_eyes[:,2].mean(); EX=np.abs(_eyes[:,0]).mean(); EF=_eyes[:,1].min(); BIG=(.900 if MAN else .915)
@@ -44,7 +44,7 @@ SC=k*BIG; HX=np.array([0,ef+.0145*k,eye[2]-.004*k]); hx_=np.array([0,EF,0]); sea
 def wear(part,keys,how,ramp=1,step=0,shapes=True,flat=0.0):
     e=EXTRA.setdefault(part,dict(uv=[],nor=[],shapes={},n=0)); g=PARTS_.setdefault(part,[[],[],[],[]])
     for key_ in keys:
-        k0=key_[:-1]; p=_h[key_+"_p"].astype(float); t=_h[key_+"_t"]; pt=key_[:-1]; q=seat(grown(p,part=pt)); r=AT[KIND+"_"+k0]; uv=_h[key_+"_uv"]; uv=np.stack([r[0]+(uv[:,0]-r[4])/r[6]*r[2],r[1]+(uv[:,1]-r[5])/r[7]*r[3]],1)
+        k0=key_[:-1]; p=_h[key_+"_p"].astype(float); t=_h[key_+"_t"]; pt=key_[:-1]; q=seat(grown(p,part=pt)); r=AT[SEX+"_"+k0]; uv=_h[key_+"_uv"]; uv=np.stack([r[0]+(uv[:,0]-r[4])/r[6]*r[2],r[1]+(uv[:,1]-r[5])/r[7]*r[3]],1)
         n0=len(g[0]); g[0]+=[tuple(v) for v in q]; g[1]+=[[int(i)+n0 for i in f] for f in t]; g[2]+=[{"head":1.0}]*len(q); g[3]+=[code(how,ramp,step)]*len(t)
         nr=-base.normals(q,t); c=np.array([0,hc.y,q[:,2].mean()]); 
         if (nr*(q-c)).sum(1).mean()<0: nr=-nr
