@@ -70,7 +70,7 @@ static func face_of(visual: Dictionary, star_rank: int, h: HeroData, at_size: Ve
 
 ## The same card, as something to press. on draws a bone frame around it.
 static func pressable(plate: HeroPlate, on: bool, on_press: Callable) -> Button:
-	var b: Button = UiKit.button("", "", on_press)
+	var b: Button = UiKit.dress(LeanButton.new(), "", "", on_press)
 	b.custom_minimum_size = plate.custom_minimum_size
 	for state: String in ["normal", "hover", "disabled"]:
 		b.add_theme_stylebox_override(state, StyleBoxEmpty.new())

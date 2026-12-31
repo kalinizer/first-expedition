@@ -253,7 +253,11 @@ static func para(text: String, size: int = 15, color: Color = SOFT) -> Label:
 ## kind: "" quiet, "main" the one action to take, "on" selected, "danger" cannot be undone, "gold" costs or gives value.
 ## sign: a glyph in front of the words.
 static func button(text: String, kind: String = "", on_press: Callable = Callable(), sign: String = "") -> Button:
-	var b: Button = Button.new()
+	return dress(Button.new(), text, kind, on_press, sign)
+
+
+## The same for a button of another shape.
+static func dress(b: Button, text: String, kind: String = "", on_press: Callable = Callable(), sign: String = "") -> Button:
 	b.text = text
 	b.custom_minimum_size = Vector2(TOUCH, TOUCH)
 	b.focus_mode = Control.FOCUS_NONE

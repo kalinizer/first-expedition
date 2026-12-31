@@ -22,7 +22,7 @@ static func make(h: HeroData, picked: bool, on_press: Callable, about: String = 
 
 
 ## A face cut to the height of the line, with words beside it.
-static func line(h: HeroData, words: Control, face: Vector2 = Vector2(52, 53)) -> HBoxContainer:
+static func line(h: HeroData, words: Control, face: Vector2 = Vector2(46, 53)) -> HBoxContainer:
 	words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	return UiKit.row([HeroPlate.face(h, face), words], 11)
+	return UiKit.row([HeroPlate.face(h, face), words], 9)

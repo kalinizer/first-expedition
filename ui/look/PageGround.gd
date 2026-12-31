@@ -4,6 +4,7 @@ class_name PageGround extends RefCounted
 ## Panels lean the way everything here leans: the top to the right.
 
 const LEAN: float = 0.14                   # how far a panel leans for every unit of its height, about 8 degrees
+const NARROW: float = 0.22                 # and the most of its own width it may lean
 const HOME: Color = Color("d08a44")        # lamps
 ## The light of each land, by the name the rules give it, and the short name its picture is kept under.
 const LANDS: Dictionary = {"Goblin Frontier": ["goblin", Color("c98a3c")], "The Drowned Streets": ["drowned", Color("3f8f8c")], "The Nest": ["nest", Color("b5553a")],
@@ -62,7 +63,7 @@ static func _mix(light: Color, share: float) -> Color:
 
 ## How far a panel of this size leans: narrow ones less, or there would be no room left for a name.
 static func lean_of(size: Vector2) -> float:
-	return minf(size.y * LEAN, size.x * 0.22)
+	return minf(size.y * LEAN, size.x * NARROW)
 
 
 ## The part of a leaning panel between two heights. The panel fills r; its top edge starts lean further right than its foot.
