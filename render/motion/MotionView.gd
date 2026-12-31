@@ -22,6 +22,7 @@ func _ready() -> void:
 	var m: StandardMaterial3D = StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.vertex_color_use_as_albedo = true
+	m.vertex_color_is_srgb = true
 	m.no_depth_test = true
 	material_override = m
 
@@ -58,7 +59,7 @@ func _process(_delta: float) -> void:
 			name_of = Label3D.new()
 			name_of.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 			name_of.no_depth_test = true
-			name_of.pixel_size = 0.006
+			name_of.pixel_size = 0.003
 			add_child(name_of)
 			_names[who] = name_of
 		name_of.text = "%s %.2f" % [b.act, m.big]

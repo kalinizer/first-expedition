@@ -13,6 +13,7 @@ const BLEND: Dictionary = {"hit": 0.05, "death": 0.10, "weapon_swing": 0.09, "at
 const SEAM: float = 0.07              # seconds on either side of the join of a looping clip that are bridged
 const BLEND_ELSE: float = 0.18
 const STRIKES: Array[String] = ["weapon_swing", "attack", "stab", "chop", "shoot", "cast", "block", "shoot_cross"]
+const CROWD: int = 14
 const AHEAD: float = 0.04
 const HEFT: Dictionary = {"great": 1.35, "hammer": 1.35, "maul": 1.45, "axe": 1.2, "mace": 1.2, "club": 1.2, "dagger": 0.85, "knife": 0.85, "wand": 0.85}
 const TURNS: float = 95.0            # how fast a body can begin or end a turn, radians a second a second
@@ -162,6 +163,7 @@ static func prepare(layers: Array[String], cut: String = "") -> void:
 	_dress(_kind(kind), pieces_of(kind, layers, cut))
 
 
+var thrifty: bool = OS.has_feature("mobile")   # in a crowd, whoever only stands about moves on in every second picture
 var out_of_sight: bool = false       # leave people alone who are not in the picture
 var patient: bool = false            # new clothes may come a few frames late, so that nothing stops for them
 var every: int = 1                   # pose everybody only each so many frames, for when they are small. They still walk in every one
@@ -182,6 +184,8 @@ func _rests(b: Body, at: Vector3) -> bool:
 		if p.distance_to(at + Vector3.UP) > 2.5:
 			return true
 	b.turns += 1
+	if thrifty and every == 1 and _bodies.size() > CROWD and STILL.has(b.act):      # nobody sees thirty breaths' pictures a second from sixty
+		return b.turns % 2 != 0
 	return every > 1 and b.turns % every != 0
 
 
@@ -528,6 +532,7 @@ func _glided(b: Body, at: Vector3, delta: float) -> Vector3:
 ##   light: float     1.0 is normal; scales what glows by itself
 ##   mood: String     "worried", "shocked", "angry" or "tired"
 ##   cut: String      the exact haircut
+##   calm: bool       walks however fast, and never runs
 ##   state: Vector2   how much out of breath (x) and how badly hurt (y), 0 to 1
 ##   eyes: float      where they look, as an angle over the ground, when it is not where they turn to
 ##   falls: Vector2   killed: the way they are thrown, over the ground
@@ -551,7 +556,7 @@ func add(who: Variant, layers: Array[String], row: int, at: Vector3, state: Stri
 			_wear(b, pieces, key)
 	_seen[who] = true
 	b.unmoved += delta
-	if (out_of_sight or every > 1) and b.act != "" and _rests(b, at):
+	if (out_of_sight or every > 1 or thrifty) and b.act != "" and _rests(b, at):
 		b.node.position = at
 		return
 	if Motion.on:
@@ -559,6 +564,7 @@ func add(who: Variant, layers: Array[String], row: int, at: Vector3, state: Stri
 			at = _glided(b, at, minf(b.unmoved, 0.05))
 		b.placed = false
 		Motion.travel(b.motion, at / size, b.unmoved)
+		b.motion.calm = opts.get("calm", false)
 		var how: Vector2 = opts.get("state", Vector2.ZERO)
 		b.motion.spent = lerpf(b.motion.spent, how.x, minf(1.0, b.unmoved * 3.0))
 		b.motion.hurt = lerpf(b.motion.hurt, how.y, minf(1.0, b.unmoved * 3.0))

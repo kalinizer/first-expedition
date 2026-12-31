@@ -53,6 +53,7 @@ class State:
 	var going: Vector3 = Vector3.ZERO     # metres a second over the ground, smoothed
 	var pull: Vector3 = Vector3.ZERO      # how that changes
 	var phase: float = 0.0
+	var calm: bool = false                # goes about their day, and does not break into a run
 	var big: float = 1.0                  # how much longer their strides are than in the clip: 1 walks, above it they run
 	var lean: Vector2 = Vector2.ZERO      # forward, to the side
 	var knock: Vector2 = Vector2.ZERO     # the same two, thrown by a blow
@@ -135,7 +136,7 @@ static func stride(m: State, act: String, t: float, about: Dictionary, delta: fl
 		return t
 	# Twice as fast is not twice as many steps: the strides get longer just as much as they get quicker
 	var fast: float = maxf(0.35, m.going.length() / own)
-	m.big = lerpf(m.big, clampf(sqrt(fast), 1.0, BIG), 1.0 - exp(-delta * 7.0))
+	m.big = lerpf(m.big, clampf(sqrt(fast), 1.0, 1.1 if m.calm else BIG), 1.0 - exp(-delta * 7.0))
 	m.phase += delta * minf(fast / m.big, 2.0) * float(about["way"])
 	return m.phase
 
@@ -239,25 +240,35 @@ static func stream(m: State, bones: Skeleton3D, which: Array, goal: Array[Quater
 				m.arm.append(i)
 		return
 	delta = maxf(delta, 0.001)
+	var per: float = 1.0 / delta
+	var half: float = delta * 0.5
+	var slow: float = 1.0 / heft
+	var shown: Array[Quaternion] = m.shown
+	var wanted: Array[Quaternion] = m.wanted
+	var speed: PackedVector3Array = m.speed
+	var mosts: PackedFloat32Array = m.most
+	# This runs for every joint of everybody, so turns are taken for what they are when they are small: twice the first three numbers
 	for i: int in goal.size():
 		var g: Quaternion = goal[i]
-		var o: Quaternion = m.shown[i]
-		var goes: Vector3 = Vector3.ZERO if fresh else (_turn_of(g * m.wanted[i].inverse()) / delta).limit_length(24.0)
-		m.wanted[i] = g
-		var off: Vector3 = _turn_of(g * o.inverse()) - goes * delta
+		var goes: Vector3 = Vector3.ZERO
+		if not fresh:
+			var d: Quaternion = g * wanted[i].inverse()
+			goes = (Vector3(d.x, d.y, d.z) * (2.0 * per if d.w > 0.0 else -2.0 * per)).limit_length(24.0)
+		wanted[i] = g
+		var q: Quaternion = g * shown[i].inverse()
+		var off: Vector3 = (Vector3(q.x, q.y, q.z) * 2.0 if q.w > 0.97 else _turn_of(q)) - goes * delta
 		var far: float = off.length()
-		var v: Vector3 = m.speed[i]
-		if far < 0.0003 and v.distance_squared_to(goes) < 0.0004:
-			m.shown[i] = g
-			m.speed[i] = goes
-			continue
-		var most: float = minf(m.most[i] / heft, MOST) if m.arm.has(i) else m.most[i]
-		var want: Vector3 = goes + (off / far * _pace(far, most) if far > 0.0001 else Vector3.ZERO)
+		var most: float = mosts[i]
+		var want: Vector3 = goes
+		if i in m.arm:
+			most = minf(most * slow, MOST)
+		if far > 0.0001:
+			want += off * (minf(KEEN * far, sqrt(1.3 * most * far)) / far)
+		var v: Vector3 = speed[i]
 		v += (want - v).limit_length(most * delta)
-		m.speed[i] = v
-		var turn: float = v.length() * delta
-		if turn > 0.00001:
-			m.shown[i] = (Quaternion(v / (turn / delta), turn) * o).normalized()
+		speed[i] = v
+		shown[i] = (Quaternion(v.x * half, v.y * half, v.z * half, 1.0) * shown[i]).normalized()
+	m.speed = speed
 
 
 ## One joint of a leg the same way. s: [how it is, how fast it turns, how it wanted to be].

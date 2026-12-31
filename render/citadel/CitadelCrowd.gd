@@ -637,7 +637,7 @@ func _draw(s: GameSession, h: HeroData, a: Dictionary, delta: float) -> void:
 	if state == "walk":
 		state = ModularSpriteAssembler.gait(1.0, worn["leg"])
 	figures.add(h.hero_id, layers, worn["row"], draw_at, state, float(a["t"]), look, delta, flash, fade, 0.0, size,
-		{"mood": mood, "worn": worn["dull"], "cut": worn["cut"], "asleep": doing in ["sleep", "cot", "sleep_rough"]})
+		{"mood": mood, "worn": worn["dull"], "cut": worn["cut"], "asleep": doing in ["sleep", "cot", "sleep_rough"], "calm": true})
 	# Marks over a head only when the Master can do something about it
 	if h.stress >= 85.0:
 		_pip_rows.append([head, "sweat"])
