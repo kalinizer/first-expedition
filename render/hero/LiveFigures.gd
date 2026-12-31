@@ -84,6 +84,7 @@ class Body:
 	var unmoved: float = 0.0         # seconds since it was last posed
 	var turns: int = 0
 	var motion: Motion.State
+	var placed: bool = false
 	var hop: float = 0.0                  # how high they are off the ground, running
 	var up: float = 0.0
 	var arms: Dictionary = {}
@@ -500,6 +501,23 @@ static func act_of(kind: String, state: String, layers: Array[String]) -> String
 	return better if has.has(better) else act if has.has(act) else state if has.has(state) else "idle"
 
 
+## Where the body of somebody is when the fight has them at a place: nobody starts, stops or turns round at once. Whatever belongs to them
+## on the ground has to be drawn there too, so ask before drawing it.
+func place_of(who: Variant, at: Vector3, delta: float) -> Vector3:
+	var b: Body = _bodies.get(who)
+	if b == null or not Motion.on:
+		return at
+	b.placed = true
+	return _glided(b, at, delta)
+
+
+func _glided(b: Body, at: Vector3, delta: float) -> Vector3:
+	if b.unmoved > 0.12 or b.motion.stands.distance_to(at) > 2.0:        # was not in the picture, or was put somewhere else
+		b.motion.over = []
+	b.motion.stands = at
+	return Motion.glide(b.motion.over, at, false, Motion.PLACE, delta)
+
+
 ## who: anything that stays the same for this one from frame to frame.
 ## face: direction on the ground; toward +y is toward the camera.
 ## opts, all optional:
@@ -537,11 +555,9 @@ func add(who: Variant, layers: Array[String], row: int, at: Vector3, state: Stri
 		b.node.position = at
 		return
 	if Motion.on:
-		if b.motion.place.is_empty() or b.motion.stands.distance_to(at) > 2.0:
-			b.motion.stands = at
-			b.motion.over = []
-		at = Motion.glide(b.motion.over, at, false, Motion.PLACE, minf(b.unmoved, 0.05))
-		b.motion.stands = at
+		if not b.placed:
+			at = _glided(b, at, minf(b.unmoved, 0.05))
+		b.placed = false
 		Motion.travel(b.motion, at / size, b.unmoved)
 		var how: Vector2 = opts.get("state", Vector2.ZERO)
 		b.motion.spent = lerpf(b.motion.spent, how.x, minf(1.0, b.unmoved * 3.0))
@@ -736,10 +752,10 @@ func _live(b: Body, act: String, t: float, delta: float, goal: float, eyes: floa
 	while m.place.size() < b.move_of.size() + 1:
 		m.place.append([])
 	for i: int in b.move_of.size():
-		s.set_bone_pose_position(b.move_of[i][1], Motion.glide(m.place[i], k.clip.position_track_interpolate(b.move_of[i][0], time), changed, Motion.PLACE * 0.6, delta))
+		s.set_bone_pose_position(b.move_of[i][1], Motion.glide(m.place[i], k.clip.position_track_interpolate(b.move_of[i][0], time), changed, Motion.PLACE * 0.3, delta))
 	if b.root_turn >= 0:
 		var where: Vector3 = k.clip.position_track_interpolate(b.root_move, time) if b.root_move >= 0 else b.root.position
-		b.root.transform = Transform3D(Basis(m.shown[m.shown.size() - 1]), Motion.glide(m.place[b.move_of.size()], where, changed, Motion.PLACE * 0.6, delta))
+		b.root.transform = Transform3D(Basis(m.shown[m.shown.size() - 1]), Motion.glide(m.place[b.move_of.size()], where, changed, Motion.PLACE * 0.3, delta))
 	var hop: float = 0.0
 	if runs:                                             # off the ground twice in every pair of steps
 		hop = (m.big - 1.0) * 0.13 * (0.5 - 0.5 * cos(b.time / long * 2.0 * TAU))

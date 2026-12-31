@@ -50,6 +50,7 @@ func fight(tree: SceneTree, floor_num: int, seconds: float, on: bool, seed_value
 	var cost: int = 0
 	var drawn: int = 0
 	var frames: int = 0
+	var aways: Array[float] = []          # how far a body is from where the fight has it
 	while frames < int(seconds / DT) and sim.outcome == "":
 		frames += 1
 		bank += DT
@@ -77,6 +78,9 @@ func fight(tree: SceneTree, floor_num: int, seconds: float, on: bool, seed_value
 				turns.append(b.bones.get_bone_pose_rotation(r[1]))
 			turns.append(Quaternion(Vector3.UP, b.yaw))
 			drawn += 1
+			var u: CombatUnit = sim.unit(who) if who is int else null
+			if u != null and not u.dead:
+				aways.append(Vector2(b.node.position.x - u.pos.x, b.node.position.z - u.pos.y).length())
 			var old: Array = past.get(who, [])
 			var speeds: PackedVector3Array = []
 			var over: Vector3 = Vector3.ZERO
@@ -107,9 +111,11 @@ func fight(tree: SceneTree, floor_num: int, seconds: float, on: bool, seed_value
 	starts.sort()
 	lands.sort()
 	paces.sort()
+	aways.sort()
+	print("PLACE off by %.2f / %.2f / %.2f m" % [at(aways, 0.5), at(aways, 0.99), at(aways, 1.0)])
 	print("PACE %.2f %.2f %.2f %.2f" % [at(paces, 0.1), at(paces, 0.5), at(paces, 0.9), at(paces, 1.0)])
 	var body_seconds: float = maxf(DT, drawn * DT)
-	var out: Dictionary = {"sudden": sudden / body_seconds, "mid": at(hards, 0.5), "p99": at(hards, 0.99), "worst": at(hards, 1.0), "start": at(starts, 0.5), "start_worst": at(starts, 0.99),
+	var out: Dictionary = {"away": at(aways, 0.99), "sudden": sudden / body_seconds, "mid": at(hards, 0.5), "p99": at(hards, 0.99), "worst": at(hards, 1.0), "start": at(starts, 0.5), "start_worst": at(starts, 0.99),
 		"land": at(lands, 0.5), "bodies": drawn / maxi(1, frames), "cost": cost / maxi(1, frames), "after": after}
 	view.free()
 	eye.free()

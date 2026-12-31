@@ -101,6 +101,8 @@ func _ready() -> void:
 	people = LiveFigures.new()
 	people.patient = true
 	add_child(people)
+	if OS.get_cmdline_user_args().has("--motion"):
+		MotionView.over(people)
 	sparks = Sparks.new()
 	add_child(sparks)
 	fx = Fx.new()
@@ -1263,6 +1265,8 @@ func _draw_unit(u: CombatUnit, blend: float, delta: float) -> void:
 	if u.dead and not u.boss:
 		var gone: float = clampf(u.state_time / LIES, 0.0, 1.0)
 		p += to3((_blow.get(u.uid, -u.facing) as Vector2) * SLIDE * (1.0 - (1.0 - gone) * (1.0 - gone)))
+	p = people.place_of(u.uid, p, delta)
+	_shown[u.uid] = p
 	var white: float = (0.12 if u.boss else 0.24) if float(_flash[u.uid]) > 0.0 else 0.0
 	var fade: float = 0.0 if kneels else float(_fade.get(u.uid, 0.0)) if u.gone else clampf((u.state_time - 1.2), 0.0, 1.0) if u.dead and u.team == 1 and not u.boss else 0.0
 	if not u.dead:
