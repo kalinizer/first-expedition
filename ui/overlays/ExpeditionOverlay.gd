@@ -85,6 +85,8 @@ func _refresh() -> void:
 	if _tabs != null:
 		_tabs.queue_free()
 	_tabs = _floor_picker()
+	if Salin.on(GameState.session, "word"):
+		_tabs = UiKit.row([_tabs, UiKit.button("Words", "", func() -> void: add_child(CopiesPage.make(_squad)), "person")], 8)
 	head(_tabs)
 	UiKit.clear(_cols)
 	var s: GameSession = GameState.session

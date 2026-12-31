@@ -73,6 +73,8 @@ var _aside: Dictionary = {}         # uid -> metres the picture steps sideways, 
 var _boss_thin: float = 0.0         # how far the boss has dimmed while he hides someone
 var _breath: float = 0.0            # paces embers, dust and smoke
 var hint_room: float = 0.0          # interface units the hint takes under the top line; the HUD sets it
+var foot_room: float = 0.0          # and what a line over the cards takes, see SalinHud
+var salin: SalinShadows = null      # only while Salin is on
 var orders_given: int = 0           # arrows and flares so far, so the HUD knows when its first hint is no longer needed
 var _wind: Dictionary = {}          # uid -> how long the wind-up of the current swing was
 var _hang: Dictionary = {}          # uid -> seconds this one body stands still because a blow just landed
@@ -129,7 +131,8 @@ func open(simulator: CombatSimulator, cam: MasterCamera, over: TacticalSwipeOver
 		_winter = WinterView.new(sim, place)
 		add_child(_winter)
 	if sim.mind.has("salin"):
-		for part: Node3D in [SalinShadows.new(), EmptyPlaceView.new(), ToldShadows.new(), ToldBossView.new()]:
+		salin = SalinShadows.new()
+		for part: Node3D in [salin, EmptyPlaceView.new(), ToldShadows.new(), ToldBossView.new()]:
 			part.set("arena", self)
 			add_child(part)
 	people.cast_shadows(place.shadow_lean)
@@ -758,11 +761,15 @@ func _aim_camera(delta: float) -> void:
 		box = box.expand(own.get_center() + ahead)
 	for t: Dictionary in sim.telegraphs:
 		box = box.expand(Vector2((t["at"] as Vector2).x, (t["at"] as Vector2).y * tilt))
+	if salin != null:
+		for s: Dictionary in SalinShadows.places(sim):
+			var stands: Vector2 = Vector2((s["at"] as Vector2).x, (s["at"] as Vector2).y * tilt)
+			box = box.merge(Rect2(stands - Vector2(0.6, TALL), Vector2(1.2, TALL)))
 	var shape: Vector2 = get_viewport().get_visible_rect().size
 	var half: float = tan(deg_to_rad(camera.fov / 2.0))
 	# Top and bottom of the free part of the screen, as shares of its height
 	var top: float = ((TOP_ROOM_BOSS if boss else TOP_ROOM) + hint_room) / shape.y
-	var bottom: float = 1.0 - (SquadCard.TALL + 20.0) / shape.y
+	var bottom: float = 1.0 - (SquadCard.TALL + 20.0 + foot_room) / shape.y
 	var wide: float = (box.size.x / 2.0 + 1.3) / (half * shape.x / shape.y * 0.90)
 	var deep: float = (box.size.y / 2.0 + 0.35) / (half * (bottom - top))
 	var distance: float = clampf(maxf(wide, deep) * WIDER, NEAREST + (1.6 if boss else 0.0), FARTHEST + (4.0 if boss else 0.0)) * _zoom
@@ -1136,6 +1143,8 @@ func _draw_field(delta: float, pace: float) -> void:
 		_campfire(sim.tour["camp"])
 	for u: CombatUnit in sim.units:
 		_draw_unit(u, blend, delta)
+	if salin != null:
+		salin.draw(people, delta)
 	marks.finish()
 	people.finish(delta)
 
