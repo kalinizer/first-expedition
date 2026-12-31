@@ -603,6 +603,23 @@
      "say": "One bed more."
     }
    ]
+  },
+  "revived": {
+   "weight": 6,
+   "line": "{who} brought {what} back.",
+   "know": "all",
+   "takes": [
+    {
+     "id": "mine",
+     "part": "who",
+     "say": "It was all still there. In pieces."
+    },
+    {
+     "id": "glad",
+     "say": "Somebody taught that once. Now somebody does again.",
+     "tie": 1
+    }
+   ]
   }
  },
  "inquiry": {

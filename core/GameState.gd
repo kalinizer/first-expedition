@@ -524,6 +524,14 @@ func set_right(deed_id: int, id: String, piece: String) -> Dictionary:
 	return _done(session.set_right(deed_id, id, piece), "set_right", [deed_id, id, piece])
 
 
+func ask_school(lost_id: String, id: String) -> Dictionary:
+	return _done(session.ask_school(lost_id, id), "ask_school", [lost_id, id])
+
+
+func try_school(lost_id: String, id: String, when: String, then: String) -> Dictionary:
+	return _done(session.try_school(lost_id, id, when, then), "try_school", [lost_id, id, when, then])
+
+
 func hold_funeral(kind: String) -> Dictionary:
 	return _done(session.hold_funeral(kind), "hold_funeral", [kind])
 

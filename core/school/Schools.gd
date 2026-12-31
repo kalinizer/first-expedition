@@ -126,7 +126,7 @@ static func _learned(s: GameSession, m: HeroData, p: HeroData, form: String) -> 
 	var words: Dictionary = {"who": m.given_name(), "pupil": p.given_name(), "form": Forms.called(form), "school": all(s)[school]["name"]}
 	var own: String = Forms.varied(form, p, rng) if rng.chance(odds) else form
 	p.fused_skills.append(own)
-	p.handed[own] = {"from": m.given_name(), "from_id": m.hero_id, "school": school}
+	p.handed[own] = {"from": m.given_name(), "from_id": m.hero_id, "school": school, "told": Origins.retold(s, m, form, school, rng)}
 	EventBus.skill_fused.emit(p, Forms.called(own))
 	all(s)[school]["taught"] = int(all(s)[school]["taught"]) + 1
 	if int(all(s)[school]["taught"]) == 1:
@@ -160,6 +160,7 @@ static func _home(s: GameSession, m: HeroData, form: String, rng: DeterministicS
 	id = "S%d" % n
 	all(s)[id] = {"name": _name(s, m, rng), "weapon": str(m.weapon["kind"]), "forms": [form], "founder": m.given_name(), "founder_id": m.hero_id, "day": s.clock.day(),
 		"from": parent, "ways": _style(m), "taught": 0, "over": 0}
+	Origins.give(s, all(s)[id], m)
 	if parent != "":
 		s.say(_say("branched", {"pupil": m.given_name(), "school": all(s)[id]["name"], "parent": all(s)[parent]["name"]}), "good")
 	return id
@@ -221,6 +222,7 @@ static func dawn(s: GameSession) -> void:
 		if here.is_empty():
 			r["over"] = s.clock.day()
 			s.say(_say("lost", {"form": Forms.called(r["forms"][0]), "school": r["name"], "days": maxi(1, s.clock.day() - int(r["day"]))}), "bad")
+			Origins.went(s, id)
 			continue
 		for h: HeroData in here:
 			if h.hero_id != r["founder_id"] and not Masters.away(s, h):
@@ -250,7 +252,7 @@ static func pages(s: GameSession) -> Array[Dictionary]:
 		for sort: String in r["ways"]:
 			for way: String in r["ways"][sort]:
 				ways.append("against %s %s" % [Habits.sort_text(sort), "one " + Habits.way_text(way, float(r["ways"][sort][way]))])
-		out.append({"name": r["name"], "line": line, "weapon": r["weapon"], "over": int(r["over"]), "style": "How it is done there: %s." % "; ".join(ways) if not ways.is_empty() else "",
+		out.append({"name": r["name"], "line": line, "weapon": r["weapon"], "over": int(r["over"]), "tale": str((r.get("tale", {}) as Dictionary).get("line", "")), "style": "How it is done there: %s." % "; ".join(ways) if not ways.is_empty() else "",
 			"forms": (r["forms"] as Array).map(func(f: String) -> Dictionary: return {"name": Forms.called(f), "text": Forms.text(f)})})
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["over"] > 0) < int(b["over"] > 0) or (a["over"] > 0) == (b["over"] > 0) and a["name"] < b["name"])
 	return out
@@ -259,8 +261,9 @@ static func pages(s: GameSession) -> Array[Dictionary]:
 ## For the dossier: where a technique comes from.
 static func whence(s: GameSession, h: HeroData, form: String) -> String:
 	var school: String = of(s, form)
-	var from: String = str(Forms.table()["text"]["from"]) % h.handed[form]["from"] if h.handed.has(form) else str(Forms.table()["text"]["own"])
-	return from + (" %s." % s.evolve["schools"][school]["name"] if school != "" else "")
+	var from: String = str(Origins.table()["text"]["found"]) if (h.handed.get(form, {}) as Dictionary).get("found", false) else str(Forms.table()["text"]["from"]) % h.handed[form]["from"] if h.handed.has(form) else str(Forms.table()["text"]["own"])
+	var tale: String = Origins.told(s, h, form)
+	return from + (" %s." % s.evolve["schools"][school]["name"] if school != "" else "") + (" " + tale if tale != "" else "")
 
 
 static func learning(h: HeroData) -> String:
@@ -286,6 +289,9 @@ static func sound(d: Variant) -> Dictionary:
 					(ways.get_or_add(sort, {}) as Dictionary)[way] = Ways.clamped(way, float(r["ways"][sort][way]))
 		out[id] = {"name": r["name"], "weapon": r["weapon"], "forms": forms, "founder": r["founder"], "founder_id": r["founder_id"], "day": int(r["day"]),
 			"from": r["from"], "ways": ways, "taught": int(r["taught"]), "over": int(r["over"])}
+		var tale: Dictionary = Origins.sound_tale(r.get("tale"))
+		if not tale.is_empty():
+			out[id]["tale"] = tale
 	for id: String in out:
 		if out[id]["from"] != "" and not out.has(out[id]["from"]):
 			out[id]["from"] = ""

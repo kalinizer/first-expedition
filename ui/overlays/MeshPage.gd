@@ -10,7 +10,10 @@ var _list: VBoxContainer
 var _page: VBoxContainer
 var _talks: Label
 var _tabs: HBoxContainer
-var _wrong_only: bool = false
+var _tab: int = 0                       # everything, what is not so, lost schools
+var _lost: String = ""
+var _when: String = ""
+var _then: String = ""
 var _deed: int = 0
 var _who: String = ""
 var _said: String = ""                  # what came of the last piece
@@ -59,26 +62,31 @@ func _show() -> void:
 	var left: int = Inquiry.talks_left(s)
 	_talks.text = "No more talks today" if left <= 0 else "One talk left today" if left == 1 else "%d talks left today" % left
 	UiKit.clear(_tabs)
-	for only: bool in [false, true]:
-		var b: Button = LostPage._pen("Not so (%d)" % wrong.size() if only else "Everything", _turn_to.bind(only))
-		if only == _wrong_only:
+	var schools: Dictionary = Origins.lost(s)
+	for i: int in 3 if not schools.is_empty() else 2:
+		var b: Button = LostPage._pen(["Everything", "Not so (%d)" % wrong.size(), "Lost schools (%d)" % schools.size()][i], _turn_to.bind(i))
+		if i == _tab:
 			b.add_theme_color_override("font_color", LostPage.RUST)
 		_tabs.add_child(b)
 	UiKit.clear(_list)
-	var shown: Array = Deeds.all(s).filter(func(d: Dictionary) -> bool: return not _wrong_only or wrong.has(int(d["id"])))
+	if _tab == 2:
+		_schools(s, schools)
+		return
+	var shown: Array = Deeds.all(s).filter(func(d: Dictionary) -> bool: return _tab == 0 or wrong.has(int(d["id"])))
 	shown = shown.slice(-MOST)
 	shown.reverse()
 	if Deeds.of(s, _deed).is_empty() and not shown.is_empty():
 		_deed = int(shown[0]["id"])
 	if shown.is_empty():
-		_list.add_child(ChroniclePage._text("Nobody has anything wrong that you could show them." if _wrong_only else "Nothing has happened yet that anybody would tell.", 15, ChroniclePage.FADED))
+		_list.add_child(ChroniclePage._text("Nobody has anything wrong that you could show them." if _tab == 1 else "Nothing has happened yet that anybody would tell.", 15, ChroniclePage.FADED))
 	for d: Dictionary in shown:
 		_list.add_child(_row(d, wrong.has(int(d["id"]))))
 	_open(s)
 
 
-func _turn_to(only: bool) -> void:
-	_wrong_only = only
+func _turn_to(tab: int) -> void:
+	_tab = tab
+	_lost = ""
 	_deed = 0
 	_who = ""
 	_said = ""
@@ -194,6 +202,88 @@ func _ask(id: String) -> void:
 
 func _put(id: String, piece: String) -> void:
 	var r: Dictionary = GameState.set_right(_deed, id, piece)
+	_said = str(r["text"]) if r["ok"] else str(r["reason"])
+	_show()
+
+
+# ------------------------------------------------------------------ a school nobody knows any more
+
+func _schools(s: GameSession, schools: Dictionary) -> void:
+	if not schools.has(_lost):
+		_lost = "" if schools.is_empty() else str(schools.keys()[-1])
+		_when = ""
+		_then = ""
+	UiKit.clear(_page)
+	for id: String in schools:
+		var words: VBoxContainer = UiKit.col([ChroniclePage._text("%s, %d left to find" % ["Of this house" if schools[id]["school"] != "" else "From before this house", (schools[id]["traces"] as Array).size()], 13, ChroniclePage.FADED),
+			ChroniclePage._text(schools[id]["name"], 17, UiKit.SEPIA)], 0)
+		_list.add_child(_pressable(words, id == _lost, _turn_school.bind(id)))
+	if _said != "":
+		_page.add_child(ChroniclePage._text(_said, 16, LostPage.RUST))
+	if _lost == "":
+		return
+	var row: Dictionary = schools[_lost]
+	_page.add_child(ChroniclePage._head(row["name"]))
+	for t: String in row["has"]:
+		_page.add_child(ChroniclePage._text(Origins.table()["traces"][t]["text"], 15, UiKit.SEPIA))
+	if (row["has"] as Array).is_empty():
+		_page.add_child(ChroniclePage._text("Nobody has said anything about it yet.", 15, ChroniclePage.FADED))
+	if row["school"] != "" and not (row["traces"] as Array).is_empty():
+		var ask: HFlowContainer = HFlowContainer.new()
+		for h: HeroData in s.heroes:
+			if Origins.recall_problem(s, _lost, h.hero_id) == "":
+				ask.add_child(LostPage._pen("Ask " + h.given_name(), _recall.bind(h.hero_id)))
+		if ask.get_child_count() > 0:
+			_page.add_child(ask)
+		else:
+			ask.queue_free()
+	for part: String in ["when", "then"]:
+		_page.add_child(ChroniclePage._text("What set it off?" if part == "when" else "And what did it do?", 14, ChroniclePage.FADED))
+		for x: String in row[part]:
+			var says: String = Forms.table()[part][x]["text"]
+			_page.add_child(_pressable(ChroniclePage._text(says.left(1).to_upper() + says.substr(1), 15, UiKit.SEPIA), x == (_when if part == "when" else _then), _part.bind(part, x)))
+	if _when == "" or _then == "":
+		return
+	var try_it: HFlowContainer = HFlowContainer.new()
+	var why: String = ""
+	for h: HeroData in s.heroes:
+		var no: String = Origins.try_problem(s, _lost, h.hero_id, _when, _then)
+		if no == "":
+			try_it.add_child(LostPage._pen("%s tries it" % h.given_name(), _try.bind(h.hero_id)))
+		elif why == "" or Forms.hands(str(h.weapon["kind"])) == Forms.hands(row["weapon"]):
+			why = "%s: %s" % [h.given_name(), no.left(1).to_lower() + no.substr(1)]
+	if try_it.get_child_count() > 0:
+		_page.add_child(try_it)
+	else:
+		try_it.queue_free()
+		_page.add_child(ChroniclePage._text("Nobody can try it now. %s." % why, 14, LostPage.RUST))
+
+
+func _turn_school(id: String) -> void:
+	_lost = id
+	_when = ""
+	_then = ""
+	_said = ""
+	_show()
+
+
+func _part(part: String, x: String) -> void:
+	if part == "when":
+		_when = x
+	else:
+		_then = x
+	_said = ""
+	_show()
+
+
+func _recall(id: String) -> void:
+	var r: Dictionary = GameState.ask_school(_lost, id)
+	_said = str(r["text"]) if r["ok"] else str(r["reason"])
+	_show()
+
+
+func _try(id: String) -> void:
+	var r: Dictionary = GameState.try_school(_lost, id, _when, _then)
 	_said = str(r["text"]) if r["ok"] else str(r["reason"])
 	_show()
 

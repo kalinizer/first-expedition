@@ -207,6 +207,8 @@ func _schools(s: GameSession) -> void:
 		var lines: Array = [UiKit.para(p["name"], 17, tone), UiKit.para(p["line"], 15, UiKit.FAINT if p["over"] > 0 else UiKit.SOFT)]
 		for f: Dictionary in p["forms"]:
 			lines.append(UiKit.para("%s. %s" % [f["name"], f["text"]], 15, tone))
+		if p["tale"] != "":
+			lines.append(UiKit.para(p["tale"], 14, UiKit.FAINT))
 		if p["style"] != "":
 			lines.append(UiKit.para(p["style"], 14, UiKit.FAINT))
 		_content.add_child(UiKit.row([UiKit.glyph("duel", 16, UiKit.FAINT if p["over"] > 0 else UiKit.GOLD), UiKit.grow(UiKit.col(lines, 3))], 8))

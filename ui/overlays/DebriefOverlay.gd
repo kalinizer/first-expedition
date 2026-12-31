@@ -102,6 +102,9 @@ static func clock(seconds: float) -> String:
 ## What somebody will do differently next time: theirs first, for that is the one to prepare for.
 func _learned(into: VBoxContainer) -> void:
 	var told: Array = report.get("learned", [])
+	if report.has("trace"):              # of a school nobody knows any more, see Origins
+		into.add_child(UiKit.section("What they found"))
+		into.add_child(UiKit.row([UiKit.glyph("star", 16, UiKit.MARK), UiKit.grow(UiKit.para(report["trace"], 15, UiKit.TEXT))], 7))
 	if told.is_empty():
 		return
 	into.add_child(UiKit.section("What was learned"))

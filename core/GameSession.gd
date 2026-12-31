@@ -968,6 +968,15 @@ func set_right(deed_id: int, id: String, piece: String) -> Dictionary:
 	return Inquiry.put(self, deed_id, id, piece)
 
 
+## What somebody remembers of a school that is over, and somebody trying to put it together again. See Origins.gd.
+func ask_school(lost_id: String, id: String) -> Dictionary:
+	return Origins.recall(self, lost_id, id)
+
+
+func try_school(lost_id: String, id: String, when: String, then: String) -> Dictionary:
+	return Origins.put_together(self, lost_id, id, when, then)
+
+
 ## Once after each expedition that cost somebody. kind: "honours", "words" or "none".
 func hold_funeral(kind: String) -> Dictionary:
 	var row: Dictionary = Grief.funeral_row(kind)
@@ -2389,6 +2398,7 @@ func finish_expedition() -> Dictionary:
 		patrols_today = _patrols() + 1
 		patrol_day = clock.day()
 	Taken.bring_home(self, r)
+	Origins.after(self, r)
 	Deeds.after(self, r)                 # last, while the raid is still there: the report has everything in it by now
 	raid = null
 	raid_squad.clear()
@@ -3387,6 +3397,7 @@ func _dawn(rng: DeterministicStream) -> void:
 	Masters.dawn(self)
 	Custom.dawn(self)
 	Schools.dawn(self)
+	Origins.dawn(self)
 	Folk.dawn(self)
 	_read_pages()
 	_weekly_board()
