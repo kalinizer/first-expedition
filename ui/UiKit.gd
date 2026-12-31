@@ -11,12 +11,12 @@ class_name UiKit extends RefCounted
 ##   Groups are told apart by space and one hairline (section), not by putting boxes in boxes.
 
 const SLATE: Color = Color("0b090c")
-const CARD: Color = Color("151114")
-const RAISED: Color = Color("1f191c")
-const LINE: Color = Color("43363a")
+const CARD: Color = Color("1a1514")
+const RAISED: Color = Color("292120")
+const LINE: Color = Color("40352f")
 const TEXT: Color = Color("ede2cb")
-const SOFT: Color = Color("bdae95")
-const FAINT: Color = Color("998b76")
+const SOFT: Color = Color("c6b89f")
+const FAINT: Color = Color("a49680")
 const MARK: Color = Color("f6e3b4")       # the client's own voice, and what is selected
 const EMBER: Color = Color("cf4429")      # the slab under the one main action
 const BLUE: Color = Color("86b4cc")       # breath, frost and water: cold things
@@ -171,7 +171,7 @@ static func theme() -> Theme:
 	t.default_font = font("label")
 	t.set_color("font_color", "Label", TEXT)
 	t.set_stylebox("panel", "PanelContainer", box(CARD))
-	for state: Array in [["normal", RAISED, LINE], ["hover", Color("2b2326"), Color("5d4c4c")], ["pressed", Color("0d0a0c"), MARK], ["disabled", Color("141113"), Color("2a2224")]]:
+	for state: Array in [["normal", RAISED, Color("4e413b")], ["hover", Color("362b29"), Color("6e5b52")], ["pressed", Color("4a4139"), MARK], ["disabled", Color("141113"), Color("2a2224")]]:
 		t.set_stylebox(state[0], "Button", cut(state[1], state[2]))
 	t.set_stylebox("focus", "Button", cut(Color(0, 0, 0, 0), MARK))
 	t.set_color("font_color", "Button", TEXT)
@@ -269,8 +269,11 @@ static func button(text: String, kind: String = "", on_press: Callable = Callabl
 		b.add_theme_font_size_override("font_size", 17)
 		ink = Color("100a0b")
 	elif kind != "":
-		b.add_theme_stylebox_override("normal", cut(CARD.lerp(tint, 0.13), Color(tint, 0.75)))
-		b.add_theme_stylebox_override("hover", cut(CARD.lerp(tint, 0.22), tint))
+		var idle: StyleBoxFlat = cut(CARD.lerp(tint, 0.20 if kind == "on" else 0.13), Color(tint, 1.0 if kind == "on" else 0.75))
+		if kind == "on":
+			idle.border_width_left = 4             # chosen: a bar of bone, the same as in a list
+		b.add_theme_stylebox_override("normal", idle)
+		b.add_theme_stylebox_override("hover", cut(CARD.lerp(tint, 0.26), tint))
 		b.add_theme_stylebox_override("pressed", cut(CARD.lerp(tint, 0.34), tint))
 		ink = tint.lightened(0.3)
 	if kind != "":
@@ -347,8 +350,8 @@ static func line_button(content: Control, chosen: bool, on_press: Callable, tall
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var idle: StyleBoxFlat = box(Color(1, 1, 1, 0.0), LINE, 0, 10.0, 0)
 	idle.border_width_bottom = 1
-	var on: StyleBoxFlat = box(Color(tint, 0.13), tint, 0, 10.0, 0)
-	on.border_width_left = 3
+	var on: StyleBoxFlat = box(Color(tint, 0.18), tint, 0, 10.0, 0)
+	on.border_width_left = 4
 	var under: StyleBoxFlat = idle.duplicate()
 	under.bg_color = Color(1, 1, 1, 0.06)
 	b.add_theme_stylebox_override("normal", on if chosen else idle)
@@ -369,28 +372,34 @@ static func tab(text: String, on: bool, on_press: Callable) -> Button:
 	var b: Button = button(text, "", on_press)
 	var idle: StyleBoxFlat = box(Color(0, 0, 0, 0), LINE, 0, 12.0, 0)
 	idle.border_width_bottom = 1
-	var lit: StyleBoxFlat = box(Color(MARK, 0.08), MARK, 0, 12.0, 0)
-	lit.border_width_bottom = 2
+	var lit: StyleBoxFlat = box(Color(MARK, 0.12), MARK, 0, 12.0, 0)
+	lit.border_width_bottom = 3
 	b.add_theme_stylebox_override("normal", lit if on else idle)
 	b.add_theme_stylebox_override("hover", lit if on else idle)
 	b.add_theme_stylebox_override("pressed", lit)
 	b.add_theme_stylebox_override("disabled", idle)
-	b.add_theme_color_override("font_color", TEXT if on else FAINT)
+	b.add_theme_color_override("font_color", TEXT if on else SOFT)
 	b.add_theme_font_size_override("font_size", 17)
 	return b
 
 
-## The head of a group: a few words, then a hairline to the edge, and a number at its end if there is one.
-static func section(title: String, right: String = "", color: Color = SOFT) -> Control:
+## The head of a group: a leaning stroke, a few words, then a hairline to the edge, and a number at its end if there is one.
+static func section(title: String, right: String = "", color: Color = TEXT) -> Control:
 	var rule: ColorRect = ColorRect.new()
 	rule.color = LINE
 	rule.custom_minimum_size = Vector2(12, 1)
 	rule.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	rule.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var line: HBoxContainer = row([label(title, 15, color, "strong"), rule], 9)
+	var stroke: Control = Control.new()
+	stroke.custom_minimum_size = Vector2(6, 13)
+	stroke.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	stroke.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stroke.draw.connect(func() -> void:
+		stroke.draw_colored_polygon(PackedVector2Array([Vector2(3, 0), Vector2(6, 0), Vector2(3, 13), Vector2(0, 13)]), color))
+	var line: HBoxContainer = row([stroke, label(title, 15, color, "heavy"), rule], 7)
 	if right != "":
-		line.add_child(label(right, 15, FAINT, "mono"))
+		line.add_child(label(right, 15, SOFT, "mono"))
 	return line
 
 

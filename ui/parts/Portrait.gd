@@ -16,6 +16,11 @@ const SMALLEST: float = 30.0                      # below this, in screen pixels
 const CHIN: float = 375.0                         # from the top of the hair to under the chin, in picture pixels
 const BEHIND: float = 42.0                        # how far the middle of the head is from the eyes, away from where they look
 const CARD_WIDE: float = 380.0                    # and how much of its width fills a card
+const HEAD_WIDE: float = 312.0                    # a head with its hair, which fills a leaning panel from side to side
+const OVER_EYES: float = 212.0                    # from the eyes up to the top of the hair
+const BELOW_EYES: float = 312.0                   # and down to where the painting ends
+const BROW: float = 165.0                         # the least that has to be seen over the eyes, when there is little room
+const MOUTH: float = 124.0                        # and under them: to just below the lower lip
 
 var visual: Dictionary = {}
 var star: int = 1
@@ -36,6 +41,8 @@ var _art: Control               # holds the layers, so they can be nudged onto w
 var _detailed: bool = false     # painted, not a sprite
 var cut_out: bool = false       # without the wall behind them
 var covered: float = -1.0       # on a card: how much of the bottom lies under words. The whole head is then shown, hair and all
+var spot: Vector3 = Vector3.ZERO     # in a leaning panel, see HeroPlate: where the middle of the head is, how far down the eyes, and the scale
+var pane: Vector3 = Vector3.ZERO     # and what of the box the panel shows: its left and right side along the top, and how far it leans
 
 
 static func make(v: Dictionary, star_rank: int, is_awake: bool, scale_by: int = 2, only_bust: bool = false, is_dim: bool = false,
@@ -212,6 +219,16 @@ static func eyes_on_card(card: Vector2, under: float) -> float:
 	return _card_top(card, under, k) + PortraitStudio.EYES.y * k
 
 
+## In a leaning panel: how far down the eyes are, and the scale. A close-up: the head fills the width, the eyes are in the upper
+## third, nothing is left empty over the hair, and what lies under words is never the mouth.
+static func close_up(card: Vector2, wide: float, under: float) -> Vector2:
+	var foot: float = card.y - under * 0.7               # the picture has to reach down behind the words
+	var room: float = card.y - under
+	var k: float = minf(maxf(wide / HEAD_WIDE, foot / (OVER_EYES + BELOW_EYES)), maxf(room / (BROW + MOUTH), wide / float(PortraitStudio.SIZE.x)))
+	var eyes: float = clampf(card.y * 0.36, foot - BELOW_EYES * k, maxf(OVER_EYES * k, foot - BELOW_EYES * k))
+	return Vector2(maxf(minf(eyes, room - MOUTH * k), BROW * k * 0.8), k)
+
+
 ## As large as the card is wide, unless the words would then cover the mouth.
 static func _card_scale(card: Vector2, under: float) -> float:
 	return clampf((card.y - under) / CHIN, card.x / float(PortraitStudio.SIZE.x), card.x / CARD_WIDE)
@@ -229,7 +246,10 @@ func _show_portrait() -> void:
 	var k: float = box.y / lerpf(TALL_SMALL, TALL, smoothstep(60.0, 150.0, box.y))      # units of the interface to one picture pixel
 	var eyes: float = lerpf(EYES_SMALL, EYES_DOWN, smoothstep(60.0, 150.0, box.y))
 	var at: Vector2
-	if covered >= 0.0:
+	if spot.z > 0.0:
+		k = spot.z
+		at = Vector2(spot.x - _middle() * k, spot.y - PortraitStudio.EYES.y * k)
+	elif covered >= 0.0:
 		k = _card_scale(box, covered)
 		at = Vector2(box.x * 0.5 - _middle() * k, _card_top(box, covered, k))
 	else:
@@ -241,6 +261,10 @@ func _show_portrait() -> void:
 		at.x = clampf(at.x, box.x - PortraitStudio.SIZE.x * k, 0.0) if not cut_out and not on_paper else at.x
 	_parts[0].size = Vector2(PortraitStudio.SIZE) * k
 	_parts[0].position = at
+	if pane != Vector3.ZERO and not on_paper:
+		var paint: Vector2 = Vector2(PortraitStudio.SIZE) * k
+		var down: float = pane.z / box.y                      # how far a side moves for every unit down the box
+		(_parts[0].material as ShaderMaterial).set_shader_parameter("pane", Vector4((pane.x - down * at.y - at.x) / paint.x, (pane.y - down * at.y - at.x) / paint.x, -down * paint.y / paint.x, 0.0))
 	if on_paper:
 		var whole: Vector2 = Vector2(PortraitStudio.SIZE) * k
 		var from: Vector2 = (-at / whole).clamp(Vector2.ZERO, Vector2.ONE)
