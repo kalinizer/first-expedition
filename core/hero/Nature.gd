@@ -132,6 +132,10 @@ static func lines(s: GameSession, h: HeroData) -> Array[String]:
 		out.insert(3, "Keeps to themselves. A friendship takes them twice as long.")
 	if int(s.mourning.get(h.hero_id, 0)) > 0 and s.grief_for.has(h.hero_id):
 		out.push_front("Since %s, %s %s." % [s.grief_for[h.hero_id]["name"], h.given_name(), mourning_way(h)])
+	if Ambition.line(s, h) != "":
+		out.append(Ambition.line(s, h))
+	if Watchers.line(s, h) != "":
+		out.append(Watchers.line(s, h))
 	out.append("On you: \"%s\"" % opinion(s, h))
 	return out
 

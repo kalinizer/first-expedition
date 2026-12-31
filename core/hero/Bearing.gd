@@ -78,6 +78,8 @@ static func parts(s: GameSession, h: HeroData, squad: Array = [], floor_num: int
 	out.append_array(Habits.parts(h, floor_num))
 	out.append_array(Reading.parts(s, h, squad))
 	out.append_array(Mastery.parts(s, h, floor_num))
+	out.append_array(Ambition.parts(s, h, squad, floor_num, leader_id))
+	out.append_array(Watchers.parts(s, h))
 	return out
 
 

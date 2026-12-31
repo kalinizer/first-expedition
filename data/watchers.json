@@ -1,0 +1,24 @@
+{
+ "_note": "core/tower/Watchers.gd: things in the Tower that look on and like one kind of thing. Each notices somebody who did it, offers a gift and names the price before anybody answers. part: what the gift does up there. price: daily = every dawn (gold from the chest, fatigue, stress never under floor, loyalty never under least), now = once. step: days between two offers, most: people with a gift at a time, long: days until somebody may ask to be rid of it.",
+ "rules": {"step": 12, "most": 3, "long": 15, "noticed": 4, "rid_stress": 20, "rid_fatigue": 40},
+ "watchers": {
+  "window": {"name": "the one at the long window", "saw": "stood where nobody should have been able to stand", "part": {"power": 0.06, "obey": -4}, "gift": "They hit harder up there.", "price": "They do not like to be called back any more.", "daily": {}, "takes": ["Reckless", "Hot-Blooded", "Proud", "Unbowed"]},
+  "ledger": {"name": "the one who keeps the count", "saw": "put down more of them than anybody else", "part": {"power": 0.05, "hunt": 0.1}, "gift": "They hit harder, and go for the dangerous ones first.", "price": "It wants 12 gold every morning. On a morning without gold there is no gift that day.", "daily": {"gold": 12}, "takes": ["Competitive", "Ambitious", "Cold-Blooded"]},
+  "row": {"name": "the quiet ones in the back", "saw": "saw a friend die, and did not scream", "part": {"fear": -5}, "gift": "They are far less afraid.", "price": "They will not remember how that friend died. They will only know that there was somebody.", "daily": {}, "takes": ["Hollow", "Disillusioned", "Stoic"]},
+  "lamp": {"name": "the lamp under the stairs", "saw": "went back for somebody", "part": {"obey": 4, "fear": -2}, "gift": "They keep their head, and hear you better.", "price": "They sleep badly for as long as they have it.", "daily": {"fatigue": 7}, "takes": ["Protective", "Tender-Hearted", "Loyal"]},
+  "voice": {"name": "a voice one floor further up", "saw": "was the first through a door that nobody had opened", "part": {"fear": -3, "power": 0.03}, "gift": "They want to go on, and it shows.", "price": "Every morning they belong to you a little less, down to a point.", "daily": {"loyalty": -1.0, "least": 35}, "takes": ["Quick Study", "Superstitious", "Ambitious"]}
+ },
+ "text": {
+  "took": "{who} has said yes to {watcher}. Nobody else heard anything.",
+  "refused": "{who} said no, out loud, in an empty room. After that it was quiet.",
+  "own_yes": "You left it to {who}. {who} said yes before you had finished the sentence.",
+  "own_no": "You left it to {who}. {who} thought about it for a whole night, and said no.",
+  "forgets": "{who} asked today who {friend} was.",
+  "part": "Watched by {watcher}: {effects}",
+  "unpaid": "The one who keeps the count was not paid. {who} is on their own today.",
+  "line": "Watched by {watcher} since Day {day}. {gift} {price}",
+  "rid": "{who} is rid of it. {who} slept for a day and a half.",
+  "keeps": "{who} keeps it. {who} did not look at you when you said so.",
+  "died": "Whoever had been watching {who} has stopped looking."
+ }
+}
