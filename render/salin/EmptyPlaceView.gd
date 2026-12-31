@@ -4,12 +4,12 @@ class_name EmptyPlaceView extends Node3D
 
 const CHALK: Color = Color("f4ead6")
 const SIGHT: Color = Color("ffb45e")
-const LINE: float = 0.065
+const LINE: float = 0.075
 const TALL: float = 3.0
 const NAMED: float = 7.0                 # seconds the name stands there, the first time
 ## Half of an upright person from the feet to the top of the head. Nobody in particular: no hair, no clothes, no weapon.
-const HALF: Array[Vector2] = [Vector2(0.05, 0.42), Vector2(0.09, 0.02), Vector2(0.24, 0.0), Vector2(0.24, 0.40), Vector2(0.22, 0.50), Vector2(0.27, 0.40), Vector2(0.34, 0.42),
-	Vector2(0.34, 0.62), Vector2(0.29, 0.74), Vector2(0.17, 0.79), Vector2(0.08, 0.81), Vector2(0.09, 0.84), Vector2(0.14, 0.89), Vector2(0.13, 0.96), Vector2(0.07, 1.0), Vector2(0.0, 1.01)]
+const HALF: Array[Vector2] = [Vector2(0.0, 0.45), Vector2(0.07, 0.03), Vector2(0.11, 0.0), Vector2(0.18, 0.01), Vector2(0.18, 0.25), Vector2(0.20, 0.46), Vector2(0.20, 0.58), Vector2(0.24, 0.45),
+	Vector2(0.29, 0.41), Vector2(0.31, 0.45), Vector2(0.31, 0.62), Vector2(0.28, 0.72), Vector2(0.21, 0.77), Vector2(0.08, 0.81), Vector2(0.07, 0.84), Vector2(0.12, 0.88), Vector2(0.135, 0.93), Vector2(0.11, 0.98), Vector2(0.05, 1.01), Vector2(0.0, 1.015)]
 
 var arena: ArenaView
 var _mesh: ImmediateMesh = ImmediateMesh.new()
@@ -59,7 +59,7 @@ func _process(delta: float) -> void:
 		_shown = 0.0
 		_name_left = NAMED if bool(d["first"]) else 0.0
 	_at = _at.lerp(d["at"], 1.0 - exp(-delta * 9.0))
-	_shown = move_toward(_shown, _clear(sim, d), delta * 1.4)
+	_shown = move_toward(_shown, _clear(sim, d), delta * 2.2)
 	if _shown <= 0.01:
 		return
 	_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -70,7 +70,7 @@ func _process(delta: float) -> void:
 			_gaze(m)
 	_mesh.surface_end()
 	if _name_left > 0.0:
-		_name_left -= delta
+		_name_left -= delta if _shown > 0.5 else 0.0
 		_name.visible = true
 		_name.text = str(d["name"])
 		_name.position = ArenaView.to3(_at, 0.05) + Vector3(0, 0, 0.55)
@@ -78,16 +78,19 @@ func _process(delta: float) -> void:
 		_name.outline_modulate.a = _name.modulate.a
 
 
-## Strong while somebody believes in it, plain while the squad is among itself, hardly there in the middle of a brawl or once they all know.
+## Strong while somebody believes in it, plain while the squad is among itself, and gone from a brawl or once they all know: there a line
+## between the bodies says nothing.
 func _clear(sim: CombatSimulator, d: Dictionary) -> float:
 	if not EmptyPlace._free(sim):
 		return 0.0
-	if not (d["look"] as Dictionary).is_empty() or _name_left > 0.0:
+	if not (d["look"] as Dictionary).is_empty():
 		return 1.0
-	for u: CombatUnit in sim.units:
-		if u.active() and not u.hidden and u.pos.distance_to(d["at"]) < (1.8 if u.team == 1 else 0.5):
-			return 0.2
-	return 0.35 if bool(d["out"]) and not sim.in_it(1).is_empty() else 0.75
+	var foes: Array[CombatUnit] = sim.in_it(1).filter(func(u: CombatUnit) -> bool: return not u.hidden)
+	if bool(d["out"]) and not foes.is_empty() or foes.any(func(u: CombatUnit) -> bool: return u.pos.distance_to(d["at"]) < 3.0):
+		return 0.0
+	if sim.in_it(0).any(func(u: CombatUnit) -> bool: return u.pos.distance_to(d["at"]) < 0.5):
+		return 0.25
+	return 1.0 if _name_left > 0.0 else 0.75
 
 
 func _figure(alpha: float) -> void:
@@ -99,7 +102,7 @@ func _figure(alpha: float) -> void:
 		for i: int in HALF.size():
 			var p: Vector2 = HALF[i if side > 0.0 else HALF.size() - 1 - i]
 			var chest: float = 1.0 + 0.035 * breath * smoothstep(0.4, 0.7, p.y) * (1.0 - smoothstep(0.8, 0.9, p.y))
-			line.append(foot + Vector3(p.x * side * TALL * 0.62 * chest, p.y * TALL, 0.0))
+			line.append(foot + Vector3(p.x * side * TALL * 0.6 * chest, p.y * TALL, 0.0))
 	for i: int in line.size() - 1:
 		_stroke(line[i], line[i + 1], LINE, c)
 	for i: int in 20:                    # and where they would have stood
@@ -121,7 +124,9 @@ func _gaze(m: CombatUnit) -> void:
 			var a: float = i / 8.0
 			var b: float = (i + 1) / 8.0
 			_stroke(top + x * (a - 0.5) * 1.1 + y * sin(a * PI) * 0.3 * lid, top + x * (b - 0.5) * 1.1 + y * sin(b * PI) * 0.3 * lid, 0.08, SIGHT)
-	_stroke(top - x * 0.12, top + x * 0.12, 0.24, SIGHT)
+	for i: int in 3:
+		var r: Vector2 = Vector2.from_angle(i * PI / 3.0) * 0.1
+		_stroke(top - x * r.x - y * r.y, top + x * r.x + y * r.y, 0.13, SIGHT)
 	var from: Vector3 = arena.shown_position(m.uid) + Vector3(0, ArenaView.CHEST_FOE + 0.6, 0)
 	var to: Vector3 = ArenaView.to3(_at, TALL * 0.7)
 	var far: float = from.distance_to(to)
