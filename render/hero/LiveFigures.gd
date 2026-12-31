@@ -78,6 +78,7 @@ class Body:
 	var trail: Array = []            # [tip, further in, age]
 	var unmoved: float = 0.0         # seconds since it was last posed
 	var turns: int = 0
+	var motion: Motion.State
 
 
 func _ready() -> void:
@@ -417,6 +418,7 @@ func _make(kind: String, yaw: float) -> Body:
 		for l: Array in LIMBS:
 			b.limbs.append([b.bones.find_bone(l[0]), b.bones.find_bone(l[1]), l[2]])
 	b.hand = b.bones.find_bone("hand_r")
+	b.motion = Motion.begin(b.bones)
 	var many: Array = scene.find_children("*", "MeshInstance3D", true, false)
 	b.mesh = many[0]
 	for i: int in range(1, many.size()):
@@ -495,6 +497,7 @@ static func act_of(kind: String, state: String, layers: Array[String]) -> String
 ##   light: float     1.0 is normal; scales what glows by itself
 ##   mood: String     "worried", "shocked", "angry" or "tired"
 ##   cut: String      the exact haircut
+##   blow: Vector3    just struck: the way it went over the ground (x, y) and how hard, 0 to 1 (z)
 func add(who: Variant, layers: Array[String], row: int, at: Vector3, state: String, t: float, face: Vector2, delta: float,
 		flash: float = 0.0, fade: float = 0.0, glow: float = 0.0, size: float = 1.0, opts: Dictionary = {}) -> void:
 	var goal: float = atan2(face.x, face.y)
@@ -517,11 +520,19 @@ func add(who: Variant, layers: Array[String], row: int, at: Vector3, state: Stri
 	if (out_of_sight or every > 1) and b.act != "" and _rests(b, at):
 		b.node.position = at
 		return
+	if Motion.on:
+		Motion.travel(b.motion, at / size, b.unmoved)
+		if opts.has("blow"):
+			var blow: Vector3 = opts["blow"]
+			Motion.struck(b.motion, Vector2(blow.x, blow.y), blow.z, b.yaw)
 	delta = minf(b.unmoved, 0.05)
 	b.unmoved = 0.0
 	var act: String = act_of(b.kind, state, layers)
 	_turn(b, goal, act, delta)
-	_pose(b, act, t, delta)
+	if Motion.on:
+		_live(b, act, t, delta, goal, Transform3D(Basis(Vector3.UP, b.yaw), at / size), opts.has("sits_on"))
+	else:
+		_pose(b, act, t, delta)
 	b.node.transform = Transform3D(_lean * Basis(Vector3.UP, b.yaw).scaled(Vector3.ONE * size), at)
 	if layers.has("body_warg_rider"):
 		_rider(who, b, row, at, state, t, face, delta, flash, fade, glow, size, opts)
@@ -595,6 +606,84 @@ func _turn(b: Body, goal: float, act: String, delta: float) -> void:
 func _clip_time(k: Kind, act: String, t: float) -> float:
 	var s: Array = k.spans[act]
 	return k.start + float(s[0]) + (fposmod(t, float(s[1])) if s[2] else clampf(t, 0.0, float(s[1])))
+
+
+## Puts the skeleton where the clip has it at a time, and nothing else. For reading a clip.
+func _clip_pose(b: Body, k: Kind, time: float) -> void:
+	for r: Array in b.turn_of:
+		b.bones.set_bone_pose_rotation(r[1], k.clip.rotation_track_interpolate(r[0], time))
+	for r: Array in b.move_of:
+		b.bones.set_bone_pose_position(r[1], k.clip.position_track_interpolate(r[0], time))
+	if b.root_turn >= 0:
+		b.root.transform = Transform3D(Basis(k.clip.rotation_track_interpolate(b.root_turn, time)),
+			k.clip.position_track_interpolate(b.root_move, time) if b.root_move >= 0 else b.root.position)
+
+
+## The same as _pose, with a body in it: see render/motion/Motion.gd.
+func _live(b: Body, act: String, t: float, delta: float, goal: float, stand: Transform3D, sits: bool) -> void:
+	var s: Skeleton3D = b.bones
+	var k: Kind = _kinds[b.kind]
+	var m: Motion.State = b.motion
+	var span: Array = k.spans[act]
+	var about: Dictionary = Motion.steps_of(b.kind, act, float(span[1]), s, m, _between(b), func(at: float) -> void: _clip_pose(b, k, k.start + float(span[0]) + at)) if not m.foot.is_empty() else {}
+	var changed: bool = act != b.act
+	if changed:
+		for r: Array in b.move_of:
+			b.was_at[r[1]] = s.get_bone_pose_position(r[1])
+		b.was_root = b.root.transform
+		b.mix = 0.0 if b.act != "" else 1.0
+		b.mix_for = float(BLEND.get(act, BLEND_ELSE))
+		if Motion.GAITS.has(act) and not Motion.GAITS.has(b.act):
+			m.phase = t
+		b.act = act
+		b.time = t
+	elif bool(span[2]) or absf(t - b.time) < delta * 2.5:
+		b.time = t
+	else:
+		b.time = move_toward(b.time, t, delta * 2.5)      # a technique jumps between drawings; a body has to get there
+	if not sits:
+		b.time = Motion.stride(m, act, b.time, about, delta)
+	var time: float = _clip_time(k, act, b.time)
+	# Whoever turns on the spot takes small steps for it
+	var stepping: float = clampf(absf(b.spin) * 0.16 - 0.12, 0.0, 0.6) if STILL.has(act) and not b.legs.is_empty() else 0.0
+	b.steps += delta * 1.3
+	var step_time: float = _clip_time(k, "walk", b.steps)
+	var new: Array[Quaternion] = []
+	for r: Array in b.turn_of:
+		var q: Quaternion = k.clip.rotation_track_interpolate(r[0], time)
+		if stepping > 0.0 and b.legs.has(r[1]):
+			q = q.slerp(k.clip.rotation_track_interpolate(r[0], step_time), stepping)
+		new.append(q)
+	if changed:
+		for r: Array in b.turn_fingers:                    # a grip hardly changes within a movement
+			s.set_bone_pose_rotation(r[1], k.clip.rotation_track_interpolate(r[0], time))
+		if m.ready and m.shown.size() == new.size():
+			Motion.hand_over(m, new, b.mix_for)
+	if not m.left.is_empty():
+		Motion.carry(m, new, delta)
+	Motion.remember(m, new, delta)
+	for i: int in new.size():
+		s.set_bone_pose_rotation(b.turn_of[i][1], new[i])
+	b.mix = minf(1.0, b.mix + delta / b.mix_for)
+	var mix: float = smoothstep(0.0, 1.0, b.mix)
+	for r: Array in b.move_of:
+		var p: Vector3 = k.clip.position_track_interpolate(r[0], time)
+		s.set_bone_pose_position(r[1], (b.was_at[r[1]] as Vector3).lerp(p, mix) if mix < 1.0 else p)
+	if b.root_turn >= 0:
+		var whole: Transform3D = Transform3D(Basis(k.clip.rotation_track_interpolate(b.root_turn, time)),
+			k.clip.position_track_interpolate(b.root_move, time) if b.root_move >= 0 else b.root.position)
+		b.root.transform = b.was_root.interpolate_with(whole, mix) if mix < 1.0 else whole
+	if act == "death" or sits:
+		return
+	var between: Transform3D = _between(b)
+	Motion.trunk(m, s, between, b.yaw, b.spin, goal, act != "kneel" and act != "sit", delta)
+	if m.foot.size() == 2 and not about.is_empty():
+		var i: int = int(fposmod(b.time / float(span[1]), 1.0) * Motion.SAMPLES) if bool(span[2]) else mini(int(b.time / float(span[1]) * Motion.SAMPLES), Motion.SAMPLES - 1)
+		var down: Array = [about["down"][0][i], about["down"][1][i]]
+		if stepping > 0.05:
+			var n: int = int(fposmod(b.steps / float(k.spans["walk"][1]), 1.0) * 2.0)
+			down[n] = false
+		Motion.feet(m, s, between, stand, down, delta)
 
 
 func _pose(b: Body, act: String, t: float, delta: float) -> void:
