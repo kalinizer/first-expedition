@@ -11,7 +11,7 @@
 	"whole": " and learns {word} whole.",
 	"wrong": " and learns {word} from {from}, with one mistake: {what}.",
 	"none": " and learns nothing tonight.",
-	"feud": "{name} and {other} cannot stand each other, so nothing passes between them."},
+	"feud": "{name} and {other} cannot stand each other."},
 "mistakes": {"side": "a side is wrong", "order": "two steps are swapped", "role": "who does what is wrong", "missing": "a step is missing"},
 "screen": {
 	"open": "Lay the table",

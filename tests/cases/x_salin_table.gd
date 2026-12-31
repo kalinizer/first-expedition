@@ -293,6 +293,20 @@ func _screen() -> void:
 				check(not is_instance_valid(o) or o.is_queued_for_deletion(), "and the page closes")
 			port.queue_free()
 			await suite.process_frame
+	for on: bool in [true, false]:
+		g.session = _home(5)
+		_give(g.session, 0, "did")
+		Salin.switch(g.session, "table", on)
+		var hud: MasterCommandHUD = (load("res://ui/hud/MasterCommandHUD.tscn") as PackedScene).instantiate()
+		suite.root.add_child(hud)
+		await suite.process_frame
+		same(hud._supper.visible, on, "the button is there only with Salin (%s)" % on)
+		if on:
+			g.session.seat_table(ids(g.session, 5))
+			hud.refresh()
+			check(not hud._supper.visible, "and gone once they have sat down")
+		hud.queue_free()
+		await suite.process_frame
 	g.session = kept
 	g.autosave = saves
 	g.paused = false

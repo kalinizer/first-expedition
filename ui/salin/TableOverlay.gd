@@ -135,8 +135,9 @@ func _holds(book: Dictionary, id: String) -> Dictionary:
 	var mine: Array = _at_table().filter(func(m: String) -> bool: return (only == "" or m == only) and not SalinCore.of(book, id, m).is_empty())
 	if mine.is_empty():
 		return {}
+	var saw: bool = mine.any(func(m: String) -> bool: return SalinCore.of(book, id, m)["how"] != "heard")
 	if mine.size() > 1:
-		return {"sign": "eye", "text": str(words()["many"]).format({"n": mine.size()})}
+		return {"sign": "eye" if saw else "", "text": str(words()["many"]).format({"n": mine.size()})}
 	var c: Dictionary = SalinCore.of(book, id, mine[0])
 	if not SalinCore.right(book, c["version"]):
 		return {"sign": "", "text": words()["mistaken"]}
@@ -187,6 +188,7 @@ func _draw_table() -> void:
 class Seat extends Button:
 	var _sign: Control
 	var _eye: TextureRect
+	var _small_eye: TextureRect             # was there for one word, and would learn another
 	var _how: Label
 	var _note: Label
 	var _lesson: Dictionary = {}
@@ -217,12 +219,16 @@ class Seat extends Button:
 		add_child(all)
 		for c: Node in find_children("*", "Control", true, false):
 			(c as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_small_eye = UiKit.glyph("eye", 18, UiKit.TEXT)
+		_small_eye.position = Vector2(4, 3)
+		add_child(_small_eye)
 
 	func show_state(lesson: Dictionary, holds: Dictionary, picked: bool, told: bool) -> void:
 		_lesson = lesson
 		var learns: bool = not lesson.is_empty()
 		_sign.visible = learns
 		_eye.visible = not learns and holds.get("sign", "") == "eye"
+		_small_eye.visible = learns and holds.get("sign", "") == "eye"
 		_how.visible = learns
 		if learns:
 			_how.text = TableOverlay.words()["whole" if lesson["right"] else "wrong"]
