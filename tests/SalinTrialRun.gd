@@ -1,7 +1,7 @@
 class_name SalinTrialRun extends RefCounted
 ## The body of tests/SalinTrial.gd, apart because it names project classes. One line a fight, then the sums.
 
-const ALL: Array[String] = ["none", "good", "normal", "lazy"]
+const ALL: Array[String] = ["none", "none_picked", "good", "normal", "lazy"]
 
 
 func run(a: PackedStringArray) -> void:
@@ -17,7 +17,10 @@ func run(a: PackedStringArray) -> void:
 
 static func fight(f: int, n: int, off: int, who: String) -> Dictionary:
 	var s: GameSession = squad(f, n, off)
-	s.start_expedition(f, TestCase.ids(s), s.heroes[1].hero_id)
+	var go: Array[String] = TestCase.ids(s)
+	if who in ["good", "none_picked"]:       # none_picked: the same people as good, and not a word
+		go = _picked(s, f, off)
+	s.start_expedition(f, go, go[1])
 	s.raid.turn = {}
 	var count: Dictionary = {"shouts": 0, "worked": 0, "lines": []}
 	var bot: TestBot = TestBot.new(s)
@@ -25,12 +28,12 @@ static func fight(f: int, n: int, off: int, who: String) -> Dictionary:
 		s.raid.tick()
 		for e: Dictionary in s.raid.events:
 			if e["t"] == "salin_line":
-				count["worked"] += int(str(e["text"]).begins_with("It worked"))
+				count["worked"] += int(e["worked"])
 				count["lines"].append(e["text"])
 		if s.raid.ticks % 6 == 0:
 			if (SalinFight.state(s.raid)["now"] as Dictionary).is_empty():
 				bot._command(s.raid)     # nobody calls people away from a word they have just shouted
-			if who != "none" and wants(s.raid, who) and s.shout_word("well")["ok"]:
+			if not who.begins_with("none") and wants(s.raid, who) and s.shout_word("well")["ok"]:
 				count["shouts"] += 1
 	var ours: Array = s.raid.units.filter(func(u: CombatUnit) -> bool: return u.team == 0)
 	return {"won": int(s.raid.outcome == "clear"), "dead": ours.filter(func(u: CombatUnit) -> bool: return u.dead).size(), "seconds": roundi(s.raid.time),
@@ -48,8 +51,23 @@ static func squad(f: int, n: int, off: int) -> GameSession:
 	return s
 
 
+## Whoever only heard of it stays at home, and two who came later go instead, as strong as the others.
+static func _picked(s: GameSession, f: int, off: int) -> Array[String]:
+	s.citadel.gold = maxi(s.citadel.gold, 5000)
+	s.summon("normal")
+	s.summon("normal")
+	TestCase.calm(s)
+	for h: HeroData in s.heroes.slice(5):
+		WayTrialRun.ready_for(h, maxi(1, f + f / 2 + 3 - off), 2 + f / 11)
+	var out: Array[String] = []
+	for h: HeroData in s.heroes:
+		if out.size() < 5 and SalinCore.of(Salin.book(s), h.hero_id, "well").get("how", "") != "heard":
+			out.append(h.hero_id)
+	return out
+
+
 ## lazy: whenever the button is free. normal: when somebody shoots at them and nobody who knows it is badly hurt.
-## good: also only when both who were there are free, rested enough, near it, and the target has not heard it before.
+## good: leaves at home who only heard of it, and shouts only when both who were there are free, rested enough, near it, and the target has not heard it before.
 static func wants(sim: CombatSimulator, who: String) -> bool:
 	if SalinFight.problem(sim, "well") != "":
 		return false

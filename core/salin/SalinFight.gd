@@ -1,8 +1,9 @@
 class_name SalinFight extends RefCounted
 ## Stage 1: a word shouted in a fight. Everybody who knows it does what their own copy says, right or wrong.
 ## sim.mind["salin"]["fight"]: see docs/SALIN.md. Beside what stands there:
-##   word:    fits, roles, who {role: hero id of whoever did it}, and in a carrier: wrong {role: line key of what is wrong with it}
-##   now:     axis (from the target towards the bait's side), step, left (seconds for this step), last_step, wary, slow {uid: pace}, out {uid: why}, hit ("", "plain", "open")
+##   word:    fits, roles, truth (the beats as it was), who {role: hero id of whoever did it}, and in a carrier: wrong {role: line key of what is wrong with it}
+##   now:     axis (from the target towards the bait's side), step, left (seconds for this step), last_step, wary, slow {uid: pace}, out {uid: why}, hit ("", "plain", "open"), by (whose blow that was),
+##            struck {uid: when}, late (uid of the first who did not get done in time, or -1), told (the mistake is told already)
 ##   uses:    hero id -> how often while tired; rest: seconds until the next shout
 ## A side is always seen from the target: "front" is where the squad stood when it was shouted.
 
@@ -19,11 +20,11 @@ static func state(sim: CombatSimulator) -> Dictionary:
 
 # ------------------------------------------------------------------ before the fight
 
-## The ready-made word: two did it, one or two were told. Everybody who comes later is a stranger to it.
+## The ready-made word: two did it, one or two were told. It waits until there is somebody to tell. Everybody who comes later is a stranger to it.
 static func begin(s: GameSession) -> void:
 	var book: Dictionary = Salin.book(s)
 	var ready: Dictionary = Salin.table()["ready"]
-	if book["moments"].has(ready["id"]) or s.heroes.size() < (ready["roles"] as Array).size():
+	if book["moments"].has(ready["id"]) or s.heroes.size() <= (ready["roles"] as Array).size():
 		return
 	var luck: DeterministicStream = DeterministicStream.derive(s.root, "SALIN", 0)
 	var first: Array = luck.shuffled(s.heroes.slice(0, 5))
@@ -48,6 +49,7 @@ static func lay(s: GameSession) -> void:
 	var book: Dictionary = Salin.book(s)
 	var people: Array = s.raid.units.filter(func(u: CombatUnit) -> bool: return u.hero != null).map(func(u: CombatUnit) -> String: return u.hero.hero_id)
 	people.append_array(s.raid.bench.keys().filter(func(id: String) -> bool: return not people.has(id)))
+	people.append_array(s.support.filter(func(id: String) -> bool: return not people.has(id)))      # Party 2 may step in later
 	var list: Array = []
 	for id: String in book["moments"]:
 		var m: Dictionary = book["moments"][id]
@@ -58,7 +60,7 @@ static func lay(s: GameSession) -> void:
 				var change: Dictionary = book["versions"][c["version"]]["change"]
 				carriers[who] = {"how": c["how"], "version": c["version"], "from": c["from"], "right": change.is_empty(),
 					"beats": SalinCore.beats(book, c["version"]), "wrong": _wrong(m, change)}
-		list.append({"id": id, "word": m["word"], "carriers": carriers, "fits": str(m.get("fits", "")), "roles": (m["roles"] as Array).duplicate(), "who": (m.get("who", {}) as Dictionary).duplicate()})
+		list.append({"id": id, "word": m["word"], "carriers": carriers, "fits": str(m.get("fits", "")), "roles": (m["roles"] as Array).duplicate(), "truth": (m["beats"] as Array).duplicate(true), "who": (m.get("who", {}) as Dictionary).duplicate()})
 	s.raid.mind["salin"]["fight"] = {"words": list, "now": {}, "tired": {}, "uses": {}, "heard": {}, "last": "", "rest": 0.0}
 
 
@@ -108,6 +110,8 @@ static func problem(sim: CombatSimulator, id: String) -> String:
 		return no["unknown"]
 	if sim.outcome != "" or sim.ctl.evac_called:
 		return no["over"]
+	if NightWatch.quiet(sim):
+		return no["dark"]
 	if not (f["now"] as Dictionary).is_empty():
 		return no["busy"]
 	if float(f["rest"]) > 0.0:
@@ -129,6 +133,7 @@ static func order(sim: CombatSimulator, id: String, bluff: bool) -> Dictionary:
 	if why != "":
 		return GameSession.no(why)
 	Rewatch.note(sim, "salin", [id, bluff])
+	Parley.broken(sim)
 	var t: Dictionary = table()
 	var f: Dictionary = state(sim)
 	var w: Dictionary = _word(f, id)
@@ -139,7 +144,7 @@ static func order(sim: CombatSimulator, id: String, bluff: bool) -> Dictionary:
 	sim.events.append({"t": "salin", "id": id, "word": w["word"], "bluff": bluff})
 	if here.is_empty():
 		_listen(sim, f, here, mark)
-		_say(sim, f, _line("nobody", {"word": w["word"]}), -1)
+		_say(sim, f, _line("nobody", {"word": w["word"]}), -1, false)
 	else:
 		_begin(sim, f, w, mark, here, bluff)
 	Theft.heard(sim, id, bluff)
@@ -159,7 +164,7 @@ static func _begin(sim: CombatSimulator, f: Dictionary, w: Dictionary, mark: Com
 		middle += _body(sim, id).pos / cast.size()
 	var axis: Vector2 = (middle - mark.pos).normalized() if middle.distance_to(mark.pos) > 0.1 else Vector2.LEFT
 	var now: Dictionary = {"id": w["id"], "bluff": bluff, "target": mark.uid, "since": sim.time, "wait": float(t["wait"]), "cast": cast, "does": {}, "why": "",
-		"axis": axis, "step": 0, "left": float(t["step"]), "last_step": 0, "wary": false, "slow": {}, "out": {}, "hit": ""}
+		"axis": axis, "step": 0, "left": float(t["step"]), "last_step": 0, "wary": false, "slow": {}, "out": {}, "hit": "", "by": -1, "struck": {}, "late": -1, "told": false}
 	for role: String in cast:
 		var u: CombatUnit = _body(sim, cast[role])
 		var c: Dictionary = w["carriers"][cast[role]]
@@ -188,9 +193,15 @@ static func _begin(sim: CombatSimulator, f: Dictionary, w: Dictionary, mark: Com
 
 
 ## Who takes which part: whoever took it then, and after them those who did it, saw it, heard it, the nearest first.
+## The ready-made word is there to show what this is about: when somebody who did it and somebody who was told are both here, each gets a
+## part, and whoever was told gets the one they have wrong. Who does not want that leaves them at home.
 static func _cast(f: Dictionary, w: Dictionary, here: Array[CombatUnit], mark: CombatUnit) -> Dictionary:
 	var free: Array[CombatUnit] = here.filter(func(u: CombatUnit) -> bool: return not _fed_up(f, u))
 	var out: Dictionary = {}
+	if w["id"] == Salin.table()["ready"]["id"]:
+		out = _mixed(w, free, mark)
+		if not out.is_empty():
+			return out
 	for role: String in w["roles"]:
 		for u: CombatUnit in free:
 			if str((w["who"] as Dictionary).get(role, "")) == u.hero.hero_id:
@@ -207,6 +218,41 @@ static func _cast(f: Dictionary, w: Dictionary, here: Array[CombatUnit], mark: C
 	for role: String in w["roles"]:
 		if not out.has(role) and not free.is_empty():
 			out[role] = free.pop_front().hero.hero_id
+	return out
+
+
+static func _mixed(w: Dictionary, free: Array[CombatUnit], mark: CombatUnit) -> Dictionary:
+	var told: CombatUnit = null
+	var top: float = INF
+	for u: CombatUnit in free:
+		var c: Dictionary = w["carriers"][u.hero.hero_id]
+		var far: float = u.pos.distance_to(mark.pos) + (1000.0 if (c["wrong"] as Dictionary).is_empty() else 0.0)
+		if c["how"] == "heard" and far < top:
+			top = far
+			told = u
+	if told == null:
+		return {}
+	var wrong: Dictionary = w["carriers"][told.hero.hero_id]["wrong"]
+	var theirs: String = w["roles"][-1]
+	for role: String in w["roles"]:
+		if wrong.has(role):
+			theirs = role
+	var out: Dictionary = {}
+	for role: String in w["roles"]:
+		if role == theirs:
+			out[role] = told.hero.hero_id
+			continue
+		var best: CombatUnit = null
+		top = INF
+		for u: CombatUnit in free:
+			var id: String = u.hero.hero_id
+			var far: float = u.pos.distance_to(mark.pos) - (1000.0 if str((w["who"] as Dictionary).get(role, "")) == id else 0.0)
+			if w["carriers"][id]["how"] == "did" and not out.values().has(id) and far < top:
+				top = far
+				best = u
+		if best == null:
+			return {}
+		out[role] = best.hero.hero_id
 	return out
 
 
@@ -247,13 +293,9 @@ static func _fed_up(f: Dictionary, u: CombatUnit) -> bool:
 	return int(f["uses"].get(u.hero.hero_id, 0)) >= int(table()["often"])
 
 
+## fits: "" for anybody, a kind of enemy, or a sort as SalinMoments writes it down. "archer" is everybody who shoots or throws.
 static func fits(w: Dictionary, m: CombatUnit) -> bool:
-	match str(w["fits"]):
-		"":
-			return true
-		"archer":
-			return m.style != "melee" and not m.boss
-	return m.kind == w["fits"]
+	return str(w["fits"]) in ["", m.kind, SalinMoments.fits(m)] or w["fits"] == "archer" and m.style != "melee" and not m.boss
 
 
 ## The one it is about: the nearest it fits, one they can get at first.
@@ -307,14 +349,14 @@ static func _places(sim: CombatSimulator, now: Dictionary, mark: CombatUnit) -> 
 		var u: CombatUnit = sim.unit(uid)
 		var before: Vector2 = u.pos
 		for b: Dictionary in now["does"][uid]:
-			if not b["done"] or b["does"] == "bait":
+			if not b["done"] or b["does"] in ["bait", "hold"]:
 				var about: CombatUnit = mark
 				if b["to"] == "mate":
 					for other: int in now["does"]:
 						about = sim.unit(other) if other != uid else about
 				if b["side"] != "":
 					b["at"] = _spot(sim, about.pos, _way(now["axis"], b["side"]), _reach(u))
-				elif b["does"] == "strike":
+				elif b["does"] == "strike" or b["does"] == "hold" and b["to"] == "target":
 					b["at"] = before if before.distance_to(about.pos) <= _reach(u) + about.radius + 0.3 else about.pos + (before - about.pos).normalized() * _reach(u)
 				else:
 					b["at"] = before
@@ -350,8 +392,12 @@ static func tick(sim: CombatSimulator, dt: float) -> void:
 	if float(now["wait"]) > 0.0:
 		now["wait"] = maxf(0.0, float(now["wait"]) - dt)
 		return
-	if now["why"] == "":
-		now["why"] = _mistake(sim, f, now).get("text", "")
+	if not now["told"]:                      # they start, and whoever has it wrong can be seen to
+		now["told"] = true
+		var wrong: Dictionary = _mistake(sim, f, now)
+		if not wrong.is_empty():
+			now["why"] = wrong["text"]
+			_say(sim, f, wrong["text"], wrong["uid"], false)
 	var bait: CombatUnit = _bait(sim, now)
 	if bait != null and not now["wary"] and float(bait.special_cd.get("covering", 0.0)) > 0.0 and bait.pos.distance_to(mark.pos) < CombatSimulator.ACT_REACH and sim.bp.sees(mark.pos, bait.pos):
 		mark.target = bait.uid               # with "covering" this decides whom it goes for, and whom the arrow on the string is for
@@ -363,9 +409,11 @@ static func tick(sim: CombatSimulator, dt: float) -> void:
 			open.append_array((now["does"][uid] as Array).filter(func(b: Dictionary) -> bool: return b["when"] == now["step"] and not b["done"]))
 		if not open.is_empty() and now["left"] > 0.0:
 			return
+		if not open.is_empty():
+			_slowest(sim, now, mark)
 		for b: Dictionary in open:           # out of time: the others do not wait for it
 			b["done"] = true
-			now["late"] = true
+			b["given_up"] = true
 		now["step"] = int(now["step"]) + 1
 		now["left"] = float(table()["step"])
 	_end(sim, f, now, mark)
@@ -389,9 +437,9 @@ static func turn(sim: CombatSimulator, u: CombatUnit, dt: float) -> bool:
 			_act(sim, now, u, mark, b, dt)
 			return true
 		later = later or not b["done"]
-		if b["done"] and b["does"] == "bait":
+		if b["done"] and b["does"] in ["bait", "hold"]:
 			bait = b
-	if not bait.is_empty():                  # goes on being looked at until it is over
+	if not bait.is_empty():                  # goes on being looked at, or holding it, until it is over
 		_act(sim, now, u, mark, bait, dt)
 		return true
 	return later and _stand(sim, u, mark)
@@ -411,8 +459,9 @@ static func _act(sim: CombatSimulator, now: Dictionary, u: CombatUnit, mark: Com
 	u.target = mark.uid
 	var at: Vector2 = b["at"]
 	match b["does"]:
-		"bait":
-			if not now["wary"]:
+		"bait", "hold":
+			var near: bool = u.pos.distance_to(at) <= 1.0
+			if not now["wary"] and b["to"] == "target":
 				u.special_cd["covering"] = 0.3       # what the enemy goes by when somebody gets in the way, see SquadMind
 			if u.pos.distance_to(at) > 0.6:
 				sim._walk(u, at, dt, _pace(now, u))
@@ -422,8 +471,11 @@ static func _act(sim: CombatSimulator, now: Dictionary, u: CombatUnit, mark: Com
 					sim._swing(u)
 				elif u.state_time > 0.45 or u.state == "walk":
 					u.set_state("idle")
-			if u.pos.distance_to(at) <= 1.0 and (now["wary"] or mark.target == u.uid):
-				b["done"] = true
+			if b["does"] == "bait":
+				b["done"] = b["done"] or near and (now["wary"] or mark.target == u.uid)
+			elif near or b.has("held"):      # first there, and then for as long as it takes
+				b["held"] = float(b.get("held", 0.0)) + dt
+				b["done"] = b["done"] or float(b["held"]) >= float(table()["hold"])
 		"round":
 			var there: bool = absf((u.pos - mark.pos).angle_to(at - mark.pos)) < 0.6 and u.pos.distance_to(mark.pos) <= _reach(u) + 0.9
 			if u.pos.distance_to(at) <= 0.6 or there and sim.bp.together(u.pos, mark.pos):
@@ -431,26 +483,24 @@ static func _act(sim: CombatSimulator, now: Dictionary, u: CombatUnit, mark: Com
 				_stand(sim, u, mark)
 			else:
 				sim._walk(u, _round(sim, u.pos, mark.pos, at, b), dt, _pace(now, u))
-		"hold":
-			b["held"] = float(b.get("held", 0.0)) + dt
-			b["done"] = b["held"] >= float(table()["hold"])
-			_stand(sim, u, mark)
 		"strike":
 			var reach: float = u.reach if u.style == "melee" else minf(u.reach, float(table()["far"]) + 1.0)
 			if u.pos.distance_to(mark.pos) - mark.radius > reach or not sim.bp.sees(u.pos, mark.pos):
 				sim._walk(u, mark.pos, dt, _pace(now, u))
 				return
 			b["done"] = true
-			var open: bool = _open(sim, now, u, mark)
+			var w: Dictionary = _word(state(sim), now["id"])
+			var open: bool = _open(sim, now, w, u, mark)
+			now["struck"][u.uid] = sim.time
+			now["by"] = u.uid if open or now["hit"] == "" else now["by"]
 			now["hit"] = "open" if open or now["hit"] == "open" else "plain"
-			now["by"] = u.uid if open or not now.has("by") else now["by"]
 			sim._face(u, mark.pos)
 			u.set_state(u.swing, true)
 			u.cooldown = u.interval
 			if u.style != "melee":
 				sim.events.append({"t": "shoot", "uid": u.uid, "kind": u.style})
 			sim._strain(u, CombatSimulator.SWING_WIND * u.interval)
-			sim._strike(u, mark, float(table()["plain"]) if not open else float(table()["boss"]) if mark.boss else float(table()["open"]))
+			sim._strike(u, mark, float(table()["plain"]) if not open else _worth(w, mark))
 			if open and mark.active() and not mark.boss:
 				mark.windup = -1.0
 				mark.stagger = maxf(mark.stagger, float(table()["reel"]))
@@ -484,21 +534,60 @@ static func _open_curve(sim: CombatSimulator, about: Vector2, arm: Vector2, angl
 	return true
 
 
+static func _has(beats: Array, acts: Array) -> bool:
+	return beats.any(func(b: Dictionary) -> bool: return acts.has(b["does"]))
+
+
 ## Whoever the target is looking at because of the word, or null.
 static func _bait(sim: CombatSimulator, now: Dictionary) -> CombatUnit:
 	for uid: int in now["does"]:
-		if (now["does"][uid] as Array).any(func(b: Dictionary) -> bool: return b["does"] == "bait"):
+		if (now["does"][uid] as Array).any(func(b: Dictionary) -> bool: return b["does"] in ["bait", "hold"] and b["to"] == "target"):
 			return sim.unit(uid)
 	return null
 
 
-## Behind or beside it, while it looks at somebody who is there to be looked at.
-static func _open(sim: CombatSimulator, now: Dictionary, u: CombatUnit, mark: CombatUnit) -> bool:
+## What a blow is worth when it came as it did then: most from behind somebody's back, less when they only hold it or strike together.
+static func _worth(w: Dictionary, mark: CombatUnit) -> float:
+	var best: bool = _has(w["truth"], ["bait"]) and _has(w["truth"], ["round"])
+	return float(table()[("boss" if best else "boss_joined") if mark.boss else "open" if best else "joined"])
+
+
+## Whether this blow comes as it did then. With somebody to look at or to hold it: while it looks at them, and from behind or beside if
+## somebody went round then. With blows only: right after somebody else's.
+static func _open(sim: CombatSimulator, now: Dictionary, w: Dictionary, u: CombatUnit, mark: CombatUnit) -> bool:
+	if not _has(w["truth"], ["bait", "hold"]):
+		for uid: int in now["struck"]:
+			if uid != u.uid and sim.time - float(now["struck"][uid]) <= float(table()["together"]):
+				return true
+		return false
 	for uid: int in now["does"]:
-		var o: CombatUnit = sim.unit(uid)
-		if o != u and mark.target == uid and (now["does"][uid] as Array).any(func(b: Dictionary) -> bool: return b["does"] == "bait" and b["done"]):
-			return (o.pos - mark.pos).normalized().dot((u.pos - mark.pos).normalized()) <= 0.25
+		if uid != u.uid and mark.target == uid and (now["does"][uid] as Array).any(func(b: Dictionary) -> bool: return b["does"] in ["bait", "hold"] and b["done"]):
+			return not _has(w["truth"], ["round"]) or _apart(sim.unit(uid), u, mark)
 	return false
+
+
+static func _apart(a: CombatUnit, b: CombatUnit, mark: CombatUnit) -> bool:
+	return (a.pos - mark.pos).normalized().dot((b.pos - mark.pos).normalized()) <= 0.25
+
+
+## Out of time: remembers the first who was not where they should have been. Whoever only waits to be looked at is not late.
+static func _slowest(sim: CombatSimulator, now: Dictionary, _mark: CombatUnit) -> void:
+	for uid: int in now["does"]:
+		for b: Dictionary in now["does"][uid]:
+			if now["late"] == -1 and not b["done"] and int(b["when"]) == int(now["step"]) and (b["does"] != "bait" or sim.unit(uid).pos.distance_to(b["at"]) > 1.0):
+				now["late"] = uid
+
+
+## A word in which nobody strikes: it came off when everybody did their part, one on each side of it.
+static func _all_done(sim: CombatSimulator, now: Dictionary, w: Dictionary, mark: CombatUnit) -> bool:
+	if _has(w["truth"], ["strike"]) or not mark.active() or now["wary"] or (now["does"] as Dictionary).size() < (w["roles"] as Array).size():
+		return false
+	var there: Array[CombatUnit] = []
+	for uid: int in now["does"]:
+		if (now["does"][uid] as Array).is_empty() or (now["does"][uid] as Array).any(func(b: Dictionary) -> bool: return not b["done"] or b.get("given_up", false)):
+			return false
+		there.append(sim.unit(uid))
+	return not _has(w["truth"], ["round"]) or _apart(there[0], there[-1], mark)
 
 
 # ------------------------------------------------------------------ the one line afterwards
@@ -509,14 +598,17 @@ static func _end(sim: CombatSimulator, f: Dictionary, now: Dictionary, mark: Com
 		if not (now["does"][uid] as Array).is_empty():
 			u.special_cd["covering"] = 0.0
 			u.target = -1
+	if now["late"] == -1 and float(now["wait"]) <= 0.0 and mark.active():
+		_slowest(sim, now, mark)
 	var told: Dictionary = _verdict(sim, f, now, mark)
 	f["now"] = {}
-	_say(sim, f, told["text"], told["uid"])
+	if told["text"] != now["why"]:           # a mistake has been told when they started
+		_say(sim, f, told["text"], told["uid"], told.get("worked", false))
 
 
-static func _say(sim: CombatSimulator, f: Dictionary, text: String, uid: int) -> void:
+static func _say(sim: CombatSimulator, f: Dictionary, text: String, uid: int, worked: bool) -> void:
 	f["last"] = text
-	sim.events.append({"t": "salin_line", "text": text, "uid": uid})
+	sim.events.append({"t": "salin_line", "text": text, "uid": uid, "worked": worked})
 
 
 static func _line(key: String, names: Dictionary) -> String:
@@ -533,7 +625,7 @@ static func _mistake(sim: CombatSimulator, f: Dictionary, now: Dictionary) -> Di
 			var key: String = c["wrong"][role]
 			if now["bluff"] and Salin.table()["sides"].has(key):
 				key = Salin.table()["sides"][key]
-			return {"text": str(table()["how"][c["how"]]).format({"who": u.label, "what": table()["what"][key]}), "uid": u.uid}
+			return {"text": str(table()["how"][c["how"]]).format({"who": u.label, "what": table()["what"][key]}), "uid": u.uid, "how": c["how"], "name": u.label}
 	return {}
 
 
@@ -543,27 +635,38 @@ static func _verdict(sim: CombatSimulator, f: Dictionary, now: Dictionary, mark:
 	var bait: CombatUnit = _bait(sim, now)
 	var last: CombatUnit = _body(sim, (now["cast"] as Dictionary).values()[-1])
 	var names: Dictionary = {"word": w["word"], "who": last.label, "bait": bait.label if bait != null else ""}
-	if now["hit"] == "open":
-		names["who"] = sim.unit(now["by"]).label
-		return {"text": _line("worked", names), "uid": now["by"]}
 	var wrong: Dictionary = _mistake(sim, f, now)
+	var all: bool = _all_done(sim, now, w, mark)
+	if now["hit"] == "open" or all:
+		var by: int = last.uid if all else int(now["by"])
+		if not wrong.is_empty():
+			return {"text": str(table()["though"][wrong["how"]]).format({"who": wrong["name"]}), "uid": wrong["uid"], "worked": true}
+		names["who"] = sim.unit(by).label
+		return {"text": _line("worked" if bait != null and _has(w["truth"], ["bait"]) else "as_then", names), "uid": by, "worked": true}
 	if not wrong.is_empty():
 		return wrong
 	for uid: int in now["out"]:
 		names["who"] = sim.unit(uid).label
 		return {"text": _line(now["out"][uid], names), "uid": uid}
 	var key: String = "nothing"
+	var who: CombatUnit = last
 	if (now["cast"] as Dictionary).size() < (w["roles"] as Array).size():
 		key = "alone"
-	elif now["hit"] == "" and not mark.active():
+	elif not mark.active() and not now["struck"].has(last.uid):
 		key = "down" if mark.dead else "away"
 	elif now["wary"] and bait != null:
 		key = "wary"
-	elif now["hit"] == "":
-		key = "late"
-	elif bait != null:
-		key = "looked" if mark.target != bait.uid else "seen"
-	return {"text": _line(key, names), "uid": last.uid}
+	elif now["late"] != -1:
+		who = sim.unit(now["late"])
+		key = "tired" if now["slow"].has(who.uid) else "late"
+	elif bait != null and mark.active():
+		if mark.target != bait.uid:
+			key = "looked"
+		elif now["hit"] != "":
+			key = "seen"
+			who = sim.unit(now["by"])
+	names["who"] = who.label
+	return {"text": _line(key, names), "uid": who.uid}
 
 
 static func after(_s: GameSession, _r: Dictionary) -> void:
