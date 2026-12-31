@@ -1,7 +1,19 @@
 """What people wear, by the names the game knows. Every one fills the whole body but the head. Run by cast.py after tailor.py."""
 CHESTZ=nk.z-.20*k; HIPS=("pelvis",); hem_z=pz-.02*k
 def base_legs(ramp="under",fold=.0050): return suit(LEGS,.005*k,ramp,fold=fold,relax=2,z=(JN("calf_l")[2]*.42,9),thick=0,fine_=.60)
-def bare_neck(): shell(("spine_03","clavicle"),0,paint("skin"),"body",z=(nk.z-.13*k,9),fine_=.9,keep=lambda c:abs(c[0])<.13*k)
+CHIN=min(q[2] for q in HEADP if q[1]<HX[1]+.03*SC)
+def bare_neck():
+    """The top of the chest, and a neck that runs up inside the head."""
+    shell(("spine_03","clavicle"),0,paint("skin"),"body",z=(nk.z-.13*k,nk.z+.012*k),fine_=.9,keep=lambda c:abs(c[0])<.13*k)
+    lo=np.array([nk.x,nk.y-.004*k,nk.z-.030*k]); hi=np.array([0,HX[1]+.078*SC,CHIN+.050*SC]); R_=(.0600 if MAN else .0490)*k; seg=20; v=[];ws=[]
+    for j in range(7):
+        u=j/6; c=lerp(lo,hi,u); r=R_*(1.12-.20*math.sin(min(1,u*1.5)*math.pi/2)+(.16 if j==0 else 0))
+        for i in range(seg): a=R(360*i/seg); cord=.05*(bump(a,.55,.22)+bump(a,2*math.pi-.55,.22))*math.sin(math.pi*min(1,u*1.2)); v.append(c+np.array([math.sin(a)*r*(1+cord),-math.cos(a)*r*(1.08+cord),0])); ws.append({"spine_03":max(0,.5-u*2),"neck_01":1-max(0,.5-u*2)-max(0,u*1.6-.6),"head":max(0,u*1.6-.6)})
+    o=mesh("neck",v,[(j*seg+i,j*seg+(i+1)%seg,(j+1)*seg+(i+1)%seg,(j+1)*seg+i) for j in range(6) for i in range(seg)],paint("skin")); fix(o); o["fine"]=1.0
+    for i,w in enumerate(ws):
+        for b_,x in w.items():
+            if x>.004: (o.vertex_groups.get(b_) or o.vertex_groups.new(name=b_)).add([i],x,"REPLACE")
+    m=o.modifiers.new("arm","ARMATURE"); m.object=p.rig; o.parent=p.rig; return o
 def palms(gloves=None): 
     limb=lambda x:x.startswith(("hand","index","middle","ring","pinky","thumb")); shell(limb,.0030*k if gloves else 0,paint(gloves or "skin"),"body",fine_=.42)
 def glove(ramp="lea",flare=.016): palms(ramp); [tube_(JN("lowerarm_"+sd),JN("hand_"+sd),[.70,.82,.96],[.020+flare,.017,.010],ramp,"lowerarm_"+sd,14,ramp,None,.0036) for sd in "rl"]

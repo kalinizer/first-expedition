@@ -223,7 +223,8 @@ static func kind_of(layers: Array[String]) -> String:
 
 static var _cuts: Dictionary = {}         # worked out once for each set of looks
 
-## The haircut of somebody's portrait. "" when their looks do not say.
+## The haircut and the face of somebody's portrait, as "crop;lean.o;2": the cut, the kind of face (see FACES in tools/figures/vhead.py) with
+## .o for a face that has seen a lot, and the colour of the eyes. "" when their looks do not say.
 static func cut_of(visual: Dictionary) -> String:
 	if visual.is_empty():
 		return ""
@@ -231,14 +232,29 @@ static func cut_of(visual: Dictionary) -> String:
 	if not _cuts.has(key):
 		if _cuts.size() > 400:
 			_cuts.clear()
-		_cuts[key] = Dna.pick(Dna.of(visual), "hair")
+		var d: PackedByteArray = Dna.of(visual)
+		_cuts[key] = "%s;%s;%d" % [Dna.pick(d, "hair"), face_of(d), d[Dna.place("iris")] % PersonLook.IRIS.size()]
 	return _cuts[key]
+
+
+## Which kind of face comes nearest to these genes.
+static func face_of(d: PackedByteArray) -> String:
+	var age: float = Dna.much(d, "age")
+	var heavy: float = Dna.slide(d, "heavy") + Dna.slide(d, "wide") + Dna.slide(d, "jaw") * 0.7
+	var slim: float = Dna.slide(d, "long") + Dna.slide(d, "cheek") * 0.5 - Dna.slide(d, "cheek_full") * 0.7 - Dna.slide(d, "heavy") * 0.6
+	var fine: float = Dna.much(d, "grace") * 1.4 - 0.7 - Dna.slide(d, "jaw") * 0.4
+	var kind: String = "base"
+	if age > 0.62: kind = "worn"
+	elif maxf(heavy, maxf(slim, fine)) > 0.25: kind = "broad" if heavy >= maxf(slim, fine) else "lean" if slim >= fine else "fine"
+	return kind + (".o" if age > 0.5 else "")
 
 
 ## The pieces for a set of layers. cut: the exact haircut, when it is known; the layers only say roughly.
 static func pieces_of(kind: String, layers: Array[String], cut: String = "") -> Array[String]:
 	var out: Array[String] = []
 	var known: Dictionary = _kind(kind).pieces
+	var face: String = cut.get_slice(";", 1) if cut.contains(";") else ""
+	cut = cut.get_slice(";", 0)
 	var whole: bool = layers.any(func(l: String) -> bool: return l.begins_with("body_") or l.begins_with("head_"))
 	for l: String in ["face", "eyes", "shut", "brows"]:
 		if known.has(l) and whole:       # a weapon can also lie about by itself
@@ -260,7 +276,37 @@ static func pieces_of(kind: String, layers: Array[String], cut: String = "") -> 
 		for p: String in add_these:
 			if known.has(p) and not out.has(p):
 				out.append(p)
+	if face != "" and _kind(kind).shapes.has("face"):
+		for i: int in out.size():
+			if out[i] in ["face", "eyes", "brows"]:
+				out[i] += "#" + face
 	return out
+
+
+## The corners of a piece. "face#lean.o" is the face with that shape, and marked by the years.
+static func _piece(k: Kind, p: String) -> Array:
+	var plain: String = p.get_slice("#", 0)
+	var a: Array = k.pieces[plain]
+	if plain == p:
+		return a
+	a = a.duplicate()
+	var how: String = p.get_slice("#", 1)
+	var by: Dictionary = k.shapes.get(plain, {})
+	for shape: String in ["f_" + how.get_slice(".", 0), how.get_slice("~", 1) if how.contains("~") else ""]:
+		if by.has(shape):
+			var to: PackedVector3Array = by[shape]
+			var at: PackedVector3Array = (a[Mesh.ARRAY_VERTEX] as PackedVector3Array).duplicate()
+			for i: int in at.size():
+				at[i] += to[i]
+			a[Mesh.ARRAY_VERTEX] = at
+	if how.contains(".o"):
+		var uv: PackedVector2Array = (a[Mesh.ARRAY_TEX_UV] as PackedVector2Array).duplicate()
+		var c: PackedColorArray = a[Mesh.ARRAY_COLOR]
+		for i: int in uv.size():
+			if roundi(c[i].b * 16.0) == 9:
+				uv[i].y += 2.0 / 3.0
+		a[Mesh.ARRAY_TEX_UV] = uv
+	return a
 
 
 static func _kind(called: String) -> Kind:
@@ -373,7 +419,7 @@ static func _cut_out(k: Kind, pieces: Array[String]) -> Array:
 	var tip: Vector3 = Vector3.INF
 	var used: Dictionary = {}
 	for p: String in pieces:
-		var a: Array = k.pieces[p]
+		var a: Array = _piece(k, p)
 		var n: int = 0 if all[Mesh.ARRAY_VERTEX] == null else (all[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
 		var index: PackedInt32Array = (a[Mesh.ARRAY_INDEX] as PackedInt32Array).duplicate()
 		for i: int in index.size():
@@ -483,6 +529,8 @@ func _make(kind: String, yaw: float) -> Body:
 func _wear(b: Body, pieces: Array[String], key: String) -> void:
 	var made: Array = _dress(_kind(b.kind), pieces)
 	b.key = key
+	var eye: Color = (PersonLook.IRIS[int(key.get_slice(";", 2)) % PersonLook.IRIS.size()] as Color).srgb_to_linear() if key.contains(";") else Color(0.20, 0.09, 0.03)
+	b.mesh.set_instance_shader_parameter("iris", Vector3(eye.r, eye.g, eye.b))
 	b.mesh.mesh = made[0]
 	b.tip = b.bones.get_bone_global_rest(b.hand).affine_inverse() * (made[2] as Vector3) if b.hand >= 0 and (made[2] as Vector3).is_finite() else Vector3.INF
 	b.chains.clear()

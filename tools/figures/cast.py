@@ -202,9 +202,6 @@ def dress():
     belt("accent","gold",.085); skirt("body_dress",.92,"cloth",(-180,180),"under","gold",torn=0,flare=1.5); skirt("body_dress",.60,"accent",(-60,-25),out=.02,torn=.05); on("spine_03",box((.06*k,.012,.16*k),paint("under"),(0,FRONT-.016,nk.z-.14*k),(5,0,0)))
 exec(open(H+"/tailor.py").read())
 if HERO:
-    exec(open(H+"/wardrobe.py").read()); WEARS=(coat,robe,mail,plated,tunic,vest,apron,rags,leather,dress,gears)
-    for f in WEARS:
-        if not os.environ.get('WEAR') or f.__name__ in os.environ['WEAR'].split(','): print("WEARS",f.__name__,flush=True); f()
     for part,ss in(("aura_rune","r"),("aura_rune_high","rl")):
         PART[0]=part
         for sd in ss:
@@ -228,7 +225,9 @@ if HERO:
     for o in C.objects:
         if o.get("part") in("face","eyes","shut","brows") and o!=arm: o["part"]="junk"
     exec(open(H+"/vhead.py").read()); PART[0]="face"
-    shell(lambda b:b in("neck_01","head"),-.001,paint("skin"),"body",fine_=1.0,keep=lambda c:c[2]<eye[2]-.045*k and c[1]>eye[1]+(.030 if c[2]>eye[2]-.095*k else .02)*k)
+    exec(open(H+"/wardrobe.py").read()); WEARS=(coat,robe,mail,plated,tunic,vest,apron,rags,leather,dress,gears)
+    for f in WEARS:
+        if not os.environ.get('WEAR') or f.__name__ in os.environ['WEAR'].split(','): print("WEARS",f.__name__,flush=True); f()
 else: _bv=BVHTree.FromPolygons([tuple(v.co) for v in face.data.vertices],[tuple(f.vertices) for f in face.data.polygons])
 def skin_at(x,z,off=.0035,side=0):
     """The point of the face in front of (x,z), in head widths from between the eyes."""

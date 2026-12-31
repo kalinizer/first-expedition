@@ -42,6 +42,12 @@ vec3 along(float ramp, float s) {
 	return mix(step_color(ramp, a), step_color(ramp, a + 1.0), clamp(s - a, 0.0, 1.0));
 }
 
+// How lit a face or a bare neck is: one soft shadow on the side away from the sun, which gives it its form.
+float skin_light(vec3 n, float sky) {
+	float t = dot(n, normalize(vec3(-0.60, 0.46, 0.52))) * 0.5 + 0.5;
+	return smoothstep(0.44, 0.70, t) * mix(0.45, 1.0, smoothstep(0.05, 0.50, sky));
+}
+
 void fragment() {
 	if (mods.y > grain(FRAGCOORD.xy)) {
 		discard;
@@ -62,7 +68,7 @@ void fragment() {
 	if (how >= 9.0 && how <= 13.0) {
 		vec4 p = texture(face_art, rest.xy);
 		if (how == 9.0) {
-			float soft = smoothstep(0.28, 0.62, t * shut_out);
+			float soft = skin_light(n, open);
 			vec3 light = mix(step_color(1.0, 3.0), step_color(1.0, 4.0), 0.30 * soft);
 			vec3 dark = mix(step_color(1.0, 2.0), step_color(1.0, 1.0), 0.18);
 			c = mix(dark, light, soft) * p.rgb * 1.25;
@@ -77,7 +83,7 @@ void fragment() {
 			c = iris * p.r * 2.4 + vec3(p.g) * 0.95;
 			a = p.a;
 		} else {
-			c = p.rgb * mix(0.72, 1.0, smoothstep(0.3, 0.6, t));
+			c = p.rgb * mix(0.72, 1.0, smoothstep(0.3, 0.6, t)) * mix(0.10, 1.0, open);       // a closed mouth is dark inside
 		}
 	} else if (how == 14.0) {
 		float hair = texture(detail_art, rest.xy * vec2(0.5, 0.16)).r - 0.5;
@@ -114,14 +120,14 @@ void fragment() {
 			float soft = mix(smoothstep(0.34, 0.60, t + grain_ * 0.10), t, 0.45);
 			float k = 0.55 + 2.45 * soft * shut_out + grain_ * 0.9 - (how == 4.0 ? 0.6 : 0.0);
 			if (ramp == 1.0) {
-				k = how == 2.0 ? 0.70 + 1.95 * smoothstep(0.26, 0.86, t) * shut_out + grain_ * 0.6 + d.g * 1.1 + d.a * 0.8 : 1.80 + 1.50 * smoothstep(0.28, 0.62, t * shut_out);
+				k = how == 2.0 ? 0.70 + 1.95 * smoothstep(0.26, 0.86, t) * shut_out + grain_ * 0.6 + d.g * 1.1 + d.a * 0.8 : 1.70 + 1.60 * skin_light(n, open * 0.62);
 			}
 			if (fixed_step >= 0.0) {
 				k = fixed_step + (soft - 0.6) * 0.9;
 			}
 			c = along(ramp, k);
 			if (ramp == 1.0) {
-				c += c * vec3(0.16, 0.01, -0.02) * (1.0 - abs(smoothstep(0.28, 0.66, t) * 2.0 - 1.0));
+				c += c * vec3(0.20, 0.02, -0.02) * (1.0 - abs(skin_light(n, open * 0.62) * 2.0 - 1.0)) * (how == 2.0 ? 0.0 : 1.0);
 			} else if (ramp == 6.0) {
 				c += step_color(6.0, 4.0) * smoothstep(0.86, 0.99, shine + d.b * 0.10) * 0.32 * open;
 			}

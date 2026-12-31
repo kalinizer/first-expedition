@@ -1,5 +1,5 @@
 """Second half of cast.py: takes the pieces apart into skinned meshes, puts weapons into the fists, poses every movement and exports."""
-FPS=30; HEADS=dict(man=1.10,woman=1.13,goblin=1.62,hob=1.22,chief=1.14)[KIND]
+FPS=30; HEADS=dict(man=1.06,woman=1.08,goblin=1.62,hob=1.22,chief=1.14)[KIND]
 for e in []:
     for b in e.children: b["part"]="face"; b["fine"]=.12; b.data.materials[0]=paint("skin",PLAIN,4) if HERO else paint("glow",PLAIN,3)
 # ---------- pieces -> plain lists, at rest

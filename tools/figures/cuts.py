@@ -23,7 +23,7 @@ BK=np.array([0,MID[1]+DEEP*.92,eye[2]+.045*SC]); front_only=lambda p,az,h:abs(az
 def tied(**k_): return style(**{**dict(count=78,front=.13,side_=.13,back=.10,top=.15,wide=.030,lift=.004,fall=.1,mess=.05,pullback=1.0,bang=0,layers=.006,crown=None),**k_})
 def bangs(**k_): return style(**{**dict(count=80,skip=lambda p,az,h:abs(az)>1.2 or h>.75,front=.075,top=.08,side_=.12,wide=.024,lift=.012,fall=.9,mess=.15,layers=.012),**k_})
 CUTS=dict(
- crop=lambda:style(count=84,front=.030,side_=.018,back=.022,top=.130,wide=.040,lift=.016,fall=.35,up=.05,mess=.22,sweep=.5,layers=.016),
+ crop=lambda:style(count=88,front=.052,side_=.022,back=.026,top=.120,wide=.044,lift=.020,fall=.42,up=.06,frontup=.12,mess=.24,sweep=.85,part=-.022,layers=.014,thick=.32),
  shag=lambda:style(count=80,front=.058,side_=.056,back=.060,top=.150,wide=.046,lift=.014,fall=.55,mess=.22,sweep=.30,layers=.022),
  open=lambda:style(count=80,front=.062,side_=.040,back=.050,top=.150,wide=.046,lift=.018,fall=.35,frontup=.30,part=.022,sweep=.65,mess=.16,layers=.022),
  spiky=lambda:style(count=84,front=.036,side_=.030,back=.046,top=.125,wide=.046,lift=.052,fall=.10,up=.25,mess=.26,sweep=.35,layers=.018,thick=.36),
@@ -33,7 +33,7 @@ CUTS=dict(
  pony=lambda:tied()+bangs(sweep=.35)+ponytail(BK,.36),
  bun=lambda:tied()+bangs(count=60,sweep=-.4,front=.085)+bunned(BK+np.array([0,.022,.0])*SC,.040),
  bob=lambda:style(count=96,front=.080,side_=.150,back=.150,top=.190,wide=.032,lift=.013,fall=1.0,mess=.08,layers=.012,blunt=.5,longer=lambda p,az,h,L:max(.05,(p[2]-(eye[2]-.095*SC if abs(az)>.6 else eye[2]+.012*SC))/SC*1.13)),
- long=lambda:style(count=104,wide=.036,lift=.013,fall=1.0,mess=.10,part=.012,layers=.012,segs=9,longer=lambda p,az,h,L:max(.05,(p[2]-(eye[2]-(.34 if abs(az)>1.5 else .16)*SC if abs(az)>.55 else eye[2]-.03*SC))/SC*1.08)),
+ long=lambda:style(count=104,wide=.036,lift=.013,fall=1.0,mess=.10,part=.012,layers=.012,segs=9,longer=lambda p,az,h,L:max(.05,(p[2]-(eye[2]-(.34 if abs(az)>1.75 else .115)*SC if abs(az)>.55 else eye[2]-.012*SC))/SC*1.05)),
  half=lambda:tied(count=60,skip=lambda p,az,h:h<.35)+style(count=96,skip=lambda p,az,h:h>.45 or abs(az)<.7,wide=.034,lift=.010,fall=1.0,mess=.08,segs=9,layers=.004,longer=lambda p,az,h,L:.36 if abs(az)>1.4 else .16)+bangs(front=.09,sweep=.2)+ponytail(BK+np.array([0,0,.02])*SC,.24,9,.028),
  braid=lambda:tied()+bangs(sweep=.45,front=.10)+plait(BK+np.array([0,.020,-.03])*SC,10),
  curtains=lambda:style(count=92,front=.120,side_=.085,back=.080,top=.140,wide=.032,lift=.015,fall=.8,part=.0,mess=.15,frontup=.25,layers=.012,longer=lambda p,az,h,L:L*(1.0 if abs(az)<1.2 else .95)),

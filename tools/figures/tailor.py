@@ -127,9 +127,9 @@ def strap(tree,line,w,ramp,out=.003,t=.005,closed=False,n=None,edge=None,how=Non
     """A band that lies on the surface. line: (direction, height) in degrees and metres."""
     P_=[];N_=[]; seg=len(line) if closed else len(line)-1
     for i in range(seg):
-        a,b=line[i],line[(i+1)%len(line)]; da=b[0]-a[0]; m=n or max(2,int(max(abs(da)/9,abs(b[1]-a[1])/(.03*k)))); 
-        for j in range(m): u=j/m; q=surf(tree,a[0]+da*u,lerp(a[1],b[1],u),out); P_.append(q[0]); N_.append(q[1])
-    if not closed: q=surf(tree,line[-1][0],line[-1][1],out); P_.append(q[0]); N_.append(q[1])
+        a,b=line[i],line[(i+1)%len(line)]; da=b[0]-a[0]; m=n or max(2,int(max(abs(da)/6,abs(b[1]-a[1])/(.017*k)))); 
+        for j in range(m): u=j/m; q=surf(tree,a[0]+da*u,lerp(a[1],b[1],u),out+.0025*k); P_.append(q[0]); N_.append(q[1])
+    if not closed: q=surf(tree,line[-1][0],line[-1][1],out+.0025*k); P_.append(q[0]); N_.append(q[1])
     P_=np.array(P_); N_=np.array(N_)
     for _ in range(3): 
         P_=lerp(P_,(np.roll(P_,1,0)+np.roll(P_,-1,0))/2,.5) if closed else np.vstack([P_[:1],lerp(P_[1:-1],(P_[:-2]+P_[2:])/2,.5),P_[-1:]]); N_=(np.roll(N_,1,0)+np.roll(N_,-1,0)+N_) if closed else np.vstack([N_[:1],N_[:-2]+N_[2:]+N_[1:-1],N_[-1:]]); N_/=np.linalg.norm(N_,axis=1,keepdims=True)
@@ -236,6 +236,19 @@ def boot(ramp="lea",top=.62,cuff=.10,flare=.020,straps=2,metal="gold",sole=True,
             so=mesh("sole",v,f,paint("lea",DIM,0)); fix(so); sewn(so,("foot","ball"))
     return o
 # ---------- what hangs
+_legs=[f for f in quads["body"] if not any(MAINB[i].startswith(("upperarm","lowerarm","hand","index","middle","ring","pinky","thumb","head","neck")) for i in f)]; HIPT=_BV.FromPolygons([tuple(v) for v in W[:13380]],[tuple(f) for f in _legs])
+def girth(t,z):
+    """How far out a person is at this height in this direction, counted from behind."""
+    d=np.array([math.sin(R(t)),math.cos(R(t)),0]); c=np.array([c0[0],c0[1],z]); h=HIPT.ray_cast(V(c+d*.8),V(-d),.8); return 0.0 if h[0] is None else float((np.array(h[0])-c)@d)
+def clear(v,at,per,gap):
+    """Cloth hangs from the widest place above it, and never through what is under it."""
+    e=[0.0]*per
+    for j in range(len(v)//per):
+        g=[max(girth(at[j*per+i][0]+x,v[j*per+i][2]+y*k) for x in(-4,0,4) for y in(0,.02)) if v[j*per+i][2]>JN("calf_l")[2]+.10*k else 0 for i in range(per)]
+        for i in range(per):
+            q=np.array(v[j*per+i]); d=q[:2]-np.array([c0[0],c0[1]]); r=np.linalg.norm(d); e[i]=max(e[i],g[i]+gap*k)
+            if r<e[i]: q[:2]=np.array([c0[0],c0[1]])+d/r*e[i]; v[j*per+i]=tuple(q)
+    return v
 def drape(part,long,ramp,a=(-180,180),back=True,hem=None,flare=1.12,top=0.0,out=0.008,torn=0.0,pleat=1.0,how=None,lining=None,rows=11,hemw=.05,each=7.5,bump_=None,cut=0.0,waves=9):
     """Cloth from the hips, in folds that open toward the hem. Angles from behind, as round_ counts them."""
     PART[0]=part; n=max(4,int((a[1]-a[0])/each)); v=[];at=[]; ph=rnd.uniform(0,6); ring_=abs(a[1]-a[0])>=359
@@ -244,6 +257,7 @@ def drape(part,long,ramp,a=(-180,180),back=True,hem=None,flare=1.12,top=0.0,out=
         for i in range(n+1):
             t=a[0]+(a[1]-a[0])*i/n; x=R(t); e=torn*(math.sin(i*2.3+ph)+math.sin(i*5.1))*.5*u0**3; ed=abs(2*i/n-1); u=top+(long*(1-cut*ed**3)-top)*(u0+e); deep=(u-top)/max(1e-6,1.0)
             w_=math.sin(x*waves+ph+.8*math.sin(x*3))*.62+math.sin(x*(waves*1.9)+1.3*ph)*.25; f=pleat*(.007+.044*deep**.8)*w_*k; v.append((c0[0]+(BR[0]+out*k+(.115*flare*u)*k+f)*math.sin(x),c0[1]+(BR[1]+out*k+(.135*flare*u)*k+f)*math.cos(x),pz-.012-LONG*u)); at.append((t,u))
+    v=clear(v,at,n+1,.015+out*.8)
     fs=[(j*(n+1)+i,j*(n+1)+i+1,(j+1)*(n+1)+i+1,(j+1)*(n+1)+i) for j in range(rows) for i in range(n)]
     o=mesh("skirt",v,fs,paint(ramp,LINED if back and how is None else how)); q0=o.data.polygons[len(fs)//2]
     if np.array(q0.normal)@(np.array(q0.center)-np.array([c0[0],c0[1],q0.center[2]]))<0: o.data.flip_normals()
@@ -275,7 +289,7 @@ def tasset(part,t,long,ramp="steel",w=44,out=.022,trim=None,bands=3):
         u0=long*b_/bands*.94; u1=long*(b_+1)/bands+.02; n=6; v=[];at=[]
         for j in range(4):
             for i in range(n+1): s=2*i/n-1; x=R(t+s*w/2*(1-.10*b_)); u=lerp(u0,u1,j/3)-(.03*s*s if j==3 else 0)*(b_==bands-1)*-1.0; o_=(out+.010*(j/3)+.012*(1-s*s)+.004*b_)*k; v.append((c0[0]+(BR[0]+o_+.115*u*k)*math.sin(x),c0[1]+(BR[1]+o_+.135*u*k)*math.cos(x),pz-.012-LONG*u)); at.append((t+s*w/2,u))
-        o=mesh("tasset",v,[(j*(n+1)+i,j*(n+1)+i+1,(j+1)*(n+1)+i+1,(j+1)*(n+1)+i) for j in range(3) for i in range(n)],paint(ramp)); q0=o.data.polygons[8]
+        v=clear(v,at,n+1,.020+out*.6+.004*b_); o=mesh("tasset",v,[(j*(n+1)+i,j*(n+1)+i+1,(j+1)*(n+1)+i+1,(j+1)*(n+1)+i) for j in range(3) for i in range(n)],paint(ramp)); q0=o.data.polygons[8]
         if np.array(q0.normal)@(np.array(q0.center)-np.array([c0[0],c0[1],q0.center[2]]))<0: o.data.flip_normals()
         l=[3*(n+1)+i for i in range(n+1)]; r_=rope([v[i] for i in l],.0045*k,paint(trim or ramp),False,5); 
         for q_,a_,per in((o,at,1),(r_,[at[i] for i in l],5)):
@@ -320,6 +334,8 @@ def collar(ramp,h=.055,out=.010,flare=.012,trim=None,gap=0,bone="neck_01",z0=-.0
     for j in range(rows):
         u=j/(rows-1); c=np.array([nk.x,nk.y-.006*k-.022*k*u,nk.z+(z0+h*u)*k])
         for i in range(m): a=R(gap/2+(360-gap)*i/seg); d=np.array([math.sin(a),-math.cos(a),0]); rr_=(.071 if MAN else .061)+out+flare*u*u; v.append(c+d*np.array([1.0,.98,1])*rr_*k+np.array([0,0,(.012*(-math.cos(a)*-1))*k*u]))
+        top_z=min(q[2] for q in HEADP if q[1]<HX[1]+.03*SC)-.010*k if HERO else 99                   # never up to the chin
+        for i in range(j*m,j*m+m): f_=max(0,min(1,(nk.y+.01*k-v[i][1])/(.05*k))); v[i]=v[i] if v[i][2]<top_z else np.array([v[i][0],v[i][1],lerp(v[i][2],top_z+.002*k*j,f_)])
     f=[(j*m+i,j*m+(i+1)%m,(j+1)*m+(i+1)%m,(j+1)*m+i) for j in range(rows-1) for i in range(m if full else m-1)]; o=mesh("collar",v,f,paint(ramp,how)); q0=o.data.polygons[0]
     if np.array(q0.normal)@(np.array(q0.center)-np.array([nk.x,nk.y,q0.center[2]]))<0: o.data.flip_normals()
     w_=on(bone,o) if bone!="both" else sewn(o,("neck","spine_03","clavicle")); top_=v[(rows-1)*m:]; on(bone,rope(top_,.0042*k,paint(trim or ramp),full,5)); return o
