@@ -20,7 +20,7 @@ const COMMANDS: Dictionary = {
 	"appoint": ["word", "word"], "wear": ["word", "count"], "set_overtime": ["word", "flag"], "dispatch_trainee": ["word"], "wait_until_dawn": [],
 	"hold_funeral": ["word"], "ask_not_to_swear": ["word"], "enter_test_room": ["people"],
 	"ask_about": ["count", "word"], "set_right": ["count", "word", "word"], "ask_school": ["word", "word"], "try_school": ["word", "word", "word", "word"],
-	"market_buy": ["word", "count"], "market_sell": ["word", "count"], "steer": ["count"], "set_guarded": ["word", "flag"], "answer_proposal": ["word", "flag"], "hear": ["word"],
+	"market_buy": ["word", "count"], "market_sell": ["word", "count"], "steer": ["count"], "send_food": ["word"], "set_guarded": ["word", "flag"], "answer_proposal": ["word", "flag"], "hear": ["word"],
 	"clear_report": [], "live": ["count"], "come_back": [],          # the server does these itself
 }
 

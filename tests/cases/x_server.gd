@@ -499,6 +499,7 @@ func _stale() -> void:
 
 ## What a word in a command can sensibly be, besides somebody's id.
 const WORDS: Dictionary = {
+	"send_food": ["s0", "s1", "s2"],
 	"summon": ["normal", "advanced"], "assign_hero_to_station": ["yard", "mess", "smithy", "infirmary", "workshop", "altar", "tactics", "arena", "barracks", "dig"], "order_everyone": ["train", "rest", ""],
 	"upgrade_facility": ["workshop", "altar", "quarters", "arena", "tactics", "gifts", "mess", "smithy", "yard", "barracks"], "treat": ["tonic", "brace"],
 	"choose_road": ["wall", "edge", "line", "point", "hunt", "near", "pyre", "lantern"], "give_gift": ["honey_cakes", "whetstone", "ink_and_paper", "good_boots"],

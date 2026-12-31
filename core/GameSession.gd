@@ -1004,6 +1004,10 @@ func try_school(lost_id: String, id: String, when: String, then: String) -> Dict
 	return _practised(Origins.put_together(self, lost_id, id, when, then), "digging")
 
 
+func send_food(side: String) -> Dictionary:
+	return Holdings.send(self, side)
+
+
 func steer(land: int) -> Dictionary:
 	return Course.steer(self, land)
 

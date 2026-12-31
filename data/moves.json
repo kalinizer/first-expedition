@@ -39,6 +39,15 @@
  {"id": "gather", "w": 1.2, "wants": ["bread", "life", "safety", "faith"], "ways": ["careful", "honest"],
   "done": ["{A} has been taking people in all winter, and nobody noticed how many. They are not few any more."]}
 ],
+"_keep_note": "What a side lives on, see core/world/Holdings.gd. men: people for one step of strength. days: stores it begins with. floor: how many a held floor feeds. least: what its home feeds at least. fewest, most: people. full: stores for at most so many days. shares_from: days of stores from which a friend gives and strangers are taken in. draws_from: days from which people come by themselves. leave: how many of the hungry go each day. wins, loses: what a fight costs either side. killed: so many dead on a floor are one of theirs, killed_most at most. gathers: how many come at once. hunger: how much sooner the hungry take and sign things. send: rations from the Master, again: days between. year, lean_days, lean: out of so many days so many are between harvests, when the home feeds only this part.",
+"keep": {"men": 8, "days": 5, "floor": 4, "least": 4, "fewest": 5, "most": 64, "full": 12, "shares_from": 4, "draws_from": 8, "leave": 0.08, "tell_after": 3, "wins": 0.08, "loses": 0.2,
+ "killed": 4, "killed_most": 3, "gathers": 10, "hunger": 2.0, "send": 20, "again": 3, "year": 40, "lean_days": 12, "lean": 0.45,
+ "text": {
+  "lean": "Little grows there at the moment.", "starving": "About {n} people, and nothing left to eat.", "thin": "About {n} people, and hardly anything in store.", "fed": "About {n} people, with food for {days} days.", "plenty": "About {n} people, and full stores.",
+  "leave": ["The bread has run out at {A}. Whoever can walk goes to {B}.", "{A} has eaten what was meant for sowing. {B} finds people at the door every morning."],
+  "nowhere": ["The bread has run out at {A}, and there is nobody who would take them in.", "{A} is burying people, and it was not a fight."],
+  "sent": "You sent food to {A}. They counted the sacks twice, and then said thank you.", "sent_need": "You sent food to {A}, and it came in time. They will not forget who it was from.",
+  "button": "Send food", "nobody": "There is nobody there to send it to.", "soon": "The cart is not back yet.", "short": "There is not enough for that, and for everybody here."}},
 "text": {"section": "On the move", "left": "{days} days left.", "last": "Today is the last day.", "held": "{A} took this floor on day {day}.", "how": "Win there before that and it comes to nothing.",
  "power": ["is nearly gone", "is holding on", "is strong", "is the strongest there is"], "floors": "{n} of the floors you know are theirs.", "pact": "They have signed with {B}.",
  "home": "{who} was born near {town}, and read it standing up."}

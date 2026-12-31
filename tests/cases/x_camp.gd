@@ -137,7 +137,7 @@ func _same() -> void:
 			break
 		s.raid.tick()
 	check(s.make_camp()["ok"], "in a real fight there comes a moment for it")
-	for i: int in 30:
+	for i: int in 10:                     # sooner than anybody can come and put it out
 		s.raid.tick()
 	var back: GameSession = GameSession.from_dict(bytes_to_var(var_to_bytes(s.to_dict())))
 	check(Camp.on(back.raid), "a save finds them by the fire")

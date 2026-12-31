@@ -536,6 +536,10 @@ func try_school(lost_id: String, id: String, when: String, then: String) -> Dict
 	return _done(session.try_school(lost_id, id, when, then), "try_school", [lost_id, id, when, then])
 
 
+func send_food(side: String) -> Dictionary:
+	return _done(session.send_food(side), "send_food", [side])
+
+
 func steer(land: int) -> Dictionary:
 	return _done(session.steer(land), "steer", [land])
 

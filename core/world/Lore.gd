@@ -206,6 +206,7 @@ static func after(s: GameSession, r: Dictionary) -> void:
 			_boss(s, at, r)
 	Errands.after(s, r)
 	Moves.after(s, r)
+	Holdings.after(s, r)
 
 
 static func _boss(s: GameSession, at: Dictionary, r: Dictionary) -> void:

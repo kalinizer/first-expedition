@@ -183,6 +183,16 @@ func _last_page() -> void:
 		_content.add_child(UiKit.para(line, 15))
 
 
+## Food for a side. The hungry remember it best.
+func _send(s: GameSession, side: String) -> Control:
+	var why: String = Holdings.problem(s, side)
+	var b: Button = UiKit.button(str(Holdings.table()["text"]["button"]), "", func() -> void:
+		GameState.send_food(side)
+		_show())
+	b.disabled = why != ""
+	return UiKit.pad(UiKit.row([b, UiKit.label("%d rations" % int(Holdings.table()["send"]) if why == "" else why, 15, UiKit.SOFT)], 10), 0, 0, 0, 8)
+
+
 ## Taking the island there, and what that costs.
 func _steer(s: GameSession, land: int) -> Control:
 	var price: Dictionary = Course.cost(s, land)
@@ -442,6 +452,8 @@ func _history(s: GameSession) -> void:
 	for id: String in a["sides"]:
 		var n: int = Lore.standing(s, id)
 		_content.add_child(UiKit.para("%s %s" % [Annals._line("{side} " + Lore.word(s, id) + ".", {"side": Lore.side_name(s, id)}), Moves.about(s, id)], 15, UiKit.RED if n <= Lore.FOE else UiKit.GREEN if n >= Lore.FRIEND else UiKit.SOFT))
+		if s.lore.has("moves"):
+			_content.add_child(_send(s, id))
 	var log: Array = s.lore.get("log", [])
 	if not log.is_empty():
 		_content.add_child(UiKit.section(Annals.words("since")))

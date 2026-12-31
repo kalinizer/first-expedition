@@ -3,7 +3,7 @@ class_name Moves extends RefCounted
 ## seen coming: they are about a floor, and whoever wins that floor before the day is over has stopped it. The history itself (Annals)
 ## never changes, what has changed since is only kept here:
 ## GameSession.lore.moves: {n, last, plan: {} or {id, a, b, event, floor, person, name, until}, held: {floor: {side, day}}, power: {side: n},
-## pacts: [[side, side]], feuds: [[side, side]], used: [..], leads: {side: name}}. Words and numbers in data/moves.json.
+## keep: what each side has, see Holdings, pacts: [[side, side]], feuds: [[side, side]], used: [..], leads: {side: name}}. Words and numbers in data/moves.json.
 
 
 static func table() -> Dictionary:
@@ -32,12 +32,7 @@ static func holder(s: GameSession, floor_num: int) -> String:
 
 
 static func power(s: GameSession, side: String) -> int:
-	return clampi(int(Lore.annals(s)["sides"][side]["power"]) + int((book(s).get("power", {}) as Dictionary).get(side, 0)), 1, 8)
-
-
-static func _grow(s: GameSession, side: String, by: int) -> void:
-	var all: Dictionary = s.lore["moves"].get_or_add("power", {})
-	all[side] = power(s, side) + by - int(Lore.annals(s)["sides"][side]["power"])
+	return Holdings.power(s, side)
 
 
 static func friends(s: GameSession, side: String) -> Array:
@@ -94,9 +89,9 @@ static func able(s: GameSession) -> Array[Dictionary]:
 						break
 			if Lore.told(s, n) and not Lore.is_public(s, n) and e["by"] != side and side != a["liar"] and n < (a["events"] as Array).size() - 2 and (e["to"] == side or (e["knows"] as Array).has(side)):
 				_add(s, out, "speak", side, e["by"], 0, n, "", 1.5 if Lore.standing(s, side) >= Lore.FRIEND else 0.7)
-		if Lore.standing(s, side) >= Lore.FRIEND:
+		if Lore.standing(s, side) >= Lore.FRIEND and Holdings.days_left(s, side) >= 3:       # whoever has little gives nothing away
 			_add(s, out, "help", side)
-		if power(s, side) <= 2:
+		if power(s, side) <= 2 and Holdings.days_left(s, side) >= 2:
 			_add(s, out, "gather", side)
 		var lead: String = a["sides"][side]["lead"]
 		if lead != "" and Lore.list(s, "dead").has(lead) and not (book(s).get("leads", {}) as Dictionary).has(side):
@@ -123,6 +118,8 @@ static func _add(s: GameSession, out: Array[Dictionary], id: String, side: Strin
 	worth *= (2.0 if want else 1.0) * (1.8 if way else 1.0)
 	if not want and not way and not (m["wants"] as Array).is_empty():
 		worth *= 0.3
+	if id in ["take", "cut", "truce"] and Holdings.days_left(s, side) < 2:      # hunger is in a hurry
+		worth *= float(Holdings.table()["hunger"])
 	var used: Array = (book(s).get("used", []) as Array).slice(-int(table()["rules"]["again"]))
 	worth *= pow(0.25, used.count(id))
 	out.append({"id": id, "a": side, "b": other, "floor": floor_num, "event": event, "person": person, "worth": worth})
@@ -134,6 +131,7 @@ static func dawn(s: GameSession) -> void:
 	if not s.lived or s.floors_cleared < int(table()["rules"]["from_floor"]):
 		return
 	var b: Dictionary = s.lore.get_or_add("moves", {"n": 0, "last": s.clock.day() - 1, "plan": {}})
+	Holdings.dawn(s)
 	var now: Dictionary = b["plan"]
 	if not now.is_empty():
 		if s.clock.day() > int(now["until"]) and not (s.raid != null and s.raid.bp.floor_number == int(now["floor"])):       # not while your people are on that floor
@@ -179,8 +177,7 @@ static func _comes(s: GameSession, m: Dictionary, rng: DeterministicStream) -> v
 	match str(m["id"]):
 		"take":
 			ok = rng.chance(clampf(float(power(s, m["a"])) / (power(s, m["a"]) + power(s, m["b"])) + 0.15, 0.3, 0.85))
-			_grow(s, m["a"], 1 if ok else -1)
-			_grow(s, m["b"], -1 if ok else 1)
+			Holdings.fought(s, m["a"] if ok else m["b"], m["b"] if ok else m["a"], ok)
 			_feud(b, m["a"], m["b"])
 			if ok:
 				(b.get_or_add("held", {}) as Dictionary)[str(m["floor"])] = {"side": m["a"], "day": s.clock.day()}
@@ -199,17 +196,19 @@ static func _comes(s: GameSession, m: Dictionary, rng: DeterministicStream) -> v
 				m["lost"] = int(minf(10.0, maxf(0.0, s.citadel.rations - 2.0 * s.heroes.size())))      # nobody goes hungry over it
 				ok = int(m["lost"]) > 0
 				s.citadel.rations -= float(m["lost"])
+				Holdings.change(s, m["a"], 0, int(m["lost"]))
 		"truce":
 			(b.get_or_add("pacts", []) as Array).append([m["a"], m["b"]])
 			b["feuds"] = (b.get("feuds", []) as Array).filter(func(p: Array) -> bool: return not (p.has(m["a"]) and p.has(m["b"])))
 		"betray":
 			_feud(b, m["a"], m["b"])
-			_grow(s, m["b"], -1)
+			Holdings.fought(s, m["a"], m["b"], true)
 		"help":
 			s.citadel.rations += 8.0
+			Holdings.change(s, m["a"], 0, -8)
 			s.citadel.scrap += 5
 		"gather":
-			_grow(s, m["a"], 2)
+			Holdings.change(s, m["a"], int(Holdings.table()["gathers"]))
 		"heir":
 			var w: Dictionary = s.world
 			m["name"] = Saga._person(w, rng.pick(w["towns"]), rng)
@@ -282,7 +281,7 @@ static func _left(s: GameSession, m: Dictionary) -> String:
 static func about(s: GameSession, side: String) -> String:
 	var t: Dictionary = table()["text"]
 	var how: String = t["power"][clampi((power(s, side) - 1) / 2, 0, 3)]
-	var out: Array[String] = ["They are%s." % how.trim_prefix("is")]
+	var out: Array[String] = ["They are%s." % how.trim_prefix("is"), Holdings.about(s, side)]
 	var theirs: int = range(1, s.highest_open_floor() + 1).filter(func(f: int) -> bool: return holder(s, f) == side).size()
 	if theirs > 0:
 		out.append(str(t["floors"]).format({"n": theirs}) if theirs > 1 else "One of the floors you know is theirs.")
