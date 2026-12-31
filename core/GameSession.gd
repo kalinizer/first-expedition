@@ -543,6 +543,8 @@ func upgrade_facility(station: String, plot: String = "") -> Dictionary:
 	renown += int(Tables.economy("renown_building"))
 	Mastery.did(self, "building", 3.0)
 	var called: String = CitadelState.rows()[station]["name"]
+	if citadel.level(station) == 1:
+		told["built"] = {"day": clock.day(), "times": 1, "what": called}      # somebody will want to see it, see Mornings
 	say(("%s%s is built." % ["" if called.contains(" and ") else "The ", called]) if citadel.level(station) == 1 else
 		"%s raised to level %d." % [called, citadel.level(station)], "good")
 	return OK

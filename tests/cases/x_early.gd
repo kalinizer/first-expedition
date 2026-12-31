@@ -12,6 +12,7 @@ func run() -> void:
 	_apart()
 	_turns()
 	_beside()
+	_new_things()
 	_real()
 	finished = true
 
@@ -204,3 +205,35 @@ func _beside() -> void:
 	check(Mornings.of(back, friend.hero_id).get("with", "") == hurt.hero_id, "it is saved")
 	Mornings.dawn(s)
 	check(Mornings.of(s, friend.hero_id).is_empty(), "but not every morning")
+
+
+## A technique two of them found, a floor that went wrong, a building: somebody goes into it the next morning, once.
+func _new_things() -> void:
+	var s: GameSession = _fresh(9641)
+	var a: HeroData = s.heroes[0]
+	var b: HeroData = s.heroes[1]
+	Deeds.note(s, "found", [a.hero_id, b.hero_id], {"what": "Low Door", "floor": 3})
+	var c: HeroData = s.heroes[2]
+	var old: HeroData = s.heroes[3]
+	old.expeditions = 12
+	c.expeditions = 2
+	s.bonds.spend_time(c, old, 200.0)
+	Deeds.note(s, "lost", [c.hero_id], {"floor": 3})
+	s.heroes[5].arrived_day = -3
+	s.told["built"] = {"day": s.clock.day(), "times": 1, "what": "Smithy"}
+	s.clock.hours += 24
+	Mornings.dawn(s)
+	var kinds: Array = Mornings.plans(s).map(func(p: Dictionary) -> String: return p["kind"])
+	check(kinds == ["practise", "advice", "look"], "all three have somebody", str(kinds))
+	check(Mornings.of(s, c.hero_id)["ids"] == [c.hero_id, old.hero_id] and Mornings.of(s, s.heroes[5].hero_id).get("kind", "") == "look", "the one who has seen more is asked, the one who was here first goes to look")
+	for p: Dictionary in Mornings.plans(s):
+		check(not _open(p["line"]) and (p["ids"] as Array).all(func(id: String) -> bool: return Mornings.why(s, id) != "" and not _open(Mornings.why(s, id))), "%s says why" % p["kind"], str(p))
+	Mornings.hour(s, {a.hero_id: "Train", c.hero_id: "Talk", s.heroes[5].hero_id: "Stroll"})
+	s.clock.hours += 24
+	Mornings.dawn(s)
+	check(Mornings.plans(s).is_empty(), "and only once")
+	var t: GameSession = _fresh(9642)
+	Deeds.note(t, "lost", [t.heroes[0].hero_id], {"floor": 2})
+	t.clock.hours += 24
+	Mornings.dawn(t)
+	check(Mornings.plans(t).is_empty(), "with nobody who has seen more, nobody is asked")

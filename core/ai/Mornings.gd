@@ -82,7 +82,7 @@ static func buried(s: GameSession, h: HeroData) -> void:
 # ------------------------------------------------------------------ dawn
 
 static func dawn(s: GameSession) -> void:
-	if s.mornings.is_empty() and s.memorial.fallen.is_empty() and s.heroes.all(func(h: HeroData) -> bool: return h.worst_wound() < Wounds.SERIOUS):
+	if s.mornings.is_empty() and s.memorial.fallen.is_empty() and not s.told.has("built") and Deeds.all(s).is_empty() and s.heroes.all(func(h: HeroData) -> bool: return h.worst_wound() < Wounds.SERIOUS):
 		return
 	plans(s).clear()
 	var day: int = s.clock.day()
@@ -103,6 +103,7 @@ static func dawn(s: GameSession) -> void:
 					owed(s).erase(d)
 				break
 	_sit(s, day)
+	_of_yesterday(s, day)
 	if not plans(s).is_empty():
 		s.say(plans(s)[0]["line"])
 
@@ -126,6 +127,44 @@ static func _sit(s: GameSession, day: int) -> void:
 				s.told["sat " + b.hero_id] = {"day": day, "times": 1}
 				n += 1
 				break
+
+
+## What was new yesterday: something two of them found out, a floor that went wrong, a building. Each of them is gone into once.
+static func _of_yesterday(s: GameSession, day: int) -> void:
+	var asked: bool = false
+	for d: Dictionary in Deeds.all(s):
+		if day - int(d["day"]) > 1 or int(d["id"]) <= int(s.mornings.get("seen", 0)):
+			continue
+		if d["kind"] == "found" and (d["who"] as Array).size() == 2 and s.hero(d["who"][0]) != null and s.hero(d["who"][1]) != null:
+			_plan(s, "practise", d["who"], {"b": s.hero(d["who"][1]).given_name(), "what": d["what"]})
+		elif d["kind"] == "lost" and not asked:
+			for id: String in d["who"]:
+				var to: HeroData = _wiser(s, s.hero(id))
+				if to != null and _plan(s, "advice", [id, to.hero_id], {"b": to.given_name(), "floor": int(d["floor"])}):
+					asked = true
+					break
+		s.mornings["seen"] = int(d["id"])
+	var built: Dictionary = s.told.get("built", {})
+	if not built.is_empty() and day - int(built["day"]) == 1:
+		var first: HeroData = null
+		for h: HeroData in s.heroes:         # whoever remembers the place without it
+			if able(s, h) and of(s, h.hero_id).is_empty() and (first == null or h.arrived_day < first.arrived_day):
+				first = h
+		if first != null:
+			_plan(s, "look", [first.hero_id], {"what": built["what"]})
+
+
+## Whom they would ask: their teacher, or else a friend who has been up a good deal more often.
+static func _wiser(s: GameSession, h: HeroData) -> HeroData:
+	if h == null:
+		return null
+	var teacher: HeroData = s.hero(str(h.lessons.get("id", "")))
+	if teacher != null:
+		return teacher
+	for id: String in s.bonds.bonded_partners(h.hero_id):
+		if s.hero(id) != null and s.hero(id).expeditions >= h.expeditions * 1.5 + 2.0:
+			return s.hero(id)
+	return null
 
 
 ## Every so many days since a death: first whoever was close or saw it, later only whoever was close or carries something of theirs.
@@ -222,7 +261,9 @@ static func hour(s: GameSession, busy: Dictionary) -> void:
 					b.add_stress(-2.0)
 					s.bonds.spend_time(a, b, 3.0)
 					s._mend(b, float(rules()["mends"]), false)
-			"thank":
+			"look":
+				a.add_loyalty(0.5)
+			"thank", "advice", "practise":
 				a.add_stress(-2.0)
 				if s.hero(p["ids"][1]) != null:
 					s.hero(p["ids"][1]).add_stress(-2.0)

@@ -622,3 +622,12 @@ Their renown was a function of the day and nothing else (`core/endgame/RivalLife
 ### Somebody sits with the hurt, 31 December 2026
 
 A friend, or whoever the hurt one once pulled out, gets up early and sits with whoever lies there badly hurt ("sit" in `data/mornings.json`, case `x_early`). Nobody sends them. It eases both, brings them closer and takes about two hours off the wound. Two such visits a morning at most, and for the same person every third day. Strangers do not come.
+
+### Three more things nobody sent them to do, 31 December 2026
+
+Also mornings (`data/mornings.json`, `core/ai/Mornings.gd`, case `x_early`), each out of something that happened the day before, and once.
+
+- Two who found out something together ("found" in the Chronicle Mesh) try it again in the yard.
+- Whoever lost a floor asks their teacher, or a friend who has been up a good deal more often, what they would have done. One of them a morning.
+- When something new has been built, whoever has been here longest goes to look at it.
+- **Counted before these three were in**, seven accounts, 280 trips: friends sat with the hurt 12 times, in 6 of 7 accounts; vows 15, 13 and 0 of the three kinds seen before.
