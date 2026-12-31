@@ -2616,7 +2616,7 @@ func _strike(u: CombatUnit, t: CombatUnit, factor: float) -> void:
 	var dmg: float = u.power * factor * rng.range_f(0.85, 1.15)
 	if u.team == 1:
 		var row: Dictionary = MonsterFactory.row(u.kind)
-		dmg *= (1.0 + rallied(u)) * Marks.power(self, u)
+		dmg *= (1.0 + rallied(u)) * Marks.power(self, u) * Echo.presses(self, u)
 		var before: float = t.hp
 		if row.has("backstab") and t.facing.dot((u.pos - t.pos).normalized()) < 0.0:
 			dmg *= float(row["backstab"])
@@ -2691,12 +2691,16 @@ func _strike(u: CombatUnit, t: CombatUnit, factor: float) -> void:
 			for p: Dictionary in boss_parts:
 				if t.boss and p["hit"] == "guard":
 					_break_part(t, p, u)
-	elif t.boss and finds_weak_point(hand_kind(u), bp.boss_weak_point):
+	elif t.boss and finds_weak_point(hand_kind(u), Echo.gap(self)):
 		dmg *= 1.35
+	if t.boss:
+		dmg *= Echo.knows(self, u)
 	dmg = maxf(1.0, dmg - t.armor * (1.0 - maxf(h.effect("armor_pierce"), float(combo.get("ignore_armor", 0.0)))))
 	t.hp -= dmg
 	u.damage_dealt += dmg
 	Marks.struck(self, t, u, dmg)
+	if t.boss:
+		Echo.note(self, u, dmg)
 	Lived.struck(u, t, dmg, not front, _doing != "", not combo.is_empty())
 	t.scars[h.hero_id] = float(t.scars.get(h.hero_id, 0.0)) + dmg
 	if t.boss:

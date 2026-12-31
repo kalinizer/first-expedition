@@ -9,6 +9,8 @@ func run(a: PackedStringArray) -> void:
 		match a[0]:
 			"vow":
 				_pair(a, n, vow(a[4], f, n, false), vow(a[4], f, n, true))
+			"echo":
+				_pair(a, n, echo("line" if a[4] == "read" else "", f, n), echo(a[4], f, n))
 			"wayback":
 				_pair(a, n, wayback("", f, n), wayback(a[4], f, n))
 
@@ -26,6 +28,31 @@ static func squad(f: int, n: int) -> GameSession:
 	for h: HeroData in s.heroes:
 		WayTrialRun.ready_for(h, f + f / 2 + 3, 2 + f / 11)
 	return s
+
+
+## A patrol of a boss floor, with an echo on it or not. same: they come as they did when they won, and the best of them struck last.
+## read: another order, against an ordinary boss met in that same order (line), and whoever has the weapon for the open gap is there if anybody is.
+static func echo(how: String, f: int, n: int) -> Dictionary:
+	var s: GameSession = squad(f, n)
+	s.floors_cleared = f
+	var best: HeroData = s.heroes[0]
+	for h: HeroData in s.heroes:
+		if h.strength + h.dexterity + h.intelligence > best.strength + best.dexterity + best.intelligence:
+			best = h
+	var bp: FloorBlueprint = s.floor_preview(f)
+	if how in ["same", "read"]:
+		s.echoes = {"won": {str(f): {"day": 1, "name": bp.boss_title, "who": best.given_name(), "who_id": best.hero_id, "hand": best.weapon["kind"], "formation": "loose", "gap": bp.boss_weak_point, "used": true, "tried": {}}}}
+		Echo.rise(s, f, DeterministicStream.derive(s.root, "ECHO", n))
+	s.start_expedition(f, TestCase.ids(s), s.heroes[1].hero_id)
+	s.raid.turn = {}
+	if how in ["read", "line"]:
+		s.raid.plan["formation"] = "line"
+	TestBot.echoes = how != "same"
+	var out: Dictionary = WayTrialRun.judged(s)
+	if s.raid.outcome == "":
+		s.raid.outcome = "evacuated"
+	s.finish_expedition()
+	return out
 
 
 ## A way back of this kind, or none. gold is what the trip brought. With "_go" behind the kind they go at once, whatever the number says.

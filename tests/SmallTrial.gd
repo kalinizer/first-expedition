@@ -2,6 +2,7 @@ extends SceneTree
 ## What the small mechanics do to the odds of a floor. The same people, the same luck, with and without.
 ##   godot --headless --path . --script res://tests/SmallTrial.gd -- vow <floor> <fights> <first seed> <stand|spare|dry|home>
 ##   ... -- wayback <floor> <fights> <first seed> <weather|behind|carried>[_go]
+##   ... -- echo <boss floor> <fights> <first seed> <same|read>
 
 
 func _initialize() -> void:

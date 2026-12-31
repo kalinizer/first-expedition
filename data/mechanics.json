@@ -204,6 +204,26 @@
       }
     }
   },
+  "echo": {
+    "_note": "core/tower/Echo.gd. after: days between the won fight and the first morning on which it can stand there again, chance: per morning from then on, stands: days it stays, rest: days between two of them in the whole Tower, season: length in days of the stretch in which one boss does this once. used: share of a boss's health that has to go through a gap before the echo has shut it. hp: its health against that of an ordinary patrol. knows: what a blow of the hand that struck last still does, presses: how much harder it hits a squad in the order it remembers. prize: share of what the first clear of that floor paid, on top of the patrol.",
+    "on": true, "after": 6, "chance": 0.2, "stands": 7, "rest": 5, "season": 14, "used": 0.12, "hp": 1.12, "knows": 0.6, "presses": 1.2,
+    "prize": {"gems": 0.3, "stones": 0.5, "gold": 0.4},
+    "title": "An echo", "name": "Echo of {boss}", "seen": "We killed that one. We all saw it.",
+    "orders": {"loose": "loose", "line": "in a line", "wedge": "in a wedge", "column": "in a column"},
+    "rises": "Something stands on Floor {floor} again. It has the shape of {boss}, and it holds itself the way {boss} did at the end.",
+    "gone": "Floor {floor} is empty again. Whatever stood there has forgotten {boss}.",
+    "signs": {
+      "stands": "What is left of {boss} stands here until day {until}. It is made of the fight of day {day}.",
+      "hand": "Its face follows {who}, who struck last. {who}'s blows do 40% less to it.",
+      "hand_gone": "It still looks for {who}, who struck last. {who} is not coming.",
+      "order": "Its footprints go round a squad that came {formation}. It hits a squad that comes like that 20% harder.",
+      "shut": "It holds a hand over {gap}. Nobody thought of {open} that day: use a {weapon}.",
+      "still": "Nobody went for {gap} that day, and it has not noticed: use a {weapon}.",
+      "prize": "On top of the patrol: {gold} gold, {gems} gems, {stones} stones."
+    },
+    "won_same": "The echo of {boss} is gone. It knew {who}'s hand, and it did not help.",
+    "won_other": "The echo of {boss} is gone. It was still watching {who} when {now} hit it."
+  },
   "pot": {
     "_note": "core/combat/Pot.gd. base + skill * cooking + again * tries: how likely something nobody has cooked turns out. sick: share of health a bad one costs, sour: the mood after it. heal is a share of full health, power holds for the rest of this floor.",
     "on": true, "base": 0.45, "skill": 0.45, "again": 0.25, "sick": 0.05, "sour": 3.0,

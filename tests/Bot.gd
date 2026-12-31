@@ -7,6 +7,7 @@ var evacuates: bool = true
 var camps: bool = true             # lights a fire once they are worn enough for what it risks
 var parleys: bool = true           # answers a band that waits, when one of the ways is likely enough
 static var ways_back: bool = true  # chooses how they get home by the number on the button and by who is still well
+static var echoes: bool = true               # brings another hand and another order against an echo
 var vows: bool = true              # gives the order to hold back when somebody has sworn that nobody is killed who gives up
 var forges: bool = true
 var purse: int = 1700              # Gold it wants to see before it summons someone it does not need
@@ -61,6 +62,8 @@ func _command(sim: CombatSimulator) -> void:
 		var pick: int = 1 if WayBack.chance(sim, 1) < WayBack.chance(sim, 0) else 0
 		s.choose_way_back(pick if WayBack.chance(sim, pick) <= roundi(100.0 * strength / 5.0) else 2)
 		return
+	if echoes and Echo.on(sim) and sim.the_boss() != null and Echo.presses(sim, sim.the_boss()) > 1.0 and sim.ctl.ce >= 60.0:
+		s.shift_formation("line" if str(sim.plan.get("formation", "loose")) != "line" else "loose")
 	if parleys and Parley.open(sim):
 		var way: String = ""
 		for w: String in Parley.WAYS:
@@ -169,8 +172,20 @@ func squad() -> Array[String]:
 	return out
 
 
+## Reads the signs of an echo: somebody else instead of the hand it knows, when there is anybody left to go.
+func _against(floor_num: int, q: Array[String]) -> Array[String]:
+	var known: String = str(Echo.at(s, floor_num)["was"]["who_id"]) if echoes and not Echo.at(s, floor_num).is_empty() else ""
+	if q.has(known):
+		for h: HeroData in s.heroes:
+			var other: Array[String] = q.duplicate()
+			other[q.find(known)] = h.hero_id
+			if not q.has(h.hero_id) and h.level >= s.hero(known).level - 3 and s.squad_objections(other, "").is_empty():
+				return other
+	return q
+
+
 func go(floor_num: int) -> Dictionary:
-	var q: Array[String] = squad()
+	var q: Array[String] = _against(floor_num, squad())
 	if q.is_empty():
 		return {}
 	var r: Dictionary = s.start_expedition(floor_num, q, q[0])

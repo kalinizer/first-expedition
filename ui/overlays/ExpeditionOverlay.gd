@@ -128,6 +128,8 @@ func _about_floor(s: GameSession) -> Control:
 		c.add_child(_note("person", thinks["text"], UiKit.EMBER if thinks["how"] == "bad" else UiKit.GREEN))
 	if Moves.line(s, _floor, _mission) != "":
 		c.add_child(_note("eye", Moves.line(s, _floor, _mission), UiKit.GOLD))
+	for sign: Array in Echo.signs(s, _floor, _mission):
+		c.add_child(_note(sign[0], sign[1], UiKit.EMBER if sign[2] == "bad" else UiKit.GREEN if sign[2] == "good" else UiKit.VIOLET))
 	if _mission == "":
 		for word: String in LastWish.at_door(s, _floor):
 			c.add_child(_note("person", word, UiKit.GOLD))
@@ -172,7 +174,7 @@ func _about_floor(s: GameSession) -> Control:
 		c.add_child(_note("eye", "%s. %s%s" % [known["text"], known["why"] + "." if known["why"] != "" else "", " " + known["answer"] + "." if known["answer"] != "" else ""], UiKit.EMBER if known["value"] > 0.0 else UiKit.GREEN))
 	if SideDoors.is_door(_floor):
 		return UiKit.col([UiKit.scroll(c), UiKit.section("This pays"), door_pays(_floor)], 8)
-	if bp.mission_mode == "Boss":
+	if bp.mission_mode == "Boss" and Echo.at(s, _floor, _mission).is_empty():      # an echo has another gap, and says so itself
 		var lead: HeroData = _h(_leader)
 		var affix: String = ", %s" % str(bp.boss_affix["name"]).to_lower() if not bp.boss_affix.is_empty() else ""
 		c.add_child(_note("crown", "%s%s. %s" % [bp.boss_title, affix, "Your leader sees %s: use a %s." % [bp.boss_weak_text, bp.boss_weak_point]

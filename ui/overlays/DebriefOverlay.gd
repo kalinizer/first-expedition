@@ -57,6 +57,9 @@ func _ready() -> void:
 	if report.has("vow"):
 		right.add_child(UiKit.section(str(report["vow"]["title"])))
 		right.add_child(UiKit.para(str(report["vow"]["text"]), 15, UiKit.PAPER if report["vow"]["kept"] else UiKit.RED))
+	if report.has("echo"):
+		right.add_child(UiKit.section(str(report["echo"]["title"])))
+		right.add_child(UiKit.para(str(report["echo"]["text"]), 15, UiKit.GOLD))
 	if report.has("wayback"):
 		right.add_child(UiKit.section(str(report["wayback"]["title"])))
 		right.add_child(UiKit.para(str(report["wayback"]["text"]), 15, UiKit.PAPER))
