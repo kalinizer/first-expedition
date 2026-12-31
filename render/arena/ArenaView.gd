@@ -439,6 +439,10 @@ func _react(e: Dictionary) -> void:
 		"trace":
 			fx.play(Fx.RING, to3(e["at"], 0.08), Vector2.ONE * 3.0, Color("e8dcc0"), 1.0, 0.0, "flat")
 			Sound.play("chime")
+		"salin_known":
+			overlay.say(u.uid, Theft.text("salin_known"), Color("ff8a6b"))
+		"salin_fooled":
+			overlay.say(u.uid, Theft.text("salin_fooled"), UiKit.GREEN)
 		"callout":
 			var tone: Color = {"shield": Color("5cb8ff"), "freeze": Color("a78bfa"), "go_back": Color("fbbf24"), "has": Color("fbbf24"), "trace": Color("e8dcc0"), "parry": Color("5cb8ff")}.get(e["kind"], UiKit.MARK)
 			overlay.say(u.uid, str(e["text"]), tone)

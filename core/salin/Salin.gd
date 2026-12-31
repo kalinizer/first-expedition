@@ -86,6 +86,8 @@ static func dawn(s: GameSession) -> void:
 	if s.salin.is_empty():
 		return
 	_gone(s)
+	if on(s, "word"):
+		SalinFight.begin(s)
 	SalinMoments.dawn(s)
 	SupperTable.dawn(s)
 	EmptyPlace.dawn(s)
@@ -96,11 +98,11 @@ static func dawn(s: GameSession) -> void:
 	ToldBoss.dawn(s)
 
 
-## Whoever is not among us any more takes what they knew with them. Somebody dragged off may still come back.
+## Whoever is not among us any more takes what they knew with them. Somebody dragged off or sent to another Master may still come back.
 static func _gone(s: GameSession) -> void:
 	for h: HeroData in s.heroes:
 		s.salin["names"][h.hero_id] = h.given_name()
 	for id: String in (book(s)["carriers"] as Dictionary).keys():
-		if s.hero(id) == null and str(s.taken.get("id", "")) != id:
+		if s.hero(id) == null and str(s.taken.get("id", "")) != id and not s.sent_away.any(func(g: Dictionary) -> bool: return g["id"] == id and g.has("hero")):
 			for mark: Dictionary in SalinCore.forget(book(s), id, str(s.salin["names"].get(id, "Somebody")), s.clock.day()):
 				SalinMoments.lost(s, mark)

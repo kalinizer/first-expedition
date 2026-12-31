@@ -1,0 +1,41 @@
+{
+"_note": "core/salin/ToldBoss.gd. first_day: not before. chance: per morning. stands: days it stays. rest: days between two. after: days since the fight it is made of. people: how many living ones have to hold something of it. weight: what somebody in the squad counts for against somebody at home. agreed: share that makes a part solid. cycle: seconds from one flicker to the next, all disputed parts together. dispute: how much of the cycle goes with it for each share of dispute, most: never more than that. hold: seconds a part stays solid when a witness who is right strikes it, word: when one of them shouts, rest_part: seconds before a blow can do that again. whiff: how much of a flicker its own swings come to nothing in. hp, power: against an ordinary patrol. lead: seconds before a flicker in which it can be seen coming. prize: share of the first clear, as for an echo. questions: one for each way a part is reached (hit), body is everything that is not a part. by: which side of what somebody holds answers it (size, side, look, kept), nature: a trait that answers in its own way. answers: the first is what was. does: what the squad gets when they agree on that answer (hp: of the part, power and max_hp: of the boss).",
+"first_day": 15,
+"chance": 0.16,
+"stands": 5,
+"rest": 9,
+"after": 3,
+"people": 3,
+"weight": 2.0,
+"agreed": 0.66,
+"cycle": 4.0,
+"dispute": 1.3,
+"most": 0.5,
+"hold": 5.0,
+"word": 8.0,
+"rest_part": 7.0,
+"whiff": 0.4,
+"hp": 1.12,
+"power": 1.1,
+"prize": {"gems": 0.3, "stones": 0.5, "gold": 0.4},
+"questions": {
+	"guard": {"by": ["kept"], "nature": {"Proud": 1, "Loyal": 2}, "ask": "whether the shield held", "says": ["It broke at the end", "It broke at the first blow", "It never broke"], "does": [{}, {"hp": 0.85}, {"hp": 1.15}]},
+	"shots": {"by": ["look"], "nature": {"Protective": 1}, "ask": "whether the {part} sat loose", "says": ["It sat loose", "It sat tight", "Nobody looked"], "does": [{}, {"hp": 1.15}, {"hp": 1.0}]},
+	"flank": {"by": ["side"], "nature": {"Reckless": 1}, "ask": "which side the {part} was on", "says": ["The right", "The left", "Both"], "does": [{}, {}, {"hp": 1.15}]},
+	"body": {"by": ["size"], "nature": {"Timid": 1}, "ask": "how tall it was", "says": ["As tall as a door", "Twice as tall as a door", "It touched the ceiling"], "does": [{}, {"power": 1.04}, {"power": 1.08}]}
+},
+"name": "{boss}, as told",
+"title": "What they said of it",
+"rises": "They talked about {boss} until late. This morning something stands on Floor {floor} again, and it looks like what they said.",
+"gone": "Floor {floor} is empty again. Nobody talks about {boss} today.",
+"split": "They do not agree {asks}.",
+"one": "They all tell it the same way. So that is what stands there.",
+"won": "It is gone. From now on they all tell the fight with {boss} the same way.",
+"signs": {
+	"stands": "What they say of {boss} stands here until day {until}.",
+	"solid": "They agree {asks}. That part can be hit.",
+	"split": "They do not agree {asks}. That part flickers, and blows aimed at it pass through.",
+	"right": "{who} was there and has it right. Where they strike, it holds for a while.",
+	"prize": "On top of the patrol: {gold} gold, {gems} gems, {stones} stones."
+}
+}

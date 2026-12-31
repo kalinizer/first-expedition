@@ -1,0 +1,43 @@
+{
+"_note": "Stage 8, core/salin/Fate.gd: would they have died without the order? runs: how often the last fight is fought again with the order, and as often without it. before: an order counts when it came at most this many seconds before the death. near: metres around the place an arrow points to in which it counts for people it did not call. clear: how many standard deviations the two counts must lie apart before the order is said to have mattered. close: from here on it is too close to say, below it there is no gap worth a word. orders: which orders count, whom they reach (arrow: whoever it called, circle: whoever stood in the light, all: everybody up there), and what they are called.",
+"runs": 40,
+"before": 12.0,
+"near": 2.5,
+"clear": 2.5,
+"close": 1.5,
+"orders": {
+	"arrow": {"reach": "arrow", "words": "the arrow"},
+	"flare": {"reach": "circle", "words": "the flare"},
+	"hold": {"reach": "all", "words": "the order about holding back"},
+	"evac": {"reach": "all", "words": "the call to get out"},
+	"shift": {"reach": "all", "words": "the new formation"},
+	"reserve": {"reach": "all", "words": "sending in the reserve"},
+	"point": {"reach": "all", "words": "the way you pointed"},
+	"camp": {"reach": "all", "words": "the order to make camp"},
+	"ground": {"reach": "all", "words": "the choice of ground"},
+	"surprise": {"reach": "all", "words": "your answer to the surprise"},
+	"parley": {"reach": "all", "words": "your answer to them"},
+	"wayback": {"reach": "all", "words": "the way back you chose"},
+	"salin": {"reach": "all", "words": "the word you shouted"}
+},
+"text": {
+	"ask": "Was it my order?",
+	"what": "Your last order: {order}, {seconds} before {name} died.",
+	"moment": "a moment",
+	"second": "one second",
+	"seconds": "{n} seconds",
+	"with": "With it",
+	"without": "Without it",
+	"legend": "The same fight again, {n} times each way, with other luck. Dark: {name} died. Open: {name} lived.",
+	"going": "Counting. You can close this, and it stops until you look again.",
+	"mattered": "Without your order {name} died in {without} of {of}, with it in {with}. The order mattered.",
+	"helped": "Without your order {name} died in {without} of {of}, with it in {with}. The order was the better chance.",
+	"same_often": "Without your order {name} died in {without} of {of} as well, with it in {with}. No sign that it was the order.",
+	"same_seldom": "Without your order {name} died in {without} of {of}, with it in {with}. Mostly bad luck, no sign that it was the order.",
+	"never": "{name} lived every time, with your order and without it. That day was very bad luck.",
+	"close": "Without your order {name} died in {without} of {of}, with it in {with}. That is too close to say.",
+	"changed": "The rules have changed since that fight. It can no longer be counted.",
+	"no_fight": "Only the last fight can be asked about.",
+	"no_order": "None of your orders came near {name} in the last {n} seconds."
+}
+}

@@ -418,7 +418,7 @@ func swear_oath(id: String) -> Dictionary:
 
 ## The TEST build has Salin, the normal game does not. --salin does the same on a computer.
 func _salin_for_testers() -> void:
-	if session.raid == null and session.salin.is_empty() and (OS.has_feature("devicetest") or OS.get_cmdline_user_args().has("--salin")):
+	if session != null and session.raid == null and session.salin.is_empty() and (OS.has_feature("devicetest") or OS.get_cmdline_user_args().has("--salin")):
 		salin_switch("all", true)
 		salin_switch("theft", true)
 

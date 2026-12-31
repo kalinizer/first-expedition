@@ -1,11 +1,12 @@
 class_name SalinHud extends Control
 ## The words over a fight: a button for each, the one line about what came of it, and the marks over the shadows of SalinShadows.
-## It only reads sim.mind["salin"] and calls GameState.
+## It only reads sim.mind["salin"] and calls GameState. What the marks mean is explained the first times, see _teach.
 
 const MOST: int = 3
 const TALL: float = 52.0
 const GAP: float = 4.0
 const LINE_SIZE: int = 20
+const LESSONS: int = 2                    # how many shouts come with what the marks mean
 const INK: Color = Color("14100f")
 const PALE: Color = Color("fff6e0")
 
@@ -16,6 +17,11 @@ var _line: PanelContainer
 var _said: Label
 var _left: float = 0.0                    # seconds the line still stays
 var _last: String = ""
+var _why: String = ""
+var _page: int = 0                        # which three of them
+var _legend: PanelContainer
+var _learned: float = 0.0                 # seconds what the marks mean still stays
+static var _lessons: int = -1             # so far, on this device
 var _showing: Array = []                  # what the buttons were made for
 var _wait: float = 0.0
 var _marks: Array[Dictionary] = []        # this frame's {at, how, text, rect}
@@ -35,6 +41,8 @@ func _ready() -> void:
 	_line.visible = false
 	_line.add_child(_said)
 	add_child(_line)
+	_legend = _what_marks_mean()
+	add_child(_legend)
 	_last = str(_fight().get("last", ""))        # said before this screen was there
 	GameState.raid_ticked.connect(_on_tick)
 	_ask()
@@ -48,8 +56,11 @@ func _on_tick(s: CombatSimulator) -> void:
 	if s != hud.sim:
 		return
 	for e: Dictionary in s.events:
-		if e.get("t", "") == "salin_line":        # the same words a second time are news as well
-			_last = ""
+		match e.get("t", ""):
+			"salin_line":                         # the same words a second time are news as well
+				_last = ""
+			"salin":
+				_teach()
 
 
 # ------------------------------------------------------------------ the buttons
@@ -62,31 +73,48 @@ static func answered(sim: CombatSimulator, id: String) -> bool:
 	return false
 
 
-static func bluffs(sim: CombatSimulator, id: String) -> bool:
-	return Salin.in_fight(sim, "theft") and (((sim.mind["salin"] as Dictionary).get("theft", {}) as Dictionary).get("knows", []) as Array).has(id)
+## Three of the words there are: first those somebody here would answer, the dead ones last.
+static func turned(sim: CombatSimulator, all: Array, page: int) -> Array:
+	var sorted: Array = all.filter(func(w: Dictionary) -> bool: return answered(sim, w["id"])) + all.filter(func(w: Dictionary) -> bool: return not answered(sim, w["id"]))
+	var pages: int = maxi(1, ceili(sorted.size() / float(MOST)))
+	return sorted.slice(page % pages * MOST, (page % pages + 1) * MOST)
 
 
 ## Makes the buttons anew when anything about them has changed.
 func _ask() -> void:
 	var now: Array = []
-	for w: Dictionary in (ask.call(hud.sim) as Array).slice(0, MOST):
-		now.append([str(w["id"]), str(w["word"]), answered(hud.sim, w["id"]), bluffs(hud.sim, w["id"]), (_fight().get("now", {}) as Dictionary).get("id", "") == w["id"]])
-	if now == _showing:
+	var all: Array = ask.call(hud.sim)
+	var more: bool = all.size() > MOST
+	for w: Dictionary in turned(hud.sim, all, _page):
+		now.append([str(w["id"]), str(w["word"]), answered(hud.sim, w["id"]), Theft.knows(hud.sim, w["id"]), (_fight().get("now", {}) as Dictionary).get("id", "") == w["id"]])
+	if [now, more] == _showing:
 		return
-	_showing = now
+	_showing = [now, more]
 	for old: Node in _row.get_children():
 		_row.remove_child(old)
 		old.queue_free()
 	for w: Array in now:
-		_row.add_child(_button(w[0], w[1], w[2], w[4], now.size()))
+		_row.add_child(_button(w[0], w[1], w[2], w[4], MOST if more else now.size()))
 		if w[3]:
-			var b: Button = UiKit.button("Bluff", "", _shout.bind(w[0], true))
-			b.custom_minimum_size = Vector2(52, 48)
-			b.size_flags_vertical = Control.SIZE_SHRINK_END
-			b.add_theme_stylebox_override("normal", UiKit.cut(Color(UiKit.SLATE, 0.86), UiKit.LINE, 6.0))
+			var b: Button = _small("Bluff", _shout.bind(w[0], true))
 			b.accessibility_description = "Shout %s, and they do the opposite" % w[1]
 			_row.add_child(b)
+	if more:
+		_row.add_child(_small("More", _turn_page))
 	_row.reset_size()
+
+
+func _small(word: String, does: Callable) -> Button:
+	var b: Button = UiKit.button(word, "", does)
+	b.custom_minimum_size = Vector2(52, 48)
+	b.size_flags_vertical = Control.SIZE_SHRINK_END
+	b.add_theme_stylebox_override("normal", UiKit.cut(Color(UiKit.SLATE, 0.86), UiKit.LINE, 6.0))
+	return b
+
+
+func _turn_page() -> void:
+	_page += 1
+	_ask()
 
 
 func _button(id: String, word: String, known: bool, out: bool, of: int) -> Button:
@@ -122,7 +150,7 @@ func _shout(id: String, bluff: bool) -> void:
 ## What names and tags keep out of, in screen units. See CombatHUD.covered.
 func covered() -> Array[Rect2]:
 	var out: Array[Rect2] = []
-	for c: Control in [_row, _line]:
+	for c: Control in [_row, _line, _legend]:
 		if c != null and c.is_visible_in_tree() and c.size.x > 1.0:
 			out.append(c.get_global_rect())
 	for m: Dictionary in _marks:
@@ -142,7 +170,7 @@ func _process(delta: float) -> void:
 		_wait = 0.2
 		_ask()
 	# On top of the orders, on the same side, and gone while a list or a question stands there
-	_row.visible = not over and hud._right.is_visible_in_tree() and hud._stances == null and hud._leaving == null and hud._question == null and not _showing.is_empty()
+	_row.visible = not over and hud._right.is_visible_in_tree() and hud._stances == null and hud._leaving == null and hud._question == null and _row.get_child_count() > 0
 	_row.position = Vector2(hud._right.get_rect().end.x - _row.size.x, hud._right.position.y - TALL - GAP)
 	_tell(delta)
 	_place_marks()
@@ -155,12 +183,17 @@ static func _wide(text: String, size_of: int) -> float:
 
 func _tell(delta: float) -> void:
 	var text: String = str(_fight().get("last", ""))
+	var why: String = str((_fight().get("now", {}) as Dictionary).get("why", ""))
+	if not GameState.paused:
+		_left -= delta
+		_learned -= delta
+	if why != _why:                           # what somebody has wrong is said while it can still be seen
+		_why = why
+		_news(why)
 	if text != _last:
 		_last = text
-		_left = reading_time(text) if text != "" else 0.0
-		_said.text = text
-	elif not GameState.paused:
-		_left -= delta
+		_news(text)
+	text = _said.text
 	_line.visible = _left > 0.0 and hud._tray == null and hud._question == null
 	if _line.visible:
 		var room: Rect2 = Rect2(12.0, 0.0, hud._right.position.x - 24.0, hud._cards.position.y - 9.0)      # a card may stand 7 out of its row
@@ -176,8 +209,54 @@ func _tell(delta: float) -> void:
 		_line.reset_size()
 		_line.position = Vector2(room.position.x + (room.size.x - _line.size.x) / 2.0, room.end.y - _line.size.y)
 		_line.modulate.a = minf(1.0, _left * 3.0)
+	_legend.visible = _learned > 0.0 and hud._tray == null and hud._question == null
+	if _legend.visible:                       # over the line, when there is one
+		_legend.position = Vector2(12.0, (_line.position.y if _line.visible else hud._cards.position.y - 9.0) - _legend.size.y - (4.0 if _line.visible else 0.0))
 	if is_instance_valid(hud.view):           # the camera keeps feet out from under it
 		hud.view.foot_room = _line.size.y + 8.0 if _line.visible else 0.0
+
+
+## Something to read. The same words again, while they still stand there, only stay a little longer.
+func _news(text: String) -> void:
+	if text == "":
+		return
+	_left = maxf(_left, reading_time(text) * 0.5) if _left > 0.0 and text == _said.text else reading_time(text)
+	_said.text = text
+
+
+# ------------------------------------------------------------------ what the marks mean
+
+func _what_marks_mean() -> PanelContainer:
+	var row: HBoxContainer = UiKit.row([], 8)
+	var words: Dictionary = Tables.table("salin_hud")["legend"]
+	for how: String in words:
+		var mark: Control = Control.new()
+		mark.custom_minimum_size = Vector2(28, 26)
+		mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		mark.draw.connect(func() -> void: badge(mark, Rect2(5, 4, 19, 15), how, ""))
+		row.add_child(mark)
+		row.add_child(UiKit.label(words[how], 17, UiKit.TEXT, "strong"))
+	var p: PanelContainer = PanelContainer.new()
+	p.add_theme_stylebox_override("panel", UiKit.box(Color(UiKit.SLATE, 0.94), UiKit.LINE, 0, 8.0, 0))
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.visible = false
+	p.add_child(row)
+	return p
+
+
+## A word was shouted. How often this was explained is kept with the settings: it is about the player, not the account.
+func _teach() -> void:
+	var c: ConfigFile = ConfigFile.new()
+	if _lessons < 0:
+		c.load(Sound.settings_path)
+		_lessons = int(c.get_value("salin", "lessons", 0))
+	if _lessons >= LESSONS or (_fight().get("now", {}) as Dictionary).is_empty():
+		return
+	_lessons += 1
+	_learned = 7.0
+	c.load(Sound.settings_path)
+	c.set_value("salin", "lessons", _lessons)
+	c.save(Sound.settings_path)
 
 
 # ------------------------------------------------------------------ the marks over the shadows

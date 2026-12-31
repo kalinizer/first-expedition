@@ -97,6 +97,8 @@ func _memorial() -> void:
 			UiKit.fit("%s of %s, day %d" % [f["profession"], f["world"], int(f["day"])], 15, UiKit.SOFT)], 0)
 		words.alignment = BoxContainer.ALIGNMENT_CENTER
 		_content.add_child(UiKit.line_button(UiKit.row([_drawing(f), UiKit.grow(words)], 12), lost == i, _open_lost.bind(i), 64.0))
+	if not m.words.is_empty():
+		_content.add_child(WordsWall.make(m))
 
 
 ## The dead are pencil on paper, in the list as on their own page.

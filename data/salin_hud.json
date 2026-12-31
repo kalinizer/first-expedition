@@ -4,7 +4,7 @@
 "sides": {"front": "in front", "behind": "behind", "left": "on the left", "right": "on the right", "": "where they are"},
 "mate": " of a friend",
 "parts": {"bait": "As the lure", "round": "As the runner", "hold": "As the wall", "strike": "As the blade"},
-"part_else": "Otherwise",
+"part_else": "As the other",
 "nothing": "does nothing",
 "waits": "waits, then ",
 "then": ", then ",
@@ -12,7 +12,7 @@
 "unknown": "does not know it",
 "how": {"did": "was there", "saw": "saw it", "heard": "heard it from {who}"},
 "somebody": "somebody",
-"nobody": "Nobody going knows this word. It can be shouted, and nobody will answer.",
+"nobody": "Nobody in this squad knows this word. Nobody will answer.",
 "empty": "Nobody is going yet.",
 "no_words": "There is no word yet.",
 "legend": {"did": "was there", "saw": "saw it", "heard": "was told"}

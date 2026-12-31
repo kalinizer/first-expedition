@@ -156,6 +156,8 @@ func _orders(c: VBoxContainer, s: GameSession, h: HeroData) -> void:
 		if h.overtime:
 			c.add_child(UiKit.para("35% more done. They sleep less, like you less, and past 80 fatigue they get hurt.", 15, UiKit.RED.lerp(UiKit.TEXT, 0.4)))
 	var why: Array[String] = s.reasons(h.hero_id)
+	if Salin.on(s, "shadows") and ToldSize.why(s, h.hero_id) != "":
+		why.append(ToldSize.why(s, h.hero_id))      # what is said, when it is not what was
 	if not why.is_empty():
 		c.add_child(UiKit.section("Carries into the Tower"))
 		c.add_child(UiKit.para(".\n".join(why.slice(0, 3)) + ".", 15, UiKit.VIOLET.lerp(UiKit.TEXT, 0.35)))

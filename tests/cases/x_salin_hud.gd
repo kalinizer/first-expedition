@@ -14,6 +14,7 @@ func run() -> void:
 	var old: Variant = g.session
 	var saves: bool = g.autosave
 	g.autosave = false
+	g.paused = true                      # the words by hand are not a whole word: no rule may run on them
 	_shadows()
 	_words()
 	await _hud(g)
@@ -24,14 +25,14 @@ func run() -> void:
 	finished = true
 
 
-func _in(seed_value: int) -> GameSession:
+func _in(seed_value: int, count: int = 3) -> GameSession:
 	var s: GameSession = account(seed_value)
 	calm(s)
 	s.salin_switch("all", true)
 	s.salin_switch("theft", true)
-	Dev.copies(s)
+	Dev.copies(s, count)
+	Dev.stolen(s, 1)
 	s.start_expedition(1, ids(s), s.heroes[0].hero_id)
-	Dev.fight(s.raid, s, 3)
 	return s
 
 
@@ -42,8 +43,8 @@ func _shadows() -> void:
 	var sim: CombatSimulator = s.raid
 	same(SalinShadows.places(sim).size(), 0, "no word, no shadows")
 	Dev.shout(sim)
-	var a: CombatUnit = sim.living(0)[0]
-	var b: CombatUnit = sim.living(0)[1]
+	var a: CombatUnit = sim.living(0)[1]
+	var b: CombatUnit = sim.living(0)[2]
 	var all: Array[Dictionary] = SalinShadows.places(sim)
 	same(all.map(func(p: Dictionary) -> Array: return [p["uid"], p["steps"], p["how"], p["first"]]),
 		[[a.uid, "1", "did", true], [b.uid, "1", "heard", true], [b.uid, "2", "heard", false]], "one shadow for every place, numbered, with how each of them knows it")
@@ -94,18 +95,18 @@ func _hud(g: Node) -> void:
 		var view: ArenaView = ArenaView.new()
 		hud.open(sim, view)
 		var over: SalinHud = hud._salin
-		over.ask = Dev.words
-		over._wait = 0.0
 		await _frames(4)
 		var before: PackedByteArray = var_to_bytes(sim.mind)
 		check(not over._line.visible, where + ": a line from before the screen was there is not news")
 		var all: Array[Node] = over._row.get_children()
-		same(all.map(func(b: Button) -> String: return b.text), ["Well!", "Bluff", "Hold the gate!", "Ash!"], where + ": a button for each word, and a bluff only for the one they know")
+		same(all.map(func(b: Button) -> String: return b.text), ["Well!", "Bluff", "Ash!", "Hold the gate!"], where + ": a button for each word, the one nobody knows last, and a bluff only for the one they know")
 		check(all.all(func(b: Button) -> bool: return b.size.x >= 47.9 and b.size.y >= 47.9 and Rect2(Vector2.ZERO, at).encloses(b.get_global_rect())), where + ": big enough, and on the screen")
 		same([_bound(all[0]), _bound(all[1])], [["well", false], ["well", true]], where + ": each shouts its own word, and the bluff is a bluff")
 		check(not (all[3] as Button).disabled and (all[3] as Button).get_theme_color("font_color") != (all[0] as Button).get_theme_color("font_color"), where + ": a word nobody knows is pale and can be pressed")
+		g.paused = false
 		over._shout("no such word", false)
-		check(hud._hint.visible and hud._hint_text.text == g.shout_word("no such word")["reason"], where + ": a word that cannot be shouted says why", hud._hint_text.text)
+		check(hud._hint.visible and hud._hint_text.text == SalinFight.problem(sim, "no such word"), where + ": a word that cannot be shouted says why", hud._hint_text.text)
+		g.paused = true
 		for text: String in ["Mira was only told, and went round in front.", "Mira was only told about the old well by somebody who had only been told, and so she went round in front of it where everybody could see her."]:
 			sim.mind["salin"]["fight"]["last"] = text
 			await _frames(3)
@@ -113,6 +114,15 @@ func _hud(g: Node) -> void:
 			check(over._line.visible and over._said.text == text and not line.intersects(hud._cards.get_global_rect()) and not line.intersects(hud._right.get_global_rect()) and line.position.y > at.y * 0.4 and line.position.x >= 0.0,
 				"%s: %d letters stand over the cards and beside the orders" % [where, text.length()], str(line))
 			check(over._left > 3.5 and hud.covered().has(line), where + ": long enough to read, and names keep out of it")
+		var why: String = "Mira only heard about this at supper, and went to the front."
+		sim.mind["salin"]["fight"]["now"] = {"id": "well", "why": why, "does": {}, "target": -1}
+		await _frames(2)
+		check(over._line.visible and over._said.text == why, where + ": who has it wrong is said while they are still at it", over._said.text)
+		over._left = 1.0
+		sim.mind["salin"]["fight"]["now"] = {}
+		sim.mind["salin"]["fight"]["last"] = why
+		await _frames(2)
+		check(over._said.text == why and over._left > 1.0, where + ": and stays a little longer when that was all there was to it", str(over._left))
 		over._left = 0.0
 		await _frames(2)
 		check(not over._line.visible and view.foot_room == 0.0, where + ": then it is gone, and the camera has its room back")
@@ -128,6 +138,7 @@ func _hud(g: Node) -> void:
 		view.free()
 		port.queue_free()
 		await suite.process_frame
+	await _many(g)
 	var plain: GameSession = raid(813)
 	g.session = plain
 	var hud: CombatHUD = CombatHUD.new()
@@ -137,6 +148,51 @@ func _hud(g: Node) -> void:
 	check(hud._salin == null and hud.find_children("*", "SalinHud", true, false).is_empty(), "switched off, the fight looks as it did")
 	view.free()
 	hud.queue_free()
+
+
+## Six words, and what the marks mean.
+func _many(g: Node) -> void:
+	var s: GameSession = _in(815, 6)
+	g.session = s
+	var port: SubViewport = SubViewport.new()
+	port.size = Vector2i(740, 360)
+	suite.root.add_child(port)
+	var hud: CombatHUD = CombatHUD.new()
+	port.add_child(hud)
+	var view: ArenaView = ArenaView.new()
+	hud.open(s.raid, view)
+	await _frames(3)
+	var over: SalinHud = hud._salin
+	var seen: Array[String] = []
+	for page: int in 2:
+		var texts: Array = over._row.get_children().map(func(b: Button) -> String: return b.text)
+		check(texts.back() == "More" and texts.size() <= 5, "six words: page %d has three of them and a way on" % (page + 1), str(texts))
+		check(over._row.get_children().all(func(b: Button) -> bool: return Rect2(0, 0, 740, 360).encloses(b.get_global_rect())), "and they fit on the screen", str(over._row.get_global_rect()))
+		for t: String in texts:
+			if t != "More" and t != "Bluff":
+				seen.append(t)
+		over._turn_page()
+		await _frames(2)
+	same(seen.size(), 6, "all six can be reached")
+	same([seen[0], seen[5]], ["Well!", "Hold the gate!"], "and the one nobody knows is the last")
+	same((over._row.get_child(0) as Button).text, "Well!", "after the last page comes the first")
+	var kept: int = SalinHud._lessons
+	SalinHud._lessons = 0
+	var shown: Array[bool] = []
+	Dev.shout(s.raid)
+	for i: int in 3:
+		s.raid.events.append({"t": "salin", "id": "well", "word": "Well!", "bluff": false})
+		g.raid_ticked.emit(s.raid)
+		s.raid.events.clear()
+		await _frames(2)
+		shown.append(over._legend.visible)
+		over._learned = 0.0
+		await _frames(2)
+	same(shown, [true, true, false] as Array[bool], "what the marks mean is said with the first two shouts, and then never again")
+	SalinHud._lessons = kept
+	view.free()
+	port.queue_free()
+	await suite.process_frame
 
 
 ## What a button hands to _shout.
@@ -169,8 +225,7 @@ func _page(g: Node) -> void:
 	port.add_child(page)
 	await _frames(4)
 	var said: Array = page.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
-	var first: String = s.heroes[0].given_name()
-	for text: String in ["Well!", "was there", "saw it", "heard it from " + first, "does not know it", "goes round behind, then strikes", "goes round in front, then strikes", "strikes first, then goes round behind"]:
+	for text: String in ["Well!", "was there", "saw it", "heard it from " + s.heroes[1].given_name(), "does not know it", "goes round behind, then strikes", "goes round in front, then strikes", "strikes first, then goes round behind"]:
 		check(said.has(text), "the page says: " + text, str(said))
 	for h: HeroData in s.heroes:
 		check(said.has(h.given_name()), "%s has a row" % h.given_name())
@@ -179,6 +234,16 @@ func _page(g: Node) -> void:
 		if l.text.contains("strikes"):
 			check(l.get_theme_font("font").get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, l.get_theme_font_size("font_size")).x <= l.size.x + 0.5, "at 740x360 the words fit: " + l.text, str(l.size))
 	port.queue_free()
+	var both: Dictionary = {"roles": ["a", "b"], "beats": [{"who": "a", "does": "strike", "to": "target", "side": "", "when": 0}, {"who": "b", "does": "strike", "to": "target", "side": "", "when": 1}]}
+	var parts: Array[Array] = CopiesPage.tells(both, both["beats"])
+	check(parts[0][0] != parts[1][0], "two who both strike are called by two names", str(parts))
+	s.salin_switch("theft", true)
+	Dev.stolen(s, 1)
+	var trip: ExpeditionOverlay = ExpeditionOverlay.new()
+	suite.root.add_child(trip)
+	await _frames(2)
+	check(trip.find_children("*", "Label", true, false).any(func(l: Label) -> bool: return l.text == Theft.known(s, 1)) and Theft.known(s, 1) != "", "the page before the door says which word they know up there")
+	trip.queue_free()
 
 
 func _has_words() -> bool:

@@ -113,6 +113,8 @@ func _about_floor(s: GameSession) -> Control:
 		c.add_child(_note("person", FairyWish.line(s), UiKit.RED))
 	if Seasons.squad_line(s, _floor, _squad) != "":
 		c.add_child(_note(str(Seasons.row(Seasons.now(s)["id"])["sign"]), Seasons.squad_line(s, _floor, _squad), UiKit.GOLD))
+	if _mission == "" and Theft.known(s, _floor) != "":
+		c.add_child(_note("eye", Theft.known(s, _floor), UiKit.EMBER))
 	for v: Dictionary in Vows.open(s):
 		c.add_child(_sworn(s, v))
 	if SideDoors.is_door(_floor):
