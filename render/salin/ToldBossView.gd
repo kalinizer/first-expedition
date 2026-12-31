@@ -112,11 +112,16 @@ static func shape(p: Dictionary) -> PackedVector2Array:
 		"guard":
 			return [Vector2(-0.6, 0.75), Vector2(0.6, 0.75), Vector2(0.6, -0.35), Vector2(0.0, -0.9), Vector2(-0.6, -0.35)]
 		"body":                          # shoulders and head, down to the feet
-			return [Vector2(-0.95, 0.0), Vector2(-1.15, 2.2), Vector2(-0.75, 3.1), Vector2(-0.4, 3.9), Vector2(0.4, 3.9), Vector2(0.75, 3.1), Vector2(1.15, 2.2), Vector2(0.95, 0.0)]
+			for i: int in 13:             # a tall arch, open at the feet
+				var a: float = PI - PI * i / 12.0
+				out.append(Vector2(cos(a) * 1.0, 2.2 + sin(a) * 1.5))
+			out.insert(0, Vector2(-0.95, 0.2))
+			out.append(Vector2(0.95, 0.2))
+			return out
 		"flank":
-			return [Vector2(0.0, 0.5), Vector2(0.42, 0.0), Vector2(0.0, -0.5), Vector2(-0.42, 0.0)]
+			return [Vector2(0.0, 0.42), Vector2(0.34, 0.0), Vector2(0.0, -0.42), Vector2(-0.34, 0.0)]
 	for i: int in 10:
-		out.append(Vector2.from_angle(TAU * i / 10.0) * 0.5)
+		out.append(Vector2.from_angle(TAU * i / 10.0) * 0.38)
 	return out
 
 
@@ -124,6 +129,8 @@ func _outline(quads: Array, p: Dictionary, at: Vector3, shift: Vector2, color: C
 	var eye: Basis = arena.camera.global_basis
 	var pts: PackedVector2Array = shape(p)
 	var open: bool = p["hit"] == ToldBoss.BODY
+	if open:                             # it goes round everything else, so it stays behind it
+		color.a *= 0.55
 	for i: int in pts.size() - int(open):
 		var a: Vector2 = pts[i] + shift
 		var b: Vector2 = pts[(i + 1) % pts.size()] + shift
