@@ -15,6 +15,7 @@ func run() -> void:
 	_inquiry()
 	_bounded()
 	_saved()
+	_read_out()
 	finished = true
 
 
@@ -258,3 +259,14 @@ func _saved() -> void:
 		back.advance_hour()
 	Deeds.note(back, "gate", [back.heroes[0].hero_id])
 	check(Deeds.all(back).size() >= 1 and Minds.sound(back) == "", "and goes on from there")
+
+
+## The report for whoever works on this.
+func _read_out() -> void:
+	var s: GameSession = _account(77, 7)
+	_kill(s, [2])
+	Minds.supper(s)
+	var all: Array[String] = MindsRun.chronicle(s)
+	check(all[1].contains("sound") and all.size() > Deeds.all(s).size() + 4, "every deed can be read out with who holds what of it", str(all.size()))
+	check(MindsRun.chronicle(s, "Nobody At All").size() == 2, "or only one person's part")
+

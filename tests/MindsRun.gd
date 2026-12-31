@@ -8,7 +8,7 @@ func run(a: PackedStringArray) -> void:
 		s = LifeTrialRun.lived(4, 9, 2, 5, 12)
 	else:
 		s = _open(a[0])
-	for line: String in report(s, a[1] if a.size() > 1 else ""):
+	for line: String in report(s, a[1] if a.size() > 1 else "") + chronicle(s, a[1] if a.size() > 1 else ""):
 		print(line)
 
 
@@ -46,3 +46,22 @@ static func report(s: GameSession, who: String = "") -> Array[String]:
 static func _open(path: String) -> GameSession:
 	var d: Dictionary = IronmanSerializer.read(path)
 	return GameSession.from_dict(d["data"])
+
+
+## The Chronicle Mesh: what was, who was there, and what each of them makes of it. who: only what that person was part of or knows of.
+static func chronicle(s: GameSession, who: String = "") -> Array[String]:
+	var bad: String = Minds.sound(s)
+	var out: Array[String] = ["", "THE CHRONICLE  %d deeds, %s" % [Deeds.all(s).size(), "sound" if bad == "" else "BROKEN: " + bad]]
+	for d: Dictionary in Deeds.all(s):
+		var held: Array[HeroData] = Minds.holders(s, d)
+		if who != "" and not str(d["names"]).contains(who) and not held.any(func(h: HeroData) -> bool: return h.hero_name.contains(who)):
+			continue
+		out.append("#%d Day %d %02d:00 %s%s  %s" % [d["id"], d["day"], d["hour"], d["kind"], " of #%d" % int(d["of"]) if int(d["of"]) > 0 else "", Deeds.line(d)])
+		if not (d["facts"] as Dictionary).is_empty():
+			out.append("     facts %s" % d["facts"])
+		for h: HeroData in held:
+			var m: Dictionary = Minds.of(s, d, h.hero_id)
+			out.append("     %-12s %s, %s, sure %.2f, recall %.2f: \"%s\"" % [h.given_name(), Minds.source(s, m), m["take"], m["sure"], Minds.recall(s, d, m), Minds.says(s, d, h.hero_id)])
+			for was: Dictionary in m["old"]:
+				out.append("     %-12s   before: %s" % ["", was])
+	return out
