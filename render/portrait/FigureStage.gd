@@ -20,9 +20,12 @@ var _camera: Camera3D
 var _sun: DirectionalLight3D
 
 
+static var off: bool = false                    # true: the faces of before, from PersonStage
+
+
 ## Without the models there is nothing to take a picture of.
 static func here() -> bool:
-	return ResourceLoader.exists(LiveFigures.MODELS + "man.glb")
+	return not off and ResourceLoader.exists(LiveFigures.MODELS + "man.glb")
 
 
 func _init() -> void:

@@ -83,7 +83,7 @@ void fragment() {
 			c = iris * p.r * 2.4 + vec3(p.g) * 0.95;
 			a = p.a;
 		} else {
-			c = p.rgb * mix(0.72, 1.0, smoothstep(0.3, 0.6, t)) * mix(0.10, 1.0, open);       // a closed mouth is dark inside
+			c = p.rgb * vec3(1.0, 0.96, 0.90) * mix(mix(0.10, 1.0, open), 0.80, smoothstep(0.45, 0.70, p.b) * smoothstep(0.0, 0.05, open));       // a closed mouth is dark inside
 		}
 	} else if (how == 14.0) {
 		float hair = texture(detail_art, rest.xy * vec2(0.5, 0.16)).r - 0.5;
