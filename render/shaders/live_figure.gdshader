@@ -54,7 +54,7 @@ void fragment() {
 	}
 	float ramp = what.r;
 	float how = what.b;
-	vec3 n = normalize(turned) * (FRONT_FACING || how == 14.0 ? 1.0 : -1.0);
+	vec3 n = normalize(turned) * (FRONT_FACING || how == 14.0 || how == 1.0 ? 1.0 : -1.0);
 	vec3 s = normalize(sun);
 	float lit = dot(n, s);
 	float shut_out = mix(0.35, 1.0, open);
@@ -119,7 +119,13 @@ void fragment() {
 			float grain_ = ramp == 6.0 ? d.b * 1.5 : ramp == 1.0 ? (how == 2.0 ? d.b * 0.9 : 0.0) : ramp == 2.0 ? d.r : d.g * 1.0;
 			float soft = mix(smoothstep(0.34, 0.60, t + grain_ * 0.10), t, 0.45);
 			float k = 0.55 + 2.45 * soft * shut_out + grain_ * 0.9 - (how == 4.0 ? 0.6 : 0.0);
-			if (ramp == 1.0) {
+			if (ramp == 1.0 && how == 4.0) {                  // scales, each lit from above and dark where the next one covers it
+				vec2 p = at * vec2(17.0, 23.0);
+				p.x += mod(floor(p.y), 2.0) * 0.5;
+				vec2 f = fract(p) - 0.5;
+				float rim_ = smoothstep(0.30, 0.56, length(f * vec2(1.0, 1.15) + vec2(0.0, 0.16)));
+				k = 0.75 + 2.10 * smoothstep(0.26, 0.86, t) * shut_out + d.g * 0.7 + (f.y * 0.55 - rim_ * 0.75) * near * (0.4 + 0.6 * t);
+			} else if (ramp == 1.0) {
 				k = how == 2.0 ? 0.70 + 1.95 * smoothstep(0.26, 0.86, t) * shut_out + grain_ * 0.6 + d.g * 1.1 + d.a * 0.8 : 1.70 + 1.60 * skin_light(n, open * 0.62);
 			}
 			if (fixed_step >= 0.0) {
@@ -127,7 +133,7 @@ void fragment() {
 			}
 			c = along(ramp, k);
 			if (ramp == 1.0) {
-				c += c * vec3(0.20, 0.02, -0.02) * (1.0 - abs(skin_light(n, open * 0.62) * 2.0 - 1.0)) * (how == 2.0 ? 0.0 : 1.0);
+				c += c * vec3(0.20, 0.02, -0.02) * (1.0 - abs(skin_light(n, open * 0.62) * 2.0 - 1.0)) * (how == 2.0 || how == 4.0 ? 0.0 : 1.0);
 			} else if (ramp == 6.0) {
 				c += step_color(6.0, 4.0) * smoothstep(0.86, 0.99, shine + d.b * 0.10) * 0.32 * open;
 			}

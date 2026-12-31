@@ -13,7 +13,7 @@ void vertex() {
 	float part = floor(COLOR.b * 16.0 + 0.5);
 	ramp = floor(COLOR.r * 16.0 + 0.5);
 	// Lids, eyes and brows are lines already; a line around them would make a mask of a small face
-	bool none = part == 5.0 || part == 6.0 || part == 8.0 || (part > 9.5 && part < 13.5) || COLOR.r * 16.0 < 0.5 || (part == 7.0 && look.y < 0.5);
+	bool none = part == 1.0 && ramp < 6.5 || part == 5.0 || part == 6.0 || part == 8.0 || (part > 9.5 && part < 13.5) || COLOR.r * 16.0 < 0.5 || (part == 7.0 && look.y < 0.5);
 	vec3 n = normalize(upright * (mat3(MODEL_MATRIX) * NORMAL));
 	vec4 at = PROJECTION_MATRIX * (MODELVIEW_MATRIX * vec4(VERTEX, 1.0) + vec4(0.0, 0.0, -0.03, 0.0));
 	at.xy += normalize(n.xy + vec2(1e-5)) * min(length(n.xy) * 1.6, 1.0) * (wide + ring.a) / 360.0 * vec2(VIEWPORT_SIZE.y / VIEWPORT_SIZE.x, 1.0) * at.w * vec2(1.0, sign(PROJECTION_MATRIX[1][1]));
