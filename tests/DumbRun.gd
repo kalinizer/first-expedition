@@ -67,7 +67,7 @@ func _none() -> Dictionary:
 func _one(sim: CombatSimulator, u: CombatUnit, out: Dictionary, mem: Dictionary, dt: float) -> void:
 	var foes: Array[CombatUnit] = sim.in_it(1 - u.team).filter(func(o: CombatUnit) -> bool: return not o.hidden)
 	var m: Dictionary = mem.get_or_add(u.uid, {"at": u.pos, "since": sim.time, "dir": Vector2.ZERO, "when": -9.0, "target": -1, "walked": 0.0})
-	if foes.is_empty() or u.hidden or u.speed <= 0.0 or u.panic > 0.0 or sim.ctl.portal_left > 0.0:
+	if foes.is_empty() or u.hidden or u.speed <= 0.0 or u.panic > 0.0 or sim.ctl.portal_left > 0.0 or Parley.on(sim):
 		m["at"] = u.pos
 		m["walked"] = 0.0
 		m["target"] = -1

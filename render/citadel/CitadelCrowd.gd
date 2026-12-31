@@ -5,6 +5,7 @@ class_name CitadelCrowd extends Node3D
 const WALK: float = 2.3
 const SIZE: float = 1.18               # a little larger than life, or nobody can be told apart on a phone
 const OVER_HEAD: float = 3.75           # figures are drawn tall for a camera that looks down on them, so this is above their hair
+const STROLL: float = 24.0             # how long before somebody out for a walk goes to look at something else
 const LONG_WAY: float = 7.0            # whoever has further to go than this many seconds walks faster, never above HURRY
 const HURRY: float = 2.4
 const APART: float = 0.62              # nobody stands nearer to somebody else than this
@@ -12,7 +13,7 @@ const PIPS: Dictionary = {"sweat": 0, "spark": 1, "eye": 2, "quarrel": 3, "sleep
 	"letter": 11, "seat": 12, "cross": 13, "shovel": 14, "saw": 15, "gem": 16, "map": 17, "book": 18, "no": 19}
 ## What floats, small, over whoever does it. The larger marks are for what the Master can do something about, and take its place.
 const SIGNS: Dictionary = {"Train": "swords", "Craft": "spark", "Cook": "pot", "Eat": "bowl", "Rest": "seat", "Heal": "cross", "Talk": "words", "Mourn": "candle",
-	"Duel": "quarrel", "Brood": "cloud", "Petition": "letter", "Build": "saw", "Compose": "gem", "Dig": "shovel", "Study": "map", "Spar": "swords"}
+	"Duel": "quarrel", "Brood": "cloud", "Petition": "letter", "Build": "saw", "Compose": "gem", "Dig": "shovel", "Study": "map", "Spar": "swords", "Own": "spark", "Help": "sweat", "Stroll": "eye"}
 const ABED: float = 0.80               # a head on a pillow, smaller than one on its feet, because beds are
 
 const LOW: float = ThreeTerraceCitadel.LOW
@@ -39,6 +40,9 @@ const SPOTS: Dictionary = {
 	"Heal": [[Vector3(13.65, MID, -24.5), Vector2(0.1, 1), "cot"], [Vector3(14.8, MID, -24.5), Vector2(0.1, 1), "cot"], [Vector3(15.95, MID, -24.5), Vector2(0.1, 1), "cot"], [Vector3(14.0, MID, -22.5), Vector2(0.6, 1), "sit"], [Vector3(15.6, MID, -22.5), Vector2(-0.6, 1), "sit"]],
 	"Lounge": [[Vector3(-6.75, LOW, 12.5), Vector2(1, -0.2), "sit"], [Vector3(-4.45, LOW, 12.6), Vector2(-1, -0.2), "sit"], [Vector3(-5.7, LOW, 10.95), Vector2(0.2, 1), "sit"], [Vector3(-4.9, LOW, 10.95), Vector2(-0.2, 1), "sit"],
 		[Vector3(30.4, MID, -16.25), Vector2(-0.3, 1), "sit"], [Vector3(11.0, LOW, 14.4), Vector2(-0.4, 1), "sit"], [Vector3(13.0, LOW, 14.4), Vector2(0.4, 1), "sit"], [Vector3(1.6, LOW, 14.3), Vector2(-0.4, 1), "sit"], [Vector3(-10.6, LOW, 13.2), Vector2(0.5, 1), "sit"]],
+	# The same benches, with something in their hands
+	"Own": [[Vector3(-4.9, LOW, 10.95), Vector2(-0.2, 1), "read"], [Vector3(30.4, MID, -16.25), Vector2(-0.3, 1), "chop"], [Vector3(11.0, LOW, 14.4), Vector2(-0.4, 1), "read"],
+		[Vector3(13.0, LOW, 14.4), Vector2(0.4, 1), "chop"], [Vector3(1.6, LOW, 14.3), Vector2(-0.4, 1), "read"], [Vector3(-10.6, LOW, 13.2), Vector2(0.5, 1), "chop"]],
 	"Talk": [[Vector3(-1.4, LOW, 10.4), Vector2(1, 0.2), "talk"], [Vector3(-0.2, LOW, 10.5), Vector2(-1, 0.2), "talk"], [Vector3(27.0, MID, -17.8), Vector2(1, 0.2), "talk"], [Vector3(28.2, MID, -17.7), Vector2(-1, 0.2), "talk"],
 		[Vector3(33.9, MID, -18.1), Vector2(0.3, 1), "talk"], [Vector3(35.1, MID, -18.2), Vector2(-0.8, 0.5), "talk"], [Vector3(-9.6, LOW, 8.6), Vector2(1, 0.2), "talk"], [Vector3(-8.4, LOW, 8.7), Vector2(-1, 0.2), "talk"],
 		[Vector3(9.6, LOW, 10.0), Vector2(0.2, 1), "talk"], [Vector3(9.5, LOW, 11.3), Vector2(0.2, -1), "talk"]],
@@ -143,6 +147,10 @@ func _wish(h: HeroData) -> String:
 	var seat: int = _lessons.get(h.hero_id, -1)
 	if seat >= 0 and seat < SPOTS["Lesson"].size():
 		return "Lesson"
+	if h.activity == "Help" and actors.has(str(h.doing.get("with", ""))):      # wherever they are, and after them when they move
+		return "Help %s %s" % [h.doing["with"], actors[h.doing["with"]]["spot"]]
+	if h.activity == "Stroll":
+		return "Stroll %d" % (int(_lived / STROLL + h.summon_index * 0.37) % 1000)
 	return h.activity
 
 
@@ -202,6 +210,16 @@ func _spot_for(h: HeroData, wish: String) -> Array:
 	for other: String in actors:
 		if other != h.hero_id:
 			taken.append(actors[other]["spot"])
+	if wish.begins_with("Help "):
+		var by: Vector3 = actors[h.doing["with"]]["spot"]
+		var at: Vector3 = _near(by, taken)
+		return [at, Vector2(by.x - at.x, by.z - at.z).normalized(), "talk"]
+	if wish.begins_with("Stroll "):                    # a turn round the places worth looking at, not back and forth between two
+		var all: Array = moved(SPOTS, "Brood") + moved(SPOTS, "Talk") + moved(SPOTS, "Mourn")
+		for i: int in all.size():
+			var see: Array = all[(int(wish.get_slice(" ", 1)) * 5 + h.summon_index * 3 + i) % all.size()]
+			if not _too_close(see[0], taken, APART):
+				return [see[0], see[1], "stand"]
 	for s: Array in _places(h, wish):
 		if not _too_close(s[0], taken, APART):
 			return s

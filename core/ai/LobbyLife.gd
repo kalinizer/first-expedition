@@ -31,6 +31,8 @@ static func decide(s: GameSession, h: HeroData, ctx: Dictionary) -> void:
 		var first: String = _best(w["scores"])
 		act = first if LobbyUtilityAI.LONG_WORK.has(first) else act
 	begin(s, h, act, str(w["why"].get(act, "")), str(w["who"].get(act, "")))
+	if act == "Help":
+		h.doing["with"] = w["with"]
 
 
 ## Whether they carry on with what they were doing.
@@ -47,6 +49,10 @@ static func _stays(s: GameSession, h: HeroData, ctx: Dictionary) -> bool:
 		return int(ctx["hour"]) != 6 and int(ctx["hour"]) != 22          # everybody thinks again at first light and at bedtime
 	if h.activity == "Eat":
 		return true
+	if h.activity == "Help":
+		var other: HeroData = s.hero(str(d.get("with", "")))
+		if other == null or not _at_work(other):         # nobody left to help
+			return false
 	if h.activity == "Mourn" and not ctx["grieving"]:
 		return false
 	return h.fatigue < float(rules()["break_fatigue"]) and (h.overtime or not night(int(ctx["hour"])))
@@ -62,6 +68,8 @@ static func _mealtime(h: HeroData, hour: int) -> bool:
 static func weigh(s: GameSession, h: HeroData, ctx: Dictionary) -> Dictionary:
 	var r: Dictionary = rules()
 	var hour: int = int(ctx["hour"])
+	var with: HeroData = _busy(s, h)
+	ctx["busy"] = with != null
 	var v: Dictionary = LobbyUtilityAI.scores(h, ctx)
 	var why: Dictionary = {}
 	var who: Dictionary = {}
@@ -106,6 +114,10 @@ static func weigh(s: GameSession, h: HeroData, ctx: Dictionary) -> Dictionary:
 			if not met.has(kind + o.activity) and (friends.has(o.hero_id) if kind == "friend" else s.bonds.feuding(h.hero_id, o.hero_id)):
 				met[kind + o.activity] = true
 				add.call(o.activity, float(c[kind]), "friend", o.given_name())
+	var tired_of: Dictionary = r["enough"]
+	for act: String in tired_of["for"]:       # nobody does one thing from morning to night only because nobody stopped them
+		if float(v.get(act, 0.0)) > 0.0 and not _asked_of(h, ctx, act):
+			v[act] = maxf(0.01, float(v[act]) - minf(float(tired_of["most"]), maxf(0.0, today(s, h, act) - float(tired_of["after"])) * float(tired_of["for"][act])))
 	for act: String in r["seats"]:
 		if int(there.get(act, 0)) >= int(r["seats"][act]) and not _has_place(h, act, ctx):
 			v[act] = 0.0
@@ -118,7 +130,39 @@ static func weigh(s: GameSession, h: HeroData, ctx: Dictionary) -> Dictionary:
 		if not why.has(act) or plain[2]:
 			why[act] = plain[0]
 			who[act] = plain[1]
-	return {"scores": v, "why": why, "who": who}
+	if with != null:
+		why["Help"] = "help"
+		who["Help"] = with.given_name()
+	return {"scores": v, "why": why, "who": who, "with": with.hero_id if with != null else ""}
+
+
+## Hours of this since midnight, as far as they are still written down.
+static func today(s: GameSession, h: HeroData, act: String) -> float:
+	var from: int = s.clock.hours - s.clock.hour_of_day()
+	var sum: int = 0
+	for row: Dictionary in h.lately:
+		if row["do"] == act:
+			sum += maxi(0, int(row["to"]) - maxi(from, int(row["from"])))
+	return float(sum)
+
+
+static func _at_work(o: HeroData) -> bool:
+	return o.station != "barracks" and o.activity == str(GameSession.POST_ACTIVITY.get(o.station, ""))
+
+
+## Somebody at work who could use another pair of hands: a friend if there is one, never somebody they cannot stand.
+static func _busy(s: GameSession, h: HeroData) -> HeroData:
+	var best: HeroData = null
+	var top: int = -1
+	var friends: Array[String] = s.bonds.bonded_partners(h.hero_id)
+	for o: HeroData in s.heroes:
+		if o == h or not _at_work(o) or o.station in ["arena", "infirmary"] or s.bonds.feuding(h.hero_id, o.hero_id):
+			continue
+		var worth: int = (1000 if friends.has(o.hero_id) else 0) + (o.summon_index * 7 + h.summon_index * 3 + s.clock.day()) % 97
+		if worth > top:
+			top = worth
+			best = o
+	return best
 
 
 ## A full room does not turn away whoever was sent there, or has gone hungry too long.
@@ -154,6 +198,10 @@ static func _plain_reason(s: GameSession, h: HeroData, ctx: Dictionary, act: Str
 			return ["feud", foe.given_name() if foe != null else "Somebody", true]
 		"Brood":
 			return ["stress" if h.stress >= 45.0 else "panic" if float(ctx["panic"]) > 10.0 else "nothing", "", false]
+		"Own":
+			return ["own_done", "", true] if Nature.nothing_left(h) else ["own", str(Nature.goal(h)["what"]), true]
+		"Stroll":
+			return ["stroll", "", false]
 		"Petition":
 			return ["home" if h.loyalty < 30.0 else "bed", "", true]
 	return ["talk", "", false]

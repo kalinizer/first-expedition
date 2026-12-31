@@ -3,7 +3,7 @@ class_name LobbyUtilityAI extends RefCounted
 ## A post raises the score of its work, it does not force it: a starving smith still leaves the anvil.
 
 const ACTIONS: Array[String] = ["Train", "Craft", "Cook", "Eat", "Rest", "Heal", "Talk", "Mourn", "Duel", "Brood", "Petition",
-	"Build", "Compose", "Dig", "Study", "Spar"]
+	"Build", "Compose", "Dig", "Study", "Spar", "Own", "Help", "Stroll"]
 
 ## What long shifts apply to. Drill is not on the list: nobody learns anything asleep on their feet.
 const LONG_WORK: Array[String] = ["Craft", "Cook", "Build", "Compose", "Dig", "Study"]
@@ -40,6 +40,10 @@ static func scores(h: HeroData, ctx: Dictionary) -> Dictionary:
 	s["Duel"] = 0.34 + h.stress * 0.003 if ctx["has_feud"] and not night else 0.0
 	s["Brood"] = pow(h.stress / 100.0, 2.0) * 0.9 + panic * 0.003
 	s["Petition"] = (0.55 if h.loyalty < 30.0 else 0.0) + (0.25 if ctx["overcrowded"] else 0.0)
+	# For whoever nobody asked anything of: a thing of their own, somebody to lend a hand to, or a look round
+	s["Own"] = 0.0 if night else 0.2 if Nature.nothing_left(h) else 0.36
+	s["Help"] = 0.0 if night or not ctx.get("busy", false) or h.fatigue > 70.0 else 0.33
+	s["Stroll"] = 0.0 if night or h.fatigue > 80.0 else 0.29
 	match h.station:
 		"yard":
 			s["Train"] += 0.55

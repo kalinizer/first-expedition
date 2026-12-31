@@ -39,11 +39,23 @@ static func goal(h: HeroData) -> Dictionary:
 	for g: Dictionary in table()["goals"]:
 		if g["id"] == id:
 			return g
-	return _pick(h, table()["goals"], 4)
+	var goals: Array = table()["goals"]
+	return goals[(goals.find(_pick(h, goals, 4)) + int(h.feats.get("goal_turn", 0))) % goals.size()]
 
 
 static func goal_done(h: HeroData) -> bool:
 	return int(h.feats.get("goal_hours", 0)) >= int(goal(h)["hours"])
+
+
+## Done with this one, and there is no other they have not done already.
+static func nothing_left(h: HeroData) -> bool:
+	return goal_done(h) and int(h.feats.get("goal_turn", 0)) >= (table()["goals"] as Array).size() - 1
+
+
+## How it is told that they finished. Two people who did the same thing do not say it in the same words.
+static func done_words(h: HeroData) -> String:
+	var g: Dictionary = goal(h)
+	return str(_pick(h, [g["done"]] + (g.get("done_too", []) as Array), 6))
 
 
 static func mourning_way(h: HeroData) -> String:
@@ -56,7 +68,13 @@ static func mourning_way(h: HeroData) -> String:
 
 ## One hour at home. The thing gets done when they are resting, or at their own spot. True on the hour it is finished.
 static func work_on_goal(h: HeroData) -> bool:
-	if goal_done(h) or not (h.activity == "Rest" or h.station == str(spot(h)["station"])):
+	if goal_done(h):
+		if h.activity == "Own" and not nothing_left(h):          # and on to the next thing
+			h.taken_goal = {}
+			h.feats["goal_turn"] = int(h.feats.get("goal_turn", 0)) + 1
+			h.feats["goal_hours"] = 1
+		return false
+	if not (h.activity in ["Rest", "Own"] or h.station == str(spot(h)["station"])):
 		return false
 	h.feats["goal_hours"] = int(h.feats.get("goal_hours", 0)) + 1
 	return goal_done(h)
@@ -122,7 +140,7 @@ static func doing(h: HeroData) -> String:
 	var g: Dictionary = goal(h)
 	if not h.taken_goal.is_empty() and not goal_done(h):
 		return "Is finishing %s for %s." % [g["what"], h.taken_goal["from"]]
-	return str(g["done"] if goal_done(h) else g["doing"])
+	return done_words(h) if goal_done(h) else str(g["doing"])
 
 
 ## The lines the dossier shows about them.

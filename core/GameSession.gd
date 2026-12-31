@@ -3363,6 +3363,15 @@ func _do_hour(h: HeroData, veteran: bool, rested: bool, rng: DeterministicStream
 			var other: HeroData = rng.pick(heroes)
 			if other != h:
 				bonds.spend_time(h, other, 2.0)
+		"Own", "Stroll":
+			h.add_stress(-1.8)
+		"Help":
+			h.add_stress(-0.8)
+			h.fatigue = minf(100.0, h.fatigue + 2.0)
+			var with: HeroData = hero(str(h.doing.get("with", "")))
+			if with != null:
+				bonds.spend_time(h, with, 2.0)
+				with.fatigue = maxf(0.0, with.fatigue - 1.0)
 		"Mourn":
 			mourning[h.hero_id] = int(mourning.get(h.hero_id, 0)) - 2
 			h.add_stress(-1.5 - memorial.relics.size() * 0.3)
@@ -3373,7 +3382,10 @@ func _do_hour(h: HeroData, veteran: bool, rested: bool, rng: DeterministicStream
 				h.feats["squared_day"] = clock.day()
 				foe.feats["squared_day"] = clock.day()
 				h.add_stress(3.0)
-				say("%s and %s stood nose to nose in the yard until somebody walked between them." % [h.given_name(), foe.given_name()], "feud")
+				if days_since("square") >= 2:      # it happens more often than anybody mentions it
+					var ways: Array = LobbyLife.rules()["squares"]
+					say(str(ways[int((told.get("square", {}) as Dictionary).get("times", 0)) % ways.size()]).format({"a": h.given_name(), "b": foe.given_name()}), "feud")
+					_note_event({"id": "square", "subject": ""})
 		"Brood":
 			h.add_stress(0.4)
 			h.add_loyalty(-0.4)
@@ -3402,9 +3414,9 @@ func _do_hour(h: HeroData, veteran: bool, rested: bool, rng: DeterministicStream
 		h.fatigue = was_tired + (h.fatigue - was_tired) * Traits.times(h, "tires")
 	if int(mourning.get(h.hero_id, 0)) > 0:
 		mourning[h.hero_id] = int(mourning[h.hero_id]) - 1
-	elif Nature.work_on_goal(h):
+	elif not (h.activity == "Rest" and LobbyLife.night(clock.hour_of_day())) and Nature.work_on_goal(h):      # nobody finishes a carving asleep
 		h.add_sanity(4.0)
-		say("%s: %s" % [h.given_name(), Nature.goal(h)["done"]], "good")
+		say("%s: %s" % [h.given_name(), Nature.done_words(h)], "good")
 	if int(mourning.get(h.hero_id, 0)) <= 0:
 		grief_for.erase(h.hero_id)
 	if not h.persistent_injuries.is_empty():

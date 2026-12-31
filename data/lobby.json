@@ -6,12 +6,12 @@
 "most": 3,
 
 "_least_note": "Hours somebody stays with something once begun, so that nobody walks up and down all day. bed: work ends at night whatever is left of it. The break_ numbers end anything at once.",
-"least": {"Train": 3, "Craft": 3, "Cook": 3, "Build": 3, "Compose": 3, "Dig": 3, "Study": 3, "Spar": 2, "Eat": 1, "Rest": 2, "Heal": 3, "Talk": 2, "Mourn": 2, "Duel": 1, "Brood": 2, "Petition": 1},
+"least": {"Own": 2, "Help": 2, "Stroll": 1, "Train": 3, "Craft": 3, "Cook": 3, "Build": 3, "Compose": 3, "Dig": 3, "Study": 3, "Spar": 2, "Eat": 1, "Rest": 2, "Heal": 3, "Talk": 2, "Mourn": 2, "Duel": 1, "Brood": 2, "Petition": 1},
 "break_hunger": 82,
 "break_fatigue": 92,
 
 "_seats_note": "Standing places, the same number as CitadelCrowd.SPOTS has. Whoever was posted there, or has had to wait too long for a meal, goes anyway and stands.",
-"seats": {"Eat": 8, "Train": 7, "Talk": 10, "Mourn": 4, "Brood": 5, "Petition": 3, "Heal": 5},
+"seats": {"Own": 6, "Eat": 8, "Train": 7, "Talk": 10, "Mourn": 4, "Brood": 5, "Petition": 3, "Heal": 5},
 
 "_meals_note": "At these hours whoever is hungry enough to finish a plate goes to the table. Below this hunger part of the ration would be wasted; before a night they eat a little earlier, or they would be up again at two. night: how much of the wish to eat is left while the kitchen is dark, unless they cannot wait any longer.",
 "meals": {"hours": [7, 12, 19], "hunger": 60, "supper": 50, "pull": 0.30, "supper_pull": 0.45, "night": 0.35},
@@ -32,15 +32,19 @@
 "company": {"friend": 0.08, "foe": -0.14, "apart": -0.06, "for": ["Talk", "Train", "Eat", "Spar", "Mourn", "Brood"]},
 
 "_traits_note": "What a trait adds when they may choose for themselves. It never outweighs a need or a post.",
-"traits": {
-	"Lone Wolf": {"Talk": -0.12, "Train": 0.05}, "Needs Company": {"Talk": 0.10, "Brood": -0.04}, "Storyteller": {"Talk": 0.08}, "Tender-Hearted": {"Talk": 0.05},
-	"Cold-Blooded": {"Talk": -0.08}, "Competitive": {"Train": 0.08}, "Ambitious": {"Train": 0.08}, "Tireless": {"Train": 0.05, "Rest": -0.05},
-	"Hot-Blooded": {"Train": 0.05, "Duel": 0.08}, "Quarrelsome": {"Duel": 0.08, "Petition": 0.04}, "Grumbler": {"Petition": 0.06}, "Homesick": {"Brood": 0.06},
+"traits": {"Quick Study": {"Own": 0.05}, "Light-Footed": {"Stroll": 0.08}, "Loyal": {"Help": 0.05}, "Grateful": {"Help": 0.07}, "Protective": {"Help": 0.07}, 
+	"Lone Wolf": {"Own": 0.07, "Stroll": 0.06, "Help": -0.1, "Talk": -0.12, "Train": 0.05}, "Needs Company": {"Talk": 0.10, "Brood": -0.04}, "Storyteller": {"Talk": 0.08}, "Tender-Hearted": {"Help": 0.06, "Talk": 0.05},
+	"Cold-Blooded": {"Help": -0.1, "Talk": -0.08}, "Competitive": {"Train": 0.08}, "Ambitious": {"Train": 0.08}, "Tireless": {"Help": 0.06, "Train": 0.05, "Rest": -0.05},
+	"Hot-Blooded": {"Train": 0.05, "Duel": 0.08}, "Quarrelsome": {"Duel": 0.08, "Petition": 0.04}, "Grumbler": {"Help": -0.06, "Petition": 0.06}, "Homesick": {"Stroll": 0.04, "Brood": 0.06},
 	"Heavy Sleeper": {"Rest": 0.08}, "Night Owl": {"Talk": 0.04}, "Big Eater": {"Eat": 0.05}, "Devout": {"Mourn": 0.08}, "Stoic": {"Brood": -0.05},
 	"Hollow": {"Talk": -0.10, "Brood": 0.05}, "Disillusioned": {"Brood": 0.05}, "Timid": {"Train": -0.05}, "Gallows Humour": {"Talk": 0.05}, "Hardened": {"Talk": -0.04}
 },
 
-"_refuse_note": "Once a day, when the day's work begins. Below loyalty, or above stress, the chance climbs to most. hours: how long they stay away. Whoever was cleared to refuse and did not has said yes for that day.",
+"_enough_note": "How much less somebody feels like more of a thing, for each hour of it today past the first ones (after), and at most how much. Never for what was asked of them.",
+	"enough": {"after": 2, "most": 0.4, "for": {"Talk": 0.06, "Train": 0.04, "Brood": 0.05, "Petition": 0.12, "Own": 0.04, "Help": 0.04, "Stroll": 0.12}},
+	"_squares_note": "Two who cannot stand each other, told one after the other.",
+	"squares": ["{a} and {b} stood nose to nose in the yard until somebody walked between them.", "{a} said something about {b}'s last fight, and {b} put the bucket down very slowly.", "{a} was in {b}'s place at the wall. Neither of them moved for a long while.", "{b} walked past {a} twice. The second time was on purpose.", "Somebody asked {a} and {b} to carry a bench together. It is still in the yard.", "{a} called {b} by the wrong name. Everybody knows it was no mistake."],
+	"_refuse_note": "Once a day, when the day's work begins. Below loyalty, or above stress, the chance climbs to most. hours: how long they stay away. Whoever was cleared to refuse and did not has said yes for that day.",
 "refuse": {"loyalty": 30.0, "loyalty_most": 0.35, "stress": 85.0, "stress_most": 0.25, "hours": 4, "from": 6, "to": 21, "traits": {"Loyal": 0.4, "Quarrelsome": 1.3, "Grumbler": 1.2, "Disillusioned": 1.4, "Proud": 1.2}},
 
 "refusals": {
@@ -55,9 +59,9 @@
 "places": {"yard": "the yard", "smithy": "the smithy", "mess": "the kitchen", "infirmary": "the cots", "workshop": "the workshop", "altar": "the altar", "dig": "the dig", "tactics": "the map table", "arena": "the arena", "barracks": "the barracks"},
 
 "_doing_note": "What the hero panel calls each thing.",
-"doing": {"Train": "Training", "Craft": "At the anvil", "Cook": "Cooking", "Eat": "Eating", "Rest": "Resting", "Sleep": "Sleeping", "Heal": "At the cots", "Talk": "Talking", "Mourn": "At the memorial", "Duel": "Squaring up", "Brood": "Brooding alone", "Petition": "Waiting to be heard", "Build": "In the workshop", "Compose": "At the altar", "Dig": "Digging", "Study": "Over the maps", "Spar": "Sparring", "Tower": "In the Tower"},
+"doing": {"Own": "Busy with something of their own", "Help": "Lending a hand", "Stroll": "Having a look round", "Train": "Training", "Craft": "At the anvil", "Cook": "Cooking", "Eat": "Eating", "Rest": "Resting", "Sleep": "Sleeping", "Heal": "At the cots", "Talk": "Talking", "Mourn": "At the memorial", "Duel": "Squaring up", "Brood": "Brooding alone", "Petition": "Waiting to be heard", "Build": "In the workshop", "Compose": "At the altar", "Dig": "Digging", "Study": "Over the maps", "Spar": "Sparring", "Tower": "In the Tower"},
 
-"why": {
+"why": {"own": "Working on {who}.", "own_done": "Looking for something to do.", "help": "{who} could use a hand.", "stroll": "Wanted to stretch their legs.", 
 	"post": "You asked them to.", "long": "You asked for long shifts.", "order": "You told everybody to.", "lesson": "A lesson with {who}.", "plan": "{who}", "called": "You called them to the table.",
 	"hungry": "Hungry.", "meal": "It is time to eat.", "starving": "Could not wait any longer.", "night": "It is night.", "tired": "Worn out.", "nothing": "Nothing that cannot wait.",
 	"wound": "Has a wound to look after.", "bandages": "Somebody has to hold the bandages.", "afraid": "Afraid of being next.", "practice": "Would rather be ready.", "morning": "The yard is quiet in the morning.",

@@ -1331,6 +1331,13 @@ func _think_hero(u: CombatUnit, dt: float) -> void:
 	if u.order_left > 0.0 and t.pos.distance_to(u.order_pos) > 4.5:
 		u.set_state("idle")              # told to hold here, so hold
 		return
+	if u.order_left <= 0.0 and u.style == "melee" and u.cooldown <= 0.0 and gap > u.reach:
+		for m: CombatUnit in foes:       # on the way to somebody else, but this one is standing right here
+			if m != t and u.pos.distance_to(m.pos) - m.radius <= u.reach and bp.together(u.pos, m.pos) and not Ways.breathes(u, m):
+				u.target = m.uid
+				_face(u, m.pos)
+				_swing(u)
+				return
 	if u.order_left <= 0.0 and float(u.special_cd.get("hold", 0.0)) > 0.0:
 		_face(u, t.pos)
 		u.set_state("idle")
@@ -1975,7 +1982,7 @@ func _think_monster(u: CombatUnit, dt: float) -> void:
 	var best: CombatUnit = null
 	var top: float = INF
 	for h: CombatUnit in foes:
-		var s: float = u.pos.distance_to(h.pos) - (1.4 if h.uid == u.target else 0.0) - (1.6 if h.block > 0.0 else 0.0) \
+		var s: float = u.pos.distance_to(h.pos) - (MY_OWN if h.uid == u.target else 0.0) - (1.0 if u.pos.distance_to(h.pos) - h.radius <= u.reach else 0.0) - (1.6 if h.block > 0.0 else 0.0) \
 			- h.hero.effect("draw") - (KNIGHT_PULL if _knightly(h) else 0.0) + (SLY_LOST if _sly(h) else 0.0) \
 			- (STAND_PULL if float(h.special_cd.get("stand", 0.0)) > 0.0 and u.pos.distance_to(h.pos) < ACT_REACH else 0.0)
 		if not bp.together(u.pos, h.pos):
@@ -2021,7 +2028,7 @@ func _think_monster(u: CombatUnit, dt: float) -> void:
 		else:
 			_settle(u, best, dt)
 		return
-	if u.style != "melee" and not bp.together(u.pos, best.pos):
+	if u.style != "melee" and bp.land == null and not bp.together(u.pos, best.pos):
 		u.set_state("idle")              # archers keep behind their wall until someone comes through it
 		return
 	var wall: Dictionary = _in_the_way(u, best.pos)

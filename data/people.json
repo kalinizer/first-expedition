@@ -22,12 +22,12 @@
     {"id": "count", "text": "Wants to know everybody is coming back before they go.", "clash": "Somebody in this squad is badly hurt: more afraid", "fear": 4}
   ],
   "goals": [
-    {"id": "bird", "what": "the wooden bird", "doing": "Is carving a wooden bird.", "done": "Finished the wooden bird and set it on the sill.", "left": "The wooden bird is still half a bird.", "hours": 10},
-    {"id": "letters", "what": "their letters", "doing": "Is teaching themselves to write their own name in your script.", "done": "Wrote their name, all of it, and showed it round.", "left": "Their name is on the slate, two letters short.", "hours": 12},
-    {"id": "song", "what": "the song", "doing": "Is trying to remember all the verses of a song from home.", "done": "Got the last verse back and sang it through, badly.", "left": "The song still has no last verse.", "hours": 14},
-    {"id": "mend", "what": "the torn coat", "doing": "Is mending a coat that was not theirs to tear.", "done": "Finished the coat. Nobody asked whose it was.", "left": "The coat lies with the needle still in it.", "hours": 8},
-    {"id": "count", "what": "the map", "doing": "Is pacing out the whole floating rock to draw it.", "done": "Pinned a map of the rock to the mess hall door.", "left": "The map stops at the north wall.", "hours": 16},
-    {"id": "seed", "what": "the seedling", "doing": "Is keeping one seedling alive in a cracked cup.", "done": "The seedling flowered. It is very small.", "left": "Nobody has watered the cup.", "hours": 12}
+    {"id": "bird", "what": "the wooden bird", "doing": "Is carving a wooden bird.", "done": "Finished the wooden bird and set it on the sill.", "done_too": ["The wooden bird is done. One wing is longer.", "Gave the wooden bird a coat of oil and put it by the bed."], "left": "The wooden bird is still half a bird.", "hours": 10},
+    {"id": "letters", "what": "their letters", "doing": "Is teaching themselves to write their own name in your script.", "done": "Wrote their name, all of it, and showed it round.", "done_too": ["Signed the ration list with their own name. Twice.", "Reads out their own name now, to anybody who stands still."], "left": "Their name is on the slate, two letters short.", "hours": 12},
+    {"id": "song", "what": "the song", "doing": "Is trying to remember all the verses of a song from home.", "done": "Got the last verse back and sang it through, badly.", "done_too": ["Has the whole song again, and hums it at the wrong moments.", "Found the missing verse. It was a sad one."], "left": "The song still has no last verse.", "hours": 14},
+    {"id": "mend", "what": "the torn coat", "doing": "Is mending a coat that was not theirs to tear.", "done": "Finished the coat. Nobody asked whose it was.", "done_too": ["The coat is whole again. The stitches show.", "Sewed the last button on the coat. It does not match."], "left": "The coat lies with the needle still in it.", "hours": 8},
+    {"id": "count", "what": "the map", "doing": "Is pacing out the whole floating rock to draw it.", "done": "Pinned a map of the rock to the mess hall door.", "done_too": ["Has the whole rock on paper now, with the wall in the wrong place.", "Finished the map. It says where it is warm to sit."], "left": "The map stops at the north wall.", "hours": 16},
+    {"id": "seed", "what": "the seedling", "doing": "Is keeping one seedling alive in a cracked cup.", "done": "The seedling flowered. It is very small.", "done_too": ["The seedling has a flower. Everybody has been to see it.", "Moved the seedling to a bigger cup."], "left": "Nobody has watered the cup.", "hours": 12}
   ],
   "mourning_ways": {
     "Hot-Blooded": "picks fights with the furniture",
