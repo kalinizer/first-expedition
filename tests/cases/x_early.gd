@@ -232,6 +232,10 @@ func _new_things() -> void:
 	s.clock.hours += 24
 	Mornings.dawn(s)
 	check(Mornings.plans(s).is_empty(), "and only once")
+	Deeds.note(s, "won", [c.hero_id], {"floor": 4, "facts": {"dead": 1}})
+	s.clock.hours += 24
+	Mornings.dawn(s)
+	same(Mornings.of(s, c.hero_id).get("kind", ""), "advice", "a floor that was won and cost somebody is a reason as well")
 	var t: GameSession = _fresh(9642)
 	Deeds.note(t, "lost", [t.heroes[0].hero_id], {"floor": 2})
 	t.clock.hours += 24

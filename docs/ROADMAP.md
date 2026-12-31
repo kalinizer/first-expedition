@@ -628,6 +628,7 @@ A friend, or whoever the hurt one once pulled out, gets up early and sits with w
 Also mornings (`data/mornings.json`, `core/ai/Mornings.gd`, case `x_early`), each out of something that happened the day before, and once.
 
 - Two who found out something together ("found" in the Chronicle Mesh) try it again in the yard.
-- Whoever lost a floor asks their teacher, or a friend who has been up a good deal more often, what they would have done. One of them a morning.
+- Whoever lost a floor, or won one that cost somebody, asks their teacher or a friend with three trips more what should have gone differently. One of them a morning.
 - When something new has been built, whoever has been here longest goes to look at it.
 - **Counted before these three were in**, seven accounts, 280 trips: friends sat with the hurt 12 times, in 6 of 7 accounts; vows 15, 13 and 0 of the three kinds seen before.
+- **Counted with them in**, seven other accounts, 273 trips: practised 31 times, looked at a building 10, asked for advice 8 (in 5 of the 7), sat with the hurt 7. Advice was never asked for at first, because only a lost floor counted and nearly all are won; then once, because whoever had been there could not be asked and the most seasoned nearly always had.

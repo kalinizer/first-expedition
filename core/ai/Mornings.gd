@@ -137,7 +137,7 @@ static func _of_yesterday(s: GameSession, day: int) -> void:
 			continue
 		if d["kind"] == "found" and (d["who"] as Array).size() == 2 and s.hero(d["who"][0]) != null and s.hero(d["who"][1]) != null:
 			_plan(s, "practise", d["who"], {"b": s.hero(d["who"][1]).given_name(), "what": d["what"]})
-		elif d["kind"] == "lost" and not asked:
+		elif not asked and (d["kind"] == "lost" or d["kind"] == "won" and int((d["facts"] as Dictionary).get("dead", 0)) > 0):
 			for id: String in d["who"]:
 				var to: HeroData = _wiser(s, s.hero(id))
 				if to != null and _plan(s, "advice", [id, to.hero_id], {"b": to.given_name(), "floor": int(d["floor"])}):
@@ -154,7 +154,7 @@ static func _of_yesterday(s: GameSession, day: int) -> void:
 			_plan(s, "look", [first.hero_id], {"what": built["what"]})
 
 
-## Whom they would ask: their teacher, or else a friend who has been up a good deal more often.
+## Whom they would ask: their teacher, or else a friend who has been up more often.
 static func _wiser(s: GameSession, h: HeroData) -> HeroData:
 	if h == null:
 		return null
@@ -162,7 +162,7 @@ static func _wiser(s: GameSession, h: HeroData) -> HeroData:
 	if teacher != null:
 		return teacher
 	for id: String in s.bonds.bonded_partners(h.hero_id):
-		if s.hero(id) != null and s.hero(id).expeditions >= h.expeditions * 1.5 + 2.0:
+		if s.hero(id) != null and s.hero(id).expeditions >= h.expeditions + int(rules()["wiser"]):
 			return s.hero(id)
 	return null
 

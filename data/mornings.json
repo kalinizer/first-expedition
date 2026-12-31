@@ -1,6 +1,6 @@
 {
 "_note": "What somebody gets up early for because of something that really happened, see core/ai/Mornings.gd. {a} is whose morning it is, {b} the other one, {dead} somebody lost, {names} everybody who came, {days} how long ago. act: what the base shows them doing. why: on their page. over: above their head. log: said at dawn, used in turn.",
-"rules": {"sit_again": 3, "sits": 2, "mends": 1.0, "from": 7, "to": 12, "hours": 2, "turn": 14, "turns": 6, "fresh": 2, "again": 10, "apart_days": 12, "apart_fear": 4, "quiet": 14},
+"rules": {"wiser": 3, "sit_again": 3, "sits": 2, "mends": 1.0, "from": 7, "to": 12, "hours": 2, "turn": 14, "turns": 6, "fresh": 2, "again": 10, "apart_days": 12, "apart_fear": 4, "quiet": 14},
 "kinds": {
  "unsaid": {"act": "Mourn", "why": "To thank {dead}, who cannot hear it.", "over": "I never said thank you.",
   "log": ["{a} was up before the bell. {dead} had got them out on Floor {floor}, and had not lived to be thanked.", "{a} had worked out what to say to {dead} about Floor {floor}. They said it to the lantern.", "{a} brought {dead} breakfast, for Floor {floor}, and stood there with it."],
@@ -10,8 +10,8 @@
  "sit": {"act": "Heal", "why": "To sit with {b}, who {because}.", "over": "You look terrible.",
    "log": ["{a} sat with {b} before breakfast and said it was on the way.", "{a} brought {b} the good chair, and then sat in it.", "{a} read to {b} for an hour. It was the label on the tonic.", "{b} told {a} to go and eat something. {a} stayed."],
    "friend": "is their friend and is hurt", "saved": "once pulled them out and is hurt now"},
-  "advice": {"act": "Talk", "why": "To ask {b} what they would have done on Floor {floor}.", "why_b": "{a} had a question.", "over": "What would you have done?", "over_b": "Sit down.",
-   "log": ["{a} asked {b} what they would have done on Floor {floor}. {b} thought about it for a long time.", "{a} drew Floor {floor} in the dust, and {b} moved two of the stones.", "{b} told {a} about a floor that went worse. It helped, for some reason."]},
+  "advice": {"act": "Talk", "why": "To ask {b} what should have gone differently on Floor {floor}.", "why_b": "{a} had a question.", "over": "What should I have done?", "over_b": "Sit down.",
+   "log": ["{a} asked {b} what should have gone differently on Floor {floor}. {b} thought about it for a long time.", "{a} drew Floor {floor} in the dust, and {b} moved two of the stones.", "{b} told {a} about a floor that went worse. It helped, for some reason."]},
   "practise": {"act": "Train", "why": "To try {what} again with {b}.", "why_b": "To try {what} again with {a}.", "over": "Again. Slower.", "over_b": "Other foot.",
    "log": ["{a} and {b} were in the yard early, to see whether {what} works on purpose.", "{a} and {b} did {what} eleven times before breakfast. Nine of them worked."]},
   "look": {"act": "Stroll", "why": "To see what has been built: {what}.", "over": "So that is what it looks like.",
