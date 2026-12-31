@@ -14,6 +14,7 @@ func run() -> void:
 	_who_died()
 	_same_name()
 	_newer()
+	_small()
 	_crush()
 	_edge()
 	_friends()
@@ -124,6 +125,35 @@ func _newer() -> void:
 	f.close()
 	same(IronmanSerializer.newest(path)["status"], IronmanSerializer.Status.NEWER, "a save from a newer version says so, whatever lies beside it")
 	IronmanSerializer.erase(path)
+
+
+## A grave does not keep the faces of everybody who stood at it, and an old story loses only the versions of the dead.
+func _small() -> void:
+	var s: GameSession = _built(407)
+	var lost: HeroData = s.heroes[2]
+	var a: HeroData = s.heroes[0]
+	var b: HeroData = s.heroes[1]
+	s.memorial.record_death(lost, "w", s.clock.day(), "c", 1, {"mourners": s._grieve(lost, "")})
+	var row: Dictionary = s.memorial.fallen[-1]
+	check(row["mourners"].size() >= 2 and var_to_bytes(row["mourners"]).size() < 200 * row["mourners"].size(), "a mourner is a name and a line", str(var_to_bytes(row["mourners"]).size()))
+	var d: Dictionary = s.to_dict()
+	d["memorial"]["fallen"][0]["mourners"][0]["visual"] = lost.visual.duplicate()
+	check(not GameSession.from_dict(d).memorial.fallen[0]["mourners"][0].has("visual"), "an old save gets smaller when it is opened")
+	var story: Dictionary = Witness.death(s, lost.hero_id, lost.given_name(), "goblin", 1, "", [a.hero_id, b.hero_id])
+	s.memorial.record_death(a, "w", s.clock.day(), "c", 1)
+	s._remove(a)
+	Witness.dawn(s)
+	check(story["versions"].has(a.hero_id), "while a story still goes round, everybody's version is kept")
+	s.clock.hours += 24 * 40
+	Witness.dawn(s)
+	check(not story["versions"].has(a.hero_id) and story["versions"].has(b.hero_id), "later only that of the living")
+	s.memorial.record_death(b, "w", s.clock.day(), "c", 1)
+	s._remove(b)
+	for id: String in (story["versions"] as Dictionary).keys():
+		if id != b.hero_id:
+			story["versions"].erase(id)
+	Witness.dawn(s)
+	check(story["versions"].size() == 1, "and the last one stays, whoever told it")
 
 
 func _crush() -> void:

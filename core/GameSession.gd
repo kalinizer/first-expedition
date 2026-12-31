@@ -3513,6 +3513,7 @@ func _dawn(rng: DeterministicStream) -> void:
 	RiftRaidManager.dawn(self)
 	ReverseHeavenQuest.dawn(self)
 	Course.dawn(self)
+	Witness.dawn(self)
 	Ambition.dawn(self)
 	Seasons.dawn(self)
 	Saga.dawn(self)

@@ -78,5 +78,9 @@ func to_dict() -> Dictionary:
 
 func from_dict(d: Dictionary) -> void:
 	fallen.assign((d["fallen"] as Array).duplicate(true))
+	for row: Dictionary in fallen:
+		for one: Dictionary in row.get("mourners", []):
+			one.erase("visual")               # older saves kept a copy of every mourner's face on every grave, and no page ever showed it
+			one.erase("star")
 	relics.assign((d["relics"] as Array).duplicate(true))
 	recovered.assign((d["recovered"] as Array).duplicate(true))

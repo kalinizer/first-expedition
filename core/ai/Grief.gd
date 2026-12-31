@@ -44,7 +44,7 @@ static func spread(s: GameSession, dead: HeroData) -> Array[Dictionary]:
 		o.add_loyalty(float(row["loyalty"]))
 		o.add_composure(float(row["composure"]))
 		mourn(s, o, dead, kind)
-		out.append({"id": o.hero_id, "name": o.given_name(), "kind": kind, "visual": o.visual.duplicate(), "star": o.star_rank,
+		out.append({"id": o.hero_id, "name": o.given_name(), "kind": kind,
 			"line": _choose(row["lines"], o.hero_id + dead.hero_id).format({"who": o.given_name(), "dead": dead.given_name(), "world": s.world_of(dead).world_name})})
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return ORDER.find(a["kind"]) < ORDER.find(b["kind"]) if a["kind"] != b["kind"] else a["id"] < b["id"])

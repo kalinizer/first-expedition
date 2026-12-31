@@ -399,6 +399,20 @@ static func of(s: GameSession, about_id: String) -> Dictionary:
 	return {}
 
 
+## What the dead made of an old story is not told by anybody any more, as long as somebody else still tells it. Else saves only ever grow.
+static func dawn(s: GameSession) -> void:
+	var dead: Dictionary = {}
+	for f: Dictionary in s.memorial.fallen:
+		dead[f["id"]] = true
+	for story: Dictionary in s.stories:
+		var told: Dictionary = story["versions"]
+		if s.clock.day() - int(story["day"]) <= SPREAD_DAYS * 2:
+			continue
+		for id: String in told.keys():
+			if dead.has(id) and s.hero(id) == null and told.size() > 1:
+				told.erase(id)
+
+
 ## The dead this person thinks you sent knowingly.
 static func blames_master(s: GameSession, hero_id: String) -> Array[String]:
 	var out: Array[String] = []
