@@ -275,7 +275,7 @@ func _react(e: Dictionary) -> void:
 	var at: Vector3 = to3(u.pos, chest(u)) + Vector3(float(_aside.get(u.uid, 0.0)), 0, 0) if u != null else Vector3.ZERO
 	match e["t"]:
 		"hit":
-			_struck(sim.unit(int(e["uid"])), sim.unit(int(e["by"])), float(e["amount"]))
+			_thrown_back(sim.unit(int(e["uid"])), sim.unit(int(e["by"])), float(e["amount"]))
 			var again: bool = _age - float(_struck.get(u.uid, -1.0)) < 0.25      # five people on one goblin must not turn it into light
 			if not again:
 				_flash[u.uid] = 0.09
@@ -1620,7 +1620,7 @@ func _draw_drops(delta: float) -> void:
 
 
 ## The body gives way to a blow the way it came, and the harder the more of its health it cost.
-func _struck(t: CombatUnit, by: CombatUnit, amount: float) -> void:
+func _thrown_back(t: CombatUnit, by: CombatUnit, amount: float) -> void:
 	if t == null or by == null or t.dead:
 		return
 	var way: Vector2 = (t.pos - by.pos).normalized()
