@@ -306,6 +306,12 @@ func open_screen(which: String) -> void:
 			_push(HouseOverlay.new())
 		"settings":
 			_push(SettingsOverlay.new())
+		"table":
+			var shut: String = SupperTable.problem(GameState.session)
+			if shut == "":
+				_push(TableOverlay.new())
+			else:
+				hud.say(shut + ".")
 		"decision":
 			if not GameState.session.decision.is_empty():
 				var asked: DecisionOverlay = DecisionOverlay.new()

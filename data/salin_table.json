@@ -1,0 +1,29 @@
+{
+"_note": "Stage 4 of Salin, the supper table: core/salin/SupperTable.gd. seats: the most and the fewest who can sit down. tellers: how many of the seats go first to people who know a word, so that somebody who does not is there to listen. trust: how much somebody believes the person beside them, by the tie between them; hours spent together add to it, one part in each 'hours', up to 'most' more.",
+"seats": 12,
+"least": 3,
+"tellers": 7,
+"trust": {"bonded": 0.9, "rivals": 0.4, "sworn_enemies": 0.4, "none": 0.5},
+"together": {"hours": 200, "most": 0.3},
+"no": {"off": "There is no table", "few": "Too few people for a table", "done": "They have already sat down tonight", "who": "These are not the people who came tonight"},
+"says": {
+	"sits": "{name} sits between {left} and {right}",
+	"whole": " and learns {word} whole.",
+	"wrong": " and learns {word} from {from}, with one mistake: {what}.",
+	"none": " and learns nothing tonight.",
+	"feud": "{name} and {other} cannot stand each other, so nothing passes between them."},
+"mistakes": {"side": "a side is wrong", "order": "two steps are swapped", "role": "who does what is wrong", "missing": "a step is missing"},
+"screen": {
+	"open": "Lay the table",
+	"title": "Supper",
+	"sit": "Sit down",
+	"hint": "Tap two people to swap their places. Beside one who was there, a word comes with one mistake. Between two who were there, it comes whole.",
+	"all": "Every word",
+	"only": "Only {word}",
+	"whole": "whole",
+	"wrong": "mistake",
+	"there": "was there",
+	"heard": "knows it",
+	"mistaken": "has it wrong",
+	"many": "knows {n} words"}
+}
