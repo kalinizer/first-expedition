@@ -504,6 +504,8 @@ static func _act(sim: CombatSimulator, now: Dictionary, u: CombatUnit, mark: Com
 			if open and mark.active() and not mark.boss:
 				mark.windup = -1.0
 				mark.stagger = maxf(mark.stagger, float(table()["reel"]))
+			if open:
+				_startle(sim, mark)
 
 
 ## Past it in a curve and not through it, always the same way round, the shorter one that is open. b["turn"]: 1 or -1, 0 for straight there.
@@ -566,6 +568,20 @@ static func _open(sim: CombatSimulator, now: Dictionary, w: Dictionary, u: Comba
 	return false
 
 
+## It came off: the others around it did not expect that either, and stand there for a moment. A boss does not. Ours saw it too: whatever
+## they were saving, now is the time, as after a flare.
+static func _startle(sim: CombatSimulator, mark: CombatUnit) -> void:
+	for m: CombatUnit in sim.in_sight():
+		if m != mark and not m.boss and m.pos.distance_to(mark.pos) <= float(table()["startle"]):
+			m.windup = -1.0
+			m.stagger = maxf(m.stagger, float(table()["gape"]))
+	for u: CombatUnit in sim.in_it(0):
+		if u.panic <= 0.0 and u.pos.distance_to(mark.pos) <= float(table()["cheer"]):
+			u.wind = minf(CombatSimulator.wind_top(u), u.wind + CombatSimulator.FLARE_WIND)
+			u.special_cd["act"] = 0.0
+			u.special_cd["urged"] = float(table()["urged"])
+
+
 static func _apart(a: CombatUnit, b: CombatUnit, mark: CombatUnit) -> bool:
 	return (a.pos - mark.pos).normalized().dot((b.pos - mark.pos).normalized()) <= 0.25
 
@@ -601,6 +617,8 @@ static func _end(sim: CombatSimulator, f: Dictionary, now: Dictionary, mark: Com
 	if now["late"] == -1 and float(now["wait"]) <= 0.0 and mark.active():
 		_slowest(sim, now, mark)
 	var told: Dictionary = _verdict(sim, f, now, mark)
+	if now["hit"] == "" and told.get("worked", false):
+		_startle(sim, mark)
 	f["now"] = {}
 	if told["text"] != now["why"]:           # a mistake has been told when they started
 		_say(sim, f, told["text"], told["uid"], told.get("worked", false))
