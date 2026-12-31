@@ -164,6 +164,7 @@ func open(simulator: CombatSimulator, arena: ArenaView) -> void:
 		_salin = SalinHud.new()
 		_salin.hud = self
 		add_child(_salin)
+		add_child(Watching.beside(self))
 		_hint.move_to_front()
 	_shop.visible = not sim.mock
 	_hold.visible = sim.mock_side != "monsters" and sim.night.is_empty()
