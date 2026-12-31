@@ -54,7 +54,7 @@ func _play(seed_value: int, diff: String) -> Dictionary:
 	HomeDimension.begin(s)
 	s.maps = s.maps and not strips
 	var bot: TestBot = TestBot.new(s)
-	var out: Dictionary = {"seed": seed_value, "diff": diff, "floors": {}, "raids": 0, "patrols": 0, "patrol_dead": 0, "promoted": 0, "trials": 0, "changed": [], "doors": {}, "taken": 0, "tried": 0, "fetched": 0, "late": 0, "pairs": 0, "did": {}}
+	var out: Dictionary = {"seed": seed_value, "diff": diff, "all": {}, "floors": {}, "raids": 0, "patrols": 0, "patrol_dead": 0, "promoted": 0, "trials": 0, "changed": [], "doors": {}, "taken": 0, "tried": 0, "fetched": 0, "late": 0, "pairs": 0, "did": {}}
 	var idle: int = 0
 	while s.floors_cleared < TowerGenerator.top_floor() and int(out["raids"]) < raids and idle < 40:
 		_morning(s, bot, out)
@@ -85,6 +85,7 @@ func _play(seed_value: int, diff: String) -> Dictionary:
 			for e: Dictionary in went["timeline"]:
 				if e["kind"] in ["camp", "leaves", "ground", "pair"]:
 					out["did"][e["kind"]] = int(out["did"].get(e["kind"], 0)) + 1
+				out["all"][e["kind"]] = int(out["all"].get(e["kind"], 0)) + 1
 			if diary:
 				print("DIARY day %d, %s %d, level %.1f: %s, %d dead | %d people, stars %s, levels %s, gold %d, gems %d, rations %d" % [s.clock.day(), "fetch" if fetch else "patrol" if patrol else "FLOOR", goal, level, went["outcome"], went["dead"].size(),
 					s.heroes.size(), s.heroes.map(func(h: HeroData) -> int: return h.star_rank), s.heroes.map(func(h: HeroData) -> int: return h.level), s.citadel.gold, s.citadel.gems, roundi(s.citadel.rations)])
@@ -139,6 +140,10 @@ func _play(seed_value: int, diff: String) -> Dictionary:
 	out["wishes"] = s.told.keys().filter(func(k: String) -> bool: return FairyWish.row(k).size() > 0 or k == "fairy_first")
 	out["finds"] = Company.finds(s).keys()
 	out["seasons"] = Seasons.done(s).map(func(d: Dictionary) -> String: return "%s %s %d/%d" % [d["id"], d["how"], d["have"], d["of"]])
+	out["told"] = {}                     # everything the account was ever asked or shown, and how often
+	for id: String in s.told:
+		out["told"][id] = int((s.told[id] as Dictionary).get("times", 1)) if s.told[id] is Dictionary else 1
+	out["gifts"] = Watchers.gifts(s).size()
 	out["asked"] = {}
 	for id: String in ["revolt_dead", "revolt_pad", "revolt_pay", "truth", "mutiny", "desertion"]:
 		if s.told.has(id):

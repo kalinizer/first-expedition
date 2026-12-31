@@ -22,6 +22,7 @@ var _tray: ShopTray
 var _stance: Button
 var _reserve: Button                   # the second squad steps in
 var _camp: Button                      # a fire, on open land, with what it risks written on it
+var _small_orders: Control               # the row over the big buttons
 var _leave: Button                     # something for whoever comes here next
 var _leaving: VBoxContainer
 var _parley: PanelContainer            # a band that waits for an answer
@@ -235,6 +236,7 @@ func _card(u: CombatUnit) -> void:
 
 func _reserve_row() -> HBoxContainer:
 	var row: HBoxContainer = UiKit.row([_ground, _reserve, _leave, _camp, _hold], 6)
+	_small_orders = row
 	row.size_flags_horizontal = Control.SIZE_SHRINK_END
 	return row
 
@@ -260,6 +262,7 @@ func _ask() -> void:
 		if _question != null:
 			_question.queue_free()
 			_question = null
+			_small_orders.visible = true
 			_cards.visible = true
 			if _rooms != null:
 				_rooms.visible = true
@@ -279,9 +282,10 @@ func _ask() -> void:
 		if home:                         # what the numbers under the buttons are made of
 			c.add_child(UiKit.para(" ".join(WayBack.lines(sim)), 13, UiKit.SOFT))
 		_question = PanelContainer.new()
-		_question.add_theme_stylebox_override("panel", UiKit.cut(Color(UiKit.SLATE, 0.94)))
+		_question.add_theme_stylebox_override("panel", UiKit.cut(UiKit.SLATE))
 		_question.add_child(c)
 		add_child(_question)
+		_small_orders.visible = false    # it may stand where they are
 	_question.reset_size()               # the lines know how often they break only once they know how wide they are
 	_question.position = Vector2((size.x - _question.size.x) * 0.5, 96.0)      # over the field, clear of the people below
 	if low:                              # nobody fights while they look back, so it may stand where the map and the people are

@@ -227,7 +227,9 @@ func _on_tick(s: CombatSimulator) -> void:
 		_react(e)
 
 
-func _dust(at: Vector2, n: int, size: float, reach: float, color: Color = Color("9a8468")) -> void:
+func _dust(at: Vector2, n: int, size: float, reach: float, color: Color = Color.TRANSPARENT) -> void:
+	if color.a == 0.0:                   # what they stand on, and no brighter than the day is
+		color = Color(place.dust(), 0.7)
 	n = Quality.some(n)
 	for i: int in n:
 		var a: float = TAU * i / n + randf() * 0.6

@@ -286,7 +286,7 @@ func _survey(xs: PackedFloat32Array, zs: PackedFloat32Array, points: PackedVecto
 			if _outside(p) < 0.0:            # a slope is seen by its bare, darker side
 				var l: Country = scape.land
 				var steep: float = Vector2(l.rise(p + Vector2(0.5, 0)) - l.rise(p - Vector2(0.5, 0)), l.rise(p + Vector2(0, 0.5)) - l.rise(p - Vector2(0, 0.5))).length()
-				shade += 0.12 * minf(l.rise(p), 1.0) - 0.12 - 0.75 * smoothstep(0.12, 0.9, steep)
+				shade += 0.12 * minf(l.rise(p), 1.0) - 0.12 - 0.42 * smoothstep(0.12, 1.0, steep)
 				if l.trod[mini(floori(p.y / Country.CELL), l.deep - 1) * l.wide + mini(floori(p.x / Country.CELL), l.wide - 1)] == 0 and l.at(p) != Country.WATER:
 					c.y -= 1.6 * smoothstep(0.2, 0.7, steep)
 			points.append(Vector3(p.x, h, p.y))
@@ -411,6 +411,11 @@ static func _rows(from: float, to: float, near_from: float, near_to: float) -> P
 
 
 ## Indoors the walls are the enemy's own, and the world shows only at the edges.
+## What comes up when somebody falls down here.
+func dust() -> Color:
+	return _dye("soil").darkened(0.45)
+
+
 func _dye(part: String) -> Color:
 	var c: Color = world["ground"][part]
 	c.a = 0.25 if look_name == "warlord_hall" else {"grass": 0.78, "soil": 0.62, "rock": 0.62, "leaf": 0.85}[part]
