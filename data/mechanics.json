@@ -1,4 +1,8 @@
 {
+"boss_memory": {"_note": "core/tower/BossMemory.gd. keeps: share of the wound that has not closed when you leave, heals: how much closes a day, most: never more than this. pull: metres nearer whoever hurt it seems. days: until it has forgotten.",
+ "keeps": 0.4, "heals": 0.05, "most": 0.2, "pull": 2.5, "days": 25,
+ "text": {"once": "{name} has met you before.", "times": "{name} has met you {met} times.", "wants": "It has not forgotten {by}, and will go for them.", "hurt": "It is still hurt: {share}% is missing."}},
+
   "_note": "Things to decide on a floor, see docs/MECHANICS.md. camp: core/combat/Camp.gd. from: how much of the land they must have seen first. rest: quiet seconds before anybody sits down. takes: seconds. heal: share of full health in that time. thaw: cold a second. stress: what the evening takes off everybody. risk: that somebody comes at all, and more for every band still out there within reach metres on foot, never over most. far, near: how far off they are when the watch hears them, and when nobody does. caught: seconds until those who were sitting are up. hours: what the evening is worth between the two it is about.",
   "camp": {
     "on": true, "from": 0.5, "rest": 3.0, "takes": 9.0, "heal": 0.3, "thaw": 9.0, "stress": 5.0,

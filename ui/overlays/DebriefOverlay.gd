@@ -4,7 +4,7 @@ class_name DebriefOverlay extends Sheet
 signal done
 signal again                             # they want to see it once more
 
-const SHOW: Array[String] = ["death", "taken", "leaves", "pair", "ground", "surprise", "pot", "parley", "turn", "reserve", "spared", "nemesis", "grudge", "keeper", "left_one", "yield", "left_killed", "structure_down", "boss_kill", "trace", "find", "camp", "last_kill", "chain", "fusion", "awaken", "refusal", "guard", "stair_held", "stair_fell", "sign", "weapon_own", "part", "mended", "scavenge", "throws", "flask", "shatter", "panic", "phase", "ambush_sprung", "ambush", "shop", "evac"]
+const SHOW: Array[String] = ["death", "taken", "leaves", "pair", "ground", "surprise", "pot", "parley", "turn", "reserve", "spared", "nemesis", "grudge", "boss_knows", "keeper", "left_one", "yield", "left_killed", "structure_down", "boss_kill", "trace", "find", "camp", "last_kill", "chain", "fusion", "awaken", "refusal", "guard", "stair_held", "stair_fell", "sign", "weapon_own", "part", "mended", "scavenge", "throws", "flask", "shatter", "panic", "phase", "ambush_sprung", "ambush", "shop", "evac"]
 const MAX_MARKS: int = 7
 
 var report: Dictionary
@@ -191,6 +191,8 @@ static func describe(e: Dictionary) -> Array:
 			return ["skull", "%s was there, with %s's %s" % [e["name"], e["of"], e["what"]], UiKit.RED]
 		"grudge":
 			return ["skull", "%s came for %s" % [e["name"], e["with"]], UiKit.EMBER]
+		"boss_knows":
+			return ["skull", "%s knew %s again" % [e["name"], e["with"]], UiKit.EMBER]
 		"rises":
 			return ["skull", "%s gets up again" % who, UiKit.EMBER]
 		"keeper":

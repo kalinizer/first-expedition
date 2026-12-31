@@ -911,6 +911,7 @@ func _spawn(kind: String, at: Vector2, elite: String = "") -> CombatUnit:
 	units.append(m)
 	if m.boss:
 		_give_parts(m)
+		BossMemory.enter(self, m)
 	Lands.spawned(self, m)
 	events.append({"t": "spawn", "uid": m.uid})
 	return m
@@ -1947,7 +1948,7 @@ func _think_monster(u: CombatUnit, dt: float) -> void:
 			s -= (1.0 - h.ratio()) * CULL_PULL
 		if way == "stalk" and h.style != "melee":
 			s -= STALK_PULL
-		s -= WarBand.pull(self, u, h, way) + Ways.folk_pull(self, u, h) + Grudge.pull(self, u, h)
+		s -= WarBand.pull(self, u, h, way) + Ways.folk_pull(self, u, h) + Grudge.pull(self, u, h) + BossMemory.pull(self, u, h)
 		if s < top:
 			top = s
 			best = h

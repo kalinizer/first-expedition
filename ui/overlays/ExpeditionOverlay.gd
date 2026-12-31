@@ -141,6 +141,8 @@ func _about_floor(s: GameSession) -> Control:
 			c.add_child(_note("skull", Keepers.line(s, _floor, _mission), UiKit.EMBER))
 		if Grudge.line(s, _floor, _mission) != "":
 			c.add_child(_note("skull", Grudge.line(s, _floor, _mission), UiKit.EMBER))
+		if BossMemory.line(s, _floor, _mission) != "":
+			c.add_child(_note("skull", BossMemory.line(s, _floor, _mission), UiKit.EMBER))
 	var going: Array[HeroData] = []
 	for id: String in _squad:
 		going.append(_h(id))
