@@ -1,5 +1,5 @@
 {
- "_note": "The Chronicle Mesh. kinds: what counts as something that happened. weight: 1 small to 9, decides what is dropped first and what is told first. line: what really happened. know: who has it at once besides those who were there: \"\" nobody, \"all\" the whole base. takes: how somebody may see it, the first whose conditions hold (words of core/ai/Casting.gd; part: \"who\" they did it, \"to\" it was done to them, \"friend\" of one of those, \"foe\" of one of those). fair: whether what really happened bears it out, as {fact: least}. Deaths and rescues have their versions in core/ai/Witness.gd, and only how sure somebody is lies here.",
+ "_note": "The Chronicle Mesh. kinds: what counts as something that happened. weight: 1 small to 9, decides what is dropped first and what is told first. line: what really happened. know: who has it at once besides those who were there: \"\" nobody, \"all\" the whole base. takes: how somebody may see it, the first whose conditions hold (words of core/ai/Casting.gd; part: \"who\" they did it, \"to\" it was done to them, \"friend\" of one of those, \"foe\" of one of those). fair: whether what really happened bears it out, as {fact: least}. Deaths and rescues have their versions in core/ai/Witness.gd, and only how sure somebody is lies here. tie: hours it brings the two closer, or drives them apart. inquiry: how the Master sets something right, see core/mesh/Inquiry.gd.",
  "rules": {
   "cap": 360,
   "keep_from": 7,
@@ -110,14 +110,19 @@
      "say": "All of us did it. {who} was only the last.",
      "fair": {
       "helped": 2
-     }
+     },
+     "tie": 2
     },
     {
      "id": "hero",
      "say": "{who} did it alone, near enough.",
      "fair": {
       "alone": 1
-     }
+     },
+     "also": [
+      "helped"
+     ],
+     "tie": 3
     }
    ]
   },
@@ -146,14 +151,16 @@
      "say": "{who} will get somebody killed.",
      "fair": {
       "cost": 1
-     }
+     },
+     "tie": -4
     },
     {
      "id": "brave",
      "if": {
       "loyalty_under": 55
      },
-     "say": "Somebody had to say no."
+     "say": "Somebody had to say no.",
+     "tie": 4
     },
     {
      "id": "shrug",
@@ -257,7 +264,8 @@
    "takes": [
     {
      "id": "good",
-     "say": "{who} keeps a promise. Even that kind."
+     "say": "{who} keeps a promise. Even that kind.",
+     "tie": 4
     }
    ]
   },
@@ -274,7 +282,8 @@
     {
      "id": "judged",
      "part": "friend",
-     "say": "{to} asked for one thing."
+     "say": "{to} asked for one thing.",
+     "tie": -6
     },
     {
      "id": "hard",
@@ -362,7 +371,8 @@
    "takes": [
     {
      "id": "earned",
-     "say": "{who} has done enough."
+     "say": "{who} has done enough.",
+     "tie": 2
     }
    ]
   },
@@ -379,11 +389,13 @@
     {
      "id": "envy",
      "part": "foe",
-     "say": "Of course it was {who}."
+     "say": "Of course it was {who}.",
+     "tie": -3
     },
     {
      "id": "glad",
-     "say": "{who} has earned it."
+     "say": "{who} has earned it.",
+     "tie": 2
     }
    ]
   },
@@ -402,11 +414,13 @@
      "if": {
       "loyalty_under": 45
      },
-     "say": "{who} said what all of us think."
+     "say": "{who} said what all of us think.",
+     "tie": 5
     },
     {
      "id": "against",
-     "say": "That could have ended in blood."
+     "say": "That could have ended in blood.",
+     "tie": -3
     }
    ]
   },
@@ -422,7 +436,8 @@
     },
     {
      "id": "seen",
-     "say": "You should see the two of them."
+     "say": "You should see the two of them.",
+     "tie": 1
     }
    ]
   },
@@ -438,7 +453,8 @@
     },
     {
      "id": "new",
-     "say": "A school. Here."
+     "say": "A school. Here.",
+     "tie": 1
     }
    ]
   },
@@ -587,6 +603,74 @@
      "say": "One bed more."
     }
    ]
+  }
+ },
+ "inquiry": {
+  "talks": 3,
+  "loyalty": 2,
+  "miss_loyalty": 1,
+  "hours": 6,
+  "hears": 0.5,
+  "facts": {
+   "dead": {
+    "from": 1,
+    "yes": "{n} of them did not come back.",
+    "no": "Nobody died."
+   },
+   "unhurt": {
+    "from": 0.75,
+    "yes": "Nearly all of them came back unhurt.",
+    "no": "More than one in four came back badly hurt, or not at all."
+   },
+   "short": {
+    "from": 1,
+    "yes": "There were fewer than four of them.",
+    "no": "There were four of them or more. That is a full squad."
+   },
+   "first": {
+    "from": 1,
+    "yes": "Nobody had ever taken that floor before.",
+    "no": "It was no first victory."
+   },
+   "seconds": {
+    "from": 0,
+    "yes": "The fight took {clock}.",
+    "no": ""
+   },
+   "helped": {
+    "from": 2,
+    "yes": "{n} others were still standing when it fell.",
+    "no": "Hardly anybody else was standing when it fell."
+   },
+   "alone": {
+    "from": 1,
+    "yes": "Nobody else was left when it fell.",
+    "no": "Somebody else was still standing when it fell."
+   },
+   "cost": {
+    "from": 1,
+    "yes": "{n} died within twenty seconds of it.",
+    "no": "Nobody died in the twenty seconds after it."
+   },
+   "spared": {
+    "from": 1,
+    "yes": "The floor was won, and nobody died over it.",
+    "no": "The floor was lost, or somebody died soon after."
+   }
+  },
+  "text": {
+   "record": "From the record",
+   "weak": "{who} could barely stand by then.",
+   "knows_nothing": "They know nothing about it",
+   "away": "They are up the Tower",
+   "asked": "You have heard them",
+   "no_talks": "No more talks today",
+   "no_piece": "You do not have that",
+   "miss": "{who} listens, and shrugs. That does not speak against it.",
+   "it_is_so": "{who} listens. Nothing they said was wrong.",
+   "right": "{who} is quiet for a while, and then sees it another way.",
+   "why_master": "You showed them",
+   "why_friend": "{who} told them"
   }
  }
 }

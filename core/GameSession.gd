@@ -959,6 +959,15 @@ func _strain(h: HeroData, rng: DeterministicStream) -> Dictionary:
 	return out
 
 
+## The Master asks somebody what they know of something, and lays a piece in front of somebody who has it wrong. See Inquiry.gd.
+func ask_about(deed_id: int, id: String) -> Dictionary:
+	return Inquiry.ask(self, deed_id, id)
+
+
+func set_right(deed_id: int, id: String, piece: String) -> Dictionary:
+	return Inquiry.put(self, deed_id, id, piece)
+
+
 ## Once after each expedition that cost somebody. kind: "honours", "words" or "none".
 func hold_funeral(kind: String) -> Dictionary:
 	var row: Dictionary = Grief.funeral_row(kind)

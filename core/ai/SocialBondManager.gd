@@ -147,6 +147,14 @@ func grate(a: String, b: String, hours: float) -> void:
 		t["mended"] = 0
 
 
+## Somebody thinks less of somebody. A friendship that is there stays there; one that was growing takes longer. Two enemies grate.
+func cool(a: String, b: String, hours: float) -> void:
+	grate(a, b, hours)
+	var k: String = _key(a, b)
+	if closeness.has(k):
+		closeness[k] = maxf(0.0, float(closeness[k]) - hours * pace)
+
+
 ## How much more on edge than the plain quarrel, from all those hours.
 func grating(a: String, b: String) -> float:
 	var r: Dictionary = rules()

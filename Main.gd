@@ -711,6 +711,10 @@ func _go_back() -> void:
 					return
 			(c as SettingsOverlay).close()
 			return
+	var told: Array[Node] = find_children("*", "MeshPage", true, false).filter(func(c: Node) -> bool: return not c.is_queued_for_deletion())
+	if not told.is_empty():
+		(told[-1] as MeshPage).close()
+		return
 	var written: Array[Node] = find_children("*", "ChroniclePage", true, false).filter(func(c: Node) -> bool: return not c.is_queued_for_deletion())
 	if not written.is_empty():          # it lies over whatever opened it
 		(written[-1] as ChroniclePage).close()

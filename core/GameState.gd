@@ -516,6 +516,14 @@ func wait_until_dawn() -> Dictionary:
 	return _done(session.wait_until_dawn(), "wait_until_dawn", [])
 
 
+func ask_about(deed_id: int, id: String) -> Dictionary:
+	return _done(session.ask_about(deed_id, id), "ask_about", [deed_id, id])
+
+
+func set_right(deed_id: int, id: String, piece: String) -> Dictionary:
+	return _done(session.set_right(deed_id, id, piece), "set_right", [deed_id, id, piece])
+
+
 func hold_funeral(kind: String) -> Dictionary:
 	return _done(session.hold_funeral(kind), "hold_funeral", [kind])
 

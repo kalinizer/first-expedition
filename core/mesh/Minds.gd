@@ -90,8 +90,10 @@ static func away(s: GameSession, h: HeroData) -> bool:
 
 
 ## How somebody sees it who thinks for themselves: the first way of seeing it that fits them.
-static func sees(s: GameSession, deed: Dictionary, h: HeroData) -> String:
+static func sees(s: GameSession, deed: Dictionary, h: HeroData, only_fair: bool = false) -> String:
 	for t: Dictionary in Deeds.row(deed["kind"])["takes"]:
+		if only_fair and fair(deed, {"take": t["id"], "grown": 0}) == "false":
+			continue
 		if _part(s, deed, h, t.get("part", "")) and Casting.fits(s, h, t.get("if", {})):
 			return t["id"]
 	return ""
@@ -118,6 +120,7 @@ static func _put(s: GameSession, deed: Dictionary, h: HeroData, m: Dictionary) -
 		s.mesh["minds"][h.hero_id] = {}
 	var mine: Dictionary = s.mesh["minds"][h.hero_id]
 	mine[str(deed["id"])] = m
+	_moves(s, deed, h, m["take"], 1.0)
 	while mine.size() > int(Deeds.rules()["minds"]):
 		var drop: String = ""
 		var least: float = INF
@@ -130,21 +133,41 @@ static func _put(s: GameSession, deed: Dictionary, h: HeroData, m: Dictionary) -
 		mine.erase(drop)
 
 
+## How somebody sees it is how they see whoever did it: a few hours closer, or further apart. Friendships and quarrels come from those hours.
+static func _moves(s: GameSession, deed: Dictionary, h: HeroData, take: String, times: float) -> void:
+	var hours: float = float(_take(deed, take).get("tie", 0.0)) * times
+	if hours == 0.0 or h == null:
+		return
+	for id: String in deed["who"]:
+		var o: HeroData = s.hero(id)
+		if o == null or o == h:
+			continue
+		if hours > 0.0:
+			s.bonds.spend_time(h, o, hours)
+		else:
+			s.bonds.cool(h.hero_id, id, -hours)
+
+
 ## The evening meal: everybody at home tells one thing at most, the heaviest they know that a friend, or whoever works beside them, has
 ## not heard. Nobody tells anything to somebody they are not on speaking terms with.
 static func supper(s: GameSession) -> void:
 	var rules: Dictionary = Deeds.rules()
 	var fresh: Array = Deeds.all(s).filter(func(d: Dictionary) -> bool:
 		return d["story"] == "" and s.clock.day() - int(d["day"]) <= int(rules["tell_days"]) and int(Deeds.row(d["kind"])["weight"]) >= int(rules["tell_from"]))
+	var here: Array = s.heroes.filter(func(h: HeroData) -> bool: return not away(s, h))
+	var dice: Array = [null]
+	Inquiry.pass_on(s, here, func() -> DeterministicStream:
+		if dice[0] == null:
+			dice[0] = s._next_stream("MESH")
+		return dice[0])
 	if fresh.is_empty():
 		return
 	fresh.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		var x: int = int(Deeds.row(a["kind"])["weight"])
 		var y: int = int(Deeds.row(b["kind"])["weight"])
 		return x > y if x != y else int(a["id"]) > int(b["id"]))
-	var here: Array = s.heroes.filter(func(h: HeroData) -> bool: return not away(s, h))
 	var told: Dictionary = {}                 # nobody passes on tonight what they have only just heard
-	var rng: DeterministicStream = null
+	var rng: DeterministicStream = dice[0]
 	for h: HeroData in here:
 		var mine: Dictionary = _own(s, h.hero_id)
 		for deed: Dictionary in fresh:
@@ -193,6 +216,8 @@ static func revise(s: GameSession, deed: Dictionary, id: String, take: String, w
 	if m.is_empty() or (m["take"] == take and int(m["grown"]) == 0):
 		return false
 	(m["old"] as Array).append({"take": m["take"], "day": s.clock.day(), "why": why})
+	_moves(s, deed, s.hero(id), m["take"], -1.0)      # what the old view did between them is undone, and the new one counts
+	_moves(s, deed, s.hero(id), take, 1.0)
 	m["take"] = take
 	m["grown"] = 0
 	m["last"] = s.clock.day()

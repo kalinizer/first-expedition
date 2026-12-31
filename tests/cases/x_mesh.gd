@@ -12,6 +12,7 @@ func run() -> void:
 	_who_saw()
 	_ways_to_go()
 	_talk()
+	_inquiry()
 	_bounded()
 	_saved()
 	finished = true
@@ -173,6 +174,52 @@ func _talk() -> void:
 	var was: Dictionary = Minds.of(t, Deeds.of(t, one), who).duplicate(true)
 	check(Minds.revise(t, Deeds.of(t, one), who, "sent_weak", "Told so at supper") and Minds.of(t, Deeds.of(t, one), who)["old"][0]["take"] == was["take"], "whoever changes their mind still knows what they thought before, and why")
 	same(Minds.fair(Deeds.of(t, one), Minds.of(t, Deeds.of(t, one), who)), "false", "and the record says whether it holds")
+
+
+## Somebody believes what is not so. The right piece changes that, the wrong one costs a talk and a little trust.
+func _inquiry() -> void:
+	var s: GameSession = _account(75, 6)
+	s.bonds.ties.clear()
+	var a: HeroData = s.heroes[0]
+	var b: HeroData = s.heroes[1]
+	var root: int = Deeds.note(s, "won", ids(s).slice(0, 4), {"floor": 3, "saw": ids(s).slice(0, 4), "facts": {"dead": 0, "unhurt": 1.0, "short": 0, "first": 1, "seconds": 90}})
+	var id: int = Deeds.note(s, "refused", [a.hero_id], {"floor": 3, "of": root, "saw": [a.hero_id, b.hero_id], "facts": {"cost": 0, "spared": 1}})
+	var deed: Dictionary = Deeds.of(s, id)
+	for h: HeroData in s.heroes:                # nobody else holds anything that is not so
+		if h != b and not Minds.of(s, deed, h.hero_id).is_empty() and h != a:
+			s.mesh["minds"][h.hero_id].erase(str(id))
+	s.mesh["minds"][b.hero_id][str(id)]["take"] = "danger"
+	check(Inquiry.wrong(s, deed, b.hero_id) and Inquiry.open(s).any(func(c: Dictionary) -> bool: return c["id"] == b.hero_id and c["deed"]["id"] == id), "somebody holds against them what never came of it, and it is on the list")
+	var on: Array[Dictionary] = Inquiry.pieces(s, deed)
+	check(on.size() >= 5 and on.all(func(p: Dictionary) -> bool: return p["text"] != "" and not str(p["text"]).contains("{")), "there are enough pieces to have to think", str(on.map(func(p: Dictionary) -> String: return p["text"])))
+	b.loyalty = 50.0
+	var r: Dictionary = s.set_right(id, b.hero_id, "fact:first")
+	check(r["ok"] and not r["right"] and b.loyalty < 50.0 and Inquiry.wrong(s, deed, b.hero_id), "the wrong piece: they shrug, and trust you a little less")
+	var near: float = float(s.bonds.closeness.get(SocialBondManager._key(a.hero_id, b.hero_id), 0.0))
+	r = s.set_right(id, b.hero_id, "fact:cost")
+	check(r["right"] and not Inquiry.wrong(s, deed, b.hero_id) and Minds.of(s, deed, b.hero_id)["old"].size() == 1 and int(s.mesh["insight"]) == 1, "the right one: they see it another way, and know what they thought before")
+	check(float(s.bonds.closeness.get(SocialBondManager._key(a.hero_id, b.hero_id), 0.0)) > near, "and are closer to whom they had it wrong about")
+	same(Inquiry.talks_left(s), 1, "two of three talks are gone")
+	# a story that has grown: the record does not help, only somebody who was there
+	var c: HeroData = s.heroes[4]
+	Minds._put(s, deed, c, {"saw": false, "from": b.hero_id, "day": s.clock.day(), "last": s.clock.day(), "take": "shrug", "sure": 0.4, "grown": 3, "old": []})
+	check(Inquiry.breaks(s, deed, c.hero_id).all(func(p: String) -> bool: return p.begins_with("said:")) and Inquiry.put_problem(s, deed, c.hero_id, "said:" + a.hero_id) != "", "what somebody saw has to be asked for first")
+	s.ask_about(id, a.hero_id)
+	check(Inquiry.talks_left(s) == 0 and not s.set_right(id, c.hero_id, "said:" + a.hero_id)["ok"], "and then the day is over")
+	s.clock.hours += 24
+	check(s.set_right(id, c.hero_id, "said:" + a.hero_id).get("right", false) and int(Minds.of(s, deed, c.hero_id)["grown"]) == 0, "the next day it is as big as it was")
+	# and it goes on from friend to friend
+	var spread: int = 0
+	for n: int in 20:
+		var t: GameSession = GameSession.from_dict(bytes_to_var(var_to_bytes(s.to_dict())))
+		t.cursors["MESH"] = n * 7
+		var d: Dictionary = Deeds.of(t, id)
+		t.bonds.bind(t.hero(b.hero_id), t.heroes[2], "bonded", "Friends", "They are friends.")
+		Minds._put(t, d, t.heroes[2], {"saw": false, "from": b.hero_id, "day": t.clock.day(), "last": t.clock.day(), "take": "danger", "sure": 0.5, "grown": 0, "old": []})
+		Minds.supper(t)
+		spread += int(not Inquiry.wrong(t, d, t.heroes[2].hero_id))
+	check(spread > 3 and spread < 17, "a friend tells a friend, and about half of them listen", "%d of 20" % spread)
+	check(Minds.sound(s) == "", "it holds together", Minds.sound(s))
 
 
 func _bounded() -> void:

@@ -55,6 +55,10 @@ func _write(list: VBoxContainer, s: GameSession) -> void:
 		var see: Button = LostPage._pen("Watch the last fight again", func() -> void: EventBus.rewatch_asked.emit())
 		see.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		list.add_child(see)
+	if not Deeds.all(s).is_empty():
+		var what: Button = LostPage._pen("What happened, and who believes what", func() -> void: MeshPage.open_on(self))
+		what.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		list.add_child(what)
 	list.add_child(_head("Still here"))
 	if s.heroes.is_empty():
 		list.add_child(_text("Nobody is here.", 15, UiKit.SEPIA))
