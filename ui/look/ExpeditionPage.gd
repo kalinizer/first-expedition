@@ -35,7 +35,7 @@ func _clear_the_head() -> void:
 	var out: Button = page.title_row.get_child(-1)
 	page.title_row.move_child(out, 0)            # where a page is left: before its name, and never over somebody's face
 	page.title_row.add_theme_constant_override("separation", 4)
-	out.custom_minimum_size.x = 44.0
+	out.custom_minimum_size.x = 48.0
 
 
 # ------------------------------------------------------------------ the place
