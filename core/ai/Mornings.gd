@@ -1,9 +1,9 @@
 class_name Mornings extends RefCounted
 ## What somebody gets up early for, because of something that really happened: a rescue, one that could not be paid back, somebody
-## who was not there when it counted, a death so many days ago. Decided at dawn, done in the first hours by those who are home and
+## who was not there when it counted, a death so many days ago, a friend who lies there hurt. Decided at dawn, done in the first hours by those who are home and
 ## well. Nothing here asks the Master for anything. Words and numbers in data/mornings.json. Lessons come first, see Masters.gd.
 ## GameSession.mornings: {plans: [plan], owed: [debt], quiet: day}
-## A plan: {kind, ids, act, why: {id: text}, over: {id: text}, line, left}
+## A plan: {kind, ids, act, why: {id: text}, over: {id: text}, line, left, with: who lies there, for "sit"}
 ## A debt: {kind "thank"|"unsaid"|"apart", day, floor, who, to, name, shown}. An "apart" stays until they have won a floor together.
 
 
@@ -82,7 +82,7 @@ static func buried(s: GameSession, h: HeroData) -> void:
 # ------------------------------------------------------------------ dawn
 
 static func dawn(s: GameSession) -> void:
-	if s.mornings.is_empty() and s.memorial.fallen.is_empty():
+	if s.mornings.is_empty() and s.memorial.fallen.is_empty() and s.heroes.all(func(h: HeroData) -> bool: return h.worst_wound() < Wounds.SERIOUS):
 		return
 	plans(s).clear()
 	var day: int = s.clock.day()
@@ -102,8 +102,30 @@ static func dawn(s: GameSession) -> void:
 				if kind != "apart":
 					owed(s).erase(d)
 				break
+	_sit(s, day)
 	if not plans(s).is_empty():
 		s.say(plans(s)[0]["line"])
+
+
+## Somebody lies there badly hurt. A friend goes, or whoever they once pulled out. Nobody sends them, and nobody goes to everybody.
+static func _sit(s: GameSession, day: int) -> void:
+	var n: int = 0
+	for b: HeroData in s.heroes:
+		if n >= int(rules()["sits"]) or b.worst_wound() < Wounds.SERIOUS or s.raid != null and s.raid_squad.has(b.hero_id) \
+				or day - int((s.told.get("sat " + b.hero_id, {}) as Dictionary).get("day", -99)) < int(rules()["sit_again"]):
+			continue
+		var friends: Array[String] = s.bonds.bonded_partners(b.hero_id)
+		for a: HeroData in s.heroes:
+			var saved: bool = a.memories.any(func(m: Dictionary) -> bool: return m["kind"] == "saved" and str(m.get("who_id", "")) == b.hero_id)
+			if a == b or not saved and not friends.has(a.hero_id):
+				continue
+			if _plan(s, "sit", [a.hero_id], {"b": b.given_name(), "because": table()["kinds"]["sit"]["saved" if saved else "friend"]}):
+				plans(s)[-1]["with"] = b.hero_id
+				if b.station != "infirmary":
+					plans(s)[-1]["act"] = "Talk"                     # no cot to sit beside
+				s.told["sat " + b.hero_id] = {"day": day, "times": 1}
+				n += 1
+				break
 
 
 ## Every so many days since a death: first whoever was close or saw it, later only whoever was close or carries something of theirs.
@@ -194,6 +216,12 @@ static func hour(s: GameSession, busy: Dictionary) -> void:
 					if s.hero(id) != null:
 						s.hero(id).add_stress(-2.0)
 						s.hero(id).add_sanity(0.5)
+			"sit":
+				var b: HeroData = s.hero(str(p["with"]))
+				if b != null and not b.persistent_injuries.is_empty():
+					b.add_stress(-2.0)
+					s.bonds.spend_time(a, b, 3.0)
+					s._mend(b, float(rules()["mends"]), false)
 			"thank":
 				a.add_stress(-2.0)
 				if s.hero(p["ids"][1]) != null:

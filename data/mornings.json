@@ -1,13 +1,16 @@
 {
 "_note": "What somebody gets up early for because of something that really happened, see core/ai/Mornings.gd. {a} is whose morning it is, {b} the other one, {dead} somebody lost, {names} everybody who came, {days} how long ago. act: what the base shows them doing. why: on their page. over: above their head. log: said at dawn, used in turn.",
-"rules": {"from": 7, "to": 12, "hours": 2, "turn": 14, "turns": 6, "fresh": 2, "again": 10, "apart_days": 12, "apart_fear": 4, "quiet": 14},
+"rules": {"sit_again": 3, "sits": 2, "mends": 1.0, "from": 7, "to": 12, "hours": 2, "turn": 14, "turns": 6, "fresh": 2, "again": 10, "apart_days": 12, "apart_fear": 4, "quiet": 14},
 "kinds": {
  "unsaid": {"act": "Mourn", "why": "To thank {dead}, who cannot hear it.", "over": "I never said thank you.",
   "log": ["{a} was up before the bell. {dead} had got them out on Floor {floor}, and had not lived to be thanked.", "{a} had worked out what to say to {dead} about Floor {floor}. They said it to the lantern.", "{a} brought {dead} breakfast, for Floor {floor}, and stood there with it."],
   "wall": "{a} never got to thank them."},
  "turn": {"act": "Mourn", "why": "It is {days} days since {dead}.", "over": "{days} days.",
   "log": ["{names} went to {dead}'s lantern before breakfast. It is {days} days today.", "{days} days since {dead}. {names} did not need to be told.", "Somebody had already lit {dead}'s lantern. {days} days. It was {names}."]},
- "thank": {"act": "Talk", "why": "To thank {b} for Floor {floor}.", "why_b": "{a} wanted a word.", "over": "About Floor {floor}...", "over_b": "Eat your breakfast.",
+ "sit": {"act": "Heal", "why": "To sit with {b}, who {because}.", "over": "You look terrible.",
+   "log": ["{a} sat with {b} before breakfast and said it was on the way.", "{a} brought {b} the good chair, and then sat in it.", "{a} read to {b} for an hour. It was the label on the tonic.", "{b} told {a} to go and eat something. {a} stayed."],
+   "friend": "is their friend and is hurt", "saved": "once pulled them out and is hurt now"},
+  "thank": {"act": "Talk", "why": "To thank {b} for Floor {floor}.", "why_b": "{a} wanted a word.", "over": "About Floor {floor}...", "over_b": "Eat your breakfast.",
   "log": ["{a} got up early to find {b}. It was about Floor {floor}, and it took four words.", "{a} gave {b} the good half of breakfast, for Floor {floor}.", "{a} has cleaned {b}'s boots. {b} got them out of it on Floor {floor}.", "{a} went to thank {b} for Floor {floor}, and talked about the weather."]},
  "apart": {"act": "Brood", "why": "Keeps away from {b} since Floor {floor}.", "over": "Not at that table.",
   "log": ["{a} changed tables when {b} sat down. It is about Floor {floor}.", "{a} walked the long way round the yard. {b} was in it, and Floor {floor} is not forgotten.", "{b} said good morning to {a}. {a} looked at the door until it was over."]}

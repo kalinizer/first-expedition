@@ -618,3 +618,7 @@ Their renown was a function of the day and nothing else (`core/endgame/RivalLife
 - What the others did was worked out all along and shown nowhere. It stands on the ranking page now ("Lately"), what concerns you in gold.
 - Everything is worth so many of their own ordinary days, so that it weighs the same for the first and the last. Kept in the save; an old one has a board as before.
 - **Vows, counted again** on the same seven accounts: 14 of the gentle kind, 13 to stand by somebody and 1 to bring everybody home in 280 trips, where it was 18, 3 and 0. The one against draughts was not seen. A rescue older than twenty days is no reason any more, which is not in that count.
+
+### Somebody sits with the hurt, 31 December 2026
+
+A friend, or whoever the hurt one once pulled out, gets up early and sits with whoever lies there badly hurt ("sit" in `data/mornings.json`, case `x_early`). Nobody sends them. It eases both, brings them closer and takes about two hours off the wound. Two such visits a morning at most, and for the same person every third day. Strangers do not come.

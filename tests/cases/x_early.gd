@@ -11,6 +11,7 @@ func run() -> void:
 	_unsaid()
 	_apart()
 	_turns()
+	_beside()
 	_real()
 	finished = true
 
@@ -181,3 +182,25 @@ func _real() -> void:
 	check(not kinds.is_empty(), "in %d days: %s" % [days, kinds])
 	for l: String in lines.slice(0, 10):
 		print("      ", l)
+
+
+## Somebody is badly hurt, and somebody else comes without being sent.
+func _beside() -> void:
+	var s: GameSession = _fresh(9631)
+	var hurt: HeroData = s.heroes[2]
+	var friend: HeroData = s.heroes[4]
+	hurt.add_injury("maimed_arm", Wounds.GRAVE)
+	Mornings.dawn(s)
+	check(Mornings.plans(s).is_empty(), "strangers do not come")
+	s.bonds.spend_time(hurt, friend, 200.0)
+	hurt.station = "infirmary"
+	Mornings.dawn(s)
+	var p: Dictionary = Mornings.of(s, friend.hero_id)
+	check(p.get("kind", "") == "sit" and p["with"] == hurt.hero_id and p["act"] == "Heal" and not _open(p["line"]) and not _open(Mornings.why(s, friend.hero_id)), "a friend does", str(p))
+	var left: float = float(hurt.injury_hours[hurt.persistent_injuries[0]])
+	Mornings.hour(s, {friend.hero_id: "Heal"})
+	check(float(hurt.injury_hours[hurt.persistent_injuries[0]]) < left, "and it helps a little")
+	var back: GameSession = GameSession.from_dict(bytes_to_var(var_to_bytes(s.to_dict())))
+	check(Mornings.of(back, friend.hero_id).get("with", "") == hurt.hero_id, "it is saved")
+	Mornings.dawn(s)
+	check(Mornings.of(s, friend.hero_id).is_empty(), "but not every morning")
