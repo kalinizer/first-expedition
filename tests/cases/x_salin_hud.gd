@@ -84,6 +84,7 @@ func _words() -> void:
 # ------------------------------------------------------------------ over the fight
 
 func _hud(g: Node) -> void:
+	SalinHud._lessons = SalinHud.LESSONS      # what the marks mean has been read: _many looks at that
 	for at: Vector2i in [Vector2i(740, 360), Vector2i(1280, 720)] as Array[Vector2i]:
 		var where: String = "%dx%d" % [at.x, at.y]
 		var s: GameSession = _in(812)
@@ -187,6 +188,7 @@ func _many(g: Node) -> void:
 		s.raid.mind["salin"]["fight"]["now"]["since"] = float(i)
 		await _frames(2)
 		shown.append(over._legend.visible)
+		same(view.foot_room > 0.0, over._legend.visible, "shout %d: the camera makes room for it exactly while it is up" % (i + 1))
 		over._learned = 0.0
 		await _frames(2)
 	same(shown, [true, true, false] as Array[bool], "what the marks mean is said with the first two shouts, and then never again")
