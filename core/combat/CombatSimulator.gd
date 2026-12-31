@@ -1331,7 +1331,8 @@ func _think_hero(u: CombatUnit, dt: float) -> void:
 	if u.order_left > 0.0 and t.pos.distance_to(u.order_pos) > 4.5:
 		u.set_state("idle")              # told to hold here, so hold
 		return
-	if u.order_left <= 0.0 and u.style == "melee" and u.cooldown <= 0.0 and gap > u.reach:
+	if u.order_left <= 0.0 and u.style == "melee" and u.cooldown <= 0.0 and gap > u.reach \
+			and (u.team == 1 or str((plan.get("aggro", {}) as Dictionary).get(u.hero.hero_id, "nearest")) == "nearest"):
 		for m: CombatUnit in foes:       # on the way to somebody else, but this one is standing right here
 			if m != t and u.pos.distance_to(m.pos) - m.radius <= u.reach and bp.together(u.pos, m.pos) and not Ways.breathes(u, m):
 				u.target = m.uid
@@ -1837,9 +1838,9 @@ func _choose_for_hero(u: CombatUnit, foes: Array[CombatUnit]) -> CombatUnit:
 			s += 5.0
 		if m.uid == u.target:
 			s -= MY_OWN
-		if u.pos.distance_to(m.pos) - m.radius <= u.reach:
+		if want == "nearest" and u.pos.distance_to(m.pos) - m.radius <= u.reach:      # an order of the Master's comes before what is handy
 			s -= SEE_IT_THROUGH          # nobody walks past a blade to get at another one
-		if not m.boss:                   # whoever is on it already stays, the next one looks for somebody else
+		if want == "nearest" and not m.boss:                   # whoever is on it already stays, the next one looks for somebody else
 			var on_it: int = 0
 			for a: CombatUnit in others:
 				on_it += int(a.target == m.uid)

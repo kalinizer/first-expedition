@@ -40,9 +40,9 @@ const SPOTS: Dictionary = {
 	"Heal": [[Vector3(13.65, MID, -24.5), Vector2(0.1, 1), "cot"], [Vector3(14.8, MID, -24.5), Vector2(0.1, 1), "cot"], [Vector3(15.95, MID, -24.5), Vector2(0.1, 1), "cot"], [Vector3(14.0, MID, -22.5), Vector2(0.6, 1), "sit"], [Vector3(15.6, MID, -22.5), Vector2(-0.6, 1), "sit"]],
 	"Lounge": [[Vector3(-6.75, LOW, 12.5), Vector2(1, -0.2), "sit"], [Vector3(-4.45, LOW, 12.6), Vector2(-1, -0.2), "sit"], [Vector3(-5.7, LOW, 10.95), Vector2(0.2, 1), "sit"], [Vector3(-4.9, LOW, 10.95), Vector2(-0.2, 1), "sit"],
 		[Vector3(30.4, MID, -16.25), Vector2(-0.3, 1), "sit"], [Vector3(11.0, LOW, 14.4), Vector2(-0.4, 1), "sit"], [Vector3(13.0, LOW, 14.4), Vector2(0.4, 1), "sit"], [Vector3(1.6, LOW, 14.3), Vector2(-0.4, 1), "sit"], [Vector3(-10.6, LOW, 13.2), Vector2(0.5, 1), "sit"]],
-	# The same benches, with something in their hands
-	"Own": [[Vector3(-4.9, LOW, 10.95), Vector2(-0.2, 1), "read"], [Vector3(30.4, MID, -16.25), Vector2(-0.3, 1), "chop"], [Vector3(11.0, LOW, 14.4), Vector2(-0.4, 1), "read"],
-		[Vector3(13.0, LOW, 14.4), Vector2(0.4, 1), "chop"], [Vector3(1.6, LOW, 14.3), Vector2(-0.4, 1), "read"], [Vector3(-10.6, LOW, 13.2), Vector2(0.5, 1), "chop"]],
+	# The same benches. Whoever stood here would stand on them
+	"Own": [[Vector3(-4.9, LOW, 10.95), Vector2(-0.2, 1), "sit"], [Vector3(30.4, MID, -16.25), Vector2(-0.3, 1), "sit"], [Vector3(11.0, LOW, 14.4), Vector2(-0.4, 1), "sit"],
+		[Vector3(13.0, LOW, 14.4), Vector2(0.4, 1), "sit"], [Vector3(1.6, LOW, 14.3), Vector2(-0.4, 1), "sit"], [Vector3(-10.6, LOW, 13.2), Vector2(0.5, 1), "sit"]],
 	"Talk": [[Vector3(-1.4, LOW, 10.4), Vector2(1, 0.2), "talk"], [Vector3(-0.2, LOW, 10.5), Vector2(-1, 0.2), "talk"], [Vector3(27.0, MID, -17.8), Vector2(1, 0.2), "talk"], [Vector3(28.2, MID, -17.7), Vector2(-1, 0.2), "talk"],
 		[Vector3(33.9, MID, -18.1), Vector2(0.3, 1), "talk"], [Vector3(35.1, MID, -18.2), Vector2(-0.8, 0.5), "talk"], [Vector3(-9.6, LOW, 8.6), Vector2(1, 0.2), "talk"], [Vector3(-8.4, LOW, 8.7), Vector2(-1, 0.2), "talk"],
 		[Vector3(9.6, LOW, 10.0), Vector2(0.2, 1), "talk"], [Vector3(9.5, LOW, 11.3), Vector2(0.2, -1), "talk"]],
@@ -215,7 +215,7 @@ func _spot_for(h: HeroData, wish: String) -> Array:
 		var at: Vector3 = _near(by, taken)
 		return [at, Vector2(by.x - at.x, by.z - at.z).normalized(), "talk"]
 	if wish.begins_with("Stroll "):                    # a turn round the places worth looking at, not back and forth between two
-		var all: Array = moved(SPOTS, "Brood") + moved(SPOTS, "Talk") + moved(SPOTS, "Mourn")
+		var all: Array = (moved(SPOTS, "Brood") + moved(SPOTS, "Talk") + moved(SPOTS, "Mourn")).filter(func(e: Array) -> bool: return e[2] != "sit")
 		for i: int in all.size():
 			var see: Array = all[(int(wish.get_slice(" ", 1)) * 5 + h.summon_index * 3 + i) % all.size()]
 			if not _too_close(see[0], taken, APART):

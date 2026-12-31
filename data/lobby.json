@@ -26,7 +26,7 @@
 ],
 
 "_free_note": "Nobody drills as gladly as they talk when nobody asked them to. This keeps what idle people learn near what it was before they had a will of their own.",
-"free": {"Train": -0.075, "Talk": 0.05},
+"free": {"Train": -0.045, "Talk": 0.05},
 
 "_company_note": "Somebody they are close to, or cannot stand, is already doing it.",
 "company": {"friend": 0.08, "foe": -0.14, "apart": -0.06, "for": ["Talk", "Train", "Eat", "Spar", "Mourn", "Brood"]},

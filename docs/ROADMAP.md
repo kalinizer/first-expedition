@@ -572,3 +572,14 @@ Each line: what it is, where, and the test that holds it. Numbers and words are 
 - **Found by that run**: a band that walks and was joined by animals of the living floor could never appear, and threw an error each time the squad came near. In one account of eight. No test had met it; `x_explore` holds it now.
 - **Not known**: how the Book, the ending, the moving island and the side rooms feel. Nobody has played them. How often watchers and trouble after a star really come up has not been counted. Nothing was run on a phone.
 - Random streams given out: VOW 82, WAYBACK 83, ECHO 84, TESTROOM 85, MESH 86, LOST 87, WEATHER 88, WATCH 89, RIFT 90, COURSE 91. The next free one is 92.
+
+## Fewer stupid moments (31 December 2026)
+
+The owner said the AI was stupid, in everything. So it is counted now: `tools/dev/dumb.sh OUT` plays 48 fights on eight floors and adds up what looks stupid (`tests/DumbRun.gd` says what each word means), and `tests/LobbyLog.gd` writes down people's days at home. `x_wits` fails when it gets as bad again.
+
+- **In a fight** (`core/combat/CombatSimulator.gd`, `SquadMind.gd`): people stand their ground between blows, get out of a marked place and stay out, back off in one go instead of half steps, go round a fire on one side, share out ordinary enemies, stay with the one they began, hit whoever is in reach on the way, and archers come round the corner to see. What the Master ordered comes before all of it.
+- **At home** (`core/ai/LobbyLife.gd`, `LobbyUtilityAI.gd`, `core/hero/Nature.gd`): three new things to do, something of their own, a hand for whoever works, and a look round. Everybody tires of one thing for the day. Whoever finishes something starts the next, and nobody finishes a carving asleep. Two enemies and a finished goal are told about in more than one way.
+- **Measured**, 48 fights that were not looked at while working on it, build 18 against this, our people, a minute and head: sudden turns 12.5 > 4.1, seconds against a wall 2.4 > 0.7, seconds in a crowd on one enemy 24.2 > 12.0, jumping to another enemy 5.0 > 4.1, heavy blows taken though they could be seen coming 29.5 % > 20.5 %. Not better: seconds idle with an enemy near 0.6 > 0.9 (in the 48 it was worked on with, 1.5 > 0.8), archers with somebody on their toes 0.9 > 1.3. Won .92 and .92, dead a fight .62 > .48.
+- **Difficulty**, eight accounts, 40 trips each: highest floor +0.1 +- 2.1, trips won .95 and .95, deaths a trip -.10 +- .06. No harder, no clearly easier.
+- **At home over 14 days**, 16 accounts: friendships 4.9 > 4.4, hours of practice 682 > 634.
+- Not known: how it feels. That takes somebody playing it.

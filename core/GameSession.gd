@@ -3364,13 +3364,13 @@ func _do_hour(h: HeroData, veteran: bool, rested: bool, rng: DeterministicStream
 			if other != h:
 				bonds.spend_time(h, other, 2.0)
 		"Own", "Stroll":
-			h.add_stress(-1.8)
+			h.add_stress(-1.2)
 		"Help":
 			h.add_stress(-0.8)
 			h.fatigue = minf(100.0, h.fatigue + 2.0)
 			var with: HeroData = hero(str(h.doing.get("with", "")))
 			if with != null:
-				bonds.spend_time(h, with, 2.0)
+				bonds.spend_time(h, with, 1.6)
 				with.fatigue = maxf(0.0, with.fatigue - 1.0)
 		"Mourn":
 			mourning[h.hero_id] = int(mourning.get(h.hero_id, 0)) - 2
