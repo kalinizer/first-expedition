@@ -72,6 +72,13 @@ func run() -> void:
 	_drop_out()
 	_nobody()
 	_saved()
+	_mixed()
+	_early()
+	_late()
+	_fits()
+	_without_bait()
+	_reserve()
+	_dark()
 	_replayed()
 	finished = true
 
@@ -155,12 +162,12 @@ func _wrong() -> void:
 			check(s.shout_word("well")["ok"], "shouted")
 			var from: float = s.raid.time
 			var line: String = _line(s.raid)
-			check(line.begins_with(who + " only heard about this at supper, and "), "%s of %s: the line names them" % [change, role], line)
+			check(line.begins_with(who + " only heard about it, and "), "%s of %s: the line names them" % [change, role], line)
 			check(s.raid.time - from < 9.2, "%s: it ends" % change, str(s.raid.time - from))
 			seen[line.trim_prefix(who)] = true
 	check(seen.size() >= 6, "different mistakes read differently", str(seen.keys()))
 	# the mistake is in the other part: this one does theirs right
-	var ok: GameSession = _stage({"kind": "side", "beat": 0}, "b")
+	var ok: GameSession = _stage({"kind": "side", "beat": 0}, "b", "saw")
 	ok.shout_word("well")
 	check(_line(ok.raid).begins_with("It worked."), "a mistake in somebody else's part does no harm", _f(ok.raid)["last"])
 	var saw: GameSession = _stage({"kind": "side", "beat": 1}, "b", "saw")
@@ -291,3 +298,145 @@ func _replayed() -> void:
 		sim.tick()
 	same(Rewatch.mark(sim), Rewatch.mark(s.raid), "a replay comes out the same")
 	same(_f(sim)["last"], last, "with the same line")
+
+
+## All five along: the first shout already shows one who has it right and one who has not.
+func _mixed() -> void:
+	for n: int in range(300, 312):
+		var s: GameSession = _in(n)
+		var sim: CombatSimulator = s.raid
+		var w: Dictionary = _f(sim)["words"][0]
+		var m: CombatUnit = sim._spawn("slinger", sim.living(0)[0].pos + Vector2(3, 0))
+		var cast: Dictionary = SalinFight._cast(_f(sim), w, SalinFight._here(sim, w), m)
+		var right: int = 0
+		var wrong: int = 0
+		for role: String in cast:
+			right += int(w["carriers"][cast[role]]["how"] == "did")
+			wrong += int((w["carriers"][cast[role]]["wrong"] as Dictionary).has(role))
+		check(cast.size() == 2 and right == 1 and wrong == 1, "seed %d: one of each, and the wrong part is the one that is wrong" % n, str(cast))
+		for id: String in w["carriers"].keys():
+			if w["carriers"][id]["how"] == "heard":
+				w["carriers"].erase(id)
+		cast = SalinFight._cast(_f(sim), w, SalinFight._here(sim, w), m)
+		check(cast == w["who"], "seed %d: whoever was told stayed at home, and both do what they did" % n, str(cast))
+
+
+## The mistake is told when they start to move, and not a second time at the end.
+func _early() -> void:
+	var s: GameSession = _stage({"kind": "side", "beat": 1}, "b")
+	var sim: CombatSimulator = s.raid
+	s.shout_word("well")
+	var at: Array[float] = []
+	var from: float = sim.time
+	var why: String = ""
+	while not (_f(sim)["now"] as Dictionary).is_empty():
+		sim.tick()
+		why = _f(sim)["now"].get("why", why)
+		for e: Dictionary in sim.events:
+			if e["t"] == "salin_line":
+				at.append(sim.time - from)
+	check(at.size() == 1 and at[0] > 0.8 and at[0] < 1.2 and why == _f(sim)["last"] and why.ends_with("went in front, not behind."), "told once, as they start", "%s %s" % [at, why])
+	var t: GameSession = _stage({"kind": "order", "beat": 0}, "a")
+	_word_of(t, "pair", {"kind": "order", "beat": 0}, "b")
+	t.shout_word("well")
+	var line: String = _line(t.raid)
+	same(line, "It worked, though %s only heard about it." % _body(t.raid, "b").label, "a wrong copy that came off is still told")
+
+
+func _late() -> void:
+	var s: GameSession = _stage()
+	var a: CombatUnit = _body(s.raid, "a")
+	a.pos = Vector2(4, 8)
+	a.speed = 0.2
+	s.shout_word("well")
+	same(_line(s.raid), a.label + " came too late.", "the one who was late is named, not the other one")
+	s = _stage()
+	var b: CombatUnit = _body(s.raid, "b")
+	b.pos = Vector2(4, 8)
+	b.speed = 0.2
+	_f(s.raid)["uses"][b.hero.hero_id] = 1
+	_f(s.raid)["tired"][b.hero.hero_id] = 20.0
+	s.shout_word("well")
+	same(_line(s.raid), b.label + " was tired from the last time, and came too late.", "and why, when they were tired")
+
+
+func _fits() -> void:
+	var sim: CombatSimulator = _stage().raid
+	for row: Array in [["slinger", "archer"], ["shaman", "archer"], ["raider", "brute"], ["goblin", "melee"], ["chieftain", "boss"]]:
+		var m: CombatUnit = sim._spawn(row[0], Vector2(15, 8))
+		for sort: String in ["archer", "brute", "melee", "boss"]:
+			same(SalinFight.fits({"fits": sort}, m), sort == row[1], "%s is %s: %s" % [row[0], sort, sort == row[1]])
+		check(SalinFight.fits({"fits": row[0]}, m) and SalinFight.fits({"fits": ""}, m) and not SalinFight.fits({"fits": "egg"}, m), "%s by its own name" % row[0])
+
+
+## Puts another shape in the place of the word on the stage, with this mistake in the copy of whoever has that role.
+func _word_of(s: GameSession, shape: String, change: Dictionary = {}, whose: String = "") -> void:
+	var w: Dictionary = _f(s.raid)["words"][0]
+	var moment: Dictionary = {"roles": ["a", "b"], "beats": SalinMoments.table()["shapes"][shape]["beats"]}
+	w["truth"] = (moment["beats"] as Array).duplicate(true)
+	for id: String in w["carriers"]:
+		w["carriers"][id].merge({"how": "did", "right": true, "beats": w["truth"], "wrong": {}}, true)
+	if whose != "":
+		w["carriers"][w["who"][whose]].merge({"how": "heard", "right": false, "beats": SalinCore.changed(moment, change), "wrong": SalinFight._wrong(moment, change)}, true)
+
+
+## Every shape there is can come off, and whether it did is not told by a bait where there is none.
+func _without_bait() -> void:
+	for shape: String in SalinMoments.table()["shapes"]:
+		var s: GameSession = _stage()
+		_word_of(s, shape)
+		check(s.shout_word("well")["ok"], shape + ": shouted")
+		var from: float = s.raid.time
+		var line: String = _line(s.raid)
+		check(line.begins_with("It worked." if shape in ["behind", "drew"] else "They did it the way it was done then."), shape + ": it comes off", line)
+		check(s.raid.time - from < 9.2, shape + ": it ends")
+	for shape: String in ["stab", "held"]:
+		var s: GameSession = _stage()
+		_word_of(s, shape, {"kind": "side", "beat": 0}, "a")
+		var a: CombatUnit = _body(s.raid, "a")
+		s.shout_word("well")
+		var mark: CombatUnit = s.raid.unit(_f(s.raid)["now"]["target"])
+		var beyond: bool = false
+		while not (_f(s.raid)["now"] as Dictionary).is_empty():
+			s.raid.tick()
+			beyond = beyond or a.pos.x > mark.pos.x
+		check(beyond, shape + ": whoever holds it on the wrong side really goes there", str(a.pos))
+		check(str(_f(s.raid)["last"]).contains(a.label + " only heard about it, and went behind"), shape + ": and that is why it fails", _f(s.raid)["last"])
+	var late: GameSession = _stage()
+	_word_of(late, "held")
+	_body(late.raid, "b").speed = 0.1
+	late.shout_word("well")
+	same(_line(late.raid), _body(late.raid, "b").label + " came too late.", "nobody strikes in it, and the one who was late is named")
+
+
+## Party 2 carries what it knows, though it is not on the field yet.
+func _reserve() -> void:
+	var s: GameSession = SalinTrialRun.squad(4, 200, 0)
+	s.summon("normal")
+	calm(s)
+	var who: Array = Salin.book(s)["carriers"].keys()
+	var squad: Array[String] = ids(s, 6).filter(func(id: String) -> bool: return id != who[0])
+	var second: Array[String] = [who[0]]
+	var went: Dictionary = s.start_expedition(4, squad, squad[0], {}, second)
+	check(went["ok"], "Party 2 waits at the portal", str(went))
+	if s.raid == null:
+		return
+	check(not s.raid.units.any(func(u: CombatUnit) -> bool: return u.hero != null and u.hero.hero_id == who[0]) and _f(s.raid)["words"][0]["carriers"].has(who[0]), "the reserve brings its copy")
+	var two: GameSession = account(200, 5)
+	two.heroes.resize(2)
+	Salin.switch(two, "word", true)
+	check(not Salin.book(two)["moments"].has("well"), "with two there is nobody to tell it to yet")
+
+
+func _dark() -> void:
+	var s: GameSession = _stage()
+	s.raid.night = {"alarm": -1.0}
+	var ce: float = s.raid.ctl.ce
+	same(s.shout_word("well"), {"ok": false, "reason": "Not in the dark. They would be heard"}, "nobody shouts in the dark")
+	same(s.raid.ctl.ce, ce, "and it costs nothing")
+	s.raid.night = {"alarm": 3.0}
+	check(s.shout_word("well")["ok"], "after the alarm they do")
+	s = _stage()
+	s.raid.tour = {"parley": {"state": "talk", "kin": -5, "bands": []}}
+	check(Parley.open(s.raid), "a band waits for an answer")
+	check(s.shout_word("well")["ok"] and not Parley.open(s.raid), "and a shout is one")
