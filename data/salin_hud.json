@@ -4,7 +4,7 @@
 "sides": {"front": "in front", "behind": "behind", "left": "on the left", "right": "on the right", "": "where they are"},
 "mate": " of a friend",
 "parts": {"bait": "As the lure", "round": "As the runner", "hold": "As the wall", "strike": "As the blade"},
-"part_else": "Otherwise",
+"part_else": "As the other",
 "nothing": "does nothing",
 "waits": "waits, then ",
 "then": ", then ",

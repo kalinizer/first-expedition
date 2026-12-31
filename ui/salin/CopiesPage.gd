@@ -50,7 +50,7 @@ func _show(id: String) -> void:
 			one.add_theme_font_size_override("font_size", 20)
 			pick.add_child(one)
 	var at: Control = pick
-	if ids.size() > 4:
+	if ids.size() > 2:
 		var across: ScrollContainer = ScrollContainer.new()
 		across.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 		across.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
@@ -117,6 +117,8 @@ static func tells(moment: Dictionary, beats: Array) -> Array[Array]:
 	for role: String in moment["roles"]:
 		var own: Array = (moment["beats"] as Array).filter(func(b: Dictionary) -> bool: return b["who"] == role)
 		var part: String = str(t["parts"].get(own[0]["does"], t["part_else"])) if not own.is_empty() else str(t["part_else"])
+		if out.any(func(o: Array) -> bool: return o[0] == part):       # both of them struck
+			part = str(t["part_else"])
 		out.append([part, does(role, beats)])
 	return out
 
