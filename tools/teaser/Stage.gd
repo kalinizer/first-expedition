@@ -13,6 +13,7 @@ var xp: int
 var level: int                           # with a star and a level the squad is one that belongs on that floor
 var star: int
 var bot: TestBot
+var hold: float                          # the second of the fight at which the Master calls "Hold back", as a player would with the button
 
 
 func _init(shot: Dictionary) -> void:
@@ -22,12 +23,13 @@ func _init(shot: Dictionary) -> void:
 	hour = int(shot.get("hour", -1))
 	xp = int(shot.get("xp", 900 if floor_no > 2 else 300))
 	star = int(shot.get("star", 0))
+	hold = float(shot.get("hold_back", -1.0))
 	level = int(shot.get("level", floor_no + floor_no / 2 + 8))
 
 
 ## What makes two shots the same fight.
 func key() -> String:
-	return "%d/%d/%s/%d/%d/%d/%d" % [floor_no, seed_value, maps, hour, xp, star, level]
+	return "%d/%d/%s/%d/%d/%d/%d/%s" % [floor_no, seed_value, maps, hour, xp, star, level, hold]
 
 
 ## Opens the account and starts the expedition. "" when it worked, else why not. Nothing is written to the disk.
@@ -67,6 +69,8 @@ func _dress(h: HeroData) -> void:
 
 ## Called after every tick, with a picture or without.
 func orders(sim: CombatSimulator) -> void:
+	if hold >= 0.0 and sim.time >= hold and not Mercy.on(sim):
+		GameState.session.hold_back(true)
 	if sim.outcome == "" and sim.ticks % ORDERS_EVERY == 0:
 		bot._command(sim)
 

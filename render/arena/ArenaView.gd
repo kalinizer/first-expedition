@@ -12,6 +12,7 @@ const CHEST_FOE: float = 1.45
 const CHEST_BOSS: float = 2.3
 const TOP_ROOM: float = 46.0             # what the interface keeps at the top, in interface units
 const TOP_ROOM_BOSS: float = 76.0        # his bar takes more
+const ORDERS_WIDE: float = 215.0         # what the orders on the right take, in interface units, less the usual margin
 const TALL: float = 2.85                 # how high a person reaches on screen, name included, in metres across the view
 const TALL_BOSS: float = 4.7
 const WIDER: float = 1.2                 # how much farther back the camera stands than the closest frame that fits
@@ -74,6 +75,7 @@ var _boss_thin: float = 0.0         # how far the boss has dimmed while he hides
 var _breath: float = 0.0            # paces embers, dust and smoke
 var hint_room: float = 0.0          # interface units the hint takes under the top line; the HUD sets it
 var foot_room: float = 0.0          # and what a line over the cards takes, see SalinHud
+var side_room: float = 0.0          # and what many words take on the right, beyond the orders
 var salin: SalinShadows = null      # only while Salin is on
 var orders_given: int = 0           # arrows and flares so far, so the HUD knows when its first hint is no longer needed
 var _wind: Dictionary = {}          # uid -> how long the wind-up of the current swing was
@@ -438,6 +440,10 @@ func _react(e: Dictionary) -> void:
 		"trace":
 			fx.play(Fx.RING, to3(e["at"], 0.08), Vector2.ONE * 3.0, Color("e8dcc0"), 1.0, 0.0, "flat")
 			Sound.play("chime")
+		"salin_known":
+			overlay.say(u.uid, Theft.text("salin_known"), Color("ff8a6b"))
+		"salin_fooled":
+			overlay.say(u.uid, Theft.text("salin_fooled"), UiKit.GREEN)
 		"callout":
 			var tone: Color = {"shield": Color("5cb8ff"), "freeze": Color("a78bfa"), "go_back": Color("fbbf24"), "has": Color("fbbf24"), "trace": Color("e8dcc0"), "parry": Color("5cb8ff")}.get(e["kind"], UiKit.MARK)
 			overlay.say(u.uid, str(e["text"]), tone)
@@ -664,7 +670,7 @@ func _react(e: Dictionary) -> void:
 			else:
 				var ice: bool = e["kind"] == "ice"
 				_dust(e["at"], 18, wide, 2.2, WinterView.SNOW if ice else Color("a89a86"))
-				sparks.debris(to3(e["at"], 0.6), [WinterView.SNOW, Color("9cb4cc")] if ice else [Color("8a7d6c"), Color("6b6055")], 26, 5.0, 3.0, 0.7)
+				sparks.debris(to3(e["at"], 0.6), ([WinterView.SNOW, Color("9cb4cc")] as Array[Color]) if ice else ([Color("8a7d6c"), Color("6b6055")] as Array[Color]), 26, 5.0, 3.0, 0.7)
 				camera.shake = maxf(camera.shake, 0.55)
 				Sound.play("slam")
 			fx.play(Fx.RING, to3(e["at"], 0.08), Vector2.ONE * wide * 2.2, Color("ffd45e"), 0.6, 0.0, "flat")
@@ -761,12 +767,17 @@ func _aim_camera(delta: float) -> void:
 		box = box.expand(own.get_center() + ahead)
 	for t: Dictionary in sim.telegraphs:
 		box = box.expand(Vector2((t["at"] as Vector2).x, (t["at"] as Vector2).y * tilt))
-	if salin != null:
-		for s: Dictionary in SalinShadows.places(sim):
-			var stands: Vector2 = Vector2((s["at"] as Vector2).x, (s["at"] as Vector2).y * tilt)
-			box = box.merge(Rect2(stands - Vector2(0.6, TALL), Vector2(1.2, TALL)))
 	var shape: Vector2 = get_viewport().get_visible_rect().size
 	var half: float = tan(deg_to_rad(camera.fov / 2.0))
+	if salin != null:                    # a shadow has to be seen before its body moves, so not under the orders on the right
+		var orders: float = (ORDERS_WIDE + side_room) / shape.y * 2.0 * half * clampf(camera.goal_distance, NEAREST, FARTHEST)
+		var seen: Array = SalinShadows.places(sim).map(func(s: Dictionary) -> Vector2: return s["shown"])
+		var mark: CombatUnit = sim.unit(int((SalinFight.state(sim).get("now", {}) as Dictionary).get("target", -1)))
+		if mark != null and mark.active():       # and what they do it to
+			seen.append(mark.pos)
+		for p: Vector2 in seen:
+			var stands: Vector2 = Vector2(p.x, p.y * tilt)
+			box = box.merge(Rect2(stands - Vector2(0.6, TALL), Vector2(1.2 + orders, TALL)))
 	# Top and bottom of the free part of the screen, as shares of its height
 	var top: float = ((TOP_ROOM_BOSS if boss else TOP_ROOM) + hint_room) / shape.y
 	var bottom: float = 1.0 - (SquadCard.TALL + 20.0 + foot_room) / shape.y

@@ -25,8 +25,7 @@ func _ready() -> void:
 	var before: String = text["moment"] if s < 1 else text["second"] if s == 1 else str(text["seconds"]).format({"n": s})
 	var page: VBoxContainer = UiKit.col([
 		UiKit.label(text["ask"], 30, UiKit.SEPIA, "title"),
-		UiKit.para(str(text["what"]).format({"order": work.order, "seconds": before, "name": work.given}), 17, soft)], 4)
-	page.add_child(UiKit.pad(Control.new(), 0, 6, 0, 0))
+		UiKit.para(str(text["what"]).format({"order": work.order, "seconds": before, "name": work.given}), 17, soft)], 6)
 	for arm: String in ["with", "without"]:
 		var name_of: Label = UiKit.label(text[arm], 17, UiKit.SEPIA, "strong")
 		name_of.custom_minimum_size.x = 96
@@ -35,7 +34,7 @@ func _ready() -> void:
 		marks.arm = arm
 		_rows.append(marks)
 		page.add_child(UiKit.row([name_of, UiKit.grow(marks)], 10))
-	page.add_child(UiKit.para(str(text["legend"]).format({"n": work.of, "name": work.given}), 15, soft))
+	page.add_child(UiKit.pad(UiKit.para(str(text["legend"]).format({"n": work.of, "name": work.given}), 15, soft), 0, 6, 0, 0))
 	_said = UiKit.para("", 20, UiKit.SEPIA)
 	_said.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_said.vertical_alignment = VERTICAL_ALIGNMENT_CENTER

@@ -51,7 +51,7 @@ func run(what: PackedStringArray) -> int:
 
 
 func _shot_of(what: PackedStringArray) -> Dictionary:
-	return {"floor": int(what[1]), "seed": int(what[2]) if what.size() > 2 else 4812, "maps": what.size() < 4 or what[3] != "0", "star": int(what[4]) if what.size() > 4 else 0}
+	return {"floor": int(what[1]), "seed": int(what[2]) if what.size() > 2 else 4812, "maps": what.size() < 4 or what[3] != "0", "star": int(what[4]) if what.size() > 4 else 0, "hold_back": float(what[5]) if what.size() > 5 else -1.0}
 
 
 # ------------------------------------------------------------------ finding

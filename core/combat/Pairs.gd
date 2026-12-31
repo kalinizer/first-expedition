@@ -119,7 +119,7 @@ static func _on(sim: CombatSimulator, u: CombatUnit, o: CombatUnit) -> CombatUni
 static func _do(sim: CombatSimulator, p: Dictionary, u: CombatUnit, o: CombatUnit, t: CombatUnit) -> void:
 	var r: Dictionary = table()["does"][p["does"]]
 	sim.events.append({"t": "chain", "id": "pair", "name": p["name"], "uid": u.uid, "on": t.uid})
-	sim.timeline.append({"at": sim.time, "kind": "pair", "hero": u.hero.hero_id, "name": u.label, "with": o.label, "what": p["name"]})
+	sim.timeline.append({"at": sim.time, "kind": "pair", "hero": u.hero.hero_id, "name": u.label, "with": o.label, "what": p["name"], "on": t.label})
 	if r.has("stagger"):
 		t.windup = -1.0
 		t.stagger = maxf(t.stagger, float(r["stagger"]) * (0.5 if t.boss else 1.0))

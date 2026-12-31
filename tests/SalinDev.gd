@@ -1,17 +1,20 @@
 extends RefCounted
 ## For pictures and for x_salin_hud: a squad with copies of a word, and a word being carried out, written by hand in the format of
-## docs/SALIN.md. In a plan of tests/Drive.gd: do rules("tests/SalinDev.gd").prepare(g, 1)
+## docs/SALIN.md. In a plan of tests/Drive.gd: do rules("tests/SalinDev.gd").prepare(g, 1, 1)
 
-const HOW: Array[String] = ["did", "heard", "heard", "saw", ""]
-const CHANGE: Array[Dictionary] = [{}, {"kind": "side", "beat": 1}, {"kind": "order", "beat": 1}, {}, {}]
+const HOW: Array[String] = ["heard", "did", "heard", "saw", ""]
+const CHANGE: Array[Dictionary] = [{"kind": "order", "beat": 1}, {}, {"kind": "side", "beat": 1}, {}, {}]
+const MORE: Array[String] = ["Hold the gate!", "Ash!", "Again!", "The cart!", "Low bridge!"]
 
 
-static func prepare(g: Node, floor_num: int) -> void:
+## An account with everything on, whose Floor floor_num knows "Well!".
+static func prepare(g: Node, floor_num: int, count: int = 1) -> void:
 	var s: GameSession = g.session
 	squad(s)
 	s.salin_switch("all", true)
 	s.salin_switch("theft", true)
-	copies(s)
+	copies(s, count)
+	stolen(s, floor_num)
 	s.floors_cleared = maxi(s.floors_cleared, floor_num - 1)
 	g.commit()
 
@@ -29,10 +32,19 @@ static func squad(s: GameSession) -> void:
 		t["settled"] = true
 
 
-## The ready word, and somebody who did it, two who only heard of it, one who saw it and one who knows nothing.
-static func copies(s: GameSession) -> void:
+static func stolen(s: GameSession, floor_num: int) -> void:
+	s.salin["theft"] = {"floors": {str(floor_num): ["well"]}, "day": {str(floor_num): {"well": s.clock.day()}}, "told": [str(floor_num)], "taught": s.clock.day()}
+
+
+## The ready word, and somebody who did it, two who only heard of it, one who saw it and one who knows nothing. count: how many words
+## there are; the second of them is one that nobody knows any more, and it fits anybody.
+static func copies(s: GameSession, count: int = 1) -> void:
 	var b: Dictionary = Salin.book(s)
-	SalinCore.add(b, Salin.table()["ready"])
+	var ready: Dictionary = (Salin.table()["ready"] as Dictionary).duplicate(true)
+	ready["fits"] = ""
+	ready["who"] = {"a": s.heroes[1].hero_id, "b": s.heroes[2].hero_id}
+	b["moments"].erase("well")
+	SalinCore.add(b, ready)
 	for i: int in mini(5, s.heroes.size()):
 		var id: String = s.heroes[i].hero_id
 		(b["carriers"].get(id, {}) as Dictionary).erase("well")
@@ -42,53 +54,24 @@ static func copies(s: GameSession) -> void:
 		if not CHANGE[i].is_empty():
 			v = "well:0>%d" % (i + 90)
 			b["versions"][v] = {"id": v, "moment": "well", "parent": "well:0", "change": CHANGE[i]}
-		SalinCore.give(b, id, v, HOW[i], s.heroes[0].hero_id if HOW[i] == "heard" else "", 1.0, 0)
+		SalinCore.give(b, id, v, HOW[i], s.heroes[1].hero_id if HOW[i] == "heard" else "", 1.0, 0)
+	for i: int in count - 1:
+		var m: Dictionary = ready.duplicate(true)
+		m["id"] = "more%d" % i
+		m["word"] = MORE[i]
+		SalinCore.add(b, m)
+		if i > 0:
+			SalinCore.give(b, s.heroes[i % 5].hero_id, m["id"] + ":0", "did", "", 1.0, 0)
 
 
-static func words(sim: CombatSimulator) -> Array[Dictionary]:
-	var out: Array[Dictionary] = []
-	out.assign(sim.mind["salin"].get("fight", {}).get("words", []))
-	return out
-
-
-## more: how many words. The last of them is one nobody here knows.
-static func fight(sim: CombatSimulator, s: GameSession, more: int = 1) -> void:
-	var b: Dictionary = Salin.book(s)
-	var all: Array = []
-	for w: Array in ([["well", "Well!"], ["gate", "Hold the gate!"], ["ash", "Ash!"]] as Array).slice(0, more):
-		var carriers: Dictionary = {}
-		for u: CombatUnit in sim.living(0):
-			var c: Dictionary = SalinCore.of(b, u.hero.hero_id, "well")
-			if not c.is_empty() and (w[0] != "ash"):
-				carriers[u.hero.hero_id] = {"how": c["how"], "version": c["version"], "from": c["from"], "right": SalinCore.right(b, c["version"]), "beats": SalinCore.beats(b, c["version"])}
-		all.append({"id": w[0], "word": w[1], "carriers": carriers})
-	sim.mind["salin"]["fight"] = {"words": all, "now": {}, "tired": {}, "heard": {}, "last": ""}
-	sim.mind["salin"]["theft"] = {"knows": ["well"]}
-
-
-## The word is out: a holds their eye in front, b goes round and strikes. b heard it, and goes round on the wrong side.
-static func shout(sim: CombatSimulator, seconds: float = 4.0) -> void:
-	var ours: Array[CombatUnit] = sim.living(0)
-	var a: CombatUnit = ours[0]
-	var b: CombatUnit = ours[1]
-	var mark: CombatUnit = null
-	for u: CombatUnit in sim.living(1):
-		if mark == null or u.pos.distance_to(a.pos) < mark.pos.distance_to(a.pos):
-			mark = u
-	var at: Vector2 = mark.pos if mark != null else a.pos + Vector2(6, 0)
-	var way: Vector2 = (a.pos - at).normalized()
-	sim.mind["salin"]["fight"]["now"] = {"id": "well", "bluff": false, "target": mark.uid if mark != null else -1, "since": sim.time, "wait": seconds,
+## The word is out, written by hand: a holds their eye in front, b goes round and strikes.
+static func shout(sim: CombatSimulator) -> void:
+	var a: CombatUnit = sim.living(0)[1]
+	var b: CombatUnit = sim.living(0)[2]
+	var mark: CombatUnit = sim.living(1)[0]
+	var way: Vector2 = (a.pos - mark.pos).normalized()
+	sim.mind["salin"]["fight"]["now"] = {"id": "well", "bluff": false, "target": mark.uid, "since": sim.time, "wait": 0.9,
 		"cast": {"a": a.hero.hero_id, "b": b.hero.hero_id}, "why": "", "does": {
-			a.uid: [{"does": "bait", "to": "target", "side": "front", "when": 0, "at": at + way * 1.8, "done": false}],
-			b.uid: [{"does": "round", "to": "target", "side": "front", "when": 0, "at": at + way.rotated(0.9) * 2.6, "done": false},
-				{"does": "strike", "to": "target", "side": "", "when": 1, "at": at + way.rotated(0.9) * 1.1, "done": false}]}}
-
-
-static func say(sim: CombatSimulator, text: String) -> void:
-	sim.mind["salin"]["fight"]["last"] = text
-
-
-## On a screen: the words come from what was written by hand, whether SalinFight is there or not.
-static func show(m: Node, s: GameSession, more: int = 1) -> void:
-	fight(s.raid, s, more)
-	m.combat_hud._salin.ask = words
+			a.uid: [{"does": "bait", "to": "target", "side": "front", "when": 0, "at": mark.pos + way * 2.2, "done": false}],
+			b.uid: [{"does": "round", "to": "target", "side": "front", "when": 0, "at": mark.pos + way.rotated(1.2) * 3.2, "done": false},
+				{"does": "strike", "to": "target", "side": "", "when": 1, "at": mark.pos + way.rotated(1.2) * 1.3, "done": false}]}}

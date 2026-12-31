@@ -18,7 +18,7 @@ static func make(who: Array[String]) -> CopiesPage:
 func _ready() -> void:
 	setup("Words", 1.0, 1.0, true, "person")
 	var all: Array = (Salin.book(GameState.session).get("moments", {}) as Dictionary).keys()
-	_rows = UiKit.col([], 4)
+	_rows = UiKit.col([], 3)
 	var list: ScrollContainer = UiKit.scroll(_rows)
 	list.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.add_child(list)
@@ -50,7 +50,7 @@ func _show(id: String) -> void:
 			one.add_theme_font_size_override("font_size", 20)
 			pick.add_child(one)
 	var at: Control = pick
-	if ids.size() > 4:
+	if ids.size() > 2:
 		var across: ScrollContainer = ScrollContainer.new()
 		across.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 		across.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
@@ -72,8 +72,8 @@ func _show(id: String) -> void:
 
 func _person(h: HeroData, b: Dictionary, id: String) -> Control:
 	var c: Dictionary = SalinCore.of(b, h.hero_id, id)
-	var name_of: VBoxContainer = UiKit.col([UiKit.named(h.given_name(), 17, UiKit.TEXT, 15, "strong")], -2)
-	name_of.custom_minimum_size.x = 150
+	var name_of: VBoxContainer = UiKit.col([UiKit.named(h.given_name(), 20, UiKit.TEXT, 15, "strong")], 0)
+	name_of.custom_minimum_size.x = 140
 	name_of.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var line: HBoxContainer = UiKit.row([HeroPlate.face(h, Vector2(48, 53)), name_of], 10)
 	if c.is_empty():
@@ -86,14 +86,14 @@ func _person(h: HeroData, b: Dictionary, id: String) -> Control:
 	mark.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	mark.draw.connect(func() -> void: SalinHud.badge(mark, Rect2(6, 6, 22, 18), c["how"], ""))
 	line.add_child(mark)
-	var does: VBoxContainer = UiKit.col([], -1)
+	var does: VBoxContainer = UiKit.col([], 1)
 	does.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	does.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var beats: Array = SalinCore.beats(b, c["version"])
 	for role: Array in tells(b["moments"][id], beats):
 		var part: Label = UiKit.label(role[0], 15, UiKit.FAINT)
-		part.custom_minimum_size.x = 92
-		does.add_child(UiKit.row([part, UiKit.fit(role[1], 17, UiKit.TEXT, "strong")], 6))
+		part.custom_minimum_size.x = 80
+		does.add_child(UiKit.row([part, UiKit.named(role[1], 20, UiKit.TEXT, 15, "strong")], 6))
 	line.add_child(does)
 	var sketch: Control = Control.new()
 	sketch.custom_minimum_size = SKETCH
@@ -117,6 +117,8 @@ static func tells(moment: Dictionary, beats: Array) -> Array[Array]:
 	for role: String in moment["roles"]:
 		var own: Array = (moment["beats"] as Array).filter(func(b: Dictionary) -> bool: return b["who"] == role)
 		var part: String = str(t["parts"].get(own[0]["does"], t["part_else"])) if not own.is_empty() else str(t["part_else"])
+		if out.any(func(o: Array) -> bool: return o[0] == part):       # both of them struck
+			part = str(t["part_else"])
 		out.append([part, does(role, beats)])
 	return out
 

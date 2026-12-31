@@ -113,6 +113,8 @@ func _about_floor(s: GameSession) -> Control:
 		c.add_child(_note("person", FairyWish.line(s), UiKit.RED))
 	if Seasons.squad_line(s, _floor, _squad) != "":
 		c.add_child(_note(str(Seasons.row(Seasons.now(s)["id"])["sign"]), Seasons.squad_line(s, _floor, _squad), UiKit.GOLD))
+	if _mission == "" and Theft.known(s, _floor) != "":
+		c.add_child(_note("eye", Theft.known(s, _floor), UiKit.EMBER))
 	for v: Dictionary in Vows.open(s):
 		c.add_child(_sworn(s, v))
 	if SideDoors.is_door(_floor):
@@ -133,7 +135,7 @@ func _about_floor(s: GameSession) -> Control:
 	if TestRooms.line(s, _floor) != "":
 		c.add_child(_note("door", TestRooms.line(s, _floor), UiKit.VIOLET))
 		c.add_child(UiKit.button("Look into the side room", "", _look_into_the_room, "eye"))
-	for sign: Array in Echo.signs(s, _floor, _mission):
+	for sign: Array in Echo.signs(s, _floor, _mission) + ToldBoss.signs(s, _floor, _squad, _mission):
 		c.add_child(_note(sign[0], sign[1], UiKit.EMBER if sign[2] == "bad" else UiKit.GREEN if sign[2] == "good" else UiKit.VIOLET))
 	if _mission == "":
 		for word: String in LastWish.at_door(s, _floor):

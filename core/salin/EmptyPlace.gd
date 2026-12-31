@@ -143,6 +143,7 @@ static func _settle(sim: CombatSimulator, d: Dictionary, step: float) -> void:
 
 
 ## The spot on that side of the leader where nobody else has their place anyway. So nobody has to be kept out of it for long.
+## One behind the other needs more room than side by side, or nobody could see that there is a gap.
 static func _gap(sim: CombatSimulator, side: String, lead: CombatUnit, up: Array[CombatUnit]) -> Vector2:
 	var best: Vector2 = Vector2.ZERO
 	var top: float = -INF
@@ -151,8 +152,8 @@ static func _gap(sim: CombatSimulator, side: String, lead: CombatUnit, up: Array
 			var p: Vector2 = Vector2.from_angle(deg_to_rad(float(table()["sides"][side]) + turn)) * far
 			var free: float = float(table()["clear"])
 			for u: CombatUnit in up:
-				if u != lead:
-					free = minf(free, p.distance_to(_stand(sim, u) - _stand(sim, lead)))
+				var from: Vector2 = p - (_stand(sim, u) - _stand(sim, lead))
+				free = minf(free, Vector2(from.x, from.y * float(table()["deep"])).length())
 			var score: float = free * 3.0 - far * 0.3 - absf(turn) * 0.004
 			if score > top:
 				top = score

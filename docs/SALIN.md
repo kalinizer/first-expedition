@@ -29,14 +29,14 @@ Limits: a word needs a situation it fits, it tires whoever does it, and enemies 
 
 ## Stages
 - [ ] 1 the smallest test: "Well!", four acts, shadows before bodies, one line why, copies to be checked before the fight
-- [ ] 2 the empty place
-- [ ] 3 naming, handing on, trust, tiredness, words that die out
-- [ ] 4 the supper table
-- [ ] 5 told shadows
-- [ ] 6 the oath
-- [ ] 7 theft and bluffing (own module, own switch)
-- [ ] 8 fate or fault, with luck of their own for each person
-- [ ] 9 The Told
+- [x] 2 the empty place
+- [x] 3 naming, handing on, trust, tiredness, words that die out
+- [x] 4 the supper table
+- [x] 5 told shadows
+- [x] 6 the oath
+- [x] 7 theft and bluffing (own module, own switch)
+- [x] 8 fate or fault, with luck of their own for each person
+- [x] 9 The Told
 - [ ] TEST build and test sheet
 - [ ] old save, speed, whole suite
 
@@ -44,4 +44,18 @@ Limits: a word needs a situation it fits, it tires whoever does it, and enemies 
 - The owner asked for a swarm on 31 December 2026, so there were more than two helpers at once. Each had files of their own.
 - A copy of a wrong copy still has one mistake: the change is measured from what happened, not from the teller.
 
+- Who dies out does not take a place among the six words any longer.
+- "Was it my order?" counts 40 runs each way. In fights in which everybody fell the answer is nearly always the same both ways, and that is true.
+
+## Measured (computer only, no person has played it yet)
+- Four saves of build 20 with a fight going on: with the switch off the fight, four more days and the gold are those of build 20. With it on they go on without an error.
+- The empty place, floors 4, 10, 17 and 22, 96 pairs of fights: won 45 without and 42 with it, deaths 2.24 and 2.44 a fight (difference 0.20, standard error 0.21).
+- Theft on floor 6, 40 seeds: open blows a shout: plain 0.22, bluff 0.30, a mix 0.23 (each about 0.06 either way). No clear best.
+- The Told on floor 3, 40 fights: an echo won 92 %, The Told agreed on 95 %, disputed 65 %.
+- Fate: one question took 3 to 28 s of computing, in slices of 4 ms, so up to 100 s on the screen of a computer. A phone is slower.
+
 ## Known problems
+- At 740 x 360 the legend and the line crowd the fight during the first two shouts.
+- The marks on the parts of The Told crowd together when the boss bends.
+- A move for two and "held while others got away" are offered in tests, but never came up in the fights the helpers played.
+

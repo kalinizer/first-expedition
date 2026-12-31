@@ -2722,33 +2722,44 @@ func _tick_shots(dt: float) -> void:
 			s["at"] = (s["at"] as Vector2) + v.normalized() * step
 			continue
 		shots.erase(s)
-		if s["kind"] == "bolt" and from.team == 0:
-			var r: float = float(hand_row(from).get("burst", 1.3)) + from.hero.effect("burst_radius")
-			events.append({"t": "burst", "at": t.pos, "radius": r, "look": "frost" if hand_kind(from) == "wand" else ""})
-			from.hero.add_feat("casts")
-			for m: CombatUnit in in_it(1):
-				if m.pos.distance_to(t.pos) <= r + m.radius:
-					_strike(from, m, (1.0 if m == t else 0.6) * float(s.get("factor", 1.0)))
-			continue
-		if from.team == 0 and (s["start"] as Vector2).distance_to(t.pos) > 5.0:
-			from.hero.add_feat("long_shots")
-		_strike(from, t, float(s.get("factor", 1.0)))
-		if s["kind"] == "thrown":
-			Grab.landed(self, s, t)
-		if from.team == 1 and MonsterFactory.row(from.kind).has("fear") and t.active():
-			t.hero.add_stress(float(MonsterFactory.row(from.kind)["fear"]))
-		if from.team == 1 and t.active() and MonsterFactory.row(from.kind).has("pins"):
-			t.special_cd["pinned"] = float(MonsterFactory.row(from.kind)["pins"])
-			t.tag = STUCK
-			t.tag_left = t.special_cd["pinned"]
-		if int(s["pierce"]) > 0:
-			for m: CombatUnit in in_it(1):
-				if m != t and m.pos.distance_to(t.pos) < 3.0:
-					var n: Dictionary = s.duplicate()
-					n["to"] = m.uid
-					n["pierce"] = 0
-					shots.append(n)
-					break
+		var all_luck: DeterministicStream = rng
+		var own_luck: DeterministicStream = Fate.luck(self, from)
+		if own_luck != null:
+			rng = own_luck
+		_shot_lands(s, from, t)
+		if own_luck != null:
+			Fate.keep(self, from, own_luck)
+			rng = all_luck
+
+
+func _shot_lands(s: Dictionary, from: CombatUnit, t: CombatUnit) -> void:
+	if s["kind"] == "bolt" and from.team == 0:
+		var r: float = float(hand_row(from).get("burst", 1.3)) + from.hero.effect("burst_radius")
+		events.append({"t": "burst", "at": t.pos, "radius": r, "look": "frost" if hand_kind(from) == "wand" else ""})
+		from.hero.add_feat("casts")
+		for m: CombatUnit in in_it(1):
+			if m.pos.distance_to(t.pos) <= r + m.radius:
+				_strike(from, m, (1.0 if m == t else 0.6) * float(s.get("factor", 1.0)))
+		return
+	if from.team == 0 and (s["start"] as Vector2).distance_to(t.pos) > 5.0:
+		from.hero.add_feat("long_shots")
+	_strike(from, t, float(s.get("factor", 1.0)))
+	if s["kind"] == "thrown":
+		Grab.landed(self, s, t)
+	if from.team == 1 and MonsterFactory.row(from.kind).has("fear") and t.active():
+		t.hero.add_stress(float(MonsterFactory.row(from.kind)["fear"]))
+	if from.team == 1 and t.active() and MonsterFactory.row(from.kind).has("pins"):
+		t.special_cd["pinned"] = float(MonsterFactory.row(from.kind)["pins"])
+		t.tag = STUCK
+		t.tag_left = t.special_cd["pinned"]
+	if int(s["pierce"]) > 0:
+		for m: CombatUnit in in_it(1):
+			if m != t and m.pos.distance_to(t.pos) < 3.0:
+				var n: Dictionary = s.duplicate()
+				n["to"] = m.uid
+				n["pierce"] = 0
+				shots.append(n)
+				break
 
 
 ## u hits t. Works both ways round.
