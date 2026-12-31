@@ -352,7 +352,7 @@ func _survey() -> void:
 			var at: Vector2 = Vector2(x + 0.5, y + 0.5) * Country.CELL
 			var d: float = at.distance_to(from)
 			if d < Explore.EYES and bp.sees(at.move_toward(from, 0.8), from):
-				var c: Color = [Color("6b5a44"), Color("4a5638"), Color("625c56"), Color("3f6675"), Color("8a6440")][bp.land.solid[y * bp.land.wide + x]]
+				var c: Color = [Color("6b5a44"), Color("4a5638"), Color("625c56"), Color("3f6675"), Color("8a6440")][bp.land.solid[y * bp.land.wide + x]].lightened(0.12 * bp.land.rise(at))
 				_ground.append([at, Color("0c0a0b").lerp(c, clampf((Explore.EYES - d) / 3.0, 0.0, 1.0))])
 
 

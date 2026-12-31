@@ -283,6 +283,12 @@ func _survey(xs: PackedFloat32Array, zs: PackedFloat32Array, points: PackedVecto
 			var bank: float = maxf(0.0, maxf(high[maxi(z - 2, 0) * nx + x], maxf(high[z * nx + mini(x + 2, nx - 1)], high[z * nx + maxi(x - 2, 0)])) - h)
 			var shade: float = 1.0 + 0.1 * _coarse.get_noise_2d(p.x * 0.8 + 50.0, p.y * 0.8) - minf(bank * 0.18, 0.28) - clampf(-h * 0.20, 0.0, 0.32)
 			var c: Vector3 = _cover(p) if _outside(p) < 12.0 else Vector3.ZERO
+			if _outside(p) < 0.0:            # a slope is seen by its bare, darker side
+				var l: Country = scape.land
+				var steep: float = Vector2(l.rise(p + Vector2(0.5, 0)) - l.rise(p - Vector2(0.5, 0)), l.rise(p + Vector2(0, 0.5)) - l.rise(p - Vector2(0, 0.5))).length()
+				shade += 0.12 * minf(l.rise(p), 1.0) - 0.12 - 0.75 * smoothstep(0.12, 0.9, steep)
+				if l.trod[mini(floori(p.y / Country.CELL), l.deep - 1) * l.wide + mini(floori(p.x / Country.CELL), l.wide - 1)] == 0 and l.at(p) != Country.WATER:
+					c.y -= 1.6 * smoothstep(0.2, 0.7, steep)
 			points.append(Vector3(p.x, h, p.y))
 			normals.append(Vector3((high[z * nx + west] - high[z * nx + east]) / (xs[east] - xs[west]), 1.0, (high[north * nx + x] - high[south * nx + x]) / (zs[south] - zs[north])).normalized())
 			colors.append(Color(clampf(c.x, 0.0, 1.0), clampf(c.y, 0.0, 1.0), clampf(c.z, 0.0, 1.0), clampf(shade, 0.0, 1.0)))

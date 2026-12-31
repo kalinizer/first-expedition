@@ -5,6 +5,7 @@ const CAPACITY: int = 160
 
 var _mesh: MultiMesh
 var _used: int = 0
+var _skin: ShaderMaterial
 
 
 func _ready() -> void:
@@ -14,6 +15,7 @@ func _ready() -> void:
 	m.shader = preload("res://render/shaders/ground_mark.gdshader")
 	m.render_priority = -1
 	plane.material = m
+	_skin = m
 	_mesh = MultiMesh.new()
 	_mesh.transform_format = MultiMesh.TRANSFORM_3D
 	_mesh.use_colors = true
@@ -26,6 +28,18 @@ func _ready() -> void:
 	node.multimesh = _mesh
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(node)
+
+
+## Ground that is not level: every mark follows it from now on.
+func lie_on(land: Country) -> void:
+	if land == null or land.high.is_empty():
+		return
+	var nx: int = (land.wide >> 1) + 1
+	var ny: int = (land.deep >> 1) + 1
+	_skin.set_shader_parameter("hills", ImageTexture.create_from_image(Image.create_from_data(nx, ny, false, Image.FORMAT_RF, land.high.to_byte_array())))
+	_skin.set_shader_parameter("field", Vector2(nx, ny))
+	(_mesh.mesh as PlaneMesh).subdivide_width = 7
+	(_mesh.mesh as PlaneMesh).subdivide_depth = 7
 
 
 func begin() -> void:

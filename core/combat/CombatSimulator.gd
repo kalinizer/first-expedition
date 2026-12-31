@@ -1326,6 +1326,8 @@ func _think_hero(u: CombatUnit, dt: float) -> void:
 		var room: float = u.pos.distance_to(near.pos) - near.radius
 		if _back_off(u, near, dt, room < 2.4 + 1.2 * Ways.of(u, t, "distance") and u.cooldown > u.interval * (0.55 if near == t else 0.2)):
 			return
+		if Heights.climb(self, u, t, foes, dt):
+			return
 	if gap <= u.reach and bp.together(u.pos, t.pos) or (u.style != "melee" and gap <= u.reach and bp.sees(u.pos, t.pos)):
 		_face(u, t.pos)
 		if u.cooldown <= 0.0 and not Ways.breathes(u, t):
@@ -2028,6 +2030,8 @@ func _think_monster(u: CombatUnit, dt: float) -> void:
 	if way == "hide" and WarBand.shelter(self, u, foes, dt) or way == "skirmish" and WarBand.find_shot(self, u, best, dt):
 		return
 	if (way == "skirmish" or way == "hide") and u.cooldown > u.interval * 0.3 and _keep_away(u, foes, way, dt):
+		return
+	if Heights.climb(self, u, best, foes, dt):
 		return
 	if _rush(u, best, foes):
 		return
@@ -2741,7 +2745,7 @@ func _strike(u: CombatUnit, t: CombatUnit, factor: float) -> void:
 		return                           # there is nothing there but snow
 	if u.team == 0:
 		_refresh(u)
-	var dmg: float = u.power * factor * rng.range_f(0.85, 1.15)
+	var dmg: float = u.power * factor * rng.range_f(0.85, 1.15) * (1.0 + Heights.edge(self, u.pos, t.pos))
 	if u.team == 1:
 		var row: Dictionary = MonsterFactory.row(u.kind)
 		dmg *= (1.0 + rallied(u)) * Marks.power(self, u) * Echo.presses(self, u)
@@ -3203,6 +3207,7 @@ func _walk(u: CombatUnit, goal: Vector2, dt: float, pace: float) -> void:
 	var v: Vector2 = next - u.pos
 	if v.length() < 0.02:
 		return
+	step *= Heights.pace(self, u.pos, v)
 	_face(u, next)
 	var before: Vector2 = u.pos
 	u.pos += v.limit_length(step)

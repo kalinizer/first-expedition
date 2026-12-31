@@ -85,6 +85,7 @@ var _bolt_lamp: OmniLight3D
 var _gate_lamp: OmniLight3D
 var _night: NightView                    # only in an infiltration
 var _winter: WinterView                  # only on a cold floor
+static var land: Country = null      # of the fight in the picture
 var _built: Dictionary = {}         # structure id -> node
 var _falling: Array[Dictionary] = []
 
@@ -115,6 +116,8 @@ func _lamp(color: Color, reach: float, energy: float) -> OmniLight3D:
 
 func open(simulator: CombatSimulator, cam: MasterCamera, over: TacticalSwipeOverlay) -> void:
 	sim = simulator
+	land = sim.bp.land
+	marks.lie_on(land)
 	camera = cam
 	overlay = over
 	place = ArenaSet.build(self, sim.bp, 1.0 if not sim.night.is_empty() else float(GameState.session.clock.hour_of_day()) if GameState.session != null else 12.0,
@@ -162,8 +165,14 @@ func _exit_tree() -> void:
 		GameState.raid_ticked.disconnect(_on_tick)
 
 
+## A place on the field, so many metres above the ground there.
 static func to3(p: Vector2, y: float = 0.0) -> Vector3:
-	return Vector3(p.x, y, p.y)
+	return Vector3(p.x, y + (land.rise(p) if land != null else 0.0), p.y)
+
+
+## A direction.
+static func way3(v: Vector2) -> Vector3:
+	return Vector3(v.x, 0.0, v.y)
 
 
 static func chest(u: CombatUnit) -> float:
@@ -266,7 +275,7 @@ func _react(e: Dictionary) -> void:
 			_bite(u.uid, 0.09 if crit else 0.05)
 			if by != null and by.style == "melee":
 				_bite(by.uid, 0.09 if crit else 0.05)
-			var where: Vector3 = at - to3(from) * u.radius * 0.7 + Vector3(0, 0, 0.2)
+			var where: Vector3 = at - way3(from) * u.radius * 0.7 + Vector3(0, 0, 0.2)
 			if crit or not again:
 				fx.play(Fx.SPARK, where, Vector2.ONE * (1.9 if crit else 1.05), Color("ffab2e") if crit else Color("ffd98a"), 0.22 if crit else 0.14)
 			sparks.burst(where, Color("ffe08a") if crit else Color("e8edf4"), Quality.some(10 if crit else 3), 5.2, 0.35, 9.0, 1.2)
@@ -290,15 +299,15 @@ func _react(e: Dictionary) -> void:
 			_blow[u.uid] = -u.facing
 			_shove[u.uid] = -u.facing * lerpf(0.18, 0.5, hard)
 			_bite(u.uid, lerpf(0.04, 0.09, hard))
-			_drops_of_blood(at + to3(u.facing) * 0.2 + Vector3(0, 0, 0.2), -u.facing, 3 + roundi(3.0 * hard))
-			fx.play(Fx.SPARK, at + to3(u.facing) * 0.3 + Vector3(0, 0, 0.2), Vector2.ONE * lerpf(1.3, 2.0, hard), Color("ff4a62"), 0.16)
+			_drops_of_blood(at + way3(u.facing) * 0.2 + Vector3(0, 0, 0.2), -u.facing, 3 + roundi(3.0 * hard))
+			fx.play(Fx.SPARK, at + way3(u.facing) * 0.3 + Vector3(0, 0, 0.2), Vector2.ONE * lerpf(1.3, 2.0, hard), Color("ff4a62"), 0.16)
 			if hard > 0.5:
 				_kick(-u.facing, 0.16)
 				_dust(u.pos, 3, 0.7, 0.5)
 			overlay.number(u.uid, at, str(e["amount"]), Color("ff6b81"), 1.0, screen_dir(-u.facing))
 			Sound.play("hurt")
 		"block":
-			var front: Vector3 = at + to3(u.facing) * 0.5
+			var front: Vector3 = at + way3(u.facing) * 0.5
 			_shove[u.uid] = -u.facing * 0.14
 			_bite(u.uid, 0.06)
 			fx.play(Fx.ARC, front, Vector2.ONE * 2.2, Color("5cb8ff"), 0.18, 0.0, "face", screen_angle(u.facing))
@@ -312,10 +321,10 @@ func _react(e: Dictionary) -> void:
 			Sound.play("whiff")
 			overlay.number(u.uid, at, "miss", Color("9fb0c3"), 0.8, screen_dir(-u.facing))
 		"guard":
-			sparks.debris(at + to3(u.facing) * 0.7, WOOD, 3, 3.0, 1.2)
+			sparks.debris(at + way3(u.facing) * 0.7, WOOD, 3, 3.0, 1.2)
 			Sound.play("thud")
 		"guard_break":
-			sparks.debris(at + to3(u.facing) * 0.6, WOOD, 34, 7.0, 3.4, 0.8)
+			sparks.debris(at + way3(u.facing) * 0.6, WOOD, 34, 7.0, 3.4, 0.8)
 			fx.play(Fx.SPARK, at + Vector3(0, 0, 0.4), Vector2.ONE * 4.2, Color("ffb45e"), 0.26)
 			_speed_lines(at)
 			_dust(u.pos + u.facing, 9, 1.2, 1.8)
@@ -424,11 +433,11 @@ func _react(e: Dictionary) -> void:
 			var tone: Color = {"shield": Color("5cb8ff"), "freeze": Color("a78bfa"), "go_back": Color("fbbf24"), "has": Color("fbbf24"), "trace": Color("e8dcc0"), "parry": Color("5cb8ff")}.get(e["kind"], UiKit.MARK)
 			overlay.say(u.uid, str(e["text"]), tone)
 			if e["kind"] == "parry":
-				fx.play(Fx.ARC, at + to3(u.facing) * 0.6, Vector2.ONE * 3.0, tone, 0.45, 0.0, "face", screen_angle(u.facing))
+				fx.play(Fx.ARC, at + way3(u.facing) * 0.6, Vector2.ONE * 3.0, tone, 0.45, 0.0, "face", screen_angle(u.facing))
 				Sound.play("block")
 			if e["kind"] == "shield":
 				_shove[u.uid] = (e["from"] as Vector2) - u.pos        # seen crossing the gap, not appearing there
-				fx.play(Fx.ARC, at + to3(u.facing) * 0.6, Vector2.ONE * 3.2, tone, 0.5, 0.0, "face", screen_angle(u.facing))
+				fx.play(Fx.ARC, at + way3(u.facing) * 0.6, Vector2.ONE * 3.2, tone, 0.5, 0.0, "face", screen_angle(u.facing))
 				fx.play(Fx.RING, to3(u.pos, 0.08), Vector2.ONE * 2.6, tone, 0.7, 0.0, "flat")
 				_dust(e["from"], 5, 0.9, 0.9)
 				Sound.play("block")
@@ -477,7 +486,7 @@ func _react(e: Dictionary) -> void:
 			Sound.play("burst")
 		"shoot":
 			if e["kind"] == "magic":
-				fx.play(Fx.GLOW, at + to3(u.facing) * 0.5, Vector2.ONE * 1.6, COLD if u.hero != null and CombatSimulator.hand_kind(u) == "wand" else Color("ff9a45"), 0.25)
+				fx.play(Fx.GLOW, at + way3(u.facing) * 0.5, Vector2.ONE * 1.6, COLD if u.hero != null and CombatSimulator.hand_kind(u) == "wand" else Color("ff9a45"), 0.25)
 				_sigil(u.pos, COLD if u.hero != null and CombatSimulator.hand_kind(u) == "wand" else Color("ff9a45"), 2.4, 0.5)
 			Sound.play("cast" if e["kind"] == "magic" else "shoot")
 		"act":
@@ -543,8 +552,8 @@ func _react(e: Dictionary) -> void:
 			_stop(0.14)
 			Sound.play("fusion")
 		"shatter":
-			sparks.debris(at + to3(u.facing) * 0.5, STEEL, 20, 6.0, 1.7)
-			fx.play(Fx.SPARK, at + to3(u.facing) * 0.5, Vector2.ONE * 2.2, Color("e6f2ff"), 0.22)
+			sparks.debris(at + way3(u.facing) * 0.5, STEEL, 20, 6.0, 1.7)
+			fx.play(Fx.SPARK, at + way3(u.facing) * 0.5, Vector2.ONE * 2.2, Color("e6f2ff"), 0.22)
 			overlay.banner("%s's weapon shatters" % u.label, "bad")
 			_stop(0.07)
 			Sound.play("shatter")
@@ -757,6 +766,7 @@ func _aim_camera(delta: float) -> void:
 	var p: Vector3 = Vector3(box.get_center().x, 0.0, (box.get_center().y + middle) / tilt) + pan_offset
 	p.x = clampf(p.x, camera.limits.position.x, camera.limits.end.x)
 	p.z = clampf(p.z, camera.limits.position.y, camera.limits.end.y)
+	p.y = to3(own.get_center() / Vector2(1.0, tilt)).y * 0.8
 	# Slow to change its mind: the frame should breathe with the fight, not chase it
 	var k: float = 1.0 if delta <= 0.0 else 1.0 - exp(-delta * 1.6)
 	camera.goal_focus = camera.goal_focus.lerp(p, 1.0 if delta <= 0.0 else 1.0 - exp(-delta * 3.2))
@@ -972,6 +982,7 @@ func _campfire(c: Dictionary) -> void:
 func _process(delta: float) -> void:
 	if sim == null:
 		return
+	land = sim.bp.land
 	_age += delta
 	if follow and sim.outcome == "":
 		_aim_camera(delta)
@@ -1170,15 +1181,15 @@ func _draw_shots() -> Array[Dictionary]:
 		var at: Vector3 = to3((s["at"] as Vector2) + v * float(s["speed"]) * STEP * blend, CHEST + 0.1)
 		if s["kind"] == "thrown":            # end over end
 			people.add(["thrown", s["from"]], [str(s["look"])] as Array[String], Palettes.row_for("goblin"), at + Vector3(0, -0.5 + 0.25 * sin(_age * 18.0), 0), "idle", 0.0, v, 0.0, 0.0, 0.0, 0.25)
-			fx.hold(Fx.STREAK, at - to3(v) * 0.6, Vector2(1.3, 0.3), Color("e6edf3", 0.8), 0.0, 0.0, "face", screen_angle(v))
+			fx.hold(Fx.STREAK, at - way3(v) * 0.6, Vector2(1.3, 0.3), Color("e6edf3", 0.8), 0.0, 0.0, "face", screen_angle(v))
 			continue
 		var bolt: bool = s["kind"] == "bolt"
 		var from: CombatUnit = sim.unit(s["from"])
 		var cold: bool = bolt and from != null and from.hero != null and CombatSimulator.hand_kind(from) == "wand"
-		shots.append({"at": at, "dir": to3(v), "bolt": bolt})
+		shots.append({"at": at, "dir": way3(v), "bolt": bolt})
 		var turn: float = screen_angle(v)
 		var long: float = minf(1.9 if bolt else 1.6, (s["start"] as Vector2).distance_to(s["at"]))
-		var behind: Vector3 = at - to3(v) * long * 0.5
+		var behind: Vector3 = at - way3(v) * long * 0.5
 		fx.hold(Fx.STREAK, behind, Vector2(long, 0.32 if cold else 0.75 if bolt else 0.14), COLD if cold else Color("ff7a2e") if bolt else Color("f3ead0", 0.75), 0.0, 0.0, "face", turn)
 		if from != null and from.hero != null and CombatSimulator.hand_kind(from) == "satchel":
 			fx.hold(Fx.GLOW, at, Vector2.ONE * 0.6, Color(COLD, 0.9), 0.0)
@@ -1219,7 +1230,7 @@ func _draw_unit(u: CombatUnit, blend: float, delta: float) -> void:
 	_hang[u.uid] = maxf(0.0, float(_hang.get(u.uid, 0.0)) - delta)
 	if not held:                     # out at once, held while the blow bites, then back on the heels
 		_shove[u.uid] = (_shove.get(u.uid, Vector2.ZERO) as Vector2) * exp(-delta * 7.0)
-	p += to3(_shove.get(u.uid, Vector2.ZERO))        # held before ever being hit: nothing to add
+	p += way3(_shove.get(u.uid, Vector2.ZERO))        # held before ever being hit: nothing to add
 	if u.dead and not u.boss:
 		var gone: float = clampf(u.state_time / LIES, 0.0, 1.0)
 		p += to3((_blow.get(u.uid, -u.facing) as Vector2) * SLIDE * (1.0 - (1.0 - gone) * (1.0 - gone)))
@@ -1392,9 +1403,9 @@ func _swing_arc(u: CombatUnit, p: Vector3) -> void:
 		color = Color("ff3d2e")
 	var up: float = chest(u)
 	if u.swing == "attack":
-		fx.play(Fx.STREAK, p + Vector3(0, up, 0.1) + to3(u.facing) * (u.reach * 0.62), Vector2(u.reach * 1.3, 0.5), color, 0.16, 0.0, "face", turn)
+		fx.play(Fx.STREAK, p + Vector3(0, up, 0.1) + way3(u.facing) * (u.reach * 0.62), Vector2(u.reach * 1.3, 0.5), color, 0.16, 0.0, "face", turn)
 	else:
-		fx.play(Fx.ARC, p + Vector3(0, up, 0.1) + to3(u.facing) * 0.25, Vector2.ONE * (u.reach + 0.45) * (2.0 if u.team == 0 else 1.7 if not u.boss else 2.0), color, 0.20 if not u.boss else 0.28, 0.0, "face", turn)
+		fx.play(Fx.ARC, p + Vector3(0, up, 0.1) + way3(u.facing) * 0.25, Vector2.ONE * (u.reach + 0.45) * (2.0 if u.team == 0 else 1.7 if not u.boss else 2.0), color, 0.20 if not u.boss else 0.28, 0.0, "face", turn)
 		if u.facing.x < 0.0:
 			fx.flip_last()
 

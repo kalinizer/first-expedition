@@ -91,7 +91,7 @@ func height(p: Vector2) -> float:
 	var u: float = clampf(q.x - x, 0.0, 1.0)
 	var v: float = clampf(q.y - y, 0.0, 1.0)
 	var i: int = y * (land.wide + 1) + x
-	return lerpf(lerpf(lie[i], lie[i + 1], u), lerpf(lie[i + land.wide + 1], lie[i + land.wide + 2], u), v)
+	return land.rise(p) + lerpf(lerpf(lie[i], lie[i + 1], u), lerpf(lie[i + land.wide + 1], lie[i + land.wide + 2], u), v)
 
 
 ## r path, g grass, b wet, as in ArenaSet._cover.

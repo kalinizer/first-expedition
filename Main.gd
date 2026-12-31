@@ -773,11 +773,19 @@ func _on_quit_asked() -> void:
 	hud.say("Press back again to leave. Everything is saved.")
 
 
+## Where a finger meets the field, up on a rise too.
+func _field_point(at: Vector2) -> Vector3:
+	var p: Vector3 = camera.ground_point(at)
+	for i: int in 4:
+		p = camera.ground_point(at, ArenaView.to3(Vector2(p.x, p.z)).y)
+	return p
+
+
 func _on_tap(at: Vector2) -> void:
 	if rewatch != null:
 		return
 	if arena != null:
-		var p: Vector3 = camera.ground_point(at)
+		var p: Vector3 = _field_point(at)
 		if not combat_hud.placing.is_empty():
 			combat_hud.place(Vector2(p.x, p.z))
 			swipe.placing = {}
@@ -924,7 +932,7 @@ func _begin_arrow(at: Vector2) -> void:
 	if why != "":
 		combat_hud.flash_reason(why)
 		return
-	var p: Vector3 = camera.ground_point(at)
+	var p: Vector3 = _field_point(at)
 	swipe.from_point = Vector2(p.x, p.z)
 	swipe.to_point = swipe.from_point
 	swipe.aiming = true
@@ -940,7 +948,7 @@ func _on_drag(at: Vector2) -> void:
 		return
 	if arena != null:
 		if swipe.aiming or not swipe.placing.is_empty():
-			var p: Vector3 = camera.ground_point(at)
+			var p: Vector3 = _field_point(at)
 			swipe.to_point = Vector2(p.x, p.z).clamp(Vector2(1, 1), arena.sim.bp.size - Vector2(1, 1))
 			swipe.part = CombatRules.part_at(arena.sim, Vector2(p.x, p.z)) if swipe.aiming and arena.sim.mock_side != "monsters" else ""
 	elif _lifted != "":

@@ -99,4 +99,4 @@ func _mark(p: Vector2, much: float) -> void:
 			for ox: int in range(cx - 1, cx + 2):
 				if ox >= 0 and oy >= 0 and ox < _land.wide and oy < _land.deep:
 					var c: int = oy * _land.wide + ox
-					_map.set_pixel(ox, oy, [Color("b9a27c") if _land.trod[c] == 0 else Color("cdb891"), Color("5d6b45"), Color("7d766f"), Color("4f7f93"), Color("4a3226")][_land.solid[c]])
+					_map.set_pixel(ox, oy, [Color("b9a27c") if _land.trod[c] == 0 else Color("cdb891"), Color("5d6b45"), Color("7d766f"), Color("4f7f93"), Color("4a3226")][_land.solid[c]].lightened(0.16 * _land.rise(Vector2(ox, oy) * Country.CELL)))

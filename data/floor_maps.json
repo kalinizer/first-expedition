@@ -8,6 +8,8 @@
 	"stray": 0.3,
 	"way": 4,
 	"track": [1.4, 2.3],
+	"_heights_note": "High ground, see core/combat/Heights.gd and Wilds.raise. top: metres of the highest. apart: metres between one rise and the next. from, to: where the noise begins to rise and where it is level again. shore: metres from the water to full height. yard: metres round a house in which the ground comes level. edge: how much more from above and less from below, in full from full_at metres on, and not at all under counts_from. uphill: what the steepest slope takes from a step. worth_it: metres an archer walks for. thinks, again: seconds between looking and between going. blade: no nearer to one than this.",
+	"heights": {"top": 2.0, "apart": 9.0, "from": 0.48, "to": 0.82, "shore": 4.0, "yard": 4.0, "edge": 0.12, "full_at": 1.2, "counts_from": 0.35, "uphill": 0.25, "worth_it": 0.5, "thinks": 1.5, "again": 7.0, "blade": 4.0},
 	"river": {"Goblin Frontier": 0.55, "The Drowned Streets": 0.7, "The Nest": 0.2, "The White Road": 0.35, "The Frozen Bastion": 0.25},
 	"grounds": {"Goblin Frontier": ["wood", "wood", "rock", "water"], "The Drowned Streets": ["water", "water", "rock"], "The Nest": ["rock", "rock", "wood"], "The White Road": ["wood", "wood", "rock"], "The Frozen Bastion": ["rock", "rock", "water"]},
 	"_who_note": "by_the_way: how many of the finds lie on the way itself. from_floor: the first floor laid out like this. time: how much longer they have. side_band: how often somebody lives off the way, side_share: how many out of a band, side_ambush: how often they hide, side_walk: how often those who do not hide walk a round. hearths: how often a room in the cold has a fire.",

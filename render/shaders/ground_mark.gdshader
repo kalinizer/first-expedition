@@ -5,9 +5,20 @@ render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabl
 // COLOR = tint. INSTANCE_CUSTOM: x = kind (0 shadow, 1 disc warning, 2 bar warning, 3 ring, 4 portal, 5 footing under a unit, 6 an inked arc that closes),
 // y = fill 0..1 (for a ring, where the line starts), z = aspect, w = half-size in metres.
 varying flat vec4 info;
+uniform sampler2D hills : filter_linear, repeat_disable;       // metres of height for every whole metre of the field, see GroundMarks.lie_on
+uniform vec2 field = vec2(0.0);                                 // corners of it both ways, 0 for level ground
+
+float rise(vec2 p) {
+	return textureLod(hills, (p + 0.5) / field, 0.0).r;
+}
 
 void vertex() {
 	info = INSTANCE_CUSTOM;
+	if (field.x > 0.0) {                 // a wide one lies on the slope instead of going into it
+		vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+		w.y += rise(w.xz) - rise(MODEL_MATRIX[3].xz);
+		VERTEX = (inverse(MODEL_MATRIX) * vec4(w, 1.0)).xyz;
+	}
 }
 
 void fragment() {

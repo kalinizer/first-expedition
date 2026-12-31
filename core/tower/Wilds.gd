@@ -24,6 +24,7 @@ static func lay(b: FloorBlueprint, root: int) -> void:
 			l = _grow(b, rng)
 			if way_of(l).size() >= int(table()["way"]):
 				break
+		raise(l, DeterministicStream.derive(root, "HEIGHT", b.floor_number))
 		_kept[key] = l
 	b.land = _kept[key]
 	b.size = b.land.size()
@@ -148,6 +149,56 @@ static func _grow(b: FloorBlueprint, rng: DeterministicStream) -> Country:
 	_link(l)
 	_ends(l, rng)
 	return l
+
+
+## High and low ground, with luck of its own so that nothing else about a floor is any different for it. Water lies lowest, and a house
+## stands level.
+static func raise(l: Country, rng: DeterministicStream) -> void:
+	var t: Dictionary = table()["heights"]
+	var nx: int = l.wide >> 1
+	var ny: int = l.deep >> 1
+	var ground: PackedFloat32Array = _hills(rng, nx + 1, ny + 1, float(t["apart"]))
+	var dry: PackedFloat32Array = []         # metres to the nearest water
+	dry.resize(ground.size())
+	for y: int in ny + 1:
+		for x: int in nx + 1:
+			var p: Vector2 = Vector2(x, y)
+			var far: float = 99.0
+			for off: Vector2 in [Vector2(0.2, 0.2), Vector2(-0.3, 0.2), Vector2(0.2, -0.3), Vector2(-0.3, -0.3)]:
+				if l.at(p + off) == Country.WATER:
+					far = 0.0
+			for r: Vector3 in l.river:       # fords too
+				far = minf(far, maxf(0.0, p.distance_to(Vector2(r.x, r.y)) - r.z))
+			dry[y * (nx + 1) + x] = far
+	for turn: int in 2:
+		for a: int in dry.size():
+			var i: int = a if turn == 0 else dry.size() - 1 - a
+			var d: int = -1 if turn == 0 else 1
+			var x: int = i % (nx + 1)
+			var y: int = i / (nx + 1)
+			if x + d >= 0 and x + d <= nx:
+				dry[i] = minf(dry[i], dry[i + d] + 1.0)
+			if y + d >= 0 and y + d <= ny:
+				dry[i] = minf(dry[i], dry[i + d * (nx + 1)] + 1.0)
+	for i: int in ground.size():
+		dry[i] = smoothstep(0.5, float(t["shore"]), dry[i])
+		ground[i] = float(t["top"]) * smoothstep(float(t["from"]), float(t["to"]), ground[i]) * dry[i]
+	l.high = ground
+	for h: Dictionary in l.houses:
+		var at: Vector2 = h["at"]
+		var own: float = (h["size"] as Vector2).length() * 0.5
+		var round: float = own + float(t["yard"])
+		var near: Array[Vector2i] = []
+		var shore: float = 1.0
+		for y: int in range(maxi(0, floori(at.y - round)), mini(ny, ceili(at.y + round)) + 1):
+			for x: int in range(maxi(0, floori(at.x - round)), mini(nx, ceili(at.x + round)) + 1):
+				if at.distance_to(Vector2(x, y)) < round:
+					near.append(Vector2i(x, y))
+					shore = minf(shore, dry[y * (nx + 1) + x])
+		var level: float = l.rise(at) * shore      # nobody builds a terrace over a pond
+		for c: Vector2i in near:
+			var i: int = c.y * (nx + 1) + c.x
+			l.high[i] = lerpf(level, l.high[i], smoothstep(own + 0.4, round, at.distance_to(Vector2(c))))
 
 
 ## What stops people in this country, the more often the more often it is named.

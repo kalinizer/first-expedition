@@ -19,6 +19,7 @@ var sites: Array[Vector2] = []           # the middle of each part
 var room_for: Array[float] = []          # and how much free ground is round it
 var walls: Array[Dictionary] = []        # {a, b, of}: every stretch of wall that still stands, of which house
 var houses: Array[Dictionary] = []       # {at, turn, size, part}: part is -1 for those nobody has a use for
+var high: PackedFloat32Array              # metres above the lowest ground, for every corner of a whole metre
 var river: Array[Vector3] = []           # x, z, half its width: where water runs through, fords and all
 var graph: Dictionary = {}               # part -> [{to, at}]: where one leads into the other
 var start: int = 0
@@ -38,6 +39,20 @@ func at(p: Vector2) -> int:
 	var x: int = floori(p.x / CELL)
 	var y: int = floori(p.y / CELL)
 	return solid[y * wide + x] if x >= 0 and y >= 0 and x < wide and y < deep else ROCK
+
+
+## How high the ground is there, in metres.
+func rise(p: Vector2) -> float:
+	if high.is_empty():
+		return 0.0
+	var nx: int = wide >> 1
+	var ny: int = deep >> 1
+	var x: int = clampi(floori(p.x), 0, nx - 1)
+	var y: int = clampi(floori(p.y), 0, ny - 1)
+	var u: float = clampf(p.x - x, 0.0, 1.0)
+	var v: float = clampf(p.y - y, 0.0, 1.0)
+	var i: int = y * (nx + 1) + x
+	return lerpf(lerpf(high[i], high[i + 1], u), lerpf(high[i + nx + 1], high[i + nx + 2], u), v)
 
 
 func part_of(p: Vector2) -> int:

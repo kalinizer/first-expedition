@@ -6,6 +6,7 @@ extends SceneTree
 ## "crowd" puts two of the squad behind the boss (or behind the enemies) and one friend behind another.
 ## "out" and "in" pinch the camera to its ends, "bare" hides the interface; each keeps its effect for the pictures after it.
 ## "melee" puts the whole squad and eight goblins in one heap.
+## "slope" puts everybody on the steepest open ground, with a wide warning under them.
 ## "show_frost", "show_fire", "show_slam", "show_heal", "show_fusion", "show_portal", "show_death", "show_cast" play one effect in an empty spot.
 ## look: draws the floor with another set from data/arena_looks.json.
 
@@ -67,6 +68,8 @@ func _run() -> void:
 			_crowd(s.raid)
 		elif word == "melee":
 			_melee(s.raid)
+		elif word == "slope":
+			_slope(s.raid)
 		elif word in ["out", "in"]:
 			main.arena._zoom = 1.5 if word == "out" else 0.55
 			main.arena._set_distance = 0.0
@@ -79,7 +82,7 @@ func _run() -> void:
 		if s.raid == null:
 			break                                # it ended before this moment came
 		var until: float = float(word) - 0.5 if word.is_valid_float() else INF
-		while s.raid != null and s.raid.outcome == "" and s.raid.time < until and not _seen.has(word) and not word.begins_with("show_") and word not in ["crowd", "melee", "out", "in", "bare"]:
+		while s.raid != null and s.raid.outcome == "" and s.raid.time < until and not _seen.has(word) and not word.begins_with("show_") and word not in ["slope", "crowd", "melee", "out", "in", "bare"]:
 			main.arena.fx._live.clear()          # or everything since the start would still be in the air
 			main.arena.sparks._live.clear()
 			main.swipe._numbers.clear()
@@ -114,6 +117,23 @@ func _show(view: Object, sim: Object, what: String) -> void:
 	view._react({"frost": {"t": "burst", "look": "frost", "at": at, "radius": 1.5}, "fire": {"t": "burst", "at": at, "radius": 1.5}, "slam": {"t": "impact", "at": at},
 		"heal": {"t": "heal", "uid": u.uid}, "fusion": {"t": "fusion", "uid": u.uid, "name": "Test"}, "portal": {"t": "portal", "at": at},
 		"death": {"t": "hero_die", "uid": u.uid}, "cast": {"t": "shoot", "kind": "magic", "uid": u.uid}}[what])
+
+
+func _slope(sim: Object) -> void:
+	var l: Object = sim.bp.land
+	var best: Vector2 = sim.living(0)[0].pos
+	var most: float = 0.0
+	for y: int in range(8, l.deep / 2 - 8):
+		for x: int in range(8, l.wide / 2 - 8):
+			var p: Vector2 = Vector2(x, y)
+			var steep: float = absf(l.rise(p + Vector2(1, 0)) - l.rise(p - Vector2(1, 0))) + absf(l.rise(p + Vector2(0, 1)) - l.rise(p - Vector2(0, 1)))
+			if l.airy(p, 2.5) and steep > most:
+				most = steep
+				best = p
+	for i: int in sim.living(0).size():
+		sim.living(0)[i].pos = best + Vector2.from_angle(TAU * i / 5.0) * 1.8
+		sim.living(0)[i].last_pos = sim.living(0)[i].pos
+	sim.telegraphs.append({"at": best, "radius": 3.0, "left": 0.9, "total": 1.4, "dir": Vector2.RIGHT, "width": 1.0, "shape": "circle", "uid": sim.living(0)[0].uid, "power": 0.0})
 
 
 ## The worst case a phone has to show: five heroes and eight goblins within three metres.

@@ -32,6 +32,7 @@ static func begin(sim: CombatSimulator) -> void:
 		"finds": sim.bp.finds.map(func(f: Dictionary) -> Dictionary: return {"kind": f["kind"], "room": f["room"], "at": f["at"], "left": float(table()["finds"][f["kind"]]["takes"]), "by": ""})}
 	for a: Dictionary in sim.bp.arms:
 		sim.ground_weapons.append({"kind": Grab.FLASK if a["look"] == Grab.FLASK else Tables.table("floors_1_20")["scavenged"][a["look"]]["kind"], "look": a["look"], "pos": a["pos"]})
+	sim.tour["heights"] = true
 	_look(sim)
 
 
