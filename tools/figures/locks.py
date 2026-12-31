@@ -21,9 +21,9 @@ def scalp(n):
         az=-1.05+2.1*i/10; z=hairline(az)+.005*SC; d=np.array([math.sin(az),-math.cos(az),0]); h,nn,_i,_d=_bv.ray_cast(V(np.array([C0[0],C0[1],z])+d*.5),V(-d),.6)
         if h is not None: p=np.array(h); l,nn,_=near(p+d*.01); out.append((p,nn,az,.03))
     return out
-def lock(p,d,long,wide,lift=.006,fall=1.0,layer=.0,curl=0.0,turn=0.0,thick=.26,segs=7,tone=8,blunt=0.0,pull=None,stiff=0.0,flat=1.0):
+def lock(p,d,long,wide,lift=.006,fall=1.0,layer=.0,curl=0.0,turn=0.0,thick=.26,segs=7,tone=8,blunt=0.0,pull=None,stiff=0.0,flat=1.0,clip=True):
     """One lock from p towards d. All lengths in metres of a head of ordinary size. Returns points, faces, uv, tone, darkness."""
-    wide=min(wide,max(.010,long*.62)); p=np.array(p,float); d=un(np.array(d,float)); ds=long*SC/segs; path=[]; side=[]; ph=hr.uniform(0,6.28)
+    given=(p,d,wide); wide=min(wide,max(.010,long*.62)); p=np.array(p,float); d=un(np.array(d,float)); ds=long*SC/segs; path=[]; side=[]; ph=hr.uniform(0,6.28)
     l,n0,_=near(p); p=l+n0*(.002+layer)*SC
     for j in range(segs+1):
         u=j/segs; l,nn,dist=near(p); need=(.0025+layer*(1-.55*u)+lift*u**1.6)*SC; held=flat*(1-step_(eye[2]-.040*SC,eye[2]-.085*SC,-(p[2]))) if False else flat*step_(eye[2]-.105*SC,eye[2]-.055*SC,p[2])
@@ -36,6 +36,9 @@ def lock(p,d,long,wide,lift=.006,fall=1.0,layer=.0,curl=0.0,turn=0.0,thick=.26,s
         if turn: d=d+side[-1]*turn*ds/SC*6
         if held>0: q_=(d*nn).sum(); d=d-nn*q_*held*(1 if q_<0 else .9-.6*u*min(1,lift*30))
         d=un(d); p=p+d*ds
+    if clip:                                                                            # hair may fall over a brow, but not over an eye
+        hit=next((j for j,q in enumerate(path) if .007*SC<abs(q[0])<.054*SC and eye[2]-.030*SC<q[2]<eye[2]+.0135*SC and q[1]<HX[1]+.032*SC),None)
+        if hit is not None and hit>0: return lock(given[0],given[1],long*max(.18,(hit-.55)/segs),given[2],lift,fall,layer,curl,turn,thick,segs,tone,blunt,pull,stiff,flat,False)
     pts=[];uv=[];dark=[]; off=hr.uniform(0,1); v0=hr.uniform(0,1)
     for j,(q,s) in enumerate(zip(path,side)):
         u=j/segs; wd=wide*SC*(.72+.28*min(1,u*3.5))*(1-((u-.35)/.65)**(1.55+blunt*4) if u>.35 else 1); wd=max(wd,.0004*SC); t_=un(path[min(j+1,segs)]-path[max(j-1,0)]); o_=un(np.cross(s,t_)); 
@@ -69,6 +72,6 @@ def style(count=80,front=.085,side_=.07,back=.09,top=.10,wide=.030,lift=.010,fal
         elif pullback: d=un(d+np.array([0,.9*pullback,.1]))
         d=un(d+n*(up+frontup*isf)+hr.normal(0,mess*.35,3)); w=wide*hr.uniform(.75,1.2)
         out.append(lock(p,d,L*hr.uniform(.86,1.14),w,lift=lift*(.6+h),fall=fall*(1-.5*frontup*isf),layer=layers*(.35+h),curl=curl,turn=turn*hr.choice([-1,1]) if turn>0 else turn,thick=thick,segs=segs,tone=int(np.clip(hr.normal(7,2.2),3,12)),blunt=blunt,stiff=stiff))
-    for i in range(6 if skip is None and not pullback else 0):                                   # and over the whorl, where all the others start away from each other
+    for i in range(6 if skip is None and pullback<.9 else 0):                                   # and over the whorl, where all the others start away from each other
         t=i*2.4+.5; d=un(np.array([math.sin(t),-math.cos(t),0])); at,n,_=near(cr+np.array([0,0,.02*SC])-d*.030*SC); out.append(lock(at,d,(min(top,.12)*.75+.02)*hr.uniform(.8,1.1),wide*1.1,lift=lift*.8,fall=fall*.6,layer=layers*1.35+.002,thick=thick,segs=segs,tone=int(hr.integers(6,11)),curl=curl))
     return out

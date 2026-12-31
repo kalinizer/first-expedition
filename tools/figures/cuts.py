@@ -29,7 +29,7 @@ CUTS=dict(
  spiky=lambda:style(count=84,front=.036,side_=.030,back=.046,top=.125,wide=.046,lift=.052,fall=.10,up=.25,mess=.26,sweep=.35,layers=.018,thick=.36),
  undercut=lambda:style(count=88,front=.115,side_=.018,back=.022,top=.125,wide=.030,lift=.012,fall=.35,part=-.030,sweep=.75,frontup=.55,mess=.15,layers=.012,longer=lambda p,az,h,L:.016 if h<.42 and abs(az)>.75 else L),
  curly=lambda:style(count=112,front=.070,side_=.060,back=.070,top=.075,wide=.024,lift=.022,fall=.45,up=.8,mess=.7,curl=1.1,layers=.014,thick=.7,segs=6),
- topknot=lambda:tied(crown=[0,-.2,CROWN-.10])+bunned(np.array([0,MID[1]+.050*SC,CROWN+.012*SC]),.030,10),
+ topknot=lambda:tied(crown=[0,-.2,CROWN-.10])+bunned(np.array([0,MID[1]+.050*SC,CROWN+.012*SC]),.034,20),
  pony=lambda:tied()+bangs(sweep=.35)+ponytail(BK,.36),
  bun=lambda:tied()+bangs(count=60,sweep=-.4,front=.085)+bunned(BK+np.array([0,.022,.0])*SC,.040),
  bob=lambda:style(count=96,front=.080,side_=.150,back=.150,top=.190,wide=.032,lift=.013,fall=1.0,mess=.08,layers=.012,blunt=.5,longer=lambda p,az,h,L:max(.05,(p[2]-(eye[2]-.095*SC if abs(az)>.6 else eye[2]+.012*SC))/SC*1.13)),

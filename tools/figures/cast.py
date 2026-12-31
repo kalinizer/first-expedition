@@ -243,22 +243,7 @@ if HERO:
     PART[0]="mark_patch"; on("head",ball((-ex,ef-.012,eye[2]),.030*k,paint("lea",PLAIN,0),8,(1,.5,1))); o=lathe([(1,-.006),(1,.006)],paint("lea",PLAIN,0),20,(0,hc.y,eye[2]+.022*k),(0,16,0)); o.scale=(HW+.010,HD_+.010,1); on("head",o)
     # hair: grown lock by lock
     exec(open(H+"/locks.py").read()); exec(open(H+"/cuts.py").read())
-    for n in("goatee","short","full"):
-        PART[0]="beard_"+n; before=set(C.objects); q=person(beard=n)
-        for o in set(C.objects)-before:
-            if o.type=="MESH": o["part"]="beard_"+n if o.name.startswith("beard") else "junk"; o["fine"]=min(1.0,600/max(len(o.data.polygons),1))
-    def cap(m,grow=.014,down=.60,tip=10,lift=.004):
-        o=lathe([(max(.001,math.sin(q)),math.cos(q)) for q in[math.pi*down*(1-j/9) for j in range(10)]],m,18); o.scale=(HW+grow,HD_+grow,TOP+grow); o.location=hc+V((0,.006,lift)); o.rotation_euler=(R(tip),0,0); return on("head",o)
-    PART[0]="hat_bandana"; cap(paint("accent"),.020,.50,16,.012); [on("head",cone(hc+V((s*.01,HD_+.008,.02)),hc+V((s*.05,HD_+.13*k,-.05*k+s*.02)),.020*k,paint("accent"),4,(0,0,.03))) for s in(1,-1)]
-    PART[0]="hat_hood"
-    v=[];n=14
-    for j in range(8):
-        u=j/7; r=(1.0+.30*u)*(HW+.030); yb=HD_+.030+.05*u*k; z=hc.z+TOP+.030-(TOP+.030+.235*k)*u**1.15
-        for i in range(n+1): a=R(-142+284*i/n); s=math.sin(min(1,u*2.2+.10)*math.pi/2); v.append((r*s*math.sin(a),hc.y+(yb*s*math.cos(a) if math.cos(a)>0 else (HD_+.012)*s*math.cos(a))+.035*(1-u),z))
-    on("head",mesh("hood",v,[(j*(n+1)+i,j*(n+1)+i+1,(j+1)*(n+1)+i+1,(j+1)*(n+1)+i) for j in range(7) for i in range(n)],paint("cloth",LINED)))
-    PART[0]="hat_helm"; cap(paint("steel"),.024,.52,4,.010); o=lathe([(1,-.016*k),(1.03,0),(1,.016*k)],paint("gold"),18,tuple(hc+V((0,.004,.018*k)))); o.scale=(HW+.028,HD_+.028,1); on("head",o); on("head",box((.016*k,.018,.075*k),paint("steel"),(0,hc.y-HD_-.028,eye[2]+.004*k)))
-    [on("head",box((.012,.07*k,.10*k),paint("steel"),(s*(HW+.018),hc.y-.02*k,eye[2]-.035*k),(0,0,s*6))) for s in(1,-1)]
-    for i in range(7): a=R(-55+27*i); on("head",cone(hc+V((0,math.sin(a)*(HD_+.02),math.cos(a)*(TOP+.028))),hc+V((0,math.sin(a)*(HD_+.085*k)+.03*k,math.cos(a)*(TOP+.100*k)+.01)),.026*k,paint("accent"),5))
+    exec(open(H+"/hats.py").read())
 else:
     exec(open(H+"/mhead.py").read())
     def crest(m,n=9,h=.050):

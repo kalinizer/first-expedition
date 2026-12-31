@@ -5,9 +5,9 @@ CHIN=min(q[2] for q in HEADP if q[1]<HX[1]+.03*SC)
 def bare_neck():
     """The top of the chest, and a neck that runs up inside the head."""
     shell(("spine_03","clavicle"),0,paint("skin"),"body",z=(nk.z-.13*k,nk.z+.012*k),fine_=.9,keep=lambda c:abs(c[0])<.13*k)
-    lo=np.array([nk.x,nk.y-.004*k,nk.z-.030*k]); hi=np.array([0,HX[1]+.078*SC,CHIN+.050*SC]); R_=(.0600 if MAN else .0490)*k; seg=20; v=[];ws=[]
+    lo=np.array([nk.x,nk.y-.004*k,nk.z-.030*k]); hi=np.array([0,HX[1]+.080*SC,CHIN+.072*SC]); R_=(.0600 if MAN else .0490)*k; seg=20; v=[];ws=[]
     for j in range(7):
-        u=j/6; c=lerp(lo,hi,u); r=R_*(1.12-.20*math.sin(min(1,u*1.5)*math.pi/2)+(.16 if j==0 else 0))
+        u=j/6; c=lerp(lo,hi,u); r=R_*(1.12-.20*math.sin(min(1,u*1.5)*math.pi/2)+(.16 if j==0 else 0)-.26*step_(.55,1,u))
         for i in range(seg): a=R(360*i/seg); cord=.05*(bump(a,.55,.22)+bump(a,2*math.pi-.55,.22))*math.sin(math.pi*min(1,u*1.2)); v.append(c+np.array([math.sin(a)*r*(1+cord),-math.cos(a)*r*(1.08+cord),0])); ws.append({"spine_03":max(0,.5-u*2),"neck_01":1-max(0,.5-u*2)-max(0,u*1.6-.6),"head":max(0,u*1.6-.6)})
     o=mesh("neck",v,[(j*seg+i,j*seg+(i+1)%seg,(j+1)*seg+(i+1)%seg,(j+1)*seg+i) for j in range(6) for i in range(seg)],paint("skin")); fix(o); o["fine"]=1.0
     for i,w in enumerate(ws):
