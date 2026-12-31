@@ -113,7 +113,8 @@ static func _run_into(sim: CombatSimulator, w: Dictionary) -> bool:
 	if not sim.in_it(0).any(func(u: CombatUnit) -> bool: return u.pos.distance_to(at) < EYES and sim.bp.land.sees(u.pos, at)):
 		return false
 	for u: Dictionary in w["units"]:
-		u["at"] = sim.bp.land.beside(at + (u["off"] as Vector2), at)
+		var off: Vector2 = u.get("off", (u["at"] as Vector2) - sim.bp.land.sites[int(w["room"])])      # whoever joined them later, see Wild.apply
+		u["at"] = sim.bp.land.beside(at + off, at)
 	return true
 
 

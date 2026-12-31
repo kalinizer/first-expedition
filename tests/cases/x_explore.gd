@@ -301,6 +301,7 @@ func _rounds(floors: Array[int]) -> void:
 			apart += "%d; " % n
 	print("    in eight fights %d of them were heard and %d met" % [heard, met])
 	check(heard > 0 and met > 0, "they are heard, and now and then met")
+	_joined()
 	same(apart, "", "and a saved fight meets them where it would have")
 
 
@@ -343,3 +344,18 @@ func _home() -> void:
 		worth += int(f["gold"])
 	same(s.citadel.gold - gold, worth, "and is paid once")
 
+
+## The living floors add animals to a band that walks. They have no place in it of their own, and the band still has to come.
+func _joined() -> void:
+	var tried: int = 0
+	var came: int = 0
+	for n: int in 12:
+		var sim: CombatSimulator = _in(340 + n, 4 + n % 3 * 2).raid
+		for w: Dictionary in sim.bp.enemy_squad_definitions.filter(func(d: Dictionary) -> bool: return d.has("round")):
+			(w["units"] as Array).append({"kind": w["units"][0]["kind"], "at": sim.bp.land.sites[int(w["room"])]})
+			sim.quiet = 1000.0
+			var at: Vector2 = Explore.whereabouts(sim, w)
+			(sim.in_it(0)[0] as CombatUnit).pos = at
+			tried += 1
+			came += int(sim.in_it(1).is_empty() and Explore._run_into(sim, w) and (w["units"][-1]["at"] as Vector2).distance_to(at) < 4.0)
+	check(tried > 0 and came == tried, "somebody who joined them later does not hold them up", "%d of %d" % [came, tried])
