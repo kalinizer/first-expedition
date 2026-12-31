@@ -2,12 +2,12 @@ class_name CitadelCrowd extends Node3D
 ## Walks everyone to wherever their current activity happens and draws them doing it: at the anvil, in
 ## bed, on a bench, nose to nose. Only for show: it reads the session and never changes it.
 
-const WALK: float = 2.3
+const WALK: float = 1.9
 const SIZE: float = 1.18               # a little larger than life, or nobody can be told apart on a phone
 const OVER_HEAD: float = 3.75           # figures are drawn tall for a camera that looks down on them, so this is above their hair
 const STROLL: float = 24.0             # how long before somebody out for a walk goes to look at something else
 const LONG_WAY: float = 7.0            # whoever has further to go than this many seconds walks faster, never above HURRY
-const HURRY: float = 2.4
+const HURRY: float = 1.35
 const APART: float = 0.62              # nobody stands nearer to somebody else than this
 const PIPS: Dictionary = {"sweat": 0, "spark": 1, "eye": 2, "quarrel": 3, "sleep": 4, "bowl": 5, "pot": 6, "swords": 7, "words": 8, "candle": 9, "cloud": 10,
 	"letter": 11, "seat": 12, "cross": 13, "shovel": 14, "saw": 15, "gem": 16, "map": 17, "book": 18, "no": 19}
@@ -256,7 +256,7 @@ func _process(real: float) -> void:
 	_read += real if delta > 0.0 else 0.0
 	marks.begin()
 	var eye: MasterCamera = get_viewport().get_camera_3d() as MasterCamera
-	figures.every = 2 if OS.has_feature("mobile") and eye != null and eye.distance > ThreeTerraceCitadel.OVERVIEW_FROM else 1
+	figures.every = 2 if figures.thrifty and eye != null and eye.distance > ThreeTerraceCitadel.OVERVIEW_FROM else 1
 	figures.begin()
 	_pip_rows.clear()
 	_sent_off = 0

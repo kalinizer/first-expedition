@@ -52,13 +52,21 @@ Feet, a man, sliding while on the ground:
 | Turning about | 2.92 m/s | 0.75 m/s |
 | Running | 4.17 m/s | 4.59 m/s, but on the ground only 19 % of the time |
 
-The whole test suite: 147 cases, 7,768 checks, none failed. An earlier run had one failure in `x_server` ("and the floor is not cleared"), which waits for answers in real time while the machine was also filming; it did not come back.
+The whole test suite: 147 cases, 7,768 checks, none failed. An earlier run had one failure in `x_server` ("and the floor is not cleared"), which is luck, not a fault: the check cheats its way through a fight and expects the server's honest copy to lose it. The world of that check is random, and in 7 of 147 tries the honest squad really won. In all 147 the server kept the honest result.
 
 ## Found on the way
 - **People walked backwards.** The walking clips of people, goblins and wolves run from the end to the beginning: the foot on the ground slid forward faster than the body. They are now played the right way round.
 - **Every looping clip twitched** once a round, because its first drawing does not fit its last. On guard the left arm jumped 10 degrees in one frame, once a second.
 - **The picture stood still at a hard blow** while the fight went on, and then jumped after it.
 - **The first version of this was worse than the old way.** It looked better in small tests, but in a real fight joints jumped 16 to 18 times a second instead of 8 to 12. Only measuring a whole fight showed it.
+
+## Afterwards, for build 23
+What still looked wrong on film, and what was done:
+- **Runners did the splits.** Strides grew up to 1.6 times and the back leg went up behind the body. They now stop at 1.34, the legs work in front of the hips, and the rest of the speed comes from quicker steps.
+- **People at home strode like fighters.** The only walking clip is a walk into a fight. At home it is now played with steps 5 to 28 percent shorter, and people walk at 1.9 instead of 2.3 metres a second, and at most 2.6 when they hurry (5.5 before).
+- **They started, stopped and turned at once.** The fights were smooth, the home was not. Measured over 360 body-seconds with everybody sent around: 1,084 sudden moments in build 22, 15 now.
+- **On phones, whoever stood in a crowd moved over the ground in every second picture only.** The place now moves in every picture; the joints still take turns.
+- **The dead bounced.** They hit the ground and rose 21 cm. Now it is 8.
 
 ## What it does not do
 - No faces: the skeletons have no joints for them, and looks belong to somebody else on the team.

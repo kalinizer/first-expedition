@@ -17,6 +17,8 @@ const CROWD: int = 14
 const AHEAD: float = 0.04
 const HEFT: Dictionary = {"great": 1.35, "hammer": 1.35, "maul": 1.45, "axe": 1.2, "mace": 1.2, "club": 1.2, "dagger": 0.85, "knife": 0.85, "wand": 0.85}
 const TURNS: float = 95.0            # how fast a body can begin or end a turn, radians a second a second
+const TURNS_CALM: float = 26.0         # the same at home
+const ROUND: float = 5.0               # and never faster than this, radians a second
 const TURN: float = 11.0             # how briskly somebody turns
 const STILL: Array[String] = ["idle", "ready", "idle_pole", "ready_pole", "ready_bow"]
 const CUTS: Array[String] = ["weapon_swing", "chop"]
@@ -90,6 +92,7 @@ class Body:
 	var turns: int = 0
 	var motion: Motion.State
 	var placed: bool = false
+	var ahead: bool = false               # was moved over the ground since its joints were last looked at
 	var hop: float = 0.0                  # how high they are off the ground, running
 	var up: float = 0.0
 	var arms: Dictionary = {}
@@ -183,10 +186,13 @@ func begin() -> void:
 
 
 ## Whether somebody can stay in the pose they have for this frame.
+func _in_picture(at: Vector3) -> bool:
+	return _edges.all(func(p: Plane) -> bool: return p.distance_to(at + Vector3.UP) <= 2.5)
+
+
 func _rests(b: Body, at: Vector3) -> bool:
-	for p: Plane in _edges:
-		if p.distance_to(at + Vector3.UP) > 2.5:
-			return true
+	if not _in_picture(at):
+		return true
 	b.turns += 1
 	if thrifty and every == 1 and _bodies.size() > CROWD and STILL.has(b.act):      # nobody sees thirty breaths' pictures a second from sixty
 		return b.turns % 2 != 0
@@ -554,10 +560,10 @@ func place_of(who: Variant, at: Vector3, delta: float) -> Vector3:
 
 
 func _glided(b: Body, at: Vector3, delta: float) -> Vector3:
-	if b.unmoved > 0.12 or b.motion.stands.distance_to(at) > 2.0:        # was not in the picture, or was put somewhere else
+	if (b.unmoved > 0.12 and not b.ahead) or b.motion.stands.distance_to(at) > 2.0:        # was not in the picture, or was put somewhere else
 		b.motion.over = []
 	b.motion.stands = at
-	return Motion.glide(b.motion.over, at, false, Motion.PLACE, delta)
+	return Motion.glide(b.motion.over, at, false, Motion.STROLL if b.motion.calm else Motion.PLACE, delta)
 
 
 ## who: anything that stays the same for this one from frame to frame.
@@ -595,14 +601,20 @@ func add(who: Variant, layers: Array[String], row: int, at: Vector3, state: Stri
 	_seen[who] = true
 	b.unmoved += delta
 	if (out_of_sight or every > 1 or thrifty) and b.act != "" and _rests(b, at):
-		b.node.position = at
+		if not Motion.on or not _in_picture(at) or b.placed or b.motion.over.is_empty() or opts.has("sits_on"):
+			b.node.position = at
+		else:                                           # the joints wait for the next picture, the body does not: it goes on along the same line, or it would shiver
+			var was: Vector3 = b.motion.over[0]
+			b.node.position += _glided(b, at, minf(delta, 0.05)) - was
+			b.ahead = true
 		return
 	if Motion.on:
+		b.motion.calm = opts.get("calm", false)
 		if not b.placed:
-			at = _glided(b, at, minf(b.unmoved, 0.05))
+			at = _glided(b, at, minf(delta if b.ahead else b.unmoved, 0.05))
+		b.ahead = false
 		b.placed = false
 		Motion.travel(b.motion, at / size, b.unmoved)
-		b.motion.calm = opts.get("calm", false)
 		var how: Vector2 = opts.get("state", Vector2.ZERO)
 		b.motion.spent = lerpf(b.motion.spent, how.x, minf(1.0, b.unmoved * 3.0))
 		b.motion.hurt = lerpf(b.motion.hurt, how.y, minf(1.0, b.unmoved * 3.0))
@@ -688,7 +700,9 @@ func _turn(b: Body, goal: float, act: String, delta: float) -> void:
 	if Motion.on:
 		if act == "death":
 			goal = b.falls if is_finite(b.falls) else b.yaw
-		var e: Vector2 = Motion.ease_to(0.0, b.spin, angle_difference(b.yaw, goal), TURNS, delta)
+		var e: Vector2 = Motion.ease_to(0.0, b.spin, angle_difference(b.yaw, goal), TURNS_CALM if b.motion.calm else TURNS, delta)
+		if b.motion.calm and absf(e.y) > ROUND:          # nobody at supper spins round like in a fight
+			e = Vector2(signf(e.y) * ROUND * delta, signf(e.y) * ROUND)
 		b.spin = e.y
 		b.yaw = wrapf(b.yaw + e.x, -PI, PI)
 		return
@@ -778,13 +792,16 @@ func _live(b: Body, act: String, t: float, delta: float, goal: float, eyes: floa
 	var drawing: int = int(fposmod(b.time / long, 1.0) * Motion.SAMPLES) % Motion.SAMPLES
 	var knees: Array = m.foot.map(func(f: Array) -> int: return f[1])
 	var runs: bool = m.big > 1.01 and Motion.GAITS.has(act)
+	var strolls: bool = m.big < 0.99 and Motion.GAITS.has(act)          # the clip walks into a fight, with long low steps; nobody goes to supper like that
 	for r: Array in b.turn_of:
 		var q: Quaternion = k.clip.rotation_track_interpolate(r[0], time) if over < 0.0 else k.clip.rotation_track_interpolate(r[0], ends).slerp(k.clip.rotation_track_interpolate(r[0], starts), over)
 		if stepping > 0.0 and b.legs.has(r[1]):
 			q = q.slerp(k.clip.rotation_track_interpolate(r[0], step_time), stepping)
 		if runs and base.has(r[1]):
 			q = Motion.bigger(q, base[r[1]], m.big, about["hinge"].get(r[1], Vector3.ZERO),
-				(m.big - 1.0) * (float(knees.has(r[1])) if m.foot.size() > 2 else Motion.SPRINGY + Motion.FOLDS * float(about["swings"][r[1]][drawing]) if knees.has(r[1]) else Motion.LIFTS * float(about["swings"][r[1]][drawing])))
+				(m.big - 1.0) * (float(knees.has(r[1])) if m.foot.size() > 2 else Motion.SPRINGY + Motion.FOLDS * float(about["swings"][r[1]][drawing]) if knees.has(r[1]) else Motion.AHEAD + Motion.LIFTS * float(about["swings"][r[1]][drawing])))
+		elif strolls and base.has(r[1]):
+			q = Motion.bigger(q, base[r[1]], m.big, Vector3.ZERO, 0.0)
 		elif runs and b.arms.has(r[1]):                 # nobody runs with hanging arms: they come up halfway to the guard
 			q = q.slerp(k.clip.rotation_track_interpolate(r[0], on_guard), minf(0.75, (m.big - 1.0) * 1.5))
 		want.append(q)
@@ -799,7 +816,7 @@ func _live(b: Body, act: String, t: float, delta: float, goal: float, eyes: floa
 		s.set_bone_pose_position(b.move_of[i][1], Motion.glide(m.place[i], k.clip.position_track_interpolate(b.move_of[i][0], time), changed, Motion.PLACE * 0.3, delta))
 	if b.root_turn >= 0:
 		var where: Vector3 = k.clip.position_track_interpolate(b.root_move, time) if b.root_move >= 0 else b.root.position
-		b.root.transform = Transform3D(Basis(m.shown[m.shown.size() - 1]), Motion.glide(m.place[b.move_of.size()], where, changed, Motion.PLACE * 0.3, delta))
+		b.root.transform = Transform3D(Basis(m.shown[m.shown.size() - 1]), Motion.glide(m.place[b.move_of.size()], where, changed, Motion.PLACE * (2.0 if act == "death" else 0.3), delta))   # the ground stops a fall at once, or they would bounce
 	var hop: float = 0.0
 	if runs:                                             # off the ground twice in every pair of steps
 		hop = (m.big - 1.0) * 0.13 * (0.5 - 0.5 * cos(b.time / long * 2.0 * TAU))

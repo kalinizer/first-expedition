@@ -12,10 +12,11 @@ class_name Motion extends RefCounted
 ## All of it is worked out in "body space": metres of an upright body on flat ground, before LiveFigures leans it towards the camera.
 
 const SAMPLES: int = 24
-const BIG: float = 1.6                # and never longer than this
-const SPRINGY: float = 0.45           # how bent a runner's knee is while it carries, radians for a stride twice as long
-const FOLDS: float = 1.7              # how much further it folds while the leg swings through
-const LIFTS: float = 1.0             # and how far the thigh comes up for that
+const BIG: float = 1.34               # and never longer than this: beyond it the back leg goes up behind them like a dancer's
+const SPRINGY: float = 0.35           # how bent a runner's knee is while it carries, radians for a stride twice as long
+const FOLDS: float = 2.0              # how much further it folds while the leg swings through
+const LIFTS: float = 0.65            # and how far the thigh comes up for that
+const AHEAD: float = 0.6             # a runner's legs work in front of the hips, a walker's under them
 const LOW: float = 0.035              # a foot this close to its lowest point stands
 const LET_GO: float = 0.24            # a foot this far from where the body needs it is lifted
 const FRAME: float = 60.0 * 60.0      # degrees a frame a frame, in degrees a second a second
@@ -27,6 +28,7 @@ const LEGS: float = 4.8               # the ground is hard, and stops a leg soon
 const MOST: float = 5.6 * 62.8318      # and no joint ever more than this, in radians a second a second
 const KEEN: float = 22.0              # how eagerly a joint goes for its goal
 const PLACE: float = 80.0             # the same for the whole body over the ground, metres a second a second
+const STROLL: float = 12.0            # at home: they take a step or so to get going, and go round a corner instead of over it
 const ARMS: Array[String] = ["clavicle", "upperarm", "lowerarm", "arm_", "fore_", "calf", "shank", "neck", "head", "jaw", "tail"]
 const ENDS: Array[String] = ["hand", "paw", "foot", "ball", "shield", "nock"]
 const GAITS: Array[String] = ["walk", "limp_walk", "panicked"]
@@ -136,7 +138,7 @@ static func stride(m: State, act: String, t: float, about: Dictionary, delta: fl
 		return t
 	# Twice as fast is not twice as many steps: the strides get longer just as much as they get quicker
 	var fast: float = maxf(0.35, m.going.length() / own)
-	m.big = lerpf(m.big, clampf(sqrt(fast), 1.0, 1.1 if m.calm else BIG), 1.0 - exp(-delta * 7.0))
+	m.big = lerpf(m.big, clampf(sqrt(fast) * 0.72, 0.72, 0.95) if m.calm else clampf(sqrt(fast), 1.0, BIG), 1.0 - exp(-delta * 7.0))
 	m.phase += delta * minf(fast / m.big, 2.0) * float(about["way"])
 	return m.phase
 
