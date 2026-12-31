@@ -8,10 +8,19 @@ class_name SideDoors extends RefCounted
 
 const FIRST: int = 100
 const DAYS: int = 7
+static var _doors: Dictionary = {}
 
 
 static func table() -> Dictionary:
 	return Tables.table("doors")
+
+
+## The doors of the week, and the crack to another Master, which has no day of its own.
+static func doors() -> Dictionary:
+	if _doors.is_empty():
+		_doors = (table()["doors"] as Dictionary).duplicate()
+		_doors[RiftRaidManager.DOOR] = RiftRaidManager.table()["door"]
+	return _doors
 
 
 static func is_door(floor_num: int) -> bool:
@@ -28,7 +37,7 @@ static func place_of(floor_num: int) -> int:
 
 ## "" for an ordinary floor.
 static func id_of(floor_num: int) -> String:
-	var all: Dictionary = table()["doors"]
+	var all: Dictionary = doors()
 	for id: String in all:
 		if is_door(floor_num) and int(all[id]["n"]) == floor_num / FIRST:
 			return id
@@ -36,11 +45,11 @@ static func id_of(floor_num: int) -> String:
 
 
 static func row(floor_num: int) -> Dictionary:
-	return (table()["doors"] as Dictionary).get(id_of(floor_num), {})
+	return doors().get(id_of(floor_num), {})
 
 
 static func number(s: GameSession, id: String) -> int:
-	return int(table()["doors"][id]["n"]) * FIRST + depth(s)
+	return int(doors()[id]["n"]) * FIRST + depth(s)
 
 
 ## How deep the doors go: the highest cleared floor that the best five people here are ready for. After a disaster they
@@ -88,6 +97,14 @@ static func on_day(d: int) -> Array[String]:
 	return out
 
 
+## Those of the week, and the crack while it is open.
+static func today(s: GameSession) -> Array[String]:
+	var out: Array[String] = on_day(day(s))
+	if RiftRaidManager.is_open(s):
+		out.append(RiftRaidManager.DOOR)
+	return out
+
+
 static func unlocked(s: GameSession) -> bool:
 	return s.floors_cleared >= int(table()["after_floor"])
 
@@ -98,7 +115,7 @@ static func used(s: GameSession, id: String) -> bool:
 
 ## Those a squad can still go through today.
 static func open(s: GameSession) -> Array[String]:
-	return on_day(day(s)).filter(func(id: String) -> bool: return unlocked(s) and not used(s, id)) as Array[String]
+	return today(s).filter(func(id: String) -> bool: return unlocked(s) and not used(s, id)) as Array[String]
 
 
 ## Why nobody can go through now, or "".
@@ -106,7 +123,7 @@ static func problem(s: GameSession, floor_num: int) -> String:
 	var id: String = id_of(floor_num)
 	if id == "" or not unlocked(s):
 		return "There is no such door"
-	if not on_day(day(s)).has(id):
+	if not today(s).has(id):
 		return "That door is shut today"
 	if used(s, id):
 		return "Somebody has been through today. It opens once"
@@ -129,7 +146,7 @@ static func morning(s: GameSession) -> void:
 static func line(s: GameSession) -> String:
 	var lines: Array[String] = []
 	for id: String in open(s):
-		lines.append(str(table()["text"]["one"]).format({"name": table()["doors"][id]["short"], "pays": table()["doors"][id]["gives"]}))
+		lines.append(str(table()["text"]["one"]).format({"name": doors()[id]["short"], "pays": doors()[id]["gives"]}))
 	return str(table()["text"]["morning"]).format({"doors": ". ".join(lines)}) if not lines.is_empty() else ""
 
 
@@ -229,7 +246,7 @@ static func bring_home(s: GameSession, r: Dictionary, share: float) -> void:
 
 ## Sometimes a thing from somebody's life lies there. Once for each person, and a dead friend's thing goes to who mourns them.
 static func _found(s: GameSession, r: Dictionary, d: Dictionary, rng: DeterministicStream) -> void:
-	if (r["survivors"] as Array).is_empty() or not rng.chance(float(table()["thing_chance"])):
+	if (r["survivors"] as Array).is_empty() or (d["things"] as Array).is_empty() or not rng.chance(float(table()["thing_chance"])):
 		return
 	var rule: Dictionary = table()["thing"]
 	var text: Dictionary = table()["text"]

@@ -982,6 +982,10 @@
      "choices": [
        {"id": "rid", "label": "Help {subject} give it back", "hint": "The gift is gone. {subject} is worn out for days", "effects": {"watcher": "rid"}},
        {"id": "keep", "label": "We need it", "hint": "The gift stays, and so does the price. {subject} trusts you less", "effects": {"watcher": "keep"}}]},
+    {"id": "rift", "when": "rift", "title": "There is a crack in the air behind the mess hall", "text": "Behind it is another yard, with another door in it. It is {master}'s. {line}{yours} The crack goes both ways. If it stays open, your people can go through today. If nobody does, theirs will tonight.",
+     "choices": [
+       {"id": "open", "label": "Leave it open for a day", "hint": "It is with the side doors until dawn. If nobody of yours goes, they may come for your gold", "effects": {"rift": "open"}},
+       {"id": "shut", "label": "Let it close", "hint": "Nothing happens. There will be another one", "effects": {"rift": "shut"}}]},
     {"id": "village", "when": "village", "title": "Somebody from the {name} house is at the gate", "text": "{count} live in the {name} house now. {about} One of them has put everything they own in a sack, and stands where the others can see it from the window. They want a bed up here. They know what the bed is for.",
      "choices": [
        {"id": "in", "label": "Let them in", "hint": "They take a bed, and cost nothing. If they die, that house has lost somebody", "effects": {"village": "in"}},

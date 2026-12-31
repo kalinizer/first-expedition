@@ -1,0 +1,15 @@
+{
+ "_note": "core/endgame/RiftRaidManager.gd: a crack to another Master's yard. step: days between two, chance: a day after that. people: how many are made for the other side. If the crack was left open and nobody went through: watch = how many well people of about the right level keep them out, takes = share of the gold they carry off, never more than takes_most. many: this many of their people dead is held against you.",
+ "rules": {"after_floor": 5, "step": 10, "chance": 0.25, "people": 9, "watch": 5, "takes": 0.1, "takes_most": 1500, "many": 3, "killed_stress": 6, "spared_renown": 25},
+ "door": {"n": 7, "name": "The Rift", "where": "the Rift", "short": "Rift", "gives": "gold, and somebody's bad opinion of you", "look": "siege_gate", "mode": "Annihilation", "hazard": "none", "time_limit": 180, "hard": 1.0, "size": [30, 13], "walls": [], "mud": [], "rule": "They are people. Hold back, and most of them will go home.", "intro": "A crack in the air, and behind it a yard that looks a lot like yours. Somebody over there is ringing a bell.", "waves": [{"at_x": 0, "spawn": [["rival_shield", 1], ["rival_blade", 1]], "side": "front"}, {"at_x": 9, "any": [[["rival_blade", 2], ["rival_bow", 1]], [["rival_shield", 1], ["rival_blade", 1], ["rival_bow", 1]]], "side": "front"}, {"at_x": 18, "spawn": [["rival_shield", 1], ["rival_blade", 1], ["rival_staff", 1]], "side": "rear"}], "pays": {"gold": 0.8, "xp": 0.7}, "drawn": {"professions": [], "traumas": []}, "dread": {"traumas": []}, "things": [], "done": "Their yard is quiet. Somebody over there has put the bell away.", "lost": "The crack closed with your people on the wrong side of it.", "stand": [0.4, 0.5]},
+ "text": {
+  "yours": " {names} went to live over there.",
+  "open": "The crack stands open. It is with the side doors, until dawn.",
+  "shut": "You let it close. For a moment there was somebody standing behind it, looking at your yard.",
+  "met": "{master}'s people came through in the night. There were enough of yours awake. They looked at each other for a while, and went home.",
+  "took": "{master}'s people came through in the night. {gold} gold is gone. Nobody was hurt.",
+  "killed": "{n} of {master}'s people are dead. They were people like yours. Nobody sang on the way home.",
+  "spared": "Everybody over there is alive. {master} will not say thank you. People have heard about it.",
+  "back": "{who} was standing behind {master}'s gate with a packed sack, and came home with you."
+ }
+}

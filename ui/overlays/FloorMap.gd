@@ -60,10 +60,10 @@ func _show() -> void:
 func _doors(s: GameSession) -> void:
 	_beside.add_child(UiKit.section("Beside the stairs", "until dawn"))
 	var line: HBoxContainer = UiKit.row([], 6)
-	for id: String in SideDoors.on_day(SideDoors.day(s)):
+	for id: String in SideDoors.today(s):
 		var f: int = SideDoors.number(s, id)
 		var been: bool = SideDoors.used(s, id)
-		line.add_child(UiKit.grow(UiKit.button(SideDoors.table()["doors"][id]["short"], "on" if at == f else "", func() -> void:
+		line.add_child(UiKit.grow(UiKit.button(SideDoors.doors()[id]["short"], "on" if at == f else "", func() -> void:
 			at = f
 			_show(), "check" if been else "door")))
 	_beside.add_child(line)
@@ -92,7 +92,7 @@ func _about_door(s: GameSession) -> void:
 		var d: int = SideDoors.day(s) + i
 		var those: Array[String] = []
 		for id: String in SideDoors.on_day(d):
-			those.append(str(SideDoors.table()["doors"][id]["short"]))
+			those.append(str(SideDoors.doors()[id]["short"]))
 		var when: Label = UiKit.label("Today" if i == 0 else "Day %d" % d, 15, UiKit.MARK if i == 0 else UiKit.FAINT)
 		when.custom_minimum_size.x = 58
 		c.add_child(UiKit.row([when, UiKit.para(", ".join(those), 15, UiKit.TEXT if i == 0 else UiKit.SOFT)], 8))

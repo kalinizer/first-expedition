@@ -912,6 +912,7 @@ func _spawn(kind: String, at: Vector2, elite: String = "") -> CombatUnit:
 	if m.boss:
 		_give_parts(m)
 		BossMemory.enter(self, m)
+	RiftRaidManager.enter(self, m)
 	Lands.spawned(self, m)
 	events.append({"t": "spawn", "uid": m.uid})
 	return m

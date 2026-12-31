@@ -392,7 +392,7 @@ func _react(e: Dictionary) -> void:
 				_startle()
 				Sound.play("roar", 0.0, 0.72)
 			else:
-				Sound.play("squeal" if u.kind != LeftBehind.KIND else "death", 0.0, VOICE.get(u.kind, 1.0))
+				Sound.play("squeal" if u.kind != LeftBehind.KIND and not RiftRaidManager.is_person(u.kind) else "death", 0.0, VOICE.get(u.kind, 1.0))
 		"hero_die":
 			var fall: Vector2 = _blow.get(u.uid, -u.facing)
 			_drops_of_blood(at, fall.normalized(), 6)
@@ -1291,8 +1291,8 @@ func _draw_unit(u: CombatUnit, blend: float, delta: float) -> void:
 		opts["cut"] = LiveFigures.cut_of(u.hero.visual)
 		people.add(u.uid, _layers(u),
 			Palettes.hero_row(u.hero.visual), p, act, t, look, delta, white, fade, glow, 1.0, opts)
-	elif u.kind == LeftBehind.KIND:
-		var h: HeroData = LeftBehind.person(sim)
+	elif u.kind == LeftBehind.KIND or RiftRaidManager.person(sim, u.uid) != null:
+		var h: HeroData = LeftBehind.person(sim) if u.kind == LeftBehind.KIND else RiftRaidManager.person(sim, u.uid)
 		if kneels:
 			act = "chop"
 			t = KNEEL_POSE

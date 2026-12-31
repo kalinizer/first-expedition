@@ -8,11 +8,12 @@ func title() -> String:
 func run() -> void:
 	var s: GameSession = account(3)
 	var shut: bool = true
-	for r: Dictionary in [RiftRaidManager.rivals(s.root), RiftRaidManager.open_rift(s, 0), ReverseHeavenQuest.stage(s), ReverseHeavenQuest.advance(s, "")]:
+	for r: Dictionary in [ReverseHeavenQuest.stage(s), ReverseHeavenQuest.advance(s, "")]:
 		shut = shut and r["ok"] == false and r["reason"] != ""
-	check(shut, "rifts and the Book of Reverse Heaven answer that they are locked")
-	for f: String in ["floors_4_to_100", "crack_of_time_and_space", "book_of_reverse_heaven"]:
+	check(shut, "the Book of Reverse Heaven answers that it is locked")
+	for f: String in ["floors_4_to_100", "book_of_reverse_heaven"]:
 		check(not FeatureGates.open(f), "gate shut: " + f)
+	check(FeatureGates.open("crack_of_time_and_space") and RiftRaidManager.asks(s).is_empty(), "rifts are in the game now, and nobody finds a new base")
 	s.floors_cleared = 3
 	check(not s.start_expedition(4, ids(s), "")["ok"], "Floor 4 cannot be entered even after the boss")
 	var h: HeroData = s.heroes[0]
