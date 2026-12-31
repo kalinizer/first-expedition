@@ -1,14 +1,15 @@
 class_name MasterCommandHUD extends Control
-## The base screen's frame, in black ink on the world itself: the stores hang from the top round the state people's minds are
-## in, the living stand down the right side, and one tray at the foot holds what concerns everybody. Every other menu is
-## pinned to its place, see PlacePins.
+## The base screen's frame, and as little of it as can be: strips of ink at the edges, and the island between them. The stores are
+## one line at the top, the living stand down the right side, and the foot holds what concerns everybody. The way up the Tower is
+## the one red thing. Every other menu is pinned to its place, see PlacePins.
 
-const HANG: Vector2 = Vector2(430, 74)     # the ink the stores hang in
-const HEART: float = 34.0                   # half the width of what is in the middle of it
-const TRAY: float = 66.0                    # how much of the foot the tray takes
+const HANG: Vector2 = Vector2(430, 32)     # the strip of ink the stores stand on
+const HEART: float = 27.0                   # half the width of what is in the middle of it
+const TRAY: float = 62.0                    # how much of the foot the tray takes
 const TRAY_WIDE: float = 516.0
 const CELL: float = 78.0
-const FEED_TOP: float = 150.0
+const FEED_TOP: float = 100.0
+const SPEECH: Rect2 = Rect2(56, 48, 330, 48)      # where the fairy speaks, two lines at the most
 
 signal open_requested(screen: String)
 signal ward_requested(ward: int)
@@ -113,9 +114,13 @@ func _top() -> void:
 	_stores.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_stores.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_stores)
-	_ink(_stores, "hang", Rect2(-HANG.x / 2.0, 0, HANG.x, HANG.y), 0.5, 0.96)
-	_ink(self, "smear", Rect2(-26, -8, 220, 56), 0.0, 0.50)
-	_ink(self, "blot", Rect2(-158, -34, 210, 104), 1.0, 0.86)          # the rank and the gear: by day pale stairs lie behind them
+	_stores.draw.connect(func() -> void:                               # as long as what stands on it
+		var from: float = _top_row[1].position.x - 18.0
+		PageGround.strip(_stores, Rect2(from, 0, _top_row[3].position.x + _top_row[3].size.x + 18.0 - from, HANG.y), 0.82))
+	draw.connect(func() -> void:
+		PageGround.strip(self, Rect2(-20, 0, _seal.position.x + _seal.size.x + 36.0, 44), 0.72)
+		if _place_card.visible:
+			PageGround.strip(self, Rect2(_place_card.position.x - 16.0, 0, size.x - _place_card.position.x + 40.0, 40), 0.72))      # by day pale stairs lie behind them
 	_day = UiKit.label("", 15, UiKit.MARK, "mono")
 	_gold = UiKit.label("", 15, UiKit.TEXT, "mono")
 	_gems = UiKit.label("", 15, UiKit.TEXT, "mono")
@@ -141,6 +146,7 @@ func _top() -> void:
 		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_stores.add_child(c)
 	_mind = UiKit.label("Sanity", 13, UiKit.SOFT, "title")
+	_mind.visible = false                    # the eye and its strokes say it. The word is for whoever cannot see them
 	_mind_strokes = Control.new()
 	_mind_strokes.custom_minimum_size = Vector2(44, 5)
 	_mind_strokes.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -151,11 +157,11 @@ func _top() -> void:
 	var eye: TextureRect = UiKit.glyph("eye", 19, UiKit.TEXT)
 	for c: Control in [_mind, eye, _mind_strokes]:
 		c.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	var heart: VBoxContainer = UiKit.col([_mind, eye, _mind_strokes], -3)
+	var heart: VBoxContainer = UiKit.col([_mind, eye, _mind_strokes], 0)
 	heart.anchor_left = 0.5
 	heart.anchor_right = 0.5
-	heart.offset_left = -HEART + 8.0
-	heart.offset_right = HEART - 8.0
+	heart.offset_left = -HEART + 5.0
+	heart.offset_right = HEART - 5.0
 	heart.offset_top = 3
 	heart.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_stores.add_child(heart)
@@ -182,26 +188,13 @@ func _top() -> void:
 	add_child(_place_card)
 	add_child(_gear)
 	_top_row = [_seal, left, heart, right, _place_card, _gear]
+	for c: Control in _top_row:
+		c.item_rect_changed.connect(_stores.queue_redraw)
+		c.item_rect_changed.connect(queue_redraw)
 	# The words are thinner than a fingertip, so what takes the touch is larger than they are
 	_hot(_seal, func() -> void: open_requested.emit("home"))
 	_hot(_place_card, func() -> void: open_requested.emit("ranking"))
 	_hot(heart, func() -> void: open_requested.emit("people"))
-
-
-## A shape of ink on the world. from is where across the screen its box is measured from.
-func _ink(under: Control, shape: String, box: Rect2, from: float, dark: float) -> void:
-	var r: TextureRect = TextureRect.new()
-	r.texture = load("res://assets/ink/%s.png" % shape)
-	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	r.self_modulate = Color(UiKit.SLATE, dark)
-	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	r.anchor_left = from
-	r.anchor_right = from
-	r.offset_left = box.position.x
-	r.offset_right = box.end.x
-	r.offset_top = box.position.y
-	r.offset_bottom = box.end.y
-	under.add_child(r)
 
 
 func _mind_color() -> Color:
@@ -244,20 +237,21 @@ func _rank() -> String:
 ## runs out to the right, and whatever is longer comes after it.
 func _left_dock() -> void:
 	_orb = FairyOrb.new()
-	_orb.position = Vector2(12, 58)
+	_orb.position = Vector2(6, 48)
 	add_child(_orb)
 	_orb.pressed.connect(func() -> void:
 		if not _next_line():
 			say(_advice()))
 	_fairy = UiKit.para("", 15, UiKit.TEXT)
-	_fairy.max_lines_visible = 3
+	_fairy.max_lines_visible = 2
+	_fairy.add_theme_constant_override("line_spacing", -1)
 	_fairy.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_fairy.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_fairy_card = _caption(_fairy, 268, 62)
-	_fairy_card.position = Vector2(58, 54)
+	_fairy_card = _caption(_fairy, SPEECH.size.x, SPEECH.size.y)
+	_fairy_card.position = SPEECH.position
 	_goal = UiKit.label("", 15, UiKit.TEXT, "strong")
-	_goal_card = _caption(UiKit.row([UiKit.glyph("next", 14, UiKit.MARK), _goal], 5), 268, 28)
-	_goal_card.position = Vector2(58, 70)
+	_goal_card = _caption(UiKit.row([UiKit.glyph("next", 14, UiKit.MARK), _goal], 5), 300, 28)
+	_goal_card.position = Vector2(56, 58)
 	move_child(_orb, -1)
 
 
@@ -291,10 +285,10 @@ func _caption(words: Control, wide: float, tall: float) -> Control:
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	c.visible = false
 	c.draw.connect(func() -> void:
-		var dark: Color = Color(UiKit.SLATE, 0.9)
+		var dark: Color = Color(UiKit.SLATE, 0.82)
 		var none: Color = Color(UiKit.SLATE, 0.0)
 		var x: float = wide * 0.72
-		c.draw_rect(Rect2(0, 0, x, tall), dark)
+		c.draw_polygon(PackedVector2Array([Vector2(tall * PageGround.LEAN, 0), Vector2(x, 0), Vector2(x, tall), Vector2(0, tall)]), PackedColorArray([dark]))
 		c.draw_polygon(PackedVector2Array([Vector2(x, 0), Vector2(wide, 0), Vector2(wide, tall), Vector2(x, tall)]), PackedColorArray([dark, none, none, dark])))
 	words.position = Vector2(16, 0)
 	words.size = Vector2(wide - 40, tall)
@@ -306,9 +300,7 @@ func _caption(words: Control, wide: float, tall: float) -> Control:
 func _thumb_cluster() -> void:
 	_tower = UiKit.tile("tower", "", "", func() -> void: open_requested.emit("expedition"), CELL)      # as large as the other two: only its sign is red
 	var face: VBoxContainer = _tower.get_child(0)
-	(face.get_child(0) as TextureRect).self_modulate = UiKit.EMBER.lightened(0.12)
 	_tower_note = face.get_child(1)
-	_tower_note.add_theme_color_override("font_color", UiKit.TEXT)
 	_tower.accessibility_name = "Tower Expedition"
 	var name_of: Label = UiKit.label("Tower Expedition")
 	name_of.visible = false
@@ -327,17 +319,17 @@ func _thumb_cluster() -> void:
 	_slowed.visible = false
 	_levy = UiKit.button("Emergency levy", "gold", func() -> void: open_requested.emit("levy"), "alert")
 	_decide = UiKit.button("They are waiting", "gold", func() -> void: open_requested.emit("decision"), "person")
-	for b: Button in [_orders, _tower, _dawn]:      # cells of the tray, without edges of their own
+	for b: Button in [_orders, _dawn]:              # cells of the tray, without edges of their own
 		b.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
 		b.add_theme_stylebox_override("hover", UiKit.box(Color(UiKit.TEXT, 0.07), UiKit.LINE, 0, 0.0, 0))
 		b.add_theme_stylebox_override("pressed", UiKit.box(Color(UiKit.TEXT, 0.14), UiKit.LINE, 0, 0.0, 0))
 	var tray: PanelContainer = PanelContainer.new()
-	var ground: StyleBoxFlat = UiKit.box(Color(UiKit.SLATE, 0.86), Color(UiKit.SOFT, 0.26), 0, 3.0, 1)
-	ground.content_margin_top = 2
-	ground.content_margin_bottom = 2
+	var ground: StyleBoxEmpty = UiKit.bare(0.0)
+	ground.content_margin_left = 10
+	ground.content_margin_right = 10
 	tray.add_theme_stylebox_override("panel", ground)
 	tray.add_child(UiKit.row([_orders, _tower, _strip, _dawn], 3))
-	tray.draw.connect(func() -> void: _corners(tray))
+	tray.draw.connect(func() -> void: PageGround.strip(tray, Rect2(Vector2(0, 5), tray.size - Vector2(0, 9)), 0.66))
 	_alerts = UiKit.row([_levy, _decide], 8)
 	(_alerts as HBoxContainer).alignment = BoxContainer.ALIGNMENT_CENTER
 	tray.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -351,15 +343,15 @@ func _thumb_cluster() -> void:
 	_cluster = c
 
 
-## Two crossed strokes in every corner of the tray, like bound twigs.
-static func _corners(on: Control) -> void:
-	var c: Color = Color(UiKit.SOFT, 0.55)
-	for k: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(0, 1), Vector2(1, 1)]:
-		var at: Vector2 = on.size * k
-		var i: Vector2 = Vector2(1, 1) - k * 2.0
-		on.draw_line(at + i * Vector2(-3, 10), at + i * Vector2(10, -3), c, 1.0, true)
-		on.draw_line(at + i * Vector2(-3, 15), at + i * Vector2(5, 3), c, 1.0, true)
-		on.draw_line(at + i * Vector2(15, -3), at + i * Vector2(3, 5), c, 1.0, true)
+## The way up is the one red thing on this screen, as long as the door will open.
+func _red(open: bool) -> void:
+	for state: String in ["normal", "hover", "pressed"]:
+		var dress: StyleBox = StyleBoxEmpty.new()
+		if open:
+			dress = Slab.of(UiKit.EMBER if state == "normal" else UiKit.EMBER.lightened(0.10) if state == "hover" else UiKit.EMBER.darkened(0.25))
+		_tower.add_theme_stylebox_override(state, dress)
+	((_tower.get_child(0) as Control).get_child(0) as TextureRect).self_modulate = Color("100a0b") if open else UiKit.SOFT
+	_tower_note.add_theme_color_override("font_color", Color("100a0b") if open else UiKit.TEXT)
 
 
 ## While the dossier is open the bottom buttons step aside, so nothing is half covered.
@@ -419,7 +411,6 @@ func refresh() -> void:
 	_map.visible = started and not _aside                  # three noughts say nothing to somebody new
 	_alerts.visible = _alerts.visible and not _aside
 	_cluster.visible = _strip.visible or _tower.visible or _alerts.visible
-	_feed.visible = not _aside
 	_feed.refresh(s)
 	pins.refresh(s)
 	_roster.visible = not _aside and not s.heroes.is_empty()
@@ -435,13 +426,16 @@ func refresh() -> void:
 	_listen = true
 	_goal.text = Onboarding.goal(s)
 	# Short words of its own: the session's reason is a sentence, and ran off the edge of the screen
+	_red(s.busy() == "")
 	_tower_note.text = "Floor %d" % s.highest_open_floor() if s.busy() == "" else "Answer first" if not s.decision.is_empty() else "Sealed"
 	_show_goal()
 
 
 func _show_goal() -> void:
-	_goal_card.visible = _goal.text != "" and not _aside and _orders_panel == null
-	_goal_card.position.y = 120.0 if _fairy_card.visible else 70.0
+	# One voice at a time: while she speaks the goal waits, and what she says is not written under it once more
+	var asked: bool = GameState.session != null and not GameState.session.decision.is_empty()
+	_goal_card.visible = _goal.text != "" and not _aside and _orders_panel == null and not _fairy_card.visible and not asked
+	_feed.visible = not _aside and _orders_panel == null and not (_fairy_card.visible and _feed.newest() == _spoken)
 	_make_room()
 
 
@@ -449,15 +443,14 @@ func _show_goal() -> void:
 func _make_room() -> void:
 	var wide: float = size.x - (Roster.WIDE if _roster.visible else 0.0)
 	pins.visible = not _aside and _orders_panel == null
-	pins.room = Rect2(8, 50, wide - 12, size.y - 50 - 10)
+	pins.room = Rect2(8, 48, wide - 12, size.y - 48 - 10)
 	var tall: float = TRAY + (56.0 if _alerts.visible else 0.0)
-	pins.taken = [Rect2(0, 50, 62, 62), Rect2(_map.offset_left, _map.offset_top + size.y, _map.custom_minimum_size.x, _map.custom_minimum_size.y),
-		Rect2(size.x / 2.0 - TRAY_WIDE / 2.0, size.y - tall, TRAY_WIDE, tall), Rect2(size.x / 2.0 - HANG.x * 0.24, 0, HANG.x * 0.48, HANG.y - 8.0)]
+	pins.taken = [Rect2(0, 48, 60, 54), Rect2(_map.offset_left, _map.offset_top + size.y, _map.custom_minimum_size.x, _map.custom_minimum_size.y),
+		Rect2(size.x / 2.0 - TRAY_WIDE / 2.0, size.y - tall, TRAY_WIDE, tall)]
 	# The room for her lines is kept whether she is speaking or not, or every pin would move each time she does
-	pins.taken.append(Rect2(58, 54, 268, 62))
-	_feed.tall = size.y >= 480.0
-	_feed.most = clampi(int((size.y - FEED_TOP - _map.custom_minimum_size.y - 14.0) / (_feed.row_height() + 2.0)), 1, 3)
-	pins.taken.append(Rect2(8, FEED_TOP, EventFeed.WIDE, _feed.most * (_feed.row_height() + 2.0)))
+	pins.taken.append(Rect2(SPEECH.position, Vector2(SPEECH.size.x * 0.85, SPEECH.size.y)))
+	_feed.most = clampi(int((size.y - FEED_TOP - _map.custom_minimum_size.y - 14.0) / (EventFeed.ROW + 2.0)), 2, 4)
+	pins.taken.append(Rect2(8, FEED_TOP, EventFeed.WIDE, EventFeed.ROW))      # opened, it lies over them for as long as somebody reads
 	pins.unsettle()
 
 
