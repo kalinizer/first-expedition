@@ -25,10 +25,11 @@ Limits: a word needs a situation it fits, it tires whoever does it, and enemies 
 - `mind["salin"]["fight"]`, written by SalinFight, read by the pictures and by Theft:
   `{words: [{id, word, carriers: {hero id: {how, version, from, right: bool, beats: [..]}}}], now: {} or {id, bluff, target: uid, since: time, wait: seconds of shadow left,
   cast: {role: hero id}, does: {uid: [{does, to, side, when, at: Vector2, done: bool}]}, why: String}, tired: {hero id: seconds}, heard: {uid: times}, last: String (the one line after it)}`
+  Later additions (who has it right, who was struck, the pace) stand in the header of `core/salin/SalinFight.gd`. The event `salin_line` carries `worked`.
 - Pictures (`render/salin/*.gd`, Node3D, `arena.sim`) and `ui/salin/SalinHud.gd` (`hud.sim`) only read.
 
 ## Stages
-- [ ] 1 the smallest test: "Well!", four acts, shadows before bodies, one line why, copies to be checked before the fight
+- [x] 1 the smallest test: "Well!", four acts, shadows before bodies, one line why, copies to be checked before the fight
 - [x] 2 the empty place
 - [x] 3 naming, handing on, trust, tiredness, words that die out
 - [x] 4 the supper table
@@ -43,18 +44,21 @@ Limits: a word needs a situation it fits, it tires whoever does it, and enemies 
 ## Decisions
 - The owner asked for a swarm on 31 December 2026, so there were more than two helpers at once. Each had files of their own.
 - A copy of a wrong copy still has one mistake: the change is measured from what happened, not from the teller.
-
 - Who dies out does not take a place among the six words any longer.
 - "Was it my order?" counts 40 runs each way. In fights in which everybody fell the answer is nearly always the same both ways, and that is true.
 
 ## Measured (computer only, no person has played it yet)
 - Four saves of build 20 with a fight going on: with the switch off the fight, four more days and the gold are those of build 20. With it on they go on without an error.
+- The shouted word on floor 7, 60 fights for each player, seeds not used for tuning (standard error 6): good 55 % won and 2.03 dead a fight, normal 43 % and 2.63, lazy 33 % and 2.53, nobody shouting 28 % and 3.22. Good means that the copies heard wrong stay at home, normal that they do every second time. Between two neighbours the difference is within chance; between good and nobody it is not.
+- The Told, theft and the empty place were measured before the word was made stronger.
 - The empty place, floors 4, 10, 17 and 22, 96 pairs of fights: won 45 without and 42 with it, deaths 2.24 and 2.44 a fight (difference 0.20, standard error 0.21).
 - Theft on floor 6, 40 seeds: open blows a shout: plain 0.22, bluff 0.30, a mix 0.23 (each about 0.06 either way). No clear best.
 - The Told on floor 3, 40 fights: an echo won 92 %, The Told agreed on 95 %, disputed 65 %.
 - Fate: one question took 3 to 28 s of computing, in slices of 4 ms, so up to 100 s on the screen of a computer. A phone is slower.
 
 ## Known problems
+- For a lazy player the ready-made word almost never works (0.1 times a fight): with the usual five along there is always a wrong copy. That is the point of the game, but it may read as broken.
+- Only the word "Well!" and only floor 7 were measured in fights.
 - At 740 x 360 the legend and the line crowd the fight during the first two shouts.
 - The marks on the parts of The Told crowd together when the boss bends.
 - A move for two and "held while others got away" are offered in tests, but never came up in the fights the helpers played.
