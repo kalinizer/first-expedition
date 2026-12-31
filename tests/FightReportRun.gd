@@ -115,7 +115,7 @@ func fight(tree: SceneTree, floor_num: int, seconds: float, on: bool, seed_value
 	print("PLACE off by %.2f / %.2f / %.2f m" % [at(aways, 0.5), at(aways, 0.99), at(aways, 1.0)])
 	print("PACE %.2f %.2f %.2f %.2f" % [at(paces, 0.1), at(paces, 0.5), at(paces, 0.9), at(paces, 1.0)])
 	var body_seconds: float = maxf(DT, drawn * DT)
-	var out: Dictionary = {"away": at(aways, 0.99), "sudden": sudden / body_seconds, "mid": at(hards, 0.5), "p99": at(hards, 0.99), "worst": at(hards, 1.0), "start": at(starts, 0.5), "start_worst": at(starts, 0.99),
+	var out: Dictionary = {"blows": lands.size(), "away": at(aways, 0.99), "sudden": sudden / body_seconds, "mid": at(hards, 0.5), "p99": at(hards, 0.99), "worst": at(hards, 1.0), "start": at(starts, 0.5), "start_worst": at(starts, 0.99),
 		"land": at(lands, 0.5), "bodies": drawn / maxi(1, frames), "cost": cost / maxi(1, frames), "after": after}
 	view.free()
 	eye.free()

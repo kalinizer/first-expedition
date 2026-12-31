@@ -32,9 +32,10 @@ func run() -> void:
 		figures.free()
 	# A whole fight: before, some joint of everybody jumped about ten times a second
 	var fight: FightReportRun = FightReportRun.new()
-	var was: Dictionary = await fight.fight(tree, 6, 8.0, false)
-	var now: Dictionary = await fight.fight(tree, 6, 8.0, true)
+	var was: Dictionary = await fight.fight(tree, 6, 16.0, false)
+	var now: Dictionary = await fight.fight(tree, 6, 16.0, true)
 	check(float(now["sudden"]) < 0.2 and float(was["sudden"]) > 3.0, "nothing jumps in a fight: %.2f times a second, without %.2f" % [now["sudden"], was["sudden"]])
+	check(int(now["blows"]) > 5, "%d blows were struck" % now["blows"])
 	check(float(now["land"]) < 30.0, "and a blow is where it belongs when it lands (%.0f degrees off, over the whole arm)" % now["land"])
 	check(float(now["away"]) < float(was["away"]) + 0.15, "bodies stay where the fight has them: %.2f m, without %.2f" % [now["away"], was["away"]])
 	_on_the_ground(tree)
