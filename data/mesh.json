@@ -1,0 +1,592 @@
+{
+ "_note": "The Chronicle Mesh. kinds: what counts as something that happened. weight: 1 small to 9, decides what is dropped first and what is told first. line: what really happened. know: who has it at once besides those who were there: \"\" nobody, \"all\" the whole base. takes: how somebody may see it, the first whose conditions hold (words of core/ai/Casting.gd; part: \"who\" they did it, \"to\" it was done to them, \"friend\" of one of those, \"foe\" of one of those). fair: whether what really happened bears it out, as {fact: least}. Deaths and rescues have their versions in core/ai/Witness.gd, and only how sure somebody is lies here.",
+ "rules": {
+  "cap": 360,
+  "keep_from": 7,
+  "minds": 28,
+  "tell_days": 10,
+  "told_sure": 0.72,
+  "own_sure": 0.95,
+  "all_sure": 0.85,
+  "grown_most": 3,
+  "grows": 0.35,
+  "own_mind": 0.4,
+  "fade_day": 0.012,
+  "gone_under": 0.15,
+  "tell_from": 3
+ },
+ "grown": [
+  "",
+  "Everybody says so by now",
+  "It gets bigger every time",
+  "Nobody would know it again"
+ ],
+ "kinds": {
+  "won": {
+   "weight": 2,
+   "line": "{names} won {place}.",
+   "know": "all",
+   "takes": [
+    {
+     "id": "proud",
+     "part": "who",
+     "say": "We did that. Nobody carried us."
+    },
+    {
+     "id": "easy",
+     "if": {
+      "trait": [
+       "Reckless",
+       "Proud"
+      ]
+     },
+     "say": "It was easier than they say.",
+     "fair": {
+      "unhurt": 0.75
+     }
+    },
+    {
+     "id": "luck",
+     "say": "They were lucky. It won't always go that way."
+    }
+   ]
+  },
+  "lost": {
+   "weight": 5,
+   "line": "{names} did not take {place}.",
+   "know": "all",
+   "takes": [
+    {
+     "id": "sent_weak",
+     "if": {
+      "loyalty_under": 45
+     },
+     "say": "We should never have been sent there.",
+     "fair": {
+      "short": 1
+     }
+    },
+    {
+     "id": "our_fault",
+     "part": "who",
+     "say": "We could have done it. We didn't."
+    },
+    {
+     "id": "bad_day",
+     "say": "It was a bad day. There will be others."
+    }
+   ]
+  },
+  "death": {
+   "weight": 9,
+   "line": "{who} died on {place}. {by} did it.",
+   "know": "",
+   "takes": []
+  },
+  "rescue": {
+   "weight": 6,
+   "line": "{who} got {to} out on {place}.",
+   "know": "",
+   "takes": []
+  },
+  "boss": {
+   "weight": 6,
+   "line": "{who} struck down {by} on {place}.",
+   "know": "all",
+   "takes": [
+    {
+     "id": "mine",
+     "part": "who",
+     "say": "It was me. I still hear it fall."
+    },
+    {
+     "id": "all_of_us",
+     "if": {
+      "trait": [
+       "Loyal",
+       "Protective"
+      ]
+     },
+     "say": "All of us did it. {who} was only the last.",
+     "fair": {
+      "helped": 2
+     }
+    },
+    {
+     "id": "hero",
+     "say": "{who} did it alone, near enough.",
+     "fair": {
+      "alone": 1
+     }
+    }
+   ]
+  },
+  "refused": {
+   "weight": 4,
+   "line": "{who} did not do what you said on {place}.",
+   "know": "",
+   "takes": [
+    {
+     "id": "right",
+     "part": "who",
+     "say": "It was a bad order. I would do it again.",
+     "fair": {
+      "spared": 1
+     }
+    },
+    {
+     "id": "danger",
+     "if": {
+      "trait": [
+       "Loyal",
+       "Stoic",
+       "Cautious"
+      ]
+     },
+     "say": "{who} will get somebody killed.",
+     "fair": {
+      "cost": 1
+     }
+    },
+    {
+     "id": "brave",
+     "if": {
+      "loyalty_under": 55
+     },
+     "say": "Somebody had to say no."
+    },
+    {
+     "id": "shrug",
+     "say": "It happens up there."
+    }
+   ]
+  },
+  "taken": {
+   "weight": 8,
+   "line": "{who} was dragged off on {place}.",
+   "know": "all",
+   "takes": [
+    {
+     "id": "left_them",
+     "if": {
+      "loyalty_under": 50
+     },
+     "say": "We left {who} there. That's what we did."
+    },
+    {
+     "id": "alive",
+     "part": "friend",
+     "say": "{who} is alive. I know it."
+    },
+    {
+     "id": "fear",
+     "say": "It could have been any of us."
+    }
+   ]
+  },
+  "fetched": {
+   "weight": 8,
+   "line": "{names} brought {to} home from {place}.",
+   "know": "all",
+   "takes": [
+    {
+     "id": "came_for_me",
+     "part": "to",
+     "say": "They came. I had stopped counting on it."
+    },
+    {
+     "id": "nobody_left",
+     "say": "Nobody gets left here. Good."
+    }
+   ]
+  },
+  "came_late": {
+   "weight": 9,
+   "line": "Nobody came for {who} in time.",
+   "know": "all",
+   "takes": [
+    {
+     "id": "forgot",
+     "if": {
+      "loyalty_under": 60
+     },
+     "say": "There was time. Nobody went."
+    },
+    {
+     "id": "sorry",
+     "say": "We were not strong enough. That's all."
+    }
+   ]
+  },
+  "killer": {
+   "weight": 7,
+   "line": "{by} got away from {place} with {who}'s weapon.",
+   "know": "",
+   "takes": [
+    {
+     "id": "hunt",
+     "part": "friend",
+     "say": "I will know it when I see it."
+    },
+    {
+     "id": "dread",
+     "say": "It is still up there. It has {who}'s weapon."
+    }
+   ]
+  },
+  "avenged": {
+   "weight": 7,
+   "line": "{names} ended {by}, who had killed {what}.",
+   "know": "all",
+   "takes": [
+    {
+     "id": "even",
+     "part": "friend",
+     "say": "It doesn't bring {what} back. It helps."
+    },
+    {
+     "id": "done",
+     "say": "One less up there."
+    }
+   ]
+  },
+  "wish_kept": {
+   "weight": 6,
+   "line": "{who} did what {to} had asked at the end.",
+   "know": "",
+   "takes": [
+    {
+     "id": "good",
+     "say": "{who} keeps a promise. Even that kind."
+    }
+   ]
+  },
+  "wish_broken": {
+   "weight": 6,
+   "line": "{who} did not do what {to} had asked at the end.",
+   "know": "",
+   "takes": [
+    {
+     "id": "shame",
+     "part": "who",
+     "say": "I said yes, and then I didn't."
+    },
+    {
+     "id": "judged",
+     "part": "friend",
+     "say": "{to} asked for one thing."
+    },
+    {
+     "id": "hard",
+     "say": "It was a lot to ask."
+    }
+   ]
+  },
+  "word_kept": {
+   "weight": 5,
+   "line": "You kept your word.",
+   "know": "all",
+   "takes": [
+    {
+     "id": "trust",
+     "say": "Said it and did it."
+    }
+   ]
+  },
+  "word_broken": {
+   "weight": 7,
+   "line": "You did not keep your word.",
+   "know": "all",
+   "takes": [
+    {
+     "id": "excuse",
+     "if": {
+      "loyalty_over": 75
+     },
+     "say": "There will have been a reason."
+    },
+    {
+     "id": "liar",
+     "say": "That's what a promise is worth here."
+    }
+   ]
+  },
+  "synthesis": {
+   "weight": 8,
+   "line": "You gave up {who} for {to}.",
+   "know": "all",
+   "takes": [
+    {
+     "id": "carry",
+     "part": "to",
+     "say": "I didn't ask for it. I have it now."
+    },
+    {
+     "id": "murder",
+     "part": "friend",
+     "say": "Don't tell me what it was for."
+    },
+    {
+     "id": "next",
+     "if": {
+      "loyalty_under": 55
+     },
+     "say": "Who is next?"
+    },
+    {
+     "id": "price",
+     "say": "It has a price. {who} paid it."
+    }
+   ]
+  },
+  "sent_away": {
+   "weight": 4,
+   "line": "You sent {who} away, to {by}.",
+   "know": "all",
+   "takes": [
+    {
+     "id": "sold",
+     "part": "friend",
+     "say": "Sold. Say it as it is."
+    },
+    {
+     "id": "better",
+     "say": "Maybe it is better there."
+    }
+   ]
+  },
+  "retired": {
+   "weight": 4,
+   "line": "{who} stopped going up.",
+   "know": "all",
+   "takes": [
+    {
+     "id": "earned",
+     "say": "{who} has done enough."
+    }
+   ]
+  },
+  "promoted": {
+   "weight": 4,
+   "line": "{who} came out of the chamber with {what} stars.",
+   "know": "all",
+   "takes": [
+    {
+     "id": "changed",
+     "part": "who",
+     "say": "I am not sure who went in."
+    },
+    {
+     "id": "envy",
+     "part": "foe",
+     "say": "Of course it was {who}."
+    },
+    {
+     "id": "glad",
+     "say": "{who} has earned it."
+    }
+   ]
+  },
+  "revolt": {
+   "weight": 8,
+   "line": "{who} stood up against you.",
+   "know": "all",
+   "takes": [
+    {
+     "id": "right",
+     "part": "who",
+     "say": "Somebody had to."
+    },
+    {
+     "id": "with",
+     "if": {
+      "loyalty_under": 45
+     },
+     "say": "{who} said what all of us think."
+    },
+    {
+     "id": "against",
+     "say": "That could have ended in blood."
+    }
+   ]
+  },
+  "found": {
+   "weight": 4,
+   "line": "{names} worked out {what}.",
+   "know": "",
+   "takes": [
+    {
+     "id": "ours",
+     "part": "who",
+     "say": "Nobody showed us that."
+    },
+    {
+     "id": "seen",
+     "say": "You should see the two of them."
+    }
+   ]
+  },
+  "school": {
+   "weight": 6,
+   "line": "{who} founded {what}.",
+   "know": "all",
+   "takes": [
+    {
+     "id": "mine",
+     "part": "who",
+     "say": "It has a name now. I can't take it back."
+    },
+    {
+     "id": "new",
+     "say": "A school. Here."
+    }
+   ]
+  },
+  "burned": {
+   "weight": 5,
+   "line": "{names} went into the burning house on {place}.",
+   "know": "",
+   "takes": [
+    {
+     "id": "right",
+     "part": "who",
+     "say": "I would go in again."
+    },
+    {
+     "id": "mad",
+     "say": "Into a burning house. For strangers."
+    }
+   ]
+  },
+  "chamber": {
+   "weight": 8,
+   "line": "{who} did not come out of the Promotion Chamber.",
+   "know": "all",
+   "takes": [
+    {
+     "id": "pushed",
+     "if": {
+      "loyalty_under": 50
+     },
+     "say": "{who} was not ready. Somebody should have seen that."
+    },
+    {
+     "id": "empty",
+     "part": "friend",
+     "say": "An empty room. I don't know what I am meant to bury."
+    },
+    {
+     "id": "risk",
+     "say": "Everybody knows what that door can do."
+    }
+   ]
+  },
+  "altar": {
+   "weight": 8,
+   "line": "{who} did not come back up from the altar.",
+   "know": "all",
+   "takes": [
+    {
+     "id": "why",
+     "part": "friend",
+     "say": "What did {who} need it for? Nobody told me."
+    },
+    {
+     "id": "greed",
+     "if": {
+      "trait": [
+       "Stoic",
+       "Cautious"
+      ]
+     },
+     "say": "Some things are better left uncut."
+    },
+    {
+     "id": "risk",
+     "say": "{who} knew what it was."
+    }
+   ]
+  },
+  "example": {
+   "weight": 9,
+   "line": "You made an example of {who}.",
+   "know": "all",
+   "takes": [
+    {
+     "id": "murder",
+     "part": "friend",
+     "say": "I know what I saw."
+    },
+    {
+     "id": "afraid",
+     "if": {
+      "trait": [
+       "Timid"
+      ]
+     },
+     "say": "I do as I am told."
+    },
+    {
+     "id": "never",
+     "if": {
+      "loyalty_under": 60
+     },
+     "say": "That is who we work for."
+    },
+    {
+     "id": "order",
+     "say": "It is quiet now. That was the point."
+    }
+   ]
+  },
+  "gate": {
+   "weight": 6,
+   "line": "You sent {who} out of the gate.",
+   "know": "all",
+   "takes": [
+    {
+     "id": "cold",
+     "part": "friend",
+     "say": "There is nothing out there. You know that."
+    },
+    {
+     "id": "useless",
+     "if": {
+      "trait": [
+       "Proud",
+       "Reckless"
+      ]
+     },
+     "say": "{who} wouldn't have lasted anyway."
+    },
+    {
+     "id": "next",
+     "say": "So that can happen too."
+    }
+   ]
+  },
+  "walked": {
+   "weight": 5,
+   "line": "{who} walked out and did not look back.",
+   "know": "all",
+   "takes": [
+    {
+     "id": "asked",
+     "part": "friend",
+     "say": "{who} asked me to come along. I nearly did."
+    },
+    {
+     "id": "brave",
+     "if": {
+      "loyalty_under": 45
+     },
+     "say": "{who} was the only honest one here."
+    },
+    {
+     "id": "quiet",
+     "say": "One bed more."
+    }
+   ]
+  }
+ }
+}

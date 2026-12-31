@@ -156,6 +156,8 @@ static func _too_late(s: GameSession) -> void:
 	s.memorial.record_death(h, s.world_of(h).world_name, s.clock.day(), words(s, "cause"), int(s.taken["floor"]),
 		{"how": words(s, "how"), "last_words": Grief.last_words(h), "mourners": Grief.spread(s, h)})
 	Nature.inherit(s, h)
+	Deeds.note(s, "came_late", [h.hero_id], {"floor": int(s.taken["floor"])})
+	s.say("%s's %s stayed up there with them." % [h.given_name(), h.weapon["name"]], "bad")
 	s.bonds.forget(h.hero_id)
 	s.say(words(s, "late"), "bad")
 	s.taken = {"last": s.clock.day()}

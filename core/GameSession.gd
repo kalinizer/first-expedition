@@ -88,6 +88,7 @@ var accounts: Dictionary = {}            # what the survivors tell at home, see 
 var taken: Dictionary = {}               # somebody they dragged off, and how long there is, see Taken.gd
 var parleys: Dictionary = {}             # land -> the day a band there was paid or saw through a threat, see Parley
 var caches: Dictionary = {}              # floor -> what a squad left there, see Cache.gd
+var mesh: Dictionary = {}                 # what really happened, and what each of them holds of it: see core/mesh/Deeds.gd and Minds.gd
 var wishes: Array = []                   # what the dead asked of their friends, see LastWish.gd
 var recipes: Dictionary = {}             # what of all that can be cooked, see Pot.gd
 var pairs: Dictionary = {}               # moves two people have found together, see Pairs.gd
@@ -332,6 +333,7 @@ func dismiss(id: String) -> Dictionary:
 		return no("They are already gone")
 	if not h.feats.has("levied"):              # what a levy brings along is worth nothing, and levies are free
 		_strip(h)
+	Deeds.note(self, "gate", [h.hero_id])
 	_remove(h)
 	bonds.forget(id)
 	for o: HeroData in heroes:
@@ -350,6 +352,21 @@ func _strip(h: HeroData) -> void:
 		var worn: Dictionary = h.armour.duplicate()
 		worn["owner"] = h.hero_name
 		citadel.armours.append(worn)
+
+
+## What somebody leaves behind who did not carry it into a fight: it goes on the rack, with their name on it.
+func leave_things(h: HeroData) -> void:
+	var left: Dictionary = memorial.recover(h, world_of(h).world_name)
+	memorial.recovered.erase(left)
+	citadel.armory.append(left)
+	if not h.armour.is_empty():
+		h.armour["owner"] = h.hero_name
+		citadel.armours.append(h.armour.duplicate())
+
+
+## Somebody who fell in the fight that is just being counted. They are still on the list until it is their turn, and mourn nobody.
+func fell_too(id: String) -> bool:
+	return raid != null and raid.units.any(func(u: CombatUnit) -> bool: return u.dead and u.hero != null and u.hero.hero_id == id)
 
 
 func _remove(h: HeroData) -> void:
@@ -1435,6 +1452,7 @@ func dispatch_trainee(id: String) -> Dictionary:
 ## Takes somebody off the roster who is alive and somewhere else. Their weapon goes with them, and whoever loved them stays.
 func send_away(h: HeroData, rival: String, doctrine: String) -> void:
 	var friends: Array[String] = bonds.bonded_partners(h.hero_id)
+	Deeds.note(self, "sent_away", [h.hero_id], {"by": rival})
 	sent_away.append({"id": h.hero_id, "name": h.hero_name, "rival": rival, "doctrine": doctrine, "day": clock.day(),
 		"friend": friends[0] if not friends.is_empty() else "", "wrote": false, "hero": h.to_dict()})
 	_remove(h)
@@ -1519,6 +1537,7 @@ func commit_synthesis(host_id: String, fodder_id: String) -> Dictionary:
 	_strip(fodder)
 	memorial.record_death(fodder, world_of(fodder).world_name, clock.day(), "Synthesised into " + host.hero_name, 0)
 	var friends: Array[String] = bonds.bonded_partners(fodder.hero_id)
+	Deeds.note(self, "synthesis", [fodder.hero_id], {"to": [host.hero_id]})      # while their friends are still their friends
 	_remove(fodder)
 	citadel.lobby_panic = clampf(citadel.lobby_panic + float(result["panic"]), 0.0, 100.0)
 	for o: HeroData in heroes:
@@ -1604,6 +1623,9 @@ func _out_of_the_dark(t: Dictionary, h: HeroData) -> void:
 		return
 	memorial.record_death(h, world_of(h).world_name, clock.day(), "Did not come out of the Promotion Chamber", 0,
 		{"how": "The doors opened on an empty room.", "mourners": _grieve(h, "")})
+	Deeds.note(self, "chamber", [h.hero_id])
+	Nature.inherit(self, h)
+	leave_things(h)
 	_remove(h)
 	bonds.forget(h.hero_id)
 
@@ -1619,6 +1641,8 @@ func conclude_promotion() -> Dictionary:
 		_out_of_the_dark(t, h)
 		h = hero(t["hero_id"])
 	var back: bool = t.get("back", false)
+	if t["success"] and h != null:
+		Deeds.note(self, "promoted", [h.hero_id], {"what": str(int(t["star"]))})
 	EventBus.promotion_completed.emit(h, t["success"], t["star"])
 	say(("%s walked out with a new star." if t["success"] else "%s walked out. No star, but they walked out." if back else "The doors opened on an empty room. %s is gone.") % t["name"],
 		"good" if t["success"] or back else "bad")
@@ -2356,6 +2380,7 @@ func finish_expedition() -> Dictionary:
 		patrols_today = _patrols() + 1
 		patrol_day = clock.day()
 	Taken.bring_home(self, r)
+	Deeds.after(self, r)                 # last, while the raid is still there: the report has everything in it by now
 	raid = null
 	raid_squad.clear()
 	support.clear()
@@ -2522,26 +2547,32 @@ func _remember_the_fight(r: Dictionary, floor_num: int) -> void:
 			h.remember({"kind": "saved", "day": day, "floor": floor_num, "who": saver.given_name(), "who_id": saver.hero_id})
 		for d: Dictionary in r["dead"]:
 			var who: String = str(d["name"]).get_slice(" ", 0)
-			if u.saw.has(d["id"]):
+			if d["killer"] != "the closing portal" and who_saw(r, d).has(h.hero_id):
 				h.remember({"kind": "saw_die", "day": day, "floor": floor_num, "who": who, "who_id": d["id"], "faced": raid.outcome == "clear"})
 			if u.gone and d["killer"] == "the closing portal":
 				h.remember({"kind": "left", "day": day, "floor": floor_num, "who": who, "who_id": d["id"]})
+
+
+## Who of those who came home was close enough to see it. On open land a squad is spread wide, and whoever was behind the wood only
+## heard of it. At the portal everybody saw who was not there.
+func who_saw(r: Dictionary, d: Dictionary) -> Array:
+	if d["killer"] == "the closing portal":
+		return (r["survivors"] as Array).duplicate()
+	for e: Dictionary in r["timeline"]:
+		if e["kind"] == "death" and e["hero"] == d["id"] and e.has("near"):
+			return (r["survivors"] as Array).filter(func(id: String) -> bool: return (e["near"] as Array).has(id))
+	return raid.units.filter(func(u: CombatUnit) -> bool: return u.hero != null and not u.dead and u.saw.has(d["id"])).map(func(u: CombatUnit) -> String: return u.hero.hero_id)
 
 
 ## The stories that start here: each death as the survivors saw it, and who hauled whom out.
 func _tell_the_fight(r: Dictionary, floor_num: int) -> void:
 	for d: Dictionary in r["dead"]:
 		var row: Dictionary = memorial.of(d["id"])
-		var saw: Array = []
-		for u: CombatUnit in raid.units:
-			if u.hero != null and not u.dead and (u.saw.has(d["id"]) or d["killer"] == "the closing portal"):
-				saw.append(u.hero.hero_id)
-		if saw.is_empty():
-			saw = r["survivors"].duplicate()
+		var saw: Array = who_saw(r, d)
 		var by: String = str(d["killer"])
 		if raid.units.any(func(u: CombatUnit) -> bool: return u.boss and u.label == by):
 			by = "the " + by               # a name, not a kind of thing
-		Witness.death(self, d["id"], str(d["name"]).get_slice(" ", 0), by, floor_num, str(row.get("last_words", "")), saw)
+		Witness.death(self, d["id"], str(d["name"]).get_slice(" ", 0), by, floor_num, str(row.get("last_words", "")), saw, r["survivors"])
 	for u: CombatUnit in raid.units:
 		if u.hero == null or u.dead or u.saved_by == "":
 			continue
@@ -2868,6 +2899,7 @@ func resolve_decision(choice_id: String) -> Dictionary:
 		send_away(subject, decision["values"]["rival"], "P2W Tyrant" if e.has("sold") else "Synthesis Grinder")
 		say("%s packed in silence. %s sent a cart." % [subject.given_name(), decision["values"]["rival"]], "bad")
 	if e.has("leave") and subject != null:
+		Deeds.note(self, "walked", [subject.hero_id])
 		_remove(subject)
 		bonds.forget(subject.hero_id)
 		say("%s walked out at first light and did not look back." % subject.given_name(), "bad")
@@ -3058,6 +3090,7 @@ func _company() -> void:
 	var supper: bool = clock.hour_of_day() == int(c["supper_hour"]) and citadel.rations > 0.5
 	if clock.hour_of_day() == int(c["supper_hour"]):
 		Witness.supper(self)
+		Minds.supper(self)
 	var tales: float = 0.0
 	if supper:
 		for h: HeroData in heroes:
@@ -3365,6 +3398,7 @@ func _dawn(rng: DeterministicStream) -> void:
 	Cache.dawn(self)
 	Pairs.dawn(self)
 	LastWish.dawn(self)
+	Minds.dawn(self)
 	var down: Dictionary = LeftBehind.dawn(self)
 	Proposals.dawn(self)
 	var urgent: Dictionary = Revolt.dawn(self)
@@ -3517,7 +3551,7 @@ func to_dict() -> Dictionary:
 	return {
 		"root": root, "difficulty": difficulty, "clock": clock.to_dict(), "citadel": citadel.to_dict(), "bonds": bonds.to_dict(),
 		"memorial": memorial.to_dict(), "heroes": people, "cursors": cursors.duplicate(), "taken_names": taken_names.duplicate(),
-		"one_world": one_world, "tower_air": tower_air, "maps": maps, "lived": lived, "lore": lore.duplicate(true), "offer": offer.duplicate(true), "taken": taken.duplicate(true), "caches": caches.duplicate(true), "parleys": parleys.duplicate(true), "pairs": pairs.duplicate(true), "recipes": recipes.duplicate(true), "wishes": wishes.duplicate(true), "accounts": accounts.duplicate(true), "mornings": mornings.duplicate(true), "floors_cleared": floors_cleared, "renown": renown, "opened": opened.duplicate(), "mourning": mourning.duplicate(), "grief_for": grief_for.duplicate(true), "collapsed": collapsed.duplicate(),
+		"one_world": one_world, "tower_air": tower_air, "maps": maps, "lived": lived, "lore": lore.duplicate(true), "offer": offer.duplicate(true), "taken": taken.duplicate(true), "caches": caches.duplicate(true), "parleys": parleys.duplicate(true), "pairs": pairs.duplicate(true), "recipes": recipes.duplicate(true), "wishes": wishes.duplicate(true), "mesh": mesh.duplicate(true), "accounts": accounts.duplicate(true), "mornings": mornings.duplicate(true), "floors_cleared": floors_cleared, "renown": renown, "opened": opened.duplicate(), "mourning": mourning.duplicate(), "grief_for": grief_for.duplicate(true), "collapsed": collapsed.duplicate(),
 		"notes": notes.duplicate(true), "raid": raid.to_dict() if raid != null else {}, "raid_squad": raid_squad.duplicate(),
 		"raid_start": raid_start.duplicate(true), "report": report.duplicate(true), "decision": decision.duplicate(true),
 		"trial": trial.duplicate(true), "ruins": ruins.duplicate(true), "mock": mock.duplicate(true), "last_mock_day": last_mock_day,
@@ -3545,7 +3579,7 @@ static func from_dict(d: Dictionary) -> GameSession:
 	for row: Dictionary in d["heroes"]:
 		s.heroes.append(HeroData.from_dict(row))
 	s.wishes = (d.get("wishes", []) as Array).duplicate(true)
-	for k: String in ["cursors", "taken_names", "mourning", "grief_for", "collapsed", "raid_start", "report", "decision", "trial", "ruins", "mock", "told", "haunted", "known", "left", "grudge", "deeds", "called", "wish", "company", "village", "season", "strike", "last_fight", "spared", "saga", "lore", "offer", "taken", "caches", "parleys", "pairs", "recipes", "accounts", "mornings"]:
+	for k: String in ["cursors", "taken_names", "mourning", "grief_for", "collapsed", "raid_start", "report", "decision", "trial", "ruins", "mock", "told", "haunted", "known", "left", "grudge", "deeds", "called", "wish", "company", "village", "season", "strike", "last_fight", "spared", "saga", "lore", "offer", "taken", "caches", "parleys", "pairs", "recipes", "mesh", "accounts", "mornings"]:
 		s.set(k, (d.get(k, {}) as Dictionary).duplicate(true))
 	s.village_last = int(d.get("village_last", 0))
 	s.last_mock_day = d.get("last_mock_day", 0)

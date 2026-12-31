@@ -104,6 +104,7 @@ static func _over(s: GameSession, w: Dictionary, kept: bool, r: Dictionary) -> v
 	h.add_stress(float(how["stress"]))
 	h.add_loyalty(float(how["loyalty"]))
 	h.remember({"kind": "wish_kept" if kept else "wish_broken", "day": s.clock.day(), "floor": int(w["floor"]), "who": w["name"], "who_id": w["dead"]})
+	Deeds.note(s, "wish_kept" if kept else "wish_broken", [w["who"]], {"to": [w["dead"]], "names": {w["dead"]: w["name"]}, "floor": int(w["floor"])})
 	s.wishes.erase(w)
 	s.say(said, "bond" if kept else "grief")
 	if not r.is_empty():

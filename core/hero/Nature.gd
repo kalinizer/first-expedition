@@ -68,7 +68,7 @@ static func inherit(s: GameSession, dead: HeroData) -> void:
 		return
 	for id: String in s.bonds.bonded_partners(dead.hero_id):
 		var o: HeroData = s.hero(id)
-		if o == null or o == dead or not o.taken_goal.is_empty():
+		if o == null or o == dead or s.fell_too(id) or not o.taken_goal.is_empty():
 			continue
 		var g: Dictionary = goal(dead)
 		o.taken_goal = {"id": g["id"], "from": dead.given_name(), "from_id": dead.hero_id}

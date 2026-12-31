@@ -54,6 +54,8 @@ static func practise(h: HeroData, skill: String, points: int) -> Dictionary:
 static func try_fuse(h: HeroData) -> String:
 	for f: Dictionary in Tables.table("skills")["fusions"]:
 		var id: String = f["id"]
+		if int(h.feats.get(f["feat"], 0)) == 0 and int(f["feat_count"]) > 0:
+			continue                           # nearly all of them, and the rest of the questions are dear
 		if h.fused_skills.has(id) or f.has("road") and not Roads.open_to(h, f["road"]):
 			continue
 		var need: float = float(f["feat_count"]) * (1.0 - h.effect("fusion_ease"))

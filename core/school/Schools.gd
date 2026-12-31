@@ -131,6 +131,7 @@ static func _learned(s: GameSession, m: HeroData, p: HeroData, form: String) -> 
 	all(s)[school]["taught"] = int(all(s)[school]["taught"]) + 1
 	if int(all(s)[school]["taught"]) == 1:
 		s.say(_say("founded", words), "good")
+		Deeds.note(s, "school", [m.hero_id], {"what": str(words["school"]), "saw": [p.hero_id]})
 	if own != form:
 		s.say(_say("changed", words.merged({"new": Forms.called(own), "what": Forms.text(own)})), "good")
 	elif int(all(s)[school]["taught"]) > 1:

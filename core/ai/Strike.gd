@@ -132,6 +132,7 @@ static func _people(s: GameSession) -> Array:
 
 
 static func _remember(s: GameSession, kind: String) -> void:
+	Deeds.note(s, "word_kept" if kind == "kept_word" else "word_broken", [])
 	var h: HeroData = s.hero(s.strike["leader"])
 	if h != null:
 		h.remember({"kind": kind, "day": s.clock.day(), "what": want(s.strike["want"])["about"], "who_id": "strike"})

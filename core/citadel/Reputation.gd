@@ -21,6 +21,8 @@ static func note(s: GameSession, deed: String) -> void:
 	while days.size() > KEEP:
 		days.pop_front()
 	s.deeds[deed] = days
+	if deed in ["kept", "broke"]:
+		Deeds.note(s, "word_kept" if deed == "kept" else "word_broken", [])
 
 
 ## An answer that counts as a deed.

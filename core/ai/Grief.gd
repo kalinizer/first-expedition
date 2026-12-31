@@ -35,7 +35,7 @@ static func kind_of(s: GameSession, o: HeroData, dead: HeroData) -> String:
 static func spread(s: GameSession, dead: HeroData) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for o: HeroData in s.heroes:
-		if o == dead:
+		if o == dead or s.fell_too(o.hero_id):
 			continue
 		var kind: String = kind_of(s, o, dead)
 		var row: Dictionary = rules()["grief"][kind]

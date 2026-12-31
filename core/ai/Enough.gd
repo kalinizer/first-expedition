@@ -112,6 +112,7 @@ static func _pass_on(s: GameSession, h: HeroData) -> void:
 static func _stop(s: GameSession, h: HeroData, text: String) -> void:
 	h.feats.erase("last_time")
 	h.feats["stopped"] = s.clock.day()
+	Deeds.note(s, "retired", [h.hero_id])
 	h.add_loyalty(float(table()["stop"]["loyalty"]))
 	h.add_stress(float(table()["stop"]["stress"]))
 	s.say(text.format({"who": h.given_name()}), "good")

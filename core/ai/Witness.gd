@@ -123,7 +123,7 @@ static func _story(s: GameSession, kind: String, about_id: String, about: String
 
 
 ## A death. saw lists who was in the fight and lived; everybody else hears it from one of them.
-static func death(s: GameSession, about_id: String, about: String, by: String, floor_num: int, words: String, saw: Array) -> Dictionary:
+static func death(s: GameSession, about_id: String, about: String, by: String, floor_num: int, words: String, saw: Array, there: Array = []) -> Dictionary:
 	var story: Dictionary = _story(s, "death", about_id, about, by, floor_num, words)
 	story["knew"] = s.heroes.map(func(h: HeroData) -> String: return h.hero_id).filter(func(id: String) -> bool: return id != about_id)
 	_keep_facts(s, story, saw)
@@ -133,7 +133,12 @@ static func death(s: GameSession, about_id: String, about: String, by: String, f
 		if h != null:
 			story["versions"][id] = first_version(s, story, h, true, near)
 			near = h.given_name()
-	if saw.is_empty():           # nobody came back to say: the two closest at home have it from the fairy
+	for id: String in there:                 # in the same fight, and too far off to see it
+		if not saw.has(id) and s.hero(id) != null:
+			story["versions"][id] = first_version(s, story, s.hero(id), false, near)
+			story["versions"][id]["from"] = near if near != "" else Tables.word("fairy")
+			story["versions"][id]["words"] = ""
+	if saw.is_empty() and there.is_empty():           # nobody came back to say: the two closest at home have it from the fairy
 		var home: Array = story["knew"].filter(func(id: String) -> bool: return s.hero(id) != null and not s.raid_squad.has(id))
 		home.sort_custom(func(a: String, b: String) -> bool:
 			return s.bonds.bonded_partners(about_id).has(a) and not s.bonds.bonded_partners(about_id).has(b))
@@ -155,6 +160,7 @@ static func death(s: GameSession, about_id: String, about: String, by: String, f
 
 static func rescue(s: GameSession, saved: HeroData, saver: HeroData, floor_num: int) -> void:
 	var story: Dictionary = _story(s, "rescue", saved.hero_id, saved.given_name(), saver.given_name(), floor_num, "")
+	story["by_id"] = saver.hero_id
 	for h: HeroData in [saved, saver]:
 		story["versions"][h.hero_id] = {"saw": true, "from": "", "many": 1, "stance": "", "blame": "", "words": ""}
 

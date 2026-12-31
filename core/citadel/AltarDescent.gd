@@ -130,12 +130,8 @@ static func _lose(s: GameSession, h: HeroData, how: String) -> void:
 	s.memorial.record_death(h, world, s.clock.day(), rules()["cause"], 0, {"how": how, "last_words": Grief.last_words(h), "mourners": Grief.spread(s, h),
 		"unfinished": "" if Nature.goal_done(h) else str(Nature.goal(h)["left"]), "bed": h.terrace})
 	Nature.inherit(s, h)
-	var left: Dictionary = s.memorial.recover(h, world)       # they leave it on the top step, and it goes on the rack with their name
-	s.memorial.recovered.erase(left)
-	s.citadel.armory.append(left)
-	if not h.armour.is_empty():
-		h.armour["owner"] = h.hero_name
-		s.citadel.armours.append(h.armour.duplicate())
+	s.leave_things(h)                    # on the top step
+	Deeds.note(s, "altar", [h.hero_id])
 	s._remove(h)
 	s.bonds.forget(h.hero_id)
 	s.say("%s did not come back up from the altar." % h.hero_name, "bad")

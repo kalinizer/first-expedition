@@ -101,6 +101,7 @@ static func _begin(s: GameSession) -> void:
 	var h: HeroData = _voice(angry)
 	s.citadel.revolt.merge({"phase": "talk", "leader": h.hero_id, "name": h.given_name(), "day": s.clock.day(),
 		"with": angry.map(func(o: HeroData) -> String: return o.hero_id)}, true)
+	Deeds.note(s, "revolt", [h.hero_id])
 	s.say(words("begins").format({"name": h.given_name(), "count": angry.size() - 1, "days": int(table()["talk"]), "about": words(about(s))}), "bad")
 	var second: HeroData = Officers.holder(s, "second")
 	if second != null and not angry.has(second):
@@ -287,6 +288,7 @@ static func example(s: GameSession, h: HeroData) -> void:
 			Grief.mourn(s, o, h, "friend")
 	if phase(s) != "":
 		_over(s)
+	Deeds.note(s, "example", [h.hero_id])
 	s._remove(h)
 	s.bonds.forget(h.hero_id)
 	s.citadel.revolt["cowed"] = s.clock.day() + int(table()["cowed"])

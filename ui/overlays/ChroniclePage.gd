@@ -47,7 +47,7 @@ func _ready() -> void:
 func _write(list: VBoxContainer, s: GameSession) -> void:
 	var fallen: Array[Dictionary] = s.memorial.fallen
 	# Every arrival takes the next number. Whoever is in none of the three lists left without a record.
-	var accounted: int = s.heroes.size() + fallen.size() + s.sent_away.size()
+	var accounted: int = s.heroes.size() + fallen.size() + s.sent_away.size() + int(Taken.is_one(s))
 	var came: int = maxi(int(s.cursors.get("HERO", 0)), accounted)
 	list.add_child(_text("Day %d. %s came through the door." % [s.clock.day(), "One person" if came == 1 else "%d people" % came], 17, UiKit.SEPIA))
 
