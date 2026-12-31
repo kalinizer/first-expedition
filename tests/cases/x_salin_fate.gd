@@ -164,8 +164,13 @@ func _counted() -> void:
 	while sim.outcome == "" and sim.ticks < FightRecord.LONGEST:
 		sim.tick()
 	check(Rewatch.same(s, sim), "with the same luck and the order it is the real fight to the last mark")
-	var gone: Array = (w._desks["with"].last_fight["log"] as Array).filter(func(e: Dictionary) -> bool: return not w._desks["without"].last_fight["log"].has(e))
-	same(gone, [s.last_fight["log"][i]], "the other one lacks that order and nothing else")
+	var spoken: Array = w._desks["with"].last_fight["log"]
+	var silent: Array = w._desks["without"].last_fight["log"]
+	same(silent.size(), spoken.size(), "the other one has as many entries")
+	var differ: Array = range(spoken.size()).filter(func(n: int) -> bool: return spoken[n] != silent[n])
+	same(differ.size(), 1, "and differs in one")
+	var order: Dictionary = s.last_fight["log"][i]
+	same([spoken[differ[0]], silent[differ[0]]], [order, {"at": order["at"], "what": "hand", "hand": order["hand"]}], "there the order is missing, but not the slow time and energy of that moment")
 
 	var longest: int = 0
 	var slices: int = 0

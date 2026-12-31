@@ -248,7 +248,7 @@ class Work extends RefCounted:
 		for arm: String in ["with", "without"]:
 			var rest: Array = (old["log"] as Array).duplicate()
 			if arm == "without":
-				rest.remove_at(_place)
+				rest[_place] = {"at": rest[_place]["at"], "what": "hand", "hand": rest[_place]["hand"]}      # slow time and energy were as they were, only nobody spoke
 			_desks[arm] = _desk(_desks["start"], {"raid": _sim.to_dict(), "people": people.values(), "bonds": _sim.bonds.to_dict().duplicate(true),
 				"day": old["day"], "air": old["air"], "log": rest.slice(_sim.log_at), "end": old["end"]})
 		_desks.erase("start")
