@@ -159,6 +159,10 @@ func open(simulator: CombatSimulator, arena: ArenaView) -> void:
 		_rooms.view = arena
 		_rooms.position = Vector2(14, 48)
 		add_child(_rooms)
+	if sim.mind.has("salin"):
+		var salin: SalinHud = SalinHud.new()
+		salin.hud = self
+		add_child(salin)
 	_shop.visible = not sim.mock
 	_hold.visible = sim.mock_side != "monsters" and sim.night.is_empty()
 	_evac.visible = not sim.mock

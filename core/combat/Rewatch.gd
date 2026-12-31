@@ -3,7 +3,7 @@ class_name Rewatch extends RefCounted
 ## same luck and the same orders, so only the first moment and the orders are kept, and it is fought again on copies.
 ## Nothing that happens in it reaches the account.
 
-const ORDERS: Array[String] = ["arrow", "flare", "evac", "hold", "shift", "shop", "reserve", "point", "camp", "leave", "ground", "surprise", "parley", "wayback"]
+const ORDERS: Array[String] = ["arrow", "flare", "evac", "hold", "shift", "shop", "reserve", "point", "camp", "leave", "ground", "surprise", "parley", "wayback", "salin"]
 
 
 ## Called when everything about an expedition is settled and nobody has moved yet.
@@ -121,6 +121,8 @@ static func _play(sim: CombatSimulator, e: Dictionary) -> void:
 			WayBack.order(sim, a[0])
 		"ground":
 			Ground.order(sim, a[0])
+		"salin":
+			SalinFight.order(sim, a[0], a[1])
 		"parley":
 			Parley.order(sim, a[0])
 		"leave":

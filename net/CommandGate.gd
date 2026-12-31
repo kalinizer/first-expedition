@@ -18,7 +18,7 @@ const COMMANDS: Dictionary = {
 	"craft_item": ["word"], "use_item": ["word", "word"], "start_dig": ["word"], "restore_ward": ["count"], "use_ruin": ["word", "word"],
 	"seek_engraving": ["word", "word"], "assign_terrace": ["word", "count"], "spar": ["word", "word"], "sell_stones": ["count"], "turn_decree": ["word"],
 	"appoint": ["word", "word"], "wear": ["word", "count"], "set_overtime": ["word", "flag"], "dispatch_trainee": ["word"], "wait_until_dawn": [],
-	"hold_funeral": ["word"], "ask_not_to_swear": ["word"], "enter_test_room": ["people"],
+	"hold_funeral": ["word"], "ask_not_to_swear": ["word"], "salin_switch": ["word", "flag"], "name_moment": ["count", "text"], "seat_table": ["words"], "watched_fight": ["words"], "swear_oath": ["word"], "enter_test_room": ["people"],
 	"ask_about": ["count", "word"], "set_right": ["count", "word", "word"], "ask_school": ["word", "word"], "try_school": ["word", "word", "word", "word"],
 	"market_buy": ["word", "count"], "market_sell": ["word", "count"], "steer": ["count"], "send_food": ["word"], "set_guarded": ["word", "flag"], "answer_proposal": ["word", "flag"], "hear": ["word"],
 	"clear_report": [], "live": ["count"], "come_back": [],          # the server does these itself
@@ -116,9 +116,19 @@ static func _read(kind: String, v: Variant) -> Variant:
 			return v if v is bool else null
 		"people":
 			return _people(v)
+		"words":
+			return _words(v)
 		"plan":
 			return _plan(v)
 	return null
+
+
+static func _words(v: Variant) -> Variant:
+	if not v is Array or (v as Array).size() > 64 or not (v as Array).all(word):
+		return null
+	var out: Array[String] = []
+	out.assign(v)
+	return out
 
 
 static func _people(v: Variant) -> Variant:

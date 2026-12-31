@@ -128,6 +128,10 @@ func open(simulator: CombatSimulator, cam: MasterCamera, over: TacticalSwipeOver
 	if not sim.winter.is_empty():
 		_winter = WinterView.new(sim, place)
 		add_child(_winter)
+	if sim.mind.has("salin"):
+		for part: Node3D in [SalinShadows.new(), EmptyPlaceView.new(), ToldShadows.new(), ToldBossView.new()]:
+			part.set("arena", self)
+			add_child(part)
 	people.cast_shadows(place.shadow_lean)
 	_expect_company()
 	camera.min_distance = 13.0

@@ -1,0 +1,12 @@
+{
+"_note": "Salin: something people lived through becomes a word the Master can shout. core/salin/. stages: which parts there are; each is off in an account until Salin.switch turns it on (the TEST build does). ready: the word that is there from the start. A beat: who (a role), does (bait, round, hold, strike), to (target, mate), side (front, behind, left, right, or empty), when (0, 1, 2: beats with the same number happen together). Never a place on a map. THEFT has a switch of its own.",
+"stages": ["word", "empty", "full", "table", "shadows", "oath", "fate", "told"],
+"theft": ["theft"],
+"acts": ["bait", "round", "hold", "strike"],
+"ready": {"id": "well", "word": "Well!", "day": 0, "place": "the old well", "roles": ["a", "b"], "fits": "archer",
+	"beats": [{"who": "a", "does": "bait", "to": "target", "side": "front", "when": 0},
+		{"who": "b", "does": "round", "to": "target", "side": "behind", "when": 0},
+		{"who": "b", "does": "strike", "to": "target", "side": "", "when": 1}]},
+"sides": {"front": "behind", "behind": "front", "left": "right", "right": "left"},
+"trust": {"did": 1.0, "saw": 0.8, "heard": 0.5}
+}

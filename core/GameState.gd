@@ -81,6 +81,7 @@ func save_status() -> int:
 func new_account(seed_value: int, difficulty: String) -> void:
 	SeedManager.set_root(seed_value)
 	session = GameSession.begin(seed_value, difficulty)
+	_salin_for_testers.call_deferred()
 	session.clock.last_seen_unix = Time.get_unix_time_from_system()
 	speed = 1
 	commit()
@@ -97,6 +98,7 @@ func load_account() -> bool:
 	away_hours = session.catch_up(Time.get_unix_time_from_system())
 	speed = 1
 	commit()
+	_salin_for_testers()
 	return true
 
 
@@ -388,6 +390,37 @@ func answer_band(way: String) -> Dictionary:
 
 func use_ground(i: int) -> Dictionary:
 	return _order(session.use_ground.bind(i))
+
+
+func shout_word(id: String, bluff: bool = false) -> Dictionary:
+	return _order(session.shout_word.bind(id, bluff))
+
+
+func salin_switch(what: String, to: bool) -> Dictionary:
+	return _done(session.salin_switch(what, to), "salin_switch", [what, to])
+
+
+func name_moment(i: int, word: String) -> Dictionary:
+	return _done(session.name_moment(i, word), "name_moment", [i, word])
+
+
+func seat_table(seats: Array[String]) -> Dictionary:
+	return _done(session.seat_table(seats), "seat_table", [seats])
+
+
+func watched_fight(spans: Array[String]) -> Dictionary:
+	return _done(session.watched_fight(spans), "watched_fight", [spans])
+
+
+func swear_oath(id: String) -> Dictionary:
+	return _done(session.swear_oath(id), "swear_oath", [id])
+
+
+## The TEST build has Salin, the normal game does not. --salin does the same on a computer.
+func _salin_for_testers() -> void:
+	if session.raid == null and session.salin.is_empty() and (OS.has_feature("devicetest") or OS.get_cmdline_user_args().has("--salin")):
+		salin_switch("all", true)
+		salin_switch("theft", true)
 
 
 func answer_surprise(i: int) -> Dictionary:

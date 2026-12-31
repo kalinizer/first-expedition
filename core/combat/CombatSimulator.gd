@@ -819,6 +819,7 @@ func _step() -> void:
 	Explore.tick(self, dt)
 	Ground.tick(self)
 	OtherStair.tick(self)
+	Salin.tick(self, dt)
 	if not night.is_empty():
 		NightWatch.tick(self, dt)
 	_tick_telegraphs(dt)
@@ -829,6 +830,10 @@ func _step() -> void:
 			u.state_time += dt
 			continue
 		u.last_pos = u.pos
+		var all_luck: DeterministicStream = rng
+		var own_luck: DeterministicStream = Fate.luck(self, u)
+		if own_luck != null:
+			rng = own_luck               # so that one change does not shuffle everybody else's luck
 		_tick_timers(u, dt)
 		if u.team == 0:
 			_tick_mind(u, dt, calm)
@@ -836,6 +841,9 @@ func _step() -> void:
 			_think_hero(u, dt)
 		elif u.active():             # a wound may just have finished them
 			_think_monster(u, dt)
+		if own_luck != null:
+			Fate.keep(self, u, own_luck)
+			rng = all_luck
 	_tick_shots(dt)
 	Lands.tick(self, dt)
 	_tick_hazards(dt)
@@ -1262,6 +1270,8 @@ func _think_hero(u: CombatUnit, dt: float) -> void:
 		u.set_state("block")
 		return
 	if not night.is_empty() and NightWatch.think_hero(self, u, dt):
+		return
+	if Salin.turn(self, u, dt):
 		return
 	if u.order_left > 0.0:
 		CombatRules.aimed(self, u)
@@ -1953,6 +1963,8 @@ func _think_monster(u: CombatUnit, dt: float) -> void:
 		u.set_state("idle")
 		return
 	if NightWatch.think_guard(self, u, dt) or Parley.turn(self, u, dt):
+		return
+	if u.windup < 0.0 and Salin.foe_turn(self, u, dt):
 		return
 	for t: Dictionary in telegraphs:
 		if t["uid"] == u.uid:
@@ -2743,6 +2755,8 @@ func _tick_shots(dt: float) -> void:
 func _strike(u: CombatUnit, t: CombatUnit, factor: float) -> void:
 	if t.dead or t.team == 1 and t.hidden:
 		return                           # there is nothing there but snow
+	if t.team == 1 and ToldBoss.misses(self, u, t):
+		return
 	if u.team == 0:
 		_refresh(u)
 	var dmg: float = u.power * factor * rng.range_f(0.85, 1.15) * (1.0 + Heights.edge(self, u.pos, t.pos))
@@ -3120,6 +3134,7 @@ func _kill_hero(t: CombatUnit, killer: String, by: int = -1) -> void:
 	t.hidden = false
 	drops.append({"hero": t.hero.hero_id, "at": t.pos, "taken": false})
 	Lived.fell(self, t, by)
+	EmptyPlace.fell(self, t)
 	var partners: Array[String] = bonds.bonded_partners(t.hero.hero_id)
 	var boss: CombatUnit = the_boss()
 	for a: CombatUnit in in_it(0):
