@@ -77,6 +77,14 @@ static func mistakes(moment: Dictionary) -> Array[Dictionary]:
 			out.append({"kind": "missing", "beat": i})
 	if (moment["roles"] as Array).size() > 1:
 		out.append({"kind": "role", "beat": 0})
+	var truth: Array = _sense(all)
+	return out.filter(func(c: Dictionary) -> bool: return _sense(changed(moment, c)) != truth)
+
+
+## What is done in which step, whatever order it is written in: two alike that change places are no mistake.
+static func _sense(all: Array) -> Array:
+	var out: Array = all.map(func(b: Dictionary) -> String: return "%d %s %s %s %s" % [int(b["when"]), b["who"], b["does"], b["to"], b["side"]])
+	out.sort()
 	return out
 
 
@@ -85,7 +93,8 @@ static func misheard(book: Dictionary, parent: String, roll: int) -> String:
 	var v: Dictionary = book["versions"][parent]
 	var all: Array[Dictionary] = mistakes(book["moments"][v["moment"]])
 	var n: int = posmod(roll, all.size())
-	if all[n] == v["change"]:
+	var had: Dictionary = v["change"]         # out of a JSON file its number is a float, so not ==
+	if not had.is_empty() and all[n]["kind"] == had["kind"] and int(all[n]["beat"]) == int(had["beat"]):
 		n = (n + 1) % all.size()
 	var id: String = "%s:%s>%d" % [v["moment"], parent.get_slice(":", 1).replace(">", "-"), n + 1]
 	if id.length() > 40:                  # told on and on: the line of tellers is cut, the mistake is not
