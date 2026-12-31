@@ -136,7 +136,7 @@ func _to_the_head(b: Control) -> void:
 	if _doors != null and is_instance_valid(_doors):
 		_doors.queue_free()
 	_doors = b
-	page.title_row.add_theme_constant_override("separation", 8)
+	page.title_row.add_theme_constant_override("separation", 4)
 	page.head(b)
 
 
