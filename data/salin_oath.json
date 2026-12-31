@@ -1,0 +1,37 @@
+{
+"_note": "Stage 6 of Salin, core/salin/Oath.gd and ui/salin/Watching.gd: the Master swears only to what was on the screen. look: how often the screen is looked at (seconds), how tall somebody has to be on it (part of the height of the screen), how much of them has to be free, the longest gap that still counts as one look (ticks), the most stretches kept. moment: seconds before and after something that must all have been seen. keep: fights. before: seconds in which losing their nerve still belongs to a death. wrong and right: what an oath does to the one who told it wrong and to the other. accounts: what the other one says. deaths: two ways of telling a death that cannot both be so.",
+"look": {"every": 0.2, "tall": 0.07, "free": 0.6, "gap": 20, "most": 60},
+"moment": {"before": 1.0, "after": 1.0},
+"keep": 3,
+"before": 15.0,
+"wrong": {"stress": 6, "loyalty": -4},
+"right": {"stress": -4, "loyalty": 4},
+"accounts": {
+ "ran": "I was there. {teller} ran, and nobody had said go.",
+ "late": "{teller} was a few steps away. I saw them.",
+ "refused": "There was an order. {teller} heard it too.",
+ "credit": "That was me. {teller} was not even close.",
+ "kind": "It was not like that. {dead} was shaking.",
+ "portal": "The portal was held as long as it could be."
+},
+"deaths": {
+ "alone": {"says": "{dead} was alone.", "other": "{dead} was not alone. They stepped in front of somebody."},
+ "running": {"says": "{dead} was running.", "other": "{dead} stood their ground."},
+ "blame": {"says": "{name} could have saved {dead}.", "other": "I could not have helped {dead}."}
+},
+"text": {
+ "button": "Swear to it",
+ "head": "Told in two ways",
+ "not_seen": "You were not looking there.",
+ "nothing": "There is nothing to swear to",
+ "sworn": "You have sworn to that already",
+ "away": "Somebody it is about is up the Tower",
+ "off": "Nobody asks you to swear",
+ "no_fight": "There was no fight to watch",
+ "twice": "What you saw of that fight is written down already",
+ "cannot_be": "Nobody can have seen that",
+ "after": "You swore to what you saw. {right} had it right. {wrong} has nothing to say to that.",
+ "dawn": "{a} and {b} do not tell it the same way. You were watching.",
+ "why": "You swore to it"
+}
+}
