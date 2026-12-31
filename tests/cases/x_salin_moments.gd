@@ -179,6 +179,7 @@ func _names() -> void:
 	var id: String = (book["moments"] as Dictionary).keys()[0]
 	same(book["moments"][id]["word"], "Lantern!", "trimmed")
 	same(book["moments"][id]["beats"], o["beats"], "with what they did")
+	same(book["moments"][id]["who"], o["people"], "and who did it")
 	var wrong: Array = []
 	for h: HeroData in s.heroes:
 		var has: Dictionary = SalinCore.of(book, h.hero_id, id)
@@ -261,7 +262,7 @@ func _nights() -> void:
 		check(enemy.is_empty() or enemy["from"] != s.heroes[1].hero_id, "nobody tells it to somebody they cannot stand")
 		for id: String in order:
 			var has: Dictionary = SalinCore.of(Salin.book(s), id, "w1")
-			if has["how"] != "heard" or (Salin.book(s)["versions"][has["version"]]["change"] as Dictionary).is_empty() and ((s.salin["told"][id]["w1"] as Array).size() < 2):
+			if has["how"] != "heard" or (Salin.book(s)["versions"][has["version"]]["change"] as Dictionary).is_empty() and ((s.salin["heard_from"][id]["w1"] as Array).size() < 2):
 				check(false, "whoever was told by one has one thing wrong", str(has))
 			if id == s.heroes[5].hero_id and has["from"] == s.heroes[0].hero_id and SalinCore.right(Salin.book(s), has["version"]) == false:
 				near(float(has["trust"]), 0.7, "a friend is believed more")
