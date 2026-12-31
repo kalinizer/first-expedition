@@ -37,8 +37,8 @@ Each pass takes the first round that is not ticked. A round too large for one pa
 - [x] 23. Item 40: the economy along the whole climb
 - [x] 24. Item 10: a base of hundreds
 - [ ] 25. Item 1, the rest: Floors 21 to 100, one land a round. **Floors 21 to 30 are done. 31 to 100 wait: the owner put them on hold on 30 December 2026**
-- [ ] 26. Item 25: an ending of our own
-- [ ] 27. Item 23: a base that moves
+- [x] 26. Item 25: an ending of our own (`LastDoor`, after Floor 30; the account goes on)
+- [x] 27. Item 23: a base that moves (`Course`)
 - [x] 28. Item 7: the server on this computer only
 - [x] 29. Items 22 and 21: seasons, a real ranking, the Crack (the Crack only as a look at another base)
 
@@ -550,3 +550,23 @@ What happened is written down once (`core/mesh/Deeds.gd`), what each person hold
 - Mended on the way: two who fall in one fight no longer mourn each other or take up each other's goals; only those within nine metres saw a death; what somebody had on them comes back from the chamber.
 - Not there yet: a page for it, views that move loyalty and ties, investigations.
 - Floors 31 to 100 are planned by the owner. Nothing here is to need them.
+
+## The rest of the directive, without new floors (31 December 2026)
+
+Each line: what it is, where, and the test that holds it. Numbers and words are always in the data file named after it.
+
+- **Asking and putting right** (`core/mesh/Inquiry.gd`, page `ui/overlays/MeshPage.gd`): people are asked what they hold of a deed, and a wrong belief can be answered with a piece of evidence. `x_mesh`.
+- **Where a technique comes from, and lost schools** (`core/school/Origins.gd`): `x_origins`.
+- **Living floors and their weather** (`core/tower/Wild.gd`, `render/arena/FloorWeather.gd`): what is hunted gets fewer, what is left alone comes back. `x_wild`.
+- **Market** (`core/citadel/Market.gd`): prices, stalls and shops of the village, opened from the list of people. `x_market`.
+- **What the Master gets good at** (`core/citadel/Mastery.gd`): seven crafts, each grown by doing it, no classes. `x_mastery`.
+- **Chieftains that remember** (`core/tower/BossMemory.gd`), **what everybody wants** (`core/hero/Ambition.gd`), **trouble after a star** (`core/ai/AfterStar.gd`), **those who look on** (`core/tower/Watchers.gd`): `x_bosses`, `x_wants`.
+- **A crack to another Master's yard** (`core/endgame/RiftRaidManager.gd`): a side door for one day, with people behind it. All of it comes from the seed, no other player is touched. `x_rifts`. 72 raids without orders: 68 won, 42 dead.
+- **The Book of Reverse Heaven** (`core/endgame/ReverseHeavenQuest.gd`) and **the door on Floor 30** (`core/endgame/LastDoor.gd`): `x_ending`.
+- **The island moves** (`core/citadel/Course.gd`): `x_course`.
+- **Vows, the way back, echoes of bosses, side rooms**: `docs/MECHANICS.md`.
+- **An old test that changed**: `node10_gates` held rifts and the Book to being locked. They are in the game now, so it holds them to being out of reach of a new base.
+- **The server** did not know seven of the newer commands, so they would have been turned away online. `net/CommandGate.gd` has them now.
+- **Measured**, eight accounts, 40 trips each, the same seeds, everything from the market to the rifts against the version with only the living floors: trips won .97 against .95 (+.03 +- .01), highest floor +3.6 +- 1.75, deaths a trip -.08 +- .06. A little easier, about what the living floors had cost, and left as it is. An earlier run of this comparison was thrown away: all eight accounts had been given the same seed.
+- **Not known**: how the Book, the ending, the moving island and the side rooms feel. Nobody has played them. How often watchers and trouble after a star really come up has not been counted. Nothing was run on a phone.
+- Random streams given out: VOW 82, WAYBACK 83, ECHO 84, TESTROOM 85, MESH 86, LOST 87, WEATHER 88, WATCH 89, RIFT 90, COURSE 91. The next free one is 92.

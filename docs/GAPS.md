@@ -1,7 +1,7 @@
 # The document against the build
 
 Read section by section against the code, and run where running shows more than reading. Floors 4 and up, their bosses, their daily dungeons and everything
-that only exists there (rifts, the Book of Reverse Heaven, seven stars) are left out, as the owner asked. "Done" means the rule works in `core/` and a test holds it.
+that only exists there are left out, as the owner asked. Rifts, the Book of Reverse Heaven and seven stars have been built since, without needing a floor above 30. "Done" means the rule works in `core/` and a test holds it.
 
 | System | Place in the document | State | What is missing |
 |---|---|---|---|
@@ -9,7 +9,7 @@ that only exists there (rifts, the Book of Reverse Heaven, seven stars) are left
 | Seeds, difficulty, summon odds, zero clones | IX.1, XV.1, XV.3 | done | |
 | Desperate Levy, Garrison Patrols | II.3, VI.4 | done | |
 | Five attributes, fear, obedience, refusal tags | IV.1, IX.2 | done | |
-| Stars, level caps, growth ceiling | I.3, IX.2 | done | Seven stars wait for the Book |
+| Stars, level caps, growth ceiling | I.3, IX.2 | done | The seventh star comes from the Book (`x_ending`) |
 | Classes | I.3 | done | Knight, Priest and Assassin, each with a rule of its own |
 | Hidden talent, found by watching | II.1, IX.2 | done | A trade shows after days at it, a trait after coming home from the edge |
 | Appraisal Eye, Self-Aware Anomaly | II.7 | done | |

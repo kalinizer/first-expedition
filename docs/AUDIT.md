@@ -6,6 +6,8 @@ Read from the code at commit b1dabb6 (the same rules as 21362d6), asked for by t
 
 **The short answer.** The game is real: nearly every part of the directive's list has rules behind its button. What is missing is one record of what happened. Six different places put somebody on the wall, each with its own idea of what a death does, and one death is written down in about ten stores that do not refer to each other. Subjective versions, retelling at supper and disputed accounts exist already (`core/ai/Witness.gd`, `core/ai/Accounts.gd`), so the Chronicle Mesh is mostly a spine for them and not a second system.
 
+**Since then (same day).** Bugs 1 to 8 are fixed; 7 and 8 last, held by `x_fixes`. A grave no longer keeps the mourners' faces, and an old story loses the versions of the dead once nobody needs them. `Nature.opinion` was not unused after all: it is on everybody's page ("On you"). Rifts, the Book, trade and shops, which this audit calls missing, exist now; see the last part of `docs/ROADMAP.md`. The rest of this file is the state of that morning.
+
 ## 1. Architecture
 
 | Layer | Where | Rule |
