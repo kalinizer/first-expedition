@@ -7,7 +7,7 @@ stencil_mode read, write, compare_not_equal, 7;
 #include "live_common.gdshaderinc"
 instance uniform vec3 through : instance_index(7) = vec3(0.04, 0.51, 0.93);
 uniform float strength = 0.62;
-uniform float reach = 0.55;
+uniform float reach = 2.0;                               // a step or a lunge carries the chest far out of the middle: with less it would hide itself
 
 void vertex() {
 	if (UV2.y > 0.001) {

@@ -94,7 +94,7 @@ func _ready() -> void:
 	add_child(_cards)
 	_arc = CommandBar.new()
 	_flare = UiKit.button("Flare 40", "on", _flare_now, "flare")
-	_evac = UiKit.button("Evacuate ready", "", _evacuate, "exit")
+	_evac = UiKit.button("Evacuate", "", _evacuate, "exit")
 	_shop = UiKit.button("Shop drop", "", _open_shop, "drop")
 	for b: Button in [_flare, _evac]:
 		b.custom_minimum_size = Vector2(124, 50)
@@ -576,7 +576,7 @@ func _process(_delta: float) -> void:
 	_flare.disabled = sim.ctl.flare_cd > 0.0 or sim.ctl.ce < InterferenceController.FLARE_COST or sim.ctl.evac_called
 	_flare.text = "%d s" % ceili(sim.ctl.flare_cd) if sim.ctl.flare_cd > 0.0 else "Flare 40"
 	_evac.disabled = sim.mock or sim.outcome != "" or not sim.ctl.can_retreat()
-	_evac.text = "Door open" if not sim.ctl.can_retreat() else "Evacuate" if _evac.disabled else "Press again" if Time.get_ticks_msec() < _sure_until else "Evacuate ready"
+	_evac.text = "Door open" if not sim.ctl.can_retreat() else "Press again" if not _evac.disabled and Time.get_ticks_msec() < _sure_until else "Evacuate"
 	_reserve.visible = not sim.mock and not sim.keepers.is_empty() and Reserve.room(sim) > 0 and sim.night.is_empty()
 	_reserve.disabled = Reserve.problem(sim) != ""
 	var land: int = Ground.best(sim) if sim.outcome == "" and not sim.ctl.evac_called else -1

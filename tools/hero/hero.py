@@ -122,3 +122,6 @@ for n,kind,keep,(a,b,c,ww,*col),mo,nor in SMALL:
         d=ob.modifiers.new("d","DECIMATE"); d.ratio=keep; d.use_collapse_triangulate=True; bpy.context.view_layer.objects.active=ob; ob.select_set(True); bpy.ops.object.modifier_move_to_index(modifier="d",index=0); bpy.ops.object.modifier_apply(modifier="d"); ob.select_set(False)
     total[n]=len(ob.data.polygons)
 print("light:",total); s.save(DEST+"star.glb"); print("written",round(time.time()-T),"s",os.path.getsize(DEST+"star.glb")//1000,"kB")
+
+# When each movement begins lies in the same file the skeleton and the movements came from. Kept by hand it pointed at the wrong ones as soon as there were more
+_said=json.load(open(DEST+"star.json")); _said["spans"]=json.load(open(os.path.join(GAME,"assets/figures/%s.json"%WHO)))["spans"]; json.dump(_said,open(DEST+"star.json","w"))

@@ -347,7 +347,7 @@ func _fight(main: Node, g: Node) -> void:
 	var hud: CombatHUD = main.combat_hud
 	sim.ctl.ce = 0.0
 	await _wait(2)
-	check(hud._evac.text == "Evacuate ready" and not hud._evac.disabled, "with nothing left for orders the way home still says it is ready", hud._evac.text)
+	check(hud._evac.text == "Evacuate" and not hud._evac.disabled, "with nothing left for orders the way home is still open", hud._evac.text)
 	hud._evac.pressed.emit()
 	hud._evac.pressed.emit()
 	await _wait(2)
