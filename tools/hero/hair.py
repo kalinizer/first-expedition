@@ -32,7 +32,7 @@ def low(s,top=.42):
     c=s[2].copy(); c[:,1]=top+(1-top)*c[:,1]; return s[0],s[1],c
 def styles():
     """Every lock is one that somebody drew in VRoid; here they are only chosen, moved and grown."""
-    M,_=sample("HairSample_Male"); K,cap=sample("Sakurada_Fumiriya"); L,_=sample("Sendagaya_Shino"); D,_=sample("Darkness_Shibu"); V,_=sample("Victoria_Rubin"); T,_=sample("Vita"); out={}
+    M,_=sample("HairSample_Male"); K,cap=sample("Sakurada_Fumiriya"); L,_=sample("Sendagaya_Shino"); D,_=sample("Darkness_Shibu"); V,_=sample("Victoria_Rubin"); out={}
     M=[s for s in M if s[0][:,2].max()<.232]                                       # without the one that stands up
     ahead=[s for s in M if mid(s)[1]<.030]; nape=[s for s in M if mid(s)[1]>=.030 and tip(s)[2]<.045]; crown=[s for s in M if mid(s)[1]>=.030 and tip(s)[2]>=.045]
     out["fringe"]=(M,cap)
