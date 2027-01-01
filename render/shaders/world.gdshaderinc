@@ -6,11 +6,12 @@ uniform sampler2D noise : filter_linear_mipmap, repeat_enable;
 uniform vec4 s_tint[100];                    // linear colour, dirt
 uniform vec4 s_form[100];                    // picture, pictures a metre, relief, shown once
 uniform vec4 s_feel[100];                    // rough, metal, wear, moss
-uniform vec4 s_more[100];                    // variety, glow, cloth
+uniform vec4 s_more[100];                    // variety, glow, cloth, how much it turns with the year
 uniform vec4 lamp_at[LAMPS];                 // xyz, reach
 uniform vec4 lamp_color[LAMPS];              // linear rgb times strength
 uniform int lamp_count = 0;
 uniform float night : hint_range(0.0, 1.0) = 0.0;
+uniform vec3 season = vec3(0.0);              // how much it is spring, autumn and winter, see Year
 uniform vec3 wash = vec3(1.0);               // what the home dimension does to colours
 uniform float saturation = 1.0;
 uniform float wet : hint_range(0.0, 1.0) = 0.0;
@@ -24,6 +25,16 @@ uniform vec3 floors = vec3(0.0, 5.0, 10.0);  // heights of the wards, for dirt t
 // What nobody has laid eyes on yet, see Unseen: white where there is no such thing
 uniform sampler2D seen_map : filter_linear, repeat_disable, hint_default_white;
 uniform vec4 seen_area = vec4(0.0, 0.0, 1.0, 1.0);
+// A green thing in another season. how: how much of it turns, lot: a number of its own, so that not all trees turn on one day
+vec3 turned(vec3 c, float how, float lot) {
+	float l = dot(c, vec3(0.3, 0.55, 0.15));
+	float fall = how * smoothstep(lot * 0.55, lot * 0.55 + 0.45, season.y);
+	float bare = how * smoothstep(lot * 0.4, lot * 0.4 + 0.6, season.z);
+	c = mix(c, c * vec3(1.02, 1.10, 0.82), how * season.x);
+	c = mix(c, mix(vec3(2.5, 0.62, 0.10), vec3(2.0, 1.02, 0.14), fract(lot * 5.7)) * l, fall * 0.88);
+	return mix(c, vec3(1.16, 0.96, 0.78) * l * 0.95, bare * 0.85);
+}
+
 const vec3 DARK = vec3(0.0035, 0.0042, 0.0070);
 
 float known(vec2 at) {

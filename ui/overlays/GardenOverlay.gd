@@ -121,7 +121,7 @@ func _fill() -> void:
 		kind = "" if won.is_empty() else kind
 	if kind != "trophy" and (Garden.table()["trophies"] as Dictionary).has(hue):
 		hue = ""
-	for id: String in ["", TAKE] + (["trophy"] if not won.is_empty() else []) + Garden.kinds().keys().filter(func(k: String) -> bool: return k != "trophy"):
+	for id: String in ["", TAKE] + (["trophy"] if not won.is_empty() else []) + Garden.kinds().keys().filter(func(k: String) -> bool: return not k in ["trophy", "bare"]):
 		var b: Button = UiKit.tab("Look" if id == "" else "Take away" if id == TAKE else str(Garden.kinds()[id]["name"]), id == kind, func() -> void:
 			kind = id
 			_why = ""

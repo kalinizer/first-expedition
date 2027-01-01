@@ -11,6 +11,7 @@ static var _heights: PackedFloat32Array = []
 static var _level: float
 static var _row: Dictionary
 static var _rounds: Array[Vector3] = []               # x, z, radius of the wards, a little wide
+static var _won: Array[Vector3] = []                  # the same for land that was won: low under it, and nothing else moves
 static var _hills: FastNoiseLite
 static var _ridges: FastNoiseLite
 
@@ -21,9 +22,15 @@ static func _prepare() -> void:
 	_rounds.clear()
 	var middle: Vector2 = Vector2.ZERO
 	for t: int in 3:
-		var g: Vector3 = ThreeTerraceCitadel.RING[t]
+		var g: Vector3 = ThreeTerraceCitadel.SEED_RING[t]
 		middle += Vector2(g.x, g.y) / 3.0
 		_rounds.append(Vector3(g.x, g.y, g.z + 2.0))
+	_won.clear()
+	for l: Dictionary in ThreeTerraceCitadel.land:
+		if l["done"]:
+			var out: Vector2 = ThreeTerraceCitadel.OUTLINE[0][l["way"]]
+			var way: Vector2 = (out - Vector2(_rounds[0].x, _rounds[0].y)).normalized()
+			_won.append(Vector3(out.x - way.x * 6.0, out.y - way.y * 6.0, 11.0))
 	_box = Rect2(middle - Vector2(SIZE.x / 2.0, SIZE.y * 0.66), SIZE)
 	var seed_value: int = int(ThreeTerraceCitadel.variant.get("scatter", 7))
 	_hills = FastNoiseLite.new()
@@ -47,6 +54,8 @@ static func height(p: Vector2) -> float:
 		off = minf(off, p.distance_to(Vector2(g.x, g.y)) - g.z)
 		behind = minf(behind, g.y - g.z)
 		front = maxf(front, g.y + g.z)
+	for g: Vector3 in _won:
+		off = minf(off, p.distance_to(Vector2(g.x, g.y)) - g.z)
 	var n: float = _hills.get_noise_2d(p.x, p.y)
 	var open: float = 1.0 - 0.75 * smoothstep(-25.0, 25.0, p.y - front + 18.0)
 	var liquid: bool = int(_row["fill"]) >= 0
@@ -203,6 +212,11 @@ static func _woods(host: Node3D) -> void:
 		if keep > (0.10 + 0.9 * stand) * float(_row["trees"]) or slope > 3.4:
 			continue
 		trees.append(Transform3D(Basis(Vector3.UP, turn).scaled(Vector3(big, big * rng.range_f(0.85, 1.25), big)), Vector3(p.x, h - 0.15, p.y)))
+	if not _won.is_empty():
+		var clear: Callable = func(w: Transform3D) -> bool: return not ThreeTerraceCitadel.on_land(Vector2(w.origin.x, w.origin.z), 5.0)
+		trees = trees.filter(clear)
+		rocks = rocks.filter(clear)
+		roofs = roofs.filter(clear)
 	var land: Dictionary = Land.row()
 	var kind: String = "pine_far" if _row["ground"] == "snow" and land["tree"] == "tree_far" else land["tree"]
 	Undergrowth.many(host, kind, trees, {"leaf": "leaf_gold"} if land["blade"] == "leaf_gold" else {}, rng, true)

@@ -61,7 +61,12 @@ func _refresh() -> void:
 	body.add_child(UiKit.para("Three stars or more within %s." % ("the next summons" if StarRoad.until_sure(s) <= 1 else "%d summons" % StarRoad.until_sure(s)), 15, UiKit.SOFT))
 	var so_far: int = int(s.cursors.get("HERO", 0))
 	var other: String = Company.crack(s.root, s.clock.day(), s.company, "plaza")
-	foot.add_child(TermsPage.by_hand(other.format({"count": so_far}), 17) if other != "" else UiKit.para("%d summoned so far. No two alike, and none returned." % so_far, 15, UiKit.FAINT))
+	foot.add_child(TermsPage.by_hand(other.format({"count": so_far}), 17) if other != "" else UiKit.para(record(so_far, s.heroes.size()), 15, UiKit.FAINT))
+
+
+## The Master's own record. Two numbers, and nothing said about them.
+static func record(called: int, left: int) -> String:
+	return "Called: %d. Left: %d." % [called, left]
 
 
 func _pull_button(text: String, banner: String) -> Button:

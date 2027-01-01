@@ -23,6 +23,16 @@ static func _onto(k: CitadelKit, id: String) -> void:
 		k.carried(move if move != null else Transform3D(Basis.IDENTITY, ThreeTerraceCitadel.NOWHERE))
 
 
+## What follows is this piece of furniture, and goes where the Master put it. "" for what is built in.
+static func _piece_of(k: CitadelKit, id: String, thing: String) -> void:
+	if not ThreeTerraceCitadel.planned() or not ThreeTerraceCitadel.inside.has(id):
+		return
+	var move: Variant = ThreeTerraceCitadel.move_of(id)
+	var p: Vector3 = at(id)
+	if move != null:
+		k.carried(move if thing == "" else (move as Transform3D) * Transform3D(Basis.IDENTITY, p) * Inside.move(ThreeTerraceCitadel.inside, id, thing) * Transform3D(Basis.IDENTITY, -p))
+
+
 static func build(k: CitadelKit, id: String, level: int) -> void:
 	_onto(k, id)
 	var chosen: Dictionary = ThreeTerraceCitadel.dress.get(id, {})
@@ -181,13 +191,19 @@ static func _barracks(k: CitadelKit, level: int) -> void:
 	for i: int in 8:
 		var b: Vector3 = _bed(i)
 		b.y = 0.05
+		_piece_of(k, "barracks", "bed%d" % i)
 		k.bed(b, ["tatter", "canvas", "canvas_red", "hay"][(i * 3) % 4])
 		if (i < 4 and level >= 2) or (i >= 4 and level >= 3):
 			k.bed(b, ["canvas", "banner_blue", "tatter", "canvas_red"][i % 4], "dark_wood", 1.0)
+	_piece_of(k, "barracks", "")
 	k.torch(Vector3(p.x - 3.3, 0, zb + 0.5), 1.5).torch(Vector3(p.x + 3.2, 0, p.z + 0.1), 1.4)
+	_piece_of(k, "barracks", "chest")
 	k.crate(Vector3(p.x - 0.05, 0.05, p.z - 0.4), 0.42, 20.0)
+	_piece_of(k, "barracks", "bench")
 	k.piece("bench", Vector3(p.x + 1.2, 0.05, p.z - 0.45), 4.0, Vector3(0.8, 0.8, 0.9))
+	_piece_of(k, "barracks", "sack")
 	k.piece("sack", Vector3(p.x - 1.2, 0.05, p.z - 0.5), 0.0, Vector3.ONE * 0.8)
+	_piece_of(k, "barracks", "")
 	k.piece("shield", Vector3(p.x + 0.9, 1.5, zb + 0.24), 0.0, Vector3.ONE * 0.8)
 	# Washing on a line behind it, and what does not fit inside
 	k.piece("laundry", p + Vector3(4.25, 0, -1.5), -86.0)
@@ -198,7 +214,7 @@ static func _barracks(k: CitadelKit, level: int) -> void:
 		k.piece("sconce", Vector3(p.x - 2.6, 1.8, zb + 0.24))
 	if level >= 3:
 		k.piece("chimney", Vector3(p.x - 2.7, 0, zb - 0.45), 0.0, Vector3(0.9, 1.32, 0.9))
-		k.fires.append({"at": Vector3(p.x - 2.7, 6.4, zb - 0.45), "kind": "chimney"})
+		k.fire(Vector3(p.x - 2.7, 6.4, zb - 0.45), "chimney")
 	if level >= 4:
 		for i: int in 4:
 			var b: Vector3 = _bed(16 + i)
@@ -234,26 +250,35 @@ static func _mess(k: CitadelKit, level: int) -> void:
 	var zb: float = p.z - 2.7
 	for i: int in 2:
 		var t: Vector3 = p + Vector3(-1.8 + i * 3.3, 0.06, 0.95)
+		_piece_of(k, "mess", "table%d" % i)
 		k.table(t, 2.5, 0.8)
 		k.bench(t + Vector3(0, 0, -0.72), 2.3).bench(t + Vector3(0, 0, 0.72), 2.3)
 		k.piece("meal", t + Vector3(-0.6, 0.65, 0), 0.0, Vector3.ONE * 0.95)
 		k.piece("meal", t + Vector3(0.6, 0.65, 0), 180.0, Vector3.ONE * 0.95)
 		k.lamp(t + Vector3(0.35, 1.0, 0), 3.4, Color("ffba6a"), 0.9)
+	_piece_of(k, "mess", "")
 	k.piece("cook_hearth", p + Vector3(-0.7, 0.06, -2.05))
 	k.piece("chimney", p + Vector3(-0.7, 0, -3.1), 0.0, Vector3(0.9, 1.12 + 0.05 * level, 0.9))
 	k.lamp(p + Vector3(-0.7, 0.9, -1.0), 4.8, Color("ff9c48"), 1.6, true)
-	k.fires.append({"at": p + Vector3(-1.1, 1.5, -2.0), "kind": "steam"})
-	k.fires.append({"at": p + Vector3(-0.7, 5.0, -3.1), "kind": "chimney"})
-	k.piece("barrel", p + Vector3(-2.95, 0.06, -2.05)).piece("barrel_water", p + Vector3(-2.3, 0.06, -2.25), 0.0, Vector3.ONE * 0.85)
+	k.fire(p + Vector3(-1.1, 1.5, -2.0), "steam")
+	k.fire(p + Vector3(-0.7, 5.0, -3.1), "chimney")
+	_piece_of(k, "mess", "barrel")
+	k.piece("barrel", p + Vector3(-2.95, 0.06, -2.05))
+	_piece_of(k, "mess", "water")
+	k.piece("barrel_water", p + Vector3(-2.3, 0.06, -2.25), 0.0, Vector3.ONE * 0.85)
+	_piece_of(k, "mess", "board")
 	k.piece("table", p + Vector3(1.6, 0.06, -2.15), 0.0, Vector3(1.1, 1.1, 0.75))
 	k.piece("meal", p + Vector3(1.5, 0.86, -2.15), 10.0)
+	_piece_of(k, "mess", "")
 	k.piece("window", Vector3(p.x + 2.1, p.y + 1.12, zb + 0.24), 0.0, Vector3(0.7, 0.7, 0.8))
 	k.lamp(p + Vector3(2.1, 1.5, -1.9), 2.6, Color("ffc070"), 0.8)
 	k.piece("herbs", p + Vector3(0.9, 2.0, -2.0), 0.0, Vector3.ONE * 1.1)
 	k.piece("sack", p + Vector3(4.05, 0, -1.7)).piece("crate", p + Vector3(4.15, 0, -0.8), 14.0).piece("barrel", p + Vector3(4.1, 0, 0.1))
 	k.piece("firewood", p + Vector3(-4.15, 0, -1.4), 90.0)
 	if level >= 2:
+		_piece_of(k, "mess", "shelf")
 		k.piece("shelf", p + Vector3(3.15, 0.06, -1.5), -90.0, Vector3(0.9, 0.95, 0.9))
+		_piece_of(k, "mess", "")
 		k.piece("rug", p + Vector3(0, 0.06, 2.2), 0.0, Vector3(2.4, 1, 0.8))
 	if level >= 3:
 		k.piece("banner_wall", p + Vector3(-1.9, 2.15, -2.45))
@@ -313,36 +338,48 @@ static func _smithy(k: CitadelKit, level: int) -> void:
 	k.piece("chimney", p + Vector3(1.7, 0, back - 0.42), 0.0, Vector3(1.0, 1.12 + 0.06 * level, 1.0))
 	k.piece("forge_hearth", p + Vector3(1.7, 0.06, -1.52))
 	k.lamp(p + Vector3(1.6, 1.5, -0.3), 7.5, Color("ff7a2e"), 2.6, true)
-	k.fires.append({"at": p + Vector3(1.7, 5.0, back - 0.45), "kind": "forge"})
-	k.fires.append({"at": p + Vector3(1.7, 1.35, -1.4), "kind": "brazier"})
+	k.fire(p + Vector3(1.7, 5.0, back - 0.45), "forge")
+	k.fire(p + Vector3(1.7, 1.35, -1.4), "brazier")
 	k.piece("bellows", p + Vector3(3.0, 0.06, -1.35), 90.0)
+	_piece_of(k, "smithy", "anvil")
 	k.piece("anvil", p + Vector3(-0.3, 0.06, 0.1), 8.0)
+	_piece_of(k, "smithy", "rack")
 	k.piece("weapon_rack", p + Vector3(-2.1, 0.06, back + 0.42))
+	_piece_of(k, "smithy", "")
 	k.piece("window", p + Vector3(-0.35, 1.05, back + 0.24), 0.0, Vector3(0.72, 0.72, 0.8))
 	k.lamp(p + Vector3(-0.35, 1.5, back + 0.9), 2.6, Color("ffc070"), 0.8)
+	_piece_of(k, "smithy", "water")
 	k.piece("barrel_water", p + Vector3(0.05, 0.06, -1.55))
+	_piece_of(k, "smithy", "coal")
 	k.piece("coal_heap", p + Vector3(2.85, 0.06, 0.45), 0.0, Vector3(0.8, 0.8, 0.8))
+	_piece_of(k, "smithy", "table")
 	k.piece("table", p + Vector3(-2.75, 0.06, 0.95), 0.0, Vector3(0.75, 1.0, 1.0))
 	k.piece("hammer", p + Vector3(-3.0, 0.82, 1.12), 90.0, Vector3(0.6, 0.6, 0.6))
+	if level >= 3:
+		k.piece("sword", p + Vector3(-2.5, 0.80, 0.85), 90.0)
+	if level >= 4:
+		k.piece("weapon_rack", p + Vector3(-3.05, 0.06, 0.5), 90.0, Vector3(0.9, 0.9, 0.9))
+	_piece_of(k, "smithy", "")
 	k.piece("sign_hammer", p + Vector3(-3.62, 0.95, 1.75), 0.0, Vector3(1.1, 1.1, 1.1))
 	k.piece("firewood", p + Vector3(4.35, 0, -1.2), 90.0)
 	k.piece("bucket", p + Vector3(-3.0, 0.06, -0.55))
 	k.piece("lamp_post", p + Vector3(3.9, 0, 2.5), 180.0)
 	k.lamp(p + Vector3(3.4, 2.0, 2.5), 5.5, Color("ffb060"), 1.6)
 	if level >= 2:
+		_piece_of(k, "smithy", "anvil2")
 		k.piece("anvil", p + Vector3(2.1, 0.06, 0.95), -14.0)
+		_piece_of(k, "smithy", "wheel")
 		k.piece("grindstone", p + Vector3(-1.7, 0.06, 1.55), 20.0)
+		_piece_of(k, "smithy", "")
 		k.piece("ingots", p + Vector3(-4.35, 0, 0.6), 80.0)
 		k.piece("banner_pole", p + Vector3(-3.95, 0, 2.45))
 	if level >= 3:
 		k.piece("shield", p + Vector3(-1.05, 1.62, back + 0.27), 0.0, Vector3(0.8, 0.8, 0.8))
 		k.piece("banner_wall", p + Vector3(0.45, 2.15, back + 0.24), 0.0, Vector3(0.8, 0.8, 0.8))
-		k.piece("sword", p + Vector3(-2.5, 0.80, 0.85), 90.0)
 		k.piece("crate", p + Vector3(-4.4, 0, -0.9), 12.0)
 		k.piece("sack", p + Vector3(-4.5, 0, -1.75))
 		k.lamp(p + Vector3(-2.0, 1.4, 0.4), 4.0, Color("ff9c48"), 1.2)
 	if level >= 4:
-		k.piece("weapon_rack", p + Vector3(-3.05, 0.06, 0.5), 90.0, Vector3(0.9, 0.9, 0.9))
 		k.piece("ingots", p + Vector3(-4.35, 0, 1.5), 74.0).piece("barrel_water", p + Vector3(4.3, 0, 0.3))
 	if level >= 5:                            # two suits it is proud of stand at the front
 		for s: float in [-1.0, 1.0]:
@@ -358,22 +395,30 @@ static func _workshop(k: CitadelKit, level: int) -> void:
 		return
 	Architecture.house(k, p, 4.6, 4.2, level, "floor_wood")
 	# Saw bench on the left, still on the right: wood and glass under one roof
+	_piece_of(k, "workshop", "saw")
 	k.piece("saw_bench", p + Vector3(-1.05, 0.06, 0.1), 0.0, Vector3(0.9, 0.85, 0.9))
+	_piece_of(k, "workshop", "")
 	k.piece("lumber", p + Vector3(-3.1, 0.0, -0.4), 88.0)
+	_piece_of(k, "workshop", "glass")
 	k.piece("alembic", p + Vector3(1.05, 0.06, -0.75), 0.0, Vector3(0.95, 0.95, 0.9))
+	_piece_of(k, "workshop", "pot")
 	k.piece("cauldron", p + Vector3(1.55, 0.06, 0.65), 0.0, Vector3.ONE * 0.85, {"honey": "leaf"})
-	k.fires.append({"at": p + Vector3(1.55, 0.9, 0.65), "kind": "steam"})
+	k.fire(p + Vector3(1.55, 0.9, 0.65), "steam")
 	k.lamp(p + Vector3(1.2, 1.0, 0.2), 3.8, Color("9fe07a"), 1.0, true)
+	_piece_of(k, "workshop", "shelf")
 	k.piece("shelf", p + Vector3(-0.9, 0.06, -1.72), 0.0, Vector3(1.05, 0.95, 0.9))
+	_piece_of(k, "workshop", "")
 	k.piece("herbs", p + Vector3(1.1, 1.95, -1.4))
 	k.piece("window", p + Vector3(1.1, 1.0, -1.86), 0.0, Vector3(0.6, 0.62, 0.8))
 	k.lamp(p + Vector3(1.1, 1.4, -1.3), 2.4, Color("ffc070"), 0.7)
+	_piece_of(k, "workshop", "stool")
 	k.piece("stool", p + Vector3(-0.1, 0.06, 0.95), 0.0, Vector3.ONE * 0.9)
+	_piece_of(k, "workshop", "")
 	if level >= 2:
 		k.piece("shard", p + Vector3(0.15, 1.35, -1.55), 0.0, Vector3.ONE * 0.8, {"crystal": "crystal_violet"})
 		k.crate(p + Vector3(-1.95, 0.06, -0.9), 0.5, 10.0)
 		k.piece("chimney", p + Vector3(1.6, 0, -2.5), 0.0, Vector3(0.75, 1.12, 0.75))
-		k.fires.append({"at": p + Vector3(1.6, 4.8, -2.5), "kind": "steam"})
+		k.fire(p + Vector3(1.6, 4.8, -2.5), "steam")
 	if level >= 3:
 		k.piece("banner_pole", p + Vector3(2.7, 0, 1.95), 0.0, Vector3.ONE * 0.9, {"banner": "banner_blue"})
 		k.piece("cart", p + Vector3(-3.3, 0, 1.6), 80.0, Vector3.ONE * 0.9)
@@ -453,30 +498,38 @@ static func _quarters(k: CitadelKit, level: int) -> void:
 		k.piece("planter", p + Vector3(x, 0, 3.95), 0.0, Vector3(1.1, 1.0, 0.8))
 		k.piece("flowers", p + Vector3(x - 0.2, 0.33, 3.95)).piece("flowers", p + Vector3(x + 0.25, 0.33, 3.95), 90.0)
 	k.piece("chimney", p + Vector3(-2.6, 0.2, -2.2), 0.0, Vector3(0.85, 1.32, 0.85))
-	k.fires.append({"at": p + Vector3(-2.6, 6.5, -2.2), "kind": "chimney"})
+	k.fire(p + Vector3(-2.6, 6.5, -2.2), "chimney")
 	k.piece("rug", Vector3(p.x, p.y + 0.075, p.z + 1.45), 0.0, Vector3(6.8, 1, 2.3))
 	for i: int in 5:
 		var b: Vector3 = _suite(i)
+		_piece_of(k, "quarters", "bed%d" % i)
 		k.bed(b, "banner_blue" if i % 2 == 0 else "banner_red", "dark_wood")
 		if level >= 2:
 			k.bed(b, "banner_red" if i % 2 == 0 else "banner_blue", "dark_wood", 1.05)
+		_piece_of(k, "quarters", "")
 		k.piece("window", Vector3(b.x, HIGH + 1.4, zb + 0.24), 0.0, Vector3(0.52, 0.72, 0.8))
-		if i < 4:
+		if i < 4 and not ThreeTerraceCitadel.inside.get("quarters", {}).has("bed%d" % i):      # a screen only where there is still a row
 			k.piece("wall_plank_low", Vector3(b.x + 0.83, HIGH + 0.06, zb + 1.35), 90.0, Vector3(1.2, 1.35, 0.6), {"planks": "polished", "beam": "polished", "beam_dark": "polished"})
 	# Where they sit in the evening
+	_piece_of(k, "quarters", "table")
 	k.table(p + Vector3(-1.4, 0.07, 1.4), 1.6, 0.9, "dark_wood")
 	k.bench(p + Vector3(-1.4, 0.07, 0.6), 1.4).bench(p + Vector3(-1.4, 0.07, 2.2), 1.4)
 	k.piece("meal", p + Vector3(-1.4, 0.72, 1.4))
 	k.lamp(p + Vector3(-1.2, 1.3, 1.4), 5.0, Color("ffc27a"), 1.5)
+	_piece_of(k, "quarters", "books")
 	k.piece("bookcase", p + Vector3(-3.8, 0.06, 0.5), 90.0, Vector3(0.9, 0.9, 0.9))
+	_piece_of(k, "quarters", "chair")
 	k.piece("armchair", p + Vector3(2.7, 0.07, 1.5), -62.0)
+	_piece_of(k, "quarters", "")
 	k.piece("balcony", p + Vector3(-1.5, 2.55, 3.4 - 6.75), 0.0, Vector3(1.0, 0.9, 0.9))
 	for s: float in [-1.0, 1.0]:
 		k.piece("flower_pot", p + Vector3(s * 4.5, 0, 3.3))
 	if level >= 2:
 		k.piece("banner_pole", p + Vector3(4.6, 0, 2.6), 0.0, Vector3.ONE, {"banner": "banner_blue"})
 		k.piece("balcony", p + Vector3(1.5, 2.55, 3.4 - 6.75), 0.0, Vector3(1.0, 0.9, 0.9))
+		_piece_of(k, "quarters", "plant")
 		k.piece("flower_pot", p + Vector3(1.2, 0.07, 1.4), 0.0, Vector3.ONE * 1.2, {"clay": "gold"})
+		_piece_of(k, "quarters", "")
 	if level >= 3:                            # clipped trees and lamps by the door
 		for s: float in [-1.0, 1.0]:
 			k.piece("cypress", p + Vector3(0.8 + s * 1.35, 0, 4.0), 0.0, Vector3.ONE * 0.55)

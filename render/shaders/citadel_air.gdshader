@@ -4,8 +4,9 @@ render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabl
 // Smoke, embers, leaves, birds, fireflies and motes. Each instance lives its whole looping life in here,
 // so a hundred of them cost the processor nothing.
 // INSTANCE_CUSTOM: x = kind, y = phase 0..1, z = life in seconds, w = size. The transform is where it starts.
-// Kinds: 0 smoke, 1 ember, 2 leaf, 3 bird, 4 firefly, 5 dust, 6 steam, 7 spray, 8 falling snow or ash
+// Kinds: 0 smoke, 1 ember, 2 leaf, 3 bird, 4 firefly, 5 dust, 6 steam, 7 spray, 8 falling snow or ash, 9 what falls from the trees in spring and autumn
 uniform float night : hint_range(0.0, 1.0) = 0.0;
+uniform vec3 season = vec3(0.0);
 uniform vec3 sky_light : source_color = vec3(1.0);
 
 varying flat vec3 tint;
@@ -42,10 +43,14 @@ void vertex() {
 		size *= 1.0 - t * 0.7;
 		tint = base * 2.2;
 		solid = step(t, 0.55 + n * 0.45);
-	} else if (kind < 2.5) {                                      // leaf
+	} else if (kind < 2.5 || kind > 8.5) {                                      // leaf
 		at = vec3(t * 13.0 + sin(t * 11.0 + n * 6.0) * 0.8, (1.0 - t) * (3.0 + m * 3.0) + abs(sin(t * 14.0 + n * 5.0)) * 0.35, (n - 0.5) * 9.0 + t * 3.0);
 		spin = t * 21.0 + n * 6.0;
 		flap = 0.35 + 0.65 * abs(cos(t * 24.0 + m * 6.0));
+		if (kind > 8.5) {
+			solid = step(INSTANCE_CUSTOM.y + 0.01, max(season.y, season.x * 0.6));
+			tint = mix(tint, vec3(0.86, 0.50, 0.58) * sky_light, step(season.y, season.x));
+		}
 	} else if (kind < 3.5) {                                      // bird
 		float a = run * 6.2831;
 		at = vec3(cos(a) * (9.0 + INSTANCE_CUSTOM.y * 6.0), sin(a * 2.0) * 0.8, sin(a) * 5.0);

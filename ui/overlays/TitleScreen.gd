@@ -303,11 +303,11 @@ func _register_form(status: int, small: bool) -> Control:
 	var c: VBoxContainer = UiKit.col([], 8)
 	var back: Button = null
 	if status == IronmanSerializer.Status.NEWER:
-		c.add_child(UiKit.para("The saved account was last played in a newer version of the game. Nothing is wrong with it. Update the game and it opens.", 15, UiKit.GOLD))
+		c.add_child(UiKit.para(SaveCopy.said(status), 15, UiKit.GOLD))
 	elif status != IronmanSerializer.Status.DAMAGED:
 		back = UiKit.sign_button("back", "Back", func() -> void: _show_form(false))
 	elif status == IronmanSerializer.Status.DAMAGED:
-		c.add_child(UiKit.para("The saved account is damaged and cannot be opened. Registering a new one replaces it.", 15, UiKit.RED))
+		c.add_child(UiKit.para(SaveCopy.said(status) + " Registering a new account replaces it.", 15, UiKit.RED))
 	_seed = LineEdit.new()
 	_seed.placeholder_text = "Seed: a word, or nothing"
 	_seed.custom_minimum_size.y = UiKit.TOUCH
@@ -321,6 +321,16 @@ func _register_form(status: int, small: bool) -> Control:
 	_about.custom_minimum_size.y = 40
 	_about.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	c.add_child(_about)
+	if status != IronmanSerializer.Status.NEWER:
+		var told: Label = UiKit.para("", 15, UiKit.GOLD)
+		told.visible = false
+		c.add_child(UiKit.button("Open a copy of a save", "", func() -> void:
+			CopyOfSave.open(func(words: String, ok: bool) -> void:
+				if ok:
+					_enter()
+				told.text = words
+				told.visible = not ok), "log"))
+		c.add_child(told)
 	_new = Pennant.button("Register", "", true, _register)
 	_new.disabled = status == IronmanSerializer.Status.NEWER         # it would be written over
 	_new.custom_minimum_size.y = UiKit.TOUCH if small else 56.0

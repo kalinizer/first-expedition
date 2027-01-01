@@ -10,6 +10,11 @@ static func row() -> Dictionary:
 	return all["lands"].get(name, all["lands"]["First"])
 
 
+## Whether it has a year at all: where palms, cactus and the big caps grow, one day is like the other.
+static func turns() -> bool:
+	return not HomeDimension.row(ThreeTerraceCitadel.dimension)["look"]["plant"][0] in ["palm", "cactus", "cap"]
+
+
 static func green() -> String:
 	return row()["green"]
 

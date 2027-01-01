@@ -320,6 +320,10 @@ func dress_building(id: String, part: String, choice: String) -> Dictionary:
 	return _done(session.dress_building(id, part, choice), "dress_building", [id, part, choice])
 
 
+func move_inside(id: String, thing: String, x: int, z: int, deg: int) -> Dictionary:
+	return _done(session.move_inside(id, thing, x, z, deg), "move_inside", [id, thing, x, z, deg])
+
+
 func lay_garden(list: Array) -> Dictionary:
 	return _done(session.lay_garden(list), "lay_garden", [list])
 
@@ -502,6 +506,14 @@ func use_item(hero_id: String, item_id: String) -> Dictionary:
 
 func start_dig(id: String) -> Dictionary:
 	return _done(session.start_dig(id), "start_dig", [id])
+
+
+func take_land(way: int) -> Dictionary:
+	return _done(session.take_land(way), "take_land", [way])
+
+
+func use_land(which: int, use: String) -> Dictionary:
+	return _done(session.use_land(which, use), "use_land", [which, use])
 
 
 func restore_ward(ward: int) -> Dictionary:

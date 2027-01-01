@@ -110,6 +110,8 @@ func _pace() -> void:
 	near(Pace.step(Pace.LEAST, 40.0, 38.0, 0.0), Pace.LEAST, "and never below the floor")
 	near(Pace.step(0.8, 16.7, 8.0, 1.0), 0.8, "it waits before it dares to be finer again")
 	check(Pace.step(0.8, 16.7, 8.0, 10.0) > 0.8, "and then does")
+	near(Pace.step(1.0, 33.4, 20.0, 0.0, 1000.0 / Pace.SAVED), 1.0, "with the battery saver thirty pictures a second are as they should be")
+	same([Pace.cap(true, false, true), Pace.cap(false, false, true), Pace.cap(true, true, true), Pace.cap(true, true, false)], [60, 0, 30, 10], "sixty on a handheld, thirty to save the battery, ten behind another window")
 	check(Quality.tears("Adreno (TM) 825") and not Quality.tears("Adreno (TM) 740") and not Quality.tears("Mali-G715"), "only the chips that tear a picture are given smoothed edges")
 
 

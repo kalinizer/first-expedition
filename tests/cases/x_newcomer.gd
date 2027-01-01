@@ -36,7 +36,8 @@ func run() -> void:
 	await suite.process_frame
 	check(main.hud._map.visible and main.hud.pins._wanted == "", "with five people the map is there and the name may fade")
 	g.wait_until_dawn()
-	same(main._daylight(), s.clock.smooth_hour(), "from the second day on the sky keeps the clock")
+	near(fmod(main._daylight(), 24.0), s.clock.smooth_hour(), "from the second day on the sky keeps the clock", 0.001)
+	same(int(main._daylight() / 24.0), s.clock.day() - 1, "and knows which day it is, or every day would have the same weather")
 
 	var path: String = Report.write(s)
 	var zip: ZIPReader = ZIPReader.new()

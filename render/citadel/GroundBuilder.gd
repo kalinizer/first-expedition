@@ -50,6 +50,11 @@ static func build(host: Node3D) -> Array[CitadelKit]:
 			(host as ThreeTerraceCitadel)._garden_node = laid.node()
 			host.add_child((host as ThreeTerraceCitadel)._garden_node)
 			out.append(laid)
+	if not ThreeTerraceCitadel.land.is_empty():
+		var won: CitadelKit = CitadelKit.new()
+		OutlandBuilder.build(won, look, lamp)
+		host.add_child(won.node())
+		out.append(won)
 	var under: CitadelKit = CitadelKit.new()
 	under.fine = 0.0
 	SceneryBuilder.hold(under, look, rng)
@@ -116,7 +121,7 @@ static func _things() -> Dictionary:
 static func has_room(p: Vector2, r: float, t: int) -> bool:
 	var g: Vector3 = ThreeTerraceCitadel.RING[t]
 	var by: Vector2 = p - Vector2(g.x, g.y)
-	if by.length() > ThreeTerraceCitadel.edge(t, by) - r - (0.4 if not ThreeTerraceCitadel.planned() else 0.9):
+	if by.length() > ThreeTerraceCitadel.seed_edge(t, by) - r - (0.4 if not ThreeTerraceCitadel.planned() else 0.9):
 		return false
 	for thing: Vector3 in _taken:
 		if p.distance_to(Vector2(thing.x, thing.y)) < thing.z + r:
@@ -302,19 +307,20 @@ static func _edge(k: CitadelKit, edge: PackedVector2Array, c: Vector2, y: float,
 					var h: float = high * (0.55 + 0.45 * absf(sin(i * 2.3)))
 					k.piece("fallen_wall" if i % 2 == 0 else "rock_c", Vector3.ZERO, 0.0 if i % 4 < 2 else 180.0, Vector3(wide * 0.36, h / 2.2, 1.1) if i % 2 == 0 else Vector3(1.0, h, 0.8), {"ancient": wall, "rock": wall})
 		k.at(Vector3.ZERO)
-		if i % 8 == 4:
-			var at: Vector2 = mid - out * 0.9
+		var at: Vector2 = mid - out * 0.9
+		if i % 8 == 4 and not OutlandBuilder.used(at, 1.1):
 			DimensionBuilder._post_lamp(k, Vector3(at.x, y, at.y), 1.9, lamp)
 
 
 # ------------------------------------------------------------------ the thing in the middle of each ward
 
 static func _middle(k: CitadelKit, t: int, look: Dictionary, lamp: Color, rng: DeterministicStream) -> void:
-	var g: Vector3 = ThreeTerraceCitadel.RING[t]
+	var g: Vector3 = ThreeTerraceCitadel.SEED_RING[t]
 	var y: float = ThreeTerraceCitadel.FLOOR[t]
 	if t == 0:
 		_heart(k, ThreeTerraceCitadel.LANTERN_PLAZA, y, look, lamp, rng)
 		k.campfire(ThreeTerraceCitadel.moved(Vector3(-5.6, 0, 12.0)))      # where people sit of an evening
+		_stumps(k)
 		return
 	# Straight ahead first, and round the ward from there until there is room
 	var from: float = PI / 2.0 if t == 1 else -PI / 2.0
@@ -325,11 +331,21 @@ static func _middle(k: CitadelKit, t: int, look: Dictionary, lamp: Color, rng: D
 			if not has_room(p, 2.6, t):
 				continue
 			_take(p, 3.0)
+			var into: CitadelKit = k if not Garden.lies(ThreeTerraceCitadel.garden.filter(func(i: Dictionary) -> bool: return i["kind"] == "bare"), t, p, 0.6) else CitadelKit.new()
 			if t == 1:
-				_well(k, Vector3(p.x, y, p.y), look, lamp)
+				_well(into, Vector3(p.x, y, p.y), look, lamp)
 			else:
-				_head(k, Vector3(p.x, y, p.y), look, lamp, rng)
+				_head(into, Vector3(p.x, y, p.y), look, lamp, rng)
 			return
+
+
+## A sawn piece of trunk wherever somebody sits down in the open, or they would sit on air.
+static func _stumps(k: CitadelKit) -> void:
+	var n: int = 0
+	for at: Vector3 in CitadelCrowd.open_seats():
+		n += 1
+		k.drum(at - Vector3(0, 0.05, 0), 0.27 + 0.02 * (n % 3), 0.24 + 0.02 * (n % 2), 0.47, "logs", "planks", 9)
+		_take(Vector2(at.x, at.z), 0.5)
 
 
 ## Where the lanterns of the dead stand. They need the outer half of it, so only the middle may rise.
@@ -423,7 +439,7 @@ static func _head(k: CitadelKit, p: Vector3, look: Dictionary, lamp: Color, rng:
 # ------------------------------------------------------------------ houses and what grows
 
 static func _houses(k: CitadelKit, t: int, look: Dictionary, lamp: Color, rng: DeterministicStream) -> void:
-	var g: Vector3 = ThreeTerraceCitadel.RING[t]
+	var g: Vector3 = ThreeTerraceCitadel.SEED_RING[t]
 	var left: int = [8, 6, 4][t]
 	var heaps: int = 0
 	var first: int = rng.range_i(0, 9)
@@ -431,7 +447,7 @@ static func _houses(k: CitadelKit, t: int, look: Dictionary, lamp: Color, rng: D
 		if left == 0:
 			break
 		var a: float = PI * 0.95 + (float((i * 11) % 26) + rng.range_f(0.0, 0.8)) / 26.0 * PI * 1.1
-		var p: Vector2 = Vector2(g.x, g.y) + Vector2.from_angle(a) * (ThreeTerraceCitadel.edge(t, Vector2.from_angle(a)) - rng.range_f(3.0, 5.4))
+		var p: Vector2 = Vector2(g.x, g.y) + Vector2.from_angle(a) * (ThreeTerraceCitadel.seed_edge(t, Vector2.from_angle(a)) - rng.range_f(3.0, 5.4))
 		if not has_room(p, 1.9, t):
 			continue
 		_take(p, 2.1)
@@ -495,11 +511,11 @@ static func _house(k: CitadelKit, p: Vector3, yaw: float, look: Dictionary, rng:
 
 
 static func _plants(k: CitadelKit, t: int, look: Dictionary, rng: DeterministicStream) -> void:
-	var g: Vector3 = ThreeTerraceCitadel.RING[t]
+	var g: Vector3 = ThreeTerraceCitadel.SEED_RING[t]
 	var left: int = [24, 18, 15][t]
 	for i: int in 140:
 		var a: float = rng.range_f(0, TAU)
-		var p: Vector2 = Vector2(g.x, g.y) + Vector2.from_angle(a) * ThreeTerraceCitadel.edge(t, Vector2.from_angle(a)) * rng.range_f(0.5, 0.96)
+		var p: Vector2 = Vector2(g.x, g.y) + Vector2.from_angle(a) * ThreeTerraceCitadel.seed_edge(t, Vector2.from_angle(a)) * rng.range_f(0.5, 0.96)
 		var h: float = rng.range_f(1.0, 1.6) if sin(a) > 0.0 else rng.range_f(2.2, 3.8)      # low toward the camera
 		if left == 0 or not has_room(p, 0.7, t):
 			continue

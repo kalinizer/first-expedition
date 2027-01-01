@@ -72,6 +72,38 @@ static func read_all(v: Variant) -> Array[Dictionary]:
 	return out
 
 
+# ------------------------------------------------------------------ clearing the ground
+
+## The first spot that is marked for clearing, as its place in the list, or -1.
+static func to_clear(c: CitadelState) -> int:
+	for i: int in c.garden.size():
+		if c.garden[i]["kind"] == "mark":
+			return i
+	return -1
+
+
+static func marks(c: CitadelState) -> int:
+	return c.garden.filter(func(i: Dictionary) -> bool: return i["kind"] == "mark").size()
+
+
+## One person, one hour. What grew, lay or ran there is gone afterwards, and some of it is of use.
+static func work(s: GameSession) -> void:
+	var i: int = to_clear(s.citadel)
+	if i < 0:
+		return
+	s.citadel.cleared_hours += 1.0
+	if s.citadel.cleared_hours < float(table()["clear"]["hours"]):
+		return
+	s.citadel.cleared_hours = 0.0
+	s.citadel.scrap += int(table()["clear"]["scrap"])
+	var next: Array[Dictionary] = s.citadel.garden.duplicate(true)
+	next[i]["kind"] = "bare"
+	s.citadel.garden = next
+	if to_clear(s.citadel) < 0:
+		s.say(str(table()["clear"]["done"]))
+		s.crew_home()
+
+
 # ------------------------------------------------------------------ may it lie there
 
 ## What is wrong with something of this width here, or "". Cheap: it is asked for every centimetre a finger moves.
@@ -88,7 +120,7 @@ static func at_fault(c: CitadelState, plan: Dictionary, kind: String, ward: int,
 				continue
 			if HomePlan._apart(Layout.corners(o), p) < (0.0 if kinds()[kind].has("surface") or kind == "way" else wide) + 0.01:
 				return "%s stands there" % Layout.called(c, key)
-	if kind == "way" or kinds()[kind].has("surface"):
+	if kind in ["way", "mark", "bare"] or kinds()[kind].has("surface"):
 		return ""
 	if ward == 0 and p.distance_to(plan["lanterns"]) < Layout.LANTERNS + wide:
 		return "The lanterns of the dead stand there"
@@ -144,7 +176,7 @@ static func bars(list: Array, ward: int) -> Array[PackedVector2Array]:
 ## Whether something of the garden lies within this distance: what grew there by itself is gone then.
 static func lies(list: Array, ward: int, p: Vector2, r: float) -> bool:
 	for item: Dictionary in list:
-		if int(item["ward"]) != ward:
+		if int(item["ward"]) != ward or item["kind"] == "mark":
 			continue
 		var wide: float = float(kinds()[item["kind"]]["wide"]) + r
 		var at: PackedVector2Array = points(item)
@@ -158,7 +190,7 @@ static func lies(list: Array, ward: int, p: Vector2, r: float) -> bool:
 
 ## All of it that stands up, and is not just ground to walk on.
 static func standing(list: Array) -> Array:
-	return list.filter(func(item: Dictionary) -> bool: return item["kind"] != "way" and not kinds()[item["kind"]].has("surface"))
+	return list.filter(func(item: Dictionary) -> bool: return not item["kind"] in ["way", "bare", "mark"] and not kinds()[item["kind"]].has("surface"))
 
 
 ## Where people can sit that the Master put there: [ward, place, the way they face]. Two on a bench, four at a table.
@@ -254,6 +286,8 @@ static func wrong(c: CitadelState, now: Array, cleared: int) -> String:
 	for item: Dictionary in now:
 		if read(item) != item:
 			return "Nobody knows what that is"
+		if item["kind"] == "bare" and not c.garden.has(item):
+			return "Nobody has cleared that yet"
 		if item["kind"] == "trophy":
 			if int(table()["trophies"][item["hue"]]["floor"]) > cleared or now.filter(func(i: Dictionary) -> bool: return i["hue"] == item["hue"]).size() > 1:
 				return "Nobody has brought that back"
