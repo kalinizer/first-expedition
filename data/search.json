@@ -1,0 +1,31 @@
+{
+	"skip": ["who", "whom", "what", "did", "does", "do", "the", "a", "an", "was", "were", "is", "has", "have", "had", "ever", "on", "at", "in", "of", "to", "from", "out", "up", "down", "by", "one", "someone", "somebody", "anyone", "me", "floor"],
+	"ask": [["Saved someone", "who saved"], ["Felled a boss", "who struck down a boss"], ["Said no", "who refused"], ["Died", "who died"]],
+	"also": {
+		"rescue": "saved save saves rescued rescue rescues pulled pull pulls got helped carried dragged",
+		"fetched": "fetched fetch brought bring carried carry saved rescued home",
+		"boss": "boss struck strike killed kill slew beat felled fell",
+		"death": "died die dies dead killed fell lost",
+		"came_late": "late died dead nobody came",
+		"taken": "taken dragged lost",
+		"refused": "refused refuse said no disobeyed",
+		"avenged": "avenged avenge killed ended",
+		"killer": "got away escaped weapon",
+		"won": "won win cleared clear took take",
+		"lost": "lost lose failed fail",
+		"synthesis": "gave given used synthesis spent",
+		"sent_away": "sent send away gone left",
+		"retired": "retired retire stopped quit",
+		"promoted": "promoted promote stars chamber",
+		"revolt": "revolt rebelled against stood",
+		"walked": "walked left quit gone",
+		"burned": "burned burnt fire burning house",
+		"chamber": "chamber died lost promotion",
+		"altar": "altar died lost",
+		"example": "example punished punish",
+		"gate": "gate sent banished",
+		"revived": "revived revive brought back",
+		"school": "founded school taught",
+		"found": "found worked solved"
+	}
+}

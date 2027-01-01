@@ -9,6 +9,10 @@ signal market_requested
 var tab: String = "all"
 var picked: String = ""
 var _tabs: HBoxContainer
+var comparing: bool = false            # two are being chosen, to be put side by side
+var pair: Array[String] = []
+var _compare: Button                   # in the head line, underlined while two are being chosen
+var _ask: LineEdit                     # the question put to what has happened, see Search
 
 
 func _ready() -> void:
@@ -16,6 +20,20 @@ func _ready() -> void:
 	_tabs = UiKit.row([], 0)
 	panel.get_child(0).add_child(_tabs)
 	panel.get_child(0).move_child(_tabs, 1)
+	_compare = UiKit.tab("Compare", false, func() -> void:
+		comparing = not comparing
+		pair.clear()
+		tab = "all"
+		_refresh())
+	title_row.add_child(_compare)
+	title_row.move_child(_compare, title_row.get_child_count() - 2)
+	_ask = LineEdit.new()
+	_ask.placeholder_text = "Who did what?"
+	_ask.clear_button_enabled = true
+	_ask.custom_minimum_size.y = UiKit.TOUCH
+	_ask.text_changed.connect(func(_text: String) -> void: _refresh())
+	panel.get_child(0).add_child(_ask)
+	panel.get_child(0).move_child(_ask, 2)
 	EventBus.state_changed.connect(_refresh)
 	_refresh()
 
@@ -28,11 +46,19 @@ func _refresh() -> void:
 	if s == null:
 		return
 	var sets: Dictionary = {"all": s.heroes.duplicate(), "rest": s.heroes.filter(func(h: HeroData) -> bool: return h.station == "barracks" and not WoundTag.hurt(h)), "hurt": s.heroes.filter(WoundTag.hurt)}
-	for t: Array in [["all", "All"], ["rest", "Resting"], ["hurt", "Hurt"]]:
-		_tabs.add_child(UiKit.grow(UiKit.tab("%s %d" % [t[1], (sets[t[0]] as Array).size()], tab == t[0], func() -> void:
+	_ask.visible = tab == "deeds"
+	for t: Array in [["all", "All"], ["rest", "Resting"], ["hurt", "Hurt"], ["deeds", "Deeds"]]:
+		_tabs.add_child(UiKit.grow(UiKit.tab("%s %d" % [t[1], (sets[t[0]] as Array).size()] if sets.has(t[0]) else str(t[1]), tab == t[0], func() -> void:
 			tab = t[0]
 			_scroll.scroll_vertical = 0
 			_refresh())))
+	if tab == "deeds":
+		_deeds(s)
+		return
+	_compare.visible = s.heroes.size() >= 2
+	_compare.text = "Stop" if comparing else "Compare"
+	if comparing:
+		body.add_child(UiKit.para("Tap two people.", 15, UiKit.MARK))
 	var people: Array = sets[tab]
 	people.sort_custom(func(a: HeroData, b: HeroData) -> bool: return a.star_rank * 1000 + a.level > b.star_rank * 1000 + b.level)
 	for h: HeroData in people:
@@ -73,6 +99,33 @@ func _refresh() -> void:
 		_scroll.scroll_vertical = down
 
 
+## What happened, and who did it. Pressing a line opens the page of the one who did, while they are here.
+func _deeds(s: GameSession) -> void:
+	if _ask.text == "":
+		var ask: HFlowContainer = HFlowContainer.new()
+		for q: Array in Tables.table("search")["ask"]:
+			ask.add_child(UiKit.tab(str(q[0]), false, func() -> void:
+				_ask.text = str(q[1])
+				_refresh()))
+		body.add_child(ask)
+	var found: Array[Dictionary] = Search.find(s, _ask.text)
+	for d: Dictionary in found:
+		var said: Label = UiKit.para(Deeds.line(d), 15)
+		var when: Label = UiKit.label("Day %d" % int(d["day"]), 13, UiKit.FAINT, "mono")
+		var doer: HeroData = s.hero(str(d["who"][0])) if not (d["who"] as Array).is_empty() else null
+		if doer == null:
+			body.add_child(UiKit.pad(UiKit.col([said, when], 0), 6, 4, 6, 4))
+			continue
+		var line: VBoxContainer = UiKit.col([said, when], 0)
+		var b: Button = UiKit.line_button(PersonRow.line(doer, line, Vector2(34, 40)), doer.hero_id == picked, func() -> void:
+			picked = doer.hero_id
+			chosen.emit(doer.hero_id)
+			_refresh(), 66.0)
+		body.add_child(b)
+	if found.is_empty():
+		body.add_child(UiKit.para("Nothing like that has happened." if not Deeds.all(s).is_empty() else "Nothing has happened yet.", 15, UiKit.SOFT))
+
+
 ## Their page was closed.
 func let_go() -> void:
 	picked = ""
@@ -83,7 +136,22 @@ func let_go() -> void:
 func _row(h: HeroData) -> Button:
 	var hurt: bool = WoundTag.hurt(h)
 	var troubled: bool = h.stress >= 65.0 or h.loyalty < 25.0
-	return PersonRow.make(h, h.hero_id == picked, func() -> void:
+	return PersonRow.make(h, pair.has(h.hero_id) if comparing else h.hero_id == picked, func() -> void:
+		if comparing:
+			_choose(h.hero_id)
+			return
 		picked = h.hero_id
 		chosen.emit(h.hero_id)
 		_refresh(), "Hurt, " + WoundTag.left(h) if hurt else "Lv %d, %s" % [h.level, Psyche.mood(h).to_lower()], UiKit.RED if hurt or troubled else UiKit.SOFT, true)
+
+
+func _choose(id: String) -> void:
+	if pair.has(id):
+		pair.erase(id)
+	else:
+		pair.append(id)
+	if pair.size() == 2:
+		get_parent().add_child(Compare.of(GameState.session.hero(pair[0]), GameState.session.hero(pair[1])))
+		comparing = false
+		pair.clear()
+	_refresh()
