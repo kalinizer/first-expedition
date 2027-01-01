@@ -8,7 +8,7 @@ var _said: String = ""
 
 
 func _ready() -> void:
-	setup("Sparring Arena", 1.0, 1.0, true, "duel")
+	setup("Who spars with whom?", 1.0, 1.0, true, "duel")
 	_cols = UiKit.row([], 14)
 	_cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.add_child(_cols)

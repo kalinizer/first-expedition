@@ -19,7 +19,7 @@ static func make(building: String) -> InsideOverlay:
 
 
 func _ready() -> void:
-	setup("%s, inside" % CitadelState.rows()[id]["name"], "hand", 0.5)
+	setup("What is in the %s?" % CitadelState.rows()[id]["name"], "hand", 0.5)
 	_plan = FloorPlan.new()
 	_plan.id = id
 	_plan.size_flags_horizontal = Control.SIZE_EXPAND_FILL

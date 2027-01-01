@@ -8,7 +8,7 @@ var _cols: HBoxContainer
 
 
 func _ready() -> void:
-	setup("Bloodline Altar", 1.0, 1.0, true, "eye")
+	setup("Whose blood changes?", 1.0, 1.0, true, "eye")
 	_cols = UiKit.row([], 24)
 	_cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.add_child(_cols)

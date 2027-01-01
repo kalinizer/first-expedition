@@ -8,7 +8,7 @@ var _shown: String = ""          # the reaction to the last gift, "" before the 
 
 
 func _ready() -> void:
-	setup("Choose a gift", "gift", 0.62)
+	setup("What will you give?", "gift", 0.62)
 	if hero_id == "" and not GameState.session.heroes.is_empty():
 		hero_id = GameState.session.heroes[0].hero_id
 	_room = UiKit.col([], 8)

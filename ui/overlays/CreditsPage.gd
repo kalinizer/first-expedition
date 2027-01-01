@@ -4,7 +4,7 @@ class_name CreditsPage extends Sheet
 
 
 func _ready() -> void:
-	setup("Credits", 0.86, 0.90, true, "log")
+	setup("Who made this?", 0.86, 0.90, true, "log")
 	var list: VBoxContainer = UiKit.col([], 8)
 	for block: Dictionary in table()["blocks"]:
 		match str(block["kind"]):

@@ -270,7 +270,7 @@ func _open_server() -> void:
 func _open_news() -> void:
 	var page: Sheet = Sheet.new()
 	add_child(page)
-	page.setup("News", 0.64, 0.86, true, "log")
+	page.setup("What is new?", 0.64, 0.86, true, "log")
 	var list: VBoxContainer = UiKit.col([], 14)
 	for n: Dictionary in Tables.table("news")["items"]:
 		list.add_child(UiKit.col([UiKit.label(n["kind"], 13, UiKit.MARK, "strong"), UiKit.para(n["title"], 20, UiKit.TEXT), UiKit.para(n["text"], 15)], 1))
@@ -288,7 +288,7 @@ func _open_news() -> void:
 func _open_account() -> void:
 	var page: Sheet = Sheet.new()
 	add_child(page)
-	page.setup("Account", 0.56, 0.74, true, "person")
+	page.setup("Which account?", 0.56, 0.74, true, "person")
 	var dead: int = (_account.get("memorial", {}).get("fallen", []) as Array).size()
 	page.body.add_child(UiKit.para("%s, %d in the ground. Floor %d is open." % [_whose(), dead, mini(int(_account.get("floors_cleared", 0)) + 1, TowerGenerator.top_floor())], 17, UiKit.TEXT))
 	page.body.add_child(UiKit.para("ID %08d, %s" % [absi(int(_account.get("root", 0))) % 100000000, "???" if bool(_account.get("rank_hidden", false)) and int(_account.get("floors_cleared", 0)) == 0 else str(_account.get("difficulty", ""))], 15))

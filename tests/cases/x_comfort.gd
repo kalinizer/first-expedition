@@ -21,6 +21,7 @@ func run() -> void:
 	await _undo_on_screen(g)
 	await _search(g)
 	await _side_by_side(g)
+	await _questions(g)
 	g.session = was
 	UiKit.set_left_handed(false)
 	DirAccess.remove_absolute(Sound.settings_path)
@@ -434,3 +435,51 @@ func _side_by_side(g: Node) -> void:
 			check(page.panel.get_global_rect().end.x <= at.x + 1.0, "it fits %s" % at)
 		port.queue_free()
 		await _wait()
+
+
+## Every page is headed by the question it answers. Reports of what has already happened, a contract and places called by name are not.
+func _questions(g: Node) -> void:
+	var titles: Array[String] = []
+	var said: RegEx = RegEx.create_from_string("\\.setup\\(\"([^\"]+)\"|\\tsetup\\(\"([^\"]+)\"")
+	var folders: Array[String] = ["res://ui"]
+	while not folders.is_empty():
+		var folder: String = folders.pop_back()
+		for sub: String in DirAccess.get_directories_at(folder):
+			folders.append(folder + "/" + sub)
+		for file: String in DirAccess.get_files_at(folder):
+			if file.ends_with(".gd"):
+				for m: RegExMatch in said.search_all(FileAccess.get_file_as_string(folder + "/" + file)):
+					titles.append(m.get_string(1) + m.get_string(2))
+	check(titles.size() > 25, "the pages' titles were found (%d)" % titles.size())
+	var not_asked: Array = titles.filter(func(t: String) -> bool: return not t.ends_with("?"))
+	check(not_asked.is_empty(), "each is a question: %s" % str(not_asked))
+	var s: GameSession = account(95, 2)
+	s.floors_cleared = 12
+	g.session = s
+	for at: Vector2i in SMALL:
+		var port: SubViewport = _port(at)
+		var drawer: ArchiveOverlay = ArchiveOverlay.new()
+		port.add_child(drawer)
+		await _wait()
+		for tab: String in ArchiveOverlay.ASKS:
+			drawer.tab = tab
+			drawer._show()
+			await _wait()
+			check(drawer.heading.text == ArchiveOverlay.ASKS[tab] and not _trimmed(drawer.heading), "%s is headed %s on %s" % [tab, drawer.heading.text, at])
+		port.queue_free()
+		await _wait()
+		port = _port(at)
+		var people: RosterOverlay = RosterOverlay.new()
+		port.add_child(people)
+		await _wait(5)
+		check(not _trimmed(people.heading), "the question fits the narrow panel on %s" % at)
+		people.tab = "deeds"
+		people._refresh()
+		await _wait()
+		check(people.heading.text == "Who did what?", "and changes with what the panel shows")
+		port.queue_free()
+		await _wait()
+
+
+static func _trimmed(l: Label) -> bool:
+	return l.get_theme_font("font").get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, l.get_theme_font_size("font_size")).x > l.size.x - 2.0

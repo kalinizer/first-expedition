@@ -7,6 +7,7 @@ signal closed
 var body: VBoxContainer
 var foot: VBoxContainer
 var title_row: HBoxContainer
+var heading: Label                     # the question this panel answers
 var panel: PanelContainer
 var _scroll: ScrollContainer
 
@@ -30,7 +31,8 @@ func setup(title: String, sign: String = "", width: float = 0.44) -> void:
 	title_row.custom_minimum_size.y = UiKit.TOUCH
 	if sign != "":
 		title_row.add_child(UiKit.glyph(sign, 22, UiKit.MARK))
-	title_row.add_child(UiKit.fit(title, 24, UiKit.TEXT, "title"))
+	heading = UiKit.named(title, 24, UiKit.TEXT, 17)
+	title_row.add_child(heading)
 	title_row.add_child(UiKit.sign_button("close", "Close", close))
 	body = UiKit.col([], 9)
 	foot = UiKit.col([], 8)

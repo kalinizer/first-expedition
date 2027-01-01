@@ -9,7 +9,7 @@ var _cols: VBoxContainer
 
 
 func _ready() -> void:
-	setup("The house", 1.0, 1.0, true, "hand")
+	setup("Who runs the house?", 1.0, 1.0, true, "hand")
 	_said = UiKit.fit("", 15, UiKit.SOFT)
 	head(_said)
 	title_row.get_child(-2).visible = false          # the fitted label does the pushing

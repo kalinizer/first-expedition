@@ -15,7 +15,7 @@ var _told: Label
 
 
 func _ready() -> void:
-	setup("Settings", 0.86, 0.90, true, "gear")
+	setup("What should change?", 0.86, 0.90, true, "gear")
 	var left: VBoxContainer = UiKit.col([UiKit.section("Sound")], 8)
 	for row: Array in [["Music", "music"], ["Effects", "effects"]]:
 		left.add_child(_slider(row[0], row[1]))

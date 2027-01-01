@@ -9,7 +9,7 @@ var _tabs: VBoxContainer
 
 
 func _ready() -> void:
-	setup("Archive", "archive", 0.62)
+	setup("Who have you lost?", "archive", 0.62)
 	title_row.add_child(UiKit.sign_button("gear", "Settings", func() -> void: get_parent().add_child(SettingsOverlay.new())))
 	title_row.move_child(title_row.get_child(-1), title_row.get_child_count() - 2)
 	title_row.add_child(UiKit.sign_button("log", "Log", func() -> void:       # up here: a sixth section does not fit the smallest screen
@@ -31,7 +31,12 @@ func _ready() -> void:
 		_open_lost(lost)
 
 
+## Each section answers one thing, and that is what the panel is called while it is open.
+const ASKS: Dictionary = {"memorial": "Who have you lost?", "base": "What is this place?", "atlas": "What is out there?", "codex": "What have you faced?", "ranking": "Who is ahead of you?", "log": "What happened?"}
+
+
 func _show() -> void:
+	heading.text = ASKS[tab]
 	UiKit.clear(_tabs)
 	for t: Array in [["memorial", "Memorial", "archive"], ["base", "The base", "bed"], ["atlas", "Worlds" if not GameState.session.one_world else "World", "world"], ["codex", "Codex", "eye"], ["ranking", "Ranking", "rank"]]:
 		if t[0] in ["ranking", "atlas", "codex"] and not Onboarding.revealed(GameState.session, t[0]):

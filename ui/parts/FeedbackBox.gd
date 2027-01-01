@@ -9,7 +9,7 @@ var path: String = ""              # of the last report written
 
 static func sheet() -> Sheet:
 	var p: Sheet = Sheet.new()
-	p.setup("Feedback", 0.74, 0.92, true, "log")
+	p.setup("What should we know?", 0.74, 0.92, true, "log")
 	p.body.add_child(FeedbackBox.new())
 	return p
 

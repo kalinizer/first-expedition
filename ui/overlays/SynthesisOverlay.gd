@@ -15,7 +15,7 @@ var _down: int = 0                      # how far the list was scrolled
 
 
 func _ready() -> void:
-	setup("Synthesis Pad", 1.0, 1.0, true, "chain")
+	setup("Who is given up?", 1.0, 1.0, true, "chain")
 	backdrop.color = Color(UiKit.SLATE, 0.0)        # it still takes the touches, but the place stays in view
 	panel.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	body.get_child(0).visible = false              # each side has its own head line
