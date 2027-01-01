@@ -2926,10 +2926,13 @@ func _share_slain() -> float:
 func _bury(u: CombatUnit, floor_num: int, r: Dictionary) -> void:
 	var h: HeroData = u.hero
 	var killer: String = ""
+	var death: Dictionary = {}
 	for e: Dictionary in raid.timeline:
 		if e["kind"] == "death" and e["hero"] == h.hero_id:
 			killer = e["killer"]
-	r["dead"].append({"id": h.hero_id, "name": h.hero_name, "killer": killer, "visual": h.visual.duplicate(), "star": h.star_rank})
+			death = e
+	r["dead"].append({"id": h.hero_id, "name": h.hero_name, "killer": killer, "visual": h.visual.duplicate(), "star": h.star_rank,
+		"hit": str(death.get("hit", "")), "save": str(death.get("save", ""))})
 	memorial.record_death(h, world_of(h).world_name, clock.day(), "Killed by %s, %s" % [killer, SideDoors.name_of(floor_num)], floor_num, {
 		"spot": [snappedf(u.pos.x, 0.1), snappedf(u.pos.y, 0.1)],
 		"killer": killer, "how": (Grief.how(h, killer, raid) + (" " + str(Enough.table()["text"]["died"]) if Enough.last_time(h) else "") + " " + Officers.for_the_wall(self, h) + " " + Reading.for_the_wall(self, h)).strip_edges(),

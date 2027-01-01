@@ -352,6 +352,10 @@ func _lost(d: Dictionary) -> Control:
 	face.custom_minimum_size = Vector2(_tall, _tall)
 	var how: String = str(GameState.session.memorial.of(str(d["id"])).get("how", ""))
 	var words: VBoxContainer = UiKit.col([UiKit.named(str(d["name"]), 20, UiKit.SEPIA), UiKit.fit(how if how != "" else str(d["killer"]), 15, Color("6b5548"))], -3)
+	var why: String = ("%s %s" % [d.get("hit", ""), d.get("save", "")]).strip_edges()     # a report from before has neither
+	if why != "":
+		words.remove_child(words.get_child(1))             # the same thing, said better
+		words.add_child(UiKit.para(why, 13, UiKit.SEPIA))
 	words.alignment = BoxContainer.ALIGNMENT_CENTER
 	var card: PanelContainer = UiKit.card(UiKit.row([face, UiKit.grow(words)], 12), UiKit.PAPER, UiKit.PAPER, 0.0)
 	card.custom_minimum_size.y = _tall

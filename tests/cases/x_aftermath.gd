@@ -8,9 +8,162 @@ func title() -> String:
 
 
 func run() -> void:
+	_why()
+	_late()
+	_marked()
+	_reading_only()
+	_saved_and_old()
 	_prize()
 	_feedback()
 	finished = true
+
+
+## A fight a few steps in, and somebody of ours with an enemy beside them.
+func _fight(seed_value: int = 5) -> CombatSimulator:
+	var sim: CombatSimulator = raid(seed_value).raid
+	for i: int in 20:
+		sim.tick()
+	return sim
+
+
+func _kill(sim: CombatSimulator, u: CombatUnit) -> Dictionary:
+	var foe: CombatUnit = sim.living(1)[0]
+	sim._kill_hero(u, foe.label, foe.uid)
+	return sim.timeline.back()
+
+
+func _say(key: String, words: Dictionary = {}) -> String:
+	return str(Aftermath.rules()["save"][key]).format(words)
+
+
+func _why() -> void:
+	var sim: CombatSimulator = _fight()
+	var u: CombatUnit = sim.living(0)[0]
+	u.last_was = 1.0
+	u.last_part = "head"
+	var d: Dictionary = _kill(sim, u)
+	check(str(d["hit"]).contains(u.label), "the line names them", d["hit"])
+	same(d["save"], _say("one_blow"), "from nearly whole, and nothing is claimed that could have saved them")
+	var told: Array = sim.events.filter(func(e: Dictionary) -> bool: return e["t"] == "hero_die")
+	check(told.size() == 1 and str(told[0]["why"]).contains(str(d["save"])), "the screen hears it at once", str(told))
+
+	sim = _fight()
+	u = sim.living(0)[0]
+	u.hp = u.max_hp * 0.2
+	Aftermath.watch(sim)
+	sim.time += 6.0
+	same(_kill(sim, u)["save"], _say("no_order", {"n": 6}), "badly hurt for a while and no order: said so, with the seconds")
+
+	sim = _fight()
+	u = sim.living(0)[0]
+	u.hp = u.max_hp * 0.2
+	sim.ctl.ce = 0.0
+	Aftermath.watch(sim)
+	sim.time += 6.0
+	var save: String = _kill(sim, u)["save"]
+	check(save != _say("no_order", {"n": 6}), "with no energy for an order, none is held against anybody", save)
+
+	sim = _fight()
+	u = sim.living(0)[0]
+	u.hp = u.max_hp * 0.2
+	Aftermath.watch(sim)
+	sim.record["orders"] = [{"at": sim.time + 1.0, "what": "arrow", "uids": [], "refused": [u.uid]}]
+	sim.time += 6.0
+	same(_kill(sim, u)["save"], _say("refused", {"n": 6}), "told and would not go")
+
+	sim = _fight()
+	u = sim.living(0)[0]
+	u.hp = u.max_hp * 0.2
+	Aftermath.watch(sim)
+	sim.emergency_evacuate()
+	sim.time += 6.0
+	save = _kill(sim, u)["save"]
+	check(save != _say("no_order", {"n": 6}), "the way home is an order to everybody", save)
+
+	sim = _fight()
+	u = sim.living(0)[0]
+	u.last_was = 0.5
+	same(_kill(sim, u)["save"], _say("nothing"), "and when the record holds nothing, it says so")
+
+
+func _late() -> void:
+	var sim: CombatSimulator = _fight()
+	var u: CombatUnit = sim.living(0)[0]
+	for o: CombatUnit in sim.living(0):
+		if o != u:
+			o.pos = u.pos + Vector2(8, 0)
+	var at: Vector2 = u.pos
+	sim.issue_tactical_arrow(at, at + Vector2(1, 0))
+	same(_kill(sim, u)["save"], _say("late"), "ordered a moment before: the order came too late")
+
+	sim = _fight()
+	u = sim.living(0)[0]
+	for o: CombatUnit in sim.living(0):
+		if o != u:
+			o.pos = u.pos + Vector2(8, 0)
+	at = u.pos
+	_kill(sim, u)
+	sim.ctl.ce = InterferenceController.MAX_CE
+	var r: Dictionary = sim.issue_tactical_arrow(at, at + Vector2(1, 0))
+	same(r.get("late"), u.label, "an arrow from where they lie is too late for them")
+	check(sim.events.any(func(e: Dictionary) -> bool: return e["t"] == "late" and str(e["line"]).contains(u.label)), "and the screen hears it")
+	same(sim.rally_flare(at).get("late"), u.label, "a flare on them too")
+	sim.time += 10.0
+	sim.ctl.ce = InterferenceController.MAX_CE
+	same(sim.issue_tactical_arrow(at, at + Vector2(1, 0)).get("late"), "", "much later it is only an order")
+
+
+func _marked() -> void:
+	var sim: CombatSimulator = _fight()
+	var foe: CombatUnit = sim.living(1)[0]
+	var u: CombatUnit = sim.living(0)[0]
+	u.hp = 1.0
+	sim._telegraph({"uid": foe.uid, "shape": "circle", "at": u.pos, "radius": 1.5, "left": 1.4, "total": 1.4, "power": 4.0}, sim.living(0))
+	var t: Dictionary = sim.telegraphs.back()
+	check((t["under"] as Array).has(u.uid), "it is written down who could have been ordered out from under it")
+	t["left"] = 0.01
+	t["again"] = true
+	sim._tick_telegraphs(0.05)
+	var deaths: Array = sim.timeline.filter(func(e: Dictionary) -> bool: return e["kind"] == "death" and e["hero"] == u.hero.hero_id)
+	check(deaths.size() == 1, "the blow kills", str(deaths.size()))
+	if deaths.size() == 1:
+		same(deaths[0]["save"], _say("marked", {"n": "1.4"}), "a blow that was marked and not answered is said to be")
+
+
+## The record is written and never read by the fight: with it torn out after every step the fight comes out the same.
+func _reading_only() -> void:
+	var marks: Array = []
+	for torn: bool in [false, true]:
+		var s: GameSession = raid(11, 3)
+		var sim: CombatSimulator = s.raid
+		var bot: TestBot = TestBot.new(s)
+		while sim.outcome == "" and sim.ticks < 6000:
+			sim.tick()
+			if sim.ticks % 6 == 0:
+				bot._command(sim)
+			if torn:
+				sim.record = {}
+		marks.append([sim.outcome, sim.ticks, Rewatch.mark(sim), sim.rng.state, sim.minds.state])
+	same(marks[1], marks[0], "the same end, the same places and the same luck")
+
+
+func _saved_and_old() -> void:
+	var sim: CombatSimulator = _fight()
+	var d: Dictionary = sim.to_dict()
+	var back: CombatSimulator = CombatSimulator.from_dict(d.duplicate(true), sim.bp, _heroes(sim), sim.bonds, sim.difficulty)
+	same(back.record, sim.record, "a fight saved half way keeps its record")
+	d.erase("record")
+	back = CombatSimulator.from_dict(d, sim.bp, _heroes(sim), sim.bonds, sim.difficulty)
+	same(back.record, {}, "and one saved before there was any still loads")
+	back.tick()
+
+
+func _heroes(sim: CombatSimulator) -> Dictionary:
+	var out: Dictionary = {}
+	for u: CombatUnit in sim.units:
+		if u.hero != null:
+			out[u.hero.hero_id] = u.hero
+	return out
 
 
 func _prize() -> void:

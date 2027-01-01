@@ -1,4 +1,27 @@
 {
-  "_note": "Words said about the Tower and about a fight, see core/combat/Aftermath.gd and core/tower/Prize.gd.",
-  "prize": {"writ": "A writ for one summons of {star} stars or more.", "oil": "Lamp oil.", "base": "The base can grow after this.", "doors": "Side doors open after this."}
+  "_note": "core/combat/Aftermath.gd. What the record of a fight says afterwards. Every line is something that was written down while it happened: nothing here guesses. Times are seconds.",
+  "low": 0.33,
+  "peril_worth_saying": 3.0,
+  "late": 2.0,
+  "parts": {"head": "in the head", "body": "in the body", "arm_r": "in the right arm", "arm_l": "in the left arm", "leg_r": "in the right leg", "leg_l": "in the left leg"},
+  "hit": {
+    "blow": "{by} hit {who} {part}.",
+    "plain": "{by} killed {who}.",
+    "ground": "{by} took {who}.",
+    "portal": "The door closed before {who} reached it."
+  },
+  "save": {
+    "paces": "They were {n} metres short.",
+    "ground": "It only hurts whoever stands in it, and an order could have been sent.",
+    "marked": "That blow was marked {n} s before it landed, and no order moved them.",
+    "panic": "They had lost their nerve, and a flare was ready.",
+    "late": "The order came too late.",
+    "no_order": "Badly hurt for {n} s, and no order went to them.",
+    "refused": "Badly hurt for {n} s, and they would not go when told.",
+    "no_door": "Badly hurt for {n} s, ordered about, and the way home was never opened.",
+    "one_blow": "One blow from nearly whole. Nothing in the record would have saved them.",
+    "nothing": "Nothing in the record would have saved them."
+  },
+  "prize": {"writ": "A writ for one summons of {star} stars or more.", "oil": "Lamp oil.", "base": "The base can grow after this.", "doors": "Side doors open after this."},
+  "late_line": "Too late for {who}."
 }
