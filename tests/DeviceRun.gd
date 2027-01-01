@@ -76,6 +76,7 @@ func _try(what: String, much: float) -> void:
 	var view: Window = get_tree().root
 	match what:
 		"scale": view.scaling_3d_scale = much
+		"motion": load("res://render/motion/Motion.gd").on = much > 0.0      # Apex Motion, or the clips alone
 		"msaa": view.msaa_3d = int(much) as Viewport.MSAA
 		"flat": view.disable_3d = much > 0.0
 		"shadow": RenderingServer.directional_shadow_atlas_set_size(int(much), true)
