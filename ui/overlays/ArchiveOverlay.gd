@@ -34,7 +34,7 @@ func _ready() -> void:
 func _show() -> void:
 	UiKit.clear(_tabs)
 	for t: Array in [["memorial", "Memorial", "archive"], ["base", "The base", "bed"], ["atlas", "Worlds" if not GameState.session.one_world else "World", "world"], ["codex", "Codex", "eye"], ["ranking", "Ranking", "rank"]]:
-		if t[0] == "ranking" and not Onboarding.revealed(GameState.session, "ranking"):
+		if t[0] in ["ranking", "atlas", "codex"] and not Onboarding.revealed(GameState.session, t[0]):
 			continue
 		var on: bool = tab == t[0]
 		_tabs.add_child(UiKit.line_button(UiKit.row([UiKit.glyph(t[2], 20, UiKit.MARK if on else UiKit.SOFT), UiKit.label(t[1], 15, UiKit.TEXT if on else UiKit.SOFT, "strong")], 9), on, func() -> void:
@@ -271,7 +271,7 @@ func _heard_of() -> void:
 	_content.add_child(UiKit.para(Reputation.called(s), 17, UiKit.TEXT))
 	for t: Dictionary in Reputation.tales(s).slice(0, 4):
 		_content.add_child(UiKit.para(Reputation.line(t), 15))
-	if Habits.on():
+	if Habits.on() and Onboarding.revealed(s, "towers"):
 		_towers()
 
 

@@ -582,7 +582,7 @@ func _advice() -> String:
 		if PromotionEngine.problem(h, s.citadel.stones) == "":
 			return "%s has gone as far as they can like this. The Chamber would take them. I am only reporting." % h.given_name()
 	if best_untrained(s) != "":
-		return ("%s has nothing to do. Press Orders and I will find them something." if s.clock.day() < 4 or s.citadel.officers.has("second")
+		return ("%s has nothing to do. Press Orders and I will find them something." if s.clock.day() < 4 or s.citadel.officers.has("second") or not Onboarding.revealed(s, "house")
 			else "%s has nothing to do. Under Orders you can give somebody the job of seeing to that every morning.") % best_untrained(s)
 	if s.floors_cleared == 0:
 		return "Floor 1 is goblins. Mostly. Drag from your people to where you want them, and tap the ground for a flare."

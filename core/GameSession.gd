@@ -55,6 +55,7 @@ var last_dispatch: int = -1               # in-world hour of the last Trainee Di
 var sent_away: Array[Dictionary] = []     # {id, name, rival, doctrine, day, friend, wrote, hero, met}: people who left for another lobby, see KnownMasters
 var haunted: Dictionary = {}              # hero id -> {name, nights}: who a fractured mind still talks to
 var last_rank: int = 0                    # my place on the board at the last dawn, 0 before the first
+var gentle_start: bool = false            # late things wait until they have a use. Accounts older than this have seen them, see shows_from()
 var everyone: String = ""                # an order to the whole settlement, until dawn: "train", "rest" or ""
 var patrol_day: int = 0                   # the day patrols_today counts for
 var patrols_today: int = 0                # patrols that brought something home on that day
@@ -129,6 +130,7 @@ static func create(seed_value: int, diff: String, whole: bool = true) -> GameSes
 	s.one_world = whole
 	s.root = seed_value
 	s.difficulty = diff
+	s.gentle_start = true
 	s.bonds.announce = s.say
 	s.citadel.stock["healing_potion"] = 1      # left in the store by whoever was here before: neither is sold for Gems
 	s.citadel.stock["barricade"] = 1
@@ -144,6 +146,11 @@ static func begin(seed_value: int, diff: String) -> GameSession:
 	OneWorld.begin(s)
 	WhyUs.begin(s)
 	return s
+
+
+## Whether something that waits for this many cleared floors is shown yet.
+func shows_from(floors: int) -> bool:
+	return not gentle_start or floors_cleared >= floors
 
 
 func _build_atlas() -> void:
@@ -3776,8 +3783,9 @@ func _board_moved() -> void:
 	var me: int = my_rank()
 	if last_rank > 0 and me != last_rank and renown > 0:
 		var other: Dictionary = rows[me - 2] if me > last_rank else rows[me]
-		say(("%s is past you on the board. %s You are number %d." if me > last_rank else "You are past %s on the board. %s You are number %d.") % [
-			other["name"], other["line"], me], "bad" if me > last_rank else "good", true)
+		if shows_from(RivalMasters.BOARD_FROM):
+			say(("%s is past you on the board. %s You are number %d." if me > last_rank else "You are past %s on the board. %s You are number %d.") % [
+				other["name"], other["line"], me], "bad" if me > last_rank else "good", true)
 		if me < last_rank:
 			RivalLife.passed(self, other["name"])
 	last_rank = me
@@ -3791,6 +3799,9 @@ func _weekly_board() -> void:
 	var me: int = my_rank()
 	var gems: int = RivalMasters.prize(me)
 	citadel.gems += gems
+	if not shows_from(RivalMasters.BOARD_FROM):       # the Gems come all the same
+		say("%d Gems came from the client for the week." % gems, "good")
+		return
 	say("The week's board is out. You are number %d of %d, %s. %d Gems came with it." % [me, rows.size(),
 		"just ahead of %s" % rows[me]["name"] if me < rows.size() else "behind %s" % rows[me - 2]["name"], gems], "good" if me < rows.size() else "plain")
 
@@ -3835,7 +3846,7 @@ func to_dict() -> Dictionary:
 		"raid_start": raid_start.duplicate(true), "report": report.duplicate(true), "decision": decision.duplicate(true),
 		"trial": trial.duplicate(true), "ruins": ruins.duplicate(true), "mock": mock.duplicate(true), "last_mock_day": last_mock_day,
 		"told": told.duplicate(true),
-		"support": support.duplicate(), "codex": codex.duplicate(true), "traces": traces.duplicate(true), "lid": lid.duplicate(true), "last_dispatch": last_dispatch, "sent_away": sent_away.duplicate(true), "last_rank": last_rank,
+		"support": support.duplicate(), "codex": codex.duplicate(true), "traces": traces.duplicate(true), "lid": lid.duplicate(true), "last_dispatch": last_dispatch, "sent_away": sent_away.duplicate(true), "last_rank": last_rank, "gentle_start": gentle_start,
 		"everyone": everyone, "patrol_day": patrol_day, "patrols_today": patrols_today, "doors_day": doors_day, "doors_used": doors_used.duplicate(),
 		"base_generator_version": HomeDimension.version(citadel.dimension), "rank_hidden": rank_hidden, "base_level": base_level, "base_name": base_name, "named_day": named_day, "name_read": name_read,
 		"haunted": haunted.duplicate(true), "stories": stories.duplicate(true),
@@ -3868,6 +3879,7 @@ static func from_dict(d: Dictionary) -> GameSession:
 	s.traces = (d.get("traces", {}) as Dictionary).duplicate(true)
 	s.last_dispatch = d.get("last_dispatch", -1)
 	s.last_rank = d.get("last_rank", 0)
+	s.gentle_start = d.get("gentle_start", false)
 	s.stories.assign((d.get("stories", []) as Array).duplicate(true))
 	s.threads.assign((d.get("threads", []) as Array).duplicate(true))
 	s.recent.assign((d.get("recent", []) as Array).duplicate(true))
