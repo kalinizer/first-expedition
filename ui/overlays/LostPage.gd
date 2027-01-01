@@ -129,6 +129,9 @@ func _person(f: Dictionary, asked: bool, at: int, offer: bool) -> Control:
 	var rule: ColorRect = ColorRect.new()
 	rule.color = RUST if asked else UiKit.SEPIA
 	rule.custom_minimum_size.y = 2
+	var strip: ColorRect = ColorRect.new()                # the cloth they wore: the same colour as on what they left behind
+	strip.color = Carriage.colour(f["visual"])
+	strip.custom_minimum_size = Vector2(0, 5)
 	var name_of: Label = UiKit.fit(f["name"], 24, UiKit.SEPIA, "title")
 	name_of.draw.connect(func() -> void:                # struck out by hand: not quite straight
 		var wide: float = minf(name_of.size.x, UiKit.font("title").get_string_size(name_of.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x)
@@ -148,6 +151,8 @@ func _person(f: Dictionary, asked: bool, at: int, offer: bool) -> Control:
 		words.add_child(_line(str(f["told"]), Color("6b5548")))
 	if str(f.get("owed", "")) != "":
 		words.add_child(_line(str(f["owed"]), RUST))
+	if Arcs.grave(GameState.session, f["id"]) != "":
+		words.add_child(_line(Arcs.grave(GameState.session, f["id"]), RUST))
 	for left: String in Masters.legacy(GameState.session, f):
 		words.add_child(_line(left, RUST))
 	if stay > 0:
@@ -165,7 +170,7 @@ func _person(f: Dictionary, asked: bool, at: int, offer: bool) -> Control:
 		UiKit.clear(words)
 	var rest: ScrollContainer = UiKit.scroll(words)
 	rest.get_v_scroll_bar().modulate = Color(UiKit.SEPIA, 0.5)
-	var page: VBoxContainer = UiKit.col([face, rule, name_of, rest], 0)
+	var page: VBoxContainer = UiKit.col([face, rule, strip, name_of, rest], 0)
 	if offer and not Witness.differing(s, Witness.of(s, f["id"]), 1).is_empty():
 		face.custom_minimum_size.y *= 0.82              # make room under the words, not among them
 		page.add_child(_pen("How they tell it", _open.bind(at)))

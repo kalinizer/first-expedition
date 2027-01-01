@@ -372,6 +372,7 @@ func _strip(h: HeroData) -> void:
 	if not h.armour.is_empty():
 		var worn: Dictionary = h.armour.duplicate()
 		worn["owner"] = h.hero_name
+		worn["worn_by"] = {"trim": h.visual.get("trim", 0)}
 		citadel.armours.append(worn)
 
 
@@ -382,6 +383,7 @@ func leave_things(h: HeroData) -> void:
 	citadel.armory.append(left)
 	if not h.armour.is_empty():
 		h.armour["owner"] = h.hero_name
+		h.armour["worn_by"] = {"trim": h.visual.get("trim", 0)}
 		citadel.armours.append(h.armour.duplicate())
 
 
@@ -1435,6 +1437,14 @@ func terrace_free(terrace: int) -> int:
 	for h: HeroData in heroes:
 		n -= int(h.terrace == terrace)
 	return n
+
+
+## Keeps an eye on one of them, or no longer: see Arcs.
+func follow(hero_id: String) -> Dictionary:
+	if hero(hero_id) == null:
+		return no("They are not here")
+	Arcs.follow(self, "" if Arcs.followed(self) == hero_id else hero_id)
+	return OK
 
 
 func assign_terrace(hero_id: String, terrace: int) -> Dictionary:
@@ -2591,6 +2601,7 @@ func finish_expedition() -> Dictionary:
 	Watchers.after(self, r)
 	Mastery.fought(self)
 	Deeds.after(self, r)                 # last, while the raid is still there: the report has everything in it by now
+	Arcs.look(self)
 	raid = null
 	raid_squad.clear()
 	support.clear()
@@ -2821,6 +2832,7 @@ func _bury(u: CombatUnit, floor_num: int, r: Dictionary) -> void:
 			killer = e["killer"]
 	r["dead"].append({"id": h.hero_id, "name": h.hero_name, "killer": killer, "visual": h.visual.duplicate(), "star": h.star_rank})
 	memorial.record_death(h, world_of(h).world_name, clock.day(), "Killed by %s, %s" % [killer, SideDoors.name_of(floor_num)], floor_num, {
+		"spot": [snappedf(u.pos.x, 0.1), snappedf(u.pos.y, 0.1)],
 		"killer": killer, "how": (Grief.how(h, killer, raid) + (" " + str(Enough.table()["text"]["died"]) if Enough.last_time(h) else "") + " " + Officers.for_the_wall(self, h) + " " + Reading.for_the_wall(self, h)).strip_edges(), "last_words": Grief.last_words(h), "mourners": _grieve(h, killer),
 		"unfinished": "" if Nature.goal_done(h) else str(Nature.goal(h)["left"]), "bed": h.terrace}.merged(Enough.for_the_wall(h)))
 	if one_world and (r["dead"] as Array).size() == 1:      # once an expedition, however many it was
@@ -2833,6 +2845,7 @@ func _bury(u: CombatUnit, floor_num: int, r: Dictionary) -> void:
 			r["relics"].append(memorial.recover(h, world_of(h).world_name))
 			if not h.armour.is_empty():          # carried home with them, and it still fits somebody
 				h.armour["owner"] = h.hero_name
+				h.armour["worn_by"] = {"trim": h.visual.get("trim", 0)}
 				citadel.armours.append(h.armour.duplicate())
 	_remove(h)
 	EventBus.hero_died.emit(h, floor_num, killer)
@@ -3644,6 +3657,7 @@ func _dawn(rng: DeterministicStream) -> void:
 	Pairs.dawn(self)
 	LastWish.dawn(self)
 	Minds.dawn(self)
+	Arcs.look(self)
 	Vows.dawn(self)
 	Salin.dawn(self)
 	Echo.dawn(self)

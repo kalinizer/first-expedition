@@ -416,6 +416,11 @@ func dust() -> Color:
 	return _dye("soil").darkened(0.45)
 
 
+## How bright the ground is to the eye, 0 to 1, roughly: its colour times the light on it.
+func ground_light() -> float:
+	return (world["ground"]["soil"] as Color).get_luminance() * (float(light["ambient_energy"]) + 0.8 * float(light["sun_energy"]))
+
+
 func _dye(part: String) -> Color:
 	var c: Color = world["ground"][part]
 	c.a = 0.25 if look_name == "warlord_hall" else {"grass": 0.78, "soil": 0.62, "rock": 0.62, "leaf": 0.85}[part]

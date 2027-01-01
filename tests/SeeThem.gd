@@ -57,6 +57,7 @@ func _fight(gs: Node, main: Node, out: String, floor_num: int, seed: int, until:
 	if s.raid == null:
 		print("floor ", floor_num, " was over too soon")
 		return
+	print("light ", floor_num, " %.3f" % main.arena.place.ground_light(), " far %.1f" % main.camera.goal_distance)
 	gs.paused = false
 	main.arena._aim_camera(0.0)
 	main.camera.snap()

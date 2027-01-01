@@ -92,23 +92,24 @@ stand("ready_bow",0); REL["l"]=p.rest["hand_l"]@PB["hand_l"].matrix.inverted()@f
 # ---------- weapons: the fist is at the origin, the business end up (+z), the edge toward +x
 def slab(o,th,m):
     n=len(o); return mesh("bl",[(x,-th/2,z) for x,z in o]+[(x,th/2,z) for x,z in o],[tuple(range(n))[::-1],tuple(range(n,2*n))]+[(i,(i+1)%n,n+(i+1)%n,n+i) for i in range(n)],m,False)
+WIDE=1.45 if HERO else 1.15
 def blade(o,m=None):
     """A blade with a ridge: thin at the edges, thick in the middle."""
-    cz=[z for _,z in o]; mid=[(0,z) for z in(min(cz),max(cz))]; return slab(o,.016,m or paint("steel",STEEL))
+    o=[(x*WIDE,z) for x,z in o]; cz=[z for _,z in o]; mid=[(0,z) for z in(min(cz),max(cz))]; return slab(o,.016,m or paint("steel",STEEL))
 rod=lambda a,b,r,m,n=7,at=(0,0),r2=None:lathe([(.001,a),(r,a),(r2 or r,b),(.001,b)],m,n,(at[0],at[1],0))
 def tube(pts,r,m,n=6,r1=None): return [along(V(a),V(b),((0,r+((r1 or r)-r)*i/max(1,len(pts)-1)),(1,r+((r1 or r)-r)*(i+1)/max(1,len(pts)-1))),m,n) for i,(a,b) in enumerate(zip(pts,pts[1:]))]
 ST,LE,GO,GL,AC,UN=[paint(q) for q in("steel","lea","gold","glow","accent","under")]; ST=paint("steel",PLAIN)
 def grip(a=-.14,b=.09,g=None,pommel=True):
-    rod(a,b,.018,LE)
+    rod(a,b,.021,LE)
     if pommel: ball((0,0,a-.02),.030,GO,8)
-    if g: box((g,.040,.034),GO,(0,0,b))
+    if g: box((g*1.15,.046,.044),GO,(0,0,b))
 def sword(L=1.02): blade([(-.040,.10),(.040,.10),(.034,L*.86),(0,L),(-.034,L*.86)]); box((.012,.024,L*.55),paint("steel",PLAIN,1),(0,0,.12+L*.275)); grip(g=.26)
 def stub(): blade([(-.040,.10),(.040,.10),(.038,.30),(.012,.26),(-.004,.36),(-.038,.24)]); grip(g=.26)
 def sabre(L=.80): blade([(-.022,.08),(.026,.08),(.050,.40),(.030,L*.92),(-.030,L+.04),(-.006,L*.75),(.006,.40)]); grip(g=.15); tube([(.06,0,.08),(.085,0,0),(.03,0,-.13)],.010,GO,5)
 def knife(): blade([(-.020,.06),(.026,.06),(.030,.26),(-.010,.42),(-.020,.30)]); grip(-.10,.06,.10)
 def greatsword(L=1.34): blade([(-.060,.14),(.060,.14),(.054,L*.86),(0,L),(-.054,L*.86)]); box((.018,.026,L*.58),paint("steel",PLAIN,1),(0,0,.16+L*.29)); grip(-.32,.13,.36); box((.10,.030,.06),AC,(0,0,.18))
 def cleaver(s=1.0): slab([(-.025*s,.08*s),(.03*s,.08*s),(.10*s,.20*s),(.14*s,.42*s),(.12*s,.50*s),(.16*s,.58*s),(.05*s,.70*s),(-.035*s,.64*s)],.022*s,ST); rod(-.14*s,.09*s,.022*s,LE)
-def pole(a,b,r=.017): rod(a,b,r,LE,8)
+def pole(a,b,r=.023): rod(a,b,r,LE,8)
 def spear(): pole(-.72,1.02); blade([(-.018,1.0),(.018,1.0),(.050,1.10),(0,1.34),(-.050,1.10)]); ring_g(1.0); [cone((0,.01*s,.99),(.02*s,.05*s,.84),.022,AC,5) for s in(1,-1)]; cone((.02,0,.99),(.07,0,.82),.022,AC,5); rod(-.76,-.70,.022,ST)
 def ring_g(z,r=.026,h=.022,m=None): rod(z-h,z+h,r,m or GO,8)
 def fork(): pole(-.72,1.02); ring_g(1.0,.024,.03,ST); box((.20,.022,.026),ST,(0,0,1.05)); [cone((x,0,1.05),(x*1.15,0,1.32+(.04 if x==0 else 0)),.015,ST,5) for x in(-.09,0,.09)]

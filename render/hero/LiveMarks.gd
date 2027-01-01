@@ -1,0 +1,219 @@
+class_name LiveMarks extends RefCounted
+## What a life leaves on a body, as pieces like any other: linen round what never healed, and a strip of cloth in the colour of whoever
+## had this before. Made from the skeleton, so that it fits everybody. Blue of the vertex colour: 9 is the keepsake's colour, 10 is linen.
+
+const KEEP: float = 9.0 / 16.0
+const LINEN: float = 10.0 / 16.0
+const AROUND: int = 14
+
+
+## worn: what they have on, as mesh arrays: linen goes over it.
+static func piece(k: LiveFigures.Kind, called: String, weapon: String, tip: Vector3, worn: Array) -> Array:
+	var out: Array = []
+	match called:
+		"hand":                              # the grip that never came back: bound from the knuckles to the middle of the forearm
+			out = _wound(out, k, worn, "lowerarm_r", "hand_r", [0.56, 0.70, 0.84, 0.98], 0.040)
+		"arm":                               # burned: the whole other arm
+			out = _wound(out, k, worn, "upperarm_l", "lowerarm_l", [0.48, 0.62, 0.76, 0.90], 0.056)
+			out = _wound(out, k, worn, "lowerarm_l", "hand_l", [0.16, 0.34, 0.52, 0.70, 0.88], 0.046)
+		"leg":
+			out = _wound(out, k, worn, "thigh_l", "calf_l", [0.66, 0.78, 0.90], 0.078)
+			out = _wound(out, k, worn, "calf_l", "foot_l", [0.06, 0.18], 0.068)
+		"chest":
+			out = _round_chest(out, k, worn)
+		"scar":
+			out = _scar(out, k)
+		"keep":
+			out = _ribbon(out, k, weapon, tip)
+		"band":
+			out = _armband(out, k, worn)
+	return out
+
+
+static func _bone(k: LiveFigures.Kind, called: String) -> int:
+	for i: int in k.skin.get_bind_count():
+		if k.skin.get_bind_name(i) == StringName(called):
+			return i
+	return -1
+
+
+static func _at(k: LiveFigures.Kind, called: String) -> Vector3:
+	return k.skin.get_bind_pose(_bone(k, called)).affine_inverse().origin
+
+
+## How far out from a limb their clothes go at some place along it, across and deep. least: when nothing is there.
+static func _fit(k: LiveFigures.Kind, worn: Array, bone: int, mid: Vector3, way: Vector3, least: float) -> Vector2:
+	var side: Vector3 = _across(way)
+	var other: Vector3 = way.cross(side).normalized()
+	var far: Vector2 = Vector2(least, least)
+	var trunk: Array = [] if way != Vector3.UP else [_bone(k, "spine_01"), _bone(k, "spine_02"), _bone(k, "spine_03")]
+	for a: Array in worn:
+		var at: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		var bones: PackedInt32Array = a[Mesh.ARRAY_BONES]
+		var weights: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS]
+		var each: int = bones.size() / at.size()
+		for i: int in at.size():
+			var off: Vector3 = at[i] - mid
+			if absf(off.dot(way)) > 0.045:
+				continue
+			for j: int in each:
+				if (bones[i * each + j] == bone or trunk.has(bones[i * each + j])) and weights[i * each + j] > 0.4:
+					far.x = maxf(far.x, absf(off.dot(side)))
+					far.y = maxf(far.y, absf(off.dot(other)))
+	return far + Vector2(0.014, 0.014)
+
+
+## Bands round a limb, each a little askew, as somebody winds them who has done it often.
+static func _wound(all: Array, k: LiveFigures.Kind, worn: Array, from: String, to: String, where: Array, least: float) -> Array:
+	var a: Vector3 = _at(k, from)
+	var b: Vector3 = _at(k, to)
+	var way: Vector3 = (b - a).normalized()
+	for i: int in where.size():
+		var mid: Vector3 = a.lerp(b, where[i])
+		var slant: Vector3 = (way + _across(way) * (0.20 if i % 2 == 0 else -0.16)).normalized()
+		all = _hoop(all, mid, slant, _fit(k, worn, _bone(k, from), mid, way, least), 0.046, LINEN, _bone(k, from))
+	return all
+
+
+static func _round_chest(all: Array, k: LiveFigures.Kind, worn: Array) -> Array:
+	var c: Vector3 = _at(k, "spine_03")
+	for i: int in 3:
+		var bone: int = _bone(k, "spine_02" if i == 0 else "spine_03")
+		var mid: Vector3 = c + Vector3(0, -0.085 + 0.055 * i, 0.012)
+		var r: Vector2 = _fit(k, worn, bone, mid, Vector3.UP, 0.13)
+		all = _hoop(all, mid, Vector3(0.12 if i % 2 == 0 else -0.08, 1, 0).normalized(), Vector2(minf(r.x, 0.26), minf(r.y, 0.23)), 0.052, LINEN, bone)
+	return all
+
+
+## From the brow over the cheek. Broad for a scar: it has to be seen from where the Master stands.
+static func _scar(all: Array, k: LiveFigures.Kind) -> Array:
+	var face: Array = k.pieces["face"]
+	var at: PackedVector3Array = face[Mesh.ARRAY_VERTEX]
+	var eye: Vector3 = Vector3.ZERO
+	var eyes: PackedVector3Array = (k.pieces["eyes"] as Array)[Mesh.ARRAY_VERTEX]
+	var n: int = 0
+	for v: Vector3 in eyes:
+		if v.x > 0.0:
+			eye += v
+			n += 1
+	eye /= maxf(1.0, n)
+	var line: PackedVector3Array = []
+	for i: int in 6:
+		var x: float = eye.x + lerpf(-0.012, 0.020, i / 5.0)
+		var y: float = eye.y + lerpf(0.040, -0.052, i / 5.0)
+		var front: float = -INF
+		for v: Vector3 in at:                # the skin under it
+			if Vector2(v.x - x, v.y - y).length() < 0.011:
+				front = maxf(front, v.z)
+		if front > eye.z - 0.05:
+			line.append(Vector3(x, y, front + 0.0022))
+	if line.size() < 2:
+		return all
+	var pts: PackedVector3Array = []
+	var index: PackedInt32Array = []
+	for i: int in line.size():
+		var half: float = 0.0080 * (0.35 if i == 0 or i == line.size() - 1 else 1.0)
+		pts.append_array([line[i] - Vector3(half, 0, 0), line[i] + Vector3(half, 0, 0)])
+		if i > 0:
+			index.append_array([2 * i - 2, 2 * i - 1, 2 * i, 2 * i, 2 * i - 1, 2 * i + 1])
+	return _add(all, pts, [], index, Color(1.0 / 16.0, 1.0 / 16.0, 0.0), _bone(k, "head"))
+
+
+## Armour that was somebody's: round the arm.
+static func _armband(all: Array, k: LiveFigures.Kind, worn: Array) -> Array:
+	var up: Vector3 = _at(k, "upperarm_l")
+	var arm: Vector3 = (_at(k, "lowerarm_l") - up).normalized()
+	var round: Vector3 = up.lerp(_at(k, "lowerarm_l"), 0.56)
+	all = _hoop(all, round, arm, _fit(k, worn, _bone(k, "upperarm_l"), round, arm, 0.055), 0.060, KEEP, _bone(k, "upperarm_l"))
+	return _ends(all, round + Vector3(0.06, 0, 0), Vector3(0.25, -1, -0.15).normalized(), Vector3(0, 0, 1), 0.24, _bone(k, "upperarm_l"))
+
+
+## A weapon that was somebody's: tied at the guard, or under the head of a pole, with two long ends.
+static func _ribbon(all: Array, k: LiveFigures.Kind, weapon: String, tip: Vector3) -> Array:
+	if weapon == "" or not tip.is_finite():
+		return _armband(all, k, [])
+	var left: bool = weapon == "bow"
+	var hand: Vector3 = _at(k, "hand_l" if left else "hand_r")
+	var way: Vector3 = (tip - hand).normalized()
+	var knot: Vector3 = hand.lerp(tip, 0.70) if LiveFigures.POLES.has(weapon) else hand + way * 0.16
+	var side: Vector3 = _across(way)
+	all = _hoop(all, knot, way, Vector2(0.046, 0.046), 0.040, KEEP, _bone(k, "hand_l" if left else "hand_r"))
+	return _ends(all, knot + side * 0.03, (-way * 0.35 + side).normalized(), way.cross(side).normalized(), 0.42, _bone(k, "hand_l" if left else "hand_r"))
+
+
+## Any way across, the same one every time.
+static func _across(way: Vector3) -> Vector3:
+	var out: Vector3 = way.cross(Vector3.FORWARD)
+	return out.normalized() if out.length_squared() > 0.01 else way.cross(Vector3.UP).normalized()
+
+
+## Two loose ends. Their normal says which way they were cut and UV2.y how far along a corner is: the shader lets them hang from there.
+static func _ends(all: Array, from: Vector3, way: Vector3, flat: Vector3, long: float, bone: int) -> Array:
+	var across: Vector3 = way.cross(flat).normalized()
+	for e: int in 2:
+		var pts: PackedVector3Array = []
+		var index: PackedInt32Array = []
+		var along: PackedFloat32Array = []
+		var out: PackedVector3Array = []
+		var wide: Vector3 = across if e == 0 else (across + flat * 1.4).normalized()
+		for i: int in 5:
+			var u: float = i / 4.0 * long * (1.0 if e == 0 else 0.72)
+			var half: float = lerpf(0.022, 0.042, i / 4.0)
+			for side: float in [-1.0, 1.0]:
+				pts.append(from + way * u + wide * half * side + flat * 0.02 * e)
+				along.append(u - (0.05 if i == 4 and side < 0.0 else 0.0))
+				out.append(way)
+			if i > 0:
+				index.append_array([2 * i - 2, 2 * i - 1, 2 * i, 2 * i, 2 * i - 1, 2 * i + 1])
+		all = _add(all, pts, out, index, Color(1.0 / 16.0, 0.0, KEEP), bone, along)
+	return all
+
+
+static func _hoop(all: Array, mid: Vector3, way: Vector3, r: Vector2, high: float, cloth: float, bone: int) -> Array:
+	var side: Vector3 = _across(way)
+	var other: Vector3 = way.cross(side).normalized()
+	var pts: PackedVector3Array = []
+	var out: PackedVector3Array = []
+	var index: PackedInt32Array = []
+	for row: Array in [[-0.5, 0.93], [-0.35, 1.0], [0.35, 1.0], [0.5, 0.93]]:
+		for i: int in AROUND:
+			var o: Vector3 = side * cos(TAU * i / AROUND) * r.x + other * sin(TAU * i / AROUND) * r.y
+			pts.append(mid + way * high * float(row[0]) + o * float(row[1]))
+			out.append(o.normalized())
+	for j: int in 3:
+		for i: int in AROUND:
+			var p: int = j * AROUND + i
+			var q: int = j * AROUND + (i + 1) % AROUND
+			var right: bool = (pts[p + AROUND] - pts[p]).cross(pts[q] - pts[p]).dot(out[p]) < 0.0
+			index.append_array([p, p + AROUND, q, q, p + AROUND, q + AROUND] if right else [p, q, p + AROUND, q, q + AROUND, p + AROUND])
+	return _add(all, pts, out, index, Color(1.0 / 16.0, 0.0, cloth), bone)
+
+
+static func _add(all: Array, pts: PackedVector3Array, out: PackedVector3Array, index: PackedInt32Array, ink: Color, bone: int, along: PackedFloat32Array = []) -> Array:
+	var a: Array = []
+	a.resize(Mesh.ARRAY_MAX)
+	var inks: PackedColorArray = []
+	var ids: PackedInt32Array = []
+	var weights: PackedFloat32Array = []
+	var uv: PackedVector2Array = []
+	var uv2: PackedVector2Array = []
+	if out.is_empty():
+		var n: Vector3 = (pts[2] - pts[0]).cross(pts[1] - pts[0]).normalized()
+		for i: int in pts.size():
+			out.append(n)
+	for i: int in pts.size():
+		var v: Vector3 = pts[i]
+		inks.append(ink)
+		ids.append_array([bone, 0, 0, 0])
+		weights.append_array([1.0, 0.0, 0.0, 0.0])
+		uv.append(Vector2(v.x, v.y))
+		uv2.append(Vector2(v.z, along[i] if not along.is_empty() else 0.0))
+	a[Mesh.ARRAY_VERTEX] = pts
+	a[Mesh.ARRAY_NORMAL] = out
+	a[Mesh.ARRAY_COLOR] = inks
+	a[Mesh.ARRAY_BONES] = ids
+	a[Mesh.ARRAY_WEIGHTS] = weights
+	a[Mesh.ARRAY_TEX_UV] = uv
+	a[Mesh.ARRAY_TEX_UV2] = uv2
+	a[Mesh.ARRAY_INDEX] = index
+	return a if all.is_empty() else LiveFace.joined(all, a)

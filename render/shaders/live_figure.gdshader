@@ -10,12 +10,17 @@ instance uniform float row : instance_index(0) = 0.0;
 instance uniform vec3 tint : instance_index(2) = vec3(1.0);
 instance uniform vec3 lamp : instance_index(5) = vec3(0.0);       // what the lamps of the base throw on them
 instance uniform vec2 lampside : instance_index(6) = vec2(0.0);  // and from where, as the picture sees it
+instance uniform vec3 keep : instance_index(8) = vec3(0.5, 0.1, 0.1);      // the colour of whoever had this before
 varying vec3 turned;
 varying flat vec3 what;
 varying flat vec3 front;
 varying vec3 rest;
 
 void vertex() {
+	if (UV2.y > 0.001) {
+		VERTEX = hang(VERTEX, NORMAL, UV2.y, mat3(MODEL_MATRIX));
+		NORMAL = inverse(mat3(MODEL_MATRIX)) * (leaned * vec3(0.0, 0.5, 0.86));
+	}
 	turned = upright * (mat3(MODEL_MATRIX) * NORMAL);
 	what = floor(COLOR.rgb * 16.0 + 0.5);
 	rest = vec3(UV, UV2.x);
@@ -57,6 +62,9 @@ void fragment() {
 	}
 	float m = ramp < 0.5 ? 0.0 : (ramp - 1.0) * 5.0 + step_of + 1.0;
 	vec3 c = texelFetch(palette_lut, ivec2(int(mod(m, 16.0)), int(row) * 3 + int(m / 16.0)), 0).rgb * tint;
+	if (what.b > 8.5) {                      // a strip of somebody else's cloth, or linen
+		c = (what.b < 9.5 ? keep : vec3(0.72, 0.66, 0.53)) * (0.50 + 0.22 * step_of) * tint;
+	}
 	c *= mix(0.80, 1.06, smoothstep(0.15, 1.35, rest.y));          // the eye goes to the chest and the head, not to the boots
 	NORMAL = normalize(front);
 	ALBEDO = mix(c, vec3(1.0), mods.x);

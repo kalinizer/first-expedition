@@ -16,7 +16,7 @@ const COMMANDS: Dictionary = {
 	"start_expedition": ["count", "people", "word", "plan", "people", "word", "flag"], "start_mock": ["count", "people", "word", "plan", "word"],
 	"finish_expedition": [], "resolve_decision": ["word"], "enshrine_from_armory": ["count"], "give_gift": ["word", "word"], "compose_stone": [],
 	"craft_item": ["word"], "use_item": ["word", "word"], "start_dig": ["word"], "restore_ward": ["count"], "use_ruin": ["word", "word"],
-	"seek_engraving": ["word", "word"], "assign_terrace": ["word", "count"], "spar": ["word", "word"], "sell_stones": ["count"], "turn_decree": ["word"],
+	"seek_engraving": ["word", "word"], "assign_terrace": ["word", "count"], "follow": ["word"], "spar": ["word", "word"], "sell_stones": ["count"], "turn_decree": ["word"],
 	"appoint": ["word", "word"], "wear": ["word", "count"], "set_overtime": ["word", "flag"], "dispatch_trainee": ["word"], "wait_until_dawn": [],
 	"hold_funeral": ["word"], "ask_not_to_swear": ["word"], "salin_switch": ["word", "flag"], "name_moment": ["count", "text"], "seat_table": ["words"], "watched_fight": ["words"], "swear_oath": ["word"], "enter_test_room": ["people"],
 	"ask_about": ["count", "word"], "set_right": ["count", "word", "word"], "ask_school": ["word", "word"], "try_school": ["word", "word", "word", "word"],

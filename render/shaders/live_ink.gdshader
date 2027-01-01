@@ -7,6 +7,10 @@ uniform float wide = 1.5;                                // pixels at 720 lines
 instance uniform vec4 ring : instance_index(3) = vec4(0.055, 0.043, 0.08, 0.0);   // colour, and how much wider the line is
 
 void vertex() {
+	if (UV2.y > 0.001) {
+		VERTEX = hang(VERTEX, NORMAL, UV2.y, mat3(MODEL_MATRIX));
+		NORMAL = inverse(mat3(MODEL_MATRIX)) * (leaned * vec3(0.0, 0.5, 0.86));
+	}
 	float part = floor(COLOR.b * 16.0 + 0.5);
 	// Lids, eyes and brows are lines already; a line around them would make a mask of a small face
 	bool none = part == 5.0 || part == 6.0 || part == 8.0 || COLOR.r * 16.0 < 0.5 || (part == 7.0 && look.y < 0.5);

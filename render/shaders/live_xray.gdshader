@@ -10,6 +10,10 @@ uniform float strength = 0.62;
 uniform float reach = 0.55;
 
 void vertex() {
+	if (UV2.y > 0.001) {
+		VERTEX = hang(VERTEX, NORMAL, UV2.y, mat3(MODEL_MATRIX));
+		NORMAL = inverse(mat3(MODEL_MATRIX)) * (leaned * vec3(0.0, 0.5, 0.86));
+	}
 	vec3 at = mat3(MODEL_MATRIX) * face_of(VERTEX, floor(COLOR.b * 16.0 + 0.5), UV);
 	vec4 seen = PROJECTION_MATRIX * (VIEW_MATRIX * vec4(MODEL_MATRIX[3].xyz + at, 1.0));
 	vec3 flat_at = unleaned * at;

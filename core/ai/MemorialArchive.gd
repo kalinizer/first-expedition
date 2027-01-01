@@ -67,6 +67,7 @@ static func relic_of(h: HeroData, world: String) -> Dictionary:
 	w["owner_id"] = h.hero_id
 	w["owner_kills"] = h.kills
 	w["owner_world"] = world
+	w["worn_by"] = {"trim": h.visual.get("trim", 0)}       # a strip of cloth in their colour goes with it
 	w["durability"] = maxf(h.equipped_weapon_durability, 20.0)
 	return w
 

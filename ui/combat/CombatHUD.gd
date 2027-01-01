@@ -281,6 +281,7 @@ func _ask() -> void:
 			_question = null
 			_small_orders.visible = true
 			_cards.visible = true
+			_right.visible = true
 			if _rooms != null:
 				_rooms.visible = true
 		return
@@ -308,6 +309,7 @@ func _ask() -> void:
 	if low:                              # nobody fights while they look back, so it may stand where the map and the people are
 		_question.position = Vector2(8.0, 48.0)
 		_cards.visible = false
+		_right.visible = false
 		if _rooms != null:
 			_rooms.visible = false
 

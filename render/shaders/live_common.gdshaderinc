@@ -11,6 +11,12 @@ float grain(vec2 p) {
 	return fract(52.9829189 * fract(dot(floor(p), vec2(0.06711056, 0.00583715))));
 }
 
+// The loose ends of a ribbon hang down whatever the arm does. way: as they were cut, far: how far along this corner is.
+vec3 hang(vec3 at, vec3 way, float far, mat3 model) {
+	vec3 down = inverse(model) * (leaned * vec3(0.05 * sin(TIME * 2.1 + far * 9.0), -1.0, 0.10 * sin(TIME * 1.7 + far * 7.0)));
+	return at - normalize(way) * far + down * far * length(model[1]) / max(length(leaned[1]), 0.001);
+}
+
 // Is this corner there at all, and moved by the mood?
 vec3 face_of(vec3 at, float part, vec2 rest) {
 	bool gone = (part == 5.0 && look.x > 0.5) || (part == 6.0 && look.x < 0.5) || (part == 7.0 && look.y < 0.5);

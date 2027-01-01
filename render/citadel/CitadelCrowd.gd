@@ -637,7 +637,7 @@ func _draw(s: GameSession, h: HeroData, a: Dictionary, delta: float) -> void:
 	if state == "walk":
 		state = ModularSpriteAssembler.gait(1.0, worn["leg"])
 	figures.add(h.hero_id, layers, worn["row"], draw_at, state, float(a["t"]), look, delta, flash, fade, 0.0, size,
-		{"mood": mood, "worn": worn["dull"], "cut": worn["cut"], "asleep": doing in ["sleep", "cot", "sleep_rough"], "calm": true})
+		{"mood": mood, "worn": worn["dull"], "asleep": doing in ["sleep", "cot", "sleep_rough"], "calm": true}.merged(worn["own"]))
 	# Marks over a head only when the Master can do something about it
 	if h.stress >= 85.0:
 		_pip_rows.append([head, "sweat"])
@@ -665,7 +665,7 @@ func _wardrobe(h: HeroData) -> Dictionary:
 	var now: int = Time.get_ticks_msec()
 	var w: Dictionary = _worn.get(h.hero_id, {})
 	if w.is_empty() or now > int(w["until"]):
-		w = {"until": now + 500, "cut": LiveFigures.cut_of(h.visual), "row": Palettes.hero_row(h.visual), "by_job": {}, "leg": ModularSpriteAssembler.bad_leg(h),
+		w = {"until": now + 500, "own": Carriage.opts(h), "row": Palettes.hero_row(h.visual), "by_job": {}, "leg": ModularSpriteAssembler.bad_leg(h),
 			"dull": h.equipped_weapon_durability < ModularSpriteAssembler.WORN,
 			"base": ModularSpriteAssembler.hero_layers(h.visual, h.star_rank, h.engraving_awake, h.weapon_broken())}
 		_worn[h.hero_id] = w

@@ -288,6 +288,7 @@ func _story(c: VBoxContainer, s: GameSession, h: HeroData) -> void:
 				if not r["ok"]:
 					EventBus.lobby_note.emit(r["reason"], "bad"), "duel"))
 	_fights(c, h)
+	_arc(c, h)
 	_expects(c, h)
 	var kept: Array[String] = s.memory_lines(h.hero_id)
 	if not kept.is_empty():
@@ -335,6 +336,17 @@ func _fights(c: VBoxContainer, h: HeroData) -> void:
 		c.add_child(_fact("eye" if l["state"] == "trying" else "duel", "%s. %s%s" % [l["text"], l["why"], more], UiKit.MARK if l["state"] == "trying" else UiKit.SOFT if l["fits"] else UiKit.FAINT))
 	if not gave_up.is_empty():
 		c.add_child(_fact("again", Habits.told(h, gave_up), UiKit.FAINT))
+
+
+## The one thing about them that is not over yet, and whether theirs is the one to watch.
+func _arc(c: VBoxContainer, h: HeroData) -> void:
+	var s: GameSession = GameState.session
+	var x: Dictionary = Arcs.of(s, h.hero_id)
+	if not x.is_empty():
+		c.add_child(UiKit.section(Arcs.title(s, x)))
+		c.add_child(UiKit.para(Arcs.page(s, h.hero_id), 15, UiKit.TEXT))
+	var mine: bool = Arcs.followed(s) == h.hero_id
+	c.add_child(UiKit.button("Keeping an eye on them" if mine else "Keep an eye on them", "", GameState.follow.bind(h.hero_id)))
 
 
 ## What they think the Master will do, and where they have it from.

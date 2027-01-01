@@ -9,6 +9,7 @@ const HOLD: int = 2200                    # milliseconds, long enough to read tw
 var hero: HeroData
 var over: String = ""                     # the floor
 var where: String = ""
+var arc: String = ""                      # what this floor is to them, see Arcs.door
 var _since: int = 0
 var _ready_behind: bool = false
 var _leaving: bool = false
@@ -60,7 +61,7 @@ func _ready() -> void:
 	var words: VBoxContainer = UiKit.col([], 2)
 	if hero != null:
 		words.add_child(UiKit.fit(hero.given_name(), 40, UiKit.TEXT, "title"))
-		words.add_child(UiKit.para("%s %s" % [_been(hero.expeditions - 1), Nature.doing(hero)], 17, UiKit.SOFT))
+		words.add_child(UiKit.para(arc if arc != "" else "%s %s" % [_been(hero.expeditions - 1), Nature.doing(hero)], 17, UiKit.TEXT if arc != "" else UiKit.SOFT))
 	words.alignment = BoxContainer.ALIGNMENT_CENTER
 	words.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var all: VBoxContainer = UiKit.col([words, UiKit.hairline(), UiKit.col([UiKit.fit(where, 20, UiKit.TEXT, "title"), UiKit.label(over, 15, UiKit.MARK, "strong")], -2)], 8)

@@ -495,6 +495,10 @@ func seek_engraving(hero_id: String, depth: String) -> Dictionary:
 	return _done(session.seek_engraving(hero_id, depth), "seek_engraving", [hero_id, depth])
 
 
+func follow(hero_id: String) -> Dictionary:
+	return _done(session.follow(hero_id), "follow", [hero_id])
+
+
 func assign_terrace(hero_id: String, terrace: int) -> Dictionary:
 	return _done(session.assign_terrace(hero_id, terrace), "assign_terrace", [hero_id, terrace])
 

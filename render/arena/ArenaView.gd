@@ -13,11 +13,11 @@ const CHEST_BOSS: float = 2.3
 const TOP_ROOM: float = 46.0             # what the interface keeps at the top, in interface units
 const TOP_ROOM_BOSS: float = 76.0        # his bar takes more
 const ORDERS_WIDE: float = 215.0         # what the orders on the right take, in interface units, less the usual margin
-const TALL: float = 2.85                 # how high a person reaches on screen, name included, in metres across the view
+const TALL: float = 2.65                 # how high a person reaches on screen, name included, in metres across the view
 const TALL_BOSS: float = 4.7
-const WIDER: float = 1.2                 # how much farther back the camera stands than the closest frame that fits
-const NEAREST: float = 22.4              # at 24 one pixel of the art is one pixel of a 720 line screen
-const FARTHEST: float = 30.0
+const WIDER: float = 1.03                 # how much farther back the camera stands than the closest frame that fits
+const NEAREST: float = 14.5              # people are 110 pixels tall here on a 720 line screen
+const FARTHEST: float = 27.0
 const PINCH: Vector2 = Vector2(0.55, 1.5)
 const WIDE_OWN: float = 1.15             # how far apart two of the squad are drawn, side by side, in metres
 const WIDE_FOE: float = 0.95
@@ -141,6 +141,9 @@ func open(simulator: CombatSimulator, cam: MasterCamera, over: TacticalSwipeOver
 			part.set("arena", self)
 			add_child(part)
 	people.cast_shadows(place.shadow_lean)
+	var old: OldPlaces = OldPlaces.new()
+	old.arena = self
+	add_child(old)
 	_expect_company()
 	camera.min_distance = 13.0
 	camera.max_distance = 40.0
@@ -159,7 +162,7 @@ func _expect_company() -> void:
 		return
 	for d: Dictionary in sim.mind.get("rift", {}).get("people", []):
 		var h: HeroData = HeroData.from_dict(d)
-		LiveFigures.prepare(ModularSpriteAssembler.hero_layers(h.visual, h.star_rank, h.engraving_awake, false), LiveFigures.cut_of(h.visual))
+		LiveFigures.prepare(ModularSpriteAssembler.hero_layers(h.visual, h.star_rank, h.engraving_awake, false), Carriage.cut(h))
 	var uid: int = sim.next_uid
 	for i: int in range(sim.next_wave, sim.bp.enemy_squad_definitions.size()):
 		for s: Dictionary in sim.bp.enemy_squad_definitions[i]["units"]:
@@ -760,10 +763,10 @@ func _aim_camera(delta: float) -> void:
 		var away: float = INF
 		for u: CombatUnit in squad:
 			away = minf(away, m.pos.distance_to(u.pos))
-		if away < 9.0 or m.boss:
+		if away < 6.0 or m.boss:
 			box = box.merge(_on_view(m, tilt))
-		elif away < 16.0:
-			box = box.expand(own.get_center() + (Vector2(m.pos.x, m.pos.y * tilt) - own.get_center()).normalized() * 7.0)
+		elif away < 12.0:
+			box = box.expand(own.get_center() + (Vector2(m.pos.x, m.pos.y * tilt) - own.get_center()).normalized() * 5.0)
 	if sim.living(1).is_empty():
 		var ahead: Vector2 = Vector2(5.0, 0.0)
 		if Explore.on(sim):              # towards where they are going
@@ -785,7 +788,7 @@ func _aim_camera(delta: float) -> void:
 			box = box.merge(Rect2(stands - Vector2(0.6, TALL), Vector2(1.2 + orders, TALL)))
 	# Top and bottom of the free part of the screen, as shares of its height
 	var top: float = ((TOP_ROOM_BOSS if boss else TOP_ROOM) + hint_room) / shape.y
-	var bottom: float = 1.0 - (SquadCard.TALL + 20.0 + foot_room) / shape.y
+	var bottom: float = 1.0 - (SquadCard.TALL + 12.0 + foot_room) / shape.y
 	var wide: float = (box.size.x / 2.0 + 1.3) / (half * shape.x / shape.y * 0.90)
 	var deep: float = (box.size.y / 2.0 + 0.35) / (half * (bottom - top))
 	var distance: float = clampf(maxf(wide, deep) * WIDER, NEAREST + (1.6 if boss else 0.0), FARTHEST + (4.0 if boss else 0.0)) * _zoom
@@ -1353,7 +1356,7 @@ func _draw_unit(u: CombatUnit, blend: float, delta: float) -> void:
 		opts["blow"] = _blows[u.uid]
 		_blows.erase(u.uid)
 	if u.team == 0:
-		opts["cut"] = LiveFigures.cut_of(u.hero.visual)
+		opts.merge(Carriage.opts(u.hero))
 		people.add(u.uid, _layers(u),
 			Palettes.hero_row(u.hero.visual), p, act, t, look, delta, white, fade, glow, 1.0, opts)
 	elif u.kind == LeftBehind.KIND or RiftRaidManager.person(sim, u.uid) != null:
@@ -1361,7 +1364,7 @@ func _draw_unit(u: CombatUnit, blend: float, delta: float) -> void:
 		if kneels:
 			act = "chop"
 			t = KNEEL_POSE
-		opts["cut"] = LiveFigures.cut_of(h.visual)
+		opts.merge(Carriage.opts(h))
 		opts["mood"] = "worried"
 		people.add(u.uid, ModularSpriteAssembler.hero_layers(h.visual, h.star_rank, h.engraving_awake, false), Palettes.hero_row(h.visual), p, act, t, look, delta, white, fade, 0.0, 1.0, opts)
 	elif u.boss and not MonsterFactory.row(u.kind).has("layers"):

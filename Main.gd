@@ -541,7 +541,11 @@ func _through_the_door() -> void:
 	var s: GameSession = GameState.session
 	var h: HeroData = s.hero(s.raid_squad[int(s.cursors.get("RAID", 0)) % s.raid_squad.size()]) if not s.raid_squad.is_empty() else null
 	GameState.paused = true
+	var arc: Dictionary = Arcs.door(s, s.raid_squad, s.raid.bp.floor_number)          # whoever this floor means something to goes first
+	if not arc.is_empty():
+		h = s.hero(arc["hero"])
 	door = DoorScreen.make(h, s.raid.bp.floor_number, s.raid.bp.floor_name)
+	door.arc = str(arc.get("text", ""))
 	root_control.add_child(door)
 	door.opened.connect(func() -> void:
 		door = null

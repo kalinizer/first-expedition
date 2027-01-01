@@ -245,6 +245,7 @@ static func pieces_of(kind: String, layers: Array[String], cut: String = "") -> 
 	var out: Array[String] = []
 	var known: Dictionary = _kind(kind).pieces
 	var face: String = cut.get_slice(LiveFace.FIRST, 1) if cut.contains(LiveFace.FIRST) else ""
+	var left: String = cut.get_slice(LiveFace.FIRST, 2) if cut.get_slice_count(LiveFace.FIRST) > 2 else ""       # what a life has left on them
 	cut = cut.get_slice(LiveFace.FIRST, 0)
 	var people: bool = kind == "man" or kind == "woman"
 	var whole: bool = layers.any(func(l: String) -> bool: return l.begins_with("body_") or l.begins_with("head_"))
@@ -275,6 +276,8 @@ static func pieces_of(kind: String, layers: Array[String], cut: String = "") -> 
 			if beard != "":
 				out.append(beard)
 		out[0] = "face" + LiveFace.FIRST + face
+		for m: String in left.split(",", false):
+			out.append("mark_" + m)
 	return out
 
 
@@ -381,8 +384,16 @@ static func _cut_out(k: Kind, pieces: Array[String]) -> Array:
 					if not hems.is_empty():
 						made = LiveFace.joined(made, hems)
 				own[p] = LiveBuild.shaped(made, k.skin, build.x, build.y, p.begins_with("gear_"))
+	var weapon: String = ""
+	for p: String in pieces:
+		if p.begins_with("main_"):
+			weapon = p.trim_prefix("main_")
 	for p: String in pieces:
 		var plain: String = p.get_slice(LiveFace.FIRST, 0)
+		if p.begins_with("mark_"):             # they come last, so the weapon is known
+			own[p] = LiveMarks.piece(k, p.trim_prefix("mark_"), weapon, tip, pieces.filter(func(o: String) -> bool: return o.begins_with("body_") or o.begins_with("gear_")).map(func(o: String) -> Array: return own[o] if own.has(o) else k.pieces[o]))
+			if (own[p] as Array).is_empty():
+				continue
 		var a: Array = own[plain] if own.has(plain) else k.pieces[p]
 		var n: int = 0 if all[Mesh.ARRAY_VERTEX] == null else (all[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
 		var index: PackedInt32Array = (a[Mesh.ARRAY_INDEX] as PackedInt32Array).duplicate()
@@ -466,7 +477,7 @@ func _make(kind: String, yaw: float) -> Body:
 		elif moves: b.move_of.append([i, bone])
 		else: b.bones.set_bone_pose_scale(bone, k.clip.scale_track_interpolate(i, k.start))
 	if k.pieces.has("brows") and b.bones.find_bone("head") >= 0:      # shoulders like these want a little more head
-		b.bones.set_bone_pose_scale(b.bones.find_bone("head"), Vector3.ONE * (1.10 if k.woman else 1.12))
+		b.bones.set_bone_pose_scale(b.bones.find_bone("head"), Vector3.ONE * (1.02 if k.woman else 1.03))
 		for l: String in ["upperarm_l", "upperarm_r"]:
 			b.bones.set_bone_pose_position(b.bones.find_bone(l), b.bones.get_bone_rest(b.bones.find_bone(l)).origin * (0.88 if k.woman else 0.86))
 	player.queue_free()
@@ -575,7 +586,10 @@ func _glided(b: Body, at: Vector3, delta: float) -> Vector3:
 ##   worn: bool       the steel is dull and nicked
 ##   light: float     1.0 is normal; scales what glows by itself
 ##   mood: String     "worried", "shocked", "angry" or "tired"
-##   cut: String      the exact haircut
+##   cut: String      the exact haircut, face and marks, see Carriage.cut
+##   stand: Dictionary  how they carry themselves, see Carriage.STANDS
+##   tall: float      how tall, 1 for most
+##   keep: Color      of whoever had their weapon before
 ##   calm: bool       walks however fast, and never runs
 ##   state: Vector2   how much out of breath (x) and how badly hurt (y), 0 to 1
 ##   eyes: float      where they look, as an angle over the ground, when it is not where they turn to
@@ -585,6 +599,8 @@ func add(who: Variant, layers: Array[String], row: int, at: Vector3, state: Stri
 		flash: float = 0.0, fade: float = 0.0, glow: float = 0.0, size: float = 1.0, opts: Dictionary = {}) -> void:
 	var goal: float = atan2(face.x, face.y)
 	var key: String = "|".join(layers) + str(opts.get("cut", ""))
+	if not bool(opts.get("asleep", false)):           # a bed is made for one length
+		size *= float(opts.get("tall", 1.0))
 	var b: Body = _bodies.get(who)
 	if b == null or b.key != key:
 		var kind: String = kind_of(layers)
@@ -610,6 +626,7 @@ func add(who: Variant, layers: Array[String], row: int, at: Vector3, state: Stri
 		return
 	if Motion.on:
 		b.motion.calm = opts.get("calm", false)
+		b.motion.own = opts.get("stand", {})
 		if not b.placed:
 			at = _glided(b, at, minf(delta if b.ahead else b.unmoved, 0.05))
 		b.ahead = false
@@ -655,6 +672,9 @@ func add(who: Variant, layers: Array[String], row: int, at: Vector3, state: Stri
 	m.set_instance_shader_parameter("tint", Vector3(tint.r, tint.g, tint.b))
 	m.set_instance_shader_parameter("ring", Vector4(c.r, c.g, c.b, 1.0 if ring is Color else 0.0))
 	m.set_instance_shader_parameter("look", Vector4(float(shut), float(aimed), float(MOODS.get(opts.get("mood", ""), 0.0)), float(opts.get("worn", false))))
+	if opts.has("keep"):
+		var kept: Color = (opts["keep"] as Color).srgb_to_linear()
+		m.set_instance_shader_parameter("keep", Vector3(kept.r, kept.g, kept.b))
 	if hidden:
 		var x: Color = (through as Color if through is Color else Color("38bdf8")).srgb_to_linear()
 		m.set_instance_shader_parameter("through", Vector3(x.r, x.g, x.b))
@@ -822,10 +842,16 @@ func _live(b: Body, act: String, t: float, delta: float, goal: float, eyes: floa
 		hop = (m.big - 1.0) * 0.13 * (0.5 - 0.5 * cos(b.time / long * 2.0 * TAU))
 	b.up = lerpf(b.up, hop, minf(1.0, delta * 20.0))
 	b.hop = b.up - (Motion.settle(m, s, _between(b), float(about["level"]), delta) if not sits and about.has("level") else 0.0)
+	m.holds = move_toward(m.holds, 0.6 if act in ["idle", "idle_pole"] else 1.0 if STILL.has(act) else 0.35 if Motion.GAITS.has(act) else 0.0, delta * 4.0)
+	if not m.own.is_empty() and not sits:                # bent knees, and never while the legs are at work
+		b.hop -= float(m.own["low"]) * maxf(0.0, m.holds - 0.35) / 0.65
 	stand.origin.y += b.hop
 	if sits:
 		return
 	var between: Transform3D = _between(b)
+	m.lowers = move_toward(m.lowers, m.holds if STILL.has(act) and not act in ["ready_pole", "ready_bow"] else 0.0, delta * 7.0)      # let go of bit by bit, or a blow would begin with a jerk
+	if not m.own.is_empty() and m.lowers > 0.0 and b.hand >= 0:
+		Motion.lower_arm(m, s, between, b.hand)
 	Motion.trunk(m, s, between, b.yaw, b.spin, goal, eyes, not act in ["kneel", "sit", "death"], delta)
 	if m.foot.size() >= 2 and not about.is_empty():
 		var i: int = int(fposmod(b.time / long, 1.0) * Motion.SAMPLES) if bool(span[2]) else mini(int(b.time / long * Motion.SAMPLES), Motion.SAMPLES - 1)
