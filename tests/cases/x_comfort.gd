@@ -17,6 +17,8 @@ func run() -> void:
 	await _less_movement()
 	await _larger_text_everywhere(g)
 	await _words_one_can_tap()
+	_undo()
+	await _undo_on_screen(g)
 	g.session = was
 	UiKit.set_left_handed(false)
 	DirAccess.remove_absolute(Sound.settings_path)
@@ -258,3 +260,96 @@ func _touch(port: SubViewport, down: Vector2, up: Vector2) -> void:
 		e.global_position = step[0]
 		port.push_input(e, true)
 		await _wait(2)
+
+
+## 223: what was arranged today can be taken back. What was rolled cannot, and neither can a death or yesterday.
+func _undo() -> void:
+	var s: GameSession = account(91, 6)
+	calm(s)
+	s.citadel.gold = 20000
+	same(Undo.next(s), "", "a new account has nothing to take back: a summons is not kept")
+	same(s.undo()["ok"], false, "and says so")
+	var a: HeroData = s.heroes[0]
+	check(s.assign_hero_to_station(a.hero_id, "yard")["ok"], "somebody is sent to the yard")
+	same(Undo.next(s), "%s to the Training Yard" % a.given_name(), "and it says what would be taken back")
+	var r: Dictionary = s.undo()
+	same([r["ok"], a.station, a.activity, Undo.next(s)], [true, "barracks", "Rest", ""], "they are back where they were, doing what they did")
+	var stations: Array = s.heroes.map(func(h: HeroData) -> String: return h.station)
+	check(s.fill_posts()["ok"], "every empty post is filled at once")
+	same(s.undo_log.size(), 1, "which is one thing to take back, not six")
+	s.undo()
+	same(s.heroes.map(func(h: HeroData) -> String: return h.station), stations, "and all of them go back")
+	s.order_everyone("train")
+	s.undo()
+	same(s.everyone, "", "an order to everybody is withdrawn")
+	s.heroes[0].loyalty = 60.0
+	var gold: int = s.citadel.gold
+	s.citadel.levels["smithy"] = 1
+	check(s.upgrade_facility("smithy")["ok"] and s.citadel.gold < gold, "a building is raised and paid for")
+	check(s.undo()["ok"], "and taken back")
+	same([s.citadel.level("smithy"), s.citadel.gold], [1, gold], "with every coin")
+	s.upgrade_facility("smithy")
+	s.citadel.gold -= 100                                   # spent on something else since
+	check(s.undo()["ok"] and s.citadel.gold == gold - 100, "what was spent since stays spent, and the price comes back")
+	s.citadel.gold = gold
+	s.citadel.levels["workshop"] = 0
+	s.floors_cleared = 5
+	if s.upgrade_facility("workshop")["ok"]:
+		check(s.assign_hero_to_station(a.hero_id, "workshop")["ok"], "somebody goes to work in what was just built")
+		s.undo_log.remove_at(s.undo_log.size() - 1)
+		same(s.undo()["ok"], false, "a building somebody works in is not pulled down")
+		a.station = "barracks"
+	s.undo_log.clear()
+	var w: Dictionary = {"kind": "spear", "name": "Spare Spear", "look": "spear", "durability": 80.0}
+	s.citadel.armory.append(w.duplicate())
+	var held: String = str(a.weapon["name"])
+	check(s.equip(a.hero_id, s.citadel.armory.size() - 1)["ok"] and a.weapon["name"] == "Spare Spear", "somebody takes a weapon off the rack")
+	s.undo()
+	same([str(a.weapon["name"]), s.citadel.armory.any(func(o: Dictionary) -> bool: return o["name"] == "Spare Spear")], [held, true], "and it goes back, theirs with it")
+	s.assign_hero_to_station(a.hero_id, "yard")
+	a.station = "mess"                                      # they have been moved since, by an officer say
+	same([s.undo()["ok"], a.station], [false, "mess"], "what has changed since is not overwritten")
+	a.station = "barracks"
+	s.undo_log.clear()
+	s.assign_hero_to_station(a.hero_id, "yard")
+	s.memorial.record_death(a, "Ashfall", 1, "a goblin", s.clock.day())
+	s.heroes.erase(a)
+	var people: int = s.heroes.size()
+	s.undo()
+	same([s.heroes.size(), s.memorial.fallen.size()], [people, 1], "a death is not taken back")
+	var b: HeroData = s.heroes[0]
+	s.assign_hero_to_station(b.hero_id, "yard")
+	var kept: GameSession = GameSession.from_dict(s.to_dict())
+	same(Undo.next(kept), Undo.next(s), "it is still there after the app was closed")
+	s.clock.hours += 24
+	same([Undo.next(s), s.undo()["ok"]], ["", false], "and gone when the day is over")
+
+
+func _undo_on_screen(g: Node) -> void:
+	var s: GameSession = account(91, 6)
+	calm(s)
+	s.floors_cleared = 2
+	g.session = s
+	g.autosave = false
+	var port: SubViewport = _port(Vector2i(740, 360))
+	var hud: MasterCommandHUD = MasterCommandHUD.new()
+	port.add_child(hud)
+	await _wait()
+	check(not hud._undo.visible, "no button while there is nothing to take back")
+	g.assign_hero_to_station(s.heroes[0].hero_id, "yard")
+	await _wait()
+	check(hud._undo.is_visible_in_tree() and Rect2(0, 0, 740, 360).encloses(hud._undo.get_global_rect()), "a button comes up after something was arranged", str(hud._undo.get_global_rect()))
+	hud._undo_left = 0.01
+	await _wait(6)
+	check(not hud._undo.visible and Undo.next(s) != "", "it goes after a while, and Orders still has it")
+	var panel: OrdersPanel = OrdersPanel.new()
+	port.add_child(panel)
+	await _wait()
+	var offered: Array = panel.find_children("*", "Button", true, false).filter(func(b: Node) -> bool: return (b as Button).text.begins_with("Undo: "))
+	same(offered.size(), 1, "Orders offers it")
+	(offered[0] as Button).pressed.emit()
+	await _wait()
+	same(s.heroes[0].station, "barracks", "and a press does it")
+	port.queue_free()
+	g.autosave = true
+	await _wait()

@@ -66,6 +66,10 @@ var _slowed_left: float = 0.0
 var _feed: EventFeed
 var _levy: Button
 var _decide: Button
+var _undo: Button                  # for a little while after something was arranged. Orders has it all day
+var _undo_seen: int = 0            # how many things could be taken back when it was last looked at
+var _undo_left: float = 0.0
+const UNDO_SHOWN: float = 12.0
 var _fairy_left: float = 0.0
 
 
@@ -358,7 +362,9 @@ func _thumb_cluster() -> void:
 	tray.add_child(UiKit.row([_orders, _tower, _strip, _dawn], 3))
 	tray.draw.connect(func() -> void: PageGround.strip(tray, Rect2(Vector2(0, 5), tray.size - Vector2(0, 9)), 0.66))
 	_supper = UiKit.button(TableOverlay.words()["open"], "gold", func() -> void: open_requested.emit("table"), "pot")
-	_alerts = UiKit.row([_levy, _decide, _supper], 8)
+	_undo = UiKit.button("Undo", "", _take_back, "again")
+	_undo.visible = false
+	_alerts = UiKit.row([_levy, _decide, _supper, _undo], 8)
 	(_alerts as HBoxContainer).alignment = BoxContainer.ALIGNMENT_CENTER
 	tray.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	var c: VBoxContainer = UiKit.col([_alerts, _slowed, tray], 6)
@@ -380,6 +386,13 @@ func _red(open: bool) -> void:
 		_tower.add_theme_stylebox_override(state, dress)
 	((_tower.get_child(0) as Control).get_child(0) as TextureRect).self_modulate = Color("100a0b") if open else UiKit.SOFT
 	_tower_note.add_theme_color_override("font_color", Color("100a0b") if open else UiKit.TEXT)
+
+
+func _take_back() -> void:
+	var r: Dictionary = GameState.undo()
+	say("Taken back: %s." % r["what"] if r["ok"] else str(r["reason"]) + ".", "plain")
+	_undo_left = UNDO_SHOWN if r["ok"] else 0.0
+	refresh()
 
 
 ## While the dossier is open the bottom buttons step aside, so nothing is half covered.
@@ -421,7 +434,12 @@ func refresh() -> void:
 	_levy.visible = s.levy_available()
 	_decide.visible = not s.decision.is_empty()
 	_supper.visible = SupperTable.problem(s) == "" and SupperTable.worth_it(s)
-	_alerts.visible = _levy.visible or _decide.visible or _supper.visible
+	var logged: int = s.undo_log.size()
+	if logged > _undo_seen:
+		_undo_left = UNDO_SHOWN
+	_undo_seen = logged
+	_undo.visible = _undo_left > 0.0 and Undo.next(s) != ""
+	_alerts.visible = _levy.visible or _decide.visible or _supper.visible or _undo.visible
 	_mind_share = 1.0
 	for h: HeroData in s.heroes:
 		_mind_share -= (1.0 - h.sanity / 100.0) / s.heroes.size()
@@ -540,6 +558,10 @@ func _process(delta: float) -> void:
 			_roster.refresh(GameState.session)
 	if GameState.session != null:
 		_day.text = GameState.session.clock.label()
+	if _undo_left > 0.0 and is_visible_in_tree() and not GameState.covered:
+		_undo_left -= delta
+		if _undo_left <= 0.0:
+			refresh()
 	if _slowed_left > 0.0:
 		_slowed_left -= delta
 		_slowed.visible = _slowed_left > 0.0
