@@ -372,6 +372,9 @@ func _sign() -> void:
 
 func _atlas() -> void:
 	var s: GameSession = GameState.session
+	if s.gentle_start and s.floors_cleared < 10:      # the world can wait until the tenth floor is behind them
+		_content.add_child(UiKit.para("Nothing of this world is written here yet.", 15))
+		return
 	if s.one_world:
 		_one_world(s)
 		return

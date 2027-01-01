@@ -54,6 +54,7 @@ func _old_accounts() -> void:
 	var s: GameSession = GameSession.from_dict(saved)
 	for id: String in ["atlas", "codex", "market", "house", "towers", "ward2", "ward3"]:
 		check(Onboarding.revealed(s, id), "an old account on Floor 1 still has %s" % id)
+	check(not s.gentle_start, "and it is not a gentle start")
 	check(not Onboarding.revealed(s, "ranking"), "and waits for the board as it always did")
 	s.notes.clear()
 	s.last_rank = 25
@@ -101,16 +102,44 @@ func _words(n: Node, out: Array[String] = []) -> Array[String]:
 
 
 func _screens(g: Node) -> void:
-	for floors: int in [0, 3]:
+	for floors: int in [0, 3, 9, 10]:
 		var s: GameSession = _new(floors)
 		g.session = s
 		var archive: ArchiveOverlay = ArchiveOverlay.new()
 		suite.root.add_child(archive)
 		await suite.process_frame
 		var tabs: Array[String] = _words(archive._tabs)
-		check(tabs.has("Memorial") and tabs.has("The base") and tabs.has("Codex") == (floors > 0) and (tabs.has("World") or tabs.has("Worlds")) == (floors > 0) and not tabs.has("Ranking"),
+		check(tabs.has("Memorial") and tabs.has("The base") and tabs.has("Codex") == (floors > 0) and (tabs.has("World") or tabs.has("Worlds")) == (floors > 0) and tabs.has("Ranking") == (floors >= RivalMasters.BOARD_FROM),
 			"Floor %d: the Archive's tabs" % floors, str(tabs))
+		if floors > 0:
+			archive.tab = "atlas"
+			archive._show()
+			await suite.process_frame
+			var said: String = " | ".join(_words(archive._content))
+			if floors < 10:
+				check(said.contains("Nothing of this world is written here yet.") and not said.contains("They blame") and not said.contains(str(s.world["end"])),
+					"Floor %d: the World page stays shut" % floors, said)
+			else:
+				check(said.contains("They blame") and not said.contains("Nothing of this world is written here yet."),
+					"Floor 10: the World page is the one it always was", said)
 		archive.queue_free()
+		await suite.process_frame
+	var old: GameSession = _new(1)
+	var saved: Dictionary = old.to_dict()
+	saved.erase("gentle_start")
+	g.session = GameSession.from_dict(saved)
+	var archive_old: ArchiveOverlay = ArchiveOverlay.new()
+	archive_old.tab = "atlas"
+	suite.root.add_child(archive_old)
+	await suite.process_frame
+	var old_said: String = " | ".join(_words(archive_old._content))
+	check(old_said.contains("They blame") and not old_said.contains("Nothing of this world is written here yet."),
+		"an old save on Floor 1 still sees the World page", old_said)
+	archive_old.queue_free()
+	await suite.process_frame
+	for floors: int in [0, 3]:
+		var s: GameSession = _new(floors)
+		g.session = s
 		var orders: OrdersPanel = OrdersPanel.new()
 		suite.root.add_child(orders)
 		await suite.process_frame
