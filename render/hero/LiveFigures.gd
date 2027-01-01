@@ -537,7 +537,7 @@ static func _cut_out(k: Kind, pieces: Array[String]) -> Array:
 	var tip: Vector3 = Vector3.INF
 	var used: Dictionary = {}
 	var own: Dictionary = {}                 # a person's own face
-	if k.pieces.has("skin_neck"):
+	if k.pieces.has("skin_bust"):
 		own = StarLook.own(k, _kind("man"), pieces)
 	elif not pieces.is_empty() and pieces[0].contains(LiveFace.FIRST):
 		var pictured: bool = k.shapes.has("face")      # these have faces and collars of their own

@@ -9,9 +9,11 @@ SHAPE={"macrodetails/caucasian-male-young":.5,"macrodetails/asian-male-young":.5
        "torso/torso-vshape-incr":.45,"torso/measure-waist-circ-decr":.25,"hip/hip-scale-horiz-decr":.25}
 def full(n): return full(n.replace("{lr}","l"))+full(n.replace("{lr}","r")) if "{lr}" in n else base.target(n,N)
 PTS,QUADS=base.load(); N=len(PTS)
-def make(more={}):
+def make(more={},by=None):
+    """by: what to do to the points before they are turned upright and the joints are found"""
     P=PTS.copy()
     for n,w in {**SHAPE,**more}.items(): P+=w*full(n)
+    if by: P=by(P)
     P=np.stack([P[:,0],-P[:,2],P[:,1]],1)*.1; body=np.unique(np.concatenate([np.array(q) for q in QUADS["body"]])); P[:,2]-=P[body,2].min()
     rig=json.load(open(os.path.join(RIGS,"rig.game_engine.json"))); rig=rig.get("bones",rig); J={}
     for n,b in rig.items():
@@ -85,7 +87,7 @@ def paint(v,t,uv,n,J,tone,size=1024):
     from scipy.spatial import cKDTree; from scipy import ndimage as nd; from PIL import Image
     _,a=np.unique(np.round(v,5),axis=0,return_inverse=True); a=a.ravel(); e=np.concatenate([t[:,[0,1]],t[:,[1,2]],t[:,[2,0]]]); m=a.max()+1; lap=np.zeros((m,3)); c=np.zeros(m); P=np.zeros((m,3)); P[a]=v; np.add.at(lap,a[e[:,0]],P[a[e[:,1]]]-P[a[e[:,0]]]); np.add.at(c,a[e[:,0]],1); hollow=((lap/np.maximum(c,1)[:,None])[a]*n).sum(1)
     for _ in range(6): s=np.zeros(m); np.add.at(s,a[e[:,0]],hollow[e[:,1]]); hollow=.4*hollow+.6*(s/np.maximum(c,1))[a]
-    warm=np.zeros(len(v))
+    hollow*=np.clip(np.abs(v[:,2]-1.572)/.03,0,1); warm=np.zeros(len(v))          # the head begins there, with the plain colour
     for k,p in J.items():
         r=.030 if k.startswith(("lowerarm","calf")) else .011 if "_02_" in k or "_03_" in k else .014 if "_01_" in k and not k.startswith("sp") else 0
         if r: warm=np.maximum(warm,np.exp(-(np.linalg.norm(v-p,axis=1)/(r*1.5))**2)*(.7 if r>.02 else 1))

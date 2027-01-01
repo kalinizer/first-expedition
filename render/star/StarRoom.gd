@@ -59,6 +59,7 @@ func _ready() -> void:
 	_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	_sun.directional_shadow_max_distance = 9.0
 	_sun.shadow_bias = 0.02
+	_sun.shadow_blur = 0.6
 	_sun.shadow_normal_bias = 0.7
 	add_child(_sun)
 	_ring = _plane(Vector2(5.0, 5.0), "star_floor", Vector3(0, 0.0, 0), Vector3.ZERO)
@@ -126,6 +127,7 @@ func _process(delta: float) -> void:
 		_now[i] = lerp(_now[i], _view[i], k)
 	var far: float = float(_now[1]) * near
 	var aside: float = off_side * 2.0 * far * tan(deg_to_rad(float(_now[2])) * 0.5) * (float(size.x) / maxf(1.0, size.y))
+	_sun.directional_shadow_max_distance = far + 1.4          # the closer one looks, the finer the shadows
 	_camera.fov = _now[2]
 	_camera.position = (_now[0] as Vector3) + Vector3(aside, 0.10 * far, far)
 	_camera.look_at((_now[0] as Vector3) + Vector3(aside, 0, 0))

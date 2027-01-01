@@ -187,7 +187,7 @@ static func shaken(d: PackedByteArray, amount: float, rng: RandomNumberGenerator
 
 ## The pieces of the model that somebody is made of.
 static func pieces(d: PackedByteArray) -> Array[String]:
-	var out: Array[String] = ["face", "white", "iris", "lash", "line", "brow", "mouth", "cap", "skin_neck", "hair_" + pick(d, "hair"), "wear_under", "wear_trousers", "wear_boots", "wear_sleeve_l", "wear_sleeve_r", "wear_" + pick(d, "top")]
+	var out: Array[String] = ["face", "white", "iris", "lash", "line", "brow", "mouth", "cap", "hair_" + pick(d, "hair"), "wear_under", "wear_trousers", "wear_boots", "wear_sleeve_l", "wear_sleeve_r", "wear_" + pick(d, "top")]
 	if pick(d, "top") == "coat": out.append("wear_collar")
 	if pick(d, "tails") == "long": out.append("wear_tails")
 	if pick(d, "cape") == "half": out.append("wear_cape")
