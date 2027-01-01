@@ -563,6 +563,8 @@ func _scene(about: String, row: Dictionary) -> Array:
 		"post":
 			a.station = (row.get("a", {}) as Dictionary).get("station", ["yard"])[0]
 			b.station = a.station
+	if about.begins_with("why_fell:"):
+		s.traces[str(int(WhyUs.table()["theories"][about.get_slice(":", 1)]["ends"]))] = {"day": day, "who": "x"}
 	if about.begins_with("answer:"):
 		var of: PackedStringArray = about.split(":")
 		var e: Dictionary = Chains.row(of[1])
@@ -573,6 +575,18 @@ func _scene(about: String, row: Dictionary) -> Array:
 		s.decision = {}
 	become(s, a, row.get("a", {}), b, dead, b)
 	become(s, b, row.get("b", {}), a, dead, a)
+	for h: HeroData in [a, b] if about.begins_with("why") else []:      # what somebody believes follows from who they are as well
+		var think: String = about.get_slice(":", 1) if about.contains(":") and h == a else str((row.get("a" if h == a else "b", {}) as Dictionary).get("theory", [""])[0])
+		var found: Dictionary = s.traces
+		s.traces = {}
+		h.personality_traits.clear()
+		h.trauma = ""
+		h.star_rank = 3 if think == "needed" else 1
+		for i: int in 4000:
+			if (think == "" or WhyUs.theory(s, h) == think) and (h == b or WhyUs.talked(s, a)):
+				break
+			h.hero_id = "%s%d" % ["a" if h == a else "b", i]
+		s.traces = found
 	for h: HeroData in [a, b]:              # how somebody talks follows from who they are, so look for somebody who talks like that
 		var want: Array = (row.get("a" if h == a else "b", {}) as Dictionary).get("voice", [])
 		if (row.get("a" if h == a else "b", {}) as Dictionary).has("saw_dead") and not row["a" if h == a else "b"]["saw_dead"]:
@@ -602,7 +616,7 @@ func _said_when_true() -> void:
 				for o: Dictionary in Talk.open_to(plain, a, b):
 					open[o["row"]["about"]] = true
 	for about: String in open:
-		if not about in ["home", "lands"]:
+		if not about in ["home", "lands", "why"]:            # where they are from, and why they are here
 			bad.append("%s, and nothing has happened" % about)
 	for r: Dictionary in Talk.table()["exchanges"]:
 		var x: Array = _scene(r["about"], r)

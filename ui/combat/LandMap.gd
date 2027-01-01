@@ -42,7 +42,7 @@ func _gui_input(e: InputEvent) -> void:
 	accept_event()
 	var at: Vector2 = _mid + (tap.position - size * 0.5) / _by()
 	var r: Dictionary = GameState.point_way(at.clamp(Vector2(0.5, 0.5), sim.bp.size - Vector2(0.5, 0.5)))
-	Sound.play("tap" if r["ok"] else "deny")
+	Sound.play("tap" if r["ok"] else "refuse")
 	var hud: CombatHUD = get_parent() as CombatHUD
 	if not r["ok"] and hud != null:
 		hud.flash_reason(r["reason"])

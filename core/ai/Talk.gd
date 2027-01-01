@@ -94,6 +94,10 @@ static func topics(s: GameSession, a: HeroData, b: HeroData) -> Array[Dictionary
 			var kind: String = "lost_teacher" if m["kind"] == "taught_by" else m["kind"]
 			if day - int(m["day"]) <= _days(kind) and (not kind in ["saved", "surpassed"] or m["who_id"] == b.hero_id):
 				out.append(_topic(kind, Casting.words(s, null, null, {}, m).merged({"star": str(int(m.get("star", 0)))}), {}, m))
+	if WhyUs.talked(s, a) and not WhyUs.informed(b):
+		out.append(_topic("why"))
+		if not WhyUs.fell(s, a).is_empty():
+			out.append(_topic("why_fell:" + str(WhyUs.fell(s, a)["was"]), {"floor": WhyUs.fell(s, a)["floor"]}))
 	out.append_array(_so_now(s, a, b))
 	return out
 

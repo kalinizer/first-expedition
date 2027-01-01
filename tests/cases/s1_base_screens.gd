@@ -50,7 +50,7 @@ func _tour() -> void:
 	check(Onboarding.revealed(s, "smithy") and Onboarding.revealed(s, "synthesis") and not Onboarding.revealed(s, "altar"), "Floor 1 brings the Smithy and the Pad")
 	s.floors_cleared = 3
 	check(BuildOverlay.ORDER.all(func(id: String) -> bool: return Onboarding.revealed(s, id)), "after Floor 3 nothing is held back")
-	same(Onboarding.goal(s), "", "and nobody is told what to do any more")
+	same(Onboarding.goal(s), WhyUs.question(s), "and nobody is told what to do any more: what is left is a question")
 	var old: GameSession = GameSession.create(4402, "Standard")
 	old.floors_cleared = 3
 	same(Onboarding.next_news(old), "", "a Master who comes back is not given the tour again")

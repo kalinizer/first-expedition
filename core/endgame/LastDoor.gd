@@ -113,5 +113,7 @@ static func _page(s: GameSession) -> Array:
 		out.append(str(t["book"]).format({"name": s.book["name"], "day": s.book["day"]}))
 	var how: String = chosen(s)
 	out.append(str(t[how]).format({"who": _names(s.ending["went"]), "name": s.ending["who"], "n": s.heroes.size(), "world": _world(s)}))
+	if WhyUs.at_the_door(s, how == "home") != "":
+		out.append(WhyUs.at_the_door(s, true))
 	out.append(t["end"])
 	return out

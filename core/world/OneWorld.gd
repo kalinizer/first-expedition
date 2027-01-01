@@ -118,7 +118,7 @@ static func standing(s: GameSession) -> int:
 ## Said once to a new account: where everybody here will be from.
 static func begin(s: GameSession) -> void:
 	if s.one_world:
-		s.say("Under it is what is left of %s. Everybody you will ever call comes from there. The client's note says: %s." % [s.world["name"], s.world["end_text"]])
+		s.say(str(WhyUs.table()["begin"]).format({"world": s.world["name"]}))
 
 
 ## Which side of its last quarrel somebody stood on.

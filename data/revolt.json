@@ -6,7 +6,7 @@
   "kept": 6, "broken": -16,
   "cowed": 7,
   "example": {"panic": 30, "loyalty": -12, "stress": 16, "sanity": -3, "close": -18},
-  "truth": {"open": 3, "floors": 3, "chance": 0.35, "composure": 10, "trust": 40, "keeps": 55, "heard": {"loyalty": -7, "stress": 9}, "ours": 65, "forget": 0.55},
+  "truth": {"open": 3, "floors": 10, "chance": 0.35, "composure": 10, "trust": 40, "keeps": 55, "heard": {"loyalty": -7, "stress": 9}, "ours": 65, "forget": 0.55},
   "text": {
     "begins": "{name} talks after the lamps are out, and {count} of them sit up to listen. {about} In {days} days they will be at your door.",
     "names": "{second} wrote down who sat there: {names}.",

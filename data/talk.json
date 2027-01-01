@@ -125,6 +125,21 @@
     {"id": "answer:bell:hang 1", "about": "answer:bell:hang", "lines": [["a", "I count it. Every time."], ["b", "Everybody does. Nobody says so."], ["a", "It's a good sound, going up."], ["b", "It isn't the going up I listen for."]]},
     {"id": "answer:crack:wait 1", "about": "answer:crack:wait", "lines": [["a", "It has got longer. Give me the chalk."], ["b", "I sleep under that."], ["a", "I know. Sleep on the outside."]]},
     {"id": "answer:runaway:turn 1", "about": "answer:runaway:turn", "lines": [["a", "They only wanted bread."], ["b", "I know what they wanted."], ["a", "One shoe. Did you see? One."]]},
-    {"id": "answer:dice:back 1", "about": "answer:dice:back", "light": true, "lines": [["a", "I paid out every one of them. With a smile."], ["b", "I saw the smile."], ["a", "The dice were good, you know."], ["b", "That's what I said."]]}
+    {"id": "answer:dice:back 1", "about": "answer:dice:back", "light": true, "lines": [["a", "I paid out every one of them. With a smile."], ["b", "I saw the smile."], ["a", "The dice were good, you know."], ["b", "That's what I said."]]},
+    {"id": "why 1", "about": "why", "lines": [["a", "What do you think this is?"], ["b", "Work."], ["a", "No. I mean why."], ["b", {"": "I know what you mean.", "Devout": "Then ask at night, like I do.", "Gallows Humour": "Bad luck. I have always had it. You are new to it."}]]},
+    {"id": "why 2", "about": "why", "a": {"theory": ["dead"]}, "lines": [["a", "We died. That is all this is."], ["b", "I have a blister."], ["a", "Yes, well."]]},
+    {"id": "why 3", "about": "why", "a": {"theory": ["war"]}, "lines": [["a", "They took us so that somebody will pay for us."], ["b", "Who would pay for me?"], ["a", "I did not say that it was a good plan."]]},
+    {"id": "why 4", "about": "why", "a": {"theory": ["chosen"]}, "lines": [["a", "Somebody picked us. Out of everybody. That has to mean something."], ["b", "They picked me with a wet cloth in my hand."]]},
+    {"id": "why 5", "about": "why", "a": {"theory": ["punished"]}, "lines": [["a", "I did something, once. I think this is for that."], ["b", {"": "I didn't do anything, and I am here as well.", "Tender-Hearted": "Then we'll both have done it."}], ["a", "Did you not?"]]},
+    {"id": "why 6", "about": "why", "a": {"theory": ["needed"]}, "lines": [["a", "There's something at the top, and it has to be stopped. Why else would you call a soldier?"], ["b", "They called a baker on the same day."], ["a", "Somebody has to feed the soldier."]]},
+    {"id": "why 7", "about": "why", "a": {"theory": ["sold"]}, "lines": [["a", "Somebody was paid for us. You can always tell. Nobody has said sorry."], ["b", "How much, do you think?"], ["a", "Less than you'd like."]]},
+    {"id": "why 8", "about": "why", "a": {"theory": ["you"]}, "lines": [["a", "The Master knows."], ["b", "Then ask."], ["a", "I did. I got a blanket."]]},
+    {"id": "why 9", "about": "why", "a": {"theory": ["none"]}, "lines": [["a", "What if it isn't for anything?"], ["b", "Then pass me the other bucket."], ["a", "Yes. That's rather what I thought."]]},
+    {"id": "why 10", "about": "why", "a": {"theory": ["dead"]}, "b": {"theory": ["chosen"]}, "lines": [["a", "We died, you know."], ["b", "I was picked."], ["a", "One can be both."]]},
+    {"id": "why 11", "about": "why", "a": {"theory": ["punished"]}, "b": {"theory": ["you"]}, "lines": [["a", "It's a punishment. I lie there and go through the list."], ["b", "The Master did it. I don't go through any list."], ["a", "I envy you that."]]},
+    {"id": "why fell dead", "about": "why_fell:dead", "lines": [["a", "Those lists on Floor {floor}. They kept the dead and the others apart. We were the others."], ["b", "So we're not dead."], ["a", "No. I had got quite used to it."]]},
+    {"id": "why fell war", "about": "why_fell:war", "lines": [["a", "Nobody took us for ransom. They shot at it. They shot at the lights, on Floor {floor}."], ["b", "Did it help?"], ["a", "The bows were still lying there."]]},
+    {"id": "why fell chosen", "about": "why_fell:chosen", "lines": [["a", "The toll-keeper stopped counting people. He counted houses."], ["b", "So?"], ["a", "So nobody was picked. You don't pick houses."]]},
+    {"id": "why fell punished", "about": "why_fell:punished", "lines": [["a", "There was a school on Floor {floor}. It took them as well."], ["b", {"": "Then it wasn't for something you did.", "Tender-Hearted": "I know. Sit down a minute."}], ["a", "No. I would rather it had been."]]}
   ]
 }

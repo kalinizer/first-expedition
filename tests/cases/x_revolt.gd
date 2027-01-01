@@ -255,7 +255,7 @@ func _who_cannot() -> void:
 
 func _knower(loyalty: float) -> GameSession:
 	var s: GameSession = _base(8, 0)
-	s.floors_cleared = 5
+	s.floors_cleared = 10
 	var h: HeroData = s.heroes[2]
 	h.origin_memory = 1.0
 	h.loyalty = loyalty
@@ -271,10 +271,10 @@ func _knower(loyalty: float) -> GameSession:
 func _truth() -> void:
 	var s: GameSession = _base(8, 0)
 	s.heroes[2].origin_memory = 1.0
-	s.floors_cleared = 2
+	s.floors_cleared = 9
 	check(range(20).all(func(_i: int) -> bool:
 		s.clock.hours += 24
-		return Truth.dawn(s).is_empty()), "nobody works it out before Floor 3")
+		return Truth.dawn(s).is_empty()), "nobody works it out before Floor 10")
 	s = _knower(70.0)
 	same(s.decision.get("id", ""), "truth", "somebody who has remembered everything does")
 	var h: HeroData = s.heroes[2]

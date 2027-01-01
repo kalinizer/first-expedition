@@ -49,6 +49,7 @@ var told: Dictionary = {}                 # event id, or "id hero_id" -> {day, t
 # --- what came after stage 1 ---
 var support: Array[String] = []          # Party 2, while an expedition is out
 var codex: Array[Dictionary] = []        # pages of the Archive: {id, day, and from for an Engraving}. See Codex.gd
+var lid: Dictionary = {}                  # who is being waited for since Floor 1, and what was written since. See WhyUs.gd
 var traces: Dictionary = {}               # floor -> {day, who}: what was found there besides the fight. See Trace.gd
 var last_dispatch: int = -1               # in-world hour of the last Trainee Dispatch contract
 var sent_away: Array[Dictionary] = []     # {id, name, rival, doctrine, day, friend, wrote, hero, met}: people who left for another lobby, see KnownMasters
@@ -141,6 +142,7 @@ static func begin(seed_value: int, diff: String) -> GameSession:
 	s.rank_hidden = diff == ""
 	HomeDimension.begin(s)
 	OneWorld.begin(s)
+	WhyUs.begin(s)
 	return s
 
 
@@ -338,6 +340,7 @@ func _welcome(h: HeroData, by_road: bool = true) -> void:
 		h.taste_known = true
 		h.trait_known = true
 	Before.arrive(self, h)                    # first, because a family has one name
+	WhyUs.arrive(self, h)
 	if by_road:
 		Reputation.arrive(self, h)
 	Reading.arrive(self, h)
@@ -2590,6 +2593,7 @@ func finish_expedition() -> Dictionary:
 		_after_the_mission(r, mission)
 	Seasons.after(self, r)
 	Saga.after(self, r)
+	WhyUs.after(self, r)
 	Lore.after(self, r)
 	if beside:
 		SideDoors.bring_home(self, r, pay)
@@ -3684,6 +3688,8 @@ func _dawn(rng: DeterministicStream) -> void:
 		if urgent.is_empty():
 			urgent = down
 		if urgent.is_empty():
+			urgent = WhyUs.asks(self)
+		if urgent.is_empty():
 			urgent = Truth.dawn(self)
 		var ordinary: bool = urgent.is_empty() and Today.may_ask(self)      # in the first days one question is enough
 		if ordinary:
@@ -3828,7 +3834,7 @@ func to_dict() -> Dictionary:
 		"raid_start": raid_start.duplicate(true), "report": report.duplicate(true), "decision": decision.duplicate(true),
 		"trial": trial.duplicate(true), "ruins": ruins.duplicate(true), "mock": mock.duplicate(true), "last_mock_day": last_mock_day,
 		"told": told.duplicate(true),
-		"support": support.duplicate(), "codex": codex.duplicate(true), "traces": traces.duplicate(true), "last_dispatch": last_dispatch, "sent_away": sent_away.duplicate(true), "last_rank": last_rank,
+		"support": support.duplicate(), "codex": codex.duplicate(true), "traces": traces.duplicate(true), "lid": lid.duplicate(true), "last_dispatch": last_dispatch, "sent_away": sent_away.duplicate(true), "last_rank": last_rank,
 		"everyone": everyone, "patrol_day": patrol_day, "patrols_today": patrols_today, "doors_day": doors_day, "doors_used": doors_used.duplicate(),
 		"base_generator_version": HomeDimension.version(citadel.dimension), "rank_hidden": rank_hidden, "base_level": base_level, "base_name": base_name, "named_day": named_day, "name_read": name_read,
 		"haunted": haunted.duplicate(true), "stories": stories.duplicate(true),
@@ -3851,7 +3857,7 @@ static func from_dict(d: Dictionary) -> GameSession:
 	for row: Dictionary in d["heroes"]:
 		s.heroes.append(HeroData.from_dict(row))
 	s.wishes = (d.get("wishes", []) as Array).duplicate(true)
-	for k: String in ["cursors", "rivals", "salin", "vows", "echoes", "testroom", "taken_names", "mourning", "grief_for", "collapsed", "raid_start", "report", "decision", "trial", "ruins", "mock", "told", "haunted", "known", "left", "grudge", "deeds", "called", "wish", "company", "village", "season", "strike", "last_fight", "spared", "saga", "lore", "offer", "taken", "caches", "parleys", "pairs", "recipes", "mesh", "wild", "market", "mastery", "bosses", "ambitions", "rift", "book", "ending", "course", "star_news", "watched", "accounts", "mornings"]:
+	for k: String in ["cursors", "rivals", "salin", "vows", "echoes", "testroom", "taken_names", "mourning", "grief_for", "collapsed", "raid_start", "report", "decision", "trial", "ruins", "mock", "told", "haunted", "known", "left", "grudge", "deeds", "called", "wish", "company", "village", "season", "strike", "last_fight", "spared", "saga", "lore", "offer", "taken", "caches", "parleys", "pairs", "recipes", "mesh", "wild", "market", "mastery", "bosses", "ambitions", "rift", "book", "ending", "course", "star_news", "watched", "accounts", "mornings", "lid"]:
 		s.set(k, (d.get(k, {}) as Dictionary).duplicate(true))
 	s.village_last = int(d.get("village_last", 0))
 	s.last_mock_day = d.get("last_mock_day", 0)

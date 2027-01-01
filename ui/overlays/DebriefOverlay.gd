@@ -45,6 +45,9 @@ func _ready() -> void:
 		right.add_child(UiKit.para(str(report["trace"]["text"]), 15, UiKit.PAPER))
 		for i: int in 2:                   # what was found stands before what was earned
 			right.move_child(right.get_child(-1), 0)
+	if report.has("lid"):
+		right.add_child(UiKit.section(str(report["lid"]["title"])))
+		right.add_child(UiKit.para(("%s\n%s" % [report["lid"]["text"], report["lid"]["after"]]).strip_edges(), 15, UiKit.PAPER))
 	if report.has("pot"):
 		right.add_child(UiKit.section("In the pot"))
 		right.add_child(UiKit.para(str(report["pot"]), 15, UiKit.PAPER))

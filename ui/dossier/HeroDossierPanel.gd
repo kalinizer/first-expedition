@@ -388,6 +388,10 @@ func _before(c: VBoxContainer, s: GameSession, h: HeroData) -> void:
 		c.add_child(UiKit.para(line, 15, UiKit.VIOLET.lerp(UiKit.TEXT, 0.45)))
 	if kept.is_empty():
 		c.add_child(UiKit.para("They know they had a life. A promotion would open the first door to it.", 15, UiKit.FAINT))
+	if WhyUs.page(s, h) != "":
+		c.add_child(_fact("world", WhyUs.page(s, h), UiKit.SOFT))
+	if WhyUs.left(s, h) != "":
+		c.add_child(UiKit.para(WhyUs.left(s, h), 15, UiKit.MARK))
 	if h.feats.has("secret_told"):
 		c.add_child(_fact("eye", ("%s %s" % [h.secret, Recollection.secret_effect(h)]).strip_edges(), UiKit.GOLD))
 	elif h.artisan_lineage_hook != "" and h.trait_known:

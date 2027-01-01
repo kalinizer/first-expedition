@@ -59,7 +59,7 @@ static func entry(s: GameSession, id: String) -> Dictionary:
 	var t: Dictionary = table()
 	var key: String = id.get_slice(":", 1)
 	var row: Dictionary = t["ended"] if id == "ended" else Trace.page(key) if id.begins_with("trace:") else t["tablets"][key] if id.begins_with("tablet:") else t["ascents"][key] if id.begins_with("ascent:") else t["architects"][int(key)]
-	var text: String = row["text"]
+	var text: String = WhyUs.text_of(s, key) if id.begins_with("trace:") else str(row["text"])
 	if id.begins_with("architect:"):
 		text += " In the margin: %d." % figure(s, int(key))
 	var other: String = "architect:%d" % _stream(s, 100 + posmod(DeterministicStream.hash_text(id), 1000)).range_i(0, (t["architects"] as Array).size() - 1)

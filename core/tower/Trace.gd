@@ -187,4 +187,4 @@ static func bring_home(s: GameSession) -> Dictionary:
 	for k: String in whole(s):
 		if not before.has(k):
 			s.say(str(table()[k]["text"]))
-	return {"name": r["name"], "text": r["text"], "by": by.given_name(), "gems": int(rule("gems")), "renown": int(rule("renown"))}
+	return {"name": r["name"], "text": WhyUs.text_of(s, str(f)), "by": by.given_name(), "gems": int(rule("gems")), "renown": int(rule("renown"))}

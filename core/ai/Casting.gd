@@ -3,7 +3,7 @@ class_name Casting extends RefCounted
 ## every one of which has to hold. Reads only.
 ##   on a person   trait, not_trait, trauma, polarity, catastrophe, voice, station, station_not, weapon (each a list, any of them),
 ##                 <number>_over and <number>_under for any number they have (loyalty, stress, level, kills, fed ...), days_over, days_under,
-##                 hurt, grieving, inherited, marked, teaches, learns, home_gone, mark "awake"|"asleep", apt {trade: least}, memory kind
+##                 hurt, theory (what they believe, see WhyUs), grieving, inherited, marked, teaches, learns, home_gone, mark "awake"|"asleep", apt {trade: least}, memory kind
 ##   beside another   tie "bonded"|"rivals"|"sworn_enemies"|"none", tie_not, pair "clash"|"suit", same_home, pupil, stronger, in_memory
 ##   and the dead     before_dead, after_dead: here before they died, or only after. saw_dead: was there. buried_somebody: anybody at all
 ##   on the base   see base()
@@ -25,6 +25,8 @@ static func _holds(s: GameSession, h: HeroData, k: String, v: Variant, with: Her
 			return (v as Array).any(func(t: String) -> bool: return h.has_trait(t))
 		"not_trait":
 			return not (v as Array).any(func(t: String) -> bool: return h.has_trait(t))
+		"theory":
+			return (v as Array).has(WhyUs.theory(s, h)) and not WhyUs.informed(h)
 		"trauma":
 			return (v as Array).has(h.trauma)
 		"polarity":

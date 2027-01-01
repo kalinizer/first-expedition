@@ -175,6 +175,11 @@ func _identity(h: HeroData) -> Control:
 		facts.add_child(UiKit.para(Reputation.manner(h), 15, UiKit.MARK))
 		facts.move_child(facts.get_child(-1), 0)
 		facts.move_child(facts.get_child(-1), 0)
+	else:
+		facts.add_child(TermsPage.by_hand("\"%s\"" % WhyUs.first_words(h), 17))
+		facts.move_child(facts.get_child(-1), 0)
+	if WhyUs.left(s, h) != "":
+		facts.add_child(UiKit.para(WhyUs.left(s, h), 15, UiKit.MARK))
 	if h.taste_known:
 		facts.add_child(UiKit.para("%s. %s" % [h.taste, GiftEngine.table()["taste_lines"][h.taste]], 15, UiKit.GOLD))
 	facts.add_child(UiKit.section("Brought"))

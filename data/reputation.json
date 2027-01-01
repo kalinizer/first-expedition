@@ -18,7 +18,7 @@
     "gate": {"from": 1, "full": 4, "trust": -9, "fear": 8, "name": "the Open Gate", "tale": "you put people out of the gate, and there is nothing outside the gate. {count} went that way",
       "said": ["I am not much trouble. You will see. I am hardly any trouble.", "I looked at the gate from the outside for a while before I came in.", "They say one can leave here very quickly."]},
     "kept": {"from": 1, "full": 4, "trust": 9, "fear": -4, "name": "the One Who Means It", "tale": "what you say is what happens. It was tried {count} times",
-      "said": ["They say that if you say it, it is so. Then say something. Anything.", "I heard you gave your word to somebody and it held. That is why I am standing here.", "You do not talk much, they say, but one can put weight on it."]},
+      "said": ["They say that if you say it, it is so. Then say something. Anything.", "They say you gave your word to somebody and it held. I have not decided what I think of that.", "You do not talk much, they say, but one can put weight on it."]},
     "broke": {"from": 1, "full": 3, "trust": -11, "fear": 3, "name": "Tomorrow", "tale": "your word is good until somebody needs it. It was needed {count} times",
       "said": ["You need not promise me anything. They told me about that.", "They call you Tomorrow. I thought it was a kind name, at first.", "Just tell me what the work is. Not the rest."]},
     "taken": {"from": 1, "full": 3, "trust": 8, "fear": -6, "name": "the Lit Window", "tale": "you took somebody in who was not yours to feed. That was {count} times",

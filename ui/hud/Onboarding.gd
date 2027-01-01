@@ -117,7 +117,7 @@ static func shorthanded(s: GameSession) -> String:
 	return ""
 
 
-## One line that says what to do next, or "" when the Master can find their own way.
+## One line that says what to do next, and when the Master can find their own way, the one thing nobody can answer yet.
 static func goal(s: GameSession) -> String:
 	var posts: Array = s.heroes.map(func(h: HeroData) -> String: return h.station)
 	if not s.decision.is_empty():
@@ -147,4 +147,4 @@ static func goal(s: GameSession) -> String:
 		return "Drill for a day or two, then Floor 3"
 	if not Seasons.now(s).is_empty():
 		return "%s, day %d of %d" % [Seasons.row(Seasons.now(s)["id"])["name"], Seasons.day_of(s), int(Seasons.table()["days"])]
-	return ""
+	return WhyUs.question(s)

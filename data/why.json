@@ -1,0 +1,80 @@
+{
+ "_note": "core/world/WhyUs.gd: nobody here knows why they were called. theories: what somebody believes instead. likes: traits and pasts that speak for it, stars: from how many stars on it is likely, ends: the floor whose find shows that it cannot be so, page: how their page says it. questions: the one thing that is asked at the moment, by what has been found. lid: what the one who was left behind at the handcart of Floor 1 went on writing, each on the first clear of its floor or the next after it. {name} is the first person the Master ever called, {kid} whoever writes. left: what a call broke off, said only once the Master knows what the light is.",
+ "rules": {"luck": 1.0, "talk": 0.5, "fresh": 6, "star": 1.4},
+ "theories": {
+  "dead": {"page": "Thinks that everybody here is dead, and that it is less quiet than they had been told.", "likes": ["Devout", "Superstitious", "Hollow", "Gallows Humour"], "ends": 2},
+  "war": {"page": "Thinks that the other side took them, and is waiting for somebody to ask for ransom.", "likes": ["Cautious", "Vengeful", "Patient", "Deserter"], "ends": 5},
+  "chosen": {"page": "Thinks that they were picked, out of everybody, for something.", "likes": ["Proud", "Ambitious", "Competitive", "Hot-Blooded"], "ends": 4},
+  "punished": {"page": "Thinks that this is for something they did. They have not said what.", "likes": ["Grudge-Bearer", "Tender-Hearted", "Timid", "Protective"], "ends": 8},
+  "needed": {"page": "Thinks that somebody up there has to be stopped, and that this is why they are here.", "likes": ["Loyal", "Stoic", "Hardened", "Tireless"], "stars": 3, "ends": 10},
+  "sold": {"page": "Thinks that somebody was paid for them.", "likes": ["Grumbler", "Disillusioned", "Cold-Blooded", "Quarrelsome"]},
+  "you": {"page": "Thinks that the Master knows, and watches for it in everything the Master does.", "likes": ["Unbowed", "Lone Wolf", "Quick Study", "Night Owl"]},
+  "none": {"page": "Does not think that there is a reason. Has beds to make.", "likes": ["Gentle Hands", "Big Eater", "Heavy Sleeper", "Thick-Skinned"]}
+ },
+ "knows": "Knows what the light did.",
+ "heard": "Has heard what the light did, and has not said what they think of it.",
+ "first_words": [
+  "Where is the rest of the room?",
+  "I had something on the fire.",
+  "Who do I speak to about this?",
+  "Is this about the fence?",
+  "I was just going to be a minute.",
+  "Could somebody tell them where I am?",
+  "No. I was in the middle of a sentence.",
+  "I have the wrong shoes on for this.",
+  "Did everybody get out?",
+  "I said I would be back before dark. Is it dark yet, there?",
+  "You are not who I was talking to.",
+  "I only put my hand up to see.",
+  "Someone is going to have to go back for my coat.",
+  "How long does this take, usually?"
+ ],
+ "questions": {
+  "start": "Why are they here?",
+  "lid": "Who is waiting for {name}?",
+  "light": "What is the light that takes them?",
+  "missed": "Something still lies on Floor {floor}",
+  "back": "Can the light go back?"
+ },
+ "begin": "Everybody you call comes from {world}. The client's note says: in stock.",
+ "lid": {
+  "title": "In the same hand",
+  "first": "Bedding, a kettle, five bowls and four spoons. Chalked inside the lid, by somebody small: {name} went up in the light on the third. We wait a week, and then we go. The chalk has been gone over twice.",
+  "pages": [
+   {"floor": 3, "text": "On a gatepost, at the height of a table: {name} we went now. I have your spoon."},
+   {"floor": 5, "text": "Under the lip of a well. The letters are straighter: {name}, there are three of us. I can write small now, so it saves chalk. I have your spoon."},
+   {"floor": 7, "text": "On the inside of a shutter: I asked a goblin if it had seen you. It had not, but it asked what you looked like, and it listened to all of it."},
+   {"floor": 9, "text": "On a flat stone, and nothing else near it: It is only me. I stood out in the open the whole night so that it would take me too. I think it can tell."},
+   {"floor": 12, "text": "Cut with a knife, and joined up: {name}, I think I am taller than you now. I have to guess. I stand against doors."},
+   {"floor": 17, "text": "Ink, on the back of a ferry list: There are eleven of us at the ford. They ask who {name} is. I say, somebody who is late."},
+   {"floor": 22, "text": "A steady hand, and small: I stopped laying out the spoon this winter. Then I laid it out again. {kid}."},
+   {"floor": 27, "text": "The letters shake: There is a door up here with no house on it. In the evenings I hear them behind it, hammering, and eating, and somebody laughing. I have the time. I shall sit down here and wait until it opens. {kid}."}
+  ],
+  "here": "{name} read it standing up, and then asked whether it could be read to them as well, by somebody else.",
+  "here_again": ["{name} has put it with the others.", "{name} asked how old the chalk was. Nobody wanted to say.", "{name} counted something on their fingers, and did it again."],
+  "dead": "{who} put it where {name} lies. There is nobody else to give it to.",
+  "gone": "{name} is not here any more. {who} keeps it, in case somebody asks.",
+  "door": "Beside the door on Floor 30 there was a chair, and on the chair a spoon. {name} was a long time on the other side of it. {kid} had put the kettle on.",
+  "door_late": "Beside the door on Floor 30 there was a chair, and on the chair a spoon. {who} told {kid} about {name}. It took the whole evening. Nobody wrote it down."
+ },
+ "left": [
+  "a table laid for four",
+  "a dog tied up outside a shop",
+  "bread in the oven, and a child told to watch it",
+  "a boat half way across, and somebody else in it",
+  "a letter as far as \"and so\"",
+  "a fever that had just begun to go down",
+  "a wedding, in the other shoes",
+  "a well with the rope still running",
+  "somebody asleep, who was going to be woken at six",
+  "a quarrel, in the wrong",
+  "a roof with one side done",
+  "a hand that was being held",
+  "the last of the harvest, and rain coming",
+  "a game of draughts, winning",
+  "a grave half dug, for somebody else",
+  "a song, before the part everybody knows"
+ ],
+ "left_line": "Left behind: {left}.",
+ "left_title": "What the light broke off"
+}
