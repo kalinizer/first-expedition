@@ -19,6 +19,8 @@ const LIFTS: float = 0.65            # and how far the thigh comes up for that
 const AHEAD: float = 0.6             # a runner's legs work in front of the hips, a walker's under them
 const LOW: float = 0.035              # a foot this close to its lowest point stands
 const LET_GO: float = 0.24            # a foot this far from where the body needs it is lifted
+const STEP: float = 0.16               # seconds a foot is in the air when the body goes on without it, on guard or in a blow
+const SHORT: float = 0.18              # and how far that is, striking; otherwise LET_GO
 const FRAME: float = 60.0 * 60.0      # degrees a frame a frame, in degrees a second a second
 ## How fast a joint may change its speed, in degrees a frame a frame at 60 frames. The nearer to the middle, the heavier.
 const HEAVY: float = 2.0
@@ -85,7 +87,7 @@ class State:
 	var spent: float = 0.0                # out of breath, 0 to 1
 	var hurt: float = 0.0                 # how much of their health is gone, 0 to 1
 	var breath: float = 0.0
-	var foot: Array = []                  # [thigh, shin, foot, let go of (bool), where it is, how far off the clip that is, how much weight it carries, which way the knee bends, and how hip, knee and foot turn: [how, speed, wanted] each]
+	var foot: Array = []                  # [thigh, shin, foot, let go of (bool), where it is, how far off the clip that is, how much weight it carries, which way the knee bends, and how hip, knee and foot turn: [how, speed, wanted] each, how far through a step of its own, where that began]
 	var own: Dictionary = {}              # how this one carries themselves, see Carriage.STANDS
 	var holds: float = 0.0                # how much of it shows now
 	var lowers: float = 0.0               # and how much of it the weapon arm does
@@ -100,10 +102,10 @@ static func begin(bones: Skeleton3D) -> State:
 	for side: String in ["l", "r"]:
 		var shin: int = maxi(bones.find_bone("calf_" + side), bones.find_bone("shank_" + side))
 		if shin >= 0 and bones.find_bone("foot_" + side) >= 0:
-			m.foot.append([bones.find_bone("thigh_" + side), shin, bones.find_bone("foot_" + side), false, Vector3.INF, Vector3.ZERO, 0.0, 0.0, [], [], []])
+			m.foot.append([bones.find_bone("thigh_" + side), shin, bones.find_bone("foot_" + side), false, Vector3.INF, Vector3.ZERO, 0.0, 0.0, [], [], [], 1.0, Vector3.ZERO])
 	for side: String in ["l", "r"]:                    # whoever goes on four has two more
 		if bones.find_bone("paw_" + side) >= 0:
-			m.foot.append([bones.find_bone("arm_" + side), bones.find_bone("fore_" + side), bones.find_bone("paw_" + side), false, Vector3.INF, Vector3.ZERO, 0.0, 0.0, [], [], []])
+			m.foot.append([bones.find_bone("arm_" + side), bones.find_bone("fore_" + side), bones.find_bone("paw_" + side), false, Vector3.INF, Vector3.ZERO, 0.0, 0.0, [], [], [], 1.0, Vector3.ZERO])
 	for t: String in ["ball_l", "ball_r"]:
 		if bones.find_bone(t) >= 0:
 			m.toes.append(bones.find_bone(t))
@@ -363,26 +365,31 @@ static func struck(m: State, way: Vector2, hard: float, yaw: float, part: String
 	var p: Vector2 = Vector2(w.y, w.x) * lerpf(2.5, 9.0, clampf(hard, 0.0, 1.0))
 	match part:
 		"head":
-			m.snap_v += p * 1.1
+			m.snap_v += p * 0.9
 			p *= 0.55
 		"arm_r", "arm_l":
 			var i: int = int(part == "arm_l")
-			m.flung_v[i] = (m.flung_v[i] + p * 1.5).limit_length(14.0)
+			m.flung_v[i] = (m.flung_v[i] + p * 1.2).limit_length(11.0)
 			m.turned_v += (1.0 if i == 0 else -1.0) * p.x * 0.35      # the shoulder goes with it
 			p *= 0.5
 		"leg_r", "leg_l":
-			m.buckle_v += p.length() * 0.14
+			m.buckle_v += p.length() * 0.115
 			p = Vector2(p.x * 0.25, p.y * 0.4 + (-1.0 if part == "leg_r" else 1.0) * p.length() * 0.35)      # over the knee that gives
 		"body":
 			if p.x < 0.0:
 				p.x *= -0.55              # from the front it folds them over it
-	m.push = (m.push + p).limit_length(12.0)
+	m.push = (m.push + p * 0.78).limit_length(12.0)
 
 
-## Something thrown that comes back to rest: [where, how fast].
+## Something thrown that comes back to rest: [where, how fast]. Worked out exactly and not step by step, or a blow would throw somebody a third
+## as far on a phone that draws twenty pictures a second. firm has to be more than a quarter of drag times drag.
 static func _spring(x: Vector2, v: Vector2, firm: float, drag: float, most: float, delta: float) -> Array[Vector2]:
-	v += (-x * firm - v * drag) * delta
-	return [(x + v * delta).limit_length(most), v]
+	var y: float = drag * 0.5
+	var w: float = sqrt(firm - y * y)
+	var c: float = cos(w * delta)
+	var s: float = sin(w * delta) / w
+	var fades: float = exp(-y * delta)
+	return [((x * c + (v + x * y) * s) * fades).limit_length(most), (v * c - (x * firm + v * y) * s) * fades]
 
 
 ## The arms: thrown by a blow, and what somebody does about one that hurts. After the trunk.
@@ -452,17 +459,19 @@ static func trunk(m: State, bones: Skeleton3D, between: Transform3D, yaw: float,
 	var ly: Vector2 = ease_to(m.lean.y, m.lean_v.y, want.y, 22.0, delta)
 	m.lean = Vector2(lx.x, ly.x)
 	m.lean_v = Vector2(lx.y, ly.y)
-	var goes_in: Vector2 = m.push * minf(1.0, delta * 22.0)      # a push takes a moment to go through a body
+	var goes_in: Vector2 = m.push * (1.0 - exp(-delta * 22.0))      # a push takes a moment to go through a body
 	m.push -= goes_in
 	m.knock_v += goes_in
 	m.breath = fmod(m.breath + delta * lerpf(1.6, 6.5, m.spent), TAU)
-	m.knock_v += (-m.knock * 210.0 - m.knock_v * 17.0) * delta
-	m.knock = (m.knock + m.knock_v * delta).limit_length(0.6)
+	var thrown: Array[Vector2] = _spring(m.knock, m.knock_v, 210.0, 17.0, 0.6, delta)
+	m.knock = thrown[0]
+	m.knock_v = thrown[1]
 	var head: Array[Vector2] = _spring(m.snap, m.snap_v, 190.0, 15.0, 0.7, delta)
 	m.snap = head[0]
 	m.snap_v = head[1]
-	m.buckle_v += (-m.buckle * 130.0 - m.buckle_v * 15.0) * delta
-	m.buckle = clampf(m.buckle + m.buckle_v * delta, -0.02, 0.14)
+	var sinks: Array[Vector2] = _spring(Vector2(m.buckle, 0.0), Vector2(m.buckle_v, 0.0), 130.0, 15.0, 0.14, delta)
+	m.buckle = maxf(-0.02, sinks[0].x)
+	m.buckle_v = sinks[1].x
 	# The head is where the eyes go, the chest comes after it, the hips (yaw) last of all
 	var g: Vector2 = ease_to(m.gaze, m.gaze_v, clampf(angle_difference(yaw, eyes), -1.15, 1.15) if looks else 0.0, 110.0, delta)
 	m.gaze = g.x
@@ -518,7 +527,7 @@ static func settle(m: State, bones: Skeleton3D, between: Transform3D, level: flo
 	return m.sink
 
 ## down: for each foot whether it stands now. stand: from body space to the ground it stands on.
-static func feet(m: State, bones: Skeleton3D, between: Transform3D, stand: Transform3D, down: Array, delta: float) -> void:
+static func feet(m: State, bones: Skeleton3D, between: Transform3D, stand: Transform3D, down: Array, delta: float, walks: bool = true, strikes: bool = false) -> void:
 	var out: Transform3D = stand * between
 	var back: Transform3D = out.affine_inverse()
 	var given: Vector3 = Vector3.UP * m.buckle if absf(m.buckle) > 0.002 else Vector3.ZERO
@@ -533,6 +542,16 @@ static func feet(m: State, bones: Skeleton3D, between: Transform3D, stand: Trans
 		own += given
 		# The more weight a foot carries, the less it goes along with the body; without any it swings back under it
 		var off: Vector3 = f[5]
+		if not walks and i < 2 and (f[4] as Vector3).is_finite():
+			_step(m, f, m.foot[i ^ 1], is_at, down[i], SHORT if strikes else LET_GO, STEP * 0.75 if strikes else STEP, delta)
+			if f[11] < 1.0:
+				own += Vector3.UP * sin(PI * sqrt(float(f[11]))) * clampf((f[12] as Vector3).length() * 0.4, 0.03, 0.11)
+			if (f[5] as Vector3).length_squared() > 0.000004 or own != Vector3.ZERO:
+				f[7] = reach(bones, f[0], f[1], f[2], back * (is_at + own + (f[5] as Vector3)), (between.basis.inverse() * Vector3.RIGHT).normalized(), f[7])
+			for j: int in 3:
+				bones.set_bone_pose_rotation(f[j], _soften(f[8 + j], bones.get_bone_pose_rotation(f[j]), delta))
+			continue
+		f[11] = 1.0
 		if off.length() > LET_GO:
 			f[3] = true
 		elif off.length() < LET_GO * 0.4:
@@ -552,6 +571,29 @@ static func feet(m: State, bones: Skeleton3D, between: Transform3D, stand: Trans
 			f[7] = reach(bones, f[0], f[1], f[2], back * (is_at + own + (f[5] as Vector3)), (between.basis.inverse() * Vector3.RIGHT).normalized(), f[7])
 		for j: int in 3:                                      # whatever the ground asks for, a leg moves like the rest of the body
 			bones.set_bone_pose_rotation(f[j], _soften(f[8 + j], bones.get_bone_pose_rotation(f[j]), delta))
+
+
+## A foot of somebody who does not walk, but whose body goes somewhere: into a blow, or thrown back by one. It stays where it stands until the body
+## is too far away, and then takes a real step: up, and down where the body will be. One foot at a time.
+static func _step(m: State, f: Array, other: Array, is_at: Vector3, down: bool, far: float, takes: float, delta: float) -> void:
+	var off: Vector3 = (f[4] as Vector3) - is_at
+	off.y = 0.0
+	if f[11] < 1.0:
+		f[11] = minf(1.0, float(f[11]) + delta / takes)
+		var ahead: Vector3 = (m.going * (1.0 - float(f[11])) * takes).limit_length(0.3)
+		off = (f[12] as Vector3).lerp(ahead, smoothstep(0.18, 0.9, f[11]))
+		f[3] = false
+		f[6] = 1.0
+	elif not down:                                        # the drawing has it in the air by itself
+		f[6] = move_toward(f[6], 0.0, delta * 12.0)
+		off *= exp(-10.0 * (1.0 - float(f[6])) * delta)
+	else:
+		f[6] = move_toward(f[6], 1.0, delta * 12.0)
+		if off.length() > far and (other[11] >= 1.0 or off.length() > 0.55):
+			f[11] = 0.0
+			f[12] = off
+	f[5] = off
+	f[4] = is_at + off
 
 
 ## Bends hip and knee so that the foot is at goal, in the space of the skeleton. The foot keeps its angle to the ground.

@@ -39,6 +39,8 @@ const STEP_IN: float = 1.0                # the furthest anybody steps into a bl
 const DASH: float = 0.25                   # a technique has no wind-up: whoever uses one is there this soon after
 const BACK_OUT: float = 1.3              # and how soon they are out again, a second
 const HIGH: Dictionary = {"head": 0.90, "body": 0.64, "arm_r": 0.68, "arm_l": 0.68, "leg_r": 0.30, "leg_l": 0.30}      # of somebody's height
+const LOADED: float = 2.9 / 12.0           # the drawing in which the weapon is as far back as it goes, almost
+const QUICK: float = 0.12                # and how long it takes from there to the blow
 const LIES: float = 0.42                 # when a falling body meets the ground
 const TEAM: Color = Color("5fd0ff")
 const LEAD: Color = Color("ffc94d")
@@ -85,6 +87,7 @@ var salin: SalinShadows = null      # only while Salin is on
 var orders_given: int = 0           # arrows and flares so far, so the HUD knows when its first hint is no longer needed
 var _lunge: Dictionary = {}         # uid -> how far somebody has stepped into their blow, metres over the ground
 var _meant: Dictionary = {}         # uid -> [tick it lands, part of the body it will land on]
+var _stopped: Dictionary = {}       # uid -> true while a blow that met a shield comes back
 var _wind: Dictionary = {}          # uid -> how long the wind-up of the current swing was
 var _hang: Dictionary = {}          # uid -> seconds this one body stands still because a blow just landed
 var _lag: Dictionary = {}           # uid -> how far its animation is behind because of that
@@ -324,7 +327,9 @@ func _react(e: Dictionary) -> void:
 			_blow[u.uid] = went
 			_shove[u.uid] = went * lerpf(0.18, 0.5, hard)
 			_blows[u.uid] = [Vector3(went.x, went.y, hard), e["part"]]
-			_bite(u.uid, lerpf(0.04, 0.09, hard))
+			_bite(u.uid, lerpf(0.04, 0.11, hard))
+			if sim.unit(int(e["by"])) != null and sim.unit(int(e["by"])).style == "melee":      # both of them, or the blow goes through air
+				_bite(int(e["by"]), lerpf(0.04, 0.08, hard))
 			_drops_of_blood(at - way3(went) * 0.2 + Vector3(0, 0, 0.2), went, 3 + roundi(3.0 * hard))
 			fx.play(Fx.SPARK, at - way3(went) * 0.3 + Vector3(0, 0, 0.2), Vector2.ONE * lerpf(1.3, 2.0, hard), Color("ff4a62"), 0.16)
 			if hard > 0.5:
@@ -342,6 +347,7 @@ func _react(e: Dictionary) -> void:
 				_blows[stopped.uid] = [Vector3(e["from"].x, e["from"].y, 0.6), "arm_r"]
 				_shove[stopped.uid] = (e["from"] as Vector2) * 0.12
 				_bite(stopped.uid, 0.05)
+				_stopped[stopped.uid] = true
 			fx.play(Fx.ARC, front, Vector2.ONE * 2.2, Color("5cb8ff"), 0.18, 0.0, "face", screen_angle(u.facing))
 			fx.play(Fx.SPARK, front + Vector3(0, 0, 0.2), Vector2.ONE * 1.6, Color("7cc8ff"), 0.14)
 			sparks.burst(front, Color("ffe7b0"), Quality.some(8), 5.4, 0.3, 9.0, 1.2)
@@ -1346,8 +1352,8 @@ func _draw_unit(u: CombatUnit, blend: float, delta: float) -> void:
 		t = ModularSpriteAssembler.technique_time(float(_deed[u.uid]), act)
 	elif u.state in ["weapon_swing", "attack"] and u.windup < 0.0:
 		_through[u.uid] = [u.state, t]
-	elif act == "ready" and _through.has(u.uid) and float(_through[u.uid][1]) < SWUNG:
-		_through[u.uid][1] = float(_through[u.uid][1]) + (0.0 if held else delta)
+	elif act == "ready" and _through.has(u.uid) and float(_through[u.uid][1]) < SWUNG and not (_stopped.has(u.uid) and float(_through[u.uid][1]) <= 0.1):
+		_through[u.uid][1] = float(_through[u.uid][1]) + (0.0 if held else delta) if not _stopped.has(u.uid) else maxf(0.1, float(_through[u.uid][1]) - delta * 0.8)
 		act = _through[u.uid][0]
 		t = _through[u.uid][1]
 	else:
@@ -1461,7 +1467,12 @@ func _sore(u: CombatUnit, opts: Dictionary) -> void:
 static func swing_time(since: float, left: float) -> float:
 	if left < 0.0:
 		return since
-	return LANDS * since / maxf(0.01, since + left) * 0.999
+	var total: float = since + left
+	var quick: float = minf(QUICK, total * 0.4)
+	if left <= quick:                                    # the blow itself is as fast for a hammer as for a knife
+		return lerpf(LANDS * 0.999, LOADED, left / maxf(0.01, quick))
+	var u: float = since / maxf(0.01, total - quick)       # what is heavy takes longer to lift, and hangs there for a moment
+	return LOADED * (1.0 - (1.0 - u) * (1.0 - u))
 
 
 ## How far into the picture of their technique somebody is, or -1. Only blows have one: a raised guard or a spell has its own movement.
@@ -1486,9 +1497,12 @@ func _anim_time(u: CombatUnit, act: String, held: bool, delta: float) -> float:
 		if u.windup >= 0.0:
 			total = u.state_time + u.windup
 			_wind[u.uid] = total
+			_stopped.erase(u.uid)
 			t = swing_time(minf(t, total), maxf(0.0, total - t))
 		else:
 			t = LANDS + maxf(0.0, t - total)
+			if _stopped.has(u.uid):                # it did not go through: back the way it came
+				t = maxf(0.1, LANDS - (t - LANDS) * 0.8)
 	if held:
 		_lag[u.uid] = float(_lag.get(u.uid, 0.0)) + delta
 	else:

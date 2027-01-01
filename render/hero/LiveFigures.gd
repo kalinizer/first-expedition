@@ -21,6 +21,8 @@ const TURNS_CALM: float = 26.0         # the same at home
 const ROUND: float = 5.0               # and never faster than this, radians a second
 const TURN: float = 11.0             # how briskly somebody turns
 const STILL: Array[String] = ["idle", "ready", "idle_pole", "ready_pole", "ready_bow", "ready_open"]
+const LATE: Dictionary = {"spine_01": 0.03, "spine_02": 0.05, "spine_03": 0.07, "waist": 0.03, "chest": 0.07, "clavicle": 0.08, "upperarm": 0.08, "lowerarm": 0.12, "hand": 0.15, "neck": 0.09, "head": 0.12}
+const FIRST: float = 1.0 / 30.0
 const LANDS: float = 4.0 / 12.0        # the same as ArenaView.LANDS: when the drawing touches
 const REACHES: Array[String] = ["weapon_swing", "attack", "stab", "chop"]
 const HOLDS: Array[String] = ["attack", "chop", "ready_pole", "stab"]
@@ -106,6 +108,7 @@ class Body:
 	var guard: String = "ready"          # how they last stood
 	var size: float = 1.0
 	var high: float = NAN                # where the weapon is meant to land, metres above the ground of a body of this kind
+	var late: Dictionary = {}            # bone -> how much later than the knees it falls, seconds
 	var both: bool = false               # holds a shaft in both hands
 	var other: int = -1                  # the left hand
 
@@ -312,6 +315,8 @@ static func _kind(called: String) -> Kind:
 	k.start = INF
 	for i: int in k.clip.get_track_count():
 		k.start = minf(k.start, k.clip.track_get_key_time(i, 0))
+	if k.start == 0.0:                   # Blender counts from picture 1, the importer fills up from 0: without this every drawing is shown one picture early
+		k.start = FIRST
 	for m: MeshInstance3D in one.find_children("*", "MeshInstance3D", true, false):
 		var a: Array = m.mesh.surface_get_arrays(0)
 		var at: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
@@ -547,6 +552,11 @@ func _make(kind: String, yaw: float) -> Body:
 	for a: String in ["upperarm_l", "lowerarm_l", "lowerarm_r"]:
 		if b.bones.find_bone(a) >= 0:
 			b.arms[b.bones.find_bone(a)] = true
+	for i: int in b.bones.get_bone_count():
+		var called: String = b.bones.get_bone_name(i)
+		for l: String in LATE:
+			if called.begins_with(l):
+				b.late[i] = LATE[l]
 	b.motion = Motion.begin(b.bones)
 	var many: Array = scene.find_children("*", "MeshInstance3D", true, false)
 	b.mesh = many[0]
@@ -933,7 +943,11 @@ func _live(b: Body, act: String, t: float, delta: float, goal: float, eyes: floa
 	var knees: Array = m.foot.map(func(f: Array) -> int: return f[1])
 	var runs: bool = m.big > 1.01 and Motion.GAITS.has(act)
 	var strolls: bool = m.big < 0.99 and Motion.GAITS.has(act)          # the clip walks into a fight, with long low steps; nobody goes to supper like that
+	var falls: bool = act == "death"
 	for r: Array in b.turn_of:
+		if falls:                                          # nobody goes down like a board: first the knees, then the hips, and head and arms come last
+			want.append(k.clip.rotation_track_interpolate(r[0], _clip_time(k, act, maxf(0.0, b.time - float(b.late.get(r[1], 0.0))))))
+			continue
 		var q: Quaternion = k.clip.rotation_track_interpolate(r[0], time) if over < 0.0 else k.clip.rotation_track_interpolate(r[0], ends).slerp(k.clip.rotation_track_interpolate(r[0], starts), over)
 		if stepping > 0.0 and b.legs.has(r[1]):
 			q = q.slerp(k.clip.rotation_track_interpolate(r[0], step_time), stepping)
@@ -987,7 +1001,7 @@ func _live(b: Body, act: String, t: float, delta: float, goal: float, eyes: floa
 		var down: Array = (about["down"] as Array).map(func(d: Array) -> bool: return d[i] and act != "death")
 		if stepping > 0.05:
 			down[int(fposmod(b.steps / float(k.spans["walk"][1]), 1.0) * 2.0)] = false
-		Motion.feet(m, s, between, stand, down, delta)
+		Motion.feet(m, s, between, stand, down, delta, Motion.GAITS.has(act) or act == "death", STRIKES.has(act))
 
 
 func _pose(b: Body, act: String, t: float, delta: float) -> void:
