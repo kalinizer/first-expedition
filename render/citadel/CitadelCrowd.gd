@@ -56,6 +56,8 @@ const KEEP_SPOTS: Dictionary = {
 	"Talk": [[Vector3(-28.6, HIGH, -20.4), Vector2(1, 0.3), "talk"], [Vector3(-27.4, HIGH, -20.3), Vector2(-1, 0.3), "talk"], [Vector3(-12.6, HIGH, -20.4), Vector2(1, 0.4), "talk"], [Vector3(-9.8, HIGH, -20.5), Vector2(-1, 0.4), "talk"]],
 }
 
+## Buildings nobody goes into, so they are no rooms: how far to the sides of their middle, and behind it, they hide somebody.
+const SOLID: Dictionary = {"promotion": Vector2(4.2, 8.5), "memorial": Vector2(2.4, 5.0)}
 ## Whose ground each kind of standing place belongs to.
 const BELONGS: Dictionary = {"Build": "workshop", "Compose": "altar", "Study": "tactics", "Spar": "arena"}
 
@@ -229,13 +231,19 @@ func _spot_for(h: HeroData, wish: String) -> Array:
 		var all: Array = (moved(SPOTS, "Brood") + moved(SPOTS, "Talk") + moved(SPOTS, "Mourn")).filter(func(e: Array) -> bool: return e[2] != "sit")
 		for i: int in all.size():
 			var see: Array = all[(int(wish.get_slice(" ", 1)) * 5 + h.summon_index * 3 + i) % all.size()]
-			if not _too_close(see[0], taken, APART):
+			if not _too_close(see[0], taken, APART) and not _behind_a_house(see[0]):
 				return [see[0], see[1], "stand"]
 	for s: Array in _places(h, wish):
-		if not _too_close(s[0], taken, APART):
+		if not _too_close(s[0], taken, APART) and not (s[2] in ["talk", "stand"] and _behind_a_house(s[0])):
 			return s
 	# No place left: stand near it, where nobody else does
-	return [_near((_places(h, wish)[0] if not _places(h, wish).is_empty() else moved(SPOTS, "Talk")[0])[0], taken), Vector2(1.0 if h.summon_index % 2 == 0 else -1.0, 0.6),
+	var by_it: Array = _places(h, wish)
+	if by_it.is_empty() or by_it[0][2] == "talk":      # nothing to stand beside: not all in one heap, but here and there where they can be seen
+		by_it = (moved(SPOTS, "Talk") + moved(SPOTS, "Lounge") + moved(SPOTS, "Mourn")).filter(func(e: Array) -> bool: return not _behind_a_house(e[0]))
+		if by_it.is_empty():
+			by_it = moved(SPOTS, "Talk")
+		by_it = [by_it[h.summon_index % by_it.size()]]
+	return [_near(by_it[0][0], taken), Vector2(1.0 if h.summon_index % 2 == 0 else -1.0, 0.6),
 		"sleep_rough" if wish == "Sleep" else "stand"]
 
 
@@ -249,9 +257,18 @@ static func _near(home: Vector3, taken: Array[Vector3]) -> Vector3:
 			if ThreeTerraceCitadel.on_ward(at + Vector3(signf(way.x), 0, signf(way.y)), ward) and ThreeTerraceCitadel.terrace_of(at) == ward \
 					and absf(ThreeTerraceCitadel.height_at(at.x, at.z) - at.y) < 0.01 and ThreeTerraceCitadel._room_of(at) < 0 \
 					and not ThreeTerraceCitadel.ROUND.any(func(o: Dictionary) -> bool: return Vector2(at.x - o["at"].x, at.z - o["at"].z).length() < float(o["r"]) + 0.3) \
-					and not _too_close(at, taken, 0.9):
+					and not _too_close(at, taken, 0.9) and not _behind_a_house(at):
 				return at
 	return home
+
+
+## The camera always looks from the same side, so whoever stands close behind a building is not seen at all.
+static func _behind_a_house(at: Vector3) -> bool:
+	for id: String in SOLID:
+		var off: Vector3 = (ThreeTerraceCitadel.PADS[id]["at"] as Vector3) - at
+		if absf(off.y) < 2.0 and absf(off.x) < SOLID[id].x and off.z > 0.0 and off.z < SOLID[id].y:
+			return true
+	return ThreeTerraceCitadel._room_of(at) < 0 and [1.0, 2.0, 3.0, 4.0].any(func(off: float) -> bool: return ThreeTerraceCitadel._room_of(at + Vector3(0, 0, off)) >= 0)
 
 
 static func _too_close(at: Vector3, taken: Array[Vector3], least: float) -> bool:
@@ -475,6 +492,8 @@ func _converse(s: GameSession, delta: float) -> void:
 
 
 func _hush(id: String) -> void:
+	if not _talk.is_empty() and (_talk["who"] as Array).has(id):          # nobody goes on talking to somebody who has left
+		_talk = {}
 	if _said.has(id):
 		(_said[id] as Label3D).queue_free()
 		_said.erase(id)

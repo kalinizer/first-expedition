@@ -68,7 +68,7 @@ func run(tree: SceneTree, a: PackedStringArray) -> void:
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png(a[0].path_join(p[0] + ".png"))
 		print(shot, "  all ", await _cost(tree, main))
-		for part: Node3D in [main.crowd.figures, main.crowd]:          # what is left once they are out of the picture
+		for part: Node3D in [main.crowd.figures, main.crowd] if OS.has_environment("PARTS") else []:          # what is left once they are out of the picture
 			part.visible = false
 			print("    without ", part.name if part.name else part.get_class(), ": ", await _cost(tree, main))
 		main.crowd.figures.visible = true

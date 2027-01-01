@@ -395,7 +395,13 @@ static func _promotion(k: CitadelKit) -> void:
 	k.box(p + Vector3(0, 3.0, 0), Vector3(6.1, 0.22, 3.4), "trim")
 	k.box(p + Vector3(0, 3.22, -0.1), Vector3(4.6, 0.6, 2.2), "castle", "slate")
 	k.box(p + Vector3(0, 3.82, -0.1), Vector3(4.9, 0.18, 2.5), "trim")
-	k.box(p + Vector3(0, 4.0, -0.1), Vector3(2.8, 0.55, 1.4), "iron", "iron")
+	for z: float in [-0.62, 0.62]:                        # a barred shaft, for the smoke
+		k.box(p + Vector3(0, 4.0, z - 0.1), Vector3(2.8, 0.34, 0.2), "castle", "trim")
+	for x: float in [-1.3, 1.3]:
+		k.box(p + Vector3(x, 4.0, -0.1), Vector3(0.2, 0.34, 1.05), "castle", "trim")
+	k.box(p + Vector3(0, 4.0, -0.1), Vector3(2.4, 0.04, 1.05), "slate")
+	for i: int in 7:
+		k.box(p + Vector3(-1.05 + i * 0.35, 4.2, -0.1), Vector3(0.07, 0.07, 1.05), "iron")
 	for i: int in 5:
 		k.piece("merlon", p + Vector3(-2.4 + i * 1.2, 3.2, 1.45), 0.0, Vector3(0.62, 0.6, 0.6))
 	k.piece("blast_door", p + Vector3(0, 0, 1.62))
