@@ -15,22 +15,22 @@ Everything below has to serve one test: **after twenty minutes a stranger points
 ## Stage 1: before friends play
 | # | What | State | Size | Good enough when |
 |---|---|---|---|---|
-| 1 | Why us, first part: first words, theories, one open question, the lid, the light on Floor 10, what a call broke off | now | M | Nobody hears the answer before Floor 10 |
-| 2 | Sound of the Tower: wind or room under every fight | new | S | With the music off one can tell the lands apart |
-| 3 | Footsteps on stone, earth, wood and snow; mail and plate | new | M | The ground can be guessed by ear, and a crowd does not chatter |
-| 4 | Voices without words: women and men, effort, pain, breath. Today everybody is hurt in a man's voice | half | M | With closed eyes one knows who was hit |
-| 5 | A death, staged: blow, body, music out, the nearest head turns | half | M | A day later testers say who died and where |
-| 6 | The page of the dead names the blow, the place and who was near | half | S | Nobody needs the log to explain it |
-| 7 | Arrival with something in their hands: bread, a tool. They look at it, then up | half | M | Testers ask what they were doing |
-| 8 | The handcart can be seen from the entrance of Floor 1, a cloth moving on it | half | S | Nine of ten find it without an arrow |
-| 9 | Drawn faces: hard two tones, heavier contour, smaller matte eyes, several skulls. One test face first | half | L | Eight faces in grey are told apart after ten seconds, and nobody says doll |
+| 1 | Why us, first part: first words, theories, one open question, the lid, the light on Floor 10, what a call broke off | **built, build 25** | M | Nobody hears the answer before Floor 10 |
+| 2 | Sound of the Tower: wind or room under every fight | **built, build 25** | S | With the music off one can tell the lands apart |
+| 3 | Footsteps on stone, earth, wood and snow; mail and plate | **built, build 25** | M | The ground can be guessed by ear, and a crowd does not chatter |
+| 4 | Voices without words: women and men, effort, pain, breath. Today everybody is hurt in a man's voice | **built, build 25** | M | With closed eyes one knows who was hit |
+| 5 | A death, staged: blow, body, music out, the nearest head turns | **built, build 25** | M | A day later testers say who died and where |
+| 6 | The page of the dead names the blow, the place and who was near | **built, build 25** | S | Nobody needs the log to explain it |
+| 7 | Arrival with something in their hands: bread, a tool. They look at it, then up | **built, build 25** | M | Testers ask what they were doing |
+| 8 | The handcart can be seen from the entrance of Floor 1, a cloth moving on it | **built, build 25** | S | Nine of ten find it without an arrow |
+| 9 | Drawn faces: hard two tones, heavier contour, smaller matte eyes, several skulls. One test face first | replaced by the new heroes (`HEROES_HANDOFF.md`) | L | Eight faces in grey are told apart after ten seconds, and nobody says doll |
 | 10 | Five people told apart at phone size: build, boots, one odd thing each, wider weapons | half | L | One's own person can be followed for 20 seconds without name tags |
-| 11 | Brightness on Floors 7 and 17 | half | S | People stand out from the ground |
-| 12 | Harder Floors 1 to 5, with a goal for each floor | half | M | People fear the door, and can say what they would do differently |
-| 13 | Retreat with its own charge, not out of the energy for orders | half | S | It is used before it is too late |
-| 14 | Fight buttons in one group under the thumb, no cut-off labels | half | M | Can be played with one thumb at 640 wide |
-| 15 | Late menus hidden until they matter; one decision a morning | half | S | The first hour has no board, season, rift or market |
-| 16 | Vibration for a heavy blow, a death, the light; switches for it and for camera shake | new | S | Nobody turns it off in the first session |
+| 11 | Brightness on Floors 7 and 17 | **built, build 25** | S | People stand out from the ground |
+| 12 | Harder Floors 1 to 5, with a goal for each floor | **built, build 25** | M | People fear the door, and can say what they would do differently |
+| 13 | Retreat with its own charge, not out of the energy for orders | **built, build 25** | S | It is used before it is too late |
+| 14 | Fight buttons in one group under the thumb, no cut-off labels | **built, build 25** | M | Can be played with one thumb at 640 wide |
+| 15 | Late menus hidden until they matter; one decision a morning | **built, build 25** | S | The first hour has no board, season, rift or market |
+| 16 | Vibration for a heavy blow, a death, the light; switches for it and for camera shake | **built, build 25** | S | Nobody turns it off in the first session |
 | 17 | A run on a friend's phone, 20 minutes | new | S | No frame over 50 ms in a fight, nothing under the notch |
 
 ## Stage 2: attachment over days
