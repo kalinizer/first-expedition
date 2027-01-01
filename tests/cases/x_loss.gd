@@ -13,6 +13,7 @@ func run() -> void:
 	_speaking()
 	_names()
 	_left_behind()
+	_carrying_it()
 	Sound.muted = false
 	finished = true
 
@@ -158,3 +159,36 @@ func _left_behind() -> void:
 	for l: String in letters:
 		own[l] = true
 	check(own.size() >= letters.size() - 1, "hardly two alike", "%d of %d" % [own.size(), letters.size()])
+
+
+func _carrying_it() -> void:
+	var s: GameSession = _home(5520, 16)
+	var dead: HeroData = s.heroes[0]
+	var wants: Dictionary = {}
+	for h: HeroData in s.heroes.slice(1):
+		wants[Mourning.need(s, h)] = h
+	check(wants.has("talk") and wants.has("work"), "some want to talk and some to work", str(wants.keys()))
+	var talker: HeroData = wants["talk"]
+	var worker: HeroData = wants["work"]
+	for h: HeroData in [talker, worker]:
+		Grief.mourn(s, h, dead, "friend")
+		h.stress = 40.0
+		h.loyalty = 50.0
+		h.station = "yard"
+	s.memorial.record_death(dead, "Ashfall", s.clock.day(), "a goblin", 2, {"mourners": [{"id": talker.hero_id, "name": talker.given_name(), "kind": "friend"}]})
+	s.heroes.erase(dead)
+	Mourning.dawn(s)
+	check(talker.stress > 40.0 and talker.loyalty < 50.0, "put to work, the one who wanted to talk pays for it", "%.1f %.1f" % [talker.stress, talker.loyalty])
+	check(worker.stress < 40.0, "and the one who wanted work is eased", "%.1f" % worker.stress)
+	var said: int = s.notes.size()
+	Mourning.dawn(s)
+	same(s.notes.size(), said, "it is said once")
+	check(Mourning.page(s, talker) != "", "their page says what they want")
+	s.clock.hours += 24 * 30
+	s.mourning.clear()
+	Mourning.dawn(s)
+	same(s.memorial.of(dead.hero_id).get("month", ""), talker.hero_id, "a month on, their friend goes to the lantern")
+	while s.clock.hour_of_day() != 19:
+		s.clock.hours += 1
+	var v: Array[Dictionary] = Visits.now(s)
+	check(v.size() == 1 and v[0]["who"] == talker.hero_id and v[0]["sitter"] == "", "by themselves, that evening", str(v.size()))

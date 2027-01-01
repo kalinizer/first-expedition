@@ -26,6 +26,10 @@ static func _can(s: GameSession, h: HeroData) -> bool:
 static func now(s: GameSession) -> Array[Dictionary]:
 	var r: Dictionary = rules()
 	var out: Array[Dictionary] = []
+	var month: Dictionary = Mourning.at_the_lantern(s)
+	if not month.is_empty() and _can(s, s.hero(month["who"])):       # a month on, and nobody sits down beside them
+		out.append({"who": month["who"], "dead": month["dead"], "row": s.memorial.fallen.find(month["dead"]), "sitter": "", "bed": false})
+		return out
 	if not (r["hours"] as Array).has(float(s.clock.hour_of_day())):
 		return out
 	var busy: Dictionary = {}

@@ -236,6 +236,8 @@ func _story(c: VBoxContainer, s: GameSession, h: HeroData) -> void:
 	var ways: Array[String] = Mannerisms.lines(s, h)
 	if Keepsake.wears_line(h) != "":
 		ways.append(Keepsake.wears_line(h))
+	if Mourning.page(s, h) != "":
+		ways.append(Mourning.page(s, h))
 	var seat_for: String = Supper.keeps(s, h)
 	if seat_for != "":
 		ways.append(str(Supper.rules()["keeps_page"]).format({"who": s.hero(seat_for).given_name()}))

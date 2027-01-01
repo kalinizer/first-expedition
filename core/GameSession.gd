@@ -3820,6 +3820,7 @@ func _dawn(rng: DeterministicStream) -> void:
 	Pairs.dawn(self)
 	LastWish.dawn(self)
 	Keepsake.dawn(self)
+	Mourning.dawn(self)
 	Minds.dawn(self)
 	Arcs.look(self)
 	Vows.dawn(self)

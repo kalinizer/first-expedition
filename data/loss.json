@@ -165,5 +165,24 @@
    "Burn it if it is stupid.",
    "Your turn to say something, sometime."
   ]
+ },
+ "carry_grief": {
+  "wrong_stress": 5.0,
+  "wrong_loyalty": -1.5,
+  "right_stress": -3.0,
+  "page": {
+   "talk": "Since the death they want to be among people, not at a post.",
+   "work": "Since the death they want something in their hands."
+  },
+  "wrong": {
+   "talk": "{who} should not have been put to work. They wanted to talk about {dead}.",
+   "work": "{who} had too many empty hours. They would rather have worked than thought about {dead}."
+  }
+ },
+ "month": {
+  "days": 30,
+  "from": 18,
+  "to": 21,
+  "line": "It is a month since {dead}. {who} has gone to the lantern alone."
  }
 }
