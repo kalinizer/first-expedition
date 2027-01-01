@@ -16,6 +16,7 @@ func run() -> void:
 	await _left_hand(g)
 	await _less_movement()
 	await _larger_text_everywhere(g)
+	await _words_one_can_tap()
 	g.session = was
 	UiKit.set_left_handed(false)
 	DirAccess.remove_absolute(Sound.settings_path)
@@ -202,3 +203,58 @@ func _lived_in() -> GameSession:
 			longest = ev
 	s.decision = {"id": longest["id"], "subject": s.heroes[0].hero_id, "friend": s.heroes[1].hero_id, "values": {}, "title": longest["title"], "text": longest["text"]}
 	return s
+
+
+## 224: a word one may not know is marked, and a touch on it says what it means.
+func _words_one_can_tap() -> void:
+	UiKit.watch(suite)
+	var found: Array = Words.find("Too much stress, and their loyalty goes. Command costs nothing to a distressed cook.")
+	same(found.map(func(f: Array) -> String: return f[2]["title"]), ["Command Energy", "Stress", "Loyalty"], "whole words only, each once")
+	same(Words.find("Second in command"), [], "a common word in small letters is not the fight's")
+	for row: Dictionary in Words.rows():
+		check(str(row["title"]) != "" and str(row["text"]).length() < 130 and not (row["match"] as Array).is_empty(), "%s: a short line to read" % row["title"])
+	var port: SubViewport = _port(Vector2i(740, 360))
+	var host: Control = Control.new()
+	host.theme = UiKit.theme()
+	host.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	port.add_child(host)
+	var line: Label = UiKit.para("Their sanity is low and they will not sleep.", 15)
+	line.position = Vector2(200, 300)
+	line.size = Vector2(320, 40)
+	host.add_child(line)
+	var on_button: Button = UiKit.button("Stress", "")
+	var inside: Label = UiKit.label("Stress")
+	on_button.add_child(inside)
+	host.add_child(on_button)
+	await _wait(4)
+	var places: Array = Words.places(line)
+	check(places.size() == 1 and (places[0][0] as Rect2).size.x > 20.0, "the word is found where it stands", str(places))
+	same([line.mouse_filter, inside.mouse_filter], [Control.MOUSE_FILTER_PASS, Control.MOUSE_FILTER_IGNORE], "plain text takes a touch, a button keeps its own")
+	var middle: Vector2 = line.global_position + (places[0][0] as Rect2).get_center()
+	await _touch(port, middle, middle + Vector2(0, 60))
+	check(port.get_node_or_null("Word") == null, "a drag that starts on a word scrolls and explains nothing")
+	await _touch(port, middle, middle)
+	var card: Node = port.get_node_or_null("Word")
+	check(card != null, "a tap on it opens a card")
+	if card != null:
+		var panel: Control = card.get_child(0).get_child(0)
+		var said: Array = panel.find_children("*", "Label", true, false).map(func(n: Node) -> String: return (n as Label).text)
+		check(said[0] == "Sanity" and str(said[1]).begins_with("How much of themselves"), "with the word and what it means", str(said))
+		check(Rect2(Vector2.ZERO, Vector2(port.size)).encloses(panel.get_global_rect()) and not panel.get_global_rect().has_point(middle),
+			"inside the screen and beside the word", str(panel.get_global_rect()))
+		await _touch(port, Vector2(20, 20), Vector2(20, 20))
+		await _wait()
+		check(port.get_node_or_null("Word") == null, "and any touch puts it away")
+	port.queue_free()
+	await _wait()
+
+
+func _touch(port: SubViewport, down: Vector2, up: Vector2) -> void:
+	for step: Array in [[down, true], [up, false]]:
+		var e: InputEventMouseButton = InputEventMouseButton.new()
+		e.button_index = MOUSE_BUTTON_LEFT
+		e.pressed = step[1]
+		e.position = step[0]
+		e.global_position = step[0]
+		port.push_input(e, true)
+		await _wait(2)

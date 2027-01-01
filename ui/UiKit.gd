@@ -107,6 +107,7 @@ static func set_large(on: bool) -> void:
 static func watch(tree: SceneTree) -> void:
 	if not tree.node_added.is_connected(_resize_one):
 		tree.node_added.connect(_resize_one)
+		tree.node_added.connect(Words.see)            # words one may not know, see Words
 
 
 static func _resize(n: Node) -> void:

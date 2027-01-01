@@ -1,0 +1,27 @@
+{
+ "_note": "Words of the game that somebody new may not know, explained where they are tapped. ui/parts/Words.gd. match: as whole words, any case unless exact. Every line states what core/ does today: keep them true.",
+ "words": [
+  {"title": "Command Energy", "match": ["Command Energy", "Command"], "exact": true, "text": "What your orders cost in a fight. It goes up to 100 and comes back by itself."},
+  {"title": "Flare", "match": ["flare", "flares"], "text": "An order for 40 Command Energy. It ends panic close by, and everybody there uses what they can do."},
+  {"title": "Evacuation", "match": ["Evacuate", "Evacuation"], "text": "An order for 80 Command Energy. The way home opens for 4 seconds."},
+  {"title": "Stress", "match": ["stress"], "text": "How worn their nerves are. At 95 or more they will not go up the Tower."},
+  {"title": "Sanity", "match": ["sanity"], "text": "How much of themselves is left. The less of it, the more easily they are afraid."},
+  {"title": "Loyalty", "match": ["loyalty"], "text": "How far they trust you. Low, and they stop taking orders. Very low, and they will not go up."},
+  {"title": "Composure", "match": ["composure"], "text": "How steady they stay when it is bad. It holds fear down."},
+  {"title": "Fear", "match": ["fear"], "text": "Rises with stress, wounds and seeing somebody die. Composure and a friend close by hold it down."},
+  {"title": "Renown", "match": ["renown"], "text": "Your score among Masters. It comes from clearing a floor for the first time."},
+  {"title": "Synthesis", "match": ["synthesis"], "text": "One person is used up to make another stronger. It cannot be undone."},
+  {"title": "Promotion", "match": ["promotion"], "text": "One more star, through the Chamber. It needs their level and Attribute Stones. The page there says what can happen first."},
+  {"title": "Attribute Stone", "match": ["Attribute Stone", "Attribute Stones"], "text": "What a Promotion costs. Floors pay them, and the Composition Altar can make one."},
+  {"title": "Composition Altar", "match": ["Composition Altar", "Altar of Composition"], "text": "Fire, water and wind go in. An Attribute Stone comes out, most of the time."},
+  {"title": "Bloodline Altar", "match": ["Bloodline Altar"], "text": "Where an Engraving that sleeps in somebody can be woken, or a new one cut."},
+  {"title": "Engraving", "match": ["Engraving", "Engravings"], "text": "A mark a few people carry in them. It gives something, and it takes something."},
+  {"title": "Levy", "match": ["levy"], "text": "When fewer than three can fight and you cannot pay for a summon, one person comes for nothing."},
+  {"title": "Rations", "match": ["ration", "rations"], "text": "Food. Everybody at home eats of it every day. A cook in the Mess Hall makes more."},
+  {"title": "Scrap", "match": ["scrap"], "exact": false, "text": "Broken metal, for the smithy and for building."},
+  {"title": "Side doors", "match": ["side door", "side doors"], "text": "Short trips beside the stairs. Each is gone at the next dawn."},
+  {"title": "Siege", "match": ["siege"], "text": "A floor where the stone behind them is the way home. Keep the enemy off it."},
+  {"title": "Annihilation", "match": ["annihilation"], "text": "A floor that is won when no enemy stands."},
+  {"title": "Masterwork", "match": ["masterwork"], "text": "A rarer and better weapon, from a good blow at the anvil and a skilled smith."}
+ ]
+}
