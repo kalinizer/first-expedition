@@ -33,6 +33,20 @@ Everything below has to serve one test: **after twenty minutes a stranger points
 | 16 | Vibration for a heavy blow, a death, the light; switches for it and for camera shake | **built, build 25** | S | Nobody turns it off in the first session |
 | 17 | A run on a friend's phone, 20 minutes | new | S | No frame over 50 ms in a fight, nothing under the notch |
 
+## Notes for build 27, 2 January (from the trailer and the owner)
+| What | What is there today | To do |
+|---|---|---|
+| A death the others feel | the nearest head turns, and it cannot be seen in the film | one drops to the knees, pulls them away or calls the name |
+| Feelings in the face (owner) | the models have angry, sad, wide, smile and grim; on the field only eyelids and brows move, and fights nearly always use two moods | mouth and eyes too, and a reason for each |
+| Heads and eyes that turn (owner) | a head turns up to 66 degrees in a fight, never up or down; eyes never move | look at who speaks, who is hit, who died, and up at the Master |
+| Turning a hero by hand (owner) | only in the wardrobe | on the page of the hero and at the summoning as well, close enough for the face |
+| The angle (owner) | the camera looks down 50 degrees, people are stretched and leaned so that they look seen from almost level | a lower camera and less stretching |
+| One supper a day | 2 or 3 of 14 to 22 at the table at seven | everybody free sits down; the seat of somebody who died stays empty |
+| A shorter card at the summoning | more text than can be read | name, what was broken off, one line; the rest behind a tap |
+| A boss that is hurt | hardly moves when a part breaks | staggers, and the part stays broken |
+| The stutter when people load | about 500 ms | load on the loading screen |
+| Telling people apart from above | white, pink and purple hair repeat | the owner decides on the colours |
+
 ## Stage 2: attachment over days
 | # | What | State | Size |
 |---|---|---|---|
