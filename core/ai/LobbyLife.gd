@@ -334,8 +334,8 @@ static func now(s: GameSession, h: HeroData) -> Dictionary:
 	if act != h.activity and not (act == "Sleep" and h.activity == "Rest"):      # something outside this file moved them
 		last = {}
 		act = h.activity
-	var seen: Dictionary = {}                      # what one sees them do, where that is not what the hour was booked as
-	if Supper.at_table(s, h):
+	var seen: Dictionary = Visits.page(s, h)        # what one sees them do, where that is not what the hour was booked as
+	if seen.is_empty() and Supper.at_table(s, h):
 		seen = {"do": Supper.rules()["do"], "why": Supper.rules()["why"]}
 	return {"do": seen.get("do", name_of(act)), "why": seen.get("why", reason(last)), "refuses": h.no_why if refusing(s, h) else "", "before": before}
 

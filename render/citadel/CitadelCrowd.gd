@@ -9,6 +9,8 @@ const STROLL: float = 24.0             # how long before somebody out for a walk
 const LONG_WAY: float = 7.0            # whoever has further to go than this many seconds walks faster, never above HURRY
 const HURRY: float = 1.35
 const APART: float = 0.62              # nobody stands nearer to somebody else than this
+const NEARER: float = 0.74             # old friends who stand side by side close up to this, and no strangers do
+const WITHIN: float = 2.3              # friends standing this far apart or less step toward each other
 const TO_SUPPER: float = 1.7           # nobody dawdles to the table
 const EVENING: Array[int] = [16, 20, 21]
 const PIPS: Dictionary = {"sweat": 0, "spark": 1, "eye": 2, "quarrel": 3, "sleep": 4, "bowl": 5, "pot": 6, "swords": 7, "words": 8, "candle": 9, "cloud": 10,
@@ -85,8 +87,9 @@ var _talk: Dictionary = {}             # two people speaking to each other: {who
 var _quiet: float = 6.0                # seconds until somebody may begin
 var _board: SupperBoard
 var _seats: Dictionary = {}            # hero id -> seat, while the table is laid
+var _visits: Dictionary = {}           # hero id -> {kind: "stop" or "sit", at, face}, see Visits
 var _habits: Dictionary = {}           # hero id -> their habits, as rows of data/mannerisms.json
-var _asked_at: String = ""             # what the two above were worked out for
+var _asked_at: String = ""             # what the three above were worked out for
 var _heard_at: float = -10.0           # when the last habit was heard, so that a full yard is not a din
 static var _heard: Dictionary = {}     # exchange id -> when, so that an hour goes by before it is said again. Outlives a rebuilt base
 
@@ -166,6 +169,8 @@ func settle() -> void:
 func _wish(h: HeroData) -> String:
 	if _seats.has(h.hero_id):
 		return "Supper %d" % _seats[h.hero_id]
+	if _visits.has(h.hero_id):
+		return "Visit %s %s" % [_visits[h.hero_id]["kind"], _visits[h.hero_id]["at"]]
 	if _evening_out(h):
 		return "Lanterns"
 	if h.activity == "Rest":
@@ -235,6 +240,9 @@ func _spot_for(h: HeroData, wish: String) -> Array:
 	if wish.begins_with("Supper "):
 		var seat: Dictionary = _board.seat(_seats[h.hero_id])
 		return [seat["at"], seat["face"], "eat"]
+	if wish.begins_with("Visit "):
+		var v: Dictionary = _visits[h.hero_id]
+		return [v["at"], v["face"], "stand" if v["kind"] == "stop" else "sit"]
 	var taken: Array[Vector3] = []
 	for other: String in actors:
 		if other != h.hero_id:
@@ -255,7 +263,7 @@ func _spot_for(h: HeroData, wish: String) -> Array:
 	var free: Array = _places(h, wish).filter(func(s: Array) -> bool:
 		return not _too_close(s[0], taken, APART) and not ThreeTerraceCitadel.on_laid(s[0]) and not (s[2] in ["talk", "stand"] and _behind_a_house(s[0])) and not _kept_from(h, s))
 	if not free.is_empty():
-		return free[0]
+		return _beside_a_friend(h, free)
 	# No place left: stand near it, where nobody else does
 	var by_it: Array = _places(h, wish)
 	if by_it.is_empty() or by_it[0][2] == "talk":      # nothing to stand beside: not all in one heap, but here and there where they can be seen
@@ -295,9 +303,9 @@ static func _too_close(at: Vector3, taken: Array[Vector3], least: float) -> bool
 	return taken.any(func(o: Vector3) -> bool: return absf(o.y - at.y) < 2.0 and Vector2(o.x - at.x, o.z - at.z).length() < least)
 
 
-# ------------------------------------------------------------------ supper
+# ------------------------------------------------------------------ supper, grief and friends
 
-## Who sits where at supper, and what habits people have. Worked out again only when the hour or the
+## Who sits where at supper, who has stopped for somebody, and what habits people have. Worked out again only when the hour or the
 ## house has changed.
 func _look_around(s: GameSession) -> void:
 	var now: String = "%d %d %d %d %d %s" % [s.get_instance_id(), s.clock.hours, s.heroes.size(), s.memorial.fallen.size(), s.mourning.size(), ThreeTerraceCitadel.dimension]
@@ -321,6 +329,26 @@ func _look_around(s: GameSession) -> void:
 			elif e["kept_by"] != "":
 				things.append([i, "cup"])
 	_board.set_out(things)
+	_visits.clear()
+	var stools: Array = []
+	for v: Dictionary in Visits.now(s):
+		var at: Vector3 = _mourning_place(s, v)
+		_visits[v["who"]] = {"kind": "stop", "at": at, "face": Vector2(0.15, -1).normalized()}
+		if v["sitter"] != "":
+			stools.append(at + Vector3(0.8, 0, 0.12))
+			_visits[v["sitter"]] = {"kind": "sit", "at": stools[-1], "face": Vector2(-0.45, -1).normalized()}
+	_board.set_stools(stools)
+
+
+## In front of the empty bed while it stands out, and in front of their lantern after.
+func _mourning_place(s: GameSession, v: Dictionary) -> Vector3:
+	if v["bed"]:
+		var terrace: int = int(v["dead"]["bed"])
+		var row: Array = Bearing.empty_beds(s, terrace).slice(-ThreeTerraceCitadel.MOST_EMPTY)
+		var i: int = row.find(v["dead"])
+		if i >= 0:
+			return ThreeTerraceCitadel.EMPTY_BEDS[terrace - 1] + Vector3(i * 1.9 - 0.35, 0, 1.5)
+	return ThreeTerraceCitadel.lantern_at(clampi(int(v["row"]), 0, ThreeTerraceCitadel.LANTERNS - 1)) + Vector3(-0.3, 0, 0.85)
 
 
 ## Whether this is the hour somebody with that habit goes and stands by the lanterns.
@@ -344,6 +372,39 @@ func _kept_from(h: HeroData, spot: Array) -> bool:
 			if kept != "" and kept != h.hero_id:
 				return true
 	return false
+
+
+## Of the places that are free, the first beside a friend, and otherwise the first.
+func _beside_a_friend(h: HeroData, free: Array) -> Array:
+	for id: String in GameState.session.bonds.bonded_partners(h.hero_id):
+		if actors.has(id):
+			for s: Array in free:
+				if (s[0] as Vector3).distance_to(actors[id]["spot"]) < 1.7:
+					return s
+	return free[0]
+
+
+## Old friends who stand near each other stand nearer still. Only how they are drawn: where they walk from is where they were.
+func _draw_together(s: GameSession) -> void:
+	var standing: Array = actors.keys().filter(func(id: String) -> bool:
+		return (actors[id]["path"] as Array).is_empty() and actors[id]["do"] in ["talk", "stand", "kneel"])
+	for id: String in actors:
+		actors[id]["lean_to"] = Vector3.ZERO
+	for t: Dictionary in s.bonds.ties:
+		if t["type"] != "bonded" or not standing.has(t["a"]) or not standing.has(t["b"]):
+			continue
+		var a: Dictionary = actors[t["a"]]
+		var b: Dictionary = actors[t["b"]]
+		var way: Vector3 = (b["pos"] as Vector3) - (a["pos"] as Vector3)
+		var far: float = way.length()
+		if absf(way.y) > 0.5 or far > WITHIN or far <= NEARER or a["lean_to"] != Vector3.ZERO or b["lean_to"] != Vector3.ZERO:
+			continue
+		var step: Vector3 = way / far * (far - NEARER) * 0.5
+		if standing.any(func(o: String) -> bool: return o != t["a"] and o != t["b"] and [(a["pos"] as Vector3) + step, (b["pos"] as Vector3) - step].any(
+				func(p: Vector3) -> bool: return p.distance_to(actors[o]["pos"]) < APART)):
+			continue
+		a["lean_to"] = step
+		b["lean_to"] = -step
 
 
 # ------------------------------------------------------------------ habits
@@ -459,6 +520,7 @@ func _process(real: float) -> void:
 		if _feuds_in <= 0.0:                 # forty people are 780 pairs: often enough four times a second
 			_feuds_in = 0.25
 			_pair_up(s)
+			_draw_together(s)
 		_converse(s, real if delta > 0.0 else 0.0)
 		_sew_newcomers(s)
 		for h: HeroData in s.heroes:
@@ -800,6 +862,8 @@ func _draw(s: GameSession, h: HeroData, a: Dictionary, delta: float) -> void:
 		a.erase("new")
 	var doing: String = _doing(a)
 	var habit: Dictionary = a.get("habit", {})
+	a["lean"] = (a.get("lean", Vector3.ZERO) as Vector3).move_toward(a.get("lean_to", Vector3.ZERO) if still else Vector3.ZERO, delta * 0.7)
+	pos += a["lean"]
 	if habit.has("sway"):
 		pos.x += float(habit["sway"]) * sin(_lived * 2.4)
 	if not (a["path"] as Array).is_empty() or float(a["lane"]) != 0.0:
@@ -872,7 +936,7 @@ func _draw(s: GameSession, h: HeroData, a: Dictionary, delta: float) -> void:
 		_pip_rows.append([head, "no"])
 	elif h.trait_known and h.star_rank <= 2 and h.growth_ceiling - h.star_rank >= 3 and _anomaly_here(s, h):
 		_pip_rows.append([head, "eye"])
-	elif _seats.has(h.hero_id):
+	elif _seats.has(h.hero_id) or _visits.has(h.hero_id):
 		pass                              # one sees what they are doing
 	elif SIGNS.has(h.activity) and h.hero_id != lifted and not arrivals.has(h.hero_id) and not a.has("new"):
 		_pip_rows.append([head, "book" if _lessons.has(h.hero_id) else SIGNS[h.activity], 0.62])

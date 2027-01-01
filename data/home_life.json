@@ -13,5 +13,28 @@
   "why": "Everybody who is free comes.",
   "keeps_page": "Keeps the seat beside them for {who}.",
   "plate": "{who} set a plate at {dead}'s place."
+ },
+ "visit": {
+  "hours": [
+   7,
+   8,
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15,
+   16,
+   21
+  ],
+  "every": 6,
+  "lasts": 3,
+  "most": 2,
+  "bed": "Stopped at {dead}'s empty bed.",
+  "grave": "Stopped at {dead}'s lantern.",
+  "sit": "Sitting with {who}.",
+  "why": "For {dead}.",
+  "sit_why": "Nobody asked them to."
  }
 }

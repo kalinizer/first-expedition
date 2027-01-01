@@ -16,6 +16,8 @@ var _ground: int = 0                   # what the home looked like when they wer
 var _boards: Node3D
 var _things: Node3D
 var _on_it: String = ""
+var _stools: Node3D
+var _stools_at: String = ""
 
 
 func long() -> float:
@@ -202,6 +204,23 @@ func set_out(places: Array) -> void:
 		k.drum(on + Vector3(0.3, 0, 0), 0.06, 0.08, 0.17, "dark_wood", "linen", 7)
 	_things = k.node(false)
 	add_child(_things)
+
+
+## Something low to sit on beside whoever has stopped for somebody.
+func set_stools(at: Array) -> void:
+	if str(at) == _stools_at:
+		return
+	_stools_at = str(at)
+	if _stools != null:
+		_stools.queue_free()
+		_stools = null
+	if at.is_empty():
+		return
+	var k: CitadelKit = CitadelKit.new()
+	for p: Vector3 in at:
+		k.bench(p, 0.9)
+	_stools = k.node()
+	add_child(_stools)
 
 
 func plates() -> String:

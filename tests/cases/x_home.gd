@@ -1,9 +1,10 @@
 extends "res://tests/cases/node8_9_client.gd"
-## Life at home that one can see: one supper, the seat of the dead and the kept seat, plates, habits.
+## Life at home that one can see: one supper, the seat of the dead and the kept seat, plates, habits, grief, old friends standing
+## close.
 
 
 func title() -> String:
-	return "Home: supper, empty seats, and habits"
+	return "Home: supper, empty seats, habits, grief and friends"
 
 
 func run() -> void:
@@ -196,8 +197,9 @@ func _same_world() -> void:
 		b.decision = {}
 		a.advance_hour()
 		b.advance_hour()
-		# Looking at supper and habits changes nothing
+		# Looking at supper, visits and habits changes nothing
 		Supper.seats(b)
+		Visits.now(b)
 		for h: HeroData in b.heroes:
 			Mannerisms.of(b, h)
 	check(bytes(a) == bytes(b), "the same seed gives the same world, looked at or not")
@@ -248,6 +250,43 @@ func _seen(g: Node) -> void:
 			on_top += int((seated[i]["pos"] as Vector3).distance_to(seated[j]["pos"]) < CitadelCrowd.APART)
 	same(on_top, 0, "each on a seat of their own")
 	check(crowd._board.plates().contains("plate"), "and the plate is out")
+	# Grief: a friend stops, somebody sits down beside them
+	var mourner: HeroData = s.heroes[2]
+	Grief.mourn(s, mourner, s.heroes[3], "friend")
+	s.grief_for[mourner.hero_id] = {"id": s.memorial.fallen[-1]["id"], "name": "Them", "kind": "friend", "weight": 1.0}
+	s.mourning[mourner.hero_id] = 200
+	var found: bool = false
+	for hour: int in [7, 8, 9, 10, 11, 12, 13, 14, 15, 16]:
+		_at(s, hour)
+		if not Visits.now(s).is_empty():
+			found = true
+			break
+	check(found, "somebody who mourns a friend stops for them in the day")
+	if found:
+		var v: Dictionary = Visits.now(s)[0]
+		_walk(crowd)
+		var stood: Dictionary = crowd.actors[v["who"]]
+		var sat: Dictionary = crowd.actors[v["sitter"]]
+		check(stood["do"] == "stand" and sat["do"] == "sit" and (stood["pos"] as Vector3).distance_to(sat["pos"]) < 1.2, "and somebody sits down beside them",
+			"%s %s, %.1f apart" % [stood["do"], sat["do"], (stood["pos"] as Vector3).distance_to(sat["pos"])])
+		check(str(LobbyLife.now(s, s.hero(v["who"]))["do"]).begins_with("Stopped at"), "their page says so")
+		check(str(LobbyLife.now(s, s.hero(v["sitter"]))["do"]).begins_with("Sitting with"), "and the other's")
+	# Old friends stand closer
+	var a: Dictionary = crowd.actors[s.heroes[0].hero_id]
+	var b: Dictionary = crowd.actors[s.heroes[1].hero_id]
+	for pair: Array in [[a, Vector3(-1.4, 0, 10.4)], [b, Vector3(-0.2, 0, 10.4)]]:
+		pair[0]["pos"] = pair[1]
+		pair[0]["path"] = []
+		pair[0]["do"] = "talk"
+	for id: String in crowd.actors:
+		if crowd.actors[id] != a and crowd.actors[id] != b:
+			crowd.actors[id]["pos"] = Vector3(20, 5, -20)
+	crowd._draw_together(s)
+	var apart: float = ((a["pos"] as Vector3) + a["lean_to"]).distance_to((b["pos"] as Vector3) + b["lean_to"])
+	check(apart < 0.8 and apart >= CitadelCrowd.APART, "two old friends close up, without standing in each other", "%.2f" % apart)
+	s.bonds.ties.clear()
+	crowd._draw_together(s)
+	check(a["lean_to"] == Vector3.ZERO and b["lean_to"] == Vector3.ZERO, "strangers stay where they stood")
 	home.queue_free()
 	g.paused = true
 	await suite.process_frame
