@@ -55,6 +55,7 @@ func setup(title: String, width: float = 1.0, height: float = 1.0, can_close: bo
 		body.add_child(UiKit.col([title_row, UiKit.hairline()], 2))
 	else:
 		body.add_child(title_row)
+	Sound.page()
 	UiKit.fade_in(backdrop, 0.14)
 	UiKit.slide_in(panel, Vector2(0, 22), 0.2)
 

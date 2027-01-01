@@ -25,6 +25,7 @@ func run() -> void:
 	await _first_choice(g)
 	await _tips(g)
 	_without_sound()
+	await _paper_and_wood()
 	g.session = was
 	UiKit.set_left_handed(false)
 	DirAccess.remove_absolute(Sound.settings_path)
@@ -608,3 +609,38 @@ func _without_sound() -> void:
 			silent.append(t)
 	check(heard > 30, "the fight's sounds were found (%d)" % heard)
 	check(silent.is_empty(), "every one of them has words or something to see: %s" % str(silent))
+
+
+## The interface is paper and wood: a button is a knock on wood, a page is a pencil on paper, and nothing is made by a machine.
+func _paper_and_wood() -> void:
+	var was: Array = [Sound.muted, Sound.mute]
+	var port: SubViewport = _port(SMALL[1])
+	var host: Node = Node.new()
+	port.add_child(host)
+	Sound.setup(host)
+	Sound.muted = false
+	Sound.mute = false
+	Sound._last.clear()
+	var b: Button = UiKit.button("Press")
+	port.add_child(b)
+	b.pressed.emit()
+	check(Sound._last.has("tap") and not Sound._last.has("draw"), "a button knocks")
+	for page: Control in [Sheet.new(), SidePanel.new()]:
+		Sound._last.clear()
+		port.add_child(page)
+		page.call("setup", "Which page?")
+		check(Sound._last.has("draw"), "and a page that opens is drawn")
+	Sound.muted = was[0]
+	Sound.mute = was[1]
+	port.queue_free()
+	await _wait()
+	var made: Array[String] = []
+	var folders: Array[String] = ["res://ui", "res://render", "res://core"]
+	while not folders.is_empty():
+		var folder: String = folders.pop_back()
+		for sub: String in DirAccess.get_directories_at(folder):
+			folders.append(folder + "/" + sub)
+		for file: String in DirAccess.get_files_at(folder):
+			if file.ends_with(".gd") and FileAccess.get_file_as_string(folder + "/" + file).contains("AudioStreamGenerator"):
+				made.append(file)
+	check(made.is_empty(), "no sound is synthesised: %s" % str(made))

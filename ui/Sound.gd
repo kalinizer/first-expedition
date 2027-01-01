@@ -15,7 +15,7 @@ const SILENT: float = -60.0
 const VOICES: int = 16
 const STEADY: Array[String] = ["fusion", "chime", "victory", "defeat", "refuse", "death", "heal"]      # bells, chords and voices on the radio keep their pitch
 const GAPS: Dictionary = {"heal": 700, "squeal": 130, "whiff": 90,
-	"step_stone": 85, "step_earth": 85, "step_water": 85, "step_snow": 85, "mail": 140, "breath_w": 420, "breath_m": 420}      # milliseconds between two of a kind, where 40 is too few
+	"draw": 220, "step_stone": 85, "step_earth": 85, "step_water": 85, "step_snow": 85, "mail": 140, "breath_w": 420, "breath_m": 420}      # milliseconds between two of a kind, where 40 is too few
 const ROOM_FOR: Dictionary = {"death": 1600, "fusion": 700, "ambush": 500, "refuse": 300}      # for so long everything smaller steps back
 const STEP_BACK: float = -9.0
 const RETURNS: int = 4000               # milliseconds the music takes to be itself again after it was held
@@ -120,6 +120,11 @@ static func play(sound: String, volume_db: float = 0.0, pitch: float = 1.0) -> v
 	p.volume_db = volume_db - 4.0
 	p.pitch_scale = pitch * (1.0 if sound.begins_with("star_") or sound.begins_with("tune_") or STEADY.has(sound) else randf_range(0.96, 1.04))
 	p.play()
+
+
+## A page is opened: a stroke of pencil on paper, under the wooden tap of the button that asked for it.
+static func page() -> void:
+	play("draw", -9.0)
 
 
 ## Somebody's own few notes, see Tune.gd. Another tune takes the place of one that is not over.

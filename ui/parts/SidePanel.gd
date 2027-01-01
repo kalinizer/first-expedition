@@ -38,6 +38,7 @@ func setup(title: String, sign: String = "", width: float = 0.44) -> void:
 	foot = UiKit.col([], 8)
 	_scroll = UiKit.scroll(UiKit.pad(body, 0, 0, 8, 0))       # the scroll bar gets its own lane
 	panel.add_child(UiKit.col([UiKit.col([title_row, UiKit.hairline()], 2), _scroll, UiKit.pad(foot, 0, 0, 6, 0)], 9))
+	Sound.page()
 	UiKit.slide_in(panel, Vector2(-46, 0), 0.2)
 
 
