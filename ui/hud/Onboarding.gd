@@ -22,6 +22,8 @@ const SYSTEMS: Array[Array] = [
 	["quarters", "The Vanguard Quarters are for the five you cannot lose. The others will notice who sleeps there."],
 ]
 
+const MASTERS_FROM: int = 10             # until then there is enough to do at home. The board goes on moving, and pays, all the same
+
 static var _told: Dictionary = {}        # account seed -> {id: true}, for as long as the app is open
 static var _looked: Dictionary = {}      # account seed -> true once a dossier has been read
 
@@ -52,6 +54,8 @@ static func revealed(s: GameSession, id: String) -> bool:
 			return s.floors_cleared >= 2 or Wards.site(s.citadel) > 0
 		"ward2", "ward3":
 			return been_up(s)
+		"ranking":
+			return s.floors_cleared >= MASTERS_FROM
 	return s.floors_cleared >= 3
 
 

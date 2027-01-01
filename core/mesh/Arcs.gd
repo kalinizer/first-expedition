@@ -77,13 +77,18 @@ static func look(s: GameSession) -> void:
 	for x: Dictionary in all:
 		if not of(s, x["a"]).is_empty() or x["id"] == "back_there" and open(s).any(func(o: Dictionary) -> bool: return o["id"] == "back_there" and o["b"] == x["b"]):
 			continue                                        # one of them carries it, not the whole squad
-		if open(s).size() >= int(rules()["at_once"]):
-			if x["a"] != mine or mine == "":
-				continue
-			var least: Dictionary = open(s)[0]           # the one they follow goes before the lightest of the others, which can come back
-			for o: Dictionary in open(s):
+		if (mine == "" or x["a"] != mine) and (open(s) + done(s)).any(func(o: Dictionary) -> bool: return o["id"] == x["id"] and absi(int(x["day"]) - int(o["day"])) < int(row(x).get("rest", 0))):
+			continue                                        # people get each other out every other day: not each time is a story
+		var full: Array = open(s).filter(func(o: Dictionary) -> bool: return o["id"] == x["id"])      # three of the same would be one story told three times
+		if full.size() < int(rules()["of_a_kind"]):
+			full = open(s) if open(s).size() >= int(rules()["at_once"]) else []
+		if not full.is_empty():
+			var least: Dictionary = full[0]              # a heavier one goes before the lightest, which can come back
+			for o: Dictionary in full:
 				if _before(least, o, mine):
 					least = o
+			if int(row(x)["weight"]) <= int(row(least)["weight"]) and (mine == "" or x["a"] != mine) or least["a"] == mine and mine != "":
+				continue
 			(own["open"] as Array).erase(least)
 		x["last"] = day
 		(own["open"] as Array).append(x)
@@ -111,12 +116,12 @@ static func found(s: GameSession) -> Array[Dictionary]:
 				var there: Dictionary = _last(s, "death", str(m["who_id"]))
 				if not there.is_empty() and int(there["floor"]) > 0:
 					_add(s, out, "back_there", h.hero_id, str(m["who_id"]), there)
+			elif m["kind"] == "surpassed" and s.hero(str(m["who_id"])) != null:      # the lessons themselves are over by the next dawn
+				_add(s, out, "outgrew", h.hero_id, str(m["who_id"]), {"id": 0, "floor": 0, "day": int(m["day"]), "names": {}})
 			elif m["kind"] == "broke_word":
 				var word: Dictionary = _deed(s, func(d: Dictionary) -> bool: return d["kind"] == "word_broken" and int(d["day"]) == int(m["day"]))
 				if not word.is_empty():
 					_add(s, out, "broken_word", h.hero_id, "", word)
-		if bool(h.lessons.get("past", false)) and s.hero(str(h.lessons["id"])) != null:
-			_add(s, out, "outgrew", h.hero_id, h.lessons["id"], {"id": 0, "floor": 0, "day": int(h.lessons["day"]), "names": {}})
 	for d: Dictionary in Deeds.all(s):
 		match str(d["kind"]):
 			"rescue":

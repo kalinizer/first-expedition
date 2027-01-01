@@ -131,6 +131,7 @@ static func _clock(t: float) -> String:
 
 static func values(s: GameSession, a: Dictionary) -> Dictionary:
 	var v: Dictionary = {"teller": a["teller_name"], "dead": a["dead_name"], "other": _name(s, a["other"]), "friend": _name(s, a["friend"]), "at": _clock(a["at"]), "then": _clock(a["then"]), "witness": _name(s, str(a.get("witness", "")))}
+	v["dead_id"] = str(a["dead"])
 	v["said"] = str(table()["kinds"][a["kind"]]["said"]).format(v)
 	return v
 
@@ -140,7 +141,7 @@ static func asks(s: GameSession) -> Dictionary:
 	if a.is_empty():
 		return {}
 	var gone: bool = [a["teller"], a["other"], a["friend"]].any(func(id: String) -> bool: return id != "" and s.hero(id) == null)
-	if gone or s.clock.day() - int(a["day"]) > int(rules()["stale"]):
+	if gone or Today.settled(s, str(a["dead"])) or s.clock.day() - int(a["day"]) > int(rules()["stale"]):
 		s.accounts["open"] = {}
 		return {}
 	var v: Dictionary = values(s, a)

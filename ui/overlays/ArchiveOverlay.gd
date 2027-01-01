@@ -52,7 +52,7 @@ func _show() -> void:
 			_last_page()
 			_heard_of()
 			_base()
-			if Seasons.now(GameState.session).is_empty():
+			if Seasons.now(GameState.session).is_empty() and (not Seasons.done(GameState.session).is_empty() or Onboarding.revealed(GameState.session, "ranking")):
 				_season()
 			_fairy()
 		"atlas":
@@ -246,8 +246,10 @@ func _base() -> void:
 func _schools(s: GameSession) -> void:
 	if not Habits.on():
 		return
-	_content.add_child(UiKit.section("Schools"))
 	var pages: Array[Dictionary] = Schools.pages(s)
+	if pages.is_empty() and not Onboarding.revealed(s, "ranking"):
+		return
+	_content.add_child(UiKit.section("Schools"))
 	if pages.is_empty():
 		_content.add_child(UiKit.para(str(Forms.table()["text"]["none"]), 15, UiKit.FAINT))
 	for p: Dictionary in pages:

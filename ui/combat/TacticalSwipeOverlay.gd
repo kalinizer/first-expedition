@@ -21,6 +21,7 @@ var _plates: Dictionary = {}       # this frame's ArenaView.plates()
 var _faces: Array[Rect2] = []      # the squad's faces, which nothing may cover
 
 const NAME_SIZE: int = 13
+const BANNER_SIZE: int = 20
 const NUMBER_SIZE: int = 19
 const SAID_FOR: float = 2.4
 const NAME_EVERY: float = 6.0          # seconds between two names of techniques
@@ -116,27 +117,27 @@ func _draw() -> void:
 	var taken: Array[Rect2] = keep_clear.call() if keep_clear.is_valid() else [] as Array[Rect2]
 	_late.clear()
 	# News first: everything else makes room for it
-	var top: float = 84.0 + (view.hint_room if view.sim.the_boss() != null else 0.0)
+	var top: float = (78.0 if view.sim.the_boss() != null else 44.0) + view.hint_room      # right under the clock or his bar: the fight is below
 	for i: int in _banners.size():
 		var b: Dictionary = _banners[i]
 		var a: float = clampf(float(b["t"]) * 6.0, 0.0, 1.0) * clampf((2.2 - float(b["t"])) * 2.5, 0.0, 1.0)
-		var w: float = UiKit.font("title").get_string_size(b["text"], HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x
-		var y: float = top + i * 32.0
+		var w: float = UiKit.font("title").get_string_size(b["text"], HORIZONTAL_ALIGNMENT_LEFT, -1, BANNER_SIZE).x
+		var y: float = top + i * 27.0
 		var dark: Color = Color(0.03, 0.04, 0.06, 0.72 * a)
 		var none: Color = Color(dark, 0.0)
 		if b["grave"]:                           # somebody died. This one is not a passing remark
-			var r: Rect2 = Rect2(size.x / 2.0 - w / 2.0 - 30.0, y - 5.0, w + 60.0, 42.0)
+			var r: Rect2 = Rect2(size.x / 2.0 - w / 2.0 - 26.0, y - 3.0, w + 52.0, 34.0)
 			Frame.plate(self, r, Frame.METAL[1], a)
 			taken.append(r)
 			top += 14.0
-			_late.append([Vector2(0, y + 25), b["text"], Color(b["color"], a)])
+			_late.append([Vector2(0, y + 21), b["text"], Color(b["color"], a)])
 			continue
 		for side: float in [-1.0, 1.0]:          # a band that fades out at both ends
 			var x: float = size.x / 2.0
-			draw_polygon(PackedVector2Array([Vector2(x, y), Vector2(x + side * w * 0.5, y), Vector2(x + side * (w * 0.5 + 70), y), Vector2(x + side * (w * 0.5 + 70), y + 31), Vector2(x + side * w * 0.5, y + 31), Vector2(x, y + 31)]),
+			draw_polygon(PackedVector2Array([Vector2(x, y), Vector2(x + side * w * 0.5, y), Vector2(x + side * (w * 0.5 + 70), y), Vector2(x + side * (w * 0.5 + 70), y + 26), Vector2(x + side * w * 0.5, y + 26), Vector2(x, y + 26)]),
 				PackedColorArray([dark, dark, none, none, dark, dark]))
-		taken.append(Rect2(size.x / 2.0 - w / 2.0 - 6, y, w + 12, 31))
-		_late.append([Vector2(0, y + 24), b["text"], Color(b["color"], a)])
+		taken.append(Rect2(size.x / 2.0 - w / 2.0 - 6, y, w + 12, 26))
+		_late.append([Vector2(0, y + 20), b["text"], Color(b["color"], a)])
 	_draw_structures(cam)
 	_faces.clear()
 	for u: CombatUnit in sim.living(0):
@@ -156,7 +157,7 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO)
 	_draw_said()                       # over the numbers: a name matters more than how hard the hit was
 	for l: Array in _late:             # but the words themselves go over the flying numbers
-		_outlined(UiKit.font("title"), l[0], l[1], 26, l[2], size.x, HORIZONTAL_ALIGNMENT_CENTER)
+		_outlined(UiKit.font("title"), l[0], l[1], BANNER_SIZE, l[2], size.x, HORIZONTAL_ALIGNMENT_CENTER)
 	if not placing.is_empty():
 		_draw_spot(cam)
 	elif aiming:

@@ -1,6 +1,6 @@
 {
-  "_note": "Patterns over what really happened (core/mesh/Deeds.gd). They are only shown: nothing here changes a number. {a} is whose arc it is, {b} the other one, {floor} where it began, {days} how long ago, {weapon} what they carry. weight: the heaviest is told first. days: how long it stays without going on. Ways of saying a thing are used in turn. ends: how it came out.",
-  "rules": {"at_once": 3, "done_kept": 60, "fight_every": 20.0, "fight_most": 3, "close_call": 0.5},
+  "_note": "Patterns over what really happened (core/mesh/Deeds.gd). They are only shown: nothing here changes a number. {a} is whose arc it is, {b} the other one, {floor} where it began, {days} how long ago, {weapon} what they carry. weight: the heaviest is told first. days: how long it stays without going on. rest: days between the beginnings of two of the kind. Ways of saying a thing are used in turn. ends: how it came out.",
+  "rules": {"at_once": 3, "of_a_kind": 2, "done_kept": 60, "fight_every": 20.0, "fight_most": 3, "close_call": 0.5},
   "arcs": {
     "their_weapon": {"weight": 9, "days": 40, "name": "What {b} left",
       "door": ["{b} carried that {weapon} before {a} did.", "{a} takes {b}'s {weapon} up again."],
@@ -22,7 +22,7 @@
       "page": ["{a} told {b} something that was not so. You know it. {b} does not."],
       "fight": "",
       "ends": {"out": "{b} knows now what {a} had kept back.", "twice": "{a} took it along. {b} will not hear it from them any more."}},
-    "life_owed": {"weight": 6, "days": 30, "name": "A life owed",
+    "life_owed": {"weight": 6, "days": 30, "rest": 8, "name": "A life owed",
       "door": ["{b} got {a} out on {place}. That is not paid back yet.", "{a} is here because {b} went back for them."],
       "page": ["{b} got {a} out on {place}, {days}. {a} has not had the chance to return it."],
       "fight": "Owes you",

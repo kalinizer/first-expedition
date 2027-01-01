@@ -101,14 +101,20 @@ class Body:
 
 
 func _ready() -> void:
-	for seen_through: bool in [false, true]:
+	for which: int in 4:                 # 1: shows through whoever stands in front, 2: a pale line outside the ink
 		var skin: ShaderMaterial = _pass(preload("res://render/shaders/live_figure.gdshader"))
 		skin.set_shader_parameter("palette_lut", Palettes.texture())
-		var ink: ShaderMaterial = _pass(preload("res://render/shaders/live_ink.gdshader"))
-		skin.next_pass = ink
-		if seen_through:
-			ink.next_pass = _pass(preload("res://render/shaders/live_xray.gdshader"))
-			(ink.next_pass as ShaderMaterial).render_priority = 1
+		var last: ShaderMaterial = _pass(preload("res://render/shaders/live_ink.gdshader"))
+		skin.next_pass = last
+		if which & 2:
+			last.next_pass = _pass(preload("res://render/shaders/live_edge.gdshader"))
+			last = last.next_pass
+			last.set_shader_parameter("wide", 2.7)
+			last.set_shader_parameter("behind", 0.14)
+		if which & 1:
+			last.next_pass = _pass(preload("res://render/shaders/live_xray.gdshader"))
+			last = last.next_pass
+			last.render_priority = 1
 		_looks.append(skin)
 	_trails = ImmediateMesh.new()
 	var node: MeshInstance3D = MeshInstance3D.new()
@@ -581,6 +587,7 @@ func _glided(b: Body, at: Vector3, delta: float) -> Vector3:
 ## face: direction on the ground; toward +y is toward the camera.
 ## opts, all optional:
 ##   outline: Color   a line of that colour around the whole figure
+##   edge: Color      a pale line outside the ink, with a little of this in it
 ##   xray: Color      (or true for cyan) shows as a flat shape through anyone standing in front
 ##   tint: Color      multiplies the colours, for frost, poison or a corpse
 ##   worn: bool       the steel is dull and nicked
@@ -666,7 +673,7 @@ func add(who: Variant, layers: Array[String], row: int, at: Vector3, state: Stri
 	var shut: bool = state in ["hit", "death"] and (state == "hit" or t > 0.45) or bool(opts.get("asleep", false)) or state == "idle" and fposmod(t + float(hash(who) % 40) * 0.1, 4.1) < 0.14
 	var aimed: bool = act == "shoot" and b.time < 5.0 / 12.0
 	var m: MeshInstance3D = b.mesh
-	m.material_override = _looks[int(hidden)]
+	m.material_override = _looks[int(hidden) + 2 * int(opts.has("edge"))]
 	m.set_instance_shader_parameter("row", float(row))
 	m.set_instance_shader_parameter("mods", Vector4(flash, fade, glow, float(opts.get("light", 1.0))))
 	m.set_instance_shader_parameter("tint", Vector3(tint.r, tint.g, tint.b))
@@ -675,8 +682,8 @@ func add(who: Variant, layers: Array[String], row: int, at: Vector3, state: Stri
 	if opts.has("keep"):
 		var kept: Color = (opts["keep"] as Color).srgb_to_linear()
 		m.set_instance_shader_parameter("keep", Vector3(kept.r, kept.g, kept.b))
-	if hidden:
-		var x: Color = (through as Color if through is Color else Color("38bdf8")).srgb_to_linear()
+	if hidden or opts.has("edge"):
+		var x: Color = (through as Color if through is Color else opts.get("edge", Color("38bdf8"))).srgb_to_linear()
 		m.set_instance_shader_parameter("through", Vector3(x.r, x.g, x.b))
 	if not _lamps.is_empty():
 		_lamplight(m, at)

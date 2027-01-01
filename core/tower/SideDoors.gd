@@ -139,7 +139,7 @@ static func enter(s: GameSession, floor_num: int) -> void:
 
 static func morning(s: GameSession) -> void:
 	if line(s) != "":
-		s.say(line(s))
+		s.say(line(s), "plain", true)
 
 
 ## Which doors are open and what for, in one line. "" when none is.

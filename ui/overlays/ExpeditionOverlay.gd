@@ -3,6 +3,8 @@ class_name ExpeditionOverlay extends Sheet
 
 signal departed
 
+const NOTES: int = 3                 # said about a floor before "more" is pressed
+
 var _floor: int = 1
 var _mission: String = ""            # what they go back for, "" for a plain patrol
 var _squad: Array[String] = []
@@ -12,6 +14,7 @@ var _stair: bool = false              # or go up the other stair and fight
 var _cols: HBoxContainer
 var _tabs: Control
 var _plan: Dictionary = {}
+var _all_notes: bool = false         # everything there is to say about the floor, or the weightiest of it
 ## Kept while the client runs, so a second look at the same floor starts where the last one ended.
 static var _last: Dictionary = {}     # {root, floor, squad, leader, plan}
 
@@ -31,8 +34,11 @@ func _ready() -> void:
 ## The squad, leader and plan of the last visit, if everybody in it is still here and fit.
 func _recall() -> bool:
 	var s: GameSession = GameState.session
-	if _last.get("root", null) != s.root:
-		return false
+	if _last.get("root", null) != s.root:        # opened for the first time since the game was started: whoever went up last
+		var went: Array = Deeds.all(s).filter(func(d: Dictionary) -> bool: return d["kind"] in ["won", "lost"])
+		if went.is_empty():
+			return false
+		_last = {"root": s.root, "floor": 0, "squad": went[-1]["who"], "leader": "", "plan": {}}
 	var who: Array[String] = []
 	who.assign(_last["squad"])
 	if who.is_empty() or who.any(func(id: String) -> bool: return s.hero(id) == null or not s.hero(id).persistent_injuries.is_empty()) or not s.squad_objections(who, _last["leader"]).is_empty():
@@ -41,6 +47,7 @@ func _recall() -> bool:
 		return false                     # there may be somebody better now
 	_squad = who
 	_leader = _last["leader"]
+	_pick_leader()
 	if int(_last["floor"]) == _floor:
 		_plan = (_last["plan"] as Dictionary).duplicate(true)
 	return true
@@ -184,6 +191,7 @@ func _about_floor(s: GameSession) -> Control:
 	for known: Dictionary in Folk.words(s, _floor).slice(0, 2):          # what they have learned about you, and what can be done about it
 		c.add_child(_note("eye", "%s. %s%s" % [known["text"], known["why"] + "." if known["why"] != "" else "", " " + known["answer"] + "." if known["answer"] != "" else ""], UiKit.EMBER if known["value"] > 0.0 else UiKit.GREEN))
 	if SideDoors.is_door(_floor):
+		_few_notes(c)
 		return UiKit.col([UiKit.scroll(c), UiKit.section("This pays"), door_pays(_floor)], 8)
 	if bp.mission_mode == "Boss" and Echo.at(s, _floor, _mission).is_empty():      # an echo has another gap, and says so itself
 		var lead: HeroData = _h(_leader)
@@ -207,6 +215,7 @@ func _about_floor(s: GameSession) -> Control:
 		pays.add_child(UiKit.cost("gem", str(int(bp.reward["gems"]))))
 	if int(bp.reward["stones"]) > 0:
 		pays.add_child(UiKit.cost("stone", str(int(bp.reward["stones"])) if not cleared else "maybe"))
+	_few_notes(c)
 	return UiKit.col([UiKit.scroll(c), UiKit.section("This pays" if _mission != "" else "Patrol pays" if cleared else "First clear pays", "%d%% today" % roundi(part * 100.0) if roundi(part * 100.0) != 100 else ""), pays], 8)
 
 
@@ -285,7 +294,26 @@ func _who_mends() -> Control:
 static func _note(sign: String, text: String, color: Color) -> Control:
 	var g: TextureRect = UiKit.glyph(sign, 18, color)
 	g.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	return UiKit.row([g, UiKit.para(text, 13, color)], 8)
+	var out: Control = UiKit.row([g, UiKit.para(text, 13, color)], 8)
+	out.set_meta("note", 4 if color == UiKit.RED else 3 if color in [UiKit.EMBER, UiKit.VIOLET] else 2 if color == UiKit.GOLD else 1)
+	return out
+
+
+## A floor can have fifteen things said about it. The weightiest stand there, the rest behind one button. What can be pressed always stays.
+func _few_notes(c: Control) -> void:
+	var notes: Array = c.get_children().filter(func(n: Node) -> bool: return n.has_meta("note"))
+	if notes.size() <= NOTES + 1:
+		return
+	var by_weight: Array = range(notes.size())
+	by_weight.sort_custom(func(a: int, b: int) -> bool:
+		var x: int = notes[a].get_meta("note")
+		var y: int = notes[b].get_meta("note")
+		return x > y if x != y else a < b)
+	for i: int in by_weight.slice(NOTES):
+		(notes[i] as Control).visible = _all_notes
+	c.add_child(UiKit.button("Less" if _all_notes else "%d more about this floor" % (notes.size() - NOTES), "", func() -> void:
+		_all_notes = not _all_notes
+		_refresh(), "eye"))
 
 
 ## One line over the row of those who stay: what a tap does now, and who holds the portal.

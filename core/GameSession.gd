@@ -12,6 +12,7 @@ const POST_ACTIVITY: Dictionary = {"barracks": "Rest", "yard": "Train", "smithy"
 const DIG_SLOTS: int = 3
 const OK: Dictionary = {"ok": true, "reason": ""}
 const LOG_LIMIT: int = 80
+const CLEAN_REST: int = 5                 # days between two times of asking what to do about a good day
 
 var root: int = 0
 var difficulty: String = "Standard"
@@ -37,6 +38,7 @@ var spared: Dictionary = {}               # floor -> how many were let go there,
 var raid_start: Dictionary = {}           # what the squad looked like on the way in
 var orders: Array[Array] = []              # what the Master has done in this fight, in order, with its ticks. Not saved. See FightRecord
 var report: Dictionary = {}               # the last debrief, until it has been read
+var dawning: bool = false                 # while a dawn is being worked out. Not saved
 var decision: Dictionary = {}             # the choice waiting for the Master
 var trial: Dictionary = {}                # a finished Promotion trial not yet watched
 var ruins: Dictionary = {}                # ruin id -> {state, labour, uses, rested_until}
@@ -180,8 +182,13 @@ func _next_stream(tag: String) -> DeterministicStream:
 	return DeterministicStream.derive(root, tag, n)
 
 
-func say(text: String, tone: String = "plain") -> void:
+## small: it happens most mornings, so it is not what a morning is about. See Today.
+func say(text: String, tone: String = "plain", small: bool = false) -> void:
 	notes.append({"at": clock.label(), "text": text, "tone": tone, "about": _about(text)})
+	if small:
+		notes[-1]["small"] = true
+	if dawning:
+		notes[-1]["dawn"] = true
 	if notes.size() > LOG_LIMIT:
 		notes.pop_front()
 	EventBus.lobby_note.emit(text, tone)
@@ -2608,6 +2615,11 @@ func finish_expedition() -> Dictionary:
 	report = r
 	_read_pages()
 	decision = _next_decision(r)
+	if not decision.is_empty():
+		Today.asked(self, "after a fight")
+	elif r["outcome"] == "clear" and r["dead"].is_empty():
+		for h: HeroData in heroes:             # what "Say well done" does, on the days nobody has to be asked for it
+			h.add_stress(-4.0)
 	_fill_cots(r["injured"], str(decision.get("subject", "")))
 	Reading.wounds(self, r)
 	for d: Dictionary in r["dead"]:
@@ -2946,8 +2958,10 @@ func _next_decision(r: Dictionary) -> Dictionary:
 				d["subject"] = (r["injured"] as Dictionary).keys()[0]
 				d["values"].merge({"subject": hero(d["subject"]).given_name(), "injury": str(Tables.table("injuries")[r["injured"][d["subject"]]]["name"]).to_lower()})
 			"clean":
-				if r["outcome"] != "clear" or not r["dead"].is_empty() or days_since("clean") < 2:
+				if r["outcome"] != "clear" or not r["dead"].is_empty() or days_since("clean") < CLEAN_REST:
 					continue
+		if not Today.may_follow(self, ev["id"]):
+			continue
 		d["title"] = ev["title"]
 		d["text"] = (_keepsake(ev, d, r["relics"][0]) if ev["when"] == "relic" else _words_for(ev)).format(d["values"])
 		_note_event(d)
@@ -3576,6 +3590,7 @@ func _land_lost(town: DimensionData) -> void:
 
 
 func _dawn(rng: DeterministicStream) -> void:
+	dawning = true
 	BaseLevel.dawn(self)
 	Wards.dawn(self)
 	citadel.gold += RivalMasters.stipend(my_rank())
@@ -3670,36 +3685,17 @@ func _dawn(rng: DeterministicStream) -> void:
 			urgent = down
 		if urgent.is_empty():
 			urgent = Truth.dawn(self)
-		if urgent.is_empty():
-			urgent = Company.dawn(self)
-		if urgent.is_empty():
-			urgent = FairyWish.asks(self)
-		if urgent.is_empty():
-			urgent = Seasons.asks(self)
-		if urgent.is_empty():
-			urgent = AfterStar.asks(self)
-		if urgent.is_empty():
-			urgent = Watchers.asks(self)
-		if urgent.is_empty():
-			urgent = LastDoor.asks(self)
-		if urgent.is_empty():
-			urgent = ReverseHeavenQuest.asks(self)
-		if urgent.is_empty():
-			urgent = RiftRaidManager.asks(self)
-		if urgent.is_empty():
-			urgent = Village.asks(self)
-		if urgent.is_empty():
-			urgent = Saga.asks(self)
-		if urgent.is_empty():
-			urgent = Accounts.asks(self)
-		if urgent.is_empty():
-			urgent = Reading.asks(self)
-		if urgent.is_empty():
-			urgent = Errands.asks(self)
-		if urgent.is_empty():
-			_morning()
-		else:
+		var ordinary: bool = urgent.is_empty() and Today.may_ask(self)      # in the first days one question is enough
+		if ordinary:
+			for ask: Callable in [Company.dawn, FairyWish.asks, Seasons.asks, AfterStar.asks, Watchers.asks, LastDoor.asks, ReverseHeavenQuest.asks,
+					RiftRaidManager.asks, Village.asks, Saga.asks, Accounts.asks, Reading.asks, Errands.asks]:
+				if urgent.is_empty():
+					urgent = ask.call(self)
+		if not urgent.is_empty():
 			_ask(urgent)
+		elif ordinary:
+			_morning()
+	dawning = false
 	EventBus.day_started.emit(clock.day())
 
 
@@ -3737,6 +3733,7 @@ func _ask(found: Dictionary) -> void:
 			decision["title"] = title.left(1).to_upper() + title.substr(1)
 			decision["text"] = _words_for(ev).format(found["values"])
 	_note_event(decision)
+	Today.asked(self, "at dawn")
 
 
 ## Now and then two people with the same weapon notice each other.
@@ -3773,7 +3770,7 @@ func _board_moved() -> void:
 	if last_rank > 0 and me != last_rank and renown > 0:
 		var other: Dictionary = rows[me - 2] if me > last_rank else rows[me]
 		say(("%s is past you on the board. %s You are number %d." if me > last_rank else "You are past %s on the board. %s You are number %d.") % [
-			other["name"], other["line"], me], "bad" if me > last_rank else "good")
+			other["name"], other["line"], me], "bad" if me > last_rank else "good", true)
 		if me < last_rank:
 			RivalLife.passed(self, other["name"])
 	last_rank = me

@@ -23,9 +23,16 @@ func _ready() -> void:
 ## The lines worth showing now. at is "Day 2  14:05".
 static func recent(s: GameSession, count: int) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
+	var picked_of: Dictionary = {}          # day -> the two lines of its dawn worth showing. The Archive has the rest
 	for i: int in range(s.notes.size() - 1, -1, -1):
 		if out.size() >= count or s.clock.hours - _hour_of(str(s.notes[i]["at"])) > STAY:
 			break
+		var day: int = int(str(s.notes[i]["at"]).split(" ", false)[1])
+		if Today.of_dawn(s.notes[i], day):
+			if not picked_of.has(day):
+				picked_of[day] = Today.pick(s, day).values()
+			if not picked_of[day].has(s.notes[i]):
+				continue
 		out.append(s.notes[i])
 	return out
 

@@ -71,7 +71,9 @@ func _begin(s: GameSession, id: String, without: bool) -> void:
 			s.bonds.bind(a, b, "sworn_enemies", "Old War", "x")
 			_trip(s, "won", ids(s, 4), 4, ids(s, 4), 1.0 if without else 0.25)
 		"outgrew":
-			a.lessons = {"id": b.hero_id, "day": s.clock.day(), "past": not without, "what": "sword", "hours": 0}
+			a.lessons = {"id": b.hero_id, "name": b.given_name(), "day": s.clock.day(), "past": false, "what": "basic_swordsmanship", "hours": 0, "art": ""}
+			if not without:
+				Masters._past(s, b, a)
 			Deeds.note(s, "retired", [h[6].hero_id])
 
 
@@ -149,6 +151,7 @@ func _one_each() -> void:
 	var h: Array[HeroData] = s.heroes.duplicate()
 	for i: int in 4:
 		Deeds.note(s, "rescue", [h[i + 1].hero_id], {"to": [h[i].hero_id], "floor": 2})
+		s.clock.hours += 24 * (8 if i == 1 else 1)
 	h[0].weapon = s.memorial.recover(h[7], "x")
 	_dies(s, h[7], 3)
 	Arcs.look(s)
@@ -167,7 +170,7 @@ func _followed() -> void:
 		Deeds.note(s, "rescue", [h[i + 1].hero_id], {"to": [h[i].hero_id], "floor": 2})
 	Arcs.look(s)
 	var out: HeroData = h.filter(func(x: HeroData) -> bool: return x != h[5] and h.find(x) < 5 and Arcs.of(s, x.hero_id).is_empty())[0]
-	check(s.follow(out.hero_id)["ok"] and Arcs.open(s)[0]["a"] == out.hero_id and Arcs.open(s).size() == 3, "whoever is followed comes first")
+	check(s.follow(out.hero_id)["ok"] and Arcs.open(s)[0]["a"] == out.hero_id and Arcs.open(s).size() == 2, "whoever is followed comes first, even where the same thing was told of somebody that day")
 	s.follow(out.hero_id)
 	check(Arcs.followed(s) == "" and not s.follow("nobody")["ok"], "and can be let go again")
 

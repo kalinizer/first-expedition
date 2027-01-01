@@ -103,7 +103,10 @@ func _ready() -> void:
 	EventBus.speed_changed.connect(_on_speed)
 	EventBus.state_changed.connect(refresh)
 	EventBus.lobby_note.connect(_on_note)
-	EventBus.day_started.connect(func(_day: int) -> void: _doors_due = true)
+	EventBus.day_started.connect(func(_day: int) -> void:
+		_doors_due = true
+		if GameState.session != null and Today.words(GameState.session) != "":
+			say(Today.words(GameState.session), "good"))
 	resized.connect(_make_room)
 	refresh()
 
@@ -527,11 +530,13 @@ func _on_speed(_speed: int, why: String) -> void:
 	_slowed.text = "Slowed to 1x: something happened"
 
 
+## What a dawn writes is not read out line by line: two of them are, once it is through.
 func _on_note(text: String, tone: String) -> void:
-	say(text, tone)
+	if not GameState.session.dawning:
+		say(text, tone)
 
 
-## Only the last note of a dawn is spoken. The side doors are gone by the next one, so they are named when she is through with the rest.
+## The side doors are gone by the next one, so they are named when she is through with the rest.
 func _name_doors() -> void:
 	_doors_due = false
 	var doors: String = SideDoors.line(GameState.session) if GameState.session != null else ""

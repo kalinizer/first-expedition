@@ -15,7 +15,7 @@ static func find(id: String, s: GameSession, people: Array) -> Dictionary:
 		"why_them":
 			for h: HeroData in people:
 				var sent: Array[String] = Witness.blames_master(s, h.hero_id)
-				if not sent.is_empty():
+				if not sent.is_empty() and not Today.settled(s, _sent_id(s, h.hero_id, sent[-1])):
 					return CourtyardEvents._event(h, null, {"dead": sent[-1], "dead_id": _sent_id(s, h.hero_id, sent[-1])})
 		"their_thing":
 			for h: HeroData in people:
@@ -23,7 +23,7 @@ static func find(id: String, s: GameSession, people: Array) -> Dictionary:
 					return CourtyardEvents._event(h, null, {"dead": h.taken_goal["from"], "what": Nature.goal(h)["what"]})
 		"two_accounts":
 			for story: Dictionary in s.stories:
-				if story["kind"] != "death" or s.clock.day() - int(story["day"]) > Witness.SPREAD_DAYS:
+				if story["kind"] != "death" or s.clock.day() - int(story["day"]) > Witness.SPREAD_DAYS or Today.settled(s, str(story["about_id"])):
 					continue
 				for a: HeroData in people:
 					for b: HeroData in people:

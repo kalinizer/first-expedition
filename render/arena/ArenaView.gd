@@ -788,7 +788,7 @@ func _aim_camera(delta: float) -> void:
 			box = box.merge(Rect2(stands - Vector2(0.6, TALL), Vector2(1.2 + orders, TALL)))
 	# Top and bottom of the free part of the screen, as shares of its height
 	var top: float = ((TOP_ROOM_BOSS if boss else TOP_ROOM) + hint_room) / shape.y
-	var bottom: float = 1.0 - (SquadCard.TALL + 12.0 + foot_room) / shape.y
+	var bottom: float = 1.0 - (SquadCard.TALL + 24.0 + foot_room) / shape.y
 	var wide: float = (box.size.x / 2.0 + 1.3) / (half * shape.x / shape.y * 0.90)
 	var deep: float = (box.size.y / 2.0 + 0.35) / (half * (bottom - top))
 	var distance: float = clampf(maxf(wide, deep) * WIDER, NEAREST + (1.6 if boss else 0.0), FARTHEST + (4.0 if boss else 0.0)) * _zoom
@@ -1297,6 +1297,7 @@ func _draw_unit(u: CombatUnit, blend: float, delta: float) -> void:
 	if u.team == 0 and u.active():
 		# In a crowd the squad stays readable: whoever is covered shows through, in the colour of the ring underfoot
 		var part: float = _hidden_part(u)
+		opts["edge"] = LEAD if u.leader else TEAM
 		if part > (0.28 if _behind.has(u.uid) else 0.45):
 			_behind[u.uid] = true
 			opts["xray"] = LEAD if u.leader else TEAM
