@@ -17,6 +17,7 @@ var _drawn: PackedVector2Array = []
 var _ward: int = -1
 var _last: int = -1                         # the thing put down last, which can still be turned
 var _why: String = ""
+var _does: String = ""                      # what the last thing does for people, if anything
 var _plan: Dictionary
 var _node: MeshInstance3D
 var _lines: MeshInstance3D
@@ -149,6 +150,9 @@ func _show() -> void:
 	_words.add_theme_color_override("font_color", UiKit.RED if _why != "" else UiKit.SOFT)
 	if _why != "":
 		_words.text = _why + "."
+	elif _does != "":
+		_words.text = _does + "."
+		_words.add_theme_color_override("font_color", UiKit.GOLD)
 	elif due > 0:
 		_words.text = "%s Gold for what is new. You have %s." % [UiKit.commas(due), UiKit.commas(c.gold)]
 	elif kind == "":
@@ -305,11 +309,30 @@ func _put(item: Dictionary) -> void:
 		Sound.play("refuse", -8.0)
 		_show()
 		return
+	_does = _gained(now, next)
 	_steps.append(now)
 	now = next
 	_last = now.size() - 1 if not Garden.kinds()[kind].has("draw") else -1
 	Sound.play("plant")
 	_grown()
+
+
+## The first thing that counts with it and did not without it, see Place. Or the noise it ends.
+func _gained(was: Array, next: Array) -> String:
+	var c: CitadelState = GameState.session.citadel
+	var there: CitadelState = CitadelState.new()
+	for k: String in ["dimension", "plots", "levels", "wards", "laid"]:
+		there.set(k, c.get(k))
+	var found: Array = []
+	for list: Array in [was, next]:
+		var all: Array[Dictionary] = []
+		all.assign(list)
+		there.garden = all
+		found.append(Place._find(there).map(func(f: Dictionary) -> String: return f["text"]))
+	for t: String in found[1]:
+		if not (found[0] as Array).has(t):
+			return t
+	return "It is quieter behind that" if (found[1] as Array).size() < (found[0] as Array).size() else ""
 
 
 func _turn_last() -> void:

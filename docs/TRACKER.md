@@ -8,9 +8,9 @@ Audit of `docs/BUILD_LIST.md` against the code at commit `3a88ac2` (branch `agen
 
 | State | Count |
 |---|---|
-| done | 15 |
-| partly | 109 |
-| missing | 181 |
+| done | 17 |
+| partly | 108 |
+| missing | 180 |
 | blocked | 12 |
 | needs redesign | 0 |
 | total | 317 |
@@ -327,8 +327,8 @@ All 25 are size S in BUILD_LIST and are `partly` here. The list says only what i
 | 272 | Trees, water and rock can be cleared, for work and time | missing | nothing found: searched clear trees, remove tree; render/world/Undergrowth.gd is scatter only | 266 | render/world/Surroundings.gd, render/world/Land.gd, ui/overlays/BuildOverlay.gd | Clear a tree; check it goes and the work takes time |
 | 273 | Layouts to keep, name and change between | done | CitadelState.layouts, six by name, plus as you found it and as it was last; x_layout | 266 | core/world/HomePlan.gd, core/world/HomeMaker.gd, ui/overlays/BuildOverlay.gd | Save two layouts; switch between them |
 | 274 | Undo, and a test walk before it counts | done | Undo for every step, nothing counts until Done, a light runs the way from the beds; seen in the client | 266 | ui/overlays/BuildOverlay.gd, core/world/HomePlan.gd | Place, undo, then test walk; check state |
-| 275 | People have opinions about the layout: smithy too near beds, bench where the sun is | missing | nothing found: searched opinion near beds; core/mesh/Minds.gd has opinion as a truth value | 276 | core/ai/LobbyLife.gd, core/world/HomePlan.gd | Place a smithy near beds; check a line of complaint |
-| 276 | Where buildings stand changes noise, ways and neighbours | partly | core/citadel/Neighbours.gd (58 lines) and core/world/HomePlan.gd; noise and ways effects not verified (BUILD_LIST says beginnings) | 266 | core/citadel/Neighbours.gd, core/world/HomePlan.gd, core/ai/LobbyUtilityAI.gd | Move a smithy; check noise and walk change |
+| 275 | People have opinions about the layout: smithy too near beds, bench where the sun is | done | Place.over/moved, data/place.json; x_layout _place | 276 | core/ai/LobbyLife.gd, core/world/HomePlan.gd | Place a smithy near beds; check a line of complaint |
+| 276 | Where buildings stand changes noise, ways and neighbours | done | Place.gives through Neighbours (sleep, cots, ease, grief, drill), hedge or wall ends noise; x_layout _place | 266 | core/citadel/Neighbours.gd, core/world/HomePlan.gd, core/ai/LobbyUtilityAI.gd | Move a smithy; check noise and walk change |
 | 277 | Small ground outside the wall: field, graveyard, jetty | missing | nothing found: searched graveyard, jetty, field outside wall | 278 | core/world/HomePlan.gd, render/citadel/GroundBuilder.gd | Add a field; check it is placed outside the wall |
 | 278 | More land after a won boss | missing | nothing found: searched more land, expand ground after boss; core/world/HomePlan.gd:103 expand is a bounding box | 9 | core/world/HomePlan.gd, core/tower/BossMemory.gd | Win a boss; check new land appears |
 | 279 | Seasons, night lights and weather on what you built | partly | core/endgame/Seasons.gd (388 lines) exists, but it is on the Cut list (BUILD_LIST: Salin, seasons, cut or dark in friends build); night light on buildings not verified | 266 | core/endgame/Seasons.gd, render/world/Weather.gd, render/citadel/FacilityBuilder.gd | Turn on seasons; check lights at night |

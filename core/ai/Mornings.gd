@@ -278,7 +278,7 @@ static func why(s: GameSession, id: String) -> String:
 static func over(s: GameSession, h: HeroData) -> String:
 	var p: Dictionary = of(s, h.hero_id)
 	if p.is_empty() or h.activity != p["act"] or int(p["left"]) >= int(rules()["hours"]) or s.clock.hour_of_day() > int(rules()["to"]) or str(h.doing.get("why", "")) != "plan":
-		return ""
+		return Place.over(s, h)
 	return str((p["over"] as Dictionary).get(h.hero_id, ""))
 
 

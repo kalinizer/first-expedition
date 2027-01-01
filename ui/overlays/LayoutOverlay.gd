@@ -148,6 +148,18 @@ func _about(c: CitadelState, plan: Dictionary) -> String:
 	for p: Dictionary in Neighbours.pairs():
 		if id in [p["a"], p["b"]] and [p["a"], p["b"]].all(func(o: String) -> bool: return c.built(o) or o == placing) and HomePlan.walk(plan, spots, p["a"], p["b"]) <= float(p["within"]):
 			parts.append("Close to the %s: %s" % [CitadelState.rows()[p["b"] if p["a"] == id else p["a"]]["name"], (p["text"] as String).to_lower()])
+	var there: CitadelState = CitadelState.new()          # the noise and the green, as they would be here
+	there.dimension = c.dimension
+	there.plots = spots
+	there.levels = c.levels.duplicate()
+	if placing != "":
+		there.levels[placing] = 1
+	there.wards = c.wards
+	there.laid = laid
+	there.garden = c.garden
+	for f: Dictionary in Place._find(there):
+		if (f["at"] as Array).has(id):
+			parts.append(f["text"])
 	if not _house._way.is_empty():
 		var far: float = Layout.metres(_line(plan))
 		parts.append("%d m from the beds, %d s on foot" % [roundi(far), roundi(far / Layout.PACE)])

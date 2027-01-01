@@ -42,7 +42,7 @@ static func would(c: CitadelState, station: String, plot: String) -> Array[Dicti
 
 ## What all of them add of one kind. ward: only those that are for whoever sleeps there.
 static func gives(c: CitadelState, what: String, ward: int = 0) -> float:
-	var sum: float = 0.0
+	var sum: float = Place.gives(c, what, ward)
 	for p: Dictionary in active(c):
 		if ward == 0 or int(p.get("ward", ward)) == ward:
 			sum += float((p["gives"] as Dictionary).get(what, 0.0))
@@ -51,7 +51,7 @@ static func gives(c: CitadelState, what: String, ward: int = 0) -> float:
 
 ## {station: text} for the ones that count now.
 static func words(c: CitadelState, station: String) -> PackedStringArray:
-	var out: PackedStringArray = []
+	var out: PackedStringArray = Place.words(c, station)
 	for p: Dictionary in active(c):
 		if station in [p["a"], p["b"]]:
 			out.append("Close to the %s: %s." % [CitadelState.rows()[p["b"] if p["a"] == station else p["a"]]["name"], (p["text"] as String).to_lower()])

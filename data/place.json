@@ -1,0 +1,20 @@
+{
+ "_note": "What it does where things stand, beside the pairs in adjacency.json (core/citadel/Place.gd). Distances in metres from wall to wall. noise: what can be heard where people sleep, unless a hedge or a wall stands between. comfort: things of the garden that do something near a building. gives: the same words Neighbours knows. say: what people think of it, {who} sleeps there or works there, {what} is the thing.",
+ "noise": {"within": 4.0, "gives": -0.07, "most": -0.16, "hush": ["hedge", "wall"],
+  "from": {"smithy": "the hammering", "arena": "the shouting", "yard": "the drills"},
+  "in": {"barracks": 1, "quarters": 3, "infirmary": 0},
+  "text": "{what} next door: sleep is {n}% worse. A hedge or a wall between would end it",
+  "say": ["I know every hammer stroke by name now.", "Do they have to start before light?", "I dreamt of an anvil. It was the anvil.", "Put a hedge there. Or a wall. Or a hill."]},
+ "comfort": [
+  {"id": "green", "of": ["flowers", "planter", "bush", "tree", "hedge"], "count": 3, "near": ["barracks"], "within": 3.0, "ward": 1, "gives": {"sleep": 0.05}, "text": "Green before the windows: sleep is 5% better", "say": ["Somebody planted something. On purpose.", "There are bees at the window. I have decided to like them.", "I counted the flowers. Nobody asked me to."]},
+  {"id": "green_high", "of": ["flowers", "planter", "bush", "tree", "hedge"], "count": 3, "near": ["quarters"], "within": 3.0, "ward": 3, "gives": {"sleep": 0.05}, "text": "Green before the windows: sleep is 5% better", "say": ["We had a garden. It was not this tidy.", "It smells of something other than boots."]},
+  {"id": "cots", "of": ["flowers", "planter", "bush", "tree"], "count": 2, "near": ["infirmary"], "within": 3.0, "gives": {"cots": 0.10}, "text": "Something to look at from the cots: the hurt settle 10% sooner", "say": ["From the third cot you can see the whole flower bed.", "If I lie here much longer I will know those bushes by name."]},
+  {"id": "sun", "of": ["bench"], "count": 1, "open": 4.0, "gives": {"ease": 0.15}, "text": "A bench in the sun: free hours do 15% more", "say": ["The bench has the sun until noon. I have checked.", "That is my bench. Everybody says so. I said so."]},
+  {"id": "tables", "of": ["table"], "count": 1, "near": ["mess"], "within": 5.0, "gives": {"ease": 0.10}, "text": "A table outside the Mess Hall: free hours do 10% more", "say": ["Soup tastes better where the wind can have some.", "We could eat out here. We could always have eaten out here."]},
+  {"id": "lights", "of": ["lamp", "brazier"], "count": 2, "near": ["memorial"], "within": 4.0, "gives": {"grief": -0.05}, "text": "Light by the names: grief 5% shorter", "say": ["One can read the names at night now.", "I do not like the dark over there. It is better now."]},
+  {"id": "colours", "of": ["flag"], "count": 2, "near": ["yard", "arena"], "within": 3.5, "gives": {"drill": 0.04}, "text": "Colours over the ground: 4% more learned from bouts and lessons", "say": ["Who chose the flags? I am not complaining. I am asking.", "One stands straighter under a flag. It is very annoying."]}
+ ],
+ "far": {"from": 45.0, "say": ["It is a long way to {what} in the rain.", "I have walked to {what} and back so often that the path knows me."]},
+ "near": {"to": 12.0, "say": ["Out of bed and I am at {what}. I could do it asleep. I have.", "{what} is right there. I have no excuse any more."]},
+ "moved": ["{a} walked to where the {what} used to be, stood there, and then walked to where it is.", "{a} says the {what} was fine where it was. {a} had complained about where it was.", "{a} went round the {what} once and said that the light is better there.", "Somebody moved the {what}. {a} has an opinion, and it takes a while."]
+}

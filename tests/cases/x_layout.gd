@@ -15,6 +15,7 @@ func run() -> void:
 	_many()
 	_dress()
 	_garden()
+	_place()
 	finished = true
 
 
@@ -260,3 +261,63 @@ func _garden() -> void:
 		if Garden.wrong(c, [lamp]) == "":
 			check(s.lay_garden([lamp])["ok"] and s.lay_out(r["laid"])["ok"] and c.garden.is_empty(), "the lamp goes when the yard comes")
 	check(Garden.tidied([], "fence", 0, PackedVector2Array([Vector2.ZERO, Vector2(1, 0.1), Vector2(2, -0.1), Vector2(3, 0), Vector2(3, 3)]))["line"].size() == 6, "a shaky line becomes two straight ones")
+
+
+## Where things stand does something, and people say so, and only what is true.
+func _place() -> void:
+	var s: GameSession = _base(4812)
+	var c: CitadelState = s.citadel
+	c.gold = 100000
+	for i: int in 4:
+		s.summon("normal")
+	check(s.lay_out(_spot(s, "1/smithy", 5.0)["laid"])["ok"], "the smithy is moved")
+	same((s.told["moved"] as Dictionary)["day"], s.clock.day(), "somebody had something to say about it")
+	var bed: Dictionary = Layout.spot(c.plan(), "0/barracks")
+	c.laid = {"1/smithy": Layout.rounded(0, (bed["at"] as Vector2) + HomePlan.turned(Vector2(10.6, 0), bed["yaw"]), bed["yaw"])}
+	same(Place.gives(c, "sleep", 1), -0.07, "and is heard")
+	check(Place.gives(c, "sleep", 3) == 0.0 and Neighbours.words(c, "barracks").size() > 0 and Neighbours.words(c, "smithy").size() > 0, "by those who sleep there, and the page says so")
+	var a: Vector2 = bed["at"]
+	var b: Vector2 = Layout.spot(c.plan(), "1/smithy")["at"]
+	var hedge: Array = []
+	for part: float in [0.5, 0.45, 0.55, 0.4, 0.6, 0.35, 0.65]:
+		for wide: float in [0.6, 1.2]:
+			var side: Vector2 = (b - a).orthogonal().normalized() * wide
+			var h: Dictionary = Garden.thing("hedge", 0, [a.lerp(b, part) - side, a.lerp(b, part) + side])
+			if hedge.is_empty() and Garden.wrong(c, [h]) == "":
+				hedge = [h]
+	check(not hedge.is_empty() and s.lay_garden(hedge)["ok"] and Place.gives(c, "sleep", 1) == 0.0, "a hedge between the two ends it")
+	var said: Dictionary = {}
+	var rng: DeterministicStream = DeterministicStream.new(3)
+	var garden: Array = hedge.duplicate()
+	for i: int in 3000:
+		var p: Vector2 = a + Vector2(rng.range_f(-9, 9), rng.range_f(-9, 9))
+		var one: Dictionary = Garden.thing("flowers" if garden.size() < 4 else "bench", 0, [p])
+		if garden.size() >= 6:
+			break
+		if HomePlan._apart(Layout.corners(bed), p) < (2.9 if garden.size() < 4 else 99.0) and Garden.wrong(c, garden + [one]) == "":
+			garden.append(one)
+	check(s.lay_garden(garden)["ok"], "a garden before the windows")
+	check(Place.gives(c, "ease") > 0.1 and Place.facts(c).size() >= 1, "does them good")
+	var lines: Array = []
+	for f: Dictionary in Place.facts(c):
+		lines.append_array(f["say"])
+	for end: String in ["far", "near"]:
+		lines.append_array((table_of(end)))
+	for day: int in 60:
+		s.clock.hours += 24
+		for h: HeroData in s.heroes:
+			h.activity = "Eat"
+			var t: String = Place.over(s, h)
+			if t != "":
+				said[t] = true
+				same(t, Place.over(s, h), "the same all day")
+	check(said.size() >= 4, "they talk about it: %s" % [said.keys()])
+	check(Place.facts(CitadelState.new()).is_empty(), "nothing of this in a base laid out by hand")
+	var quiet: int = 0
+	for root: int in range(1, 41):
+		quiet += int(Place.gives(_base(root).citadel, "sleep", 1) == 0.0)
+	check(quiet >= 25, "%d of 40 homes are quiet as they come" % quiet)
+
+
+func table_of(end: String) -> Array:
+	return Place.table()[end]["say"]

@@ -604,8 +604,12 @@ func upgrade_facility(station: String, plot: String = "") -> Dictionary:
 
 ## Puts buildings where the Master wants them, all of it or nothing.
 func lay_out(laid: Dictionary) -> Dictionary:
+	var before: Dictionary = citadel.laid
 	var bad: String = Layout.settle(citadel, laid)
-	return no(bad) if bad != "" else OK
+	if bad != "":
+		return no(bad)
+	Place.moved(self, before)
+	return OK
 
 
 ## What a building is made of, or all of them. Looks only.
@@ -3598,7 +3602,7 @@ func _do_hour(h: HeroData, veteran: bool, rested: bool, rng: DeterministicStream
 			var saved: float = Neighbours.gives(citadel, "meal_rest", h.terrace)      # the part of the hour that is not spent on the way
 			h.fatigue = maxf(0.0, h.fatigue - 12.0 * rest * saved)
 		"Rest":
-			rest *= Traits.times(h, "rests") * HomeDimension.times(self, "rest") * House.times(citadel, "rest")
+			rest *= Traits.times(h, "rests") * HomeDimension.times(self, "rest") * House.times(citadel, "rest") * (1.0 + Neighbours.gives(citadel, "sleep", h.terrace))
 			rest *= 1.0 + 0.35 * (h.fed - 0.3)         # a good supper is half the night's sleep
 			h.fatigue = maxf(0.0, h.fatigue - 12.0 * rest)
 			h.add_stress(-1.6 * rest)
@@ -3607,15 +3611,16 @@ func _do_hour(h: HeroData, veteran: bool, rested: bool, rng: DeterministicStream
 				h.fatigue = minf(100.0, h.fatigue + 3.0)
 				_learn_trade(h, "alchemy")
 			else:
-				h.fatigue = maxf(0.0, h.fatigue - 8.0)
-				h.add_stress(-1.2)
+				var calm: float = 1.0 + Neighbours.gives(citadel, "cots")
+				h.fatigue = maxf(0.0, h.fatigue - 8.0 * calm)
+				h.add_stress(-1.2 * calm)
 		"Talk":
 			h.add_stress(-1.8)
 			var other: HeroData = rng.pick(heroes)
 			if other != h:
 				bonds.spend_time(h, other, 2.0)
 		"Own", "Stroll":
-			h.add_stress(-1.2)
+			h.add_stress(-1.2 * (1.0 + Neighbours.gives(citadel, "ease")))
 		"Help":
 			h.add_stress(-0.8)
 			h.fatigue = minf(100.0, h.fatigue + 2.0)
