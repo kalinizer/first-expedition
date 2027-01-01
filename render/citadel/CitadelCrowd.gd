@@ -94,6 +94,7 @@ var _habits: Dictionary = {}           # hero id -> their habits, as rows of dat
 var _asked_at: String = ""             # what the three above were worked out for
 var _scarves: Dictionary = {}          # hero id -> the ring round their neck, of somebody dead
 var _work: Node3D                      # what the dead left half done
+var _signs: Node3D                     # the places that go by a dead name
 var _heard_at: float = -10.0           # when the last habit was heard, so that a full yard is not a din
 static var _heard: Dictionary = {}     # exchange id -> when, so that an hour goes by before it is said again. Outlives a rebuilt base
 
@@ -352,6 +353,42 @@ func _look_around(s: GameSession) -> void:
 	_board.set_stools(stools)
 	_lay_work(s)
 	_tie_scarves(s)
+	_put_signs(s)
+
+
+## A post with the name on it, and at the lantern whatever was brought from what killed them.
+func _put_signs(s: GameSession) -> void:
+	if _signs != null:
+		_signs.queue_free()
+	_signs = Node3D.new()
+	add_child(_signs)
+	var k: CitadelKit = CitadelKit.new()
+	var any: bool = false
+	for i: int in s.memorial.fallen.size():
+		var f: Dictionary = s.memorial.fallen[i]
+		if f.has("piece"):
+			var lantern: Vector3 = ThreeTerraceCitadel.lantern_at(clampi(i, 0, ThreeTerraceCitadel.LANTERNS - 1))
+			k.drum(lantern + Vector3(0.28, 0, 0.3), 0.09, 0.05, 0.16, "dark_wood", "linen", 5)
+			any = true
+		if not f.has("place"):
+			continue
+		for p: Dictionary in Marking.places():
+			if p["id"] != f["place"]:
+				continue
+			var at: Vector3 = (SPOTS[p["post"]][0][0] as Vector3) + Vector3(-0.9, 0, 0.7)
+			k.drum(at, 0.07, 0.07, 1.1, "dark_wood", "dark_wood", 6)
+			any = true
+			var tag: Label3D = Label3D.new()
+			tag.text = Marking.sign_of(f)
+			tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+			tag.font = UiKit.font("title")
+			tag.font_size = 40
+			tag.outline_size = 12
+			tag.pixel_size = 0.012
+			tag.position = at + Vector3(0, 1.45, 0)
+			_signs.add_child(tag)
+	if any:
+		_signs.add_child(k.node())
 
 
 ## What the dead left half done stands beside the place where they did it.

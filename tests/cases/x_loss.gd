@@ -14,6 +14,7 @@ func run() -> void:
 	_names()
 	_left_behind()
 	_carrying_it()
+	_marking()
 	Sound.muted = false
 	finished = true
 
@@ -192,3 +193,41 @@ func _carrying_it() -> void:
 		s.clock.hours += 1
 	var v: Array[Dictionary] = Visits.now(s)
 	check(v.size() == 1 and v[0]["who"] == talker.hero_id and v[0]["sitter"] == "", "by themselves, that evening", str(v.size()))
+
+
+func _marking() -> void:
+	var s: GameSession = _fallen(93)
+	var dead: String = s.raid.drops[0]["hero"]
+	var death: Dictionary = s.raid.timeline.filter(func(e: Dictionary) -> bool: return e["kind"] == "death")[0]
+	var killer: CombatUnit = s.raid.in_it(1)[0]
+	death["by"] = killer.uid
+	var avenger: CombatUnit = s.raid.in_it(0)[0]
+	s.raid._kill_monster(killer, avenger)
+	for u: CombatUnit in s.raid.in_it(1):
+		u.dead = true
+	s.raid.next_wave = s.raid.bp.enemy_squad_definitions.size()
+	for i: int in 900:
+		if s.raid.outcome != "":
+			break
+		s.raid.tick()
+	s.finish_expedition()
+	var f: Dictionary = s.memorial.of(dead)
+	same(str((f.get("piece", {}) as Dictionary).get("by", "")), avenger.hero.hero_id, "whoever ended their killer brings a piece of it")
+	check(Marking.piece_line(f) != "", "and the page says so", Marking.piece_line(f))
+	check(s.name_place(dead, "yard")["ok"], "a place is named after them")
+	same(Marking.sign_of(f), "%s's yard" % str(f["name"]).get_slice(" ", 0), "with their name on it")
+	check(not s.name_place(dead, "fire")["ok"], "one place each")
+	var again: Array[String] = []
+	again.assign(s.heroes.slice(0, 5).map(func(h: HeroData) -> String: return h.hero_id))
+	calm(s)
+	s.decision = {}
+	s.report = {}
+	var went: Dictionary = s.start_expedition(1, again, again[0])
+	check(went["ok"], "they can leave again", str(went.get("reason", "")))
+	check(s.raid != null and float(s.raid.mind.get("hushed", 0.0)) > 0.0, "those who were there go up again without a word")
+	s.raid.events.clear()
+	s.raid._callout(s.raid.in_it(0)[0], "go_back", {"friend": "x"})
+	check(not s.raid.events.any(func(e: Dictionary) -> bool: return e["t"] == "callout"), "and nobody calls out at first")
+	s.raid.time = 40.0
+	s.raid._callout(s.raid.in_it(0)[0], "go_back", {"friend": "x"})
+	check(s.raid.events.any(func(e: Dictionary) -> bool: return e["t"] == "callout"), "later they do again")

@@ -642,6 +642,10 @@ func strike_name(dead: String) -> Dictionary:
 	return _done(session.strike_name(dead), "strike_name", [dead])
 
 
+func name_place(dead: String, place: String) -> Dictionary:
+	return _done(session.name_place(dead, place), "name_place", [dead, place])
+
+
 func hold_funeral(kind: String) -> Dictionary:
 	return _done(session.hold_funeral(kind), "hold_funeral", [kind])
 

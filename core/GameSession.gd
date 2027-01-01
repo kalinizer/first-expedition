@@ -1156,6 +1156,10 @@ func strike_name(dead: String) -> Dictionary:
 	return Burial.strike(self, dead)
 
 
+func name_place(dead: String, place: String) -> Dictionary:
+	return Marking.name_place(self, dead, place)
+
+
 ## Once after each expedition that cost somebody. kind: "honours", "words" or "none".
 func hold_funeral(kind: String) -> Dictionary:
 	var row: Dictionary = Grief.funeral_row(kind)
@@ -2167,6 +2171,7 @@ func _set_up_raid(floor_num: int, people: Array[HeroData], leader_id: String, st
 		LeftBehind.wait_for(self, mission)
 		Taken.wait_for(self, mission)
 		Cache.wait_for(self, mission)
+		Marking.hush(self, people)
 		Ground.lay(self)
 		Wild.lay(self)
 		Surprise.lay(self, mission)
@@ -2719,6 +2724,7 @@ func finish_expedition() -> Dictionary:
 	Enough.came_home(self, r["survivors"])
 	_tell_the_fight(r, floor_num)
 	Talk.after_fight(self, r)
+	Marking.after(self, r)
 	r["renown"] = {"clear": 100 * floor_num if first_clear else 15, "evacuated": 5, "wipe": 0}[raid.outcome]
 	if not mission.is_empty():
 		_after_the_mission(r, mission)

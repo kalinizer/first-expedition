@@ -342,6 +342,7 @@ func _remembering() -> void:
 	var id: String = d.s().memorial.fallen.back()["id"]
 	check(d.act("speak_for", [id, d.s().heroes[0].hero_id])["ok"], "somebody speaks for the dead")
 	check(d.act("strike_name", [id])["ok"], "and the name is struck")
+	check(d.act("name_place", [id, "yard"])["ok"], "and a place is named after them")
 	_agree(d, "both sides have it the same")
 	d.link.close()
 

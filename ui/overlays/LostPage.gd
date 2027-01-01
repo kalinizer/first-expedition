@@ -13,6 +13,7 @@ var _earlier: Button
 var _later: Button
 var _first: int = 0
 var _alone: int = -1                  # whose accounts are open beside them, on a page that is otherwise full
+var _naming: String = ""              # whom a place is being named after just now
 
 
 func _ready() -> void:
@@ -156,6 +157,11 @@ func _person(f: Dictionary, asked: bool, at: int, offer: bool) -> Control:
 		words.add_child(_line(Keepsake.work_line(f), Color("6b5548")))
 	if Keepsake.letter_of(f) != "":
 		words.add_child(_line("A letter, never given: \u201c%s\u201d" % Keepsake.letter_of(f), UiKit.SEPIA))
+	for line: String in [Marking.piece_line(f), Marking.place_line(f)]:
+		if line != "":
+			words.add_child(_line(line, RUST))
+	if not f.has("place"):
+		_name_a_place(words, str(f["id"]))
 	if str(f.get("told", "")) != "":                     # what is said of it at home, under what the Master saw
 		words.add_child(_line(str(f["told"]), Color("6b5548")))
 	if str(f.get("owed", "")) != "":
@@ -184,6 +190,22 @@ func _person(f: Dictionary, asked: bool, at: int, offer: bool) -> Control:
 		face.custom_minimum_size.y *= 0.82              # make room under the words, not among them
 		page.add_child(_pen("How they tell it", _open.bind(at)))
 	return page
+
+
+## One button, and after it the places that have no name yet.
+func _name_a_place(words: VBoxContainer, id: String) -> void:
+	if _naming != id:
+		words.add_child(_pen("Name a place for them", func() -> void:
+			_naming = id
+			_show()))
+		return
+	for p: Dictionary in Marking.places():
+		if Marking.name_problem(GameState.session, id, p["id"]) != "":
+			continue
+		words.add_child(_pen("The %s" % p["name"], func() -> void:
+			GameState.name_place(id, p["id"])
+			_naming = ""
+			_show()))
 
 
 static func _line(text: String, color: Color) -> Label:

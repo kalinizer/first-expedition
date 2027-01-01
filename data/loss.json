@@ -184,5 +184,56 @@
   "from": 18,
   "to": 21,
   "line": "It is a month since {dead}. {who} has gone to the lantern alone."
- }
+ },
+ "silence": {
+  "seconds": 25.0,
+  "line": "They go up without a word."
+ },
+ "piece": {
+  "things": [
+   "a tooth",
+   "a claw",
+   "a strip of hide",
+   "a bent buckle",
+   "the tip of its blade",
+   "a knot of hair",
+   "a piece of horn"
+  ],
+  "line": "{who} killed what killed {dead}, and kept {what} for the grave.",
+  "page": "{who} brought {what} from what killed them."
+ },
+ "places": [
+  {
+   "id": "yard",
+   "name": "yard",
+   "post": "Train"
+  },
+  {
+   "id": "fire",
+   "name": "fire",
+   "post": "Lounge"
+  },
+  {
+   "id": "table",
+   "name": "kitchen",
+   "post": "Cook"
+  },
+  {
+   "id": "anvil",
+   "name": "anvil",
+   "post": "Craft"
+  },
+  {
+   "id": "bench",
+   "name": "workbench",
+   "post": "Build"
+  },
+  {
+   "id": "corner",
+   "name": "corner",
+   "post": "Brood"
+  }
+ ],
+ "named": "From today it is {sign}.",
+ "place_page": "At home there is {sign}."
 }

@@ -1393,6 +1393,8 @@ func _think_hero(u: CombatUnit, dt: float) -> void:
 
 ## Something said on the field, over the head of whoever does it. Only the view reads it.
 func _callout(u: CombatUnit, key: String, words: Dictionary, extra: Dictionary = {}) -> void:
+	if time < float(mind.get("hushed", 0.0)) and key != "set_down":
+		return                          # they went in without a word, see Marking
 	words["who"] = u.label
 	var e: Dictionary = {"t": "callout", "kind": key, "uid": u.uid, "text": str(Tables.table("farewell")["fight"][key]).format(words)}
 	e.merge(extra)
@@ -3008,6 +3010,7 @@ func _kill_monster(t: CombatUnit, by: CombatUnit) -> void:
 	if _close_to(by.pos) >= 3:
 		by.hero.add_feat("crowd_kills")
 	Lived.killed(self, t, by)
+	(record.get_or_add("slew", {}) as Dictionary)[str(t.uid)] = by.hero.hero_id      # read only once the fight is over, see Marking
 	t.dead = true
 	t.set_state("death", true)
 	by.hero.kills += 1
