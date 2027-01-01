@@ -157,7 +157,7 @@ func _person(f: Dictionary, asked: bool, at: int, offer: bool) -> Control:
 		words.add_child(_line(Keepsake.work_line(f), Color("6b5548")))
 	if Keepsake.letter_of(f) != "":
 		words.add_child(_line("A letter, never given: \u201c%s\u201d" % Keepsake.letter_of(f), UiKit.SEPIA))
-	for line: String in [Marking.piece_line(f), Marking.place_line(f)]:
+	for line: String in Blame.page(f) + [Marking.piece_line(f), Marking.place_line(f)]:
 		if line != "":
 			words.add_child(_line(line, RUST))
 	if not f.has("place"):

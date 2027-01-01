@@ -15,6 +15,8 @@ func run() -> void:
 	_left_behind()
 	_carrying_it()
 	_marking()
+	_blaming()
+	_nearly()
 	Sound.muted = false
 	finished = true
 
@@ -231,3 +233,55 @@ func _marking() -> void:
 	s.raid.time = 40.0
 	s.raid._callout(s.raid.in_it(0)[0], "go_back", {"friend": "x"})
 	check(s.raid.events.any(func(e: Dictionary) -> bool: return e["t"] == "callout"), "later they do again")
+
+
+func _blaming() -> void:
+	var s: GameSession = _fallen(93)
+	var dead: String = s.raid.drops[0]["hero"]
+	var uid: int = s.raid.units.filter(func(u: CombatUnit) -> bool: return u.hero != null and u.hero.hero_id == dead)[0].uid
+	var at: float = s.raid.timeline.filter(func(e: Dictionary) -> bool: return e["kind"] == "death")[0]["at"]
+	var sent: Dictionary = {"orders": [{"at": at - 3.0, "what": "arrow", "uids": [uid], "refused": []}]}
+	same(Blame.order_behind(sent, uid, at).get("what", ""), "arrow", "an order that reached them just before is behind it")
+	check(Blame.order_behind(sent, uid + 9, at).is_empty(), "not one given to somebody else")
+	check(Blame.order_behind(sent, uid, at + 30.0).is_empty(), "nor one long before")
+	check(Blame.order_behind({"orders": [{"at": at, "what": "evac", "uids": [], "refused": []}]}, uid, at).is_empty(), "nor the way home")
+	s.raid.record["orders"] = sent["orders"]
+	var friend: HeroData = s.raid.in_it(0)[0].hero
+	s.bonds.bind(s.hero(friend.hero_id), s.hero(dead), "bonded", "Shared Work", "")
+	for u: CombatUnit in s.raid.in_it(1):
+		u.dead = true
+	s.raid.next_wave = s.raid.bp.enemy_squad_definitions.size()
+	for i: int in 900:
+		if s.raid.outcome != "":
+			break
+		s.raid.tick()
+	s.finish_expedition()
+	var f: Dictionary = s.memorial.of(dead)
+	check(f.has("blame") and str(f["blame"]["order"]).contains("move there"), "the closest says it and shows the order", str(f.get("blame", {})))
+	check(s.hero(str(f["blame"]["by"])) != null and Blame.held_by(s, s.hero(f["blame"]["by"])) != "", "and it stays on their page")
+	var story: Dictionary = Witness.of(s, dead)
+	var heard: Dictionary = {}
+	var eyes: int = 0
+	for v: Dictionary in story["versions"].values():
+		if v["saw"]:
+			eyes += 1
+			heard[v["words"]] = true
+	check(str(story["words"]) == "" or heard.size() == eyes, "those who saw it each heard the last words differently", "%d of %d: %s" % [heard.size(), eyes, heard.keys()])
+
+
+func _nearly() -> void:
+	var s: GameSession = _fallen(94)
+	var u: CombatUnit = s.raid.in_it(0)[0]
+	u.lowest = 0.05
+	for m: CombatUnit in s.raid.in_it(1):
+		m.dead = true
+	s.raid.next_wave = s.raid.bp.enemy_squad_definitions.size()
+	for i: int in 900:
+		if s.raid.outcome != "":
+			break
+		s.raid.tick()
+	s.finish_expedition()
+	var h: HeroData = s.hero(u.hero.hero_id)
+	check(Changed.kind(h) in ["limp", "wrap"] and Changed.page(h) != "", "whoever nearly died is changed where one can see it", str(h.changed))
+	var was: Dictionary = h.changed.duplicate()
+	same(HeroData.from_dict(h.to_dict()).changed, was, "and stays so after loading")

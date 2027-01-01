@@ -69,6 +69,8 @@ func _show() -> void:
 		words.add_child(UiKit.para(str(kept["unfinished"]), 15, LostPage.RUST))
 	for one: Dictionary in (kept.get("mourners", []) as Array).slice(0, 1):
 		words.add_child(UiKit.para(str(one["line"]), 15, soft))
+	for line: String in Blame.page(kept):
+		words.add_child(UiKit.para(line, 15, LostPage.RUST))
 	_burial(words, str(d["id"]), kept, soft)
 	words.alignment = BoxContainer.ALIGNMENT_CENTER
 	var text: ScrollContainer = UiKit.scroll(words)

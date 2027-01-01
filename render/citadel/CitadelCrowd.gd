@@ -95,6 +95,7 @@ var _asked_at: String = ""             # what the three above were worked out fo
 var _scarves: Dictionary = {}          # hero id -> the ring round their neck, of somebody dead
 var _work: Node3D                      # what the dead left half done
 var _signs: Node3D                     # the places that go by a dead name
+var _wraps: Dictionary = {}            # hero id -> the cloth round their head since they nearly died
 var _heard_at: float = -10.0           # when the last habit was heard, so that a full yard is not a din
 static var _heard: Dictionary = {}     # exchange id -> when, so that an hour goes by before it is said again. Outlives a rebuilt base
 
@@ -353,6 +354,7 @@ func _look_around(s: GameSession) -> void:
 	_board.set_stools(stools)
 	_lay_work(s)
 	_tie_scarves(s)
+	_wrap_heads(s)
 	_put_signs(s)
 
 
@@ -413,6 +415,33 @@ func _lay_work(s: GameSession) -> void:
 		add_child(_work)
 
 
+func _wrap_heads(s: GameSession) -> void:
+	for id: String in _wraps.keys():
+		if s.hero(id) == null or Changed.kind(s.hero(id)) != "wrap":
+			(_wraps[id] as Node).queue_free()
+			_wraps.erase(id)
+	for h: HeroData in s.heroes:
+		if Changed.kind(h) == "wrap" and not _wraps.has(h.hero_id):
+			_wraps[h.hero_id] = _ring(0.17, 0.27, Color("e8e2d2"))
+
+
+func _ring(inner: float, outer: float, colour: Color) -> MeshInstance3D:
+	var ring: TorusMesh = TorusMesh.new()
+	ring.inner_radius = inner
+	ring.outer_radius = outer
+	ring.rings = 12
+	ring.ring_segments = 6
+	var paint: StandardMaterial3D = StandardMaterial3D.new()
+	paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	paint.albedo_color = colour
+	var node: MeshInstance3D = MeshInstance3D.new()
+	node.mesh = ring
+	node.material_override = paint
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(node)
+	return node
+
+
 func _tie_scarves(s: GameSession) -> void:
 	for id: String in _scarves.keys():
 		var h: HeroData = s.hero(id)
@@ -422,20 +451,7 @@ func _tie_scarves(s: GameSession) -> void:
 	for h: HeroData in s.heroes:
 		if h.wears.is_empty() or _scarves.has(h.hero_id):
 			continue
-		var ring: TorusMesh = TorusMesh.new()
-		ring.inner_radius = 0.12
-		ring.outer_radius = 0.23
-		ring.rings = 12
-		ring.ring_segments = 6
-		var paint: StandardMaterial3D = StandardMaterial3D.new()
-		paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		paint.albedo_color = Carriage.colour(h.wears["visual"])
-		var node: MeshInstance3D = MeshInstance3D.new()
-		node.mesh = ring
-		node.material_override = paint
-		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(node)
-		_scarves[h.hero_id] = node
+		_scarves[h.hero_id] = _ring(0.12, 0.23, Carriage.colour(h.wears["visual"]))
 
 ## In front of the empty bed while it stands out, and in front of their lantern after.
 func _mourning_place(s: GameSession, v: Dictionary) -> Vector3:
@@ -965,6 +981,9 @@ func _draw(s: GameSession, h: HeroData, a: Dictionary, delta: float) -> void:
 	var habit: Dictionary = a.get("habit", {})
 	a["lean"] = (a.get("lean", Vector3.ZERO) as Vector3).move_toward(a.get("lean_to", Vector3.ZERO) if still else Vector3.ZERO, delta * 0.7)
 	pos += a["lean"]
+	if Changed.kind(h) == "limp" and state == "walk":
+		pos.y -= 0.11 * maxf(0.0, sin(_lived * 7.0))      # down on the bad leg
+		pos.x += 0.05 * sin(_lived * 7.0)
 	if habit.has("sway"):
 		pos.x += float(habit["sway"]) * sin(_lived * 2.4)
 	if not (a["path"] as Array).is_empty() or float(a["lane"]) != 0.0:
@@ -1025,6 +1044,10 @@ func _draw(s: GameSession, h: HeroData, a: Dictionary, delta: float) -> void:
 		var ring: Node3D = _scarves[h.hero_id]
 		ring.visible = not doing in ["sleep", "cot", "sleep_rough"]
 		ring.position = Vector3(pos.x, head.y - 0.95 * SIZE, pos.z)
+	if _wraps.has(h.hero_id):
+		var cloth: Node3D = _wraps[h.hero_id]
+		cloth.visible = not doing in ["sleep", "cot", "sleep_rough"]
+		cloth.position = Vector3(pos.x, head.y - 0.38 * SIZE, pos.z)
 	if state == "walk":
 		state = ModularSpriteAssembler.gait(1.0, worn["leg"])
 	figures.add(h.hero_id, layers, worn["row"], draw_at, state, float(a["t"]), look, delta, flash, fade, 0.0, size,

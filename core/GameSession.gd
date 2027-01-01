@@ -2725,6 +2725,8 @@ func finish_expedition() -> Dictionary:
 	_tell_the_fight(r, floor_num)
 	Talk.after_fight(self, r)
 	Marking.after(self, r)
+	Blame.after(self, r)
+	Changed.after(self, r)
 	r["renown"] = {"clear": 100 * floor_num if first_clear else 15, "evacuated": 5, "wipe": 0}[raid.outcome]
 	if not mission.is_empty():
 		_after_the_mission(r, mission)

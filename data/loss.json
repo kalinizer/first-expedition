@@ -235,5 +235,50 @@
   }
  ],
  "named": "From today it is {sign}.",
- "place_page": "At home there is {sign}."
+ "place_page": "At home there is {sign}.",
+ "heard": [
+  "Something about home.",
+  "I think it was a name.",
+  "It ended in \"left\". That is all I got.",
+  "Not yet. I am nearly sure it was not yet.",
+  "Cold.",
+  "Go on, go.",
+  "Something about supper.",
+  "I could not make it out over the noise.",
+  "Tell them. Tell them what, I did not catch.",
+  "No. Just no."
+ ],
+ "blame": {
+  "within": 10.0,
+  "loyalty": -6.0,
+  "orders": {
+   "arrow": "move there",
+   "flare": "rally on the flare",
+   "shift": "change formation",
+   "hold": "hold back"
+  },
+  "order": "{clock} on the clock. Your order to {dead}: {order}. {gap} s later {dead} was down.",
+  "says": [
+   "{who} says it was your order. {who} is not wrong.",
+   "\"You sent them there.\" {who} shows you when.",
+   "{who} does not raise their voice. They give you the time of the order.",
+   "{who} has it written down, what you told them and when.",
+   "\"Look at it,\" {who} says. \"That was you.\""
+  ],
+  "line": "{who} blames you for {dead}, and shows you the order.",
+  "held": "Holds {dead} against you. {order}"
+ },
+ "changed": {
+  "below": 0.12,
+  "kinds": {
+   "limp": {
+    "line": "{who} came back with a leg that will not quite do what it did.",
+    "page": "Walks with a drag in one leg since they nearly died."
+   },
+   "wrap": {
+    "line": "{who} has tied a cloth round their head and does not take it off.",
+    "page": "Keeps a cloth round their head since they nearly died."
+   }
+  }
+ }
 }
