@@ -352,7 +352,7 @@ static func to_sew(layers: Array[String], code: String, feel: String, man: LiveF
 		out.assign(pieces(_look(code)))
 		if not whole:
 			out.assign(out.filter(func(p: String) -> bool: return not (p.begins_with("wear_") and not p in ["wear_earrings", "wear_circlet", "wear_eyepatch"]) and p != "skin_hands"))
-		if not feel in OPENS:
+		if not feel in OPENS and feel != "":          # with no face sewn in, the shader opens and shuts it, see star_feel
 			out.erase("mouth")
 		out[0] = "face:%s:%s" % [code, feel]
 	for l: String in layers:
@@ -395,6 +395,8 @@ static func own(k: LiveFigures.Kind, man: LiveFigures.Kind, names: Array[String]
 			var a: Array = k.pieces[plain]
 			if k.shapes.has(plain) and not (k.shapes[plain] as Dictionary).is_empty():
 				a = _moved(a, k.shapes[plain], d, with[2] if with.size() > 2 else "")
+				if plain == "mouth" and with.size() > 2 and with[2] in OPENS:          # sewn open: it stays
+					a[Mesh.ARRAY_CUSTOM1] = null
 			elif plain.begins_with("wear_sleeve") and vest:
 				a = a.duplicate()
 				var c: PackedColorArray = (a[Mesh.ARRAY_COLOR] as PackedColorArray).duplicate()
@@ -441,6 +443,7 @@ static func _borrowed(man: LiveFigures.Kind, k: LiveFigures.Kind, p: String) -> 
 	a[Mesh.ARRAY_COLOR] = c
 	a[Mesh.ARRAY_TEX_UV] = uv
 	a[Mesh.ARRAY_CUSTOM0] = null
+	a[Mesh.ARRAY_CUSTOM1] = null
 	var bones: PackedInt32Array = (a[Mesh.ARRAY_BONES] as PackedInt32Array).duplicate()
 	var to_mine: Dictionary = {}
 	for i: int in bones.size():

@@ -4,7 +4,7 @@ class_name CitadelCrowd extends Node3D
 
 const WALK: float = 1.9
 const SIZE: float = 1.18               # a little larger than life, or nobody can be told apart on a phone
-const OVER_HEAD: float = 3.75           # figures are drawn tall for a camera that looks down on them, so this is above their hair
+const OVER_HEAD: float = 3.75 * MasterCamera.SHORTER           # figures are drawn tall for a camera that looks down on them, so this is above their hair
 const STROLL: float = 24.0             # how long before somebody out for a walk goes to look at something else
 const LONG_WAY: float = 7.0            # whoever has further to go than this many seconds walks faster, never above HURRY
 const HURRY: float = 1.35

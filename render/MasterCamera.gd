@@ -1,8 +1,9 @@
 class_name MasterCamera extends Camera3D
-## The tilted bird's-eye camera: 50 degrees down, 30 degree lens. It looks at a point on the ground and
+## The tilted bird's-eye camera: 38 degrees down, 30 degree lens. It looks at a point on the ground and
 ## keeps that point inside limits. The ground stays under the finger that moves it.
 
-const PITCH: float = 50.0
+const PITCH: float = 38.0                   # 50 until 2 January 2027: people were drawn as if seen from almost level, the ground was not
+const SHORTER: float = 0.833                 # how tall people stand now (LiveFigures.fit_to_pitch) against the heights measured at 50
 const FOLLOWS: float = 7.0                  # how fast it goes where it should be
 
 static var shaking: bool = true             # "Camera shake" in Settings

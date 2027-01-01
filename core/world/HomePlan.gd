@@ -16,7 +16,7 @@ const WIDEST: Vector2 = Vector2(118.0, 106.0)
 const LANTERNS: float = 8.7              # room for the lanterns of the dead
 const GATE_CLEAR: float = 2.9
 const APART: float = 4.6                 # between two wards
-const PITCH: float = 50.0                # of the camera, as MasterCamera.PITCH
+const PITCH: float = 50.0                # of the camera when homes were laid out. It stays, or every home that exists would be another one; the camera is lower now
 const EYE: float = 1.0                   # what has to be seen of a doorway, above its floor
 const WALL: float = 3.4                  # the far wall of a ward at its highest
 

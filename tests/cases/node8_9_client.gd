@@ -84,7 +84,7 @@ func _settings() -> void:
 		if str(p["name"]).begins_with("autoload/"):
 			order.append(str(p["name"]).trim_prefix("autoload/"))
 	same(order, ["SeedManager", "EventBus", "GameState"] as Array[String], "autoloads start in the order the document gives")
-	check(MasterCamera.PITCH >= 45.0 and MasterCamera.PITCH <= 55.0, "the camera looks down at 45 to 55 degrees")
+	check(MasterCamera.PITCH >= 35.0 and MasterCamera.PITCH <= 42.0, "the camera looks down at 35 to 42 degrees")          # 45 to 55 in the document; lowered by the owner on 2 January 2027
 	for t: String in ["sprites", "boss", "tiles", "icons"]:
 		var cfg: ConfigFile = ConfigFile.new()
 		cfg.load("res://assets/%s.png.import" % t)

@@ -74,6 +74,10 @@ class State:
 	var sink_v: float = 0.0
 	var gaze: float = 0.0                 # how far the head is turned ahead of the hips, and the chest
 	var gaze_v: float = 0.0
+	var up: float = 0.0                   # how far up they want to look, and how far up the head is
+	var raised: float = 0.0
+	var raised_v: float = 0.0
+	var glance: Vector2 = Vector2.ZERO    # where the eyes are in the head, -1 to 1 across and up: they get there first, the head comes after
 	var turned: float = 0.0
 	var turned_v: float = 0.0
 	var aims: float = 0.0                 # how much lower than in the clip the weapon goes, radians, and how fast that changes
@@ -507,6 +511,10 @@ static func trunk(m: State, bones: Skeleton3D, between: Transform3D, yaw: float,
 	var g: Vector2 = ease_to(m.gaze, m.gaze_v, clampf(angle_difference(yaw, eyes), -1.15, 1.15) if looks else 0.0, 110.0, delta)
 	m.gaze = g.x
 	m.gaze_v = g.y
+	g = ease_to(m.raised, m.raised_v, clampf(m.up, -0.5, 0.75) if looks else 0.0, 70.0, delta)
+	m.raised = g.x
+	m.raised_v = g.y
+	m.glance = Vector2(clampf((angle_difference(yaw, eyes) - m.gaze) * 1.8, -1.0, 1.0), clampf((m.up - m.raised) * 2.5, -1.0, 1.0)) if looks else Vector2.ZERO
 	g = ease_to(m.turned, m.turned_v, clampf(angle_difference(yaw, goal) * 0.4 + (angle_difference(yaw, eyes) * 0.12), -0.5, 0.5) if looks else 0.0, 90.0, delta)
 	m.turned = g.x
 	m.turned_v = g.y
@@ -518,7 +526,7 @@ static func trunk(m: State, bones: Skeleton3D, between: Transform3D, yaw: float,
 	var h: float = m.holds if looks and not m.own.is_empty() else 0.0
 	var tip: Vector2 = m.lean + m.knock + bent + Vector2(m.carry.y, 0) + (Vector2(float(m.own["lean"]), float(m.own["side"])) * h if h > 0.0 else Vector2.ZERO)
 	var about: float = m.turned + m.carry.x + (float(m.own["turn"]) * h if h > 0.0 else 0.0)
-	var nod: float = ((float(m.own["chin"]) - float(m.own["lean"]) * 0.85) * h if h > 0.0 else 0.0) + (0.22 * float(m.harm.get("head", 0.0)) if looks else 0.0)
+	var nod: float = ((float(m.own["chin"]) - float(m.own["lean"]) * 0.85) * h if h > 0.0 else 0.0) + (0.22 * float(m.harm.get("head", 0.0)) if looks else 0.0) - m.raised
 	if m.trunk >= 0 and tip.length_squared() > 0.00001:
 		_add(bones, m.trunk, to, Quaternion(Vector3.RIGHT, tip.x * 0.6) * Quaternion(Vector3.BACK, -tip.y * 0.6))
 	if m.chest >= 0 and tip.length_squared() + absf(about) > 0.00001:

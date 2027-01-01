@@ -48,7 +48,13 @@ const COLLARS: Dictionary = {"body_leather": 6, "body_vest": 6, "body_tunic": 3,
 const MOVING: Dictionary = {"eyes": 5.0, "shut": 6.0, "arrow": 7.0, "brows": 8.0}
 const MOODS: Dictionary = {"worried": 1.0, "shocked": 2.0, "angry": 3.0, "tired": 4.0}
 
-const MOVES: int = Mesh.ARRAY_CUSTOM_RGB_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
+## The same for the finely made, whose whole face moves: how much angry, sad, wide, smile and grim, and how far the lids come down.
+const FACES: Dictionary = {"worried": [0.0, 0.75, 0.0, 0.0, 0.0, 0.0], "shocked": [0.0, 0.25, 0.75, 0.0, 0.0, 0.0], "angry": [0.9, 0.0, 0.0, 0.0, 0.3, 0.0],
+	"tired": [0.0, 0.35, 0.0, 0.0, 0.0, 0.42], "glad": [0.0, 0.0, 0.0, 0.95, 0.0, 0.12], "sad": [0.0, 1.0, 0.0, 0.0, 0.0, 0.25], "hurt": [0.35, 0.45, 0.0, 0.0, 0.8, 0.6],
+	"grim": [0.22, 0.0, 0.0, 0.0, 0.85, 0.10], "warm": [0.0, 0.0, 0.0, 0.45, 0.0, 0.05]}
+const FACE_SHAPES: Array[String] = ["angry", "sad", "wide", "smile", "grim"]
+const EYES_GO: Vector2 = Vector2(0.0055, 0.0032)        # how far an iris can move in its eye, in metres
+const MOVES: int = (Mesh.ARRAY_CUSTOM_RGB_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT) | (Mesh.ARRAY_CUSTOM_R_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT)
 
 var _looks: Array[ShaderMaterial] = []      # four ways of showing the others (see _ready), then the same four for the finely made
 var _stars: Dictionary = {}                 # a look of StarLook and which of those four ways -> its material
@@ -71,6 +77,8 @@ class Kind:
 	var neck: Vector2i = Vector2i.ZERO   # the bones of neck and chest, as the skin counts them
 	var pieces: Dictionary = {}      # name -> mesh arrays
 	var shapes: Dictionary = {}      # name -> {shape of the face: how far each corner moves}
+	var feels: ImageTexture          # the same for FACE_SHAPES, for the shader, see star_feel
+	var feel_rows: int = 0
 	var skin: Skin
 	var reaches: Dictionary = {}     # movement and weapon -> where it lands, see reach_of
 	var shaft: Array = []            # a shaft in the right fist: [a point on it, its direction], in the space of that hand
@@ -144,6 +152,9 @@ class Body:
 	var two_handed: bool = false
 	var code: String = ""                # of the finely made, see StarLook
 	var told: Dictionary = {}            # what the shader was last told about them
+	var feels: PackedFloat32Array = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]          # how much of each of FACE_SHAPES there is now, and the lids
+	var head: int = -1
+	var head_rest: Quaternion
 
 
 func _ready() -> void:
@@ -199,6 +210,10 @@ func _star_look(code: String, which: int) -> ShaderMaterial:
 				if set_to != null and u["name"] != "face_art" and u["name"] != "edge":
 					(m[0] as ShaderMaterial).set_shader_parameter(u["name"], set_to)
 		StarLook.paint(skin, ink, code)
+		var k: Kind = _kind("star_her" if StarLook.home(StarLook._look(code)).ends_with("her/") else "star")
+		for m: ShaderMaterial in [skin, ink]:
+			m.set_shader_parameter("feels", k.feels)
+			m.set_shader_parameter("feel_rows", k.feel_rows)
 		skin.next_pass = ink
 		_stars[key] = skin
 	var made: ShaderMaterial = _stars[key]
@@ -530,6 +545,8 @@ static func _kind(called: String) -> Kind:
 	for i: int in k.skin.get_bind_count():
 		if k.skin.get_bind_name(i) == &"neck_01": k.neck.x = i
 		if k.skin.get_bind_name(i) == &"spine_03": k.neck.y = i
+	if fine:
+		_feel_map(k)
 	_fists(k, one)
 	# From here on only the bones and the movements of that scene are needed. Without its meshes the card does not have to hold every
 	# piece of clothing there is, only what somebody wears
@@ -543,6 +560,31 @@ static func _kind(called: String) -> Kind:
 	one.free()
 	_kinds[called] = k
 	return k
+
+
+## Every corner of a face gets a column of its own in one small picture, which says how far it goes for each of FACE_SHAPES.
+static func _feel_map(k: Kind) -> void:
+	var first: Dictionary = {}
+	var n: int = 0
+	for p: String in k.shapes:
+		if FACE_SHAPES.any(func(f: String) -> bool: return (k.shapes[p] as Dictionary).has(f)):
+			first[p] = n
+			n += (k.pieces[p][Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+	if n == 0:
+		return
+	k.feel_rows = ceili(n / 1024.0)
+	var map: Image = Image.create_empty(1024, k.feel_rows * FACE_SHAPES.size(), false, Image.FORMAT_RGBAH)
+	for p: String in first:
+		var which: PackedFloat32Array = PackedFloat32Array()
+		for i: int in (k.pieces[p][Mesh.ARRAY_VERTEX] as PackedVector3Array).size():
+			which.append(float(first[p] + i + 1) * (-1.0 if p == "mouth" else 1.0))
+		k.pieces[p][Mesh.ARRAY_CUSTOM1] = which
+		for f: int in FACE_SHAPES.size():
+			var to: PackedVector3Array = (k.shapes[p] as Dictionary).get(FACE_SHAPES[f], PackedVector3Array())
+			for i: int in to.size():
+				var at: int = first[p] + i
+				map.set_pixel(at % 1024, at / 1024 + f * k.feel_rows, Color(to[i].x, to[i].y, to[i].z))
+	k.feels = ImageTexture.create_from_image(map)
 
 
 ## How things lie in the hands of this kind, see Hands. Whatever it was born with is moved into the fist here; what it borrows, by StarLook.
@@ -773,6 +815,13 @@ static func _cut_out(k: Kind, pieces: Array[String]) -> Array:
 				else:
 					none.resize(n * 3)
 					all[what] = none
+			if what == Mesh.ARRAY_CUSTOM1 and (more == null) != (all[what] == null) and (more == null or n > 0):
+				var still: PackedFloat32Array = PackedFloat32Array()      # and pieces that are no part of a face
+				still.resize((a[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() if more == null else n)
+				if more == null:
+					more = still
+				else:
+					all[what] = still
 			if more == null:
 				continue
 			if all[what] == null:
@@ -896,6 +945,9 @@ func _make(kind: String, yaw: float) -> Body:
 		for l: Array in LIMBS:
 			b.limbs.append([b.bones.find_bone(l[0]), b.bones.find_bone(l[1]), l[2]])
 	b.hand = b.bones.find_bone("hand_r")
+	b.head = b.bones.find_bone("head")
+	if b.head >= 0:
+		b.head_rest = b.bones.get_bone_global_rest(b.head).basis.get_rotation_quaternion().inverse()
 	b.other = b.bones.find_bone("hand_l") if k.shaft.size() == 2 else -1
 	for a: String in ["upperarm_l", "lowerarm_l", "lowerarm_r"]:
 		if b.bones.find_bone(a) >= 0:
@@ -1086,7 +1138,7 @@ func _glided(b: Body, at: Vector3, delta: float) -> Vector3:
 ##   tint: Color      multiplies the colours, for frost, poison or a corpse
 ##   worn: bool       the steel is dull and nicked
 ##   light: float     1.0 is normal; scales what glows by itself
-##   mood: String     "worried", "shocked", "angry" or "tired"
+##   mood: String     one of FACES. Those who are not finely made only know the four of MOODS
 ##   cut: String      the exact haircut, face and marks, see Carriage.cut
 ##   stand: Dictionary  how they carry themselves, see Carriage.STANDS
 ##   tall: float      how tall, 1 for most
@@ -1094,6 +1146,7 @@ func _glided(b: Body, at: Vector3, delta: float) -> Vector3:
 ##   calm: bool       walks however fast, and never runs
 ##   state: Vector2   how much out of breath (x) and how badly hurt (y), 0 to 1
 ##   eyes: float      where they look, as an angle over the ground, when it is not where they turn to
+##   up: float        how far they look up, as an angle; below 0 down
 ##   falls: Vector2   killed: the way they are thrown, over the ground
 ##   blow: Vector3    just struck: the way it went over the ground (x, y) and how hard, 0 to 1 (z)
 ##   part: String     and where on the body, see Anatomy
@@ -1143,6 +1196,7 @@ func add(who: Variant, layers: Array[String], row: int, at: Vector3, state: Stri
 	if Motion.on:
 		b.motion.calm = opts.get("calm", false)
 		b.motion.own = opts.get("stand", {})
+		b.motion.up = float(opts.get("up", 0.0))
 		if not b.placed:
 			at = _glided(b, at, minf(delta if b.ahead else b.unmoved, 0.05))
 		b.ahead = false
@@ -1205,7 +1259,10 @@ func add(who: Variant, layers: Array[String], row: int, at: Vector3, state: Stri
 	_tell(b, &"mods", Vector4(flash, fade, glow, float(opts.get("light", 1.0))))
 	_tell(b, &"tint", Vector3(tint.r, tint.g, tint.b))
 	_tell(b, &"ring", Vector4(c.r, c.g, c.b, 1.0 if ring is Color else 0.0))
-	_tell(b, &"look", Vector4(float(shut), float(aimed), float(MOODS.get(opts.get("mood", ""), 0.0)), float(opts.get("worn", false))))
+	var lids: float = float(shut)
+	if b.code != "" or b.kind.begins_with("star"):
+		lids = maxf(lids, _face(b, str(opts.get("mood", "")) if state != "death" or t < 0.3 else "", delta))
+	_tell(b, &"look", Vector4(lids, float(aimed), float(MOODS.get(opts.get("mood", ""), 0.0)), float(opts.get("worn", false))))
 	if opts.has("keep"):
 		var kept: Color = (opts["keep"] as Color).srgb_to_linear()
 		_tell(b, &"kept", Vector3(kept.r, kept.g, kept.b))
@@ -1227,6 +1284,20 @@ func _rider(who: Variant, beast: Body, row: int, at: Vector3, state: String, t: 
 		more["sits_on"] = beast.node.transform * _between(beast) * (s.get_bone_global_pose(s.find_bone("waist")) * Vector3(0, -0.02, 0)) + _lean * Vector3(0, 0.24, 0) * size
 		does = "ride_stab" if state in ["attack", "weapon_swing"] else "ride"
 	add([who, "rider"], RIDER, row, at + (Vector3(face.y, 0, -face.x).normalized() * 0.85 if does == "death" else Vector3.ZERO), does, t, face, delta, flash, fade, glow, size, more)
+
+
+## Moves the muscles of a face towards a mood, and the eyes to where the head has yet to turn. Answers how far the lids are down.
+func _face(b: Body, mood: String, delta: float) -> float:
+	var goal: Array = FACES.get(mood, [0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
+	var quick: float = delta * (9.0 if mood in ["shocked", "hurt", "angry"] else 3.0)          # fright is there at once, sorrow comes
+	for i: int in 6:
+		b.feels[i] = move_toward(b.feels[i], goal[i], quick)
+	_tell(b, &"feel", Vector4(b.feels[0], b.feels[1], b.feels[2], b.feels[3]))
+	_tell(b, &"glance", Vector4(b.feels[4], snappedf(b.motion.glance.x, 0.05) * EYES_GO.x, snappedf(b.motion.glance.y, 0.05) * EYES_GO.y, 0.0))
+	if b.head >= 0:
+		var q: Quaternion = b.bones.get_bone_global_pose(b.head).basis.get_rotation_quaternion() * b.head_rest
+		_tell(b, &"headed", Vector4(q.x, q.y, q.z, q.w))
+	return b.feels[5]
 
 
 ## Tells the shader something about one body, and only when it is news: most of it is the same from one picture to the next.

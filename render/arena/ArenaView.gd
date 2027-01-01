@@ -4,12 +4,12 @@ class_name ArenaView extends Node3D
 const LOOKS_FOR: float = 5.0         # seconds the view stays where the player put it
 const STEP: float = CombatSimulator.DT
 ## Heights in the world. Figures are drawn taller than they are, because the camera looks down on them (fit_to_pitch).
-const HEAD_TOP: float = 3.40             # a hero's hair, and a goblin's cap below
-const HEAD_TOP_FOE: float = 2.60
+const HEAD_TOP: float = 3.40 * MasterCamera.SHORTER             # a hero's hair, and a goblin's cap below
+const HEAD_TOP_FOE: float = 2.60 * MasterCamera.SHORTER
 const ELITE: Color = Color("d9b46a")     # the line round somebody the others make room for
-const CHEST: float = 2.0
-const CHEST_FOE: float = 1.45
-const CHEST_BOSS: float = 2.3
+const CHEST: float = 2.0 * MasterCamera.SHORTER
+const CHEST_FOE: float = 1.45 * MasterCamera.SHORTER
+const CHEST_BOSS: float = 2.3 * MasterCamera.SHORTER
 const TOP_ROOM: float = 46.0             # what the interface keeps at the top, in interface units
 const TOP_ROOM_BOSS: float = 76.0        # his bar takes more
 const ORDERS_WIDE: float = 215.0         # what the orders on the right take, in interface units, less the usual margin
@@ -97,7 +97,7 @@ var side_room: float = 0.0          # and what many words take on the right, bey
 var salin: SalinShadows = null      # only while Salin is on
 var orders_given: int = 0           # arrows and flares so far, so the HUD knows when its first hint is no longer needed
 var _panting: Dictionary = {}        # uid -> seconds until they are heard breathing again
-var _looks_at: Dictionary = {}      # uid -> [where somebody has just died, seconds left]
+var feelings: Feelings = Feelings.new()
 var _lunge: Dictionary = {}         # uid -> how far somebody has stepped into their blow, metres over the ground
 var _meant: Dictionary = {}         # uid -> [tick it lands, part of the body it will land on]
 var _begun: Dictionary = {}              # who -> how long ago the blow they are at began
@@ -337,14 +337,19 @@ var _cries: Cries = Cries.new()
 var _panted: float = -INF
 
 
-## Nobody speaks when one of ours falls. Whoever stands nearest looks, and draws a breath.
+## Nobody has a voice when one of ours falls. Whoever can see it looks, whoever was close to them has their name on the lips, and the
+## nearest draws a breath.
 func _sees(u: CombatUnit) -> void:
 	var near: CombatUnit = null
 	for a: CombatUnit in sim.living(0):
 		if a != u and a.active() and (near == null or a.pos.distance_to(u.pos) < near.pos.distance_to(u.pos)):
 			near = a
 	if near != null:
-		_looks_at[near.uid] = [u.pos, 1.8]
+		var close: Array[String] = sim.bonds.bonded_partners(u.hero.hero_id) if u.hero != null and sim.bonds != null else [] as Array[String]
+		var calls: CombatUnit = sim.unit(feelings.lost(u.pos, sim.living(0).filter(func(a: CombatUnit) -> bool: return a != u and a.active()).map(
+			func(a: CombatUnit) -> Array: return [a.uid, a.pos, a.hero != null and close.has(a.hero.hero_id)])))
+		if calls != null:
+			overlay.say(calls.uid, "%s!" % u.label, Color("f3e7cf"), 1)
 		Sound.play("breath_w" if is_woman(near) else "breath_m", 9.0 - Sound.STEP_BACK, voice(near))
 
 
@@ -397,6 +402,7 @@ func _react(e: Dictionary) -> void:
 			if not again:
 				_flash[u.uid] = 0.09
 				_struck[u.uid] = _age
+				feelings.hurt(u.uid)
 			var by: CombatUnit = sim.unit(int(e["by"]))
 			var from: Vector2 = -(e["from"] as Vector2)
 			var crit: bool = e["crit"]
@@ -684,6 +690,7 @@ func _react(e: Dictionary) -> void:
 			Sound.play("roar")
 		"flare":
 			orders_given += 1
+			feelings.ordered()
 			_flares.append({"at": to3(e["at"]), "t": InterferenceController.FLARE_TIME})
 			fx.play(Fx.RING, to3(e["at"], 0.08), Vector2.ONE * InterferenceController.FLARE_RADIUS * 2.2, Color("fbbf24"), 0.6, 0.0, "flat")
 			fx.play(Fx.SPARK, to3(e["at"], 1.0), Vector2.ONE * 3.6, Color("ffe9a8"), 0.25)
@@ -692,6 +699,7 @@ func _react(e: Dictionary) -> void:
 			Sound.play("flare")
 		"arrow":
 			orders_given += 1
+			feelings.ordered()
 			var way: Vector2 = (e["to"] as Vector2) - e["from"]
 			for i: int in 4:
 				fx.play(Fx.RING, to3((e["from"] as Vector2) + way * (0.25 + 0.25 * i), 0.08), Vector2.ONE * (0.9 + 0.35 * i), Color("38bdf8"), 0.45, 0.0, "flat", 0.0, Vector3.ZERO, 0.0, i * 0.07)
@@ -883,7 +891,7 @@ func _aim_camera(delta: float) -> void:
 		pan_offset *= exp(-delta * 1.2)
 	if _set_distance > 0.0 and absf(camera.goal_distance - _set_distance) > 0.01:
 		_zoom = clampf(_zoom * camera.goal_distance / _set_distance, PINCH.x, PINCH.y)       # the player pinched
-	# Everything is measured across the view: x as it is, y downward as the 50 degree camera sees it, so that
+	# Everything is measured across the view: x as it is, y downward as the tilted camera sees it, so that
 	# somebody's head counts as much as their feet and the boss's horns stay out from under his own health bar.
 	var tilt: float = sin(deg_to_rad(MasterCamera.PITCH))
 	var boss: bool = sim.the_boss() != null
@@ -1079,7 +1087,7 @@ func metre(at: Vector3) -> float:
 
 ## Above the hair, in interface units.
 func head(u: CombatUnit) -> Vector2:
-	return camera.unproject_position(shown_position(u.uid) + Vector3(0, HEAD_TOP if u.team == 0 else float(MonsterFactory.row(u.kind).get("tall", HEAD_TOP_FOE)), 0))
+	return camera.unproject_position(shown_position(u.uid) + Vector3(0, HEAD_TOP if u.team == 0 else float(MonsterFactory.row(u.kind)["tall"]) * MasterCamera.SHORTER if MonsterFactory.row(u.kind).has("tall") else HEAD_TOP_FOE, 0))
 
 
 ## The part of the screen a face takes. Nothing is written there.
@@ -1261,6 +1269,7 @@ func _draw_field(delta: float, pace: float) -> void:
 	marks.begin()
 	people.begin()
 	_spread(delta)
+	feelings.pass_time(delta, sim.outcome == "clear")
 	_boss_thin = move_toward(_boss_thin, _boss_hides(), delta * 3.0)
 	for f: Dictionary in _flares.duplicate():
 		f["t"] = float(f["t"]) - delta * pace
@@ -1487,11 +1496,6 @@ func _draw_unit(u: CombatUnit, blend: float, delta: float) -> void:
 			opts["outline"] = Color("b49bff")
 		elif u.hp < u.max_hp * 0.25:
 			opts["outline"] = Color("ff5d73").lerp(Color("7a1f30"), 0.5 + 0.5 * sin(_age * 8.0))
-		if u.state in ["idle", "walk"]:
-			if u.panic > 0.0:
-				opts["mood"] = "shocked"
-			elif u.hp < u.max_hp * 0.4:
-				opts["mood"] = "worried"
 	if u.team == 0 and u.active() and sim.outcome == "":
 		_pants(u, delta)
 	if u.team == 0:
@@ -1540,13 +1544,8 @@ func _draw_unit(u: CombatUnit, blend: float, delta: float) -> void:
 		if danger != null and danger.pos.distance_to(u.pos) < 8.0:
 			var there: Vector2 = danger.pos - u.pos
 			opts["eyes"] = atan2(there.x, there.y)
-	if _looks_at.has(u.uid):
-		var fell: Vector2 = (_looks_at[u.uid][0] as Vector2) - u.pos
-		opts["eyes"] = atan2(fell.x, fell.y)
-		opts["mood"] = "shocked"
-		_looks_at[u.uid][1] = float(_looks_at[u.uid][1]) - delta
-		if float(_looks_at[u.uid][1]) <= 0.0:
-			_looks_at.erase(u.uid)
+	if u.team == 0 and u.active() and u.hero != null and not opts.has("mood"):
+		feelings.face(u.uid, act, u.pos, u.ratio(), u.wind / 100.0, u.panic > 0.0, sim.outcome == "clear", sim.units.any(func(a: CombatUnit) -> bool: return a.team == 0 and a.dead), opts)
 	if _blows.has(u.uid):
 		opts["blow"] = _blows[u.uid][0]
 		opts["part"] = _blows[u.uid][1]
