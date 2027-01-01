@@ -81,14 +81,17 @@ class Relief:
         gx=(z[1:-1,2:]-z[1:-1,:-2])*.5*px; gy=(z[2:,1:-1]-z[:-2,1:-1])*.5*py; n=np.stack([-gx,gy,np.ones_like(gx)],-1); return n/np.linalg.norm(n,axis=-1,keepdims=True)
 class Atlas:
     def __init__(s,size=SIZE): s.size=size; s.p=np.zeros((size,size,4),np.float32); s.p[...,0]=.5; s.n=np.zeros((size,size,3),np.float32); s.n[...,2]=1; s.x=s.y=s.row=0
-    def put(s,r,gloss=None):
-        w,h=r.w,r.h; g=8; W,H=w+2*g,h+2*g                       # each goes where it ends highest up
-        if not hasattr(s,"sky"): s.sky=np.zeros(s.size,int)
-        best=min(((int(s.sky[x:x+W].max()),x) for x in range(0,s.size-W+1,8)),default=(s.size,0)); y0,x0=best
-        assert y0+H<=s.size,"the picture is full"; s.sky[x0:x0+W]=y0+H; s.y=int(s.sky.max()); x,y=x0+g,y0+g
-        pad=lambda a: np.pad(a,((g,g),(g,g))+((0,0),)*(a.ndim-2),mode="edge")
-        q=np.stack([r.painted(),np.clip(r.m,0,1),np.full_like(r.m,.5) if gloss is None else gloss,np.clip(r.glow,0,1)],-1)
-        s.p[y-g:y+h+g,x-g:x+w+g]=pad(q); s.n[y-g:y+h+g,x-g:x+w+g]=pad(r.normal()); return np.array([x/s.size,y/s.size,w/s.size,h/s.size])
+    def put(s,r):
+        """A place in the picture, as a number for now: U + 4 times the number. lay() finds where everything goes, the tallest first."""
+        s.all=getattr(s,"all",[]); s.all.append(r); return np.array([(len(s.all)-1)*4.,0,1,1])
+    def lay(s):
+        g=6; sky=np.zeros(s.size,int); s.rects=[None]*len(s.all); pad=lambda a: np.pad(a,((g,g),(g,g))+((0,0),)*(a.ndim-2),mode="edge")
+        for i in sorted(range(len(s.all)),key=lambda i:(-s.all[i].h,-s.all[i].w)):
+            r=s.all[i]; w,h=r.w,r.h; W,H=w+2*g,h+2*g; y0,x0=min((int(sky[x:x+W].max()),x) for x in range(0,s.size-W+1,8)); assert y0+H<=s.size,f"the picture is full at {i}, {sum(q.w*q.h for q in s.all)/s.size**2:.2f} of it asked for"; sky[x0:x0+W]=y0+H; x,y=x0+g,y0+g
+            q=np.stack([r.painted(),np.clip(r.m,0,1),np.full_like(r.m,.5),np.clip(r.glow,0,1)],-1); s.p[y0:y0+H,x0:x0+W]=pad(q); s.n[y0:y0+H,x0:x0+W]=pad(r.normal()); s.rects[i]=(x/s.size,y/s.size,w/s.size,h/s.size)
+        s.y=int(sky.max())
+    def find(s,uv):
+        i=np.floor(uv[:,0]/4+1e-6).astype(int); R=np.array(s.rects)[i]; return np.stack([R[:,0]+np.clip(uv[:,0]-4*i,0,1)*R[:,2],R[:,1]+np.clip(uv[:,1],0,1)*R[:,3]],1)
 class Mesh:
     """What several sheets add up to."""
     def __init__(s,body): s.b=body; s.v=[];s.t=[];s.uv=[];s.c=[];s.w=[];s.n=[];s.count=0

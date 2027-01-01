@@ -31,7 +31,7 @@ def warp(name,p):
     else: raise KeyError(name)
     return d
 CHOICES=["jaw_wide","jaw_long","chin_sharp","cheek_lean","eye_big","eye_narrow","eye_tilt","eye_apart","eye_high","nose_long","nose_high","mouth_wide","mouth_high","brow_high","brow_tilt","face_slim"]
-GROWN=dict(jaw_long=.85,face_slim=.55,cheek_lean=.7,jaw_wide=.25,chin_sharp=.15,eye_narrow=.55,eye_tilt=.25,nose_long=.55,nose_high=.9,mouth_wide=.25,ear_small=1.0,brow_high=-.35,eye_big=-.10)
+GROWN=dict(jaw_long=.75,face_slim=.50,cheek_lean=.8,jaw_wide=.65,chin_sharp=-.35,eye_narrow=.80,eye_tilt=.25,nose_long=.55,nose_high=.9,mouth_wide=.25,ear_small=1.0,brow_high=-.35,eye_big=-.10)
 def grow(p,how=GROWN):
     for k,w in how.items(): p=p+w*warp(k,p)
     return p

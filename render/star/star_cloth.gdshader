@@ -2,7 +2,7 @@ shader_type spatial;
 render_mode cull_disabled, specular_disabled;
 // Clothes, leather and metal. paint: R light and shade as painted, G where the second dye goes, B gloss, A what glows.
 // Vertex colour: R first dye, G second dye (number + a half, over 16), A how open to the sky.
-// Dyes: 0 main cloth, 1 second cloth, 2 lining, 3 leather, 4 metal, 5 what is worn under it, 6 glow, 7 straps.
+// Dyes: 0 main cloth, 1 second cloth, 2 lining, 3 leather, 4 metal, 5 what is worn under it, 6 glow, 7 steel.
 #include "star_light.gdshaderinc"
 uniform sampler2D paint : filter_linear_mipmap_anisotropic;
 uniform sampler2D bumps : hint_normal, filter_linear_mipmap_anisotropic;
@@ -37,8 +37,8 @@ void fragment() {
 	float m = smoothstep(0.35, 0.65, p.g);
 	vec3 base = mix(dye[a], dye[b], m);
 	vec3 dark = mix(dye_dark[a], dye_dark[b], m);
-	float metal = mix(a == 4 ? 1.0 : 0.0, b == 4 ? 1.0 : 0.0, m);
-	float hide = mix(a == 3 || a == 7 ? 1.0 : 0.0, b == 3 || b == 7 ? 1.0 : 0.0, m);
+	float metal = mix(a == 4 || a == 7 ? 1.0 : 0.0, b == 4 || b == 7 ? 1.0 : 0.0, m);
+	float hide = mix(a == 3 ? 1.0 : 0.0, b == 3 ? 1.0 : 0.0, m);
 	float silk = mix(sheen[a], sheen[b], m);
 	vec3 n = normalize(NORMAL) * (FRONT_FACING ? 1.0 : -1.0);
 	vec3 t = texture(bumps, UV).xyz;
@@ -70,6 +70,6 @@ void light() {
 	DIFFUSE_LIGHT += fall(vec3(1.05), to_dark, vec3(0.04, 0.01, 0.02), f) * LIGHT_COLOR * 0.318;
 	vec3 h = normalize(LIGHT + VIEW);
 	float nh = max(dot(NORMAL, h), 0.0);
-	float g = shiny.y * (pow(nh, 34.0) * 0.30 + pow(nh, 7.0) * 0.07) + shiny.z * (1.0 - shiny.x) * pow(nh, 12.0) * 0.14;
+	float g = shiny.y * (pow(nh, 30.0) * 0.07 + pow(nh, 6.0) * 0.012) + shiny.z * (1.0 - shiny.x) * pow(nh, 12.0) * 0.14;
 	SPECULAR_LIGHT += vec3(g) * f * LIGHT_COLOR;
 }
