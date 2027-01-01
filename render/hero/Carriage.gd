@@ -5,10 +5,10 @@ class_name Carriage extends RefCounted
 ## lean: forward, radians. side: to their left. turn: chest turned away from where they look. chin: head down. arm: weapon arm lowered.
 ## wide and step: feet further apart sideways and front to back, metres. low: knees bent, metres.
 const STANDS: Dictionary = {
-	"Reckless":   {"lean": 0.25, "side": 0.00, "turn": 0.30, "chin": -0.12, "arm": 0.35, "wide": 0.06, "step": 0.10, "low": 0.07},
+	"Reckless":   {"lean": 0.16, "side": 0.00, "turn": 0.30, "chin": -0.12, "arm": 0.35, "wide": 0.06, "step": 0.10, "low": 0.07},
 	"Cautious":   {"lean": -0.14, "side": 0.08, "turn": -0.45, "chin": 0.12, "arm": -0.30, "wide": 0.00, "step": 0.04, "low": 0.05},
 	"Proud":      {"lean": -0.20, "side": 0.00, "turn": 0.15, "chin": -0.16, "arm": 0.55, "wide": -0.02, "step": -0.19, "low": -0.085},
-	"Timid":      {"lean": 0.18, "side": -0.08, "turn": -0.30, "chin": 0.18, "arm": -0.40, "wide": -0.06, "step": -0.13, "low": 0.03},
+	"Timid":      {"lean": 0.11, "side": -0.08, "turn": -0.30, "chin": 0.18, "arm": -0.40, "wide": -0.06, "step": -0.13, "low": 0.03},
 	"Stoic":      {"lean": -0.08, "side": 0.00, "turn": 0.00, "chin": 0.06, "arm": 0.60, "wide": 0.12, "step": -0.20, "low": -0.075},
 	"Protective": {"lean": 0.10, "side": 0.08, "turn": -0.15, "chin": 0.02, "arm": 0.15, "wide": 0.16, "step": -0.03, "low": 0.07},
 	"":           {"lean": -0.04, "side": -0.03, "turn": 0.06, "chin": 0.00, "arm": 0.20, "wide": 0.03, "step": -0.09, "low": -0.03}}

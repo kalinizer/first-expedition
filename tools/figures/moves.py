@@ -29,21 +29,23 @@ Z=.085*k; LEAN=dict(goblin=46,hob=12,chief=16).get(KIND,0); HD=dict(goblin=-44,h
 def fist(sd):
     m=PB["middle_01_"+sd].head*.7+PB["hand_"+sd].head*.3; ax=(PB["index_01_"+sd].head-PB["pinky_01_"+sd].head).normalized(); d=(PB["middle_01_"+sd].head-PB["hand_"+sd].head).normalized(); ed=(d-ax*d.dot(ax)).normalized(); n=ax.cross(ed)
     return M(((ed.x,n.x,ax.x,m.x),(ed.y,n.y,ax.y,m.y),(ed.z,n.z,ax.z,m.z),(0,0,0,1)))
-def strike(hand,off,blade,hips,lean,turn,fl,fr,head=(0,0,0),two=False,side=0,blade_l=None,**_):
+def strike(hand,off,blade,hips,lean,turn,fl,fr,head=(0,0,0),two=False,side=0,blade_l=None,tilt=0,hipturn=0,gap=.24,el=None,nod=.35,open_=.35,**_):
     """Hands, feet and hips in metres of a man 1.75 tall, facing -Y. blade: where the weapon points."""
     low=(0,.10,-.19) if GOB else (0,.02,-.03) if BRUTE else (0,0,0); hand,off=V(hand),V(off)
     if GOB: hand=hand+V((-.03,-.20,-.27)); off=off+V((.04,-.20,-.30))
     elif BRUTE: hand=hand+V((-.05,-.06,-.03)); off=off+V((.05,-.06,-.03))
     b=V(blade).normalized()
-    if two: off=hand-b*.17+V((.03,0,0)) if two==1 else hand+b*.24+V((.03,0,0))
+    if two: off=hand-b*.17+V((.03,0,0)) if two==1 else hand+b*gap+V((.03,0,0))
     bl=b if two else V(blade_l or (.05,-.40,.90)).normalized()
-    q=dict(hand_r=s3(hand),hand_l=s3(off),hips=s3([x+y for x,y in zip(hips,low)]),lean=lean+LEAN,turn=turn,side=side,foot_l=(fl[0]*k,fl[1]*k,Z+fl[2]*k),foot_r=(fr[0]*k,fr[1]*k,Z+fr[2]*k),head=(head[0]+HD-lean*.35,head[1]-turn*.8-16,head[2]),grip_l=.9 if two or blade_l else .35,grip_r=.9,el_l=(.7,.5,-.5),el_r=(-.7,.5,-.5))
+    q=dict(hand_r=s3(hand),hand_l=s3(off),hips=s3([x+y for x,y in zip(hips,low)]),lean=lean+LEAN,turn=turn,side=side,tilt=tilt,hipturn=hipturn,foot_l=(fl[0]*k,fl[1]*k,Z+fl[2]*k),foot_r=(fr[0]*k,fr[1]*k,Z+fr[2]*k),head=(head[0]+HD-lean*nod,head[1]-turn*.8-16,head[2]),grip_l=open_ if open_!=.35 else .9 if two or blade_l else .35,grip_r=.9,el_l=el or (.7,.5,-.5),el_r=(-el[0],*el[1:]) if el else (-.7,.5,-.5))
     want={}
     for sd,at,ax,sx in(("r",hand,b,-1),("l",off,bl,1)):
         fore=(V(s3(at))-V((sx*.18*k,0,1.35*k))).normalized(); d=fore-ax*fore.dot(ax); d=d.normalized() if d.length>.15 else V((0,-1,0)); q["dir_"+sd]=tuple(d); want[sd]=(d,ax)
     p.pose(1,**q)
     for sd,(d,ax) in want.items(): ac=PB["index_01_"+sd].head-PB["pinky_01_"+sd].head; ac=(ac-d*ac.dot(d)).normalized(); q["roll_"+sd]=math.degrees(math.atan2(d.dot(ac.cross(ax)),ac.dot(ax)))
     p.pose(1,**q); up()
+    for _i in range(4 if two else 0):               # what has to be on the shaft is the fist, not the wrist, and the shaft does not point quite where it was told
+        to=fist("r").translation+fist("r").to_3x3()@V((0,0,1))*(-.17 if two==1 else gap)*k; q["hand_l"]=tuple(V(q["hand_l"])+to-fist("l").translation); p.pose(1,**q); up()
 SW=[((-.30,-.24,1.12),(.26,-.24,1.12),(.10,-.40,.90),(0,0,-.09),5,-16,(.17,-.30,0),(-.17,.26,0)),
     ((-.36,.02,1.52),(.26,-.36,1.18),(.10,.35,.92),(0,.06,-.08),-6,-34,(.17,-.32,0),(-.17,.28,0)),
     ((-.28,.14,1.74),(.24,-.40,1.24),(.25,.85,.40),(0,.09,-.06),-11,-40,(.17,-.36,.03),(-.17,.30,0)),
@@ -55,7 +57,7 @@ SW=[((-.30,-.24,1.12),(.26,-.24,1.12),(.10,-.40,.90),(0,0,-.09),5,-16,(.17,-.30,
 CH=[((-.14,-.30,1.16),(.1,-.80,.60),(0,0,-.09),5,-8),((-.16,-.10,1.60),(.05,.25,.95),(0,.05,-.06),-4,-16),((-.14,.02,1.82),(.05,.85,.50),(0,.08,-.03),-12,-18),((-.12,-.44,1.70),(0,-.45,.90),(0,-.08,-.08),12,4),
     ((-.08,-.72,1.06),(0,-.97,-.15),(0,-.20,-.22),30,12),((-.08,-.66,.88),(0,-.85,-.50),(0,-.21,-.25),34,12),((-.10,-.54,.92),(0,-.95,-.10),(0,-.13,-.17),20,4),((-.13,-.38,1.06),(.05,-.85,.40),(0,-.06,-.12),11,-4)]
 BOW=[((.14,-.44,1.18),(.02,-.34,1.16)),((.08,-.62,1.38),(-.02,-.42,1.38)),((.05,-.68,1.44),(-.07,-.28,1.46)),((.04,-.70,1.46),(-.11,-.13,1.48)),((.04,-.70,1.46),(-.12,-.09,1.48)),((.04,-.70,1.45),(-.27,.10,1.46)),((.09,-.56,1.30),(-.24,-.08,1.24)),((.13,-.46,1.20),(-.08,-.26,1.16))]
-LIKE=dict(sit="idle",kneel="idle",ride="idle",ride_stab="attack",ready_pole="ready",ready_bow="ready",idle_pole="idle",stab="attack",shoot_cross="shoot"); TB=moves.TABLE["states"]
+LIKE=dict(sit="idle",kneel="idle",ride="idle",ride_stab="attack",ready_pole="ready",ready_bow="ready",ready_open="ready",idle_pole="idle",stab="attack",shoot_cross="shoot"); TB=moves.TABLE["states"]
 STATES=[s for s,_ in moves.STATES]+list(LIKE); row=lambda st:TB[LIKE.get(st,st)]
 def moment(st,i):
     """hand, other hand, blade, hips, lean, turn, left foot, right foot; and what else"""
@@ -63,6 +65,19 @@ def moment(st,i):
     A,B=(.17,-.30,0),(-.17,.26,0)
     if st=="weapon_swing": return SW[i],x
     if st=="chop": h,b,hp,ln,tn=CH[i]; x["two"]=1; q=i in(3,4,5,6); return (h,h,b,hp,ln,tn,(.17,-.50 if q else -.32,0),(-.17,.40 if q else .28,.02*q)),x
+    if HERO:
+        # Heroes stand like people who were taught: one leg carries, hips and shoulders go against each other, elbows away from the ribs, and the weapon is a slant.
+        b_=.010*s; A_,B_=(.15,-.40,0),(-.18,.27,0); x.update(el=(.95,.20,-.35),nod=.75)
+        if st=="ready": x.update(tilt=4,side=-7,hipturn=9,open_=.6,blade_l=(.15,.05,1)); return ((-.33,-.27,.98+b_),(.33,-.33,1.15+b_),(.34,-.66,.67),(.015,-.03,-.13+b_),6,-31,A_,B_),x
+        if st=="ready_pole": x.update(two=2,gap=.46,tilt=4,side=-6,hipturn=10); return ((-.25,.02,.99+b_),(0,0,0),(.24,-.92,.30),(.01,-.03,-.13+b_),7,-40,(.17,-.44,0),(-.20,.30,0)),x
+        if st=="ready_bow": x.update(tilt=3,side=-4,hipturn=8,blade_l=(-.45,-.25,.86)); return ((-.16,-.22,1.02+b_),(.20,-.43,1.10+b_),(.1,-.55,.8),(.01,-.02,-.11+b_),5,-32,A_,B_),x
+        if st=="ready_open": x.update(tilt=-4,side=7,hipturn=7,open_=.08,blade_l=(.30,.42,.86)); return ((-.27,-.16,1.10+b_),(.22,-.50,1.27+b_),(.20,-.62,.76),(-.03,.05,-.11+b_),3,-27,(.09,-.33,.015),(-.14,.16,0)),x      # the weight behind, the front foot light
+        if st in("idle","idle_pole"):
+            x.update(tilt=-6,side=10,hipturn=-6); b_=.006*s; at=((.07,.03,0),(-.17,-.11,0))
+            if st=="idle": x["blade_l"]=(-.2,-.55,-.8); return ((-.34,-.07,.86+b_),(.32,.03,.85+b_),(-.16,-.42,-.90),(.038,.01,-.012+.004*s),0,5,*at),x
+            return ((-.34,-.24,1.16+b_),(.32,.03,.85+b_),(.06,-.06,1),(.038,.01,-.012+.004*s),0,5,*at),x
+        x.pop("el"); x.pop("nod")
+        if st=="attack": x["gap"]=.28
     if st=="ready": return ((-.26,-.36,1.04+.012*s),(.30,-.28,1.12+.012*s),(.10,-.55,.80),(0,-.02,-.10+.010*s),9,-14,A,B),x
     if st=="ready_pole": x["two"]=2; return ((-.20,-.12,.98+.012*s),(0,0,0),(.30,-.90,.28),(0,-.02,-.11+.010*s),11,-26,A,B),x
     if st=="ready_bow": x["blade_l"]=(-.45,-.25,.86); return ((-.14,-.24,1.02+.012*s),(.16,-.42,1.08+.012*s),(.1,-.55,.8),(0,-.02,-.09+.010*s),8,-24,A,B),x
@@ -196,10 +211,10 @@ for nm,(vs,fs,ws,cs) in sorted(PARTS.items()):
     m=bpy.data.materials.get("figure") or bpy.data.materials.new("figure"); o.data.materials.append(m); o.parent=arm; a=o.modifiers.new("arm","ARMATURE"); a.object=arm; made.append(o); print("PART",nm,sum(len(f)-2 for f in fs))
 # ---------- every movement on one line of time
 for o in made: o.hide_viewport=True
-LOOSE=("skirt","cape","scarf","hair_"); at_f=1; spans={}; keyed=[]; prev={}
+LOOSE=("skirt","cape","scarf","hair_","sleeve"); at_f=1; spans={}; keyed=[]; prev={}
 for st in STATES:
     r=row(st); n=len(r["drawings"]); ks=list(range(n))+([0] if r.get("loop") else []); st0=at_f; ps=[]
-    if st in("shoot","ready_bow") and not(HERO or GOB) or st.startswith("ride") and not GOB or st in("sit","kneel") and not HERO: continue
+    if st in("shoot","ready_bow") and not(HERO or GOB) or st.startswith("ride") and not GOB or st in("sit","kneel","ready_open") and not HERO: continue
     for j,i in enumerate(ks):
         x=stand(st,i); carry(st)
         if "nock" in PB:

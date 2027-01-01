@@ -74,6 +74,16 @@ func run(t: SceneTree, out: String) -> void:
 		h.personality_traits.assign([tempers[i % tempers.size()]] if tempers[i % tempers.size()] != "" else [])
 		ready.append([ModularSpriteAssembler.hero_layers(h.visual, h.star_rank, false, false), Palettes.hero_row(h.visual), Carriage.opts(h), 1.0, Vector2(0.9, 0.35).normalized()])
 	await _sheet(ready, 5, 1.55, 2.5, 5.0, out + "/heroes_ready.png", "ready")
+	# Everything there is to wear, on a man and on a woman
+	for state: String in ["idle", "ready"]:
+		var worn: Array = []
+		for slim: String in ["", "_slim"]:
+			for c: String in ["robe", "dress", "tunic", "coat", "rags", "leather"]:
+				var who: HeroData = s.heroes[worn.size() % s.heroes.size()]
+				var main: String = {"robe": "main_staff", "dress": "main_wand", "tunic": "main_spear", "coat": "main_sword"}.get(c, "")
+				worn.append([["body_" + c + slim, "head_long"] + ([main] if main != "" else []), Palettes.hero_row(who.visual.merged({"cloth": (worn.size() * 2 + 2) % 8}, true)), {"cut": Carriage.cut(who)}, 1.0, Vector2(0.45, 1).normalized()])
+				worn[-1][0] = Array(worn[-1][0], TYPE_STRING, "", null)
+		await _sheet(worn, 6, 1.32, 2.5, 5.0, out + "/clothes_%s.png" % state, state)
 	if OS.get_cmdline_user_args().has("people"):
 		return
 	var foes: Array = []

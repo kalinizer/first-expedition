@@ -20,12 +20,12 @@ const TURNS: float = 95.0            # how fast a body can begin or end a turn, 
 const TURNS_CALM: float = 26.0         # the same at home
 const ROUND: float = 5.0               # and never faster than this, radians a second
 const TURN: float = 11.0             # how briskly somebody turns
-const STILL: Array[String] = ["idle", "ready", "idle_pole", "ready_pole", "ready_bow"]
+const STILL: Array[String] = ["idle", "ready", "idle_pole", "ready_pole", "ready_bow", "ready_open"]
 const CUTS: Array[String] = ["weapon_swing", "chop"]
 const POLES: Array[String] = ["spear", "fork", "staff", "crook", "standard", "banner"]
 const LEGS: Array[String] = ["thigh_l", "calf_l", "foot_l", "ball_l", "thigh_r", "calf_r", "foot_r", "ball_r"]
 const FINGERS: Array[String] = ["index", "middle", "ring", "pinky", "thumb"]
-const LOOSE: Array[String] = ["skirt", "cape", "scarf", "hair_"]
+const LOOSE: Array[String] = ["skirt", "cape", "scarf", "hair_", "sleeve"]
 const LIMBS: Array = [["thigh_l", "calf_l", 0.105], ["thigh_r", "calf_r", 0.105], ["calf_l", "foot_l", 0.085], ["calf_r", "foot_r", 0.085]]
 ## How the head of the drawn figures is put together here.
 const HEADS: Dictionary = {"bald": [], "beard": ["hair_receding", "beard_full"], "topknot": ["hair_topknot", "beard_goatee"],
@@ -524,6 +524,8 @@ func _wear(b: Body, pieces: Array[String], key: String) -> void:
 	for c: int in 3:
 		_chain(b, "cape_%d_" % c, 4, made[1])
 	_chain(b, "scarf_", 4, made[1])
+	_chain(b, "sleeve_l_", 2, made[1])
+	_chain(b, "sleeve_r_", 2, made[1])
 	_chain(b, "hair_", 3, made[1])
 
 
@@ -563,7 +565,7 @@ static func act_of(kind: String, state: String, layers: Array[String]) -> String
 	if has.has(state) and state.begins_with("ride"):
 		return state
 	match act:
-		"ready": better = "ready_bow" if main == "bow" else "ready_pole" if pole and both else act
+		"ready": better = "ready_bow" if main == "bow" else "ready_pole" if pole and both else "ready_open" if both and main in ["", "wand", "flask"] else act
 		"idle": better = "idle_pole" if pole else act
 		"attack": better = act if pole and both else "stab"
 		"shoot": better = "shoot_cross" if main == "crossbow" else "cast" if main == "crook" else act
@@ -860,7 +862,7 @@ func _live(b: Body, act: String, t: float, delta: float, goal: float, eyes: floa
 	if sits:
 		return
 	var between: Transform3D = _between(b)
-	m.lowers = move_toward(m.lowers, m.holds if STILL.has(act) and not act in ["ready_pole", "ready_bow"] else 0.0, delta * 7.0)      # let go of bit by bit, or a blow would begin with a jerk
+	m.lowers = move_toward(m.lowers, m.holds if STILL.has(act) and not act in ["ready_pole", "ready_bow", "ready_open"] else 0.0, delta * 7.0)      # let go of bit by bit, or a blow would begin with a jerk
 	if not m.own.is_empty() and m.lowers > 0.0 and b.hand >= 0:
 		Motion.lower_arm(m, s, between, b.hand)
 	Motion.trunk(m, s, between, b.yaw, b.spin, goal, eyes, not act in ["kneel", "sit", "death"], delta)
@@ -946,6 +948,8 @@ func _cloth(b: Body, stand: Transform3D, delta: float) -> void:
 			at = want.duplicate()
 			old = want.duplicate()
 		at[0] = want[0]
+		var away: Vector3 = want[n] - hold.origin              # from the middle of the body to where this string hangs
+		away = Vector3(away.x, 0.0, away.z).normalized()
 		var stiff: float = float(c["stiff"]) * delta * 60.0
 		for j: int in range(1, n + 1):
 			var here: Vector3 = at[j]
@@ -956,9 +960,12 @@ func _cloth(b: Body, stand: Transform3D, delta: float) -> void:
 				for i: int in from.size():
 					var wide: float = b.limbs[i][2]
 					var on: Vector3 = Geometry3D.get_closest_point_to_segment(p, from[i], to[i])
-					var off: Vector3 = p - on
-					if off.length_squared() < wide * wide:
-						p = on + (off.normalized() if off.length() > 0.001 else (want[j] - on).normalized()) * wide
+					# Cloth is always outside of a leg, however far the leg has gone forward: what it is not beside, it lies over
+					var out_by: float = (p - on).dot(away)
+					var beside: Vector3 = p - on - away * out_by
+					var room: float = wide * wide - beside.length_squared()
+					if room > 0.0 and out_by < sqrt(room):
+						p = on + beside + away * sqrt(room)
 			p.y = maxf(p.y, stand.origin.y + 0.03)
 			at[j] = at[j - 1] + (p - at[j - 1]).normalized() * long
 		c["at"] = at

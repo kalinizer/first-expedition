@@ -180,7 +180,7 @@ class Person:
             for j in ids: g.add([int(j)],float(w[j,i]),"REPLACE")
         a=o.modifiers.new("arm","ARMATURE"); a.object=s.rig; o.modifiers.move(len(o.modifiers)-1,0); o.parent=s.rig; s.parts.append(o)
     # poses: everything in the person's own space, facing -Y, metres
-    def pose(s,f,hips=(0,0,0),lean=0,side=0,turn=0,head=(0,0,0),hand_l=None,hand_r=None,el_l=(.5,.6,-.6),el_r=(-.5,.6,-.6),foot_l=None,foot_r=None,grip_l=.35,grip_r=.35,dir_l=None,dir_r=None,roll_l=0,roll_r=0,point_r=False,point_l=False,gaze=(0,0),knee=(0,-1,.1)):
+    def pose(s,f,hips=(0,0,0),lean=0,side=0,turn=0,head=(0,0,0),hand_l=None,hand_r=None,el_l=(.5,.6,-.6),el_r=(-.5,.6,-.6),foot_l=None,foot_r=None,grip_l=.35,grip_r=.35,dir_l=None,dir_r=None,roll_l=0,roll_r=0,point_r=False,point_l=False,gaze=(0,0),knee=(0,-1,.1),tilt=0,hipturn=0):
         r=s.rig; pb=r.pose.bones; up=bpy.context.view_layer.update
         for p in pb: p.matrix_basis=M()
         up()
@@ -190,6 +190,7 @@ class Person:
             p=pb[n]; tw(n,(p.tail-p.head).rotation_difference(V(d)))
         p=pb["pelvis"]; m=p.matrix.copy(); m.translation+=V(hips); p.matrix=m; up()
         X,Y,Z=V((1,0,0)),V((0,1,0)),V((0,0,1)); R=math.radians
+        if tilt or hipturn: tw("pelvis",Q(Z,R(hipturn))@Q(Y,R(tilt)))          # one hip higher than the other: what makes a stance out of standing
         for n in("spine_01","spine_02","spine_03"): tw(n,Q(Z,R(turn/3))@Q(X,R(lean/3))@Q(Y,R(side/3)))
         for n in("neck_01","head"): tw(n,Q(Z,R(head[1]/2))@Q(X,R(head[0]/2))@Q(Y,R(head[2]/2)))
         def two(a,b,end,t,pole):
