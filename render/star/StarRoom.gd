@@ -21,6 +21,9 @@ var _ring: ShaderMaterial
 var _back: ShaderMaterial
 var _sun: DirectionalLight3D
 var near: float = 1.0                      # closer or farther than the view says
+var cut: String = ";;0!"                    # the haircut and look of the copy, which shows only in what it holds
+var bare: bool = false                     # nothing but the person, for a picture that lies over something else
+var held: Array[String] = []               # what the detailed person cannot hold: it is drawn from the copy that fights, see FigureStage.in_hand
 
 
 func _init() -> void:
@@ -64,6 +67,13 @@ func _ready() -> void:
 	add_child(_sun)
 	_ring = _plane(Vector2(5.0, 5.0), "star_floor", Vector3(0, 0.0, 0), Vector3.ZERO)
 	_back = _plane(Vector2(22.0, 12.0), "star_back", Vector3(0, 2.2, -5.0), Vector3(90, 0, 0))
+	if bare:
+		transparent_bg = true
+		e.background_color = Color(0, 0, 0, 0)
+		e.glow_enabled = false                  # it would be lost on the way to a see-through picture
+		for m: Node in get_children():
+			if m is MeshInstance3D:
+				(m as MeshInstance3D).visible = false
 	look_at_them("whole", true)
 
 
@@ -116,7 +126,9 @@ func _process(delta: float) -> void:
 		_once = ""
 		_t = 0.0
 	people.begin()
-	people.add("star", layers, 0, Vector3.ZERO, act, _t, Vector2(sin(turn), cos(turn)), delta, 0.0, 0.0, 0.0, 1.0, {"cut": ";;0!", "awake": true, "eyes": 0.0})
+	people.add("star", layers, 0, Vector3.ZERO, act, _t, Vector2(sin(turn), cos(turn)), delta, 0.0, 0.0, 0.0, 1.0, {"cut": cut, "awake": true, "eyes": 0.0})
+	if not held.is_empty():
+		people.add("held", held, 0, Vector3.ZERO, act, _t, Vector2(sin(turn), cos(turn)), delta, 0.0, 0.0, 0.0, 1.0, {"cut": cut, "awake": true, "eyes": 0.0})
 	people.finish(delta)
 	var b: LiveFigures.Body = people._bodies["star"]
 	b.mesh.visible = false

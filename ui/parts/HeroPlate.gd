@@ -18,6 +18,9 @@ var mirror: bool = false               # looks to the left
 var plain: bool = false                # a small face: no blades, no shade
 var upright: bool = false              # keeps the whole head over the words however wide it is made
 var low_shade: bool = false            # a short card: the shade starts at the words, so eyes and mouth stay clear of it
+var turnable: bool = false             # a finger can turn the person round
+var live: TurnedHero                   # once it has
+var _drag: float = -1.0
 var _face: Portrait
 var _veil: Control
 var _words: Control
@@ -129,6 +132,64 @@ func _ready() -> void:
 	_stand()
 
 
+## From now on a finger that goes sideways over the picture turns the person. before: the one who was on this card until it was made anew.
+func let_turn(before: TurnedHero = null) -> HeroPlate:
+	if TurnedHero.can(hero) and not dark:
+		turnable = true
+		mouse_filter = Control.MOUSE_FILTER_PASS
+		tooltip_text = "Drag to turn"
+		if before != null:
+			_live(before)
+	elif before != null:
+		before.queue_free()
+	return self
+
+
+## Takes the living picture off this card, to go on to the next one.
+func give_live() -> TurnedHero:
+	var t: TurnedHero = live
+	live = null
+	if t != null:
+		remove_child(t)
+	return t
+
+
+func _live(t: TurnedHero) -> void:
+	live = t
+	add_child(t)
+	move_child(t, _veil.get_index())
+	_stand_live()
+
+
+func _stand_live() -> void:
+	if live == null:
+		return
+	var r: Rect2 = _pane()
+	var s: float = PageGround.lean_of(r.size)
+	live.lean = s
+	live.mid = clampf((s * 0.5 + (r.size.x - s) * lean) / r.size.x, 0.2, 0.8) if not _wide() else 0.5
+	live.position = r.position
+	live.size = r.size
+	live._fit()
+	if _face != null:
+		_face.visible = false
+
+
+func _gui_input(e: InputEvent) -> void:
+	if not turnable:
+		return
+	if e is InputEventMouseButton and (e as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+		_drag = 0.0 if e.is_pressed() else -1.0
+	elif e is InputEventMouseMotion and _drag >= 0.0:
+		var by: float = (e as InputEventMouseMotion).relative.x
+		_drag += absf(by)
+		if _drag > TurnedHero.FAR:
+			if live == null:
+				_live(TurnedHero.of(hero, _wide() or size.y < TALL_ENOUGH))
+			live.turn(by)
+			accept_event()
+
+
 ## Words on the left and the person on the right, rather than words below them.
 func _wide() -> bool:
 	return not plain and not upright and size.x > size.y * 1.4
@@ -152,6 +213,7 @@ func _stand() -> void:
 	if size.x < 4.0 or size.y < 4.0:
 		return
 	_set_in_words()
+	_stand_live.call_deferred()
 	if FIGURES and PortraitStudio.has_figures() and not plain and not dark and not _wide() and size.y >= TALL_ENOUGH:
 		_stand_whole()
 		return

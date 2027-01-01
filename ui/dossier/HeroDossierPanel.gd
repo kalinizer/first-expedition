@@ -10,6 +10,7 @@ var hero_id: String = ""
 var _panel: PanelContainer
 var _body: VBoxContainer
 var _slide: float = 1.0
+var _plate: HeroPlate
 var _placed: float = -1.0
 var _leaving: bool = false
 var _sure: bool = false
@@ -84,8 +85,14 @@ func refresh() -> void:
 		dismiss()
 		return
 	var keep: int = _scroll.scroll_vertical if _scroll != null else 0
+	var turned: TurnedHero = _plate.give_live() if _plate != null and is_instance_valid(_plate) else null
+	if turned != null and _plate.hero != h:
+		turned.queue_free()
+		turned = null
 	UiKit.clear(_body)
-	_body.add_child(_card(h))
+	_plate = _card(h)
+	_body.add_child(_plate)
+	_plate.let_turn(turned)
 	var tabs: HBoxContainer = UiKit.row([], 0)
 	for t: Array in [["orders", "Orders"], ["kit", "Skills"], ["story", "Person"]]:
 		tabs.add_child(UiKit.grow(UiKit.tab(t[1], _tab == t[0], func() -> void:
@@ -112,7 +119,7 @@ func refresh() -> void:
 
 
 ## The person, large, with their name over the light of their rank.
-func _card(h: HeroData) -> Control:
+func _card(h: HeroData) -> HeroPlate:
 	var tall: float = clampf(get_viewport_rect().size.y * 0.37, 118.0, 230.0)
 	var words: VBoxContainer = UiKit.col([UiKit.row([UiKit.stars(h.star_rank, 17), UiKit.fit(Psyche.mood(h), 15, _mood_color(h), "strong")], 7),
 		UiKit.named(h.hero_name, 24, UiKit.TEXT, 17), UiKit.label("%s, level %d of %d" % [h.hero_class, h.level, h.level_cap()], 15, UiKit.SOFT)], -2)

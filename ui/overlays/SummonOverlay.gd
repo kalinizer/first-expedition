@@ -189,16 +189,18 @@ func _identity(h: HeroData) -> Control:
 	var tall: float = maxf(size.y, 280.0)
 	var plate: HeroPlate = HeroPlate.make(h, Vector2(clampf(tall * 0.70, 190.0, 400.0), tall), name_part)
 	name_part.offset_bottom = -18
+	plate.let_turn()
 	var lean: float = PageGround.lean_of(plate.custom_minimum_size)
 	var facts: VBoxContainer = UiKit.col([
 		UiKit.row([UiKit.glyph("world", 16, UiKit.MARK), UiKit.fit(w.where() + (", gone" if s.collapsed.has(w.dimension_id) else ""), 15, UiKit.MARK, "strong")], 6),
 		UiKit.fit(h.profession, 20, UiKit.TEXT, "title"),
-		UiKit.para(h.bio, 15)], 5)
+		], 5)
+	var rest: VBoxContainer = UiKit.col([UiKit.para(h.bio, 15)], 5)          # the rest is there for whoever asks
+	rest.visible = false
 	if Reputation.said(h) != "":               # what they had heard of you comes before where they are from
 		facts.add_child(TermsPage.by_hand("\"%s\"" % Reputation.said(h), 17))
-		facts.add_child(UiKit.para(Reputation.manner(h), 15, UiKit.MARK))
 		facts.move_child(facts.get_child(-1), 0)
-		facts.move_child(facts.get_child(-1), 0)
+		rest.add_child(UiKit.para(Reputation.manner(h), 15, UiKit.MARK))
 	else:
 		facts.add_child(TermsPage.by_hand("\"%s\"" % WhyUs.first_words(h), 17))
 		facts.move_child(facts.get_child(-1), 0)
@@ -206,13 +208,19 @@ func _identity(h: HeroData) -> Control:
 	if WhyUs.left(s, h) != "":
 		facts.add_child(UiKit.para(WhyUs.left(s, h), 15, UiKit.MARK))
 	if h.taste_known:
-		facts.add_child(UiKit.para("%s. %s" % [h.taste, GiftEngine.table()["taste_lines"][h.taste]], 15, UiKit.GOLD))
-	facts.add_child(UiKit.section("Brought"))
-	facts.add_child(UiKit.row([GearPlate.make(h.weapon, str(h.weapon["kind"]), 30), UiKit.fit(h.weapon["name"], 15, UiKit.TEXT, "strong")], 9))
+		rest.add_child(UiKit.para("%s. %s" % [h.taste, GiftEngine.table()["taste_lines"][h.taste]], 15, UiKit.GOLD))
+	rest.add_child(UiKit.section("Brought"))
+	rest.add_child(UiKit.row([GearPlate.make(h.weapon, str(h.weapon["kind"]), 30), UiKit.fit(h.weapon["name"], 15, UiKit.TEXT, "strong")], 9))
 	var marks: HBoxContainer = UiKit.row([], 4)
 	for p: Array in [["STR", h.strength], ["DEX", h.dexterity], ["INT", h.intelligence], ["STA", h.stamina]]:
 		marks.add_child(UiKit.grow(UiKit.figure(p[0], str(roundi(p[1])), 24)))
-	facts.add_child(marks)
+	rest.add_child(marks)
+	var more: Button = UiKit.button("More about them", "", Callable())
+	more.pressed.connect(func() -> void:
+		rest.visible = true
+		more.visible = false)
+	facts.add_child(more)
+	facts.add_child(rest)
 	var act: VBoxContainer = UiKit.col([], 6)
 	if _banner != "":
 		act.add_child(_pull_button("Again", _banner))

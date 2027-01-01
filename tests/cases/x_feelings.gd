@@ -7,6 +7,7 @@ func run() -> void:
 	_deaths()
 	_heads()
 	_map()
+	_turned()
 	finished = true
 
 
@@ -98,3 +99,34 @@ func _map() -> void:
 		check(worst < 0.0002, "%s: and it says what the models say, to a fifth of a millimetre" % called, str(worst))
 	for mood: String in LiveFigures.FACES:
 		same((LiveFigures.FACES[mood] as Array).size(), LiveFigures.FACE_SHAPES.size() + 1, "%s is complete" % mood)
+
+
+## A finger that goes sideways over a card turns the person, a tap does not, and whoever was turned stays so when the card is made anew.
+func _turned() -> void:
+	var s: GameSession = GameSession.create(4812, "Standard")
+	s.summon("normal")
+	var h: HeroData = s.heroes[0]
+	check(TurnedHero.can(h), "somebody finely made can be turned")
+	var plate: HeroPlate = HeroPlate.make(h, Vector2(300, 400)).let_turn()
+	suite.root.add_child(plate)
+	plate.size = Vector2(300, 400)
+	var down: InputEventMouseButton = InputEventMouseButton.new()
+	down.button_index = MOUSE_BUTTON_LEFT
+	down.pressed = true
+	plate._gui_input(down)
+	var go: InputEventMouseMotion = InputEventMouseMotion.new()
+	go.relative = Vector2(4, 0)
+	plate._gui_input(go)
+	check(plate.live == null, "a tap leaves the picture as it is")
+	for i: int in 10:
+		plate._gui_input(go)
+	check(plate.live != null, "a drag brings them to life")
+	var way: float = plate.live.room.turn
+	plate._gui_input(go)
+	check(absf(plate.live.room.turn - way) > 0.03, "and turns them")
+	var kept: TurnedHero = plate.give_live()
+	var next: HeroPlate = HeroPlate.make(h, Vector2(300, 400)).let_turn(kept)
+	suite.root.add_child(next)
+	check(next.live == kept and absf(next.live.room.turn - way) > 0.03, "a card made anew keeps them as they were turned")
+	plate.free()
+	next.free()
