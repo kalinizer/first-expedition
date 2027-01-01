@@ -1,0 +1,9 @@
+{
+  "stuck": {"chance": 0.18, "seconds": 0.7},
+  "open": {"seconds": 0.9, "taken": 1.25},
+  "stumble": {"chance": 0.3, "reach": 0.5, "seconds": 0.4},
+  "run": {"chance": 0.7, "under": 0.5, "seconds": 6.0},
+  "bump": {"chance": 0.5, "seconds": 0.5},
+  "catch": {"chance": 0.01, "reach": 3.0},
+  "knee": {"under": 0.25, "seconds": 1.8, "friend": 5.0, "pull": 1.3}
+}

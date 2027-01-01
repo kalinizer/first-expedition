@@ -48,7 +48,7 @@ static func steady(u: CombatUnit, dt: float) -> void:
 
 ## How much harder a blade lands on somebody who is off their feet.
 static func open_to(t: CombatUnit, style: String) -> float:
-	return float(rules("footing")["melee_taken"]) if style == "melee" and float(t.special_cd.get("toppled", 0.0)) > 0.0 else 1.0
+	return Mishaps.open_factor(t, style) * (float(rules("footing")["melee_taken"]) if style == "melee" and float(t.special_cd.get("toppled", 0.0)) > 0.0 else 1.0)
 
 
 # ------------------------------------------------------------------ blockers
