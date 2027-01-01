@@ -80,8 +80,18 @@ func _ready() -> void:
 	ui.add_child(root_control)
 	_fit_window()
 	EventBus.state_changed.connect(_on_change)
+	EventBus.order_taken.connect(_on_order_taken)
+	EventBus.hero_summoned.connect(_on_arrival)
 	EventBus.rewatch_asked.connect(func() -> void: _watch_again.call_deferred())
 	_show_title()
+
+
+func _on_order_taken() -> void:
+	Buzz.feel("order")
+
+
+func _on_arrival(_who: HeroData) -> void:
+	Buzz.feel("arrival")
 
 
 ## One interface unit = one dp on phones. On a computer, whatever makes the window about 420 units tall.

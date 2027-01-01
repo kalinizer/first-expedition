@@ -8,6 +8,7 @@ signal skill_fused(hero: HeroData, fused_skill_name: String)
 signal skill_leveled(hero: HeroData, skill_name: String, level: int)
 signal engraving_awakened(hero: HeroData, engraving_name: String)
 signal order_refused(hero: HeroData, reason_tag: String)
+signal order_taken()               # an order of the Master's in the Tower that somebody acts on
 signal promotion_completed(hero: HeroData, success: bool, new_star_rank: int)
 signal collapse_clock_expired(dimension_id: int)
 signal lobby_note(text: String, tone: String)

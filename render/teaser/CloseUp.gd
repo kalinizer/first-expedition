@@ -408,7 +408,7 @@ func _place(k: float) -> void:
 		fov = LENS
 	# A hand holds it
 	var s: float = deg_to_rad(SWAY) * k
-	var jolt: float = arena.camera.shake * arena.camera.shake * 0.012 * k
+	var jolt: float = arena.camera.shake * arena.camera.shake * (0.012 if MasterCamera.shaking else 0.0) * k
 	rotate_object_local(Vector3.RIGHT, s * (0.6 * sin(_t * 1.7) + 0.4 * sin(_t * 3.1 + 1.0)) + jolt * sin(_t * 71.0))
 	rotate_object_local(Vector3.UP, s * (0.7 * sin(_t * 1.3 + 2.0) + 0.3 * sin(_t * 2.7)) + jolt * cos(_t * 53.0))
 	rotate_object_local(Vector3.BACK, s * 0.6 * sin(_t * 0.9))

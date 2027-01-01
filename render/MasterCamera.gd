@@ -5,6 +5,8 @@ class_name MasterCamera extends Camera3D
 const PITCH: float = 50.0
 const FOLLOWS: float = 7.0                  # how fast it goes where it should be
 
+static var shaking: bool = true             # "Camera shake" in Settings
+
 @export var limits: Rect2 = Rect2(-12, -9, 24, 20)
 @export var min_distance: float = 14.0
 @export var max_distance: float = 46.0
@@ -45,7 +47,7 @@ func _process(delta: float) -> void:
 
 func _place() -> void:
 	var a: float = deg_to_rad(PITCH)
-	var jolt: Vector3 = Vector3(sin(Time.get_ticks_msec() * 0.071), cos(Time.get_ticks_msec() * 0.053), 0) * shake * shake * 0.35
+	var jolt: Vector3 = Vector3(sin(Time.get_ticks_msec() * 0.071), cos(Time.get_ticks_msec() * 0.053), 0) * shake * shake * (0.35 if shaking else 0.0)
 	position = focus + Vector3(0, sin(a), cos(a)) * distance + jolt
 	rotation = Vector3(-a, 0, 0)
 

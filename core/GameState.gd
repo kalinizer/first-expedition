@@ -254,7 +254,7 @@ func come_back() -> void:
 
 ## Orders cost energy, so a pause cannot be used to plan them for free, and each is saved at once,
 ## so closing the app cannot take one back.
-func _order(call_it: Callable) -> Dictionary:
+func _order(call_it: Callable, to_people: bool = true) -> Dictionary:
 	if paused:
 		return GameSession.no("Resume first")
 	var r: Dictionary = call_it.call()
@@ -262,6 +262,8 @@ func _order(call_it: Callable) -> Dictionary:
 		if link != null:
 			link.fight()
 		commit()
+		if to_people and not (r.has("obeyed") and (r["obeyed"] as Array).is_empty()):      # an arrow nobody follows was not taken
+			EventBus.order_taken.emit()
 	return r
 
 
@@ -516,7 +518,7 @@ func start_mock(floor_num: int, squad: Array[String], leader_id: String, plan: D
 
 
 func buy_in_raid(item_id: String, at: Vector2) -> Dictionary:
-	return _order(session.buy_in_raid.bind(item_id, at))
+	return _order(session.buy_in_raid.bind(item_id, at), false)
 
 
 func sell_stones(count: int = 1) -> Dictionary:
