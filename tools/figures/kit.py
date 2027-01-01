@@ -180,7 +180,7 @@ class Person:
             for j in ids: g.add([int(j)],float(w[j,i]),"REPLACE")
         a=o.modifiers.new("arm","ARMATURE"); a.object=s.rig; o.modifiers.move(len(o.modifiers)-1,0); o.parent=s.rig; s.parts.append(o)
     # poses: everything in the person's own space, facing -Y, metres
-    def pose(s,f,hips=(0,0,0),lean=0,side=0,turn=0,head=(0,0,0),hand_l=None,hand_r=None,el_l=(.5,.6,-.6),el_r=(-.5,.6,-.6),foot_l=None,foot_r=None,grip_l=.35,grip_r=.35,dir_l=None,dir_r=None,roll_l=0,roll_r=0,point_r=False,point_l=False,gaze=(0,0),knee=(0,-1,.1),tilt=0,hipturn=0):
+    def pose(s,f,hips=(0,0,0),lean=0,side=0,turn=0,head=(0,0,0),hand_l=None,hand_r=None,el_l=(.5,.6,-.6),el_r=(-.5,.6,-.6),foot_l=None,foot_r=None,grip_l=.35,grip_r=.35,dir_l=None,dir_r=None,roll_l=0,roll_r=0,point_r=False,point_l=False,gaze=(0,0),knee=(0,-1,.1),tilt=0,hipturn=0,stretch=.998):
         r=s.rig; pb=r.pose.bones; up=bpy.context.view_layer.update
         for p in pb: p.matrix_basis=M()
         up()
@@ -193,12 +193,12 @@ class Person:
         if tilt or hipturn: tw("pelvis",Q(Z,R(hipturn))@Q(Y,R(tilt)))          # one hip higher than the other: what makes a stance out of standing
         for n in("spine_01","spine_02","spine_03"): tw(n,Q(Z,R(turn/3))@Q(X,R(lean/3))@Q(Y,R(side/3)))
         for n in("neck_01","head"): tw(n,Q(Z,R(head[1]/2))@Q(X,R(head[0]/2))@Q(Y,R(head[2]/2)))
-        def two(a,b,end,t,pole):
-            A=pb[a].head.copy(); la=(pb[b].head-A).length; lb=(pb[end].head-pb[b].head).length; t=V(t); d=t-A; L=min(max(d.length,.05),(la+lb)*.998); u=d.normalized(); x=(la*la-lb*lb+L*L)/(2*L); h=math.sqrt(max(la*la-x*x,0)); q=V(pole); q=(q-u*q.dot(u)).normalized(); E=A+u*x+q*h
+        def two(a,b,end,t,pole,most=.998):
+            A=pb[a].head.copy(); la=(pb[b].head-A).length; lb=(pb[end].head-pb[b].head).length; t=V(t); d=t-A; L=min(max(d.length,.05),(la+lb)*most); u=d.normalized(); x=(la*la-lb*lb+L*L)/(2*L); h=math.sqrt(max(la*la-x*x,0)); q=V(pole); q=(q-u*q.dot(u)).normalized(); E=A+u*x+q*h
             tw(a,(pb[b].head-A).rotation_difference(E-A)); tw(b,(pb[end].head-pb[b].head).rotation_difference(A+u*L-pb[b].head))
         for sd,t,po,g,dr,ro,pt in(("l",hand_l,el_l,grip_l,dir_l,roll_l,point_l),("r",hand_r,el_r,grip_r,dir_r,roll_r,point_r)):
             if t is None: t=((.24 if sd=="l" else -.24)*s.H/1.7,-.04,.83*s.H/1.7+hips[2])
-            two("upperarm_"+sd,"lowerarm_"+sd,"hand_"+sd,t,po)
+            two("upperarm_"+sd,"lowerarm_"+sd,"hand_"+sd,t,po,stretch)
             hd=pb["hand_"+sd]; mid=pb["middle_01_"+sd]
             tw("hand_"+sd,(mid.head-hd.head).rotation_difference(V(dr) if dr else pb["hand_"+sd].head-pb["lowerarm_"+sd].head))
             if ro: tw("hand_"+sd,Q((mid.head-hd.head).normalized(),R(ro)))
@@ -212,7 +212,10 @@ class Person:
         for sd,t in(("l",foot_l),("r",foot_r)):
             if t is None: 
                 q=s.rest["foot_"+sd].translation; t=(q.x,q.y,q.z)
-            keep=(pb["ball_"+sd].head-pb["foot_"+sd].head).copy(); two("thigh_"+sd,"calf_"+sd,"foot_"+sd,t,knee); tw("foot_"+sd,(pb["ball_"+sd].head-pb["foot_"+sd].head).rotation_difference(keep if len(t)<4 else V(t[3])))
+            keep=(pb["ball_"+sd].head-pb["foot_"+sd].head).copy(); two("thigh_"+sd,"calf_"+sd,"foot_"+sd,t[:3],knee)
+            if len(t)>3 and isinstance(t[3],(int,float)):      # a foot flat on the floor, its toes turned this many degrees
+                p=pb["foot_"+sd]; p.matrix=M.Translation(p.head.copy())@(Q(Z,R(t[3])).to_matrix()@s.rest["foot_"+sd].to_3x3()).to_4x4(); up()
+            else: tw("foot_"+sd,(pb["ball_"+sd].head-pb["foot_"+sd].head).rotation_difference(keep if len(t)<4 else V(t[3])))
         for p in pb: p.keyframe_insert("rotation_quaternion",frame=f)
         pb["pelvis"].keyframe_insert("location",frame=f)
     curl=1

@@ -29,7 +29,7 @@ Z=.085*k; LEAN=dict(goblin=46,hob=12,chief=16).get(KIND,0); HD=dict(goblin=-44,h
 def fist(sd):
     m=PB["middle_01_"+sd].head*.7+PB["hand_"+sd].head*.3; ax=(PB["index_01_"+sd].head-PB["pinky_01_"+sd].head).normalized(); d=(PB["middle_01_"+sd].head-PB["hand_"+sd].head).normalized(); ed=(d-ax*d.dot(ax)).normalized(); n=ax.cross(ed)
     return M(((ed.x,n.x,ax.x,m.x),(ed.y,n.y,ax.y,m.y),(ed.z,n.z,ax.z,m.z),(0,0,0,1)))
-def strike(hand,off,blade,hips,lean,turn,fl,fr,head=(0,0,0),two=False,side=0,blade_l=None,tilt=0,hipturn=0,gap=.24,el=None,nod=.35,open_=.35,**_):
+def strike(hand,off,blade,hips,lean,turn,fl,fr,head=(0,0,0),two=False,side=0,blade_l=None,tilt=0,hipturn=0,gap=.24,el=None,nod=.35,open_=.35,fy=None,exact=False,**_):
     """Hands, feet and hips in metres of a man 1.75 tall, facing -Y. blade: where the weapon points."""
     low=(0,.10,-.19) if GOB else (0,.02,-.03) if BRUTE else (0,0,0); hand,off=V(hand),V(off)
     if GOB: hand=hand+V((-.03,-.20,-.27)); off=off+V((.04,-.20,-.30))
@@ -38,33 +38,138 @@ def strike(hand,off,blade,hips,lean,turn,fl,fr,head=(0,0,0),two=False,side=0,bla
     if two: off=hand-b*.17+V((.03,0,0)) if two==1 else hand+b*gap+V((.03,0,0))
     bl=b if two else V(blade_l or (.05,-.40,.90)).normalized()
     q=dict(hand_r=s3(hand),hand_l=s3(off),hips=s3([x+y for x,y in zip(hips,low)]),lean=lean+LEAN,turn=turn,side=side,tilt=tilt,hipturn=hipturn,foot_l=(fl[0]*k,fl[1]*k,Z+fl[2]*k),foot_r=(fr[0]*k,fr[1]*k,Z+fr[2]*k),head=(head[0]+HD-lean*nod,head[1]-turn*.8-16,head[2]),grip_l=open_ if open_!=.35 else .9 if two or blade_l else .35,grip_r=.9,el_l=el or (.7,.5,-.5),el_r=(-el[0],*el[1:]) if el else (-.7,.5,-.5))
+    if exact:                                                 # elbows go round with the chest, or they flip over in the middle of a cut
+        q["stretch"]=.97                                      # an elbow that locks for one drawing jumps, and the importer throws the jump half away
+        for sd,sx in(("l",1),("r",-1)): e_=V((sx*.8,.35,-.5)); e_.rotate(Q((0,0,1),R(turn+hipturn))); q["el_"+sd]=tuple(e_)
+    if fy:                                                    # where the toes point, or they would swing round with the hips
+        for sd,a_ in zip("lr",fy): x_,y_,z_=q["foot_"+sd]; q["foot_"+sd]=(x_,y_,z_+max(0,p.rest["foot_"+sd].translation.z+.02*k-Z),a_)    # flat, and no sole under the floor
     want={}
     for sd,at,ax,sx in(("r",hand,b,-1),("l",off,bl,1)):
         fore=(V(s3(at))-V((sx*.18*k,0,1.35*k))).normalized(); d=fore-ax*fore.dot(ax); d=d.normalized() if d.length>.15 else V((0,-1,0)); q["dir_"+sd]=tuple(d); want[sd]=(d,ax)
     p.pose(1,**q)
-    for sd,(d,ax) in want.items(): ac=PB["index_01_"+sd].head-PB["pinky_01_"+sd].head; ac=(ac-d*ac.dot(d)).normalized(); q["roll_"+sd]=math.degrees(math.atan2(d.dot(ac.cross(ax)),ac.dot(ax)))
+    if exact:                   # the weapon points exactly where it was told: the hand goes on from the forearm as nearly as that allows
+        up()
+        for sd,(d,ax) in want.items():
+            hd=(PB["middle_01_"+sd].head-PB["hand_"+sd].head).normalized(); c=fist(sd).to_3x3().col[2].normalized().dot(hd)     # a fist does not hold quite square
+            fore=(PB["hand_"+sd].head-PB["lowerarm_"+sd].head).normalized(); d=fore-ax*fore.dot(ax)
+            for other in((0,0,-1),(0,-1,0)):                   # the weapon goes on from the arm: then the knuckles go down
+                if d.length<.45: d=d+(V(other)-ax*V(other).dot(ax))*(.45-d.length)*2
+            d=d.normalized()*math.sqrt(1-c*c)+ax*c; q["dir_"+sd]=tuple(d); want[sd]=(d,ax)
+        p.pose(1,**q)
+    for sd,(d,ax) in want.items():
+        ac=PB["index_01_"+sd].head-PB["pinky_01_"+sd].head
+        if exact: ac=V(fist(sd).to_3x3().col[2]); ax=(ax-d*ax.dot(d)).normalized()
+        ac=(ac-d*ac.dot(d)).normalized(); q["roll_"+sd]=math.degrees(math.atan2(d.dot(ac.cross(ax)),ac.dot(ax)))
     p.pose(1,**q); up()
     for _i in range(4 if two else 0):               # what has to be on the shaft is the fist, not the wrist, and the shaft does not point quite where it was told
         to=fist("r").translation+fist("r").to_3x3()@V((0,0,1))*(-.17 if two==1 else gap)*k; q["hand_l"]=tuple(V(q["hand_l"])+to-fist("l").translation); p.pose(1,**q); up()
-SW=[((-.30,-.24,1.12),(.26,-.24,1.12),(.10,-.40,.90),(0,0,-.09),5,-16,(.17,-.30,0),(-.17,.26,0)),
-    ((-.36,.02,1.52),(.26,-.36,1.18),(.10,.35,.92),(0,.06,-.08),-6,-34,(.17,-.32,0),(-.17,.28,0)),
-    ((-.28,.14,1.74),(.24,-.40,1.24),(.25,.85,.40),(0,.09,-.06),-11,-40,(.17,-.36,.03),(-.17,.30,0)),
-    ((-.22,-.46,1.66),(.28,-.10,1.08),(.10,-.55,.80),(0,-.10,-.10),12,14,(.17,-.42,0),(-.16,.20,.05)),
-    ((-.10,-.80,1.16),(.34,.14,1.02),(.06,-1,-.04),(0,-.22,-.20),26,30,(.18,-.52,0),(-.16,.44,.03)),
-    ((-.02,-.72,.84),(.34,.18,1.00),(.20,-.80,-.60),(0,-.24,-.21),29,36,(.18,-.52,0),(-.16,.44,.03)),
-    ((-.04,-.56,.86),(.30,-.04,1.02),(.20,-.90,-.40),(0,-.14,-.15),18,20,(.18,-.46,0),(-.17,.38,.01)),
-    ((-.16,-.42,.98),(.28,-.18,1.08),(.14,-.80,.30),(0,-.06,-.11),12,2,(.17,-.36,0),(-.17,.30,0))]
-CH=[((-.14,-.30,1.16),(.1,-.80,.60),(0,0,-.09),5,-8),((-.16,-.10,1.60),(.05,.25,.95),(0,.05,-.06),-4,-16),((-.14,.02,1.82),(.05,.85,.50),(0,.08,-.03),-12,-18),((-.12,-.44,1.70),(0,-.45,.90),(0,-.08,-.08),12,4),
-    ((-.08,-.72,1.06),(0,-.97,-.15),(0,-.20,-.22),30,12),((-.08,-.66,.88),(0,-.85,-.50),(0,-.21,-.25),34,12),((-.10,-.54,.92),(0,-.95,-.10),(0,-.13,-.17),20,4),((-.13,-.38,1.06),(.05,-.85,.40),(0,-.06,-.12),11,-4)]
+# ---------- blows: 8 drawings, contact on the fifth. Each differs from the others in the path of the point over the ground and in how low the body is.
+def K(hand,off,blade,hips,lean,chest,hipturn,fl,fr,side=0,fy=(0,0)):
+    """One key pose. chest and hipturn: which way shoulders and hips face, minus to the right; fy: which way the toes of the left and right foot point."""
+    return dict(hand=hand,off=off,blade=blade,hips=hips,lean=lean,chest=chest,hipturn=hipturn,fl=fl,fr=fr,side=side,fy=fy,tilt=0)
+A1,B1=(.17,-.30,0),(-.20,.30,0); A2,B2=(.18,-.52,0),(-.17,.40,0)
+BLOWS=dict(
+ weapon_swing=[                                                  # the right cut: a level arc from behind the right shoulder, across, to behind the left
+    K((-.46,-.06,1.28),(.22,-.36,1.18),(-.50,.40,.70),(0,.04,-.12),3,-40,-12,A1,B1,-3,(0,-35)),
+    K((-.56,.12,1.38),(.16,-.46,1.24),(-.55,.80,.15),(-.02,.07,-.13),-2,-58,-20,A1,B1,-6,(-5,-48)),
+    K((-.58,-.36,1.28),(.30,-.34,1.18),(-.95,-.30,.05),(0,-.08,-.16),7,-30,6,(.18,-.48,.04),(-.17,.36,0),0,(8,-35)),
+    K((-.10,-.82,1.20),(.40,.00,1.08),(.12,-.99,0),(0,-.20,-.19),12,12,20,A2,B2,4,(15,-20)),
+    K((.28,-.74,1.18),(.40,.20,1.04),(.93,-.36,-.02),(.02,-.22,-.20),14,40,28,A2,B2,6,(20,-5)),
+    K((.42,-.28,1.14),(.30,.32,1.02),(.80,.58,-.05),(.02,-.21,-.19),13,58,32,A2,B2,6,(22,0)),
+    K((.40,-.18,1.12),(.26,.30,1.02),(.52,.84,0),(.02,-.18,-.17),11,54,28,A2,B2,5,(22,0))],
+ back_cut=[                                                      # the backhand: coiled where the right cut ends, and the right foot comes through
+    K((.22,-.36,1.22),(.34,.04,1.02),(.85,-.05,.35),(0,-.02,-.12),7,28,12,(.17,-.32,0),(-.18,.28,0),3,(10,-20)),
+    K((.38,-.14,1.32),(.36,.18,1.02),(.70,.70,.12),(.02,.02,-.15),6,58,28,(.17,-.30,0),(-.17,.20,0),5,(20,0)),
+    K((.28,-.52,1.28),(.40,.08,1.04),(.97,-.24,.05),(0,-.10,-.14),9,26,2,(.18,-.10,0),(-.14,-.14,.10),0,(25,-5)),
+    K((-.12,-.86,1.20),(.38,.24,1.06),(-.15,-.99,0),(0,-.20,-.20),12,-6,-14,(.19,.34,0),(-.15,-.50,0),-3,(35,-5)),
+    K((-.48,-.50,1.24),(.38,.16,1.06),(-.92,-.38,.02),(-.02,-.22,-.20),11,-34,-26,(.19,.34,0),(-.15,-.50,0),-6,(30,-10)),
+    K((-.64,-.10,1.28),(.30,-.24,1.10),(-.84,.53,.10),(-.02,-.20,-.19),8,-52,-32,(.19,.34,0),(-.15,-.50,0),-6,(25,-15)),
+    K((-.62,.02,1.22),(.28,-.28,1.10),(-.60,.80,.05),(-.02,-.18,-.17),8,-50,-28,(.19,.34,0),(-.15,-.50,0),-5,(25,-15))],
+ low_cut=[                                                       # at the knee, and the body goes down with it
+    K((-.46,-.06,.98),(.22,-.38,1.08),(-.60,.45,.20),(0,.02,-.22),14,-36,-10,(.19,-.32,0),(-.21,.31,0),-3,(0,-35)),
+    K((-.52,.10,.82),(.24,-.44,1.04),(-.60,.74,-.22),(0,.05,-.29),20,-52,-18,(.20,-.34,0),(-.23,.33,0),-7,(0,-48)),
+    K((-.54,-.34,.68),(.34,-.28,1.00),(-.93,-.28,-.24),(0,-.10,-.34),28,-24,6,(.20,-.52,.04),(-.21,.38,0),-2,(8,-35)),
+    K((-.10,-.82,.60),(.46,.06,.98),(.20,-.94,-.28),(0,-.22,-.37),34,12,16,(.21,-.56,0),(-.20,.42,0),3,(15,-20)),
+    K((.22,-.60,.60),(.44,.24,.98),(.92,-.34,-.20),(.02,-.23,-.37),33,36,22,(.21,-.56,0),(-.20,.42,0),6,(20,-5)),
+    K((.38,-.32,.66),(.36,.30,.96),(.84,.53,-.12),(.02,-.21,-.34),29,50,28,(.21,-.56,0),(-.20,.42,0),6,(22,0)),
+    K((.38,-.24,.70),(.34,.28,.96),(.66,.75,-.06),(.02,-.19,-.31),26,48,26,(.21,-.56,0),(-.20,.42,0),5,(22,0))],
+ stab=[                                                          # side-on and long: drawn back with the other hand pointing, then the whole body behind it
+    K((-.32,.04,1.14),(.18,-.52,1.22),(.04,-1,.04),(0,.05,-.14),4,-38,-12,(.17,-.30,0),(-.19,.30,0),-3,(0,-35)),
+    K((-.34,.22,1.16),(.12,-.60,1.28),(.03,-1,.03),(-.02,.11,-.18),2,-56,-22,(.17,-.30,0),(-.19,.30,0),-5,(0,-48)),
+    K((-.24,-.34,1.22),(.28,-.28,1.16),(.02,-1,.03),(0,-.14,-.17),11,-4,14,(.17,-.24,0),(-.15,-.24,.09),0,(25,-15)),
+    K((-.08,-1.20,1.26),(.34,.40,1.14),(0,-1,0),(0,-.36,-.26),20,66,42,(.17,.38,0),(-.10,-.74,0),5,(60,0)),
+    K((-.08,-1.25,1.25),(.34,.42,1.12),(0,-1,0),(0,-.38,-.27),22,68,44,(.17,.38,0),(-.10,-.74,0),5,(60,0)),
+    K((-.08,-1.21,1.25),(.34,.40,1.10),(0,-1,0),(0,-.37,-.26),21,66,42,(.17,.38,0),(-.10,-.74,0),5,(60,0)),
+    K((-.16,-.84,1.20),(.32,.24,1.10),(.02,-1,.02),(0,-.28,-.22),15,42,30,(.17,.38,0),(-.10,-.74,0),3,(55,0))],
+ chop=[                                                          # the short line: up behind the head, straight down in front, nothing turns
+    K((-.14,-.02,1.66),(0,0,0),(.02,.40,.92),(0,.04,-.06),-5,-8,-3,(.17,-.32,0),(-.17,.28,0)),
+    K((-.14,.08,1.88),(0,0,0),(0,.82,.35),(0,.08,-.02),-14,-7,-4,(.17,-.32,0),(-.17,.28,0)),
+    K((-.12,-.38,1.82),(0,0,0),(0,-.15,.99),(0,-.08,-.07),6,0,2,(.17,-.48,.05),(-.17,.38,0)),
+    K((-.08,-.82,1.08),(0,0,0),(0,-.99,-.12),(0,-.22,-.22),30,6,3,(.17,-.50,0),(-.17,.40,0)),
+    K((-.06,-.62,.76),(0,0,0),(0,-.80,-.60),(0,-.23,-.29),41,6,3,(.17,-.50,0),(-.17,.40,0)),
+    K((-.06,-.56,.68),(0,0,0),(0,-.70,-.71),(0,-.21,-.29),42,6,3,(.17,-.50,0),(-.17,.40,0)),
+    K((-.08,-.56,.76),(0,0,0),(0,-.80,-.56),(0,-.18,-.25),35,5,2,(.17,-.50,0),(-.17,.40,0))],
+ pole_sweep=[                                                    # both hands, the point goes round a half circle at the waist
+    K((.02,-.06,1.08),(0,0,0),(-.80,-.45,.12),(0,.02,-.16),8,-42,-14,(.22,-.32,0),(-.24,.34,0),-3,(0,-35)),
+    K((.12,-.08,1.08),(0,0,0),(-.94,.34,0),(-.02,.05,-.19),9,-64,-24,(.22,-.32,0),(-.24,.34,0),-6,(-5,-48)),
+    K((-.04,-.12,1.02),(0,0,0),(-.82,-.57,0),(0,-.08,-.22),13,-32,2,(.23,-.46,.03),(-.23,.37,0),-2,(8,-35)),
+    K((-.20,-.18,1.02),(0,0,0),(0,-1,-.03),(0,-.20,-.24),17,0,16,(.23,-.48,0),(-.23,.39,0),3,(15,-20)),
+    K((-.34,-.32,1.02),(0,0,0),(.76,-.65,0),(.02,-.20,-.24),17,26,26,(.23,-.48,0),(-.23,.39,0),5,(20,-5)),
+    K((-.30,-.28,1.02),(0,0,0),(.97,.24,0),(.02,-.18,-.23),15,46,30,(.23,-.48,0),(-.23,.39,0),6,(22,0)),
+    K((-.26,-.20,1.02),(0,0,0),(.80,.60,0),(.02,-.16,-.21),14,52,28,(.23,-.48,0),(-.23,.39,0),5,(22,0))],
+ pole_high=[                                                     # both hands, drawn back by the ear and driven in at the face
+    K((-.26,.08,1.36),(0,0,0),(.10,-1,.05),(0,.05,-.13),2,-44,-12,(.17,-.40,0),(-.20,.30,0),-2,(0,-35)),
+    K((-.30,.22,1.56),(0,0,0),(.09,-1,.04),(-.02,.11,-.15),-3,-58,-20,(.17,-.40,0),(-.20,.30,0),-4,(0,-45)),
+    K((-.26,-.10,1.60),(0,0,0),(.07,-1,.06),(0,-.10,-.14),7,-32,4,(.17,-.56,.05),(-.20,.32,0),0,(5,-35)),
+    K((-.17,-.50,1.62),(0,0,0),(.04,-1,.07),(0,-.28,-.20),17,-12,16,(.17,-.72,0),(-.20,.36,0),3,(5,-25)),
+    K((-.16,-.54,1.62),(0,0,0),(.04,-1,.06),(0,-.30,-.21),19,-10,18,(.17,-.72,0),(-.20,.36,0),3,(5,-25)),
+    K((-.17,-.50,1.60),(0,0,0),(.04,-1,.05),(0,-.28,-.20),18,-12,16,(.17,-.72,0),(-.20,.36,0),3,(5,-25)),
+    K((-.22,-.30,1.52),(0,0,0),(.06,-1,.04),(0,-.24,-.17),11,-26,6,(.17,-.72,0),(-.20,.36,0),0,(5,-30))])
+HANDS_OF=dict(chop=1,pole_sweep=2,pole_high=2); GAPS=dict(pole_sweep=.34,pole_high=.34)
+def mixed(a,b,t): return tuple(mixed(u,v,t) for u,v in zip(a,b)) if isinstance(a,(tuple,list)) else a+(b-a)*t
+STEPS=("weapon_swing","low_cut","chop","pole_sweep","pole_high")          # the left foot steps in once; the right one stays where it stood in the stance
+def toes(sd,at,yaw,back=False):
+    """From the ankle to the ball of a foot turned this far, over the ground; back: from the ball to the ankle."""
+    v=(p.rest["ball_"+sd].translation-p.rest["foot_"+sd].translation)/k; v.rotate(Q((0,0,1),R(yaw))); q=-1 if back else 1
+    return (at[0]+q*v.x,at[1]+q*v.y)
+def footing(st,i,m,y):
+    """The ball of a standing foot does not move: the heel turns round it. The front foot travels only while it is off the floor."""
+    r,x=moment("ready_pole" if HANDS_OF.get(st,0)==2 else "ready",0); h=x.get("hipturn",0); g=BLOWS[st][3]
+    near=min(1,max(0,i/2)); yaw=h+(y["fy"][1]-h)*near                       # out of the stance as the blow is drawn back
+    u=min(1,max(0,(i-2.2)/1.6)); w=min(1,max(0,(u-.2)/.6)); w=w*w*(3-2*w); turned=h+(g["fy"][0]-h)*w
+    ball=mixed(toes("l",r[6],h),toes("l",g["fl"],g["fy"][0]),w); front=(*toes("l",ball,turned,True),.095*min(1,1.5*math.sin(math.pi*u)))
+    rear=(*toes("r",toes("r",r[7],h),yaw,True),.016 if st=="pole_high" else 0)      # there the shin lies so flat that the heel would dip
+    return (*m[:6],front,rear),{**y,"fy":(turned,yaw)}
+def blow(st,i):
+    m,y=between(st,i)
+    return footing(st,i,m,y) if st in STEPS else (m,y)
+def between(st,i):
+    """i may lie between two drawings: the hands and feet are put there anew, or the joints would swing a foot through the floor."""
+    j=int(i+1e-6)
+    if i-j<1e-6: return drawn(st,j)
+    (a,x),(b,y)=drawn(st,j),drawn(st,j+1); t=i-j
+    return mixed(a,b,t),{n:mixed(x[n],y[n],t) if n in("side","tilt","hipturn","head","fy","gap") else x[n] for n in x}
+def drawn(st,i):
+    two=HANDS_OF.get(st,0)
+    if i: q=BLOWS[st][i-1]
+    else:                                                       # the first drawing is nearly the stance it starts from
+        m,x=moment("ready_pole" if two==2 else "ready",0); g=BLOWS[st][0]
+        r=dict(hand=m[0],off=m[1],blade=m[2],hips=m[3],lean=m[4],chest=m[5]+x.get("hipturn",0),hipturn=x.get("hipturn",0),fl=m[6],fr=m[7],side=x.get("side",0),tilt=x.get("tilt",0),fy=(0,0))
+        q={n:mixed(r[n],g[n],.3) for n in r}
+    y=dict(rot=0,shift=(0,0),exact=True,two=two,head=(0,-q["hipturn"],0),side=q["side"],tilt=q["tilt"],hipturn=q["hipturn"],fy=q["fy"])
+    if two==2: y["gap"]=GAPS[st]
+    hand=q["hand"]
+    if (GOB or BRUTE) and st=="low_cut": hand=(hand[0],hand[1],hand[2]+(.30 if GOB else .22))          # a man's knee, whether they are low already or much taller
+    if (GOB or BRUTE) and st=="low_cut": q={**q,"hips":(q["hips"][0],q["hips"][1],q["hips"][2]*.75)}
+    return (hand,q["off"],q["blade"],q["hips"],q["lean"],q["chest"]-q["hipturn"],q["fl"],q["fr"]),y
 BOW=[((.14,-.44,1.18),(.02,-.34,1.16)),((.08,-.62,1.38),(-.02,-.42,1.38)),((.05,-.68,1.44),(-.07,-.28,1.46)),((.04,-.70,1.46),(-.11,-.13,1.48)),((.04,-.70,1.46),(-.12,-.09,1.48)),((.04,-.70,1.45),(-.27,.10,1.46)),((.09,-.56,1.30),(-.24,-.08,1.24)),((.13,-.46,1.20),(-.08,-.26,1.16))]
-LIKE=dict(sit="idle",kneel="idle",ride="idle",ride_stab="attack",ready_pole="ready",ready_bow="ready",ready_open="ready",idle_pole="idle",stab="attack",shoot_cross="shoot"); TB=moves.TABLE["states"]
+FALLS=("death_front","death_side_l","death_side_r","death_knees"); LIKE=dict({f:"death" for f in FALLS},back_cut="weapon_swing",low_cut="weapon_swing",pole_sweep="weapon_swing",pole_high="weapon_swing",sit="idle",kneel="idle",ride="idle",ride_stab="attack",ready_pole="ready",ready_bow="ready",ready_open="ready",idle_pole="idle",stab="attack",shoot_cross="shoot"); TB=moves.TABLE["states"]
 STATES=[s for s,_ in moves.STATES]+list(LIKE); row=lambda st:TB[LIKE.get(st,st)]
 def moment(st,i):
     """hand, other hand, blade, hips, lean, turn, left foot, right foot; and what else"""
+    if st in BLOWS: return blow(st,i)
     n=len(row(st)["drawings"]); f=row(st)["drawings"][i]; t=2*math.pi*i/n; c,s=math.cos(t),math.sin(t); x=dict(rot=0,shift=(0,0),two=False)
     A,B=(.17,-.30,0),(-.17,.26,0)
-    if st=="weapon_swing": return SW[i],x
-    if st=="chop": h,b,hp,ln,tn=CH[i]; x["two"]=1; q=i in(3,4,5,6); return (h,h,b,hp,ln,tn,(.17,-.50 if q else -.32,0),(-.17,.40 if q else .28,.02*q)),x
     if HERO:
         # Heroes stand like people who were taught: one leg carries, hips and shoulders go against each other, elbows away from the ribs, and the weapon is a slant.
         b_=.010*s; A_,B_=(.15,-.40,0),(-.18,.27,0); x.update(el=(.95,.20,-.35),nod=.75)
@@ -100,7 +205,67 @@ def moment(st,i):
     x.update(rot=math.degrees(o["rot"]),shift=(o["shift"][0]*.034,-o["shift"][1]*.024),two=2 if st=="attack" else False)
     if st=="attack": hd=(-.12,hd[1]+.10,hd[2])
     return (hd,of,(.06,-math.cos(wa),-math.sin(wa)),(0,-math.sin(R(ln))*.14,-.03-o["bob"]*.022),ln,-8 if ln<=0 else 12,(.15,-(o["ff"][0]-32)*.036,o["ff"][1]*.028),(-.15,-(o["nf"][0]-32)*.036,o["nf"][1]*.028)),x
-def stand(st,i): m,x=moment(st,i); strike(*m,**x); return x
+def stand(st,i):
+    if st in FALLS: return fall(st,i)
+    m,x=moment(st,i); strike(*m,**x); return x
+# ---------- falls. The body is posed as if upright and the whole figure is tipped over; then it is set down so that its lowest point touches the floor.
+def F(hips,lean,side,turn,head,hr,hl,fr,fl,rx=0,ry=0,at=(0,0),toe=0,knee=(0,-1,.1)): return dict(hips=hips,lean=lean,side=side,turn=turn,head=head,hr=hr,hl=hl,fr=fr,fl=fl,rx=rx,ry=ry,at=at,toe=toe,knee=knee)
+# drawing (a tenth of a second) -> pose. They land on the fifth and lie still from the eighth.
+TOPPLE=dict(
+ death_front=[(0,F((0,0,-.08),8,0,0,(8,0,0),(-.30,-.20,.98),(.30,-.24,1.06),(-.18,.22,0),(.16,-.24,0),rx=2)),
+    (2,F((0,-.06,-.22),20,4,8,(22,0,0),(-.34,-.34,1.02),(.36,-.30,1.00),(-.17,.20,0),(.16,-.18,0),rx=24,at=(0,.16))),
+    (4,F((0,0,-.02),-6,0,0,(-22,20,0),(-.36,-.12,1.66),(.38,-.12,1.46),(-.20,.06,.14),(.20,.00,.12),rx=88,at=(0,.80),toe=1)),
+    (5,F((0,0,-.01),-9,0,0,(-26,45,0),(-.40,-.02,1.78),(.40,-.06,1.40),(-.22,.04,.13),(.22,.00,.10),rx=91,at=(0,.82),toe=1)),
+    (7,F((0,0,0),-3,0,0,(-6,70,0),(-.42,-.05,1.74),(.40,-.05,1.18),(-.24,.03,.10),(.24,.00,.09),rx=90,at=(0,.84),toe=1))],
+ death_side_r=[(0,F((0,0,-.08),6,-4,-6,(6,0,-4),(-.32,-.18,1.00),(.30,-.22,1.08),(-.18,.14,0),(.17,-.16,0),ry=-3)),
+    (2,F((-.08,0,-.20),14,-18,-12,(10,0,-14),(-.44,-.22,1.06),(.20,-.34,1.20),(-.18,.08,0),(.14,-.14,.06),ry=-28,at=(.14,0))),
+    (4,F((0,0,-.02),10,6,-6,(8,0,12),(-.24,-.50,1.38),(-.02,-.42,1.16),(-.17,.05,.10),(-.02,-.36,.34),ry=-87,at=(.78,0),toe=1)),
+    (5,F((0,0,-.01),14,8,-8,(14,0,16),(-.24,-.55,1.48),(-.06,-.44,1.06),(-.17,.08,.09),(-.04,-.42,.38),ry=-91,at=(.80,0),toe=1)),
+    (7,F((0,0,0),12,7,-6,(12,0,14),(-.25,-.54,1.44),(-.17,-.40,1.04),(-.17,.07,.09),(-.08,-.40,.38),ry=-90,at=(.82,0),toe=1))],
+ death_side_l=[(0,F((0,0,-.08),4,4,6,(6,0,4),(-.28,-.24,1.02),(.34,-.16,1.02),(-.18,.14,0),(.17,-.16,0),ry=3)),
+    (2,F((.08,.02,-.18),-4,18,16,(-6,0,14),(-.24,-.34,1.32),(.46,-.14,1.14),(-.14,-.08,.08),(.18,.08,0),ry=28,at=(-.14,0))),
+    (4,F((0,0,-.02),-8,-6,10,(-10,0,-12),(.02,-.34,1.24),(.24,-.46,1.52),(-.04,-.16,.26),(.17,.14,.10),ry=87,at=(-.78,0),toe=1)),
+    (5,F((0,0,-.01),-10,-8,14,(-14,0,-18),(.10,-.28,1.12),(.24,-.40,1.70),(-.02,-.22,.28),(.17,.20,.10),ry=91,at=(-.80,0),toe=1)),
+    (7,F((0,0,0),-8,-7,12,(-10,0,-14),(.14,-.28,1.10),(.24,-.34,1.72),(-.06,-.22,.24),(.17,.19,.09),ry=90,at=(-.82,0),toe=1))],
+ death_knees=[(0,F((0,0,-.14),10,0,0,(14,0,0),(-.28,-.18,.96),(.28,-.20,.98),(-.16,.14,0),(.16,-.06,0))),
+    (2,F((0,.06,-.50),6,-3,0,(26,0,-6),(-.28,-.12,.54),(.28,-.14,.56),(-.16,.42,.07),(.16,.36,.07),toe=1,knee=(0,-1,0))),
+    (4,F((0,.02,-.48),24,14,14,(28,10,12),(-.10,-.30,.62),(.34,-.20,.52),(-.16,.42,.07),(.16,.36,.07),ry=42,at=(-.22,0),toe=1,knee=(0,-1,0))),
+    (5,F((0,.02,-.30),30,6,14,(24,0,6),(-.02,-.46,.98),(.24,-.50,1.28),(-.14,.22,.16),(.16,.14,.12),ry=88,at=(-.62,0),toe=1,knee=(0,-1,0))),
+    (7,F((0,.02,-.28),34,5,12,(22,0,-10),(-.04,-.44,.96),(.22,-.46,1.30),(-.14,.22,.16),(.16,.12,.12),ry=90,at=(-.66,0),toe=1,knee=(0,-1,0)))])
+def mixf(a,b,t): return tuple(mixf(x,y,t) for x,y in zip(a,b)) if isinstance(a,tuple) else a+(b-a)*t
+def fall(st,i):
+    ks=TOPPLE[st]; j=min(i,ks[-1][0]); a=max((q for q in ks if q[0]<=j),key=lambda q:q[0]); b=min((q for q in ks if q[0]>=j),key=lambda q:q[0]); t=0 if a[0]==b[0] else (j-a[0])/(b[0]-a[0])
+    q={n:mixf(a[1][n],b[1][n],t) for n in a[1]}; upright=max(0,1-j/4)                 # whoever crouches stops doing so on the way down
+    crouch=V((0,.10,-.19) if GOB else (0,.02,-.03) if BRUTE else (0,0,0))*upright; reach=V((0,-.16,-.24) if GOB else (0,-.05,-.03) if BRUTE else (0,0,0))*upright
+    feet={}
+    for sd in "lr":
+        at=q["f"+sd]; d=p.rest["ball_"+sd].translation-p.rest["foot_"+sd].translation
+        if q["toe"]: d=d.lerp(V((0,.25*q["toe"],-1)).normalized()*d.length,q["toe"])      # toes stretched: lying, they would hold the body off the floor
+        feet["foot_"+sd]=(at[0]*k,at[1]*k,Z+at[2]*k,tuple(d))
+    args=dict(hips=s3(V(q["hips"])+crouch),lean=q["lean"]+LEAN*upright,side=q["side"],turn=q["turn"],head=(q["head"][0]+HD*upright,q["head"][1],q["head"][2]),hand_r=s3(V(q["hr"])+reach),hand_l=s3(V(q["hl"])+reach),
+        el_l=(.9,.3,-.2),el_r=(-.9,.3,-.2),knee=q["knee"],grip_r=.75,grip_l=.35,**feet)
+    p.pose(1,**args); tip=Euler((R(q["rx"]),R(q["ry"]),0)).to_matrix()
+    if j>=3:                                                     # what is in the hand comes to lie along the floor
+        n=tip.inverted()@V((0,0,1)); up()
+        for sd in "rl":
+            d=(PB["middle_01_"+sd].head-PB["hand_"+sd].head).normalized(); ac=PB["index_01_"+sd].head-PB["pinky_01_"+sd].head; ac=(ac-d*ac.dot(d)).normalized(); want=n.cross(d)
+            if want.length<.2: continue
+            want.normalize(); want=-want if want.dot(ac)<0 else want; args["roll_"+sd]=math.degrees(math.atan2(d.dot(ac.cross(want)),ac.dot(want)))
+        p.pose(1,**args)
+        start=args["head"]
+        for _ in range(8):                                       # a big head bends out of the way, or the body would rest on it in the air
+            low=lowest(tip,True)
+            if low>=lowest(tip,False)-.01: break
+            tries=[]
+            for a_,d_ in((0,12),(0,-12),(1,18),(1,-18),(2,12),(2,-12)):
+                h=list(args["head"]); h[a_]+=d_
+                if abs(h[a_]-start[a_])>55: continue
+                p.pose(1,**{**args,"head":tuple(h)}); tries.append((lowest(tip,True),tuple(h)))
+            best=max(tries,default=(low,args["head"]))
+            if best[0]<=low+.002: break
+            args["head"]=best[1]
+        p.pose(1,**args)
+    return dict(rot=q["rx"],roll=q["ry"],shift=(0,0),at=(q["at"][0]*k,q["at"][1]*k,-lowest(tip)))
 stand("ready",0); REL={"r":p.rest["hand_r"]@PB["hand_r"].matrix.inverted()@fist("r")}
 A0=PB["lowerarm_l"].matrix.copy(); H0=PB["hand_l"].head.copy(); FACE=V((.30,-.95,.05)).normalized(); sx=V((0,0,1)).cross(FACE).normalized(); sz=FACE.cross(sx); SH=M(((sx.x,FACE.x,sz.x,H0.x+FACE.x*.075*k),(sx.y,FACE.y,sz.y,H0.y+FACE.y*.075*k),(sx.z,FACE.z,sz.z,H0.z-.02*k),(0,0,0,1))); REL["s"]=p.rest["lowerarm_l"]@A0.inverted()@SH
 stand("ready_bow",0); REL["l"]=p.rest["hand_l"]@PB["hand_l"].matrix.inverted()@fist("l")
@@ -185,7 +350,7 @@ bpy.context.view_layer.objects.active=arm; bpy.ops.object.mode_set(mode="EDIT");
 def carry(st):
     """A shield stays upright whatever the arm does: at the side while nobody attacks, before the body when they do."""
     q=PB["shield"]; q.matrix_basis=M()
-    if st in("death","panicked","hit"): return
+    if st.startswith("death") or st in("panicked","hit"): return
     side=st in("idle","idle_pole","walk","limp_walk"); n=V((.88,-.47,.04)) if side else V((.28,-.95,.05)); n=n.normalized(); x=V((0,0,1)).cross(n).normalized(); z=n.cross(x); h=PB["hand_l"].head+n*(.075 if not side else .06)*k
     w=M(((x.x,n.x,z.x,h.x),(x.y,n.y,z.y,h.y),(x.z,n.z,z.z,h.z),(0,0,0,1)))
     q.matrix=w@REL["s"].inverted()@arm.data.bones["shield"].matrix_local; up()
@@ -209,19 +374,42 @@ for nm,(vs,fs,ws,cs) in sorted(PARTS.items()):
         g=o.vertex_groups.new(name=b)
         for i,x in l: g.add([i],x,"REPLACE")
     m=bpy.data.materials.get("figure") or bpy.data.materials.new("figure"); o.data.materials.append(m); o.parent=arm; a=o.modifiers.new("arm","ARMATURE"); a.object=arm; made.append(o); print("PART",nm,sum(len(f)-2 for f in fs))
+# ---------- the floor: the trunk, limbs and head of somebody in plain clothes, posed by hand here because the meshes are hidden while posing
+import numpy as np
+LOOSE=("skirt","cape","scarf","hair_","sleeve"); SOLID=[next((n for n in("body_leather","body_goblin","body_hob","body_chief") if n in PARTS),None),"face"]+sorted(n for n in PARTS if n in("head_goblin","head_hob","head_chief"))
+PTS=[]; WTS={}
+for nm in SOLID:
+    for v,w in zip(*(PARTS[nm][0],PARTS[nm][2])) if nm in PARTS else []:
+        if any(b.startswith(LOOSE) for b in w) or not w: continue
+        top=sorted(w.items(),key=lambda q:-q[1])[:4]; s=sum(q[1] for q in top)
+        for b,x in top: WTS.setdefault(b,[]).append((len(PTS),x/s))
+        PTS.append((*v,1.0))
+PTS=np.array(PTS); WTS={b:(np.array([i for i,_ in l]),np.array([x for _,x in l])) for b,l in WTS.items()}
+ISHEAD=np.zeros(len(PTS),bool)
+if "head" in WTS: ISHEAD[WTS["head"][0][WTS["head"][1]>.5]]=True
+def lowest(tip,head=None):
+    """The height of the lowest corner of the body, with the figure tipped over this far."""
+    up(); z=np.zeros(len(PTS))
+    for b,(i,x) in WTS.items():
+        m=tip.to_4x4()@PB[b].matrix@(M.Scale(HEADS,4) if b=="head" else M())@arm.data.bones[b].matrix_local.inverted()      # heads are made bigger in the end
+        z[i]+=x*(PTS[i]@np.array(m[2]))
+    return float((z if head is None else z[ISHEAD if head else ~ISHEAD]).min())
 # ---------- every movement on one line of time
 for o in made: o.hide_viewport=True
-LOOSE=("skirt","cape","scarf","hair_","sleeve"); at_f=1; spans={}; keyed=[]; prev={}
+at_f=1; spans={}; keyed=[]; prev={}
 for st in STATES:
     r=row(st); n=len(r["drawings"]); ks=list(range(n))+([0] if r.get("loop") else []); st0=at_f; ps=[]
-    if st in("shoot","ready_bow") and not(HERO or GOB) or st.startswith("ride") and not GOB or st in("sit","kneel","ready_open") and not HERO: continue
+    if st in BLOWS: ks=[f*r["fps"]/FPS for f in range(int((n-1)*FPS/r["fps"])+1)]+[n-1]          # every frame of the file
+    if CHIEF and st.startswith("pole") or st in("shoot","ready_bow") and not(HERO or GOB) or st.startswith("ride") and not GOB or st in("sit","kneel","ready_open") and not HERO: continue
     for j,i in enumerate(ks):
         x=stand(st,i); carry(st)
+        if st=="death":                                      # thrown on their back as before, but no longer through the floor
+            tip=Euler((R(x["rot"]),0,0)).to_matrix(); x["at"]=(0,-x["shift"][0]*k,max(x["shift"][1]*k+(.10 if abs(x["rot"])>70 else 0),-lowest(tip)))
         if "nock" in PB:
             PB["nock"].matrix_basis=M()
             if st=="shoot" and 1<=i<=4: a=fist("r").translation+fist("r").to_3x3()@V((.03*k,0,.02*k)); up(); d=fist("l").translation-a; m=d.to_track_quat("Y","Z").to_matrix().to_4x4(); m.translation=a; PB["nock"].matrix=m; up()
-        ps.append((st0+j*FPS/r["fps"],{b.name:(b.rotation_quaternion.copy(),b.location.copy()) for b in PB if not b.name.startswith(LOOSE)},x))
-    keyed.append((st,ps)); spans[st]=[(st0-1)/FPS,(len(ks)-1)/r["fps"],bool(r.get("loop"))]; at_f=math.ceil(ps[-1][0])+4
+        ps.append((st0+(i if st in BLOWS else j)*FPS/r["fps"],{b.name:(b.rotation_quaternion.copy(),b.location.copy()) for b in PB if not b.name.startswith(LOOSE)},x))
+    keyed.append((st,ps)); spans[st]=[(st0-1)/FPS,(n-1 if st in BLOWS else len(ks)-1)/r["fps"],bool(r.get("loop"))]; at_f=math.ceil(ps[-1][0])+4
 arm.animation_data_clear()
 for b in PB: b.matrix_basis=M()
 arm.animation_data_create(); arm.animation_data.action=bpy.data.actions.new("all")
@@ -232,8 +420,15 @@ for st,ps in keyed:
             prev[b]=q.copy(); PB[b].rotation_quaternion=q; PB[b].keyframe_insert("rotation_quaternion",frame=f)
             if b in("pelvis","nock","shield"): PB[b].location=l; PB[b].keyframe_insert("location",frame=f)
         PB["head"].scale=(HEADS,)*3; PB["head"].keyframe_insert("scale",frame=f)
-        arm.rotation_euler=(R(x["rot"]),0,0); arm.location=(0,-x["shift"][0]*k,x["shift"][1]*k+(.10 if abs(x["rot"])>70 else 0)); arm.keyframe_insert("rotation_euler",frame=f); arm.keyframe_insert("location",frame=f)
+        arm.rotation_euler=(R(x["rot"]),R(x.get("roll",0)),0); arm.location=x.get("at",(0,-x["shift"][0]*k,x["shift"][1]*k+(.10 if abs(x["rot"])>70 else 0))); arm.keyframe_insert("rotation_euler",frame=f); arm.keyframe_insert("location",frame=f)
 S.frame_start=1; S.frame_end=at_f; S.render.fps=FPS
+HANDS={}
+for st,ps in keyed:
+    if st in BLOWS or st in FALLS:
+        f0=int(round(ps[0][0])); HANDS[st]=[]
+        for f in range(f0,f0+int(spans[st][1]*FPS+1e-6)+1):
+            S.frame_set(f); up(); m=arm.matrix_world; HANDS[st].append([list(m@PB["hand_"+sd].head) for sd in "rl"])
+if os.environ.get("HANDS"): json.dump(HANDS,open(os.environ["HANDS"]+"/hands_"+KIND+".json","w"))
 for o in made: o.hide_viewport=False
 arm.name=KIND; os.makedirs(OUT,exist_ok=True)
 bpy.ops.export_scene.gltf(filepath=f"{OUT}/{KIND}.glb",export_format="GLB",export_yup=True,export_apply=False,export_animations=True,export_animation_mode="ACTIVE_ACTIONS",export_force_sampling=True,export_vertex_color="ACTIVE",export_all_vertex_colors=False,export_materials="EXPORT",export_skins=True,export_def_bones=False,export_optimize_animation_size=True)
