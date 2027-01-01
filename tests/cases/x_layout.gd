@@ -14,6 +14,7 @@ func run() -> void:
 	_kept()
 	_many()
 	_dress()
+	_garden()
 	finished = true
 
 
@@ -190,3 +191,72 @@ func _dress() -> void:
 				check(k.lamps.size() > 0 or plain.lamps.is_empty(), "with its light")
 	ThreeTerraceCitadel.dress = {}
 	ThreeTerraceCitadel.apply_layout("", 0)
+
+
+## Paths, fences and flowers: where they may lie, what they cost, that people walk round them and that nobody is shut in.
+func _garden() -> void:
+	var s: GameSession = _base(4812)
+	var c: CitadelState = s.citadel
+	c.gold = 100000
+	var outline: PackedVector2Array = c.plan()["outlines"][0]
+	var laid: Array = []
+	var rng: DeterministicStream = DeterministicStream.new(7)
+	for kind: String in Garden.kinds():
+		for i: int in 400:
+			var p: Vector2 = Vector2(rng.range_f(-20, 20), rng.range_f(-4, 34))
+			var draws: bool = Garden.kinds()[kind].has("draw")
+			var it: Dictionary = Garden.thing(kind, 0, [p, p + Vector2(2.5, 0.0)] if draws else [p], i, "")
+			if Garden.wrong(c, laid + [it]) == "":
+				laid.append(it)
+				break
+	same(laid.size(), Garden.kinds().size(), "there is room for one of each")
+	var gold: int = c.gold
+	var due: int = Garden.cost([], laid)
+	check(s.lay_garden(laid)["ok"] and c.gold == gold - due and due > 100, "and it costs what it says: %d" % due)
+	check(s.lay_garden(laid)["ok"] and c.gold == gold - due, "nothing is paid twice")
+	var kept: CitadelState = CitadelState.new()
+	kept.from_dict(JSON.parse_string(JSON.stringify(c.to_dict())))
+	check(kept.garden == c.garden, "the save keeps it")
+	check(CommandGate._read("garden", JSON.parse_string(JSON.stringify(laid))) == laid, "it goes over the wire as it is")
+	for bad: Variant in [[{"kind": "moat", "ward": 0, "line": [0, 0]}], [{"kind": "lamp", "ward": 5, "line": [0, 0]}], [{"kind": "lamp", "ward": 0, "line": [0, 0, 1]}], [{"kind": "fence", "ward": 0, "line": ["a", 0, 1, 2]}], "x", [{"kind": "lamp", "ward": 0, "line": [0.5, 0]}], [{"kind": "lamp", "ward": 0, "line": [0, 0], "hue": "no"}]]:
+		check(CommandGate._read("garden", bad) == null, "and nothing else does")
+	var smithy: Vector2 = Layout.spot(c.plan(), "0/barracks")["at"]
+	check(not s.lay_garden([Garden.thing("lamp", 0, [smithy])])["ok"] and not s.lay_garden([Garden.thing("lamp", 0, [outline[0]])])["ok"], "not in a house and not over the edge")
+	# A fence all round a door
+	var it: Dictionary = Layout.spot(c.plan(), "0/barracks")
+	var q: PackedVector2Array = HomePlan.quad(it["at"], (it["size"] as Vector2) + Vector2.ONE * 6.0, it["yaw"])
+	var ring: Dictionary = Garden.thing("fence", 0, [q[0], q[1], q[2], q[3], q[0]])
+	var plan: Dictionary = c.plan().duplicate()
+	plan["garden"] = [ring]
+	check(Layout.cut_off(c, plan) != "", "a fence round a house with no way in is noticed")
+	# One across a way: people go round it
+	check(s.lay_garden([])["ok"] and c.garden.is_empty(), "all of it can go")
+	ThreeTerraceCitadel.apply_layout(c.dimension, s.root)
+	var found: int = 0
+	for i: int in 300:
+		var a: Vector2 = Vector2(rng.range_f(-18, 18), rng.range_f(-2, 30))
+		var fence: Dictionary = Garden.thing("fence", 0, [a, a + Vector2(5.0, 0)])
+		var from: Vector2 = a + Vector2(2.5, -2.0)
+		var to: Vector2 = a + Vector2(2.5, 2.0)
+		if Garden.wrong(c, [fence]) != "" or Garden.at_fault(c, c.plan(), "lamp", 0, from) != "" or Garden.at_fault(c, c.plan(), "lamp", 0, to) != "":
+			continue
+		ThreeTerraceCitadel.apply_layout(c.dimension, s.root, false, {}, [fence])
+		var line: Array[Vector3] = ThreeTerraceCitadel.path(Vector3(from.x, ThreeTerraceCitadel.FLOOR[0], from.y), Vector3(to.x, ThreeTerraceCitadel.FLOOR[0], to.y))
+		var was: Vector2 = from
+		for p: Vector3 in line:
+			check(Geometry2D.segment_intersects_segment(was, Vector2(p.x, p.z), a, a + Vector2(5.0, 0)) == null, "nobody walks through a fence")
+			was = Vector2(p.x, p.z)
+		check(was.distance_to(to) < 0.01, "and they get there")
+		found += 1
+		if found == 6:
+			break
+	check(found >= 3, "tried %d fences" % found)
+	ThreeTerraceCitadel.apply_layout("", 0)
+	# A house is put on a lamp
+	var r: Dictionary = _spot(s, "0/yard", 4.0)
+	if not r.is_empty():
+		var there: Dictionary = Layout.spot(Layout.over(HomeDimension.row(c.dimension)["plan"], r["laid"]), "0/yard")
+		var lamp: Dictionary = Garden.thing("lamp", 0, [there["at"]])
+		if Garden.wrong(c, [lamp]) == "":
+			check(s.lay_garden([lamp])["ok"] and s.lay_out(r["laid"])["ok"] and c.garden.is_empty(), "the lamp goes when the yard comes")
+	check(Garden.tidied([], "fence", 0, PackedVector2Array([Vector2.ZERO, Vector2(1, 0.1), Vector2(2, -0.1), Vector2(3, 0), Vector2(3, 3)]))["line"].size() == 6, "a shaky line becomes two straight ones")

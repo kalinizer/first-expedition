@@ -1,0 +1,65 @@
+class_name GardenBuilder extends RefCounted
+## Builds what the Master laid out between the buildings, see Garden. A path of the settlement's own kind is not built but trodden:
+## GroundBuilder lays it into the floor with the ways that are there already.
+
+
+static func build(k: CitadelKit, list: Array, look: Dictionary, lamp: Color) -> void:
+	for item: Dictionary in list:
+		if item["kind"] != "way" and ThreeTerraceCitadel.ruined(item["ward"]) <= 0.0:
+			_one(k, item, look, lamp)
+	k.at(Vector3.ZERO)
+	k.dyed = 0
+
+
+static func _one(k: CitadelKit, item: Dictionary, look: Dictionary, lamp: Color) -> void:
+	var row: Dictionary = Garden.kinds()[item["kind"]]
+	var at: PackedVector2Array = Garden.points(item)
+	var y: float = ThreeTerraceCitadel.FLOOR[int(item["ward"])]
+	if row.has("surface"):
+		k.at(Vector3.ZERO)
+		_strip(k, at, float(row["wide"]), y + 0.045, row["surface"])
+		return
+	if row.has("piece"):
+		var high: float = float(row.get("high", 1.0))
+		for i: int in range(1, at.size()):
+			var a: Vector2 = at[i - 1]
+			var b: Vector2 = at[i]
+			var n: int = maxi(1, roundi(a.distance_to(b) / float(row["long"])))
+			var one: float = a.distance_to(b) / n
+			for j: int in n:
+				var p: Vector2 = a.lerp(b, (j + 0.5) / n)
+				k.at(Vector3(p.x, y, p.y), rad_to_deg(atan2(-(b - a).y, (b - a).x)))
+				k.piece(row["piece"], Vector3.ZERO, 0.0, Vector3((one + 0.04) / float(row["long"]), high, 1.0), {"trim": look["lip"]} if item["kind"] == "rail" else {"ashlar": look["wall"]} if item["kind"] == "wall" else {})
+		return
+	k.at(Vector3(at[0].x, y, at[0].y), float(item["deg"]))
+	if row.has("grows"):
+		GroundBuilder._plant(k, Vector3.ZERO, look["plant"][0], 3.0, DeterministicStream.new(int(item["line"][0]) * 31 + int(item["line"][1])))
+	if row.has("fire"):
+		k.brazier(Vector3.ZERO, 0.85)
+	k.dyed = Dress.dye(item["hue"])
+	for t: Array in row.get("things", []):
+		k.piece(t[0], Vector3(t[1], t[2], t[3]), t[4], Vector3.ONE * float(t[5]), {"petal": "banner_blue_plain"} if item["hue"] != "" else {})
+	k.dyed = 0
+	if row.has("light"):
+		var l: Array = row["light"]
+		k.lamp(Vector3(l[0], l[1], l[2]), l[3], lamp, l[4])
+
+
+## A band of paving along a line, its corners filled.
+static func _strip(k: CitadelKit, at: PackedVector2Array, wide: float, y: float, tile: String) -> void:
+	var both: Array[PackedVector2Array] = sides(at, wide)
+	IslandBuilder.band(k, both[0], both[1], y, tile, 0.95)
+
+
+## The two edges of something this wide (half of it) along a line.
+static func sides(at: PackedVector2Array, wide: float) -> Array[PackedVector2Array]:
+	var left: PackedVector2Array = []
+	var right: PackedVector2Array = []
+	for i: int in at.size():
+		var before: Vector2 = (at[i] - at[maxi(i - 1, 0)]).normalized()
+		var after: Vector2 = (at[mini(i + 1, at.size() - 1)] - at[i]).normalized()
+		var way: Vector2 = (before + after).normalized() if before + after != Vector2.ZERO else before
+		var side: Vector2 = Vector2(-way.y, way.x) * wide / maxf(0.5, way.dot(after if after != Vector2.ZERO else before))
+		left.append(at[i] + side)
+		right.append(at[i] - side)
+	return [left, right]

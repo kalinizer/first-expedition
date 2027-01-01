@@ -246,6 +246,13 @@ static func _ground(plan: Dictionary, t: int) -> AStarGrid2D:
 				for x: int in range(floori(b.position.x / STEP), ceili(b.end.x / STEP) + 1):
 					if g.is_in_bounds(x, y) and Geometry2D.is_point_in_polygon(Vector2(x, y) * STEP, wall):
 						g.set_point_solid(Vector2i(x, y))
+	for bar: PackedVector2Array in Garden.bars(plan.get("garden", []), t):
+		var b: Rect2 = Rect2(bar[0], Vector2.ZERO).expand(bar[1]).grow(Garden.SOLID)
+		for y: int in range(floori(b.position.y / STEP), ceili(b.end.y / STEP) + 1):
+			for x: int in range(floori(b.position.x / STEP), ceili(b.end.x / STEP) + 1):
+				var p: Vector2 = Vector2(x, y) * STEP
+				if g.is_in_bounds(x, y) and Geometry2D.get_closest_point_to_segment(p, bar[0], bar[1]).distance_to(p) < Garden.SOLID:
+					g.set_point_solid(Vector2i(x, y))
 	return g
 
 
@@ -404,6 +411,7 @@ static func settle(c: CitadelState, laid: Dictionary) -> String:
 	if bad == "" and laid != c.laid:
 		c.laid_before = c.laid.duplicate(true)
 		c.laid = laid.duplicate(true)
+		Garden.make_way(c)
 	return bad
 
 

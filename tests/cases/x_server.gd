@@ -566,6 +566,9 @@ func _every_command() -> void:
 						args.append("Harrow End")
 					"laid":
 						args.append(_some_layout(s, rng))
+					"garden":
+						var at: Vector2 = Vector2(rng.range_f(-15, 15), rng.range_f(0, 30))
+						args.append(s.citadel.garden + [Garden.thing(rng.pick(["lamp", "bench"]), 0, [at]), Garden.thing("fence", 0, [at, at + Vector2(2, 1)])].slice(0, rng.range_i(1, 2)))
 					"count":
 						args.append(rng.range_i(0, 5))
 					"share":

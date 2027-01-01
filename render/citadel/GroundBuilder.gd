@@ -42,6 +42,14 @@ static func build(host: Node3D) -> Array[CitadelKit]:
 		out.append(k)
 		host.add_child(k.node())
 	Undergrowth.sow(host, grown, Vector3(ThreeTerraceCitadel.LANTERN_PLAZA.x, ThreeTerraceCitadel.LANTERN_PLAZA.y, 8.6))
+	(host as ThreeTerraceCitadel)._garden_node = null
+	if not ThreeTerraceCitadel.garden.is_empty():
+		var laid: CitadelKit = CitadelKit.new()
+		GardenBuilder.build(laid, ThreeTerraceCitadel.garden, look, lamp)
+		if laid._points.size() > 0:
+			(host as ThreeTerraceCitadel)._garden_node = laid.node()
+			host.add_child((host as ThreeTerraceCitadel)._garden_node)
+			out.append(laid)
 	var under: CitadelKit = CitadelKit.new()
 	under.fine = 0.0
 	SceneryBuilder.hold(under, look, rng)
@@ -218,12 +226,18 @@ static func outline(t: int, look: Dictionary, more: float = 0.0) -> PackedVector
 
 
 static func _floor(k: CitadelKit, t: int, look: Dictionary, lamp: Color, rng: DeterministicStream) -> void:
+	var ways: Array = _roads[t].duplicate()            # and the ones the Master laid, which nothing else has to keep clear of
+	for item: Dictionary in ThreeTerraceCitadel.garden:
+		if item["ward"] == t and item["kind"] in ["way", "paving", "boards"]:
+			var line: PackedVector2Array = Garden.points(item)
+			for i: int in range(1, line.size()):
+				ways.append(PackedVector2Array([line[i - 1], line[i]]))
 	var g: Vector3 = ThreeTerraceCitadel.RING[t]
 	var c: Vector2 = Vector2(g.x, g.y)
 	var y: float = ThreeTerraceCitadel.FLOOR[t]
 	var tile: String = look["floor"][t % (look["floor"] as Array).size()]
 	var edge: PackedVector2Array = outline(t, look)
-	_host.add_child(GroundMesh.build(edge, c, y, _roads[t], _walls(t), [tile, look["path"], Land.green(), Land.earth()], k.ruin, 300 + t * 17 + int(ThreeTerraceCitadel.variant["scatter"])))
+	_host.add_child(GroundMesh.build(edge, c, y, ways, _walls(t), [tile, look["path"], Land.green(), Land.earth()], k.ruin, 300 + t * 17 + int(ThreeTerraceCitadel.variant["scatter"])))
 	_edge(k, edge, c, y, look, lamp)
 
 
@@ -433,7 +447,8 @@ static func _houses(k: CitadelKit, t: int, look: Dictionary, lamp: Color, rng: D
 		if heaps >= 20 - t * 3:
 			break
 		_take(p, 1.8)
-		_heap(k, Vector3(p.x, ThreeTerraceCitadel.FLOOR[t], p.y), HEAPS[(heaps + first) % HEAPS.size()], turn, lamp)
+		if not Garden.lies(ThreeTerraceCitadel.garden, t, p, 1.2):         # what was laid there on purpose comes first
+			_heap(k, Vector3(p.x, ThreeTerraceCitadel.FLOOR[t], p.y), HEAPS[(heaps + first) % HEAPS.size()], turn, lamp)
 		heaps += 1
 
 
@@ -490,7 +505,7 @@ static func _plants(k: CitadelKit, t: int, look: Dictionary, rng: DeterministicS
 			continue
 		_take(p, 1.0)
 		left -= 1
-		_plant(k, Vector3(p.x, ThreeTerraceCitadel.FLOOR[t], p.y), look["plant"][i % 2], h, rng)
+		_plant(k if not Garden.lies(ThreeTerraceCitadel.garden, t, p, 0.6) else CitadelKit.new(), Vector3(p.x, ThreeTerraceCitadel.FLOOR[t], p.y), look["plant"][i % 2], h, rng)
 
 
 static func _plant(k: CitadelKit, p: Vector3, kind: String, h: float, rng: DeterministicStream) -> void:

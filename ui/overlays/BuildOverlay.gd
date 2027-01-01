@@ -6,6 +6,7 @@ class_name BuildOverlay extends SidePanel
 signal forge_requested
 signal room_requested(id: String)          # the building's own screen
 signal layout_requested(id: String)        # carry the buildings about; id is one that is to go up, or ""
+signal garden_requested()                   # lay paths, fences and flowers
 signal looked_at(id: String)               # the pad the camera should show
 
 const NARROW: float = 0.40
@@ -112,7 +113,10 @@ func _buildings() -> void:
 		var move: Button = UiKit.button("Move buildings", "", func() -> void:
 			layout_requested.emit("")
 			close(), "hand")
-		list.add_child(UiKit.pad(move, 0, 0, 0, 6))
+		var ground: Button = UiKit.button("Paths and garden", "", func() -> void:
+			garden_requested.emit()
+			close(), "hand")
+		list.add_child(UiKit.pad(UiKit.col([move, ground], 6), 0, 0, 0, 6))
 		list.move_child(list.get_child(-1), 0)
 	_left = UiKit.scroll(UiKit.pad(list, 0, 0, 8, 0))
 	if picked == "":

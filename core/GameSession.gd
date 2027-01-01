@@ -590,6 +590,7 @@ func upgrade_facility(station: String, plot: String = "") -> Dictionary:
 	var hands: HeroData = carpenter()
 	if hands != null:
 		hands.fatigue = minf(100.0, hands.fatigue + 15.0)
+	Garden.make_way(citadel)
 	note_level()
 	renown += int(Tables.economy("renown_building"))
 	Mastery.did(self, "building", 3.0)
@@ -610,6 +611,12 @@ func lay_out(laid: Dictionary) -> Dictionary:
 ## What a building is made of, or all of them. Looks only.
 func dress_building(id: String, part: String, choice: String) -> Dictionary:
 	var bad: String = Dress.choose(citadel, id, part, choice)
+	return no(bad) if bad != "" else OK
+
+
+## Paths, fences, lamps, flowers: all of what there shall be, and what is new of it is paid.
+func lay_garden(list: Array) -> Dictionary:
+	var bad: String = Garden.settle(citadel, list)
 	return no(bad) if bad != "" else OK
 
 

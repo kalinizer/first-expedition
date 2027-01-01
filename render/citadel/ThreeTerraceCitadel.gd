@@ -148,7 +148,7 @@ var _laid: Array = ["", 0, false]              # dimension and seed of what stan
 func _ready() -> void:
 	if get_child_count() == 0:
 		_laid = _wanted()
-		apply_layout(_laid[0], _laid[1], _laid[2], _laid[5])
+		apply_layout(_laid[0], _laid[1], _laid[2], _laid[5], _laid[6])
 		apply_wards(_laid[3])
 		_laid_by = get_instance_id()
 		_stand_up()
@@ -163,8 +163,8 @@ func _exit_tree() -> void:
 
 static func _wanted() -> Array:
 	var s: GameSession = null if Engine.is_editor_hint() else GameState.session
-	return ["", 0, false, [Wards.UNLOCKED, Wards.UNLOCKED], Quality.get_value("detail"), {}] if s == null or s.citadel.dimension == "" else [s.citadel.dimension, s.root, s.one_world,
-		[Wards.state(s.citadel, 2), Wards.state(s.citadel, 3)], Quality.get_value("detail"), s.citadel.laid.duplicate(true)]
+	return ["", 0, false, [Wards.UNLOCKED, Wards.UNLOCKED], Quality.get_value("detail"), {}, []] if s == null or s.citadel.dimension == "" else [s.citadel.dimension, s.root, s.one_world,
+		[Wards.state(s.citadel, 2), Wards.state(s.citadel, 3)], Quality.get_value("detail"), s.citadel.laid.duplicate(true), s.citadel.garden.duplicate(true)]
 
 
 ## What has been won back so far: from the session, so that a change of it builds the place again.
@@ -218,11 +218,11 @@ func fit_layout() -> void:
 	var want: Array = _wanted()
 	_laid_by = get_instance_id()
 	if want == _laid:
-		apply_layout(want[0], want[1], want[2], want[5])
+		apply_layout(want[0], want[1], want[2], want[5], want[6])
 		apply_wards(want[3])
 		return
 	_laid = want
-	apply_layout(want[0], want[1], want[2], want[5])
+	apply_layout(want[0], want[1], want[2], want[5], want[6])
 	apply_wards(want[3])
 	for c: Node in get_children():
 		remove_child(c)
@@ -266,6 +266,9 @@ static var _cells: Array[Dictionary] = []             # {rect, by}: what a made 
 static var _pads_home: Dictionary = {}
 static var _rooms_home: Array[Dictionary] = []
 static var _round_home: Array[Dictionary] = []
+static var garden: Array = []            # what the Master laid out between the buildings, see Garden
+static var _walks: Dictionary = {}       # per ward the ground one can walk on, once there are fences
+var _garden_node: MeshInstance3D
 static var dress: Dictionary = {}        # what each building was chosen to be made of, see Dress and FacilityBuilder
 var _dressed: Dictionary = {}            # the same, as this citadel stands now
 static var _laid_by: int = 0             # the citadel that moved things, so that it alone puts them back
@@ -355,7 +358,7 @@ static func _lay_cells(row: Dictionary) -> void:
 
 
 ## Moves the wards to where this dimension has them. Everything on a ward goes with it. "" puts it all back.
-static func apply_layout(id: String, root: int, own_sky: bool = false, laid: Dictionary = {}) -> void:
+static func apply_layout(id: String, root: int, own_sky: bool = false, laid: Dictionary = {}, laid_out: Array = []) -> void:
 	if _pads_home.is_empty():
 		_pads_home = PADS.duplicate(true)
 		_rooms_home = ROOMS.duplicate(true)
@@ -374,6 +377,8 @@ static func apply_layout(id: String, root: int, own_sky: bool = false, laid: Dic
 	OUTLINE.assign([PackedVector2Array(), PackedVector2Array(), PackedVector2Array()])
 	WARD_DISTANCE = 46.0
 	_plan = Layout.over(row.get("plan", {}), laid)
+	garden = laid_out if not _plan.is_empty() else []
+	_walks = {}
 	_moves = {}
 	_lay_cells(row)
 	if not _plan.is_empty():
@@ -594,6 +599,7 @@ static func path(from: Vector3, to: Vector3) -> Array[Vector3]:
 	for s: Vector3 in stops:
 		if terrace_of(p) == terrace_of(s):
 			var legs: Array[Vector3] = _round_walls(p, s) if _cells.is_empty() and _plan.is_empty() else _between_walls(p, s)
+			legs = _round_fences(p, s, legs)
 			legs.append(s)
 			for q: Vector3 in legs:
 				for w: Vector3 in _round_tables(p, q):
@@ -608,6 +614,42 @@ static func path(from: Vector3, to: Vector3) -> Array[Vector3]:
 		out.append(s)
 		p = s
 	return out
+
+
+## The same way again when a fence stands across it, over the ground square by square.
+static func _round_fences(p: Vector3, s: Vector3, legs: Array[Vector3]) -> Array[Vector3]:
+	if garden.is_empty():
+		return legs
+	var ward: int = terrace_of(p)
+	var at: Vector2 = Vector2(p.x, p.z)
+	var bars: Array[PackedVector2Array] = Garden.bars(garden, ward)
+	var clear: bool = true
+	for q: Vector3 in legs + ([s] as Array[Vector3]):
+		for bar: PackedVector2Array in bars:
+			clear = clear and Geometry2D.segment_intersects_segment(at, Vector2(q.x, q.z), bar[0], bar[1]) == null
+		at = Vector2(q.x, q.z)
+	if clear:
+		return legs
+	if not _walks.has(ward):
+		var plan: Dictionary = _plan.duplicate()
+		plan["garden"] = garden
+		_walks[ward] = Layout._ground(plan, ward)
+	var g: AStarGrid2D = _walks[ward]
+	var a: Vector2i = Layout._free_near(g, Vector2(p.x, p.z))
+	var b: Vector2i = Layout._free_near(g, Vector2(s.x, s.z))
+	if a == Vector2i.MAX or b == Vector2i.MAX:
+		return legs
+	var line: Array[Vector2] = Layout._straightened(g, g.get_id_path(a, b))
+	var out: Array[Vector3] = []
+	for q: Vector2 in line:
+		out.append(Vector3(q.x, s.y, q.y))
+	return out if not out.is_empty() else legs
+
+
+## Hidden while it is being changed, because the one who changes it draws it.
+func show_garden(on: bool) -> void:
+	if _garden_node != null:
+		_garden_node.visible = on
 
 
 ## The stairs to take from one ward to another: which, and 1 for the way they were built or -1 for the other. The shortest

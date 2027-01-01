@@ -144,6 +144,17 @@ func _step(t: String, gs: Node) -> void:
 				root.get_texture().get_image().save_png(_out.path_join(w[4] + ".png"))
 			_touch(b, false)
 			await _frames(3)
+		"draw":                      # draw <ward> <x y> <x y> ...: a finger over the ground, in metres
+			var high: float = _main.screen._plan["heights"][int(w[1])]
+			_touch(_px(Vector3(float(w[2]), high, float(w[3]))), true)
+			for j: int in range(4, w.size() - 1, 2):
+				for i: int in 12:
+					var d: InputEventScreenDrag = InputEventScreenDrag.new()
+					d.position = _px(Vector3(float(w[j - 2]), high, float(w[j - 1]))).lerp(_px(Vector3(float(w[j]), high, float(w[j + 1]))), (i + 1) / 12.0)
+					Input.parse_input_event(d)
+					await process_frame
+			_touch(_px(Vector3(float(w[-2]), high, float(w[-1]))), false)
+			await _frames(3)
 		"lantern":                   # lantern <n>: tap the lantern of the n-th of the dead
 			await _touch_tap(_px(_main.citadel.lantern_at(int(w[1])) + Vector3(0, 0.8, 0)))
 			await create_timer(0.5).timeout

@@ -8,9 +8,9 @@ Audit of `docs/BUILD_LIST.md` against the code at commit `3a88ac2` (branch `agen
 
 | State | Count |
 |---|---|
-| done | 14 |
+| done | 15 |
 | partly | 109 |
-| missing | 182 |
+| missing | 181 |
 | blocked | 12 |
 | needs redesign | 0 |
 | total | 317 |
@@ -320,7 +320,7 @@ All 25 are size S in BUILD_LIST and are `partly` here. The list says only what i
 | 265 | A film of 60 seconds with every movement, judged by people, next to FightReport numbers | partly | tests/MotionFilm.gd, tests/MotionReport.gd, tests/FightReport.gd exist; people judging not done; the film is a dev tool | 256 | tests/MotionFilm.gd, tests/MotionReport.gd, tests/FightReport.gd | Run MotionFilmRun; have two people judge the film |
 | 266 | Put any building anywhere on open ground, turn it, move it later | done | core/citadel/Layout.gd, LayoutOverlay: every building and open plot, any open ward, 5-degree turns up to 35 each way (the camera never turns, so a door must still be seen), swap by dropping on another; x_layout; played in the real client | 272 | core/world/HomePlan.gd, core/citadel/CitadelState.gd, ui/overlays/BuildOverlay.gd | Place a building on free ground; check it can be turned and moved |
 | 267 | Green and red ground while holding a building, and the walk shown beneath | done | LiftedHouses.show_plan: green or red footprint and the reason in words; way on foot with metres and seconds; x_layout, seen in the client | 266 | ui/overlays/BuildOverlay.gd, core/world/HomePlan.gd, render/world/Pieces.gd | Hold a building; check green and red ground and the walk |
-| 268 | Paths, fences, hedges, lamps, benches, flags, flower beds to lay with the finger | missing | nothing found: searched hedge, fence, flower bed in core, ui; render/world/Undergrowth.gd:2 scatters flowers at random | 266 | ui/overlays/BuildOverlay.gd, render/world/Undergrowth.gd, core/world/HomePlan.gd | Lay a fence with one finger; check it exists |
+| 268 | Paths, fences, hedges, lamps, benches, flags, flower beds to lay with the finger | done | Garden.gd, GardenBuilder, GardenOverlay, data/garden.json; x_layout _garden, x_server; drawn in the client | 266 | ui/overlays/BuildOverlay.gd, render/world/Undergrowth.gd, core/world/HomePlan.gd | Lay a fence with one finger; check it exists |
 | 269 | Roof, wall, door and colour for each building, from what your world has | done | Dress.gd, DressPicker, data/dress.json; x_layout _dress; seen in the client | 266 | render/citadel/FacilityBuilder.gd, core/world/HomeWorld.gd, data/home.json | Pick a roof and colour; check the building changes |
 | 270 | The inside too: move beds, tables, shelves | missing | nothing found: searched furniture; ui/overlays/QuartersOverlay.gd:53 moves people between rooms, not furniture | 266 | ui/overlays/QuartersOverlay.gd, render/citadel/FacilityBuilder.gd | Move a bed; check it moves inside |
 | 271 | Trophies and finds from floors to put up where everybody sees them | missing | nothing found: searched trophy, trophies in core, ui, render | 52 | render/citadel/SceneryBuilder.gd, core/world/Holdings.gd | Clear a floor; place a find on a wall; check it shows |
