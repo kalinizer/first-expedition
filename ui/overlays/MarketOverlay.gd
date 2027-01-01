@@ -5,7 +5,7 @@ var _said: Label
 
 
 func _ready() -> void:
-	setup("Market", "gift", 0.42)
+	setup("What will you trade?", "gift", 0.42)
 	_said = UiKit.para("", 15, UiKit.GOLD)
 	foot.add_child(_said)
 	_refresh()

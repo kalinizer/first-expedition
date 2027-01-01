@@ -11,7 +11,7 @@ var _note: VBoxContainer
 
 
 func _ready() -> void:
-	setup("Composition Altar", "stone", 0.42)
+	setup("Which stones become one?", "stone", 0.42)
 	_ring = Control.new()
 	_ring.custom_minimum_size.y = 178
 	_ring.draw.connect(_draw_ring)

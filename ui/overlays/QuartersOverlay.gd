@@ -7,7 +7,7 @@ var _said: Label
 
 
 func _ready() -> void:
-	setup("Who sleeps where", 1.0, 1.0, true, "bed")
+	setup("Who sleeps where?", 1.0, 1.0, true, "bed")
 	_said = UiKit.fit("", 15, UiKit.SOFT)
 	head(_said)
 	title_row.get_child(-2).visible = false          # the fitted label does the pushing

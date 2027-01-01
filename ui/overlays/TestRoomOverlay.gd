@@ -9,7 +9,7 @@ var _said: String = ""
 
 
 func _ready() -> void:
-	setup("Side room", 1.0, 1.0, true, "door")
+	setup("Who goes into the side room?", 1.0, 1.0, true, "door")
 	_cols = UiKit.row([], 16)
 	_cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.add_child(_cols)

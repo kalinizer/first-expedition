@@ -5,8 +5,25 @@ class_name Soundscape extends Node
 
 const FIGHT_SOUNDS: Dictionary = {"part_break": "part_break", "scavenge": "scavenge", "shop": "shop", "barricade": "plant", "structure_down": "part_break"}
 
+const HUSH: float = 0.5              # seconds of nothing before the heaviest blows
+const LATE: float = 0.25             # a blow that has not come by then was stopped
+## Each land of the Tower has one sound that is heard there and nowhere else in the game, see tools/sound/derived.py.
+const LAND: Dictionary = {"Goblin Frontier": "land_frontier", "The Drowned Streets": "land_drowned", "The Nest": "land_nest",
+	"The White Road": "land_white", "The Frozen Bastion": "land_bastion"}
+const LAND_EVERY: Vector2 = Vector2(22.0, 45.0)      # seconds between two of it
+const NEAR: float = 9.0              # metres from the eye at which cloth and breath are heard
+
 var main: Node                       # Main.gd
 var _ended: bool = false
+var _coming: Dictionary = {}          # uid -> when its heavy blow lands, in the fight's seconds
+var _land_in: float = 8.0             # seconds until the land is heard
+var _step_in: float = 2.0             # until somebody crosses a floor at home
+var _door_in: float = 7.0             # until a door is shut
+var _steps: int = 0                   # how many more of that crossing
+var _close_in: float = 1.0            # until the one close by breathes or moves
+var _stirred: bool = false
+var _song: String = ""                # which singing of the lullaby has been heard
+var _songs_of: int = 0                # of which account
 
 
 func _ready() -> void:
@@ -16,7 +33,13 @@ func _ready() -> void:
 func _on_tick(s: CombatSimulator) -> void:
 	for e: Dictionary in s.events:
 		if FIGHT_SOUNDS.has(e["t"]):
+			around(s, e)
 			Sound.play(FIGHT_SOUNDS[e["t"]])
+			Sound.behind = false
+		elif e["t"] == "heavy_windup_telegraph" and bool(e.get("blow", false)) and heaviest(s.unit(int(e["uid"]))):
+			_coming[int(e["uid"])] = s.time + float(e["remaining_time"])
+		elif e["t"] == "impact":
+			_coming.erase(int(e.get("by", -1)))
 
 
 func _process(delta: float) -> void:
@@ -38,6 +61,14 @@ func _process(delta: float) -> void:
 	else:
 		for id: String in Sound.LOOPS:
 			Sound.loop(id, wanted.has(id), wanted.get(id, 0.0))
+	Sound.thin(fallen(main.arena.sim) if in_tower else 0.0)
+	Sound.silence(in_tower and not GameState.paused and hushed(main.arena.sim, _coming, float(maxi(1, GameState.speed))))
+	if in_tower and not GameState.paused and main.arena.sim.outcome == "":
+		_land(main.arena.sim, delta)
+	elif not in_tower and not watching and GameState.session != null and main.citadel != null and main.hud != null:
+		_house(GameState.session, delta)
+		_lullaby(GameState.session)
+		_close(GameState.session, delta)
 	Sound.advance(delta)
 
 
@@ -52,8 +83,163 @@ static func tower_mix(sim: CombatSimulator, paused: bool) -> Dictionary:
 		out["rain"] = -6.0
 	if sim.ctl.slowmo and not paused:
 		return {music: -20.0, "heartbeat_slow": 2.0}        # no air either: the world drops away and your own pulse is left
-	out[music] = -16.0 if paused else -5.0
+	out[music] = (-16.0 if paused else -5.0) - 6.0 * fallen(sim)       # and see Sound.thin: it loses its low end as well
 	return out
+
+
+func _land(sim: CombatSimulator, delta: float) -> void:
+	_land_in -= delta
+	if _land_in <= 0.0:
+		_land_in = randf_range(LAND_EVERY.x, LAND_EVERY.y)
+		if LAND.has(sim.bp.biome_type):
+			Sound.play(LAND[sim.bp.biome_type], -6.0)
+
+
+## How many seconds pass between two crossings of a floor, with this many at home. Fewer people, longer quiet.
+static func household(at_home: int, night: bool) -> float:
+	return INF if at_home <= 0 else clampf(30.0 / at_home, 1.6, 30.0) * (3.0 if night else 1.0)
+
+
+## The house as it is heard: feet and doors, as many as there are people. Whoever is gone is a gap in it.
+func _house(s: GameSession, delta: float) -> void:
+	var hour: float = s.clock.smooth_hour()
+	var every: float = household(s.heroes.size(), hour < 6.0 or hour >= 22.0)
+	if is_inf(every):
+		return
+	_step_in -= delta
+	_door_in -= delta
+	if _steps > 0 and _step_in <= 0.0:
+		_steps -= 1
+		_step_in = randf_range(0.42, 0.55) if _steps > 0 else every * randf_range(0.7, 1.3)
+		Sound.play("step_earth" if randf() < 0.6 else "step_stone", -15.0, randf_range(0.9, 1.05), true)
+	elif _step_in <= 0.0:
+		_steps = randi_range(3, 5)
+	if _door_in <= 0.0:                      # shut somewhere inside, so it comes through a wall
+		_door_in = every * randf_range(2.4, 3.6)
+		Sound.behind = true
+		Sound.play("thud", -10.0, 0.75, true)
+		Sound.behind = false
+
+
+## When it is sung at home it is heard once. Opening the account again does not sing it again.
+func _lullaby(s: GameSession) -> void:
+	var now: String = "" if s.lullaby.is_empty() else "%d %s" % [int(s.lullaby["sung"]), s.lullaby["whole"]]
+	if _songs_of != s.root:
+		_songs_of = s.root
+		_song = now
+	elif now != _song:
+		_song = now
+		if now != "":
+			Sound.tune(Lullaby.notes(s.lullaby), -8.0, 0.5)
+
+
+## Who is close to the eye: the one whose page is open, or the nearest in the courtyard when the camera is down among them.
+func _near(s: GameSession) -> HeroData:
+	if main.dossier != null and main.dossier.hero_id != "":
+		return s.hero(main.dossier.hero_id)
+	if main.screen != null or main.crowd == null or main.camera == null:
+		return null
+	var best: HeroData = null
+	var least: float = NEAR
+	for h: HeroData in s.heroes:
+		var far: float = main.camera.global_position.distance_to(main.crowd.position_of(h.hero_id)) if main.crowd.actors.has(h.hero_id) else INF
+		if far < least:
+			least = far
+			best = h
+	return best
+
+
+func _close(s: GameSession, delta: float) -> void:
+	_close_in -= delta
+	if _close_in > 0.0:
+		return
+	var h: HeroData = _near(s)
+	_close_in = randf_range(2.2, 3.8) if h != null else 0.5
+	if h == null:
+		return
+	_stirred = not _stirred                  # a breath, then a movement
+	if _stirred:
+		var woman: bool = LiveFigures.kind_of(ModularSpriteAssembler.hero_layers(h.visual, h.star_rank, h.engraving_awake, h.weapon_broken())) in ["woman", "star_her"]
+		Sound.play("breath_w" if woman else "breath_m", -17.0, 0.93 + 0.14 * float(absi(hash(h.hero_id)) % 100) / 99.0, true)
+	else:
+		Sound.play("cloth", -10.0, 1.0, true)
+		if str(h.visual.get("body", "")) in ["body_mail", "body_plate"]:
+			Sound.play("mail", -12.0, 1.0, true)
+
+
+## The blows that are worth a held breath: a boss's, or something as big as one.
+static func heaviest(u: CombatUnit) -> bool:
+	return u != null and u.team != 0 and (u.boss or u.radius > 0.7)
+
+
+## Whether the last half second before one of them lands has begun. Blows that are over, or were stopped, are forgotten.
+static func hushed(sim: CombatSimulator, coming: Dictionary, speed: float) -> bool:
+	var still: bool = false
+	for uid: int in coming.keys():
+		var u: CombatUnit = sim.unit(uid)
+		var left: float = (float(coming[uid]) - sim.time) / speed
+		if u == null or u.dead or u.stagger > 0.0 or left < -LATE or sim.outcome != "":
+			coming.erase(uid)
+		elif left <= HUSH:
+			still = true
+	return still
+
+
+## Whether there is a wall between this place and every one of ours who is still standing.
+static func walled(sim: CombatSimulator, at: Vector2) -> bool:
+	var any: bool = false
+	for u: CombatUnit in sim.units:
+		if u.hero == null or u.team != 0 or u.dead or u.gone:
+			continue
+		any = true
+		var open: bool = not sim.bp.walls.any(func(w: Dictionary) -> bool: return (u.pos.x - float(w["x"])) * (at.x - float(w["x"])) < 0.0)
+		if open and sim.bp.land != null:
+			open = not sim.bp.land.walls.any(func(w: Dictionary) -> bool: return Geometry2D.segment_intersects_segment(u.pos, at, w["a"], w["b"]) != null)
+		if open:
+			return false
+	return any
+
+
+## Sets how what an event sounds like is heard: dulled when it happens behind a wall. Whoever calls it sets Sound.behind back.
+static func around(sim: CombatSimulator, e: Dictionary) -> void:
+	var at: Variant = e.get("at")
+	var u: CombatUnit = sim.unit(int(e["uid"])) if e.has("uid") else null
+	Sound.behind = walled(sim, u.pos) if u != null else walled(sim, at) if at is Vector2 else false
+
+
+## What was struck, by what it wears or what it is made of.
+static func surface(u: CombatUnit) -> String:
+	var worn: String = str(u.hero.visual.get("body", "")) if u.hero != null else ""
+	if u.hero == null:
+		var layers: Array = MonsterFactory.row(u.kind).get("layers", [])
+		worn = str(layers[0]) if not layers.is_empty() else ""
+	if worn == "body_statue":
+		return "smash"
+	if worn in ["body_plate", "body_castellan"]:
+		return "block"
+	if worn == "body_mail":
+		return "mail"
+	if worn in ["body_drake", "body_dragon", "body_egg"]:
+		return "snap"
+	return "punch"
+
+
+## The rest of a blow, under the weapon's own sound: what it landed on, and the weight of it when what it landed on is big.
+static func under(u: CombatUnit) -> void:
+	Sound.play(surface(u), -9.0, 1.0, true)
+	if u.boss or u.radius > 0.7:
+		Sound.play("thud", -7.0, 0.7, true)
+
+
+## The share of the squad that is not standing any more.
+static func fallen(sim: CombatSimulator) -> float:
+	var ours: int = 0
+	var gone: int = 0
+	for u: CombatUnit in sim.units:
+		if u.hero != null and u.team == 0:
+			ours += 1
+			gone += int(u.dead)
+	return 0.0 if ours == 0 else float(gone) / ours
 
 
 ## The anvil only rings while somebody is forging, and both it and the Memorial's chimes get nearer

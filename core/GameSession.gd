@@ -64,6 +64,8 @@ var last_rank: int = 0                    # my place on the board at the last da
 var gentle_start: bool = false            # late things wait until they have a use. Accounts older than this have seen them, see shows_from()
 var undo_log: Array = []                # what was arranged today and can be taken back, see Undo
 var undoing: int = 0                    # a command inside another is part of it. Never saved
+var greeted: bool = false                # the first person has asked where they are
+var lullaby: Dictionary = {}             # a song begun by one and finished by another, see Lullaby
 var everyone: String = ""                # an order to the whole settlement, until dawn: "train", "rest" or ""
 var patrol_day: int = 0                   # the day patrols_today counts for
 var patrols_today: int = 0                # patrols that brought something home on that day
@@ -592,6 +594,24 @@ func post_plan() -> Array[Dictionary]:
 ## Takes back the last thing arranged today, see Undo.
 func undo() -> Dictionary:
 	return Undo.back(self)
+
+
+## True once, on the first day, when one person has arrived and nobody has asked anything yet.
+func would_greet() -> bool:
+	return not greeted and decision.is_empty() and raid == null and heroes.size() == 1 and heroes[0].expeditions == 0 and floors_cleared == 0 and memorial.fallen.is_empty() and clock.day() == 1
+
+
+## The first choice there is, within the first minute: what the one who has just arrived is told.
+func greet() -> Dictionary:
+	if not would_greet():
+		return no("Nobody is waiting to be told where they are")
+	greeted = true
+	var h: HeroData = heroes[0]
+	var values: Dictionary = {"subject": h.given_name(), "fairy": Tables.word("fairy")}
+	for ev: Dictionary in Tables.table("events")["events"]:
+		if ev["when"] == "arrival":
+			decision = {"id": ev["id"], "subject": h.hero_id, "friend": "", "values": values, "title": str(ev["title"]).format(values), "text": str(ev["text"]).format(values)}
+	return OK
 
 
 func _called(id: String) -> String:
@@ -3266,7 +3286,7 @@ func _next_decision(r: Dictionary) -> Dictionary:
 		if e["kind"] == "refusal" and survivors.has(e["hero"]):
 			refused = e
 	for ev: Dictionary in Tables.table("events")["events"]:
-		if ev["when"] in ["dawn", "revolt", "truth", "fairy", "village", "season", "saga", "errand", "read", "star", "watcher", "rift", "book", "ending"]:      # those have a morning of their own
+		if ev["when"] in ["dawn", "revolt", "truth", "fairy", "village", "season", "saga", "errand", "read", "star", "watcher", "rift", "book", "ending", "arrival"]:      # those have a morning of their own
 			continue
 		var d: Dictionary = {"id": ev["id"], "subject": "", "friend": "", "values": {"fairy": Tables.word("fairy")}}
 		match ev["when"]:
@@ -4055,6 +4075,7 @@ func _dawn(rng: DeterministicStream) -> void:
 	Pairs.dawn(self)
 	LastWish.dawn(self)
 	Keepsake.dawn(self)
+	Lullaby.dawn(self)
 	Mourning.dawn(self)
 	Quirks.dawn(self)
 	Selves.dawn(self)
@@ -4231,7 +4252,7 @@ func to_dict() -> Dictionary:
 		"deeds": deeds.duplicate(true), "called": called.duplicate(), "wish": wish.duplicate(true), "company": company.duplicate(true), "village": village.duplicate(true), "village_last": village_last, "saga": saga.duplicate(true), "season": season.duplicate(true), "recent": recent.duplicate(true),
 		"strike": strike.duplicate(true), "proposals": proposals.duplicate(true), "evolve": evolve.duplicate(true),
 		"last_fight": last_fight.merged({"log": raid.log.duplicate(true), "hand": raid.hand_left.duplicate()}, true) if raid != null and raid.recording else last_fight, "spared": spared.duplicate(),
-		"undo_log": undo_log.duplicate(true),
+		"undo_log": undo_log.duplicate(true), "greeted": greeted, "lullaby": lullaby.duplicate(true),
 	}
 
 
@@ -4247,10 +4268,11 @@ static func from_dict(d: Dictionary) -> GameSession:
 	for row: Dictionary in d["heroes"]:
 		s.heroes.append(HeroData.from_dict(row))
 	s.wishes = (d.get("wishes", []) as Array).duplicate(true)
-	for k: String in ["cursors", "rivals", "salin", "vows", "echoes", "testroom", "taken_names", "mourning", "grief_for", "collapsed", "raid_start", "report", "decision", "trial", "ruins", "mock", "told", "haunted", "known", "left", "grudge", "deeds", "called", "wish", "company", "village", "season", "strike", "last_fight", "spared", "saga", "lore", "offer", "taken", "caches", "parleys", "pairs", "recipes", "mesh", "wild", "market", "mastery", "bosses", "ambitions", "rift", "book", "ending", "course", "star_news", "watched", "accounts", "mornings", "hearth", "lid", "ways", "beds"]:
+	for k: String in ["cursors", "rivals", "salin", "vows", "echoes", "testroom", "taken_names", "mourning", "grief_for", "collapsed", "raid_start", "report", "decision", "trial", "ruins", "mock", "told", "haunted", "known", "left", "grudge", "deeds", "called", "wish", "company", "village", "season", "strike", "last_fight", "spared", "saga", "lore", "offer", "taken", "caches", "parleys", "pairs", "recipes", "mesh", "wild", "market", "mastery", "bosses", "ambitions", "rift", "book", "ending", "course", "star_news", "watched", "accounts", "mornings", "hearth", "lid", "ways", "beds", "lullaby"]:
 		s.set(k, (d.get(k, {}) as Dictionary).duplicate(true))
 	s.village_last = int(d.get("village_last", 0))
 	s.undo_log = (d.get("undo_log", []) as Array).duplicate(true)
+	s.greeted = d.get("greeted", false)
 	s.last_mock_day = d.get("last_mock_day", 0)
 	s.nemesis = (d.get("nemesis", {}) as Dictionary).duplicate(true)
 	s.support.assign(d.get("support", []))

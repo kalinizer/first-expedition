@@ -196,7 +196,7 @@ func _more(rest: VBoxContainer) -> Button:
 func _open_rest(rest: VBoxContainer) -> void:
 	var s: Sheet = Sheet.new()
 	page.add_child(s)
-	s.setup("What you know about this floor", 0.7, 0.9, true, "eye")
+	s.setup("What do you know of this floor?", 0.7, 0.9, true, "eye")
 	rest.get_parent().remove_child(rest)
 	rest.visible = true
 	s.body.add_child(UiKit.scroll(UiKit.pad(rest, 0, 0, 8, 0)))

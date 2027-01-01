@@ -700,7 +700,7 @@ func _hear_fight(s: CombatSimulator) -> void:
 			flash_reason(str(e["why"]), 7.0)
 		elif e["t"] == "late":
 			flash_reason(str(e["line"]), 3.0)
-	if not Captions.on:
+	if not Captions.wanted():
 		return
 	for e: Dictionary in s.events:
 		var word: String = Captions.words(s, e)

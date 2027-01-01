@@ -20,7 +20,7 @@ var _landed: bool = false
 
 
 func _ready() -> void:
-	setup("Summoning Plaza", "summon", 0.38)
+	setup("Who will you call?", "summon", 0.38)
 	_stage = Control.new()
 	_stage.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_stage.visible = false

@@ -21,7 +21,7 @@ static var _last: Dictionary = {}     # {root, floor, squad, leader, plan}
 
 
 func _ready() -> void:
-	setup("Tower Expedition", 1.0, 1.0, true, "tower")
+	setup("Who goes up?", 1.0, 1.0, true, "tower")
 	var s: GameSession = GameState.session
 	_floor = s.highest_open_floor()
 	_cols = UiKit.row([], 16)
@@ -464,7 +464,7 @@ func _read_all(said: Label, more: Array[String]) -> Button:
 	var b: Button = UiKit.button("", "", func() -> void:
 		var page: Sheet = Sheet.new()
 		add_child(page)
-		page.setup("Before the door", 0.7, 0.9, true, "eye")
+		page.setup("What waits past the door?", 0.7, 0.9, true, "eye")
 		var list: VBoxContainer = UiKit.col([], 12)
 		for text: String in more:
 			list.add_child(UiKit.para(text, 15, UiKit.TEXT))

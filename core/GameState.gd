@@ -355,6 +355,10 @@ func undo() -> Dictionary:
 	return _done(session.undo(), "undo", [])
 
 
+func greet() -> Dictionary:
+	return _done(session.greet(), "greet", [])
+
+
 func fill_posts() -> Dictionary:
 	return _done(session.fill_posts(), "fill_posts", [])
 

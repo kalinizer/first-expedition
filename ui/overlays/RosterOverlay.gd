@@ -11,12 +11,12 @@ var picked: String = ""
 var _tabs: HBoxContainer
 var comparing: bool = false            # two are being chosen, to be put side by side
 var pair: Array[String] = []
-var _compare: Button                   # in the head line, underlined while two are being chosen
+var _compare: Button                   # under the list, always in reach
 var _ask: LineEdit                     # the question put to what has happened, see Search
 
 
 func _ready() -> void:
-	setup("People", "person", 0.34)
+	setup("Who lives here?", "person", 0.34)
 	_tabs = UiKit.row([], 0)
 	panel.get_child(0).add_child(_tabs)
 	panel.get_child(0).move_child(_tabs, 1)
@@ -25,10 +25,9 @@ func _ready() -> void:
 		pair.clear()
 		tab = "all"
 		_refresh())
-	title_row.add_child(_compare)
-	title_row.move_child(_compare, title_row.get_child_count() - 2)
+	foot.add_child(_compare)
 	_ask = LineEdit.new()
-	_ask.placeholder_text = "Who did what?"
+	_ask.placeholder_text = "A name, or a deed"
 	_ask.clear_button_enabled = true
 	_ask.custom_minimum_size.y = UiKit.TOUCH
 	_ask.text_changed.connect(func(_text: String) -> void: _refresh())
@@ -47,6 +46,7 @@ func _refresh() -> void:
 		return
 	var sets: Dictionary = {"all": s.heroes.duplicate(), "rest": s.heroes.filter(func(h: HeroData) -> bool: return h.station == "barracks" and not WoundTag.hurt(h)), "hurt": s.heroes.filter(WoundTag.hurt)}
 	_ask.visible = tab == "deeds"
+	heading.text = "Who did what?" if tab == "deeds" else "Who lives here?"
 	for t: Array in [["all", "All"], ["rest", "Resting"], ["hurt", "Hurt"], ["deeds", "Deeds"]]:
 		_tabs.add_child(UiKit.grow(UiKit.tab("%s %d" % [t[1], (sets[t[0]] as Array).size()] if sets.has(t[0]) else str(t[1]), tab == t[0], func() -> void:
 			tab = t[0]
@@ -55,8 +55,8 @@ func _refresh() -> void:
 	if tab == "deeds":
 		_deeds(s)
 		return
-	_compare.visible = s.heroes.size() >= 2
-	_compare.text = "Stop" if comparing else "Compare"
+	_compare.visible = s.heroes.size() >= 2 and tab != "deeds"
+	_compare.text = "Stop comparing" if comparing else "Compare two"
 	if comparing:
 		body.add_child(UiKit.para("Tap two people.", 15, UiKit.MARK))
 	var people: Array = sets[tab]

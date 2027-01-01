@@ -15,7 +15,7 @@ var _told: Label
 
 
 func _ready() -> void:
-	setup("Settings", 0.86, 0.90, true, "gear")
+	setup("What should change?", 0.86, 0.90, true, "gear")
 	var left: VBoxContainer = UiKit.col([UiKit.section("Sound")], 8)
 	for row: Array in [["Music", "music"], ["Effects", "effects"]]:
 		left.add_child(_slider(row[0], row[1]))
@@ -47,7 +47,7 @@ func _ready() -> void:
 		Buzz.on = not Buzz.on
 		_save("vibration", Buzz.on)
 		Buzz.feel("order"), "alert", "pause"))
-	left.add_child(_switch("Captions", func() -> bool: return Captions.on, func() -> void:
+	left.add_child(_switch("Captions", Captions.wanted, func() -> void:
 		Captions.on = not Captions.on
 		_save("captions", Captions.on), "sound", "mute"))
 	left.add_child(UiKit.pad(UiKit.section("Fights"), 0, 6, 0, 0))

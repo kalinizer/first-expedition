@@ -19,7 +19,7 @@ static func make(of: ThreeTerraceCitadel) -> LandOverlay:
 
 
 func _ready() -> void:
-	setup("More land", "shovel", 0.38)
+	setup("Which land next?", "shovel", 0.38)
 	_said = UiKit.para("", 15, UiKit.GOLD)
 	_shape = MeshInstance3D.new()
 	_shape.mesh = _mesh

@@ -24,7 +24,7 @@ const SYSTEMS: Array[Array] = [
 
 const MASTERS_FROM: int = RivalMasters.BOARD_FROM      # until then there is enough to do at home. The board goes on moving, and pays, all the same
 
-static var _told: Dictionary = {}        # account seed -> {id: true}, for as long as the app is open
+static var _told: Dictionary = {}        # account seed -> {id: true}; kept on the device, so a tip is said once for good
 static var _looked: Dictionary = {}      # account seed -> true once a dossier has been read
 
 
@@ -72,20 +72,44 @@ static func revealed(s: GameSession, id: String) -> bool:
 	return s.floors_cleared >= 3
 
 
-## The next thing worth introducing, or "". Marks it as told. An account opened for the first time in
-## this session starts with everything it already has, so nobody hears the tour twice.
-static func next_news(s: GameSession) -> String:
+## What has been said about this account already. One this device has never heard of starts with everything it has,
+## so nobody gets the tour of a place they have lived in.
+static func _said(s: GameSession) -> Dictionary:
+	if s.heroes.is_empty() and not been_up(s) and _told.has(s.root) and not (_told[s.root] as Dictionary).is_empty():
+		_told.erase(s.root)                   # the same seed begun again
+		_keep(s.root, {})
 	if not _told.has(s.root):
+		var c: ConfigFile = ConfigFile.new()
+		c.load(Sound.settings_path)
 		_told[s.root] = {}
-		if been_up(s):
-			for row: Array in SYSTEMS:
-				if revealed(s, row[0]):
-					_told[s.root][row[0]] = true
+		if c.has_section_key("tips", str(s.root)) and not (s.heroes.is_empty() and not been_up(s)):
+			for id: String in c.get_value("tips", str(s.root)):
+				_told[s.root][id] = true
+		else:
+			if been_up(s):
+				for row: Array in SYSTEMS:
+					if revealed(s, row[0]):
+						_told[s.root][row[0]] = true
+			_keep(s.root, _told[s.root])
+	return _told[s.root]
+
+
+static func _keep(root: int, said: Dictionary) -> void:
+	var c: ConfigFile = ConfigFile.new()
+	c.load(Sound.settings_path)
+	c.set_value("tips", str(root), said.keys())
+	c.save(Sound.settings_path)
+
+
+## The next thing worth introducing, or "". Marks it as told.
+static func next_news(s: GameSession) -> String:
+	var said: Dictionary = _said(s)
 	for row: Array in SYSTEMS:
 		if CitadelState.rows().has(row[0]) and int(CitadelState.rows()[row[0]]["build_cost"]) > 0 and not been_up(s):
 			continue                             # the first day is for the five people, not for carpentry
-		if revealed(s, row[0]) and not _told[s.root].has(row[0]):
-			_told[s.root][row[0]] = true
+		if revealed(s, row[0]) and not said.has(row[0]):
+			said[row[0]] = true
+			_keep(s.root, said)
 			return row[1]
 	return ""
 

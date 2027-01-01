@@ -21,6 +21,11 @@ func run() -> void:
 	await _undo_on_screen(g)
 	await _search(g)
 	await _side_by_side(g)
+	await _questions(g)
+	await _first_choice(g)
+	await _tips(g)
+	_without_sound()
+	await _paper_and_wood()
 	g.session = was
 	UiKit.set_left_handed(false)
 	DirAccess.remove_absolute(Sound.settings_path)
@@ -434,3 +439,208 @@ func _side_by_side(g: Node) -> void:
 			check(page.panel.get_global_rect().end.x <= at.x + 1.0, "it fits %s" % at)
 		port.queue_free()
 		await _wait()
+
+
+## Every page is headed by the question it answers. Reports of what has already happened, a contract and places called by name are not.
+func _questions(g: Node) -> void:
+	var titles: Array[String] = []
+	var said: RegEx = RegEx.create_from_string("\\.setup\\(\"([^\"]+)\"|\\tsetup\\(\"([^\"]+)\"")
+	var folders: Array[String] = ["res://ui"]
+	while not folders.is_empty():
+		var folder: String = folders.pop_back()
+		for sub: String in DirAccess.get_directories_at(folder):
+			folders.append(folder + "/" + sub)
+		for file: String in DirAccess.get_files_at(folder):
+			if file.ends_with(".gd"):
+				for m: RegExMatch in said.search_all(FileAccess.get_file_as_string(folder + "/" + file)):
+					titles.append(m.get_string(1) + m.get_string(2))
+	check(titles.size() > 25, "the pages' titles were found (%d)" % titles.size())
+	var not_asked: Array = titles.filter(func(t: String) -> bool: return not t.ends_with("?"))
+	check(not_asked.is_empty(), "each is a question: %s" % str(not_asked))
+	var s: GameSession = account(95, 2)
+	s.floors_cleared = 12
+	g.session = s
+	for at: Vector2i in SMALL:
+		var port: SubViewport = _port(at)
+		var drawer: ArchiveOverlay = ArchiveOverlay.new()
+		port.add_child(drawer)
+		await _wait()
+		for tab: String in ArchiveOverlay.ASKS:
+			drawer.tab = tab
+			drawer._show()
+			await _wait()
+			check(drawer.heading.text == ArchiveOverlay.ASKS[tab] and not _trimmed(drawer.heading), "%s is headed %s on %s" % [tab, drawer.heading.text, at])
+		port.queue_free()
+		await _wait()
+		port = _port(at)
+		var people: RosterOverlay = RosterOverlay.new()
+		port.add_child(people)
+		await _wait(5)
+		check(not _trimmed(people.heading), "the question fits the narrow panel on %s" % at)
+		people.tab = "deeds"
+		people._refresh()
+		await _wait()
+		check(people.heading.text == "Who did what?", "and changes with what the panel shows")
+		port.queue_free()
+		await _wait()
+
+
+static func _trimmed(l: Label) -> bool:
+	return l.get_theme_font("font").get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, l.get_theme_font_size("font_size")).x > l.size.x - 2.0
+
+
+## The first choice comes with the first person, and every answer to it costs something.
+func _first_choice(g: Node) -> void:
+	var s: GameSession = GameSession.begin(96, "Standard")
+	check(not s.would_greet(), "nothing is asked before anybody has arrived")
+	check(s.summon("normal")["ok"] and s.would_greet(), "the first arrival has a question")
+	var before: Dictionary = s.to_dict()
+	g.session = s
+	var port: SubViewport = _port(SMALL[1])
+	var hud: MasterCommandHUD = MasterCommandHUD.new()
+	var opened: Array[String] = []
+	hud.open_requested.connect(func(w: String) -> void: opened.append(w))
+	port.add_child(hud)
+	await _wait(6)
+	check(opened == ["decision"] and s.decision.get("id", "") == "first_night", "the base asks it at once, and once")
+	check(not s.greet()["ok"], "never again")
+	check(GameSession.from_dict(s.to_dict()).greeted, "which the save remembers")
+	var page: DecisionOverlay = DecisionOverlay.new()
+	port.add_child(page)
+	await _wait(6)
+	var said: Array = page.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
+	check(said.has("What do you tell them?") and said.has("Day 1, in the plaza"), "it is headed by its question")
+	port.queue_free()
+	await _wait()
+	var outcomes: Array[String] = []
+	for choice: String in ["truth", "comfort", "work"]:
+		var one: GameSession = GameSession.from_dict(before)
+		one.greet()
+		check(one.resolve_decision(choice)["ok"] and one.decision.is_empty(), "%s can be said" % choice)
+		var h: HeroData = one.heroes[0]
+		outcomes.append("%.1f %.1f %.1f" % [h.stress, h.composure, h.loyalty])
+	check(outcomes[0] != outcomes[1] and outcomes[1] != outcomes[2] and outcomes[0] != outcomes[2], "and each leaves them different: %s" % str(outcomes))
+	var late: GameSession = account(97, 3)
+	check(not late.would_greet(), "an account with people in it already is not asked")
+
+
+## A tip is said once for good, waits while Orders is open, and is not used up where it cannot be seen.
+func _tips(g: Node) -> void:
+	var s: GameSession = account(98, 4)
+	var first: String = Onboarding.next_news(s)
+	check(first == "", "an account lived in, and new to this device, gets no tour")
+	s.floors_cleared = 1
+	var smithy: String = Onboarding.next_news(s)
+	check(smithy != "", "what has just opened is said")
+	Onboarding._told.clear()                   # the app is closed and opened again
+	var again: Array[String] = []
+	while true:
+		var next: String = Onboarding.next_news(s)
+		if next == "":
+			break
+		again.append(next)
+	check(not again.has(smithy), "what was said stays said")
+	Onboarding._told.clear()
+	check(Onboarding.next_news(s) == "", "and so does the rest")
+	g.session = s
+	var port: SubViewport = _port(SMALL[1])
+	var hud: MasterCommandHUD = MasterCommandHUD.new()
+	port.add_child(hud)
+	await _wait()
+	hud.say("Something worth hearing.")
+	var left: float = hud._fairy_left
+	hud.visible = false
+	await _wait(8)
+	check(is_equal_approx(hud._fairy_left, left), "a line nobody can see keeps its time")
+	hud.visible = true
+	await _wait(8)
+	check(hud._fairy_left < left, "and runs once it is in view")
+	check(hud._fairy_card.mouse_filter == Control.MOUSE_FILTER_IGNORE, "it never takes a touch")
+	port.queue_free()
+	await _wait()
+
+
+## Playing with no sound: the captions come by themselves, and every sound of a fight has words, or something seen, for it.
+func _without_sound() -> void:
+	var was: Array = [Sound.mute, Captions.on, float(Sound.levels["effects"])]
+	Captions.on = false
+	Sound.mute = false
+	Sound.levels["effects"] = 0.8
+	check(not Captions.wanted(), "with sound, and captions not asked for, there are none")
+	Sound.mute = true
+	check(Captions.wanted(), "muted, they come by themselves")
+	Sound.mute = false
+	Sound.levels["effects"] = 0.0
+	check(Captions.wanted(), "and so with the effects turned right down")
+	Sound.mute = was[0]
+	Captions.on = was[1]
+	Sound.levels["effects"] = was[2]
+	var arm: RegEx = RegEx.create_from_string("^\t+(\"[a-z_0-9]+\"(?:, \"[a-z_0-9]+\")*):\\s*$")
+	var sounding: Dictionary = {}              # event -> what its arm does
+	var at: Array[String] = []
+	var inside: bool = false
+	var depth: int = 99
+	for line: String in FileAccess.get_file_as_string("res://render/arena/ArenaView.gd").split("\n"):
+		if line.begins_with("func "):
+			inside = line.begins_with("func _react") or line.begins_with("func _on_step")
+			at.clear()
+			continue
+		var m: RegExMatch = arm.search(line)
+		var tabs: int = line.length() - line.lstrip("\t").length()
+		if inside and m != null and tabs <= depth:
+			depth = tabs
+			at.assign(Array(m.get_string(1).replace("\"", "").split(", ")))
+			for t: String in at:
+				sounding[t] = ""
+			continue
+		for t: String in at:
+			sounding[t] += line + "\n"
+	var silent: Array[String] = []
+	var heard: int = 0
+	for t: String in sounding:
+		var body: String = sounding[t]
+		if not body.contains("Sound.play"):
+			continue
+		heard += 1
+		if not Captions.WORDS.has(t) and not Captions.SEEN.has(t) and not body.contains("overlay.banner") and not body.contains("overlay.say"):
+			silent.append(t)
+	for t: String in Soundscape.FIGHT_SOUNDS:
+		if not Captions.WORDS.has(t) and not sounding.get(t, "").contains("overlay.banner"):
+			silent.append(t)
+	check(heard > 30, "the fight's sounds were found (%d)" % heard)
+	check(silent.is_empty(), "every one of them has words or something to see: %s" % str(silent))
+
+
+## The interface is paper and wood: a button is a knock on wood, a page is a pencil on paper, and nothing is made by a machine.
+func _paper_and_wood() -> void:
+	var was: Array = [Sound.muted, Sound.mute]
+	var port: SubViewport = _port(SMALL[1])
+	var host: Node = Node.new()
+	port.add_child(host)
+	Sound.setup(host)
+	Sound.muted = false
+	Sound.mute = false
+	Sound._last.clear()
+	var b: Button = UiKit.button("Press")
+	port.add_child(b)
+	b.pressed.emit()
+	check(Sound._last.has("tap") and not Sound._last.has("draw"), "a button knocks")
+	for page: Control in [Sheet.new(), SidePanel.new()]:
+		Sound._last.clear()
+		port.add_child(page)
+		page.call("setup", "Which page?")
+		check(Sound._last.has("draw"), "and a page that opens is drawn")
+	Sound.muted = was[0]
+	Sound.mute = was[1]
+	port.queue_free()
+	await _wait()
+	var made: Array[String] = []
+	var folders: Array[String] = ["res://ui", "res://render", "res://core"]
+	while not folders.is_empty():
+		var folder: String = folders.pop_back()
+		for sub: String in DirAccess.get_directories_at(folder):
+			folders.append(folder + "/" + sub)
+		for file: String in DirAccess.get_files_at(folder):
+			if file.ends_with(".gd") and FileAccess.get_file_as_string(folder + "/" + file).contains("AudioStreamGenerator"):
+				made.append(file)
+	check(made.is_empty(), "no sound is synthesised: %s" % str(made))

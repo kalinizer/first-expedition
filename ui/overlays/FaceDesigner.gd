@@ -42,7 +42,7 @@ static func make(id: String) -> FaceDesigner:
 
 
 func _ready() -> void:
-	setup("Face", 1.0, 1.0, true, "person")
+	setup("Whose face is this?", 1.0, 1.0, true, "person")
 	var h: HeroData = _hero()
 	if h == null or PersonParts.get_one() == null:
 		body.add_child(UiKit.para("Faces cannot be changed here: the parts they are made of are missing."))

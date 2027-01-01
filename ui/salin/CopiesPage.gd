@@ -16,7 +16,7 @@ static func make(who: Array[String]) -> CopiesPage:
 
 
 func _ready() -> void:
-	setup("Words", 1.0, 1.0, true, "person")
+	setup("Who knows which word?", 1.0, 1.0, true, "person")
 	var all: Array = (Salin.book(GameState.session).get("moments", {}) as Dictionary).keys()
 	_rows = UiKit.col([], 3)
 	var list: ScrollContainer = UiKit.scroll(_rows)

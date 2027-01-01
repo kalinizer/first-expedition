@@ -7,6 +7,7 @@ signal closed
 var body: VBoxContainer
 var foot: VBoxContainer
 var title_row: HBoxContainer
+var heading: Label                     # the question this panel answers
 var panel: PanelContainer
 var _scroll: ScrollContainer
 
@@ -30,12 +31,14 @@ func setup(title: String, sign: String = "", width: float = 0.44) -> void:
 	title_row.custom_minimum_size.y = UiKit.TOUCH
 	if sign != "":
 		title_row.add_child(UiKit.glyph(sign, 22, UiKit.MARK))
-	title_row.add_child(UiKit.fit(title, 24, UiKit.TEXT, "title"))
+	heading = UiKit.named(title, 24, UiKit.TEXT, 17)
+	title_row.add_child(heading)
 	title_row.add_child(UiKit.sign_button("close", "Close", close))
 	body = UiKit.col([], 9)
 	foot = UiKit.col([], 8)
 	_scroll = UiKit.scroll(UiKit.pad(body, 0, 0, 8, 0))       # the scroll bar gets its own lane
 	panel.add_child(UiKit.col([UiKit.col([title_row, UiKit.hairline()], 2), _scroll, UiKit.pad(foot, 0, 0, 6, 0)], 9))
+	Sound.page()
 	UiKit.slide_in(panel, Vector2(-46, 0), 0.2)
 
 

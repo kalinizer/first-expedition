@@ -565,12 +565,16 @@ func _process(delta: float) -> void:
 	if _slowed_left > 0.0:
 		_slowed_left -= delta
 		_slowed.visible = _slowed_left > 0.0
+	if is_visible_in_tree() and not GameState.covered and GameState.session != null and GameState.session.would_greet():
+		if GameState.greet()["ok"]:             # the first person's question, as soon as the base is in view again
+			open_requested.emit("decision")
 	if _fairy_left > 0.0:
-		_fairy_left -= delta
+		if is_visible_in_tree():                 # what nobody can see is not used up
+			_fairy_left -= delta
 		if _fairy_left <= 0.0 and not _next_line():
 			_fairy_card.visible = false
 			_show_goal()
-	elif _listen and not _aside and is_visible_in_tree() and GameState.session != null and GameState.session.busy() == "":
+	elif _listen and not _aside and _orders_panel == null and is_visible_in_tree() and GameState.session != null and GameState.session.busy() == "":
 		_listen = false
 		var news: String = Onboarding.next_news(GameState.session)      # one new thing at a time, once she has finished speaking
 		if news != "":

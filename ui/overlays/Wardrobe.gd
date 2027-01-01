@@ -36,7 +36,7 @@ func _hero() -> HeroData:
 
 
 func _ready() -> void:
-	setup("Wardrobe", 1.0, 1.0, true, "person")
+	setup("What will they wear?", 1.0, 1.0, true, "person")
 	var h: HeroData = _hero()
 	if h == null or not StarFigure.here():
 		body.add_child(UiKit.para("There is nobody here to dress."))

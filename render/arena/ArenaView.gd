@@ -488,7 +488,9 @@ func _on_tick(s: CombatSimulator) -> void:
 	_since_tick = 0.0
 	weight.watch(s)
 	for e: Dictionary in s.events:
+		Soundscape.around(s, e)
 		_react(e)
+		Sound.behind = false
 	_watch_ties()
 
 
@@ -500,6 +502,7 @@ func _on_step(who: Variant, _at: Vector3) -> void:
 	if u == null or u.dead or u.gone:
 		return
 	var heavy: bool = u.boss or u.radius > 0.7
+	Sound.behind = Soundscape.walled(sim, u.pos)
 	Sound.play(ArenaLooks.footing(sim.bp, u.pos), 5.0 if heavy else 0.0 if u.team == 0 else -6.0, 0.62 if heavy else 1.0)
 	if heavy and Vector2(camera.focus.x, camera.focus.z).distance_to(u.pos) < 16.0:      # the ground answers the foot that comes down
 		var big: float = clampf(u.radius - 0.4, 0.3, 1.0)
@@ -510,6 +513,7 @@ func _on_step(who: Variant, _at: Vector3) -> void:
 		steps_felt += 1
 	if u.team == 0 and str(u.hero.visual.get("body", "")) in ["body_mail", "body_plate"]:
 		Sound.play("mail")
+	Sound.behind = false
 
 
 static func is_woman(u: CombatUnit) -> bool:
@@ -657,6 +661,7 @@ func _react(e: Dictionary) -> void:
 				_kick(from, 0.05)
 			_number(u.uid, at, str(e["amount"]), Color("ffd45e") if crit else Color("ffffff"), 1.3 if crit else 1.0, screen_dir(from))
 			Sound.play(blow_sound(by), -14.0 if iron else -5.0 if crit else 0.0)
+			Soundscape.under(u)
 			if crit:
 				Sound.play("crit")
 		"hurt":
@@ -686,6 +691,7 @@ func _react(e: Dictionary) -> void:
 			if hard > 0.5:
 				_kick(went, 0.16)
 			_number(u.uid, at, str(e["amount"]), Color("ff6b81"), 1.0, screen_dir(went))
+			Soundscape.under(u)
 			if _cries.out(u.uid, float(e["amount"]) / maxf(1.0, u.max_hp), u.hp / maxf(1.0, u.max_hp), sim.time):
 				Sound.play("hurt_w" if is_woman(u) else "hurt", 0.0, voice(u))
 			elif u.hero != null:                   # the blow is heard all the same, but nobody shouts at every scratch

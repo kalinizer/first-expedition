@@ -21,7 +21,7 @@ static func make(floor_num: int) -> FloorMap:
 
 
 func _ready() -> void:
-	setup("The Tower", 1.0, 1.0, true, "tower")
+	setup("How far up are you?", 1.0, 1.0, true, "tower")
 	_left = UiKit.col([], 8)
 	_tower = UiKit.col([], 3)
 	_scroll = UiKit.scroll(_tower)

@@ -34,7 +34,7 @@ var _left: ScrollContainer
 
 
 func _ready() -> void:
-	setup("Build", "build", NARROW)
+	setup("What to build?", "build", NARROW)
 	(title_row.get_child(1) as Control).visible = false       # the tabs say it, and the drawer has no room to say it twice
 	_tabs = UiKit.row([], 0)
 	title_row.add_child(_tabs)

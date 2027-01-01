@@ -35,7 +35,7 @@ static func make(floor_number: int, people: Array[String], leader_id: String, st
 
 
 func _ready() -> void:
-	setup("Tactics", 1.0, 1.0, false, "plan")
+	setup("How should they fight?", 1.0, 1.0, false, "plan")
 	title_row.custom_minimum_size.y = UiKit.TOUCH
 	var s: GameSession = GameState.session
 	map = TacticsMap.new()

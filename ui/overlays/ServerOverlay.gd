@@ -22,7 +22,7 @@ static func make(first: String = "") -> ServerOverlay:
 
 
 func _ready() -> void:
-	setup("Play on a server", 0.62, 0.86, true, "chain")
+	setup("Which server?", 0.62, 0.86, true, "chain")
 	_known = ServerLink.remembered()
 	body.add_child(UiKit.para("The account lies on the server and not on this device. Without the server there is no game. Your own account here stays as it is.", 15))
 	_address = _line("Address", _known["address"], 60)
