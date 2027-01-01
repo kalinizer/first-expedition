@@ -240,13 +240,12 @@ class Wear:
         d=Vector((np.sin(th),-np.cos(th),0)); c=Vector((0,s.J0[1]+.015,s.J0[2]+z)); h=s.skull.ray_cast(c+d*.3,-d,.3); return np.array(h[0] if h[0] is not None else c+d*.09)+np.array(d)*off
     def patch(s,v,tris,normal,W):
         """A patch over their left eye, cut out of the shape of the face itself."""
-        x0,z0=.0300,.0405; J0=s.J0; q=v-J0; d=np.hypot((q[:,0]-x0)/.030,(q[:,2]-z0-.003)/.025); nv,nu=9,25; a=np.linspace(0,2*np.pi,nu); R=np.linspace(0,1,nv)[::-1]; P=[]
-        for k in R:
-            row=[]
-            for t in a:
-                p=np.array([x0+np.cos(t)*.0262*k,0,z0+.003+np.sin(t)*.0215*k*(1.12 if np.sin(t)<0 else .95)]); o=J0+p+[0,-.3,0]; h=s.face.ray_cast(Vector(o),Vector((0,1,0)),.5); row.append((h[0].y if h[0] is not None else J0[1]-.09)); 
-            P.append([J0+np.array([x0+np.cos(t)*.0262*k,0,z0+.003+np.sin(t)*.0215*k*(1.12 if np.sin(t)<0 else .95)])*[1,0,1]+[0,0,0]+np.array([0,y-J0[1]-.0016-.0022*(1-k**2),0]) for t,y in zip(a,row)])
-        P=np.array(P); P[...,1]=np.minimum(nd.gaussian_filter(P[...,1],(1.5,1.5),mode=("nearest","wrap")),P[...,1]+.001); N=grid_normals(P,True); P=P if (N[:,:,1]).mean()<0 else P[:,::-1]; r=Relief(300,90,.19,.03,True); r.piping(r.V*r.tall-.003,.0022,.0014); r.stitch(r.V*r.tall-.007,0,along=r.U*.19); w=np.eye(len(s.b.names))[[s.b.names.index("head")]*(nv*nu)]; sheet(s.mesh("eyepatch"),s.A,P,r,LEATHER,LEATHER,True,w=w,lift=False)
+        C=s.h.C["l"]-s.J0; J0=s.J0; x0,z0=C[0]+.0015,C[2]+.0015; nv,nu=10,33; a=np.linspace(0,2*np.pi,nu); co,si=np.cos(a),np.sin(a); rx=.0255*(1+.10*co); rz=np.where(si>0,.0175,.0275)*(1-.10*np.where(si<0,np.abs(co)*.6,0)); sq=np.where(si>0,.72,.92)
+        X=x0+np.sign(co)*np.abs(co)**.9*rx; Z=z0+.004+np.sign(si)*np.abs(si)**sq*rz-.10*(X-x0)*0; P=np.zeros((nv,nu,3)); K=np.linspace(0,1,nv)[::-1][:,None]; P[...,0]=x0+(X-x0)*K; P[...,2]=z0+(Z-z0)*K
+        for i in range(nv):
+            for j in range(nu): h=s.face.ray_cast(Vector(J0+[P[i,j,0],-.3,P[i,j,2]]),Vector((0,1,0)),.5); P[i,j,1]=h[0].y-J0[1]
+        u,w_=(P[...,0]-x0).ravel()*40,(P[...,2]-z0).ravel()*40; M=np.stack([u*0+1,u,w_,u*u,u*w_,w_*w_],1); q=np.linalg.lstsq(M,P[...,1].ravel(),rcond=None)[0]; f=(M@q).reshape(nv,nu); f+=min(0,(P[...,1]-f)[2:].min())*.9; edge=K**4; P[...,1]=f*(1-edge)+np.minimum(f+.004,P[...,1])*edge-.0012          # one taut piece of leather, lying on brow, nose and cheek
+        P=P+J0; N=grid_normals(P,True); P=P if (N[:,:,1]).mean()<0 else P[:,::-1]; r=Relief(300,90,.19,.03,True); r.stitch(r.V*r.tall-.004,0,along=r.U*.19); w=np.eye(len(s.b.names))[[s.b.names.index("head")]*(nv*nu)]; sheet(s.mesh("eyepatch"),s.A,P,r,LEATHER,LEATHER,True,w=w,lift=False)
         for th in(np.linspace(.42,3.14,32),np.linspace(.13,-3.14,36)):
             line_=[]
             for i,t in enumerate(th): z=np.interp(abs(t),[.42,1.1,3.14],[.050,.066,.062]) if th[0]>.3 else np.interp(-t,[-.13,.45,1.2,3.14],[.056,.079,.078,.062]); line_.append(s.on_head(t,z,.0016+.0015*min(1,i/8)))

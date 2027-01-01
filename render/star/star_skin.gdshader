@@ -30,7 +30,7 @@ void fragment() {
 
 void light() {
 	float d = dot(NORMAL, LIGHT);
-	float f = min(ramp_of(d + 0.12, 0.10), mix(0.52 * is_face, 1.0, smoothstep(0.15, 0.85, ATTENUATION)));          // what hair throws on a face stays light
+	float f = min(ramp_of(d + 0.12, 0.10), mix(0.88 * is_face, 1.0, smoothstep(0.15, 0.85, ATTENUATION)));          // what hair throws on a face stays light
 	vec3 dark = vec3(0.86, 0.66, 0.66) * shade_color * 1.25;
 	DIFFUSE_LIGHT += fall(vec3(1.04, 1.01, 0.99), dark, vec3(0.16, 0.02, 0.0), f) * LIGHT_COLOR * 0.318;
 }
