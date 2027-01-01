@@ -80,7 +80,8 @@ var _heavy: Dictionary = {}         # uid -> [seconds until it lands, how long i
 var _through: Dictionary = {}       # uid -> [act, how far into it], for a swing the rules are done with before the eye is
 var _swung: Dictionary = {}         # uid -> true once the arc of the current swing is drawn
 var _shove: Dictionary = {}         # uid -> how far a hit has knocked the picture sideways
-var _hold: float = 0.0              # hit-stop: the picture stands still, the fight does not
+var _frozen: Dictionary = {}        # uid -> seconds a blow that went in still holds their pose
+var _hops: Array[Dictionary] = []   # {at, t, w}: a heavy blow near by, small things on the ground jump
 var _zoom: float = 1.0              # what the player pinched, on top of the automatic framing
 var _set_distance: float = 0.0
 var _age: float = 0.0
@@ -239,6 +240,13 @@ func _bite(uid: int, seconds: float) -> void:
 		_hang[uid] = maxf(float(_hang.get(uid, 0.0)), seconds)
 
 
+## A blow that went in: both of them stand as they were for a moment, longer the heavier it was.
+func _freeze(uid: int, w: float) -> void:
+	_bite(uid, Weight.freeze(w))
+	if not sim.ctl.slowmo:
+		_frozen[uid] = maxf(float(_frozen.get(uid, 0.0)), Weight.freeze(w))
+
+
 ## The camera gives a little in the direction of a blow and comes back by itself.
 func _kick(dir: Vector2, metres: float) -> void:
 	if MasterCamera.shaking:
@@ -250,9 +258,26 @@ static func screen_angle(d: Vector2) -> float:
 	return atan2(-d.y * sin(deg_to_rad(MasterCamera.PITCH)), d.x)
 
 
-func _stop(seconds: float) -> void:
-	if not sim.ctl.slowmo:
-		_hold = maxf(_hold, seconds)
+## A heavy blow is felt around it: dust, cloth, what lies about. By its weight, and nothing below Weight.HEAVY_BLOW.
+func _jolt(at: Vector2, w: float) -> void:
+	if w < Weight.HEAVY_BLOW:
+		return
+	var reach: float = 1.0 + 1.8 * w
+	_dust(at, 3 + roundi(5.0 * w), 0.5 + 0.6 * w, 0.4 + 0.5 * w)
+	people.blast(to3(at), reach, w)
+	sparks.stir(to3(at, 0.05), reach, w)
+	sparks.debris(to3(at, 0.05), [Color(place.dust()).darkened(0.25)] as Array[Color], Quality.some(roundi(8.0 * w)), 2.0 + 2.0 * w, 0.7, reach * 0.4)
+	_hops.append({"at": at, "t": 0.0, "w": w})
+
+
+## How high something lying there is off the ground just now.
+func _hop(at: Vector2) -> float:
+	var up: float = 0.0
+	for h: Dictionary in _hops:
+		var near: float = 1.0 - at.distance_to(h["at"]) / (1.0 + 1.8 * float(h["w"]))
+		if near > 0.0:
+			up = maxf(up, near * float(h["w"]) * 0.45 * absf(sin(float(h["t"]) * 11.0)) * maxf(0.0, 1.0 - float(h["t"]) / 0.5))
+	return up
 
 
 ## Anime punctuation for the few blows that matter: lines rushing in from the edges, toward the place it happened.
@@ -272,6 +297,7 @@ func _startle() -> void:
 const OUTLINED: float = 1.1
 const KILLER_LINE: Color = Color("ffd23f")
 var _killer: int = -1
+var steps_felt: int = 0              # heavy feet that shook the ground in this fight
 var _killer_until: float = 0.0
 
 
@@ -292,6 +318,13 @@ func _on_step(who: Variant, _at: Vector3) -> void:
 		return
 	var heavy: bool = u.boss or u.radius > 0.7
 	Sound.play(ArenaLooks.footing(sim.bp, u.pos), 5.0 if heavy else 0.0 if u.team == 0 else -6.0, 0.62 if heavy else 1.0)
+	if heavy and Vector2(camera.focus.x, camera.focus.z).distance_to(u.pos) < 16.0:      # the ground answers the foot that comes down
+		var big: float = clampf(u.radius - 0.4, 0.3, 1.0)
+		camera.shake = maxf(camera.shake, 0.22 + 0.2 * big)
+		_dust(u.pos, 2, 0.4 + 0.5 * big, 0.3 + 0.3 * big)
+		sparks.stir(to3(u.pos, 0.05), 1.0 + big, 0.3 * big)
+		_hops.append({"at": u.pos, "t": 0.0, "w": 0.35 * big})
+		steps_felt += 1
 	if u.team == 0 and str(u.hero.visual.get("body", "")) in ["body_mail", "body_plate"]:
 		Sound.play("mail")
 
@@ -414,9 +447,11 @@ func _react(e: Dictionary) -> void:
 			var crit: bool = e["crit"]
 			_blow[u.uid] = from * (1.4 if crit else 1.0)
 			_shove[u.uid] = from * (0.06 if u.boss else 0.46 if crit else 0.28)
-			_bite(u.uid, 0.09 if crit else 0.05)
+			var w: float = Weight.of(float(e["amount"]), u.max_hp, crit, false)
+			_freeze(u.uid, w)
 			if by != null and by.style == "melee":
-				_bite(by.uid, 0.09 if crit else 0.05)
+				_freeze(by.uid, w)
+			_jolt(u.pos, w)
 			var where: Vector3 = at - way3(from) * u.radius * 0.7 + Vector3(0, 0, 0.2)
 			if crit or not again:
 				fx.play(Fx.SPARK, where, Vector2.ONE * (1.9 if crit else 1.05), Color("ffab2e") if crit else Color("ffd98a"), 0.22 if crit else 0.14)
@@ -426,7 +461,6 @@ func _react(e: Dictionary) -> void:
 			if crit:
 				fx.play(Fx.CUT, at + Vector3(0, 0, 0.25), Vector2(5.2, 0.32), Color("ffb23e"), 0.24, 0.0, "face", screen_angle(from) + (0.5 if u.uid % 2 == 0 else -0.5))
 				fx.light(where, Color("ffd070"), 4.0, 1.6, 0.16)
-				_dust(u.pos, 3, 0.7, 0.5)
 				_kick(from, 0.30)
 				camera.shake = maxf(camera.shake, 0.24)
 			elif by != null and by.style == "melee":
@@ -444,14 +478,15 @@ func _react(e: Dictionary) -> void:
 			_blow[u.uid] = went
 			_shove[u.uid] = went * lerpf(0.18, 0.5, hard)
 			_blows[u.uid] = [Vector3(went.x, went.y, hard), e["part"]]
-			_bite(u.uid, lerpf(0.04, 0.11, hard))
+			var w: float = Weight.of(float(e["amount"]), u.max_hp, false, bool(e["heavy"]))
+			_freeze(u.uid, w)
 			if sim.unit(int(e["by"])) != null and sim.unit(int(e["by"])).style == "melee":      # both of them, or the blow goes through air
-				_bite(int(e["by"]), lerpf(0.04, 0.08, hard))
+				_freeze(int(e["by"]), w)
+			_jolt(u.pos, w)
 			_drops_of_blood(at - way3(went) * 0.2 + Vector3(0, 0, 0.2), went, 3 + roundi(3.0 * hard))
 			fx.play(Fx.SPARK, at - way3(went) * 0.3 + Vector3(0, 0, 0.2), Vector2.ONE * lerpf(1.3, 2.0, hard), Color("ff4a62"), 0.16)
 			if hard > 0.5:
 				_kick(went, 0.16)
-				_dust(u.pos, 3, 0.7, 0.5)
 			overlay.number(u.uid, at, str(e["amount"]), Color("ff6b81"), 1.0, screen_dir(went))
 			if _cries.out(u.uid, float(e["amount"]) / maxf(1.0, u.max_hp), u.hp / maxf(1.0, u.max_hp), sim.time):
 				Sound.play("hurt_w" if is_woman(u) else "hurt", 0.0, voice(u))
@@ -488,19 +523,19 @@ func _react(e: Dictionary) -> void:
 			fx.play(Fx.SPARK, at + Vector3(0, 0, 0.4), Vector2.ONE * 4.2, Color("ffb45e"), 0.26)
 			_speed_lines(at)
 			_dust(u.pos + u.facing, 9, 1.2, 1.8)
+			_jolt(u.pos + u.facing, 1.0)
+			_bite(u.uid, Weight.LONG)
 			if sim.boss_parts.is_empty():         # otherwise the part says so itself, a moment later
 				overlay.banner("The gate shield breaks", "good")
 			camera.shake = 0.7
-			_stop(0.10)
 			Sound.play("slam")
 		"part_break":
 			sparks.debris(at + Vector3(0, 0.6, 0), [Color("e4dabd"), Color("8f8468"), Color("7a2f38")] as Array[Color], 20, 6.5, 2.8, 0.5)
 			fx.play(Fx.SPARK, at + Vector3(0, 0.5, 0.4), Vector2.ONE * 3.4, Color("ffb93e"), 0.26)
 			_speed_lines(at)
 			overlay.banner("%s broken" % str(e["name"]), "good")
+			_bite(u.uid, Weight.freeze(0.7))
 			camera.shake = 0.6
-		"hitstop":
-			_stop(float(e["time"]))
 		"topple":
 			_dust(u.pos, 6, 0.9, 1.0)
 			fx.play(Fx.RING, to3(u.pos, 0.08), Vector2.ONE * 2.8, Color("f3e7cf"), 0.35, 0.0, "flat")
@@ -548,7 +583,6 @@ func _react(e: Dictionary) -> void:
 			if not u.boss:
 				_drops_of_blood(at, fall.normalized(), 5)
 				_kick(fall.normalized(), 0.12)
-				_stop(0.045)
 				_after(LIES, func() -> void:          # the body meets the ground
 					_dust(u.pos + fall * SLIDE, 5, 0.9, 0.8)
 					Sound.play("fall", -3.0)
@@ -562,7 +596,8 @@ func _react(e: Dictionary) -> void:
 				fx.light(at, Color("ffb060"), 10.0, 4.0, 0.9)
 				overlay.banner("%s is down" % u.label, "good")
 				camera.shake = 1.0
-				_stop(0.22)
+				_bite(u.uid, Weight.LONG)
+				_jolt(u.pos, 1.0)
 				_startle()
 				Sound.play("roar", 0.0, 0.72)
 			else:
@@ -585,7 +620,6 @@ func _react(e: Dictionary) -> void:
 				fx.play(Fx.BEAM, to3(u.pos + fall * SLIDE, 3.4), Vector2(1.2, 6.8), Color("a9bcff"), 1.4, 0.0, "up"))
 			Sound.hold_music(3.2)
 			camera.shake = 0.55
-			_stop(0.12)
 			_startle()
 		"find":
 			fx.play(Fx.RING, to3(e["at"], 0.08), Vector2.ONE * 3.0, Color("fbbf24"), 1.0, 0.0, "flat")
@@ -683,7 +717,7 @@ func _react(e: Dictionary) -> void:
 			sparks.debris(to3(spot, 0.2), EARTH, Quality.some(22), 7.5, 2.2, 0.9)
 			fx.light(to3(spot, 1.2), Color("ffb070"), 6.0, 1.8, 0.2)
 			camera.shake = 0.95
-			_stop(0.08)
+			_jolt(spot, 1.0)
 			_startle()
 			Sound.play("slam")
 		"roar", "phase", "horn":
@@ -720,13 +754,13 @@ func _react(e: Dictionary) -> void:
 			_speed_lines(at, Color("fff0c0"), 0.4, 0.7)
 			sparks.burst(at, Color("fbbf24"), Quality.some(40), 5.0, 1.1, 1.0)
 			overlay.banner("%s: %s" % [u.label, e["name"]], "star")
-			_stop(0.14)
+			_bite(u.uid, Weight.LONG)
 			Sound.play("fusion")
 		"shatter":
 			sparks.debris(at + way3(u.facing) * 0.5, STEEL, 20, 6.0, 1.7)
 			fx.play(Fx.SPARK, at + way3(u.facing) * 0.5, Vector2.ONE * 2.2, Color("e6f2ff"), 0.22)
 			overlay.banner("%s's weapon shatters" % u.label, "bad")
-			_stop(0.07)
+			_bite(u.uid, Weight.freeze(0.6))
 			Sound.play("shatter")
 		"spawn":
 			if sim.time > 0.5:
@@ -803,7 +837,7 @@ func _react(e: Dictionary) -> void:
 				sparks.debris(to3(s["pos"], 0.6), WOOD, 26, 6.0, 3.0, 0.9)
 				_dust(s["pos"], 10, 1.4, 1.8)
 				camera.shake = 0.7
-				_stop(0.08)
+				_jolt(s["pos"], 0.9)
 				Sound.play("slam")
 		"gust":
 			if bool(e["on"]):
@@ -1218,12 +1252,13 @@ func _process(delta: float) -> void:
 			_later.erase(l)
 			(l["what"] as Callable).call()
 	_ambient(delta * pace)
-	if _hold > 0.0:
-		_hold -= delta
-	if _hold <= 0.0 or Motion.on:      # the picture used to stand still here and then jump after the fight, which goes on meanwhile
-		_draw_field(delta, pace)
+	for h: Dictionary in _hops.duplicate():
+		h["t"] = float(h["t"]) + delta * pace
+		if float(h["t"]) > 0.5:
+			_hops.erase(h)
+	_draw_field(delta, pace)
 	var shots: Array[Dictionary] = _draw_shots()
-	sparks.draw(delta * pace if _hold <= 0.0 else 0.0, shots)
+	sparks.draw(delta * pace, shots)
 	_draw_drops(delta)
 	fx.finish(delta * pace)
 
@@ -1320,15 +1355,15 @@ func _draw_field(delta: float, pace: float) -> void:
 			fx.hold(Fx.GLOW, to3(owner.pos, 2.4), Vector2.ONE * (2.0 + 2.6 * fill), Color("ff3d4f", 0.25 + 0.5 * fill), 0.0)
 	for d: Dictionary in sim.drops:
 		if not d["taken"]:
-			_weapon_on_ground(to3(d["at"]), _look_of(d["hero"]), Color("fbbf24"))
+			_weapon_on_ground(to3(d["at"], _hop(d["at"])), _look_of(d["hero"]), Color("fbbf24"))
 	if "ground_weapons" in sim:
 		for w: Dictionary in sim.get("ground_weapons"):
 			if not _lit(to3(w["pos"])):
 				continue
 			if w["kind"] == Grab.FLASK:
-				_flask_on_ground(to3(w["pos"]))
+				_flask_on_ground(to3(w["pos"], _hop(w["pos"])))
 			else:
-				_weapon_on_ground(to3(w["pos"]), str(w["look"]), Color("c8d4e0"))
+				_weapon_on_ground(to3(w["pos"], _hop(w["pos"])), str(w["look"]), Color("c8d4e0"))
 	if "structures" in sim:
 		_draw_structures()
 	if "trace" in sim:
@@ -1564,6 +1599,9 @@ func _draw_unit(u: CombatUnit, blend: float, delta: float) -> void:
 		opts["ground"] = _land_rise
 	if u.uid == _killer and _age < _killer_until:
 		opts["outline"] = KILLER_LINE
+	if float(_frozen.get(u.uid, 0.0)) > 0.0:
+		_frozen[u.uid] = float(_frozen[u.uid]) - delta
+		opts["held"] = true
 	if u.team == 0:
 		opts.merge(Carriage.opts(u.hero))
 		_sore(u, opts)

@@ -103,8 +103,6 @@ func _script_ms() -> float:
 		if n == null:
 			continue
 		for i: int in 40:
-			if n == _main.arena:
-				n._hold = 0.0
 			var from: int = Time.get_ticks_usec()
 			n.call("_process", 0.0)
 			best = minf(best, (Time.get_ticks_usec() - from) / 1000.0)
