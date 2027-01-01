@@ -435,6 +435,24 @@ static func aim(m: State, bones: Skeleton3D, between: Transform3D, hand: int, mo
 		_add(bones, upper, to, Quaternion(Vector3.RIGHT, m.aims * 0.7))
 
 
+## Weary arms: both forearms come down with what they hold, and hands that will not be still after a bad time. time: seconds.
+static func worn_out(bones: Skeleton3D, between: Transform3D, hand: int, other: int, droop: float, shakes: float, time: float) -> void:
+	var to: Quaternion = between.basis.get_rotation_quaternion()
+	var i: int = 0
+	for h: int in [hand, other]:
+		if h < 0:
+			continue
+		var fore: int = bones.get_bone_parent(h)
+		var upper: int = bones.get_bone_parent(fore)
+		var shiver: float = (sin(time * 57.0 + i * 2.1) + 0.6 * sin(time * 91.0 + i)) * 0.09 * shakes
+		if fore >= 0:
+			_add(bones, fore, to, Quaternion(Vector3.RIGHT, droop * 0.5 + shiver))
+		if upper >= 0:
+			_add(bones, upper, to, Quaternion(Vector3.RIGHT, droop * 0.22))
+		_add(bones, h, to, Quaternion(Vector3.RIGHT, droop * 0.2 + shiver * 1.4) * Quaternion(Vector3.BACK, shiver))
+		i += 1
+
+
 ## The second hand on the shaft. along: the shaft in the space of the right hand, [a point on it, its direction]. fist: where in the left
 ## hand a shaft goes through. It slides along the shaft as the clip has it, but is always on it.
 static func grip(m: State, bones: Skeleton3D, hand: int, other: int, along: Array, fist: Vector3, holds: bool, delta: float) -> void:

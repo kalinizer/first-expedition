@@ -27,6 +27,9 @@ func run() -> void:
 	_steps()
 	_walls()
 	_arrows()
+	_arms()
+	_helmets()
+	_hands()
 	view.overlay.free()
 	view.free()
 	eye.free()
@@ -95,7 +98,7 @@ func _small_things() -> void:
 	_hurt(u, two[1], 0.02)
 	same(view._hops.size(), 0, "a light blow moves nothing around it")
 	view.sparks.debris(ArenaView.to3(u.pos, 0.02), [Color.WHITE] as Array[Color], 6, 0.0, 1.0, 0.0)
-	for i: int in 60:
+	for i: int in 25:              # landed, and none of them gone yet: they live 0.9 s at least
 		view.sparks.draw(0.03, [] as Array[Dictionary])
 	_hurt(u, two[1], 0.5, true)
 	same(view._hops.size(), 1, "a heavy one does")
@@ -171,3 +174,93 @@ func _arrows() -> void:
 		same(view.weight.stuck.size(), 0, "and not in the ground")
 	view.weight.draw(view.people)
 	foe.style = "melee"
+
+
+func _hand_height(uid: int) -> float:
+	var b: LiveFigures.Body = view.people._bodies[uid]
+	return (b.node.transform * view.people._between(b) * b.bones.get_bone_global_pose(b.hand).origin).y - b.node.position.y
+
+
+func _mean_hand(uid: int, frames: int) -> float:
+	var sum: float = 0.0
+	for i: int in frames:
+		view._process(0.03)
+		sum += _hand_height(uid)
+	return sum / frames
+
+
+func _arms() -> void:
+	var u: CombatUnit = sim.living(0)[0]
+	view._hang.clear()
+	view._frozen.clear()
+	u.set_state("idle", true)
+	u.wind = 100.0
+	u.hero.fatigue = 0.0
+	_mean_hand(u.uid, 60)
+	var fresh: float = _mean_hand(u.uid, 60)
+	u.wind = 0.0
+	_mean_hand(u.uid, 60)
+	var tired: float = _mean_hand(u.uid, 60)
+	check(tired < fresh - 0.04, "tired arms hang lower", "%.2f m and %.2f m" % [fresh, tired])
+	u.wind = 100.0
+
+
+func _helmets() -> void:
+	var foe: CombatUnit = sim.living(1)[0]
+	same(Weight.hat_of(["body_mail", "head_helm", "main_spear"] as Array[String]), "head_helm", "a helmet is known")
+	same(Weight.bare(["body_mail", "head_helm", "main_spear"] as Array[String]), ["body_mail", "head_crop", "main_spear"] as Array[String], "and what is under it")
+	view._hats[foe.uid] = "head_helm"
+	view.weight.helmets.clear()
+	view._lose_hat(foe, Vector2.RIGHT)
+	view._lose_hat(foe, Vector2.RIGHT)
+	same(view.weight.helmets.size(), 1, "it comes off once")
+	same(view._headed(foe.uid, ["head_helm"] as Array[String]), ["head_crop"] as Array[String], "and they are drawn without it after")
+	var h: Dictionary = view.weight.helmets[0]
+	var from: Vector3 = h["p"]
+	for i: int in 200:
+		Weight.roll(h, 0.02)
+	var to: Vector3 = h["p"]
+	check(Vector2(to.x - from.x, to.z - from.z).length() > 0.4 and to.y < from.y and (h["v"] as Vector3).length() < 0.01, "it falls, rolls off and comes to rest", "%s to %s" % [from, to])
+	check(float(h["turn"]) > TAU, "turning as it goes")
+	view.weight.kick(to + Vector3(0.3, 0, 0), 2.0, 1.0)
+	check((h["v"] as Vector3).length() > 0.5, "a heavy blow near by sets it going again")
+	view.weight.draw(view.people, 0.02)
+
+
+func _hands() -> void:
+	var u: CombatUnit = sim.living(0)[0]
+	var was: float = u.lowest
+	u.lowest = 1.0
+	same(view._shakes(u), 0.0, "no shaking after an easy time")
+	u.lowest = 0.2
+	var foes: Array[CombatUnit] = sim.living(1)
+	var at: Array = foes.map(func(f: CombatUnit) -> Vector2: return f.pos)
+	for f: CombatUnit in foes:
+		f.pos = u.pos + Vector2(3, 0)
+	same(view._shakes(u), 0.0, "nor while somebody is still at them")
+	for f: CombatUnit in foes:
+		f.pos = u.pos + Vector2(40, 0)
+	same(view._shakes(u), 1.0, "after a hard one, with nobody near, the hands shake")
+	for i: int in foes.size():
+		foes[i].pos = at[i]
+	var b: LiveFigures.Body = view.people._bodies[u.uid]
+	var hand: int = b.hand
+	var still: Array[float] = []
+	var shaken: Array[float] = []
+	for list: Array in [[still, 1.0], [shaken, 0.2]]:
+		u.lowest = list[1]
+		for f: CombatUnit in foes:
+			f.pos = u.pos + Vector2(40, 0)
+		for i: int in 40:
+			view._process(0.016)
+		var before: Quaternion = b.bones.get_bone_pose_rotation(hand)
+		for i: int in 20:
+			view._process(0.016)
+			var now: Quaternion = b.bones.get_bone_pose_rotation(hand)
+			(list[0] as Array[float]).append(before.angle_to(now))
+			before = now
+	var sum: Callable = func(t: float, v: float) -> float: return t + v
+	check(shaken.reduce(sum, 0.0) > still.reduce(sum, 0.0) + 0.3, "and it shows in the hand", "%.2f and %.2f radians in twenty pictures" % [still.reduce(sum, 0.0), shaken.reduce(sum, 0.0)])
+	for i: int in foes.size():
+		foes[i].pos = at[i]
+	u.lowest = was

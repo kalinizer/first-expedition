@@ -82,6 +82,8 @@ var _swung: Dictionary = {}         # uid -> true once the arc of the current sw
 var _shove: Dictionary = {}         # uid -> how far a hit has knocked the picture sideways
 var _frozen: Dictionary = {}        # uid -> seconds a blow that went in still holds their pose
 var weight: Weight                  # wall marks and arrows that stayed
+var _bare: Dictionary = {}          # uid -> true: their helmet is gone
+var _hats: Dictionary = {}          # uid -> what they wear on their head, as last drawn
 var _hops: Array[Dictionary] = []   # {at, t, w}: a heavy blow near by, small things on the ground jump
 var _zoom: float = 1.0              # what the player pinched, on top of the automatic framing
 var _set_distance: float = 0.0
@@ -261,6 +263,22 @@ static func screen_angle(d: Vector2) -> float:
 	return atan2(-d.y * sin(deg_to_rad(MasterCamera.PITCH)), d.x)
 
 
+## Whatever is on their head goes, the way the blow went.
+func _lose_hat(u: CombatUnit, way: Vector2) -> void:
+	if not _hats.has(u.uid) or _bare.has(u.uid):
+		return
+	_bare[u.uid] = true
+	weight.knock_off(shown_position(u.uid) + Vector3(0, people.height(u.uid) * 0.9 if people.height(u.uid) > 0.0 else 1.6, 0), way, _hats[u.uid])
+
+
+## What is worn on the head is noted, and left off once it is gone.
+func _headed(uid: int, layers: Array[String]) -> Array[String]:
+	var hat: String = "" if layers.has("star") or layers.has("star_her") else Weight.hat_of(layers)      # the finely made wear none
+	if hat != "":
+		_hats[uid] = hat
+	return Weight.bare(layers) if _bare.has(uid) else layers
+
+
 ## A heavy blow is felt around it: dust, cloth, what lies about. By its weight, and nothing below Weight.HEAVY_BLOW.
 func _jolt(at: Vector2, w: float) -> void:
 	if w < Weight.HEAVY_BLOW:
@@ -269,6 +287,7 @@ func _jolt(at: Vector2, w: float) -> void:
 	_dust(at, 3 + roundi(5.0 * w), 0.5 + 0.6 * w, 0.4 + 0.5 * w)
 	people.blast(to3(at), reach, w)
 	sparks.stir(to3(at, 0.05), reach, w)
+	weight.kick(to3(at, 0.05), reach, w)
 	sparks.debris(to3(at, 0.05), [Color(place.dust()).darkened(0.25)] as Array[Color], Quality.some(roundi(8.0 * w)), 2.0 + 2.0 * w, 0.7, reach * 0.4)
 	_hops.append({"at": at, "t": 0.0, "w": w})
 
@@ -452,6 +471,8 @@ func _react(e: Dictionary) -> void:
 			_blow[u.uid] = from * (1.4 if crit else 1.0)
 			_shove[u.uid] = from * (0.06 if u.boss else 0.46 if crit else 0.28)
 			var w: float = Weight.of(float(e["amount"]), u.max_hp, crit, false)
+			if str(e.get("part", "")) == "head" and w >= 0.6:
+				_lose_hat(u, from)
 			_freeze(u.uid, w)
 			if by != null and by.style == "melee":
 				_freeze(by.uid, w)
@@ -486,6 +507,8 @@ func _react(e: Dictionary) -> void:
 			_blows[u.uid] = [Vector3(went.x, went.y, hard), e["part"]]
 			var w: float = Weight.of(float(e["amount"]), u.max_hp, false, bool(e["heavy"]))
 			_freeze(u.uid, w)
+			if str(e["part"]) == "head" and w >= 0.6:
+				_lose_hat(u, went)
 			if sim.unit(int(e["by"])) != null and sim.unit(int(e["by"])).style == "melee":      # both of them, or the blow goes through air
 				_freeze(int(e["by"]), w)
 			_jolt(u.pos, w)
@@ -593,6 +616,7 @@ func _react(e: Dictionary) -> void:
 			Sound.play("snap", 2.0)
 		"die":
 			var fall: Vector2 = _blow.get(u.uid, -u.facing)
+			_lose_hat(u, fall)
 			if not u.boss:
 				_drops_of_blood(at, fall.normalized(), 5)
 				_kick(fall.normalized(), 0.12)
@@ -624,6 +648,7 @@ func _react(e: Dictionary) -> void:
 			var fall: Vector2 = _blow.get(u.uid, -u.facing)
 			_drops_of_blood(at, fall.normalized(), 6)
 			_kick(fall.normalized(), 0.35)
+			_lose_hat(u, fall)
 			weight.thrown(sim, u.pos, fall, u.radius + SLIDE * 0.5, 1.0)
 			_after(LIES, func() -> void:
 				_dust(u.pos + fall * SLIDE, 9, 1.1, 1.1, Color("6a5a68"))
@@ -1272,7 +1297,7 @@ func _process(delta: float) -> void:
 		if float(h["t"]) > 0.5:
 			_hops.erase(h)
 	_draw_field(delta, pace)
-	weight.draw(people)
+	weight.draw(people, delta * pace)
 	var shots: Array[Dictionary] = _draw_shots()
 	sparks.draw(delta * pace, shots)
 	_draw_drops(delta)
@@ -1621,7 +1646,9 @@ func _draw_unit(u: CombatUnit, blend: float, delta: float) -> void:
 	if u.team == 0:
 		opts.merge(Carriage.opts(u.hero))
 		_sore(u, opts)
-		people.add(u.uid, _layers(u),
+		opts["tired"] = maxf(smoothstep(0.5, 0.1, u.wind / 100.0), smoothstep(55.0, 90.0, u.hero.fatigue)) if u.active() else 0.0
+		opts["shakes"] = _shakes(u)
+		people.add(u.uid, _headed(u.uid, _layers(u)),
 			Palettes.hero_row(u.hero.visual), p, act, t, look, delta, white, fade, glow, 1.0, opts)
 	elif u.kind == LeftBehind.KIND or RiftRaidManager.person(sim, u.uid) != null:
 		var h: HeroData = LeftBehind.person(sim) if u.kind == LeftBehind.KIND else RiftRaidManager.person(sim, u.uid)
@@ -1630,7 +1657,7 @@ func _draw_unit(u: CombatUnit, blend: float, delta: float) -> void:
 			t = KNEEL_POSE
 		opts.merge(Carriage.opts(h))
 		opts["mood"] = "worried"
-		people.add(u.uid, ModularSpriteAssembler.hero_layers(h.visual, h.star_rank, h.engraving_awake, false), Palettes.hero_row(h.visual), p, act, t, look, delta, white, fade, 0.0, 1.0, opts)
+		people.add(u.uid, _headed(u.uid, ModularSpriteAssembler.hero_layers(h.visual, h.star_rank, h.engraving_awake, false)), Palettes.hero_row(h.visual), p, act, t, look, delta, white, fade, 0.0, 1.0, opts)
 	elif u.boss and not MonsterFactory.row(u.kind).has("layers"):
 		var layers: Array[String] = ModularSpriteAssembler.chief_layers(u.guard > 0.0)
 		var chief: Dictionary = {"tint": Color.WHITE.lerp(Color(0.52, 0.52, 0.74), _boss_thin)} if _boss_thin > 0.0 else {}
@@ -1650,7 +1677,9 @@ func _draw_unit(u: CombatUnit, blend: float, delta: float) -> void:
 		_sore(u, opts)
 		if u.boss and _boss_thin > 0.0:
 			opts["tint"] = Color.WHITE.lerp(Color(0.52, 0.52, 0.74), _boss_thin)
-		people.add(u.uid, parts, Palettes.foe_row(u.kind, who), p, act, t, look, delta, white, fade, 0.3 if u.enraged else 0.0, float(row.get("size", 1.0)) * (1.12 if u.elite != "" else 1.0), opts)
+		if u.active():
+			opts["tired"] = smoothstep(0.5, 0.1, u.wind / 100.0)
+		people.add(u.uid, _headed(u.uid, parts), Palettes.foe_row(u.kind, who), p, act, t, look, delta, white, fade, 0.3 if u.enraged else 0.0, float(row.get("size", 1.0)) * (1.12 if u.elite != "" else 1.0), opts)
 
 
 ## Whom somebody is about to strike by hand, or null.
@@ -1692,6 +1721,20 @@ func _step_in(u: CombatUnit, t: CombatUnit, p: Vector3, delta: float) -> float:
 	var left: float = maxf(0.0, u.windup - _ahead() - 0.05) if u.windup >= 0.0 else 0.03       # the body takes a moment to get there, see Motion.glide
 	_lunge[u.uid] = now.lerp(flat.normalized() * short, minf(1.0, delta / (left + delta)))
 	return people.height(t.uid) * float(HIGH[_meant[u.uid][1]]) if people.height(t.uid) > 0.0 else NAN
+
+
+## Their hands, once it is over or nobody is near any more, if it went badly: they were far down, or somebody did not come through.
+func _shakes(u: CombatUnit) -> float:
+	if not u.active() or u.lowest >= HARD_ON and not sim.units.any(func(a: CombatUnit) -> bool: return a.team == 0 and a.dead):
+		return 0.0
+	var foe: CombatUnit = _closest_foe(u)
+	if sim.outcome == "" and foe != null and foe.pos.distance_to(u.pos) < NOBODY_NEAR:
+		return 0.0
+	return 1.0
+
+
+const HARD_ON: float = 0.4           # of their health: whoever was lower than this has had a hard fight
+const NOBODY_NEAR: float = 12.0
 
 
 ## Which parts of somebody hurt: what this fight did to them, and what they came with.

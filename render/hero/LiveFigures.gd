@@ -142,6 +142,9 @@ class Body:
 	var trunk: Array = []
 	var eased: Dictionary = {}           # see Hands.softly
 	var beside: float = 0.0              # 1: the shield hangs at their side
+	var tired: float = 0.0               # how low the arms hang from weariness, and what that is easing towards
+	var droop: float = 0.0
+	var shakes: float = 0.0              # how much their hands tremble
 	var grips: Array = ["", ""]          # what the right hand and the left are closed on: "hold", "fist" or nothing
 	var closes: Array = []               # fingers on their way: [bone, from, to]
 	var closed: float = 1.0
@@ -1162,6 +1165,8 @@ func _glided(b: Body, at: Vector3, delta: float) -> Vector3:
 ##   ground: Callable world xz -> how high the ground is there; without it the body stays as it is on level ground
 ##   awake: bool      never blinks, for a picture
 ##   held: bool       the blow is still in them: the pose stays as it is
+##   tired: float     0 to 1: the arms, and what is in them, hang lower
+##   shakes: float    0 to 1: the hands tremble
 func add(who: Variant, layers: Array[String], row: int, at: Vector3, state: String, t: float, face: Vector2, delta: float,
 		flash: float = 0.0, fade: float = 0.0, glow: float = 0.0, size: float = 1.0, opts: Dictionary = {}) -> void:
 	var goal: float = atan2(face.x, face.y)
@@ -1220,6 +1225,8 @@ func add(who: Variant, layers: Array[String], row: int, at: Vector3, state: Stri
 		for part: String in harm:
 			b.motion.harm[part] = lerpf(float(b.motion.harm.get(part, 0.0)), float(harm[part]), minf(1.0, b.unmoved * 3.0))
 		b.high = float(opts.get("high", NAN)) / size
+		b.tired = float(opts.get("tired", 0.0))
+		b.shakes = float(opts.get("shakes", 0.0))
 		b.both = b.two_handed
 	delta = minf(b.unmoved, 0.05)
 	b.unmoved = 0.0
@@ -1608,6 +1615,9 @@ func _live(b: Body, act: String, t: float, delta: float, goal: float, eyes: floa
 		lower *= smoothstep(0.05, LANDS * 0.9, b.time) * (1.0 - smoothstep(LANDS + 0.06, long, b.time))
 	Motion.aim(m, s, between, b.hand, lower, delta)
 	Motion.arms(m, s, between, STILL.has(act) or Motion.GAITS.has(act), delta)
+	b.droop = move_toward(b.droop, 0.0 if STRIKES.has(act) or falls or sits else b.tired, delta * (6.0 if STRIKES.has(act) else 1.5))      # a blow is still struck with all they have
+	if b.hand >= 0 and (b.droop > 0.01 or b.shakes > 0.01 and not falls):
+		Motion.worn_out(s, between, b.hand, b.other, b.droop, b.shakes if not falls else 0.0, b.steps / 1.3 + float(b.late.size()))
 	if not guard.is_empty() or b.shield != null:
 		_guard(b, guard, stand * between, act == "death", delta)
 	if b.both and b.other >= 0:

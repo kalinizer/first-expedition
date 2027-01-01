@@ -11,12 +11,18 @@ const MARKS: int = 24
 const ARROWS: int = 40
 const IN_A_SHIELD: int = 3
 const SOLID: float = 0.48              # half as thick as the walls across a field are built
+const HELMETS: int = 12
+const ROUND: float = 0.15              # a helmet's half width, metres
+## What comes off, and what is under it.
+const HATS: Dictionary = {"head_helm": "head_crop", "head_hob_helm": "head_hob", "head_goblin_cap": "head_goblin", "of_captain": "", "of_shellcap": ""}
 
 var marks_made: int = 0
+var helmets: Array[Dictionary] = []    # {p, v, at: the turn it has rolled, axis, colour}
 var stuck: Array[Dictionary] = []      # {at: Transform3D}: in the ground and in walls
 var in_shield: Dictionary = {}         # who -> [Transform3D in the space of their shield]
 var _marks: MultiMesh
 var _arrows: MultiMesh
+var _domes: MultiMesh
 var _flying: Array[Dictionary] = []    # the shots of the tick before
 var _mark_at: int = 0
 
@@ -34,6 +40,7 @@ func _ready() -> void:
 	square.material = skin
 	_marks = _pool(square, MARKS * 3)
 	_arrows = _pool(Sparks._arrow(), ARROWS + IN_A_SHIELD * 8)
+	_domes = _pool(_dome(), HELMETS)
 
 
 func _pool(mesh: Mesh, room: int) -> MultiMesh:
@@ -49,6 +56,93 @@ func _pool(mesh: Mesh, room: int) -> MultiMesh:
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(node)
 	return many
+
+
+## A round cap with a rim, its middle at the origin.
+static func _dome() -> ArrayMesh:
+	var st: SurfaceTool = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_smooth_group(-1)
+	var rings: Array[Vector2] = [Vector2(1.22, -0.35), Vector2(1.0, -0.28), Vector2(0.92, 0.18), Vector2(0.62, 0.55), Vector2(0.0, 0.7)]
+	var sides: int = 10
+	for r: int in rings.size() - 1:
+		for i: int in sides:
+			var a: float = TAU * i / sides
+			var b: float = TAU * (i + 1) / sides
+			var q: Array[Vector3] = []
+			for c: Array in [[a, rings[r]], [a, rings[r + 1]], [b, rings[r + 1]], [b, rings[r]]]:
+				var ring: Vector2 = c[1]
+				q.append(Vector3(cos(c[0]) * ring.x, ring.y, sin(c[0]) * ring.x) * ROUND)
+			for j: int in [0, 1, 2, 0, 2, 3]:
+				st.set_color(Color.WHITE if r > 0 else Color(0.7, 0.7, 0.7))
+				st.add_vertex(q[j])
+	st.generate_normals()
+	st.set_material(Sparks._lit())
+	return st.commit()
+
+
+# ------------------------------------------------------------------ helmets
+
+static func hat_of(layers: Array[String]) -> String:
+	for l: String in layers:
+		if HATS.has(l.trim_suffix("_slim")):
+			return l.trim_suffix("_slim")
+	return ""
+
+
+## The same person without it.
+static func bare(layers: Array[String]) -> Array[String]:
+	var out: Array[String] = []
+	for l: String in layers:
+		var plain: String = l.trim_suffix("_slim")
+		if not HATS.has(plain):
+			out.append(l)
+		elif HATS[plain] != "":
+			out.append(HATS[plain])
+	return out
+
+
+func knock_off(at: Vector3, way: Vector2, hat: String) -> void:
+	way = way.normalized() if way.length() > 0.01 else Vector2.RIGHT
+	var v: Vector3 = Vector3(way.x, 0.0, way.y).rotated(Vector3.UP, 0.5 if helmets.size() % 2 == 0 else -0.5) * 2.4 + Vector3(0, 2.6, 0)
+	helmets.append({"p": at, "v": v, "turn": 0.0, "axis": v.cross(Vector3.UP).normalized(),
+		"c": Color("7a5a3c") if hat == "head_goblin_cap" else Color("aab4c2")})
+	if helmets.size() > HELMETS:
+		helmets.pop_front()
+
+
+## Something heavy came down there: a helmet that lies near gets going again.
+func kick(at: Vector3, reach: float, hard: float) -> void:
+	for h: Dictionary in helmets:
+		var from: Vector3 = (h["p"] as Vector3) - at
+		var near: float = 1.0 - Vector2(from.x, from.z).length() / reach
+		if near > 0.0:
+			h["v"] = Vector3(from.x, 0.0, from.z).normalized() * 2.2 * near * hard + Vector3(0, 2.4 * near * hard, 0)
+			h["axis"] = (h["v"] as Vector3).cross(Vector3.UP).normalized()
+
+
+## It flies, bounces, rolls and comes to rest. True the moment it first strikes the ground.
+static func roll(h: Dictionary, delta: float) -> bool:
+	var v: Vector3 = h["v"]
+	var p: Vector3 = h["p"]
+	v.y -= 12.0 * delta
+	p += v * delta
+	var floor_at: float = ArenaView.to3(Vector2(p.x, p.z), ROUND * 0.6).y
+	var struck: bool = false
+	if p.y <= floor_at:
+		struck = v.y < -1.5
+		p.y = floor_at
+		v.y = -v.y * 0.4 if v.y < -0.8 else 0.0
+		var slows: float = pow(0.22, delta)       # along the ground it rolls out in a second or two
+		v.x *= slows
+		v.z *= slows
+		if Vector2(v.x, v.z).length() < 0.12:
+			v.x = 0.0
+			v.z = 0.0
+	h["turn"] = float(h["turn"]) + Vector2(v.x, v.z).length() * delta / ROUND
+	h["v"] = v
+	h["p"] = p
+	return struck
 
 
 ## A dent with cracks and grit running out of it, the same every time.
@@ -192,7 +286,16 @@ func take(people: LiveFigures, who: int, from: Vector2) -> bool:
 	return true
 
 
-func draw(people: LiveFigures) -> void:
+func draw(people: LiveFigures, delta: float = 0.0) -> void:
+	for i: int in helmets.size():
+		var h: Dictionary = helmets[i]
+		if delta > 0.0 and roll(h, delta) and not h.has("rang"):
+			h["rang"] = true
+			Sound.play("block", -10.0, 1.4)
+		var turned: Basis = Basis(h["axis"], float(h["turn"])) if (h["axis"] as Vector3).length() > 0.5 else Basis.IDENTITY
+		_domes.set_instance_transform(i, Transform3D(turned, h["p"]))
+		_domes.set_instance_color(i, h["c"])
+	_domes.visible_instance_count = helmets.size()
 	var n: int = 0
 	for a: Dictionary in stuck:
 		_put(n, a["at"])
