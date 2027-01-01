@@ -1890,9 +1890,11 @@ func _draw_trace() -> void:
 			n.material_override = place.prop_material()
 			n.position = at
 			n.rotation.y = 0.35 if i % 2 == 0 else -0.4
+			if str(r["thing"]) == "cart":
+				n.scale = Vector3.ONE * 1.2
 			add_child(n)
 			_built[id] = n
-		marks.shadow(at, 0.85)
+		marks.shadow(at, 1.15 if str(r["thing"]) == "cart" else 0.85)
 		if t["places"][i]:
 			continue
 		var wink: float = fmod(_age * 0.4 + i * 0.37, 1.0)

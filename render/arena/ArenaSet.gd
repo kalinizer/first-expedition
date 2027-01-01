@@ -76,6 +76,8 @@ static func build(host: Node3D, bp: FloorBlueprint, hour: float, from: Dictionar
 	s._beyond()
 	s._mud()
 	s._arrival()
+	for p: Vector2 in bp.trace:              # clear ground round the thing no goal mentions
+		s._wear(p, 2.4, "earth", 1.35)
 	s._light_map = s._bake_lights()
 	host.add_child(s._ground())
 	host.add_child(s._props())
@@ -600,6 +602,8 @@ func _sow(host: Node3D) -> void:
 		var c: Vector3 = _cover(p)
 		var inside: bool = _outside(p) < 0.0
 		if absf(height(p + Vector2(0, 0.5)) - height(p)) > 0.3:
+			continue
+		if _bp.trace.any(func(t: Vector2) -> bool: return p.distance_to(t) < 2.3):
 			continue
 		var sort: String = ""
 		if c.z > 0.40:

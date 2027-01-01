@@ -2,7 +2,7 @@ class_name ArenaThings extends RefCounted
 ## Models of what can be defended, broken or dropped during a fight. Built around the origin, facing the camera.
 
 
-static func build(k: BlockKit, kind: String, r: float) -> void:
+static func build(k: CitadelKit, kind: String, r: float) -> void:
 	match kind:
 		"barricade":
 			for i: int in 5:
@@ -34,13 +34,14 @@ static func build(k: BlockKit, kind: String, r: float) -> void:
 						k.box(Vector3(x + cos(a) * 0.42, 0.38 + sin(a) * 0.42, z), Vector3(0.22, 0.16, 0.10), "logs_old", "planks_old")
 			k.box(Vector3(0, 1.0, 0.66), Vector3(0.4, 0.4, 0.03), "gold", "", 0.2)
 		"cart":                          # a handcart with its load still tied on, tipped onto its shafts
-			k.box(Vector3(0, 0.42, 0), Vector3(1.5, 0.12, 0.85), "planks_old").box(Vector3(0, 0.54, -0.4), Vector3(1.5, 0.3, 0.07), "planks").box(Vector3(0, 0.54, 0.4), Vector3(1.5, 0.22, 0.07), "planks")
-			k.box(Vector3(-0.25, 0.54, 0), Vector3(0.7, 0.45, 0.6), "linen").box(Vector3(0.42, 0.54, 0.05), Vector3(0.4, 0.34, 0.45), "planks_old", "iron").drum(Vector3(0.45, 0.88, 0.05), 0.15, 0.12, 0.2, "iron", "", 7)
-			for z: float in [-0.5, 0.5]:
+			k.box(Vector3(0, 0.50, 0), Vector3(2.05, 0.14, 1.15), "planks_old").box(Vector3(0, 0.64, -0.54), Vector3(2.05, 0.38, 0.08), "planks").box(Vector3(0, 0.64, 0.54), Vector3(2.05, 0.28, 0.08), "planks")
+			k.box(Vector3(-0.32, 0.64, 0), Vector3(0.9, 0.55, 0.78), "linen").box(Vector3(0.55, 0.64, 0.06), Vector3(0.5, 0.42, 0.55), "planks_old", "iron").drum(Vector3(0.58, 1.06, 0.06), 0.18, 0.14, 0.24, "iron", "", 7)
+			k.hang(Vector3(0.05, 1.28, 0.58), 0.95, 0.72, "linen", 1.0, true)      # a light cloth, free to move
+			for z: float in [-0.66, 0.66]:
 				for i: int in 8:
 					var a: float = TAU * i / 8.0
-					k.box(Vector3(-0.2 + cos(a) * 0.34, 0.32 + sin(a) * 0.34, z), Vector3(0.2, 0.13, 0.08), "logs_old", "planks_old")
-				k.box(Vector3(1.05, 0.34, z * 0.7), Vector3(0.85, 0.08, 0.08), "logs_old")
+					k.box(Vector3(-0.25 + cos(a) * 0.44, 0.42 + sin(a) * 0.44, z), Vector3(0.24, 0.16, 0.10), "logs_old", "planks_old")
+				k.box(Vector3(1.38, 0.42, z * 0.7), Vector3(1.05, 0.09, 0.09), "logs_old")
 		"campfire":                      # stones in a ring and logs leaning on each other. It stays when they go
 			for i: int in 9:
 				var a: float = TAU * i / 9.0

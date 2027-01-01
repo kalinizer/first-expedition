@@ -9,6 +9,7 @@ func title() -> String:
 func run() -> void:
 	_every_floor()
 	_nothing_moved()
+	_cart_in_sight()
 	_sent_there()
 	_moments()
 	_together()
@@ -46,6 +47,21 @@ func _nothing_moved() -> void:
 	var rng: DeterministicStream = DeterministicStream.derive(5, "TOWER", 4)
 	near(float(a.walls[0]["x"]), 14.5 + [rng.range_f(-1.8, 1.8), rng.range_f(-0.8, 0.8)][1], "the floor itself is drawn from the same numbers as before", 0.001)
 	check(TowerGenerator.blueprint(5, 1, "Standard", true, "escort").trace.is_empty(), "a mission's ground has nothing on it")
+
+
+## Floor 1: the cart stays where the seed put it, and nobody is sent there by the mere fact of it being seen from the path.
+func _cart_in_sight() -> void:
+	var first: FloorBlueprint = TowerGenerator.blueprint(0, 1, "Standard")
+	near(first.trace[0].x, 9.19, "the handcart of seed 0 is where it was", 0.02)
+	near(first.trace[0].y, 1.60, "on the far side, as before", 0.02)
+	var again: FloorBlueprint = TowerGenerator.blueprint(0, 1, "Standard")
+	same(again.trace[0], first.trace[0], "the same seed lays it in the same place")
+	var other: FloorBlueprint = TowerGenerator.blueprint(5, 4, "Standard")
+	var walls: float = float(other.walls[0]["x"])
+	same(walls, float(TowerGenerator.blueprint(5, 4, "Standard").walls[0]["x"]), "other things on a floor stay put")
+	var sim: CombatSimulator = raid(0, 1).raid
+	check(sim.living(0).all(func(u: CombatUnit) -> bool: return not Trace.goes(sim, u)), "nobody is sent to the cart at the start")
+	check(sim.trace["sent"].is_empty(), "and no arrow has gone out")
 
 
 ## A raid with the field to themselves, the monsters kept far away and harmless.
