@@ -209,17 +209,24 @@ func _about_floor(s: GameSession) -> Control:
 	var share: Dictionary = Tables.table("floors_1_20")["patrol"]
 	var part: float = s.patrol_percent() / 100.0 * Seasons.pay(s, _floor, _squad) if cleared else 1.0
 	var extra: float = float(TowerGenerator.mission_row(_mission).get("pay", 1.0))
+	var rank: float = WorldRank.pay(s.difficulty) if not cleared else 1.0     # as _reward pays a first clear
 	var hard: Dictionary = StarRoad.table()["hard"] if _climbs_hard(s) else {}
 	var pays: HFlowContainer = HFlowContainer.new()
 	pays.add_theme_constant_override("h_separation", 14)
-	pays.add_child(UiKit.cost("gold", UiKit.commas(ceili(float(hard.get("gold", 1.0)) * float(bp.reward["gold"]) * (float(share["gold"]) if cleared else 1.0) * part * extra))))
+	pays.add_child(UiKit.cost("gold", UiKit.commas(ceili(float(hard.get("gold", 1.0)) * float(bp.reward["gold"]) * (float(share["gold"]) if cleared else 1.0) * part * extra * rank))))
 	pays.add_child(UiKit.cost("scrap", str(roundi(float(bp.reward["scrap"]) * (float(share["scrap"]) if cleared else 1.0)))))
 	if int(bp.reward["gems"]) > 0 and not cleared:
-		pays.add_child(UiKit.cost("gem", str(int(bp.reward["gems"]))))
+		pays.add_child(UiKit.cost("gem", str(roundi(float(bp.reward["gems"]) * rank))))
 	if int(bp.reward["stones"]) > 0:
 		pays.add_child(UiKit.cost("stone", str(ceili(int(bp.reward["stones"]) * float(hard.get("stones", 1.0)))) if not cleared else "maybe"))
 	_few_notes(c)
-	return UiKit.col([UiKit.scroll(c), UiKit.section("This pays" if _mission != "" else "Patrol pays" if cleared else "First clear pays", "%d%% today" % roundi(part * 100.0) if roundi(part * 100.0) != 100 else ""), pays], 8)
+	return UiKit.col([UiKit.scroll(c), UiKit.section("This pays" if _mission != "" else "Patrol pays" if cleared else "First clear pays", "%d%% today" % roundi(part * 100.0) if roundi(part * 100.0) != 100 else ""), pays] + _only_once(s), 8)
+
+
+## What else is behind a door nobody has been through, see Prize.
+func _only_once(s: GameSession) -> Array:
+	var more: Array[String] = Prize.once(s, _floor) if _mission == "" else [] as Array[String]
+	return [] if more.is_empty() else [UiKit.para(" ".join(more), 13, UiKit.GOLD)]
 
 
 ## What somebody has sworn, and the one thing to be done about it. Whether it counts here stands beside it.

@@ -1,0 +1,4 @@
+{
+  "_note": "Words said about the Tower and about a fight, see core/combat/Aftermath.gd and core/tower/Prize.gd.",
+  "prize": {"writ": "A writ for one summons of {star} stars or more.", "oil": "Lamp oil.", "base": "The base can grow after this.", "doors": "Side doors open after this."}
+}
