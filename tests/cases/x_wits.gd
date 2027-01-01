@@ -32,7 +32,7 @@ func _in(f: int, seed_value: int, stage: int, star: int) -> GameSession:
 func _fights() -> void:
 	var sum: Dictionary = {}
 	for row: Array in [[4, 10, 1], [10, 23, 2], [17, 35, 3], [22, 44, 4]]:
-		for i: int in 2:
+		for i: int in 4:                 # with two, one cold night on Floor 22 decided it
 			var got: Dictionary = DumbRun.new().watch(_in(row[0], 4000 + i * 101, row[1], row[2]).raid, row[0])["us"]
 			for k: String in got:
 				sum[k] = float(sum.get(k, 0.0)) + float(got[k])

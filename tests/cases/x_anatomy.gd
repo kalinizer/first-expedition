@@ -157,6 +157,19 @@ func _gives() -> void:
 	near(h.dodge, was[2], "and the head is clear", 0.001)
 	Anatomy.gives(raid, h, "arm_r", m)
 	check(h.gave.is_empty(), "and it does not give a second time")
+	# Bound once, and then the leg goes: it can be bound as well, but only the first time gives health back
+	h.bound = SquadMind.BIND_TIME
+	Anatomy.gives(raid, h, "leg_r", m)
+	check(h.gave.has("leg_r") and h.speed < was[1], "another part can still give")
+	h.hp = h.max_hp * 0.4
+	var foes: Array[CombatUnit] = [m]
+	m.pos = h.pos + Vector2(6, 0)
+	var steps: int = 0
+	while SquadMind._bind(raid, h, foes, 0.1) and steps < 100:
+		steps += 1
+	check(steps > 20 and steps < 30 and h.gave.is_empty(), "and that is bound too, in the same time (%d steps)" % steps)
+	near(h.speed, was[1], "the leg carries again", 0.001)
+	near(h.hp, h.max_hp * 0.4, "without more health", 0.001)
 	m.boss = true
 	m.parts = {"arm_r": 0.9}
 	Anatomy.gives(raid, m, "arm_r", h)

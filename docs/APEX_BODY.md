@@ -61,7 +61,7 @@ Events: `hit` and `hurt` also carry `part`, `from` (direction, Vector2) and `by`
 | | State |
 |---|---|
 | A place for every blow | **Built.** Not drawn from a stream: worked out from `body_seed` (tag 98, BODY), the tick and the two fighters. So no old fight changes, and the picture can ask before the blow lands. A shield does not change the place; a stopped blow simply harms no part |
-| Parts that give | **Built.** Arms, legs, head; never the body. Each has its own threshold in `data/anatomy.json` (0.25; legs 0.35, because on Floor 8 wolves bite legs and squads won 54 of 120 fights instead of 63; with 0.35 it is 63 again), not one `GIVES`. At most two in a fight, and one of those that keep blows off. Costs are small: 8 % power, 8 % pace, a fifth of block or dodge. Binding a wound in the fight makes it good again, and it does not give twice. Event `gives {uid, part, by, says}` |
+| Parts that give | **Built.** Arms, legs, head; never the body. Each has its own threshold in `data/anatomy.json` (0.25; legs 0.35, because on Floor 8 wolves bite legs and squads won 54 of 120 fights instead of 63; with 0.35 it is 63 again), not one `GIVES`. At most two in a fight, and one of those that keep blows off. Costs are small: 8 % power, 8 % pace, a fifth of block or dodge. Binding a wound in the fight makes it good again, and it does not give twice. What gives after that can be bound as well, without more health. Event `gives {uid, part, by, says}` |
 | `factor()`, armour by part | **Not built.** Clothing that exists may cover parts later. No new slots |
 | Wounds from the part that took most | **Built.** Of several wounds on one part only the worst counts. Two grave ones on the sword arm used to cost 76 % of somebody's power |
 | Others react | **Built.** Friends relieve somebody whose part gave earlier (`SquadMind.LAME`), raiders would rather go for them (`LAME_PULL`) |
@@ -70,6 +70,6 @@ Events: `hit` and `hurt` also carry `part`, `from` (direction, Vector2) and `by`
 | Parry, feet on slopes | **Not built** |
 
 ### How it was checked
-- With giving switched off, 40 fights on 8 floors come out as before, to the byte.
+- With giving switched off, 40 fights on 8 floors come out as before, to the byte. This was run by hand and is not in the test suite.
 - First settings cost squads too much (Floor 3: 9 wins became 6 of 40). Thresholds went up and costs down until both sides were even.
 - Point 5 above (0.3 ms) has not been measured on a quiet computer since.

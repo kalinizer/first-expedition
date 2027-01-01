@@ -16,7 +16,7 @@ The aim, in the owner's words: "seamless and every movement has a reason and no 
 | `tests/FightFilm.gd`, `HomeFilm.gd`, `MotionFilm.gd` | Film the same thing with and without |
 | `tests/cases/x_motion.gd` | Fails when any of this breaks |
 
-`core/` was not touched. Fights come out the same, blow for blow, and saves know nothing of this.
+The movement does not touch the rules: with it on or off, fights come out the same, blow for blow, and saves know nothing of it. What injuries do in a fight is in the rules, and is described in `APEX_BODY.md`.
 
 `Motion.on = false` brings back the old way everywhere.
 
@@ -69,10 +69,10 @@ What still looked wrong on film, and what was done:
 - **The dead bounced.** They hit the ground and rose 21 cm. Now it is 8.
 
 ## Feet and heavy blows, afterwards
-- **A foot stands on its ball.** What was held in place was the ankle, so a fighter who turned on a planted foot dragged the toes round the heel. Now the ball stays and the heel goes round it.
+- **A foot stands on its ball.** What was held in place was the ankle, so a fighter who turned on a planted foot dragged the toes round the heel. Now the ball stays and the heel goes round it. This is for standing and striking, and for bodies on two legs; in a walk the ankle is still held (0.18 m/s of sliding), and wolves have no such joint and were not measured.
 - **No foot goes through the floor.** Between two poses the joints swung the back foot up to 13 cm into the ground, and the step that should have lifted it dragged it along. It is now held above the floor, and a foot in the air keeps up with the body, so it does not need a second little step when the blow lands.
 - Sliding of standing feet in real fights, measured at the ball during blows, without and with all of this: Floor 3 0.73 and 0.37 m/s, Floor 6 0.99 and 0.46, Floor 14 0.37 and 0.12, Floor 22 0.71 and 0.24. What is left comes mostly from flurries.
-- **Heavy blows came down a second too early.** The rules mark the ground for about a second and a half and then hurt whoever still stands there, but the swing was shown at the beginning of that, and then the monster stood idle. Now the weapon goes up, hangs there while the circle fills, and comes down when it hurts. Whoever is knocked out of it lets go of it. This is for elites and for the slams of bosses; leaps, breath and rain are as they were.
+- **Heavy blows came down a second too early.** The rules mark the ground for about a second and a half and then hurt whoever still stands there, but the swing was shown at the beginning of that, and then the monster stood idle. Now the weapon goes up, hangs there while the circle fills, and comes down when it hurts. Whoever is knocked out of it lets go of it. This is for blows by hand of elites and for the slams of bosses; whatever is thrown, leaps, breath and rain are as they were. It keeps in step in slow motion and while the fight is paused, and in a fight that is loaded halfway (`x_blows`).
 
 ## What it does not do
 - No faces: the skeletons have no joints for them, and looks belong to somebody else on the team.

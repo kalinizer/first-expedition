@@ -17,7 +17,7 @@ const LAME: float = 0.1                  # whoever drags a leg or has an arm han
 const OUT_TIME: float = 3.0
 const OUT_REST: float = 7.0
 const OUT_REACH: float = 10.0
-const BIND_TIME: float = 2.5             # seconds out of reach it takes to bind a wound, once in a fight
+const BIND_TIME: float = 2.5             # seconds out of reach it takes to bind a wound, each time
 const BIND_SHARE: float = 0.22           # of their full health
 const BIND_ROOM: float = 3.0             # no enemy nearer than this
 const COVER_PULL: float = 3.5            # metres nearer whoever takes over seems to the enemy he takes
@@ -158,17 +158,22 @@ static func step_out(sim: CombatSimulator, u: CombatUnit, foes: Array[CombatUnit
 	return true
 
 
-## Nobody on them: a strip of cloth round it, once in a fight. True while their hands are busy.
+## Nobody on them: a strip of cloth round it, once in a fight, and again for an arm or a leg that gave after that; only the first
+## time gives them health back. True while their hands are busy.
 static func _bind(sim: CombatSimulator, u: CombatUnit, foes: Array[CombatUnit], dt: float) -> bool:
-	if u.bound >= BIND_TIME or sim._nearest(u.pos, foes).pos.distance_to(u.pos) < BIND_ROOM:
+	var again: bool = u.bound >= BIND_TIME
+	if again and u.gave.is_empty() or sim._nearest(u.pos, foes).pos.distance_to(u.pos) < BIND_ROOM:
 		return false
 	u.bound += dt
 	u.tag = BINDS
 	u.tag_left = 0.3
 	u.set_state("idle")
-	if u.bound >= BIND_TIME:
-		u.hp = minf(u.max_hp, u.hp + u.max_hp * BIND_SHARE)
-		sim.events.append({"t": "heal", "uid": u.uid, "from": u.uid})
+	if u.bound >= BIND_TIME * (2.0 if again else 1.0):
+		if again:
+			u.bound = BIND_TIME
+		else:
+			u.hp = minf(u.max_hp, u.hp + u.max_hp * BIND_SHARE)
+			sim.events.append({"t": "heal", "uid": u.uid, "from": u.uid})
 		Anatomy.bound(sim, u)
 	return true
 

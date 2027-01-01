@@ -885,13 +885,16 @@ func _clip_time(k: Kind, act: String, t: float) -> float:
 
 
 ## Somebody begins a blow at this part of a body: which drawing of it is shown, until the next one begins.
-func begin_blow(who: Variant, state: String, layers: Array[String], part: String) -> void:
+func begin_blow(who: Variant, state: String, layers: Array[String], part: String) -> bool:
 	var b: Body = _bodies.get(who)
-	if b == null or not Motion.on or b.hand < 0 or not b.tip.is_finite():
-		return
+	if b == null:
+		return false
+	if not Motion.on or b.hand < 0 or not b.tip.is_finite():
+		return true
 	var act: String = act_of(b.kind, state, layers)
 	var now: Vector3 = _between(b) * b.bones.get_bone_global_pose(b.hand) * (b.tip * 0.85)
 	b.blow = [act, Blows.choose(act, _kinds[b.kind].spans, part, now, b.blow[1], func(clip: String) -> Vector3: return reach_of(b, clip, COILED))]
+	return true
 
 
 ## The drawing of the blow somebody is at, or "".

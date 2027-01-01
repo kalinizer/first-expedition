@@ -84,57 +84,118 @@ func _shown() -> void:
 
 
 ## A heavy blow is announced for a second and a half. The weapon comes down when it hurts, not at the beginning of that.
+## Everything here goes through the picture itself, and the blow through the rules.
 func _heavy() -> void:
 	var tree: SceneTree = Engine.get_main_loop()
 	var s: GameSession = TheftTrialRun.begun(6, 11, false, [] as Array[String])
-	var sim: CombatSimulator = s.raid
 	tree.root.get_node("GameState").session = s
-	var view: ArenaView = ArenaView.new()
-	var eye: MasterCamera = MasterCamera.new()
+	sim = s.raid
+	eye = MasterCamera.new()
 	tree.root.add_child(eye)
+	_look()
+	await tree.process_frame
+	for kind: String in ["hobgoblin", "overlord", "frosttusk"]:
+		var r: Dictionary = _play(_monster(kind), 1.0 / 60.0)
+		check(float(r["early"]) < ArenaView.LANDS * 0.8, "%s holds the weapon up while the ground is marked (%.2f s in)" % [kind, r["early"]])
+		check(absf(float(r["lands"]) - ArenaView.LANDS) < 0.03, "and it comes down when it hurts (%.2f s in)" % r["lands"])
+		check(float(r["last"]) > ArenaView.LANDS + 0.2 and not view._heavy.has(r["uid"]), "and goes through")
+	var late: Dictionary = _play(_monster("hobgoblin"), 0.25)
+	check(absf(float(late["lands"]) - ArenaView.LANDS) < 0.03, "four pictures a second still show it land (%.2f s in)" % late["lands"])
+	sim.ctl.slowmo = true
+	var slow: Dictionary = _play(_monster("hobgoblin"), 1.0 / 60.0, 6.5)
+	sim.ctl.slowmo = false
+	check(float(slow["back"]) < 0.002 and absf(float(slow["lands"]) - ArenaView.LANDS) < 0.03, "in slow motion it never jumps back (%.3f s) and lands in time (%.2f s in)" % [slow["back"], slow["lands"]])
+	var still: Dictionary = _play(_monster("hobgoblin"), 1.0 / 60.0, 3.0, 0.5)
+	check(float(still["back"]) < 0.002 and float(still["paused"]) < 0.06 and absf(float(still["lands"]) - ArenaView.LANDS) < 0.03, "while the fight is paused it waits (%.3f s on)" % still["paused"])
+	for left: float in [0.8, 0.07]:
+		var off: Dictionary = _play(_monster("hobgoblin"), 1.0 / 60.0, 2.2, -1.0, left)
+		check(float(off["lands"]) < 0.0 and not view._heavy.has(off["uid"]), "knocked out of it with %.2f s to go, it does not land" % left)
+	var u: CombatUnit = _monster("hobgoblin")
+	_announce(u, {"blow": true})
+	sim._tick_telegraphs(0.7)
+	u.set_state("idle")
+	view.free()
+	_look()
+	check(view._heavy.has(u.uid) and view._heavy_time(u, false, 0.0) > 0.0, "a fight that is loaded goes on with the weapon up")
+	sim.telegraphs.clear()
+	view._heavy.clear()
+	_announce(u, {})
+	view._on_tick(sim)
+	check(not view._heavy.has(u.uid), "what is thrown or spat is not shown as a blow")
+	check(not view.people.begin_blow(99999, "weapon_swing", [] as Array[String], "body"), "a blow of somebody who is not in the picture yet is asked for again")
+	view.free()
+	eye.free()
+
+
+var sim: CombatSimulator
+var view: ArenaView
+var eye: MasterCamera
+
+
+func _look() -> void:
+	var tree: SceneTree = Engine.get_main_loop()
+	view = ArenaView.new()
 	tree.root.add_child(view)
 	view.set_process(false)
 	view.open(sim, eye, TacticalSwipeOverlay.new())
-	await tree.process_frame
-	for kind: String in ["hobgoblin", "overlord", "frosttusk"]:
-		for knocked: bool in [false, true]:
-			var at: CombatUnit = sim.in_it(0)[0]
-			sim._spawn(kind, at.pos + Vector2(1.6, 0))
-			var u: CombatUnit = sim.units.back()
-			u.set_state("weapon_swing", true)
-			sim.telegraphs.clear()
-			sim.events.clear()
-			sim._telegraph({"uid": u.uid, "shape": "circle", "at": at.pos, "radius": 1.5, "left": 1.5, "total": 1.5, "power": 0.0}, [] as Array[CombatUnit])
-			view._on_tick(sim)
-			var up: float = 0.0           # how far into the drawing it is a tenth of a second before, and when it lands
-			var lands: float = 0.0
-			var early: float = 0.0
-			var left: float = 1.5
-			for i: int in 120:
-				left -= 1.0 / 60.0
-				u.state_time += 1.0 / 60.0
-				if u.state_time > 0.45 and u.state == "weapon_swing":
+
+
+func _monster(kind: String) -> CombatUnit:
+	sim._spawn(kind, sim.in_it(0)[0].pos + Vector2(1.6, 0))
+	view._process(0.01)
+	return sim.units.back()
+
+
+func _announce(u: CombatUnit, more: Dictionary) -> void:
+	sim.telegraphs.clear()
+	sim.events.clear()
+	u.set_state("weapon_swing", true)
+	sim._telegraph({"uid": u.uid, "shape": "circle", "at": Vector2(1, 1), "radius": 0.1, "left": 1.5, "total": 1.5, "power": 0.0}.merged(more), [] as Array[CombatUnit])
+
+
+## One heavy blow, drawn with so many seconds between two pictures. pause_at, cut_at: with so much of the warning left the fight is paused
+## for a second, or they are knocked out of it.
+func _play(u: CombatUnit, frame: float, seconds: float = 2.2, pause_at: float = -1.0, cut_at: float = -1.0) -> Dictionary:
+	_announce(u, {"blow": true})
+	view._on_tick(sim)
+	var out: Dictionary = {"uid": u.uid, "early": 0.0, "lands": -1.0, "last": 0.0, "back": 0.0, "paused": 0.0}
+	var bank: float = 0.0
+	var was: float = 0.0
+	var waits: float = 1.0
+	for i: int in int(seconds / frame):
+		var left: float = float(sim.telegraphs[0]["left"]) if not sim.telegraphs.is_empty() else -1.0
+		var paused: bool = left > 0.0 and left <= pause_at and waits > 0.0
+		var hit: bool = false
+		if paused:
+			waits -= frame
+		else:
+			bank += frame
+			while bank >= CombatSimulator.DT:
+				bank -= CombatSimulator.DT
+				var dt: float = CombatSimulator.DT * (InterferenceController.SLOWMO_SCALE if sim.ctl.slowmo else 1.0)
+				sim.events.clear()
+				if cut_at > 0.0 and not sim.telegraphs.is_empty() and float(sim.telegraphs[0]["left"]) <= cut_at:
+					u.stagger = 0.5
+				u.state_time += dt
+				if u.state == "weapon_swing" and u.state_time > 0.45:
 					u.set_state("idle")
-				if knocked and i == 30:
-					sim.telegraphs.clear()
-				for t: Dictionary in sim.telegraphs.duplicate():
-					t["left"] = left
-					if left <= 0.0:
-						sim.telegraphs.erase(t)
-				view._since_tick = 0.0
-				var t: float = view._heavy_time(u, false, 1.0 / 60.0)
-				if left > 0.2:
-					early = maxf(early, t)
-				elif left > 0.0:
-					up = t
-				elif lands == 0.0:
-					lands = t
-			if knocked:
-				check(up < 0.0 and lands < 0.0 and not view._heavy.has(u.uid), "%s, knocked out of it, lets go of the blow" % kind)
-			else:
-				check(early < ArenaView.LANDS * 0.8, "%s holds the weapon up while the ground is marked (%.2f s in)" % [kind, early])
-				check(absf(lands - ArenaView.LANDS) < 0.03, "and it comes down when it hurts (%.2f s in)" % lands)
-			u.gone = true
-			u.dead = true
-	view.free()
-	eye.free()
+				sim._tick_telegraphs(dt)
+				hit = hit or sim.events.any(func(e: Dictionary) -> bool: return e["t"] == "impact")
+				view._on_tick(sim)
+		view._process(frame)
+		var b: LiveFigures.Body = view.people._bodies[u.uid]
+		var now: float = b.time if view._heavy.has(u.uid) else -1.0
+		if hit:
+			out["lands"] = now
+		if not sim.telegraphs.is_empty():
+			out["back"] = maxf(out["back"], was - now)
+			if paused:
+				out["paused"] = float(out["paused"]) + maxf(0.0, now - was)
+			if float(sim.telegraphs[0]["left"]) > 0.25:
+				out["early"] = maxf(out["early"], now)
+		out["last"] = maxf(out["last"], now)
+		was = now
+	u.stagger = 0.0
+	u.dead = true
+	u.gone = true
+	return out

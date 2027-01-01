@@ -2089,7 +2089,7 @@ func _heavy(u: CombatUnit, at: CombatUnit, foes: Array[CombatUnit]) -> bool:
 	if row.is_empty() or float(u.special_cd.get("heavy", 0.0)) > 0.0:
 		return false
 	u.special_cd["heavy"] = float(row["cooldown"])
-	_telegraph({"uid": u.uid, "shape": "circle", "at": at.pos, "radius": row["radius"], "left": row["windup"], "total": row["windup"], "power": row["power"], "thrown": u.style != "melee"}.merged({"leaves": row["leaves"]} if row.has("leaves") else {}), foes)
+	_telegraph({"uid": u.uid, "shape": "circle", "at": at.pos, "radius": row["radius"], "left": row["windup"], "total": row["windup"], "power": row["power"], "thrown": u.style != "melee", "blow": u.style == "melee"}.merged({"leaves": row["leaves"]} if row.has("leaves") else {}), foes)
 	u.set_state("weapon_swing", true)
 	return true
 
@@ -2556,7 +2556,7 @@ func _boss_special(u: CombatUnit, foes: Array[CombatUnit]) -> bool:
 		u.special_cd["slam"] = float(s["cooldown"]) * (0.75 if u.enraged else 1.0)
 		_face(u, near.pos)
 		_telegraph({"uid": u.uid, "shape": "circle", "at": near.pos, "radius": s["radius"], "left": s["windup"],
-			"total": s["windup"], "power": float(s["power"]) * part_factor("slam")}, foes)
+			"total": s["windup"], "power": float(s["power"]) * part_factor("slam"), "blow": true}, foes)
 		u.set_state("weapon_swing", true)
 		return true
 	if d > 4.0 and float(u.special_cd.get("charge", 0.0)) <= 0.0:
@@ -2585,7 +2585,7 @@ func _telegraph(t: Dictionary, foes: Array[CombatUnit]) -> void:
 	events.append({"t": "telegraph"})
 	var line: bool = t["shape"] == "line"
 	events.append({"t": "heavy_windup_telegraph", "uid": t["uid"], "shape": t["shape"], "origin": t["at"], "angle": (t["dir"] as Vector2).angle() if line else unit(t["uid"]).facing.angle(),
-		"radius": float(t["length"]) if line else float(t["radius"]), "remaining_time": float(t["left"])})
+		"radius": float(t["length"]) if line else float(t["radius"]), "remaining_time": float(t["left"]), "blow": bool(t.get("blow", false))})
 	_warn("slam")
 	_sidestep(t, foes, 0.0)
 
@@ -2660,7 +2660,7 @@ func _tick_telegraphs(dt: float) -> void:
 				_keep_inside(u, t["at"])
 			u.set_state("weapon_swing", true)
 		u.cooldown = 1.1
-		events.append({"t": "impact", "at": (t["at"] as Vector2) + (t["dir"] as Vector2) * float(t["length"]) * 0.5 if breath else u.pos if t["shape"] == "line" else t["at"], "shape": t["shape"], "small": not u.boss})
+		events.append({"t": "impact", "by": u.uid, "at": (t["at"] as Vector2) + (t["dir"] as Vector2) * float(t["length"]) * 0.5 if breath else u.pos if t["shape"] == "line" else t["at"], "shape": t["shape"], "small": not u.boss})
 
 
 # ------------------------------------------------------------------ hitting things

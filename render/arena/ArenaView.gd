@@ -156,6 +156,9 @@ func open(simulator: CombatSimulator, cam: MasterCamera, over: TacticalSwipeOver
 	var old: OldPlaces = OldPlaces.new()
 	old.arena = self
 	add_child(old)
+	for t: Dictionary in sim.telegraphs:     # a fight that was saved while somebody had the weapon up
+		if bool(t.get("blow", false)):
+			_heavy[int(t["uid"])] = [float(t["left"]), float(t["total"]), -1.0]
 	_expect_company()
 	camera.min_distance = 13.0
 	camera.max_distance = 40.0
@@ -290,9 +293,11 @@ static func blow_sound(by: CombatUnit) -> String:
 func _react(e: Dictionary) -> void:
 	var u: CombatUnit = sim.unit(int(e["uid"])) if e.has("uid") else null
 	var at: Vector3 = to3(u.pos, chest(u)) + Vector3(float(_aside.get(u.uid, 0.0)), 0, 0) if u != null else Vector3.ZERO
+	if e["t"] == "impact" and _heavy.has(e.get("by", -1)):
+		_heavy[e["by"]][2] = 0.0
 	match e["t"]:
 		"heavy_windup_telegraph":
-			if u.state == "weapon_swing":     # leaps, rain and breath have their own
+			if bool(e.get("blow", false)):    # leaps, rain, breath and whatever is thrown have their own
 				_heavy[u.uid] = [float(e["remaining_time"]), float(e["remaining_time"]), -1.0]
 		"hit":
 			_thrown_back(sim.unit(int(e["uid"])), sim.unit(int(e["by"])), float(e["amount"]), str(e.get("part", "")))
@@ -1045,7 +1050,7 @@ func _process(delta: float) -> void:
 	_age += delta
 	if follow and sim.outcome == "":
 		_aim_camera(delta)
-	var pace: float = InterferenceController.SLOWMO_SCALE if sim.ctl.slowmo else 1.0
+	var pace: float = _pace()
 	_since_tick += delta
 	# The haze starts behind the field at any zoom
 	place.env.fog_depth_begin = camera.distance + 5.0
@@ -1457,7 +1462,8 @@ func _step_in(u: CombatUnit, t: CombatUnit, p: Vector3, delta: float) -> float:
 	if not _meant.has(u.uid) or absi(int(_meant[u.uid][0]) - tick) > 1:
 		_meant[u.uid] = [tick, Anatomy.struck(sim, u, t, tick)]
 	if u.state_time < float(_begun.get(u.uid, INF)):
-		people.begin_blow(u.uid, u.state, layers, _meant[u.uid][1])
+		if not people.begin_blow(u.uid, u.state, layers, _meant[u.uid][1]):
+			return NAN                   # not in the picture yet: the next one asks again
 	_begun[u.uid] = u.state_time
 	var arm: Vector3 = people.reach(u.uid, u.state, layers)
 	if arm == Vector3.ZERO:
@@ -1465,7 +1471,7 @@ func _step_in(u: CombatUnit, t: CombatUnit, p: Vector3, delta: float) -> float:
 	var to: Vector3 = (_shown.get(t.uid, to3(t.pos)) as Vector3) - p
 	var flat: Vector2 = Vector2(to.x, to.z)
 	var short: float = clampf(flat.length() - Vector2(arm.x, arm.z).length() * 1.0 - t.radius * 0.35, -0.3, STEP_IN if not u.boss else 0.4)
-	var left: float = maxf(0.0, u.windup - _since_tick - 0.05) if u.windup >= 0.0 else 0.03       # the body takes a moment to get there, see Motion.glide
+	var left: float = maxf(0.0, u.windup - _ahead() - 0.05) if u.windup >= 0.0 else 0.03       # the body takes a moment to get there, see Motion.glide
 	_lunge[u.uid] = now.lerp(flat.normalized() * short, minf(1.0, delta / (left + delta)))
 	return people.height(t.uid) * float(HIGH[_meant[u.uid][1]]) if people.height(t.uid) > 0.0 else NAN
 
@@ -1501,20 +1507,28 @@ func _heavy_time(u: CombatUnit, held: bool, delta: float) -> float:
 		return -1.0
 	var h: Array = _heavy[u.uid]
 	if h[2] < 0.0:
-		var coming: Array = sim.telegraphs.filter(func(t: Dictionary) -> bool: return t["uid"] == u.uid)
-		if not coming.is_empty():
-			h[0] = maxf(0.0, float(coming[0]["left"]) - _since_tick)
-			return swing_time(float(h[1]) - float(h[0]), h[0])
-		if h[0] > 0.1 or not u.active():      # knocked out of it
-			_heavy.erase(u.uid)
-			return -1.0
-		h[2] = 0.0
-	elif not held:
-		h[2] += delta
-	if not u.active() or u.state in ["hit", "walk"] or LANDS + float(h[2]) >= SWUNG:
+		for t: Dictionary in sim.telegraphs:
+			if t["uid"] == u.uid and bool(t.get("blow", false)):
+				h[0] = maxf(0.0, float(t["left"]) - _ahead())
+				return swing_time(float(h[1]) - float(h[0]), h[0])
+		_heavy.erase(u.uid)                   # knocked out of it, or called off: had it landed, _react would have said so
+		return -1.0
+	var shows: float = LANDS + float(h[2])
+	if not u.active() or u.state in ["hit", "walk"] or shows >= SWUNG:
 		_heavy.erase(u.uid)
 		return -1.0
-	return LANDS + float(h[2])
+	if not held and _since_tick <= STEP * 2.0:
+		h[2] += delta * _pace()
+	return shows
+
+
+func _pace() -> float:
+	return InterferenceController.SLOWMO_SCALE if sim.ctl.slowmo else 1.0
+
+
+## Seconds of the fight since the rules last moved it on: fewer than on the clock when time is slowed, and while the fight is paused it waits.
+func _ahead() -> float:
+	return (minf(_since_tick, STEP) if sim.outcome == "" else _since_tick) * _pace()
 
 
 ## How far into the picture of their technique somebody is, or -1. Only blows have one: a raised guard or a spell has its own movement.
@@ -1531,7 +1545,7 @@ func _deed_of(u: CombatUnit, act: String, held: bool, delta: float) -> float:
 
 
 func _anim_time(u: CombatUnit, act: String, held: bool, delta: float) -> float:
-	var t: float = u.state_time + (_since_tick if not u.dead else 0.0)
+	var t: float = u.state_time + (_ahead() if not u.dead else 0.0)
 	if act != u.state:
 		return t + float(u.uid % 7) * 0.21        # a squad that breathes in step looks like a machine
 	if u.state in ["weapon_swing", "attack"] and not u.boss:
