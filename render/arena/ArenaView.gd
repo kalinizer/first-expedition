@@ -200,6 +200,11 @@ static func to3(p: Vector2, y: float = 0.0) -> Vector3:
 	return Vector3(p.x, y + (land.rise(p) if land != null else 0.0), p.y)
 
 
+## How high the ground is there, for the feet. The same height the body is placed at.
+static func _land_rise(p: Vector2) -> float:
+	return land.rise(p) if land != null else 0.0
+
+
 ## A direction.
 static func way3(v: Vector2) -> Vector3:
 	return Vector3(v.x, 0.0, v.y)
@@ -1404,6 +1409,8 @@ func _draw_unit(u: CombatUnit, blend: float, delta: float) -> void:
 		opts["blow"] = _blows[u.uid][0]
 		opts["part"] = _blows[u.uid][1]
 		_blows.erase(u.uid)
+	if land != null and not land.high.is_empty():
+		opts["ground"] = _land_rise
 	if u.team == 0:
 		opts.merge(Carriage.opts(u.hero))
 		_sore(u, opts)
@@ -1419,8 +1426,10 @@ func _draw_unit(u: CombatUnit, blend: float, delta: float) -> void:
 		people.add(u.uid, ModularSpriteAssembler.hero_layers(h.visual, h.star_rank, h.engraving_awake, false), Palettes.hero_row(h.visual), p, act, t, look, delta, white, fade, 0.0, 1.0, opts)
 	elif u.boss and not MonsterFactory.row(u.kind).has("layers"):
 		var layers: Array[String] = ModularSpriteAssembler.chief_layers(u.guard > 0.0)
-		people.add(u.uid, layers, Palettes.row_for("chief"), p, act, t, u.facing, delta, white, fade, 0.3 if u.enraged else 0.0, 1.0,
-			{"tint": Color.WHITE.lerp(Color(0.52, 0.52, 0.74), _boss_thin)} if _boss_thin > 0.0 else {})
+		var chief: Dictionary = {"tint": Color.WHITE.lerp(Color(0.52, 0.52, 0.74), _boss_thin)} if _boss_thin > 0.0 else {}
+		if land != null and not land.high.is_empty():
+			chief["ground"] = _land_rise
+		people.add(u.uid, layers, Palettes.row_for("chief"), p, act, t, u.facing, delta, white, fade, 0.3 if u.enraged else 0.0, 1.0, chief)
 	else:
 		var row: Dictionary = MonsterFactory.row(u.kind)
 		var who: int = u.uid + sim.bp.floor_number * 3

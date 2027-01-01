@@ -558,7 +558,7 @@ static func settle(m: State, bones: Skeleton3D, between: Transform3D, level: flo
 	return m.sink
 
 ## down: for each foot whether it stands now. stand: from body space to the ground it stands on. floor_at: how high an ankle is over a foot that stands.
-static func feet(m: State, bones: Skeleton3D, between: Transform3D, stand: Transform3D, down: Array, delta: float, walks: bool = true, strikes: bool = false, spin: float = 0.0, floor_at: float = -INF) -> void:
+static func feet(m: State, bones: Skeleton3D, between: Transform3D, stand: Transform3D, down: Array, delta: float, walks: bool = true, strikes: bool = false, spin: float = 0.0, floor_at: float = -INF, settle_legs: bool = true) -> void:
 	var out: Transform3D = stand * between
 	var back: Transform3D = out.affine_inverse()
 	var given: Vector3 = Vector3.UP * m.buckle if absf(m.buckle) > 0.002 else Vector3.ZERO
@@ -584,8 +584,9 @@ static func feet(m: State, bones: Skeleton3D, between: Transform3D, stand: Trans
 				own += Vector3.UP * sin(PI * sqrt(float(f[11]))) * clampf((f[12] as Vector3).length() * 0.4, 0.03, 0.11)
 			if (f[5] as Vector3).length_squared() > 0.000004 or own != Vector3.ZERO:
 				f[7] = reach(bones, f[0], f[1], f[2], back * (is_at + own + (f[5] as Vector3)), (between.basis.inverse() * Vector3.RIGHT).normalized(), f[7])
-			for j: int in 3:
-				bones.set_bone_pose_rotation(f[j], _soften(f[8 + j], bones.get_bone_pose_rotation(f[j]), delta))
+			if settle_legs:
+				for j: int in 3:
+					bones.set_bone_pose_rotation(f[j], _soften(f[8 + j], bones.get_bone_pose_rotation(f[j]), delta))
 			continue
 		f[11] = 1.0
 		if off.length() > LET_GO:
@@ -605,7 +606,15 @@ static func feet(m: State, bones: Skeleton3D, between: Transform3D, stand: Trans
 		f[4] = is_at + off
 		if (f[5] as Vector3).length_squared() > 0.000004 or own != Vector3.ZERO:
 			f[7] = reach(bones, f[0], f[1], f[2], back * (is_at + own + (f[5] as Vector3)), (between.basis.inverse() * Vector3.RIGHT).normalized(), f[7])
-		for j: int in 3:                                      # whatever the ground asks for, a leg moves like the rest of the body
+		if settle_legs:
+			for j: int in 3:                                      # whatever the ground asks for, a leg moves like the rest of the body
+				bones.set_bone_pose_rotation(f[j], _soften(f[8 + j], bones.get_bone_pose_rotation(f[j]), delta))
+
+
+## After something else has moved a leg, as the ground does, the same brake as in feet.
+static func soften_legs(m: State, bones: Skeleton3D, delta: float) -> void:
+	for f: Array in m.foot:
+		for j: int in 3:
 			bones.set_bone_pose_rotation(f[j], _soften(f[8 + j], bones.get_bone_pose_rotation(f[j]), delta))
 
 

@@ -115,6 +115,7 @@ class Body:
 	var late: Dictionary = {}            # bone -> how much later than the knees it falls, seconds
 	var both: bool = false               # holds a shaft in both hands
 	var other: int = -1                  # the left hand
+	var slopes: Slopes.Hold              # how the feet sit when the ground beside them is not level
 
 
 func _ready() -> void:
@@ -681,6 +682,7 @@ func _glided(b: Body, at: Vector3, delta: float) -> Vector3:
 ##   part: String     and where on the body, see Anatomy
 ##   harm: Dictionary which parts of the body hurt, 0 to 1 each
 ##   high: float      while they strike: how high above the ground the weapon should be when it lands, in metres
+##   ground: Callable world xz -> how high the ground is there; without it the body stays as it is on level ground
 func add(who: Variant, layers: Array[String], row: int, at: Vector3, state: String, t: float, face: Vector2, delta: float,
 		flash: float = 0.0, fade: float = 0.0, glow: float = 0.0, size: float = 1.0, opts: Dictionary = {}) -> void:
 	var goal: float = atan2(face.x, face.y)
@@ -743,7 +745,7 @@ func add(who: Variant, layers: Array[String], row: int, at: Vector3, state: Stri
 		b.falls = b.yaw + clampf(angle_difference(b.yaw, atan2(way.x, way.y) - float(fall[1])), -1.5, 1.5)
 	_turn(b, goal, act, delta)
 	if Motion.on:
-		_live(b, act, t, delta, goal, float(opts.get("eyes", goal)), _heft(layers), Transform3D(Basis(Vector3.UP, b.yaw), at / size), opts.has("sits_on"))
+		_live(b, act, t, delta, goal, float(opts.get("eyes", goal)), _heft(layers), Transform3D(Basis(Vector3.UP, b.yaw), at / size), opts.has("sits_on"), opts.get("ground", Callable()) as Callable)
 	else:
 		_pose(b, act, t, delta)
 	b.node.transform = Transform3D(_lean * Basis(Vector3.UP, b.yaw).scaled(Vector3.ONE * size), at + _lean * Vector3(0, b.hop * size, 0))
@@ -920,7 +922,7 @@ func _clip_pose(b: Body, k: Kind, time: float) -> void:
 
 
 ## The same as _pose, with a body in it: see render/motion/Motion.gd.
-func _live(b: Body, act: String, t: float, delta: float, goal: float, eyes: float, heft: float, stand: Transform3D, sits: bool) -> void:
+func _live(b: Body, act: String, t: float, delta: float, goal: float, eyes: float, heft: float, stand: Transform3D, sits: bool, ground: Callable = Callable()) -> void:
 	var s: Skeleton3D = b.bones
 	var k: Kind = _kinds[b.kind]
 	var m: Motion.State = b.motion
@@ -1030,7 +1032,13 @@ func _live(b: Body, act: String, t: float, delta: float, goal: float, eyes: floa
 		var i: int = int(fposmod(b.time / long, 1.0) * Motion.SAMPLES) if bool(span[2]) else mini(int(b.time / long * Motion.SAMPLES), Motion.SAMPLES - 1)
 		var down: Array = (about["down"] as Array).map(func(d: Array) -> bool: return d[i] and act != "death")
 		m.rests = m.rests + delta if STILL.has(act) and absf(b.spin) < 0.3 and m.going.length() < 0.15 else 0.0
-		Motion.feet(m, s, between, stand, down, delta, Motion.GAITS.has(act) or act == "death", STRIKES.has(act), b.spin, stand.origin.y - b.hop + float(about.get("level", -INF)))
+		var slope_on: bool = ground.is_valid()
+		Motion.feet(m, s, between, stand, down, delta, Motion.GAITS.has(act) or act == "death", STRIKES.has(act), b.spin, stand.origin.y - b.hop + float(about.get("level", -INF)), not slope_on)
+		if slope_on:
+			if b.slopes == null:
+				b.slopes = Slopes.Hold.new()
+			b.hop -= Slopes.fit(b.slopes, m, s, between, stand, b.size, b.hop, ground, delta, act != "death" and act != "kneel")
+			Motion.soften_legs(m, s, delta)
 
 
 func _pose(b: Body, act: String, t: float, delta: float) -> void:
