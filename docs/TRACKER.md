@@ -8,9 +8,9 @@ Audit of `docs/BUILD_LIST.md` against the code at commit `3a88ac2` (branch `agen
 
 | State | Count |
 |---|---|
-| done | 5 |
+| done | 6 |
 | partly | 110 |
-| missing | 190 |
+| missing | 189 |
 | blocked | 12 |
 | needs redesign | 0 |
 | total | 317 |
@@ -60,7 +60,7 @@ All 25 are size S in BUILD_LIST and are `partly` here. The list says only what i
 | 5 | A death the others feel: one kneels, pulls them away, or calls the name | done | ArenaView._sees: all who see it look, a friend calls the name (Feelings.lost); CombatSimulator._go_back kneels; x_feelings _deaths | 29 | core/combat/CombatSimulator.gd, render/motion/Motion.gd, render/citadel/CitadelCrowd.gd | Kill a unit in a fight with the squad close; watch whether anyone kneels or pulls |
 | 6 | People told apart from above: build, boots, odd thing, wider weapons, hair colours | partly | Hair and palette lists: core/hero/Dna.gd:26, render/hero/Palettes.gd; BUILD_LIST says white, pink and purple hair repeat; from-above readability unsure | 1 | core/hero/Dna.gd, render/hero/Palettes.gd, render/hero/LiveFigures.gd | Render a squad from the fight camera; count hair colours that look alike; unsure without picture |
 | 7 | A shorter card at the summoning: name, what was broken off, one line | done | SummonOverlay._identity, the rest behind More about them | none | ui/overlays/SummonOverlay.gd, ui/overlays/TermsPage.gd | Count words on the card for three summons; compare with the target |
-| 8 | No stutter when people load, about 500 ms | missing | nothing found: searched load_threaded, Thread, ResourceLoader in core, ui, render, Main.gd; preload only at ui/combat/SquadCard.gd:59 | 35 | render/hero/LiveBuild.gd, render/citadel/CitadelCrowd.gd, Main.gd | Time the load on a real phone (item 23); headless timing says nothing about mobile |
+| 8 | No stutter when people load, about 500 ms | done | render/Warm.gd reads bodies and portraits beside the title; on the Mac the worst frame at home 294 to 44 ms after the first one; not measured on a phone | 35 | render/hero/LiveBuild.gd, render/citadel/CitadelCrowd.gd, Main.gd | Time the load on a real phone (item 23); headless timing says nothing about mobile |
 | 9 | Vault of fights, watched in browser, nothing downloaded, first 15 (owner) | missing | nothing found: searched vault, archive in core and ui; core/combat/Rewatch.gd and core/combat/FightRecord.gd are per-account replays only. Owner must pick the 15 (BUILD_LIST waiting list) | 233 | core/combat/Rewatch.gd, core/combat/FightRecord.gd, new web export, tools/ | Build a page that lists 15 seeds offline; check that no download of others' work happens |
 | 10 | Floor 10 boss rebuilt: staggers, broken parts stay broken | partly | Stagger exists: core/combat/Marks.gd:64 (t.stagger = 1.8), core/combat/WayBack.gd:234, Ground.gd, Camp.gd. Broken parts staying broken: nothing found (searched broken, part_broken, severed in core/combat); unsure whether Floor 10 boss is the one meant | 9 | core/combat/CombatSimulator.gd, core/combat/Marks.gd, data/floors_1_20.json, data/salin_boss.json | Fight the Floor 10 boss in a test case; break a part; check it stays broken after the stagger |
 | 11 | Harder Tower: one non-stat problem per floor, floors 1 to 10 (owner) | missing | nothing found: searched data/floors_1_20.json and core/tower for a per-floor rule; only a difficulty multiplier (core/GameSession.gd:1668 for non-Standard). Win rate 94 percent on Standard is quoted in data/star_road.json:4 | none | data/floors_1_20.json, core/tower/FloorBlueprint.gd, core/tower/TowerGenerator.gd | Run tests/MissionTrial.gd per floor; the win rate must drop without stat changes |

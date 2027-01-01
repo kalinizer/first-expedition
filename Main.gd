@@ -128,6 +128,7 @@ func _show_title() -> void:
 	screen = t
 	root_control.add_child(t)
 	_rest_behind(t)
+	Warm.begin()
 	t.started.connect(func() -> void:
 		t.queue_free()
 		screen = null
@@ -704,6 +705,7 @@ func _leave_server(why: String) -> void:
 
 func _process(delta: float) -> void:
 	_watch_line()
+	Warm.take()
 	if is_queued_for_deletion():
 		return
 	GameState.covered = screen != null
@@ -735,6 +737,10 @@ func _in_base() -> bool:
 
 
 ## Android's back button takes one step back. It never closes the game in the middle of something.
+func _exit_tree() -> void:
+	Warm.finish()
+
+
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
 		_go_back()

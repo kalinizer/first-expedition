@@ -9,6 +9,10 @@ func title() -> String:
 
 
 func run() -> void:
+	for k: String in Warm.BODIES:
+		check(ResourceLoader.exists(LiveFigures.file_of(k)), "what is made ready beside the title is there: %s" % k)
+	for her: String in ["", "her/"]:
+		check(Warm.PICTURES.all(func(p: String) -> bool: return ResourceLoader.exists(StarLook.AT + her + p + ".png")), "and so are the pictures of the fine people %s" % her)
 	_heroes()
 	_monsters()
 	_movements()

@@ -489,6 +489,12 @@ static func _piece(k: Kind, p: String) -> Array:
 	return a
 
 
+static func file_of(called: String) -> String:
+	if called.begins_with("star"):
+		return StarLook.AT + ("her/" if called == "star_her" else "") + "star.glb"
+	return (MODELS if ResourceLoader.exists(MODELS + called + ".glb") else OLD_MODELS) + called + ".glb"
+
+
 static func _kind(called: String) -> Kind:
 	if _kinds.has(called):
 		return _kinds[called]
