@@ -148,7 +148,7 @@ var _laid: Array = ["", 0, false]              # dimension and seed of what stan
 func _ready() -> void:
 	if get_child_count() == 0:
 		_laid = _wanted()
-		apply_layout(_laid[0], _laid[1], _laid[2])
+		apply_layout(_laid[0], _laid[1], _laid[2], _laid[5])
 		apply_wards(_laid[3])
 		_laid_by = get_instance_id()
 		_stand_up()
@@ -162,8 +162,8 @@ func _exit_tree() -> void:
 
 static func _wanted() -> Array:
 	var s: GameSession = null if Engine.is_editor_hint() else GameState.session
-	return ["", 0, false, [Wards.UNLOCKED, Wards.UNLOCKED], Quality.get_value("detail")] if s == null or s.citadel.dimension == "" else [s.citadel.dimension, s.root, s.one_world,
-		[Wards.state(s.citadel, 2), Wards.state(s.citadel, 3)], Quality.get_value("detail")]
+	return ["", 0, false, [Wards.UNLOCKED, Wards.UNLOCKED], Quality.get_value("detail"), {}] if s == null or s.citadel.dimension == "" else [s.citadel.dimension, s.root, s.one_world,
+		[Wards.state(s.citadel, 2), Wards.state(s.citadel, 3)], Quality.get_value("detail"), s.citadel.laid.duplicate(true)]
 
 
 ## What has been won back so far: from the session, so that a change of it builds the place again.
@@ -217,11 +217,11 @@ func fit_layout() -> void:
 	var want: Array = _wanted()
 	_laid_by = get_instance_id()
 	if want == _laid:
-		apply_layout(want[0], want[1], want[2])
+		apply_layout(want[0], want[1], want[2], want[5])
 		apply_wards(want[3])
 		return
 	_laid = want
-	apply_layout(want[0], want[1], want[2])
+	apply_layout(want[0], want[1], want[2], want[5])
 	apply_wards(want[3])
 	for c: Node in get_children():
 		remove_child(c)
@@ -352,7 +352,7 @@ static func _lay_cells(row: Dictionary) -> void:
 
 
 ## Moves the wards to where this dimension has them. Everything on a ward goes with it. "" puts it all back.
-static func apply_layout(id: String, root: int, own_sky: bool = false) -> void:
+static func apply_layout(id: String, root: int, own_sky: bool = false, laid: Dictionary = {}) -> void:
 	if _pads_home.is_empty():
 		_pads_home = PADS.duplicate(true)
 		_rooms_home = ROOMS.duplicate(true)
@@ -370,7 +370,7 @@ static func apply_layout(id: String, root: int, own_sky: bool = false) -> void:
 	FLOOR.assign([LOW, MID, HIGH])
 	OUTLINE.assign([PackedVector2Array(), PackedVector2Array(), PackedVector2Array()])
 	WARD_DISTANCE = 46.0
-	_plan = row.get("plan", {})
+	_plan = Layout.over(row.get("plan", {}), laid)
 	_moves = {}
 	_lay_cells(row)
 	if not _plan.is_empty():

@@ -14,7 +14,7 @@ static func pairs() -> Array:
 static func active(c: CitadelState) -> Array[Dictionary]:
 	if not HomeDimension.planned(c.dimension):
 		return []
-	var key: String = "%s %s %s" % [c.dimension, c.plots, c.levels]
+	var key: String = "%s %s %s %s" % [c.dimension, c.plots, c.levels, c.laid]
 	if key != _key:                                 # asked for every person every hour, and it changes when something is built
 		_key = key
 		_now.assign(pairs().filter(func(p: Dictionary) -> bool:

@@ -5,6 +5,7 @@ class_name BuildOverlay extends SidePanel
 
 signal forge_requested
 signal room_requested(id: String)          # the building's own screen
+signal layout_requested(id: String)        # carry the buildings about; id is one that is to go up, or ""
 signal looked_at(id: String)               # the pad the camera should show
 
 const NARROW: float = 0.40
@@ -106,6 +107,12 @@ func _buildings() -> void:
 		list.add_child(_building_row(s, id, row))
 	if later > 0:
 		list.add_child(UiKit.para("There is room for %d more when the Tower has been climbed a little." % later, 13, UiKit.FAINT))
+	if HomeDimension.planned(s.citadel.dimension) and Onboarding.been_up(s):
+		var move: Button = UiKit.button("Move buildings", "", func() -> void:
+			layout_requested.emit("")
+			close(), "hand")
+		list.add_child(UiKit.pad(move, 0, 0, 0, 6))
+		list.move_child(list.get_child(-1), 0)
 	_left = UiKit.scroll(UiKit.pad(list, 0, 0, 8, 0))
 	if picked == "":
 		_content.add_child(UiKit.grow(_left))
@@ -190,7 +197,10 @@ func _detail(s: GameSession, id: String) -> Control:
 	if lock != "":
 		c.add_child(UiKit.para(lock, 15, UiKit.GOLD))
 	elif not choose.is_empty() and HomeDimension.planned(s.citadel.dimension):
-		c.add_child(UiKit.para("Choose its ground. It stays there.", 15, UiKit.SOFT))
+		c.add_child(UiKit.button("Put it where you want", "main", func() -> void:
+			layout_requested.emit(id)
+			close(), "hand"))
+		c.add_child(UiKit.para("Or take ground that is open already.", 15, UiKit.SOFT))
 		var grid: GridContainer = GridContainer.new()
 		grid.columns = 2
 		grid.add_theme_constant_override("h_separation", 8)
@@ -199,7 +209,7 @@ func _detail(s: GameSession, id: String) -> Control:
 			var there: String = s.citadel.side_at(spot)
 			var price: int = s.build_cost(id, spot)
 			var ward: String = "High Keep" if int(s.citadel.plan()["plots"][spot]["ward"]) == 2 else "Middle Terrace"
-			var at: Button = UiKit.button("Plot %d" % (choose.find(spot) + 1), "main" if spot == choose[0] else "", func() -> void:
+			var at: Button = UiKit.button("Plot %d" % (choose.find(spot) + 1), "", func() -> void:
 				_say(GameState.upgrade_facility(id, spot))
 				_refresh())
 			at.disabled = s.citadel.gold < price

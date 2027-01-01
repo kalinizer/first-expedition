@@ -574,6 +574,8 @@ func upgrade_facility(station: String, plot: String = "") -> Dictionary:
 	if plot != "" and not citadel.spots_for(station).has(plot):
 		return no("That ground is taken")
 	plot = ground_for(station, plot)
+	if plot == "" and HomeDimension.planned(citadel.dimension) and HomePlan.buildings().has(station) and not citadel.built(station):
+		return no("There is no open ground for it. Move something first")
 	var cost: int = build_cost(station, plot)
 	if cost < 0:
 		return no("Nothing more to build here yet")
@@ -593,6 +595,17 @@ func upgrade_facility(station: String, plot: String = "") -> Dictionary:
 	say(("%s%s is built." % ["" if called.contains(" and ") else "The ", called]) if citadel.level(station) == 1 else
 		"%s raised to level %d." % [called, citadel.level(station)], "good")
 	return OK
+
+
+## Puts buildings where the Master wants them, all of it or nothing.
+func lay_out(laid: Dictionary) -> Dictionary:
+	var bad: String = Layout.settle(citadel, laid)
+	return no(bad) if bad != "" else OK
+
+
+func keep_layout(called: String) -> Dictionary:
+	var bad: String = Layout.keep(citadel, called)
+	return no(bad) if bad != "" else OK
 
 
 ## What the level of the base adds to other things. After anything that raises it, and after loading.

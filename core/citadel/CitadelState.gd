@@ -11,6 +11,14 @@ var lobby_panic: float = 0.0     # 0 to 100, fear of the Master. Synthesis raise
 var levels: Dictionary = {}
 var extra_beds: int = 0          # from the level of the base, set by GameSession and never saved
 var dimension: String = ""       # where the settlement floats, see HomeDimension. "" is the first layout
+var laid: Dictionary = {}:                  # what stands somewhere else than the seed put it, see Layout
+	set(v):
+		laid = v
+		_plan_now = {}
+var laid_before: Dictionary = {}  # one step back
+var layouts: Array[Dictionary] = []      # {name, laid}
+var _plan_now: Dictionary = {}
+var _plan_for: String = ""
 var plots: Dictionary = {}       # building -> the ground the Master chose for it, named after whoever stands there by default
 var wards: Dictionary = {}       # what has been won back of the wards above, see Wards. Empty: everything is open
 var armory: Array[Dictionary] = []
@@ -94,7 +102,12 @@ static func ground() -> Dictionary:
 
 ## The plan this settlement was made with, or {} for the ones that were laid out by hand and by version 1.
 func plan() -> Dictionary:
-	return HomeDimension.row(dimension)["plan"] if HomeDimension.planned(dimension) else {}
+	if not HomeDimension.planned(dimension):
+		return {}
+	if _plan_now.is_empty() or _plan_for != dimension:
+		_plan_for = dimension
+		_plan_now = Layout.over(HomeDimension.row(dimension)["plan"], laid)
+	return _plan_now
 
 
 ## The building that shares ground with this one, or "".
@@ -159,7 +172,7 @@ func _plots_for(station: String) -> Array[String]:
 			continue
 		var then: Dictionary = plots.duplicate()
 		then[station] = plot
-		if HomePlan.share_out(p, HomePlan.buildings(), then).size() == HomePlan.buildings().size():
+		if HomePlan.share_out(p, HomePlan.buildings(), then).size() >= HomePlan.share_out(p, HomePlan.buildings(), plots).size():
 			out.append(plot)
 	var rank: Dictionary = {"stairs": 0, "far": 1, "": 2}
 	out.sort_custom(func(a: String, b: String) -> bool:
@@ -189,7 +202,7 @@ func upgrade(station: String, price: int = -1) -> bool:
 
 func to_dict() -> Dictionary:
 	return {"gold": gold, "gems": gems, "rations": rations, "fare": fare, "scrap": scrap, "stones": stones, "panic": lobby_panic,
-		"levels": levels.duplicate(), "plots": plots.duplicate(), "armory": armory.duplicate(true), "armours": armours.duplicate(true),
+		"levels": levels.duplicate(), "plots": plots.duplicate(), "laid": laid.duplicate(true), "laid_before": laid_before.duplicate(true), "layouts": layouts.duplicate(true), "armory": armory.duplicate(true), "armours": armours.duplicate(true),
 		"elements": elements.duplicate(), "stock": stock.duplicate(), "blueprints": blueprints.duplicate(), "dimension": dimension, "wards": wards.duplicate(true), "decrees": decrees.duplicate(), "revolt": revolt.duplicate(true), "officers": officers.duplicate(true)}
 
 
@@ -203,6 +216,9 @@ func from_dict(d: Dictionary) -> void:
 	lobby_panic = d["panic"]
 	levels.merge(d["levels"], true)      # rows added since the save was written keep their starting level
 	plots = (d.get("plots", {}) as Dictionary).duplicate()
+	laid = (d.get("laid", {}) as Dictionary).duplicate(true)
+	laid_before = (d.get("laid_before", {}) as Dictionary).duplicate(true)
+	layouts.assign((d.get("layouts", []) as Array).duplicate(true))
 	dimension = d.get("dimension", "")
 	armory.assign((d["armory"] as Array).duplicate(true))
 	armours.assign((d.get("armours", []) as Array).duplicate(true))

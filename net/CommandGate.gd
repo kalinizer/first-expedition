@@ -10,7 +10,7 @@ const PATH: int = 64                      # points in one drawn path
 ## command -> the kinds of its arguments, see _read()
 const COMMANDS: Dictionary = {
 	"name_base": ["text"], "summon": ["word"], "emergency_levy": [], "dismiss": ["word"], "assign_hero_to_station": ["word", "word"],
-	"order_everyone": ["word"], "fill_posts": [], "upgrade_facility": ["word", "word"], "forge_weapon": ["gear", "share"], "equip": ["word", "count"],
+	"order_everyone": ["word"], "fill_posts": [], "upgrade_facility": ["word", "word"], "lay_out": ["laid"], "keep_layout": ["text"], "forge_weapon": ["gear", "share"], "equip": ["word", "count"],
 	"repair": ["word"], "treat": ["word", "word"], "commit_synthesis": ["word", "word"], "synthesize": ["word", "people"], "start_promotion": ["word", "word"], "conclude_promotion": [], "speak_in_chamber": ["word"], "face_room": ["count", "flag"],
 	"choose_road": ["word", "word"], "ask_to_teach": ["word"], "ask_back": ["word"], "duel": ["word", "word"],
 	"start_expedition": ["count", "people", "word", "plan", "people", "word", "flag", "flag"], "start_mock": ["count", "people", "word", "plan", "word"],
@@ -80,6 +80,11 @@ static func pack(args: Array) -> Array:
 static func _pack_plan(p: Dictionary) -> Dictionary:
 	if p.is_empty():
 		return {}
+	if not p.has("formation"):             # a layout of the base, see Layout
+		var out: Dictionary = {}
+		for key: String in p:
+			out[key] = [p[key]["ward"], roundi(p[key]["at"].x * 100.0), roundi(p[key]["at"].y * 100.0), roundi(rad_to_deg(p[key]["yaw"]))]
+		return out
 	return {"formation": p["formation"], "aggro": p["aggro"], "groups": (p["groups"] as Array).map(func(g: Dictionary) -> Dictionary:
 		return {"heroes": g["heroes"], "ambush": g["ambush"], "path": (g["path"] as Array).map(func(v: Vector2) -> Array: return [v.x, v.y])})}
 
@@ -122,6 +127,8 @@ static func _read(kind: String, v: Variant) -> Variant:
 			return _words(v)
 		"plan":
 			return _plan(v)
+		"laid":
+			return _laid(v)
 	return null
 
 
@@ -138,6 +145,20 @@ static func _people(v: Variant) -> Variant:
 		return null
 	var out: Array[String] = []
 	out.assign(v)
+	return out
+
+
+## Built anew as well. Whether the houses may stand there is for the rules.
+static func _laid(v: Variant) -> Variant:
+	if not v is Dictionary or (v as Dictionary).size() > 40:
+		return null
+	var out: Dictionary = {}
+	for key: Variant in v:
+		var at: Variant = v[key]
+		if not key is String or not word((key as String).replace("/", "")) or not at is Array or (at as Array).size() != 4 or not whole(at[0], 0, Layout.AWAY) \
+				or not whole(at[1], -100000, 100000) or not whole(at[2], -100000, 100000) or not whole(at[3], -35, 35):
+			return null
+		out[key] = Layout.place(int(at[0]), int(at[1]), int(at[2]), int(at[3]))
 	return out
 
 

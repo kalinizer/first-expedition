@@ -510,6 +510,15 @@ const WORDS: Dictionary = {
 }
 
 
+## One building a few metres from where it was. Often enough it cannot stand there.
+func _some_layout(s: GameSession, rng: DeterministicStream) -> Dictionary:
+	var keys: Array[String] = Layout.movable(s.citadel)
+	if keys.is_empty():
+		return {}
+	var key: String = rng.pick(keys)
+	return Layout.put(s.citadel, s.citadel.laid, key, (Layout.spot(s.citadel.plan(), key)["at"] as Vector2) + Vector2(rng.range_f(-4.0, 4.0), rng.range_f(-4.0, 4.0)), 0.1)["laid"]
+
+
 ## Every command in the list, with things it may be given and things it should not be. No rule may stumble over any, a no must
 ## change nothing, and whenever the answer is yes both sides have to come to the same.
 func _every_command() -> void:
@@ -555,6 +564,8 @@ func _every_command() -> void:
 						args.append(rng.pick(["sword", "axe", "bow", "staff"] + (Tables.table("heroes")["armours"] as Dictionary).keys()))
 					"text":
 						args.append("Harrow End")
+					"laid":
+						args.append(_some_layout(s, rng))
 					"count":
 						args.append(rng.range_i(0, 5))
 					"share":

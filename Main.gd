@@ -26,6 +26,7 @@ var door: DoorScreen                 # in front of the Tower while it is being p
 var lost: LineLost                   # over everything while a server is out of reach
 var screen: Control                  # the one overlay that may be open
 var _lifted: String = ""
+var _laid_out: Dictionary = {}         # the layout the citadel was last dressed in
 var _held_at: Vector2
 var _carried_to: Vector2 = Vector2.ZERO
 var _ward: int = 0                    # the ward the camera was last in, and whether it is over the whole island
@@ -232,9 +233,10 @@ func _dress_citadel() -> void:
 	if citadel == null or GameState.session == null:
 		return
 	var s: GameSession = GameState.session
-	var stood: Array[String] = ThreeTerraceCitadel.WARDS.duplicate()
+	var stood: Array = [ThreeTerraceCitadel.WARDS.duplicate(), _laid_out]
+	_laid_out = s.citadel.laid.duplicate(true)
 	citadel.fit_layout()                       # a ward that was won back is a different place
-	if stood != ThreeTerraceCitadel.WARDS and crowd != null:
+	if stood != [ThreeTerraceCitadel.WARDS, _laid_out] and crowd != null:
 		crowd.settle()
 	citadel.show_relics(s.memorial.relics.size())
 	citadel.show_lost(s.memorial.fallen.size())
@@ -367,7 +369,23 @@ func _open_build(focus: String = "", tab: String = "buildings") -> void:
 		_wide_shot())
 	_push(b)
 	b.forge_requested.connect(func() -> void: _next(_open_forge))
+	b.layout_requested.connect(func(id: String) -> void: _next(open_layout.bind(id)))
 	b.room_requested.connect(func(id: String) -> void: _next(open_room.bind(id)))
+
+
+## Carrying the buildings about. placing: one that is not up yet and is to be put somewhere.
+func open_layout(placing: String = "") -> void:
+	if screen != null or citadel == null or not HomeDimension.planned(GameState.session.citadel.dimension):
+		return
+	if dossier != null and dossier.hero_id != "":
+		dossier.dismiss()
+	var o: LayoutOverlay = LayoutOverlay.make(citadel, camera, gestures, placing)
+	camera.side_shift = 0.0
+	_push(o)
+	o.closed.connect(func() -> void:
+		_dress_citadel()
+		_wide_shot())
+	o.built.connect(func(id: String) -> void: _next(_open_build.bind(id)))
 
 
 ## The inside of one building. hero is someone already chosen for it, or "".

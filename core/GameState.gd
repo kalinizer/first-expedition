@@ -312,6 +312,14 @@ func upgrade_facility(station: String, plot: String = "") -> Dictionary:
 	return _done(session.upgrade_facility(station, plot), "upgrade_facility", [station, plot])
 
 
+func lay_out(laid: Dictionary) -> Dictionary:
+	return _done(session.lay_out(laid), "lay_out", [laid])
+
+
+func keep_layout(called: String) -> Dictionary:
+	return _done(session.keep_layout(called), "keep_layout", [called])
+
+
 func forge_weapon(kind: String, heat: float) -> Dictionary:
 	return _done(session.forge_weapon(kind, heat), "forge_weapon", [kind, heat])
 

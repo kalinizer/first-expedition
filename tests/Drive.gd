@@ -120,6 +120,30 @@ func _step(t: String, gs: Node) -> void:
 				root.get_texture().get_image().save_png(_out.path_join(w[3] + ".png"))
 			_touch(to, false)
 			await _frames(3)
+		"carry":                     # carry <key> <dx> <dy> [shot]: in the laying out of the base, a building so many metres from where it is
+			var plan: Dictionary = _main.screen._plan()
+			var it: Dictionary = plan["cells"].get(w[1], plan["plots"].get(w[1], {}))
+			var high: float = plan["heights"][it["ward"]]
+			if w[2] == "onto":                 # carry <key> onto <other> [shot]
+				var on: Vector2 = plan["cells"].get(w[3], plan["plots"].get(w[3], {}))["at"] - it["at"]
+				w[2] = str(on.x)
+				w[3] = str(on.y)
+			_main.camera.goal_focus = Vector3(it["at"].x + float(w[2]) / 2.0, high, it["at"].y + float(w[3]) / 2.0)
+			await create_timer(0.9).timeout
+			var a: Vector2 = _px(Vector3(it["at"].x, high, it["at"].y))
+			var b: Vector2 = _px(Vector3(it["at"].x + float(w[2]), high, it["at"].y + float(w[3])))
+			_touch(a, true)
+			for i: int in 21:
+				var d: InputEventScreenDrag = InputEventScreenDrag.new()
+				d.position = a.lerp(b, i / 20.0)
+				Input.parse_input_event(d)
+				await process_frame
+			if w.size() > 4:
+				await _frames(2)
+				await RenderingServer.frame_post_draw
+				root.get_texture().get_image().save_png(_out.path_join(w[4] + ".png"))
+			_touch(b, false)
+			await _frames(3)
 		"lantern":                   # lantern <n>: tap the lantern of the n-th of the dead
 			await _touch_tap(_px(_main.citadel.lantern_at(int(w[1])) + Vector3(0, 0.8, 0)))
 			await create_timer(0.5).timeout
