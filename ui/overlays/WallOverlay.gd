@@ -8,7 +8,7 @@ var _sure: bool = false
 
 
 func _ready() -> void:
-	setup("The wall", "log", 0.36)
+	setup("What is on the wall?", "log", 0.36)
 	panel.anchor_bottom = 0.96
 	_refresh()
 

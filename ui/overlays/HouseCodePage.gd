@@ -8,7 +8,7 @@ var _said: Label
 
 
 func _ready() -> void:
-	setup("Houses", 0.92, 0.96, true, "eye")
+	setup("Whose house is it?", 0.92, 0.96, true, "eye")
 	var code: String = HouseCode.make(GameState.session)
 	var copy: Button = UiKit.button("Copy the code of this house", "main", func() -> void:
 		DisplayServer.clipboard_set(code)

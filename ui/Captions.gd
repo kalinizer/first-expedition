@@ -19,9 +19,11 @@ const WORDS: Dictionary = {
 	"ground": "The ground changes", "surprise": "Something unexpected", "wayback": "A way home to choose",
 	"burrow": "{who} goes under the ground", "emerge": "{who} comes up", "vanish": "{who} is gone from sight",
 	"clad": "{who} hardens", "refreeze": "The ice closes on {who}",
+	"collide": "{who} runs into a friend", "caught": "{who} catches a weapon", "knee": "{who} is down on one knee", "collar": "{who} is pulled up again",
+	"stroke": "A bell strikes", "fell_in": "{who} falls into the dark",
 }
 ## Blows, shots and guards are seen where they land, in numbers and in how people move. A sound that tells of one needs no words.
-const SEEN: Array[String] = ["hit", "block", "dodge", "guard", "burst", "shoot", "impact", "structure_hit", "heal"]
+const SEEN: Array[String] = ["hit", "block", "dodge", "guard", "burst", "shoot", "impact", "structure_hit", "heal", "overreach", "stumble"]
 
 static var on: bool = false
 
