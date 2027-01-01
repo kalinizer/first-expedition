@@ -5,7 +5,7 @@ class_name Architecture extends RefCounted
 
 const FIRST: String = "highland"          # the first settlement, which has no land
 
-static var _way: String = ""
+static var worn: Dictionary = {}          # what the building that is being built was chosen to be made of, see Dress
 
 
 static func table() -> Dictionary:
@@ -21,14 +21,38 @@ static func way() -> String:
 
 
 static func style() -> Dictionary:
-	return table()["ways"][way()]
+	var wall: Dictionary = Dress.rows("walls").get(worn.get("walls", ""), {})
+	var cover: Dictionary = Dress.rows("roof").get(worn.get("roof", ""), {})
+	var s: Dictionary = table()["ways"][wall.get("way", way())]
+	if wall.is_empty() and cover.is_empty():
+		return s
+	s = s.duplicate()
+	s["gable"] = wall.get("gable", s["gable"])
+	s["roof"] = cover.get("piece", s["roof"])
+	s["ridge"] = cover.get("ridge", s["ridge"])
+	return s
+
+
+## What goes on the pieces of a house of this grade instead of their own surfaces. What the Master chose comes last.
+static func dyes(s: Dictionary, grade: int = 0) -> Dictionary:
+	var out: Dictionary = (s["dye"] as Dictionary).duplicate()
+	if grade > 0:
+		out.merge(s["grades"][mini(grade, 3) - 1], true)
+	for part: String in ["walls", "roof"]:
+		if worn.has(part):
+			out.merge(Dress.rows(part)[worn[part]]["dye"], true)
+	return out
+
+
+static func door() -> Dictionary:
+	return {"planks": Dress.rows("door")[worn["door"]]["show"]} if worn.has("door") else {}
 
 
 ## An open house: a tall back and stepped sides under half a roof, so that whoever works inside is seen from above.
 ## c is the middle of its floor, w wide and d deep. grade 1 to 3: plain, better, best.
 static func house(k: CitadelKit, c: Vector3, w: float, d: float, grade: int, floor_of: String = "") -> void:
 	var s: Dictionary = style()
-	var dye: Dictionary = (s["dye"] as Dictionary).merged(s["grades"][clampi(grade, 1, 3) - 1], true)
+	var dye: Dictionary = dyes(s, maxi(grade, 1))
 	var back: float = c.z - d / 2.0
 	var y: float = c.y
 	var tall: float = float(s["tall"])
@@ -75,10 +99,10 @@ static func roof(k: CitadelKit, on: Vector3, w: float, s: Dictionary, dye: Dicti
 
 
 ## A whole house: four walls, windows, a door to the front and a roof that covers all of it. People inside stay in sight because
-## everything over and before them opens round them. door: how far the front door stands from the middle. dormers: windows in the roof.
-static func closed(k: CitadelKit, c: Vector3, w: float, d: float, grade: int, floor_of: String, door: float, dormers: int) -> void:
+## everything over and before them opens round them. door_at: how far the front door stands from the middle. dormers: windows in the roof.
+static func closed(k: CitadelKit, c: Vector3, w: float, d: float, grade: int, floor_of: String, door_at: float, dormers: int) -> void:
 	var s: Dictionary = style()
-	var dye: Dictionary = (s["dye"] as Dictionary).merged(s["grades"][clampi(grade, 1, 3) - 1], true)
+	var dye: Dictionary = dyes(s, maxi(grade, 1))
 	var tall: float = float(s["tall"]) + 0.45        # people are drawn tall, and a door has to look as if they fit through it
 	var high: float = tall / 2.3
 	var x0: float = c.x - w / 2.0
@@ -97,18 +121,18 @@ static func closed(k: CitadelKit, c: Vector3, w: float, d: float, grade: int, fl
 	for x: float in [x0, x1]:
 		_line(k, s["wall"], Vector3(x, c.y, z0), Vector3(x, c.y, z1), 2.0, 90.0, dye, high)
 		k.piece(s["post"], Vector3(x, c.y, z1), 0.0, Vector3(1.0, high * 0.84, 1.0), dye)
-	k.piece("door", Vector3(c.x + door, c.y, z1 + 0.20), 0.0, Vector3(1.35, 1.40, 1.0), dye)
+	k.piece("door", Vector3(c.x + door_at, c.y, z1 + 0.20), 0.0, Vector3(1.35, 1.40, 1.0), dye.merged(door(), true))
 	var n: int = maxi(2, floori(w / 1.9))
 	for i: int in n:
 		var x: float = x0 + (i + 0.5) * w / n
-		if absf(x - c.x - door) > 1.6:
+		if absf(x - c.x - door_at) > 1.6:
 			k.piece("window", Vector3(x, c.y + 1.20, z1 + 0.22), 0.0, Vector3(0.95, 1.28, 0.9), dye)
 			k.lamp(Vector3(x, c.y + 1.3, z1 + 0.9), 2.8, Color("ffc070"), 0.9)
 	for side: float in [-1.0, 1.0]:
 		for z: float in [-0.24, 0.24]:
 			k.piece("window", Vector3(c.x + side * (w / 2.0 + 0.22), c.y + 1.20, c.z + z * d), 90.0 * side, Vector3(0.95, 1.28, 0.9), dye)
-	k.piece("lantern", Vector3(c.x + door + 1.2, c.y + 2.05, z1 + 0.36))
-	k.lamp(Vector3(c.x + door + 1.2, c.y + 2.3, z1 + 0.9), 4.2, Color("ffb860"), 1.4)
+	k.piece("lantern", Vector3(c.x + door_at + 1.2, c.y + 2.05, z1 + 0.36))
+	k.lamp(Vector3(c.x + door_at + 1.2, c.y + 2.3, z1 + 0.9), 4.2, Color("ffb860"), 1.4)
 	# Two courses of roof to the front, one over the other, and a plain sheet behind
 	var steep: float = clampf(float(s["steep"]), 0.72, 0.95) * 0.68
 	var deep: float = (d / 2.0 + 0.45) / 3.4
@@ -139,7 +163,7 @@ static func closed(k: CitadelKit, c: Vector3, w: float, d: float, grade: int, fl
 	for i: int in dormers:                                # a little house front standing in the slope
 		var x: float = c.x + (float(i) - (dormers - 1) / 2.0) * w / maxf(dormers, 1.6)
 		var at: Vector3 = Vector3(x, c.y + tall + step * 0.60, c.z + deep * 2.1)
-		k.box(at + Vector3(0, -0.5, -0.5), Vector3(1.15, 1.45, 1.1), "plaster" if way() == "frontier" else s["gable"])
+		k.box(at + Vector3(0, -0.5, -0.5), Vector3(1.15, 1.45, 1.1), dye.get("plaster", "plaster") if s["gable"] == "planks" else s["gable"])
 		k.piece("window", at + Vector3(0, -0.12, 0.08), 0.0, Vector3(0.66, 0.74, 0.8), dye)
 		k.lamp(at + Vector3(0, 0.3, 0.8), 2.4, Color("ffc070"), 0.8)
 		k.at(at + Vector3(0, 0.92, -0.45), 0.0)

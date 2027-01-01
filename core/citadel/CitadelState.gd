@@ -17,6 +17,7 @@ var laid: Dictionary = {}:                  # what stands somewhere else than th
 		_plan_now = {}
 var laid_before: Dictionary = {}  # one step back
 var layouts: Array[Dictionary] = []      # {name, laid}
+var dress: Dictionary = {}       # what buildings were chosen to be made of, see Dress
 var _plan_now: Dictionary = {}
 var _plan_for: String = ""
 var plots: Dictionary = {}       # building -> the ground the Master chose for it, named after whoever stands there by default
@@ -202,7 +203,7 @@ func upgrade(station: String, price: int = -1) -> bool:
 
 func to_dict() -> Dictionary:
 	return {"gold": gold, "gems": gems, "rations": rations, "fare": fare, "scrap": scrap, "stones": stones, "panic": lobby_panic,
-		"levels": levels.duplicate(), "plots": plots.duplicate(), "laid": laid.duplicate(true), "laid_before": laid_before.duplicate(true), "layouts": layouts.duplicate(true), "armory": armory.duplicate(true), "armours": armours.duplicate(true),
+		"levels": levels.duplicate(), "plots": plots.duplicate(), "laid": laid.duplicate(true), "laid_before": laid_before.duplicate(true), "layouts": layouts.duplicate(true), "dress": dress.duplicate(true), "armory": armory.duplicate(true), "armours": armours.duplicate(true),
 		"elements": elements.duplicate(), "stock": stock.duplicate(), "blueprints": blueprints.duplicate(), "dimension": dimension, "wards": wards.duplicate(true), "decrees": decrees.duplicate(), "revolt": revolt.duplicate(true), "officers": officers.duplicate(true)}
 
 
@@ -219,6 +220,7 @@ func from_dict(d: Dictionary) -> void:
 	laid = (d.get("laid", {}) as Dictionary).duplicate(true)
 	laid_before = (d.get("laid_before", {}) as Dictionary).duplicate(true)
 	layouts.assign((d.get("layouts", []) as Array).duplicate(true))
+	dress = (d.get("dress", {}) as Dictionary).duplicate(true)
 	dimension = d.get("dimension", "")
 	armory.assign((d["armory"] as Array).duplicate(true))
 	armours.assign((d.get("armours", []) as Array).duplicate(true))

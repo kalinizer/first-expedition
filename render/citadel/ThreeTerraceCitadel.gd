@@ -158,6 +158,7 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	if _laid_by == get_instance_id() and dimension != "":
 		apply_layout("", 0)
+		dress = {}
 
 
 static func _wanted() -> Array:
@@ -265,6 +266,8 @@ static var _cells: Array[Dictionary] = []             # {rect, by}: what a made 
 static var _pads_home: Dictionary = {}
 static var _rooms_home: Array[Dictionary] = []
 static var _round_home: Array[Dictionary] = []
+static var dress: Dictionary = {}        # what each building was chosen to be made of, see Dress and FacilityBuilder
+var _dressed: Dictionary = {}            # the same, as this citadel stands now
 static var _laid_by: int = 0             # the citadel that moved things, so that it alone puts them back
 
 
@@ -867,14 +870,17 @@ static func on_terrace(t: int) -> Array:
 
 
 ## levels: facility id -> level. 0 is a staked-out foundation. Rebuilds only the terraces that changed.
-func show_built(now: Dictionary, spots: Dictionary = {}) -> void:
+func show_built(now: Dictionary, spots: Dictionary = {}, chosen: Dictionary = {}) -> void:
 	apply_plots(spots)
 	var moved: bool = spots != _spots
 	_spots = spots.duplicate()
+	var was: Dictionary = _dressed
+	_dressed = chosen.duplicate(true)
+	dress = _dressed
 	for t: int in 3:
 		var changed: bool = _made[t] == null or (moved and t > 0)
 		for id: String in on_terrace(t):
-			changed = changed or int(now.get(id, FacilityBuilder.DEFAULT[id])) != int(levels.get(id, FacilityBuilder.DEFAULT[id]))
+			changed = changed or int(now.get(id, FacilityBuilder.DEFAULT[id])) != int(levels.get(id, FacilityBuilder.DEFAULT[id])) or was.get(id, {}) != _dressed.get(id, {})
 		if changed:
 			_raise(t, now)
 	levels = now.duplicate()

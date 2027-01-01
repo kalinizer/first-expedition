@@ -607,6 +607,12 @@ func lay_out(laid: Dictionary) -> Dictionary:
 	return no(bad) if bad != "" else OK
 
 
+## What a building is made of, or all of them. Looks only.
+func dress_building(id: String, part: String, choice: String) -> Dictionary:
+	var bad: String = Dress.choose(citadel, id, part, choice)
+	return no(bad) if bad != "" else OK
+
+
 func keep_layout(called: String) -> Dictionary:
 	var bad: String = Layout.keep(citadel, called)
 	return no(bad) if bad != "" else OK

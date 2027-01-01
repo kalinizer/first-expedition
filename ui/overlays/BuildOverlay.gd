@@ -23,6 +23,7 @@ var picked: String = ""                    # "" while the list is open
 var _tabs: HBoxContainer
 var _content: HBoxContainer
 var _hiring: bool = false
+var _dressing: bool = false                # choosing what the building is made of
 var _said: Label
 var _left_scroll: int = 0
 var _left: ScrollContainer
@@ -152,6 +153,7 @@ func _building_row(s: GameSession, id: String, row: Dictionary) -> Button:
 	return UiKit.line_button(line, picked == id, func() -> void:
 		picked = id
 		_hiring = false
+		_dressing = false
 		_said.visible = false
 		_refresh(), 48.0)
 
@@ -173,6 +175,20 @@ func _detail(s: GameSession, id: String) -> Control:
 	var cost: int = s.build_cost(id)
 	var c: VBoxContainer = UiKit.col([], 10)
 	c.add_child(UiKit.col([UiKit.row([_pips(s.citadel.level(id), int(row["max_level"])), UiKit.label("Level %d of %d" % [s.citadel.level(id), int(row["max_level"])] if up else "Not built", 15, UiKit.MARK if up else UiKit.FAINT, "strong")], 8)], 1))
+	if up and not _dressing and not Dress.parts(id).is_empty():
+		var head: HBoxContainer = c.get_child(0).get_child(0)
+		head.add_child(UiKit.spacer())
+		head.add_child(UiKit.button("Change its look", "", func() -> void:
+			_dressing = true
+			_hiring = false
+			_refresh()))
+	if _dressing and up:
+		var choose_it: DressPicker = DressPicker.make(id)
+		choose_it.refused.connect(func(why: String) -> void: _note(why))
+		c.add_child(choose_it)
+		return UiKit.pad(UiKit.col([UiKit.scroll(c), UiKit.button("Done", "main", func() -> void:
+			_dressing = false
+			_refresh())], 8), 0, 4, 4, 0)
 	if up and int(row["slots"]) > 0 and id != "barracks":        # what people come here to change stands first
 		c.add_child(_posts(s, id, int(row["slots"])))
 	c.add_child(UiKit.para(row["text"], 15))

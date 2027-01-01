@@ -1,0 +1,42 @@
+{
+ "_note": "What a building can be made of when the Master chooses (core/citadel/Dress.gd). needs: surfaces of the settlement's own ground that bring it along; every settlement also has a few things its land does not give, by its seed. way: how walls of it are put up (architecture.json). dye lays another surface on the pieces. stone: what it is where there is no house, only paving and pillars; without it there is none.",
+ "parts": {
+  "barracks": ["walls", "roof", "door", "colour"], "quarters": ["walls", "roof", "door", "colour"],
+  "mess": ["walls", "roof", "colour"], "smithy": ["walls", "roof", "colour"], "workshop": ["walls", "roof", "colour"],
+  "memorial": ["stone", "roof"], "plaza": ["stone"], "altar": ["stone"], "synthesis": ["stone"],
+  "promotion": ["stone", "colour"], "arena": ["stone", "colour"], "gifts": ["stone", "colour"], "yard": ["colour"], "tactics": ["roof", "colour"]
+ },
+ "walls": {
+  "timber": {"name": "Timber and plaster", "way": "frontier", "show": "plaster", "dye": {}, "needs": ["linen", "hay", "canvas", "path"]},
+  "boards": {"name": "Boards", "way": "frontier", "show": "planks", "dye": {"plaster": "planks"}, "needs": ["planks", "floor_wood"]},
+  "dark": {"name": "Tarred boards", "way": "frontier", "show": "dark_wood", "dye": {"plaster": "dark_wood"}, "needs": ["dark_wood", "logs", "mud"]},
+  "ashlar": {"name": "Cut stone", "way": "highland", "show": "ashlar", "dye": {}, "needs": ["ashlar", "wall", "flag"], "stone": true},
+  "cliff": {"name": "Rough stone", "way": "highland", "show": "cliff", "dye": {"ashlar": "cliff"}, "gable": "cliff", "needs": ["cliff", "cobble"], "stone": true},
+  "moss": {"name": "Mossy stone", "way": "highland", "show": "moss_wall", "dye": {"ashlar": "moss_wall"}, "gable": "moss_wall", "needs": ["moss_wall", "ivy", "meadow"], "stone": true},
+  "brick": {"name": "Red stone", "way": "highland", "show": "brick_wall", "dye": {"ashlar": "brick_wall"}, "gable": "brick_wall", "needs": ["roof", "fresh_earth", "dirt"], "stone": true},
+  "lime": {"name": "White plaster", "way": "sunlit", "show": "stucco", "dye": {}, "needs": ["linen", "bone", "field_green"]},
+  "marble": {"name": "Pale stone", "way": "highland", "show": "marble", "dye": {"ashlar": "marble"}, "gable": "marble", "needs": ["marble"], "stone": true}
+ },
+ "roof": {
+  "slate": {"name": "Slate", "piece": "roof_slate", "ridge": "ridge_slate", "show": "slate", "dye": {"slate": "slate"}, "needs": ["slate", "cliff", "flag"]},
+  "shingle": {"name": "Shingles", "piece": "roof_shingle", "ridge": "ridge_tile", "show": "shingle", "dye": {"shingle": "shingle", "tile": "shingle"}, "needs": ["logs", "planks", "dark_wood"]},
+  "tile": {"name": "Clay tiles", "piece": "roof_tile", "ridge": "ridge_tile", "show": "tile", "dye": {"tile": "tile"}, "needs": ["roof", "dirt", "fresh_earth"]},
+  "thatch": {"name": "Thatch", "piece": "roof_thatch", "ridge": "ridge_tile", "show": "thatch", "dye": {"thatch": "thatch", "tile": "thatch"}, "needs": ["thatch", "hay", "field_gold"]},
+  "copper": {"name": "Copper", "piece": "roof_slate", "ridge": "ridge_slate", "show": "copper", "dye": {"slate": "copper"}, "needs": ["marble", "ashlar"]},
+  "moss": {"name": "Grown over", "piece": "roof_shingle", "ridge": "ridge_tile", "show": "moss_wall", "dye": {"shingle": "moss_wall", "tile": "moss_wall"}, "needs": ["moss_wall", "ivy", "meadow", "forest"]}
+ },
+ "door": {
+  "planks": {"name": "Plain boards", "show": "planks", "needs": ["planks", "logs", "hay", "path", "dirt", "grass"]},
+  "dark": {"name": "Dark wood", "show": "dark_wood", "needs": ["dark_wood", "mud", "forest", "moss_wall"]},
+  "nailed": {"name": "Nailed", "show": "nailed", "needs": ["cliff", "cobble", "wall"]},
+  "polished": {"name": "Polished", "show": "polished", "needs": ["marble", "ashlar", "flag"]},
+  "painted": {"name": "Painted", "show": "painted", "needs": ["linen", "roof", "banner_blue", "canvas", "canvas_red"]}
+ },
+ "colour": {
+  "madder": {"name": "Madder red", "tint": "b23a32"}, "rust": {"name": "Rust", "tint": "a85a2c"}, "ochre": {"name": "Ochre", "tint": "c0963c"},
+  "moss": {"name": "Moss", "tint": "6c7c3a"}, "pine": {"name": "Pine", "tint": "2f5f4a"}, "sea": {"name": "Sea", "tint": "3c8088"},
+  "woad": {"name": "Woad blue", "tint": "2f5f96"}, "dusk": {"name": "Dusk", "tint": "5a557f"}, "plum": {"name": "Plum", "tint": "7a3a5c"},
+  "soot": {"name": "Soot", "tint": "3a3a40"}, "bone": {"name": "Bone", "tint": "e2d8c0"}
+ },
+ "extra": {"walls": 2, "roof": 1, "door": 1, "colour": 6}
+}

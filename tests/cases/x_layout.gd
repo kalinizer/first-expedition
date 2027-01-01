@@ -13,6 +13,7 @@ func run() -> void:
 	_swaps()
 	_kept()
 	_many()
+	_dress()
 	finished = true
 
 
@@ -143,3 +144,49 @@ func _many() -> void:
 		slow = maxf(slow, (Time.get_ticks_usec() - t) / 5000.0)
 	check(stuck.size() <= 6, "nearly everything can go somewhere else", ", ".join(stuck))
 	print("      letting go of a building takes %.0f ms" % slow)
+
+
+## What a building is made of: only what the place has, kept with the save, and no rule notices.
+func _dress() -> void:
+	var s: GameSession = _base(4812)
+	var c: CitadelState = s.citadel
+	var before: Dictionary = c.to_dict()
+	var counts: Dictionary = {}
+	for root: int in range(1, 60):
+		var of: String = HomeDimension.roll(root)
+		for part: String in Dress.WORDS:
+			var has: Array[String] = Dress.offers(of, part)
+			check(has.size() >= 2 and has == Dress.offers(of, part), "%d has a choice of %s, and always the same" % [root, part])
+			counts[str(has)] = true
+	check(counts.size() > 60, "and places differ in it: %d" % counts.size())
+	for part: String in ["walls", "roof", "door", "colour"]:
+		for choice: String in Dress.rows(part):
+			check(s.dress_building("barracks", part, choice)["ok"] == Dress.offers(c.dimension, part).has(choice), "%s %s only if it is to be had" % [part, choice])
+		for choice: String in Dress.rows(part):
+			if Dress.rows(part)[choice].has("show"):
+				check(Surfaces.has(Dress.rows(part)[choice]["show"]), choice + " is a real surface")
+	check(not s.dress_building("yard", "roof", "slate")["ok"] and not s.dress_building("arena", "colour", "bone")["ok"], "no roof without a roof, and nothing that is not built")
+	var kept: CitadelState = CitadelState.new()
+	kept.from_dict(JSON.parse_string(JSON.stringify(c.to_dict())))
+	check(kept.dress == c.dress and c.dress.size() == 1, "the save keeps it")
+	var hue: String = Dress.offers(c.dimension, "colour")[0]
+	check(s.dress_building(Dress.ALL, "colour", hue)["ok"] and c.dress["yard"]["colour"] == hue and c.dress["mess"]["colour"] == hue, "all at once")
+	for part: String in Dress.WORDS:
+		check(s.dress_building(Dress.ALL, part, "")["ok"], "and back")
+	check(c.dress.is_empty() and c.to_dict() == before, "nothing else in the base changed")
+	ThreeTerraceCitadel.apply_layout(c.dimension, s.root)
+	for id: String in Dress.table()["parts"]:
+		for part: String in Dress.parts(id):
+			for choice: String in Dress.rows(part):
+				if part == "stone" and not Dress.rows(part)[choice].get("stone", false):
+					continue
+				ThreeTerraceCitadel.dress = {}
+				var plain: CitadelKit = CitadelKit.new()
+				FacilityBuilder.build(plain, id, 3)
+				ThreeTerraceCitadel.dress = {id: {part: choice}}
+				var k: CitadelKit = CitadelKit.new()
+				FacilityBuilder.build(k, id, 3)
+				check(k._points.size() > 100 and k.swap == {} and k.dyed == 0 and (k._uv2 != plain._uv2 or part == "stone" and choice == "marble" or choice in ["slate", "shingle", "ashlar", "lime", "timber", "planks"]), "%s with %s %s is another picture" % [id, part, choice])
+				check(k.lamps.size() > 0 or plain.lamps.is_empty(), "with its light")
+	ThreeTerraceCitadel.dress = {}
+	ThreeTerraceCitadel.apply_layout("", 0)

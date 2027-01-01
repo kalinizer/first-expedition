@@ -502,7 +502,7 @@ const WORDS: Dictionary = {
 	"salin_switch": ["all", "theft", "word"], "swear_oath": ["account:0"],
 	"send_food": ["s0", "s1", "s2"],
 	"summon": ["normal", "advanced"], "assign_hero_to_station": ["yard", "mess", "smithy", "infirmary", "workshop", "altar", "tactics", "arena", "barracks", "dig"], "order_everyone": ["train", "rest", ""],
-	"upgrade_facility": ["workshop", "altar", "quarters", "arena", "tactics", "gifts", "mess", "smithy", "yard", "barracks"], "treat": ["tonic", "brace"],
+	"dress_building": ["all", "barracks", "mess", "walls", "roof", "colour", "", "slate", "lime", "ochre", "woad"], "upgrade_facility": ["workshop", "altar", "quarters", "arena", "tactics", "gifts", "mess", "smithy", "yard", "barracks"], "treat": ["tonic", "brace"],
 	"choose_road": ["wall", "edge", "line", "point", "hunt", "near", "pyre", "lantern"], "give_gift": ["honey_cakes", "whetstone", "ink_and_paper", "good_boots"],
 	"craft_item": ["hunting_bow", "shield_set", "barricade", "calming_potion", "healing_potion"], "use_item": ["calming_potion", "healing_potion"],
 	"start_dig": ["bloodline_altar", "lost_forge", "stasis_crypt"], "use_ruin": ["bloodline_altar", "lost_forge", "stasis_crypt"], "seek_engraving": ["shallow", "deep", "first"],

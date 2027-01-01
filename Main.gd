@@ -246,7 +246,7 @@ func _dress_citadel() -> void:
 	var spots: Dictionary = {}
 	for id: String in ThreeTerraceCitadel.GROUND:
 		spots[id] = s.citadel.spot_of(id)
-	citadel.show_built(s.citadel.levels, spots)
+	citadel.show_built(s.citadel.levels, spots, s.citadel.dress)
 	citadel.show_ruins(s.ruin_sites())
 	if citadel.sky != Course.sky(s):
 		citadel.set_sky(Course.sky(s))

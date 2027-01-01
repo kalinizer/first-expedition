@@ -25,8 +25,32 @@ static func _onto(k: CitadelKit, id: String) -> void:
 
 static func build(k: CitadelKit, id: String, level: int) -> void:
 	_onto(k, id)
-	_raise(k, id, level)
+	var chosen: Dictionary = ThreeTerraceCitadel.dress.get(id, {})
+	if chosen.is_empty():
+		_raise(k, id, level)
+	else:
+		_dressed(k, id, level, chosen)
 	k.carried(Transform3D.IDENTITY)
+
+
+## Made of what the Master chose. That stays what it is, even where the land would lay something else in its place.
+static func _dressed(k: CitadelKit, id: String, level: int, chosen: Dictionary) -> void:
+	var was: Dictionary = k.swap
+	k.swap = was.duplicate()
+	for part: String in chosen:
+		if part != "colour":
+			k.swap.erase(Dress.rows(part)[chosen[part]]["show"])
+	if chosen.has("stone"):
+		for s: String in ["blocks", "ashlar", "castle", "marble"]:
+			k.swap[s] = Dress.rows("stone")[chosen["stone"]]["show"]
+	if chosen.has("roof") and not Dress.parts(id).has("walls"):
+		k.swap["slate"] = Dress.rows("roof")[chosen["roof"]]["show"]       # a small roof that is one piece
+	k.dyed = Dress.dye(chosen.get("colour", ""))
+	Architecture.worn = chosen
+	_raise(k, id, level)
+	Architecture.worn = {}
+	k.dyed = 0
+	k.swap = was
 
 
 static func _raise(k: CitadelKit, id: String, level: int) -> void:
@@ -79,7 +103,7 @@ static func _memorial(k: CitadelKit, level: int) -> void:
 	k.lamp(p + Vector3(0, 0.9, 0.2), 3.6, Color("ffb866"), 1.1)
 	for s: float in [-1.0, 1.0]:              # a hall without a front: two pillars, and a roof over the names
 		k.piece("pillar", p + Vector3(s * 2.72, 0, -0.85), 0.0, Vector3(0.9, 1.04, 0.9))
-	Architecture.roof(k, p + Vector3(0, 2.3, -1.0), 6.2, Architecture.style(), Architecture.style()["dye"], 0.44)
+	Architecture.roof(k, p + Vector3(0, 2.3, -1.0), 6.2, Architecture.style(), Architecture.dyes(Architecture.style()), 0.44)
 	# Weapons nobody took back, wind chimes on two crooked posts, and flowers
 	for i: int in 4:
 		k.piece(["sword", "axe", "spear", "sword"][i], p + Vector3(-1.5 + i, 0.42, -0.42), 0.0, Vector3(0.8, 0.8, 0.8))
@@ -148,7 +172,7 @@ static func _barracks(k: CitadelKit, level: int) -> void:
 	var p: Vector3 = at("barracks")
 	# An inn, not a ward: a common roof, a sign over the door, and the beds behind the windows
 	Architecture.closed(k, p - Vector3(0, 0.02, 0), 7.3, 6.8, mini(level, 3), "floor_wood", 0.0, mini(maxi(level - 1, 0), 3))
-	k.piece("door", Vector3(p.x - 3.86, 0, p.z - 0.1), -90.0, Vector3(1.35, 1.40, 1.0))
+	k.piece("door", Vector3(p.x - 3.86, 0, p.z - 0.1), -90.0, Vector3(1.35, 1.40, 1.0), Architecture.door())
 	k.piece("sign_inn", Vector3(p.x - 1.35, 2.0, p.z + 3.95))
 	k.piece("bench", Vector3(p.x + 2.2, 0, p.z + 4.05), 0.0, Vector3(1.0, 1.0, 1.1))
 	k.piece("barrel", Vector3(p.x - 2.6, 0, p.z + 4.0), 0.0, Vector3.ONE * 0.9)

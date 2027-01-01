@@ -316,6 +316,10 @@ func lay_out(laid: Dictionary) -> Dictionary:
 	return _done(session.lay_out(laid), "lay_out", [laid])
 
 
+func dress_building(id: String, part: String, choice: String) -> Dictionary:
+	return _done(session.dress_building(id, part, choice), "dress_building", [id, part, choice])
+
+
 func keep_layout(called: String) -> Dictionary:
 	return _done(session.keep_layout(called), "keep_layout", [called])
 

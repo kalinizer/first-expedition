@@ -82,4 +82,10 @@ static func dressed(shader: Shader) -> ShaderMaterial:
 	m.set_shader_parameter("s_form", form)
 	m.set_shader_parameter("s_feel", feel)
 	m.set_shader_parameter("s_more", more)
+	var dyes: PackedVector4Array = [Vector4.ONE]
+	for row: Dictionary in (Dress.rows("colour") as Dictionary).values():
+		var c: Color = Color(row["tint"]).srgb_to_linear()
+		dyes.append(Vector4(c.r, c.g, c.b, 1.0))
+	dyes.resize(16)
+	m.set_shader_parameter("s_dye", dyes)
 	return m

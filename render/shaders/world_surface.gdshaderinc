@@ -10,16 +10,19 @@ varying flat vec3 own;                       // number of its own, ruin, opens
 varying vec3 lit;
 varying vec3 way;
 varying vec3 world;
+uniform vec4 s_dye[16];                       // colours a Master may choose for cloth and paint, linear, from 1
 uniform int water = -1;                       // which preset is water
 
 void vertex() {
 	int id = int(UV2.x + 0.5);
+	int dyed = id / 1000;
+	id = id % 1000;
 	own.z = id >= 200 ? 3.0 : id >= 100 ? 1.0 : 0.0;       // under a roof, opens round people
 	id = id % 100;
 	own.z = id == water ? 2.0 : own.z;
 	own.x = fract(UV2.y);
 	own.y = floor(UV2.y) / 100.0;
-	preset = float(id);
+	preset = float(id + 100 * dyed);
 	vec4 form = s_form[id];
 	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	if (COLOR.a > 0.01) {
@@ -39,7 +42,10 @@ void vertex() {
 
 void fragment() {
 	int id = int(preset + 0.5);
+	int dyed = id / 100;
+	id = id % 100;
 	vec4 tint = s_tint[id];
+	tint.rgb = dyed > 0 ? s_dye[dyed].rgb : tint.rgb;
 	vec4 form = s_form[id];
 	vec4 feel = s_feel[id];
 	vec4 more = s_more[id];

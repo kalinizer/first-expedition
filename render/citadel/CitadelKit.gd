@@ -16,6 +16,9 @@ var origin: Vector3 = Vector3.ZERO
 var base: Transform3D = Transform3D.IDENTITY
 ## Tiles that are laid as another one: what a wall is made of here.
 var swap: Dictionary = {}
+## The colour that cloth and paint have from here on, a place in the row of data/dress.json from 1. 0: their own.
+var dyed: int = 0
+const TAKES_DYE: Array[String] = ["banner", "banner_blue", "banner_red", "banner_blue_plain", "canvas_red", "painted", "painted_red"]
 var _sway: Array[float] = [0.0, 0.0, 0.0, 0.0]
 var lamps: Array[Dictionary] = []        # {at, reach, color, flicker, always}, collected while building
 var fires: Array[Dictionary] = []        # {at, kind}, for smoke, embers and halos
@@ -39,7 +42,7 @@ static func citadel_material() -> ShaderMaterial:
 func _mark(surface: String) -> Vector2:
 	_count += 1
 	var made_of: String = swap.get(surface, surface)
-	return Vector2(Surfaces.id(made_of) + (100 if opens else 200 if dry else 0), floorf(ruin * 99.0) + fposmod(_count * 0.61803, 0.98) + 0.01)
+	return Vector2(Surfaces.id(made_of) + (100 if opens else 200 if dry else 0) + (1000 * dyed if dyed > 0 and TAKES_DYE.has(surface) else 0), floorf(ruin * 99.0) + fposmod(_count * 0.61803, 0.98) + 0.01)
 
 
 ## A modelled piece. dye: surfaces of it that are another one here, {"slate": "tile"}. big: its size, never uneven by more than a little.
