@@ -20,6 +20,7 @@ const AHEAD: float = 0.6             # a runner's legs work in front of the hips
 const LOW: float = 0.035              # a foot this close to its lowest point stands
 const ANKLE: float = 0.06              # metres from the ball of a foot that stands up to its ankle
 const LET_GO: float = 0.24            # a foot this far from where the body needs it is lifted
+const CLOSES: float = 0.09             # and this far when they have come to rest: nobody stays standing crooked
 const STEP: float = 0.16               # seconds a foot is in the air when the body goes on without it, on guard or in a blow
 const SWINGS: float = 24.0             # how fast a foot in the air comes along, or it lands behind a body that runs and has to step again
 const SHORT: float = 0.18              # and how far that is, striking; otherwise LET_GO
@@ -59,6 +60,7 @@ class State:
 	var going: Vector3 = Vector3.ZERO     # metres a second over the ground, smoothed
 	var pull: Vector3 = Vector3.ZERO      # how that changes
 	var phase: float = 0.0
+	var rests: float = 0.0                # how long they have stood still
 	var calm: bool = false                # goes about their day, and does not break into a run
 	var big: float = 1.0                  # how much longer their strides are than in the clip: 1 walks, above it they run
 	var lean: Vector2 = Vector2.ZERO      # forward, to the side
@@ -556,7 +558,7 @@ static func settle(m: State, bones: Skeleton3D, between: Transform3D, level: flo
 	return m.sink
 
 ## down: for each foot whether it stands now. stand: from body space to the ground it stands on. floor_at: how high an ankle is over a foot that stands.
-static func feet(m: State, bones: Skeleton3D, between: Transform3D, stand: Transform3D, down: Array, delta: float, walks: bool = true, strikes: bool = false, floor_at: float = -INF) -> void:
+static func feet(m: State, bones: Skeleton3D, between: Transform3D, stand: Transform3D, down: Array, delta: float, walks: bool = true, strikes: bool = false, spin: float = 0.0, floor_at: float = -INF) -> void:
 	var out: Transform3D = stand * between
 	var back: Transform3D = out.affine_inverse()
 	var given: Vector3 = Vector3.UP * m.buckle if absf(m.buckle) > 0.002 else Vector3.ZERO
@@ -577,7 +579,7 @@ static func feet(m: State, bones: Skeleton3D, between: Transform3D, stand: Trans
 		f[13] = ball
 		if not walks and i < 2 and (f[4] as Vector3).is_finite():
 			own.y += maxf(0.0, maxf(floor_at - is_at.y, floor_at - ANKLE - is_at.y - ball.y if ball != Vector3.ZERO else 0.0) - own.y)        # between two poses the joints would swing it through the floor
-			_step(m, f, m.foot[i ^ 1], is_at, down[i], SHORT if strikes else LET_GO, STEP * 0.75 if strikes else STEP, delta)
+			_step(m, f, m.foot[i ^ 1], is_at, down[i], SHORT if strikes else CLOSES if m.rests > 0.3 else LET_GO, STEP * 0.75 if strikes else STEP, m.going + Vector3.UP.cross(is_at - stand.origin) * spin, delta)
 			if f[11] < 1.0:
 				own += Vector3.UP * sin(PI * sqrt(float(f[11]))) * clampf((f[12] as Vector3).length() * 0.4, 0.03, 0.11)
 			if (f[5] as Vector3).length_squared() > 0.000004 or own != Vector3.ZERO:
@@ -608,13 +610,13 @@ static func feet(m: State, bones: Skeleton3D, between: Transform3D, stand: Trans
 
 
 ## A foot of somebody who does not walk, but whose body goes somewhere: into a blow, or thrown back by one. It stays where it stands until the body
-## is too far away, and then takes a real step: up, and down where the body will be. One foot at a time.
-static func _step(m: State, f: Array, other: Array, is_at: Vector3, down: bool, far: float, takes: float, delta: float) -> void:
+## is too far away, and then takes a real step: up, and down where the body will be. goes: how fast the place for this foot moves. One foot at a time.
+static func _step(m: State, f: Array, other: Array, is_at: Vector3, down: bool, far: float, takes: float, goes: Vector3, delta: float) -> void:
 	var off: Vector3 = (f[4] as Vector3) - is_at
 	off.y = 0.0
 	if f[11] < 1.0:
 		f[11] = minf(1.0, float(f[11]) + delta / takes)
-		var ahead: Vector3 = (m.going * (1.0 - float(f[11])) * takes).limit_length(0.3)
+		var ahead: Vector3 = (goes * (1.0 - float(f[11])) * takes).limit_length(0.3)
 		off = (f[12] as Vector3).lerp(ahead, smoothstep(0.18, 0.9, f[11]))
 		f[3] = false
 		f[6] = 1.0

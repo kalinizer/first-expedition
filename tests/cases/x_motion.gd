@@ -42,6 +42,7 @@ func run() -> void:
 	_on_the_ground(tree)
 	_as_far_on_a_slow_phone(tree)
 	_steps_in(tree)
+	_turns(tree)
 	finished = true
 
 
@@ -89,6 +90,37 @@ func _steps_in(tree: SceneTree) -> void:
 	check(high[0] > 0.13 and high[1] > 0.13, "both feet are lifted for it: %.2f and %.2f m" % [high[0], high[1]])
 	check(stands < 0.01, "and the front one stands when the blow lands (%.3f m a picture)" % stands)
 	figures.free()
+
+
+## Whoever turns on the spot lifts their feet for it, and does not stay standing crooked afterwards.
+func _turns(tree: SceneTree) -> void:
+	for far: float in [0.7, PI / 2.0, 3.0]:
+		var figures: LiveFigures = LiveFigures.new()
+		tree.root.add_child(figures)
+		var slid: float = 0.0
+		var high: Array[float] = [0.0, 0.0]
+		var last: Array[Vector3] = []
+		for i: int in 180:
+			figures.begin()
+			figures.add(1, MotionReportRun.MAN, 0, Vector3.ZERO, "ready", i / 60.0, Vector2.from_angle(far if i >= 60 else 0.0), 1.0 / 60.0)
+			figures.finish(1.0 / 60.0)
+			var b: LiveFigures.Body = figures._bodies[1]
+			var feet: Array[Vector3] = []
+			for toe: int in b.motion.toes:
+				feet.append(Transform3D(Basis(Vector3.UP, b.yaw), Vector3(0, b.hop, 0)) * figures._between(b) * b.bones.get_bone_global_pose(toe).origin)
+			for f: int in 2:
+				if i >= 60:
+					high[f] = maxf(high[f], feet[f].y)
+					if feet[f].y < MotionReportRun.TOUCHES and last[f].y < MotionReportRun.TOUCHES:
+						slid += Vector2(feet[f].x - last[f].x, feet[f].z - last[f].z).length()
+			last = feet
+		var crooked: float = 0.0
+		for f: Array in figures._bodies[1].motion.foot:
+			crooked = maxf(crooked, (f[5] as Vector3).length())
+		check(slid < 0.2, "turning %.0f degrees on the spot drags the feet %.0f cm" % [rad_to_deg(far), slid * 100.0])
+		check(minf(high[0], high[1]) > 0.05, "both are lifted for it: %.0f and %.0f cm" % [high[0] * 100.0, high[1] * 100.0])
+		check(crooked < 0.1, "and stand where they belong afterwards, but for %.0f cm" % (crooked * 100.0))
+		figures.free()
 
 
 ## Whatever runs comes down again: a wolf once climbed into the sky, a little with every step.

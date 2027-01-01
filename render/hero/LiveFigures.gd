@@ -963,10 +963,7 @@ func _live(b: Body, act: String, t: float, delta: float, goal: float, eyes: floa
 	var starts: float = k.start + float(span[0]) + SEAM
 	if bool(span[2]) and (time > ends or time < starts):
 		over = (time - ends if time > ends else time - starts + 2.0 * SEAM) / (2.0 * SEAM)
-	# Whoever turns on the spot takes small steps for it
-	var stepping: float = clampf(absf(b.spin) * 0.16 - 0.12, 0.0, 0.6) if STILL.has(act) and not b.legs.is_empty() else 0.0
-	b.steps += delta * 1.3
-	var step_time: float = _clip_time(k, "walk", b.steps)
+	b.steps += delta * 1.3                              # the wind in what they wear goes by this
 	var want: Array[Quaternion] = []
 	var base: Dictionary = about.get("base", {})
 	var on_guard: float = k.start + float((k.spans[b.guard] if k.spans.has(b.guard) else span)[0]) + 0.3
@@ -981,8 +978,6 @@ func _live(b: Body, act: String, t: float, delta: float, goal: float, eyes: floa
 			want.append(k.clip.rotation_track_interpolate(r[0], _clip_time(k, clip, maxf(0.0, b.time - float(b.late.get(r[1], 0.0))))))
 			continue
 		var q: Quaternion = k.clip.rotation_track_interpolate(r[0], time) if over < 0.0 else k.clip.rotation_track_interpolate(r[0], ends).slerp(k.clip.rotation_track_interpolate(r[0], starts), over)
-		if stepping > 0.0 and b.legs.has(r[1]):
-			q = q.slerp(k.clip.rotation_track_interpolate(r[0], step_time), stepping)
 		if runs and base.has(r[1]):
 			q = Motion.bigger(q, base[r[1]], m.big, about["hinge"].get(r[1], Vector3.ZERO),
 				(m.big - 1.0) * (float(knees.has(r[1])) if m.foot.size() > 2 else Motion.SPRINGY + Motion.FOLDS * float(about["swings"][r[1]][drawing]) if knees.has(r[1]) else Motion.AHEAD + Motion.LIFTS * float(about["swings"][r[1]][drawing])))
@@ -1034,9 +1029,8 @@ func _live(b: Body, act: String, t: float, delta: float, goal: float, eyes: floa
 	if m.foot.size() >= 2 and not about.is_empty():
 		var i: int = int(fposmod(b.time / long, 1.0) * Motion.SAMPLES) if bool(span[2]) else mini(int(b.time / long * Motion.SAMPLES), Motion.SAMPLES - 1)
 		var down: Array = (about["down"] as Array).map(func(d: Array) -> bool: return d[i] and act != "death")
-		if stepping > 0.05:
-			down[int(fposmod(b.steps / float(k.spans["walk"][1]), 1.0) * 2.0)] = false
-		Motion.feet(m, s, between, stand, down, delta, Motion.GAITS.has(act) or act == "death", STRIKES.has(act), stand.origin.y - b.hop + float(about.get("level", -INF)))
+		m.rests = m.rests + delta if STILL.has(act) and absf(b.spin) < 0.3 and m.going.length() < 0.15 else 0.0
+		Motion.feet(m, s, between, stand, down, delta, Motion.GAITS.has(act) or act == "death", STRIKES.has(act), b.spin, stand.origin.y - b.hop + float(about.get("level", -INF)))
 
 
 func _pose(b: Body, act: String, t: float, delta: float) -> void:
