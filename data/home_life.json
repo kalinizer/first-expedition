@@ -36,5 +36,11 @@
   "sit": "Sitting with {who}.",
   "why": "For {dead}.",
   "sit_why": "Nobody asked them to."
+ },
+ "bed": {
+  "ask_hour": 22,
+  "new_days": 2,
+  "line": "{who} asked who had this bed. It was {dead}'s.",
+  "says": "Who had this bed?"
  }
 }

@@ -260,6 +260,11 @@ func _spot_for(h: HeroData, wish: String) -> Array:
 			var see: Array = all[(int(wish.get_slice(" ", 1)) * 5 + h.summon_index * 3 + i) % all.size()]
 			if not _too_close(see[0], taken, APART) and not _behind_a_house(see[0]):
 				return [see[0], see[1], "stand"]
+	if wish == "Sleep" and h.cot >= 0:                     # their own bed, the one they were given
+		var beds: Array = _beds(h)
+		var n: int = h.cot % 100
+		if n < beds.size() and not _too_close(beds[n][0], taken, APART):
+			return beds[n]
 	var free: Array = _places(h, wish).filter(func(s: Array) -> bool:
 		return not _too_close(s[0], taken, APART) and not ThreeTerraceCitadel.on_laid(s[0]) and not (s[2] in ["talk", "stand"] and _behind_a_house(s[0])) and not _kept_from(h, s))
 	if not free.is_empty():
@@ -632,6 +637,8 @@ func _seat_lessons(s: GameSession) -> void:
 
 ## What this person says at this moment, or "". In a lesson the teacher speaks first, then the pupil.
 func _words_of(s: GameSession, h: HeroData) -> String:
+	if Beds.asking(s, h) != "":
+		return Beds.asking(s, h)
 	if not _talk.is_empty() and _talk["lines"][_talk["at"]]["who"] == h.hero_id:
 		return _talk["lines"][_talk["at"]]["text"]
 	if not _lessons.has(h.hero_id):

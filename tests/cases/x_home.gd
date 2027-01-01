@@ -1,10 +1,10 @@
 extends "res://tests/cases/node8_9_client.gd"
 ## Life at home that one can see: one supper, the seat of the dead and the kept seat, plates, habits, grief, old friends standing
-## close.
+## close, and who had a bed.
 
 
 func title() -> String:
-	return "Home: supper, empty seats, habits, grief and friends"
+	return "Home: supper, empty seats, habits, grief, friends and beds"
 
 
 func run() -> void:
@@ -16,6 +16,7 @@ func run() -> void:
 	_seats()
 	_habits()
 	_passed_on()
+	_beds()
 	_same_world()
 	await _seen(g)
 	g.session = kept[0]
@@ -158,7 +159,7 @@ func _habits() -> void:
 		fits += int(past.any(func(id: String) -> bool: return (Mannerisms.row(id)["jobs"] as Array).has("Pit Fighter") or (Mannerisms.row(id)["pasts"] as Array).has("Deserter")))
 	check(fits > 150, "and they lean to what somebody has been", "%d of 300" % fits)
 	var old: Dictionary = s.heroes[0].to_dict()
-	for k: String in ["taken_up"]:
+	for k: String in ["cot", "asks", "taken_up"]:
 		old.erase(k)
 	same(Mannerisms.of(s, HeroData.from_dict(old)), Mannerisms.of(s, s.heroes[0]), "somebody out of an old save has them too")
 
@@ -187,6 +188,46 @@ func _passed_on() -> void:
 			once = once and s.notes.is_empty()
 	check(taken > 4 and taken < tried - 4, "sometimes a friend takes one up, not always", "%d of %d" % [taken, tried])
 	check(once, "it is said once, stands on their page, is one of the dead one's, and is saved")
+
+
+func _beds() -> void:
+	var s: GameSession = _home(7314, 6)
+	for h: HeroData in s.heroes:
+		h.arrived_day = 1
+	Beds.hour(s)
+	var cots: Array = s.heroes.map(func(h: HeroData) -> int: return h.cot)
+	same(cots.size(), cots.reduce(func(acc: Array, c: int) -> Array: return acc + ([c] if not acc.has(c) else []), []).size(), "everybody has a bed of their own")
+	check(s.heroes.all(func(h: HeroData) -> bool: return h.asks.is_empty()), "nobody asks about a bed nobody had")
+	var dead: HeroData = s.heroes[2]
+	var cot: int = dead.cot
+	_die(s, dead, s.heroes[0])
+	Beds.hour(s)
+	var early: HeroData = _newcomer(s)
+	check(early.cot != cot, "while the bed stands out for its dead, nobody is given it")
+	s.clock.hours += 24 * 4
+	var late: HeroData = _newcomer(s)
+	same(late.cot, cot, "once it is carried in again, the next to arrive has it")
+	s.notes.clear()
+	_at(s, int(Beds.rules()["ask_hour"]))
+	Beds.hour(s)
+	Beds.hour(s)
+	same(s.notes.size(), 1, "and they ask about it, once")
+	check(s.notes.size() == 1 and str(s.notes[0]["text"]).contains(dead.given_name()), "with the name of who had it")
+	check(Beds.asking(s, late) != "", "and it is seen over their head")
+	var back: GameSession = GameSession.from_dict(s.to_dict())
+	same(back.beds, s.beds, "beds are saved")
+	same(back.hero(late.hero_id).cot, late.cot, "and whose is which")
+
+
+static func _newcomer(s: GameSession) -> HeroData:
+	var h: HeroData = HeroData.from_dict(s.heroes[0].to_dict())
+	h.hero_id = "H9%04d-1" % s.clock.hours
+	h.cot = -1
+	h.asks = {}
+	h.arrived_day = s.clock.day()
+	s.heroes.append(h)
+	Beds.hour(s)
+	return h
 
 
 func _same_world() -> void:
