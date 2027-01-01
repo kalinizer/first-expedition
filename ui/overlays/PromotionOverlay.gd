@@ -61,12 +61,20 @@ func _chosen(s: GameSession, h: HeroData) -> Control:
 			return
 		var r: Dictionary = GameState.start_promotion(h.hero_id, " ".join(_along))
 		if r["ok"]:
-			watch(r["trial"]), "door")
+			watch(r["trial"])
+		else:
+			_armed = ""
+			_list(), "door")
 	go.disabled = why != "" or s.busy() != ""
 	go.custom_minimum_size.y = 52
 	go.add_theme_font_size_override("font_size", 20)
 	var ready: bool = PromotionEngine.problem(h, 999) == ""
+	var no_word: String = Ties.refusal(s, h)
+	go.disabled = go.disabled or no_word != ""
 	var said: VBoxContainer = UiKit.col([UiKit.para(why if why != "" else "%s: \"%s\"" % [Tables.word("fairy"), PromotionEngine.counsel(h, _along)], 15, UiKit.SOFT if why != "" else UiKit.MARK), _signs(h)], 8)
+	if no_word != "":
+		said.add_child(UiKit.para("%s says no. \"%s\"" % [h.given_name(), no_word], 16, UiKit.EMBER))
+		said.move_child(said.get_child(-1), 0)
 	for w: String in _along:             # nobody hovers on a phone
 		said.add_child(UiKit.para(_about(h, w), 14, UiKit.SOFT))
 	said.add_child(UiKit.para("They come back with one more star, or not at all. You hold the light: face every room with them, and they come back either way.", 15))

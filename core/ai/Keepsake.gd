@@ -70,7 +70,7 @@ static func dawn(s: GameSession) -> void:
 		if not f.has("work") and not f.has("letter"):
 			continue                       # from before any of this was written down
 		var after: int = s.clock.day() - int(f["day"])
-		var name_of: String = str(f["name"]).get_slice(" ", 0)
+		var name_of: String = MemorialArchive.called(f)
 		var wear: Dictionary = table()["wear"]
 		if after == int(wear["after_days"]):
 			var o: HeroData = closest(s, f)

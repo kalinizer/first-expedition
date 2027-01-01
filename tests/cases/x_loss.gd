@@ -17,6 +17,11 @@ func run() -> void:
 	_marking()
 	_blaming()
 	_nearly()
+	_pleading()
+	_tomorrow()
+	_one_person()
+	_named()
+	_bound()
 	Sound.muted = false
 	finished = true
 
@@ -285,3 +290,124 @@ func _nearly() -> void:
 	check(Changed.kind(h) in ["limp", "wrap"] and Changed.page(h) != "", "whoever nearly died is changed where one can see it", str(h.changed))
 	var was: Dictionary = h.changed.duplicate()
 	same(HeroData.from_dict(h.to_dict()).changed, was, "and stays so after loading")
+
+
+func _pleading() -> void:
+	var s: GameSession = _fallen(93)
+	var size: int = s.raid.units.filter(func(u: CombatUnit) -> bool: return u.hero != null).size()
+	check(not s.raid.mind.has("plea"), "one down is not half")
+	s.raid.events.clear()
+	while s.raid.mind.get("plea", {}).is_empty() and s.raid.in_it(0).size() > 1:
+		s.raid._kill_hero(s.raid.in_it(0)[0], "goblin")
+	var p: Dictionary = s.raid.mind.get("plea", {})
+	check(not p.is_empty() and int(p["down"]) * 2 >= size, "with half of them down one asks for the others", str(p))
+	check(s.raid.events.any(func(e: Dictionary) -> bool: return e["t"] == "callout" and e["kind"] == "plea"), "and it is heard in the fight")
+	var said: String = p["text"]
+	s.raid._kill_hero(s.raid.in_it(0).filter(func(u: CombatUnit) -> bool: return u.hero.hero_id != p["by"])[0] if s.raid.in_it(0).size() > 1 else s.raid.in_it(0)[0], "goblin")
+	same(s.raid.mind["plea"]["text"], said, "once only")
+	var t: GameSession = _fallen(93)
+	var asker: CombatUnit = t.raid.in_it(0)[0]
+	t.raid.mind["plea"] = {"by": asker.hero.hero_id, "at": 1.0, "down": 1, "text": "x"}
+	var h: HeroData = t.hero(asker.hero.hero_id)
+	h.loyalty = 50.0
+	t.raid.ctl.evac_called = true
+	Plea.after(t, {"survivors": [h.hero_id], "dead": []})
+	check(h.loyalty > 50.0, "calling them home is remembered")
+	h.loyalty = 50.0
+	t.raid.ctl.evac_called = false
+	Plea.after(t, {"survivors": [h.hero_id], "dead": [1, 2]})
+	check(h.loyalty < 50.0, "and so is going on")
+
+
+func _tomorrow() -> void:
+	var s: GameSession = _dead_at_home(93)
+	var f: Dictionary = s.memorial.fallen.back()
+	check((f.get("tomorrow", []) as Array).size() >= 2, "the last page lists what they would have done", Tomorrow.page(f))
+
+
+func _one_person() -> void:
+	var s: GameSession = _home(8123, 20)
+	var h: HeroData = s.heroes[5]
+	check(h.first_words != "" and s.notes.any(func(n: Dictionary) -> bool: return str(n["text"]).contains(h.first_words)), "they say one thing on arriving", h.first_words)
+	var gone: HeroData = HeroData.from_dict(h.to_dict())
+	gone.hero_id = "gone"
+	s.memorial.record_death(gone, "Ashfall", s.clock.day(), "a goblin", 2, {})
+	check(Quirks.first_line(s.memorial.of("gone")).contains(h.first_words), "and it comes back on their last page")
+	var knacks: Dictionary = {}
+	var fears: Dictionary = {}
+	for o: HeroData in s.heroes:
+		knacks[Quirks.knack(s, o)["id"]] = true
+		fears[Quirks.fear(s, o)["id"]] = true
+	check(knacks.size() >= 7 and fears.size() >= 4, "small knacks and fears differ", "%d and %d" % [knacks.size(), fears.size()])
+	var spans: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/figures/man.json"))["spans"]
+	var none: Array = Quirks.table()["knacks"].filter(func(r: Dictionary) -> bool: return r.has("clip") and not spans.has(r["clip"]))
+	check(none.is_empty(), "each knack with a movement that exists", str(none))
+	var afraid: HeroData = s.heroes[1]
+	afraid.station = str(Quirks.fear(s, afraid)["station"])
+	afraid.stress = 10.0
+	Quirks.dawn(s)
+	check(afraid.stress > 10.0 - 6.5, "kept where the thing is, it wears on them", "%.1f" % afraid.stress)
+	var year: int = 300
+	var days: int = 0
+	for d: int in year:
+		s.clock.hours += 24
+		days += int(Quirks.birthday(s, h)["today"])
+	same(days, 1, "a birthday comes round once a year of their own calendar")
+	check(Quirks.birthday_line(s, h).contains(s.world_of(h).world_name), "and the page names the calendar", Quirks.birthday_line(s, h))
+
+
+func _named() -> void:
+	var nick: HeroData = null
+	for seed_value: int in range(93, 140):
+		var s: GameSession = raid(seed_value)
+		for u: CombatUnit in s.raid.in_it(0):
+			u.lowest = 0.05
+		for m: CombatUnit in s.raid.in_it(1):
+			m.dead = true
+		s.raid.next_wave = s.raid.bp.enemy_squad_definitions.size()
+		for i: int in 900:
+			if s.raid.outcome != "":
+				break
+			s.raid.tick()
+		s.finish_expedition()
+		var got: Array[HeroData] = s.heroes.filter(func(h: HeroData) -> bool: return h.nick_next != "")
+		if not got.is_empty():
+			check(s.heroes.all(func(h: HeroData) -> bool: return h.nick == ""), "not on the way home")
+		Called.dawn(s)
+		if not got.is_empty():
+			check(got.size() == 1, "the squad gives one name at a time")
+			nick = got[0]
+			break
+	check(nick != null, "after something has happened, sooner or later somebody gets a name")
+	if nick != null:
+		same(nick.given_name(), nick.nick, "and that is what the lines call them")
+		same(HeroData.from_dict(nick.to_dict()).given_name(), nick.nick, "also after loading")
+		check(Called.page(nick).contains(nick.nick), "their page says why", Called.page(nick))
+
+
+func _bound() -> void:
+	var s: GameSession = _home(6007, 8)
+	var h: HeroData = s.heroes[0]
+	var other: HeroData = s.heroes[1]
+	s.decision = {}
+	h.first_order = {}
+	check(s.assign_hero_to_station(h.hero_id, "yard")["ok"], "told to drill")
+	s.assign_hero_to_station(h.hero_id, "barracks")
+	check(Ties.order_line(h).contains("go and drill"), "they remember the first thing, not the last", Ties.order_line(h))
+	h.carried_by = other.hero_id
+	check(Ties.beside_lines(s, h).size() == 1 and Ties.beside_lines(s, other).size() == 1, "whoever was brought home keeps beside the one who did it")
+	s.citadel.stones = 999
+	s.citadel.levels["promotion"] = 1
+	h.loyalty = 10.0
+	var why: String = Ties.refusal(s, h)
+	check(why != "", "somebody who has stopped believing says no to the chamber", why)
+	h.level = h.level_cap()
+	h.skill_proficiencies[h.main_skill()] = 100000
+	same(PromotionEngine.problem(h, 999), "", "ready for the chamber in every other way")
+	var before: PackedByteArray = bytes(s)
+	var r: Dictionary = s.start_promotion(h.hero_id)
+	check(not r["ok"] and str(r["reason"]).contains(why), "and tells why", str(r["reason"]))
+	same(bytes(s), before, "and a no changes nothing")
+	h.loyalty = 60.0
+	h.stress = 0.0
+	same(Ties.refusal(s, h), "", "otherwise they have no objection")

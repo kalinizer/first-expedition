@@ -193,6 +193,11 @@ static func _fill(s: GameSession, plan: Array[Dictionary]) -> Array[String]:
 		var h: HeroData = s.hero(p["id"])
 		if h.feats.has("kept_back") or h.stress > float(table()["calm"]):
 			continue
-		if s.assign_hero_to_station(p["id"], p["station"])["ok"]:
+		var sent: HeroData = s.hero(p["id"])
+		var told: Dictionary = sent.first_order.duplicate() if sent != null else {}
+		var done: bool = s.assign_hero_to_station(p["id"], p["station"])["ok"]
+		if sent != null:
+			sent.first_order = told           # an officer's word is not the Master's
+		if done:
 			out.append("%s to the %s" % [p["name"], str(CitadelState.rows()[p["station"]]["name"])])
 	return out

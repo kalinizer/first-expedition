@@ -122,7 +122,7 @@ func refresh() -> void:
 func _card(h: HeroData) -> HeroPlate:
 	var tall: float = clampf(get_viewport_rect().size.y * 0.37, 118.0, 230.0)
 	var words: VBoxContainer = UiKit.col([UiKit.row([UiKit.stars(h.star_rank, 17), UiKit.fit(Psyche.mood(h), 15, _mood_color(h), "strong")], 7),
-		UiKit.named(h.hero_name, 24, UiKit.TEXT, 17), UiKit.label("%s, level %d of %d" % [h.hero_class, h.level, h.level_cap()], 15, UiKit.SOFT)], -2)
+		UiKit.named(h.hero_name, 24, UiKit.TEXT, 17), UiKit.fit("%s, level %d of %d" % [h.hero_class, h.level, h.level_cap()], 15, UiKit.SOFT)], -2)
 	var plate: HeroPlate = HeroPlate.make(h, Vector2(0, tall), words)
 	plate.lean = 0.79
 	words.offset_left = 14
@@ -241,6 +241,14 @@ func _story(c: VBoxContainer, s: GameSession, h: HeroData) -> void:
 	for line: String in [Changed.page(h), Blame.held_by(s, h)]:
 		if line != "":
 			ways.append(line)
+	ways.append(str(Quirks.knack(s, h)["page"]))
+	ways.append(str(Quirks.fear(s, h)["page"]))
+	ways.append(Quirks.birthday_line(s, h))
+	for line: String in [Called.page(h), Ties.order_line(h)] + Ties.beside_lines(s, h):
+		if line != "":
+			ways.append(line)
+	if Ties.refusal(s, h) != "":
+		ways.append("Would say no to the chamber now: \"%s\"" % Ties.refusal(s, h))
 	var seat_for: String = Supper.keeps(s, h)
 	if seat_for != "":
 		ways.append(str(Supper.rules()["keeps_page"]).format({"who": s.hero(seat_for).given_name()}))

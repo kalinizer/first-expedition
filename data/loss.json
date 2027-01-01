@@ -280,5 +280,313 @@
     "page": "Keeps a cloth round their head since they nearly died."
    }
   }
+ },
+ "plea": {
+  "lines": [
+   "Master. Enough. Let the rest of us live.",
+   "Half of us are down. Please, call it.",
+   "Master, the others can still walk. Let them.",
+   "No more. Let them go home.",
+   "I am asking you. Not for me. Let them live."
+  ],
+  "heard": {
+   "loyalty": 6.0,
+   "stress": -4.0,
+   "line": "{who} asked for the others to live, and you let them."
+  },
+  "not": {
+   "loyalty": -8.0,
+   "stress": 6.0,
+   "line": "{who} asked for the others to live. Another one did not."
+  }
+ },
+ "tomorrow": {
+  "head": "Tomorrow:",
+  "post": {
+   "barracks": "A late morning and nothing in particular.",
+   "yard": "The practice post from early on.",
+   "smithy": "At the anvil as soon as it was hot.",
+   "mess": "Up first, to get the pot going.",
+   "infirmary": "Changing dressings.",
+   "workshop": "Back to the bench.",
+   "altar": "The candles at the altar.",
+   "tactics": "Going over the floors on the table.",
+   "arena": "A bout in the arena.",
+   "dig": "Digging."
+  },
+  "supper": "Supper beside {who}.",
+  "habit": "And as ever, {habit}"
+ },
+ "first_words": [
+  "Is it morning here?",
+  "Somebody was calling me a moment ago.",
+  "I had my hands full. Where did it go?",
+  "Do not shut that.",
+  "How long was I standing there?",
+  "I can still smell rain.",
+  "Which of you is in charge? None of you?",
+  "I was in the middle of a sentence.",
+  "That was not my door.",
+  "Give me a moment. My ears are ringing.",
+  "I left something on the fire.",
+  "Is anybody else coming?",
+  "All right. All right. Where do I stand?",
+  "I did not say yes to anything.",
+  "You all look as lost as I feel.",
+  "Somebody tell them I will be late.",
+  "Why is the floor warm?",
+  "I had a coat.",
+  "Do not look at me like you know me.",
+  "Is this the part where somebody explains?",
+  "My shoes are dry. They were not dry.",
+  "I counted to three and it was bright.",
+  "Which way is the sea?",
+  "I am not staying long. Am I?"
+ ],
+ "first_said": "{who}, still in the light: \"{words}\"",
+ "first_page": "The first thing they said here: \"{words}\" They never said it again.",
+ "knacks": [
+  {
+   "id": "whistle",
+   "page": "Can whistle through two fingers, loud enough to turn every head.",
+   "doing": "whistles through two fingers",
+   "on": "idle",
+   "clip": "cast",
+   "sound": "breath",
+   "every": 55,
+   "lasts": 1.5
+  },
+  {
+   "id": "knots",
+   "page": "Ties knots nobody else can undo.",
+   "doing": "ties a knot and unties it",
+   "on": "table",
+   "clip": "chop",
+   "every": 47,
+   "lasts": 2
+  },
+  {
+   "id": "hair",
+   "page": "Cuts hair, evenly, with whatever is sharp.",
+   "doing": "snips at the air",
+   "on": "idle",
+   "clip": "stab",
+   "sound": "snap",
+   "every": 61,
+   "lasts": 2
+  },
+  {
+   "id": "bird",
+   "page": "Does one bird call so well that something once answered.",
+   "doing": "does a bird call",
+   "on": "any",
+   "sound": "breath",
+   "every": 73,
+   "lasts": 1.5
+  },
+  {
+   "id": "coin",
+   "page": "Can walk a coin across their knuckles.",
+   "doing": "walks a coin across their knuckles",
+   "on": "table",
+   "clip": "cast",
+   "sound": "clink",
+   "every": 41,
+   "lasts": 2
+  },
+  {
+   "id": "ears",
+   "page": "Can move their ears. Only the ears.",
+   "doing": "moves their ears",
+   "on": "table",
+   "face": "spin",
+   "every": 83,
+   "lasts": 1.5
+  },
+  {
+   "id": "fold",
+   "page": "Folds cloth into animals.",
+   "doing": "folds a cloth into something",
+   "on": "table",
+   "clip": "chop",
+   "every": 67,
+   "lasts": 2.5
+  },
+  {
+   "id": "balance",
+   "page": "Can balance a spoon on their nose for a long while.",
+   "doing": "balances a spoon",
+   "on": "table",
+   "clip": "cast",
+   "every": 71,
+   "lasts": 3
+  },
+  {
+   "id": "juggle",
+   "page": "Juggles three things, never four.",
+   "doing": "juggles three stones",
+   "on": "idle",
+   "clip": "cast",
+   "sound": "tap",
+   "every": 59,
+   "lasts": 2
+  },
+  {
+   "id": "drum",
+   "page": "Drums on anything that is flat.",
+   "doing": "drums on whatever is nearest",
+   "on": "table",
+   "clip": "chop",
+   "sound": "tap",
+   "knocks": 4,
+   "every": 37,
+   "lasts": 1.5
+  },
+  {
+   "id": "crack",
+   "page": "Can crack two nuts in one hand.",
+   "doing": "cracks two nuts in one hand",
+   "on": "table",
+   "clip": "attack",
+   "sound": "snap",
+   "every": 53,
+   "lasts": 1.5
+  },
+  {
+   "id": "weather",
+   "page": "Smells rain before anybody else.",
+   "doing": "sniffs the air",
+   "on": "idle",
+   "face": "sides",
+   "sound": "breath",
+   "every": 79,
+   "lasts": 2
+  }
+ ],
+ "fears": [
+  {
+   "id": "fire",
+   "page": "Keeps away from the open fire, and will not say why.",
+   "avoid": "fire",
+   "station": "mess"
+  },
+  {
+   "id": "anvil",
+   "page": "Flinches at iron on iron.",
+   "station": "smithy"
+  },
+  {
+   "id": "dark",
+   "page": "Does not like holes in the ground.",
+   "station": "dig"
+  },
+  {
+   "id": "height",
+   "page": "Will not look over an edge.",
+   "station": "arena"
+  },
+  {
+   "id": "blood",
+   "page": "Turns grey at the sight of a dressing being changed.",
+   "station": "infirmary"
+  },
+  {
+   "id": "dust",
+   "page": "Cannot bear the noise of a saw.",
+   "station": "workshop"
+  }
+ ],
+ "fear_stress": 3.0,
+ "calendar": {
+  "days": 30,
+  "months": [
+   "Thaw",
+   "Sowing",
+   "Long Light",
+   "First Hay",
+   "Still Water",
+   "Reaping",
+   "Smoke",
+   "Leaf Fall",
+   "Frost",
+   "Dark Lamp"
+  ],
+  "stress": -6.0,
+  "page": "Born on day {day} of {month}, by the calendar of {world}.",
+  "line": "It is day {day} of {month} where {who} comes from. {who} was born on it."
+ },
+ "called": {
+  "chance": 0.4,
+  "low": 0.12,
+  "most": 4,
+  "names": {
+   "nearly": [
+    "Lucky",
+    "Stitches",
+    "Twice",
+    "Thread",
+    "Almost"
+   ],
+   "carried": [
+    "Shoulders",
+    "Mule",
+    "Porter",
+    "Longback"
+   ],
+   "boss": [
+    "Tall Order",
+    "Doorstop",
+    "Headsman",
+    "Last Word"
+   ],
+   "most": [
+    "Thresher",
+    "Broom",
+    "Tally",
+    "Busy"
+   ]
+  },
+  "line": {
+   "nearly": "Since {who} got up off that floor the squad calls them {nick}.",
+   "carried": "{who} carried somebody home. The squad calls them {nick} now.",
+   "boss": "{who} ended the big one. The squad calls them {nick} now.",
+   "most": "Nobody kept up with {who}. They are {nick} now."
+  },
+  "page": {
+   "nearly": "The squad calls {who} \"{nick}\", since the day they very nearly did not get up.",
+   "carried": "The squad calls {who} \"{nick}\", for bringing somebody home.",
+   "boss": "The squad calls {who} \"{nick}\", for finishing the big one.",
+   "most": "The squad calls {who} \"{nick}\", for a day nobody kept up with them."
+  }
+ },
+ "orders": {
+  "yard": "go and drill",
+  "smithy": "go to the anvil",
+  "mess": "go and cook",
+  "infirmary": "lie down and be seen to",
+  "workshop": "go to the bench",
+  "altar": "go to the altar",
+  "tactics": "sit with the maps",
+  "arena": "step into the arena",
+  "dig": "take a spade",
+  "barracks": "go and rest",
+  "tower": "go up to Floor {floor}",
+  "rest": "rest until morning",
+  "train": "train until morning",
+  "eat": "come to the table"
+ },
+ "order_page": "The first thing you ever told them to do: {text}. Day {day}.",
+ "beside": {
+  "line": "{who} keeps close to {other}, who got them out.",
+  "page": "Walks beside {other}, who once brought them home.",
+  "theirs": "{other} walks beside them since that day."
+ },
+ "refuse": {
+  "below_loyalty": 25.0,
+  "above_stress": 80.0,
+  "grief": "Not while it is {dead} I see when I shut my eyes.",
+  "word": "I told {dead} I would do something first.",
+  "loyalty": "For you? No. Find somebody who still believes it.",
+  "stress": "Look at my hands. Not today."
  }
 }

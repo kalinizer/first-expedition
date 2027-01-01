@@ -41,7 +41,7 @@ static func after(s: GameSession, r: Dictionary) -> void:
 			continue                    # it got away, or nobody who ended it came home
 		var what: String = str(DeterministicStream.derive(s.root, "LOSS", DeterministicStream.hash_text("piece " + str(d["id"]))).pick(t["things"]))
 		f["piece"] = {"by": who.hero_id, "name": who.given_name(), "what": what}
-		s.say(str(t["line"]).format({"who": who.given_name(), "dead": str(f["name"]).get_slice(" ", 0), "what": what}), "grief", true)
+		s.say(str(t["line"]).format({"who": who.given_name(), "dead": MemorialArchive.called(f), "what": what}), "grief", true)
 
 
 static func piece_line(f: Dictionary) -> String:
@@ -71,7 +71,7 @@ static func name_problem(s: GameSession, dead: String, place: String) -> String:
 		return "One place already goes by that name"
 	for o: Dictionary in s.memorial.fallen:
 		if str(o.get("place", "")) == place:
-			return "It is %s's %s already" % [str(o["name"]).get_slice(" ", 0), place_name(place)]
+			return "It is %s's %s already" % [MemorialArchive.called(o), place_name(place)]
 	return ""
 
 
@@ -87,7 +87,7 @@ static func name_place(s: GameSession, dead: String, place: String) -> Dictionar
 
 ## "Nio's yard", as it stands on the sign.
 static func sign_of(f: Dictionary) -> String:
-	return "%s's %s" % [str(f["name"]).get_slice(" ", 0), place_name(f["place"])]
+	return "%s's %s" % [MemorialArchive.called(f), place_name(f["place"])]
 
 
 static func place_line(f: Dictionary) -> String:

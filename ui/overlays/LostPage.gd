@@ -153,6 +153,10 @@ func _person(f: Dictionary, asked: bool, at: int, offer: bool) -> Control:
 		words.add_child(_line(body, Color("6b5548")))
 	if str(f.get("speech", "")) != "":
 		words.add_child(_line("%s: \u201c%s\u201d" % [f["speaker_name"], f["speech"]], UiKit.SEPIA))
+	if Quirks.first_line(f) != "":
+		words.add_child(_line(Quirks.first_line(f), Color("6b5548")))
+	if Tomorrow.page(f) != "":
+		words.add_child(_line(Tomorrow.page(f), Color("6b5548")))
 	if Keepsake.work_line(f) != "":
 		words.add_child(_line(Keepsake.work_line(f), Color("6b5548")))
 	if Keepsake.letter_of(f) != "":
