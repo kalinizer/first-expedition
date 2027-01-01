@@ -265,6 +265,7 @@ static func _ask(s: GameSession, h: HeroData, ctx: Dictionary, rng: Deterministi
 	h.no_until = s.clock.hours + int(r["hours"])
 	h.no_why = _why_not(s, h, "yard" if h.station == "barracks" else h.station)
 	s.say(h.no_why, "bad")
+	Hearth.sorry(s, h.hero_id, "refused")
 
 
 static func _why_not(s: GameSession, h: HeroData, station: String) -> String:
@@ -335,6 +336,8 @@ static func now(s: GameSession, h: HeroData) -> Dictionary:
 		last = {}
 		act = h.activity
 	var seen: Dictionary = Visits.page(s, h)        # what one sees them do, where that is not what the hour was booked as
+	if seen.is_empty():
+		seen = Hearth.page(s, h)
 	if seen.is_empty() and Supper.at_table(s, h):
 		seen = {"do": Supper.rules()["do"], "why": Supper.rules()["why"]}
 	return {"do": seen.get("do", name_of(act)), "why": seen.get("why", reason(last)), "refuses": h.no_why if refusing(s, h) else "", "before": before}

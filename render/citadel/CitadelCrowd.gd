@@ -90,6 +90,7 @@ var feelings: HomeFeelings = HomeFeelings.new()
 var _touched: String = ""
 var _quiet: float = 6.0                # seconds until somebody may begin
 var _board: SupperBoard
+var home_life: HomeLife = HomeLife.new()          # the fire, the roofs, the watch and the tub, see Hearth
 var _seats: Dictionary = {}            # hero id -> seat, while the table is laid
 var _visits: Dictionary = {}           # hero id -> {kind: "stop" or "sit", at, face}, see Visits
 var _habits: Dictionary = {}           # hero id -> their habits, as rows of data/mannerisms.json
@@ -113,6 +114,7 @@ func _ready() -> void:
 	add_child(sparks)
 	_board = SupperBoard.new()
 	add_child(_board)
+	add_child(home_life)
 	var q: QuadMesh = QuadMesh.new()
 	q.size = Vector2.ONE
 	var m: ShaderMaterial = ShaderMaterial.new()
@@ -178,6 +180,8 @@ func _wish(h: HeroData) -> String:
 	if _seats.has(h.hero_id):
 		return "Supper %d" % _seats[h.hero_id]
 	if _visits.has(h.hero_id):
+		if _visits[h.hero_id]["kind"] == "bed":
+			return "Sleep"
 		return "Visit %s %s" % [_visits[h.hero_id]["kind"], _visits[h.hero_id]["at"]]
 	if _evening_out(h):
 		return "Lanterns"
@@ -234,6 +238,15 @@ static func open_seats() -> Array[Vector3]:
 	return out
 
 
+## Their own bed as a standing place, or [].
+func _bed_of(id: String) -> Array:
+	var h: HeroData = GameState.session.hero(id)
+	if h == null or h.cot < 0:
+		return []
+	var beds: Array = _beds(h)
+	return beds[h.cot % 100] if h.cot % 100 < beds.size() else []
+
+
 func _places(h: HeroData, wish: String) -> Array:
 	if wish == "Sleep":
 		return _beds(h)
@@ -263,11 +276,14 @@ func _spot_for(h: HeroData, wish: String) -> Array:
 		return [seat["at"], seat["face"], "eat"]
 	if wish.begins_with("Visit "):
 		var v: Dictionary = _visits[h.hero_id]
-		return [v["at"], v["face"], "stand" if v["kind"] == "stop" else "sit"]
+		return [v["at"], v["face"], v.get("do", "stand" if v["kind"] == "stop" else "sit")]
 	var taken: Array[Vector3] = []
 	for other: String in actors:
 		if other != h.hero_id:
 			taken.append(actors[other]["spot"])
+	for other: String in _visits:          # nobody takes the seat somebody is on the way to
+		if other != h.hero_id:
+			taken.append(_visits[other]["at"])
 	if wish == "Lanterns":
 		var by: Vector3 = ThreeTerraceCitadel.lantern_at(0)
 		return [_near(by + Vector3((h.summon_index % 5 - 2) * 0.9, 0, 0.9), taken), Vector2(0.1, -1), "stand"]
@@ -364,6 +380,12 @@ func _look_around(s: GameSession) -> void:
 			stools.append(at + Vector3(0.8, 0, 0.12))
 			_visits[v["sitter"]] = {"kind": "sit", "at": stools[-1], "face": Vector2(-0.45, -1).normalized()}
 	_board.set_stools(stools)
+	var at_home: Dictionary = home_life.look(s, func(id: String) -> bool: return _visits.has(id) or _seats.has(id) or _lessons.has(id), _bed_of)
+	for id: String in at_home:
+		_visits[id] = at_home[id]
+		for other: String in actors:       # and whoever sits there gets up
+			if not at_home.has(other) and not _visits.has(other) and (actors[other]["spot"] as Vector3).distance_to(at_home[id]["at"]) < 0.5:
+				actors[other]["goal"] = ""
 	_lay_work(s)
 	_tie_scarves(s)
 	_wrap_heads(s)
@@ -607,6 +629,12 @@ func _near_enough(at: Vector3) -> bool:
 	return eye != null and eye.distance < 40.0 and eye.is_position_in_frustum(at + Vector3.UP)
 
 
+## How loud something played there is from where one looks, in decibels, or -INF.
+func _loud(at: Vector3) -> float:
+	var eye: MasterCamera = get_viewport().get_camera_3d() as MasterCamera
+	return -6.0 - eye.distance * 0.25 if eye != null and is_visible_in_tree() and _near_enough(at) else -INF
+
+
 # ------------------------------------------------------------------ every frame
 
 func _process(real: float) -> void:
@@ -656,6 +684,7 @@ func _process(real: float) -> void:
 			_draw_together(s)
 			feelings.look_about(actors, s.bonds.ties)
 		_converse(s, real if delta > 0.0 else 0.0)
+		home_life.go_on(real if delta > 0.0 else 0.0, _loud, func(id: String) -> bool: return actors.has(id) and (actors[id]["path"] as Array).is_empty())
 		_sew_newcomers(s)
 		for h: HeroData in s.heroes:
 			if actors.has(h.hero_id):
@@ -768,6 +797,10 @@ func _seat_lessons(s: GameSession) -> void:
 func _words_of(s: GameSession, h: HeroData) -> String:
 	if Beds.asking(s, h) != "":
 		return Beds.asking(s, h)
+	if home_life.line().get("who", "") == h.hero_id:
+		return home_life.line()["text"]
+	if home_life.seen.has(h.hero_id):
+		return ""
 	if not _talk.is_empty() and _talk["lines"][_talk["at"]]["who"] == h.hero_id:
 		return _talk["lines"][_talk["at"]]["text"]
 	if not _lessons.has(h.hero_id):
@@ -809,7 +842,7 @@ func _speak(s: GameSession, h: HeroData, head: Vector3, still: bool) -> void:
 ## Whether somebody stands or sits where they can be spoken to.
 func _free_to_talk(id: String) -> bool:
 	var a: Dictionary = actors.get(id, {})
-	return not a.is_empty() and (a["path"] as Array).is_empty() and float(a["hold"]) <= 0.0 and id != lifted and not _lessons.has(id) \
+	return not a.is_empty() and (a["path"] as Array).is_empty() and float(a["hold"]) <= 0.0 and id != lifted and not _lessons.has(id) and not home_life.seen.has(id) \
 		and not a["do"] in ["sleep", "cot", "sleep_rough", "kneel"]
 
 
@@ -936,6 +969,9 @@ func _pose(h: HeroData, a: Dictionary) -> void:
 		"dig":
 			if _beat(a, "weapon_swing", 1.15, 0.6):
 				sparks.burst(hand + Vector3(0, 0.25, 0), Color("7b5a3e"), 7, 2.4, 0.6, 8.0, 1.2)
+		"shovel":
+			if _beat(a, "weapon_swing", 1.7, 0.6):
+				sparks.burst(hand + Vector3(0, 0.3, 0), Color("eef3f8"), 9, 2.2, 0.7, 6.0, 1.3)
 		"stir", "chant":
 			_beat(a, "attack", 3.2, 0.8)
 		"talk":
@@ -1048,6 +1084,11 @@ func _draw(s: GameSession, h: HeroData, a: Dictionary, delta: float) -> void:
 			head = pos + Vector3(0, 1.5, -0.4)
 			# breathing
 			draw_at.y += 0.025 * sin(_lived / 0.9 + pos.x * 3.0)
+		"bath":                              # up to the chin in hot water
+			draw_at = pos + Vector3(0, HomeLife.WATER + 0.05 + 0.02 * sin(_lived * 1.3), 0) - figures.chin(LiveFigures.kind_of(layers)) * size
+			state = "idle"
+			a["t"] = 0.0
+			head = pos + Vector3(0, 2.3, 0)
 		"sleep_rough":
 			state = "death"
 			a["t"] = 9.0
@@ -1057,19 +1098,19 @@ func _draw(s: GameSession, h: HeroData, a: Dictionary, delta: float) -> void:
 		"kneel":
 			state = "kneel"
 			head.y -= 0.46
-	if not doing in ["sleep", "cot"]:
+	if not doing in ["sleep", "cot", "bath"]:
 		marks.shadow(Vector3(pos.x, pos.y if still else ThreeTerraceCitadel.height_at(pos.x, pos.z), pos.z) if h.hero_id != lifted else lifted_at, 0.48)
 	_speak(s, h, head, still and h.hero_id != lifted)
-	var shows: Dictionary = {"worn": worn["dull"], "asleep": doing in ["sleep", "cot", "sleep_rough"], "calm": true}
+	var shows: Dictionary = {"worn": worn["dull"], "asleep": doing in ["sleep", "cot", "sleep_rough", "bath"], "calm": true}
 	feelings.face(h, actors, {"doing": doing, "state": state, "mate": a["mate"], "lifted": h.hero_id == lifted, "selected": h.hero_id == selected, "speaker": _speaker(),
 		"talks": not _talk.is_empty() and (_talk["who"] as Array).has(h.hero_id), "arrives": "" if arrivals.is_empty() else str(arrivals.keys()[0]), "sorrow": s.mourning.has(h.hero_id)}, shows)
 	if _scarves.has(h.hero_id):
 		var ring: Node3D = _scarves[h.hero_id]
-		ring.visible = not doing in ["sleep", "cot", "sleep_rough"]
+		ring.visible = not doing in ["sleep", "cot", "sleep_rough", "bath"]
 		ring.position = Vector3(pos.x, head.y - 0.95 * SIZE, pos.z)
 	if _wraps.has(h.hero_id):
 		var cloth: Node3D = _wraps[h.hero_id]
-		cloth.visible = not doing in ["sleep", "cot", "sleep_rough"]
+		cloth.visible = not doing in ["sleep", "cot", "sleep_rough", "bath"]
 		cloth.position = Vector3(pos.x, head.y - 0.38 * SIZE, pos.z)
 	if state == "walk":
 		state = ModularSpriteAssembler.gait(1.0, worn["leg"])
@@ -1118,13 +1159,13 @@ static func _dressed_for(worn: Dictionary, doing: String) -> Array[String]:
 	if not known.has(doing):
 		var base: Array[String] = worn["base"]
 		match doing:
-			"sleep", "cot":
+			"sleep", "cot", "bath":
 				base = _only(base, ["head_", "star"])          # only the head shows; the blanket has the rest
 			"sleep_rough", "sit", "eat", "kneel", "talk", "read", "chant", "stand", "stir":
 				base = _unarmed(base)
 			"hammer", "chop", "stoke", "saw":
 				base = _with_tool(base, "main_axe")
-			"dig":
+			"dig", "shovel":
 				base = _with_tool(base, "main_fork")
 			_:
 				if doing.begins_with("tool:"):

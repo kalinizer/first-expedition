@@ -12,7 +12,7 @@ static func row() -> Dictionary:
 
 ## Whether it has a year at all: where palms, cactus and the big caps grow, one day is like the other.
 static func turns() -> bool:
-	return not HomeDimension.row(ThreeTerraceCitadel.dimension)["look"]["plant"][0] in ["palm", "cactus", "cap"]
+	return Year.turns(ThreeTerraceCitadel.dimension)
 
 
 static func green() -> String:

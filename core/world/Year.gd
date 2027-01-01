@@ -12,6 +12,11 @@ static func into(root: int, hours: float) -> float:
 	return fposmod(float(absi(hash([root, "year"])) % int(long)) + hours / 24.0, long)
 
 
+## Whether a land has a year at all: where palms, cactus and the big caps grow, one day is like the other.
+static func turns(dimension: String) -> bool:
+	return not HomeDimension.row(dimension)["look"]["plant"][0] in ["palm", "cactus", "cap"]
+
+
 static func name_at(root: int, hours: float) -> String:
 	return NAMES[int(into(root, hours) / float(Tables.table("year")["days"])) % 4]
 

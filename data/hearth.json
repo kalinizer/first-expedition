@@ -1,0 +1,295 @@
+{
+ "_note": "A home that lives: evenings at the fire, the same two under the same roof, whoever shovels the snow, the watch, the bath, the feast. core/ai/Hearth.gd. {a} is whose line it is, {b} the other one, {dead} somebody lost, {n} a number. say: in the log. over: above a head. do and why: on their page.",
+ "rules": {
+  "from": 20,
+  "to": 21,
+  "most": 6,
+  "players": 4,
+  "settle": 5,
+  "learn_from": 4,
+  "learn": 30,
+  "good": 0.6,
+  "rain": 0.25,
+  "snowed": 0.42,
+  "roofs": 5,
+  "sorry_days": 6,
+  "bath_low": 0.3,
+  "early": 0.18,
+  "late": 0.2,
+  "watch_from": 22,
+  "watch_fatigue": 75,
+  "song_days": 30
+ },
+ "do": {
+  "dice": [
+   "Playing dice at the fire",
+   "Losing at dice",
+   "Somebody has to."
+  ],
+  "listen": [
+   "Sitting at the fire",
+   "It is warm there."
+  ],
+  "play": [
+   "Playing {thing}",
+   "Nobody has asked them to stop yet."
+  ],
+  "play_well": [
+   "Playing {thing}",
+   "People ask for it now."
+  ],
+  "sing": [
+   "Singing",
+   "The one about Floor {floor}."
+  ],
+  "roof": [
+   "Under a roof with {b}",
+   "It is raining. They always end up there."
+  ],
+  "roof_alone": [
+   "Under a roof, alone",
+   "It is raining. {b} used to stand here too."
+  ],
+  "snow": [
+   "Shovelling snow",
+   "Nobody told them to. {what}"
+  ],
+  "watch": [
+   "On night watch with {b}",
+   "Two people, one fire."
+  ],
+  "bath": [
+   "In the hot bath",
+   "For Floor {floor}."
+  ],
+  "early": [
+   "Up before the light",
+   "They always are."
+  ],
+  "fetch": [
+   "Getting {b} out of bed",
+   "It is past seven."
+  ],
+  "late": [
+   "Still in bed",
+   "{b} is working on it."
+  ],
+  "feast": [
+   "At the feast",
+   "Floor {floor} is done."
+  ]
+ },
+ "dice": {
+  "won": [
+   "{a} won the dice. {b} does {a}'s turn at the pots.",
+   "{b} rolled two ones and owes {a} a turn at the pots.",
+   "{a} won, and did not say a word about it, which {b} found worse."
+  ],
+  "even": [
+   "{a} and {b} are even again. Both of them wanted one more game."
+  ],
+  "over": [
+   "Again.",
+   "That one fell off the table. It does not count.",
+   "You owe me for Tuesday.",
+   "Show me your hands.",
+   "One more.",
+   "I had that.",
+   "Who taught you to throw?"
+  ],
+  "settled": [
+   "{a} has done {b}'s pots for {n} days running. The slate is clean and so are the pots."
+  ],
+  "debtor_left": [
+   "{a} still owed {b} {n} turns at the pots. They did the pots that night, all {n} turns, alone."
+  ],
+  "lender_left": [
+   "{b} wiped a name off the slate behind the stove. {a} had owed them {n}."
+  ]
+ },
+ "music": {
+  "things": [
+   "a board with seven old chimes on it",
+   "chimes made of spoons and a fence post",
+   "seven chimes somebody left in the store"
+  ],
+  "starts": [
+   "{a} has found {thing} and asked nobody whether it was wanted."
+  ],
+  "takes": [
+   "{a} has taken {thing} from where {dead} left it. They know one tune, and not all of it."
+  ],
+  "bad": [
+   "That is not where that note goes.",
+   "Is it broken?",
+   "Play it further away.",
+   "Same three notes again."
+  ],
+  "fair": [
+   "That was nearly something.",
+   "Go on.",
+   "I know that one. Do I?"
+  ],
+  "good": [
+   "Play that again.",
+   "Leave the door open.",
+   "Where did you learn that?"
+  ],
+  "better": [
+   "{a} got through a whole tune tonight. Nobody clapped. Nobody left either.",
+   "{a} played {who}'s tune from beginning to end."
+  ]
+ },
+ "song": {
+  "new": [
+   "There is a new song at the fire. It is about Floor {floor}. {a} says it is not finished."
+  ],
+  "won": [
+   "Floor {floor}, Floor {floor}, we went in by the door,",
+   "{names} went up, and came down, and were sore,",
+   "and the soup was still warm on Floor {floor}."
+  ],
+  "boss": [
+   "{by} was the worst of them, so we had heard,",
+   "{who} went up first without saying a word,",
+   "and {who} came down last, and that was the third."
+  ],
+  "rescue": [
+   "{to} lay down on the stones to stay,",
+   "{who} said: not here and not today,",
+   "and carried them all of the way."
+  ],
+  "death": [
+   "{who} went up with a lace undone,",
+   "we told them so, and they said they would run,",
+   "and we have kept the other one."
+  ],
+  "lost": [
+   "We knocked at Floor {floor} and nobody came,",
+   "{names} turned round and limped home all the same,",
+   "and nobody asked us who was to blame."
+  ]
+ },
+ "roof": {
+  "first": [
+   "{a} and {b} ran for the same roof."
+  ],
+  "over": [
+   "Shove up.",
+   "It will stop.",
+   "You are standing on my side.",
+   "Your hair is dripping on me.",
+   "It did this last time too."
+  ],
+  "alone": [
+   "There is room here now.",
+   "It still drips on that side."
+  ]
+ },
+ "snow": {
+  "say": [
+   "{a} was out with the shovel before anybody was up. {what}",
+   "The path to the Mess Hall is clear. {a} did it, and hoped nobody would ask why. {what}"
+  ],
+  "ran": "They ran, on Floor {floor}.",
+  "fought": "They had words with {b}.",
+  "refused": "They said no to you.",
+  "nobody": [
+   "It snowed, and nobody had anything to be sorry for. The snow is still there."
+  ]
+ },
+ "watch": {
+  "talk": [
+   [
+    "Anything?",
+    "No.",
+    "Good.",
+    "Ask me again in an hour."
+   ],
+   [
+    "Do you ever count them?",
+    "The stars?",
+    "The beds.",
+    "Every night."
+   ],
+   [
+    "What did you do, before?",
+    "Slept, at this hour.",
+    "Same."
+   ],
+   [
+    "Did you hear that?",
+    "That was my stomach.",
+    "It sounded bigger than you."
+   ],
+   [
+    "If I fall asleep, kick me.",
+    "And if I do?",
+    "Then we will both be fine."
+   ],
+   [
+    "What is the first thing you will eat?",
+    "When?",
+    "When it is over.",
+    "Is it ever?"
+   ],
+   [
+    "You were good up there.",
+    "I was scared.",
+    "I know. That is what I mean."
+   ]
+  ],
+  "dead": [
+   [
+    "This was {dead}'s watch.",
+    "I know.",
+    "They always brought something to eat.",
+    "I brought something."
+   ],
+   [
+    "{dead} would have fallen asleep by now.",
+    "{dead} never fell asleep.",
+    "No. They only said so."
+   ]
+  ]
+ },
+ "bath": {
+  "say": [
+   "There is hot water tonight. {a} goes first. It was a bad floor.",
+   "Somebody has heated the big tub. Nobody had to be asked twice after Floor {floor}."
+  ],
+  "over": [
+   "Nobody come in.",
+   "I am staying here.",
+   "Five more minutes.",
+   "I can feel my feet."
+  ]
+ },
+ "late": {
+  "over": [
+   "Five minutes.",
+   "Go away.",
+   "It is still dark."
+  ],
+  "fetch": [
+   "Up.",
+   "I am not asking again.",
+   "There is bread. There was bread."
+  ]
+ },
+ "early": {
+  "over": [
+   "It is quiet.",
+   "I like this hour.",
+   "Almost light."
+  ]
+ },
+ "feast": {
+  "say": "Floor {floor} is done, and there is a feast. {a} stood up first and read the names.",
+  "none": "Floor {floor} is done, and there is a feast. {a} stood up to read the names, and there were none to read.",
+  "names": "{names}.",
+  "over": "{dead}.",
+  "ends": "Now eat.",
+  "none_over": "Nobody is missing. Eat."
+ }
+}

@@ -99,17 +99,29 @@ func fill(fires: Array[Dictionary], lamps: Array[Dictionary], levels: Dictionary
 			_bit("bird", Vector3(-9, 14, 3), Color("e8e6df"), 21.0, 0.42, 3, 0.4)
 			for p: Vector3 in [Vector3(-15, 1, 13), Vector3(3, 1, 7), Vector3(9, 6, -10), Vector3(-10, 11, -13), Vector3(-34, 2.5, 6), Vector3(36, 2, 9)]:
 				_bit("firefly", p, Color("d9f27a"), 6.0, 0.09, 4, p.x * 0.13)
-	_bits.instance_count = _rows.size()
-	for i: int in _rows.size():
-		_bits.set_instance_transform(i, Transform3D(Basis.IDENTITY, _rows[i][0]))
-		_bits.set_instance_color(i, _rows[i][1])
-		_bits.set_instance_custom_data(i, _rows[i][2])
+	_show()
 	_halos.instance_count = lamps.size()
 	for i: int in lamps.size():
 		var l: Dictionary = lamps[i]
 		_halos.set_instance_transform(i, Transform3D(Basis.IDENTITY, l["at"]))
 		_halos.set_instance_color(i, l["color"])
 		_halos.set_instance_custom_data(i, Color(i * 0.173, 1.0 if l["always"] else 0.0, minf(float(l["reach"]) * 0.55, 3.4) * clampf(float(l["strength"]), 0.6, 1.3), 0))
+
+
+## Steam over one thing and nothing else.
+func steam(at: Vector3) -> void:
+	_rows.clear()
+	for i: int in 5:
+		_bit("steam", at + Vector3(cos(i * 2.4), 0, sin(i * 2.4)) * 0.45, Color("dfe6ea"), 3.2 + 0.3 * i, 0.3, 3, i * 0.21)
+	_show()
+
+
+func _show() -> void:
+	_bits.instance_count = _rows.size()
+	for i: int in _rows.size():
+		_bits.set_instance_transform(i, Transform3D(Basis.IDENTITY, _rows[i][0]))
+		_bits.set_instance_color(i, _rows[i][1])
+		_bits.set_instance_custom_data(i, _rows[i][2])
 
 
 ## What the air of a made settlement is full of. Spread over each ward by its own stream, so it never looks sown in rows.
