@@ -129,4 +129,11 @@ After the merge: import, `tools/dev/cases.sh` with 0 failed, then by hand: open 
 look at the portraits. Then a real phone.
 
 ## 8. What was tested
-TESTED_HERE
+On Linux, 1 January 2027, with the models on this branch:
+- The whole suite: 149 groups, 7,881 checks passed, 0 failed.
+- A fresh clone, following section 3: packages, `setup.py`, `build.py woman`, `try_faces.py` and `Shots.gd` all worked, and the woman it built looks the same. Her files
+  are not byte for byte the same after a build, so do not commit them unless you changed something. `build.py man` was not run from the fresh clone;
+  the same `hero.py` built him shortly before.
+- The Wardrobe with a woman, and a fight with men and women together, seen in pictures taken from the real client.
+
+Not tested: anything on a Mac, any phone or tablet, frame rate, the size of a release build, and joining with a build newer than 24.
