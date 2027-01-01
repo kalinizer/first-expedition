@@ -21,6 +21,40 @@ static func cut(head: String, rng: DeterministicStream) -> String:
 	return "" if all.is_empty() else str(rng.pick(all))
 
 
+## Told apart from above: the colour of hair, the cut and the colour of cloth that the others at home wear least. Somebody keeps what
+## they rolled as long as nobody has it, and then takes what is common where they come from before anything else. White and violet
+## hair stay rare: whoever has it is known by it. Changes only what is seen.
+static func apart(visual: Dictionary, others: Array[Dictionary], common: Dictionary, rng: DeterministicStream) -> void:
+	for what: Array in [["hair", "hairs", 6, {4: 2.6, 5: 2.6}], ["cloth", "cloths", (Tables.table("worlds")["cloths"] as Array).size(), {}]]:
+		var key: String = what[0]
+		var best: int = int(visual.get(key, 0))
+		var least: float = INF
+		var from: int = rng.range_i(0, int(what[2]) - 1)
+		for i: int in int(what[2]) + 1:
+			var v: int = int(visual.get(key, 0)) if i == 0 else (from + i) % int(what[2])
+			var dear: float = (0.0 if i == 0 else 0.4 if (common.get(what[1], []) as Array).has(v) else 1.2) + float((what[3] as Dictionary).get(v, 0.0)) * float(i > 0)
+			for o: Dictionary in others:
+				if int(o.get(key, -1)) == v:
+					dear += 1.5 if (what[3] as Dictionary).has(v) else 0.0
+					dear += 1.5 if str(o.get("head", "")) == str(visual.get("head", "")) else 1.0
+					dear += 2.0 if key == "cloth" and int(o.get("hair", -1)) == int(visual.get("hair", 0)) else 0.0
+			if dear < least - 0.001:
+				least = dear
+				best = v
+		visual[key] = best
+
+
+## The cut of these that fewest of the others have on a head of this kind.
+static func cut_apart(visual: Dictionary, others: Array[Dictionary], rng: DeterministicStream) -> String:
+	var all: Array = Tables.table("looks")["cuts"].get(str(visual.get("head", "")).trim_prefix("head_"), [])
+	var out: String = cut(str(visual.get("head", "")), rng)
+	var worn: Callable = func(c: String) -> int: return others.filter(func(o: Dictionary) -> bool: return str(o.get("cut", "")) == c).size()
+	for c: String in rng.shuffled(all):
+		if worn.call(c) < worn.call(out):
+			out = c
+	return out
+
+
 static func shape(d: PackedByteArray, look: String, slight: bool, elder: bool, rng: DeterministicStream) -> void:
 	var t: Dictionary = Tables.table("looks")
 	var grade: Dictionary = t["grades"].get(look.get_slice("/", 0), {})

@@ -348,12 +348,16 @@ func _welcome(h: HeroData, by_road: bool = true) -> void:
 	var others: Array[Dictionary] = []                # nobody new looks like somebody you have, or somebody you lost
 	for o: HeroData in heroes:
 		others.append(o.visual)
+	var at_home: Array[Dictionary] = others.duplicate()
 	for f: Dictionary in memorial.fallen:
 		others.append(f["visual"])
+	if h.visual.has("hair"):
+		var from: Variant = worlds.get(h.home_dimension_id)
+		Looks.apart(h.visual, at_home, MultiverseGenerator.culture_of(from) if from is DimensionData else {}, DeterministicStream.derive(root, "APART", h.summon_index))
 	h.visual["face"] = FaceGenes.settle(h.visual, DeterministicStream.derive(root, "FACE", h.summon_index).next_u64(), others)
 	h.visual["mark"] = FaceGenes.mark_for(int(h.visual["face"]))
 	h.visual["look"] = Looks.choose(FaceGenes.of(h.visual)["slight"], DeterministicStream.derive(root, "LOOK", h.summon_index))
-	h.visual["cut"] = Looks.cut(h.visual["head"], DeterministicStream.derive(root, "CUT", h.summon_index))
+	h.visual["cut"] = Looks.cut_apart(h.visual, at_home, DeterministicStream.derive(root, "CUT", h.summon_index))
 	heroes.append(h)
 	if heroes.size() >= 5 and Salin.on(self, "word"):
 		SalinFight.begin(self)           # so that the ready-made word can be looked at before the first fight

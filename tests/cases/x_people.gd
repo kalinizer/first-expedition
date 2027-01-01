@@ -16,6 +16,7 @@ func run() -> void:
 	_warnings()
 	_saves()
 	_keepsakes()
+	_told_apart()
 	finished = true
 
 
@@ -212,3 +213,26 @@ func _keepsakes() -> void:
 	check(not said.any(func(line: String) -> bool: return line.contains("{")), "nothing left unfilled", str(said))
 	var again: GameSession = GameSession.from_dict(s.to_dict())
 	same(again._heard("unfinished"), 1, "what has been heard is saved")
+
+
+## From above people are told apart by hair and cloth, so a squad is never five of the same.
+func _told_apart() -> void:
+	var most: int = 0
+	var rare: int = 0
+	var all: int = 0
+	var twins: int = 0
+	for root: int in range(500, 540):
+		var s: GameSession = account(root, 5)
+		var hair: Dictionary = {}
+		var whole: Dictionary = {}
+		for h: HeroData in s.heroes:
+			hair[h.visual["hair"]] = int(hair.get(h.visual["hair"], 0)) + 1
+			var key: String = "%s %s %s" % [h.visual["hair"], h.visual["cloth"], h.visual.get("cut", "")]
+			twins += int(whole.has(key))
+			whole[key] = true
+			all += 1
+			rare += int(int(h.visual["hair"]) >= 4)
+		most = maxi(most, hair.values().max())
+	check(most <= 2, "no more than two of a first five have hair of one colour", str(most))
+	same(twins, 0, "and nobody has hair, cut and cloth of somebody else")
+	check(rare * 5 < all * 2, "white and violet stay the smaller part", "%d of %d" % [rare, all])
