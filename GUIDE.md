@@ -27,7 +27,7 @@ Android editor from the same download page and import the project there. I have 
 5. During a fight:
    - **Drag** from your people to where you want them. Time slows while you aim. It costs energy.
    - **Tap the ground** for a flare. It ends panic and hardens whoever stands in it.
-   - **Evacuate** (press twice) opens a door for four seconds. Whoever is not through it is gone.
+   - **Evacuate** (press twice) opens a door for four seconds, once a fight, and costs no Command. Whoever is not through it is gone.
 6. **Keep 80 energy in reserve on Floor 3** if you want to be able to leave. Orders and leaving compete for the same bar.
 7. Afterwards there is always a report, and usually one decision.
 8. **Wait until dawn** passes the night. Two or three days of drills and patrols before Floor 3 make the difference.
@@ -111,8 +111,8 @@ On Linux, with Godot 4.8 stable compiled from its official source:
 1. **Scope is the main risk.** Three floors already needed rules that keep touching each other: a review of my own
    build found 12 faults, most of them where two systems met. A hundred floors, 150 skills and rival
    Masters is a studio's plan. I would aim for ten floors and one more biome, and only after strangers have played this.
-2. **Leaving and ordering share one energy bar.** In 290 simulated Floor 3 fights, one squad got out alive and 211 were wiped out. By the time
-   leaving makes sense, the energy is spent. That bot is simple, so a careful player may do better. I would give Evacuate its own single charge. I kept your costs so that you can feel it first.
+2. **Leaving now has its own charge.** It used to cost 80 of the energy for orders, and in 290 simulated Floor 3 fights one squad got out alive.
+   Nobody has measured it again since.
 3. **The 1:3 clock does nothing in a 10 minute session.** Half an hour passes in the base. Every real decision goes through **Wait until dawn**.
    I would keep the clock as flavour and make days the real unit.
 4. **Waiting is too cheap.** A few days of drills and patrols triple your odds and cost little. Something has to push back, like a homeworld

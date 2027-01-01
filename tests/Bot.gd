@@ -48,7 +48,7 @@ func _command(sim: CombatSimulator) -> void:
 	var strength: float = 0.0
 	for u: CombatUnit in people:
 		strength += u.ratio()
-	if evacuates and sim.ctl.ce >= 80.0 and strength < 1.5 and threat > strength * 1.6:
+	if evacuates and sim.ctl.can_retreat() and strength < 1.5 and threat > strength * 1.6:
 		s.emergency_evacuate()
 		return
 	for t: Dictionary in sim.telegraphs:

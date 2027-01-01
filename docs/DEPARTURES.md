@@ -8,6 +8,7 @@
 
 - **Characters are 128 pixel tall webtoon figures** (docs/ART_STYLE.md), not the document's small sprites, because the owner asked for the Korean manhwa look in pixel art and approved the sample. The palette strip stays 16 colours wide, with three strips a person.
 - Tactical Post: the document gives it no levels in a fight. Each level above the first takes 1.5 off the 25 CE of an arrow and 1 second off the 15 of a flare, so level 5 gives 19 and 11.
+- Evacuation costs no Command Energy (the document: 80). It has a charge of its own, one a fight, so whoever gave orders can still leave. What is lost by leaving is as before.
 - The Self-Aware Anomaly passes an arrow on for 72% of its price. At no energy they give one order themselves, then need 12 seconds.
 - Formations carry a small rule each (`CombatSimulator.FORMATIONS`). The document only names them, and position alone was worth nothing in simulated fights.
 - An ambush needs somebody in plain sight. A squad that hides altogether gets no bonus, because hiding everyone won every fight on Floor 2.

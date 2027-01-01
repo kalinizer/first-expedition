@@ -1,5 +1,6 @@
 class_name InterferenceController extends RefCounted
-## Command Energy and the four things it buys. Costs come straight from the design document.
+## Command Energy and the orders it buys. Costs come straight from the design document, except the way home: that has a
+## charge of its own, see can_retreat().
 
 const MAX_CE: float = 100.0
 const REGEN: float = 2.4              # per second of real time, paused during slow-mo
@@ -10,7 +11,6 @@ const FLARE_COST: float = 40.0
 const FLARE_COOLDOWN: float = 15.0
 const FLARE_RADIUS: float = 4.0
 const FLARE_TIME: float = 6.0
-const EVAC_COST: float = 80.0
 const PORTAL_TIME: float = 4.0
 const SLOWMO_ACTIVATION: float = 5.0
 const SLOWMO_DRAIN: float = 8.0
@@ -41,6 +41,11 @@ func arrow_price() -> float:
 
 func flare_rest() -> float:
 	return FLARE_COOLDOWN - POST_FLARE * maxi(0, tactics_level - 1)
+
+
+## One way home a fight. It costs no Command Energy and no order touches it: only an open door has used it.
+func can_retreat() -> bool:
+	return not evac_called
 
 
 ## real_dt is unscaled time. Returns the factor to run the battlefield at.

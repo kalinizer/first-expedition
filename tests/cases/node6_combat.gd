@@ -50,8 +50,6 @@ func _costs() -> void:
 	near(sim.ctl.flare_cd, 15.0, "the flare cooldown is 15 seconds")
 	sim.ctl.ce = 24.9
 	check(not sim.issue_tactical_arrow(Vector2(6, 6), Vector2(8, 8))["ok"] and sim.ctl.ce == 24.9, "24.9 does not buy an arrow")
-	sim.ctl.ce = 79.0
-	check(not s.emergency_evacuate()["ok"], "79 does not buy an evacuation")
 
 	var c: InterferenceController = InterferenceController.new()
 	c.start_slowmo()
@@ -180,11 +178,18 @@ func _evacuation() -> void:
 	var sim: CombatSimulator = stage(s)
 	var squad: Array[CombatUnit] = sim.living(0)
 	var frozen: CombatUnit = squad[4]
+	sim.ctl.ce = 100.0
+	check(s.issue_tactical_arrow(squad[0].pos, Vector2(3, 3))["ok"] and s.rally_flare(Vector2(6, 6))["ok"], "orders first")
 	frozen.panic = 99.0
 	frozen.flees = false
-	check(s.emergency_evacuate()["ok"], "80 Command Energy opens the portal")
+	sim.ctl.ce = 0.0
+	var back: CombatSimulator = CombatSimulator.from_dict(sim.to_dict(), sim.bp, _cast(s), s.bonds, s.difficulty)
+	check(sim.ctl.can_retreat() and back.ctl.can_retreat(), "no order uses up the way home, saved or not")
+	check(s.emergency_evacuate()["ok"], "with no Command Energy at all the portal opens")
 	near(sim.ctl.portal_left, 4.0, "for four seconds")
-	near(sim.ctl.ce, 20.0, "and is paid at once")
+	near(sim.ctl.ce, 0.0, "and costs none")
+	back = CombatSimulator.from_dict(sim.to_dict(), sim.bp, _cast(s), s.bonds, s.difficulty)
+	check(not back.ctl.can_retreat() and not s.emergency_evacuate()["ok"], "there is one a fight, and a save does not give it back")
 	check(not sim.issue_tactical_arrow(squad[0].pos, Vector2(3, 3))["ok"], "after that nobody listens to arrows")
 	var guard: int = 0
 	while sim.outcome == "" and guard < 200:
@@ -199,6 +204,13 @@ func _evacuation() -> void:
 	s.finish_expedition()
 	check(s.hero(lost) == null and s.heroes.size() == 4 and s.memorial.fallen.size() == 1 and s.floors_cleared == 0, "left behind means gone, and the floor is not cleared")
 	check(s.memorial.recovered.is_empty(), "their weapon stays on the other side")
+
+
+func _cast(s: GameSession) -> Dictionary:
+	var out: Dictionary = {}
+	for h: HeroData in s.heroes:
+		out[h.hero_id] = h
+	return out
 
 
 static func finish(s: GameSession) -> Dictionary:
