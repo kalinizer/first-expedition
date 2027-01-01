@@ -9,21 +9,21 @@
 ## The order
 | When | What |
 |---|---|
-| **Build 27**, then friends play it | 1, 2, 3, 4, 5, 7, 8, 13, 19, 20, 22, 23. Small and worth it: 77, 80, 176, 193. If there is time: 24, 29, 33 |
-| **Build 28** | 9, 10, 11, 12, 6, 14 to 18, 21, 37, 48, 57, 88, 97, 117 |
-| **Build 29: movement** | 265 first (film it, so that one sees what is wrong), 238, 237, 257, 259, then 239 and 240 one weapon after the other. 256 only with recordings whose licence is checked |
-| **Build 30: a house of one's own** | 266, 267, 274 first, all the rest of O hangs on them; then 268, 269, 273 |
+| **Batch 1**, then friends play it | 1, 2, 3, 4, 5, 7, 8, 13, 19, 20, 22, 23. Small and worth it: 77, 80, 176, 193. If there is time: 24, 29, 33 |
+| **Batch 2** | 9, 10, 11, 12, 6, 14 to 18, 21, 37, 48, 57, 88, 97, 117 |
+| **Batch 3: movement** | 265 first (film it, so that one sees what is wrong), 238, 237, 257, 259, then 239 and 240 one weapon after the other. 256 only with recordings whose licence is checked |
+| **Batch 4: a house of one's own** | 266, 267, 274 first, all the rest of O hangs on them; then 268, 269, 273 |
 | After that | by what friends say |
 
 ## Waiting for the owner
-- Push `joined` and publish a build? Build 26 was made before the cries were fixed, so a new one is better.
+- Put the Android app of build 28 on the releases page?
 - Camera at about 38 degrees?
 - Hair in bright colours: rare, or as it is?
 - Early deaths: common, or rare and heavy? I am for rare and heavy.
 - Which fights go into the vault (9)?
 - Names before anything is public (`NAMES_PROPOSALS.md`, 306).
 
-## Build 27 and 28, and what is near (1 to 36)
+## What is near (1 to 36)
 | # | What | There today | Size |
 |---|---|---|---|
 | 1 | Camera lower, about 38 degrees, and people stretched less (owner) | looks down 50 degrees at people drawn as if seen from almost level | M |
@@ -387,9 +387,9 @@ What there is for M and N: a person has 29 clips, 11 of them blows, and every bl
 ## Done
 **Build 25:** why us, first part; sound of the Tower; footsteps; voices without words; a staged death; the page of the dead; arrival with something in the hands; the handcart on Floor 1; brightness on Floors 7 and 17; harder Floors 1 to 5; retreat with its own charge; fight buttons under the thumb; late menus hidden; vibration. Drawn faces were replaced by the new heroes (`HEROES_HANDOFF.md`).
 
-**Build 26 (made, not published):** hands that close round what they hold, shields that go round bodies, people who walk round tables; promotion that can be prepared for, writs for a certain star, the hard climb (owner).
+**Build 26 (never published, part of build 28):** hands that close round what they hold, shields that go round bodies, people who walk round tables; promotion that can be prepared for, writs for a certain star, the hard climb (owner).
 
-**Since then:** far fewer cries in a fight (owner). The first cut of the trailer is made and not in the repository.
+**Build 28:** far fewer cries in a fight (owner). The first cut of the trailer is made and not in the repository.
 
 # Around the list
 
