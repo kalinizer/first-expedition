@@ -49,6 +49,8 @@ Everything below has to serve one test: **after twenty minutes a stranger points
 | A reason to come back | rewards of a floor are found out by winning it | the next prize at the door, personal goals of the heroes, a question left open, a picture of a death or a won boss to share |
 | A harder Tower (owner) | the simulated player wins 94% of first tries on Standard | one problem for each floor from 1 to 10 that stats do not solve, optional risks with their price; every death explainable |
 | The vault of fights (owner) | nothing | watch fights from the owner's list in the browser, nothing downloaded; principles and timing, never somebody's choreography; the first 15, then the boss of Floor 10, before and after |
+| Many more moves for each weapon, and movement like a real body (owner) | 11 blows for 14 kinds of weapon, all 0.58 s long, one walk | `IDEAS_200.md` M and N |
+| Buildings wherever one likes, and everything to be changed (owner) | one of a few plots | `IDEAS_200.md` O and P |
 | Telling people apart from above | white, pink and purple hair repeat | the owner decides on the colours |
 
 ## Stage 2: attachment over days

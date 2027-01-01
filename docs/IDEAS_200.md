@@ -228,6 +228,70 @@ What the reading said, in short: people care for somebody with a name, a history
 235. A scene to begin with for testers: day 12, eight people, one of them in danger. M
 236. A short film of somebody's whole life in the house, made by the game after they die. L
 
+# Added on 2 January, asked for by the owner: movement, and a home one builds freely
+
+What is there: a person has 29 clips, 11 of them blows, and every blow lasts 0.58 s. A sword has three swings (`weapon_swing`, `back_cut`, `low_cut`). The 14 kinds of weapon have two roads each in `data/roads.json`, and the roads do not look different. There is one walk; running is grown out of it. Beasts have one attack for everything. A building can be given one of a few plots, not any place.
+
+## M. Weapons and styles
+237. **Long sword: 12 blows instead of 3, in three strings that flow into each other.** M
+238. **A quick, a middle and a slow blow for each weapon. Today all last the same.** M
+239. Two roads, two bodies: stance, grip, footwork and idle of their own for each of the 14 kinds. L
+240. Sword styles: heavy and patient, light and circling, close with the hilt, low from the hip. Our own, out of several sources. L
+241. Great sword: carried on the shoulder, turned with the whole body. M
+242. Twin blades: one covers while the other cuts, never both the same way at once. M
+243. Spear: short and long grip, a thrust that slides through the hand, a sweep of the shaft. M
+244. Axe and hammer: the weapon pulls the body after it, and a miss turns it round. M
+245. Dagger: reversed grip, a step behind somebody, a cut and away. M
+246. Shield: push, edge, ward off upwards, run behind it. M
+247. Bow: kneeling, walking, half drawn for haste, an arrow in the teeth. M
+248. Crossbow: foot in the stirrup, loading behind cover. S
+249. Staff and wand: three ways of calling, by what is called. M
+250. Fists: guard, elbow, throw. M
+251. A first blow out of the run, and a last one that ends a string. M
+252. Draw and put away for every weapon, where it is really carried. M
+253. Beginners hold it wrongly; skill shows in the stance, not only in numbers. M
+254. Ends of fights between two, for each weapon, only where nobody else is in the way. L
+255. Beasts: bite, claw, jump, shake, and for each kind a way of its own to begin. L
+
+## N. Apex: as smooth as a body
+256. **Real recorded movement as the base of walk, run, start, stop and turn, in place of drawn ones.** L
+257. Walk, hurry, run and sprint as clips, left and right, backwards and sideways. M
+258. Start, stop and turn by 90 and 180 degrees with the right foot first. M
+259. A long blow can be changed into another one on the way, without a stop. M
+260. Hands find the door, the wall, the friend's shoulder. M
+261. Feet on steps and slopes, hips that go down with them. M
+262. Falls that end where the ground is, and getting up from how one lies. L
+263. Weight goes from foot to foot while standing; nobody stands like a statue. S
+264. Breath, blinking, fingers and cloth go on at all times, small. S
+265. **A film of 60 seconds with every movement, judged by people, next to the numbers of `FightReport`.** S
+
+## O. A home one builds freely
+266. **Put any building anywhere on open ground, turn it, move it later.** The settlement the seed made is the beginning, not a cage. L
+267. Green and red ground while holding it, and the way people will walk shown beneath it. M
+268. Paths, fences, hedges, lamps, benches, flags, flower beds to lay with the finger. M
+269. Roof, wall, door and colour for each building, out of what your world has. M
+270. The inside too: move beds, tables, shelves. M
+271. Trophies and finds from floors to put up where everybody sees them. S
+272. Trees, water and rock can be cleared, for work and time. M
+273. Layouts to keep, name and change between. M
+274. Undo, and a test walk before it counts. S
+275. People have opinions about it: the smithy is too near the beds, the bench is where the sun is. S
+276. Where buildings stand changes something: noise, ways, neighbours (`Neighbours.gd` has the beginnings). M
+277. Small ground outside the wall: field, graveyard, jetty. M
+278. More land after a won boss. M
+279. Seasons, night lights and weather on what you built. M
+280. A picture of your house from above, to share. S
+
+## P. The map and the floors
+281. **A map of the Tower one can turn, with the lights of cleared floors and the names of who fell where.** M
+282. The way to a floor drawn as the squad went it. S
+283. Notes of your own on the map. S
+284. Short ways between floors that have to be opened from the other side. M
+285. Camps that stay on a floor and can be fitted out. M
+286. Lands that change over weeks by what you did there. M
+
+Order I would keep: 265 (see it first), 238, 237, 257, 259, then one weapon after the other. For the house 266, 267, 274 first, all the rest hangs on them. 256 needs recordings with a licence that is checked first (CC0, a row in `licenses.md`).
+
 ## The ten I would build first
 37, 48, 57, 77, 80, 88, 97, 117, 176, 193. They are small for what they give, and nine of the ten make something visible that the game already knows.
 
