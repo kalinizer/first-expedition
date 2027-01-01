@@ -248,7 +248,7 @@ func _draw_off_screen(cam: Camera3D) -> void:
 
 ## The squad's plan in a word over the leader, until they move.
 func _draw_plan(cam: Camera3D) -> void:
-	if view.plan_word == "" or GameState.standing <= 0.0 or view.looking > 0.0:
+	if view.plan_word == "" or view.sim.ticks > 0 or GameState.standing <= 0.0 or view.looking > 0.0:
 		return
 	for u: CombatUnit in view.sim.living(0):
 		if u.leader:

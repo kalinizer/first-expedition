@@ -21,6 +21,8 @@ varying vec3 turned;
 varying flat vec3 what;
 varying float open;                                      // how little of the sky is hidden by the figure itself
 varying flat vec3 front;
+varying float above;                                     // how high over the ground the corner is
+instance uniform vec4 boots : instance_index(12) = vec4(0.0);   // mud, blood or snow on them, and how much
 varying vec3 rest;
 varying flat float mirrored;                              // 1 for a left-hander, whose figure is drawn in a mirror
 
@@ -35,6 +37,7 @@ void vertex() {
 	open = COLOR.a;
 	rest = vec3(UV, UV2.x);
 	VERTEX = face_of(VERTEX, what.b, UV, CUSTOM0.xyz);
+	above = (MODEL_MATRIX * vec4(VERTEX, 1.0)).y - MODEL_MATRIX[3].y;
 	front = mat3(VIEW_MATRIX) * normalize(vec3(INV_VIEW_MATRIX[2].x, 0.8, INV_VIEW_MATRIX[2].z));
 }
 
@@ -164,6 +167,7 @@ void fragment() {
 	c *= tint;
 	float rim = pow(1.0 - clamp(n.z, 0.0, 1.0), 3.0) * smoothstep(0.0, 0.6, dot(normalize(n.xy + vec2(1e-4)), normalize(s.xy)));
 	NORMAL = normalize(front);
+	c = mix(c, boots.rgb, boots.a * (1.0 - smoothstep(0.45, 0.68, above)));
 	ALBEDO = mix(c, vec3(1.0), mods.x);
 	EMISSION = c * keep + (c * 1.1 + vec3(0.03)) * edge_color * rim * edge * open + own * 0.6 + c * mods.w * (ramp > 8.5 && how < 9.0 ? 1.7 : 0.10) + vec3(mods.x * 0.5) + c * mods.z
 		+ c * lamp * (1.0 + clamp(dot(n.xy, lampside), 0.0, 1.0) * 1.4);

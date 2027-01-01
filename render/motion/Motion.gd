@@ -469,6 +469,31 @@ static func tell(m: State, bones: Skeleton3D, between: Transform3D, hand: int, o
 		i += 1
 
 
+## Gone further than they meant to: the trunk carries on forward and the arms come out to catch it.
+static func lurched(m: State, bones: Skeleton3D, between: Transform3D, hand: int, other: int, far: float) -> void:
+	var to: Quaternion = between.basis.get_rotation_quaternion()
+	if m.trunk >= 0:
+		_add(bones, m.trunk, to, Quaternion(Vector3.RIGHT, 0.55 * far))
+	var i: int = 0
+	for h: int in [hand, other]:
+		var fore: int = bones.get_bone_parent(h) if h >= 0 else -1
+		var upper: int = bones.get_bone_parent(fore) if fore >= 0 else -1
+		if upper >= 0:
+			_add(bones, upper, to, Quaternion(Vector3.BACK, (-0.9 if i == 0 else 0.9) * far) * Quaternion(Vector3.RIGHT, -0.4 * far))
+		i += 1
+
+
+## Pulling at a blade that will not come: the weapon arm stays out in front and everything else goes back from it.
+static func wrenched(m: State, bones: Skeleton3D, between: Transform3D, hand: int, pull: float) -> void:
+	var to: Quaternion = between.basis.get_rotation_quaternion()
+	if m.trunk >= 0:
+		_add(bones, m.trunk, to, Quaternion(Vector3.RIGHT, -0.28 * absf(pull)) * Quaternion(Vector3.UP, 0.25 * pull))
+	var fore: int = bones.get_bone_parent(hand) if hand >= 0 else -1
+	var upper: int = bones.get_bone_parent(fore) if fore >= 0 else -1
+	if upper >= 0:
+		_add(bones, upper, to, Quaternion(Vector3.RIGHT, -0.7 * absf(pull)))
+
+
 ## Bent over a wound and not steady on it. time: seconds.
 static func hunched(m: State, bones: Skeleton3D, between: Transform3D, much: float, time: float) -> void:
 	if m.trunk < 0:

@@ -81,6 +81,10 @@ var _through: Dictionary = {}       # uid -> [act, how far into it], for a swing
 var _swung: Dictionary = {}         # uid -> true once the arc of the current swing is drawn
 var _shove: Dictionary = {}         # uid -> how far a hit has knocked the picture sideways
 var _frozen: Dictionary = {}        # uid -> seconds a blow that went in still holds their pose
+var scars: Scars
+var _lurches: Dictionary = {}        # uid -> seconds of being out of balance
+var slid: Dictionary = {}            # uid -> the way their blade last slid off
+var last_finish: String = ""         # how the last great one went down, so that the next goes otherwise
 var weight: Weight                  # wall marks and arrows that stayed
 var _harmed: Dictionary = {}        # uid -> when one of ours was last struck at
 var _answers: Dictionary = {}       # uid -> [1 a nod or -1 a shake of the head, seconds into it]
@@ -134,6 +138,8 @@ func _ready() -> void:
 	add_child(marks)
 	weight = Weight.new()
 	add_child(weight)
+	scars = Scars.new()
+	add_child(scars)
 	people = LiveFigures.new()
 	people.patient = true
 	people.on_step = _on_step
@@ -306,6 +312,75 @@ func _on_iron(u: CombatUnit, where: Vector3, went: Vector2) -> void:
 	fx.play(Fx.SPARK, where, Vector2.ONE * 1.5, Color("dfeaff"), 0.12)
 	fx.light(where, Color("cfe0ff"), 3.0, 1.4, 0.1)
 	Sound.play("clink", 1.0, 0.85)
+
+
+## 100. The blow does not bounce straight back: it runs off sideways, the way it was already going.
+func _slides(striker: CombatUnit, holder: CombatUnit, from: Vector2, at: Vector3) -> void:
+	var side: float = signf(holder.facing.cross(from))
+	var along: Vector2 = Vector2(-from.y, from.x) * (side if side != 0.0 else 1.0)
+	var off: Vector2 = (from * 0.5 + along).normalized()
+	slid[striker.uid] = off
+	_blows[striker.uid] = [Vector3(off.x, off.y, 0.75), "arm_r"]
+	_shove[striker.uid] = off * 0.14
+	for i: int in 6:
+		sparks.burst(at + way3(along) * (0.12 * i), Color("fff1c8"), 1, 1.2 + 0.4 * i, 0.2, 5.0, 1.0)
+
+
+## 102, 103. What a stopped blow does to a shield, and one that lands to armour.
+func _wear_shows(u: CombatUnit, by: CombatUnit, from: Vector2, blocked: bool, part: String) -> void:
+	if blocked:
+		if scars.notch(people, u.uid, from):
+			var at: Vector3 = to3(u.pos + from * 0.35, 1.2)
+			sparks.debris(at, WOOD, 16, 4.5, 2.4, 0.5)
+			Sound.play("slam", -6.0, 1.4)
+		return
+	if by == null or not _armoured(u, part):
+		return
+	var blunt: bool = (CombatRules.rules("footing")["crush_by"] as Array).has(CombatSimulator.hand_kind(by)) and CombatSimulator.hand_kind(by) != "axe" if by.hero != null else Wounds.harm_of(by.kind) == "blunt"
+	scars.mark(people, u.uid, "dent" if blunt else "cut", from)
+
+
+func _armoured(u: CombatUnit, part: String) -> bool:
+	if part == "head":
+		return false                     # helmets come off instead
+	if u.hero != null:
+		return not u.hero.armour.is_empty()
+	return _wears(u).any(func(l: String) -> bool: return Weight.IRON_ON.has(l))
+
+
+## 115. How the blow that ends a great one looks: by what it was struck with and from where, and never as the last one did.
+func finish(u: CombatUnit, by: CombatUnit) -> String:
+	var with: String = "bare" if by == null or by.hero == null else "shot" if by.style != "melee" else "blunt" if (CombatRules.rules("footing")["crush_by"] as Array).has(CombatSimulator.hand_kind(by)) else "blade"
+	var to: Vector2 = (by.pos - u.pos).normalized() if by != null else u.facing
+	var ahead: float = u.facing.dot(to)
+	var side: String = "front" if ahead > 0.5 else "back" if ahead < -0.5 else "side"
+	var n: int = (sim.ticks + (by.uid if by != null else 0)) % 3
+	var c: ConfigFile = ConfigFile.new()
+	c.load(Sound.settings_path)
+	var before: String = last_finish if last_finish != "" else str(c.get_value("client", "last_finish", ""))
+	if "%s %s %d" % [with, side, n] == before:
+		n = (n + 1) % 3
+	last_finish = "%s %s %d" % [with, side, n]
+	c.set_value("client", "last_finish", last_finish)
+	c.save(Sound.settings_path)
+	# The side turns the fall and the camera, the weapon gives the colour and what flies, the third thing the pace of it
+	var fall: Vector2 = (-to).rotated([0.0, 0.7, -0.7][n])
+	_blow[u.uid] = fall
+	_kick(fall, 0.45)
+	var at: Vector3 = to3(u.pos, 1.4)
+	var colour: Color = {"blade": Color("dff2ff"), "blunt": Color("ffb054"), "shot": Color("c9f7a6"), "bare": Color("ffe7b0")}[with]
+	fx.light(at, colour, 12.0, 5.0, 0.7 + 0.4 * n)
+	if with == "blade":
+		for k: int in n + 1:
+			fx.play(Fx.ARC, at + Vector3(0, 0.25 * k, 0), Vector2.ONE * (5.0 - k), colour, 0.5 + 0.15 * k, 0.0, "face", screen_angle(to) + (k - 1) * 0.7)
+	elif with == "shot":
+		for k: int in 3 + n:
+			sparks.burst(at + way3(fall) * (0.4 * k), colour, 8, 5.0, 0.6, 2.0, 1.4)
+	else:
+		sparks.debris(at - Vector3(0, 1.2, 0), [Color("8a7a64"), Color("5a4c40")] as Array[Color], 14 + 8 * n, 6.0, 3.0, 0.7)
+		fx.play(Fx.RING, to3(u.pos, 0.08), Vector2.ONE * (6.0 + 3.0 * n), colour, 0.8, 0.0, "flat")
+	GameState.standing = 0.25 + 0.15 * n if GameState.link == null and GameState.replay == null else 0.0        # the world holds its breath
+	return last_finish
 
 
 ## A figure or a word over somebody, when those are wanted.
@@ -621,12 +696,13 @@ func _react(e: Dictionary) -> void:
 			_shove[u.uid] = -(e["from"] as Vector2) * 0.14
 			_bite(u.uid, 0.06)
 			_blows[u.uid] = [Vector3(-e["from"].x, -e["from"].y, 0.35), e["part"]]
+			if e["part"] == "arm_l":
+				_wear_shows(u, null, e["from"], true, "arm_l")
 			var stopped: CombatUnit = sim.unit(int(e["by"]))      # steel on wood goes back up the arm that swung it
 			if stopped != null and stopped.style == "ranged" and not weight.take(people, u.uid, e["from"]):
 				weight.plant(sim, u.pos + (e["from"] as Vector2) * 0.9, -(e["from"] as Vector2), 0.2)
 			if stopped != null and stopped.style == "melee" and not stopped.boss:
-				_blows[stopped.uid] = [Vector3(e["from"].x, e["from"].y, 0.6), "arm_r"]
-				_shove[stopped.uid] = (e["from"] as Vector2) * 0.12
+				_slides(stopped, u, e["from"], front)
 				_bite(stopped.uid, 0.05)
 				_stopped[stopped.uid] = true
 			fx.play(Fx.ARC, front, Vector2.ONE * 2.2, Color("5cb8ff"), 0.18, 0.0, "face", screen_angle(u.facing))
@@ -634,6 +710,33 @@ func _react(e: Dictionary) -> void:
 			sparks.burst(front, Color("ffe7b0"), Quality.some(8), 5.4, 0.3, 9.0, 1.2)
 			_number(u.uid, at, "block", Color("9fc3dd"), 0.8, screen_dir(-u.facing))
 			Sound.play("block")
+		"stuck":
+			sparks.debris(at + way3(u.facing) * 0.6, WOOD, 7, 2.4, 1.2)
+			overlay.say(u.uid, "Stuck!", UiKit.MARK)
+			Sound.play("thud", -2.0, 0.8)
+		"overreach", "stumble":
+			_lurches[u.uid] = 0.7
+			_dust(u.pos + u.facing * 0.4, 4, 0.8, 0.8)
+			if e["t"] == "stumble":
+				Sound.play("fall", -8.0, 1.5)
+		"collide":
+			var other: CombatUnit = sim.unit(int(e["with"]))
+			var apart: Vector2 = (u.pos - other.pos).normalized()
+			_blows[u.uid] = [Vector3(apart.x, apart.y, 0.8), "body"]
+			_blows[other.uid] = [Vector3(-apart.x, -apart.y, 0.6), "body"]
+			_dust((u.pos + other.pos) * 0.5, 6, 0.9, 1.0)
+			Sound.play("thud", 0.0, 0.7)
+		"caught":
+			scars.toss(to3(e["from"], 0.4), u.uid)
+			Sound.play("clink", -2.0, 1.2)
+		"knee":
+			_dust(u.pos, 5, 0.7, 0.7)
+			Sound.play("fall", -4.0, 1.2)
+		"collar":
+			var by: CombatUnit = sim.unit(int(e["by"]))
+			_lurches[by.uid] = 0.45
+			_dust(u.pos, 4, 0.7, 0.6)
+			Sound.play("thud", -8.0, 1.4)
 		"dodge":
 			_dust(u.pos, 3, 0.7, 0.6)
 			_shove[u.uid] = -u.facing * 0.4
@@ -645,6 +748,8 @@ func _react(e: Dictionary) -> void:
 		"gives":
 			overlay.say(u.uid, str(e["says"]), Color("ff8a6b") if u.team == 0 else Color("f3e7cf"), 1)
 		"guard":
+			if u.team == 1:
+				_wear_shows(u, null, u.facing, true, "arm_l")
 			sparks.debris(at + way3(u.facing) * 0.7, WOOD, 3, 3.0, 1.2)
 			Sound.play("thud")
 		"guard_break":
@@ -709,6 +814,8 @@ func _react(e: Dictionary) -> void:
 				fx.play(Fx.RING, to3(a.order_pos if a.order_left > 0.0 else a.pos, 0.08), Vector2.ONE * 1.6, Color("38bdf8"), 0.6, 0.0, "flat")
 			Sound.play("snap", 2.0)
 		"die":
+			if u.boss:
+				finish(u, sim.unit(int(e.get("by", -1))))
 			var fall: Vector2 = _blow.get(u.uid, -u.facing)
 			_lose_hat(u, fall)
 			if not u.boss:
@@ -1504,6 +1611,11 @@ func _process(delta: float) -> void:
 			_hops.erase(h)
 	_draw_field(delta, pace)
 	weight.draw(people, delta * pace)
+	scars.draw(people, delta * pace)
+	for uid: int in _lurches.keys():
+		_lurches[uid] = float(_lurches[uid]) - delta * pace
+		if _lurches[uid] <= 0.0:
+			_lurches.erase(uid)
 	var shots: Array[Dictionary] = _draw_shots()
 	sparks.draw(delta * pace, shots)
 	_draw_drops(delta)
@@ -1829,6 +1941,18 @@ func _draw_unit(u: CombatUnit, blend: float, delta: float) -> void:
 		act = "chop"                     # the end of a chop, held, is somebody bent over what lies there
 		t = KNEEL_POSE
 		opts["mood"] = "worried"
+	if u.active() and float(u.special_cd.get("down", 0.0)) > 0.0:
+		act = "chop"                     # up off one knee: the end of a chop, held
+		t = KNEEL_POSE
+		opts["mood"] = "worried"
+	elif u.active() and float(u.special_cd.get("stuck", 0.0)) > 0.0:
+		act = u.swing                    # the arm is where the blow stopped, and they haul at it
+		t = 0.3
+		opts["wrench"] = 0.6 + 0.4 * sin(_age * 22.0)
+	if u.active() and (_lurches.has(u.uid) or float(u.special_cd.get("open", 0.0)) > 0.3):
+		opts["lurch"] = 1.0
+	if u.hero != null and u.hero.boots != "":
+		opts["boots"] = Carriage.soil(u.hero.boots)
 	if u.active() and not u.boss:
 		opts["state"] = Vector2(smoothstep(0.55, 0.05, u.wind / 100.0), smoothstep(0.6, 0.1, u.ratio()))
 	if u.dead and _blow.has(u.uid) and not u.boss:

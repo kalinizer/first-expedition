@@ -874,6 +874,7 @@ func _step() -> void:
 	_tick_hazards(dt)
 	_push_apart()
 	_tick_portal(dt)
+	Mishaps.last_one(self)
 	_check_end(dt)
 	_look_out()
 	_told = events.size()
@@ -1288,6 +1289,8 @@ func _think_hero(u: CombatUnit, dt: float) -> void:
 	if u.stagger > 0.0:
 		u.set_state("hit")
 		return
+	if Mishaps.held(self, u, dt):
+		return
 	if u.windup >= 0.0:
 		u.windup -= dt
 		if u.windup < 0.0:
@@ -1318,7 +1321,7 @@ func _think_hero(u: CombatUnit, dt: float) -> void:
 		if not _off_the_fire(u, dt):
 			Parley.turn(self, u, dt)
 		return
-	var foes: Array[CombatUnit] = Mercy.foes(self, u)
+	var foes: Array[CombatUnit] = Mishaps.foes(Mercy.foes(self, u))
 	if Trace.attend(self, u, dt):
 		return
 	if (u.order_left <= 0.0 or Twists.hands_full(self, u)) and Twists.turn(self, u, foes, dt):
@@ -1710,6 +1713,11 @@ func _shielded(t: CombatUnit, raw: float, by: CombatUnit) -> bool:
 				or float(a.special_cd.get("frozen", 0.0)) > 0.0 or a.ratio() < t.ratio() + 0.2 or a.pos.distance_to(t.pos) > SHIELD_REACH \
 				or not bp.together(a.pos, t.pos) or not (_dear(a, t.hero.hero_id) or a.hero.has_trait("Protective")):
 			continue
+		var also: CombatUnit = null            # somebody else who was on the way
+		for b: CombatUnit in in_it(0):
+			if b != t and b != a and also == null and b.panic <= 0.0 and b.stagger <= 0.0 and not b.hidden and not b.special_cd.has("shield_used") \
+					and b.pos.distance_to(t.pos) <= SHIELD_REACH and bp.together(b.pos, t.pos) and _dear(b, t.hero.hero_id):
+				also = b
 		var from: Vector2 = a.pos
 		a.special_cd["shield_used"] = 0.0
 		a.special_cd["shielding"] = SHIELD_HOLD
@@ -1724,6 +1732,8 @@ func _shielded(t: CombatUnit, raw: float, by: CombatUnit) -> bool:
 		_hurt(a, raw * SHIELD_SHARE, by, true)
 		if a.active():
 			a.set_state("block", true)        # guard up, not reeling: they chose this
+			if also != null:
+				Mishaps.collide(self, a, also)
 		return true
 	return false
 
@@ -1993,6 +2003,8 @@ func _advance(u: CombatUnit, dt: float) -> void:
 func _think_monster(u: CombatUnit, dt: float) -> void:
 	if u.stagger > 0.0:
 		u.set_state("hit")
+		return
+	if Mishaps.held(self, u, dt):
 		return
 	if u.speed <= 0.0:                   # an egg has no opinions
 		u.set_state("idle")
@@ -2720,6 +2732,7 @@ func _land(u: CombatUnit) -> void:
 		return
 	if u.style == "melee":
 		if u.pos.distance_to(t.pos) - t.radius > u.reach + 0.7:
+			Mishaps.overreaches(self, u)
 			return
 		_strike(u, t, 1.0)
 		if u.hero != null and u.hero.effect("double_strike") > 0.0 and t.active() and rng.chance(u.hero.effect("double_strike")):
@@ -2879,6 +2892,8 @@ func _strike(u: CombatUnit, t: CombatUnit, factor: float) -> void:
 		if not stuck:
 			dmg *= 0.25
 		events.append({"t": "guard", "uid": t.uid})
+		if t.guard > 0.0 and u.style == "melee":
+			Mishaps.sticks(self, u, t)
 		if t.guard <= 0.0:
 			t.guard = 0.0
 			t.armor = 0.0
@@ -3031,11 +3046,12 @@ func _kill_monster(t: CombatUnit, by: CombatUnit) -> void:
 	(record.get_or_add("slew", {}) as Dictionary)[str(t.uid)] = by.hero.hero_id      # read only once the fight is over, see Marking
 	t.dead = true
 	t.set_state("death", true)
+	Mishaps.bloodies(by)
 	by.hero.kills += 1
 	by.hero.add_feat("kills")
 	var toll: float = Traits.sum(by.hero, "kill_stress")
 	by.hero.add_stress(toll if toll != 0.0 else -1.5)
-	events.append({"t": "die", "uid": t.uid})
+	events.append({"t": "die", "uid": t.uid, "by": by.uid})
 	Winter.fell(self, t)
 	Marks.fell(self, t)
 	_lose_heart(t)
@@ -3053,6 +3069,7 @@ func _kill_monster(t: CombatUnit, by: CombatUnit) -> void:
 		var l: String = layer.trim_suffix("_hob")
 		if l.begins_with("main_") and (Tables.table("floors_1_20")["scavenged"] as Dictionary).has(l):
 			Grab.drop(self, {"kind": Tables.table("floors_1_20")["scavenged"][l]["kind"], "look": l, "pos": t.pos})
+			Mishaps.catches(self, t)
 	if t.elite != "":                    # those who lead the others carry something for themselves
 		Grab.drop(self, {"kind": Grab.FLASK, "look": Grab.FLASK, "pos": t.pos + Vector2(0.4, 0.2)})
 	var bare: bool = by.hero.weapon_broken() and by.scavenged == ""
@@ -3091,6 +3108,7 @@ func _hurt(t: CombatUnit, raw: float, by: CombatUnit, heavy: bool) -> void:
 		return
 	if not heavy and t.panic <= 0.0 and rng.chance(t.dodge * (0.5 if _in_mud(t.pos) else 1.0)):
 		events.append({"t": "dodge", "uid": t.uid, "by": by.uid})
+		Mishaps.overreaches(self, by)
 		_practise(t, "combat_instinct", 5)
 		h.add_feat("dodges")
 		Forms.on(self, t, "dodge", by)
@@ -3114,6 +3132,8 @@ func _hurt(t: CombatUnit, raw: float, by: CombatUnit, heavy: bool) -> void:
 			t.set_state("block", true)
 		part = Anatomy.stopped_by(t)
 		events.append({"t": "block", "uid": t.uid, "by": by.uid, "part": part, "from": Anatomy.way_from(by, t)})
+		if part == "arm_l":
+			Mishaps.sticks(self, by, t)
 		if h.effect("block_stun") > 0.0 and by.style == "melee" and not by.boss and rng.chance(h.effect("block_stun")):
 			by.stagger = maxf(by.stagger, 0.9)
 			by.windup = -1.0
@@ -3166,6 +3186,7 @@ func _hurt(t: CombatUnit, raw: float, by: CombatUnit, heavy: bool) -> void:
 	else:
 		Anatomy.gives(self, t, part, by)
 		CombatRules.shake(self, t, float(CombatRules.rules("footing")["taken"]) * solid)
+		Mishaps.knee(self, t)
 		Forms.friend_hit(self, t, by)
 		Stolen.struck(self, by, t)
 		if by.style == "melee":
@@ -3316,6 +3337,8 @@ func _walk(u: CombatUnit, goal: Vector2, dt: float, pace: float) -> void:
 	if round and u.pos.distance_to(before) < step * 0.25:
 		u.special_cd["through"] = THROUGH      # no way round: then once, and quickly, and not a step in and a step out
 	u.set_state("walk")
+	Mishaps.underfoot(self, u)
+	Mishaps.soils(self, u)
 
 
 func _keep_inside(u: CombatUnit, before: Vector2) -> void:
