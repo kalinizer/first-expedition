@@ -1248,6 +1248,14 @@ func strike_name(dead: String) -> Dictionary:
 	return Burial.strike(self, dead)
 
 
+func read_diary(id: String) -> Dictionary:
+	return Selves.read_diary(self, id)
+
+
+func answer_question(id: String, n: int) -> Dictionary:
+	return Selves.answer(self, id, n)
+
+
 func name_place(dead: String, place: String) -> Dictionary:
 	return Marking.name_place(self, dead, place)
 
@@ -2866,6 +2874,7 @@ func finish_expedition() -> Dictionary:
 	Talk.after_fight(self, r)
 	Marking.after(self, r)
 	Blame.after(self, r)
+	Selves.after(self, r)
 	Plea.after(self, r)
 	Ties.after(self, r)
 	Called.after(self, r)

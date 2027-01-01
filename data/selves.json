@@ -104,5 +104,277 @@
   "tidy_page": "Puts every tool back before they leave a job.",
   "drop_page": "Leaves things where they fall when the work is done.",
   "tidy_seconds": 3.0
+ },
+ "diary": {
+  "keep": 6,
+  "found_one_in": 4,
+  "loyalty": -6,
+  "fond": -4,
+  "first": {
+   "won": [
+    "Floor {floor}. We did it.",
+    "Back from floor {floor}. All of us walking.",
+    "Floor {floor} is done. My arms are not.",
+    "We cleared floor {floor}. It smelled of wet stone.",
+    "Floor {floor}. Shorter than I feared.",
+    "Came down from floor {floor} hungry.",
+    "Floor {floor}. I did not drop anything.",
+    "Floor {floor} again in my head all evening."
+   ],
+   "lost": [
+    "Floor {floor}. We ran.",
+    "We left floor {floor} to them.",
+    "Floor {floor} was too much today.",
+    "Got out of floor {floor}. Nothing else to say for it.",
+    "The way back from floor {floor} was the long part.",
+    "Floor {floor}. Not this time.",
+    "We came away from floor {floor} early.",
+    "Floor {floor}. I keep hearing the horn."
+   ],
+   "death": [
+    "Floor {floor}. We did not all come back.",
+    "I will not write much about floor {floor}.",
+    "Floor {floor}. One short.",
+    "We came down from floor {floor} quieter.",
+    "Floor {floor}. I washed twice.",
+    "The stairs down from floor {floor} counted wrong.",
+    "Floor {floor}. Bad.",
+    "Floor {floor}. I was there for it."
+   ]
+  },
+  "dead": [
+   "{dead}'s bed is still made.",
+   "I keep turning to tell {dead} something.",
+   "{dead} owed me a button.",
+   "Somebody has to tell the others how {dead} stood.",
+   "I saw {dead} go. I wish I had not.",
+   "Put {dead}'s cup at the end of the shelf.",
+   "{dead} was ahead of me.",
+   "I can still hear {dead} laugh."
+  ],
+  "mate": [
+   "{mate} stayed on my side the whole way.",
+   "{mate} talks too much when it is over.",
+   "I would go again with {mate}.",
+   "{mate} was pale. Did not mention it.",
+   "{mate} shared the last of the water.",
+   "Watched {mate}'s back. I think {mate} watched mine.",
+   "{mate} counts under their breath. Useful.",
+   "{mate} fell asleep before supper."
+  ],
+  "alone": [
+   "It was a long way with nobody beside me.",
+   "Nobody to compare notes with.",
+   "Talked to myself on the way down.",
+   "Came back alone. Ate alone.",
+   "Quiet the whole way.",
+   "I miss having somebody in front.",
+   "Nobody saw the good part.",
+   "Too quiet to sleep."
+  ],
+  "warm": [
+   "The Master sent us and we came back. That counts.",
+   "I think somebody watches out for us.",
+   "The Master did not waste us today.",
+   "I would follow that voice again.",
+   "Supper was good. So is the Master, mostly.",
+   "It is not a bad place to wake in."
+  ],
+  "cold": [
+   "The Master does not bleed.",
+   "Nobody asked if we wanted to.",
+   "Another door, another order.",
+   "I do what the voice says. For now.",
+   "The Master counts floors, not feet.",
+   "I was not asked."
+  ],
+  "tired": [
+   "My knees are older than me.",
+   "Too tired to be afraid.",
+   "I will sleep through the morning bell.",
+   "Cannot hold the pencil well.",
+   "Everything aches in a row.",
+   "Three lines is one too many tonight."
+  ],
+  "plain": [
+   "Mended a strap.",
+   "The bread was hard.",
+   "Rain later, maybe.",
+   "Must wash the shirt.",
+   "The fire smoked all evening.",
+   "Traded a story for a dried fig."
+  ],
+  "guarded": [
+   "Weather fair.",
+   "Ate. Slept. Nothing else to report.",
+   "This is all anybody gets.",
+   "Fine, thank you.",
+   "Whoever reads this: it is not yours.",
+   "Nothing today either."
+  ],
+  "found": [
+   "{who} knows you have been reading the diary.",
+   "{who} found the diary lying another way than they left it. They know.",
+   "{who} looks at you, then puts the diary inside their shirt.",
+   "\"That was mine,\" {who} says, to the glass."
+  ],
+  "button": "Read their diary",
+  "none": "They have written nothing yet.",
+  "head": "Their diary",
+  "day": "Day {day}."
+ },
+ "question": {
+  "every": 4,
+  "fond": 3,
+  "recall_after": 6,
+  "asks": "{who} has a question for you.",
+  "head": "{who} asks you",
+  "told": "You told {who}: \"{answer}\"",
+  "list": [
+   {
+    "id": "sleep",
+    "ask": "Do you sleep, where you are?",
+    "answers": [
+     {
+      "say": "Not enough.",
+      "later": "{who} asked whether you got any sleep."
+     },
+     {
+      "say": "Well enough.",
+      "later": "{who} said it was good that one of you sleeps."
+     },
+     {
+      "say": "I would rather not say.",
+      "later": "{who} has not asked about your nights again."
+     }
+    ]
+   },
+   {
+    "id": "table",
+    "ask": "Is there somebody who eats with you?",
+    "answers": [
+     {
+      "say": "Yes, there is.",
+      "later": "{who} hopes your somebody is eating well."
+     },
+     {
+      "say": "Mostly I eat alone.",
+      "later": "{who} set their bowl facing the glass."
+     },
+     {
+      "say": "It depends on the day.",
+      "later": "{who} wondered what sort of day it is for you."
+     }
+    ]
+   },
+   {
+    "id": "weather",
+    "ask": "What is the weather where you are?",
+    "answers": [
+     {
+      "say": "Rain.",
+      "later": "{who} looked at the rain and thought of you."
+     },
+     {
+      "say": "Hot.",
+      "later": "{who} says you should drink something."
+     },
+     {
+      "say": "I have not looked.",
+      "later": "{who} told you to go and look."
+     }
+    ]
+   },
+   {
+    "id": "work",
+    "ask": "Is this your work, or what you do after it?",
+    "answers": [
+     {
+      "say": "After it.",
+      "later": "{who} is glad to be what you come back to."
+     },
+     {
+      "say": "It is my work.",
+      "later": "{who} has been working harder, so you have less of it."
+     },
+     {
+      "say": "I am not sure.",
+      "later": "{who} says neither are they, some days."
+     }
+    ]
+   },
+   {
+    "id": "brave",
+    "ask": "Are you ever afraid when you send us?",
+    "answers": [
+     {
+      "say": "Every time.",
+      "later": "{who} told the others you are afraid too."
+     },
+     {
+      "say": "Sometimes.",
+      "later": "{who} watches your orders for the times."
+     },
+     {
+      "say": "No.",
+      "later": "{who} has been thinking about that no."
+     }
+    ]
+   },
+   {
+    "id": "home",
+    "ask": "Do you have a place you would go back to?",
+    "answers": [
+     {
+      "say": "I am in it.",
+      "later": "{who} says you are lucky, and means it."
+     },
+     {
+      "say": "Not any more.",
+      "later": "{who} showed you where the evening light falls here."
+     },
+     {
+      "say": "I am still looking.",
+      "later": "{who} keeps a space by the fire, in case."
+     }
+    ]
+   },
+   {
+    "id": "name",
+    "ask": "What did they call you when you were small?",
+    "answers": [
+     {
+      "say": "Something I will not repeat.",
+      "later": "{who} is still guessing your childhood name."
+     },
+     {
+      "say": "Only my name.",
+      "later": "{who} says that is a serious way to be a child."
+     },
+     {
+      "say": "I forget.",
+      "later": "{who} offered to lend you one of theirs."
+     }
+    ]
+   },
+   {
+    "id": "hands",
+    "ask": "Can you make anything with your hands?",
+    "answers": [
+     {
+      "say": "Food.",
+      "later": "{who} wants to know what you cook."
+     },
+     {
+      "say": "Drawings.",
+      "later": "{who} drew something and held it to the glass."
+     },
+     {
+      "say": "Nothing much.",
+      "later": "{who} left a half-carved spoon out for you to judge."
+     }
+    ]
+   }
+  ]
  }
 }

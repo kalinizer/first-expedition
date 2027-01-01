@@ -343,6 +343,10 @@ func _remembering() -> void:
 	check(d.act("speak_for", [id, d.s().heroes[0].hero_id])["ok"], "somebody speaks for the dead")
 	check(d.act("strike_name", [id])["ok"], "and the name is struck")
 	check(d.act("name_place", [id, "yard"])["ok"], "and a place is named after them")
+	_both(d, func(g: GameSession) -> void:
+		g.heroes[0].selves = {"ask": "sleep", "unread": true, "diary": [{"day": 1, "lines": ["a", "b", "c"]}]})
+	check(d.act("read_diary", [d.s().heroes[0].hero_id])["ok"], "a diary is read")
+	check(d.act("answer_question", [d.s().heroes[0].hero_id, 1])["ok"], "and a question answered")
 	_agree(d, "both sides have it the same")
 	d.link.close()
 

@@ -25,6 +25,7 @@ func run(of: SceneTree, a: PackedStringArray) -> void:
 	s.decision = {}
 	gs.session = s
 	await _hands()
+	await _page()
 
 
 ## Two of the same person's weapon, in the right hand and in the left, side by side.
@@ -81,3 +82,34 @@ func shot(name: String) -> void:
 	await RenderingServer.frame_post_draw
 	tree.root.get_texture().get_image().save_png(out.path_join(name + ".png"))
 	print("SHOTS saved ", name)
+
+
+## The page of one who has a question for you and has written something.
+func _page() -> void:
+	main.hud.visible = true
+	var h: HeroData = s.heroes[2]
+	h.selves = {"ask": "brave", "unread": true, "cut_by": s.heroes[1].given_name(), "cut_day": 1, "diary": [
+		{"day": 1, "lines": ["Floor 2. One short.", "I keep turning to tell Gaso something.", "The Master does not bleed."]}]}
+	main._open_dossier(h.hero_id)
+	main.dossier._tab = "story"
+	main.dossier.refresh()
+	await scroll_to("Read their diary")
+	await shot("page_asks")
+	main.dossier._reading = true
+	main.dossier.refresh()
+	await scroll_to("")
+	await shot("page_diary")
+
+
+## Brings the button with these words, or else the last thing of the section before "Who they are", into the picture.
+func scroll_to(words: String) -> void:
+	for i: int in 5:
+		await tree.process_frame
+	for c: Node in main.dossier.find_children("*", "Label", true, false) + main.dossier.find_children("*", "Button", true, false):
+		var t: String = str(c.get("text"))
+		if t == (words if words != "" else "Who they are"):
+			var p: Node = c.get_parent()
+			while p != null and not p is ScrollContainer:
+				p = p.get_parent()
+			if p != null:
+				(p as ScrollContainer).ensure_control_visible(c)

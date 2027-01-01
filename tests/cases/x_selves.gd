@@ -12,6 +12,8 @@ func run() -> void:
 	_haircuts()
 	_noises()
 	await _finishing()
+	_diaries()
+	_questions()
 	Sound.muted = false
 	finished = true
 
@@ -110,3 +112,63 @@ func _finishing() -> void:
 	g.session = null
 	g.paused = false
 	home.queue_free()
+
+
+func _diaries() -> void:
+	var s: GameSession = _home(909, 6)
+	var ids: Array = s.heroes.slice(0, 4).map(func(h: HeroData) -> String: return h.hero_id)
+	var seen: Dictionary = {}
+	for i: int in 8:
+		s.clock.hours += 24
+		Selves.after(s, {"survivors": ids, "dead": [], "outcome": "clear", "floor": i + 1})
+		seen[" ".join(s.hero(ids[0]).selves["diary"][-1]["lines"])] = true
+	var h: HeroData = s.hero(ids[0])
+	same((h.selves["diary"] as Array).size(), int(Selves.table()["diary"]["keep"]), "they write after every trip, and the old pages go")
+	same((h.selves["diary"][-1]["lines"] as Array).size(), 3, "three lines")
+	check(seen.size() >= 7, "not the same three again", str(seen.size()))
+	var found: int = 0
+	for id: String in ids:
+		var loyal: float = s.hero(id).loyalty
+		check(s.read_diary(id)["ok"], "you may read it")
+		var after: float = s.hero(id).loyalty
+		s.read_diary(id)
+		same(s.hero(id).loyalty, after, "reading the same pages again costs nothing")
+		found += int(s.hero(id).selves.get("found", false))
+		check(not s.hero(id).selves.get("found", false) or after < loyal, "and who finds out thinks less of you")
+	for i: int in 40:
+		s.clock.hours += 24
+		Selves.after(s, {"survivors": ids, "dead": [], "outcome": "clear", "floor": 1})
+		for id: String in ids:
+			s.read_diary(id)
+	found = ids.filter(func(id: String) -> bool: return s.hero(id).selves.get("found", false)).size()
+	same(found, 4, "read often enough, they all find out")
+	Selves.after(s, {"survivors": ids, "dead": [], "outcome": "clear", "floor": 1})
+	check(Selves.table()["diary"]["guarded"].has(h.selves["diary"][-1]["lines"][2]), "and write nothing of themselves after")
+
+
+func _questions() -> void:
+	var s: GameSession = _home(3131, 6)
+	var asked: HeroData = null
+	for i: int in 10:
+		_days(s, 1)
+		for h: HeroData in s.heroes:
+			if h.selves.has("ask"):
+				asked = h
+		if asked != null:
+			break
+	check(asked != null, "somebody asks you something about yourself")
+	if asked == null:
+		return
+	var q: String = asked.selves["ask"]
+	_days(s, 8)
+	same(s.heroes.filter(func(h: HeroData) -> bool: return h.selves.has("ask")).size(), 1, "one question at a time, and it waits")
+	var fond: float = asked.favorability
+	check(s.answer_question(asked.hero_id, 1)["ok"], "you answer")
+	check(asked.favorability > fond and not asked.selves.has("ask"), "it is taken in")
+	var said: String = Selves.question(q)["answers"][1]["say"]
+	check(" ".join(Selves.lines(s, asked)).contains(said), "their page keeps your answer", str(Selves.lines(s, asked)))
+	s.notes.clear()
+	_days(s, 10)
+	var later: String = str(Selves.question(q)["answers"][1]["later"]).format({"who": asked.given_name()})
+	check(s.notes.any(func(n: Dictionary) -> bool: return n["text"] == later), "and days later it comes back", later)
+	check(not s.answer_question(asked.hero_id, 0)["ok"] or asked.selves.get("ask", "") != q, "not asked twice")
