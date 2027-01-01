@@ -76,7 +76,7 @@ static func dawn(s: GameSession) -> void:
 			if theirs.is_empty():
 				continue
 			var id: String = rng.pick(theirs)
-			var dead: String = str(f["name"]).get_slice(" ", 0)
+			var dead: String = MemorialArchive.called(f)
 			o.taken_up = {"id": id, "from": dead}
 			s.say(str(table()["taken"]).format({"who": o.given_name(), "doing": row(id)["doing"], "dead": dead}), "plain", true)
 			break

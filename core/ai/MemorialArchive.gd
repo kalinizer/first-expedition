@@ -18,7 +18,7 @@ func record_death(h: HeroData, world: String, day: int, cause: String, floor_num
 		"world": world, "day": day, "cause": cause, "floor": floor_num, "kills": h.kills, "visual": h.visual.duplicate(),
 		"level": h.level, "age": h.age(), "expeditions": h.expeditions, "days": day - h.arrived_day + 1 if h.arrived_day > 0 else 0,
 		"trauma": h.trauma, "marks": h.lasting_marks.duplicate(), "killer": "", "how": "", "last_words": "", "mourners": [],
-		"arts": Masters.road_arts(h), "first_words": h.first_words,
+		"arts": Masters.road_arts(h), "first_words": h.first_words, "called": h.nick,
 	}
 	row.merge(story, true)
 	fallen.append(row)
@@ -78,6 +78,12 @@ func enshrine(relic: Dictionary) -> bool:
 	recovered.erase(relic)
 	relics.append(relic)
 	return true
+
+
+## What they were called: the name the squad gave them, or else their first name.
+static func called(f: Dictionary) -> String:
+	var nick: String = str(f.get("called", ""))
+	return nick if nick != "" else str(f["name"]).get_slice(" ", 0)
 
 
 ## The row of one lost person, or {}. Rows written by older builds have fewer fields: read them with get().

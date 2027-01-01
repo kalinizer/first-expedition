@@ -20,6 +20,7 @@ func run() -> void:
 	_pleading()
 	_tomorrow()
 	_one_person()
+	_named()
 	Sound.muted = false
 	finished = true
 
@@ -352,3 +353,32 @@ func _one_person() -> void:
 		days += int(Quirks.birthday(s, h)["today"])
 	same(days, 1, "a birthday comes round once a year of their own calendar")
 	check(Quirks.birthday_line(s, h).contains(s.world_of(h).world_name), "and the page names the calendar", Quirks.birthday_line(s, h))
+
+
+func _named() -> void:
+	var nick: HeroData = null
+	for seed_value: int in range(93, 140):
+		var s: GameSession = raid(seed_value)
+		for u: CombatUnit in s.raid.in_it(0):
+			u.lowest = 0.05
+		for m: CombatUnit in s.raid.in_it(1):
+			m.dead = true
+		s.raid.next_wave = s.raid.bp.enemy_squad_definitions.size()
+		for i: int in 900:
+			if s.raid.outcome != "":
+				break
+			s.raid.tick()
+		s.finish_expedition()
+		var got: Array[HeroData] = s.heroes.filter(func(h: HeroData) -> bool: return h.nick_next != "")
+		if not got.is_empty():
+			check(s.heroes.all(func(h: HeroData) -> bool: return h.nick == ""), "not on the way home")
+		Called.dawn(s)
+		if not got.is_empty():
+			check(got.size() == 1, "the squad gives one name at a time")
+			nick = got[0]
+			break
+	check(nick != null, "after something has happened, sooner or later somebody gets a name")
+	if nick != null:
+		same(nick.given_name(), nick.nick, "and that is what the lines call them")
+		same(HeroData.from_dict(nick.to_dict()).given_name(), nick.nick, "also after loading")
+		check(Called.page(nick).contains(nick.nick), "their page says why", Called.page(nick))

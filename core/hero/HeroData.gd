@@ -99,6 +99,9 @@ var no_why: String = ""
 var cot: int = -1                          # which bed is theirs, -1 before they have one
 var asks: Dictionary = {}                  # {dead, hour}: they asked who had their bed before them
 var first_words: String = ""               # what they said once, on arriving, see Quirks
+var nick: String = ""                      # what the squad calls them, see Called
+var nick_why: String = ""
+var nick_next: String = ""                 # talked about, and theirs from the next morning
 var changed: Dictionary = {}               # {kind, day}: how nearly dying shows, see Changed
 var wears: Dictionary = {}                 # {id, name, thing, visual}: something of a dead friend, see Keepsake
 var taken_up: Dictionary = {}              # {id, from}: a habit of a friend who died
@@ -112,7 +115,7 @@ const FIELDS: Array[String] = [
 	"injury_hours", "braced", "fused_skills", "feats", "hunger", "fatigue", "station", "activity", "kills",
 	"expeditions", "favorability", "taste", "taste_known", "last_gift_day", "terrace", "overtime", "guarded", "fed", "armour",
 	"injury_grade", "injury_care", "injury_from", "wound_count", "lasting_marks", "arrived_day", "memories", "taken_goal", "changes", "last_lost", "roads",
-	"lessons", "kept", "handed", "teaching", "unshown", "doing", "lately", "asked_day", "no_until", "no_why", "habits", "forming", "reads", "cot", "asks", "taken_up", "wears", "changed", "first_words",  
+	"lessons", "kept", "handed", "teaching", "unshown", "doing", "lately", "asked_day", "no_until", "no_why", "habits", "forming", "reads", "cot", "asks", "taken_up", "wears", "changed", "first_words", "nick", "nick_why", "nick_next", 
 ]
 
 
@@ -151,7 +154,7 @@ static func taste_from_id(id: String) -> String:
 
 
 func given_name() -> String:
-	return hero_name.get_slice(" ", 0)
+	return nick if nick != "" else hero_name.get_slice(" ", 0)
 
 
 func has_trait(t: String) -> bool:

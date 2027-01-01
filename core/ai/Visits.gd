@@ -63,7 +63,7 @@ static func now(s: GameSession) -> Array[Dictionary]:
 static func page(s: GameSession, h: HeroData) -> Dictionary:
 	var r: Dictionary = rules()
 	for v: Dictionary in now(s):
-		var dead: String = str(v["dead"]["name"]).get_slice(" ", 0)
+		var dead: String = MemorialArchive.called(v["dead"])
 		if v["who"] == h.hero_id:
 			return {"do": str(r["bed" if v["bed"] else "grave"]).format({"dead": dead}), "why": str(r["why"]).format({"dead": dead})}
 		if v["sitter"] == h.hero_id:

@@ -48,7 +48,7 @@ static func hour(s: GameSession) -> void:
 			h.asks = {}
 			continue
 		h.asks["hour"] = s.clock.hours
-		s.say(str(rules()["line"]).format({"who": h.given_name(), "dead": str(f["name"]).get_slice(" ", 0)}), "plain", true)
+		s.say(str(rules()["line"]).format({"who": h.given_name(), "dead": MemorialArchive.called(f)}), "plain", true)
 
 
 ## What they are asking this moment, or "".

@@ -2754,6 +2754,7 @@ func finish_expedition() -> Dictionary:
 	Marking.after(self, r)
 	Blame.after(self, r)
 	Plea.after(self, r)
+	Called.after(self, r)
 	Changed.after(self, r)
 	r["renown"] = {"clear": 100 * floor_num if first_clear else 15, "evacuated": 5, "wipe": 0}[raid.outcome]
 	if not mission.is_empty():
@@ -3865,6 +3866,7 @@ func _dawn(rng: DeterministicStream) -> void:
 	Keepsake.dawn(self)
 	Mourning.dawn(self)
 	Quirks.dawn(self)
+	Called.dawn(self)
 	Minds.dawn(self)
 	Arcs.look(self)
 	Vows.dawn(self)

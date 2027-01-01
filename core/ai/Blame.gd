@@ -57,7 +57,7 @@ static func after(s: GameSession, r: Dictionary) -> void:
 		var who: HeroData = Keepsake.closest(s, f)
 		if order.is_empty() or who == null:
 			continue
-		var name_of: String = str(f["name"]).get_slice(" ", 0)
+		var name_of: String = MemorialArchive.called(f)
 		var at: int = int(order["at"])
 		f["blame"] = {"by": who.hero_id, "name": who.given_name(), "what": order["what"], "at": order["at"], "gap": order["gap"],
 			"order": str(t["order"]).format({"clock": "%d:%02d" % [at / 60, at % 60], "order": t["orders"][order["what"]], "dead": name_of, "gap": maxi(1, roundi(float(order["gap"])))})}
@@ -77,5 +77,5 @@ static func page(f: Dictionary) -> Array[String]:
 static func held_by(s: GameSession, h: HeroData) -> String:
 	for f: Dictionary in s.memorial.fallen:
 		if str((f.get("blame", {}) as Dictionary).get("by", "")) == h.hero_id:
-			return str(table()["blame"]["held"]).format({"dead": str(f["name"]).get_slice(" ", 0), "order": f["blame"]["order"]})
+			return str(table()["blame"]["held"]).format({"dead": MemorialArchive.called(f), "order": f["blame"]["order"]})
 	return ""

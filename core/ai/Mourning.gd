@@ -50,7 +50,7 @@ static func dawn(s: GameSession) -> void:
 		if who == null:
 			continue
 		f["month"] = who.hero_id
-		s.say(str(table()["month"]["line"]).format({"who": who.given_name(), "dead": str(f["name"]).get_slice(" ", 0)}), "grief", true)
+		s.say(str(table()["month"]["line"]).format({"who": who.given_name(), "dead": MemorialArchive.called(f)}), "grief", true)
 
 
 ## Who is on their way to a lantern this evening: {who, dead: row}, or {}.

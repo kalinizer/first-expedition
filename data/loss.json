@@ -514,5 +514,49 @@
   "stress": -6.0,
   "page": "Born on day {day} of {month}, by the calendar of {world}.",
   "line": "It is day {day} of {month} where {who} comes from. {who} was born on it."
+ },
+ "called": {
+  "chance": 0.4,
+  "low": 0.12,
+  "most": 4,
+  "names": {
+   "nearly": [
+    "Lucky",
+    "Stitches",
+    "Twice",
+    "Thread",
+    "Almost"
+   ],
+   "carried": [
+    "Shoulders",
+    "Mule",
+    "Porter",
+    "Longback"
+   ],
+   "boss": [
+    "Tall Order",
+    "Doorstop",
+    "Headsman",
+    "Last Word"
+   ],
+   "most": [
+    "Thresher",
+    "Broom",
+    "Tally",
+    "Busy"
+   ]
+  },
+  "line": {
+   "nearly": "Since {who} got up off that floor the squad calls them {nick}.",
+   "carried": "{who} carried somebody home. The squad calls them {nick} now.",
+   "boss": "{who} ended the big one. The squad calls them {nick} now.",
+   "most": "Nobody kept up with {who}. They are {nick} now."
+  },
+  "page": {
+   "nearly": "The squad calls {who} \"{nick}\", since the day they very nearly did not get up.",
+   "carried": "The squad calls {who} \"{nick}\", for bringing somebody home.",
+   "boss": "The squad calls {who} \"{nick}\", for finishing the big one.",
+   "most": "The squad calls {who} \"{nick}\", for a day nobody kept up with them."
+  }
  }
 }

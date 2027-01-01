@@ -47,7 +47,7 @@ static func words_of(s: GameSession, who: String, dead: String) -> String:
 	var f: Dictionary = s.memorial.of(dead)
 	var story: Dictionary = Witness.of(s, dead)
 	var t: Dictionary = table()["speak"]
-	var name_of: String = str(f["name"]).get_slice(" ", 0)
+	var name_of: String = MemorialArchive.called(f)
 	var first: String = _choose(t["bare"], who + dead).format({"dead": name_of})
 	var ways: Array[String] = Mannerisms.born(s.root, dead, str(f.get("profession", "")), str(f.get("trauma", "")))
 	var page: String = str(Mannerisms.row(ways[posmod(DeterministicStream.hash_text(who + dead), ways.size())]).get("page", ""))
@@ -75,7 +75,7 @@ static func speak_for(s: GameSession, dead: String, who: String) -> Dictionary:
 		if str(v.get("blame", "")) == "master":          # they heard it said
 			h.add_loyalty(float(t["blame_loyalty"]))
 	f["speaker_name"] = speaker.given_name()
-	s.say(str(t["said"]).format({"who": speaker.given_name(), "dead": str(f["name"]).get_slice(" ", 0)}), "grief")
+	s.say(str(t["said"]).format({"who": speaker.given_name(), "dead": MemorialArchive.called(f)}), "grief")
 	return GameSession.OK
 
 
@@ -93,5 +93,5 @@ static func strike(s: GameSession, dead: String) -> Dictionary:
 	if f.is_empty() or f.get("struck", true):
 		return s.no("That name is not on the list")
 	f["struck"] = true
-	s.say(str(table()["list"]["struck"]).format({"dead": str(f["name"]).get_slice(" ", 0)}), "grief", true)
+	s.say(str(table()["list"]["struck"]).format({"dead": MemorialArchive.called(f)}), "grief", true)
 	return GameSession.OK

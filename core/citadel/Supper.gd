@@ -144,4 +144,4 @@ static func hour(s: GameSession) -> void:
 		if s.clock.day() - int(f["day"]) != 1 or not has_plate(s, f):
 			continue
 		var by: HeroData = s.hero(plate_by(s, f))
-		s.say(str(rules()["plate"]).format({"who": by.given_name(), "dead": str(f["name"]).get_slice(" ", 0)}), "plain", true)
+		s.say(str(rules()["plate"]).format({"who": by.given_name(), "dead": MemorialArchive.called(f)}), "plain", true)
