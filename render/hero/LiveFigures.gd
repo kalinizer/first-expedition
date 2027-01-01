@@ -126,6 +126,12 @@ class Body:
 	var other: int = -1                  # the left hand
 	var shield: Guard.Hold               # the shield arm, while it is at a blow
 	var slopes: Slopes.Hold              # how the feet sit when the ground beside them is not level
+	var asked: String = ""               # the layers and cut that the four below were worked out for
+	var acts: Dictionary = {}            # state -> which movement that is
+	var heft: float = 1.0
+	var two_handed: bool = false
+	var code: String = ""                # of the finely made, see StarLook
+	var told: Dictionary = {}            # what the shader was last told about them
 
 
 func _ready() -> void:
@@ -669,6 +675,31 @@ static func _cut_out(k: Kind, pieces: Array[String]) -> Array:
 	return [all, _coarser(all), used, tip]
 
 
+## For many who appear at once, as when the base is first shown: their clothes are all made now, on every core, which takes a quarter of
+## the time of one after the other. wanted: [layers, cut] for each.
+static func sew_together(wanted: Array) -> void:
+	var jobs: Dictionary = {}            # kind and pieces -> [kind, key, pieces, what was made]
+	for w: Array in wanted:
+		var called: String = kind_of(w[0])
+		var k: Kind = _kind(called)
+		var pieces: Array[String] = pieces_of(called, w[0], w[1])          # on this thread: it may have to load a kind
+		var key: String = "|".join(pieces)
+		if not k.worn.has(key) and not _sewing.has(called + "|" + key):
+			jobs[called + "|" + key] = [k, key, pieces, []]
+	if jobs.is_empty():
+		return
+	var all: Array = jobs.values()
+	WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(
+		func(i: int) -> void: (all[i][3] as Array).append(_cut_out(all[i][0], all[i][2])), all.size(), -1, true))
+	for j: Array in all:
+		(j[0] as Kind).worn[j[1]] = _sew(j[0], j[3][0])
+
+
+## Whether somebody is in the picture already.
+func knows(who: Variant) -> bool:
+	return _bodies.has(who)
+
+
 static func _sew(k: Kind, cut: Array) -> Array:
 	var mesh: ArrayMesh = ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, cut[0], [], cut[1], MOVES)
@@ -717,6 +748,7 @@ func _make(kind: String, yaw: float) -> Body:
 	var b: Body = Body.new()
 	b.kind = kind
 	b.yaw = yaw
+	b.turns = _bodies.size()            # where only some are posed in each picture, not all of them in the same one
 	b.node = Node3D.new()
 	add_child(b.node)
 	var scene: Node = k.scene.instantiate()
@@ -907,6 +939,12 @@ func add(who: Variant, layers: Array[String], row: int, at: Vector3, state: Stri
 			_wear(b, pieces, key)
 		elif not patient or _is_ready(kind, _kind(kind), pieces):          # until then they keep on what they have
 			_wear(b, pieces, key)
+	if b.asked != key:
+		b.asked = key
+		b.acts.clear()
+		b.heft = _heft(layers)
+		b.two_handed = _both(layers)
+		b.code = StarLook.code_of(key) if b.kind.begins_with("star") else ""
 	_seen[who] = true
 	b.unmoved += delta
 	if Motion.on and opts.has("blow"):                # also when this one is not drawn anew in this picture, or the blow would be lost
@@ -935,11 +973,13 @@ func add(who: Variant, layers: Array[String], row: int, at: Vector3, state: Stri
 		for part: String in harm:
 			b.motion.harm[part] = lerpf(float(b.motion.harm.get(part, 0.0)), float(harm[part]), minf(1.0, b.unmoved * 3.0))
 		b.high = float(opts.get("high", NAN)) / size
-		b.both = _both(layers)
+		b.both = b.two_handed
 	delta = minf(b.unmoved, 0.05)
 	b.unmoved = 0.0
 	b.size = size
-	var act: String = _shown_as(b, act_of(b.kind, state, layers))
+	if not b.acts.has(state):
+		b.acts[state] = act_of(b.kind, state, layers)
+	var act: String = _shown_as(b, b.acts[state])
 	if act != "death":
 		b.falls = NAN
 		b.down = "death"
@@ -950,7 +990,7 @@ func add(who: Variant, layers: Array[String], row: int, at: Vector3, state: Stri
 		b.falls = b.yaw + clampf(angle_difference(b.yaw, atan2(way.x, way.y) - float(fall[1])), -1.5, 1.5)
 	_turn(b, goal, act, delta)
 	if Motion.on:
-		_live(b, act, t, delta, goal, float(opts.get("eyes", goal)), _heft(layers), Transform3D(Basis(Vector3.UP, b.yaw), at / size), opts.has("sits_on"), opts.get("ground", Callable()) as Callable, opts.get("guard", []) as Array)
+		_live(b, act, t, delta, goal, float(opts.get("eyes", goal)), b.heft, Transform3D(Basis(Vector3.UP, b.yaw), at / size), opts.has("sits_on"), opts.get("ground", Callable()) as Callable, opts.get("guard", []) as Array)
 	else:
 		_pose(b, act, t, delta)
 	var lies: Basis = _lies(opts["ground"], at, smoothstep(0.2, 0.9, t)) if act == "death" and opts.has("ground") else Basis.IDENTITY
@@ -973,20 +1013,23 @@ func add(who: Variant, layers: Array[String], row: int, at: Vector3, state: Stri
 	var shut: bool = state in ["hit", "death"] and (state == "hit" or t > 0.45) or bool(opts.get("asleep", false)) or state == "idle" and not opts.has("awake") and fposmod(t + float(hash(who) % 40) * 0.1, 4.1) < 0.14
 	var aimed: bool = act == "shoot" and b.time < 5.0 / 12.0
 	var m: MeshInstance3D = b.mesh
-	m.material_override = _looks[int(hidden) + 2 * int(opts.has("edge"))] if not b.kind.begins_with("star") else _star_look(StarLook.code_of(key), int(hidden) + 2 * int(opts.has("edge")))
-	m.set_instance_shader_parameter("row", float(row))
-	m.set_instance_shader_parameter("mods", Vector4(flash, fade, glow, float(opts.get("light", 1.0))))
-	m.set_instance_shader_parameter("tint", Vector3(tint.r, tint.g, tint.b))
-	m.set_instance_shader_parameter("ring", Vector4(c.r, c.g, c.b, 1.0 if ring is Color else 0.0))
-	m.set_instance_shader_parameter("look", Vector4(float(shut), float(aimed), float(MOODS.get(opts.get("mood", ""), 0.0)), float(opts.get("worn", false))))
+	var which: int = int(hidden) + 2 * int(opts.has("edge"))
+	var wears: Material = _star_look(b.code, which) if b.kind.begins_with("star") else _looks[which]
+	if m.material_override != wears:
+		m.material_override = wears
+	_tell(b, &"row", float(row))
+	_tell(b, &"mods", Vector4(flash, fade, glow, float(opts.get("light", 1.0))))
+	_tell(b, &"tint", Vector3(tint.r, tint.g, tint.b))
+	_tell(b, &"ring", Vector4(c.r, c.g, c.b, 1.0 if ring is Color else 0.0))
+	_tell(b, &"look", Vector4(float(shut), float(aimed), float(MOODS.get(opts.get("mood", ""), 0.0)), float(opts.get("worn", false))))
 	if opts.has("keep"):
 		var kept: Color = (opts["keep"] as Color).srgb_to_linear()
-		m.set_instance_shader_parameter("kept", Vector3(kept.r, kept.g, kept.b))
+		_tell(b, &"kept", Vector3(kept.r, kept.g, kept.b))
 	if hidden or opts.has("edge"):
 		var x: Color = (through as Color if through is Color else opts.get("edge", Color("38bdf8"))).srgb_to_linear()
-		m.set_instance_shader_parameter("through", Vector3(x.r, x.g, x.b))
+		_tell(b, &"through", Vector3(x.r, x.g, x.b))
 	if not _lamps.is_empty():
-		_lamplight(m, at)
+		_lamplight(b, at)
 
 
 const RIDER: Array[String] = ["body_goblin_leather", "head_goblin", "main_spear"]
@@ -1002,8 +1045,15 @@ func _rider(who: Variant, beast: Body, row: int, at: Vector3, state: String, t: 
 	add([who, "rider"], RIDER, row, at + (Vector3(face.y, 0, -face.x).normalized() * 0.85 if does == "death" else Vector3.ZERO), does, t, face, delta, flash, fade, glow, size, more)
 
 
+## Tells the shader something about one body, and only when it is news: most of it is the same from one picture to the next.
+func _tell(b: Body, what: StringName, value: Variant) -> void:
+	if b.told.get(what) != value:
+		b.told[what] = value
+		b.mesh.set_instance_shader_parameter(what, value)
+
+
 ## What the lamps of the base throw on somebody: how much of which colour, and from which side of the picture.
-func _lamplight(m: MeshInstance3D, at: Vector3) -> void:
+func _lamplight(b: Body, at: Vector3) -> void:
 	var sum: Vector3 = Vector3.ZERO
 	var side: Vector2 = Vector2.ZERO
 	var chest: Vector3 = at + Vector3(0, 1.2, 0)
@@ -1018,8 +1068,8 @@ func _lamplight(m: MeshInstance3D, at: Vector3) -> void:
 			var c: Vector4 = colour[i]
 			sum += Vector3(c.x, c.y, c.z) * near
 			side += Vector2(d.x, d.y) / maxf(d.length(), 0.1) * near
-	m.set_instance_shader_parameter("lamp", (sum * 0.75).min(Vector3.ONE * 1.3))
-	m.set_instance_shader_parameter("lampside", side)
+	_tell(b, &"lamp", (sum * 0.75).min(Vector3.ONE * 1.3))
+	_tell(b, &"lampside", side)
 
 
 ## Where the weapon of somebody is when this movement lands, in metres of their own body: x to their left, y up, z forward. Most of the way out

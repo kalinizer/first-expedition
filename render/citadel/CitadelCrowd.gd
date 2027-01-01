@@ -283,7 +283,8 @@ func _process(real: float) -> void:
 	_read += real if delta > 0.0 else 0.0
 	marks.begin()
 	var eye: MasterCamera = get_viewport().get_camera_3d() as MasterCamera
-	figures.every = 2 if figures.thrifty and eye != null and eye.distance > ThreeTerraceCitadel.OVERVIEW_FROM else 1
+	# Over the whole home a person is a few dozen pixels tall: their joints move on in every second picture, their place in every one
+	figures.every = 2 if eye != null and eye.distance > ThreeTerraceCitadel.OVERVIEW_FROM else 1
 	figures.begin()
 	_pip_rows.clear()
 	_sent_off = 0
@@ -312,6 +313,7 @@ func _process(real: float) -> void:
 			_feuds_in = 0.25
 			_pair_up(s)
 		_converse(s, real if delta > 0.0 else 0.0)
+		_sew_newcomers(s)
 		for h: HeroData in s.heroes:
 			if actors.has(h.hero_id):
 				_draw(s, h, actors[h.hero_id], delta)
@@ -609,13 +611,31 @@ func _spar(h: HeroData, a: Dictionary) -> void:
 
 # ------------------------------------------------------------------ drawing
 
+## What somebody is seen to be doing, which decides what they hold and wear.
+static func _doing(a: Dictionary) -> String:
+	if (a["path"] as Array).is_empty() and float(a["hold"]) <= 0.0:
+		return a["do"]
+	return "stand" if a.has("new") else "walk"
+
+
+## Several who are not in the picture yet, as on its first showing, get their clothes made side by side, not one after the other.
+func _sew_newcomers(s: GameSession) -> void:
+	var wanted: Array = []
+	for h: HeroData in s.heroes:
+		if actors.has(h.hero_id) and not figures.knows(h.hero_id):
+			var worn: Dictionary = _wardrobe(h)
+			wanted.append([_dressed_for(worn, _doing(actors[h.hero_id])), str(worn["own"].get("cut", ""))])
+	if wanted.size() > 1:
+		LiveFigures.sew_together(wanted)
+
+
 func _draw(s: GameSession, h: HeroData, a: Dictionary, delta: float) -> void:
 	var pos: Vector3 = a["pos"]
 	var state: String = a["state"]
 	var still: bool = (a["path"] as Array).is_empty() and float(a["hold"]) <= 0.0
 	if still:
 		a.erase("new")
-	var doing: String = a["do"] if still else "stand" if a.has("new") else "walk"
+	var doing: String = _doing(a)
 	if not (a["path"] as Array).is_empty() or float(a["lane"]) != 0.0:
 		pos += Vector3(-(a["face"] as Vector2).y, 0, (a["face"] as Vector2).x) * float(a["lane"])
 	var flash: float = 0.0
@@ -696,7 +716,8 @@ func _wardrobe(h: HeroData) -> Dictionary:
 	var now: int = Time.get_ticks_msec()
 	var w: Dictionary = _worn.get(h.hero_id, {})
 	if w.is_empty() or now > int(w["until"]):
-		w = {"until": now + 500, "own": Carriage.opts(h), "row": Palettes.hero_row(h.visual), "by_job": {}, "leg": ModularSpriteAssembler.bad_leg(h),
+		# Each at a moment of their own within the half second: forty at once were 10 ms out of one picture
+		w = {"until": now + 500 - posmod(now + h.summon_index * 137, 500), "own": Carriage.opts(h), "row": Palettes.hero_row(h.visual), "by_job": {}, "leg": ModularSpriteAssembler.bad_leg(h),
 			"dull": h.equipped_weapon_durability < ModularSpriteAssembler.WORN,
 			"base": ModularSpriteAssembler.hero_layers(h.visual, h.star_rank, h.engraving_awake, h.weapon_broken())}
 		_worn[h.hero_id] = w
