@@ -1451,6 +1451,7 @@ func _water() -> MeshInstance3D:
 	plane.size = _area.size
 	var m: ShaderMaterial = ShaderMaterial.new()
 	m.shader = preload("res://render/shaders/arena_water.gdshader")
+	m.render_priority = -3               # before the marks on the ground (GroundMarks, -1): drawn after them it would paint over rings and warnings
 	var dry: PackedVector3Array = PackedVector3Array()
 	for d: Vector3 in _bp.dry:
 		dry.append(d)

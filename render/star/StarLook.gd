@@ -450,6 +450,27 @@ static func _borrowed(man: LiveFigures.Kind, k: LiveFigures.Kind, p: String) -> 
 				if k.skin.get_bind_name(j) == man.skin.get_bind_name(bones[i]):
 					to_mine[bones[i]] = j
 		bones[i] = to_mine[bones[i]]
+	# The finely made stand on longer legs: everything above the feet is some 5 cm higher at rest than on the others, and what is left
+	# where it was hangs that far under the hand. So each corner is carried from where its bone was to where that bone is now.
+	var from: PackedInt32Array = a[Mesh.ARRAY_BONES]
+	var weights: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS]
+	var at: PackedVector3Array = (a[Mesh.ARRAY_VERTEX] as PackedVector3Array).duplicate()
+	var carried: Dictionary = {}
+	for i: int in bones.size():
+		if not carried.has(from[i]):
+			carried[from[i]] = k.skin.get_bind_pose(bones[i]).affine_inverse() * man.skin.get_bind_pose(from[i])
+	var each: int = bones.size() / at.size()
+	for i: int in at.size():
+		var moved: Vector3 = Vector3.ZERO
+		var all: float = 0.0
+		for j: int in each:
+			var w: float = weights[i * each + j]
+			if w > 0.0:
+				moved += (carried[from[i * each + j]] as Transform3D) * at[i] * w
+				all += w
+		if all > 0.0:
+			at[i] = moved / all
+	a[Mesh.ARRAY_VERTEX] = at
 	a[Mesh.ARRAY_BONES] = bones
 	return a
 
