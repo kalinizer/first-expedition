@@ -1,0 +1,41 @@
+{
+  "_note": "Where on the body a blow lands. Weights for head, body, arms and legs by what strikes: a hero's weapon, or the kind of harm a monster does (see wounds.json). low: who strikes is small, or on all fours. builds: bodies that are not a person's, by their drawing. only_body: what has no limbs to speak of.",
+  "order": ["head", "body", "arm_r", "arm_l", "leg_r", "leg_l"],
+  "aims": {
+    "sword":    {"head": 14, "body": 38, "arm": 28, "leg": 20},
+    "twin":     {"head": 12, "body": 36, "arm": 32, "leg": 20},
+    "bulwark":  {"head": 22, "body": 46, "arm": 24, "leg": 8},
+    "dagger":   {"head": 12, "body": 50, "arm": 26, "leg": 12},
+    "axe":      {"head": 20, "body": 36, "arm": 28, "leg": 16},
+    "hammer":   {"head": 20, "body": 42, "arm": 22, "leg": 16},
+    "club":     {"head": 20, "body": 42, "arm": 22, "leg": 16},
+    "spear":    {"head": 10, "body": 50, "arm": 18, "leg": 22},
+    "banner":   {"head": 14, "body": 44, "arm": 22, "leg": 20},
+    "bow":      {"head": 10, "body": 54, "arm": 20, "leg": 16},
+    "crossbow": {"head": 12, "body": 58, "arm": 16, "leg": 14},
+    "satchel":  {"head": 8,  "body": 44, "arm": 20, "leg": 28},
+    "staff":    {"head": 12, "body": 52, "arm": 20, "leg": 16},
+    "wand":     {"head": 12, "body": 52, "arm": 20, "leg": 16},
+    "fists":    {"head": 34, "body": 44, "arm": 16, "leg": 6},
+    "cut":      {"head": 13, "body": 38, "arm": 28, "leg": 21},
+    "blow":     {"head": 18, "body": 42, "arm": 22, "leg": 18},
+    "arrow":    {"head": 8,  "body": 54, "arm": 22, "leg": 16},
+    "fire":     {"head": 10, "body": 52, "arm": 26, "leg": 12},
+    "bite":     {"head": 6,  "body": 20, "arm": 32, "leg": 42}
+  },
+  "low":    {"head": 0.45, "body": 1.0, "arm": 1.0, "leg": 1.5},
+  "behind": {"head": 1.2, "body": 1.3, "arm": 0.6, "leg": 1.1},
+  "near_side": 1.5,
+  "far_side": 0.6,
+  "gives": 0.3,
+  "builds": {
+    "small":     {"head": 1.5, "body": 1.0, "arm": 1.0, "leg": 0.6},
+    "beast":     {"head": 1.5, "body": 1.1, "arm": 0.8, "leg": 0.7},
+    "only_body": {"head": 0.0, "body": 1.0, "arm": 0.0, "leg": 0.0}
+  },
+  "build_of": {
+    "body_goblin": "small", "body_goblin_leather": "small", "body_goblin_raider": "small", "body_goblin_robe": "small",
+    "body_warg": "beast", "body_warg_rider": "beast", "body_wolf": "beast", "body_stag": "beast", "body_hart": "beast", "body_tusker": "beast", "body_drake": "beast", "body_dragon": "beast", "body_toad": "beast",
+    "body_egg": "only_body", "body_moth": "only_body", "body_worm": "only_body"
+  }
+}

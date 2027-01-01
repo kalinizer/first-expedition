@@ -60,26 +60,39 @@ static func causes(units: Array[CombatUnit]) -> Array[Dictionary]:
 	for u: CombatUnit in units:
 		if u.team != 1:
 			continue
-		var kind: String = str((rules()["from_monster"] as Dictionary).get(u.kind, ""))
-		if kind == "":
-			for l: String in MonsterFactory.row(u.kind).get("layers", []):
-				if l.begins_with("main_"):
-					kind = str((rules()["from_weapon"] as Dictionary).get(l, "cut"))
-		out.append({"kind": kind if kind != "" else "cut", "by": u.label})
+		out.append({"kind": harm_of(u.kind), "by": u.label})
 	return out
 
 
+## The kind of harm one monster does: "cut", "blow", "arrow", "bite" or "fire".
+static func harm_of(monster: String) -> String:
+	var kind: String = str((rules()["from_monster"] as Dictionary).get(monster, ""))
+	if kind == "":
+		for l: String in MonsterFactory.row(monster).get("layers", []):
+			if l.begins_with("main_"):
+				kind = str((rules()["from_weapon"] as Dictionary).get(l, "cut"))
+	return kind if kind != "" else "cut"
+
+
 ## Rolls a new wound: {id, grade, by}, or {} when nothing fits. lowest is how little health was left, 0 to 1.
-static func roll(h: HeroData, lowest: float, met: Array[Dictionary], rng: DeterministicStream) -> Dictionary:
+## worst_by: the kind of monster that brought them that low. part: where they took the most, see Anatomy. Both may be unknown.
+static func roll(h: HeroData, lowest: float, met: Array[Dictionary], rng: DeterministicStream, worst_by: String = "", part: String = "") -> Dictionary:
 	var from: Dictionary = rng.pick(met) if not met.is_empty() else {"kind": "cut", "by": ""}
+	if worst_by != "":
+		from = {"kind": harm_of(worst_by), "by": from["by"]}
+	var limb: String = part.get_slice("_", 0)
 	var fits: Array = []
 	var others: Array = []
 	for id: String in Tables.table("injuries"):
 		var only: String = row(id).get("only_weapon", "")
 		if h.persistent_injuries.has(id) or (only != "" and only != h.weapon["kind"]):
 			continue
-		(fits if row(id)["kind"] == from["kind"] else others).append(id)
-	if fits.is_empty():
+		var does: bool = row(id)["kind"] == from["kind"] or (row(id).get("also", []) as Array).has(from["kind"])
+		(fits if does else others).append(id)
+	var there: Array = fits.filter(func(id: String) -> bool: return row(id)["part"] == limb)
+	if not there.is_empty():
+		fits = there
+	elif fits.is_empty():
 		fits = others
 	if fits.is_empty():
 		return {}

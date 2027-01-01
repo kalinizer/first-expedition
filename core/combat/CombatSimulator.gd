@@ -199,6 +199,7 @@ var hand_left: Array = []                # energy and slow time as the last step
 var _doing: String = ""                  # the technique whose blows are landing right now
 var _friends: Dictionary = {}            # uid -> the units of whoever they are bonded to; worked out when first needed
 var _warned: Dictionary = {}             # what the fairy has already called out -> when
+var body_seed: int = 0                   # where blows land, see Anatomy
 var _told: int = 0                       # how many of them the last tick already announced
 
 
@@ -208,6 +209,7 @@ func setup(blueprint: FloorBlueprint, squad: Array[HeroData], leader_id: String,
 	bp = blueprint
 	difficulty = diff
 	rng = stream
+	body_seed = stream.state             # only read: where a blow lands must not change what happens, see Anatomy
 	bonds = bond_manager
 	grief = grief_factor
 	plan = battle_plan.duplicate(true)
@@ -2874,10 +2876,13 @@ func _strike(u: CombatUnit, t: CombatUnit, factor: float) -> void:
 			if m != t and not m.dead and m.pos.distance_to(t.pos) <= float(combo["splash_radius"]) + m.radius:
 				m.hp -= dmg * float(combo["splash"])
 				u.damage_dealt += dmg * float(combo["splash"])
-				events.append({"t": "hit", "uid": m.uid, "by": u.uid, "amount": roundi(dmg * float(combo["splash"])), "crit": false})
+				events.append({"t": "hit", "uid": m.uid, "by": u.uid, "amount": roundi(dmg * float(combo["splash"])), "crit": false, "part": "body", "from": Anatomy.way_from(t, m)})
+				Anatomy.take(m, "body", dmg * float(combo["splash"]))
 				if m.hp <= 0.0:
 					_kill_monster(m, u)
-	events.append({"t": "hit", "uid": t.uid, "by": u.uid, "amount": roundi(dmg), "crit": crit})
+	var part: String = Anatomy.struck(self, u, t)
+	Anatomy.take(t, part, dmg)
+	events.append({"t": "hit", "uid": t.uid, "by": u.uid, "amount": roundi(dmg), "crit": crit, "part": part, "from": Anatomy.way_from(u, t)})
 	if not t.boss and t.windup < 0.0:
 		t.set_state("hit", true)
 	var own: bool = not h.weapon_broken() and u.scavenged == ""
@@ -3050,6 +3055,7 @@ func _hurt(t: CombatUnit, raw: float, by: CombatUnit, heavy: bool) -> void:
 		return
 	var dmg: float = maxf(1.0, raw - t.armor) * CombatRules.open_to(t, by.style)
 	var solid: float = 1.0
+	var part: String = Anatomy.struck(self, by, t)
 	var front: bool = t.facing.dot((by.pos - t.pos).normalized()) > 0.0
 	if not front and by.style == "melee" and not by.boss and not _narrow(t.pos):
 		dmg *= FLANK
@@ -3062,7 +3068,8 @@ func _hurt(t: CombatUnit, raw: float, by: CombatUnit, heavy: bool) -> void:
 		_wear(t, 9.0 if by.boss else 0.8)
 		if t.windup < 0.0:
 			t.set_state("block", true)
-		events.append({"t": "block", "uid": t.uid})
+		part = Anatomy.stopped_by(t)
+		events.append({"t": "block", "uid": t.uid, "by": by.uid, "part": part, "from": Anatomy.way_from(by, t)})
 		if h.effect("block_stun") > 0.0 and by.style == "melee" and not by.boss and rng.chance(h.effect("block_stun")):
 			by.stagger = maxf(by.stagger, 0.9)
 			by.windup = -1.0
@@ -3093,7 +3100,8 @@ func _hurt(t: CombatUnit, raw: float, by: CombatUnit, heavy: bool) -> void:
 	var was: float = t.ratio()
 	t.hp -= dmg
 	Lived.hurt(self, t, by, heavy, was, dmg)
-	events.append({"t": "hurt", "uid": t.uid, "amount": roundi(dmg)})
+	Anatomy.take(t, part, dmg)
+	events.append({"t": "hurt", "uid": t.uid, "by": by.uid, "amount": roundi(dmg), "part": part, "from": Anatomy.way_from(by, t), "heavy": heavy})
 	h.add_stress(dmg / t.max_hp * 15.0)
 	_practise(t, "pain_tolerance", 2)
 	if t.ratio() < t.lowest:
@@ -3396,7 +3404,7 @@ func to_dict() -> Dictionary:
 	for u: CombatUnit in units:
 		list.append(u.to_dict())
 	return {
-		"floor": bp.floor_number, "keepers": keepers.duplicate(), "rng": rng.state, "minds": minds.state, "ctl": ctl.to_dict(), "units": list, "shots": shots.duplicate(true),
+		"floor": bp.floor_number, "keepers": keepers.duplicate(), "rng": rng.state, "body_seed": body_seed, "minds": minds.state, "ctl": ctl.to_dict(), "units": list, "shots": shots.duplicate(true),
 		"telegraphs": telegraphs.duplicate(true), "drops": drops.duplicate(true), "hunter": hunter.duplicate(), "slighted": slighted.duplicate(), "pools": Lands.pools(self), "front": front.to_dict() if front != null else {}, "grudge": grudge.duplicate(), "keeper": keeper.duplicate(), "mood": mood.duplicate(), "guest": guest.duplicate(true), "time": time, "ticks": ticks, "next_uid": next_uid,
 		"next_wave": next_wave, "quiet": quiet, "reinforce_in": reinforce_in, "rush": rush, "shift_rest": shift_rest, "chained": chained.duplicate(), "outcome": outcome, "timeline": timeline.duplicate(true),
 		"grief": grief, "patrol": bp.patrol, "mission": bp.mission, "plan": plan.duplicate(true), "mock": mock, "mock_side": mock_side,
@@ -3414,6 +3422,7 @@ static func from_dict(d: Dictionary, blueprint: FloorBlueprint, heroes: Dictiona
 	s.bonds = bond_manager
 	s.rng = DeterministicStream.new(d["rng"])
 	s.minds = DeterministicStream.new(d.get("minds", 0))
+	s.body_seed = d.get("body_seed", d["rng"])
 	s.ctl.from_dict(d["ctl"])
 	s.keepers.assign(d.get("keepers", []))
 	var cast: Dictionary = heroes

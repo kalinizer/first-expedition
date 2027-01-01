@@ -2906,7 +2906,7 @@ func _elite_gems(r: Dictionary, pay: float) -> void:
 func _wound(u: CombatUnit, rng: DeterministicStream) -> String:
 	if u.lowest > 0.34 or not rng.chance(remap(clampf(u.lowest, 0.05, 0.34), 0.34, 0.05, 0.40, 0.95)):
 		return ""
-	var got: Dictionary = Wounds.roll(u.hero, u.lowest, Wounds.causes(raid.units), rng)
+	var got: Dictionary = Wounds.roll(u.hero, u.lowest, Wounds.causes(raid.units), rng, u.worst_by, Anatomy.worst(u.parts))
 	if got.is_empty():
 		return ""
 	# The wound names whoever really brought them that low, so the dossier and their memory agree

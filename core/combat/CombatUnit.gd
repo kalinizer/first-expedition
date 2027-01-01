@@ -100,6 +100,7 @@ var held_by: int = -1           # the fighter it cannot get past
 var arrows: int = -1            # left in the quiver, -1 when nobody has counted yet
 var aim_part: String = ""       # the part of a boss they were sent at
 var chain_by: int = -1          # who left the opening somebody else can use
+var parts: Dictionary = {}      # what each part of the body has taken in this fight, as a share of their health, see Anatomy
 var lived: Dictionary = {}      # what this fight has been like for them so far, see Lived. Written, never read by the fight
 
 const FIELDS: Array[String] = [
@@ -109,7 +110,7 @@ const FIELDS: Array[String] = [
 	"order_was_scary", "tag", "tag_left", "state", "state_time", "dead", "gone", "lowest", "awaken_rolled", "enraged",
 	"special_cd", "dodge_plan", "dodge_left", "damage_dealt", "helped", "slot", "slot_left", "scavenged", "hidden", "ambush",
 	"scavenged_hits", "path_i", "waited", "block_id", "lurker", "cornered", "sway", "saved_by", "saw", "worst_by", "worst_name", "beside", "wind", "winded", "band", "elite", "bound", "bleed",
-	"footing", "shield_down", "held_by", "arrows", "aim_part", "chain_by", "bleed_by", "watch", "scars", "cold", "lived", "borrowed", "way_on", "way_left",
+	"footing", "shield_down", "held_by", "arrows", "aim_part", "chain_by", "bleed_by", "watch", "scars", "cold", "lived", "borrowed", "way_on", "way_left", "parts",
 ]
 
 

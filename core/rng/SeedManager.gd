@@ -7,6 +7,7 @@ const STREAMS: Dictionary = {
 	"RAID": 7, "PROMOTION": 8, "SYNTHESIS": 9, "FORGE": 10, "LOBBY": 11, "DUEL": 12,
 	"GIFT": 13, "COMPOSE": 14, "DIG": 15, "EVENT": 16, "SHOP": 17, "MOCK": 18,
 	"CRAFT": 19, "DIG_USE": 20, "EVENT_CHOICE": 21, "PLANS": 22, "STORY": 23, "NATURE": 24, "DIMENSION": 25, "MINDS": 26, "CUT": 27, "LOOK": 28, "FACE": 29, "MISSION": 30, "RECALL": 31, "RANK": 32, "TRACE": 33, "ENGRAVE": 37, "ONE_WORLD": 38, "MASTER": 34, "SIDE_DOOR": 35, "NIGHT": 39, "TALK": 36, "TOWER_LOOK": 40, "TOWER_AIR": 41, "WARD": 42, "KIN": 43, "ELITE": 44, "BEFORE": 45, "LIFE": 46, "REMEMBER": 47, "REPUTE": 48, "FAIRY": 49, "COMPANY": 50, "VILLAGE": 65, "SEASON": 60, "SAGA": 66, "ANNALS": 67, "ERRAND": 68, "MOVE": 69, "ACCOUNT": 70, "MAP": 71, "PLACE": 72, "FORM": 73, "RUMOUR": 74, "CACHE": 75, "GROUND": 76, "PAIR": 77, "PARLEY": 78, "WISH": 80, "TAKEN": 81, "SURPRISE": 79, "MESH": 86, "LOST": 87, "WEATHER": 88, "WATCH": 89, "RIFT": 90, "COURSE": 91, "SALIN": 92, "SALIN_TOLD": 93, "THEFT": 94, "FATE": 95, "TOLDBOSS": 96, "OATH": 97,
+	"BODY": 98,                               # by blow, from the fight's own seed: where on the body it lands. See Anatomy
 	"VOW": 82,                                # by day: whether somebody swears something that morning, see Vows
 	"WAYBACK": 83,                            # by trip: whether the way home is a way of its own, and why. See WayBack
 	"ECHO": 84,                               # by day: whether a beaten boss stands there again, where, and which gap it has left open. See Echo
