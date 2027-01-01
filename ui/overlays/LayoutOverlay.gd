@@ -70,7 +70,7 @@ func _ground_for(id: String) -> String:
 	var open: Array[String] = c.spots_for(id)
 	if not open.is_empty():
 		return open[0]
-	var base: Dictionary = HomeDimension.row(c.dimension)["plan"]
+	var base: Dictionary = c.seed_plan()
 	for key: String in base["plots"]:
 		if Layout.building(c, key) == "" and HomePlan.fits(base, id, key):
 			return key
@@ -78,7 +78,7 @@ func _ground_for(id: String) -> String:
 
 
 func _plan() -> Dictionary:
-	return Layout.over(HomeDimension.row(GameState.session.citadel.dimension)["plan"], laid)
+	return Layout.over(GameState.session.citadel.seed_plan(), laid)
 
 
 func _exit_tree() -> void:
@@ -116,7 +116,7 @@ func _show() -> void:
 	if picked != "" and not _hover.is_empty():
 		var now: Dictionary = laid.duplicate()
 		now[picked] = _hover
-		plan = Layout.over(HomeDimension.row(c.dimension)["plan"], now)
+		plan = Layout.over(c.seed_plan(), now)
 	_house.show_plan(plan, picked, _why != "" and not _hover.is_empty(), not _hover.is_empty())
 	for b: Button in _turners:
 		b.visible = picked != ""
@@ -248,7 +248,7 @@ func _on_drag(at: Vector2) -> void:
 		return
 	var c: CitadelState = GameState.session.citadel
 	var to: Vector2 = _ground(at) + _grip
-	var base: Dictionary = HomeDimension.row(c.dimension)["plan"]
+	var base: Dictionary = c.seed_plan()
 	var t: int = Layout.ward_at(base, to)
 	_hover = Layout.rounded(t if t >= 0 else int(_hover["ward"]), to, float(_hover["yaw"]))
 	var now: Dictionary = laid.duplicate()

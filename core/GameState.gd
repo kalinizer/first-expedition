@@ -504,6 +504,14 @@ func start_dig(id: String) -> Dictionary:
 	return _done(session.start_dig(id), "start_dig", [id])
 
 
+func take_land(way: int) -> Dictionary:
+	return _done(session.take_land(way), "take_land", [way])
+
+
+func use_land(which: int, use: String) -> Dictionary:
+	return _done(session.use_land(which, use), "use_land", [which, use])
+
+
 func restore_ward(ward: int) -> Dictionary:
 	return _done(session.restore_ward(ward), "restore_ward", [ward])
 

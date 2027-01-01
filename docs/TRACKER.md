@@ -8,9 +8,9 @@ Audit of `docs/BUILD_LIST.md` against the code at commit `3a88ac2` (branch `agen
 
 | State | Count |
 |---|---|
-| done | 33 |
+| done | 36 |
 | partly | 102 |
-| missing | 170 |
+| missing | 167 |
 | blocked | 12 |
 | needs redesign | 0 |
 | total | 317 |
@@ -324,13 +324,13 @@ All 25 are size S in BUILD_LIST and are `partly` here. The list says only what i
 | 269 | Roof, wall, door and colour for each building, from what your world has | done | Dress.gd, DressPicker, data/dress.json; x_layout _dress; seen in the client | 266 | render/citadel/FacilityBuilder.gd, core/world/HomeWorld.gd, data/home.json | Pick a roof and colour; check the building changes |
 | 270 | The inside too: move beds, tables, shelves | missing | nothing found: searched furniture; ui/overlays/QuartersOverlay.gd:53 moves people between rooms, not furniture | 266 | ui/overlays/QuartersOverlay.gd, render/citadel/FacilityBuilder.gd | Move a bed; check it moves inside |
 | 271 | Trophies and finds from floors to put up where everybody sees them | done | data/garden.json trophies, GardenBuilder._trophy; x_layout; all ten seen in the client | 52 | render/citadel/SceneryBuilder.gd, core/world/Holdings.gd | Clear a floor; place a find on a wall; check it shows |
-| 272 | Trees, water and rock can be cleared, for work and time | missing | nothing found: searched clear trees, remove tree; render/world/Undergrowth.gd is scatter only | 266 | render/world/Surroundings.gd, render/world/Land.gd, ui/overlays/BuildOverlay.gd | Clear a tree; check it goes and the work takes time |
+| 272 | Trees, water and rock can be cleared, for work and time | done | Clear ground: marked in Paths and garden, dug by the crew, 2 scrap each, nothing grows back; x_outland, seen in client | 266 | render/world/Surroundings.gd, render/world/Land.gd, ui/overlays/BuildOverlay.gd | Clear a tree; check it goes and the work takes time |
 | 273 | Layouts to keep, name and change between | done | CitadelState.layouts, six by name, plus as you found it and as it was last; x_layout | 266 | core/world/HomePlan.gd, core/world/HomeMaker.gd, ui/overlays/BuildOverlay.gd | Save two layouts; switch between them |
 | 274 | Undo, and a test walk before it counts | done | Undo for every step, nothing counts until Done, a light runs the way from the beds; seen in the client | 266 | ui/overlays/BuildOverlay.gd, core/world/HomePlan.gd | Place, undo, then test walk; check state |
 | 275 | People have opinions about the layout: smithy too near beds, bench where the sun is | done | Place.over/moved, data/place.json; x_layout _place | 276 | core/ai/LobbyLife.gd, core/world/HomePlan.gd | Place a smithy near beds; check a line of complaint |
 | 276 | Where buildings stand changes noise, ways and neighbours | done | Place.gives through Neighbours (sleep, cots, ease, grief, drill), hedge or wall ends noise; x_layout _place | 266 | core/citadel/Neighbours.gd, core/world/HomePlan.gd, core/ai/LobbyUtilityAI.gd | Move a smithy; check noise and walk change |
-| 277 | Small ground outside the wall: field, graveyard, jetty | missing | nothing found: searched graveyard, jetty, field outside wall | 278 | core/world/HomePlan.gd, render/citadel/GroundBuilder.gd | Add a field; check it is placed outside the wall |
-| 278 | More land after a won boss | missing | nothing found: searched more land, expand ground after boss; core/world/HomePlan.gd:103 expand is a bounding box | 9 | core/world/HomePlan.gd, core/tower/BossMemory.gd | Win a boss; check new land appears |
+| 277 | Small ground outside the wall: field, graveyard, jetty | done | core/citadel/Outland.gd, LandOverlay: four pieces after Floors 5/10/20/30, the wall moves out, nothing scattered by chance jumps; x_outland, x_server, seen in client | 278 | core/world/HomePlan.gd, render/citadel/GroundBuilder.gd | Add a field; check it is placed outside the wall |
+| 278 | More land after a won boss | done | Field, graveyard, jetty or lookout on won land, with use and people at them; x_outland, seen in client (jetty itself not seen yet, built by the same code as the lookout) | 9 | core/world/HomePlan.gd, core/tower/BossMemory.gd | Win a boss; check new land appears |
 | 279 | Seasons, night lights and weather on what you built | partly | core/endgame/Seasons.gd (388 lines) exists, but it is on the Cut list (BUILD_LIST: Salin, seasons, cut or dark in friends build); night light on buildings not verified | 266 | core/endgame/Seasons.gd, render/world/Weather.gd, render/citadel/FacilityBuilder.gd | Turn on seasons; check lights at night |
 | 280 | A picture of your house from above, to share | done | ui/HousePicture.gd, button under Build; x_layout; seen in four worlds | 16 | render/citadel/ThreeTerraceCitadel.gd, ui/overlays/SettingsOverlay.gd | Take an overhead picture; check it saves |
 | 281 | A map of the Tower one can turn, with lights of cleared floors and names of who fell where | partly | ui/overlays/FloorMap.gd (210 lines) exists; turn, cleared-floor lights and names of the fallen not verified | 282 | ui/overlays/FloorMap.gd, ui/combat/LandMap.gd, core/tower/Taken.gd | Open the Tower map; check turn, lights and names |

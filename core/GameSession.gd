@@ -465,7 +465,7 @@ func assign_hero_to_station(id: String, station: String) -> Dictionary:
 	if not places.has(station):
 		return no("Nobody works there")
 	if station == "dig" and crew_job() == "":
-		return no("Nothing is being dug up. Choose a ruin first")
+		return no("There is nothing to dig or clear. Choose a ruin first")
 	if citadel.levels.has(station) and not citadel.built(station):
 		return no("The %s is not built yet" % CitadelState.rows()[station]["name"])
 	if h.station == station:
@@ -1344,9 +1344,30 @@ func ruin_state(id: String) -> Dictionary:
 	return ruins.get(id, RuinEngine.fresh())
 
 
-## What the people with shovels are at: the id of a ruin, "ward", or "".
+## What the people with shovels are at: the id of a ruin, "ward", "land", "clear" or "".
 func crew_job() -> String:
-	return "ward" if Wards.site(citadel) > 0 else _dig_site()
+	if Wards.site(citadel) > 0:
+		return "ward"
+	if _dig_site() != "":
+		return _dig_site()
+	return "land" if not Outland.site(citadel).is_empty() else "clear" if Garden.to_clear(citadel) >= 0 else ""
+
+
+## The work is done. Whoever was at it puts the shovel down.
+func crew_home() -> void:
+	for o: HeroData in heroes:
+		if o.station == "dig":
+			o.station = "barracks"
+			o.add_loyalty(3.0)
+
+
+## Ground outside the old wall, see Outland. way: which corner of the wall it lies at.
+func take_land(way: int) -> Dictionary:
+	return Outland.start(self, way)
+
+
+func use_land(which: int, use: String) -> Dictionary:
+	return Outland.make(self, which, "" if use == "open" else use)
 
 
 func restore_ward(ward: int) -> Dictionary:
@@ -1386,6 +1407,8 @@ func start_dig(id: String) -> Dictionary:
 		return no("Nobody can get up to it. The stairs are broken")
 	if crew_job() == "ward":
 		return no("The crew is clearing the way up. One site at a time")
+	if crew_job() == "land":
+		return no("The crew is at the new wall. One site at a time")
 	if _dig_site() != "":
 		return no("One hole at a time")
 	if citadel.gold < int(r["cost"]):
@@ -1411,10 +1434,7 @@ func _dig(h: HeroData, able: float) -> void:
 	st["state"] = RuinEngine.OPEN
 	renown += int(Tables.economy("renown_ruin"))
 	say("They have broken through. The %s is open." % RuinEngine.row(id)["name"], "good")
-	for o: HeroData in heroes:
-		if o.station == "dig":
-			o.station = "barracks"
-			o.add_loyalty(3.0)
+	crew_home()
 	if id == "lost_forge":
 		_read_plate()
 
@@ -3418,6 +3438,7 @@ func advance_hour() -> void:
 		everyone = ""
 		_dawn(rng)
 		Mannerisms.dawn(self)
+		Outland.dawn(self)
 	HomeDimension.hour(self)
 	Beds.hour(self)
 	Supper.hour(self)
@@ -3662,6 +3683,10 @@ func _do_hour(h: HeroData, veteran: bool, rested: bool, rng: DeterministicStream
 			h.fatigue = minf(100.0, h.fatigue + 5.5)
 			if crew_job() == "ward":
 				Wards.work(self)
+			elif crew_job() == "land":
+				Outland.work(self)
+			elif crew_job() == "clear":
+				Garden.work(self)
 			else:
 				_dig(h, able)
 		"Spar":

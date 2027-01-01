@@ -28,6 +28,11 @@ static var LINK_KIND: Array[String] = ["stairs", "stairs"]
 const LINKS_HOME: Array[Array] = [[0, 1], [1, 2]]
 ## The wall of each ward, 48 corners, where it is not round. Then the last number of its RING is its farthest corner.
 static var OUTLINE: Array[PackedVector2Array] = [PackedVector2Array(), PackedVector2Array(), PackedVector2Array()]
+## The same two as the seed made them, before any land was won. What grows, lies and stands about by chance follows these, so that
+## nothing in the world jumps to another place when the wall moves out. See Outland
+static var SEED_RING: Array[Vector3] = RING_HOME.duplicate()
+static var SEED_OUTLINE: Array[PackedVector2Array] = [PackedVector2Array(), PackedVector2Array(), PackedVector2Array()]
+static var land: Array = []
 const STAIR_WIDTH: float = 4.2
 ## The round plaza in front, where the lanterns stand.
 const LANTERN_PLAZA_HOME: Vector2 = Vector2(0, 25.6)
@@ -151,7 +156,7 @@ var _laid: Array = ["", 0, false]              # dimension and seed of what stan
 func _ready() -> void:
 	if get_child_count() == 0:
 		_laid = _wanted()
-		apply_layout(_laid[0], _laid[1], _laid[2], _laid[5], _laid[6])
+		apply_layout(_laid[0], _laid[1], _laid[2], _laid[5], _laid[6], _laid[7])
 		apply_wards(_laid[3])
 		_laid_by = get_instance_id()
 		_stand_up()
@@ -166,8 +171,8 @@ func _exit_tree() -> void:
 
 static func _wanted() -> Array:
 	var s: GameSession = null if Engine.is_editor_hint() else GameState.session
-	return ["", 0, false, [Wards.UNLOCKED, Wards.UNLOCKED], Quality.get_value("detail"), {}, []] if s == null or s.citadel.dimension == "" else [s.citadel.dimension, s.root, s.one_world,
-		[Wards.state(s.citadel, 2), Wards.state(s.citadel, 3)], Quality.get_value("detail"), s.citadel.laid.duplicate(true), s.citadel.garden.duplicate(true)]
+	return ["", 0, false, [Wards.UNLOCKED, Wards.UNLOCKED], Quality.get_value("detail"), {}, [], []] if s == null or s.citadel.dimension == "" else [s.citadel.dimension, s.root, s.one_world,
+		[Wards.state(s.citadel, 2), Wards.state(s.citadel, 3)], Quality.get_value("detail"), s.citadel.laid.duplicate(true), s.citadel.garden.duplicate(true), s.citadel.land.map(func(l: Dictionary) -> Dictionary: return {"way": l["way"], "done": l["done"], "use": l["use"]}.merged({"dead": mini(s.memorial.fallen.size(), 12)} if l["use"] == "graves" else {}))]
 
 
 ## What has been won back so far: from the session, so that a change of it builds the place again.
@@ -221,11 +226,11 @@ func fit_layout() -> void:
 	var want: Array = _wanted()
 	_laid_by = get_instance_id()
 	if want == _laid:
-		apply_layout(want[0], want[1], want[2], want[5], want[6])
+		apply_layout(want[0], want[1], want[2], want[5], want[6], want[7])
 		apply_wards(want[3])
 		return
 	_laid = want
-	apply_layout(want[0], want[1], want[2], want[5], want[6])
+	apply_layout(want[0], want[1], want[2], want[5], want[6], want[7])
 	apply_wards(want[3])
 	for c: Node in get_children():
 		remove_child(c)
@@ -361,7 +366,7 @@ static func _lay_cells(row: Dictionary) -> void:
 
 
 ## Moves the wards to where this dimension has them. Everything on a ward goes with it. "" puts it all back.
-static func apply_layout(id: String, root: int, own_sky: bool = false, laid: Dictionary = {}, laid_out: Array = []) -> void:
+static func apply_layout(id: String, root: int, own_sky: bool = false, laid: Dictionary = {}, laid_out: Array = [], won: Array = []) -> void:
 	if _pads_home.is_empty():
 		_pads_home = PADS.duplicate(true)
 		_rooms_home = ROOMS.duplicate(true)
@@ -379,7 +384,8 @@ static func apply_layout(id: String, root: int, own_sky: bool = false, laid: Dic
 	FLOOR.assign([LOW, MID, HIGH])
 	OUTLINE.assign([PackedVector2Array(), PackedVector2Array(), PackedVector2Array()])
 	WARD_DISTANCE = 46.0
-	_plan = Layout.over(row.get("plan", {}), laid)
+	land = won
+	_plan = Layout.over(Outland.over(row.get("plan", {}), won), laid)
 	garden = laid_out if not _plan.is_empty() else []
 	_walks = {}
 	_moves = {}
@@ -396,6 +402,12 @@ static func apply_layout(id: String, root: int, own_sky: bool = false, laid: Dic
 				var at: Array = row["flights"][f][e]
 				var ward: Vector3 = RING[f + e]
 				FLIGHTS[f][e] = Vector3(ward.x + float(at[0]), [LOW, MID, HIGH][f + e], ward.y + float(at[1]))
+	SEED_RING.assign(RING)
+	SEED_OUTLINE.assign(OUTLINE)
+	if not _plan.is_empty():
+		for i: int in 3:
+			SEED_RING[i].z = row["plan"]["radii"][i]
+			SEED_OUTLINE[i] = row["plan"]["outlines"][i]
 	_settle()
 	LANTERN_PLAZA = LANTERN_PLAZA_HOME + Vector2(_offset[0].x, _offset[0].z) if _plan.is_empty() else _plan["lanterns"]
 	for i: int in 3:
@@ -404,7 +416,7 @@ static func apply_layout(id: String, root: int, own_sky: bool = false, laid: Dic
 		WARD_FAR[i] = WARD_DISTANCE
 		if not _plan.is_empty():
 			_frame(i)
-	var v: Dictionary = row.get("island", {"focus": [-3, 3, -5], "distance": 154, "carry_focus": [1, 3, -9], "carry_distance": 88, "limits": [-46, -44, 92, 74]})
+	var v: Dictionary = (_plan if not _plan.is_empty() and not won.is_empty() else row).get("island", {"focus": [-3, 3, -5], "distance": 154, "carry_focus": [1, 3, -9], "carry_distance": 88, "limits": [-46, -44, 92, 74]})
 	ISLAND_FOCUS = Vector3(v["focus"][0], v["focus"][1], v["focus"][2])
 	ISLAND_DISTANCE = v["distance"]
 	CAMERA_FAR = maxf(160.0, ISLAND_DISTANCE + 4.0) if not _plan.is_empty() else 160.0
@@ -476,6 +488,8 @@ static func _lay_plan() -> void:
 		LINK_KIND.append(l["kind"])
 	WARD_DISTANCE = 52.0
 	for id: String in _plan["cells"]:
+		if not HomePlan.home(id).has_area():
+			continue                                 # it was not there in the first settlement: a field, the graves
 		_moves[id] = _move(id, _plan["cells"][id])
 
 
@@ -546,6 +560,21 @@ static func on_ward(p: Vector3, ward: int) -> bool:
 ## How far a ward reaches from its middle in this direction.
 static func edge(ward: int, way: Vector2) -> float:
 	return RING[ward].z if OUTLINE[ward].is_empty() else HomePlan.edge(OUTLINE[ward], Vector2(RING[ward].x, RING[ward].y), way.angle())
+
+
+## The same as the seed made it.
+static func seed_edge(ward: int, way: Vector2) -> float:
+	return SEED_RING[ward].z if SEED_OUTLINE[ward].is_empty() else HomePlan.edge(SEED_OUTLINE[ward], Vector2(SEED_RING[ward].x, SEED_RING[ward].y), way.angle())
+
+
+## Whether this is ground that was won, or within so many metres of it.
+static func on_land(p: Vector2, near: float = 0.0) -> bool:
+	for l: Dictionary in land:
+		if l["done"] and not SEED_OUTLINE[0].is_empty():
+			var new: PackedVector2Array = Outland.piece(SEED_OUTLINE[0], Vector2(SEED_RING[0].x, SEED_RING[0].y), l["way"])
+			if Geometry2D.is_point_in_polygon(p, new) or near > 0.0 and HomePlan._apart(new, p) < near:
+				return true
+	return false
 
 
 ## Ground height anywhere people walk, stairs included.
@@ -1027,6 +1056,14 @@ func show_ruins(sites: Array) -> void:
 	PADS["dig"] = {"at": RUINS[aim], "radius": 1.8} if aim != "" else {"at": Vector3(0, -50, 0), "radius": 0.01}
 	if WARDS.has(Wards.RESTORING):
 		PADS["dig"] = {"at": WARD_PADS["ward%d" % (WARDS.find(Wards.RESTORING) + 1)]["at"], "radius": 1.8}
+	elif planned() and not sites.any(func(r: Dictionary) -> bool: return r["state"] == "digging"):
+		var at: Array = land.filter(func(l: Dictionary) -> bool: return not l["done"])
+		var marks: Array = garden.filter(func(i: Dictionary) -> bool: return i["kind"] == "mark")
+		if not at.is_empty():
+			PADS["dig"] = {"at": OutlandBuilder.dig_at(at[0]["way"]), "radius": 1.8}
+		elif not marks.is_empty():
+			var p: Vector2 = Garden.points(marks[0])[0]
+			PADS["dig"] = {"at": Vector3(p.x, FLOOR[int(marks[0]["ward"])], p.y), "radius": 1.8}
 	for t: int in touched:
 		_raise(t, levels)
 	if not touched.is_empty():

@@ -1,0 +1,20 @@
+{
+ "_note": "Ground won outside the old wall (core/citadel/Outland.gd). floors: after each of these a piece of it may be taken in. gold and hours: what the first, second, third and fourth piece cost, in Gold and in hours of one person's work. uses: what can be made of it, one of each; size in metres along the wall and away from it; gives: see Neighbours.gives, food is rations each dawn.",
+ "floors": [5, 10, 20, 30],
+ "gold": [900, 2200, 4800, 8500],
+ "hours": [18, 26, 36, 48],
+ "uses": {
+  "field": {"name": "Field", "called": "the field", "gold": 250, "size": [8.0, 5.4], "gives": {"food": 3.0}, "text": "Food without a cook. About three rations every dawn, more where the land is good for it."},
+  "graves": {"name": "Graveyard", "called": "the graveyard", "gold": 200, "size": [7.6, 5.0], "gives": {"grief": -0.2}, "text": "A stone for everybody who was lost, with their name known to whoever goes there. Grief passes a fifth sooner."},
+  "jetty": {"name": "Jetty", "called": "the jetty", "gold": 400, "size": [3.2, 3.2], "gives": {"food": 1.0, "ease": 0.1}, "text": "Planks out over the water. A fish or two at dawn, and somewhere to sit where nobody talks."},
+  "lookout": {"name": "Lookout", "called": "the lookout", "gold": 300, "size": [3.2, 3.2], "gives": {"ease": 0.2}, "text": "Planks out over the drop. Nothing is made there. People who have sat on it come back easier."}
+ },
+ "begun": ["{a} drove the first stake outside the wall and looked back once, to see how far it was.", "They have begun outside the wall. {a} says the ground is better than in here.", "{a} paced it out twice and got two different numbers. They dig by the larger one."],
+ "done": ["The new ground is ours. The wall goes round it now.", "The last stone of the new wall is in. {a} sat down on it and would not be moved.", "There is room outside where there was none. {a} walked all of it, slowly, for no reason."],
+ "made": {
+  "field": ["The first rows are in. {a} has forbidden everybody to walk on them.", "{a} put the first seed in and stood there as if it would come up at once."],
+  "graves": ["{a} set the stones straight, and then did it again.", "The stones are up. {a} read every name out loud, once."],
+  "jetty": ["{a} sat on the last plank before the nails were cold.", "The jetty holds. {a} jumped on it to be sure."],
+  "lookout": ["{a} went to the end of the planks, looked down and came back without a word.", "The lookout holds. {a} jumped on it to be sure, and nobody thanked them."]
+ }
+}

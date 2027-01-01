@@ -5,7 +5,7 @@ class_name GardenBuilder extends RefCounted
 
 static func build(k: CitadelKit, list: Array, look: Dictionary, lamp: Color) -> void:
 	for item: Dictionary in list:
-		if item["kind"] != "way" and ThreeTerraceCitadel.ruined(item["ward"]) <= 0.0:
+		if not item["kind"] in ["way", "bare"] and ThreeTerraceCitadel.ruined(item["ward"]) <= 0.0:
 			_one(k, item, look, lamp)
 	k.at(Vector3.ZERO)
 	k.dyed = 0
@@ -32,6 +32,12 @@ static func _one(k: CitadelKit, item: Dictionary, look: Dictionary, lamp: Color)
 				k.piece(row["piece"], Vector3.ZERO, 0.0, Vector3((one + 0.04) / float(row["long"]), high, 1.0), {"trim": look["lip"]} if item["kind"] == "rail" else {"ashlar": look["wall"]} if item["kind"] == "wall" else {})
 		return
 	k.at(Vector3(at[0].x, y, at[0].y), float(item["deg"]))
+	if item["kind"] == "mark":                        # four pegs and a rope round what is to go
+		var c: Array[Vector3] = [Vector3(-1.3, 0, -1.3), Vector3(1.3, 0, -1.3), Vector3(1.3, 0, 1.3), Vector3(-1.3, 0, 1.3)]
+		for i: int in 4:
+			k.drum(c[i], 0.07, 0.05, 0.62, "logs", "planks", 6)
+			k.box_between(c[i] + Vector3(0, 0.5, 0), c[(i + 1) % 4] + Vector3(0, 0.5, 0), 0.05, 0.05, "rope")
+		return
 	if row.has("grows"):
 		GroundBuilder._plant(k, Vector3.ZERO, look["plant"][0], 3.0, DeterministicStream.new(int(item["line"][0]) * 31 + int(item["line"][1])))
 	if row.has("fire"):

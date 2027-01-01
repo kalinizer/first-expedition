@@ -77,7 +77,7 @@ static func problem(s: GameSession, ward: int) -> String:
 		return "They are already at it"
 	if not open(s.citadel, int(row(ward)["after"])):
 		return "The way up goes through the %s" % row(int(row(ward)["after"]))["name"]
-	if s.crew_job() != "":
+	if not s.crew_job() in ["", "clear"]:
 		return "The crew is digging elsewhere. One site at a time"
 	for n: Dictionary in needs(s, ward):
 		if not n["ok"]:

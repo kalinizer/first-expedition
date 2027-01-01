@@ -232,6 +232,7 @@ func _places(h: HeroData, wish: String) -> Array:
 		for s: Array in SPOTS["Dig"]:
 			out.append([c + (s[0] as Vector3), s[1], s[2]])
 		return out
+	out.append_array(OutlandBuilder.spots(wish))
 	if wish in ["Rest", "Lounge", "Own"] or not SPOTS.has(wish):        # a bench somebody put there for them is what they take first
 		for s: Array in Garden.seats(ThreeTerraceCitadel.garden):
 			out.append([Vector3(s[1].x, ThreeTerraceCitadel.FLOOR[s[0]], s[1].y), s[2], "sit"])

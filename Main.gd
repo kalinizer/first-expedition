@@ -27,6 +27,7 @@ var lost: LineLost                   # over everything while a server is out of 
 var screen: Control                  # the one overlay that may be open
 var picture_folders: Array = HousePicture.places()
 var _lifted: String = ""
+var _land_out: Array = []              # and the land won outside the wall
 var _garden_out: Array = []            # and what lay between the buildings
 var _laid_out: Dictionary = {}         # the layout the citadel was last dressed in
 var _held_at: Vector2
@@ -235,11 +236,12 @@ func _dress_citadel() -> void:
 	if citadel == null or GameState.session == null:
 		return
 	var s: GameSession = GameState.session
-	var stood: Array = [ThreeTerraceCitadel.WARDS.duplicate(), _laid_out, _garden_out]
+	var stood: Array = [ThreeTerraceCitadel.WARDS.duplicate(), _laid_out, _garden_out, _land_out]
 	_laid_out = s.citadel.laid.duplicate(true)
 	_garden_out = s.citadel.garden.duplicate(true)
+	_land_out = s.citadel.land.map(func(l: Dictionary) -> Array: return [l["way"], l["done"], l["use"]])
 	citadel.fit_layout()                       # a ward that was won back is a different place
-	if stood != [ThreeTerraceCitadel.WARDS, _laid_out, _garden_out] and crowd != null:
+	if stood != [ThreeTerraceCitadel.WARDS, _laid_out, _garden_out, _land_out] and crowd != null:
 		crowd.settle()
 	citadel.show_relics(s.memorial.relics.size())
 	citadel.show_lost(s.memorial.fallen.size())
@@ -375,6 +377,7 @@ func _open_build(focus: String = "", tab: String = "buildings") -> void:
 	b.layout_requested.connect(func(id: String) -> void: _next(open_layout.bind(id)))
 	b.room_requested.connect(func(id: String) -> void: _next(open_room.bind(id)))
 	b.garden_requested.connect(func() -> void: _next(open_garden))
+	b.land_requested.connect(func() -> void: _next(open_land))
 	b.picture_wanted.connect(take_picture)
 
 
@@ -396,7 +399,30 @@ func open_garden() -> void:
 	var o: GardenOverlay = GardenOverlay.make(citadel, camera, gestures)
 	camera.side_shift = 0.0
 	_push(o)
-	o.closed.connect(_dress_citadel)
+	var marked: int = Garden.marks(GameState.session.citadel)
+	o.closed.connect(func() -> void:
+		_dress_citadel()
+		if Garden.marks(GameState.session.citadel) > marked:      # somebody has to do it
+			_next(open_land))
+
+
+## Land outside the wall, and ground that is to be cleared: what the people with shovels are at when it is no ruin.
+func open_land() -> void:
+	if screen != null or citadel == null or not HomeDimension.planned(GameState.session.citadel.dimension):
+		return
+	if dossier != null and dossier.hero_id != "":
+		dossier.dismiss()
+	var o: LandOverlay = LandOverlay.make(citadel)
+	o.looked_at.connect(func(at: Vector3) -> void:
+		camera.goal_focus = at
+		camera.goal_distance = 44.0
+		camera.side_shift = -1.0)
+	o.changed.connect(_dress_citadel)
+	_push(o)
+	o.closed.connect(func() -> void:
+		camera.side_shift = 0.0
+		_dress_citadel()
+		_wide_shot())
 
 
 ## Carrying the buildings about. placing: one that is not up yet and is to be put somewhere.
@@ -917,7 +943,9 @@ func open_place(id: String) -> void:
 			elif Onboarding.revealed(GameState.session, id) or Onboarding.been_up(GameState.session):
 				_open_build(id)
 		"dig":
-			if Onboarding.revealed(GameState.session, "dig"):
+			if GameState.session.crew_job() in ["land", "clear"]:
+				open_land()
+			elif Onboarding.revealed(GameState.session, "dig"):
 				_open_build("", "ruins")
 		_ when id.begins_with("plot:"):
 			_open_build()

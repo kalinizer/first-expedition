@@ -87,7 +87,7 @@ static func _open(p: Vector2) -> bool:
 		var near: Vector2 = Geometry2D.get_closest_point_to_segment(p, Vector2(f[0].x, f[0].z), Vector2(f[1].x, f[1].z))
 		if near.distance_to(p) < ThreeTerraceCitadel.STAIR_WIDTH / 2.0 + 0.55:
 			return true
-	return false
+	return OutlandBuilder.open_at(p)
 
 
 static func ring_wall(k: CitadelKit, ward: int, floor_y: float, high: float, tile: String, lip: String, banner: String = "") -> void:

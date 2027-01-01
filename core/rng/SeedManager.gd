@@ -14,7 +14,8 @@ const STREAMS: Dictionary = {
 	"ECHO": 84,                               # by day: whether a beaten boss stands there again, where, and which gap it has left open. See Echo
 	"TESTROOM": 85,                           # by day: which side room opens and where; and one throw for each that is tried. See TestRooms
 	"LID": 110,
-	"TIC": 111,                                # by person: the habits they have at home, and who takes one up. See Mannerisms                               # by floor: whether a missed lid is found later. See WhyUs
+	"TIC": 111,                                # by person: the habits they have at home, and who takes one up. See Mannerisms
+	"OUTLAND": 112,                            # by hour: what somebody says about new land. See Outland
 }
 
 var root_seed: int = 0

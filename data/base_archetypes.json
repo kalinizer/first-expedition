@@ -50,8 +50,7 @@
    "0/chat",
    "1/beds",
    "2/step",
-   "2/beds"
-  ],
+   "2/beds", "0/field", "0/graves", "0/jetty", "0/lookout"],
   "tall": {
    "2/promotion": 4.3,
    "0/barracks": 2.6,

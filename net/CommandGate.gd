@@ -15,7 +15,7 @@ const COMMANDS: Dictionary = {
 	"choose_road": ["word", "word"], "ask_to_teach": ["word"], "ask_back": ["word"], "duel": ["word", "word"],
 	"start_expedition": ["count", "people", "word", "plan", "people", "word", "flag", "flag"], "start_mock": ["count", "people", "word", "plan", "word"],
 	"finish_expedition": [], "resolve_decision": ["word"], "enshrine_from_armory": ["count"], "give_gift": ["word", "word"], "compose_stone": [],
-	"craft_item": ["word"], "use_item": ["word", "word"], "start_dig": ["word"], "restore_ward": ["count"], "use_ruin": ["word", "word"],
+	"craft_item": ["word"], "use_item": ["word", "word"], "start_dig": ["word"], "restore_ward": ["count"], "take_land": ["count"], "use_land": ["count", "word"], "use_ruin": ["word", "word"],
 	"seek_engraving": ["word", "word"], "assign_terrace": ["word", "count"], "follow": ["word"], "spar": ["word", "word"], "sell_stones": ["count"], "turn_decree": ["word"],
 	"appoint": ["word", "word"], "wear": ["word", "count"], "dress_up": ["word", "look"], "keep_outfit": ["look"], "drop_outfit": ["count"], "set_overtime": ["word", "flag"], "dispatch_trainee": ["word"], "wait_until_dawn": [],
 	"hold_funeral": ["word"], "ask_not_to_swear": ["word"], "salin_switch": ["word", "flag"], "name_moment": ["count", "text"], "seat_table": ["words"], "watched_fight": ["words"], "swear_oath": ["word"], "enter_test_room": ["people"],

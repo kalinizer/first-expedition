@@ -203,7 +203,7 @@ func _garden() -> void:
 	var outline: PackedVector2Array = c.plan()["outlines"][0]
 	var laid: Array = []
 	var rng: DeterministicStream = DeterministicStream.new(7)
-	for kind: String in Garden.kinds().keys().filter(func(k: String) -> bool: return k != "trophy"):
+	for kind: String in Garden.kinds().keys().filter(func(k: String) -> bool: return not k in ["trophy", "bare"]):      # the one is won, the other dug: x_outland
 		for i: int in 400:
 			var p: Vector2 = Vector2(rng.range_f(-20, 20), rng.range_f(-4, 34))
 			var draws: bool = Garden.kinds()[kind].has("draw")
@@ -211,7 +211,7 @@ func _garden() -> void:
 			if Garden.wrong(c, laid + [it], 0) == "":
 				laid.append(it)
 				break
-	same(laid.size(), Garden.kinds().size() - 1, "there is room for one of each")
+	same(laid.size(), Garden.kinds().size() - 2, "there is room for one of each")
 	var gold: int = c.gold
 	var due: int = Garden.cost([], laid)
 	check(s.lay_garden(laid)["ok"] and c.gold == gold - due and due > 100, "and it costs what it says: %d" % due)

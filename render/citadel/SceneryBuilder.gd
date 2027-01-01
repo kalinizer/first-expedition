@@ -26,15 +26,15 @@ static func _down(look: Dictionary) -> float:
 static func _off(p: Vector2) -> float:
 	var best: float = INF
 	for t: int in 3:
-		var by: Vector2 = p - Vector2(ThreeTerraceCitadel.RING[t].x, ThreeTerraceCitadel.RING[t].y)
-		best = minf(best, by.length() - ThreeTerraceCitadel.edge(t, by))
+		var by: Vector2 = p - Vector2(ThreeTerraceCitadel.SEED_RING[t].x, ThreeTerraceCitadel.SEED_RING[t].y)
+		best = minf(best, by.length() - ThreeTerraceCitadel.seed_edge(t, by))
 	for f: Array in ThreeTerraceCitadel.FLIGHTS:
 		best = minf(best, Geometry2D.get_closest_point_to_segment(p, Vector2(f[0].x, f[0].z), Vector2(f[1].x, f[1].z)).distance_to(p) - 2.6)
 	return best
 
 
 static func _in_front(p: Vector2, wide: float) -> bool:
-	return ThreeTerraceCitadel.RING.any(func(g: Vector3) -> bool: return p.y > g.y and p.y < g.y + g.z + 26.0 and absf(p.x - g.x) < g.z + wide)
+	return ThreeTerraceCitadel.SEED_RING.any(func(g: Vector3) -> bool: return p.y > g.y and p.y < g.y + g.z + 26.0 and absf(p.x - g.x) < g.z + wide)
 
 
 # ------------------------------------------------------------------ what holds it up
@@ -230,17 +230,17 @@ static func land(k: CitadelKit, look: Dictionary, rng: DeterministicStream) -> v
 		if _off(p) < r + 2.5 or placed.any(func(o: Vector3) -> bool: return p.distance_to(Vector2(o.x, o.y)) < r + o.z + 2.0):
 			continue
 		placed.append(Vector3(p.x, p.y, r))
-		_outwork(k, look, p, r, rng.range_f(-1.5, 0.5) if _in_front(p, r) else rng.range_f(-1.0, 8.0), down, i, rng)
+		_outwork(k if not ThreeTerraceCitadel.on_land(p, r + 1.0) else CitadelKit.new(), look, p, r, rng.range_f(-1.5, 0.5) if _in_front(p, r) else rng.range_f(-1.0, 8.0), down, i, rng)
 
 
 ## One rock under all three wards, wooded where nothing was built.
 static func _mass(k: CitadelKit, look: Dictionary, down: float, rng: DeterministicStream) -> void:
 	var points: PackedVector2Array = []
-	for g: Vector3 in ThreeTerraceCitadel.RING:
+	for g: Vector3 in ThreeTerraceCitadel.SEED_RING:
 		points.append_array(IslandBuilder.circle(Vector2(g.x, g.y), g.z + 4.0, 24))
 	var hull: PackedVector2Array = Geometry2D.convex_hull(points)
 	var middle: Vector2 = Vector2.ZERO
-	for g: Vector3 in ThreeTerraceCitadel.RING:
+	for g: Vector3 in ThreeTerraceCitadel.SEED_RING:
 		middle += Vector2(g.x, g.y) / 3.0
 	var top: float = -1.15
 	var ground: String = _wild(look)
@@ -334,7 +334,7 @@ static func _outwork(k: CitadelKit, look: Dictionary, p: Vector2, r: float, y: f
 				k.piece("grave", Vector3(q.x, y, q.y), rng.range_f(-9, 9), Vector3.ONE * rng.range_f(0.9, 1.5))
 	# What is left of the bridge that led here
 	var near: Vector3 = ThreeTerraceCitadel.RING[0]
-	for g: Vector3 in ThreeTerraceCitadel.RING:
+	for g: Vector3 in ThreeTerraceCitadel.SEED_RING:
 		if p.distance_to(Vector2(g.x, g.y)) - g.z < p.distance_to(Vector2(near.x, near.y)) - near.z:
 			near = g
 	var d: Vector2 = (Vector2(near.x, near.y) - p).normalized()
@@ -359,7 +359,7 @@ static func scatter(k: CitadelKit, look: Dictionary, rng: DeterministicStream) -
 		var h: float = (rng.range_f(2.5, 7.0) if near else rng.range_f(9.0, 26.0)) * size
 		if _in_front(p, 3.0):
 			h *= 0.4
-		_thing(k, look["around"], Vector3(p.x, maxf(down, Surroundings.foot(p, 1.0)), p.y), h, size * (1.0 if near else 2.0), i, rng)
+		_thing(k if not ThreeTerraceCitadel.on_land(p, 4.0) else CitadelKit.new(), look["around"], Vector3(p.x, maxf(down, Surroundings.foot(p, 1.0)), p.y), h, size * (1.0 if near else 2.0), i, rng)
 
 
 static func _thing(k: CitadelKit, kind: String, p: Vector3, h: float, s: float, i: int, rng: DeterministicStream) -> void:

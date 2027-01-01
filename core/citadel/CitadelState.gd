@@ -21,6 +21,11 @@ var garden: Array[Dictionary] = []:          # paths, fences, lamps and flowers 
 	set(v):
 		garden = v
 		_plan_now = {}
+var cleared_hours: float = 0.0   # of work on the spot that is being cleared, see Garden.work
+var land: Array[Dictionary] = []:            # ground taken in outside the old wall, see Outland
+	set(v):
+		land = v
+		_plan_now = {}
 var dress: Dictionary = {}       # what buildings were chosen to be made of, see Dress
 var _plan_now: Dictionary = {}
 var _plan_for: String = ""
@@ -111,9 +116,14 @@ func plan() -> Dictionary:
 		return {}
 	if _plan_now.is_empty() or _plan_for != dimension:
 		_plan_for = dimension
-		_plan_now = Layout.over(HomeDimension.row(dimension)["plan"], laid).duplicate()
+		_plan_now = Layout.over(seed_plan(), laid).duplicate()
 		_plan_now["garden"] = garden
 	return _plan_now
+
+
+## The same before anything was moved, with the land that was won.
+func seed_plan() -> Dictionary:
+	return Outland.over(HomeDimension.row(dimension).get("plan", {}), land)
 
 
 ## The building that shares ground with this one, or "".
@@ -208,7 +218,7 @@ func upgrade(station: String, price: int = -1) -> bool:
 
 func to_dict() -> Dictionary:
 	return {"gold": gold, "gems": gems, "rations": rations, "fare": fare, "scrap": scrap, "stones": stones, "panic": lobby_panic,
-		"levels": levels.duplicate(), "plots": plots.duplicate(), "laid": laid.duplicate(true), "laid_before": laid_before.duplicate(true), "layouts": layouts.duplicate(true), "dress": dress.duplicate(true), "garden": garden.duplicate(true), "armory": armory.duplicate(true), "armours": armours.duplicate(true),
+		"levels": levels.duplicate(), "plots": plots.duplicate(), "laid": laid.duplicate(true), "laid_before": laid_before.duplicate(true), "layouts": layouts.duplicate(true), "dress": dress.duplicate(true), "garden": garden.duplicate(true), "land": land.duplicate(true), "cleared_hours": cleared_hours, "armory": armory.duplicate(true), "armours": armours.duplicate(true),
 		"elements": elements.duplicate(), "stock": stock.duplicate(), "blueprints": blueprints.duplicate(), "dimension": dimension, "wards": wards.duplicate(true), "decrees": decrees.duplicate(), "revolt": revolt.duplicate(true), "officers": officers.duplicate(true)}
 
 
@@ -226,6 +236,8 @@ func from_dict(d: Dictionary) -> void:
 	laid_before = (d.get("laid_before", {}) as Dictionary).duplicate(true)
 	layouts.assign((d.get("layouts", []) as Array).duplicate(true))
 	garden = Garden.read_all(d.get("garden", []))
+	land = Outland.read_all(d.get("land", []))
+	cleared_hours = float(d.get("cleared_hours", 0.0))
 	dress = (d.get("dress", {}) as Dictionary).duplicate(true)
 	dimension = d.get("dimension", "")
 	armory.assign((d["armory"] as Array).duplicate(true))
