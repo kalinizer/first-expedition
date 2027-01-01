@@ -19,6 +19,11 @@ func _ready() -> void:
 		left.add_child(_slider(row[0], row[1]))
 	left.add_child(_switch("All sound", func() -> bool: return not Sound.mute, func() -> void: Sound.set_mute(not Sound.mute), "sound", "mute"))
 	left.add_child(UiKit.pad(UiKit.section("Screen"), 0, 6, 0, 0))
+	left.add_child(_levels())
+	left.add_child(_switch("Save battery", func() -> bool: return Pace.saver, func() -> void:
+		Pace.set_saver(not Pace.saver)
+		_save("saver", Pace.saver), "check", "cross"))
+	left.add_child(UiKit.para("30 pictures a second instead of 60. Less heat, and steadier on older phones.", 13))
 	left.add_child(_switch("Moving menus", func() -> bool: return UiKit.motion, func() -> void:
 		UiKit.motion = not UiKit.motion
 		_save("motion", UiKit.motion), "play", "pause"))
@@ -53,6 +58,11 @@ func _ready() -> void:
 	var tell: Button = UiKit.button("Report a problem", "", _report, "alert")
 	tell.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	right.add_child(UiKit.row([tell, UiKit.grow(_told)], 12))
+	if GameState.session != null and GameState.link == null:
+		var kept: Label = UiKit.para("One file with your account in it, for another device or to put away. It opens from the first screen, and never turns back time.", 13)
+		var copy: Button = UiKit.button("Copy of the save", "", func() -> void: CopyOfSave.keep(func(words: String) -> void: kept.text = words), "log")
+		copy.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		right.add_child(UiKit.row([copy, UiKit.grow(kept)], 12))
 	var terms: Button = UiKit.button("Terms", "", func() -> void: add_child(TermsPage.new()), "log")
 	terms.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	right.add_child(UiKit.row([terms, UiKit.grow(UiKit.para("What %s says it owes you. Part of the story." % Tables.word("client"), 13))], 12))
@@ -87,6 +97,25 @@ func _report() -> void:
 		OS.shell_show_in_file_manager(ProjectSettings.globalize_path(path))
 
 
+## How much the picture may cost. It takes hold at once; only the finer models wait until the next place is built.
+func _levels() -> Control:
+	var say: Label = UiKit.para("", 13)
+	var line: HBoxContainer = UiKit.row([], 4)
+	var all: ButtonGroup = ButtonGroup.new()
+	Quality.get_value("scale")
+	for l: String in Quality.LEVELS:
+		var b: Button = UiKit.button(l.capitalize(), "", Callable())
+		b.toggle_mode = true
+		b.button_group = all
+		b.button_pressed = l == Quality.level
+		b.pressed.connect(func() -> void:
+			Quality.set_level(l)
+			say.text = Quality.LABELS[l])
+		line.add_child(UiKit.grow(b))
+	say.text = Quality.LABELS[Quality.level]
+	return UiKit.col([line, say], 4)
+
+
 ## A name, and a button that says what it is now.
 func _switch(text: String, now: Callable, flip: Callable, sign_on: String, sign_off: String) -> Control:
 	var b: Button = UiKit.button("", "", Callable(), sign_on)
@@ -114,6 +143,7 @@ static func load_client() -> void:
 	Captions.on = bool(c.get_value("client", "captions", false))
 	ArenaView.numbers = bool(c.get_value("client", "fight_numbers", true))
 	GameState.slow_when_falling = bool(c.get_value("client", "slow_when_falling", true))
+	Pace.set_saver(bool(c.get_value("client", "saver", false)))
 
 
 static func _save(key: String, value: bool) -> void:

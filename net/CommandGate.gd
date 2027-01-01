@@ -10,15 +10,15 @@ const PATH: int = 64                      # points in one drawn path
 ## command -> the kinds of its arguments, see _read()
 const COMMANDS: Dictionary = {
 	"name_base": ["text"], "summon": ["word"], "emergency_levy": [], "dismiss": ["word"], "assign_hero_to_station": ["word", "word"],
-	"order_everyone": ["word"], "fill_posts": [], "upgrade_facility": ["word", "word"], "lay_out": ["laid"], "keep_layout": ["text"], "lay_garden": ["garden"], "dress_building": ["word", "word", "word"], "forge_weapon": ["gear", "share"], "equip": ["word", "count"],
+	"order_everyone": ["word"], "fill_posts": [], "upgrade_facility": ["word", "word"], "lay_out": ["laid"], "keep_layout": ["text"], "lay_garden": ["garden"], "move_inside": ["word", "word", "count", "count", "count"], "dress_building": ["word", "word", "word"], "forge_weapon": ["gear", "share"], "equip": ["word", "count"],
 	"repair": ["word"], "treat": ["word", "word"], "commit_synthesis": ["word", "word"], "synthesize": ["word", "people"], "start_promotion": ["word", "word"], "conclude_promotion": [], "speak_in_chamber": ["word"], "face_room": ["count", "flag"],
 	"choose_road": ["word", "word"], "ask_to_teach": ["word"], "ask_back": ["word"], "duel": ["word", "word"],
 	"start_expedition": ["count", "people", "word", "plan", "people", "word", "flag", "flag"], "start_mock": ["count", "people", "word", "plan", "word"],
 	"finish_expedition": [], "resolve_decision": ["word"], "enshrine_from_armory": ["count"], "give_gift": ["word", "word"], "compose_stone": [],
-	"craft_item": ["word"], "use_item": ["word", "word"], "start_dig": ["word"], "restore_ward": ["count"], "use_ruin": ["word", "word"],
+	"craft_item": ["word"], "use_item": ["word", "word"], "start_dig": ["word"], "restore_ward": ["count"], "take_land": ["count"], "use_land": ["count", "word"], "use_ruin": ["word", "word"],
 	"seek_engraving": ["word", "word"], "assign_terrace": ["word", "count"], "follow": ["word"], "spar": ["word", "word"], "sell_stones": ["count"], "turn_decree": ["word"],
 	"appoint": ["word", "word"], "wear": ["word", "count"], "dress_up": ["word", "look"], "keep_outfit": ["look"], "drop_outfit": ["count"], "set_overtime": ["word", "flag"], "dispatch_trainee": ["word"], "wait_until_dawn": [],
-	"hold_funeral": ["word"], "ask_not_to_swear": ["word"], "salin_switch": ["word", "flag"], "name_moment": ["count", "text"], "seat_table": ["words"], "watched_fight": ["words"], "swear_oath": ["word"], "enter_test_room": ["people"],
+	"hold_funeral": ["word"], "speak_for": ["word", "word"], "strike_name": ["word"], "name_place": ["word", "word"], "ask_not_to_swear": ["word"], "salin_switch": ["word", "flag"], "name_moment": ["count", "text"], "seat_table": ["words"], "watched_fight": ["words"], "swear_oath": ["word"], "enter_test_room": ["people"],
 	"ask_about": ["count", "word"], "set_right": ["count", "word", "word"], "ask_school": ["word", "word"], "try_school": ["word", "word", "word", "word"],
 	"market_buy": ["word", "count"], "market_sell": ["word", "count"], "steer": ["count"], "send_food": ["word"], "set_guarded": ["word", "flag"], "answer_proposal": ["word", "flag"], "hear": ["word"],
 	"clear_report": [], "live": ["count"], "come_back": [],          # the server does these itself

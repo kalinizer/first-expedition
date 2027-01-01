@@ -31,6 +31,7 @@ var _mind_share: float = 1.0
 var _place: Label
 var _place_card: Control
 var _gear: Button
+var _touches: Array[Array] = []         # [what is read, the button that takes the touch over it]
 var _top_row: Array[Control] = []  # what stands beside each other up there, from left to right
 var _stores: Control               # everything that hangs from the top
 var _whose_place: Label
@@ -214,16 +215,27 @@ func _hot(over: Control, on_press: Callable) -> void:
 		b.add_theme_stylebox_override(state, StyleBoxEmpty.new())
 	b.pressed.connect(on_press)
 	add_child(b)
-	var fit: Callable = func() -> void:
-		var wide: float = maxf(over.size.x + 8.0, UiKit.TOUCH)
-		b.size = Vector2(wide, UiKit.TOUCH)
-		b.position = Vector2(clampf(over.global_position.x - global_position.x + over.size.x / 2.0 - wide / 2.0, 0.0, maxf(0.0, size.x - wide)), 0)
-		b.visible = over.is_visible_in_tree()
+	_touches.append([over, b])
+	var fit: Callable = _fit_touch.bind(over, b)
 	over.resized.connect(fit)
 	over.item_rect_changed.connect(fit)
 	over.visibility_changed.connect(fit)
-	resized.connect(fit)
+	if not resized.is_connected(_fit_touches):
+		resized.connect(_fit_touches)
 	fit.call_deferred()
+
+
+func _fit_touches() -> void:
+	for t: Array in _touches:
+		_fit_touch(t[0], t[1])
+
+
+## A method and no lambda: a deferred call to a method is dropped when the screen is gone by then, a lambda complains.
+func _fit_touch(over: Control, b: Button) -> void:
+	var wide: float = maxf(over.size.x + 8.0, UiKit.TOUCH)
+	b.size = Vector2(wide, UiKit.TOUCH)
+	b.position = Vector2(clampf(over.global_position.x - global_position.x + over.size.x / 2.0 - wide / 2.0, 0.0, maxf(0.0, size.x - wide)), 0)
+	b.visible = over.is_visible_in_tree()
 
 
 ## The name of the base and how hard its world is. Both can change while the screen stands.

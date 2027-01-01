@@ -13,6 +13,8 @@ const NEARER: float = 0.74             # old friends who stand side by side clos
 const WITHIN: float = 2.3              # friends standing this far apart or less step toward each other
 const TO_SUPPER: float = 1.7           # nobody dawdles to the table
 const EVENING: Array[int] = [16, 20, 21]
+## Where the half done work of each post lies, by the first standing place of what is done there.
+const WORK_AT: Dictionary = {"barracks": "Lounge", "yard": "Train", "smithy": "Craft", "mess": "Cook", "infirmary": "Heal", "workshop": "Build", "altar": "Compose", "tactics": "Study", "arena": "Spar", "dig": "Dig"}
 const PIPS: Dictionary = {"sweat": 0, "spark": 1, "eye": 2, "quarrel": 3, "sleep": 4, "bowl": 5, "pot": 6, "swords": 7, "words": 8, "candle": 9, "cloud": 10,
 	"letter": 11, "seat": 12, "cross": 13, "shovel": 14, "saw": 15, "gem": 16, "map": 17, "book": 18, "no": 19}
 ## What floats, small, over whoever does it. The larger marks are for what the Master can do something about, and take its place.
@@ -84,12 +86,18 @@ var _feuds_in: float = 0.0
 var _lessons: Dictionary = {}          # hero id -> its place in "Lesson" above, or -1 for a lesson at a post
 var _said: Dictionary = {}             # hero id -> the words over their head
 var _talk: Dictionary = {}             # two people speaking to each other: {who: [id, id], lines, at, left}. One pair at a time
+var feelings: HomeFeelings = HomeFeelings.new()
+var _touched: String = ""
 var _quiet: float = 6.0                # seconds until somebody may begin
 var _board: SupperBoard
 var _seats: Dictionary = {}            # hero id -> seat, while the table is laid
 var _visits: Dictionary = {}           # hero id -> {kind: "stop" or "sit", at, face}, see Visits
 var _habits: Dictionary = {}           # hero id -> their habits, as rows of data/mannerisms.json
 var _asked_at: String = ""             # what the three above were worked out for
+var _scarves: Dictionary = {}          # hero id -> the ring round their neck, of somebody dead
+var _work: Node3D                      # what the dead left half done
+var _signs: Node3D                     # the places that go by a dead name
+var _wraps: Dictionary = {}            # hero id -> the cloth round their head since they nearly died
 var _heard_at: float = -10.0           # when the last habit was heard, so that a full yard is not a din
 static var _heard: Dictionary = {}     # exchange id -> when, so that an hour goes by before it is said again. Outlives a rebuilt base
 
@@ -217,6 +225,15 @@ static func moved(table: Dictionary, wish: String) -> Array:
 	return out
 
 
+## Every place under the open sky where somebody sits down and no furniture of a building stands under them.
+static func open_seats() -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	for s: Array in moved(SPOTS, "Lounge") + moved(SPOTS, "Own") + moved(SPOTS, "Brood") + moved(KEEP_SPOTS, "Lounge"):
+		if s[2] == "sit" and not _too_close(s[0], out, 0.3):
+			out.append(s[0])
+	return out
+
+
 func _places(h: HeroData, wish: String) -> Array:
 	if wish == "Sleep":
 		return _beds(h)
@@ -232,6 +249,7 @@ func _places(h: HeroData, wish: String) -> Array:
 		for s: Array in SPOTS["Dig"]:
 			out.append([c + (s[0] as Vector3), s[1], s[2]])
 		return out
+	out.append_array(OutlandBuilder.spots(wish))
 	if wish in ["Rest", "Lounge", "Own"] or not SPOTS.has(wish):        # a bench somebody put there for them is what they take first
 		for s: Array in Garden.seats(ThreeTerraceCitadel.garden):
 			out.append([Vector3(s[1].x, ThreeTerraceCitadel.FLOOR[s[0]], s[1].y), s[2], "sit"])
@@ -346,7 +364,106 @@ func _look_around(s: GameSession) -> void:
 			stools.append(at + Vector3(0.8, 0, 0.12))
 			_visits[v["sitter"]] = {"kind": "sit", "at": stools[-1], "face": Vector2(-0.45, -1).normalized()}
 	_board.set_stools(stools)
+	_lay_work(s)
+	_tie_scarves(s)
+	_wrap_heads(s)
+	_put_signs(s)
 
+
+## A post with the name on it, and at the lantern whatever was brought from what killed them.
+func _put_signs(s: GameSession) -> void:
+	if _signs != null:
+		_signs.queue_free()
+	_signs = Node3D.new()
+	add_child(_signs)
+	var k: CitadelKit = CitadelKit.new()
+	var any: bool = false
+	for i: int in s.memorial.fallen.size():
+		var f: Dictionary = s.memorial.fallen[i]
+		if f.has("piece"):
+			var lantern: Vector3 = ThreeTerraceCitadel.lantern_at(clampi(i, 0, ThreeTerraceCitadel.LANTERNS - 1))
+			k.drum(lantern + Vector3(0.28, 0, 0.3), 0.09, 0.05, 0.16, "dark_wood", "linen", 5)
+			any = true
+		if not f.has("place"):
+			continue
+		for p: Dictionary in Marking.places():
+			if p["id"] != f["place"]:
+				continue
+			var at: Vector3 = (SPOTS[p["post"]][0][0] as Vector3) + Vector3(-0.9, 0, 0.7)
+			k.drum(at, 0.07, 0.07, 1.1, "dark_wood", "dark_wood", 6)
+			any = true
+			var tag: Label3D = Label3D.new()
+			tag.text = Marking.sign_of(f)
+			tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+			tag.font = UiKit.font("title")
+			tag.font_size = 40
+			tag.outline_size = 12
+			tag.pixel_size = 0.012
+			tag.position = at + Vector3(0, 1.45, 0)
+			_signs.add_child(tag)
+	if any:
+		_signs.add_child(k.node())
+
+
+## What the dead left half done stands beside the place where they did it.
+func _lay_work(s: GameSession) -> void:
+	var k: CitadelKit = CitadelKit.new()
+	var taken: Dictionary = {}
+	var any: bool = false
+	for w: Dictionary in Keepsake.standing(s):
+		var post: String = str(WORK_AT.get(w["at"], "Lounge"))
+		var n: int = int(taken.get(post, 0))
+		taken[post] = n + 1
+		var at: Vector3 = (SPOTS[post][0][0] as Vector3) + Vector3(-1.1 - n * 0.9, 0, -0.5)
+		k.drum(at, 0.34, 0.34, 0.5, "dark_wood", "planks", 8)
+		k.drum(at + Vector3(0, 0.5, 0), 0.24, 0.16, 0.14, "linen", "linen", 7)
+		k.drum(at + Vector3(0.12, 0.64, 0.05), 0.07, 0.07, 0.3, "planks", "planks", 6)
+		any = true
+	if _work != null:
+		_work.queue_free()
+		_work = null
+	if any:
+		_work = k.node()
+		add_child(_work)
+
+
+func _wrap_heads(s: GameSession) -> void:
+	for id: String in _wraps.keys():
+		if s.hero(id) == null or Changed.kind(s.hero(id)) != "wrap":
+			(_wraps[id] as Node).queue_free()
+			_wraps.erase(id)
+	for h: HeroData in s.heroes:
+		if Changed.kind(h) == "wrap" and not _wraps.has(h.hero_id):
+			_wraps[h.hero_id] = _ring(0.17, 0.27, Color("e8e2d2"))
+
+
+func _ring(inner: float, outer: float, colour: Color) -> MeshInstance3D:
+	var ring: TorusMesh = TorusMesh.new()
+	ring.inner_radius = inner
+	ring.outer_radius = outer
+	ring.rings = 12
+	ring.ring_segments = 6
+	var paint: StandardMaterial3D = StandardMaterial3D.new()
+	paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	paint.albedo_color = colour
+	var node: MeshInstance3D = MeshInstance3D.new()
+	node.mesh = ring
+	node.material_override = paint
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(node)
+	return node
+
+
+func _tie_scarves(s: GameSession) -> void:
+	for id: String in _scarves.keys():
+		var h: HeroData = s.hero(id)
+		if h == null or h.wears.is_empty():
+			(_scarves[id] as Node).queue_free()
+			_scarves.erase(id)
+	for h: HeroData in s.heroes:
+		if h.wears.is_empty() or _scarves.has(h.hero_id):
+			continue
+		_scarves[h.hero_id] = _ring(0.12, 0.23, Carriage.colour(h.wears["visual"]))
 
 ## In front of the empty bed while it stands out, and in front of their lantern after.
 func _mourning_place(s: GameSession, v: Dictionary) -> Vector3:
@@ -496,6 +613,14 @@ func _process(real: float) -> void:
 	var delta: float = GameState.lobby_delta(real)
 	_lived += delta
 	_read += real if delta > 0.0 else 0.0
+	feelings.now += real                # a hand is felt in real time, also while the lobby stands still
+	var under: String = lifted if lifted != "" else selected
+	if under != _touched:
+		if _touched != "" and lifted == "" and actors.has(_touched):
+			feelings.lay_hand(_touched)     # let go again: a last look up
+		if under != "":
+			feelings.lay_hand(under)
+		_touched = under
 	marks.begin()
 	var eye: MasterCamera = get_viewport().get_camera_3d() as MasterCamera
 	# Over the whole home a person is a few dozen pixels tall: their joints move on in every second picture, their place in every one
@@ -529,6 +654,7 @@ func _process(real: float) -> void:
 			_feuds_in = 0.25
 			_pair_up(s)
 			_draw_together(s)
+			feelings.look_about(actors, s.bonds.ties)
 		_converse(s, real if delta > 0.0 else 0.0)
 		_sew_newcomers(s)
 		for h: HeroData in s.heroes:
@@ -876,6 +1002,9 @@ func _draw(s: GameSession, h: HeroData, a: Dictionary, delta: float) -> void:
 	var habit: Dictionary = a.get("habit", {})
 	a["lean"] = (a.get("lean", Vector3.ZERO) as Vector3).move_toward(a.get("lean_to", Vector3.ZERO) if still else Vector3.ZERO, delta * 0.7)
 	pos += a["lean"]
+	if Changed.kind(h) == "limp" and state == "walk":
+		pos.y -= 0.11 * maxf(0.0, sin(_lived * 7.0))      # down on the bad leg
+		pos.x += 0.05 * sin(_lived * 7.0)
 	if habit.has("sway"):
 		pos.x += float(habit["sway"]) * sin(_lived * 2.4)
 	if not (a["path"] as Array).is_empty() or float(a["lane"]) != 0.0:
@@ -931,11 +1060,21 @@ func _draw(s: GameSession, h: HeroData, a: Dictionary, delta: float) -> void:
 	if not doing in ["sleep", "cot"]:
 		marks.shadow(Vector3(pos.x, pos.y if still else ThreeTerraceCitadel.height_at(pos.x, pos.z), pos.z) if h.hero_id != lifted else lifted_at, 0.48)
 	_speak(s, h, head, still and h.hero_id != lifted)
-	var mood: String = _face_of(h, a, doing)
+	var shows: Dictionary = {"worn": worn["dull"], "asleep": doing in ["sleep", "cot", "sleep_rough"], "calm": true}
+	feelings.face(h, actors, {"doing": doing, "state": state, "mate": a["mate"], "lifted": h.hero_id == lifted, "selected": h.hero_id == selected, "speaker": _speaker(),
+		"talks": not _talk.is_empty() and (_talk["who"] as Array).has(h.hero_id), "arrives": "" if arrivals.is_empty() else str(arrivals.keys()[0]), "sorrow": s.mourning.has(h.hero_id)}, shows)
+	if _scarves.has(h.hero_id):
+		var ring: Node3D = _scarves[h.hero_id]
+		ring.visible = not doing in ["sleep", "cot", "sleep_rough"]
+		ring.position = Vector3(pos.x, head.y - 0.95 * SIZE, pos.z)
+	if _wraps.has(h.hero_id):
+		var cloth: Node3D = _wraps[h.hero_id]
+		cloth.visible = not doing in ["sleep", "cot", "sleep_rough"]
+		cloth.position = Vector3(pos.x, head.y - 0.38 * SIZE, pos.z)
 	if state == "walk":
 		state = ModularSpriteAssembler.gait(1.0, worn["leg"])
 	figures.add(h.hero_id, layers, worn["row"], draw_at, state, float(a["t"]), look, delta, flash, fade, 0.0, size,
-		{"mood": mood, "worn": worn["dull"], "asleep": doing in ["sleep", "cot", "sleep_rough"], "calm": true}.merged(worn["own"]))
+		shows.merged(worn["own"]))
 	# Marks over a head only when the Master can do something about it
 	if h.stress >= 85.0:
 		_pip_rows.append([head, "sweat"])
@@ -994,17 +1133,9 @@ static func _dressed_for(worn: Dictionary, doing: String) -> Array[String]:
 	return known[doing]
 
 
-## What their face says while they stand still, for sheets that can draw it.
-static func _face_of(h: HeroData, a: Dictionary, doing: String) -> String:
-	if a["mate"] != "":
-		return "angry"
-	if doing == "lifted":
-		return "shocked"
-	if h.stress >= 70.0 or doing in ["kneel", "cot"]:
-		return "worried"
-	if h.fatigue >= 75.0:
-		return "tired"
-	return "glad" if doing in ["eat", "talk"] and h.stress < 40.0 else ""
+## Who is speaking at this moment, or "".
+func _speaker() -> String:
+	return "" if _talk.is_empty() else str(_talk["lines"][_talk["at"]]["who"])
 
 
 static func _only(layers: Array[String], starts: Array) -> Array[String]:
@@ -1032,10 +1163,12 @@ static func _with_tool(layers: Array[String], tool_layer: String) -> Array[Strin
 
 func _put_pips() -> void:
 	var n: int = mini(_pip_rows.size(), _pips.instance_count)
+	var eye: MasterCamera = get_viewport().get_camera_3d() as MasterCamera
+	var near: float = clampf(eye.distance / 34.0, 0.34, 1.0) if eye != null else 1.0          # from close by one sees what they do: the sign only says it again
 	for i: int in n:
 		var bob: float = 0.06 * sin(_lived / 0.24 + i)
 		_pips.set_instance_transform(i, Transform3D(Basis.IDENTITY, (_pip_rows[i][0] as Vector3) + Vector3(0, bob, 0)))
-		_pips.set_instance_custom_data(i, Color(float(PIPS[_pip_rows[i][1]]), _pip_rows[i][2] if _pip_rows[i].size() > 2 else 0.85, 0, 0))
+		_pips.set_instance_custom_data(i, Color(float(PIPS[_pip_rows[i][1]]), (_pip_rows[i][2] if _pip_rows[i].size() > 2 else 0.85) * near, 0, 0))
 	_pips.visible_instance_count = n
 
 

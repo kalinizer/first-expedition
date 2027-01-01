@@ -10,6 +10,7 @@ func title() -> String:
 func run() -> void:
 	_names()
 	_weather()
+	_year()
 	_land()
 	_switches()
 	await _stands()
@@ -157,3 +158,21 @@ func _foot(mesh: Mesh, pad: Vector3) -> PackedVector2Array:
 			if p.y > pad.y + 0.15 and p.y < pad.y + 2.2 and Vector2(p.x - pad.x, p.z - pad.z).length() < 6.6:
 				low.append(Vector2(p.x, p.z))
 	return Geometry2D.convex_hull(low)
+
+
+func _year() -> void:
+	var seen: Dictionary = {}
+	for day: int in range(0, 28):
+		var of: Vector3 = Year.at(4812, day * 24.0 + 20.0)
+		if of.x + of.y + of.z > 1.001 or minf(of.x, minf(of.y, of.z)) < 0.0:
+			check(false, "one season at a time", str(of))
+		seen[Year.name_at(4812, day * 24.0)] = seen.get(Year.name_at(4812, day * 24.0), 0) + 1
+	check(Year.NAMES.all(func(n: String) -> bool: return seen.get(n, 0) == 7), "four seasons, seven days each", str(seen))
+	same(Year.at(4812, 30.0), Year.at(4812, 30.0 + 28 * 24.0), "and round again")
+	check(range(1, 30).map(func(r: int) -> String: return Year.name_at(r, 0.0)).any(func(n: String) -> bool: return n != Year.name_at(1, 0.0)), "not every world begins in the same one")
+	for h: int in range(0, 400, 3):
+		var w: Dictionary = Weather.at(4812, h, "", 1.0)
+		if w["rain"] > 0.0:
+			check(false, "in winter it snows")
+			return
+	check(range(0, 400, 3).any(func(h: int) -> bool: return Weather.at(4812, h, "", 1.0)["snow"] > 0.3), "in winter rain falls as snow")

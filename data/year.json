@@ -1,0 +1,10 @@
+{
+ "_note": "The year of a home world (core/world/Year.gd). days: how long each season lasts. said: what is heard at the dawn of its first day.",
+ "days": 7,
+ "said": {
+  "spring": ["Something green came up between the stones overnight. {a} walked round it.", "The ground smells of water. {a} left the door open all night and nobody complained."],
+  "summer": ["It was light before anybody was up. {a} has moved their bed away from the window.", "The nights are short now. {a} says they never liked sleeping much."],
+  "autumn": ["The first leaves are down. {a} has kicked through all of them already.", "{a} can see their breath in the mornings. The leaves have begun to turn."],
+  "winter": ["There was ice on the bucket. {a} put a fist through it and regretted that.", "The last leaves went in the night. {a} is wearing everything they own."]
+ }
+}

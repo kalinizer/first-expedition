@@ -42,7 +42,7 @@ static func would(c: CitadelState, station: String, plot: String) -> Array[Dicti
 
 ## What all of them add of one kind. ward: only those that are for whoever sleeps there.
 static func gives(c: CitadelState, what: String, ward: int = 0) -> float:
-	var sum: float = Place.gives(c, what, ward)
+	var sum: float = Place.gives(c, what, ward) + Outland.gives(c, what)
 	for p: Dictionary in active(c):
 		if ward == 0 or int(p.get("ward", ward)) == ward:
 			sum += float((p["gives"] as Dictionary).get(what, 0.0))

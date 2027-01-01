@@ -1265,7 +1265,9 @@ func _think_hero(u: CombatUnit, dt: float) -> void:
 		u.windup = -1.0
 		if Vows.lingers(self, u):
 			u.set_state("idle")
-		elif not _go_back(u, dt, true):
+		elif not Carry.held(self, u).is_empty() and Carry.turn(self, u, dt, true):
+			pass
+		elif not _go_back(u, dt, true) and not Carry.turn(self, u, dt, true):
 			_walk(u, ctl.portal, dt, PORTAL_PACE)
 		return
 	if _frozen(u):
@@ -1320,7 +1322,7 @@ func _think_hero(u: CombatUnit, dt: float) -> void:
 		return
 	if u.order_left <= 0.0 and _repair(u, foes, dt):
 		return
-	if foes.is_empty() and next_wave >= bp.enemy_squad_definitions.size() and _go_back(u, dt, false):
+	if foes.is_empty() and next_wave >= bp.enemy_squad_definitions.size() and (_go_back(u, dt, false) or Carry.turn(self, u, dt, false)):
 		return
 	if u.order_left <= 0.0 and Winter.warms_up(self, u, foes, dt):
 		return
@@ -1391,6 +1393,8 @@ func _think_hero(u: CombatUnit, dt: float) -> void:
 
 ## Something said on the field, over the head of whoever does it. Only the view reads it.
 func _callout(u: CombatUnit, key: String, words: Dictionary, extra: Dictionary = {}) -> void:
+	if time < float(mind.get("hushed", 0.0)) and key != "set_down":
+		return                          # they went in without a word, see Marking
 	words["who"] = u.label
 	var e: Dictionary = {"t": "callout", "kind": key, "uid": u.uid, "text": str(Tables.table("farewell")["fight"][key]).format(words)}
 	e.merge(extra)
@@ -3006,6 +3010,7 @@ func _kill_monster(t: CombatUnit, by: CombatUnit) -> void:
 	if _close_to(by.pos) >= 3:
 		by.hero.add_feat("crowd_kills")
 	Lived.killed(self, t, by)
+	(record.get_or_add("slew", {}) as Dictionary)[str(t.uid)] = by.hero.hero_id      # read only once the fight is over, see Marking
 	t.dead = true
 	t.set_state("death", true)
 	by.hero.kills += 1
@@ -3369,6 +3374,7 @@ func _tick_portal(dt: float) -> void:
 				_take(u, d)
 		if u.pos.distance_to(ctl.portal) < 0.8 and not Vows.lingers(self, u):
 			u.gone = true
+			Carry.out(self, u)
 			events.append({"t": "escape", "uid": u.uid})
 	ctl.portal_left -= dt
 	if ctl.portal_left <= 0.0 or in_it(0).is_empty():
@@ -3393,6 +3399,7 @@ func _reach_out() -> void:
 	for i: int in mini(near.size(), keepers.size()):
 		near[i].gone = true
 		near[i].saved_by = keepers[i]
+		Carry.out(self, near[i])
 		events.append({"t": "escape", "uid": near[i].uid})
 		timeline.append({"at": time, "kind": "pulled", "hero": near[i].hero.hero_id, "by": keepers[i]})
 
@@ -3425,7 +3432,7 @@ func _check_end(dt: float) -> void:
 		return                           # over when nobody is left up here, however quiet it is
 	if in_it(1).is_empty():
 		quiet += dt
-		if next_wave >= bp.enemy_squad_definitions.size() and (bp.ward.is_empty() or _ward_stands() and ward_home()) and quiet > 1.6 and (quiet > MOURN_WAIT or not _mourning()) and not Surprise.waits(self) and not Trace.waiting(self) and not WayBack.holds(self):
+		if next_wave >= bp.enemy_squad_definitions.size() and (bp.ward.is_empty() or _ward_stands() and ward_home()) and quiet > 1.6 and (quiet > MOURN_WAIT or not _mourning()) and not Surprise.waits(self) and not Trace.waiting(self) and not WayBack.holds(self) and not Carry.busy(self):
 			outcome = "clear"
 			for d: Dictionary in drops:
 				d["taken"] = true

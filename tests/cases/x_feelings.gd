@@ -8,6 +8,7 @@ func run() -> void:
 	_heads()
 	_map()
 	_turned()
+	_home()
 	finished = true
 
 
@@ -130,3 +131,72 @@ func _turned() -> void:
 	check(next.live == kept and absf(next.live.room.turn - way) > 0.03, "a card made anew keeps them as they were turned")
 	plate.free()
 	next.free()
+
+
+## At home every face has its reason in what happened to that person.
+func _home() -> void:
+	var f: HomeFeelings = HomeFeelings.new()
+	var h: HeroData = HeroData.new()
+	h.hero_id = "a"
+	h.loyalty = 80.0
+	h.hunger = 0.0
+	h.fatigue = 0.0
+	h.stress = 10.0
+	var all: Dictionary = {"a": {"pos": Vector3.ZERO, "path": [], "do": "stand"}, "b": {"pos": Vector3(2, 0, 0), "path": [Vector3.ONE], "do": "walk"}, "c": {"pos": Vector3(0, 1, 2), "path": [], "do": "talk"}}
+	var see: Callable = func(more: Dictionary = {}) -> Dictionary:
+		var o: Dictionary = {}
+		f.face(h, all, {"doing": "stand", "state": "idle"}.merged(more, true), o)
+		return o
+	check(see.call().is_empty(), "nothing happened: a calm face, looking ahead")
+	same(see.call({"doing": "hammer"})["mood"], "grim", "hard work shows")
+	same(see.call({"doing": "sleep"}), {}, "who sleeps looks at nobody")
+	same(see.call({"sorrow": true})["mood"], "sad", "grief goes about with them")
+	h.stress = 80.0
+	same(see.call()["mood"], "worried", "and so does too much of everything")
+	h.stress = 10.0
+	h.persistent_injuries.assign(["cut"])
+	h.injury_grade = {"cut": Wounds.GRAVE}
+	var winces: int = 0
+	for i: int in 110:
+		f.now = i * 0.1
+		winces += int(see.call().get("mood", "") == "hurt")
+	check(winces > 4 and winces < 16, "a grave wound is felt now and then", str(winces))
+	h.injury_care = {"cut": true}
+	check(not HomeFeelings.hurts(h), "and no longer once somebody has seen to it")
+	# The hand from above
+	f.now = 100.0
+	f.lay_hand("a")
+	check(not see.call().has("up"), "a touch takes a moment")
+	f.now = 100.5
+	var o: Dictionary = see.call()
+	check(float(o["up"]) > 0.5 and o["eyes"] == 0.0 and o["mood"] == "warm", "then they look up, and know the hand", str(o))
+	check(not see.call({"state": "chop"}).has("up"), "but not in the middle of a blow")
+	h.loyalty = 10.0
+	same(see.call()["mood"], "angry", "who has learned to hate it shows that")
+	f.now = 104.0
+	check(not see.call().has("up"), "and turns away again")
+	var ups: int = 0
+	for i: int in 300:
+		f.now = 110.0 + i * 0.1
+		ups += int(see.call({"selected": true}).has("up"))
+	check(ups > 40 and ups < 150, "while the page is open they look up now and then, and do not stare", str(ups))
+	same(see.call({"lifted": true})["mood"], "shocked", "carried off: fright")
+	# Each other
+	f.now = 200.0
+	h.loyalty = 50.0
+	o = see.call({"speaker": "c", "talks": true})
+	check(absf(float(o["eyes"])) < 0.01 and float(o["up"]) > 0.2 and o["mood"] == "warm", "one looks at whoever speaks, up a step too", str(o))
+	check(see.call({"speaker": "b"}).has("eyes") and not see.call({"speaker": "a"}).has("eyes"), "others near by look as well, the speaker not at themselves")
+	f.look_about(all, [{"type": "bonded", "a": "a", "b": "b"}])
+	o = see.call()
+	check(o["mood"] == "glad" and absf(float(o["eyes"]) - PI / 2.0) < 0.01, "a friend goes by: eyes after them, and a smile", str(o))
+	f.look_about(all, [{"type": "sworn_enemies", "a": "b", "b": "a"}])
+	o = see.call()
+	check(o["mood"] == "angry" and absf(float(o["eyes"]) + PI / 2.0) < 0.01, "a foe: the other way", str(o))
+	f.look_about(all, [{"type": "sworn_enemies", "a": "b", "b": "a", "settled": true}])
+	check(see.call().is_empty(), "until it is settled")
+	all["b"]["pos"] = Vector3(20, 0, 0)
+	f.look_about(all, [{"type": "bonded", "a": "a", "b": "b"}])
+	check(see.call().is_empty(), "twenty metres off is not near")
+	for m: String in ["sad", "glad", "warm", "angry", "hurt", "worried", "tired", "grim", "shocked"]:
+		check(LiveFigures.FACES.has(m), "a face for " + m)

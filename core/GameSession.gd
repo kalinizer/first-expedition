@@ -465,7 +465,7 @@ func assign_hero_to_station(id: String, station: String) -> Dictionary:
 	if not places.has(station):
 		return no("Nobody works there")
 	if station == "dig" and crew_job() == "":
-		return no("Nothing is being dug up. Choose a ruin first")
+		return no("There is nothing to dig or clear. Choose a ruin first")
 	if citadel.levels.has(station) and not citadel.built(station):
 		return no("The %s is not built yet" % CitadelState.rows()[station]["name"])
 	if h.station == station:
@@ -616,6 +616,12 @@ func lay_out(laid: Dictionary) -> Dictionary:
 ## What a building is made of, or all of them. Looks only.
 func dress_building(id: String, part: String, choice: String) -> Dictionary:
 	var bad: String = Dress.choose(citadel, id, part, choice)
+	return no(bad) if bad != "" else OK
+
+
+## Furniture inside a building, see Inside.
+func move_inside(id: String, thing: String, x: int, z: int, deg: int) -> Dictionary:
+	var bad: String = Inside.put(citadel, id, thing, x, z, deg)
 	return no(bad) if bad != "" else OK
 
 
@@ -1147,6 +1153,19 @@ func market_sell(good: String, n: int) -> Dictionary:
 	return Market.sell(self, good, n)
 
 
+## Who of them says something over the dead. Before the third day is out, see Burial.
+func speak_for(dead: String, who: String) -> Dictionary:
+	return Burial.speak_for(self, dead, who)
+
+
+func strike_name(dead: String) -> Dictionary:
+	return Burial.strike(self, dead)
+
+
+func name_place(dead: String, place: String) -> Dictionary:
+	return Marking.name_place(self, dead, place)
+
+
 ## Once after each expedition that cost somebody. kind: "honours", "words" or "none".
 func hold_funeral(kind: String) -> Dictionary:
 	var row: Dictionary = Grief.funeral_row(kind)
@@ -1344,9 +1363,30 @@ func ruin_state(id: String) -> Dictionary:
 	return ruins.get(id, RuinEngine.fresh())
 
 
-## What the people with shovels are at: the id of a ruin, "ward", or "".
+## What the people with shovels are at: the id of a ruin, "ward", "land", "clear" or "".
 func crew_job() -> String:
-	return "ward" if Wards.site(citadel) > 0 else _dig_site()
+	if Wards.site(citadel) > 0:
+		return "ward"
+	if _dig_site() != "":
+		return _dig_site()
+	return "land" if not Outland.site(citadel).is_empty() else "clear" if Garden.to_clear(citadel) >= 0 else ""
+
+
+## The work is done. Whoever was at it puts the shovel down.
+func crew_home() -> void:
+	for o: HeroData in heroes:
+		if o.station == "dig":
+			o.station = "barracks"
+			o.add_loyalty(3.0)
+
+
+## Ground outside the old wall, see Outland. way: which corner of the wall it lies at.
+func take_land(way: int) -> Dictionary:
+	return Outland.start(self, way)
+
+
+func use_land(which: int, use: String) -> Dictionary:
+	return Outland.make(self, which, "" if use == "open" else use)
 
 
 func restore_ward(ward: int) -> Dictionary:
@@ -1386,6 +1426,8 @@ func start_dig(id: String) -> Dictionary:
 		return no("Nobody can get up to it. The stairs are broken")
 	if crew_job() == "ward":
 		return no("The crew is clearing the way up. One site at a time")
+	if crew_job() == "land":
+		return no("The crew is at the new wall. One site at a time")
 	if _dig_site() != "":
 		return no("One hole at a time")
 	if citadel.gold < int(r["cost"]):
@@ -1411,10 +1453,7 @@ func _dig(h: HeroData, able: float) -> void:
 	st["state"] = RuinEngine.OPEN
 	renown += int(Tables.economy("renown_ruin"))
 	say("They have broken through. The %s is open." % RuinEngine.row(id)["name"], "good")
-	for o: HeroData in heroes:
-		if o.station == "dig":
-			o.station = "barracks"
-			o.add_loyalty(3.0)
+	crew_home()
 	if id == "lost_forge":
 		_read_plate()
 
@@ -2158,6 +2197,7 @@ func _set_up_raid(floor_num: int, people: Array[HeroData], leader_id: String, st
 		LeftBehind.wait_for(self, mission)
 		Taken.wait_for(self, mission)
 		Cache.wait_for(self, mission)
+		Marking.hush(self, people)
 		Ground.lay(self)
 		Wild.lay(self)
 		Surprise.lay(self, mission)
@@ -2601,6 +2641,8 @@ func finish_expedition() -> Dictionary:
 	Taken.after(self, r)
 	r["decided"] = Aftermath.decided(raid)
 	r["missed"] = Aftermath.missed(raid)
+	if raid.outcome == "clear":
+		Carry.won(raid)
 	for u: CombatUnit in raid.units:
 		if u.hero == null:
 			continue
@@ -2708,6 +2750,9 @@ func finish_expedition() -> Dictionary:
 	Enough.came_home(self, r["survivors"])
 	_tell_the_fight(r, floor_num)
 	Talk.after_fight(self, r)
+	Marking.after(self, r)
+	Blame.after(self, r)
+	Changed.after(self, r)
 	r["renown"] = {"clear": 100 * floor_num if first_clear else 15, "evacuated": 5, "wipe": 0}[raid.outcome]
 	if not mission.is_empty():
 		_after_the_mission(r, mission)
@@ -2974,7 +3019,10 @@ func _bury(u: CombatUnit, floor_num: int, r: Dictionary) -> void:
 		"spot": [snappedf(u.pos.x, 0.1), snappedf(u.pos.y, 0.1)],
 		"killer": killer, "how": (Grief.how(h, killer, raid) + (" " + str(Enough.table()["text"]["died"]) if Enough.last_time(h) else "") + " " + Officers.for_the_wall(self, h) + " " + Reading.for_the_wall(self, h)).strip_edges(),
 		"page": Grief.page(h, killer, raid), "last_words": Grief.last_words(h), "mourners": _grieve(h, killer),
-		"unfinished": "" if Nature.goal_done(h) else str(Nature.goal(h)["left"]), "bed": h.terrace}.merged(Enough.for_the_wall(h)))
+		"unfinished": "" if Nature.goal_done(h) else str(Nature.goal(h)["left"]), "bed": h.terrace, "struck": false}.merged(Enough.for_the_wall(h)))
+	var bearer: HeroData = hero(Carry.carrier(raid, h.hero_id))
+	memorial.fallen.back().merge({"home": bearer != null, "carried_by": bearer.hero_id if bearer != null else "", "carried_name": bearer.given_name() if bearer != null else ""})
+	Keepsake.buried(self, h)
 	if one_world and (r["dead"] as Array).size() == 1:      # once an expedition, however many it was
 		say("As they do in %s: %s" % [world["name"], str(world["dead"])], "bond")
 	Nature.inherit(self, h)
@@ -3418,6 +3466,8 @@ func advance_hour() -> void:
 		everyone = ""
 		_dawn(rng)
 		Mannerisms.dawn(self)
+		Outland.dawn(self)
+		Year.dawn(self)
 	HomeDimension.hour(self)
 	Beds.hour(self)
 	Supper.hour(self)
@@ -3662,6 +3712,10 @@ func _do_hour(h: HeroData, veteran: bool, rested: bool, rng: DeterministicStream
 			h.fatigue = minf(100.0, h.fatigue + 5.5)
 			if crew_job() == "ward":
 				Wards.work(self)
+			elif crew_job() == "land":
+				Outland.work(self)
+			elif crew_job() == "clear":
+				Garden.work(self)
 			else:
 				_dig(h, able)
 		"Spar":
@@ -3805,6 +3859,8 @@ func _dawn(rng: DeterministicStream) -> void:
 	Cache.dawn(self)
 	Pairs.dawn(self)
 	LastWish.dawn(self)
+	Keepsake.dawn(self)
+	Mourning.dawn(self)
 	Minds.dawn(self)
 	Arcs.look(self)
 	Vows.dawn(self)

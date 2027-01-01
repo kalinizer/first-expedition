@@ -1624,7 +1624,7 @@ func _live(b: Body, act: String, t: float, delta: float, goal: float, eyes: floa
 	if not m.own.is_empty() and m.lowers > 0.0 and b.hand >= 0:
 		Motion.lower_arm(m, s, between, b.hand)
 	Motion.carries(m, float(SWEEPS.get(act, 0.0)), b.time, LANDS + AHEAD, long, delta)
-	Motion.trunk(m, s, between, b.yaw, b.spin, goal, eyes, not act in ["kneel", "sit", "death"], delta)
+	Motion.trunk(m, s, between, b.yaw, b.spin, goal, eyes, not act in ["kneel", "death"], delta)
 	var lower: float = 0.0
 	if REACHES.has(act) and is_finite(b.high) and b.tip.is_finite():
 		var lands: Vector3 = reach_of(b, act)

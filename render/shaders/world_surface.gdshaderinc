@@ -110,6 +110,9 @@ void fragment() {
 		c *= 1.0 + a * 0.30 * more.x;
 		c *= 1.0 + vec3(b, 0.15 * b, -b) * 0.12 * more.x;
 		c *= 0.84 + 0.32 * broad;
+		if (more.w > 0.0) {
+			c = turned(c, more.w, own.x);
+		}
 		// Edges rubbed bare
 		float rub = COLOR.g * feel.z * smoothstep(0.25, 0.65, pic.a * 0.6 + fine * 0.5);
 		c = mix(c, c * 1.5 + 0.045, rub);

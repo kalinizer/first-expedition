@@ -82,7 +82,7 @@ static func key_of(c: CitadelState, id: String) -> String:
 
 static func called(c: CitadelState, key: String) -> String:
 	var id: String = building(c, key)
-	return "open ground" if id == "" else "the cots" if id == "infirmary" else str(CitadelState.rows()[id]["name"]) if CitadelState.rows().has(id) else {"hearth": "the fire", "beds": "the flower bed", "chat": "the benches", "tents": "the tents", "step": "the steps"}.get(id, "the ruin")
+	return "open ground" if id == "" else "the cots" if id == "infirmary" else str(CitadelState.rows()[id]["name"]) if CitadelState.rows().has(id) else {"hearth": "the fire", "beds": "the flower bed", "chat": "the benches", "tents": "the tents", "step": "the steps", "field": "the field", "graves": "the graveyard", "jetty": "the jetty", "lookout": "the lookout"}.get(id, "the ruin")
 
 
 static func _the(name: String) -> String:
@@ -161,7 +161,7 @@ static func put(c: CitadelState, laid: Dictionary, key: String, at: Vector2, yaw
 	var r: Dictionary = _put(c, laid, key, at, yaw, "")
 	if not (r["problem"] as String).begins_with("Too close to"):
 		return r
-	var p: Dictionary = over(HomeDimension.row(c.dimension)["plan"], laid)
+	var p: Dictionary = over(c.seed_plan(), laid)
 	for other: String in movable(c, p):
 		if other != key and not yields(c, other) and Geometry2D.is_point_in_polygon(at, corners(spot(p, other))):
 			var swapped: Dictionary = _put(c, laid, key, spot(p, other)["at"], spot(p, other)["yaw"], other)
@@ -170,7 +170,7 @@ static func put(c: CitadelState, laid: Dictionary, key: String, at: Vector2, yaw
 
 
 static func _put(c: CitadelState, laid: Dictionary, key: String, at: Vector2, yaw: float, other: String) -> Dictionary:
-	var base: Dictionary = HomeDimension.row(c.dimension)["plan"]
+	var base: Dictionary = c.seed_plan()
 	var now: Dictionary = laid.duplicate(true)
 	var was: Dictionary = spot(over(base, laid), key)
 	var t: int = ward_at(base, at)
@@ -377,7 +377,7 @@ static func metres(line: Array[Vector3]) -> float:
 static func wrong(c: CitadelState, laid: Dictionary) -> String:
 	if not HomeDimension.planned(c.dimension):
 		return "This settlement was laid out by hand and stays as it is"
-	var base: Dictionary = HomeDimension.row(c.dimension)["plan"]
+	var base: Dictionary = c.seed_plan()
 	var p: Dictionary = over(base, laid)
 	for key: String in laid:
 		var was: Dictionary = spot(c.plan(), key)
