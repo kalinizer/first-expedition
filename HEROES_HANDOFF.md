@@ -77,8 +77,21 @@ Wardrobe, `render/hero/LiveFigures.gd` sews the light copy (kinds `star` and `st
 **Started, not finished:** the last two fields. `body` works and comes from who somebody is. `kind` (classic, cool, fierce, gentle, mature) is only
 reserved: both figures already look for shapes called `kind_cool` and so on, but the models have none and no page offers it.
 
-**As it is now:** only somebody with a saved `wardrobe` gets the new models. Everybody else still wears the 3D people of the round before
-(`assets/figures/`). That one line is `StarLook.has()`.
+**As it is now:** everybody who `fits()` (the body of a man or a woman) gets the new models. Without a saved `wardrobe` they wear what `born()` gives:
+face and hair from their genes, clothes by their trade (the weapon), rank and armour, colours from the face seed (`DeterministicStream`, tag `WEARING`).
+Nothing is written into a save. A promotion adds pieces and brighter metal and repaints nothing. `x_wardrobe` pins one born look; if that check fails,
+everybody in every save has changed.
+
+**Helmets and hoods:** there are none for these models, so none are drawn: whoever wears one by the old figures shows their own hair. Somebody whose
+genes say hood, bandana or bald gets one of four short cuts. Nobody is bald and nothing goes through a helmet. Beards are missing for the same reason.
+
+**Marks** (`LiveMarks.gd`) are on the copy that fights and stands at home: linen, the keepsake's cloth and the scar, as material 2 of `star_fight`.
+Portraits and the Wardrobe use the detailed models and show none, as the old portraits showed none. Only swords are made for the detailed models, so a
+portrait takes other weapons and shields from the light copy (`FigureStage.in_hand`).
+
+**Still missing on them:** the glow of an awake engraving (`aura_` layers), freckles, paint, burns and ink (`visual.mark`; an eyepatch is worn), beards,
+hats, and grey age. Measured on an M2 Mac at 1600x900, high: 40 people at home are 40 of 60 world draw calls, the same as the old figures, and over the
+30 of `docs/DEVICE_PROFILING.md` before and after. Fight with five: 24 calls; textures 227 MB before, 244 MB after; all video memory 729 to 701 MB.
 
 ## 5. What failed, so do not do it again
 - **Realistic heads.** MakeHuman heads reshaped by code were tried for three rounds and turned down each time. They read stiff.
