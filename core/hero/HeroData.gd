@@ -105,7 +105,7 @@ const FIELDS: Array[String] = [
 	"injury_hours", "braced", "fused_skills", "feats", "hunger", "fatigue", "station", "activity", "kills",
 	"expeditions", "favorability", "taste", "taste_known", "last_gift_day", "terrace", "overtime", "guarded", "fed", "armour",
 	"injury_grade", "injury_care", "injury_from", "wound_count", "lasting_marks", "arrived_day", "memories", "taken_goal", "changes", "last_lost", "roads",
-	"lessons", "kept", "handed", "teaching", "unshown", "doing", "lately", "asked_day", "no_until", "no_why", "habits", "forming", "reads",
+	"lessons", "kept", "handed", "teaching", "unshown", "doing", "lately", "asked_day", "no_until", "no_why", "habits", "forming", "reads", 
 ]
 
 

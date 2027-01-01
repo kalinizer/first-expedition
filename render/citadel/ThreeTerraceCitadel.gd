@@ -95,6 +95,9 @@ static var ROOMS: Array[Dictionary] = [
 	{"rect": Rect2(-33.7, -28.2, 8.6, 7.2), "door": [Vector3(-28.6, HIGH, -20.5)], "of": "quarters"},
 ]
 
+## What has been set out in the open and is walked round: {y, poly}, four corners each. See SupperBoard.
+static var LAID: Array[Dictionary] = []
+
 ## Things to walk around: middle and radius.
 static var ROUND: Array[Dictionary] = [
 	{"at": Vector3(21.0, MID, -19.3), "r": 2.5}, {"at": Vector3(14.8, MID, -18.5), "r": 1.7, "of": "altar"}, {"at": Vector3(-5.6, LOW, 12.0), "r": 1.0},
@@ -604,7 +607,42 @@ static func path(from: Vector3, to: Vector3) -> Array[Vector3]:
 			out.append_array(_round_things(p, s))
 		out.append(s)
 		p = s
+	return out if LAID.is_empty() else _round_laid(from, out)
+
+
+## The same way again, round the supper tables: no leg of it crosses one, and whoever sits at one gets up behind their seat.
+static func _round_laid(from: Vector3, way: Array[Vector3]) -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	var p: Vector3 = from
+	for s: Vector3 in way:
+		var things: Array[PackedVector2Array] = []
+		for t: Dictionary in LAID:
+			if terrace_of(p) == terrace_of(s) and absf(float(t["y"]) - FLOOR[terrace_of(p)]) < 1.0:
+				things.append(t["poly"])
+		if not things.is_empty():
+			var a: Vector2 = Vector2(p.x, p.z)
+			var b: Vector2 = Vector2(s.x, s.z)
+			var out_of: Vector2 = _out_of(things, a)
+			var into: Vector2 = _out_of(things, b)
+			if out_of != a:
+				out.append(Vector3(out_of.x, s.y, out_of.y))
+			var clear: Callable = func(x: Vector2, y: Vector2) -> bool: return not things.any(func(r: PackedVector2Array) -> bool: return _cuts(r, x, y))
+			if not clear.call(out_of, into):
+				var at: Array[Vector2] = [out_of, into]
+				for r: PackedVector2Array in things:
+					for q: Vector2 in [r[0] + Vector2(-0.35, -0.35), r[1] + Vector2(0.35, -0.35), r[2] + Vector2(0.35, 0.35), r[3] + Vector2(-0.35, 0.35)]:
+						at.append(q)
+				out.append_array(_shortest(at, clear, s.y))
+			if into != b:
+				out.append(Vector3(into.x, s.y, into.y))
+		out.append(s)
+		p = s
 	return out
+
+
+## Whether this spot is on one of them.
+static func on_laid(at: Vector3) -> bool:
+	return LAID.any(func(t: Dictionary) -> bool: return absf(float(t["y"]) - at.y) < 1.0 and Geometry2D.is_point_in_polygon(Vector2(at.x, at.z), t["poly"]))
 
 
 ## The stairs to take from one ward to another: which, and 1 for the way they were built or -1 for the other. The shortest

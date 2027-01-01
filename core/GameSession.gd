@@ -3378,6 +3378,7 @@ func advance_hour() -> void:
 		everyone = ""
 		_dawn(rng)
 	HomeDimension.hour(self)
+	Supper.hour(self)
 	note_openings()
 
 

@@ -9,6 +9,7 @@ const STROLL: float = 24.0             # how long before somebody out for a walk
 const LONG_WAY: float = 7.0            # whoever has further to go than this many seconds walks faster, never above HURRY
 const HURRY: float = 1.35
 const APART: float = 0.62              # nobody stands nearer to somebody else than this
+const TO_SUPPER: float = 1.7           # nobody dawdles to the table
 const PIPS: Dictionary = {"sweat": 0, "spark": 1, "eye": 2, "quarrel": 3, "sleep": 4, "bowl": 5, "pot": 6, "swords": 7, "words": 8, "candle": 9, "cloud": 10,
 	"letter": 11, "seat": 12, "cross": 13, "shovel": 14, "saw": 15, "gem": 16, "map": 17, "book": 18, "no": 19}
 ## What floats, small, over whoever does it. The larger marks are for what the Master can do something about, and take its place.
@@ -81,6 +82,9 @@ var _lessons: Dictionary = {}          # hero id -> its place in "Lesson" above,
 var _said: Dictionary = {}             # hero id -> the words over their head
 var _talk: Dictionary = {}             # two people speaking to each other: {who: [id, id], lines, at, left}. One pair at a time
 var _quiet: float = 6.0                # seconds until somebody may begin
+var _board: SupperBoard
+var _seats: Dictionary = {}            # hero id -> seat, while the table is laid
+var _asked_at: String = ""             # what the seats were worked out for
 static var _heard: Dictionary = {}     # exchange id -> when, so that an hour goes by before it is said again. Outlives a rebuilt base
 
 
@@ -93,6 +97,8 @@ func _ready() -> void:
 	add_child(figures)
 	sparks = Sparks.new()
 	add_child(sparks)
+	_board = SupperBoard.new()
+	add_child(_board)
 	var q: QuadMesh = QuadMesh.new()
 	q.size = Vector2.ONE
 	var m: ShaderMaterial = ShaderMaterial.new()
@@ -155,6 +161,8 @@ func settle() -> void:
 
 ## Which list of places fits this person now. Resting means bed at night and a seat by day.
 func _wish(h: HeroData) -> String:
+	if _seats.has(h.hero_id):
+		return "Supper %d" % _seats[h.hero_id]
 	if h.activity == "Rest":
 		return "Sleep" if _night or h.fatigue > 70.0 else "Lounge"
 	var seat: int = _lessons.get(h.hero_id, -1)
@@ -219,23 +227,17 @@ func _places(h: HeroData, wish: String) -> Array:
 
 
 func _spot_for(h: HeroData, wish: String) -> Array:
+	if wish.begins_with("Supper "):
+		var seat: Dictionary = _board.seat(_seats[h.hero_id])
+		return [seat["at"], seat["face"], "eat"]
 	var taken: Array[Vector3] = []
 	for other: String in actors:
 		if other != h.hero_id:
 			taken.append(actors[other]["spot"])
-	if wish.begins_with("Help "):
-		var by: Vector3 = actors[h.doing["with"]]["spot"]
-		var at: Vector3 = _near(by, taken)
-		return [at, Vector2(by.x - at.x, by.z - at.z).normalized(), "talk"]
-	if wish.begins_with("Stroll "):                    # a turn round the places worth looking at, not back and forth between two
-		var all: Array = (moved(SPOTS, "Brood") + moved(SPOTS, "Talk") + moved(SPOTS, "Mourn")).filter(func(e: Array) -> bool: return e[2] != "sit")
-		for i: int in all.size():
-			var see: Array = all[(int(wish.get_slice(" ", 1)) * 5 + h.summon_index * 3 + i) % all.size()]
-			if not _too_close(see[0], taken, APART) and not _behind_a_house(see[0]):
-				return [see[0], see[1], "stand"]
-	for s: Array in _places(h, wish):
-		if not _too_close(s[0], taken, APART) and not (s[2] in ["talk", "stand"] and _behind_a_house(s[0])):
-			return s
+	var free: Array = _places(h, wish).filter(func(s: Array) -> bool:
+		return not _too_close(s[0], taken, APART) and not ThreeTerraceCitadel.on_laid(s[0]) and not (s[2] in ["talk", "stand"] and _behind_a_house(s[0])) and not _kept_from(h, s))
+	if not free.is_empty():
+		return free[0]
 	# No place left: stand near it, where nobody else does
 	var by_it: Array = _places(h, wish)
 	if by_it.is_empty() or by_it[0][2] == "talk":      # nothing to stand beside: not all in one heap, but here and there where they can be seen
@@ -257,7 +259,7 @@ static func _near(home: Vector3, taken: Array[Vector3]) -> Vector3:
 			if ThreeTerraceCitadel.on_ward(at + Vector3(signf(way.x), 0, signf(way.y)), ward) and ThreeTerraceCitadel.terrace_of(at) == ward \
 					and absf(ThreeTerraceCitadel.height_at(at.x, at.z) - at.y) < 0.01 and ThreeTerraceCitadel._room_of(at) < 0 \
 					and not ThreeTerraceCitadel.ROUND.any(func(o: Dictionary) -> bool: return Vector2(at.x - o["at"].x, at.z - o["at"].z).length() < float(o["r"]) + 0.3) \
-					and not _too_close(at, taken, 0.9) and not _behind_a_house(at):
+					and not _too_close(at, taken, 0.9) and not _behind_a_house(at) and not ThreeTerraceCitadel.on_laid(at):
 				return at
 	return home
 
@@ -273,6 +275,47 @@ static func _behind_a_house(at: Vector3) -> bool:
 
 static func _too_close(at: Vector3, taken: Array[Vector3], least: float) -> bool:
 	return taken.any(func(o: Vector3) -> bool: return absf(o.y - at.y) < 2.0 and Vector2(o.x - at.x, o.z - at.z).length() < least)
+
+
+# ------------------------------------------------------------------ supper
+
+## Who sits where at supper. Worked out again only when the hour or the
+## house has changed.
+func _look_around(s: GameSession) -> void:
+	var now: String = "%d %d %d %d %d %s" % [s.get_instance_id(), s.clock.hours, s.heroes.size(), s.memorial.fallen.size(), s.mourning.size(), ThreeTerraceCitadel.dimension]
+	if now == _asked_at:
+		return
+	_asked_at = now
+	_seats.clear()
+	var things: Array = []
+	var table: Array[Dictionary] = Supper.seats(s)
+	_board.lay(table.size(), Supper.per_side(table.filter(func(e: Dictionary) -> bool: return e["id"] != "").size()))
+	if Supper.on(s):
+		for i: int in mini(table.size(), _board.room_for()):
+			var e: Dictionary = table[i]
+			if e["here"]:
+				_seats[e["id"]] = i
+			elif e["plate"]:
+				things.append([i, "plate"])
+			elif e["kept_by"] != "":
+				things.append([i, "cup"])
+	_board.set_out(things)
+
+
+## A seat beside somebody who keeps it is not for just anybody.
+func _kept_from(h: HeroData, spot: Array) -> bool:
+	if spot[2] != "sit":
+		return false
+	var s: GameSession = GameState.session
+	for o: HeroData in s.heroes:
+		if o == h or not actors.has(o.hero_id) or actors[o.hero_id]["do"] != "sit":
+			continue
+		var at: Vector3 = actors[o.hero_id]["spot"]
+		if absf(at.y - (spot[0] as Vector3).y) < 1.0 and at.distance_to(spot[0]) < 1.4:
+			var kept: String = Supper.keeps(s, o)
+			if kept != "" and kept != h.hero_id:
+				return true
+	return false
 
 
 # ------------------------------------------------------------------ every frame
@@ -299,6 +342,7 @@ func _process(real: float) -> void:
 				_worn.erase(id)
 				_hush(id)
 		_seat_lessons(s)
+		_look_around(s)
 		for h: HeroData in s.heroes:
 			if h.activity == "Tower":
 				actors.erase(h.hero_id)
@@ -353,7 +397,7 @@ func _step(h: HeroData, a: Dictionary, delta: float) -> void:
 			a["snap"] = false
 		else:
 			a["path"] = ThreeTerraceCitadel.path(a["pos"], spot[0])
-			a["pace"] = clampf(_length(a["pos"], a["path"]) / (WALK * LONG_WAY), 1.0, HURRY)
+			a["pace"] = TO_SUPPER if wish.begins_with("Supper") else clampf(_length(a["pos"], a["path"]) / (WALK * LONG_WAY), 1.0, HURRY)
 			if (a["path"] as Array).size() > 2:          # they do not all get up in the same moment
 				a["hold"] = float(h.summon_index * 7 % 5) * 0.22
 	var path: Array = a["path"]
@@ -706,6 +750,8 @@ func _draw(s: GameSession, h: HeroData, a: Dictionary, delta: float) -> void:
 		_pip_rows.append([head, "no"])
 	elif h.trait_known and h.star_rank <= 2 and h.growth_ceiling - h.star_rank >= 3 and _anomaly_here(s, h):
 		_pip_rows.append([head, "eye"])
+	elif _seats.has(h.hero_id):
+		pass                              # one sees what they are doing
 	elif SIGNS.has(h.activity) and h.hero_id != lifted and not arrivals.has(h.hero_id) and not a.has("new"):
 		_pip_rows.append([head, "book" if _lessons.has(h.hero_id) else SIGNS[h.activity], 0.62])
 
