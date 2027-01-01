@@ -1,0 +1,248 @@
+# Two hundred more ideas, 2 January 2027
+
+They go on from the 36 already listed in `BUILD_LIST.md` and the notes for build 27. Each was held against the one-line description of every system in `core/`, not against every line of code: look again before building one. S is a day or less, M some days, L a week or more. **Bold** is what I would take first. Nothing here is decided.
+
+What the reading said, in short: people care for somebody with a name, a history and a choice behind them, and accept a death they could have prevented. A simulation makes stories only as far as the player can see it. Viewers of automatic fights complain most that nothing they do matters. Most of these sources are opinions of designers, not experiments.
+
+## A. Heroes one remembers
+37. **The summoned say one thing they will never say again; it comes back on their last page.** S
+38. Everybody has one small skill useless in a fight: whistling, knots, cutting hair. S
+39. Somebody cuts the others' hair, and it can be seen afterwards. M
+40. A nickname given by the squad after something that happened, used from then on in all texts. S
+41. Two people who cannot stand each other's humming, singing or snoring, and say so. S
+42. A hero writes three lines in a diary after every trip; you may read it, and they may find out. M
+43. Left-handed people hold things in the left hand. M
+44. Somebody is afraid of one ordinary thing: dogs, water, bells. S
+45. Each remembers the first thing you ever ordered them to do. S
+46. Birthdays by the calendar of their own world. S
+47. A hero asks you a question about yourself, and remembers the answer. M
+48. **Somebody keeps the seat beside them free for one certain person.** S
+49. Old friends stand closer together than strangers, everywhere. S
+50. People finish work differently: one tidies up, one drops everything. S
+51. A hero teaches another a word of their language, and both use it in fights. S
+52. Someone collects one thing from every floor, and the row grows on the sill. M
+53. Whoever was carried home once walks beside the one who carried them. S
+54. A hero can say no to a promotion, and tell you why. S
+55. Clothes are mended with a patch of another colour, never like new again. M
+56. People laugh. Seldom, at something that happened, and it is heard across the yard. S
+
+## B. Loss that stays
+57. **The squad carries the body home if nobody is chasing them; it costs time and hands.** M
+58. Before a burial you choose who speaks. What they say comes from what they saw. M
+59. Someone keeps setting out a plate for the dead for three days. S
+60. The name stays on the work list until you strike it out yourself. S
+61. A friend wears one thing of theirs from then on. S
+62. The dead person's half-finished work stands there until somebody finishes it, or nobody does. M
+63. A letter they wrote and never gave to anybody. S
+64. Some want to talk about it, some want to work. Getting that wrong has a price. M
+65. On the day a month later one person goes to the lantern by themselves. S
+66. Newcomers ask who had this bed. S
+67. A squad that lost somebody enters the next floor without a word. S
+68. The one who gave the last blow to the killer brings a piece of it to the grave. S
+69. You can name a place at home after somebody. S
+70. The survivors' accounts differ about the last words. S
+71. Someone blames you, and is right. They show you the order you gave. M
+72. Somebody who nearly died is changed in one visible way. M
+73. A death at home, not in the Tower: age, illness, seldom, and with time to say goodbye. M
+74. When half the squad is gone, one asks you to let the others live. S
+75. Music at home leaves one instrument out for a week. M
+76. The last page lists what they would have done tomorrow. S
+
+## C. Fights one can read
+77. **A mark on the ground shows how long is left, not only where the blow lands.** S
+78. The enemy's next target is shown by where it looks. S
+79. Each kind of enemy winds up with its own outline, readable in grey. M
+80. **After a fight one sentence says what decided it.** S
+81. Hold a finger on an enemy to read what it can do, while time stands still. S
+82. What just killed somebody is outlined for a second. S
+83. Hit points as few thick pieces instead of a smooth bar. S
+84. A wounded enemy changes how it moves, so that the bar is hardly needed. M
+85. Friends under attack at the edge of the screen show by an arrow. S
+86. Numbers off: a fight shown only by bodies and sound. S
+87. Orders are answered with a nod or a shake of the head. S
+88. **An order that came too late is said to be too late.** S
+89. The line between healer and healed is seen when it breaks. S
+90. Armour that stops a blow sounds and looks different from flesh that takes it. S
+91. Ground marks change their pattern as well as their colour. S
+92. Three speeds, and the slowest by itself when somebody is about to fall. Can be turned off. S
+93. The squad's plan is a word over the leader before they move. S
+94. A short look over the whole field at the start, once for each kind of floor. S
+95. What was missed: a list of warnings nobody acted on. M
+96. Fight again from any moment, as practice, without any prize. L
+
+## D. Blows with weight
+97. **A heavy blow moves dust, cloth and the nearest small things.** S
+98. The freeze of a blow grows with its weight, and only for the two who meet. S
+99. A weapon stuck in a shield has to be pulled out. M
+100. Parried blows slide off in the direction they came from. M
+101. A stumble over a body or a stone. M
+102. Shields get notches, and a piece breaks out. M
+103. Blunt weapons dent, blades cut, and both can be seen on armour. M
+104. Arrows stay in shields, walls and the ground. S
+105. Somebody thrown against a wall leaves a mark on it. S
+106. Whoever misses badly is open for a moment, on both sides. M
+107. Tired arms hold the weapon lower. S
+108. **The last enemy tries to run, and people decide whether they let it.** M
+109. Two friends save the same person at once, and bump into each other. S
+110. A weapon is caught out of the air, once in a hundred fights. M
+111. Big enemies shake the ground in step with their feet, not with their sounds. S
+112. Mud, blood and snow stay on boots until washed. M
+113. Helmets come off and roll. S
+114. Somebody falls to a knee and is pulled up by the collar. M
+115. The blow that ends a boss is never the same twice: it depends on the weapon and the side. M
+116. After a hard fight the hands shake. S
+
+## E. Bosses
+117. **The floors before it show what the boss did to others, so that you know its trick before you meet it.** M
+118. A boss can be talked about at home beforehand, and some of it is wrong. S
+119. It fights differently against the squad's leader than against the rest. M
+120. It uses the room: throws the bench, pulls down the curtain, puts out the lamps. L
+121. A boss that does not want to fight and has to be provoked, or left alone. M
+122. Two bosses who are married, and one mourns. M
+123. A boss that guards somebody behind it. M
+124. It kneels for breath, and one may strike or wait. S
+125. A weak spot that opens only when somebody stands in danger on purpose. M
+126. Its last fighters run when it falls, or do not. S
+127. A boss that gets smaller as it loses armour, and faster. M
+128. **Every phase asks another question; none is only quicker.** M
+129. A boss without a weapon. S
+130. A boss that copies the last order you gave. M
+131. One that cannot be beaten the first time, and the way home is the goal. M
+132. Its room shows who lived there. S
+133. The prize is a thing seen on its body during the whole fight. S
+134. The boss's name is found out by whoever asks prisoners. S
+135. A duel it offers to one of yours, with what it would mean. M
+136. Silence before it: no music for the last hundred steps. S
+
+## F. Floors with one clear problem
+137. **Somebody rings a bell, and it has to be stopped before the third stroke.** S
+138. Light: only the lamp bearer sees, and both hands are full. M
+139. A bridge that holds three. S
+140. Enemies who only come when it is quiet, or only when it is loud. M
+141. Water that rises at a pace one can see. M
+142. A door that opens only as long as somebody stands on the plate. S
+143. Fog: orders arrive late. S
+144. A patrol that must not see you twice. M
+145. Ground that gives way after the second person. M
+146. A prisoner who slows you down and knows the way. M
+147. Sleeping enemies. Every blow is a noise. M
+148. A floor where nobody has weapons at the start. M
+149. Two goals far apart, and one squad. S
+150. The goal is carried by an enemy who runs. S
+151. A floor lost by staying too long, not by fighting badly. S
+152. Wind that bends arrows, shown by grass and cloth. M
+153. An honest merchant on the floor, whom enemies leave alone. Why? M
+154. A floor you have to cross twice, and on the way back it remembers what you did. M
+155. Something heavy that two have to carry. M
+156. A quiet floor without any enemy. Nobody tells you beforehand. S
+
+## G. A home that lives
+157. **People carry things to where they are needed, instead of numbers going up.** L
+158. Smoke, light and noise show from afar which house is in use. S
+159. Paths grow where people walk, and grass where nobody does any more. M
+160. Rain sends them under a roof, and the same two always end up under the same one. S
+161. An animal that came by itself and belongs to nobody. M
+162. Somebody plays an instrument badly, and gets better over weeks. M
+163. Songs about your own floors, with the real names. M
+164. The kitchen smells of what there is: a word at the door, a colour in the pot. S
+165. A game they play on evenings, with real winners and debts. M
+166. Snow is shovelled by whoever is sorry for something. S
+167. A wall for messages between people, readable for you. S
+168. Laundry with the clothes they really wear. S
+169. A hot bath as the best prize after a bad floor. M
+170. Night watch: two people, one fire, one conversation. S
+171. Things break from use, and somebody notices. S
+172. A visitor from the village stays for supper. S
+173. You may put down a thing in the yard, and see what they make of it. M
+174. Mornings differ: some are up before the light, some have to be fetched. S
+175. A feast after every tenth floor, with the missing named first. M
+176. **From above, a hand on somebody makes them look up.** S
+
+## H. You, the Master
+177. **Your own record: how many you called, how many are left. Never commented.** S
+178. They draw you as they imagine you, and the picture changes with what you do. M
+179. Some pray to you, some curse, and one just says good night. S
+180. You may write one sentence a week on the wall. They talk about it. M
+181. An order can carry a reason. Given too often without one, they stop asking. M
+182. You can say sorry once. It counts for as much as what you did before. S
+183. Rules you broke yourself are remembered. S
+184. They give you something at the end of a good month. S
+185. You choose who is told a hard truth first. S
+186. A promise you made is listed until you have kept it. S
+187. Not answering is an answer, and they read it as one. S
+188. Somebody guesses when you are away. S
+189. After a long break nothing bad has happened, and one person is glad. S
+190. Whoever trusts you follows an order faster, and that is the only thing trust does. M
+191. A hero asks to lead one trip without any orders. M
+192. You may hand the command to a hero for a floor, and watch what they would do. M
+
+## I. Reasons to open it again
+193. **One line at the start says what changed since yesterday, and one what waits.** S
+194. A week has a shape: market, feast, rest day. S
+195. A book that fills: every kind of enemy, drawn by whoever saw it first. M
+196. The same seed for friends, and a comparison of who is still alive. M
+197. A code for a house, so that somebody else can visit it. L
+198. A weekly floor that is the same for all, with one try. Needs care without a server. M
+199. Titles for houses by how they play: nobody lost, nobody called, all gone. S
+200. A floor is cleared, and the view from home changes. M
+201. A mystery each world answers in its own way. M
+202. Somebody old tells at the fire what happened in an earlier world of yours. M
+203. Pictures can be taken at any time, with everybody holding still. M
+204. A house can end well. People leave, and you see where they go. L
+205. Small works that end while you look on: a roof, a garden, a scarf. S
+206. **No loss for staying away, no countdown that only frightens, nothing sold by it.** S
+207. A session can be done in three minutes, and says when it is a good place to stop. S
+208. A rare guest on rare days, seen and not announced. S
+
+## J. Sound
+209. **Each weapon against each surface: blade on mail, club on wood, arrow in earth.** M
+210. Three layers in a heavy blow: the touch, the body, the low end. S
+211. Sounds behind a wall are dull. M
+212. Names are called in a fight, by voices of friends of ours. M
+213. At home one hears who is missing: fewer steps, fewer doors. S
+214. Every land has one sound that occurs nowhere else. S
+215. Silence of half a second before the heaviest blows. S
+216. Cloth, straps and breathing when the camera is near. S
+217. Effects get quieter by themselves when many happen at once. M
+218. The interface is made of paper, wood and ink, no beeps. S
+219. A lullaby one of them sings, and another finishes years later. M
+220. A mode for playing without sound, in which nothing is missed. M
+
+## K. Clear and comfortable
+221. **The text can be made larger everywhere, and nothing breaks.** M
+222. Each screen answers one question, and that question is its title. M
+223. Everything can be undone until the day is over, but not a death. M
+224. Words one does not know can be tapped. S
+225. The first choice is a real one, and comes within a minute. S
+226. Search for a person by what they did: "who pulled out Isot?" M
+227. Two people side by side, with what differs. S
+228. Left-handed layout. S
+229. Less movement: no shaking, no sliding panels. S
+230. Save files one can copy, and a clear word when one is damaged. S
+231. A tip comes when it is needed, once, and never in the way. M
+232. Filipino as the second language, written by a person. L
+
+## L. For the test and for showing it
+233. **A button that saves the last minute of a fight as a seed and its orders, for a report.** S
+234. After 20 minutes four questions, and the answers stay on the phone until somebody sends them. S
+235. A scene to begin with for testers: day 12, eight people, one of them in danger. M
+236. A short film of somebody's whole life in the house, made by the game after they die. L
+
+## The ten I would build first
+37, 48, 57, 77, 80, 88, 97, 117, 176, 193. They are small for what they give, and nine of the ten make something visible that the game already knows.
+
+## Read for this
+- [Encouraging the player to have a deep bench: Darkest Dungeon](https://gamedeveloper.com/design/encouraging-the-player-to-have-a-deep-bench-darkest-dungeon)
+- [The game design lessons of permadeath](https://www.gamedeveloper.com/game-platforms/analysis-the-game-design-lessons-of-permadeath)
+- [The simulation dream](https://gamedeveloper.com/design/the-simulation-dream)
+- [RimWorld, Dwarf Fortress and procedurally generated story telling](https://gamedeveloper.com/design/rimworld-dwarf-fortress-and-procedurally-generated-story-telling)
+- [Auto-battling your way to victory is not a good design](https://medium.com/ggdigest/auto-battling-your-way-to-victory-is-not-a-good-design-109937a1f236)
+- [Why the first ten minutes are crucial](https://medium.com/googleplaydev/why-the-first-ten-minutes-is-crucial-if-you-want-to-keep-players-coming-back-to-your-mobile-game-4a89031b6308)
+- [Designing for difficulty: readability in ARPGs](https://gamedeveloper.com/blogs/designing-for-difficulty-readability-in-arpgs)
+- [Boss design: tips from a combat designer](https://gamedeveloper.com/design/opinion-boss-design---tips-from-a-combat-designer)
+- [Making hits feel good](https://uhiyama-lab.com/en/notes/ue/game-feel-hit-feedback/)
+- [Wildermyth](https://en.wikipedia.org/wiki/Wildermyth)
+- [Game accessibility guidelines, basic](https://gameaccessibilityguidelines.com/basic/)
+- [How to playtest your game](https://firstlook.gg/blog/how-to-playtest-your-game)
+
+Only the summaries and excerpts a search gives were read, not the full pages.
