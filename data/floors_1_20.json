@@ -41,7 +41,7 @@
                     {"id": "crown",  "name": "Stolen crowns", "hit": "shots", "hp": 620, "effect": {"call": 0.0, "roar": 0.5, "rain": 0.75}, "text": "Without them the hall stops listening to him."},
                     {"id": "arm",    "name": "Hammer arm",    "hit": "flank", "hp": 860, "effect": {"slam": 0.65, "power": 0.88}, "text": "Without it the slam is weak, so he charges more often."}],
                   "part_stagger": 0.8},
-    "chieftain": {"name": "Hobgoblin Chieftain", "hp": 6400, "power": 10, "armor": 5, "interval": 2.5, "range": 2.3, "speed": 1.9, "style": "melee", "anim": "weapon_swing", "boss": true, "radius": 0.9, "threat": 8.0,
+    "chieftain": {"name": "Hobgoblin Chieftain", "hp": 6700, "power": 10, "armor": 5, "interval": 2.5, "range": 2.3, "speed": 1.9, "style": "melee", "anim": "weapon_swing", "boss": true, "radius": 0.9, "threat": 8.0,
                   "guard_hp": 700, "guard_name": "Gate Shield",
                   "slam": {"radius": 2.5, "windup": 1.7, "power": 4.2, "cooldown": 10.0},
                   "charge": {"width": 1.7, "length": 9.0, "windup": 1.4, "power": 3.6, "cooldown": 15.0},
@@ -111,7 +111,7 @@
   "boss_weak_points": {"sword": "a split seam under the left arm", "spear": "a gap at the throat", "axe": "a cracked knee", "bow": "one good eye", "staff": "oil-soaked furs"},
   "hardcore_affixes": [{"id": "thick_hide", "name": "Thick Hide", "hp": 1.2}, {"id": "frenzied", "name": "Frenzied", "interval": 0.82}, {"id": "dread", "name": "Dreadful", "fear": 1.5}],
   "floors": {
-    "1": {"name": "The Mud Road", "mode": "Annihilation", "hazard": "mud", "time_limit": 180,
+    "1": {"name": "The Mud Road", "mode": "Annihilation", "hazard": "mud", "time_limit": 180, "might": 1.18,
           "size": [24, 13], "walls": [], "mud": [[11.5, 8.6, 2.4], [16.5, 3.6, 1.9]],
           "waves": [
             {"at_x": 0, "spawn": [["goblin", 2]], "side": "front"},
@@ -119,7 +119,7 @@
             {"at_x": 0, "after_clear": true, "spawn": [["raider", 1], ["goblin", 2]], "side": "front"}],
           "intro": "Two scouts and a handful of friends. A gentle start, as these things go.",
           "reward": {"gold": 1500, "gems": 100, "stones": 0, "scrap": 3, "rations": 8, "xp": 150}},
-    "2": {"name": "The Palisade", "mode": "Annihilation", "hazard": "palisade", "time_limit": 180,
+    "2": {"name": "The Palisade", "mode": "Annihilation", "hazard": "palisade", "time_limit": 180, "might": 1.22,
           "size": [32, 13], "walls": [{"x": 15.0, "gap": [4.6, 8.4]}], "mud": [[8.5, 10.4, 1.8]],
           "waves": [
             {"at_x": 0, "spawn": [["goblin", 3]], "side": "front"},
@@ -128,13 +128,13 @@
             {"at_x": 0, "after_clear": true, "spawn": [["shaman", 1], ["raider", 1], ["goblin", 1]], "side": "front"}],
           "intro": "One gap in the wall, bows on the far side. Goblins like a queue.",
           "reward": {"gold": 2200, "gems": 150, "stones": 1, "scrap": 4, "rations": 10, "xp": 230}},
-    "3": {"name": "The Chieftain's Pit", "mode": "Boss", "hazard": "boss", "time_limit": 300, "eased": {"Hardcore": 0.94, "Unmeasurable": 0.86},
+    "3": {"name": "The Chieftain's Pit", "mode": "Boss", "hazard": "boss", "time_limit": 300, "might": 1.07, "eased": {"Hardcore": 0.94, "Unmeasurable": 0.86},
           "size": [26, 16], "walls": [], "mud": [],
           "waves": [
             {"at_x": 0, "spawn": [["chieftain", 1], ["goblin", 2]], "side": "front"}],
           "intro": "The Chieftain carries a town gate as a shield. Someone used to live behind it.",
           "reward": {"gold": 4000, "gems": 500, "stones": 2, "scrap": 6, "rations": 12, "xp": 420}},
-    "4": {"name": "The Toll Gate", "mode": "Annihilation", "hazard": "siege", "time_limit": 240, "level": 10, "might": 1.59, "eased": {"Hardcore": 0.92, "Unmeasurable": 0.85},
+    "4": {"name": "The Toll Gate", "mode": "Annihilation", "hazard": "siege", "time_limit": 240, "level": 10, "might": 1.74, "eased": {"Hardcore": 0.92, "Unmeasurable": 0.85},
           "size": [32, 13], "walls": [{"x": 14.5, "gap": [4.4, 8.6]}], "mud": [[8.0, 3.4, 1.7]],
           "waves": [
             {"at_x": 0, "spawn": [["shieldbearer", 2], ["goblin", 1]], "side": "front"},
@@ -143,7 +143,7 @@
             {"at_x": 0, "after_clear": true, "spawn": [["raider", 2, "elite"], ["shieldbearer", 1], ["slinger", 1]], "side": "front"}],
           "intro": "They charge at the gate now. Nobody hits a plank shield from the front twice: go round it.",
           "reward": {"gold": 3000, "gems": 150, "stones": 4, "scrap": 6, "rations": 12, "xp": 500}},
-    "5": {"name": "The Night Camp", "titles": ["Horn-Father", "Wolf-Feeder", "Long-Night", "Tent-Burner", "Red-Mantle"], "mode": "Boss", "hazard": "boss", "time_limit": 330, "level": 12, "might": 1.06, "eased": {"Hardcore": 0.95, "Unmeasurable": 0.90},
+    "5": {"name": "The Night Camp", "titles": ["Horn-Father", "Wolf-Feeder", "Long-Night", "Tent-Burner", "Red-Mantle"], "mode": "Boss", "hazard": "boss", "time_limit": 330, "level": 12, "might": 1.20, "eased": {"Hardcore": 0.95, "Unmeasurable": 0.90},
           "size": [28, 15], "walls": [], "mud": [],
           "waves": [
             {"at_x": 0, "any": [[["warlord", 1], ["warg", 2]], [["warlord", 1], ["spearman", 2]], [["warlord", 1], ["cutpurse", 1], ["shieldbearer", 1]]], "side": "front"}],
