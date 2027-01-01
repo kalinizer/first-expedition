@@ -39,5 +39,8 @@ Often is better: once a day at least. Two weeks apart is where it hurts.
 
 **Code:** Read docs/SPLIT.md, docs/CONTINUE.md, AGENTS.md and docs/ROADMAP.md. You are Code. Work on the branch `code` and touch only the folders Code owns. Take the first round that is not ticked and does not need the owner, build it, test it, run tools/dev/cases.sh, log it, commit. Then the next one. Ask me before pushing, publishing or downloading.
 
+## Changed on the other side, 1 January 2027
+Art changed these files of Code, all tested: `render/arena/ArenaView.gd` (a parrying shield follows the blade), `ui/combat/CombatHUD.gd`, `ui/Captions.gd`, `ui/overlays/` (Archive, Settings, Credits), `ui/hud/Onboarding.gd`, `core/world/WhyUs.gd`, `core/world/Saga.gd`, and stream 110 (`LID`) in `core/rng/SeedManager.gd`. `data/licenses.json` is written by `tools/gen_licenses.py`: run it after every change of `docs/licenses.md`.
+
 ## Asked of Art by Code
 Nothing yet.

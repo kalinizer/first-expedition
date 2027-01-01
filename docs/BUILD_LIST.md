@@ -81,7 +81,7 @@ Everything below has to serve one test: **after twenty minutes a stranger points
 | 48 | One theme that arrival, grave and door share; long silences at home | half | L |
 | 49 | Separate volumes for music, effects, voices and surroundings | half | S |
 | 50 | Rooms at home: bowls, chairs, pages, the infirmary | new | M |
-| 51 | Captions for sounds, marks that do not need colour, shake off | half | M |
+| 51 | Captions for sounds, marks that do not need colour, shake off | captions and shake built, marks half | M |
 | 52 | Shorter, thinner effects that do not cover faces | half | S |
 
 ## Stage 6: letting it out
