@@ -2726,6 +2726,7 @@ func finish_expedition() -> Dictionary:
 	Talk.after_fight(self, r)
 	Marking.after(self, r)
 	Blame.after(self, r)
+	Plea.after(self, r)
 	Changed.after(self, r)
 	r["renown"] = {"clear": 100 * floor_num if first_clear else 15, "evacuated": 5, "wipe": 0}[raid.outcome]
 	if not mission.is_empty():
@@ -2997,6 +2998,7 @@ func _bury(u: CombatUnit, floor_num: int, r: Dictionary) -> void:
 	var bearer: HeroData = hero(Carry.carrier(raid, h.hero_id))
 	memorial.fallen.back().merge({"home": bearer != null, "carried_by": bearer.hero_id if bearer != null else "", "carried_name": bearer.given_name() if bearer != null else ""})
 	Keepsake.buried(self, h)
+	memorial.fallen.back()["tomorrow"] = Tomorrow.of(self, h)
 	if one_world and (r["dead"] as Array).size() == 1:      # once an expedition, however many it was
 		say("As they do in %s: %s" % [world["name"], str(world["dead"])], "bond")
 	Nature.inherit(self, h)

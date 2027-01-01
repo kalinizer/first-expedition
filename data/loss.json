@@ -280,5 +280,41 @@
     "page": "Keeps a cloth round their head since they nearly died."
    }
   }
+ },
+ "plea": {
+  "lines": [
+   "Master. Enough. Let the rest of us live.",
+   "Half of us are down. Please, call it.",
+   "Master, the others can still walk. Let them.",
+   "No more. Let them go home.",
+   "I am asking you. Not for me. Let them live."
+  ],
+  "heard": {
+   "loyalty": 6.0,
+   "stress": -4.0,
+   "line": "{who} asked for the others to live, and you let them."
+  },
+  "not": {
+   "loyalty": -8.0,
+   "stress": 6.0,
+   "line": "{who} asked for the others to live. Another one did not."
+  }
+ },
+ "tomorrow": {
+  "head": "Tomorrow:",
+  "post": {
+   "barracks": "A late morning and nothing in particular.",
+   "yard": "The practice post from early on.",
+   "smithy": "At the anvil as soon as it was hot.",
+   "mess": "Up first, to get the pot going.",
+   "infirmary": "Changing dressings.",
+   "workshop": "Back to the bench.",
+   "altar": "The candles at the altar.",
+   "tactics": "Going over the floors on the table.",
+   "arena": "A bout in the arena.",
+   "dig": "Digging."
+  },
+  "supper": "Supper beside {who}.",
+  "habit": "And as ever, {habit}"
  }
 }

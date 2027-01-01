@@ -17,6 +17,8 @@ func run() -> void:
 	_marking()
 	_blaming()
 	_nearly()
+	_pleading()
+	_tomorrow()
 	Sound.muted = false
 	finished = true
 
@@ -285,3 +287,36 @@ func _nearly() -> void:
 	check(Changed.kind(h) in ["limp", "wrap"] and Changed.page(h) != "", "whoever nearly died is changed where one can see it", str(h.changed))
 	var was: Dictionary = h.changed.duplicate()
 	same(HeroData.from_dict(h.to_dict()).changed, was, "and stays so after loading")
+
+
+func _pleading() -> void:
+	var s: GameSession = _fallen(93)
+	var size: int = s.raid.units.filter(func(u: CombatUnit) -> bool: return u.hero != null).size()
+	check(not s.raid.mind.has("plea"), "one down is not half")
+	s.raid.events.clear()
+	while s.raid.mind.get("plea", {}).is_empty() and s.raid.in_it(0).size() > 1:
+		s.raid._kill_hero(s.raid.in_it(0)[0], "goblin")
+	var p: Dictionary = s.raid.mind.get("plea", {})
+	check(not p.is_empty() and int(p["down"]) * 2 >= size, "with half of them down one asks for the others", str(p))
+	check(s.raid.events.any(func(e: Dictionary) -> bool: return e["t"] == "callout" and e["kind"] == "plea"), "and it is heard in the fight")
+	var said: String = p["text"]
+	s.raid._kill_hero(s.raid.in_it(0).filter(func(u: CombatUnit) -> bool: return u.hero.hero_id != p["by"])[0] if s.raid.in_it(0).size() > 1 else s.raid.in_it(0)[0], "goblin")
+	same(s.raid.mind["plea"]["text"], said, "once only")
+	var t: GameSession = _fallen(93)
+	var asker: CombatUnit = t.raid.in_it(0)[0]
+	t.raid.mind["plea"] = {"by": asker.hero.hero_id, "at": 1.0, "down": 1, "text": "x"}
+	var h: HeroData = t.hero(asker.hero.hero_id)
+	h.loyalty = 50.0
+	t.raid.ctl.evac_called = true
+	Plea.after(t, {"survivors": [h.hero_id], "dead": []})
+	check(h.loyalty > 50.0, "calling them home is remembered")
+	h.loyalty = 50.0
+	t.raid.ctl.evac_called = false
+	Plea.after(t, {"survivors": [h.hero_id], "dead": [1, 2]})
+	check(h.loyalty < 50.0, "and so is going on")
+
+
+func _tomorrow() -> void:
+	var s: GameSession = _dead_at_home(93)
+	var f: Dictionary = s.memorial.fallen.back()
+	check((f.get("tomorrow", []) as Array).size() >= 2, "the last page lists what they would have done", Tomorrow.page(f))
