@@ -16,6 +16,7 @@ const STANDS: Dictionary = {
 	"":           {"lean": -0.04, "side": -0.03, "turn": 0.06, "chin": 0.00, "arm": 0.20, "wide": 0.03, "step": -0.09, "low": -0.03, "carry": 0.18, "falls": 0.07, "hangs": 0.20, "home": 0.15}}
 const OWN_WAY: float = 0.06
 const TALL: Vector2 = Vector2(0.94, 1.07)
+const HER_TALL: Vector2 = Vector2(0.985, 1.06)      # her body is smaller to begin with, and below this she would look like a girl
 const MARKS: Dictionary = {"weak_grip": "hand", "burn_scars": "arm", "short_breath": "chest", "limp": "leg", "old_scar": "scar"}
 const MOST: int = 2                    # more than that and somebody is a mummy, not a person
 
@@ -41,7 +42,8 @@ static func stand(h: HeroData) -> Dictionary:
 
 ## Nobody in a house is exactly as tall as the next.
 static func tall(visual: Dictionary) -> float:
-	return lerpf(TALL.x, TALL.y, (absi(str(visual.get("dna", visual.get("face", ""))).hash()) % 101) / 100.0) if not visual.is_empty() else 1.0
+	var span: Vector2 = HER_TALL if ModularSpriteAssembler.SLIGHT_HEADS.has(visual.get("head", "")) else TALL
+	return lerpf(span.x, span.y, (absi(str(visual.get("dna", visual.get("face", ""))).hash()) % 101) / 100.0) if not visual.is_empty() else 1.0
 
 
 ## What is seen of what never healed, and whose things they carry. At most MOST: a keepsake first, then the latest.

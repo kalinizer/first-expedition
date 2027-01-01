@@ -93,7 +93,7 @@ void fragment() {
 		float band = exp(-pow((n.y - 0.42) / 0.14, 2.0)) * smoothstep(0.1, 0.7, n.z);
 		c += (base + vec3(0.12)) * band * 0.55 * (0.4 + 0.6 * strand);
 	} else {
-		vec4 p = texture(face_art, UV);
+		vec4 p = texture(face_art, UV, -2.5);          // sharper than it should be: in the small copies of the picture a narrow iris and thin brows fade below what is drawn at all, and the eyes are blank
 		a = how == 4.0 ? 1.0 : p.a;
 		c = how == 12.0 ? mix(eye * (0.06 + p.r * 1.7), vec3(1.15), p.g) : how == 10.0 ? vec3(0.03, 0.022, 0.035) : how == 15.0 ? mix(hair, vec3(0.03), 0.45) : p.rgb;
 		much = 0.0;

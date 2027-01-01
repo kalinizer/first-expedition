@@ -2,7 +2,7 @@ extends TestCase
 ## Looks of the finely made: the text they are written in, what may be put on, and that none of it is ever read by a rule.
 
 
-const PINNED: String = "FW1-AQIDBAiZg4SPhHRwfoGAgXeegYl-AQAAAQMBAQABAQkHAQYJAQAAAgAAAAQAsQ"
+const PINNED: String = "FW1-AQQFBAiZg4SPhHRwfoGAgXeegYl-AQAAAQMBAQABAQkHAQYJAQAAAgAAAAQA8Q"
 
 
 func title() -> String:

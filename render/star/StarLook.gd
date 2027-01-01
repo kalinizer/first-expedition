@@ -192,13 +192,25 @@ static func born(visual: Dictionary, star: int = 1) -> PackedByteArray:
 	put(out, "hair", (list_of("hair") as Array).find({"crop": "fringe", "spiky": "shag", "shag": "shag", "open": "parted", "curtains": "parted", "swept": "parted", "undercut": "parted", "receding": "parted", "curly": "shag", "pony": "tied", "bun": "tied", "topknot": "tied",
 		"braid": "tied", "half": "tied", "long": "long", "waves": "long", "hime": "long", "bob": "bob", "lob": "bob"}.get(cut, "wolf")))
 	var hair: int = {"black": 0, "brown": 2, "red": 9, "blond": 5, "white": 6, "violet": 13}[Dna.pick(g, "hair_color")]
+	var more: DeterministicStream = DeterministicStream.derive(FaceGenes.seed_of(visual), "WEARING", 1)
+	hair = _one(SHADES[hair], more.randf01())
+	if Dna.much(g, "age") > 0.78 and not hair in [6, 7]:          # grey comes with the years, for some all over and for others at the ends
+		if more.randf01() < 0.5:
+			hair = 7
 	put(out, "hair_color", hair)
-	put(out, "tips", {0: 1, 2: 3, 9: 4, 5: 6, 6: 7, 13: 14}[hair])
+	put(out, "tips", {0: 1, 1: 7, 10: 0, 2: 3, 3: 4, 4: 5, 9: 4, 8: 9, 5: 6, 6: 7, 7: 6, 13: 14, 14: 13}[hair] if more.randf01() < 0.6 else hair)
+	if hers(out):                          # whatever the genes say, a grown woman: no large eyes in a short round face, see HERS in tools/hero/face.py
+		for w: Array in GROWN:
+			out[place(w[0])] = clampi(out[place(w[0])], w[1], w[2])
 	put(out, "skin", [6, 5, 4, 3, 2, 0][int(Dna.pick(g, "skin")) - 1])
 	put(out, "eyes", {"brown": 4, "dark": 8, "amber": 3, "olive": 2, "blue": 0, "grey": 7, "black": 8, "gold": 3}[Dna.pick(g, "iris")])
 	return dressed(out, _clothes(visual, clampi(star, 1, 7), hers(out), cut in ["hood", "bandana", "bald"]))
 
 
+# the colours that go by one name among the genes
+const SHADES: Dictionary = {0: [0, 1, 0, 1, 10], 2: [2, 3, 2, 4], 9: [9, 8], 5: [5, 4, 5], 6: [6, 7], 13: [13, 14]}
+# [field, least, most] for her
+const GROWN: Array = [["eye_big", 0, 116], ["jaw_long", 142, 255], ["cheek_lean", 134, 255], ["eye_narrow", 124, 255]]
 # what a weapon says about the trade: [sword of theirs, how likely a strap and stone, how likely gloves, how likely a single arm is the left one]
 const TRADES: Dictionary = {"sword": [0, 0.3, 0.4, 0.5], "greatsword": [1, 0.3, 0.8, 0.5], "sabre": [2, 0.4, 0.6, 0.5], "knife": [2, 0.7, 0.5, 0.5], "spear": [0, 0.3, 0.5, 0.5],
 	"fork": [2, 0.5, 0.3, 0.5], "axe": [1, 0.4, 0.8, 0.5], "pick": [1, 0.7, 0.9, 0.5], "hammer": [1, 0.5, 0.9, 0.5], "bow": [2, 0.9, 0.7, 1.0], "crossbow": [1, 0.9, 0.7, 1.0],
