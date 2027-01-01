@@ -262,6 +262,9 @@ func open_screen(which: String) -> void:
 			camera.goal_distance = 15.0
 			camera.side_shift = -1.0
 			o.summoned.connect(func(h: HeroData) -> void: crowd.welcome(h.hero_id))
+			o.framed.connect(func(shift: float) -> void:
+				if shift < 0.0:
+					crowd.let_go())
 			o.framed.connect(func(shift: float) -> void: camera.side_shift = shift * (1.0 if shift < 0.0 else 1.35))
 			o.closed.connect(func() -> void:
 				camera.side_shift = 0.0

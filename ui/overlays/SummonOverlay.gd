@@ -8,6 +8,7 @@ signal framed(shift: float)            # where the ring should stand: -1 beside 
 const FIRST: float = 0.55              # seconds of plain light before the first star
 const STEP: float = 0.42               # and between one star and the next
 const FLASH: float = 0.30
+const ALONE: float = 1.6              # seconds somebody only stands there, before the card
 
 var _stage: Control                    # everything over the world while somebody arrives
 var _card: Control
@@ -25,9 +26,12 @@ func _ready() -> void:
 	_stage.visible = false
 	_stage.draw.connect(_draw_light)
 	_stage.gui_input.connect(func(e: InputEvent) -> void:       # nobody has to watch it twice
-		if (e is InputEventMouseButton or e is InputEventScreenTouch) and e.is_pressed() and not _landed:
-			_t = _charge()
-			_lit = _who.star_rank)
+		if (e is InputEventMouseButton or e is InputEventScreenTouch) and e.is_pressed():
+			if not _landed:
+				_t = _charge()
+				_lit = _who.star_rank
+			elif _card == null and _t > _charge() + 0.25:
+				_introduce())
 	add_child(_stage)
 	_refresh()
 
@@ -129,6 +133,8 @@ func _process(delta: float) -> void:
 		Sound.play("star_%d" % clampi(_lit, 1, 4), -9.0 + 3.0 * _lit)
 	if not _landed and _t >= _charge():
 		_land()
+	if _landed and _card == null and _t >= _charge() + ALONE:
+		_introduce()
 	_stage.queue_redraw()
 
 
@@ -137,10 +143,16 @@ func _land() -> void:
 	_lit = _who.star_rank
 	_t = maxf(_t, _charge())
 	summoned.emit(_who)
+	if not UiKit.motion:
+		_introduce()
+
+
+## First there is only somebody standing there. Who they are comes after.
+func _introduce() -> void:
 	framed.emit(1.0)
 	_card = _identity(_who)
 	_stage.add_child(_card)
-	UiKit.slide_in(_card, Vector2(60, 0), 0.34, 0.45)
+	UiKit.slide_in(_card, Vector2(60, 0), 0.34)
 
 
 func _done() -> void:
@@ -178,6 +190,7 @@ func _identity(h: HeroData) -> Control:
 	else:
 		facts.add_child(TermsPage.by_hand("\"%s\"" % WhyUs.first_words(h), 17))
 		facts.move_child(facts.get_child(-1), 0)
+	facts.add_child(UiKit.para("In their hands: %s." % WhyUs.in_hand(h), 15, UiKit.MARK))
 	if WhyUs.left(s, h) != "":
 		facts.add_child(UiKit.para(WhyUs.left(s, h), 15, UiKit.MARK))
 	if h.taste_known:

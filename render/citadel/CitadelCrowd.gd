@@ -121,10 +121,20 @@ func _stage() -> ThreeTerraceCitadel:
 
 
 func welcome(id: String) -> void:
+	let_go()
 	arrivals[id] = 0.0
 	var p: Vector3 = ThreeTerraceCitadel.PADS["plaza"]["at"] + Vector3(0, 0.28, 0)
 	actors[id] = _actor(p)
-	actors[id]["hold"] = 2.2
+	actors[id]["hold"] = 9.0
+	actors[id]["new"] = true               # empty-handed, and not going anywhere yet
+
+
+## Whoever was just welcomed may go and find a bed.
+func let_go() -> void:
+	for a: Dictionary in actors.values():
+		if a.has("new"):
+			a["hold"] = 0.0
+			a.erase("new")
 
 
 func _actor(p: Vector3) -> Dictionary:
@@ -584,7 +594,9 @@ func _draw(s: GameSession, h: HeroData, a: Dictionary, delta: float) -> void:
 	var pos: Vector3 = a["pos"]
 	var state: String = a["state"]
 	var still: bool = (a["path"] as Array).is_empty() and float(a["hold"]) <= 0.0
-	var doing: String = a["do"] if still else "walk"
+	if still:
+		a.erase("new")
+	var doing: String = a["do"] if still else "stand" if a.has("new") else "walk"
 	if not (a["path"] as Array).is_empty() or float(a["lane"]) != 0.0:
 		pos += Vector3(-(a["face"] as Vector2).y, 0, (a["face"] as Vector2).x) * float(a["lane"])
 	var flash: float = 0.0
@@ -650,7 +662,7 @@ func _draw(s: GameSession, h: HeroData, a: Dictionary, delta: float) -> void:
 		_pip_rows.append([head, "no"])
 	elif h.trait_known and h.star_rank <= 2 and h.growth_ceiling - h.star_rank >= 3 and _anomaly_here(s, h):
 		_pip_rows.append([head, "eye"])
-	elif SIGNS.has(h.activity) and h.hero_id != lifted and not arrivals.has(h.hero_id):
+	elif SIGNS.has(h.activity) and h.hero_id != lifted and not arrivals.has(h.hero_id) and not a.has("new"):
 		_pip_rows.append([head, "book" if _lessons.has(h.hero_id) else SIGNS[h.activity], 0.62])
 
 

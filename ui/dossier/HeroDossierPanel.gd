@@ -390,6 +390,7 @@ func _before(c: VBoxContainer, s: GameSession, h: HeroData) -> void:
 		c.add_child(UiKit.para("They know they had a life. A promotion would open the first door to it.", 15, UiKit.FAINT))
 	if WhyUs.page(s, h) != "":
 		c.add_child(_fact("world", WhyUs.page(s, h), UiKit.SOFT))
+	c.add_child(_fact("bed", "By the bed: %s." % WhyUs.in_hand(h), UiKit.SOFT))
 	if WhyUs.left(s, h) != "":
 		c.add_child(UiKit.para(WhyUs.left(s, h), 15, UiKit.MARK))
 	if h.feats.has("secret_told"):

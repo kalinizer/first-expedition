@@ -83,7 +83,16 @@ static func page(s: GameSession, h: HeroData) -> String:
 
 ## The first thing somebody says in the light.
 static func first_words(h: HeroData) -> String:
-	return str(DeterministicStream.derive(DeterministicStream.hash_text(h.hero_id), "WHY", 1).pick(table()["first_words"]))
+	return str(_came(h)[0])
+
+
+## What they were holding when the light took them. It is never worth anything, and nobody throws it away.
+static func in_hand(h: HeroData) -> String:
+	return str(_came(h)[1])
+
+
+static func _came(h: HeroData) -> Array:
+	return DeterministicStream.derive(DeterministicStream.hash_text(h.hero_id), "WHY", 1).pick(table()["first_words"])
 
 
 ## Whether these two come to speak of it today.

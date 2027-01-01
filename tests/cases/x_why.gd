@@ -33,16 +33,20 @@ func _find(s: GameSession, upto: int, from: int = 1) -> void:
 func _beliefs() -> void:
 	var seen: Dictionary = {}
 	var words: Dictionary = {}
+	var held: Dictionary = {}
 	for i: int in 30:
 		var s: GameSession = _new(900 + i)
 		for h: HeroData in s.heroes:
 			seen[WhyUs.theory(s, h)] = int(seen.get(WhyUs.theory(s, h), 0)) + 1
 			words[WhyUs.first_words(h)] = true
+			held[WhyUs.in_hand(h)] = true
 			same(WhyUs.theory(s, h), WhyUs.theory(s, h), "the same person believes the same") if i == 0 else null
 	check(seen.size() >= 7, "150 people do not all believe the same", str(seen))
 	check((seen.values().max() as int) < 60, "nor nearly all", str(seen))
 	check(words.size() >= 10, "and do not say the same when they arrive", str(words.size()))
+	same(held.size(), words.size(), "what was in their hands goes with what they say")
 	var s: GameSession = _new(900)
+	_arrives(s)
 	_find(s, 10)
 	var left: Dictionary = {}
 	for h: HeroData in s.heroes:
@@ -55,6 +59,18 @@ func _beliefs() -> void:
 		for h: HeroData in s.heroes:
 			fell += int(not WhyUs.fell(s, h).is_empty())
 	check(fell > 5, "and somebody has to think again", str(fell))
+
+
+## Alone first, empty-handed, and then free to go.
+func _arrives(s: GameSession) -> void:
+	var crowd: CitadelCrowd = CitadelCrowd.new()
+	crowd.welcome(s.heroes[0].hero_id)
+	check(float(crowd.actors[s.heroes[0].hero_id]["hold"]) > 5.0 and crowd.actors[s.heroes[0].hero_id].has("new"), "somebody new stays where they came out")
+	crowd.welcome(s.heroes[1].hero_id)
+	check(float(crowd.actors[s.heroes[0].hero_id]["hold"]) == 0.0 and float(crowd.actors[s.heroes[1].hero_id]["hold"]) > 5.0, "until the next one comes")
+	crowd.let_go()
+	check(not crowd.actors[s.heroes[1].hero_id].has("new"), "or until they are welcomed")
+	crowd.free()
 
 
 func _question() -> void:

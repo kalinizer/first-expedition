@@ -1,5 +1,5 @@
 {
- "_note": "core/world/WhyUs.gd: nobody here knows why they were called. theories: what somebody believes instead. likes: traits and pasts that speak for it, stars: from how many stars on it is likely, ends: the floor whose find shows that it cannot be so, page: how their page says it. questions: the one thing that is asked at the moment, by what has been found. lid: what the one who was left behind at the handcart of Floor 1 went on writing, each on the first clear of its floor or the next after it. {name} is the first person the Master ever called, {kid} whoever writes. left: what a call broke off, said only once the Master knows what the light is.",
+ "_note": "core/world/WhyUs.gd: nobody here knows why they were called. theories: what somebody believes instead. likes: traits and pasts that speak for it, stars: from how many stars on it is likely, ends: the floor whose find shows that it cannot be so, page: how their page says it. questions: the one thing that is asked at the moment, by what has been found. lid: what the one who was left behind at the handcart of Floor 1 went on writing, each on the first clear of its floor or the next after it. {name} is the first person the Master ever called, {kid} whoever writes. first_words: what somebody says in the light, and what was in their hands. It lies by their bed from then on. left: what a call broke off, said only once the Master knows what the light is.",
  "rules": {"luck": 1.0, "talk": 0.5, "fresh": 6, "star": 1.4},
  "theories": {
   "dead": {"page": "Thinks that everybody here is dead, and that it is less quiet than they had been told.", "likes": ["Devout", "Superstitious", "Hollow", "Gallows Humour"], "ends": 2},
@@ -14,21 +14,21 @@
  "knows": "Knows what the light did.",
  "heard": "Has heard what the light did, and has not said what they think of it.",
  "first_words": [
-  "Where is the rest of the room?",
-  "I had something on the fire.",
-  "Who do I speak to about this?",
-  "Is this about the fence?",
-  "I was just going to be a minute.",
-  "Could somebody tell them where I am?",
-  "No. I was in the middle of a sentence.",
-  "I have the wrong shoes on for this.",
-  "Did everybody get out?",
-  "I said I would be back before dark. Is it dark yet, there?",
-  "You are not who I was talking to.",
-  "I only put my hand up to see.",
-  "Someone is going to have to go back for my coat.",
-  "How long does this take, usually?"
- ],
+    ["Where is the rest of the room?", "a door handle"],
+    ["I had something on the fire.", "a wooden spoon"],
+    ["Who do I speak to about this?", "a docket with a stamp on it"],
+    ["Is this about the fence?", "a hammer, and one nail"],
+    ["I was just going to be a minute.", "an empty bucket"],
+    ["Could somebody tell them where I am?", "a child's shoe"],
+    ["No. I was in the middle of a sentence.", "a pen, still wet"],
+    ["I have the wrong shoes on for this.", "half a loaf"],
+    ["Did everybody get out?", "a length of wet rope"],
+    ["I said I would be back before dark. Is it dark yet, there?", "a lantern, lit"],
+    ["You are not who I was talking to.", "two cups"],
+    ["I only put my hand up to see.", "one glove"],
+    ["Someone is going to have to go back for my coat.", "a coat button"],
+    ["How long does this take, usually?", "a ticket with a number on it"]
+  ],
  "questions": {
   "start": "Why are they here?",
   "lid": "Who is waiting for {name}?",
@@ -36,7 +36,7 @@
   "missed": "Something still lies on Floor {floor}",
   "back": "Can the light go back?"
  },
- "begin": "Everybody you call comes from {world}. The client's note says: in stock.",
+ "begin": "Calls reach {world}. The note says: in stock.",
  "lid": {
   "title": "In the same hand",
   "first": "Bedding, a kettle, five bowls and four spoons. Chalked inside the lid, by somebody small: {name} went up in the light on the third. We wait a week, and then we go. The chalk has been gone over twice.",
