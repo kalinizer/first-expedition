@@ -4,6 +4,7 @@ render_mode cull_disabled, specular_disabled, shadows_disabled;
 // A figure with a real body, coloured like the drawn ones: every surface is a ramp of the person's palette, in two hard steps of light.
 uniform sampler2D palette_lut : source_color, filter_nearest, repeat_disable;
 #include "live_common.gdshaderinc"
+uniform float own = 0.42;                                // how much of their colour people keep in any light. At 0.1 everybody was a black shape
 uniform vec3 sun = vec3(-0.42, 0.62, 0.66);
 instance uniform float row : instance_index(0) = 0.0;
 instance uniform vec3 tint : instance_index(2) = vec3(1.0);
@@ -49,11 +50,17 @@ void fragment() {
 			step_of = min(step_of, 2.0) - step(0.80, grain(rest.xy * 55.0 + rest.z * 31.0 + 7.0));
 		}
 	}
+	// The upper edge of a body catches the light, in one hard step: what sets somebody off from the ground and from whoever stands behind
+	float edge = 1.0 - abs(dot(normalize(NORMAL), VIEW));
+	if (ramp > 0.5 && what.b < 4.5 && edge > 0.50 && n.y > 0.0 && lit > -0.35) {
+		step_of = min(step_of + 1.0, 4.0);
+	}
 	float m = ramp < 0.5 ? 0.0 : (ramp - 1.0) * 5.0 + step_of + 1.0;
 	vec3 c = texelFetch(palette_lut, ivec2(int(mod(m, 16.0)), int(row) * 3 + int(m / 16.0)), 0).rgb * tint;
+	c *= mix(0.80, 1.06, smoothstep(0.15, 1.35, rest.y));          // the eye goes to the chest and the head, not to the boots
 	NORMAL = normalize(front);
 	ALBEDO = mix(c, vec3(1.0), mods.x);
-	EMISSION = c * mods.w * (ramp > 8.5 ? 1.7 : 0.10) + vec3(mods.x * 0.5) + c * mods.z
+	EMISSION = c * mods.w * (ramp > 8.5 ? 1.7 : own) + vec3(mods.x * 0.5) + c * mods.z
 		+ c * lamp * (1.0 + clamp(dot(n.xy, lampside), 0.0, 1.0) * 1.4 * step(0.35, dot(n.xy, normalize(lampside + vec2(1e-4)))));
 	ROUGHNESS = 1.0;
 }

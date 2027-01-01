@@ -3,6 +3,7 @@ class_name CombatHUD extends Control
 
 const HINT_TOP: float = 48.0           # under the clock; under the boss bar when there is one
 const HINT_TOP_BOSS: float = 82.0
+const ORDER: float = 58.0              # how wide an order is
 
 signal settings_requested()
 
@@ -91,42 +92,31 @@ func _ready() -> void:
 	_cards.offset_bottom = -12
 	add_child(_cards)
 	_arc = CeArc.new()
-	_flare = UiKit.button("Flare 40", "on", _flare_now, "flare")
-	_evac = UiKit.button("Evacuate 80", "", _evacuate, "exit")
-	_shop = UiKit.button("Shop drop", "", _open_shop, "drop")
-	for b: Button in [_flare, _evac]:
-		b.custom_minimum_size = Vector2(124, 50)
-	_shop.custom_minimum_size = Vector2(104, 48)
-	_stance = UiKit.button("", "", _choose_stance, "plan")
-	_stance.custom_minimum_size = Vector2(104, 48)
-	_hold = UiKit.button("Hold back", "", _hold_back, "hand")
-	_hold.custom_minimum_size = Vector2(124, 48)
-	_hold.size_flags_horizontal = Control.SIZE_SHRINK_END
+	_flare = _order("Flare 40", "flare", _flare_now)
+	_evac = _order("Evacuate 80", "exit", _evacuate)
+	_evac.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_shop = _order("Shop drop", "drop", _open_shop)
+	_stance = _order("", "plan", _choose_stance)
+	_hold = _order("Hold back", "hand", _hold_back)
 	_ground = UiKit.button("", "", _use_ground, "flare")
 	_ground.custom_minimum_size = Vector2(150, 48)
-	_ground.visible = false
 	_leave = UiKit.button("Leave", "", _choose_leaving, "drop")
-	_leave.custom_minimum_size = Vector2(104, 48)
-	_leave.visible = false
 	_camp = UiKit.button("Camp", "", _make_camp, "flare")
-	_camp.custom_minimum_size = Vector2(124, 48)
-	_camp.visible = false
 	_reserve = UiKit.button("Send in %d" % int(Reserve.COST), "", _send_reserve, "person")
-	_reserve.custom_minimum_size = Vector2(124, 48)
-	_reserve.visible = false
-	for b: Button in [_evac, _shop, _stance, _hold, _reserve, _camp, _leave, _ground]:
+	for b: Button in [_reserve, _camp, _leave, _ground]:      # only there when they can be used
+		b.custom_minimum_size.x = maxf(b.custom_minimum_size.x, 104.0)
 		b.add_theme_stylebox_override("normal", UiKit.cut(Color(UiKit.SLATE, 0.86)))
-	_shop.size_flags_horizontal = Control.SIZE_SHRINK_END
-	var _shop_row: HBoxContainer = UiKit.row([_stance, _shop], 6)
-	_shop_row.size_flags_horizontal = Control.SIZE_SHRINK_END
+		b.visible = false
 	_hint_text = UiKit.label("", 15, UiKit.TEXT)
 	_hint = PanelContainer.new()
 	_hint.add_theme_stylebox_override("panel", UiKit.box(Color(UiKit.SLATE, 0.90), UiKit.LINE, 0, 11.0, 0))
 	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hint.add_child(_hint_text)
-	var foot: HBoxContainer = UiKit.row([UiKit.col([_flare, _evac], 6), _arc], 10)
+	# Every order is as big as the next, and all of them stand beside the people, not over the field
+	var orders: VBoxContainer = UiKit.col([UiKit.row([_hold, _stance, _shop], 4), UiKit.row([_flare, _evac], 4)], 4)
+	var foot: HBoxContainer = UiKit.row([orders, _arc], 8)
 	foot.size_flags_horizontal = Control.SIZE_SHRINK_END      # it stays where it is when the row above grows
-	_right = UiKit.col([_reserve_row(), _shop_row, foot], 6)
+	_right = UiKit.col([_reserve_row(), foot], 6)
 	_right.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	_right.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_right.grow_vertical = Control.GROW_DIRECTION_BEGIN
@@ -139,6 +129,22 @@ func _ready() -> void:
 	_hint.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_hint.visible = false
 	add_child(_hint)
+
+
+## A sign with its words under it. Small to look at, and still as high as a thumb needs.
+func _order(text: String, sign: String, on_press: Callable) -> Button:
+	var b: Button = UiKit.button(text, "", on_press, sign)
+	b.custom_minimum_size = Vector2(ORDER, UiKit.TOUCH)
+	b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+	b.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	b.add_theme_font_size_override("font_size", 12)
+	b.add_theme_constant_override("icon_max_width", 17)
+	for state: String in ["normal", "hover", "pressed", "disabled"]:
+		var plate: StyleBox = UiKit.cut(Color(UiKit.SLATE, {"normal": 0.80, "disabled": 0.55}.get(state, 0.94)))
+		plate.set_content_margin_all(1.0)
+		b.add_theme_stylebox_override(state, plate)
+	return b
 
 
 func open(simulator: CombatSimulator, arena: ArenaView) -> void:
@@ -238,7 +244,7 @@ func _card(u: CombatUnit) -> void:
 				old.queue_free()
 	var c: SquadCard = SquadCard.new()
 	c.unit = u
-	c.wide = clampf((get_viewport_rect().size.x - 290.0) / 5.0, 86.0, 104.0)
+	c.wide = clampf((get_viewport_rect().size.x - 318.0) / 5.0, 80.0, 104.0)
 	c.pressed.connect(_focus.bind(u))
 	_cards.add_child(c)
 	if at >= 0:
@@ -246,7 +252,7 @@ func _card(u: CombatUnit) -> void:
 
 
 func _reserve_row() -> HBoxContainer:
-	var row: HBoxContainer = UiKit.row([_ground, _reserve, _leave, _camp, _hold], 6)
+	var row: HBoxContainer = UiKit.row([_ground, _reserve, _leave, _camp], 6)
 	_small_orders = row
 	row.size_flags_horizontal = Control.SIZE_SHRINK_END
 	return row

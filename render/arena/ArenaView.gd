@@ -368,13 +368,13 @@ func _react(e: Dictionary) -> void:
 				fx.play(Fx.ARC, to3(wall.pos, chest(wall)) + to3(between) * 0.6, Vector2.ONE * 2.4, Color("f3e7cf"), 0.3, 0.0, "face", screen_angle(between))
 				Sound.play("block", -4.0)
 		"nemesis":
-			overlay.say(u.uid, "%s's %s" % [e["of"], e["weapon"]], Color("ff8a6b"))
+			overlay.say(u.uid, "%s's %s" % [e["of"], e["weapon"]], Color("ff8a6b"), 2)
 			Sound.play("ambush")
 		"grudge":
-			overlay.say(u.uid, "Looks for %s" % e["by"], Color("ff8a6b"))
+			overlay.say(u.uid, "Looks for %s" % e["by"], Color("ff8a6b"), 2)
 			Sound.play("ambush")
 		"boss_knows":
-			overlay.say(u.uid, "Has not forgotten %s" % e["by"], Color("ff8a6b"))
+			overlay.say(u.uid, "Has not forgotten %s" % e["by"], Color("ff8a6b"), 2)
 			Sound.play("ambush")
 		"keeper":
 			overlay.banner(str({"kill": "%s has seen you", "spare": "%s does not want to fight you"}.get(sim.keeper.get("errand", ""), "%s stands in the way")) % u.label, "bad")
@@ -384,13 +384,13 @@ func _react(e: Dictionary) -> void:
 			_dust(u.pos, 8, 1.0, 0.9)
 			Sound.play("ambush")
 		"left_one":
-			overlay.say(u.uid, "%s, of %s" % [u.label, e["rival"]], Color("c4b5fd"))
+			overlay.say(u.uid, "%s, of %s" % [u.label, e["rival"]], Color("c4b5fd"), 2)
 		"yield":
 			overlay.say(u.uid, "Puts it down", Color("c4b5fd"))
 			_dust(u.pos, 4, 0.7, 0.6)
 		"chain":
 			var hit: CombatUnit = sim.unit(int(e["on"]))
-			overlay.say(u.uid, str(e["name"]), Color("ffd45e"))
+			overlay.say(u.uid, str(e["name"]), Color("ffd45e"), 0)
 			if hit != null:
 				fx.play(Fx.CUT, to3(hit.pos, chest(hit)) + Vector3(0, 0, 0.3), Vector2(5.6, 0.4), Color("f3e7cf"), 0.3, 0.0, "face", screen_angle((hit.pos - u.pos).normalized()))
 				fx.play(Fx.RING, to3(hit.pos, 0.08), Vector2.ONE * 3.6, Color("ffd45e"), 0.4, 0.0, "flat")
@@ -510,7 +510,7 @@ func _react(e: Dictionary) -> void:
 				_sigil(u.pos, COLD if u.hero != null and CombatSimulator.hand_kind(u) == "wand" else Color("ff9a45"), 2.4, 0.5)
 			Sound.play("cast" if e["kind"] == "magic" else "shoot")
 		"act":
-			overlay.say(u.uid, str(e["name"]), Color("f3e7cf"))
+			overlay.say(u.uid, str(e["name"]), Color("f3e7cf"), 0)
 			_deed[u.uid] = 0.0
 			if e["id"] == "rally":
 				Sound.play("snap", 2.0)

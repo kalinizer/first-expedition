@@ -76,13 +76,15 @@ void fragment() {
 	s /= sum;
 	f /= sum;
 	relief /= sum;
+	float quiet = 0.0;                     // 1 where people fight: there the ground keeps its voice down
 	if (field.x > 0.0) {
 		vec2 beyond = max(-world.xz, world.xz - field);
-		float calm = 0.42 * (1.0 - smoothstep(-0.4, 1.6, max(beyond.x, beyond.y)));
+		quiet = 1.0 - smoothstep(-0.4, 1.6, max(beyond.x, beyond.y));
+		float calm = 0.62 * quiet;
 		vec3 mean = s_tint[kinds.x].rgb * max(0.0, 1.0 - path - green - earth) + s_tint[kinds.y].rgb * path + s_tint[kinds.z].rgb * green + s_tint[kinds.w].rgb * earth;
 		c = mix(c, mean / max(0.05, max(0.0, 1.0 - path - green - earth) + path + green + earth), calm);
 	}
-	c *= 0.72 + 0.56 * broad;
+	c *= mix(0.72 + 0.56 * broad, 0.80 + 0.16 * broad, quiet);
 	c *= 1.0 + vec3(0.10, 0.02, -0.12) * (mid - 0.5);
 	float rough = s.b * f.x;
 	float pool = smoothstep(0.60, 0.70, mid * 0.75 + fine * 0.10 + 0.22 * max(path, earth) - (s.a - 0.7) * 0.4) * clamp(puddles + wet, 0.0, 1.0) * step(COLOR.g, 0.6);

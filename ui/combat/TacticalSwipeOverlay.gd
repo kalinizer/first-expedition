@@ -14,6 +14,7 @@ var _banners: Array[Dictionary] = []
 var _late: Array[Array] = []
 var _said_at: Array[Array] = []    # this frame's [rect, head, line], placed early and drawn late
 var _said: Dictionary = {}         # uid -> {text, color, t}: what somebody is doing for somebody, over their head
+var _since_name: float = 99.0
 var _name_alpha: Dictionary = {}   # uid -> 0..1, so names fade instead of flickering
 var _name_wide: Dictionary = {}    # uid -> how wide the name is
 var _plates: Dictionary = {}       # this frame's ArenaView.plates()
@@ -21,7 +22,8 @@ var _faces: Array[Rect2] = []      # the squad's faces, which nothing may cover
 
 const NAME_SIZE: int = 13
 const NUMBER_SIZE: int = 19
-const SAID_FOR: float = 3.0
+const SAID_FOR: float = 2.4
+const NAME_EVERY: float = 6.0          # seconds between two names of techniques
 const SAID_SIZE: int = 15
 const MOST_NUMBERS: int = 7            # more than this at once is noise, and the oldest gives way
 
@@ -57,14 +59,24 @@ func number(uid: int, at: Vector3, text: String, color: Color, scale_by: float, 
 		_numbers.pop_front()
 
 
-## Stays with the person who does it. A newer line replaces the older one.
-func say(uid: int, text: String, color: Color) -> void:
-	_said[uid] = {"text": text, "color": color, "t": 0.0}
+## Stays with the person who does it. Words lie over the very people they are about, so there are few: one line at a time, and a second only
+## when it weighs more than the first. weight: 0 the name of a technique, 1 what somebody does for somebody, 2 what will be told at home.
+func say(uid: int, text: String, color: Color, weight: int = 1) -> void:
+	if weight == 0 and (not _said.is_empty() or _since_name < NAME_EVERY):
+		return
+	for other: int in _said.keys():
+		if int(_said[other]["weight"]) < weight or other == uid:
+			_said.erase(other)
+	if _said.size() >= (2 if weight == 2 else 1):
+		return
+	if weight == 0:
+		_since_name = 0.0
+	_said[uid] = {"text": text, "color": color, "t": 0.0, "weight": weight}
 
 
 func banner(text: String, tone: String) -> void:
 	_banners.append({"text": text, "color": {"bad": UiKit.RED, "good": UiKit.GREEN, "star": UiKit.GOLD, "portal": UiKit.GREEN}.get(tone, UiKit.TEXT), "grave": tone == "grave", "t": 0.0})
-	if _banners.size() > 3:
+	if _banners.size() > 2:
 		_banners.pop_front()
 
 
@@ -74,6 +86,7 @@ func _process(delta: float) -> void:
 			n["t"] = float(n["t"]) + delta
 			if float(n["t"]) > (0.8 if list == _numbers else 2.2):
 				list.erase(n)
+	_since_name += delta
 	for uid: int in _said.keys():
 		_said[uid]["t"] = float(_said[uid]["t"]) + delta
 		if float(_said[uid]["t"]) > SAID_FOR:

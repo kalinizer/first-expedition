@@ -70,6 +70,13 @@ const COATS: Array = [["1a1318", "33262a", "52403a", "76604c", "a08a64"], ["1220
 const KINDS: int = 4             # how many colourings of each trade there are
 const CHIEF: Array[String] = ["1a1420", "6b2f22", "a34d2e", "cf7a45", "6b2f22", "a34d2e", "cf7a45", "3a2c3f", "5b4159", "83637c", "5a4d3a", "d8c9a0", "525b68", "a9b4bf", "6b4a2f", "ffd23f"]
 
+## On the field somebody is fifty pixels tall. The colours of the portraits are so dark there that everybody is a black shape on light ground,
+## so the dark steps are lifted: no darker than this, 0 to 255 as the eye weighs it. Who was darker than somebody else still is.
+## Cloth, what is under it, hair and leather. Skin, steel, gold and light are bright enough, and the deepest step stays ink.
+const FLOOR: Array[float] = [0.0, 62.0, 96.0, 134.0, 172.0]
+const KEEP: float = 0.38                # how much of the old darkness is kept below that
+const LIFTED: Array[int] = [1, 2, 3, 4, 5]      # hair, cloth, under, accent, leather, in the order of strip()
+
 static var _image: Image
 static var _texture: ImageTexture
 static var _rows: Dictionary = {}
@@ -124,12 +131,23 @@ static func hero_row(visual: Dictionary) -> int:
 		trim["under"], trim["accent"], BLUE))
 
 
+## One colour as it is on the field.
+static func lifted(hex: String, step: int) -> Color:
+	var c: Color = Color(hex)
+	var light: float = (c.r * 0.2126 + c.g * 0.7152 + c.b * 0.0722) * 255.0
+	if light >= FLOOR[step] or light < 1.0:
+		return c
+	var more: float = lerpf(FLOOR[step], light, KEEP) / light
+	return Color(minf(1.0, c.r * more), minf(1.0, c.g * more), minf(1.0, c.b * more))
+
+
 static func _store(key: String, colors: Array) -> int:
 	var row: int = _rows.size()
 	if row >= ROWS:                    # a very long account: reuse the oldest hero rows
 		row = _fixed + posmod(hash(key), ROWS - _fixed)
 	_rows[key] = row
 	for i: int in colors.size():
-		_image.set_pixel(i % 16, row * STRIPS + i / 16, Color(str(colors[i])))
+		var ramp: int = (i - 1) / 5
+		_image.set_pixel(i % 16, row * STRIPS + i / 16, lifted(str(colors[i]), (i - 1) % 5) if i > 0 and ramp in LIFTED and colors.size() > 16 else Color(str(colors[i])))
 	_texture.update(_image)
 	return row
