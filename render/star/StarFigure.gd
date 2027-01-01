@@ -118,6 +118,7 @@ func wear(d: PackedByteArray) -> void:
 		on.append("wear_sword_" + StarLook.pick(d, "sword"))
 	for n: String in _meshes:
 		(_meshes[n] as MeshInstance3D).visible = on.has(n)
+	_mouth()
 	for m: ShaderMaterial in [_cloth, _shirt, _plain]:
 		StarLook.dye(m, d)
 		m.set_shader_parameter("awake", awake)
@@ -139,6 +140,7 @@ func wear(d: PackedByteArray) -> void:
 	_brow.set_shader_parameter("color", hair.darkened(0.55))
 	for m: ShaderMaterial in [_skin, _face]:
 		m.set_shader_parameter("tone", StarLook.color(d, "skin"))
+	StarLook.signs(_face, d)
 	_iris.set_shader_parameter("color", StarLook.color(d, "eyes"))
 	for f: Array in StarLook.FIELDS:
 		if f[3] == "slide":
@@ -162,6 +164,10 @@ func _shape(called: String, much: float) -> void:
 			m.set_blend_shape_value(i, much)
 
 
+func _mouth() -> void:
+	(_meshes["mouth"] as MeshInstance3D).visible = StarLook.OPENS.any(func(s: String) -> bool: return float(_feels.get(s, 0.0)) > 0.08)
+
+
 ## A face to make: {shape: how much}, see tools/hero/face.py for what there is. It gets there by itself.
 func feel(shapes: Dictionary) -> void:
 	_wanted = shapes
@@ -175,6 +181,7 @@ func feel_now(shapes: Dictionary) -> void:
 	_feels = shapes.duplicate()
 	for s: String in shapes:
 		_shape(s, shapes[s])
+	_mouth()
 	_shut(float(shapes.get("blink", 0.0)))
 
 
@@ -188,6 +195,7 @@ func _process(delta: float) -> void:
 	for s: String in all:
 		_feels[s] = move_toward(float(_feels.get(s, 0.0)), float(_wanted.get(s, 0.0)), delta * 5.0)
 		_shape(s, _feels[s])
+	_mouth()
 	_shut(clampf(maxf(shut, float(_feels.get("blink", 0.0))), 0.0, 1.0))
 
 

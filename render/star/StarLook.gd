@@ -19,6 +19,7 @@ const FIELDS: Array = [
 	["sword", "Extras", "Sword", "pick", ["vigil", "ember", "reed"]], ["glow", "Extras", "Stone and runes", "color", "GLOWS"], ["ears", "Extras", "Earrings", "pick", ["none", "drops"]], ["circlet", "Extras", "Circlet", "pick", ["none", "worn"]], ["patch", "Extras", "Eyepatch", "pick", ["none", "worn"]],
 	["kind", "Face", "Kind of face", "pick", ["classic", "cool", "fierce", "gentle", "mature"]],          # a whole face to start from, see KINDS in tools/hero/face.py. New fields come last, so that older texts still read
 	["body", "", "", "pick", ["man", "woman"]],          # belongs to who they are, so no page offers it
+	["beard", "Face", "Beard", "pick", ["none", "stubble", "tache", "goatee", "short", "full"]], ["years", "Face", "Years", "pick", ["young", "grown", "old"]], ["skin_mark", "Face", "On the skin", "pick", ["nothing", "freckles", "burn"]],
 ]
 const HAIRS: Array = ["17161d", "2a2530", "3d2a22", "6b452c", "a8743c", "dcb878", "ece6da", "b9c2d6", "8a1f2a", "c4523a", "26335f", "4a6fb4", "2f6a68", "5b3a82", "c98aa8", "6c7a4a"]
 const SKINS: Array = ["ffffff", "fff0e2", "f6dcc4", "e6bf9c", "c99672", "9c6a4e", "734a3a"]
@@ -30,6 +31,7 @@ const GLOWS: Array = ["58d8ff", "ff5a3c", "ffc65a", "7cf08a", "b47cff", "ff7ac0"
 const DYES: Array[String] = ["main", "second", "lining", "leather", "metal", "under", "glow", "steel"]          # in the order in which a corner of the clothes names them
 const EASY: Array[String] = ["angry", "sad", "wide", "smile", "grim"]           # faces the lighter copy can make
 const FEELS: Dictionary = {"smile": "smile", "angry": "angry", "sad": "sad", "wide_half": "wide", "blink_half": "blink", "grim": "grim"}          # what a portrait asks for, see FigureStage
+const OPENS: Array[String] = ["open", "joy", "angry", "wide"]          # the faces with parted lips. With any other the teeth are not drawn: they would come through lips that somebody has higher or lower
 ## Whole outfits to begin from. Only what they name changes, so a face stays the face it was.
 const SETS: Dictionary = {
 	"Vanguard": {"top": 0, "tails": 1, "cape": 1, "shoulders": 1, "bracers": 2, "harness": 1, "knees": 1, "gloves": 1, "belt": 1, "main": 11, "second": 1, "lining": 8, "leather": 0, "metal": 4, "under": 2, "steel": 3, "finish": 0, "sword": 0, "glow": 2, "ears": 1, "circlet": 0, "patch": 0},
@@ -204,6 +206,10 @@ static func born(visual: Dictionary, star: int = 1) -> PackedByteArray:
 			out[place(w[0])] = clampi(out[place(w[0])], w[1], w[2])
 	put(out, "skin", [6, 5, 4, 3, 2, 0][int(Dna.pick(g, "skin")) - 1])
 	put(out, "eyes", {"brown": 4, "dark": 8, "amber": 3, "olive": 2, "blue": 0, "grey": 7, "black": 8, "gold": 3}[Dna.pick(g, "iris")])
+	put(out, "beard", 0 if hers(out) else maxi(0, list_of("beard").find(Dna.pick(g, "beard"))))
+	var old: float = Dna.much(g, "age")
+	put(out, "years", 2 if old > 0.8 else 1 if old > 0.3 else 0)
+	put(out, "skin_mark", maxi(0, ["", "mark_freckles", "mark_burn"].find(str(visual.get("mark", "")))))
 	return dressed(out, _clothes(visual, clampi(star, 1, 7), hers(out), cut in ["hood", "bandana", "bald"]))
 
 
@@ -311,6 +317,15 @@ static func dye(m: ShaderMaterial, d: PackedByteArray) -> void:
 	m.set_shader_parameter("sheen", PackedFloat32Array([silk, silk * 0.8, 0.9, 0.0, 0.0, 0.08, 0.0, 0.0]))
 
 
+## Beard, lines and marks, for the two shaders that draw a face.
+static func signs(m: ShaderMaterial, d: PackedByteArray) -> void:
+	m.set_shader_parameter("signs", load(AT + "signs.png"))
+	m.set_shader_parameter("signs2", load(AT + "signs2.png"))
+	m.set_shader_parameter("beard", Vector3.ZERO if hers(d) else {"none": Vector3.ZERO, "stubble": Vector3(0.24, 0.24, 0.24), "tache": Vector3(0, 1, 0), "goatee": Vector3(0, 1, 1), "short": Vector3(0.8, 0.85, 0.85), "full": Vector3.ONE}[pick(d, "beard")])
+	m.set_shader_parameter("years", Vector3({"young": 0.0, "grown": 0.38, "old": 0.9}[pick(d, "years")] * (0.75 if hers(d) else 1.0), float(pick(d, "skin_mark") == "freckles"), float(pick(d, "skin_mark") == "burn") * 0.85))
+	m.set_shader_parameter("beard_color", color(d, "hair_color").darkened(0.35))
+
+
 # ------------------------------------------------------------------ the lighter copy, for fights and the base
 
 ## Swords of these kinds show the chosen one. Everything else is carried as what it is, or nobody could tell what somebody fights with.
@@ -337,6 +352,8 @@ static func to_sew(layers: Array[String], code: String, feel: String, man: LiveF
 		out.assign(pieces(_look(code)))
 		if not whole:
 			out.assign(out.filter(func(p: String) -> bool: return not (p.begins_with("wear_") and not p in ["wear_earrings", "wear_circlet", "wear_eyepatch"]) and p != "skin_hands"))
+		if not feel in OPENS:
+			out.erase("mouth")
 		out[0] = "face:%s:%s" % [code, feel]
 	for l: String in layers:
 		var plain: String = l.trim_suffix("_slim")
@@ -447,5 +464,6 @@ static func paint(skin: ShaderMaterial, ink: ShaderMaterial, code: String) -> vo
 	skin.set_shader_parameter("tips", color(d, "tips"))
 	skin.set_shader_parameter("skin", color(d, "skin"))
 	skin.set_shader_parameter("eye", color(d, "eyes"))
+	signs(skin, d)
 	ink.set_shader_parameter("dye_dark", skin.get_shader_parameter("dye_dark"))
 	ink.set_shader_parameter("hair", color(d, "hair_color"))

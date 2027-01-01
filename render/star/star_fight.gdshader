@@ -15,6 +15,7 @@ uniform vec3 skin : source_color = vec3(1.0);
 uniform vec3 eye : source_color = vec3(0.35, 0.6, 0.9);
 uniform vec3 sun = vec3(-0.42, 0.62, 0.66);
 uniform float keep = 0.20;
+#include "star_signs.gdshaderinc"
 uniform float lift = 1.22;                               // their dyes are deeper than the ramps of the others, so they get a little more light
 uniform float edge = 0.55;
 uniform vec3 edge_color : source_color = vec3(1.0, 0.92, 0.80);
@@ -83,7 +84,8 @@ void fragment() {
 	} else if (how == 9.0 || how == 1.0) {
 		vec3 p = how == 9.0 ? texture(face_art, UV).rgb : vec3(1.0, 0.87, 0.79);
 		float lit = fall(t, 0.47, 0.57);
-		c = p * skin * mix(vec3(0.72, 0.56, 0.62), vec3(1.0), lit) * mix(0.72, 1.0, open);
+		p = how == 9.0 ? signs_on(p, skin, UV * vec2(2.0, 1.0)) : p * skin;          // the face is the left half of the picture
+		c = p * mix(vec3(0.72, 0.56, 0.62), vec3(1.0), lit) * mix(0.72, 1.0, open);
 		c += c * vec3(0.20, 0.02, 0.0) * 4.0 * lit * (1.0 - lit);
 	} else if (how == 14.0 || how == 3.0) {
 		float lit = fall(t, 0.42, 0.60);

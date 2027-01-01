@@ -31,6 +31,8 @@ The finely made heroes (`assets/star`, made by `tools/hero`) wears clothes, armo
 | The body under the clothes, `tools/hero/flesh.py` | [MakeHuman base mesh and targets](https://static.makehumancommunity.org/), through MPFB | MakeHuman Community | CC0 1.0 |
 | All locks of hair, chosen, moved and cut by `tools/hero/hair.py` | HairSample_Male, Sakurada_Fumiriya, Sendagaya_Shino, Darkness_Shibu, Victoria_Rubin and Vita, sample models of VRoid Studio, marked CC0 in the files themselves | pixiv Inc., VRoid Project | CC0 1.0 |
 
+Beards, lines of age, freckles and burns (`signs.png`, `signs2.png`) are our own: `tools/hero/signs.py` draws them from numbers.
+
 VRoid's other samples, AvatarSample_A to C, are not CC0 and are not used. `tools/hero/vrm.py` refuses a file that does not say CC0. `tools/hero/setup.py` names the exact place, version and checksum of every source file.
 
 ## Fonts

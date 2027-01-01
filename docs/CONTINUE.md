@@ -13,7 +13,7 @@ Only one of you works on this branch at a time. Pull before you start, and hand 
 ## Where it stands, 1 January 2027
 - `main` is build 25 (tag `build-25`, `f6ae099`). The newest work is the branch `joined` on the owner's Mac. It is not pushed: ask the owner first.
 - On `joined` and not in build 25: everybody who is called gets the new kind of figure and a look of their own (`StarLook.born()`), credits in Settings, captions for sounds, a lid that can turn up after Floor 1, and a World page that waits for Floor 10 but for what somebody asked or told.
-- **New people:** `HEROES_HANDOFF.md` section 6, step 5. The sheets are in `docs/heroes/` (10 to 12) and come from `tools/hero/Batch.gd`. The owner has to see them before step 6. Still open: no beards, age lines, freckles or burns; teeth show in a closed mouth; a heel comes through a long coat when somebody kneels, and lining shows at the armpit when both arms are up.
+- **New people:** `HEROES_HANDOFF.md` section 6, step 5. The sheets are in `docs/heroes/` (10 to 12) and come from `tools/hero/Batch.gd`. The owner has to see them before step 6. Beards, lines of age, freckles and burns are masks painted by `tools/hero/signs.py`. Still open: seven haircuts for each body; a heel comes through a long coat when somebody kneels, and lining shows at the armpit when both arms are up.
 - 162 cases, more than 8,300 checks. What is built and what comes next: `docs/BUILD_LIST.md`. Not run on a real phone yet.
 
 ## Where it stood, 30 December 2026

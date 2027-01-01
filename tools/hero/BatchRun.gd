@@ -5,7 +5,7 @@ const ACROSS: int = 12
 ## "moves": what each of them does, from the front and then from behind. This is where a neck, a wrist or a waist comes open.
 const MOVES: Array = [["walk", 0.8], ["weapon_swing", 0.30], ["pole_high", 0.25], ["sit", 0.8], ["kneel", 0.8], ["death", 1.5]]
 ## What makes two people look alike, and how much. Dyes count less than hair, skin and the kind of face.
-const SEEN: Dictionary = {"body": 6.0, "hair": 3.0, "hair_color": 3.0, "skin": 2.5, "kind": 2.0, "top": 2.0, "main": 2.5, "tails": 1.0, "cape": 1.0, "shoulders": 1.0, "under": 1.0, "harness": 0.5, "second": 0.5, "patch": 1.5, "circlet": 0.7}
+const SEEN: Dictionary = {"body": 6.0, "hair": 3.0, "hair_color": 3.0, "skin": 2.5, "kind": 2.0, "top": 2.0, "main": 2.5, "tails": 1.0, "cape": 1.0, "shoulders": 1.0, "under": 1.0, "harness": 0.5, "second": 0.5, "patch": 1.5, "circlet": 0.7, "beard": 1.5, "years": 1.0, "skin_mark": 0.7}
 
 
 static func go(tree: SceneTree) -> void:

@@ -2,7 +2,7 @@ extends TestCase
 ## Looks of the finely made: the text they are written in, what may be put on, and that none of it is ever read by a rule.
 
 
-const PINNED: String = "FW1-AQQFBAiZg4SPhHRwfoGAgXeegYl-AQAAAQMBAQABAQkHAQYJAQAAAgAAAAQA8Q"
+const PINNED: String = "FW1-AQQFBAiZg4SPhHRwfoGAgXeegYl-AQAAAQMBAQABAQkHAQYJAQAAAgAAAAQABAAAcw"
 
 
 func title() -> String:
@@ -24,6 +24,7 @@ func run() -> void:
 	var short: PackedByteArray = d.slice(0, 30)
 	var filled: PackedByteArray = StarLook.read(StarLook.text(short))
 	check(filled.size() == d.size() and filled.slice(0, 30) == short, "a text from before there were more fields still works")
+	same([StarLook.pick(filled, "beard"), StarLook.pick(filled, "years"), StarLook.pick(filled, "skin_mark")], ["none", "young", "nothing"], "and gives nobody a beard they did not have")
 	check(not t.contains("!") and not t.contains(";") and not t.contains("~"), "and has none of the signs that LiveFigures cuts at")
 
 	# every choice has something to show
@@ -136,6 +137,14 @@ func _born() -> void:
 	var s: GameSession = account(4812, 12)
 	var people: Array = s.heroes.filter(func(h: HeroData) -> bool: return StarLook.has(h.visual))
 	same(people.size(), s.heroes.size(), "every recruit is one of the finely made")
+	var bearded: int = 0
+	for i: int in 120:
+		var v: Dictionary = MoebiusSummoner.summon(4000 + i, "Standard", "normal", 10 + i, s.atlas).visual
+		var born: PackedByteArray = StarLook.born(v, 1)
+		bearded += int(StarLook.pick(born, "beard") != "none")
+		if StarLook.hers(born) and StarLook.pick(born, "beard") != "none" or not StarLook.hers(born) and StarLook.pick(born, "beard") != Dna.pick(Dna.of(v), "beard"):
+			check(false, "a beard is the one in their genes, and hers is none", str(v))
+	check(bearded > 15, "men with beards are called as well (%d of 120)" % bearded)
 	var before: String = JSON.stringify(s.to_dict())
 	var seen: Array[String] = []
 	for h: HeroData in people:

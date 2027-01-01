@@ -8,6 +8,7 @@ uniform vec3 tone : source_color = vec3(1.0);
 uniform vec3 blush : source_color = vec3(0.95, 0.45, 0.38);
 uniform float is_face = 0.0;
 uniform float bump = 0.6;
+#include "star_signs.gdshaderinc"
 varying vec3 egg;
 varying vec3 rest;
 varying float thrown;           // how much of a shadow falls on this place: a fringe darkens the brow, and leaves the cheeks alone
@@ -20,10 +21,13 @@ void vertex() {
 
 void fragment() {
 	vec4 p = texture(paint, UV);
+	if (is_face > 0.5) {
+		p.rgb = signs_on(p.rgb, tone, UV);
+	}
 	vec3 n = normalize(NORMAL);
 	NORMAL_MAP = texture(bumps, UV).xyz;
 	NORMAL_MAP_DEPTH = bump;
-	ALBEDO = p.rgb * tone;
+	ALBEDO = is_face > 0.5 ? p.rgb : p.rgb * tone;
 	EMISSION = rim_of(n, VIEW, ALBEDO, 0.55) + vec3(mods.x);
 	ROUGHNESS = 1.0;
 }
