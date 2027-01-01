@@ -24,7 +24,7 @@
     "drowned_street": ["air_water", "stone"],
     "drowned_hall": ["air_water", "stone"],
     "drowned_quay": ["air_water", "stone"],
-    "nest": ["air_nest", "earth"],
+    "nest": ["air_nest", "earth"], "shed_skin": ["air_nest", "earth"],
     "nest_choir": ["air_nest", "earth"],
     "nest_shelf": ["air_nest", "earth"],
     "white_road": ["air_snow", "snow"],
