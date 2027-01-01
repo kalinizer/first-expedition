@@ -67,7 +67,9 @@ func _ready() -> void:
 	_captions.anchor_right = 0.0
 	_captions.anchor_bottom = 0.5
 	_captions.offset_left = 12
+	_captions.offset_right = 12
 	_captions.offset_top = -48
+	_captions.offset_bottom = -48
 	_captions.grow_vertical = Control.GROW_DIRECTION_BOTH
 	add_child(_captions)
 	GameState.raid_ticked.connect(_hear_fight)
@@ -199,7 +201,7 @@ func open(simulator: CombatSimulator, arena: ArenaView) -> void:
 func covered() -> Array[Rect2]:
 	var out: Array[Rect2] = []
 	for c: Control in [_title, _clock, _pause, _boss, _cards, _right, _tray, _hint, _rooms, _parley, _evac, _captions]:
-		if c != null and is_instance_valid(c) and c.is_visible_in_tree() and c.modulate.a > 0.1:
+		if c != null and is_instance_valid(c) and c.is_visible_in_tree() and c.modulate.a > 0.1 and c.get_global_rect().has_area():
 			out.append(c.get_global_rect())
 	if _salin != null:
 		out.append_array(_salin.covered())
