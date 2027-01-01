@@ -13,6 +13,7 @@ const MARGIN: float = 0.15               # and by how much the other must be bet
 const HURT: float = 0.55                 # above this share of health nobody steps out
 const SOON: float = 9.0                  # seconds they would last with these enemies on them
 const FRESHER: float = 0.2               # how much more health whoever takes over must have
+const LAME: float = 0.1                  # whoever drags a leg or has an arm hanging is taken out of it this much earlier
 const OUT_TIME: float = 3.0
 const OUT_REST: float = 7.0
 const OUT_REACH: float = 10.0
@@ -122,7 +123,7 @@ static func step_out(sim: CombatSimulator, u: CombatUnit, foes: Array[CombatUnit
 	if float(u.special_cd.get("out", 0.0)) <= 0.0:
 		if on.is_empty() or u.hero.has_trait("Reckless") or float(u.special_cd.get("been_out", 0.0)) > 0.0 or plan_of(sim) == FINISH:
 			return false
-		var more: float = wary(sim, on) + 0.15 * Ways.of(u, on[0], "care")
+		var more: float = wary(sim, on) + 0.15 * Ways.of(u, on[0], "care") + (LAME if not u.gave.is_empty() else 0.0)
 		if u.ratio() >= HURT + more or seconds_left(u, on) > SOON * (1.0 + more * 2.0):
 			return false
 		var friend: CombatUnit = relief(sim, u)
@@ -168,6 +169,7 @@ static func _bind(sim: CombatSimulator, u: CombatUnit, foes: Array[CombatUnit], 
 	if u.bound >= BIND_TIME:
 		u.hp = minf(u.max_hp, u.hp + u.max_hp * BIND_SHARE)
 		sim.events.append({"t": "heal", "uid": u.uid, "from": u.uid})
+		Anatomy.bound(sim, u)
 	return true
 
 

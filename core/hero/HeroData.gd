@@ -326,8 +326,12 @@ func forget_sums() -> void:
 func _summed(key: String) -> float:
 	var total: float = Traits.effect(self, key)
 	var rows: Dictionary = Tables.table("injuries")
+	var worst: Dictionary = {}           # two wounds on one arm are not two arms: the worse one counts
 	for i: String in persistent_injuries:
-		total += float(rows[i]["effects"].get(key, 0.0)) * Wounds.scale(self, i)
+		var part: String = Wounds.part_of(i)
+		worst[part] = minf(float(worst.get(part, 0.0)), float(rows[i]["effects"].get(key, 0.0)) * Wounds.scale(self, i))
+	for part: String in worst:
+		total += float(worst[part])
 	for m: String in lasting_marks:
 		total += float(Wounds.mark_row(m)["effects"].get(key, 0.0))
 	total += EngravingData.adds(self, key)

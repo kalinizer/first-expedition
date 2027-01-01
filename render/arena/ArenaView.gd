@@ -358,6 +358,8 @@ func _react(e: Dictionary) -> void:
 			_shove[u.uid] = -u.facing * 0.4
 			Sound.play("whiff")
 			overlay.number(u.uid, at, "miss", Color("9fb0c3"), 0.8, screen_dir(-u.facing))
+		"gives":
+			overlay.say(u.uid, str(e["says"]), Color("ff8a6b") if u.team == 0 else Color("f3e7cf"), 1)
 		"guard":
 			sparks.debris(at + way3(u.facing) * 0.7, WOOD, 3, 3.0, 1.2)
 			Sound.play("thud")
@@ -1342,7 +1344,7 @@ func _draw_unit(u: CombatUnit, blend: float, delta: float) -> void:
 		opts["worn"] = u.hero.equipped_weapon_durability < ModularSpriteAssembler.WORN
 	if act == "walk" and not u.boss:
 		var ours: bool = u.team == 0
-		act = ModularSpriteAssembler.gait(u.ratio(), ours and ModularSpriteAssembler.bad_leg(u.hero) or float(u.parts.get("leg_r", 0.0)) + float(u.parts.get("leg_l", 0.0)) > float(Anatomy.table()["gives"]),
+		act = ModularSpriteAssembler.gait(u.ratio(), ours and ModularSpriteAssembler.bad_leg(u.hero) or u.gave.has("leg_r") or u.gave.has("leg_l"),
 			100.0 if u.panic > 0.0 else u.fear if ours else 0.0, u.hero.stress if ours else 0.0)
 	var t: float = _anim_time(u, act, held, delta)
 	if u.boss:

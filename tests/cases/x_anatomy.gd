@@ -10,6 +10,8 @@ func run() -> void:
 	_places()
 	_fights()
 	_wounds()
+	_gives()
+	_worst_only()
 	finished = true
 
 
@@ -121,3 +123,64 @@ func _wounds() -> void:
 	same(Anatomy.worst({}), "", "no blows, no place")
 	same(Anatomy.worst({"leg_l": 0.2, "head": 0.1}), "leg_l", "the part that took the most")
 	check(Wounds.roll(s.heroes[1], 0.1, met, a, "", "").has("id"), "a fight saved by an older build still leaves a wound")
+
+
+func _gives() -> void:
+	var raid: CombatSimulator = TestCase.raid(313, 2).raid
+	raid._spawn_due_waves()
+	var h: CombatUnit = _unit(raid, 0)
+	var m: CombatUnit = _unit(raid, 1)
+	var was: Array[float] = [h.power, h.speed, h.dodge]
+	var luck: int = raid.rng.state
+	raid.events.clear()
+	h.parts = {"arm_r": 0.1, "body": 0.9}
+	Anatomy.gives(raid, h, "arm_r", m)
+	Anatomy.gives(raid, h, "body", m)
+	check(h.gave.is_empty() and raid.events.is_empty(), "a scratch changes nothing, and a body has nothing to hang")
+	h.parts = {"arm_r": 0.5, "arm_l": 0.5, "head": 0.5, "leg_r": 0.5, "leg_l": 0.5}
+	Anatomy.gives(raid, h, "arm_r", m)
+	Anatomy.gives(raid, h, "arm_r", m)
+	check(h.power < was[0] and h.power > was[0] * 0.8 and raid.events.size() == 1, "an arm that took too much hangs, once")
+	check(raid.events[0]["by"] == m.uid and raid.events[0]["says"] != "", "it says so, and who did it")
+	Anatomy.gives(raid, h, "head", m)
+	Anatomy.gives(raid, h, "arm_l", m)
+	Anatomy.gives(raid, h, "leg_r", m)
+	same(h.gave.keys(), ["arm_r", "head"], "no more than two parts, and one that keeps blows off")
+	same(raid.rng.state, luck, "none of it takes any luck")
+	var back: CombatUnit = CombatUnit.from_dict(h.to_dict(), {h.hero.hero_id: h.hero})
+	same(back.gave, h.gave, "a saved fight remembers it")
+	var low: float = h.power
+	raid._refresh(h)
+	near(h.power, low, "picking up another weapon does not mend an arm", 0.001)
+	Anatomy.bound(raid, h)
+	near(h.power, was[0], "a bound arm holds again", 0.001)
+	near(h.dodge, was[2], "and the head is clear", 0.001)
+	Anatomy.gives(raid, h, "arm_r", m)
+	check(h.gave.is_empty(), "and it does not give a second time")
+	m.boss = true
+	m.parts = {"arm_r": 0.9}
+	Anatomy.gives(raid, m, "arm_r", h)
+	check(m.gave.is_empty(), "a boss has parts of his own")
+	var old: Dictionary = h.to_dict()
+	old.erase("gave")
+	old.erase("bound_up")
+	check(CombatUnit.from_dict(old, {h.hero.hero_id: h.hero}).gave.is_empty(), "a fight saved by an older build goes on")
+	var n: int = 0
+	for seed_value: int in [41, 42, 43]:
+		var r: CombatSimulator = TestCase.raid(seed_value, 3).raid
+		while r.outcome == "" and r.ticks < 6000:
+			r.tick()
+			for e: Dictionary in r.events:
+				n += int(e["t"] == "gives")
+	check(n > 0, "it happens in real fights: %d times in three" % n)
+
+
+func _worst_only() -> void:
+	var h: HeroData = account(314).heroes[0]
+	var clean: float = h.effect("power")
+	h.add_injury("maimed_arm", Wounds.GRAVE)
+	var one: float = h.effect("power")
+	h.add_injury("broken_arm", Wounds.GRAVE)
+	near(h.effect("power"), one, "two wounds on one arm cost what the worse one costs", 0.0001)
+	h.add_injury("crippled_off_arm", Wounds.GRAVE)
+	check(h.effect("power") < one and one < clean, "the other arm is another matter")

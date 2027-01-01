@@ -3,7 +3,10 @@ class_name Anatomy extends RefCounted
 ##
 ## The place comes from who struck whom on which tick and from the fight's own body_seed. Nothing is drawn from
 ## a stream anybody else uses, so a fight goes exactly as it did before blows had a place.
-## CombatUnit.parts holds what each part has taken, as a share of their whole health.
+## CombatUnit.parts holds what each part has taken, as a share of their whole health. A limb or a head that has
+## taken enough gives, once in a fight, for both sides alike; CombatUnit.gave keeps which ones.
+
+static var giving: bool = true            # a test turns it off to show that nothing else has changed
 
 
 static func table() -> Dictionary:
@@ -46,6 +49,43 @@ static func stopped_by(t: CombatUnit) -> String:
 
 static func take(t: CombatUnit, part: String, dmg: float) -> void:
 	t.parts[part] = float(t.parts.get(part, 0.0)) + dmg / t.max_hp
+
+
+## Whether this blow was the one too many for that part. Bosses have parts of their own. Draws no luck.
+static func gives(sim: CombatSimulator, t: CombatUnit, part: String, by: CombatUnit) -> void:
+	var row: Dictionary = (table()["gives"] as Dictionary).get(part, {})
+	if not giving or t.boss or row.is_empty() or t.gave.has(part) or t.bound_up.has(part) or float(t.parts.get(part, 0.0)) < float(row["at"]):
+		return
+	var limits: Dictionary = table()["limits"]
+	var guards: int = t.gave.keys().filter(func(p: String) -> bool: return table()["gives"][p].has("guards")).size()
+	if t.gave.size() >= int(limits["parts"]) or row.has("guards") and guards >= int(limits["guards"]):
+		return                           # worn down is enough, nobody spirals
+	t.gave[part] = by.uid
+	_lose(t, row)
+	t.stagger = maxf(t.stagger, float(row.get("stagger", 0.0)))
+	sim.events.append({"t": "gives", "uid": t.uid, "part": part, "by": by.uid, "says": row["says"]})
+
+
+## What they can do was worked out anew: what gave has still given.
+static func still_gone(u: CombatUnit) -> void:
+	for part: String in u.gave:
+		_lose(u, table()["gives"][part])
+
+
+## A strip of cloth round it: the arm holds again, the leg carries. What the parts have taken stays, for the wound they bring home.
+static func bound(sim: CombatSimulator, u: CombatUnit) -> void:
+	if u.gave.is_empty():
+		return
+	u.bound_up.merge(u.gave)
+	u.gave.clear()
+	sim._refresh(u)
+
+
+static func _lose(u: CombatUnit, row: Dictionary) -> void:
+	u.power *= float(row.get("power", 1.0))
+	u.block *= float(row.get("block", 1.0))
+	u.dodge *= float(row.get("dodge", 1.0))
+	u.speed *= float(row.get("speed", 1.0))
 
 
 ## The part that took the most, or "" when nothing has a place: a fight saved by an older build, or cold and hunger alone.

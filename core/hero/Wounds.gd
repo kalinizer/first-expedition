@@ -105,14 +105,18 @@ static func roll(h: HeroData, lowest: float, met: Array[Dictionary], rng: Determ
 	return {"id": id, "grade": grade, "by": from["by"]}
 
 
+## Where a wound is, by the names of Anatomy.
+static func part_of(id: String) -> String:
+	var part: String = str(row(id)["part"])
+	return part + "_" + str(row(id).get("side", "r")) if part in ["arm", "leg"] else part
+
+
 ## Which parts of somebody hurt from wounds they carry, and how much, 0 to 1: {"arm_r": 0.7}. Names as in Anatomy. A wound does not say
 ## left or right unless it has a "side"; then it is the arm with the weapon, and a leg is the same one everywhere.
 static func parts_of(h: HeroData) -> Dictionary:
 	var out: Dictionary = {}
 	for id: String in h.persistent_injuries:
-		var part: String = str(row(id)["part"])
-		if part in ["arm", "leg"]:
-			part += "_" + str(row(id).get("side", "r"))
+		var part: String = part_of(id)
 		out[part] = maxf(float(out.get(part, 0.0)), [0.35, 0.7, 1.0][clampi(h.wound_grade(id), LIGHT, GRAVE) - 1])
 	return out
 

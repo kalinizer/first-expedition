@@ -129,6 +129,7 @@ const PACK_REACH: float = 5.5            # goblins count who is still standing t
 const PACK_FRONT: float = 2.2            # and would rather not stand where a shield is
 const ROUT_TIME: float = 3.0
 const CULL_PULL: float = 6.0             # metres nearer somebody at death's door seems to a raider
+const LAME_PULL: float = 1.5             # and somebody whose arm hangs or who drags a leg
 const ELBOW_ROOM: float = 3.6            # nearer than this and whoever fights from afar moves off between shots
 const LEAD_PULL: float = 1.4             # how much the leader's choice of enemy counts with the rest
 const LEAD_ROOM: int = 2                 # and how many may already be on it, the leader included
@@ -307,6 +308,7 @@ func _refresh(u: CombatUnit) -> void:
 	u.crit = 0.04 + h.dexterity * 0.004 + h.effect("crit")
 	u.dodge = 0.02 + h.dexterity * 0.004 + h.skill_level("combat_instinct") * 0.008 + h.effect("dodge") + (0.05 if h.has_trait("Cautious") else 0.0)
 	u.block = 0.20 + h.skill_level("basic_shield") * 0.015 if shield else 0.0
+	Anatomy.still_gone(u)
 
 
 ## What is in their hands right now: their own weapon, something picked up, or nothing.
@@ -2020,7 +2022,7 @@ func _think_monster(u: CombatUnit, dt: float) -> void:
 		if float(h.special_cd.get("covering", 0.0)) > 0.0 and h.target == u.uid and u.pos.distance_to(h.pos) < ACT_REACH:
 			s -= SquadMind.COVER_PULL    # he has put himself in the way
 		if way == "cull":
-			s -= (1.0 - h.ratio()) * CULL_PULL
+			s -= (1.0 - h.ratio()) * CULL_PULL + (LAME_PULL if not h.gave.is_empty() else 0.0)
 		if way == "stalk" and h.style != "melee":
 			s -= STALK_PULL
 		s -= WarBand.pull(self, u, h, way) + Ways.folk_pull(self, u, h) + Grudge.pull(self, u, h) + BossMemory.pull(self, u, h)
@@ -2890,6 +2892,7 @@ func _strike(u: CombatUnit, t: CombatUnit, factor: float) -> void:
 	if t.hp <= 0.0:
 		_kill_monster(t, u)
 	else:
+		Anatomy.gives(self, t, part, u)
 		LeftBehind.yields(self, t, u)
 		if t.active():
 			Forms.struck(self, u, t, front, crit, fresh)
@@ -3115,6 +3118,7 @@ func _hurt(t: CombatUnit, raw: float, by: CombatUnit, heavy: bool) -> void:
 	if t.hp <= 0.0:
 		_kill_hero(t, by.label, by.uid)
 	else:
+		Anatomy.gives(self, t, part, by)
 		CombatRules.shake(self, t, float(CombatRules.rules("footing")["taken"]) * solid)
 		Forms.friend_hit(self, t, by)
 		Stolen.struck(self, by, t)
