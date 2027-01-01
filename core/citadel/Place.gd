@@ -40,6 +40,10 @@ static func _find(c: CitadelState) -> Array[Dictionary]:
 			if c.garden.any(func(i: Dictionary) -> bool: return (row["of"] as Array).has(i["kind"]) and _sunny(plan, i, float(row["open"]))):
 				out.append({"id": row["id"], "at": [], "ward": 0, "gives": row["gives"], "text": row["text"], "say": row["say"]})
 			continue
+		if not row.has("near"):
+			if c.garden.filter(func(i: Dictionary) -> bool: return (row["of"] as Array).has(i["kind"])).size() >= int(row["count"]):
+				out.append({"id": row["id"], "at": [], "ward": 0, "gives": row["gives"], "text": row["text"], "say": row["say"]})
+			continue
 		for near: String in row["near"]:
 			var it: Dictionary = _where(c, plan, near)
 			if it.is_empty() or _count(c, row, it) < int(row["count"]):

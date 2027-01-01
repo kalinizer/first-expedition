@@ -7,6 +7,7 @@ signal forge_requested
 signal room_requested(id: String)          # the building's own screen
 signal layout_requested(id: String)        # carry the buildings about; id is one that is to go up, or ""
 signal garden_requested()                   # lay paths, fences and flowers
+signal picture_wanted(told: Callable)     # the whole house from above; told(path) when it is on the disk
 signal looked_at(id: String)               # the pad the camera should show
 
 const NARROW: float = 0.40
@@ -116,7 +117,14 @@ func _buildings() -> void:
 		var ground: Button = UiKit.button("Paths and garden", "", func() -> void:
 			garden_requested.emit()
 			close(), "hand")
-		list.add_child(UiKit.pad(UiKit.col([move, ground], 6), 0, 0, 0, 6))
+		var snap: Button = UiKit.button("Take a picture", "", Callable(), "eye")
+		snap.pressed.connect(func() -> void:
+			snap.disabled = true
+			picture_wanted.emit(func(path: String) -> void:
+				if is_instance_valid(snap):
+					snap.disabled = false
+					snap.text = "Could not be saved" if path == "" else "Saved in the game's folder" if path.begins_with("user://") else "Saved in Pictures"))
+		list.add_child(UiKit.pad(UiKit.col([move, ground, snap], 6), 0, 0, 0, 6))
 		list.move_child(list.get_child(-1), 0)
 	_left = UiKit.scroll(UiKit.pad(list, 0, 0, 8, 0))
 	if picked == "":

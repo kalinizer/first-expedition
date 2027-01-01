@@ -36,6 +36,9 @@ static func _one(k: CitadelKit, item: Dictionary, look: Dictionary, lamp: Color)
 		GroundBuilder._plant(k, Vector3.ZERO, look["plant"][0], 3.0, DeterministicStream.new(int(item["line"][0]) * 31 + int(item["line"][1])))
 	if row.has("fire"):
 		k.brazier(Vector3.ZERO, 0.85)
+	if item["kind"] == "trophy":
+		_trophy(k, Garden.table()["trophies"][item["hue"]])
+		return
 	k.dyed = Dress.dye(item["hue"])
 	for t: Array in row.get("things", []):
 		k.piece(t[0], Vector3(t[1], t[2], t[3]), t[4], Vector3.ONE * float(t[5]), {"petal": "banner_blue_plain"} if item["hue"] != "" else {})
@@ -43,6 +46,44 @@ static func _one(k: CitadelKit, item: Dictionary, look: Dictionary, lamp: Color)
 	if row.has("light"):
 		var l: Array = row["light"]
 		k.lamp(Vector3(l[0], l[1], l[2]), l[3], lamp, l[4])
+
+
+## Everything that came back stands on the same two stones, so that one sees from afar what is a trophy and what is a cart.
+static func _trophy(k: CitadelKit, row: Dictionary) -> void:
+	k.box(Vector3.ZERO, Vector3(1.9, 0.16, 1.5), "ashlar", "trim")
+	k.box(Vector3(0, 0.16, 0), Vector3(1.6, 0.12, 1.2), "trim", "trim")
+	var y: float = 0.28
+	for t: Array in row.get("things", []):
+		k.piece(t[0], Vector3(t[1], float(t[2]) + y, t[3]), t[4], Vector3.ONE * float(t[5]))
+	match row.get("shape", ""):
+		"crown":
+			k.piece("pillar_low", Vector3(0, y, 0), 0.0, Vector3(1.3, 0.8, 1.3))
+			k.piece("rug", Vector3(0, y + 0.86, 0), 0.0, Vector3(0.28, 1.0, 0.28))
+			k.drum(Vector3(0, y + 0.92, 0), 0.26, 0.29, 0.13, "gold", "gold", 16)
+			for i: int in 8:
+				var a: float = TAU * i / 8.0
+				k.drum(Vector3(cos(a) * 0.27, y + 1.04, sin(a) * 0.27), 0.05, 0.0, 0.16 if i % 2 == 0 else 0.1, "gold", "", 5)
+				if i % 2 == 0:
+					k.piece("shard", Vector3(cos(a) * 0.28, y + 0.95, sin(a) * 0.28), 0.0, Vector3.ONE * 0.16, {"crystal": "ember"})
+		"ribs":
+			for i: int in 4:
+				var z: float = -0.45 + i * 0.3
+				var big: float = [0.8, 1.0, 0.95, 0.7][i]
+				for s: float in [-1.0, 1.0]:
+					var last: Vector3 = Vector3(s * 0.15, y + 0.08, z)
+					for j: int in range(1, 7):
+						var a: float = j / 6.0 * PI * 0.86
+						var next: Vector3 = Vector3(s * (0.25 + sin(a) * 0.55 * big), y + (1.0 - cos(a)) * 0.78 * big, z)
+						k.box_between(last, next, 0.17 - j * 0.014, 0.19 - j * 0.016, "bone")
+						last = next
+			for i: int in 6:                                # the backbone they stand on
+				k.drum(Vector3(0, y, -0.62 + i * 0.25), 0.27, 0.19, 0.2, "bone", "", 7)
+		"shell":
+			k.drum(Vector3(0, y, 0), 0.34, 0.62, 0.5, "bone", "dark", 9)
+			for i: int in 9:
+				var a: float = TAU * i / 9.0
+				var h: float = [0.55, 0.2, 0.7, 0.9, 0.5, 0.15, 0.35, 0.8, 0.4][i]
+				k.drum(Vector3(cos(a) * 0.5, y + 0.46, sin(a) * 0.5), 0.2, 0.0, h, "bone", "", 3)
 
 
 ## A band of paving along a line, its corners filled.

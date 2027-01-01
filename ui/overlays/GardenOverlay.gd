@@ -115,7 +115,13 @@ func _build_bar() -> void:
 
 func _fill() -> void:
 	UiKit.clear(_shelf)
-	for id: String in ["", TAKE] + Garden.kinds().keys():
+	var won: Array = Garden.trophies(GameState.session.floors_cleared, now)
+	if kind == "trophy" and not won.has(hue):
+		hue = won[0] if not won.is_empty() else ""
+		kind = "" if won.is_empty() else kind
+	if kind != "trophy" and (Garden.table()["trophies"] as Dictionary).has(hue):
+		hue = ""
+	for id: String in ["", TAKE] + (["trophy"] if not won.is_empty() else []) + Garden.kinds().keys().filter(func(k: String) -> bool: return k != "trophy"):
 		var b: Button = UiKit.tab("Look" if id == "" else "Take away" if id == TAKE else str(Garden.kinds()[id]["name"]), id == kind, func() -> void:
 			kind = id
 			_why = ""
@@ -123,6 +129,11 @@ func _fill() -> void:
 			_show())
 		_shelf.add_child(b)
 	UiKit.clear(_hues)
+	if kind == "trophy":
+		if won.size() > 1:
+			_hues.add_child(UiKit.button("Another one", "", func() -> void:
+				hue = won[(won.find(hue) + 1) % won.size()]
+				_show(), "next"))
 	if kind in ["", TAKE] or not Garden.kinds()[kind].has("hue"):
 		return
 	for id: String in [""] + Dress.offers(GameState.session.citadel.dimension, "colour"):
@@ -161,6 +172,8 @@ func _show() -> void:
 		_words.text = "Touch what is to go."
 	elif Garden.kinds()[kind].has("draw"):
 		_words.text = "Draw it with a finger. %d Gold a metre." % int(Garden.kinds()[kind]["gold"])
+	elif kind == "trophy":
+		_words.text = "%s. Touch the ground to put it up." % Garden.table()["trophies"][hue]["name"]
 	else:
 		_words.text = "Touch the ground to put it down. %d Gold." % int(Garden.kinds()[kind]["gold"])
 	_draw_lines()
@@ -304,7 +317,7 @@ func _put(item: Dictionary) -> void:
 	var next: Array[Dictionary] = now.duplicate(true)
 	next.append(item)
 	if _why == "":
-		_why = Garden.wrong(c, next)
+		_why = Garden.wrong(c, next, GameState.session.floors_cleared)
 	if _why != "":
 		Sound.play("refuse", -8.0)
 		_show()

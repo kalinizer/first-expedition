@@ -8,9 +8,9 @@ Audit of `docs/BUILD_LIST.md` against the code at commit `3a88ac2` (branch `agen
 
 | State | Count |
 |---|---|
-| done | 17 |
+| done | 19 |
 | partly | 108 |
-| missing | 180 |
+| missing | 178 |
 | blocked | 12 |
 | needs redesign | 0 |
 | total | 317 |
@@ -323,7 +323,7 @@ All 25 are size S in BUILD_LIST and are `partly` here. The list says only what i
 | 268 | Paths, fences, hedges, lamps, benches, flags, flower beds to lay with the finger | done | Garden.gd, GardenBuilder, GardenOverlay, data/garden.json; x_layout _garden, x_server; drawn in the client | 266 | ui/overlays/BuildOverlay.gd, render/world/Undergrowth.gd, core/world/HomePlan.gd | Lay a fence with one finger; check it exists |
 | 269 | Roof, wall, door and colour for each building, from what your world has | done | Dress.gd, DressPicker, data/dress.json; x_layout _dress; seen in the client | 266 | render/citadel/FacilityBuilder.gd, core/world/HomeWorld.gd, data/home.json | Pick a roof and colour; check the building changes |
 | 270 | The inside too: move beds, tables, shelves | missing | nothing found: searched furniture; ui/overlays/QuartersOverlay.gd:53 moves people between rooms, not furniture | 266 | ui/overlays/QuartersOverlay.gd, render/citadel/FacilityBuilder.gd | Move a bed; check it moves inside |
-| 271 | Trophies and finds from floors to put up where everybody sees them | missing | nothing found: searched trophy, trophies in core, ui, render | 52 | render/citadel/SceneryBuilder.gd, core/world/Holdings.gd | Clear a floor; place a find on a wall; check it shows |
+| 271 | Trophies and finds from floors to put up where everybody sees them | done | data/garden.json trophies, GardenBuilder._trophy; x_layout; all ten seen in the client | 52 | render/citadel/SceneryBuilder.gd, core/world/Holdings.gd | Clear a floor; place a find on a wall; check it shows |
 | 272 | Trees, water and rock can be cleared, for work and time | missing | nothing found: searched clear trees, remove tree; render/world/Undergrowth.gd is scatter only | 266 | render/world/Surroundings.gd, render/world/Land.gd, ui/overlays/BuildOverlay.gd | Clear a tree; check it goes and the work takes time |
 | 273 | Layouts to keep, name and change between | done | CitadelState.layouts, six by name, plus as you found it and as it was last; x_layout | 266 | core/world/HomePlan.gd, core/world/HomeMaker.gd, ui/overlays/BuildOverlay.gd | Save two layouts; switch between them |
 | 274 | Undo, and a test walk before it counts | done | Undo for every step, nothing counts until Done, a light runs the way from the beds; seen in the client | 266 | ui/overlays/BuildOverlay.gd, core/world/HomePlan.gd | Place, undo, then test walk; check state |
@@ -332,7 +332,7 @@ All 25 are size S in BUILD_LIST and are `partly` here. The list says only what i
 | 277 | Small ground outside the wall: field, graveyard, jetty | missing | nothing found: searched graveyard, jetty, field outside wall | 278 | core/world/HomePlan.gd, render/citadel/GroundBuilder.gd | Add a field; check it is placed outside the wall |
 | 278 | More land after a won boss | missing | nothing found: searched more land, expand ground after boss; core/world/HomePlan.gd:103 expand is a bounding box | 9 | core/world/HomePlan.gd, core/tower/BossMemory.gd | Win a boss; check new land appears |
 | 279 | Seasons, night lights and weather on what you built | partly | core/endgame/Seasons.gd (388 lines) exists, but it is on the Cut list (BUILD_LIST: Salin, seasons, cut or dark in friends build); night light on buildings not verified | 266 | core/endgame/Seasons.gd, render/world/Weather.gd, render/citadel/FacilityBuilder.gd | Turn on seasons; check lights at night |
-| 280 | A picture of your house from above, to share | missing | nothing found: searched from above share, house picture; render/citadel/ThreeTerraceCitadel.gd has an overview camera only | 16 | render/citadel/ThreeTerraceCitadel.gd, ui/overlays/SettingsOverlay.gd | Take an overhead picture; check it saves |
+| 280 | A picture of your house from above, to share | done | ui/HousePicture.gd, button under Build; x_layout; seen in four worlds | 16 | render/citadel/ThreeTerraceCitadel.gd, ui/overlays/SettingsOverlay.gd | Take an overhead picture; check it saves |
 | 281 | A map of the Tower one can turn, with lights of cleared floors and names of who fell where | partly | ui/overlays/FloorMap.gd (210 lines) exists; turn, cleared-floor lights and names of the fallen not verified | 282 | ui/overlays/FloorMap.gd, ui/combat/LandMap.gd, core/tower/Taken.gd | Open the Tower map; check turn, lights and names |
 | 282 | The way to a floor drawn as the squad went it | missing | nothing found: searched route drawn, path drawn; core/combat/CombatUnit.gd:72 path_i is a pre-fight path | 281 | ui/overlays/FloorMap.gd, core/combat/Explore.gd, core/combat/Rewatch.gd | Finish a floor; open the map; check the walked route is drawn |
 | 283 | Notes of your own on the map | missing | nothing found: searched notes on map, annotate | 281 | ui/overlays/FloorMap.gd, core/GameSession.gd | Write a note on a floor; check it stays |

@@ -16,6 +16,7 @@ func run() -> void:
 	_dress()
 	_garden()
 	_place()
+	_picture()
 	finished = true
 
 
@@ -202,15 +203,15 @@ func _garden() -> void:
 	var outline: PackedVector2Array = c.plan()["outlines"][0]
 	var laid: Array = []
 	var rng: DeterministicStream = DeterministicStream.new(7)
-	for kind: String in Garden.kinds():
+	for kind: String in Garden.kinds().keys().filter(func(k: String) -> bool: return k != "trophy"):
 		for i: int in 400:
 			var p: Vector2 = Vector2(rng.range_f(-20, 20), rng.range_f(-4, 34))
 			var draws: bool = Garden.kinds()[kind].has("draw")
 			var it: Dictionary = Garden.thing(kind, 0, [p, p + Vector2(2.5, 0.0)] if draws else [p], i, "")
-			if Garden.wrong(c, laid + [it]) == "":
+			if Garden.wrong(c, laid + [it], 0) == "":
 				laid.append(it)
 				break
-	same(laid.size(), Garden.kinds().size(), "there is room for one of each")
+	same(laid.size(), Garden.kinds().size() - 1, "there is room for one of each")
 	var gold: int = c.gold
 	var due: int = Garden.cost([], laid)
 	check(s.lay_garden(laid)["ok"] and c.gold == gold - due and due > 100, "and it costs what it says: %d" % due)
@@ -239,7 +240,7 @@ func _garden() -> void:
 		var fence: Dictionary = Garden.thing("fence", 0, [a, a + Vector2(5.0, 0)])
 		var from: Vector2 = a + Vector2(2.5, -2.0)
 		var to: Vector2 = a + Vector2(2.5, 2.0)
-		if Garden.wrong(c, [fence]) != "" or Garden.at_fault(c, c.plan(), "lamp", 0, from) != "" or Garden.at_fault(c, c.plan(), "lamp", 0, to) != "":
+		if Garden.wrong(c, [fence], 0) != "" or Garden.at_fault(c, c.plan(), "lamp", 0, from) != "" or Garden.at_fault(c, c.plan(), "lamp", 0, to) != "":
 			continue
 		ThreeTerraceCitadel.apply_layout(c.dimension, s.root, false, {}, [fence])
 		var line: Array[Vector3] = ThreeTerraceCitadel.path(Vector3(from.x, ThreeTerraceCitadel.FLOOR[0], from.y), Vector3(to.x, ThreeTerraceCitadel.FLOOR[0], to.y))
@@ -258,8 +259,26 @@ func _garden() -> void:
 	if not r.is_empty():
 		var there: Dictionary = Layout.spot(Layout.over(HomeDimension.row(c.dimension)["plan"], r["laid"]), "0/yard")
 		var lamp: Dictionary = Garden.thing("lamp", 0, [there["at"]])
-		if Garden.wrong(c, [lamp]) == "":
+		if Garden.wrong(c, [lamp], 0) == "":
 			check(s.lay_garden([lamp])["ok"] and s.lay_out(r["laid"])["ok"] and c.garden.is_empty(), "the lamp goes when the yard comes")
+	# What came back from a floor
+	var spot_for: Vector2 = Vector2.INF
+	for i: int in 400:
+		var p: Vector2 = Vector2(rng.range_f(-40, 0), rng.range_f(5, 34))
+		if spot_for == Vector2.INF and Garden.wrong(c, [Garden.thing("lamp", 0, [p]), Garden.thing("bench", 0, [p + Vector2(0.4, 0)])], 0) == "":
+			spot_for = p
+	var axe: Dictionary = Garden.thing("trophy", 0, [spot_for], 0, "axe")
+	check(not s.lay_garden([axe])["ok"] and Garden.trophies(2, []).is_empty(), "no axe before the Chieftain is dead")
+	s.floors_cleared = 3
+	check(s.lay_garden([axe])["ok"] and not s.lay_garden([axe, axe])["ok"] and Garden.trophies(3, c.garden).is_empty() and Garden.trophies(30, c.garden).size() == 9, "one of each after that")
+	check(Place.gives(c, "composure") == 3.0, "and it does something for whoever arrives")
+	check(Garden.read(JSON.parse_string(JSON.stringify(axe))) == axe and Garden.read({"kind": "trophy", "ward": 0, "line": [0, 0], "hue": ""}).is_empty(), "kept as it is")
+	ThreeTerraceCitadel.apply_layout(c.dimension, s.root)
+	for id: String in Garden.table()["trophies"]:
+		var k: CitadelKit = CitadelKit.new()
+		GardenBuilder.build(k, [Garden.thing("trophy", 0, [spot_for], 0, id)], HomeDimension.row(c.dimension)["look"], Color.WHITE)
+		check(k._points.size() > 60, "%s can be seen" % id)
+	ThreeTerraceCitadel.apply_layout("", 0)
 	check(Garden.tidied([], "fence", 0, PackedVector2Array([Vector2.ZERO, Vector2(1, 0.1), Vector2(2, -0.1), Vector2(3, 0), Vector2(3, 3)]))["line"].size() == 6, "a shaky line becomes two straight ones")
 
 
@@ -283,7 +302,7 @@ func _place() -> void:
 		for wide: float in [0.6, 1.2]:
 			var side: Vector2 = (b - a).orthogonal().normalized() * wide
 			var h: Dictionary = Garden.thing("hedge", 0, [a.lerp(b, part) - side, a.lerp(b, part) + side])
-			if hedge.is_empty() and Garden.wrong(c, [h]) == "":
+			if hedge.is_empty() and Garden.wrong(c, [h], 0) == "":
 				hedge = [h]
 	check(not hedge.is_empty() and s.lay_garden(hedge)["ok"] and Place.gives(c, "sleep", 1) == 0.0, "a hedge between the two ends it")
 	var said: Dictionary = {}
@@ -294,7 +313,7 @@ func _place() -> void:
 		var one: Dictionary = Garden.thing("flowers" if garden.size() < 4 else "bench", 0, [p])
 		if garden.size() >= 6:
 			break
-		if HomePlan._apart(Layout.corners(bed), p) < (2.9 if garden.size() < 4 else 99.0) and Garden.wrong(c, garden + [one]) == "":
+		if HomePlan._apart(Layout.corners(bed), p) < (2.9 if garden.size() < 4 else 99.0) and Garden.wrong(c, garden + [one], 0) == "":
 			garden.append(one)
 	check(s.lay_garden(garden)["ok"], "a garden before the windows")
 	check(Place.gives(c, "ease") > 0.1 and Place.facts(c).size() >= 1, "does them good")
@@ -321,3 +340,19 @@ func _place() -> void:
 
 func table_of(end: String) -> Array:
 	return Place.table()[end]["say"]
+
+
+## The picture of the house: what it is called on the disk, and that it never goes over an older one.
+func _picture() -> void:
+	var s: GameSession = _base(3)
+	same(HousePicture.file_name(s), "First-Expedition-day-%d" % s.clock.day(), "a house without a name")
+	s.base_name = "../Nan's: End?"
+	check(not HousePicture.file_name(s).contains("/") and not HousePicture.file_name(s).contains(".") and HousePicture.file_name(s).begins_with("Nan-s-End"), "a name no disk takes: %s" % HousePicture.file_name(s))
+	var folder: String = "user://pictures_test"
+	var dot: Image = Image.create_empty(4, 4, false, Image.FORMAT_RGB8)
+	var first: String = HousePicture.keep(dot, "one", ["/nowhere/at/all", folder])
+	var second: String = HousePicture.keep(dot, "one", [folder])
+	same([first, second], [folder + "/one.png", folder + "/one-2.png"], "where it can be written, and beside the older one")
+	same(HousePicture.keep(dot, "one", ["/nowhere/at/all"]), "", "said when it cannot be")
+	for path: String in [first, second, folder]:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))

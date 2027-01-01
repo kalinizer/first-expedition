@@ -67,6 +67,28 @@ static func lies(p: Vector2) -> float:
 	return lerpf(lerpf(_heights[i], _heights[i + 1], f.x), lerpf(_heights[i + CELLS.x + 1], _heights[i + CELLS.x + 2], f.x), f.y)
 
 
+## For whoever builds before the land does. Afterwards foot(), steep() and dry() know it.
+static func survey() -> void:
+	_prepare()
+
+
+## The lowest ground within a few metres, so that nothing hangs in the air on its downhill side.
+static func foot(p: Vector2, wide: float) -> float:
+	if float(_row["rise"]) <= 0.0:
+		return -INF
+	return minf(minf(height(p + Vector2(wide, 0)), height(p - Vector2(wide, 0))), minf(height(p + Vector2(0, wide)), height(p - Vector2(0, wide))))
+
+
+## How much the ground rises from one side of a thing to the other.
+static func steep(p: Vector2, wide: float) -> float:
+	return maxf(absf(height(p + Vector2(wide, 0)) - height(p - Vector2(wide, 0))), absf(height(p + Vector2(0, wide)) - height(p - Vector2(0, wide))))
+
+
+## Whether there is land here, and not water, cloud or nothing.
+static func dry(p: Vector2) -> bool:
+	return float(_row["rise"]) > 0.0 and (int(_row["fill"]) < 0 or height(p) > _level)
+
+
 ## Builds all of it under host, and gives back the material of what fills the low parts, which set_hour() colours.
 static func build(host: Node3D) -> ShaderMaterial:
 	_prepare()

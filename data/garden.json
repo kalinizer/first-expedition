@@ -20,6 +20,20 @@
   "table":  {"name": "Table", "gold": 45, "wide": 1.3, "things": [["table", 0, 0, 0, 0, 0.95], ["bench", 0, 0, -0.75, 0, 0.9], ["bench", 0, 0, 0.75, 0, 0.9]]},
   "flag":   {"name": "Flag", "gold": 35, "wide": 0.4, "hue": true, "things": [["banner_pole", 0, 0, 0, 0, 1.0]]},
   "barrels": {"name": "Barrels", "gold": 10, "wide": 0.9, "things": [["barrel", 0, 0, 0, 0, 1.0], ["crate", 0.75, 0, 0.1, 14, 0.85], ["sack", 0.3, 0, 0.65, 0, 0.9]]},
-  "cart":   {"name": "Hand cart", "gold": 55, "wide": 1.3, "things": [["cart", 0, 0, 0, 0, 1.0]]}
- }
+  "cart":   {"name": "Hand cart", "gold": 55, "wide": 1.3, "things": [["cart", 0, 0, 0, 0, 1.0]]},
+  "trophy": {"name": "Trophy", "gold": 0, "wide": 0.9}
+ },
+ "_trophies": "What came back from a floor and can be put up once it is cleared, one of each. shape: built in GardenBuilder; things: pieces with a fifth entry for their dye.",
+ "trophies": {
+  "axe":     {"name": "The Chieftain's axe", "floor": 3, "things": [["block_pile", 0, 0, 0, 0, 0.9], ["axe", 0.05, 0.55, 0, 12, 1.5]]},
+  "stakes":  {"name": "Three stakes of the Second Palisade", "floor": 8, "things": [["stakes", 0, 0, 0, 0, 1.1], ["shield", 0.1, 0.5, 0.35, 0, 0.9]]},
+  "crown":   {"name": "A stolen crown", "floor": 10, "shape": "crown"},
+  "bell":    {"name": "The bell out of the cistern", "floor": 14, "things": [["bell", 0, 0, 0, 0, 1.0]]},
+  "skin":    {"name": "Ribs out of the shed skin", "floor": 17, "shape": "ribs"},
+  "shell":   {"name": "Half a shell from the Cradle", "floor": 19, "shape": "shell"},
+  "stone":   {"name": "The last milestone", "floor": 21, "things": [["rune_stone", 0, 0, 0, 0, 0.9]]},
+  "wheel":   {"name": "What was left of the caravan", "floor": 24, "things": [["cart", 0, 0, 0, 24, 0.9], ["lantern", 0.5, 0.9, 0, 0, 1.2]]},
+  "pikes":   {"name": "Arms from the drill yard", "floor": 27, "things": [["weapon_rack", 0, 0, 0, 0, 1.0], ["shield", 0, 1.3, 0.25, 0, 1.0]]},
+  "door":    {"name": "A stone of the keep without a door", "floor": 30, "things": [["fallen_wall", 0, 0, 0, 0, 0.6], ["banner_pole", 1.0, 0, 0, 0, 0.9]]}
+  }
 }

@@ -15,6 +15,9 @@ static func _wild(look: Dictionary) -> String:
 	return "forest"
 
 
+static var _held: Array[Vector3] = []          # x, z, radius of what already stands out there
+
+
 static func _down(look: Dictionary) -> float:
 	return NEAR if look["near"] else FAR
 
@@ -37,6 +40,7 @@ static func _in_front(p: Vector2, wide: float) -> bool:
 # ------------------------------------------------------------------ what holds it up
 
 static func hold(k: CitadelKit, look: Dictionary, rng: DeterministicStream) -> void:
+	_held.clear()
 	var down: float = _down(look) - 0.5
 	for t: int in 3:
 		var g: Vector3 = ThreeTerraceCitadel.RING[t]
@@ -301,6 +305,7 @@ static func _heights(k: CitadelKit, look: Dictionary, down: float, rng: Determin
 
 ## Ground nobody lives on any more, or not yet: a field, a ruin, a wood or a yard of graves, each on its own footing.
 static func _outwork(k: CitadelKit, look: Dictionary, p: Vector2, r: float, y: float, down: float, i: int, rng: DeterministicStream) -> void:
+	_held.append(Vector3(p.x, p.y, r + 1.0))
 	var sides: int = maxi(0, int(look["sides"][i % 3]))
 	k.drum(Vector3(p.x, y - 1.4, p.y), r * 0.97, r, 1.4, look["wall"], look["floor"][i % 3], sides if sides > 3 and sides < 20 else 18)
 	k.drum(Vector3(p.x, down, p.y), r * (0.8 if look["near"] else 0.35), r * 0.86, y - 1.4 - down, "logs" if look["hold"] == "trunk" else "cliff" if look["hold"] == "rock" else look["wall"], "", 11)
@@ -345,6 +350,7 @@ static func scatter(k: CitadelKit, look: Dictionary, rng: DeterministicStream) -
 	var down: float = _down(look)
 	var near: bool = look["near"]
 	var box: Rect2 = ThreeTerraceCitadel.CAMERA_LIMITS.grow(16.0)
+	Surroundings.survey()
 	for i: int in int((70.0 if near else 54.0) * float(look["many"])):
 		var p: Vector2 = Vector2(rng.range_f(box.position.x, box.end.x), rng.range_f(box.position.y, box.end.y))
 		var size: float = rng.range_f(0.7, 1.35)
@@ -353,7 +359,7 @@ static func scatter(k: CitadelKit, look: Dictionary, rng: DeterministicStream) -
 		var h: float = (rng.range_f(2.5, 7.0) if near else rng.range_f(9.0, 26.0)) * size
 		if _in_front(p, 3.0):
 			h *= 0.4
-		_thing(k, look["around"], Vector3(p.x, down, p.y), h, size * (1.0 if near else 2.0), i, rng)
+		_thing(k, look["around"], Vector3(p.x, maxf(down, Surroundings.foot(p, 1.0)), p.y), h, size * (1.0 if near else 2.0), i, rng)
 
 
 static func _thing(k: CitadelKit, kind: String, p: Vector3, h: float, s: float, i: int, rng: DeterministicStream) -> void:
@@ -382,7 +388,17 @@ static func _thing(k: CitadelKit, kind: String, p: Vector3, h: float, s: float, 
 		"crystals":
 			k.piece("shard_cluster", p, i * 41.0, Vector3(s * 2.2, h / 1.7, s * 2.2))
 		"roofs":
-			k.piece("cottage_highland" if i % 3 != 0 else "cottage_frontier", p - Vector3(0, rng.range_f(0.4, 1.7) * s, 0), rng.range_f(0, 360), Vector3.ONE * s * 1.25, {"castle": "moss_wall", "window": "dark"})
+			var sunk: float = rng.range_f(0.4, 1.7) * s
+			var turn: float = rng.range_f(0, 360)
+			var round_it: float = s * 3.4
+			if _held.any(func(o: Vector3) -> bool: return Vector2(o.x - p.x, o.y - p.z).length() < o.z + round_it):
+				return                                       # not through a field, and not through the next one
+			if Surroundings.dry(Vector2(p.x, p.z)):           # a house on a hillside stands level, its uphill wall a little in the ground
+				if Surroundings.steep(Vector2(p.x, p.z), round_it * 0.7) > 1.3 * s:
+					return
+				sunk = 0.1
+			_held.append(Vector3(p.x, p.z, round_it))
+			k.piece("cottage_highland" if i % 3 != 0 else "cottage_frontier", p - Vector3(0, sunk, 0), turn, Vector3.ONE * s * 1.25, {"castle": "moss_wall", "window": "dark"})
 		"stacks":
 			k.drum(p, s * 1.1, s * 0.75, h * 1.1, "roof", "dark", 9)
 			k.drum(p + Vector3(0, h * 1.1, 0), s * 0.95, s * 0.95, 0.4, "iron", "coal", 9)

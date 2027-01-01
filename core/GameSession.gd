@@ -620,7 +620,7 @@ func dress_building(id: String, part: String, choice: String) -> Dictionary:
 
 ## Paths, fences, lamps, flowers: all of what there shall be, and what is new of it is paid.
 func lay_garden(list: Array) -> Dictionary:
-	var bad: String = Garden.settle(citadel, list)
+	var bad: String = Garden.settle(citadel, list, floors_cleared)
 	return no(bad) if bad != "" else OK
 
 

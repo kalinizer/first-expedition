@@ -55,7 +55,10 @@ static func read(v: Variant) -> Dictionary:
 	if ward < 0 or ward > 2 or line.size() % 2 == 1 or line.size() > 80 or (line.size() < 4 if draws else line.size() != 2):
 		return {}
 	var hue: String = v.get("hue", "")
-	if hue != "" and (not kinds()[v["kind"]].has("hue") or not Dress.rows("colour").has(hue)):
+	if v["kind"] == "trophy":
+		if not (table()["trophies"] as Dictionary).has(hue):
+			return {}
+	elif hue != "" and (not kinds()[v["kind"]].has("hue") or not Dress.rows("colour").has(hue)):
 		return {}
 	return {"kind": v["kind"], "ward": ward, "line": line, "deg": posmod(int(v.get("deg", 0)), 360), "hue": hue}
 
@@ -205,7 +208,7 @@ static func _thin(at: PackedVector2Array, least: float) -> PackedVector2Array:
 
 static func price(item: Dictionary) -> int:
 	var gold: float = float(kinds()[item["kind"]]["gold"])
-	return maxi(1, roundi(gold * (long(item) if kinds()[item["kind"]].has("draw") else 1.0)))
+	return roundi(gold * (long(item) if kinds()[item["kind"]].has("draw") else 1.0))
 
 
 ## For everything that is not there yet. What is taken away brings nothing back.
@@ -221,7 +224,13 @@ static func cost(was: Array, now: Array) -> int:
 	return sum
 
 
-static func wrong(c: CitadelState, now: Array) -> String:
+## What came back from the floors that were cleared and does not stand anywhere yet.
+static func trophies(cleared: int, list: Array) -> Array:
+	return (table()["trophies"] as Dictionary).keys().filter(func(id: String) -> bool:
+		return int(table()["trophies"][id]["floor"]) <= cleared and not list.any(func(i: Dictionary) -> bool: return i["kind"] == "trophy" and i["hue"] == id))
+
+
+static func wrong(c: CitadelState, now: Array, cleared: int) -> String:
 	if not HomeDimension.planned(c.dimension):
 		return "This settlement was laid out by hand and stays as it is"
 	if now.size() > int(table()["most"]):
@@ -230,7 +239,10 @@ static func wrong(c: CitadelState, now: Array) -> String:
 	for item: Dictionary in now:
 		if read(item) != item:
 			return "Nobody knows what that is"
-		if item["hue"] != "" and not Dress.offers(c.dimension, "colour").has(item["hue"]):
+		if item["kind"] == "trophy":
+			if int(table()["trophies"][item["hue"]]["floor"]) > cleared or now.filter(func(i: Dictionary) -> bool: return i["hue"] == item["hue"]).size() > 1:
+				return "Nobody has brought that back"
+		elif item["hue"] != "" and not Dress.offers(c.dimension, "colour").has(item["hue"]):
 			return "Nobody here has any of that"
 		var bad: String = problem(c, plan, item) if not c.garden.has(item) else ""
 		if bad != "":
@@ -242,8 +254,8 @@ static func wrong(c: CitadelState, now: Array) -> String:
 	return "Nobody could walk to %s any more" % lost if lost != "" else ""
 
 
-static func settle(c: CitadelState, now: Array) -> String:
-	var bad: String = wrong(c, now)
+static func settle(c: CitadelState, now: Array, cleared: int) -> String:
+	var bad: String = wrong(c, now, cleared)
 	if bad == "":
 		c.gold -= cost(c.garden, now)
 		var next: Array[Dictionary] = []

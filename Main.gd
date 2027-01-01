@@ -25,6 +25,7 @@ var _parted: bool = false              # the pages for the dead of this report h
 var door: DoorScreen                 # in front of the Tower while it is being put together
 var lost: LineLost                   # over everything while a server is out of reach
 var screen: Control                  # the one overlay that may be open
+var picture_folders: Array = HousePicture.places()
 var _lifted: String = ""
 var _garden_out: Array = []            # and what lay between the buildings
 var _laid_out: Dictionary = {}         # the layout the citadel was last dressed in
@@ -374,6 +375,16 @@ func _open_build(focus: String = "", tab: String = "buildings") -> void:
 	b.layout_requested.connect(func(id: String) -> void: _next(open_layout.bind(id)))
 	b.room_requested.connect(func(id: String) -> void: _next(open_room.bind(id)))
 	b.garden_requested.connect(func() -> void: _next(open_garden))
+	b.picture_wanted.connect(take_picture)
+
+
+## The whole house from above, as a file. Where there is a desktop, it is shown there.
+func take_picture(told: Callable = Callable()) -> void:
+	var path: String = await HousePicture.take(citadel, camera.limits, GameState.session, picture_folders)
+	if told.is_valid():
+		told.call(path)
+	if path != "" and not path.begins_with("user://") and not OS.has_feature("mobile"):
+		OS.shell_show_in_file_manager(ProjectSettings.globalize_path(path))
 
 
 ## Paths, fences, lamps and flowers, laid with the finger.
