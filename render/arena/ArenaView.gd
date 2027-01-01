@@ -40,6 +40,7 @@ const DASH: float = 0.25                   # a technique has no wind-up: whoever
 const BACK_OUT: float = 1.3              # and how soon they are out again, a second
 const HIGH: Dictionary = {"head": 0.90, "body": 0.64, "arm_r": 0.68, "arm_l": 0.68, "leg_r": 0.30, "leg_l": 0.30}      # of somebody's height
 const SHIELD_OUT: float = 0.45            # how far in front of them a shield meets a heavy blow, in metres
+const SHIELD_ASIDE: float = 0.35         # and how far to one side it goes after a blade that does not come down the middle
 const SHIELD_HIGH: float = 0.80           # and how high at least, of how tall they are
 const STOPS: float = 0.013                 # an arm that fast goes on for so long after it has been stopped, in seconds of the drawing
 const LOADED: float = 2.9 / 12.0           # the drawing in which the weapon is as far back as it goes, almost
@@ -1657,7 +1658,7 @@ func _meets_at(from: CombatUnit, h: CombatUnit) -> Vector3:
 		var p: Vector3 = grip.lerp(tip, clampf((there - along.x) / (along.y - along.x), 0.0, 1.0))
 		if p.y - on.y >= high:
 			_ends[from.uid] = maxf(LOADED + 0.01, when - STOPS)
-			return Vector3(front.x, p.y, front.z)
+			return Vector3(front.x, p.y, front.z) + (Vector3(p.x, 0.0, p.z) - Vector3(front.x, 0.0, front.z)).limit_length(SHIELD_ASIDE)
 	return front + Vector3(0, minf(high, tall * 0.7), 0)            # tusks and heads come lower than blades
 
 
