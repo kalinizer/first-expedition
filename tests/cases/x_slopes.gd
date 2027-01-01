@@ -30,8 +30,9 @@ func _flat_same() -> void:
 	var told: Array[Quaternion] = _poses(true, 0.0, "ready", 50)
 	var worst: float = 0.0
 	for i: int in plain.size():
-		worst = maxf(worst, (plain[i] as Quaternion).angle_to(told[i]))
-	check(worst < 0.00001, "level ground gives the same pose as without being told (%.6f rad)" % worst)
+		var off: Quaternion = (plain[i] as Quaternion) - told[i]      # not angle_to: its smallest step above nothing is 0.0007
+		worst = maxf(worst, Vector4(off.x, off.y, off.z, off.w).length() * 2.0)
+	check(worst < 0.00001, "level ground gives the same pose as without being told (%.9f rad)" % worst)
 
 
 func _stand() -> void:
