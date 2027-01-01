@@ -39,6 +39,9 @@ const STEP_IN: float = 1.0                # the furthest anybody steps into a bl
 const DASH: float = 0.25                   # a technique has no wind-up: whoever uses one is there this soon after
 const BACK_OUT: float = 1.3              # and how soon they are out again, a second
 const HIGH: Dictionary = {"head": 0.90, "body": 0.64, "arm_r": 0.68, "arm_l": 0.68, "leg_r": 0.30, "leg_l": 0.30}      # of somebody's height
+const SHIELD_OUT: float = 0.45            # how far in front of them a shield meets a heavy blow, in metres
+const SHIELD_HIGH: float = 0.80           # and how high at least, of how tall they are
+const STOPS: float = 0.012                 # an arm that fast goes on for so long after it has been stopped, in seconds of the drawing
 const LOADED: float = 2.9 / 12.0           # the drawing in which the weapon is as far back as it goes, almost
 const LEVEL: Dictionary = {"weapon_swing": true, "low_cut": true, "pole_sweep": true, "back_cut": false}      # blows that go round, and whether from their right
 const QUICK: float = 0.17                # and how long it takes from there to the blow
@@ -91,6 +94,8 @@ var _lunge: Dictionary = {}         # uid -> how far somebody has stepped into t
 var _meant: Dictionary = {}         # uid -> [tick it lands, part of the body it will land on]
 var _begun: Dictionary = {}              # who -> how long ago the blow they are at began
 var _stopped: Dictionary = {}       # uid -> true while a blow that met a shield comes back
+var _guards: Dictionary = {}        # uid -> [where their shield will meet a blow or has met it, seconds until then, below 0 since]
+var _ends: Dictionary = {}          # uid -> where in its drawing a heavy blow ends because a shield is there
 var _wind: Dictionary = {}          # uid -> how long the wind-up of the current swing was
 var _hang: Dictionary = {}          # uid -> seconds this one body stands still because a blow just landed
 var _lag: Dictionary = {}           # uid -> how far its animation is behind because of that
@@ -493,6 +498,7 @@ func _react(e: Dictionary) -> void:
 			var tone: Color = {"shield": Color("5cb8ff"), "freeze": Color("a78bfa"), "go_back": Color("fbbf24"), "has": Color("fbbf24"), "trace": Color("e8dcc0"), "parry": Color("5cb8ff")}.get(e["kind"], UiKit.MARK)
 			overlay.say(u.uid, str(e["text"]), tone)
 			if e["kind"] == "parry":
+				_parried(u, sim.unit(int(e.get("by", -1))))
 				fx.play(Fx.ARC, at + way3(u.facing) * 0.6, Vector2.ONE * 3.0, tone, 0.45, 0.0, "face", screen_angle(u.facing))
 				Sound.play("block")
 			if e["kind"] == "shield":
@@ -1197,6 +1203,7 @@ func _draw_field(delta: float, pace: float) -> void:
 		_winter.draw(marks, fx, delta)
 	if Camp.on(sim):
 		_campfire(sim.tour["camp"])
+	_raise_shields(delta)
 	for u: CombatUnit in sim.units:
 		_draw_unit(u, blend, delta)
 	if salin != null:
@@ -1409,6 +1416,8 @@ func _draw_unit(u: CombatUnit, blend: float, delta: float) -> void:
 		opts["blow"] = _blows[u.uid][0]
 		opts["part"] = _blows[u.uid][1]
 		_blows.erase(u.uid)
+	if _guards.has(u.uid):
+		opts["guard"] = [_guards[u.uid][0], Guard.raised(_guards[u.uid][1]), float(_guards[u.uid][1]) < 0.0]
 	if land != null and not land.high.is_empty():
 		opts["ground"] = _land_rise
 	if u.team == 0:
@@ -1519,16 +1528,92 @@ func _heavy_time(u: CombatUnit, held: bool, delta: float) -> float:
 		for t: Dictionary in sim.telegraphs:
 			if t["uid"] == u.uid and bool(t.get("blow", false)):
 				h[0] = maxf(0.0, float(t["left"]) - _ahead())
-				return swing_time(float(h[1]) - float(h[0]), h[0])
+				var at: float = swing_time(float(h[1]) - float(h[0]), h[0])
+				return lerpf(LOADED, _ends[u.uid], (at - LOADED) / (LANDS - LOADED)) if at > LOADED and _ends.has(u.uid) else at
 		_heavy.erase(u.uid)                   # knocked out of it, or called off: had it landed, _react would have said so
 		return -1.0
 	var shows: float = LANDS + float(h[2])
-	if not u.active() or u.state in ["hit", "walk"] or shows >= SWUNG:
+	if _stopped.has(u.uid):                   # a shield threw it back the way it came
+		shows = float(_ends.get(u.uid, LANDS)) - float(h[2]) * 0.8
+		if shows <= 0.1:
+			_ends.erase(u.uid)
+			_stopped.erase(u.uid)
+			_heavy.erase(u.uid)
+			return -1.0
+	elif u.state in ["hit", "walk"]:
+		shows = SWUNG
+	if not u.active() or shows >= SWUNG:
 		_heavy.erase(u.uid)
 		return -1.0
 	if not held and _since_tick <= STEP * 2.0:
 		h[2] += delta * _pace()
 	return shows
+
+
+## Before a heavy blow lands, whoever will parry it, see CombatSimulator._tick_telegraphs, brings the shield to where it comes down.
+func _raise_shields(delta: float) -> void:
+	for uid: int in _guards.keys():
+		if float(_guards[uid][1]) < 0.0 and _since_tick <= STEP * 2.0:
+			_guards[uid][1] = float(_guards[uid][1]) - delta * _pace()
+		if float(_guards[uid][1]) >= 0.0 or float(_guards[uid][1]) < -Guard.THROWS - Guard.LEAVES:
+			_guards.erase(uid)                # what is still to come is asked for anew below, as it may have been called off
+	for uid: int in _ends.keys():
+		if not (_stopped.has(uid) and _heavy.has(uid)):
+			_ends.erase(uid)
+	for t: Dictionary in sim.telegraphs:
+		var left: float = float(t["left"]) - _ahead()
+		if not bool(t.get("blow", false)) or left > Guard.READY:
+			continue
+		var from: CombatUnit = sim.unit(int(t["uid"]))
+		if from == null or from.boss or not from.active() or from.stagger > 0.0:
+			continue
+		for h: CombatUnit in sim.in_it(0):
+			if sim._inside(t, h.pos) and sim._meets(h, from):
+				if not _guards.has(h.uid):    # the one before is still being thrown back
+					_guards[h.uid] = [_meets_at(from, h), maxf(0.0, left)]
+				break
+
+
+## Where in front of them a shield meets a heavy blow that comes down. The blade stops in the last drawing in which it is not yet lower than the shield
+## can be held: what lies beyond it would be in them already.
+func _meets_at(from: CombatUnit, h: CombatUnit) -> Vector3:
+	var at: Vector3 = _shown.get(from.uid, to3(from.pos))
+	var on: Vector3 = _shown.get(h.uid, to3(h.pos))
+	var way: Vector2 = _towards(at, h, from.facing)
+	var front: Vector3 = on - way3(way) * SHIELD_OUT
+	var high: float = people.height(h.uid) * SHIELD_HIGH
+	var layers: Array[String] = ModularSpriteAssembler.monster_layers(MonsterFactory.row(from.kind).get("layers", []))
+	var turn: Basis = Basis(Vector3.UP, atan2(way.x, way.y))
+	for i: int in 9:
+		var when: float = lerpf(LANDS, LOADED, i / 9.0)
+		var grip: Vector3 = at + turn * people.reach(from.uid, "chop", layers, when, 0.0)
+		var tip: Vector3 = at + turn * people.reach(from.uid, "chop", layers, when, 1.0)
+		var along: Vector2 = Vector2((grip - at).dot(way3(way)), (tip - at).dot(way3(way)))
+		var there: float = (front - at).dot(way3(way))
+		if along.y - along.x < 0.05:          # it points straight up, or no weapon is known
+			break
+		var p: Vector3 = grip.lerp(tip, clampf((there - along.x) / (along.y - along.x), 0.0, 1.0))
+		if p.y - on.y >= high:
+			_ends[from.uid] = maxf(LOADED + 0.01, when - STOPS)
+			return Vector3(front.x, p.y, front.z)
+	return front + Vector3(0, high, 0)
+
+
+## Both of them go into it, and it is the weapon that gives.
+func _parried(h: CombatUnit, from: CombatUnit) -> void:
+	if h == null or from == null:
+		return
+	var way: Vector2 = (from.pos - h.pos).normalized()
+	_guards[h.uid] = [_guards[h.uid][0] if _guards.has(h.uid) else _meets_at(from, h), -0.001]
+	_blows[h.uid] = [Vector3(way.x, way.y, 0.3), ""]
+	_shove[h.uid] = way * 0.10
+	_blows[from.uid] = [Vector3(way.x, way.y, 0.9), "arm_r"]
+	_shove[from.uid] = way * 0.25
+	_bite(h.uid, 0.05)
+	_bite(from.uid, 0.05)
+	_stopped[from.uid] = true
+	if _heavy.has(from.uid):
+		_heavy[from.uid][2] = 0.0
 
 
 func _pace() -> float:

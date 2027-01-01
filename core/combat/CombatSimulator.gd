@@ -2640,7 +2640,7 @@ func _tick_telegraphs(dt: float) -> void:
 					h.hero.add_feat("blocks")    # first, or a technique that waited for this one wakes a blow late
 					_practise(h, "basic_shield", 12)
 					h.set_state("block", true)
-					_callout(h, "parry", {"foe": u.label})
+					_callout(h, "parry", {"foe": u.label}, {"by": u.uid})
 					_hitstop("parry")
 					u.stagger = PARRIED
 					under.clear()        # stopped for whoever stood behind it as well

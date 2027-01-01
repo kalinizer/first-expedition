@@ -115,6 +115,7 @@ class Body:
 	var late: Dictionary = {}            # bone -> how much later than the knees it falls, seconds
 	var both: bool = false               # holds a shaft in both hands
 	var other: int = -1                  # the left hand
+	var shield: Guard.Hold               # the shield arm, while it is at a blow
 	var slopes: Slopes.Hold              # how the feet sit when the ground beside them is not level
 
 
@@ -682,6 +683,7 @@ func _glided(b: Body, at: Vector3, delta: float) -> Vector3:
 ##   part: String     and where on the body, see Anatomy
 ##   harm: Dictionary which parts of the body hurt, 0 to 1 each
 ##   high: float      while they strike: how high above the ground the weapon should be when it lands, in metres
+##   guard: Array     a blow the shield goes to: [where it comes down in the world, how far the shield is up 0 to 1, whether it has landed]
 ##   ground: Callable world xz -> how high the ground is there; without it the body stays as it is on level ground
 func add(who: Variant, layers: Array[String], row: int, at: Vector3, state: String, t: float, face: Vector2, delta: float,
 		flash: float = 0.0, fade: float = 0.0, glow: float = 0.0, size: float = 1.0, opts: Dictionary = {}) -> void:
@@ -745,7 +747,7 @@ func add(who: Variant, layers: Array[String], row: int, at: Vector3, state: Stri
 		b.falls = b.yaw + clampf(angle_difference(b.yaw, atan2(way.x, way.y) - float(fall[1])), -1.5, 1.5)
 	_turn(b, goal, act, delta)
 	if Motion.on:
-		_live(b, act, t, delta, goal, float(opts.get("eyes", goal)), _heft(layers), Transform3D(Basis(Vector3.UP, b.yaw), at / size), opts.has("sits_on"), opts.get("ground", Callable()) as Callable)
+		_live(b, act, t, delta, goal, float(opts.get("eyes", goal)), _heft(layers), Transform3D(Basis(Vector3.UP, b.yaw), at / size), opts.has("sits_on"), opts.get("ground", Callable()) as Callable, opts.get("guard", []) as Array)
 	else:
 		_pose(b, act, t, delta)
 	b.node.transform = Transform3D(_lean * Basis(Vector3.UP, b.yaw).scaled(Vector3.ONE * size), at + _lean * Vector3(0, b.hop * size, 0))
@@ -814,17 +816,17 @@ func _lamplight(m: MeshInstance3D, at: Vector3) -> void:
 
 ## Where the weapon of somebody is when this movement lands, in metres of their own body: x to their left, y up, z forward. Most of the way out
 ## to the point, not the point itself. Zero when they have none. Read off the clip once for each weapon.
-func reach_of(b: Body, act: String, when: float = LANDS) -> Vector3:
+func reach_of(b: Body, act: String, when: float = LANDS, along: float = 0.85) -> Vector3:
 	if b.hand < 0 or not b.tip.is_finite() or not REACHES.has(act):
 		return Vector3.ZERO
 	var k: Kind = _kinds[b.kind]
-	var key: String = "%s|%.2v|%.2f" % [act, b.tip, when]
+	var key: String = "%s|%.2v|%.2f|%.2f" % [act, b.tip, when, along]
 	if not k.reaches.has(key):
 		var was: Array = [b.root.transform]
 		for i: int in b.bones.get_bone_count():
 			was.append(b.bones.get_bone_pose(i))
 		_clip_pose(b, k, _clip_time(k, act, when))
-		var p: Vector3 = _between(b) * b.bones.get_bone_global_pose(b.hand) * (b.tip * 0.85)
+		var p: Vector3 = _between(b) * b.bones.get_bone_global_pose(b.hand) * (b.tip * along)
 		b.root.transform = was[0]
 		for i: int in b.bones.get_bone_count():
 			b.bones.set_bone_pose(i, was[i + 1])
@@ -833,9 +835,9 @@ func reach_of(b: Body, act: String, when: float = LANDS) -> Vector3:
 
 
 ## The same for somebody in the picture with what they wear now, as tall as they are. Zero for whoever does not strike with a hand.
-func reach(who: Variant, state: String, layers: Array[String]) -> Vector3:
+func reach(who: Variant, state: String, layers: Array[String], when: float = LANDS, along: float = 0.85) -> Vector3:
 	var b: Body = _bodies.get(who)
-	return reach_of(b, _shown_as(b, act_of(b.kind, state, layers))) * b.size if b != null and Motion.on else Vector3.ZERO
+	return reach_of(b, _shown_as(b, act_of(b.kind, state, layers)), when, along) * b.size if b != null and Motion.on else Vector3.ZERO
 
 
 ## How tall somebody in the picture is, in metres.
@@ -922,7 +924,7 @@ func _clip_pose(b: Body, k: Kind, time: float) -> void:
 
 
 ## The same as _pose, with a body in it: see render/motion/Motion.gd.
-func _live(b: Body, act: String, t: float, delta: float, goal: float, eyes: float, heft: float, stand: Transform3D, sits: bool, ground: Callable = Callable()) -> void:
+func _live(b: Body, act: String, t: float, delta: float, goal: float, eyes: float, heft: float, stand: Transform3D, sits: bool, ground: Callable = Callable(), guard: Array = []) -> void:
 	var s: Skeleton3D = b.bones
 	var k: Kind = _kinds[b.kind]
 	var m: Motion.State = b.motion
@@ -1026,6 +1028,8 @@ func _live(b: Body, act: String, t: float, delta: float, goal: float, eyes: floa
 		lower *= smoothstep(0.05, LANDS * 0.9, b.time) * (1.0 - smoothstep(LANDS + 0.06, long, b.time))
 	Motion.aim(m, s, between, b.hand, lower, delta)
 	Motion.arms(m, s, between, STILL.has(act) or Motion.GAITS.has(act), delta)
+	if not guard.is_empty() or b.shield != null:
+		_guard(b, guard, stand * between, act == "death", delta)
 	if b.both and b.other >= 0:
 		Motion.grip(m, s, b.hand, b.other, k.shaft, k.fist, act in HOLDS, delta)
 	if m.foot.size() >= 2 and not about.is_empty():
@@ -1039,6 +1043,18 @@ func _live(b: Body, act: String, t: float, delta: float, goal: float, eyes: floa
 				b.slopes = Slopes.Hold.new()
 			b.hop -= Slopes.fit(b.slopes, m, s, between, stand, b.size, b.hop, ground, delta, act != "death" and act != "kneel")
 			Motion.soften_legs(m, s, delta)
+
+
+func _guard(b: Body, guard: Array, out: Transform3D, falls: bool, delta: float) -> void:
+	var hand: int = b.bones.find_bone("hand_l")
+	if hand < 0:
+		return
+	if b.shield == null:
+		b.shield = Guard.Hold.new()
+	if not guard.is_empty():
+		b.shield.at = (guard[0] as Vector3) / b.size
+	if not Guard.arm(b.shield, b.bones, out, hand, float(guard[1]) if not guard.is_empty() and not falls else 0.0, not guard.is_empty() and bool(guard[2]), delta):
+		b.shield = null
 
 
 func _pose(b: Body, act: String, t: float, delta: float) -> void:
