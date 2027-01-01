@@ -16,6 +16,8 @@ func run() -> void:
 	_bump()
 	_catch()
 	_knee()
+	_boots()
+	await _seen()
 	_same()
 	finished = true
 
@@ -168,3 +170,85 @@ func _same() -> void:
 			s.raid.tick()
 		marks.append([s.raid.ticks, Rewatch.mark(s.raid), s.raid.rng.state])
 	same(marks[1], marks[0], "the same fight twice is the same fight")
+
+
+func _boots() -> void:
+	_fight()
+	var u: CombatUnit = sim.living(0)[0]
+	u.hero.boots = ""
+	sim.bp.mud.assign([Vector3(u.pos.x, u.pos.y, 2.0)])
+	Mishaps.soils(sim, u)
+	same(u.hero.boots, "mud", "mud stays on the boots")
+	same(HeroData.from_dict(u.hero.to_dict()).boots, "mud", "and is saved with them")
+	check(Carriage.opts(u.hero).has("boots"), "and is drawn, at home as in a fight")
+	var s: GameSession = TestCase.account(94, 5, "Standard")
+	TestCase.calm(s)
+	s.heroes[0].boots = "blood"
+	check(s.wait_until_dawn()["ok"], "a night passes")
+	same(s.heroes[0].boots, "", "a morning at home washes it off")
+
+
+## What the player sees of each of them.
+func _seen() -> void:
+	var s: GameSession = raid(93)
+	var was: GameSession = GameState.session
+	GameState.session = s
+	sim = s.raid
+	for i: int in 40:
+		if not sim.living(1).is_empty():
+			break
+		sim.tick()
+	var eye: MasterCamera = MasterCamera.new()
+	suite.root.add_child(eye)
+	var view: ArenaView = ArenaView.new()
+	suite.root.add_child(view)
+	view.set_process(false)
+	var over: TacticalSwipeOverlay = TacticalSwipeOverlay.new()
+	view.open(sim, eye, over)
+	view._process(0.016)
+	view._process(0.016)
+	var u: CombatUnit = sim.living(0)[0]
+	var m: CombatUnit = sim.living(1)[0]
+	view._react({"t": "block", "uid": u.uid, "by": m.uid, "part": "arm_r", "from": Vector2.RIGHT})
+	var off: Vector2 = view.slid.get(m.uid, Vector2.RIGHT)
+	check(absf(off.y) > 0.5, "a stopped blow slides off to the side, not straight back", str(off))
+	view._react({"t": "overreach", "uid": u.uid})
+	check(view._lurches.has(u.uid), "a miss throws them out of balance")
+	var holder: int = -1
+	for a: CombatUnit in sim.living(0):
+		if view.people.shield_at(a.uid) != null:
+			holder = a.uid
+	if holder < 0:
+		holder = u.uid
+		view.people._bodies[holder].carries = view.people._bodies[holder].hand
+	var broke: int = 0
+	for i: int in Scars.PIECE_AT:
+		broke += 1 if view.scars.notch(view.people, holder, Vector2.RIGHT) else 0
+	check((view.scars.shields[holder] as Array).size() >= 3 and broke == 1, "a shield gets notches, and then a piece goes")
+	view.scars.mark(view.people, u.uid, "cut", Vector2.RIGHT)
+	view.scars.mark(view.people, u.uid, "dent", Vector2.RIGHT)
+	view.scars.toss(Vector3.ZERO, u.uid)
+	view.scars.draw(view.people, 0.1)
+	check(view.scars._pools["cut"].visible_instance_count == 1 and view.scars._pools["dent"].visible_instance_count == 1, "cuts and dents are drawn on whoever wears them")
+	same(view.scars._pools["thrown"].visible_instance_count, 1, "a caught weapon is seen in the air")
+	var path: String = Sound.settings_path
+	Sound.settings_path = "user://suite_finish_%d.cfg" % OS.get_process_id()
+	m.boss = true
+	var seen: Array = []
+	for i: int in 6:
+		seen.append(view.finish(m, u))
+	var fresh: bool = true
+	for i: int in 5:
+		fresh = fresh and seen[i] != seen[i + 1]
+	check(fresh, "the blow that ends a great one is never the same twice running", str(seen))
+	var from_behind: Vector2 = m.pos - m.facing * 2.0
+	u.pos = from_behind
+	check(view.finish(m, u).contains("back"), "and it knows which side it came from")
+	DirAccess.remove_absolute(Sound.settings_path)
+	Sound.settings_path = path
+	GameState.standing = 0.0
+	view.free()
+	over.free()
+	eye.free()
+	GameState.session = was
+	await suite.process_frame

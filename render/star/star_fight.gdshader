@@ -28,6 +28,8 @@ varying vec3 turned;
 varying flat vec3 what;
 varying float open;
 varying flat vec3 front;
+varying float above;                                     // how high over the ground the corner is
+instance uniform vec4 boots : instance_index(12) = vec4(0.0);   // mud, blood or snow on them, and how much
 
 void vertex() {
 	if (UV2.y > 0.001) {                                   // the loose ends of a ribbon hang
@@ -38,6 +40,7 @@ void vertex() {
 	what = floor(COLOR.rgb * 16.0);
 	open = COLOR.a;
 	VERTEX = closed(CUSTOM1.x) ? vec3(0.0, 1.0, 0.0) : felt(VERTEX, CUSTOM0.xyz, look.x, CUSTOM1.x, what.b);
+	above = (MODEL_MATRIX * vec4(VERTEX, 1.0)).y - MODEL_MATRIX[3].y;
 	front = mat3(VIEW_MATRIX) * normalize(vec3(INV_VIEW_MATRIX[2].x, 0.8, INV_VIEW_MATRIX[2].z));
 }
 
@@ -100,6 +103,7 @@ void fragment() {
 	c *= tint * lift;
 	float rim = pow(1.0 - clamp(n.z, 0.0, 1.0), 2.6) * smoothstep(0.0, 0.6, dot(normalize(n.xy + vec2(1e-4)), normalize(s.xy))) * much;
 	NORMAL = normalize(front);
+	c = mix(c, boots.rgb, boots.a * (1.0 - smoothstep(0.45, 0.68, above)));
 	ALBEDO = mix(c, vec3(1.0), mods.x);
 	EMISSION = c * keep + (c * 1.1 + vec3(0.05)) * edge_color * rim * edge * open + own * (1.0 + mods.z) + c * mods.w * 0.10 + vec3(mods.x * 0.5) + c * mods.z
 		+ c * lamp * (1.0 + clamp(dot(n.xy, lampside), 0.0, 1.0) * 1.4);

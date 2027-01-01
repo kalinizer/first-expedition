@@ -146,6 +146,9 @@ class Body:
 	var tired: float = 0.0               # how low the arms hang from weariness, and what that is easing towards
 	var droop: float = 0.0
 	var shakes: float = 0.0              # how much their hands tremble
+	var lurch: float = 0.0               # thrown forward out of balance, and what that is easing towards
+	var lurching: float = 0.0
+	var wrench: float = 0.0              # hauling at something that will not come
 	var hunch: float = 0.0               # doubled over a wound, and what that is easing towards
 	var bent: float = 0.0
 	var answer: Vector2 = Vector2.ZERO   # (1 nods, -1 shakes the head; seconds into it)
@@ -1174,6 +1177,9 @@ func _glided(b: Body, at: Vector3, delta: float) -> Vector3:
 ##   held: bool       the blow is still in them: the pose stays as it is
 ##   tired: float     0 to 1: the arms, and what is in them, hang lower
 ##   shakes: float    0 to 1: the hands tremble
+##   lurch: float     0 to 1: thrown forward out of balance, arms out
+##   wrench: float    -1 to 1: hauling back on a weapon that is caught
+##   boots: Color     what is on their boots, its strength in the alpha
 ##   hunch: float     0 to 1: bent over what hurts, and swaying on it
 ##   answer: Vector2  1 a nod, -1 a shake of the head, and seconds into it
 ##   tell: Array      [shape, 0 to 1]: the outline of a wind-up, see data/windups.json
@@ -1238,6 +1244,8 @@ func add(who: Variant, layers: Array[String], row: int, at: Vector3, state: Stri
 		b.high = float(opts.get("high", NAN)) / size
 		b.tired = float(opts.get("tired", 0.0))
 		b.shakes = float(opts.get("shakes", 0.0))
+		b.lurching = float(opts.get("lurch", 0.0))
+		b.wrench = float(opts.get("wrench", 0.0))
 		b.hunch = float(opts.get("hunch", 0.0))
 		b.answer = opts.get("answer", Vector2.ZERO)
 		var winds: Array = opts.get("tell", [])
@@ -1298,6 +1306,7 @@ func add(who: Variant, layers: Array[String], row: int, at: Vector3, state: Stri
 	if b.code != "" or b.kind.begins_with("star"):
 		lids = maxf(lids, _face(b, str(opts.get("mood", "")) if state != "death" or t < 0.3 else "", delta))
 	_tell(b, &"look", Vector4(lids, float(aimed), float(MOODS.get(opts.get("mood", ""), 0.0)), float(opts.get("worn", false))))
+	_tell(b, &"boots", opts.get("boots", Color(0, 0, 0, 0)))
 	if opts.has("keep"):
 		var kept: Color = (opts["keep"] as Color).srgb_to_linear()
 		_tell(b, &"kept", Vector3(kept.r, kept.g, kept.b))
@@ -1398,6 +1407,31 @@ func blast(at: Vector3, reach: float, hard: float) -> int:
 			c["old"] = old
 			moved += 1
 	return moved
+
+
+## The shield's own frame, the one its size is measured in: y goes out through its face.
+func face_of_shield(who: Variant) -> Variant:
+	var at: Variant = shield_at(who)
+	return null if at == null else (at as Transform3D) * Transform3D(_kinds[(_bodies[who] as Body).kind].shield, Vector3.ZERO)
+
+
+## How large the shield somebody carries is, in its own space.
+func plate_of(who: Variant) -> AABB:
+	var b: Body = _bodies.get(who)
+	return b.plate if b != null and b.plate.size != Vector3.ZERO else AABB(Vector3(-0.3, -0.35, -0.04), Vector3(0.6, 0.7, 0.08))
+
+
+## Where somebody's breastbone is, or null.
+func chest_of(who: Variant) -> Variant:
+	var b: Body = _bodies.get(who)
+	if b == null:
+		return null
+	var bone: int = b.bones.find_bone("spine_03")
+	bone = b.bones.find_bone("chest") if bone < 0 else bone
+	if bone < 0:
+		return null
+	var t: Transform3D = b.node.transform * _between(b) * b.bones.get_bone_global_pose(bone)
+	return Transform3D(t.basis.orthonormalized(), t.origin)
 
 
 ## Where the shield somebody carries is, or null.
@@ -1638,6 +1672,11 @@ func _live(b: Body, act: String, t: float, delta: float, goal: float, eyes: floa
 		Motion.answered(m, s, between, b.answer.x > 0.0, b.answer.y)
 	if b.told_by > 0.01:
 		Motion.tell(m, s, between, b.hand, b.other, b.tell, b.told_by)
+	b.lurch = move_toward(b.lurch, 0.0 if falls or sits else b.lurching, delta * 6.0)
+	if b.lurch > 0.01:
+		Motion.lurched(m, s, between, b.hand, b.other, b.lurch)
+	if b.wrench != 0.0 and not falls:
+		Motion.wrenched(m, s, between, b.hand, b.wrench)
 	b.bent = move_toward(b.bent, 0.0 if falls or sits else b.hunch, delta * 1.5)
 	if b.bent > 0.01:
 		Motion.hunched(m, s, between, b.bent * (0.4 if STRIKES.has(act) else 1.0), b.steps / 1.3)

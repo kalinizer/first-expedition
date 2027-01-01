@@ -3030,11 +3030,12 @@ func _kill_monster(t: CombatUnit, by: CombatUnit) -> void:
 	(record.get_or_add("slew", {}) as Dictionary)[str(t.uid)] = by.hero.hero_id      # read only once the fight is over, see Marking
 	t.dead = true
 	t.set_state("death", true)
+	Mishaps.bloodies(by)
 	by.hero.kills += 1
 	by.hero.add_feat("kills")
 	var toll: float = Traits.sum(by.hero, "kill_stress")
 	by.hero.add_stress(toll if toll != 0.0 else -1.5)
-	events.append({"t": "die", "uid": t.uid})
+	events.append({"t": "die", "uid": t.uid, "by": by.uid})
 	Winter.fell(self, t)
 	Marks.fell(self, t)
 	_lose_heart(t)
@@ -3315,6 +3316,7 @@ func _walk(u: CombatUnit, goal: Vector2, dt: float, pace: float) -> void:
 		u.special_cd["through"] = THROUGH      # no way round: then once, and quickly, and not a step in and a step out
 	u.set_state("walk")
 	Mishaps.underfoot(self, u)
+	Mishaps.soils(self, u)
 
 
 func _keep_inside(u: CombatUnit, before: Vector2) -> void:

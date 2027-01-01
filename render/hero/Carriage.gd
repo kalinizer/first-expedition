@@ -88,6 +88,11 @@ static func cut(h: HeroData) -> String:
 	return plain if m.is_empty() or plain == "" else plain + LiveFace.FIRST + ",".join(m)
 
 
+## What is on somebody's boots until they are washed.
+static func soil(what: String) -> Color:
+	return {"mud": Color(0.26, 0.15, 0.055, 0.92), "blood": Color(0.33, 0.006, 0.01, 0.9), "snow": Color(0.80, 0.86, 0.95, 0.90)}.get(what, Color(0, 0, 0, 0))
+
+
 ## Everything about a person that a picture of them needs, for LiveFigures.add.
 static func opts(h: HeroData) -> Dictionary:
 	var out: Dictionary = {"cut": cut(h), "stand": stand(h), "tall": tall(h.visual)}
@@ -96,4 +101,6 @@ static func opts(h: HeroData) -> Dictionary:
 		out["harm"] = hurts
 	if keepsake(h) != "":
 		out["keep"] = keep_colour(h)
+	if h.boots != "":
+		out["boots"] = soil(h.boots)
 	return out

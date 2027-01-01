@@ -153,6 +153,21 @@ static func knee(sim: CombatSimulator, t: CombatUnit) -> void:
 	sim.events.append({"t": "knee", "uid": t.uid})
 
 
+## 112. What they walk through stays on their boots until they are washed. Snow and mud on the ground; blood from close work.
+static func soils(sim: CombatSimulator, u: CombatUnit) -> void:
+	if u.hero == null:
+		return
+	if not sim.winter.is_empty():
+		u.hero.boots = "snow"
+	elif sim._in_mud(u.pos):
+		u.hero.boots = "mud"
+
+
+static func bloodies(by: CombatUnit) -> void:
+	if by.hero != null and by.style == "melee":
+		by.hero.boots = "blood"
+
+
 ## Whether somebody cannot do as they would this step, because of any of the above. Moves them if they have somewhere to be.
 static func held(sim: CombatSimulator, u: CombatUnit, dt: float) -> bool:
 	if _left(u, "stuck") > 0.0:
