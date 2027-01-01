@@ -344,6 +344,14 @@ func _fight(main: Node, g: Node) -> void:
 	check(main.swipe.global_position.is_equal_approx(Vector2.ZERO) and main.swipe.size.is_equal_approx(main.swipe.get_viewport_rect().size),
 		"what is drawn over the fight covers the whole screen beside a camera notch", str(main.swipe.global_position))
 	main.root_control.position = home
+	var hud: CombatHUD = main.combat_hud
+	sim.ctl.ce = 0.0
+	await _wait(2)
+	check(hud._evac.text == "Evacuate ready" and not hud._evac.disabled, "with nothing left for orders the way home still says it is ready", hud._evac.text)
+	hud._evac.pressed.emit()
+	hud._evac.pressed.emit()
+	await _wait(2)
+	check(sim.ctl.evac_called and hud._evac.disabled and hud._evac.text == "Door open", "and two presses open the door, once", hud._evac.text)
 
 
 ## Larger text: it grows what is on screen, it is remembered, and no page gets a new cut-off or overlapping word from it.

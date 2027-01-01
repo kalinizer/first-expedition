@@ -136,7 +136,7 @@ func _saved() -> void:
 
 
 func _counted() -> void:
-	var s: GameSession = _in(2, 130)              # three fell and two came home: in a fight where all of them fall, no luck helps
+	var s: GameSession = _in(2, 168)              # three fell and two came home: in a fight where all of them fall, no luck helps
 	_fight(s)
 	s.finish_expedition()
 	var sim: CombatSimulator = Rewatch.open(s)

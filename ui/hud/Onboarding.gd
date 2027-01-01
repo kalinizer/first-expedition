@@ -22,7 +22,7 @@ const SYSTEMS: Array[Array] = [
 	["quarters", "The Vanguard Quarters are for the five you cannot lose. The others will notice who sleeps there."],
 ]
 
-const MASTERS_FROM: int = 10             # until then there is enough to do at home. The board goes on moving, and pays, all the same
+const MASTERS_FROM: int = RivalMasters.BOARD_FROM      # until then there is enough to do at home. The board goes on moving, and pays, all the same
 
 static var _told: Dictionary = {}        # account seed -> {id: true}, for as long as the app is open
 static var _looked: Dictionary = {}      # account seed -> true once a dossier has been read
@@ -53,7 +53,17 @@ static func revealed(s: GameSession, id: String) -> bool:
 		"dig":
 			return s.floors_cleared >= 2 or Wards.site(s.citadel) > 0
 		"ward2", "ward3":
-			return been_up(s)
+			return revealed(s, "dig") if s.gentle_start else been_up(s)      # broken stairs mean nothing before there is digging
+		"atlas":                                     # the Archive's pages on the world and its finds
+			return s.shows_from(1) or not Errands.open(s).is_empty()
+		"codex":
+			return s.shows_from(1) or not s.codex.is_empty()
+		"market":
+			return s.shows_from(Market.SHOWN_FROM) or not (s.market.get("shops", {}) as Dictionary).is_empty()
+		"house":
+			return s.shows_from(3) or not s.citadel.officers.is_empty() or not s.citadel.decrees.is_empty()
+		"towers":
+			return s.shows_from(3) or not Rumour.lines(s).is_empty()
 		"ranking":
 			return s.floors_cleared >= MASTERS_FROM
 	return s.floors_cleared >= 3

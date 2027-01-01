@@ -68,6 +68,7 @@ func _three() -> void:
 	check(whole, "every account knows three Masters of the board, each of another kind")
 	check(firsts.size() >= 55, "and different accounts know different ones", str(firsts.size()))
 	var s: GameSession = _base()
+	s.floors_cleared = RivalMasters.BOARD_FROM      # they write once the board is there
 	var all: Array = KnownMasters.three(s.root).map(func(m: Dictionary) -> String: return m["name"])
 	var fair: bool = true
 	for week: int in 12:
@@ -82,6 +83,7 @@ func _three() -> void:
 
 func _regard() -> void:
 	var s: GameSession = _base()
+	s.floors_cleared = RivalMasters.BOARD_FROM
 	var m: String = KnownMasters.three(s.root)[0]["name"]
 	_ask(s, "master_first")
 	s.resolve_decision("warm")

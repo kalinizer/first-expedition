@@ -94,7 +94,7 @@ func _ready() -> void:
 	add_child(_cards)
 	_arc = CommandBar.new()
 	_flare = UiKit.button("Flare 40", "on", _flare_now, "flare")
-	_evac = UiKit.button("Evacuate 80", "", _evacuate, "exit")
+	_evac = UiKit.button("Evacuate ready", "", _evacuate, "exit")
 	_shop = UiKit.button("Shop drop", "", _open_shop, "drop")
 	for b: Button in [_flare, _evac]:
 		b.custom_minimum_size = Vector2(124, 50)
@@ -136,6 +136,11 @@ func _ready() -> void:
 	_hint.visible = false
 	add_child(_hint)
 	FightLook.dress(self)
+	for state: String in ["normal", "hover"]:      # a green edge while the charge is there
+		var own: StyleBox = _evac.get_theme_stylebox(state).duplicate()
+		if own is StyleBoxFlat:
+			(own as StyleBoxFlat).border_color = UiKit.GREEN
+		_evac.add_theme_stylebox_override(state, own)
 
 
 func open(simulator: CombatSimulator, arena: ArenaView) -> void:
@@ -546,7 +551,7 @@ func _toggle_pause() -> void:
 
 
 func _build_pause_card() -> Control:
-	var words: String = "No orders while time stands still.\n\nOn each strip: the bar at the foot is health, the thin line under it breath, and violet rising is fear. Crossed swords mean a weapon nearly gone. Tap somebody to see it all.\n\nAn arrow costs 25 Command, a flare 40, evacuation 80."
+	var words: String = "No orders while time stands still.\n\nOn each strip: the bar at the foot is health, the thin line under it breath, and violet rising is fear. Crossed swords mean a weapon nearly gone. Tap somebody to see it all.\n\nAn arrow costs 25 Command, a flare 40. Evacuation costs none: there is one a fight."
 	var text: Label = UiKit.para(words, 13)
 	text.custom_minimum_size.x = 280
 	var card: PanelContainer = UiKit.card(UiKit.col([UiKit.label("Paused", 30, UiKit.TEXT, "title"), text,
@@ -570,8 +575,8 @@ func _process(_delta: float) -> void:
 	_title.offset_top = 72 if sim.ctl.portal_left > 0.0 and _boss.visible else 18      # below the boss bar, not under it
 	_flare.disabled = sim.ctl.flare_cd > 0.0 or sim.ctl.ce < InterferenceController.FLARE_COST or sim.ctl.evac_called
 	_flare.text = "%d s" % ceili(sim.ctl.flare_cd) if sim.ctl.flare_cd > 0.0 else "Flare 40"
-	_evac.disabled = sim.ctl.ce < InterferenceController.EVAC_COST or sim.ctl.evac_called
-	_evac.text = "Press again" if Time.get_ticks_msec() < _sure_until and not sim.ctl.evac_called else "Evacuate 80"
+	_evac.disabled = sim.mock or sim.outcome != "" or not sim.ctl.can_retreat()
+	_evac.text = "Door open" if not sim.ctl.can_retreat() else "Evacuate" if _evac.disabled else "Press again" if Time.get_ticks_msec() < _sure_until else "Evacuate ready"
 	_reserve.visible = not sim.mock and not sim.keepers.is_empty() and Reserve.room(sim) > 0 and sim.night.is_empty()
 	_reserve.disabled = Reserve.problem(sim) != ""
 	var land: int = Ground.best(sim) if sim.outcome == "" and not sim.ctl.evac_called else -1

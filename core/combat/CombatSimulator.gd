@@ -602,12 +602,9 @@ func rally_flare(at: Vector2) -> Dictionary:
 func emergency_evacuate() -> Dictionary:
 	if mock:
 		return {"ok": false, "reason": "Nobody can be lost on this table"}
-	if outcome != "" or ctl.evac_called:
+	if outcome != "" or not ctl.can_retreat():
 		return {"ok": false, "reason": "Too late for that"}
-	if ctl.ce < InterferenceController.EVAC_COST:
-		return {"ok": false, "reason": "Not enough Command Energy"}
 	Rewatch.note(self, "evac", [])          # only what is really done: a server never hears of the rest
-	ctl.spend(InterferenceController.EVAC_COST)
 	var mid: Vector2 = Vector2.ZERO
 	var squad: Array[CombatUnit] = in_it(0)
 	for u: CombatUnit in squad:
@@ -1221,11 +1218,11 @@ func _look_out() -> void:
 	var down: int = 0
 	for u: CombatUnit in units:
 		down += int(u.team == 0 and u.dead)
-	if down >= 2 and ctl.ce >= InterferenceController.EVAC_COST and not ctl.evac_called:
+	if down >= 2 and ctl.can_retreat():
 		_warn("dead")
 	if bp.time_limit_sec - time < 30.0 and bp.mission_mode != "Survival":
 		_warn("late")
-	if float(mind.get("edge", 9.0)) < 0.25 and time - float(mind.get("since", 0.0)) > 3.0 and ctl.ce >= InterferenceController.EVAC_COST and not ctl.evac_called:
+	if float(mind.get("edge", 9.0)) < 0.25 and time - float(mind.get("since", 0.0)) > 3.0 and ctl.can_retreat():
 		_warn("losing")
 	if up.filter(func(u: CombatUnit) -> bool: return u.panic > 0.0).size() >= 2 and ctl.ce >= InterferenceController.FLARE_COST and ctl.flare_cd <= 0.0:
 		_warn("panic")

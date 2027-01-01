@@ -235,7 +235,8 @@ func _bite(uid: int, seconds: float) -> void:
 
 ## The camera gives a little in the direction of a blow and comes back by itself.
 func _kick(dir: Vector2, metres: float) -> void:
-	camera.focus += to3(dir * metres)
+	if MasterCamera.shaking:
+		camera.focus += to3(dir * metres)
 
 
 ## The angle on screen of a direction on the ground.
@@ -389,6 +390,8 @@ func _react(e: Dictionary) -> void:
 		"hurt":
 			var hard: float = clampf(float(e["amount"]) / maxf(1.0, u.max_hp) * 5.0, 0.0, 1.0)
 			_flash[u.uid] = 0.09
+			if not sim.replaying and (bool(e["heavy"]) or float(e["amount"]) >= u.max_hp * Buzz.HEAVY):
+				Buzz.feel("blow")
 			var went: Vector2 = -(e["from"] as Vector2)
 			_blow[u.uid] = went
 			_shove[u.uid] = went * lerpf(0.18, 0.5, hard)
@@ -514,6 +517,8 @@ func _react(e: Dictionary) -> void:
 			else:
 				Sound.play("squeal" if u.kind != LeftBehind.KIND and not RiftRaidManager.is_person(u.kind) else "death", 0.0, VOICE.get(u.kind, 1.0))
 		"hero_die":
+			if not sim.replaying:              # watching it again is not losing them again
+				Buzz.feel("death")
 			var fall: Vector2 = _blow.get(u.uid, -u.facing)
 			_drops_of_blood(at, fall.normalized(), 6)
 			_kick(fall.normalized(), 0.35)

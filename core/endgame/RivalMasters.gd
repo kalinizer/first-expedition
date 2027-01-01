@@ -3,6 +3,7 @@ class_name RivalMasters extends RefCounted
 ## however often it is opened. What has happened between them and you comes on top and is saved, see RivalLife.
 
 const COUNT: int = 24
+const BOARD_FROM: int = 10               # floors cleared before a Master is told anything of the others
 
 
 static func roster(root: int) -> Array[Dictionary]:

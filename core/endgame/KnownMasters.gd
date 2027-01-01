@@ -83,6 +83,8 @@ static func find(id: String, s: GameSession, people: Array) -> Dictionary:
 	if s.floors_cleared < FROM_FLOOR:
 		return {}
 	if id == "master_first":
+		if not s.shows_from(RivalMasters.BOARD_FROM):      # no letters from Masters whose board is not there yet
+			return {}
 		for m: Dictionary in three(s.root):
 			if not (s.known.get(m["name"], {}) as Dictionary).has("met"):
 				return CourtyardEvents._event(null, null, {"rival": m["name"], "habit": m["habit"], "letter": str(m["first"]).format({"fairy": Tables.word("fairy")})})

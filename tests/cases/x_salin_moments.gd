@@ -7,7 +7,7 @@ func title() -> String:
 	return "A word for it"
 
 
-## A finished fight under the bot, not yet settled. evac: called back after that many ticks.
+## A finished fight under the bot, not yet settled. evac: called back after that many ticks. STAY: nobody calls them back.
 func _fight(seed_value: int, f: int, evac: int = -1) -> GameSession:
 	var s: GameSession = account(seed_value, 6)
 	calm(s)
@@ -17,6 +17,7 @@ func _fight(seed_value: int, f: int, evac: int = -1) -> GameSession:
 		WayTrialRun.ready_for(h, f + 6, 2)
 	s.start_expedition(f, ids(s), s.heroes[0].hero_id)
 	var bot: TestBot = TestBot.new(s)
+	bot.evacuates = evac != STAY
 	while s.raid.outcome == "" and s.raid.ticks < 6000:
 		s.raid.tick()
 		if s.raid.ticks == evac:
@@ -24,6 +25,9 @@ func _fight(seed_value: int, f: int, evac: int = -1) -> GameSession:
 		if s.raid.ticks % 6 == 0:
 			bot._command(s.raid)
 	return s
+
+
+const STAY: int = -2
 
 
 func run() -> void:
@@ -108,7 +112,7 @@ func _offers() -> void:
 	var wrong: Array = []
 	var many: int = 0
 	var without: int = 0
-	for at: Array in [[4100, 1, -1], [4101, 2, -1], [4100, 3, -1], [4102, 3, -1], [4100, 4, -1], [4101, 7, -1], [4100, 5, -1], [4100, 4, 500], [4101, 4, 700]]:
+	for at: Array in [[4100, 1, -1], [4101, 2, -1], [4100, 3, -1], [4102, 3, -1], [4100, 4, -1], [4101, 7, -1], [4100, 5, STAY], [4100, 4, 500], [4101, 4, 700]]:
 		var s: GameSession = _fight(at[0], at[1], at[2])
 		var sim: CombatSimulator = s.raid
 		var place: String = sim.bp.floor_name

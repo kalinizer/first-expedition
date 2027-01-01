@@ -50,7 +50,8 @@ func refresh() -> void:
 		var yes: String = "Go there" if p["kind"] == "promote" else "Agreed"
 		c.add_child(UiKit.para(p["text"], 15, UiKit.SOFT))
 		c.add_child(UiKit.row([UiKit.grow(UiKit.button(yes, "", _answer.bind(p, true), "check")), UiKit.grow(UiKit.button("Not now", "", _answer.bind(p, false)))], 6))
-	c.add_child(UiKit.button("Officers and rules", "", func() -> void: house_requested.emit(), "hand"))
+	if Onboarding.revealed(s, "house"):
+		c.add_child(UiKit.button("Officers and rules", "", func() -> void: house_requested.emit(), "hand"))
 	var s_box: ScrollContainer = UiKit.scroll(c)
 	add_child(s_box)
 	c.minimum_size_changed.connect(_fit.bind(c, s_box))

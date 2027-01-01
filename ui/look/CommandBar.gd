@@ -4,7 +4,7 @@ class_name CommandBar extends Control
 
 const TALL: float = 20.0
 const CELLS: int = 20
-const PRICES: Array[float] = [InterferenceController.ARROW_COST, InterferenceController.FLARE_COST, InterferenceController.EVAC_COST]
+const PRICES: Array[float] = [InterferenceController.ARROW_COST, InterferenceController.FLARE_COST]
 const FROM: float = 88.0               # where the cells begin, after the number and its word
 
 var ce: float = 100.0:

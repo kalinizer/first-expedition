@@ -8,6 +8,9 @@ class_name Market extends RefCounted
 ##                        shops: {house: {kind, who, day, bad: days in a row}}, shut: {house: day}}
 
 
+const SHOWN_FROM: int = 3                # floors cleared before anybody is told of the market. It trades all the same
+
+
 static func table() -> Dictionary:
 	return Tables.table("market")
 
@@ -97,10 +100,12 @@ static func _crisis(s: GameSession) -> void:
 	var dear: float = float(s.market["price"]["rations"])
 	if int(s.market["crisis"]) == 0 and dear >= 1.6:
 		s.market["crisis"] = s.clock.day()
-		s.say(_say("crisis"), "bad")
+		if s.shows_from(SHOWN_FROM):
+			s.say(_say("crisis"), "bad")
 	elif int(s.market["crisis"]) > 0 and dear < 1.3:
 		s.market["crisis"] = 0
-		s.say(_say("over"), "good")
+		if s.shows_from(SHOWN_FROM):
+			s.say(_say("over"), "good")
 
 
 static func _shops(s: GameSession) -> void:

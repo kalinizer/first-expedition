@@ -106,6 +106,7 @@ func _rivals() -> void:
 	same(pupil.artisan_aptitudes["tactics"], mini(100, tactics + 6), "and there is something to learn from it")
 	s.last_rank = 25
 	s.renown = 100000
+	s.floors_cleared = RivalMasters.BOARD_FROM
 	s._board_moved()
 	check(s.last_rank == 1 and s.notes[-1]["text"].begins_with("You are past"), "passing somebody on the board is news")
 

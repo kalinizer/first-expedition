@@ -53,9 +53,10 @@ func _refresh() -> void:
 			body.add_child(UiKit.para(line, 14, UiKit.FAINT))
 		if Mastery.lines(s).is_empty():
 			body.add_child(UiKit.para(str(Mastery.data()["text"]["none"]), 15, UiKit.FAINT))
-		body.add_child(UiKit.button("To the market", "", func() -> void:
-			market_requested.emit()
-			close(), "gift"))
+		if Onboarding.revealed(s, "market"):
+			body.add_child(UiKit.button("To the market", "", func() -> void:
+				market_requested.emit()
+				close(), "gift"))
 		if s.beds_left() > 0:
 			body.add_child(UiKit.button("Summon someone", "main" if s.heroes.is_empty() else "", func() -> void:
 				summon_requested.emit()

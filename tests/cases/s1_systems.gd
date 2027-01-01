@@ -406,6 +406,7 @@ func _not_again() -> void:
 func _the_board() -> void:
 	var s: GameSession = account(311)
 	calm(s)
+	s.floors_cleared = RivalMasters.BOARD_FROM      # below it the week's pay comes without the board
 	while s.clock.day() < 7:
 		s.decision = {}
 		s.wait_until_dawn()
