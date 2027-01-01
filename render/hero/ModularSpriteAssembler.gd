@@ -291,6 +291,8 @@ static func hero_layers(visual: Dictionary, star: int, awake: bool, broken: bool
 		for i: int in out.size():
 			if known.has(out[i] + "_slim"):
 				out[i] += "_slim"
+	elif StarLook.has(visual):           # finely made: LiveFigures knows what to do with it, the sprites leave it out
+		out.append("star")
 	return out
 
 

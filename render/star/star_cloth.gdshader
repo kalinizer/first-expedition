@@ -1,6 +1,6 @@
 shader_type spatial;
 render_mode cull_disabled, specular_disabled;
-// Clothes, leather and metal. paint: R light and shade as painted, G where the second dye goes, B gloss, A what glows.
+// Clothes, leather and metal. paint: R light and shade as painted, G where the second dye goes, B gloss, A what does not glow.
 // Vertex colour: R first dye, G second dye (number + a half, over 16), A how open to the sky.
 // Dyes: 0 main cloth, 1 second cloth, 2 lining, 3 leather, 4 metal, 5 what is worn under it, 6 glow, 7 steel.
 #include "star_light.gdshaderinc"
@@ -59,7 +59,7 @@ void fragment() {
 	ALBEDO = c;
 	float facing = clamp(dot(n, VIEW), 0.0, 1.0);
 	vec3 velvet = base * pow(1.0 - facing, 3.0) * (0.25 + silk * 0.5) * (1.0 - metal) * (1.0 - hide);
-	EMISSION = rim_of(n, VIEW, c, mix(0.55, 1.0, max(metal, silk))) + velvet + dye[6] * p.a * (0.35 + 2.2 * awake) + vec3(mods.x);
+	EMISSION = rim_of(n, VIEW, c, mix(0.55, 1.0, max(metal, silk))) + velvet + dye[6] * (1.0 - p.a) * (0.35 + 2.2 * awake) + vec3(mods.x);
 	ROUGHNESS = 1.0;
 }
 

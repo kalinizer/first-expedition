@@ -537,6 +537,18 @@ func restyle(id: String, dna: String) -> Dictionary:
 	return _done(session.restyle(id, dna), "restyle", [id, dna])
 
 
+func dress_up(id: String, code: String) -> Dictionary:
+	return _done(session.dress_up(id, code), "dress_up", [id, code])
+
+
+func keep_outfit(code: String) -> Dictionary:
+	return _done(session.keep_outfit(code), "keep_outfit", [code])
+
+
+func drop_outfit(number: int) -> Dictionary:
+	return _done(session.drop_outfit(number), "drop_outfit", [number])
+
+
 func set_overtime(id: String, on: bool) -> Dictionary:
 	return _done(session.set_overtime(id, on), "set_overtime", [id, on])
 

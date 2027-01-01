@@ -1,0 +1,333 @@
+class_name StarLook extends RefCounted
+## What somebody of the finely made kind wears and looks like, as numbers: one byte each in a fixed order, written as a short text that can be
+## copied and pasted, like Dna. It is kept in HeroData.visual["wardrobe"], and only pictures read it: no rule of a fight or of the base does.
+## New fields go at the END and nothing is ever taken out, or old texts would mean something else.
+
+const MARK: String = "FW1-"
+const AT: String = "res://assets/star/"
+## [name, page, words, kind, choices]. slide: 128 is the middle of everybody. pick: one of the choices. color: one of a list of colours.
+const FIELDS: Array = [
+	["hair", "Hair", "Style", "pick", ["fringe", "shag", "wolf", "tied", "long", "bob", "parted"]], ["hair_color", "Hair", "Colour", "color", "HAIRS"], ["tips", "Hair", "Tips", "color", "HAIRS"],
+	["skin", "Face", "Skin", "color", "SKINS"], ["eyes", "Face", "Eyes", "color", "EYES"],
+	["jaw_wide", "Face", "Jaw", "slide"], ["jaw_long", "Face", "Length of face", "slide"], ["chin_sharp", "Face", "Chin", "slide"], ["cheek_lean", "Face", "Cheeks", "slide"], ["face_slim", "Face", "Width", "slide"],
+	["eye_big", "Face", "Size of eyes", "slide"], ["eye_narrow", "Face", "Lids", "slide"], ["eye_tilt", "Face", "Slant", "slide"], ["eye_apart", "Face", "Distance", "slide"], ["eye_high", "Face", "Height of eyes", "slide"],
+	["brow_high", "Face", "Brow height", "slide"], ["brow_tilt", "Face", "Brow slant", "slide"], ["nose_long", "Face", "Nose", "slide"], ["nose_high", "Face", "Bridge", "slide"], ["mouth_wide", "Face", "Mouth", "slide"], ["mouth_high", "Face", "Height of mouth", "slide"],
+	["top", "Outfit", "Top", "pick", ["coat", "vest"]], ["tails", "Outfit", "Coat tails", "pick", ["none", "long"]], ["cape", "Outfit", "Cape", "pick", ["none", "half"]], ["shoulders", "Outfit", "Shoulder armour", "pick", ["none", "left", "right", "both"]],
+	["bracers", "Outfit", "Bracers", "pick", ["none", "left", "right", "both"]], ["harness", "Outfit", "Strap and stone", "pick", ["none", "worn"]], ["knees", "Outfit", "Leg plates", "pick", ["none", "worn"]], ["gloves", "Outfit", "Gloves", "pick", ["none", "worn"]], ["belt", "Outfit", "Belt", "pick", ["none", "worn"]],
+	["main", "Dyes", "Main cloth", "color", "CLOTHS"], ["second", "Dyes", "Borders", "color", "CLOTHS"], ["lining", "Dyes", "Lining", "color", "CLOTHS"], ["leather", "Dyes", "Leather", "color", "LEATHERS"],
+	["metal", "Dyes", "Trim", "color", "METALS"], ["under", "Dyes", "Shirt, trousers", "color", "CLOTHS"], ["steel", "Dyes", "Plates", "color", "METALS"], ["finish", "Dyes", "Cloth", "pick", ["wool", "satin", "silk"]],
+	["sword", "Extras", "Sword", "pick", ["vigil", "ember", "reed"]], ["glow", "Extras", "Stone and runes", "color", "GLOWS"], ["ears", "Extras", "Earrings", "pick", ["none", "drops"]], ["circlet", "Extras", "Circlet", "pick", ["none", "worn"]], ["patch", "Extras", "Eyepatch", "pick", ["none", "worn"]],
+]
+const HAIRS: Array = ["17161d", "2a2530", "3d2a22", "6b452c", "a8743c", "dcb878", "ece6da", "b9c2d6", "8a1f2a", "c4523a", "26335f", "4a6fb4", "2f6a68", "5b3a82", "c98aa8", "6c7a4a"]
+const SKINS: Array = ["ffffff", "fff0e2", "f6dcc4", "e6bf9c", "c99672", "9c6a4e", "734a3a"]
+const EYES: Array = ["5a9be0", "3fae9c", "6fb04a", "d9a23a", "a8623a", "c63a42", "9a6ad8", "8c98a8", "3a3a46", "e88ab0"]
+const CLOTHS: Array = ["2b3350", "1d1c24", "4a4a55", "8c8f9c", "e6e0d4", "cfc3a8", "7a1f2b", "a8402c", "c98a3a", "5a4030", "4c5a38", "24463c", "2f6f78", "4a78b0", "4c3470", "8c4a78"]
+const LEATHERS: Array = ["3a2c28", "1e1b20", "5c3a26", "84593a", "6a6258", "4a2024"]
+const METALS: Array = ["cda467", "b8c0cc", "6c7486", "3a3c48", "c08468", "e4d8b8", "8a5a34"]
+const GLOWS: Array = ["58d8ff", "ff5a3c", "ffc65a", "7cf08a", "b47cff", "ff7ac0", "f4f4ff"]
+const DYES: Array[String] = ["main", "second", "lining", "leather", "metal", "under", "glow", "steel"]          # in the order in which a corner of the clothes names them
+const EASY: Array[String] = ["angry", "sad", "wide", "smile", "grim"]           # faces the lighter copy can make
+const FEELS: Dictionary = {"smile": "smile", "angry": "angry", "sad": "sad", "wide_half": "wide", "blink_half": "blink", "grim": "grim"}          # what a portrait asks for, see FigureStage
+## Whole outfits to begin from. Only what they name changes, so a face stays the face it was.
+const SETS: Dictionary = {
+	"Vanguard": {"top": 0, "tails": 1, "cape": 1, "shoulders": 1, "bracers": 2, "harness": 1, "knees": 1, "gloves": 1, "belt": 1, "main": 0, "second": 5, "lining": 6, "leather": 0, "metal": 0, "under": 2, "steel": 2, "finish": 0, "sword": 0, "glow": 0, "ears": 1, "circlet": 0, "patch": 0},
+	"Ashen": {"top": 0, "tails": 1, "cape": 0, "shoulders": 3, "bracers": 3, "harness": 0, "knees": 1, "gloves": 1, "belt": 1, "main": 1, "second": 6, "lining": 7, "leather": 1, "metal": 1, "under": 1, "steel": 3, "finish": 1, "sword": 1, "glow": 1, "ears": 0, "circlet": 0, "patch": 1},
+	"Dawn": {"top": 0, "tails": 1, "cape": 1, "shoulders": 3, "bracers": 3, "harness": 1, "knees": 1, "gloves": 1, "belt": 1, "main": 4, "second": 13, "lining": 12, "leather": 3, "metal": 0, "under": 3, "steel": 5, "finish": 2, "sword": 0, "glow": 2, "ears": 1, "circlet": 1, "patch": 0},
+	"Wayfarer": {"top": 1, "tails": 0, "cape": 0, "shoulders": 0, "bracers": 2, "harness": 1, "knees": 0, "gloves": 1, "belt": 1, "main": 10, "second": 5, "lining": 8, "leather": 2, "metal": 6, "under": 11, "steel": 2, "finish": 0, "sword": 2, "glow": 3, "ears": 0, "circlet": 0, "patch": 0},
+	"Masque": {"top": 1, "tails": 1, "cape": 1, "shoulders": 0, "bracers": 0, "harness": 0, "knees": 0, "gloves": 1, "belt": 1, "main": 14, "second": 1, "lining": 15, "leather": 1, "metal": 4, "under": 1, "steel": 1, "finish": 2, "sword": 2, "glow": 4, "ears": 1, "circlet": 1, "patch": 0},
+}
+
+static var _place: Dictionary = {}
+
+
+static func place(field: String) -> int:
+	if _place.is_empty():
+		var made: Dictionary = {}
+		for i: int in FIELDS.size():
+			made[FIELDS[i][0]] = i
+		_place = made
+	return _place.get(field, -1)
+
+
+static func plain() -> PackedByteArray:
+	var d: PackedByteArray = []
+	for f: Array in FIELDS:
+		d.append(128 if f[3] == "slide" else 0)
+	d[place("hair")] = 2
+	d[place("hair_color")] = 1
+	d[place("tips")] = 11
+	return dressed(d, SETS["Vanguard"])
+
+
+static func list_of(field: String) -> Array:
+	match FIELDS[place(field)][3]:
+		"pick": return FIELDS[place(field)][4]
+		"color": return {"HAIRS": HAIRS, "SKINS": SKINS, "EYES": EYES, "CLOTHS": CLOTHS, "LEATHERS": LEATHERS, "METALS": METALS, "GLOWS": GLOWS}[FIELDS[place(field)][4]]
+	return []
+
+
+static func pick(d: PackedByteArray, field: String) -> String:
+	var all: Array = list_of(field)
+	return all[d[place(field)] % all.size()]
+
+
+static func color(d: PackedByteArray, field: String) -> Color:
+	return Color(pick(d, field))
+
+
+static func slide(d: PackedByteArray, field: String) -> float:
+	return clampf((d[place(field)] - 128) / 127.0, -1.0, 1.0)
+
+
+static func put(d: PackedByteArray, field: String, v: int) -> void:
+	d[place(field)] = clampi(v, 0, 255)
+
+
+## The same person in these clothes.
+static func dressed(d: PackedByteArray, outfit: Dictionary) -> PackedByteArray:
+	var out: PackedByteArray = d.duplicate()
+	for f: String in outfit:
+		put(out, f, outfit[f])
+	return out
+
+
+## Only the clothes of a look, as an outfit that anybody can put on.
+static func outfit_of(d: PackedByteArray) -> Dictionary:
+	var out: Dictionary = {}
+	for i: int in FIELDS.size():
+		if FIELDS[i][1] in ["Outfit", "Dyes", "Extras"]:
+			out[FIELDS[i][0]] = int(d[i])
+	return out
+
+
+static func text(d: PackedByteArray) -> String:
+	var all: PackedByteArray = d.duplicate()
+	all.append(_check(d))
+	return MARK + Marshalls.raw_to_base64(all).replace("+", "-").replace("/", "_").trim_suffix("=").trim_suffix("=")
+
+
+## Empty when it is not one.
+static func read(t: String) -> PackedByteArray:
+	t = t.strip_edges()
+	if not t.begins_with(MARK) or t.length() > 200:
+		return []
+	t = t.trim_prefix(MARK)
+	for c: String in t:
+		if not (c >= "a" and c <= "z" or c >= "A" and c <= "Z" or c >= "0" and c <= "9" or c == "-" or c == "_"):
+			return []
+	if t.length() % 4 == 1 or t.length() < 8:
+		return []
+	var d: PackedByteArray = Marshalls.base64_to_raw(t.replace("-", "+").replace("_", "/") + "=".repeat((4 - t.length() % 4) % 4))
+	if d.size() < 2 or d.size() > FIELDS.size() + 1:
+		return []
+	var sum: int = d[d.size() - 1]
+	d.resize(d.size() - 1)
+	if _check(d) != sum:
+		return []
+	var base: PackedByteArray = plain()          # a text from before there were more fields
+	for i: int in range(d.size(), FIELDS.size()):
+		d.append(base[i])
+	for i: int in FIELDS.size():
+		if FIELDS[i][3] != "slide" and d[i] >= list_of(FIELDS[i][0]).size():
+			return []
+	return d
+
+
+static func _check(d: PackedByteArray) -> int:
+	var sum: int = 7
+	for b: int in d:
+		sum = (sum * 31 + b) & 0xff
+	return sum
+
+
+## Who can be made this way. There is one body so far, a man's.
+static func fits(visual: Dictionary) -> bool:
+	return ResourceLoader.exists(AT + "star.glb") and not visual.is_empty() and LiveFigures.kind_of(ModularSpriteAssembler.hero_layers(visual, 1, false)) in ["man", "star"]
+
+
+static func has(visual: Dictionary) -> bool:
+	return visual.has("wardrobe") and ResourceLoader.exists(AT + "star.glb")
+
+
+## What somebody looks like now: what was chosen for them, or, when nothing was, what comes nearest to their own face and hair.
+static func of(visual: Dictionary) -> PackedByteArray:
+	var chosen: PackedByteArray = read(str(visual.get("wardrobe", "")))
+	return chosen if not chosen.is_empty() else born(visual)
+
+
+static func born(visual: Dictionary) -> PackedByteArray:
+	var out: PackedByteArray = plain()
+	if visual.is_empty():
+		return out
+	var g: PackedByteArray = Dna.of(visual)
+	for w: Array in [["jaw_wide", "jaw", 0.6], ["jaw_long", "long", 0.6], ["chin_sharp", "chin_wide", -0.5], ["cheek_lean", "cheek_full", -0.6], ["face_slim", "wide", -0.6], ["eye_big", "eyes", 0.5], ["eye_narrow", "eyes_open", -0.5], ["eye_tilt", "tilt", 0.6],
+			["eye_apart", "gap", 0.5], ["brow_high", "brow", 0.5], ["brow_tilt", "brow_tilt", 0.5], ["nose_long", "nose", 0.5], ["nose_high", "nose_out", 0.5], ["mouth_wide", "mouth", 0.5], ["mouth_high", "mouth_high", 0.5]]:
+		put(out, w[0], 128 + roundi(127.0 * clampf(Dna.slide(g, w[1]) * float(w[2]), -1.0, 1.0)))
+	var cut: String = Dna.pick(g, "hair")
+	put(out, "hair", (list_of("hair") as Array).find({"crop": "fringe", "spiky": "shag", "shag": "shag", "open": "parted", "curtains": "parted", "swept": "parted", "undercut": "parted", "receding": "parted", "curly": "shag", "pony": "tied", "bun": "tied", "topknot": "tied",
+		"braid": "tied", "half": "tied", "long": "long", "waves": "long", "hime": "long", "bob": "bob", "lob": "bob"}.get(cut, "wolf")))
+	var hair: int = {"black": 0, "brown": 2, "red": 9, "blond": 5, "white": 6, "violet": 13}[Dna.pick(g, "hair_color")]
+	put(out, "hair_color", hair)
+	put(out, "tips", {0: 1, 2: 3, 9: 4, 5: 6, 6: 7, 13: 14}[hair])
+	put(out, "skin", [6, 5, 4, 3, 2, 0][int(Dna.pick(g, "skin")) - 1])
+	put(out, "eyes", {"brown": 4, "dark": 8, "amber": 3, "olive": 2, "blue": 0, "grey": 7, "black": 8, "gold": 3}[Dna.pick(g, "iris")])
+	return out
+
+
+## Anybody at all. amount below 1: somebody near to this one.
+static func shaken(d: PackedByteArray, amount: float, rng: RandomNumberGenerator) -> PackedByteArray:
+	var out: PackedByteArray = d.duplicate()
+	for i: int in FIELDS.size():
+		if FIELDS[i][3] == "slide":
+			out[i] = clampi(roundi(lerpf(d[i], 128 + rng.randfn(0.0, 42.0), amount)), 20, 236)
+		elif rng.randf() < amount:
+			out[i] = rng.randi() % list_of(FIELDS[i][0]).size()
+	return out
+
+
+## The pieces of the model that somebody is made of.
+static func pieces(d: PackedByteArray) -> Array[String]:
+	var out: Array[String] = ["face", "white", "iris", "lash", "line", "brow", "mouth", "cap", "skin_neck", "hair_" + pick(d, "hair"), "wear_under", "wear_trousers", "wear_boots", "wear_sleeve_l", "wear_sleeve_r", "wear_" + pick(d, "top")]
+	if pick(d, "top") == "coat": out.append("wear_collar")
+	if pick(d, "tails") == "long": out.append("wear_tails")
+	if pick(d, "cape") == "half": out.append("wear_cape")
+	for side: String in ["left", "right"]:
+		if pick(d, "shoulders") in [side, "both"]: out.append("wear_shoulder_" + side[0])
+		if pick(d, "bracers") in [side, "both"]: out.append("wear_bracer_" + side[0])
+	for one: String in ["harness", "knees", "belt"]:
+		if pick(d, one) == "worn": out.append("wear_" + one)
+	out.append("wear_gloves" if pick(d, "gloves") == "worn" else "skin_hands")
+	if pick(d, "ears") == "drops": out.append("wear_earrings")
+	if pick(d, "circlet") == "worn": out.append("wear_circlet")
+	if pick(d, "patch") == "worn": out.append("wear_eyepatch")
+	return out
+
+
+## What a colour turns to where no light falls: deeper, and towards the violet of the evening.
+static func shade(c: Color) -> Color:
+	return Color(c.r * 0.50 + 0.01, c.g * 0.40 + 0.005, c.b * 0.62 + 0.03)
+
+
+## Dyes and the rest, for any of the shaders of render/star.
+static func dye(m: ShaderMaterial, d: PackedByteArray) -> void:
+	var lit: PackedColorArray = []
+	var dark: PackedColorArray = []
+	for f: String in DYES:
+		lit.append(color(d, f))
+		dark.append(shade(color(d, f)) if f != "glow" else color(d, f))
+	m.set_shader_parameter("dye", lit)
+	m.set_shader_parameter("dye_dark", dark)
+	var silk: float = [0.12, 0.45, 0.95][d[place("finish")] % 3]
+	m.set_shader_parameter("sheen", PackedFloat32Array([silk, silk * 0.8, 0.9, 0.0, 0.0, 0.08, 0.0, 0.0]))
+
+
+# ------------------------------------------------------------------ the lighter copy, for fights and the base
+
+## Swords of these kinds show the chosen one. Everything else is carried as what it is, or nobody could tell what somebody fights with.
+const SWORDS: Array[String] = ["main_sword", "main_sabre", "main_greatsword"]
+
+
+## What to sew, as names for LiveFigures: the first one carries the look itself.
+static func to_sew(layers: Array[String], code: String, feel: String, man: LiveFigures.Kind) -> Array[String]:
+	var out: Array[String] = []
+	var whole: bool = layers.any(func(l: String) -> bool: return l.begins_with("body_"))
+	if whole:
+		out.assign(pieces(_look(code)))
+		out[0] = "face:%s:%s" % [code, feel]
+	for l: String in layers:
+		var plain: String = l.trim_suffix("_slim")
+		if SWORDS.has(plain):
+			out.append("main_star_" + pick(_look(code), "sword") + ("_great" if plain == "main_greatsword" else ""))
+		elif plain.begins_with("main_") or plain.begins_with("off_") or plain.begins_with("hat_"):
+			if plain.begins_with("hat_"):
+				continue
+			for p: String in LiveFigures.PIECES.get(plain, [plain]):
+				if man.pieces.has(p):
+					out.append("other:" + p if not p.begins_with("main_") else "main_other:" + p)
+	return out
+
+
+static func _look(code: String) -> PackedByteArray:
+	var d: PackedByteArray = read(code)
+	return d if not d.is_empty() else plain()
+
+
+## The corners of each of those pieces: faces with their sliders moved, sleeves in the colour of the shirt under a vest, and what the others carry.
+static func own(k: LiveFigures.Kind, man: LiveFigures.Kind, names: Array[String]) -> Dictionary:
+	var out: Dictionary = {}
+	var with: PackedStringArray = names[0].split(":")
+	var d: PackedByteArray = _look(with[1] if with.size() > 1 else "")
+	var vest: bool = pick(d, "top") == "vest"
+	for p: String in names:
+		if p.begins_with("main_star_"):
+			var blade: Array = (k.pieces["wear_sword_" + p.get_slice("_", 2)] as Array)
+			out[p] = blade
+		elif p.contains("other:"):
+			out[p] = _borrowed(man, k, p.get_slice(":", 1))
+		else:
+			var plain: String = p.get_slice(":", 0)
+			var a: Array = k.pieces[plain]
+			if k.shapes.has(plain) and not (k.shapes[plain] as Dictionary).is_empty():
+				a = _moved(a, k.shapes[plain], d, with[2] if with.size() > 2 else "")
+			elif plain.begins_with("wear_sleeve") and vest:
+				a = a.duplicate()
+				var c: PackedColorArray = (a[Mesh.ARRAY_COLOR] as PackedColorArray).duplicate()
+				for i: int in c.size():
+					if c[i].r * 16.0 < 3.0:
+						c[i].r = 5.5 / 16.0
+				a[Mesh.ARRAY_COLOR] = c
+			out[p] = a
+	return out
+
+
+static func _moved(a: Array, by: Dictionary, d: PackedByteArray, feel: String) -> Array:
+	var at: PackedVector3Array = (a[Mesh.ARRAY_VERTEX] as PackedVector3Array).duplicate()
+	for shape: String in by:
+		var much: float = slide(d, shape) if place(shape) >= 0 else 1.0 if shape == feel and shape != "" else 0.0
+		if absf(much) > 0.004:
+			var to: PackedVector3Array = by[shape]
+			for i: int in at.size():
+				at[i] += to[i] * much
+	a = a.duplicate()
+	a[Mesh.ARRAY_VERTEX] = at
+	return a
+
+
+## A piece of the other people, in the dyes of this one. Ramps of theirs: 2 wood, 3 to 5 cloth, 6 leather, 7 steel, 8 gold, 9 and more light.
+static func _borrowed(man: LiveFigures.Kind, k: LiveFigures.Kind, p: String) -> Array:
+	var a: Array = (man.pieces[p] as Array).duplicate()
+	var c: PackedColorArray = (a[Mesh.ARRAY_COLOR] as PackedColorArray).duplicate()
+	var uv: PackedVector2Array = PackedVector2Array()
+	for i: int in c.size():
+		var ramp: int = roundi(c[i].r * 16.0)
+		var to: int = {1: 5, 2: 3, 3: 0, 4: 1, 5: 2, 6: 3, 7: 7, 8: 4}.get(ramp, 6 if ramp > 8 else 3)
+		c[i] = Color((to + 0.5) / 16.0, (to + 0.5) / 16.0, 0.5 / 16.0, c[i].a)
+		uv.append(Vector2(-1, -1))
+	a[Mesh.ARRAY_COLOR] = c
+	a[Mesh.ARRAY_TEX_UV] = uv
+	a[Mesh.ARRAY_CUSTOM0] = null
+	var bones: PackedInt32Array = (a[Mesh.ARRAY_BONES] as PackedInt32Array).duplicate()
+	var to_mine: Dictionary = {}
+	for i: int in bones.size():
+		if not to_mine.has(bones[i]):
+			to_mine[bones[i]] = 0
+			for j: int in k.skin.get_bind_count():
+				if k.skin.get_bind_name(j) == man.skin.get_bind_name(bones[i]):
+					to_mine[bones[i]] = j
+		bones[i] = to_mine[bones[i]]
+	a[Mesh.ARRAY_BONES] = bones
+	return a
+
+
+## The colours of one look on the materials of the lighter copy.
+static func paint(skin: ShaderMaterial, ink: ShaderMaterial, code: String) -> void:
+	var d: PackedByteArray = _look(code)
+	dye(skin, d)
+	skin.set_shader_parameter("clothes", load(AT + "small_wear.png"))
+	skin.set_shader_parameter("face_art", load(AT + "small_face.png"))
+	skin.set_shader_parameter("hair", color(d, "hair_color"))
+	skin.set_shader_parameter("tips", color(d, "tips"))
+	skin.set_shader_parameter("skin", color(d, "skin"))
+	skin.set_shader_parameter("eye", color(d, "eyes"))
+	ink.set_shader_parameter("dye_dark", skin.get_shader_parameter("dye_dark"))
+	ink.set_shader_parameter("hair", color(d, "hair_color"))

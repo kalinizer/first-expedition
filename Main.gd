@@ -488,7 +488,7 @@ func _push(c: Control) -> void:
 func _on_dossier_action(action: String, id: String) -> void:
 	if GameState.session.hero(id) == null:
 		return                      # the panel is still sliding out after they were sent away, and its buttons with it
-	if screen is RosterOverlay and action in ["face", "promote", "synthesis", "gift"]:      # these need the list out of the way
+	if screen is RosterOverlay and action in ["face", "wardrobe", "promote", "synthesis", "gift"]:      # these need the list out of the way
 		_next(_on_dossier_action.bind(action, id))
 		(screen as RosterOverlay).close()
 		return
@@ -508,6 +508,12 @@ func _on_dossier_action(action: String, id: String) -> void:
 			var f: FaceDesigner = FaceDesigner.make(id)
 			_push(f)
 			f.closed.connect(func() -> void: _next(func() -> void: dossier.show_hero(id)))
+			return
+		"wardrobe":
+			dossier.dismiss()
+			var w: Wardrobe = Wardrobe.make(id)
+			_push(w)
+			w.closed.connect(func() -> void: _next(func() -> void: dossier.show_hero(id)))
 			return
 		"promote":
 			var p: PromotionOverlay = PromotionOverlay.new()

@@ -43,6 +43,7 @@ const MOODS: Dictionary = {"worried": 1.0, "shocked": 2.0, "angry": 3.0, "tired"
 const MOVES: int = Mesh.ARRAY_CUSTOM_RGB_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
 
 var _looks: Array[ShaderMaterial] = []      # plain, and the one that shows through whoever stands in front
+var _stars: Dictionary = {}                 # a look of StarLook and whether it is seen through others -> its material
 var _shaders: Array[ShaderMaterial] = []    # every pass, for what all of them have to know
 var _lean: Basis
 var _bodies: Dictionary = {}                # who -> Body
@@ -140,6 +141,27 @@ func _pass(shader: Shader) -> ShaderMaterial:
 	return m
 
 
+## The materials of somebody finely made. Every look has its own, because its dyes are too many for one figure to carry along.
+func _star_look(code: String, hidden: bool) -> ShaderMaterial:
+	var base: ShaderMaterial = _looks[int(hidden)]
+	var key: String = code + str(hidden)
+	if not _stars.has(key):
+		var skin: ShaderMaterial = _pass(preload("res://render/star/star_fight.gdshader"))
+		var ink: ShaderMaterial = _pass(preload("res://render/star/star_ink.gdshader"))
+		for m: Array in [[skin, base], [ink, base.next_pass]]:
+			for u: Dictionary in (m[0] as ShaderMaterial).shader.get_shader_uniform_list():
+				var set_to: Variant = (m[1] as ShaderMaterial).get_shader_parameter(u["name"])
+				if set_to != null and u["name"] != "face_art" and u["name"] != "edge":
+					(m[0] as ShaderMaterial).set_shader_parameter(u["name"], set_to)
+		StarLook.paint(skin, ink, code)
+		skin.next_pass = ink
+		_stars[key] = skin
+	var made: ShaderMaterial = _stars[key]
+	if made.next_pass.next_pass != base.next_pass.next_pass:          # the shadow on the ground, and the one who is seen through others
+		made.next_pass.next_pass = base.next_pass.next_pass
+	return made
+
+
 ## Lays everybody on the ground along the sunlight, for one more draw call each. lean: where the tip of a one metre tall thing falls.
 func cast_shadows(lean: Vector2) -> void:
 	for skin: ShaderMaterial in _looks:
@@ -195,7 +217,7 @@ func eyes_of(who: Variant) -> Vector3:
 	var k: Kind = _kind(b.kind)
 	if not k.has_meta("eyes"):
 		var sum: Vector3 = Vector3.ZERO
-		var all: PackedVector3Array = k.pieces["eyes"][Mesh.ARRAY_VERTEX]
+		var all: PackedVector3Array = k.pieces["iris" if k.pieces.has("iris") else "eyes"][Mesh.ARRAY_VERTEX]
 		for v: Vector3 in all:
 			sum += v / all.size()
 		k.set_meta("eyes", sum)
@@ -260,6 +282,8 @@ func finish(delta: float = 0.0) -> void:
 # ------------------------------------------------------------------ what somebody is made of
 
 static func kind_of(layers: Array[String]) -> String:
+	if layers.has("star"):               # somebody finely made, see StarLook
+		return "star"
 	var slight: bool = false
 	for l: String in layers:
 		if l == "body_chief": return "chief"
@@ -288,6 +312,8 @@ static func cut_of(visual: Dictionary) -> String:
 			_cuts.clear()
 		var d: PackedByteArray = Dna.of(visual)
 		_cuts[key] = "%s;%s;%d%s%s" % [Dna.pick(d, "hair"), face_of(d), d[Dna.place("iris")] % PersonLook.IRIS.size(), LiveFace.FIRST, LiveFace.word_of(d)]
+		if StarLook.has(visual):
+			_cuts[key] += "!" + str(visual["wardrobe"])
 	return _cuts[key]
 
 
@@ -305,6 +331,10 @@ static func face_of(d: PackedByteArray) -> String:
 
 ## The pieces for a set of layers. cut: the exact haircut, when it is known; the layers only say roughly.
 static func pieces_of(kind: String, layers: Array[String], cut: String = "") -> Array[String]:
+	if kind == "star":
+		var feel: String = cut.get_slice(LiveFace.FIRST, 0).get_slice(";", 1).get_slice("~", 1) if cut.contains("~") else ""
+		return StarLook.to_sew(layers, cut.get_slice("!", 1) if cut.contains("!") else "", str(StarLook.FEELS.get(feel, "")), _kind("man"))
+	cut = cut.get_slice("!", 0)
 	var out: Array[String] = []
 	var known: Dictionary = _kind(kind).pieces
 	var word: String = cut.get_slice(LiveFace.FIRST, 1) if cut.contains(LiveFace.FIRST) else ""
@@ -388,7 +418,7 @@ static func _kind(called: String) -> Kind:
 	if _kinds.has(called):
 		return _kinds[called]
 	var k: Kind = Kind.new()
-	var from: String = MODELS if ResourceLoader.exists(MODELS + called + ".glb") else OLD_MODELS
+	var from: String = StarLook.AT if called == "star" else MODELS if ResourceLoader.exists(MODELS + called + ".glb") else OLD_MODELS
 	k.scene = load(from + called + ".glb")
 	var told: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(from + called + ".json"))
 	k.spans = told["spans"]
@@ -409,7 +439,7 @@ static func _kind(called: String) -> Kind:
 			flat.append(Vector2(v.x, v.y))
 			deep.append(Vector2(v.z, 0.0))
 		var c: PackedColorArray = a[Mesh.ARRAY_COLOR]
-		var pictured: bool = c[c.size() - 1].b > 8.5 / 16.0       # a face or hair, which reads its colours from a picture
+		var pictured: bool = called == "star" or c[c.size() - 1].b > 8.5 / 16.0       # a face or hair, which reads its colours from a picture
 		if MOVING.has(String(m.name)) and not pictured:
 			for i: int in c.size():
 				c[i].b = float(MOVING[String(m.name)]) / 16.0
@@ -421,7 +451,7 @@ static func _kind(called: String) -> Kind:
 		if pictured:
 			var uv: PackedVector2Array = a[Mesh.ARRAY_TEX_UV]
 			for i: int in c.size():
-				if c[i].b > 8.5 / 16.0:
+				if called == "star" or c[i].b > 8.5 / 16.0:
 					flat[i] = uv[i]
 			k.shapes[String(m.name)] = _shapes_of(m.mesh, at)
 			if k.shapes[String(m.name)].has("blink"):
@@ -507,7 +537,9 @@ static func _cut_out(k: Kind, pieces: Array[String]) -> Array:
 	var tip: Vector3 = Vector3.INF
 	var used: Dictionary = {}
 	var own: Dictionary = {}                 # a person's own face
-	if not pieces.is_empty() and pieces[0].contains(LiveFace.FIRST):
+	if k.pieces.has("skin_neck"):
+		own = StarLook.own(k, _kind("man"), pieces)
+	elif not pieces.is_empty() and pieces[0].contains(LiveFace.FIRST):
 		var pictured: bool = k.shapes.has("face")      # these have faces and collars of their own
 		if not pictured:
 			own = LiveFace.draw(k.pieces, pieces[0].get_slice(LiveFace.FIRST, 1), k.woman)
@@ -802,7 +834,7 @@ func add(who: Variant, layers: Array[String], row: int, at: Vector3, state: Stri
 	var shut: bool = state in ["hit", "death"] and (state == "hit" or t > 0.45) or bool(opts.get("asleep", false)) or state == "idle" and not opts.has("awake") and fposmod(t + float(hash(who) % 40) * 0.1, 4.1) < 0.14
 	var aimed: bool = act == "shoot" and b.time < 5.0 / 12.0
 	var m: MeshInstance3D = b.mesh
-	m.material_override = _looks[int(hidden)]
+	m.material_override = _looks[int(hidden)] if b.kind != "star" else _star_look(key.get_slice("!", 1) if key.contains("!") else "", hidden)
 	m.set_instance_shader_parameter("row", float(row))
 	m.set_instance_shader_parameter("mods", Vector4(flash, fade, glow, float(opts.get("light", 1.0))))
 	m.set_instance_shader_parameter("tint", Vector3(tint.r, tint.g, tint.b))

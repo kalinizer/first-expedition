@@ -4,6 +4,7 @@ class_name GameSession extends RefCounted
 ##
 ## Commands return {ok: bool, reason: String, ...}. reason is ready to show to the player.
 
+const CLOSET: int = 8                     # outfits that can be kept
 const FIRST_SQUAD: int = 5
 const RAID_HOURS: int = 3
 const HUNGRY: float = 30.0
@@ -20,6 +21,7 @@ var citadel: CitadelState = CitadelState.new()
 var bonds: SocialBondManager = SocialBondManager.new()
 var memorial: MemorialArchive = MemorialArchive.new()
 var heroes: Array[HeroData] = []
+var closet: Array[String] = []            # outfits the Master has kept, as StarLook writes them. They outlive whoever wore them
 var cursors: Dictionary = {}              # stream name -> how many times it has been used
 var taken_names: Dictionary = {}
 var floors_cleared: int = 0
@@ -748,6 +750,39 @@ func restyle(id: String, dna: String) -> Dictionary:
 	if genes.is_empty():
 		return no("That is not DNA")
 	Dna.give(h.visual, genes)
+	return OK
+
+
+## What somebody wears and looks like, as StarLook writes it. "" gives them their old self back. Looks only: no rule anywhere reads it.
+func dress_up(id: String, code: String) -> Dictionary:
+	var h: HeroData = hero(id)
+	if h == null:
+		return no("They are not here")
+	if code == "":
+		h.visual.erase("wardrobe")
+		return OK
+	if StarLook.read(code).is_empty():
+		return no("That is not a look")
+	h.visual["wardrobe"] = code
+	return OK
+
+
+## An outfit goes into the closet of the base, and out of it. Whoever wears it next may be somebody else.
+func keep_outfit(code: String) -> Dictionary:
+	if StarLook.read(code).is_empty():
+		return no("That is not a look")
+	if closet.has(code):
+		return no("It hangs there already")
+	if closet.size() >= CLOSET:
+		return no("The closet is full")
+	closet.append(code)
+	return OK
+
+
+func drop_outfit(number: int) -> Dictionary:
+	if number < 0 or number >= closet.size():
+		return no("There is no such outfit")
+	closet.remove_at(number)
 	return OK
 
 
@@ -3817,7 +3852,7 @@ func to_dict() -> Dictionary:
 		"raid_start": raid_start.duplicate(true), "report": report.duplicate(true), "decision": decision.duplicate(true),
 		"trial": trial.duplicate(true), "ruins": ruins.duplicate(true), "mock": mock.duplicate(true), "last_mock_day": last_mock_day,
 		"told": told.duplicate(true),
-		"support": support.duplicate(), "codex": codex.duplicate(true), "traces": traces.duplicate(true), "last_dispatch": last_dispatch, "sent_away": sent_away.duplicate(true), "last_rank": last_rank,
+		"closet": closet.duplicate(), "support": support.duplicate(), "codex": codex.duplicate(true), "traces": traces.duplicate(true), "last_dispatch": last_dispatch, "sent_away": sent_away.duplicate(true), "last_rank": last_rank,
 		"everyone": everyone, "patrol_day": patrol_day, "patrols_today": patrols_today, "doors_day": doors_day, "doors_used": doors_used.duplicate(),
 		"base_generator_version": HomeDimension.version(citadel.dimension), "rank_hidden": rank_hidden, "base_level": base_level, "base_name": base_name, "named_day": named_day, "name_read": name_read,
 		"haunted": haunted.duplicate(true), "stories": stories.duplicate(true),
@@ -3846,6 +3881,7 @@ static func from_dict(d: Dictionary) -> GameSession:
 	s.last_mock_day = d.get("last_mock_day", 0)
 	s.nemesis = (d.get("nemesis", {}) as Dictionary).duplicate(true)
 	s.support.assign(d.get("support", []))
+	s.closet.assign((d.get("closet", []) as Array).filter(func(c: Variant) -> bool: return c is String and not StarLook.read(c).is_empty()).slice(0, CLOSET))
 	s.codex.assign((d.get("codex", []) as Array).duplicate(true))
 	s.traces = (d.get("traces", {}) as Dictionary).duplicate(true)
 	s.last_dispatch = d.get("last_dispatch", -1)
