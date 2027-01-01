@@ -68,7 +68,7 @@ This is where I would spend first. A new system adds a button; depth adds a reas
 
 ## C. Leave out
 - Real money for summons. It would turn the point of the story into a business.
-- Free placement of buildings. The novel has fixed layouts, and it is much work for little feeling.
+- Free placement of buildings. The novel has fixed layouts, and it is much work for little feeling. **Changed by the owner on 2 January 2027: wanted, see `BUILD_LIST.md` from 266.**
 - Losses without a reason the player can see. "Every death can be explained" is worth more than being true to the novel.
 - Names, characters, scenes and the ending.
 
