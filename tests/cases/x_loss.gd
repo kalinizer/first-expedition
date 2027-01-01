@@ -345,3 +345,10 @@ func _one_person() -> void:
 	afraid.stress = 10.0
 	Quirks.dawn(s)
 	check(afraid.stress > 10.0 - 6.5, "kept where the thing is, it wears on them", "%.1f" % afraid.stress)
+	var year: int = 300
+	var days: int = 0
+	for d: int in year:
+		s.clock.hours += 24
+		days += int(Quirks.birthday(s, h)["today"])
+	same(days, 1, "a birthday comes round once a year of their own calendar")
+	check(Quirks.birthday_line(s, h).contains(s.world_of(h).world_name), "and the page names the calendar", Quirks.birthday_line(s, h))

@@ -496,5 +496,23 @@
    "station": "workshop"
   }
  ],
- "fear_stress": 3.0
+ "fear_stress": 3.0,
+ "calendar": {
+  "days": 30,
+  "months": [
+   "Thaw",
+   "Sowing",
+   "Long Light",
+   "First Hay",
+   "Still Water",
+   "Reaping",
+   "Smoke",
+   "Leaf Fall",
+   "Frost",
+   "Dark Lamp"
+  ],
+  "stress": -6.0,
+  "page": "Born on day {day} of {month}, by the calendar of {world}.",
+  "line": "It is day {day} of {month} where {who} comes from. {who} was born on it."
+ }
 }
