@@ -147,6 +147,8 @@ func _draw() -> void:
 	for l: Array in _late:             # but the words themselves go over the flying numbers
 		draw_string_outline(FightLettering.roomy("title"), l[0], l[1], HORIZONTAL_ALIGNMENT_CENTER, size.x, BANNER_SIZE, 8, Color(0.03, 0.04, 0.06, (l[2] as Color).a))
 		draw_string(FightLettering.roomy("title"), l[0], l[1], HORIZONTAL_ALIGNMENT_CENTER, size.x, BANNER_SIZE, l[2])
+	_draw_snaps(cam)
+	_draw_off_screen(cam)
 	if not placing.is_empty():
 		_draw_spot(cam)
 	elif aiming:
@@ -206,6 +208,56 @@ func _draw_number(cam: Camera3D, n: Dictionary, flying: Array[Rect2], taken: Arr
 	draw_set_transform(p, 0.0, Vector2.ONE * pop * size_by)
 	_outlined(UiKit.font("mono"), Vector2(-40, 0), n["text"], NUMBER_SIZE, Color(n["color"], clampf((0.8 - t) * 4.0, 0.0, 1.0)), 80, HORIZONTAL_ALIGNMENT_CENTER)
 	draw_set_transform(Vector2.ZERO)
+
+
+const EDGE: Vector4 = Vector4(26, 54, 26, 104)      # left, top, right, bottom: where an arrow at the edge may stand
+
+
+## Where an arrow for somebody out of sight stands and which way it points: [place, direction], or [] when they are in sight.
+static func edge_arrow(at: Vector2, screen: Vector2) -> Array:
+	var inside: Rect2 = Rect2(EDGE.x, EDGE.y, screen.x - EDGE.x - EDGE.z, screen.y - EDGE.y - EDGE.w)
+	if Rect2(Vector2.ZERO, screen).grow(-8.0).has_point(at):
+		return []
+	var on: Vector2 = at.clamp(inside.position, inside.end)
+	return [on, (at - on).normalized()]
+
+
+## A friend who is being struck at and cannot be seen: a red arrow at the edge, toward them, with their name.
+func _draw_off_screen(cam: Camera3D) -> void:
+	var f: Font = UiKit.font("strong")
+	for u: CombatUnit in view.sim.living(0):
+		if not view.under_attack(u):
+			continue
+		var found: Array = edge_arrow(cam.unproject_position(view.shown_position(u.uid) + Vector3(0, 1.0, 0)), size)
+		if found.is_empty():
+			continue
+		var tip: Vector2 = (found[0] as Vector2) + (found[1] as Vector2) * 10.0
+		var d: Vector2 = found[1]
+		var n: Vector2 = d.orthogonal()
+		var shape: PackedVector2Array = [tip, tip - d * 18.0 + n * 10.0, tip - d * 13.0, tip - d * 18.0 - n * 10.0]
+		draw_colored_polygon(shape, UiKit.RED)
+		shape.append(tip)
+		draw_polyline(shape, Color(0.03, 0.04, 0.06), 2.0, true)
+		var wide: float = f.get_string_size(u.label, HORIZONTAL_ALIGNMENT_LEFT, -1, NAME_SIZE).x
+		var at: Vector2 = tip - d * 34.0 + Vector2(-wide / 2.0, 5.0)
+		_outlined(f, at.clamp(Vector2(4, 16), size - Vector2(wide + 4, 8)), u.label, NAME_SIZE, UiKit.TEXT)
+
+
+## The tie between healer and healed, coming apart in the middle.
+func _draw_snaps(cam: Camera3D) -> void:
+	for s: Dictionary in view.snaps:
+		var a: Vector2 = cam.unproject_position(view.shown_position(int(s["a"])) + Vector3(0, 1.1, 0))
+		var b: Vector2 = cam.unproject_position(view.shown_position(int(s["b"])) + Vector3(0, 1.1, 0))
+		var t: float = float(s["t"]) / ArenaView.SNAP
+		var apart: float = smoothstep(0.0, 0.5, t) * 0.42
+		var drop: Vector2 = Vector2(0, 26.0 * t * t)
+		var color: Color = Color(UiKit.RED if s["ours"] else UiKit.TEXT, 1.0 - smoothstep(0.65, 1.0, t))
+		for half: Array in [[a, b], [b, a]]:
+			var end: Vector2 = (half[0] as Vector2).lerp(half[1], 0.5 - apart) + drop
+			draw_line(half[0], end, Color(0.03, 0.04, 0.06, color.a), 5.0, true)
+			draw_line(half[0], end, color, 2.0, true)
+			for ray: float in [-0.9, 0.9]:      # the frayed end
+				draw_line(end, end + ((half[1] as Vector2) - (half[0] as Vector2)).normalized().rotated(ray) * 7.0, color, 1.5, true)
 
 
 ## Barricades and whatever else the squad has to keep standing.

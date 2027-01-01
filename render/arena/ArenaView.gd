@@ -82,6 +82,10 @@ var _swung: Dictionary = {}         # uid -> true once the arc of the current sw
 var _shove: Dictionary = {}         # uid -> how far a hit has knocked the picture sideways
 var _frozen: Dictionary = {}        # uid -> seconds a blow that went in still holds their pose
 var weight: Weight                  # wall marks and arrows that stayed
+var _harmed: Dictionary = {}        # uid -> when one of ours was last struck at
+var _answers: Dictionary = {}       # uid -> [1 a nod or -1 a shake of the head, seconds into it]
+var _ties: Dictionary = {}          # healer uid -> whom they last mended
+var snaps: Array[Dictionary] = []   # {a: healer, b: the other, t, ours}: a tie that has just failed
 var _bare: Dictionary = {}          # uid -> true: their helmet is gone
 var _hats: Dictionary = {}          # uid -> what they wear on their head, as last drawn
 var _hops: Array[Dictionary] = []   # {at, t, w}: a heavy blow near by, small things on the ground jump
@@ -299,6 +303,51 @@ func _on_iron(u: CombatUnit, where: Vector3, went: Vector2) -> void:
 	Sound.play("clink", 1.0, 0.85)
 
 
+## An order is answered with the head: a nod, or a shake of it.
+func answer(uid: int, yes: bool) -> void:
+	_answers[uid] = [1 if yes else -1, 0.0]
+
+
+func _all_answer() -> void:
+	for u: CombatUnit in sim.living(0):
+		if u.active() and u.panic <= 0.0:
+			answer(u.uid, true)
+
+
+## Whether one of ours has been struck at in the last moments.
+func under_attack(u: CombatUnit) -> bool:
+	return u.active() and _age - float(_harmed.get(u.uid, -INF)) < UNDER_ATTACK
+
+
+const UNDER_ATTACK: float = 2.0
+const SNAP: float = 1.1
+const NEEDY: float = 0.6             # of their health: under this a tie that fails is worth seeing
+
+
+## How far a healer can be and still help.
+func _mend_reach(h: CombatUnit) -> float:
+	if h.hero == null:
+		return 7.0
+	return CombatSimulator.TEND_REACH + h.hero.effect("mend_reach") if h.hero.effect("mend") > 0.0 else CombatSimulator.MEND_REACH
+
+
+## The tie between healer and healed is not drawn while it holds. It is seen when it fails: out of reach, or the healer in no state.
+func _watch_ties() -> void:
+	for from: int in _ties.keys():
+		var h: CombatUnit = sim.unit(from)
+		var p: CombatUnit = sim.unit(int(_ties[from]))
+		if h == null or p == null or not p.dead and p.ratio() > 0.85:
+			_ties.erase(from)
+			continue
+		var fails: bool = p.dead or not h.active() or h.panic > 0.0 or h.stagger > 0.0 or h.pos.distance_to(p.pos) > _mend_reach(h) + 0.5
+		if not fails:
+			continue
+		_ties.erase(from)
+		if p.dead or p.ratio() < NEEDY:
+			snaps.append({"a": from, "b": p.uid, "t": 0.0, "ours": p.team == 0})
+			Sound.play("snap", -6.0, 0.7)
+
+
 ## A heavy blow is felt around it: dust, cloth, what lies about. By its weight, and nothing below Weight.HEAVY_BLOW.
 func _jolt(at: Vector2, w: float) -> void:
 	if w < Weight.HEAVY_BLOW:
@@ -351,6 +400,7 @@ func _on_tick(s: CombatSimulator) -> void:
 	weight.watch(s)
 	for e: Dictionary in s.events:
 		_react(e)
+	_watch_ties()
 
 
 # ------------------------------------------------------------------ feet, breath, voices
@@ -521,6 +571,7 @@ func _react(e: Dictionary) -> void:
 			if crit:
 				Sound.play("crit")
 		"hurt":
+			_harmed[u.uid] = _age
 			var hard: float = clampf(float(e["amount"]) / maxf(1.0, u.max_hp) * 5.0, 0.0, 1.0)
 			_flash[u.uid] = 0.09
 			if not sim.replaying and (bool(e["heavy"]) or float(e["amount"]) >= u.max_hp * Buzz.HEAVY):
@@ -551,6 +602,7 @@ func _react(e: Dictionary) -> void:
 			elif u.hero != null:                   # the blow is heard all the same, but nobody shouts at every scratch
 				Sound.play("thud", -6.0)
 		"block":
+			_harmed[u.uid] = _age
 			var front: Vector3 = at + way3(u.facing) * 0.5
 			_shove[u.uid] = -(e["from"] as Vector2) * 0.14
 			_bite(u.uid, 0.06)
@@ -638,6 +690,7 @@ func _react(e: Dictionary) -> void:
 				fx.play(Fx.RING, to3(hit.pos, 0.08), Vector2.ONE * 3.6, Color("ffd45e"), 0.4, 0.0, "flat")
 			Sound.play("crit")
 		"formation":
+			_all_answer()
 			for a: CombatUnit in sim.living(0):
 				fx.play(Fx.RING, to3(a.order_pos if a.order_left > 0.0 else a.pos, 0.08), Vector2.ONE * 1.6, Color("38bdf8"), 0.6, 0.0, "flat")
 			Sound.play("snap", 2.0)
@@ -714,11 +767,14 @@ func _react(e: Dictionary) -> void:
 			else:
 				fx.play(Fx.RING, to3(u.pos, 0.08), Vector2.ONE * 2.8, tone, 0.9, 0.0, "flat")
 		"refuse":
+			answer(u.uid, false)
 			Sound.play("refuse")
 		"panic":
 			sparks.burst(at + Vector3(0, 0.8, 0), Color("a78bfa"), 6, 2.0, 0.5, 2.0)
 			Sound.play("refuse")
 		"heal":
+			if int(e.get("from", u.uid)) != u.uid:
+				_ties[int(e["from"])] = u.uid
 			fx.play(Fx.SPARKLE, to3(u.pos, 1.2), Vector2(1.2, 2.4), Color("93e06a"), 0.9, 0.0, "up")
 			fx.play(Fx.GLOW, at, Vector2.ONE * 2.4, Color("6fbf4a", 0.6), 0.6)
 			_sigil(u.pos, Color("93e06a"), 2.2, 0.9)
@@ -800,6 +856,7 @@ func _react(e: Dictionary) -> void:
 		"flare":
 			orders_given += 1
 			feelings.ordered()
+			_all_answer()
 			_flares.append({"at": to3(e["at"]), "t": InterferenceController.FLARE_TIME})
 			fx.play(Fx.RING, to3(e["at"], 0.08), Vector2.ONE * InterferenceController.FLARE_RADIUS * 2.2, Color("fbbf24"), 0.6, 0.0, "flat")
 			fx.play(Fx.SPARK, to3(e["at"], 1.0), Vector2.ONE * 3.6, Color("ffe9a8"), 0.25)
@@ -810,6 +867,8 @@ func _react(e: Dictionary) -> void:
 			orders_given += 1
 			feelings.ordered()
 			var way: Vector2 = (e["to"] as Vector2) - e["from"]
+			for id: int in e.get("who", []):
+				answer(id, true)
 			for i: int in 4:
 				fx.play(Fx.RING, to3((e["from"] as Vector2) + way * (0.25 + 0.25 * i), 0.08), Vector2.ONE * (0.9 + 0.35 * i), Color("38bdf8"), 0.45, 0.0, "flat", 0.0, Vector3.ZERO, 0.0, i * 0.07)
 		"awaken", "fusion":
@@ -1339,6 +1398,10 @@ func _process(delta: float) -> void:
 			_later.erase(l)
 			(l["what"] as Callable).call()
 	_ambient(delta * pace)
+	for s: Dictionary in snaps.duplicate():
+		s["t"] = float(s["t"]) + delta * pace
+		if float(s["t"]) > SNAP:
+			snaps.erase(s)
 	for h: Dictionary in _hops.duplicate():
 		h["t"] = float(h["t"]) + delta * pace
 		if float(h["t"]) > 0.5:
@@ -1588,11 +1651,11 @@ func _draw_unit(u: CombatUnit, blend: float, delta: float) -> void:
 	if not u.dead:
 		marks.shadow(p, 0.52 if u.team == 0 else 0.46 if not u.boss else 0.95)
 		if u.team == 0:
-			marks.disc(p, 0.66, Color("fbbf24", 0.75) if u.leader else Color("7dd3fc", 0.55), 5)
+			marks.disc(p, 0.66, Color("fbbf24", 0.75) if u.leader else Color("7dd3fc", 0.55), 5, FOOT_LEADER if u.leader else FOOT_OURS)
 		elif u.kind == LeftBehind.KIND:
-			marks.disc(p, 0.6, Color("c4b5fd", 0.6), 5)
+			marks.disc(p, 0.6, Color("c4b5fd", 0.6), 5, FOOT_LEFT)
 		elif not u.boss:
-			marks.disc(p, 0.54, Color("ff5d73", 0.42), 5)
+			marks.disc(p, 0.54, Color("ff5d73", 0.6), 5, FOOT_FOE)
 	var glow: float = 0.0
 	if u.flare > 0.0:
 		glow = 0.35
@@ -1690,6 +1753,13 @@ func _draw_unit(u: CombatUnit, blend: float, delta: float) -> void:
 	if float(_frozen.get(u.uid, 0.0)) > 0.0:
 		_frozen[u.uid] = float(_frozen[u.uid]) - delta
 		opts["held"] = true
+	if _answers.has(u.uid):
+		var a: Array = _answers[u.uid]
+		a[1] = float(a[1]) + delta
+		if float(a[1]) > Motion.ANSWER or not u.active():
+			_answers.erase(u.uid)
+		else:
+			opts["answer"] = Vector2(a[0], a[1])
 	if u.team == 0:
 		opts.merge(Carriage.opts(u.hero))
 		_sore(u, opts)
@@ -1842,6 +1912,10 @@ func _shakes(u: CombatUnit) -> float:
 	return 1.0
 
 
+const FOOT_OURS: float = 0.0        # the ring underfoot says whose it is by its pattern too, see ground_mark.gdshader
+const FOOT_LEADER: float = 1.0
+const FOOT_FOE: float = 2.0
+const FOOT_LEFT: float = 3.0
 const HARD_ON: float = 0.4           # of their health: whoever was lower than this has had a hard fight
 const NOBODY_NEAR: float = 12.0
 

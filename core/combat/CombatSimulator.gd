@@ -536,7 +536,7 @@ func issue_tactical_arrow(from: Vector2, to: Vector2, target_part_id: String = "
 	out["late"] = late
 	Aftermath.reached(self, out["obeyed"], (out["refused"] as Dictionary).keys())
 	Trace.sent(self, goal, out["obeyed"])
-	events.append({"t": "arrow", "from": from, "to": goal, "ok": not (out["obeyed"] as Array).is_empty(), "relayed": relayed, "part": target_part_id if aim else ""})
+	events.append({"t": "arrow", "from": from, "to": goal, "ok": not (out["obeyed"] as Array).is_empty(), "relayed": relayed, "part": target_part_id if aim else "", "who": (out["obeyed"] as Array).duplicate()})
 	return out
 
 

@@ -27,6 +27,10 @@ func run() -> void:
 	_outlines()
 	_pieces()
 	await _reading()
+	_off_screen()
+	_answers()
+	_ties()
+	_rings()
 	view.overlay.free()
 	view.free()
 	eye.free()
@@ -153,3 +157,78 @@ func _reading() -> void:
 	hud.queue_free()
 	await suite.process_frame
 	GameState.session = was
+
+
+func _off_screen() -> void:
+	var screen: Vector2 = Vector2(640, 360)
+	same(TacticalSwipeOverlay.edge_arrow(Vector2(300, 180), screen), [], "no arrow for somebody in sight")
+	var left: Array = TacticalSwipeOverlay.edge_arrow(Vector2(-200, 180), screen)
+	check(not left.is_empty() and (left[0] as Vector2).x < 40.0 and (left[1] as Vector2).x < -0.9, "one at the left edge for somebody off to the left", str(left))
+	var below: Array = TacticalSwipeOverlay.edge_arrow(Vector2(320, 900), screen)
+	check((below[0] as Vector2).y < 260.0, "and above the faces for somebody below")
+	var u: CombatUnit = sim.living(0)[0]
+	view._harmed.erase(u.uid)
+	check(not view.under_attack(u), "nobody is under attack who has not been struck at")
+	view._react({"t": "block", "uid": u.uid, "by": sim.living(1)[0].uid, "part": "body", "from": Vector2.LEFT})
+	check(view.under_attack(u), "a blow at them, even a stopped one, says so")
+	view._age += 3.0
+	check(not view.under_attack(u), "for a moment only")
+
+
+func _turned(uid: int) -> Quaternion:
+	var b: LiveFigures.Body = view.people._bodies[uid]
+	return b.bones.get_bone_global_pose(b.motion.neck).basis.get_rotation_quaternion()
+
+
+func _answers() -> void:
+	var u: CombatUnit = sim.living(0)[0]
+	view._hang.clear()
+	view._frozen.clear()
+	u.set_state("idle", true)
+	view._answers.clear()
+	view._react({"t": "arrow", "from": Vector2.ZERO, "to": Vector2.ONE, "ok": true, "who": [u.uid]})
+	same(view._answers[u.uid][0], 1, "whoever goes where they are sent nods")
+	view._react({"t": "refuse", "uid": u.uid, "tag": "x"})
+	same(view._answers[u.uid][0], -1, "whoever will not shakes their head")
+	for yes: bool in [true, false]:
+		view._answers.clear()
+		_frames(50)
+		var rest: Quaternion = _turned(u.uid)
+		view.answer(u.uid, yes)
+		var most: float = 0.0
+		for i: int in 28:
+			view._process(0.03)
+			most = maxf(most, rest.angle_to(_turned(u.uid)))
+		check(most > 0.25, "the head really %s" % ("nods" if yes else "shakes"), "%.2f radians" % most)
+	_frames(5)
+	check(not view._answers.has(u.uid), "and is still again")
+
+
+func _ties() -> void:
+	var u: CombatUnit = sim.living(0)[0]
+	var p: CombatUnit = sim.living(0)[1]
+	view.snaps.clear()
+	p.hp = p.max_hp * 0.4
+	u.pos = p.pos + Vector2(1, 0)
+	u.panic = 0.0
+	u.stagger = 0.0
+	view._react({"t": "heal", "uid": p.uid, "from": u.uid})
+	view._watch_ties()
+	same(view.snaps.size(), 0, "nothing of the tie while it holds")
+	u.pos = p.pos + Vector2(30, 0)
+	view._watch_ties()
+	same(view.snaps.size(), 1, "out of reach, it is seen to break")
+	view._watch_ties()
+	same(view.snaps.size(), 1, "once")
+	p.hp = p.max_hp
+	view._react({"t": "heal", "uid": p.uid, "from": u.uid})
+	view._watch_ties()
+	same(view.snaps.size(), 1, "and not for somebody who no longer needs it")
+	_frames(50)
+	same(view.snaps.size(), 0, "gone again after a moment")
+
+
+func _rings() -> void:
+	var seen: Array = [ArenaView.FOOT_OURS, ArenaView.FOOT_LEADER, ArenaView.FOOT_FOE, ArenaView.FOOT_LEFT]
+	same(seen.size(), 4, "four rings underfoot")
+	check(seen.all(func(x: float) -> bool: return seen.count(x) == 1), "each its own pattern")

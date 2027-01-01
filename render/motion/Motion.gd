@@ -435,6 +435,24 @@ static func aim(m: State, bones: Skeleton3D, between: Transform3D, hand: int, mo
 		_add(bones, upper, to, Quaternion(Vector3.RIGHT, m.aims * 0.7))
 
 
+const ANSWER: float = 0.9             # seconds a nod or a shake of the head takes
+
+
+## Yes is said with two nods, no with the head from side to side. Big enough to be seen from above.
+static func answered(m: State, bones: Skeleton3D, between: Transform3D, yes: bool, time: float) -> void:
+	if m.neck < 0 or time >= ANSWER:
+		return
+	var to: Quaternion = between.basis.get_rotation_quaternion()
+	var much: float = sin(PI * time / ANSWER)
+	var turn: float = sin(TAU * 2.0 * time / ANSWER) * much
+	if yes:
+		_add(bones, m.neck, to, Quaternion(Vector3.RIGHT, absf(turn) * 0.55))
+		if m.trunk >= 0:
+			_add(bones, m.trunk, to, Quaternion(Vector3.RIGHT, absf(turn) * 0.12))
+	else:
+		_add(bones, m.neck, to, Quaternion(Vector3.UP, turn * 0.85))
+
+
 ## The outline a kind of enemy winds up with, see data/windups.json. far: 0 to 1, how far they are into it.
 static func tell(m: State, bones: Skeleton3D, between: Transform3D, hand: int, other: int, shape: Dictionary, far: float) -> void:
 	var to: Quaternion = between.basis.get_rotation_quaternion()
