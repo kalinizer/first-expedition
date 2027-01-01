@@ -67,4 +67,25 @@ func run(tree: SceneTree, a: PackedStringArray) -> void:
 			await tree.process_frame
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png(a[0].path_join(p[0] + ".png"))
-		print(shot, "  calls ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
+		print(shot, "  all ", await _cost(tree, main))
+		for part: Node3D in [main.crowd.figures, main.crowd]:          # what is left once they are out of the picture
+			part.visible = false
+			print("    without ", part.name if part.name else part.get_class(), ": ", await _cost(tree, main))
+		main.crowd.figures.visible = true
+		main.crowd.visible = true
+
+
+## What the picture costs: draw calls of the picture and of its shadows, triangles, and milliseconds on the card.
+func _cost(tree: SceneTree, main: Node) -> String:
+	var v: RID = main.get_viewport().get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(v, true)
+	var card: float = 0.0
+	for i: int in 30:
+		await tree.process_frame
+		if i >= 10:
+			card += RenderingServer.viewport_get_measured_render_time_gpu(v) / 20.0
+	var n: Array = []
+	for kind: int in [RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_SHADOW, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_CANVAS]:
+		n.append(RenderingServer.viewport_get_render_info(v, kind, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME))
+	return "%d + %d calls, interface %d, %d thousand triangles, card %.1f ms" % [n[0], n[1], n[2],
+		RenderingServer.viewport_get_render_info(v, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME) / 1000, card]
