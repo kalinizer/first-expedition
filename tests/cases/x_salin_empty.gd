@@ -143,7 +143,7 @@ func _laid() -> void:
 func _room() -> void:
 	var in_it: Array[int] = [0, 0]
 	for on: int in 2:
-		for n: int in 3:
+		for n: int in 12:                          # three fights gave a handful of ticks, which is chance
 			var r: GameSession = _house(60 + n)
 			_place(r)
 			var fight: CombatSimulator = _go(r)
