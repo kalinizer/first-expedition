@@ -23,6 +23,7 @@ func run() -> void:
 	await _side_by_side(g)
 	await _questions(g)
 	await _first_choice(g)
+	await _tips(g)
 	g.session = was
 	UiKit.set_left_handed(false)
 	DirAccess.remove_absolute(Sound.settings_path)
@@ -519,3 +520,39 @@ func _first_choice(g: Node) -> void:
 	check(outcomes[0] != outcomes[1] and outcomes[1] != outcomes[2] and outcomes[0] != outcomes[2], "and each leaves them different: %s" % str(outcomes))
 	var late: GameSession = account(97, 3)
 	check(not late.would_greet(), "an account with people in it already is not asked")
+
+
+## A tip is said once for good, waits while Orders is open, and is not used up where it cannot be seen.
+func _tips(g: Node) -> void:
+	var s: GameSession = account(98, 4)
+	var first: String = Onboarding.next_news(s)
+	check(first == "", "an account lived in, and new to this device, gets no tour")
+	s.floors_cleared = 1
+	var smithy: String = Onboarding.next_news(s)
+	check(smithy != "", "what has just opened is said")
+	Onboarding._told.clear()                   # the app is closed and opened again
+	var again: Array[String] = []
+	while true:
+		var next: String = Onboarding.next_news(s)
+		if next == "":
+			break
+		again.append(next)
+	check(not again.has(smithy), "what was said stays said")
+	Onboarding._told.clear()
+	check(Onboarding.next_news(s) == "", "and so does the rest")
+	g.session = s
+	var port: SubViewport = _port(SMALL[1])
+	var hud: MasterCommandHUD = MasterCommandHUD.new()
+	port.add_child(hud)
+	await _wait()
+	hud.say("Something worth hearing.")
+	var left: float = hud._fairy_left
+	hud.visible = false
+	await _wait(8)
+	check(is_equal_approx(hud._fairy_left, left), "a line nobody can see keeps its time")
+	hud.visible = true
+	await _wait(8)
+	check(hud._fairy_left < left, "and runs once it is in view")
+	check(hud._fairy_card.mouse_filter == Control.MOUSE_FILTER_IGNORE, "it never takes a touch")
+	port.queue_free()
+	await _wait()
