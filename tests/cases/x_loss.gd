@@ -1,0 +1,287 @@
+extends "res://tests/cases/x_home.gd"
+## Loss that stays: the body, who speaks, the name on the list, and what comes of it later.
+
+
+func title() -> String:
+	return "Loss: what stays after a death, and who remembers"
+
+
+func run() -> void:
+	Sound.muted = true
+	_carried()
+	_carried_in_a_fight()
+	_speaking()
+	_names()
+	_left_behind()
+	_carrying_it()
+	_marking()
+	_blaming()
+	_nearly()
+	Sound.muted = false
+	finished = true
+
+
+## A fight in which the first of the squad has just fallen.
+func _fallen(seed_value: int) -> GameSession:
+	var s: GameSession = raid(seed_value)
+	for i: int in 20:
+		s.raid.tick()
+	var first: CombatUnit = s.raid.in_it(0)[0]
+	s.raid._kill_hero(first, "goblin")
+	return s
+
+
+func _carried() -> void:
+	var s: GameSession = _fallen(93)
+	var dead: String = s.raid.drops[0]["hero"]
+	for u: CombatUnit in s.raid.in_it(1):
+		u.dead = true
+	s.raid.next_wave = s.raid.bp.enemy_squad_definitions.size()
+	for i: int in 900:
+		if s.raid.outcome != "":
+			break
+		s.raid.tick()
+	same(s.raid.outcome, "clear", "the floor is won")
+	s.finish_expedition()
+	var f: Dictionary = s.memorial.of(dead)
+	check(f.get("home", false) and s.hero(str(f.get("carried_by", ""))) != null, "with nobody left to chase them the body comes home, and one of them carried it")
+	check(Burial.body_line(s, f).contains(str(f["carried_name"])), "the page says who", Burial.body_line(s, f))
+
+
+func _carried_in_a_fight() -> void:
+	var s: GameSession = _fallen(93)
+	var d: Dictionary = s.raid.drops[0]
+	var u: CombatUnit = s.raid.in_it(0)[0]
+	u.pos = d["at"]
+	for m: CombatUnit in s.raid.in_it(1):
+		m.pos = u.pos + Vector2(40, 0)
+	s.raid.ctl.portal = u.pos + Vector2(6, 0)
+	s.raid.ctl.portal_left = 30.0
+	var took: int = 0
+	while Carry.turn(s.raid, u, 0.1, true) and took < 40:
+		took += 1
+	check(float(d["lift"]) <= 0.0 and int(d["by_body"]) == u.uid, "with the door open one of them stops to lift", str(d))
+	var from: Vector2 = u.pos
+	Carry.turn(s.raid, u, 1.0, true)
+	var slow: float = from.distance_to(u.pos)
+	check(slow > 0.0 and slow < u.speed * CombatSimulator.PORTAL_PACE * 0.8, "and walks slower with them", "%.2f of %.2f a second" % [slow, u.speed * CombatSimulator.PORTAL_PACE])
+	var m: CombatUnit = s.raid.in_it(1)[0]
+	m.pos = u.pos + Vector2(2, 0)
+	check(not Carry.turn(s.raid, u, 0.1, true) and int(d["by_body"]) == -1, "an enemy that comes near makes them put the body down")
+	m.pos = u.pos + Vector2(40, 0)
+	check(not Carry.turn(s.raid, u, 0.1, true), "and nobody is asked again")
+	var t: GameSession = _fallen(94)
+	var v: CombatUnit = t.raid.in_it(0)[0]
+	v.pos = t.raid.drops[0]["at"]
+	for e: CombatUnit in t.raid.in_it(1):
+		e.pos = v.pos + Vector2(40, 0)
+	t.raid.ctl.portal = v.pos + Vector2(6, 0)
+	t.raid.ctl.portal_left = 1.0
+	check(not Carry.turn(t.raid, v, 0.1, true), "nobody starts when the door would shut on them")
+
+
+func _dead_at_home(seed_value: int) -> GameSession:
+	var s: GameSession = _fallen(seed_value)
+	for u: CombatUnit in s.raid.in_it(1):
+		u.dead = true
+	s.raid.next_wave = s.raid.bp.enemy_squad_definitions.size()
+	for i: int in 900:
+		if s.raid.outcome != "":
+			break
+		s.raid.tick()
+	s.finish_expedition()
+	return s
+
+
+func _speaking() -> void:
+	var s: GameSession = _dead_at_home(93)
+	var dead: String = s.memorial.fallen.back()["id"]
+	var who: Array[String] = Burial.speakers(s, dead)
+	check(not who.is_empty(), "those who saw it or heard of it can speak")
+	var words: String = Burial.words_of(s, who[0], dead)
+	check(words.contains(Witness.text(Witness.of(s, dead), Witness.of(s, dead)["versions"][who[0]])), "what they say is what they hold of it", words)
+	var before: float = s.hero(who[0]).stress
+	check(s.speak_for(dead, who[0])["ok"], "one of them is chosen")
+	same(s.memorial.of(dead)["speech"], words, "and the words stay with the dead")
+	check(s.hero(who[0]).stress < before or before == 0.0, "it eases whoever said it")
+	check(not s.speak_for(dead, who[0])["ok"], "once")
+	var old: GameSession = _dead_at_home(94)
+	old.clock.hours += 24 * 5
+	check(Burial.speakers(old, old.memorial.fallen.back()["id"]).is_empty(), "and not a week later")
+
+
+func _names() -> void:
+	var s: GameSession = _dead_at_home(93)
+	var dead: String = s.memorial.fallen.back()["id"]
+	check(Burial.listed(s).size() >= 1, "the name stays on the work list")
+	var again: GameSession = GameSession.from_dict(s.to_dict())
+	same(Burial.listed(again).size(), Burial.listed(s).size(), "also after loading")
+	check(s.strike_name(dead)["ok"] and not Burial.listed(s).any(func(f: Dictionary) -> bool: return f["id"] == dead), "until the Master strikes it out")
+	check(not s.strike_name(dead)["ok"], "once")
+	again.memorial.fallen.back().erase("struck")
+	check(not Burial.listed(again).any(func(f: Dictionary) -> bool: return f["id"] == again.memorial.fallen.back()["id"]), "the dead of an older save are not on it")
+
+
+func _left_behind() -> void:
+	var s: GameSession = _home(4401, 12)
+	var dead: HeroData = s.heroes[3]
+	var friend: HeroData = s.heroes[4]
+	dead.station = "workshop"
+	friend.station = "workshop"
+	s.memorial.record_death(dead, "Ashfall", s.clock.day(), "a goblin", 2, {"mourners": [{"id": friend.hero_id, "name": friend.given_name(), "kind": "friend"}]})
+	s.heroes.erase(dead)
+	Keepsake.buried(s, dead)
+	var f: Dictionary = s.memorial.of(dead.hero_id)
+	check(Keepsake.standing(s).size() == 1 and Keepsake.work_line(f) != "", "what they were at stands unfinished", Keepsake.work_line(f))
+	var said: int = s.notes.size()
+	for day: int in 13:
+		s.clock.hours += 24
+		Keepsake.dawn(s)
+	check(friend.wears.get("id", "") == dead.hero_id, "the friend wears something of theirs", Keepsake.wears_line(friend))
+	same(HeroData.from_dict(friend.to_dict()).wears, friend.wears, "and still does after loading")
+	check(f["work"]["by"] == friend.hero_id or f["work"]["by"] == "", "whoever finishes it works there", str(f["work"]))
+	var done: int = 0
+	var letters: Array[String] = []
+	for i: int in 30:
+		var t: GameSession = _home(7000 + i, 4)
+		var d: HeroData = t.heroes[0]
+		d.station = "smithy"
+		t.heroes[1].station = "smithy"
+		t.memorial.record_death(d, "Ashfall", t.clock.day(), "a goblin", 2, {})
+		t.heroes.erase(d)
+		Keepsake.buried(t, d)
+		for day: int in 14:
+			t.clock.hours += 24
+			Keepsake.dawn(t)
+		done += int(t.memorial.of(d.hero_id)["work"]["by"] != "")
+		if Keepsake.letter_of(t.memorial.of(d.hero_id)) != "":
+			letters.append(Keepsake.letter_of(t.memorial.of(d.hero_id)))
+	check(done > 10 and done < 30, "some work is finished and some never is", "%d of 30" % done)
+	check(letters.size() > 8 and letters.size() < 30, "some of them left a letter, and it turns up", "%d of 30" % letters.size())
+	var own: Dictionary = {}
+	for l: String in letters:
+		own[l] = true
+	check(own.size() >= letters.size() - 1, "hardly two alike", "%d of %d" % [own.size(), letters.size()])
+
+
+func _carrying_it() -> void:
+	var s: GameSession = _home(5520, 16)
+	var dead: HeroData = s.heroes[0]
+	var wants: Dictionary = {}
+	for h: HeroData in s.heroes.slice(1):
+		wants[Mourning.need(s, h)] = h
+	check(wants.has("talk") and wants.has("work"), "some want to talk and some to work", str(wants.keys()))
+	var talker: HeroData = wants["talk"]
+	var worker: HeroData = wants["work"]
+	for h: HeroData in [talker, worker]:
+		Grief.mourn(s, h, dead, "friend")
+		h.stress = 40.0
+		h.loyalty = 50.0
+		h.station = "yard"
+	s.memorial.record_death(dead, "Ashfall", s.clock.day(), "a goblin", 2, {"mourners": [{"id": talker.hero_id, "name": talker.given_name(), "kind": "friend"}]})
+	s.heroes.erase(dead)
+	Mourning.dawn(s)
+	check(talker.stress > 40.0 and talker.loyalty < 50.0, "put to work, the one who wanted to talk pays for it", "%.1f %.1f" % [talker.stress, talker.loyalty])
+	check(worker.stress < 40.0, "and the one who wanted work is eased", "%.1f" % worker.stress)
+	var said: int = s.notes.size()
+	Mourning.dawn(s)
+	same(s.notes.size(), said, "it is said once")
+	check(Mourning.page(s, talker) != "", "their page says what they want")
+	s.clock.hours += 24 * 30
+	s.mourning.clear()
+	Mourning.dawn(s)
+	same(s.memorial.of(dead.hero_id).get("month", ""), talker.hero_id, "a month on, their friend goes to the lantern")
+	while s.clock.hour_of_day() != 19:
+		s.clock.hours += 1
+	var v: Array[Dictionary] = Visits.now(s)
+	check(v.size() == 1 and v[0]["who"] == talker.hero_id and v[0]["sitter"] == "", "by themselves, that evening", str(v.size()))
+
+
+func _marking() -> void:
+	var s: GameSession = _fallen(93)
+	var dead: String = s.raid.drops[0]["hero"]
+	var death: Dictionary = s.raid.timeline.filter(func(e: Dictionary) -> bool: return e["kind"] == "death")[0]
+	var killer: CombatUnit = s.raid.in_it(1)[0]
+	death["by"] = killer.uid
+	var avenger: CombatUnit = s.raid.in_it(0)[0]
+	s.raid._kill_monster(killer, avenger)
+	for u: CombatUnit in s.raid.in_it(1):
+		u.dead = true
+	s.raid.next_wave = s.raid.bp.enemy_squad_definitions.size()
+	for i: int in 900:
+		if s.raid.outcome != "":
+			break
+		s.raid.tick()
+	s.finish_expedition()
+	var f: Dictionary = s.memorial.of(dead)
+	same(str((f.get("piece", {}) as Dictionary).get("by", "")), avenger.hero.hero_id, "whoever ended their killer brings a piece of it")
+	check(Marking.piece_line(f) != "", "and the page says so", Marking.piece_line(f))
+	check(s.name_place(dead, "yard")["ok"], "a place is named after them")
+	same(Marking.sign_of(f), "%s's yard" % str(f["name"]).get_slice(" ", 0), "with their name on it")
+	check(not s.name_place(dead, "fire")["ok"], "one place each")
+	var again: Array[String] = []
+	again.assign(s.heroes.slice(0, 5).map(func(h: HeroData) -> String: return h.hero_id))
+	calm(s)
+	s.decision = {}
+	s.report = {}
+	var went: Dictionary = s.start_expedition(1, again, again[0])
+	check(went["ok"], "they can leave again", str(went.get("reason", "")))
+	check(s.raid != null and float(s.raid.mind.get("hushed", 0.0)) > 0.0, "those who were there go up again without a word")
+	s.raid.events.clear()
+	s.raid._callout(s.raid.in_it(0)[0], "go_back", {"friend": "x"})
+	check(not s.raid.events.any(func(e: Dictionary) -> bool: return e["t"] == "callout"), "and nobody calls out at first")
+	s.raid.time = 40.0
+	s.raid._callout(s.raid.in_it(0)[0], "go_back", {"friend": "x"})
+	check(s.raid.events.any(func(e: Dictionary) -> bool: return e["t"] == "callout"), "later they do again")
+
+
+func _blaming() -> void:
+	var s: GameSession = _fallen(93)
+	var dead: String = s.raid.drops[0]["hero"]
+	var uid: int = s.raid.units.filter(func(u: CombatUnit) -> bool: return u.hero != null and u.hero.hero_id == dead)[0].uid
+	var at: float = s.raid.timeline.filter(func(e: Dictionary) -> bool: return e["kind"] == "death")[0]["at"]
+	var sent: Dictionary = {"orders": [{"at": at - 3.0, "what": "arrow", "uids": [uid], "refused": []}]}
+	same(Blame.order_behind(sent, uid, at).get("what", ""), "arrow", "an order that reached them just before is behind it")
+	check(Blame.order_behind(sent, uid + 9, at).is_empty(), "not one given to somebody else")
+	check(Blame.order_behind(sent, uid, at + 30.0).is_empty(), "nor one long before")
+	check(Blame.order_behind({"orders": [{"at": at, "what": "evac", "uids": [], "refused": []}]}, uid, at).is_empty(), "nor the way home")
+	s.raid.record["orders"] = sent["orders"]
+	var friend: HeroData = s.raid.in_it(0)[0].hero
+	s.bonds.bind(s.hero(friend.hero_id), s.hero(dead), "bonded", "Shared Work", "")
+	for u: CombatUnit in s.raid.in_it(1):
+		u.dead = true
+	s.raid.next_wave = s.raid.bp.enemy_squad_definitions.size()
+	for i: int in 900:
+		if s.raid.outcome != "":
+			break
+		s.raid.tick()
+	s.finish_expedition()
+	var f: Dictionary = s.memorial.of(dead)
+	check(f.has("blame") and str(f["blame"]["order"]).contains("move there"), "the closest says it and shows the order", str(f.get("blame", {})))
+	check(s.hero(str(f["blame"]["by"])) != null and Blame.held_by(s, s.hero(f["blame"]["by"])) != "", "and it stays on their page")
+	var story: Dictionary = Witness.of(s, dead)
+	var heard: Dictionary = {}
+	var eyes: int = 0
+	for v: Dictionary in story["versions"].values():
+		if v["saw"]:
+			eyes += 1
+			heard[v["words"]] = true
+	check(str(story["words"]) == "" or heard.size() == eyes, "those who saw it each heard the last words differently", "%d of %d: %s" % [heard.size(), eyes, heard.keys()])
+
+
+func _nearly() -> void:
+	var s: GameSession = _fallen(94)
+	var u: CombatUnit = s.raid.in_it(0)[0]
+	u.lowest = 0.05
+	for m: CombatUnit in s.raid.in_it(1):
+		m.dead = true
+	s.raid.next_wave = s.raid.bp.enemy_squad_definitions.size()
+	for i: int in 900:
+		if s.raid.outcome != "":
+			break
+		s.raid.tick()
+	s.finish_expedition()
+	var h: HeroData = s.hero(u.hero.hero_id)
+	check(Changed.kind(h) in ["limp", "wrap"] and Changed.page(h) != "", "whoever nearly died is changed where one can see it", str(h.changed))
+	var was: Dictionary = h.changed.duplicate()
+	same(HeroData.from_dict(h.to_dict()).changed, was, "and stays so after loading")

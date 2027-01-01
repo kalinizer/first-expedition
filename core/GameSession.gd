@@ -1153,6 +1153,19 @@ func market_sell(good: String, n: int) -> Dictionary:
 	return Market.sell(self, good, n)
 
 
+## Who of them says something over the dead. Before the third day is out, see Burial.
+func speak_for(dead: String, who: String) -> Dictionary:
+	return Burial.speak_for(self, dead, who)
+
+
+func strike_name(dead: String) -> Dictionary:
+	return Burial.strike(self, dead)
+
+
+func name_place(dead: String, place: String) -> Dictionary:
+	return Marking.name_place(self, dead, place)
+
+
 ## Once after each expedition that cost somebody. kind: "honours", "words" or "none".
 func hold_funeral(kind: String) -> Dictionary:
 	var row: Dictionary = Grief.funeral_row(kind)
@@ -2184,6 +2197,7 @@ func _set_up_raid(floor_num: int, people: Array[HeroData], leader_id: String, st
 		LeftBehind.wait_for(self, mission)
 		Taken.wait_for(self, mission)
 		Cache.wait_for(self, mission)
+		Marking.hush(self, people)
 		Ground.lay(self)
 		Wild.lay(self)
 		Surprise.lay(self, mission)
@@ -2627,6 +2641,8 @@ func finish_expedition() -> Dictionary:
 	Taken.after(self, r)
 	r["decided"] = Aftermath.decided(raid)
 	r["missed"] = Aftermath.missed(raid)
+	if raid.outcome == "clear":
+		Carry.won(raid)
 	for u: CombatUnit in raid.units:
 		if u.hero == null:
 			continue
@@ -2734,6 +2750,9 @@ func finish_expedition() -> Dictionary:
 	Enough.came_home(self, r["survivors"])
 	_tell_the_fight(r, floor_num)
 	Talk.after_fight(self, r)
+	Marking.after(self, r)
+	Blame.after(self, r)
+	Changed.after(self, r)
 	r["renown"] = {"clear": 100 * floor_num if first_clear else 15, "evacuated": 5, "wipe": 0}[raid.outcome]
 	if not mission.is_empty():
 		_after_the_mission(r, mission)
@@ -3000,7 +3019,10 @@ func _bury(u: CombatUnit, floor_num: int, r: Dictionary) -> void:
 		"spot": [snappedf(u.pos.x, 0.1), snappedf(u.pos.y, 0.1)],
 		"killer": killer, "how": (Grief.how(h, killer, raid) + (" " + str(Enough.table()["text"]["died"]) if Enough.last_time(h) else "") + " " + Officers.for_the_wall(self, h) + " " + Reading.for_the_wall(self, h)).strip_edges(),
 		"page": Grief.page(h, killer, raid), "last_words": Grief.last_words(h), "mourners": _grieve(h, killer),
-		"unfinished": "" if Nature.goal_done(h) else str(Nature.goal(h)["left"]), "bed": h.terrace}.merged(Enough.for_the_wall(h)))
+		"unfinished": "" if Nature.goal_done(h) else str(Nature.goal(h)["left"]), "bed": h.terrace, "struck": false}.merged(Enough.for_the_wall(h)))
+	var bearer: HeroData = hero(Carry.carrier(raid, h.hero_id))
+	memorial.fallen.back().merge({"home": bearer != null, "carried_by": bearer.hero_id if bearer != null else "", "carried_name": bearer.given_name() if bearer != null else ""})
+	Keepsake.buried(self, h)
 	if one_world and (r["dead"] as Array).size() == 1:      # once an expedition, however many it was
 		say("As they do in %s: %s" % [world["name"], str(world["dead"])], "bond")
 	Nature.inherit(self, h)
@@ -3837,6 +3859,8 @@ func _dawn(rng: DeterministicStream) -> void:
 	Cache.dawn(self)
 	Pairs.dawn(self)
 	LastWish.dawn(self)
+	Keepsake.dawn(self)
+	Mourning.dawn(self)
 	Minds.dawn(self)
 	Arcs.look(self)
 	Vows.dawn(self)

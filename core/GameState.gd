@@ -646,6 +646,18 @@ func ask_not_to_swear(id: String) -> Dictionary:
 	return _done(session.ask_not_to_swear(id), "ask_not_to_swear", [id])
 
 
+func speak_for(dead: String, who: String) -> Dictionary:
+	return _done(session.speak_for(dead, who), "speak_for", [dead, who])
+
+
+func strike_name(dead: String) -> Dictionary:
+	return _done(session.strike_name(dead), "strike_name", [dead])
+
+
+func name_place(dead: String, place: String) -> Dictionary:
+	return _done(session.name_place(dead, place), "name_place", [dead, place])
+
+
 func hold_funeral(kind: String) -> Dictionary:
 	return _done(session.hold_funeral(kind), "hold_funeral", [kind])
 

@@ -83,6 +83,7 @@ func run() -> void:
 	_no_connection()
 	_a_day()
 	_two_devices()
+	_remembering()
 	_codes()
 	_nonsense()
 	_stale()
@@ -325,6 +326,25 @@ func _a_day() -> void:
 	again.act("live", [29])
 	_until(func() -> bool: return again.link.state == ServerLink.OVER, [again])
 	same(again.link.state, ServerLink.OVER, "nobody lives a day in a second")
+
+
+## What is done for the dead goes over the line like any other command.
+func _remembering() -> void:
+	var d: Device = _join()
+	_gift(d)
+	for i: int in 3:
+		d.act("summon", ["normal"])
+	_both(d, func(g: GameSession) -> void:
+		var dead: HeroData = g.heroes[2]
+		g.memorial.record_death(dead, "Ashfall", g.clock.day(), "a goblin", 2, {"struck": false})
+		g.heroes.erase(dead)
+		Witness.death(g, dead.hero_id, dead.given_name(), "goblin", 2, "", [g.heroes[0].hero_id], [g.heroes[1].hero_id]))
+	var id: String = d.s().memorial.fallen.back()["id"]
+	check(d.act("speak_for", [id, d.s().heroes[0].hero_id])["ok"], "somebody speaks for the dead")
+	check(d.act("strike_name", [id])["ok"], "and the name is struck")
+	check(d.act("name_place", [id, "yard"])["ok"], "and a place is named after them")
+	_agree(d, "both sides have it the same")
+	d.link.close()
 
 
 func _two_devices() -> void:
