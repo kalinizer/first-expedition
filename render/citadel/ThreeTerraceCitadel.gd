@@ -82,12 +82,16 @@ const GROUND_HOME: Dictionary = {"altar": Vector3(14.8, MID, -18.5), "workshop":
 	"quarters": Vector3(-29.4, HIGH, -24.7), "gifts": Vector3(-14.1, HIGH, -22.0), "tactics": Vector3(-23.7, HIGH, -21.8)}
 
 ## Buildings people enter by the door: the floor inside, and the points to pass on the way in.
+## "things": what stands in an open room and is walked round, from its corner. A table counts with its benches.
 static var ROOMS: Array[Dictionary] = [
 	{"rect": Rect2(10.5, 7.4, 7.2, 6.8), "door": [Vector3(9.4, LOW, 8.7), Vector3(9.4, LOW, 13.2)]},
-	{"rect": Rect2(1.6, 9.0, 6.8, 5.2), "door": [Vector3(0.6, LOW, 11.6)]},
-	{"rect": Rect2(5.0, -24.9, 7.2, 5.6), "door": [Vector3(9.0, MID, -18.9)]},
-	{"rect": Rect2(29.8, -24.8, 7.2, 5.4), "door": [Vector3(33.2, MID, -18.8)]},
-	{"rect": Rect2(24.6, -24.6, 4.8, 4.4), "door": [Vector3(27.0, MID, -19.2)], "of": "workshop"},
+	{"rect": Rect2(1.6, 9.0, 6.8, 5.2), "door": [Vector3(0.6, LOW, 11.6)],
+		"things": [Rect2(1.1, 0.7, 0.6, 0.6), Rect2(3.1, 0.7, 0.6, 0.6), Rect2(5.1, 0.7, 0.6, 0.6), Rect2(0.1, 2.5, 0.6, 0.6), Rect2(0.5, 4.2, 1.6, 0.7), Rect2(5.4, 4.3, 0.9, 0.7), Rect2(5.95, 2.5, 0.4, 1.2)]},
+	{"rect": Rect2(5.0, -24.9, 7.2, 5.6), "door": [Vector3(9.0, MID, -18.9)], "things": [Rect2(0.55, 2.93, 2.5, 1.84), Rect2(3.85, 2.93, 2.5, 1.84)]},
+	{"rect": Rect2(29.8, -24.8, 7.2, 5.4), "door": [Vector3(33.2, MID, -18.8)],
+		"things": [Rect2(2.85, 2.6, 0.9, 0.6), Rect2(5.25, 3.45, 0.9, 0.6), Rect2(1.5, 4.0, 0.8, 0.7), Rect2(0.25, 3.38, 1.2, 0.74)]},
+	{"rect": Rect2(24.6, -24.6, 4.8, 4.4), "door": [Vector3(27.0, MID, -19.2)], "of": "workshop",
+		"things": [Rect2(0.6, 1.9, 1.5, 0.8), Rect2(3.6, 2.5, 0.7, 0.7), Rect2(2.1, 2.95, 0.4, 0.4)]},
 	{"rect": Rect2(-33.7, -28.2, 8.6, 7.2), "door": [Vector3(-28.6, HIGH, -20.5)], "of": "quarters"},
 ]
 
@@ -586,10 +590,17 @@ static func path(from: Vector3, to: Vector3) -> Array[Vector3]:
 	var p: Vector3 = from
 	for s: Vector3 in stops:
 		if terrace_of(p) == terrace_of(s):
-			for q: Vector3 in _round_walls(p, s) if _cells.is_empty() and _plan.is_empty() else _between_walls(p, s):
-				out.append_array(_round_things(p, q))
-				out.append(q)
-				p = q
+			var legs: Array[Vector3] = _round_walls(p, s) if _cells.is_empty() and _plan.is_empty() else _between_walls(p, s)
+			legs.append(s)
+			for q: Vector3 in legs:
+				for w: Vector3 in _round_tables(p, q):
+					out.append_array(_round_things(p, w))
+					out.append(w)
+					p = w
+				if q != s:
+					out.append_array(_round_things(p, q))
+					out.append(q)
+					p = q
 			out.append_array(_round_things(p, s))
 		out.append(s)
 		p = s
@@ -685,6 +696,62 @@ static func _between_walls(p: Vector3, s: Vector3, also: Array[PackedVector2Arra
 				at.append(q)
 	if not _plan.is_empty():
 		at.append(Vector2(RING[ward].x, RING[ward].y))      # a ward that is not round can always be crossed by its middle
+	return _shortest(at, clear, s.y)
+
+
+## Round what stands in the room somebody walks in, and out from behind the table before anything else.
+static func _round_tables(p: Vector3, s: Vector3) -> Array[Vector3]:
+	var i: int = _room_of(p)
+	i = i if i >= 0 else _room_of(s)
+	if i < 0 or not ROOMS[i].has("things"):
+		return []
+	var room: PackedVector2Array = walls_of(ROOMS[i])
+	var u: Vector2 = (room[1] - room[0]).normalized()
+	var v: Vector2 = (room[3] - room[0]).normalized()
+	var things: Array[PackedVector2Array] = []
+	for r: Rect2 in ROOMS[i]["things"]:
+		var c: Vector2 = room[0] + u * r.position.x + v * r.position.y
+		things.append(PackedVector2Array([c, c + u * r.size.x, c + u * r.size.x + v * r.size.y, c + v * r.size.y]))
+	var a: Vector2 = Vector2(p.x, p.z)
+	var b: Vector2 = Vector2(s.x, s.z)
+	var from: Vector2 = _out_of(things, a)
+	var to: Vector2 = _out_of(things, b)
+	var out: Array[Vector3] = []
+	if from != a:
+		out.append(Vector3(from.x, s.y, from.y))
+	var clear: Callable = func(x: Vector2, y: Vector2) -> bool: return not things.any(func(r: PackedVector2Array) -> bool: return _cuts(r, x, y))
+	if not clear.call(from, to):
+		var at: Array[Vector2] = [from, to]
+		for r: PackedVector2Array in things:
+			for q: Vector2 in [r[0] - u * BESIDE - v * BESIDE, r[1] + u * BESIDE - v * BESIDE, r[2] + u * BESIDE + v * BESIDE, r[3] - u * BESIDE + v * BESIDE]:
+				if Geometry2D.is_point_in_polygon(q, room):
+					at.append(q)
+		out.append_array(_shortest(at, clear, s.y))
+	if to != b:
+		out.append(Vector3(to.x, s.y, to.y))
+	return out
+
+
+const BESIDE: float = 0.3              # how near to a table somebody walks
+
+
+## Where somebody at a table stands up to: behind their seat.
+static func _out_of(things: Array[PackedVector2Array], a: Vector2) -> Vector2:
+	for r: PackedVector2Array in things:
+		if Geometry2D.is_point_in_polygon(a, r):
+			var best: Vector2 = a
+			var near: float = INF
+			for i: int in 4:
+				var q: Vector2 = Geometry2D.get_closest_point_to_segment(a, r[i], r[(i + 1) % 4])
+				if q.distance_to(a) < near:
+					near = q.distance_to(a)
+					best = q + (q - (r[0] + r[2]) * 0.5).project((r[(i + 1) % 4] - r[i]).orthogonal()).normalized() * BESIDE
+			return best
+	return a
+
+
+## The corners of the shortest way from the first of these points to the second. Empty if there is none.
+static func _shortest(at: Array[Vector2], clear: Callable, y: float) -> Array[Vector3]:
 	var far: Array[float] = []
 	var back: Array[int] = []
 	far.resize(at.size())
@@ -705,7 +772,7 @@ static func _between_walls(p: Vector3, s: Vector3, also: Array[PackedVector2Arra
 	var out: Array[Vector3] = []
 	var i: int = back[1]
 	while i != 0 and far[1] < INF:
-		out.push_front(Vector3(at[i].x, s.y, at[i].y))
+		out.push_front(Vector3(at[i].x, y, at[i].y))
 		i = back[i]
 	return out
 

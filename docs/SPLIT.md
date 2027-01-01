@@ -42,5 +42,7 @@ Often is better: once a day at least. Two weeks apart is where it hurts.
 ## Changed on the other side, 1 January 2027
 Art changed these files of Code, all tested: `render/arena/ArenaView.gd` (a parrying shield follows the blade), `ui/combat/CombatHUD.gd`, `ui/Captions.gd`, `ui/overlays/` (Archive, Settings, Credits), `ui/hud/Onboarding.gd`, `core/world/WhyUs.gd`, `core/world/Saga.gd`, and stream 110 (`LID`) in `core/rng/SeedManager.gd`. `data/licenses.json` is written by `tools/gen_licenses.py`: run it after every change of `docs/licenses.md`.
 
+2 January: `render/arena/ArenaView.gd` (two people striking keep clear of each other, in the picture only), `render/citadel/CitadelCrowd.gd` and `ThreeTerraceCitadel.gd` (half-rate joints from afar, ways round tables), and for promotion, writs and the hard climb `core/GameSession.gd`, `core/citadel/StarRoad.gd`, `data/star_road.json`, `net/CommandGate.gd`. If something large is put into an open room, add it to "things" of that room, or people walk through it.
+
 ## Asked of Art by Code
 Nothing yet.

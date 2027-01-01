@@ -15,6 +15,7 @@ var _heard: Dictionary = {}              # sound -> the frame it was last begun 
 var _hush: float = 0.0                   # milliseconds smaller sounds still step back
 var _hush_to: int = 0
 var _line: Control                       # what is written over the shot
+var _words: VBoxContainer                # its lines
 var _said_from: int = -1
 var _say_until: float = 0.0
 
@@ -165,6 +166,8 @@ func film(shot: Dictionary) -> int:
 		if not moment.is_empty() and not gone_in and now >= float(moment["at"]) - float(near.get("lead", 1.0)):
 			gone_in = true
 			_close.go(moment, near)
+		if gone_in and _words != null:           # the game's own buttons are gone, and the words come down to where they always are
+			_words.offset_bottom = move_toward(_words.offset_bottom, -20.0, 160.0 / FPS)
 		if gone_in and not gone_out and near.has("hold") and now >= float(moment["at"]) + float(near["hold"]):
 			gone_out = true
 			_close.leave(float(near.get("out", 0.4)))
@@ -229,6 +232,7 @@ func _say(shot: Dictionary) -> void:
 	box.offset_bottom = -20.0 - float(shot.get("lift", 0.0))      # lift: above what the game itself has down there
 	box.alignment = BoxContainer.ALIGNMENT_BEGIN if high else BoxContainer.ALIGNMENT_END
 	_line.add_child(box)
+	_words = box
 	var side: String = str(shot.get("side", "left" if shot.has("head") else "middle"))
 	for what: Array in [["head", 38, UiKit.IVORY], ["say", 19 if shot.has("head") else 25, Color("e2c98f") if shot.has("head") else UiKit.IVORY]]:
 		if not shot.has(what[0]):
@@ -254,6 +258,13 @@ func _account(shot: Dictionary) -> GameSession:
 	s.decision = {}
 	if shot.has("hour"):                     # of the day they are in
 		GameState.session.clock.hours = floorf(GameState.session.clock.hours / 24.0) * 24.0 + float(shot["hour"])
+		for i: int in int(shot.get("live", 0)):        # the game's own hours up to then, so that everybody is where they would be
+			if i == 0:
+				s.clock.hours -= float(shot["live"])
+			s.advance_hour()
+		s.report = {}
+		s.trial = {}
+		s.decision = {}
 	return GameState.session
 
 
@@ -415,7 +426,10 @@ func base(shot: Dictionary) -> int:
 	_main.root_control.visible = false
 	Sound.levels["music"] = 0.0
 	Sound._apply()
-	await _settle(float(shot.get("settle", 24.0)))
+	if shot.has("live"):
+		await get_tree().process_frame
+		_main.crowd.settle()
+	await _settle(float(shot.get("settle", 3.0 if shot.has("live") else 24.0)))
 	for c: Node in _main.crowd.find_children("*", "MultiMeshInstance3D", true, false):
 		if (c as MultiMeshInstance3D).multimesh == _main.crowd._pips:       # the small signs over their heads are for somebody who plays
 			c.visible = false
@@ -435,6 +449,8 @@ func base(shot: Dictionary) -> int:
 		_main.camera.goal_focus = there + Vector3(lerpf(a[0], b[0], k), lerpf(a[1], b[1], k), lerpf(a[2], b[2], k))
 		_main.camera.goal_distance = lerpf(a[3], b[3], k)
 		_main.camera.snap()
+		for l: Label3D in _main.crowd._said.values():      # what they say to each other is too long for a film
+			l.visible = false
 		await get_tree().process_frame
 	print("TAKE ", JSON.stringify({"first": first, "frames": Engine.get_process_frames() - first}))
 	return 0
@@ -470,6 +486,7 @@ func title(shot: Dictionary) -> int:
 	seed(1)
 	var card: Control = TitleCard.new()
 	card.lasts = float(shot["seconds"])
+	card.under = str(shot.get("under", ""))
 	get_tree().root.content_scale_factor = get_tree().root.size.y / 420.0       # as Main does it
 	get_tree().root.add_child(card)
 	await get_tree().process_frame

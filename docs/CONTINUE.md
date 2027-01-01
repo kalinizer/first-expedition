@@ -13,8 +13,9 @@ Only one of you works on this branch at a time. Pull before you start, and hand 
 ## Where it stands, 1 January 2027
 - `main` is build 25 (tag `build-25`, `f6ae099`). The newest work is the branch `joined` on the owner's Mac. It is not pushed: ask the owner first.
 - On `joined` and not in build 25: everybody who is called gets the new kind of figure and a look of their own (`StarLook.born()`), credits in Settings, captions for sounds, a lid that can turn up after Floor 1, and a World page that waits for Floor 10 but for what somebody asked or told.
+- Since then, also on `joined`: promotion that can be prepared for, writs and the hard climb (`core/citadel/StarRoad.gd`, `data/star_road.json`, test `x_star_road`); hands that close round what they hold and shields that go round bodies (`render/motion/Hands.gd`, test `x_hands`, close-ups with `tools/dev/HandsRun.gd`); a base with forty people that costs less; people at home walk round tables and anvils (`ROOMS`, "things", in `ThreeTerraceCitadel.gd`). Hands and ways change the picture only, never a fight.
 - **New people:** `HEROES_HANDOFF.md` section 6, step 5. The sheets are in `docs/heroes/` (10 to 12) and come from `tools/hero/Batch.gd`. The owner has to see them before step 6. Beards, lines of age, freckles and burns are masks painted by `tools/hero/signs.py`. Still open: seven haircuts for each body; a heel comes through a long coat when somebody kneels, and lining shows at the armpit when both arms are up.
-- 162 cases, more than 8,300 checks. What is built and what comes next: `docs/BUILD_LIST.md`. Not run on a real phone yet.
+- 164 cases, more than 8,300 checks. What is built and what comes next: `docs/BUILD_LIST.md`. Not run on a real phone yet.
 
 ## Where it stood, 30 December 2026
 - Branch `lobby-rings`, joined with the owner's `visual-overhaul` and then put on `main`: the living lobby, the new look of home, world and fights, the recorded sounds, rounds 10 to 17, and the whole cast in 3D.

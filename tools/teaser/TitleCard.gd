@@ -2,6 +2,7 @@ extends Control
 ## The name of the game as its own title screen writes it, in the middle and with nothing beside it. No date, no platform, no promise.
 
 var lasts: float = 3.0
+var under: String = ""                 # words under the name instead of its motto
 var _t: float = 0.0
 var _layers: Array[Array] = []           # [picture, how far it moves]
 var _words: Control
@@ -34,7 +35,7 @@ func _ready() -> void:
 		rule.draw_colored_polygon(PackedVector2Array([m - Vector2(4, 0), m - Vector2(0, 4), m + Vector2(4, 0), m + Vector2(0, 4)]), UiKit.GILT))
 	words.add_child(rule)
 	var door: TitleScreen = TitleScreen.new()
-	var motto: Label = UiKit.label(door._motto(), 19, Color(UiKit.IVORY, 0.82), "quote")
+	var motto: Label = UiKit.label(door._motto() if under.is_empty() else under, 19, Color(UiKit.IVORY, 0.82), "quote")
 	door.free()
 	motto.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	words.add_child(motto)

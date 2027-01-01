@@ -24,10 +24,10 @@ const HIGH: float = ThreeTerraceCitadel.HIGH
 ## Places come in pairs where two people belong together.
 const SPOTS: Dictionary = {
 	"Train": [[Vector3(2.1, LOW, 10.35), Vector2(1, -0.15), "dummy"], [Vector3(4.1, LOW, 10.35), Vector2(1, -0.15), "dummy"], [Vector3(7.9, LOW, 10.35), Vector2(-1, -0.15), "dummy"],
-		[Vector3(3.2, LOW, 13.0), Vector2(1, 0.1), "pair"], [Vector3(4.7, LOW, 13.0), Vector2(-1, 0.1), "pair"], [Vector3(6.0, LOW, 12.6), Vector2(1, 0.1), "pair"], [Vector3(7.4, LOW, 12.6), Vector2(-1, 0.1), "pair"]],
-	"Lesson": [[Vector3(3.0, LOW, 14.9), Vector2(1, 0.1), "talk"], [Vector3(4.4, LOW, 14.9), Vector2(-1, 0.1), "pair"], [Vector3(6.0, LOW, 14.9), Vector2(1, 0.1), "talk"], [Vector3(7.4, LOW, 14.9), Vector2(-1, 0.1), "pair"]],      # whoever teaches first, then the pupil
+		[Vector3(2.75, LOW, 13.0), Vector2(1, 0.1), "pair"], [Vector3(4.75, LOW, 13.0), Vector2(-1, 0.1), "pair"], [Vector3(5.5, LOW, 12.1), Vector2(1, 0.1), "pair"], [Vector3(7.45, LOW, 12.1), Vector2(-1, 0.1), "pair"]],
+	"Lesson": [[Vector3(2.6, LOW, 14.9), Vector2(1, 0.1), "talk"], [Vector3(4.5, LOW, 14.9), Vector2(-1, 0.1), "pair"], [Vector3(5.7, LOW, 14.9), Vector2(1, 0.1), "talk"], [Vector3(7.6, LOW, 14.9), Vector2(-1, 0.1), "pair"]],      # whoever teaches first, then the pupil
 	"Duel": [[Vector3(4.4, LOW, 12.2), Vector2(1, 0.1), "stand"], [Vector3(5.2, LOW, 12.2), Vector2(-1, 0.1), "stand"]],      # they square up; nobody swings
-	"Spar": [[Vector3(-9.3, HIGH + 0.15, -24.1), Vector2(1, 0.1), "pair"], [Vector3(-7.6, HIGH + 0.15, -24.1), Vector2(-1, 0.1), "pair"],
+	"Spar": [[Vector3(-9.4, HIGH + 0.15, -24.1), Vector2(1, 0.1), "pair"], [Vector3(-7.45, HIGH + 0.15, -24.1), Vector2(-1, 0.1), "pair"],
 		[Vector3(-9.6, HIGH, -27.5), Vector2(0.4, 1), "sit"], [Vector3(-7.4, HIGH, -27.5), Vector2(-0.4, 1), "sit"]],
 	"Craft": [[Vector3(32.3, MID, -21.7), Vector2(1, 0.15), "hammer"], [Vector3(34.4, MID, -22.5), Vector2(0.2, -1), "stoke"], [Vector3(31.1, MID, -20.6), Vector2(-1, 0.2), "hammer"], [Vector3(34.6, MID, -20.6), Vector2(1, 0.15), "hammer"]],
 	"Cook": [[Vector3(7.9, MID, -22.9), Vector2(0.1, -1), "stir"], [Vector3(10.2, MID, -23.4), Vector2(0.1, -1), "chop"], [Vector3(6.4, MID, -22.9), Vector2(-0.5, -1), "chop"]],
@@ -358,7 +358,7 @@ func _step(h: HeroData, a: Dictionary, delta: float) -> void:
 				a["hold"] = float(h.summon_index * 7 % 5) * 0.22
 	var path: Array = a["path"]
 	# People on the same way keep to their own side of it, and come back to the middle to go in anywhere
-	a["lane"] = move_toward(float(a["lane"]), (float(h.summon_index * 3 % 5) - 2.0) * 0.17 if path.size() > 1 else 0.0, delta * 0.7)
+	a["lane"] = move_toward(float(a["lane"]), (float(h.summon_index * 3 % 5) - 2.0) * 0.17 if path.size() > 1 and ThreeTerraceCitadel._room_of(a["pos"]) < 0 else 0.0, delta * 0.7)
 	if path.is_empty():
 		_pose(h, a)
 		return
@@ -589,9 +589,14 @@ func _pose(h: HeroData, a: Dictionary) -> void:
 ## A bout: one strikes, the other blocks or is caught, and then the other way round.
 func _spar(h: HeroData, a: Dictionary) -> void:
 	var foe: String = ""
-	for id: String in actors:
+	var near: float = 2.3
+	for id: String in actors:                   # the one in front, not whoever practises behind them
 		var b: Dictionary = actors[id]
-		if id != h.hero_id and b["do"] == "pair" and (b["path"] as Array).is_empty() and (b["pos"] as Vector3).distance_to(a["pos"]) < 2.2:
+		if id == h.hero_id or b["do"] != "pair" or not (b["path"] as Array).is_empty():
+			continue
+		var way: Vector3 = (b["pos"] as Vector3) - (a["pos"] as Vector3)
+		if way.length() < near and (a["look"] as Vector2).dot(Vector2(way.x, way.z).normalized()) > 0.5:
+			near = way.length()
 			foe = id
 	if foe == "":
 		_beat(a, h.weapon_row()["anim"], 1.8, 0.5)         # shadow practice until somebody comes

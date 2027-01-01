@@ -12,6 +12,7 @@ func run() -> void:
 	UiKit.motion = false
 	_places()
 	_ways()
+	_tables()
 	_map()
 	_lanterns()
 	await _remembered()
@@ -73,6 +74,39 @@ func _ways() -> void:
 						off.append("%s to %s at %s" % [a, b, at])
 	check(off.is_empty(), "nobody walks off the island on the way from one station to another", ", ".join(off.slice(0, 4)))
 	check(jumps.is_empty(), "and nobody jumps: the ground under them rises like stairs", ", ".join(jumps.slice(0, 4)))
+
+
+## From the door to every place in an open room, and from each place to every other: round the tables, not through them.
+func _tables() -> void:
+	var through: Array[String] = []
+	var ways: int = 0
+	for room: Dictionary in ThreeTerraceCitadel.ROOMS:
+		if not room.has("things"):
+			continue
+		var w: PackedVector2Array = ThreeTerraceCitadel.walls_of(room)
+		var u: Vector2 = (w[1] - w[0]).normalized()
+		var v: Vector2 = (w[3] - w[0]).normalized()
+		var spots: Array[Vector3] = [room["door"][0]]
+		for wish: String in CitadelCrowd.SPOTS:
+			for s: Array in CitadelCrowd.moved(CitadelCrowd.SPOTS, wish) if wish != "Dig" else []:
+				if Geometry2D.is_point_in_polygon(Vector2(s[0].x, s[0].z), w):
+					spots.append(s[0])
+		for a: Vector3 in spots:
+			for b: Vector3 in spots:
+				if a == b:
+					continue
+				ways += 1
+				var at: Vector2 = Vector2(a.x, a.z)
+				for stop: Vector3 in ThreeTerraceCitadel.path(a, b):
+					var goal: Vector2 = Vector2(stop.x, stop.z)
+					while at.distance_to(goal) > 0.001:
+						at = at.move_toward(goal, 0.05)
+						var here: Vector2 = Vector2((at - w[0]).dot(u), (at - w[0]).dot(v))
+						if at.distance_to(Vector2(a.x, a.z)) > 0.5 and at.distance_to(Vector2(b.x, b.z)) > 0.5 \
+								and (room["things"] as Array).any(func(r: Rect2) -> bool: return r.grow(-0.02).has_point(here)):
+							through.append("%s to %s" % [a, b])
+							break
+	check(ways > 100 and through.is_empty(), "nobody walks through a table or an anvil to get to their place", "%d of %d: %s" % [through.size(), ways, ", ".join(through.slice(0, 3))])
 
 
 static func _on_ground(p: Vector2) -> bool:

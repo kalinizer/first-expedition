@@ -26,6 +26,8 @@ static func go(tree: SceneTree) -> void:
 		var it: PackedStringArray = rows[r].split("+")
 		var woman: int = int(it[0] == "w")
 		var layers: Array[String] = ["star_her" if woman else "star", "body_coat"]
+		if it[0].length() > 1:               # somebody else, by the name of their body
+			layers.assign([it[0]])
 		for l: String in it.slice(1):
 			layers.append(l)
 		for s: int in states.size():

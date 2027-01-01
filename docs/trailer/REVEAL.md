@@ -42,10 +42,8 @@ Eyes: Grok says never, because shields and heads fill the lens. That is right fo
 
 Differences from the brief, and why: it opens on the fight and not on a landscape, because most people will see it in a feed without sound, and the landscape is a painting. The order and the death are added, because command and loss are what this game has and the named references do not. The Keeper, "the player explores" and "your journey begins" are out, because the player does not walk.
 
-## 3b. Faults the proof shows
-- Wrapped fists look like white balls.
-- A dropped club stands upright in the ground.
-- Three of five in the squad have the same red hair. Choose a better mixed squad for the film.
+## 3b. Faults the proof showed
+Mended in the game: wrapped fists like white balls, dropped clubs standing upright, weapons beside the fist, shields in the air, people walking through the table. In the film: a better mixed squad, and the mess hall at a meal (`"live"` in `tools/teaser/Take.gd` lets the game's own hours pass first).
 
 ## 4. Limits
 
