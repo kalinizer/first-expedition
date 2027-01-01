@@ -403,6 +403,7 @@ func _larger_text(g: Node) -> void:
 		["map of the Tower", func() -> Control: return FloorMap.make(1)],
 		["door", func() -> Control: return DoorScreen.make(g.session.heroes[0], 3, "The Chieftain's Pit")],
 		["face", func() -> Control: return FaceDesigner.make(g.session.heroes[0].hero_id)],
+		["wardrobe", func() -> Control: return Wardrobe.make(g.session.heroes[0].hero_id)],
 		["bloodline", func() -> Control: return BloodlineOverlay.new()],
 	]
 	g.autosave = false
@@ -518,9 +519,7 @@ func _door(g: Node) -> void:
 			if plate == null or plate.plain or plate._words == null:
 				continue
 			cards += 1
-			var under: float = plate._face.covered
-			# 110 picture pixels from between the eyes to under the lower lip, see FaceSketch._mouth()
-			var mouth: float = Portrait.eyes_on_card(plate.size, under) + 110.0 * Portrait._card_scale(plate.size, under)
+			var mouth: float = plate.mouth()             # 110 picture pixels from between the eyes to under the lower lip, see FaceSketch._mouth()
 			var words_at: float = plate._words.get_global_rect().position.y - plate.global_position.y
 			if words_at < mouth:
 				covered.append("%s: words at %d, mouth at %d" % [plate.hero.given_name(), words_at, mouth])

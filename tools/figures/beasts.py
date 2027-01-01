@@ -6,16 +6,17 @@ import bpy,math,random
 from mathutils import Vector as V, Matrix as M, Quaternion as Q
 from mats import RAMPS
 bpy.ops.wm.read_factory_settings(use_empty=True)
-OUT=os.path.join(H,"../../assets/live"); RN=list(RAMPS); S=bpy.context.scene; C=S.collection; R=math.radians; FPS=30; up=bpy.context.view_layer.update
+OUT=os.path.join(H,"../../assets/figures"); RN=list(RAMPS); S=bpy.context.scene; C=S.collection; R=math.radians; FPS=30; up=bpy.context.view_layer.update
 PLAIN,STEEL,SOFT,LINED,DIM=range(5); WOLF=KIND=="wolf"; WARG=KIND=="warg" or WOLF; DRAGON=KIND=="dragon"; SCALY=KIND in("drake","dragon"); HART=KIND=="hart"; DEER=KIND=="stag" or HART; TUSK=KIND=="tusker"; MAN=KIND in("statue","castellan"); LORD=KIND=="castellan"; FOUR=WARG or SCALY or DEER or TUSK
 def paint(ramp,how=PLAIN,flat=None): return((0 if ramp=="ink" else RN.index(ramp)+1)/16,(0 if flat is None else flat+1)/16,how/16)
 INK=paint("ink",0,0); BONE=paint("under",PLAIN,4)
 P=([],[],[],[])                                                    # points, faces, weights, colours
+FLESH=[]; FLESHY=[True]; CLAY=lambda c:c==FUR or KIND in("stag","hart","tusker") and FLESHY[0]=="jaw" or KIND=="toad" and c==paint("under")
 def put(v,f,w,c):
-    n=len(P[0]); P[0].extend(tuple(q) for q in v); P[1].extend([n+i for i in q] for q in f); P[2].extend(w if isinstance(w,list) else [w]*len(v)); P[3].extend(c if isinstance(c,list) else [c]*len(f))
+    FLESH.extend([bool(FLESHY[0]) and len(v)>12 and not(WARG and (w=={"jaw":1} or isinstance(w,list) and w[0]=={"jaw":1})) and CLAY(q) for q in (c if isinstance(c,list) else [c]*len(f))]); n=len(P[0]); P[0].extend(tuple(q) for q in v); P[1].extend([n+i for i in q] for q in f); P[2].extend(w if isinstance(w,list) else [w]*len(v)); P[3].extend(c if isinstance(c,list) else [c]*len(f))
 def loft(rings,c,n=10,caps=True):
     """rings: (centre, half width, half height, direction, weights)"""
-    v=[];w=[]
+    n=n if n<9 else max(n,16); v=[];w=[]
     for at,rx,rz,d,b in rings:
         d=V(d).normalized(); x=V((1,0,0)) if abs(d.x)<.9 else V((0,1,0)); x=(x-d*x.dot(d)).normalized(); z=x.cross(d)*-1
         if z.z<0 and abs(d.z)<.8: z=-z
@@ -23,9 +24,18 @@ def loft(rings,c,n=10,caps=True):
     m=len(rings); f=[(j*n+i,j*n+(i+1)%n,(j+1)*n+(i+1)%n,(j+1)*n+i) for j in range(m-1) for i in range(n)]
     if caps: f+=[tuple(range(n))[::-1],tuple((m-1)*n+i for i in range(n))]
     put(v,f,w,c)
-def cone(a,b,r,w,c,n=5): d=V(b)-V(a); loft([(V(a),r,r,d,w),(V(a)+d*.55,r*.62,r*.62,d,w),(V(b),r*.03,r*.03,d,w)],c,n)
+def cone(a,b,r,w,c,n=5):
+    """A tooth, a claw, a spine: round, and thinning late."""
+    was=FLESHY[0]; FLESHY[0]=False; d=V(b)-V(a); loft([(V(a),r,r,d,w),(V(a)+d*.30,r*.86,r*.86,d,w),(V(a)+d*.65,r*.52,r*.52,d,w),(V(b),r*.03,r*.03,d,w)],c,max(n,6)); FLESHY[0]=was
+LEAVES=[]                                                          # locks of fur set by hand: (from, to, how wide, bones, colour)
+def leaf(a,b,r,w,c,n=5): LEAVES.append((V(a),V(b),r,w,c))
 def ball(at,r,w,c,n=8,sq=(1,1,1)):
-    at=V(at); v=[at+V((r*sq[0]*math.sin(t)*math.cos(a),r*sq[1]*math.sin(t)*math.sin(a),r*sq[2]*math.cos(t))) for t in[math.pi*(j+.02)/6.04 for j in range(7)] for a in[2*math.pi*i/n for i in range(n)]]
+    if c==paint("glow",5,3) and not KIND in("worm","moth") and not MAN:                    # an eye: a dark rim, a colour that glows, a slit
+        at=V(at); x=(1 if at.x>0 else -1); f=V((x*.72,-.66,.10)).normalized() if KIND!="toad" else V((x*.45,-.88,.05)).normalized(); FLESHY[0],was=False,FLESHY[0]; c=paint("glow",5,2); at=at+f*r*(.35 if KIND=='drake' else 0); ball0(at-f*r*.30,r*(1.22 if KIND!='toad' else 1.06),w,INK,12,sq); ball0(at,r,w,c,14,sq); q=at+f*r*.62
+        wide=V((0,0,1)) if KIND!="toad" else f.cross(V((0,0,1))).normalized(); up__=f.cross(wide).normalized(); pts=[q+(wide*math.cos(t)*r*.72+up__*math.sin(t)*r*(.24 if KIND!="toad" else .30)) for t in[2*math.pi*i/12 for i in range(12)]]; put([p_+f*r*.36*(1-((p_-q).length/(r*1.0))**2*.55) for p_ in pts]+[q+f*r*.46],[(i,(i+1)%12,12) for i in range(12)],w,INK); FLESHY[0]=was; return
+    ball0(at,r,w,c,n,sq)
+def ball0(at,r,w,c,n=8,sq=(1,1,1)):
+    n=max(n,12) if r>.03 else n; at=V(at); v=[at+V((r*sq[0]*math.sin(t)*math.cos(a),r*sq[1]*math.sin(t)*math.sin(a),r*sq[2]*math.cos(t))) for t in[math.pi*(j+.02)/6.04 for j in range(7)] for a in[2*math.pi*i/n for i in range(n)]]
     put(v,[((j+1)*n+i,(j+1)*n+(i+1)%n,j*n+(i+1)%n,j*n+i) for j in range(6) for i in range(n)],w,c)
 def tube(js,bones,rs,c,n=8):
     """A limb: joints, the bone from each to the next, radii at the joints and in the middle of each bone."""
@@ -34,7 +44,7 @@ def tube(js,bones,rs,c,n=8):
         a,b=V(js[i]),V(js[i+1]); d=b-a
         for t in(0,.35,.75): out.append((a.lerp(b,t),rs[k],rs[k]*1.15,d,{bones[i]:1.0} if t or i==0 else {bones[i-1]:.5,bones[i]:.5})); k+=1
     out.append((V(js[-1]),rs[k],rs[k],d,{bones[-1]:1.0})); loft(out,c,n)
-SD=(("l",1),("r",-1)); FUR=paint("cloth") if WARG else paint("skin")
+SD=(("l",1),("r",-1)); FUR=paint("cloth",SOFT) if WARG else paint("skin",DIM if SCALY else SOFT)
 # ---------- joints at rest. A bone is (from joint, to joint, parent)
 if WARG:
     J=dict(hips=(0,.44,.78),waist=(0,.12,.80),chest=(0,-.24,.80),nape=(0,-.46,.96),skull=(0,-.66,1.04),snout=(0,-.92,.95),jawh=(0,-.64,.97),jawt=(0,-.86,.88),t0=(0,.50,.80),t1=(0,.70,.74),t2=(0,.88,.62),t3=(0,1.02,.56))
@@ -59,9 +69,9 @@ if WARG:
     tube([J[q] for q in("t0","t1","t2","t3")],["tail_0","tail_1","tail_2"],(.055,.065,.075,.080,.078,.070,.060,.045,.026,.006),FUR,7)
     if WOLF:
         for ring,(y,z,rx,rz,b,l) in enumerate(((-.30,.86,.19,.20,{"chest":1},.20),(-.42,.93,.165,.185,{"chest":.6,"neck":.4},.21),(-.53,1.00,.135,.155,{"neck":1},.17))):      # a ruff, three rows of it
-            for i in range(11): a=2*math.pi*(i+.5*(ring%2))/11; q=V((rx*math.cos(a),y,z+rz*math.sin(a))); cone(q,q+V((math.cos(a)*l*.55,l*.85,math.sin(a)*l*.45-.02)),.062,b,paint("under"),5)
+            for i in range(11): a=2*math.pi*(i+.5*(ring%2))/11; q=V((rx*math.cos(a),y,z+rz*math.sin(a))); leaf(q,q+V((math.cos(a)*l*.55,l*.95,math.sin(a)*l*.45-.02)),.066,b,paint("under"),5)
         for i,(y,l) in enumerate(((.42,.12),(.26,.17),(.10,.14),(-.06,.21),(-.20,.24))): q=V(((-1)**i*.035,y,.93+(.03 if y<0 else 0))); cone(q-V((0,0,.05)),q+V(((-1)**i*.05,.09,l)),.040,{"hips":1} if y>.14 else {"waist":1} if y>-.15 else {"chest":1},paint("glow",PLAIN,3),5)      # ice it has never shaken off
-        for i in range(7): t_=i/6; q=h_=V(J["t0"]).lerp(V(J["t3"]),t_); cone(q,q+V((0,.14,-.12)),.075*(1-.5*t_),{"tail_%d"%min(2,int(t_*3)):1},paint("under"),5)
+        for i in range(7): t_=i/6; q=h_=V(J["t0"]).lerp(V(J["t3"]),t_); leaf(q,q+V((0,.14,-.12)),.075*(1-.5*t_),{"tail_%d"%min(2,int(t_*3)):1},paint("under"),5)
     KNEE={"arm":V((0,1,.1)),"thigh":V((0,-1,.1))}
 elif DEER or TUSK:
     if DEER: J=dict(hips=(0,.46,1.06),waist=(0,.12,1.04),chest=(0,-.28,1.06),nape=(0,-.50,1.26),skull=(0,-.74,1.66),snout=(0,-1.02,1.54),jawh=(0,-.74,1.58),jawt=(0,-.96,1.48),t0=(0,.60,1.08),t1=(0,.68,1.00),t2=(0,.74,.90),t3=(0,.78,.82))
@@ -77,9 +87,9 @@ elif DEER or TUSK:
         loft([((0,.62,1.05),.06,.07,(0,-1,0),{"hips":1}),((0,.52,1.045),.155*m,.175*m,(0,-1,0),{"hips":1}),((0,.34,1.03),.185*m,.20*m,(0,-1,0),{"hips":1}),((0,.10,1.01),.165*m,.19*m,(0,-1,0),{"hips":.5,"waist":.5}),((0,-.10,1.0),.18*m,.225*m,(0,-1,0),{"waist":1}),((0,-.30,1.02),.195*m,.265*m,(0,-1,.2),{"waist":.4,"chest":.6}),((0,-.45,1.15),.155*m,.215*m,(0,-1,.8),{"chest":1}),((0,-.56,1.33),.115*m,.15*m,(0,-.6,1),{"chest":.4,"neck":.6}),((0,-.65,1.50),.092,.118,(0,-.5,1),{"neck":1}),((0,-.73,1.63),.085,.10,(0,-1,.6),{"neck":.5,"head":.5})],FUR,12)
         loft([((0,-.66,1.685),.070,.075,(0,-1,-.3),hd),((0,-.76,1.68),.088,.085,(0,-1,-.4),hd),((0,-.87,1.63),.062,.060,(0,-1,-.4),hd),((0,-.98,1.572),.046,.044,(0,-1,-.4),hd),((0,-1.05,1.54),.036,.032,(0,-1,-.4),hd)],FUR,10)
         ball((0,-1.055,1.545),.034,hd,INK,6); loft([((0,-.74,1.595),.055,.03,(0,-1,-.4),{"jaw":1}),((0,-.86,1.545),.042,.024,(0,-1,-.4),{"jaw":1}),((0,-.985,1.495),.026,.016,(0,-1,-.4),{"jaw":1})],SNOW,8)
-        for ring in range(4 if HART else 3):                                                    # a mane that hangs down the throat
-            z=1.52-.13*ring; y=-.68+.075*ring; k=1.25 if HART else 1
-            for i in range(9): a=math.pi*(1.05+.9*i/8); q=V((.105*math.cos(a)*m,y+.02+.10*math.sin(a),z)); cone(q,q+V((math.cos(a)*.05,-.05+.05*abs(math.cos(a)),-.25*k)),.055,{"neck":.7,"chest":.3} if ring<2 else {"chest":1},SNOW,5)
+        for ring in range(6 if HART else 5):                                                    # a mane that hangs down the throat
+            z=1.54-.085*ring; y=-.69+.05*ring; k=1.25 if HART else 1
+            for i in range(13): a=math.pi*(1.02+.96*i/12); q=V((.105*math.cos(a)*m,y+.02+.10*math.sin(a),z)); leaf(q,q+V((math.cos(a)*.05,-.05+.05*abs(math.cos(a)),-.25*k)),.060,{"neck":.7,"chest":.3} if ring<2 else {"chest":1},SNOW,5)
         for i in range(9): y=.50-.10*i; q=V(((-1)**i*.05,y,1.19*(1.02 if HART else 1)+(.02 if y<0 else 0))); ball(q,rr.uniform(.07,.11),{"hips":1} if y>.14 else {"waist":1} if y>-.15 else {"chest":1},SNOW,7,(1.3,1.2,.55))       # snow lying on it
         A=1.42 if HART else 1.0
         for s,x in SD:
@@ -395,14 +405,24 @@ def toad(st,i,n):
     elif st=="death": u=min(1,i/8); e=u*u*(3-2*u); move(bod,(0,0,-.10*e)); jaw(14*e); pitch(4*e); [feet.__setitem__(x,RP[x]+V((.14*e*(1 if x[-1]=="l" else -1),(-.10 if x[0]=="w" else .16)*e,0))) for x in L]
     legs(j,feet,toes); return j
 # ---------- mesh
-d=bpy.data.meshes.new("body_"+KIND); d.from_pydata(P[0],[],P[1]); o=bpy.data.objects.new("body_"+KIND,d); C.objects.link(o); d.polygons.foreach_set("use_smooth",[True]*len(P[1]))
+exec(open(H+"/hide.py").read())
 import bmesh
+d=bpy.data.meshes.new("body_"+KIND); d.from_pydata(P[0],[],P[1]); o=bpy.data.objects.new("body_"+KIND,d); C.objects.link(o); d.polygons.foreach_set("use_smooth",[True]*len(P[1]))
+bm=bmesh.new(); bm.from_mesh(d); bm.faces.ensure_lookup_table(); nf=len(P[1]); lone=[f for f in bm.faces if all(NOR is None or NOR[v.index] is None for v in f.verts)]; bmesh.ops.recalc_face_normals(bm,faces=lone); bm.to_mesh(d); bm.free(); d.update()
+if NOR: nr=[NOR[i] or tuple(v.normal) for i,v in enumerate(d.vertices)]
+else: nr=[tuple(v.normal) for v in d.vertices]
+open_=shade_([V(v.co) for v in d.vertices],nr,[tuple(p.vertices) for p in d.polygons],.30)
+for n1,t_ in ROOT:                                               # a lock is as light as the place it grows from, and lighter toward its tip
+    for q in range(12): open_[n1+q]=min(1,open_[t_]*.5+(.18,.36,.48,.55)[q//3])
 at=d.color_attributes.new("Col","FLOAT_COLOR","CORNER"); d.color_attributes.active_color=at; col=[]
-for f,c in zip(d.polygons,P[3]): col+=[*c,1.0]*len(f.vertices)
-at.data.foreach_set("color",col); bm=bmesh.new(); bm.from_mesh(d); bmesh.ops.recalc_face_normals(bm,faces=bm.faces); bm.to_mesh(d); d.update()
+for f,c in zip(d.polygons,P[3]):
+    for i in f.vertices: col+=[*c,open_[i]]
+at.data.foreach_set("color",col)
+if NOR: d.normals_split_custom_set_from_vertices(nr)
+else: d.set_sharp_from_angle(angle=R(50))
 for i,w in enumerate(P[2]):
     for b,x in w.items(): (o.vertex_groups.get(b) or o.vertex_groups.new(name=b)).add([i],float(x),"REPLACE")
-o.data.materials.append(bpy.data.materials.new("figure")); o.parent=arm; a=o.modifiers.new("arm","ARMATURE"); a.object=arm
+o.data.materials.append(bpy.data.materials.new("figure")); o.parent=arm; a=o.modifiers.new("arm","ARMATURE"); a.object=arm; print("TRIS",sum(len(f)-2 for f in P[1]))
 # ---------- movements, timed as everybody's
 TB=json.load(open(H+"/../../data/sprite_frames.json"))["states"]; f0=1; spans={}; prev={}; arm.animation_data_create(); arm.animation_data.action=bpy.data.actions.new("all")
 for st in("idle","ready","walk","limp_walk","panicked","attack","hit","death"):

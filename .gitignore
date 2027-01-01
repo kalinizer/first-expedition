@@ -5,3 +5,5 @@ tools/people/.cache/
 # holds a reference picture that is not ours to publish
 docs/art/sample/**/side_by_side.png
 *.blend1
+tools/hero/.cache/
+tools/hero/.venv/

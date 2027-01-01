@@ -40,12 +40,16 @@ func _refresh() -> void:
 	UiKit.clear(body)
 	UiKit.clear(foot)
 	var s: GameSession = GameState.session
+	var said: String = ""
 	for b: String in MoebiusSummoner.BANNERS:
 		var row: Dictionary = Tables.table("banners")[b]
 		var gems: bool = row["currency"] == "gems"
 		var why: String = s.can_summon(b)
-		var go: Button = _pull_button("Summon" if why == "" else why, b)
+		var go: Button = _pull_button("Summon", b)
 		var part: VBoxContainer = UiKit.col([UiKit.label(row["title"], 20, UiKit.GOLD if gems else UiKit.TEXT, "title"), _odds(Tables.table("banners")["rates"][s.difficulty][b]), go], 7)
+		if why != "" and why != said:                    # said in full, and once if it holds for both
+			body.add_child(UiKit.row([UiKit.glyph("alert", 18, UiKit.RED), UiKit.para(why.trim_suffix(".") + ".", 15, UiKit.TEXT)], 8))
+			said = why
 		body.add_child(UiKit.pad(part, 0, 2, 0, 10))
 	var so_far: int = int(s.cursors.get("HERO", 0))
 	var other: String = Company.crack(s.root, s.clock.day(), s.company, "plaza")
@@ -173,11 +177,11 @@ func _identity(h: HeroData) -> Control:
 	var s: GameSession = GameState.session
 	var w: DimensionData = s.world_of(h)
 	var tint: Color = UiKit.rank_color(h.star_rank)
-	var name_part: VBoxContainer = UiKit.col([UiKit.stars(h.star_rank, 26), UiKit.para(h.hero_name, 24, UiKit.TEXT)], 0)
-	(name_part.get_child(1) as Label).add_theme_font_override("font", UiKit.font("title"))
-	(name_part.get_child(1) as Label).add_theme_constant_override("line_spacing", -4)
-	var tall: float = clampf(get_viewport_rect().size.y - 40.0, 280.0, 470.0)
-	var plate: HeroPlate = HeroPlate.make(h, Vector2(clampf(tall * 0.56, 160.0, 250.0), tall), name_part)
+	var name_part: VBoxContainer = UiKit.col([UiKit.stars(h.star_rank, 24), UiKit.named(h.hero_name, 24, UiKit.TEXT, 17)], 0)
+	var tall: float = maxf(size.y, 280.0)
+	var plate: HeroPlate = HeroPlate.make(h, Vector2(clampf(tall * 0.70, 190.0, 400.0), tall), name_part)
+	name_part.offset_bottom = -18
+	var lean: float = PageGround.lean_of(plate.custom_minimum_size)
 	var facts: VBoxContainer = UiKit.col([
 		UiKit.row([UiKit.glyph("world", 16, UiKit.MARK), UiKit.fit(w.where() + (", gone" if s.collapsed.has(w.dimension_id) else ""), 15, UiKit.MARK, "strong")], 6),
 		UiKit.fit(h.profession, 20, UiKit.TEXT, "title"),
@@ -205,17 +209,20 @@ func _identity(h: HeroData) -> Control:
 	if _banner != "":
 		act.add_child(_pull_button("Again", _banner))
 	act.add_child(UiKit.button("Welcome them", "main" if _banner == "" else "", _done, "check"))
-	var right: VBoxContainer = UiKit.col([UiKit.scroll(facts), act], 8)
-	right.custom_minimum_size.x = 196
+	var foot: MarginContainer = UiKit.pad(act, 0)
+	foot.add_theme_constant_override("margin_left", int(-lean * 0.78))      # the panel beside them leans away down there
+	var right: VBoxContainer = UiKit.col([UiKit.scroll(facts), foot], 8)
+	right.custom_minimum_size.x = 214
 	var frame: PanelContainer = PanelContainer.new()
-	var look: StyleBoxFlat = UiKit.box(Color(UiKit.SLATE, 0.96), tint, 0, 0.0, 1)
-	frame.add_theme_stylebox_override("panel", look)
-	frame.add_child(UiKit.row([plate, UiKit.pad(right, 12, 12, 14, 14)], 0))
+	frame.add_theme_stylebox_override("panel", UiKit.bare())
+	var far: float = plate.custom_minimum_size.x + LeanRow.GUTTER
+	frame.draw.connect(func() -> void:                                      # the words stand on ink that goes on from the edge of the picture
+		frame.draw_polygon(PackedVector2Array([Vector2(far, 0), Vector2(frame.size.x, 0), frame.size, Vector2(far - lean, frame.size.y)]), PackedColorArray([UiKit.SLATE.lerp(tint, 0.12), UiKit.SLATE.lerp(tint, 0.05), UiKit.SLATE, UiKit.SLATE])))
+	frame.add_child(UiKit.row([plate, UiKit.pad(right, 14, 12, 16, 14)], 0))
 	frame.anchor_left = 1.0
 	frame.anchor_right = 1.0
-	frame.anchor_top = 0.5
-	frame.anchor_bottom = 0.5
-	frame.offset_right = -20
+	frame.anchor_top = 0.0
+	frame.anchor_bottom = 1.0
 	frame.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	frame.grow_vertical = Control.GROW_DIRECTION_BOTH
 	return frame

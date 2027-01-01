@@ -585,8 +585,57 @@ func _mist() -> MeshInstance3D:
 # ------------------------------------------------------------------ small upright things
 
 func _doodad(what: String, at: Vector2, size: float = 1.0, tint: Color = Color.WHITE) -> void:
+	if _left_lying(what, at, size):
+		return
 	_doodads.append({"cell": DOODAD[what], "at": _on(at, -0.03), "size": size, "tint": tint,
 		"bend": 1.0 if what.begins_with("grass") or what.begins_with("dry") or what.begins_with("flower") or what in ["reeds", "fern", "twigs"] else 0.0})
+
+
+## Weapons and helmets that somebody left are things of wood and iron like the chests beside them, not pictures.
+func _left_lying(what: String, at: Vector2, size: float) -> bool:
+	if _k == null or not what in ["arrows", "arrows_b", "sword", "shield", "helmet", "skull", "ribs"]:
+		return false
+	var was: Transform3D = _k._turn
+	var here: Vector3 = _on(at, 0.0)
+	var turn: float = fposmod(at.x * 73.0 + at.y * 41.0, 360.0)
+	var put: Callable = func(tilt: float, yaw: float, off: Vector3 = Vector3.ZERO) -> void:
+		_k._turn = Transform3D((Basis(Vector3.UP, deg_to_rad(yaw)) * Basis(Vector3.RIGHT, deg_to_rad(tilt))).scaled(Vector3.ONE * size * 1.25), here + off)
+	match what:
+		"arrows", "arrows_b":                    # shot into the ground, each at its own slant
+			for i: int in 3 if what == "arrows" else 4:
+				put.call(16.0 + 9.0 * i, turn * 0.2 - 30.0 + 27.0 * i, Vector3(-0.30 + 0.24 * i, -0.04, 0.10 * (i % 2)))
+				_k.drum(Vector3.ZERO, 0.018, 0.018, 0.86, "logs", "", 5)
+				_k.box(Vector3(0, 0.62, 0), Vector3(0.12, 0.20, 0.010), "linen", "", 0.12).box(Vector3(0, 0.62, 0), Vector3(0.010, 0.20, 0.12), "canvas_red", "", 0.12)
+		"sword":                                 # stuck in the earth
+			put.call(-14.0, turn * 0.15)
+			_k.box(Vector3(0, -0.05, 0), Vector3(0.062, 0.86, 0.016), "iron").box(Vector3(0, -0.05, 0), Vector3(0.022, 0.80, 0.026), "iron")
+			_k.box(Vector3(0, 0.81, 0), Vector3(0.27, 0.045, 0.045), "gold").drum(Vector3(0, 0.855, 0), 0.020, 0.018, 0.17, "logs_old", "", 6).drum(Vector3(0, 1.02, 0), 0.034, 0.024, 0.05, "gold", "", 7)
+		"shield":                                # on its back, a little sunk on one side
+			put.call(9.0, turn)
+			_k.drum(Vector3(0, 0.0, 0), 0.36, 0.34, 0.045, "iron", "planks", 16).drum(Vector3(0, 0.045, 0), 0.10, 0.03, 0.055, "iron", "", 10).box(Vector3(0, 0.043, 0), Vector3(0.62, 0.012, 0.06), "iron")
+		"helmet":
+			put.call(24.0, turn)
+			_k.drum(Vector3(0, 0.0, 0), 0.160, 0.158, 0.10, "iron", "", 12).drum(Vector3(0, 0.10, 0), 0.158, 0.118, 0.08, "iron", "", 12).drum(Vector3(0, 0.18, 0), 0.118, 0.035, 0.06, "iron", "", 12)
+			_k.drum(Vector3(0, 0.085, 0), 0.168, 0.168, 0.028, "gold", "", 12).box(Vector3(0, -0.02, 0.158), Vector3(0.034, 0.12, 0.018), "gold")
+		"skull":
+			put.call(14.0, turn * 0.3 - 50.0)
+			_k.drum(Vector3(0, 0.055, 0), 0.105, 0.150, 0.075, "bone", "", 10).drum(Vector3(0, 0.13, 0), 0.150, 0.135, 0.08, "bone", "", 10).drum(Vector3(0, 0.21, 0), 0.135, 0.055, 0.065, "bone", "", 10)
+			_k.box(Vector3(0, -0.01, 0.055), Vector3(0.150, 0.09, 0.15), "bone").box(Vector3(0, 0.012, 0.133), Vector3(0.11, 0.010, 0.004), "coal")
+			_k.box(Vector3(-0.055, 0.105, 0.122), Vector3(0.062, 0.058, 0.03), "coal").box(Vector3(0.055, 0.105, 0.122), Vector3(0.062, 0.058, 0.03), "coal").box(Vector3(0, 0.070, 0.128), Vector3(0.026, 0.036, 0.012), "coal")
+		"ribs":                                  # half in the ground, open to the sky
+			put.call(0.0, turn * 0.25 - 45.0)
+			_k.box(Vector3(0, 0.0, 0), Vector3(1.05, 0.07, 0.09), "bone")
+			for i: int in 6:
+				for side: float in [-1.0, 1.0]:
+					var x: float = -0.44 + 0.175 * i
+					var tall: float = 0.30 + 0.10 * sin(PI * (i + 0.5) / 6.0)
+					for j: int in 3:
+						var a: float = 0.35 + 0.75 * j
+						_k._turn = Transform3D((Basis(Vector3.UP, deg_to_rad(turn * 0.25 - 45.0)) * Basis(Vector3.RIGHT, side * (1.25 - a))).scaled(Vector3.ONE * size * 1.25),
+							here + Basis(Vector3.UP, deg_to_rad(turn * 0.25 - 45.0)) * Vector3(x, tall * (1.0 - cos(a * 0.9)) * 0.9, side * tall * sin(a * 0.95) * 0.85) * size * 1.25)
+						_k.box(Vector3.ZERO, Vector3(0.045 - 0.008 * j, tall * 0.62, 0.030), "bone")
+	_k._turn = was
+	return true
 
 
 ## Grass, flowers, fern and reeds, thick along the borders and thin where people stand.

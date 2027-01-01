@@ -1,5 +1,5 @@
 class_name TitleCast extends Control
-## The three people on the title screen: the same models as their portraits, seen from further away, in a travelling cloak,
+## The three people on the title screen: the same models as in a fight, or without those the ones of the old portraits, in a travelling cloak,
 ## with the light coming from where the sky is bright. They are drawn once, one after another, and then they are only pictures.
 
 ## Where the eyes are, in shares of the screen, how tall one drawing unit is, and how much of the dusk lies on them.
@@ -8,13 +8,15 @@ const PLACES: Array[Dictionary] = [
 	{"at": Vector2(0.366, 0.462), "unit": 0.124, "dusk": 0.60},
 	{"at": Vector2(0.656, 0.450), "unit": 0.126, "dusk": 0.50},
 ]
-const WIDE: float = 6.4                          # how much of them a picture holds, in drawing units
+const WIDE_OLD: float = 6.4                      # how much of them a picture holds, in drawing units
+const WIDE_NEW: float = 9.0                      # with their capes and shoulder plates
 const ABOVE: float = 1.75                        # over the eyes
 const MOST: float = 190.0                        # pixels to a unit. More costs memory and shows nothing
 const CLOAK: Array[Color] = [Color("323a55"), Color("171c2e"), Color("59607a")]
 
 var people: Array[Dictionary] = []               # {visual, star}, the one in front first
 var _shown: Array[TextureRect] = []
+var _wide: float = WIDE_NEW if FigureStage.here() else WIDE_OLD
 var _aside: bool = false                         # the form needs the right half
 
 
@@ -38,8 +40,47 @@ func _ready() -> void:
 		_shown.append(r)
 	for i: int in [1, 2, 0]:                       # the first one stands in front
 		add_child(_shown[i])
-	if DisplayServer.get_name() != "headless" and PersonParts.get_one() != null:
+	if DisplayServer.get_name() == "headless":
+		return
+	if FigureStage.here():
+		_take_them()
+	elif PersonParts.get_one() != null:
 		_draw_them()
+
+
+## Pictures of the models themselves. They wear the cape of their rank, or one all the same.
+func _take_them() -> void:
+	var pixels: float = size.y * get_tree().root.content_scale_factor
+	for i: int in [0, 1, 2]:
+		if i >= people.size():
+			return
+		var one: float = minf(MOST, pixels * PLACES[i]["unit"])
+		var stage: FigureStage = FigureStage.new()
+		stage.one = one * 8.3                      # to a metre
+		stage.size = Vector2i(int(_wide * one), int(one * (ABOVE + (1.0 - PLACES[i]["at"].y) / PLACES[i]["unit"] + 0.2)))
+		stage.eyes_at = Vector2(_wide * 0.5, ABOVE) * one
+		var who: Dictionary = people[i]
+		# Everybody looks out over the city, to the right. Whoever was born looking the other way is shown as in a mirror.
+		var turned: bool = Dna.pick(Dna.of(who["visual"]), "side") != "right"
+		stage.sun_way = -1.0 if not turned else 1.0
+		stage.cloaked = true
+		add_child(stage)
+		await stage.seat(who["visual"], maxi(4, int(who["star"])), "determined" if i == 0 else "neutral")
+		for n: int in 3:                           # the first drawing of a cold start came out speckled on an Adreno 825 now and then
+			if not is_inside_tree():
+				return
+			stage.render_target_update_mode = SubViewport.UPDATE_ONCE
+			await RenderingServer.frame_post_draw
+		if not is_inside_tree():
+			return
+		var image: Image = stage.get_texture().get_image()
+		stage.queue_free()
+		image.generate_mipmaps()
+		_shown[i].texture = ImageTexture.create_from_image(image)
+		_shown[i].flip_h = turned
+		(_shown[i].material as ShaderMaterial).set_shader_parameter("sun", Vector2(-0.030 if turned else 0.030, -0.020) / Vector2(image.get_size()) * one)
+		_place()
+		_shown[i].create_tween().tween_property(_shown[i], "modulate:a", 1.0, 0.35 if UiKit.motion else 0.01)
 
 
 func _draw_them() -> void:
@@ -50,8 +91,8 @@ func _draw_them() -> void:
 		var one: float = minf(MOST, pixels * PLACES[i]["unit"])
 		var stage: PersonStage = PersonStage.new()
 		stage.one = one
-		stage.frame = Vector2i(int(WIDE * one), int(one * (ABOVE + (1.0 - PLACES[i]["at"].y) / PLACES[i]["unit"] + 0.2)))
-		stage.eyes_at = Vector2(WIDE * 0.5, ABOVE) * one
+		stage.frame = Vector2i(int(_wide * one), int(one * (ABOVE + (1.0 - PLACES[i]["at"].y) / PLACES[i]["unit"] + 0.2)))
+		stage.eyes_at = Vector2(_wide * 0.5, ABOVE) * one
 		var hand: Array = [null, null]
 		var who: Dictionary = people[i]
 		var task: int = WorkerThreadPool.add_task(func() -> void:
@@ -104,10 +145,10 @@ func _place() -> void:
 		var p: Dictionary = PLACES[i]
 		var unit: float = size.y * p["unit"]
 		var t: Vector2 = _shown[i].texture.get_size()
-		_shown[i].size = Vector2(WIDE * unit, WIDE * unit * t.y / t.x)
+		_shown[i].size = Vector2(_wide * unit, _wide * unit * t.y / t.x)
 		# Side by side they keep the distance they have on a 16:9 screen, however wide this one is.
 		var x: float = size.x * PLACES[0]["at"].x + (p["at"].x - PLACES[0]["at"].x) * size.y * 16.0 / 9.0
-		_shown[i].position = Vector2(x - (size.x * 0.055 if _aside else 0.0) - WIDE * 0.5 * unit, size.y * p["at"].y - ABOVE * unit)
+		_shown[i].position = Vector2(x - (size.x * 0.055 if _aside else 0.0) - _wide * 0.5 * unit, size.y * p["at"].y - ABOVE * unit)
 
 
 ## A cloak that lies on whatever they are wearing: as wide everywhere as the clothes under it, and hanging straight from there.

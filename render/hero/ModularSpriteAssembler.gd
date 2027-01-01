@@ -19,6 +19,10 @@ const BY_WEAPON: Dictionary = {
 const ORDER: Dictionary = {"cape": [-2.0, 2.5], "body": [0.0, 0.0], "aura": [3.5, 2.0], "grime": [1.0, 1.0], "gear": [3.0, 3.0], "head": [4.0, 4.0],
 	"mark": [5.0, 5.0], "off": [6.0, -3.0], "main": [7.0, 7.0],
 	"hair": [-1.0, -1.0]}
+## What sets the enemies apart who have a body like ours. Only the live figures have these pieces (tools/figures/folk.py).
+const OF: Dictionary = {"drowned": ["of_drowned", "of_weed"], "drowned_bow": ["of_drowned"], "drowned_guard": ["of_wreck"], "ringer": ["of_bell", "of_weed"],
+	"harbourmaster": ["of_wreck", "of_captain"], "warden": ["of_warden", "of_horns"], "shellspear": ["of_shell", "of_shellcap"],
+	"whitebow": ["of_fur"], "windcaller": ["of_fur", "of_plumes"], "lamplighter": ["of_lamphat", "of_lantern"], "rimeguard": ["of_rime"]}
 const BLADES: Array[String] = ["main_sword", "main_greatsword", "main_knife", "main_axe", "main_pick", "main_hammer", "main_spear", "main_fork", "main_cleaver", "main_sabre"]
 const SLIGHT_HEADS: Array[String] = ["head_long", "head_pony", "head_bun", "head_braid", "head_bob"]
 const MARKS: Array[String] = ["", "", "mark_scar", "", "mark_freckles", "", "mark_paint", "", "mark_patch", "", "mark_burn", "mark_ink"]
@@ -287,6 +291,8 @@ static func hero_layers(visual: Dictionary, star: int, awake: bool, broken: bool
 		for i: int in out.size():
 			if known.has(out[i] + "_slim"):
 				out[i] += "_slim"
+	if StarLook.has(visual):           # finely made: LiveFigures knows what to do with it, the sprites leave it out
+		out.append(StarLook.layer_of(visual))
 	return out
 
 
@@ -295,7 +301,7 @@ static func hero_layers(visual: Dictionary, star: int, awake: bool, broken: bool
 static func looks_of(kind: String, who: int) -> Array:
 	var row: Dictionary = MonsterFactory.row(kind)
 	var all: Array = [row["layers"]] + row.get("alt", [])
-	return all[posmod(who * 7 + who / 3, all.size())]
+	return all[posmod(who * 7 + who / 3, all.size())] + OF.get(kind, [])
 
 
 ## The same weapon in a goblin's claw.

@@ -2,8 +2,8 @@ class_name LiveMarks extends RefCounted
 ## What a life leaves on a body, as pieces like any other: linen round what never healed, and a strip of cloth in the colour of whoever
 ## had this before. Made from the skeleton, so that it fits everybody. Blue of the vertex colour: 9 is the keepsake's colour, 10 is linen.
 
-const KEEP: float = 9.0 / 16.0
-const LINEN: float = 10.0 / 16.0
+const KEEP: float = 15.0 / 16.0
+const LINEN: float = 1.0
 const AROUND: int = 14
 
 

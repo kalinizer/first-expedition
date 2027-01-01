@@ -17,12 +17,12 @@ func setup(title: String, sign: String = "", width: float = 0.44) -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	theme = UiKit.theme()
 	panel = PanelContainer.new()
-	var s: StyleBoxFlat = UiKit.box(Color(UiKit.SLATE, 0.97), UiKit.LINE, 0, 16.0, 0)
-	s.border_width_right = 1
+	var s: StyleBoxEmpty = UiKit.bare(16.0)
 	s.content_margin_top = 4
 	s.content_margin_right = 10
 	s.content_margin_bottom = 14
 	panel.add_theme_stylebox_override("panel", s)
+	panel.draw.connect(func() -> void: PageGround.side(panel, Rect2(Vector2.ZERO, panel.size), PageGround.room(sign)))
 	panel.anchor_right = width
 	panel.anchor_bottom = 1.0
 	add_child(panel)

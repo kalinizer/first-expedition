@@ -12,20 +12,17 @@ var keep_clear: Callable           # -> Array[Rect2], the parts of the screen th
 var _numbers: Array[Dictionary] = []
 var _banners: Array[Dictionary] = []
 var _late: Array[Array] = []
-var _said_at: Array[Array] = []    # this frame's [rect, head, line], placed early and drawn late
-var _said: Dictionary = {}         # uid -> {text, color, t}: what somebody is doing for somebody, over their head
 var _since_name: float = 99.0
-var _name_alpha: Dictionary = {}   # uid -> 0..1, so names fade instead of flickering
+var _words: FightLettering = FightLettering.new()      # what they do and what they say
 var _name_wide: Dictionary = {}    # uid -> how wide the name is
+var _named: Dictionary = {}        # the same, for those whose name is shown now
 var _plates: Dictionary = {}       # this frame's ArenaView.plates()
 var _faces: Array[Rect2] = []      # the squad's faces, which nothing may cover
 
 const NAME_SIZE: int = 13
 const BANNER_SIZE: int = 20
 const NUMBER_SIZE: int = 19
-const SAID_FOR: float = 2.4
 const NAME_EVERY: float = 6.0          # seconds between two names of techniques
-const SAID_SIZE: int = 15
 const MOST_NUMBERS: int = 7            # more than this at once is noise, and the oldest gives way
 
 
@@ -60,19 +57,14 @@ func number(uid: int, at: Vector3, text: String, color: Color, scale_by: float, 
 		_numbers.pop_front()
 
 
-## Stays with the person who does it. Words lie over the very people they are about, so there are few: one line at a time, and a second only
-## when it weighs more than the first. weight: 0 the name of a technique, 1 what somebody does for somebody, 2 what will be told at home.
+## A deed is lettered beside the one who does it, a sentence goes to the line above the strips.
+## weight: 0 the name of a technique, which is said now and then, 1 what somebody does for somebody, 2 what will be told at home.
 func say(uid: int, text: String, color: Color, weight: int = 1) -> void:
-	if weight == 0 and (not _said.is_empty() or _since_name < NAME_EVERY):
-		return
-	for other: int in _said.keys():
-		if int(_said[other]["weight"]) < weight or other == uid:
-			_said.erase(other)
-	if _said.size() >= (2 if weight == 2 else 1):
-		return
 	if weight == 0:
+		if _words.busy() or _since_name < NAME_EVERY:
+			return
 		_since_name = 0.0
-	_said[uid] = {"text": text, "color": color, "t": 0.0, "weight": weight}
+	_words.say(view.sim.unit(uid) if view != null and view.sim != null else null, uid, text, color, weight)
 
 
 func banner(text: String, tone: String) -> void:
@@ -88,10 +80,7 @@ func _process(delta: float) -> void:
 			if float(n["t"]) > (0.8 if list == _numbers else 2.2):
 				list.erase(n)
 	_since_name += delta
-	for uid: int in _said.keys():
-		_said[uid]["t"] = float(_said[uid]["t"]) + delta
-		if float(_said[uid]["t"]) > SAID_FOR:
-			_said.erase(uid)
+	_words.step(delta)
 	# Everything here is placed where the camera says, so this covers the whole screen even when the rest of the
 	# interface keeps clear of a camera notch
 	var shift: Vector2 = -(get_parent() as Control).global_position if get_parent() is Control else Vector2.ZERO
@@ -117,14 +106,12 @@ func _draw() -> void:
 	var taken: Array[Rect2] = keep_clear.call() if keep_clear.is_valid() else [] as Array[Rect2]
 	_late.clear()
 	# News first: everything else makes room for it
-	var top: float = (78.0 if view.sim.the_boss() != null else 44.0) + view.hint_room      # right under the clock or his bar: the fight is below
+	var top: float = (62.0 if view.sim.the_boss() != null else 42.0) + view.hint_room
 	for i: int in _banners.size():
 		var b: Dictionary = _banners[i]
 		var a: float = clampf(float(b["t"]) * 6.0, 0.0, 1.0) * clampf((2.2 - float(b["t"])) * 2.5, 0.0, 1.0)
-		var w: float = UiKit.font("title").get_string_size(b["text"], HORIZONTAL_ALIGNMENT_LEFT, -1, BANNER_SIZE).x
-		var y: float = top + i * 27.0
-		var dark: Color = Color(0.03, 0.04, 0.06, 0.72 * a)
-		var none: Color = Color(dark, 0.0)
+		var w: float = FightLettering.roomy("title").get_string_size(b["text"], HORIZONTAL_ALIGNMENT_LEFT, -1, BANNER_SIZE).x
+		var y: float = top + i * 28.0
 		if b["grave"]:                           # somebody died. This one is not a passing remark
 			var r: Rect2 = Rect2(size.x / 2.0 - w / 2.0 - 26.0, y - 3.0, w + 52.0, 34.0)
 			Frame.plate(self, r, Frame.METAL[1], a)
@@ -132,32 +119,34 @@ func _draw() -> void:
 			top += 14.0
 			_late.append([Vector2(0, y + 21), b["text"], Color(b["color"], a)])
 			continue
-		for side: float in [-1.0, 1.0]:          # a band that fades out at both ends
-			var x: float = size.x / 2.0
-			draw_polygon(PackedVector2Array([Vector2(x, y), Vector2(x + side * w * 0.5, y), Vector2(x + side * (w * 0.5 + 70), y), Vector2(x + side * (w * 0.5 + 70), y + 26), Vector2(x + side * w * 0.5, y + 26), Vector2(x, y + 26)]),
-				PackedColorArray([dark, dark, none, none, dark, dark]))
-		taken.append(Rect2(size.x / 2.0 - w / 2.0 - 6, y, w + 12, 26))
-		_late.append([Vector2(0, y + 20), b["text"], Color(b["color"], a)])
+		taken.append(Rect2(size.x / 2.0 - w / 2.0 - 6, y, w + 12, 28))
+		_late.append([Vector2(0, y + 22), b["text"], Color(b["color"], a)])
 	_draw_structures(cam)
 	_faces.clear()
 	for u: CombatUnit in sim.living(0):
-		_faces.append(view.face(u))
+		_faces.append(FightLettering.face(view, u))
 		if not _name_wide.has(u.uid):
 			_name_wide[u.uid] = UiKit.font("strong").get_string_size(u.label, HORIZONTAL_ALIGNMENT_LEFT, -1, NAME_SIZE).x + 4.0
-	_place_said(taken)
-	_plates = view.plates(_name_wide, taken)
+	_words.place(self, taken, _faces)
+	_named.clear()                     # only those whose name is worth the room
+	for u: CombatUnit in sim.living(0):
+		if FightLettering.named(u):
+			_named[u.uid] = _name_wide[u.uid]
+	_plates = view.plates(_named, taken)
 	for uid: int in _plates:
-		_draw_plate(sim.unit(uid), _plates[uid])
-	for uid: int in _plates:
-		taken.append(_plates[uid]["rect"])
-	_draw_tags(taken)
+		var u: CombatUnit = sim.unit(uid)
+		FightLettering.plate(self, view, u, _plates[uid], float(_named.get(uid, 0.0)) if _plates[uid]["named"] else 0.0, NAME_SIZE)
+		if FightLettering.named(u) or u.ratio() < 0.995:
+			taken.append(_plates[uid]["rect"] if _named.has(uid) else Rect2(FightLettering.brow(view, u) - Vector2(16, 9), Vector2(32, 7)))
+	FightLettering.tags(self, view, _plates, taken, _faces, size)
 	var flying: Array[Rect2] = []
 	for n: Dictionary in _numbers:
 		_draw_number(cam, n, flying, taken)
 	draw_set_transform(Vector2.ZERO)
-	_draw_said()                       # over the numbers: a name matters more than how hard the hit was
+	_words.draw(self)                  # over the numbers: a name matters more than how hard the hit was
 	for l: Array in _late:             # but the words themselves go over the flying numbers
-		_outlined(UiKit.font("title"), l[0], l[1], BANNER_SIZE, l[2], size.x, HORIZONTAL_ALIGNMENT_CENTER)
+		draw_string_outline(FightLettering.roomy("title"), l[0], l[1], HORIZONTAL_ALIGNMENT_CENTER, size.x, BANNER_SIZE, 8, Color(0.03, 0.04, 0.06, (l[2] as Color).a))
+		draw_string(FightLettering.roomy("title"), l[0], l[1], HORIZONTAL_ALIGNMENT_CENTER, size.x, BANNER_SIZE, l[2])
 	if not placing.is_empty():
 		_draw_spot(cam)
 	elif aiming:
@@ -189,30 +178,6 @@ static func settle(r: Rect2, tries: Array[Vector2], taken: Array[Rect2], inside:
 	return [false, r]
 
 
-## A bar over the head, and for the squad the name on top of it and fear below.
-func _draw_plate(u: CombatUnit, plate: Dictionary) -> void:
-	var at: Vector2 = plate["at"]
-	var own: bool = u.team == 0
-	var w: float = ArenaView.PLATE.x if own else ArenaView.PLATE_FOE.x
-	var share: float = clampf(u.ratio(), 0.0, 1.0)
-	draw_rect(Rect2(at.x - w / 2 - 1, at.y - 2.5, w + 2, 7 if own else 5), Color(0.04, 0.05, 0.08, 0.85))
-	var c: Color = UiKit.RED if not own or share < 0.25 else UiKit.TEXT
-	draw_rect(Rect2(at.x - w / 2, at.y - 1.5, w * share, 3), c)
-	if not own:
-		return
-	draw_rect(Rect2(at.x - w / 2, at.y + 2.0, w * clampf(u.fear / 100.0, 0.0, 1.0), 1.5), UiKit.VIOLET)
-	var head: Vector2 = plate["anchor"]
-	if plate["moved"]:                 # a hair line back to whom it belongs
-		var from: Vector2 = Vector2(clampf(head.x, at.x - w / 2, at.x + w / 2), at.y + 4.5)
-		if head.y - from.y > 3.0 or absf(head.x - from.x) > 3.0:
-			draw_line(from, head, Color(UiKit.GOLD if u.leader else UiKit.TEXT, 0.55), 1.0, true)
-	var a: float = move_toward(float(_name_alpha.get(u.uid, 1.0)), 1.0 if plate["named"] else 0.0, get_process_delta_time() * 6.0)
-	_name_alpha[u.uid] = a
-	if a > 0.02 and plate["named"]:
-		var wide: float = _name_wide[u.uid]
-		_outlined(UiKit.font("strong"), Vector2(at.x - wide / 2.0 + 2.0, at.y - 5.5), u.label, NAME_SIZE, Color(UiKit.GOLD if u.leader else UiKit.TEXT, a))
-
-
 ## Out to the side the blow went and up in a short arc, wherever it covers no face, no name and no other number.
 func _draw_number(cam: Camera3D, n: Dictionary, flying: Array[Rect2], taken: Array[Rect2]) -> void:
 	var t: float = float(n["t"])
@@ -241,64 +206,6 @@ func _draw_number(cam: Camera3D, n: Dictionary, flying: Array[Rect2], taken: Arr
 	draw_set_transform(p, 0.0, Vector2.ONE * pop * size_by)
 	_outlined(UiKit.font("mono"), Vector2(-40, 0), n["text"], NUMBER_SIZE, Color(n["color"], clampf((0.8 - t) * 4.0, 0.0, 1.0)), 80, HORIZONTAL_ALIGNMENT_CENTER)
 	draw_set_transform(Vector2.ZERO)
-
-
-## Placed before the health bars, so that the bars move out of its way and not the other way round.
-func _place_said(taken: Array[Rect2]) -> void:
-	var f: Font = UiKit.font("strong")
-	_said_at.clear()
-	for uid: int in _said:
-		var u: CombatUnit = view.sim.unit(uid)
-		if u == null or u.dead:
-			continue
-		var line: Dictionary = _said[uid]
-		var head: Vector2 = view.head(u)
-		var w: float = f.get_string_size(line["text"], HORIZONTAL_ALIGNMENT_LEFT, -1, SAID_SIZE).x + 14.0
-		var r: Rect2 = Rect2(clampf(head.x - w / 2.0, 4.0, maxf(4.0, size.x - w - 4.0)), head.y - 46, w, 21)
-		var spots: Array[Vector2] = [Vector2.ZERO]
-		for i: int in range(1, 5):
-			spots.append_array([Vector2(0, -23.0 * i), Vector2(-w * 0.6, -23.0 * (i - 1)), Vector2(w * 0.6, -23.0 * (i - 1)), Vector2(0, 46.0 + 23.0 * i)])
-		r = settle(r, spots, taken + _faces, size)[1]
-		taken.append(r)
-		_said_at.append([r, head, line])
-
-
-func _draw_said() -> void:
-	var f: Font = UiKit.font("strong")
-	for said: Array in _said_at:
-		var r: Rect2 = said[0]
-		var head: Vector2 = said[1]
-		var line: Dictionary = said[2]
-		var a: float = clampf(float(line["t"]) * 8.0, 0.0, 1.0) * clampf((SAID_FOR - float(line["t"])) * 3.0, 0.0, 1.0)
-		var c: Color = line["color"]
-		draw_rect(r, Color(0.04, 0.05, 0.08, 0.92 * a))
-		draw_rect(Rect2(r.position.x, r.position.y, 3.0, r.size.y), Color(c, a))
-		draw_line(Vector2(clampf(head.x, r.position.x + 4.0, r.end.x - 4.0), r.end.y), head + Vector2(0, 2), Color(c, 0.7 * a), 1.0, true)
-		draw_string(f, r.position + Vector2(9, 15), line["text"], HORIZONTAL_ALIGNMENT_LEFT, -1, SAID_SIZE, Color(UiKit.TEXT, a))
-
-
-## What somebody will not do, over their plate. These matter more than names, so they search farther for a place.
-func _draw_tags(taken: Array[Rect2]) -> void:
-	var f: Font = UiKit.font("strong")
-	var full: Array[Rect2] = taken + _faces
-	for u: CombatUnit in view.sim.units:
-		if not u.active() or u.tag == "" or u.boss:
-			continue
-		var plate: Dictionary = _plates.get(u.uid, {})
-		var head: Vector2 = Vector2((plate["rect"] as Rect2).get_center().x, (plate["rect"] as Rect2).position.y) if not plate.is_empty() else view.head(u)
-		var w: float = f.get_string_size(u.tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 12.0
-		var r: Rect2 = Rect2(head.x - w / 2.0, head.y - 21, w, 19)
-		var spots: Array[Vector2] = []
-		for i: int in 7:
-			spots.append_array([Vector2(0, -20.0 * i), Vector2(w * 0.55, -20.0 * i), Vector2(-w * 0.55, -20.0 * i)])
-		r = settle(r, spots, full, size)[1]
-		full.append(r)
-		var c: Color = SquadCard.tag_color(u.tag)
-		draw_rect(r, Color(0.04, 0.05, 0.08, 0.9))
-		draw_rect(Rect2(r.position.x, r.end.y - 2.0, r.size.x, 2.0), c)
-		if absf(r.get_center().x - head.x) > 4.0 or r.end.y < head.y - 8.0:
-			draw_line(Vector2(clampf(head.x, r.position.x, r.end.x), r.end.y), head - Vector2(0, 2), Color(c, 0.8), 1.0, true)
-		draw_string(f, r.position + Vector2(6, 14), u.tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, c)
 
 
 ## Barricades and whatever else the squad has to keep standing.

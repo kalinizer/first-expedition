@@ -8,13 +8,30 @@ The rule: CC0, public domain or our own work. A new asset gets its row here in t
 | Tool | Used for | Licence |
 |---|---|---|
 | Godot 4.8 | The engine, shipped with the game | MIT |
-| Blender 5.3.1 | Building pieces (`tools/world/pieces.py`). Only a tool: what it makes is ours | GPL-3.0-or-later |
+| Blender 5.3.1 | Building pieces (`tools/world/pieces.py`) and everybody who walks (`tools/figures`). Only a tool: what it makes is ours | GPL-3.0-or-later |
 | Python, NumPy, Pillow | Baking textures and cutting sounds | PSF, BSD-3-Clause, MIT-CMU |
 | FFmpeg | Reading recordings and writing Ogg Vorbis. Only a tool | LGPL-2.1-or-later, parts GPL |
 
 ## Models
 
 All building pieces, props and plants are our own, made by `tools/world/pieces.py`.
+
+People, goblins, beasts, their clothes, hair, armour and weapons are our own, made by `tools/figures`. Two things under them come from others:
+
+| What | Source | Author | Licence |
+|---|---|---|---|
+| The bare body everybody starts from, and its shapes for age and build | [MakeHuman base mesh and targets](https://static.makehumancommunity.org/), through MPFB | MakeHuman Community | CC0 1.0 |
+| The two heads that `tools/figures/heads/take.py` takes apart and `vhead.py` reshapes | HairSample_Male and HairSample_Female, sample models of VRoid Studio, marked CC0 in the files themselves | pixiv Inc., VRoid Project | CC0 1.0 |
+
+The finely made heroes (`assets/star`, made by `tools/hero`) wears clothes, armour, swords and ornaments of our own. Under them:
+
+| What | Source | Author | Licence |
+|---|---|---|---|
+| Face with its expressions, the upper neck, skin and eye pictures, and the cap | Sakurada_Fumiriya (men) and Sendagaya_Shino (women); the shapes only of Darkness_Shibu, Sendagaya_Shibu and Vita for other women's faces (`KINDS` in `tools/hero/face.py`), sample models of VRoid Studio, `licenseName` CC0 in the file itself | pixiv Inc., VRoid Project | CC0 1.0 |
+| The body under the clothes, `tools/hero/flesh.py` | [MakeHuman base mesh and targets](https://static.makehumancommunity.org/), through MPFB | MakeHuman Community | CC0 1.0 |
+| All locks of hair, chosen, moved and cut by `tools/hero/hair.py` | HairSample_Male, Sakurada_Fumiriya, Sendagaya_Shino, Darkness_Shibu, Victoria_Rubin and Vita, sample models of VRoid Studio, marked CC0 in the files themselves | pixiv Inc., VRoid Project | CC0 1.0 |
+
+VRoid's other samples, AvatarSample_A to C, are not CC0 and are not used. `tools/hero/vrm.py` refuses a file that does not say CC0. `tools/hero/setup.py` names the exact place, version and checksum of every source file.
 
 ## Fonts
 

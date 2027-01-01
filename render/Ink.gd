@@ -45,14 +45,13 @@ static func table() -> ImageTexture3D:
 	return _table
 
 
-## One colour of the picture as it comes out. Shadows fall away early and lean violet, the middle keeps its colour a
-## little greyed, and what is bright stays bright. Red is spared the greying.
+## One colour of the picture as it comes out. Shadows lean violet and stay shadows, but a dark coat keeps its colour: everything under
+## a third of full light used to lose half of what it had, and that is where nearly all clothes, leather and fur are.
 static func grade(c: Color) -> Color:
 	var l: float = c.r * 0.3 + c.g * 0.55 + c.b * 0.15
-	var red: float = clampf((c.r - maxf(c.g, c.b)) * 2.5, 0.0, 1.0)
-	var keep: float = lerpf(0.72, 1.05, red)
+	var keep: float = lerpf(0.98, 1.12, smoothstep(0.10, 0.45, l))
 	var out: Color = Color(l + (c.r - l) * keep, l + (c.g - l) * keep, l + (c.b - l) * keep)
-	var hold: float = lerpf(0.42, 1.08, smoothstep(0.06, 0.46, l))
-	var tint: Color = SHADE.lerp(LIGHT, smoothstep(0.0, 0.75, l)) * l * 1.15
-	out = out.lerp(tint, 0.22) * hold
+	var hold: float = lerpf(0.74, 1.06, smoothstep(0.0, 0.34, l))
+	var tint: Color = SHADE.lerp(LIGHT, smoothstep(0.0, 0.75, l)) * l * 1.2
+	out = out.lerp(tint, lerpf(0.26, 0.10, smoothstep(0.05, 0.5, l))) * hold
 	return Color(clampf(out.r, 0.0, 1.0), clampf(out.g, 0.0, 1.0), clampf(out.b, 0.0, 1.0))

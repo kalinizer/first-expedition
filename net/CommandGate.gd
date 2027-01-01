@@ -17,7 +17,7 @@ const COMMANDS: Dictionary = {
 	"finish_expedition": [], "resolve_decision": ["word"], "enshrine_from_armory": ["count"], "give_gift": ["word", "word"], "compose_stone": [],
 	"craft_item": ["word"], "use_item": ["word", "word"], "start_dig": ["word"], "restore_ward": ["count"], "use_ruin": ["word", "word"],
 	"seek_engraving": ["word", "word"], "assign_terrace": ["word", "count"], "follow": ["word"], "spar": ["word", "word"], "sell_stones": ["count"], "turn_decree": ["word"],
-	"appoint": ["word", "word"], "wear": ["word", "count"], "set_overtime": ["word", "flag"], "dispatch_trainee": ["word"], "wait_until_dawn": [],
+	"appoint": ["word", "word"], "wear": ["word", "count"], "dress_up": ["word", "look"], "keep_outfit": ["look"], "drop_outfit": ["count"], "set_overtime": ["word", "flag"], "dispatch_trainee": ["word"], "wait_until_dawn": [],
 	"hold_funeral": ["word"], "ask_not_to_swear": ["word"], "salin_switch": ["word", "flag"], "name_moment": ["count", "text"], "seat_table": ["words"], "watched_fight": ["words"], "swear_oath": ["word"], "enter_test_room": ["people"],
 	"ask_about": ["count", "word"], "set_right": ["count", "word", "word"], "ask_school": ["word", "word"], "try_school": ["word", "word", "word", "word"],
 	"market_buy": ["word", "count"], "market_sell": ["word", "count"], "steer": ["count"], "send_food": ["word"], "set_guarded": ["word", "flag"], "answer_proposal": ["word", "flag"], "hear": ["word"],
@@ -106,6 +106,8 @@ static func _read(kind: String, v: Variant) -> Variant:
 			return v if word(v) else null
 		"text":
 			return v if v is String and (v as String).length() <= 60 else null
+		"look":
+			return v if v is String and (v == "" or not StarLook.read((v as String).left(201)).is_empty()) else null
 		"count":
 			return int(v) if whole(v, 0, MOST) else null
 		"share":

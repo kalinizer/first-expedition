@@ -1,5 +1,7 @@
 # HANDOFF
 
+**Working on how heroes look? Read `HEROES_HANDOFF.md`: the approved style, how the models are built, and what is left.**
+
 **Carrying on? Start with `docs/CONTINUE.md`: the current state, the next step and the commands. The branch notes below are history.**
 
 A Godot 4.8 game, written in typed GDScript. You are the Master behind a phone client: you summon people who cannot be replaced, house and

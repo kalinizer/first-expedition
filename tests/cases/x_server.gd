@@ -561,6 +561,8 @@ func _every_command() -> void:
 						args.append(rng.randf01())
 					"flag":
 						args.append(rng.chance(0.5))
+					"look":
+						args.append(StarLook.text(StarLook.dressed(StarLook.plain(), StarLook.SETS.values()[rng.range_i(0, 4)])) if rng.chance(0.8) else "")
 					"people":
 						args.append(ids(s, rng.range_i(1, 3) if args.size() < 4 else 0))
 					"words":

@@ -2,8 +2,7 @@ class_name CombatHUD extends Control
 ## Boss bar or objective on top, five cards bottom left, Command Energy, orders and the shop bottom right.
 
 const HINT_TOP: float = 48.0           # under the clock; under the boss bar when there is one
-const HINT_TOP_BOSS: float = 82.0
-const ORDER: float = 58.0              # how wide an order is
+const HINT_TOP_BOSS: float = 62.0
 
 signal settings_requested()
 
@@ -14,7 +13,8 @@ var _title: Label
 var _clock: Label
 var _cards: HBoxContainer
 var _right: VBoxContainer
-var _arc: CeArc
+var _arc: CommandBar
+var words_lane: HBoxContainer          # over the thumb row, for buttons 48 tall. Empty it takes no room
 var _flare: Button
 var _evac: Button
 var _pause: Button
@@ -92,13 +92,18 @@ func _ready() -> void:
 	_cards.offset_left = 12
 	_cards.offset_bottom = -12
 	add_child(_cards)
-	_arc = CeArc.new()
-	_flare = _order("Flare 40", "flare", _flare_now)
-	_evac = _order("Evacuate 80", "exit", _evacuate)
-	_evac.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_shop = _order("Shop drop", "drop", _open_shop)
-	_stance = _order("", "plan", _choose_stance)
-	_hold = _order("Hold back", "hand", _hold_back)
+	_arc = CommandBar.new()
+	_flare = UiKit.button("Flare 40", "on", _flare_now, "flare")
+	_evac = UiKit.button("Evacuate 80", "", _evacuate, "exit")
+	_shop = UiKit.button("Shop drop", "", _open_shop, "drop")
+	for b: Button in [_flare, _evac]:
+		b.custom_minimum_size = Vector2(124, 50)
+	_shop.custom_minimum_size = Vector2(104, 48)
+	_stance = UiKit.button("", "", _choose_stance, "plan")
+	_stance.custom_minimum_size = Vector2(104, 48)
+	_hold = UiKit.button("Hold back", "", _hold_back, "hand")
+	_hold.custom_minimum_size = Vector2(124, 48)
+	_hold.size_flags_horizontal = Control.SIZE_SHRINK_END
 	_ground = UiKit.button("", "", _use_ground, "flare")
 	_ground.custom_minimum_size = Vector2(150, 48)
 	_leave = UiKit.button("Leave", "", _choose_leaving, "drop")
@@ -130,22 +135,7 @@ func _ready() -> void:
 	_hint.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_hint.visible = false
 	add_child(_hint)
-
-
-## A sign with its words under it. Small to look at, and still as high as a thumb needs.
-func _order(text: String, sign: String, on_press: Callable) -> Button:
-	var b: Button = UiKit.button(text, "", on_press, sign)
-	b.custom_minimum_size = Vector2(ORDER, UiKit.TOUCH)
-	b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
-	b.alignment = HORIZONTAL_ALIGNMENT_CENTER
-	b.add_theme_font_size_override("font_size", 12)
-	b.add_theme_constant_override("icon_max_width", 17)
-	for state: String in ["normal", "hover", "pressed", "disabled"]:
-		var plate: StyleBox = UiKit.cut(Color(UiKit.SLATE, {"normal": 0.80, "disabled": 0.55}.get(state, 0.94)))
-		plate.set_content_margin_all(1.0)
-		b.add_theme_stylebox_override(state, plate)
-	return b
+	FightLook.dress(self)
 
 
 func open(simulator: CombatSimulator, arena: ArenaView) -> void:
@@ -190,7 +180,7 @@ func open(simulator: CombatSimulator, arena: ArenaView) -> void:
 ## What the overlay must not write over, in screen units: names and tags keep out of these.
 func covered() -> Array[Rect2]:
 	var out: Array[Rect2] = []
-	for c: Control in [_title, _clock, _pause, _boss, _cards, _right, _tray, _hint, _rooms, _parley]:
+	for c: Control in [_title, _clock, _pause, _boss, _cards, _right, _tray, _hint, _rooms, _parley, _evac]:
 		if c != null and is_instance_valid(c) and c.is_visible_in_tree() and c.modulate.a > 0.1:
 			out.append(c.get_global_rect())
 	if _salin != null:
@@ -556,7 +546,7 @@ func _toggle_pause() -> void:
 
 
 func _build_pause_card() -> Control:
-	var words: String = "No orders while time stands still.\n\nOn each card: the large bar is health, the thin blue one is breath, violet is fear, and the five marks are what is left of the weapon.\n\nAn arrow costs 25 Command, a flare 40, evacuation 80."
+	var words: String = "No orders while time stands still.\n\nOn each strip: the bar at the foot is health, the thin line under it breath, and violet rising is fear. Crossed swords mean a weapon nearly gone. Tap somebody to see it all.\n\nAn arrow costs 25 Command, a flare 40, evacuation 80."
 	var text: Label = UiKit.para(words, 13)
 	text.custom_minimum_size.x = 280
 	var card: PanelContainer = UiKit.card(UiKit.col([UiKit.label("Paused", 30, UiKit.TEXT, "title"), text,

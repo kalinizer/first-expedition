@@ -100,9 +100,8 @@ func _refresh() -> void:
 	_plan = TacticsOverlay.fit(_plan, _squad)
 	_support = _support.filter(func(id: String) -> bool: return not _squad.has(id) and s.support_objection(id) == "")
 	var objections: Dictionary = s.squad_objections(_squad, _leader)
-	_cols.add_child(UiKit.grow(_about_floor(s), 0.52))
-	_cols.add_child(UiKit.hairline(true))
-	_cols.add_child(UiKit.grow(_people(s, objections), 1.6))
+	_cols.add_child(UiKit.grow(ExpeditionPage.on(self).about(_about_floor(s), _floor), 0.9 if size.x > 850.0 else 0.78))
+	_cols.add_child(UiKit.grow(ExpeditionPage.on(self).people(_people(s, objections)), 1.6))
 
 
 ## Left: what is behind the door, and what it pays.
@@ -341,10 +340,9 @@ func _on_the_stair() -> bool:
 
 ## Right: five places, everybody else below them, and the door.
 func _people(s: GameSession, objections: Dictionary) -> Control:
-	var places: HBoxContainer = UiKit.row([], 6)
-	places.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var places: LeanRow = LeanRow.new()
 	for i: int in 5:
-		places.add_child(UiKit.grow(_place(_h(_squad[i]), objections) if i < _squad.size() else _empty_place()))
+		places.add_child(UiKit.grow(_place(_h(_squad[i]), objections) if i < _squad.size() else ExpeditionPage.empty_place()))
 	var bench: GridContainer = GridContainer.new()
 	bench.columns = 4 if size.x > 860.0 else 3
 	for gap: String in ["h_separation", "v_separation"]:
@@ -465,9 +463,8 @@ func _warning(h: HeroData) -> String:
 func _place(h: HeroData, objections: Dictionary) -> Control:
 	var leads: bool = _leader == h.hero_id
 	var trouble: String = "Will not go" if objections.has(h.hero_id) else _warning(h)
-	# Stars and level stand under the card, by the crown: every line on the card itself covers more of the face
 	var rank: HBoxContainer = UiKit.row([UiKit.stars(h.star_rank, 13 if h.star_rank < 5 else 10), UiKit.label("Lv %d" % h.level, 13, UiKit.SOFT)], 5)
-	var words: VBoxContainer = UiKit.col([UiKit.named(h.given_name(), 20)], -4)
+	var words: VBoxContainer = UiKit.col([rank, UiKit.named(h.given_name(), 20)], -4)
 	if trouble != "":
 		var said: Label = UiKit.label(trouble, 13, UiKit.RED)
 		said.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -479,10 +476,6 @@ func _place(h: HeroData, objections: Dictionary) -> Control:
 	words.offset_right = -6
 	words.offset_bottom = -6
 	plate.low_shade = true
-	if trouble != "":
-		var mark: TextureRect = UiKit.glyph("alert", 20, UiKit.RED)
-		mark.position = Vector2(6, 8)
-		plate.add_child(mark)
 	var b: Button = HeroPlate.pressable(plate, false, func() -> void:
 		_squad.erase(h.hero_id)
 		_pick_leader()
@@ -491,30 +484,7 @@ func _place(h: HeroData, objections: Dictionary) -> Control:
 	var crown: Button = UiKit.sign_button("crown", "Leader" if leads else "Lead", func() -> void:
 		_leader = h.hero_id
 		_refresh(), 22.0)
-	(crown.get_child(0) as Control).position.y -= 9.0
-	rank.alignment = BoxContainer.ALIGNMENT_CENTER
-	rank.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	rank.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	crown.add_child(rank)
-	(crown.get_child(0) as Control).self_modulate = UiKit.GOLD if leads else Color("5a4b4b")
-	if leads:
-		var under: StyleBoxFlat = UiKit.box(Color(UiKit.GOLD, 0.10), UiKit.GOLD, 0, 0.0, 0)
-		under.border_width_bottom = 2
-		crown.add_theme_stylebox_override("normal", under)
-		crown.add_theme_stylebox_override("hover", under)
-	return UiKit.col([b, crown], 2)
-
-
-static func _empty_place() -> Control:
-	var p: Control = Control.new()
-	p.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	p.draw.connect(func() -> void:
-		var r: Rect2 = Rect2(Vector2.ONE, p.size - Vector2.ONE * 2.0)
-		for side: Array in [[r.position, Vector2(r.end.x, r.position.y)], [Vector2(r.end.x, r.position.y), r.end], [r.end, Vector2(r.position.x, r.end.y)], [Vector2(r.position.x, r.end.y), r.position]]:
-			p.draw_dashed_line(side[0], side[1], UiKit.LINE, 1.0, 5.0)
-		p.draw_texture_rect(UiKit.glyph_texture("person"), Rect2(p.size / 2.0 - Vector2(14, 14), Vector2(28, 28)), false, UiKit.LINE))
-	p.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	return p
+	return ExpeditionPage.stand(b, crown, leads)
 
 
 ## Somebody who is staying, as a chip in the row below.
@@ -576,7 +546,7 @@ func _choose_floor(f: int) -> void:
 ## The floor's name. It opens the Tower, cut open.
 func _floor_picker() -> Control:
 	var b: Button = UiKit.button("Floor %d" % _floor if not SideDoors.is_door(_floor) else str(SideDoors.row(_floor)["short"]), "", func() -> void: _open_map(_floor), "tower")
-	b.custom_minimum_size = Vector2(150, UiKit.TOUCH)
+	b.custom_minimum_size = Vector2(100, UiKit.TOUCH)
 	b.accessibility_description = "All floors"
 	return b
 
