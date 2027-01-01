@@ -702,6 +702,10 @@ func speak_for(dead: String, who: String) -> Dictionary:
 	return _done(session.speak_for(dead, who), "speak_for", [dead, who])
 
 
+func say_goodbye(id: String) -> Dictionary:
+	return _done(session.say_goodbye(id), "say_goodbye", [id])
+
+
 func read_diary(id: String) -> Dictionary:
 	return _done(session.read_diary(id), "read_diary", [id])
 

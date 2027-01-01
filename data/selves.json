@@ -468,5 +468,79 @@
    "{who} brought {thing} down and found it a place."
   ],
   "page": "Keeps one thing from each floor: {n} so far. The newest is {thing}."
+ },
+ "patch": {
+  "under": 0.6,
+  "most": 3,
+  "page": [
+   "Patched in one place.",
+   "Patched in two places.",
+   "Patched in three places. Nothing of it is new."
+  ],
+  "said": [
+   "{who} sewed a patch over the tear. It does not match.",
+   "{who} mended the cloth with what there was.",
+   "{who}'s coat has a pale square on it now.",
+   "{who} patched it. The colour is wrong and they do not care."
+  ]
+ },
+ "laugh": {
+  "apart": 4,
+  "near": 0.35,
+  "turn": 9.0,
+  "escape": [
+   "{who} looks at the hole in their sleeve and laughs until they have to sit down.",
+   "{who} starts laughing on the stairs, about nothing but still having legs.",
+   "{who} tries to tell how close it was and cannot get it out for laughing.",
+   "{who} laughs, loud, and the yard turns to look."
+  ],
+  "hair": [
+   "{who} sees {whom}'s new hair and laughs across the yard.",
+   "{who} laughs at {whom}'s head, kindly, for a long while.",
+   "{who} takes one look at {whom} and has to turn away.",
+   "{who} is still laughing about {whom}'s hair at the well."
+  ],
+  "shout": "Ha ha!"
+ },
+ "ill": {
+  "from_day": 40,
+  "apart": 60,
+  "elder_one_in": 20,
+  "other_one_in": 600,
+  "days": 7,
+  "kinds": [
+   {
+    "id": "chest",
+    "said": "{who} has a cough that will not leave. The others have moved them to the warm end.",
+    "cause": "A winter in the chest",
+    "page": "{who} is in bed with their chest. It is not getting better."
+   },
+   {
+    "id": "fever",
+    "said": "{who} did not get up. There is a fever, and it is not coming down.",
+    "cause": "A fever",
+    "page": "{who} has a fever that does not break."
+   },
+   {
+    "id": "age",
+    "said": "{who} sat down in the afternoon and needed help to stand.",
+    "cause": "Old age",
+    "page": "{who} is very tired, in the way that sleep does not mend."
+   }
+  ],
+  "left": "{n} days, perhaps.",
+  "button": "Sit with them",
+  "sat": "You sat with {who}.",
+  "gone": "{who} died in their own bed, in the night.",
+  "last": [
+   "\"Don't let the fire go out.\"",
+   "\"You were better company than a wall of glass has any right to be.\"",
+   "\"Tell them the good cup is theirs.\"",
+   "\"I am not afraid. I thought I would be.\"",
+   "\"Look after the small one.\"",
+   "\"It was a strange place to end up. I liked it.\"",
+   "\"Stay until I am asleep.\"",
+   "\"My boots will fit somebody.\""
+  ]
  }
 }

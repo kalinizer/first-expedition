@@ -106,6 +106,8 @@ var _work: Node3D                      # what the dead left half done
 var _signs: Node3D                     # the places that go by a dead name
 var _sill: Node3D                      # one thing from every floor, in a row
 var _on_sill: int = 0
+var _laughing: String = ""             # who laughs this hour
+var _laugh: Label3D
 var _left_out: Array[Dictionary] = []  # {node, hour}: what somebody dropped where they stopped working
 var _wraps: Dictionary = {}            # hero id -> the cloth round their head since they nearly died
 var _heard_at: float = -10.0           # when the last habit was heard, so that a full yard is not a din
@@ -200,6 +202,8 @@ func _wish(h: HeroData) -> String:
 				c["hold"] = 0.9
 			return "Carry %d" % int(c.get("trip", 0))
 		return "Visit %s %s" % [_visits[h.hero_id]["kind"], _visits[h.hero_id]["at"]]
+	if not Selves.sick(h).is_empty():
+		return "Sleep"
 	if _evening_out(h):
 		return "Lanterns"
 	var saver: String = _beside(h)
@@ -382,11 +386,15 @@ func _look_around(s: GameSession) -> void:
 		return
 	_asked_at = now
 	_habits.clear()
+	_laughing = ""
 	for h: HeroData in s.heroes:
 		_habits[h.hero_id] = Mannerisms.of(s, h).map(func(id: String) -> Dictionary: return Mannerisms.row(id)) + [Quirks.knack(s, h)]
 		var noisy: Dictionary = Selves.noise(s, h)
 		if not (noisy.get("habit", {}) as Dictionary).is_empty():
 			_habits[h.hero_id].append(noisy["habit"])
+		if int(h.selves.get("laughed", -1)) == s.clock.hours:
+			_habits[h.hero_id] = [{"id": "laugh", "on": "any", "doing": "laughs", "face": "sides", "every": 5, "lasts": 2.5}]
+			_laughing = h.hero_id
 	_seats.clear()
 	var things: Array = []
 	var table: Array[Dictionary] = Supper.seats(s)
@@ -470,6 +478,26 @@ func _drop(at: Vector3) -> void:
 	_left_out.append({"node": node, "hour": GameState.session.clock.hours})
 	while _left_out.size() > 12:
 		(_left_out.pop_front()["node"] as Node).queue_free()
+
+
+## Laughter has no recording here, so it is seen: the words over their head, and whoever stands near turns to look (see _step).
+func _heard_laughing(s: GameSession) -> void:
+	if _laugh == null:
+		_laugh = Label3D.new()
+		_laugh.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		_laugh.font = UiKit.font("title")
+		_laugh.font_size = 44
+		_laugh.outline_size = 14
+		_laugh.pixel_size = 0.014
+		_laugh.text = str(Selves.table()["laugh"]["shout"])
+		add_child(_laugh)
+	var who: Dictionary = actors.get(_laughing, {})
+	_laugh.visible = not who.is_empty() and (who["path"] as Array).is_empty() and who["do"] != "sleep" and fmod(_lived, 7.0) < 2.5
+	if not _laugh.visible:
+		return
+	var eye: MasterCamera = get_viewport().get_camera_3d() as MasterCamera
+	_laugh.position = (who["pos"] as Vector3) + Vector3(0, OVER_HEAD * SIZE - 0.6, 0)
+	_laugh.pixel_size = 0.014 * (1.0 if eye == null else clampf(eye.distance / 30.0, 0.3, 1.0))      # as speech does
 
 
 func _pick_up(s: GameSession) -> void:
@@ -799,6 +827,7 @@ func _process(real: float) -> void:
 		figures.light_with(citadel.burning_lamps)
 	_put_pips()
 	sparks.draw(delta, bolts)
+	_heard_laughing(s)
 	figures.finish(delta)
 	marks.finish()
 
@@ -847,6 +876,10 @@ func _step(h: HeroData, a: Dictionary, delta: float) -> void:
 			a["face"] = a["look"]
 		else:
 			_pose(h, a)
+		if actors.has(_laughing) and _laugh != null and _laugh.visible and h.hero_id != _laughing and a["do"] in ["stand", "talk"]:
+			var to: Vector3 = (actors[_laughing]["pos"] as Vector3) - (a["pos"] as Vector3)
+			if to.length() < float(Selves.table()["laugh"]["turn"]):
+				a["face"] = Vector2(to.x, to.z).normalized()
 		if not r.is_empty():
 			_act_habit(h, a, r, delta)
 		return

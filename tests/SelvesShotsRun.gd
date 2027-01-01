@@ -27,6 +27,7 @@ func run(of: SceneTree, a: PackedStringArray) -> void:
 	await _hands()
 	await _page()
 	await _sill()
+	await _worn()
 
 
 ## Two of the same person's weapon, in the right hand and in the left, side by side.
@@ -130,3 +131,43 @@ func _sill() -> void:
 		await tree.process_frame
 	await look("sill", CitadelCrowd.SILL + Vector3(0, 0, -2.5), 9.0)
 	await look("yard", Vector3(-3, 0, 12), 32.0)
+
+
+## Patched cloth, seen from the front, and somebody laughing with somebody turning to look.
+func _worn() -> void:
+	main.hud.visible = false
+	var h: HeroData = s.heroes[0]
+	var o: HeroData = s.heroes[1]
+	h.visual.erase("left")
+	h.selves = {"patches": 3, "laughed": s.clock.hours + 1}
+	s.clock.hours += 1
+	for one: HeroData in s.heroes:
+		one.activity = "Talk"
+		one.selves.erase("ill")
+	main.crowd._worn.clear()
+	main.crowd.settle()
+	for i: int in 10:
+		main.crowd._process(0.02)
+		await tree.process_frame
+	var at: Vector3 = Vector3(0, 0, 20)
+	var k: int = 0
+	for one: HeroData in [h, o]:
+		var actor: Dictionary = main.crowd.actors[one.hero_id]
+		actor["pos"] = at + Vector3(k * 2.4 - 1.2, 0, 0)
+		actor["path"] = []
+		actor["do"] = "stand"
+		actor["look"] = Vector2(0, 1)
+		actor["face"] = Vector2(0, 1)
+		actor["goal"] = main.crowd._wish(one)
+		actor["spot"] = actor["pos"]
+		k += 1
+	main.crowd._lived = 0.5
+	main.camera.goal_focus = at + Vector3(0, 0, -4.5)
+	main.camera.goal_distance = 10.0
+	main.camera.snap()
+	for i: int in 30:
+		main.crowd._lived = 0.5
+		main.crowd._process(0.0)
+		await tree.process_frame
+	print("SHOTS laughing=", main.crowd._laughing, " id=", h.hero_id, " label=", main.crowd._laugh.visible if main.crowd._laugh != null else "none", " do=", main.crowd.actors[h.hero_id]["do"], " at ", main.crowd._laugh.position if main.crowd._laugh != null else Vector3.ZERO)
+	await shot("patched")

@@ -16,6 +16,8 @@ func run() -> void:
 	_questions()
 	_words()
 	_collecting()
+	_patches()
+	_dying_at_home()
 	Sound.muted = false
 	finished = true
 
@@ -108,6 +110,20 @@ func _finishing() -> void:
 			crowd._process(0.1)
 		check(crowd.actors[ways["tidy"].hero_id]["state"] == "kneel", "the tidy one kneels to put things back", str(crowd.actors[ways["tidy"].hero_id]["state"]))
 		check(not crowd._left_out.is_empty(), "the other leaves them lying")
+		var merry: HeroData = s.heroes[0]
+		s.clock.hours += 1
+		merry.selves["laughed"] = s.clock.hours
+		_walk(crowd)
+		crowd._lived = 0.5
+		var near: Array = []
+		for i: int in 2:
+			crowd._process(0.0)
+		for id: String in crowd.actors:
+			var a: Dictionary = crowd.actors[id]
+			var to: Vector3 = crowd.actors[merry.hero_id]["pos"] - a["pos"]
+			if id != merry.hero_id and a["do"] in ["stand", "talk"] and (a["path"] as Array).is_empty() and to.length() < 9.0:
+				near.append((a["face"] as Vector2).dot(Vector2(to.x, to.z).normalized()) > 0.99)
+		check(crowd._laugh.visible and not near.has(false), "laughter is seen, and those near turn to it", "%d near" % near.size())
 		s.clock.hours += 2
 		crowd._process(0.1)
 		check(crowd._left_out.is_empty(), "until somebody has picked them up")
@@ -214,3 +230,53 @@ func _collecting() -> void:
 	Selves.after(s, {"survivors": [], "dead": [], "outcome": "clear", "floor": 3, "first_clear": false})
 	same(Selves.on_the_sill(s), 3, "not twice from the same floor")
 	check(" ".join(Selves.lines(s, who)).contains(who.selves["things"][-1]["thing"]), "their page names the newest")
+
+
+func _patches() -> void:
+	var s: GameSession = raid(93)
+	var u: CombatUnit = s.raid.in_it(0)[0]
+	var h: HeroData = u.hero
+	var before: String = Carriage.cut(h)
+	u.hp = u.max_hp * 0.2
+	Selves.after(s, {"survivors": [h.hero_id], "dead": [], "outcome": "clear", "floor": 1})
+	same(int(h.selves.get("patches", 0)), 1, "a bad fight leaves a tear to patch")
+	check(Carriage.cut(h) != before and Carriage.cut(h).contains("patch1"), "and the figure wears it", Carriage.cut(h))
+	check(Selves.lines(s, h).has(Selves.table()["patch"]["page"][0]), "the page says so")
+	check(h.selves.has("laughed"), "and having nearly not come down, they laugh")
+	s.clock.hours += 24
+	Selves.after(s, {"survivors": [h.hero_id], "dead": [], "outcome": "clear", "floor": 1})
+	same(int(h.selves["laughed"]), s.clock.hours - 24, "seldom: not again the next day")
+	for i: int in 5:
+		Selves.after(s, {"survivors": [h.hero_id], "dead": [], "outcome": "clear", "floor": 1})
+	same(int(h.selves["patches"]), 3, "never more than three patches")
+
+
+func _dying_at_home() -> void:
+	var s: GameSession = _home(1771, 10)
+	var early: int = s.heroes.size()
+	_days(s, 30)
+	check(s.heroes.size() == early and not s.heroes.any(func(h: HeroData) -> bool: return h.selves.has("ill")), "nobody sickens in the first weeks")
+	var who: HeroData = null
+	for i: int in 400:
+		_days(s, 1)
+		for h: HeroData in s.heroes:
+			if not Selves.sick(h).is_empty():
+				who = h
+		if who != null:
+			break
+	check(who != null, "in time somebody falls ill", str(s.clock.day()))
+	if who == null:
+		return
+	var id: String = who.hero_id
+	check(not s.start_expedition(1, [id], id)["ok"], "who does not go to the Tower")
+	check(not Selves.illness_lines(s, who).is_empty(), "their page says how it is")
+	check(s.say_goodbye(id)["ok"], "there is time to sit with them")
+	check(not s.say_goodbye(id)["ok"], "once")
+	var word: String = Selves.sick(who)["word"]
+	_days(s, int(Selves.table()["ill"]["days"]))
+	check(s.hero(id) == null, "and then they die, at home")
+	var f: Dictionary = s.memorial.of(id)
+	check(f.get("way", "") == "home" and word.contains(str(f.get("last_words", "?"))), "the wall keeps what was said", str(f.get("cause", "")))
+	var n: int = s.heroes.size()
+	_days(s, 50)
+	same(s.heroes.size(), n, "and it is long before anybody else")

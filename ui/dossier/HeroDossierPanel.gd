@@ -170,6 +170,13 @@ static func _keep_off_the_face(plate: HeroPlate, line: Label, whole: String) -> 
 
 ## Their question to you, with what you can answer.
 func _asks(c: VBoxContainer, h: HeroData) -> void:
+	var ill: Array[String] = Selves.illness_lines(GameState.session, h)
+	if not ill.is_empty():
+		c.add_child(UiKit.para("\n".join(ill), 15, UiKit.MARK))
+		if not Selves.sick(h).has("word"):
+			c.add_child(UiKit.button(str(Selves.table()["ill"]["button"]), "", func() -> void:
+				GameState.say_goodbye(h.hero_id)
+				refresh()))
 	var q: Dictionary = Selves.question(str(h.selves.get("ask", "")))
 	if q.is_empty():
 		return
@@ -200,6 +207,8 @@ func _diary(c: VBoxContainer, h: HeroData) -> void:
 ## What they need and where they work.
 func _orders(c: VBoxContainer, s: GameSession, h: HeroData) -> void:
 	_now(c, s, h)
+	for line: String in Selves.illness_lines(s, h):
+		c.add_child(_fact("cross", line, UiKit.RED))
 	if s.appraisal_eye().has(h.hero_id):
 		c.add_child(_fact("eye", "The one who knows your side of the glass keeps looking at them.", UiKit.VIOLET))
 	for i: String in h.persistent_injuries:

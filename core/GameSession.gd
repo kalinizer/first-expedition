@@ -1248,6 +1248,10 @@ func strike_name(dead: String) -> Dictionary:
 	return Burial.strike(self, dead)
 
 
+func say_goodbye(id: String) -> Dictionary:
+	return Selves.say_goodbye(self, id)
+
+
 func read_diary(id: String) -> Dictionary:
 	return Selves.read_diary(self, id)
 
@@ -2469,6 +2473,8 @@ func start_expedition(floor_num: int, squad: Array[String], leader_id: String, p
 		var h: HeroData = hero(id)
 		if h == null or members.has(h):
 			return no("Someone on that list is not here")
+		if not Selves.sick(h).is_empty():
+			return no("%s is ill and is not going anywhere" % h.given_name())
 		members.append(h)
 	var refusals: Dictionary = squad_objections(squad, leader_id)
 	if not refusals.is_empty():
@@ -2479,6 +2485,8 @@ func start_expedition(floor_num: int, squad: Array[String], leader_id: String, p
 	for id: String in second:
 		if squad.has(id) or second.count(id) > 1:
 			return no("Nobody can be in two places")
+		if hero(id) != null and not Selves.sick(hero(id)).is_empty():
+			return no("%s is ill and is not going anywhere" % hero(id).given_name())
 		if support_objection(id) != "":
 			return no("Somebody at the portal cannot go: %s" % support_objection(id).to_lower())
 	var up: bool = stair and not second.is_empty()

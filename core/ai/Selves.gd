@@ -30,6 +30,7 @@ static func dawn(s: GameSession) -> void:
 	_grating(s)
 	_asking(s)
 	_teaching(s)
+	_sickness(s)
 
 
 ## What they cannot help doing and can be heard: one of the noise kinds, or {}.
@@ -114,6 +115,8 @@ static func _haircut(s: GameSession) -> void:
 	head.selves["cut_by"] = who.given_name()
 	head.add_stress(float(r["stress"]))
 	_say(s, r["said"], "cut said %d" % s.clock.day(), {"who": who.given_name(), "whom": head.given_name()})
+	if _of(s, "funny %d" % s.clock.day(), 3) == 0:
+		_laugh(s, s.heroes.filter(func(h: HeroData) -> bool: return h != head and h != who), "hair", {"whom": head.given_name()})
 
 
 # ------------------------------------------------------------------ three lines after every trip
@@ -121,6 +124,7 @@ static func _haircut(s: GameSession) -> void:
 ## Whoever came home writes. What is in it comes from what happened and how they stand.
 static func after(s: GameSession, r: Dictionary) -> void:
 	_bring(s, r)
+	_torn(s, r)
 	var t: Dictionary = table()["diary"]
 	var how: String = "death" if not (r["dead"] as Array).is_empty() else "won" if r["outcome"] == "clear" else "lost"
 	for id: String in r["survivors"]:
@@ -243,6 +247,116 @@ static func on_the_sill(s: GameSession) -> int:
 	return n
 
 
+# ------------------------------------------------------------------ patches, and laughing
+
+## Whoever came down badly used has a tear to mend, with whatever cloth there is. One who nearly did not come down may laugh at it.
+static func _torn(s: GameSession, r: Dictionary) -> void:
+	if s.raid == null:
+		return
+	var t: Dictionary = table()["patch"]
+	var close: Array = []
+	for u: CombatUnit in s.raid.units:
+		var h: HeroData = null if u.hero == null else s.hero(u.hero.hero_id)
+		if h == null or not (r["survivors"] as Array).has(h.hero_id):
+			continue
+		if u.ratio() < float(t["under"]) and int(h.selves.get("patches", 0)) < int(t["most"]):
+			h.selves["patches"] = int(h.selves.get("patches", 0)) + 1
+			_say(s, t["said"], "patch %s %d" % [h.hero_id, s.clock.hours], {"who": h.given_name()})
+		if u.ratio() < float(table()["laugh"]["near"]) and (r["dead"] as Array).is_empty():
+			close.append(h)
+	_laugh(s, close, "escape", {})
+
+
+## Seldom: not again for some days, whoever it was.
+static func _laugh(s: GameSession, of: Array, why: String, words: Dictionary) -> void:
+	var t: Dictionary = table()["laugh"]
+	if of.is_empty() or s.heroes.any(func(h: HeroData) -> bool: return h.selves.has("laughed") and s.clock.hours - int(h.selves["laughed"]) < int(t["apart"]) * 24):
+		return
+	var who: HeroData = of[_of(s, "laughs %d" % s.clock.hours, of.size())]
+	who.selves["laughed"] = s.clock.hours
+	who.add_stress(-6.0)
+	_say(s, t[why], "ha %d" % s.clock.hours, words.merged({"who": who.given_name()}))
+
+
+# ------------------------------------------------------------------ a death at home
+
+static func sick(h: HeroData) -> Dictionary:
+	return h.selves.get("ill", {})
+
+
+static func _kind_of_illness(id: String) -> Dictionary:
+	for k: Dictionary in table()["ill"]["kinds"]:
+		if k["id"] == id:
+			return k
+	return {}
+
+
+## Seldom. The old first, and now and then somebody who is not. One at a time, and a long while between.
+static func _sickness(s: GameSession) -> void:
+	var t: Dictionary = table()["ill"]
+	var day: int = s.clock.day()
+	for h: HeroData in s.heroes.duplicate():
+		if not sick(h).is_empty():
+			if day >= int(sick(h)["until"]):
+				_die_at_home(s, h)
+			return
+	if day < int(t["from_day"]) or s.heroes.size() < 4 \
+			or s.memorial.fallen.any(func(f: Dictionary) -> bool: return f.get("way", "") == "home" and day - int(f["day"]) < int(t["apart"])):
+		return
+	for h: HeroData in s.heroes:
+		var old: bool = Dna.elder(h.visual) or h.age() >= 55
+		if h.activity == "Tower" or Masters.away(s, h) or s.trial.get("hero_id", "") == h.hero_id:
+			continue
+		if _rng(s, "ill %s %d" % [h.hero_id, day]).range_i(1, int(t["elder_one_in" if old else "other_one_in"])) != 1:
+			continue
+		var kind: String = "age" if old else str(t["kinds"][_of(s, "which ill " + h.hero_id, 2)]["id"])
+		h.selves["ill"] = {"kind": kind, "until": day + int(t["days"])}
+		h.station = "barracks"
+		s.say(str(_kind_of_illness(kind)["said"]).format({"who": h.given_name()}), "grief")
+		return
+
+
+## What the page says while there is time.
+static func illness_lines(s: GameSession, h: HeroData) -> Array[String]:
+	if sick(h).is_empty():
+		return []
+	var t: Dictionary = table()["ill"]
+	var out: Array[String] = [str(_kind_of_illness(sick(h)["kind"])["page"]).format({"who": h.given_name()}), str(t["left"]).format({"n": maxi(1, int(sick(h)["until"]) - s.clock.day())})]
+	if sick(h).has("word"):
+		out.append(str(sick(h)["word"]))
+	return out
+
+
+## The Master stays a while. Once: what is said then is what is kept.
+static func say_goodbye(s: GameSession, id: String) -> Dictionary:
+	var h: HeroData = s.hero(id)
+	if h == null or sick(h).is_empty() or sick(h).has("word"):
+		return s.no("There is nothing more to say")
+	var t: Dictionary = table()["ill"]
+	var ill: Dictionary = sick(h)
+	ill["word"] = str(t["last"][_of(s, "last " + id, (t["last"] as Array).size())])
+	h.favorability = clampf(h.favorability + 5.0, 0.0, 100.0)
+	s.say(str(t["sat"]).format({"who": h.given_name()}), "bond")
+	return GameSession.OK
+
+
+static func _die_at_home(s: GameSession, h: HeroData) -> void:
+	var ill: Dictionary = sick(h)
+	var kind: Dictionary = _kind_of_illness(ill["kind"])
+	var story: Dictionary = {"way": "home", "how": str(table()["ill"]["gone"]).format({"who": h.given_name()}), "mourners": s._grieve(h, ""),
+		"last_words": str(ill.get("word", "")).trim_prefix("\"").trim_suffix("\""), "bed": h.terrace,
+		"unfinished": "" if Nature.goal_done(h) else str(Nature.goal(h)["left"]), "things": h.selves.get("things", [])}
+	s.memorial.record_death(h, s.world_of(h).world_name, s.clock.day(), str(kind["cause"]), 0, story)
+	s.say(story["how"], "grief")
+	Nature.inherit(s, h)
+	Mornings.buried(s, h)
+	s.leave_things(h)
+	if s.decision.get("subject", "") == h.hero_id:
+		s.decision = {}
+	s._remove(h)
+	s.bonds.forget(h.hero_id)
+
+
 # ------------------------------------------------------------------ a question about you
 
 static func question(id: String) -> Dictionary:
@@ -310,6 +424,8 @@ static func lines(s: GameSession, h: HeroData) -> Array[String]:
 	var things: Array = h.selves.get("things", [])
 	if not things.is_empty():
 		out.append(str(table()["things"]["page"]).format({"n": things.size(), "thing": things[-1]["thing"]}))
+	if int(h.selves.get("patches", 0)) > 0:
+		out.append(str(table()["patch"]["page"][int(h.selves["patches"]) - 1]))
 	for a: Dictionary in (h.selves.get("answers", []) as Array).slice(-2):
 		out.append(str(table()["question"]["told"]).format({"who": h.given_name(), "answer": question(a["q"])["answers"][int(a["a"])]["say"]}))
 	return out

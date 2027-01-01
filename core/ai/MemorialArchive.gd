@@ -28,7 +28,7 @@ func record_word(row: Dictionary) -> void:
 	words.append(row.duplicate())
 
 
-## By whose hand it ended, where that matters to those who stay: "pad", "example", "altar", "chamber", or "" for the Tower. A row from
+## By whose hand it ended, where that matters to those who stay: "pad", "example", "altar", "chamber", "home" (of age or illness), or "" for the Tower. A row from
 ## before this was written down is known by its words.
 static func way(f: Dictionary) -> String:
 	if f.has("way"):

@@ -84,6 +84,8 @@ static func keep_colour(h: HeroData) -> Color:
 ## Haircut, face and marks, in the one word LiveFigures dresses somebody by.
 static func cut(h: HeroData) -> String:
 	var m: Array[String] = marks(h)
+	if int(h.selves.get("patches", 0)) > 0:           # over and above the two of the body: these are only cloth
+		m.append("patch%d" % mini(int(h.selves["patches"]), 3))
 	var plain: String = LiveFigures.cut_of(h.visual, h.star_rank)
 	return plain if m.is_empty() or plain == "" else plain + LiveFace.FIRST + ",".join(m)
 
