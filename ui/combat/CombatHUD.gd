@@ -39,6 +39,8 @@ var _hint_text: Label
 var _teaching: bool = false          # the first hint of all stays until it has been followed
 var _hint_fade: Tween
 var _pause_card: Control
+var reading: Control                    # what is read off an enemy while a finger rests on them
+var _was_paused: bool = false
 var _sure_until: int = 0
 var _shop_slow: bool = false          # the shop started this slow-mo, so the shop ends it
 var _captions: VBoxContainer           # short words for the sounds that matter, on the left edge
@@ -551,6 +553,25 @@ func _squad_middle() -> Vector2:
 	for u: CombatUnit in squad:
 		mid += u.pos / squad.size()
 	return mid
+
+
+# ------------------------------------------------------------------ reading an enemy
+
+## Time stands still for as long as the finger is down.
+func read_enemy(u: CombatUnit, finger: Vector2 = Vector2.ZERO) -> void:
+	close_reading()
+	_was_paused = GameState.paused
+	GameState.paused = true
+	reading = EnemyReading.card(u, finger.x < get_viewport_rect().size.x / 2.0)
+	add_child(reading)
+
+
+func close_reading() -> void:
+	if reading == null:
+		return
+	reading.queue_free()
+	reading = null
+	GameState.paused = _was_paused
 
 
 # ------------------------------------------------------------------ pause

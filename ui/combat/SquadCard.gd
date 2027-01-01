@@ -246,12 +246,12 @@ func _draw_front() -> void:
 	_text("strong" if says != "" else "title", Vector2(5, 55), says if says != "" else unit.label, 14 if says != "" else 15, ink if says != "" else UiKit.TEXT, w - 8)
 	if all or unit.ratio() < 0.995:
 		_text("mono", Vector2(6, FOOT - 3.0), str(ceili(unit.hp)), 20, UiKit.RED if low else UiKit.TEXT, w - 7, HORIZONTAL_ALIGNMENT_RIGHT, 6)
-	c.draw_colored_polygon(_piece(4, 58.5, w - 4, 63), Color("3a3033"))
 	var room: float = w - 8.0
-	if _trail > unit.ratio() + 0.005:
-		c.draw_colored_polygon(_piece(4, 58.5, 4 + room * clampf(_trail, 0.0, 1.0), 63), Color("ff9a80"))
-	if unit.ratio() > 0.01:
-		c.draw_colored_polygon(_piece(4, 58.5, 4 + room * clampf(unit.ratio(), 0.0, 1.0), 63), UiKit.RED if low else UiKit.TEXT)
+	var step: float = (room + 2.0) / FightLettering.PIECES
+	var left: int = FightLettering.pieces(unit.ratio(), FightLettering.PIECES)
+	var lost: int = FightLettering.pieces(_trail, FightLettering.PIECES)      # what has just gone stays pale for a moment
+	for i: int in FightLettering.PIECES:
+		c.draw_colored_polygon(_piece(4 + i * step, 58.5, 4 + (i + 1) * step - 2.0, 63), (UiKit.RED if low else UiKit.TEXT) if i < left else Color("ff9a80") if i < lost else Color("3a3033"))
 	c.draw_colored_polygon(_piece(4, 64.3, 4 + maxf(1.0, room * clampf(unit.wind / 100.0, 0.0, 1.0)), 65.6), UiKit.RED if unit.winded else UiKit.BLUE)
 	if can_act():                          # what a flare would set off
 		var at: Vector2 = Vector2(LEAN + 9.0, 11.0)

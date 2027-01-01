@@ -983,6 +983,26 @@ func pan_by(ground: Vector3) -> void:
 
 
 ## Whether a point of the screen is at one of those who take orders.
+## The enemy under a finger, when it is nearer to them than to anybody of the squad, or null.
+func foe_at(screen: Vector2, reach: float) -> CombatUnit:
+	var foes: int = 0 if sim.mock_side == "monsters" else 1
+	var best: CombatUnit = null
+	var near: float = reach
+	var ours: float = INF
+	for u: CombatUnit in sim.units:
+		if not u.active() or u.hidden or u.team == foes and not _lit(to3(u.pos)):
+			continue
+		var feet: Vector2 = camera.unproject_position(to3(u.last_pos.lerp(u.pos, 0.5)))
+		var top: Vector2 = camera.unproject_position(to3(u.pos, 1.9))
+		var d: float = Geometry2D.get_closest_point_to_segment(screen, feet, top).distance_to(screen)
+		if u.team != foes:
+			ours = minf(ours, d)
+		elif d < near:
+			near = d
+			best = u
+	return best if best != null and near < ours else null
+
+
 func on_squad(screen: Vector2, reach: float) -> bool:
 	for u: CombatUnit in sim.living(1 if sim.mock_side == "monsters" else 0):
 		var feet: Vector2 = camera.unproject_position(to3(u.last_pos.lerp(u.pos, 0.5)))
