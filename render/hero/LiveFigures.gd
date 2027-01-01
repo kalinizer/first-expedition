@@ -35,6 +35,7 @@ const SWEEPS: Dictionary = {"weapon_swing": 1.0, "low_cut": 1.0, "pole_sweep": 1
 const POLES: Array[String] = ["spear", "fork", "staff", "crook", "standard", "banner"]
 const LEGS: Array[String] = ["thigh_l", "calf_l", "foot_l", "ball_l", "thigh_r", "calf_r", "foot_r", "ball_r"]
 const FINGERS: Array[String] = ["index", "middle", "ring", "pinky", "thumb"]
+const TRUNK: Array = [["pelvis", Vector3.ZERO, 0.15], ["spine_02", Vector3.ZERO, 0.14], ["spine_03", Vector3(0, 0.1, 0), 0.15], ["head", Vector3(0, 0.1, 0), 0.12]]          # bone, from it, how thick: what a shield goes round
 const LOOSE: Array[String] = ["skirt", "cape", "scarf", "hair_", "sleeve"]
 const LIMBS: Array = [["thigh_l", "calf_l", 0.105], ["thigh_r", "calf_r", 0.105], ["calf_l", "foot_l", 0.085], ["calf_r", "foot_r", 0.085]]
 ## How the head of the drawn figures is put together here.
@@ -74,6 +75,9 @@ class Kind:
 	var reaches: Dictionary = {}     # movement and weapon -> where it lands, see reach_of
 	var shaft: Array = []            # a shaft in the right fist: [a point on it, its direction], in the space of that hand
 	var fist: Vector3                # where it goes through the left one
+	var palms: Dictionary = {}       # "l" and "r" -> Hands.Palm
+	var moved: Dictionary = {}       # a piece -> how it was brought into the fist, in the space of the hand
+	var shield: Basis                # see Hands.shield_of
 	var worn: Dictionary = {}        # which pieces -> [mesh, {bone name: true}, tip of the weapon]
 
 
@@ -125,6 +129,14 @@ class Body:
 	var both: bool = false               # holds a shaft in both hands
 	var other: int = -1                  # the left hand
 	var shield: Guard.Hold               # the shield arm, while it is at a blow
+	var carries: int = -1                # the bone of the shield they have
+	var plate: AABB                      # how large that is, see Hands.shield
+	var trunk: Array = []
+	var eased: Dictionary = {}           # see Hands.softly
+	var beside: float = 0.0              # 1: the shield hangs at their side
+	var grips: Array = ["", ""]          # what the right hand and the left are closed on: "hold", "fist" or nothing
+	var closes: Array = []               # fingers on their way: [bone, from, to]
+	var closed: float = 1.0
 	var slopes: Slopes.Hold              # how the feet sit when the ground beside them is not level
 	var asked: String = ""               # the layers and cut that the four below were worked out for
 	var acts: Dictionary = {}            # state -> which movement that is
@@ -518,7 +530,7 @@ static func _kind(called: String) -> Kind:
 	for i: int in k.skin.get_bind_count():
 		if k.skin.get_bind_name(i) == &"neck_01": k.neck.x = i
 		if k.skin.get_bind_name(i) == &"spine_03": k.neck.y = i
-	_fists(k, one.find_children("*", "Skeleton3D", true, false)[0])
+	_fists(k, one)
 	# From here on only the bones and the movements of that scene are needed. Without its meshes the card does not have to hold every
 	# piece of clothing there is, only what somebody wears
 	var all: Array[Node] = one.find_children("*", "MeshInstance3D", true, false)
@@ -533,32 +545,131 @@ static func _kind(called: String) -> Kind:
 	return k
 
 
-## How a shaft lies in the right fist, read off the spear, and the same in a mirror for the left: the body is the same on both sides at rest.
-static func _fists(k: Kind, bones: Skeleton3D) -> void:
-	var r: int = bones.find_bone("hand_r")
-	var l: int = bones.find_bone("hand_l")
-	if r < 0 or l < 0 or not k.pieces.has("main_spear"):
+## How things lie in the hands of this kind, see Hands. Whatever it was born with is moved into the fist here; what it borrows, by StarLook.
+static func _fists(k: Kind, scene: Node) -> void:
+	var bones: Skeleton3D = scene.find_children("*", "Skeleton3D", true, false)[0]
+	for side: String in ["r", "l"]:
+		var h: Hands.Palm = Hands.palm(bones, side)
+		if h == null:
+			return
+		k.palms[side] = h
+		var rest: Transform3D = bones.get_bone_global_rest(bones.find_bone("hand_" + side))
+		for p: String in k.pieces:
+			if p.begins_with("main_") and p != "main_bow" and side == "r" or p.begins_with("wear_sword_") and side == "r" or p in ["main_bow", "off_sabre"] and side == "l":
+				k.moved[p] = Hands.into_fist(h, _forged(k, p, h, rest), h.along)
+				k.pieces[p] = _carried(k, k.pieces[p], "hand_" + side, rest * (k.moved[p] as Transform3D) * rest.affine_inverse())
+	for p: String in k.pieces:
+		if p in ["wraps_l", "wraps_r"]:                    # was a ball round the hand: a closed fist needs none, only linen round the palm
+			var side: String = p.right(1)
+			k.pieces[p] = _sewn_on(k, _cut_off(k, k.pieces[p], "hand_" + side), Hands.linen(k.palms[side]), bones, "hand_" + side, (k.pieces[p][Mesh.ARRAY_COLOR] as PackedColorArray)[0])
+		elif p.begins_with("off_") and p != "off_sabre" and p != "off_wraps" and k.pieces.has("main_club"):
+			k.pieces[p] = _sewn_on(k, k.pieces[p], Hands.bar(k.palms["l"]), bones, "hand_l", (k.pieces["main_club"][Mesh.ARRAY_COLOR] as PackedColorArray)[0])
+	k.shaft = [(k.palms["r"] as Hands.Palm).at, (k.palms["r"] as Hands.Palm).along]
+	k.fist = (k.palms["l"] as Hands.Palm).at
+	var bone: int = bones.find_bone("shield")
+	if bone < 0 or not k.spans.has("block"):
 		return
-	var at: PackedVector3Array = k.pieces["main_spear"][Mesh.ARRAY_VERTEX]
-	var tip: Vector3 = _far_end(at)
-	var end: Vector3 = tip
-	for v: Vector3 in at:
-		if v.distance_squared_to(tip) > end.distance_squared_to(tip):
-			end = v
-	var middle: Vector3 = Vector3.ZERO                    # of the last few corners, or the line would run along the edge of the shaft
+	var t: float = k.start + float(k.spans["block"][0]) + float(k.spans["block"][1]) * 0.5
+	var root: Node3D = bones
+	for i: int in k.clip.get_track_count():
+		var path: NodePath = k.clip.track_get_path(i)
+		if k.clip.track_get_type(i) != Animation.TYPE_ROTATION_3D:
+			continue
+		if path.get_subname_count() > 0:
+			bones.set_bone_pose_rotation(bones.find_bone(path.get_subname(0)), k.clip.rotation_track_interpolate(i, t))
+	var has: Basis = Basis.IDENTITY                     # by hand: a skeleton that is not in the picture yet does not do it
+	var up: int = bone
+	while up >= 0:
+		has = Basis(bones.get_bone_pose_rotation(up)) * has
+		up = bones.get_bone_parent(up)
+	while root != null and root != scene:
+		has = root.transform.basis * has
+		root = root.get_parent() as Node3D
+	k.shield = Hands.shield_of(has)
+	bones.reset_bone_poses()
+
+
+## Where the middle of the shaft of a piece is as it was made, in the space of the hand.
+static func _forged(k: Kind, p: String, h: Hands.Palm, rest: Transform3D) -> Vector3:
+	var made: Vector3 = Hands.forged(h)
+	if not p.begins_with("wear_sword_"):
+		return made
+	var middle: Vector3 = Vector3.ZERO                  # hers lay four centimetres beside the fist
 	var n: int = 0
-	for v: Vector3 in at:
-		if v.distance_to(end) < 0.07:
-			middle += v
+	for v: Vector3 in k.pieces[p][Mesh.ARRAY_VERTEX]:
+		var off: Vector3 = rest.affine_inverse() * v - made
+		if absf(off.dot(h.along)) < 0.05:
+			middle += off - h.along * h.along.dot(off)
 			n += 1
-	end = middle / n
-	var rest: Transform3D = bones.get_bone_global_rest(r)
-	var dir: Vector3 = (tip - end).normalized()
-	var on: Vector3 = end + dir * dir.dot(rest.origin - end)
-	k.shaft = [rest.affine_inverse() * on, (rest.basis.inverse() * dir).normalized()]
-	var ml: Vector3 = on
-	ml.x = -ml.x
-	k.fist = bones.get_bone_global_rest(l).affine_inverse() * ml
+	return made + middle / maxi(n, 1)
+
+
+## Without what hangs on one bone.
+static func _cut_off(k: Kind, a: Array, bone: String) -> Array:
+	a = a.duplicate()
+	var bones: PackedInt32Array = a[Mesh.ARRAY_BONES]
+	var each: int = bones.size() / (a[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+	var keep: PackedInt32Array = PackedInt32Array()
+	var tris: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+	for i: int in range(0, tris.size(), 3):
+		if k.skin.get_bind_name(bones[tris[i] * each]) != StringName(bone):
+			keep.append_array([tris[i], tris[i + 1], tris[i + 2]])
+	a[Mesh.ARRAY_INDEX] = keep
+	return a
+
+
+## And with something more on a bone: [corners in its space, normals, triangles].
+static func _sewn_on(k: Kind, a: Array, more: Array, skeleton: Skeleton3D, bone: String, color: Color) -> Array:
+	a = a.duplicate()
+	var rest: Transform3D = skeleton.get_bone_global_rest(skeleton.find_bone(bone))
+	var at: PackedVector3Array = (a[Mesh.ARRAY_VERTEX] as PackedVector3Array).duplicate()
+	var normal: PackedVector3Array = (a[Mesh.ARRAY_NORMAL] as PackedVector3Array).duplicate()
+	var c: PackedColorArray = (a[Mesh.ARRAY_COLOR] as PackedColorArray).duplicate()
+	var bones: PackedInt32Array = (a[Mesh.ARRAY_BONES] as PackedInt32Array).duplicate()
+	var weights: PackedFloat32Array = (a[Mesh.ARRAY_WEIGHTS] as PackedFloat32Array).duplicate()
+	var flat: PackedVector2Array = (a[Mesh.ARRAY_TEX_UV] as PackedVector2Array).duplicate()
+	var deep: PackedVector2Array = (a[Mesh.ARRAY_TEX_UV2] as PackedVector2Array).duplicate()
+	var tris: PackedInt32Array = (a[Mesh.ARRAY_INDEX] as PackedInt32Array).duplicate()
+	var n: int = at.size()
+	var each: int = bones.size() / n
+	var bind: int = LiveMarks._bone(k, bone)
+	for i: int in (more[0] as PackedVector3Array).size():
+		var v: Vector3 = rest * (more[0][i] as Vector3)
+		at.append(v)
+		normal.append((rest.basis * (more[1][i] as Vector3)).normalized())
+		c.append(color)
+		flat.append(Vector2(v.x, v.y))
+		deep.append(Vector2(v.z, 0.0))
+		for j: int in each:
+			bones.append(bind if j == 0 else 0)
+			weights.append(1.0 if j == 0 else 0.0)
+	for j: int in more[2]:
+		tris.append(j + n)
+	a[Mesh.ARRAY_VERTEX] = at
+	a[Mesh.ARRAY_NORMAL] = normal
+	a[Mesh.ARRAY_COLOR] = c
+	a[Mesh.ARRAY_BONES] = bones
+	a[Mesh.ARRAY_WEIGHTS] = weights
+	a[Mesh.ARRAY_TEX_UV] = flat
+	a[Mesh.ARRAY_TEX_UV2] = deep
+	a[Mesh.ARRAY_INDEX] = tris
+	return a
+
+
+## The corners that hang on one bone, moved.
+static func _carried(k: Kind, a: Array, bone: String, by: Transform3D) -> Array:
+	a = a.duplicate()
+	var at: PackedVector3Array = (a[Mesh.ARRAY_VERTEX] as PackedVector3Array).duplicate()
+	var normal: PackedVector3Array = (a[Mesh.ARRAY_NORMAL] as PackedVector3Array).duplicate()
+	var bones: PackedInt32Array = a[Mesh.ARRAY_BONES]
+	var each: int = bones.size() / at.size()
+	for i: int in at.size():
+		if k.skin.get_bind_name(bones[i * each]) == StringName(bone):
+			at[i] = by * at[i]
+			normal[i] = by.basis * normal[i]
+	a[Mesh.ARRAY_VERTEX] = at
+	a[Mesh.ARRAY_NORMAL] = normal
+	return a
 
 
 static func _shapes_of(mesh: ArrayMesh, at: PackedVector3Array) -> Dictionary:
@@ -816,6 +927,7 @@ func _wear(b: Body, pieces: Array[String], key: String) -> void:
 		for l: String in ["upperarm_l", "upperarm_r"]:
 			b.bones.set_bone_pose_position(b.bones.find_bone(l), b.bones.get_bone_rest(b.bones.find_bone(l)).origin * LiveBuild.shoulders(build.x, build.y, _kind(b.kind).woman))
 	b.tip = b.bones.get_bone_global_rest(b.hand).affine_inverse() * (made[2] as Vector3) if b.hand >= 0 and (made[2] as Vector3).is_finite() else Vector3.INF
+	_holds(b, pieces)
 	b.chains.clear()
 	if b.bones.find_bone("skirt_0_0") < 0:
 		return
@@ -827,6 +939,76 @@ func _wear(b: Body, pieces: Array[String], key: String) -> void:
 	_chain(b, "sleeve_l_", 2, made[1])
 	_chain(b, "sleeve_r_", 2, made[1])
 	_chain(b, "hair_", 3, made[1])
+
+
+## Which of their hands are closed, and whether a shield sits on one.
+func _holds(b: Body, pieces: Array[String]) -> void:
+	b.grips = ["", ""]
+	b.carries = -1
+	if _kind(b.kind).palms.is_empty():
+		return
+	for p: String in pieces:
+		var plain: String = p.trim_prefix("main_other:").trim_prefix("other:")
+		if plain == "main_bow" or plain == "off_sabre":
+			b.grips[1] = "hold"
+		elif plain == "wraps_r":
+			b.grips[0] = "fist"
+		elif plain == "wraps_l":
+			b.grips[1] = "fist"
+		elif plain.begins_with("off_"):
+			b.grips[1] = "hold"
+			b.carries = b.bones.find_bone("shield")
+			b.plate = _plate(b.kind, plain)
+			if b.trunk.is_empty():
+				for t: Array in TRUNK:
+					if b.bones.find_bone(t[0]) >= 0:
+						b.trunk.append([b.bones.find_bone(t[0]), t[1], t[2] * (0.87 if _kind(b.kind).woman else 1.0)])
+		elif plain.begins_with("main_"):
+			b.grips[0] = "hold"
+	b.act = ""                           # the fingers close on it with the next movement
+
+
+static var _plates: Dictionary = {}
+
+
+## How large a shield is: x across, y to the enemy, z up, from the fist that holds it.
+static func _plate(kind: String, p: String) -> AABB:
+	var of: Kind = _kind(kind)
+	if not of.pieces.has(p):
+		of = _kind("man")
+	if not _plates.has([kind, p]) and of.pieces.has(p):
+		var bind: int = LiveMarks._bone(of, "shield")
+		var to: Transform3D = Transform3D(of.shield.inverse(), Vector3.ZERO) * of.skin.get_bind_pose(bind)
+		var at: PackedVector3Array = of.pieces[p][Mesh.ARRAY_VERTEX]
+		var on: PackedInt32Array = of.pieces[p][Mesh.ARRAY_BONES]
+		var big: AABB = AABB(to * at[0], Vector3.ZERO)
+		for i: int in at.size():
+			if on[i * (on.size() / at.size())] == bind:
+				big = big.expand(to * at[i])
+		_plates[[kind, p]] = big
+	return _plates.get([kind, p], AABB())
+
+
+## Fingers get where they are wanted bit by bit: as the clip has them, or round what they hold.
+func _close(b: Body, k: Kind, time: float, changed: bool, second: bool, delta: float) -> void:
+	if changed:
+		b.closes.clear()
+		for r: Array in b.turn_fingers:
+			b.closes.append([r[1], b.bones.get_bone_pose_rotation(r[1]), k.clip.rotation_track_interpolate(r[0], time)])
+		for side: int in 2:
+			var how: String = b.grips[side] if b.grips[side] != "" or side == 0 or not second else "hold"
+			if how == "":
+				continue
+			var palm: Hands.Palm = k.palms["r" if side == 0 else "l"]
+			for f: Array in palm.hold if how == "hold" else palm.fist:
+				for c: Array in b.closes:
+					if c[0] == f[0]:
+						c[2] = f[1]
+		b.closed = 0.0
+	if b.closed < 1.0:
+		b.closed = minf(1.0, b.closed + delta * Hands.CLOSES)
+		for c: Array in b.closes:
+			b.bones.set_bone_pose_rotation(c[0], (c[1] as Quaternion).slerp(c[2], b.closed))
 
 
 ## What each thing that hangs is made of: [how firmly it keeps its cut where it is sewn on, and at its end; how much of its speed it keeps
@@ -997,6 +1179,8 @@ func add(who: Variant, layers: Array[String], row: int, at: Vector3, state: Stri
 	b.node.transform = Transform3D(_stands(at) * lies * Basis(Vector3.UP, b.yaw).scaled(Vector3.ONE * size), at + _lean * Vector3(0, b.hop * size, 0))
 	if layers.has("body_warg_rider"):
 		_rider(who, b, row, at, state, t, face, delta, flash, fade, glow, size, opts)
+	elif opts.has("lies"):
+		b.node.transform = Transform3D(Basis(Vector3.UP, b.yaw), at) * _lying(b, layers[0]) * (_between(b) * b.bones.get_bone_global_pose(b.other if layers[0] == "main_bow" else b.hand)).affine_inverse()
 	elif opts.has("sits_on"):            # the seat is where the hips have to be
 		b.node.position += (opts["sits_on"] as Vector3) - b.node.transform * _between(b) * b.bones.get_bone_global_pose(b.bones.find_bone("pelvis")).origin
 	if b.lands:
@@ -1114,6 +1298,37 @@ static func _both(layers: Array[String]) -> bool:
 	return pole
 
 
+static var _flat: Dictionary = {}
+
+
+## From the hand that would hold a weapon to the ground it lies on: along x, its broad side down.
+func _lying(b: Body, p: String) -> Transform3D:
+	if not _flat.has([b.kind, p]):
+		var k: Kind = _kinds[b.kind]
+		var bind: int = LiveMarks._bone(k, "hand_l" if p == "main_bow" else "hand_r")
+		var from: Array = k.pieces.get(p, [])
+		if from.is_empty() or k.palms.is_empty() or bind < 0:
+			return Transform3D.IDENTITY
+		var h: Hands.Palm = k.palms["l" if p == "main_bow" else "r"]
+		var on: PackedInt32Array = from[Mesh.ARRAY_BONES]
+		var each: int = on.size() / (from[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+		var at: PackedVector3Array = PackedVector3Array()
+		var wide: Vector3 = Vector3.ZERO
+		for i: int in (from[Mesh.ARRAY_VERTEX] as PackedVector3Array).size():
+			if on[i * each] == bind:
+				at.append(k.skin.get_bind_pose(bind) * (from[Mesh.ARRAY_VERTEX][i] as Vector3) - h.at)
+				var off: Vector3 = at[at.size() - 1] - h.along * h.along.dot(at[at.size() - 1])
+				if off.length_squared() > wide.length_squared():
+					wide = off
+		wide = wide.normalized()
+		var turn: Basis = Basis(h.along, wide.cross(h.along), wide).transposed()
+		var box: AABB = AABB(turn * at[0], Vector3.ZERO)
+		for v: Vector3 in at:
+			box = box.expand(turn * v)
+		_flat[[b.kind, p]] = Transform3D(turn, Vector3(-box.get_center().x, 0.01 - box.position.y, -box.get_center().z)) * Transform3D(Basis(), -h.at)
+	return _flat[[b.kind, p]]
+
+
 ## Gathers speed and loses it again, never past the goal, and always the short way round.
 func _turn(b: Body, goal: float, act: String, delta: float) -> void:
 	if Motion.on:
@@ -1210,8 +1425,6 @@ func _live(b: Body, act: String, t: float, delta: float, goal: float, eyes: floa
 			m.phase = t
 		b.act = act
 		b.time = t
-		for r: Array in b.turn_fingers:                    # a grip hardly changes within a movement
-			s.set_bone_pose_rotation(r[1], k.clip.rotation_track_interpolate(r[0], _clip_time(k, clip, t)))
 	elif bool(span[2]) or absf(t - b.time) < delta * 2.5:
 		b.time = t
 	else:
@@ -1267,6 +1480,7 @@ func _live(b: Body, act: String, t: float, delta: float, goal: float, eyes: floa
 		hop = (m.big - 1.0) * 0.13 * (0.5 - 0.5 * cos(b.time / long * 2.0 * TAU))
 	b.up = lerpf(b.up, hop, minf(1.0, delta * 20.0))
 	b.hop = b.up - m.buckle - (Motion.settle(m, s, _between(b), float(about["level"]), delta) if not sits and about.has("level") else 0.0)
+	_close(b, k, _clip_time(k, clip, t), changed, b.both and act in HOLDS, delta)
 	m.holds = move_toward(m.holds, 0.6 if act in ["idle", "idle_pole"] else 1.0 if STILL.has(act) else 0.35 if Motion.GAITS.has(act) else 0.0, delta * 4.0)
 	if not m.own.is_empty() and not sits:                # bent knees, and never while the legs are at work
 		b.hop -= float(m.own["low"]) * maxf(0.0, m.holds - 0.35) / 0.65
@@ -1290,6 +1504,11 @@ func _live(b: Body, act: String, t: float, delta: float, goal: float, eyes: floa
 		_guard(b, guard, stand * between, act == "death", delta)
 	if b.both and b.other >= 0:
 		Motion.grip(m, s, b.hand, b.other, k.shaft, k.fist, act in HOLDS, delta)
+	if b.carries >= 0 and b.other >= 0:
+		b.beside = move_toward(b.beside, 1.0 if act in ["idle", "idle_pole", "walk", "limp_walk"] else 0.0, delta * 3.5)
+		Hands.shield(s, b.other, b.carries, k.shield, k.palms["l"], b.plate, b.trunk, Hands.fallen(s, b.carries, k.shield) if act in ["death", "panicked", "sit"] else between.basis.orthonormalized().inverse() * Hands.facing(smoothstep(0.0, 1.0, b.beside)), b.eased, delta)
+		if b.hand >= 0 and b.tip.is_finite():
+			Hands.behind(s, b.hand, b.tip, b.carries, k.shield, b.plate, b.eased, delta)
 	if m.foot.size() >= 2 and not about.is_empty():
 		var i: int = int(fposmod(b.time / long, 1.0) * Motion.SAMPLES) if bool(span[2]) else mini(int(b.time / long * Motion.SAMPLES), Motion.SAMPLES - 1)
 		var down: Array = (about["down"] as Array).map(func(d: Array) -> bool: return d[i] and act != "death")
@@ -1351,9 +1570,7 @@ func _pose(b: Body, act: String, t: float, delta: float) -> void:
 		if stepping > 0.0 and b.legs.has(bone):
 			q = q.slerp(k.clip.rotation_track_interpolate(b.turn_of[i][0], step_time), stepping)
 		s.set_bone_pose_rotation(bone, b.was[i].slerp(q, mix) if mix < 1.0 else q)
-	if changed:                          # a grip hardly changes within a movement
-		for r: Array in b.turn_fingers:
-			s.set_bone_pose_rotation(r[1], k.clip.rotation_track_interpolate(r[0], time))
+	_close(b, k, time, changed, b.both and act in HOLDS, delta)
 	for r: Array in b.move_of:
 		var p: Vector3 = k.clip.position_track_interpolate(r[0], time)
 		s.set_bone_pose_position(r[1], (b.was_at[r[1]] as Vector3).lerp(p, mix) if mix < 1.0 else p)

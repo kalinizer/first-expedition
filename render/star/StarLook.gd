@@ -472,7 +472,16 @@ static func _borrowed(man: LiveFigures.Kind, k: LiveFigures.Kind, p: String) -> 
 			at[i] = moved / all
 	a[Mesh.ARRAY_VERTEX] = at
 	a[Mesh.ARRAY_BONES] = bones
-	return a
+	if p.begins_with("wraps") or p == "satchel" or p == "quiver" or p == "arrow" or not man.palms.has("r") or not k.palms.has("r"):
+		return a
+	var side: String = "l" if p in ["main_bow", "off_sabre"] else "r"          # her hand is smaller than his: what lay in his has to go into hers
+	var bind: int = LiveMarks._bone(k, "hand_" + side)
+	if p.begins_with("off_") and p != "off_sabre" or bind < 0:
+		return a
+	var his: Hands.Palm = man.palms[side]
+	var hers: Hands.Palm = k.palms[side]
+	var rest: Transform3D = k.skin.get_bind_pose(bind).affine_inverse()
+	return LiveFigures._carried(k, a, "hand_" + side, rest * Hands.into_fist(hers, his.at, his.along) * rest.affine_inverse())
 
 
 ## The colours of one look on the materials of the lighter copy.

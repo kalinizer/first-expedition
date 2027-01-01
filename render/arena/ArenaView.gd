@@ -24,6 +24,9 @@ const WIDE_FOE: float = 0.95
 const WIDE_MIXED: float = 1.10
 const DEEP: Vector2 = Vector2(1.3, 2.3)  # one behind the other: below x full room, above y none, both faces show anyway
 const STEP_MAX: float = 0.9
+const BODY_WIDE: float = 0.29             # from the middle of a body to its side, with what it wears, in metres
+const SHIELD_WIDE: float = 0.18          # and as much more with a shield
+const APART_MAX: float = 0.55
 const PLATE: Vector2 = Vector2(36, 21)   # a hero's plate, name and bar, in interface units
 const PLATE_FOE: Vector2 = Vector2(24, 5)
 const SWUNG: float = 8.0 / 12.0          # and where that animation ends
@@ -83,6 +86,8 @@ var _set_distance: float = 0.0
 var _age: float = 0.0
 var _scared: float = -1.0
 var _behind: Dictionary = {}        # uid -> true while somebody stands in front of this person
+var _alone: Dictionary = {}         # uid -> where they would be drawn if nobody else were there
+var _apart: Dictionary = {}         # uid -> how far from that, so that no body is in another, see bodies_apart
 var _aside: Dictionary = {}         # uid -> metres the picture steps sideways, see _spread
 var _boss_thin: float = 0.0         # how far the boss has dimmed while he hides someone
 var _breath: float = 0.0            # paces embers, dust and smoke
@@ -992,6 +997,41 @@ func _spread(delta: float) -> void:
 	for id: int in want:
 		var now: float = float(_aside.get(id, 0.0))
 		_aside[id] = lerpf(now, float(want[id]), 1.0 - exp(-delta * 5.0)) if _aside.has(id) else float(want[id])
+	var clear: Dictionary = bodies_apart(sim.units, _alone)
+	for id: int in clear:
+		_apart[id] = (_apart.get(id, Vector2.ZERO) as Vector2).lerp(clear[id], 1.0 - exp(-delta * 12.0))
+	_alone.clear()
+
+
+## Nobody stands in anybody else, also not in the middle of a step into a blow, which the rules know nothing of. Whoever strikes goes where
+## they strike; the one beside them makes room. {uid: metres over the ground}
+static func bodies_apart(units: Array[CombatUnit], meant: Dictionary) -> Dictionary:
+	var all: Array[CombatUnit] = []
+	var at: PackedVector2Array = []
+	var wide: PackedFloat32Array = []
+	var busy: PackedFloat32Array = []
+	for u: CombatUnit in units:
+		if u.active() and not u.hidden and meant.has(u.uid):
+			all.append(u)
+			at.append(Vector2(meant[u.uid].x, meant[u.uid].z))
+			wide.append(maxf(BODY_WIDE, u.radius * 0.8) + (SHIELD_WIDE if u.hero != null and str(u.hero.visual.get("off", "")).begins_with("off_") else 0.0))
+			busy.append(4.0 if u.boss else 3.0 if u.state in ["attack", "weapon_swing"] else 1.0)
+	var start: PackedVector2Array = at.duplicate()
+	for round_no: int in 6:
+		for i: int in all.size():
+			for j: int in range(i + 1, all.size()):
+				var off: Vector2 = at[i] - at[j]
+				var short: float = wide[i] + wide[j] - off.length()
+				if short <= 0.0:
+					continue
+				var way: Vector2 = off.normalized() if off.length() > 0.02 else Vector2(0, 1 if all[i].uid < all[j].uid else -1)
+				var share: float = busy[j] / (busy[i] + busy[j])
+				at[i] = start[i] + (at[i] + way * short * share - start[i]).limit_length(APART_MAX)
+				at[j] = start[j] + (at[j] - way * short * (1.0 - share) - start[j]).limit_length(APART_MAX)
+	var out: Dictionary = {}
+	for i: int in all.size():
+		out[all[i].uid] = at[i] - start[i]
+	return out
 
 
 func shown_position(uid: int) -> Vector3:
@@ -1295,7 +1335,7 @@ func _weapon_on_ground(at: Vector3, layer: String, color: Color) -> void:
 	if wink < 0.22:                  # a glint now and then says "take me" without shouting
 		fx.hold(Fx.SPARK, at + Vector3(0.12, 0.62, 0.1), Vector2.ONE * 0.6, color, wink / 0.22)
 	var parts: Array[String] = [layer if layer.begins_with("main_") else "main_" + layer]
-	people.add(["dropped", at], parts, Palettes.row_for("goblin"), at + Vector3(0, -0.10, 0), "idle", 0.0, Vector2.RIGHT, 0.0, 0.0, 0.0, 0.25)
+	people.add(["dropped", at], parts, Palettes.row_for("goblin"), at, "idle", 0.0, Vector2.RIGHT.rotated(at.x * 7.0 + at.z * 3.0), 0.0, 0.0, 0.0, 0.25, 1.0, {"lies": true})
 
 
 func _draw_shots() -> Array[Dictionary]:
@@ -1363,6 +1403,8 @@ func _draw_unit(u: CombatUnit, blend: float, delta: float) -> void:
 	var goes_for: CombatUnit = _goes_for(u)
 	var high: float = _step_in(u, goes_for, p, delta)
 	p += way3(_lunge.get(u.uid, Vector2.ZERO))
+	_alone[u.uid] = p
+	p += way3(_apart.get(u.uid, Vector2.ZERO))
 	if u.dead and not u.boss:
 		var gone: float = clampf(u.state_time / LIES, 0.0, 1.0)
 		p += to3((_blow.get(u.uid, -u.facing) as Vector2) * SLIDE * (1.0 - (1.0 - gone) * (1.0 - gone)))

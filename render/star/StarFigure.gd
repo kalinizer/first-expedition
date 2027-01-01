@@ -89,6 +89,8 @@ func _build() -> void:
 	for m: MeshInstance3D in one.find_children("*", "MeshInstance3D", true, false):
 		var n: String = m.name
 		_meshes[n] = m
+		if n.begins_with("wear_sword_"):
+			_into_fist(m, n)
 		m.lod_bias = 2.0
 		m.extra_cull_margin = 1.0
 		if DRAWN.has(n):
@@ -103,6 +105,17 @@ func _build() -> void:
 			m.material_override.render_priority = {"white": 0, "mouth": 0, "iris": 1, "shine": 2}.get(n, 3)          # all of it is see-through, so the order is not left to chance
 	(_meshes["wear_under"] as MeshInstance3D).material_override = _plain
 	wear(look)
+
+
+## The sword lies in the hand as it does on the copy that fights, see Hands.
+func _into_fist(m: MeshInstance3D, called: String) -> void:
+	var k: LiveFigures.Kind = LiveFigures._kind("star_her" if _her else "star")
+	if not k.moved.has(called) or m.skin == null:
+		return
+	m.skin = m.skin.duplicate()
+	for i: int in m.skin.get_bind_count():
+		if m.skin.get_bind_name(i) == &"hand_r" or m.skin.get_bind_name(i) == &"" and m.skin.get_bind_bone(i) == bones.find_bone("hand_r"):
+			m.skin.set_bind_pose(i, (k.moved[called] as Transform3D) * m.skin.get_bind_pose(i))
 
 
 ## Puts a look on. Only what differs is touched, so it can be called for every move of a slider.
@@ -212,6 +225,12 @@ func follow(b: LiveFigures.Body) -> void:
 	bones.global_transform = b.bones.global_transform
 	if posed > 0.0 and stances(_her).has(stance):
 		_stand(stances(_her)[stance], smoothstep(0.0, 1.0, posed))
+	if armed:
+		var k: LiveFigures.Kind = LiveFigures._kind("star_her" if _her else "star")
+		for f: Array in (k.palms["r"] as Hands.Palm).hold if k.palms.has("r") else []:
+			var i: int = bones.find_bone(b.bones.get_bone_name(f[0]))
+			if i >= 0:
+				bones.set_bone_pose_rotation(i, f[1])
 
 
 static var _stances: Dictionary = {}
