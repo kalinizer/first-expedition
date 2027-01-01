@@ -171,7 +171,7 @@ func _about_floor(s: GameSession) -> Control:
 	if not s.missions_open(_floor).is_empty():
 		c.add_child(_errands(s.missions_open(_floor)))
 	if StarRoad.hard_problem(s, _floor, _mission, _on_the_stair()) == "":
-		c.add_child(_harder(s))
+		_harder(s, c)
 	if not bp.guards.is_empty():
 		c.add_child(_light_feet())
 	if _mission != "" and not bp.ward.is_empty():
@@ -277,18 +277,19 @@ func _climbs_hard(s: GameSession) -> bool:
 	return _hard and StarRoad.hard_problem(s, _floor, _mission, _on_the_stair()) == ""
 
 
-## The same floor the hard way: one button, and what it is worth under it.
-func _harder(s: GameSession) -> Control:
+## The same floor the hard way: a button, and a line that says what it is worth.
+func _harder(s: GameSession, c: Control) -> void:
 	var t: Dictionary = StarRoad.table()["hard"]
 	var first: Dictionary = StarRoad.first_hard(s, _floor)
-	var more: Array[String] = ["%d%% more XP" % roundi((float(t["xp"]) - 1.0) * 100.0), "more gold and stones"]
+	var more: Array[String] = ["more gold and stones"]
 	if int(first.get("blank", 0)) > 0:
 		more.append("an Unlit Star")
 	if int(first.get("oil", 0)) > 0:
 		more.append("lamp oil, the first time")
-	return UiKit.col([UiKit.button("Hard climb", "on" if _hard else "", func() -> void:
+	c.add_child(UiKit.button("Hard climb, +%d%% XP" % roundi((float(t["xp"]) - 1.0) * 100.0), "on" if _hard else "", func() -> void:
 		_hard = not _hard
-		_refresh(), "skull"), UiKit.para("Everybody up there is %d%% stronger. It pays %s." % [roundi((float(t["might"]) - 1.0) * 100.0), ", ".join(more)], 13, UiKit.EMBER if _hard else UiKit.SOFT)], 4)
+		_refresh(), "skull"))
+	c.add_child(_note("skull", "Hard climb: everybody up there is %d%% stronger. It also pays %s." % [roundi((float(t["might"]) - 1.0) * 100.0), ", ".join(more)], UiKit.EMBER if _hard else UiKit.GOLD if not first.is_empty() else UiKit.SOFT))
 
 
 ## Whom the guards will hear, and what an arrow means in the dark.

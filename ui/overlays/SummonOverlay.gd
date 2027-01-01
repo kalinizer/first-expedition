@@ -41,6 +41,13 @@ func _refresh() -> void:
 	UiKit.clear(foot)
 	var s: GameSession = GameState.session
 	var said: String = ""
+	for star: int in [4, 3]:
+		if StarRoad.writs(s, star) > 0:
+			var banner: String = "writ_%d" % star
+			var use: Button = UiKit.button("Use a writ: %d stars" % star, "gold", _pull.bind(banner), "star")
+			use.custom_minimum_size.y = 50
+			use.disabled = s.can_summon(banner) != ""
+			body.add_child(UiKit.row([UiKit.grow(use), UiKit.label("%d left" % StarRoad.writs(s, star), 15, UiKit.SOFT)], 10))
 	for b: String in MoebiusSummoner.BANNERS:
 		var row: Dictionary = Tables.table("banners")[b]
 		var gems: bool = row["currency"] == "gems"
@@ -51,13 +58,6 @@ func _refresh() -> void:
 			body.add_child(UiKit.row([UiKit.glyph("alert", 18, UiKit.RED), UiKit.para(why.trim_suffix(".") + ".", 15, UiKit.TEXT)], 8))
 			said = why
 		body.add_child(UiKit.pad(part, 0, 2, 0, 10))
-	for star: int in [4, 3]:
-		if StarRoad.writs(s, star) > 0:
-			var banner: String = "writ_%d" % star
-			var use: Button = UiKit.button("Use a writ: %d stars" % star, "gold", _pull.bind(banner), "star")
-			use.custom_minimum_size.y = 50
-			use.disabled = s.can_summon(banner) != ""
-			body.add_child(UiKit.row([UiKit.grow(use), UiKit.label("%d left" % StarRoad.writs(s, star), 15, UiKit.SOFT)], 10))
 	body.add_child(UiKit.para("Three stars or more within %s." % ("the next summons" if StarRoad.until_sure(s) <= 1 else "%d summons" % StarRoad.until_sure(s)), 15, UiKit.SOFT))
 	var so_far: int = int(s.cursors.get("HERO", 0))
 	var other: String = Company.crack(s.root, s.clock.day(), s.company, "plaza")

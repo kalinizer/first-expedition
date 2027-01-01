@@ -51,7 +51,7 @@ func _chosen(s: GameSession, h: HeroData) -> Control:
 	if why == "":
 		why = StarRoad.problem(s, h, _along)
 	var rise: HBoxContainer = UiKit.row([UiKit.stars(h.star_rank, 20), UiKit.glyph("next", 18, UiKit.SOFT), UiKit.stars(h.star_rank + 1, 20)], 8)
-	var plate: HeroPlate = HeroPlate.make(h, Vector2(0, 108), UiKit.col([rise, UiKit.fit(h.hero_name, 24, UiKit.TEXT, "title")], -2))
+	var plate: HeroPlate = HeroPlate.make(h, Vector2(0, 84), UiKit.col([rise, UiKit.fit(h.hero_name, 24, UiKit.TEXT, "title")], -2))
 	plate.lean = 0.74
 	plate.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var go: Button = UiKit.button("Send in" if _armed != h.hero_id else "Press again. They may not come back", "danger", func() -> void:
@@ -63,16 +63,21 @@ func _chosen(s: GameSession, h: HeroData) -> Control:
 		if r["ok"]:
 			watch(r["trial"]), "door")
 	go.disabled = why != "" or s.busy() != ""
-	go.custom_minimum_size.y = 58
+	go.custom_minimum_size.y = 52
 	go.add_theme_font_size_override("font_size", 20)
 	var ready: bool = PromotionEngine.problem(h, 999) == ""
 	var said: VBoxContainer = UiKit.col([UiKit.para(why if why != "" else "%s: \"%s\"" % [Tables.word("fairy"), PromotionEngine.counsel(h, _along)], 15, UiKit.SOFT if why != "" else UiKit.MARK), _signs(h)], 8)
-	if ready:
-		said.add_child(_take(s, h))
+	for w: String in _along:             # nobody hovers on a phone
+		said.add_child(UiKit.para(_about(h, w), 14, UiKit.SOFT))
 	said.add_child(UiKit.para("They come back with one more star, or not at all. You hold the light: face every room with them, and they come back either way.", 15))
 	var words: Control = UiKit.scroll(said)          # a small screen scrolls this, and the button stays where it is
 	words.size_flags_stretch_ratio = 1.1
-	return UiKit.col([plate, words, UiKit.row([UiKit.label("Costs", 15, UiKit.FAINT), UiKit.cost("stone", "%d of your %d" % [need, s.citadel.stones], s.citadel.stones >= need)], 8), go], 8)
+	var out: VBoxContainer = UiKit.col([plate, words], 6)
+	if ready:
+		out.add_child(_take(s, h))
+	out.add_child(UiKit.row([UiKit.label("Costs", 15, UiKit.FAINT), UiKit.cost("stone", "%d of your %d" % [need, s.citadel.stones], s.citadel.stones >= need)], 8))
+	out.add_child(go)
+	return out
 
 
 ## What speaks against it, in words, and nothing else: what it comes to is for the Master to judge.
@@ -80,6 +85,8 @@ func _signs(h: HeroData) -> Control:
 	var row: HFlowContainer = HFlowContainer.new()
 	row.add_theme_constant_override("h_separation", 14)
 	for it: Dictionary in StarRoad.signs(h):
+		if it["id"] == "limit" and not _along.has(StarRoad.BLANK):
+			continue                    # the fairy has just said it
 		var ink: Color = UiKit.RED if it["id"] in ["limit", "hurt"] else UiKit.GREEN if it["id"] == "none" else UiKit.EMBER
 		row.add_child(UiKit.row([UiKit.glyph("check" if it["id"] == "none" else "alert", 15, ink), UiKit.label(it["text"], 14, ink)], 5))
 	return row
@@ -88,11 +95,10 @@ func _signs(h: HeroData) -> Control:
 ## What can be taken along. Pressed again it stays here.
 func _take(s: GameSession, h: HeroData) -> Control:
 	var row: HBoxContainer = UiKit.row([], 6)
-	var out: VBoxContainer = UiKit.col([row], 4)
-	var offers: Array[Array] = [[StarRoad.LINE, "Line the walls", "%d more stones. Steadier, whatever they meet." % StarRoad.line_price(h), true],
-		[StarRoad.OIL, "Lamp oil (%d)" % StarRoad.count(s, "oil"), "If one room stays dark, they find the way out all the same. Only burnt when it is needed.", StarRoad.count(s, "oil") > 0]]
+	var offers: Array[Array] = [[StarRoad.LINE, "Line the walls", true],
+		[StarRoad.OIL, "Lamp oil (%d)" % StarRoad.count(s, "oil"), StarRoad.count(s, "oil") > 0]]
 	if StarRoad.at_limit(h):
-		offers.append([StarRoad.BLANK, "Unlit Star (%d)" % StarRoad.count(s, "blank"), "One star further than they had in them. Used up, whatever happens.", StarRoad.count(s, "blank") > 0])
+		offers.append([StarRoad.BLANK, "Unlit Star (%d)" % StarRoad.count(s, "blank"), StarRoad.count(s, "blank") > 0])
 	for o: Array in offers:
 		var b: Button = UiKit.button(o[1], "on" if _along.has(o[0]) else "", func() -> void:
 			if _along.has(o[0]):
@@ -101,12 +107,19 @@ func _take(s: GameSession, h: HeroData) -> Control:
 				_along.append(o[0])
 			_armed = ""
 			_list())
-		b.tooltip_text = o[2]
-		if _along.has(o[0]):               # nobody hovers on a phone
-			out.add_child(UiKit.para(o[2], 13, UiKit.SOFT))
-		b.disabled = not o[3]
+		b.tooltip_text = _about(h, o[0])
+		b.disabled = not o[2]
 		row.add_child(UiKit.grow(b))
-	return out
+	return row
+
+
+static func _about(h: HeroData, what: String) -> String:
+	match what:
+		StarRoad.LINE:
+			return "Lined walls: %s. Steadier, whatever they meet." % ("one more stone" if StarRoad.line_price(h) == 1 else "%d more stones" % StarRoad.line_price(h))
+		StarRoad.OIL:
+			return "Lamp oil: if one room stays dark, they find the way out all the same. Only burnt when it is needed."
+	return "Unlit Star: one star further than they had in them. Used up, whatever happens."
 
 
 ## Into the dark with them. A trial from before there was anything to see goes straight to the doors.
