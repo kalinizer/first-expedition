@@ -159,7 +159,7 @@ def sleeves(part,ramp="cloth",inside="under",hem="gold",fall=1.0,a=-.12):
         o["loose"]=1; o["fine"]=1.0
 def on_front(x,z,off):
     b=W[:13380]; near=b[(abs(b[:,0]-x)<.022*k)&(abs(b[:,2]-z)<.022*k)]; return V((x,(near[:,1].min() if len(near) else FRONT)-off,z))
-def lapels(ramp="under",edge=None,wide=.082,down=.36,out=.027):
+def lapels(ramp="under",edge=None,wide=.082,down=.36,out=.035):
     """Two edges of cloth that cross on the chest, the left over the right, each with a thickness."""
     for sg,more in((-1,0),(1,.008)):
         v=[]; n=8
@@ -212,17 +212,21 @@ def shins(at,out,h,ramp,flare=0.0):
         on("calf_"+sd,lathe([(r,-h/2*k),(r*1.04+flare*k*.5,0),(r+flare*k,h/2*k)],paint(ramp),12,tuple(c)))
 TORSO=("spine","clavicle","pelvis"); ARMS=("upperarm","lowerarm"); LEGS=("thigh","calf","pelvis"); front=lambda c:c[1]<c0[1]; chest=lambda c:c[1]<c0[1]+.02 and abs(c[0])<.17*k
 def body(name): PART[0]="body_"+name
+def trousers(ramp,off,how=None,slack=.026):
+    """Trousers with some cloth in them: loose from the thigh down, and gathered where the boot or the wrapping begins."""
+    zt=max(W[i][2] for i in range(13380) if MAINB[i].startswith("calf"))
+    shell(LEGS,off,paint(ramp,how),fine_=.24,swell=lambda c:slack*k*max(0,1-abs(c[2]/zt-.98)/.55)*(1+.22*math.sin(c[2]/k*46+c[0]*30)))
 def chestskin(): shell(("spine_03","clavicle"),0,paint("skin"),"body",z=(nk.z-.10*k,9),fine_=.35)
 # ---------- clothes. Every one fills the whole body but the head
 def coat():
-    body("coat"); shell(TORSO,.013,paint("cloth")); shell(ARMS,.012,paint("cloth")); shell(LEGS,.008,paint("under")); boots("high"); hands("lea"); chestskin(); bracer(); knees(); cuffs("gold")
-    on("spine_03",box((.012*k,.012,.26*k),paint("gold"),(0,FRONT-.020,nk.z-.23*k))); shoulder("r","steel",.100,3); shoulder("l","steel",.070,1); belt(); skirt("body_coat",1.0,"cloth",(-138,138),"accent"); scarf("body_coat")
+    body("coat"); shell(TORSO,.013,paint("cloth")); shell(ARMS,.012,paint("cloth")); trousers("under",.008); boots("high"); hands("lea"); chestskin(); bracer(); knees(); cuffs("gold")
+    lapels("accent",wide=.074,down=.40); tails("body_coat",at=128,long=.62,hem=None); shoulder("r","steel",.100,3); shoulder("l","steel",.070,1); belt(); skirt("body_coat",1.10,"cloth",(-142,142),"accent","accent",fold=.034,flare=1.2); scarf("body_coat")
 def robe():
     body("robe"); shell(TORSO,.014,paint("cloth")); shell(("upperarm",),.016,paint("cloth")); shell(("lowerarm",),.006,paint("under")); shell(LEGS,.006,paint("under")); boots("low"); hands(); chestskin()
     sleeves("body_robe"); lapels("under"); tails("body_robe")
     belt("accent","gold",.095); skirt("body_robe",1.05,"accent",(28,52),"under","gold",out=.034,torn=0,flare=1.15,seg=3); PART.__setitem__(0,"body_robe"); skirt("body_robe",1.28,"cloth",(-168,168),"under","gold",torn=0,flare=1.25,fold=.034)
 def mail():
-    body("mail"); shell(TORSO,.016,paint("steel",DIM)); shell(("upperarm",),.015,paint("steel",DIM)); shell(("lowerarm",),.010,paint("cloth")); shell(LEGS,.008,paint("under")); boots("heavy"); hands("lea"); knees(); bracer("lea",.40,.88); shoulder("l","steel",.088,2); on("upperarm_r",along(J("upperarm_r"),J("lowerarm_r"),((.50,.052*k),(.56,.060*k),(.66,.052*k)),paint("accent")))
+    body("mail"); shell(TORSO,.016,paint("steel",DIM)); shell(("upperarm",),.015,paint("steel",DIM)); shell(("lowerarm",),.010,paint("cloth")); trousers("under",.008); boots("heavy"); hands("lea"); knees(); bracer("lea",.40,.88); shoulder("l","steel",.088,2); on("upperarm_r",along(J("upperarm_r"),J("lowerarm_r"),((.50,.052*k),(.56,.060*k),(.66,.052*k)),paint("accent")))
     shell(("spine_01","spine_02","spine_03"),.026,paint("cloth"),keep=lambda c:abs(c[0])<.095*k); belt(); skirt("body_mail",.46,"steel",(-180,180),fold=.012,how=DIM,torn=0); skirt("body_mail",.72,"cloth",(152,208),"under","gold",out=.018,torn=0); skirt("body_mail",.72,"cloth",(-28,28),"under","gold",out=.018,torn=0); ring("neck_01",(nk.x,nk.y,nk.z),.070*k,.055*k,"steel",m=paint("steel",DIM))
 def plated():
     body("plate"); shell(TORSO,.012,paint("under")); shell(("spine_02","spine_03","clavicle"),.028,paint("steel",PLAIN),fine_=.25); shell(("spine_01",),.020,paint("steel",DIM)); shell(("upperarm",),.018,paint("steel",PLAIN)); shell(("lowerarm",),.018,paint("steel",PLAIN)); shell(("thigh","pelvis"),.018,paint("steel",PLAIN)); shell(("calf",),.018,paint("steel",PLAIN)); boots("heavy","steel"); hands("steel")
@@ -232,21 +236,21 @@ def plated():
 YOKE=((.078,.040),(.128,.018),(.196,-.040),(.214,-.080))
 def yoke(ramp): on("spine_03",lathe([(a*k,b*k) for a,b in YOKE],paint(ramp),16,(0,(BACK+FRONT)/2,nk.z-.012*k)))
 def tunic():
-    body("tunic"); yoke("lea"); shell(TORSO,.014,paint("cloth")); shell(ARMS,.012,paint("cloth")); shell(LEGS,.007,paint("under")); boots("wound"); hands(); chestskin(); None
+    body("tunic"); yoke("lea"); shell(TORSO,.014,paint("cloth")); shell(ARMS,.012,paint("cloth")); trousers("under",.007,slack=.032); boots("wound"); hands(); chestskin(); None
     belt(); skirt("body_tunic",.44,"cloth",(-180,180),"under","accent",torn=0); lapels("accent",wide=.060,down=.38); on("pelvis",box((.07*k,.05*k,.08*k),paint("lea"),(-BR[0]-.02*k,c0[1]-.03*k,pz-.05*k)))
 def vest():
-    body("vest"); shell(TORSO,.010,paint("under")); shell(("upperarm",),.010,paint("under")); shell(("lowerarm",),0,paint("skin"),"body"); shell(LEGS,.010,paint("cloth")); boots("wound"); hands(); chestskin(); shell(("spine_01","spine_02","spine_03","clavicle"),.024,paint("lea"),keep=lambda c:abs(c[0])>.028*k or c[1]>c0[1])
+    body("vest"); shell(TORSO,.010,paint("under")); shell(("upperarm",),.010,paint("under")); shell(("lowerarm",),0,paint("skin"),"body"); trousers("cloth",.010,slack=.032); boots("wound"); hands(); chestskin(); shell(("spine_01","spine_02","spine_03","clavicle"),.024,paint("lea"),keep=lambda c:abs(c[0])>.028*k or c[1]>c0[1])
     belt("lea","gold",.06,out=.01); on("upperarm_l",along(J("upperarm_l"),J("lowerarm_l"),((.28,.056*k),(.34,.066*k),(.62,.064*k),(.68,.054*k)),paint("accent"))); on("pelvis",box((.06*k,.10*k,.13*k),paint("under"),(BR[0]+.03*k,c0[1]-.02*k,pz-.09*k))); skirt("body_vest",.24,"lea",(-160,160),torn=0,fold=.01)
     for sd,_ in SIDES: e,h=J("lowerarm_"+sd),J("hand_"+sd); on("lowerarm_"+sd,along(e,h,((-.02,.052*k),(.10,.052*k)),paint("under"))); on("lowerarm_"+sd,along(e,h,((.72,.040*k),(.92,.037*k)),paint("lea")))
 def apron():
-    body("apron"); shell(TORSO,.012,paint("cloth")); shell(("upperarm",),.013,paint("cloth")); shell(("lowerarm",),0,paint("skin"),"body"); shell(LEGS,.010,paint("cloth",DIM)); boots("heavy"); hands(); chestskin()
+    body("apron"); shell(TORSO,.012,paint("cloth")); shell(("upperarm",),.013,paint("cloth")); shell(("lowerarm",),0,paint("skin"),"body"); trousers("cloth",.010,DIM); boots("heavy"); hands(); chestskin()
     shell(("spine_01","spine_02","spine_03"),.024,paint("lea"),keep=lambda c:c[1]<c0[1]-.02 and abs(c[0])<.115*k and c[2]<nk.z-.09*k); belt("lea",None,.05,out=.012); shoulder("l","lea",.082,1); on("pelvis",box((.03*k,.03*k,.20*k),paint("steel"),(-BR[0]-.03*k,c0[1],pz-.10*k),(0,6,0))); skirt("body_apron",.86,"lea",(118,242),"under",torn=0,out=.014,fold=.010); on("pelvis",box((.10*k,.02,.07*k),paint("under"),(.05*k,c0[1]-BR[1]-.06*k,pz-.14*k)))
     for sd,_ in SIDES: e,h=J("lowerarm_"+sd),J("hand_"+sd); on("lowerarm_"+sd,along(e,h,((-.03,.056*k),(.10,.056*k)),paint("cloth")))
 def rags():
-    body("rags"); shell(TORSO,.012,paint("under")); shell(ARMS,0,paint("skin"),"body"); shell(LEGS,.009,paint("lea")); boots("wound"); hands(); chestskin(); belt("lea",None,.045); skirt("body_rags",.30,"under",(-180,180),torn=.09); bracer("accent",.42,.92,.042)
+    body("rags"); shell(TORSO,.012,paint("under")); shell(ARMS,0,paint("skin"),"body"); trousers("lea",.009,slack=.034); boots("wound"); hands(); chestskin(); belt("lea",None,.045); skirt("body_rags",.30,"under",(-180,180),torn=.09); bracer("accent",.42,.92,.042)
     on("spine_03",lathe([(.080*k,.045*k),(.135*k,.015*k),(.215*k,-.055*k),(.235*k,-.105*k)],paint("cloth"),16,(0,(BACK+FRONT)/2,nk.z-.005*k))); cape("body_rags",.62,"cloth",.9,torn=.09); cuffs("cloth",.35,.060,.05)
 def leather():
-    body("leather"); shell(TORSO,.018,paint("lea")); shell(ARMS,.011,paint("cloth")); shell(LEGS,.009,paint("cloth")); boots("heavy"); hands("lea"); chestskin(); bracer("lea",.12,.90,.052); knees("lea"); belt("accent","gold",.05,out=.006)
+    body("leather"); shell(TORSO,.018,paint("lea")); shell(ARMS,.011,paint("cloth")); trousers("cloth",.009); boots("heavy"); hands("lea"); chestskin(); bracer("lea",.12,.90,.052); knees("lea"); belt("accent","gold",.07,out=.006); tails("body_leather",at=145,long=.66); PART.__setitem__(0,"body_leather")
     for t in(-120,-60,0,60,120,180): skirt("body_leather",.40,"lea",(t-25,t+25),out=.008,fold=0,torn=0,seg=3)
     shoulder("r","lea",.098,3); on("spine_03",box((.045*k,.016,.46*k),paint("accent"),(.0,FRONT-.034,nk.z-.23*k),(0,-40,0)))
     for z in(.14,.21,.28):

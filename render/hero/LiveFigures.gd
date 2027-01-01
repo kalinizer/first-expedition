@@ -529,6 +529,12 @@ func _wear(b: Body, pieces: Array[String], key: String) -> void:
 	_chain(b, "hair_", 3, made[1])
 
 
+## What each thing that hangs is made of: [how firmly it keeps its cut where it is sewn on, and at its end; how much of its speed it keeps
+## from one sixtieth of a second to the next; how heavy; how much the wind has of it]. Firm above and loose below is what makes cloth of a string.
+const CLOTH: Dictionary = {"skirt": [0.15, 0.06, 0.88, 9.0, 0.5], "cape": [0.10, 0.025, 0.89, 8.0, 1.3], "scarf": [0.10, 0.02, 0.87, 6.0, 2.0], "hair": [0.20, 0.05, 0.84, 6.5, 0.9],
+	"sleeve": [0.09, 0.03, 0.86, 8.0, 0.8]}
+
+
 func _chain(b: Body, called: String, n: int, used: Dictionary) -> void:
 	while n > 0 and not used.has(StringName(called + str(n - 1))):
 		n -= 1
@@ -543,7 +549,7 @@ func _chain(b: Body, called: String, n: int, used: Dictionary) -> void:
 		rest.append(into * b.bones.get_bone_global_rest(ids[j]))
 	var next: int = b.bones.find_bone(called + "1")
 	b.chains.append({"bones": ids, "hold": hold, "rest": rest, "long": (b.bones.get_bone_global_rest(ids[0]).origin).distance_to(b.bones.get_bone_global_rest(next).origin),
-		"stiff": 0.10 if called.begins_with("skirt") else 0.05 if called.begins_with("cape") else 0.045 if called.begins_with("scarf") else 0.12,
+		"cloth": CLOTH[called.get_slice("_", 0)],
 		"off_legs": called.begins_with("skirt") or called.begins_with("cape"), "at": PackedVector3Array(), "old": PackedVector3Array()})
 
 
@@ -931,7 +937,7 @@ func _cloth(b: Body, stand: Transform3D, delta: float) -> void:
 	for l: Array in b.limbs:
 		from.append(out * s.get_bone_global_pose(l[0]).origin)
 		to.append(out * s.get_bone_global_pose(l[1]).origin)
-	var drag: float = pow(0.90, delta * 60.0)
+	var gust: float = 0.5 + 0.5 * sin(b.steps * 0.9 + stand.origin.x * 0.35) * sin(b.steps * 0.37 + stand.origin.z * 0.2)
 	for c: Dictionary in b.chains:
 		var ids: Array[int] = c["bones"]
 		var n: int = ids.size()
@@ -950,10 +956,14 @@ func _cloth(b: Body, stand: Transform3D, delta: float) -> void:
 		at[0] = want[0]
 		var away: Vector3 = want[n] - hold.origin              # from the middle of the body to where this string hangs
 		away = Vector3(away.x, 0.0, away.z).normalized()
-		var stiff: float = float(c["stiff"]) * delta * 60.0
+		var of: Array = c["cloth"]
+		var drag: float = pow(of[2], delta * 60.0)
+		var pull: Vector3 = Vector3(0.0, -float(of[3]), 0.0) + Vector3(0.9, 0.0, 0.35) * float(of[4]) * gust
 		for j: int in range(1, n + 1):
 			var here: Vector3 = at[j]
-			var p: Vector3 = here + (here - old[j]) * drag + Vector3.DOWN * 9.0 * delta * delta
+			var down_it: float = float(j - 1) / maxf(1.0, n - 1)
+			var stiff: float = minf(1.0, lerpf(of[0], of[1], down_it) * delta * 60.0)
+			var p: Vector3 = here + (here - old[j]) * drag + pull * (0.6 + 0.4 * down_it) * delta * delta
 			old[j] = here
 			p = p.lerp(at[j - 1] + (want[j] - want[j - 1]), stiff)
 			if c["off_legs"]:
