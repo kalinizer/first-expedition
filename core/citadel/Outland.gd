@@ -264,7 +264,7 @@ static func gives(c: CitadelState, what: String) -> float:
 static func dawn(s: GameSession) -> void:
 	var food: float = gives(s.citadel, "food") * HomeDimension.times(s, "food")
 	if food > 0.0 and s.citadel.rations < 60.0:
-		s.citadel.rations += food
+		Household.put(s, "sacks", food)
 
 
 static func _tell(s: GameSession, lines: Array, tone: String = "plain") -> void:

@@ -929,6 +929,8 @@ func _on_tap(at: Vector2) -> void:
 		_open_dossier(id)
 	elif dossier.hero_id != "":
 		dossier.dismiss()
+	elif crowd.household.wall_near(camera, at, 30.0):
+		_push(WallOverlay.new())
 	elif citadel.lantern_near(camera, at, 26.0) >= 0:
 		_remember(citadel.lantern_near(camera, at, 26.0))
 	else:

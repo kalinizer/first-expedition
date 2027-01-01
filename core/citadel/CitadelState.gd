@@ -89,9 +89,14 @@ func power(station: String) -> float:
 	return 1.0 + 0.25 * (level(station) - 1) if built(station) else 0.0
 
 
+## How good a batch turns out.
+func batch(skill: float) -> float:
+	return clampf(0.10 + 0.55 * skill + 0.08 * (level("mess") - 1), 0.0, 1.0)
+
+
 ## A batch goes in with what is there, so one good cook lifts the larder slowly.
 func stock_larder(made: float, skill: float) -> void:
-	var good: float = clampf(0.10 + 0.55 * skill + 0.08 * (level("mess") - 1), 0.0, 1.0)
+	var good: float = batch(skill)
 	fare = (fare * rations + good * made) / maxf(0.01, rations + made)
 	rations += made
 

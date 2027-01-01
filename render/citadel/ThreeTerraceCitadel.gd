@@ -1343,12 +1343,39 @@ func _gather_light() -> void:
 		if k != null:
 			_lamps.append_array(k.lamps)
 			fires.append_array(k.fires)
+	fires = fires.filter(func(f: Dictionary) -> bool: return not f["kind"] in ["chimney", "forge", "steam"] or not _idle_house(f["at"]))
+	for i: int in _lamps.size():
+		if _idle_house(_lamps[i]["at"]):
+			_lamps[i] = _lamps[i].merged({"strength": float(_lamps[i]["strength"]) * 0.3}, true)
 	var all: Array[Dictionary] = _lamps.duplicate()
 	air.fill(fires, all, levels)
 	# The shader takes 28. The strongest win; a window's glow is still drawn when it lights nothing.
 	_lamps.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return _weight(a) > _weight(b))
 	_lamps.resize(mini(_lamps.size(), 28))
 	_send_lamps()
+
+
+var _busy: Dictionary = {}
+
+
+## Smoke and light show from afar which house is in use: the others have a cold chimney and one small lamp.
+func set_busy(now: Dictionary) -> void:
+	var keys: Array = now.keys()
+	keys.sort()
+	if keys == _busy.get("keys", []):
+		return
+	_busy = {"keys": keys}
+	_gather_light()
+
+
+func _idle_house(at: Vector3) -> bool:
+	if _busy.is_empty():
+		return false
+	for id: String in ["mess", "smithy", "workshop", "infirmary", "altar", "tactics", "quarters"]:
+		var p: Vector3 = PADS[id]["at"]
+		if absf(p.y - at.y) < 8.0 and Vector2(p.x - at.x, p.z - at.z).length() < 4.6:
+			return not (_busy["keys"] as Array).has(id)
+	return false
 
 
 static func _weight(l: Dictionary) -> float:

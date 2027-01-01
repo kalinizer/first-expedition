@@ -60,6 +60,16 @@ func look(s: GameSession, busy: Callable, bed_of: Callable) -> Dictionary:
 					k.bench(_tub + Vector3(1.25, 0, 0.2), 0.7)
 					k.box(_tub + Vector3(1.25, 0.42, 0.2), Vector3(0.4, 0.16, 0.3), "linen", "linen")
 					any = true
+			"carry":
+				var ends: Dictionary = HouseholdView.carry_between(row, int(row["n"]))
+				if not ends.is_empty():
+					out[id] = {"kind": "carry", "at": ends["from"], "to": ends["to"], "face": Vector2(0, 1), "do": "stand"}
+			"odd":
+				for i: Dictionary in Household.odd_things(s):
+					if i["kind"] == row["kind"]:
+						var by: Vector3 = Vector3(Garden.points(i)[0].x, ThreeTerraceCitadel.FLOOR[int(i["ward"])], Garden.points(i)[0].y)
+						var at: Vector3 = CitadelCrowd._near(by, taken)
+						spot = [at, Vector2(by.x - at.x, by.z - at.z).normalized(), "stand"]
 			"bed":
 				spot = bed_of.call(id)
 			"fetch":
@@ -219,8 +229,8 @@ static func tub() -> Vector3:
 
 ## Open ground all round a place, where it is also seen and nobody has work to do.
 static func _clear(at: Vector3, ward: int, room: float) -> bool:
-	for i: int in 8:
-		var p: Vector3 = at + Vector3(cos(TAU * i / 8.0), 0, sin(TAU * i / 8.0)) * room
+	for i: int in 17:                              # the middle, half way out, and the edge
+		var p: Vector3 = at + Vector3(cos(TAU * i / 8.0), 0, sin(TAU * i / 8.0)) * (room if i < 8 else room * 0.5 if i < 16 else 0.0)
 		if not ThreeTerraceCitadel.on_ward(p, ward) or ThreeTerraceCitadel.terrace_of(p) != ward or absf(ThreeTerraceCitadel.height_at(p.x, p.z) - at.y) > 0.01 \
 				or ThreeTerraceCitadel._room_of(p) >= 0 or ThreeTerraceCitadel.on_laid(p):
 			return false

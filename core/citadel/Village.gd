@@ -67,7 +67,7 @@ static func dawn(s: GameSession) -> void:
 					s.say(words("empty").format(house), "bad")
 		elif int(house["folk"]) < most and roll < float(t["grow"]) + told / float(t["told"]):
 			house["folk"] = mini(most, int(house["folk"]) + many)
-	s.citadel.rations += folk(s) * float(t["food"])
+	Household.put(s, "sacks", folk(s) * float(t["food"]))
 	s.citadel.gold += roundi(folk(s) * float(t["gold"]))
 
 

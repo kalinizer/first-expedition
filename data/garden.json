@@ -22,6 +22,12 @@
   "flag":   {"name": "Flag", "gold": 35, "wide": 0.4, "hue": true, "things": [["banner_pole", 0, 0, 0, 0, 1.0]]},
   "barrels": {"name": "Barrels", "gold": 10, "wide": 0.9, "things": [["barrel", 0, 0, 0, 0, 1.0], ["crate", 0.75, 0, 0.1, 14, 0.85], ["sack", 0.3, 0, 0.65, 0, 0.9]]},
   "cart":   {"name": "Hand cart", "gold": 55, "wide": 1.3, "things": [["cart", 0, 0, 0, 0, 1.0]]},
+  "chair": {"name": "Empty chair", "gold": 15, "wide": 0.5, "odd": true, "things": []},
+  "mirror": {"name": "Mirror", "gold": 40, "wide": 0.6, "odd": true, "things": []},
+  "ball": {"name": "Ball", "gold": 10, "wide": 0.5, "odd": true, "things": []},
+  "box": {"name": "Locked box", "gold": 20, "wide": 0.6, "odd": true, "things": []},
+  "stone": {"name": "Blank stone", "gold": 25, "wide": 0.6, "odd": true, "things": []},
+  "pole": {"name": "Blank signpost", "gold": 15, "wide": 0.4, "odd": true, "things": []},
   "trophy": {"name": "Trophy", "gold": 0, "wide": 0.9},
   "mark":   {"name": "Clear ground", "gold": 5, "wide": 1.5},
   "bare":   {"name": "Cleared ground", "gold": 0, "wide": 1.5}

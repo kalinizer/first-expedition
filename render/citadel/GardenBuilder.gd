@@ -45,6 +45,9 @@ static func _one(k: CitadelKit, item: Dictionary, look: Dictionary, lamp: Color)
 	if item["kind"] == "trophy":
 		_trophy(k, Garden.table()["trophies"][item["hue"]])
 		return
+	if row.get("odd", false):
+		_odd(k, item["kind"])
+		return
 	k.dyed = Dress.dye(item["hue"])
 	for t: Array in row.get("things", []):
 		k.piece(t[0], Vector3(t[1], t[2], t[3]), t[4], Vector3.ONE * float(t[5]), {"petal": "banner_blue_plain"} if item["hue"] != "" else {})
@@ -52,6 +55,42 @@ static func _one(k: CitadelKit, item: Dictionary, look: Dictionary, lamp: Color)
 	if row.has("light"):
 		var l: Array = row["light"]
 		k.lamp(Vector3(l[0], l[1], l[2]), l[3], lamp, l[4])
+
+
+## What is put down for them to make something of, see Household.
+static func _odd(k: CitadelKit, kind: String) -> void:
+	match kind:
+		"chair":
+			for p: Vector2 in [Vector2(-0.2, -0.2), Vector2(0.2, -0.2), Vector2(-0.2, 0.2), Vector2(0.2, 0.2)]:
+				k.box(Vector3(p.x, 0, p.y), Vector3(0.07, 0.45, 0.07), "dark_wood")
+			k.box(Vector3(0, 0.45, 0), Vector3(0.52, 0.07, 0.52), "planks", "planks")
+			for x: float in [-0.22, 0.22]:
+				k.box(Vector3(x, 0.5, -0.22), Vector3(0.06, 0.75, 0.06), "dark_wood")
+			for y: float in [0.72, 0.98, 1.18]:
+				k.box(Vector3(0, y, -0.22), Vector3(0.42, 0.09, 0.04), "planks")
+		"mirror":
+			k.box(Vector3(0, 0, 0), Vector3(0.9, 0.1, 0.5), "dark_wood", "dark_wood")
+			k.box(Vector3(0, 0.1, -0.04), Vector3(0.84, 1.75, 0.08), "dark_wood", "dark_wood")
+			k.box(Vector3(0, 0.2, 0.012), Vector3(0.66, 1.52, 0.02), "iron", "", 0.08)
+		"ball":
+			for i: int in 5:
+				var a: float = -PI / 2.0 + PI * i / 5.0
+				k.drum(Vector3(0, 0.24 + 0.24 * sin(a), 0), maxf(0.02, 0.24 * cos(a)), maxf(0.02, 0.24 * cos(a + PI / 5.0)), 0.24 * (sin(a + PI / 5.0) - sin(a)), "canvas_red" if i % 2 == 0 else "linen", "linen", 12)
+		"box":
+			k.box(Vector3.ZERO, Vector3(0.9, 0.5, 0.6), "dark_wood", "planks")
+			for x: float in [-0.3, 0.3]:
+				k.box(Vector3(x, 0, 0), Vector3(0.08, 0.52, 0.63), "iron", "iron")
+			k.box(Vector3(0, 0.28, 0.31), Vector3(0.14, 0.17, 0.05), "gold", "gold")
+		"stone":
+			k.box(Vector3.ZERO, Vector3(0.95, 0.14, 0.6), "ashlar", "trim")
+			k.box(Vector3(0, 0.14, 0), Vector3(0.7, 1.1, 0.24), "trim", "trim")
+		"pole":
+			k.drum(Vector3.ZERO, 0.08, 0.07, 2.1, "logs", "planks", 7)
+			for e: Array in [[1.72, 24.0, 0.46], [1.42, -38.0, -0.42], [1.14, 74.0, 0.4]]:
+				var was: Transform3D = k._turn
+				k._turn = was * Transform3D(Basis(Vector3.UP, deg_to_rad(e[1])), Vector3(0, e[0], 0))
+				k.box(Vector3(e[2], 0, 0), Vector3(0.9, 0.2, 0.05), "planks", "planks")
+				k._turn = was
 
 
 ## Everything that came back stands on the same two stones, so that one sees from afar what is a trophy and what is a cart.

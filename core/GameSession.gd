@@ -3475,6 +3475,7 @@ func advance_hour() -> void:
 	Beds.hour(self)
 	Supper.hour(self)
 	Hearth.hour(self)
+	Household.hour(self)
 	note_openings()
 
 
@@ -3651,7 +3652,7 @@ func _do_hour(h: HeroData, veteran: bool, rested: bool, rng: DeterministicStream
 				worst.equipped_weapon_durability = minf(100.0, worst.equipped_weapon_durability
 					+ 5.0 * able * (0.6 + float(h.artisan_aptitudes["blacksmithing"]) / 100.0) * citadel.power("smithy") * HomeDimension.times(self, "mend") / (1.0 + Neighbours.gives(citadel, "mend_time")))
 			elif rng.chance(0.12 * able):
-				citadel.scrap += 1
+				Household.put(self, "scrap", 1.0)
 		"Cook":
 			h.fatigue = minf(100.0, h.fatigue + 4.0)
 			_learn_trade(h, "cooking")
@@ -3659,7 +3660,7 @@ func _do_hour(h: HeroData, veteran: bool, rested: bool, rng: DeterministicStream
 			var cost: int = int(Tables.economy("ration_batch_gold"))
 			if citadel.gold >= cost and citadel.rations < 60.0:
 				citadel.gold -= cost
-				citadel.stock_larder(made, float(h.artisan_aptitudes["cooking"]) / 100.0)
+				Household.put(self, "pots", made, citadel.batch(float(h.artisan_aptitudes["cooking"]) / 100.0))
 		"Eat":
 			_eat(h)
 			var saved: float = Neighbours.gives(citadel, "meal_rest", h.terrace)      # the part of the hour that is not spent on the way

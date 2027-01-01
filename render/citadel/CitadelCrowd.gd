@@ -90,6 +90,7 @@ var feelings: HomeFeelings = HomeFeelings.new()
 var _touched: String = ""
 var _quiet: float = 6.0                # seconds until somebody may begin
 var _board: SupperBoard
+var household: HouseholdView = HouseholdView.new()
 var home_life: HomeLife = HomeLife.new()          # the fire, the roofs, the watch and the tub, see Hearth
 var _seats: Dictionary = {}            # hero id -> seat, while the table is laid
 var _visits: Dictionary = {}           # hero id -> {kind: "stop" or "sit", at, face}, see Visits
@@ -115,6 +116,8 @@ func _ready() -> void:
 	_board = SupperBoard.new()
 	add_child(_board)
 	add_child(home_life)
+	household.crowd = self
+	add_child(household)
 	var q: QuadMesh = QuadMesh.new()
 	q.size = Vector2.ONE
 	var m: ShaderMaterial = ShaderMaterial.new()
@@ -182,6 +185,12 @@ func _wish(h: HeroData) -> String:
 	if _visits.has(h.hero_id):
 		if _visits[h.hero_id]["kind"] == "bed":
 			return "Sleep"
+		if _visits[h.hero_id]["kind"] == "carry" and actors.has(h.hero_id):
+			var c: Dictionary = actors[h.hero_id]
+			if (c["path"] as Array).is_empty() and str(c["goal"]).begins_with("Carry"):        # there, and back again for more
+				c["trip"] = int(c.get("trip", 0)) + 1
+				c["hold"] = 0.9
+			return "Carry %d" % int(c.get("trip", 0))
 		return "Visit %s %s" % [_visits[h.hero_id]["kind"], _visits[h.hero_id]["at"]]
 	if _evening_out(h):
 		return "Lanterns"
@@ -274,6 +283,9 @@ func _spot_for(h: HeroData, wish: String) -> Array:
 	if wish.begins_with("Supper "):
 		var seat: Dictionary = _board.seat(_seats[h.hero_id])
 		return [seat["at"], seat["face"], "eat"]
+	if wish.begins_with("Carry "):
+		var c: Dictionary = _visits[h.hero_id]
+		return [c["at"] if int(wish.get_slice(" ", 1)) % 2 == 0 else c["to"], Vector2(0.2, 1).normalized(), "stand"]
 	if wish.begins_with("Visit "):
 		var v: Dictionary = _visits[h.hero_id]
 		return [v["at"], v["face"], v.get("do", "stand" if v["kind"] == "stop" else "sit")]
@@ -370,6 +382,13 @@ func _look_around(s: GameSession) -> void:
 				things.append([i, "plate"])
 			elif e["kept_by"] != "":
 				things.append([i, "cup"])
+	household.look(s)
+	household.guest_seat = -1
+	if Household.guest(s) != null and Supper.on(s):          # an empty place, or one more at the end
+		for i: int in _board.room_for():
+			if i >= table.size() or table[i]["id"] == "":
+				household.guest_seat = i
+				break
 	_board.set_out(things, Supper.on(s))
 	_visits.clear()
 	var stools: Array = []
@@ -690,6 +709,7 @@ func _process(real: float) -> void:
 			if actors.has(h.hero_id):
 				_draw(s, h, actors[h.hero_id], delta)
 				hidden.append(actors[h.hero_id]["pos"])
+		household.draw(s, figures, marks, delta)
 		var cam: Camera3D = get_viewport().get_camera_3d()
 		if cam != null:
 			hidden.sort_custom(func(a: Vector3, b: Vector3) -> bool: return a.z < b.z)
@@ -1041,6 +1061,9 @@ func _draw(s: GameSession, h: HeroData, a: Dictionary, delta: float) -> void:
 	if Changed.kind(h) == "limp" and state == "walk":
 		pos.y -= 0.11 * maxf(0.0, sin(_lived * 7.0))      # down on the bad leg
 		pos.x += 0.05 * sin(_lived * 7.0)
+	var load: Dictionary = household.home_row(h.hero_id)
+	if not load.is_empty():
+		household.shoulder(h.hero_id, load["load"], pos + figures.chin(LiveFigures.kind_of(_wardrobe(h)["base"])) * SIZE, a["face"], int(a.get("trip", 0)) % 2 == 1 and h.hero_id != lifted)
 	if habit.has("sway"):
 		pos.x += float(habit["sway"]) * sin(_lived * 2.4)
 	if not (a["path"] as Array).is_empty() or float(a["lane"]) != 0.0:
@@ -1067,6 +1090,8 @@ func _draw(s: GameSession, h: HeroData, a: Dictionary, delta: float) -> void:
 		held = "tool:" + str(habit["tool"])
 	elif habit.get("armed", false):
 		held = "armed"
+	elif not load.is_empty():
+		held = "stand"                       # both hands are full
 	var layers: Array[String] = _dressed_for(worn, held)
 	var draw_at: Vector3 = pos
 	var head: Vector3 = pos + Vector3(0, OVER_HEAD * SIZE, 0)

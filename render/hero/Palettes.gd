@@ -18,7 +18,7 @@ const GREEN: Array = ["0c2a1c", "1c6a44", "46c078", "9cf0ac", "eafff0"]
 const VIOLET: Array = ["3a1f78", "7a48d8", "ae86ff", "d9c4ff", "fbf6ff"]
 const ICE: Array = ["1c3c5c", "3f7fae", "7cc4e6", "bfeaf8", "f6feff"]
 ## The people and beasts of the snow have one coat each: it is what somebody looks for in a gust.
-const WINTER: Array[String] = ["rimewolf", "icemoth", "driftworm", "driftstag", "whitehart", "frosttusk", "hallstatue", "castellan", "whitebow", "windcaller", "lamplighter", "rimeguard", "icemason", "skater"]
+const WINTER: Array[String] = ["stray", "rimewolf", "icemoth", "driftworm", "driftstag", "whitehart", "frosttusk", "hallstatue", "castellan", "whitebow", "windcaller", "lamplighter", "rimeguard", "icemason", "skater"]
 ## Monsters: skin, hair, cloth, under, accent, glow.
 const MONSTERS: Dictionary = {
 	"goblin": [["10190f", "27402b", "4a6b3c", "7d9c4e", "b6c76c"], ["1a1014", "2f1c20", "4a2f2c", "6d4a3c", "9a7056"], ["1a1318", "33262a", "52403a", "76604c", "a08a64"], ["1f1218", "3b2224", "61392e", "9a8a78", "d9cdbf"], ["2a0f1c", "521a28", "86282f", "b8443a", "e0705a"], FIRE],
@@ -49,6 +49,7 @@ const MONSTERS: Dictionary = {
 	"warden": [["1c1210", "4a2e22", "8a5a3e", "b98058", "deb08a"], ["100c0c", "241c1a", "40322c", "64524a", "907c70"], ["1e0e0e", "42201a", "703626", "9c5434", "c88452"], ["1a1614", "3a302a", "5e5044", "8c7c6a", "c0b09a"], ["2a1a0c", "5a3a14", "94641e", "c8963a", "ecc86e"], FIRE],
 	"shellspear": [["1c1210", "4a2e22", "8a5a3e", "b98058", "deb08a"], ["100c0c", "241c1a", "40322c", "64524a", "907c70"], ["14100e", "302622", "52423a", "7c665a", "aa9484"], ["1a1614", "3a302a", "5e5044", "8c7c6a", "c0b09a"], ["2a1a0c", "5a3a14", "94641e", "c8963a", "ecc86e"], FIRE],
 	"dragon": [["14121a", "302e3a", "565262", "827c8c", "b4acb8"], ["100a0c", "2c1618", "54282a", "88443c", "bc7058"], ["14080c", "34121a", "5e2028", "8e3638", "bc5c50"], ["1c1612", "42342a", "6e5a44", "a08a68", "d2c09a"], ["2a0f1c", "521a28", "86282f", "b8443a", "e0705a"], FIRE],
+	"stray": [["1c130e", "3a281c", "6b4a30", "94704a", "c4a27a"], ["140e0c", "2a1d16", "4c3524", "6e5038", "94724e"], ["1c130e", "3a281c", "6b4a30", "94704a", "c4a27a"], ["3a2c20", "6e583e", "a89070", "d0bd9c", "efe4cc"], ["2a0f1c", "521a28", "86282f", "b8443a", "e0705a"], FIRE],
 	"rimewolf": [["2a3040", "505c74", "808ea4", "b0bcca", "dce4ec"], ["222838", "3e485e", "66748c", "96a4b6", "c4ced8"], ["323a4c", "5a6880", "8898ae", "b8c4d2", "e2e8ee"], ["46546c", "7c90ac", "b4c6d8", "dfeaf2", "fbfdff"], ["2a0f1c", "521a28", "86282f", "b8443a", "e0705a"], ICE],
 	"icemoth": [["343244", "625e78", "9a94a8", "ccc6d0", "f0ecee"], ["241c2c", "443650", "6c587a", "9a84a4", "ccbacc"], ["2e3450", "545e88", "8892b8", "bcc4dc", "e6eaf4"], ["46546c", "7c90ac", "b4c6d8", "dfeaf2", "fbfdff"], ["2a0f1c", "521a28", "86282f", "b8443a", "e0705a"], FIRE],
 	"driftworm": [["3a2c3c", "6e566a", "a48898", "d0b8c0", "f0e0e0"], ["242438", "444660", "6c7090", "a0a4bc", "d0d2de"], ["0e1626", "1c2c46", "304a6a", "507296", "86a6c2"], ["46546c", "7c90ac", "b4c6d8", "dfeaf2", "fbfdff"], ["3a0f1c", "701c2c", "a82c3c", "dc5a5a", "f49a8a"], ICE],

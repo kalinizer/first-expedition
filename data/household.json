@@ -1,0 +1,85 @@
+{
+ "_note": "What goes on at home beside the posts: things are carried, houses are in use, paths are trodden, a dog comes, the wall, the washing, what breaks, who stays for supper, what is put down in the yard. core/ai/Household.gd. {a} is whose line it is, {b} somebody else, {dead} somebody lost, {thing}, {n}. say: in the log. over: above a head. do and why: on their page.",
+ "rules": {
+  "carry": 4.0, "all_in": 17,
+  "fade": 0.93, "half": 24.0, "grown_over": 9,
+  "dog_from": 5, "dog_to": 15, "dog_waits": 5,
+  "post": 0.5, "wall_most": 16, "wall_from": 2,
+  "wash_every": 4, "wash_from": 8, "wash_to": 17, "left_up": 3,
+  "worn": 30.0, "mended": 60.0, "wear_out": 90,
+  "guest_every": 6, "guest": 0.3, "stranger": 0.035,
+  "odd_days": [0, 2, 5, 9]
+ },
+ "carry": {
+  "pots": {"do": ["Carrying the pots over", "They will not walk there by themselves."], "from": "mess", "to": "table"},
+  "sacks": {"do": ["Carrying sacks in", "It came up from below at dawn and it is heavy."], "from": "gate", "to": "mess"},
+  "scrap": {"do": ["Carrying iron to the store", "The smith says it is in the way."], "from": "smithy", "to": "barracks"},
+  "finds": {"do": ["Carrying stones off the dig", "Somebody has to put them somewhere else."], "from": "dig", "to": "barracks"},
+  "nobody": "The sacks stood at the gate until the evening. Then everybody took one."
+ },
+ "dog": {
+  "comes": ["A dog has walked in. Nobody brought it. It has looked at everybody and lain down where the warm stones are."],
+  "names": ["Button", "Sir", "Crumb", "You There", "Gravy", "Biscuit", "Captain", "Thief", "Ash", "Bones", "Mister", "Dog"],
+  "called": "{a} calls it {name}.",
+  "likes": ["The dog has decided on {a}. Nobody asked {a}."],
+  "waits": ["The dog is lying by {dead}'s lantern. It has not eaten."],
+  "again": ["The dog came to breakfast. It sat down by {a}."],
+  "fed_by": "It eats from everybody and belongs to nobody."
+ },
+ "smell": [
+  {"to": 0.05, "word": "Smells of cold ash", "pot": "3a3634"},
+  {"to": 0.2, "word": "Smells of hot water", "pot": "8d8a78"},
+  {"to": 0.4, "word": "Smells of onions", "pot": "a8763a"},
+  {"to": 0.6, "word": "Smells of bones and barley", "pot": "8a4f26"},
+  {"to": 0.8, "word": "Smells of fresh bread", "pot": "b5601f"},
+  {"to": 9.0, "word": "Smells of roast. People are walking slower here", "pot": "7c2d14"}
+ ],
+ "wall": {
+  "debt": ["{b}. That is {n} turns at the pots. I am counting.", "{b}: {n}. You know what it means."],
+  "debt_back": ["I know.", "Double or nothing.", "I was ill."],
+  "friend": ["{b}, I left you the good blanket. Do not say anything.", "{b}: behind the barrel, left side. You are welcome.", "{b}, wake me when you go up. Do not just go."],
+  "friend_back": ["Found it.", "I was not going to say anything.", "I will."],
+  "feud": ["Whoever moves my boots again will wear them. {b} knows who.", "{b}, the wall is for everybody. Write smaller."],
+  "feud_back": ["Come and say that.", "No."],
+  "blade": ["Who used my whetstone. It is round now.", "{b}, have somebody look at your {thing} before it looks at you."],
+  "blade_back": ["It is fine.", "I know it is bad. Where is the smith."],
+  "dog": ["Who gives the dog cheese. It is being sick. Stop.", "The dog is called {name}. This is settled.", "The dog slept on my bed. That is not a complaint."],
+  "dog_back": ["It is not called that.", "It likes cheese."],
+  "dead": ["{dead}'s bowl stays where it is.", "Does anybody have something in {dead}'s handwriting. I only need to look at it.", "{dead} owed nobody anything. I checked."],
+  "dead_back": ["Yes. Come by tonight.", "It stays."],
+  "any": ["Lost: one glove, left. Found: one glove, left, not mine.", "Whoever hums in the morning: a little later, please.", "Is anybody else's bed damp or is it only mine.", "Looking for somebody who can sew a straight line.", "The third step is loose. I have told it."],
+  "any_back": ["Me.", "It is only yours.", "Ask the one who was here yesterday.", "I thought that was you."],
+  "gone": "{a} does not live here any more."
+ },
+ "wash": {
+  "left_up": "Nobody has taken down {dead}'s washing.",
+  "taken": ["{a} took {dead}'s washing down and folded it. It took them a long time."]
+ },
+ "notice": {
+  "blade": ["{a} held {b}'s {thing} up to the light. There is a crack one could post a letter through.", "{a} told {b} about the {thing}. {b} had hoped nobody would see."],
+  "own": ["{a} has wrapped string round the {thing}. It is a brave piece of string."],
+  "broke": ["{thing} gave up this morning. {a} stood there with the rest of it."],
+  "mended": ["{a} has mended {thing}. It is uglier and it holds."],
+  "things": {"mess": ["The big ladle", "A bench leg", "The kettle handle"], "yard": ["The left dummy", "The gate of the yard", "A rack"], "smithy": ["The bellows strap", "The water trough"], "barracks": ["A door hinge", "The good broom", "The third step"],
+   "workshop": ["The long saw", "The vice"], "infirmary": ["A cot", "The washing bowl"]}
+ },
+ "guest": {
+  "comes": ["{name} from house {house} came up with a basket and was told to sit down."],
+  "over": ["Is there always this much noise?", "My aunt says you are all ghosts. She will be disappointed.", "I can wash up. No? I can wash up.", "We hear it at night, down there. The gate.", "Nobody told me there was a table.", "You should salt this. I did not say anything."],
+  "told": ["{name} has gone home again and took the basket. There was something in it."]
+ },
+ "odd": {
+  "chair": {"stages": ["{a} walked round the empty chair twice. \"Is somebody coming?\"", "Nobody sits on the empty chair. Nobody has said that nobody may.", "{a} sat on it. It went very quiet. {a} got up again.", "It is {dead}'s chair now. Nobody decided that."], "nobody_dead": "It is the chair for whoever comes next. {a} keeps it dusted.",
+   "over": ["Who is that for?", "I would not.", "It is only a chair."]},
+  "mirror": {"stages": ["{a} looked into the mirror and then behind it.", "{a} has asked whether everybody looks older in it, or only some.", "Somebody turned the mirror to the wall. {a} turned it back.", "There is a list beside the mirror now of who goes first in the morning."],
+   "over": ["That is what I look like?", "It is a bad mirror.", "I had a scar there."]},
+  "ball": {"stages": ["{a} pushed the ball with one foot. It rolled. That was all, the first day.", "There are two sides now, and a rule that {a} made up.", "{a} says it was in. {b} says it was not.", "They play until it is dark. Nobody remembers who is winning and everybody says it is them."],
+   "over": ["It was in.", "Once more.", "You cannot stand there."]},
+  "box": {"stages": ["{a} tried the lid. It is locked.", "{a} and {b} have a bet on what is inside.", "{a} sat by the box for an hour and told it things.", "They have voted. It stays shut. It is better like that."],
+   "over": ["It rattled.", "It did not rattle.", "What if it is empty?"]},
+  "stone": {"stages": ["{a} read the blank stone carefully and said there was nothing on it.", "Somebody has laid a flower there. Nobody knows for whom.", "{a} has scratched a line into it, and then a second one. One for each who came back.", "{a} touches it on the way to the gate. So do the others now."],
+   "over": ["For whom?", "Leave it blank.", "One more line today."]},
+  "pole": {"stages": ["{a} turned the signpost so that it points to the kitchen.", "It points at {b}'s bed now.", "{a} has written \"home\" on one arm. They have not agreed on which one.", "Every arm has a name on it now, of a place that is not there any more."],
+   "over": ["It is that way.", "Mine was that way.", "Who turned it again?"]}
+ }
+}
