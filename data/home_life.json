@@ -1,0 +1,46 @@
+{
+ "_note": "Supper, the seats nobody takes, plates for the dead, beds with a history and grief one can see. core/citadel/Supper.gd, Beds.gd, core/ai/Visits.gd.",
+ "supper": {
+  "from": 17,
+  "to": 19,
+  "per_side": 8,
+  "empty_days": 6,
+  "plate_days": 3,
+  "tired": 92,
+  "least_rations": 0.5,
+  "keeps": 0.5,
+  "do": "At supper",
+  "why": "Everybody who is free comes.",
+  "keeps_page": "Keeps the seat beside them for {who}.",
+  "plate": "{who} set a plate at {dead}'s place."
+ },
+ "visit": {
+  "hours": [
+   7,
+   8,
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15,
+   16,
+   21
+  ],
+  "every": 6,
+  "lasts": 3,
+  "most": 2,
+  "bed": "Stopped at {dead}'s empty bed.",
+  "grave": "Stopped at {dead}'s lantern.",
+  "sit": "Sitting with {who}.",
+  "why": "For {dead}.",
+  "sit_why": "Nobody asked them to."
+ },
+ "bed": {
+  "ask_hour": 22,
+  "new_days": 2,
+  "line": "{who} asked who had this bed. It was {dead}'s.",
+  "says": "Who had this bed?"
+ }
+}

@@ -95,6 +95,10 @@ var lately: Array[Dictionary] = []         # {do, why, who, from, to}, oldest fi
 var asked_day: int = 0                     # the last day they were asked to work, and had the chance to say no
 var no_until: int = 0                      # the hour a refusal ends, and what they said
 var no_why: String = ""
+# --- at home, see Beds.gd and Mannerisms.gd ---
+var cot: int = -1                          # which bed is theirs, -1 before they have one
+var asks: Dictionary = {}                  # {dead, hour}: they asked who had their bed before them
+var taken_up: Dictionary = {}              # {id, from}: a habit of a friend who died
 
 const FIELDS: Array[String] = [
 	"hero_id", "hero_name", "home_dimension_id", "faction_polarity", "star_rank", "growth_ceiling", "level",
@@ -105,7 +109,7 @@ const FIELDS: Array[String] = [
 	"injury_hours", "braced", "fused_skills", "feats", "hunger", "fatigue", "station", "activity", "kills",
 	"expeditions", "favorability", "taste", "taste_known", "last_gift_day", "terrace", "overtime", "guarded", "fed", "armour",
 	"injury_grade", "injury_care", "injury_from", "wound_count", "lasting_marks", "arrived_day", "memories", "taken_goal", "changes", "last_lost", "roads",
-	"lessons", "kept", "handed", "teaching", "unshown", "doing", "lately", "asked_day", "no_until", "no_why", "habits", "forming", "reads",
+	"lessons", "kept", "handed", "teaching", "unshown", "doing", "lately", "asked_day", "no_until", "no_why", "habits", "forming", "reads", "cot", "asks", "taken_up",
 ]
 
 

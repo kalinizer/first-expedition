@@ -156,6 +156,21 @@ static func lies(list: Array, ward: int, p: Vector2, r: float) -> bool:
 	return false
 
 
+## All of it that stands up, and is not just ground to walk on.
+static func standing(list: Array) -> Array:
+	return list.filter(func(item: Dictionary) -> bool: return item["kind"] != "way" and not kinds()[item["kind"]].has("surface"))
+
+
+## Where people can sit that the Master put there: [ward, place, the way they face]. Two on a bench, four at a table.
+static func seats(list: Array) -> Array[Array]:
+	var out: Array[Array] = []
+	for item: Dictionary in list:
+		var turn: float = -deg_to_rad(float(item["deg"]))
+		for row: Array in kinds()[item["kind"]].get("seats", []):
+			out.append([int(item["ward"]), points(item)[0] + Vector2(row[0], row[1]).rotated(turn), Vector2(0, row[2]).rotated(turn)])
+	return out
+
+
 # ------------------------------------------------------------------ drawing it
 
 ## A line as a finger drew it, made into one that somebody would build: few corners, and its ends on those of its neighbours.
