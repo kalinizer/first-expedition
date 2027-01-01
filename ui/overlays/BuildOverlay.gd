@@ -4,6 +4,7 @@ class_name BuildOverlay extends SidePanel
 ## itself gets only that second one. The camera goes there, so most of the screen is the place.
 
 signal forge_requested
+signal inside_requested(id: String)        # move its furniture
 signal room_requested(id: String)          # the building's own screen
 signal layout_requested(id: String)        # carry the buildings about; id is one that is to go up, or ""
 signal land_requested()                     # take in more land outside the wall
@@ -194,6 +195,10 @@ func _detail(s: GameSession, id: String) -> Control:
 	if up and not _dressing and not Dress.parts(id).is_empty():
 		var head: HBoxContainer = c.get_child(0).get_child(0)
 		head.add_child(UiKit.spacer())
+		if Inside.has(id) and HomeDimension.planned(s.citadel.dimension):
+			head.add_child(UiKit.button("Furniture", "", func() -> void:
+				inside_requested.emit(id)
+				close()))
 		head.add_child(UiKit.button("Change its look", "", func() -> void:
 			_dressing = true
 			_hiring = false

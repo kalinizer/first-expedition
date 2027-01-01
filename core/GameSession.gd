@@ -619,6 +619,12 @@ func dress_building(id: String, part: String, choice: String) -> Dictionary:
 	return no(bad) if bad != "" else OK
 
 
+## Furniture inside a building, see Inside.
+func move_inside(id: String, thing: String, x: int, z: int, deg: int) -> Dictionary:
+	var bad: String = Inside.put(citadel, id, thing, x, z, deg)
+	return no(bad) if bad != "" else OK
+
+
 ## Paths, fences, lamps, flowers: all of what there shall be, and what is new of it is paid.
 func lay_garden(list: Array) -> Dictionary:
 	var bad: String = Garden.settle(citadel, list, floors_cleared)

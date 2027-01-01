@@ -168,6 +168,7 @@ func _exit_tree() -> void:
 	if _laid_by == get_instance_id() and dimension != "":
 		apply_layout("", 0)
 		dress = {}
+		inside = {}
 
 
 static func _wanted() -> Array:
@@ -278,6 +279,8 @@ static var _round_home: Array[Dictionary] = []
 static var garden: Array = []            # what the Master laid out between the buildings, see Garden
 static var _walks: Dictionary = {}       # per ward the ground one can walk on, once there are fences
 var _garden_node: MeshInstance3D
+static var inside: Dictionary = {}       # furniture that was moved, see Inside
+var _furnished: Dictionary = {}          # the same, as this citadel stands now
 static var dress: Dictionary = {}        # what each building was chosen to be made of, see Dress and FacilityBuilder
 var _dressed: Dictionary = {}            # the same, as this citadel stands now
 static var _laid_by: int = 0             # the citadel that moved things, so that it alone puts them back
@@ -294,6 +297,8 @@ static func ward_offset(home: Vector3) -> Vector3:
 	var best: int = _home_ward(home)
 	if not _plan.is_empty():
 		var cell: String = cell_of(home, best)
+		if not inside.is_empty():
+			return _moves[cell] * (within(home) * home) - home if _moves.has(cell) else NOWHERE - home
 		return _moves[cell] * home - home if _moves.has(cell) else NOWHERE - home
 	var by: Vector3 = _offset[best]
 	var near: float = INF
@@ -306,6 +311,17 @@ static func ward_offset(home: Vector3) -> Vector3:
 	return by
 
 
+## What moving the furniture does to a spot of the first settlement: a seat goes where its table went.
+static func within(home: Vector3) -> Transform3D:
+	for id: String in inside:
+		var p: Vector3 = _pads_home[id]["at"]
+		if absf(home.y - p.y) < 2.0 and absf(home.x - p.x) < 5.0 and absf(home.z - p.z) < 4.0:
+			var thing: String = Inside.thing_at(id, Vector2(home.x - p.x, home.z - p.z))
+			if thing != "":
+				return Transform3D(Basis.IDENTITY, p) * Inside.move(inside, id, thing) * Transform3D(Basis.IDENTITY, -p)
+	return Transform3D.IDENTITY
+
+
 static func moved(home: Vector3) -> Vector3:
 	return home + ward_offset(home)
 
@@ -315,6 +331,8 @@ static func turned(home: Vector3, way: Vector2) -> Vector2:
 	if _plan.is_empty():
 		return way
 	var cell: String = cell_of(home, _home_ward(home))
+	if not inside.is_empty():
+		way = HomePlan.turned(way, within(home).basis.get_euler().y)
 	return HomePlan.turned(way, (_moves[cell] as Transform3D).basis.get_euler().y) if _moves.has(cell) else way
 
 
@@ -523,6 +541,13 @@ static func _settle() -> void:
 				var q: Vector3 = move * Vector3(c.x, y, c.y)
 				poly.append(Vector2(q.x, q.z))
 			room["poly"] = poly
+			if room.has("things") and not inside.is_empty():
+				room["things"] = (room["things"] as Array).map(func(t: Rect2) -> Rect2:
+					var c: Vector2 = r.position + t.get_center()
+					var by_it: Transform3D = within(Vector3(c.x, y, c.y))
+					var to: Vector3 = by_it * Vector3(c.x, y, c.y)
+					var size: Vector2 = t.size if absf(by_it.basis.x.x) > 0.5 else Vector2(t.size.y, t.size.x)
+					return Rect2(Vector2(to.x, to.z) - r.position - size / 2.0, size))
 			room["door"] = (room["door"] as Array).map(func(d: Vector3) -> Vector3: return move * d)
 			continue
 		var by: Vector3 = ward_offset(room["door"][0])
@@ -980,7 +1005,10 @@ static func on_terrace(t: int) -> Array:
 
 
 ## levels: facility id -> level. 0 is a staked-out foundation. Rebuilds only the terraces that changed.
-func show_built(now: Dictionary, spots: Dictionary = {}, chosen: Dictionary = {}) -> void:
+func show_built(now: Dictionary, spots: Dictionary = {}, chosen: Dictionary = {}, furniture: Dictionary = {}) -> void:
+	var stood: Dictionary = _furnished
+	_furnished = furniture.duplicate(true)
+	inside = _furnished if not _plan.is_empty() else {}
 	apply_plots(spots)
 	var moved: bool = spots != _spots
 	_spots = spots.duplicate()
@@ -990,7 +1018,7 @@ func show_built(now: Dictionary, spots: Dictionary = {}, chosen: Dictionary = {}
 	for t: int in 3:
 		var changed: bool = _made[t] == null or (moved and t > 0)
 		for id: String in on_terrace(t):
-			changed = changed or int(now.get(id, FacilityBuilder.DEFAULT[id])) != int(levels.get(id, FacilityBuilder.DEFAULT[id])) or was.get(id, {}) != _dressed.get(id, {})
+			changed = changed or int(now.get(id, FacilityBuilder.DEFAULT[id])) != int(levels.get(id, FacilityBuilder.DEFAULT[id])) or was.get(id, {}) != _dressed.get(id, {}) or stood.get(id, {}) != _furnished.get(id, {})
 		if changed:
 			_raise(t, now)
 	levels = now.duplicate()

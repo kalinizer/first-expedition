@@ -320,6 +320,10 @@ func dress_building(id: String, part: String, choice: String) -> Dictionary:
 	return _done(session.dress_building(id, part, choice), "dress_building", [id, part, choice])
 
 
+func move_inside(id: String, thing: String, x: int, z: int, deg: int) -> Dictionary:
+	return _done(session.move_inside(id, thing, x, z, deg), "move_inside", [id, thing, x, z, deg])
+
+
 func lay_garden(list: Array) -> Dictionary:
 	return _done(session.lay_garden(list), "lay_garden", [list])
 

@@ -3,7 +3,7 @@ extends TestCase
 
 
 func title() -> String:
-	return "More land, and ground cleared"
+	return "More land, ground cleared, and furniture moved"
 
 
 func run() -> void:
@@ -13,6 +13,8 @@ func run() -> void:
 	_clearing()
 	_kept()
 	_drawn()
+	_inside()
+	_finger()
 	finished = true
 
 
@@ -189,3 +191,76 @@ func _drawn() -> void:
 	OutlandBuilder.build(k, HomeDimension.row(s.citadel.dimension)["look"], Color.WHITE)
 	check(k._points.size() > 100, "and it is there to be seen")
 	ThreeTerraceCitadel.apply_layout("", 0)
+
+
+## Furniture: as it was it is right, what is moved takes its seats along, and nobody is shut off from anything.
+func _inside() -> void:
+	for id: String in Inside.table():
+		if id == "_note":
+			continue
+		same(Inside.shut_off({}, id), "", "one gets to everything in the %s" % id)
+		for thing: String in Inside.things(id):
+			var bad: String = Inside.problem({}, id, thing)
+			if bad != "":
+				check(false, "%s in the %s stands right as it was built" % [thing, id], bad)
+	var s: GameSession = _base(4812)
+	check(not s.move_inside("workshop", "stool", 100, 100, 0)["ok"], "nothing is moved in a house that is not there")
+	check(not s.move_inside("mess", "table0", 10, 10, 0)["ok"], "nor through a wall")
+	check(not s.move_inside("mess", "table0", 495, 355, 0)["ok"], "nor onto the other table")
+	check(s.move_inside("mess", "table0", 165, 380, 0)["ok"], "a little to the front", str(s.move_inside("mess", "table0", 165, 380, 0).get("reason")))
+	check(not s.move_inside("mess", "table0", 165, 380, 45)["ok"], "only by quarters")
+	var back: CitadelState = CitadelState.new()
+	back.from_dict(JSON.parse_string(JSON.stringify(s.citadel.to_dict())))
+	same(back.inside, s.citadel.inside, "saved and read again")
+	same(Inside.read_all({"mess": {"table0": [1, 2], "throne": [1, 2, 0]}, "moon": {}}), {}, "nonsense is not read")
+	ThreeTerraceCitadel.inside = {}
+	ThreeTerraceCitadel.apply_layout(s.citadel.dimension, s.root)
+	var was: Array = CitadelCrowd.moved(CitadelCrowd.SPOTS, "Eat")
+	ThreeTerraceCitadel.inside = s.citadel.inside
+	ThreeTerraceCitadel.apply_layout(s.citadel.dimension, s.root)
+	var now: Array = CitadelCrowd.moved(CitadelCrowd.SPOTS, "Eat")
+	var gone: int = 0
+	for i: int in was.size():
+		gone += int((was[i][0] as Vector3).distance_to(now[i][0]) > 0.2)
+	same(gone, 4, "the four seats of that table went with it, the others stayed")
+	var k: CitadelKit = CitadelKit.new()
+	FacilityBuilder.build(k, "smithy", 1)
+	check(not k.fires.is_empty() and k.fires.all(func(f: Dictionary) -> bool: return Vector2(f["at"].x, f["at"].z).distance_to(Vector2(ThreeTerraceCitadel.PADS["smithy"]["at"].x, ThreeTerraceCitadel.PADS["smithy"]["at"].z)) < 6.0),
+		"the forge smokes where it stands, not where the first one stood")
+	# A table turned by a quarter: whoever sat in front of it looks along
+	var turned: Dictionary = {"mess": {"table0": [165, 380, 90]}}
+	ThreeTerraceCitadel.inside = turned
+	var home: Vector3 = CitadelCrowd.SPOTS["Eat"][0][0]
+	check(ThreeTerraceCitadel.within(home).basis.z.dot(Vector3.RIGHT) > 0.9, "and turns with it")
+	check(s.move_inside("mess", "all", 0, 0, 0)["ok"] and s.citadel.inside.is_empty(), "all as it was")
+	ThreeTerraceCitadel.inside = {}
+	ThreeTerraceCitadel.apply_layout("", 0)
+
+
+## A finger on the drawing: taken where it is, put down where there is room, and held back by the wall.
+func _finger() -> void:
+	var f: InsideOverlay.FloorPlan = InsideOverlay.FloorPlan.new()
+	f.id = "mess"
+	f.size = Vector2(700, 540)
+	var got: Array = []
+	f.dropped.connect(func(thing: String, to: Vector2) -> void: got.append([thing, to]))
+	var send: Callable = func(p: Vector2, press: int) -> void:
+		var e: InputEventMouse = InputEventMouseMotion.new() if press == 2 else InputEventMouseButton.new()
+		e.position = f._seen(Rect2(p, Vector2.ZERO)).position
+		if press != 2:
+			e.button_index = MOUSE_BUTTON_LEFT
+			e.pressed = press == 1
+		f._gui_input(e)
+	send.call(Vector2(1.5, 0.95), 1)
+	send.call(Vector2(1.6, 1.2), 2)
+	send.call(Vector2(1.6, 1.2), 0)
+	check(got.size() == 1 and got[0][0] == "table1" and (got[0][1] as Vector2).distance_to(Vector2(1.6, 1.2)) < 0.04, "a table follows the finger", str(got))
+	send.call(Vector2(1.5, 0.95), 1)
+	send.call(Vector2(9.0, 0.95), 2)
+	check(f._at.x < 2.3 and f._at.x > 2.1, "and stops at the wall", str(f._at))
+	send.call(Vector2(9.0, 0.95), 0)
+	got.clear()
+	send.call(Vector2(0.0, 2.5), 1)
+	send.call(Vector2(1.0, 2.5), 0)
+	check(got.is_empty(), "bare floor is not moved")
+	f.free()

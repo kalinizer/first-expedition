@@ -174,6 +174,12 @@ func lamp(at_point: Vector3, reach: float, color: Color, strength: float, always
 	lamps.append({"at": _turn * at_point, "reach": reach, "color": color, "strength": strength, "always": always})
 
 
+## Smoke, sparks or steam from here, for what has no fire of its own to be seen.
+func fire(p: Vector3, kind: String) -> CitadelKit:
+	fires.append({"at": _turn * p, "kind": kind})
+	return self
+
+
 func torch(p: Vector3, h: float = 1.35, lit: bool = true) -> CitadelKit:
 	piece("torch", p, 0.0, Vector3(1.0, h / 1.35, 1.0), {} if lit else {"flame": "coal"})
 	if lit:

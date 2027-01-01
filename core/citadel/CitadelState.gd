@@ -26,6 +26,7 @@ var land: Array[Dictionary] = []:            # ground taken in outside the old w
 	set(v):
 		land = v
 		_plan_now = {}
+var inside: Dictionary = {}      # furniture that was moved, see Inside
 var dress: Dictionary = {}       # what buildings were chosen to be made of, see Dress
 var _plan_now: Dictionary = {}
 var _plan_for: String = ""
@@ -218,7 +219,7 @@ func upgrade(station: String, price: int = -1) -> bool:
 
 func to_dict() -> Dictionary:
 	return {"gold": gold, "gems": gems, "rations": rations, "fare": fare, "scrap": scrap, "stones": stones, "panic": lobby_panic,
-		"levels": levels.duplicate(), "plots": plots.duplicate(), "laid": laid.duplicate(true), "laid_before": laid_before.duplicate(true), "layouts": layouts.duplicate(true), "dress": dress.duplicate(true), "garden": garden.duplicate(true), "land": land.duplicate(true), "cleared_hours": cleared_hours, "armory": armory.duplicate(true), "armours": armours.duplicate(true),
+		"levels": levels.duplicate(), "plots": plots.duplicate(), "laid": laid.duplicate(true), "laid_before": laid_before.duplicate(true), "layouts": layouts.duplicate(true), "dress": dress.duplicate(true), "inside": inside.duplicate(true), "garden": garden.duplicate(true), "land": land.duplicate(true), "cleared_hours": cleared_hours, "armory": armory.duplicate(true), "armours": armours.duplicate(true),
 		"elements": elements.duplicate(), "stock": stock.duplicate(), "blueprints": blueprints.duplicate(), "dimension": dimension, "wards": wards.duplicate(true), "decrees": decrees.duplicate(), "revolt": revolt.duplicate(true), "officers": officers.duplicate(true)}
 
 
@@ -239,6 +240,7 @@ func from_dict(d: Dictionary) -> void:
 	land = Outland.read_all(d.get("land", []))
 	cleared_hours = float(d.get("cleared_hours", 0.0))
 	dress = (d.get("dress", {}) as Dictionary).duplicate(true)
+	inside = Inside.read_all(d.get("inside", {}))
 	dimension = d.get("dimension", "")
 	armory.assign((d["armory"] as Array).duplicate(true))
 	armours.assign((d.get("armours", []) as Array).duplicate(true))

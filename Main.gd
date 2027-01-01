@@ -251,7 +251,7 @@ func _dress_citadel() -> void:
 	var spots: Dictionary = {}
 	for id: String in ThreeTerraceCitadel.GROUND:
 		spots[id] = s.citadel.spot_of(id)
-	citadel.show_built(s.citadel.levels, spots, s.citadel.dress)
+	citadel.show_built(s.citadel.levels, spots, s.citadel.dress, s.citadel.inside)
 	citadel.show_ruins(s.ruin_sites())
 	if citadel.sky != Course.sky(s):
 		citadel.set_sky(Course.sky(s))
@@ -375,6 +375,7 @@ func _open_build(focus: String = "", tab: String = "buildings") -> void:
 	b.forge_requested.connect(func() -> void: _next(_open_forge))
 	b.layout_requested.connect(func(id: String) -> void: _next(open_layout.bind(id)))
 	b.room_requested.connect(func(id: String) -> void: _next(open_room.bind(id)))
+	b.inside_requested.connect(func(id: String) -> void: _next(open_inside.bind(id)))
 	b.garden_requested.connect(func() -> void: _next(open_garden))
 	b.land_requested.connect(func() -> void: _next(open_land))
 	b.picture_wanted.connect(take_picture)
@@ -403,6 +404,18 @@ func open_garden() -> void:
 		_dress_citadel()
 		if Garden.marks(GameState.session.citadel) > marked:      # somebody has to do it
 			_next(open_land))
+
+
+## The furniture of one building, on a drawing of its floor.
+func open_inside(id: String) -> void:
+	if screen != null or citadel == null or not Inside.has(id) or not HomeDimension.planned(GameState.session.citadel.dimension):
+		return
+	var o: InsideOverlay = InsideOverlay.make(id)
+	o.changed.connect(func() -> void:
+		_dress_citadel()
+		if crowd != null:
+			crowd.settle())
+	_beside(o, id)
 
 
 ## Land outside the wall, and ground that is to be cleared: what the people with shovels are at when it is no ruin.
