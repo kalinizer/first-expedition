@@ -27,9 +27,9 @@ The finely made hero (`assets/star`, made by `tools/hero`) wears clothes, armour
 
 | What | Source | Author | Licence |
 |---|---|---|---|
-| Face with its expressions, the upper neck, skin and eye pictures, the cap and some locks of hair | Sakurada_Fumiriya, sample model of VRoid Studio, `licenseName` CC0 in the file itself | pixiv Inc., VRoid Project | CC0 1.0 |
+| Face with its expressions, the upper neck, skin and eye pictures, the cap and some locks of hair | Sakurada_Fumiriya (men) and Sendagaya_Shino (women), sample models of VRoid Studio, `licenseName` CC0 in the file itself | pixiv Inc., VRoid Project | CC0 1.0 |
 | The body under the clothes, `tools/hero/flesh.py` | [MakeHuman base mesh and targets](https://static.makehumancommunity.org/), through MPFB | MakeHuman Community | CC0 1.0 |
-| Other locks of hair | HairSample_Male, Sendagaya_Shino, Darkness_Shibu and Victoria_Rubin, sample models of VRoid Studio, marked CC0 in the files themselves | pixiv Inc., VRoid Project | CC0 1.0 |
+| Other locks of hair | HairSample_Male, Sendagaya_Shino, Darkness_Shibu, Victoria_Rubin and Vita, sample models of VRoid Studio, marked CC0 in the files themselves | pixiv Inc., VRoid Project | CC0 1.0 |
 
 VRoid's other samples, AvatarSample_A to C, are not CC0 and are not used. `tools/hero/vrm.py` refuses a file that does not say CC0.
 

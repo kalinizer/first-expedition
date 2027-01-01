@@ -17,7 +17,7 @@ const FIELDS: Array = [
 	["main", "Dyes", "Main cloth", "color", "CLOTHS"], ["second", "Dyes", "Borders", "color", "CLOTHS"], ["lining", "Dyes", "Lining", "color", "CLOTHS"], ["leather", "Dyes", "Leather", "color", "LEATHERS"],
 	["metal", "Dyes", "Trim", "color", "METALS"], ["under", "Dyes", "Shirt, trousers", "color", "CLOTHS"], ["steel", "Dyes", "Plates", "color", "METALS"], ["finish", "Dyes", "Cloth", "pick", ["wool", "satin", "silk"]],
 	["sword", "Extras", "Sword", "pick", ["vigil", "ember", "reed"]], ["glow", "Extras", "Stone and runes", "color", "GLOWS"], ["ears", "Extras", "Earrings", "pick", ["none", "drops"]], ["circlet", "Extras", "Circlet", "pick", ["none", "worn"]], ["patch", "Extras", "Eyepatch", "pick", ["none", "worn"]],
-	["kind", "Face", "Kind of face", "pick", ["classic", "cool", "fierce", "gentle", "mature"]],          # whole faces, which the sliders then change. New fields come last, so that older texts still read
+	["kind", "", "Kind of face", "pick", ["classic", "cool", "fierce", "gentle", "mature"]],          # kept for whole faces to choose from, not offered yet. New fields come last, so that older texts still read
 	["body", "", "", "pick", ["man", "woman"]],          # belongs to who they are, so no page offers it
 ]
 const HAIRS: Array = ["17161d", "2a2530", "3d2a22", "6b452c", "a8743c", "dcb878", "ece6da", "b9c2d6", "8a1f2a", "c4523a", "26335f", "4a6fb4", "2f6a68", "5b3a82", "c98aa8", "6c7a4a"]
