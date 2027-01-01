@@ -11,6 +11,7 @@ var picked: String = ""
 var _tabs: HBoxContainer
 var comparing: bool = false            # two are being chosen, to be put side by side
 var pair: Array[String] = []
+var _compare: Button                   # in the head line, underlined while two are being chosen
 var _ask: LineEdit                     # the question put to what has happened, see Search
 
 
@@ -19,6 +20,13 @@ func _ready() -> void:
 	_tabs = UiKit.row([], 0)
 	panel.get_child(0).add_child(_tabs)
 	panel.get_child(0).move_child(_tabs, 1)
+	_compare = UiKit.tab("Compare", false, func() -> void:
+		comparing = not comparing
+		pair.clear()
+		tab = "all"
+		_refresh())
+	title_row.add_child(_compare)
+	title_row.move_child(_compare, title_row.get_child_count() - 2)
 	_ask = LineEdit.new()
 	_ask.placeholder_text = "Who did what?"
 	_ask.clear_button_enabled = true
@@ -47,11 +55,10 @@ func _refresh() -> void:
 	if tab == "deeds":
 		_deeds(s)
 		return
-	if s.heroes.size() >= 2:
-		body.add_child(UiKit.button("Pick two (tap here to stop)" if comparing else "Two side by side", "", func() -> void:
-			comparing = not comparing
-			pair.clear()
-			_refresh()))
+	_compare.visible = s.heroes.size() >= 2
+	_compare.text = "Stop" if comparing else "Compare"
+	if comparing:
+		body.add_child(UiKit.para("Tap two people.", 15, UiKit.MARK))
 	var people: Array = sets[tab]
 	people.sort_custom(func(a: HeroData, b: HeroData) -> bool: return a.star_rank * 1000 + a.level > b.star_rank * 1000 + b.level)
 	for h: HeroData in people:
