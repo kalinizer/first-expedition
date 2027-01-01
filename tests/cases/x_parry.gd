@@ -38,8 +38,14 @@ func run() -> void:
 	check(bool(parry["forgets"]), "and afterwards the arm is its own again")
 	var slow: Dictionary = _play(true, true)
 	check(bool(slow["met"]) and float(slow["gap"]) < 0.30 and float(slow["back"]) > 0.25, "in slow motion the same (%.0f cm, back %.0f)" % [slow["gap"] * 100.0, slow["back"] * 100.0])
+	for kind: String in ["raider", "frosttusk"]:
+		var other: Dictionary = _play(true, false, kind)
+		check(bool(other["met"]) and float(other["gap"]) < (0.25 if kind == "raider" else 0.40) and float(other["front"]) > 0.15 and float(other["jerk"]) <= FightReportRun.SUDDEN, "a %s as well (%.0f cm from the shield, %.0f in front, %.1f)" % [kind, other["gap"] * 100.0, other["front"] * 100.0, other["jerk"]])
 	_waits()
+	_rests()
 	_off()
+	_goes_on()
+	_two()
 	view.free()
 	eye.free()
 	finished = true
@@ -52,7 +58,7 @@ func _look() -> void:
 	view.open(sim, eye, TacticalSwipeOverlay.new())
 
 
-func _set_up(meets: bool) -> void:
+func _set_up(meets: bool, kind: String = "hobgoblin") -> void:
 	sim.telegraphs.clear()
 	sim.events.clear()
 	for u: CombatUnit in sim.units:
@@ -82,7 +88,7 @@ func _set_up(meets: bool) -> void:
 	hero.pos = home
 	hero.last_pos = home
 	hero.facing = Vector2.RIGHT
-	sim._spawn("hobgoblin", home + Vector2(1.6, 0.0))
+	sim._spawn(kind, home + Vector2(1.6, 0.0))
 	foe = sim.units.back()
 	foe.facing = Vector2.LEFT
 	foe.last_pos = foe.pos
@@ -98,8 +104,8 @@ func _set_up(meets: bool) -> void:
 	view._on_tick(sim)
 
 
-func _play(meets: bool, slow: bool = false) -> Dictionary:
-	_set_up(meets)
+func _play(meets: bool, slow: bool = false, kind: String = "hobgoblin") -> Dictionary:
+	_set_up(meets, kind)
 	sim.ctl.slowmo = slow
 	var out: Dictionary = {"met": false, "gap": INF, "clear": INF, "front": INF, "up": 0.0, "back": 0.0, "jerk": 0.0, "hit": 0.0, "forgets": false}
 	var pace: float = InterferenceController.SLOWMO_SCALE if slow else 1.0
@@ -179,6 +185,25 @@ func _waits() -> void:
 	check(most < 0.04 and _body(hero).shield != null and _body(hero).shield.how > 0.9, "while the fight is paused the shield waits where it is (%.1f cm)" % (most * 100.0))
 
 
+## And when it is paused just after they met, everybody comes to rest.
+func _rests() -> void:
+	_set_up(true)
+	while not sim.telegraphs.is_empty():
+		sim.events.clear()
+		sim._tick_telegraphs(CombatSimulator.DT)
+		view._on_tick(sim)
+		for i: int in 3:
+			view._process(F)
+	for i: int in 45:
+		view._process(F)
+	var was: Vector3 = _steel()
+	var most: float = 0.0
+	for i: int in 30:
+		view._process(F)
+		most = maxf(most, _steel().distance_to(was))
+	check(most < 0.10, "paused after it, the weapon comes to rest (%.0f cm)" % (most * 100.0))
+
+
 ## Called off: nobody stands there with a shield in the air.
 func _off() -> void:
 	sim.telegraphs.clear()
@@ -188,18 +213,82 @@ func _off() -> void:
 	check(_body(hero).shield == null, "a blow that is called off lets the shield down again")
 
 
+## A swing that was blocked before must not make the next heavy blow, which lands, run backwards.
+func _goes_on() -> void:
+	_set_up(false)
+	view._stopped[foe.uid] = true
+	sim.telegraphs.clear()
+	sim.events.clear()
+	sim._telegraph({"uid": foe.uid, "shape": "circle", "at": hero.pos, "radius": 1.8, "left": 0.3, "total": 0.3, "power": 2.1, "blow": true}, [hero] as Array[CombatUnit])
+	hero.dodge_left = 0.0
+	view._on_tick(sim)
+	var back: bool = false
+	for i: int in 16:
+		for j: int in 3:
+			view._process(F)
+		back = back or view._heavy.has(foe.uid) and float(view._heavy[foe.uid][2]) > 0.0 and view._heavy_time(foe, true, 0.0) < ArenaView.LANDS
+		sim.events.clear()
+		sim._tick_telegraphs(CombatSimulator.DT)
+		view._on_tick(sim)
+	check(not back, "a blow that lands goes through, whatever became of the one before")
+
+
+## Two of them, one shortly after the other: both blades stop.
+func _two() -> void:
+	_set_up(true)
+	sim._spawn("hobgoblin", home + Vector2(1.2, 1.1))
+	var second: CombatUnit = sim.units.back()
+	second.facing = (home - second.pos).normalized()
+	second.last_pos = second.pos
+	second.max_hp = 1e6
+	second.hp = 1e6
+	second.target = hero.uid
+	second.set_state("weapon_swing", true)
+	sim.telegraphs.clear()
+	sim.events.clear()
+	for who: Array in [[foe, 1.2], [second, 1.5]]:
+		sim._telegraph({"uid": (who[0] as CombatUnit).uid, "shape": "circle", "at": hero.pos, "radius": 1.8, "left": who[1], "total": who[1], "power": 2.1, "blow": true}, [hero] as Array[CombatUnit])
+	hero.dodge_left = 0.0
+	view._on_tick(sim)
+	var parried: int = 0
+	var gap: float = INF
+	while not sim.telegraphs.is_empty():
+		for i: int in 3:
+			view._process(F)
+		sim.events.clear()
+		sim._tick_telegraphs(CombatSimulator.DT)
+		for e: Dictionary in sim.events:
+			parried += int(str(e.get("kind", "")) == "parry")
+		view._on_tick(sim)
+	var first: CombatUnit = foe
+	foe = second
+	for i: int in 4:
+		view._process(F)
+		gap = minf(gap, _blade_from(_at(hero, "hand_l")))
+	foe = first
+	check(parried == 2 and gap < 0.35, "the second of two is stopped by the shield too (%d parried, %.0f cm)" % [parried, gap * 100.0])
+
+
 func _body(u: CombatUnit) -> LiveFigures.Body:
 	return view.people._bodies[u.uid]
 
 
 func _at(u: CombatUnit, bone: String) -> Vector3:
 	var b: LiveFigures.Body = _body(u)
-	return b.node.transform * view.people._between(b) * b.bones.get_bone_global_pose(b.bones.find_bone(bone)).origin
+	return _upright(b) * b.bones.get_bone_global_pose(b.bones.find_bone(bone)).origin
+
+
+## Bodies are drawn leaning to the camera and stretched. Distances are only true without that.
+func _upright(b: LiveFigures.Body) -> Transform3D:
+	var hop: Vector3 = Vector3(0, b.hop * b.size, 0)
+	return Transform3D(Basis(Vector3.UP, b.yaw).scaled(Vector3.ONE * b.size), b.node.position - view.people._lean * hop + hop) * view.people._between(b)
 
 
 func _steel(along: float = 0.85) -> Vector3:
 	var b: LiveFigures.Body = _body(foe)
-	return b.node.transform * view.people._between(b) * b.bones.get_bone_global_pose(b.hand) * (b.tip * along)
+	if b.hand < 0:                                # a beast strikes with its head
+		return _at(foe, "head")
+	return _upright(b) * b.bones.get_bone_global_pose(b.hand) * (b.tip * along)
 
 
 func _blade_from(p: Vector3) -> float:

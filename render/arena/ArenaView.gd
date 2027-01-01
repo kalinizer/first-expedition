@@ -41,7 +41,7 @@ const BACK_OUT: float = 1.3              # and how soon they are out again, a se
 const HIGH: Dictionary = {"head": 0.90, "body": 0.64, "arm_r": 0.68, "arm_l": 0.68, "leg_r": 0.30, "leg_l": 0.30}      # of somebody's height
 const SHIELD_OUT: float = 0.45            # how far in front of them a shield meets a heavy blow, in metres
 const SHIELD_HIGH: float = 0.80           # and how high at least, of how tall they are
-const STOPS: float = 0.012                 # an arm that fast goes on for so long after it has been stopped, in seconds of the drawing
+const STOPS: float = 0.013                 # an arm that fast goes on for so long after it has been stopped, in seconds of the drawing
 const LOADED: float = 2.9 / 12.0           # the drawing in which the weapon is as far back as it goes, almost
 const LEVEL: Dictionary = {"weapon_swing": true, "low_cut": true, "pole_sweep": true, "back_cut": false}      # blows that go round, and whether from their right
 const QUICK: float = 0.17                # and how long it takes from there to the blow
@@ -309,6 +309,7 @@ func _react(e: Dictionary) -> void:
 		"heavy_windup_telegraph":
 			if bool(e.get("blow", false)):    # leaps, rain, breath and whatever is thrown have their own
 				_heavy[u.uid] = [float(e["remaining_time"]), float(e["remaining_time"]), -1.0]
+				_stopped.erase(u.uid)         # a swing that was blocked before this one has nothing to say about it
 		"hit":
 			_thrown_back(sim.unit(int(e["uid"])), sim.unit(int(e["by"])), float(e["amount"]), str(e.get("part", "")))
 			var again: bool = _age - float(_struck.get(u.uid, -1.0)) < 0.25      # five people on one goblin must not turn it into light
@@ -1569,8 +1570,10 @@ func _raise_shields(delta: float) -> void:
 			continue
 		for h: CombatUnit in sim.in_it(0):
 			if sim._inside(t, h.pos) and sim._meets(h, from):
-				if not _guards.has(h.uid):    # the one before is still being thrown back
-					_guards[h.uid] = [_meets_at(from, h), maxf(0.0, left)]
+				var at: Vector3 = _meets_at(from, h)       # always asked, as this blade has to stop as well
+				var now: float = float(_guards[h.uid][1]) if _guards.has(h.uid) else INF
+				if now > left or now < -Guard.THROWS:      # the nearest blow first, and none while the one before is still thrown back
+					_guards[h.uid] = [at, maxf(0.0, left)]
 				break
 
 
@@ -1581,7 +1584,8 @@ func _meets_at(from: CombatUnit, h: CombatUnit) -> Vector3:
 	var on: Vector3 = _shown.get(h.uid, to3(h.pos))
 	var way: Vector2 = _towards(at, h, from.facing)
 	var front: Vector3 = on - way3(way) * SHIELD_OUT
-	var high: float = people.height(h.uid) * SHIELD_HIGH
+	var tall: float = people.height(from.uid)
+	var high: float = minf(people.height(h.uid) * SHIELD_HIGH, tall * 0.95)      # somebody small does not strike from above
 	var layers: Array[String] = ModularSpriteAssembler.monster_layers(MonsterFactory.row(from.kind).get("layers", []))
 	var turn: Basis = Basis(Vector3.UP, atan2(way.x, way.y))
 	for i: int in 9:
@@ -1596,7 +1600,7 @@ func _meets_at(from: CombatUnit, h: CombatUnit) -> Vector3:
 		if p.y - on.y >= high:
 			_ends[from.uid] = maxf(LOADED + 0.01, when - STOPS)
 			return Vector3(front.x, p.y, front.z)
-	return front + Vector3(0, high, 0)
+	return front + Vector3(0, minf(high, tall * 0.7), 0)            # tusks and heads come lower than blades
 
 
 ## Both of them go into it, and it is the weapon that gives.

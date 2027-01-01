@@ -21,6 +21,7 @@ func run() -> void:
 	_wolf()
 	_falls("death")
 	_falls("kneel")
+	_lies()
 	finished = true
 
 
@@ -108,6 +109,25 @@ func _falls(act: String) -> void:
 			was = hop
 		figures.free()
 	check(most[1] < most[0] + 0.02, "%s on a slope: the hips go at most %.1f cm a frame, on the level %.1f" % [act, most[1] * 100.0, most[0] * 100.0])
+
+
+## The dead lie along the slope: nothing of them is deeper in the ground than on the level.
+func _lies() -> void:
+	var deep: Array[float] = [0.0, 0.0]
+	for slope: int in 2:
+		var figures: LiveFigures = LiveFigures.new()
+		(Engine.get_main_loop() as SceneTree).root.add_child(figures)
+		var ground: Callable = func(p: Vector2) -> float: return p.x * SLOPE * slope
+		for i: int in 200:
+			figures.begin()
+			figures.add(1, MAN, 0, Vector3.ZERO, "ready" if i < 20 else "death", i * DT if i < 20 else (i - 20) * DT, Vector2.DOWN, DT, 0.0, 0.0, 0.0, 1.0, {"ground": ground, "falls": Vector2.RIGHT})
+			figures.finish(DT)
+		var b: LiveFigures.Body = figures._bodies[1]
+		for bone: String in ["hand_l", "hand_r", "head", "pelvis", "ball_l", "ball_r"]:
+			var at: Vector3 = b.node.transform * figures._between(b) * b.bones.get_bone_global_pose(b.bones.find_bone(bone)).origin
+			deep[slope] = minf(deep[slope], at.y - float(ground.call(Vector2(at.x, at.z))))
+		figures.free()
+	check(deep[1] > deep[0] - 0.05, "the dead lie along the slope (deepest %.0f cm, on the level %.0f)" % [deep[1] * 100.0, deep[0] * 100.0])
 
 
 func _off_ground(told: bool, act: String, frames: int, skip: int, face: Vector2, speed: float) -> float:
