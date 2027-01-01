@@ -1,0 +1,45 @@
+{
+  "_note": "core/combat/Aftermath.gd. What the record of a fight says afterwards. Every line is something that was written down while it happened: nothing here guesses. Times are seconds.",
+  "low": 0.33,
+  "peril_worth_saying": 3.0,
+  "late": 2.0,
+  "answer": 6.0,
+  "followed": 20.0,
+  "missed_most": 5,
+  "share_of_damage": 0.35,
+  "share_of_harm": 0.4,
+  "parts": {"head": "in the head", "body": "in the body", "arm_r": "in the right arm", "arm_l": "in the left arm", "leg_r": "in the right leg", "leg_l": "in the left leg"},
+  "hit": {
+    "blow": "{by} hit {who} {part}.",
+    "plain": "{by} killed {who}.",
+    "ground": "{by} took {who}.",
+    "portal": "The door closed before {who} reached it."
+  },
+  "save": {
+    "paces": "They were {n} metres short.",
+    "ground": "It only hurts whoever stands in it, and an order could have been sent.",
+    "marked": "That blow was marked {n} s before it landed, and no order moved them.",
+    "panic": "They had lost their nerve, and a flare was ready.",
+    "late": "The order came too late.",
+    "no_order": "Badly hurt for {n} s, and no order went to them.",
+    "refused": "Badly hurt for {n} s, and they would not go when told.",
+    "no_door": "Badly hurt for {n} s, ordered about, and the way home was never opened.",
+    "one_blow": "One blow from nearly whole. Nothing in the record would have saved them.",
+    "nothing": "Nothing in the record would have saved them."
+  },
+  "prize": {"writ": "A writ for one summons of {star} stars or more.", "oil": "Lamp oil.", "base": "The base can grow after this.", "doors": "Side doors open after this."},
+  "late_line": "Too late for {who}.",
+  "decided": {
+    "one": "{who} decided it: {p}% of all the damage done was theirs.",
+    "spread": "Nobody carried it alone: the most anybody did was {p}% of the damage.",
+    "harm": "What hurt you most: {foe}, {p}% of the harm your people took from blows.",
+    "fell": "It went wrong when {who} fell {at} in: {n} more fell after that.",
+    "left": "You left after {at}, with {n} of {m} enemies still standing.",
+    "held": "You held for {at}, and that was enough.",
+    "count": "{n} of yours fell, and {k} of {m} enemies."
+  },
+  "missed": {
+    "then": " {who} fell {n} s later.",
+    "more": " {n} of yours fell after it."
+  }
+}

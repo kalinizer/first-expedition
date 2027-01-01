@@ -135,7 +135,7 @@ static func _chill(sim: CombatSimulator, u: CombatUnit, dt: float) -> void:
 	if u.cold < float(r["freezing"]) or float(u.special_cd.get("bitten", 0.0)) > 0.0:
 		return
 	u.special_cd["bitten"] = 1.0
-	sim._warn("cold", {"name": u.label})
+	sim._warn("cold", {"name": u.label, "uid": u.uid})
 	u.hp -= u.max_hp * float(r["harm"])
 	u.lowest = minf(u.lowest, maxf(u.ratio(), 0.0))
 	sim.events.append({"t": "hazard", "kind": "frost", "at": u.pos, "uid": u.uid})

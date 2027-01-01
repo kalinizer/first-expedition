@@ -55,6 +55,8 @@ func _show() -> void:
 	var words: VBoxContainer = UiKit.col([UiKit.named(str(d["name"]), 40, UiKit.SEPIA, 24, "title")], 2)
 	for line: String in said_how:
 		words.add_child(UiKit.para(line, 17, soft))
+	if str(d.get("save", "")) != "":
+		words.add_child(UiKit.para(str(d["save"]), 15, LostPage.RUST))
 	if str(kept.get("last_words", "")) != "":
 		var said: Label = UiKit.para("\u201c%s\u201d" % kept["last_words"], 24, UiKit.SEPIA)
 		said.add_theme_font_override("font", UiKit.font("quote"))

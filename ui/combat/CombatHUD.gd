@@ -234,6 +234,12 @@ func _flare_now() -> void:
 func flash_reason(text: String, stay: float = 1.6) -> void:
 	_teaching = false
 	_hint_text.text = text
+	var room: float = get_viewport_rect().size.x - 56.0          # a long line breaks in two and is not cut off
+	var wide: float = _hint_text.get_theme_font("font").get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, _hint_text.get_theme_font_size("font_size")).x
+	var long: bool = wide > minf(room, 560.0)
+	_hint_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if long else TextServer.AUTOWRAP_OFF
+	_hint_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_hint_text.custom_minimum_size.x = minf(room, 560.0) if long else 0.0
 	_hint.reset_size()
 	_hint.visible = true
 	_hint.modulate.a = 1.0
@@ -635,7 +641,14 @@ func _process(delta: float) -> void:
 
 
 func _hear_fight(s: CombatSimulator) -> void:
-	if sim != s or not Captions.on:
+	if sim != s:
+		return
+	for e: Dictionary in s.events:           # why somebody fell, and an order that came too late
+		if e["t"] == "hero_die" and e.has("why"):
+			flash_reason(str(e["why"]), 7.0)
+		elif e["t"] == "late":
+			flash_reason(str(e["line"]), 3.0)
+	if not Captions.on:
 		return
 	for e: Dictionary in s.events:
 		var word: String = Captions.words(s, e)

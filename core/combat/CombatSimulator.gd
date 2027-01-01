@@ -203,6 +203,8 @@ var _warned: Dictionary = {}             # what the fairy has already called out
 var body_seed: int = 0                   # where blows land, see Anatomy
 var gives: bool = false                  # whether a part can take too much. A fight begun in an older build ends by its own rules
 var _told: int = 0                       # how many of them the last tick already announced
+var record: Dictionary = {}               # what is said about the fight afterwards, see Aftermath. Never read by the fight
+var _marked: float = 0.0                  # how long the blow that is landing now was marked, for whoever was under it then
 
 
 func setup(blueprint: FloorBlueprint, squad: Array[HeroData], leader_id: String, bond_manager: SocialBondManager,
@@ -492,6 +494,7 @@ func issue_tactical_arrow(from: Vector2, to: Vector2, target_part_id: String = "
 	if mock_side == "monsters":
 		return _order_monsters(from, to.clamp(Vector2(1, 1), bp.size - Vector2(1, 1)))
 	var goal: Vector2 = to.clamp(Vector2(1, 1), bp.size - Vector2(1, 1))
+	var late: String = Aftermath.too_late(self, from, InterferenceController.ARROW_REACH)
 	var piece: Dictionary = CombatRules.part(self, target_part_id)
 	var aim: bool = not piece.is_empty() and not piece["broken"] and the_boss() != null and the_boss().active()
 	var called: Array[CombatUnit] = []
@@ -530,6 +533,8 @@ func issue_tactical_arrow(from: Vector2, to: Vector2, target_part_id: String = "
 			out["refused"][u.uid] = tag
 			_refuse(u, tag)
 	out["relayed"] = relayed
+	out["late"] = late
+	Aftermath.reached(self, out["obeyed"], (out["refused"] as Dictionary).keys())
 	Trace.sent(self, goal, out["obeyed"])
 	events.append({"t": "arrow", "from": from, "to": goal, "ok": not (out["obeyed"] as Array).is_empty(), "relayed": relayed, "part": target_part_id if aim else ""})
 	return out
@@ -579,8 +584,11 @@ func rally_flare(at: Vector2) -> Dictionary:
 	ctl.spend(InterferenceController.FLARE_COST)
 	ctl.flare_cd = flare_wait()
 	var freed: int = 0
+	var late: String = Aftermath.too_late(self, at, InterferenceController.FLARE_RADIUS)
+	var saw_it: Array[int] = []
 	for u: CombatUnit in in_it(1 if mock_side == "monsters" else 0):
 		if u.pos.distance_to(at) <= InterferenceController.FLARE_RADIUS:
+			saw_it.append(u.uid)
 			if u.hero == null:
 				u.flare = InterferenceController.FLARE_TIME
 				continue
@@ -596,7 +604,8 @@ func rally_flare(at: Vector2) -> Dictionary:
 		NightWatch.shine(self, at)
 	events.append({"t": "flare", "at": at})
 	timeline.append({"at": time, "kind": "flare", "freed": freed})
-	return {"ok": true, "reason": "", "freed": freed}
+	Aftermath.reached(self, saw_it)
+	return {"ok": true, "reason": "", "freed": freed, "late": late}
 
 
 func emergency_evacuate() -> Dictionary:
@@ -1051,7 +1060,7 @@ func _strain(u: CombatUnit, cost: float) -> void:
 	u.wind = maxf(0.0, u.wind - cost)
 	if u.wind < WINDED_AT and not u.winded:
 		u.winded = true
-		_warn("winded", {"name": u.label})
+		_warn("winded", {"name": u.label, "uid": u.uid})
 
 
 ## In the opening of a wall there is no side to come from.
@@ -1208,12 +1217,15 @@ func _warn(kind: String, words: Dictionary = {}) -> void:
 	if difficulty != "Standard" or mock or time - float(_warned.get(kind, -99.0)) < WARN_REST:
 		return
 	_warned[kind] = time
-	events.append({"t": "fairy", "kind": kind, "line": str(Tables.table("home")["fight_warnings"][kind]).format(words)})
+	var line: String = str(Tables.table("home")["fight_warnings"][kind]).format(words)
+	events.append({"t": "fairy", "kind": kind, "line": line})
+	Aftermath.warned(self, kind, line, int(words.get("uid", -1)))
 
 
 func _look_out() -> void:
 	if ticks % 10 != 0 or outcome != "":
 		return
+	Aftermath.watch(self)
 	var up: Array[CombatUnit] = in_it(0)
 	var down: int = 0
 	for u: CombatUnit in units:
@@ -1228,9 +1240,9 @@ func _look_out() -> void:
 		_warn("panic")
 	for u: CombatUnit in up:
 		if u.ratio() < 0.2:
-			_warn("low", {"name": u.label})
+			_warn("low", {"name": u.label, "uid": u.uid})
 		elif not u.hero.weapon_broken() and u.hero.equipped_weapon_durability < 8.0:
-			_warn("weapon", {"name": u.label})
+			_warn("weapon", {"name": u.label, "uid": u.uid})
 	if _ward_stands() and float(ward()["hp"]) < float(ward()["max_hp"]) * 0.4:
 		_warn("ward", {"name": bp.ward["name"]})
 	if in_it(1).any(func(m: CombatUnit) -> bool: return MonsterFactory.row(m.kind).has("heals")):
@@ -2580,6 +2592,10 @@ func _inside(t: Dictionary, p: Vector2) -> bool:
 ## A blow that can be seen coming.
 func _telegraph(t: Dictionary, foes: Array[CombatUnit]) -> void:
 	telegraphs.append(t)
+	# Who could have been ordered out of it: under it now, with the energy there, and quick enough to get clear
+	var clear: float = float(t["radius"]) if t["shape"] == "circle" else float(t["width"]) / 2.0
+	t["under"] = [] if order_problem() != "" else foes.filter(func(h: CombatUnit) -> bool: return _inside(t, h.pos) and h.speed * float(t["left"]) >= clear + 0.3).map(func(h: CombatUnit) -> int: return h.uid)
+	t["marked"] = float(t["left"])
 	events.append({"t": "telegraph"})
 	var line: bool = t["shape"] == "line"
 	events.append({"t": "heavy_windup_telegraph", "uid": t["uid"], "shape": t["shape"], "origin": t["at"], "angle": (t["dir"] as Vector2).angle() if line else unit(t["uid"]).facing.angle(),
@@ -2646,7 +2662,9 @@ func _tick_telegraphs(dt: float) -> void:
 			if under.is_empty():
 				u.stagger = maxf(u.stagger, MISSED)
 		for h: CombatUnit in under:
+			_marked = float(t["marked"]) if (t.get("under", []) as Array).has(h.uid) else 0.0
 			_hurt(h, u.power * float(t["power"]), u, true)
+			_marked = 0.0
 			Winter.touch(self, u, h)
 			if h.active():
 				h.stagger = maxf(h.stagger, 0.7)
@@ -3102,6 +3120,8 @@ func _hurt(t: CombatUnit, raw: float, by: CombatUnit, heavy: bool) -> void:
 		dmg *= _shape("taken")
 	var was: float = t.ratio()
 	t.hp -= dmg
+	var harm: Dictionary = record.get_or_add("harm", {})
+	harm[by.label] = float(harm.get(by.label, 0.0)) + dmg
 	Lived.hurt(self, t, by, heavy, was, dmg)
 	t.last_part = part
 	t.last_with = hand_kind(by) if by.hero != null else Wounds.harm_of(by.kind)
@@ -3154,7 +3174,6 @@ func _kill_hero(t: CombatUnit, killer: String, by: int = -1) -> void:
 	t.dead = true
 	t.hp = 0.0
 	t.set_state("death", true)
-	events.append({"t": "hero_die", "uid": t.uid})
 	var struck: CombatUnit = unit(by)
 	timeline.append({"at": time, "kind": "death", "hero": t.hero.hero_id, "name": t.label, "killer": killer, "by": by,
 		"near": in_it(0).filter(func(a: CombatUnit) -> bool: return a != t and a.pos.distance_to(t.pos) <= SEES).map(func(a: CombatUnit) -> String: return a.hero.hero_id),
@@ -3163,6 +3182,10 @@ func _kill_hero(t: CombatUnit, killer: String, by: int = -1) -> void:
 		"winded": t.winded, "alone": t.alone, "ordered": t.order_left > 0.0,
 		"doing": in_it(0).filter(func(a: CombatUnit) -> bool: return a != t and a.pos.distance_to(t.pos) <= SEES).map(func(a: CombatUnit) -> Dictionary:
 			return {"id": a.hero.hero_id, "name": a.label, "state": a.state})})
+	var death: Dictionary = timeline.back()
+	death["marked"] = _marked
+	Aftermath.fell(self, t, death)
+	events.append({"t": "hero_die", "uid": t.uid, "by": by, "why": "%s %s" % [death["hit"], death["save"]]})
 	t.hidden = false
 	drops.append({"hero": t.hero.hero_id, "at": t.pos, "taken": false})
 	Lived.fell(self, t, by)
@@ -3420,7 +3443,7 @@ func to_dict() -> Dictionary:
 		"floor": bp.floor_number, "keepers": keepers.duplicate(), "rng": rng.state, "body_seed": body_seed, "gives": gives, "minds": minds.state, "ctl": ctl.to_dict(), "units": list, "shots": shots.duplicate(true),
 		"telegraphs": telegraphs.duplicate(true), "drops": drops.duplicate(true), "hunter": hunter.duplicate(), "slighted": slighted.duplicate(), "pools": Lands.pools(self), "front": front.to_dict() if front != null else {}, "grudge": grudge.duplicate(), "keeper": keeper.duplicate(), "mood": mood.duplicate(), "guest": guest.duplicate(true), "time": time, "ticks": ticks, "next_uid": next_uid,
 		"next_wave": next_wave, "quiet": quiet, "reinforce_in": reinforce_in, "rush": rush, "shift_rest": shift_rest, "chained": chained.duplicate(), "outcome": outcome, "timeline": timeline.duplicate(true),
-		"grief": grief, "patrol": bp.patrol, "mission": bp.mission, "plan": plan.duplicate(true), "mock": mock, "mock_side": mock_side,
+		"record": record.duplicate(true), "grief": grief, "patrol": bp.patrol, "mission": bp.mission, "plan": plan.duplicate(true), "mock": mock, "mock_side": mock_side,
 		"structures": structures.duplicate(true), "ground_weapons": ground_weapons.duplicate(true), "boss_parts": boss_parts.duplicate(true),
 		"turn": turn.duplicate(), "mercy": mercy.duplicate(),
 		"winter": winter.duplicate(true), "trace": trace.duplicate(true), "tour": tour.duplicate(true), "taken": taken.duplicate(), "bought": bought.duplicate(), "mind": mind.duplicate(true), "night": night.duplicate(true),
@@ -3458,6 +3481,8 @@ static func from_dict(d: Dictionary, blueprint: FloorBlueprint, heroes: Dictiona
 	for k: String in ["plan", "mock", "mock_side", "rush", "mind", "trace", "tour", "taken", "night", "shift_rest", "chained", "grudge", "keeper", "mood", "guest", "winter"]:
 		s.set(k, d.get(k, s.get(k)))
 	Explore.restore(s)
+	s.record = (d.get("record", {}) as Dictionary).duplicate(true)
+	s._warned = Aftermath.last_warned(s)
 	for k: String in ["turn", "mercy"]:
 		s.set(k, (d.get(k, {}) as Dictionary).duplicate())
 	for k: String in ["structures", "ground_weapons", "boss_parts", "bought", "slighted"]:

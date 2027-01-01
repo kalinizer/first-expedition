@@ -80,6 +80,7 @@ static func _hand(sim: CombatSimulator) -> Array:
 
 ## An order, just before it is carried out.
 static func note(sim: CombatSimulator, what: String, args: Array) -> void:
+	Aftermath.order(sim, what)
 	if sim.recording:
 		sim.log.append({"at": sim.ticks, "what": what, "args": args, "hand": _hand(sim)})
 

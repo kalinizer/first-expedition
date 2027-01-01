@@ -269,6 +269,12 @@ func _startle() -> void:
 		_scared = 0.0
 
 
+const OUTLINED: float = 1.1
+const KILLER_LINE: Color = Color("ffd23f")
+var _killer: int = -1
+var _killer_until: float = 0.0
+
+
 func _on_tick(s: CombatSimulator) -> void:
 	if s != sim:
 		return
@@ -562,6 +568,8 @@ func _react(e: Dictionary) -> void:
 			else:
 				Sound.play("squeal" if u.kind != LeftBehind.KIND and not RiftRaidManager.is_person(u.kind) else "death", 0.0, VOICE.get(u.kind, 1.0))
 		"hero_die":
+			_killer = int(e.get("by", -1))      # whoever did it stands out for a moment
+			_killer_until = _age + OUTLINED
 			if not sim.replaying:              # watching it again is not losing them again
 				Buzz.feel("death")
 			var fall: Vector2 = _blow.get(u.uid, -u.facing)
@@ -1554,6 +1562,8 @@ func _draw_unit(u: CombatUnit, blend: float, delta: float) -> void:
 		opts["guard"] = [_guards[u.uid][0], Guard.raised(_guards[u.uid][1]), float(_guards[u.uid][1]) < 0.0]
 	if land != null and not land.high.is_empty():
 		opts["ground"] = _land_rise
+	if u.uid == _killer and _age < _killer_until:
+		opts["outline"] = KILLER_LINE
 	if u.team == 0:
 		opts.merge(Carriage.opts(u.hero))
 		_sore(u, opts)
@@ -1572,6 +1582,8 @@ func _draw_unit(u: CombatUnit, blend: float, delta: float) -> void:
 		var chief: Dictionary = {"tint": Color.WHITE.lerp(Color(0.52, 0.52, 0.74), _boss_thin)} if _boss_thin > 0.0 else {}
 		if land != null and not land.high.is_empty():
 			chief["ground"] = _land_rise
+		if opts.get("outline") == KILLER_LINE:
+			chief["outline"] = KILLER_LINE
 		people.add(u.uid, layers, Palettes.row_for("chief"), p, act, t, u.facing, delta, white, fade, 0.3 if u.enraged else 0.0, 1.0, chief)
 	else:
 		var row: Dictionary = MonsterFactory.row(u.kind)
@@ -1579,7 +1591,7 @@ func _draw_unit(u: CombatUnit, blend: float, delta: float) -> void:
 		var parts: Array[String] = ModularSpriteAssembler.monster_layers(ModularSpriteAssembler.looks_of(u.kind, who))
 		if u.guard_max > 0.0 and u.guard <= 0.0:
 			parts = parts.filter(func(l: String) -> bool: return not l.begins_with("off_"))
-		if u.elite != "":
+		if u.elite != "" and not opts.has("outline"):
 			opts["outline"] = ELITE
 		_sore(u, opts)
 		if u.boss and _boss_thin > 0.0:
