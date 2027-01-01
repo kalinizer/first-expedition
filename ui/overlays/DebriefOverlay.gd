@@ -24,6 +24,8 @@ func _ready() -> void:
 	(title_row.get_child(0) as Control).self_modulate = {"clear": UiKit.GREEN, "evacuated": UiKit.GOLD, "wipe": UiKit.RED}[report["outcome"]]
 	head(UiKit.label("%s, %s" % [report["floor_name"] if not SideDoors.is_door(int(report["floor"])) else "Side door", clock(float(report["seconds"]))], 15, UiKit.FAINT), true)
 	head(UiKit.button("Feedback", "", func() -> void: add_child(FeedbackBox.sheet())), true)
+	if report.has("decided"):
+		body.add_child(UiKit.para(str(report["decided"]), 15, UiKit.PAPER))
 	_tall = clampf((get_viewport_rect().size.y - 84.0) / 5.0 - 4.0, 50.0, 70.0)
 	var people: VBoxContainer = UiKit.col([], 4)
 	for r: Dictionary in report.get("rows", []):
@@ -97,6 +99,7 @@ func _ready() -> void:
 			right.add_child(UiKit.para(str(f["text"]), 15, UiKit.GREEN if f["good"] else UiKit.EMBER))
 	_learned(right)
 	_mattered(right)
+	_missed(right)
 	var cols: HBoxContainer = UiKit.row([UiKit.grow(UiKit.scroll(people), 1.9), UiKit.hairline(true), UiKit.grow(UiKit.col([UiKit.scroll(right), UiKit.row(foot, 8)], 8))], 16)
 	cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.add_child(cols)
@@ -143,6 +146,24 @@ func _learned(into: VBoxContainer) -> void:
 			if l["kind"] == kind and left > 0:
 				left -= 1
 				into.add_child(UiKit.row([UiKit.glyph({"folk": "eye", "squad": "chain", "dropped": "again"}.get(kind, "check" if kind == "kept" else "star" if kind == Schools.KIND else "eye"), 16, UiKit.EMBER if kind == "folk" else UiKit.MARK), UiKit.grow(UiKit.para(l["line"], 15, UiKit.TEXT))], 7))
+
+
+## Warnings that got no answer. Closed until somebody wants to know.
+func _missed(into: VBoxContainer) -> void:
+	var rows: Array = report.get("missed", [])
+	if rows.is_empty():
+		return
+	var list: VBoxContainer = UiKit.col([], 4)
+	list.visible = false
+	for row: Dictionary in rows:
+		var when: Label = UiKit.label(clock(float(row["at"])), 13, UiKit.FAINT, "mono")
+		when.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		list.add_child(UiKit.row([when, UiKit.grow(UiKit.para(str(row["line"]), 13, UiKit.TEXT))], 7))
+	var open: Button = UiKit.button("What was missed (%d)" % rows.size(), "", Callable(), "alert")
+	open.pressed.connect(func() -> void: list.visible = not list.visible)
+	var out: VBoxContainer = UiKit.col([open, list], 6)
+	into.add_child(out)
+	into.move_child(out, 0)
 
 
 ## The few moments that decided it. The deaths have had their own pages.

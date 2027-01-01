@@ -3,6 +3,12 @@ class_name Aftermath extends RefCounted
 ## order came too late. It writes into CombatSimulator.record while the fight runs and only reads it back. Nothing in the
 ## fight reads the record, and nothing here uses chance, so none of it can change how a fight comes out.
 
+## Warnings that name a person, and so want an order that reaches that person.
+const ABOUT_SOMEBODY: Array[String] = ["low", "winded", "weapon", "cold"]
+## And those that only the way home answers.
+const WANTS_THE_DOOR: Array[String] = ["dead", "losing", "late"]
+
+
 ## Orders that are for everybody at once, and so carry no names.
 const TO_ALL: Array[String] = ["evac", "shift", "hold"]
 
@@ -30,6 +36,20 @@ static func reached(sim: CombatSimulator, uids: Array, refused: Array = []) -> v
 
 static func _meant(o: Dictionary, uid: int) -> bool:
 	return o["what"] in TO_ALL or (o["uids"] as Array).has(uid)
+
+
+static func warned(sim: CombatSimulator, kind: String, line: String, uid: int) -> void:
+	var about: CombatUnit = sim.unit(uid)           # named now: somebody dragged off is taken off the field's list later
+	_list(sim, "warnings").append({"at": sim.time, "kind": kind, "line": line, "uid": uid, "hero": about.hero.hero_id if about != null and about.hero != null else ""})
+
+
+## When the fairy last called each thing out, read back from what was written down. Without it she would speak again at
+## once after a reload, and a reloaded fight would end with another report than the one never stopped.
+static func last_warned(sim: CombatSimulator) -> Dictionary:
+	var out: Dictionary = {}
+	for w: Dictionary in sim.record.get("warnings", []):
+		out[w["kind"]] = float(w["at"])
+	return out
 
 
 ## Whoever is badly hurt, since when, and whether there was ever the energy to do something about it. Twice a second.
@@ -111,3 +131,94 @@ static func _saved(sim: CombatSimulator, u: CombatUnit, death: Dictionary) -> St
 		if sim.ctl.can_retreat() and not sim.mock:
 			return str(t["no_door"]).format(n)
 	return str(t["one_blow" if float(death.get("was", 0.0)) >= 0.9 else "nothing"])
+
+
+# ------------------------------------------------------------------ what decided it
+
+## One sentence out of the figures of this fight. With only one kind of enemy, "most of the harm came from it" says nothing.
+static func decided(sim: CombatSimulator) -> String:
+	var t: Dictionary = rules()["decided"]
+	var deaths: Array = sim.timeline.filter(func(e: Dictionary) -> bool: return e["kind"] == "death")
+	var met: int = 0
+	var slain: int = 0
+	var all: float = 0.0
+	var best: CombatUnit = null
+	for u: CombatUnit in sim.units:
+		if u.team == 1:
+			met += 1
+			slain += int(u.dead)
+		else:
+			all += u.damage_dealt
+			if best == null or u.damage_dealt > best.damage_dealt:
+				best = u
+	if sim.outcome == "clear" and deaths.is_empty():
+		if sim.bp.mission_mode == "Survival":
+			return str(t["held"]).format({"at": _clock(sim.time)})
+		var share: float = best.damage_dealt / maxf(1.0, all) if best != null else 0.0
+		return str(t["one" if share >= float(rules()["share_of_damage"]) else "spread"]).format({"who": best.label if best != null else "", "p": roundi(share * 100.0)})
+	if not deaths.is_empty():
+		var harm: Dictionary = sim.record.get("harm", {})
+		var taken: float = 0.0
+		var worst: String = ""
+		for who: String in harm:
+			taken += float(harm[who])
+			if worst == "" or float(harm[who]) > float(harm[worst]):
+				worst = who
+		if harm.size() > 1 and float(harm[worst]) / taken >= float(rules()["share_of_harm"]):
+			return str(t["harm"]).format({"foe": worst, "p": roundi(float(harm[worst]) / taken * 100.0)})
+		if deaths.size() > 1:
+			return str(t["fell"]).format({"who": deaths[0]["name"], "at": _clock(float(deaths[0]["at"])), "n": deaths.size() - 1})
+	if sim.outcome == "evacuated":
+		return str(t["left"]).format({"at": _clock(sim.time), "n": met - slain, "m": met})
+	return str(t["count"]).format({"n": deaths.size(), "k": slain, "m": met})
+
+
+static func _clock(seconds: float) -> String:
+	return "%d:%02d" % [int(seconds) / 60, int(seconds) % 60]
+
+
+# ------------------------------------------------------------------ what was missed
+
+## Warnings no order answered, the ones that something followed first. Rows of {at, line}.
+static func missed(sim: CombatSimulator) -> Array[Dictionary]:
+	var rows: Array[Dictionary] = []
+	var deaths: Array = sim.timeline.filter(func(e: Dictionary) -> bool: return e["kind"] == "death")
+	var t: Dictionary = rules()["missed"]
+	for w: Dictionary in sim.record.get("warnings", []):
+		if _answered(sim, w):
+			continue
+		var after: Array = deaths.filter(func(e: Dictionary) -> bool: return float(e["at"]) >= float(w["at"]) and float(e["at"]) - float(w["at"]) <= float(rules()["followed"]))
+		var tail: String = ""
+		if int(w["uid"]) >= 0:
+			for e: Dictionary in after:
+				if e["hero"] == w["hero"]:
+					tail = str(t["then"]).format({"who": e["name"], "n": maxi(1, roundi(float(e["at"]) - float(w["at"])))})
+		elif not after.is_empty():
+			tail = str(t["more"]).format({"n": after.size()})
+		rows.append({"at": float(w["at"]), "line": str(w["line"]) + tail, "followed": tail != ""})
+	rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return a["followed"] if a["followed"] != b["followed"] else float(a["at"]) < float(b["at"]))
+	rows = rows.slice(0, int(rules()["missed_most"]))
+	rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["at"]) < float(b["at"]))
+	return rows
+
+
+static func _answered(sim: CombatSimulator, w: Dictionary) -> bool:
+	var kind: String = w["kind"]
+	for o: Dictionary in sim.record.get("orders", []):
+		var since: float = float(o["at"]) - float(w["at"])
+		if since < 0.0 or since > float(rules()["answer"]):
+			continue
+		if o["what"] == "evac":
+			return true
+		if kind in WANTS_THE_DOOR:
+			continue
+		if kind in ABOUT_SOMEBODY:
+			if (o["uids"] as Array).has(int(w["uid"])):
+				return true
+		elif kind == "panic":
+			if o["what"] == "flare":
+				return true
+		else:
+			return true
+	return false

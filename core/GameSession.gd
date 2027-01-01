@@ -2564,6 +2564,8 @@ func finish_expedition() -> Dictionary:
 		"timeline": raid.timeline.duplicate(true), "dead": [], "survivors": [], "injured": {}, "relics": [], "gains": {},
 	}
 	Taken.after(self, r)
+	r["decided"] = Aftermath.decided(raid)
+	r["missed"] = Aftermath.missed(raid)
 	for u: CombatUnit in raid.units:
 		if u.hero == null:
 			continue

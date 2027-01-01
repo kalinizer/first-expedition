@@ -1,6 +1,6 @@
 extends TestCase
-## What a fight says about itself afterwards: why somebody fell, which order came
-## too late. Also the prize at the door and the feedback file. See core/combat/Aftermath.gd.
+## What a fight says about itself afterwards: why somebody fell, what decided it, which warnings got no answer, which
+## order came too late. Also the prize at the door and the feedback file. See core/combat/Aftermath.gd.
 
 
 func title() -> String:
@@ -11,6 +11,8 @@ func run() -> void:
 	_why()
 	_late()
 	_marked()
+	_decided()
+	_missed()
 	_reading_only()
 	_saved_and_old()
 	_prize()
@@ -130,6 +132,45 @@ func _marked() -> void:
 		same(deaths[0]["save"], _say("marked", {"n": "1.4"}), "a blow that was marked and not answered is said to be")
 
 
+func _decided() -> void:
+	var sim: CombatSimulator = _fight()
+	var ours: Array[CombatUnit] = sim.living(0)
+	for u: CombatUnit in ours:
+		u.damage_dealt = 10.0
+	ours[1].damage_dealt = 60.0
+	sim.outcome = "clear"
+	var line: String = Aftermath.decided(sim)
+	check(line.begins_with(ours[1].label) and line.contains("60%"), "who did most of it, from the real figures", line)
+	for u: CombatUnit in ours:
+		u.damage_dealt = 20.0
+	check(Aftermath.decided(sim).contains("20%"), "and when nobody carried it, that")
+	_kill(sim, ours[0])
+	sim.record["harm"] = {"Goblin": 70.0, "Warg": 30.0}
+	line = Aftermath.decided(sim)
+	check(line.contains("Goblin") and line.contains("70%"), "after a death, what hurt most", line)
+
+
+func _missed() -> void:
+	var sim: CombatSimulator = _fight()
+	var u: CombatUnit = sim.living(0)[0]
+	sim._warn("low", {"name": u.label, "uid": u.uid})
+	sim._warn("dead")
+	same((sim.record["warnings"] as Array).size(), 2, "what the fairy calls out is written down")
+	same(Aftermath.missed(sim).size(), 2, "unanswered, both are listed")
+	sim.record["orders"] = [{"at": sim.time + 1.0, "what": "arrow", "uids": [u.uid], "refused": []}]
+	var rows: Array[Dictionary] = Aftermath.missed(sim)
+	check(rows.size() == 1 and str(rows[0]["line"]).begins_with("Two down"), "an arrow to them answers the one about them, not the one about the way home", str(rows))
+	sim.record["orders"] = [{"at": sim.time + 1.0, "what": "evac", "uids": [], "refused": []}]
+	same(Aftermath.missed(sim).size(), 0, "the way home answers both")
+	sim.record["orders"] = []
+	sim.time += 3.0
+	_kill(sim, u)
+	rows = Aftermath.missed(sim)
+	check(str(rows[0]["line"]).ends_with("%s fell 3 s later." % u.label), "what followed is said", str(rows))
+	sim.units.erase(u)                   # dragged off alive, see Taken
+	same(Aftermath.missed(sim).size(), rows.size(), "somebody no longer on the field's list does not break the report")
+
+
 ## The record is written and never read by the fight: with it torn out after every step the fight comes out the same.
 func _reading_only() -> void:
 	var marks: Array = []
@@ -149,7 +190,11 @@ func _reading_only() -> void:
 
 func _saved_and_old() -> void:
 	var sim: CombatSimulator = _fight()
+	sim._warn("dead")
 	var d: Dictionary = sim.to_dict()
+	var again: CombatSimulator = CombatSimulator.from_dict(d.duplicate(true), sim.bp, _heroes(sim), sim.bonds, sim.difficulty)
+	again._warn("dead")
+	same((again.record["warnings"] as Array).size(), 1, "after a reload the fairy does not call the same thing again at once")
 	var back: CombatSimulator = CombatSimulator.from_dict(d.duplicate(true), sim.bp, _heroes(sim), sim.bonds, sim.difficulty)
 	same(back.record, sim.record, "a fight saved half way keeps its record")
 	d.erase("record")

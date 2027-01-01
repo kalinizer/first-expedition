@@ -1060,7 +1060,7 @@ func _strain(u: CombatUnit, cost: float) -> void:
 	u.wind = maxf(0.0, u.wind - cost)
 	if u.wind < WINDED_AT and not u.winded:
 		u.winded = true
-		_warn("winded", {"name": u.label})
+		_warn("winded", {"name": u.label, "uid": u.uid})
 
 
 ## In the opening of a wall there is no side to come from.
@@ -1217,7 +1217,9 @@ func _warn(kind: String, words: Dictionary = {}) -> void:
 	if difficulty != "Standard" or mock or time - float(_warned.get(kind, -99.0)) < WARN_REST:
 		return
 	_warned[kind] = time
-	events.append({"t": "fairy", "kind": kind, "line": str(Tables.table("home")["fight_warnings"][kind]).format(words)})
+	var line: String = str(Tables.table("home")["fight_warnings"][kind]).format(words)
+	events.append({"t": "fairy", "kind": kind, "line": line})
+	Aftermath.warned(self, kind, line, int(words.get("uid", -1)))
 
 
 func _look_out() -> void:
@@ -1238,9 +1240,9 @@ func _look_out() -> void:
 		_warn("panic")
 	for u: CombatUnit in up:
 		if u.ratio() < 0.2:
-			_warn("low", {"name": u.label})
+			_warn("low", {"name": u.label, "uid": u.uid})
 		elif not u.hero.weapon_broken() and u.hero.equipped_weapon_durability < 8.0:
-			_warn("weapon", {"name": u.label})
+			_warn("weapon", {"name": u.label, "uid": u.uid})
 	if _ward_stands() and float(ward()["hp"]) < float(ward()["max_hp"]) * 0.4:
 		_warn("ward", {"name": bp.ward["name"]})
 	if in_it(1).any(func(m: CombatUnit) -> bool: return MonsterFactory.row(m.kind).has("heals")):
@@ -3118,6 +3120,8 @@ func _hurt(t: CombatUnit, raw: float, by: CombatUnit, heavy: bool) -> void:
 		dmg *= _shape("taken")
 	var was: float = t.ratio()
 	t.hp -= dmg
+	var harm: Dictionary = record.get_or_add("harm", {})
+	harm[by.label] = float(harm.get(by.label, 0.0)) + dmg
 	Lived.hurt(self, t, by, heavy, was, dmg)
 	t.last_part = part
 	t.last_with = hand_kind(by) if by.hero != null else Wounds.harm_of(by.kind)
@@ -3478,6 +3482,7 @@ static func from_dict(d: Dictionary, blueprint: FloorBlueprint, heroes: Dictiona
 		s.set(k, d.get(k, s.get(k)))
 	Explore.restore(s)
 	s.record = (d.get("record", {}) as Dictionary).duplicate(true)
+	s._warned = Aftermath.last_warned(s)
 	for k: String in ["turn", "mercy"]:
 		s.set(k, (d.get(k, {}) as Dictionary).duplicate())
 	for k: String in ["structures", "ground_weapons", "boss_parts", "bought", "slighted"]:
