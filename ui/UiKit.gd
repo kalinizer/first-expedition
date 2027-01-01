@@ -135,7 +135,8 @@ static func _squeeze(l: Label) -> void:
 	var font_of: Font = l.get_theme_font("font")
 	var size: int = pt(l.get_meta("pt"))
 	var least: int = int(l.get_meta("least", l.get_meta("pt")))
-	while size > least and font_of.get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > l.size.x:
+	# Two units to spare: the line is trimmed a little sooner than this measure says it would have to be
+	while size > least and font_of.get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > l.size.x - 2.0:
 		size -= 1
 	if size != l.get_theme_font_size("font_size"):
 		l.add_theme_font_size_override("font_size", size)

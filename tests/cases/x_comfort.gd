@@ -15,6 +15,7 @@ func run() -> void:
 	var was: GameSession = g.session
 	await _left_hand(g)
 	await _less_movement()
+	await _larger_text_everywhere(g)
 	g.session = was
 	UiKit.set_left_handed(false)
 	DirAccess.remove_absolute(Sound.settings_path)
@@ -132,3 +133,72 @@ func _less_movement() -> void:
 	UiKit.motion = moving
 	MasterCamera.shaking = shaking
 	await _wait()
+
+
+## Larger text, the pages x_screens does not open. The same measure as there: every word on the screen, none trimmed, none on
+## another, none outside its button, at the two sizes a phone comes to.
+func _larger_text_everywhere(g: Node) -> void:
+	var screens: Object = load("res://tests/cases/x_screens.gd").new()
+	screens.suite = suite
+	var motion: bool = UiKit.motion
+	UiKit.motion = false
+	UiKit.watch(suite)
+	g.autosave = false
+	g.paused = true
+	var pages: Array[Array] = [
+		["market", func() -> Control: return MarketOverlay.new()],
+		["ward", func() -> Control: return WardOverlay.new()],
+		["inside a building", func() -> Control: return InsideOverlay.make("mess")],
+		["the chronicle", func() -> Control: return ChroniclePage.new()],
+		["lost page", func() -> Control: return LostPage.new()],
+		["archive, the base", func() -> Control: return _archive("base")],
+		["archive, world", func() -> Control: return _archive("atlas")],
+		["archive, codex", func() -> Control: return _archive("codex")],
+		["archive, ranking", func() -> Control: return _archive("ranking")],
+		["archive, log", func() -> Control: return _archive("log")],
+		["tactics", func() -> Control: return TacticsOverlay.make(3, ids(g.session), g.session.heroes[0].hero_id, {})],
+		["play on a server", func() -> Control: return ServerOverlay.make()],
+		["side room", func() -> Control: return TestRoomOverlay.new()],
+		["terms", func() -> Control: return TermsPage.new()],
+		["credits", func() -> Control: return CreditsPage.new()],
+		["line lost", func() -> Control: return LineLost.new()],
+		["a question", func() -> Control: return DecisionOverlay.new()],
+		["orders", func() -> Control: return OrdersPanel.new()],
+	]
+	for at: Vector2i in SMALL:
+		for page: Array in pages:
+			g.session = _lived_in()
+			UiKit.set_large(false)
+			var before: Array = await screens._words(page[1], at)
+			UiKit.set_large(true)
+			var after: Array = await screens._words(page[1], at)
+			var had: Array = before.map(func(t: String) -> String: return t.get_slice(" (", 0))
+			var broken: Array = after.filter(func(t: String) -> bool: return not had.has(t.get_slice(" (", 0)))
+			check(broken.is_empty(), "larger text, %s at %dx%d: nothing newly cut off or overlapping" % [page[0], at.x, at.y], "; ".join(broken.slice(0, 6)))
+			check(not after.any(func(t: String) -> bool: return t.begins_with("off the screen") or t.begins_with("spills")),
+				"larger text, %s at %dx%d: every word is on the screen and in its button" % [page[0], at.x, at.y], "; ".join(after.slice(0, 6)))
+	UiKit.set_large(false)
+	UiKit.motion = motion
+	g.paused = false
+	g.autosave = true
+
+
+func _archive(tab: String) -> ArchiveOverlay:
+	var a: ArchiveOverlay = ArchiveOverlay.new()
+	a.tab = tab
+	return a
+
+
+## Somebody has died, something has happened and there is a question: pages that are empty on the first day are not.
+func _lived_in() -> GameSession:
+	var s: GameSession = account(91, 7)
+	calm(s)
+	s.floors_cleared = 12
+	s.memorial.record_death(s.heroes[6], "Ashfall", 3, "a goblin", 2, {"last_words": "Is everyone out?", "how": "A goblin, 40 seconds in."})
+	s.heroes.remove_at(6)
+	var longest: Dictionary = {}                          # the wordiest question there is
+	for ev: Dictionary in Tables.table("events")["events"]:
+		if longest.is_empty() or str(ev["text"]).length() > str(longest["text"]).length():
+			longest = ev
+	s.decision = {"id": longest["id"], "subject": s.heroes[0].hero_id, "friend": s.heroes[1].hero_id, "values": {}, "title": longest["title"], "text": longest["text"]}
+	return s
