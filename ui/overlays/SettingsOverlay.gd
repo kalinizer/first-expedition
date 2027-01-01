@@ -9,6 +9,8 @@ const HOW: Array[Array] = [
 ]
 
 
+signal _shake_row                  # "Less movement" switches the shake off too, and its row must say so
+
 var _told: Label
 
 
@@ -24,15 +26,23 @@ func _ready() -> void:
 		Pace.set_saver(not Pace.saver)
 		_save("saver", Pace.saver), "check", "cross"))
 	left.add_child(UiKit.para("30 pictures a second instead of 60. Less heat, and steadier on older phones.", 13))
-	left.add_child(_switch("Moving menus", func() -> bool: return UiKit.motion, func() -> void:
+	left.add_child(_switch("Less movement", func() -> bool: return not UiKit.motion, func() -> void:
 		UiKit.motion = not UiKit.motion
-		_save("motion", UiKit.motion), "play", "pause"))
+		MasterCamera.shaking = UiKit.motion
+		_save("motion", UiKit.motion)
+		_save("shake", MasterCamera.shaking)
+		_shake_row.emit(), "pause", "play"))
+	left.add_child(_switch("Left-handed", func() -> bool: return UiKit.left_handed, func() -> void:
+		UiKit.set_left_handed(not UiKit.left_handed)
+		_save("left_handed", UiKit.left_handed), "hand", "hand"))
 	left.add_child(_switch("Larger text", func() -> bool: return UiKit.large, func() -> void:
 		UiKit.set_large(not UiKit.large)
 		_save("large_text", UiKit.large), "eye", "eye"))
-	left.add_child(_switch("Camera shake", func() -> bool: return MasterCamera.shaking, func() -> void:
+	var shake: Control = _switch("Camera shake", func() -> bool: return MasterCamera.shaking, func() -> void:
 		MasterCamera.shaking = not MasterCamera.shaking
-		_save("shake", MasterCamera.shaking), "play", "pause"))
+		_save("shake", MasterCamera.shaking), "play", "pause")
+	left.add_child(shake)
+	_shake_row.connect(func() -> void: (shake.get_meta("show") as Callable).call())
 	left.add_child(_switch("Vibration", func() -> bool: return Buzz.on, func() -> void:
 		Buzz.on = not Buzz.on
 		_save("vibration", Buzz.on)
@@ -120,7 +130,9 @@ func _switch(text: String, now: Callable, flip: Callable, sign_on: String, sign_
 		flip.call()
 		show_it.call())
 	show_it.call()
-	return UiKit.row([UiKit.fit(text, 17, UiKit.TEXT, "strong"), b], 12)
+	var line: HBoxContainer = UiKit.row([UiKit.fit(text, 17, UiKit.TEXT, "strong"), b], 12)
+	line.set_meta("show", show_it)
+	return line
 
 
 ## Whether menus slide and fade, and how big the words are, from the same file as the volumes.
@@ -129,6 +141,7 @@ static func load_client() -> void:
 	if c.load(Sound.settings_path) != OK:
 		return
 	UiKit.motion = bool(c.get_value("client", "motion", UiKit.motion))
+	UiKit.set_left_handed(bool(c.get_value("client", "left_handed", false)))
 	UiKit.set_large(bool(c.get_value("client", "large_text", UiKit.large)))
 	GameState.slow_for_news = bool(c.get_value("client", "slow_for_news", GameState.slow_for_news))
 	MasterCamera.shaking = bool(c.get_value("client", "shake", MasterCamera.shaking))

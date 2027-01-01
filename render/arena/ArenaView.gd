@@ -257,6 +257,8 @@ func _stop(seconds: float) -> void:
 
 ## Anime punctuation for the few blows that matter: lines rushing in from the edges, toward the place it happened.
 func _speed_lines(at: Vector3, color: Color = Color("fff6e4"), life: float = 0.24, strength: float = 0.5) -> void:
+	if not UiKit.motion:
+		return
 	var eye: Vector3 = camera.global_position
 	var shape: Vector2 = get_viewport().get_visible_rect().size
 	var near: float = 5.0            # close to the lens, or the ground would cut the card in half

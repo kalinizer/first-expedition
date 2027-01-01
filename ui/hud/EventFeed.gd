@@ -21,8 +21,14 @@ var _age: float = 0.0
 
 func _ready() -> void:
 	add_theme_constant_override("separation", 2)
+	add_to_group("sided_relay")
 	custom_minimum_size.x = WIDE
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+
+## It changed sides.
+func resided() -> void:
+	_lay()
 
 
 ## The lines worth showing now. at is "Day 2  14:05".
@@ -89,7 +95,7 @@ func _lay() -> void:
 		b.visible = i == 0 or _open
 		b.set_meta("tall", _open)
 		b.custom_minimum_size.x = FOLDED if _folded else WIDE
-		b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		b.size_flags_horizontal = Control.SIZE_SHRINK_END if UiKit.left_handed else Control.SIZE_SHRINK_BEGIN
 		words.visible = not _folded
 		words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if _open else TextServer.AUTOWRAP_OFF
 		words.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING if _open else TextServer.OVERRUN_TRIM_ELLIPSIS

@@ -41,6 +41,8 @@ const TYPE: Array[int] = [13, 15, 17, 20, 24, 30, 40]
 static var large: bool = false
 ## Off in the test suite, where a layout is measured at rest, and for people who asked for less motion.
 static var motion: bool = true
+## "Left-handed" in Settings: what the thumbs use changes sides. See sided().
+static var left_handed: bool = false
 
 static var _theme: Theme
 static var _glyph_index: Dictionary = {}
@@ -439,6 +441,45 @@ static func push() -> Control:
 	c.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return c
+
+
+# ------------------------------------------------------------------ hands
+
+## Marks an anchored control as one that belongs to the thumbs: with "Left-handed" on it stands mirrored. Call it after its
+## anchors and offsets are set. A child of a container has no anchors of its own and cannot be sided this way.
+static func sided(c: Control) -> void:
+	c.add_to_group("sided")
+	_flip(c)
+
+
+static func set_left_handed(on: bool) -> void:
+	left_handed = on
+	var tree: SceneTree = Engine.get_main_loop() as SceneTree
+	if tree == null:
+		return
+	for n: Node in tree.get_nodes_in_group("sided"):
+		_flip(n as Control)
+	tree.call_group("sided_relay", "resided")
+
+
+## Where something this wide stands in a field this wide: x as written for the right hand, mirrored for the left.
+static func across(x: float, wide: float, field: float) -> float:
+	return field - x - wide if left_handed else x
+
+
+static func _flip(c: Control) -> void:
+	if bool(c.get_meta("left", false)) == left_handed:
+		return
+	c.set_meta("left", left_handed)
+	var anchors: Vector2 = Vector2(1.0 - c.anchor_right, 1.0 - c.anchor_left)
+	var offsets: Vector2 = Vector2(-c.offset_right, -c.offset_left)
+	c.anchor_left = anchors.x
+	c.anchor_right = anchors.y
+	c.anchor_left = anchors.x                  # setting one anchor may have pushed the other
+	c.offset_left = offsets.x
+	c.offset_right = offsets.y
+	if c.grow_horizontal != Control.GROW_DIRECTION_BOTH:
+		c.grow_horizontal = Control.GROW_DIRECTION_BEGIN if c.grow_horizontal == Control.GROW_DIRECTION_END else Control.GROW_DIRECTION_END
 
 
 # ------------------------------------------------------------------ motion: short, and only position, scale and alpha

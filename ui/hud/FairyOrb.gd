@@ -25,7 +25,7 @@ func _process(delta: float) -> void:
 
 func _draw() -> void:
 	var c: Vector2 = Vector2(26, 26)
-	var t: float = Time.get_ticks_msec() / 1000.0
+	var t: float = Time.get_ticks_msec() / 1000.0 if UiKit.motion else 0.0        # with less movement her wings rest
 	var col: Color = UiKit.MARK.lerp(_tone, _pulse)
 	draw_circle(c, 25, Color(UiKit.SLATE, 0.85))
 	draw_arc(c, 24.5, 0, TAU, 48, Color(col, 0.6), 1.0, true)

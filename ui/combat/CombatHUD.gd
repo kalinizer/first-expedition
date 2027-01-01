@@ -107,6 +107,7 @@ func _ready() -> void:
 	_cards.offset_left = 12
 	_cards.offset_bottom = -12
 	add_child(_cards)
+	UiKit.sided(_cards)
 	_arc = CommandBar.new()
 	_flare = UiKit.button("Flare 40", "on", _flare_now, "flare")
 	_evac = UiKit.button("Evacuate", "", _evacuate, "exit")
@@ -144,6 +145,7 @@ func _ready() -> void:
 	_right.offset_right = -12
 	_right.offset_bottom = -12
 	add_child(_right)
+	UiKit.sided(_right)
 	_hint.anchor_left = 0.5
 	_hint.anchor_right = 0.5
 	_hint.offset_top = HINT_TOP
