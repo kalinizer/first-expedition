@@ -127,6 +127,8 @@ func _show_page() -> void:
 	for f: Array in StarLook.FIELDS:
 		if f[1] == _page:
 			lines.add_child(_swatches(f) if f[3] == "color" else _choice(f) if f[3] == "pick" else _line(f))
+			if f[0] == "man":                      # the head itself comes before what changes it
+				lines.move_child(lines.get_child(-1), 0)
 	if _page == "Face" or _page == "Hair" or _page == "Dyes":
 		lines.add_child(UiKit.pad(UiKit.button("Surprise me", "", _shake.bind(_page)), 0, 6, 0, 6))
 	for old: Node in _list.get_children():

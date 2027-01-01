@@ -166,7 +166,7 @@ class Wear:
     def pauldron(s,l="l"):
         f=1 if l=="l" else -1; mid=90 if l=="l" else 270; a=np.linspace(-1,1,29); n="shoulder_"+l
         for i,(v0,v1,tip,sp,off,fl) in enumerate([(.235,.345,.045,62,.019,.016),(.155,.275,.045,70,.026,.016),(.045,.200,.055,80,.034,.017)]):
-            t=np.linspace(0,1,9)[:,None]; e=1-np.abs(a); lo=v1+tip*e**.8-.05*(1-e)**2; V=v0+(lo-v0)*t; O=off+fl*t**1.6+.012*np.exp(-(a/.10)**2)*(t*.8+.2)+(-.006*(1-t)**2); P=s.on("arm_"+l,V,mid+f*a*sp,O); P=P if f>0 else P[:,::1]
+            t=np.linspace(0,1,9)[:,None]; e=1-np.abs(a); lo=v1+tip*e**.8-.05*(1-e)**2; V=v0+(lo-v0)*t; O=off+fl*t**1.6+.012*np.exp(-(a/.10)**2)*(t*.8+.2)+(-.006*(1-t)**2)-(.019*(1-t)**2.2 if i==2 else 0); P=s.on("arm_"+l,V,mid+f*a*sp,O); P=P if f>0 else P[:,::1]
             s.plate(n,P if True else P[:,::-1],SECOND if False else STEEL,keep=("upperarm",) if i<2 else ("clavicle","upperarm"),mot=i==2,glow=(.30,.75) if i==2 else None)
     def bracer(s,l="r"):
         f=1 if l=="l" else -1; mid=90 if l=="l" else 270; a=np.linspace(-1,1,25); n="bracer_"+l
@@ -230,20 +230,24 @@ class Wear:
         ix=s.b.names.index("head"); H=lambda P: np.eye(len(s.b.names))[[ix]*P.reshape(-1,3).shape[0]]
         def rod(name,path,rad,dye,k=10,glow=0):
             p=np.array(path,float); d=np.gradient(p,axis=0); d/=np.linalg.norm(d,axis=1)[:,None]; U,V=frames(d,(0.1,-1,.2)); a=np.linspace(0,2*np.pi,k+1); rr=np.broadcast_to(rad,len(p)); P=head((p[:,None]+(np.cos(a)[None,:,None]*U[:,None]+np.sin(a)[None,:,None]*V[:,None])*rr[:,None,None]).reshape(-1,3)).reshape(len(p),k+1,3); r=Relief(60,60,.02,.05,True); r.glow+=glow; N=grid_normals(P,True); P=P if (N*(P-P[:,:-1].mean(1,keepdims=True))).sum()>0 else P[:,::-1]; sheet(s.mesh(name),s.A,P,r,dye,dye,True,w=H(P),lift=False)
+        q=s.h.v[np.unique(s.h.T)]-s.J0; q=q[(q[:,0]>.072)&(np.abs(q[:,1]-.005)<.03)&(q[:,2]>-.02)&(q[:,2]<.05)]; lobe=q[q[:,2]<q[:,2].min()+.004].mean(0)+[.0012,0,.0015]
         for x in(-1,1):
-            c=np.array([x*.0865,.012,.012]); a=np.linspace(0,2*np.pi,15); rod("earrings",[c+[0,np.cos(t)*.0055,np.sin(t)*.0055+.002] for t in a],.0011,METAL,8); rod("earrings",[c+[0,0,-.004],c+[0,0,-.016]],.0008,METAL,6); rod("earrings",[c+[0,0,-.016],c+[0,0,-.021],c+[0,0,-.030],c+[0,0,-.041]],np.array([.0005,.0034,.0026,.0003]),GLOW,6,.5)
-        a=np.linspace(-2.2,2.2,41); ring=lambda z,o: [np.array([np.sin(t)*(.0925+o),-.008-np.cos(t)*(.098+o),z-.016*np.cos(t)+.010]) for t in a]; rod("circlet",ring(.128,.004),.0022,METAL,8); rod("circlet",[np.array([0,-.113,.126]),np.array([0,-.116,.120]),np.array([0,-.115,.108]),np.array([0,-.113,.100])],np.array([.001,.0052,.0044,.0004]),GLOW,6,.6)
-        for x in(-1,1): rod("circlet",[np.array([x*.004,-.113,.118]),np.array([x*.016,-.113,.131]),np.array([x*.030,-.108,.126])],np.array([.0022,.0018,.0006]),METAL,6)
+            c=lobe*[x,1,1]; a=np.linspace(0,2*np.pi,15); rod("earrings",[c+[0,np.cos(t)*.0042,np.sin(t)*.0042-.001] for t in a],.0009,METAL,8); rod("earrings",[c+[0,0,-.005],c+[0,0,-.014]],.0007,METAL,6); rod("earrings",[c+[0,0,-.014],c+[0,0,-.018],c+[0,0,-.026],c+[0,0,-.036]],np.array([.0005,.0030,.0023,.0003]),GLOW,6,.5)
+        a=np.linspace(-2.5,2.5,49); at=lambda t,z,o: s.on_head(t,z,o)-s.J0; rod("circlet",[at(t,.098-.012*(1-np.cos(t))*.5,.0032+.005*min(1,abs(t))) for t in a],.0017,METAL,8); rod("circlet",[at(0,z,o) for z,o in((.100,.003),(.094,.0058),(.084,.0052),(.076,.0030))],np.array([.001,.0042,.0034,.0004]),GLOW,6,.6)
+        for x in(-1,1): rod("circlet",[at(x*u,z,.004) for u,z in((.05,.092),(.16,.104),(.30,.100))],np.array([.0018,.0014,.0005]),METAL,6)
+    def on_head(s,th,z,off):
+        """A place on the head: th round from the front (radians), z above its joint, off from the skin."""
+        d=Vector((np.sin(th),-np.cos(th),0)); c=Vector((0,s.J0[1]+.015,s.J0[2]+z)); h=s.skull.ray_cast(c+d*.3,-d,.3); return np.array(h[0] if h[0] is not None else c+d*.09)+np.array(d)*off
     def patch(s,v,tris,normal,W):
         """A patch over their left eye, cut out of the shape of the face itself."""
-        x0,z0=.034,.056; J0=s.J0; q=v-J0; d=np.hypot((q[:,0]-x0)/.030,(q[:,2]-z0-.003)/.025); nv,nu=9,25; a=np.linspace(0,2*np.pi,nu); R=np.linspace(0,1,nv)[::-1]; P=[]
+        x0,z0=.0300,.0405; J0=s.J0; q=v-J0; d=np.hypot((q[:,0]-x0)/.030,(q[:,2]-z0-.003)/.025); nv,nu=9,25; a=np.linspace(0,2*np.pi,nu); R=np.linspace(0,1,nv)[::-1]; P=[]
         for k in R:
             row=[]
             for t in a:
-                p=np.array([x0+np.cos(t)*.030*k,0,z0+.003+np.sin(t)*.025*k*(1.08 if np.sin(t)<0 else .92)]); o=J0+p+[0,-.3,0]; h=s.face.ray_cast(Vector(o),Vector((0,1,0)),.5); row.append((h[0].y if h[0] is not None else J0[1]-.09)); 
-            P.append([J0+np.array([x0+np.cos(t)*.030*k,0,z0+.003+np.sin(t)*.025*k*(1.08 if np.sin(t)<0 else .92)])*[1,0,1]+[0,0,0]+np.array([0,y-J0[1]-.0045-.006*(1-k**2),0]) for t,y in zip(a,row)])
-        P=np.array(P); N=grid_normals(P,True); P=P if (N[:,:,1]).mean()<0 else P[:,::-1]; r=Relief(300,90,.19,.03,True); r.piping(r.V*r.tall-.003,.0022,.0014); r.stitch(r.V*r.tall-.007,0,along=r.U*.19); w=np.eye(len(s.b.names))[[s.b.names.index("head")]*(nv*nu)]; sheet(s.mesh("eyepatch"),s.A,P,r,LEATHER,METAL,True,w=w,lift=False)
-        for th in(np.linspace(.55,3.05,26),np.linspace(.05,-3.1,30)):
+                p=np.array([x0+np.cos(t)*.0262*k,0,z0+.003+np.sin(t)*.0215*k*(1.12 if np.sin(t)<0 else .95)]); o=J0+p+[0,-.3,0]; h=s.face.ray_cast(Vector(o),Vector((0,1,0)),.5); row.append((h[0].y if h[0] is not None else J0[1]-.09)); 
+            P.append([J0+np.array([x0+np.cos(t)*.0262*k,0,z0+.003+np.sin(t)*.0215*k*(1.12 if np.sin(t)<0 else .95)])*[1,0,1]+[0,0,0]+np.array([0,y-J0[1]-.0016-.0022*(1-k**2),0]) for t,y in zip(a,row)])
+        P=np.array(P); P[...,1]=np.minimum(nd.gaussian_filter(P[...,1],(1.5,1.5),mode=("nearest","wrap")),P[...,1]+.001); N=grid_normals(P,True); P=P if (N[:,:,1]).mean()<0 else P[:,::-1]; r=Relief(300,90,.19,.03,True); r.piping(r.V*r.tall-.003,.0022,.0014); r.stitch(r.V*r.tall-.007,0,along=r.U*.19); w=np.eye(len(s.b.names))[[s.b.names.index("head")]*(nv*nu)]; sheet(s.mesh("eyepatch"),s.A,P,r,LEATHER,LEATHER,True,w=w,lift=False)
+        for th in(np.linspace(.42,3.14,32),np.linspace(.13,-3.14,36)):
             line_=[]
-            for i,t in enumerate(th): z=.062+(.045 if th[0]>.3 else .050)*np.clip(i/10,0,1); line_.append(J0+np.array([np.sin(t)*.0905,-.004-np.cos(t)*(.0985 if abs(t)<1.4 else .100),z]))
-            p=np.array(line_); d=np.gradient(p,axis=0); d/=np.linalg.norm(d,axis=1)[:,None]; o=p-J0-[0,0,.06]; o[:,2]=0; o/=np.linalg.norm(o,axis=1)[:,None]; side=np.cross(d,o); P=np.stack([p+side*.0035*k for k in(-1,0,1)]); N=grid_normals(P,False); P=P if (N*o[None]).sum()>0 else P[::-1]; r=Relief(400,30,.2,.007); w=np.eye(len(s.b.names))[[s.b.names.index("head")]*(P.shape[0]*P.shape[1])]; sheet(s.mesh("eyepatch"),s.A,P,r,LEATHER,LEATHER,w=w,lining=LEATHER,thick=.0012,lift=False)
+            for i,t in enumerate(th): z=np.interp(abs(t),[.42,1.1,3.14],[.050,.066,.062]) if th[0]>.3 else np.interp(-t,[-.13,.45,1.2,3.14],[.056,.079,.078,.062]); line_.append(s.on_head(t,z,.0016+.0015*min(1,i/8)))
+            p=np.array(line_); d=np.gradient(p,axis=0); d/=np.linalg.norm(d,axis=1)[:,None]; o=p-J0-[0,.015,.06]; o[:,2]=0; o/=np.linalg.norm(o,axis=1)[:,None]; side=np.cross(d,o); P=np.stack([p+side*.0035*k for k in(-1,0,1)]); N=grid_normals(P,False); P=P if (N*o[None]).sum()>0 else P[::-1]; r=Relief(400,30,.2,.007); w=np.eye(len(s.b.names))[[s.b.names.index("head")]*(P.shape[0]*P.shape[1])]; sheet(s.mesh("eyepatch"),s.A,P,r,LEATHER,LEATHER,w=w,lining=LEATHER,thick=.0012,lift=False)

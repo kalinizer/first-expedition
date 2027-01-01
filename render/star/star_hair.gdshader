@@ -27,7 +27,7 @@ void fragment() {
 	vec3 up = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
 	float h = dot(n, up) + (s - 0.6) * 0.35;
 	float band = exp(-pow((h - 0.42) / 0.13, 2.0)) * smoothstep(0.1, 0.7, n.z);
-	EMISSION = gloss * band * 0.22 * (0.25 + p) + rim_of(n, VIEW, c, 0.8) + vec3(mods.x);
+	EMISSION = gloss * band * 0.34 * (0.25 + p) + rim_of(n, VIEW, c, 0.35) + vec3(mods.x);
 	ROUGHNESS = 1.0;
 }
 

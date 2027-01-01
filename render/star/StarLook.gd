@@ -17,9 +17,10 @@ const FIELDS: Array = [
 	["main", "Dyes", "Main cloth", "color", "CLOTHS"], ["second", "Dyes", "Borders", "color", "CLOTHS"], ["lining", "Dyes", "Lining", "color", "CLOTHS"], ["leather", "Dyes", "Leather", "color", "LEATHERS"],
 	["metal", "Dyes", "Trim", "color", "METALS"], ["under", "Dyes", "Shirt, trousers", "color", "CLOTHS"], ["steel", "Dyes", "Plates", "color", "METALS"], ["finish", "Dyes", "Cloth", "pick", ["wool", "satin", "silk"]],
 	["sword", "Extras", "Sword", "pick", ["vigil", "ember", "reed"]], ["glow", "Extras", "Stone and runes", "color", "GLOWS"], ["ears", "Extras", "Earrings", "pick", ["none", "drops"]], ["circlet", "Extras", "Circlet", "pick", ["none", "worn"]], ["patch", "Extras", "Eyepatch", "pick", ["none", "worn"]],
+	["man", "Face", "Kind of man", "pick", ["steady", "keen", "broad", "fine", "worn"]],          # whole heads, which the sliders then change; last, so that older texts still read
 ]
 const HAIRS: Array = ["17161d", "2a2530", "3d2a22", "6b452c", "a8743c", "dcb878", "ece6da", "b9c2d6", "8a1f2a", "c4523a", "26335f", "4a6fb4", "2f6a68", "5b3a82", "c98aa8", "6c7a4a"]
-const SKINS: Array = ["ffffff", "fff0e2", "f6dcc4", "e6bf9c", "c99672", "9c6a4e", "734a3a"]
+const SKINS: Array = ["ffffff", "fdf0e6", "f2dfd0", "dfc6b2", "c19f88", "94715f", "6c5046"]
 const EYES: Array = ["5a9be0", "3fae9c", "6fb04a", "d9a23a", "a8623a", "c63a42", "9a6ad8", "8c98a8", "3a3a46", "e88ab0"]
 const CLOTHS: Array = ["2b3350", "1d1c24", "4a4a55", "8c8f9c", "e6e0d4", "cfc3a8", "7a1f2b", "a8402c", "c98a3a", "5a4030", "4c5a38", "24463c", "2f6f78", "4a78b0", "4c3470", "8c4a78"]
 const LEATHERS: Array = ["3a2c28", "1e1b20", "5c3a26", "84593a", "6a6258", "4a2024"]
@@ -163,6 +164,9 @@ static func born(visual: Dictionary) -> PackedByteArray:
 	for w: Array in [["jaw_wide", "jaw", 0.6], ["jaw_long", "long", 0.6], ["chin_sharp", "chin_wide", -0.5], ["cheek_lean", "cheek_full", -0.6], ["face_slim", "wide", -0.6], ["eye_big", "eyes", 0.5], ["eye_narrow", "eyes_open", -0.5], ["eye_tilt", "tilt", 0.6],
 			["eye_apart", "gap", 0.5], ["brow_high", "brow", 0.5], ["brow_tilt", "brow_tilt", 0.5], ["nose_long", "nose", 0.5], ["nose_high", "nose_out", 0.5], ["mouth_wide", "mouth", 0.5], ["mouth_high", "mouth_high", 0.5]]:
 		put(out, w[0], 128 + roundi(127.0 * clampf(Dna.slide(g, w[1]) * float(w[2]), -1.0, 1.0)))
+	var build: float = Dna.slide(g, "heavy") + Dna.slide(g, "jaw") * 0.7
+	var lean: float = Dna.slide(g, "long") - Dna.slide(g, "cheek_full") * 0.5
+	put(out, "man", 4 if Dna.elder(visual) else 2 if build > 0.35 else 1 if lean > 0.3 else 3 if Dna.much(g, "grace") > 0.6 else 0)
 	var cut: String = Dna.pick(g, "hair")
 	put(out, "hair", (list_of("hair") as Array).find({"crop": "fringe", "spiky": "shag", "shag": "shag", "open": "parted", "curtains": "parted", "swept": "parted", "undercut": "parted", "receding": "parted", "curly": "shag", "pony": "tied", "bun": "tied", "topknot": "tied",
 		"braid": "tied", "half": "tied", "long": "long", "waves": "long", "hime": "long", "bob": "bob", "lob": "bob"}.get(cut, "wolf")))
@@ -187,7 +191,7 @@ static func shaken(d: PackedByteArray, amount: float, rng: RandomNumberGenerator
 
 ## The pieces of the model that somebody is made of.
 static func pieces(d: PackedByteArray) -> Array[String]:
-	var out: Array[String] = ["face", "white", "iris", "lash", "line", "brow", "mouth", "cap", "hair_" + pick(d, "hair"), "wear_under", "wear_trousers", "wear_boots", "wear_sleeve_l", "wear_sleeve_r", "wear_" + pick(d, "top")]
+	var out: Array[String] = ["face", "white", "iris", "lash", "line", "brow", "mouth", "hair_" + pick(d, "hair"), "wear_under", "wear_trousers", "wear_boots", "wear_sleeve_l", "wear_sleeve_r", "wear_" + pick(d, "top")]
 	if pick(d, "top") == "coat": out.append("wear_collar")
 	if pick(d, "tails") == "long": out.append("wear_tails")
 	if pick(d, "cape") == "half": out.append("wear_cape")
@@ -283,7 +287,7 @@ static func own(k: LiveFigures.Kind, man: LiveFigures.Kind, names: Array[String]
 static func _moved(a: Array, by: Dictionary, d: PackedByteArray, feel: String) -> Array:
 	var at: PackedVector3Array = (a[Mesh.ARRAY_VERTEX] as PackedVector3Array).duplicate()
 	for shape: String in by:
-		var much: float = slide(d, shape) if place(shape) >= 0 else 1.0 if shape == feel and shape != "" else 0.0
+		var much: float = (1.0 if shape == "man_" + pick(d, "man") else 0.0) if shape.begins_with("man_") else slide(d, shape) if place(shape) >= 0 else 1.0 if shape == feel and shape != "" else 0.0
 		if absf(much) > 0.004:
 			var to: PackedVector3Array = by[shape]
 			for i: int in at.size():

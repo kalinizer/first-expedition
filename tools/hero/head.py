@@ -26,7 +26,7 @@ CHOICES=dict(
  mouth_wide={"mouth/mouth-scale-horiz-incr":.55},mouth_high={"mouth/mouth-trans-up":.45},brow_high={"eyebrows/eyebrows-trans-up":.55,"eyebrows/eyebrows-trans-backward":.15},brow_tilt={"eyebrows/eyebrows-angle-up":.9},
  face_slim={"head/head-scale-horiz-decr":.55,"chin/chin-width-decr":.2})
 EASY=dict(blink=eyes("closure",1.15),angry={**brows("down",1.0),**eyes("slit",.30),U+"nose-compression":.5,U+"mouth-compression":.35,U+"mouth-depression":.25},sad={**brows("inner-up",1.0),**eyes("closure",.18),U+"mouth-depression":.7},
- wide={**brows("up",.9),**eyes("opened-up",.9),U+"mouth-part-later":.5},joy={U+"mouth-corner-puller":.9,U+"mouth-parling":.45,**eyes("slit",.75),**brows("up",.2)},smile={U+"mouth-corner-puller":.60,U+"mouth-elevation":.10,**eyes("slit",.25)},
+ wide={**brows("up",.9),**eyes("opened-up",.9),U+"mouth-open":.20},joy={U+"mouth-corner-puller":.9,U+"mouth-parling":.45,**eyes("slit",.75),**brows("up",.2)},smile={U+"mouth-corner-puller":.60,U+"mouth-elevation":.10,**eyes("slit",.25)},
  brow_down=brows("down",1.0),brow_sad=brows("inner-up",1.0),brow_up=brows("up",1.0),open={U+"mouth-open":.55},grim={U+"mouth-compression":.6,U+"mouth-depression":.45,**brows("down",.45)})
 LIGHT=("blink","angry","sad","wide","smile","grim")
 _mi=cKDTree(PTS).query(PTS*[-1,1,1])[1]
@@ -56,7 +56,10 @@ class Head:
         for g in("helper-l-eyelashes-2","helper-l-eyelashes-1"): u=np.unique(tris(g)); k=s.grid(g,1); r=k[:,1]<.02; o=np.argsort(k[r,0]); q=s.v[u[r]][o]; R_.append(np.stack([np.interp(np.linspace(0,1,160),np.linspace(0,1,len(q)),q[:,i]) for i in range(3)],1))
         s.rim=np.concatenate(R_)-s.H; s.rims=[x-s.H for x in R_]
     def delta(s,how): return flesh.settle(s.P+turn(moved(how)),s.A,s.W,s.J,s.girth)-s.v
-    def shapes(s,which=None): return {n:s.delta(h) for n,h in {**CHOICES,**EASY}.items() if which is None or n in which}
+    def shapes(s,which=None):
+        z,y=s.v[:,2]-s.H[2],s.v[:,1]-s.H[1]; low=((1-st(.078,.108,z))*(1-st(.030,.075,y)))[:,None]          # the skull under the hair is the same for all of them
+        out={n:s.delta(h)*(low if n in("jaw_wide","jaw_long","face_slim","cheek_lean") else 1) for n,h in {**CHOICES,**EASY}.items() if which is None or n in which}
+        return {**out,**{"man_"+n:s.delta(h)*low for n,h in MEN.items() if h and (which is None or "man_"+n in which)}}
     # ---- the eyes
     def parts(s,D):
         """{name: (v, tris, uv, {shape: how it moves}, normals)} of what lies on the face. D: shapes() of everything."""
@@ -87,7 +90,7 @@ class Head:
                 t=[w for j in range(len(rows)-1) for i in range(K-1) for a in[j*K+i] for w in((a,a+1,a+K),(a+1,a+K+1,a+K))]; put(nm,np.array(V),t,np.array(uv),{m:np.tile(z,(len(rows),1)) for m,z in d.items()})
         # the mouth: teeth and tongue, and the hollow behind them comes with the skin
         for g,at in(("helper-upper-teeth",(.0,.0)),("helper-lower-teeth",(.0,.0)),("helper-tongue",(.5,0))):
-            t=tris(g); u=np.unique(t); mp=np.full(N,-1); mp[u]=np.arange(len(u)); v=s.v[u]; lo,hi=v.min(0),v.max(0); w=(v-lo)/(hi-lo); put("mouth",v,mp[t],np.stack([at[0]+.03+.44*w[:,0],.03+.44*w[:,1]],1),{k:d[u] for k,d in D.items()})
+            t=tris(g); u=np.unique(t); mp=np.full(N,-1); mp[u]=np.arange(len(u)); v=s.v[u].copy(); v[:,0]*=.86; v[:,1]+=.0022; lo,hi=v.min(0),v.max(0); w=(v-lo)/(hi-lo); put("mouth",v,mp[t],np.stack([at[0]+.03+.44*w[:,0],.03+.44*w[:,1]],1),{k:d[u] for k,d in D.items()})
         return {k:(np.concatenate(a[0]),np.concatenate(a[1]),np.concatenate(a[2]),{m:np.concatenate(x) for m,x in a[3].items()},np.concatenate(a[4])) for k,a in acc.items()}
     def grid(s,g,sg):
         """Where each point of a row of lashes lies: along the lid from the nose outward, and from root to tip."""
@@ -182,8 +185,9 @@ def skin(h,tone,low=1.545):
         j=c==k; l_,h_=uv[j].min(0),uv[j].max(0); U_[j]=np.array([.004,.01+.06*i])+(uv[j]-l_)/(h_-l_)*[.035,.05]; cen=v[j].mean(0)-h.H; dark[j]=1 if abs(cen[0])<.01 and cen[2]<.01 else .45
     mine=np.isin(c,[main]+rest); ft=t[mine[t].all(1)]; ft=ft[(v[ft][:,:,2]>low).any(1)]; u=np.unique(ft); mp=np.full(len(v),-1); mp[u]=np.arange(len(u)); h.ix=ix[u]; body=~mine[t].all(1)|~(v[t][:,:,2]>low).any(1)
     pic,m=face(h,v[u],mp[ft],U_[u],n[u],tone); im=np.asarray(pic).astype(float); 
+    import comb; grown=comb.scalp(m[...,0],m[...,1],m[...,2])
     for i,k in enumerate(rest): y0=int((.005+.06*i)*1024); d=dark[c==k][0]; im[y0:y0+60,:46]=np.array([44,13,15]) if d==1 else np.array(tone)*[.62,.42,.40]
-    return dict(v=v[u],t=mp[ft],uv=U_[u],ix=ix[u],n=n[u]),dict(v=v,t=t[body],uv=uv,ix=ix,n=n),Image.fromarray(im.astype(np.uint8))
+    return dict(v=v[u],t=mp[ft],uv=U_[u],ix=ix[u],n=n[u]),dict(v=v,t=t[body],uv=uv,ix=ix,n=n),Image.fromarray(np.dstack([im,255*(1-.9*grown*(np.mgrid[0:1024,0:1024][1]>47))]).astype(np.uint8))          # see-through where hair grows: the game puts its colour there
 def soft(h,F,egg=.35,rounds=9):
     """Which way the light takes the face to lean: its own shape smoothed, and a little of an egg, so that no shadow breaks up on it. Real at the neck and the ears."""
     _,a=np.unique(np.round(F["v"],6),axis=0,return_inverse=True); a=a.ravel(); m=a.max()+1; n=np.zeros((m,3)); n[a]=F["n"]; e=np.concatenate([F["t"][:,[0,1]],F["t"][:,[1,2]],F["t"][:,[2,0]]]); e=a[np.concatenate([e,e[:,::-1]])]; c=np.maximum(np.bincount(e[:,0],minlength=m),1)[:,None]; q=n.copy()
@@ -199,3 +203,9 @@ def lighter(v,t,uv,n,mo,keep,hold=None):
     P=np.zeros(len(d.vertices)*3); d.vertices.foreach_get("co",P); P=P.reshape(-1,3); L=np.zeros(len(d.loops),int); d.loops.foreach_get("vertex_index",L); q=np.zeros(len(L)*2); d.uv_layers[0].data.foreach_get("uv",q); q=q.reshape(-1,2); ky=np.concatenate([L[:,None],np.round(q*1e5)],1); _,i,b=np.unique(ky,axis=0,return_index=True,return_inverse=True); nv=P[L[i]]; nu=q[i]; nt=b.ravel().reshape(-1,3); bpy.data.objects.remove(o)
     tree=BVHTree.FromPolygons(v.tolist(),t.tolist()); B=[tree.find_nearest(Vector(p)) for p in nv]; fi=np.array([x[2] for x in B]); tri=v[t[fi]]; e1,e2,e0=tri[:,1]-tri[:,0],tri[:,2]-tri[:,0],nv-tri[:,0]; d11,d12,d22,a1,a2=(e1*e1).sum(1),(e1*e2).sum(1),(e2*e2).sum(1),(e0*e1).sum(1),(e0*e2).sum(1); dn=np.maximum(d11*d22-d12**2,1e-18); y=np.clip((d22*a1-d12*a2)/dn,0,1); z=np.clip((d11*a2-d12*a1)/dn,0,1-y); ww=np.stack([1-y-z,y,z],1)
     get=lambda x:(x[t[fi]]*ww[...,None]).sum(1); return nv,nt,nu,unit(get(n)),{k:get(x) for k,x in mo.items()},get
+# Other men on the same bones. The first is the one everything above is made for.
+MEN=dict(steady={},
+ keen={"head/head-scale-horiz-decr":.45,"chin/chin-triangle":.30,"chin/chin-width-decr":.45,"chin/chin-height-incr":.10,"nose/nose-hump-incr":.40,"nose/nose-scale-vert-incr":.20,"nose/nose-scale-depth-incr":.10,"eyes/{lr}-eye-corner1-up":.55,"eyes/{lr}-eye-height2-decr":.40,"eyes/{lr}-eye-height1-decr":.30,"cheek/{lr}-cheek-bones-incr":.50,"cheek/{lr}-cheek-volume-decr":.45,"eyebrows/eyebrows-angle-up":.60,"mouth/mouth-scale-horiz-decr":.10,"mouth/mouth-upperlip-volume-decr":.3},
+ broad={"head/head-square":.50,"head/head-scale-horiz-incr":.25,"chin/chin-width-incr":.38,"chin/chin-bones-incr":.45,"chin/chin-prominent-incr":.25,"chin/chin-cleft-incr":.5,"nose/nose-scale-horiz-incr":.65,"nose/nose-volume-incr":.30,"nose/nose-nostrils-width-incr":.45,"nose/nose-greek-decr":.25,"mouth/mouth-scale-horiz-incr":.40,"eyes/{lr}-eye-scale-decr":.70,"eyebrows/eyebrows-trans-forward":.30,"eyebrows/eyebrows-trans-down":.20,"eyebrows/eyebrows-angle-down":.35,"head/head-fat-incr":.10},
+ fine={"head/head-oval":.35,"head/head-age-decr":.15,"chin/chin-bones-decr":.45,"chin/chin-width-decr":.30,"eyes/{lr}-eye-scale-incr":.45,"eyes/{lr}-eye-corner1-down":.45,"nose/nose-scale-vert-decr":.35,"nose/nose-scale-depth-decr":.20,"nose/nose-curve-concave":.15,"nose/nose-point-up":.15,"eyebrows/eyebrows-trans-up":.35,"eyebrows/eyebrows-trans-backward":.10,"eyebrows/eyebrows-angle-down":.45,"mouth/mouth-lowerlip-volume-incr":.20,"mouth/mouth-angles-up":.25,"mouth/mouth-scale-horiz-decr":.10},
+ worn={"head/head-rectangular":.45,"head/head-age-incr":.40,"cheek/{lr}-cheek-volume-decr":.70,"cheek/{lr}-cheek-inner-decr":.55,"cheek/{lr}-cheek-bones-incr":.40,"nose/nose-curve-convex":.32,"nose/nose-point-down":.15,"nose/nose-scale-vert-incr":.20,"nose/nose-width2-incr":.35,"eyes/{lr}-eye-bag-incr":.55,"eyes/{lr}-eye-corner1-down":.60,"eyes/{lr}-eye-height2-decr":.25,"mouth/mouth-angles-down":.25,"mouth/mouth-laugh-lines-in":.45,"mouth/mouth-trans-down":.15,"chin/chin-height-incr":.30,"chin/chin-cleft-incr":.3,"eyebrows/eyebrows-trans-down":.20,"eyebrows/eyebrows-trans-forward":.20})
