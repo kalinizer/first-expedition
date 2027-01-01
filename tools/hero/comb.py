@@ -37,6 +37,8 @@ def grow(S,R,flow,L,low,lift,fall,steps=15,bounce=.0,seed=0,stiff=.55,clump=.5,g
         for i in range(n):
             if all(((R[i]-R[j])**2).sum()>gap**2 for j in lead): lead.append(i)
         j=np.array(lead)[cKDTree(R[lead]).query(R)[1]]; off=(P-P[j]); P=P-off*t**1.5*clump*np.clip(1.6-np.linalg.norm(R-R[j],axis=1)/gap,0,1)[:,None,None]
+    for k in range(1,P.shape[1]):          # gathering them may have drawn some through the skin
+        for _ in range(3): h,nn=S.near(P[:,k]); P[:,k]+=nn*np.where((h<.005)&(h>-.05),.006-h,0)[:,None]*min(1,k/3)
     return P
 def locks(P,wide,thick=.008,seed=0,n=11,m=6,taper=.5):
     g=np.random.default_rng(seed); wide=np.broadcast_to(wide,len(P)); out=[]
@@ -74,15 +76,15 @@ def styles(S,under=True):
     out["tied"]=base(seed=5,ok=ears,flow=lambda p,R,t:KN-p,fall=0)+locks(P,.021,.008,44,12)+tail+tie+loose(.020,.75,.105,45)+loose(.030,1.0,.125,46)+loose(-.014,-.7,.095,47)+loose(-.028,-1.0,.115,48)+loose(.012,.25,.075,49)
     # 5 long: parted near the middle, over the ears to the shoulders
     def fp(x0,back): 
-        def f(p,R,t): s=side(R[:,0]-x0); tp=st(.085,.13,p[:,2]); in_=st(.066,.045,np.abs(p[:,0]))*st(-.03,-.07,p[:,1])*st(.125,.10,p[:,2]); return np.stack([s*(.25+.95*tp+1.5*in_),np.full(len(p),back)+.15*(1-t),-.95+.55*tp+0*t],1)
+        def f(p,R,t): s=side(R[:,0]-x0); tp=st(.085,.13,p[:,2]); in_=st(.066,.045,np.abs(p[:,0]))*st(-.03,-.07,p[:,1])*st(.125,.10,p[:,2]); return np.stack([s*(.20+.70*tp+1.2*in_),np.full(len(p),back)+.15*(1-t),-.95+.55*tp+0*t],1)
         return f
-    R=S.roots(.0150,51); L=np.interp(R[:,2],[-.04,.05,.15],[.19,.25,.33])*np.random.default_rng(5).uniform(.82,1.08,len(R)); out["long"]=base(seed=6,flow=fp(-.008,.35))+locks(grow(S,R,fp(-.008,.28),L,np.interp(R[:,2],[0,.14],[.005,.010]),np.interp(R[:,2],[0,.14],[.004,.012]),.85,steps=24,seed=52,clump=.55,bounce=.10,gap=.034),.025,.0062,53,15)
+    R=S.roots(.0150,51); L=np.interp(R[:,2],[-.04,.05,.15],[.19,.25,.33])*np.random.default_rng(5).uniform(.82,1.08,len(R)); out["long"]=base(seed=6,flow=fp(-.008,.35))+locks(grow(S,R,fp(-.008,.28),L,np.interp(R[:,2],[0,.14],[.004,.011])+.004*st(.05,.0,np.abs(R[:,0]+.008)),np.interp(R[:,2],[0,.14],[.003,.006]),.95,steps=24,seed=52,clump=.60,bounce=.05,gap=.034),.025,.0062,53,15)
     # 6 bob: to the jaw, with a full fringe
     def f6(p,R,t): return away(p)+np.stack([0*t*p[:,0],0*p[:,0],-.3+0*p[:,0]],1)
     R=S.roots(.0145,61); fr=front(R)|((a_(R)<48)&(R[:,1]<.0)&top(R)); tip_z=np.where(fr,.068,-.040+.012*np.abs(R[:,0])/.07); L=np.where(fr,.050+np.linalg.norm(R[:,:2]-[0,-.098],axis=1)*.95,np.linalg.norm(R-np.stack([R[:,0]*0+.085*side(R[:,0]),R[:,1],tip_z],1),axis=1)*1.02+.015); out["bob"]=base(seed=7)+locks(grow(S,R,f6,L,np.interp(R[:,2],[0,.14],[.005,.011]),np.interp(R[:,2],[-.03,.14],[.004,.010]),.72,steps=18,seed=62,clump=.45,bounce=.06),.026,.0062,63,13,taper=.72)
     # 7 parted: lifted off a side parting and falling to both temples, close at the sides
     def f7(p,R,t): s=side(R[:,0]-.020); tp=st(.075,.125,p[:,2]); fr=st(-.01,-.07,R[:,1]); return np.stack([s*(.35+.85*tp)*(1-.35*t*fr),.30-fr*(.75-1.1*t),.35*tp*(1-t)-1.1*t*1.0-.15],1)
-    R=S.roots(.0145,71,lambda p:p[:,2]>.096); L=np.interp(R[:,1],[-.09,-.03,.07],[.104,.096,.076]); out["parted"]=base(seed=8,flow=f7,long=.045)+crop(75,.042)+locks(grow(S,R,f7,L,.010,np.interp(R[:,1],[-.09,0],[.019,.010]),.60,seed=72,clump=.55,bounce=.08),.026,.0062,73,12)
+    R=S.roots(.0145,71,lambda p:(p[:,2]>.096)&~((np.abs(p[:,0]-.016)<.022)&(p[:,2]<line(p)+.013)&(p[:,1]<-.04))); far=np.abs(R[:,0]-.020); L=np.interp(R[:,1],[-.09,-.03,.07],[.104,.100,.084])*np.interp(far,[0,.06],[1.14,.80]); out["parted"]=base(seed=8,ok=lambda p:p[:,2]<.10,flow=f7,long=.045)+crop(75,.042)+locks(grow(S,R,f7,L,np.interp(far,[0,.05],[.0135,.006]),np.interp(R[:,1],[-.09,0],[.019,.010]),.60,seed=72,clump=.55,bounce=.08),.026,.0062,73,12)
     return out
 
 def round_(v,n,S,much=.55):

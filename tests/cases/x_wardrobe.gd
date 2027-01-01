@@ -37,6 +37,14 @@ func run() -> void:
 			if not fine.has(p): missing["fine " + p] = true
 			if not light.has(p): missing["light " + p] = true
 	same(missing.keys(), [], "everything that can be chosen is there, detailed and light")
+	for copy: String in ["man.glb", "star.glb"]:
+		var faces: Node = (load(StarLook.AT + copy) as PackedScene).instantiate()
+		var face: MeshInstance3D = faces.find_child("face", true, false)
+		for m: String in StarLook.list_of("man").slice(1):
+			check(face.find_blend_shape_by_name("man_" + m) >= 0, "the %s head is in %s" % [m, copy])
+		for f: Array in StarLook.FIELDS:
+			check(f[3] != "slide" or face.find_blend_shape_by_name(f[0]) >= 0, "the slider %s moves the face in %s" % [f[0], copy])
+		faces.free()
 	for called: String in StarLook.SETS:
 		var set_on: PackedByteArray = StarLook.dressed(d, StarLook.SETS[called])
 		check(StarLook.read(StarLook.text(set_on)) == set_on and StarLook.SETS[called].keys().all(func(f: String) -> bool: return StarLook.place(f) >= 0), "%s can be worn" % called)

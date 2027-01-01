@@ -87,10 +87,12 @@ class Head:
                 for j,o in enumerate(rows):
                     for i in range(K):
                         out=max(o,0)*gr[i]; p=e[i]+[sg*out*(.10+.9*st(.72,1.0,x[i])),0,up*(min(o,0)+out*(1-.45*st(.8,1.0,x[i])))]; h=al.ray_cast(Vector((p[0],-.6,p[2])),Vector((0,1,0)))[0]; p[1]=min(h.y if h else 9,e[i][1]+.002)-(.0009+.25*out if up>0 else .0004); V.append(p); uv.append((x[i]*.98+.01,j/(len(rows)-1)*.98+.01))
-                t=[w for j in range(len(rows)-1) for i in range(K-1) for a in[j*K+i] for w in((a,a+1,a+K),(a+1,a+K+1,a+K))]; put(nm,np.array(V),t,np.array(uv),{m:np.tile(z,(len(rows),1)) for m,z in d.items()})
+                t=[w for j in range(len(rows)-1) for i in range(K-1) for a in[j*K+i] for w in((a,a+1,a+K),(a+1,a+K+1,a+K))]; put(nm,np.array(V),t,np.array(uv),{m:np.tile(z,(len(rows),1))+([0,-.0016,-.0004] if m=="blink" else 0) for m,z in d.items()})
         # the mouth: teeth and tongue, and the hollow behind them comes with the skin
-        for g,at in(("helper-upper-teeth",(.0,.0)),("helper-lower-teeth",(.0,.0)),("helper-tongue",(.5,0))):
-            t=tris(g); u=np.unique(t); mp=np.full(N,-1); mp[u]=np.arange(len(u)); v=s.v[u].copy(); v[:,0]*=.86; v[:,1]+=.0045; lo,hi=v.min(0),v.max(0); w=(v-lo)/(hi-lo); put("mouth",v,mp[t],np.stack([at[0]+.03+.44*w[:,0],.03+.44*w[:,1]],1),{k:d[u] for k,d in D.items()})
+        u=np.unique(tris("helper-upper-teeth")); X=np.linspace(-1,1,17); V=np.array([[x*.0165,-.0985+(x*.0165)**2*36+.0006*j,-.0325+.0022*j+.0008*abs(x)] for j in range(4) for x in X])+s.H          # the upper row sits in the skull: a mouth that opens does not move it
+        put("mouth",V,[q for j in range(3) for i in range(16) for a in[j*17+i] for q in((a,a+1,a+17),(a+1,a+18,a+17))],np.array([[.03+.44*i/16,.47-.44*j/3] for j in range(4) for i in range(17)]),{k:np.tile(d[u].mean(0)*(k not in EASY),(len(V),1)) for k,d in D.items()})
+        for g,at in(("helper-tongue",(.5,0)),):
+            t=tris(g); u=np.unique(t); mp=np.full(N,-1); mp[u]=np.arange(len(u)); v=s.v[u].copy(); v[:,0]*=.66; v[:,1]+=.0045; lo,hi=v.min(0),v.max(0); w=(v-lo)/(hi-lo); put("mouth",v,mp[t],np.stack([at[0]+.03+.44*w[:,0],.03+.44*w[:,1]],1),{k:d[u] for k,d in D.items()})
         return {k:(np.concatenate(a[0]),np.concatenate(a[1]),np.concatenate(a[2]),{m:np.concatenate(x) for m,x in a[3].items()},np.concatenate(a[4])) for k,a in acc.items()}
     def grid(s,g,sg):
         """Where each point of a row of lashes lies: along the lid from the nose outward, and from root to tip."""
@@ -146,7 +148,7 @@ def pictures():
     for i in range(520):
         q=g.uniform(0,.97); a_=np.interp(q,[0,.15,.5,1],[78,50,22,-14])+g.normal(0,7); t0=np.interp(q,[0,.10,.55,1],[.26,.14,.14,.40]); t1=np.interp(q,[0,.10,.55,1],[.80,.86,.78,.60]); z=t0+(t1-t0)*g.uniform(.25,1.02); ln=np.interp(q,[0,.5,1],[46,56,40])*g.uniform(.6,1.1); p0=(q*w*2,z*h*2); p1=(p0[0]+2*ln*np.cos(np.radians(a_)),p0[1]-2*ln*np.sin(np.radians(a_))*.8); d.line([p0,p1],fill=int(g.uniform(150,255)),width=int(g.choice([3,4,5])))
     hairs=np.asarray(L.resize((w,h),Image.LANCZOS))/255; al=np.clip(body*.72+hairs*.75*st(-.10,.04,y/h-up+.06)*st(-.10,.02,dn-y/h+.04)*st(1.0,.96,x/w),0,1); o["brow"]=rgba(np.dstack([.38+.16*hairs]*3),al)
-    m=np.zeros((128,128,3)); m[:]=(.17,.05,.06); yy,xx=np.mgrid[0:128,0:128]/128; m[:64,:64]=(.90,.88,.86); m[:64,:64]*=(1-.45*st(.16,.47,yy[:64,:64]))[...,None]; m[:64,64:]=(.70,.36,.37); o["mouth"]=Image.fromarray((m*255).astype(np.uint8)).convert("RGBA"); return o
+    m=np.zeros((128,128,3)); m[:]=(.17,.05,.06); yy,xx=np.mgrid[0:128,0:128]/128; m[:64,:64]=(.90,.88,.86); m[:64,:64]*=(1-.45*st(.30,.06,yy[:64,:64]))[...,None]; m[:64,:64]=m[:64,:64]*(1-.85*st(.13,.21,np.abs(xx[:64,:64]-.25)))[...,None]+np.array([.17,.05,.06])*(.85*st(.13,.21,np.abs(xx[:64,:64]-.25)))[...,None]; m[:64,64:]=(.58,.27,.28); o["mouth"]=Image.fromarray((m*255).astype(np.uint8)).convert("RGBA"); return o
 def face(h,v,t,uv,n,tone,size=1024):
     """The skin of the head. h: Head; v..n: of the unwrapped mesh, with .ix which point each was."""
     from mathutils.bvhtree import BVHTree; from mathutils import Vector

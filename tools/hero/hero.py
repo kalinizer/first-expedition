@@ -33,7 +33,7 @@ W.J0=HJ; W.h=h; W.skull=BVHTree.FromPolygons([Vector(p) for p in FV],FT[~((np.ab
 def skin(name,ok):
     q=t[ok[t].all(1)]; u=np.unique(q); mp=np.full(len(v),-1); mp[u]=np.arange(len(u)); ww={k:x[u] for k,x in w.items() if x[u].max()>.01}; a,b,c,d,_,e=finer(v[u],mp[q],uv[u],nn[u],{},ww) if name=="neck" else (v[u],mp[q],uv[u],nn[u],None,ww); SMALL.append(("skin_"+name,1,.18,(v[u],mp[q],uv[u],ww),None,None)); o.add("skin_"+name,a,b,c,e,"skin",nor=d)
 hand=sum(w[n] for n in armn if not n.startswith(("upper","lower"))); low=sum(w[n] for n in armn if n.startswith("lower")); up=sum(w[n] for n in armn if n.startswith("upper")); tr=1-hand-low-up
-skin("bust",(v[:,2]>1.562)&(np.abs(v[:,0])<.085)&(up<.2))
+skin("bust",(v[:,2]>1.562)&(np.abs(v[:,0])<.085)&(up<.2)); skin("hands",(hand+low>.5)&((hand>.02)|(np.abs(v[:,0])>.47)))
 for k in "swords under vest coat collar sleeve:l sleeve:r trousers boots tails halfcape pauldron:l pauldron:r bracer:l bracer:r strapl belt harness knees hands extras patch".split():
     a=k.split(":")
     if k=="hands": W.gloves(v,t,full.W[:len(v)],full.names)
@@ -73,6 +73,8 @@ def clear(S):
         if z.min()<1.575 and np.ptp(z)>.13:          # short ones end inside the collar
            
             need=np.interp(z,[1.47,1.50,1.60,1.66],[.05,.126,.122,0])*smooth(40,75,np.abs(th)); w=W.surf(np.clip(z,1.05,1.5),th,.05); need=np.maximum(need,np.linalg.norm(w[:,:2]-c,axis=1)*smooth(95,125,np.abs(th))*(z<1.50)); short=np.maximum(need-r,0); b=np.linspace(z.min(),z.max(),9); k=np.array([short[np.abs(z-q)<(b[1]-b[0])].max(initial=0) for q in b]); k=nd.gaussian_filter1d(np.maximum(k,nd.maximum_filter1d(k,3)*.8),.7,mode="nearest"); m=np.average(d,axis=0,weights=1e-3+np.clip(1.66-z,0,1)); m/=np.linalg.norm(m); p[:,:2]+=np.interp(z,b,k)[:,None]*m
+        q=p-HJ; k=(q[:,1]<-.035)&(q[:,2]<.085)&(q[:,2]>-.075)          # a lock that would run through the cheek is left out
+        if k.sum()>3 and (SC.near(q[k])[0]<-.002).mean()>.12: continue
         out.append((p,t,u))
     return out
 import comb
