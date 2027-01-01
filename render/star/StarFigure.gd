@@ -12,6 +12,7 @@ static var _scene: PackedScene
 var look: PackedByteArray
 var bones: Skeleton3D
 var awake: float = 0.0                     # how far their engraving shines
+var armed: bool = true                     # with the sword in their hand
 var _meshes: Dictionary = {}               # name -> MeshInstance3D
 var _cloth: ShaderMaterial
 var _shirt: ShaderMaterial
@@ -67,7 +68,7 @@ func _ready() -> void:
 	for m: MeshInstance3D in one.find_children("*", "MeshInstance3D", true, false):
 		var n: String = m.name
 		_meshes[n] = m
-		m.lod_bias = 6.0
+		m.lod_bias = 2.0
 		m.extra_cull_margin = 1.0
 		if DRAWN.has(n):
 			m.material_override = _brow if n == "brow" else _make("star_draw", {"paint": _pic(DRAWN[n])})
@@ -89,7 +90,9 @@ func wear(d: PackedByteArray) -> void:
 	if bones == null:
 		return
 	var on: Array[String] = StarLook.pieces(d)
-	on.append_array(["shine", "wear_sword_" + StarLook.pick(d, "sword")])
+	on.append("shine")
+	if armed:
+		on.append("wear_sword_" + StarLook.pick(d, "sword"))
 	for n: String in _meshes:
 		(_meshes[n] as MeshInstance3D).visible = on.has(n)
 	for m: ShaderMaterial in [_cloth, _shirt, _plain]:
@@ -129,6 +132,16 @@ func _shape(called: String, much: float) -> void:
 ## A face to make: {shape: how much}, see tools/hero/face.py for what there is. It gets there by itself.
 func feel(shapes: Dictionary) -> void:
 	_wanted = shapes
+
+
+## The same at once, for a picture.
+func feel_now(shapes: Dictionary) -> void:
+	for s: String in _feels:
+		_shape(s, 0.0)
+	_wanted = shapes
+	_feels = shapes.duplicate()
+	for s: String in shapes:
+		_shape(s, shapes[s])
 
 
 func _process(delta: float) -> void:

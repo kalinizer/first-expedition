@@ -54,6 +54,7 @@ func _ready() -> void:
 		old.queue_free()
 	var row: HBoxContainer = UiKit.row(keys, GAP)
 	row.size_flags_horizontal = Control.SIZE_SHRINK_END
+	hud._small_orders = row              # what makes room when a question stands there
 	hud._right.add_theme_constant_override("separation", GAP)
 	var foot: VBoxContainer = UiKit.col([hud._arc, row], 2)
 	foot.size_flags_horizontal = Control.SIZE_SHRINK_END      # the line stays as wide as the row when the words above need more

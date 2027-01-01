@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode cull_disabled, specular_disabled;
+render_mode cull_disabled, specular_disabled, ambient_light_disabled;
 // Clothes, leather and metal. paint: R light and shade as painted, G where the second dye goes, B gloss, A what does not glow.
 // Vertex colour: R first dye, G second dye (number + a half, over 16), A how open to the sky.
 // Dyes: 0 main cloth, 1 second cloth, 2 lining, 3 leather, 4 metal, 5 what is worn under it, 6 glow, 7 steel.
@@ -37,6 +37,8 @@ void fragment() {
 	float m = smoothstep(0.35, 0.65, p.g);
 	vec3 base = mix(dye[a], dye[b], m);
 	vec3 dark = mix(dye_dark[a], dye_dark[b], m);
+	float pale = dot(base, vec3(0.3, 0.5, 0.2));           // white cloth needs room above it, or its folds are lost
+	base *= 1.0 - 0.30 * pale;
 	float metal = mix(a == 4 || a == 7 ? 1.0 : 0.0, b == 4 || b == 7 ? 1.0 : 0.0, m);
 	float hide = mix(a == 3 ? 1.0 : 0.0, b == 3 ? 1.0 : 0.0, m);
 	float silk = mix(sheen[a], sheen[b], m);
@@ -47,7 +49,7 @@ void fragment() {
 	n = normalize(mat3(TANGENT, BINORMAL, n) * vec3(tn.xy, tn.z));
 	NORMAL = n;
 	float v = p.r * 2.0;
-	vec3 c = base * mix(0.38, 1.0, clamp(v, 0.0, 1.0)) + base * max(v - 1.0, 0.0) * 1.1 + vec3(max(v - 1.15, 0.0)) * 0.05;
+	vec3 c = base * mix(0.38, 1.0, clamp(v, 0.0, 1.0)) + base * max(v - 1.0, 0.0) * (1.1 - 0.8 * pale) + vec3(max(v - 1.15, 0.0)) * 0.05;
 	c *= mix(0.55, 1.0, open);
 	vec3 see = reflect(-VIEW, n);
 	if (metal > 0.01) {

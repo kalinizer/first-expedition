@@ -2,7 +2,7 @@ class_name StarRoom extends SubViewport
 ## The room in which somebody finely made is looked at from close by: a key light that throws shadows, a lit edge from behind, a ring in the floor
 ## with the sign of the expedition, and dust in the air. It turns with a finger and comes closer with two.
 
-const VIEWS: Dictionary = {"whole": [Vector3(0.0, 0.88, 0.0), 4.75, 26.0], "bust": [Vector3(0.0, 1.50, 0.0), 2.25, 20.0], "face": [Vector3(0.0, 1.66, 0.0), 1.55, 17.0], "legs": [Vector3(0.0, 0.52, 0.0), 2.9, 22.0]}
+const VIEWS: Dictionary = {"whole": [Vector3(0.0, 0.88, 0.0), 4.75, 26.0], "bust": [Vector3(0.0, 1.50, 0.0), 2.25, 20.0], "face": [Vector3(0.0, 1.66, 0.0), 1.72, 17.0], "legs": [Vector3(0.0, 0.52, 0.0), 2.9, 22.0]}
 
 var people: LiveFigures
 var figure: StarFigure
@@ -89,6 +89,11 @@ func wear(d: PackedByteArray) -> void:
 
 func look_at_them(view: String, at_once: bool = false) -> void:
 	_view = VIEWS[view]
+	var close: bool = view in ["bust", "face"]
+	state = "idle" if close else "ready"          # nobody holds a blade before the face they are having made
+	if figure.armed == close:
+		figure.armed = not close
+		figure.wear(figure.look)
 	near = 1.0
 	if at_once:
 		_now = _view.duplicate()

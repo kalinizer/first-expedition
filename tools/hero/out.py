@@ -28,5 +28,11 @@ class Out:
             o.shape_key_add(name="Basis")
             for n,t in morphs.items(): k=o.shape_key_add(name=n); k.data.foreach_set("co",(v+np.asarray(t)@s.inv[:3,:3].T).ravel())
         return o
+    def fewer(s,o,keep,nor):
+        """Fewer triangles in one piece, with the light falling on it as before: each corner left takes the normal it had. nor: of the corners, in the world."""
+        from scipy.spatial import cKDTree
+        d=o.data; n0=len(d.vertices); old=np.zeros(n0*3); d.vertices.foreach_get("co",old); old=old.reshape(-1,3); nn=np.asarray(nor)@s.inv[:3,:3].T; m=o.modifiers.new("d","DECIMATE"); m.ratio=keep; m.use_collapse_triangulate=True
+        bpy.context.view_layer.objects.active=o; o.select_set(True); bpy.ops.object.modifier_move_to_index(modifier="d",index=0); bpy.ops.object.modifier_apply(modifier="d"); o.select_set(False); k=len(d.vertices); v=np.zeros(k*3); d.vertices.foreach_get("co",v); v=v.reshape(-1,3); f=np.zeros(k*3); d.vertices.foreach_get("normal",f); f=f.reshape(-1,3)
+        w,i=cKDTree(old).query(v,k=6); fit=(nn[i]*f[:,None]).sum(2); g=np.where(fit>.2,1/(w+1e-5)**2,0); g[g.sum(1)==0]=1; r=(nn[i]*g[...,None]).sum(1); r/=np.maximum(np.linalg.norm(r,axis=1),1e-9)[:,None]; d.normals_split_custom_set_from_vertices(r.tolist())
     def save(s,path):
         bpy.ops.export_scene.gltf(filepath=path,export_format="GLB",export_yup=True,export_animations=True,export_animation_mode="ACTIVE_ACTIONS",export_morph_normal=True,export_vertex_color="ACTIVE",export_materials="PLACEHOLDER",export_skins=True,export_all_influences=False,export_optimize_animation_size=False,export_force_sampling=False)

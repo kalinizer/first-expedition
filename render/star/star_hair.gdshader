@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode cull_disabled, specular_disabled;
+render_mode cull_disabled, specular_disabled, ambient_light_disabled;
 // Hair made of strands: darker at the root and towards the nape, a second colour towards the tips, and a broken band of light.
 #include "star_light.gdshaderinc"
 uniform sampler2D paint : source_color, filter_linear_mipmap_anisotropic;

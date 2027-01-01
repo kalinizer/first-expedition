@@ -56,10 +56,13 @@ def ao(p,n):
         for r in rays: d=r if r@n[i]>0 else -r; c+=sky.ray_cast(Vector(p[i]+n[i]*.004+d*.002),Vector(d),.16)[0] is None
         out[i]=c/len(rays)
     return np.clip(.25+out*.95,0,1)
+FINE=dict(tails=.45,coat=.42,vest=.5,under=.3,trousers=.4,boots=.45,sleeve_l=.5,sleeve_r=.5,gloves=.8,knees=.55,cape=.5)          # of the detailed copy
 KEEP=dict(gloves=.30,belt=.16,harness=.22,knees=.10,earrings=.3,circlet=.5,eyepatch=.35,sword_vigil=.16,sword_ember=.16,sword_reed=.16,collar=.14,coat=.085,vest=.14,tails=.10)
 for n,(vv,tt,uu,c,ww,nr) in made.items():
     if not n.startswith("sword"): c[:,3]=ao(vv,nr)
-    ww={b:ww[:,i] for i,b in enumerate(full.names) if ww[:,i].max()>.004}; SMALL.append(("wear_"+n,0,KEEP.get(n,.11),(vv,tt,W.A.find(uu),ww,c),None,None)); o.add("wear_"+n,vv,tt,W.A.find(uu),ww,"wear",color=c,nor=nr); print(f"{n} {len(tt)}",end=", ")
+    ww={b:ww[:,i] for i,b in enumerate(full.names) if ww[:,i].max()>.004}; SMALL.append(("wear_"+n,0,KEEP.get(n,.11),(vv,tt,W.A.find(uu),ww,c),None,None)); ob=o.add("wear_"+n,vv,tt,W.A.find(uu),ww,"wear",color=c,nor=nr)
+    if len(tt)>1500: o.fewer(ob,FINE.get(n,.5),nr)
+    print(f"{n} {len(tt)}",end=", ")
 print("\nlight",round(time.time()-T),"s")
 W.A.p[...,3]=1-W.A.p[...,3]; P=(np.clip(W.A.p,0,1)*255).astype(np.uint8);          # glow is kept upside down: most of it is 1, so nothing treats the rest as see-through
 N=(np.clip(W.A.n*.5+.5,0,1)*255).astype(np.uint8); save(Image.fromarray(P),"wear"); save(Image.fromarray(N),"wear_n")

@@ -675,7 +675,7 @@ func _make(kind: String, yaw: float) -> Body:
 func _wear(b: Body, pieces: Array[String], key: String) -> void:
 	var made: Array = _dress(_kind(b.kind), pieces)
 	b.key = key
-	var eye: Color = (PersonLook.IRIS[int(key.get_slice(";", 2)) % PersonLook.IRIS.size()] as Color).srgb_to_linear() if key.contains(";") else Color(0.20, 0.09, 0.03)
+	var eye: Color = (PersonLook.IRIS[int(key.get_slice(";", 2).get_slice(LiveFace.FIRST, 0)) % PersonLook.IRIS.size()] as Color).srgb_to_linear() if key.contains(";") else Color(0.20, 0.09, 0.03)
 	b.mesh.set_instance_shader_parameter("iris", Vector3(eye.r, eye.g, eye.b))
 	b.mesh.mesh = made[0]
 	b.tip = b.bones.get_bone_global_rest(b.hand).affine_inverse() * (made[2] as Vector3) if b.hand >= 0 and (made[2] as Vector3).is_finite() else Vector3.INF

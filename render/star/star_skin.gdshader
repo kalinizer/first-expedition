@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode cull_back, specular_disabled;
+render_mode cull_back, specular_disabled, ambient_light_disabled;
 // Skin: painted once for everybody, toned for each. The face is lit as one smooth egg, so that no shadow breaks up on it.
 #include "star_light.gdshaderinc"
 uniform sampler2D paint : source_color, filter_linear_mipmap_anisotropic;

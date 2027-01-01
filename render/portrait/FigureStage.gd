@@ -16,6 +16,7 @@ var cloaked: bool = false                        # a cape over the shoulders, wh
 var sun_way: float = 1.0                         # 1: the light comes from the left of the picture, -1: from the right
 
 var _people: LiveFigures
+var _star: StarFigure
 var _camera: Camera3D
 var _sun: DirectionalLight3D
 
@@ -100,6 +101,7 @@ func seat(visual: Dictionary, star: int, face: String, worn: Dictionary = {}, st
 		_people.begin()
 		_people.add("sitter", layers, Palettes.hero_row(visual), Vector3.ZERO, state if state != "" else "idle", 0.35 + i / 30.0, way, 1.0 / 30.0, 0.0, 0.0, 0.0, 1.0, {"cut": with[1], "awake": true})
 		_people.finish(0.0)
+	_finely(visual, kind, face)
 	if state != "":
 		_camera.size = TALL
 		_camera.position = Vector3(0.0, TALL * 0.5 - FEET, 10.0)
@@ -109,3 +111,28 @@ func seat(visual: Dictionary, star: int, face: String, worn: Dictionary = {}, st
 		_camera.size = size.y / one
 		_camera.position = Vector3(eyes.x + off.x, eyes.y - off.y, 10.0)
 	render_target_update_mode = SubViewport.UPDATE_ONCE
+
+
+## Somebody finely made sits for it in person, and not in the copy that fights.
+func _finely(visual: Dictionary, kind: String, face: String) -> void:
+	var fine: bool = kind == "star" and StarFigure.here()
+	_sun.shadow_enabled = fine
+	var b: LiveFigures.Body = _people._bodies["sitter"]
+	b.mesh.visible = not fine
+	if _star != null:
+		_star.visible = fine
+	if not fine:
+		return
+	if _star == null:
+		_star = StarFigure.new()
+		add_child(_star)
+		_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+		_sun.directional_shadow_max_distance = 16.0
+		_sun.shadow_bias = 0.03
+	_star.armed = StarLook.SWORDS.has(str(visual.get("main", "")))
+	_star.wear(StarLook.of(visual))
+	var shapes: Dictionary = {}
+	for shape: String in str(FEELS.get(face, ["", ""])[0]).split("~", false):
+		shapes[shape.trim_suffix("_half")] = 0.5 if shape.ends_with("_half") else 1.0
+	_star.feel_now(shapes)
+	_star.follow(b)

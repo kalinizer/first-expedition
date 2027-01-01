@@ -15,6 +15,7 @@ uniform vec3 skin : source_color = vec3(1.0);
 uniform vec3 eye : source_color = vec3(0.35, 0.6, 0.9);
 uniform vec3 sun = vec3(-0.42, 0.62, 0.66);
 uniform float keep = 0.20;
+uniform float lift = 1.22;                               // their dyes are deeper than the ramps of the others, so they get a little more light
 uniform float edge = 0.55;
 uniform vec3 edge_color : source_color = vec3(1.0, 0.92, 0.80);
 instance uniform vec3 tint : instance_index(2) = vec3(1.0);
@@ -59,6 +60,7 @@ void fragment() {
 		float m = smoothstep(0.35, 0.65, p.g);
 		vec3 base = mix(dye[i], dye[j], m);
 		vec3 dark = mix(dye_dark[i], dye_dark[j], m);
+		base *= 1.0 - 0.28 * dot(base, vec3(0.3, 0.5, 0.2));
 		float metal = mix(i == 4 || i == 7 ? 1.0 : 0.0, j == 4 || j == 7 ? 1.0 : 0.0, m);
 		float v = p.r * 2.0;
 		float lit = fall(t, 0.44, 0.60);
@@ -88,7 +90,7 @@ void fragment() {
 		c = how == 12.0 ? p.rgb * mix(vec3(1.0), eye * 1.9, 0.85) * 1.15 : how == 10.0 ? vec3(0.03, 0.022, 0.035) : how == 15.0 ? mix(hair, vec3(0.03), 0.45) : p.rgb;
 		much = 0.0;
 	}
-	c *= tint;
+	c *= tint * lift;
 	float rim = pow(1.0 - clamp(n.z, 0.0, 1.0), 2.6) * smoothstep(0.0, 0.6, dot(normalize(n.xy + vec2(1e-4)), normalize(s.xy))) * much;
 	NORMAL = normalize(front);
 	ALBEDO = mix(c, vec3(1.0), mods.x);
