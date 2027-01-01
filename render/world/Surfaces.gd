@@ -1,5 +1,5 @@
 class_name Surfaces extends RefCounted
-## The materials of the world by name, and the one ShaderMaterial that draws them all.
+## The materials of the world by name, and the ShaderMaterials that draw them all: one for what opens round people, one for the rest.
 
 ## The pictures of assets/world/world_color.png and world_shape.png in their order. tools/world/bake_textures.py has the same list.
 const LAYERS: Array[String] = ["ashlar", "masonry", "cobble", "flag", "mossy", "rock", "cracked", "blocks", "brick", "brick_fine", "plaster", "plaster_worn",
@@ -11,6 +11,7 @@ const MOST: int = 100
 static var _ids: Dictionary = {}
 static var _all: Array[SurfacePreset] = []
 static var _material: ShaderMaterial
+static var _solid: ShaderMaterial
 
 
 static func _read() -> void:
@@ -48,6 +49,14 @@ static func material() -> ShaderMaterial:
 		_material = dressed(preload("res://render/shaders/world.gdshader"))
 		_material.set_shader_parameter("water", id("water"))
 	return _material
+
+
+## The same without the opening, which costs the card much less. See world.gdshader.
+static func solid() -> ShaderMaterial:
+	if _solid == null:
+		_solid = dressed(preload("res://render/shaders/world_solid.gdshader"))
+		_solid.set_shader_parameter("water", id("water"))
+	return _solid
 
 
 ## A material with that shader that knows every preset.

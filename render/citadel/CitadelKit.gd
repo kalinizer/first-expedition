@@ -28,6 +28,7 @@ var _uv: PackedVector2Array = []
 var _uv2: PackedVector2Array = []
 var _colors: PackedColorArray = []
 var _count: int = 0
+var _open_spans: Array[Vector2i] = []    # the stretches of corners that were added while opens was on
 
 
 static func citadel_material() -> ShaderMaterial:
@@ -47,6 +48,7 @@ func piece(name: String, p: Vector3 = Vector3.ZERO, yaw: float = 0.0, big: Vecto
 	var turn: Transform3D = Transform3D(here.basis.inverse().transposed(), Vector3.ZERO)
 	for part: Dictionary in Pieces.parts(name):
 		var points: PackedVector3Array = here * (part["points"] as PackedVector3Array)
+		_note_open(points.size())
 		_points.append_array(points)
 		_normals.append_array(turn * (part["normals"] as PackedVector3Array))
 		_uv.append_array(part["uv"])
@@ -71,6 +73,7 @@ func quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3, tile: String, uv: Arra
 	if fine > 0.0:
 		nu = clampi(ceili(maxf(a.distance_to(d), b.distance_to(c)) / fine), 1, 40)
 		nv = clampi(ceili(maxf(a.distance_to(b), d.distance_to(c)) / fine), 1, 40)
+	_note_open(nu * nv * 6)
 	for i: int in nu:
 		for j: int in nv:
 			for k: Vector2i in [Vector2i(0, 0), Vector2i(0, 1), Vector2i(1, 1), Vector2i(0, 0), Vector2i(1, 1), Vector2i(1, 0)]:
@@ -103,25 +106,63 @@ func from(where: Vector3) -> CitadelKit:
 	return self
 
 
+## One mesh of everything built. What opens round people is a surface of its own, because its shader is the dear one.
 func node(casts_shadow: bool = true) -> MeshInstance3D:
 	var m: MeshInstance3D = MeshInstance3D.new()
 	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if casts_shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	m.material_override = citadel_material()
-	if _points.is_empty():
-		m.mesh = ArrayMesh.new()
-		return m
+	var mesh: ArrayMesh = ArrayMesh.new()
+	m.mesh = mesh
+	var opening: Array[Vector2i] = _open_spans
+	var solid: Array[Vector2i] = []
+	var from: int = 0
+	for span: Vector2i in opening:
+		if span.x > from:
+			solid.append(Vector2i(from, span.x))
+		from = span.y
+	if _points.size() > from:
+		solid.append(Vector2i(from, _points.size()))
+	for part: Array in [[solid, Surfaces.solid()], [opening, citadel_material()]]:
+		if (part[0] as Array).is_empty():
+			continue
+		_surface(mesh, part[0])
+		mesh.surface_set_material(mesh.get_surface_count() - 1, part[1])
+	return m
+
+
+func _surface(mesh: ArrayMesh, spans: Array[Vector2i]) -> void:
+	var points: PackedVector3Array = []
+	var normals: PackedVector3Array = []
+	var uv: PackedVector2Array = []
+	var uv2: PackedVector2Array = []
+	var colors: PackedColorArray = []
+	for span: Vector2i in spans:
+		points.append_array(_points.slice(span.x, span.y))
+		normals.append_array(_normals.slice(span.x, span.y))
+		uv.append_array(_uv.slice(span.x, span.y))
+		uv2.append_array(_uv2.slice(span.x, span.y))
+		colors.append_array(_colors.slice(span.x, span.y))
 	var all: Array = []
 	all.resize(Mesh.ARRAY_MAX)
-	all[Mesh.ARRAY_VERTEX] = _points
-	all[Mesh.ARRAY_NORMAL] = _normals
-	all[Mesh.ARRAY_TEX_UV] = _uv
-	all[Mesh.ARRAY_TEX_UV2] = _uv2
-	all[Mesh.ARRAY_COLOR] = _colors
+	all[Mesh.ARRAY_VERTEX] = points
+	all[Mesh.ARRAY_NORMAL] = normals
+	all[Mesh.ARRAY_TEX_UV] = uv
+	all[Mesh.ARRAY_TEX_UV2] = uv2
+	all[Mesh.ARRAY_COLOR] = colors
 	var st: SurfaceTool = SurfaceTool.new()
 	st.create_from_arrays(all)
 	st.index()                      # shared corners: the lamp loop runs once for each, not once per triangle
-	m.mesh = st.commit()
-	return m
+	st.commit(mesh)
+
+
+## Call before the next so many corners are added.
+func _note_open(many: int) -> void:
+	if not opens or many == 0:
+		return
+	var at: int = _points.size()
+	if not _open_spans.is_empty() and _open_spans[-1].y == at:
+		_open_spans[-1].y = at + many
+	else:
+		_open_spans.append(Vector2i(at, at + many))
 
 
 # ------------------------------------------------------------------ light

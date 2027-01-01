@@ -131,7 +131,7 @@ func _stands() -> void:
 				var k: CitadelKit = CitadelKit.new()
 				FacilityBuilder.build(k, id, level)
 				var mesh: Mesh = k.node().mesh
-				sizes.append(0 if mesh == null or mesh.get_surface_count() == 0 else mesh.surface_get_array_len(0))
+				sizes.append(0 if mesh == null else range(mesh.get_surface_count()).reduce(func(n: int, i: int) -> int: return n + mesh.surface_get_array_len(i), 0))
 				if level == most and sizes[-1] > 0:
 					stands[id] = _foot(mesh, ThreeTerraceCitadel.PADS[id]["at"])
 			if sizes.has(0) or (most > 1 and range(1, sizes.size()).any(func(i: int) -> bool: return sizes[i] == sizes[i - 1])):
@@ -152,7 +152,8 @@ func _stands() -> void:
 
 func _foot(mesh: Mesh, pad: Vector3) -> PackedVector2Array:
 	var low: PackedVector2Array = []
-	for p: Vector3 in (mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array):
-		if p.y > pad.y + 0.15 and p.y < pad.y + 2.2 and Vector2(p.x - pad.x, p.z - pad.z).length() < 6.6:
-			low.append(Vector2(p.x, p.z))
+	for i: int in mesh.get_surface_count():
+		for p: Vector3 in (mesh.surface_get_arrays(i)[Mesh.ARRAY_VERTEX] as PackedVector3Array):
+			if p.y > pad.y + 0.15 and p.y < pad.y + 2.2 and Vector2(p.x - pad.x, p.z - pad.z).length() < 6.6:
+				low.append(Vector2(p.x, p.z))
 	return Geometry2D.convex_hull(low)

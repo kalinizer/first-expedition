@@ -14,6 +14,7 @@ static func follow(m: ShaderMaterial) -> void:
 static func tell(key: String, value: Variant) -> void:
 	_said[key] = value
 	Surfaces.material().set_shader_parameter(key, value)
+	Surfaces.solid().set_shader_parameter(key, value)
 	var left: Array[WeakRef] = []
 	for r: WeakRef in _all:
 		var m: ShaderMaterial = r.get_ref()

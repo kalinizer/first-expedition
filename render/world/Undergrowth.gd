@@ -54,7 +54,7 @@ static func many(host: Node3D, piece: String, where: Array[Transform3D], dye: Di
 		mm.set_instance_transform(i, where[order[i]])
 	var n: MultiMeshInstance3D = MultiMeshInstance3D.new()
 	n.multimesh = mm
-	n.material_override = CitadelKit.citadel_material() if skin == null else skin
+	n.material_override = Surfaces.solid() if skin == null else skin
 	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	host.add_child(n)
 	if shadow:
