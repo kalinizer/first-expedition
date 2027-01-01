@@ -76,6 +76,13 @@ Begin with eight, all from things that are recorded already: a life owed, a dead
 
 **Done when:** a new account shows at most one card a morning for ten days, and nothing that the tests reach has become unreachable.
 
+### Where it stands (1 January 2027)
+- **Phase 1:** outlines: done, the two most alike differ by 31 to 34 %. Feet clear the cards on the six floors. The 30 steps of brightness are **not** reached on Floors 7 and 17, and lighter clothes would be the wrong way: ours are already darker than the ground. Instead a pale line stands outside the ink (`live_edge.gdshader`). Fog lies thinner over people.
+- **Phase 2:** done. At fight size a scar cannot be seen and linen only as a light patch: they are for the camera close up, the page and the base.
+- **Phase 3:** done. Eight accounts of 40 days: 3 to 7 arcs each, 23 of 37 a life owed. Seen in real play: six of eight kinds. `broken_word` and `needed` are proved by tests only, because the test player settles every feud and seldom gives its word.
+- **Phase 4:** `core/citadel/Today.gd`, `tests/cases/x_today.gd`. In the first ten days at most one card a day (before: two). "Everyone came back" never asks in those days and every fifth day after. A dawn says two things and the rest is in the log; there is no extra morning page, because a page is one more thing to close. One question for one death. Three notes at the door and the rest behind a button. The Masters' board from Floor 10. The five who went last stand ready. Larger text was there already (Settings). Seasons are still offered from Floor 3: they ask before they begin.
+- **Open:** one body under all the clothes: limbs, boots and crouch are alike. That takes new bodies, not new colours.
+
 ## Phase 5: people
 Three to five friends, in rounds, 20 minutes each. Say nothing while they play. Then ask: Who do you remember? What happened to them? Who would you not send? Point at them on this picture.
 
