@@ -3185,7 +3185,7 @@ func _kill_hero(t: CombatUnit, killer: String, by: int = -1) -> void:
 	var death: Dictionary = timeline.back()
 	death["marked"] = _marked
 	Aftermath.fell(self, t, death)
-	events.append({"t": "hero_die", "uid": t.uid, "why": "%s %s" % [death["hit"], death["save"]]})
+	events.append({"t": "hero_die", "uid": t.uid, "by": by, "why": "%s %s" % [death["hit"], death["save"]]})
 	t.hidden = false
 	drops.append({"hero": t.hero.hero_id, "at": t.pos, "taken": false})
 	Lived.fell(self, t, by)

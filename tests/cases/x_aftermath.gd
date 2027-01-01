@@ -47,7 +47,7 @@ func _why() -> void:
 	check(str(d["hit"]).contains(u.label), "the line names them", d["hit"])
 	same(d["save"], _say("one_blow"), "from nearly whole, and nothing is claimed that could have saved them")
 	var told: Array = sim.events.filter(func(e: Dictionary) -> bool: return e["t"] == "hero_die")
-	check(told.size() == 1 and str(told[0]["why"]).contains(str(d["save"])), "the screen hears it at once", str(told))
+	check(told.size() == 1 and str(told[0]["why"]).contains(str(d["save"])) and int(told[0]["by"]) >= 0, "the screen hears it at once, with who did it", str(told))
 
 	sim = _fight()
 	u = sim.living(0)[0]
