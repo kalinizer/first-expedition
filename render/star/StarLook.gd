@@ -17,6 +17,8 @@ const FIELDS: Array = [
 	["main", "Dyes", "Main cloth", "color", "CLOTHS"], ["second", "Dyes", "Borders", "color", "CLOTHS"], ["lining", "Dyes", "Lining", "color", "CLOTHS"], ["leather", "Dyes", "Leather", "color", "LEATHERS"],
 	["metal", "Dyes", "Trim", "color", "METALS"], ["under", "Dyes", "Shirt, trousers", "color", "CLOTHS"], ["steel", "Dyes", "Plates", "color", "METALS"], ["finish", "Dyes", "Cloth", "pick", ["wool", "satin", "silk"]],
 	["sword", "Extras", "Sword", "pick", ["vigil", "ember", "reed"]], ["glow", "Extras", "Stone and runes", "color", "GLOWS"], ["ears", "Extras", "Earrings", "pick", ["none", "drops"]], ["circlet", "Extras", "Circlet", "pick", ["none", "worn"]], ["patch", "Extras", "Eyepatch", "pick", ["none", "worn"]],
+	["kind", "Face", "Kind of face", "pick", ["classic", "cool", "fierce", "gentle", "mature"]],          # whole faces, which the sliders then change. New fields come last, so that older texts still read
+	["body", "", "", "pick", ["man", "woman"]],          # belongs to who they are, so no page offers it
 ]
 const HAIRS: Array = ["17161d", "2a2530", "3d2a22", "6b452c", "a8743c", "dcb878", "ece6da", "b9c2d6", "8a1f2a", "c4523a", "26335f", "4a6fb4", "2f6a68", "5b3a82", "c98aa8", "6c7a4a"]
 const SKINS: Array = ["ffffff", "fff0e2", "f6dcc4", "e6bf9c", "c99672", "9c6a4e", "734a3a"]
@@ -30,7 +32,7 @@ const EASY: Array[String] = ["angry", "sad", "wide", "smile", "grim"]           
 const FEELS: Dictionary = {"smile": "smile", "angry": "angry", "sad": "sad", "wide_half": "wide", "blink_half": "blink", "grim": "grim"}          # what a portrait asks for, see FigureStage
 ## Whole outfits to begin from. Only what they name changes, so a face stays the face it was.
 const SETS: Dictionary = {
-	"Vanguard": {"top": 0, "tails": 1, "cape": 1, "shoulders": 1, "bracers": 2, "harness": 1, "knees": 1, "gloves": 1, "belt": 1, "main": 0, "second": 5, "lining": 6, "leather": 0, "metal": 0, "under": 2, "steel": 2, "finish": 0, "sword": 0, "glow": 0, "ears": 1, "circlet": 0, "patch": 0},
+	"Vanguard": {"top": 0, "tails": 1, "cape": 1, "shoulders": 1, "bracers": 2, "harness": 1, "knees": 1, "gloves": 1, "belt": 1, "main": 11, "second": 1, "lining": 8, "leather": 0, "metal": 4, "under": 2, "steel": 3, "finish": 0, "sword": 0, "glow": 2, "ears": 1, "circlet": 0, "patch": 0},
 	"Ashen": {"top": 0, "tails": 1, "cape": 0, "shoulders": 3, "bracers": 3, "harness": 0, "knees": 1, "gloves": 1, "belt": 1, "main": 1, "second": 6, "lining": 7, "leather": 1, "metal": 1, "under": 1, "steel": 3, "finish": 1, "sword": 1, "glow": 1, "ears": 0, "circlet": 0, "patch": 1},
 	"Dawn": {"top": 0, "tails": 1, "cape": 1, "shoulders": 3, "bracers": 3, "harness": 1, "knees": 1, "gloves": 1, "belt": 1, "main": 4, "second": 13, "lining": 12, "leather": 3, "metal": 0, "under": 3, "steel": 5, "finish": 2, "sword": 0, "glow": 2, "ears": 1, "circlet": 1, "patch": 0},
 	"Wayfarer": {"top": 1, "tails": 0, "cape": 0, "shoulders": 0, "bracers": 2, "harness": 1, "knees": 0, "gloves": 1, "belt": 1, "main": 10, "second": 5, "lining": 8, "leather": 2, "metal": 6, "under": 11, "steel": 2, "finish": 0, "sword": 2, "glow": 3, "ears": 0, "circlet": 0, "patch": 0},
@@ -49,13 +51,22 @@ static func place(field: String) -> int:
 	return _place.get(field, -1)
 
 
+## Where the models and pictures of this body are.
+static func home(d: PackedByteArray) -> String:
+	return AT + ("her/" if hers(d) else "")
+
+
+static func hers(d: PackedByteArray) -> bool:
+	return not d.is_empty() and pick(d, "body") == "woman"
+
+
 static func plain() -> PackedByteArray:
 	var d: PackedByteArray = []
 	for f: Array in FIELDS:
 		d.append(128 if f[3] == "slide" else 0)
 	d[place("hair")] = 2
 	d[place("hair_color")] = 1
-	d[place("tips")] = 11
+	d[place("tips")] = 4
 	return dressed(d, SETS["Vanguard"])
 
 
@@ -140,9 +151,14 @@ static func _check(d: PackedByteArray) -> int:
 	return sum
 
 
-## Who can be made this way. There is one body so far, a man's.
+## Who can be made this way: whoever has the body of a man or of a woman.
 static func fits(visual: Dictionary) -> bool:
-	return ResourceLoader.exists(AT + "star.glb") and not visual.is_empty() and LiveFigures.kind_of(ModularSpriteAssembler.hero_layers(visual, 1, false)) in ["man", "star"]
+	return ResourceLoader.exists(AT + "star.glb") and not visual.is_empty() and LiveFigures.kind_of(ModularSpriteAssembler.hero_layers(visual, 1, false)) in ["man", "woman", "star", "star_her"]
+
+
+## The name their layers carry for LiveFigures.
+static func layer_of(visual: Dictionary) -> String:
+	return "star_her" if hers(of(visual)) else "star"
 
 
 static func has(visual: Dictionary) -> bool:
@@ -152,7 +168,10 @@ static func has(visual: Dictionary) -> bool:
 ## What somebody looks like now: what was chosen for them, or, when nothing was, what comes nearest to their own face and hair.
 static func of(visual: Dictionary) -> PackedByteArray:
 	var chosen: PackedByteArray = read(str(visual.get("wardrobe", "")))
-	return chosen if not chosen.is_empty() else born(visual)
+	if chosen.is_empty():
+		return born(visual)
+	put(chosen, "body", int(ModularSpriteAssembler.SLIGHT_HEADS.has(visual.get("head", ""))))          # a pasted look changes nobody's body
+	return chosen
 
 
 static func born(visual: Dictionary) -> PackedByteArray:
@@ -160,6 +179,7 @@ static func born(visual: Dictionary) -> PackedByteArray:
 	if visual.is_empty():
 		return out
 	var g: PackedByteArray = Dna.of(visual)
+	put(out, "body", int(ModularSpriteAssembler.SLIGHT_HEADS.has(visual.get("head", ""))))
 	for w: Array in [["jaw_wide", "jaw", 0.6], ["jaw_long", "long", 0.6], ["chin_sharp", "chin_wide", -0.5], ["cheek_lean", "cheek_full", -0.6], ["face_slim", "wide", -0.6], ["eye_big", "eyes", 0.5], ["eye_narrow", "eyes_open", -0.5], ["eye_tilt", "tilt", 0.6],
 			["eye_apart", "gap", 0.5], ["brow_high", "brow", 0.5], ["brow_tilt", "brow_tilt", 0.5], ["nose_long", "nose", 0.5], ["nose_high", "nose_out", 0.5], ["mouth_wide", "mouth", 0.5], ["mouth_high", "mouth_high", 0.5]]:
 		put(out, w[0], 128 + roundi(127.0 * clampf(Dna.slide(g, w[1]) * float(w[2]), -1.0, 1.0)))
@@ -180,7 +200,7 @@ static func shaken(d: PackedByteArray, amount: float, rng: RandomNumberGenerator
 	for i: int in FIELDS.size():
 		if FIELDS[i][3] == "slide":
 			out[i] = clampi(roundi(lerpf(d[i], 128 + rng.randfn(0.0, 42.0), amount)), 20, 236)
-		elif rng.randf() < amount:
+		elif FIELDS[i][0] != "body" and rng.randf() < amount:
 			out[i] = rng.randi() % list_of(FIELDS[i][0]).size()
 	return out
 
@@ -283,7 +303,7 @@ static func own(k: LiveFigures.Kind, man: LiveFigures.Kind, names: Array[String]
 static func _moved(a: Array, by: Dictionary, d: PackedByteArray, feel: String) -> Array:
 	var at: PackedVector3Array = (a[Mesh.ARRAY_VERTEX] as PackedVector3Array).duplicate()
 	for shape: String in by:
-		var much: float = slide(d, shape) if place(shape) >= 0 else 1.0 if shape == feel and shape != "" else 0.0
+		var much: float = float(shape == "kind_" + pick(d, "kind")) if shape.begins_with("kind_") else slide(d, shape) if place(shape) >= 0 else 1.0 if shape == feel and shape != "" else 0.0
 		if absf(much) > 0.004:
 			var to: PackedVector3Array = by[shape]
 			for i: int in at.size():
@@ -323,8 +343,8 @@ static func _borrowed(man: LiveFigures.Kind, k: LiveFigures.Kind, p: String) -> 
 static func paint(skin: ShaderMaterial, ink: ShaderMaterial, code: String) -> void:
 	var d: PackedByteArray = _look(code)
 	dye(skin, d)
-	skin.set_shader_parameter("clothes", load(AT + "small_wear.png"))
-	skin.set_shader_parameter("face_art", load(AT + "small_face.png"))
+	skin.set_shader_parameter("clothes", load(home(d) + "small_wear.png"))
+	skin.set_shader_parameter("face_art", load(home(d) + "small_face.png"))
 	skin.set_shader_parameter("hair", color(d, "hair_color"))
 	skin.set_shader_parameter("tips", color(d, "tips"))
 	skin.set_shader_parameter("skin", color(d, "skin"))

@@ -284,6 +284,8 @@ func finish(delta: float = 0.0) -> void:
 static func kind_of(layers: Array[String]) -> String:
 	if layers.has("star"):               # somebody finely made, see StarLook
 		return "star"
+	if layers.has("star_her"):
+		return "star_her"
 	var slight: bool = false
 	for l: String in layers:
 		if l == "body_chief": return "chief"
@@ -331,9 +333,9 @@ static func face_of(d: PackedByteArray) -> String:
 
 ## The pieces for a set of layers. cut: the exact haircut, when it is known; the layers only say roughly.
 static func pieces_of(kind: String, layers: Array[String], cut: String = "") -> Array[String]:
-	if kind == "star":
+	if kind.begins_with("star"):
 		var feel: String = cut.get_slice(LiveFace.FIRST, 0).get_slice(";", 1).get_slice("~", 1) if cut.contains("~") else ""
-		return StarLook.to_sew(layers, cut.get_slice("!", 1) if cut.contains("!") else "", str(StarLook.FEELS.get(feel, "")), _kind("man"))
+		return StarLook.to_sew(layers, cut.get_slice("!", 1) if cut.contains("!") else "", str(StarLook.FEELS.get(feel, "")), _kind("woman" if kind == "star_her" else "man"))
 	cut = cut.get_slice("!", 0)
 	var out: Array[String] = []
 	var known: Dictionary = _kind(kind).pieces
@@ -418,12 +420,14 @@ static func _kind(called: String) -> Kind:
 	if _kinds.has(called):
 		return _kinds[called]
 	var k: Kind = Kind.new()
-	var from: String = StarLook.AT if called == "star" else MODELS if ResourceLoader.exists(MODELS + called + ".glb") else OLD_MODELS
-	k.scene = load(from + called + ".glb")
-	var told: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(from + called + ".json"))
+	var fine: bool = called.begins_with("star")
+	var file: String = "star" if fine else called
+	var from: String = StarLook.AT + ("her/" if called == "star_her" else "") if fine else MODELS if ResourceLoader.exists(MODELS + called + ".glb") else OLD_MODELS
+	k.scene = load(from + file + ".glb")
+	var told: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(from + file + ".json"))
 	k.spans = told["spans"]
 	k.tall = told["tall"]
-	k.woman = called == "woman"
+	k.woman = called in ["woman", "star_her"]
 	var one: Node = k.scene.instantiate()
 	var player: AnimationPlayer = one.find_children("*", "AnimationPlayer", true, false)[0]
 	k.clip = player.get_animation(player.get_animation_list()[0])
@@ -439,7 +443,7 @@ static func _kind(called: String) -> Kind:
 			flat.append(Vector2(v.x, v.y))
 			deep.append(Vector2(v.z, 0.0))
 		var c: PackedColorArray = a[Mesh.ARRAY_COLOR]
-		var pictured: bool = called == "star" or c[c.size() - 1].b > 8.5 / 16.0       # a face or hair, which reads its colours from a picture
+		var pictured: bool = fine or c[c.size() - 1].b > 8.5 / 16.0       # a face or hair, which reads its colours from a picture
 		if MOVING.has(String(m.name)) and not pictured:
 			for i: int in c.size():
 				c[i].b = float(MOVING[String(m.name)]) / 16.0
@@ -451,7 +455,7 @@ static func _kind(called: String) -> Kind:
 		if pictured:
 			var uv: PackedVector2Array = a[Mesh.ARRAY_TEX_UV]
 			for i: int in c.size():
-				if called == "star" or c[i].b > 8.5 / 16.0:
+				if fine or c[i].b > 8.5 / 16.0:
 					flat[i] = uv[i]
 			k.shapes[String(m.name)] = _shapes_of(m.mesh, at)
 			if k.shapes[String(m.name)].has("blink"):
@@ -538,7 +542,7 @@ static func _cut_out(k: Kind, pieces: Array[String]) -> Array:
 	var used: Dictionary = {}
 	var own: Dictionary = {}                 # a person's own face
 	if k.pieces.has("skin_neck"):
-		own = StarLook.own(k, _kind("man"), pieces)
+		own = StarLook.own(k, _kind("woman" if k.woman else "man"), pieces)
 	elif not pieces.is_empty() and pieces[0].contains(LiveFace.FIRST):
 		var pictured: bool = k.shapes.has("face")      # these have faces and collars of their own
 		if not pictured:
@@ -834,7 +838,7 @@ func add(who: Variant, layers: Array[String], row: int, at: Vector3, state: Stri
 	var shut: bool = state in ["hit", "death"] and (state == "hit" or t > 0.45) or bool(opts.get("asleep", false)) or state == "idle" and not opts.has("awake") and fposmod(t + float(hash(who) % 40) * 0.1, 4.1) < 0.14
 	var aimed: bool = act == "shoot" and b.time < 5.0 / 12.0
 	var m: MeshInstance3D = b.mesh
-	m.material_override = _looks[int(hidden)] if b.kind != "star" else _star_look(key.get_slice("!", 1) if key.contains("!") else "", hidden)
+	m.material_override = _looks[int(hidden)] if not b.kind.begins_with("star") else _star_look(key.get_slice("!", 1) if key.contains("!") else "", hidden)
 	m.set_instance_shader_parameter("row", float(row))
 	m.set_instance_shader_parameter("mods", Vector4(flash, fade, glow, float(opts.get("light", 1.0))))
 	m.set_instance_shader_parameter("tint", Vector3(tint.r, tint.g, tint.b))

@@ -12,7 +12,18 @@ def joints(glb):
     for i in j["skins"][0]["joints"]:
         p=w(i)[:3,3]; out[j["nodes"][i]["name"]]=np.array([p[0],-p[2],p[1]])
     return out
-J=joints(os.path.join(GAME,"assets/figures/man.glb"))
+WHO=os.environ.get("HERO","man"); GJ=joints(os.path.join(GAME,f"assets/figures/{WHO}.glb")); J=GJ          # the joints of the one being made
+# A woman is made at the size of the man, height for height, and brought back to her own at the very end (back): so heads, hair and clothes are cut with one pattern, on a body of her own.
+if WHO=="woman":
+    from scipy.interpolate import PchipInterpolator
+    _M=joints(os.path.join(GAME,"assets/figures/man.glb")); BIG=1.075; _z=[0,"foot_l","calf_l","thigh_l","spine_01","upperarm_l","head"]; _a=np.array([0]+[GJ[k][2] for k in _z[1:]]); _b=np.array([0]+[_M[k][2] for k in _z[1:]])
+    _a=np.insert(_a,-1,_a[-1]-.062/BIG); _b=np.insert(_b,-1,_b[-1]-.062)          # the whole head, chin included, keeps its shape
+    _a=np.r_[_a[0]-.1,_a,_a[-1]+np.array([.1,.3,.6])]; _b=np.r_[_b[0]-.1*BIG,_b,_b[-1]+np.array([.1,.3,.6])*BIG]; _up=PchipInterpolator(_a,_b); _down=PchipInterpolator(_b,_a)
+    def fwd(p): p=np.asarray(p,float); return np.stack([p[...,0]*BIG,p[...,1]*BIG,_up(p[...,2])],-1)
+    def back(p): p=np.asarray(p,float); return np.stack([p[...,0]/BIG,p[...,1]/BIG,_down(p[...,2])],-1)
+    def back_n(p,n): q=np.stack([n[:,0]*BIG,n[:,1]*BIG,n[:,2]/_down.derivative()(p[:,2])],1); return q/np.maximum(np.linalg.norm(q,axis=1),1e-9)[:,None]
+    J={k:fwd(p) for k,p in GJ.items()}
+else: fwd=back=lambda p: np.asarray(p,float); back_n=lambda p,n: n
 NAMES={"hips":"pelvis","spine":"spine_01","chest":"spine_02","upperChest":"spine_03","neck":"neck_01","head":"head"}
 for s,l in(("left","l"),("right","r")):
     NAMES.update({s+"Shoulder":"clavicle_"+l,s+"UpperArm":"upperarm_"+l,s+"LowerArm":"lowerarm_"+l,s+"Hand":"hand_"+l,s+"UpperLeg":"thigh_"+l,s+"LowerLeg":"calf_"+l,s+"Foot":"foot_"+l,s+"Toes":"ball_"+l})
@@ -37,6 +48,8 @@ class Fit:
         ws=(hp[2]+sh[2])/2+.01; s.zs=[hp[2]-.30,hp[2],ws,sh[2]-.10,sh[2],A["neck_01"][2],A["head"][2],A["head"][2]+.5]; up=.5*head
         s.zt=[B["thigh_l"][2]-.29,B["thigh_l"][2],(B["thigh_l"][2]+B["upperarm_l"][2])/2+.01,B["upperarm_l"][2]-.107,B["upperarm_l"][2],B["neck_01"][2]-.006,B["head"][2]-.014,B["head"][2]-.014+up]
         s.xk=[1.14,1.12,1.06,1.22,B["upperarm_l"][0]/A["upperarm_l"][0]*.97,1.16,head,head]; s.yk=[1.12,1.12,1.02,1.20,1.20,1.18,head,head]; s.ys=[hp[1],hp[1],(hp[1]+sh[1])/2,sh[1],sh[1],A["neck_01"][1],A["head"][1],A["head"][1]]; s.yt=[-.004,-.004,-.006,-.012,-.012,-.012,-.030,-.030]
+        if WHO=="woman":          # her chin lies below the joint of the head: it keeps the shape it was drawn with
+            for q,x in((s.zs,A["head"][2]-.052),(s.zt,B["head"][2]-.066),(s.xk,head),(s.yk,head),(s.ys,A["head"][1]),(s.yt,-.030)): q.insert(6,x)
         for l in "lr":
             R=np.eye(3)
             for a,b in(("upperarm_","lowerarm_"),("lowerarm_","hand_")):

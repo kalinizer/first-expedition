@@ -7,7 +7,7 @@ const DRAWN: Dictionary = {"lash": "lash", "line": "line", "brow": "brow"}
 const EYES: Dictionary = {"white": 0, "iris": 1, "shine": 2, "mouth": 3}
 const LINE: float = 1.0
 
-static var _scene: PackedScene
+static var _scenes: Dictionary = {}
 
 var look: PackedByteArray
 var bones: Skeleton3D
@@ -26,6 +26,8 @@ var _iris: ShaderMaterial
 var _mapped: PackedInt32Array = []
 var stance: String = ""                    # how they stand when nothing happens, see tools/hero/poses.py; "" stands as the fight does
 var posed: float = 0.0                     # how far they are in that stance now
+var _one: Node
+var _her: bool = false
 var _stood: Dictionary = {}                # bone -> the turn it had in the stance before, while they change
 var _feels: Dictionary = {}                # shape of the face -> how much of it now
 var _wanted: Dictionary = {}
@@ -36,8 +38,8 @@ static func here() -> bool:
 	return ResourceLoader.exists(StarLook.AT + "man.glb")
 
 
-static func _pic(called: String) -> Texture2D:
-	return load(StarLook.AT + called + ".png")
+func _pic(called: String) -> Texture2D:
+	return load((StarLook.AT if called in ["hair", "cap"] else StarLook.home(look)) + called + ".png")
 
 
 static func _make(shader: String, with: Dictionary, line: Color = Color.TRANSPARENT) -> ShaderMaterial:
@@ -51,9 +53,25 @@ static func _make(shader: String, with: Dictionary, line: Color = Color.TRANSPAR
 
 
 func _ready() -> void:
-	if _scene == null:
-		_scene = load(StarLook.AT + "man.glb")
-	var one: Node = _scene.instantiate()
+	if look.is_empty():
+		look = StarLook.plain()
+	_build()
+
+
+## Everything that hangs on a body. Done again when somebody with another body is to be seen.
+func _build() -> void:
+	_her = StarLook.hers(look)
+	var file: String = StarLook.home(look) + "man.glb"
+	if not _scenes.has(file):
+		_scenes[file] = load(file)
+	if _one != null:
+		remove_child(_one)
+		_one.queue_free()
+	_meshes.clear()
+	_mapped.clear()
+	_stood.clear()
+	var one: Node = (_scenes[file] as PackedScene).instantiate()
+	_one = one
 	add_child(one)
 	for p: Node in one.find_children("*", "AnimationPlayer", true, false):
 		p.free()
@@ -84,8 +102,6 @@ func _ready() -> void:
 			m.lod_bias = 1000.0                # a coarser eyeball would come through the iris
 			m.material_override.render_priority = {"white": 0, "mouth": 0, "iris": 1, "shine": 2}.get(n, 3)          # all of it is see-through, so the order is not left to chance
 	(_meshes["wear_under"] as MeshInstance3D).material_override = _plain
-	if look.is_empty():
-		look = StarLook.plain()
 	wear(look)
 
 
@@ -93,6 +109,9 @@ func _ready() -> void:
 func wear(d: PackedByteArray) -> void:
 	look = d.duplicate()
 	if bones == null:
+		return
+	if StarLook.hers(d) != _her:
+		_build()
 		return
 	var on: Array[String] = StarLook.pieces(d)
 	if armed:
@@ -114,7 +133,7 @@ func wear(d: PackedByteArray) -> void:
 	var hair: Color = StarLook.color(d, "hair_color")
 	for m: ShaderMaterial in [_hair, _cap]:
 		m.set_shader_parameter("color", hair)
-		m.set_shader_parameter("tips", StarLook.color(d, "tips"))
+		m.set_shader_parameter("tips", StarLook.color(d, "tips") if m == _hair else hair)          # the scalp is all roots
 		if m.next_pass != null: (m.next_pass as ShaderMaterial).set_shader_parameter("color", hair.darkened(0.6))
 		m.set_shader_parameter("gloss", hair.lerp(Color(0.85, 0.9, 1.0), 0.65))
 	_brow.set_shader_parameter("color", hair.darkened(0.55))
@@ -124,6 +143,8 @@ func wear(d: PackedByteArray) -> void:
 	for f: Array in StarLook.FIELDS:
 		if f[3] == "slide":
 			_shape(f[0], StarLook.slide(d, f[0]))
+	for k: String in StarLook.list_of("kind"):
+		_shape("kind_" + k, float(k == StarLook.pick(d, "kind")))
 
 
 func _shape(called: String, much: float) -> void:
@@ -173,16 +194,17 @@ func follow(b: LiveFigures.Body) -> void:
 		if _mapped[i] >= 0:
 			bones.set_bone_pose(i, b.bones.get_bone_pose(_mapped[i]))
 	bones.global_transform = b.bones.global_transform
-	if posed > 0.0 and stances().has(stance):
-		_stand(stances()[stance], smoothstep(0.0, 1.0, posed))
+	if posed > 0.0 and stances(_her).has(stance):
+		_stand(stances(_her)[stance], smoothstep(0.0, 1.0, posed))
 
 
 static var _stances: Dictionary = {}
 
 
-static func stances() -> Dictionary:
-	if _stances.is_empty():
-		var told: Variant = JSON.parse_string(FileAccess.get_file_as_string(StarLook.AT + "poses.json"))
+static func stances(her: bool = false) -> Dictionary:
+	if not _stances.has(her):
+		var all: Dictionary = {}
+		var told: Variant = JSON.parse_string(FileAccess.get_file_as_string(StarLook.AT + ("her/" if her else "") + "poses.json"))
 		if told is Dictionary:
 			for n: String in told:
 				var turns: Dictionary = {}
@@ -190,8 +212,9 @@ static func stances() -> Dictionary:
 					var q: Array = told[n]["turns"][bone]
 					turns[bone] = Quaternion(q[0], q[1], q[2], q[3]).normalized()
 				var p: Array = told[n]["pelvis"]
-				_stances[n] = {"turns": turns, "pelvis": Vector3(p[0], p[1], p[2])}
-	return _stances
+				all[n] = {"turns": turns, "pelvis": Vector3(p[0], p[1], p[2])}
+		_stances[her] = all
+	return _stances[her]
 
 
 ## Brings them into a stance. What breathes goes on breathing.

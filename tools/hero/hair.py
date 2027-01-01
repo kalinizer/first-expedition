@@ -30,6 +30,9 @@ def longer(s,k,z0=.06,flick=0.0,out=0.0):
 def low(s,top=.42):
     """A lock that comes out from under others: its colour goes on from theirs."""
     c=s[2].copy(); c[:,1]=top+(1-top)*c[:,1]; return s[0],s[1],c
+# parted: the same fringe, swept to both sides off the forehead
+def part(s):
+    v=s[0].copy(); t=s[0][np.argmin(s[0][:,2])]; side=1 if v[:,0].mean()>.006 else -1; fr=np.clip((-v[:,1]-.02)/.05,0,1); d=np.clip((.185-v[:,2])/.11,0,1.3)*fr; a=np.arctan2(v[:,0]-.0,-v[:,1]); r0=np.hypot(v[:,0],v[:,1]); push=side*d**.8*(.62-.35*np.minimum(1,np.abs(a)*(np.sign(a)==side))); a2=a+push; r0=r0+.010*d*(1-np.clip(d-.8,0,1)); v[:,0]=np.sin(a2)*r0; v[:,1]=-np.cos(a2)*r0; return v,s[1],s[2]
 def styles():
     """Every lock is one that somebody drew in VRoid; here they are only chosen, moved and grown."""
     M,_=sample("HairSample_Male"); K,cap=sample("Sakurada_Fumiriya"); L,_=sample("Sendagaya_Shino"); D,_=sample("Darkness_Shibu"); V,_=sample("Victoria_Rubin"); out={}
@@ -49,10 +52,24 @@ def styles():
     out["tied"]=(M+moved,cap)
     bang=[s for s in M if mid(s)[1]<.015]; fall=[s for s in L if np.ptp(s[0][:,0])<.16 and np.abs(s[0][:,0]).max()<.19 and not(mid(s)[1]<-.055 and tip(s)[2]>.03)]
     out["long"]=(bang+fall,cap); out["bob"]=([s for s in M if mid(s)[1]<.015]+[s for s in D if mid(s)[1]>-.055 and len(s[0])>60],cap)
-    # parted: the same fringe, swept to both sides off the forehead
-    def part(s):
-        v=s[0].copy(); t=s[0][np.argmin(s[0][:,2])]; side=1 if v[:,0].mean()>.006 else -1; fr=np.clip((-v[:,1]-.02)/.05,0,1); d=np.clip((.185-v[:,2])/.11,0,1.3)*fr; a=np.arctan2(v[:,0]-.0,-v[:,1]); r0=np.hypot(v[:,0],v[:,1]); push=side*d**.8*(.62-.35*np.minimum(1,np.abs(a)*(np.sign(a)==side))); a2=a+push; r0=r0+.010*d*(1-np.clip(d-.8,0,1)); v[:,0]=np.sin(a2)*r0; v[:,1]=-np.cos(a2)*r0; return v,s[1],s[2]
     out["parted"]=([part(s) if mid(s)[1]<-.03 else s for s in M],cap); return {n:([slim(s) for s in S],c) for n,(S,c) in out.items()}
+def styles_her():
+    """Hers, chosen from the women and girls among the same samples and cut like a grown woman's."""
+    L,cap=sample("Sendagaya_Shino"); D,_=sample("Darkness_Shibu"); V,_=sample("Victoria_Rubin"); T,_=sample("Vita"); M,_=sample("HairSample_Male"); out={}; reach=lambda s: np.abs(s[0][:,0]).max(); M=[s for s in M if s[0][:,2].max()<.232]
+    T=[s for s in T if not(s[0][:,2].min()>.07 and (len(s[0])>250 or s[0][:,2].max()>.245))]; V=[s for s in V if len(s[0])>40]          # without the little buns, the two loose hairs on top and the clips
+    T=[(s[0],s[1],s[2]*[1,.45]) if len(s[0]) in(98,104) and mid(s)[2]>.18 else s for s in T]          # the two short curls that lie across the fringe keep the colour of the roots
+    front=[s for s in T if mid(s)[1]<.0]; back=[s for s in T if mid(s)[1]>=.0]; fall=[s for s in L if tip(s)[2]<.05]
+    out["long"]=(front+[slim((a-[0,.006,0],b[(a[b][:,:,2]>.140).all(1)],c),.93) for a,b,c in back]+[s for s in fall if mid(s)[1]>.0]+[s for s in L if mid(s)[1]<=.0 and tip(s)[2]<-.05],cap); out["bob"]=(front+[slim((a-[0,.004,0],b,c),.93) for a,b,c in back]+[s for s in D if len(s[0])>60 and mid(s)[1]>.0],cap); out["fringe"]=(M,cap); out["shag"]=(T,cap)
+    def short(s,k=.42,z0=.02):
+        v=s[0].copy(); d=np.clip(z0-v[:,2],0,None); v[:,2]+=d*(1-k); v[:,0]*=1-.45*np.clip(d/.25,0,1); v[:,1]-=.35*np.clip(v[:,1]-.10,0,None)*np.clip(d/.1,0,1); return v,s[1],s[2]
+    out["wolf"]=(T+[short(slim(s,.93)) for s in fall if mid(s)[1]>.02],cap)
+    tail,rest=[],[]
+    for s in V: (tail if reach(s)>.125 and abs(mid(s)[0])>.10 else rest).append(s)
+    q=np.concatenate([x[0] for x in tail]); hi=q[q[:,2]>q[:,2].max()-.03].mean(0); sg=np.sign(hi[0]); moved=[]
+    for a,b,c in tail: d=a-hi; p=np.stack([-sg*d[:,1]*.72,sg*d[:,0]*.90,d[:,2]*1.25],1); moved.append(low((p+[0,.098,.160],b,c),.25))
+    out["tied"]=([s for s in T if mid(s)[1]<-.02]+[s for s in M if mid(s)[1]>-.02]+moved,cap)
+    out["parted"]=([part(s) if mid(s)[1]<-.03 and tip(s)[2]>-.02 else s for s in M if mid(s)[1]<.0]+[s for s in rest if mid(s)[1]>-.01],cap)
+    return {n:([slim(s) for s in S],c) for n,(S,c) in out.items()}
 def slim(s,k=.965):
     """Closer to the skull, so that nobody looks as if they wore a helmet."""
     v=s[0].copy(); g=np.clip((v[:,2]-.02)/.06,0,1)*(1-k); c=np.array([0,.004,.085]); return v+(c-v)*g[:,None],s[1],s[2]

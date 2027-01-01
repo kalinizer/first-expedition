@@ -3,8 +3,8 @@ VROID=<folder with VRoid's CC0 samples> MPFB_DATA=<the data folder of MPFB> pyth
 import sys,os,time; HERE=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,HERE)
 from fit import *; from face import grow,warp,paint,iris,CHOICES,EASY; from out import Out; from cloth import *; from wear import Wear; import flesh,hair
 from PIL import Image
-DEST=os.path.join(GAME,"assets/star/"); os.makedirs(DEST,exist_ok=True); T=time.time()
-m=Vrm("Sakurada_Fumiriya"); f=Fit(m); H=m.at[m.human["head"]]; o=Out(); HJ=f.trunk(H[None])[0]; head=lambda p: f.trunk(np.asarray(p)+H)
+HER=WHO=="woman"; DEST=os.path.join(GAME,"assets/star/her/" if HER else "assets/star/"); os.makedirs(DEST,exist_ok=True); T=time.time()
+m=Vrm("Sendagaya_Shino" if HER else "Sakurada_Fumiriya"); f=Fit(m); H=m.at[m.human["head"]]; o=Out(); HJ=f.trunk(H[None])[0]; head=lambda p: f.trunk(np.asarray(p)+H)
 def finer(v,t,uv,n,morph,w):
     """Every triangle in four, bulging the way the corners say (Phong tessellation), so that no outline has corners."""
     e=np.sort(np.concatenate([t[:,[0,1]],t[:,[1,2]],t[:,[2,0]]]),1); u,ix=np.unique(e,axis=0,return_inverse=True); ix=ix.ravel().reshape(3,-1).T+len(v); a,b=u.T
@@ -21,6 +21,10 @@ for n,p in m.parts(["FACE","EYE","SKIN"]).items():
         hv=f.points(p["v"],p["bones"],p["w"]); ht=p["tris"]; hw=f.weights(p["bones"],p["w"]); huv=p["uv"]; SKIN=im.convert("RGB").resize((1024,1024),Image.LANCZOS); BUMP=m.image(p["mat"],"_BumpMap").convert("RGB").resize((1024,1024)); ok=(hv[:,2]>1.47)&(np.abs(hv[:,0])<.10); NK=ht[ok[ht].all(1)]; continue
     q=p["v"]-H; a=grow(q); base=f.trunk(a+H); mo={c:f.trunk(a+warp(c,a)+H)-base for c in CHOICES}; nn=normals(base,p["tris"])
     for c,t in EASY.items(): x=next((y for z,y in p["morph"].items() if z.endswith(t)),None); mo[c]=f.trunk(grow(q+x)+H)-base if x is not None else base*0
+    if k=="mouth":          # the upper teeth stay with the skull when a mouth opens, so that they show under the lip
+        up=(p["uv"][:,0]<.5)&(p["uv"][:,1]<.25)
+        for c,z in dict(open=-.0028,angry=0 if HER else -.0020,joy=-.0035,wide=-.0028).items(): mo[c][up]+=[0,-.0012,z]
+        q_=p["uv"][p["tris"]].mean(1); p["tris"]=p["tris"][np.argsort(np.where(q_[:,1]>.5,0,np.where(q_[:,0]>.5,1,np.where(q_[:,1]>.25,2,3))),kind="stable")]          # drawn from the back to the front: the hollow, the tongue, the teeth
     t,uv,w=p["tris"],p["uv"],{"head":np.ones(len(base))}
     if k=="iris": im=iris(im)
     if k=="face":
@@ -34,7 +38,7 @@ for n,p in m.parts(["FACE","EYE","SKIN"]).items():
     if k=="white": WV,WT=base,t
     PICS[k]=im; o.add(k,base,t,uv,w,k,morphs=mo,nor=nn)
 # ---- the body: flesh.py, with the head's own neck grown into it
-P0,A0,w,T0=flesh.make(); v=flesh.settle(P0,A0,w,J); v,t,hv=flesh.collar(v,T0,hv,NK); nn=normals(v,t,False); v,t,uv,ix=flesh.unwrap(v,t); w={n:x[ix] for n,x in w.items()}; nn=nn[ix]
+P0,A0,w,T0=flesh.make(); v=fwd(flesh.settle(P0,A0,w,GJ)); v,t,hv=flesh.collar(v,T0,hv,NK); nn=normals(v,t,False); v,t,uv,ix=flesh.unwrap(v,t); w={n:x[ix] for n,x in w.items()}; nn=nn[ix]
 tone=np.median(np.asarray(SKIN)[np.clip((huv[np.unique(NK)]*1024).astype(int),0,1023)[:,1],np.clip((huv[np.unique(NK)]*1024).astype(int),0,1023)[:,0]],0); pic=Image.new("RGB",(2048,1024)); pic.paste(SKIN,(0,0)); pic.paste(flesh.paint(v,t,uv,nn,J,tone),(1024,0)); save(pic,"skin"); pic=Image.new("RGB",(2048,1024),(128,128,255)); pic.paste(BUMP,(0,0)); save(pic,"skin_n"); uv=uv*[.5,1]+[.5,0]; huv=huv*[.5,1]
 armn=[n for n in w if n.startswith(("upperarm","lowerarm","hand","index","middle","ring","pinky","thumb"))]
 trunk=Body(v,t,w,without=armn); arms=Body(v,t,w,without=[n for n in w if n not in armn and not n.startswith("clav")]); full=Body(v,t,w); W=Wear(trunk,arms); W.b=full; more=[n for n in J if n.startswith(("skirt_","cape_"))]+[n for n in("head",) if n not in full.names]; full.names+=more; full.W=np.pad(full.W,((0,0),(0,len(more))))
@@ -76,22 +80,27 @@ N=(np.clip(W.A.n*.5+.5,0,1)*255).astype(np.uint8); save(Image.fromarray(P),"wear
 for n,(vv,tt,uu,c,ww,nr) in made.items():
     e=np.cross(vv[tt[:,1]]-vv[tt[:,0]],vv[tt[:,2]]-vv[tt[:,0]]); k=(e*nr[tt].mean(1)).sum(1); print(n,round(float((k<0).mean()),2),end=" ")
 # hair, kept clear of the collar and of the back: every lock moves as a whole, so none is crushed
+def lay(v):
+    if not HER: return f.trunk(v+H)
+    return v*np.stack([1+.16*smooth(.0,-.16,v[:,2]),1+.10*smooth(.0,-.16,v[:,2]),np.ones(len(v))],1)+HJ          # hers falls as it was drawn, a little wider over the shoulders
 def clear(S):
     out=[]; c=np.array([0,.002])
     for v,t,u in S:
-        p=f.trunk(v+H); d=p[:,:2]-c; r=np.linalg.norm(d,axis=1)+1e-9; th=np.degrees(np.arctan2(d[:,0],-d[:,1])); z=p[:,2]
+        p=lay(v); d=p[:,:2]-c; r=np.linalg.norm(d,axis=1)+1e-9; th=np.degrees(np.arctan2(d[:,0],-d[:,1])); z=p[:,2]
         if z.min()<1.575:
             need=np.interp(z,[1.47,1.50,1.60,1.66],[.05,.126,.122,0])*smooth(40,75,np.abs(th)); w=W.surf(np.clip(z,1.05,1.5),th,.05); need=np.maximum(need,np.linalg.norm(w[:,:2]-c,axis=1)*smooth(95,125,np.abs(th))*(z<1.50)); short=np.maximum(need-r,0); b=np.linspace(z.min(),z.max(),9); k=np.array([short[np.abs(z-q)<(b[1]-b[0])].max(initial=0) for q in b]); k=nd.gaussian_filter1d(np.maximum(k,nd.maximum_filter1d(k,3)*.8),.7,mode="nearest"); m=np.average(d,axis=0,weights=1e-3+np.clip(1.66-z,0,1)); m=m*[.30,1] if m[1]>.02 else m; m/=np.linalg.norm(m); p[:,:2]+=np.interp(z,b,k)[:,None]*m
         out.append((p,t,u))
     return out
-for n,(S,cap) in hair.styles().items():
-    a,b,c=hair.join(clear(S)); z=a[:,2]; down=np.clip((1.60-z)/.05,0,1); ww={"head":1-down}; zz=np.clip((1.60-z)/.153,0,1.99); ww["hair_0"]=down*(1-np.clip(zz,0,1)); ww["hair_1"]=down*(np.clip(zz,0,1)-np.clip(zz-1,0,1)); ww["hair_2"]=down*np.clip(zz-1,0,1); ww={k:x for k,x in ww.items() if x.max()>.004}
+for n,(S,cap) in (hair.styles_her() if HER else hair.styles()).items():
+    a,b,c=hair.join(clear(S)); z=a[:,2]
+    if HER: c[:,1]=.02+.96*np.clip((z.max()-z)/(z.max()-max(np.percentile(z,1),1.34)),0,1)          # one height for all where the second colour begins, as a dyer would do it
+    down=np.clip((1.60-z)/.05,0,1); ww={"head":1-down}; zz=np.clip((1.60-z)/.153,0,1.99); ww["hair_0"]=down*(1-np.clip(zz,0,1)); ww["hair_1"]=down*(np.clip(zz,0,1)-np.clip(zz-1,0,1)); ww["hair_2"]=down*np.clip(zz-1,0,1); ww={k:x for k,x in ww.items() if x.max()>.004}
     SMALL.append(("hair_"+n,14,min(.5,3200/len(b)),(a,b,c,ww),None,None)); nh=normals(a,b); eg=(a-HJ-[0,.004,.085])/[1,1,1.15]; eg/=np.linalg.norm(eg,axis=1)[:,None]; nh=nh+.45*eg*np.clip((a[:,2]-1.62)/.05,0,1)[:,None]; nh/=np.maximum(np.linalg.norm(nh,axis=1),1e-9)[:,None]; o.add("hair_"+n,a,b,c,ww,"hair",nor=nh); print(n,len(b),end=", ")
 ca,cb,cc=cap; cb=cb[~(((ca[:,1]<.012)&(ca[:,2]<.080))|((ca[:,1]<-.07)&(ca[:,2]<.155)))[cb].any(1)]; ca=f.trunk(ca+H); SMALL.append(("cap",3,.5,(ca,cb,cc,{"head":np.ones(len(ca))}),None,None)); o.add("cap",ca,cb,cc,{"head":np.ones(len(ca))},"cap",nor=normals(ca,cb)); o.save(DEST+"man.glb"); print("\nwritten",round(time.time()-T),"s",os.path.getsize(DEST+"man.glb")//1000,"kB")
 
 # ---- the lighter copy, one picture for the clothes and one for everything else
 import bpy
-at_={"face":(0,0,512),"lash":(512,0,256),"line":(768,0,256),"iris":(512,256,128),"white":(640,256,128),"mouth":(768,256,128),"brow":(512,384,128),"cap":(896,256,128)}; art=Image.new("RGBA",(1024,512),(128,128,128,0)); PICS["cap"]=Image.open(DEST+"cap.png").convert("RGBA")
+at_={"face":(0,0,512),"lash":(512,0,256),"line":(768,0,256),"iris":(512,256,128),"white":(640,256,128),"mouth":(768,256,128),"brow":(512,384,128),"cap":(896,256,128)}; art=Image.new("RGBA",(1024,512),(128,128,128,0)); PICS["cap"]=Image.open(os.path.join(GAME,"assets/star/cap.png")).convert("RGBA")
 for k,(x,y,z) in at_.items(): art.paste(PICS[k].convert("RGBA").resize((z,z),Image.LANCZOS),(x,y))
 save(art,"small_face"); save(Image.fromarray(P.reshape(1024,4,1024,4,4).mean((1,3)).astype(np.uint8)),"small_wear"); s=Out(); total={}
 for n,kind,keep,(a,b,c,ww,*col),mo,nor in SMALL:

@@ -84,6 +84,7 @@ func _plane(size_of: Vector2, shader: String, at: Vector3, tipped: Vector3) -> S
 
 func wear(d: PackedByteArray) -> void:
 	figure.wear(d)
+	layers[0] = "star_her" if StarLook.hers(d) else "star"
 	var glow: Color = StarLook.color(d, "glow")
 	_ring.set_shader_parameter("glow", glow)
 	_back.set_shader_parameter("glow", glow)

@@ -17,6 +17,7 @@ var sun_way: float = 1.0                         # 1: the light comes from the l
 
 var _people: LiveFigures
 var _star: StarFigure
+var _stars: Dictionary = {}
 var _camera: Camera3D
 var _sun: DirectionalLight3D
 
@@ -107,7 +108,7 @@ func seat(visual: Dictionary, star: int, face: String, worn: Dictionary = {}, st
 		_camera.position = Vector3(0.0, TALL * 0.5 - FEET, 10.0)
 	else:
 		var eyes: Vector3 = _people.eyes_of("sitter")
-		var near: float = one * (0.84 if kind == "star" else 1.0)          # more hair, and a collar that should be seen
+		var near: float = one * (0.84 if kind.begins_with("star") else 1.0)          # more hair, and a collar that should be seen
 		var off: Vector2 = (Vector2(size) * 0.5 - eyes_at) / near
 		_camera.size = size.y / near
 		_camera.position = Vector3(eyes.x + off.x, eyes.y - off.y, 10.0)
@@ -116,20 +117,24 @@ func seat(visual: Dictionary, star: int, face: String, worn: Dictionary = {}, st
 
 ## Somebody finely made sits for it in person, and not in the copy that fights.
 func _finely(visual: Dictionary, kind: String, face: String) -> void:
-	var fine: bool = kind == "star" and StarFigure.here()
+	var fine: bool = kind.begins_with("star") and StarFigure.here()
 	_sun.shadow_enabled = fine
 	var b: LiveFigures.Body = _people._bodies["sitter"]
 	b.mesh.visible = not fine
-	if _star != null:
-		_star.visible = fine
+	for s: StarFigure in _stars.values():
+		s.visible = false
 	if not fine:
 		return
+	_star = _stars.get(kind)                     # one of each body, so that they need not be taken apart between two portraits
 	if _star == null:
 		_star = StarFigure.new()
+		_star.look = StarLook.of(visual)
+		_stars[kind] = _star
 		add_child(_star)
 		_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 		_sun.directional_shadow_max_distance = 16.0
 		_sun.shadow_bias = 0.03
+	_star.visible = true
 	_star.armed = StarLook.SWORDS.has(str(visual.get("main", "")))
 	_star.wear(StarLook.of(visual))
 	var shapes: Dictionary = {}
