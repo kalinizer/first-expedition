@@ -141,7 +141,7 @@ static func spoken(s: GameSession, here: Dictionary) -> Array:
 	var t: int = s.clock.hour_of_day()
 	if LobbyLife.night(t):
 		return (s.hearth.get("watch", {}) as Dictionary).get("lines", [])
-	var out: Array = []
+	var out: Array = Regard.spoken(s).duplicate()
 	if t >= int(rule("from")) and t <= int(rule("to")) and int(night.get("day", 0)) == s.clock.day():
 		out.append_array(night["lines"])
 	if t == 18 and int((s.hearth.get("feast", {}) as Dictionary).get("day", 0)) == s.clock.day():
@@ -238,7 +238,7 @@ static func owed(s: GameSession, debtor: String, lender: String) -> int:
 	return int((s.hearth.get("owes", {}) as Dictionary).get(debtor + ">" + lender, 0))
 
 
-static func _owe(s: GameSession, debtor: String, lender: String, rng: DeterministicStream) -> void:
+static func _owe(s: GameSession, debtor: String, lender: String, rng: DeterministicStream, at_dice: bool = true) -> void:
 	if debtor == lender:
 		return
 	var d: Dictionary = table()["dice"]
@@ -251,7 +251,8 @@ static func _owe(s: GameSession, debtor: String, lender: String, rng: Determinis
 		owes[lender + ">" + debtor] = owed(s, lender, debtor) - 1
 		if owed(s, lender, debtor) == 0:
 			owes.erase(lender + ">" + debtor)
-			s.say(str(rng.pick(d["even"])).format(words), "plain", true)
+			if at_dice:
+				s.say(str(rng.pick(d["even"])).format(words), "plain", true)
 			return
 	else:
 		owes[debtor + ">" + lender] = owed(s, debtor, lender) + 1
@@ -259,7 +260,8 @@ static func _owe(s: GameSession, debtor: String, lender: String, rng: Determinis
 			s.say(str(rng.pick(d["settled"])).format({"a": names[debtor], "b": names[lender], "n": owed(s, debtor, lender)}), "plain", true)
 			owes.erase(debtor + ">" + lender)
 			return
-	s.say(str(rng.pick(d["won"])).format(words), "plain", true)
+	if at_dice:
+		s.say(str(rng.pick(d["won"])).format(words), "plain", true)
 
 
 ## At dawn: a debt whose other side is dead is settled the only way there is. An instrument waits by the fire.

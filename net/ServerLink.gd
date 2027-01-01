@@ -371,8 +371,7 @@ func _did(m: Dictionary) -> void:
 	if q["m"]["c"] == "come_back":
 		_back = false
 		session.clock.carry_real_seconds = CommandGate.inexact(m["carry"], 3600.0 / DilationClock.RATE)
-		for i: int in int(m["hours"]):
-			session.advance_hour()
+		session.was_away(int(m["hours"]), int(m["minutes"]))
 		q["digest"] = Wire.digest(session)
 		EventBus.state_changed.emit()
 	if q["digest"] != m.get("digest"):

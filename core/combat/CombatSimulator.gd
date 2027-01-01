@@ -193,6 +193,7 @@ var turn: Dictionary = {}                # a goal that changes on the way, see T
 var mercy: Dictionary = {}               # the order to hold back, see Mercy
 var bench: Dictionary = {}               # who stands at the portal and could step in, see Reserve
 var recording: bool = false              # every order is written down, see Rewatch
+var led: bool = false                    # an order that one of the squad gives, see HandOver
 var replaying: bool = false              # and here they are read back
 var log: Array[Dictionary] = []
 var log_at: int = 0
@@ -826,6 +827,7 @@ func _step() -> void:
 	_tick_ward(dt)
 	Turn.tick(self, dt)
 	Mercy.tick(self)
+	HandOver.tick(self)
 	Marks.tick(self, dt)
 	Trace.tick(self, dt)
 	Explore.tick(self, dt)
@@ -1294,7 +1296,7 @@ func _think_hero(u: CombatUnit, dt: float) -> void:
 	if u.order_left > 0.0:
 		CombatRules.aimed(self, u)
 		if u.pos.distance_to(u.order_pos) > 0.7:
-			_walk(u, u.order_pos, dt, 1.15)
+			_walk(u, u.order_pos, dt, lerpf(1.03, 1.27, u.hero.loyalty / 100.0))      # whoever trusts the Master does not hesitate
 			return
 		if u.order_left > HOLD_TIME and _nearest(u.order_pos, in_it(1)) != null and _nearest(u.order_pos, in_it(1)).pos.distance_to(u.order_pos) > 4.5:
 			u.order_left = HOLD_TIME     # arrived and nothing to fight here: wait a moment, then use their own judgement

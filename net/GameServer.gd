@@ -383,6 +383,7 @@ func _run(a: Seat, command: String, args: Array, out: Dictionary) -> Variant:
 			s.clock.last_seen_unix = float(a.record["seen"])
 			out["hours"] = s.catch_up(clock.call())
 			out["carry"] = CommandGate.exact(s.clock.carry_real_seconds)
+			out["minutes"] = s.away_minutes
 			return GameSession.OK
 		"finish_expedition":
 			if s.raid != null:                # whatever the device says: it is over when it is over here

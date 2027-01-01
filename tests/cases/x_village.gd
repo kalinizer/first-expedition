@@ -71,7 +71,7 @@ func _what_it_gives() -> void:
 	var food: float = s.citadel.rations
 	var gold: int = s.citadel.gold
 	Village.dawn(s)
-	near(s.citadel.rations - food, Village.folk(s) * 0.1, "a tenth of a meal a day for each of them")
+	near(s.citadel.rations - food + Household.lying(s, "sacks"), Village.folk(s) * 0.1, "a tenth of a meal a day for each of them")
 	same(s.citadel.gold - gold, Village.folk(s), "and one gold")
 
 

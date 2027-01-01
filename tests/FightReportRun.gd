@@ -11,6 +11,7 @@ const SUDDEN: float = 6.0
 
 var joints: Dictionary = {}
 var by_clip: Dictionary = {}          # body and blow -> how far each missed
+var stood: Dictionary = {}            # who -> frames since a blow held them still: stopping dead and going on is meant there
 var after: Dictionary = {}            # what somebody was doing -> how many sudden moments
 
 
@@ -54,6 +55,7 @@ func fight(tree: SceneTree, floor_num: int, seconds: float, on: bool, seed_value
 	var landed: Array = []                # who struck whom since the last picture
 	var paces: Array[float] = []          # how fast whoever walks goes, metres a second
 	after = {}
+	stood = {}
 	by_clip = {}
 	joints = {}
 	var sudden: int = 0
@@ -101,6 +103,7 @@ func fight(tree: SceneTree, floor_num: int, seconds: float, on: bool, seed_value
 			var u: CombatUnit = sim.unit(who) if who is int else null
 			if u != null and not u.dead:
 				aways.append(Vector2(b.node.position.x - u.pos.x, b.node.position.z - u.pos.y).length())
+			stood[who] = 0 if b.held else int(stood.get(who, 9)) + 1
 			var old: Array = past.get(who, [])
 			var feet: Array = []
 			if b.motion.toes.size() == 2:                  # a foot stands on its ball and turns round it, so that is what may not slide
@@ -133,7 +136,7 @@ func fight(tree: SceneTree, floor_num: int, seconds: float, on: bool, seed_value
 					most = rad_to_deg(most)
 					hards.append(most)
 					starts.append(over.distance_to(old[3]) * 100.0)
-					if most > SUDDEN:
+					if most > SUDDEN and int(stood[who]) > 2:
 						sudden += 1
 						after[b.act] = int(after.get(b.act, 0)) + 1
 						var called: String = b.bones.get_bone_name(b.turn_of[which][1]) if which < b.turn_of.size() else "whole body"

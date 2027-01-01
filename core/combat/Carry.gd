@@ -46,6 +46,14 @@ static func turn(sim: CombatSimulator, u: CombatUnit, dt: float, leaving: bool) 
 			d["lift"] = float(d["lift"]) - dt
 			u.set_state("idle")
 		return true
+	if not leaving and Explore.on(sim):        # on open land there is still a way to go, and they go it with what they carry
+		var to: Vector2 = Explore.place(sim, u)
+		if to == Vector2.INF or u.pos.distance_to(to) < 0.5:
+			u.set_state("idle")
+		else:
+			sim._walk(u, to, dt, float(rules()["pace"]) * WayBack.pace(sim))
+			d["at"] = u.pos
+		return true
 	if not leaving:
 		u.set_state("idle")                    # nothing left to fight: they stand with it until the fight is counted
 		return true

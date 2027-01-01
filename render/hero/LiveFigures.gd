@@ -142,6 +142,7 @@ class Body:
 	var trunk: Array = []
 	var eased: Dictionary = {}           # see Hands.softly
 	var beside: float = 0.0              # 1: the shield hangs at their side
+	var held: bool = false               # a blow is still in them and they do not move
 	var tired: float = 0.0               # how low the arms hang from weariness, and what that is easing towards
 	var droop: float = 0.0
 	var shakes: float = 0.0              # how much their hands tremble
@@ -1206,7 +1207,8 @@ func add(who: Variant, layers: Array[String], row: int, at: Vector3, state: Stri
 	if Motion.on and opts.has("blow"):                # also when this one is not drawn anew in this picture, or the blow would be lost
 		var blow: Vector3 = opts["blow"]
 		Motion.struck(b.motion, Vector2(blow.x, blow.y), blow.z, b.yaw, str(opts.get("part", "")))
-	if bool(opts.get("held", false)) and b.act != "":
+	b.held = bool(opts.get("held", false)) and b.act != ""
+	if b.held:
 		b.ahead = true                     # or the ground they slid over meanwhile would count as a leap
 		b.placed = false
 		return

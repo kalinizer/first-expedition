@@ -1,0 +1,79 @@
+{
+  "_note": "What people make of the Master: core/ai/Regard.gd. {a} says it, {b} is somebody else, {n} a number, {text} what the Master wrote. orders: a reason is only offered while it is true. Nothing here is ever said to the Master as a mark out of ten.",
+  "rules": {"bare": 5, "told_days": 2, "told": 0.6, "silent": 1.25, "wall_days": 7, "talk_days": 3, "redraw": 5, "unanswered": 24, "month": 28, "gift_loyalty": 55, "broke_days": 3, "away_long": 72, "away_least": 2, "lead_days": 10, "lead_loyalty": 45, "lead_rest": 12, "sorry_most": 14},
+  "reasons": {
+    "tired": {"order": "rest", "label": "Rest. You look tired"},
+    "buried": {"order": "rest", "label": "Rest. We buried somebody"},
+    "cold": {"order": "rest", "label": "Rest. Stay in out of the weather"},
+    "floor": {"order": "train", "label": "Train. The next floor is harder than you are"},
+    "lost": {"order": "train", "label": "Train. I do not want to lose another"},
+    "hungry": {"order": "eat", "label": "Eat. You have not had anything"},
+    "calm": {"order": "work", "label": "Your own work. Nothing needs you now"}
+  },
+  "order": {
+    "first": ["{a}: \"Why?\" Nobody had an answer.", "{a} asked what it is for. {a} did it anyway."],
+    "more": ["{a}: \"Again without a word.\"", "{a} looked up, waited, and then went."],
+    "silent": ["Nobody asks why any more."],
+    "again": ["{a}: \"So there is a reason.\" Somebody laughed.", "{a} asked why, for the first time in a while."]
+  },
+  "drawn": {
+    "hand": ["{a} drew a hand. It comes from above. It is not clear whether it gives or takes.", "A hand, says {a}. What else would it be."],
+    "eye": ["{a} drew an eye. It does not blink, says {a}.", "An eye, and under it people, very small."],
+    "lantern": ["{a} drew a light with somebody behind it. You cannot see who.", "It is the lantern, says {a}. And then: no, it is whoever lights it."],
+    "teeth": ["{a} drew teeth. Somebody turned the sheet round and somebody else turned it back.", "{a} did not say what it is. Everybody knew."],
+    "chair": ["{a} drew an empty chair at the table.", "A chair, says {a}. Somebody was sitting there just now."]
+  },
+  "first_drawn": "Somebody has drawn you. It hangs on the wall.",
+  "redrawn": "There is a new picture of you on the wall.",
+  "evening": {
+    "pray": ["{a}, very quietly: \"Let it be a good one tomorrow.\"", "{a}, to the lantern: \"Whoever you are. Thank you for today.\"", "{a}: \"Keep {b} out of it, if you can. That is all.\""],
+    "curse": ["{a}, to the dark: \"I hope you heard that.\"", "{a}: \"Sleep well up there. I do not.\"", "{a}: \"One day you will stand here yourself.\""],
+    "night": ["{a}: \"Good night.\" It was not said to anybody in the room.", "{a}: \"Good night, then.\""]
+  },
+  "wall": {
+    "plain": ["{a} read it out: \"{text}\" And again, more slowly.", "{a}: \"'{text}' What is that supposed to mean.\"", "{a}: \"It says '{text}' I think that is meant well.\"", "{a}: \"Did you see the wall?\" {b}: \"I can read.\""],
+    "question": ["{a}: \"'{text}' Do they want an answer?\"", "{a}: \"They are asking us.\" {b}: \"Then somebody should say something.\"", "{a} has written an answer under it and crossed it out."],
+    "thanks": ["{a}: \"'{text}' Nobody has ever written me that.\"", "{a}: \"It is only words.\" {a} has read it three times.", "{a}: \"It says thank you.\" {b}: \"For what?\""],
+    "sorry": ["{a}: \"'{text}' They could have said that to somebody.\"", "{a}: \"It says sorry. On a wall.\"", "{a}: \"It is more than I expected.\""],
+    "promise": ["{a}: \"'{text}' I have put the day beside it.\"", "{a}: \"That is a promise. It hangs there now.\"", "{a}: \"We will see.\""],
+    "loud": ["{a}: \"Why is it written so large?\"", "{a}: \"'{text}' Somebody is angry.\""]
+  },
+  "signs": {"question": ["?"], "thanks": ["thank", "salamat", "proud"], "sorry": ["sorry", "forgive", "my fault", "patawad"], "promise": ["promise", "i will", "never again", "pangako"]},
+  "sorry": {
+    "said": "You said that you are sorry. It was very quiet for a while.",
+    "much": "{a} nodded. {a} said it had been worth hearing, from you.",
+    "some": "{a} said: \"All right.\"",
+    "little": "{a} went on with what they were doing. Nobody said anything about it, then or later."
+  },
+  "broke": {
+    "easy_hand": "The rule says that whoever is tired sits down. You sent everybody to the yard, worn out.",
+    "hard_hand": "The rule says up at the bell. You sent everybody to bed.",
+    "strict_rationing": "The rule says smaller plates. You called a meal in between.",
+    "night_watch": "The rule says nobody goes out after dark. You opened the door at night.",
+    "even_shares": "The rule says the same for everybody. You gave one of them something.",
+    "withdrawn": "A rule was read out, and {n} later it was gone: {rule}.",
+    "say": "{a}: \"So it is not for everybody, the rule.\""
+  },
+  "gifts": ["a cup with no crack in it", "a small carved lantern", "a scarf, far too long", "a box with a lid that fits", "a whistle that only makes one note", "a stone with everybody's name on it", "a cushion, in case you ever sit down", "a tin star, from the lid of something", "a candle made of all the ends", "a map of the base with one mistake in it"],
+  "gift": {"say": "A month, and nobody is missing. They put {thing} under the lantern and went away quickly. {a} made it.", "note": "For you. Do not ask what it is for."},
+  "unanswered": {"say": "You have not answered. {a} waited until the evening and then took that for the answer.", "none": "You have not answered. They took that for the answer.", "over": "{a}: \"That was an answer too.\""},
+  "away": {
+    "guess": "{a} says you are asleep. {b} says that it will be a long one this time.",
+    "won": "You were gone for {n}. {a} had said {x}, {b} had said {y}. {b} owes a turn at the pots.",
+    "glad": "{a} got up when the lantern moved, and stood there, and then said that there was nothing. {a} is glad.",
+    "long": "You were gone for {n}. Nothing happened. Somebody kept the lantern clean."
+  },
+  "lead": {
+    "label": "{name} leads the next floor without you", "kept": "You let {name} lead, and said nothing until they were home. {name} will not forget that.",
+    "broken": "{name} has stopped asking when they may lead. You had said yes.",
+    "back": "You took the command back from {name}, in front of everybody.",
+    "given": "{name} has the command. You can only look on.", "asked": "{name} leads this one. You said so.",
+    "stand": ["{name}: \"Close up. Shields to me.\"", "{name}: \"Spread out. Do not stand in one heap.\""],
+    "calm": ["{name}: \"Look at me. At me. Good.\"", "{name}: \"Breathe. Then again.\""],
+    "ground": ["{name}: \"There. Use that.\"", "{name}: \"Get them over it.\""],
+    "reserve": ["{name}: \"Everybody in. Now.\""],
+    "home": ["{name}: \"That is enough. We are going home.\"", "{name}: \"Nobody dies for this room. Back.\""],
+    "did": {"stand": "had them close up or spread out", "calm": "talked somebody out of their fear", "ground": "used the ground", "reserve": "called the others in", "home": "called it off and took them home"}
+  },
+  "command": {"every": 1.0, "rest": 7.0, "home": 0.34, "traits": {"Reckless": -0.14, "Hot-Blooded": -0.08, "Proud": -0.06, "Cautious": 0.08, "Protective": 0.08, "Timid": 0.12, "Tender-Hearted": 0.06, "Cold-Blooded": -0.06}}
+}

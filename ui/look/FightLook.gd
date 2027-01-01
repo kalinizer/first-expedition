@@ -32,7 +32,7 @@ func _ready() -> void:
 	ThumbKey.dress(hud._shop, "drop")
 	_more = UiKit.button("More", "", _toggle)
 	ThumbKey.dress(_more, "plus")
-	_offers = [hud._ground, hud._camp, hud._reserve]
+	_offers = [hud._ground, hud._camp, hud._reserve]      # the command itself stays in the menu: nobody gives it away by accident
 	_offer = UiKit.row([], GAP)
 	_offer.alignment = BoxContainer.ALIGNMENT_END
 	_menu = GridContainer.new()
@@ -45,7 +45,7 @@ func _ready() -> void:
 	hud.words_lane.alignment = BoxContainer.ALIGNMENT_END
 	hud.words_lane.visible = false
 	var keys: Array[Button] = [hud._flare, hud._stance, hud._shop, _more]
-	for b: Button in keys + _offers + [hud._leave, hud._hold, hud._evac]:
+	for b: Button in keys + _offers + [hud._leave, hud._hold, hud._lead, hud._evac]:
 		if b.get_parent() != null:
 			b.get_parent().remove_child(b)
 	hud._arc.get_parent().remove_child(hud._arc)
@@ -60,7 +60,7 @@ func _ready() -> void:
 	foot.size_flags_horizontal = Control.SIZE_SHRINK_END      # the line stays as wide as the row when the words above need more
 	for c: Control in [_menu, _offer, hud.words_lane, foot]:
 		hud._right.add_child(c)
-	for b: Button in _offers + [hud._leave, hud._hold]:
+	for b: Button in _offers + [hud._leave, hud._hold, hud._lead]:
 		b.size_flags_horizontal = Control.SIZE_FILL
 		_menu.add_child(b)
 		if b != hud._leave:                 # that one asks what to leave, over itself
@@ -116,10 +116,13 @@ func _process(delta: float) -> void:
 		list.global_position = Vector2(hud._stance.global_position.x, hud._arc.global_position.y - list.size.y - GAP)
 	# The first thing the moment offers has a key of its own, unless the menu is open and shows them all
 	var now: Button = null
+	var offers: Array = _offers + [hud._lead]
+	if HandOver.who(hud.sim) != null:
+		now = hud._lead                     # while somebody else commands it is the only thing there is to press
 	for b: Button in _offers:
 		if now == null and not _menu.visible and b.visible and not b.disabled:
 			now = b
-	for b: Button in _offers:
+	for b: Button in offers:
 		var home: Container = _offer if b == now else _menu
 		if b.get_parent() != home:
 			b.reparent(home, false)

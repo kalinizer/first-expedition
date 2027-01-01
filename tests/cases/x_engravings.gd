@@ -266,7 +266,7 @@ func _good(key: String) -> float:
 			return _hour("Rest").sanity
 		"works":
 			_hour("Cook")
-			return _s.citadel.rations
+			return _s.citadel.rations + Household.lying(_s, "pots")      # what is cooked stands in the kitchen until it is carried out
 		"stress":
 			h.add_stress(10.0)
 			return -h.stress

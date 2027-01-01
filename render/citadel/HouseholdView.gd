@@ -98,6 +98,20 @@ func _stand_wall(s: GameSession) -> void:
 	var n: int = Household.wall(s).size()
 	for i: int in mini(n, 12):                     # a slip for every note that hangs there
 		k.box(Vector3(-0.68 + (i % 5) * 0.34, 1.43 - i / 5 * 0.3 + 0.03 * sin(i * 2.7), 0.05), Vector3(0.2 + 0.03 * (i % 3), 0.22, 0.01), "linen", "linen", 0.06)
+	var gifts: Array = Regard.you(s).get("gifts", [])
+	if not gifts.is_empty():                       # a shelf under it, for what they gave the Master
+		k.box(Vector3(0, 0.5, 0.14), Vector3(1.7, 0.06, 0.34), "dark_wood", "dark_wood")
+		for i: int in mini(gifts.size(), 6):
+			var x: float = -0.7 + i * 0.28
+			match i % 3:
+				0:
+					k.drum(Vector3(x, 0.56, 0.16), 0.07, 0.085, 0.16, "iron", "iron", 8)
+				1:
+					k.box(Vector3(x, 0.56, 0.16), Vector3(0.17, 0.13, 0.15), "planks", "planks")
+				2:
+					k.drum(Vector3(x, 0.56, 0.16), 0.05, 0.05, 0.13, "linen", "linen", 7)
+	if Regard.you(s).has("picture"):
+		k.box(Vector3(0.5, 1.02, 0.055), Vector3(0.42, 0.5, 0.012), "linen", "linen", 0.1)
 	_things.add_child(k.node())
 
 

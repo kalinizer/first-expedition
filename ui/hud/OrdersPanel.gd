@@ -25,6 +25,11 @@ func refresh() -> void:
 	for o: Array in ORDERS:
 		line.add_child(UiKit.grow(UiKit.tile(o[1], o[2], "on" if now == o[0] else "", func() -> void: _say(o[0]), 48)))
 	var c: VBoxContainer = UiKit.col([UiKit.section("Everyone", "until dawn" if now != "" else ""), line], 8)
+	for why: Dictionary in Regard.reasons(s).slice(0, 3):       # the same order, with the reason said. Only what is true is there to be said
+		if why["order"] != now:
+			var said: Button = UiKit.button(str(why["label"]), "", _say.bind(str(why["order"]), str(why["id"])), "person")
+			said.clip_text = true
+			c.add_child(said)
 	if Revolt.line(s) != "":
 		c.add_child(UiKit.para(Revolt.line(s), 15, UiKit.EMBER))
 	if FairyWish.line(s) != "":
@@ -83,8 +88,8 @@ func _answer(p: Dictionary, yes: bool) -> void:
 	refresh()
 
 
-func _say(what: String) -> void:
-	var r: Dictionary = GameState.order_everyone(what)
+func _say(what: String, why: String = "") -> void:
+	var r: Dictionary = GameState.order_everyone(what, why)
 	var went: int = int(r.get("went", 0))
 	var left: int = int(r.get("of", 0)) - went
 	var words: String = {"train": "%d will drill until dawn.", "rest": "%d will rest until dawn.", "eat": "%d sat down to eat.", "work": "%d back to their own work."}[what] % went

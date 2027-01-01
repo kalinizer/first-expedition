@@ -307,7 +307,7 @@ func _a_day() -> void:
 	_gift(d)
 	for i: int in 6:
 		check(d.act("summon", ["normal"])["ok"], "somebody is summoned")
-	d.act("order_everyone", ["train"])
+	d.act("order_everyone", ["train", ""])
 	d.act("fill_posts")
 	d.act("wait_until_dawn")
 	d.act("live", [1])
@@ -522,7 +522,7 @@ const WORDS: Dictionary = {
 	"undo": [],
 	"salin_switch": ["all", "theft", "word"], "move_inside": ["mess", "barracks", "smithy", "table0", "bed3", "barrel", "all"], "use_land": ["field", "graves", "jetty", "lookout", "open"], "swear_oath": ["account:0"],
 	"send_food": ["s0", "s1", "s2"],
-	"summon": ["normal", "advanced"], "assign_hero_to_station": ["yard", "mess", "smithy", "infirmary", "workshop", "altar", "tactics", "arena", "barracks", "dig"], "order_everyone": ["train", "rest", ""],
+	"summon": ["normal", "advanced"], "assign_hero_to_station": ["yard", "mess", "smithy", "infirmary", "workshop", "altar", "tactics", "arena", "barracks", "dig"], "order_everyone": ["train", "rest", "", "tired"],
 	"dress_building": ["all", "barracks", "mess", "walls", "roof", "colour", "", "slate", "lime", "ochre", "woad"], "upgrade_facility": ["workshop", "altar", "quarters", "arena", "tactics", "gifts", "mess", "smithy", "yard", "barracks"], "treat": ["tonic", "brace"],
 	"choose_road": ["wall", "edge", "line", "point", "hunt", "near", "pyre", "lantern"], "give_gift": ["honey_cakes", "whetstone", "ink_and_paper", "good_boots"],
 	"craft_item": ["hunting_bow", "shield_set", "barricade", "calming_potion", "healing_potion"], "use_item": ["calming_potion", "healing_potion"],
@@ -596,6 +596,8 @@ func _every_command() -> void:
 						args.append(rng.randf01())
 					"flag":
 						args.append(rng.chance(0.5))
+					"line":
+						args.append(rng.pick(["Good morning.", "I promise {a}.", ""]))
 					"look":
 						args.append(StarLook.text(StarLook.dressed(StarLook.plain(), StarLook.SETS.values()[rng.range_i(0, 4)])) if rng.chance(0.8) else "")
 					"people":

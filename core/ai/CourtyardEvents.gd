@@ -149,6 +149,8 @@ static func _find(id: String, s: GameSession, rng: DeterministicStream) -> Dicti
 			for h: HeroData in people:
 				if h.station == "yard" and h.stress > 24.0 and h.persistent_injuries.is_empty():
 					return _event(h, null, {"skill": SkillFusionGraph.skill_name(h.main_skill())})
+		"lead_ask":
+			return Regard.wants_lead(s, people)
 		"fairy_alert":
 			if s.citadel.rations < s.heroes.size() * 3.0:
 				return _event(null, null, {"line": s.home["fairy_lines"]["low_food"]})

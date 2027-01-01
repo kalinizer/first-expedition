@@ -31,6 +31,7 @@ var _parley: PanelContainer            # a band that waits for an answer
 var _parley_title: Label
 var _ground: Button                    # what the land offers just now, and only then
 var _question: PanelContainer         # something nobody was told about, and what can be done
+var _lead: Button                      # the command given to the one who leads, and taken back
 var _hold: Button                      # the order to hold back, and to stop holding back
 var _stances: Control                # the other three, while somebody is choosing
 var _boss: BossBar
@@ -100,7 +101,7 @@ func _ready() -> void:
 	_pause.offset_top = 8
 	_pause.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_speed = UiKit.button("1x", "", func() -> void: GameState.next_fight_speed())
-	_speed.custom_minimum_size = Vector2(52, 36)
+	_speed.custom_minimum_size = Vector2(52, 48)
 	_speed.accessibility_name = "Speed of the fight"
 	_speed.add_theme_stylebox_override("normal", UiKit.cut(Color(UiKit.SLATE, 0.82)))
 	_speed.anchor_left = 1.0
@@ -138,7 +139,8 @@ func _ready() -> void:
 	_leave = UiKit.button("Leave", "", _choose_leaving, "drop")
 	_camp = UiKit.button("Camp", "", _make_camp, "flare")
 	_reserve = UiKit.button("Send in %d" % int(Reserve.COST), "", _send_reserve, "person")
-	for b: Button in [_reserve, _camp, _leave, _ground]:      # only there when they can be used
+	_lead = UiKit.button("", "", _hand_over, "person")
+	for b: Button in [_lead, _reserve, _camp, _leave, _ground]:      # only there when they can be used
 		b.custom_minimum_size.x = maxf(b.custom_minimum_size.x, 104.0)
 		b.add_theme_stylebox_override("normal", UiKit.cut(Color(UiKit.SLATE, 0.86)))
 		b.visible = false
@@ -284,7 +286,7 @@ func _card(u: CombatUnit) -> void:
 
 
 func _reserve_row() -> HBoxContainer:
-	var row: HBoxContainer = UiKit.row([_ground, _reserve, _leave, _camp], 6)
+	var row: HBoxContainer = UiKit.row([_lead, _ground, _reserve, _leave, _camp], 6)
 	_small_orders = row
 	row.size_flags_horizontal = Control.SIZE_SHRINK_END
 	return row
@@ -444,6 +446,11 @@ func _make_camp() -> void:
 	var r: Dictionary = GameState.make_camp()
 	if not r["ok"]:
 		flash_reason(r["reason"], 2.4)
+
+
+func _hand_over() -> void:
+	var r: Dictionary = GameState.give_command(HandOver.who(sim) == null)
+	flash_reason(r["line"] if r["ok"] else r["reason"], 3.0)
 
 
 func _hold_back() -> void:
@@ -632,7 +639,7 @@ func _process(delta: float) -> void:
 	_clock.add_theme_color_override("font_color", UiKit.TEXT if left > 30.0 else UiKit.GREEN if held else UiKit.RED)
 	_title.text = objective(sim)
 	_title.offset_top = 72 if sim.ctl.portal_left > 0.0 and _boss.visible else 18      # below the boss bar, not under it
-	_flare.disabled = sim.ctl.flare_cd > 0.0 or sim.ctl.ce < InterferenceController.FLARE_COST or sim.ctl.evac_called
+	_flare.disabled = HandOver.who(sim) != null or sim.ctl.flare_cd > 0.0 or sim.ctl.ce < InterferenceController.FLARE_COST or sim.ctl.evac_called
 	_flare.text = "%d s" % ceili(sim.ctl.flare_cd) if sim.ctl.flare_cd > 0.0 else "Flare 40"
 	_evac.disabled = sim.mock or sim.outcome != "" or not sim.ctl.can_retreat()
 	_evac.text = "Door open" if not sim.ctl.can_retreat() else "Press again" if not _evac.disabled and Time.get_ticks_msec() < _sure_until else "Evacuate"
@@ -652,15 +659,23 @@ func _process(delta: float) -> void:
 	if _camp.visible:
 		var near: int = roundi(Camp.risk(sim) * 100.0)
 		_camp.text = "Camp, %d%% risk" % near if near > 0 else "Camp, safe"
+	var led: bool = HandOver.who(sim) != null
+	# Offered in the first seconds, when nobody has been told anything yet, and longer to whoever was promised it
+	var may: bool = HandOver.problem(sim, true) == "" and GameState.replay == null and (sim.time < 12.0 and GameState.session.floors_cleared >= 1 or HandOver.promised(GameState.session, sim))
+	_lead.visible = not sim.mock and (led or may)
+	if _lead.visible:
+		_lead.text = "Take command back" if led else "Let %s lead" % HandOver.leads(sim)
+	for b: Button in [_hold, _stance, _shop, _flare]:
+		b.modulate.a = 0.35 if led else 1.0
 	_hold.text = "No mercy" if Mercy.on(sim) else "Hold back"
-	_hold.disabled = Mercy.problem(sim) != ""
+	_hold.disabled = led or Mercy.problem(sim) != ""
 	var price: float = CombatRules.shift_cost(sim)
 	_stance.text = "%s %s" % [str(sim.plan.get("formation", "loose")).capitalize(), "free" if price <= 0.0 else str(roundi(price))]
 	_stance.visible = sim.mock_side != "monsters" and sim.night.is_empty()
-	_stance.disabled = sim.ctl.ce < price or sim.outcome != "" or sim.ctl.evac_called
+	_stance.disabled = led or sim.ctl.ce < price or sim.outcome != "" or sim.ctl.evac_called
 	if _stances != null and _stance.disabled:
 		_close_stances()
-	_shop.disabled = sim.outcome != "" or sim.ctl.evac_called
+	_shop.disabled = led or sim.outcome != "" or sim.ctl.evac_called
 	if _shop_slow and not sim.ctl.slowmo:
 		_shop_slow = false               # the energy ran out while they were reading
 	if sim.outcome != "" and _tray != null:

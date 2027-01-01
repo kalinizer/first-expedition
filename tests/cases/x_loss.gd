@@ -83,6 +83,28 @@ func _carried_in_a_fight() -> void:
 	t.raid.ctl.portal = v.pos + Vector2(6, 0)
 	t.raid.ctl.portal_left = 1.0
 	check(not Carry.turn(t.raid, v, 0.1, true), "nobody starts when the door would shut on them")
+	_carried_on_open_land()
+
+
+## Where there is still a way to go they walk it with what they carry. They once stood there until the time was up.
+func _carried_on_open_land() -> void:
+	var s: GameSession = account(9701313, 5)
+	calm(s)
+	s.maps = true
+	s.floors_cleared = 21
+	s.start_expedition(22, ids(s), s.heroes[0].hero_id)
+	var sim: CombatSimulator = s.raid
+	check(Explore.on(sim), "a floor to explore")
+	sim.units = sim.units.filter(func(m: CombatUnit) -> bool: return m.team == 0)
+	var u: CombatUnit = sim.in_it(0)[0]
+	var d: Dictionary = {"hero": "x", "at": u.pos, "taken": true, "by_body": u.uid, "lift": 0.0}
+	sim.drops.append(d)
+	sim.tour["aim"] = 0
+	sim.tour.erase("surprise")
+	var from: Vector2 = u.pos
+	for i: int in 20:
+		Carry.turn(sim, u, 0.1, false)
+	check(u.pos.distance_to(from) > 0.4 and d["at"] == u.pos, "on open land whoever carries somebody goes on with them", "%.2f" % u.pos.distance_to(from))
 
 
 func _dead_at_home(seed_value: int) -> GameSession:

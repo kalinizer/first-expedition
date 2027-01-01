@@ -117,7 +117,7 @@ func _uses() -> void:
 	check(Neighbours.gives(s.citadel, "grief") < 0.0, "grief passes sooner", str(Neighbours.gives(s.citadel, "grief")))
 	s.citadel.rations = 5.0
 	Outland.dawn(s)
-	check(s.citadel.rations > 5.0, "the field feeds somebody")
+	check(Household.lying(s, "sacks") > 0.0, "the field feeds somebody, once it is carried in")
 	check(Layout.problem(s.citadel, s.citadel.plan(), "0/field") == "", "it lies as it should")
 	check(s.use_land(0, "open")["ok"] and not s.citadel.plan()["cells"].has("0/field"), "and it can be open ground again")
 	var wet: bool = Outland.water(s.citadel)

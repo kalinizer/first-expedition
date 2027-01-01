@@ -3,7 +3,7 @@ class_name Rewatch extends RefCounted
 ## same luck and the same orders, so only the first moment and the orders are kept, and it is fought again on copies.
 ## Nothing that happens in it reaches the account.
 
-const ORDERS: Array[String] = ["arrow", "flare", "evac", "hold", "shift", "shop", "reserve", "point", "camp", "leave", "ground", "surprise", "parley", "wayback", "salin"]
+const ORDERS: Array[String] = ["arrow", "flare", "evac", "hold", "shift", "shop", "reserve", "point", "camp", "leave", "ground", "surprise", "parley", "wayback", "salin", "lead"]
 
 
 ## Called when everything about an expedition is settled and nobody has moved yet.
@@ -80,6 +80,9 @@ static func _hand(sim: CombatSimulator) -> Array:
 
 ## An order, just before it is carried out.
 static func note(sim: CombatSimulator, what: String, args: Array) -> void:
+	if sim.led:                              # the one who has the command does this by themselves, every time the fight is fought
+		Aftermath.order(sim, what if what == "evac" else "led")
+		return
 	Aftermath.order(sim, what)
 	if sim.recording:
 		sim.log.append({"at": sim.ticks, "what": what, "args": args, "hand": _hand(sim)})
@@ -114,6 +117,8 @@ static func _play(sim: CombatSimulator, e: Dictionary) -> void:
 			sim.emergency_evacuate()
 		"hold":
 			Mercy.order(sim, a[0])
+		"lead":
+			HandOver.order(sim, a[0])
 		"point":
 			Explore.point(sim, a[0])
 		"surprise":

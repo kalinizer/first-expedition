@@ -4,7 +4,7 @@ class_name DebriefOverlay extends Sheet
 signal done
 signal again                             # they want to see it once more
 
-const SHOW: Array[String] = ["death", "taken", "vow", "leaves", "pair", "ground", "surprise", "wayback", "pot", "parley", "turn", "reserve", "spared", "nemesis", "grudge", "boss_knows", "keeper", "left_one", "yield", "left_killed", "structure_down", "boss_kill", "trace", "find", "camp", "last_kill", "chain", "fusion", "awaken", "refusal", "guard", "stair_held", "stair_fell", "sign", "weapon_own", "part", "mended", "scavenge", "throws", "flask", "shatter", "panic", "phase", "ambush_sprung", "ambush", "shop", "evac"]
+const SHOW: Array[String] = ["death", "taken", "vow", "leaves", "pair", "ground", "surprise", "led", "wayback", "pot", "parley", "turn", "reserve", "spared", "nemesis", "grudge", "boss_knows", "keeper", "left_one", "yield", "left_killed", "structure_down", "boss_kill", "trace", "find", "camp", "last_kill", "chain", "fusion", "awaken", "refusal", "guard", "stair_held", "stair_fell", "sign", "weapon_own", "part", "mended", "scavenge", "throws", "flask", "shatter", "panic", "phase", "ambush_sprung", "ambush", "shop", "evac"]
 const MAX_MARKS: int = 7
 
 var report: Dictionary
@@ -279,7 +279,7 @@ static func describe(e: Dictionary) -> Array:
 			return ["star", "%s and %s: %s" % [e["with"], who, e["what"]], UiKit.GOLD]
 		"pot":
 			return ["pot", "%s cooks. %s." % [who, e["what"]] if e["what"] != "" else "%s cooks. Nobody has seconds." % who, UiKit.PAPER]
-		"surprise", "wayback":
+		"surprise", "wayback", "led":
 			return ["eye", "%s %s" % [who, e["what"]], UiKit.PAPER]
 		"ground":
 			return ["flare", "%s %s%s" % [who, e["what"], " on %d of them" % int(e["with"]) if int(e["with"]) > 0 else ""], UiKit.GOLD]

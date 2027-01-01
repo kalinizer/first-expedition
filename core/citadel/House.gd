@@ -105,7 +105,9 @@ static func turn(s: GameSession, id: String) -> Dictionary:
 			s.citadel.decrees.erase(chosen(s.citadel, group(id)))
 		s.citadel.decrees[id] = s.clock.day()
 	else:
+		var since: int = int(s.citadel.decrees[id])
 		s.citadel.decrees.erase(id)
+		Regard.withdrew(s, id, since)
 	s.say(str(row(id)["on" if on else "off"]), "plain")
 	return {"ok": true, "reason": "", "on": on}
 

@@ -43,6 +43,7 @@ var raid_start: Dictionary = {}           # what the squad looked like on the wa
 var orders: Array[Array] = []              # what the Master has done in this fight, in order, with its ticks. Not saved. See FightRecord
 var report: Dictionary = {}               # the last debrief, until it has been read
 var dawning: bool = false                 # while a dawn is being worked out. Not saved
+var away_minutes: int = 0                 # how long the last absence was, on the Master's own clock. Not kept
 var decision: Dictionary = {}             # the choice waiting for the Master
 var trial: Dictionary = {}                # a finished Promotion trial not yet watched
 var ruins: Dictionary = {}                # ruin id -> {state, labour, uses, rested_until}
@@ -501,7 +502,17 @@ func _assign_hero_to_station(id: String, station: String) -> Dictionary:
 # ------------------------------------------------------------------ everybody at once
 
 ## "train" or "rest" until dawn, "work" for their own posts again. Says how many went.
-func order_everyone(what: String) -> Dictionary:
+## why: a reason out of data/regard.json, or "" for none.
+func order_everyone(what: String, why: String = "") -> Dictionary:
+	if Regard.reason_problem(self, what, why) != "":
+		return no(Regard.reason_problem(self, what, why))
+	var r: Dictionary = _everyone_now(what)
+	if r["ok"]:
+		Regard.ordered(self, what, why)
+	return r
+
+
+func _everyone_now(what: String) -> Dictionary:
 	if what == "eat":                  # a plate that was eaten does not go back into the pot
 		return _order_everyone(what)
 	var said: String = {"train": "everyone to train", "rest": "everyone to bed", "work": "everyone to their posts"}.get(what, what)
@@ -1289,6 +1300,7 @@ func give_gift(hero_id: String, gift_id: String) -> Dictionary:
 	if int(citadel.get(g["currency"])) < int(g["cost"]):
 		return no("Needs %d %s" % [int(g["cost"]), str(g["currency"]).capitalize()])
 	citadel.set(g["currency"], int(citadel.get(g["currency"])) - int(g["cost"]))
+	Regard.gave(self)
 	var r: Dictionary = GiftEngine.give(h, g, clock.day(), _next_stream("GIFT"))
 	if r["reaction"] == "loved":
 		h.remember({"kind": "gift", "day": clock.day(), "what": g["name"]})
@@ -2484,6 +2496,7 @@ func start_expedition(floor_num: int, squad: Array[String], leader_id: String, p
 		h.expeditions += 1
 		_set_out(h)
 	Strike.going_in(self)
+	Regard.went_out(self)
 	_set_up_raid(floor_num, members, leader_id, "RAID", plan, "", mission, up, hard)
 	Winter.eat(self, floor_num, members.size())
 	raid.slighted = HighStars.slighted(members, leader_id)
@@ -2556,6 +2569,18 @@ func _fill_bench() -> void:
 	for id: String in raid.keepers:
 		if hero(id) != null:
 			raid.bench[id] = hero(id)
+
+
+func give_command(on: bool) -> Dictionary:
+	return _written(HandOver.order(raid, on), ["lead", int(on)]) if raid != null else no("Nobody is in the Tower")
+
+
+func write_on_wall(text: String) -> Dictionary:
+	return Regard.write(self, text)
+
+
+func say_sorry() -> Dictionary:
+	return Regard.say_sorry(self)
 
 
 func hold_back(on: bool) -> Dictionary:
@@ -2867,6 +2892,7 @@ func finish_expedition() -> Dictionary:
 	Origins.after(self, r)
 	Watchers.after(self, r)
 	Mastery.fought(self)
+	Regard.after(self, r)
 	Deeds.after(self, r)                 # last, while the raid is still there: the report has everything in it by now
 	Arcs.look(self)
 	raid = null
@@ -3288,7 +3314,7 @@ func _closest_to(dead_id: String, survivors: Array) -> String:
 func decision_choices() -> Array:
 	for ev: Dictionary in Tables.table("events")["events"]:
 		if ev["id"] == decision.get("id", ""):
-			return (ev["choices"] as Array).filter(func(c: Dictionary) -> bool: return not c.has("needs") or bool(decision["values"].get(c["needs"], false))).map(func(c: Dictionary) -> Dictionary:
+			return (ev["choices"] as Array).filter(func(c: Dictionary) -> bool: return not c.has("needs") or not decision["values"].get(c["needs"]) in [null, false, 0, ""]).map(func(c: Dictionary) -> Dictionary:
 				var shown: Dictionary = c.duplicate()
 				shown["hint"] = str(c["hint"]).format(decision["values"])
 				shown["label"] = str(c["label"]).format(decision["values"])
@@ -3414,7 +3440,7 @@ func resolve_decision(choice_id: String) -> Dictionary:
 	KnownMasters.answered(self, e, decision["id"], decision["values"])
 	LeftBehind.answered(self, e)
 	Revolt.answered(self, e, decision["id"], subject)
-	Truth.answered(self, e, subject)
+	Truth.answered(self, e, subject, decision["values"])
 	Talk.answered(self, choice_id)
 	Before.answered(self, decision, choice_id)
 	Chains.begin(self, decision, choice_id)
@@ -3429,6 +3455,8 @@ func resolve_decision(choice_id: String) -> Dictionary:
 	Seasons.answered(self, e, decision)
 	Saga.answered(self, e, decision)
 	Errands.answered(self, e, decision)
+	Regard.answers_lead(self, e, subject)
+	Regard.answered(self)
 	Reading.answered(self, e, subject, friend)
 	Accounts.answered(self, e)
 	decision = {}
@@ -3503,14 +3531,29 @@ func catch_up(now_unix: float) -> int:
 	if raid != null:
 		clock.last_seen_unix = now_unix    # the raid waits for you
 		return 0
+	away_minutes = clampi(int((now_unix - clock.last_seen_unix) / 60.0), 0, 9999999) if clock.last_seen_unix > 0.0 else 0
 	var due: int = clock.feed_offline(now_unix)
 	var done: int = 0
 	for i: int in due:
 		if citadel.rations <= 0.5:
 			break
-		advance_hour()
+		_hour_alone()
 		done += 1
+	Regard.comes_back(self, away_minutes / 60.0)
 	return done
+
+
+func _hour_alone() -> void:
+	Regard.wait_for_you(self, 1)
+	advance_hour()
+
+
+## The same on a device whose server has counted: so many hours here, so many minutes out there.
+func was_away(hours: int, minutes: int) -> void:
+	for i: int in hours:
+		_hour_alone()
+	away_minutes = minutes
+	Regard.comes_back(self, minutes / 60.0)
 
 
 func wait_until_dawn() -> Dictionary:
@@ -3565,6 +3608,7 @@ func advance_hour() -> void:
 	Supper.hour(self)
 	Hearth.hour(self)
 	Household.hour(self)
+	Regard.hour(self)
 	note_openings()
 
 
@@ -4091,6 +4135,7 @@ func _words_for(ev: Dictionary) -> String:
 
 
 func _note_event(d: Dictionary) -> void:
+	d["asked"] = clock.hours
 	for k: String in [d["id"], "%s %s" % [d["id"], d["subject"]]] if d["subject"] != "" else [d["id"]]:
 		told[k] = {"day": clock.day(), "times": int((told.get(k, {}) as Dictionary).get("times", 0)) + 1}
 

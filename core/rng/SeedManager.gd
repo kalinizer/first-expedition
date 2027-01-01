@@ -18,6 +18,7 @@ const STREAMS: Dictionary = {
 	"YEAR": 113,                               # by day: what is said when a season begins. See Year
 	"OUTLAND": 112,                            # by hour: what somebody says about new land. See Outland
 	"HEARTH": 115,                             # by hour: evenings at the fire, the watch, the snow. See Hearth
+	"REGARD": 116,                             # by hour: what they say and draw of the Master. See Regard
 	"LOSS": 114,                               # by person, place or dead: what loss leaves behind. See data/loss.json
 }
 

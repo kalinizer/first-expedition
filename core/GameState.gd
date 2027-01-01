@@ -289,6 +289,8 @@ func come_back() -> void:
 func _order(call_it: Callable, to_people: bool = true) -> Dictionary:
 	if paused:
 		return GameSession.no("Resume first")
+	if session.raid != null and HandOver.who(session.raid) != null and not ["emergency_evacuate", "give_command"].has(str(call_it.get_method())):
+		return GameSession.no("%s has the command" % HandOver.of(session.raid)["name"])
 	var r: Dictionary = call_it.call()
 	if r["ok"]:
 		if link != null:
@@ -301,6 +303,8 @@ func _order(call_it: Callable, to_people: bool = true) -> Dictionary:
 
 ## Slow time, while an arrow is aimed or the shop is open. See GameSession.begin_aim().
 func begin_aim() -> String:
+	if session.raid != null and HandOver.who(session.raid) != null:
+		return "%s has the command" % HandOver.of(session.raid)["name"]
 	return session.begin_aim()
 
 
@@ -332,8 +336,16 @@ func assign_hero_to_station(id: String, station: String) -> Dictionary:
 	return _done(session.assign_hero_to_station(id, station), "assign_hero_to_station", [id, station])
 
 
-func order_everyone(what: String) -> Dictionary:
-	return _done(session.order_everyone(what), "order_everyone", [what])
+func order_everyone(what: String, why: String = "") -> Dictionary:
+	return _done(session.order_everyone(what, why), "order_everyone", [what, why])
+
+
+func write_on_wall(text: String) -> Dictionary:
+	return _done(session.write_on_wall(text), "write_on_wall", [text])
+
+
+func say_sorry() -> Dictionary:
+	return _done(session.say_sorry(), "say_sorry", [])
 
 
 func undo() -> Dictionary:
@@ -494,6 +506,10 @@ func answer_surprise(i: int) -> Dictionary:
 
 func choose_way_back(i: int) -> Dictionary:
 	return _order(session.choose_way_back.bind(i))
+
+
+func give_command(on: bool) -> Dictionary:
+	return _order(session.give_command.bind(on))
 
 
 func hold_back(on: bool) -> Dictionary:

@@ -30,7 +30,7 @@ static func dawn(s: GameSession) -> Dictionary:
 			h.feats["truth_day"] = s.clock.day()
 			h.add_composure(float(rules()["composure"]))
 			var out: Dictionary = CourtyardEvents._event(h, null, {"world": s.world_of(h).of_world(), "told": Revolt.words("told"), "trust": rules()["trust"],
-				"keeps": "They will." if keeps(h) else "They do not trust you enough. They will not."})
+				"keeps": "They will." if keeps(h) else "They do not trust you enough. They will not."}.merged(first_ones(s, h)))
 			out["id"] = "truth"
 			return out
 	return {}
@@ -40,7 +40,7 @@ static func keeps(h: HeroData) -> bool:
 	return h.loyalty >= float(rules()["keeps"])
 
 
-static func answered(s: GameSession, e: Dictionary, h: HeroData) -> void:
+static func answered(s: GameSession, e: Dictionary, h: HeroData, values: Dictionary = {}) -> void:
 	if h == null:
 		return
 	match str(e.get("truth", "")):
@@ -50,11 +50,36 @@ static func answered(s: GameSession, e: Dictionary, h: HeroData) -> void:
 			else:
 				tell(s, h)
 		"open":
+			_first(s, h, s.hero(str(values.get(str(e.get("first", "")) + "_id", ""))))
 			heard(s, h, 0.5)
 		"forget":
 			h.origin_memory = minf(h.origin_memory, float(rules()["forget"]))
 			h.feats.erase("truth_day")
 			h.add_composure(-float(rules()["composure"]))
+
+
+## Two people it would make sense to tell before the others: the steadiest, and whoever would take it worst.
+static func first_ones(s: GameSession, by: HeroData) -> Dictionary:
+	var can: Array = s.heroes.filter(func(h: HeroData) -> bool: return h != by and not knows(h) and not h.feats.has("truth_heard"))
+	if can.size() < 3:
+		return {}
+	can.sort_custom(func(a: HeroData, b: HeroData) -> bool: return a.composure > b.composure if a.composure != b.composure else a.hero_id < b.hero_id)
+	return {"steady": can[0].given_name(), "steady_id": can[0].hero_id, "frail": can[-1].given_name(), "frail_id": can[-1].hero_id}
+
+
+## Who hears it alone, before the rest. Somebody steady helps the others with it afterwards, somebody frail is spared the crowd.
+static func _first(s: GameSession, by: HeroData, one: HeroData) -> void:
+	if one == null or one == by:
+		return
+	one.feats["truth_heard"] = s.clock.day()
+	one.add_stress(float(rules()["heard"]["stress"]) * 0.2)
+	one.add_loyalty(4.0)
+	one.remember({"kind": "told_first", "day": s.clock.day(), "what": ""})
+	if one.composure >= 55.0:
+		for o: HeroData in s.heroes:
+			if o != one and o != by and not knows(o) and not o.feats.has("truth_heard"):
+				o.add_stress(-float(rules()["heard"]["stress"]) * 0.2)
+	s.say("%s heard it first, from you, with the door shut." % one.given_name(), "plain")
 
 
 static func tell(s: GameSession, h: HeroData) -> void:
