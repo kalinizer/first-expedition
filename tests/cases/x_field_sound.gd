@@ -12,6 +12,7 @@ func run() -> void:
 	_air()
 	_feet()
 	_voices()
+	_cries()
 	_quiet()
 	_away()
 	finished = true
@@ -113,3 +114,10 @@ func _away() -> void:
 	GameState.session = was
 	GameState.autosave = keeps
 	GameState.paused = stood
+
+
+func _cries() -> void:
+	var c: ArenaView.Cries = ArenaView.Cries.new()
+	same([c.out(1, 0.03, 0.9, 10.0), c.out(1, 0.2, 0.7, 11.0), c.out(1, 0.2, 0.6, 16.0), c.out(2, 0.2, 0.7, 12.0)], [false, true, false, false],
+		"a scratch is borne in silence, a hard blow is not; nobody cries out twice in a row, nor two of them together")
+	same([c.out(3, 0.02, 0.28, 12.5), c.out(3, 0.02, 0.26, 30.0), c.out(1, 0.2, 0.5, 40.0)], [true, false, true], "whoever is brought low is always heard, once")

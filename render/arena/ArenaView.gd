@@ -303,8 +303,38 @@ static func voice(u: CombatUnit) -> float:
 func _pants(u: CombatUnit, delta: float) -> void:
 	_panting[u.uid] = float(_panting.get(u.uid, 0.6)) - delta
 	if u.wind < 30.0 and float(_panting[u.uid]) <= 0.0:
-		_panting[u.uid] = lerpf(1.1, 2.0, u.wind / 30.0)
-		Sound.play("breath_w" if is_woman(u) else "breath_m", 4.0, voice(u))
+		_panting[u.uid] = lerpf(3.5, 6.0, u.wind / 30.0)
+		if sim.time - _panted >= 2.5:          # one at a time: five tired people are not a choir
+			_panted = sim.time
+			Sound.play("breath_w" if is_woman(u) else "breath_m", -2.0, voice(u))
+
+
+## Who cries out, and when: a hard blow, or the one that brings them low. Not the same person again soon, and not one after the other.
+class Cries:
+	const HARD: float = 0.05               # of all they have, in one blow
+	const LOW: float = 0.3
+	const SAME: float = 14.0               # seconds
+	const ANYBODY: float = 7.0
+	const QUIET: float = 20.0              # so long without a voice, and a light blow will do
+	var _last: float = 0.0
+	var _by: Dictionary = {}
+	var _low: Dictionary = {}
+
+	func out(uid: int, blow: float, left: float, now: float) -> bool:
+		var falls_low: bool = left < LOW and not _low.has(uid)
+		if left < LOW:
+			_low[uid] = true
+		elif left > LOW + 0.2:
+			_low.erase(uid)
+		if not falls_low and (blow < HARD and now - _last < QUIET or now - float(_by.get(uid, -INF)) < SAME or now - _last < ANYBODY):
+			return false
+		_last = now
+		_by[uid] = now
+		return true
+
+
+var _cries: Cries = Cries.new()
+var _panted: float = -INF
 
 
 ## Nobody speaks when one of ours falls. Whoever stands nearest looks, and draws a breath.
@@ -411,7 +441,10 @@ func _react(e: Dictionary) -> void:
 				_kick(went, 0.16)
 				_dust(u.pos, 3, 0.7, 0.5)
 			overlay.number(u.uid, at, str(e["amount"]), Color("ff6b81"), 1.0, screen_dir(went))
-			Sound.play("hurt_w" if is_woman(u) else "hurt", 0.0, voice(u))
+			if _cries.out(u.uid, float(e["amount"]) / maxf(1.0, u.max_hp), u.hp / maxf(1.0, u.max_hp), sim.time):
+				Sound.play("hurt_w" if is_woman(u) else "hurt", 0.0, voice(u))
+			elif u.hero != null:                   # the blow is heard all the same, but nobody shouts at every scratch
+				Sound.play("thud", -6.0)
 		"block":
 			var front: Vector3 = at + way3(u.facing) * 0.5
 			_shove[u.uid] = -(e["from"] as Vector2) * 0.14

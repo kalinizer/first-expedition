@@ -45,6 +45,10 @@ Everything below has to serve one test: **after twenty minutes a stranger points
 | A shorter card at the summoning | more text than can be read | name, what was broken off, one line; the rest behind a tap |
 | A boss that is hurt | hardly moves when a part breaks | staggers, and the part stays broken |
 | The stutter when people load | about 500 ms | load on the loading screen |
+| Fewer cries (owner) | every hit on a hero played a pain voice, once every 0.8 to 3 seconds; the tired panted every 1 to 2 | done: `ArenaView.Cries`, `_pants`. More recordings by two friends still to do |
+| A reason to come back | rewards of a floor are found out by winning it | the next prize at the door, personal goals of the heroes, a question left open, a picture of a death or a won boss to share |
+| A harder Tower (owner) | the simulated player wins 94% of first tries on Standard | one problem for each floor from 1 to 10 that stats do not solve, optional risks with their price; every death explainable |
+| The vault of fights (owner) | nothing | watch fights from the owner's list in the browser, nothing downloaded; principles and timing, never somebody's choreography; the first 15, then the boss of Floor 10, before and after |
 | Telling people apart from above | white, pink and purple hair repeat | the owner decides on the colours |
 
 ## Stage 2: attachment over days
