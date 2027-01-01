@@ -15,11 +15,16 @@ func run() -> void:
 
 func _words() -> void:
 	same(Captions.on, false, "captions start off")
-	same(Captions.word({"t": "hurt"}), "Pain", "a voice of pain")
-	same(Captions.word({"t": "hero_die"}), "Death", "a death")
-	same(Captions.word({"t": "horn"}), "Horn", "a horn")
-	same(Captions.word({"t": "ambush"}), "Coming", "something coming")
-	same(Captions.word({"t": "whiff"}), "", "a miss is not captioned")
+	var sim: CombatSimulator = raid(77).raid
+	var ours: CombatUnit = sim.units.filter(func(u: CombatUnit) -> bool: return u.hero != null)[0]
+	var called: String = ours.hero.given_name()
+	same(Captions.words(sim, {"t": "hurt", "uid": ours.uid, "heavy": true}), called + " cries out", "a hard blow says whose voice it was")
+	same(Captions.words(sim, {"t": "hurt", "uid": ours.uid, "heavy": false}), "", "a light one is not told")
+	same(Captions.words(sim, {"t": "hero_die", "uid": ours.uid}), called + " falls", "a death says whose")
+	same(Captions.words(sim, {"t": "ambush", "foreseen": false}), "Something is coming", "something coming")
+	same(Captions.words(sim, {"t": "portal", "at": Vector2.ZERO}), "The way home opens", "the way home is not an enemy")
+	same(Captions.words(sim, {"t": "roar", "uid": 99999}), "", "nothing about somebody who is not there")
+	same(Captions.words(sim, {"t": "whiff"}), "", "a miss is not captioned")
 
 
 func _switch() -> void:
@@ -57,21 +62,22 @@ func _fight() -> void:
 		view.place = ArenaSet.new()
 		hud.open(s.raid, view)
 		await suite.process_frame
-		hud.caption("Pain")
-		hud.caption("Horn")
+		hud.caption("Somebody cries out")
+		hud.caption("Somebody cries out")
+		hud.caption("The way home opens")
 		await suite.process_frame
-		same(hud._captions.get_child_count(), 2, "%dx%d: captions can be shown" % [at.x, at.y])
+		same(hud._captions.get_child_count(), 2, "%dx%d: captions can be shown, the same one once" % [at.x, at.y])
 		Captions.on = false
 		hud._hear_fight(s.raid)
 		same(hud._captions.get_child_count(), 2, "%dx%d: with the switch off a fight does not add more" % [at.x, at.y])
 		Captions.on = true
-		s.raid.events.append({"t": "hurt", "uid": s.raid.units[0].uid, "amount": 4, "heavy": false, "from": Vector2.RIGHT, "part": "chest", "by": 0})
+		s.raid.events.append({"t": "hurt", "uid": s.raid.units[0].uid, "amount": 4, "heavy": true, "from": Vector2.RIGHT, "part": "chest", "by": 0})
 		hud._hear_fight(s.raid)
 		await suite.process_frame
 		var words: Array[String] = []
 		for c: Node in hud._captions.get_children():
 			words.append(str((c.get_child(0) as Label).text))
-		check(words.has("Pain"), "%dx%d: with the switch on a hurt is captioned" % [at.x, at.y], str(words))
+		check(words.any(func(w: String) -> bool: return w.ends_with("cries out") and not w.begins_with("Somebody")), "%dx%d: with the switch on a hurt is captioned" % [at.x, at.y], str(words))
 		var cap: Rect2 = hud._captions.get_global_rect()
 		var thumb: Rect2 = hud._right.get_global_rect()
 		check(cap.has_area() and not cap.intersects(thumb), "%dx%d: captions stay off the thumb row" % [at.x, at.y], "%s vs %s" % [cap, thumb])

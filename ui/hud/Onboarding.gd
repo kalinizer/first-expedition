@@ -34,6 +34,9 @@ static func been_up(s: GameSession) -> bool:
 	return s.heroes.any(func(h: HeroData) -> bool: return h.expeditions > 0)
 
 
+const WORLD_FROM: int = 10                     # until then the world is only what somebody has asked for or told
+
+
 static func revealed(s: GameSession, id: String) -> bool:
 	if ["plaza", "barracks", "infirmary"].has(id):
 		return true
@@ -55,7 +58,7 @@ static func revealed(s: GameSession, id: String) -> bool:
 		"ward2", "ward3":
 			return revealed(s, "dig") if s.gentle_start else been_up(s)      # broken stairs mean nothing before there is digging
 		"atlas":                                     # the Archive's pages on the world and its finds
-			return s.shows_from(1) or not Errands.open(s).is_empty()
+			return not Errands.open(s).is_empty() or Saga.any_told(s) or (s.floors_cleared >= WORLD_FROM if s.gentle_start else s.shows_from(1))
 		"codex":
 			return s.shows_from(1) or not s.codex.is_empty()
 		"market":

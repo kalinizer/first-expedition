@@ -372,8 +372,10 @@ func _sign() -> void:
 
 func _atlas() -> void:
 	var s: GameSession = GameState.session
-	if s.gentle_start and s.floors_cleared < 10:      # the world can wait until the tenth floor is behind them
-		_content.add_child(UiKit.para("Nothing of this world is written here yet.", 15))
+	if s.gentle_start and s.floors_cleared < Onboarding.WORLD_FROM:      # what they were asked and told, and not a word about how it ends
+		_wanted(s)
+		if Saga.any_told(s):
+			_stories(s)
 		return
 	if s.one_world:
 		_one_world(s)
@@ -422,14 +424,19 @@ func _stories(s: GameSession) -> void:
 		_content.add_child(UiKit.pad(UiKit.col(rows, 2), 0, 2, 0, 6))
 
 
+func _wanted(s: GameSession) -> void:
+	var open: Array = Errands.open(s)
+	if open.is_empty():
+		return
+	_content.add_child(UiKit.section(Annals.words("asked")))
+	for q: Dictionary in open:
+		_content.add_child(UiKit.col([UiKit.fit(Errands.say(s, q, str(Errands.row(q["id"])["title"])), 17, UiKit.TEXT, "title"), UiKit.para(Errands.task(s, q), 15, UiKit.GOLD)], 0))
+
+
 ## What happened to this world, as far as anybody here knows: what is proven, what is only said, and where nobody says anything.
 func _history(s: GameSession) -> void:
 	var a: Dictionary = Lore.annals(s)
-	var open: Array = Errands.open(s)
-	if not open.is_empty():
-		_content.add_child(UiKit.section(Annals.words("asked")))
-		for q: Dictionary in open:
-			_content.add_child(UiKit.col([UiKit.fit(Errands.say(s, q, str(Errands.row(q["id"])["title"])), 17, UiKit.TEXT, "title"), UiKit.para(Errands.task(s, q), 15, UiKit.GOLD)], 0))
+	_wanted(s)
 	var plan: Dictionary = Moves.plan(s)
 	if not plan.is_empty():
 		_content.add_child(UiKit.section(str(Moves.table()["text"]["section"])))

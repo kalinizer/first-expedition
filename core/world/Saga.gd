@@ -150,6 +150,10 @@ static func told(s: GameSession, id: String) -> Array:
 	return state(s, id).get("told", [])
 
 
+static func any_told(s: GameSession) -> bool:
+	return of(s).get("stories", {}).keys().any(func(id: String) -> bool: return not told(s, id).is_empty())
+
+
 # ------------------------------------------------------------------ every dawn
 
 static func dawn(s: GameSession) -> void:

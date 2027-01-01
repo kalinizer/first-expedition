@@ -636,16 +636,21 @@ func _hear_fight(s: CombatSimulator) -> void:
 	if sim != s or not Captions.on:
 		return
 	for e: Dictionary in s.events:
-		var word: String = Captions.word(e)
+		var word: String = Captions.words(s, e)
 		if word != "":
 			caption(word)
 
 
-## One short word at the left edge. Newest at the bottom of the stack.
+## One short line at the left edge. Newest at the bottom of the stack, and what is there already only stays longer.
 func caption(word: String) -> void:
 	if _captions == null:
 		return
+	for i: int in _captions.get_child_count():
+		if (_captions.get_child(i).get_child(0) as Label).text == word:
+			_caption_left[i] = Captions.HOLD
+			return
 	var plate: PanelContainer = PanelContainer.new()
+	plate.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	plate.add_theme_stylebox_override("panel", UiKit.box(Color(UiKit.SLATE, 0.88), UiKit.LINE, 0, 8.0, 0))
 	var l: Label = UiKit.label(word, 17, UiKit.TEXT, "strong")

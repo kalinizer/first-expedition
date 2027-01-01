@@ -32,13 +32,15 @@ func _gates() -> void:
 	for id: String in ["atlas", "codex", "market", "house", "towers", "ward2", "ward3", "ranking"]:
 		check(not Onboarding.revealed(s, id), "nothing cleared: no %s" % id)
 	s.floors_cleared = 1
-	check(Onboarding.revealed(s, "atlas") and Onboarding.revealed(s, "codex") and not Onboarding.revealed(s, "ward2"), "after Floor 1: the world and the codex")
+	check(Onboarding.revealed(s, "codex") and not Onboarding.revealed(s, "atlas") and not Onboarding.revealed(s, "ward2"), "after Floor 1: the codex, and no world yet")
 	s.floors_cleared = 2
 	check(Onboarding.revealed(s, "ward2") and not Onboarding.revealed(s, "market"), "after Floor 2: the broken stairs, with the digging")
 	s.floors_cleared = 3
 	check(Onboarding.revealed(s, "market") and Onboarding.revealed(s, "house") and Onboarding.revealed(s, "towers") and not Onboarding.revealed(s, "ranking"), "after Floor 3: market, officers, other Towers")
 	s.floors_cleared = RivalMasters.BOARD_FROM
 	check(Onboarding.revealed(s, "ranking"), "and the board after Floor 10, as before")
+	s.floors_cleared = Onboarding.WORLD_FROM
+	check(Onboarding.revealed(s, "atlas"), "and the world")
 	var had: GameSession = _new(0)                      # whoever has something there already keeps the way to it
 	had.codex.append({"id": Tables.table("codex")["tablets"].values()[0], "day": 1})
 	had.citadel.officers["second"] = {"id": had.heroes[0].hero_id, "last": 0}
@@ -109,7 +111,7 @@ func _screens(g: Node) -> void:
 		suite.root.add_child(archive)
 		await suite.process_frame
 		var tabs: Array[String] = _words(archive._tabs)
-		check(tabs.has("Memorial") and tabs.has("The base") and tabs.has("Codex") == (floors > 0) and (tabs.has("World") or tabs.has("Worlds")) == (floors > 0) and tabs.has("Ranking") == (floors >= RivalMasters.BOARD_FROM),
+		check(tabs.has("Memorial") and tabs.has("The base") and tabs.has("Codex") == (floors > 0) and (tabs.has("World") or tabs.has("Worlds")) == (floors >= 10) and tabs.has("Ranking") == (floors >= RivalMasters.BOARD_FROM),
 			"Floor %d: the Archive's tabs" % floors, str(tabs))
 		if floors > 0:
 			archive.tab = "atlas"
@@ -117,8 +119,14 @@ func _screens(g: Node) -> void:
 			await suite.process_frame
 			var said: String = " | ".join(_words(archive._content))
 			if floors < 10:
-				check(said.contains("Nothing of this world is written here yet.") and not said.contains("They blame") and not said.contains(str(s.world["end"])),
-					"Floor %d: the World page stays shut" % floors, said)
+				same(said, "", "Floor %d: the World page has nothing on it" % floors)
+				s.lore["errands"] = [{"id": Errands.table()["errands"][0]["id"], "event": 0, "floor": floors + 1, "goal": (Errands.table()["goals"] as Dictionary).keys()[0], "side": (Lore.annals(s)["sides"] as Dictionary).keys()[0], "person": "", "name": "Ona", "who": "", "day": 1, "until": 9, "seconds": 60, "mission": "Elimination", "state": "open", "ok": false}]
+				archive._show()
+				await suite.process_frame
+				tabs = _words(archive._tabs)
+				said = " | ".join(_words(archive._content))
+				check(tabs.has("World") and said != "" and not said.contains("They blame") and not said.contains(str(s.world["end"])),
+					"Floor %d: what somebody asked for can be read, and nothing about the end" % floors, said)
 			else:
 				check(said.contains("They blame") and not said.contains("Nothing of this world is written here yet."),
 					"Floor 10: the World page is the one it always was", said)
