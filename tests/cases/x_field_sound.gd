@@ -71,6 +71,7 @@ func _voices() -> void:
 	u.hero.visual["head"] = "head_long"
 	u.hero.visual["body"] = "body_leather"
 	check(ArenaView.is_woman(u), "long hair on a narrow frame is a woman's voice, as it is her figure")
+	same(LiveFigures.kind_of(ArenaView._layers(u)), "star_her", "and her figure is one of the finely made")
 	u.hero.visual["head"] = "head_beard"
 	check(not ArenaView.is_woman(u), "a beard is not")
 	same(ArenaView.voice(u), ArenaView.voice(u), "everybody keeps their own pitch")

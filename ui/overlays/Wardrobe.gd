@@ -42,7 +42,7 @@ func _ready() -> void:
 		body.add_child(UiKit.para("There is nobody here to dress."))
 		return
 	_had = h.visual.has("wardrobe")
-	look = StarLook.of(h.visual)
+	look = StarLook.of(h.visual, h.star_rank)
 	_was = look.duplicate()
 	panel.add_theme_stylebox_override("panel", _clear())
 	var hold: TextureRect = TextureRect.new()          # a container would draw it in units of the interface, which is half as fine as a phone

@@ -2,6 +2,9 @@ extends TestCase
 ## Looks of the finely made: the text they are written in, what may be put on, and that none of it is ever read by a rule.
 
 
+const PINNED: String = "FW1-AQIDBAiZg4SPhHRwfoGAgXeegYl-AQAAAQMBAQABAQkHAQYJAQAAAgAAAAQAsQ"
+
+
 func title() -> String:
 	return "Wardrobe: looks there and back, every choice has its piece, the closet, and a fight that does not care"
 
@@ -80,6 +83,9 @@ func run() -> void:
 	same(_joints(StarLook.home(d) + "man.glb"), _joints(StarLook.home(d) + "star.glb"), "both copies of her have the same bones")
 	for sword: String in StarRoom.STANCES:
 		check(StarFigure.stances(true).has(StarRoom.STANCES[sword]), "there is a way for her to stand with %s" % sword)
+	# her pictures are squeezed for the card as his are: uncompressed, one fight with a woman in it costs a phone 150 MB more
+	for picture: String in ["wear", "wear_n", "skin", "face", "small_wear", "small_face"]:
+		check((load(StarLook.home(d) + picture + ".png") as Texture2D).get_image().is_compressed(), "her %s is compressed" % picture)
 	StarLook.put(d, "body", 0)
 
 	# on people
@@ -111,11 +117,144 @@ func run() -> void:
 	same(GameSession.from_dict(JSON.parse_string(JSON.stringify(s.to_dict()))).closet, s.closet, "a save keeps that too")
 	check(s.drop_outfit(0)["ok"] and not s.drop_outfit(99)["ok"] and s.closet.size() == GameSession.CLOSET - 1, "and one can be thrown out")
 
+	_born()
+	_marked()
+	_in_bed()
+	_rim()
+	same(FigureStage.in_hand(["body_tunic", "main_spear", "off_round", "star"] as Array[String]), ["main_spear", "off_round", "star"] as Array[String], "in a portrait a spear and a shield are still in their hands")
+	check(FigureStage.in_hand(["body_tunic", "main_sword", "star_her"] as Array[String]).is_empty(), "a sword they hold themselves")
+
 	# over the line to a server
 	same(CommandGate.open("dress_up", [who.hero_id, t])["why"], "", "a server hears it")
 	same(CommandGate.open("dress_up", [who.hero_id, ""])["why"], "", "also the way back")
 	check(CommandGate.open("dress_up", [who.hero_id, "x".repeat(5000)])["why"] != "" and CommandGate.open("keep_outfit", [7])["why"] != "", "and turns nonsense away")
 	finished = true
+
+
+## What somebody is born to: the same for ever, their own, beaten only by what was chosen, and read without writing anything.
+func _born() -> void:
+	var s: GameSession = account(4812, 12)
+	var people: Array = s.heroes.filter(func(h: HeroData) -> bool: return StarLook.has(h.visual))
+	same(people.size(), s.heroes.size(), "every recruit is one of the finely made")
+	var before: String = JSON.stringify(s.to_dict())
+	var seen: Array[String] = []
+	for h: HeroData in people:
+		seen.append(StarLook.text(StarLook.of(h.visual, h.star_rank)))
+		var layers: Array[String] = ModularSpriteAssembler.hero_layers(h.visual, h.star_rank, false)
+		var sewn: Array[String] = LiveFigures.pieces_of(LiveFigures.kind_of(layers), layers, Carriage.cut(h))
+		check(["wear_under", "wear_trousers", "wear_boots"].all(func(p: String) -> bool: return sewn.has(p)) and (sewn.has("wear_coat") or sewn.has("wear_vest")), "%s is dressed" % h.given_name())
+	same(JSON.stringify(s.to_dict()), before, "looking at people changes nothing in a save")
+	var again: GameSession = GameSession.from_dict(JSON.parse_string(before))
+	LiveFigures._cuts.clear()          # as after a restart
+	var after: Array[String] = []
+	for h: HeroData in again.heroes:
+		after.append(StarLook.text(StarLook.of(h.visual, h.star_rank)))
+	same(after, seen, "the same people after saving, loading and starting over")
+	# written down once: a change to how looks are born shows itself here, and would change everybody in every save
+	same(StarLook.text(StarLook.born({"face": 4812, "body": "body_leather", "head": "head_crop", "main": "main_sword", "skin": 2, "hair": 1, "cloth": 3, "trim": 0}, 3)), PINNED, "somebody pinned looks as they did")
+
+	var h: HeroData = people[0]
+	var born: PackedByteArray = StarLook.of(h.visual, h.star_rank)
+	var chosen: String = StarLook.text(StarLook.dressed(born, StarLook.SETS["Dawn"]))
+	check(s.dress_up(h.hero_id, chosen)["ok"] and StarLook.text(StarLook.of(h.visual, 5)) == chosen and LiveFigures.cut_of(h.visual, 5).ends_with("!" + chosen), "a kept look wins over the born one, at any rank")
+	check(s.dress_up(h.hero_id, "")["ok"] and StarLook.of(h.visual, h.star_rank) == born, "and \"As they came to us\" brings the born one back")
+
+	# a save from before there was any of this: no face seed, no kind of face, no cut
+	var old: Dictionary = JSON.parse_string(before)
+	for one: Dictionary in old["heroes"]:
+		for key: String in ["face", "look", "cut", "mark", "elder", "dna", "wardrobe"]:
+			(one["visual"] as Dictionary).erase(key)
+	var opened: GameSession = GameSession.from_dict(old)
+	var kept: String = JSON.stringify(opened.to_dict())
+	for one: HeroData in opened.heroes:
+		var layers: Array[String] = ModularSpriteAssembler.hero_layers(one.visual, one.star_rank, false)
+		check(not LiveFigures.pieces_of(LiveFigures.kind_of(layers), layers, Carriage.cut(one)).is_empty(), "somebody from an old save can be shown")
+	same(JSON.stringify(opened.to_dict()), kept, "and their save is left as it was")
+
+	# a promotion adds and repaints nothing; three hundred people are three hundred looks
+	var all: Dictionary = {}
+	var repainted: int = 0
+	var clash: int = 0
+	var atlas: Array[DimensionData] = account(9100, 0).atlas
+	for i: int in 300:
+		var one: HeroData = MoebiusSummoner.summon(9100, "Standard", "normal", i, atlas)
+		one.visual["face"] = DeterministicStream.derive(9100, "FACE", i).next_u64()          # a face of their own, as GameSession gives everybody
+		var low: PackedByteArray = StarLook.born(one.visual, 1)
+		var high: PackedByteArray = StarLook.born(one.visual, 7)
+		all[StarLook.born(one.visual, one.star_rank).hex_encode()] = true
+		for f: String in ["hair", "hair_color", "skin", "eyes", "kind", "main", "second", "lining", "leather"]:
+			repainted += int(low[StarLook.place(f)] != high[StarLook.place(f)])
+		for d: PackedByteArray in [low, high]:
+			if StarLook.read(StarLook.text(d)) != d or ([0, 13].has(int(d[StarLook.place("main")])) or [0, 13].has(int(d[StarLook.place("second")]))) and [0, 5].has(int(d[StarLook.place("metal")])):
+				clash += 1
+	same(all.size(), 300, "no two of 300 are born alike")
+	same(repainted, 0, "a promotion changes nobody's face, hair or colours")
+	same(clash, 0, "every one of them can be written down, and nobody is born to blue and gold")
+
+	# no hats yet: whoever wears a helmet or a hood by the old figures shows their own hair here
+	var man: LiveFigures.Kind = LiveFigures._kind("man")
+	for head: String in ["head_helm", "head_hood", "head_bandana", "head_bald"]:
+		var sewn: Array[String] = StarLook.to_sew(["body_plate", head] as Array[String], StarLook.text(StarLook.born({"face": 7, "body": "body_plate", "head": head, "main": "main_sword"}, 4)), "", man)
+		check(sewn.has("cap") and sewn.any(func(p: String) -> bool: return p.begins_with("hair_")) and not sewn.any(func(p: String) -> bool: return p.contains("hat_")), "%s has hair and no hat" % head)
+
+
+## Wounds and keepsakes on the finely made: the chosen look stays, and they are seen.
+func _marked() -> void:
+	var s: GameSession = account(4812, 2)
+	var h: HeroData = s.heroes[0]
+	var chosen: String = StarLook.text(StarLook.dressed(StarLook.of(h.visual), StarLook.SETS["Ashen"]))
+	s.dress_up(h.hero_id, chosen)
+	var layers: Array[String] = ModularSpriteAssembler.hero_layers(h.visual, h.star_rank, false)
+	var kind: String = LiveFigures.kind_of(layers)
+	var plain: int = (LiveFigures._dress(LiveFigures._kind(kind), LiveFigures.pieces_of(kind, layers, Carriage.cut(h)))[0] as ArrayMesh).surface_get_array_len(0)
+	var marks: Array[String] = []
+	for lasting: String in Carriage.MARKS:
+		h.lasting_marks.assign([lasting])
+		marks.append(Carriage.MARKS[lasting])
+		var cut: String = Carriage.cut(h)
+		same(StarLook.code_of(cut), chosen, "the chosen look stays with %s" % lasting)
+		var sewn: Array[String] = LiveFigures.pieces_of(kind, layers, cut)
+		check(sewn[0].contains(chosen) and sewn.has("mark_" + str(Carriage.MARKS[lasting])), "and the mark is to be sewn")
+	h.lasting_marks.clear()
+	for mark: String in marks + ["keep", "band"]:
+		var with: Array = LiveFigures._dress(LiveFigures._kind(kind), LiveFigures.pieces_of(kind, layers, Carriage.cut(h) + LiveFace.FIRST + mark))
+		var mesh: ArrayMesh = with[0]
+		check(mesh.surface_get_array_len(0) > plain and (mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR] as PackedColorArray).count(Color()) < plain and Array(mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]).any(func(c: Color) -> bool: return floori(c.b * 16.0) == 2), "%s can be seen on them" % mark)
+
+
+## Asleep or on a cot only the head shows, and it is still theirs.
+func _in_bed() -> void:
+	var s: GameSession = account(4812, 2)
+	var h: HeroData = s.heroes[0]
+	var worn: Dictionary = {"by_job": {}, "base": ModularSpriteAssembler.hero_layers(h.visual, h.star_rank, false)}
+	for doing: String in ["sleep", "cot"]:
+		var layers: Array[String] = CitadelCrowd._dressed_for(worn, doing)
+		var kind: String = LiveFigures.kind_of(layers)
+		var sewn: Array[String] = LiveFigures.pieces_of(kind, layers, Carriage.cut(h))
+		check(kind.begins_with("star") and sewn.has("cap") and sewn.any(func(p: String) -> bool: return p.begins_with("hair_")) and not sewn.has("wear_coat") and not sewn.has("wear_trousers"), "%s: their own head and nothing under the blanket" % doing)
+
+
+## The pale line round the squad in a fight.
+func _rim() -> void:
+	var s: GameSession = account(4812, 2)
+	var h: HeroData = s.heroes[0]
+	var live: LiveFigures = LiveFigures.new()
+	(Engine.get_main_loop() as SceneTree).root.add_child(live)
+	var layers: Array[String] = ModularSpriteAssembler.hero_layers(h.visual, h.star_rank, false)
+	for lined: bool in [false, true]:
+		var opts: Dictionary = Carriage.opts(h)
+		if lined:
+			opts["edge"] = Color.WHITE
+		live.begin()
+		live.add("a", layers, 0, Vector3.ZERO, "idle", 0.0, Vector2.DOWN, 0.05, 0.0, 0.0, 0.0, 1.0, opts)
+		live.finish(0.05)
+		var m: Material = (live._bodies["a"] as LiveFigures.Body).mesh.material_override
+		var found: bool = false
+		while m != null:
+			found = found or (m as ShaderMaterial).shader.resource_path.ends_with("star_edge.gdshader")
+			m = m.next_pass
+		same(found, lined, "a pale line round the finely made when asked for")
+	live.free()
 
 
 static func _joints(path: String) -> Dictionary:

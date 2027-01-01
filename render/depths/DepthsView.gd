@@ -262,7 +262,7 @@ func _draw_hero(walking: bool, delta: float) -> void:
 	elif not walking and room == rooms.size() - 1:
 		state = "ready"
 	_people.add("hero", ModularSpriteAssembler.hero_layers(visual, star, false), Palettes.hero_row(visual), _hero, state, t, Vector2(1.0, 0.25), delta,
-		0.7 if state == "hit" and t < 0.08 else 0.0, 0.0, 0.0, 1.0, {"cut": LiveFigures.cut_of(visual), "mood": "worried" if hurt > 0.4 else ""})
+		0.7 if state == "hit" and t < 0.08 else 0.0, 0.0, 0.0, 1.0, {"cut": LiveFigures.cut_of(visual, star), "mood": "worried" if hurt > 0.4 else ""})
 
 
 func _draw_others(delta: float) -> void:
@@ -326,7 +326,7 @@ func _draw_double(at: Vector3, gone: float, delta: float) -> void:
 		state = _other_act
 		t = _other_t
 	_people.add("double", ModularSpriteAssembler.hero_layers(visual, star, false), Palettes.hero_row(visual), at, state, t, Vector2(-1.0, 0.25), delta,
-		0.0, clampf(maxf(gone, friend_fades), 0.0, 1.0), 0.0, 1.0, {"cut": LiveFigures.cut_of(visual), "tint": Color(0.07, 0.06, 0.10), "outline": Color(0.95, 0.30, 0.26), "light": 0.0, "mood": "angry"})
+		0.0, clampf(maxf(gone, friend_fades), 0.0, 1.0), 0.0, 1.0, {"cut": LiveFigures.cut_of(visual, star), "tint": Color(0.07, 0.06, 0.10), "outline": Color(0.95, 0.30, 0.26), "light": 0.0, "mood": "angry"})
 
 
 # ------------------------------------------------------------------ places, in chalk

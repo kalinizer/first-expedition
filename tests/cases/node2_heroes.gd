@@ -80,6 +80,6 @@ func _whole(h: HeroData, meta: Dictionary) -> bool:
 		if f < 3.0:
 			return false
 	for layer: String in ModularSpriteAssembler.hero_layers(h.visual, h.star_rank, true) + ModularSpriteAssembler.hero_layers(h.visual, h.star_rank, true, true):
-		if not meta.has(layer):
+		if not meta.has(layer) and layer != "star" and layer != "star_her":          # those two say who draws them, see StarLook
 			return false
 	return h.bio != "" and not h.bio.contains("{") and not h.bio.contains("%") and h.personality_traits.size() == 2 and h.max_hp() > 20.0 and h.level <= h.level_cap()

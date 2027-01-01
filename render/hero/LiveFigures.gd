@@ -49,8 +49,8 @@ const MOODS: Dictionary = {"worried": 1.0, "shocked": 2.0, "angry": 3.0, "tired"
 
 const MOVES: int = Mesh.ARRAY_CUSTOM_RGB_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
 
-var _looks: Array[ShaderMaterial] = []      # plain, and the one that shows through whoever stands in front
-var _stars: Dictionary = {}                 # a look of StarLook and whether it is seen through others -> its material
+var _looks: Array[ShaderMaterial] = []      # four ways of showing the others (see _ready), then the same four for the finely made
+var _stars: Dictionary = {}                 # a look of StarLook and which of those four ways -> its material
 var _shaders: Array[ShaderMaterial] = []    # every pass, for what all of them have to know
 var _lean: Basis
 var _bodies: Dictionary = {}                # who -> Body
@@ -129,7 +129,7 @@ class Body:
 
 
 func _ready() -> void:
-	for which: int in 4:                 # 1: shows through whoever stands in front, 2: a pale line outside the ink
+	for which: int in 8:                 # 1: shows through whoever stands in front, 2: a pale line outside the ink, 4: finely made
 		var skin: ShaderMaterial = _pass(preload("res://render/shaders/live_figure.gdshader"))
 		skin.set_shader_parameter("palette_lut", Palettes.texture())
 		skin.set_shader_parameter("face_art", preload("res://assets/figures/skin/face.png"))
@@ -138,7 +138,7 @@ func _ready() -> void:
 		last.set_shader_parameter("palette_lut", Palettes.texture())
 		skin.next_pass = last
 		if which & 2:
-			last.next_pass = _pass(preload("res://render/shaders/live_edge.gdshader"))
+			last.next_pass = _pass(preload("res://render/star/star_edge.gdshader") if which & 4 else preload("res://render/shaders/live_edge.gdshader"))
 			last = last.next_pass
 			last.set_shader_parameter("wide", 2.7)
 			last.set_shader_parameter("behind", 0.14)
@@ -169,9 +169,9 @@ func _pass(shader: Shader) -> ShaderMaterial:
 
 
 ## The materials of somebody finely made. Every look has its own, because its dyes are too many for one figure to carry along.
-func _star_look(code: String, hidden: bool) -> ShaderMaterial:
-	var base: ShaderMaterial = _looks[int(hidden)]
-	var key: String = code + str(hidden)
+func _star_look(code: String, which: int) -> ShaderMaterial:
+	var base: ShaderMaterial = _looks[4 + which]
+	var key: String = code + str(which)
 	if not _stars.has(key):
 		var skin: ShaderMaterial = _pass(preload("res://render/star/star_fight.gdshader"))
 		var ink: ShaderMaterial = _pass(preload("res://render/star/star_ink.gdshader"))
@@ -342,17 +342,17 @@ static var _cuts: Dictionary = {}         # worked out once for each set of look
 
 ## The haircut and the face of somebody's portrait, as "crop;lean.o;2~word": the cut, the kind of face (see FACES in tools/figures/vhead.py) with
 ## .o for a face that has seen a lot, the colour of the eyes, and the face as LiveFace writes it down. "" when their looks do not say.
-static func cut_of(visual: Dictionary) -> String:
+static func cut_of(visual: Dictionary, star: int = 1) -> String:
 	if visual.is_empty():
 		return ""
-	var key: int = visual.hash()
+	var key: int = [visual.hash(), star].hash()
 	if not _cuts.has(key):
 		if _cuts.size() > 400:
 			_cuts.clear()
 		var d: PackedByteArray = Dna.of(visual)
 		_cuts[key] = "%s;%s;%d%s%s" % [Dna.pick(d, "hair"), face_of(d), d[Dna.place("iris")] % PersonLook.IRIS.size(), LiveFace.FIRST, LiveFace.word_of(d)]
 		if StarLook.has(visual):
-			_cuts[key] += "!" + str(visual["wardrobe"])
+			_cuts[key] += "!" + StarLook.text(StarLook.of(visual, star))
 	return _cuts[key]
 
 
@@ -372,7 +372,7 @@ static func face_of(d: PackedByteArray) -> String:
 static func pieces_of(kind: String, layers: Array[String], cut: String = "") -> Array[String]:
 	if kind.begins_with("star"):
 		var feel: String = cut.get_slice(LiveFace.FIRST, 0).get_slice(";", 1).get_slice("~", 1) if cut.contains("~") else ""
-		return StarLook.to_sew(layers, cut.get_slice("!", 1) if cut.contains("!") else "", str(StarLook.FEELS.get(feel, "")), _kind("woman" if kind == "star_her" else "man"))
+		return StarLook.to_sew(layers, StarLook.code_of(cut), str(StarLook.FEELS.get(feel, "")), _kind("woman" if kind == "star_her" else "man"), StarLook.marks_of(cut))
 	cut = cut.get_slice("!", 0)
 	var out: Array[String] = []
 	var known: Dictionary = _kind(kind).pieces
@@ -636,7 +636,9 @@ static func _cut_out(k: Kind, pieces: Array[String]) -> Array:
 	for p: String in pieces:
 		var plain: String = p.get_slice(LiveFace.FIRST, 0)
 		if p.begins_with("mark_"):             # they come last, so the weapon is known
-			own[p] = LiveMarks.piece(k, p.trim_prefix("mark_"), weapon, tip, pieces.filter(func(o: String) -> bool: return o.begins_with("body_") or o.begins_with("gear_")).map(func(o: String) -> Array: return own[o] if own.has(o) else k.pieces[o]))
+			var on: Array = pieces.filter(func(o: String) -> bool: return o.begins_with("body_") or o.begins_with("gear_") or o.begins_with("wear_")).map(func(o: String) -> Array: return own[o] if own.has(o) else k.pieces[o])
+			var head: Array = [own[pieces[0]], own["iris"]] if k.pieces.has("skin_neck") else []          # their own face, as its sliders left it
+			own[p] = LiveMarks.piece(k, p.trim_prefix("mark_"), weapon, tip, on, head)
 			if (own[p] as Array).is_empty():
 				continue
 		var a: Array = own[plain] if own.has(plain) else _piece(k, plain)
@@ -971,7 +973,7 @@ func add(who: Variant, layers: Array[String], row: int, at: Vector3, state: Stri
 	var shut: bool = state in ["hit", "death"] and (state == "hit" or t > 0.45) or bool(opts.get("asleep", false)) or state == "idle" and not opts.has("awake") and fposmod(t + float(hash(who) % 40) * 0.1, 4.1) < 0.14
 	var aimed: bool = act == "shoot" and b.time < 5.0 / 12.0
 	var m: MeshInstance3D = b.mesh
-	m.material_override = _looks[int(hidden) + 2 * int(opts.has("edge"))] if not b.kind.begins_with("star") else _star_look(key.get_slice("!", 1) if key.contains("!") else "", hidden)
+	m.material_override = _looks[int(hidden) + 2 * int(opts.has("edge"))] if not b.kind.begins_with("star") else _star_look(StarLook.code_of(key), int(hidden) + 2 * int(opts.has("edge")))
 	m.set_instance_shader_parameter("row", float(row))
 	m.set_instance_shader_parameter("mods", Vector4(flash, fade, glow, float(opts.get("light", 1.0))))
 	m.set_instance_shader_parameter("tint", Vector3(tint.r, tint.g, tint.b))

@@ -76,7 +76,7 @@ static func dress(visual: Dictionary, star: int, awake: bool, broken: bool, face
 	var layers: Array[String] = ModularSpriteAssembler.hero_layers(visual, star, awake, broken)
 	if not whole:
 		layers.assign(layers.filter(func(l: String) -> bool: return not (l.begins_with("main_") or l.begins_with("off_"))))
-	var cut: PackedStringArray = LiveFigures.cut_of(visual).split(";")
+	var cut: PackedStringArray = LiveFigures.cut_of(visual, star).split(";")
 	if cut.size() == 3:
 		if years >= 46 and not cut[1].ends_with(".o"):
 			cut[1] += ".o"
@@ -98,11 +98,16 @@ func seat(visual: Dictionary, star: int, face: String, worn: Dictionary = {}, st
 	var right: bool = Dna.pick(Dna.of(visual), "side") == "right"
 	var yaw: float = deg_to_rad((TURNED if right else -TURNED) if state == "" else 32.0 if right else -4.0)       # whoever is ready for a fight stands half turned already
 	var way: Vector2 = Vector2(sin(yaw), cos(yaw))
+	var held: Array[String] = []
+	if kind.begins_with("star") and StarFigure.here():
+		held = in_hand(layers)
 	for i: int in 14:                            # cloth has to fall before the picture is taken
 		_people.begin()
 		_people.add("sitter", layers, Palettes.hero_row(visual), Vector3.ZERO, state if state != "" else "idle", 0.35 + i / 30.0, way, 1.0 / 30.0, 0.0, 0.0, 0.0, 1.0, {"cut": with[1], "awake": true})
+		if not held.is_empty():
+			_people.add("held", held, Palettes.hero_row(visual), Vector3.ZERO, state if state != "" else "idle", 0.35 + i / 30.0, way, 1.0 / 30.0, 0.0, 0.0, 0.0, 1.0, {"cut": with[1], "awake": true})
 		_people.finish(0.0)
-	_finely(visual, kind, face)
+	_finely(visual, star, kind, face)
 	if state != "":
 		_camera.size = TALL
 		_camera.position = Vector3(0.0, TALL * 0.5 - FEET, 10.0)
@@ -115,8 +120,20 @@ func seat(visual: Dictionary, star: int, face: String, worn: Dictionary = {}, st
 	render_target_update_mode = SubViewport.UPDATE_ONCE
 
 
+## What the detailed person cannot hold: only swords are made for them. It is drawn from the copy that fights, posed as they are. Empty: nothing.
+static func in_hand(layers: Array[String]) -> Array[String]:
+	var out: Array[String] = []
+	for l: String in layers:
+		var plain: String = l.trim_suffix("_slim")
+		if l == "star" or l == "star_her" or plain.begins_with("off_") and plain != "off_" or plain.begins_with("main_") and not StarLook.SWORDS.has(plain):
+			out.append(l)
+	if out.size() < 2:          # only the name of their kind
+		out.clear()
+	return out
+
+
 ## Somebody finely made sits for it in person, and not in the copy that fights.
-func _finely(visual: Dictionary, kind: String, face: String) -> void:
+func _finely(visual: Dictionary, star: int, kind: String, face: String) -> void:
 	var fine: bool = kind.begins_with("star") and StarFigure.here()
 	_sun.shadow_enabled = fine
 	var b: LiveFigures.Body = _people._bodies["sitter"]
@@ -128,7 +145,7 @@ func _finely(visual: Dictionary, kind: String, face: String) -> void:
 	_star = _stars.get(kind)                     # one of each body, so that they need not be taken apart between two portraits
 	if _star == null:
 		_star = StarFigure.new()
-		_star.look = StarLook.of(visual)
+		_star.look = StarLook.of(visual, star)
 		_stars[kind] = _star
 		add_child(_star)
 		_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
@@ -136,7 +153,7 @@ func _finely(visual: Dictionary, kind: String, face: String) -> void:
 		_sun.shadow_bias = 0.03
 	_star.visible = true
 	_star.armed = StarLook.SWORDS.has(str(visual.get("main", "")))
-	_star.wear(StarLook.of(visual))
+	_star.wear(StarLook.of(visual, star))
 	var shapes: Dictionary = {}
 	for shape: String in str(FEELS.get(face, ["", ""])[0]).split("~", false):
 		shapes[shape.trim_suffix("_half")] = 0.5 if shape.ends_with("_half") else 1.0

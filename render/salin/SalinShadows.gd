@@ -89,7 +89,7 @@ func draw(people: LiveFigures, delta: float) -> void:
 		var look: Vector2 = (target.pos - at).normalized() if target != null and target.pos.distance_to(at) > 0.1 else u.facing
 		if u.hero != null:
 			people.add("salin %d %d" % [u.uid, n], ArenaView._layers(u), Palettes.hero_row(u.hero.visual), ArenaView.to3(at), "idle", 1.0, look, delta,
-				1.0, 0.0, 0.0, 1.0, {"cut": LiveFigures.cut_of(u.hero.visual), "outline": TINT, "xray": SalinHud.PALE})
+				1.0, 0.0, 0.0, 1.0, {"cut": LiveFigures.cut_of(u.hero.visual, u.hero.star_rank), "outline": TINT, "xray": SalinHud.PALE})
 	_dots.visible_instance_count = used
 
 

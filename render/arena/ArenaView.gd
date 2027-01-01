@@ -285,7 +285,7 @@ func _on_step(who: Variant, _at: Vector3) -> void:
 
 
 static func is_woman(u: CombatUnit) -> bool:
-	return u.hero != null and LiveFigures.kind_of(_layers(u)) == "woman"
+	return u.hero != null and LiveFigures.kind_of(_layers(u)) in ["woman", "star_her"]
 
 
 ## Everybody's own pitch, always the same.

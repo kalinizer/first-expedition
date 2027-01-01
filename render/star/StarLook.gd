@@ -151,9 +151,11 @@ static func _check(d: PackedByteArray) -> int:
 	return sum
 
 
-## Who can be made this way: whoever has the body of a man or of a woman.
+## Who can be made this way: whoever has the body of a man or of a woman. Not asked of hero_layers, which asks this.
 static func fits(visual: Dictionary) -> bool:
-	return ResourceLoader.exists(AT + "star.glb") and not visual.is_empty() and LiveFigures.kind_of(ModularSpriteAssembler.hero_layers(visual, 1, false)) in ["man", "woman", "star", "star_her"]
+	if not visual.has("body") or not visual.has("head") or not ResourceLoader.exists(AT + "star.glb"):
+		return false
+	return LiveFigures.kind_of([str(visual["body"]), str(visual["head"])] as Array[String]) in ["man", "woman"]
 
 
 ## The name their layers carry for LiveFigures.
@@ -162,19 +164,21 @@ static func layer_of(visual: Dictionary) -> String:
 
 
 static func has(visual: Dictionary) -> bool:
-	return visual.has("wardrobe") and ResourceLoader.exists(AT + "star.glb")
+	return fits(visual)
 
 
-## What somebody looks like now: what was chosen for them, or, when nothing was, what comes nearest to their own face and hair.
-static func of(visual: Dictionary) -> PackedByteArray:
+## What somebody looks like now: what was chosen for them, or, when nothing was, what they were born to. star: their rank.
+static func of(visual: Dictionary, star: int = 1) -> PackedByteArray:
 	var chosen: PackedByteArray = read(str(visual.get("wardrobe", "")))
 	if chosen.is_empty():
-		return born(visual)
+		return born(visual, star)
 	put(chosen, "body", int(ModularSpriteAssembler.SLIGHT_HEADS.has(visual.get("head", ""))))          # a pasted look changes nobody's body
 	return chosen
 
 
-static func born(visual: Dictionary) -> PackedByteArray:
+## The face and hair their genes give, and clothes that go by their trade (the weapon), their rank and what they have on. Nothing is kept:
+## the same visual and rank give the same look in every run. A promotion adds to it and repaints nothing.
+static func born(visual: Dictionary, star: int = 1) -> PackedByteArray:
 	var out: PackedByteArray = plain()
 	if visual.is_empty():
 		return out
@@ -192,7 +196,60 @@ static func born(visual: Dictionary) -> PackedByteArray:
 	put(out, "tips", {0: 1, 2: 3, 9: 4, 5: 6, 6: 7, 13: 14}[hair])
 	put(out, "skin", [6, 5, 4, 3, 2, 0][int(Dna.pick(g, "skin")) - 1])
 	put(out, "eyes", {"brown": 4, "dark": 8, "amber": 3, "olive": 2, "blue": 0, "grey": 7, "black": 8, "gold": 3}[Dna.pick(g, "iris")])
+	return dressed(out, _clothes(visual, clampi(star, 1, 7), hers(out), cut in ["hood", "bandana", "bald"]))
+
+
+# what a weapon says about the trade: [sword of theirs, how likely a strap and stone, how likely gloves, how likely a single arm is the left one]
+const TRADES: Dictionary = {"sword": [0, 0.3, 0.4, 0.5], "greatsword": [1, 0.3, 0.8, 0.5], "sabre": [2, 0.4, 0.6, 0.5], "knife": [2, 0.7, 0.5, 0.5], "spear": [0, 0.3, 0.5, 0.5],
+	"fork": [2, 0.5, 0.3, 0.5], "axe": [1, 0.4, 0.8, 0.5], "pick": [1, 0.7, 0.9, 0.5], "hammer": [1, 0.5, 0.9, 0.5], "bow": [2, 0.9, 0.7, 1.0], "crossbow": [1, 0.9, 0.7, 1.0],
+	"staff": [0, 0.3, 0.1, 0.5], "wand": [0, 0.2, 0.2, 0.5], "wraps": [1, 0.1, 0.2, 0.5], "flask": [0, 0.9, 0.4, 0.5], "club": [1, 0.4, 0.7, 0.5], "standard": [0, 0.5, 0.8, 0.5]}
+## Where in CLOTHS the dyes of each cloth of data/worlds.json are, so that somebody keeps the colour they have always worn.
+const WORLD_CLOTHS: Array = [[0, 13], [6, 7], [11, 10], [2, 3, 1], [8, 9], [14, 15], [5, 4, 9], [12, 11]]
+const BORDERS: Array = [1, 2, 3, 4, 5, 8, 9, 6, 11]
+const LININGS: Array = [1, 6, 7, 8, 12, 14, 15, 5, 11]
+const UNDERS: Array = [1, 2, 5, 9, 4, 10, 3]
+
+
+## covered: their genes say no hair to be seen, and there are no hats here: any of four short cuts, or they would all have the same one.
+static func _clothes(visual: Dictionary, star: int, her: bool, covered: bool) -> Dictionary:
+	var rng: DeterministicStream = DeterministicStream.derive(FaceGenes.seed_of(visual), "WEARING", 0)
+	var r: PackedFloat32Array = []          # all thrown before any is used, so that rank and clothes move nothing else
+	for i: int in 20:
+		r.append(rng.randf01())
+	var body: String = str(visual.get("body", "body_tunic")).trim_prefix("body_")
+	var trade: Array = TRADES.get(str(visual.get("main", "")).trim_prefix("main_"), TRADES["sword"])
+	var armoured: bool = body in ["leather", "mail", "plate"]
+	var metal_worn: bool = body in ["mail", "plate"]
+	var coat: bool = body in ["coat", "robe", "mail", "plate"] or body == "tunic" and r[0] < 0.35 or body == "leather" and r[0] < 0.5
+	var side: int = 1 if r[1] < float(trade[3]) else 2          # left or right, see the choices of "shoulders" and "bracers"
+	var worn: Callable = func(yes: bool) -> int: return 1 if yes else 0
+	var shoulders: int = 3 if body == "plate" or star >= 5 else side if body == "mail" or body == "leather" and star >= 2 or star >= 3 else 0
+	var bracers: int = 3 if armoured or star >= 4 else side if star >= 2 or trade[3] == 1.0 else 0
+	var main: int = _one(WORLD_CLOTHS[posmod(int(visual.get("cloth", 0)), WORLD_CLOTHS.size())], r[2])
+	var second: int = _one(BORDERS.filter(func(c: int) -> bool: return c != main), r[3])
+	# iron, then steel and bronze, then bright metal: rank can be read from across a field
+	var metal: int = _one([2, 3, 6] if star <= 2 else [1, 6, 4] if star == 3 else [1, 4, 0] if star <= 5 else [0, 5], r[4])
+	var magic: bool = str(visual.get("main", "")) in ["main_staff", "main_wand"]
+	var glow: int = _one([0, 3, 4, 5] if magic else [2, 1, 6], r[5])
+	var steel: int = _one([2, 3] if star <= 2 else [1, 2] if star <= 4 else [1, 5], r[6])
+	if main in [0, 13] or second in [0, 13]:          # no blue with gold: it looked borrowed
+		metal = 1 if metal in [0, 5] else metal
+		steel = 1 if steel == 5 else steel
+		glow = 6 if glow == 2 else glow
+	var out: Dictionary = {"top": 0 if coat else 1, "tails": worn.call(body == "robe" or coat and (r[7] < 0.5 or star >= 4)), "cape": worn.call(star >= 4),
+		"shoulders": shoulders, "bracers": bracers, "harness": worn.call(body == "leather" or r[8] < float(trade[1])),
+		"knees": worn.call(metal_worn or body == "leather" and star >= 3), "gloves": worn.call(r[9] < float(trade[2])), "belt": worn.call(body != "robe" or r[10] < 0.5),
+		"main": main, "second": second, "lining": _one(LININGS, r[11]), "leather": _one(range(LEATHERS.size()), r[12]), "metal": metal,
+		"under": _one(UNDERS, r[13]), "steel": steel, "finish": 2 if star >= 6 else 1 if star >= 4 else 0,
+		"sword": trade[0] if r[14] < 0.75 else _one([0, 1, 2], r[15]), "glow": glow,
+		"ears": worn.call(r[16] < (0.45 if her else 0.15)), "circlet": worn.call(star >= 5 and r[17] < 0.6), "patch": worn.call(str(visual.get("mark", "")) == "mark_patch")}
+	if covered:
+		out["hair"] = _one([0, 1, 2, 6], r[18])
 	return out
+
+
+static func _one(of_these: Array, by: float) -> int:
+	return of_these[mini(int(by * of_these.size()), of_these.size() - 1)]
 
 
 ## Anybody at all. amount below 1: somebody near to this one.
@@ -248,23 +305,40 @@ static func dye(m: ShaderMaterial, d: PackedByteArray) -> void:
 const SWORDS: Array[String] = ["main_sword", "main_sabre", "main_greatsword"]
 
 
-## What to sew, as names for LiveFigures: the first one carries the look itself.
-static func to_sew(layers: Array[String], code: String, feel: String, man: LiveFigures.Kind) -> Array[String]:
+## The look written into a "cut" of LiveFigures.cut_of, without the marks that Carriage.cut puts after it.
+static func code_of(cut: String) -> String:
+	return cut.get_slice("!", 1).get_slice(LiveFace.FIRST, 0) if cut.contains("!") else ""
+
+
+## What a life has left on them, as Carriage.marks names it.
+static func marks_of(cut: String) -> PackedStringArray:
+	return cut.get_slice("!", 1).get_slice(LiveFace.FIRST, 1).split(",", false) if cut.contains("!") else PackedStringArray()
+
+
+## What to sew, as names for LiveFigures: the first one carries the look itself. Only a head in the layers: somebody in bed.
+## Nothing is made for hats: nobody of this kind wears a helmet or a hood yet, their own hair shows.
+static func to_sew(layers: Array[String], code: String, feel: String, man: LiveFigures.Kind, marks: PackedStringArray = []) -> Array[String]:
 	var out: Array[String] = []
 	var whole: bool = layers.any(func(l: String) -> bool: return l.begins_with("body_"))
-	if whole:
+	var head: bool = layers.any(func(l: String) -> bool: return l.begins_with("head_"))
+	if whole or head:
 		out.assign(pieces(_look(code)))
+		if not whole:
+			out.assign(out.filter(func(p: String) -> bool: return not (p.begins_with("wear_") and not p in ["wear_earrings", "wear_circlet", "wear_eyepatch"]) and p != "skin_hands"))
 		out[0] = "face:%s:%s" % [code, feel]
 	for l: String in layers:
 		var plain: String = l.trim_suffix("_slim")
+		if plain.begins_with("hat_"):
+			continue
 		if SWORDS.has(plain):
 			out.append("main_star_" + pick(_look(code), "sword") + ("_great" if plain == "main_greatsword" else ""))
-		elif plain.begins_with("main_") or plain.begins_with("off_") or plain.begins_with("hat_"):
-			if plain.begins_with("hat_"):
-				continue
+		elif plain.begins_with("main_") or plain.begins_with("off_"):
 			for p: String in LiveFigures.PIECES.get(plain, [plain]):
 				if man.pieces.has(p):
 					out.append("other:" + p if not p.begins_with("main_") else "main_other:" + p)
+	if whole:
+		for m: String in marks:          # last, so that linen goes over the clothes and a ribbon finds the weapon
+			out.append("mark_" + m)
 	return out
 
 
@@ -280,7 +354,9 @@ static func own(k: LiveFigures.Kind, man: LiveFigures.Kind, names: Array[String]
 	var d: PackedByteArray = _look(with[1] if with.size() > 1 else "")
 	var vest: bool = pick(d, "top") == "vest"
 	for p: String in names:
-		if p.begins_with("main_star_"):
+		if p.begins_with("mark_"):
+			continue                     # made by LiveMarks, once the rest is there to go round
+		elif p.begins_with("main_star_"):
 			var blade: Array = (k.pieces["wear_sword_" + p.get_slice("_", 2)] as Array)
 			out[p] = blade
 		elif p.contains("other:"):

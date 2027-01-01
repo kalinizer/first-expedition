@@ -65,7 +65,7 @@ func _take_them() -> void:
 		stage.sun_way = -1.0 if not turned else 1.0
 		stage.cloaked = true
 		add_child(stage)
-		await stage.seat(who["visual"], maxi(4, int(who["star"])), "determined" if i == 0 else "neutral")
+		await stage.seat(who["visual"], int(who["star"]) if StarLook.has(who["visual"]) else maxi(4, int(who["star"])), "determined" if i == 0 else "neutral")
 		for n: int in 3:                           # the first drawing of a cold start came out speckled on an Adreno 825 now and then
 			if not is_inside_tree():
 				return

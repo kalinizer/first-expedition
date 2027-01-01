@@ -691,7 +691,7 @@ static func _dressed_for(worn: Dictionary, doing: String) -> Array[String]:
 		var base: Array[String] = worn["base"]
 		match doing:
 			"sleep", "cot":
-				base = _only(base, ["head_"])          # only the head shows; the blanket has the rest
+				base = _only(base, ["head_", "star"])          # only the head shows; the blanket has the rest
 			"sleep_rough", "sit", "eat", "kneel", "talk", "read", "chant", "stand", "stir":
 				base = _unarmed(base)
 			"hammer", "chop", "stoke", "saw":

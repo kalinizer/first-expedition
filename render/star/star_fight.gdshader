@@ -2,7 +2,7 @@ shader_type spatial;
 render_mode cull_disabled, specular_disabled, shadows_disabled, alpha_to_coverage;
 // The finely made people as they are seen in a fight: one mesh, one draw, two small pictures. The detailed ones are star_cloth, star_skin and so on.
 // Vertex colour: R and G the two dyes, B what it is (0 clothes, 1 skin, 3 the scalp, 4 mouth, 9 face, 10 lashes and lids, 12 iris, 13 white of the
-// eye, 14 hair, 15 brows), A how open it is to the sky. UV -1: no picture, only the dye.
+// eye, 14 hair, 15 brows, 2 what a life has left on them (R: 0 linen, 1 the colour of whoever had it, 2 a scar), see LiveMarks), A how open it is to the sky. UV -1: no picture, only the dye.
 #include "res://render/shaders/live_common.gdshaderinc"
 uniform sampler2D clothes : filter_linear_mipmap, repeat_disable;
 uniform sampler2D face_art : source_color, filter_linear_mipmap, repeat_disable;
@@ -21,12 +21,17 @@ uniform vec3 edge_color : source_color = vec3(1.0, 0.92, 0.80);
 instance uniform vec3 tint : instance_index(2) = vec3(1.0);
 instance uniform vec3 lamp : instance_index(5) = vec3(0.0);
 instance uniform vec2 lampside : instance_index(6) = vec2(0.0);
+instance uniform vec3 kept : instance_index(8) = vec3(0.5, 0.1, 0.1);
 varying vec3 turned;
 varying flat vec3 what;
 varying float open;
 varying flat vec3 front;
 
 void vertex() {
+	if (UV2.y > 0.001) {                                   // the loose ends of a ribbon hang
+		VERTEX = hang(VERTEX, NORMAL, UV2.y, mat3(MODEL_MATRIX));
+		NORMAL = inverse(mat3(MODEL_MATRIX)) * (leaned * vec3(0.0, 0.5, 0.86));
+	}
 	turned = upright * (mat3(MODEL_MATRIX) * NORMAL);
 	what = floor(COLOR.rgb * 16.0);
 	open = COLOR.a;
@@ -72,6 +77,9 @@ void fragment() {
 		c += base * pow(1.0 - clamp(n.z, 0.0, 1.0), 3.0) * mix(sheen[i], sheen[j], m) * 0.5 * (1.0 - metal);
 		own = dye[6] * (1.0 - p.a) * (0.6 + 1.6 * mods.w * 0.0) + (i == 6 ? base * 0.6 : vec3(0.0));
 		much = mix(0.7, 1.0, metal);
+	} else if (how == 2.0) {
+		vec3 base = what.r < 0.5 ? vec3(0.52, 0.45, 0.34) : what.r < 1.5 ? kept : vec3(0.30, 0.09, 0.09);
+		c = base * (0.55 + 0.55 * fall(t, 0.44, 0.60)) * shut_out;
 	} else if (how == 9.0 || how == 1.0) {
 		vec3 p = how == 9.0 ? texture(face_art, UV).rgb : vec3(1.0, 0.87, 0.79);
 		float lit = fall(t, 0.47, 0.57);
