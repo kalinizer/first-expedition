@@ -32,6 +32,9 @@ func _ready() -> void:
 		Buzz.on = not Buzz.on
 		_save("vibration", Buzz.on)
 		Buzz.feel("order"), "alert", "pause"))
+	left.add_child(_switch("Captions", func() -> bool: return Captions.on, func() -> void:
+		Captions.on = not Captions.on
+		_save("captions", Captions.on), "sound", "mute"))
 	left.add_child(UiKit.pad(UiKit.section("Time in the base"), 0, 6, 0, 0))
 	left.add_child(_switch("Slow down for news", func() -> bool: return GameState.slow_for_news, func() -> void:
 		GameState.slow_for_news = not GameState.slow_for_news
@@ -100,6 +103,7 @@ static func load_client() -> void:
 	GameState.slow_for_news = bool(c.get_value("client", "slow_for_news", GameState.slow_for_news))
 	MasterCamera.shaking = bool(c.get_value("client", "shake", MasterCamera.shaking))
 	Buzz.on = bool(c.get_value("client", "vibration", Buzz.on))
+	Captions.on = bool(c.get_value("client", "captions", false))
 
 
 static func _save(key: String, value: bool) -> void:

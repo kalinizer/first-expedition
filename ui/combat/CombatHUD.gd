@@ -41,6 +41,8 @@ var _hint_fade: Tween
 var _pause_card: Control
 var _sure_until: int = 0
 var _shop_slow: bool = false          # the shop started this slow-mo, so the shop ends it
+var _captions: VBoxContainer           # short words for the sounds that matter, on the left edge
+var _caption_left: Array[float] = []
 
 
 var _rooms: LandMap                 # on a floor to explore
@@ -58,6 +60,17 @@ func _ready() -> void:
 	_edge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_edge.draw.connect(_draw_edge)
 	add_child(_edge)
+	_captions = UiKit.col([], 6)
+	_captions.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_captions.anchor_left = 0.0
+	_captions.anchor_top = 0.5
+	_captions.anchor_right = 0.0
+	_captions.anchor_bottom = 0.5
+	_captions.offset_left = 12
+	_captions.offset_top = -48
+	_captions.grow_vertical = Control.GROW_DIRECTION_BOTH
+	add_child(_captions)
+	GameState.raid_ticked.connect(_hear_fight)
 	_title = UiKit.label("", 20, UiKit.TEXT, "title")
 	_clock = UiKit.label("", 30, UiKit.TEXT, "mono")
 	for l: Label in [_title, _clock]:
@@ -185,7 +198,7 @@ func open(simulator: CombatSimulator, arena: ArenaView) -> void:
 ## What the overlay must not write over, in screen units: names and tags keep out of these.
 func covered() -> Array[Rect2]:
 	var out: Array[Rect2] = []
-	for c: Control in [_title, _clock, _pause, _boss, _cards, _right, _tray, _hint, _rooms, _parley, _evac]:
+	for c: Control in [_title, _clock, _pause, _boss, _cards, _right, _tray, _hint, _rooms, _parley, _evac, _captions]:
 		if c != null and is_instance_valid(c) and c.is_visible_in_tree() and c.modulate.a > 0.1:
 			out.append(c.get_global_rect())
 	if _salin != null:
@@ -564,7 +577,8 @@ func _build_pause_card() -> Control:
 
 # ------------------------------------------------------------------ every frame
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	_fade_captions(delta)
 	if sim == null:
 		return
 	var held: bool = sim.bp.mission_mode == "Survival" or Turn.on(sim, "bell")
@@ -616,6 +630,53 @@ func _process(_delta: float) -> void:
 	_arc.queue_redraw()
 	_edge.queue_redraw()
 	_tell_cards()
+
+
+func _hear_fight(s: CombatSimulator) -> void:
+	if sim != s or not Captions.on:
+		return
+	for e: Dictionary in s.events:
+		var word: String = Captions.word(e)
+		if word != "":
+			caption(word)
+
+
+## One short word at the left edge. Newest at the bottom of the stack.
+func caption(word: String) -> void:
+	if _captions == null:
+		return
+	var plate: PanelContainer = PanelContainer.new()
+	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	plate.add_theme_stylebox_override("panel", UiKit.box(Color(UiKit.SLATE, 0.88), UiKit.LINE, 0, 8.0, 0))
+	var l: Label = UiKit.label(word, 17, UiKit.TEXT, "strong")
+	l.add_theme_constant_override("outline_size", 4)
+	l.add_theme_color_override("font_outline_color", Color(UiKit.SLATE, 0.9))
+	plate.add_child(l)
+	_captions.add_child(plate)
+	_caption_left.append(Captions.HOLD)
+	while _captions.get_child_count() > 3:
+		var old: Node = _captions.get_child(0)
+		_captions.remove_child(old)
+		old.queue_free()
+		if not _caption_left.is_empty():
+			_caption_left.remove_at(0)
+
+
+func _fade_captions(delta: float) -> void:
+	if _captions == null:
+		return
+	for i: int in range(_caption_left.size() - 1, -1, -1):
+		_caption_left[i] -= delta
+		if _caption_left[i] <= 0.0:
+			var old: Node = _captions.get_child(i)
+			_captions.remove_child(old)
+			old.queue_free()
+			_caption_left.remove_at(i)
+
+
+func _exit_tree() -> void:
+	if GameState.raid_ticked.is_connected(_hear_fight):
+		GameState.raid_ticked.disconnect(_hear_fight)
 
 
 ## Everybody sees it when one of them is close to death, and a card keeps what happened to whoever died.
