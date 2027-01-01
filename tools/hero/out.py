@@ -1,10 +1,12 @@
 """Writes pieces onto the skeleton and the movements of assets/figures/man.glb, as one glb. Needs Blender as a module (bpy)."""
-import bpy,os,json
+import bpy,os,json,tempfile
 import numpy as np
+from rig import Legs
 HERE=os.path.dirname(os.path.abspath(__file__)); GAME=os.path.join(HERE,"../..")
 class Out:
     def __init__(s,skeleton="assets/figures/man.glb"):
-        bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(filepath=os.path.join(GAME,skeleton))
+        s.legs=Legs(os.path.join(GAME,skeleton)); t=tempfile.NamedTemporaryFile(suffix=".glb",delete=False); t.write(s.legs.glb); t.close()
+        bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(filepath=t.name); os.unlink(t.name)
         s.rig=[o for o in bpy.data.objects if o.type=="ARMATURE"][0]
         for o in [o for o in bpy.data.objects if o.type=="MESH"]: bpy.data.objects.remove(o)
         for m in list(bpy.data.meshes): bpy.data.meshes.remove(m)
@@ -12,7 +14,7 @@ class Out:
         s.inv=np.array(s.rig.matrix_world.inverted())
     def add(s,name,v,tris,uv,weights,mat="m",color=None,morphs=None,nor=None,uv2=None):
         """v in the world (x left, y behind, z up); uv and colour for each point."""
-        v=np.asarray(v,float)@s.inv[:3,:3].T+s.inv[:3,3]; d=bpy.data.meshes.new(name); d.from_pydata(v.tolist(),[],np.asarray(tris).tolist()); ix=np.array([l.vertex_index for l in d.loops])
+        v=s.legs.carry(np.asarray(v,float),weights)@s.inv[:3,:3].T+s.inv[:3,3]; d=bpy.data.meshes.new(name); d.from_pydata(v.tolist(),[],np.asarray(tris).tolist()); ix=np.array([l.vertex_index for l in d.loops])
         for nm,u in(("UVMap",uv),("UV2",uv2)):
             if u is None: continue
             l=d.uv_layers.new(name=nm); q=np.asarray(u,float)[ix].copy(); q[:,1]=1-q[:,1]; l.data.foreach_set("uv",q.ravel())

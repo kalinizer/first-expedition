@@ -24,6 +24,9 @@ var _face: ShaderMaterial
 var _brow: ShaderMaterial
 var _iris: ShaderMaterial
 var _mapped: PackedInt32Array = []
+var stance: String = ""                    # how they stand when nothing happens, see tools/hero/poses.py; "" stands as the fight does
+var posed: float = 0.0                     # how far they are in that stance now
+var _stood: Dictionary = {}                # bone -> the turn it had in the stance before, while they change
 var _feels: Dictionary = {}                # shape of the face -> how much of it now
 var _wanted: Dictionary = {}
 var _blink: float = 2.0
@@ -114,7 +117,7 @@ func wear(d: PackedByteArray) -> void:
 		m.set_shader_parameter("color", hair)
 		m.set_shader_parameter("tips", StarLook.color(d, "tips"))
 		m.set_shader_parameter("gloss", hair.lerp(Color(0.85, 0.9, 1.0), 0.65))
-	_brow.set_shader_parameter("color", hair.darkened(0.55))
+	_brow.set_shader_parameter("color", hair.darkened(0.5).lerp(Color("35221a"), 0.55))
 	for m: ShaderMaterial in [_skin, _face]:
 		m.set_shader_parameter("tone", StarLook.color(d, "skin"))
 	_iris.set_shader_parameter("color", StarLook.color(d, "eyes"))
@@ -170,3 +173,42 @@ func follow(b: LiveFigures.Body) -> void:
 		if _mapped[i] >= 0:
 			bones.set_bone_pose(i, b.bones.get_bone_pose(_mapped[i]))
 	bones.global_transform = b.bones.global_transform
+	if posed > 0.0 and stances().has(stance):
+		_stand(stances()[stance], smoothstep(0.0, 1.0, posed))
+
+
+static var _stances: Dictionary = {}
+
+
+static func stances() -> Dictionary:
+	if _stances.is_empty():
+		var told: Variant = JSON.parse_string(FileAccess.get_file_as_string(StarLook.AT + "poses.json"))
+		if told is Dictionary:
+			for n: String in told:
+				var turns: Dictionary = {}
+				for bone: String in told[n]["turns"]:
+					var q: Array = told[n]["turns"][bone]
+					turns[bone] = Quaternion(q[0], q[1], q[2], q[3]).normalized()
+				var p: Array = told[n]["pelvis"]
+				_stances[n] = {"turns": turns, "pelvis": Vector3(p[0], p[1], p[2])}
+	return _stances
+
+
+## Brings them into a stance. What breathes goes on breathing.
+func _stand(how: Dictionary, much: float) -> void:
+	var breath: float = sin(Time.get_ticks_msec() / 1000.0 * 1.7)
+	for bone: String in how["turns"]:
+		var i: int = bones.find_bone(bone)
+		if i < 0:
+			continue
+		var to: Quaternion = how["turns"][bone]
+		if _stood.has(bone):
+			to = (_stood[bone] as Quaternion).slerp(to, 0.16)
+		_stood[bone] = to
+		if bone.begins_with("spine"):
+			to = to * Quaternion(Vector3.RIGHT, breath * 0.006)
+		elif bone.begins_with("clavicle"):
+			to = to * Quaternion(Vector3.FORWARD, breath * 0.008)
+		bones.set_bone_pose_rotation(i, bones.get_bone_pose_rotation(i).slerp(to, much))
+	var hips: int = bones.find_bone("pelvis")
+	bones.set_bone_pose_position(hips, bones.get_bone_pose_position(hips).lerp(how["pelvis"], much))

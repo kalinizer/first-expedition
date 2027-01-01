@@ -42,6 +42,18 @@ func run() -> void:
 		check(StarLook.read(StarLook.text(set_on)) == set_on and StarLook.SETS[called].keys().all(func(f: String) -> bool: return StarLook.place(f) >= 0), "%s can be worn" % called)
 		check(StarLook.slide(set_on, "jaw_wide") == StarLook.slide(d, "jaw_wide") and not (StarLook.SETS[called] as Dictionary).has("hair"), "%s brings no face along" % called)
 
+	# a body made like a body: detailed and light stand on the same bones, and the lengths are those of a grown man
+	var at: Dictionary = _joints(StarLook.AT + "man.glb")
+	same(at, _joints(StarLook.AT + "star.glb"), "both copies have the same bones")
+	var long: Callable = func(a: String, b: String) -> float: return (at[a] as Vector3).distance_to(at[b])
+	for l: String in ["l", "r"]:
+		var fore: float = long.call("lowerarm_" + l, "hand_" + l) / long.call("upperarm_" + l, "lowerarm_" + l)
+		var shin: float = long.call("calf_" + l, "foot_" + l) / long.call("thigh_" + l, "calf_" + l)
+		check(fore > 0.85 and fore < 1.05 and shin > 0.88 and shin < 1.05, "forearm and shin suit upper arm and thigh (%.2f, %.2f)" % [fore, shin])
+	var ways: Dictionary = StarFigure.stances()
+	for sword: String in StarRoom.STANCES:
+		check(ways.has(StarRoom.STANCES[sword]) and (ways[StarRoom.STANCES[sword]]["turns"] as Dictionary).keys().all(func(b: String) -> bool: return at.has(b)), "there is a way to stand with %s" % sword)
+
 	# on people
 	var s: GameSession = account(4812, 8)
 	var who: HeroData = null
@@ -76,6 +88,16 @@ func run() -> void:
 	same(CommandGate.open("dress_up", [who.hero_id, ""])["why"], "", "also the way back")
 	check(CommandGate.open("dress_up", [who.hero_id, "x".repeat(5000)])["why"] != "" and CommandGate.open("keep_outfit", [7])["why"] != "", "and turns nonsense away")
 	finished = true
+
+
+static func _joints(path: String) -> Dictionary:
+	var out: Dictionary = {}
+	var one: Node = (load(path) as PackedScene).instantiate()
+	var bones: Skeleton3D = one.find_children("*", "Skeleton3D", true, false)[0]
+	for i: int in bones.get_bone_count():
+		out[bones.get_bone_name(i)] = bones.get_bone_global_rest(i).origin.snappedf(0.001)
+	one.free()
+	return out
 
 
 static func _names(path: String) -> Dictionary:

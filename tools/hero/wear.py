@@ -53,10 +53,10 @@ class Wear:
         return P
     # ---- what they wear
     def under(s):
-        zs=np.linspace(1.585,.955,46); C=s.C; P=s.round(np.minimum(zs,1.558),0*zs,0*zs+360,.0035+.006*smooth(1.55,1.585,zs),65); P[:,:,2]=zs[:,None]; an=np.linspace(0,360,65); sh=(np.exp(-((an-90)/45)**2)+np.exp(-((an-270)/45)**2))[None]*(smooth(1.34,1.42,zs)*(1-smooth(1.50,1.54,zs)))[:,None]; P[:,:,0]*=1-.20*sh; r=Relief(1024,760,.95,.66,True); r.z+=.0007*np.sin(r.U*2*np.pi*150)*smooth(.0,.05,r.V)
+        zs=np.linspace(1.585,.955,46); C=s.C; P=s.round(np.minimum(zs,1.558),0*zs,0*zs+360,.0035+.0025*smooth(1.44,1.50,zs)+.006*smooth(1.55,1.585,zs),65); P[:,:,2]=zs[:,None]; an=np.linspace(0,360,65); sh=(np.exp(-((an-90)/45)**2)+np.exp(-((an-270)/45)**2))[None]*(smooth(1.34,1.42,zs)*(1-smooth(1.50,1.54,zs)))[:,None]; P[:,:,0]*=1-.20*sh; r=Relief(1024,760,.95,.66,True); r.z+=.0007*np.sin(r.U*2*np.pi*150)*smooth(.0,.05,r.V)
         top=r.V*r.tall; r.piping(top-.004,.004,.0015,False); r.groove(top-.055,.0015,.0010)
         for u,k in((.06,1),(.94,-1)): r.stroke([(u,.30),(u+.05*k,.37),(u+.14*k,.36)],.022,.0022,taper=(.2,.3))      # the chest
-        r.stroke([(0,.32),(0,.5),(0,.8)],.012,-.003); folds(r,[(.25,.72,.8,0),(.75,.72,.8,0),(0,.86,.7,0)],3,7,.010,.0035,(.10,.25)); sheet(s.mesh("under"),s.A,P,r,UNDER,UNDER,True,keep=("spine","pelvis","neck","clavicle"))
+        r.stroke([(0,.32),(0,.5),(0,.8)],.012,-.003); folds(r,[(.25,.72,.8,0),(.75,.72,.8,0),(0,.86,.7,0)],3,7,.010,.0035,(.10,.25)); sheet(s.mesh("under"),s.A,P,r,UNDER,UNDER,True,keep=("spine","pelvis","neck","clavicle","upperarm"))
     def coat(s):
         zs=np.r_[np.linspace(1.542,1.44,16),np.linspace(1.42,.965,34)]; c=np.interp(zs,[.96,1.20,1.55],[14,4,0]); gap=np.interp(zs,[.96,1.20,1.27,1.40,1.48,1.55],[-15,-13,-4,17,30,62]); a=c+gap; b=360+c-gap; waist=np.exp(-((zs-1.06)/.07)**2)
         s.wide(); off=.013+.005*smooth(1.2,1.34,zs)*(1-smooth(1.42,1.5,zs))-.004*waist+.010*smooth(1.02,.96,zs); P=s.round(zs,a,b,off,92); u=np.linspace(0,1,92); N=grid_normals(P,False); P+=N*(.0105*smooth(.90,.94,u))[None,:,None]
@@ -68,18 +68,18 @@ class Wear:
         r.band(np.minimum(.040-e,1.0),.0016); r.m*=0; r.piping(e-.041,.0030,.0022); r.piping(e-.002,.0026,.0018); k=(e>.006)&(e<.038); r.m=np.where(k,0,r.m); motif(r,e-.010,y)
         # a yoke of the second colour over the shoulders, edged
         yk=(.150+.045*np.cos((r.U-.5)*2*np.pi*3)*np.exp(-((r.U-.5)/.25)**2)-y); r.piping(yk,.0028,.0020); r.stitch(yk,-.007,along=x)
-        sheet(s.mesh("coat"),s.A,P,r,MAIN,METAL,lining=LINING,thick=.004,keep=("spine","pelvis","neck","clavicle"))
+        sheet(s.mesh("coat"),s.A,P,r,MAIN,METAL,lining=LINING,thick=.004,keep=("spine","pelvis","neck","clavicle","upperarm"))
     def vest(s):
         """Short, closed and quilted: boiled leather over the shirt, laced down the side of the chest, with a plate at the heart."""
         zs=np.r_[np.linspace(1.515,1.44,12),np.linspace(1.42,.955,32)]; s.wide(); off=.012+.004*smooth(1.2,1.34,zs)*(1-smooth(1.42,1.5,zs))-.005*np.exp(-((zs-1.06)/.07)**2)+.010*smooth(1.02,.955,zs); P=s.round(zs,0*zs+22,0*zs+382,off,92); s.R=s.keep; r=Relief(1250,700,1.10,.56,True); x=((r.U*r.wide+.067)%r.wide); y=r.V*r.tall
         q=.052; a=(x+y*1.0)/q; b=(x-y*1.0)/q; da=np.abs((a%1)-.5)*q; db=np.abs((b%1)-.5)*q; d=np.minimum(.5*q-da,.5*q-db); body=(y>.135); r.z+=np.where(body,.0026*(1-np.exp(-d/.008)),0); r.groove(np.where(body,d,1),.0012,.0010); stud=body&(np.hypot(.5*q-da,.5*q-db)<.0042); r.m=np.maximum(r.m,nd.gaussian_filter(stud.astype(np.float32),.7)); r.z+=.002*stud
         r.piping(y-.135,.0030,.0022); r.stitch(y-.135,-.007,along=x); r.piping(y-.003,.0030,.0022); e=r.tall-y; r.band(.030-e,.0014,mask=False); r.piping(e-.031,.0026,.0018); r.piping(e-.003,.0026,.0018); motif(r,np.where(e<.030,e-.008,-1),x,.0305,.020)
         side=(r.U-.5*0)*r.wide; lace=np.minimum(side,r.wide-side); r.groove(lace,.0030,.0030); zig=np.abs(((y/.040)%1)-.5)*2; sl=np.minimum(np.abs(np.where(r.U<.5,side,side-r.wide)-(.018*(zig*2-1))),9); cord=(sl<.0028)&body&(e>.035); r.z+=.0022*nd.gaussian_filter(cord.astype(np.float32),1.2); r.tone+=.14*cord; eye=(np.abs(lace-.020)<.0045)&(np.abs(((y/.040)%1)-.5)>.40)&body&(e>.035); r.m=np.maximum(r.m,eye.astype(np.float32))
-        folds(r,[(.25,.10,.8,2),(.75,.10,.8,2)],41,6,.012,.004,(.08,.16)); sheet(s.mesh("vest"),s.A,P,r,LEATHER,METAL,True,lining=LINING,thick=.004,keep=("spine","pelvis","neck","clavicle"))
+        folds(r,[(.25,.10,.8,2),(.75,.10,.8,2)],41,6,.012,.004,(.08,.16)); sheet(s.mesh("vest"),s.A,P,r,LEATHER,METAL,True,lining=LINING,thick=.004,keep=("spine","pelvis","neck","clavicle","upperarm"))
         a=np.linspace(-1,1,15); t=np.linspace(0,1,12)[:,None]; w=1-.55*np.abs(t-.38)**1.2; zz=1.385-t*.135*(1-.0*a); P=s.surf(zz-.018*np.abs(a)*(1-t),26+a*17*w,.030+.012*np.exp(-(a/.16)**2)+.004*np.sin(np.pi*t)); s.plate("vest",P,STEEL,keep=("spine_03","spine_02"),mot=False,glow=(.18,.72))
     def wide(s):
         """The trunk reaching out over the top of the arms, for what sits over a sleeve. s.keep holds the trunk as it was."""
-        s.keep=s.R.copy(); n=s.R.shape[1]; an=np.arange(n)/n*360; lim=np.interp(s.zs,[1.36,1.42,1.455,1.485,1.505,1.53],[.150,.172,.186,.172,.140,.10])
+        s.keep=s.R.copy(); n=s.R.shape[1]; an=np.arange(n)/n*360; lim=np.interp(s.zs,[1.36,1.42,1.455,1.485,1.505,1.53],[.150,.180,.200,.190,.155,.10])
         for c in(90,270): k=np.clip(np.cos(np.radians(an-c)),0,1)**.5; s.R=np.maximum(s.R,lim[:,None]*k**1.6*(k>.5)*(s.zs>1.36)[:,None])
         s.R=nd.gaussian_filter(s.R,(.8,1.5),mode=("nearest","wrap"))
     def collar(s):
@@ -87,31 +87,36 @@ class Wear:
         for i,k in enumerate(t[::-1]):
             rx=.082+.020*k+.010*np.sin(k*np.pi); ry=.080+.016*k; c=c0*(1-k)+c1*k; P[i]=c+np.stack([rx*np.sin(th),-ry*np.cos(th),0*th],1); P[i,:,2]-=.034*k*side**4*1.0+.012*(1-k)*np.cos(th)
         r=Relief(1200,280,.52,.10); y=r.V*r.tall; x=r.U*r.wide; e=np.minimum(np.minimum(x,r.wide-x),y); r.piping(e-.0035,.0032,.0024); r.groove(y-.080,.0014,.0012); k=(e>.008); motif(r,y-.012,x); r.m*=(y<.095); folds(r,[(.5,.5,.5,0)],9,5,.010,.002,(.1,.3)); sheet(s.mesh("collar"),s.A,P,r,MAIN,METAL,lining=LINING,thick=.0045,keep=("spine_03","neck"))
-    def sleeve(s,l,end=.93):
-        f=1 if l=="l" else -1; nv,nu=46,41; v=np.linspace(.0,end,nv); k=s.limb["arm_"+l][4][1]; off=.012+.006*smooth(.0,.2,v)*(1-smooth(.3,.5,v))+.004*np.exp(-((v-k)/.06)**2)+.010*smooth(.70,.90,v); P=s.tube("arm_"+l,0,end,nv,nu,off,0,360); cap=(.55+.45*np.sqrt(np.clip(1-(1-np.clip(v/.13,0,1))**2,0,1)))[:,None,None]; mid=P[:,:-1].mean(1,keepdims=True); P=mid+(P-mid)*cap
+    def sleeve(s,l,end=.985):
+        f=1 if l=="l" else -1; nv,nu=46,41; v=np.linspace(.0,end,nv); k=s.limb["arm_"+l][4][1]; off=.0075+.004*np.exp(-((v-k)/.06)**2)+.0025*smooth(.55,.75,v)+.003*smooth(.90,.985,v); P=s.tube("arm_"+l,0,end,nv,nu,off,0,360); cap=(.55+.45*np.sqrt(np.clip(1-(1-np.clip(v/.13,0,1))**2,0,1)))[:,None,None]; mid=P[:,:-1].mean(1,keepdims=True); P=mid+(P-mid)*cap
         r=Relief(900,1100,.40,.56,True); y=r.V*r.tall; kv=k/end
-        folds(r,[(.0,kv+.02,1.5,0),(.5,kv-.05,.6,0),(.03,kv+.16,1.1,0)],11,9,.011,.0075,(.22,.5),.45); folds(r,[(.75 if f>0 else .25,.03,1.0,2),(.25 if f>0 else .75,.05,1.0,2)],12,7,.012,.006,(.12,.3)); folds(r,[(.2,.86,.9,0),(.7,.84,.9,0)],13,6,.010,.005,(.2,.45))
+        folds(r,[(.0,kv+.02,1.0,0),(.5,kv-.05,.5,0),(.03,kv+.16,.8,0)],11,8,.012,.0055,(.22,.5),.45); folds(r,[(.75 if f>0 else .25,.03,1.0,2),(.25 if f>0 else .75,.05,1.0,2)],12,7,.012,.006,(.12,.3)); folds(r,[(.2,.86,.9,0),(.7,.84,.9,0)],13,6,.010,.005,(.2,.45))
         r.groove((r.U-.5)*r.wide,.0013,.0014); r.stitch((r.U-.5)*r.wide); e=r.tall-y; r.piping(e-.056,.003,.0022); r.piping(e-.003,.003,.0022); motif(r,e-.012,r.U*r.wide,.0333,.036)
-        s.slv=sheet(s.mesh("sleeve_"+l),s.A,P,r,MAIN,METAL,True,rect=getattr(s,"slv",None),lining=LINING,thick=.003,keep=("clavicle","upperarm","lowerarm","hand"))
+        s.slv=sheet(s.mesh("sleeve_"+l),s.A,P,r,MAIN,METAL,True,rect=getattr(s,"slv",None),lining=LINING,thick=.003,keep=("spine","clavicle","upperarm","lowerarm","hand"))
     def trousers(s):
         for l in "lr":
-            v=np.linspace(0,.90,54); k=s.limb["leg_"+l][4][1]; off=.010+.004*np.exp(-((v-k)/.07)**2)+.006*smooth(.6,.8,v); P=s.tube("leg_"+l,0,.90,54,41,off); P[0,:,2]=np.maximum(P[0,:,2],.985); r=Relief(900,1300,.50,.86,True); kv=k/.9
+            v=np.linspace(0,.90,54); k=s.limb["leg_"+l][4][1]; off=(.009+.004*np.exp(-((v-k)/.07)**2))*(1-.85*smooth(k+.075,k+.13,v)); P=s.tube("leg_"+l,0,.90,54,41,off); P[0,:,2]=np.maximum(P[0,:,2],.985); r=Relief(900,1300,.50,.86,True); kv=k/.9
             folds(r,[(.0,.05,1.0,2),(.5,kv,1.5,0),(.5,kv+.07,1.0,0),(0,kv+.10,.8,0),(.1,.9,1.2,0),(.6,.9,1.2,0)],21 if l=="l" else 22,8,.013,.0065,(.2,.42),.4)
             out=.25 if l=="l" else .75; d=(r.U-out)*r.wide; r.groove(d-.016,.0014,.0014); r.groove(d+.016,.0014,.0014); r.stitch(d-.016); r.groove((r.U-(.75 if l=="l" else .25))*r.wide,.0013,.0012); ky=(r.V-kv)*r.tall; kx=np.minimum(r.U,1-r.U)*r.wide; q=.085-np.maximum(np.abs(ky),kx*1.15); r.band(q,.0012,mask=False); r.stitch(q,along=ky+kx)
             s.leg=sheet(s.mesh("trousers"),s.A,P,r,UNDER,SECOND,True,rect=getattr(s,"leg",None),keep=("thigh","calf","pelvis","foot"))
         zs=np.linspace(1.02,.90,14); P=s.round(zs,0*zs,0*zs+360,.011,65); r=Relief(700,160,1.0,.14,True); sheet(s.mesh("trousers"),s.A,P,r,UNDER,UNDER,True,keep=("pelvis","thigh","spine_01"))
     def boots(s):
         for l in "lr":
-            f=1 if l=="l" else -1; k=s.limb["leg_"+l][4][1]; v0=k+.085; v=np.linspace(v0,.985,34); w=(v-v0)/(.985-v0); off=.021+.012*(1-smooth(0,.10,w))-.006*np.exp(-((w-.85)/.15)**2); P=s.tube("leg_"+l,v0,.985,34,41,off); th=np.linspace(0,2*np.pi,41); P[:,:,2]+=(.030*np.cos(th))[None]*(1-smooth(0,.25,w))[:,None]
-            # the foot: rings that turn forward from the ankle to the toes
-            A=J["foot_"+l]; B=J["ball_"+l]; fw=unit(np.array([B[0]-A[0],B[1]-A[1],0])+np.array([f*.02,0,0])); lat=np.cross(np.array([0,0,1.]),fw)*-1; n2=18; Q=[]
-            for i,t in enumerate(np.linspace(0,1,n2+1)[1:]):
-                an=np.radians(6+84*min(1,t*1.9)); c=np.array([A[0],A[1],.0])+fw*(.012+.172*t**1.15)+np.array([0,0,1.])*(.075*(1-t)**1.4+.034); hw=np.interp(t,[0,.25,.55,.8,.93,1],[.045,.047,.052,.050,.036,.006]); hh=np.interp(t,[0,.25,.55,.8,.93,1],[.066,.060,.046,.037,.027,.006]); up=np.array([0,0,1.])*np.sin(an)+fw*np.cos(an); Q.append(c+np.outer(np.cos(th),up*hh)+np.outer(np.sin(th),-lat*hw*f*f))
-            Q=np.array(Q); Q[:,:,2]=np.maximum(Q[:,:,2],.016); P2=np.concatenate([P,Q]); P2=nd.gaussian_filter(P2,(1.0,0,0),mode="nearest"); P2[-1]=Q[-1]
+            f=1 if l=="l" else -1; k=s.limb["leg_"+l][4][1]; v0=k+.085; v=np.linspace(v0,.985,34); w=(v-v0)/(.985-v0); off=.0125+.009*(1-smooth(0,.10,w))-.003*np.exp(-((w-.85)/.15)**2); P=s.tube("leg_"+l,v0,.985,34,41,off); th=np.linspace(0,2*np.pi,41); P[:,:,2]+=(.030*np.cos(th))[None]*(1-smooth(0,.25,w))[:,None]
+            # the foot: cuts that hinge on the instep, from level at the ankle, through the heel, to upright, and on to the toes. What is measured is the foot itself
+            A=J["foot_"+l]; B=J["ball_"+l]; fw=unit(np.array([B[0]-A[0],B[1]-A[1],0])); zz=np.array([0,0,1.]); lat=np.cross(zz,fw); hinge=np.array([A[0],A[1],0])+fw*.052+zz*.112; C=[];E=[]; top=P[-1].mean(0)
+            for an in np.radians(np.linspace(8,90,12)): e=-fw*np.cos(an)-zz*np.sin(an); C.append(hinge+e*np.interp(np.degrees(an),[0,35,60,90],[.050,.062,.060,.050])); E.append(-e)
+            for d in np.linspace(.012,.150,13)[:]: C.append(hinge+fw*d-zz*np.interp(d,[0,.06,.15],[.052,.075,.088])); E.append(zz)
+            C=np.array(C);E=np.array(E); R=np.array([[s.b.reach(c,u*np.cos(t)+lat*np.sin(t),.14) for t in th[:-1]] for c,u in zip(C,E)]); R=np.array([fill(x) if (~np.isnan(x)).sum()>8 else x*np.nan for x in R]); k_=int((~np.isnan(R[:,0])).sum()); C,E,R=C[:k_],E[:k_],R[:k_]; R=np.maximum(R,nd.maximum_filter(R,(3,3),mode=("nearest","wrap"))*.97); R=nd.gaussian_filter(R,(.8,1.3),mode=("nearest","wrap"))
+            R=np.pad(R,((0,0),(0,1)),mode="wrap"); o=np.interp(np.arange(k_),[0,6,k_-1],[.0105,.0075,.0075]); Q=C[:,None]+(R+o[:,None])[...,None]*(E[:,None]*np.cos(th)[None,:,None]+lat*np.sin(th)[None,:,None])
+            tip=Q[-1].mean(0)-zz*.004; Q=np.concatenate([Q,[tip+(Q[-1]-tip)*x+fw*y for x,y in((.90,.009),(.74,.018),(.50,.026),(.25,.0305),(.02,.032))]]); Q[:,:,2]=np.maximum(Q[:,:,2],.014); cut=P[:,:,2].mean(1)>.155; P=P[cut]; P2=np.concatenate([P,Q]); P2=nd.gaussian_filter(P2,(.8,0,0),mode="nearest"); P2[-1]=Q[-1]
             r=Relief(900,1300,.46,.62,True); y=r.V*r.tall; folds(r,[(0,.50,1.1,0),(0,.60,1.0,0),(.5,.55,1.0,0),(.25,.40,.7,0),(.75,.40,.7,0)],31,7,.010,.0045,(.2,.45),.3); r.piping(y-.004,.004,.003); r.piping(y-.040,.0028,.002); motif(r,y-.008,r.U*r.wide,.0328,.028); d=np.minimum(r.U,1-r.U)*r.wide; r.groove(np.where(r.V>.10,d-.055,1),.0014,.0014); r.stitch(np.where(r.V>.10,d-.055,1)); r.groove(np.where(r.V>.84,y-.545,1),.002,.0015)
             s.boot=sheet(s.mesh("boots"),s.A,P2,r,LEATHER,METAL,True,rect=getattr(s,"boot",None),keep=("calf","foot","ball"))
-            # the sole
-            m=40; a=np.linspace(0,2*np.pi,m+1); L=.128; cx=np.array([A[0],A[1],0])+fw*.072; wd=.046+.010*np.cos(a)*1.0; wd=np.where(np.cos(a)>0,.050,.040+.006*np.abs(np.cos(a))); out=cx+np.outer(np.cos(a)*(L+.002),fw)+np.outer(np.sin(a)*wd,-lat); heel=np.clip(-np.cos(a),0,1); S=np.stack([out+[0,0,.030],out*1+[0,0,.026],out+[0,0,.004]],0); S[0]=cx+(S[0]-cx)*[.97,.97,1]; S[1,:,2]=.022; S[2,:,2]=0; S=np.concatenate([S,(cx+(out-cx)*.5)[None]*[1,1,0],np.tile(cx*[1,1,0],(1,m+1,1))]); r=Relief(500,120,.5,.06,True); r.groove(r.V*r.tall-.02,.0015,.0015); sheet(s.mesh("boots"),s.A,S,r,LEATHER,LEATHER,True,keep=("foot","ball"),lift=False)
+            # the sole: round what the boot stands on, with a low heel
+            m=48; a=np.linspace(0,2*np.pi,m+1); cx=np.array([A[0],A[1],0])+fw*.060; q=Q.reshape(-1,3); q=q[q[:,2]<.040]-cx; qa=np.arctan2(q@lat,q@fw); out=[]
+            for t in a[:-1]: u=fw*np.cos(t)+lat*np.sin(t); out.append((q@u).max())                          # the hull, as distances of its lines
+            out=nd.gaussian_filter1d(np.array(out),1.0,mode="wrap"); g=(np.roll(out,-1)-np.roll(out,1))/(2*(a[1]-a[0])); ring=cx+np.outer(out*np.cos(a[:-1])-g*np.sin(a[:-1]),fw)+np.outer(out*np.sin(a[:-1])+g*np.cos(a[:-1]),lat); ring=np.concatenate([ring,ring[:1]]); c=ring.mean(0); gr=lambda k: c+(ring-c)*k
+            S=np.stack([gr(.97)+zz*.027,gr(1.018)+zz*.024,gr(1.02)+zz*.005,gr(1.0),c+(ring-c)*.5,np.tile(c,(m+1,1))]); r=Relief(500,120,.5,.06,True); r.groove(r.V*r.tall-.02,.0015,.0015); sheet(s.mesh("boots"),s.A,S,r,LEATHER,LEATHER,True,keep=("foot","ball"),lift=False)
 
     # ---- what hangs and what is strapped on
     def surf(s,z,th,off):
@@ -144,11 +149,11 @@ class Wear:
             for b,wb in((j,1-g),(j+1,g)): np.add.at(W,(r,np.array([ix[f"cape_{x}_{y}"] for x,y in zip(a,b)])),wa*wb*(1-top))
         W[:,ix["spine_03"]]+=top; return W
     def halfcape(s):
-        nv,nu=40,40; u=np.linspace(0,1,nu); v=np.linspace(0,1,nv); th=86+(236-86)*u; top=1.495-.012*np.cos(np.radians(th))*-1-.055*smooth(.72,1,u)-.02*smooth(.18,0,u); hem=np.interp(u,[0,.22,.5,.8,1],[.98,.62,.58,.66,.80]); Z=top+(hem-top)[None]*v[:,None]; d=top-Z; T=np.broadcast_to(th,Z.shape)+np.clip(d,0,.4)*(118-th)*.35; zz=np.minimum(np.maximum(Z,1.16),1.5); b=s.surf(zz,T,.030); k=np.radians(T); o=np.stack([np.sin(k),-np.cos(k),0*k],-1); sh=np.exp(-((th-90)/38)**2)
-        flat=(1-.75*np.exp(-((u-.60)/.17)**2))[None]; fold=flat*np.sin(u*4.2*2*np.pi)[None]*.022*np.clip(d/.35,0,1.6)+np.sin(u*9.1*2*np.pi+1)[None]*.007*np.clip(d/.3,0,1.4); P=b+o*(.02+.10*np.clip(d,0,.3)+.05*d+fold)[...,None]; P[...,2]=Z; x=P[...,0]; P[...,0]=np.sign(x)*np.minimum(np.abs(x),.21+.05*d)
-        L=.80; wide=.80; r=Relief(1050,1050,wide,L); xx=r.U*wide; y=r.V*L; e=np.minimum(np.minimum(xx,wide-xx),np.minimum(L-y,9)); g=np.random.default_rng(5)
+        nv,nu=40,40; u=np.linspace(0,1,nu); v=np.linspace(0,1,nv); th=86+(236-86)*u; top=1.495-.012*np.cos(np.radians(th))*-1-.055*smooth(.72,1,u)-.02*smooth(.18,0,u); hem=np.interp(u,[0,.22,.5,.8,1],[1.10,.87,.83,.87,.99]); Z=top+(hem-top)[None]*v[:,None]; d=top-Z; T=np.broadcast_to(th,Z.shape)+np.clip(d,0,.4)*(118-th)*.35; zz=np.minimum(np.maximum(Z,1.16),1.5); b=s.surf(zz,T,.030); k=np.radians(T); o=np.stack([np.sin(k),-np.cos(k),0*k],-1); sh=np.exp(-((th-90)/38)**2)
+        flat=(1-.75*np.exp(-((u-.60)/.17)**2))[None]; fold=flat*np.sin(u*4.2*2*np.pi)[None]*.022*np.clip(d/.35,0,1.6)+np.sin(u*9.1*2*np.pi+1)[None]*.007*np.clip(d/.3,0,1.4); P=b+o*(.02+.10*np.clip(d,0,.3)+.05*d+.22*np.clip(d-.40,0,.5)+fold)[...,None]; P[...,2]=Z; x=P[...,0]; P[...,0]=np.sign(x)*np.minimum(np.abs(x),.21+.05*d)
+        L=.60; wide=.80; r=Relief(1050,790,wide,L); xx=r.U*wide; y=r.V*L; e=np.minimum(np.minimum(xx,wide-xx),np.minimum(L-y,9)); g=np.random.default_rng(5)
         for i in range(12): u0=g.uniform(.05,.95); r.stroke([(u0*.8+.1,g.uniform(0,.05)),(u0+g.normal(0,.02),.35),(u0+g.normal(0,.04),g.uniform(.6,1.0))],g.uniform(.010,.020),g.uniform(.004,.009),taper=(.1,.4))
-        folds(r,[(.25,.03,1.1,2),(.6,.03,.9,2)],8,9,.011,.006,(.15,.4)); bw=.050; r.piping(e-bw,.0030,.0022); r.piping(e-.003,.0030,.0022); low=L-y; motif(r,np.where(low<bw,low-.011,-1),xx,.034,.029); q=np.linalg.norm(np.diff(P[nv//2],axis=0),axis=1); s.emblem(r,.575,.43,.100,np.interp(.575,u[1:],nd.gaussian_filter1d(q,3,mode='nearest'))*(nu-1)/wide*.55); s.hung("cape",P,r,(1-bw/L,),(bw/wide,1-bw/wide),s.capehold)
+        folds(r,[(.25,.03,.6,2),(.6,.03,.5,2)],8,6,.013,.005,(.15,.4)); bw=.050; r.piping(e-bw,.0030,.0022); r.piping(e-.003,.0030,.0022); low=L-y; motif(r,np.where(low<bw,low-.011,-1),xx,.034,.029); q=np.linalg.norm(np.diff(P[nv//2],axis=0),axis=1); s.emblem(r,.575,.43,.100,np.interp(.575,u[1:],nd.gaussian_filter1d(q,3,mode='nearest'))*(nu-1)/wide*.55); s.hung("cape",P,r,(1-bw/L,),(bw/wide,1-bw/wide),s.capehold)
     def emblem(s,r,u,v,size,real=1.0):
         """A tower in a broken ring, the sign of the expedition."""
         x=(r.U-u)*r.wide*real/size; y=(r.V-v)*r.tall/size; q=np.hypot(x,y); a=np.degrees(np.arctan2(x,-y))%360; k=((np.abs(q-.92)<.045)&(np.abs((a%90)-45)<38))|((np.abs(q-.80)<.015)); w=.16+.16*np.clip(y+.5,0,1.2); t=(np.abs(x)<w)&(y>-.50)&(y<.62)&~((np.abs(x)<.055)&(y>.34))&~((np.abs((y*6)%1-.5)>.44)&(np.abs(x)<w*.8)); c=(np.abs(x)<.25)&(y>-.64)&(y<-.50)&((np.abs(x*9)%2)<1.1); star=(np.abs(x)+np.abs(y+.74)<.075); m=nd.gaussian_filter((k|t|c|star).astype(np.float32),.8); r.m=np.maximum(r.m,m); r.z+=.0006*m
@@ -165,9 +170,9 @@ class Wear:
             s.plate(n,P if True else P[:,::-1],SECOND if False else STEEL,keep=("upperarm",) if i<2 else ("clavicle","upperarm"),mot=i==2,glow=(.30,.75) if i==2 else None)
     def bracer(s,l="r"):
         f=1 if l=="l" else -1; mid=90 if l=="l" else 270; a=np.linspace(-1,1,25); n="bracer_"+l
-        for v0,v1,tip,sp,off in((.60,.80,-.07,64,.022),(.73,.925,.0,58,.027)):
-            t=np.linspace(0,1,10)[:,None]; e=1-np.abs(a); V=v0+tip*e*(1-t)+(v1-v0)*t; O=off+.010*np.exp(-(a/.12)**2)+.005*np.abs(t-.5)*2; s.plate(n,s.on("arm_"+l,V,mid+f*a*sp,O),STEEL,keep=("lowerarm",),mot=v0>.7,glow=(.2,.8) if v0<.7 else None)
-        for v0 in(.66,.84): s.strap(n,"arm_"+l,v0,.016,.021)
+        for v0,v1,tip,sp,off in((.60,.80,-.07,66,.0165),(.73,.945,.0,62,.0205)):
+            t=np.linspace(0,1,10)[:,None]; e=1-np.abs(a); V=v0+tip*e*(1-t)+(v1-v0)*t; O=off+.007*np.exp(-(a/.12)**2)+.003*np.abs(t-.5)*2; s.plate(n,s.on("arm_"+l,V,mid+f*a*sp,O),STEEL,keep=("lowerarm",),mot=v0>.7,glow=(.2,.8) if v0<.7 else None)
+        for v0 in(.66,.84): s.strap(n,"arm_"+l,v0,.016,.0155)
     def strap(s,name,limb,v,w,off,keep=None,slant=0):
         L=s.limb[limb][5]; a=np.linspace(0,360,41); t=np.linspace(-.5,.5,4)[:,None]; P=s.on(limb,v+t*w/L+slant*np.sin(np.radians(a)),a,off+.0015); r=Relief(900,60,.36,w,True); y=r.V*w; r.stitch(y,.0022,along=r.U*.36); r.stitch(w-y,.0022,along=r.U*.36); s.st=sheet(s.mesh(name),s.A,P,r,LEATHER,LEATHER,True,rect=getattr(s,'st',None),lining=LEATHER,thick=.002,keep=keep or ("lowerarm","upperarm","thigh","calf"),lift=False)
         b=90 if limb.endswith("l") else 270; b=b-60 if limb.endswith("l") else b+60; s.buckle(name,lambda x,y: s.on(limb,v+y/L+slant*np.sin(np.radians(b)),b+np.degrees(x/.05),off+.006),w*1.25,keep or ("lowerarm","upperarm","thigh","calf"))
@@ -186,23 +191,23 @@ class Wear:
         for th0,z0,sw,sh in((-58,.945,.040,.060),(-88,.952,.034,.050)):
             n1,n2=10,13; uu=np.linspace(-1,1,n2); vv=np.linspace(-1,1,n1)[:,None]; bulge=(np.clip(1-np.abs(uu)**4,0,1)*np.clip(1-np.abs(vv)**5,0,1))**.4; P=s.surf(np.maximum(z0-vv*sh,.92),th0+np.degrees(uu*sw/.17),.030+.034*bulge); P[...,2]=z0-vv*sh; r=Relief(260,360,sw*2.6,sh*2.3); y=r.V*r.tall; fl=.052-.012*np.abs(r.U-.5)*2-y; r.band(fl,.0025,mask=False); r.stitch(fl); hh=((r.U-.5)**2*r.wide**2+(y-.044)**2)**.5; r.m=np.maximum(r.m,(hh<.0055).astype(np.float32)); r.z+=.003*(hh<.0055); sheet(s.mesh("belt"),s.A,P,r,LEATHER,METAL,keep=("pelvis",),lift=False)
     def harness(s):
-        m=34; t=np.linspace(0,1,m); w=np.linspace(-.5,.5,4)
-        for pts in([(42,1.475),(22,1.36),(-20,1.20),(-62,1.06)],[(118,1.475),(150,1.36),(205,1.20),(262,1.06)]):
-            p=np.array(pts,float); k=np.linspace(0,1,len(p)); c=np.stack([np.interp(t,k,p[:,i]) for i in(0,1)],1); c=nd.gaussian_filter1d(c,3,axis=0,mode="nearest"); d=np.gradient(c,axis=0)*[.0026,1]; d/=np.linalg.norm(d,axis=1)[:,None]; o=np.stack([d[:,1]/.0026*-1,d[:,0]],1)*.030; q=c[:,None]+o[:,None]*w[None,:,None]; P=s.surf(q[...,1],q[...,0],.0320+.006*np.sin(np.pi*t)[:,None]); L=.52; r=Relief(1200,80,L,.030); x=r.V*.03; r.stitch(x,.003,along=r.U*L); r.stitch(.03-x,.003,along=r.U*L); r.piping(x-.001,.0013,.001,False); r.piping(.029-x,.0013,.001,False); P=P.transpose(1,0,2); N=grid_normals(P,False); P=P if (N*P*[1,1,0]).sum()>0 else P[::-1]; s.hr=sheet(s.mesh("harness"),s.A,P,r,LEATHER,METAL,lining=LEATHER,thick=.0025,rect=getattr(s,"hr",None),keep=("spine","pelvis","clavicle"),lift=False)
-        s.stone(s.surf(1.305,4,.045),.019)
+        m=78; t=np.linspace(0,1,m); w=np.linspace(-.5,.5,4); s.wide()
+        for pts in([(-62,1.06),(-20,1.20),(22,1.36),(40,1.445),(57,1.498),(74,1.522),(90,1.528),(106,1.522),(122,1.498),(136,1.445),(152,1.36),(205,1.20),(262,1.06)],):
+            p=np.array(pts,float); k=np.linspace(0,1,len(p)); c=np.stack([np.interp(t,k,p[:,i]) for i in(0,1)],1); c=nd.gaussian_filter1d(c,3,axis=0,mode="nearest"); d=np.gradient(c,axis=0)*[.0026,1]; d/=np.linalg.norm(d,axis=1)[:,None]; o=np.stack([d[:,1]/.0026*-1,d[:,0]],1)*.030; q=c[:,None]+o[:,None]*w[None,:,None]; P=s.surf(q[...,1],q[...,0],.0215+.010*np.clip(np.abs(t-.5)*4-.5,0,1)[:,None]); L=1.15; r=Relief(2400,80,L,.030); x=r.V*.03; r.stitch(x,.003,along=r.U*L); r.stitch(.03-x,.003,along=r.U*L); r.piping(x-.001,.0013,.001,False); r.piping(.029-x,.0013,.001,False); P=P.transpose(1,0,2); N=grid_normals(P,False); P=P if (N*P*[1,1,0]).sum()>0 else P[::-1]; s.hr=sheet(s.mesh("harness"),s.A,P,r,LEATHER,METAL,lining=LEATHER,thick=.0025,rect=getattr(s,"hr",None),keep=("spine","pelvis","clavicle","upperarm"),lift=False)
+        s.R=s.keep; s.stone(s.surf(1.305,4,.045),.019)
     def stone(s,at_,rad):
         n=unit(np.array([at_[0],at_[1]-.0,0.])); n=unit(n+[0,0,.10]); x=unit(np.cross([0,0,1.],n)); y=np.cross(n,x); a=np.linspace(0,2*np.pi,29); ring=lambda r,z: at_+np.outer(np.cos(a)*r,x)+np.outer(np.sin(a)*r,y)+n*z; P=np.array([ring(rad*k,z*rad) for k,z in((1.55,-.25),(1.50,.10),(1.25,.30),(1.02,.18))])[:, ::1]; r=Relief(300,60,.12,.02,True); k=np.abs(((r.U*12)%1)-.5); r.z+=.0012*(k<.3); M=s.mesh("harness"); keep=("spine_03","spine_02")
         for Q,c,g in((P,METAL,0),(np.array([ring(rad*np.cos(t),.15*rad+rad*.55*np.sin(t)) for t in np.linspace(0,np.pi/2*.98,8)]),GLOW,1)): q=Relief(200,80,.1,.04,True) if g else r; q.glow+=g*.55; q.tone+=g*(.18*(np.sin(q.U*2*np.pi*3+q.V*5)>.2)); N=grid_normals(Q,True); Q=Q if (N@n).mean()>-.0 and (N[len(N)//2]@n).mean()>=0 else Q[:,::-1]; sheet(M,s.A,Q,q,c,c,True,keep=keep,lift=False)
     def knees(s):
         for l in "lr":
             f=1 if l=="l" else -1; k=s.limb["leg_"+l][4][1]; a=np.linspace(-1,1,19); t=np.linspace(0,1,12)[:,None]; e=1-np.abs(a)
-            V=k-.060-.035*e+(.115+.075*e)*t; O=.024+.020*np.exp(-(a/.35)**2)*np.sin(np.pi*np.clip(t*1.05,0,1))+.008*np.exp(-(a/.08)**2); s.plate("knees",s.on("leg_"+l,V,a*58,O),STEEL,keep=("calf","thigh"))
-            V=k+.135+.030*(1-e)+(.27-.05*(1-e))*t; O=.030+.012*np.exp(-(a/.12)**2)+.004*np.sin(np.pi*t); s.plate("knees",s.on("leg_"+l,V,a*50,O),STEEL,keep=("calf",),mot=False,glow=(.12,.55))
-            s.strap("knees","leg_"+l,k+.20,.018,.032,("calf",)); s.strap("knees","leg_"+l,k+.33,.018,.030,("calf",))
+            V=k-.060-.035*e+(.115+.075*e)*t; O=.024+.020*np.exp(-(a/.35)**2)*np.sin(np.pi*np.clip(t*1.05,0,1))+.008*np.exp(-(a/.08)**2); s.plate("knees",s.on("leg_"+l,V,a*58,O-.007),STEEL,keep=("calf","thigh"))
+            V=k+.135+.030*(1-e)+(.27-.05*(1-e))*t; O=.030+.012*np.exp(-(a/.12)**2)+.004*np.sin(np.pi*t); s.plate("knees",s.on("leg_"+l,V,a*50,O-.008),STEEL,keep=("calf",),mot=False,glow=(.12,.55))
+            s.strap("knees","leg_"+l,k+.20,.018,.0235,("calf",)); s.strap("knees","leg_"+l,k+.33,.018,.0215,("calf",))
         s.strap("knees","leg_r",.24,.026,.016,("thigh",),.006)
     def gloves(s,v,tris,W,names):
         """A second skin over the hands."""
-        ix=[i for i,n in enumerate(names) if n.startswith(("hand","index","middle","ring","pinky","thumb"))]; k=W[:,ix].sum(1); t=tris[(k[tris]>.35).all(1)]; u=np.unique(t); m=np.full(len(v),-1); m[u]=np.arange(len(u)); from fit import normals
+        ix=[i for i,n in enumerate(names) if n.startswith(("hand","index","middle","ring","pinky","thumb"))]; k=W[:,ix].sum(1); near=np.minimum(*[np.linalg.norm(v-J["hand_"+l]-(J["lowerarm_"+l]-J["hand_"+l])*.12,axis=1) for l in "lr"]); k=np.maximum(k,near<.062); t=tris[(k[tris]>.35).all(1)]; u=np.unique(t); m=np.full(len(v),-1); m[u]=np.arange(len(u)); from fit import normals
         n=normals(v,tris)[u]; p=v[u]+n*.0016; r=Relief(500,300,.3,.18); r.tone+=.06*np.tanh(r.noise(.006,3)); r.z+=.0003*r.noise(.002,4); rect=s.A.put(r); side=(p[:,0]>0); uv=np.stack([rect[0]+rect[2]*(.1+.8*((np.abs(p[:,0])-.50)/.14)%1),rect[1]+rect[3]*np.clip((p[:,2]-.95)/.2,0.02,.98)],1); s.mesh("gloves").add(p,m[t],uv,LEATHER,LEATHER,W[u]/W[u].sum(1)[:,None],n)
 
     def sword(s,name,L,outline,seed,curve=0.0,wide=1.0):

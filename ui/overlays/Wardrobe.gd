@@ -71,9 +71,9 @@ func _ready() -> void:
 	_moods = UiKit.row([], 0)
 	_said = UiKit.fit("Drag to turn, pinch to come closer.", 13, UiKit.SOFT)
 	var foot: PanelContainer = PanelContainer.new()          # a white coat may stand behind these words
-	foot.add_theme_stylebox_override("panel", UiKit.box(Color(UiKit.SLATE, 0.62), Color(0, 0, 0, 0), 0, 0.0, 0))
-	foot.add_child(_moods)
-	var left: VBoxContainer = UiKit.col([_said, touch, foot], 2)
+	foot.add_theme_stylebox_override("panel", UiKit.box(Color(UiKit.SLATE, 0.86), Color(0, 0, 0, 0), 0, 0.0, 0))
+	foot.add_child(UiKit.col([UiKit.pad(_said, 8, 3, 8, 0), _moods], 0))
+	var left: VBoxContainer = UiKit.col([touch, foot], 2)
 	_tabs = UiKit.row([], 0)
 	_list = UiKit.scroll(Control.new())
 	var right: VBoxContainer = UiKit.col([_tabs, _list], 6)

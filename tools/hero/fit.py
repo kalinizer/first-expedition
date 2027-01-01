@@ -35,7 +35,7 @@ class Fit:
             s.bone.append(s.of.get(who.names[k],"pelvis"))
         sh=(A["upperarm_l"]+A["upperarm_r"])/2; hp=(A["thigh_l"]+A["thigh_r"])/2; B=at
         ws=(hp[2]+sh[2])/2+.01; s.zs=[hp[2]-.30,hp[2],ws,sh[2]-.10,sh[2],A["neck_01"][2],A["head"][2],A["head"][2]+.5]; up=.5*head
-        s.zt=[B["thigh_l"][2]-.29,B["thigh_l"][2],(B["thigh_l"][2]+B["upperarm_l"][2])/2+.01,B["upperarm_l"][2]-.107,B["upperarm_l"][2],B["neck_01"][2]-.006,B["head"][2]-.004,B["head"][2]-.004+up]
+        s.zt=[B["thigh_l"][2]-.29,B["thigh_l"][2],(B["thigh_l"][2]+B["upperarm_l"][2])/2+.01,B["upperarm_l"][2]-.107,B["upperarm_l"][2],B["neck_01"][2]-.006,B["head"][2]-.014,B["head"][2]-.014+up]
         s.xk=[1.14,1.12,1.06,1.22,B["upperarm_l"][0]/A["upperarm_l"][0]*.97,1.16,head,head]; s.yk=[1.12,1.12,1.02,1.20,1.20,1.18,head,head]; s.ys=[hp[1],hp[1],(hp[1]+sh[1])/2,sh[1],sh[1],A["neck_01"][1],A["head"][1],A["head"][1]]; s.yt=[-.004,-.004,-.006,-.012,-.012,-.012,-.030,-.030]
         for l in "lr":
             R=np.eye(3)

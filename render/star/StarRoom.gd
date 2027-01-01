@@ -2,11 +2,13 @@ class_name StarRoom extends SubViewport
 ## The room in which somebody finely made is looked at from close by: a key light that throws shadows, a lit edge from behind, a ring in the floor
 ## with the sign of the expedition, and dust in the air. It turns with a finger and comes closer with two.
 
-const VIEWS: Dictionary = {"whole": [Vector3(0.0, 0.93, 0.0), 5.05, 26.0], "bust": [Vector3(0.0, 1.50, 0.0), 2.25, 20.0], "face": [Vector3(0.0, 1.66, 0.0), 1.72, 17.0], "legs": [Vector3(0.0, 0.52, 0.0), 2.9, 22.0]}
+const VIEWS: Dictionary = {"whole": [Vector3(0.0, 0.88, 0.0), 5.45, 26.0], "bust": [Vector3(0.0, 1.49, 0.0), 2.55, 20.0], "face": [Vector3(0.0, 1.66, 0.0), 1.95, 17.0], "legs": [Vector3(0.0, 0.55, 0.0), 3.0, 22.0]}
+
+const STANCES: Dictionary = {"vigil": "ease", "ember": "shoulder", "reed": "plant"}          # every sword has a way to be held when nobody is near
 
 var people: LiveFigures
 var figure: StarFigure
-var state: String = "ready"                # the movement they make
+var state: String = "idle"                 # the movement they make
 var layers: Array[String] = ["star", "body_coat", "main_sword"]
 var turn: float = 0.35                     # which way they face, radians
 var off_side: float = 0.0                  # how far to the side they stand in the picture, in shares of its width
@@ -90,8 +92,7 @@ func wear(d: PackedByteArray) -> void:
 func look_at_them(view: String, at_once: bool = false) -> void:
 	_view = VIEWS[view]
 	var close: bool = view in ["bust", "face"]
-	state = "idle" if close else "ready"          # nobody holds a blade before the face they are having made
-	if figure.armed == close:
+	if figure.armed == close:                  # nobody holds a blade before the face they are having made
 		figure.armed = not close
 		figure.wear(figure.look)
 	near = 1.0
@@ -117,6 +118,8 @@ func _process(delta: float) -> void:
 	people.finish(delta)
 	var b: LiveFigures.Body = people._bodies["star"]
 	b.mesh.visible = false
+	figure.stance = STANCES[StarLook.pick(figure.look, "sword")] if figure.armed else "ease"
+	figure.posed = move_toward(figure.posed, 1.0 if act == "idle" else 0.0, delta * 4.0)
 	figure.follow(b)
 	var k: float = 1.0 - exp(-delta * 7.0)
 	for i: int in 3:
