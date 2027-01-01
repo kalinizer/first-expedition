@@ -98,6 +98,7 @@ var no_why: String = ""
 # --- at home, see Beds.gd and Mannerisms.gd ---
 var cot: int = -1                          # which bed is theirs, -1 before they have one
 var asks: Dictionary = {}                  # {dead, hour}: they asked who had their bed before them
+var first_words: String = ""               # what they said once, on arriving, see Quirks
 var changed: Dictionary = {}               # {kind, day}: how nearly dying shows, see Changed
 var wears: Dictionary = {}                 # {id, name, thing, visual}: something of a dead friend, see Keepsake
 var taken_up: Dictionary = {}              # {id, from}: a habit of a friend who died
@@ -111,7 +112,7 @@ const FIELDS: Array[String] = [
 	"injury_hours", "braced", "fused_skills", "feats", "hunger", "fatigue", "station", "activity", "kills",
 	"expeditions", "favorability", "taste", "taste_known", "last_gift_day", "terrace", "overtime", "guarded", "fed", "armour",
 	"injury_grade", "injury_care", "injury_from", "wound_count", "lasting_marks", "arrived_day", "memories", "taken_goal", "changes", "last_lost", "roads",
-	"lessons", "kept", "handed", "teaching", "unshown", "doing", "lately", "asked_day", "no_until", "no_why", "habits", "forming", "reads", "cot", "asks", "taken_up", "wears", "changed",
+	"lessons", "kept", "handed", "teaching", "unshown", "doing", "lately", "asked_day", "no_until", "no_why", "habits", "forming", "reads", "cot", "asks", "taken_up", "wears", "changed", "first_words",  
 ]
 
 
@@ -427,7 +428,7 @@ func mood() -> String:
 	return "worried" if stress >= 60.0 or worst_wound() > 0 or sanity < 45.0 else "calm"
 
 
-## Nobody wrote down a birthday. Everyone is grown.
+## Everyone is grown. The day they were born on is by their own calendar, see Quirks.
 func age() -> int:
 	var n: int = 19 + posmod(DeterministicStream.hash_text(hero_id + "age"), 24) + star_rank * 2
 	if trauma == "Mentor" or Dna.elder(visual):

@@ -19,6 +19,7 @@ func run() -> void:
 	_nearly()
 	_pleading()
 	_tomorrow()
+	_one_person()
 	Sound.muted = false
 	finished = true
 
@@ -320,3 +321,27 @@ func _tomorrow() -> void:
 	var s: GameSession = _dead_at_home(93)
 	var f: Dictionary = s.memorial.fallen.back()
 	check((f.get("tomorrow", []) as Array).size() >= 2, "the last page lists what they would have done", Tomorrow.page(f))
+
+
+func _one_person() -> void:
+	var s: GameSession = _home(8123, 20)
+	var h: HeroData = s.heroes[5]
+	check(h.first_words != "" and s.notes.any(func(n: Dictionary) -> bool: return str(n["text"]).contains(h.first_words)), "they say one thing on arriving", h.first_words)
+	var gone: HeroData = HeroData.from_dict(h.to_dict())
+	gone.hero_id = "gone"
+	s.memorial.record_death(gone, "Ashfall", s.clock.day(), "a goblin", 2, {})
+	check(Quirks.first_line(s.memorial.of("gone")).contains(h.first_words), "and it comes back on their last page")
+	var knacks: Dictionary = {}
+	var fears: Dictionary = {}
+	for o: HeroData in s.heroes:
+		knacks[Quirks.knack(s, o)["id"]] = true
+		fears[Quirks.fear(s, o)["id"]] = true
+	check(knacks.size() >= 7 and fears.size() >= 4, "small knacks and fears differ", "%d and %d" % [knacks.size(), fears.size()])
+	var spans: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/figures/man.json"))["spans"]
+	var none: Array = Quirks.table()["knacks"].filter(func(r: Dictionary) -> bool: return r.has("clip") and not spans.has(r["clip"]))
+	check(none.is_empty(), "each knack with a movement that exists", str(none))
+	var afraid: HeroData = s.heroes[1]
+	afraid.station = str(Quirks.fear(s, afraid)["station"])
+	afraid.stress = 10.0
+	Quirks.dawn(s)
+	check(afraid.stress > 10.0 - 6.5, "kept where the thing is, it wears on them", "%.1f" % afraid.stress)

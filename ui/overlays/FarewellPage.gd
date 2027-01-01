@@ -71,6 +71,8 @@ func _show() -> void:
 		words.add_child(UiKit.para(str(one["line"]), 15, soft))
 	for line: String in Blame.page(kept):
 		words.add_child(UiKit.para(line, 15, LostPage.RUST))
+	if Quirks.first_line(kept) != "":
+		words.add_child(UiKit.para(Quirks.first_line(kept), 15, soft))
 	_burial(words, str(d["id"]), kept, soft)
 	if Tomorrow.page(kept) != "":
 		words.add_child(UiKit.para(Tomorrow.page(kept), 15, soft))

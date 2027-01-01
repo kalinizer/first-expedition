@@ -13,6 +13,7 @@ const NEARER: float = 0.74             # old friends who stand side by side clos
 const WITHIN: float = 2.3              # friends standing this far apart or less step toward each other
 const TO_SUPPER: float = 1.7           # nobody dawdles to the table
 const EVENING: Array[int] = [16, 20, 21]
+const FIRE: Vector3 = Vector3(-5.6, LOW, 11.8)
 ## Where the half done work of each post lies, by the first standing place of what is done there.
 const WORK_AT: Dictionary = {"barracks": "Lounge", "yard": "Train", "smithy": "Craft", "mess": "Cook", "infirmary": "Heal", "workshop": "Build", "altar": "Compose", "tactics": "Study", "arena": "Spar", "dig": "Dig"}
 const PIPS: Dictionary = {"sweat": 0, "spark": 1, "eye": 2, "quarrel": 3, "sleep": 4, "bowl": 5, "pot": 6, "swords": 7, "words": 8, "candle": 9, "cloud": 10,
@@ -340,7 +341,7 @@ func _look_around(s: GameSession) -> void:
 	_asked_at = now
 	_habits.clear()
 	for h: HeroData in s.heroes:
-		_habits[h.hero_id] = Mannerisms.of(s, h).map(func(id: String) -> Dictionary: return Mannerisms.row(id))
+		_habits[h.hero_id] = Mannerisms.of(s, h).map(func(id: String) -> Dictionary: return Mannerisms.row(id)) + [Quirks.knack(s, h)]
 	_seats.clear()
 	var things: Array = []
 	var table: Array[Dictionary] = Supper.seats(s)
@@ -485,6 +486,8 @@ func _evening_out(h: HeroData) -> bool:
 
 ## A seat beside somebody who keeps it is not for just anybody.
 func _kept_from(h: HeroData, spot: Array) -> bool:
+	if (spot[0] as Vector3).distance_to(FIRE) < 2.4 and str(Quirks.fear(GameState.session, h).get("avoid", "")) == "fire":
+		return true                           # somebody who keeps away from the open fire
 	if spot[2] != "sit":
 		return false
 	var s: GameSession = GameState.session
@@ -1002,9 +1005,6 @@ func _draw(s: GameSession, h: HeroData, a: Dictionary, delta: float) -> void:
 	var habit: Dictionary = a.get("habit", {})
 	a["lean"] = (a.get("lean", Vector3.ZERO) as Vector3).move_toward(a.get("lean_to", Vector3.ZERO) if still else Vector3.ZERO, delta * 0.7)
 	pos += a["lean"]
-	if Changed.kind(h) == "limp" and state == "walk":
-		pos.y -= 0.11 * maxf(0.0, sin(_lived * 7.0))      # down on the bad leg
-		pos.x += 0.05 * sin(_lived * 7.0)
 	if habit.has("sway"):
 		pos.x += float(habit["sway"]) * sin(_lived * 2.4)
 	if not (a["path"] as Array).is_empty() or float(a["lane"]) != 0.0:
@@ -1072,7 +1072,7 @@ func _draw(s: GameSession, h: HeroData, a: Dictionary, delta: float) -> void:
 		cloth.visible = not doing in ["sleep", "cot", "sleep_rough"]
 		cloth.position = Vector3(pos.x, head.y - 0.38 * SIZE, pos.z)
 	if state == "walk":
-		state = ModularSpriteAssembler.gait(1.0, worn["leg"])
+		state = "limp_walk" if Changed.kind(h) == "limp" else ModularSpriteAssembler.gait(1.0, worn["leg"])
 	figures.add(h.hero_id, layers, worn["row"], draw_at, state, float(a["t"]), look, delta, flash, fade, 0.0, size,
 		shows.merged(worn["own"]))
 	# Marks over a head only when the Master can do something about it

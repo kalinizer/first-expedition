@@ -316,5 +316,185 @@
   },
   "supper": "Supper beside {who}.",
   "habit": "And as ever, {habit}"
- }
+ },
+ "first_words": [
+  "Is it morning here?",
+  "Somebody was calling me a moment ago.",
+  "I had my hands full. Where did it go?",
+  "Do not shut that.",
+  "How long was I standing there?",
+  "I can still smell rain.",
+  "Which of you is in charge? None of you?",
+  "I was in the middle of a sentence.",
+  "That was not my door.",
+  "Give me a moment. My ears are ringing.",
+  "I left something on the fire.",
+  "Is anybody else coming?",
+  "All right. All right. Where do I stand?",
+  "I did not say yes to anything.",
+  "You all look as lost as I feel.",
+  "Somebody tell them I will be late.",
+  "Why is the floor warm?",
+  "I had a coat.",
+  "Do not look at me like you know me.",
+  "Is this the part where somebody explains?",
+  "My shoes are dry. They were not dry.",
+  "I counted to three and it was bright.",
+  "Which way is the sea?",
+  "I am not staying long. Am I?"
+ ],
+ "first_said": "{who}, still in the light: \"{words}\"",
+ "first_page": "The first thing they said here: \"{words}\" They never said it again.",
+ "knacks": [
+  {
+   "id": "whistle",
+   "page": "Can whistle through two fingers, loud enough to turn every head.",
+   "doing": "whistles through two fingers",
+   "on": "idle",
+   "clip": "cast",
+   "sound": "breath",
+   "every": 55,
+   "lasts": 1.5
+  },
+  {
+   "id": "knots",
+   "page": "Ties knots nobody else can undo.",
+   "doing": "ties a knot and unties it",
+   "on": "table",
+   "clip": "chop",
+   "every": 47,
+   "lasts": 2
+  },
+  {
+   "id": "hair",
+   "page": "Cuts hair, evenly, with whatever is sharp.",
+   "doing": "snips at the air",
+   "on": "idle",
+   "clip": "stab",
+   "sound": "snap",
+   "every": 61,
+   "lasts": 2
+  },
+  {
+   "id": "bird",
+   "page": "Does one bird call so well that something once answered.",
+   "doing": "does a bird call",
+   "on": "any",
+   "sound": "breath",
+   "every": 73,
+   "lasts": 1.5
+  },
+  {
+   "id": "coin",
+   "page": "Can walk a coin across their knuckles.",
+   "doing": "walks a coin across their knuckles",
+   "on": "table",
+   "clip": "cast",
+   "sound": "clink",
+   "every": 41,
+   "lasts": 2
+  },
+  {
+   "id": "ears",
+   "page": "Can move their ears. Only the ears.",
+   "doing": "moves their ears",
+   "on": "table",
+   "face": "spin",
+   "every": 83,
+   "lasts": 1.5
+  },
+  {
+   "id": "fold",
+   "page": "Folds cloth into animals.",
+   "doing": "folds a cloth into something",
+   "on": "table",
+   "clip": "chop",
+   "every": 67,
+   "lasts": 2.5
+  },
+  {
+   "id": "balance",
+   "page": "Can balance a spoon on their nose for a long while.",
+   "doing": "balances a spoon",
+   "on": "table",
+   "clip": "cast",
+   "every": 71,
+   "lasts": 3
+  },
+  {
+   "id": "juggle",
+   "page": "Juggles three things, never four.",
+   "doing": "juggles three stones",
+   "on": "idle",
+   "clip": "cast",
+   "sound": "tap",
+   "every": 59,
+   "lasts": 2
+  },
+  {
+   "id": "drum",
+   "page": "Drums on anything that is flat.",
+   "doing": "drums on whatever is nearest",
+   "on": "table",
+   "clip": "chop",
+   "sound": "tap",
+   "knocks": 4,
+   "every": 37,
+   "lasts": 1.5
+  },
+  {
+   "id": "crack",
+   "page": "Can crack two nuts in one hand.",
+   "doing": "cracks two nuts in one hand",
+   "on": "table",
+   "clip": "attack",
+   "sound": "snap",
+   "every": 53,
+   "lasts": 1.5
+  },
+  {
+   "id": "weather",
+   "page": "Smells rain before anybody else.",
+   "doing": "sniffs the air",
+   "on": "idle",
+   "face": "sides",
+   "sound": "breath",
+   "every": 79,
+   "lasts": 2
+  }
+ ],
+ "fears": [
+  {
+   "id": "fire",
+   "page": "Keeps away from the open fire, and will not say why.",
+   "avoid": "fire",
+   "station": "mess"
+  },
+  {
+   "id": "anvil",
+   "page": "Flinches at iron on iron.",
+   "station": "smithy"
+  },
+  {
+   "id": "dark",
+   "page": "Does not like holes in the ground.",
+   "station": "dig"
+  },
+  {
+   "id": "height",
+   "page": "Will not look over an edge.",
+   "station": "arena"
+  },
+  {
+   "id": "blood",
+   "page": "Turns grey at the sight of a dressing being changed.",
+   "station": "infirmary"
+  },
+  {
+   "id": "dust",
+   "page": "Cannot bear the noise of a saw.",
+   "station": "workshop"
+  }
+ ],
+ "fear_stress": 3.0
 }

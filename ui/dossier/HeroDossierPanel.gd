@@ -241,6 +241,8 @@ func _story(c: VBoxContainer, s: GameSession, h: HeroData) -> void:
 	for line: String in [Changed.page(h), Blame.held_by(s, h)]:
 		if line != "":
 			ways.append(line)
+	ways.append(str(Quirks.knack(s, h)["page"]))
+	ways.append(str(Quirks.fear(s, h)["page"]))
 	var seat_for: String = Supper.keeps(s, h)
 	if seat_for != "":
 		ways.append(str(Supper.rules()["keeps_page"]).format({"who": s.hero(seat_for).given_name()}))

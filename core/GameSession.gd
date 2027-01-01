@@ -373,6 +373,7 @@ func _welcome(h: HeroData, by_road: bool = true) -> void:
 	if by_road:
 		Reputation.arrive(self, h)
 	Reading.arrive(self, h)
+	Quirks.arrive(self, h)
 	if Mastery.level(self, "welcome") > 0:
 		h.add_loyalty(Mastery.gives(self, "welcome"))
 	EventBus.hero_summoned.emit(h)
@@ -3863,6 +3864,7 @@ func _dawn(rng: DeterministicStream) -> void:
 	LastWish.dawn(self)
 	Keepsake.dawn(self)
 	Mourning.dawn(self)
+	Quirks.dawn(self)
 	Minds.dawn(self)
 	Arcs.look(self)
 	Vows.dawn(self)
