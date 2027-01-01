@@ -61,8 +61,7 @@ func _ready() -> void:
 	camera.make_current()
 	gestures = GestureReader.new()
 	add_child(gestures)
-	if OS.has_feature("mobile"):
-		add_child(Pace.new())
+	add_child(Pace.new())
 	_mend_picture()
 	gestures.tapped.connect(_on_tap)
 	gestures.held.connect(_on_hold)

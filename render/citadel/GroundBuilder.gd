@@ -320,6 +320,7 @@ static func _middle(k: CitadelKit, t: int, look: Dictionary, lamp: Color, rng: D
 	if t == 0:
 		_heart(k, ThreeTerraceCitadel.LANTERN_PLAZA, y, look, lamp, rng)
 		k.campfire(ThreeTerraceCitadel.moved(Vector3(-5.6, 0, 12.0)))      # where people sit of an evening
+		_stumps(k)
 		return
 	# Straight ahead first, and round the ward from there until there is room
 	var from: float = PI / 2.0 if t == 1 else -PI / 2.0
@@ -336,6 +337,15 @@ static func _middle(k: CitadelKit, t: int, look: Dictionary, lamp: Color, rng: D
 			else:
 				_head(into, Vector3(p.x, y, p.y), look, lamp, rng)
 			return
+
+
+## A sawn piece of trunk wherever somebody sits down in the open, or they would sit on air.
+static func _stumps(k: CitadelKit) -> void:
+	var n: int = 0
+	for at: Vector3 in CitadelCrowd.open_seats():
+		n += 1
+		k.drum(at - Vector3(0, 0.05, 0), 0.27 + 0.02 * (n % 3), 0.24 + 0.02 * (n % 2), 0.47, "logs", "planks", 9)
+		_take(Vector2(at.x, at.z), 0.5)
 
 
 ## Where the lanterns of the dead stand. They need the outer half of it, so only the middle may rise.

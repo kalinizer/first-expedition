@@ -84,6 +84,8 @@ var _feuds_in: float = 0.0
 var _lessons: Dictionary = {}          # hero id -> its place in "Lesson" above, or -1 for a lesson at a post
 var _said: Dictionary = {}             # hero id -> the words over their head
 var _talk: Dictionary = {}             # two people speaking to each other: {who: [id, id], lines, at, left}. One pair at a time
+var feelings: HomeFeelings = HomeFeelings.new()
+var _touched: String = ""
 var _quiet: float = 6.0                # seconds until somebody may begin
 var _board: SupperBoard
 var _seats: Dictionary = {}            # hero id -> seat, while the table is laid
@@ -214,6 +216,15 @@ static func moved(table: Dictionary, wish: String) -> Array:
 		var to: Vector3 = at + by + ThreeTerraceCitadel.ward_offset(at)
 		if to.y > -10.0:                                      # its building stands somewhere
 			out.append([to, ThreeTerraceCitadel.turned(at, s[1]), s[2]])
+	return out
+
+
+## Every place under the open sky where somebody sits down and no furniture of a building stands under them.
+static func open_seats() -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	for s: Array in moved(SPOTS, "Lounge") + moved(SPOTS, "Own") + moved(SPOTS, "Brood") + moved(KEEP_SPOTS, "Lounge"):
+		if s[2] == "sit" and not _too_close(s[0], out, 0.3):
+			out.append(s[0])
 	return out
 
 
@@ -497,6 +508,14 @@ func _process(real: float) -> void:
 	var delta: float = GameState.lobby_delta(real)
 	_lived += delta
 	_read += real if delta > 0.0 else 0.0
+	feelings.now += real                # a hand is felt in real time, also while the lobby stands still
+	var under: String = lifted if lifted != "" else selected
+	if under != _touched:
+		if _touched != "" and lifted == "" and actors.has(_touched):
+			feelings.lay_hand(_touched)     # let go again: a last look up
+		if under != "":
+			feelings.lay_hand(under)
+		_touched = under
 	marks.begin()
 	var eye: MasterCamera = get_viewport().get_camera_3d() as MasterCamera
 	# Over the whole home a person is a few dozen pixels tall: their joints move on in every second picture, their place in every one
@@ -530,6 +549,7 @@ func _process(real: float) -> void:
 			_feuds_in = 0.25
 			_pair_up(s)
 			_draw_together(s)
+			feelings.look_about(actors, s.bonds.ties)
 		_converse(s, real if delta > 0.0 else 0.0)
 		_sew_newcomers(s)
 		for h: HeroData in s.heroes:
@@ -932,11 +952,13 @@ func _draw(s: GameSession, h: HeroData, a: Dictionary, delta: float) -> void:
 	if not doing in ["sleep", "cot"]:
 		marks.shadow(Vector3(pos.x, pos.y if still else ThreeTerraceCitadel.height_at(pos.x, pos.z), pos.z) if h.hero_id != lifted else lifted_at, 0.48)
 	_speak(s, h, head, still and h.hero_id != lifted)
-	var mood: String = _face_of(h, a, doing)
+	var shows: Dictionary = {"worn": worn["dull"], "asleep": doing in ["sleep", "cot", "sleep_rough"], "calm": true}
+	feelings.face(h, actors, {"doing": doing, "state": state, "mate": a["mate"], "lifted": h.hero_id == lifted, "selected": h.hero_id == selected, "speaker": _speaker(),
+		"talks": not _talk.is_empty() and (_talk["who"] as Array).has(h.hero_id), "arrives": "" if arrivals.is_empty() else str(arrivals.keys()[0]), "sorrow": s.mourning.has(h.hero_id)}, shows)
 	if state == "walk":
 		state = ModularSpriteAssembler.gait(1.0, worn["leg"])
 	figures.add(h.hero_id, layers, worn["row"], draw_at, state, float(a["t"]), look, delta, flash, fade, 0.0, size,
-		{"mood": mood, "worn": worn["dull"], "asleep": doing in ["sleep", "cot", "sleep_rough"], "calm": true}.merged(worn["own"]))
+		shows.merged(worn["own"]))
 	# Marks over a head only when the Master can do something about it
 	if h.stress >= 85.0:
 		_pip_rows.append([head, "sweat"])
@@ -995,17 +1017,9 @@ static func _dressed_for(worn: Dictionary, doing: String) -> Array[String]:
 	return known[doing]
 
 
-## What their face says while they stand still, for sheets that can draw it.
-static func _face_of(h: HeroData, a: Dictionary, doing: String) -> String:
-	if a["mate"] != "":
-		return "angry"
-	if doing == "lifted":
-		return "shocked"
-	if h.stress >= 70.0 or doing in ["kneel", "cot"]:
-		return "worried"
-	if h.fatigue >= 75.0:
-		return "tired"
-	return "glad" if doing in ["eat", "talk"] and h.stress < 40.0 else ""
+## Who is speaking at this moment, or "".
+func _speaker() -> String:
+	return "" if _talk.is_empty() else str(_talk["lines"][_talk["at"]]["who"])
 
 
 static func _only(layers: Array[String], starts: Array) -> Array[String]:
@@ -1033,10 +1047,12 @@ static func _with_tool(layers: Array[String], tool_layer: String) -> Array[Strin
 
 func _put_pips() -> void:
 	var n: int = mini(_pip_rows.size(), _pips.instance_count)
+	var eye: MasterCamera = get_viewport().get_camera_3d() as MasterCamera
+	var near: float = clampf(eye.distance / 34.0, 0.34, 1.0) if eye != null else 1.0          # from close by one sees what they do: the sign only says it again
 	for i: int in n:
 		var bob: float = 0.06 * sin(_lived / 0.24 + i)
 		_pips.set_instance_transform(i, Transform3D(Basis.IDENTITY, (_pip_rows[i][0] as Vector3) + Vector3(0, bob, 0)))
-		_pips.set_instance_custom_data(i, Color(float(PIPS[_pip_rows[i][1]]), _pip_rows[i][2] if _pip_rows[i].size() > 2 else 0.85, 0, 0))
+		_pips.set_instance_custom_data(i, Color(float(PIPS[_pip_rows[i][1]]), (_pip_rows[i][2] if _pip_rows[i].size() > 2 else 0.85) * near, 0, 0))
 	_pips.visible_instance_count = n
 
 
