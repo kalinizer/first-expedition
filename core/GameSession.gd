@@ -2849,7 +2849,8 @@ func _bury(u: CombatUnit, floor_num: int, r: Dictionary) -> void:
 	r["dead"].append({"id": h.hero_id, "name": h.hero_name, "killer": killer, "visual": h.visual.duplicate(), "star": h.star_rank})
 	memorial.record_death(h, world_of(h).world_name, clock.day(), "Killed by %s, %s" % [killer, SideDoors.name_of(floor_num)], floor_num, {
 		"spot": [snappedf(u.pos.x, 0.1), snappedf(u.pos.y, 0.1)],
-		"killer": killer, "how": (Grief.how(h, killer, raid) + (" " + str(Enough.table()["text"]["died"]) if Enough.last_time(h) else "") + " " + Officers.for_the_wall(self, h) + " " + Reading.for_the_wall(self, h)).strip_edges(), "last_words": Grief.last_words(h), "mourners": _grieve(h, killer),
+		"killer": killer, "how": (Grief.how(h, killer, raid) + (" " + str(Enough.table()["text"]["died"]) if Enough.last_time(h) else "") + " " + Officers.for_the_wall(self, h) + " " + Reading.for_the_wall(self, h)).strip_edges(),
+		"page": Grief.page(h, killer, raid), "last_words": Grief.last_words(h), "mourners": _grieve(h, killer),
 		"unfinished": "" if Nature.goal_done(h) else str(Nature.goal(h)["left"]), "bed": h.terrace}.merged(Enough.for_the_wall(h)))
 	if one_world and (r["dead"] as Array).size() == 1:      # once an expedition, however many it was
 		say("As they do in %s: %s" % [world["name"], str(world["dead"])], "bond")

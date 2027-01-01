@@ -113,6 +113,86 @@ static func how(h: HeroData, killer: String, sim: CombatSimulator) -> String:
 	return ("%s %s" % [t[form], extra]).strip_edges().format({"killer": by, "Killer": killer.left(1).to_upper() + killer.substr(1), "dead": h.given_name(), "when": when})
 
 
+## At most three short lines for the page of the dead. Old rows without the new fields keep their old sentence.
+static func page_of(row: Dictionary) -> Array[String]:
+	var out: Array[String] = []
+	for line: Variant in row.get("page", []):
+		if str(line) != "":
+			out.append(str(line))
+	if not out.is_empty():
+		return out
+	var how: String = str(row.get("how", ""))
+	if how != "":
+		out.append(how)
+		return out
+	var killer: String = str(row.get("killer", row.get("cause", "")))
+	if killer != "":
+		out.append(killer)
+	return out
+
+
+## The three lines, from the death the fight wrote down. What was not recorded is left out.
+static func page(h: HeroData, killer: String, sim: CombatSimulator) -> Array[String]:
+	var t: Dictionary = rules()["page"]
+	var death: Dictionary = {}
+	for e: Dictionary in sim.timeline:
+		if e["kind"] == "death" and e["hero"] == h.hero_id:
+			death = e
+			break
+	var lines: Array[String] = []
+	if killer == "the closing portal":
+		lines.append(str(t["portal"]).format({"dead": h.given_name()}))
+	elif killer.begins_with("the "):
+		lines.append(str(t["ground"]).format({"killer": killer.left(1).to_upper() + killer.substr(1), "dead": h.given_name()}))
+	else:
+		var by: String = killer
+		if killer.begins_with("the "):
+			by = killer
+		else:
+			by = Tables.a_or_an(killer)
+			by = by.left(1).to_upper() + by.substr(1)
+			for u: CombatUnit in sim.units:
+				if u.boss and u.label == killer:
+					by = "The " + killer
+		var part: String = str((t["parts"] as Dictionary).get(str(death.get("part", "")), ""))
+		var with: String = str((t["with"] as Dictionary).get(str(death.get("with", "")), ""))
+		if part != "" and with != "":
+			lines.append(str(t["blow"]).format({"killer": by, "dead": h.given_name(), "part": part, "with": with}))
+		elif part != "":
+			lines.append(str(t["blow_part"]).format({"killer": by, "dead": h.given_name(), "part": part}))
+		else:
+			lines.append(str(t["blow_plain"]).format({"killer": by, "dead": h.given_name()}))
+	var before: Array[String] = []
+	if float(death.get("alone", 0.0)) >= 8.0:
+		before.append(str(t["alone"]).format({"n": maxi(1, roundi(float(death["alone"])))}))
+	if bool(death.get("winded", false)):
+		before.append(str(t["breath"]))
+	if death.has("was") and float(death["was"]) < 0.85:
+		before.append(str(t["hurt"]))
+	if sim.timeline.any(func(e: Dictionary) -> bool: return e["kind"] == "refusal" and e.get("hero", "") == h.hero_id):
+		before.append(str(t["refused"]))
+	if bool(death.get("ordered", false)):
+		before.append(str(t["ordered"]))
+	if not before.is_empty():
+		lines.append(" ".join(before.slice(0, 2)))
+	var doing: Array = death.get("doing", [])
+	if doing.is_empty() and death.has("near"):
+		for id: Variant in death["near"]:
+			for u: CombatUnit in sim.units:
+				if u.hero != null and u.hero.hero_id == str(id):
+					doing.append({"name": u.label, "state": u.state})
+	if not doing.is_empty():
+		var a: Dictionary = doing[0]
+		var verb: String = str((t["doing"] as Dictionary).get(str(a.get("state", "")), "standing"))
+		if doing.size() == 1:
+			lines.append(str(t["near_one"]).format({"who": a.get("name", ""), "doing": verb}))
+		else:
+			var b: Dictionary = doing[1]
+			var verb2: String = str((t["doing"] as Dictionary).get(str(b.get("state", "")), "standing"))
+			lines.append(str(t["near_two"]).format({"who": a.get("name", ""), "doing": verb, "who2": b.get("name", ""), "doing2": verb2}))
+	return lines.slice(0, 3)
+
+
 static func funeral_row(kind: String) -> Dictionary:
 	return (rules()["funeral"] as Dictionary).get(kind, {})
 

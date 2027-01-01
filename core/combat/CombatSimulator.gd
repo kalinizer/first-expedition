@@ -1024,6 +1024,7 @@ func _tick_timers(u: CombatUnit, dt: float) -> void:
 	CombatRules.steady(u, dt)
 	if u.team == 0:
 		_breathe(u, dt)
+		u.alone = 0.0 if WarBand.beside(self, u, Lived.NEAR) > 0 else u.alone + dt
 	elif u.bleed > 0.0 and u.active():
 		var lost: float = minf(u.bleed, (u.bleed / BLEED_TIME + 1.0) * dt)
 		u.bleed -= lost
@@ -3105,6 +3106,9 @@ func _hurt(t: CombatUnit, raw: float, by: CombatUnit, heavy: bool) -> void:
 	var was: float = t.ratio()
 	t.hp -= dmg
 	Lived.hurt(self, t, by, heavy, was, dmg)
+	t.last_part = part
+	t.last_with = hand_kind(by) if by.hero != null else Wounds.harm_of(by.kind)
+	t.last_was = was
 	if solid == 1.0:                     # what was blocked wears them down, but it has broken nothing: that is what the shield is for
 		Anatomy.take(t, part, dmg)
 	events.append({"t": "hurt", "uid": t.uid, "by": by.uid, "amount": roundi(dmg), "part": part, "from": Anatomy.way_from(by, t), "heavy": heavy})
@@ -3154,9 +3158,14 @@ func _kill_hero(t: CombatUnit, killer: String, by: int = -1) -> void:
 	t.hp = 0.0
 	t.set_state("death", true)
 	events.append({"t": "hero_die", "uid": t.uid})
+	var struck: CombatUnit = unit(by)
 	timeline.append({"at": time, "kind": "death", "hero": t.hero.hero_id, "name": t.label, "killer": killer, "by": by,
 		"near": in_it(0).filter(func(a: CombatUnit) -> bool: return a != t and a.pos.distance_to(t.pos) <= SEES).map(func(a: CombatUnit) -> String: return a.hero.hero_id),
-		"idle": in_it(0).filter(func(a: CombatUnit) -> bool: return a != t and a.pos.distance_to(t.pos) <= SEES / 2.0 and a.ratio() >= 0.75).map(func(a: CombatUnit) -> String: return a.hero.hero_id), "fear": t.fear})
+		"idle": in_it(0).filter(func(a: CombatUnit) -> bool: return a != t and a.pos.distance_to(t.pos) <= SEES / 2.0 and a.ratio() >= 0.75).map(func(a: CombatUnit) -> String: return a.hero.hero_id), "fear": t.fear,
+		"part": t.last_part if struck != null else "", "with": t.last_with if struck != null else "", "was": t.last_was if struck != null else t.lowest,
+		"winded": t.winded, "alone": t.alone, "ordered": t.order_left > 0.0,
+		"doing": in_it(0).filter(func(a: CombatUnit) -> bool: return a != t and a.pos.distance_to(t.pos) <= SEES).map(func(a: CombatUnit) -> Dictionary:
+			return {"id": a.hero.hero_id, "name": a.label, "state": a.state})})
 	t.hidden = false
 	drops.append({"hero": t.hero.hero_id, "at": t.pos, "taken": false})
 	Lived.fell(self, t, by)

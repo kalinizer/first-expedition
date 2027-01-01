@@ -104,6 +104,10 @@ var parts: Dictionary = {}      # what each part of the body has taken in this f
 var gave: Dictionary = {}       # the parts that took too much in this fight, and by whose blow. See Anatomy.gives
 var bound_up: Dictionary = {}   # and those a strip of cloth has made good again. They do not give twice
 var lived: Dictionary = {}      # what this fight has been like for them so far, see Lived. Written, never read by the fight
+var last_part: String = ""     # where the last blow landed, see Anatomy. Written for the page of the dead
+var last_with: String = ""     # and with what: a weapon kind, or the harm a monster does
+var last_was: float = 1.0      # health ratio before that blow
+var alone: float = 0.0         # seconds with no friend near, see Lived.NEAR
 
 const FIELDS: Array[String] = [
 	"uid", "team", "kind", "label", "boss", "leader", "pos", "last_pos", "facing", "radius", "hp", "max_hp", "power",
@@ -113,6 +117,7 @@ const FIELDS: Array[String] = [
 	"special_cd", "dodge_plan", "dodge_left", "damage_dealt", "helped", "slot", "slot_left", "scavenged", "hidden", "ambush",
 	"scavenged_hits", "path_i", "waited", "block_id", "lurker", "cornered", "sway", "saved_by", "saw", "worst_by", "worst_name", "beside", "wind", "winded", "band", "elite", "bound", "bleed",
 	"footing", "shield_down", "held_by", "arrows", "aim_part", "chain_by", "bleed_by", "watch", "scars", "cold", "lived", "borrowed", "way_on", "way_left", "parts", "gave", "bound_up",
+	"last_part", "last_with", "last_was", "alone",
 ]
 
 

@@ -60,6 +60,32 @@
     "alone": "There was nobody left to help.",
     "first": "The others kept their line."
   },
+  "_page_note": "The page of the dead: at most three short lines, only from what the fight wrote down. Missing fields are left out.",
+  "page": {
+    "blow": "{killer} hit {dead} in the {part} with {with}.",
+    "blow_part": "{killer} hit {dead} in the {part}.",
+    "blow_plain": "{killer} killed {dead}.",
+    "portal": "The portal closed on {dead}.",
+    "ground": "{killer} took {dead}.",
+    "alone": "Alone for {n} seconds.",
+    "breath": "No breath left.",
+    "hurt": "Already hurt.",
+    "refused": "Had refused.",
+    "ordered": "You had ordered them there.",
+    "near_one": "{who} was near, {doing}.",
+    "near_two": "{who} was near, {doing}; {who2} {doing2}.",
+    "parts": {"head": "head", "body": "body", "arm_r": "right arm", "arm_l": "left arm", "leg_r": "right leg", "leg_l": "left leg"},
+    "with": {
+      "sword": "a sword", "spear": "a spear", "dagger": "a dagger", "axe": "an axe", "bow": "a bow", "staff": "a staff",
+      "hammer": "a hammer", "twin": "twin blades", "crossbow": "a crossbow", "wand": "a wand", "fists": "fists",
+      "satchel": "a satchel", "bulwark": "a shield", "banner": "a banner", "club": "a club",
+      "cut": "a blade", "blow": "a club", "arrow": "an arrow", "bite": "teeth", "fire": "fire"
+    },
+    "doing": {
+      "walk": "walking", "idle": "standing", "attack": "striking", "weapon_swing": "striking", "hit": "reeling",
+      "block": "guarding", "death": "falling", "panic": "running", "flee": "running"
+    }
+  },
   "grief": {
     "kin":        {"stress": 26, "loyalty": -11.0, "hours": 96, "weight": 1.0, "composure": 0, "lines": [
       "{who} asked for {dead}'s boots, and is wearing them. They do not fit.",
