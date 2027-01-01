@@ -182,6 +182,7 @@ func _comes(s: ArenaSet, what: String, prop: bool) -> bool:
 func _drawn() -> void:
 	var host: Node3D = Node3D.new()
 	var s: ArenaSet = ArenaSet.build(host, _place(1, 4), 12.0)
+	check(s.world.is_empty() and s.dust().a > 0.0, "a floor from before accounts had a world still raises dust")
 	check(not _comes(s, "no such thing", true) and not _comes(s, "no such thing", false), "a word nobody knows draws nothing")
 	var props: Dictionary = {}
 	var leaves: Dictionary = {}

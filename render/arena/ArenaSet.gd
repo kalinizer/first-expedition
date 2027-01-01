@@ -14,6 +14,7 @@ const DOODAD: Dictionary = {"grass_a": 0, "grass_b": 1, "grass_c": 2, "dry_a": 3
 
 var look_name: String
 var look: Dictionary
+const PLAIN: Dictionary = {"grass": Color("6f7a45"), "soil": Color("7d6548"), "rock": Color("7c7871"), "leaf": Color("5f7340")}      # for accounts from before floors had a world
 var world: Dictionary = {}                  # what the account's own world makes of this floor, see TowerWorld. {} in old accounts
 var light: Dictionary
 var env: Environment
@@ -420,11 +421,11 @@ func dust() -> Color:
 
 ## How bright the ground is to the eye, 0 to 1, roughly: its colour times the light on it.
 func ground_light() -> float:
-	return (world["ground"]["soil"] as Color).get_luminance() * (float(light["ambient_energy"]) + 0.8 * float(light["sun_energy"]))
+	return _dye("soil").get_luminance() * (float(light["ambient_energy"]) + 0.8 * float(light["sun_energy"]))
 
 
 func _dye(part: String) -> Color:
-	var c: Color = world["ground"][part]
+	var c: Color = (world.get("ground", PLAIN) as Dictionary)[part]
 	c.a = 0.25 if look_name == "warlord_hall" else {"grass": 0.78, "soil": 0.62, "rock": 0.62, "leaf": 0.85}[part]
 	return c
 
