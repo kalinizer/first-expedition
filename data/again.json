@@ -1,0 +1,188 @@
+{
+ "_note": "Reasons to open the game again: core/citadel/HouseName.gd, core/tower/Weekly.gd, core/world/Earlier.gd, core/citadel/SmallWorks.gd, core/citadel/Today.gd (stopping).",
+ "titles": {
+  "_order": [
+   "empty",
+   "closed",
+   "nobody",
+   "red",
+   "long",
+   "open",
+   "road",
+   "first",
+   "town",
+   "quiet"
+  ],
+  "empty": {
+   "name": "The empty house",
+   "why": "Everybody is gone. The lamps burn because nobody is there to put them out.",
+   "say": "They call it the empty house now."
+  },
+  "closed": {
+   "name": "The house that does not call",
+   "why": "Nobody has been called for {n} days.",
+   "say": "Nobody new has come for {n} days. They say this house does not call any more."
+  },
+  "nobody": {
+   "name": "The house that lost nobody",
+   "why": "{n} days, {f} floors, and no name on the wall.",
+   "say": "Not one name on the wall after {n} days. It is being said elsewhere, and not everybody believes it."
+  },
+  "red": {
+   "name": "The red altar",
+   "why": "{n} people were laid on the altar here.",
+   "say": "They have a name for this house now, on account of the altar."
+  },
+  "long": {
+   "name": "The long wall",
+   "why": "{n} names, and room is getting short.",
+   "say": "There is a name for this house now. The long wall."
+  },
+  "open": {
+   "name": "The open door",
+   "why": "{n} people have been called, and most of them are still here.",
+   "say": "Whoever is called, they say, hopes it is to here."
+  },
+  "road": {
+   "name": "The house that goes back",
+   "why": "{n} of the dead were carried home.",
+   "say": "It is told elsewhere that this house goes back for its dead."
+  },
+  "first": {
+   "name": "The house on the stair",
+   "why": "{f} floors in {n} days. Others take twice as long.",
+   "say": "{f} floors in {n} days. They call it the house on the stair."
+  },
+  "town": {
+   "name": "The town under the Tower",
+   "why": "{n} people live outside the wall who never have to go up.",
+   "say": "There are more people outside the wall than inside it. Somebody has started calling it a town."
+  },
+  "quiet": {
+   "name": "A house like others",
+   "why": "Nobody has given it a name yet. They will."
+  }
+ },
+ "title_rules": {
+  "every": 7,
+  "nobody_days": 21,
+  "nobody_floors": 5,
+  "closed": 16,
+  "closed_people": 4,
+  "red": 3,
+  "long": 14,
+  "open": 20,
+  "road": 4,
+  "first": 3.2,
+  "first_floors": 8,
+  "town": 18
+ },
+ "weekly": {
+  "title": "The stair of the week",
+  "say": "One floor, five people who are not yours, one try. Everybody who plays this week gets the same floor and the same five.",
+  "floors": [
+   5,
+   6,
+   8,
+   9,
+   11,
+   12,
+   14
+  ],
+  "names": [
+   "a long Monday",
+   "the other staircase",
+   "whose boots are these",
+   "no second helping",
+   "quiet, please",
+   "the landlord's floor",
+   "a debt of five",
+   "what the cat saw",
+   "left at the well",
+   "count them again",
+   "the short candle",
+   "somebody else's war"
+  ],
+  "done": "Done for this week. It stays done: one try.",
+  "clear": "Cleared in {s} seconds. {n} of 5 were still standing.",
+  "lost": "Not cleared. {n} of 5 were still standing after {s} seconds.",
+  "left": "You went up and did not finish it.",
+  "next": "The next one opens in {d}."
+ },
+ "earlier": {
+  "every": 9,
+  "from_day": 4,
+  "alive": [
+   "There was a house before this one. {house}. They got as far as Floor {floor}. {n} lived there.",
+   "My people told of a {house}. {n} at the table, and the lamps were lit every evening."
+  ],
+  "dead": [
+   "In {house} there was a {name}. Floor {last}. They still say it when a cup falls.",
+   "{dead} names on the wall in {house}. The first was {first}. I do not know who told me.",
+   "They say that in {house} they left a place at the table for {name}. I do not know if it was ever taken."
+  ],
+  "none": [
+   "Nobody ever died in {house}, they say. I do not believe that one.",
+   "{house} went dark one evening with everybody in it, all alive. That is how the story goes."
+  ],
+  "well": [
+   "{house} ended well. I heard that. They went out by the door, all of them, and somebody had put the kettle on.",
+   "They all went home from {house}. Somebody locked up. That is the whole story, and I like it."
+  ],
+  "say": "{a} told an old story at the fire, about a house called {house}."
+ },
+ "works": {
+  "chance": 0.5,
+  "rest": 2,
+  "from": 8,
+  "to": 18,
+  "keep": 6,
+  "kinds": {
+   "roof": {
+    "hours": 7,
+    "do": "Mending the small roof",
+    "begun": "{a} has gone up with a bundle of shingles. Seven rows, they say.",
+    "done": "The small roof is whole. {a} came down and looked at it for a while.",
+    "talent": "carpentry"
+   },
+   "bed": {
+    "hours": 5,
+    "do": "Putting in a bed of flowers",
+    "begun": "{a} is digging, and will not say what for.",
+    "done": "It is a bed of flowers. {a} has put a string round it, for feet.",
+    "talent": "cooking"
+   },
+   "scarf": {
+    "hours": 8,
+    "do": "Knitting",
+    "begun": "{a} has found wool. It is going to be long.",
+    "done": "The scarf is finished. {a} hung it over the rail for whoever is cold.",
+    "talent": "alchemy"
+   },
+   "house": {
+    "hours": 4,
+    "do": "Building a house for birds",
+    "begun": "{a} asked for six small boards.",
+    "done": "There is a house for birds on a pole. {a} says they will come. They are only late.",
+    "talent": "carpentry"
+   },
+   "bench": {
+    "hours": 6,
+    "do": "Making a bench",
+    "begun": "{a} is making a bench. For two, so far.",
+    "done": "There is a new bench. {a} sat down on it first, carefully.",
+    "talent": "carpentry"
+   }
+  }
+ },
+ "stop": {
+  "after": "That is a good place to stop. Nobody is waiting for an answer, and everything is written down.",
+  "evening": "It is evening and nothing is open. If you want to go, this is a good moment.",
+  "seconds": 150
+ },
+ "lights": {
+  "every": 5,
+  "first": "From the wall there is a light to be seen out there that was not there yesterday. Nobody went to light it.",
+  "more": "There are {n} lights out there by now, one for every floor that is quiet. Nobody has seen who lights them."
+ }
+}

@@ -1,0 +1,22 @@
+{
+ "_note": "core/citadel/Week.gd. days: what each of the seven is, counted from the first day at home; 0 is the day they came. from, to: hours it is seen. carts: how much more the market brings on its day. shared: rations a head the long supper takes, and least: what has to be left in the kitchen for it. ease: stress it takes. pull: on the day of rest, from noon on, how much less work calls and how much more the rest of life does. Whoever was asked for long shifts, or ordered to drill, still works.",
+ "on": true,
+ "from_day": 3,
+ "days": ["", "", "market", "", "supper", "", "rest"],
+ "names": {"market": "Market day", "supper": "The long supper", "rest": "Day of rest", "": ""},
+ "rules": {"from": 9, "to": 15, "at_stalls": 4, "carts": 2.5, "people": 4, "shared": 0.25, "least": 12, "ease": 5, "noon": 12, "evening": 21, "less": 0.55, "more": 0.16},
+ "short": {"market": "Carts from outside until three. There is more to buy, and food is cheaper", "supper": "Everybody at one table this evening", "rest": "No work after noon, unless you ask for it"},
+ "market": {
+  "do": ["At the carts", "It is market day."],
+  "over": ["How much for two?", "That is not wool. I know wool.", "They had this where I come from. Nearly.", "Just looking.", "He says it is from the coast. I do not think he has seen one.", "Hold this. No, hold it."],
+  "gift": ["{a} bought {thing} at the carts, and gave it to {b} without a word.", "{a} haggled half an hour over {thing}. It was for {b}.", "{b} found {thing} on their bed. {a} says it was not them."],
+  "things": ["a comb", "a small knife", "two buttons", "a ribbon", "a bag of walnuts", "a tin cup", "a pair of laces", "a cake of soap", "a whistle", "a needle and thread"]
+ },
+ "supper": {
+  "say": ["Everybody ate at one table tonight. {a} passed the bread twice round.", "The long supper. {a} told the story about the boots, and {b} finished it.", "Nobody got up from the table before nine. {a} washed up alone, and was heard humming."],
+  "poor": "It is the evening of the long supper, and there is not enough in the kitchen for it."
+ },
+ "rest": {
+  "say": ["Day of rest. From noon on the tools lie where they are.", "Nobody works after noon today. {a} has gone to look at nothing in particular.", "It is the seventh day. {a} slept in, and was let."]
+ }
+}

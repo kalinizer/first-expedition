@@ -3,7 +3,7 @@ class_name LastDoor extends RefCounted
 ## can go home through it, or it is nailed shut, or somebody who has read the Book of Reverse Heaven stands in it and holds what is left of
 ## the world where it is. It is asked once and answered once. The page at the end is made of what really happened and is kept.
 ## The stair goes on: no floor above is needed, and none is promised. Words: data/ending.json.
-##   GameSession.ending  {last: day it was asked, chose, day, who, went: [names], page: [lines]}
+##   GameSession.ending  {last: day it was asked, chose, day, who, went: [names], page: [lines]}, and what GoingHome adds
 
 
 static func table() -> Dictionary:
@@ -65,8 +65,12 @@ static func answered(s: GameSession, e: Dictionary, asked: Dictionary) -> void:
 	var went: Array = []
 	var text: Dictionary = table()["text"]
 	var keeper: HeroData = holder(s)
+	var where: Array = []
 	match how:
 		"home":
+			var leaving: Array[HeroData] = []
+			leaving.assign((asked.get("go", []) as Array).map(func(id: String) -> HeroData: return s.hero(id)).filter(func(h: HeroData) -> bool: return h != null))
+			where = GoingHome.all_of(s, leaving.slice(0, maxi(0, s.heroes.size() - 1)))
 			for id: String in asked.get("go", []):
 				var h: HeroData = s.hero(id)
 				if h != null and s.heroes.size() > 1:
@@ -82,7 +86,7 @@ static func answered(s: GameSession, e: Dictionary, asked: Dictionary) -> void:
 			if keeper == null:
 				return
 			s.say(str(text["hold"]).format({"name": keeper.given_name()}), "good")
-	s.ending = {"chose": how, "day": s.clock.day(), "who": keeper.hero_name if how == "hold" else "", "went": went}
+	s.ending = {"chose": how, "day": s.clock.day(), "who": keeper.hero_name if how == "hold" else "", "went": went, "where": where}
 	if how == "hold":
 		s._remove(keeper)
 		s.bonds.forget(keeper.hero_id)
@@ -112,6 +116,7 @@ static func _page(s: GameSession) -> Array:
 	if s.book.has("who"):
 		out.append(str(t["book"]).format({"name": s.book["name"], "day": s.book["day"]}))
 	var how: String = chosen(s)
+	out.append_array((s.ending.get("where", []) as Array).map(func(w: Dictionary) -> String: return w["line"]))
 	out.append(str(t[how]).format({"who": _names(s.ending["went"]), "name": s.ending["who"], "n": s.heroes.size(), "world": _world(s)}))
 	if WhyUs.at_the_door(s, how == "home") != "":
 		out.append(WhyUs.at_the_door(s, true))

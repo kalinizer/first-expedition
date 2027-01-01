@@ -12,6 +12,7 @@ static var shaking: bool = true             # "Camera shake" in Settings
 @export var min_distance: float = 14.0
 @export var max_distance: float = 46.0
 
+var pitch: float = PITCH                     # only PhotoMode changes it
 var focus: Vector3 = Vector3.ZERO
 var distance: float = 34.0
 var goal_focus: Vector3 = Vector3.ZERO
@@ -47,7 +48,7 @@ func _process(delta: float) -> void:
 
 
 func _place() -> void:
-	var a: float = deg_to_rad(PITCH)
+	var a: float = deg_to_rad(pitch)
 	var jolt: Vector3 = Vector3(sin(Time.get_ticks_msec() * 0.071), cos(Time.get_ticks_msec() * 0.053), 0) * shake * shake * (0.35 if shaking else 0.0)
 	position = focus + Vector3(0, sin(a), cos(a)) * distance + jolt
 	rotation = Vector3(-a, 0, 0)
@@ -56,7 +57,7 @@ func _place() -> void:
 ## How far the ground goes by under a finger that moves this much.
 func on_ground(screen_delta: Vector2) -> Vector3:
 	var per_pixel: float = 2.0 * distance * tan(deg_to_rad(fov / 2.0)) / get_viewport().get_visible_rect().size.y
-	return Vector3(screen_delta.x, 0.0, screen_delta.y / sin(deg_to_rad(PITCH))) * per_pixel
+	return Vector3(screen_delta.x, 0.0, screen_delta.y / sin(deg_to_rad(pitch))) * per_pixel
 
 
 ## at_once: the picture goes with the finger, instead of coming after it. Returns how far it really went.

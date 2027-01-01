@@ -462,6 +462,7 @@ static func comes_back(s: GameSession, real: float) -> void:
 
 ## Nothing that was due runs out while nobody was there to do anything about it.
 static func wait_for_you(s: GameSession, hours: int) -> void:
+	s.hearth["waited"] = int(s.hearth.get("waited", 0)) + hours
 	if s.decision.has("asked"):
 		s.decision["asked"] = int(s.decision["asked"]) + hours
 	if Strike.on(s) and int(s.strike["until"]) == 0:

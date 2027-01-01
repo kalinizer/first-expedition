@@ -319,6 +319,12 @@ func _press(text: String) -> void:
 		for l: Node in b.find_children("*", "Label", true, false):
 			words += " " + (l as Label).text
 		if words.to_lower().contains(text.to_lower()) and not b.disabled:
+			var over: Node = b.get_parent()
+			while over != null:                     # a finger would scroll there first
+				if over is ScrollContainer:
+					(over as ScrollContainer).ensure_control_visible(b)
+					await _frames(3)
+				over = over.get_parent()
 			await _touch_tap(b.get_global_rect().get_center() * root.content_scale_factor)
 			return
 	printerr("No button: ", text)

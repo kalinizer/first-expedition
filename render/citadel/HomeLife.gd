@@ -60,6 +60,13 @@ func look(s: GameSession, busy: Callable, bed_of: Callable) -> Dictionary:
 					k.bench(_tub + Vector3(1.25, 0, 0.2), 0.7)
 					k.box(_tub + Vector3(1.25, 0.42, 0.2), Vector3(0.4, 0.16, 0.3), "linen", "linen")
 					any = true
+			"work":
+				var i: int = int(SmallWorks.now(s)["at"])
+				if i < HouseholdView.WORKS.size() and HouseholdView.WORKS[i].is_finite():
+					spot = [HouseholdView.WORKS[i] + Vector3(0.25, 0, 1.15), Vector2(-0.2, -1).normalized(), {"roof": "hammer", "bed": "dig", "scarf": "stand", "house": "saw", "bench": "saw"}[row["kind"]]]
+			"stall":
+				if HouseholdView.STALL.is_finite():
+					spot = [HouseholdView.STALL + Vector3([-1.7, 1.0, -0.9, 1.9][int(row["n"]) % 4], 0, 0.95 + 0.12 * (int(row["n"]) % 2)), Vector2(0.1 * (int(row["n"]) % 3 - 1), -1).normalized(), "stand"]
 			"carry":
 				var ends: Dictionary = HouseholdView.carry_between(row, int(row["n"]))
 				if not ends.is_empty():

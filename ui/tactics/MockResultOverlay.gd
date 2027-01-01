@@ -16,8 +16,11 @@ static func make(r: Dictionary) -> MockResultOverlay:
 func _ready() -> void:
 	var goblins: bool = report["side"] == "monsters"
 	var head_line: String = ("You held the floor" if goblins else "It would have worked") if report["won"] else ("They got past you" if goblins else "It would have been a funeral")
+	var week: bool = report.has("week")
+	if week:
+		head_line = "The stair of the week is cleared" if report["won"] else "Not this week"
 	setup(head_line, 1.0, 1.0, false, "plan")
-	head(UiKit.label("Mock battle, Floor %d, %d s" % [int(report["floor"]), roundi(float(report["seconds"]))], 15, UiKit.FAINT), true)
+	head(UiKit.label(("This week's floor, %d s" % roundi(float(report["seconds"]))) if week else "Mock battle, Floor %d, %d s" % [int(report["floor"]), roundi(float(report["seconds"]))], 15, UiKit.FAINT), true)
 	body.add_child(DebriefOverlay.timeline_strip(report["timeline"], float(report["seconds"])))
 	var people: HBoxContainer = UiKit.row([], 6)
 	people.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -38,12 +41,15 @@ func _ready() -> void:
 		GameState.clear_report()
 		again.emit()
 		close(), "plan")
+	more.visible = not week
 	home.custom_minimum_size.y = 56
 	more.custom_minimum_size = Vector2(170, 56)
 	body.add_child(UiKit.row([said, home, more], 8))
 
 
 func _lesson(fell: int) -> String:
+	if report.has("week"):
+		return "%s It is in the code of your house now, for whoever had the same five." % Weekly.result(Weekly.mine(GameState.session))
 	if report["side"] == "monsters":
 		return "Now you know what they are waiting for."
 	if fell == 0:
@@ -58,4 +64,8 @@ func _row(r: Dictionary) -> Control:
 	var c: VBoxContainer = UiKit.col([DebriefOverlay._line("skull" if fell else "check", "Fell" if fell else "Standing", UiKit.RED if fell else UiKit.GREEN)], -2)
 	if float(r.get("loyalty", 0.0)) > 0.0:
 		c.add_child(DebriefOverlay._line("up", "Trusts you more", UiKit.GREEN))
-	return DebriefOverlay.tally(GameState.session.hero(r["id"]), r, c, fell)
+	var h: HeroData = GameState.session.hero(r["id"])
+	for one: Dictionary in report.get("lent", []):
+		if one["hero_id"] == r["id"]:
+			h = HeroData.from_dict(one)
+	return DebriefOverlay.tally(h, r, c, fell)

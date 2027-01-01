@@ -13,6 +13,7 @@ func run() -> void:
 	for how: String in ["home", "shut", "hold"]:
 		_ends(how)
 	_saved()
+	_going_home()
 	finished = true
 
 
@@ -143,3 +144,33 @@ func _saved() -> void:
 	var old: GameSession = GameSession.from_dict(d)
 	ReverseHeavenQuest.dawn(old)
 	check(LastDoor.chosen(old) == "", "an account from before has not been asked yet")
+
+
+## Where people go, what they write, and the house that is closed.
+func _going_home() -> void:
+	var s: GameSession = _account(76)
+	for i: int in 5:
+		s.heroes.append(HeroData.from_dict(s.heroes[i].to_dict().merged({"hero_id": "more%d" % i, "hero_name": "More%d Than" % i, "summon_index": 50 + i}, true)))
+	check(GoingHome.problem(s) != "", "no house is closed before there was a door")
+	_grave(s, "Orla Tamm")
+	for i: int in 3:
+		s.heroes[i].loyalty = 10.0
+	s.heroes[3].last_lost = "Orla"
+	s._ask(LastDoor.asks(s))
+	s.resolve_decision("home")
+	var where: Array = s.ending["where"]
+	check(where.size() == (s.ending["went"] as Array).size() and where.size() >= 3, "everybody who went has somewhere they went")
+	var lines: Array = where.map(func(w: Dictionary) -> String: return w["line"])
+	check(lines.all(func(l: String) -> bool: return (s.ending["page"] as Array).has(l) and not l.contains("{")), "and it is on the page", str(lines))
+	check(Array(lines.reduce(func(a: Array, l: String) -> Array: return a if a.has(l) else a + [l], [])).size() == lines.size(), "no two go to the same place")
+	for d: int in 20:
+		s.clock.hours += 24
+		GoingHome.dawn(s)
+	check(where.all(func(w: Dictionary) -> bool: return GoingHome.words_of(w) != "" and not str(w["word"]).contains("{")), "each has written by then, one a morning at most")
+	s.citadel.rations = 500.0
+	var people: int = s.heroes.size()
+	check(s.close_house()["ok"] and s.heroes.is_empty(), "then all of them go")
+	check((s.ending["last_page"] as Array).size() == people + 3 and "\n".join(s.ending["last_page"]).contains("Orla Tamm"), "each with a line, and the dead are carried along", str(s.ending["last_page"]))
+	check(not s.summon("normal")["ok"] and not s.close_house()["ok"] and s.stands_still(), "nobody is called there any more, and no day passes")
+	var t: GameSession = GameSession.from_dict(bytes_to_var(var_to_bytes(s.to_dict())))
+	check(GoingHome.closed(t) and t.ending["last_page"] == s.ending["last_page"] and Earlier.facts(t.to_dict())["well"], "it stays closed in the save, and is told of as one that ended well")

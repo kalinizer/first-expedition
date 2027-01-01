@@ -246,6 +246,8 @@ static func no(reason: String) -> Dictionary:
 
 
 func busy() -> String:
+	if GoingHome.closed(self):
+		return GoingHome.table()["shut"]
 	if raid != null:
 		return "The squad is still in the Tower"
 	if not trial.is_empty():
@@ -2344,6 +2346,19 @@ func start_mock(floor_num: int, squad: Array[String], leader_id: String, plan: D
 	return OK
 
 
+## Ends the account well: everybody goes home. See GoingHome.
+func close_house() -> Dictionary:
+	return GoingHome.close(self)
+
+
+## The floor that is the same for everybody this week, with five people who are lent. week: see Weekly.number.
+func start_weekly(week: int) -> Dictionary:
+	if Weekly.problem(self, week) != "":
+		return no(Weekly.problem(self, week))
+	Weekly.begin(self, week)
+	return OK
+
+
 ## Ends a practice fight. Once a day it teaches something, and a thoughtful leader respects being asked.
 func _finish_mock() -> Dictionary:
 	var side: String = mock["side"]
@@ -2352,10 +2367,12 @@ func _finish_mock() -> Dictionary:
 	var r: Dictionary = {"mock": true, "side": side, "won": won, "floor": raid.bp.floor_number, "floor_name": raid.bp.floor_name,
 		"outcome": raid.outcome, "first_clear": false, "seconds": raid.time, "timeline": raid.timeline.duplicate(true), "dead": [],
 		"survivors": raid_squad.duplicate(), "injured": {}, "relics": [], "gains": {}, "rows": []}
-	var fresh: bool = last_mock_day != clock.day()
-	Mastery.fought(self)
-	Mastery.rehearsed(self, raid.bp.floor_number)
-	last_mock_day = clock.day()
+	Weekly.ends(self, r)
+	var fresh: bool = last_mock_day != clock.day() and not mock.has("week")
+	if not mock.has("week"):
+		Mastery.fought(self)
+		Mastery.rehearsed(self, raid.bp.floor_number)
+		last_mock_day = clock.day()
 	for u: CombatUnit in raid.units:
 		if u.hero == null:
 			continue
@@ -2776,6 +2793,7 @@ func finish_expedition() -> Dictionary:
 		say(word, "good" if r.has("avenged") else "bad")
 	Grudge.after(self, r)
 	BossMemory.after(self)
+	Bestiary.after(self)
 	Ambition.after(self, r)
 	RiftRaidManager.after(self, r)
 	Keepers.after(self, r)
@@ -2811,6 +2829,9 @@ func finish_expedition() -> Dictionary:
 				say(WorldRank.rows()[difficulty]["text"], "plain" if difficulty == "Standard" else "bad")
 			if floor_num == int(BaseLevel.rules()["after_floor"]):
 				say(BaseLevel.rules()["open"])
+			var lights: Dictionary = Tables.table("again")["lights"]
+			if floor_num == 1 or floor_num % int(lights["every"]) == 0:
+				say(str(lights["first" if floor_num == 1 else "more"]).format({"n": floor_num}))
 			note_level()
 			if floor_num == int(SideDoors.table()["after_floor"]):
 				say(str(SideDoors.table()["text"]["opened"]).format({"fairy": Tables.word("fairy")}))
@@ -3608,6 +3629,9 @@ func advance_hour() -> void:
 	Supper.hour(self)
 	Hearth.hour(self)
 	Household.hour(self)
+	Week.hour(self)
+	SmallWorks.hour(self)
+	Earlier.hour(self)
 	Regard.hour(self)
 	note_openings()
 
@@ -3915,6 +3939,11 @@ func _land_lost(town: DimensionData) -> void:
 		else "What is left of %s is %d land%s." % [town.whole, left, "" if left == 1 else "s"]), "bad")
 
 
+## The hour a world goes dark. The time nobody was here does not count against it.
+func ends_at(w: DimensionData) -> int:
+	return w.collapse_clock_ticks + int(hearth.get("waited", 0))
+
+
 func _dawn(rng: DeterministicStream) -> void:
 	dawning = true
 	BaseLevel.dawn(self)
@@ -3934,7 +3963,7 @@ func _dawn(rng: DeterministicStream) -> void:
 	for w: DimensionData in atlas:
 		if LastDoor.held(self):
 			break
-		if clock.hours >= w.collapse_clock_ticks and not collapsed.has(w.dimension_id):
+		if clock.hours >= ends_at(w) and not collapsed.has(w.dimension_id):
 			collapsed[w.dimension_id] = true
 			EventBus.collapse_clock_expired.emit(w.dimension_id)
 			for h: HeroData in heroes:
@@ -3947,7 +3976,7 @@ func _dawn(rng: DeterministicStream) -> void:
 						say("%s asked for the whetstone, and has not put it down." % h.given_name(), "good")
 			_land_lost(w)
 			Course.town_lost(self, w)
-		elif w.collapse_clock_ticks - clock.hours in range(48, 72) and heroes.any(func(h: HeroData) -> bool: return h.home_dimension_id == w.dimension_id):
+		elif ends_at(w) - clock.hours in range(48, 72) and heroes.any(func(h: HeroData) -> bool: return h.home_dimension_id == w.dimension_id):
 			say("The client has three days left on the clock for %s. Somebody here was born there." % w.world_name, "bad")
 	if heroes.size() >= 2 and rng.chance(0.25):
 		var a: HeroData = rng.pick(heroes)
@@ -3972,6 +4001,9 @@ func _dawn(rng: DeterministicStream) -> void:
 	_weekly_board()
 	_board_moved()
 	SideDoors.morning(self)
+	Week.morning(self)
+	HouseName.dawn(self)
+	GoingHome.dawn(self)
 	Officers.dawn(self)
 	Grudge.dawn(self)
 	BossMemory.dawn(self)
@@ -4235,7 +4267,8 @@ static func from_dict(d: Dictionary) -> GameSession:
 			by_id[h.hero_id] = h
 		for row: Dictionary in s.mock.get("people", []):
 			by_id[row["hero_id"]] = HeroData.from_dict(row)      # a practice fight has its own bodies
-		s.raid = CombatSimulator.from_dict(d["raid"], TowerGenerator.blueprint(s.root, d["raid"]["floor"], s.difficulty, d["raid"]["patrol"], d["raid"].get("mission", ""), s.tower_air, d["raid"].get("mood", {}), not (d["raid"].get("tour", {}) as Dictionary).is_empty()), by_id, s.bonds, s.difficulty)
+		var lent: bool = s.mock.has("week")
+		s.raid = CombatSimulator.from_dict(d["raid"], Weekly.blueprint(int(s.mock["week"])) if lent else TowerGenerator.blueprint(s.root, d["raid"]["floor"], s.difficulty, d["raid"]["patrol"], d["raid"].get("mission", ""), s.tower_air, d["raid"].get("mood", {}), not (d["raid"].get("tour", {}) as Dictionary).is_empty()), by_id, SocialBondManager.new() if lent else s.bonds, "Standard" if lent else s.difficulty)
 		if not (d["raid"].get("front", {}) as Dictionary).is_empty():
 			OtherStair.restore(s.raid, d["raid"]["front"], TowerGenerator.blueprint(s.root, d["raid"]["floor"], s.difficulty, d["raid"]["patrol"], "", s.tower_air, d["raid"].get("mood", {})), by_id, s.bonds, s.difficulty)
 		if StarRoad.is_hard(s.raid):

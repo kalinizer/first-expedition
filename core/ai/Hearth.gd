@@ -124,9 +124,12 @@ static func seen(s: GameSession) -> Dictionary:
 				if s.hero(two[0]) != null and s.hero(two[1]) != null and not out.has(two[0]) and not out.has(two[1]):
 					put.call(two[0], "bed", 0, "late", {"b": _name(s, two[1])}, two[1])
 					put.call(two[1], "fetch", 0, "fetch", {"b": _name(s, two[0])}, two[0])
-	Household.add_seen(s, func(id: String, row: Dictionary) -> void:
+	var more: Callable = func(id: String, row: Dictionary) -> void:
 		if s.hero(id) != null and not out.has(id) and Visits._can(s, s.hero(id)):
-			out[id] = row)
+			out[id] = row
+	Household.add_seen(s, more)
+	Week.add_seen(s, more)
+	SmallWorks.add_seen(s, more)
 	return out
 
 
@@ -148,6 +151,8 @@ static func spoken(s: GameSession, here: Dictionary) -> Array:
 		out.append_array(s.hearth["feast"]["lines"])
 	for id: String in here:
 		var kind: String = here[id]["what"]
+		if kind == "stall":
+			out.append({"who": id, "text": Week.says(s, id)})
 		if kind == "odd":
 			out.append({"who": id, "text": Household.odd_says(id, here[id]["kind"], s.clock.hours)})
 		var from: Dictionary = {"roof": table()["roof"]["over"], "roof_alone": table()["roof"]["alone"], "bath": table()["bath"]["over"], "late": table()["late"]["over"],

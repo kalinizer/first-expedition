@@ -83,7 +83,7 @@ static func dawn(s: GameSession) -> void:
 	var grows: float = harvest(s)
 	for good: String in table()["goods"]:
 		var g: Dictionary = table()["goods"][good]
-		var comes: float = float(g["brings"]) * (clampf(grows, 0.2, 1.5) if good == "rations" else 1.0)
+		var comes: float = float(g["brings"]) * (clampf(grows, 0.2, 1.5) if good == "rations" else 1.0) * Week.carts(s)
 		if good == "rations" and road_cut(s):
 			comes *= 0.5
 		for id: String in s.market["shops"]:

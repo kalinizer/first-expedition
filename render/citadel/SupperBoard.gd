@@ -80,8 +80,12 @@ func seat(i: int) -> Dictionary:
 
 ## The open ground nearest the kitchen for so many tables in a block, on its ward first, then on the others. Empty if there is none.
 func _free_ground(many: int) -> Array[Vector3]:
+	var best: Array[Vector3] = _nearest_ground(many, kept_clear() + GroundBuilder.heaps)
+	return best if not best.is_empty() else _nearest_ground(many, kept_clear())      # a table through a hand cart is better than no supper
+
+
+func _nearest_ground(many: int, kept: Array[Vector3]) -> Array[Vector3]:
 	var kitchen: Vector3 = ThreeTerraceCitadel.PADS["mess"]["at"]
-	var kept: Array[Vector3] = kept_clear()
 	var first: int = ThreeTerraceCitadel.terrace_of(kitchen)
 	for ward: int in [first, 0, 1, 2]:
 		var ring: Vector3 = ThreeTerraceCitadel.RING[ward]

@@ -1,6 +1,9 @@
 class_name ArchiveOverlay extends SidePanel
 ## The drawer on the left: its sections in one column, and what is in the open one beside it.
 
+signal house_closed                    # everybody goes home
+signal weekly_begun                    # the floor of the week has been set up, and waits
+
 var tab: String = "memorial"
 var lost: int = -1                     # someone from the list of the dead whose page to open at once
 var _content: VBoxContainer
@@ -33,8 +36,10 @@ func _ready() -> void:
 
 func _show() -> void:
 	UiKit.clear(_tabs)
-	for t: Array in [["memorial", "Memorial", "archive"], ["base", "The base", "bed"], ["atlas", "Worlds" if not GameState.session.one_world else "World", "world"], ["codex", "Codex", "eye"], ["ranking", "Ranking", "rank"]]:
+	for t: Array in [["memorial", "Memorial", "archive"], ["base", "The base", "bed"], ["atlas", "Worlds" if not GameState.session.one_world else "World", "world"], ["beasts", "Enemies", "duel"], ["codex", "Codex", "eye"], ["ranking", "Ranking", "rank"]]:
 		if t[0] in ["ranking", "atlas", "codex"] and not Onboarding.revealed(GameState.session, t[0]):
+			continue
+		if t[0] == "beasts" and Bestiary.book(GameState.session).is_empty():
 			continue
 		var on: bool = tab == t[0]
 		_tabs.add_child(UiKit.line_button(UiKit.row([UiKit.glyph(t[2], 20, UiKit.MARK if on else UiKit.SOFT), UiKit.label(t[1], 15, UiKit.TEXT if on else UiKit.SOFT, "strong")], 9), on, func() -> void:
@@ -57,6 +62,8 @@ func _show() -> void:
 			_fairy()
 		"atlas":
 			_atlas()
+		"beasts":
+			_beasts()
 		"codex":
 			_codex()
 		"ranking":
@@ -172,6 +179,21 @@ func _home() -> void:
 	if gives != "":
 		words.add_child(UiKit.para(gives, 15))
 	_content.add_child(UiKit.row([globe, UiKit.grow(words)], 14))
+	_spoken_of()
+
+
+## What the house is called elsewhere, the week, and the code somebody else can look at it with.
+func _spoken_of() -> void:
+	var s: GameSession = GameState.session
+	var id: String = HouseName.now(s)
+	_content.add_child(UiKit.section(HouseName.name_of(id), Week.name_of(Week.today(s))))
+	_content.add_child(UiKit.para(HouseName.words(s, id), 15))
+	var had: Array = HouseName.had(s).slice(0, -1).map(func(h: Array) -> String: return "%s (Day %d)" % [HouseName.name_of(h[0]), int(h[1])])
+	if not had.is_empty():
+		_content.add_child(UiKit.para("Before that: %s." % ", ".join(had.slice(-4)), 14, UiKit.FAINT))
+	if Week.line(s) != "":
+		_content.add_child(UiKit.para(Week.line(s), 14, UiKit.SOFT))
+	_content.add_child(UiKit.button("Show this house, or look at another", "", func() -> void: get_parent().add_child(HouseCodePage.new()), "eye"))
 
 
 ## How far it has come, what the next level adds, and the sign over the gate.
@@ -183,6 +205,27 @@ func _last_page() -> void:
 	_content.add_child(UiKit.section("The door on Floor 30", "Day %d" % int(s.ending["day"])))
 	for line: String in s.ending["page"]:
 		_content.add_child(UiKit.para(line, 15))
+	for w: Dictionary in s.ending.get("where", []):
+		if GoingHome.words_of(w) != "":
+			_content.add_child(UiKit.para("%s, on the other side of the door: \"%s\"" % [w["name"], w["word"]], 15, UiKit.VIOLET))
+	if GoingHome.closed(s):
+		_content.add_child(UiKit.section("The house is closed", "Day %d" % int(s.ending["closed_day"])))
+		for line: String in s.ending["last_page"]:
+			_content.add_child(UiKit.para(line, 15))
+		return
+	_content.add_child(UiKit.para(GoingHome.table()["why"], 14, UiKit.SOFT))
+	var why: String = GoingHome.problem(s)
+	var end: Button = UiKit.button(GoingHome.table()["ask"], "")
+	end.disabled = why != ""
+	var sure: Label = UiKit.para(why, 14, UiKit.SOFT)
+	end.pressed.connect(func() -> void:
+		if not end.has_meta("asked"):                       # twice, and the second time it says something else
+			end.set_meta("asked", true)
+			end.text = "Yes, everybody goes home"
+			sure.text = GoingHome.table()["sure"]
+			return
+		house_closed.emit())
+	_content.add_child(UiKit.row([end, UiKit.grow(sure)], 12))
 
 
 ## Food for a side. The hungry remember it best.
@@ -387,7 +430,7 @@ func _atlas() -> void:
 	for w: DimensionData in s.atlas:
 		if not here.has(w.dimension_id):
 			continue
-		var left: int = w.collapse_clock_ticks - s.clock.hours
+		var left: int = s.ends_at(w) - s.clock.hours
 		_content.add_child(UiKit.pad(UiKit.col([
 			UiKit.row([UiKit.fit("%s, Dimension #%04d" % [w.world_name, w.dimension_id], 17, UiKit.TEXT, "title"),
 				UiKit.label("%d days left" % ceili(left / 24.0) if left > 0 else "Gone", 15, UiKit.GOLD if left > 0 else UiKit.RED, "mono")], 8),
@@ -513,6 +556,32 @@ func _one_world(s: GameSession) -> void:
 
 
 ## What the client never meant you to read, as far as you have it.
+## The book of enemies: a drawing for every kind somebody has met, and beside it what is known of it by now.
+func _beasts() -> void:
+	var s: GameSession = GameState.session
+	var book: Dictionary = Bestiary.book(s)
+	_content.add_child(UiKit.section("The book of enemies", "%d of %d" % [book.size(), Bestiary.total()]))
+	var order: Array = Bestiary.kinds().filter(func(k: String) -> bool: return book.has(k))
+	order.sort_custom(func(a: String, b: String) -> bool: return [-int(book[a]["day"]), a] < [-int(book[b]["day"]), b])
+	for kind: String in order:
+		var p: Dictionary = Bestiary.page(s, kind)
+		var words: VBoxContainer = UiKit.col([UiKit.fit(p["name"], 20, UiKit.TEXT, "title"), UiKit.para(p["by"], 14, UiKit.FAINT)], 2)
+		for line: String in Bestiary.lines(s, kind):
+			words.add_child(UiKit.para(line, 15))
+		words.add_child(UiKit.para("%s %s" % [p["met"], p["more"]], 14, UiKit.SOFT))
+		var sheet: Control = BeastPicture.make(kind, float(book[kind]["hand"]), 132.0) if book[kind]["by"] != "" else _blank()
+		_content.add_child(UiKit.pad(UiKit.row([sheet, UiKit.grow(words)], 14), 0, 4, 0, 8))
+
+
+static func _blank() -> Control:
+	var page: ColorRect = ColorRect.new()
+	page.color = Color("d8ccb4")
+	page.custom_minimum_size = Vector2(132, 132)
+	page.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	page.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return page
+
+
 func _codex() -> void:
 	var s: GameSession = GameState.session
 	var figures: HBoxContainer = UiKit.row([], 5)
@@ -551,6 +620,37 @@ static func _called(r: Dictionary) -> String:
 	return str(r["name"]) if str(r["name"]) != "" else "A Master without a name"
 
 
+## The floor that is the same for everybody this week: who is lent for it, and how it went.
+func _week_floor() -> void:
+	var s: GameSession = GameState.session
+	if s.floors_cleared < 3:
+		return
+	var unix: float = Time.get_unix_time_from_system()
+	var week: int = Weekly.number(unix)
+	var m: Dictionary = Weekly.mine(s)
+	var mine: bool = int(m.get("week", -1)) == week
+	_content.add_child(UiKit.section(Weekly.table()["title"], "%d cleared" % int(m.get("done", 0)) if not m.is_empty() else ""))
+	_content.add_child(UiKit.para("\u201c%s\u201d, the ground of Floor %d." % [Weekly.name_of(week), Weekly.floor_of(week)], 17, UiKit.TEXT))
+	if mine:
+		_content.add_child(UiKit.para("%s %s %s" % [Weekly.result(m), Weekly.table()["done"], Weekly.opens_in(unix)], 15))
+		return
+	_content.add_child(UiKit.para(Weekly.table()["say"], 15))
+	var five: HBoxContainer = UiKit.row([], 6)
+	for h: HeroData in Weekly.people(week):
+		five.add_child(UiKit.grow(UiKit.col([Portrait.make(h.visual, h.star_rank, false, 2, true), UiKit.fit(h.given_name(), 14, UiKit.TEXT, "strong"), UiKit.fit(h.profession, 13, UiKit.FAINT)], 0)))
+	_content.add_child(five)
+	var go: Button = UiKit.button("Go up, once", "main", func() -> void:
+		var r: Dictionary = GameState.start_weekly()
+		if r["ok"]:
+			weekly_begun.emit()
+		else:
+			_show(), "tower")
+	go.disabled = Weekly.problem(s, week) != ""
+	_content.add_child(go)
+	if go.disabled:
+		_content.add_child(UiKit.para(Weekly.problem(s, week) + ".", 14, UiKit.FAINT))
+
+
 ## Somebody real: what is known of them, and a way to look at their base.
 func _real(r: Dictionary, place: Label) -> Control:
 	var words: VBoxContainer = UiKit.col([UiKit.fit(_called(r), 17, UiKit.TEXT if str(r["name"]) != "" else UiKit.SOFT, "strong"),
@@ -575,6 +675,7 @@ func _ranking() -> void:
 	var line: String = "You are at the top. They are all looking down the list for your name."
 	if me > 0:
 		line = "%s Renown behind %s." % [UiKit.commas(int(rows[me - 1]["renown"]) - int(rows[me]["renown"]) + 1), _called(rows[me - 1])]
+	_week_floor()
 	for m: Dictionary in KnownMasters.three(GameState.session.root):
 		_content.add_child(_known(m))
 	_content.add_child(UiKit.section("Lately", ""))

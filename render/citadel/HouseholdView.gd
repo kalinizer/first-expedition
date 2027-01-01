@@ -4,6 +4,11 @@ class_name HouseholdView extends Node3D
 
 const POT: float = 1.5                # how high what is in the pot stands over the floor
 const DOG_WALK: float = 2.3
+static var STALL: Vector3 = Vector3.INF      # where the carts stand on market day
+static var WORKS: Array[Vector3] = []        # where small things are made, and stay. See SmallWorks
+
+const STAGES: int = 12                # in so many steps one sees a small work grow
+
 const LINE: float = 4.2                # the washing line, from post to post
 
 var crowd: CitadelCrowd
@@ -17,6 +22,8 @@ var _ways_day: String = ""
 var _smell: Label3D
 var _pot: MeshInstance3D
 var _said: Label3D                     # what the guest says
+var _making: MeshInstance3D            # the small work that is growing
+var _made: int = -1                    # and how far it was when it was drawn
 var _sacks: Dictionary = {}            # hero id -> what they have on their shoulder
 var _dog: Dictionary = {}              # {pos, path, face, t, goal}
 var _guest: HeroData
@@ -52,6 +59,13 @@ func look(s: GameSession) -> void:
 		_ways_day = ""
 		wall_at = _ground_for(["mess", "barracks", "smithy"], 1.9, ThreeTerraceCitadel.ROOMS.map(func(room: Dictionary) -> Vector3: return room["door"][0]))
 		line_at = _ground_for(["barracks", "infirmary", "mess"], 2.4, [wall_at])
+		STALL = _ground_for(["plaza", "mess", "barracks"], 2.5, [wall_at, line_at])
+		WORKS.clear()
+		var kept: Array = [wall_at, line_at, STALL]
+		for i: int in SmallWorks.PLACES:
+			var at: Vector3 = _ground_for([["barracks", "mess", "plaza"], ["plaza", "smithy", "infirmary"], ["mess", "yard", "barracks"]][i % 3], 1.15, kept)
+			WORKS.append(at)
+			kept.append(at)
 	_guest = Household.guest(s)
 	_stranger = Household.stranger(s)
 	if _things != null:
@@ -61,6 +75,13 @@ func look(s: GameSession) -> void:
 	_stand_wall(s)
 	_hang_washing(s)
 	_fill_pot(s)
+	_week(s)
+	_made = -1
+	for f: Dictionary in SmallWorks.finished(s):
+		if int(f["at"]) < WORKS.size() and WORKS[int(f["at"])].is_finite():
+			var k: CitadelKit = CitadelKit.new()
+			_small(k, f["kind"], WORKS[int(f["at"])], 1.0)
+			_things.add_child(k.node())
 	_tread(s)
 	var c: ThreeTerraceCitadel = crowd.citadel
 	if c != null and is_instance_valid(c):
@@ -118,6 +139,140 @@ func _stand_wall(s: GameSession) -> void:
 ## Whether the wall is under a finger.
 func wall_near(camera: Camera3D, at: Vector2, reach: float) -> bool:
 	return wall_at.is_finite() and camera.unproject_position(wall_at + Vector3(0, 1.2, 0)).distance_to(at) < reach
+
+
+# ------------------------------------------------------------------ the week
+
+## Two carts with their sides let down on market day, and lights over the long supper.
+func _week(s: GameSession) -> void:
+	if Week.carts_here(s) and STALL.is_finite():
+		var k: CitadelKit = CitadelKit.new()
+		for side: int in 2:
+			var c: Vector3 = STALL + Vector3(-1.35 + side * 2.7, 0, -0.5)
+			for x: float in [-0.95, 0.95]:
+				for z: float in [-0.5, 0.5]:
+					k.box(c + Vector3(x, 0, z), Vector3(0.09, 2.15 if z < 0.0 else 1.85, 0.09), "dark_wood", "dark_wood")
+			k.slope(c + Vector3(-1.15, 2.18, -0.65), c + Vector3(1.15, 2.18, -0.65), c + Vector3(1.15, 1.82, 0.85), c + Vector3(-1.15, 1.82, 0.85), "canvas_red" if side == 0 else "linen", 0.04)
+			k.table(c + Vector3(0, 0, 0.2), 1.9, 0.75)
+			for i: int in 5:                     # what lies on it
+				var at: Vector3 = c + Vector3(-0.72 + i * 0.36, 0.6, 0.18 + 0.1 * sin(i * 2.1 + side))
+				if (i + side) % 3 == 0:
+					k.piece("sack", at, i * 40.0, Vector3.ONE * 0.36)
+				elif (i + side) % 3 == 1:
+					k.drum(at, 0.1, 0.12, 0.17, "iron" if side == 1 else "planks", "linen", 8)
+				else:
+					k.box(at, Vector3(0.26, 0.14, 0.2), "linen" if side == 1 else "planks", "linen")
+			k.crate(c + Vector3(-0.6, 0, -0.45), 0.55, 12.0)
+			k.barrel(c + Vector3(0.62, 0, -0.5), 0.75)
+		_things.add_child(k.node())
+	if Week.long_table(s) and not ThreeTerraceCitadel.LAID.is_empty():
+		var k: CitadelKit = CitadelKit.new()
+		for t: Dictionary in ThreeTerraceCitadel.LAID:
+			var c: PackedVector2Array = t["poly"]
+			var a: Vector3 = Vector3((c[0].x + c[3].x) / 2.0, t["y"], (c[0].y + c[3].y) / 2.0)
+			var b: Vector3 = Vector3((c[1].x + c[2].x) / 2.0, t["y"], (c[1].y + c[2].y) / 2.0)
+			var out: Vector3 = (b - a).normalized() * 0.5
+			a -= out
+			b += out
+			k.drum(a, 0.06, 0.05, 2.7, "dark_wood", "dark_wood", 6)
+			k.drum(b, 0.06, 0.05, 2.7, "dark_wood", "dark_wood", 6)
+			var many: int = maxi(3, int(a.distance_to(b) / 0.8))
+			var was: Vector3 = a + Vector3(0, 2.65, 0)
+			for i: int in range(1, many + 1):
+				var f: float = i / float(many)
+				var now: Vector3 = a.lerp(b, f) + Vector3(0, 2.65 - 0.45 * sin(f * PI), 0)
+				k.box_between(was, now, 0.035, 0.035, "dark_wood")
+				if i < many:
+					k.drum(now + Vector3(0, -0.24, 0), 0.05, 0.085, 0.2, "flame", "iron", 6, 1.0)
+				was = now
+			k.lamp(a.lerp(b, 0.5) + Vector3(0, 2.0, 0), 5.5, Color("ffc47a"), 1.1, true)
+		_things.add_child(k.node())
+
+
+# ------------------------------------------------------------------ small works
+
+## The one that is being made grows while one looks on.
+func _grow(s: GameSession) -> void:
+	var w: Dictionary = SmallWorks.now(s)
+	var far: int = -1 if w.is_empty() else ceili(SmallWorks.share(s) * STAGES)
+	if far == _made:
+		return
+	_made = far
+	if _making != null:
+		_making.queue_free()
+		_making = null
+	if far < 0 or int(w["at"]) >= WORKS.size() or not WORKS[int(w["at"])].is_finite():
+		return
+	var k: CitadelKit = CitadelKit.new()
+	_small(k, w["kind"], WORKS[int(w["at"])], far / float(STAGES))
+	_making = k.node()
+	add_child(_making)
+
+
+## Draws one of them as far as it has got. share 1 is finished.
+static func _small(k: CitadelKit, kind: String, at: Vector3, share: float) -> void:
+	k.at(at, 0.0)
+	match kind:
+		"roof":                                    # a little shelter for firewood
+			for x: float in [-0.75, 0.75]:
+				k.box(Vector3(x, 0, 0.45), Vector3(0.11, 1.15, 0.11), "dark_wood", "dark_wood")
+				k.box(Vector3(x, 0, -0.45), Vector3(0.11, 1.75, 0.11), "dark_wood", "dark_wood")
+				k.box_between(Vector3(x, 1.8, -0.62), Vector3(x, 1.1, 0.68), 0.09, 0.09, "dark_wood")
+			k.piece("firewood", Vector3(0, 0, -0.1), 90.0, Vector3.ONE * 0.85)
+			for i: int in 7:
+				if (i + 0.5) / 7.0 > share:
+					break
+				var low: Vector3 = Vector3(0, 1.1, 0.68).lerp(Vector3(0, 1.8, -0.62), i / 7.0)
+				var high: Vector3 = Vector3(0, 1.1, 0.68).lerp(Vector3(0, 1.8, -0.62), (i + 1.25) / 7.0)
+				var half: Vector3 = Vector3(0.98, 0, 0)
+				k.slope(high - half + Vector3(0, 0.05, 0), high + half + Vector3(0, 0.05, 0), low + half + Vector3(0, 0.10, 0), low - half + Vector3(0, 0.10, 0), "shingle")
+		"bed":
+			k.box(Vector3.ZERO, Vector3(1.9, 0.07, 1.0), "fresh_earth", "fresh_earth")
+			for x: float in [-1.0, 1.0]:
+				for z: float in [-0.55, 0.55]:
+					k.box(Vector3(x, 0, z), Vector3(0.05, 0.4, 0.05), "planks", "planks")
+			for i: int in 8:
+				if (i + 0.5) / 8.0 > share:
+					break
+				k.piece("flowers", Vector3(-0.7 + (i % 4) * 0.47, 0.06, -0.22 + (i / 4) * 0.45), i * 47.0, Vector3.ONE * 0.95)
+			if share >= 1.0:
+				for z: float in [-0.55, 0.55]:
+					k.box_between(Vector3(-1.0, 0.36, z), Vector3(1.0, 0.36, z), 0.02, 0.02, "linen")
+		"scarf":
+			for x: float in [-0.7, 0.7]:
+				k.box(Vector3(x, 0, 0), Vector3(0.08, 1.15, 0.08), "dark_wood", "dark_wood")
+			k.box_between(Vector3(-0.85, 1.12, 0), Vector3(0.85, 1.12, 0), 0.07, 0.07, "dark_wood")
+			var long: float = 0.12 + 1.7 * share
+			for side: int in 2:                      # over the rail, down on both sides, in stripes
+				var down: float = clampf(long - side * 0.85, 0.0, 0.85)
+				var n: int = ceili(down / 0.17)
+				for i: int in n:
+					var h: float = minf(0.17, down - i * 0.17)
+					k.box(Vector3(0.05, 1.14 - i * 0.17 - h, 0.065 * (1 if side == 0 else -1)), Vector3(0.24, h, 0.035), "canvas_red" if (i + side) % 2 == 0 else "linen", "linen")
+		"house":
+			k.box(Vector3.ZERO, Vector3(0.09, 1.75 * clampf(share * 3.0, 0.15, 1.0), 0.09), "dark_wood", "dark_wood")
+			if share > 0.34:
+				k.box(Vector3(0, 1.75, 0), Vector3(0.44, 0.05, 0.4), "planks", "planks")
+			if share > 0.5:
+				k.box(Vector3(0, 1.8, 0), Vector3(0.34, 0.32, 0.3), "planks", "planks")
+				k.box(Vector3(0, 1.93, 0.151), Vector3(0.1, 0.1, 0.01), "coal", "coal")
+			if share > 0.75:
+				k.slope(Vector3(-0.26, 2.12, 0.24), Vector3(-0.26, 2.12, -0.24), Vector3(0.02, 2.36, -0.24), Vector3(0.02, 2.36, 0.24), "shingle")
+			if share >= 0.9:
+				k.slope(Vector3(0.02, 2.36, -0.24), Vector3(0.02, 2.36, 0.24), Vector3(0.28, 2.1, 0.24), Vector3(0.28, 2.1, -0.24), "shingle")
+		"bench":
+			for x: float in [-0.62, 0.62]:
+				k.box(Vector3(x, 0, 0.1), Vector3(0.1, 0.42, 0.36), "dark_wood", "dark_wood")
+			if share > 0.25:
+				k.box(Vector3(0, 0.42, 0.2), Vector3(1.6, 0.06, 0.2), "planks", "planks")
+			if share > 0.45:
+				k.box(Vector3(0, 0.42, -0.02), Vector3(1.6, 0.06, 0.2), "planks", "planks")
+			if share > 0.6:
+				for x: float in [-0.62, 0.62]:
+					k.box(Vector3(x, 0.42, -0.14), Vector3(0.08, 0.55, 0.07), "dark_wood", "dark_wood")
+			if share > 0.8:
+				k.box(Vector3(0, 0.74, -0.1), Vector3(1.6, 0.2, 0.05), "planks", "planks")
+	k.at(Vector3.ZERO)
 
 
 # ------------------------------------------------------------------ the washing
@@ -344,6 +499,7 @@ func draw(s: GameSession, figures: LiveFigures, marks: GroundMarks, delta: float
 	for id: String in _sacks.keys():
 		if home_row(id).is_empty():
 			drop(id)
+	_grow(s)
 	_walk_dog(s, figures, marks, delta)
 	_said.visible = false
 	if _guest != null:

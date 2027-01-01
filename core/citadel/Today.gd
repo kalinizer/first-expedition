@@ -68,3 +68,15 @@ const IDS_OF_A_DEATH: Array[String] = ["account", "two_accounts", "why_them"]
 
 static func settled(s: GameSession, dead_id: String) -> bool:
 	return dead_id != "" and s.told.has("death " + dead_id)
+
+
+# ------------------------------------------------------------------ going
+
+## Whether this is a good moment to put the game down: nothing is open, nobody waits for an answer. "" when it is not.
+## seconds: how long somebody has been here by now. Said once in a sitting, after a fight or in the evening.
+static func stop_here(s: GameSession, seconds: float, after_fight: bool) -> String:
+	var t: Dictionary = Tables.table("again")["stop"]
+	if seconds < float(t["seconds"]) or s.busy() != "" or not s.decision.is_empty() or not s.trial.is_empty() or s.heroes.is_empty() or Strike.on(s) \
+			or s.citadel.rations < s.heroes.size() * 2.0:
+		return ""
+	return str(t["after"]) if after_fight else str(t["evening"]) if s.clock.hour_of_day() in [20, 21] else ""

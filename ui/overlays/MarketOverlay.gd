@@ -25,6 +25,8 @@ func _say(text: String, good: bool) -> void:
 func _market() -> void:
 	var s: GameSession = GameState.session
 	body.add_child(UiKit.para(Market.why(s), 15, UiKit.SOFT))
+	if Week.line(s) != "":
+		body.add_child(UiKit.para(Week.line(s), 15, UiKit.GOLD if Week.today(s) == "market" else UiKit.FAINT))
 	for good: String in Market.table()["goods"]:
 		var g: Dictionary = Market.table()["goods"][good]
 		var buttons: Array = []

@@ -211,7 +211,7 @@ func open(simulator: CombatSimulator, arena: ArenaView) -> void:
 		flash_reason("Drag from your people to order them. Tap the ground for a flare.", 40.0)
 		_teaching = true
 	if sim.mock:
-		flash_reason("A practice fight. Nobody is hurt by it." if sim.mock_side != "monsters" else "You lead the monsters. Drag from them to send them.", 4.0)
+		flash_reason("One try, and it is not your people up there." if GameState.session.mock.has("week") else "A practice fight. Nobody is hurt by it." if sim.mock_side != "monsters" else "You lead the monsters. Drag from them to send them.", 4.0)
 
 
 ## What the overlay must not write over, in screen units: names and tags keep out of these.
@@ -771,7 +771,7 @@ static func objective(s: CombatSimulator) -> String:
 			who = "%s %s" % [late[0]["name"], "cannot move" if late[0]["frozen"] else "will not make it"]
 		return "Portal closes in %d s. %s" % [ceili(s.ctl.portal_left), who]
 	var foes: int = s.living(1).size()
-	var where: String = "Mock battle, Floor %d" % s.bp.floor_number if s.mock else SideDoors.name_of(s.bp.floor_number)
+	var where: String = str(Weekly.table()["title"]) if s.mock and GameState.session.mock.has("week") else "Mock battle, Floor %d" % s.bp.floor_number if s.mock else SideDoors.name_of(s.bp.floor_number)
 	if s.front != null:
 		where += ", other stair " + {"": "%d up" % OtherStair.standing(s), "clear": "held"}.get(s.front.outcome, "lost")
 	for b: Dictionary in s.structures:

@@ -121,6 +121,7 @@ static func weigh(s: GameSession, h: HeroData, ctx: Dictionary) -> Dictionary:
 	for act: String in r["seats"]:
 		if int(there.get(act, 0)) >= int(r["seats"][act]) and not _has_place(h, act, ctx):
 			v[act] = 0.0
+	Week.bend(s, h, ctx, v)
 	var struck: bool = Strike.out(s, h.hero_id)
 	if struck or refusing(s, h):
 		v["Help"] = 0.0

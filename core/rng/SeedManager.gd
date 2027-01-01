@@ -19,6 +19,11 @@ const STREAMS: Dictionary = {
 	"OUTLAND": 112,                            # by hour: what somebody says about new land. See Outland
 	"HEARTH": 115,                             # by hour: evenings at the fire, the watch, the snow. See Hearth
 	"REGARD": 116,                             # by hour: what they say and draw of the Master. See Regard
+	"WEEK": 117,                               # by hour: carts, the long supper, the day of rest. See Week
+	"BESTIARY": 118,                           # by hour: who draws a new kind of enemy. See Bestiary
+	"WEEKLY": 119,                             # by week, from a root of its own: the floor that is the same for all. See Weekly
+	"GOING": 121,                              # by hero: where they go through the last door. See GoingHome
+	"WORKS": 120,                              # by hour: small works, and old stories at the fire. See SmallWorks, Earlier
 	"LOSS": 114,                               # by person, place or dead: what loss leaves behind. See data/loss.json
 }
 

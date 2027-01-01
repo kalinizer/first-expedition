@@ -161,7 +161,7 @@ func command(what: String, args: Array) -> void:
 	number += 1
 	_back = _back or what == "come_back"
 	_queue.append({"m": m, "digest": Wire.digest(session) if what != "come_back" else ""})
-	if what in ["start_expedition", "start_mock"]:
+	if what in ["start_expedition", "start_mock", "start_weekly"]:
 		_sent = 0
 		_at = 0
 		_reached = 0
@@ -349,7 +349,7 @@ func _resumed(m: Dictionary) -> void:
 			_flush_last_fight()
 	for q: Dictionary in _queue:
 		_wire.send(q["m"])
-		if q["m"]["c"] in ["start_expedition", "start_mock"] and int(q["m"]["n"]) + 1 == _fight_n:
+		if q["m"]["c"] in ["start_expedition", "start_mock", "start_weekly"] and int(q["m"]["n"]) + 1 == _fight_n:
 			_sent = 0
 			_at = 0
 			_told = []

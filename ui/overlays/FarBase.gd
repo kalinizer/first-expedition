@@ -21,11 +21,7 @@ static func make(at: int, name_of: String) -> FarBase:
 
 func _ready() -> void:
 	setup(called, 0.6, 0.84, true, "eye")
-	_view = Control.new()
-	_view.custom_minimum_size.y = TALL
-	_view.clip_contents = true
-	_view.draw.connect(_draw_base)
-	body.add_child(_view)
+	body.add_child(drawing({}))
 	_lines = UiKit.col([], 5)
 	body.add_child(UiKit.scroll(UiKit.pad(_lines, 0, 0, 8, 0)))
 	if GameState.link == null:
@@ -34,6 +30,16 @@ func _ready() -> void:
 	_lines.add_child(UiKit.para("Looking.", 15, UiKit.FAINT))
 	GameState.link.heard_of.connect(_come)
 	GameState.link.look(place)
+
+
+## Only the picture, for a page that has its own words.
+func drawing(p: Dictionary) -> Control:
+	_base = p
+	_view = Control.new()
+	_view.custom_minimum_size.y = TALL
+	_view.clip_contents = true
+	_view.draw.connect(_draw_base)
+	return _view
 
 
 func _come() -> void:

@@ -639,6 +639,8 @@ func opening(first: String) -> String:
 
 func _advice() -> String:
 	var s: GameSession = GameState.session
+	if GoingHome.closed(s):
+		return str(GoingHome.table()["shut"]) + "."
 	if s.heroes.is_empty():
 		return "The beds are empty, Master. The plaza is lit. Try the Normal banner; it is what we can afford."
 	if not s.decision.is_empty():

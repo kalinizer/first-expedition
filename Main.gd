@@ -26,6 +26,9 @@ var door: DoorScreen                 # in front of the Tower while it is being p
 var lost: LineLost                   # over everything while a server is out of reach
 var screen: Control                  # the one overlay that may be open
 var picture_folders: Array = HousePicture.places()
+var photo: PhotoMode                     # open while everybody holds still
+var _here_since: int = 0                 # when somebody sat down, in msec
+var _sent_off: bool = false              # a good place to stop was named, once a sitting
 var _lifted: String = ""
 var _land_out: Array = []              # and the land won outside the wall
 var _garden_out: Array = []            # and what lay between the buildings
@@ -43,6 +46,7 @@ var _ending: float = -1.0
 
 
 func _ready() -> void:
+	add_to_group("main")
 	if OS.get_cmdline_user_args().has("--replay-proof"):
 		load("res://tests/ReplayFights.gd").new().print_all()
 		get_tree().quit()
@@ -203,6 +207,8 @@ func _enter_base() -> void:
 	_pad_label = UiKit.label("", 17, UiKit.MARK, "strong")
 	_pad_label.visible = false
 	root_control.add_child(_pad_label)
+	if _here_since == 0:
+		_here_since = Time.get_ticks_msec()
 	_sky_goal = _daylight()
 	_sky_hour = _sky_goal
 	var s: GameSession = GameState.session
@@ -217,6 +223,10 @@ func _enter_base() -> void:
 	elif GameState.away_hours > 0:
 		hud.say(hud.opening("You were gone %d hours, by our clock." % GameState.away_hours))
 		GameState.away_hours = 0
+	elif GoingHome.closed(s):
+		hud.say(str(GoingHome.table()["shut"]) + ".")
+	elif GoingHome.closed(s):
+		hud.say(str(GoingHome.table()["shut"]) + ".")
 	elif s.heroes.is_empty():
 		hud.say("I am %s. %s Press Summoning Plaza when you are ready to meet someone." % [Tables.word("fairy"), s.home["fairy_lines"]["welcome"]])
 	else:
@@ -228,6 +238,10 @@ func _enter_base() -> void:
 func _on_change() -> void:
 	if GameState.by_itself:              # the hour struck: that is work enough for one frame
 		await get_tree().process_frame
+		if _in_base():
+			var stop: String = _good_place(false)
+			if stop != "":
+				hud.say(stop)
 	_dress_citadel()
 
 
@@ -247,6 +261,7 @@ func _dress_citadel() -> void:
 	var folk: Array[int] = []
 	folk.assign(Village.lived_in(s).map(func(id: String) -> int: return int(s.village[id]["folk"])))
 	citadel.show_village(folk)
+	citadel.show_climb(s.floors_cleared)
 	var spots: Dictionary = {}
 	for id: String in ThreeTerraceCitadel.GROUND:
 		spots[id] = s.citadel.spot_of(id)
@@ -304,6 +319,14 @@ func open_screen(which: String) -> void:
 			var a: ArchiveOverlay = ArchiveOverlay.new()
 			a.tab = {"archive": "memorial", "ranking": "ranking", "home": "base"}[which]
 			_push(a)
+			a.weekly_begun.connect(func() -> void:
+				screen = null
+				a.queue_free()
+				_leave_base()
+				_through_the_door())
+			a.house_closed.connect(func() -> void:
+				a.close()
+				_next(_close_house))
 			camera.side_shift = -1.0
 			a.closed.connect(func() -> void: camera.side_shift = 0.0)
 		"lost":
@@ -387,6 +410,42 @@ func take_picture(told: Callable = Callable()) -> void:
 		told.call(path)
 	if path != "" and not path.begins_with("user://") and not OS.has_feature("mobile"):
 		OS.shell_show_in_file_manager(ProjectSettings.globalize_path(path))
+
+
+## Everybody holds still. From Settings, in the base and in a fight.
+func hold_still() -> void:
+	if photo != null or citadel == null and arena == null or door != null or arena == null and screen != null:
+		return
+	photo = PhotoMode.open_on(self)
+	if arena == null:
+		if dossier != null and dossier.hero_id != "":
+			dossier.dismiss()
+		_push(photo)
+	else:
+		root_control.add_child(photo)
+	photo.closed.connect(func() -> void: photo = null)
+
+
+## The end of an account that ends well, and the page about it.
+func _close_house() -> void:
+	var done: Dictionary = GameState.close_house()
+	if not done["ok"]:
+		hud.say(done["reason"] + ".")
+		return
+	if crowd != null:
+		crowd.settle()
+	var page: EndingOverlay = EndingOverlay.new()
+	page.lines = GameState.session.ending["last_page"]
+	_push(page)
+
+
+## Once in a sitting: that this is a moment to leave. "" when it is not, or was said.
+func _good_place(after_fight: bool) -> String:
+	if _sent_off or _here_since == 0:
+		return ""
+	var words: String = Today.stop_here(GameState.session, (Time.get_ticks_msec() - _here_since) / 1000.0, after_fight)
+	_sent_off = words != ""
+	return words
 
 
 ## Paths, fences, lamps and flowers, laid with the finger.
@@ -743,7 +802,8 @@ func _show_debrief() -> void:
 			open_screen.call_deferred("decision")
 		elif hud != null:
 			hud.visible = true
-			hud.say(hud._advice())
+			var stop: String = _good_place(true)
+			hud.say(stop if stop != "" else hud._advice())
 		if end_of_climb:               # over whatever comes next, once: the last floor is where the run is told back
 			(func() -> void: ChroniclePage.open_on(root_control)).call_deferred())
 
@@ -834,6 +894,9 @@ func _notification(what: int) -> void:
 func _go_back() -> void:
 	if door != null:
 		return
+	if photo != null:
+		photo.close()
+		return
 	for c: Node in root_control.get_children():
 		if c is SettingsOverlay:
 			for over_it: Node in c.get_children():
@@ -909,7 +972,7 @@ func _field_point(at: Vector2) -> Vector3:
 
 
 func _on_tap(at: Vector2) -> void:
-	if rewatch != null:
+	if rewatch != null or photo != null:
 		return
 	if arena != null:
 		if arena.looking > 0.0:                  # a touch ends the look over the field
@@ -1026,6 +1089,8 @@ func _open_dossier(id: String) -> void:
 
 func _on_hold(at: Vector2) -> void:
 	_held_at = at
+	if photo != null:
+		return
 	if arena != null:
 		var foe: CombatUnit = arena.foe_at(at, ORDER_REACH) if rewatch == null and combat_hud.placing.is_empty() else null
 		if foe != null:                          # held on an enemy: what they can do, not an order
@@ -1047,10 +1112,10 @@ func _on_hold(at: Vector2) -> void:
 ## A finger that moves at once looks around. In a fight it gives an order if it started at the squad; from anywhere else an order
 ## begins with holding still for a moment.
 func _on_swipe(from: Vector2, at: Vector2) -> void:
-	if arena != null and rewatch == null and (not combat_hud.placing.is_empty() or arena.on_squad(from, ORDER_REACH)):
+	if arena != null and rewatch == null and photo == null and (not combat_hud.placing.is_empty() or arena.on_squad(from, ORDER_REACH)):
 		_begin_arrow(from)
 		_on_drag(at)
-	elif arena != null or _in_base():
+	elif arena != null or _in_base() or photo != null:
 		gestures.look_around()
 		_on_pan(at - from)
 
@@ -1078,11 +1143,11 @@ func _begin_arrow(at: Vector2) -> void:
 
 
 func _on_drag(at: Vector2) -> void:
-	if (rewatch != null or _in_base() and _lifted == "") and at.distance_to(_held_at) > GestureReader.TAP_SLOP:
+	if (rewatch != null or photo != null or _in_base() and _lifted == "") and at.distance_to(_held_at) > GestureReader.TAP_SLOP:
 		gestures.look_around()                   # held on nobody: then it is only a slow drag
 		_on_pan(at - _held_at)
 		return
-	if rewatch != null:
+	if rewatch != null or photo != null:
 		return
 	if arena != null:
 		if swipe.aiming or not swipe.placing.is_empty():
@@ -1094,7 +1159,7 @@ func _on_drag(at: Vector2) -> void:
 
 
 func _on_drop(at: Vector2) -> void:
-	if rewatch != null:
+	if rewatch != null or photo != null:
 		return
 	if arena != null and combat_hud.reading != null:
 		combat_hud.close_reading()

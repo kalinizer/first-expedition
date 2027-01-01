@@ -551,7 +551,7 @@ func _every_command() -> void:
 	var yes: Dictionary = {}
 	var kept: Array[String] = []
 	var tried: int = 0
-	var seldom: Array[String] = ["start_expedition", "start_mock", "commit_synthesis", "synthesize", "dismiss", "dispatch_trainee", "start_promotion", "wait_until_dawn"]
+	var seldom: Array[String] = ["start_expedition", "start_mock", "commit_synthesis", "synthesize", "dismiss", "dispatch_trainee", "start_promotion", "wait_until_dawn", "start_weekly"]
 	var round_num: int = -1
 	while round_num < 23 or yes.size() < 24 and round_num < 71:       # the accounts are new every time, and some take longer to get to everything
 		round_num += 1
@@ -590,6 +590,8 @@ func _every_command() -> void:
 					"garden":
 						var at: Vector2 = Vector2(rng.range_f(-15, 15), rng.range_f(0, 30))
 						args.append(s.citadel.garden + [Garden.thing(rng.pick(["lamp", "bench"]), 0, [at]), Garden.thing("fence", 0, [at, at + Vector2(2, 1)])].slice(0, rng.range_i(1, 2)))
+					"week":
+						args.append(Weekly.number(Time.get_unix_time_from_system()))
 					"count":
 						args.append(rng.range_i(0, 5))
 					"share":

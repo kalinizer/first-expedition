@@ -1,0 +1,13 @@
+{
+ "_note": "core/world/Bestiary.gd. learns: times met until each further line about a kind is written down, what is written is core of data/enemy_words.json. hand: how well somebody draws, by what they are good with.",
+ "learns": [1, 2, 4, 7, 11],
+ "nobody": "Nobody who met it came back to draw it. The page is empty.",
+ "by": "Drawn by {a}, who saw the first one. {floor}, Day {day}.",
+ "gone": "{a} is on the wall now.",
+ "met": "Met {n} times, {k} put down.",
+ "met_one": "Met once.",
+ "more": "There is more to learn about it.",
+ "all": "There is nothing about it that is not on this page.",
+ "new": "{a} drew {kind} in the book tonight. {how}",
+ "how": ["The teeth are too big. {a} says they were.", "It took three tries.", "{a} did not want to look at it while drawing.", "It is quite good.", "You can see where the pencil broke.", "Somebody has already written underneath: NO."]
+}

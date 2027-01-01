@@ -12,6 +12,7 @@ static var _roads: Array[Array] = [[], [], []]     # per ward: the ways people t
 static var _host: Node3D
 static var _taken: Array[Vector3] = []          # x, z and radius of what is kept clear, and of what already stands
 static var _rects: Array[Rect2] = []
+static var heaps: Array[Vector3] = []                  # where the small things of a day lie in a pile
 static var homes: Array[Array] = []                    # the small houses that stand: [ward, place, yaw], for whoever moves in
 static var _quads: Array[PackedVector2Array] = []      # the same in a plan, where buildings are turned
 
@@ -24,6 +25,7 @@ static func build(host: Node3D) -> Array[CitadelKit]:
 	var out: Array[CitadelKit] = []
 	_host = host
 	homes.clear()
+	heaps.clear()
 	var grown: Array[Array] = []
 	_lay_roads()
 	_keep_clear()
@@ -441,7 +443,7 @@ static func _head(k: CitadelKit, p: Vector3, look: Dictionary, lamp: Color, rng:
 static func _houses(k: CitadelKit, t: int, look: Dictionary, lamp: Color, rng: DeterministicStream) -> void:
 	var g: Vector3 = ThreeTerraceCitadel.SEED_RING[t]
 	var left: int = [8, 6, 4][t]
-	var heaps: int = 0
+	var heaped: int = 0
 	var first: int = rng.range_i(0, 9)
 	for i: int in 26:                                  # along the far side, where nobody ends up behind one
 		if left == 0:
@@ -460,12 +462,13 @@ static func _houses(k: CitadelKit, t: int, look: Dictionary, lamp: Color, rng: D
 		var turn: float = rng.range_f(0, 360)
 		if not has_room(p, 0.5, t):
 			continue
-		if heaps >= 20 - t * 3:
+		if heaped >= 20 - t * 3:
 			break
 		_take(p, 1.8)
 		if not Garden.lies(ThreeTerraceCitadel.garden, t, p, 1.2):         # what was laid there on purpose comes first
-			_heap(k, Vector3(p.x, ThreeTerraceCitadel.FLOOR[t], p.y), HEAPS[(heaps + first) % HEAPS.size()], turn, lamp)
-		heaps += 1
+			_heap(k, Vector3(p.x, ThreeTerraceCitadel.FLOOR[t], p.y), HEAPS[(heaped + first) % HEAPS.size()], turn, lamp)
+			heaps.append(Vector3(p.x, ThreeTerraceCitadel.FLOOR[t], p.y))
+		heaped += 1
 
 
 ## Things that belong together: {piece, x, z, turn, size}. A yard, not a warehouse: no more than four of anything.

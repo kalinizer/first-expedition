@@ -146,6 +146,9 @@ var _lost: CitadelKit
 var _homes: CitadelKit                  # what stands in front of the houses of the village
 var _village_node: Node3D
 var _village: Array[int] = []
+var _far: CitadelKit                    # a light outside for every floor that was cleared, see FarLights
+var _far_node: Node3D
+var _far_count: int = 0
 var _lost_node: MeshInstance3D
 var _lost_count: int = 0
 var _beds: Node3D
@@ -248,6 +251,9 @@ func fit_layout() -> void:
 	_homes = null
 	_village_node = null
 	_village.clear()
+	_far = null
+	_far_node = null
+	_far_count = 0
 	_beds = null
 	_bed_names = ""
 	_spots = {}
@@ -1144,6 +1150,23 @@ func show_village(folk: Array[int]) -> void:
 	_gather_light()
 
 
+## How many floors are quiet, as lights out there.
+func show_climb(floors: int) -> void:
+	if floors == _far_count or not dimension.begins_with(HomeDimension.OWN):
+		return
+	_far_count = floors
+	if _far_node != null:
+		_far_node.queue_free()
+		_far_node = null
+	_far = null
+	if floors > 0:
+		_far = CitadelKit.new()
+		FarLights.build(_far, floors)
+		_far_node = _far.node(false)
+		add_child(_far_node)
+	_gather_light()
+
+
 ## One lantern for everybody who died, in the order they went, round the plaza at the front of the island. They are
 ## never taken away. It is the emptiest place there is on the first day, and the only one that fills by itself.
 func show_lost(count: int) -> void:
@@ -1339,7 +1362,7 @@ func _build_below() -> void:
 func _gather_light() -> void:
 	_lamps.clear()
 	var fires: Array[Dictionary] = []
-	for k: CitadelKit in _ground + _kits + ([_lost, _homes] as Array[CitadelKit]):
+	for k: CitadelKit in _ground + _kits + ([_lost, _homes, _far] as Array[CitadelKit]):
 		if k != null:
 			_lamps.append_array(k.lamps)
 			fires.append_array(k.fires)

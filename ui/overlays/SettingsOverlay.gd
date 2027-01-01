@@ -73,6 +73,15 @@ func _ready() -> void:
 		var copy: Button = UiKit.button("Copy of the save", "", func() -> void: CopyOfSave.keep(func(words: String) -> void: kept.text = words), "log")
 		copy.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		right.add_child(UiKit.row([copy, UiKit.grow(kept)], 12))
+	var main: Node = get_tree().get_first_node_in_group("main")
+	if main != null and (main.citadel != null or main.arena != null) and GameState.session != null:
+		var still: Button = UiKit.button("Take a picture", "", func() -> void:
+			var close_over: Array = main.find_children("*", "Sheet", true, false) + main.find_children("*", "SidePanel", true, false)
+			for c: Node in close_over:
+				c.queue_free()
+			main._next(main.hold_still), "eye")
+		still.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		right.add_child(UiKit.row([still, UiKit.grow(UiKit.para("Everybody holds still, and you can look from anywhere.", 13))], 12))
 	var terms: Button = UiKit.button("Terms", "", func() -> void: add_child(TermsPage.new()), "log")
 	terms.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	right.add_child(UiKit.row([terms, UiKit.grow(UiKit.para("What %s says it owes you. Part of the story." % Tables.word("client"), 13))], 12))

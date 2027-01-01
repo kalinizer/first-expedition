@@ -94,6 +94,9 @@ func _same_day() -> void:
 	var away: GameSession = lived(8103)
 	away.clock.last_seen_unix = 1000.0
 	same(away.catch_up(1000.0 + 24.0 * 1200.0), 24, "eight real hours away are one day")
+	Regard.comes_back(pressed, 8.0)                    # the only thing that is not the same: somebody had guessed when you would be back
+	same(int(away.hearth.get("waited", 0)), 24, "worlds fall later by the hours nobody was there, see GameSession.ends_at")
+	away.hearth.erase("waited")
 	check(life(away) == life(pressed), "and that day is the same one too")
 
 

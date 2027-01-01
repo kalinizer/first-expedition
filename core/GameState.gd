@@ -88,8 +88,11 @@ func save_status() -> int:
 
 ## An empty difficulty leaves it to the world.
 func new_account(seed_value: int, difficulty: String) -> void:
+	var told: Array = Earlier.keep(slot) if autosave else Earlier.read(slot)
 	SeedManager.set_root(seed_value)
 	session = GameSession.begin(seed_value, difficulty)
+	if not told.is_empty():
+		session.hearth["earlier"] = told
 	_salin_for_testers.call_deferred()
 	session.clock.last_seen_unix = Time.get_unix_time_from_system()
 	speed = 1
@@ -439,6 +442,16 @@ func duel(a: String, b: String) -> Dictionary:
 func start_expedition(floor_num: int, squad: Array[String], leader_id: String, plan: Dictionary = {}, second: Array[String] = [], mission: String = "", stair: bool = false, hard: bool = false) -> Dictionary:
 	_bank = 0.0
 	return _done(session.start_expedition(floor_num, squad, leader_id, plan, second, mission, stair, hard), "start_expedition", [floor_num, squad, leader_id, plan, second, mission, stair, hard])
+
+
+## The week is asked of the clock here and checked by the gate against the clock there.
+func close_house() -> Dictionary:
+	return _done(session.close_house(), "close_house", [])
+
+
+func start_weekly(week: int = Weekly.number(Time.get_unix_time_from_system())) -> Dictionary:
+	_bank = 0.0
+	return _done(session.start_weekly(week), "start_weekly", [week])
 
 
 func issue_tactical_arrow(from: Vector2, to: Vector2, part: String = "") -> Dictionary:

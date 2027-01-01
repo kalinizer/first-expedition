@@ -1,6 +1,14 @@
 {
  "_note": "core/endgame/LastDoor.gd. floor: after which it is asked. stay: this many people are never let go. most: how many go at once. distrust: loyalty under which somebody would rather go. shut: loyalty it gives, and takes from those who wanted to go.",
- "rules": {"floor": 30, "again": 7, "stay": 6, "most": 8, "distrust": 30, "shut": 6, "renown": 300},
+ "rules": {
+  "floor": 30,
+  "again": 7,
+  "stay": 6,
+  "most": 8,
+  "distrust": 30,
+  "shut": 6,
+  "renown": 300
+ },
  "text": {
   "home": "{who} went through the door. Somebody on the other side had put the kettle on.",
   "shut": "The door is nailed shut. It took eleven nails. Everybody hammered one in who wanted to.",
@@ -18,5 +26,205 @@
   "shut": "There was a door, and {n} people stood in front of it, and then they had supper.",
   "hold": "{name} stands in the door. What is left of {world} will be there tomorrow, and the day after. It took one soul, large enough and willing.",
   "end": "The stair goes on. In the morning somebody will have to see to the bread."
+ },
+ "where": {
+  "_note": "core/endgame/GoingHome.gd. places: if = what has to be true of them, line = what stood behind the door when they opened it, word = what they write on the other side of it later. work: which professions belong together.",
+  "work": {
+   "cook": [
+    "Tavern Cook",
+    "Potter",
+    "Herbalist",
+    "Midwife"
+   ],
+   "land": [
+    "Farmer",
+    "Shepherd",
+    "Reed Cutter",
+    "Fisher",
+    "Poacher",
+    "Frontier Hunter"
+   ],
+   "craft": [
+    "Carpenter",
+    "Miner",
+    "Quarryman",
+    "Dock Hand",
+    "Siege Engineer",
+    "Bell Ringer"
+   ],
+   "book": [
+    "Hedge Mage",
+    "Battle Mage",
+    "Court Enchanter",
+    "Archmage",
+    "Barber-Surgeon",
+    "Court Physician",
+    "Fairground Conjurer"
+   ],
+   "sword": [
+    "Caravan Guard",
+    "Militia Spear",
+    "Pit Fighter",
+    "Sword Dancer",
+    "Wall Sentry",
+    "Night Courier",
+    "Gate Sergeant",
+    "Colour Bearer",
+    "Order Knight",
+    "Guild Marksman",
+    "Blade Master",
+    "Knight Commander",
+    "Doorkeeper",
+    "Pickpocket"
+   ]
+  },
+  "places": [
+   {
+    "if": "keeps",
+    "line": "Behind the door there was a street, and {name} had {kept}'s {thing} on and went to look for the right house.",
+    "word": "I found the house. They asked me to keep the {thing}."
+   },
+   {
+    "if": "keeps",
+    "line": "{name} held the {thing} that was {kept}'s in both hands, and the door opened on a yard where somebody was hanging up washing.",
+    "word": "{kept}'s people want to know everything. I am on the third evening."
+   },
+   {
+    "if": "buried",
+    "line": "It was the place {friend} always talked about. {name} had never been there and knew every corner of it.",
+    "word": "{friend} lied about the size of the pond. Otherwise it is all true."
+   },
+   {
+    "if": "buried",
+    "line": "{name} stood in the door for a while and said {friend}'s name into it. Then there was a road.",
+    "word": "I said it loudly at the crossroads, as agreed. A dog answered."
+   },
+   {
+    "if": "homesick",
+    "line": "Behind the door the kettle was still on. {name} had been gone for so long and it had not boiled yet.",
+    "word": "It boiled."
+   },
+   {
+    "if": "homesick",
+    "line": "{name} knew the smell before the door was quite open, and did not say goodbye properly.",
+    "word": "I did not say goodbye properly. Goodbye."
+   },
+   {
+    "if": "unsaid",
+    "line": "{name} did not look back. Behind the door it was raining, and that seemed to suit them.",
+    "word": "I still think you were wrong. I wanted you to have it in writing."
+   },
+   {
+    "if": "unsaid",
+    "line": "{name} asked whether it was a trick, and then went before anybody could answer.",
+    "word": "It was not a trick."
+   },
+   {
+    "if": "stopped",
+    "line": "There was a bench behind the door, in the sun. {name} sat down on it, and the door closed by itself.",
+    "word": "Nobody has asked me to get up yet."
+   },
+   {
+    "if": "marked",
+    "line": "{name} went slowly, on account of the old wound, and on the other side somebody came to meet them halfway.",
+    "word": "It hurts when the weather turns. Here they say that makes me useful."
+   },
+   {
+    "if": "first",
+    "line": "{name} had been the first to come. Behind the door it was the same morning they had been called away from.",
+    "word": "I was gone for one breath, they say. I am teaching them to count."
+   },
+   {
+    "if": "cook",
+    "line": "Behind the door was a kitchen with nobody in it and far too many pots. {name} was already rolling up their sleeves.",
+    "word": "Forty people on market day. Easier than your lot."
+   },
+   {
+    "if": "cook",
+    "line": "{name} went out into a garden that had been left to itself for years, and could be heard complaining.",
+    "word": "The thyme lived. Nothing else did."
+   },
+   {
+    "if": "land",
+    "line": "There was a field behind the door, and somebody far off in it who stopped working. {name} began to run.",
+    "word": "First frost came late. We got everything in."
+   },
+   {
+    "if": "land",
+    "line": "Behind the door it was low water and very early. {name} took their boots off.",
+    "word": "Nothing here wants to kill me except the geese."
+   },
+   {
+    "if": "craft",
+    "line": "Behind the door stood half a house. {name} looked at the beams and said somebody had been waiting for them, or ought to have been.",
+    "word": "It has a roof now. The door sticks. I left it like that."
+   },
+   {
+    "if": "craft",
+    "line": "{name} heard hammers behind the door, out of time with each other, and went to put a stop to that.",
+    "word": "They keep time now."
+   },
+   {
+    "if": "book",
+    "line": "Behind the door was a room with a lamp and a stack of letters, all addressed to {name}.",
+    "word": "I have answered the first nine. In the tenth they ask about you."
+   },
+   {
+    "if": "book",
+    "line": "{name} asked the door two questions. It must have given the right answers.",
+    "word": "I have tried to work out how that door does it. I have stopped trying."
+   },
+   {
+    "if": "sword",
+    "line": "{name} left the weapon leaning against the frame. Behind the door was a fair, and somebody was losing at arm wrestling.",
+    "word": "I lost too. It was very good."
+   },
+   {
+    "if": "sword",
+    "line": "Behind the door was a town gate with nobody on watch, and nobody who minded. {name} walked through it twice.",
+    "word": "I sleep through now. I thought you should know that it can be done."
+   },
+   {
+    "if": "any",
+    "line": "Behind the door it was evening, and there was a light in a window, and {name} seemed to know which one.",
+    "word": "They had kept the light on. They say they always do."
+   },
+   {
+    "if": "any",
+    "line": "{name} said they would only have a look. There were voices, and then one of them was {name}'s, laughing.",
+    "word": "Tell whoever has my bed that the left side is the good one."
+   },
+   {
+    "if": "any",
+    "line": "Behind the door was a hill, and then {name} on it, and then only the hill.",
+    "word": "You can see very far from here. Not as far as you, though."
+   },
+   {
+    "if": "any",
+    "line": "There was a wedding going on behind the door, or a wake. {name} straightened their collar and went in.",
+    "word": "It was a wedding. I gave your regards."
+   },
+   {
+    "if": "any",
+    "line": "Behind the door stood a cart, ready to go, with one place left on it. {name} took it.",
+    "word": "We are still on the road. I like it."
+   },
+   {
+    "if": "any",
+    "line": "{name} went through with a loaf under each arm, in case. It smelled of snow on the other side.",
+    "word": "The bread was a good idea."
+   }
+  ],
+  "found": "Somebody has written on the other side of the door on Floor 30. It is {name}'s hand: \"{word}\"",
+  "ask": "Close the house",
+  "why": "Everybody goes home through the door on Floor 30, one after another, and you see where to. Nobody is called here again. This account ends with it. What happened stays here to be read.",
+  "sure": "Everybody goes. This cannot be taken back.",
+  "shut": "The house is closed. Nobody is called here any more",
+  "begin": "On Day {day} the door on Floor 30 stood open, and {n} people of {base} queued in front of it with what they could carry.",
+  "lanterns": "The {n} lanterns in the yard were carried through as well, one each, and nobody let theirs go out.",
+  "one": "The lantern for {name} was carried through as well, and it did not go out.",
+  "none": "There was no lantern to carry. Nobody had ever needed one.",
+  "last": "{name} went last, looked round once to see whether the fire was out, and pulled the door to. It was quiet then. It was a good house.",
+  "said": "The house is closed. Everybody went home."
  }
 }
