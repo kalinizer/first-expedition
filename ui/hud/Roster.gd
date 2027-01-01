@@ -23,6 +23,7 @@ var _graves: Button
 
 func _ready() -> void:
 	add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	add_to_group("sided_relay")
 	_head = UiKit.label("", 15, UiKit.TEXT, "mono")
 	_list = UiKit.col([], 0)
 	var all: Button = UiKit.button("", "", func() -> void: all_asked.emit())
@@ -67,6 +68,16 @@ static func trouble(h: HeroData) -> float:
 ## The fear they would walk into the Tower with.
 static func dread(h: HeroData) -> float:
 	return Psyche.fear(h, 1.0, 0, 0.0)
+
+
+## The column changed sides: every row is made again, with its face toward the edge.
+func resided() -> void:
+	_shown = []
+	for id: String in _rows.keys():
+		_drop(_rows[id][1])
+	_rows.clear()
+	if GameState.session != null:
+		refresh(GameState.session)
 
 
 func refresh(s: GameSession) -> void:
@@ -124,7 +135,7 @@ func _row(h: HeroData) -> Button:
 	var troubled: bool = WoundTag.hurt(h) or dread(h) >= DREAD
 	var left: float = 1.0 - h.fatigue / 100.0
 	var face: HeroPlate = HeroPlate.face(h, FACE)
-	face.position = Vector2(WIDE - FACE.x - 6.0, 3.0)
+	face.position = Vector2(UiKit.across(WIDE - FACE.x - 6.0, FACE.x, WIDE), 3.0)
 	face.size = FACE
 	b.add_child(face)
 	b.draw.connect(func() -> void:
@@ -134,5 +145,5 @@ func _row(h: HeroData) -> Button:
 		b.draw_rect(Rect2(foot, Vector2(FACE.x - lean, 2.0)), Color(1, 1, 1, 0.18))
 		b.draw_rect(Rect2(foot, Vector2((FACE.x - lean) * clampf(left, 0.0, 1.0), 2.0)), UiKit.RED if left < 0.25 or WoundTag.hurt(h) else UiKit.TEXT)
 		if troubled:                                      # a tick beside whoever needs something: red for a wound, violet for fear
-			b.draw_colored_polygon(PageGround.panel(Rect2(face.position.x - 10.0, 8, 6, 22), 3.0), UiKit.RED if WoundTag.hurt(h) else UiKit.VIOLET))
+			b.draw_colored_polygon(PageGround.panel(Rect2(face.position.x + (FACE.x + 4.0 if UiKit.left_handed else -10.0), 8, 6, 22), 3.0), UiKit.RED if WoundTag.hurt(h) else UiKit.VIOLET))
 	return b

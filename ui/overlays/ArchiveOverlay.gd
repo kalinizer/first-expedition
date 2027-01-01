@@ -599,7 +599,7 @@ func _ranking() -> void:
 		if you:
 			arms.custom_minimum_size = Vector2(32, 32)
 		var guild: String = ", %s" % r["guild"] if str(r["guild"]) != "" else ""
-		var words: VBoxContainer = UiKit.col([UiKit.fit(r["name"], 17, UiKit.MARK if you else UiKit.TEXT, "strong"),
+		var words: VBoxContainer = UiKit.col([UiKit.named(r["name"], 17, UiKit.MARK if you else UiKit.TEXT, 15, "strong"),
 			UiKit.para("%s%s. %s%s" % [r["doctrine"], guild, r["line"], _their_world(r["name"])] if not you else "%s. %s" % [_address(), str(HomeDimension.row(GameState.session.citadel.dimension).get("begin", ""))], 13, UiKit.FAINT)], -2)
 		var card: PanelContainer = _rank_line(UiKit.row([place, arms, UiKit.grow(words), UiKit.label(UiKit.commas(int(r["renown"])), 20, UiKit.MARK if you else UiKit.TEXT, "mono")], 11), you)
 		_content.add_child(card)
@@ -609,7 +609,11 @@ func _ranking() -> void:
 func _known(m: Dictionary) -> Control:
 	var s: GameSession = GameState.session
 	var met: bool = (s.known.get(m["name"], {}) as Dictionary).has("met")
-	var c: VBoxContainer = UiKit.col([UiKit.row([UiKit.fit(m["name"], 20, UiKit.TEXT, "title"), UiKit.label(KnownMasters.manner(s, m["name"]) if met else "Has not written yet", 15, UiKit.MARK if met else UiKit.FAINT)], 8),
+	var name_of: Label = UiKit.named(m["name"], 20, UiKit.TEXT, 15, "title")
+	var manner: Label = UiKit.label(KnownMasters.manner(s, m["name"]) if met else "Has not written yet", 15, UiKit.MARK if met else UiKit.FAINT)
+	# With larger text the two do not fit side by side without the name shrinking under the words about it
+	var head: Control = UiKit.col([name_of, manner], -2) if UiKit.large else UiKit.row([name_of, manner], 8)
+	var c: VBoxContainer = UiKit.col([head,
 		UiKit.para("%s. %s" % [m["doctrine"], m["habit"]], 15)], 0)
 	var yours: Array[String] = KnownMasters.has_of_yours(s, m["name"])
 	if not yours.is_empty():

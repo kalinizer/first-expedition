@@ -336,6 +336,10 @@ func order_everyone(what: String) -> Dictionary:
 	return _done(session.order_everyone(what), "order_everyone", [what])
 
 
+func undo() -> Dictionary:
+	return _done(session.undo(), "undo", [])
+
+
 func fill_posts() -> Dictionary:
 	return _done(session.fill_posts(), "fill_posts", [])
 

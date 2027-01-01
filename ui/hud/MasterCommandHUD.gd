@@ -66,6 +66,10 @@ var _slowed_left: float = 0.0
 var _feed: EventFeed
 var _levy: Button
 var _decide: Button
+var _undo: Button                  # for a little while after something was arranged. Orders has it all day
+var _undo_seen: int = 0            # how many things could be taken back when it was last looked at
+var _undo_left: float = 0.0
+const UNDO_SHOWN: float = 12.0
 var _fairy_left: float = 0.0
 
 
@@ -97,6 +101,8 @@ func _ready() -> void:
 	_roster.offset_top = 48
 	_roster.offset_bottom = -4
 	add_child(_roster)
+	UiKit.sided(_roster)
+	add_to_group("sided_relay")
 	_roster.picked.connect(func(id: String) -> void: person_requested.emit(id))
 	_roster.all_asked.connect(func() -> void: open_requested.emit("people"))
 	_roster.graves_asked.connect(func() -> void: open_requested.emit("lost"))
@@ -113,6 +119,8 @@ func _ready() -> void:
 			say(Today.words(GameState.session), "good"))
 	resized.connect(_make_room)
 	refresh()
+	if UiKit.left_handed:
+		resided.call_deferred()
 
 
 ## Left: which world, and what time it is there. Middle: what you own. Right: where you stand among the others.
@@ -309,6 +317,8 @@ func _caption(words: Control, wide: float, tall: float) -> Control:
 		var dark: Color = Color(UiKit.SLATE, 0.82)
 		var none: Color = Color(UiKit.SLATE, 0.0)
 		var x: float = wide * 0.72
+		if UiKit.left_handed:
+			c.draw_set_transform(Vector2(wide, 0), 0.0, Vector2(-1, 1))       # the shade runs out toward the middle of the screen
 		c.draw_polygon(PackedVector2Array([Vector2(tall * PageGround.LEAN, 0), Vector2(x, 0), Vector2(x, tall), Vector2(0, tall)]), PackedColorArray([dark]))
 		c.draw_polygon(PackedVector2Array([Vector2(x, 0), Vector2(wide, 0), Vector2(wide, tall), Vector2(x, tall)]), PackedColorArray([dark, none, none, dark])))
 	words.position = Vector2(16, 0)
@@ -352,7 +362,9 @@ func _thumb_cluster() -> void:
 	tray.add_child(UiKit.row([_orders, _tower, _strip, _dawn], 3))
 	tray.draw.connect(func() -> void: PageGround.strip(tray, Rect2(Vector2(0, 5), tray.size - Vector2(0, 9)), 0.66))
 	_supper = UiKit.button(TableOverlay.words()["open"], "gold", func() -> void: open_requested.emit("table"), "pot")
-	_alerts = UiKit.row([_levy, _decide, _supper], 8)
+	_undo = UiKit.button("Undo", "", _take_back, "again")
+	_undo.visible = false
+	_alerts = UiKit.row([_levy, _decide, _supper, _undo], 8)
 	(_alerts as HBoxContainer).alignment = BoxContainer.ALIGNMENT_CENTER
 	tray.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	var c: VBoxContainer = UiKit.col([_alerts, _slowed, tray], 6)
@@ -374,6 +386,13 @@ func _red(open: bool) -> void:
 		_tower.add_theme_stylebox_override(state, dress)
 	((_tower.get_child(0) as Control).get_child(0) as TextureRect).self_modulate = Color("100a0b") if open else UiKit.SOFT
 	_tower_note.add_theme_color_override("font_color", Color("100a0b") if open else UiKit.TEXT)
+
+
+func _take_back() -> void:
+	var r: Dictionary = GameState.undo()
+	say("Taken back: %s." % r["what"] if r["ok"] else str(r["reason"]) + ".", "plain")
+	_undo_left = UNDO_SHOWN if r["ok"] else 0.0
+	refresh()
 
 
 ## While the dossier is open the bottom buttons step aside, so nothing is half covered.
@@ -415,7 +434,12 @@ func refresh() -> void:
 	_levy.visible = s.levy_available()
 	_decide.visible = not s.decision.is_empty()
 	_supper.visible = SupperTable.problem(s) == "" and SupperTable.worth_it(s)
-	_alerts.visible = _levy.visible or _decide.visible or _supper.visible
+	var logged: int = s.undo_log.size()
+	if logged > _undo_seen:
+		_undo_left = UNDO_SHOWN
+	_undo_seen = logged
+	_undo.visible = _undo_left > 0.0 and Undo.next(s) != ""
+	_alerts.visible = _levy.visible or _decide.visible or _supper.visible or _undo.visible
 	_mind_share = 1.0
 	for h: HeroData in s.heroes:
 		_mind_share -= (1.0 - h.sanity / 100.0) / s.heroes.size()
@@ -468,25 +492,61 @@ func _show_goal() -> void:
 ## Where pins may stand, and what they have to go round.
 func _make_room() -> void:
 	var wide: float = size.x - (Roster.WIDE if _roster.visible else 0.0)
+	var from: float = Roster.WIDE if UiKit.left_handed and _roster.visible else 0.0
 	pins.visible = not _aside and _orders_panel == null
 	var high: float = _map.custom_minimum_size.y              # where the tray reaches as far as the map, the map stands on it
 	var under: float = 10.0 if size.x / 2.0 - TRAY_WIDE / 2.0 > 10.0 + _map.custom_minimum_size.x else TRAY + 12.0
 	var row: float = EventFeed.ROW + 2.0
 	var room: float = size.y - FEED_TOP - under - 4.0
 	var beside: bool = room - high < row * 2.0         # on a low screen it would leave the news one line: then it stands next to them
-	_map.offset_left = 10.0 + (EventFeed.WIDE if beside else 0.0)
-	_map.offset_right = _map.offset_left + _map.custom_minimum_size.x
+	var map_x: float = 10.0 + (EventFeed.WIDE if beside else 0.0)
+	var map_wide: float = _map.custom_minimum_size.x
+	_map.anchor_left = 1.0 if UiKit.left_handed else 0.0
+	_map.anchor_right = _map.anchor_left
+	_map.offset_left = -map_x - map_wide if UiKit.left_handed else map_x
+	_map.offset_right = _map.offset_left + map_wide
 	_map.offset_bottom = -under
 	_map.offset_top = -under - high
-	pins.room = Rect2(8, 48, wide - 12, size.y - 48 - 10)
+	_sides()
+	pins.room = Rect2(from + (4.0 if UiKit.left_handed else 8.0), 48, wide - 12, size.y - 48 - 10)
 	var tall: float = TRAY + (56.0 if _alerts.visible else 0.0)
-	pins.taken = [Rect2(0, 48, 60, 54), Rect2(_map.offset_left, _map.offset_top + size.y, _map.custom_minimum_size.x, _map.custom_minimum_size.y),
+	pins.taken = [Rect2(UiKit.across(0, 60, size.x), 48, 60, 54), Rect2(UiKit.across(map_x, map_wide, size.x), _map.offset_top + size.y, map_wide, _map.custom_minimum_size.y),
 		Rect2(size.x / 2.0 - TRAY_WIDE / 2.0, size.y - tall, TRAY_WIDE, tall)]
 	# The room for her lines is kept whether she is speaking or not, or every pin would move each time she does
-	pins.taken.append(Rect2(SPEECH.position, Vector2(SPEECH.size.x * 0.85, SPEECH.size.y)))
+	pins.taken.append(Rect2(UiKit.across(SPEECH.position.x, SPEECH.size.x * 0.85, size.x), SPEECH.position.y, SPEECH.size.x * 0.85, SPEECH.size.y))
 	_feed.most = clampi(int((room if beside else room - high) / row), 1, 3)
-	pins.taken.append(Rect2(8, FEED_TOP, EventFeed.WIDE, EventFeed.ROW))      # opened, it lies over them for as long as somebody reads
+	pins.taken.append(Rect2(UiKit.across(8, EventFeed.WIDE, size.x), FEED_TOP, EventFeed.WIDE, EventFeed.ROW))      # opened, it lies over them for as long as somebody reads
 	pins.unsettle()
+
+
+## What has a place and no anchors: the fairy, what she says, the next step and the news. With "Left-handed" on the column of
+## the living stands on the left, so all of these stand on the right, and the tray reads the other way round.
+func _sides() -> void:
+	_orb.position.x = UiKit.across(6.0, 52.0, size.x)
+	_fairy_card.position.x = UiKit.across(SPEECH.position.x, SPEECH.size.x, size.x)
+	_goal_card.position.x = UiKit.across(56.0, _goal_card.size.x, size.x)
+	_asks_card.position.x = UiKit.across(56.0, _asks_card.size.x, size.x)
+	_feed.position.x = UiKit.across(8.0, EventFeed.WIDE, size.x)
+	_feed.custom_minimum_size.x = EventFeed.WIDE
+	var tray: Array[Control] = [_orders, _tower, _strip, _dawn]
+	if UiKit.left_handed:
+		tray.reverse()
+	var row: Node = _orders.get_parent()
+	for i: int in tray.size():
+		if tray[i].get_index() != i:
+			row.move_child(tray[i], i)
+
+
+## "Left-handed" was pressed in Settings.
+func resided() -> void:
+	_fairy.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if UiKit.left_handed else HORIZONTAL_ALIGNMENT_LEFT
+	_asks.horizontal_alignment = _fairy.horizontal_alignment
+	(_goal.get_parent() as HBoxContainer).alignment = BoxContainer.ALIGNMENT_END if UiKit.left_handed else BoxContainer.ALIGNMENT_BEGIN
+	for c: Control in [_fairy_card, _goal_card, _asks_card]:
+		var words: Control = c.get_child(0)
+		words.position.x = UiKit.across(16.0, words.size.x, c.size.x)
+		c.queue_redraw()
+	_make_room()
 
 
 var _roster_in: int = 0
@@ -498,6 +558,10 @@ func _process(delta: float) -> void:
 			_roster.refresh(GameState.session)
 	if GameState.session != null:
 		_day.text = GameState.session.clock.label()
+	if _undo_left > 0.0 and is_visible_in_tree() and not GameState.covered:
+		_undo_left -= delta
+		if _undo_left <= 0.0:
+			refresh()
 	if _slowed_left > 0.0:
 		_slowed_left -= delta
 		_slowed.visible = _slowed_left > 0.0

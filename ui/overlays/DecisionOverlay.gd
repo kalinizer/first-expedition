@@ -54,6 +54,7 @@ func _ready() -> void:
 		line.offset_right = -14
 		line.alignment = BoxContainer.ALIGNMENT_CENTER
 		b.add_child(line)
+		UiKit.grow_to(b, line, 58.0)             # with larger text a hint takes a third line, and the button with it
 		right.add_child(b)
 	cols.add_child(UiKit.grow(right))
 

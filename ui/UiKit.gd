@@ -41,6 +41,8 @@ const TYPE: Array[int] = [13, 15, 17, 20, 24, 30, 40]
 static var large: bool = false
 ## Off in the test suite, where a layout is measured at rest, and for people who asked for less motion.
 static var motion: bool = true
+## "Left-handed" in Settings: what the thumbs use changes sides. See sided().
+static var left_handed: bool = false
 
 static var _theme: Theme
 static var _glyph_index: Dictionary = {}
@@ -105,6 +107,7 @@ static func set_large(on: bool) -> void:
 static func watch(tree: SceneTree) -> void:
 	if not tree.node_added.is_connected(_resize_one):
 		tree.node_added.connect(_resize_one)
+		tree.node_added.connect(Words.see)            # words one may not know, see Words
 
 
 static func _resize(n: Node) -> void:
@@ -133,7 +136,8 @@ static func _squeeze(l: Label) -> void:
 	var font_of: Font = l.get_theme_font("font")
 	var size: int = pt(l.get_meta("pt"))
 	var least: int = int(l.get_meta("least", l.get_meta("pt")))
-	while size > least and font_of.get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > l.size.x:
+	# Two units to spare: the line is trimmed a little sooner than this measure says it would have to be
+	while size > least and font_of.get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > l.size.x - 2.0:
 		size -= 1
 	if size != l.get_theme_font_size("font_size"):
 		l.add_theme_font_size_override("font_size", size)
@@ -439,6 +443,45 @@ static func push() -> Control:
 	c.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return c
+
+
+# ------------------------------------------------------------------ hands
+
+## Marks an anchored control as one that belongs to the thumbs: with "Left-handed" on it stands mirrored. Call it after its
+## anchors and offsets are set. A child of a container has no anchors of its own and cannot be sided this way.
+static func sided(c: Control) -> void:
+	c.add_to_group("sided")
+	_flip(c)
+
+
+static func set_left_handed(on: bool) -> void:
+	left_handed = on
+	var tree: SceneTree = Engine.get_main_loop() as SceneTree
+	if tree == null:
+		return
+	for n: Node in tree.get_nodes_in_group("sided"):
+		_flip(n as Control)
+	tree.call_group("sided_relay", "resided")
+
+
+## Where something this wide stands in a field this wide: x as written for the right hand, mirrored for the left.
+static func across(x: float, wide: float, field: float) -> float:
+	return field - x - wide if left_handed else x
+
+
+static func _flip(c: Control) -> void:
+	if bool(c.get_meta("left", false)) == left_handed:
+		return
+	c.set_meta("left", left_handed)
+	var anchors: Vector2 = Vector2(1.0 - c.anchor_right, 1.0 - c.anchor_left)
+	var offsets: Vector2 = Vector2(-c.offset_right, -c.offset_left)
+	c.anchor_left = anchors.x
+	c.anchor_right = anchors.y
+	c.anchor_left = anchors.x                  # setting one anchor may have pushed the other
+	c.offset_left = offsets.x
+	c.offset_right = offsets.y
+	if c.grow_horizontal != Control.GROW_DIRECTION_BOTH:
+		c.grow_horizontal = Control.GROW_DIRECTION_BEGIN if c.grow_horizontal == Control.GROW_DIRECTION_END else Control.GROW_DIRECTION_END
 
 
 # ------------------------------------------------------------------ motion: short, and only position, scale and alpha

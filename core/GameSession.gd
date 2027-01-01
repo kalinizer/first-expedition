@@ -61,6 +61,8 @@ var sent_away: Array[Dictionary] = []     # {id, name, rival, doctrine, day, fri
 var haunted: Dictionary = {}              # hero id -> {name, nights}: who a fractured mind still talks to
 var last_rank: int = 0                    # my place on the board at the last dawn, 0 before the first
 var gentle_start: bool = false            # late things wait until they have a use. Accounts older than this have seen them, see shows_from()
+var undo_log: Array = []                # what was arranged today and can be taken back, see Undo
+var undoing: int = 0                    # a command inside another is part of it. Never saved
 var everyone: String = ""                # an order to the whole settlement, until dawn: "train", "rest" or ""
 var patrol_day: int = 0                   # the day patrols_today counts for
 var patrols_today: int = 0                # patrols that brought something home on that day
@@ -455,6 +457,10 @@ func _remove(h: HeroData, lost: bool = true) -> void:
 
 
 func assign_hero_to_station(id: String, station: String) -> Dictionary:
+	return Undo.around(self, "%s to the %s" % [_called(id), _post_name(station)], _assign_hero_to_station.bind(id, station))
+
+
+func _assign_hero_to_station(id: String, station: String) -> Dictionary:
 	if busy() != "":
 		return no(busy())
 	var h: HeroData = hero(id)
@@ -496,6 +502,13 @@ func assign_hero_to_station(id: String, station: String) -> Dictionary:
 
 ## "train" or "rest" until dawn, "work" for their own posts again. Says how many went.
 func order_everyone(what: String) -> Dictionary:
+	if what == "eat":                  # a plate that was eaten does not go back into the pot
+		return _order_everyone(what)
+	var said: String = {"train": "everyone to train", "rest": "everyone to bed", "work": "everyone to their posts"}.get(what, what)
+	return Undo.around(self, said, _order_everyone.bind(what))
+
+
+func _order_everyone(what: String) -> Dictionary:
 	if busy() != "":
 		return no(busy())
 	if what == "eat":
@@ -562,7 +575,27 @@ func post_plan() -> Array[Dictionary]:
 	return out
 
 
+## Takes back the last thing arranged today, see Undo.
+func undo() -> Dictionary:
+	return Undo.back(self)
+
+
+func _called(id: String) -> String:
+	var h: HeroData = hero(id)
+	return "somebody" if h == null else h.given_name()
+
+
+func _post_name(station: String) -> String:
+	if CitadelState.rows().has(station):
+		return str(CitadelState.rows()[station]["name"])
+	return {"dig": "ruins", "infirmary": "cots"}.get(station, station)
+
+
 func fill_posts() -> Dictionary:
+	return Undo.around(self, "filling the posts", _fill_posts)
+
+
+func _fill_posts() -> Dictionary:
 	if busy() != "":
 		return no(busy())
 	var went: int = 0
@@ -575,6 +608,10 @@ func fill_posts() -> Dictionary:
 
 ## plot is the ground to raise a new building on, from citadel.spots_for(). "" leaves it where it always stood.
 func upgrade_facility(station: String, plot: String = "") -> Dictionary:
+	return Undo.around(self, "building the %s" % _post_name(station), _upgrade_facility.bind(station, plot))
+
+
+func _upgrade_facility(station: String, plot: String = "") -> Dictionary:
 	if busy() != "":
 		return no(busy())
 	if not CitadelState.rows().has(station):
@@ -610,6 +647,10 @@ func upgrade_facility(station: String, plot: String = "") -> Dictionary:
 
 ## Puts buildings where the Master wants them, all of it or nothing.
 func lay_out(laid: Dictionary) -> Dictionary:
+	return Undo.around(self, "the buildings moved", _lay_out.bind(laid))
+
+
+func _lay_out(laid: Dictionary) -> Dictionary:
 	var before: Dictionary = citadel.laid
 	var bad: String = Layout.settle(citadel, laid)
 	if bad != "":
@@ -620,18 +661,30 @@ func lay_out(laid: Dictionary) -> Dictionary:
 
 ## What a building is made of, or all of them. Looks only.
 func dress_building(id: String, part: String, choice: String) -> Dictionary:
+	return Undo.around(self, "a new look for the buildings", _dress_building.bind(id, part, choice))
+
+
+func _dress_building(id: String, part: String, choice: String) -> Dictionary:
 	var bad: String = Dress.choose(citadel, id, part, choice)
 	return no(bad) if bad != "" else OK
 
 
 ## Furniture inside a building, see Inside.
 func move_inside(id: String, thing: String, x: int, z: int, deg: int) -> Dictionary:
+	return Undo.around(self, "the furniture moved", _move_inside.bind(id, thing, x, z, deg))
+
+
+func _move_inside(id: String, thing: String, x: int, z: int, deg: int) -> Dictionary:
 	var bad: String = Inside.put(citadel, id, thing, x, z, deg)
 	return no(bad) if bad != "" else OK
 
 
 ## Paths, fences, lamps, flowers: all of what there shall be, and what is new of it is paid.
 func lay_garden(list: Array) -> Dictionary:
+	return Undo.around(self, "paths and garden", _lay_garden.bind(list))
+
+
+func _lay_garden(list: Array) -> Dictionary:
 	var bad: String = Garden.settle(citadel, list, floors_cleared)
 	return no(bad) if bad != "" else OK
 
@@ -811,6 +864,10 @@ func forge_weapon(kind: String, heat: float) -> Dictionary:
 
 
 func equip(id: String, armory_index: int) -> Dictionary:
+	return Undo.around(self, "a weapon for %s" % _called(id), _equip.bind(id, armory_index))
+
+
+func _equip(id: String, armory_index: int) -> Dictionary:
 	if busy() != "":
 		return no(busy())
 	var h: HeroData = hero(id)
@@ -899,6 +956,10 @@ func ask_to_teach(id: String) -> Dictionary:
 
 ## Puts something from the rack on somebody. What they wore before goes back on it.
 func wear(id: String, index: int) -> Dictionary:
+	return Undo.around(self, "armour for %s" % _called(id), _wear.bind(id, index))
+
+
+func _wear(id: String, index: int) -> Dictionary:
 	if busy() != "":
 		return no(busy())
 	var h: HeroData = hero(id)
@@ -1151,10 +1212,18 @@ func up_the_ladder(town: DimensionData) -> HeroData:
 
 
 func market_buy(good: String, n: int) -> Dictionary:
+	return Undo.around(self, "what was bought", _market_buy.bind(good, n))
+
+
+func _market_buy(good: String, n: int) -> Dictionary:
 	return Market.buy(self, good, n)
 
 
 func market_sell(good: String, n: int) -> Dictionary:
+	return Undo.around(self, "what was sold", _market_sell.bind(good, n))
+
+
+func _market_sell(good: String, n: int) -> Dictionary:
 	return Market.sell(self, good, n)
 
 
@@ -1602,6 +1671,10 @@ func follow(hero_id: String) -> Dictionary:
 
 
 func assign_terrace(hero_id: String, terrace: int) -> Dictionary:
+	return Undo.around(self, "%s moving house" % _called(hero_id), _assign_terrace.bind(hero_id, terrace))
+
+
+func _assign_terrace(hero_id: String, terrace: int) -> Dictionary:
 	if busy() != "":
 		return no(busy())
 	var h: HeroData = hero(hero_id)
@@ -1732,6 +1805,10 @@ func stone_price() -> int:
 
 
 func sell_stones(count: int = 1) -> Dictionary:
+	return Undo.around(self, "stones sold", _sell_stones.bind(count))
+
+
+func _sell_stones(count: int = 1) -> Dictionary:
 	if busy() != "":
 		return no(busy())
 	if count < 1 or citadel.stones < count:
@@ -4051,6 +4128,7 @@ func to_dict() -> Dictionary:
 		"deeds": deeds.duplicate(true), "called": called.duplicate(), "wish": wish.duplicate(true), "company": company.duplicate(true), "village": village.duplicate(true), "village_last": village_last, "saga": saga.duplicate(true), "season": season.duplicate(true), "recent": recent.duplicate(true),
 		"strike": strike.duplicate(true), "proposals": proposals.duplicate(true), "evolve": evolve.duplicate(true),
 		"last_fight": last_fight.merged({"log": raid.log.duplicate(true), "hand": raid.hand_left.duplicate()}, true) if raid != null and raid.recording else last_fight, "spared": spared.duplicate(),
+		"undo_log": undo_log.duplicate(true),
 	}
 
 
@@ -4069,6 +4147,7 @@ static func from_dict(d: Dictionary) -> GameSession:
 	for k: String in ["cursors", "rivals", "salin", "vows", "echoes", "testroom", "taken_names", "mourning", "grief_for", "collapsed", "raid_start", "report", "decision", "trial", "ruins", "mock", "told", "haunted", "known", "left", "grudge", "deeds", "called", "wish", "company", "village", "season", "strike", "last_fight", "spared", "saga", "lore", "offer", "taken", "caches", "parleys", "pairs", "recipes", "mesh", "wild", "market", "mastery", "bosses", "ambitions", "rift", "book", "ending", "course", "star_news", "watched", "accounts", "mornings", "hearth", "lid", "ways", "beds"]:
 		s.set(k, (d.get(k, {}) as Dictionary).duplicate(true))
 	s.village_last = int(d.get("village_last", 0))
+	s.undo_log = (d.get("undo_log", []) as Array).duplicate(true)
 	s.last_mock_day = d.get("last_mock_day", 0)
 	s.nemesis = (d.get("nemesis", {}) as Dictionary).duplicate(true)
 	s.support.assign(d.get("support", []))

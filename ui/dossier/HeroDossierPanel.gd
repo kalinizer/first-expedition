@@ -56,7 +56,7 @@ func dismiss() -> void:
 
 ## Slides over 180 ms, then leaves the panel alone: nothing is placed again while it stands still.
 func _process(delta: float) -> void:
-	_slide = move_toward(_slide, 1.0 if _leaving or hero_id == "" else 0.0, delta * 5.6)
+	_slide = move_toward(_slide, 1.0 if _leaving or hero_id == "" else 0.0, delta * 5.6 if UiKit.motion else 1.0)
 	if _slide != _placed:
 		_placed = _slide
 		_panel.offset_transform_enabled = _slide > 0.0

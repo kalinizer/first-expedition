@@ -50,6 +50,13 @@ func refresh() -> void:
 		var yes: String = "Go there" if p["kind"] == "promote" else "Agreed"
 		c.add_child(UiKit.para(p["text"], 15, UiKit.SOFT))
 		c.add_child(UiKit.row([UiKit.grow(UiKit.button(yes, "", _answer.bind(p, true), "check")), UiKit.grow(UiKit.button("Not now", "", _answer.bind(p, false)))], 6))
+	if Undo.next(s) != "":                # all day: the button on the base goes after a while
+		var back: Button = UiKit.button("Undo: %s" % Undo.next(s), "", func() -> void:
+			var r: Dictionary = GameState.undo()
+			_tell(r, "Taken back: %s." % r.get("what", "")), "again")
+		back.clip_text = true
+		back.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		c.add_child(back)
 	if Onboarding.revealed(s, "house"):
 		c.add_child(UiKit.button("Officers and rules", "", func() -> void: house_requested.emit(), "hand"))
 	var s_box: ScrollContainer = UiKit.scroll(c)
