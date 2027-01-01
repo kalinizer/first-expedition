@@ -455,6 +455,10 @@ func _show_goal() -> void:
 func _make_room() -> void:
 	var wide: float = size.x - (Roster.WIDE if _roster.visible else 0.0)
 	pins.visible = not _aside and _orders_panel == null
+	var high: float = _map.custom_minimum_size.y              # where the tray reaches as far as the map, the map stands on it
+	var under: float = 10.0 if size.x / 2.0 - TRAY_WIDE / 2.0 > _map.offset_right else TRAY + 12.0
+	_map.offset_bottom = -under
+	_map.offset_top = -under - high
 	pins.room = Rect2(8, 50, wide - 12, size.y - 50 - 10)
 	var tall: float = TRAY + (56.0 if _alerts.visible else 0.0)
 	pins.taken = [Rect2(0, 50, 62, 62), Rect2(_map.offset_left, _map.offset_top + size.y, _map.custom_minimum_size.x, _map.custom_minimum_size.y),
@@ -462,7 +466,7 @@ func _make_room() -> void:
 	# The room for her lines is kept whether she is speaking or not, or every pin would move each time she does
 	pins.taken.append(Rect2(58, 54, 268, 62))
 	_feed.tall = size.y >= 480.0
-	_feed.most = clampi(int((size.y - FEED_TOP - _map.custom_minimum_size.y - 14.0) / (_feed.row_height() + 2.0)), 1, 3)
+	_feed.most = clampi(int((size.y - FEED_TOP - high - under - 4.0) / (_feed.row_height() + 2.0)), 1, 3)
 	pins.taken.append(Rect2(8, FEED_TOP, EventFeed.WIDE, _feed.most * (_feed.row_height() + 2.0)))
 	pins.unsettle()
 

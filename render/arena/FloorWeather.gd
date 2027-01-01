@@ -63,7 +63,7 @@ static func sheet(wide: float, deep: float, weather: String, l: Dictionary) -> M
 	m.shader = load("res://render/shaders/mist.gdshader")
 	m.set_shader_parameter("noise", load("res://assets/noise.png"))
 	m.set_shader_parameter("tint", Color("c3cacb").lerp(l["haze"], 0.25) if fog else Color("3a4652"))
-	m.set_shader_parameter("density", 0.62 if fog else 0.5)
+	m.set_shader_parameter("density", 0.38 if fog else 0.5)
 	var node: MeshInstance3D = MeshInstance3D.new()
 	node.name = "Sheet"
 	node.mesh = st.commit()

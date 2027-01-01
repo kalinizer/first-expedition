@@ -217,6 +217,7 @@ func _decisions() -> void:
 	var s: GameSession = raid(27)
 	while s.raid.outcome == "":
 		s.raid.tick()
+	s.clock.hours += 24 * Today.FIRST_DAYS      # before that a good day asks for nothing, see x_today
 	s.finish_expedition()
 	check(s.decision.is_empty() == s.heroes.is_empty(), "after an expedition there is one decision to make")
 	check(s.busy() != "" and not s.wait_until_dawn()["ok"], "and nothing else moves until it is made")
