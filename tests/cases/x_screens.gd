@@ -403,6 +403,7 @@ func _larger_text(g: Node) -> void:
 		["map of the Tower", func() -> Control: return FloorMap.make(1)],
 		["door", func() -> Control: return DoorScreen.make(g.session.heroes[0], 3, "The Chieftain's Pit")],
 		["face", func() -> Control: return FaceDesigner.make(g.session.heroes[0].hero_id)],
+		["wardrobe", func() -> Control: return Wardrobe.make(g.session.heroes[0].hero_id)],
 		["bloodline", func() -> Control: return BloodlineOverlay.new()],
 	]
 	g.autosave = false

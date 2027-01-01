@@ -80,7 +80,7 @@ def clear(S):
 for n,(S,cap) in hair.styles().items():
     a,b,c=hair.join(clear(S)); z=a[:,2]; down=np.clip((1.60-z)/.05,0,1); ww={"head":1-down}; zz=np.clip((1.60-z)/.153,0,1.99); ww["hair_0"]=down*(1-np.clip(zz,0,1)); ww["hair_1"]=down*(np.clip(zz,0,1)-np.clip(zz-1,0,1)); ww["hair_2"]=down*np.clip(zz-1,0,1); ww={k:x for k,x in ww.items() if x.max()>.004}
     SMALL.append(("hair_"+n,14,min(.35,2600/len(b)),(a,b,c,ww),None,None)); o.add("hair_"+n,a,b,c,ww,"hair",nor=normals(a,b)); print(n,len(b),end=", ")
-ca,cb,cc=cap; cb=cb[~((ca[:,1]<-.005)&(ca[:,2]<.045))[cb].any(1)]; ca=f.trunk(ca+H); SMALL.append(("cap",3,.5,(ca,cb,cc,{"head":np.ones(len(ca))}),None,None)); o.add("cap",ca,cb,cc,{"head":np.ones(len(ca))},"cap",nor=normals(ca,cb)); o.save(DEST+"man.glb"); print("\nwritten",round(time.time()-T),"s",os.path.getsize(DEST+"man.glb")//1000,"kB")
+ca,cb,cc=cap; cb=cb[~(((ca[:,1]<.012)&(ca[:,2]<.080))|((ca[:,1]<-.07)&(ca[:,2]<.155)))[cb].any(1)]; ca=f.trunk(ca+H); SMALL.append(("cap",3,.5,(ca,cb,cc,{"head":np.ones(len(ca))}),None,None)); o.add("cap",ca,cb,cc,{"head":np.ones(len(ca))},"cap",nor=normals(ca,cb)); o.save(DEST+"man.glb"); print("\nwritten",round(time.time()-T),"s",os.path.getsize(DEST+"man.glb")//1000,"kB")
 
 # ---- the lighter copy, one picture for the clothes and one for everything else
 import bpy

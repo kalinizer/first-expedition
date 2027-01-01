@@ -23,6 +23,15 @@ People, goblins, beasts, their clothes, hair, armour and weapons are our own, ma
 | The bare body everybody starts from, and its shapes for age and build | [MakeHuman base mesh and targets](https://static.makehumancommunity.org/), through MPFB | MakeHuman Community | CC0 1.0 |
 | The two heads that `tools/figures/heads/take.py` takes apart and `vhead.py` reshapes | HairSample_Male and HairSample_Female, sample models of VRoid Studio, marked CC0 in the files themselves | pixiv Inc., VRoid Project | CC0 1.0 |
 
+The finely made hero (`assets/star`, made by `tools/hero`) wears clothes, armour, swords and ornaments of our own, and some hair of our own. Under them:
+
+| What | Source | Author | Licence |
+|---|---|---|---|
+| Body, face with its expressions, skin and eye pictures, the cap and some locks of hair | Sakurada_Fumiriya, sample model of VRoid Studio, `licenseName` CC0 in the file itself | pixiv Inc., VRoid Project | CC0 1.0 |
+| Other locks of hair | HairSample_Male, Sendagaya_Shino and Darkness_Shibu, sample models of VRoid Studio, marked CC0 in the files themselves | pixiv Inc., VRoid Project | CC0 1.0 |
+
+VRoid's other samples, AvatarSample_A to C, are not CC0 and are not used. `tools/hero/vrm.py` refuses a file that does not say CC0.
+
 ## Fonts
 
 Barlow, Grenze and JetBrains Mono, SIL Open Font License 1.1. The licence texts are beside them in `assets/fonts/`.

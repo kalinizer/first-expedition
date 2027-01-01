@@ -107,8 +107,9 @@ func seat(visual: Dictionary, star: int, face: String, worn: Dictionary = {}, st
 		_camera.position = Vector3(0.0, TALL * 0.5 - FEET, 10.0)
 	else:
 		var eyes: Vector3 = _people.eyes_of("sitter")
-		var off: Vector2 = (Vector2(size) * 0.5 - eyes_at) / one
-		_camera.size = size.y / one
+		var near: float = one * (0.84 if kind == "star" else 1.0)          # more hair, and a collar that should be seen
+		var off: Vector2 = (Vector2(size) * 0.5 - eyes_at) / near
+		_camera.size = size.y / near
 		_camera.position = Vector3(eyes.x + off.x, eyes.y - off.y, 10.0)
 	render_target_update_mode = SubViewport.UPDATE_ONCE
 

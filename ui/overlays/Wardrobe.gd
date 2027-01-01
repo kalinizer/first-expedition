@@ -45,8 +45,8 @@ func _ready() -> void:
 	look = StarLook.of(h.visual)
 	_was = look.duplicate()
 	panel.add_theme_stylebox_override("panel", _clear())
-	var hold: SubViewportContainer = SubViewportContainer.new()
-	hold.stretch = true
+	var hold: TextureRect = TextureRect.new()          # a container would draw it in units of the interface, which is half as fine as a phone
+	hold.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	hold.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	hold.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(hold)
@@ -54,7 +54,10 @@ func _ready() -> void:
 	room = StarRoom.new()
 	room.off_side = 0.215
 	room.layers = _carried(h)
-	hold.add_child(room)
+	add_child(room)
+	hold.texture = room.get_texture()
+	get_tree().root.size_changed.connect(_fit)
+	_fit()
 	room.wear(look)
 
 	head(UiKit.label(h.given_name(), 17, UiKit.SOFT))
@@ -66,8 +69,11 @@ func _ready() -> void:
 	touch.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	touch.gui_input.connect(_on_touch)
 	_moods = UiKit.row([], 0)
-	_said = UiKit.fit("Drag to turn. Two fingers to come closer.", 13, UiKit.SOFT)
-	var left: VBoxContainer = UiKit.col([_said, touch, _moods], 2)
+	_said = UiKit.fit("Drag to turn, pinch to come closer.", 13, UiKit.SOFT)
+	var foot: PanelContainer = PanelContainer.new()          # a white coat may stand behind these words
+	foot.add_theme_stylebox_override("panel", UiKit.box(Color(UiKit.SLATE, 0.62), Color(0, 0, 0, 0), 0, 0.0, 0))
+	foot.add_child(_moods)
+	var left: VBoxContainer = UiKit.col([_said, touch, foot], 2)
 	_tabs = UiKit.row([], 0)
 	_list = UiKit.scroll(Control.new())
 	var right: VBoxContainer = UiKit.col([_tabs, _list], 6)
@@ -80,6 +86,10 @@ func _ready() -> void:
 	body.add_child(cols)
 	_show_moods()
 	_show_page()
+
+
+func _fit() -> void:
+	room.size = get_tree().root.size.max(Vector2i(64, 64))
 
 
 func _clear() -> StyleBoxEmpty:
@@ -312,6 +322,8 @@ func _keep() -> void:
 
 
 func _on_touch(e: InputEvent) -> void:
+	if e is InputEventScreenDrag and _said.text.begins_with("Drag"):
+		_said.text = ""
 	if e is InputEventMouseMotion and (e as InputEventMouseMotion).button_mask & MOUSE_BUTTON_MASK_LEFT and _fingers.size() < 2:
 		room.turn += (e as InputEventMouseMotion).relative.x * 0.011
 	elif e is InputEventMouseButton and (e as InputEventMouseButton).pressed and (e as InputEventMouseButton).button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:

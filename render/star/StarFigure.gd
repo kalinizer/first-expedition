@@ -78,6 +78,8 @@ func _ready() -> void:
 			m.material_override = {"face": _face, "skin": _skin, "hair": _hair, "cap": _cap, "wear": _cloth}[n.get_slice("_", 0)]
 		if DRAWN.has(n) or EYES.has(n):
 			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			m.lod_bias = 1000.0                # a coarser eyeball would come through the iris
+			m.material_override.render_priority = {"white": 0, "mouth": 0, "iris": 1, "shine": 2}.get(n, 3)          # all of it is see-through, so the order is not left to chance
 	(_meshes["wear_under"] as MeshInstance3D).material_override = _plain
 	if look.is_empty():
 		look = StarLook.plain()
@@ -112,7 +114,7 @@ func wear(d: PackedByteArray) -> void:
 		m.set_shader_parameter("color", hair)
 		m.set_shader_parameter("tips", StarLook.color(d, "tips"))
 		m.set_shader_parameter("gloss", hair.lerp(Color(0.85, 0.9, 1.0), 0.65))
-	_brow.set_shader_parameter("color", hair.darkened(0.35))
+	_brow.set_shader_parameter("color", hair.darkened(0.55))
 	for m: ShaderMaterial in [_skin, _face]:
 		m.set_shader_parameter("tone", StarLook.color(d, "skin"))
 	_iris.set_shader_parameter("color", StarLook.color(d, "eyes"))
