@@ -38,6 +38,7 @@ func _process(delta: float) -> void:
 	else:
 		for id: String in Sound.LOOPS:
 			Sound.loop(id, wanted.has(id), wanted.get(id, 0.0))
+	Sound.thin(fallen(main.arena.sim) if in_tower else 0.0)
 	Sound.advance(delta)
 
 
@@ -52,8 +53,19 @@ static func tower_mix(sim: CombatSimulator, paused: bool) -> Dictionary:
 		out["rain"] = -6.0
 	if sim.ctl.slowmo and not paused:
 		return {music: -20.0, "heartbeat_slow": 2.0}        # no air either: the world drops away and your own pulse is left
-	out[music] = -16.0 if paused else -5.0
+	out[music] = (-16.0 if paused else -5.0) - 6.0 * fallen(sim)       # and see Sound.thin: it loses its low end as well
 	return out
+
+
+## The share of the squad that is not standing any more.
+static func fallen(sim: CombatSimulator) -> float:
+	var ours: int = 0
+	var gone: int = 0
+	for u: CombatUnit in sim.units:
+		if u.hero != null and u.team == 0:
+			ours += 1
+			gone += int(u.dead)
+	return 0.0 if ours == 0 else float(gone) / ours
 
 
 ## The anvil only rings while somebody is forging, and both it and the Memorial's chimes get nearer

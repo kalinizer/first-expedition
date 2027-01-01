@@ -4,6 +4,7 @@ class_name Sound extends RefCounted
 ## busy fight does not cut itself off, and the same sound cannot stack more than once every 40 ms.
 ## A sound that is heard often has versions, name_1 and up. They are played in a shuffled order, never one twice running.
 ## Loops (music and ambience) keep a player each and fade in and out.
+## No more than AT_ONCE short sounds at a time, and the ones that matter come first, see RANK.
 ## Volumes live in user://settings.cfg, apart from the save, so a new account keeps them.
 
 const LOOPS: Array[String] = ["base_day", "base_night", "anvil_far", "chimes", "fight", "boss", "heartbeat_slow", "rain",
@@ -13,6 +14,12 @@ const SETTINGS: String = "user://settings.cfg"
 const FADE_DB: float = 48.0            # decibels a second, so a loop takes about a second to leave
 const SILENT: float = -60.0
 const VOICES: int = 16
+const AT_ONCE: int = 8                 # more than this is noise, and none of it is heard
+## 3 must be heard, 2 is news, 0 is the sound of people being about. Anything not named is 1: blows and the rest of a fight.
+const RANK: Dictionary = {"death": 3, "ambush": 3, "roar": 3, "fusion": 3, "victory": 3, "defeat": 3, "summon": 3, "unseal": 3, "doors": 3,
+	"hurt": 2, "hurt_w": 2, "flare": 2, "portal": 2, "shatter": 2, "part_break": 2, "refuse": 2, "heal": 2, "sting": 2, "chime": 2, "heart": 2,
+	"step_stone": 0, "step_earth": 0, "step_water": 0, "step_snow": 0, "mail": 0, "breath_w": 0, "breath_m": 0, "whiff": 0, "draw": 0}
+const THIN_HZ: float = 900.0           # with nobody left standing, nothing under this is left of the music
 const STEADY: Array[String] = ["fusion", "chime", "victory", "defeat", "refuse", "death", "heal"]      # bells, chords and voices on the radio keep their pitch
 const GAPS: Dictionary = {"heal": 700, "squeal": 130, "whiff": 90,
 	"draw": 220, "step_stone": 85, "step_earth": 85, "step_water": 85, "step_snow": 85, "mail": 140, "breath_w": 420, "breath_m": 420}      # milliseconds between two of a kind, where 40 is too few
@@ -24,6 +31,7 @@ static var muted: bool = false         # switched on by tests and scripts, never
 static var levels: Dictionary = {"music": 0.7, "effects": 0.8}   # 0 to 1, as the sliders show them
 static var mute: bool = false          # the player's own switch
 static var settings_path: String = SETTINGS
+static var thinned: float = 0.0        # see thin()
 static var _pool: Array[AudioStreamPlayer] = []
 static var _last: Dictionary = {}
 static var _versions: Dictionary = {}  # name -> the files it has
@@ -59,6 +67,12 @@ static func _buses() -> void:
 		if AudioServer.get_bus_index(name) < 0:
 			AudioServer.add_bus()
 			AudioServer.set_bus_name(AudioServer.bus_count - 1, name)
+	var music: int = AudioServer.get_bus_index("Music")
+	if AudioServer.get_bus_effect_count(music) == 0:
+		var high: AudioEffectHighPassFilter = AudioEffectHighPassFilter.new()
+		high.cutoff_hz = 20.0
+		AudioServer.add_bus_effect(music, high)
+		AudioServer.set_bus_effect_enabled(music, 0, false)
 	# Twelve people hitting things at once must not clip the phone's speaker
 	if AudioServer.get_bus_effect_count(0) == 0:
 		var l: AudioEffectHardLimiter = AudioEffectHardLimiter.new()
@@ -115,7 +129,10 @@ static func play(sound: String, volume_db: float = 0.0, pitch: float = 1.0) -> v
 		_until = maxi(_until, now + int(ROOM_FOR[sound]))
 	elif now < _until:
 		volume_db += STEP_BACK
-	var p: AudioStreamPlayer = _voice()
+	var p: AudioStreamPlayer = _voice(rank(sound))
+	if p == null:
+		return                                # everything sounding matters more
+	p.set_meta("rank", rank(sound))
 	p.stream = load("res://assets/audio/%s.wav" % pick(sound))
 	p.volume_db = volume_db - 4.0
 	p.pitch_scale = pitch * (1.0 if sound.begins_with("star_") or sound.begins_with("tune_") or STEADY.has(sound) else randf_range(0.96, 1.04))
@@ -141,18 +158,51 @@ static func hush_tune() -> void:
 	_tune.clear()
 
 
-## A player that has nothing to do, or else the one that is nearest to its end. A bell is not cut off by a footstep.
-static func _voice() -> AudioStreamPlayer:
-	var best: AudioStreamPlayer = _pool[0]
-	var least: float = INF
+static func rank(sound: String) -> int:
+	if sound.begins_with("star_"):
+		return 3
+	return 2 if sound.begins_with("tune_") else int(RANK.get(sound, 1))
+
+
+## Which of those sounding gives way to one of this rank: the least of them, and of those the nearest to its end.
+## -1 while there is room, -2 when all of them matter more.
+static func gives_way(sounding: Array[Dictionary], mine: int) -> int:
+	if sounding.size() < AT_ONCE:
+		return -1
+	var best: int = 0
+	for i: int in range(1, sounding.size()):
+		if sounding[i]["rank"] < sounding[best]["rank"] or sounding[i]["rank"] == sounding[best]["rank"] and sounding[i]["left"] < sounding[best]["left"]:
+			best = i
+	return best if int(sounding[best]["rank"]) <= mine else -2
+
+
+## A player for a sound of this rank, or null: it goes unheard.
+static func _voice(mine: int) -> AudioStreamPlayer:
+	var busy: Array[AudioStreamPlayer] = []
+	var sounding: Array[Dictionary] = []
+	var free: AudioStreamPlayer = null
 	for p: AudioStreamPlayer in _pool:
-		if not p.playing or p.stream == null:
-			return p
-		var left: float = p.stream.get_length() - p.get_playback_position()
-		if left < least:
-			least = left
-			best = p
-	return best
+		if p.playing and p.stream != null:
+			busy.append(p)
+			sounding.append({"rank": int(p.get_meta("rank", 1)), "left": p.stream.get_length() - p.get_playback_position()})
+		else:
+			free = p
+	var who: int = gives_way(sounding, mine)
+	if who == -1:
+		return free
+	return null if who < 0 else busy[who]
+
+
+## How much of the music has gone with those who have fallen, 0 to 1: its low end goes first, until it is a thin thing.
+static func thin(share: float) -> void:
+	if is_equal_approx(share, thinned):
+		return
+	thinned = share
+	var music: int = AudioServer.get_bus_index("Music")
+	if music < 0 or AudioServer.get_bus_effect_count(music) == 0:
+		return
+	(AudioServer.get_bus_effect(music, 0) as AudioEffectHighPassFilter).cutoff_hz = lerpf(20.0, THIN_HZ, share)
+	AudioServer.set_bus_effect_enabled(music, 0, share > 0.0)
 
 
 ## The files a sound has: itself, or name_1, name_2 and so on.
