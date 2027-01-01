@@ -10,6 +10,8 @@ func run() -> void:
 	Sound.muted = true
 	_left_hands()
 	_haircuts()
+	_noises()
+	await _finishing()
 	Sound.muted = false
 	finished = true
 
@@ -52,3 +54,59 @@ func _haircuts() -> void:
 	var again: GameSession = _home(8123, 8)
 	_days(again, 40)
 	check(bytes(again) == bytes(s), "the same seed gives the same haircuts")
+
+
+func _noises() -> void:
+	var s: GameSession = _home(5005, 24)
+	var pair: Array = []
+	for a: HeroData in s.heroes:
+		for b: HeroData in s.heroes:
+			if pair.is_empty() and Selves.bothers(s, a, b):
+				pair = [a, b]
+	check(not pair.is_empty(), "somebody cannot stand somebody's noise")
+	if pair.is_empty():
+		return
+	check(" ".join(Selves.lines(s, pair[1])).contains("Cannot stand"), "and their page says whose", str(Selves.lines(s, pair[1])))
+	check(not Selves.noise(s, pair[0]).is_empty(), "the noisy one's page names the noise")
+	s.notes.clear()
+	_days(s, 30)
+	var names: Array = s.heroes.map(func(h: HeroData) -> String: return h.given_name())
+	var said: Array = s.notes.filter(func(n: Dictionary) -> bool: return Selves.table()["noise"]["kinds"].any(func(k: Dictionary) -> bool:
+		return k["says"].any(func(l: String) -> bool: return names.any(func(x: String) -> bool: return names.any(func(y: String) -> bool: return n["text"] == l.format({"who": x, "whom": y}))))))
+	check(said.size() >= 5, "and they say so, in different words", str(said.size()))
+
+
+func _finishing() -> void:
+	var s: GameSession = _home(7316, 14)
+	var g: Node = suite.root.get_node("GameState")
+	g.session = s
+	var home: Node3D = Node3D.new()
+	suite.root.add_child(home)
+	var citadel: ThreeTerraceCitadel = ThreeTerraceCitadel.new()
+	home.add_child(citadel)
+	var crowd: CitadelCrowd = CitadelCrowd.new()
+	home.add_child(crowd)
+	crowd.set_process(false)
+	await suite.process_frame
+	g.speed = 1
+	g.paused = false
+	var ways: Dictionary = {}
+	for h: HeroData in s.heroes:
+		h.activity = "Train"
+		ways[Selves.finishes(s, h)] = h
+	check(ways.has("tidy") and ways.has("drop"), "some tidy, some drop everything")
+	if ways.has("tidy") and ways.has("drop"):
+		_at(s, 10)
+		_walk(crowd)
+		for h: HeroData in [ways["tidy"], ways["drop"]]:
+			h.activity = "Talk"
+		for i: int in 6:
+			crowd._process(0.1)
+		check(crowd.actors[ways["tidy"].hero_id]["state"] == "kneel", "the tidy one kneels to put things back", str(crowd.actors[ways["tidy"].hero_id]["state"]))
+		check(not crowd._left_out.is_empty(), "the other leaves them lying")
+		s.clock.hours += 2
+		crowd._process(0.1)
+		check(crowd._left_out.is_empty(), "until somebody has picked them up")
+	g.session = null
+	g.paused = false
+	home.queue_free()

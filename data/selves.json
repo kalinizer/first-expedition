@@ -5,9 +5,104 @@
  "haircut": {
   "every": 5,
   "stress": -4,
-  "man": ["crop", "undercut", "curtains", "swept", "spiky", "shag"],
-  "woman": ["bob", "lob", "pony", "bun", "braid"],
-  "said": ["{who} cut {whom}'s hair by the well.", "{whom} sat still while {who} cut.", "{who} evened up {whom}'s hair with a short blade.", "{whom} has less hair. {who} did it.", "{who} cut {whom}'s hair and would not be hurried.", "{whom} asked for a little off. {who} decided how much.", "There is hair on the step. {who} cut {whom}'s.", "{who} turned {whom}'s head this way and that, and cut."],
+  "man": [
+   "crop",
+   "undercut",
+   "curtains",
+   "swept",
+   "spiky",
+   "shag"
+  ],
+  "woman": [
+   "bob",
+   "lob",
+   "pony",
+   "bun",
+   "braid"
+  ],
+  "said": [
+   "{who} cut {whom}'s hair by the well.",
+   "{whom} sat still while {who} cut.",
+   "{who} evened up {whom}'s hair with a short blade.",
+   "{whom} has less hair. {who} did it.",
+   "{who} cut {whom}'s hair and would not be hurried.",
+   "{whom} asked for a little off. {who} decided how much.",
+   "There is hair on the step. {who} cut {whom}'s.",
+   "{who} turned {whom}'s head this way and that, and cut."
+  ],
   "page": "Hair cut by {who} on day {day}."
+ },
+ "noise": {
+  "one_in": 3,
+  "bothers": 4,
+  "every": 3,
+  "stress": 3,
+  "grate": 6,
+  "kinds": [
+   {
+    "id": "hum",
+    "page": "Hums while working, always the same four notes.",
+    "habit": {
+     "id": "noise_hum",
+     "on": "any",
+     "doing": "hums under their breath",
+     "sound": "breath",
+     "every": 43,
+     "lasts": 2
+    },
+    "says": [
+     "{whom}: \"Four notes. It is always the same four.\" {who} hums on.",
+     "{whom} asks {who} to stop humming. It lasts a minute.",
+     "{whom} moved to the other bench to get away from {who}'s humming.",
+     "\"Finish the tune or leave it,\" {whom} tells {who}.",
+     "{whom} started humming something else, loudly, at {who}.",
+     "{who} says they do not hum. {whom} counts how often."
+    ]
+   },
+   {
+    "id": "sing",
+    "page": "Sings when alone, and when not.",
+    "habit": {
+     "id": "noise_sing",
+     "on": "idle",
+     "doing": "sings, mostly in tune",
+     "sound": "breath",
+     "every": 51,
+     "lasts": 2.5
+    },
+    "says": [
+     "{whom} told {who} the song has only one good verse, and that was not it.",
+     "\"Not at this hour,\" {whom} says to {who}, who sings on more quietly.",
+     "{whom} cannot stand {who}'s singing and said so at the well.",
+     "{who} sang. {whom} banged a pot until it stopped.",
+     "{whom} asks who taught {who} to sing, and whether they are still alive.",
+     "{who} and {whom} are not speaking. It was about the singing."
+    ]
+   },
+   {
+    "id": "snore",
+    "page": "Snores. The far beds hear it.",
+    "habit": {},
+    "says": [
+     "{whom} got no sleep. \"It was {who}. All night.\"",
+     "{whom} threw a boot at {who}'s bed in the dark.",
+     "\"Roll over,\" {whom} says to {who}. Again.",
+     "{whom} has asked for a bed away from {who}.",
+     "{who} does not believe they snore. {whom} looks tired.",
+     "{whom} stuffed cloth in their ears and still heard {who}."
+    ]
+   }
+  ],
+  "bother_page": "Cannot stand it when {who} {does}.",
+  "does": {
+   "hum": "hums",
+   "sing": "sings",
+   "snore": "snores"
+  }
+ },
+ "finish": {
+  "tidy_page": "Puts every tool back before they leave a job.",
+  "drop_page": "Leaves things where they fall when the work is done.",
+  "tidy_seconds": 3.0
  }
 }

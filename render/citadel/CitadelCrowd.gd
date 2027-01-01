@@ -103,6 +103,7 @@ var _asked_at: String = ""             # what the three above were worked out fo
 var _scarves: Dictionary = {}          # hero id -> the ring round their neck, of somebody dead
 var _work: Node3D                      # what the dead left half done
 var _signs: Node3D                     # the places that go by a dead name
+var _left_out: Array[Dictionary] = []  # {node, hour}: what somebody dropped where they stopped working
 var _wraps: Dictionary = {}            # hero id -> the cloth round their head since they nearly died
 var _heard_at: float = -10.0           # when the last habit was heard, so that a full yard is not a din
 static var _heard: Dictionary = {}     # exchange id -> when, so that an hour goes by before it is said again. Outlives a rebuilt base
@@ -380,6 +381,9 @@ func _look_around(s: GameSession) -> void:
 	_habits.clear()
 	for h: HeroData in s.heroes:
 		_habits[h.hero_id] = Mannerisms.of(s, h).map(func(id: String) -> Dictionary: return Mannerisms.row(id)) + [Quirks.knack(s, h)]
+		var noisy: Dictionary = Selves.noise(s, h)
+		if not (noisy.get("habit", {}) as Dictionary).is_empty():
+			_habits[h.hero_id].append(noisy["habit"])
 	_seats.clear()
 	var things: Array = []
 	var table: Array[Dictionary] = Supper.seats(s)
@@ -424,6 +428,28 @@ func _look_around(s: GameSession) -> void:
 	_tie_scarves(s)
 	_wrap_heads(s)
 	_put_signs(s)
+	_pick_up(s)
+
+
+## A tool and a rag, left on the ground for an hour of the clock.
+func _drop(at: Vector3) -> void:
+	var k: CitadelKit = CitadelKit.new()
+	var by: Vector3 = at + Vector3(0.45, 0, 0.25)
+	k.drum(by, 0.05, 0.05, 0.08, "planks", "planks", 5)
+	k.drum(by + Vector3(0.16, 0, 0.04), 0.11, 0.08, 0.05, "linen", "linen", 6)
+	k.drum(by + Vector3(-0.2, 0, -0.06), 0.035, 0.035, 0.05, "dark_wood", "dark_wood", 5)
+	var node: Node3D = k.node()
+	add_child(node)
+	_left_out.append({"node": node, "hour": GameState.session.clock.hours})
+	while _left_out.size() > 12:
+		(_left_out.pop_front()["node"] as Node).queue_free()
+
+
+func _pick_up(s: GameSession) -> void:
+	for d: Dictionary in _left_out.duplicate():
+		if s.clock.hours > int(d["hour"]):
+			(d["node"] as Node).queue_free()
+			_left_out.erase(d)
 
 
 ## A post with the name on it, and at the lantern whatever was brought from what killed them.
@@ -762,7 +788,11 @@ func _step(h: HeroData, a: Dictionary, delta: float) -> void:
 	var wish: String = _wish(h)
 	if a["goal"] != wish and (_sent_off < 3 or a.get("snap", false)):          # a new way costs something, and at the full hour everybody has one
 		_sent_off += 1
+		var from: String = str(a["goal"])
 		a["goal"] = wish
+		var ends: String = Selves.finishes(GameState.session, h) if from in WORK_AT.values() and not a.get("snap", false) and (a["path"] as Array).is_empty() else ""
+		if ends == "drop":
+			_drop(a["pos"])
 		var spot: Array = _spot_for(h, wish)
 		a["spot"] = spot[0]
 		a["look"] = spot[1]
@@ -776,6 +806,10 @@ func _step(h: HeroData, a: Dictionary, delta: float) -> void:
 			a["pace"] = TO_SUPPER if wish.begins_with("Supper") else clampf(_length(a["pos"], a["path"]) / (WALK * LONG_WAY), 1.0, HURRY)
 			if (a["path"] as Array).size() > 2:          # they do not all get up in the same moment
 				a["hold"] = float(h.summon_index * 7 % 5) * 0.22
+			if ends == "tidy":                       # down on one knee to put things back first
+				a["hold"] = float(Selves.table()["finish"]["tidy_seconds"])
+				a["state"] = "kneel"
+				return
 	var path: Array = a["path"]
 	# People on the same way keep to their own side of it, and come back to the middle to go in anywhere
 	a["lane"] = move_toward(float(a["lane"]), (float(h.summon_index * 3 % 5) - 2.0) * 0.17 if path.size() > 1 and ThreeTerraceCitadel._room_of(a["pos"]) < 0 else 0.0, delta * 0.7)
