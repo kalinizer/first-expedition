@@ -143,17 +143,19 @@ func _laid() -> void:
 func _room() -> void:
 	var in_it: Array[int] = [0, 0]
 	for on: int in 2:
-		for n: int in 12:                          # three fights gave a handful of ticks, which is chance
+		for n: int in 24:                          # three fights gave a handful of ticks, which is chance. Over 120 it is 1,257 against 2,842
 			var r: GameSession = _house(60 + n)
 			_place(r)
 			var fight: CombatSimulator = _go(r)
+			var here: int = 0
 			while fight.outcome == "" and fight.time < 60.0:
 				fight.mind["salin"]["on"]["empty"] = on == 1      # without it: the same place, and nobody cares
 				fight.tick()
 				if on == 0:
 					EmptyPlace._settle(fight, _mind(fight), float(EmptyPlace.table()["pace"]) * CombatSimulator.DT)
 				for a: CombatUnit in fight.in_it(0):
-					in_it[on] += int(fight.in_it(1).is_empty() and not a.leader and a.pos.distance_to(_mind(fight)["at"]) < 0.6)
+					here += int(fight.in_it(1).is_empty() and not a.leader and a.pos.distance_to(_mind(fight)["at"]) < 0.6)
+			in_it[on] += mini(here, 40)                # one who waits there all fight long counts once, not for the rest of them
 	check(in_it[0] > 20 and in_it[1] < in_it[0] * 0.75, "they keep out of it", "%d ticks in it against %d" % [in_it[1], in_it[0]])
 	print("    ticks somebody stood in the gap: %d, and %d when nobody cares" % [in_it[1], in_it[0]])
 	var s: GameSession = _house(45)
