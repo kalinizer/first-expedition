@@ -21,6 +21,7 @@ func run() -> void:
 	_tomorrow()
 	_one_person()
 	_named()
+	_bound()
 	Sound.muted = false
 	finished = true
 
@@ -382,3 +383,31 @@ func _named() -> void:
 		same(nick.given_name(), nick.nick, "and that is what the lines call them")
 		same(HeroData.from_dict(nick.to_dict()).given_name(), nick.nick, "also after loading")
 		check(Called.page(nick).contains(nick.nick), "their page says why", Called.page(nick))
+
+
+func _bound() -> void:
+	var s: GameSession = _home(6007, 8)
+	var h: HeroData = s.heroes[0]
+	var other: HeroData = s.heroes[1]
+	s.decision = {}
+	h.first_order = {}
+	check(s.assign_hero_to_station(h.hero_id, "yard")["ok"], "told to drill")
+	s.assign_hero_to_station(h.hero_id, "barracks")
+	check(Ties.order_line(h).contains("go and drill"), "they remember the first thing, not the last", Ties.order_line(h))
+	h.carried_by = other.hero_id
+	check(Ties.beside_lines(s, h).size() == 1 and Ties.beside_lines(s, other).size() == 1, "whoever was brought home keeps beside the one who did it")
+	s.citadel.stones = 999
+	s.citadel.levels["promotion"] = 1
+	h.loyalty = 10.0
+	var why: String = Ties.refusal(s, h)
+	check(why != "", "somebody who has stopped believing says no to the chamber", why)
+	h.level = h.level_cap()
+	h.skill_proficiencies[h.main_skill()] = 100000
+	same(PromotionEngine.problem(h, 999), "", "ready for the chamber in every other way")
+	var before: PackedByteArray = bytes(s)
+	var r: Dictionary = s.start_promotion(h.hero_id)
+	check(not r["ok"] and str(r["reason"]).contains(why), "and tells why", str(r["reason"]))
+	same(bytes(s), before, "and a no changes nothing")
+	h.loyalty = 60.0
+	h.stress = 0.0
+	same(Ties.refusal(s, h), "", "otherwise they have no objection")

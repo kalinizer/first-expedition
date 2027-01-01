@@ -486,6 +486,7 @@ func assign_hero_to_station(id: String, station: String) -> Dictionary:
 		h.feats["kept_back"] = clock.day()       # by hand: no officer finds them something to do
 	else:
 		h.feats.erase("kept_back")
+	Ties.ordered(self, h, station)
 	LobbyLife.begin(self, h, POST_ACTIVITY[station], "nothing" if station == "barracks" else "wound" if station == "infirmary" and not h.persistent_injuries.is_empty() else "bandages" if station == "infirmary" else "post")
 	return OK
 
@@ -505,6 +506,8 @@ func order_everyone(what: String) -> Dictionary:
 	for h: HeroData in heroes:
 		if raid != null and raid_squad.has(h.hero_id):
 			continue
+		if what != "work":
+			Ties.ordered(self, h, what)
 		if what == "work":
 			if h.persistent_injuries.is_empty():
 				LobbyLife.begin(self, h, POST_ACTIVITY.get(h.station, "Rest"), "nothing" if h.station == "barracks" else "post")
@@ -1875,6 +1878,8 @@ func start_promotion(id: String, with: String = "") -> Dictionary:
 	var why: String = PromotionEngine.problem(h, citadel.stones)
 	if why != "":
 		return no(why)
+	if Ties.refusal(self, h) != "":          # nothing is changed by a no: a server only hears of what was done
+		return no("%s says no. \"%s\"" % [h.given_name(), Ties.refusal(self, h)])
 	var along: PackedStringArray = with.split(" ", false)
 	why = StarRoad.problem(self, h, along)
 	if why != "":
@@ -2199,6 +2204,8 @@ func _set_up_raid(floor_num: int, people: Array[HeroData], leader_id: String, st
 		Taken.wait_for(self, mission)
 		Cache.wait_for(self, mission)
 		Marking.hush(self, people)
+		for h: HeroData in people:
+			Ties.ordered(self, h, "tower", {"floor": floor_num})
 		Ground.lay(self)
 		Wild.lay(self)
 		Surprise.lay(self, mission)
@@ -2754,6 +2761,7 @@ func finish_expedition() -> Dictionary:
 	Marking.after(self, r)
 	Blame.after(self, r)
 	Plea.after(self, r)
+	Ties.after(self, r)
 	Called.after(self, r)
 	Changed.after(self, r)
 	r["renown"] = {"clear": 100 * floor_num if first_clear else 15, "evacuated": 5, "wipe": 0}[raid.outcome]

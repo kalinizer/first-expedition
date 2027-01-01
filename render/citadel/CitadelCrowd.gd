@@ -13,6 +13,7 @@ const NEARER: float = 0.74             # old friends who stand side by side clos
 const WITHIN: float = 2.3              # friends standing this far apart or less step toward each other
 const TO_SUPPER: float = 1.7           # nobody dawdles to the table
 const EVENING: Array[int] = [16, 20, 21]
+const LEISURE: Array[String] = ["Talk", "Stroll", "Own", "Brood", "Lounge"]
 const FIRE: Vector3 = Vector3(-5.6, LOW, 11.8)
 ## Where the half done work of each post lies, by the first standing place of what is done there.
 const WORK_AT: Dictionary = {"barracks": "Lounge", "yard": "Train", "smithy": "Craft", "mess": "Cook", "infirmary": "Heal", "workshop": "Build", "altar": "Compose", "tactics": "Study", "arena": "Spar", "dig": "Dig"}
@@ -182,6 +183,9 @@ func _wish(h: HeroData) -> String:
 		return "Visit %s %s" % [_visits[h.hero_id]["kind"], _visits[h.hero_id]["at"]]
 	if _evening_out(h):
 		return "Lanterns"
+	var saver: String = _beside(h)
+	if saver != "":
+		return "Beside %s %s" % [saver, actors[saver]["spot"]]
 	if h.activity == "Rest":
 		return "Sleep" if _night or h.fatigue > 70.0 else "Lounge"
 	var seat: int = _lessons.get(h.hero_id, -1)
@@ -272,6 +276,10 @@ func _spot_for(h: HeroData, wish: String) -> Array:
 	if wish == "Lanterns":
 		var by: Vector3 = ThreeTerraceCitadel.lantern_at(0)
 		return [_near(by + Vector3((h.summon_index % 5 - 2) * 0.9, 0, 0.9), taken), Vector2(0.1, -1), "stand"]
+	if wish.begins_with("Beside "):
+		var to: Vector3 = actors[h.carried_by]["spot"]
+		var at: Vector3 = _near(to + Vector3(0.7, 0, 0.1), taken)
+		return [at, Vector2(0.15, 1).normalized(), "stand"]
 	if wish.begins_with("Help "):
 		var by: Vector3 = actors[h.doing["with"]]["spot"]
 		var at: Vector3 = _near(by, taken)
@@ -475,6 +483,16 @@ func _mourning_place(s: GameSession, v: Dictionary) -> Vector3:
 		if i >= 0:
 			return ThreeTerraceCitadel.EMPTY_BEDS[terrace - 1] + Vector3(i * 1.9 - 0.35, 0, 1.5)
 	return ThreeTerraceCitadel.lantern_at(clampi(int(v["row"]), 0, ThreeTerraceCitadel.LANTERNS - 1)) + Vector3(-0.3, 0, 0.85)
+
+
+## Whom this one keeps beside just now: whoever once got them out, when both have their time to themselves.
+func _beside(h: HeroData) -> String:
+	if h.carried_by == "" or not actors.has(h.carried_by) or not h.activity in LEISURE:
+		return ""
+	var o: HeroData = GameState.session.hero(h.carried_by)
+	if o == null or not o.activity in LEISURE or o.carried_by == h.hero_id or _seats.has(o.hero_id) or _visits.has(o.hero_id):
+		return ""
+	return o.hero_id
 
 
 ## Whether this is the hour somebody with that habit goes and stands by the lanterns.

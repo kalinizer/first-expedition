@@ -102,6 +102,8 @@ var first_words: String = ""               # what they said once, on arriving, s
 var nick: String = ""                      # what the squad calls them, see Called
 var nick_why: String = ""
 var nick_next: String = ""                 # talked about, and theirs from the next morning
+var first_order: Dictionary = {}           # {text, day}: the first thing the Master told them, see Ties
+var carried_by: String = ""                # who once got them out, and whom they keep beside, see Ties
 var changed: Dictionary = {}               # {kind, day}: how nearly dying shows, see Changed
 var wears: Dictionary = {}                 # {id, name, thing, visual}: something of a dead friend, see Keepsake
 var taken_up: Dictionary = {}              # {id, from}: a habit of a friend who died
@@ -115,7 +117,7 @@ const FIELDS: Array[String] = [
 	"injury_hours", "braced", "fused_skills", "feats", "hunger", "fatigue", "station", "activity", "kills",
 	"expeditions", "favorability", "taste", "taste_known", "last_gift_day", "terrace", "overtime", "guarded", "fed", "armour",
 	"injury_grade", "injury_care", "injury_from", "wound_count", "lasting_marks", "arrived_day", "memories", "taken_goal", "changes", "last_lost", "roads",
-	"lessons", "kept", "handed", "teaching", "unshown", "doing", "lately", "asked_day", "no_until", "no_why", "habits", "forming", "reads", "cot", "asks", "taken_up", "wears", "changed", "first_words", "nick", "nick_why", "nick_next", 
+	"lessons", "kept", "handed", "teaching", "unshown", "doing", "lately", "asked_day", "no_until", "no_why", "habits", "forming", "reads", "cot", "asks", "taken_up", "wears", "changed", "first_words", "nick", "nick_why", "nick_next", "first_order", "carried_by",
 ]
 
 
