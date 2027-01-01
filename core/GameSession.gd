@@ -2988,6 +2988,7 @@ func _bury(u: CombatUnit, floor_num: int, r: Dictionary) -> void:
 		"unfinished": "" if Nature.goal_done(h) else str(Nature.goal(h)["left"]), "bed": h.terrace, "struck": false}.merged(Enough.for_the_wall(h)))
 	var bearer: HeroData = hero(Carry.carrier(raid, h.hero_id))
 	memorial.fallen.back().merge({"home": bearer != null, "carried_by": bearer.hero_id if bearer != null else "", "carried_name": bearer.given_name() if bearer != null else ""})
+	Keepsake.buried(self, h)
 	if one_world and (r["dead"] as Array).size() == 1:      # once an expedition, however many it was
 		say("As they do in %s: %s" % [world["name"], str(world["dead"])], "bond")
 	Nature.inherit(self, h)
@@ -3818,6 +3819,7 @@ func _dawn(rng: DeterministicStream) -> void:
 	Cache.dawn(self)
 	Pairs.dawn(self)
 	LastWish.dawn(self)
+	Keepsake.dawn(self)
 	Minds.dawn(self)
 	Arcs.look(self)
 	Vows.dawn(self)

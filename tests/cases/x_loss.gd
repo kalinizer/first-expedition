@@ -12,6 +12,7 @@ func run() -> void:
 	_carried_in_a_fight()
 	_speaking()
 	_names()
+	_left_behind()
 	Sound.muted = false
 	finished = true
 
@@ -115,3 +116,45 @@ func _names() -> void:
 	check(not s.strike_name(dead)["ok"], "once")
 	again.memorial.fallen.back().erase("struck")
 	check(not Burial.listed(again).any(func(f: Dictionary) -> bool: return f["id"] == again.memorial.fallen.back()["id"]), "the dead of an older save are not on it")
+
+
+func _left_behind() -> void:
+	var s: GameSession = _home(4401, 12)
+	var dead: HeroData = s.heroes[3]
+	var friend: HeroData = s.heroes[4]
+	dead.station = "workshop"
+	friend.station = "workshop"
+	s.memorial.record_death(dead, "Ashfall", s.clock.day(), "a goblin", 2, {"mourners": [{"id": friend.hero_id, "name": friend.given_name(), "kind": "friend"}]})
+	s.heroes.erase(dead)
+	Keepsake.buried(s, dead)
+	var f: Dictionary = s.memorial.of(dead.hero_id)
+	check(Keepsake.standing(s).size() == 1 and Keepsake.work_line(f) != "", "what they were at stands unfinished", Keepsake.work_line(f))
+	var said: int = s.notes.size()
+	for day: int in 13:
+		s.clock.hours += 24
+		Keepsake.dawn(s)
+	check(friend.wears.get("id", "") == dead.hero_id, "the friend wears something of theirs", Keepsake.wears_line(friend))
+	same(HeroData.from_dict(friend.to_dict()).wears, friend.wears, "and still does after loading")
+	check(f["work"]["by"] == friend.hero_id or f["work"]["by"] == "", "whoever finishes it works there", str(f["work"]))
+	var done: int = 0
+	var letters: Array[String] = []
+	for i: int in 30:
+		var t: GameSession = _home(7000 + i, 4)
+		var d: HeroData = t.heroes[0]
+		d.station = "smithy"
+		t.heroes[1].station = "smithy"
+		t.memorial.record_death(d, "Ashfall", t.clock.day(), "a goblin", 2, {})
+		t.heroes.erase(d)
+		Keepsake.buried(t, d)
+		for day: int in 14:
+			t.clock.hours += 24
+			Keepsake.dawn(t)
+		done += int(t.memorial.of(d.hero_id)["work"]["by"] != "")
+		if Keepsake.letter_of(t.memorial.of(d.hero_id)) != "":
+			letters.append(Keepsake.letter_of(t.memorial.of(d.hero_id)))
+	check(done > 10 and done < 30, "some work is finished and some never is", "%d of 30" % done)
+	check(letters.size() > 8 and letters.size() < 30, "some of them left a letter, and it turns up", "%d of 30" % letters.size())
+	var own: Dictionary = {}
+	for l: String in letters:
+		own[l] = true
+	check(own.size() >= letters.size() - 1, "hardly two alike", "%d of %d" % [own.size(), letters.size()])

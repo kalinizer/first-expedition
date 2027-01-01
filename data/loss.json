@@ -1,18 +1,169 @@
 {
  "_note": "What stays after a death. See core/combat/Carry.gd and core/ai/Burial.gd. Lines are chosen from ids, never from dice.",
- "carry": {"lift": 2.5, "chase": 7.0, "reach": 12.0, "pace": 0.55, "margin": 0.5},
+ "carry": {
+  "lift": 2.5,
+  "chase": 7.0,
+  "reach": 12.0,
+  "pace": 0.55,
+  "margin": 0.5
+ },
  "body": {
-  "home": ["{who} carried them home.", "{who} brought them back on their shoulders.", "{who} would not leave them there. They are home.", "It was {who} who carried them out.", "{who} came through the door last, with them."],
-  "left": ["There was no way to bring them back.", "They are still where they fell.", "Nobody could get to them.", "They were left up there.", "The squad came home without them."]
+  "home": [
+   "{who} carried them home.",
+   "{who} brought them back on their shoulders.",
+   "{who} would not leave them there. They are home.",
+   "It was {who} who carried them out.",
+   "{who} came through the door last, with them."
+  ],
+  "left": [
+   "There was no way to bring them back.",
+   "They are still where they fell.",
+   "Nobody could get to them.",
+   "They were left up there.",
+   "The squad came home without them."
+  ]
  },
  "speak": {
-  "days": 3, "stress": -6.0, "blame_loyalty": -2.0,
+  "days": 3,
+  "stress": -6.0,
+  "blame_loyalty": -2.0,
   "ask": "Who speaks for them?",
   "nobody": "Nobody here saw enough to speak.",
   "said": "{who} spoke for {dead}.",
   "gone": "That was too long ago.",
-  "habit": ["{dead} {habit}", "What I remember: {dead} {habit}", "You all saw it. {dead} {habit}"],
-  "bare": ["I did not know {dead} long.", "I only know what I saw.", "I will keep it short."]
+  "habit": [
+   "{dead} {habit}",
+   "What I remember: {dead} {habit}",
+   "You all saw it. {dead} {habit}"
+  ],
+  "bare": [
+   "I did not know {dead} long.",
+   "I only know what I saw.",
+   "I will keep it short."
+  ]
  },
- "list": {"title": "Still on the work list", "row": "{dead}, {job}. Died day {day}.", "strike": "Strike the name", "struck": "{dead} is struck from the work list."}
+ "list": {
+  "title": "Still on the work list",
+  "row": "{dead}, {job}. Died day {day}.",
+  "strike": "Strike the name",
+  "struck": "{dead} is struck from the work list."
+ },
+ "wear": {
+  "after_days": 2,
+  "things": [
+   "scarf",
+   "neck cloth",
+   "old scarf",
+   "strip of cloth",
+   "muffler"
+  ],
+  "line": "{who} has started to wear {dead}'s {thing}.",
+  "page": "Wears {dead}'s {thing}."
+ },
+ "work": {
+  "days": 12,
+  "chance": 0.22,
+  "shown": 3,
+  "composure": 4.0,
+  "things": {
+   "barracks": [
+    "a shirt with one sleeve sewn on",
+    "a stool with two legs pegged",
+    "half a coil of plaited rope"
+   ],
+   "yard": [
+    "a practice post half wrapped in straw",
+    "a shield with its strap off",
+    "a target painted on one side"
+   ],
+   "smithy": [
+    "a blade still without its grip",
+    "a hinge beaten half flat",
+    "a row of nails, seven of twenty"
+   ],
+   "mess": [
+    "a wooden ladle not yet hollowed",
+    "a sack of beans half sorted",
+    "a crock of something left to steep"
+   ],
+   "infirmary": [
+    "a roll of bandage half cut",
+    "a splint not yet smoothed",
+    "a jar of salve half stirred"
+   ],
+   "workshop": [
+    "a chair without its back",
+    "a box with no lid",
+    "a wheel with three spokes"
+   ],
+   "altar": [
+    "a candle half dipped",
+    "a cord half knotted"
+   ],
+   "tactics": [
+    "a map of one side of a floor",
+    "a count of arrows that stops halfway"
+   ],
+   "arena": [
+    "a wrist guard half laced",
+    "a wooden sword half shaped"
+   ],
+   "dig": [
+    "a trench marked out and not dug",
+    "a stone cleared on one face"
+   ]
+  },
+  "standing": "{Thing} still waits where they left it.",
+  "done": "{who} finished {thing}.",
+  "line": "{who} finished what {dead} had begun: {thing}."
+ },
+ "letter": {
+  "chance": 0.6,
+  "found_after": 2,
+  "nobody": "whoever finds this",
+  "found": "A letter turned up among {dead}'s things. It was never given to anybody.",
+  "open": [
+   "{to}.",
+   "To {to}.",
+   "{to}, this is not going well on paper.",
+   "{to}. Read it later or not at all.",
+   "I keep starting this, {to}."
+  ],
+  "any": [
+   "I do not remember what I was before the light, and some nights I am glad.",
+   "When you laughed at supper I forgot where we are.",
+   "If the ration is short again, take mine, and do not argue about it.",
+   "I am more afraid of the stairs than I let on.",
+   "You snore. I have not told you because I like knowing you are there.",
+   "I tried to say this at the fire and talked about boots.",
+   "I do not know why we were called. I stopped asking when you sat down next to me.",
+   "The door frightens me less when you go first, which is a poor thing to admit.",
+   "I have been counting the days and lost count, and that may be the best news I have.",
+   "If one of us does not come back, the other should still eat."
+  ],
+  "past": {
+   "Orphaned": [
+    "I never had a place kept for me until yours."
+   ],
+   "Deserter": [
+    "I ran once, before. I would rather you knew it from me."
+   ],
+   "Buried": [
+    "I still cannot sleep with the blanket over my face."
+   ],
+   "Sole Survivor": [
+    "I was the last one once. I do not want to be it again."
+   ],
+   "Oathbroken": [
+    "I broke my word to somebody before you. I have not done it since."
+   ]
+  },
+  "close": [
+   "That is all.",
+   "Do not make anything of it.",
+   "I will give you this when I find the right day.",
+   "Burn it if it is stupid.",
+   "Your turn to say something, sometime."
+  ]
+ }
 }

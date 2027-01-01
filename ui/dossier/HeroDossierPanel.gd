@@ -234,6 +234,8 @@ func _story(c: VBoxContainer, s: GameSession, h: HeroData) -> void:
 	c.add_child(UiKit.section("Who they are"))
 	c.add_child(UiKit.para("\n".join(Nature.lines(s, h)), 15))
 	var ways: Array[String] = Mannerisms.lines(s, h)
+	if Keepsake.wears_line(h) != "":
+		ways.append(Keepsake.wears_line(h))
 	var seat_for: String = Supper.keeps(s, h)
 	if seat_for != "":
 		ways.append(str(Supper.rules()["keeps_page"]).format({"who": s.hero(seat_for).given_name()}))
