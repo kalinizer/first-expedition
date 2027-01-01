@@ -40,7 +40,8 @@ const DASH: float = 0.25                   # a technique has no wind-up: whoever
 const BACK_OUT: float = 1.3              # and how soon they are out again, a second
 const HIGH: Dictionary = {"head": 0.90, "body": 0.64, "arm_r": 0.68, "arm_l": 0.68, "leg_r": 0.30, "leg_l": 0.30}      # of somebody's height
 const LOADED: float = 2.9 / 12.0           # the drawing in which the weapon is as far back as it goes, almost
-const QUICK: float = 0.12                # and how long it takes from there to the blow
+const LEVEL: Dictionary = {"weapon_swing": true, "low_cut": true, "pole_sweep": true, "back_cut": false}      # blows that go round, and whether from their right
+const QUICK: float = 0.17                # and how long it takes from there to the blow
 const LIES: float = 0.42                 # when a falling body meets the ground
 const TEAM: Color = Color("5fd0ff")
 const LEAD: Color = Color("ffc94d")
@@ -68,6 +69,7 @@ var _since_tick: float = 0.0
 var _fade: Dictionary = {}          # uid -> 0..1 for leaving through the portal
 var _flares: Array[Dictionary] = []
 var _deed: Dictionary = {}          # uid -> how long ago their technique went off, while it still shows
+var _heavy: Dictionary = {}         # uid -> [seconds until it lands, how long it was coming, seconds since it landed or -1], for a blow with everything behind it
 var _through: Dictionary = {}       # uid -> [act, how far into it], for a swing the rules are done with before the eye is
 var _swung: Dictionary = {}         # uid -> true once the arc of the current swing is drawn
 var _shove: Dictionary = {}         # uid -> how far a hit has knocked the picture sideways
@@ -87,6 +89,7 @@ var salin: SalinShadows = null      # only while Salin is on
 var orders_given: int = 0           # arrows and flares so far, so the HUD knows when its first hint is no longer needed
 var _lunge: Dictionary = {}         # uid -> how far somebody has stepped into their blow, metres over the ground
 var _meant: Dictionary = {}         # uid -> [tick it lands, part of the body it will land on]
+var _begun: Dictionary = {}              # who -> how long ago the blow they are at began
 var _stopped: Dictionary = {}       # uid -> true while a blow that met a shield comes back
 var _wind: Dictionary = {}          # uid -> how long the wind-up of the current swing was
 var _hang: Dictionary = {}          # uid -> seconds this one body stands still because a blow just landed
@@ -288,6 +291,9 @@ func _react(e: Dictionary) -> void:
 	var u: CombatUnit = sim.unit(int(e["uid"])) if e.has("uid") else null
 	var at: Vector3 = to3(u.pos, chest(u)) + Vector3(float(_aside.get(u.uid, 0.0)), 0, 0) if u != null else Vector3.ZERO
 	match e["t"]:
+		"heavy_windup_telegraph":
+			if u.state == "weapon_swing":     # leaps, rain and breath have their own
+				_heavy[u.uid] = [float(e["remaining_time"]), float(e["remaining_time"]), -1.0]
 		"hit":
 			_thrown_back(sim.unit(int(e["uid"])), sim.unit(int(e["by"])), float(e["amount"]), str(e.get("part", "")))
 			var again: bool = _age - float(_struck.get(u.uid, -1.0)) < 0.25      # five people on one goblin must not turn it into light
@@ -1320,6 +1326,9 @@ func _draw_unit(u: CombatUnit, blend: float, delta: float) -> void:
 			look = _towards(p, foe, look)
 	elif goes_for != null:               # in the picture people stand a little beside where the rules have them, and a blow goes to where it is seen to go
 		look = _towards(p, goes_for, look)
+		var lands: Vector3 = people.reach(u.uid, u.state, _layers(u) if u.team == 0 else ModularSpriteAssembler.monster_layers(MonsterFactory.row(u.kind).get("layers", [])))
+		if lands.z > 0.3:                # it is the blade that has to point at them, not the nose
+			look = look.rotated(clampf(atan2(lands.x, lands.z), -0.5, 0.5))
 	if is_finite(high):
 		opts["high"] = high
 	if u.team == 0 and u.active():
@@ -1347,7 +1356,12 @@ func _draw_unit(u: CombatUnit, blend: float, delta: float) -> void:
 		act = ModularSpriteAssembler.gait(u.ratio(), ours and ModularSpriteAssembler.bad_leg(u.hero) or u.gave.has("leg_r") or u.gave.has("leg_l"),
 			100.0 if u.panic > 0.0 else u.fear if ours else 0.0, u.hero.stress if ours else 0.0)
 	var t: float = _anim_time(u, act, held, delta)
-	if u.boss:
+	var falls: float = _heavy_time(u, held, delta)
+	if falls >= 0.0:
+		t = falls
+		act = "chop" if u.style == "melee" and people.reach(u.uid, "chop", ModularSpriteAssembler.monster_layers(MonsterFactory.row(u.kind).get("layers", []))) != Vector3.ZERO or u.boss and not MonsterFactory.row(u.kind).has("layers") else "weapon_swing"
+		_through.erase(u.uid)
+	elif u.boss:
 		pass
 	elif _deed_of(u, act, held, delta) >= 0.0:
 		act = u.swing                    # the technique, shown to its end unless something else begins
@@ -1400,7 +1414,7 @@ func _draw_unit(u: CombatUnit, blend: float, delta: float) -> void:
 		people.add(u.uid, ModularSpriteAssembler.hero_layers(h.visual, h.star_rank, h.engraving_awake, false), Palettes.hero_row(h.visual), p, act, t, look, delta, white, fade, 0.0, 1.0, opts)
 	elif u.boss and not MonsterFactory.row(u.kind).has("layers"):
 		var layers: Array[String] = ModularSpriteAssembler.chief_layers(u.guard > 0.0)
-		people.add(u.uid, layers, Palettes.row_for("chief"), p, u.state, t, u.facing, delta, white, fade, 0.3 if u.enraged else 0.0, 1.0,
+		people.add(u.uid, layers, Palettes.row_for("chief"), p, act, t, u.facing, delta, white, fade, 0.3 if u.enraged else 0.0, 1.0,
 			{"tint": Color.WHITE.lerp(Color(0.52, 0.52, 0.74), _boss_thin)} if _boss_thin > 0.0 else {})
 	else:
 		var row: Dictionary = MonsterFactory.row(u.kind)
@@ -1439,6 +1453,12 @@ func _step_in(u: CombatUnit, t: CombatUnit, p: Vector3, delta: float) -> float:
 			_lunge[u.uid] = now if now.length() > 0.01 else Vector2.ZERO
 		return NAN
 	var layers: Array[String] = _layers(u) if u.team == 0 else ModularSpriteAssembler.monster_layers(MonsterFactory.row(u.kind).get("layers", []))
+	var tick: int = sim.ticks + maxi(1, ceili(u.windup / CombatSimulator.DT))
+	if not _meant.has(u.uid) or absi(int(_meant[u.uid][0]) - tick) > 1:
+		_meant[u.uid] = [tick, Anatomy.struck(sim, u, t, tick)]
+	if u.state_time < float(_begun.get(u.uid, INF)):
+		people.begin_blow(u.uid, u.state, layers, _meant[u.uid][1])
+	_begun[u.uid] = u.state_time
 	var arm: Vector3 = people.reach(u.uid, u.state, layers)
 	if arm == Vector3.ZERO:
 		return NAN
@@ -1447,9 +1467,6 @@ func _step_in(u: CombatUnit, t: CombatUnit, p: Vector3, delta: float) -> float:
 	var short: float = clampf(flat.length() - Vector2(arm.x, arm.z).length() * 1.0 - t.radius * 0.35, -0.3, STEP_IN if not u.boss else 0.4)
 	var left: float = maxf(0.0, u.windup - _since_tick - 0.05) if u.windup >= 0.0 else 0.03       # the body takes a moment to get there, see Motion.glide
 	_lunge[u.uid] = now.lerp(flat.normalized() * short, minf(1.0, delta / (left + delta)))
-	var tick: int = sim.ticks + maxi(1, ceili(u.windup / CombatSimulator.DT))
-	if not _meant.has(u.uid) or absi(int(_meant[u.uid][0]) - tick) > 1:
-		_meant[u.uid] = [tick, Anatomy.struck(sim, u, t, tick)]
 	return people.height(t.uid) * float(HIGH[_meant[u.uid][1]]) if people.height(t.uid) > 0.0 else NAN
 
 
@@ -1475,6 +1492,29 @@ static func swing_time(since: float, left: float) -> float:
 		return lerpf(LANDS * 0.999, LOADED, left / maxf(0.01, quick))
 	var u: float = since / maxf(0.01, total - quick)       # what is heavy takes longer to lift, and hangs there for a moment
 	return LOADED * (1.0 - (1.0 - u) * (1.0 - u))
+
+
+## Where in its animation a heavy blow is, or -1. The rules warn of it for a second and a half and are done with the swing long before that:
+## the weapon goes up, hangs there, and comes down when it hurts.
+func _heavy_time(u: CombatUnit, held: bool, delta: float) -> float:
+	if not _heavy.has(u.uid):
+		return -1.0
+	var h: Array = _heavy[u.uid]
+	if h[2] < 0.0:
+		var coming: Array = sim.telegraphs.filter(func(t: Dictionary) -> bool: return t["uid"] == u.uid)
+		if not coming.is_empty():
+			h[0] = maxf(0.0, float(coming[0]["left"]) - _since_tick)
+			return swing_time(float(h[1]) - float(h[0]), h[0])
+		if h[0] > 0.1 or not u.active():      # knocked out of it
+			_heavy.erase(u.uid)
+			return -1.0
+		h[2] = 0.0
+	elif not held:
+		h[2] += delta
+	if not u.active() or u.state in ["hit", "walk"] or LANDS + float(h[2]) >= SWUNG:
+		_heavy.erase(u.uid)
+		return -1.0
+	return LANDS + float(h[2])
 
 
 ## How far into the picture of their technique somebody is, or -1. Only blows have one: a raised guard or a spell has its own movement.
@@ -1537,7 +1577,13 @@ func _swing_arc(u: CombatUnit, p: Vector3) -> void:
 	elif u.enraged:
 		color = Color("ff3d2e")
 	var up: float = chest(u)
-	if u.swing == "attack":
+	var blow: String = people.blow_of(u.uid)
+	if LEVEL.has(blow):                  # the light goes the way the blade does: level, and as high as it is meant to land
+		var at: float = people.height(u.uid) * float(HIGH[_meant[u.uid][1]]) if _meant.has(u.uid) else up
+		fx.play(Fx.ARC, p + Vector3(0, at, 0) + way3(u.facing) * 0.2, Vector2.ONE * (u.reach + 0.45) * 2.0, color, 0.20, 0.0, "flat", atan2(-u.facing.y, u.facing.x))
+		if LEVEL[blow]:
+			fx.flip_last()
+	elif u.swing == "attack":
 		fx.play(Fx.STREAK, p + Vector3(0, up, 0.1) + way3(u.facing) * (u.reach * 0.62), Vector2(u.reach * 1.3, 0.5), color, 0.16, 0.0, "face", turn)
 	else:
 		fx.play(Fx.ARC, p + Vector3(0, up, 0.1) + way3(u.facing) * 0.25, Vector2.ONE * (u.reach + 0.45) * (2.0 if u.team == 0 else 1.7 if not u.boss else 2.0), color, 0.20 if not u.boss else 0.28, 0.0, "face", turn)

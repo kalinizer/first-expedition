@@ -9,10 +9,10 @@ class_name LiveFigures extends Node3D
 ## lean()): the picture has the proportions of a standing person, the depth stays honest enough to walk behind a post.
 
 const SEEN_FROM: float = 14.0        # degrees above level
-const BLEND: Dictionary = {"hit": 0.05, "death": 0.10, "weapon_swing": 0.09, "attack": 0.09, "stab": 0.09, "chop": 0.09, "block": 0.07}
+const BLEND: Dictionary = {"hit": 0.05, "death": 0.10, "weapon_swing": 0.09, "attack": 0.09, "stab": 0.09, "chop": 0.09, "back_cut": 0.09, "low_cut": 0.09, "pole_sweep": 0.09, "pole_high": 0.09, "block": 0.07}
 const SEAM: float = 0.07              # seconds on either side of the join of a looping clip that are bridged
 const BLEND_ELSE: float = 0.18
-const STRIKES: Array[String] = ["weapon_swing", "attack", "stab", "chop", "shoot", "cast", "block", "shoot_cross"]
+const STRIKES: Array[String] = ["weapon_swing", "attack", "stab", "chop", "back_cut", "low_cut", "pole_sweep", "pole_high", "shoot", "cast", "block", "shoot_cross"]
 const CROWD: int = 14
 const AHEAD: float = 0.0
 const HEFT: Dictionary = {"great": 1.35, "hammer": 1.35, "maul": 1.45, "axe": 1.2, "mace": 1.2, "club": 1.2, "dagger": 0.85, "knife": 0.85, "wand": 0.85}
@@ -24,9 +24,10 @@ const STILL: Array[String] = ["idle", "ready", "idle_pole", "ready_pole", "ready
 const LATE: Dictionary = {"spine_01": 0.03, "spine_02": 0.05, "spine_03": 0.07, "waist": 0.03, "chest": 0.07, "clavicle": 0.08, "upperarm": 0.08, "lowerarm": 0.12, "hand": 0.15, "neck": 0.09, "head": 0.12}
 const FIRST: float = 1.0 / 30.0
 const LANDS: float = 4.0 / 12.0        # the same as ArenaView.LANDS: when the drawing touches
-const REACHES: Array[String] = ["weapon_swing", "attack", "stab", "chop"]
-const HOLDS: Array[String] = ["attack", "chop", "ready_pole", "stab"]
-const CUTS: Array[String] = ["weapon_swing", "chop"]
+const COILED: float = 2.9 / 12.0        # the same as ArenaView.LOADED: when it is furthest back
+const REACHES: Array[String] = ["weapon_swing", "attack", "stab", "chop", "back_cut", "low_cut", "pole_sweep", "pole_high"]
+const HOLDS: Array[String] = ["attack", "chop", "ready_pole", "stab", "pole_sweep", "pole_high"]
+const CUTS: Array[String] = ["weapon_swing", "chop", "back_cut", "low_cut", "pole_sweep"]
 const POLES: Array[String] = ["spear", "fork", "staff", "crook", "standard", "banner"]
 const LEGS: Array[String] = ["thigh_l", "calf_l", "foot_l", "ball_l", "thigh_r", "calf_r", "foot_r", "ball_r"]
 const FINGERS: Array[String] = ["index", "middle", "ring", "pinky", "thumb"]
@@ -105,6 +106,8 @@ class Body:
 	var up: float = 0.0
 	var arms: Dictionary = {}
 	var falls: float = NAN               # which way they turn as they go down
+	var down: String = "death"           # and with which drawing
+	var blow: Array = ["", ""]           # what their weapon does by itself, and the drawing chosen for it, see Blows
 	var guard: String = "ready"          # how they last stood
 	var size: float = 1.0
 	var high: float = NAN                # where the weapon is meant to land, metres above the ground of a body of this kind
@@ -728,12 +731,15 @@ func add(who: Variant, layers: Array[String], row: int, at: Vector3, state: Stri
 	delta = minf(b.unmoved, 0.05)
 	b.unmoved = 0.0
 	b.size = size
-	var act: String = act_of(b.kind, state, layers)
+	var act: String = _shown_as(b, act_of(b.kind, state, layers))
 	if act != "death":
 		b.falls = NAN
-	elif is_nan(b.falls) and opts.has("falls"):         # everybody falls on their back, so whoever is thrown turns it that way, as far as a falling body can
+		b.down = "death"
+	elif is_nan(b.falls) and opts.has("falls"):         # the fall that goes most nearly the way they were thrown, and a falling body can turn the rest
 		var way: Vector2 = opts["falls"]
-		b.falls = b.yaw + clampf(angle_difference(b.yaw, atan2(-way.x, -way.y)), -1.5, 1.5)
+		var fall: Array = Blows.fall(_kinds[b.kind].spans, angle_difference(b.yaw, atan2(way.x, way.y)), hash(who) % 2 == 0)
+		b.down = fall[0]
+		b.falls = b.yaw + clampf(angle_difference(b.yaw, atan2(way.x, way.y) - float(fall[1])), -1.5, 1.5)
 	_turn(b, goal, act, delta)
 	if Motion.on:
 		_live(b, act, t, delta, goal, float(opts.get("eyes", goal)), _heft(layers), Transform3D(Basis(Vector3.UP, b.yaw), at / size), opts.has("sits_on"))
@@ -805,16 +811,16 @@ func _lamplight(m: MeshInstance3D, at: Vector3) -> void:
 
 ## Where the weapon of somebody is when this movement lands, in metres of their own body: x to their left, y up, z forward. Most of the way out
 ## to the point, not the point itself. Zero when they have none. Read off the clip once for each weapon.
-func reach_of(b: Body, act: String) -> Vector3:
+func reach_of(b: Body, act: String, when: float = LANDS) -> Vector3:
 	if b.hand < 0 or not b.tip.is_finite() or not REACHES.has(act):
 		return Vector3.ZERO
 	var k: Kind = _kinds[b.kind]
-	var key: String = "%s|%.2v" % [act, b.tip]
+	var key: String = "%s|%.2v|%.2f" % [act, b.tip, when]
 	if not k.reaches.has(key):
 		var was: Array = [b.root.transform]
 		for i: int in b.bones.get_bone_count():
 			was.append(b.bones.get_bone_pose(i))
-		_clip_pose(b, k, _clip_time(k, act, LANDS))
+		_clip_pose(b, k, _clip_time(k, act, when))
 		var p: Vector3 = _between(b) * b.bones.get_bone_global_pose(b.hand) * (b.tip * 0.85)
 		b.root.transform = was[0]
 		for i: int in b.bones.get_bone_count():
@@ -826,7 +832,7 @@ func reach_of(b: Body, act: String) -> Vector3:
 ## The same for somebody in the picture with what they wear now, as tall as they are. Zero for whoever does not strike with a hand.
 func reach(who: Variant, state: String, layers: Array[String]) -> Vector3:
 	var b: Body = _bodies.get(who)
-	return reach_of(b, act_of(b.kind, state, layers)) * b.size if b != null and Motion.on else Vector3.ZERO
+	return reach_of(b, _shown_as(b, act_of(b.kind, state, layers))) * b.size if b != null and Motion.on else Vector3.ZERO
 
 
 ## How tall somebody in the picture is, in metres.
@@ -878,6 +884,26 @@ func _clip_time(k: Kind, act: String, t: float) -> float:
 	return k.start + float(s[0]) + (fposmod(t, float(s[1])) if s[2] else clampf(t, 0.0, float(s[1])))
 
 
+## Somebody begins a blow at this part of a body: which drawing of it is shown, until the next one begins.
+func begin_blow(who: Variant, state: String, layers: Array[String], part: String) -> void:
+	var b: Body = _bodies.get(who)
+	if b == null or not Motion.on or b.hand < 0 or not b.tip.is_finite():
+		return
+	var act: String = act_of(b.kind, state, layers)
+	var now: Vector3 = _between(b) * b.bones.get_bone_global_pose(b.hand) * (b.tip * 0.85)
+	b.blow = [act, Blows.choose(act, _kinds[b.kind].spans, part, now, b.blow[1], func(clip: String) -> Vector3: return reach_of(b, clip, COILED))]
+
+
+## The drawing of the blow somebody is at, or "".
+func blow_of(who: Variant) -> String:
+	var b: Body = _bodies.get(who)
+	return b.blow[1] if b != null and Motion.on else ""
+
+
+static func _shown_as(b: Body, act: String) -> String:
+	return b.blow[1] if act == b.blow[0] and act != "" and Motion.on else act
+
+
 ## Puts the skeleton where the clip has it at a time, and nothing else. For reading a clip.
 func _clip_pose(b: Body, k: Kind, time: float) -> void:
 	for r: Array in b.turn_of:
@@ -907,9 +933,10 @@ func _live(b: Body, act: String, t: float, delta: float, goal: float, eyes: floa
 	if STRIKES.has(act):                                # the one thing somebody puts everything into, and begins a little early to be there in time
 		t += AHEAD
 		heft /= 1.5
-	var span: Array = k.spans[act]
+	var clip: String = b.down if act == "death" else act
+	var span: Array = k.spans[clip]
 	var long: float = float(span[1])
-	var about: Dictionary = Motion.steps_of(b.kind, act, long, s, m, _between(b), func(at: float) -> void: _clip_pose(b, k, k.start + float(span[0]) + at)) if not m.foot.is_empty() else {}
+	var about: Dictionary = Motion.steps_of(b.kind, clip, long, s, m, _between(b), func(at: float) -> void: _clip_pose(b, k, k.start + float(span[0]) + at)) if not m.foot.is_empty() else {}
 	var changed: bool = act != b.act
 	if changed:
 		if Motion.GAITS.has(act) and not Motion.GAITS.has(b.act):
@@ -918,14 +945,14 @@ func _live(b: Body, act: String, t: float, delta: float, goal: float, eyes: floa
 		b.act = act
 		b.time = t
 		for r: Array in b.turn_fingers:                    # a grip hardly changes within a movement
-			s.set_bone_pose_rotation(r[1], k.clip.rotation_track_interpolate(r[0], _clip_time(k, act, t)))
+			s.set_bone_pose_rotation(r[1], k.clip.rotation_track_interpolate(r[0], _clip_time(k, clip, t)))
 	elif bool(span[2]) or absf(t - b.time) < delta * 2.5:
 		b.time = t
 	else:
 		b.time = move_toward(b.time, t, delta * 2.5)      # a technique jumps between drawings; a body has to get there
 	if not sits:
 		b.time = Motion.stride(m, act, b.time, about, delta)
-	var time: float = _clip_time(k, act, b.time)
+	var time: float = _clip_time(k, clip, b.time)
 	# The first drawing of the looping clips does not fit their last one, so whatever is near the seam goes straight across it
 	var over: float = -1.0
 	var ends: float = k.start + float(span[0]) + long - SEAM
@@ -946,7 +973,7 @@ func _live(b: Body, act: String, t: float, delta: float, goal: float, eyes: floa
 	var falls: bool = act == "death"
 	for r: Array in b.turn_of:
 		if falls:                                          # nobody goes down like a board: first the knees, then the hips, and head and arms come last
-			want.append(k.clip.rotation_track_interpolate(r[0], _clip_time(k, act, maxf(0.0, b.time - float(b.late.get(r[1], 0.0))))))
+			want.append(k.clip.rotation_track_interpolate(r[0], _clip_time(k, clip, maxf(0.0, b.time - float(b.late.get(r[1], 0.0))))))
 			continue
 		var q: Quaternion = k.clip.rotation_track_interpolate(r[0], time) if over < 0.0 else k.clip.rotation_track_interpolate(r[0], ends).slerp(k.clip.rotation_track_interpolate(r[0], starts), over)
 		if stepping > 0.0 and b.legs.has(r[1]):
@@ -1001,7 +1028,7 @@ func _live(b: Body, act: String, t: float, delta: float, goal: float, eyes: floa
 		var down: Array = (about["down"] as Array).map(func(d: Array) -> bool: return d[i] and act != "death")
 		if stepping > 0.05:
 			down[int(fposmod(b.steps / float(k.spans["walk"][1]), 1.0) * 2.0)] = false
-		Motion.feet(m, s, between, stand, down, delta, Motion.GAITS.has(act) or act == "death", STRIKES.has(act))
+		Motion.feet(m, s, between, stand, down, delta, Motion.GAITS.has(act) or act == "death", STRIKES.has(act), stand.origin.y - b.hop + float(about.get("level", -INF)))
 
 
 func _pose(b: Body, act: String, t: float, delta: float) -> void:

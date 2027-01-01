@@ -29,7 +29,7 @@ The aim, in the owner's words: "seamless and every movement has a reason and no 
 6. **Blows.** A hit is a push into whatever movement is going on, the way it came and as hard as it was. The dead turn as they fall, so that they go down the way they were thrown.
 7. **State.** Somebody out of breath hangs forward and heaves. Somebody badly hurt bends over it.
 
-The fight keeps the clock. A swing starts 0.04 s early in the picture, so that the blade is there when the blow counts.
+The fight keeps the clock. A weapon goes back slowly, hangs there, and strikes in the last 0.17 s, so that the blade is there when the blow counts. People step into a blow as far as their weapon needs, and turn so that the blade, not the nose, points at whoever they strike. See `APEX_BODY.md` for blows that have a place.
 
 ## Measured
 On a computer, 1 January 2027. The same fights for 25 seconds, with and without. "Sudden" is a joint changing its speed by more than a body could, counted for each fighter.
@@ -68,10 +68,15 @@ What still looked wrong on film, and what was done:
 - **On phones, whoever stood in a crowd moved over the ground in every second picture only.** The place now moves in every picture; the joints still take turns.
 - **The dead bounced.** They hit the ground and rose 21 cm. Now it is 8.
 
+## Feet and heavy blows, afterwards
+- **A foot stands on its ball.** What was held in place was the ankle, so a fighter who turned on a planted foot dragged the toes round the heel. Now the ball stays and the heel goes round it.
+- **No foot goes through the floor.** Between two poses the joints swung the back foot up to 13 cm into the ground, and the step that should have lifted it dragged it along. It is now held above the floor, and a foot in the air keeps up with the body, so it does not need a second little step when the blow lands.
+- Sliding of standing feet in real fights, measured at the ball during blows, without and with all of this: Floor 3 0.73 and 0.37 m/s, Floor 6 0.99 and 0.46, Floor 14 0.37 and 0.12, Floor 22 0.71 and 0.24. What is left comes mostly from flurries.
+- **Heavy blows came down a second too early.** The rules mark the ground for about a second and a half and then hurt whoever still stands there, but the swing was shown at the beginning of that, and then the monster stood idle. Now the weapon goes up, hangs there while the circle fills, and comes down when it hurts. Whoever is knocked out of it lets go of it. This is for elites and for the slams of bosses; leaps, breath and rain are as they were.
+
 ## What it does not do
 - No faces: the skeletons have no joints for them, and looks belong to somebody else on the team.
 - No ragdolls. The dead fall with their clip, turned and softened.
-- Nobody falls on their face: there is no clip for it.
 - No motion matching. It needs hours of recorded movement, and there are about 20 short clips.
 - A runner's toes still brush the ground as the leg swings through.
 - Big moths still have a few jumps in their wings.

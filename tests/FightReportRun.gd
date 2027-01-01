@@ -10,6 +10,7 @@ const DT: float = 1.0 / 60.0
 const SUDDEN: float = 6.0
 
 var joints: Dictionary = {}
+var by_clip: Dictionary = {}          # body and blow -> how far each missed
 var after: Dictionary = {}            # what somebody was doing -> how many sudden moments
 
 
@@ -21,6 +22,10 @@ func run(tree: SceneTree) -> void:
 		var r: Dictionary = await fight(tree, floor_num, seconds, on)
 		print("FIGHT floor %d %-6s sudden %.2f a second  hard %.2f / %.1f / %.1f  start %.2f / %.1f cm  land %.0f  miss %.0f / %.0f cm of %d  drag %.2f m/s  bodies %d  cost %d us  after %s joints %s" % [floor_num, "apex" if on else "before",
 			r["sudden"], r["mid"], r["p99"], r["worst"], r["start"], r["start_worst"], r["land"], r["miss"], r["miss_worst"], r["blows"], r["drag"], r["bodies"], r["cost"], r["after"], joints])
+		print("CLIPS %s %s" % ["apex" if on else "before", by_clip])
+		var most: Array = (r["slides"] as Dictionary).keys()
+		most.sort_custom(func(x: String, y: String) -> bool: return r["slides"][x][0] > r["slides"][y][0])
+		print("SLIDES %s %s" % ["apex" if on else "before", ", ".join(most.slice(0, 10).map(func(x: String) -> String: return "%s %.2f m/s x%d" % [x, r["slides"][x][0] / r["slides"][x][1], r["slides"][x][1]]))])
 
 
 func fight(tree: SceneTree, floor_num: int, seconds: float, on: bool, seed_value: int = 11) -> Dictionary:
@@ -44,10 +49,12 @@ func fight(tree: SceneTree, floor_num: int, seconds: float, on: bool, seed_value
 	var starts: Array[float] = []
 	var lands: Array[float] = []
 	var misses: Array[float] = []
+	var slides: Dictionary = {}           # the same by figure, clip and foot: [sum, how many]
 	var drags: Array[float] = []          # how fast a foot near the ground goes over it while somebody strikes, metres a second
 	var landed: Array = []                # who struck whom since the last picture
 	var paces: Array[float] = []          # how fast whoever walks goes, metres a second
 	after = {}
+	by_clip = {}
 	joints = {}
 	var sudden: int = 0
 	var bank: float = 0.0
@@ -66,7 +73,7 @@ func fight(tree: SceneTree, floor_num: int, seconds: float, on: bool, seed_value
 				bot._command(sim)
 			view._on_tick(sim)
 			for e: Dictionary in sim.events:
-				if e["t"] in ["hit", "hurt"] and sim.unit(int(e.get("by", -1))) != null and sim.unit(int(e["by"])).style == "melee" and sim.unit(int(e["by"])).windup < 0.0:
+				if e["t"] in ["hit", "hurt"] and sim.unit(int(e.get("by", -1))) != null and sim.unit(int(e["by"])).style == "melee" and sim.unit(int(e["by"])).windup < 0.0 and not landed.has([e["by"], e["uid"]]):      # a flurry is one movement
 					landed.append([e["by"], e["uid"]])
 				var hits: LiveFigures.Body = view.people._bodies.get(e.get("by", -1)) if e["t"] == "hit" else null
 				if on and hits != null and not hits.motion.wanted.is_empty():
@@ -81,6 +88,8 @@ func fight(tree: SceneTree, floor_num: int, seconds: float, on: bool, seed_value
 			var far: float = miss(view.people, l[0], l[1])
 			if is_finite(far):
 				misses.append(far)
+				var which: LiveFigures.Body = view.people._bodies[l[0]]
+				by_clip.get_or_add(which.kind + " " + which.act, []).append(roundi(far))
 		landed.clear()
 		for who: Variant in view.people._bodies:
 			var b: LiveFigures.Body = view.people._bodies[who]
@@ -94,14 +103,17 @@ func fight(tree: SceneTree, floor_num: int, seconds: float, on: bool, seed_value
 				aways.append(Vector2(b.node.position.x - u.pos.x, b.node.position.z - u.pos.y).length())
 			var old: Array = past.get(who, [])
 			var feet: Array = []
-			if b.motion.foot.size() == 2:
-				for f: Array in b.motion.foot:
-					feet.append(Transform3D(Basis(Vector3.UP, b.yaw), Vector3(b.node.position.x / b.size, b.hop, b.node.position.z / b.size)) * view.people._between(b) * b.bones.get_bone_global_pose(f[2]).origin)
+			if b.motion.toes.size() == 2:                  # a foot stands on its ball and turns round it, so that is what may not slide
+				for toe: int in b.motion.toes:
+					feet.append(Transform3D(Basis(Vector3.UP, b.yaw), Vector3(b.node.position.x / b.size, b.hop, b.node.position.z / b.size)) * view.people._between(b) * b.bones.get_bone_global_pose(toe).origin)
 				if old.size() > 4 and (old[4] as Array).size() == 2 and LiveFigures.STRIKES.has(b.act):
-					var low: float = float((Motion._steps.get(b.kind + "|" + b.act, {}) as Dictionary).get("level", -INF)) - 0.01      # the height of an ankle over a foot that stands
 					for i: int in 2:
-						if feet[i].y < low + 0.03 and old[4][i].y < low + 0.03:
-							drags.append(Vector2(feet[i].x - old[4][i].x, feet[i].z - old[4][i].z).length() / DT)
+						if feet[i].y < MotionReportRun.TOUCHES and old[4][i].y < MotionReportRun.TOUCHES:
+							var slid: float = Vector2(feet[i].x - old[4][i].x, feet[i].z - old[4][i].z).length() / DT
+							drags.append(slid)
+							var clip: Array = slides.get_or_add(b.kind + " " + b.act + " " + "lr"[i], [0.0, 0])
+							clip[0] += slid
+							clip[1] += 1
 			var speeds: PackedVector3Array = []
 			var over: Vector3 = Vector3.ZERO
 			if not old.is_empty() and (old[0] as Array).size() == turns.size():
@@ -139,7 +151,7 @@ func fight(tree: SceneTree, floor_num: int, seconds: float, on: bool, seed_value
 	print("PLACE off by %.2f / %.2f / %.2f m" % [at(aways, 0.5), at(aways, 0.99), at(aways, 1.0)])
 	print("PACE %.2f %.2f %.2f %.2f" % [at(paces, 0.1), at(paces, 0.5), at(paces, 0.9), at(paces, 1.0)])
 	var body_seconds: float = maxf(DT, drawn * DT)
-	var out: Dictionary = {"blows": misses.size(), "drag": drag, "miss": at(misses, 0.5), "miss_worst": at(misses, 0.9), "away": at(aways, 0.99), "sudden": sudden / body_seconds, "mid": at(hards, 0.5), "p99": at(hards, 0.99), "worst": at(hards, 1.0), "start": at(starts, 0.5), "start_worst": at(starts, 0.99),
+	var out: Dictionary = {"blows": misses.size(), "slides": slides, "drag": drag, "miss": at(misses, 0.5), "miss_worst": at(misses, 0.9), "away": at(aways, 0.99), "sudden": sudden / body_seconds, "mid": at(hards, 0.5), "p99": at(hards, 0.99), "worst": at(hards, 1.0), "start": at(starts, 0.5), "start_worst": at(starts, 0.99),
 		"land": at(lands, 0.5), "bodies": drawn / maxi(1, frames), "cost": cost / maxi(1, frames), "after": after}
 	view.free()
 	eye.free()
