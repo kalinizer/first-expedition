@@ -11,6 +11,33 @@
     "The White Road": {"tiles": {"earth": "gravel", "path": "gravel", "grass": "straw_grass", "wet": "sludge", "rock": "rock_night", "wood": "logs", "tree": "leaf"}, "by_floor": {"21": "white_road", "22": "white_poles", "23": "white_roofs", "24": "white_ring", "25": "white_hill"}, "by_mode": {"Annihilation": "white_road", "Siege": "white_ring", "Escort": "white_poles", "Survival": "white_roofs", "Infiltration": "white_poles", "Boss": "white_hill"}},
     "The Frozen Bastion": {"tiles": {"earth": "stone_dark", "path": "flag", "grass": "ash", "wet": "sludge", "rock": "rock_night", "wood": "logs", "tree": "ash"}, "by_floor": {"26": "bastion_postern", "27": "bastion_yard", "28": "bastion_gallery", "29": "bastion_kitchen", "30": "bastion_keep"}, "by_mode": {"Annihilation": "bastion_postern", "Siege": "bastion_kitchen", "Escort": "bastion_gallery", "Survival": "bastion_yard", "Infiltration": "bastion_gallery", "Boss": "bastion_keep"}}
   },
+  "_sounds_note": "For each look: the loop that is its air, and what feet sound like on it. Water is heard wherever somebody stands in it.",
+  "sounds": {
+    "road": ["air_open", "earth"],
+    "palisade": ["air_open", "earth"],
+    "pit": ["air_open", "earth"],
+    "siege_gate": ["air_open", "earth"],
+    "night_camp": ["air_night", "earth"],
+    "canyon": ["air_open", "earth"],
+    "trench": ["air_open", "earth"],
+    "warlord_hall": ["air_hall", "stone"],
+    "drowned_street": ["air_water", "stone"],
+    "drowned_hall": ["air_water", "stone"],
+    "drowned_quay": ["air_water", "stone"],
+    "nest": ["air_nest", "earth"],
+    "nest_choir": ["air_nest", "earth"],
+    "nest_shelf": ["air_nest", "earth"],
+    "white_road": ["air_snow", "snow"],
+    "white_poles": ["air_snow", "snow"],
+    "white_roofs": ["air_snow", "snow"],
+    "white_ring": ["air_snow", "snow"],
+    "white_hill": ["air_snow", "snow"],
+    "bastion_postern": ["air_hall", "stone"],
+    "bastion_yard": ["air_hall", "stone"],
+    "bastion_gallery": ["air_hall", "stone"],
+    "bastion_kitchen": ["air_hall", "stone"],
+    "bastion_keep": ["air_hall", "stone"]
+  },
   "looks": {
     "road": {
       "builder": "road", "beyond": {"tree": 58, "bush": 34, "boulder": 16, "dead": 3}, "relief": {"north": [0.7, 3.0, 2, 3.0], "south": [1.0, -1.7, 1, 1.4], "west": [3.0, 1.2, 1, 3.0], "east": [3.2, 2.0, 2, 4.0]},

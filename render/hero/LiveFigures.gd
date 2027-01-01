@@ -102,6 +102,8 @@ class Body:
 	var turns: int = 0
 	var motion: Motion.State
 	var placed: bool = false
+	var stood: Array = []                 # which feet were on the ground in the last picture
+	var lands: bool = false               # one has just come down
 	var ahead: bool = false               # was moved over the ground since its joints were last looked at
 	var hop: float = 0.0                  # how high they are off the ground, running
 	var up: float = 0.0
@@ -197,6 +199,7 @@ static func prepare(layers: Array[String], cut: String = "") -> void:
 
 var thrifty: bool = OS.has_feature("mobile")   # in a crowd, whoever only stands about moves on in every second picture
 var out_of_sight: bool = false       # leave people alone who are not in the picture
+var on_step: Callable                  # (who, where), called when a foot comes down in walking
 var patient: bool = false            # new clothes may come a few frames late, so that nothing stops for them
 var every: int = 1                   # pose everybody only each so many frames, for when they are small. They still walk in every one
 var _edges: Array[Plane] = []
@@ -765,6 +768,10 @@ func add(who: Variant, layers: Array[String], row: int, at: Vector3, state: Stri
 		_rider(who, b, row, at, state, t, face, delta, flash, fade, glow, size, opts)
 	elif opts.has("sits_on"):            # the seat is where the hips have to be
 		b.node.position += (opts["sits_on"] as Vector3) - b.node.transform * _between(b) * b.bones.get_bone_global_pose(b.bones.find_bone("pelvis")).origin
+	if b.lands:
+		b.lands = false
+		if on_step.is_valid():
+			on_step.call(who, at)
 	_cloth(b, Transform3D(Basis(Vector3.UP, b.yaw), at / size), delta)
 	_trail(b, delta)
 	var through: Variant = opts.get("xray")
@@ -1045,6 +1052,9 @@ func _live(b: Body, act: String, t: float, delta: float, goal: float, eyes: floa
 	if m.foot.size() >= 2 and not about.is_empty():
 		var i: int = int(fposmod(b.time / long, 1.0) * Motion.SAMPLES) if bool(span[2]) else mini(int(b.time / long * Motion.SAMPLES), Motion.SAMPLES - 1)
 		var down: Array = (about["down"] as Array).map(func(d: Array) -> bool: return d[i] and act != "death")
+		if Motion.GAITS.has(act):
+			b.lands = b.stood.size() == down.size() and range(down.size()).any(func(f: int) -> bool: return down[f] and not b.stood[f])
+		b.stood = down
 		m.rests = m.rests + delta if STILL.has(act) and absf(b.spin) < 0.3 and m.going.length() < 0.15 else 0.0
 		var slope_on: bool = ground.is_valid()
 		Motion.feet(m, s, between, stand, down, delta, Motion.GAITS.has(act) or act == "death", STRIKES.has(act), b.spin, stand.origin.y - b.hop + float(about.get("level", -INF)), not slope_on)

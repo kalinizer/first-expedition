@@ -16,6 +16,11 @@ func run(tree: SceneTree) -> void:
 	eye.set_process(false)
 	view.open(sim, eye, TacticalSwipeOverlay.new())
 	view.follow = false
+	var heard: bool = args.size() > 5 and args[5] == "heard"
+	if heard:                              # what it sounds like goes into the film as well
+		Sound.setup(view)
+		Sound.muted = false
+		Sound.mute = false
 	eye.current = true
 	var far: float = float(args[4]) if args.size() > 4 else 9.5
 	var bank: float = 0.0
@@ -30,6 +35,11 @@ func run(tree: SceneTree) -> void:
 				bot._command(sim)
 			view._on_tick(sim)
 		view._process(1.0 / 60.0)
+		if heard:
+			var mix: Dictionary = Soundscape.tower_mix(sim, false)
+			for id: String in Sound.LOOPS:
+				Sound.loop(id, mix.has(id), mix.get(id, 0.0))
+			Sound.advance(1.0 / 60.0)
 		var mid: Vector2 = Vector2.ZERO
 		var n: float = 0.0
 		for u: CombatUnit in sim.units:             # wherever somebody is fighting by hand, or the squad if nobody is

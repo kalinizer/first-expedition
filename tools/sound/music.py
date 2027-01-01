@@ -64,12 +64,22 @@ class Loop:
         return out
 
 
+def by_blender(name, st, quality):
+    """Not every ffmpeg can write Ogg Vorbis. Blender brings a library that can."""
+    raw = OUT / f"{name}.f32"; st.astype("<f4").tofile(raw)
+    code = "import aud, sys, numpy as np; a = sys.argv[-4:]; aud.Sound.buffer(np.fromfile(a[0], '<f4').reshape(-1, 2), int(a[2])).write(a[1], int(a[2]), 2, aud.FORMAT_FLOAT32, aud.CONTAINER_OGG, aud.CODEC_VORBIS, int(a[3]))"
+    try: subprocess.run([os.environ.get("BLENDER", "/Applications/Blender.app/Contents/MacOS/Blender"), "-b", "--factory-startup", "--python-exit-code", "1", "--python-expr", code, "--",
+        str(raw), str(OUT / f"{name}.ogg"), str(LR), str(48000 + 16000 * quality)], check=True, stdout=subprocess.DEVNULL)
+    finally: raw.unlink()
+
+
 def save_loop(name, st, rms_db, ceiling_db=-3.0, quality=2):
     """Levels by loudness and not by peak, then rounds off what still sticks out."""
     st = np.roll(st - st.mean(axis=0), int(0.03 * LR), axis=0)      # the cut falls just before the first beat, not on it
     st = st * 10 ** (rms_db / 20) / np.sqrt((st ** 2).mean())
     top = 10 ** (ceiling_db / 20); knee = top * 0.7
     a = np.abs(st); st = np.where(a > knee, np.sign(st) * (knee + (top - knee) * np.tanh((a - knee) / (top - knee))), st)
+    if "libvorbis" not in subprocess.run(["ffmpeg", "-hide_banner", "-encoders"], capture_output=True, text=True).stdout: return by_blender(name, st, quality)
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "s16le", "-ar", str(LR), "-ac", "2", "-i", "-", "-c:a", "libvorbis", "-q:a", str(quality),
         "-map_metadata", "-1", "-fflags", "+bitexact", "-flags:a", "+bitexact", str(OUT / f"{name}.ogg")], input=(st * 32767).astype("<i2").tobytes(), check=True)
 

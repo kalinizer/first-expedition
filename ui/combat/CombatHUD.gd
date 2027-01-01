@@ -49,6 +49,7 @@ var _salin: SalinHud                # the words, while Salin is on
 
 
 func _ready() -> void:
+	GameState.came_back_to_fight.connect(_toggle_pause)
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	theme = UiKit.theme()

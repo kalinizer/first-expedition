@@ -85,6 +85,17 @@ Every sound is cut from recordings; none is computed. `tools/sound/effects.py` a
 | yell-YELLgrizzlyA20160624SM3031431 |
 | yell-YELLgrizzlyB20160624SM3031431 |
 
+### The air of the Tower, feet, mail, breath, a woman's voice
+
+Cut by `tools/sound/field.py` from 30 files of four packs on OpenGameArt, each marked CC0 on its own page (looked up on 1 January 2027).
+
+| Pack | Author | Licence |
+|---|---|---|
+| [Sound Effects Pack](https://opengameart.org/content/sound-effects-pack) | Owlish Media | CC0 |
+| [100 CC0 SFX #2](https://opengameart.org/content/100-cc0-sfx-2) | rubberduck | CC0 |
+| [RPG Sound Pack](https://opengameart.org/content/rpg-sound-pack) | artisticdude | CC0 |
+| [Wind](https://opengameart.org/content/wind) | IgnasD | CC0 |
+
 ### Everything else
 
 From Freesound, taken from the [FSD50K](https://zenodo.org/records/4060432) collection, which records a licence for every clip. Only clips under CC0 1.0 were taken. FSD50K: E. Fonseca, X. Favory, J. Pons, F. Font, X. Serra.

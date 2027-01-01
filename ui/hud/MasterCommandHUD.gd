@@ -39,6 +39,7 @@ var _supper: Button                # only with Salin, and while nobody has sat d
 var _alerts: Control               # what cannot wait, over the tray
 var _goal: Label
 var _goal_card: Control
+var _asks: Label
 var _tower_note: Label
 var _doors_due: bool = false        # a new day, and its side doors are not named yet
 var _spoken: String = ""            # the last of it, whole
@@ -262,6 +263,9 @@ func _left_dock() -> void:
 	_goal = UiKit.label("", 15, UiKit.TEXT, "strong")
 	_goal_card = _caption(UiKit.row([UiKit.glyph("next", 14, UiKit.MARK), _goal], 5), 268, 28)
 	_goal_card.position = Vector2(58, 70)
+	_asks = UiKit.label("", 13, UiKit.SOFT)            # under what to do next, quietly, what nobody can tell you
+	_asks.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_asks)
 	move_child(_orb, -1)
 
 
@@ -440,6 +444,7 @@ func refresh() -> void:
 				_place.text = "#%d" % int(row["rank"])
 	_listen = true
 	_goal.text = Onboarding.goal(s)
+	_asks.text = Onboarding.wonder(s)
 	# Short words of its own: the session's reason is a sentence, and ran off the edge of the screen
 	_tower_note.text = "Floor %d" % s.highest_open_floor() if s.busy() == "" else "Answer first" if not s.decision.is_empty() else "Sealed"
 	_show_goal()
@@ -448,6 +453,8 @@ func refresh() -> void:
 func _show_goal() -> void:
 	_goal_card.visible = _goal.text != "" and not _aside and _orders_panel == null
 	_goal_card.position.y = 120.0 if _fairy_card.visible else 70.0
+	_asks.visible = _goal_card.visible and _asks.text != ""
+	_asks.position = _goal_card.position + Vector2(35, 31)
 	_make_room()
 
 

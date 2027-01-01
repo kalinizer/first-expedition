@@ -42,12 +42,18 @@ func _process(delta: float) -> void:
 
 
 static func tower_mix(sim: CombatSimulator, paused: bool) -> Dictionary:
+	if sim.outcome == "wipe":
+		return {ArenaLooks.air(sim.bp): -3.0}             # nobody is left, and the wind does not mind
 	if sim.outcome != "":
 		return {}
 	var music: String = "boss" if sim.the_boss() != null else "fight"
+	var out: Dictionary = {ArenaLooks.air(sim.bp): -3.0 if paused else -6.0}        # the place goes on while the fight stands still
+	if Wild.wet(sim):
+		out["rain"] = -6.0
 	if sim.ctl.slowmo and not paused:
-		return {music: -20.0, "heartbeat_slow": 2.0}        # the world drops away and your own pulse is left
-	return {music: -16.0 if paused else -5.0}
+		return {music: -20.0, "heartbeat_slow": 2.0}        # no air either: the world drops away and your own pulse is left
+	out[music] = -16.0 if paused else -5.0
+	return out
 
 
 ## The anvil only rings while somebody is forging, and both it and the Memorial's chimes get nearer

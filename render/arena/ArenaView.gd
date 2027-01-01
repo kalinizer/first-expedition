@@ -90,6 +90,8 @@ var foot_room: float = 0.0          # and what a line over the cards takes, see 
 var side_room: float = 0.0          # and what many words take on the right, beyond the orders
 var salin: SalinShadows = null      # only while Salin is on
 var orders_given: int = 0           # arrows and flares so far, so the HUD knows when its first hint is no longer needed
+var _panting: Dictionary = {}        # uid -> seconds until they are heard breathing again
+var _looks_at: Dictionary = {}      # uid -> [where somebody has just died, seconds left]
 var _lunge: Dictionary = {}         # uid -> how far somebody has stepped into their blow, metres over the ground
 var _meant: Dictionary = {}         # uid -> [tick it lands, part of the body it will land on]
 var _begun: Dictionary = {}              # who -> how long ago the blow they are at began
@@ -117,6 +119,7 @@ func _ready() -> void:
 	add_child(marks)
 	people = LiveFigures.new()
 	people.patient = true
+	people.on_step = _on_step
 	add_child(people)
 	if OS.get_cmdline_user_args().has("--motion"):
 		MotionView.over(people)
@@ -267,6 +270,47 @@ func _on_tick(s: CombatSimulator) -> void:
 		_react(e)
 
 
+# ------------------------------------------------------------------ feet, breath, voices
+
+## A foot has come down in the picture. Ours are nearer to the ear than theirs, and iron is heard with them.
+func _on_step(who: Variant, _at: Vector3) -> void:
+	var u: CombatUnit = sim.unit(int(who))
+	if u == null or u.dead or u.gone:
+		return
+	var heavy: bool = u.boss or u.radius > 0.7
+	Sound.play(ArenaLooks.footing(sim.bp, u.pos), 5.0 if heavy else 0.0 if u.team == 0 else -6.0, 0.62 if heavy else 1.0)
+	if u.team == 0 and str(u.hero.visual.get("body", "")) in ["body_mail", "body_plate"]:
+		Sound.play("mail")
+
+
+static func is_woman(u: CombatUnit) -> bool:
+	return u.hero != null and LiveFigures.kind_of(_layers(u)) == "woman"
+
+
+## Everybody's own pitch, always the same.
+static func voice(u: CombatUnit) -> float:
+	return 0.93 + 0.14 * float(absi(hash(u.hero.hero_id)) % 100) / 99.0 if u.hero != null else 1.0
+
+
+## Whoever has hardly any breath left is heard fetching it.
+func _pants(u: CombatUnit, delta: float) -> void:
+	_panting[u.uid] = float(_panting.get(u.uid, 0.6)) - delta
+	if u.wind < 30.0 and float(_panting[u.uid]) <= 0.0:
+		_panting[u.uid] = lerpf(1.1, 2.0, u.wind / 30.0)
+		Sound.play("breath_w" if is_woman(u) else "breath_m", 4.0, voice(u))
+
+
+## Nobody speaks when one of ours falls. Whoever stands nearest looks, and draws a breath.
+func _sees(u: CombatUnit) -> void:
+	var near: CombatUnit = null
+	for a: CombatUnit in sim.living(0):
+		if a != u and a.active() and (near == null or a.pos.distance_to(u.pos) < near.pos.distance_to(u.pos)):
+			near = a
+	if near != null:
+		_looks_at[near.uid] = [u.pos, 1.8]
+		Sound.play("breath_w" if is_woman(near) else "breath_m", 9.0 - Sound.STEP_BACK, voice(near))
+
+
 func _dust(at: Vector2, n: int, size: float, reach: float, color: Color = Color.TRANSPARENT) -> void:
 	if color.a == 0.0:                   # what they stand on, and no brighter than the day is
 		color = Color(place.dust(), 0.7)
@@ -358,7 +402,7 @@ func _react(e: Dictionary) -> void:
 				_kick(went, 0.16)
 				_dust(u.pos, 3, 0.7, 0.5)
 			overlay.number(u.uid, at, str(e["amount"]), Color("ff6b81"), 1.0, screen_dir(went))
-			Sound.play("hurt")
+			Sound.play("hurt_w" if is_woman(u) else "hurt", 0.0, voice(u))
 		"block":
 			var front: Vector3 = at + way3(u.facing) * 0.5
 			_shove[u.uid] = -(e["from"] as Vector2) * 0.14
@@ -475,16 +519,16 @@ func _react(e: Dictionary) -> void:
 			_kick(fall.normalized(), 0.35)
 			_after(LIES, func() -> void:
 				_dust(u.pos + fall * SLIDE, 9, 1.1, 1.1, Color("6a5a68"))
-				Sound.play("fall", 9.0)                # the one fall that is not covered by its own bell
-				fx.play(Fx.RING, to3(u.pos + fall * SLIDE, 0.08), Vector2.ONE * 4.6, Color("f43f5e"), 0.8, 0.0, "flat")
-				camera.shake = maxf(camera.shake, 0.4))
-			_after(LIES + 0.5, func() -> void:
-				fx.play(Fx.BEAM, to3(u.pos + fall * SLIDE, 3.4), Vector2(1.7, 6.8), Color("a9bcff"), 2.2, 0.0, "up"))
-			overlay.banner("%s is gone" % u.label, "grave")
+				Sound.play("fall", 9.0 - Sound.STEP_BACK))               # the one fall that nothing covers: the music has stopped
+			_after(LIES + 0.35, func() -> void: _sees(u))
+			_after(LIES + 0.9, func() -> void:         # first the body, then the words
+				Sound.play("death")
+				overlay.banner("%s is gone" % u.label, "grave")
+				fx.play(Fx.BEAM, to3(u.pos + fall * SLIDE, 3.4), Vector2(1.2, 6.8), Color("a9bcff"), 1.4, 0.0, "up"))
+			Sound.hold_music(3.2)
 			camera.shake = 0.55
 			_stop(0.12)
 			_startle()
-			Sound.play("death")
 		"find":
 			fx.play(Fx.RING, to3(e["at"], 0.08), Vector2.ONE * 3.0, Color("fbbf24"), 1.0, 0.0, "flat")
 			Sound.play("chime")
@@ -1367,6 +1411,8 @@ func _draw_unit(u: CombatUnit, blend: float, delta: float) -> void:
 				opts["mood"] = "shocked"
 			elif u.hp < u.max_hp * 0.4:
 				opts["mood"] = "worried"
+	if u.team == 0 and u.active() and sim.outcome == "":
+		_pants(u, delta)
 	if u.team == 0:
 		opts["worn"] = u.hero.equipped_weapon_durability < ModularSpriteAssembler.WORN
 	if act == "walk" and not u.boss:
@@ -1413,6 +1459,13 @@ func _draw_unit(u: CombatUnit, blend: float, delta: float) -> void:
 		if danger != null and danger.pos.distance_to(u.pos) < 8.0:
 			var there: Vector2 = danger.pos - u.pos
 			opts["eyes"] = atan2(there.x, there.y)
+	if _looks_at.has(u.uid):
+		var fell: Vector2 = (_looks_at[u.uid][0] as Vector2) - u.pos
+		opts["eyes"] = atan2(fell.x, fell.y)
+		opts["mood"] = "shocked"
+		_looks_at[u.uid][1] = float(_looks_at[u.uid][1]) - delta
+		if float(_looks_at[u.uid][1]) <= 0.0:
+			_looks_at.erase(u.uid)
 	if _blows.has(u.uid):
 		opts["blow"] = _blows[u.uid][0]
 		opts["part"] = _blows[u.uid][1]

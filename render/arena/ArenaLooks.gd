@@ -17,6 +17,18 @@ static func name_for(bp: FloorBlueprint) -> String:
 	return b["by_mode"].get(bp.mission_mode, "road")
 
 
+## The loop that is the air of this place.
+static func air(bp: FloorBlueprint) -> String:
+	return Tables.table("arena_looks")["sounds"][name_for(bp)][0]
+
+
+## What a foot sounds like there.
+static func footing(bp: FloorBlueprint, at: Vector2) -> String:
+	if bp.water > 0.0 and not Lands.on_dry_ground(bp, at) or bp.mud.any(func(m: Vector3) -> bool: return at.distance_to(Vector2(m.x, m.y)) < m.z):
+		return "step_water"
+	return "step_" + str(Tables.table("arena_looks")["sounds"][name_for(bp)][1])
+
+
 static func biome(bp: FloorBlueprint) -> Dictionary:
 	var all: Dictionary = Tables.table("arena_looks")["biomes"]
 	return all.get(bp.biome_type, all["Goblin Frontier"])

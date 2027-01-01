@@ -6,16 +6,19 @@ class_name Sound extends RefCounted
 ## Loops (music and ambience) keep a player each and fade in and out.
 ## Volumes live in user://settings.cfg, apart from the save, so a new account keeps them.
 
-const LOOPS: Array[String] = ["base_day", "base_night", "anvil_far", "chimes", "fight", "boss", "heartbeat_slow", "rain"]
+const LOOPS: Array[String] = ["base_day", "base_night", "anvil_far", "chimes", "fight", "boss", "heartbeat_slow", "rain",
+	"air_open", "air_night", "air_hall", "air_water", "air_nest", "air_snow"]
 const MUSIC: Array[String] = ["base_day", "base_night", "fight", "boss"]
 const SETTINGS: String = "user://settings.cfg"
 const FADE_DB: float = 48.0            # decibels a second, so a loop takes about a second to leave
 const SILENT: float = -60.0
 const VOICES: int = 16
 const STEADY: Array[String] = ["fusion", "chime", "victory", "defeat", "refuse", "death", "heal"]      # bells, chords and voices on the radio keep their pitch
-const GAPS: Dictionary = {"heal": 700, "squeal": 130, "whiff": 90}      # milliseconds between two of a kind, where 40 is too few
+const GAPS: Dictionary = {"heal": 700, "squeal": 130, "whiff": 90,
+	"step_stone": 85, "step_earth": 85, "step_water": 85, "step_snow": 85, "mail": 140, "breath_w": 420, "breath_m": 420}      # milliseconds between two of a kind, where 40 is too few
 const ROOM_FOR: Dictionary = {"death": 1600, "fusion": 700, "ambush": 500, "refuse": 300}      # for so long everything smaller steps back
 const STEP_BACK: float = -9.0
+const RETURNS: int = 4000               # milliseconds the music takes to be itself again after it was held
 
 static var muted: bool = false         # switched on by tests and scripts, never saved
 static var levels: Dictionary = {"music": 0.7, "effects": 0.8}   # 0 to 1, as the sliders show them
@@ -27,6 +30,7 @@ static var _versions: Dictionary = {}  # name -> the files it has
 static var _bags: Dictionary = {}      # name -> versions not played yet this time round
 static var _said: Dictionary = {}      # name -> the version played last
 static var _until: int = 0             # something that matters is sounding until then
+static var _held: int = -RETURNS              # there is no music until then
 static var _loops: Dictionary = {}     # name -> {player, goal, on}
 
 
@@ -180,14 +184,17 @@ static func advance(delta: float) -> void:
 		var p: AudioStreamPlayer = l["player"]
 		if not is_instance_valid(p):
 			continue
-		if bool(l["on"]) and not muted:
+		var back: int = Time.get_ticks_msec() - _held if MUSIC.has(name) else RETURNS
+		if back < 0:                       # cut, not faded: what is left is the wind
+			p.volume_db = move_toward(p.volume_db, SILENT, 200.0 * delta)
+		elif bool(l["on"]) and not muted:
 			if not p.playing:
 				var s: AudioStreamOggVorbis = load("res://assets/audio/%s.ogg" % name)
 				s.loop = true
 				p.stream = s
 				p.volume_db = SILENT * 0.6
 				p.play()
-			p.volume_db = move_toward(p.volume_db, float(l["goal"]), FADE_DB * delta)
+			p.volume_db = move_toward(p.volume_db, float(l["goal"]), (FADE_DB if back >= RETURNS else 14.0) * delta)
 		elif p.playing:
 			p.volume_db = move_toward(p.volume_db, SILENT, FADE_DB * delta)
 			if p.volume_db <= SILENT + 1.0 or muted:
@@ -200,6 +207,16 @@ static func hush() -> void:
 		_loops[name]["on"] = false
 		if is_instance_valid(_loops[name]["player"]):
 			(_loops[name]["player"] as AudioStreamPlayer).stop()
+
+
+## Somebody has died: no music for so long, and then it comes back slowly.
+static func hold_music(seconds: float) -> void:
+	_held = Time.get_ticks_msec() + int(seconds * 1000.0)
+	_until = maxi(_until, Time.get_ticks_msec() + 1400)      # and the blows that go on step back at once
+
+
+static func held() -> bool:
+	return Time.get_ticks_msec() < _held
 
 
 ## Kept for older callers: the heartbeat under slow-mo and outside the Promotion Chamber.

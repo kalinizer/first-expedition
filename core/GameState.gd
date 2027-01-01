@@ -211,6 +211,7 @@ func fight() -> CombatSimulator:
 	return replay if replay != null else session.raid if session != null else null
 
 
+signal came_back_to_fight              # the app was away in the middle of one: it waits until somebody says so
 signal raid_ticked(sim: CombatSimulator)
 
 
@@ -236,6 +237,8 @@ func come_back() -> void:
 	if session == null or not _away:
 		return
 	_away = false
+	if fight() != null and fight().outcome == "" and not paused:
+		came_back_to_fight.emit()
 	if link != null:                         # the server knows how long it was
 		link.away = false
 		if session.raid == null:

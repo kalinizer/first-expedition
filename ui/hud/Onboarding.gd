@@ -117,6 +117,14 @@ static func shorthanded(s: GameSession) -> String:
 	return ""
 
 
+## The question of the whole game, beside the next step for as long as there is a next step to be told.
+static func wonder(s: GameSession) -> String:
+	if s.heroes.is_empty() or not s.decision.is_empty() or s.lid.is_empty():
+		return ""
+	var q: String = WhyUs.question(s)
+	return "" if q == goal(s) else q
+
+
 ## One line that says what to do next, and when the Master can find their own way, the one thing nobody can answer yet.
 static func goal(s: GameSession) -> String:
 	var posts: Array = s.heroes.map(func(h: HeroData) -> String: return h.station)
