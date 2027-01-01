@@ -70,3 +70,4 @@ From one round of searching the web on 31 December 2026. These are reports and p
 - **Place** (`Place.gd`): what stands beside what counts, and is said in words when it is put down.
 - **More land** (`Outland.gd`, `LandOverlay`): after Floors 5, 10, 20 and 30 the wall of the courtyard can be moved out on one side. It costs 900, 2,200, 4,800 and 8,500 Gold and 18, 26, 36 and 48 hours of work. On it: a field (3 rations at dawn), a graveyard (grief passes a fifth sooner), or planks out over the edge, a jetty where there is water and a lookout where there is a drop. One of each.
 - **Take a picture** (`HousePicture.gd`): the whole house as a file.
+- **The year** (`core/world/Year.gd`): spring, summer, autumn, winter, seven days each, beginning somewhere in it by the seed. Looks and a word at dawn, no rule. Lands with palms, cactus or caps have none.

@@ -2,7 +2,7 @@ class_name CitadelAir extends Node3D
 ## Everything that moves by itself: smoke, embers, leaves, birds, fireflies, and the glow around flames.
 ## Two draw calls. The movement is in the shaders.
 
-const KIND: Dictionary = {"smoke": 0, "ember": 1, "leaf": 2, "bird": 3, "firefly": 4, "dust": 5, "steam": 6, "spray": 7, "fall": 8}
+const KIND: Dictionary = {"smoke": 0, "ember": 1, "leaf": 2, "bird": 3, "firefly": 4, "dust": 5, "steam": 6, "spray": 7, "fall": 8, "turning": 9}
 
 var _bits: MultiMesh
 var _halos: MultiMesh
@@ -132,7 +132,14 @@ func _weather(kind: String) -> void:
 				"steam": _bit("steam", Vector3(at.x, y - 0.5, at.z), Color("cfdfe4"), 9.0, 1.0, 1, phase)
 				"dust": _bit("dust", at + Vector3(0, 1.0, 0), Color("ffe2a8"), 7.0, 0.08, 1, phase)
 				"motes": _bit("firefly", at + Vector3(0, rng.range_f(0.6, 4.0), 0), Color(HomeDimension.row(ThreeTerraceCitadel.dimension)["lamps"][0]), 7.0, 0.10, 1, phase)
+		for i: int in 12 if Land.turns() else 0:              # petals in spring and leaves in autumn; between them the shader hides them
+			var p: Vector2 = Vector2(g.x, g.y) + Vector2.from_angle(rng.range_f(0, TAU)) * sqrt(rng.randf01()) * g.z
+			_bit("turning", Vector3(p.x - 4.0, y + 0.2, p.y), [Color("c9742c"), Color("d09a34"), Color("a8502a")][i % 3], rng.range_f(12.0, 17.0), 0.16, 1, rng.randf01())
 	_bit("bird", Vector3(3, 17, -10), Color("2b2a35") if rng.chance(0.5) else Color("eef2ee"), rng.range_f(15.0, 25.0), rng.range_f(0.4, 0.7), rng.range_i(2, 6), 0.2)
+
+
+func set_season(of: Vector3) -> void:
+	_bit_material.set_shader_parameter("season", of)
 
 
 func set_light(night: float, sky: Color) -> void:

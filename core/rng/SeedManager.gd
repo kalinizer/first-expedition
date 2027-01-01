@@ -15,6 +15,7 @@ const STREAMS: Dictionary = {
 	"TESTROOM": 85,                           # by day: which side room opens and where; and one throw for each that is tried. See TestRooms
 	"LID": 110,
 	"TIC": 111,                                # by person: the habits they have at home, and who takes one up. See Mannerisms
+	"YEAR": 113,                               # by day: what is said when a season begins. See Year
 	"OUTLAND": 112,                            # by hour: what somebody says about new land. See Outland
 }
 

@@ -168,10 +168,10 @@ func _open_citadel_world() -> void:
 		add_child(crowd)
 
 
-## The hour the sky shows. The very first morning is a bright one, whatever the clock says: a base nobody can make out is a poor welcome.
+## The hour the sky shows, counted from day 1: weather and the year need to know which day it is. The very first morning is a bright one, whatever the clock says: a base nobody can make out is a poor welcome.
 func _daylight() -> float:
 	var c: DilationClock = GameState.session.clock
-	return maxf(c.smooth_hour(), 9.0) if c.day() <= 1 else c.smooth_hour()
+	return maxf(c.smooth_hour(), 9.0) if c.day() <= 1 else float(c.hours - c.hour_of_day()) + c.smooth_hour()
 
 
 func _enter_base() -> void:
@@ -346,8 +346,7 @@ func open_screen(which: String) -> void:
 		"dawn":
 			var r: Dictionary = GameState.wait_until_dawn()
 			if r["ok"]:
-				var dawn: float = GameState.session.clock.smooth_hour()
-				_sky_goal = dawn if dawn > _sky_hour else dawn + 24.0
+				_sky_goal = _daylight()
 				crowd.settle()
 				hud.say(" ".join(["Day %d." % GameState.session.clock.day(), Traits.this_morning(GameState.session), Today.words(GameState.session), hud._advice()].filter(func(t: String) -> bool: return t != "")))
 			else:

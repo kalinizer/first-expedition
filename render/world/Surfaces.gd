@@ -7,6 +7,8 @@ const LAYERS: Array[String] = ["ashlar", "masonry", "cobble", "flag", "mossy", "
 	"snow", "leaves", "hessian", "linen", "leather", "window", "books", "banner", "rune", "crystal"]
 const FOLDER: String = "res://assets/world/surfaces"
 const MOST: int = 100
+## What turns with the year, and how much of it: leaves all, grass most, straw hardly. Needles and the pads of a cactus do not.
+const TURNS: Dictionary = {"leaf": 1.0, "leaf_deep": 0.95, "leaf_gold": 1.0, "ivy": 0.9, "grass_blade": 0.75, "petal": 0.35, "grass": 0.7, "meadow": 0.7, "forest": 0.6, "field_green": 0.7, "moss_wall": 0.4}
 
 static var _ids: Dictionary = {}
 static var _all: Array[SurfacePreset] = []
@@ -77,7 +79,7 @@ static func dressed(shader: Shader) -> ShaderMaterial:
 		tint.append(Vector4(c.r, c.g, c.b, p.dirt))
 		form.append(Vector4(LAYERS.find(p.layer), 1.0 / p.metres, p.relief, 1.0 if p.picture else 0.0))
 		feel.append(Vector4(p.rough, p.metal, p.wear, p.moss))
-		more.append(Vector4(p.vary, p.glow, 1.0 if p.layer in ["linen", "hessian", "banner"] else 0.0, 0.0))
+		more.append(Vector4(p.vary, p.glow, 1.0 if p.layer in ["linen", "hessian", "banner"] else 0.0, TURNS.get(_ids.find_key(i), 0.0)))
 	m.set_shader_parameter("s_tint", tint)
 	m.set_shader_parameter("s_form", form)
 	m.set_shader_parameter("s_feel", feel)

@@ -96,6 +96,7 @@ void fragment() {
 	c *= mix(1.0, clamp(want / has, 0.45, 2.4), 0.62 * painted * (1.0 - steep));
 	c = mix(vec3(dot(c, vec3(0.3, 0.55, 0.15))), c, 1.0 + 0.16 * painted);
 	c = max(c, vec3(0.0));
+	c = turned(c, max(s_more[kinds.z].w * green, max(s_more[kinds.z].w * creep, s_more[kinds.x].w * open)), broad * 0.6);
 	// Broad brush: three washes with a soft edge between them, the light one warm and the dark one cool
 	float wash_at = broad * 0.72 + mid * 0.28;
 	float washes = smoothstep(0.40, 0.44, wash_at) + smoothstep(0.55, 0.59, wash_at);

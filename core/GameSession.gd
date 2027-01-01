@@ -3439,6 +3439,7 @@ func advance_hour() -> void:
 		_dawn(rng)
 		Mannerisms.dawn(self)
 		Outland.dawn(self)
+		Year.dawn(self)
 	HomeDimension.hour(self)
 	Beds.hour(self)
 	Supper.hour(self)

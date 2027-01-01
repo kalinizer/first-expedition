@@ -8,8 +8,8 @@ Audit of `docs/BUILD_LIST.md` against the code at commit `3a88ac2` (branch `agen
 
 | State | Count |
 |---|---|
-| done | 36 |
-| partly | 102 |
+| done | 37 |
+| partly | 101 |
 | missing | 167 |
 | blocked | 12 |
 | needs redesign | 0 |
@@ -330,8 +330,8 @@ All 25 are size S in BUILD_LIST and are `partly` here. The list says only what i
 | 275 | People have opinions about the layout: smithy too near beds, bench where the sun is | done | Place.over/moved, data/place.json; x_layout _place | 276 | core/ai/LobbyLife.gd, core/world/HomePlan.gd | Place a smithy near beds; check a line of complaint |
 | 276 | Where buildings stand changes noise, ways and neighbours | done | Place.gives through Neighbours (sleep, cots, ease, grief, drill), hedge or wall ends noise; x_layout _place | 266 | core/citadel/Neighbours.gd, core/world/HomePlan.gd, core/ai/LobbyUtilityAI.gd | Move a smithy; check noise and walk change |
 | 277 | Small ground outside the wall: field, graveyard, jetty | done | core/citadel/Outland.gd, LandOverlay: four pieces after Floors 5/10/20/30, the wall moves out, nothing scattered by chance jumps; x_outland, x_server, seen in client | 278 | core/world/HomePlan.gd, render/citadel/GroundBuilder.gd | Add a field; check it is placed outside the wall |
-| 278 | More land after a won boss | done | Field, graveyard, jetty or lookout on won land, with use and people at them; x_outland, seen in client (jetty itself not seen yet, built by the same code as the lookout) | 9 | core/world/HomePlan.gd, core/tower/BossMemory.gd | Win a boss; check new land appears |
-| 279 | Seasons, night lights and weather on what you built | partly | core/endgame/Seasons.gd (388 lines) exists, but it is on the Cut list (BUILD_LIST: Salin, seasons, cut or dark in friends build); night light on buildings not verified | 266 | core/endgame/Seasons.gd, render/world/Weather.gd, render/citadel/FacilityBuilder.gd | Turn on seasons; check lights at night |
+| 278 | More land after a won boss | done | Field, graveyard, jetty or lookout on won land, with use and people at them; x_outland, all four seen in client | 9 | core/world/HomePlan.gd, core/tower/BossMemory.gd | Win a boss; check new land appears |
+| 279 | Seasons, night lights and weather on what you built | done | core/world/Year.gd: four seasons of 7 days by seed, leaves, grass, ground, snow and falling petals/leaves on everything built; every day now has its own weather (it repeated daily before); lamps on built things seen at night; x_world_looks, x_newcomer, seen in client | 266 | core/endgame/Seasons.gd, render/world/Weather.gd, render/citadel/FacilityBuilder.gd | Turn on seasons; check lights at night |
 | 280 | A picture of your house from above, to share | done | ui/HousePicture.gd, button under Build; x_layout; seen in four worlds | 16 | render/citadel/ThreeTerraceCitadel.gd, ui/overlays/SettingsOverlay.gd | Take an overhead picture; check it saves |
 | 281 | A map of the Tower one can turn, with lights of cleared floors and names of who fell where | partly | ui/overlays/FloorMap.gd (210 lines) exists; turn, cleared-floor lights and names of the fallen not verified | 282 | ui/overlays/FloorMap.gd, ui/combat/LandMap.gd, core/tower/Taken.gd | Open the Tower map; check turn, lights and names |
 | 282 | The way to a floor drawn as the squad went it | missing | nothing found: searched route drawn, path drawn; core/combat/CombatUnit.gd:72 path_i is a pre-fight path | 281 | ui/overlays/FloorMap.gd, core/combat/Explore.gd, core/combat/Rewatch.gd | Finish a floor; open the map; check the walked route is drawn |
