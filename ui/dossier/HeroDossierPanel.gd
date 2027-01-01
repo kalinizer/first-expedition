@@ -122,9 +122,12 @@ func refresh() -> void:
 func _card(h: HeroData) -> HeroPlate:
 	var tall: float = clampf(get_viewport_rect().size.y * 0.37, 118.0, 230.0)
 	var words: VBoxContainer = UiKit.col([UiKit.row([UiKit.stars(h.star_rank, 17), UiKit.fit(Psyche.mood(h), 15, _mood_color(h), "strong")], 7),
-		UiKit.named(h.hero_name, 24, UiKit.TEXT, 17), UiKit.fit("%s, level %d of %d" % [h.hero_class, h.level, h.level_cap()], 15, UiKit.SOFT)], -2)
+		UiKit.named(h.hero_name, 24, UiKit.TEXT, 17)], -2)
+	var rank: Label = UiKit.label("%s, level %d of %d" % [h.hero_class, h.level, h.level_cap()], 15, UiKit.SOFT)
+	words.add_child(rank)
 	var plate: HeroPlate = HeroPlate.make(h, Vector2(0, tall), words)
 	plate.lean = 0.79
+	plate.resized.connect(_keep_off_the_face.bind(plate, rank, rank.text))
 	words.offset_left = 14
 	words.offset_bottom = -8
 	var x: Button = UiKit.sign_button("close", "Close", dismiss)
@@ -134,6 +137,32 @@ func _card(h: HeroData) -> HeroPlate:
 	x.offset_top = 2
 	plate.add_child(x)
 	return plate
+
+
+## On a wide card the face has the right part. The line under the name stops short of the slant: it gets smaller, and then the level
+## goes on a line of its own and a long class name breaks between its words. A name may run on.
+static func _keep_off_the_face(plate: HeroPlate, line: Label, whole: String) -> void:
+	var wide: bool = plate._wide()
+	var room: float = maxf(plate._pane().position.x - 20.0, 60.0)      # 14 in from the left, and a gap
+	var font: Font = line.get_theme_font("font")
+	var size: int = UiKit.pt(15)
+	while wide and size > 11 and font.get_string_size(whole, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > room:
+		size -= 1                            # a short card has no room for another line: give up size first, as the name does
+	line.add_theme_font_size_override("font_size", size)
+	var wider: Callable = func(t: String) -> bool: return font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > room
+	var text: String = whole
+	if wide and wider.call(whole):
+		var lines: PackedStringArray = []
+		for word: String in whole.get_slice(", level ", 0).split(" "):
+			if not lines.is_empty() and not wider.call(lines[-1] + " " + word):
+				lines[-1] += " " + word
+			else:
+				lines.append(word)
+		lines.append("level " + whole.get_slice(", level ", 1))
+		text = "\n".join(lines)
+	line.text = text
+	line.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN if wide else Control.SIZE_FILL
+	line.custom_minimum_size.x = room if wide else 0.0
 
 
 ## What they need and where they work.

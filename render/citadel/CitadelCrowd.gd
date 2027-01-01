@@ -5,6 +5,8 @@ class_name CitadelCrowd extends Node3D
 const WALK: float = 1.9
 const SIZE: float = 1.18               # a little larger than life, or nobody can be told apart on a phone
 const OVER_HEAD: float = 3.75 * MasterCamera.SHORTER           # figures are drawn tall for a camera that looks down on them, so this is above their hair
+const SCARF_UNDER: float = 1.68        # from there down to the neck and to the brow, measured on the figure in a picture
+const BAND_UNDER: float = 1.38
 const STROLL: float = 24.0             # how long before somebody out for a walk goes to look at something else
 const LONG_WAY: float = 7.0            # whoever has further to go than this many seconds walks faster, never above HURRY
 const HURRY: float = 1.35
@@ -401,8 +403,12 @@ func _look_around(s: GameSession) -> void:
 	_board.set_out(things, Supper.on(s))
 	_visits.clear()
 	var stools: Array = []
+	var there: Dictionary = {}      # place -> how many stop there already
 	for v: Dictionary in Visits.now(s):
 		var at: Vector3 = _mourning_place(s, v)
+		var behind: int = int(there.get(at, 0))
+		there[at] = behind + 1
+		at.z += behind * 1.1        # two who mourn the same one stand one behind the other
 		_visits[v["who"]] = {"kind": "stop", "at": at, "face": Vector2(0.15, -1).normalized()}
 		if v["sitter"] != "":
 			stools.append(at + Vector3(0.8, 0, 0.12))
@@ -484,7 +490,7 @@ func _wrap_heads(s: GameSession) -> void:
 			_wraps.erase(id)
 	for h: HeroData in s.heroes:
 		if Changed.kind(h) == "wrap" and not _wraps.has(h.hero_id):
-			_wraps[h.hero_id] = _ring(0.17, 0.27, Color("e8e2d2"))
+			_wraps[h.hero_id] = _ring(0.13, 0.19, Color("e8e2d2"))
 
 
 func _ring(inner: float, outer: float, colour: Color) -> MeshInstance3D:
@@ -513,7 +519,7 @@ func _tie_scarves(s: GameSession) -> void:
 	for h: HeroData in s.heroes:
 		if h.wears.is_empty() or _scarves.has(h.hero_id):
 			continue
-		_scarves[h.hero_id] = _ring(0.12, 0.23, Carriage.colour(h.wears["visual"]))
+		_scarves[h.hero_id] = _ring(0.08, 0.19, Carriage.colour(h.wears["visual"]))
 
 ## In front of the empty bed while it stands out, and in front of their lantern after.
 func _mourning_place(s: GameSession, v: Dictionary) -> Vector3:
@@ -1150,11 +1156,11 @@ func _draw(s: GameSession, h: HeroData, a: Dictionary, delta: float) -> void:
 	if _scarves.has(h.hero_id):
 		var ring: Node3D = _scarves[h.hero_id]
 		ring.visible = not doing in ["sleep", "cot", "sleep_rough", "bath"]
-		ring.position = Vector3(pos.x, head.y - 0.95 * SIZE, pos.z)
+		ring.position = Vector3(draw_at.x, head.y - SCARF_UNDER, draw_at.z)
 	if _wraps.has(h.hero_id):
 		var cloth: Node3D = _wraps[h.hero_id]
 		cloth.visible = not doing in ["sleep", "cot", "sleep_rough", "bath"]
-		cloth.position = Vector3(pos.x, head.y - 0.38 * SIZE, pos.z)
+		cloth.position = Vector3(draw_at.x, head.y - BAND_UNDER, draw_at.z)
 	if state == "walk":
 		state = "limp_walk" if Changed.kind(h) == "limp" else ModularSpriteAssembler.gait(1.0, worn["leg"])
 	figures.add(h.hero_id, layers, worn["row"], draw_at, state, float(a["t"]), look, delta, flash, fade, 0.0, size,

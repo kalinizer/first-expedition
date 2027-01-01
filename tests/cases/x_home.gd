@@ -312,6 +312,26 @@ func _seen(g: Node) -> void:
 			"%s %s, %.1f apart" % [stood["do"], sat["do"], (stood["pos"] as Vector3).distance_to(sat["pos"])])
 		check(str(LobbyLife.now(s, s.hero(v["who"]))["do"]).begins_with("Stopped at"), "their page says so")
 		check(str(LobbyLife.now(s, s.hero(v["sitter"]))["do"]).begins_with("Sitting with"), "and the other's")
+	# Two who mourn the same one stop at the same hour: not on the same spot
+	var also: HeroData = s.heroes[4]
+	Grief.mourn(s, also, s.heroes[3], "friend")
+	s.grief_for[also.hero_id] = (s.grief_for[mourner.hero_id] as Dictionary).duplicate()
+	s.mourning[also.hero_id] = 200
+	var both: bool = false
+	for hour: int in 400:
+		s.clock.hours += 1
+		if Visits.now(s).filter(func(e: Dictionary) -> bool: return e["who"] in [mourner.hero_id, also.hero_id]).size() == 2:
+			both = true
+			break
+	check(both, "two friends of the same one stop in the same hour, some day")
+	if both:
+		_walk(crowd)
+		var at: Array = crowd._visits.keys().map(func(id: String) -> Vector3: return crowd.actors[id]["pos"])
+		var nearest: float = INF
+		for i: int in at.size():
+			for j: int in range(i + 1, at.size()):
+				nearest = minf(nearest, (at[i] as Vector3).distance_to(at[j]))
+		check(nearest >= CitadelCrowd.APART, "and none of them stands or sits in another", "%.2f" % nearest)
 	# A bench the Master puts down where the table stood: the table makes way, and the bench is sat on
 	var was: Vector3 = crowd._board._sites[0]
 	var kept: Array = ThreeTerraceCitadel.garden
