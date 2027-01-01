@@ -70,6 +70,16 @@ class State:
 	var gaze_v: float = 0.0
 	var turned: float = 0.0
 	var turned_v: float = 0.0
+	var aims: float = 0.0                 # how much lower than in the clip the weapon goes, radians, and how fast that changes
+	var aims_v: float = 0.0
+	var snap: Vector2 = Vector2.ZERO      # the head, thrown back (x) and aside (y) by a blow of its own
+	var snap_v: Vector2 = Vector2.ZERO
+	var flung: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO]      # right arm, left arm: forward (x) and to their left (y)
+	var flung_v: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO]
+	var buckle: float = 0.0               # metres a knee has given way
+	var buckle_v: float = 0.0
+	var harm: Dictionary = {}             # part -> 0 to 1, how much they spare it; see favours
+	var grips: float = 0.0                # how firmly the second hand has the shaft
 	var push: Vector2 = Vector2.ZERO      # what of a blow has not gone into the body yet
 	var rise: float = 0.0                 # seconds left of getting up
 	var spent: float = 0.0                # out of breath, 0 to 1
@@ -80,6 +90,7 @@ class State:
 	var holds: float = 0.0                # how much of it shows now
 	var lowers: float = 0.0               # and how much of it the weapon arm does
 	var trunk: int = -1
+	var upper: Array[int] = [-1, -1]      # right and left upper arm
 	var chest: int = -1
 	var neck: int = -1
 
@@ -99,6 +110,7 @@ static func begin(bones: Skeleton3D) -> State:
 	if not m.foot.is_empty():
 		m.long = bones.get_bone_global_rest(m.foot[0][0]).origin.distance_to(bones.get_bone_global_rest(m.foot[0][2]).origin)
 	m.trunk = _first(bones, SPINE)
+	m.upper = [bones.find_bone("upperarm_r"), bones.find_bone("upperarm_l")]
 	m.chest = _first(bones, CHEST)
 	m.neck = _first(bones, NECK)
 	return m
@@ -344,10 +356,88 @@ static func _turn_of(q: Quaternion) -> Vector3:
 
 # ------------------------------------------------------------------ the trunk
 
-## A blow. way: over the ground, from whoever struck. hard: 0 to 1. yaw: how the body stands.
-static func struck(m: State, way: Vector2, hard: float, yaw: float) -> void:
+## A blow. way: over the ground, from whoever struck. hard: 0 to 1. yaw: how the body stands. part: where it landed, see Anatomy.
+## Every part answers with its own joints, and the rest of the body only as much as it is pulled along.
+static func struck(m: State, way: Vector2, hard: float, yaw: float, part: String = "") -> void:
 	var w: Vector2 = way.normalized().rotated(yaw)        # x to its left, y forward
-	m.push = (m.push + Vector2(w.y, w.x) * lerpf(2.5, 9.0, clampf(hard, 0.0, 1.0))).limit_length(12.0)
+	var p: Vector2 = Vector2(w.y, w.x) * lerpf(2.5, 9.0, clampf(hard, 0.0, 1.0))
+	match part:
+		"head":
+			m.snap_v += p * 1.1
+			p *= 0.55
+		"arm_r", "arm_l":
+			var i: int = int(part == "arm_l")
+			m.flung_v[i] = (m.flung_v[i] + p * 1.5).limit_length(14.0)
+			m.turned_v += (1.0 if i == 0 else -1.0) * p.x * 0.35      # the shoulder goes with it
+			p *= 0.5
+		"leg_r", "leg_l":
+			m.buckle_v += p.length() * 0.14
+			p = Vector2(p.x * 0.25, p.y * 0.4 + (-1.0 if part == "leg_r" else 1.0) * p.length() * 0.35)      # over the knee that gives
+		"body":
+			if p.x < 0.0:
+				p.x *= -0.55              # from the front it folds them over it
+	m.push = (m.push + p).limit_length(12.0)
+
+
+## Something thrown that comes back to rest: [where, how fast].
+static func _spring(x: Vector2, v: Vector2, firm: float, drag: float, most: float, delta: float) -> Array[Vector2]:
+	v += (-x * firm - v * drag) * delta
+	return [(x + v * delta).limit_length(most), v]
+
+
+## The arms: thrown by a blow, and what somebody does about one that hurts. After the trunk.
+static func arms(m: State, bones: Skeleton3D, between: Transform3D, rests: bool, delta: float) -> void:
+	var to: Quaternion = Quaternion.IDENTITY
+	for i: int in 2:
+		var sore: float = float(m.harm.get("arm_r" if i == 0 else "arm_l", 0.0)) * (1.0 if rests else 0.25) if not m.harm.is_empty() else 0.0
+		if m.upper[i] < 0 or sore == 0.0 and m.flung_v[i].length_squared() + m.flung[i].length_squared() < 0.0004:
+			continue
+		var s: Array[Vector2] = _spring(m.flung[i], m.flung_v[i], 150.0, 16.0, 0.8, delta)
+		m.flung[i] = s[0]
+		m.flung_v[i] = s[1]
+		if i == 0 or to == Quaternion.IDENTITY:
+			to = between.basis.get_rotation_quaternion()
+		var f: Vector2 = s[0]
+		if f.length_squared() + sore > 0.0001:                # an arm that hangs: down, and close to the ribs
+			_add(bones, m.upper[i], to, Quaternion(Vector3.RIGHT, -f.x + sore * 0.42) * Quaternion(Vector3.BACK, -f.y + (0.16 if i == 0 else -0.16) * sore))
+
+
+## Tips the arm with the weapon, and a little of the chest, so that it goes where it is meant to. more: radians down.
+static func aim(m: State, bones: Skeleton3D, between: Transform3D, hand: int, more: float, delta: float) -> void:
+	var s: Vector2 = ease_to(m.aims, m.aims_v, more, 70.0, delta)
+	m.aims = s.x
+	m.aims_v = s.y
+	if absf(m.aims) < 0.002 or hand < 0:
+		return
+	var to: Quaternion = between.basis.get_rotation_quaternion()
+	if m.chest >= 0:
+		_add(bones, m.chest, to, Quaternion(Vector3.RIGHT, m.aims * 0.3))
+		if m.neck >= 0:
+			_add(bones, m.neck, to, Quaternion(Vector3.RIGHT, m.aims * -0.15))
+	var upper: int = bones.get_bone_parent(bones.get_bone_parent(hand))
+	if upper >= 0:
+		_add(bones, upper, to, Quaternion(Vector3.RIGHT, m.aims * 0.7))
+
+
+## The second hand on the shaft. along: the shaft in the space of the right hand, [a point on it, its direction]. fist: where in the left
+## hand a shaft goes through. It slides along the shaft as the clip has it, but is always on it.
+static func grip(m: State, bones: Skeleton3D, hand: int, other: int, along: Array, fist: Vector3, holds: bool, delta: float) -> void:
+	var has: Transform3D = bones.get_bone_global_pose(hand)
+	var is_at: Transform3D = bones.get_bone_global_pose(other)
+	var palm: Vector3 = is_at * fist
+	var from: Vector3 = has * (along[0] as Vector3)
+	var dir: Vector3 = (has.basis * (along[1] as Vector3)).normalized()
+	var on: Vector3 = from + dir * dir.dot(palm - from)
+	var off: Vector3 = on - palm
+	m.grips = move_toward(m.grips, 1.0 if holds and off.length() < 0.45 else 0.0, delta * 6.0)
+	if m.grips <= 0.0 or off.length() < 0.003:
+		return
+	var fore: int = bones.get_bone_parent(other)
+	var upper: int = bones.get_bone_parent(fore)
+	var a: Vector3 = bones.get_bone_global_pose(upper).origin
+	var side: Vector3 = (is_at.origin - a).cross(bones.get_bone_global_pose(fore).origin - a)
+	if side.length() > 0.001:
+		reach(bones, upper, fore, other, is_at.origin + off * smoothstep(0.0, 1.0, m.grips), side.normalized(), 1.0)
 
 
 ## goal: where the body turns to. eyes: where the eyes are, which may be somewhere else.
@@ -368,6 +458,11 @@ static func trunk(m: State, bones: Skeleton3D, between: Transform3D, yaw: float,
 	m.breath = fmod(m.breath + delta * lerpf(1.6, 6.5, m.spent), TAU)
 	m.knock_v += (-m.knock * 210.0 - m.knock_v * 17.0) * delta
 	m.knock = (m.knock + m.knock_v * delta).limit_length(0.6)
+	var head: Array[Vector2] = _spring(m.snap, m.snap_v, 190.0, 15.0, 0.7, delta)
+	m.snap = head[0]
+	m.snap_v = head[1]
+	m.buckle_v += (-m.buckle * 130.0 - m.buckle_v * 15.0) * delta
+	m.buckle = clampf(m.buckle + m.buckle_v * delta, -0.02, 0.14)
 	# The head is where the eyes go, the chest comes after it, the hips (yaw) last of all
 	var g: Vector2 = ease_to(m.gaze, m.gaze_v, clampf(angle_difference(yaw, eyes), -1.15, 1.15) if looks else 0.0, 110.0, delta)
 	m.gaze = g.x
@@ -378,16 +473,18 @@ static func trunk(m: State, bones: Skeleton3D, between: Transform3D, yaw: float,
 	var to: Quaternion = between.basis.get_rotation_quaternion()
 	# Whoever is spent hangs forward and heaves; whoever is hurt bends over it, a little to one side
 	var bent: Vector2 = Vector2(m.spent * (0.13 + 0.045 * sin(m.breath)) + m.hurt * 0.1, m.hurt * 0.06) if looks else Vector2.ZERO
+	if looks and not m.harm.is_empty():                   # the weight goes to the leg that carries, and the head hangs when it rings
+		bent += Vector2(0.05 * float(m.harm.get("body", 0.0)), 0.10 * (float(m.harm.get("leg_r", 0.0)) - float(m.harm.get("leg_l", 0.0))))
 	var h: float = m.holds if looks and not m.own.is_empty() else 0.0
 	var tip: Vector2 = m.lean + m.knock + bent + (Vector2(float(m.own["lean"]), float(m.own["side"])) * h if h > 0.0 else Vector2.ZERO)
 	var about: float = m.turned + (float(m.own["turn"]) * h if h > 0.0 else 0.0)
-	var nod: float = (float(m.own["chin"]) - float(m.own["lean"]) * 0.85) * h if h > 0.0 else 0.0
+	var nod: float = ((float(m.own["chin"]) - float(m.own["lean"]) * 0.85) * h if h > 0.0 else 0.0) + (0.22 * float(m.harm.get("head", 0.0)) if looks else 0.0)
 	if m.trunk >= 0 and tip.length_squared() > 0.00001:
 		_add(bones, m.trunk, to, Quaternion(Vector3.RIGHT, tip.x * 0.6) * Quaternion(Vector3.BACK, -tip.y * 0.6))
 	if m.chest >= 0 and tip.length_squared() + absf(about) > 0.00001:
 		_add(bones, m.chest, to, Quaternion(Vector3.UP, about) * Quaternion(Vector3.RIGHT, tip.x * 0.4) * Quaternion(Vector3.BACK, -tip.y * 0.4))
-	if m.neck >= 0 and absf(m.gaze) + absf(about) + absf(nod) + m.knock.length_squared() > 0.001:      # the head stays behind when the chest is thrown
-		_add(bones, m.neck, to, Quaternion(Vector3.UP, m.gaze - about) * Quaternion(Vector3.RIGHT, nod - m.knock.x * 0.7) * Quaternion(Vector3.BACK, m.knock.y * 0.7))
+	if m.neck >= 0 and absf(m.gaze) + absf(about) + absf(nod) + m.knock.length_squared() + m.snap.length_squared() > 0.001:      # the head stays behind when the chest is thrown
+		_add(bones, m.neck, to, Quaternion(Vector3.UP, m.gaze - about) * Quaternion(Vector3.RIGHT, nod - m.knock.x * 0.7 + m.snap.x) * Quaternion(Vector3.BACK, m.knock.y * 0.7 - m.snap.y))
 
 
 ## The arm with the weapon, lower or higher than the clip has it.
@@ -424,6 +521,7 @@ static func settle(m: State, bones: Skeleton3D, between: Transform3D, level: flo
 static func feet(m: State, bones: Skeleton3D, between: Transform3D, stand: Transform3D, down: Array, delta: float) -> void:
 	var out: Transform3D = stand * between
 	var back: Transform3D = out.affine_inverse()
+	var given: Vector3 = Vector3.UP * m.buckle if absf(m.buckle) > 0.002 else Vector3.ZERO
 	for i: int in m.foot.size():
 		var f: Array = m.foot[i]
 		var is_at: Vector3 = out * bones.get_bone_global_pose(f[2]).origin
@@ -432,6 +530,7 @@ static func feet(m: State, bones: Skeleton3D, between: Transform3D, stand: Trans
 			var side: float = 1.0 if i == 0 else -1.0
 			var much: float = (m.holds - 0.35) / 0.65
 			own = (stand.basis * Vector3(float(m.own["wide"]), 0, float(m.own["step"])) * side + Vector3.UP * float(m.own["low"])) * much      # the body goes down, the foot does not
+		own += given
 		# The more weight a foot carries, the less it goes along with the body; without any it swings back under it
 		var off: Vector3 = f[5]
 		if off.length() > LET_GO:

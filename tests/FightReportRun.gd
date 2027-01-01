@@ -3,6 +3,7 @@ class_name FightReportRun extends RefCounted
 ## sudden: how often in a second of one body some joint changes its speed by more than SUDDEN degrees a frame from one frame to the next.
 ## hard: how hard the hardest joint does it, middle of all frames, the worst in a hundred, and the worst of all.
 ## start: the same for the whole body over the ground, in centimetres per frame per frame.
+## miss: how far the weapon (from fist to point) is beside the middle of the body it hits, as the camera sees it, where the blow lands, centimetres.
 ## land: how far the weapon arm is from where the clip wants it when a blow lands, degrees over shoulder, elbow and wrist together.
 
 const DT: float = 1.0 / 60.0
@@ -18,8 +19,8 @@ func run(tree: SceneTree) -> void:
 	var seconds: float = float(args[1]) if args.size() > 1 else 25.0
 	for on: bool in [false, true]:
 		var r: Dictionary = await fight(tree, floor_num, seconds, on)
-		print("FIGHT floor %d %-6s sudden %.2f a second  hard %.2f / %.1f / %.1f  start %.2f / %.1f cm  land %.0f  bodies %d  cost %d us  after %s joints %s" % [floor_num, "apex" if on else "before",
-			r["sudden"], r["mid"], r["p99"], r["worst"], r["start"], r["start_worst"], r["land"], r["bodies"], r["cost"], r["after"], joints])
+		print("FIGHT floor %d %-6s sudden %.2f a second  hard %.2f / %.1f / %.1f  start %.2f / %.1f cm  land %.0f  miss %.0f / %.0f cm of %d  bodies %d  cost %d us  after %s joints %s" % [floor_num, "apex" if on else "before",
+			r["sudden"], r["mid"], r["p99"], r["worst"], r["start"], r["start_worst"], r["land"], r["miss"], r["miss_worst"], r["blows"], r["bodies"], r["cost"], r["after"], joints])
 
 
 func fight(tree: SceneTree, floor_num: int, seconds: float, on: bool, seed_value: int = 11) -> Dictionary:
@@ -42,6 +43,8 @@ func fight(tree: SceneTree, floor_num: int, seconds: float, on: bool, seed_value
 	var hards: Array[float] = []
 	var starts: Array[float] = []
 	var lands: Array[float] = []
+	var misses: Array[float] = []
+	var landed: Array = []                # who struck whom since the last picture
 	var paces: Array[float] = []          # how fast whoever walks goes, metres a second
 	after = {}
 	joints = {}
@@ -62,6 +65,8 @@ func fight(tree: SceneTree, floor_num: int, seconds: float, on: bool, seed_value
 				bot._command(sim)
 			view._on_tick(sim)
 			for e: Dictionary in sim.events:
+				if e["t"] in ["hit", "hurt"] and sim.unit(int(e.get("by", -1))) != null and sim.unit(int(e["by"])).style == "melee" and sim.unit(int(e["by"])).windup < 0.0:
+					landed.append([e["by"], e["uid"]])
 				var hits: LiveFigures.Body = view.people._bodies.get(e.get("by", -1)) if e["t"] == "hit" else null
 				if on and hits != null and not hits.motion.wanted.is_empty():
 					var off: float = 0.0
@@ -71,6 +76,11 @@ func fight(tree: SceneTree, floor_num: int, seconds: float, on: bool, seed_value
 		var began: int = Time.get_ticks_usec()
 		view._process(DT)
 		cost += Time.get_ticks_usec() - began
+		for l: Array in landed:
+			var far: float = miss(view.people, l[0], l[1])
+			if is_finite(far):
+				misses.append(far)
+		landed.clear()
 		for who: Variant in view.people._bodies:
 			var b: LiveFigures.Body = view.people._bodies[who]
 			var turns: Array[Quaternion] = []
@@ -112,10 +122,11 @@ func fight(tree: SceneTree, floor_num: int, seconds: float, on: bool, seed_value
 	lands.sort()
 	paces.sort()
 	aways.sort()
+	misses.sort()
 	print("PLACE off by %.2f / %.2f / %.2f m" % [at(aways, 0.5), at(aways, 0.99), at(aways, 1.0)])
 	print("PACE %.2f %.2f %.2f %.2f" % [at(paces, 0.1), at(paces, 0.5), at(paces, 0.9), at(paces, 1.0)])
 	var body_seconds: float = maxf(DT, drawn * DT)
-	var out: Dictionary = {"blows": lands.size(), "away": at(aways, 0.99), "sudden": sudden / body_seconds, "mid": at(hards, 0.5), "p99": at(hards, 0.99), "worst": at(hards, 1.0), "start": at(starts, 0.5), "start_worst": at(starts, 0.99),
+	var out: Dictionary = {"blows": misses.size(), "miss": at(misses, 0.5), "miss_worst": at(misses, 0.9), "away": at(aways, 0.99), "sudden": sudden / body_seconds, "mid": at(hards, 0.5), "p99": at(hards, 0.99), "worst": at(hards, 1.0), "start": at(starts, 0.5), "start_worst": at(starts, 0.99),
 		"land": at(lands, 0.5), "bodies": drawn / maxi(1, frames), "cost": cost / maxi(1, frames), "after": after}
 	view.free()
 	eye.free()
@@ -127,3 +138,22 @@ func fight(tree: SceneTree, floor_num: int, seconds: float, on: bool, seed_value
 
 static func at(sorted: Array[float], part: float) -> float:
 	return sorted[int((sorted.size() - 1) * part)] if not sorted.is_empty() else 0.0
+
+
+## How far somebody's weapon is from the middle line of somebody else, as the camera sees them: bodies are leaned towards it, so a blade that
+## points at us looks much shorter than one that goes across. Centimetres beside each other on the screen; 0 when the one crosses the other.
+static func miss(people: LiveFigures, by: int, whom: int) -> float:
+	var a: LiveFigures.Body = people._bodies.get(by)
+	var t: LiveFigures.Body = people._bodies.get(whom)
+	if a == null or t == null or a.hand < 0 or not a.tip.is_finite() or not LiveFigures.STRIKES.has(a.act):
+		return INF
+	var hand: Transform3D = a.node.transform * people._between(a) * a.bones.get_bone_global_pose(a.hand)
+	var tall: float = LiveFigures._kind(t.kind).tall
+	var near: PackedVector2Array = Geometry2D.get_closest_points_between_segments(seen(hand.origin), seen(hand * a.tip), seen(t.node.transform * Vector3(0, 0.1, 0)), seen(t.node.transform * Vector3(0, tall * 0.95, 0)))
+	return near[0].distance_to(near[1]) * 100.0
+
+
+## A place in the world as the fight camera has it, in metres across and up the picture.
+static func seen(p: Vector3) -> Vector2:
+	var a: float = deg_to_rad(MasterCamera.PITCH)
+	return Vector2(p.x, p.y * cos(a) - p.z * sin(a))

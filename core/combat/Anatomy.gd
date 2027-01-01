@@ -11,7 +11,8 @@ static func table() -> Dictionary:
 
 
 ## "head", "body", "arm_r" (the weapon), "arm_l" (the shield), "leg_r" or "leg_l". On four legs the arms are the forelegs.
-static func struck(sim: CombatSimulator, by: CombatUnit, t: CombatUnit) -> String:
+## tick: when, if not now. The picture asks before the blow lands, so that the weapon goes where it will count.
+static func struck(sim: CombatSimulator, by: CombatUnit, t: CombatUnit, tick: int = -1) -> String:
 	var tab: Dictionary = table()
 	var aim: Dictionary = (tab["aims"] as Dictionary).get(_strikes_with(by), tab["aims"]["blow"])      # whatever was lying around is a thing to hit with
 	var build: String = build_of(t)
@@ -30,7 +31,7 @@ static func struck(sim: CombatSimulator, by: CombatUnit, t: CombatUnit) -> Strin
 			w *= 0.5 * (lerpf(1.0, float(tab["near_side"] if near else tab["far_side"]), absf(side)))
 		weights.append(w)
 		all += w
-	var x: float = DeterministicStream.derive(sim.body_seed, "BODY", sim.ticks * 1000000 + by.uid * 1000 + t.uid).randf01() * all
+	var x: float = DeterministicStream.derive(sim.body_seed, "BODY", (sim.ticks if tick < 0 else tick) * 1000000 + by.uid * 1000 + t.uid).randf01() * all
 	for i: int in weights.size():
 		x -= weights[i]
 		if x < 0.0:

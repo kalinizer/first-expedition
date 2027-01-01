@@ -89,7 +89,9 @@ static func roll(h: HeroData, lowest: float, met: Array[Dictionary], rng: Determ
 			continue
 		var does: bool = row(id)["kind"] == from["kind"] or (row(id).get("also", []) as Array).has(from["kind"])
 		(fits if does else others).append(id)
-	var there: Array = fits.filter(func(id: String) -> bool: return row(id)["part"] == limb)
+	var there: Array = fits.filter(func(id: String) -> bool: return row(id)["part"] == limb and str(row(id).get("side", "")) in ["", part.get_slice("_", 1)])
+	if part == "arm_l":                  # the arm without the weapon has a wound of its own
+		there = there.filter(func(id: String) -> bool: return row(id).get("side", "") == "l")
 	if not there.is_empty():
 		fits = there
 	elif fits.is_empty():
@@ -101,6 +103,18 @@ static func roll(h: HeroData, lowest: float, met: Array[Dictionary], rng: Determ
 	var x: float = rng.randf01()
 	var grade: int = GRAVE if x < lerpf(0.03, 0.26, near) else LIGHT if x > lerpf(0.42, 0.80, near) else SERIOUS
 	return {"id": id, "grade": grade, "by": from["by"]}
+
+
+## Which parts of somebody hurt from wounds they carry, and how much, 0 to 1: {"arm_r": 0.7}. Names as in Anatomy. A wound does not say
+## left or right unless it has a "side"; then it is the arm with the weapon, and a leg is the same one everywhere.
+static func parts_of(h: HeroData) -> Dictionary:
+	var out: Dictionary = {}
+	for id: String in h.persistent_injuries:
+		var part: String = str(row(id)["part"])
+		if part in ["arm", "leg"]:
+			part += "_" + str(row(id).get("side", "r"))
+		out[part] = maxf(float(out.get(part, 0.0)), [0.35, 0.7, 1.0][clampi(h.wound_grade(id), LIGHT, GRAVE) - 1])
+	return out
 
 
 ## How likely an expedition is to make this wound worse. The warning on screen and the roll afterwards both read it.

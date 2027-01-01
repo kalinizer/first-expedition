@@ -73,12 +73,20 @@ func _fights() -> void:
 	var lost: Array[String] = []
 	var sums: bool = true
 	var hurt: int = 0
+	var stopped: int = 0
 	for seed_value: int in [41, 42, 43]:
 		var raid: CombatSimulator = TestCase.raid(seed_value, 3).raid
 		var half: CombatSimulator = null
+		var seen_hit: Dictionary = {}
 		while raid.outcome == "" and raid.ticks < 6000:
 			raid.tick()
 			for e: Dictionary in raid.events:
+				if e["t"] == "block":
+					stopped += 1
+					if raid.unit(int(e["uid"])).parts.has("arm_l") and not seen_hit.has(e["uid"]):
+						lost.append("a stopped blow hurt the arm")
+				if e["t"] == "hurt" and e["part"] == "arm_l" and not raid.events.any(func(o: Dictionary) -> bool: return o["t"] == "block" and o["uid"] == e["uid"]):
+					seen_hit[e["uid"]] = true
 				if e["t"] in ["hit", "hurt", "block"]:
 					hurt += 1
 					if not (Anatomy.table()["order"] as Array).has(e.get("part", "")) or absf((e["from"] as Vector2).length() - 1.0) > 0.01 or not e.has("by"):
@@ -91,6 +99,7 @@ func _fights() -> void:
 		check(d["body_seed"] == raid.body_seed and (d["units"] as Array).any(func(u: Dictionary) -> bool: return not (u["parts"] as Dictionary).is_empty()), "seed %d: what each part took is saved with the fight" % seed_value)
 	check(hurt > 50 and lost.is_empty(), "every blow says where, from where and by whom", "%d %s" % [hurt, lost.slice(0, 3)])
 	check(sums, "and adds up")
+	check(stopped > 0, "%d blows were stopped, and hurt no arm" % stopped)
 
 
 func _wounds() -> void:
@@ -101,7 +110,7 @@ func _wounds() -> void:
 		for part: String in ["head", "body", "arm_r", "arm_l", "leg_r", "leg_l"]:
 			for i: int in 20:
 				var id: String = Wounds.roll(s.heroes[1], 0.1, met, DeterministicStream.derive(5, "RAID", i), kind, part)["id"]
-				if Wounds.row(id)["part"] != part.get_slice("_", 0):
+				if Wounds.row(id)["part"] != part.get_slice("_", 0) or part == "arm_l" and id in ["maimed_arm", "broken_arm"] or part == "arm_r" and id == "crippled_off_arm":
 					wrong.append("%s %s %s" % [kind, part, id])
 	check(wrong.is_empty(), "a wound is where they were hurt", str(wrong.slice(0, 5)))
 	var a: DeterministicStream = DeterministicStream.derive(5, "RAID", 1)

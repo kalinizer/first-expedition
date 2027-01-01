@@ -3100,7 +3100,8 @@ func _hurt(t: CombatUnit, raw: float, by: CombatUnit, heavy: bool) -> void:
 	var was: float = t.ratio()
 	t.hp -= dmg
 	Lived.hurt(self, t, by, heavy, was, dmg)
-	Anatomy.take(t, part, dmg)
+	if solid == 1.0:                     # what was blocked wears them down, but it has broken nothing: that is what the shield is for
+		Anatomy.take(t, part, dmg)
 	events.append({"t": "hurt", "uid": t.uid, "by": by.uid, "amount": roundi(dmg), "part": part, "from": Anatomy.way_from(by, t), "heavy": heavy})
 	h.add_stress(dmg / t.max_hp * 15.0)
 	_practise(t, "pain_tolerance", 2)

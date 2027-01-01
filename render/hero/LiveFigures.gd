@@ -14,13 +14,16 @@ const SEAM: float = 0.07              # seconds on either side of the join of a 
 const BLEND_ELSE: float = 0.18
 const STRIKES: Array[String] = ["weapon_swing", "attack", "stab", "chop", "shoot", "cast", "block", "shoot_cross"]
 const CROWD: int = 14
-const AHEAD: float = 0.04
+const AHEAD: float = 0.0
 const HEFT: Dictionary = {"great": 1.35, "hammer": 1.35, "maul": 1.45, "axe": 1.2, "mace": 1.2, "club": 1.2, "dagger": 0.85, "knife": 0.85, "wand": 0.85}
 const TURNS: float = 95.0            # how fast a body can begin or end a turn, radians a second a second
 const TURNS_CALM: float = 26.0         # the same at home
 const ROUND: float = 5.0               # and never faster than this, radians a second
 const TURN: float = 11.0             # how briskly somebody turns
 const STILL: Array[String] = ["idle", "ready", "idle_pole", "ready_pole", "ready_bow", "ready_open"]
+const LANDS: float = 4.0 / 12.0        # the same as ArenaView.LANDS: when the drawing touches
+const REACHES: Array[String] = ["weapon_swing", "attack", "stab", "chop"]
+const HOLDS: Array[String] = ["attack", "chop", "ready_pole", "stab"]
 const CUTS: Array[String] = ["weapon_swing", "chop"]
 const POLES: Array[String] = ["spear", "fork", "staff", "crook", "standard", "banner"]
 const LEGS: Array[String] = ["thigh_l", "calf_l", "foot_l", "ball_l", "thigh_r", "calf_r", "foot_r", "ball_r"]
@@ -57,6 +60,9 @@ class Kind:
 	var neck: Vector2i = Vector2i.ZERO   # the bones of neck and chest, as the skin counts them
 	var pieces: Dictionary = {}      # name -> mesh arrays
 	var skin: Skin
+	var reaches: Dictionary = {}     # movement and weapon -> where it lands, see reach_of
+	var shaft: Array = []            # a shaft in the right fist: [a point on it, its direction], in the space of that hand
+	var fist: Vector3                # where it goes through the left one
 	var worn: Dictionary = {}        # which pieces -> [mesh, {bone name: true}, tip of the weapon]
 
 
@@ -98,6 +104,10 @@ class Body:
 	var arms: Dictionary = {}
 	var falls: float = NAN               # which way they turn as they go down
 	var guard: String = "ready"          # how they last stood
+	var size: float = 1.0
+	var high: float = NAN                # where the weapon is meant to land, metres above the ground of a body of this kind
+	var both: bool = false               # holds a shaft in both hands
+	var other: int = -1                  # the left hand
 
 
 func _ready() -> void:
@@ -326,9 +336,38 @@ static func _kind(called: String) -> Kind:
 	for i: int in k.skin.get_bind_count():
 		if k.skin.get_bind_name(i) == &"neck_01": k.neck.x = i
 		if k.skin.get_bind_name(i) == &"spine_03": k.neck.y = i
+	_fists(k, one.find_children("*", "Skeleton3D", true, false)[0])
 	one.free()
 	_kinds[called] = k
 	return k
+
+
+## How a shaft lies in the right fist, read off the spear, and the same in a mirror for the left: the body is the same on both sides at rest.
+static func _fists(k: Kind, bones: Skeleton3D) -> void:
+	var r: int = bones.find_bone("hand_r")
+	var l: int = bones.find_bone("hand_l")
+	if r < 0 or l < 0 or not k.pieces.has("main_spear"):
+		return
+	var at: PackedVector3Array = k.pieces["main_spear"][Mesh.ARRAY_VERTEX]
+	var tip: Vector3 = _far_end(at)
+	var end: Vector3 = tip
+	for v: Vector3 in at:
+		if v.distance_squared_to(tip) > end.distance_squared_to(tip):
+			end = v
+	var middle: Vector3 = Vector3.ZERO                    # of the last few corners, or the line would run along the edge of the shaft
+	var n: int = 0
+	for v: Vector3 in at:
+		if v.distance_to(end) < 0.07:
+			middle += v
+			n += 1
+	end = middle / n
+	var rest: Transform3D = bones.get_bone_global_rest(r)
+	var dir: Vector3 = (tip - end).normalized()
+	var on: Vector3 = end + dir * dir.dot(rest.origin - end)
+	k.shaft = [rest.affine_inverse() * on, (rest.basis.inverse() * dir).normalized()]
+	var ml: Vector3 = on
+	ml.x = -ml.x
+	k.fist = bones.get_bone_global_rest(l).affine_inverse() * ml
 
 
 ## All pieces as one mesh, so that a figure is one thing to draw however much it wears.
@@ -414,7 +453,7 @@ static func _cut_out(k: Kind, pieces: Array[String]) -> Array:
 			else:
 				all[what].append_array(more)
 		if p.begins_with("main_"):
-			tip = _far_end(a[Mesh.ARRAY_VERTEX])
+			tip = _far_end(a[Mesh.ARRAY_VERTEX], _hand_of(k))
 		for b: int in a[Mesh.ARRAY_BONES]:
 			used[b] = true
 	return [all, _coarser(all), used, tip]
@@ -441,11 +480,21 @@ static func _coarser(all: Array) -> Dictionary:
 	return out
 
 
-## The corner of a weapon farthest from its middle on the side that is not the grip: the point.
-static func _far_end(at: PackedVector3Array) -> Vector3:
+## Where the right hand is at rest.
+static func _hand_of(k: Kind) -> Vector3:
+	for i: int in k.skin.get_bind_count():
+		if k.skin.get_bind_name(i) == &"hand_r":
+			return k.skin.get_bind_pose(i).affine_inverse().origin
+	return Vector3.INF
+
+
+## The corner of a weapon farthest from the hand that holds it: the point. Without a hand, farthest from its own middle.
+static func _far_end(at: PackedVector3Array, grip: Vector3 = Vector3.INF) -> Vector3:
 	var middle: Vector3 = Vector3.ZERO
 	for v: Vector3 in at:
 		middle += v / at.size()
+	if grip.is_finite():                 # an axe is all head: what is farthest from its middle is the end of the handle
+		middle = grip
 	var best: Vector3 = at[0]
 	for v: Vector3 in at:
 		if v.distance_squared_to(middle) > best.distance_squared_to(middle):
@@ -494,6 +543,7 @@ func _make(kind: String, yaw: float) -> Body:
 		for l: Array in LIMBS:
 			b.limbs.append([b.bones.find_bone(l[0]), b.bones.find_bone(l[1]), l[2]])
 	b.hand = b.bones.find_bone("hand_r")
+	b.other = b.bones.find_bone("hand_l") if k.shaft.size() == 2 else -1
 	for a: String in ["upperarm_l", "lowerarm_l", "lowerarm_r"]:
 		if b.bones.find_bone(a) >= 0:
 			b.arms[b.bones.find_bone(a)] = true
@@ -614,6 +664,9 @@ func _glided(b: Body, at: Vector3, delta: float) -> Vector3:
 ##   eyes: float      where they look, as an angle over the ground, when it is not where they turn to
 ##   falls: Vector2   killed: the way they are thrown, over the ground
 ##   blow: Vector3    just struck: the way it went over the ground (x, y) and how hard, 0 to 1 (z)
+##   part: String     and where on the body, see Anatomy
+##   harm: Dictionary which parts of the body hurt, 0 to 1 each
+##   high: float      while they strike: how high above the ground the weapon should be when it lands, in metres
 func add(who: Variant, layers: Array[String], row: int, at: Vector3, state: String, t: float, face: Vector2, delta: float,
 		flash: float = 0.0, fade: float = 0.0, glow: float = 0.0, size: float = 1.0, opts: Dictionary = {}) -> void:
 	var goal: float = atan2(face.x, face.y)
@@ -635,6 +688,9 @@ func add(who: Variant, layers: Array[String], row: int, at: Vector3, state: Stri
 			_wear(b, pieces, key)
 	_seen[who] = true
 	b.unmoved += delta
+	if Motion.on and opts.has("blow"):                # also when this one is not drawn anew in this picture, or the blow would be lost
+		var blow: Vector3 = opts["blow"]
+		Motion.struck(b.motion, Vector2(blow.x, blow.y), blow.z, b.yaw, str(opts.get("part", "")))
 	if (out_of_sight or every > 1 or thrifty) and b.act != "" and _rests(b, at):
 		if not Motion.on or not _in_picture(at) or b.placed or b.motion.over.is_empty() or opts.has("sits_on"):
 			b.node.position = at
@@ -654,11 +710,14 @@ func add(who: Variant, layers: Array[String], row: int, at: Vector3, state: Stri
 		var how: Vector2 = opts.get("state", Vector2.ZERO)
 		b.motion.spent = lerpf(b.motion.spent, how.x, minf(1.0, b.unmoved * 3.0))
 		b.motion.hurt = lerpf(b.motion.hurt, how.y, minf(1.0, b.unmoved * 3.0))
-		if opts.has("blow"):
-			var blow: Vector3 = opts["blow"]
-			Motion.struck(b.motion, Vector2(blow.x, blow.y), blow.z, b.yaw)
+		var harm: Dictionary = opts.get("harm", {})
+		for part: String in harm:
+			b.motion.harm[part] = lerpf(float(b.motion.harm.get(part, 0.0)), float(harm[part]), minf(1.0, b.unmoved * 3.0))
+		b.high = float(opts.get("high", NAN)) / size
+		b.both = _both(layers)
 	delta = minf(b.unmoved, 0.05)
 	b.unmoved = 0.0
+	b.size = size
 	var act: String = act_of(b.kind, state, layers)
 	if act != "death":
 		b.falls = NAN
@@ -732,6 +791,48 @@ func _lamplight(m: MeshInstance3D, at: Vector3) -> void:
 			side += Vector2(d.x, d.y) / maxf(d.length(), 0.1) * near
 	m.set_instance_shader_parameter("lamp", (sum * 0.75).min(Vector3.ONE * 1.3))
 	m.set_instance_shader_parameter("lampside", side)
+
+
+## Where the weapon of somebody is when this movement lands, in metres of their own body: x to their left, y up, z forward. Most of the way out
+## to the point, not the point itself. Zero when they have none. Read off the clip once for each weapon.
+func reach_of(b: Body, act: String) -> Vector3:
+	if b.hand < 0 or not b.tip.is_finite() or not REACHES.has(act):
+		return Vector3.ZERO
+	var k: Kind = _kinds[b.kind]
+	var key: String = "%s|%.2v" % [act, b.tip]
+	if not k.reaches.has(key):
+		var was: Array = [b.root.transform]
+		for i: int in b.bones.get_bone_count():
+			was.append(b.bones.get_bone_pose(i))
+		_clip_pose(b, k, _clip_time(k, act, LANDS))
+		var p: Vector3 = _between(b) * b.bones.get_bone_global_pose(b.hand) * (b.tip * 0.85)
+		b.root.transform = was[0]
+		for i: int in b.bones.get_bone_count():
+			b.bones.set_bone_pose(i, was[i + 1])
+		k.reaches[key] = p
+	return k.reaches[key]
+
+
+## The same for somebody in the picture with what they wear now, as tall as they are. Zero for whoever does not strike with a hand.
+func reach(who: Variant, state: String, layers: Array[String]) -> Vector3:
+	var b: Body = _bodies.get(who)
+	return reach_of(b, act_of(b.kind, state, layers)) * b.size if b != null and Motion.on else Vector3.ZERO
+
+
+## How tall somebody in the picture is, in metres.
+func height(who: Variant) -> float:
+	var b: Body = _bodies.get(who)
+	return _kinds[b.kind].tall * b.size if b != null else 0.0
+
+
+## Whether what somebody carries takes both hands.
+static func _both(layers: Array[String]) -> bool:
+	var pole: bool = false
+	for l: String in layers:
+		if l.begins_with("off_") and not l.begins_with("off_satchel"):
+			return false
+		pole = pole or l.begins_with("main_") and POLES.has(l.trim_prefix("main_").trim_suffix("_slim").trim_suffix("_gob").trim_suffix("_hob"))
+	return pole
 
 
 ## Gathers speed and loses it again, never past the goal, and always the short way round.
@@ -860,7 +961,7 @@ func _live(b: Body, act: String, t: float, delta: float, goal: float, eyes: floa
 	if runs:                                             # off the ground twice in every pair of steps
 		hop = (m.big - 1.0) * 0.13 * (0.5 - 0.5 * cos(b.time / long * 2.0 * TAU))
 	b.up = lerpf(b.up, hop, minf(1.0, delta * 20.0))
-	b.hop = b.up - (Motion.settle(m, s, _between(b), float(about["level"]), delta) if not sits and about.has("level") else 0.0)
+	b.hop = b.up - m.buckle - (Motion.settle(m, s, _between(b), float(about["level"]), delta) if not sits and about.has("level") else 0.0)
 	m.holds = move_toward(m.holds, 0.6 if act in ["idle", "idle_pole"] else 1.0 if STILL.has(act) else 0.35 if Motion.GAITS.has(act) else 0.0, delta * 4.0)
 	if not m.own.is_empty() and not sits:                # bent knees, and never while the legs are at work
 		b.hop -= float(m.own["low"]) * maxf(0.0, m.holds - 0.35) / 0.65
@@ -872,6 +973,15 @@ func _live(b: Body, act: String, t: float, delta: float, goal: float, eyes: floa
 	if not m.own.is_empty() and m.lowers > 0.0 and b.hand >= 0:
 		Motion.lower_arm(m, s, between, b.hand)
 	Motion.trunk(m, s, between, b.yaw, b.spin, goal, eyes, not act in ["kneel", "sit", "death"], delta)
+	var lower: float = 0.0
+	if REACHES.has(act) and is_finite(b.high) and b.tip.is_finite():
+		var lands: Vector3 = reach_of(b, act)
+		lower = clampf(atan2(lands.y - b.high, maxf(0.5, Vector2(lands.x, lands.z).length())), -0.7, 0.7)
+		lower *= smoothstep(0.05, LANDS * 0.9, b.time) * (1.0 - smoothstep(LANDS + 0.06, long, b.time))
+	Motion.aim(m, s, between, b.hand, lower, delta)
+	Motion.arms(m, s, between, STILL.has(act) or Motion.GAITS.has(act), delta)
+	if b.both and b.other >= 0:
+		Motion.grip(m, s, b.hand, b.other, k.shaft, k.fist, act in HOLDS, delta)
 	if m.foot.size() >= 2 and not about.is_empty():
 		var i: int = int(fposmod(b.time / long, 1.0) * Motion.SAMPLES) if bool(span[2]) else mini(int(b.time / long * Motion.SAMPLES), Motion.SAMPLES - 1)
 		var down: Array = (about["down"] as Array).map(func(d: Array) -> bool: return d[i] and act != "death")

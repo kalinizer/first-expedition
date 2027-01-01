@@ -17,6 +17,7 @@ func run(tree: SceneTree) -> void:
 	view.open(sim, eye, TacticalSwipeOverlay.new())
 	view.follow = false
 	eye.current = true
+	var far: float = float(args[4]) if args.size() > 4 else 9.5
 	var bank: float = 0.0
 	var at: Vector3 = Vector3.INF
 	for i: int in int((float(args[1]) + float(args[2])) * 60.0):
@@ -31,7 +32,12 @@ func run(tree: SceneTree) -> void:
 		view._process(1.0 / 60.0)
 		var mid: Vector2 = Vector2.ZERO
 		var n: float = 0.0
-		for u: CombatUnit in sim.units:
+		for u: CombatUnit in sim.units:             # wherever somebody is fighting by hand, or the squad if nobody is
+			var foe: CombatUnit = sim.unit(u.target) if u.team == 0 and not u.dead and u.style == "melee" else null
+			if foe != null and not foe.dead and foe.pos.distance_to(u.pos) < 2.6:
+				mid += (u.pos + foe.pos) * 0.5
+				n += 1.0
+		for u: CombatUnit in sim.units if n == 0.0 else [] as Array[CombatUnit]:
 			if u.team == 0 and not u.dead:
 				mid += u.pos
 				n += 1.0
@@ -39,7 +45,7 @@ func run(tree: SceneTree) -> void:
 			var there: Vector3 = ArenaView.to3(mid / n, 0.8)
 			at = there if not at.is_finite() else at.lerp(there, 0.04)
 		eye.focus = at
-		eye.distance = 9.5
-		eye.global_position = at + eye.global_basis.z * 9.5
+		eye.distance = far
+		eye.global_position = at + eye.global_basis.z * far
 		await tree.process_frame
 	Motion.on = true
