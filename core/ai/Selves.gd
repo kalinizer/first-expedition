@@ -29,6 +29,7 @@ static func dawn(s: GameSession) -> void:
 	_haircut(s)
 	_grating(s)
 	_asking(s)
+	_teaching(s)
 
 
 ## What they cannot help doing and can be heard: one of the noise kinds, or {}.
@@ -119,6 +120,7 @@ static func _haircut(s: GameSession) -> void:
 
 ## Whoever came home writes. What is in it comes from what happened and how they stand.
 static func after(s: GameSession, r: Dictionary) -> void:
+	_bring(s, r)
 	var t: Dictionary = table()["diary"]
 	var how: String = "death" if not (r["dead"] as Array).is_empty() else "won" if r["outcome"] == "clear" else "lost"
 	for id: String in r["survivors"]:
@@ -152,6 +154,93 @@ static func read_diary(s: GameSession, id: String) -> Dictionary:
 			h.favorability = clampf(h.favorability + float(t["fond"]), 0.0, 100.0)
 			_say(s, t["found"], "found " + id, {"who": h.given_name()}, "grief")
 	return GameSession.OK
+
+
+# ------------------------------------------------------------------ a word from somewhere else
+
+## Two friends from different worlds, now and then. Each is given one word and keeps it.
+static func _teaching(s: GameSession) -> void:
+	var t: Dictionary = table()["word"]
+	if s.clock.day() % int(t["every"]) != 0:
+		return
+	for a: HeroData in s.heroes:
+		if a.selves.has("word"):
+			continue
+		for id: String in s.bonds.bonded_partners(a.hero_id):
+			var b: HeroData = s.hero(id)
+			if b == null or b.selves.has("word") or b.home_dimension_id == a.home_dimension_id:
+				continue
+			var w: Dictionary = t["list"][_of(s, "word %s %s" % [a.hero_id, b.hero_id], (t["list"] as Array).size())]
+			a.selves["word"] = {"word": w["word"], "means": w["means"], "with": b.hero_id, "other": b.given_name()}
+			b.selves["word"] = {"word": w["word"], "means": w["means"], "with": a.hero_id, "other": a.given_name()}
+			_say(s, t["taught"], "taught " + a.hero_id, {"who": a.given_name(), "whom": b.given_name(), "word": w["word"], "means": w["means"]})
+			return
+
+
+## A squad is leaving: the pairs in it who share a word.
+static func ready(s: GameSession, people: Array) -> void:
+	if s.raid == null:
+		return
+	var out: Array = []
+	for h: HeroData in people:
+		var w: Dictionary = h.selves.get("word", {})
+		if not w.is_empty() and people.any(func(o: HeroData) -> bool: return o.hero_id == w["with"]):
+			out.append({"to": h.hero_id, "from": w["with"], "word": w["word"]})
+	if not out.is_empty():
+		s.raid.mind["words"] = out
+
+
+## In the fight: the first time one of such a pair is hurt, the other calls the word to them. Once for each of the two.
+static func shout(sim: CombatSimulator) -> void:
+	if not sim.mind.has("words"):
+		return
+	for w: Dictionary in sim.mind["words"]:
+		if w.get("said", false):
+			continue
+		var hurt: Array = sim.in_it(0).filter(func(u: CombatUnit) -> bool: return u.hero != null and u.hero.hero_id == w["to"] and u.ratio() < float(table()["word"]["low"]))
+		var by: Array = sim.in_it(0).filter(func(u: CombatUnit) -> bool: return u.hero != null and u.hero.hero_id == w["from"])
+		if not hurt.is_empty() and not by.is_empty():
+			w["said"] = true
+			sim._callout(by[0], "word", {"word": w["word"], "friend": (hurt[0] as CombatUnit).label})
+
+
+# ------------------------------------------------------------------ one thing from every floor
+
+static func collector(s: GameSession) -> HeroData:
+	var best: HeroData = null
+	var top: int = -1
+	for h: HeroData in s.heroes:
+		var worth: int = (1000000 if h.selves.has("things") else 0) + _of(s, "keeps " + h.hero_id, 1000)
+		if worth > top:
+			best = h
+			top = worth
+	return best
+
+
+static func _bring(s: GameSession, r: Dictionary) -> void:
+	for d: Dictionary in r["dead"]:             # what they gathered stays on the sill
+		for u: CombatUnit in s.raid.units if s.raid != null else []:
+			if u.hero != null and u.hero.hero_id == d["id"] and u.hero.selves.has("things") and not s.memorial.of(d["id"]).is_empty():
+				s.memorial.of(d["id"])["things"] = u.hero.selves["things"]
+	var who: HeroData = collector(s)
+	if who == null or not r.get("first_clear", false):
+		return
+	var t: Dictionary = table()["things"]
+	var thing: String = str(t["list"][posmod(_of(s, "thing", 97) + int(r["floor"]), (t["list"] as Array).size())])
+	var row: Array = who.selves.get("things", [])
+	row.append({"floor": int(r["floor"]), "thing": thing})
+	who.selves["things"] = row
+	_say(s, t["said"], "found %d" % int(r["floor"]), {"who": who.given_name(), "thing": thing, "floor": int(r["floor"])})
+
+
+## Everything on the sill, the dead's with it.
+static func on_the_sill(s: GameSession) -> int:
+	var n: int = 0
+	for h: HeroData in s.heroes:
+		n += (h.selves.get("things", []) as Array).size()
+	for f: Dictionary in s.memorial.fallen:
+		n += (f.get("things", []) as Array).size()
+	return n
 
 
 # ------------------------------------------------------------------ a question about you
@@ -216,6 +305,11 @@ static func lines(s: GameSession, h: HeroData) -> Array[String]:
 		out.append(str(table()["finish"][finishes(s, h) + "_page"]))
 	if h.selves.has("cut_by"):
 		out.append(str(table()["haircut"]["page"]).format({"who": h.selves["cut_by"], "day": h.selves["cut_day"]}))
+	if h.selves.has("word"):
+		out.append(str(table()["word"]["page"]).format(h.selves["word"]))
+	var things: Array = h.selves.get("things", [])
+	if not things.is_empty():
+		out.append(str(table()["things"]["page"]).format({"n": things.size(), "thing": things[-1]["thing"]}))
 	for a: Dictionary in (h.selves.get("answers", []) as Array).slice(-2):
 		out.append(str(table()["question"]["told"]).format({"who": h.given_name(), "answer": question(a["q"])["answers"][int(a["a"])]["say"]}))
 	return out

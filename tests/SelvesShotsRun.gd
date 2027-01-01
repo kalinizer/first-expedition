@@ -26,6 +26,7 @@ func run(of: SceneTree, a: PackedStringArray) -> void:
 	gs.session = s
 	await _hands()
 	await _page()
+	await _sill()
 
 
 ## Two of the same person's weapon, in the right hand and in the left, side by side.
@@ -113,3 +114,19 @@ func scroll_to(words: String) -> void:
 				p = p.get_parent()
 			if p != null:
 				(p as ScrollContainer).ensure_control_visible(c)
+
+
+func _sill() -> void:
+	main.dossier.dismiss()
+	main.crowd.selected = ""
+	main.hud.visible = false
+	var row: Array = []
+	for i: int in 12:
+		row.append({"floor": i + 1, "thing": "a thing"})
+	s.heroes[3].selves = {"things": row}
+	s.clock.hours += 1
+	for i: int in 5:
+		main.crowd._process(0.02)
+		await tree.process_frame
+	await look("sill", CitadelCrowd.SILL + Vector3(0, 0, -2.5), 9.0)
+	await look("yard", Vector3(-3, 0, 12), 32.0)

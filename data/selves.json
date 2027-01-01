@@ -376,5 +376,97 @@
     ]
    }
   ]
+ },
+ "word": {
+  "every": 6,
+  "low": 0.7,
+  "list": [
+   {
+    "word": "Ketu",
+    "means": "behind you"
+   },
+   {
+    "word": "Osh",
+    "means": "I am here"
+   },
+   {
+    "word": "Varra",
+    "means": "stay up"
+   },
+   {
+    "word": "Nim",
+    "means": "now"
+   },
+   {
+    "word": "Hollen",
+    "means": "to me"
+   },
+   {
+    "word": "Sabu",
+    "means": "breathe"
+   },
+   {
+    "word": "Tir",
+    "means": "left side"
+   },
+   {
+    "word": "Amaro",
+    "means": "not yet"
+   },
+   {
+    "word": "Fenna",
+    "means": "together"
+   },
+   {
+    "word": "Dol",
+    "means": "hold"
+   },
+   {
+    "word": "Yuse",
+    "means": "I have them"
+   },
+   {
+    "word": "Kaha",
+    "means": "get up"
+   }
+  ],
+  "taught": [
+   "{who} taught {whom} a word from home: \"{word}\". It means \"{means}\".",
+   "{whom} keeps saying \"{word}\" wrong. {who} does not mind.",
+   "{who} made {whom} say \"{word}\" until it came out right. \"{means}\".",
+   "By the fire {who} gave {whom} one word: \"{word}\", \"{means}\"."
+  ],
+  "page": "Says \"{word}\" (\"{means}\"), a word shared with {other}."
+ },
+ "things": {
+  "list": [
+   "a flat grey stone",
+   "a bent nail",
+   "a tooth, not a person's",
+   "a blue chip of glass",
+   "a brass ring off a strap",
+   "a seed pod",
+   "a feather with one bar",
+   "a knot of red thread",
+   "a coin nobody can read",
+   "a small bone button",
+   "a curl of bark",
+   "a lump of candle wax",
+   "a river shell",
+   "a broken arrow nock",
+   "a square of green tile",
+   "a pinecone",
+   "a piece of slate with a line on it",
+   "a horn bead",
+   "a rusted key",
+   "a black pebble"
+  ],
+  "said": [
+   "{who} put {thing} from floor {floor} on the sill.",
+   "Floor {floor} gave {who} {thing}. It is on the sill now.",
+   "{who} added to the row: {thing}.",
+   "{who} brought {thing} down and found it a place."
+  ],
+  "page": "Keeps one thing from each floor: {n} so far. The newest is {thing}."
  }
 }

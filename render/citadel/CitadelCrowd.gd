@@ -3,6 +3,7 @@ class_name CitadelCrowd extends Node3D
 ## bed, on a bench, nose to nose. Only for show: it reads the session and never changes it.
 
 const WALK: float = 1.9
+const SILL: Vector3 = Vector3(-12.6, 0.0, 15.4)      # where the row of finds stands, on open ground south of the plaza
 const SIZE: float = 1.18               # a little larger than life, or nobody can be told apart on a phone
 const OVER_HEAD: float = 3.75 * MasterCamera.SHORTER           # figures are drawn tall for a camera that looks down on them, so this is above their hair
 const SCARF_UNDER: float = 1.68        # from there down to the neck and to the brow, measured on the figure in a picture
@@ -103,6 +104,8 @@ var _asked_at: String = ""             # what the three above were worked out fo
 var _scarves: Dictionary = {}          # hero id -> the ring round their neck, of somebody dead
 var _work: Node3D                      # what the dead left half done
 var _signs: Node3D                     # the places that go by a dead name
+var _sill: Node3D                      # one thing from every floor, in a row
+var _on_sill: int = 0
 var _left_out: Array[Dictionary] = []  # {node, hour}: what somebody dropped where they stopped working
 var _wraps: Dictionary = {}            # hero id -> the cloth round their head since they nearly died
 var _heard_at: float = -10.0           # when the last habit was heard, so that a full yard is not a din
@@ -428,7 +431,31 @@ func _look_around(s: GameSession) -> void:
 	_tie_scarves(s)
 	_wrap_heads(s)
 	_put_signs(s)
+	_set_sill(s)
 	_pick_up(s)
+
+
+## A plank on legs west of the benches, and on it one small thing for each floor anybody kept something from.
+func _set_sill(s: GameSession) -> void:
+	var n: int = mini(Selves.on_the_sill(s), 20)
+	if n > 0 and not ThreeTerraceCitadel.ROUND.any(func(o: Dictionary) -> bool: return o.get("of", "") == "sill"):
+		ThreeTerraceCitadel.ROUND.append({"at": SILL, "r": 1.3, "of": "sill"})      # nobody walks through it, also after a rebuild
+	if n == _on_sill:
+		return
+	_on_sill = n
+	if _sill != null:
+		_sill.queue_free()
+		_sill = null
+	if n == 0:
+		return
+	var k: CitadelKit = CitadelKit.new()
+	k.table(SILL, 2.4, 0.42, "planks", 0.8)
+	var cloth: Array[String] = ["linen", "dark_wood", "planks"]
+	for i: int in n:                         # sizes and stuffs differ, so the row is read as things and not as pegs
+		var spot: Vector3 = SILL + Vector3(-1.05 + (i % 10) * 0.23, 0.83, -0.08 + (i / 10) * 0.17)
+		k.drum(spot, 0.06 + 0.02 * (i % 3), 0.025 + 0.025 * ((i + 1) % 2), 0.08 + 0.05 * ((i * 5) % 3), cloth[i % 3], cloth[(i + 1) % 3], 4 + i % 4)
+	_sill = k.node()
+	add_child(_sill)
 
 
 ## A tool and a rag, left on the ground for an hour of the clock.

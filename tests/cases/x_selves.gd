@@ -14,6 +14,8 @@ func run() -> void:
 	await _finishing()
 	_diaries()
 	_questions()
+	_words()
+	_collecting()
 	Sound.muted = false
 	finished = true
 
@@ -172,3 +174,43 @@ func _questions() -> void:
 	var later: String = str(Selves.question(q)["answers"][1]["later"]).format({"who": asked.given_name()})
 	check(s.notes.any(func(n: Dictionary) -> bool: return n["text"] == later), "and days later it comes back", later)
 	check(not s.answer_question(asked.hero_id, 0)["ok"] or asked.selves.get("ask", "") != q, "not asked twice")
+
+
+func _words() -> void:
+	var s: GameSession = _home(6161, 6)
+	var a: HeroData = s.heroes[0]
+	var b: HeroData = s.heroes[1]
+	b.home_dimension_id = a.home_dimension_id + 1
+	s.bonds.ties.clear()
+	s.bonds.bind(a, b, "bonded", "Shared Work", "")
+	_days(s, 6)
+	check(a.selves.has("word") and b.selves.has("word") and a.selves["word"]["word"] == b.selves["word"]["word"], "a friend from elsewhere is taught a word")
+	if not a.selves.has("word"):
+		return
+	check(" ".join(Selves.lines(s, b)).contains(a.selves["word"]["word"]), "their page has it")
+	var fight: GameSession = raid(93)
+	var first: CombatUnit = fight.raid.in_it(0)[0]
+	var second: CombatUnit = fight.raid.in_it(0)[1]
+	for u: CombatUnit in [first, second]:
+		u.hero.selves["word"] = {"word": "Ketu", "means": "behind you", "with": (second if u == first else first).hero.hero_id, "other": ""}
+	Selves.ready(fight, [first.hero, second.hero])
+	first.hp = first.max_hp * 0.4
+	var heard: Array = []
+	for i: int in 30:
+		fight.raid.tick()
+		heard.append_array(fight.raid.events.filter(func(e: Dictionary) -> bool: return e.get("kind", "") == "word"))
+		if not heard.is_empty():
+			break
+	check(not heard.is_empty() and str(heard[0]["text"]).begins_with("Ketu"), "in a fight one calls it to the other", str(heard))
+
+
+func _collecting() -> void:
+	var s: GameSession = _home(2112, 5)
+	var who: HeroData = Selves.collector(s)
+	for f: int in [1, 2, 3]:
+		Selves.after(s, {"survivors": [], "dead": [], "outcome": "clear", "floor": f, "first_clear": true})
+	same((who.selves.get("things", []) as Array).size(), 3, "one of them keeps one thing from every floor")
+	same(Selves.on_the_sill(s), 3, "and the row grows")
+	Selves.after(s, {"survivors": [], "dead": [], "outcome": "clear", "floor": 3, "first_clear": false})
+	same(Selves.on_the_sill(s), 3, "not twice from the same floor")
+	check(" ".join(Selves.lines(s, who)).contains(who.selves["things"][-1]["thing"]), "their page names the newest")

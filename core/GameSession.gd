@@ -2304,6 +2304,7 @@ func _set_up_raid(floor_num: int, people: Array[HeroData], leader_id: String, st
 		Taken.wait_for(self, mission)
 		Cache.wait_for(self, mission)
 		Marking.hush(self, people)
+		Selves.ready(self, people)
 		for h: HeroData in people:
 			Ties.ordered(self, h, "tower", {"floor": floor_num})
 		Ground.lay(self)
