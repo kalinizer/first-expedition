@@ -152,15 +152,17 @@ static func _keeper(s: GameSession) -> HeroData:
 	return h
 
 
-## After a floor has been won for the first time. Nobody can walk past these, but they say nothing to anybody who never saw the lid.
+## After a floor has been won. Nobody can walk past these. Who never saw the lid may still come on the writing later.
 static func after(s: GameSession, r: Dictionary) -> void:
-	if not s.lid.has("name") or not s.traces.has("1") or s.heroes.is_empty():
+	if not s.lid.has("name") or s.heroes.is_empty():
 		return
 	var t: Dictionary = table()["lid"]
 	var floor_num: int = int(r["floor"])
+	if (s.lid["had"] as Array).is_empty() and not _opens(s, floor_num):
+		return
 	var text: String = ""
 	if (s.lid["had"] as Array).is_empty():
-		text = text_of(s, "1")                # the report shows the find itself. This is what became of it
+		text = _first_page(s)                 # the report shows the find itself. This is what became of it
 	elif r["first_clear"] and int(s.lid["read"]) < (t["pages"] as Array).size() and s.floors_cleared >= int(t["pages"][int(s.lid["read"])]["floor"]):
 		text = str(t["pages"][int(s.lid["read"])]["text"]).format(s.lid)
 		s.lid["read"] = int(s.lid["read"]) + 1
@@ -171,6 +173,45 @@ static func after(s: GameSession, r: Dictionary) -> void:
 	var line: String = _taken(s, first)
 	s.say(line, "bond")
 	r["lid"] = {"title": t["title"], "text": "" if first and r.has("trace") else text, "after": line}
+	if first:
+		_catch_up(s, floor_num)
+
+
+## Whether the trail is open: the lid was read, or a later floor turned the writing up.
+static func _opens(s: GameSession, floor_num: int) -> bool:
+	if s.traces.has("1") or bool(s.lid.get("caught", false)):
+		return true
+	if floor_num <= 1:
+		return false
+	if DeterministicStream.derive(s.root, "LID", floor_num).chance(rule("catch")):
+		s.lid["caught"] = true
+		return true
+	return false
+
+
+## The first page: the lid itself if it was found, else the latest writing whose floor is already behind them.
+static func _first_page(s: GameSession) -> String:
+	if s.traces.has("1"):
+		return text_of(s, "1")
+	var text: String = ""
+	for p: Dictionary in table()["lid"]["pages"]:
+		if int(p["floor"]) <= s.floors_cleared:
+			text = str(p["text"]).format(s.lid)
+		else:
+			break
+	return text
+
+
+## Pages whose floors were already cleared when the trail opened late. They go on the map, not into this report.
+static func _catch_up(s: GameSession, _floor_num: int) -> void:
+	var t: Dictionary = table()["lid"]
+	while int(s.lid["read"]) < (t["pages"] as Array).size() and s.floors_cleared >= int(t["pages"][int(s.lid["read"])]["floor"]):
+		var p: Dictionary = t["pages"][int(s.lid["read"])]
+		var text: String = str(p["text"]).format(s.lid)
+		if not (s.lid["had"] as Array).any(func(h: Dictionary) -> bool: return str(h["text"]) == text):
+			s.lid["had"].append({"floor": int(p["floor"]), "day": s.clock.day(), "text": text})
+		s.lid["read"] = int(s.lid["read"]) + 1
+
 
 
 static func _taken(s: GameSession, first: bool) -> String:
@@ -183,9 +224,11 @@ static func _taken(s: GameSession, first: bool) -> String:
 	return str(t["gone" if s.memorial.of(s.lid["id"]).is_empty() else "dead"]).format(s.lid.merged({"who": who.given_name()}))
 
 
-## The pages of one floor.
+## The pages of one floor. The lid itself is the find of Floor 1, and is not repeated here.
 static func pages(s: GameSession, floor_num: int) -> Array:
-	return (s.lid.get("had", []) as Array).slice(1).filter(func(p: Dictionary) -> bool: return int(p["floor"]) == floor_num)
+	var had: Array = s.lid.get("had", [])
+	var from: int = 1 if not had.is_empty() and s.traces.has("1") and str(had[0]["text"]) == text_of(s, "1") else 0
+	return had.slice(from).filter(func(p: Dictionary) -> bool: return int(p["floor"]) == floor_num)
 
 
 ## The line the ending has for whoever wrote, or "" when there is nothing to say.

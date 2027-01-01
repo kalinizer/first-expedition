@@ -1,6 +1,6 @@
 {
  "_note": "core/world/WhyUs.gd: nobody here knows why they were called. theories: what somebody believes instead. likes: traits and pasts that speak for it, stars: from how many stars on it is likely, ends: the floor whose find shows that it cannot be so, page: how their page says it. questions: the one thing that is asked at the moment, by what has been found. lid: what the one who was left behind at the handcart of Floor 1 went on writing, each on the first clear of its floor or the next after it. {name} is the first person the Master ever called, {kid} whoever writes. first_words: what somebody says in the light, and what was in their hands. It lies by their bed from then on. left: what a call broke off, said only once the Master knows what the light is.",
- "rules": {"luck": 1.0, "talk": 0.5, "fresh": 6, "star": 1.4},
+ "rules": {"luck": 1.0, "talk": 0.5, "fresh": 6, "star": 1.4, "catch": 0.45},
  "theories": {
   "dead": {"page": "Thinks that everybody here is dead, and that it is less quiet than they had been told.", "likes": ["Devout", "Superstitious", "Hollow", "Gallows Humour"], "ends": 2},
   "war": {"page": "Thinks that the other side took them, and is waiting for somebody to ask for ransom.", "likes": ["Cautious", "Vengeful", "Patient", "Deserter"], "ends": 5},

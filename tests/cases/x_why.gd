@@ -11,6 +11,7 @@ func run() -> void:
 	_question()
 	_lid()
 	_lid_without_them()
+	_lid_caught_later()
 	_answer()
 	_old()
 	finished = true
@@ -104,7 +105,7 @@ func _lid() -> void:
 	same(s.lid["id"], h.hero_id, "they wait for the first person who was called")
 	check(s.lid["kid"] != h.given_name(), "whoever waits has a name of their own")
 	check(WhyUs.text_of(s, "1").contains(h.given_name()), "it stands on the lid")
-	check(not _won(s, 1).has("lid") and not _won(s, 3).has("lid"), "who never read the lid is told nothing")
+	check(not _won(s, 1).has("lid"), "who never read the lid is told nothing on Floor 1")
 	_find(s, 1)
 	check(_won(s, 1).has("lid"), "it can be read later")
 	var n: int = 0
@@ -118,6 +119,55 @@ func _lid() -> void:
 	s.ending = {"went": [h.given_name()]}
 	s._remove(h)
 	check(WhyUs.at_the_door(s, true).contains("kettle"), "whoever goes home is met")
+
+
+## A missed lid can still be picked up later. Chance is the LID stream, tag 110. Nobody is told that it can be.
+func _lid_caught_later() -> void:
+	same(int(SeedManager.STREAMS.get("LID", -1)), 110, "the later lid has a stream of its own")
+	var caught: int = 0
+	var missed: int = 0
+	var late: GameSession = null
+	var shut: GameSession = null
+	for i: int in 40:
+		var s: GameSession = _new(1200 + i)
+		_won(s, 1)
+		_won(s, 3)
+		if (s.lid["had"] as Array).is_empty():
+			missed += 1
+			if shut == null:
+				shut = s
+		else:
+			caught += 1
+			if late == null:
+				late = s
+	check(caught > 0 and missed > 0, "some who missed Floor 1 pick the writing up later, and some do not", "%d caught, %d missed" % [caught, missed])
+	if late != null:
+		check(str(late.lid["had"][0]["text"]).contains(late.heroes[0].given_name()) or str(late.lid["had"][0]["text"]).length() > 10, "what they find is still the writing")
+		check(not WhyUs.question(late).contains("later") and not WhyUs.question(late).contains("missed"), "and nobody is promised another chance", WhyUs.question(late))
+		var again: GameSession = GameSession.from_dict(late.to_dict())
+		same(again.lid, late.lid, "a save that caught it keeps it")
+		_won(late, 5)
+		check((late.lid["had"] as Array).size() >= 2, "and the pages after it can still come")
+	if shut != null:
+		var saved: Dictionary = shut.to_dict()
+		saved["lid"].erase("caught")
+		var back: GameSession = GameSession.from_dict(saved)
+		same(back.lid.get("caught", false), false, "an old save without the word still loads")
+		var hit: bool = DeterministicStream.derive(back.root, "LID", 5).chance(WhyUs.rule("catch"))
+		_won(back, 5)
+		same(not (back.lid["had"] as Array).is_empty(), hit, "and a later floor may still turn the writing up")
+	var found: GameSession = _new(1301)
+	_won(found, 1)
+	_won(found, 3)
+	_won(found, 5)
+	_find(found, 1)
+	_won(found, 1)
+	check(not (found.lid["had"] as Array).is_empty(), "finding Floor 1 later still opens the lid")
+	var n: int = 0
+	for f: int in range(6, 31):
+		n += int(_won(found, f).has("lid"))
+	check(n > 0, "and the later pages are not lost for good", str(n))
+	same(WhyUs.asks(found), {}, "none of this is the answer")
 
 
 func _lid_without_them() -> void:
