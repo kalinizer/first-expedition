@@ -9,6 +9,7 @@ signal market_requested
 var tab: String = "all"
 var picked: String = ""
 var _tabs: HBoxContainer
+var _ask: LineEdit                     # the question put to what has happened, see Search
 
 
 func _ready() -> void:
@@ -16,6 +17,13 @@ func _ready() -> void:
 	_tabs = UiKit.row([], 0)
 	panel.get_child(0).add_child(_tabs)
 	panel.get_child(0).move_child(_tabs, 1)
+	_ask = LineEdit.new()
+	_ask.placeholder_text = "Who did what?"
+	_ask.clear_button_enabled = true
+	_ask.custom_minimum_size.y = UiKit.TOUCH
+	_ask.text_changed.connect(func(_text: String) -> void: _refresh())
+	panel.get_child(0).add_child(_ask)
+	panel.get_child(0).move_child(_ask, 2)
 	EventBus.state_changed.connect(_refresh)
 	_refresh()
 
@@ -28,11 +36,15 @@ func _refresh() -> void:
 	if s == null:
 		return
 	var sets: Dictionary = {"all": s.heroes.duplicate(), "rest": s.heroes.filter(func(h: HeroData) -> bool: return h.station == "barracks" and not WoundTag.hurt(h)), "hurt": s.heroes.filter(WoundTag.hurt)}
-	for t: Array in [["all", "All"], ["rest", "Resting"], ["hurt", "Hurt"]]:
-		_tabs.add_child(UiKit.grow(UiKit.tab("%s %d" % [t[1], (sets[t[0]] as Array).size()], tab == t[0], func() -> void:
+	_ask.visible = tab == "deeds"
+	for t: Array in [["all", "All"], ["rest", "Resting"], ["hurt", "Hurt"], ["deeds", "Deeds"]]:
+		_tabs.add_child(UiKit.grow(UiKit.tab("%s %d" % [t[1], (sets[t[0]] as Array).size()] if sets.has(t[0]) else str(t[1]), tab == t[0], func() -> void:
 			tab = t[0]
 			_scroll.scroll_vertical = 0
 			_refresh())))
+	if tab == "deeds":
+		_deeds(s)
+		return
 	var people: Array = sets[tab]
 	people.sort_custom(func(a: HeroData, b: HeroData) -> bool: return a.star_rank * 1000 + a.level > b.star_rank * 1000 + b.level)
 	for h: HeroData in people:
@@ -71,6 +83,33 @@ func _refresh() -> void:
 	await get_tree().process_frame
 	if is_instance_valid(_scroll):
 		_scroll.scroll_vertical = down
+
+
+## What happened, and who did it. Pressing a line opens the page of the one who did, while they are here.
+func _deeds(s: GameSession) -> void:
+	if _ask.text == "":
+		var ask: HFlowContainer = HFlowContainer.new()
+		for q: Array in Tables.table("search")["ask"]:
+			ask.add_child(UiKit.tab(str(q[0]), false, func() -> void:
+				_ask.text = str(q[1])
+				_refresh()))
+		body.add_child(ask)
+	var found: Array[Dictionary] = Search.find(s, _ask.text)
+	for d: Dictionary in found:
+		var said: Label = UiKit.para(Deeds.line(d), 15)
+		var when: Label = UiKit.label("Day %d" % int(d["day"]), 13, UiKit.FAINT, "mono")
+		var doer: HeroData = s.hero(str(d["who"][0])) if not (d["who"] as Array).is_empty() else null
+		if doer == null:
+			body.add_child(UiKit.pad(UiKit.col([said, when], 0), 6, 4, 6, 4))
+			continue
+		var line: VBoxContainer = UiKit.col([said, when], 0)
+		var b: Button = UiKit.line_button(PersonRow.line(doer, line, Vector2(34, 40)), doer.hero_id == picked, func() -> void:
+			picked = doer.hero_id
+			chosen.emit(doer.hero_id)
+			_refresh(), 66.0)
+		body.add_child(b)
+	if found.is_empty():
+		body.add_child(UiKit.para("Nothing like that has happened." if not Deeds.all(s).is_empty() else "Nothing has happened yet.", 15, UiKit.SOFT))
 
 
 ## Their page was closed.

@@ -19,6 +19,7 @@ func run() -> void:
 	await _words_one_can_tap()
 	_undo()
 	await _undo_on_screen(g)
+	await _search(g)
 	g.session = was
 	UiKit.set_left_handed(false)
 	DirAccess.remove_absolute(Sound.settings_path)
@@ -353,3 +354,43 @@ func _undo_on_screen(g: Node) -> void:
 	port.queue_free()
 	g.autosave = true
 	await _wait()
+
+
+func _search(g: Node) -> void:
+	var s: GameSession = account(93, 4)
+	s.floors_cleared = 2
+	g.session = s
+	var a: HeroData = s.heroes[0]
+	var b: HeroData = s.heroes[1]
+	var c: HeroData = s.heroes[2]
+	a.hero_name = "Tamsin Vale"
+	b.hero_name = "Isot Marrow"
+	c.hero_name = "Corvin Ashe"
+	var saved: int = Deeds.note(s, "rescue", [a.hero_id], {"to": [b.hero_id], "floor": 3})
+	var other: int = Deeds.note(s, "rescue", [b.hero_id], {"to": [c.hero_id], "floor": 4})
+	var felled: int = Deeds.note(s, "boss", [c.hero_id], {"floor": 5, "by": "the Warden"})
+	var found: Callable = func(q: String) -> Array: return Search.find(s, q).map(func(d: Dictionary) -> int: return int(d["id"]))
+	check(found.call("who pulled out Isot?") == [saved], "who pulled out Isot: the one who did, not what Isot did")
+	check(found.call("who did Isot save") == [other], "a name before the verb is the one who did it")
+	check(found.call("Isot") == [other, saved], "a name alone is everything about them, newest first")
+	check(found.call("who killed the warden") == [felled], "what it was done to can be asked for")
+	check(found.call("who saved") == [other, saved], "a verb alone")
+	check(found.call("who baked a cake").is_empty(), "nothing is made up")
+	for at: Vector2i in SMALL:
+		var port: SubViewport = _port(at)
+		var list: RosterOverlay = RosterOverlay.new()
+		port.add_child(list)
+		await _wait()
+		list.tab = "deeds"
+		list._ask.text = "who pulled out Isot?"
+		list._refresh()
+		await _wait(6)
+		var opened: Array[String] = []
+		list.chosen.connect(func(id: String) -> void: opened.append(id))
+		var rows: Array = list.body.find_children("*", "Button", true, false)
+		check(list._ask.visible and rows.size() == 1, "one answer on %s" % at)
+		if not rows.is_empty():
+			(rows[0] as Button).pressed.emit()
+		check(opened == [a.hero_id], "pressing the answer opens the one who did it")
+		port.queue_free()
+		await _wait()
