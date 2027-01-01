@@ -989,7 +989,7 @@
        {"id": "hold", "needs": "seven", "label": "Let {subject} stand in it", "hint": "{subject} stays in the door for good. Nothing of {world} that still stands will ever fall", "effects": {"ending": "hold"}},
        {"id": "shut", "label": "Nail it shut", "hint": "Everybody stays. Those who wanted to go will not thank you", "effects": {"ending": "shut"}},
        {"id": "later", "label": "Not yet", "hint": "It will still be there in a week", "effects": {"ending": "later"}}]},
-    {"id": "book", "when": "book", "title": "The Book of Reverse Heaven can be read", "text": "The leaves are in order, or in the only order in which they make sense, which is from the last to the first. {subject} has read them through twice and says: it wants to be read aloud, by somebody who can carry it. I can.",
+    {"id": "book", "when": "book", "title": "The Backward Book can be read", "text": "The leaves are in order, or in the only order in which they make sense, which is from the last to the first. {subject} has read them through twice and says: it wants to be read aloud, by somebody who can carry it. I can.",
      "choices": [
        {"id": "read", "label": "Let {subject} read it", "hint": "A seventh star. {subject} loses every memory of home, and everybody they are close to here becomes a stranger", "effects": {"book": "read"}},
        {"id": "leave", "label": "Leave it on the table", "hint": "Nothing happens. You can be asked again", "effects": {"book": "leave"}}]},

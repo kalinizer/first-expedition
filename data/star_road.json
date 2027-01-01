@@ -9,7 +9,7 @@
   "streak": 40,
   "_streak_note": "So many in a row below three stars, and the next one has three.",
   "oil_floors": [5, 10, 15, 20, 25, 30],
-  "hard": {"from_floor": 2, "might": 1.25, "xp": 1.5, "gold": 1.25, "stones": 1.5, "oil": 1, "blank_from": 10},
+  "hard": {"from_floor": 2, "might": 1.15, "xp": 1.5, "gold": 1.25, "stones": 1.5, "oil": 1, "blank_from": 10},
   "_hard_note": "might: on top of the floor's own. oil: for the first hard clear of each floor. blank_from: from this floor on, the first hard clear of a boss also gives an Unlit Star.",
   "text": {
     "writ": "On the last step lay a writ for a person of {star} stars. It is good for one summons.",

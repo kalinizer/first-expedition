@@ -161,13 +161,15 @@ func _hard() -> void:
 	check(not s.start_expedition(1, squad, squad[0], {}, [] as Array[String], "", false, true)["ok"], "the first floor has no harder way")
 	check(not s.start_expedition(4, squad, squad[0], {}, [] as Array[String], "hold_gate", false, true)["ok"], "nor has a mission")
 	var plain: float = TowerGenerator.blueprint(s.root, 10, s.difficulty, false, "", s.tower_air).might
+	var might: float = float(StarRoad.table()["hard"]["might"])
+	check(might > 1.0, "harder is harder")
 	var xp: Array[int] = []
 	for hard: bool in [false, true]:
 		var t: GameSession = _again(s)
 		check(t.start_expedition(10, squad, squad[0], {}, [] as Array[String], "", false, hard)["ok"], "up they go")
-		near(t.raid.bp.might, plain * (1.25 if hard else 1.0), "a quarter stronger" if hard else "as the floor is")
+		near(t.raid.bp.might, plain * (might if hard else 1.0), "stronger by what the page says" if hard else "as the floor is")
 		t = _again(t)
-		near(t.raid.bp.might, plain * (1.25 if hard else 1.0), "and a save in the middle of it knows")
+		near(t.raid.bp.might, plain * (might if hard else 1.0), "and a save in the middle of it knows")
 		t.raid.outcome = "clear"
 		var stones: int = t.citadel.stones
 		var r: Dictionary = t.finish_expedition()["report"]

@@ -215,6 +215,7 @@ func _say(shot: Dictionary) -> void:
 	if high:
 		shade.offset_bottom = 120.0
 	else:
+		shade.visible = not shot.has("lift")
 		shade.offset_top = -230.0 if shot.has("deep") else -130.0      # deep: over a page full of words
 		if shot.has("deep"):
 			fade.gradient.add_point(0.5, Color(0.02, 0.015, 0.03, 0.96))
@@ -225,7 +226,7 @@ func _say(shot: Dictionary) -> void:
 	box.offset_left = 34.0
 	box.offset_right = -34.0
 	box.offset_top = 16.0
-	box.offset_bottom = -20.0
+	box.offset_bottom = -20.0 - float(shot.get("lift", 0.0))      # lift: above what the game itself has down there
 	box.alignment = BoxContainer.ALIGNMENT_BEGIN if high else BoxContainer.ALIGNMENT_END
 	_line.add_child(box)
 	var side: String = str(shot.get("side", "left" if shot.has("head") else "middle"))

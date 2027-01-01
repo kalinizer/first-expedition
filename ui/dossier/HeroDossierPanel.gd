@@ -133,7 +133,7 @@ func _card(h: HeroData) -> Control:
 func _orders(c: VBoxContainer, s: GameSession, h: HeroData) -> void:
 	_now(c, s, h)
 	if s.appraisal_eye().has(h.hero_id):
-		c.add_child(_fact("eye", "The Self-Aware one keeps looking at them.", UiKit.VIOLET))
+		c.add_child(_fact("eye", "The one who knows your side of the glass keeps looking at them.", UiKit.VIOLET))
 	for i: String in h.persistent_injuries:
 		var row: Dictionary = Tables.table("injuries")[i]
 		c.add_child(_fact("cross", "%s: %s%s. %d hours left" % [row["name"], row["text"], ", braced" if h.braced.has(i) else "", ceili(float(h.injury_hours[i]))], UiKit.RED))
@@ -236,7 +236,7 @@ func _story(c: VBoxContainer, s: GameSession, h: HeroData) -> void:
 	c.add_child(_fact("world", "%s from %s%s. %s." % [h.profession, world.where(), " (gone)" if s.collapsed.has(world.dimension_id) else "",
 		OneWorld.side(s.world, h.faction_polarity) if s.one_world else "%s. %s" % [world.catastrophe_type, h.faction_polarity]], UiKit.MARK))
 	if h.is_anomaly:
-		c.add_child(_fact("eye", "Self-aware. " + h.secret, UiKit.VIOLET))
+		c.add_child(_fact("eye", h.secret, UiKit.VIOLET))
 	c.add_child(_fact("gift", "Likes: %s" % h.taste if h.taste_known else "Has not said what they like", UiKit.GOLD if h.taste_known else UiKit.FAINT))
 	if not h.trait_known:
 		c.add_child(_fact("person", "Nobody knows yet what they are like. Drill, a bout or a hard fight shows it.", UiKit.FAINT))

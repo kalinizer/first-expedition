@@ -212,7 +212,7 @@ func _steer(s: GameSession, land: int) -> Control:
 func _book(s: GameSession) -> void:
 	if ReverseHeavenQuest.leaves(s).is_empty():
 		return
-	_content.add_child(UiKit.section("The Book of Reverse Heaven", "%d of 7" % ReverseHeavenQuest.leaves(s).size()))
+	_content.add_child(UiKit.section("The Backward Book", "%d of 7" % ReverseHeavenQuest.leaves(s).size()))
 	var now: Dictionary = ReverseHeavenQuest.stage(s)
 	_content.add_child(UiKit.para(now["reason"] if not now["ok"] else "%s could read it." % s.hero(now["who"]).given_name(), 15, UiKit.GOLD))
 	for p: Array in ReverseHeavenQuest.pages(s):

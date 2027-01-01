@@ -48,7 +48,7 @@
     {"id": "indomitability", "name": "Indomitability",
      "needs": {"pain_tolerance": 3}, "feat": "bare_kills", "feat_count": 2, "design_count": 1,
      "text": "Bare hands hit 80% harder, and a broken weapon is only a broken weapon.", "effects": {"bare_power": 0.80, "composure": 8}},
-    {"id": "exceed", "name": "Exceed",
+    {"id": "exceed", "name": "Past the Limit",
      "needs": {"pain_tolerance": 5, "focus": 3}, "fused": ["berserk"], "feat": "bond_fell", "feat_count": 1, "design_count": 1,
      "text": "Five levels past the limit. Watching a friend die no longer costs them their mind.", "effects": {"power": 0.10, "low_hp_power": 0.15, "sanity_ward": 1.0, "level_cap": 5}},
     {"id": "answering_cut", "name": "Answering Cut", "road": "sword/edge",

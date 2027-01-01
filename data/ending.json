@@ -13,7 +13,7 @@
   "dead": "There are {n} names on the wall. The last one is {last}.",
   "oldest": "{name} has been here since Day {day} and went up {n} times.",
   "truth": "It is known now what happened to {world}, and who said it was somebody else.",
-  "book": "{name} read the Book of Reverse Heaven on Day {day}, and does not remember who taught them to read.",
+  "book": "{name} read the Backward Book on Day {day}, and does not remember who taught them to read.",
   "home": "{who} went home. {n} stayed. Nobody was asked why.",
   "shut": "There was a door, and {n} people stood in front of it, and then they had supper.",
   "hold": "{name} stands in the door. What is left of {world} will be there tomorrow, and the day after. It took one soul, large enough and willing.",
