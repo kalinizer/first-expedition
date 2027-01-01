@@ -1693,6 +1693,8 @@ func _draw_unit(u: CombatUnit, blend: float, delta: float) -> void:
 		if opts.get("outline") == KILLER_LINE:
 			chief["outline"] = KILLER_LINE
 		_wounded(u, chief)
+		_winds_up(u, chief)
+		_looks_at(u, chief)
 		people.add(u.uid, layers, Palettes.row_for("chief"), p, act, t, u.facing, delta, white, fade, 0.3 if u.enraged else 0.0, 1.0, chief)
 	else:
 		var row: Dictionary = MonsterFactory.row(u.kind)
@@ -1706,6 +1708,8 @@ func _draw_unit(u: CombatUnit, blend: float, delta: float) -> void:
 		if u.boss and _boss_thin > 0.0:
 			opts["tint"] = Color.WHITE.lerp(Color(0.52, 0.52, 0.74), _boss_thin)
 		_wounded(u, opts)
+		_winds_up(u, opts)
+		_looks_at(u, opts)
 		people.add(u.uid, _headed(u.uid, parts), Palettes.foe_row(u.kind, who), p, act, t, look, delta, white, fade, 0.3 if u.enraged else 0.0, float(row.get("size", 1.0)) * (1.12 if u.elite != "" else 1.0), opts)
 
 
@@ -1748,6 +1752,41 @@ func _step_in(u: CombatUnit, t: CombatUnit, p: Vector3, delta: float) -> float:
 	var left: float = maxf(0.0, u.windup - _ahead() - 0.05) if u.windup >= 0.0 else 0.03       # the body takes a moment to get there, see Motion.glide
 	_lunge[u.uid] = now.lerp(flat.normalized() * short, minf(1.0, delta / (left + delta)))
 	return people.height(t.uid) * float(HIGH[_meant[u.uid][1]]) if people.height(t.uid) > 0.0 else NAN
+
+
+## Where an enemy looks is whom they go for next: the head is there before the feet are.
+func _looks_at(u: CombatUnit, opts: Dictionary) -> void:
+	var t: CombatUnit = sim.unit(u.target)
+	if not u.active() or t == null or not t.active() or t.team == u.team:
+		return
+	var there: Vector3 = (_shown.get(t.uid, to3(t.pos)) as Vector3) - (_shown.get(u.uid, to3(u.pos)) as Vector3)
+	opts["eyes"] = atan2(there.x, there.z)
+
+
+## Each kind of enemy winds up with its own outline, see data/windups.json.
+func _winds_up(u: CombatUnit, opts: Dictionary) -> void:
+	var far: float = wound_up(u)
+	if far <= 0.0:
+		return
+	# A heavy blow is shown while it is gathered, and let go before it comes down: a shield has to meet the blade where the drawing has it
+	var much: float = smoothstep(0.0, 0.3, far) * (1.0 - smoothstep(0.42, 0.55, far)) if _heavy.has(u.uid) else smoothstep(0.0, 0.65, far)
+	opts["tell"] = [windup_of(u.kind), much]
+
+
+static func windup_of(kind: String) -> Dictionary:
+	var table: Dictionary = Tables.table("windups")
+	return table["shapes"].get(table["kinds"].get(kind, "overhead"), {})
+
+
+## How far into a wind-up somebody is, 0 when they are not.
+func wound_up(u: CombatUnit) -> float:
+	if not u.active() or u.stagger > 0.0:
+		return 0.0
+	if _heavy.has(u.uid) and float(_heavy[u.uid][2]) < 0.0:
+		return clampf(1.0 - float(_heavy[u.uid][0]) / maxf(0.01, float(_heavy[u.uid][1])), 0.01, 1.0)
+	if u.windup < 0.0 or not u.state in ["weapon_swing", "attack"]:
+		return 0.0
+	return clampf(u.state_time / maxf(0.01, u.state_time + u.windup), 0.01, 1.0)
 
 
 ## A wounded enemy moves like one, in three steps, so that the bar is hardly needed: under half they favour a leg and bend, under a

@@ -147,6 +147,9 @@ class Body:
 	var shakes: float = 0.0              # how much their hands tremble
 	var hunch: float = 0.0               # doubled over a wound, and what that is easing towards
 	var bent: float = 0.0
+	var tell: Dictionary = {}            # the outline of a wind-up, and how far they are into it
+	var told_by: float = 0.0
+	var telling: float = 0.0
 	var grips: Array = ["", ""]          # what the right hand and the left are closed on: "hold", "fist" or nothing
 	var closes: Array = []               # fingers on their way: [bone, from, to]
 	var closed: float = 1.0
@@ -1170,6 +1173,7 @@ func _glided(b: Body, at: Vector3, delta: float) -> Vector3:
 ##   tired: float     0 to 1: the arms, and what is in them, hang lower
 ##   shakes: float    0 to 1: the hands tremble
 ##   hunch: float     0 to 1: bent over what hurts, and swaying on it
+##   tell: Array      [shape, 0 to 1]: the outline of a wind-up, see data/windups.json
 func add(who: Variant, layers: Array[String], row: int, at: Vector3, state: String, t: float, face: Vector2, delta: float,
 		flash: float = 0.0, fade: float = 0.0, glow: float = 0.0, size: float = 1.0, opts: Dictionary = {}) -> void:
 	var goal: float = atan2(face.x, face.y)
@@ -1231,6 +1235,10 @@ func add(who: Variant, layers: Array[String], row: int, at: Vector3, state: Stri
 		b.tired = float(opts.get("tired", 0.0))
 		b.shakes = float(opts.get("shakes", 0.0))
 		b.hunch = float(opts.get("hunch", 0.0))
+		var winds: Array = opts.get("tell", [])
+		b.telling = float(winds[1]) if not winds.is_empty() else 0.0
+		if not winds.is_empty():
+			b.tell = winds[0]
 		b.both = b.two_handed
 	delta = minf(b.unmoved, 0.05)
 	b.unmoved = 0.0
@@ -1598,11 +1606,13 @@ func _live(b: Body, act: String, t: float, delta: float, goal: float, eyes: floa
 	if runs:                                             # off the ground twice in every pair of steps
 		hop = (m.big - 1.0) * 0.13 * (0.5 - 0.5 * cos(b.time / long * 2.0 * TAU))
 	b.up = lerpf(b.up, hop, minf(1.0, delta * 20.0))
+	b.told_by = move_toward(b.told_by, 0.0 if falls else b.telling, delta * (3.5 if b.telling > b.told_by else 7.0))      # let go faster than taken up: that is the blow
 	b.hop = b.up - m.buckle - (Motion.settle(m, s, _between(b), float(about["level"]), delta) if not sits and about.has("level") else 0.0)
 	_close(b, k, _clip_time(k, clip, t), changed, b.both and act in HOLDS, delta)
 	m.holds = move_toward(m.holds, 0.6 if act in ["idle", "idle_pole"] else 1.0 if STILL.has(act) else 0.35 if Motion.GAITS.has(act) else 0.0, delta * 4.0)
 	if not m.own.is_empty() and not sits:                # bent knees, and never while the legs are at work
 		b.hop -= float(m.own["low"]) * maxf(0.0, m.holds - 0.35) / 0.65
+	b.hop -= float(b.tell.get("low", 0.0)) * b.told_by
 	stand.origin.y += b.hop
 	if sits:
 		return
@@ -1619,6 +1629,8 @@ func _live(b: Body, act: String, t: float, delta: float, goal: float, eyes: floa
 		lower *= smoothstep(0.05, LANDS * 0.9, b.time) * (1.0 - smoothstep(LANDS + 0.06, long, b.time))
 	Motion.aim(m, s, between, b.hand, lower, delta)
 	Motion.arms(m, s, between, STILL.has(act) or Motion.GAITS.has(act), delta)
+	if b.told_by > 0.01:
+		Motion.tell(m, s, between, b.hand, b.other, b.tell, b.told_by)
 	b.bent = move_toward(b.bent, 0.0 if falls or sits else b.hunch, delta * 1.5)
 	if b.bent > 0.01:
 		Motion.hunched(m, s, between, b.bent * (0.4 if STRIKES.has(act) else 1.0), b.steps / 1.3)
