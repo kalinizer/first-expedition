@@ -163,6 +163,12 @@ static func versions(sound: String) -> Array[String]:
 	return _versions[sound]
 
 
+## Starts every round of versions anew. The test suite runs all cases in one process and needs it between them.
+static func forget() -> void:
+	_bags.clear()
+	_said.clear()
+
+
 ## Every version once before any comes back, and never the same one across the seam.
 static func pick(sound: String) -> String:
 	var all: Array[String] = versions(sound)
