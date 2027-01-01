@@ -40,10 +40,11 @@ func _ready() -> void:
 		GameState.slow_for_news = not GameState.slow_for_news
 		_save("slow_for_news", GameState.slow_for_news), "alert", "play"))
 	var right: VBoxContainer = UiKit.col([], 8)
-	_told = UiKit.para("Puts your save, the log and a picture into one file for you to send. The game sends nothing itself. Build %s." % Report.build(), 13)
+	right.add_child(UiKit.section("Feedback"))
+	right.add_child(FeedbackBox.new())
+	_told = UiKit.para("For a bug: your save, the log and a picture in one file. The game sends nothing itself. Build %s." % Report.build(), 13)
 	var tell: Button = UiKit.button("Report a problem", "", _report, "alert")
 	tell.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	right.add_child(UiKit.section("Something wrong?"))
 	right.add_child(UiKit.row([tell, UiKit.grow(_told)], 12))
 	var terms: Button = UiKit.button("Terms", "", func() -> void: add_child(TermsPage.new()), "log")
 	terms.size_flags_vertical = Control.SIZE_SHRINK_BEGIN

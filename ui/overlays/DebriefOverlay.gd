@@ -23,6 +23,7 @@ func _ready() -> void:
 	setup(str(word[report["outcome"]]) % (place if report["outcome"] != "evacuated" else place.replace("The ", "the ")), 1.0, 1.0, false, {"clear": "check", "evacuated": "exit", "wipe": "skull"}[report["outcome"]])
 	(title_row.get_child(0) as Control).self_modulate = {"clear": UiKit.GREEN, "evacuated": UiKit.GOLD, "wipe": UiKit.RED}[report["outcome"]]
 	head(UiKit.label("%s, %s" % [report["floor_name"] if not SideDoors.is_door(int(report["floor"])) else "Side door", clock(float(report["seconds"]))], 15, UiKit.FAINT), true)
+	head(UiKit.button("Feedback", "", func() -> void: add_child(FeedbackBox.sheet())), true)
 	_tall = clampf((get_viewport_rect().size.y - 84.0) / 5.0 - 4.0, 50.0, 70.0)
 	var people: VBoxContainer = UiKit.col([], 4)
 	for r: Dictionary in report.get("rows", []):

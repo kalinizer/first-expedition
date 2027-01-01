@@ -33,6 +33,50 @@ static func anonymous(text: String) -> String:
 	return text
 
 
+## What the Master ordered in the last fight, one line each, as the fight wrote them down.
+static func orders(s: GameSession) -> Array[String]:
+	var out: Array[String] = []
+	var log: Array = []
+	if s.raid != null and s.raid.recording:
+		log = s.raid.log
+	elif not s.last_fight.is_empty():
+		log = s.last_fight["log"]
+	for e: Dictionary in log:
+		if e["what"] != "hand":            # energy and slow time, not an order
+			out.append("step %d: %s %s" % [int(e["at"]), e["what"], " ".join((e["args"] as Array).map(func(a: Variant) -> String: return str(a)))])
+	return out
+
+
+## The words of whoever plays, and what is needed to find the fight again. No names, no account, nothing of the device.
+static func feedback(s: GameSession, words: String) -> String:
+	var out: Array[String] = ["%s, build %s" % [Tables.word("game_title"), build()]]
+	if s != null:
+		out.append("seed %d, %s, floors cleared %d" % [s.root, s.difficulty, s.floors_cleared])
+		var floor_num: int = s.raid.bp.floor_number if s.raid != null else int(s.last_fight["raid"]["floor"]) if not s.last_fight.is_empty() else 0
+		if floor_num != 0:
+			out.append("last fight: floor %d" % floor_num)
+		var given: Array[String] = orders(s)
+		if s.raid != null or not s.last_fight.is_empty():
+			out.append("orders, twenty steps to a second:" if not given.is_empty() else "orders: none")
+			out.append_array(given)
+		else:
+			out.append("orders: none kept")
+	out.append("")
+	out.append(words.strip_edges() if words.strip_edges() != "" else "(nothing written)")
+	return anonymous("\n".join(out)) + "\n"
+
+
+## Writes that into one text file and returns its path, or "" if the disk said no.
+static func save_feedback(s: GameSession, words: String) -> String:
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(FOLDER))
+	var path: String = "%s/feedback-%s.txt" % [FOLDER, Time.get_datetime_string_from_system().replace(":", "").replace("T", "-")]
+	var f: FileAccess = FileAccess.open(path, FileAccess.WRITE)
+	if f == null:
+		return ""
+	f.store_string(feedback(s, words))
+	return path
+
+
 ## Writes the zip and returns its path, or "" if the disk said no.
 static func write(s: GameSession, picture: Image = null) -> String:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(FOLDER))
