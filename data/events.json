@@ -1,7 +1,48 @@
 {
-  "_note": "After every expedition, the first event whose condition holds is put to the Master. Events marked dawn come from CourtyardEvents.gd instead. Effects apply to 'subject', 'friend' or 'all'. more holds other ways to say text, used in turn when the event comes back. rest: days before it can happen again. light: not beside a fresh death. cast: who it can be about, see Casting.gd. step: only ever comes as the answer to an earlier choice, whose next says after how many days and which way it goes: the first of ways that is true. subject or friend in a way is dead, gone or a condition; without one they have to be alive and here. stand_in is somebody living who speaks for them, lost is whether anybody has died since.",
+  "_note": "After every expedition, the first event whose condition holds is put to the Master. Events marked dawn come from CourtyardEvents.gd instead, and the one marked arrival from GameSession.greet(), on the first day. Effects apply to 'subject', 'friend' or 'all'. more holds other ways to say text, used in turn when the event comes back. rest: days before it can happen again. light: not beside a fresh death. cast: who it can be about, see Casting.gd. step: only ever comes as the answer to an earlier choice, whose next says after how many days and which way it goes: the first of ways that is true. subject or friend in a way is dead, gone or a condition; without one they have to be alive and here. stand_in is somebody living who speaks for them, lost is whether anybody has died since.",
   "settled": "{subject} and {friend} have let it go. Nobody saw when.",
   "events": [
+    {
+      "id": "first_night",
+      "when": "arrival",
+      "title": "What do you tell them?",
+      "text": "{subject} stands in the plaza with the light still on their boots. \"Where is this? Am I going home?\"",
+      "choices": [
+        {
+          "id": "truth",
+          "label": "Say what you know, which is little",
+          "hint": "It worries them. It steadies them too",
+          "effects": {
+            "subject": {
+              "composure": 8,
+              "stress": 6
+            }
+          }
+        },
+        {
+          "id": "comfort",
+          "label": "Say it will be all right",
+          "hint": "Calmer now, and less ready. You cannot know that",
+          "effects": {
+            "subject": {
+              "stress": -10,
+              "composure": -6
+            }
+          }
+        },
+        {
+          "id": "work",
+          "label": "Say there is work to do",
+          "hint": "No time to brood. They trust you less",
+          "effects": {
+            "subject": {
+              "stress": -4,
+              "loyalty": -8
+            }
+          }
+        }
+      ]
+    },
     {"id": "relic", "when": "relic", "title": "What the squad carried back",
      "text": "{friend} puts the {weapon} on the table. It was {subject}'s. Nobody sits down.",
      "more": ["{friend} carried two weapons home. One of them is {subject}'s {weapon}.", "The {weapon} is still wet from the road. {friend} has cleaned it anyway. {subject} always did."],

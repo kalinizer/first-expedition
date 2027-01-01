@@ -10,7 +10,7 @@ const PATH: int = 64                      # points in one drawn path
 ## command -> the kinds of its arguments, see _read()
 const COMMANDS: Dictionary = {
 	"name_base": ["text"], "summon": ["word"], "emergency_levy": [], "dismiss": ["word"], "assign_hero_to_station": ["word", "word"],
-	"order_everyone": ["word"], "fill_posts": [], "undo": [], "upgrade_facility": ["word", "word"], "lay_out": ["laid"], "keep_layout": ["text"], "lay_garden": ["garden"], "move_inside": ["word", "word", "count", "count", "count"], "dress_building": ["word", "word", "word"], "forge_weapon": ["gear", "share"], "equip": ["word", "count"],
+	"order_everyone": ["word"], "fill_posts": [], "undo": [], "greet": [], "upgrade_facility": ["word", "word"], "lay_out": ["laid"], "keep_layout": ["text"], "lay_garden": ["garden"], "move_inside": ["word", "word", "count", "count", "count"], "dress_building": ["word", "word", "word"], "forge_weapon": ["gear", "share"], "equip": ["word", "count"],
 	"repair": ["word"], "treat": ["word", "word"], "commit_synthesis": ["word", "word"], "synthesize": ["word", "people"], "start_promotion": ["word", "word"], "conclude_promotion": [], "speak_in_chamber": ["word"], "face_room": ["count", "flag"],
 	"choose_road": ["word", "word"], "ask_to_teach": ["word"], "ask_back": ["word"], "duel": ["word", "word"],
 	"start_expedition": ["count", "people", "word", "plan", "people", "word", "flag", "flag"], "start_mock": ["count", "people", "word", "plan", "word"],

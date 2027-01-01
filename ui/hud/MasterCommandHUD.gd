@@ -565,6 +565,9 @@ func _process(delta: float) -> void:
 	if _slowed_left > 0.0:
 		_slowed_left -= delta
 		_slowed.visible = _slowed_left > 0.0
+	if is_visible_in_tree() and not GameState.covered and GameState.session != null and GameState.session.would_greet():
+		if GameState.greet()["ok"]:             # the first person's question, as soon as the base is in view again
+			open_requested.emit("decision")
 	if _fairy_left > 0.0:
 		_fairy_left -= delta
 		if _fairy_left <= 0.0 and not _next_line():

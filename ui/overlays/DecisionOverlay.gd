@@ -60,6 +60,8 @@ func _ready() -> void:
 
 
 static func _when(s: GameSession) -> String:
+	if s.decision.get("id", "") == "first_night":
+		return "Day 1, in the plaza"
 	for ev: Dictionary in Tables.table("events")["events"]:
 		if ev["id"] == s.decision.get("id", "") and ev["when"] in ["dawn", "revolt", "truth", "fairy", "village", "season", "saga", "errand", "read", "star", "watcher", "rift", "book", "ending"]:
 			return "Day %d, dawn" % s.clock.day()

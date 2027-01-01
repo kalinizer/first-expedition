@@ -22,6 +22,7 @@ func run() -> void:
 	await _search(g)
 	await _side_by_side(g)
 	await _questions(g)
+	await _first_choice(g)
 	g.session = was
 	UiKit.set_left_handed(false)
 	DirAccess.remove_absolute(Sound.settings_path)
@@ -483,3 +484,38 @@ func _questions(g: Node) -> void:
 
 static func _trimmed(l: Label) -> bool:
 	return l.get_theme_font("font").get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, l.get_theme_font_size("font_size")).x > l.size.x - 2.0
+
+
+## The first choice comes with the first person, and every answer to it costs something.
+func _first_choice(g: Node) -> void:
+	var s: GameSession = GameSession.begin(96, "Standard")
+	check(not s.would_greet(), "nothing is asked before anybody has arrived")
+	check(s.summon("normal")["ok"] and s.would_greet(), "the first arrival has a question")
+	var before: Dictionary = s.to_dict()
+	g.session = s
+	var port: SubViewport = _port(SMALL[1])
+	var hud: MasterCommandHUD = MasterCommandHUD.new()
+	var opened: Array[String] = []
+	hud.open_requested.connect(func(w: String) -> void: opened.append(w))
+	port.add_child(hud)
+	await _wait(6)
+	check(opened == ["decision"] and s.decision.get("id", "") == "first_night", "the base asks it at once, and once")
+	check(not s.greet()["ok"], "never again")
+	check(GameSession.from_dict(s.to_dict()).greeted, "which the save remembers")
+	var page: DecisionOverlay = DecisionOverlay.new()
+	port.add_child(page)
+	await _wait(6)
+	var said: Array = page.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
+	check(said.has("What do you tell them?") and said.has("Day 1, in the plaza"), "it is headed by its question")
+	port.queue_free()
+	await _wait()
+	var outcomes: Array[String] = []
+	for choice: String in ["truth", "comfort", "work"]:
+		var one: GameSession = GameSession.from_dict(before)
+		one.greet()
+		check(one.resolve_decision(choice)["ok"] and one.decision.is_empty(), "%s can be said" % choice)
+		var h: HeroData = one.heroes[0]
+		outcomes.append("%.1f %.1f %.1f" % [h.stress, h.composure, h.loyalty])
+	check(outcomes[0] != outcomes[1] and outcomes[1] != outcomes[2] and outcomes[0] != outcomes[2], "and each leaves them different: %s" % str(outcomes))
+	var late: GameSession = account(97, 3)
+	check(not late.would_greet(), "an account with people in it already is not asked")
