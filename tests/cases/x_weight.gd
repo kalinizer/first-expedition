@@ -30,6 +30,8 @@ func run() -> void:
 	_arms()
 	_helmets()
 	_hands()
+	_iron()
+	_hurt_ones()
 	view.overlay.free()
 	view.free()
 	eye.free()
@@ -264,3 +266,58 @@ func _hands() -> void:
 	for i: int in foes.size():
 		foes[i].pos = at[i]
 	u.lowest = was
+
+
+func _iron() -> void:
+	var mail: Array[String] = ["body_mail", "head_helm", "main_spear"]
+	check(Weight.on_iron(mail, "body", 5.0, 12.0), "mail that takes a fair part of a blow is iron")
+	check(Weight.on_iron(mail, "head", 5.0, 12.0), "a helmet too")
+	check(not Weight.on_iron(mail, "leg_r", 5.0, 12.0), "not where they wear none of it")
+	check(not Weight.on_iron(mail, "body", 2.0, 40.0), "nor when the blow went through it all the same")
+	check(not Weight.on_iron(["body_rags", "head_goblin"] as Array[String], "body", 5.0, 12.0), "a hide is not iron")
+	sim._spawn("rimeguard", sim.living(0)[0].pos + Vector2(2, 0))
+	var guard: CombatUnit = sim.units.back()
+	view._process(0.02)
+	var was: int = view.irons
+	view._react({"t": "hit", "uid": guard.uid, "by": sim.living(0)[0].uid, "amount": 8, "crit": false, "part": "body", "from": Vector2.LEFT})
+	same(view.irons, was + 1, "a blow on an armoured one rings")
+	var goblin: CombatUnit = sim.living(1)[0]
+	view._react({"t": "hit", "uid": goblin.uid, "by": sim.living(0)[0].uid, "amount": 8, "crit": false, "part": "body", "from": Vector2.LEFT})
+	same(view.irons, was + 1, "one on flesh does not")
+
+
+func _spine_lean(uid: int, frames: int) -> float:
+	var b: LiveFigures.Body = view.people._bodies[uid]
+	var sum: float = 0.0
+	var head: int = b.bones.find_bone("Head")
+	if head < 0:
+		head = b.bones.find_bone("head")
+	for i: int in frames:
+		view._process(0.03)
+		sum += (b.node.transform * view.people._between(b) * b.bones.get_bone_global_pose(head).origin).y - b.node.position.y
+	return sum / frames
+
+
+func _hurt_ones() -> void:
+	var u: CombatUnit = sim.living(1)[0]
+	view._hang.clear()
+	view._frozen.clear()
+	u.set_state("idle", true)
+	u.hp = u.max_hp
+	var whole: Dictionary = {}
+	view._wounded(u, whole)
+	check(not whole.has("hunch") and float(whole["tired"]) == 0.0, "a whole enemy stands as ever")
+	_spine_lean(u.uid, 50)
+	var upright: float = _spine_lean(u.uid, 60)
+	u.hp = u.max_hp * 0.4
+	var half: Dictionary = {}
+	view._wounded(u, half)
+	u.hp = u.max_hp * 0.15
+	var nearly: Dictionary = {}
+	view._wounded(u, nearly)
+	check(float(half["hunch"]) > 0.0 and float(nearly["hunch"]) > float(half["hunch"]), "the worse they are, the further over they are")
+	check((half["harm"] as Dictionary).size() == 1 and (nearly["harm"] as Dictionary).size() == 3, "a leg first, then an arm and the head")
+	_spine_lean(u.uid, 50)
+	var bent: float = _spine_lean(u.uid, 60)
+	check(bent < upright - 0.05, "and it can be seen: the head is lower", "%.2f m and %.2f m" % [upright, bent])
+	u.hp = u.max_hp

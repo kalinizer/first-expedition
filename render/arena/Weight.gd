@@ -13,6 +13,8 @@ const IN_A_SHIELD: int = 3
 const SOLID: float = 0.48              # half as thick as the walls across a field are built
 const HELMETS: int = 12
 const ROUND: float = 0.15              # a helmet's half width, metres
+const IRON_TAKES: float = 0.2         # of a blow: from here on it is the armour that is heard
+const IRON_ON: Dictionary = {"body_plate": ["body", "arm", "leg"], "body_mail": ["body", "arm"], "head_helm": ["head"], "head_hob_helm": ["head"]}
 ## What comes off, and what is under it.
 const HATS: Dictionary = {"head_helm": "head_crop", "head_hob_helm": "head_hob", "head_goblin_cap": "head_goblin", "of_captain": "", "of_shellcap": ""}
 
@@ -79,6 +81,16 @@ static func _dome() -> ArrayMesh:
 	st.generate_normals()
 	st.set_material(Sparks._lit())
 	return st.commit()
+
+
+# ------------------------------------------------------------------ armour
+
+## Whether it was iron that took the blow: they wear it where they were struck, and it kept a fair part of it off.
+static func on_iron(layers: Array[String], part: String, armour: float, through: float) -> bool:
+	if armour <= 0.0 or armour / (armour + maxf(1.0, through)) < IRON_TAKES:
+		return false
+	var at: String = part.get_slice("_", 0)
+	return layers.any(func(l: String) -> bool: return (IRON_ON.get(l.trim_suffix("_slim"), []) as Array).has(at))
 
 
 # ------------------------------------------------------------------ helmets

@@ -279,6 +279,26 @@ func _headed(uid: int, layers: Array[String]) -> Array[String]:
 	return Weight.bare(layers) if _bare.has(uid) else layers
 
 
+## What somebody is drawn in, whoever they are.
+func _wears(u: CombatUnit) -> Array[String]:
+	var out: Array[String] = []
+	if u.team == 0:
+		out = _layers(u)
+	elif MonsterFactory.row(u.kind).has("layers"):
+		out = ModularSpriteAssembler.monster_layers(ModularSpriteAssembler.looks_of(u.kind, u.uid + sim.bp.floor_number * 3))
+	return Weight.bare(out) if _bare.has(u.uid) else out
+
+
+## Armour that stops a blow: it rings and throws white sparks, and little comes out of them.
+func _on_iron(u: CombatUnit, where: Vector3, went: Vector2) -> void:
+	irons += 1
+	sparks.burst(where, Color("fff4c8"), Quality.some(14), 6.5, 0.28, 12.0, 0.9)
+	sparks.burst(where - way3(went) * 0.15, Color("b8c8e0"), Quality.some(5), 3.5, 0.5, 9.0, 1.3)
+	fx.play(Fx.SPARK, where, Vector2.ONE * 1.5, Color("dfeaff"), 0.12)
+	fx.light(where, Color("cfe0ff"), 3.0, 1.4, 0.1)
+	Sound.play("clink", 1.0, 0.85)
+
+
 ## A heavy blow is felt around it: dust, cloth, what lies about. By its weight, and nothing below Weight.HEAVY_BLOW.
 func _jolt(at: Vector2, w: float) -> void:
 	if w < Weight.HEAVY_BLOW:
@@ -319,6 +339,7 @@ func _startle() -> void:
 const OUTLINED: float = 1.1
 const KILLER_LINE: Color = Color("ffd23f")
 var _killer: int = -1
+var irons: int = 0                   # blows that armour stopped
 var steps_felt: int = 0              # heavy feet that shook the ground in this fight
 var _killer_until: float = 0.0
 
@@ -480,10 +501,13 @@ func _react(e: Dictionary) -> void:
 			if w >= Weight.HEAVY_BLOW:
 				weight.thrown(sim, u.pos, from, u.radius, w)
 			var where: Vector3 = at - way3(from) * u.radius * 0.7 + Vector3(0, 0, 0.2)
-			if crit or not again:
+			var iron: bool = Weight.on_iron(_wears(u), str(e.get("part", "")), u.armor, float(e["amount"]))
+			if iron:
+				_on_iron(u, where, from)
+			elif crit or not again:
 				fx.play(Fx.SPARK, where, Vector2.ONE * (1.9 if crit else 1.05), Color("ffab2e") if crit else Color("ffd98a"), 0.22 if crit else 0.14)
 			sparks.burst(where, Color("ffe08a") if crit else Color("e8edf4"), Quality.some(10 if crit else 3), 5.2, 0.35, 9.0, 1.2)
-			if not u.boss:
+			if not u.boss and not iron:
 				_drops_of_blood(where, from, 4 if crit else 2)
 			if crit:
 				fx.play(Fx.CUT, at + Vector3(0, 0, 0.25), Vector2(5.2, 0.32), Color("ffb23e"), 0.24, 0.0, "face", screen_angle(from) + (0.5 if u.uid % 2 == 0 else -0.5))
@@ -493,7 +517,7 @@ func _react(e: Dictionary) -> void:
 			elif by != null and by.style == "melee":
 				_kick(from, 0.05)
 			overlay.number(u.uid, at, str(e["amount"]), Color("ffd45e") if crit else Color("ffffff"), 1.3 if crit else 1.0, screen_dir(from))
-			Sound.play(blow_sound(by), -5.0 if crit else 0.0)
+			Sound.play(blow_sound(by), -14.0 if iron else -5.0 if crit else 0.0)
 			if crit:
 				Sound.play("crit")
 		"hurt":
@@ -514,8 +538,11 @@ func _react(e: Dictionary) -> void:
 			_jolt(u.pos, w)
 			if w >= Weight.HEAVY_BLOW:
 				weight.thrown(sim, u.pos, went, u.radius, w)
-			_drops_of_blood(at - way3(went) * 0.2 + Vector3(0, 0, 0.2), went, 3 + roundi(3.0 * hard))
-			fx.play(Fx.SPARK, at - way3(went) * 0.3 + Vector3(0, 0, 0.2), Vector2.ONE * lerpf(1.3, 2.0, hard), Color("ff4a62"), 0.16)
+			if Weight.on_iron(_wears(u), str(e["part"]), u.armor, float(e["amount"])):
+				_on_iron(u, at - way3(went) * 0.3 + Vector3(0, 0, 0.2), went)
+			else:
+				_drops_of_blood(at - way3(went) * 0.2 + Vector3(0, 0, 0.2), went, 3 + roundi(3.0 * hard))
+				fx.play(Fx.SPARK, at - way3(went) * 0.3 + Vector3(0, 0, 0.2), Vector2.ONE * lerpf(1.3, 2.0, hard), Color("ff4a62"), 0.16)
 			if hard > 0.5:
 				_kick(went, 0.16)
 			overlay.number(u.uid, at, str(e["amount"]), Color("ff6b81"), 1.0, screen_dir(went))
@@ -1665,6 +1692,7 @@ func _draw_unit(u: CombatUnit, blend: float, delta: float) -> void:
 			chief["ground"] = _land_rise
 		if opts.get("outline") == KILLER_LINE:
 			chief["outline"] = KILLER_LINE
+		_wounded(u, chief)
 		people.add(u.uid, layers, Palettes.row_for("chief"), p, act, t, u.facing, delta, white, fade, 0.3 if u.enraged else 0.0, 1.0, chief)
 	else:
 		var row: Dictionary = MonsterFactory.row(u.kind)
@@ -1677,8 +1705,7 @@ func _draw_unit(u: CombatUnit, blend: float, delta: float) -> void:
 		_sore(u, opts)
 		if u.boss and _boss_thin > 0.0:
 			opts["tint"] = Color.WHITE.lerp(Color(0.52, 0.52, 0.74), _boss_thin)
-		if u.active():
-			opts["tired"] = smoothstep(0.5, 0.1, u.wind / 100.0)
+		_wounded(u, opts)
 		people.add(u.uid, _headed(u.uid, parts), Palettes.foe_row(u.kind, who), p, act, t, look, delta, white, fade, 0.3 if u.enraged else 0.0, float(row.get("size", 1.0)) * (1.12 if u.elite != "" else 1.0), opts)
 
 
@@ -1721,6 +1748,29 @@ func _step_in(u: CombatUnit, t: CombatUnit, p: Vector3, delta: float) -> float:
 	var left: float = maxf(0.0, u.windup - _ahead() - 0.05) if u.windup >= 0.0 else 0.03       # the body takes a moment to get there, see Motion.glide
 	_lunge[u.uid] = now.lerp(flat.normalized() * short, minf(1.0, delta / (left + delta)))
 	return people.height(t.uid) * float(HIGH[_meant[u.uid][1]]) if people.height(t.uid) > 0.0 else NAN
+
+
+## A wounded enemy moves like one, in three steps, so that the bar is hardly needed: under half they favour a leg and bend, under a
+## quarter they are doubled over, their weapon hangs and they sway. A boss shows less of it.
+func _wounded(u: CombatUnit, opts: Dictionary) -> void:
+	if not u.active():
+		return
+	var low: float = u.ratio()
+	var share: float = 0.5 if u.boss else 1.0
+	opts["tired"] = maxf(smoothstep(0.5, 0.1, u.wind / 100.0), smoothstep(0.5, 0.2, low) * share)
+	if low >= HALF:
+		return
+	var harm: Dictionary = (opts.get("harm", {}) as Dictionary).duplicate()
+	harm["leg_r" if u.uid % 2 == 0 else "leg_l"] = share
+	if low < QUARTER:
+		harm["head"] = share
+		harm["arm_l" if u.uid % 2 == 0 else "arm_r"] = share
+	opts["harm"] = harm
+	opts["hunch"] = share * (1.0 if low < QUARTER else 0.45)
+
+
+const HALF: float = 0.5
+const QUARTER: float = 0.25
 
 
 ## Their hands, once it is over or nobody is near any more, if it went badly: they were far down, or somebody did not come through.

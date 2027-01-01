@@ -435,6 +435,14 @@ static func aim(m: State, bones: Skeleton3D, between: Transform3D, hand: int, mo
 		_add(bones, upper, to, Quaternion(Vector3.RIGHT, m.aims * 0.7))
 
 
+## Bent over a wound and not steady on it. time: seconds.
+static func hunched(m: State, bones: Skeleton3D, between: Transform3D, much: float, time: float) -> void:
+	if m.trunk < 0:
+		return
+	var to: Quaternion = between.basis.get_rotation_quaternion()
+	_add(bones, m.trunk, to, Quaternion(Vector3.RIGHT, 0.42 * much) * Quaternion(Vector3.BACK, sin(time * 3.1) * 0.11 * much))
+
+
 ## Weary arms: both forearms come down with what they hold, and hands that will not be still after a bad time. time: seconds.
 static func worn_out(bones: Skeleton3D, between: Transform3D, hand: int, other: int, droop: float, shakes: float, time: float) -> void:
 	var to: Quaternion = between.basis.get_rotation_quaternion()
