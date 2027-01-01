@@ -1,0 +1,13 @@
+{
+ "_note": "Small things that make people one person. See core/ai/Selves.gd.",
+ "left_in": 9,
+ "left_page": "Left-handed.",
+ "haircut": {
+  "every": 5,
+  "stress": -4,
+  "man": ["crop", "undercut", "curtains", "swept", "spiky", "shag"],
+  "woman": ["bob", "lob", "pony", "bun", "braid"],
+  "said": ["{who} cut {whom}'s hair by the well.", "{whom} sat still while {who} cut.", "{who} evened up {whom}'s hair with a short blade.", "{whom} has less hair. {who} did it.", "{who} cut {whom}'s hair and would not be hurried.", "{whom} asked for a little off. {who} decided how much.", "There is hair on the step. {who} cut {whom}'s.", "{who} turned {whom}'s head this way and that, and cut."],
+  "page": "Hair cut by {who} on day {day}."
+ }
+}

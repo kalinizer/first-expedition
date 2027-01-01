@@ -103,9 +103,9 @@ func seat(visual: Dictionary, star: int, face: String, worn: Dictionary = {}, st
 		held = in_hand(layers)
 	for i: int in 14:                            # cloth has to fall before the picture is taken
 		_people.begin()
-		_people.add("sitter", layers, Palettes.hero_row(visual), Vector3.ZERO, state if state != "" else "idle", 0.35 + i / 30.0, way, 1.0 / 30.0, 0.0, 0.0, 0.0, 1.0, {"cut": with[1], "awake": true})
+		_people.add("sitter", layers, Palettes.hero_row(visual), Vector3.ZERO, state if state != "" else "idle", 0.35 + i / 30.0, way, 1.0 / 30.0, 0.0, 0.0, 0.0, 1.0, {"cut": with[1], "awake": true, "left": visual.get("left", false)})
 		if not held.is_empty():
-			_people.add("held", held, Palettes.hero_row(visual), Vector3.ZERO, state if state != "" else "idle", 0.35 + i / 30.0, way, 1.0 / 30.0, 0.0, 0.0, 0.0, 1.0, {"cut": with[1], "awake": true})
+			_people.add("held", held, Palettes.hero_row(visual), Vector3.ZERO, state if state != "" else "idle", 0.35 + i / 30.0, way, 1.0 / 30.0, 0.0, 0.0, 0.0, 1.0, {"cut": with[1], "awake": true, "left": visual.get("left", false)})
 		_people.finish(0.0)
 	_finely(visual, star, kind, face)
 	if state != "":

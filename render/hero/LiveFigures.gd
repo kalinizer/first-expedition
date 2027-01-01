@@ -1266,6 +1266,8 @@ func add(who: Variant, layers: Array[String], row: int, at: Vector3, state: Stri
 		_pose(b, act, t, delta)
 	var lies: Basis = _lies(opts["ground"], at, smoothstep(0.2, 0.9, t)) if act == "death" and opts.has("ground") else Basis.IDENTITY
 	b.node.transform = Transform3D(_stands(at) * lies * Basis(Vector3.UP, b.yaw).scaled(Vector3.ONE * size), at + _lean * Vector3(0, b.hop * size, 0))
+	if opts.get("left", false):           # the same figure in a mirror, so what is held in the right hand is held in the left
+		b.node.transform.basis = b.node.transform.basis * Basis.from_scale(Vector3(-1, 1, 1))
 	if layers.has("body_warg_rider"):
 		_rider(who, b, row, at, state, t, face, delta, flash, fade, glow, size, opts)
 	elif opts.has("lies"):

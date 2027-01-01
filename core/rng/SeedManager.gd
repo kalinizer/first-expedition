@@ -19,6 +19,7 @@ const STREAMS: Dictionary = {
 	"OUTLAND": 112,                            # by hour: what somebody says about new land. See Outland
 	"HEARTH": 115,                             # by hour: evenings at the fire, the watch, the snow. See Hearth
 	"REGARD": 116,                             # by hour: what they say and draw of the Master. See Regard
+	"SELVES": 117,                               # by person and day: small things between people. See data/selves.json
 	"LOSS": 114,                               # by person, place or dead: what loss leaves behind. See data/loss.json
 }
 

@@ -22,8 +22,10 @@ varying flat vec3 what;
 varying float open;                                      // how little of the sky is hidden by the figure itself
 varying flat vec3 front;
 varying vec3 rest;
+varying flat float mirrored;                              // 1 for a left-hander, whose figure is drawn in a mirror
 
 void vertex() {
+	mirrored = determinant(mat3(MODEL_MATRIX)) < 0.0 ? 1.0 : 0.0;
 	if (UV2.y > 0.001) {
 		VERTEX = hang(VERTEX, NORMAL, UV2.y, mat3(MODEL_MATRIX));
 		NORMAL = inverse(mat3(MODEL_MATRIX)) * (leaned * vec3(0.0, 0.5, 0.86));
@@ -59,7 +61,8 @@ void fragment() {
 	}
 	float ramp = what.r;
 	float how = what.b;
-	vec3 n = normalize(turned) * (FRONT_FACING || how == 14.0 || how == 1.0 ? 1.0 : -1.0);
+	bool facing = FRONT_FACING != (mirrored > 0.5);          // a mirror turns every face's winding round
+	vec3 n = normalize(turned) * (facing || how == 14.0 || how == 1.0 ? 1.0 : -1.0);
 	vec3 s = normalize(sun);
 	float lit = dot(n, s);
 	float shut_out = mix(0.35, 1.0, open);
@@ -101,7 +104,7 @@ void fragment() {
 		vec4 d = (texture(detail_art, at * 2.6) - 0.5) * near;
 		float fixed_step = what.g - 1.0;
 		bool ice = how == 3.0 && ramp == 2.0;
-		if (how == 3.0 && !ice && !FRONT_FACING) {
+		if (how == 3.0 && !ice && !facing) {
 			ramp = 5.0;
 			shut_out *= 0.75;
 		}

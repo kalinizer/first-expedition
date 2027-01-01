@@ -281,6 +281,7 @@ func _story(c: VBoxContainer, s: GameSession, h: HeroData) -> void:
 	var seat_for: String = Supper.keeps(s, h)
 	if seat_for != "":
 		ways.append(str(Supper.rules()["keeps_page"]).format({"who": s.hero(seat_for).given_name()}))
+	ways.append_array(Selves.lines(s, h))
 	c.add_child(UiKit.section("At home"))
 	c.add_child(UiKit.para("\n".join(ways), 15))
 	var heard: Array[String] = []

@@ -28,8 +28,10 @@ varying vec3 turned;
 varying flat vec3 what;
 varying float open;
 varying flat vec3 front;
+varying flat float mirrored;                              // 1 for a left-hander
 
 void vertex() {
+	mirrored = determinant(mat3(MODEL_MATRIX)) < 0.0 ? 1.0 : 0.0;
 	if (UV2.y > 0.001) {                                   // the loose ends of a ribbon hang
 		VERTEX = hang(VERTEX, NORMAL, UV2.y, mat3(MODEL_MATRIX));
 		NORMAL = inverse(mat3(MODEL_MATRIX)) * (leaned * vec3(0.0, 0.5, 0.86));
@@ -47,7 +49,7 @@ void fragment() {
 	if (mods.y > grain(FRAGCOORD.xy)) {
 		discard;
 	}
-	vec3 n = normalize(turned) * (FRONT_FACING ? 1.0 : -1.0);
+	vec3 n = normalize(turned) * (FRONT_FACING != (mirrored > 0.5) ? 1.0 : -1.0);
 	vec3 s = normalize(sun);
 	float t = dot(n, s) * 0.5 + 0.5;
 	float shut_out = mix(0.55, 1.0, open);

@@ -91,6 +91,8 @@ static func cut(h: HeroData) -> String:
 ## Everything about a person that a picture of them needs, for LiveFigures.add.
 static func opts(h: HeroData) -> Dictionary:
 	var out: Dictionary = {"cut": cut(h), "stand": stand(h), "tall": tall(h.visual)}
+	if h.visual.get("left", false):
+		out["left"] = true
 	var hurts: Dictionary = Wounds.parts_of(h)
 	if not hurts.is_empty():
 		out["harm"] = hurts
