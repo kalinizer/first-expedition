@@ -165,6 +165,10 @@ func _gives() -> void:
 	old.erase("gave")
 	old.erase("bound_up")
 	check(CombatUnit.from_dict(old, {h.hero.hero_id: h.hero}).gave.is_empty(), "a fight saved by an older build goes on")
+	var d: Dictionary = raid.to_dict()
+	check(raid.gives and CombatSimulator.from_dict(d.duplicate(true), raid.bp, {h.hero.hero_id: h.hero}, raid.bonds, raid.difficulty).gives, "a fight keeps its rules when it is saved")
+	d.erase("gives")
+	check(not CombatSimulator.from_dict(d, raid.bp, {h.hero.hero_id: h.hero}, raid.bonds, raid.difficulty).gives, "and one begun in an older build ends by its own")
 	var n: int = 0
 	for seed_value: int in [41, 42, 43]:
 		var r: CombatSimulator = TestCase.raid(seed_value, 3).raid

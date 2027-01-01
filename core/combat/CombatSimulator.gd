@@ -201,6 +201,7 @@ var _doing: String = ""                  # the technique whose blows are landing
 var _friends: Dictionary = {}            # uid -> the units of whoever they are bonded to; worked out when first needed
 var _warned: Dictionary = {}             # what the fairy has already called out -> when
 var body_seed: int = 0                   # where blows land, see Anatomy
+var gives: bool = false                  # whether a part can take too much. A fight begun in an older build ends by its own rules
 var _told: int = 0                       # how many of them the last tick already announced
 
 
@@ -211,6 +212,7 @@ func setup(blueprint: FloorBlueprint, squad: Array[HeroData], leader_id: String,
 	difficulty = diff
 	rng = stream
 	body_seed = stream.state             # only read: where a blow lands must not change what happens, see Anatomy
+	gives = Anatomy.giving
 	bonds = bond_manager
 	grief = grief_factor
 	plan = battle_plan.duplicate(true)
@@ -3409,7 +3411,7 @@ func to_dict() -> Dictionary:
 	for u: CombatUnit in units:
 		list.append(u.to_dict())
 	return {
-		"floor": bp.floor_number, "keepers": keepers.duplicate(), "rng": rng.state, "body_seed": body_seed, "minds": minds.state, "ctl": ctl.to_dict(), "units": list, "shots": shots.duplicate(true),
+		"floor": bp.floor_number, "keepers": keepers.duplicate(), "rng": rng.state, "body_seed": body_seed, "gives": gives, "minds": minds.state, "ctl": ctl.to_dict(), "units": list, "shots": shots.duplicate(true),
 		"telegraphs": telegraphs.duplicate(true), "drops": drops.duplicate(true), "hunter": hunter.duplicate(), "slighted": slighted.duplicate(), "pools": Lands.pools(self), "front": front.to_dict() if front != null else {}, "grudge": grudge.duplicate(), "keeper": keeper.duplicate(), "mood": mood.duplicate(), "guest": guest.duplicate(true), "time": time, "ticks": ticks, "next_uid": next_uid,
 		"next_wave": next_wave, "quiet": quiet, "reinforce_in": reinforce_in, "rush": rush, "shift_rest": shift_rest, "chained": chained.duplicate(), "outcome": outcome, "timeline": timeline.duplicate(true),
 		"grief": grief, "patrol": bp.patrol, "mission": bp.mission, "plan": plan.duplicate(true), "mock": mock, "mock_side": mock_side,
@@ -3428,6 +3430,7 @@ static func from_dict(d: Dictionary, blueprint: FloorBlueprint, heroes: Dictiona
 	s.rng = DeterministicStream.new(d["rng"])
 	s.minds = DeterministicStream.new(d.get("minds", 0))
 	s.body_seed = d.get("body_seed", d["rng"])
+	s.gives = d.get("gives", false)
 	s.ctl.from_dict(d["ctl"])
 	s.keepers.assign(d.get("keepers", []))
 	var cast: Dictionary = heroes

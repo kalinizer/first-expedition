@@ -6,7 +6,7 @@ class_name Anatomy extends RefCounted
 ## CombatUnit.parts holds what each part has taken, as a share of their whole health. A limb or a head that has
 ## taken enough gives, once in a fight, for both sides alike; CombatUnit.gave keeps which ones.
 
-static var giving: bool = true            # a test turns it off to show that nothing else has changed
+static var giving: bool = true            # for fights that begin now; a test turns it off to show that nothing else has changed
 
 
 static func table() -> Dictionary:
@@ -54,7 +54,7 @@ static func take(t: CombatUnit, part: String, dmg: float) -> void:
 ## Whether this blow was the one too many for that part. Bosses have parts of their own. Draws no luck.
 static func gives(sim: CombatSimulator, t: CombatUnit, part: String, by: CombatUnit) -> void:
 	var row: Dictionary = (table()["gives"] as Dictionary).get(part, {})
-	if not giving or t.boss or row.is_empty() or t.gave.has(part) or t.bound_up.has(part) or float(t.parts.get(part, 0.0)) < float(row["at"]):
+	if not sim.gives or t.boss or row.is_empty() or t.gave.has(part) or t.bound_up.has(part) or float(t.parts.get(part, 0.0)) < float(row["at"]):
 		return
 	var limits: Dictionary = table()["limits"]
 	var guards: int = t.gave.keys().filter(func(p: String) -> bool: return table()["gives"][p].has("guards")).size()

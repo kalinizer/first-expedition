@@ -84,7 +84,7 @@
   "people": {
     "rival_blade": {"name": "Somebody's blade", "hp": 330, "power": 7.6, "armor": 3, "interval": 1.6, "range": 1.5, "speed": 2.9, "style": "melee", "anim": "weapon_swing", "layers": [], "tall": 2.9, "threat": 1.4},
     "rival_shield": {"name": "Somebody's shield", "hp": 430, "power": 6.4, "armor": 6, "interval": 1.8, "range": 1.5, "speed": 2.5, "style": "melee", "anim": "weapon_swing", "layers": [], "tall": 2.9, "threat": 1.4},
-    "rival_bow": {"name": "Somebody's bow", "hp": 220, "power": 6.8, "armor": 1, "interval": 1.9, "range": 7.0, "speed": 2.8, "style": "ranged", "anim": "bow", "layers": [], "tall": 2.9, "threat": 1.3, "way": "skirmish"},
+    "rival_bow": {"name": "Somebody's bow", "hp": 220, "power": 6.8, "armor": 1, "interval": 1.9, "range": 7.0, "speed": 2.8, "style": "ranged", "anim": "attack", "layers": [], "tall": 2.9, "threat": 1.3, "way": "skirmish"},
     "rival_staff": {"name": "Somebody's staff", "hp": 230, "power": 7.0, "armor": 0, "interval": 2.4, "range": 6.0, "speed": 2.5, "style": "magic", "anim": "cast", "layers": [], "tall": 2.9, "threat": 1.5, "way": "hide"},
     "left_one": {"name": "Somebody", "hp": 240, "power": 5.6, "armor": 2, "interval": 2.0, "range": 1.5, "speed": 2.6, "style": "melee", "anim": "weapon_swing", "layers": [], "tall": 2.9, "threat": 1.0}
   },
