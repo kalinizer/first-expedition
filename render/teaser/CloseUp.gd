@@ -26,6 +26,8 @@ const DUSKIER: float = 0.5
 const SUN: Vector3 = Vector3(0.42, 0.62, 0.66)       # as live_figure.gdshader has it, from the left
 const SWAY: float = 0.35                  # degrees
 const INK: Vector2 = Vector2(1.5, 2.3)    # how wide the pen line is, from above and near
+const STAR_INK: Vector2 = Vector2(0.9, 1.5)
+const EDGE: Vector2 = Vector2(2.7, 0.14)  # how wide, and how far behind them, as LiveFigures has it
 
 var arena: ArenaView
 var solid: Solid = Solid.new()
@@ -464,11 +466,17 @@ func _lean_to(lean: Basis, seen: Basis, k: float) -> void:
 		m.set_shader_parameter("upright", seen * back)
 		m.set_shader_parameter("leaned", lean)
 		m.set_shader_parameter("unleaned", back)
-		if m.shader.resource_path.ends_with("live_figure.gdshader"):
+		var what: String = m.shader.resource_path.get_file()
+		if what in ["live_figure.gdshader", "star_fight.gdshader"]:
 			m.set_shader_parameter("sun", Vector3(lerpf(-SUN.x, SUN.x * _side, k), SUN.y, SUN.z))
-		if m.shader.resource_path.ends_with("live_ink.gdshader"):
+		if what == "star_ink.gdshader":
+			m.set_shader_parameter("wide", lerpf(STAR_INK.x, STAR_INK.y, k))
+		elif what in ["live_edge.gdshader", "star_edge.gdshader"]:        # whose side somebody is on is asked from above. From here it is a white sticker
+			m.set_shader_parameter("wide", lerpf(EDGE.x, 0.0, k))
+			m.set_shader_parameter("behind", lerpf(EDGE.y, 0.035, k))      # so far behind them it would slide out at the side of whoever is near the lens
+		elif what == "live_ink.gdshader":
 			m.set_shader_parameter("wide", lerpf(INK.x, INK.y, k))
-		elif m.shader.resource_path.ends_with("live_xray.gdshader"):
+		elif what == "live_xray.gdshader":
 			m.set_shader_parameter("strength", 0.62 * (1.0 - k))      # who is hidden from above is not hidden from here
 
 

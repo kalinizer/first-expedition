@@ -1,6 +1,6 @@
 # First Expedition: The Tower Awaits. A 60-second gameplay reveal
 
-Draft 1, 1 January 2027. The owner's brief asks for a third-person action RPG reveal. This is that brief fitted to the game that exists.
+Draft 2, 1 January 2027, after Grok's review. The owner's brief asks for a third-person action RPG reveal. This is that brief fitted to the game that exists.
 
 ## 1. What the brief assumes, and what is true
 
@@ -11,36 +11,41 @@ Draft 1, 1 January 2027. The owner's brief asks for a third-person action RPG re
 | First person | **Not yet.** | The same camera, a step further. Only where nothing stands within an arm's length, because it goes through shields and heads |
 | Combo, dodge, parry, block, stagger | **Yes**, chosen by the people themselves | Filmed from real fights |
 | Orders, retreat | **Yes** | One order, seen from above, and what comes of it below. This is the real game, so it is in the film |
-| Exploring, touching things | **Partly.** The squad walks the road and finds the handcart on Floor 1 | The handcart |
-| Bosses | **Yes** | Floor 10, the Hall of Stolen Crowns |
+| Exploring, touching things | **Partly.** The squad walks the road and finds the handcart on Floor 1. Its bowls and spoons are words, not things one can see | The handcart from outside, and the line somebody says |
+| Bosses | **Yes** | Floor 3, and Floor 10: the Overlord with the barn door |
 | NPCs, a settlement | **Yes**, a base where people eat, sit, mourn and train | Yes |
 | A Keeper | **Not as a figure to meet** | Left out |
 | The Tower in the landscape | **Painting only**, on the title screen | First and last picture, from the title screen |
 
 ## 2. The signature moment has to be true
 
-The camera goes from the Master's view down to somebody's shoulder, into their eyes, and back up. If only the trailer can do that, it is a promise the game breaks. So it goes into the game as **Through their eyes**: during a fight, choose somebody and go down to them; let go and be the Master again. It changes nothing in the fight. If it is not good enough to ship, the film loses these shots, not the other way round.
+The move from the Master's view down to somebody's shoulder exists: `render/teaser/CloseUp.gd`, built for the first teaser. It blends the lean of the bodies, keeps out of walls and people, and hides the interface (`reveal/proof-close-up.jpg`, a real boss fight on Floor 3). Only the film uses it so far, so the film would promise something the game does not do. It therefore goes into the game as **Look closer**: during a fight, go down to somebody, let go and be the Master again. It changes nothing in the fight.
 
-Needed for it: bodies that stand straight when the camera is low and lean when it is high, blended without a jump (`LiveFigures.fit_to_pitch` and `stand_straight` are the two ends); a sky, because there is none behind the floors; no rings, white contours or far too large sparks close to the eye; walls and friends that fade when they stand in the lens.
+Grok: a trick, unless it shows what cannot be seen from above. Agreed. What it has to show: a wound, fear, a refusal, who looked when somebody fell. If it is not good enough to ship, these shots go out of the film.
+
+Eyes: Grok says never, because shields and heads fill the lens. That is right for fights. The owner wants first person as a signature, so one try, where nobody stands near: the quiet road after the fight. It stays only if it looks clean.
 
 ## 3. Storyboard
 
-| Time | Shot | Camera | Sound | Real or staged |
-|---|---|---|---|---|
-| 0:00–0:04 | The Tower at dusk. Three people with their backs to us, hair moving. **FIRST EXPEDITION** | Slow push | Wind, one low note | Title screen of the game |
-| 0:04–0:08 | The base from above, forty people busy. We sink towards one of them, sharpening alone | One move from Master height to shoulder height | Hammer, voices, then only the whetstone | Real place, chosen moment |
-| 0:08–0:14 | Floor 1, the Mud Road. Behind the leader, the squad walks past reeds and stakes | Over the shoulder, a little late behind them | Steps in mud, mail, wind | Real |
-| 0:14–0:18 | The handcart, a cloth moving on it. The leader goes near, and we go on into their eyes | No cut | Breath, cloth | Real camera, chosen moment |
-| 0:18–0:21 | Eyes: five bowls, four spoons. The head lifts. Something stands in the reeds | Eyes | Music stops. A stick breaks | Chosen moment |
-| 0:21–0:29 | The camera backs out over the shoulder as the blow comes. Block, step aside, cut, the goblin reels | No cut until the hit | Drums with the hits | Real fight |
-| 0:29–0:35 | Up to the Master. Time slows, an order is drawn, and down again into what it did | Up and down in one move | Everything muffled while time is slow | Real, with the real interface |
-| 0:35–0:42 | Home. Somebody eats beside an empty place. Somebody kneels at the names. Two people laugh by the fire | Three still pictures | Fire, a bowl set down | Real |
-| 0:42–0:45 | Floor 10. Very low behind the shield; the Warlord stands up and does not stop | Low, still | One breath | Real |
-| 0:45–0:53 | Blow into the shield, somebody thrown, the archer, the counter. The camera widens with the last hit | Short cuts on movement, then wide | Full music | Real fight |
-| 0:53–0:56 | Somebody does not get up. The nearest head turns. Silence | Eye height | Nothing | Real: the death scene of the game |
-| 0:56–1:00 | Black. **FIRST EXPEDITION. YOUR JOURNEY BEGINS.** small: *Work in progress. Captured in the game.* | | One hit, and its tail | |
+| Time | Shot | Camera | Sound |
+|---|---|---|---|
+| 0:00-0:05 | Floor 1, the fight is already on. An order is drawn on the ground and they move. Words: *You give the orders.* | Master | Rain, steel |
+| 0:05-0:11 | **The dive:** in one move down to the shoulder of the one who got the order, as the blow lands on the shield | Master to shoulder, no cut | Muffled, then the hit at full |
+| 0:11-0:16 | Parry, step aside, answer. The goblin reels. Words: *They do the fighting.* | Shoulder | Drums with the hits |
+| 0:16-0:18 | Black. **FIRST EXPEDITION** | | One note |
+| 0:18-0:25 | Afterwards. The squad walks the road; one of them goes up to the cart, a cloth moving on it. "That cart was packed by somebody." | Shoulder, and into the eyes if it holds | Steps in mud, wind |
+| 0:25-0:35 | The base in one slow move: smith, table, two at the fire, somebody kneeling at the names. Words: *They live here.* | Sinking from Master height | Anvil, fire, voices |
+| 0:35-0:38 | The Tower, and three of them looking at it | Slow push | Wind |
+| 0:38-0:49 | The Overlord behind his barn door. Warning on the ground, the blow, somebody thrown, the archer, the door breaks | Master, dive, wide | Full music |
+| 0:49-0:55 | Somebody does not get up. The nearest head turns. Words: *Nobody comes back.* | Shoulder, still | Everything out |
+| 0:55-1:00 | **FIRST EXPEDITION: THE TOWER AWAITS.** small: *Work in progress. Captured in the game.* | | One hit, and its tail |
 
-Differences from the brief, and why: 0:29 (the order) and 0:53 (the death) are added, because command and loss are what this game has and the named references do not. The Keeper and "the player explores" are out, because they are not true.
+Differences from the brief, and why: it opens on the fight and not on a landscape, because most people will see it in a feed without sound, and the landscape is a painting. The order and the death are added, because command and loss are what this game has and the named references do not. The Keeper, "the player explores" and "your journey begins" are out, because the player does not walk.
+
+## 3b. Faults the proof shows
+- Wrapped fists look like white balls.
+- A dropped club stands upright in the ground.
+- Three of five in the squad have the same red hair. Choose a better mixed squad for the film.
 
 ## 4. Limits
 
