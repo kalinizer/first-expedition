@@ -24,7 +24,7 @@ static func options(sim: CombatSimulator) -> Array:
 
 static func lay(s: GameSession, mission: String) -> void:
 	var sim: CombatSimulator = s.raid
-	if not Explore.on(sim) or mission != "" or sim.bp.patrol or not bool(table()["on"]) or sim.bp.floor_number < int(table()["from_floor"]) or sim.taken.has("held"):
+	if not Explore.on(sim) or mission != "" or sim.bp.patrol or not bool(table()["on"]) or sim.bp.floor_number < int(table()["from_floor"]) or sim.taken.has("held") or not Twists.leaves_room(sim, "surprise"):
 		return
 	var rng: DeterministicStream = s._next_stream("SURPRISE")
 	if rng.chance(float(table()["chance"])):

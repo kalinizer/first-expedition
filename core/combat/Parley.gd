@@ -58,7 +58,7 @@ static func fits(sim: CombatSimulator, w: Dictionary) -> bool:
 ## Which bands of this floor would talk, and what they know of the Master.
 static func lay(s: GameSession) -> void:
 	var sim: CombatSimulator = s.raid
-	if not Explore.on(sim) or not bool(table()["on"]):
+	if not Explore.on(sim) or not bool(table()["on"]) or Twists.has(sim, "asleep"):
 		return
 	var rng: DeterministicStream = DeterministicStream.derive(s.root, "PARLEY", int(s.cursors["RAID"]))
 	var paid: float = _fresh(s, "paid")

@@ -176,6 +176,7 @@
     "called_home": "The floor is won. They dropped the bags and ran for the light.",
     "why": {
       "ran": {"n": 7, "most": 21, "text": "{n} of theirs got away from you today."},
+      "passed": {"n": 6, "most": 18, "text": "{n} you went round on the way in."},
       "mercy": {"n": -10, "text": "You let some of theirs go, and they will have said so."},
       "warned": {"n": -8, "text": "You were told where they like to wait."},
       "late": {"n": 8, "from": 0.6, "text": "It has taken a long time. The noise has gone round."},

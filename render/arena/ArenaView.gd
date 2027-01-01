@@ -123,6 +123,7 @@ var _bolt_lamp: OmniLight3D
 var _gate_lamp: OmniLight3D
 var _night: NightView                    # only in an infiltration
 var _winter: WinterView                  # only on a cold floor
+var _twist: TwistView                    # only where something is wrong with the floor
 static var land: Country = null      # of the fight in the picture
 var _built: Dictionary = {}         # structure id -> node
 var _falling: Array[Dictionary] = []
@@ -164,11 +165,14 @@ func open(simulator: CombatSimulator, cam: MasterCamera, over: TacticalSwipeOver
 	marks.lie_on(land)
 	camera = cam
 	overlay = over
-	place = ArenaSet.build(self, sim.bp, 1.0 if not sim.night.is_empty() else float(GameState.session.clock.hour_of_day()) if GameState.session != null else 12.0,
+	place = ArenaSet.build(self, sim.bp, 1.0 if not sim.night.is_empty() or Twists.has(sim, "lamp") or Twists.has(sim, "asleep") else float(GameState.session.clock.hour_of_day()) if GameState.session != null else 12.0,
 		TowerWorld.of(GameState.session, sim.bp.floor_number))
 	if not sim.night.is_empty():
 		_night = NightView.new(sim)
 		add_child(_night)
+	if not sim.twist.is_empty():
+		_twist = TwistView.new(self)
+		add_child(_twist)
 	if not sim.winter.is_empty():
 		_winter = WinterView.new(sim, place)
 		add_child(_winter)
@@ -928,6 +932,21 @@ func _react(e: Dictionary) -> void:
 			overlay.banner(str(e["line"]), "bad")
 			Sound.play("ambush")
 			_startle()
+		"stroke":
+			fx.play(Fx.RING, to3(e["at"], 0.08), Vector2.ONE * 9.0, Color("f43f5e"), 0.9, 0.0, "flat")
+			fx.play(Fx.RING, to3(e["at"], 1.6), Vector2.ONE * 3.0, Color("ffd45e"), 0.5, 0.0)
+			camera.shake = maxf(camera.shake, 0.3)
+			Sound.play("bell")
+			if _twist != null:
+				_twist.strikes()
+		"fell_in":
+			var down: CombatUnit = sim.unit(e["uid"])
+			_dust(down.pos, 10, 1.1, 1.4)
+			camera.shake = maxf(camera.shake, 0.4)
+			Sound.play("slam")
+		"astray":
+			fx.play(Fx.SMOKE, to3(e["at"], 0.9), Vector2(1.2, 0.3), Color("e8ecf0", 0.6), 0.4, 0.0, "face", 0.0, Vector3(5, 0.4, 0), 0.4)
+			weight.plant(sim, e["at"], e["way"], 1.5)
 		"turned":
 			Sound.play("chime")
 			overlay.banner(str(e["line"]), "good")
@@ -1603,6 +1622,8 @@ func _draw_field(delta: float, pace: float) -> void:
 		_draw_way_back()
 	if _night != null:
 		_night.draw(marks, people, delta)
+	if _twist != null:
+		_twist.draw(delta)
 	if _winter != null:
 		_winter.draw(marks, fx, delta)
 	if Camp.on(sim):
@@ -1685,6 +1706,8 @@ func _draw_shots() -> Array[Dictionary]:
 ## Somebody with something in their hands that is not their own.
 static func _layers(u: CombatUnit) -> Array[String]:
 	var out: Array[String] = ModularSpriteAssembler.hero_layers(u.hero.visual, u.hero.star_rank, u.hero.engraving_awake, u.hero.weapon_broken())
+	if u.special_cd.has("bare") and u.scavenged == "":       # everything lies in a crate up ahead, see Twists
+		out.assign(out.filter(func(l: String) -> bool: return not l.begins_with("main_") and not l.begins_with("off_")))
 	if u.scavenged != "":
 		for i: int in out.size():
 			if out[i].begins_with("main_"):

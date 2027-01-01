@@ -4,7 +4,7 @@ class_name DebriefOverlay extends Sheet
 signal done
 signal again                             # they want to see it once more
 
-const SHOW: Array[String] = ["death", "taken", "vow", "leaves", "pair", "ground", "surprise", "led", "wayback", "pot", "parley", "turn", "reserve", "spared", "nemesis", "grudge", "boss_knows", "keeper", "left_one", "yield", "left_killed", "structure_down", "boss_kill", "trace", "find", "camp", "last_kill", "chain", "fusion", "awaken", "refusal", "guard", "stair_held", "stair_fell", "sign", "weapon_own", "part", "mended", "scavenge", "throws", "flask", "shatter", "panic", "phase", "ambush_sprung", "ambush", "shop", "evac"]
+const SHOW: Array[String] = ["death", "taken", "vow", "leaves", "pair", "ground", "surprise", "led", "wayback", "pot", "parley", "turn", "twist", "reserve", "spared", "nemesis", "grudge", "boss_knows", "keeper", "left_one", "yield", "left_killed", "structure_down", "boss_kill", "trace", "find", "camp", "last_kill", "chain", "fusion", "awaken", "refusal", "guard", "stair_held", "stair_fell", "sign", "weapon_own", "part", "mended", "scavenge", "throws", "flask", "shatter", "panic", "phase", "ambush_sprung", "ambush", "shop", "evac"]
 const MAX_MARKS: int = 7
 
 var report: Dictionary
@@ -69,6 +69,8 @@ func _ready() -> void:
 	if report.has("wayback"):
 		right.add_child(UiKit.section(str(report["wayback"]["title"])))
 		right.add_child(UiKit.para(str(report["wayback"]["text"]), 15, UiKit.PAPER))
+	if report.has("twist") and str(report["twist"]["text"]) != "":
+		right.add_child(UiKit.para(str(report["twist"]["text"]), 15, UiKit.PAPER))
 	if report.has("surprise"):
 		right.add_child(UiKit.section(str(report["surprise"]["title"])))
 		right.add_child(UiKit.para(str(report["surprise"]["text"]), 15, UiKit.PAPER))
@@ -225,6 +227,8 @@ static func describe(e: Dictionary) -> Array:
 			return ["alert", "%s panics" % who, UiKit.VIOLET]
 		"phase":
 			return ["crown", "%s rages" % str(e.get("name", "The boss")).get_slice(" ", 0), UiKit.RED]
+		"twist":
+			return ["next", "What was wrong here: %s" % str(Twists.table()["kinds"][e["what"]]["knows"]), UiKit.GOLD]
 		"turn":
 			return ["next", str(Turn.table()["kinds"][e["what"]]["mark"]), UiKit.GOLD]
 		"reserve":

@@ -190,6 +190,7 @@ var winter: Dictionary = {}              # fires, ice and whether it is blowing,
 var shift_rest: float = 0.0              # seconds until somebody can call the next formation for nothing
 var chained: Dictionary = {}             # id of a chain -> how often it came off
 var turn: Dictionary = {}                # a goal that changes on the way, see Turn
+var twist: Dictionary = {}               # what is wrong with this floor beside who lives there, see Twists
 var mercy: Dictionary = {}               # the order to hold back, see Mercy
 var bench: Dictionary = {}               # who stands at the portal and could step in, see Reserve
 var recording: bool = false              # every order is written down, see Rewatch
@@ -291,7 +292,7 @@ func _formation_place(u: CombatUnit) -> Vector2:
 func _refresh(u: CombatUnit) -> void:
 	var h: HeroData = u.hero
 	h.forget_sums()
-	var broken: bool = h.weapon_broken() or u.scavenged != ""
+	var broken: bool = h.weapon_broken() or u.scavenged != "" or u.special_cd.has("bare")
 	var w: Dictionary = hand_row(u)
 	u.style = w["style"]
 	u.swing = w["anim"]
@@ -320,7 +321,7 @@ func _refresh(u: CombatUnit) -> void:
 static func hand_row(u: CombatUnit) -> Dictionary:
 	if u.scavenged != "":
 		return u.borrowed if not u.borrowed.is_empty() else Tables.table("floors_1_20")["scavenged"][u.scavenged]
-	return u.hero.weapon_row() if not u.hero.weapon_broken() else Tables.table("floors_1_20")["barehanded"]
+	return u.hero.weapon_row() if not u.hero.weapon_broken() and not u.special_cd.has("bare") else Tables.table("floors_1_20")["barehanded"]
 
 
 ## A Knight is only a Knight with a sword in hand, their own or one off the ground.
@@ -335,7 +336,7 @@ static func _sly(u: CombatUnit) -> bool:
 
 ## The kind of weapon in hand, for weak points. "none" when bare.
 static func hand_kind(u: CombatUnit) -> String:
-	return u.hero.weapon["kind"] if not u.hero.weapon_broken() and u.scavenged == "" else str(hand_row(u)["kind"])
+	return u.hero.weapon["kind"] if not u.hero.weapon_broken() and u.scavenged == "" and not u.special_cd.has("bare") else str(hand_row(u)["kind"])
 
 
 ## Whether a kind of weapon fits the gap in a boss's armor: the kind itself, or one that works like it.
@@ -494,6 +495,14 @@ func issue_tactical_arrow(from: Vector2, to: Vector2, target_part_id: String = "
 		ctl.ce = 0.0
 	if mock_side == "monsters":
 		return _order_monsters(from, to.clamp(Vector2(1, 1), bp.size - Vector2(1, 1)))
+	if Twists.swallows(self, from, to, target_part_id, relayed):
+		events.append({"t": "arrow", "from": from, "to": to, "ok": true, "relayed": relayed, "part": "", "who": []})
+		return {"ok": true, "reason": "", "obeyed": [], "refused": {}, "relayed": relayed, "late": ""}
+	return arrow_lands(from, to, target_part_id, relayed)
+
+
+## It is heard. In fog that is a while after it was given, see Twists.
+func arrow_lands(from: Vector2, to: Vector2, target_part_id: String, relayed: bool) -> Dictionary:
 	var goal: Vector2 = to.clamp(Vector2(1, 1), bp.size - Vector2(1, 1))
 	var late: String = Aftermath.too_late(self, from, InterferenceController.ARROW_REACH)
 	var piece: Dictionary = CombatRules.part(self, target_part_id)
@@ -826,6 +835,7 @@ func _step() -> void:
 	_reinforce(dt)
 	_tick_ward(dt)
 	Turn.tick(self, dt)
+	Twists.tick(self, dt)
 	Mercy.tick(self)
 	HandOver.tick(self)
 	Marks.tick(self, dt)
@@ -1309,6 +1319,8 @@ func _think_hero(u: CombatUnit, dt: float) -> void:
 		return
 	var foes: Array[CombatUnit] = Mercy.foes(self, u)
 	if Trace.attend(self, u, dt):
+		return
+	if (u.order_left <= 0.0 or Twists.hands_full(self, u)) and Twists.turn(self, u, foes, dt):
 		return
 	if u.order_left <= 0.0 and Turn.runs(self, u, foes):
 		_advance(u, dt)
@@ -1950,7 +1962,7 @@ func _advance(u: CombatUnit, dt: float) -> void:
 		if to == Vector2.INF or u.pos.distance_to(to) < 0.5:
 			u.set_state("idle")
 		else:
-			_walk(u, to, dt, _shape("march") * WayBack.pace(self))
+			_walk(u, to, dt, _shape("march") * WayBack.pace(self) * Twists.pace(self, u))
 		return
 	var last: bool = next_wave >= bp.enemy_squad_definitions.size()
 	var shape: Vector2 = Vector2((0.6 if u.uid % 2 == 0 else -0.6) + (0.0 if u.style == "melee" else -2.4), (u.uid - 2) * 1.5)
@@ -1984,7 +1996,7 @@ func _think_monster(u: CombatUnit, dt: float) -> void:
 	if u.speed <= 0.0:                   # an egg has no opinions
 		u.set_state("idle")
 		return
-	if NightWatch.think_guard(self, u, dt) or Parley.turn(self, u, dt):
+	if NightWatch.think_guard(self, u, dt) or Parley.turn(self, u, dt) or Twists.mind(self, u, dt):
 		return
 	if u.windup < 0.0 and Salin.foe_turn(self, u, dt):
 		return
@@ -1998,7 +2010,7 @@ func _think_monster(u: CombatUnit, dt: float) -> void:
 		return
 	if WarBand.leaves(self, u, dt):
 		return
-	var foes: Array[CombatUnit] = in_it(0).filter(func(h: CombatUnit) -> bool: return not h.hidden)
+	var foes: Array[CombatUnit] = Twists.prey(self, in_it(0).filter(func(h: CombatUnit) -> bool: return not h.hidden))
 	if u.order_left > 0.0 and u.pos.distance_to(u.order_pos) > 0.7:
 		_walk(u, u.order_pos, dt, 1.15)  # the Master is playing their side of the table
 		return
@@ -2761,6 +2773,8 @@ func _tick_shots(dt: float) -> void:
 
 
 func _shot_lands(s: Dictionary, from: CombatUnit, t: CombatUnit) -> void:
+	if Twists.carries_off(self, s, from, t):
+		return
 	if s["kind"] == "bolt" and from.team == 0:
 		var r: float = float(hand_row(from).get("burst", 1.3)) + from.hero.effect("burst_radius")
 		events.append({"t": "burst", "at": t.pos, "radius": r, "look": "frost" if hand_kind(from) == "wand" else ""})
@@ -2798,7 +2812,7 @@ func _strike(u: CombatUnit, t: CombatUnit, factor: float) -> void:
 		return
 	if u.team == 0:
 		_refresh(u)
-	var dmg: float = u.power * factor * rng.range_f(0.85, 1.15) * (1.0 + Heights.edge(self, u.pos, t.pos))
+	var dmg: float = u.power * factor * rng.range_f(0.85, 1.15) * (1.0 + Heights.edge(self, u.pos, t.pos)) * Twists.blow(self, u, t)
 	if u.team == 1:
 		var row: Dictionary = MonsterFactory.row(u.kind)
 		dmg *= (1.0 + rallied(u)) * Marks.power(self, u) * Echo.presses(self, u)
@@ -2916,6 +2930,7 @@ func _strike(u: CombatUnit, t: CombatUnit, factor: float) -> void:
 	if t.hp <= 0.0:
 		_kill_monster(t, u)
 	else:
+		Twists.struck(self, t)
 		Anatomy.gives(self, t, part, u)
 		LeftBehind.yields(self, t, u)
 		if t.active():
@@ -3277,6 +3292,8 @@ func _walk(u: CombatUnit, goal: Vector2, dt: float, pace: float) -> void:
 		next.x += 0.8 * signf(next.x - u.pos.x if absf(next.x - u.pos.x) > 0.01 else goal.x - u.pos.x)
 		if absf(u.pos.x - path[0].x) > 1.6:
 			next.x = path[0].x
+	if not twist.is_empty():
+		next = Twists.round_it(self, u, next)
 	var step: float = u.speed * pace * dt * float(bp.air.get("pace", 1.0)) * (CHILLED if float(u.special_cd.get("chilled", 0.0)) > 0.0 else 1.0) * Lands.wading(self, u)
 	for m: Vector3 in bp.mud:
 		if u.pos.distance_to(Vector2(m.x, m.y)) < m.z and not u.boss and not (u.team == 0 and bought.has("basic_riding")):
@@ -3289,6 +3306,10 @@ func _walk(u: CombatUnit, goal: Vector2, dt: float, pace: float) -> void:
 	_face(u, next)
 	var before: Vector2 = u.pos
 	u.pos += v.limit_length(step)
+	if Twists.shut(self, before, u.pos):
+		u.pos = before
+		u.set_state("idle")
+		return
 	var round: bool = u.team == 0 and u.panic <= 0.0 and not bp.hazards.is_empty() and float(u.special_cd.get("through", 0.0)) <= 0.0 and _round_the_fire(u, before, goal, next)
 	_keep_inside(u, before)
 	if round and u.pos.distance_to(before) < step * 0.25:
@@ -3435,7 +3456,7 @@ func _check_end(dt: float) -> void:
 		return                           # over when nobody is left up here, however quiet it is
 	if in_it(1).is_empty():
 		quiet += dt
-		if next_wave >= bp.enemy_squad_definitions.size() and (bp.ward.is_empty() or _ward_stands() and ward_home()) and quiet > 1.6 and (quiet > MOURN_WAIT or not _mourning()) and not Surprise.waits(self) and not Trace.waiting(self) and not WayBack.holds(self) and not Carry.busy(self):
+		if next_wave >= bp.enemy_squad_definitions.size() and (bp.ward.is_empty() or _ward_stands() and ward_home()) and quiet > 1.6 and (quiet > MOURN_WAIT or not _mourning()) and not Surprise.waits(self) and not Trace.waiting(self) and not Twists.holds(self) and not WayBack.holds(self) and not Carry.busy(self):
 			outcome = "clear"
 			for d: Dictionary in drops:
 				d["taken"] = true
@@ -3455,7 +3476,7 @@ func to_dict() -> Dictionary:
 		"next_wave": next_wave, "quiet": quiet, "reinforce_in": reinforce_in, "rush": rush, "shift_rest": shift_rest, "chained": chained.duplicate(), "outcome": outcome, "timeline": timeline.duplicate(true),
 		"record": record.duplicate(true), "grief": grief, "patrol": bp.patrol, "mission": bp.mission, "plan": plan.duplicate(true), "mock": mock, "mock_side": mock_side,
 		"structures": structures.duplicate(true), "ground_weapons": ground_weapons.duplicate(true), "boss_parts": boss_parts.duplicate(true),
-		"turn": turn.duplicate(), "mercy": mercy.duplicate(),
+		"turn": turn.duplicate(), "twist": twist.duplicate(true), "mercy": mercy.duplicate(),
 		"winter": winter.duplicate(true), "trace": trace.duplicate(true), "tour": tour.duplicate(true), "taken": taken.duplicate(), "bought": bought.duplicate(), "mind": mind.duplicate(true), "night": night.duplicate(true),
 		"mock_heroes": units.filter(func(u: CombatUnit) -> bool: return mock and u.hero != null).map(func(u: CombatUnit) -> Dictionary: return u.hero.to_dict()),
 	}
@@ -3491,6 +3512,8 @@ static func from_dict(d: Dictionary, blueprint: FloorBlueprint, heroes: Dictiona
 	for k: String in ["plan", "mock", "mock_side", "rush", "mind", "trace", "tour", "taken", "night", "shift_rest", "chained", "grudge", "keeper", "mood", "guest", "winter"]:
 		s.set(k, d.get(k, s.get(k)))
 	Explore.restore(s)
+	s.twist = (d.get("twist", {}) as Dictionary).duplicate(true)
+	Twists.restore(s)
 	s.record = (d.get("record", {}) as Dictionary).duplicate(true)
 	s._warned = Aftermath.last_warned(s)
 	for k: String in ["turn", "mercy"]:

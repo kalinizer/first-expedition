@@ -90,6 +90,7 @@ static func due(sim: CombatSimulator) -> bool:
 		if w["goal"]:
 			for o: int in range(all.size() - 1, sim.next_wave, -1):
 				if not all[o]["goal"]:
+					sim.tour["passed"] = int(sim.tour.get("passed", 0)) + 1      # they are still there on the way home, see WayBack
 					all.remove_at(o)
 		sim.tour["order"] = all.map(func(o: Dictionary) -> int: return int(o["no"]))
 		return true
@@ -318,6 +319,8 @@ static func place(sim: CombatSimulator, u: CombatUnit) -> Vector2:
 		return Surprise.place(sim, u)
 	if WayBack.on(sim):
 		return WayBack.place(sim, u)
+	if Twists.leads(sim, u):
+		return Twists.place(sim, u)
 	var room: int = int(sim.tour["aim"])
 	if room < 0:
 		return Vector2.INF

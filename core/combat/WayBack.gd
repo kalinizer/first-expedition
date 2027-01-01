@@ -27,7 +27,7 @@ static func options(sim: CombatSimulator) -> Array:
 
 static func lay(s: GameSession, mission: String) -> void:
 	var sim: CombatSimulator = s.raid
-	if not bool(table()["on"]) or not Explore.on(sim) or mission != "" or sim.bp.floor_number < int(table()["from_floor"]) or sim.taken.has("held"):
+	if not bool(table()["on"]) or not Explore.on(sim) or mission != "" or sim.bp.floor_number < int(table()["from_floor"]) or sim.taken.has("held") or not Twists.leaves_room(sim, "wayback"):
 		return
 	var rng: DeterministicStream = s._next_stream("WAYBACK")
 	if rng.chance(float(table()["chance"])):
@@ -97,6 +97,9 @@ static func _reasons(sim: CombatSimulator) -> Array:
 	var ran: int = sim.units.filter(func(m: CombatUnit) -> bool: return m.team == 1 and m.gone and not m.dead and not m.special_cd.has("spared")).size()
 	if ran > 0:
 		out.append({"text": str(why["ran"]["text"]).format({"n": ran}), "n": mini(ran * int(why["ran"]["n"]), int(why["ran"]["most"]))})
+	var passed: int = int(sim.tour.get("passed", 0))
+	if passed > 0:                       # whoever was left standing beside the way in stands beside the way out
+		out.append({"text": str(why["passed"]["text"]).format({"n": "One band" if passed == 1 else "%d bands" % passed}), "n": mini(passed * int(why["passed"]["n"]), int(why["passed"]["most"]))})
 	if Mercy.spared(sim) > 0:
 		out.append({"text": str(why["mercy"]["text"]), "n": int(why["mercy"]["n"])})
 	if bool(sim.tour.get("warned", false)):

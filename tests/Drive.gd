@@ -192,6 +192,14 @@ func _step(t: String, gs: Node) -> void:
 				await process_frame
 			if Time.get_ticks_msec() >= limit:
 				printerr("TIMEOUT waiting for ", t)
+		"twist":                        # the next floor has this one
+			load("res://core/tower/Twists.gd").set("asked", w[1])
+			if w.size() > 2:         # twist bell 6: and up they go
+				print("  ", gs.start_expedition(int(w[2]), load("res://tests/cases/TestCase.gd").call("ids", gs.session), gs.session.heroes[0].hero_id))
+				_main.call("_leave_base")
+				_main.call("_through_the_door")
+		"beside":                       # puts the squad so many metres before what is wrong with this floor: beside at 6
+			load("res://tests/TwistTrialRun.gd").call("beside", gs.session.raid, w[1], float(w[2]))
 		"fight":                        # the bot plays the raid that is on screen, in real time
 			var bot: Object = load("res://tests/Bot.gd").new(gs.session, true)
 			while gs.session.raid != null and gs.session.raid.outcome == "":

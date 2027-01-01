@@ -2232,6 +2232,8 @@ func floor_preview(floor_num: int, leader_id: String = "", mission: String = "",
 	var leader: HeroData = hero(leader_id)
 	if bp != null and (leader == null or not leader.is_anomaly):
 		bp.enemy_squad_definitions.assign(bp.enemy_squad_definitions.filter(func(w: Dictionary) -> bool: return not w["ambush"]))
+	if bp != null and mission == "" and maps and not two_stairs and Twists.known(self, floor_num) != "":
+		bp.intro = "%s %s" % [bp.intro, Twists.known(self, floor_num)]
 	return bp
 
 
@@ -2301,12 +2303,13 @@ func _set_up_raid(floor_num: int, people: Array[HeroData], leader_id: String, st
 			Ties.ordered(self, h, "tower", {"floor": floor_num})
 		Ground.lay(self)
 		Wild.lay(self)
+		Twists.lay(self, mission)
 		Surprise.lay(self, mission)
 		Pairs.bring(self)
 		Pot.bring(self)
 		Errands.wait_for(self, mission)
 		Keepers.wait_for(self, mission)
-		if Turn.fits(raid.bp):
+		if Turn.fits(raid.bp) and raid.twist.is_empty():
 			Turn.draw(raid, _next_stream("TURN"))
 		Mercy.remember(self, DeterministicStream.derive(root, "MERCY", int(cursors["RAID"])))
 		Parley.lay(self)
@@ -2409,7 +2412,7 @@ func combat_shop() -> Array[Dictionary]:
 		row["id"] = id
 		row["shelf"] = str(Tables.table("workshop")["in_the_tower"].get(id, ""))
 		row["in_stock"] = int(citadel.stock.get(row["shelf"], 0))
-		row["price"] = 0 if row["in_stock"] > 0 or row.get("made", false) else int(row["gems"])
+		row["price"] = 0 if row["in_stock"] > 0 or row.get("made", false) else Twists.price(raid, int(row["gems"]))
 		row["empty"] = row["in_stock"] <= 0 and row.get("made", false)
 		row["locked"] = raid.shop_use(id) if raid != null else ""
 		out.append(row)
@@ -2786,6 +2789,7 @@ func finish_expedition() -> Dictionary:
 	Pot.bring_home(self, r)
 	Cache.bring_home(self)
 	Surprise.bring_home(self, r)
+	Twists.bring_home(self, r)
 	Parley.bring_home(self, r)
 	Mercy.bring_home(self, r)
 	var word: String = Nemesis.after(self, r)

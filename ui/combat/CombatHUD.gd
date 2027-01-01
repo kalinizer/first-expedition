@@ -783,6 +783,8 @@ static func objective(s: CombatSimulator) -> String:
 		return "%s, %s" % [where, Turn.row(s)["goal"]]
 	if Trace.waiting(s):
 		return "%s, quiet now" % where
+	if Twists.goal(s) != "":
+		return "%s, %s" % [where, Twists.goal(s)]
 	if WayBack.on(s):
 		return "%s won, %s" % [where, "the way home" if foes == 0 else "%d in the way" % foes]
 	if s.bp.mission_mode == "Boss":

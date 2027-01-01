@@ -18,6 +18,7 @@ const PLAIN: Dictionary = {"grass": Color("6f7a45"), "soil": Color("7d6548"), "r
 var world: Dictionary = {}                  # what the account's own world makes of this floor, see TowerWorld. {} in old accounts
 var light: Dictionary
 var env: Environment
+var water: MeshInstance3D = null          # the sheet of it, where there is any: on some floors it climbs, see TwistView
 var fires: Array[Dictionary] = []           # {at, size, kind: "torch" | "camp" | "brazier"}: the view animates the flames
 var crows: Array[Vector3] = []              # where crows sit until something loud happens
 var shadow_lean: Vector2                    # where the top of a one metre tall thing falls
@@ -102,7 +103,8 @@ static func build(host: Node3D, bp: FloorBlueprint, hour: float, from: Dictionar
 	s._sow(host)
 	host.add_child(s._mist())
 	if bp.water > 0.0 or s.scape != null and bp.land.solid.has(Country.WATER):
-		host.add_child(s._water())
+		s.water = s._water()
+		host.add_child(s.water)
 	if not from.is_empty():
 		host.add_child(TowerScenery.air(s))
 	if bp.weather in ["rain", "fog"]:

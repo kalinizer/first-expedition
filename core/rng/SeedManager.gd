@@ -22,6 +22,7 @@ const STREAMS: Dictionary = {
 	"WEEK": 117,                               # by hour: carts, the long supper, the day of rest. See Week
 	"BESTIARY": 118,                           # by hour: who draws a new kind of enemy. See Bestiary
 	"WEEKLY": 119,                             # by week, from a root of its own: the floor that is the same for all. See Weekly
+	"TWIST": 122,                              # by floor: what is wrong with it beside who lives there. See Twists
 	"GOING": 121,                              # by hero: where they go through the last door. See GoingHome
 	"WORKS": 120,                              # by hour: small works, and old stories at the fire. See SmallWorks, Earlier
 	"LOSS": 114,                               # by person, place or dead: what loss leaves behind. See data/loss.json
