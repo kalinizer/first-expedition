@@ -11,6 +11,7 @@ static func go(tree: SceneTree) -> void:
 	await tree.process_frame
 	room.set_process(false)
 	room.msaa_3d = Viewport.MSAA_2X
+	room.people.patient = false          # or the lighter copy keeps the last clothes until the next are sewn
 	for step: String in a[1].split(";"):
 		var p: PackedStringArray = step.split(":")
 		p.resize(8)

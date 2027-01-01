@@ -17,7 +17,7 @@ const FIELDS: Array = [
 	["main", "Dyes", "Main cloth", "color", "CLOTHS"], ["second", "Dyes", "Borders", "color", "CLOTHS"], ["lining", "Dyes", "Lining", "color", "CLOTHS"], ["leather", "Dyes", "Leather", "color", "LEATHERS"],
 	["metal", "Dyes", "Trim", "color", "METALS"], ["under", "Dyes", "Shirt, trousers", "color", "CLOTHS"], ["steel", "Dyes", "Plates", "color", "METALS"], ["finish", "Dyes", "Cloth", "pick", ["wool", "satin", "silk"]],
 	["sword", "Extras", "Sword", "pick", ["vigil", "ember", "reed"]], ["glow", "Extras", "Stone and runes", "color", "GLOWS"], ["ears", "Extras", "Earrings", "pick", ["none", "drops"]], ["circlet", "Extras", "Circlet", "pick", ["none", "worn"]], ["patch", "Extras", "Eyepatch", "pick", ["none", "worn"]],
-	["kind", "", "Kind of face", "pick", ["classic", "cool", "fierce", "gentle", "mature"]],          # kept for whole faces to choose from, not offered yet. New fields come last, so that older texts still read
+	["kind", "Face", "Kind of face", "pick", ["classic", "cool", "fierce", "gentle", "mature"]],          # a whole face to start from, see KINDS in tools/hero/face.py. New fields come last, so that older texts still read
 	["body", "", "", "pick", ["man", "woman"]],          # belongs to who they are, so no page offers it
 ]
 const HAIRS: Array = ["17161d", "2a2530", "3d2a22", "6b452c", "a8743c", "dcb878", "ece6da", "b9c2d6", "8a1f2a", "c4523a", "26335f", "4a6fb4", "2f6a68", "5b3a82", "c98aa8", "6c7a4a"]
@@ -183,6 +183,7 @@ static func born(visual: Dictionary) -> PackedByteArray:
 	for w: Array in [["jaw_wide", "jaw", 0.6], ["jaw_long", "long", 0.6], ["chin_sharp", "chin_wide", -0.5], ["cheek_lean", "cheek_full", -0.6], ["face_slim", "wide", -0.6], ["eye_big", "eyes", 0.5], ["eye_narrow", "eyes_open", -0.5], ["eye_tilt", "tilt", 0.6],
 			["eye_apart", "gap", 0.5], ["brow_high", "brow", 0.5], ["brow_tilt", "brow_tilt", 0.5], ["nose_long", "nose", 0.5], ["nose_high", "nose_out", 0.5], ["mouth_wide", "mouth", 0.5], ["mouth_high", "mouth_high", 0.5]]:
 		put(out, w[0], 128 + roundi(127.0 * clampf(Dna.slide(g, w[1]) * float(w[2]), -1.0, 1.0)))
+	put(out, "kind", int(g[Dna.place("seed")]) % list_of("kind").size())          # which of the whole faces. By the seed of their face alone, so that a haircut makes nobody else of them
 	var cut: String = Dna.pick(g, "hair")
 	put(out, "hair", (list_of("hair") as Array).find({"crop": "fringe", "spiky": "shag", "shag": "shag", "open": "parted", "curtains": "parted", "swept": "parted", "undercut": "parted", "receding": "parted", "curly": "shag", "pony": "tied", "bun": "tied", "topknot": "tied",
 		"braid": "tied", "half": "tied", "long": "long", "waves": "long", "hime": "long", "bob": "bob", "lob": "bob"}.get(cut, "wolf")))
@@ -303,13 +304,22 @@ static func own(k: LiveFigures.Kind, man: LiveFigures.Kind, names: Array[String]
 static func _moved(a: Array, by: Dictionary, d: PackedByteArray, feel: String) -> Array:
 	var at: PackedVector3Array = (a[Mesh.ARRAY_VERTEX] as PackedVector3Array).duplicate()
 	for shape: String in by:
-		var much: float = float(shape == "kind_" + pick(d, "kind")) if shape.begins_with("kind_") else slide(d, shape) if place(shape) >= 0 else 1.0 if shape == feel and shape != "" else 0.0
+		var much: float = float(shape == "kind_" + pick(d, "kind")) if shape.begins_with("kind_") else float(feel == "blink" and shape == "shut_" + pick(d, "kind")) if shape.begins_with("shut_") else slide(d, shape) if place(shape) >= 0 else 1.0 if shape == feel and shape != "" else 0.0
 		if absf(much) > 0.004:
 			var to: PackedVector3Array = by[shape]
 			for i: int in at.size():
 				at[i] += to[i] * much
 	a = a.duplicate()
 	a[Mesh.ARRAY_VERTEX] = at
+	var lids: String = "shut_" + pick(d, "kind")
+	if by.has(lids) and a[Mesh.ARRAY_CUSTOM0] is PackedFloat32Array:          # how far each corner goes when they blink
+		var down: PackedFloat32Array = (a[Mesh.ARRAY_CUSTOM0] as PackedFloat32Array).duplicate()
+		var more: PackedVector3Array = by[lids]
+		for i: int in more.size():
+			down[i * 3] += more[i].x
+			down[i * 3 + 1] += more[i].y
+			down[i * 3 + 2] += more[i].z
+		a[Mesh.ARRAY_CUSTOM0] = down
 	return a
 
 

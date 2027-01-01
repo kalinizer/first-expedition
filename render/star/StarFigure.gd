@@ -147,6 +147,13 @@ func wear(d: PackedByteArray) -> void:
 		_shape("kind_" + k, float(k == StarLook.pick(d, "kind")))
 
 
+## Lids down, and where the lids of this kind of face meet.
+func _shut(much: float) -> void:
+	_shape("blink", much)
+	for k: String in StarLook.list_of("kind"):
+		_shape("shut_" + k, much * float(k == StarLook.pick(look, "kind")))
+
+
 func _shape(called: String, much: float) -> void:
 	for n: String in ["face", "white", "iris", "shine", "lash", "line", "brow", "mouth"]:
 		var m: MeshInstance3D = _meshes[n]
@@ -168,6 +175,7 @@ func feel_now(shapes: Dictionary) -> void:
 	_feels = shapes.duplicate()
 	for s: String in shapes:
 		_shape(s, shapes[s])
+	_shut(float(shapes.get("blink", 0.0)))
 
 
 func _process(delta: float) -> void:
@@ -180,7 +188,7 @@ func _process(delta: float) -> void:
 	for s: String in all:
 		_feels[s] = move_toward(float(_feels.get(s, 0.0)), float(_wanted.get(s, 0.0)), delta * 5.0)
 		_shape(s, _feels[s])
-	_shape("blink", clampf(maxf(shut, float(_feels.get("blink", 0.0))), 0.0, 1.0))
+	_shut(clampf(maxf(shut, float(_feels.get("blink", 0.0))), 0.0, 1.0))
 
 
 ## Stands exactly as this body does.

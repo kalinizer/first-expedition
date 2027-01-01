@@ -1,6 +1,6 @@
 """Tries several faces at once, without building anything: painted colours, flat light, from the front and from the side. About five seconds for each.
     HERO=woman MPFB_DATA=x tools/hero/.venv/bin/python tools/hero/try_faces.py out.png 'as_now={}' 'softer={"jaw_wide":0.5,"chin_sharp":-0.8}' 'other={"base":"Victoria_Rubin"}'
-What can be named is in face.py (warp). "base" starts from another of the samples, "look" is a haircut."""
+What can be named is in face.py (warp). "base" starts from another of the samples, "kind" is one of its KINDS, "look" is a haircut."""
 import sys,json,math,os; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 import numpy as np,bpy; from PIL import Image; from multiprocessing import Pool
 import face,hair; from vrm import Vrm
@@ -29,7 +29,7 @@ def one(a):
 if __name__=="__main__":
     A=[x.partition("=") for x in sys.argv[2:]]; J=[]
     for n,_,j in A:
-        h=json.loads(j); look=h.pop("look","long" if HER else "fringe"); b=h.pop("base","Sendagaya_Shino" if HER else "Sakurada_Fumiriya"); J+=[(h,0,look,b),(h,32,look,b)]
+        h=json.loads(j); h={**face.KINDS.get(h.pop("kind",""),{}),**h}; look=h.pop("look","long" if HER else "fringe"); b=h.pop("base","Sendagaya_Shino" if HER else "Sakurada_Fumiriya"); J+=[(h,0,look,b),(h,32,look,b)]
     with Pool(2) as p: R=p.map(one,J,chunksize=1)
     c=3; o=Image.new("RGB",(920*c,460*math.ceil(len(A)/c)))
     for i,r in enumerate(R): o.paste(r,((i//2%c)*920+(i%2)*460,i//2//c*460))

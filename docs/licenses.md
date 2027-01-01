@@ -27,7 +27,7 @@ The finely made heroes (`assets/star`, made by `tools/hero`) wears clothes, armo
 
 | What | Source | Author | Licence |
 |---|---|---|---|
-| Face with its expressions, the upper neck, skin and eye pictures, and the cap | Sakurada_Fumiriya (men) and Sendagaya_Shino (women), sample models of VRoid Studio, `licenseName` CC0 in the file itself | pixiv Inc., VRoid Project | CC0 1.0 |
+| Face with its expressions, the upper neck, skin and eye pictures, and the cap | Sakurada_Fumiriya (men) and Sendagaya_Shino (women); the shapes only of Darkness_Shibu, Sendagaya_Shibu and Vita for other women's faces (`KINDS` in `tools/hero/face.py`), sample models of VRoid Studio, `licenseName` CC0 in the file itself | pixiv Inc., VRoid Project | CC0 1.0 |
 | The body under the clothes, `tools/hero/flesh.py` | [MakeHuman base mesh and targets](https://static.makehumancommunity.org/), through MPFB | MakeHuman Community | CC0 1.0 |
 | All locks of hair, chosen, moved and cut by `tools/hero/hair.py` | HairSample_Male, Sakurada_Fumiriya, Sendagaya_Shino, Darkness_Shibu, Victoria_Rubin and Vita, sample models of VRoid Studio, marked CC0 in the files themselves | pixiv Inc., VRoid Project | CC0 1.0 |
 

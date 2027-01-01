@@ -1,7 +1,7 @@
 """Builds assets/star (a man) or, with HERO=woman, assets/star/her: one finely made person with everything they can wear, on the game's own skeleton.
 Run build.py, which starts this for both and then poses.py. HEROES_HANDOFF.md says how it all fits together."""
 import sys,os,time; HERE=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,HERE)
-from fit import *; from face import grow,warp,paint,iris,CHOICES,EASY; from out import Out; from cloth import *; from wear import Wear; import flesh,hair
+from fit import *; from face import grow,warp,paint,iris,CHOICES,EASY,KINDS,GROWN; from out import Out; from cloth import *; from wear import Wear; import flesh,hair
 from PIL import Image
 HER=WHO=="woman"; DEST=os.path.join(GAME,"assets/star/her/" if HER else "assets/star/"); os.makedirs(DEST,exist_ok=True); T=time.time()
 m=Vrm("Sendagaya_Shino" if HER else "Sakurada_Fumiriya"); f=Fit(m); H=m.at[m.human["head"]]; o=Out(); HJ=f.trunk(H[None])[0]; head=lambda p: f.trunk(np.asarray(p)+H)
@@ -13,14 +13,24 @@ def finer(v,t,uv,n,morph,w):
     nm=n[a]+n[b]; nm/=np.maximum(np.linalg.norm(nm,axis=1),1e-9)[:,None]; half=lambda q:(q[a]+q[b])/2
     tt=np.concatenate([np.stack([t[:,0],ix[:,0],ix[:,2]],1),np.stack([ix[:,0],t[:,1],ix[:,1]],1),np.stack([ix[:,2],ix[:,1],t[:,2]],1),ix]); return np.concatenate([v,mids(v)]),tt,np.concatenate([uv,half(uv)]),np.concatenate([n,nm]),{k:np.concatenate([x,half(x)]) for k,x in morph.items()},{k:np.concatenate([x,half(x)]) for k,x in w.items()}
 save=lambda im,n: im.save(DEST+n+".png"); SMALL=[]; PICS={}          # SMALL: the same for the lighter copy that fights, (name, kind, share of the triangles to keep, what Out.add takes)
+OTHER={b:Vrm(b) for b in {k.get("base") for k in KINDS.values()} if b}; OTHERS={b:(x.parts(["FACE","EYE","SKIN"]),x.at[x.human["head"]]) for b,x in OTHER.items()}
+def kind(n,q,t,k,shape=None):
+    """Where the points of this piece lie in one of the other faces. The same points, or it would be a crumpled paper."""
+    k=dict(k); b=k.pop("base",None); how={**GROWN,**k}
+    if b is None: return grow(q+(shape if shape is not None else 0),how)
+    P,h=OTHERS[b]; c=[x for x in P if x==n] or [x for x in P if next(y for z,y in SHORT if z in x)==next(y for z,y in SHORT if z in n) and "EyeExtra" not in x]; assert len(c)==1,(n,b,c); x=P[c[0]]
+    assert len(x["v"])==len(q) and (x["tris"]==t).all(),(n,b,len(x["v"]),len(q)); own=next((y for z,y in x["morph"].items() if shape is not None and z.endswith(EASY["blink"])),0); return grow(x["v"]-h+own,how)
 SHORT=[("Brow","brow"),("Mouth","mouth"),("Iris","iris"),("Highlight","shine"),("White","white"),("lash","lash"),("line","line"),("_Face_00_SKIN","face"),("Body","body")]; 
 for n,p in m.parts(["FACE","EYE","SKIN"]).items():
     if "EyeExtra" in n: continue
     k=next(b for a,b in SHORT if a in n); im=m.image(p["mat"]).convert("RGBA")
     if k=="body":
         hv=f.points(p["v"],p["bones"],p["w"]); ht=p["tris"]; hw=f.weights(p["bones"],p["w"]); huv=p["uv"]; SKIN=im.convert("RGB").resize((1024,1024),Image.LANCZOS); BUMP=m.image(p["mat"],"_BumpMap").convert("RGB").resize((1024,1024)); ok=(hv[:,2]>1.47)&(np.abs(hv[:,0])<.10); NK=ht[ok[ht].all(1)]; continue
-    q=p["v"]-H; a=grow(q); base=f.trunk(a+H); mo={c:f.trunk(a+warp(c,a)+H)-base for c in CHOICES}; nn=normals(base,p["tris"])
+    q=p["v"]-H; a=grow(q); base=f.trunk(a+H); mo={c:f.trunk(a+warp(c,a)+H)-base for c in CHOICES}; mo|={"kind_"+c:f.trunk(kind(n,q,p["tris"],x)+H)-base for c,x in KINDS.items()}; nn=normals(base,p["tris"])
     for c,t in EASY.items(): x=next((y for z,y in p["morph"].items() if z.endswith(t)),None); mo[c]=f.trunk(grow(q+x)+H)-base if x is not None else base*0
+    x=next((y for z,y in p["morph"].items() if z.endswith(EASY["blink"])),None)
+    for c,y in KINDS.items():                                # the lids of this kind meet somewhere else: what is missing from the one blink there is, when this kind shuts its eyes
+        mo["shut_"+c]=f.trunk(kind(n,q,p["tris"],y,x)+H)-base-mo["kind_"+c]-mo["blink"] if x is not None else base*0
     if k=="mouth":          # the upper teeth stay with the skull when a mouth opens, so that they show under the lip
         up=(p["uv"][:,0]<.5)&(p["uv"][:,1]<.25)
         for c,z in dict(open=-.0028,angry=0 if HER else -.0020,joy=-.0035,wide=-.0028).items(): mo[c][up]+=[0,-.0012,z]
@@ -106,7 +116,7 @@ save(art,"small_face"); save(Image.fromarray(P.reshape(1024,4,1024,4,4).mean((1,
 for n,kind,keep,(a,b,c,ww,*col),mo,nor in SMALL:
     col=col[0].copy() if col else np.ones((len(a),4)); col[:,2]=(kind+.5)/16; c=np.array(c,float)
     if n in at_: x,y,z=at_[n]; c=np.clip(c,.004,.996)*z/[1024,512]+[x/1024,y/512]
-    if mo: mo={k:m_ for k,m_ in mo.items() if k in CHOICES or k in("blink","angry","sad","wide","smile","grim")}
+    if mo: mo={k:m_ for k,m_ in mo.items() if k in CHOICES or k.startswith(("kind_","shut_")) or k in("blink","angry","sad","wide","smile","grim")}
     ob=s.add(n,a,b,c,ww,"small",color=col,morphs=mo,nor=nor)
     if keep<1:
         d=ob.modifiers.new("d","DECIMATE"); d.ratio=keep; d.use_collapse_triangulate=True; bpy.context.view_layer.objects.active=ob; ob.select_set(True); bpy.ops.object.modifier_move_to_index(modifier="d",index=0); bpy.ops.object.modifier_apply(modifier="d"); ob.select_set(False)

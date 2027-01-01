@@ -37,12 +37,34 @@ def warp(name,p):
     elif name=="brow_thick": k=g(a-.036,.040)*g(z-.084,.022)*front(p); d[:,2]=(z-.084)*.55*k
     elif name=="chin_out": k=g(x,.024)*g(z+.042,.018)*front(p); d[:,1]=-.0045*k
     elif name=="midface": d[:,2]=-.0055*np.clip((.046-z)/.03,0,1)*np.clip((z+.09)/.05,0,1)                                      # further from the eyes to the mouth
+    # and these make the kinds of face, see KINDS
+    elif name=="cheek_wide": k=g(z-.018,.022)*g(a-.066,.030)*front(p); d[:,0]=s*.0052*k; d[:,1]=-.0012*k                           # cheekbones that show
+    elif name=="nose_wide": k=g(x,.016)*g(z-.021,.013)*front(p); d[:,0]=x*.75*k
+    elif name=="nose_bump": k=g(x,.0075)*g(z-.043,.011)*front(p); d[:,1]=-.0042*k
+    elif name=="mouth_up": k=g(a-.020,.011)*g(z+.004,.011)*front(p); d[:,2]=.0026*k                                                # corners up, or down below nought
+    elif name=="lid_heavy": k=eye(p,.034,.016)*np.clip((z-EZ+.002)/.008,0,1); d[:,2]=-.0042*k                                      # only the upper lid, and the lower one stays
+    elif name=="eye_round": k=eye(p,.022,.020); d[:,2]=(z-EZ)*.26*k; d[:,0]=-(x-s*EX)*.10*k
+    elif name=="brow_arch": k=g(a-.036,.040)*g(z-.084,.017)*front(p); d[:,2]=(.0045*g(a-.044,.012)-.0012)*k
+    elif name=="brow_near": k=g(a-.036,.040)*g(z-.084,.017)*front(p); d[:,0]=-s*.0050*k
+    elif name=="chin_wide": k=g(z+.044,.017)*front(p); d[:,0]=x*.55*k; d[:,2]=.0012*k*g(x,.02)
     else: raise KeyError(name)
     return d
 CHOICES=["jaw_wide","jaw_long","chin_sharp","cheek_lean","eye_big","eye_narrow","eye_tilt","eye_apart","eye_high","nose_long","nose_high","mouth_wide","mouth_high","brow_high","brow_tilt","face_slim"]
 FIRST=dict(jaw_long=.75,face_slim=.50,cheek_lean=.8,jaw_wide=.65,chin_sharp=-.35,eye_narrow=.80,eye_tilt=.25,nose_long=.55,nose_high=.9,mouth_wide=.25,ear_small=1.0,brow_high=-.35,eye_big=-.10)          # the face people liked; what follows makes him a few years older, and stops where charm would go
-HERS=dict(jaw_long=.40,face_slim=.35,cheek_lean=.20,jaw_wide=.25,chin_sharp=-.45,eye_narrow=.48,eye_tilt=.38,nose_long=.10,nose_high=.30,mouth_wide=.0,ear_small=.8,brow_high=.10,eye_big=-.10)          # a grown woman, softer
+HERS=dict(jaw_long=1.2,face_slim=.6,cheek_lean=.8,jaw_wide=.25,chin_sharp=-.45,eye_narrow=1.2,eye_tilt=.7,nose_long=.45,nose_high=.7,mouth_wide=.0,ear_small=.8,brow_high=.10,eye_big=-1.0,midface=.8,brow_thick=.5,ridge=.4)          # a grown woman: what ages her is the way from the eyes to the mouth and lids that do not stand wide open
 GROWN={**(HERS if os.environ.get("HERO")=="woman" else {**FIRST,**dict(jaw_long=1.0,chin_out=.35,brow_thick=.6,eye_big=-.28,midface=.25)}),**json.loads(os.environ.get("FACE","{}"))}
+# Kinds of face, so that people are told apart by more than their hair: what differs from the grown face, and for women also whose sample it starts from
+# (the same points, so that it can be a shape of the same mesh). Vivi and Victoria_Rubin are left out: they look too young however they are grown.
+KINDS=dict(
+    cool=dict(base="Darkness_Shibu",lid_heavy=.6,eye_tilt=.8,face_slim=1.1,chin_sharp=.0,nose_high=1.1,brow_tilt=.3,brow_thick=.0,brow_arch=-.5,mouth_wide=-.2,lips_full=.8,eye_narrow=1.0),
+    fierce=dict(base="Sendagaya_Shibu",brow_tilt=.8,brow_thick=.7,brow_high=-.9,brow_arch=-1.1,eye_tilt=.9,eye_narrow=1.1,jaw_wide=.9,chin_wide=.4,cheek_wide=.8,mouth_wide=.8,mouth_up=-.3,nose_bump=.4),
+    gentle=dict(base="Sendagaya_Shibu",eye_tilt=-.25,eye_narrow=.9,brow_tilt=-.5,brow_high=.1,brow_thick=.6,brow_arch=-.8,jaw_wide=.7,cheek_lean=.2,mouth_up=1.0,mouth_wide=.3,nose_wide=.6,nose_long=.2,chin_sharp=-.9,lips_full=1.2,face_slim=.3),
+    mature=dict(base="Vita",jaw_long=1.5,midface=1.2,cheek_lean=1.5,cheek_wide=.9,lid_heavy=.4,nose_long=1.1,nose_high=1.1,nose_bump=.8,brow_tilt=.2,brow_thick=.5,brow_high=-.3,brow_arch=-.7,eye_narrow=1.3,eye_tilt=.4,eye_apart=-.6,mouth_wide=-.3),
+) if os.environ.get("HERO")=="woman" else dict(
+    cool=dict(face_slim=.9,jaw_wide=.1,chin_sharp=.15,lid_heavy=.9,eye_tilt=.6,nose_high=1.3,nose_long=.8,brow_thick=.0,brow_high=.2,mouth_wide=-.3,jaw_long=1.1),
+    fierce=dict(jaw_wide=1.15,chin_wide=.6,chin_out=1.0,brow_thick=1.9,brow_tilt=.6,brow_high=-.9,brow_near=.4,ridge=.8,nose_wide=.9,nose_bump=.8,mouth_wide=.6,mouth_up=-.7,eye_big=-.6,cheek_wide=.6,face_slim=.1,jaw_long=.8),
+    gentle=dict(eye_tilt=-.45,eye_round=.5,eye_narrow=.5,brow_tilt=-.55,brow_high=.3,jaw_wide=.35,jaw_long=.6,cheek_lean=.1,mouth_up=1.0,nose_long=.2,nose_wide=.4,chin_sharp=-.6,midface=.1,brow_thick=.9),
+    mature=dict(jaw_long=1.5,midface=1.0,cheek_lean=1.5,cheek_wide=1.0,jaw_wide=.75,lid_heavy=.5,nose_long=1.3,nose_bump=1.2,brow_thick=1.5,brow_tilt=-.2,mouth_wide=.5,mouth_up=-.4,chin_wide=.3,eye_apart=-.6,eye_big=-.45))
 def grow(p,how=GROWN):
     for k,w in how.items(): p=p+w*warp(k,p)
     return p

@@ -42,6 +42,20 @@ func run() -> void:
 		check(StarLook.read(StarLook.text(set_on)) == set_on and StarLook.SETS[called].keys().all(func(f: String) -> bool: return StarLook.place(f) >= 0), "%s can be worn" % called)
 		check(StarLook.slide(set_on, "jaw_wide") == StarLook.slide(d, "jaw_wide") and not (StarLook.SETS[called] as Dictionary).has("hair"), "%s brings no face along" % called)
 
+	# whole faces: each is there for men and women with a way to shut its eyes, and people are born with all of them
+	for who: String in ["", "her/"]:
+		for file: String in ["man.glb", "star.glb"]:
+			var shapes: Array[String] = _face_shapes(StarLook.AT + who + file)
+			check((StarLook.list_of("kind") as Array).slice(1).all(func(k: String) -> bool: return shapes.has("kind_" + k) and shapes.has("shut_" + k)), "every kind of face is in %s%s" % [who, file])
+	var born: Dictionary = {}
+	for i: int in 60:
+		var v: Dictionary = {"face": 1000 + i * 7, "head": "head_crop", "skin": i % 6, "hair": i % 6}
+		var kind: String = StarLook.pick(StarLook.born(v), "kind")
+		born[kind] = true
+		v["cut"] = "long"
+		if StarLook.pick(StarLook.born(v), "kind") != kind: born["another after a haircut"] = true
+	same(born.size(), 5, "people are born with all five, and a haircut changes nobody's")
+
 	# a body made like a body: detailed and light stand on the same bones, and the lengths are those of a grown man
 	var at: Dictionary = _joints(StarLook.AT + "man.glb")
 	same(at, _joints(StarLook.AT + "star.glb"), "both copies have the same bones")
@@ -110,6 +124,16 @@ static func _joints(path: String) -> Dictionary:
 	var bones: Skeleton3D = one.find_children("*", "Skeleton3D", true, false)[0]
 	for i: int in bones.get_bone_count():
 		out[bones.get_bone_name(i)] = bones.get_bone_global_rest(i).origin.snappedf(0.001)
+	one.free()
+	return out
+
+
+static func _face_shapes(path: String) -> Array[String]:
+	var out: Array[String] = []
+	var one: Node = (load(path) as PackedScene).instantiate()
+	for m: Node in one.find_children("face", "MeshInstance3D", true, false):
+		for i: int in ((m as MeshInstance3D).mesh as ArrayMesh).get_blend_shape_count():
+			out.append(String(((m as MeshInstance3D).mesh as ArrayMesh).get_blend_shape_name(i)))
 	one.free()
 	return out
 
