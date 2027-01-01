@@ -31,6 +31,7 @@ static var _bags: Dictionary = {}      # name -> versions not played yet this ti
 static var _said: Dictionary = {}      # name -> the version played last
 static var _until: int = 0             # something that matters is sounding until then
 static var _held: int = -RETURNS              # there is no music until then
+static var _tune: Array[Dictionary] = []      # notes still to come: {n, at: milliseconds, db}
 static var _loops: Dictionary = {}     # name -> {player, goal, on}
 
 
@@ -39,6 +40,7 @@ static func setup(host: Node) -> void:
 	load_settings()
 	_pool.clear()
 	_loops.clear()
+	_tune.clear()
 	for i: int in VOICES:
 		var p: AudioStreamPlayer = AudioStreamPlayer.new()
 		p.bus = "Effects"
@@ -116,8 +118,22 @@ static func play(sound: String, volume_db: float = 0.0, pitch: float = 1.0) -> v
 	var p: AudioStreamPlayer = _voice()
 	p.stream = load("res://assets/audio/%s.wav" % pick(sound))
 	p.volume_db = volume_db - 4.0
-	p.pitch_scale = pitch * (1.0 if sound.begins_with("star_") or STEADY.has(sound) else randf_range(0.96, 1.04))
+	p.pitch_scale = pitch * (1.0 if sound.begins_with("star_") or sound.begins_with("tune_") or STEADY.has(sound) else randf_range(0.96, 1.04))
 	p.play()
+
+
+## Somebody's own few notes, see Tune.gd. Another tune takes the place of one that is not over.
+static func tune(notes: Array[Dictionary], volume_db: float = 0.0, wait: float = 0.0) -> void:
+	_tune.clear()
+	if muted or mute:
+		return
+	for n: Dictionary in notes:
+		_tune.append({"n": n["n"], "at": Time.get_ticks_msec() + int((wait + float(n["at"])) * 1000.0), "db": volume_db})
+
+
+## The page was turned before it was over.
+static func hush_tune() -> void:
+	_tune.clear()
 
 
 ## A player that has nothing to do, or else the one that is nearest to its end. A bell is not cut off by a footstep.
@@ -179,6 +195,9 @@ static func looping(name: String) -> bool:
 
 ## Fades. Soundscape calls it once a frame.
 static func advance(delta: float) -> void:
+	while not _tune.is_empty() and Time.get_ticks_msec() >= int(_tune[0]["at"]):
+		var n: Dictionary = _tune.pop_front()
+		play("tune_%d" % n["n"], n["db"])
 	for name: String in _loops:
 		var l: Dictionary = _loops[name]
 		var p: AudioStreamPlayer = l["player"]

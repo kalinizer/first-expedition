@@ -34,6 +34,15 @@ static func words(s: GameSession) -> String:
 	return " ".join([p["person"], p["world"]].filter(func(n: Dictionary) -> bool: return not n.is_empty() and not n.get("small", false)).map(func(n: Dictionary) -> String: return n["text"]))
 
 
+## The one thing since yesterday that matters most, for somebody who has just sat down again. Of equals the newest.
+static func changed(s: GameSession) -> String:
+	var best: Dictionary = {}
+	for n: Dictionary in s.notes:
+		if int(str(n["at"]).get_slice(" ", 1)) >= s.clock.day() - 1 and not n.get("small", false) and (best.is_empty() or _weight(n) >= _weight(best)):
+			best = n
+	return str(best.get("text", ""))
+
+
 # ------------------------------------------------------------------ questions
 
 ## Whether an ordinary question may be put this morning. What cannot wait never asks here.

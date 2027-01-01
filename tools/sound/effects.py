@@ -204,6 +204,10 @@ def victory(i): return mix(horn("D2", .35, 0, 1), horn("D2", .35, .16, 1, 1.26),
 @sound(-17)
 def defeat(i): return mix(*[cut("cello__susvib_D2_v1_1", 0, d, g, p, at, 40, 3000, "blow", .5, .1) for p, at, d, g in ((1, 0, 1.6, 1), (1.19, 0, 1.6, .8), (.94, .95, 2.6, 1), (1.12, .95, 2.6, .8), (1.41, .95, 2.6, .6))], cut(drum(1), 0, .8, .8, .8, .95))
 
+# The notes of a person's own tune, see core/hero/Tune.gd. There is no B among the recordings: it is the A, a little faster
+@sound(-20, 7)
+def tune(i): return note(["D4", "E4", "F#4", "A4", "A4", "D5", "E5"][i - 1], 2.2, pitch=1.1225 if i == 5 else 1.0)
+
 # ------------------------------------------------------------------ hands, iron, doors
 @sound(-26, 3)
 def tap(i): return cut(["vsco_wood_click_mp", "vsco_wood_click2_mp", "vsco_wood_click3"][i - 1], 0, .06, 1, 1.1)

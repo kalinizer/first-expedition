@@ -555,6 +555,12 @@ func _name_doors() -> void:
 
 
 ## One useful thing, chosen from what is actually true right now.
+## The first thing said when the game is opened: what is new since yesterday, and what waits. One line each, no more.
+func opening(first: String) -> String:
+	var changed: String = Today.changed(GameState.session)
+	return " ".join([first, changed if changed != "" else "Nothing happened that you need to know.", _advice()])
+
+
 func _advice() -> String:
 	var s: GameSession = GameState.session
 	if s.heroes.is_empty():

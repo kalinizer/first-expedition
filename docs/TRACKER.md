@@ -8,9 +8,9 @@ Audit of `docs/BUILD_LIST.md` against the code at commit `3a88ac2` (branch `agen
 
 | State | Count |
 |---|---|
-| done | 6 |
+| done | 8 |
 | partly | 110 |
-| missing | 189 |
+| missing | 187 |
 | blocked | 12 |
 | needs redesign | 0 |
 | total | 317 |
@@ -85,7 +85,7 @@ All 25 are size S in BUILD_LIST and are `partly` here. The list says only what i
 | 30 | Last three seconds again from a friend's eyes, after the fight | partly | core/combat/Rewatch.gd (137), ui/combat/RewatchHUD.gd (126), tests/cases/x_rewatch.gd; friend's eyes camera not found; unsure | 233 | core/combat/Rewatch.gd, ui/combat/RewatchHUD.gd, render/motion/MotionView.gd | Finish a fight; open rewatch; check it shows the last 3 s and from whose view |
 | 31 | Floors that remember: your dead, broken walls, what you left | partly | core/tower/Remnants.gd (138), core/tower/LeftBehind.gd (216), core/tower/Grudge.gd, render/arena/Ruins.gd; broken walls not verified | 159 | core/tower/Remnants.gd, core/tower/LeftBehind.gd, render/arena/Ruins.gd | Die on a floor, come back; check your dead and a broken wall appear |
 | 32 | Bosses with an entrance, a voice, and a slow death | partly | Boss data in core/tower/TowerGenerator.gd:32 (intro field); entrance, voice, slow death not located (searched intro and entrance in core, render: only Wilds.gd lines) | 9 | core/tower/TowerGenerator.gd, data/floors_1_20.json, core/combat/CombatSimulator.gd | Reach a boss; check for an intro, a voice line, and a slow end |
-| 33 | A short tune for each hero, at summoning and at death | missing | nothing found: searched tune, theme_for, lullaby; only core/endgame/Seasons.gd:54 tune() (seasons, not heroes) | none | ui/Soundscape.gd, ui/Sound.gd, core/mesh/Minds.gd | Summon and kill a hero; check a tune plays both times |
+| 33 | A short tune for each hero, at summoning and at death | done | core/hero/Tune.gd: six notes per person on recorded hand chimes (CC0), at the summoning card and, slower and without the last note, on the farewell page; x_sound | none | ui/Soundscape.gd, ui/Sound.gd, core/mesh/Minds.gd | Summon and kill a hero; check a tune plays both times |
 | 34 | Music that thins out as the squad falls | missing | nothing found: searched thin, fewer voices; ui/Soundscape.gd is the music file | 33 | ui/Soundscape.gd, ui/Sound.gd, core/combat/CombatSimulator.gd | Kill squad members one at a time; listen for layers dropping |
 | 35 | Saving battery, and 30 pictures a second for weaker phones | partly | render/Pace.gd:18 sets Engine.max_fps = 60; render/Quality.gd (158) has quality levels. 30 fps mode and battery saving not found | 23 | render/Pace.gd, render/Quality.gd, ui/overlays/SettingsOverlay.gd | Add a 30 fps setting; check Engine.max_fps changes; battery effect only on a phone (23) |
 | 36 | Upright, with one hand | missing | nothing found: searched upright in render and ui; only ui/UiKit.gd:411 hairline. Owner: only if testers ask (BUILD_LIST) | 23 | ui/UiKit.gd, Main.gd, render/MasterCamera.gd | Hold a phone upright and tap through the fight; needs testers |
@@ -245,7 +245,7 @@ All 25 are size S in BUILD_LIST and are `partly` here. The list says only what i
 | 190 | Whoever trusts you follows an order faster, and that is the only thing trust does | partly | core/hero/Psyche.gd:40 trust sways how they follow orders; the rule that trust does nothing else not verified | none | core/hero/Psyche.gd, core/hero/Bearing.gd, core/combat/CombatSimulator.gd | Raise trust; time order response in a test |
 | 191 | A hero asks to lead one trip without any orders | missing | nothing found: searched lead without orders | 192 | core/combat/SquadMind.gd, core/combat/Surprise.gd | Ask a hero to lead; check a trip without orders |
 | 192 | You may hand the command to a hero for a floor, and watch what they would do | partly | core/combat/Surprise.gd:116 "the one who leads does what they would do"; handover to a hero by the Master not found | none | core/combat/Surprise.gd, core/combat/SquadMind.gd, ui/hud/OrdersPanel.gd | Hand command; check the hero leads the floor |
-| 193 | One line at the start says what changed since yesterday, and one what waits | missing | nothing found: searched since yesterday, changed since, what waits in ui/overlays and ui/hud | none | ui/hud/EventFeed.gd, ui/overlays/DecisionOverlay.gd, core/ai/Mornings.gd | Start a new day; check two lines at the start |
+| 193 | One line at the start says what changed since yesterday, and one what waits | done | MasterCommandHUD.opening, Today.changed: said on opening a saved game; x_today | none | ui/hud/EventFeed.gd, ui/overlays/DecisionOverlay.gd, core/ai/Mornings.gd | Start a new day; check two lines at the start |
 | 194 | A week has a shape: market, feast, rest day | partly | core/tower/SideDoors.gd:2 one day of the week; core/GameSession.gd:3873 weekly board (rankings); market and rest-day shape not verified | none | core/tower/SideDoors.gd, core/citadel/Market.gd, core/GameSession.gd | Run seven days; check market, feast and rest fall on days |
 | 195 | A book that fills: every kind of enemy drawn by whoever saw it first | partly | core/world/Codex.gd exists (bestiary table) and core/mesh/Minds.gd; drawing by first sighting not verified | none | core/world/Codex.gd, ui/overlays/ArchiveOverlay.gd, data/codex | Fight a new enemy kind; check the book entry says who saw it first |
 | 196 | Same seed for friends, and a comparison of who is still alive | partly | core/world/MultiverseGenerator.gd:2 same seed gives the same worlds; comparison of living people not found | 197 | core/world/MultiverseGenerator.gd, core/SeedManager.core/rng/SeedManager.gd | Two accounts on one seed; check worlds match |

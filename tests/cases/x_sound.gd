@@ -35,6 +35,27 @@ func _versions() -> void:
 	same(Sound.pick("death"), "death", "a sound with one version is that version")
 	same(Sound.versions("star_1"), ["star_1"] as Array[String], "a number in a name is not taken for a version")
 
+	_tunes()
+
+
+## Everybody has a tune, it is theirs, and at the end the last note does not come.
+func _tunes() -> void:
+	var all: Dictionary = {}
+	var fine: bool = true
+	for i: int in 400:
+		var t: Array[Dictionary] = Tune.of("hero_%d" % i, "Somebody %d" % i)
+		all[str(t)] = true
+		fine = fine and t.size() == 6 and t.all(func(n: Dictionary) -> bool: return int(n["n"]) >= 1 and int(n["n"]) <= Tune.HIGH) and [1, 6].has(t[-1]["n"])
+		for k: int in range(1, 5):
+			fine = fine and t[k]["n"] != t[k - 1]["n"] and t[k]["at"] > t[k - 1]["at"]
+	check(fine, "a tune is six notes that are there, moves with each one, and comes home")
+	check(all.size() > 340, "of 400 people hardly two share one", str(all.size()))
+	same(Tune.of("a", "b"), Tune.of("a", "b"), "the same person always has the same")
+	var cut: Array[Dictionary] = Tune.cut_short("a", "b")
+	var whole: Array[Dictionary] = Tune.of("a", "b")
+	check(cut.size() == 5 and cut[4]["at"] > whole[4]["at"] and cut.map(func(n: Dictionary) -> int: return n["n"]) == whole.slice(0, 5).map(func(n: Dictionary) -> int: return n["n"]), "at the end it is slower and the last note is missing")
+	check(range(1, Tune.HIGH + 1).all(func(k: int) -> bool: return ResourceLoader.exists("res://assets/audio/tune_%d.wav" % k)), "and every note is recorded")
+
 
 func _weapons() -> void:
 	var s: GameSession = raid(93)

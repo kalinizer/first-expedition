@@ -40,6 +40,7 @@ func _dawn() -> void:
 	same(s.notes.size(), 6, "nothing is lost from the log")
 	var back: GameSession = GameSession.from_dict(bytes_to_var(bytes(s)))
 	same(Today.words(back), Today.words(s), "and it is the same after loading")
+	same(Today.changed(s), "%s has not slept." % who, "opening the game says the one thing that matters most since yesterday")
 
 
 func _questions() -> void:

@@ -212,10 +212,12 @@ func _enter_base() -> void:
 	elif not s.decision.is_empty():
 		open_screen("decision")
 	elif GameState.away_hours > 0:
-		hud.say("You were gone %d hours, by our clock. Everyone kept busy." % GameState.away_hours)
+		hud.say(hud.opening("You were gone %d hours, by our clock." % GameState.away_hours))
 		GameState.away_hours = 0
 	elif s.heroes.is_empty():
 		hud.say("I am %s. %s Press Summoning Plaza when you are ready to meet someone." % [Tables.word("fairy"), s.home["fairy_lines"]["welcome"]])
+	else:
+		hud.say(hud.opening("Day %d." % s.clock.day()))
 
 
 ## The base shows what the session says: what is built, dug out and remembered, and whose sky it is.

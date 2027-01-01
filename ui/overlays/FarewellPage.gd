@@ -29,6 +29,7 @@ func turn() -> void:
 			return
 	_at += 1
 	if _at >= dead.size():
+		Sound.hush_tune()
 		turned_all.emit()
 		queue_free()
 	else:
@@ -84,6 +85,7 @@ func _show() -> void:
 	_on.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(_on)
 	UiKit.fade_in(_on, 0.45)
+	Sound.tune(Tune.cut_short(str(d["id"]), str(kept.get("name", d["name"]))), -2.0, 0.9)
 
 
 func _was_it_me(id: String) -> void:

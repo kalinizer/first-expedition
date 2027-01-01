@@ -164,10 +164,12 @@ func _introduce() -> void:
 	framed.emit(1.0)
 	_card = _identity(_who)
 	_stage.add_child(_card)
+	Sound.tune(Tune.of(_who.hero_id, _who.hero_name))
 	UiKit.slide_in(_card, Vector2(60, 0), 0.34)
 
 
 func _done() -> void:
+	Sound.hush_tune()
 	framed.emit(-1.0)
 	_t = -1.0
 	_stage.visible = false
