@@ -482,10 +482,10 @@ func _make(kind: String, yaw: float) -> Body:
 		elif turns: b.turn_of.append([i, bone])
 		elif moves: b.move_of.append([i, bone])
 		else: b.bones.set_bone_pose_scale(bone, k.clip.scale_track_interpolate(i, k.start))
-	if k.pieces.has("brows") and b.bones.find_bone("head") >= 0:      # shoulders like these want a little more head
-		b.bones.set_bone_pose_scale(b.bones.find_bone("head"), Vector3.ONE * (1.02 if k.woman else 1.03))
+	if k.pieces.has("brows") and b.bones.find_bone("head") >= 0:      # a drawn grown-up is seven heads and a half tall, and hair makes every head bigger
+		b.bones.set_bone_pose_scale(b.bones.find_bone("head"), Vector3.ONE * 0.94)
 		for l: String in ["upperarm_l", "upperarm_r"]:
-			b.bones.set_bone_pose_position(b.bones.find_bone(l), b.bones.get_bone_rest(b.bones.find_bone(l)).origin * (0.88 if k.woman else 0.86))
+			b.bones.set_bone_pose_position(b.bones.find_bone(l), b.bones.get_bone_rest(b.bones.find_bone(l)).origin * LiveBuild.shoulders(0.0, LiveBuild.AVERAGE, k.woman))
 	player.queue_free()
 	for l: String in LEGS:
 		if b.bones.find_bone(l) >= 0:
@@ -511,6 +511,10 @@ func _wear(b: Body, pieces: Array[String], key: String) -> void:
 	var made: Array = _dress(_kind(b.kind), pieces)
 	b.key = key
 	b.mesh.mesh = made[0]
+	if not pieces.is_empty() and pieces[0].contains(LiveFace.FIRST):
+		var build: Vector2 = LiveFace.build_of(pieces[0].get_slice(LiveFace.FIRST, 1))
+		for l: String in ["upperarm_l", "upperarm_r"]:
+			b.bones.set_bone_pose_position(b.bones.find_bone(l), b.bones.get_bone_rest(b.bones.find_bone(l)).origin * LiveBuild.shoulders(build.x, build.y, _kind(b.kind).woman))
 	b.tip = b.bones.get_bone_global_rest(b.hand).affine_inverse() * (made[2] as Vector3) if b.hand >= 0 and (made[2] as Vector3).is_finite() else Vector3.INF
 	b.chains.clear()
 	if b.bones.find_bone("skirt_0_0") < 0:

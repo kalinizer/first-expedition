@@ -456,7 +456,13 @@ func _make_room() -> void:
 	var wide: float = size.x - (Roster.WIDE if _roster.visible else 0.0)
 	pins.visible = not _aside and _orders_panel == null
 	var high: float = _map.custom_minimum_size.y              # where the tray reaches as far as the map, the map stands on it
-	var under: float = 10.0 if size.x / 2.0 - TRAY_WIDE / 2.0 > _map.offset_right else TRAY + 12.0
+	var under: float = 10.0 if size.x / 2.0 - TRAY_WIDE / 2.0 > 10.0 + _map.custom_minimum_size.x else TRAY + 12.0
+	_feed.tall = size.y >= 480.0
+	var row: float = _feed.row_height() + 2.0
+	var room: float = size.y - FEED_TOP - under - 4.0
+	var beside: bool = room - high < row * 2.0         # on a low screen it would leave the news one line: then it stands next to them
+	_map.offset_left = 10.0 + (EventFeed.WIDE if beside else 0.0)
+	_map.offset_right = _map.offset_left + _map.custom_minimum_size.x
 	_map.offset_bottom = -under
 	_map.offset_top = -under - high
 	pins.room = Rect2(8, 50, wide - 12, size.y - 50 - 10)
@@ -465,9 +471,8 @@ func _make_room() -> void:
 		Rect2(size.x / 2.0 - TRAY_WIDE / 2.0, size.y - tall, TRAY_WIDE, tall), Rect2(size.x / 2.0 - HANG.x * 0.24, 0, HANG.x * 0.48, HANG.y - 8.0)]
 	# The room for her lines is kept whether she is speaking or not, or every pin would move each time she does
 	pins.taken.append(Rect2(58, 54, 268, 62))
-	_feed.tall = size.y >= 480.0
-	_feed.most = clampi(int((size.y - FEED_TOP - high - under - 4.0) / (_feed.row_height() + 2.0)), 1, 3)
-	pins.taken.append(Rect2(8, FEED_TOP, EventFeed.WIDE, _feed.most * (_feed.row_height() + 2.0)))
+	_feed.most = clampi(int((room if beside else room - high) / row), 1, 3)
+	pins.taken.append(Rect2(8, FEED_TOP, EventFeed.WIDE, _feed.most * row))
 	pins.unsettle()
 
 

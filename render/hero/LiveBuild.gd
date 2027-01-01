@@ -2,49 +2,97 @@ class_name LiveBuild extends RefCounted
 ## The build of a live figure: how thin or heavy, how strong, and hems where the cloth of the model ends in torn corners.
 ## Shoulders come in by moving the arms on the skeleton (LiveFigures._make), so that hands and weapons stay together.
 
-const TRUNK: Array[StringName] = [&"pelvis", &"spine_01", &"spine_02", &"spine_03"]
 const LIMBS: Array = [[&"upperarm_l", &"lowerarm_l"], [&"lowerarm_l", &"hand_l"], [&"upperarm_r", &"lowerarm_r"], [&"lowerarm_r", &"hand_r"]]
 const PARTS: int = 14                 # how finely a limb is looked at
 const AROUND: int = 12
 
 
-## heavy: -1 thin to 1 heavy. strong: 0 to 1. Gives the arrays anew.
+## How much broader (x), deeper (y) and how much of a belly (z) each part of the trunk gets, for heavy and for strong. Strong counts from the middle.
+const HEAVY: Dictionary = {"pelvis": Vector3(0.13, 0.09, 0.05), "spine_01": Vector3(0.17, 0.12, 0.16), "spine_02": Vector3(0.12, 0.09, 0.10), "spine_03": Vector3(0.05, 0.05, 0.0)}
+const STRONG: Dictionary = {"pelvis": Vector3(-0.03, 0.0, 0.0), "spine_01": Vector3(0.0, 0.0, -0.03), "spine_02": Vector3(0.10, 0.06, 0.0), "spine_03": Vector3(0.20, 0.14, 0.0)}
+## How much thicker a limb gets: [where it ends, heavy, strong].
+const THICK: Dictionary = {"upperarm": ["lowerarm", 0.17, 0.34], "lowerarm": ["hand", 0.10, 0.24], "thigh": ["calf", 0.17, 0.14], "calf": ["foot", 0.08, 0.14]}
+const FEET: Vector3 = Vector3(-0.17, 0.0, -0.13)      # boots are made over a boot's worth of foot already: narrower and shorter, and as high as they were
+const SPREAD: float = 1.7              # people are born near the middle, and a body is seen from far away
+const AVERAGE: float = 0.35            # how strong most of them are
+const NARROWER: float = -0.045         # the model is broader than most people
+
+
+## heavy: -1 thin to 1 heavy. strong: 0 to 1. Gives the arrays anew. Every corner goes where each of its bones would take it, by their weights,
+## so nothing tears where one part meets the next. Hands and head stay as they are, and feet are the same for everybody: weapons and boots have to fit.
 static func shaped(piece: Array, skin: Skin, heavy: float, strong: float, pads: bool) -> Array:
 	var out: Array = piece.duplicate()
 	var at: PackedVector3Array = (piece[Mesh.ARRAY_VERTEX] as PackedVector3Array).duplicate()
 	var bones: PackedInt32Array = piece[Mesh.ARRAY_BONES]
 	var weights: PackedFloat32Array = piece[Mesh.ARRAY_WEIGHTS]
 	var each: int = bones.size() / at.size()
-	var what: PackedInt32Array = []             # 1 trunk, 2 arm, 3 leg
-	var from: PackedVector3Array = []
+	heavy = clampf(heavy * SPREAD, -1.0, 1.0)
+	var mid: float = clampf((strong - AVERAGE) * SPREAD, -0.5, 0.5)
+	var places: Dictionary = {}
 	for i: int in skin.get_bind_count():
-		var called: StringName = skin.get_bind_name(i)
-		var text: String = String(called)
-		what.append(1 if called in TRUNK else 2 if text.begins_with("upperarm") else 3 if text.begins_with("thigh") else 0)
-		from.append(skin.get_bind_pose(i).affine_inverse().origin)
-	var middle: float = 0.0
-	for i: int in from.size():
-		if skin.get_bind_name(i) == &"spine_02":
-			middle = from[i].z
-	var wide: float = 0.055 * heavy + 0.030 * strong - 0.045
-	var deep: float = 0.10 * heavy - 0.02
+		places[String(skin.get_bind_name(i))] = skin.get_bind_pose(i).affine_inverse().origin
+	var middle: float = (places.get("spine_02", Vector3.ZERO) as Vector3).z
+	var what: PackedInt32Array = []             # 0 stays, 1 trunk, 2 limb, 3 foot
+	var grow: PackedVector3Array = []
+	var from: PackedVector3Array = []
+	var way: PackedVector3Array = []
+	var upper: PackedByteArray = []
+	for i: int in skin.get_bind_count():
+		var called: String = String(skin.get_bind_name(i))
+		var part: String = "pelvis" if called.begins_with("skirt") else "spine_03" if called.begins_with("cape_") or called.begins_with("clavicle") else called
+		var limb: String = called.get_slice("_", 0)
+		var g: Vector3 = Vector3.ZERO
+		var w: int = 0
+		var d: Vector3 = Vector3.UP
+		if HEAVY.has(part):
+			w = 1
+			g = (HEAVY[part] as Vector3) * (heavy if heavy > 0.0 else heavy * 0.8) + (STRONG[part] as Vector3) * mid + Vector3(NARROWER, 0.0, 0.0)
+			g.z = maxf(g.z, 0.0) if heavy > 0.0 else 0.0
+		elif THICK.has(limb) and places.has(THICK[limb][0] + "_" + called.right(1)):
+			w = 2
+			g.x = float(THICK[limb][1]) * heavy + float(THICK[limb][2]) * mid
+			d = ((places[THICK[limb][0] + "_" + called.right(1)] as Vector3) - (places[called] as Vector3)).normalized()
+		elif limb == "foot" or limb == "ball":
+			w = 3
+			g = FEET
+		what.append(w)
+		grow.append(g)
+		from.append(places["foot_" + called.right(1)] if w == 3 and places.has("foot_" + called.right(1)) else places[called])
+		way.append(d)
+		upper.append(int(limb == "upperarm"))
 	for i: int in at.size():
-		var trunk: float = 0.0
+		var p: Vector3 = at[i]
+		var moved: Vector3 = Vector3.ZERO
 		var arm: float = 0.0
 		var shoulder: Vector3 = Vector3.ZERO
 		for j: int in each:
 			var b: int = bones[i * each + j]
 			var w: float = weights[i * each + j]
-			if what[b] == 1 or what[b] == 3: trunk += w * (1.0 if what[b] == 1 else 0.5)
-			elif what[b] == 2:
-				arm += w
-				shoulder = from[b]
-		at[i].x *= 1.0 + wide * trunk
-		at[i].z += (at[i].z - middle) * deep * trunk
+			if w <= 0.0 or what[b] == 0:
+				continue
+			var g: Vector3 = grow[b]
+			if what[b] == 1:
+				var z: float = p.z - middle
+				moved += Vector3(p.x * g.x, 0.0, z * (g.y + (g.z * 2.0 if z > 0.0 else 0.0))) * w
+			elif what[b] == 3:
+				moved += (p - from[b]) * g * w
+			else:
+				var r: Vector3 = p - from[b]
+				moved += (r - way[b] * r.dot(way[b])) * g.x * w
+				if upper[b] == 1:
+					arm += w
+					shoulder = from[b]
+		p += moved
 		if pads and arm > 0.5:                  # shoulder plates like footballs are what made everybody a wardrobe
-			at[i] = shoulder + (at[i] - shoulder) * 0.84
+			p = shoulder + (p - shoulder) * 0.84
+		at[i] = p
 	out[Mesh.ARRAY_VERTEX] = at
 	return out
+
+
+## How far out the arms hang, as a share of where the model has them.
+static func shoulders(heavy: float, strong: float, woman: bool) -> float:
+	return (0.87 if woman else 0.86) + 0.13 * clampf((strong - AVERAGE) * SPREAD, -0.5, 0.5) + 0.03 * heavy
 
 
 ## Bands over the places where one cloth of an arm ends and another, or the skin, begins. Empty when there are none.

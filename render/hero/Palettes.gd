@@ -7,6 +7,9 @@ const STRIPS: int = 3
 const INK: String = "0e0b14"
 const BLOOD: Array = ["8a1420", "4a0a14"]
 const LEATHER: Array = ["1a1014", "2f1c20", "4a2f2c", "6d4a3c", "9a7056"]
+## What straps, vests and boots are made of. One brown for everybody made a squad look like one person five times.
+const LEATHERS: Array = [LEATHER, ["120f16", "241f29", "3a333e", "574d57", "80747a"], ["24161a", "4a2e24", "7a5234", "a87c4e", "d2ae7c"],
+	["1c1014", "38201f", "573230", "7c4e46", "a87c6a"], ["181a1e", "30322f", "504f45", "77725f", "a59d84"]]
 const STEEL: Array = ["20243a", "4c5570", "7f8ba5", "b7c4d6", "eef6ff"]
 const GOLD: Array = ["4a3020", "7a5530", "b08a4a", "e0bc6c", "fdeab0"]
 const BLUE: Array = ["1f4fae", "3f8ce8", "6cc0ff", "b4e4ff", "f6fdff"]
@@ -111,8 +114,8 @@ static func foe_row(kind: String, who: int) -> int:
 
 
 ## The 48 materials in the order tools/art/mats.py numbers them.
-static func strip(skin: Array, hair: Array, cloth: Array, under: Array, accent: Array, glow: Array) -> Array:
-	return [INK] + skin + hair + cloth + under + accent + LEATHER + STEEL + GOLD + glow + BLOOD
+static func strip(skin: Array, hair: Array, cloth: Array, under: Array, accent: Array, glow: Array, leather: Array = LEATHER) -> Array:
+	return [INK] + skin + hair + cloth + under + accent + leather + STEEL + GOLD + glow + BLOOD
 
 
 static func row_for(key: String) -> int:
@@ -128,7 +131,22 @@ static func hero_row(visual: Dictionary) -> int:
 	var t: Dictionary = Tables.table("worlds")
 	var trim: Dictionary = t["trims"][int(visual["trim"])]
 	return _store(key, strip(t["skins"][int(visual["skin"])], t["hairs"][int(visual["hair"])], t["cloths"][int(visual["cloth"])],
-		trim["under"], trim["accent"], BLUE))
+		trim["under"], trim["accent"], BLUE, LEATHERS[leather_of(visual)]))
+
+
+## Which leather somebody wears: always the same for the same looks, and one of the three that are furthest from the colours of their clothes.
+static func leather_of(visual: Dictionary) -> int:
+	var t: Dictionary = Tables.table("worlds")
+	var worn: Array[Color] = [lifted(t["cloths"][int(visual["cloth"])][2], 2), lifted(t["trims"][int(visual["trim"])]["under"][2], 2)]
+	var far: Array = []
+	for i: int in LEATHERS.size():
+		var c: Color = lifted(LEATHERS[i][2], 2)
+		var least: float = INF
+		for w: Color in worn:
+			least = minf(least, Vector3(c.r - w.r, c.g - w.g, c.b - w.b).length())
+		far.append([-least, i])
+	far.sort()
+	return far[(int(visual["skin"]) * 2 + int(visual["hair"]) + int(visual["cloth"])) % 3][1]
 
 
 ## One colour as it is on the field.
