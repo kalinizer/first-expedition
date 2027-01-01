@@ -1,0 +1,117 @@
+extends "res://tests/cases/x_home.gd"
+## Loss that stays: the body, who speaks, the name on the list, and what comes of it later.
+
+
+func title() -> String:
+	return "Loss: what stays after a death, and who remembers"
+
+
+func run() -> void:
+	Sound.muted = true
+	_carried()
+	_carried_in_a_fight()
+	_speaking()
+	_names()
+	Sound.muted = false
+	finished = true
+
+
+## A fight in which the first of the squad has just fallen.
+func _fallen(seed_value: int) -> GameSession:
+	var s: GameSession = raid(seed_value)
+	for i: int in 20:
+		s.raid.tick()
+	var first: CombatUnit = s.raid.in_it(0)[0]
+	s.raid._kill_hero(first, "goblin")
+	return s
+
+
+func _carried() -> void:
+	var s: GameSession = _fallen(93)
+	var dead: String = s.raid.drops[0]["hero"]
+	for u: CombatUnit in s.raid.in_it(1):
+		u.dead = true
+	s.raid.next_wave = s.raid.bp.enemy_squad_definitions.size()
+	for i: int in 900:
+		if s.raid.outcome != "":
+			break
+		s.raid.tick()
+	same(s.raid.outcome, "clear", "the floor is won")
+	s.finish_expedition()
+	var f: Dictionary = s.memorial.of(dead)
+	check(f.get("home", false) and s.hero(str(f.get("carried_by", ""))) != null, "with nobody left to chase them the body comes home, and one of them carried it")
+	check(Burial.body_line(s, f).contains(str(f["carried_name"])), "the page says who", Burial.body_line(s, f))
+
+
+func _carried_in_a_fight() -> void:
+	var s: GameSession = _fallen(93)
+	var d: Dictionary = s.raid.drops[0]
+	var u: CombatUnit = s.raid.in_it(0)[0]
+	u.pos = d["at"]
+	for m: CombatUnit in s.raid.in_it(1):
+		m.pos = u.pos + Vector2(40, 0)
+	s.raid.ctl.portal = u.pos + Vector2(6, 0)
+	s.raid.ctl.portal_left = 30.0
+	var took: int = 0
+	while Carry.turn(s.raid, u, 0.1, true) and took < 40:
+		took += 1
+	check(float(d["lift"]) <= 0.0 and int(d["by_body"]) == u.uid, "with the door open one of them stops to lift", str(d))
+	var from: Vector2 = u.pos
+	Carry.turn(s.raid, u, 1.0, true)
+	var slow: float = from.distance_to(u.pos)
+	check(slow > 0.0 and slow < u.speed * CombatSimulator.PORTAL_PACE * 0.8, "and walks slower with them", "%.2f of %.2f a second" % [slow, u.speed * CombatSimulator.PORTAL_PACE])
+	var m: CombatUnit = s.raid.in_it(1)[0]
+	m.pos = u.pos + Vector2(2, 0)
+	check(not Carry.turn(s.raid, u, 0.1, true) and int(d["by_body"]) == -1, "an enemy that comes near makes them put the body down")
+	m.pos = u.pos + Vector2(40, 0)
+	check(not Carry.turn(s.raid, u, 0.1, true), "and nobody is asked again")
+	var t: GameSession = _fallen(94)
+	var v: CombatUnit = t.raid.in_it(0)[0]
+	v.pos = t.raid.drops[0]["at"]
+	for e: CombatUnit in t.raid.in_it(1):
+		e.pos = v.pos + Vector2(40, 0)
+	t.raid.ctl.portal = v.pos + Vector2(6, 0)
+	t.raid.ctl.portal_left = 1.0
+	check(not Carry.turn(t.raid, v, 0.1, true), "nobody starts when the door would shut on them")
+
+
+func _dead_at_home(seed_value: int) -> GameSession:
+	var s: GameSession = _fallen(seed_value)
+	for u: CombatUnit in s.raid.in_it(1):
+		u.dead = true
+	s.raid.next_wave = s.raid.bp.enemy_squad_definitions.size()
+	for i: int in 900:
+		if s.raid.outcome != "":
+			break
+		s.raid.tick()
+	s.finish_expedition()
+	return s
+
+
+func _speaking() -> void:
+	var s: GameSession = _dead_at_home(93)
+	var dead: String = s.memorial.fallen.back()["id"]
+	var who: Array[String] = Burial.speakers(s, dead)
+	check(not who.is_empty(), "those who saw it or heard of it can speak")
+	var words: String = Burial.words_of(s, who[0], dead)
+	check(words.contains(Witness.text(Witness.of(s, dead), Witness.of(s, dead)["versions"][who[0]])), "what they say is what they hold of it", words)
+	var before: float = s.hero(who[0]).stress
+	check(s.speak_for(dead, who[0])["ok"], "one of them is chosen")
+	same(s.memorial.of(dead)["speech"], words, "and the words stay with the dead")
+	check(s.hero(who[0]).stress < before or before == 0.0, "it eases whoever said it")
+	check(not s.speak_for(dead, who[0])["ok"], "once")
+	var old: GameSession = _dead_at_home(94)
+	old.clock.hours += 24 * 5
+	check(Burial.speakers(old, old.memorial.fallen.back()["id"]).is_empty(), "and not a week later")
+
+
+func _names() -> void:
+	var s: GameSession = _dead_at_home(93)
+	var dead: String = s.memorial.fallen.back()["id"]
+	check(Burial.listed(s).size() >= 1, "the name stays on the work list")
+	var again: GameSession = GameSession.from_dict(s.to_dict())
+	same(Burial.listed(again).size(), Burial.listed(s).size(), "also after loading")
+	check(s.strike_name(dead)["ok"] and not Burial.listed(s).any(func(f: Dictionary) -> bool: return f["id"] == dead), "until the Master strikes it out")
+	check(not s.strike_name(dead)["ok"], "once")
+	again.memorial.fallen.back().erase("struck")
+	check(not Burial.listed(again).any(func(f: Dictionary) -> bool: return f["id"] == again.memorial.fallen.back()["id"]), "the dead of an older save are not on it")

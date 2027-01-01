@@ -39,6 +39,13 @@ func _refresh() -> void:
 		body.add_child(_row(h))
 	if people.is_empty():
 		body.add_child(UiKit.para({"rest": "Nobody is resting. Everyone has something to do.", "hurt": "Nobody is hurt. Keep it that way."}.get(tab, "Nobody lives here yet. The plaza is lit."), 15))
+	if tab == "all" and not Burial.listed(s).is_empty():
+		var t: Dictionary = Burial.table()["list"]
+		body.add_child(UiKit.section(str(t["title"])))
+		for f: Dictionary in Burial.listed(s):
+			var id: String = f["id"]
+			body.add_child(UiKit.para(str(t["row"]).format({"dead": f["name"], "job": str(f.get("profession", "")).to_lower(), "day": int(f["day"])}), 15, UiKit.SOFT))
+			body.add_child(UiKit.button(str(t["strike"]), "", func() -> void: GameState.strike_name(id)))
 	if tab == "all":
 		body.add_child(UiKit.section("Beds", "%d of %d%s" % [s.sleepers(), s.citadel.housing_cap(), ", %d in houses" % (s.heroes.size() - s.sleepers()) if s.heroes.size() > s.sleepers() else ""], UiKit.RED if s.overcrowded() else UiKit.SOFT))
 		if not Village.lived_in(s).is_empty():

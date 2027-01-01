@@ -147,6 +147,11 @@ func _person(f: Dictionary, asked: bool, at: int, offer: bool) -> Control:
 		said.add_theme_font_size_override("font_size", 20)
 		said.add_theme_constant_override("line_spacing", -9)      # Grenze leaves a lot of air above its letters
 		words.add_child(said)
+	var body: String = Burial.body_line(GameState.session, f)
+	if body != "":
+		words.add_child(_line(body, Color("6b5548")))
+	if str(f.get("speech", "")) != "":
+		words.add_child(_line("%s: \u201c%s\u201d" % [f["speaker_name"], f["speech"]], UiKit.SEPIA))
 	if str(f.get("told", "")) != "":                     # what is said of it at home, under what the Master saw
 		words.add_child(_line(str(f["told"]), Color("6b5548")))
 	if str(f.get("owed", "")) != "":

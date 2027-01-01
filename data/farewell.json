@@ -130,6 +130,8 @@
   "fight": {
     "shield": "{who} covers {friend}!",
     "freeze": "{who} stops. {friend} fell here.",
+    "lift": "I have you, {friend}.",
+    "set_down": "They are on us. Forgive me, {friend}.",
     "go_back": "{who} goes back for {friend}",
     "plan_close": "{who}: Close up! Nobody runs off!",
     "plan_cover": "{who}: Get in front of them!",

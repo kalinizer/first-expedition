@@ -69,6 +69,7 @@ func _show() -> void:
 		words.add_child(UiKit.para(str(kept["unfinished"]), 15, LostPage.RUST))
 	for one: Dictionary in (kept.get("mourners", []) as Array).slice(0, 1):
 		words.add_child(UiKit.para(str(one["line"]), 15, soft))
+	_burial(words, str(d["id"]), kept, soft)
 	words.alignment = BoxContainer.ALIGNMENT_CENTER
 	var text: ScrollContainer = UiKit.scroll(words)
 	words.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -88,6 +89,29 @@ func _show() -> void:
 	add_child(_on)
 	UiKit.fade_in(_on, 0.45)
 	Sound.tune(Tune.cut_short(str(d["id"]), str(kept.get("name", d["name"]))), -2.0, 0.9)
+
+
+## Whether the body is home, and who says something for them.
+func _burial(words: VBoxContainer, id: String, kept: Dictionary, soft: Color) -> void:
+	var s: GameSession = GameState.session
+	var body: String = Burial.body_line(s, kept)
+	if body != "":
+		words.add_child(UiKit.para(body, 15, soft))
+	var t: Dictionary = Burial.table()["speak"]
+	if kept.has("speech"):
+		words.add_child(UiKit.para("%s: \u201c%s\u201d" % [kept["speaker_name"], kept["speech"]], 15, UiKit.SEPIA))
+		return
+	var who: Array[String] = Burial.speakers(s, id)
+	if who.is_empty():
+		return
+	var names: HBoxContainer = UiKit.row([UiKit.label(str(t["ask"]), 15, soft)], 6)
+	for h: String in who:
+		var b: Button = LostPage._pen(s.hero(h).given_name(), func() -> void:
+			GameState.speak_for(id, h)
+			_show())
+		b.custom_minimum_size = Vector2(90, UiKit.TOUCH)
+		names.add_child(b)
+	words.add_child(names)
 
 
 func _was_it_me(id: String) -> void:

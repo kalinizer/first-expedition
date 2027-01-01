@@ -1,0 +1,18 @@
+{
+ "_note": "What stays after a death. See core/combat/Carry.gd and core/ai/Burial.gd. Lines are chosen from ids, never from dice.",
+ "carry": {"lift": 2.5, "chase": 7.0, "reach": 12.0, "pace": 0.55, "margin": 0.5},
+ "body": {
+  "home": ["{who} carried them home.", "{who} brought them back on their shoulders.", "{who} would not leave them there. They are home.", "It was {who} who carried them out.", "{who} came through the door last, with them."],
+  "left": ["There was no way to bring them back.", "They are still where they fell.", "Nobody could get to them.", "They were left up there.", "The squad came home without them."]
+ },
+ "speak": {
+  "days": 3, "stress": -6.0, "blame_loyalty": -2.0,
+  "ask": "Who speaks for them?",
+  "nobody": "Nobody here saw enough to speak.",
+  "said": "{who} spoke for {dead}.",
+  "gone": "That was too long ago.",
+  "habit": ["{dead} {habit}", "What I remember: {dead} {habit}", "You all saw it. {dead} {habit}"],
+  "bare": ["I did not know {dead} long.", "I only know what I saw.", "I will keep it short."]
+ },
+ "list": {"title": "Still on the work list", "row": "{dead}, {job}. Died day {day}.", "strike": "Strike the name", "struck": "{dead} is struck from the work list."}
+}
