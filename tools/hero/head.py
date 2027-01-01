@@ -4,7 +4,7 @@ brows and every picture on it are our own, drawn here."""
 import os
 import numpy as np
 import flesh
-from flesh import full,PTS,QUADS,N,base
+from flesh import full,PTS,QUADS,N,base,WHO
 from PIL import Image
 from scipy.spatial import cKDTree
 from scipy import ndimage as nd
@@ -19,6 +19,15 @@ MAN={"head/head-fat-decr":.35,"head/head-oval":.35,"head/head-age-decr":.20,"hea
  "eyebrows/eyebrows-trans-down":.60,"eyebrows/eyebrows-trans-backward":.02,"eyebrows/eyebrows-angle-up":.10,
  "mouth/mouth-scale-horiz-decr":.15,"mouth/mouth-cupidsbow-incr":.45,"mouth/mouth-lowerlip-volume-incr":.45,"mouth/mouth-upperlip-volume-incr":.25,"mouth/mouth-trans-backward":.25,"mouth/mouth-angles-down":.05,U+"mouth-compression":.05}
 STYLE=dict(eye=1.27,eye_out=.022,eye_down=.012,eye_back=.016,jaw=.97,short=.97,nose=.95,nose_deep=1.0)
+if WHO=="woman":
+    EAST={"macrodetails/asian-female-young":.30,"macrodetails/caucasian-female-young":-.30}
+    MAN={"head/head-fat-decr":.30,"head/head-oval":.40,"head/head-back-scale-depth-decr":.30,"head/head-scale-horiz-decr":.15,"head/head-scale-vert-decr":.10,
+     "chin/chin-width-decr":.30,"chin/chin-prominent-incr":.20,"chin/chin-bones-decr":.10,"chin/chin-jaw-drop-decr":.25,"cheek/{lr}-cheek-bones-incr":.15,"cheek/{lr}-cheek-volume-decr":.10,
+     "neck/neck-double-decr":1.4,"neck/neck-scale-horiz-decr":.20,"neck/neck-scale-depth-decr":.20,
+     "eyes/{lr}-eye-scale-incr":1.7,"eyes/{lr}-eye-height3-incr":.40,"eyes/{lr}-eye-height2-incr":.15,"eyes/{lr}-eye-bag-decr":1.0,"eyes/{lr}-eye-corner2-down":.20,"eyes/{lr}-eye-corner1-up":.40,"eyes/{lr}-eye-epicanthus-in":.20,
+     "nose/nose-scale-horiz-decr":.55,"nose/nose-volume-decr":.60,"nose/nose-point-width-decr":.75,"nose/nose-nostrils-width-decr":.75,"nose/nose-flaring-decr":.70,"nose/nose-greek-incr":.25,"nose/nose-scale-vert-decr":.25,"nose/nose-point-up":.25,
+     "eyebrows/eyebrows-trans-up":.10,"mouth/mouth-scale-horiz-decr":.25,"mouth/mouth-cupidsbow-incr":.50,"mouth/mouth-lowerlip-volume-incr":.50,"mouth/mouth-upperlip-volume-incr":.35,"mouth/mouth-trans-backward":.15,"mouth/mouth-angles-up":.10}
+    STYLE=dict(eye=1.34,eye_out=.020,eye_down=.02,eye_back=.020,jaw=.95,short=.96,nose=.92,nose_deep=.95)
 def east():
     """That difference as a change of features alone: without being shorter or smaller."""
     P=flesh.shape({}); Q=P+moved(EAST); k=np.zeros(N,bool); k[np.unique(np.concatenate([np.array(q) for q in QUADS["body"]]))]=1; k&=PTS[:,1]>6.3; a,b=P[k].mean(0),Q[k].mean(0); s=((P[k]-a)*(Q[k]-b)).sum()/((Q[k]-b)**2).sum(); return ((Q-b)*s+a-P)*st(5.9,6.5,PTS[:,1])[:,None]

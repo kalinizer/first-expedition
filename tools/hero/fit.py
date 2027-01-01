@@ -12,7 +12,8 @@ def joints(glb):
     for i in j["skins"][0]["joints"]:
         p=w(i)[:3,3]; out[j["nodes"][i]["name"]]=np.array([p[0],-p[2],p[1]])
     return out
-J=joints(os.path.join(GAME,"assets/figures/man.glb"))
+WHO=os.environ.get("HERO","man")          # man or woman: whose bones, whose shape, which folder
+J=joints(os.path.join(GAME,f"assets/figures/{WHO}.glb"))
 NAMES={"hips":"pelvis","spine":"spine_01","chest":"spine_02","upperChest":"spine_03","neck":"neck_01","head":"head"}
 for s,l in(("left","l"),("right","r")):
     NAMES.update({s+"Shoulder":"clavicle_"+l,s+"UpperArm":"upperarm_"+l,s+"LowerArm":"lowerarm_"+l,s+"Hand":"hand_"+l,s+"UpperLeg":"thigh_"+l,s+"LowerLeg":"calf_"+l,s+"Foot":"foot_"+l,s+"Toes":"ball_"+l})

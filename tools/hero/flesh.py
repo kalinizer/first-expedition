@@ -7,6 +7,11 @@ RIGS=os.path.join(base.DATA,"rigs/standard")
 SHAPE={"macrodetails/caucasian-male-young":.5,"macrodetails/asian-male-young":.5,"macrodetails/universal-male-young-averagemuscle-averageweight":.55,"macrodetails/universal-male-young-maxmuscle-averageweight":.45,
        "macrodetails/proportions/male-young-averagemuscle-averageweight-idealproportions":.55,"macrodetails/proportions/male-young-maxmuscle-averageweight-idealproportions":.45,
        "torso/torso-vshape-incr":.45,"torso/measure-waist-circ-decr":.25,"hip/hip-scale-horiz-decr":.25}
+WHO=os.environ.get("HERO","man")
+if WHO=="woman":
+    SHAPE={"macrodetails/caucasian-female-young":.35,"macrodetails/asian-female-young":.65,"macrodetails/universal-female-young-averagemuscle-averageweight":.55,"macrodetails/universal-female-young-maxmuscle-averageweight":.30,"macrodetails/universal-female-young-averagemuscle-minweight":.15,
+       "macrodetails/proportions/female-young-averagemuscle-averageweight-idealproportions":.70,"macrodetails/proportions/female-young-maxmuscle-averageweight-idealproportions":.30,
+       "breast/female-young-averagemuscle-averageweight-averagecup-maxfirmness":.6}
 def full(n): return full(n.replace("{lr}","l"))+full(n.replace("{lr}","r")) if "{lr}" in n else base.target(n,N)
 PTS,QUADS=base.load(); N=len(PTS)
 def shape(more={}):
