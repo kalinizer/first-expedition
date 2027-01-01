@@ -24,6 +24,7 @@ func run() -> void:
 	await _questions(g)
 	await _first_choice(g)
 	await _tips(g)
+	_without_sound()
 	g.session = was
 	UiKit.set_left_handed(false)
 	DirAccess.remove_absolute(Sound.settings_path)
@@ -556,3 +557,54 @@ func _tips(g: Node) -> void:
 	check(hud._fairy_card.mouse_filter == Control.MOUSE_FILTER_IGNORE, "it never takes a touch")
 	port.queue_free()
 	await _wait()
+
+
+## Playing with no sound: the captions come by themselves, and every sound of a fight has words, or something seen, for it.
+func _without_sound() -> void:
+	var was: Array = [Sound.mute, Captions.on, float(Sound.levels["effects"])]
+	Captions.on = false
+	Sound.mute = false
+	Sound.levels["effects"] = 0.8
+	check(not Captions.wanted(), "with sound, and captions not asked for, there are none")
+	Sound.mute = true
+	check(Captions.wanted(), "muted, they come by themselves")
+	Sound.mute = false
+	Sound.levels["effects"] = 0.0
+	check(Captions.wanted(), "and so with the effects turned right down")
+	Sound.mute = was[0]
+	Captions.on = was[1]
+	Sound.levels["effects"] = was[2]
+	var arm: RegEx = RegEx.create_from_string("^\t+(\"[a-z_0-9]+\"(?:, \"[a-z_0-9]+\")*):\\s*$")
+	var sounding: Dictionary = {}              # event -> what its arm does
+	var at: Array[String] = []
+	var inside: bool = false
+	var depth: int = 99
+	for line: String in FileAccess.get_file_as_string("res://render/arena/ArenaView.gd").split("\n"):
+		if line.begins_with("func "):
+			inside = line.begins_with("func _react") or line.begins_with("func _on_step")
+			at.clear()
+			continue
+		var m: RegExMatch = arm.search(line)
+		var tabs: int = line.length() - line.lstrip("\t").length()
+		if inside and m != null and tabs <= depth:
+			depth = tabs
+			at.assign(Array(m.get_string(1).replace("\"", "").split(", ")))
+			for t: String in at:
+				sounding[t] = ""
+			continue
+		for t: String in at:
+			sounding[t] += line + "\n"
+	var silent: Array[String] = []
+	var heard: int = 0
+	for t: String in sounding:
+		var body: String = sounding[t]
+		if not body.contains("Sound.play"):
+			continue
+		heard += 1
+		if not Captions.WORDS.has(t) and not Captions.SEEN.has(t) and not body.contains("overlay.banner") and not body.contains("overlay.say"):
+			silent.append(t)
+	for t: String in Soundscape.FIGHT_SOUNDS:
+		if not Captions.WORDS.has(t) and not sounding.get(t, "").contains("overlay.banner"):
+			silent.append(t)
+	check(heard > 30, "the fight's sounds were found (%d)" % heard)
+	check(silent.is_empty(), "every one of them has words or something to see: %s" % str(silent))

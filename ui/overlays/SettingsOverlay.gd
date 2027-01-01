@@ -47,7 +47,7 @@ func _ready() -> void:
 		Buzz.on = not Buzz.on
 		_save("vibration", Buzz.on)
 		Buzz.feel("order"), "alert", "pause"))
-	left.add_child(_switch("Captions", func() -> bool: return Captions.on, func() -> void:
+	left.add_child(_switch("Captions", Captions.wanted, func() -> void:
 		Captions.on = not Captions.on
 		_save("captions", Captions.on), "sound", "mute"))
 	left.add_child(UiKit.pad(UiKit.section("Time in the base"), 0, 6, 0, 0))
