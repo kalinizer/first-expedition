@@ -93,7 +93,7 @@ In the rules a shield can stop a heavy blow for everybody behind it (`CombatSimu
 - A runner's toes still brush the ground as the leg swings through.
 - Big moths still have a few jumps in their wings.
 - Getting up goes over the knees, but nobody gets up in a fight, so only the code has seen it.
-- **Never measured on a phone.** On a computer a body costs about twice what it did. On phones, whoever only stands about in a crowd of more than 14 is moved in every second picture.
+- **Never measured on a phone.** On a Mac (M2, release build, 1280 x 720, `medium`, floors 3, 14 and 22, `tests/DeviceRun.tscn` with `motion=1` and `motion=0` in turn) it costs 0.5 ms of script a picture, 3.2 against 2.7; the goal was 0.3. Fights keep a steady 60 pictures a second with it and without, none over 33 ms in 20 seconds. That says nothing about phones. On phones, whoever only stands about in a crowd of more than 14 is moved in every second picture.
 
 ## Where the ideas come from
 No code was taken from any of these, and nothing new was added to the project.
