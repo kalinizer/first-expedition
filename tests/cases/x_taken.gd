@@ -42,6 +42,8 @@ func run() -> void:
 	_wiped()
 	_whoever_wins()
 	_left()
+	_waiting()
+	_by_our_hand()
 	finished = true
 
 
@@ -253,3 +255,68 @@ func _left() -> void:
 	sim = _up(s, 4)
 	Explore._take(sim, sim.tour["finds"].filter(func(f: Dictionary) -> bool: return f["kind"] == "warning")[0], sim.in_it(0)[0])
 	check(sim.tour["warned"], "a warning is read, and an ambush is no surprise")
+
+
+## Missing is not dead: the lessons stop and the village waits. Only a death ends them.
+func _waiting() -> void:
+	for late: bool in [false, true]:
+		var done: bool = false
+		for n: int in 12:
+			var s: GameSession = _with(700 + n, false)
+			var sim: CombatSimulator = _up(s, 4)
+			var m: HeroData = sim.in_it(0)[1].hero
+			var p: HeroData = s.heroes.filter(func(h: HeroData) -> bool: return not s.raid_squad.has(h.hero_id))[0]
+			s.village.clear()
+			Village.found(s, m, false)
+			s.village[m.hero_id]["folk"] = 9
+			Masters.begin(s, m, p, "shield_bearing")
+			p.lessons["hours"] = 40
+			var lesson: Dictionary = p.lessons.duplicate(true)
+			if _drag(sim).dead:
+				continue
+			done = true
+			sim.outcome = "evacuated"
+			s.finish_expedition()
+			check(p.lessons.is_empty() and p.kept.is_empty(), "whoever they taught waits, and has inherited nothing")
+			same(int(s.village[m.hero_id]["folk"]), 9, "their village waits too")
+			s = GameSession.from_dict(str_to_var(var_to_str(s.to_dict())))
+			p = s.hero(p.hero_id)
+			if late:
+				Taken._too_late(s)
+				check(p.lessons.is_empty() and p.kept.get("from_id", "") == m.hero_id, "dead after all: now the pupil has what they used to say")
+				same(int(s.village[m.hero_id]["folk"]), 6, "and a third of the village goes")
+				check((s.memorial.of(m.hero_id)["mourners"] as Array).any(func(o: Dictionary) -> bool: return o["id"] == p.hero_id and o["kind"] == "teacher"), "the wall knows who their pupil was")
+			else:
+				var back: CombatSimulator = _up(s, 4)
+				back.outcome = "clear"
+				s.finish_expedition()
+				check(s.hero(m.hero_id) != null, "fetched")
+				same(p.lessons, lesson, "the lessons go on where they stopped")
+				same(int(s.village[m.hero_id]["folk"]), 9, "and nobody has left the village")
+			break
+		check(done, "somebody was dragged off")
+
+
+## Whoever dies by the Master's hand leaves as much behind as whoever dies in the Tower.
+func _by_our_hand() -> void:
+	var s: GameSession = _with(731, false)
+	var host: HeroData = s.heroes[0]
+	var gone: HeroData = s.heroes[1]
+	var friend: HeroData = s.heroes[2]
+	s.bonds.ties.clear()
+	s.bonds.ties.append({"a": gone.hero_id, "b": friend.hero_id, "type": "bonded"})
+	s.bonds.ties.append({"a": gone.hero_id, "b": host.hero_id, "type": "bonded"})
+	friend.taken_goal = {}
+	gone.taken_goal = {}
+	var open: bool = not Nature.goal_done(gone)
+	check(s.commit_synthesis(host.hero_id, gone.hero_id)["ok"], "somebody is used up")
+	var wall: Dictionary = s.memorial.of(gone.hero_id)
+	same((wall["mourners"] as Array).map(func(o: Dictionary) -> String: return o["id"]), [friend.hero_id], "the wall names their friend, and not whoever they were put into")
+	check((wall["mourners"] as Array).all(func(o: Dictionary) -> bool: return o.values().all(func(v: Variant) -> bool: return not str(v).contains("{"))), "in whole sentences")
+	check(not open or wall["unfinished"] != "" and friend.taken_goal.get("from_id", "") == gone.hero_id, "and the friend takes up what they left undone")
+	var levy: HeroData = s.heroes[2]
+	levy.feats["levied"] = 1
+	s.citadel.armory.append({"name": "Good Sword", "kind": "sword", "look": "sword", "quality": 1.2, "durability": 80.0})
+	check(s.equip(levy.hero_id, s.citadel.armory.size() - 1)["ok"], "a levy is given a good sword")
+	s.dismiss(levy.hero_id)
+	same(str(s.citadel.armory[-1]["name"]), "Good Sword", "which stays here when they go")

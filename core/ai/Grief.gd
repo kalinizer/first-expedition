@@ -51,6 +51,25 @@ static func spread(s: GameSession, dead: HeroData) -> Array[Dictionary]:
 	return out
 
 
+## For somebody who did not fall in the Tower but by the Master's own hand: who of those close to them stays behind, what was left undone,
+## and a friend who may take it up. but_not: whoever they were put into. What it does to everybody else is counted where it is done.
+static func remembered(s: GameSession, dead: HeroData, but_not: HeroData = null) -> Dictionary:
+	var rows: Array[Dictionary] = []
+	for o: HeroData in s.heroes:
+		var kind: String = kind_of(s, o, dead) if o != dead and o != but_not else ""
+		if not kind in ["kin", "friend", "teacher", "pupil"]:
+			continue
+		if kind == "kin":
+			mourn(s, o, dead, kind)
+		rows.append({"id": o.hero_id, "name": o.given_name(), "kind": kind,
+			"line": _choose(rules()["grief"][kind]["lines"], o.hero_id + dead.hero_id).format({"who": o.given_name(), "dead": dead.given_name(), "world": s.world_of(dead).world_name})})
+	rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return ORDER.find(a["kind"]) < ORDER.find(b["kind"]) if a["kind"] != b["kind"] else a["id"] < b["id"])
+	var undone: String = "" if Nature.goal_done(dead) else str(Nature.goal(dead)["left"])
+	Nature.inherit(s, dead)
+	return {"mourners": rows, "unfinished": undone, "close": s.bonds.bonded_partners(dead.hero_id)}
+
+
 ## Starts somebody mourning, and remembers for whom: the closest loss they are still carrying.
 ## as is "gone" for somebody alive and sent away, "" for the dead.
 static func mourn(s: GameSession, o: HeroData, other: HeroData, kind: String, as_kind: String = "") -> void:

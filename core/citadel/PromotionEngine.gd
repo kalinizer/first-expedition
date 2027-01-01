@@ -21,8 +21,8 @@ static func problem(h: HeroData, stones: int) -> String:
 		return "Needs level %d (now %d)" % [h.promotion_level(), h.level]
 	if h.skill_level(h.main_skill()) < 5:
 		return "Needs %s 5 (now %d)" % [SkillFusionGraph.skill_name(h.main_skill()), h.skill_level(h.main_skill())]
-	if stones < int(Tables.economy("promotion_stones")):
-		return "Needs %d Attribute Stones (have %d)" % [int(Tables.economy("promotion_stones")), stones]
+	if stones < StarRoad.price(h):
+		return "Needs %d Attribute Stones (have %d)" % [StarRoad.price(h), stones]
 	return ""
 
 
@@ -33,14 +33,16 @@ static func grit(h: HeroData) -> float:
 	g -= h.persistent_injuries.size() * 0.09
 	g += clampf((h.growth_ceiling - h.star_rank) * 0.035, 0.0, 0.10)
 	if h.growth_ceiling <= h.star_rank:
-		g -= 0.30           # the ceiling is real, and nobody told them
+		g -= 0.30           # the ceiling is real, see StarRoad for the way past it
 	return clampf(g, 0.05, 0.97)
 
 
-## What the fairy will say. She reads the visible signs and does not know the hidden ceiling.
-static func counsel(h: HeroData) -> String:
-	var g: float = grit(h)
-	if h.growth_ceiling <= h.star_rank:
+## What the fairy will say. She has seen enough people go in to know one who has stopped climbing. along: see StarRoad.
+static func counsel(h: HeroData, along: PackedStringArray = []) -> String:
+	var g: float = grit(h) + StarRoad.steadier(along)
+	if StarRoad.at_limit(h):
+		if not along.has(StarRoad.BLANK):
+			return StarRoad.words("limit")
 		g += 0.30
 	if g >= 0.76:
 		return "Steady hands, clear eyes. If anyone comes back out, it is this one."
@@ -49,8 +51,8 @@ static func counsel(h: HeroData) -> String:
 	return "Please don't. Look at them."
 
 
-static func run(h: HeroData, world: DimensionData, rng: DeterministicStream) -> Dictionary:
-	var g: float = grit(h)
+static func run(h: HeroData, world: DimensionData, rng: DeterministicStream, steadier: float = 0.0) -> Dictionary:
+	var g: float = clampf(grit(h) + steadier, 0.05, 0.97)
 	var will: float = 100.0
 	var foe: float = 100.0
 	var beats: Array[Dictionary] = []

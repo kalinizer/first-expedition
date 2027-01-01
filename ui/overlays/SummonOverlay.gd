@@ -51,6 +51,14 @@ func _refresh() -> void:
 			body.add_child(UiKit.row([UiKit.glyph("alert", 18, UiKit.RED), UiKit.para(why.trim_suffix(".") + ".", 15, UiKit.TEXT)], 8))
 			said = why
 		body.add_child(UiKit.pad(part, 0, 2, 0, 10))
+	for star: int in [4, 3]:
+		if StarRoad.writs(s, star) > 0:
+			var banner: String = "writ_%d" % star
+			var use: Button = UiKit.button("Use a writ: %d stars" % star, "gold", _pull.bind(banner), "star")
+			use.custom_minimum_size.y = 50
+			use.disabled = s.can_summon(banner) != ""
+			body.add_child(UiKit.row([UiKit.grow(use), UiKit.label("%d left" % StarRoad.writs(s, star), 15, UiKit.SOFT)], 10))
+	body.add_child(UiKit.para("Three stars or more within %s." % ("the next summons" if StarRoad.until_sure(s) <= 1 else "%d summons" % StarRoad.until_sure(s)), 15, UiKit.SOFT))
 	var so_far: int = int(s.cursors.get("HERO", 0))
 	var other: String = Company.crack(s.root, s.clock.day(), s.company, "plaza")
 	foot.add_child(TermsPage.by_hand(other.format({"count": so_far}), 17) if other != "" else UiKit.para("%d summoned so far. No two alike, and none returned." % so_far, 15, UiKit.FAINT))

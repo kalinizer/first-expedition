@@ -276,7 +276,7 @@ static func example(s: GameSession, h: HeroData) -> void:
 	FairyWish.broke(s, "pad")
 	s.say(words("example").format({"name": h.given_name()}), "bad")
 	s._strip(h)
-	s.memorial.record_death(h, s.world_of(h).world_name, s.clock.day(), words("cause"), 0, {"way": "example", "how": words("how"), "last_words": Grief.last_words(h)})
+	s.memorial.record_death(h, s.world_of(h).world_name, s.clock.day(), words("cause"), 0, {"way": "example", "how": words("how"), "last_words": Grief.last_words(h)}.merged(Grief.remembered(s, h)))
 	s.citadel.lobby_panic = clampf(s.citadel.lobby_panic + float(e["panic"]) * s._panic_scale(), 0.0, 100.0)
 	for o: HeroData in s.heroes:
 		if o == h:

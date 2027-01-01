@@ -109,12 +109,13 @@ static func after(s: GameSession, r: Dictionary) -> void:
 	h.expeditions = maxi(0, h.expeditions)
 	s.taken = {"id": h.hero_id, "name": h.given_name(), "floor": int(r["floor"]), "day": s.clock.day(), "until": s.clock.day() + int(table()["stay"]), "by": Tables.a_or_an(str(s.raid.taken["by"]).to_lower()),
 		"told": false, "hero": h.to_dict(), "ties": s.bonds.ties.filter(func(t: Dictionary) -> bool: return t["a"] == h.hero_id or t["b"] == h.hero_id).duplicate(true)}
+	s.taken["pupil"] = Masters.missing(s, h)
 	var news: String = words(s, str(s.raid.taken.get("news", "news")))
 	r["taken"] = {"id": h.hero_id, "name": h.given_name(), "floor": int(r["floor"]), "until": s.taken["until"], "text": news}
 	for o: String in s.bonds.bonded_partners(h.hero_id):
 		if s.hero(o) != null:
 			s.hero(o).add_stress(float(table()["friend_stress"]))
-	s._remove(h)
+	s._remove(h, false)                # the village and the lessons wait for news of them
 	s.bonds.forget(h.hero_id)
 	s.say(news, "bad")
 
@@ -153,11 +154,16 @@ static func dawn(s: GameSession) -> void:
 static func _too_late(s: GameSession) -> void:
 	var h: HeroData = HeroData.from_dict(s.taken["hero"])
 	s.bonds.ties.append_array((s.taken["ties"] as Array).filter(func(t: Dictionary) -> bool: return s.hero(t["b"] if t["a"] == h.hero_id else t["a"]) != null))
+	if s.taken.has("pupil"):             # a save from before this was written down has said goodbye already
+		Masters.returned(s, h, s.taken["pupil"])
 	s.memorial.record_death(h, s.world_of(h).world_name, s.clock.day(), words(s, "cause"), int(s.taken["floor"]),
 		{"how": words(s, "how"), "last_words": Grief.last_words(h), "mourners": Grief.spread(s, h),
 			"unfinished": "" if Nature.goal_done(h) else str(Nature.goal(h)["left"]), "bed": h.terrace})
 	Nature.inherit(s, h)
 	Mornings.buried(s, h)
+	if s.taken.has("pupil"):
+		Masters.left(s, h)
+		Village.gone(s, h)
 	Deeds.note(s, "came_late", [h.hero_id], {"floor": int(s.taken["floor"])})
 	s.say("%s's %s stayed up there with them." % [h.given_name(), h.weapon["name"]], "bad")
 	s.bonds.forget(h.hero_id)
@@ -192,6 +198,7 @@ static func bring_home(s: GameSession, r: Dictionary) -> void:
 	for t: Dictionary in s.taken["ties"]:
 		if s.hero(t["b"] if t["a"] == h.hero_id else t["a"]) != null and s.bonds.between(t["a"], t["b"]).is_empty():
 			s.bonds.ties.append(t)
+	Masters.returned(s, h, s.taken.get("pupil", {}))
 	r["fetched"] = {"id": h.hero_id, "name": h.given_name(), "text": words(s, "home") + " " + str(row["text"]).format({"who": h.given_name()})}
 	s.say(r["fetched"]["text"], "good")
 	s.taken = {"last": s.clock.day()}

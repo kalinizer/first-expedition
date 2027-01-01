@@ -103,6 +103,11 @@ static func all_faced(trial: Dictionary) -> bool:
 	return trial.has("rooms") and (trial.get("faced", []) as Array).size() >= (trial["rooms"] as Array).size() - 1
 
 
+## Whether the light lasted to the door. With lamp oil along, one dark room is forgiven.
+static func lit_out(trial: Dictionary) -> bool:
+	return trial.has("rooms") and (trial.get("faced", []) as Array).size() + int(trial.get("oil", false)) >= (trial["rooms"] as Array).size() - 1
+
+
 ## What it leaves in whoever comes out with a star. The others only heard it.
 static func say(trial: Dictionary, word: String, h: HeroData) -> void:
 	trial["word"] = word

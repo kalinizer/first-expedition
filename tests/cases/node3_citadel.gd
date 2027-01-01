@@ -81,7 +81,7 @@ static func ready_for_trial(s: GameSession) -> HeroData:
 	var h: HeroData = s.heroes[0]
 	h.level = h.level_cap()
 	h.skill_proficiencies[h.main_skill()] = maxi(180, int(h.skill_proficiencies[h.main_skill()]))
-	s.citadel.stones = 9
+	s.citadel.stones = 50             # enough for any star, see StarRoad.price()
 	return h
 
 

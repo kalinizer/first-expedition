@@ -409,6 +409,27 @@ static func left(s: GameSession, h: HeroData) -> void:
 	refresh(s)
 
 
+## Somebody is missing, not dead: whoever learned from them stops for now. Returns what returned() needs.
+static func missing(s: GameSession, h: HeroData) -> Dictionary:
+	var p: HeroData = pupil_of(s, h.hero_id)
+	if p == null:
+		return {}
+	var out: Dictionary = {"id": p.hero_id, "lessons": p.lessons.duplicate(true)}
+	p.lessons = {}
+	return out
+
+
+## The lessons of somebody who was missing, where they stopped, unless there is another teacher or pupil by now.
+static func returned(s: GameSession, h: HeroData, pupil: Dictionary) -> void:
+	var p: HeroData = s.hero(str(pupil.get("id", "")))
+	if p != null and p.lessons.is_empty() and pupil_of(s, h.hero_id) == null:
+		p.lessons = (pupil["lessons"] as Dictionary).duplicate(true)
+	if not h.lessons.is_empty():
+		var other: HeroData = pupil_of(s, str(h.lessons["id"]))
+		if s.hero(str(h.lessons["id"])) == null or other != null and other != h:
+			h.lessons = {}
+
+
 static func _teacher_gone(s: GameSession, m: HeroData, p: HeroData, dead: bool) -> void:
 	var l: Dictionary = p.lessons
 	p.lessons = {}

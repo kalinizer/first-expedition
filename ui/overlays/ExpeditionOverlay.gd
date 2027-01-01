@@ -10,6 +10,7 @@ var _mission: String = ""            # what they go back for, "" for a plain pat
 var _squad: Array[String] = []
 var _leader: String = ""
 var _support: Array[String] = []     # Party 2, who hold the portal
+var _hard: bool = false               # the same floor, and everybody on it stronger, see StarRoad
 var _stair: bool = false              # or go up the other stair and fight
 var _cols: HBoxContainer
 var _tabs: Control
@@ -169,6 +170,8 @@ func _about_floor(s: GameSession) -> Control:
 		c.add_child(_beside_the_stairs(s))
 	if not s.missions_open(_floor).is_empty():
 		c.add_child(_errands(s.missions_open(_floor)))
+	if StarRoad.hard_problem(s, _floor, _mission, _on_the_stair()) == "":
+		c.add_child(_harder(s))
 	if not bp.guards.is_empty():
 		c.add_child(_light_feet())
 	if _mission != "" and not bp.ward.is_empty():
@@ -206,14 +209,15 @@ func _about_floor(s: GameSession) -> Control:
 	var share: Dictionary = Tables.table("floors_1_20")["patrol"]
 	var part: float = s.patrol_percent() / 100.0 * Seasons.pay(s, _floor, _squad) if cleared else 1.0
 	var extra: float = float(TowerGenerator.mission_row(_mission).get("pay", 1.0))
+	var hard: Dictionary = StarRoad.table()["hard"] if _climbs_hard(s) else {}
 	var pays: HFlowContainer = HFlowContainer.new()
 	pays.add_theme_constant_override("h_separation", 14)
-	pays.add_child(UiKit.cost("gold", UiKit.commas(roundi(float(bp.reward["gold"]) * (float(share["gold"]) if cleared else 1.0) * part * extra))))
+	pays.add_child(UiKit.cost("gold", UiKit.commas(ceili(float(hard.get("gold", 1.0)) * float(bp.reward["gold"]) * (float(share["gold"]) if cleared else 1.0) * part * extra))))
 	pays.add_child(UiKit.cost("scrap", str(roundi(float(bp.reward["scrap"]) * (float(share["scrap"]) if cleared else 1.0)))))
 	if int(bp.reward["gems"]) > 0 and not cleared:
 		pays.add_child(UiKit.cost("gem", str(int(bp.reward["gems"]))))
 	if int(bp.reward["stones"]) > 0:
-		pays.add_child(UiKit.cost("stone", str(int(bp.reward["stones"])) if not cleared else "maybe"))
+		pays.add_child(UiKit.cost("stone", str(ceili(int(bp.reward["stones"]) * float(hard.get("stones", 1.0)))) if not cleared else "maybe"))
 	_few_notes(c)
 	return UiKit.col([UiKit.scroll(c), UiKit.section("This pays" if _mission != "" else "Patrol pays" if cleared else "First clear pays", "%d%% today" % roundi(part * 100.0) if roundi(part * 100.0) != 100 else ""), pays], 8)
 
@@ -264,8 +268,27 @@ func _errands(offered: Array[String]) -> Control:
 			if id != _mission:
 				_plan = {}               # the ground is not the same
 			_mission = id
+			_hard = false
 			_refresh())))
 	return row
+
+
+func _climbs_hard(s: GameSession) -> bool:
+	return _hard and StarRoad.hard_problem(s, _floor, _mission, _on_the_stair()) == ""
+
+
+## The same floor the hard way: one button, and what it is worth under it.
+func _harder(s: GameSession) -> Control:
+	var t: Dictionary = StarRoad.table()["hard"]
+	var first: Dictionary = StarRoad.first_hard(s, _floor)
+	var more: Array[String] = ["%d%% more XP" % roundi((float(t["xp"]) - 1.0) * 100.0), "more gold and stones"]
+	if int(first.get("blank", 0)) > 0:
+		more.append("an Unlit Star")
+	if int(first.get("oil", 0)) > 0:
+		more.append("lamp oil, the first time")
+	return UiKit.col([UiKit.button("Hard climb", "on" if _hard else "", func() -> void:
+		_hard = not _hard
+		_refresh(), "skull"), UiKit.para("Everybody up there is %d%% stronger. It pays %s." % [roundi((float(t["might"]) - 1.0) * 100.0), ", ".join(more)], 13, UiKit.EMBER if _hard else UiKit.SOFT)], 4)
 
 
 ## Whom the guards will hear, and what an arrow means in the dark.
@@ -540,6 +563,7 @@ func _choose_floor(f: int) -> void:
 		_plan = {}                       # a path through one floor means nothing on another
 	_floor = f
 	_mission = ""
+	_hard = false
 	_refresh()
 
 
@@ -586,7 +610,7 @@ func _open_tactics() -> void:
 
 func _depart() -> void:
 	_remember()
-	var r: Dictionary = GameState.start_expedition(_floor, _squad, _leader, _plan, _support, _mission, _on_the_stair())
+	var r: Dictionary = GameState.start_expedition(_floor, _squad, _leader, _plan, _support, _mission, _on_the_stair(), _climbs_hard(GameState.session))
 	if r["ok"]:
 		departed.emit()
 		queue_free()

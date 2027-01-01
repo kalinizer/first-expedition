@@ -372,6 +372,8 @@ func _haul() -> VBoxContainer:
 		c.add_child(UiKit.para(report["mission_line"], 15, UiKit.TEXT if report["held"] else UiKit.RED))
 		if report.has("freed"):
 			c.add_child(UiKit.para(report["freed"], 15, UiKit.GOLD))
+	for l: String in report.get("brought", []):
+		c.add_child(UiKit.para(l, 15, UiKit.GOLD))
 	# what belonged to somebody comes before what was paid
 	if report.has("found"):
 		c.add_child(UiKit.para(report["found"]["line"], 15, UiKit.PAPER))

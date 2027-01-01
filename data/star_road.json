@@ -1,0 +1,34 @@
+{
+  "_note": "core/citadel/StarRoad.gd. What a star costs, what can be taken along into the chamber, the writs, and the hard climb. Everything in here is earned by playing and nothing of it is ever sold.",
+  "price": [2, 5, 10, 20, 35],
+  "_price_note": "Attribute Stones from one star to the next. Six accounts on Standard held 4 at Floor 5, 22 at Floor 10, 61 at Floor 20 and 94 at Floor 30 while every star cost 2.",
+  "line": {"share": 0.5, "grit": 0.10},
+  "_line_note": "The walls of the chamber lined with stones: this share of the price on top, and this much steadier.",
+  "writs": {"5": 3, "10": 4, "20": 4, "30": 4},
+  "_writs_note": "First clear of a floor: one summons of at least that many stars. Once each.",
+  "streak": 40,
+  "_streak_note": "So many in a row below three stars, and the next one has three.",
+  "oil_floors": [5, 10, 15, 20, 25, 30],
+  "hard": {"from_floor": 2, "might": 1.25, "xp": 1.5, "gold": 1.25, "stones": 1.5, "oil": 1, "blank_from": 10},
+  "_hard_note": "might: on top of the floor's own. oil: for the first hard clear of each floor. blank_from: from this floor on, the first hard clear of a boss also gives an Unlit Star.",
+  "text": {
+    "writ": "On the last step lay a writ for a person of {star} stars. It is good for one summons.",
+    "oil": "You brought lamp oil down from Floor {floor}.",
+    "blank": "You brought an Unlit Star down from Floor {floor}. It never belonged to anybody.",
+    "old": "There was more in the store than anybody had counted: writs and lamp oil for the floors you have behind you.",
+    "limit": "Something in them has stopped climbing. I know that look. I have seen it go in, and I have not seen it come out.",
+    "past": "They had stopped climbing. With that star in their hand they have not.",
+    "streak": "The ring took its time. Then it gave somebody worth the wait.",
+    "anomaly": "The ring would not read the writ for this one. You still have it.",
+    "used_oil": "One room stayed dark, and the lamp burned on without you."
+  },
+  "signs": {
+    "limit": "Has climbed as far as they can",
+    "hurt": "Still hurt",
+    "stress": "Too much on their mind",
+    "composure": "Easily shaken",
+    "sanity": "Not quite here",
+    "skill": "Only just good enough with what they carry",
+    "none": "Nothing speaks against it"
+  }
+}

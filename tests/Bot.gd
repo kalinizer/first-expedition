@@ -212,11 +212,14 @@ func suited() -> Array[String]:
 	return out
 
 
+var hard: bool = false                 # takes the hard climb where there is one, see StarRoad
+
+
 func go(floor_num: int) -> Dictionary:
 	var q: Array[String] = _against(floor_num, squad())
 	if q.is_empty():
 		return {}
-	var r: Dictionary = s.start_expedition(floor_num, q, q[0])
+	var r: Dictionary = s.start_expedition(floor_num, q, q[0], {}, [] as Array[String], "", false, hard and StarRoad.hard_problem(s, floor_num, "", false) == "")
 	return fight()["report"] if r["ok"] else {}
 
 

@@ -34,7 +34,7 @@ static func _yard(s: GameSession, by: HeroData) -> void:
 	if by == null:
 		return
 	for h: HeroData in s.heroes:
-		if h != by and PromotionEngine.problem(h, s.citadel.stones) == "" and h.stress < 50.0 and h.persistent_injuries.is_empty():
+		if h != by and not StarRoad.at_limit(h) and PromotionEngine.problem(h, s.citadel.stones) == "" and h.stress < 50.0 and h.persistent_injuries.is_empty():
 			_propose(s, "yard", by, "promote", {"who": h.given_name()}, {"hero": h.hero_id})
 			return
 

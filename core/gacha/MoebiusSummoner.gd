@@ -41,9 +41,9 @@ static func anomaly_index(root: int, difficulty: String) -> int:
 
 
 static func summon(root: int, difficulty: String, banner: String, index: int, atlas: Array[DimensionData],
-		taken_names: Dictionary = {}, carers: bool = false, below: DimensionData = null) -> HeroData:
+		taken_names: Dictionary = {}, carers: bool = false, below: DimensionData = null, least: int = 1) -> HeroData:
 	var rng: DeterministicStream = DeterministicStream.derive(root, "HERO", index * 2 + BANNERS.find(banner))
-	var star: int = star_for_roll(difficulty, banner, rng.range_i(0, 9999))
+	var star: int = maxi(least, star_for_roll(difficulty, banner, rng.range_i(0, 9999)))      # least: see StarRoad
 	var anomaly: bool = index == anomaly_index(root, difficulty)
 	var world: DimensionData = rng.pick(atlas)
 	if index > 0 and DeterministicStream.derive(root, "KIN", index).chance(HOMETOWN):

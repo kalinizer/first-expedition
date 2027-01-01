@@ -336,8 +336,8 @@ func commit_synthesis(host_id: String, fodder_id: String) -> Dictionary:
 	return _done(session.commit_synthesis(host_id, fodder_id), "commit_synthesis", [host_id, fodder_id])
 
 
-func start_promotion(id: String) -> Dictionary:
-	return _done(session.start_promotion(id), "start_promotion", [id])
+func start_promotion(id: String, with: String = "") -> Dictionary:
+	return _done(session.start_promotion(id, with), "start_promotion", [id, with])
 
 
 func face_room(room: int, found: bool) -> Dictionary:
@@ -368,9 +368,9 @@ func duel(a: String, b: String) -> Dictionary:
 	return _done(session.duel(a, b), "duel", [a, b])
 
 
-func start_expedition(floor_num: int, squad: Array[String], leader_id: String, plan: Dictionary = {}, second: Array[String] = [], mission: String = "", stair: bool = false) -> Dictionary:
+func start_expedition(floor_num: int, squad: Array[String], leader_id: String, plan: Dictionary = {}, second: Array[String] = [], mission: String = "", stair: bool = false, hard: bool = false) -> Dictionary:
 	_bank = 0.0
-	return _done(session.start_expedition(floor_num, squad, leader_id, plan, second, mission, stair), "start_expedition", [floor_num, squad, leader_id, plan, second, mission, stair])
+	return _done(session.start_expedition(floor_num, squad, leader_id, plan, second, mission, stair, hard), "start_expedition", [floor_num, squad, leader_id, plan, second, mission, stair, hard])
 
 
 func issue_tactical_arrow(from: Vector2, to: Vector2, part: String = "") -> Dictionary:

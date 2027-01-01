@@ -8,6 +8,7 @@ var raids: int = 240                     # somebody who has not got further by t
 const READY: Array[int] = [0, 0, 3, 8]
 const DARES: int = 2                     # levels below that at which it still goes to fetch somebody
 var doors: bool = false                  # goes through a side door as well, on every second morning, when the squad is fit
+var hard: bool = false                  # the first try at every floor is a hard climb, see StarRoad
 var hasty: bool = false                  # goes up whenever it has five people, whatever they can do
 
 var cruel: bool = false                  # goes up whoever is ready or not, and puts somebody on the Pad every third morning
@@ -31,6 +32,7 @@ func run(a: PackedStringArray) -> void:
 	cruel = a.size() > 3 and a[3] == "cruel"
 	Habits.paused = a.size() > 3 and a[3] == "unlearned"      # to compare: nobody on either side learns from a fight
 	strips = a.size() > 3 and a[3] == "strips"
+	hard = a.size() > 3 and a[3] == "hard"
 	raids = int(a[4]) if a.size() > 4 and a[4].is_valid_int() else raids
 	diary = a.has("diary")
 	for word: String in a:                   # off=taken,camp: to compare, without these parts of mechanics.json
@@ -72,6 +74,7 @@ func _play(seed_value: int, diff: String) -> Dictionary:
 		var hurt: int = s.heroes.filter(func(h: HeroData) -> bool: return not h.persistent_injuries.is_empty() or h.stress > 60.0).size()
 		var went: Dictionary = {}
 		if hurt * 2 <= s.heroes.size() and not Revolt.gave_word(s, "revolt_dead"):              # otherwise a day in bed
+			bot.hard = hard and not patrol and not out["floors"].has(str(f))
 			went = bot.go(goal)
 		if went.is_empty():
 			idle += 1

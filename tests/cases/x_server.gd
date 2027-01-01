@@ -196,7 +196,7 @@ func _ready_to_fight(floor_num: int = 1) -> Device:
 	_both(d, func(s: GameSession) -> void:
 		calm(s)
 		s.floors_cleared = floor_num - 1)
-	var r: Dictionary = d.act("start_expedition", [floor_num, ids(d.s()), d.s().heroes[0].hero_id, {}, [] as Array[String], "", false])
+	var r: Dictionary = d.act("start_expedition", [floor_num, ids(d.s()), d.s().heroes[0].hero_id, {}, [] as Array[String], "", false, false])
 	check(r["ok"], "a squad leaves", r["reason"])
 	return d
 
@@ -244,7 +244,7 @@ func _other_stair() -> void:
 		calm(s))
 	var s: GameSession = d.s()
 	var all: Array[String] = ids(s, 10)
-	var r: Dictionary = d.act("start_expedition", [s.floors_cleared + 1, all.slice(0, 5), all[0], {}, all.slice(5), "", true])
+	var r: Dictionary = d.act("start_expedition", [s.floors_cleared + 1, all.slice(0, 5), all[0], {}, all.slice(5), "", true, false])
 	check(r["ok"] and s.raid != null and s.raid.front != null, "two squads leave over the line", r["reason"])
 	if r["ok"]:
 		d.fight(FightRecord.LONGEST)
@@ -267,7 +267,7 @@ func _called_in() -> void:
 		calm(s))
 	var s: GameSession = d.s()
 	var all: Array[String] = ids(s, 8)
-	check(d.act("start_expedition", [s.floors_cleared + 1, all.slice(0, 5), all[0], {}, all.slice(5), "", false])["ok"], "eight leave, three of them for the portal")
+	check(d.act("start_expedition", [s.floors_cleared + 1, all.slice(0, 5), all[0], {}, all.slice(5), "", false, false])["ok"], "eight leave, three of them for the portal")
 	_both(d, func(x: GameSession) -> void:
 		x.raid._kill_hero(x.raid.living(0)[1], "a test"))
 	while s.raid.outcome == "" and s.raid.ticks < FightRecord.LONGEST:
@@ -448,9 +448,9 @@ func _nonsense() -> void:
 	var number: int = 0
 	for bad: Array in [["to_dict", []], ["_remove", [""]], ["queue_free", []], ["set", ["root", 1]], ["summon", []], ["summon", ["normal", "normal"]], ["summon", [7]], ["summon", [null]],
 		["summon", ["x".repeat(4000)]], ["summon", ["nor\nmal"]], ["equip", ["a", -1]], ["equip", ["a", 1.5]], ["equip", ["a", 1e300]], ["forge_weapon", ["sword", "hot"]], ["forge_weapon", ["sword", 0.5]], ["forge_weapon", ["sword", CommandGate.exact(2.0)]], ["forge_weapon", ["sword", CommandGate.exact(NAN)]], ["forge_weapon", ["spoon", NONE]],
-		["start_expedition", [1, "everybody", "", {}, [], "", false]], ["start_expedition", [1, ["a", "b", "c", "d", "e", "f"], "", {}, [], "", false]], ["start_expedition", [1, ["a"], "", {"formation": "snake", "groups": [], "aggro": {}}, [], "", false]],
-		["start_expedition", [1, ["a"], "", {"formation": "loose", "groups": [{"heroes": ["a"], "ambush": 1, "path": []}], "aggro": {}}, [], "", false]],
-		["start_expedition", [1, ["a"], "", {"formation": "loose", "groups": [{"heroes": ["a"], "ambush": true, "path": [[1]]}], "aggro": {}}, [], "", false]],
+		["start_expedition", [1, "everybody", "", {}, [], "", false, false]], ["start_expedition", [1, ["a", "b", "c", "d", "e", "f"], "", {}, [], "", false, false]], ["start_expedition", [1, ["a"], "", {"formation": "snake", "groups": [], "aggro": {}}, [], "", false, false]],
+		["start_expedition", [1, ["a"], "", {"formation": "loose", "groups": [{"heroes": ["a"], "ambush": 1, "path": []}], "aggro": {}}, [], "", false, false]],
+		["start_expedition", [1, ["a"], "", {"formation": "loose", "groups": [{"heroes": ["a"], "ambush": true, "path": [[1]]}], "aggro": {}}, [], "", false, false]],
 		["restyle", ["a", "b"]], [7, []], [null, null], ["live", [0]], ["finish_expedition", []]]:
 		number += 1
 		good.link._wire.send({"t": "do", "id": "odd-%d" % number, "n": n, "c": bad[0], "a": bad[1], "carry": NONE})
@@ -698,7 +698,7 @@ func _to_a_long_fight(started: bool) -> Device:
 		s.floors_cleared = 1)
 	if not started:
 		d.link._wire.peer.disconnect_from_host()
-	check(d.act("start_expedition", [2, ids(d.s()), d.s().heroes[0].hero_id, {}, [] as Array[String], "", false])["ok"], "a squad leaves for a long fight")
+	check(d.act("start_expedition", [2, ids(d.s()), d.s().heroes[0].hero_id, {}, [] as Array[String], "", false, false])["ok"], "a squad leaves for a long fight")
 	if started:
 		_settle(d)
 		d.link._wire.peer.disconnect_from_host()
@@ -773,7 +773,7 @@ func _killed() -> void:
 	_agree(d, "killed between two commands: the rest goes up again")
 	same(_seat(d).session.heroes.size(), 5, "nobody lost, nobody twice")
 	_both(d, calm)
-	d.act("start_expedition", [1, ids(d.s()), d.s().heroes[0].hero_id, {}, [] as Array[String], "", false])
+	d.act("start_expedition", [1, ids(d.s()), d.s().heroes[0].hero_id, {}, [] as Array[String], "", false, false])
 	d.fight(260)
 	_settle(d)
 	_kill()

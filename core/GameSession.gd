@@ -52,6 +52,7 @@ var told: Dictionary = {}                 # event id, or "id hero_id" -> {day, t
 var support: Array[String] = []          # Party 2, while an expedition is out
 var codex: Array[Dictionary] = []        # pages of the Archive: {id, day, and from for an Engraving}. See Codex.gd
 var lid: Dictionary = {}                  # who is being waited for since Floor 1, and what was written since. See WhyUs.gd
+var ways: Dictionary = {}                 # lamp oil, Unlit Stars, writs and the hard climbs, see StarRoad
 var traces: Dictionary = {}               # floor -> {day, who}: what was found there besides the fight. See Trace.gd
 var last_dispatch: int = -1               # in-world hour of the last Trainee Dispatch contract
 var sent_away: Array[Dictionary] = []     # {id, name, rival, doctrine, day, friend, wrote, hero, met}: people who left for another lobby, see KnownMasters
@@ -271,10 +272,13 @@ func summon_cost(banner: String) -> int:
 
 
 func can_summon(banner: String) -> String:
-	if not MoebiusSummoner.BANNERS.has(banner):
+	var writ: int = StarRoad.writ_star(banner)
+	if writ == 0 and not MoebiusSummoner.BANNERS.has(banner):
 		return "There is no such banner"
 	if busy() != "":
 		return busy()
+	if writ > 0:
+		return "Someone is sleeping on the floor. Make room first" if overcrowded() else "You have no such writ" if StarRoad.writs(self, writ) < 1 else ""
 	var b: Dictionary = Tables.table("banners")[banner]
 	if overcrowded():
 		return "Someone is sleeping on the floor. Make room first"
@@ -287,14 +291,25 @@ func summon(banner: String) -> Dictionary:
 	var why: String = can_summon(banner)
 	if why != "":
 		return no(why)
-	var b: Dictionary = Tables.table("banners")[banner]
-	citadel.set(b["currency"], int(citadel.get(b["currency"])) - summon_cost(banner))
+	var writ: int = StarRoad.writ_star(banner)
+	var least: int = writ if writ > 0 else StarRoad.least(self)
+	if writ > 0:
+		banner = "normal"
+	else:
+		var b: Dictionary = Tables.table("banners")[banner]
+		citadel.set(b["currency"], int(citadel.get(b["currency"])) - summon_cost(banner))
 	var index: int = int(cursors.get("HERO", 0)) + 1
 	cursors["HERO"] = index
 	# A first squad always has somebody who looks after the others: if the first four do not, the fifth does
 	var alone: bool = index == FIRST_SQUAD and not heroes.any(func(o: HeroData) -> bool: return MoebiusSummoner.SUPPORT.has(o.weapon["kind"]))
-	var h: HeroData = MoebiusSummoner.summon(root, difficulty, banner, index, atlas, taken_names, alone, Course.calls(self, index))
+	var h: HeroData = MoebiusSummoner.summon(root, difficulty, banner, index, atlas, taken_names, alone, Course.calls(self, index), least)
 	_welcome(h)
+	if writ > 0:
+		if h.star_rank >= writ:
+			StarRoad.add_writ(self, writ, -1)
+		else:                             # the one who remembers being a Master comes as they are, whatever was asked for
+			say(StarRoad.words("anomaly"))
+	StarRoad.came(self, h)
 	Mastery.did(self, "welcome", 2.0)
 	return {"ok": true, "reason": "", "hero": h}
 
@@ -373,6 +388,8 @@ func dismiss(id: String) -> Dictionary:
 		return no("They are already gone")
 	if not h.feats.has("levied"):              # what a levy brings along is worth nothing, and levies are free
 		_strip(h)
+	elif h.feats.has("armed") or not h.armour.is_empty():      # but what they were given here is not theirs to take away
+		_strip(h, h.feats.has("armed"))
 	Deeds.note(self, "gate", [h.hero_id])
 	_remove(h)
 	bonds.forget(id)
@@ -384,10 +401,11 @@ func dismiss(id: String) -> Dictionary:
 
 
 ## What somebody leaving had on them goes back on the rack, with their name.
-func _strip(h: HeroData) -> void:
-	var kept: Dictionary = h.weapon.duplicate()
-	kept["durability"] = h.equipped_weapon_durability
-	citadel.armory.append(kept)
+func _strip(h: HeroData, weapon: bool = true) -> void:
+	if weapon:
+		var kept: Dictionary = h.weapon.duplicate()
+		kept["durability"] = h.equipped_weapon_durability
+		citadel.armory.append(kept)
 	if not h.armour.is_empty():
 		var worn: Dictionary = h.armour.duplicate()
 		worn["owner"] = h.hero_name
@@ -411,7 +429,8 @@ func fell_too(id: String) -> bool:
 	return raid != null and raid.units.any(func(u: CombatUnit) -> bool: return u.dead and u.hero != null and u.hero.hero_id == id)
 
 
-func _remove(h: HeroData) -> void:
+## lost: false for somebody dragged off alive. What only a real goodbye ends waits then, see Taken.
+func _remove(h: HeroData, lost: bool = true) -> void:
 	heroes.erase(h)
 	for k: String in told.keys():
 		if k.ends_with(h.hero_id):
@@ -419,11 +438,13 @@ func _remove(h: HeroData) -> void:
 	mourning.erase(h.hero_id)
 	grief_for.erase(h.hero_id)
 	haunted.erase(h.hero_id)
-	Masters.left(self, h)
+	if lost:
+		Masters.left(self, h)
 	Officers.left(self, h)
 	Proposals.left(self, h)
 	Revolt.left(self, h)
-	Village.gone(self, h)
+	if lost:
+		Village.gone(self, h)
 
 
 func assign_hero_to_station(id: String, station: String) -> Dictionary:
@@ -859,6 +880,8 @@ func _hand_over(h: HeroData, w: Dictionary) -> void:
 	citadel.armory.append(old)
 	h.equipped_weapon_durability = float(w.get("durability", 100.0))
 	Masters.from_weapon(self, h, w)
+	if h.feats.has("levied"):
+		h.feats["armed"] = 1
 	h.weapon = w
 	h.visual["main"] = "main_" + str(w["look"])
 	h.visual["off"] = h.off_hand(str(w.get("off", "off_kite" if h.star_rank >= 2 else "off_round")))
@@ -1741,7 +1764,7 @@ func _use_up(host: HeroData, fodder: HeroData) -> Dictionary:
 	Reading.seen(self, "pad", false, heroes.map(func(o: HeroData) -> String: return o.hero_id))
 	var result: Dictionary = SynthesisEngine.commit(host, fodder, bonds, _next_stream("SYNTHESIS"), _panic_scale())
 	_strip(fodder)
-	memorial.record_death(fodder, world_of(fodder).world_name, clock.day(), "Synthesised into " + host.hero_name, 0, {"way": "pad", "into": host.hero_id})
+	memorial.record_death(fodder, world_of(fodder).world_name, clock.day(), "Synthesised into " + host.hero_name, 0, {"way": "pad", "into": host.hero_id}.merged(Grief.remembered(self, fodder, host)))
 	var friends: Array[String] = bonds.bonded_partners(fodder.hero_id)
 	Deeds.note(self, "synthesis", [fodder.hero_id], {"to": [host.hero_id]})      # while their friends are still their friends
 	_remove(fodder)
@@ -1767,7 +1790,8 @@ func _use_up(host: HeroData, fodder: HeroData) -> Dictionary:
 	return result
 
 
-func start_promotion(id: String) -> Dictionary:
+## with: what they take along, words of StarRoad with spaces between, "" for nothing.
+func start_promotion(id: String, with: String = "") -> Dictionary:
 	if busy() != "":
 		return no(busy())
 	var h: HeroData = hero(id)
@@ -1776,8 +1800,16 @@ func start_promotion(id: String) -> Dictionary:
 	var why: String = PromotionEngine.problem(h, citadel.stones)
 	if why != "":
 		return no(why)
-	citadel.stones -= int(Tables.economy("promotion_stones"))
-	trial = PromotionEngine.run(h, world_of(h), _next_stream("PROMOTION"))
+	var along: PackedStringArray = with.split(" ", false)
+	why = StarRoad.problem(self, h, along)
+	if why != "":
+		return no(why)
+	citadel.stones -= StarRoad.cost(h, along)
+	if along.has(StarRoad.BLANK):
+		ways["blank"] = StarRoad.count(self, "blank") - 1
+		h.growth_ceiling = h.star_rank + 1
+	trial = PromotionEngine.run(h, world_of(h), _next_stream("PROMOTION"), StarRoad.steadier(along))
+	trial["oil"] = along.has(StarRoad.OIL)      # only burnt if it comes to that
 	trial["name"] = h.hero_name
 	trial["visual"] = h.visual.duplicate()
 	trial["rooms"] = Depths.rooms(self, h)
@@ -1821,8 +1853,11 @@ func face_room(room: int, found: bool) -> Dictionary:
 
 ## Whoever the chamber would have kept: gone, or, when somebody lit the whole way for them, back as they were.
 func _out_of_the_dark(t: Dictionary, h: HeroData) -> void:
-	if Depths.all_faced(t):
+	if Depths.lit_out(t):
 		t["back"] = true
+		if not Depths.all_faced(t):
+			ways["oil"] = maxi(0, StarRoad.count(self, "oil") - 1)
+			t["burnt"] = true
 		h.add_stress(float(Depths.table()["back"]["stress"]))
 		h.remember({"kind": "came_out", "day": clock.day()})
 		return
@@ -2062,16 +2097,19 @@ func reasons(hero_id: String, squad: Array[String] = [], floor_num: int = 0, lea
 	return out
 
 
-func _set_up_raid(floor_num: int, people: Array[HeroData], leader_id: String, stream: String, plan: Dictionary, side: String, mission: String = "", two_stairs: bool = false) -> void:
+func _set_up_raid(floor_num: int, people: Array[HeroData], leader_id: String, stream: String, plan: Dictionary, side: String, mission: String = "", two_stairs: bool = false, hard: bool = false) -> void:
 	orders.clear()
 	mastery.erase("calls")
 	raid = CombatSimulator.new()
 	raid.minds = _next_stream("MINDS")
 	raid.ctl.tactics_level = citadel.level("tactics")
 	raid.mood = Wild.mood(self, floor_num, mission) if stream == "RAID" else Lore.mood(self, floor_num, mission)
-	raid.setup(TowerGenerator.blueprint(root, floor_num, difficulty, floor_num <= floors_cleared, mission, tower_air, raid.mood, maps and not two_stairs), people, leader_id, bonds,
+	var bp: FloorBlueprint = TowerGenerator.blueprint(root, floor_num, difficulty, floor_num <= floors_cleared, mission, tower_air, raid.mood, maps and not two_stairs)
+	raid.setup(StarRoad.harden(bp) if hard else bp, people, leader_id, bonds,
 		difficulty, _next_stream(stream), memorial.grief_factor(), plan, side, _sways(floor_num, people, leader_id))
 	raid.mind["lessons"] = memorial.lessons()
+	if hard:
+		raid.mind["hard"] = true
 	raid.mind.merge(Drill.for_fight(people))
 	var folk: Dictionary = Folk.for_fight(self, floor_num)
 	if not folk.is_empty():
@@ -2226,7 +2264,7 @@ func support_objection(id: String) -> String:
 
 ## second is Party 2: up to five who hold the portal. They reach people who would be left behind and bind one wound each, and
 ## come home tired, having seen who did not come back. See docs/DEPARTURES.md for why they do not fight.
-func start_expedition(floor_num: int, squad: Array[String], leader_id: String, plan: Dictionary = {}, second: Array[String] = [], mission: String = "", stair: bool = false) -> Dictionary:
+func start_expedition(floor_num: int, squad: Array[String], leader_id: String, plan: Dictionary = {}, second: Array[String] = [], mission: String = "", stair: bool = false, hard: bool = false) -> Dictionary:
 	if busy() != "":
 		return no(busy())
 	if _plan_problem(plan, squad) != "":
@@ -2238,6 +2276,8 @@ func start_expedition(floor_num: int, squad: Array[String], leader_id: String, p
 		return no("Clear Floor %d first" % highest_open_floor())
 	if mission != "" and not missions_open(floor_num).has(mission):
 		return no("There is nothing like that on this floor yet")
+	if hard and StarRoad.hard_problem(self, floor_num, mission, stair and not second.is_empty()) != "":
+		return no(StarRoad.hard_problem(self, floor_num, mission, stair and not second.is_empty()))
 	if squad.is_empty() or squad.size() > 5:
 		return no("Choose one to five people")
 	var members: Array[HeroData] = []
@@ -2282,7 +2322,7 @@ func start_expedition(floor_num: int, squad: Array[String], leader_id: String, p
 		h.expeditions += 1
 		_set_out(h)
 	Strike.going_in(self)
-	_set_up_raid(floor_num, members, leader_id, "RAID", plan, "", mission, up)
+	_set_up_raid(floor_num, members, leader_id, "RAID", plan, "", mission, up, hard)
 	Winter.eat(self, floor_num, members.size())
 	raid.slighted = HighStars.slighted(members, leader_id)
 	if up:
@@ -2583,12 +2623,13 @@ func finish_expedition() -> Dictionary:
 			if floor_num == int(SideDoors.table()["after_floor"]):
 				say(str(SideDoors.table()["text"]["opened"]).format({"fairy": Tables.word("fairy")}))
 				SideDoors.morning(self)
+		StarRoad.after(self, r, floor_num, first_clear)
 	if raid.outcome == "clear" and not beside:      # the doors pay in everything except gems
 		_elite_gems(r, pay)
 	if not found.is_empty():
 		r["gains"]["gems"] = int(r["gains"].get("gems", 0)) + int(found["gems"])
 	var share: float = 1.0 if raid.outcome == "clear" else 0.35 * _share_slain()
-	var xp: int = roundi(float(raid.bp.reward["xp"]) * share * (1.0 if first_clear or beside or raid.outcome != "clear" else float(Tables.table("floors_1_20")["patrol"]["xp"])) * pay)
+	var xp: int = roundi(float(raid.bp.reward["xp"]) * share * (1.0 if first_clear or beside or raid.outcome != "clear" else float(Tables.table("floors_1_20")["patrol"]["xp"])) * pay * (StarRoad.times(raid, "xp") if raid.outcome == "clear" else 1.0))
 	var bandages: int = support.size()
 	var rows: Array[Dictionary] = []
 	for u: CombatUnit in raid.units:
@@ -2926,6 +2967,8 @@ func _reward(bp: FloorBlueprint, first: bool, rng: DeterministicStream, pay: flo
 				n *= pay                 # after the same draws as ever
 		elif k in ["gold", "gems"]:
 			n *= WorldRank.pay(difficulty)
+		if k in ["gold", "stones"] and StarRoad.is_hard(raid):
+			n = ceilf(n * StarRoad.times(raid, k))
 		g[k] = roundi(n)
 		citadel.set(k, citadel.get(k) + g[k])
 	var found: Dictionary = CompositionEngine.spoils(bp.floor_number, first, DeterministicStream.derive(root, "COMPOSE", -int(cursors["RAID"])))
@@ -3881,7 +3924,7 @@ func to_dict() -> Dictionary:
 		"raid_start": raid_start.duplicate(true), "report": report.duplicate(true), "decision": decision.duplicate(true),
 		"trial": trial.duplicate(true), "ruins": ruins.duplicate(true), "mock": mock.duplicate(true), "last_mock_day": last_mock_day,
 		"told": told.duplicate(true),
-		"closet": closet.duplicate(), "support": support.duplicate(), "codex": codex.duplicate(true), "traces": traces.duplicate(true), "lid": lid.duplicate(true), "last_dispatch": last_dispatch, "sent_away": sent_away.duplicate(true), "last_rank": last_rank, "gentle_start": gentle_start,
+		"closet": closet.duplicate(), "support": support.duplicate(), "codex": codex.duplicate(true), "traces": traces.duplicate(true), "ways": ways.duplicate(true), "lid": lid.duplicate(true), "last_dispatch": last_dispatch, "sent_away": sent_away.duplicate(true), "last_rank": last_rank, "gentle_start": gentle_start,
 		"everyone": everyone, "patrol_day": patrol_day, "patrols_today": patrols_today, "doors_day": doors_day, "doors_used": doors_used.duplicate(),
 		"base_generator_version": HomeDimension.version(citadel.dimension), "rank_hidden": rank_hidden, "base_level": base_level, "base_name": base_name, "named_day": named_day, "name_read": name_read,
 		"haunted": haunted.duplicate(true), "stories": stories.duplicate(true),
@@ -3904,7 +3947,7 @@ static func from_dict(d: Dictionary) -> GameSession:
 	for row: Dictionary in d["heroes"]:
 		s.heroes.append(HeroData.from_dict(row))
 	s.wishes = (d.get("wishes", []) as Array).duplicate(true)
-	for k: String in ["cursors", "rivals", "salin", "vows", "echoes", "testroom", "taken_names", "mourning", "grief_for", "collapsed", "raid_start", "report", "decision", "trial", "ruins", "mock", "told", "haunted", "known", "left", "grudge", "deeds", "called", "wish", "company", "village", "season", "strike", "last_fight", "spared", "saga", "lore", "offer", "taken", "caches", "parleys", "pairs", "recipes", "mesh", "wild", "market", "mastery", "bosses", "ambitions", "rift", "book", "ending", "course", "star_news", "watched", "accounts", "mornings", "lid"]:
+	for k: String in ["cursors", "rivals", "salin", "vows", "echoes", "testroom", "taken_names", "mourning", "grief_for", "collapsed", "raid_start", "report", "decision", "trial", "ruins", "mock", "told", "haunted", "known", "left", "grudge", "deeds", "called", "wish", "company", "village", "season", "strike", "last_fight", "spared", "saga", "lore", "offer", "taken", "caches", "parleys", "pairs", "recipes", "mesh", "wild", "market", "mastery", "bosses", "ambitions", "rift", "book", "ending", "course", "star_news", "watched", "accounts", "mornings", "lid", "ways"]:
 		s.set(k, (d.get(k, {}) as Dictionary).duplicate(true))
 	s.village_last = int(d.get("village_last", 0))
 	s.last_mock_day = d.get("last_mock_day", 0)
@@ -3952,6 +3995,10 @@ static func from_dict(d: Dictionary) -> GameSession:
 		s.raid = CombatSimulator.from_dict(d["raid"], TowerGenerator.blueprint(s.root, d["raid"]["floor"], s.difficulty, d["raid"]["patrol"], d["raid"].get("mission", ""), s.tower_air, d["raid"].get("mood", {}), not (d["raid"].get("tour", {}) as Dictionary).is_empty()), by_id, s.bonds, s.difficulty)
 		if not (d["raid"].get("front", {}) as Dictionary).is_empty():
 			OtherStair.restore(s.raid, d["raid"]["front"], TowerGenerator.blueprint(s.root, d["raid"]["floor"], s.difficulty, d["raid"]["patrol"], "", s.tower_air, d["raid"].get("mood", {})), by_id, s.bonds, s.difficulty)
+		if StarRoad.is_hard(s.raid):
+			StarRoad.harden(s.raid.bp)
 		s._fill_bench()
 		Rewatch.resume(s)
+	if not d.has("ways"):
+		StarRoad.catch_up(s)
 	return s
