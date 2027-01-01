@@ -45,11 +45,12 @@ def locks(P,wide,thick=.008,seed=0,n=11,m=6,taper=.5):
     return out
 W0=np.array([.004,.070,.150])          # where the hair turns, at the back of the top
 def away(p): return unit(p-W0)
-def styles(S):
+def styles(S,under=True):
+    """{name: locks}. under: with the short layer next to the skin, which only shows from close by."""
     out={}; a_=lambda p:np.abs(around(p)); front=lambda p:(a_(p)<56)&(p[:,1]<-.045)&(p[:,2]>.085); top=lambda p:p[:,2]>.100
     def base(gap=.0165,low=.0035,seed=1,ok=None,long=.050,flow=lambda p,R,t:away(p),fall=.5,wide=.024):
         R=S.roots(gap,seed,ok); C=np.array([W0+[np.cos(a)*r,np.sin(a)*r*.8,0] for r,n in((.004,3),(.012,6)) for a in np.linspace(0,6.28,n,endpoint=False)]); C=S.tq[S.tr.query(C)[1]]; lid=locks(grow(S,C,flow,.040,low+.004,.001,.2,seed=seed,clump=0),.024,.005,seed+900,8,5)          # lid: closes the spot where the hair turns
-        return lid+locks(grow(S,R,flow,long,low,.002,fall,seed=seed,clump=.35),wide,.006,seed,8,5)
+        return lid+[] if not under else lid+locks(grow(S,R,flow,long,low,.002,fall,seed=seed,clump=.35),wide,.006,seed,8,5)
     def crop(seed=3,long=.040,low=.0045,fall=.35,gap=.0135,lift=.002):
         """Short sides and back, lying close."""
         R=S.roots(gap,seed,lambda p:(p[:,2]<.108)&~((a_(p)<50)&(p[:,2]>.06))); return locks(grow(S,R,lambda p,R,t:unit(np.stack([p[:,0]*0,np.full(len(p),.45),np.full(len(p),-1.)],1)),long,low,lift,fall,seed=seed,clump=.4,gap=.022),.017,.005,seed,8,5)

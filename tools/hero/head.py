@@ -25,7 +25,7 @@ CHOICES=dict(
  eye_apart={"eyes/{lr}-eye-trans-out":.55},eye_high={"eyes/{lr}-eye-trans-up":.40},nose_long={"nose/nose-scale-vert-incr":.6,"nose/nose-point-down":.35},nose_high={"nose/nose-greek-incr":.45,"nose/nose-hump-incr":.35,"nose/nose-scale-depth-incr":.3},
  mouth_wide={"mouth/mouth-scale-horiz-incr":.55},mouth_high={"mouth/mouth-trans-up":.45},brow_high={"eyebrows/eyebrows-trans-up":.55,"eyebrows/eyebrows-trans-backward":.15},brow_tilt={"eyebrows/eyebrows-angle-up":.9},
  face_slim={"head/head-scale-horiz-decr":.55,"chin/chin-width-decr":.2})
-EASY=dict(blink=eyes("closure",1.15),angry={**brows("down",1.0),**eyes("slit",.30),U+"nose-compression":.5,U+"mouth-compression":.35,U+"mouth-depression":.25},sad={**brows("inner-up",1.0),**eyes("closure",.18),U+"mouth-depression":.7},
+EASY=dict(blink=eyes("closure",1.15),angry={**brows("down",.75),**eyes("slit",.30),U+"nose-compression":.5,U+"mouth-compression":.35,U+"mouth-depression":.25},sad={**brows("inner-up",1.0),**eyes("closure",.18),U+"mouth-depression":.7},
  wide={**brows("up",.9),**eyes("opened-up",.9),U+"mouth-open":.20},joy={U+"mouth-corner-puller":.9,U+"mouth-parling":.45,**eyes("slit",.75),**brows("up",.2)},smile={U+"mouth-corner-puller":.60,U+"mouth-elevation":.10,**eyes("slit",.25)},
  brow_down=brows("down",1.0),brow_sad=brows("inner-up",1.0),brow_up=brows("up",1.0),open={U+"mouth-open":.55},grim={U+"mouth-compression":.6,U+"mouth-depression":.45,**brows("down",.45)})
 LIGHT=("blink","angry","sad","wide","smile","grim")
@@ -80,7 +80,7 @@ class Head:
                 put(name,P,t,np.stack([.5+V[:,0]/r*.49,.5-V[:,1]/r*.49],1),mo)
             f=np.array([-sg*.0007,-.0001]); disc("iris",f,.0086,.0005); disc("shine",f+[-.0026,.0030],.0026,.0011,n=12,m=2); disc("shine",f+[.0030,-.0030],.0013,.0011,n=10,m=1)
         s.brow_(put,D)
-        al=BVHTree.FromPolygons(s.v.tolist(),np.concatenate([s.T,s.eyes["l"],s.eyes["r"]]).tolist()); K=48
+        al=BVHTree.FromPolygons(s.v.tolist(),np.concatenate([s.T,s.eyes["l"],s.eyes["r"]]).tolist()); K=30
         for l,sg in(("l",1),("r",-1)):
             for nm,g,up,rows in(("lash",f"helper-{l}-eyelashes-2",1,(-.0011,.0002,.0013,.0026,.0042)),("line",f"helper-{l}-eyelashes-1",-1,(-.0004,.0008,.0020))):
                 u=np.unique(tris(g)); k=s.grid(g,sg); r=k[:,1]<.02; u=u[r][np.argsort(k[r,0])]; q=s.v[u]; L=np.concatenate([[0],np.cumsum(np.linalg.norm(np.diff(q,axis=0),axis=1))]); x=np.linspace(0,1,K); at=lambda a: np.stack([nd.gaussian_filter1d(np.interp(x*L[-1],L,a[:,i]),1.5,mode="nearest") for i in range(3)],1); e=at(q); d={m:at(z[u]) for m,z in D.items()}; gr=np.interp(x,[0,.10,.5,.85,1],[.30,.55,.85,1.1,1.2]); V=[];uv=[]
@@ -90,7 +90,7 @@ class Head:
                 t=[w for j in range(len(rows)-1) for i in range(K-1) for a in[j*K+i] for w in((a,a+1,a+K),(a+1,a+K+1,a+K))]; put(nm,np.array(V),t,np.array(uv),{m:np.tile(z,(len(rows),1)) for m,z in d.items()})
         # the mouth: teeth and tongue, and the hollow behind them comes with the skin
         for g,at in(("helper-upper-teeth",(.0,.0)),("helper-lower-teeth",(.0,.0)),("helper-tongue",(.5,0))):
-            t=tris(g); u=np.unique(t); mp=np.full(N,-1); mp[u]=np.arange(len(u)); v=s.v[u].copy(); v[:,0]*=.86; v[:,1]+=.0022; lo,hi=v.min(0),v.max(0); w=(v-lo)/(hi-lo); put("mouth",v,mp[t],np.stack([at[0]+.03+.44*w[:,0],.03+.44*w[:,1]],1),{k:d[u] for k,d in D.items()})
+            t=tris(g); u=np.unique(t); mp=np.full(N,-1); mp[u]=np.arange(len(u)); v=s.v[u].copy(); v[:,0]*=.86; v[:,1]+=.0045; lo,hi=v.min(0),v.max(0); w=(v-lo)/(hi-lo); put("mouth",v,mp[t],np.stack([at[0]+.03+.44*w[:,0],.03+.44*w[:,1]],1),{k:d[u] for k,d in D.items()})
         return {k:(np.concatenate(a[0]),np.concatenate(a[1]),np.concatenate(a[2]),{m:np.concatenate(x) for m,x in a[3].items()},np.concatenate(a[4])) for k,a in acc.items()}
     def grid(s,g,sg):
         """Where each point of a row of lashes lies: along the lid from the nose outward, and from root to tip."""

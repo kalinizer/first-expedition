@@ -77,9 +77,11 @@ def clear(S):
     return out
 import comb
 SC=comb.Scalp(F["v"]-HJ,F["n"],F["t"])
+def worn(S):
+    a,b,c=hair.join(clear(S)); z=a[:,2]; down=np.clip((1.60-z)/.05,0,1); ww={"head":1-down}; zz=np.clip((1.60-z)/.153,0,1.99); ww["hair_0"]=down*(1-np.clip(zz,0,1)); ww["hair_1"]=down*(np.clip(zz,0,1)-np.clip(zz-1,0,1)); ww["hair_2"]=down*np.clip(zz-1,0,1); return a,b,c,{k:x for k,x in ww.items() if x.max()>.004}
+LESS=comb.styles(SC,False)
 for n,S in comb.styles(SC).items():
-    a,b,c=hair.join(clear(S)); z=a[:,2]; down=np.clip((1.60-z)/.05,0,1); ww={"head":1-down}; zz=np.clip((1.60-z)/.153,0,1.99); ww["hair_0"]=down*(1-np.clip(zz,0,1)); ww["hair_1"]=down*(np.clip(zz,0,1)-np.clip(zz-1,0,1)); ww["hair_2"]=down*np.clip(zz-1,0,1); ww={k:x for k,x in ww.items() if x.max()>.004}
-    nh=comb.round_(a-HJ,normals(a,b),SC); lw=np.ones((len(a),4)); lw[:,3]=.45; SMALL.append(("hair_"+n,14,min(.35,3000/len(b)),(a,b,c,ww),None,None)); o.add("hair_"+n,a,b,c,ww,"hair",color=lw,nor=nh); print(n,len(b),end=", ")
+    a,b,c,ww=worn(LESS[n]); SMALL.append(("hair_"+n,14,min(.5,3200/len(b)),(a,b,c,ww),None,None)); a,b,c,ww=worn(S); nh=comb.round_(a-HJ,normals(a,b),SC); lw=np.ones((len(a),4)); lw[:,3]=.45; o.add("hair_"+n,a,b,c,ww,"hair",color=lw,nor=nh); print(n,len(b),end=", ")
 o.save(DEST+"man.glb"); print("\nwritten",round(time.time()-T),"s",os.path.getsize(DEST+"man.glb")//1000,"kB")
 
 # ---- the lighter copy, one picture for the clothes and one for everything else
