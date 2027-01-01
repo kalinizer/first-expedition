@@ -38,7 +38,7 @@ P0,A0,w,T0=flesh.make(); v=flesh.settle(P0,A0,w,J); v,t,hv=flesh.collar(v,T0,hv,
 tone=np.median(np.asarray(SKIN)[np.clip((huv[np.unique(NK)]*1024).astype(int),0,1023)[:,1],np.clip((huv[np.unique(NK)]*1024).astype(int),0,1023)[:,0]],0); pic=Image.new("RGB",(2048,1024)); pic.paste(SKIN,(0,0)); pic.paste(flesh.paint(v,t,uv,nn,J,tone),(1024,0)); save(pic,"skin"); pic=Image.new("RGB",(2048,1024),(128,128,255)); pic.paste(BUMP,(0,0)); save(pic,"skin_n"); uv=uv*[.5,1]+[.5,0]; huv=huv*[.5,1]
 armn=[n for n in w if n.startswith(("upperarm","lowerarm","hand","index","middle","ring","pinky","thumb"))]
 trunk=Body(v,t,w,without=armn); arms=Body(v,t,w,without=[n for n in w if n not in armn and not n.startswith("clav")]); full=Body(v,t,w); W=Wear(trunk,arms); W.b=full; more=[n for n in J if n.startswith(("skirt_","cape_"))]+[n for n in("head",) if n not in full.names]; full.names+=more; full.W=np.pad(full.W,((0,0),(0,len(more))))
-W.J0=HJ; W.face=BVHTree.FromPolygons(np.concatenate([FV,WV]).tolist(),np.concatenate([FT,WT+len(FV)]).tolist()); W.headpts=FV; q=WV[WV[:,0]>0]; W.eye=(q.min(0)+q.max(0))/2; print('eye',(W.eye-HJ).round(4)); W.skull=BVHTree.FromPolygons([Vector(p) for p in FV],FT[~((np.abs(FV[FT][:,:,0])>HJ[0]+.0735)&(FV[FT][:,:,2]<HJ[2]+.056)).any(1)].tolist())
+W.J0=HJ; W.face=BVHTree.FromPolygons(np.concatenate([FV,WV]).tolist(),np.concatenate([FT,WT+len(FV)]).tolist()); W.headpts=FV; q=WV[WV[:,0]>0]; W.eye=(q.min(0)+q.max(0))/2; print('eye',(W.eye-HJ).round(4)); cp,ct,_=hair.sample("Sakurada_Fumiriya")[1]; cp=f.trunk(cp+H); sk=FT[~((np.abs(FV[FT][:,:,0])>HJ[0]+.0735)&(FV[FT][:,:,2]<HJ[2]+.056)).any(1)]; W.skull=BVHTree.FromPolygons(np.concatenate([FV,cp]).tolist(),np.concatenate([sk,ct+len(FV)]).tolist())
 def skin(name,ok):
     q=t[ok[t].all(1)]; u=np.unique(q); mp=np.full(len(v),-1); mp[u]=np.arange(len(u)); ww={k:x[u] for k,x in w.items() if x[u].max()>.01}; a,b,c,d,_,e=finer(v[u],mp[q],uv[u],nn[u],{},ww) if name=="neck" else (v[u],mp[q],uv[u],nn[u],None,ww); SMALL.append(("skin_"+name,1,.18,(v[u],mp[q],uv[u],ww),None,None)); o.add("skin_"+name,a,b,c,e,"skin",nor=d)
 hand=sum(w[n] for n in armn if not n.startswith(("upper","lower"))); low=sum(w[n] for n in armn if n.startswith("lower")); up=sum(w[n] for n in armn if n.startswith("upper")); tr=1-hand-low-up
@@ -63,10 +63,11 @@ def ao(p,n):
         out[i]=c/len(rays)
     return np.clip(.25+out*.95,0,1)
 FINE=dict(tails=.45,coat=.42,vest=.5,under=.3,trousers=.4,boots=.45,sleeve_l=.5,sleeve_r=.5,gloves=.8,knees=.55,cape=.5)          # of the detailed copy
-KEEP=dict(gloves=.13,belt=.16,harness=.22,knees=.10,earrings=.3,circlet=.5,eyepatch=.35,sword_vigil=.16,sword_ember=.16,sword_reed=.16,collar=.14,coat=.085,vest=.14,tails=.10)
+KEEP=dict(gloves=.13,belt=.16,harness=.22,knees=.10,earrings=.3,circlet=.5,eyepatch=1,sword_vigil=.16,sword_ember=.16,sword_reed=.16,collar=.14,coat=.085,vest=.14,tails=.10)
 for n,(vv,tt,uu,c,ww,nr) in made.items():
     if not n.startswith("sword"): c[:,3]=ao(vv,nr)
-    ww={b:ww[:,i] for i,b in enumerate(full.names) if ww[:,i].max()>.004}; SMALL.append(("wear_"+n,0,KEEP.get(n,.11),(vv,tt,W.A.find(uu),ww,c),None,None)); ob=o.add("wear_"+n,vv,tt,W.A.find(uu),ww,"wear",color=c,nor=nr)
+    if n=="eyepatch": k=(nr[:,1]<-.05)&(np.linalg.norm(vv-W.eye,axis=1)<.045); q=nr[k].mean(0); nr[k]=nr[k]*.2+q/np.linalg.norm(q)*.8; nr[k]/=np.linalg.norm(nr[k],axis=1)[:,None]          # flat leather, not a lens
+    ww={b:ww[:,i] for i,b in enumerate(full.names) if ww[:,i].max()>.004}; SMALL.append(("wear_"+n,0,KEEP.get(n,.11),(vv,tt,W.A.find(uu),ww,c),None,nr if n=="eyepatch" else None)); ob=o.add("wear_"+n,vv,tt,W.A.find(uu),ww,"wear",color=c,nor=nr)
     if len(tt)>1500: o.fewer(ob,FINE.get(n,.5),nr)
     print(f"{n} {len(tt)}",end=", ")
 print("\nlight",round(time.time()-T),"s")

@@ -30,7 +30,7 @@ void fragment() {
 
 void light() {
 	float d = dot(NORMAL, LIGHT);
-	float cast = mix(1.0, smoothstep(0.15, 0.85, ATTENUATION), is_face > 0.5 ? thrown : 1.0);
+	float cast = mix(1.0, smoothstep(0.15, 0.85, ATTENUATION), is_face > 0.5 ? thrown * 0.72 : 1.0);
 	float f = min(ramp_of(d + 0.12, 0.10), cast);
 	vec3 dark = vec3(0.86, 0.66, 0.66) * shade_color * 1.25;
 	DIFFUSE_LIGHT += fall(vec3(1.04, 1.01, 0.99), dark, vec3(0.16, 0.02, 0.0), f) * LIGHT_COLOR * 0.318;

@@ -40,8 +40,8 @@ def warp(name,p):
     else: raise KeyError(name)
     return d
 CHOICES=["jaw_wide","jaw_long","chin_sharp","cheek_lean","eye_big","eye_narrow","eye_tilt","eye_apart","eye_high","nose_long","nose_high","mouth_wide","mouth_high","brow_high","brow_tilt","face_slim"]
-FIRST=dict(jaw_long=.75,face_slim=.50,cheek_lean=.8,jaw_wide=.65,chin_sharp=-.35,eye_narrow=.80,eye_tilt=.25,nose_long=.55,nose_high=.9,mouth_wide=.25,ear_small=1.0,brow_high=-.35,eye_big=-.10)          # the face people liked
-GROWN={**FIRST,**json.loads(os.environ.get("FACE","{}"))}
+FIRST=dict(jaw_long=.75,face_slim=.50,cheek_lean=.8,jaw_wide=.65,chin_sharp=-.35,eye_narrow=.80,eye_tilt=.25,nose_long=.55,nose_high=.9,mouth_wide=.25,ear_small=1.0,brow_high=-.35,eye_big=-.10)          # the face people liked; what follows makes him a few years older, and stops where charm would go
+GROWN={**FIRST,**dict(jaw_long=1.0,chin_out=.35,brow_thick=.6,eye_big=-.28,midface=.25),**json.loads(os.environ.get("FACE","{}"))}
 def grow(p,how=GROWN):
     for k,w in how.items(): p=p+w*warp(k,p)
     return p

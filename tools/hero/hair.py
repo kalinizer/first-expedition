@@ -26,7 +26,7 @@ tip=lambda s: s[0][np.argmin(s[0][:,2])]
 mid=lambda s: s[0].mean(0)
 def longer(s,k,z0=.06,flick=0.0,out=0.0):
     """The same lock grown: below z0 it is k times as long, and leaves the neck a little."""
-    v=s[0].copy(); d=np.clip(z0-v[:,2],0,None); v[:,2]-=d*(k-1); r=np.hypot(v[:,0],v[:,1])+1e-9; g=(out*d+flick*(d/max(d.max(),1e-6))**3)/r; v[:,0]*=1+g; v[:,1]*=1+g; return v,s[1],s[2]
+    v=s[0].copy(); d=np.clip(z0-v[:,2],0,None); v[:,2]-=d*(k-1); r=np.hypot(v[:,0],v[:,1])+1e-9; g=(out*d+flick*(d/max(d.max(),1e-6))**3)/r; v[:,0]*=(1+g)*(1-.60*np.clip((.06-v[:,2])/.10,0,1)); v[:,1]*=1+g; return v,s[1],s[2]
 def low(s,top=.42):
     """A lock that comes out from under others: its colour goes on from theirs."""
     c=s[2].copy(); c[:,1]=top+(1-top)*c[:,1]; return s[0],s[1],c
@@ -37,7 +37,7 @@ def styles():
     ahead=[s for s in M if mid(s)[1]<.030]; nape=[s for s in M if mid(s)[1]>=.030 and tip(s)[2]<.045]; crown=[s for s in M if mid(s)[1]>=.030 and tip(s)[2]>=.045]
     out["fringe"]=(M,cap)
     K=[s for s in K if not(np.ptp(s[0][:,0])>.10 and s[0][:,2].max()>.215)]; out["shag"]=([s for s in K if mid(s)[1]<.050]+[s for s in M if mid(s)[1]>-.015],cap)
-    out["wolf"]=(ahead+crown+[low(longer(s,2.0 if abs(mid(s)[0])<.042 else 1.30,.07,.010)) for s in nape]+[low(longer((s[0]*[1.06,1.06,1]+[0,.004,.012],s[1],s[2]),1.6,.07,.018)) for s in nape[::2] if abs(mid(s)[0])<.045],cap)
+    out["wolf"]=(ahead+crown+[low(longer(s,2.0 if abs(mid(s)[0])<.042 else 1.0,.07,.010)) for s in nape]+[low(longer((s[0]*[1.06,1.06,1]+[0,.004,.012],s[1],s[2]),1.6,.07,.018)) for s in nape[::2] if abs(mid(s)[0])<.045],cap)
     tail=[]
     for s in V:
         v=s[0]; t=v[np.argmax(v[:,2])]
@@ -51,7 +51,7 @@ def styles():
     out["long"]=(bang+fall,cap); out["bob"]=([s for s in M if mid(s)[1]<.015]+[s for s in D if mid(s)[1]>-.055 and len(s[0])>60],cap)
     # parted: the same fringe, swept to both sides off the forehead
     def part(s):
-        v=s[0].copy(); t=s[0][np.argmin(s[0][:,2])]; side=1 if t[0]>.012 else -1; fr=np.clip((-v[:,1]-.02)/.05,0,1); d=np.clip((.185-v[:,2])/.11,0,1.3)*fr; a=np.arctan2(v[:,0]-.0,-v[:,1]); r0=np.hypot(v[:,0],v[:,1]); push=side*d**.8*(.62-.35*np.minimum(1,np.abs(a)*(np.sign(a)==side))); a2=a+push; r0=r0+.010*d*(1-np.clip(d-.8,0,1)); v[:,0]=np.sin(a2)*r0; v[:,1]=-np.cos(a2)*r0; return v,s[1],s[2]
+        v=s[0].copy(); t=s[0][np.argmin(s[0][:,2])]; side=1 if v[:,0].mean()>.006 else -1; fr=np.clip((-v[:,1]-.02)/.05,0,1); d=np.clip((.185-v[:,2])/.11,0,1.3)*fr; a=np.arctan2(v[:,0]-.0,-v[:,1]); r0=np.hypot(v[:,0],v[:,1]); push=side*d**.8*(.62-.35*np.minimum(1,np.abs(a)*(np.sign(a)==side))); a2=a+push; r0=r0+.010*d*(1-np.clip(d-.8,0,1)); v[:,0]=np.sin(a2)*r0; v[:,1]=-np.cos(a2)*r0; return v,s[1],s[2]
     out["parted"]=([part(s) if mid(s)[1]<-.03 else s for s in M],cap); return {n:([slim(s) for s in S],c) for n,(S,c) in out.items()}
 def slim(s,k=.965):
     """Closer to the skull, so that nobody looks as if they wore a helmet."""

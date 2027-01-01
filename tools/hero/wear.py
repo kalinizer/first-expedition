@@ -93,6 +93,7 @@ class Wear:
         folds(r,[(.0,kv+.02,1.0,0),(.5,kv-.05,.5,0),(.03,kv+.16,.8,0)],11,8,.012,.0055,(.22,.5),.45); folds(r,[(.75 if f>0 else .25,.03,1.0,2),(.25 if f>0 else .75,.05,1.0,2)],12,7,.012,.006,(.12,.3)); folds(r,[(.2,.86,.9,0),(.7,.84,.9,0)],13,6,.010,.005,(.2,.45))
         r.groove((r.U-.5)*r.wide,.0013,.0014); r.stitch((r.U-.5)*r.wide); e=r.tall-y; r.piping(e-.056,.003,.0022); r.piping(e-.003,.003,.0022); motif(r,e-.012,r.U*r.wide,.0333,.036)
         s.slv=sheet(s.mesh("sleeve_"+l),s.A,P,r,MAIN,METAL,True,rect=getattr(s,"slv",None),lining=LINING,thick=.003,keep=("spine","clavicle","upperarm","lowerarm","hand"))
+        M=s.mesh("sleeve_"+l); M.t[1]=M.t[1][((M.t[1]-len(M.v[0]))//nu>nv-8).all(1)]          # its inside only at the cuff, where it can be seen
     def trousers(s):
         for l in "lr":
             v=np.linspace(0,.90,54); k=s.limb["leg_"+l][4][1]; off=(.009+.004*np.exp(-((v-k)/.07)**2))*(1-.85*smooth(k+.075,k+.13,v)); P=s.tube("leg_"+l,0,.90,54,41,off); P[0,:,2]=np.maximum(P[0,:,2],.985); r=Relief(900,1300,.50,.86,True); kv=k/.9
@@ -248,5 +249,5 @@ class Wear:
         P=P+J0; N=grid_normals(P,True); P=P if (N[:,:,1]).mean()<0 else P[:,::-1]; r=Relief(300,90,.19,.03,True); r.stitch(r.V*r.tall-.004,0,along=r.U*.19); w=np.eye(len(s.b.names))[[s.b.names.index("head")]*(nv*nu)]; sheet(s.mesh("eyepatch"),s.A,P,r,LEATHER,LEATHER,True,w=w,lift=False)
         for th in(np.linspace(.42,3.14,32),np.linspace(.13,-3.14,36)):
             line_=[]
-            for i,t in enumerate(th): z=np.interp(abs(t),[.42,1.1,3.14],[.050,.066,.062]) if th[0]>.3 else np.interp(-t,[-.13,.45,1.2,3.14],[.056,.079,.078,.062]); line_.append(s.on_head(t,z,.0016+.0015*min(1,i/8)))
+            for i,t in enumerate(th): z=np.interp(abs(t),[.42,1.1,3.14],[.050,.066,.062]) if th[0]>.3 else np.interp(-t,[-.13,.45,1.2,3.14],[.056,.079,.078,.062]); line_.append(s.on_head(t,z,np.interp(abs(t),[.5,.8,1.35,1.7],[.0018,.003,.003,-.006])))
             p=np.array(line_); d=np.gradient(p,axis=0); d/=np.linalg.norm(d,axis=1)[:,None]; o=p-J0-[0,.015,.06]; o[:,2]=0; o/=np.linalg.norm(o,axis=1)[:,None]; side=np.cross(d,o); P=np.stack([p+side*.0035*k for k in(-1,0,1)]); N=grid_normals(P,False); P=P if (N*o[None]).sum()>0 else P[::-1]; r=Relief(400,30,.2,.007); w=np.eye(len(s.b.names))[[s.b.names.index("head")]*(P.shape[0]*P.shape[1])]; sheet(s.mesh("eyepatch"),s.A,P,r,LEATHER,LEATHER,w=w,lining=LEATHER,thick=.0012,lift=False)
