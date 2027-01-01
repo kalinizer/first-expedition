@@ -20,6 +20,7 @@ func run() -> void:
 	_undo()
 	await _undo_on_screen(g)
 	await _search(g)
+	await _side_by_side(g)
 	g.session = was
 	UiKit.set_left_handed(false)
 	DirAccess.remove_absolute(Sound.settings_path)
@@ -392,5 +393,44 @@ func _search(g: Node) -> void:
 		if not rows.is_empty():
 			(rows[0] as Button).pressed.emit()
 		check(opened == [a.hero_id], "pressing the answer opens the one who did it")
+		port.queue_free()
+		await _wait()
+
+
+func _side_by_side(g: Node) -> void:
+	var s: GameSession = account(94, 4)
+	g.session = s
+	var a: HeroData = s.heroes[0]
+	var b: HeroData = s.heroes[1]
+	a.level = 7
+	b.level = 3
+	a.stress = 20.0
+	b.stress = 20.0
+	a.trait_known = false
+	a.taste_known = false
+	var rows: Array = Compare.rows(s, a, b)
+	var of: Dictionary = {}
+	for r: Array in rows:
+		of[r[0]] = [r[1], r[2]]
+	check(of["Level"] == ["7", "3"] and of["Stress"] == ["20", "20"], "each is given for both")
+	check(of["Traits"][0] == "Not known yet" and of["Likes"][0] == "Has not said", "what is not known of them stays so")
+	for hidden: String in [str(a.growth_ceiling), a.secret]:
+		check(hidden == "" or not rows.any(func(r: Array) -> bool: return str(r[0]) in ["Ceiling", "Secret"]), "nothing their page hides is shown")
+	for at: Vector2i in SMALL:
+		var port: SubViewport = _port(at)
+		var list: RosterOverlay = RosterOverlay.new()
+		port.add_child(list)
+		await _wait()
+		list.comparing = true
+		list._choose(a.hero_id)
+		list._choose(b.hero_id)
+		await _wait(6)
+		var pages: Array = port.get_children().filter(func(c: Node) -> bool: return c is Compare)
+		check(pages.size() == 1 and not list.comparing, "the second choice opens the page on %s" % at)
+		if not pages.is_empty():
+			var page: Compare = pages[0]
+			var said: Array = page.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
+			check(said.has("How do %s and %s differ?" % [a.given_name(), b.given_name()]) and said.has("Level") and not said.has("Stress"), "it lists what differs, not what is the same")
+			check(page.panel.get_global_rect().end.x <= at.x + 1.0, "it fits %s" % at)
 		port.queue_free()
 		await _wait()

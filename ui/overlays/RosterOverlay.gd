@@ -9,6 +9,8 @@ signal market_requested
 var tab: String = "all"
 var picked: String = ""
 var _tabs: HBoxContainer
+var comparing: bool = false            # two are being chosen, to be put side by side
+var pair: Array[String] = []
 var _ask: LineEdit                     # the question put to what has happened, see Search
 
 
@@ -45,6 +47,11 @@ func _refresh() -> void:
 	if tab == "deeds":
 		_deeds(s)
 		return
+	if s.heroes.size() >= 2:
+		body.add_child(UiKit.button("Pick two (tap here to stop)" if comparing else "Two side by side", "", func() -> void:
+			comparing = not comparing
+			pair.clear()
+			_refresh()))
 	var people: Array = sets[tab]
 	people.sort_custom(func(a: HeroData, b: HeroData) -> bool: return a.star_rank * 1000 + a.level > b.star_rank * 1000 + b.level)
 	for h: HeroData in people:
@@ -122,7 +129,22 @@ func let_go() -> void:
 func _row(h: HeroData) -> Button:
 	var hurt: bool = WoundTag.hurt(h)
 	var troubled: bool = h.stress >= 65.0 or h.loyalty < 25.0
-	return PersonRow.make(h, h.hero_id == picked, func() -> void:
+	return PersonRow.make(h, pair.has(h.hero_id) if comparing else h.hero_id == picked, func() -> void:
+		if comparing:
+			_choose(h.hero_id)
+			return
 		picked = h.hero_id
 		chosen.emit(h.hero_id)
 		_refresh(), "Hurt, " + WoundTag.left(h) if hurt else "Lv %d, %s" % [h.level, Psyche.mood(h).to_lower()], UiKit.RED if hurt or troubled else UiKit.SOFT, true)
+
+
+func _choose(id: String) -> void:
+	if pair.has(id):
+		pair.erase(id)
+	else:
+		pair.append(id)
+	if pair.size() == 2:
+		get_parent().add_child(Compare.of(GameState.session.hero(pair[0]), GameState.session.hero(pair[1])))
+		comparing = false
+		pair.clear()
+	_refresh()
