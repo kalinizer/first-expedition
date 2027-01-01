@@ -18,7 +18,10 @@ func run() -> void:
 
 
 ## The layers that no piece stands for. The back of long hair is one with the front.
-func _missing(layers: Array[String], cut: String = "") -> Array[String]:
+## The finely made are left out here: their clothes come from their look and not from the layers, see _finely and x_wardrobe.
+func _missing(all: Array[String], cut: String = "") -> Array[String]:
+	var layers: Array[String] = []
+	layers.assign(all.filter(func(l: String) -> bool: return l != "star" and l != "star_her"))
 	var kind: String = LiveFigures.kind_of(layers)
 	var out: Array[String] = []
 	var bare: Array[String] = LiveFigures.pieces_of(kind, ["body_none"] as Array[String])
@@ -42,6 +45,13 @@ func _heroes() -> void:
 					lost[l] = true
 	check(lost.is_empty(), "360 recruits of every rank: nothing they wear is missing", str(lost.keys()))
 	lost.clear()
+	for seed_value: int in 60:
+		var h: HeroData = MoebiusSummoner.summon(9101, "Standard", "normal", seed_value, atlas)
+		h.star_rank = 1 + seed_value % 6
+		for l: String in _finely(h):
+			lost[l] = true
+	check(lost.is_empty(), "and as they are shown now: a face, clothes, and what they carry", str(lost.keys()))
+	lost.clear()
 	var tried: int = 0
 	for l: String in known:
 		# grime_: HeroData.wound_layers names them, but no screen has ever drawn them, with sprites or without
@@ -57,6 +67,28 @@ func _heroes() -> void:
 		if LiveFigures.pieces_of("man", ["body_tunic", head] as Array[String], cut).size() <= LiveFigures.pieces_of("man", ["body_tunic"] as Array[String]).size() and cut != "bald":
 			lost[cut] = true
 	check(lost.is_empty(), "every haircut a portrait can have can be seen on the field", str(lost.keys()))
+
+
+## What is not sewn for one of the finely made who should be.
+func _finely(h: HeroData) -> Array[String]:
+	var layers: Array[String] = ModularSpriteAssembler.hero_layers(h.visual, h.star_rank, false)
+	var kind: String = LiveFigures.kind_of(layers)
+	var sewn: Array[String] = LiveFigures.pieces_of(kind, layers, Carriage.cut(h))
+	var known: Dictionary = LiveFigures._kind(kind).pieces
+	var out: Array[String] = []
+	if not kind.begins_with("star"):
+		return [h.visual["body"] + " is shown the old way"]
+	for p: String in sewn:
+		var name: String = p.get_slice(":", 0)
+		if name == "main" or name == "other":
+			continue
+		if name.begins_with("main_star_"):
+			name = "wear_sword_" + name.get_slice("_", 2)
+		if not name.begins_with("main_") and not name.begins_with("mark_") and not known.has(name):
+			out.append(kind + ":" + p)
+	if str(h.visual["main"]) != "" and not sewn.any(func(p: String) -> bool: return p.begins_with("main_") or p.begins_with("other:")):
+		out.append("empty hands: " + str(h.visual["main"]))
+	return out
 
 
 func _monsters() -> void:

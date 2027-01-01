@@ -44,8 +44,8 @@ static func get_one() -> PortraitStudio:
 static func key_of(visual: Dictionary, star: int, face: String, paper: bool, worn: Dictionary, whole: Array = []) -> String:
 	if not whole.is_empty():
 		return "%s/%d/%s/%s/%s" % [visual.hash(), star, face, worn, whole]
-	return "%d/%s/%s/%s/%s/%s/%s/%s/%d/%s/%s/%s/%s" % [FaceGenes.seed_of(visual), visual.get("head", ""), visual.get("skin", 0), visual.get("hair", 0), visual.get("cloth", 0),
-		visual.get("trim", 0), visual.get("body", ""), visual.get("mark", "?"), star, face, paper, worn, str(visual.get("dna", "")) + str(visual.get("wardrobe", ""))]
+	return "%d/%s/%s/%s/%s/%s/%s/%s/%d/%s/%s/%s/%s/%s" % [FaceGenes.seed_of(visual), visual.get("head", ""), visual.get("skin", 0), visual.get("hair", 0), visual.get("cloth", 0),
+		visual.get("trim", 0), visual.get("body", ""), visual.get("mark", "?"), star, face, paper, worn, str(visual.get("dna", "")) + str(visual.get("wardrobe", "")), visual.get("main", "")]
 
 
 ## Whether it can show somebody from head to foot.

@@ -82,7 +82,7 @@ static func keep_colour(h: HeroData) -> Color:
 ## Haircut, face and marks, in the one word LiveFigures dresses somebody by.
 static func cut(h: HeroData) -> String:
 	var m: Array[String] = marks(h)
-	var plain: String = LiveFigures.cut_of(h.visual)
+	var plain: String = LiveFigures.cut_of(h.visual, h.star_rank)
 	return plain if m.is_empty() or plain == "" else plain + LiveFace.FIRST + ",".join(m)
 
 

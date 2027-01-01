@@ -7,9 +7,13 @@ const LINEN: float = 1.0
 const AROUND: int = 14
 
 
-## worn: what they have on, as mesh arrays: linen goes over it.
-static func piece(k: LiveFigures.Kind, called: String, weapon: String, tip: Vector3, worn: Array) -> Array:
+## worn: what they have on, as mesh arrays: linen goes over it. head: a face and its eyes as mesh arrays, when they are not the usual ones.
+static func piece(k: LiveFigures.Kind, called: String, weapon: String, tip: Vector3, worn: Array, head: Array = []) -> Array:
 	var out: Array = []
+	var fine: bool = k.pieces.has("skin_neck")          # of StarLook: read by another shader, which needs other colours
+	if weapon.contains(":"):
+		weapon = weapon.get_slice(":", 1).trim_prefix("main_")
+	weapon = weapon.trim_prefix("star_").trim_suffix("_great")
 	match called:
 		"hand":                              # the grip that never came back: bound from the knuckles to the middle of the forearm
 			out = _wound(out, k, worn, "lowerarm_r", "hand_r", [0.56, 0.70, 0.84, 0.98], 0.040)
@@ -22,11 +26,16 @@ static func piece(k: LiveFigures.Kind, called: String, weapon: String, tip: Vect
 		"chest":
 			out = _round_chest(out, k, worn)
 		"scar":
-			out = _scar(out, k)
+			out = _scar(out, k, head[0] if not head.is_empty() else k.pieces["face"], head[1] if not head.is_empty() else k.pieces["eyes"])
 		"keep":
 			out = _ribbon(out, k, weapon, tip)
 		"band":
 			out = _armband(out, k, worn)
+	if fine and not out.is_empty():          # B 2 in star_fight: R says linen, the colour of whoever had it, or a scar
+		var ink: Color = Color(({"keep": 1.5, "band": 1.5, "scar": 2.5}.get(called, 0.5)) / 16.0, 0.0, 2.5 / 16.0)
+		var colors: PackedColorArray = out[Mesh.ARRAY_COLOR]
+		colors.fill(ink)
+		out[Mesh.ARRAY_COLOR] = colors
 	return out
 
 
@@ -86,11 +95,10 @@ static func _round_chest(all: Array, k: LiveFigures.Kind, worn: Array) -> Array:
 
 
 ## From the brow over the cheek. Broad for a scar: it has to be seen from where the Master stands.
-static func _scar(all: Array, k: LiveFigures.Kind) -> Array:
-	var face: Array = k.pieces["face"]
+static func _scar(all: Array, k: LiveFigures.Kind, face: Array, both: Array) -> Array:
 	var at: PackedVector3Array = face[Mesh.ARRAY_VERTEX]
 	var eye: Vector3 = Vector3.ZERO
-	var eyes: PackedVector3Array = (k.pieces["eyes"] as Array)[Mesh.ARRAY_VERTEX]
+	var eyes: PackedVector3Array = both[Mesh.ARRAY_VERTEX]
 	var n: int = 0
 	for v: Vector3 in eyes:
 		if v.x > 0.0:

@@ -10,7 +10,7 @@ varying flat vec3 line;
 
 void vertex() {
 	vec3 what = floor(COLOR.rgb * 16.0);
-	bool none = what.b == 4.0 || what.b == 10.0 || what.b == 12.0 || what.b == 13.0 || what.b == 15.0 || what.b == 3.0;
+	bool none = what.b == 2.0 || what.b == 4.0 || what.b == 10.0 || what.b == 12.0 || what.b == 13.0 || what.b == 15.0 || what.b == 3.0;
 	line = what.b == 0.0 ? dye_dark[int(what.r)] * 0.35 : what.b == 14.0 ? hair * 0.28 : vec3(0.10, 0.03, 0.035);
 	vec3 n = normalize(upright * (mat3(MODEL_MATRIX) * NORMAL));
 	vec4 at = PROJECTION_MATRIX * (MODELVIEW_MATRIX * vec4(VERTEX, 1.0) + vec4(0.0, 0.0, -0.03, 0.0));
