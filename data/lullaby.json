@@ -1,0 +1,7 @@
+{
+	"from_day": 3,
+	"chance": 0.25,
+	"years": 30,
+	"begun": "{singer} sang by the fire, something from home. It stopped halfway. {heard} was listening.",
+	"finished": "{heard} was singing by the fire. It was {singer}'s song, and this time it went on to the end."
+}

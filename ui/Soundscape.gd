@@ -22,6 +22,8 @@ var _door_in: float = 7.0             # until a door is shut
 var _steps: int = 0                   # how many more of that crossing
 var _close_in: float = 1.0            # until the one close by breathes or moves
 var _stirred: bool = false
+var _song: String = ""                # which singing of the lullaby has been heard
+var _songs_of: int = 0                # of which account
 
 
 func _ready() -> void:
@@ -65,6 +67,7 @@ func _process(delta: float) -> void:
 		_land(main.arena.sim, delta)
 	elif not in_tower and not watching and GameState.session != null and main.citadel != null and main.hud != null:
 		_house(GameState.session, delta)
+		_lullaby(GameState.session)
 		_close(GameState.session, delta)
 	Sound.advance(delta)
 
@@ -116,6 +119,18 @@ func _house(s: GameSession, delta: float) -> void:
 		Sound.behind = true
 		Sound.play("thud", -10.0, 0.75, true)
 		Sound.behind = false
+
+
+## When it is sung at home it is heard once. Opening the account again does not sing it again.
+func _lullaby(s: GameSession) -> void:
+	var now: String = "" if s.lullaby.is_empty() else "%d %s" % [int(s.lullaby["sung"]), s.lullaby["whole"]]
+	if _songs_of != s.root:
+		_songs_of = s.root
+		_song = now
+	elif now != _song:
+		_song = now
+		if now != "":
+			Sound.tune(Lullaby.notes(s.lullaby), -8.0, 0.5)
 
 
 ## Who is close to the eye: the one whose page is open, or the nearest in the courtyard when the camera is down among them.

@@ -13,6 +13,7 @@ func run() -> void:
 	_walls()
 	_held_breath()
 	_home_and_lands()
+	_lullaby()
 	finished = true
 
 
@@ -132,3 +133,33 @@ func _home_and_lands() -> void:
 						elsewhere.append("%s in %s" % [n, file])
 	check(elsewhere.is_empty(), "and nothing else in the game plays it: %s" % str(elsewhere))
 	check(Sound.versions("cloth").size() == 3 and Sound.versions("breath_m").size() > 1, "cloth and breath are there for who is near")
+
+
+## One sings and stops halfway. Long after they are gone, the one who heard it sings it to the end.
+func _lullaby() -> void:
+	var s: GameSession = account(99, 5)
+	var t: Dictionary = Lullaby.table()
+	var cursors: Dictionary = s.cursors.duplicate()
+	for day: int in range(1, 200):
+		s.clock.hours = (day - 1) * 24
+		Lullaby.dawn(s)
+		if not s.lullaby.is_empty():
+			break
+	check(not s.lullaby.is_empty() and s.clock.day() >= int(t["from_day"]) and s.lullaby["singer"] != s.lullaby["heard"], "one of them sings, and another hears")
+	same(s.cursors, cursors, "and no other chance is moved by it")
+	var half: Array[Dictionary] = Lullaby.notes(s.lullaby)
+	var singer: HeroData = s.hero(str(s.lullaby["singer"]))
+	same(half.map(func(n: Dictionary) -> int: return n["n"]), Tune.of(singer.hero_id, singer.hero_name).slice(0, 3).map(func(n: Dictionary) -> int: return n["n"]), "it is their own tune, the one heard when they came")
+	s.heroes.erase(singer)
+	var gone: int = s.clock.day() + 1
+	for day: int in [gone, gone + int(t["years"]) - 1]:
+		s.clock.hours = (day - 1) * 24
+		Lullaby.dawn(s)
+	check(not bool(s.lullaby["whole"]), "not while the loss is new")
+	s.clock.hours = (gone + int(t["years"]) - 1) * 24
+	Lullaby.dawn(s)
+	check(bool(s.lullaby["whole"]), "long after, it goes on to the end")
+	var whole: Array[Dictionary] = Lullaby.notes(s.lullaby)
+	check(half.size() == 3 and whole.size() > half.size() and whole.slice(0, 3) == half, "the same song, and now all of it")
+	check(str(s.notes[-1]["text"]).contains(str(s.lullaby["singer_name"])) and str(s.notes[-1]["text"]).contains(str(s.lullaby["heard_name"])), "the words say whose it was and who sang it")
+	check(GameSession.from_dict(s.to_dict()).lullaby == s.lullaby, "and the save remembers it")
