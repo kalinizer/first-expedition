@@ -230,7 +230,7 @@ class Wear:
         ix=s.b.names.index("head"); H=lambda P: np.eye(len(s.b.names))[[ix]*P.reshape(-1,3).shape[0]]
         def rod(name,path,rad,dye,k=10,glow=0):
             p=np.array(path,float); d=np.gradient(p,axis=0); d/=np.linalg.norm(d,axis=1)[:,None]; U,V=frames(d,(0.1,-1,.2)); a=np.linspace(0,2*np.pi,k+1); rr=np.broadcast_to(rad,len(p)); P=head((p[:,None]+(np.cos(a)[None,:,None]*U[:,None]+np.sin(a)[None,:,None]*V[:,None])*rr[:,None,None]).reshape(-1,3)).reshape(len(p),k+1,3); r=Relief(60,60,.02,.05,True); r.glow+=glow; N=grid_normals(P,True); P=P if (N*(P-P[:,:-1].mean(1,keepdims=True))).sum()>0 else P[:,::-1]; sheet(s.mesh(name),s.A,P,r,dye,dye,True,w=H(P),lift=False)
-        q=s.h.v[np.unique(s.h.T)]-s.J0; q=q[(q[:,0]>.072)&(np.abs(q[:,1]-.005)<.03)&(q[:,2]>-.02)&(q[:,2]<.05)]; lobe=q[q[:,2]<q[:,2].min()+.004].mean(0)+[.0012,0,.0015]
+        q=s.headpts-s.J0; q=q[(q[:,0]>.066)&(np.abs(q[:,1]-.005)<.03)&(q[:,2]>-.02)&(q[:,2]<.05)]; lobe=q[q[:,2]<q[:,2].min()+.004].mean(0)+[.0012,0,.0015]
         for x in(-1,1):
             c=lobe*[x,1,1]; a=np.linspace(0,2*np.pi,15); rod("earrings",[c+[0,np.cos(t)*.0042,np.sin(t)*.0042-.001] for t in a],.0009,METAL,8); rod("earrings",[c+[0,0,-.005],c+[0,0,-.014]],.0007,METAL,6); rod("earrings",[c+[0,0,-.014],c+[0,0,-.018],c+[0,0,-.026],c+[0,0,-.036]],np.array([.0005,.0030,.0023,.0003]),GLOW,6,.5)
         a=np.linspace(-2.5,2.5,49); at=lambda t,z,o: s.on_head(t,z,o)-s.J0; rod("circlet",[at(t,.098-.012*(1-np.cos(t))*.5,.0032+.005*min(1,abs(t))) for t in a],.0017,METAL,8); rod("circlet",[at(0,z,o) for z,o in((.100,.003),(.094,.0058),(.084,.0052),(.076,.0030))],np.array([.001,.0042,.0034,.0004]),GLOW,6,.6)
@@ -240,11 +240,11 @@ class Wear:
         d=Vector((np.sin(th),-np.cos(th),0)); c=Vector((0,s.J0[1]+.015,s.J0[2]+z)); h=s.skull.ray_cast(c+d*.3,-d,.3); return np.array(h[0] if h[0] is not None else c+d*.09)+np.array(d)*off
     def patch(s,v,tris,normal,W):
         """A patch over their left eye, cut out of the shape of the face itself."""
-        C=s.h.C["l"]-s.J0; J0=s.J0; x0,z0=C[0]+.0015,C[2]+.0015; nv,nu=10,33; a=np.linspace(0,2*np.pi,nu); co,si=np.cos(a),np.sin(a); rx=.0255*(1+.10*co); rz=np.where(si>0,.0175,.0275)*(1-.10*np.where(si<0,np.abs(co)*.6,0)); sq=np.where(si>0,.72,.92)
+        C=s.eye-s.J0; J0=s.J0; x0,z0=C[0]+.0015,C[2]+.0015; nv,nu=10,33; a=np.linspace(0,2*np.pi,nu); co,si=np.cos(a),np.sin(a); rx=.0255*(1+.10*co); rz=np.where(si>0,.0175,.0275)*(1-.10*np.where(si<0,np.abs(co)*.6,0)); sq=np.where(si>0,.72,.92)
         X=x0+np.sign(co)*np.abs(co)**.9*rx; Z=z0+.004+np.sign(si)*np.abs(si)**sq*rz-.10*(X-x0)*0; P=np.zeros((nv,nu,3)); K=np.linspace(0,1,nv)[::-1][:,None]; P[...,0]=x0+(X-x0)*K; P[...,2]=z0+(Z-z0)*K
         for i in range(nv):
-            for j in range(nu): h=s.face.ray_cast(Vector(J0+[P[i,j,0],-.3,P[i,j,2]]),Vector((0,1,0)),.5); P[i,j,1]=h[0].y-J0[1]
-        u,w_=(P[...,0]-x0).ravel()*40,(P[...,2]-z0).ravel()*40; M=np.stack([u*0+1,u,w_,u*u,u*w_,w_*w_],1); q=np.linalg.lstsq(M,P[...,1].ravel(),rcond=None)[0]; f=(M@q).reshape(nv,nu); f+=min(0,(P[...,1]-f)[2:].min())*.9; edge=K**4; P[...,1]=f*(1-edge)+np.minimum(f+.004,P[...,1])*edge-.0012          # one taut piece of leather, lying on brow, nose and cheek
+            for j in range(nu): h=s.face.ray_cast(Vector(J0+[P[i,j,0],-.3,P[i,j,2]]),Vector((0,1,0)),.5); P[i,j,1]=h[0].y-J0[1] if h[0] is not None else np.nan
+        P[...,1]=np.where(np.isnan(P[...,1]),np.nanmean(P[...,1]),P[...,1]); u,w_=(P[...,0]-x0).ravel()*40,(P[...,2]-z0).ravel()*40; M=np.stack([u*0+1,u,w_,u*u,u*w_,w_*w_],1); q=np.linalg.lstsq(M,P[...,1].ravel(),rcond=None)[0]; f=(M@q).reshape(nv,nu); f+=min(0,(P[...,1]-f)[2:].min())*.9; edge=K**4; P[...,1]=f*(1-edge)+np.minimum(f+.004,P[...,1])*edge-.0012          # one taut piece of leather, lying on brow, nose and cheek
         P=P+J0; N=grid_normals(P,True); P=P if (N[:,:,1]).mean()<0 else P[:,::-1]; r=Relief(300,90,.19,.03,True); r.stitch(r.V*r.tall-.004,0,along=r.U*.19); w=np.eye(len(s.b.names))[[s.b.names.index("head")]*(nv*nu)]; sheet(s.mesh("eyepatch"),s.A,P,r,LEATHER,LEATHER,True,w=w,lift=False)
         for th in(np.linspace(.42,3.14,32),np.linspace(.13,-3.14,36)):
             line_=[]

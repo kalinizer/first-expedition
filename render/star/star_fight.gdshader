@@ -73,10 +73,9 @@ void fragment() {
 		own = dye[6] * (1.0 - p.a) * (0.6 + 1.6 * mods.w * 0.0) + (i == 6 ? base * 0.6 : vec3(0.0));
 		much = mix(0.7, 1.0, metal);
 	} else if (how == 9.0 || how == 1.0) {
-		vec4 q = how == 9.0 ? texture(face_art, UV) : vec4(1.0, 0.87, 0.79, 1.0);
-		vec3 p = mix(q.rgb * skin, hair * 0.6, clamp((1.0 - q.a) * 1.1, 0.0, 1.0));
+		vec3 p = how == 9.0 ? texture(face_art, UV).rgb : vec3(1.0, 0.87, 0.79);
 		float lit = fall(t, 0.47, 0.57);
-		c = p * mix(vec3(0.72, 0.56, 0.62), vec3(1.0), lit) * mix(0.72, 1.0, open);
+		c = p * skin * mix(vec3(0.72, 0.56, 0.62), vec3(1.0), lit) * mix(0.72, 1.0, open);
 		c += c * vec3(0.20, 0.02, 0.0) * 4.0 * lit * (1.0 - lit);
 	} else if (how == 14.0 || how == 3.0) {
 		float lit = fall(t, 0.42, 0.60);
@@ -88,7 +87,7 @@ void fragment() {
 	} else {
 		vec4 p = texture(face_art, UV);
 		a = how == 4.0 ? 1.0 : p.a;
-		c = how == 12.0 ? p.rgb * mix(vec3(1.0), eye * 1.9, 0.85) * 1.15 : how == 10.0 ? vec3(0.03, 0.022, 0.035) : how == 15.0 ? mix(hair, vec3(0.03), 0.45) : p.rgb;
+		c = how == 12.0 ? mix(eye * (0.06 + p.r * 1.7), vec3(1.15), p.g) : how == 10.0 ? vec3(0.03, 0.022, 0.035) : how == 15.0 ? mix(hair, vec3(0.03), 0.45) : p.rgb;
 		much = 0.0;
 	}
 	c *= tint * lift;

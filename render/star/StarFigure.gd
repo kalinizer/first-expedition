@@ -18,6 +18,7 @@ var _cloth: ShaderMaterial
 var _shirt: ShaderMaterial
 var _plain: ShaderMaterial                 # what is worn under the coat has no line round it: it would show through
 var _hair: ShaderMaterial
+var _cap: ShaderMaterial
 var _skin: ShaderMaterial
 var _face: ShaderMaterial
 var _brow: ShaderMaterial
@@ -62,6 +63,7 @@ func _ready() -> void:
 	_plain = _cloth.duplicate()
 	_plain.next_pass = null
 	_hair = _make("star_hair", {"paint": _pic("hair")}, Color("12121c"))
+	_cap = _make("star_hair", {"paint": _pic("cap"), "tip_from": 2.0})
 	_skin = _make("star_skin", {"paint": _pic("skin"), "bumps": _pic("skin_n")}, Color("3a2020"))
 	_face = _make("star_skin", {"paint": _pic("face"), "bumps": _pic("face_n"), "is_face": 1.0, "bump": 0.25}, Color("3a2020"))
 	_brow = _make("star_draw", {"paint": _pic("brow")})
@@ -76,7 +78,7 @@ func _ready() -> void:
 		elif EYES.has(n):
 			m.material_override = _iris if n == "iris" else _make("star_eye", {"paint": _pic(n), "part": EYES[n]})
 		else:
-			m.material_override = {"face": _face, "skin": _skin, "hair": _hair, "wear": _cloth}[n.get_slice("_", 0)]
+			m.material_override = {"face": _face, "skin": _skin, "hair": _hair, "cap": _cap, "wear": _cloth}[n.get_slice("_", 0)]
 		if DRAWN.has(n) or EYES.has(n):
 			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			m.lod_bias = 1000.0                # a coarser eyeball would come through the iris
@@ -93,7 +95,6 @@ func wear(d: PackedByteArray) -> void:
 	if bones == null:
 		return
 	var on: Array[String] = StarLook.pieces(d)
-	on.append("shine")
 	if armed:
 		on.append("wear_sword_" + StarLook.pick(d, "sword"))
 	for n: String in _meshes:
@@ -111,21 +112,18 @@ func wear(d: PackedByteArray) -> void:
 	for side: String in ["l", "r"]:
 		(_meshes["wear_sleeve_" + side] as MeshInstance3D).material_override = _shirt if StarLook.pick(d, "top") == "vest" else _cloth
 	var hair: Color = StarLook.color(d, "hair_color")
-	for m: ShaderMaterial in [_hair]:
+	for m: ShaderMaterial in [_hair, _cap]:
 		m.set_shader_parameter("color", hair)
 		m.set_shader_parameter("tips", StarLook.color(d, "tips"))
-		(m.next_pass as ShaderMaterial).set_shader_parameter("color", hair.darkened(0.6))
+		if m.next_pass != null: (m.next_pass as ShaderMaterial).set_shader_parameter("color", hair.darkened(0.6))
 		m.set_shader_parameter("gloss", hair.lerp(Color(0.85, 0.9, 1.0), 0.65))
-	_brow.set_shader_parameter("color", hair.darkened(0.5).lerp(Color("35221a"), 0.55))
+	_brow.set_shader_parameter("color", hair.darkened(0.55))
 	for m: ShaderMaterial in [_skin, _face]:
 		m.set_shader_parameter("tone", StarLook.color(d, "skin"))
-	_face.set_shader_parameter("hair", hair)
 	_iris.set_shader_parameter("color", StarLook.color(d, "eyes"))
 	for f: Array in StarLook.FIELDS:
 		if f[3] == "slide":
 			_shape(f[0], StarLook.slide(d, f[0]))
-	for m: String in StarLook.list_of("man"):
-		_shape("man_" + m, 1.0 if m == StarLook.pick(d, "man") else 0.0)
 
 
 func _shape(called: String, much: float) -> void:

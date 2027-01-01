@@ -4,7 +4,7 @@ class_name Wardrobe extends Sheet
 ## whoever wore it is not. A face belongs to its person, so an outfit never brings one along.
 
 const PAGES: Array[String] = ["Sets", "Hair", "Face", "Outfit", "Dyes", "Extras"]
-const WORDS: Dictionary = {"fringe": "Fringe", "swept": "Swept back", "wolf": "Wolf", "tied": "Tied", "long": "Long", "bob": "Bob", "parted": "Parted", "coat": "Long collar coat", "vest": "Quilted vest", "vigil": "Vigil", "ember": "Ember", "reed": "Reed", "half": "Over one shoulder"}
+const WORDS: Dictionary = {"fringe": "Fringe", "shag": "Messy", "wolf": "Wolf", "tied": "Tied", "long": "Long", "bob": "Bob", "parted": "Parted", "coat": "Long collar coat", "vest": "Quilted vest", "vigil": "Vigil", "ember": "Ember", "reed": "Reed", "half": "Over one shoulder"}
 const MOODS: Dictionary = {"Calm": {}, "Smile": {"smile": 0.9}, "Stern": {"brow_down": 0.9, "grim": 0.35}, "Sad": {"sad": 0.8}, "Shout": {"angry": 0.9}}
 const VIEW_OF: Dictionary = {"Sets": "whole", "Hair": "bust", "Face": "face", "Outfit": "whole", "Dyes": "whole", "Extras": "whole"}
 const STEPS: int = 40
@@ -127,8 +127,6 @@ func _show_page() -> void:
 	for f: Array in StarLook.FIELDS:
 		if f[1] == _page:
 			lines.add_child(_swatches(f) if f[3] == "color" else _choice(f) if f[3] == "pick" else _line(f))
-			if f[0] == "man":                      # the head itself comes before what changes it
-				lines.move_child(lines.get_child(-1), 0)
 	if _page == "Face" or _page == "Hair" or _page == "Dyes":
 		lines.add_child(UiKit.pad(UiKit.button("Surprise me", "", _shake.bind(_page)), 0, 6, 0, 6))
 	for old: Node in _list.get_children():

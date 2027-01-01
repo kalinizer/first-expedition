@@ -1,5 +1,6 @@
 """The face: VRoid's CC0 one, grown up, and the ways it can be changed. Everything moves by where it is, so skin, lashes and eyes stay together.
 Places are measured from the joint of the head: x to their left, y behind, z up, in metres."""
+import json,os
 import numpy as np
 g=lambda d,s: np.exp(-(d/s)**2)
 def side(p): return np.where(p[:,0]<0,-1.,1.)
@@ -39,36 +40,29 @@ def warp(name,p):
     else: raise KeyError(name)
     return d
 CHOICES=["jaw_wide","jaw_long","chin_sharp","cheek_lean","eye_big","eye_narrow","eye_tilt","eye_apart","eye_high","nose_long","nose_high","mouth_wide","mouth_high","brow_high","brow_tilt","face_slim"]
-GROWN=dict(midface=.55,brow_thick=1.0,ridge=1.0,bridge=1.0,tip_soft=.9,muzzle=.8,chin_out=.9,jaw_long=.75,face_slim=.55,cheek_lean=1.35,jaw_wide=.40,chin_sharp=-.25,eye_narrow=.95,eye_tilt=.35,nose_long=.60,nose_high=.55,mouth_wide=.30,ear_small=1.0,brow_high=-.55,brow_tilt=.25,eye_big=-.55)
+FIRST=dict(jaw_long=.75,face_slim=.50,cheek_lean=.8,jaw_wide=.65,chin_sharp=-.35,eye_narrow=.80,eye_tilt=.25,nose_long=.55,nose_high=.9,mouth_wide=.25,ear_small=1.0,brow_high=-.35,eye_big=-.10)          # the face people liked
+GROWN={**FIRST,**json.loads(os.environ.get("FACE","{}"))}
 def grow(p,how=GROWN):
     for k,w in how.items(): p=p+w*warp(k,p)
     return p
 EASY=dict(blink="EYE_Close",angry="ALL_Angry",sad="ALL_Sorrow",wide="ALL_Surprised",joy="ALL_Joy",smile="ALL_Fun",brow_down="BRW_Angry",brow_sad="BRW_Sorrow",brow_up="BRW_Surprised",open="MTH_A",grim="MTH_Angry")
+st=lambda a,b,x: np.clip((x-a)/(b-a),0,1)**2*(3-2*np.clip((x-a)/(b-a),0,1))
 def paint(im):
-    """What a painter adds to the plain face, in the places of its picture (1024 across): a nose with sides, lids with a fold, lips, and hollows under the cheekbones."""
+    """A little more of what the plain face has already: calmer lids, a shade under the nose and the lower lip, a breath of colour on the mouth."""
     from PIL import Image
-    a=np.asarray(im.convert("RGB")).astype(float)/255; k_=a.shape[0]/1024; Y,X=np.mgrid[0:a.shape[0],0:a.shape[1]]/k_; WARM=np.array([.10,.34,.38]); calm=np.array([.967,.895,.820])
-    def dist(p):
-        """To a curve through these points, and how far along it."""
-        p=np.array(p,float); t=np.linspace(0,len(p)-1,24); i=np.clip(t.astype(int),0,len(p)-2); f=(t-i)[:,None]; G=np.gradient(p,axis=0); u,v=p[i],p[i+1]; q=u*(1+2*f)*(1-f)**2+G[i]*f*(1-f)**2+v*f*f*(3-2*f)+G[i+1]*f*f*(f-1); best=np.full(X.shape,1e9); al=np.zeros(X.shape)
-        for n in range(len(q)-1):
-            e=q[n+1]-q[n]; s=np.clip(((X-q[n,0])*e[0]+(Y-q[n,1])*e[1])/max(e@e,1e-9),0,1); d=np.hypot(X-q[n,0]-s*e[0],Y-q[n,1]-s*e[1]); c=d<best; best=np.where(c,d,best); al=np.where(c,(n+s)/(len(q)-1),al)
-        return best,al
-    def dark(p,width,much,col=WARM,taper=.35,both=True):
+    a=np.asarray(im.convert("RGB")).astype(float)/255; k=a.shape[0]/1024; Y,X=np.mgrid[0:a.shape[0],0:a.shape[1]]/k; calm=np.array([.975,.905,.840]); WARM=np.array([.06,.26,.27])
+    def spot(x,y,sx,sy,much,col=WARM):
         nonlocal a
-        for m in((1,-1) if both else(1,)): d,t=dist([(512+m*(x-512),y) for x,y in p]); w=width*(.35+.65*np.clip(np.minimum(t,1-t)/taper,0,1)); a=a*(1-(much*np.exp(-(d/w)**2))[...,None]*col)
-    def spot(x,y,sx,sy,much,col=WARM,both=True):
-        nonlocal a
-        for m in((1,-1) if both and x!=512 else(1,)): a=a*(1-(much*np.exp(-((X-512-m*(x-512))/sx)**2-((Y-y)/sy)**2))[...,None]*col)
-    def clear(x,y,sx,sy,much=1.0):
-        nonlocal a
-        k=np.clip(1.6*np.exp(-((X-x)/sx)**2-((Y-y)/sy)**2),0,1)[...,None]*much; a=a*(1-k)+calm*k
-    for x in(268,756): clear(x,545,46,52,.45)                                     # less red round the eyes
-    clear(512,660,30,48); clear(512,794,40,16); clear(512,484,160,14,.55)
-    dark([(398,500),(350,486),(296,494),(262,520)],3.2,.85,np.array([.22,.45,.48]))      # the fold of the lid
-    dark([(408,606),(352,620),(300,604)],4,.07); spot(430,520,26,34,.55); spot(440,470,34,26,.30)       # the eye lies deep beside the nose
-    dark([(452,500),(474,560),(482,620),(476,664)],12,.30); dark([(466,668),(478,684),(494,682)],4.0,.75); spot(494,687,9,3.6,1.5,np.array([.35,.60,.62])); spot(512,692,34,9,.55)     # its sides, wings and underside
-    spot(512,728,9,20,.18); spot(512,764,62,8,.35,np.array([.02,.30,.28])); spot(512,788,52,10,.55,np.array([.02,.30,.28])); spot(512,812,46,9,.75); dark([(424,776),(416,784)],6,.18)           # lips and what is under them
-    dark([(110,640),(210,700),(300,770),(340,830)],62,.26); spot(512,900,90,26,.20)               # hollow cheeks, chin
-    a=a+(np.exp(-((X-512)/7)**2-((Y-610)/44)**2)*.05)[...,None]                         # light on the bridge
-    return Image.fromarray((np.clip(a,0,1)*255).astype(np.uint8)).convert("RGBA")
+        for m in((1,-1) if x!=512 else(1,)): a=a*(1-(much*np.exp(-((X-512-m*(x-512))/sx)**2-((Y-y)/sy)**2))[...,None]*col)
+    for x in(262,762): q=np.exp(-((X-x)/60)**2-((Y-545)/60)**2)[...,None]*.38; a=a*(1-q)+calm*q
+    spot(512,702,17,5.5,.9); spot(512,690,26,12,.25); spot(512,766,58,7,.45,np.array([.04,.30,.26])); spot(512,786,46,9,.50,np.array([.03,.26,.23])); spot(512,812,40,8,.55)
+    spot(470,560,16,46,.22); spot(512,905,120,30,.15); return Image.fromarray((np.clip(a,0,1)*255).astype(np.uint8)).convert("RGBA")
+def iris(im):
+    """Drawn anew in the places of the sample's own: dark above, where the lid shades it, a pupil, and light gathered below. Red: how light the colour is. Green: what is plain white."""
+    from PIL import Image
+    n=1024; al=np.asarray(im.convert("RGBA").resize((n,n),Image.LANCZOS))[...,3].astype(float)/255; Y,X=(np.mgrid[0:n,0:n]+.5)/n; out=np.zeros((n,n,4)); g=np.random.default_rng(3)
+    for side in(0,1):
+        k=(X>=.5)==bool(side); q=(al>.6)&k; x0,x1=X[q].min(),X[q].max(); y0,y1=Y[q].min(),Y[q].max(); x=(X-(x0+x1)/2)/((x1-x0)/2); y=(Y-(y0+y1)/2)/((y1-y0)/2); r=np.hypot(x,y); an=np.arctan2(y,x); f=sum(np.sin(an*w+p)*.5 for w,p in zip((17,29,41),g.uniform(0,6.28,3)))
+        v=.30+.62*st(-.35,.85,y)+.05*f*st(.3,.5,r)*(1-st(.75,.9,r))*st(-.3,.4,y); v=v+.22*np.exp(-((r-.68)/.12)**2)*st(.1,.8,y); v=v*(1-.80*(1-st(.30,.38,np.hypot(x,(y+.02)*.86)))); v=v*(1-.72*st(.80,.95,r)); v=v*(1-.55*(1-st(-.95,-.15,y)))
+        w=1-st(.85,1.1,np.hypot((x+.34)/.27,(y+.38)/.25)); w=np.maximum(w,.85*(1-st(.8,1.1,np.hypot((x-.36)/.13,(y-.44)/.12)))); out[k]=np.stack([v,w,v,al],-1)[k]
+    return Image.fromarray((np.clip(out,0,1)*255).astype(np.uint8))

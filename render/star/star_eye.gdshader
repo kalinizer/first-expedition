@@ -9,8 +9,7 @@ instance uniform vec4 mods = vec4(0.0, 0.0, 0.0, 1.0);
 void fragment() {
 	vec4 p = texture(paint, UV);
 	if (part == 1) {
-		float v = max(p.r, max(p.g, p.b));
-		ALBEDO = color * (0.18 + v * 1.25) + vec3(pow(v, 6.0)) * 0.25;
+		ALBEDO = mix(color * (0.06 + p.r * 1.45) + vec3(p.r * p.r * p.r) * 0.12, vec3(1.25), p.g);
 		ALPHA = p.a;
 	} else if (part == 2) {
 		ALBEDO = vec3(1.0) * 1.3;
