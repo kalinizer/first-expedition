@@ -28,6 +28,7 @@ const COILED: float = 2.9 / 12.0        # the same as ArenaView.LOADED: when it 
 const REACHES: Array[String] = ["weapon_swing", "attack", "stab", "chop", "back_cut", "low_cut", "pole_sweep", "pole_high"]
 const HOLDS: Array[String] = ["attack", "chop", "ready_pole", "stab", "pole_sweep", "pole_high"]
 const CUTS: Array[String] = ["weapon_swing", "chop", "back_cut", "low_cut", "pole_sweep"]
+const SWEEPS: Dictionary = {"weapon_swing": 1.0, "low_cut": 1.0, "pole_sweep": 1.0, "back_cut": -1.0, "attack": 0.4, "stab": 0.4, "pole_high": 0.4, "chop": 0.1}      # which way a blow takes the shoulders, more or less: 1 to their left
 const POLES: Array[String] = ["spear", "fork", "staff", "crook", "standard", "banner"]
 const LEGS: Array[String] = ["thigh_l", "calf_l", "foot_l", "ball_l", "thigh_r", "calf_r", "foot_r", "ball_r"]
 const FINGERS: Array[String] = ["index", "middle", "ring", "pinky", "thumb"]
@@ -955,7 +956,7 @@ func _live(b: Body, act: String, t: float, delta: float, goal: float, eyes: floa
 		b.time = move_toward(b.time, t, delta * 2.5)      # a technique jumps between drawings; a body has to get there
 	if not sits:
 		b.time = Motion.stride(m, act, b.time, about, delta)
-	var time: float = _clip_time(k, clip, b.time)
+	var time: float = _clip_time(k, clip, Motion.lingers(m.own, b.time, LANDS + AHEAD, long) if STRIKES.has(act) else b.time)
 	# The first drawing of the looping clips does not fit their last one, so whatever is near the seam goes straight across it
 	var over: float = -1.0
 	var ends: float = k.start + float(span[0]) + long - SEAM
@@ -974,6 +975,7 @@ func _live(b: Body, act: String, t: float, delta: float, goal: float, eyes: floa
 	var runs: bool = m.big > 1.01 and Motion.GAITS.has(act)
 	var strolls: bool = m.big < 0.99 and Motion.GAITS.has(act)          # the clip walks into a fight, with long low steps; nobody goes to supper like that
 	var falls: bool = act == "death"
+	var home: float = Motion.home(m.own, b.time, LANDS + AHEAD, long) if STRIKES.has(act) else 0.0
 	for r: Array in b.turn_of:
 		if falls:                                          # nobody goes down like a board: first the knees, then the hips, and head and arms come last
 			want.append(k.clip.rotation_track_interpolate(r[0], _clip_time(k, clip, maxf(0.0, b.time - float(b.late.get(r[1], 0.0))))))
@@ -988,6 +990,8 @@ func _live(b: Body, act: String, t: float, delta: float, goal: float, eyes: floa
 			q = Motion.bigger(q, base[r[1]], m.big, Vector3.ZERO, 0.0)
 		elif runs and b.arms.has(r[1]):                 # nobody runs with hanging arms: they come up halfway to the guard
 			q = q.slerp(k.clip.rotation_track_interpolate(r[0], on_guard), minf(0.75, (m.big - 1.0) * 1.5))
+		if home > 0.0 and not b.legs.has(r[1]):           # the feet stay where the blow took them
+			q = q.slerp(k.clip.rotation_track_interpolate(r[0], on_guard), home)
 		want.append(q)
 	if b.root_turn >= 0:
 		want.append(k.clip.rotation_track_interpolate(b.root_turn, time))
@@ -1016,6 +1020,7 @@ func _live(b: Body, act: String, t: float, delta: float, goal: float, eyes: floa
 	m.lowers = move_toward(m.lowers, m.holds if STILL.has(act) and not act in ["ready_pole", "ready_bow", "ready_open"] else 0.0, delta * 7.0)      # let go of bit by bit, or a blow would begin with a jerk
 	if not m.own.is_empty() and m.lowers > 0.0 and b.hand >= 0:
 		Motion.lower_arm(m, s, between, b.hand)
+	Motion.carries(m, float(SWEEPS.get(act, 0.0)), b.time, LANDS + AHEAD, long, delta)
 	Motion.trunk(m, s, between, b.yaw, b.spin, goal, eyes, not act in ["kneel", "sit", "death"], delta)
 	var lower: float = 0.0
 	if REACHES.has(act) and is_finite(b.high) and b.tip.is_finite():

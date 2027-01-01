@@ -51,6 +51,9 @@ func run(t: SceneTree, args: PackedStringArray) -> void:
 	show = LiveFigures.new()
 	port.add_child(show)
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://") + OUT)
+	if args.has("tempers"):
+		await _tempers()
+		return
 	for kind: String in kinds:
 		if check:
 			_numbers(kind)
@@ -106,6 +109,30 @@ func _sheets(kind: String, clips: Array[String], drawings: Array, called: String
 		all.blit_rect(made[i], Rect2i(Vector2i.ZERO, made[i].get_size()), Vector2i(0, i * made[0].get_height()))
 	all.save_png("%s%s/%s.png" % [ProjectSettings.globalize_path("res://"), OUT, called])
 	print("SHEET ", called, " ", made.size(), " clips")
+
+## The same blow by everybody there is (rows), as the game shows it: guard, drawn back, landing, and three moments after that.
+func _tempers() -> void:
+	Motion.on = true
+	var at: Array[float] = [-0.1, 0.2, 0.3333, 0.45, 0.55, 0.65]
+	var tempers: Array = Carriage.STANDS.keys()
+	port.size = Vector2i(CELL.x * at.size(), CELL.y * tempers.size())
+	eye.size = port.size.y / PPM
+	var up: Vector3 = Vector3.FORWARD / sin(-eye.rotation.x)
+	eye.position = eye.basis.y * 0.75 + eye.basis.z * 40.0
+	for state: String in ["weapon_swing", "chop"]:
+		for i: int in 48:                         # every body ends at its own moment
+			show.begin()
+			for row: int in tempers.size():
+				for n: int in at.size():
+					var t: float = at[n] + (i - 47) / 60.0
+					show.add([state, row, n], ["body_leather", "head_beard", "main_sword"] as Array[String], row, Vector3((n - (at.size() - 1) * 0.5) * CELL.x / PPM, 0, 0) - up * ((row - (tempers.size() - 1) * 0.5) * CELL.y / PPM),
+						state if t >= 0.0 else "ready", fposmod(t, 10.0), Vector2(1, 0.45).normalized(), 1.0 / 60.0, 0.0, 0.0, 0.0, 1.0, {"stand": Carriage.STANDS[tempers[row]]})
+			show.finish(1.0 / 60.0)
+			await tree.process_frame
+		await RenderingServer.frame_post_draw
+		port.get_texture().get_image().save_png("%s%s/tempers_%s.png" % [ProjectSettings.globalize_path("res://"), OUT, state])
+	print("SHEET tempers ", tempers)
+
 
 ## Where the corners of what somebody wears are, in their own space, with the bone that holds each most.
 func _corners(b: LiveFigures.Body, k: LiveFigures.Kind, part: String) -> Array:

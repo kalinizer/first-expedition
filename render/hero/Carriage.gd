@@ -4,14 +4,17 @@ class_name Carriage extends RefCounted
 
 ## lean: forward, radians. side: to their left. turn: chest turned away from where they look. chin: head down. arm: weapon arm lowered.
 ## wide and step: feet further apart sideways and front to back, metres. low: knees bent, metres.
+## When a blow lands everybody looks the same; who they are shows afterwards. carry: how much further the blow takes their shoulders round.
+## falls: the same forward, or back. hangs: how long they stay out there, up to 1. home: how soon the arms are back on guard, up to 1.
 const STANDS: Dictionary = {
-	"Reckless":   {"lean": 0.16, "side": 0.00, "turn": 0.30, "chin": -0.12, "arm": 0.35, "wide": 0.06, "step": 0.10, "low": 0.07},
-	"Cautious":   {"lean": -0.14, "side": 0.08, "turn": -0.45, "chin": 0.12, "arm": -0.30, "wide": 0.00, "step": 0.04, "low": 0.05},
-	"Proud":      {"lean": -0.20, "side": 0.00, "turn": 0.15, "chin": -0.16, "arm": 0.55, "wide": -0.02, "step": -0.19, "low": -0.085},
-	"Timid":      {"lean": 0.11, "side": -0.08, "turn": -0.30, "chin": 0.18, "arm": -0.40, "wide": -0.06, "step": -0.13, "low": 0.03},
-	"Stoic":      {"lean": -0.08, "side": 0.00, "turn": 0.00, "chin": 0.06, "arm": 0.60, "wide": 0.12, "step": -0.20, "low": -0.075},
-	"Protective": {"lean": 0.10, "side": 0.08, "turn": -0.15, "chin": 0.02, "arm": 0.15, "wide": 0.16, "step": -0.03, "low": 0.07},
-	"":           {"lean": -0.04, "side": -0.03, "turn": 0.06, "chin": 0.00, "arm": 0.20, "wide": 0.03, "step": -0.09, "low": -0.03}}
+	"Reckless":   {"lean": 0.16, "side": 0.00, "turn": 0.30, "chin": -0.12, "arm": 0.35, "wide": 0.06, "step": 0.10, "low": 0.07, "carry": 0.75, "falls": 0.38, "hangs": 0.85, "home": 0.00},
+	"Cautious":   {"lean": -0.14, "side": 0.08, "turn": -0.45, "chin": 0.12, "arm": -0.30, "wide": 0.00, "step": 0.04, "low": 0.05, "carry": 0.00, "falls": -0.12, "hangs": 0.00, "home": 0.85},
+	"Proud":      {"lean": -0.20, "side": 0.00, "turn": 0.15, "chin": -0.16, "arm": 0.55, "wide": -0.02, "step": -0.19, "low": -0.085, "carry": 0.15, "falls": -0.26, "hangs": 0.75, "home": 0.00},
+	"Timid":      {"lean": 0.11, "side": -0.08, "turn": -0.30, "chin": 0.18, "arm": -0.40, "wide": -0.06, "step": -0.13, "low": 0.03, "carry": -0.25, "falls": -0.32, "hangs": 0.00, "home": 1.00},
+	"Stoic":      {"lean": -0.08, "side": 0.00, "turn": 0.00, "chin": 0.06, "arm": 0.60, "wide": 0.12, "step": -0.20, "low": -0.075, "carry": 0.00, "falls": 0.00, "hangs": 0.00, "home": 0.45},
+	"Protective": {"lean": 0.10, "side": 0.08, "turn": -0.15, "chin": 0.02, "arm": 0.15, "wide": 0.16, "step": -0.03, "low": 0.07, "carry": 0.00, "falls": 0.08, "hangs": 0.00, "home": 0.70},
+	"":           {"lean": -0.04, "side": -0.03, "turn": 0.06, "chin": 0.00, "arm": 0.20, "wide": 0.03, "step": -0.09, "low": -0.03, "carry": 0.18, "falls": 0.07, "hangs": 0.20, "home": 0.15}}
+const OWN_WAY: float = 0.06
 const TALL: Vector2 = Vector2(0.94, 1.07)
 const MARKS: Dictionary = {"weak_grip": "hand", "burn_scars": "arm", "short_breath": "chest", "limp": "leg", "old_scar": "scar"}
 const MOST: int = 2                    # more than that and somebody is a mummy, not a person
@@ -27,7 +30,13 @@ static func temper(h: HeroData) -> String:
 
 
 static func stand(h: HeroData) -> Dictionary:
-	return STANDS[temper(h)]
+	var out: Dictionary = (STANDS[temper(h)] as Dictionary).duplicate()
+	if not h.visual.is_empty():           # two of a kind are still two people
+		var n: int = absi((str(h.visual.get("dna", h.visual.get("face", ""))) + "blow").hash())
+		out["carry"] = float(out["carry"]) + OWN_WAY * ((n % 101) / 50.0 - 1.0)
+		if float(out["home"]) > 0.0:
+			out["home"] = clampf(float(out["home"]) + 2.0 * OWN_WAY * ((n / 101 % 101) / 50.0 - 1.0), 0.05, 1.0)
+	return out
 
 
 ## Nobody in a house is exactly as tall as the next.

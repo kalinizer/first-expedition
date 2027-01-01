@@ -11,6 +11,7 @@ func run() -> void:
 	_falls()
 	_shown()
 	_known()
+	_tempers()
 	await _heavy()
 	finished = true
 
@@ -81,6 +82,56 @@ func _shown() -> void:
 	check(wrong.is_empty(), "what was chosen is shown, and lands in front", str(wrong))
 	check(seen.size() >= 2, "more than one drawing in six blows: %s" % [seen.keys()])
 	people.free()
+
+
+## When a blow lands they all look much the same; who they are shows in what they do with it afterwards.
+func _tempers() -> void:
+	for state: String in ["weapon_swing", "chop"]:
+		var lands: Array[Vector3] = []
+		var after: Array[Vector3] = []
+		var worse: float = 0.0
+		for temper: String in Carriage.STANDS:
+			var theirs: Array = _struck(state, Carriage.STANDS[temper])
+			var plain: Array = _struck(state, (Carriage.STANDS[temper] as Dictionary).merged({"carry": 0.0, "falls": 0.0, "hangs": 0.0, "home": 0.0}, true))
+			lands.append(theirs[0])
+			after.append(theirs[1])
+			worse = maxf(worse, float(theirs[2]) - float(plain[2]))
+		var near_by: float = _spread(lands)
+		var far: float = _spread(after)
+		check(near_by < 0.05, "%s: everybody's weapon is at the same place when it lands (%.2f m apart at most)" % [state, near_by])
+		check(far > 0.25, "and not a fifth of a second later (%.2f m)" % far)
+		check(worse < 0.5, "and no chest turns more suddenly for it (%.1f degrees)" % worse)
+
+
+## One blow from guard and back: where the weapon is when it lands, and a fifth of a second later, and how suddenly the chest turned at most.
+func _struck(state: String, stand: Dictionary) -> Array:
+	var figures: LiveFigures = LiveFigures.new()
+	suite.root.add_child(figures)
+	var layers: Array[String] = ["body_leather", "head_beard", "main_sword"]
+	var turns: Array = []
+	var out: Array = [Vector3.ZERO, Vector3.ZERO, 0.0]
+	var lands: int = 42 + roundi(ArenaView.LANDS * 60.0)
+	for i: int in 110:
+		var t: float = i / 60.0 - 0.7
+		figures.begin()
+		figures.add(1, layers, 0, Vector3.ZERO, state if t >= 0.0 and t < ArenaView.SWUNG else "ready", fposmod(t, 10.0), Vector2.DOWN, 1.0 / 60.0, 0.0, 0.0, 0.0, 1.0, {"stand": stand})
+		figures.finish(1.0 / 60.0)
+		var b: LiveFigures.Body = figures._bodies[1]
+		if i == lands or i == lands + 12:
+			out[0 if i == lands else 1] = figures._between(b) * b.bones.get_bone_global_pose(b.hand) * (b.tip * 0.85)
+		turns.append(b.bones.get_bone_global_pose(b.motion.chest).basis.get_rotation_quaternion())
+		if i > 30:
+			out[2] = maxf(out[2], rad_to_deg(Motion._turn_of(turns[-1] * (turns[-2] as Quaternion).inverse()).distance_to(Motion._turn_of(turns[-2] * (turns[-3] as Quaternion).inverse()))))
+	figures.free()
+	return out
+
+
+func _spread(points: Array[Vector3]) -> float:
+	var most: float = 0.0
+	for a: Vector3 in points:
+		for b: Vector3 in points:
+			most = maxf(most, a.distance_to(b))
+	return most
 
 
 ## A heavy blow is announced for a second and a half. The weapon comes down when it hurts, not at the beginning of that.

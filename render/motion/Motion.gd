@@ -92,6 +92,7 @@ class State:
 	var foot: Array = []                  # [thigh, shin, foot, let go of (bool), where it is, how far off the clip that is, how much weight it carries, which way the knee bends, and how hip, knee and foot turn: [how, speed, wanted] each, how far through a step of its own, where that began, from the ankle to the ball]
 	var own: Dictionary = {}              # how this one carries themselves, see Carriage.STANDS
 	var holds: float = 0.0                # how much of it shows now
+	var carry: Vector2 = Vector2.ZERO     # how much further than the drawing a blow of theirs takes them: round, and forward
 	var lowers: float = 0.0               # and how much of it the weapon arm does
 	var trunk: int = -1
 	var upper: Array[int] = [-1, -1]      # right and left upper arm
@@ -449,6 +450,32 @@ static func grip(m: State, bones: Skeleton3D, hand: int, other: int, along: Arra
 		reach(bones, upper, fore, other, is_at.origin + off * smoothstep(0.0, 1.0, m.grips), side.normalized(), 1.0)
 
 
+## After a blow has landed, when in the drawing somebody is: some hang at the far end of it.
+static func lingers(own: Dictionary, time: float, lands: float, long: float) -> float:
+	if own.is_empty() or time <= lands or time >= long:
+		return time
+	var u: float = (time - lands) / (long - lands)
+	return lands + (long - lands) * (u + float(own["hangs"]) * 0.9 * sin(TAU * u) / TAU)
+
+
+## How much of somebody is behind their guard again, 0 to 1. The sooner they want to be, the sooner it begins to count.
+static func home(own: Dictionary, time: float, lands: float, long: float) -> float:
+	if own.is_empty() or time <= lands:
+		return 0.0
+	return float(own["home"]) * smoothstep(0.0, 1.15 - 0.45 * float(own["home"]), (time - lands) / (long - lands))
+
+
+## And how much further than the drawing it takes them. Nothing at the moment it lands, so that it lands where it should.
+static func carries(m: State, round_to: float, time: float, lands: float, long: float, delta: float) -> void:
+	var to: Vector2 = Vector2.ZERO
+	if round_to != 0.0 and not m.own.is_empty() and time > 0.0 and time < long:
+		var u: float = sin(PI * (time / lands if time < lands else (time - lands) / (long - lands)))
+		to = Vector2(float(m.own["carry"]) * signf(round_to) * minf(1.0, absf(round_to)), float(m.own["falls"])) * u * u
+		if time < lands:                                    # whoever means to go far comes from far
+			to = Vector2(-maxf(0.0, to.x * signf(round_to)) * signf(round_to) * 0.5, -maxf(0.0, to.y) * 0.2)
+	m.carry = m.carry.move_toward(to, 4.0 * delta)
+
+
 ## goal: where the body turns to. eyes: where the eyes are, which may be somewhere else.
 static func trunk(m: State, bones: Skeleton3D, between: Transform3D, yaw: float, spin: float, goal: float, eyes: float, looks: bool, delta: float) -> void:
 	var into: Basis = Basis(Vector3.UP, -yaw)
@@ -487,8 +514,8 @@ static func trunk(m: State, bones: Skeleton3D, between: Transform3D, yaw: float,
 	if looks and not m.harm.is_empty():                   # the weight goes to the leg that carries, and the head hangs when it rings
 		bent += Vector2(0.05 * float(m.harm.get("body", 0.0)), 0.10 * (float(m.harm.get("leg_r", 0.0)) - float(m.harm.get("leg_l", 0.0))))
 	var h: float = m.holds if looks and not m.own.is_empty() else 0.0
-	var tip: Vector2 = m.lean + m.knock + bent + (Vector2(float(m.own["lean"]), float(m.own["side"])) * h if h > 0.0 else Vector2.ZERO)
-	var about: float = m.turned + (float(m.own["turn"]) * h if h > 0.0 else 0.0)
+	var tip: Vector2 = m.lean + m.knock + bent + Vector2(m.carry.y, 0) + (Vector2(float(m.own["lean"]), float(m.own["side"])) * h if h > 0.0 else Vector2.ZERO)
+	var about: float = m.turned + m.carry.x + (float(m.own["turn"]) * h if h > 0.0 else 0.0)
 	var nod: float = ((float(m.own["chin"]) - float(m.own["lean"]) * 0.85) * h if h > 0.0 else 0.0) + (0.22 * float(m.harm.get("head", 0.0)) if looks else 0.0)
 	if m.trunk >= 0 and tip.length_squared() > 0.00001:
 		_add(bones, m.trunk, to, Quaternion(Vector3.RIGHT, tip.x * 0.6) * Quaternion(Vector3.BACK, -tip.y * 0.6))
