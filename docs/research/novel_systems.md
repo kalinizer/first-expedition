@@ -4,6 +4,12 @@ Researched 2026-12-29. Extends `research_notes/Pick Me Up game depth/source_worl
 
 ## Read this before using anything here
 
+**Corrected 1 January 2027**, from the officially free chapters 1 to 20 [read] and wiki pages opened this time:
+- People remember their ordinary lives on arrival and do not know why they are there; the higher the star, the more they know. They do not "arrive without memories".
+- The first death happens in the lobby, before any fight (ch. 7).
+- Prices and odds do exist: 500 gems or 10,000 gold a call, 5 stars 0.1% (ch. 1 to 15).
+- Composure came from consuming somebody (ch. 12). The rift opens at the Master's level 20, not the lobby's.
+
 - **No official rules source exists for the fiction.** Official and press pages give the premise and credits only.
 - **Almost every system claim is wiki-grade and was seen only as a search-engine summary.** Namu Wiki, Fandom, NovelUpdates and Libre Wiki pages were not read directly. Wording is a summary of a summary, and a URL can be one page off on the same wiki.
 - **"Novel or webtoon" usually cannot be told** from these wikis. They mix both, and most system detail appears to come from the novel.
