@@ -1,0 +1,528 @@
+{
+ "_note": "Two habits for each person, chosen from the seed, the person and their past (jobs, pasts). on: table (at a meal), idle (standing about), any (standing or sitting), walk, evening (goes somewhere). The rest is how it is shown, see CitadelCrowd. Adding a row changes which habits people of an old account have.",
+ "pull": 4,
+ "passed_on": 0.5,
+ "after_days": 2,
+ "taken": "{who} has started {doing}, as {dead} did.",
+ "page": "From {dead}: {line}",
+ "rows": [
+  {
+   "id": "knock",
+   "on": "table",
+   "page": "Raps twice on the table before eating.",
+   "doing": "rapping twice on the table before eating",
+   "jobs": [
+    "Carpenter",
+    "Doorkeeper"
+   ],
+   "pasts": [
+    "Buried"
+   ],
+   "sound": "tap",
+   "knocks": 2,
+   "spark": "d8bd72",
+   "at": "table",
+   "every": 9,
+   "lasts": 0.8
+  },
+  {
+   "id": "brush",
+   "on": "table",
+   "page": "Wipes the bench before sitting down to eat.",
+   "doing": "wiping the bench before eating",
+   "jobs": [
+    "Barber-Surgeon",
+    "Midwife",
+    "Court Physician"
+   ],
+   "pasts": [
+    "Plague-marked"
+   ],
+   "sound": "whiff_2",
+   "spark": "c9b28a",
+   "at": "table",
+   "face": "sides",
+   "every": 11,
+   "lasts": 1.2
+  },
+  {
+   "id": "count",
+   "on": "table",
+   "page": "Looks along the table, counting, before they eat.",
+   "doing": "counting along the table before eating",
+   "jobs": [
+    "Gate Sergeant",
+    "Knight Commander",
+    "Wall Sentry"
+   ],
+   "pasts": [
+    "Mentor",
+    "Sole Survivor"
+   ],
+   "face": "sides",
+   "every": 10,
+   "lasts": 3.0
+  },
+  {
+   "id": "cup",
+   "on": "table",
+   "page": "Sets their cup down hard, every time.",
+   "doing": "setting the cup down hard",
+   "jobs": [
+    "Tavern Cook",
+    "Dock Hand",
+    "Militia Spear"
+   ],
+   "pasts": [
+    "Orphaned"
+   ],
+   "sound": "clink",
+   "spark": "e8eef6",
+   "at": "table",
+   "every": 8,
+   "lasts": 0.5
+  },
+  {
+   "id": "blade",
+   "on": "idle",
+   "page": "Looks over their weapon when there is nothing to do.",
+   "doing": "looking over a weapon whenever there is nothing to do",
+   "jobs": [
+    "Militia Spear",
+    "Wall Sentry",
+    "Blade Master",
+    "Caravan Guard"
+   ],
+   "pasts": [
+    "Deserter"
+   ],
+   "clip": "chop",
+   "armed": true,
+   "sound": "draw",
+   "spark": "e8eef6",
+   "at": "hand",
+   "every": 13,
+   "lasts": 1.6
+  },
+  {
+   "id": "punches",
+   "on": "idle",
+   "page": "Throws a few blows at nothing.",
+   "doing": "throwing blows at nothing",
+   "jobs": [
+    "Pit Fighter",
+    "Dock Hand",
+    "Sword Dancer"
+   ],
+   "pasts": [
+    "Orphaned"
+   ],
+   "clip": "attack",
+   "repeat": 0.6,
+   "sound": "whiff_2",
+   "every": 15,
+   "lasts": 1.8
+  },
+  {
+   "id": "guard",
+   "on": "idle",
+   "page": "Stands with their hands up, as if something might come.",
+   "doing": "standing with their hands up",
+   "jobs": [
+    "Order Knight",
+    "Gate Sergeant"
+   ],
+   "pasts": [
+    "Deserter",
+    "Oathbroken"
+   ],
+   "clip": "ready_open",
+   "every": 11,
+   "lasts": 4.0
+  },
+  {
+   "id": "shoulder",
+   "on": "idle",
+   "page": "Works a stiff shoulder round and round.",
+   "doing": "working one shoulder round",
+   "jobs": [
+    "Miner",
+    "Quarryman",
+    "Siege Engineer"
+   ],
+   "pasts": [
+    "Buried"
+   ],
+   "clip": "weapon_swing",
+   "every": 14,
+   "lasts": 0.9
+  },
+  {
+   "id": "lookback",
+   "on": "idle",
+   "page": "Looks over their shoulder every little while.",
+   "doing": "looking over one shoulder",
+   "jobs": [
+    "Pickpocket",
+    "Poacher",
+    "Night Courier"
+   ],
+   "pasts": [
+    "Deserter",
+    "Sole Survivor"
+   ],
+   "face": "sides",
+   "every": 9,
+   "lasts": 2.4
+  },
+  {
+   "id": "round",
+   "on": "idle",
+   "page": "Turns once all the way round before settling.",
+   "doing": "turning all the way round before settling",
+   "jobs": [
+    "Night Courier",
+    "Frontier Hunter"
+   ],
+   "pasts": [
+    "Buried",
+    "Plague-marked"
+   ],
+   "face": "spin",
+   "every": 16,
+   "lasts": 1.6
+  },
+  {
+   "id": "ground",
+   "on": "idle",
+   "page": "Sits down on the bare ground wherever they are.",
+   "doing": "sitting down on the bare ground",
+   "jobs": [
+    "Reed Cutter",
+    "Dock Hand",
+    "Farmer"
+   ],
+   "pasts": [
+    "Orphaned"
+   ],
+   "clip": "sit",
+   "every": 20,
+   "lasts": 7.0
+  },
+  {
+   "id": "boot",
+   "on": "idle",
+   "page": "Goes down on one knee to do a boot up again.",
+   "doing": "going down on one knee to do up a boot",
+   "jobs": [
+    "Caravan Guard",
+    "Militia Spear"
+   ],
+   "pasts": [
+    "Deserter"
+   ],
+   "clip": "kneel",
+   "spark": "8a7560",
+   "at": "feet",
+   "every": 17,
+   "lasts": 2.2
+  },
+  {
+   "id": "sky",
+   "on": "idle",
+   "page": "Shades their eyes and looks for the sky.",
+   "doing": "shading their eyes to look at the sky",
+   "jobs": [
+    "Shepherd",
+    "Fisher"
+   ],
+   "pasts": [
+    "Buried"
+   ],
+   "clip": "block",
+   "face": "away",
+   "every": 15,
+   "lasts": 2.6
+  },
+  {
+   "id": "sigh",
+   "on": "any",
+   "page": "Lets out a long breath, loud enough to hear.",
+   "doing": "breathing out long and loud",
+   "jobs": [
+    "Potter",
+    "Herbalist",
+    "Barber-Surgeon"
+   ],
+   "pasts": [
+    "Oathbroken"
+   ],
+   "sound": "breath",
+   "spark": "aeb6c2",
+   "at": "face",
+   "every": 16,
+   "lasts": 0.8
+  },
+  {
+   "id": "knuckles",
+   "on": "any",
+   "page": "Cracks their knuckles, one hand and then the other.",
+   "doing": "cracking their knuckles",
+   "jobs": [
+    "Pit Fighter",
+    "Siege Engineer",
+    "Quarryman"
+   ],
+   "pasts": [
+    "Sole Survivor"
+   ],
+   "sound": "snap",
+   "quiet": -14,
+   "knocks": 2,
+   "at": "hand",
+   "spark": "c9b28a",
+   "every": 14,
+   "lasts": 0.8
+  },
+  {
+   "id": "coins",
+   "on": "any",
+   "page": "Turns two small coins over, so that they ring.",
+   "doing": "turning two coins over",
+   "jobs": [
+    "Pickpocket",
+    "Fairground Conjurer",
+    "Dock Hand"
+   ],
+   "pasts": [
+    "Orphaned"
+   ],
+   "sound": "clink",
+   "spark": "ffd36a",
+   "at": "hand",
+   "knocks": 3,
+   "every": 12,
+   "lasts": 1.0
+  },
+  {
+   "id": "whittle",
+   "on": "idle",
+   "page": "Cuts at a bit of wood and never makes anything.",
+   "doing": "cutting at a bit of wood",
+   "jobs": [
+    "Carpenter",
+    "Shepherd",
+    "Herbalist"
+   ],
+   "pasts": [
+    "Mentor"
+   ],
+   "clip": "chop",
+   "tool": "main_dagger",
+   "sound": "tap",
+   "spark": "d8b67a",
+   "at": "hand",
+   "repeat": 0.9,
+   "every": 15,
+   "lasts": 3.6
+  },
+  {
+   "id": "dust",
+   "on": "any",
+   "page": "Beats the dust out of their clothes.",
+   "doing": "beating the dust out of their clothes",
+   "jobs": [
+    "Farmer",
+    "Reed Cutter",
+    "Miner"
+   ],
+   "pasts": [
+    "Buried",
+    "Plague-marked"
+   ],
+   "sound": "mail",
+   "spark": "b7a58c",
+   "at": "body",
+   "knocks": 2,
+   "every": 15,
+   "lasts": 0.8
+  },
+  {
+   "id": "stamp",
+   "on": "idle",
+   "page": "Stamps twice, as if their feet were cold.",
+   "doing": "stamping twice",
+   "jobs": [
+    "Frontier Hunter",
+    "Gate Sergeant",
+    "Wall Sentry"
+   ],
+   "pasts": [
+    "Oathbroken"
+   ],
+   "sound": "step_stone",
+   "spark": "b7a58c",
+   "at": "feet",
+   "knocks": 2,
+   "every": 12,
+   "lasts": 0.8
+  },
+  {
+   "id": "nobow",
+   "on": "idle",
+   "page": "Draws a bow that is not there.",
+   "doing": "drawing a bow that is not there",
+   "jobs": [
+    "Shepherd",
+    "Poacher",
+    "Guild Marksman"
+   ],
+   "pasts": [
+    "Sole Survivor"
+   ],
+   "clip": "shoot",
+   "sound": "draw",
+   "every": 17,
+   "lasts": 1.5
+  },
+  {
+   "id": "sign",
+   "on": "idle",
+   "page": "Makes a small sign with one hand.",
+   "doing": "making a small sign with one hand",
+   "jobs": [
+    "Bell Ringer",
+    "Hedge Mage",
+    "Midwife",
+    "Court Enchanter",
+    "Archmage",
+    "Battle Mage"
+   ],
+   "pasts": [
+    "Plague-marked"
+   ],
+   "clip": "cast",
+   "spark": "d9c8ff",
+   "at": "hand",
+   "every": 14,
+   "lasts": 1.2
+  },
+  {
+   "id": "rock",
+   "on": "idle",
+   "page": "Rocks from one foot to the other.",
+   "doing": "rocking from foot to foot",
+   "jobs": [
+    "Midwife",
+    "Potter",
+    "Fisher"
+   ],
+   "pasts": [
+    "Mentor"
+   ],
+   "sway": 0.14,
+   "every": 10,
+   "lasts": 4.5
+  },
+  {
+   "id": "back",
+   "on": "idle",
+   "page": "Stands with their back to everybody.",
+   "doing": "standing with their back to everybody",
+   "jobs": [
+    "Poacher",
+    "Hedge Mage",
+    "Night Courier"
+   ],
+   "pasts": [
+    "Orphaned",
+    "Sole Survivor"
+   ],
+   "face": "away",
+   "every": 12,
+   "lasts": 7.0
+  },
+  {
+   "id": "butt",
+   "on": "idle",
+   "page": "Knocks their weapon on the ground while they wait.",
+   "doing": "knocking a weapon on the ground",
+   "jobs": [
+    "Bell Ringer",
+    "Colour Bearer",
+    "Doorkeeper"
+   ],
+   "pasts": [
+    "Oathbroken"
+   ],
+   "clip": "stab",
+   "armed": true,
+   "sound": "thud_3",
+   "quiet": -14,
+   "spark": "8a7560",
+   "at": "ahead",
+   "every": 13,
+   "lasts": 0.9
+  },
+  {
+   "id": "heavy",
+   "on": "walk",
+   "page": "Walks so that one hears them coming.",
+   "doing": "walking so that one hears them coming",
+   "jobs": [
+    "Siege Engineer",
+    "Order Knight",
+    "Colour Bearer",
+    "Quarryman"
+   ],
+   "pasts": [
+    "Oathbroken"
+   ],
+   "sound": "step_stone",
+   "spark": "8a7560",
+   "at": "feet",
+   "every": 0.55,
+   "lasts": 0.1
+  },
+  {
+   "id": "hands",
+   "on": "idle",
+   "page": "Blows into their hands.",
+   "doing": "blowing into their hands",
+   "jobs": [
+    "Fisher",
+    "Fairground Conjurer",
+    "Reed Cutter"
+   ],
+   "pasts": [
+    "Orphaned"
+   ],
+   "clip": "ready_open",
+   "sound": "breath",
+   "spark": "e8eef6",
+   "at": "face",
+   "every": 13,
+   "lasts": 1.6
+  },
+  {
+   "id": "lanterns",
+   "on": "evening",
+   "page": "Goes and stands by the lanterns in the evening.",
+   "doing": "going to stand by the lanterns in the evening",
+   "jobs": [
+    "Bell Ringer",
+    "Doorkeeper",
+    "Midwife",
+    "Court Physician"
+   ],
+   "pasts": [
+    "Mentor",
+    "Sole Survivor",
+    "Oathbroken"
+   ],
+   "place": "lanterns",
+   "every": 1,
+   "lasts": 0
+  }
+ ]
+}

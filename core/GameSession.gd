@@ -3377,6 +3377,7 @@ func advance_hour() -> void:
 	if clock.hour_of_day() == DilationClock.DAWN_HOUR:
 		everyone = ""
 		_dawn(rng)
+		Mannerisms.dawn(self)
 	HomeDimension.hour(self)
 	Supper.hour(self)
 	note_openings()

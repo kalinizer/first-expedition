@@ -1,9 +1,9 @@
 extends "res://tests/cases/node8_9_client.gd"
-## Life at home that one can see: one supper, the seat of the dead and the kept seat, plates.
+## Life at home that one can see: one supper, the seat of the dead and the kept seat, plates, habits.
 
 
 func title() -> String:
-	return "Home: supper, and empty seats"
+	return "Home: supper, empty seats, and habits"
 
 
 func run() -> void:
@@ -13,6 +13,8 @@ func run() -> void:
 	g.autosave = false
 	g.paused = true
 	_seats()
+	_habits()
+	_passed_on()
 	_same_world()
 	await _seen(g)
 	g.session = kept[0]
@@ -123,6 +125,69 @@ func _seats() -> void:
 		check(parted.is_empty() and t.filter(func(e: Dictionary) -> bool: return e["here"]).size() == n, "%d people all have a seat, and the end of a bench parts nobody" % n)
 
 
+func _habits() -> void:
+	var rows: Array = Mannerisms.table()["rows"]
+	check(rows.size() >= 24, "at least two dozen habits to choose from", str(rows.size()))
+	var spans: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/figures/man.json"))["spans"]
+	var none: Array[String] = []
+	for r: Dictionary in rows:
+		if r.has("clip") and not spans.has(r["clip"]):
+			none.append(r["clip"])
+		if r.has("sound"):
+			var names: Array = ["breath_m", "breath_w"] if r["sound"] == "breath" else [r["sound"]]
+			for n: String in names:
+				if Sound.versions(n).is_empty():
+					none.append(n)
+		if not (r.has("clip") or r.has("sound") or r.has("face") or r.has("sway") or r.has("place") or r.has("spark")):
+			none.append(r["id"] + " shows nothing")
+	check(none.is_empty(), "each with a movement and a sound that exist", str(none))
+	var s: GameSession = _home(7313, 20)
+	var two: bool = true
+	var seen: Dictionary = {}
+	for h: HeroData in s.heroes:
+		var of: Array[String] = Mannerisms.of(s, h)
+		two = two and of.size() == 2 and of[0] != of[1] and of == Mannerisms.of(s, h)
+		for id: String in of:
+			seen[id] = true
+	check(two, "two each, and the same two every time it is asked")
+	check(seen.size() >= 12, "twenty people do not all do the same", str(seen.size()))
+	var fits: int = 0
+	for i: int in 300:
+		var past: Array[String] = Mannerisms.born(5, "H%05d-1" % i, "Pit Fighter", "Deserter")
+		fits += int(past.any(func(id: String) -> bool: return (Mannerisms.row(id)["jobs"] as Array).has("Pit Fighter") or (Mannerisms.row(id)["pasts"] as Array).has("Deserter")))
+	check(fits > 150, "and they lean to what somebody has been", "%d of 300" % fits)
+	var old: Dictionary = s.heroes[0].to_dict()
+	for k: String in ["taken_up"]:
+		old.erase(k)
+	same(Mannerisms.of(s, HeroData.from_dict(old)), Mannerisms.of(s, s.heroes[0]), "somebody out of an old save has them too")
+
+
+func _passed_on() -> void:
+	var taken: int = 0
+	var tried: int = 0
+	var once: bool = true
+	for seed_value: int in range(100, 124):
+		var s: GameSession = _home(seed_value, 3)
+		var dead: HeroData = s.heroes[0]
+		var friend: HeroData = s.heroes[1]
+		var theirs: Array[String] = Mannerisms.of(s, dead)
+		_die(s, dead, friend)
+		s.notes.clear()
+		for day: int in 5:
+			Mannerisms.dawn(s)
+			s.clock.hours += 24
+		tried += 1
+		if not friend.taken_up.is_empty():
+			taken += 1
+			once = once and s.notes.size() == 1 and theirs.has(friend.taken_up["id"]) and Mannerisms.of(s, friend).size() == 3 \
+				and Mannerisms.lines(s, friend)[-1].contains(dead.given_name())
+			once = once and HeroData.from_dict(friend.to_dict()).taken_up == friend.taken_up
+		else:
+			once = once and s.notes.is_empty()
+	check(taken > 4 and taken < tried - 4, "sometimes a friend takes one up, not always", "%d of %d" % [taken, tried])
+	check(once, "it is said once, stands on their page, is one of the dead one's, and is saved")
+
+
 func _same_world() -> void:
 	var a: GameSession = _home(7315, 12)
 	var b: GameSession = _home(7315, 12)
@@ -131,8 +196,10 @@ func _same_world() -> void:
 		b.decision = {}
 		a.advance_hour()
 		b.advance_hour()
-		# Looking at supper changes nothing
+		# Looking at supper and habits changes nothing
 		Supper.seats(b)
+		for h: HeroData in b.heroes:
+			Mannerisms.of(b, h)
 	check(bytes(a) == bytes(b), "the same seed gives the same world, looked at or not")
 
 

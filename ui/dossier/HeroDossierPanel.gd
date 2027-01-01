@@ -226,13 +226,12 @@ func _story(c: VBoxContainer, s: GameSession, h: HeroData) -> void:
 		c.add_child(UiKit.button("Tool: change their face", "", func() -> void: action_requested.emit("face", hero_id), "person"))
 	c.add_child(UiKit.section("Who they are"))
 	c.add_child(UiKit.para("\n".join(Nature.lines(s, h)), 15))
-	var ways: Array[String] = []
+	var ways: Array[String] = Mannerisms.lines(s, h)
 	var seat_for: String = Supper.keeps(s, h)
 	if seat_for != "":
 		ways.append(str(Supper.rules()["keeps_page"]).format({"who": s.hero(seat_for).given_name()}))
-	if not ways.is_empty():
-		c.add_child(UiKit.section("At home"))
-		c.add_child(UiKit.para("\n".join(ways), 15))
+	c.add_child(UiKit.section("At home"))
+	c.add_child(UiKit.para("\n".join(ways), 15))
 	var heard: Array[String] = []
 	for story: Dictionary in s.stories.slice(-3):
 		if (story["versions"] as Dictionary).has(h.hero_id):
