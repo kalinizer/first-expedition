@@ -1,0 +1,29 @@
+{
+ "_note": "What can be read about an enemy by holding a finger on them, see ui/combat/EnemyReading.gd. Each line hangs on something their row in floors_1_20.json says about them, and says no more than the rules do. most: how many lines fit.",
+ "most": 4,
+ "title": "Held",
+ "close": "Let go to go on.",
+ "style": {"melee": "Fights up close.", "ranged": "Shoots from far off.", "magic": "Throws fire or frost from far off."},
+ "way": {"pack": "Goes for whoever stands alone.", "cull": "Goes for whoever is weakest.", "hide": "Hides behind the others.", "skirmish": "Keeps its distance.", "stalk": "Goes round for those who shoot."},
+ "has": {
+  "slam": "Slams the ground around it.",
+  "charge": "Charges in a straight line.",
+  "rush": "Rushes in from a distance.",
+  "heavy": "Gathers itself for a heavy blow.",
+  "heals": "Mends its own.",
+  "rally": "Those near it hit harder.",
+  "guard_hp": "Its shield has to be broken first.",
+  "backstab": "Hits harder from behind.",
+  "rain": "Drops fire on marked places.",
+  "roar": "Its roar frightens.",
+  "call": "Calls others in.",
+  "fear": "Its hits frighten.",
+  "pins": "Its hits hold somebody fast.",
+  "chills": "Its hits chill.",
+  "bursts": "Breaks the ground around it.",
+  "bell": "Rings others up.",
+  "hatches": "Something is still inside.",
+  "swims": "At home in water."
+ },
+ "hurt": ["Not hurt.", "Hurt.", "Badly hurt."]
+}

@@ -435,6 +435,66 @@ static func aim(m: State, bones: Skeleton3D, between: Transform3D, hand: int, mo
 		_add(bones, upper, to, Quaternion(Vector3.RIGHT, m.aims * 0.7))
 
 
+const ANSWER: float = 0.9             # seconds a nod or a shake of the head takes
+
+
+## Yes is said with two nods, no with the head from side to side. Big enough to be seen from above.
+static func answered(m: State, bones: Skeleton3D, between: Transform3D, yes: bool, time: float) -> void:
+	if m.neck < 0 or time >= ANSWER:
+		return
+	var to: Quaternion = between.basis.get_rotation_quaternion()
+	var much: float = sin(PI * time / ANSWER)
+	var turn: float = sin(TAU * 2.0 * time / ANSWER) * much
+	if yes:
+		_add(bones, m.neck, to, Quaternion(Vector3.RIGHT, absf(turn) * 0.55))
+		if m.trunk >= 0:
+			_add(bones, m.trunk, to, Quaternion(Vector3.RIGHT, absf(turn) * 0.12))
+	else:
+		_add(bones, m.neck, to, Quaternion(Vector3.UP, turn * 0.85))
+
+
+## The outline a kind of enemy winds up with, see data/windups.json. far: 0 to 1, how far they are into it.
+static func tell(m: State, bones: Skeleton3D, between: Transform3D, hand: int, other: int, shape: Dictionary, far: float) -> void:
+	var to: Quaternion = between.basis.get_rotation_quaternion()
+	if m.trunk >= 0:
+		_add(bones, m.trunk, to, Quaternion(Vector3.UP, float(shape.get("twist", 0.0)) * far) * Quaternion(Vector3.RIGHT, float(shape.get("lean", 0.0)) * far))
+	var i: int = 0
+	for h: int in [hand, other]:
+		var fore: int = bones.get_bone_parent(h) if h >= 0 else -1
+		var upper: int = bones.get_bone_parent(fore) if fore >= 0 else -1
+		if upper >= 0:
+			var up: float = float(shape.get("right" if i == 0 else "left", 0.0))
+			var wide: float = float(shape.get("wide", 0.0)) * (-1.0 if i == 0 else 1.0)
+			_add(bones, upper, to, Quaternion(Vector3.BACK, wide * far) * Quaternion(Vector3.RIGHT, -up * far))
+		i += 1
+
+
+## Bent over a wound and not steady on it. time: seconds.
+static func hunched(m: State, bones: Skeleton3D, between: Transform3D, much: float, time: float) -> void:
+	if m.trunk < 0:
+		return
+	var to: Quaternion = between.basis.get_rotation_quaternion()
+	_add(bones, m.trunk, to, Quaternion(Vector3.RIGHT, 0.42 * much) * Quaternion(Vector3.BACK, sin(time * 3.1) * 0.11 * much))
+
+
+## Weary arms: both forearms come down with what they hold, and hands that will not be still after a bad time. time: seconds.
+static func worn_out(bones: Skeleton3D, between: Transform3D, hand: int, other: int, droop: float, shakes: float, time: float) -> void:
+	var to: Quaternion = between.basis.get_rotation_quaternion()
+	var i: int = 0
+	for h: int in [hand, other]:
+		if h < 0:
+			continue
+		var fore: int = bones.get_bone_parent(h)
+		var upper: int = bones.get_bone_parent(fore)
+		var shiver: float = (sin(time * 57.0 + i * 2.1) + 0.6 * sin(time * 91.0 + i)) * 0.09 * shakes
+		if fore >= 0:
+			_add(bones, fore, to, Quaternion(Vector3.RIGHT, droop * 0.5 + shiver))
+		if upper >= 0:
+			_add(bones, upper, to, Quaternion(Vector3.RIGHT, droop * 0.22))
+		_add(bones, h, to, Quaternion(Vector3.RIGHT, droop * 0.2 + shiver * 1.4) * Quaternion(Vector3.BACK, shiver))
+		i += 1
+
+
 ## The second hand on the shaft. along: the shaft in the space of the right hand, [a point on it, its direction]. fist: where in the left
 ## hand a shaft goes through. It slides along the shaft as the clip has it, but is always on it.
 static func grip(m: State, bones: Skeleton3D, hand: int, other: int, along: Array, fist: Vector3, holds: bool, delta: float) -> void:

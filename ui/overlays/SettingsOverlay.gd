@@ -40,6 +40,13 @@ func _ready() -> void:
 	left.add_child(_switch("Captions", func() -> bool: return Captions.on, func() -> void:
 		Captions.on = not Captions.on
 		_save("captions", Captions.on), "sound", "mute"))
+	left.add_child(UiKit.pad(UiKit.section("Fights"), 0, 6, 0, 0))
+	left.add_child(_switch("Numbers and bars", func() -> bool: return ArenaView.numbers, func() -> void:
+		ArenaView.numbers = not ArenaView.numbers
+		_save("fight_numbers", ArenaView.numbers), "eye", "eye"))
+	left.add_child(_switch("Slow as somebody falls", func() -> bool: return GameState.slow_when_falling, func() -> void:
+		GameState.slow_when_falling = not GameState.slow_when_falling
+		_save("slow_when_falling", GameState.slow_when_falling), "alert", "play"))
 	left.add_child(UiKit.pad(UiKit.section("Time in the base"), 0, 6, 0, 0))
 	left.add_child(_switch("Slow down for news", func() -> bool: return GameState.slow_for_news, func() -> void:
 		GameState.slow_for_news = not GameState.slow_for_news
@@ -134,6 +141,8 @@ static func load_client() -> void:
 	MasterCamera.shaking = bool(c.get_value("client", "shake", MasterCamera.shaking))
 	Buzz.on = bool(c.get_value("client", "vibration", Buzz.on))
 	Captions.on = bool(c.get_value("client", "captions", false))
+	ArenaView.numbers = bool(c.get_value("client", "fight_numbers", true))
+	GameState.slow_when_falling = bool(c.get_value("client", "slow_when_falling", true))
 	Pace.set_saver(bool(c.get_value("client", "saver", false)))
 
 

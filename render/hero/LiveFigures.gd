@@ -142,6 +142,15 @@ class Body:
 	var trunk: Array = []
 	var eased: Dictionary = {}           # see Hands.softly
 	var beside: float = 0.0              # 1: the shield hangs at their side
+	var tired: float = 0.0               # how low the arms hang from weariness, and what that is easing towards
+	var droop: float = 0.0
+	var shakes: float = 0.0              # how much their hands tremble
+	var hunch: float = 0.0               # doubled over a wound, and what that is easing towards
+	var bent: float = 0.0
+	var answer: Vector2 = Vector2.ZERO   # (1 nods, -1 shakes the head; seconds into it)
+	var tell: Dictionary = {}            # the outline of a wind-up, and how far they are into it
+	var told_by: float = 0.0
+	var telling: float = 0.0
 	var grips: Array = ["", ""]          # what the right hand and the left are closed on: "hold", "fist" or nothing
 	var closes: Array = []               # fingers on their way: [bone, from, to]
 	var closed: float = 1.0
@@ -1161,6 +1170,12 @@ func _glided(b: Body, at: Vector3, delta: float) -> Vector3:
 ##   guard: Array     a blow the shield goes to: [where it comes down in the world, how far the shield is up 0 to 1, whether it has landed]
 ##   ground: Callable world xz -> how high the ground is there; without it the body stays as it is on level ground
 ##   awake: bool      never blinks, for a picture
+##   held: bool       the blow is still in them: the pose stays as it is
+##   tired: float     0 to 1: the arms, and what is in them, hang lower
+##   shakes: float    0 to 1: the hands tremble
+##   hunch: float     0 to 1: bent over what hurts, and swaying on it
+##   answer: Vector2  1 a nod, -1 a shake of the head, and seconds into it
+##   tell: Array      [shape, 0 to 1]: the outline of a wind-up, see data/windups.json
 func add(who: Variant, layers: Array[String], row: int, at: Vector3, state: String, t: float, face: Vector2, delta: float,
 		flash: float = 0.0, fade: float = 0.0, glow: float = 0.0, size: float = 1.0, opts: Dictionary = {}) -> void:
 	var goal: float = atan2(face.x, face.y)
@@ -1191,6 +1206,10 @@ func add(who: Variant, layers: Array[String], row: int, at: Vector3, state: Stri
 	if Motion.on and opts.has("blow"):                # also when this one is not drawn anew in this picture, or the blow would be lost
 		var blow: Vector3 = opts["blow"]
 		Motion.struck(b.motion, Vector2(blow.x, blow.y), blow.z, b.yaw, str(opts.get("part", "")))
+	if bool(opts.get("held", false)) and b.act != "":
+		b.ahead = true                     # or the ground they slid over meanwhile would count as a leap
+		b.placed = false
+		return
 	if (out_of_sight or every > 1 or thrifty) and b.act != "" and _rests(b, at):
 		if not Motion.on or not _in_picture(at) or b.placed or b.motion.over.is_empty() or opts.has("sits_on"):
 			b.node.position = at
@@ -1215,6 +1234,14 @@ func add(who: Variant, layers: Array[String], row: int, at: Vector3, state: Stri
 		for part: String in harm:
 			b.motion.harm[part] = lerpf(float(b.motion.harm.get(part, 0.0)), float(harm[part]), minf(1.0, b.unmoved * 3.0))
 		b.high = float(opts.get("high", NAN)) / size
+		b.tired = float(opts.get("tired", 0.0))
+		b.shakes = float(opts.get("shakes", 0.0))
+		b.hunch = float(opts.get("hunch", 0.0))
+		b.answer = opts.get("answer", Vector2.ZERO)
+		var winds: Array = opts.get("tell", [])
+		b.telling = float(winds[1]) if not winds.is_empty() else 0.0
+		if not winds.is_empty():
+			b.tell = winds[0]
 		b.both = b.two_handed
 	delta = minf(b.unmoved, 0.05)
 	b.unmoved = 0.0
@@ -1351,6 +1378,32 @@ func reach_of(b: Body, act: String, when: float = LANDS, along: float = 0.85) ->
 			b.bones.set_bone_pose(i, was[i + 1])
 		k.reaches[key] = p
 	return k.reaches[key]
+
+
+## Something heavy came down there: what hangs loose on anybody near is thrown away from it.
+func blast(at: Vector3, reach: float, hard: float) -> int:
+	var moved: int = 0
+	for b: Body in _bodies.values():
+		var from: Vector3 = b.node.position - at
+		var near: float = 1.0 - Vector2(from.x, from.z).length() / reach
+		if near <= 0.0:
+			continue
+		var push: Vector3 = (Vector3(from.x, 0.0, from.z).normalized() + Vector3(0, 0.6, 0)) * near * hard * 0.11
+		for c: Dictionary in b.chains:
+			var old: PackedVector3Array = c["old"]
+			for j: int in range(1, old.size()):
+				old[j] -= push          # where it was a moment ago: the string takes it for its own speed
+			c["old"] = old
+			moved += 1
+	return moved
+
+
+## Where the shield somebody carries is, or null.
+func shield_at(who: Variant) -> Variant:
+	var b: Body = _bodies.get(who)
+	if b == null or b.carries < 0:
+		return null
+	return b.node.transform * _between(b) * b.bones.get_bone_global_pose(b.carries)
 
 
 ## The same for somebody in the picture with what they wear now, as tall as they are. Zero for whoever does not strike with a hand.
@@ -1556,11 +1609,13 @@ func _live(b: Body, act: String, t: float, delta: float, goal: float, eyes: floa
 	if runs:                                             # off the ground twice in every pair of steps
 		hop = (m.big - 1.0) * 0.13 * (0.5 - 0.5 * cos(b.time / long * 2.0 * TAU))
 	b.up = lerpf(b.up, hop, minf(1.0, delta * 20.0))
+	b.told_by = move_toward(b.told_by, 0.0 if falls else b.telling, delta * (3.5 if b.telling > b.told_by else 7.0))      # let go faster than taken up: that is the blow
 	b.hop = b.up - m.buckle - (Motion.settle(m, s, _between(b), float(about["level"]), delta) if not sits and about.has("level") else 0.0)
 	_close(b, k, _clip_time(k, clip, t), changed, b.both and act in HOLDS, delta)
 	m.holds = move_toward(m.holds, 0.6 if act in ["idle", "idle_pole"] else 1.0 if STILL.has(act) else 0.35 if Motion.GAITS.has(act) else 0.0, delta * 4.0)
 	if not m.own.is_empty() and not sits:                # bent knees, and never while the legs are at work
 		b.hop -= float(m.own["low"]) * maxf(0.0, m.holds - 0.35) / 0.65
+	b.hop -= float(b.tell.get("low", 0.0)) * b.told_by
 	stand.origin.y += b.hop
 	if sits:
 		return
@@ -1577,6 +1632,16 @@ func _live(b: Body, act: String, t: float, delta: float, goal: float, eyes: floa
 		lower *= smoothstep(0.05, LANDS * 0.9, b.time) * (1.0 - smoothstep(LANDS + 0.06, long, b.time))
 	Motion.aim(m, s, between, b.hand, lower, delta)
 	Motion.arms(m, s, between, STILL.has(act) or Motion.GAITS.has(act), delta)
+	if b.answer.x != 0.0 and not falls:
+		Motion.answered(m, s, between, b.answer.x > 0.0, b.answer.y)
+	if b.told_by > 0.01:
+		Motion.tell(m, s, between, b.hand, b.other, b.tell, b.told_by)
+	b.bent = move_toward(b.bent, 0.0 if falls or sits else b.hunch, delta * 1.5)
+	if b.bent > 0.01:
+		Motion.hunched(m, s, between, b.bent * (0.4 if STRIKES.has(act) else 1.0), b.steps / 1.3)
+	b.droop = move_toward(b.droop, 0.0 if STRIKES.has(act) or falls or sits else b.tired, delta * (6.0 if STRIKES.has(act) else 1.5))      # a blow is still struck with all they have
+	if b.hand >= 0 and (b.droop > 0.01 or b.shakes > 0.01 and not falls):
+		Motion.worn_out(s, between, b.hand, b.other, b.droop, b.shakes if not falls else 0.0, b.steps / 1.3 + float(b.late.size()))
 	if not guard.is_empty() or b.shield != null:
 		_guard(b, guard, stand * between, act == "death", delta)
 	if b.both and b.other >= 0:

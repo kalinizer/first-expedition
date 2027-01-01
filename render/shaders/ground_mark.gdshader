@@ -62,7 +62,16 @@ void fragment() {
 		float dry = step(0.30, fract(d * 23.0 + sin(ang * 13.0) * 0.6)) + step(along, 0.55);
 		a = along < 1.0 && abs(d - 0.82) < thick + ragged * (thick * 5.0) ? 0.96 * min(dry, 1.0) : 0.0;
 	} else {
+		// Underfoot, and not by colour alone: ours whole, the leader double, theirs in pieces, the one who left dotted. y says which
 		a = mix(0.10, 0.75, smoothstep(0.80 - px, 0.80 + px, d)) * smoothstep(1.0, 1.0 - 2.0 * px, d);
+		float turn = atan(p.y, p.x) / 6.2831853;
+		if (info.y > 2.5) {
+			a *= d > 0.7 ? step(0.55, fract(turn * 18.0)) : 1.0;
+		} else if (info.y > 1.5) {
+			a *= d > 0.7 ? step(0.42, fract(turn * 6.0)) : 1.0;
+		} else if (info.y > 0.5) {
+			a = max(a, d > 0.50 && d < 0.62 ? 0.75 : 0.0);
+		}
 	}
 	ALBEDO = c;
 	ALPHA = a * COLOR.a;

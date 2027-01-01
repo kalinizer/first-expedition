@@ -536,7 +536,7 @@ func issue_tactical_arrow(from: Vector2, to: Vector2, target_part_id: String = "
 	out["late"] = late
 	Aftermath.reached(self, out["obeyed"], (out["refused"] as Dictionary).keys())
 	Trace.sent(self, goal, out["obeyed"])
-	events.append({"t": "arrow", "from": from, "to": goal, "ok": not (out["obeyed"] as Array).is_empty(), "relayed": relayed, "part": target_part_id if aim else ""})
+	events.append({"t": "arrow", "from": from, "to": goal, "ok": not (out["obeyed"] as Array).is_empty(), "relayed": relayed, "part": target_part_id if aim else "", "who": (out["obeyed"] as Array).duplicate()})
 	return out
 
 
@@ -3072,7 +3072,7 @@ func _hurt(t: CombatUnit, raw: float, by: CombatUnit, heavy: bool) -> void:
 	if not heavy and _shielded(t, raw, by):
 		return
 	if not heavy and t.panic <= 0.0 and rng.chance(t.dodge * (0.5 if _in_mud(t.pos) else 1.0)):
-		events.append({"t": "dodge", "uid": t.uid})
+		events.append({"t": "dodge", "uid": t.uid, "by": by.uid})
 		_practise(t, "combat_instinct", 5)
 		h.add_feat("dodges")
 		Forms.on(self, t, "dodge", by)

@@ -670,6 +670,8 @@ func _enter_tower() -> void:
 	combat_hud = CombatHUD.new()
 	root_control.add_child(combat_hud)
 	combat_hud.open(GameState.session.raid, arena)
+	if GameState.link == null:
+		arena.before_the_start(true)
 	swipe.keep_clear = combat_hud.covered
 	combat_hud.settings_requested.connect(func() -> void: root_control.add_child(SettingsOverlay.new()))
 	_ending = -1.0
@@ -910,6 +912,9 @@ func _on_tap(at: Vector2) -> void:
 	if rewatch != null:
 		return
 	if arena != null:
+		if arena.looking > 0.0:                  # a touch ends the look over the field
+			arena.stop_looking()
+			return
 		var p: Vector3 = _field_point(at)
 		if not combat_hud.placing.is_empty():
 			combat_hud.place(Vector2(p.x, p.z))
@@ -1022,6 +1027,10 @@ func _open_dossier(id: String) -> void:
 func _on_hold(at: Vector2) -> void:
 	_held_at = at
 	if arena != null:
+		var foe: CombatUnit = arena.foe_at(at, ORDER_REACH) if rewatch == null and combat_hud.placing.is_empty() else null
+		if foe != null:                          # held on an enemy: what they can do, not an order
+			combat_hud.read_enemy(foe, at)
+			return
 		_begin_arrow(at)
 	elif _in_base():
 		_lifted = crowd.pick(camera, at, 38.0)
@@ -1087,6 +1096,9 @@ func _on_drag(at: Vector2) -> void:
 func _on_drop(at: Vector2) -> void:
 	if rewatch != null:
 		return
+	if arena != null and combat_hud.reading != null:
+		combat_hud.close_reading()
+		return
 	if arena != null:
 		if not swipe.placing.is_empty():
 			_on_drag(at)
@@ -1140,6 +1152,8 @@ func _on_drop(at: Vector2) -> void:
 func _on_cancel() -> void:
 	if rewatch != null:
 		return
+	if arena != null:
+		combat_hud.close_reading()
 	if arena != null:
 		swipe.placing = {}
 		swipe.aiming = false

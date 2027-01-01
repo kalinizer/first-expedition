@@ -191,15 +191,30 @@ static func in_danger(u: CombatUnit) -> bool:
 
 ## A thin bar, and only for somebody who has lost something. The name stands on top of it; no width means no name, and a bar on
 ## its own stays right over the head: hung anywhere else it would say nothing about whom it belongs to.
+const PIECES: int = 5                 # of one of ours, and of theirs
+const PIECES_FOE: int = 4
+const PIECE: Vector2 = Vector2(6, 4)
+const GAP: float = 2.0
+
+
+## How many of so many pieces are left. Whoever lives has one.
+static func pieces(share: float, of: int) -> int:
+	return clampi(ceili(share * of - 0.001), 1 if share > 0.0 else 0, of)
+
+
 static func plate(c: CanvasItem, view: ArenaView, u: CombatUnit, spot: Dictionary, name_wide: float, name_size: int) -> void:
 	var lower: Vector2 = brow(view, u) - (spot["anchor"] as Vector2)
 	var at: Vector2 = (spot["at"] as Vector2) + lower if name_wide > 0.0 else brow(view, u) - Vector2(0, 5.5)
 	var own: bool = u.team == 0
 	var share: float = clampf(u.ratio(), 0.0, 1.0)
-	if share < 0.995:
-		var w: float = 30.0 if own else 24.0
-		c.draw_rect(Rect2(at.x - w / 2.0 - 1.0, at.y - 1.5, w + 2.0, 4.0), Color(0.04, 0.04, 0.05, 0.85))
-		c.draw_rect(Rect2(at.x - w / 2.0, at.y - 0.5, w * share, 2.0), UiKit.RED if not own or share < SquadCard.LOW else UiKit.TEXT)
+	if share < 0.995 and ArenaView.numbers:
+		var n: int = PIECES if own else PIECES_FOE
+		var w: float = n * (PIECE.x + GAP) - GAP
+		c.draw_rect(Rect2(at.x - w / 2.0 - 1.0, at.y - PIECE.y / 2.0 - 1.0, w + 2.0, PIECE.y + 2.0), Color(0.04, 0.04, 0.05, 0.85))
+		var left: int = pieces(share, n)
+		for i: int in n:
+			c.draw_rect(Rect2(at.x - w / 2.0 + i * (PIECE.x + GAP), at.y - PIECE.y / 2.0, PIECE.x, PIECE.y),
+				(UiKit.RED if not own or share < SquadCard.LOW else UiKit.TEXT) if i < left else Color(1, 1, 1, 0.14))
 	if name_wide > 0.0:
 		var color: Color = UiKit.RED if in_danger(u) else UiKit.GOLD if u.leader else UiKit.TEXT
 		var from: Vector2 = Vector2(at.x - name_wide / 2.0 + 2.0, at.y - (5.0 if share < 0.995 else 0.0))

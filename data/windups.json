@@ -1,0 +1,29 @@
+{
+ "_note": "How each kind of enemy stands while it winds up, so that it is known by its outline and not by a colour. shapes: lean is the trunk tipping forward (radians, below 0 back), twist the trunk turning, right and left how high each arm comes, wide how far both go out, low how far the hips come down (metres). No two kinds with the same body have the same shape. See render/motion/Motion.gd and tests/cases/x_readable.gd.",
+ "shapes": {
+  "rear":     {"lean": -0.45, "right": 1.5, "left": 1.5},
+  "overhead": {"lean": -0.10, "right": 2.2},
+  "crouch":   {"lean": 0.55, "low": 0.24},
+  "coil":     {"twist": 0.90, "right": -0.5, "low": 0.08},
+  "sweep":    {"twist": -0.90, "lean": 0.30, "low": 0.16, "wide": 0.4},
+  "point":    {"lean": 0.30, "left": 1.6, "twist": 0.35},
+  "spread":   {"wide": 1.35, "lean": -0.15},
+  "hunker":   {"lean": 0.20, "low": 0.30, "left": 0.9},
+  "hail":     {"lean": -0.30, "left": 2.3},
+  "bow":      {"lean": 0.80, "right": -0.6, "left": -0.6},
+  "rise":     {"lean": -0.60, "wide": 0.6},
+  "brace":    {"lean": -0.25, "low": 0.22, "twist": -0.55, "left": 1.1},
+  "straddle": {"lean": 0.35, "low": 0.28, "wide": 1.0}
+ },
+ "kinds": {
+  "goblin": "overhead", "slinger": "coil", "raider": "crouch", "shaman": "spread", "spearman": "point", "shieldbearer": "hunker",
+  "cutpurse": "sweep", "standard": "hail", "firebrand": "rear",
+  "warg": "crouch", "warg_rider": "overhead", "toad": "rise",
+  "hobgoblin": "overhead", "warlord": "rear", "overlord": "sweep", "chieftain": "rear",
+  "drowned": "bow", "drowned_bow": "coil", "drowned_guard": "hunker", "ringer": "hail", "warden": "spread",
+  "hatchling": "crouch", "spitter": "rise", "drake": "coil", "egg": "rise",
+  "shellspear": "point", "rimeguard": "rear", "rimewolf": "sweep", "icemoth": "rise", "driftworm": "rise", "driftstag": "bow",
+  "whitebow": "brace", "windcaller": "rise", "lamplighter": "crouch", "hallstatue": "overhead", "icemason": "straddle", "skater": "sweep",
+  "frosttusk": "bow", "whitehart": "rise", "castellan": "sweep", "harbourmaster": "overhead", "dragon": "rise"
+ }
+}

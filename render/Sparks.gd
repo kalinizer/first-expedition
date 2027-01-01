@@ -124,6 +124,24 @@ func drops(at: Vector3, dir: Vector3, color: Color, count: int) -> void:
 			"t": randf_range(0.9, 1.5), "g": 12.0, "c": color.lightened(randf() * 0.12), "s": randf_range(0.7, 1.2)})
 
 
+## What has come to rest on the ground near there jumps.
+func stir(at: Vector3, reach: float, hard: float) -> int:
+	var moved: int = 0
+	for s: Dictionary in _live:
+		var p: Vector3 = s["p"]
+		if p.y > 0.1 + at.y or float(s["g"]) <= 0.0:
+			continue
+		var from: Vector3 = p - at
+		var near: float = 1.0 - Vector2(from.x, from.z).length() / reach
+		if near <= 0.0:
+			continue
+		s["v"] = (Vector3(from.x, 0.0, from.z).normalized() * 1.5 + Vector3(0, 2.6, 0)) * near * hard
+		s["p"] = p + Vector3(0, 0.02, 0)
+		s["t"] = maxf(float(s["t"]), 0.5)
+		moved += 1
+	return moved
+
+
 ## One glowing speck that drifts upward.
 func ember(at: Vector3, color: Color = Color("ff9a45")) -> void:
 	if _live.size() < CAPACITY - 120:

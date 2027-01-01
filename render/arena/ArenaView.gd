@@ -80,7 +80,15 @@ var _heavy: Dictionary = {}         # uid -> [seconds until it lands, how long i
 var _through: Dictionary = {}       # uid -> [act, how far into it], for a swing the rules are done with before the eye is
 var _swung: Dictionary = {}         # uid -> true once the arc of the current swing is drawn
 var _shove: Dictionary = {}         # uid -> how far a hit has knocked the picture sideways
-var _hold: float = 0.0              # hit-stop: the picture stands still, the fight does not
+var _frozen: Dictionary = {}        # uid -> seconds a blow that went in still holds their pose
+var weight: Weight                  # wall marks and arrows that stayed
+var _harmed: Dictionary = {}        # uid -> when one of ours was last struck at
+var _answers: Dictionary = {}       # uid -> [1 a nod or -1 a shake of the head, seconds into it]
+var _ties: Dictionary = {}          # healer uid -> whom they last mended
+var snaps: Array[Dictionary] = []   # {a: healer, b: the other, t, ours}: a tie that has just failed
+var _bare: Dictionary = {}          # uid -> true: their helmet is gone
+var _hats: Dictionary = {}          # uid -> what they wear on their head, as last drawn
+var _hops: Array[Dictionary] = []   # {at, t, w}: a heavy blow near by, small things on the ground jump
 var _zoom: float = 1.0              # what the player pinched, on top of the automatic framing
 var _set_distance: float = 0.0
 var _age: float = 0.0
@@ -123,6 +131,8 @@ var _falling: Array[Dictionary] = []
 func _ready() -> void:
 	marks = GroundMarks.new()
 	add_child(marks)
+	weight = Weight.new()
+	add_child(weight)
 	people = LiveFigures.new()
 	people.patient = true
 	people.on_step = _on_step
@@ -149,6 +159,7 @@ func _lamp(color: Color, reach: float, energy: float) -> OmniLight3D:
 
 func open(simulator: CombatSimulator, cam: MasterCamera, over: TacticalSwipeOverlay) -> void:
 	sim = simulator
+	GameState.standing = 0.0               # a hold left over from a fight that was given up
 	land = sim.bp.land
 	marks.lie_on(land)
 	camera = cam
@@ -239,6 +250,13 @@ func _bite(uid: int, seconds: float) -> void:
 		_hang[uid] = maxf(float(_hang.get(uid, 0.0)), seconds)
 
 
+## A blow that went in: both of them stand as they were for a moment, longer the heavier it was.
+func _freeze(uid: int, w: float) -> void:
+	_bite(uid, Weight.freeze(w))
+	if not sim.ctl.slowmo:
+		_frozen[uid] = maxf(float(_frozen.get(uid, 0.0)), Weight.freeze(w))
+
+
 ## The camera gives a little in the direction of a blow and comes back by itself.
 func _kick(dir: Vector2, metres: float) -> void:
 	if MasterCamera.shaking:
@@ -250,9 +268,114 @@ static func screen_angle(d: Vector2) -> float:
 	return atan2(-d.y * sin(deg_to_rad(MasterCamera.PITCH)), d.x)
 
 
-func _stop(seconds: float) -> void:
-	if not sim.ctl.slowmo:
-		_hold = maxf(_hold, seconds)
+## Whatever is on their head goes, the way the blow went.
+func _lose_hat(u: CombatUnit, way: Vector2) -> void:
+	if not _hats.has(u.uid) or _bare.has(u.uid):
+		return
+	_bare[u.uid] = true
+	weight.knock_off(shown_position(u.uid) + Vector3(0, people.height(u.uid) * 0.9 if people.height(u.uid) > 0.0 else 1.6, 0), way, _hats[u.uid])
+
+
+## What is worn on the head is noted, and left off once it is gone.
+func _headed(uid: int, layers: Array[String]) -> Array[String]:
+	var hat: String = "" if layers.has("star") or layers.has("star_her") else Weight.hat_of(layers)      # the finely made wear none
+	if hat != "":
+		_hats[uid] = hat
+	return Weight.bare(layers) if _bare.has(uid) else layers
+
+
+## What somebody is drawn in, whoever they are.
+func _wears(u: CombatUnit) -> Array[String]:
+	var out: Array[String] = []
+	if u.team == 0:
+		out = _layers(u)
+	elif MonsterFactory.row(u.kind).has("layers"):
+		out = ModularSpriteAssembler.monster_layers(ModularSpriteAssembler.looks_of(u.kind, u.uid + sim.bp.floor_number * 3))
+	return Weight.bare(out) if _bare.has(u.uid) else out
+
+
+## Armour that stops a blow: it rings and throws white sparks, and little comes out of them.
+func _on_iron(u: CombatUnit, where: Vector3, went: Vector2) -> void:
+	irons += 1
+	sparks.burst(where, Color("fff4c8"), Quality.some(14), 6.5, 0.28, 12.0, 0.9)
+	sparks.burst(where - way3(went) * 0.15, Color("b8c8e0"), Quality.some(5), 3.5, 0.5, 9.0, 1.3)
+	fx.play(Fx.SPARK, where, Vector2.ONE * 1.5, Color("dfeaff"), 0.12)
+	fx.light(where, Color("cfe0ff"), 3.0, 1.4, 0.1)
+	Sound.play("clink", 1.0, 0.85)
+
+
+## A figure or a word over somebody, when those are wanted.
+func _number(uid: int, at: Vector3, text: String, color: Color, scale_by: float, away: Vector2 = Vector2.ZERO) -> void:
+	if numbers:
+		overlay.number(uid, at, text, color, scale_by, away)
+
+
+## An order is answered with the head: a nod, or a shake of it.
+func answer(uid: int, yes: bool) -> void:
+	_answers[uid] = [1 if yes else -1, 0.0]
+
+
+func _all_answer() -> void:
+	for u: CombatUnit in sim.living(0):
+		if u.active() and u.panic <= 0.0:
+			answer(u.uid, true)
+
+
+## Whether one of ours has been struck at in the last moments.
+func under_attack(u: CombatUnit) -> bool:
+	return u.active() and _age - float(_harmed.get(u.uid, -INF)) < UNDER_ATTACK
+
+
+const UNDER_ATTACK: float = 2.0
+const SNAP: float = 1.1
+const NEEDY: float = 0.6             # of their health: under this a tie that fails is worth seeing
+
+
+## How far a healer can be and still help.
+func _mend_reach(h: CombatUnit) -> float:
+	if h.hero == null:
+		return 7.0
+	return CombatSimulator.TEND_REACH + h.hero.effect("mend_reach") if h.hero.effect("mend") > 0.0 else CombatSimulator.MEND_REACH
+
+
+## The tie between healer and healed is not drawn while it holds. It is seen when it fails: out of reach, or the healer in no state.
+func _watch_ties() -> void:
+	for from: int in _ties.keys():
+		var h: CombatUnit = sim.unit(from)
+		var p: CombatUnit = sim.unit(int(_ties[from]))
+		if h == null or p == null or not p.dead and p.ratio() > 0.85:
+			_ties.erase(from)
+			continue
+		var fails: bool = p.dead or not h.active() or h.panic > 0.0 or h.stagger > 0.0 or h.pos.distance_to(p.pos) > _mend_reach(h) + 0.5
+		if not fails:
+			continue
+		_ties.erase(from)
+		if p.dead or p.ratio() < NEEDY:
+			snaps.append({"a": from, "b": p.uid, "t": 0.0, "ours": p.team == 0})
+			Sound.play("snap", -6.0, 0.7)
+
+
+## A heavy blow is felt around it: dust, cloth, what lies about. By its weight, and nothing below Weight.HEAVY_BLOW.
+func _jolt(at: Vector2, w: float) -> void:
+	if w < Weight.HEAVY_BLOW:
+		return
+	var reach: float = 1.0 + 1.8 * w
+	_dust(at, 3 + roundi(5.0 * w), 0.5 + 0.6 * w, 0.4 + 0.5 * w)
+	people.blast(to3(at), reach, w)
+	sparks.stir(to3(at, 0.05), reach, w)
+	weight.kick(to3(at, 0.05), reach, w)
+	sparks.debris(to3(at, 0.05), [Color(place.dust()).darkened(0.25)] as Array[Color], Quality.some(roundi(8.0 * w)), 2.0 + 2.0 * w, 0.7, reach * 0.4)
+	_hops.append({"at": at, "t": 0.0, "w": w})
+
+
+## How high something lying there is off the ground just now.
+func _hop(at: Vector2) -> float:
+	var up: float = 0.0
+	for h: Dictionary in _hops:
+		var near: float = 1.0 - at.distance_to(h["at"]) / (1.0 + 1.8 * float(h["w"]))
+		if near > 0.0:
+			up = maxf(up, near * float(h["w"]) * 0.45 * absf(sin(float(h["t"]) * 11.0)) * maxf(0.0, 1.0 - float(h["t"]) / 0.5))
+	return up
 
 
 ## Anime punctuation for the few blows that matter: lines rushing in from the edges, toward the place it happened.
@@ -270,8 +393,11 @@ func _startle() -> void:
 
 
 const OUTLINED: float = 1.1
+static var numbers: bool = true     # "Numbers in a fight" in Settings: off, it is shown by bodies and sound alone
 const KILLER_LINE: Color = Color("ffd23f")
 var _killer: int = -1
+var irons: int = 0                   # blows that armour stopped
+var steps_felt: int = 0              # heavy feet that shook the ground in this fight
 var _killer_until: float = 0.0
 
 
@@ -279,8 +405,10 @@ func _on_tick(s: CombatSimulator) -> void:
 	if s != sim:
 		return
 	_since_tick = 0.0
+	weight.watch(s)
 	for e: Dictionary in s.events:
 		_react(e)
+	_watch_ties()
 
 
 # ------------------------------------------------------------------ feet, breath, voices
@@ -292,6 +420,13 @@ func _on_step(who: Variant, _at: Vector3) -> void:
 		return
 	var heavy: bool = u.boss or u.radius > 0.7
 	Sound.play(ArenaLooks.footing(sim.bp, u.pos), 5.0 if heavy else 0.0 if u.team == 0 else -6.0, 0.62 if heavy else 1.0)
+	if heavy and Vector2(camera.focus.x, camera.focus.z).distance_to(u.pos) < 16.0:      # the ground answers the foot that comes down
+		var big: float = clampf(u.radius - 0.4, 0.3, 1.0)
+		camera.shake = maxf(camera.shake, 0.22 + 0.2 * big)
+		_dust(u.pos, 2, 0.4 + 0.5 * big, 0.3 + 0.3 * big)
+		sparks.stir(to3(u.pos, 0.05), 1.0 + big, 0.3 * big)
+		_hops.append({"at": u.pos, "t": 0.0, "w": 0.35 * big})
+		steps_felt += 1
 	if u.team == 0 and str(u.hero.visual.get("body", "")) in ["body_mail", "body_plate"]:
 		Sound.play("mail")
 
@@ -414,28 +549,37 @@ func _react(e: Dictionary) -> void:
 			var crit: bool = e["crit"]
 			_blow[u.uid] = from * (1.4 if crit else 1.0)
 			_shove[u.uid] = from * (0.06 if u.boss else 0.46 if crit else 0.28)
-			_bite(u.uid, 0.09 if crit else 0.05)
+			var w: float = Weight.of(float(e["amount"]), u.max_hp, crit, false)
+			if str(e.get("part", "")) == "head" and w >= 0.6:
+				_lose_hat(u, from)
+			_freeze(u.uid, w)
 			if by != null and by.style == "melee":
-				_bite(by.uid, 0.09 if crit else 0.05)
+				_freeze(by.uid, w)
+			_jolt(u.pos, w)
+			if w >= Weight.HEAVY_BLOW:
+				weight.thrown(sim, u.pos, from, u.radius, w)
 			var where: Vector3 = at - way3(from) * u.radius * 0.7 + Vector3(0, 0, 0.2)
-			if crit or not again:
+			var iron: bool = Weight.on_iron(_wears(u), str(e.get("part", "")), u.armor, float(e["amount"]))
+			if iron:
+				_on_iron(u, where, from)
+			elif crit or not again:
 				fx.play(Fx.SPARK, where, Vector2.ONE * (1.9 if crit else 1.05), Color("ffab2e") if crit else Color("ffd98a"), 0.22 if crit else 0.14)
 			sparks.burst(where, Color("ffe08a") if crit else Color("e8edf4"), Quality.some(10 if crit else 3), 5.2, 0.35, 9.0, 1.2)
-			if not u.boss:
+			if not u.boss and not iron:
 				_drops_of_blood(where, from, 4 if crit else 2)
 			if crit:
 				fx.play(Fx.CUT, at + Vector3(0, 0, 0.25), Vector2(5.2, 0.32), Color("ffb23e"), 0.24, 0.0, "face", screen_angle(from) + (0.5 if u.uid % 2 == 0 else -0.5))
 				fx.light(where, Color("ffd070"), 4.0, 1.6, 0.16)
-				_dust(u.pos, 3, 0.7, 0.5)
 				_kick(from, 0.30)
 				camera.shake = maxf(camera.shake, 0.24)
 			elif by != null and by.style == "melee":
 				_kick(from, 0.05)
-			overlay.number(u.uid, at, str(e["amount"]), Color("ffd45e") if crit else Color("ffffff"), 1.3 if crit else 1.0, screen_dir(from))
-			Sound.play(blow_sound(by), -5.0 if crit else 0.0)
+			_number(u.uid, at, str(e["amount"]), Color("ffd45e") if crit else Color("ffffff"), 1.3 if crit else 1.0, screen_dir(from))
+			Sound.play(blow_sound(by), -14.0 if iron else -5.0 if crit else 0.0)
 			if crit:
 				Sound.play("crit")
 		"hurt":
+			_harmed[u.uid] = _age
 			var hard: float = clampf(float(e["amount"]) / maxf(1.0, u.max_hp) * 5.0, 0.0, 1.0)
 			_flash[u.uid] = 0.09
 			if not sim.replaying and (bool(e["heavy"]) or float(e["amount"]) >= u.max_hp * Buzz.HEAVY):
@@ -444,25 +588,36 @@ func _react(e: Dictionary) -> void:
 			_blow[u.uid] = went
 			_shove[u.uid] = went * lerpf(0.18, 0.5, hard)
 			_blows[u.uid] = [Vector3(went.x, went.y, hard), e["part"]]
-			_bite(u.uid, lerpf(0.04, 0.11, hard))
+			var w: float = Weight.of(float(e["amount"]), u.max_hp, false, bool(e["heavy"]))
+			_freeze(u.uid, w)
+			if str(e["part"]) == "head" and w >= 0.6:
+				_lose_hat(u, went)
 			if sim.unit(int(e["by"])) != null and sim.unit(int(e["by"])).style == "melee":      # both of them, or the blow goes through air
-				_bite(int(e["by"]), lerpf(0.04, 0.08, hard))
-			_drops_of_blood(at - way3(went) * 0.2 + Vector3(0, 0, 0.2), went, 3 + roundi(3.0 * hard))
-			fx.play(Fx.SPARK, at - way3(went) * 0.3 + Vector3(0, 0, 0.2), Vector2.ONE * lerpf(1.3, 2.0, hard), Color("ff4a62"), 0.16)
+				_freeze(int(e["by"]), w)
+			_jolt(u.pos, w)
+			if w >= Weight.HEAVY_BLOW:
+				weight.thrown(sim, u.pos, went, u.radius, w)
+			if Weight.on_iron(_wears(u), str(e["part"]), u.armor, float(e["amount"])):
+				_on_iron(u, at - way3(went) * 0.3 + Vector3(0, 0, 0.2), went)
+			else:
+				_drops_of_blood(at - way3(went) * 0.2 + Vector3(0, 0, 0.2), went, 3 + roundi(3.0 * hard))
+				fx.play(Fx.SPARK, at - way3(went) * 0.3 + Vector3(0, 0, 0.2), Vector2.ONE * lerpf(1.3, 2.0, hard), Color("ff4a62"), 0.16)
 			if hard > 0.5:
 				_kick(went, 0.16)
-				_dust(u.pos, 3, 0.7, 0.5)
-			overlay.number(u.uid, at, str(e["amount"]), Color("ff6b81"), 1.0, screen_dir(went))
+			_number(u.uid, at, str(e["amount"]), Color("ff6b81"), 1.0, screen_dir(went))
 			if _cries.out(u.uid, float(e["amount"]) / maxf(1.0, u.max_hp), u.hp / maxf(1.0, u.max_hp), sim.time):
 				Sound.play("hurt_w" if is_woman(u) else "hurt", 0.0, voice(u))
 			elif u.hero != null:                   # the blow is heard all the same, but nobody shouts at every scratch
 				Sound.play("thud", -6.0)
 		"block":
+			_harmed[u.uid] = _age
 			var front: Vector3 = at + way3(u.facing) * 0.5
 			_shove[u.uid] = -(e["from"] as Vector2) * 0.14
 			_bite(u.uid, 0.06)
 			_blows[u.uid] = [Vector3(-e["from"].x, -e["from"].y, 0.35), e["part"]]
 			var stopped: CombatUnit = sim.unit(int(e["by"]))      # steel on wood goes back up the arm that swung it
+			if stopped != null and stopped.style == "ranged" and not weight.take(people, u.uid, e["from"]):
+				weight.plant(sim, u.pos + (e["from"] as Vector2) * 0.9, -(e["from"] as Vector2), 0.2)
 			if stopped != null and stopped.style == "melee" and not stopped.boss:
 				_blows[stopped.uid] = [Vector3(e["from"].x, e["from"].y, 0.6), "arm_r"]
 				_shove[stopped.uid] = (e["from"] as Vector2) * 0.12
@@ -471,13 +626,16 @@ func _react(e: Dictionary) -> void:
 			fx.play(Fx.ARC, front, Vector2.ONE * 2.2, Color("5cb8ff"), 0.18, 0.0, "face", screen_angle(u.facing))
 			fx.play(Fx.SPARK, front + Vector3(0, 0, 0.2), Vector2.ONE * 1.6, Color("7cc8ff"), 0.14)
 			sparks.burst(front, Color("ffe7b0"), Quality.some(8), 5.4, 0.3, 9.0, 1.2)
-			overlay.number(u.uid, at, "block", Color("9fc3dd"), 0.8, screen_dir(-u.facing))
+			_number(u.uid, at, "block", Color("9fc3dd"), 0.8, screen_dir(-u.facing))
 			Sound.play("block")
 		"dodge":
 			_dust(u.pos, 3, 0.7, 0.6)
 			_shove[u.uid] = -u.facing * 0.4
+			var shooter: CombatUnit = sim.unit(int(e["by"])) if e.has("by") else null
+			if shooter != null and shooter.style == "ranged":
+				weight.plant(sim, u.pos, u.pos - shooter.pos, 1.2)
 			Sound.play("whiff")
-			overlay.number(u.uid, at, "miss", Color("9fb0c3"), 0.8, screen_dir(-u.facing))
+			_number(u.uid, at, "miss", Color("9fb0c3"), 0.8, screen_dir(-u.facing))
 		"gives":
 			overlay.say(u.uid, str(e["says"]), Color("ff8a6b") if u.team == 0 else Color("f3e7cf"), 1)
 		"guard":
@@ -488,19 +646,19 @@ func _react(e: Dictionary) -> void:
 			fx.play(Fx.SPARK, at + Vector3(0, 0, 0.4), Vector2.ONE * 4.2, Color("ffb45e"), 0.26)
 			_speed_lines(at)
 			_dust(u.pos + u.facing, 9, 1.2, 1.8)
+			_jolt(u.pos + u.facing, 1.0)
+			_bite(u.uid, Weight.LONG)
 			if sim.boss_parts.is_empty():         # otherwise the part says so itself, a moment later
 				overlay.banner("The gate shield breaks", "good")
 			camera.shake = 0.7
-			_stop(0.10)
 			Sound.play("slam")
 		"part_break":
 			sparks.debris(at + Vector3(0, 0.6, 0), [Color("e4dabd"), Color("8f8468"), Color("7a2f38")] as Array[Color], 20, 6.5, 2.8, 0.5)
 			fx.play(Fx.SPARK, at + Vector3(0, 0.5, 0.4), Vector2.ONE * 3.4, Color("ffb93e"), 0.26)
 			_speed_lines(at)
 			overlay.banner("%s broken" % str(e["name"]), "good")
+			_bite(u.uid, Weight.freeze(0.7))
 			camera.shake = 0.6
-		"hitstop":
-			_stop(float(e["time"]))
 		"topple":
 			_dust(u.pos, 6, 0.9, 1.0)
 			fx.play(Fx.RING, to3(u.pos, 0.08), Vector2.ONE * 2.8, Color("f3e7cf"), 0.35, 0.0, "flat")
@@ -540,15 +698,17 @@ func _react(e: Dictionary) -> void:
 				fx.play(Fx.RING, to3(hit.pos, 0.08), Vector2.ONE * 3.6, Color("ffd45e"), 0.4, 0.0, "flat")
 			Sound.play("crit")
 		"formation":
+			_all_answer()
 			for a: CombatUnit in sim.living(0):
 				fx.play(Fx.RING, to3(a.order_pos if a.order_left > 0.0 else a.pos, 0.08), Vector2.ONE * 1.6, Color("38bdf8"), 0.6, 0.0, "flat")
 			Sound.play("snap", 2.0)
 		"die":
 			var fall: Vector2 = _blow.get(u.uid, -u.facing)
+			_lose_hat(u, fall)
 			if not u.boss:
 				_drops_of_blood(at, fall.normalized(), 5)
 				_kick(fall.normalized(), 0.12)
-				_stop(0.045)
+				weight.thrown(sim, u.pos, fall, u.radius + SLIDE * 0.5, 0.8)
 				_after(LIES, func() -> void:          # the body meets the ground
 					_dust(u.pos + fall * SLIDE, 5, 0.9, 0.8)
 					Sound.play("fall", -3.0)
@@ -562,7 +722,8 @@ func _react(e: Dictionary) -> void:
 				fx.light(at, Color("ffb060"), 10.0, 4.0, 0.9)
 				overlay.banner("%s is down" % u.label, "good")
 				camera.shake = 1.0
-				_stop(0.22)
+				_bite(u.uid, Weight.LONG)
+				_jolt(u.pos, 1.0)
 				_startle()
 				Sound.play("roar", 0.0, 0.72)
 			else:
@@ -575,6 +736,8 @@ func _react(e: Dictionary) -> void:
 			var fall: Vector2 = _blow.get(u.uid, -u.facing)
 			_drops_of_blood(at, fall.normalized(), 6)
 			_kick(fall.normalized(), 0.35)
+			_lose_hat(u, fall)
+			weight.thrown(sim, u.pos, fall, u.radius + SLIDE * 0.5, 1.0)
 			_after(LIES, func() -> void:
 				_dust(u.pos + fall * SLIDE, 9, 1.1, 1.1, Color("6a5a68"))
 				Sound.play("fall", 9.0 - Sound.STEP_BACK))               # the one fall that nothing covers: the music has stopped
@@ -585,7 +748,6 @@ func _react(e: Dictionary) -> void:
 				fx.play(Fx.BEAM, to3(u.pos + fall * SLIDE, 3.4), Vector2(1.2, 6.8), Color("a9bcff"), 1.4, 0.0, "up"))
 			Sound.hold_music(3.2)
 			camera.shake = 0.55
-			_stop(0.12)
 			_startle()
 		"find":
 			fx.play(Fx.RING, to3(e["at"], 0.08), Vector2.ONE * 3.0, Color("fbbf24"), 1.0, 0.0, "flat")
@@ -613,15 +775,18 @@ func _react(e: Dictionary) -> void:
 			else:
 				fx.play(Fx.RING, to3(u.pos, 0.08), Vector2.ONE * 2.8, tone, 0.9, 0.0, "flat")
 		"refuse":
+			answer(u.uid, false)
 			Sound.play("refuse")
 		"panic":
 			sparks.burst(at + Vector3(0, 0.8, 0), Color("a78bfa"), 6, 2.0, 0.5, 2.0)
 			Sound.play("refuse")
 		"heal":
+			if int(e.get("from", u.uid)) != u.uid:
+				_ties[int(e["from"])] = u.uid
 			fx.play(Fx.SPARKLE, to3(u.pos, 1.2), Vector2(1.2, 2.4), Color("93e06a"), 0.9, 0.0, "up")
 			fx.play(Fx.GLOW, at, Vector2.ONE * 2.4, Color("6fbf4a", 0.6), 0.6)
 			_sigil(u.pos, Color("93e06a"), 2.2, 0.9)
-			overlay.number(u.uid, at, "+", Color("93e06a"), 1.2)
+			_number(u.uid, at, "+", Color("93e06a"), 1.2)
 			Sound.play("heal")
 		"burst" when e.get("look", "") == "dust":
 			fx.play(Fx.CRACK, to3(e["at"], 0.055), Vector2.ONE * float(e["radius"]) * 1.7, Color("1c1413"), 2.6, 1.0, "flat")
@@ -683,7 +848,7 @@ func _react(e: Dictionary) -> void:
 			sparks.debris(to3(spot, 0.2), EARTH, Quality.some(22), 7.5, 2.2, 0.9)
 			fx.light(to3(spot, 1.2), Color("ffb070"), 6.0, 1.8, 0.2)
 			camera.shake = 0.95
-			_stop(0.08)
+			_jolt(spot, 1.0)
 			_startle()
 			Sound.play("slam")
 		"roar", "phase", "horn":
@@ -699,6 +864,7 @@ func _react(e: Dictionary) -> void:
 		"flare":
 			orders_given += 1
 			feelings.ordered()
+			_all_answer()
 			_flares.append({"at": to3(e["at"]), "t": InterferenceController.FLARE_TIME})
 			fx.play(Fx.RING, to3(e["at"], 0.08), Vector2.ONE * InterferenceController.FLARE_RADIUS * 2.2, Color("fbbf24"), 0.6, 0.0, "flat")
 			fx.play(Fx.SPARK, to3(e["at"], 1.0), Vector2.ONE * 3.6, Color("ffe9a8"), 0.25)
@@ -709,6 +875,8 @@ func _react(e: Dictionary) -> void:
 			orders_given += 1
 			feelings.ordered()
 			var way: Vector2 = (e["to"] as Vector2) - e["from"]
+			for id: int in e.get("who", []):
+				answer(id, true)
 			for i: int in 4:
 				fx.play(Fx.RING, to3((e["from"] as Vector2) + way * (0.25 + 0.25 * i), 0.08), Vector2.ONE * (0.9 + 0.35 * i), Color("38bdf8"), 0.45, 0.0, "flat", 0.0, Vector3.ZERO, 0.0, i * 0.07)
 		"awaken", "fusion":
@@ -720,13 +888,13 @@ func _react(e: Dictionary) -> void:
 			_speed_lines(at, Color("fff0c0"), 0.4, 0.7)
 			sparks.burst(at, Color("fbbf24"), Quality.some(40), 5.0, 1.1, 1.0)
 			overlay.banner("%s: %s" % [u.label, e["name"]], "star")
-			_stop(0.14)
+			_bite(u.uid, Weight.LONG)
 			Sound.play("fusion")
 		"shatter":
 			sparks.debris(at + way3(u.facing) * 0.5, STEEL, 20, 6.0, 1.7)
 			fx.play(Fx.SPARK, at + way3(u.facing) * 0.5, Vector2.ONE * 2.2, Color("e6f2ff"), 0.22)
 			overlay.banner("%s's weapon shatters" % u.label, "bad")
-			_stop(0.07)
+			_bite(u.uid, Weight.freeze(0.6))
 			Sound.play("shatter")
 		"spawn":
 			if sim.time > 0.5:
@@ -803,7 +971,7 @@ func _react(e: Dictionary) -> void:
 				sparks.debris(to3(s["pos"], 0.6), WOOD, 26, 6.0, 3.0, 0.9)
 				_dust(s["pos"], 10, 1.4, 1.8)
 				camera.shake = 0.7
-				_stop(0.08)
+				_jolt(s["pos"], 0.9)
 				Sound.play("slam")
 		"gust":
 			if bool(e["on"]):
@@ -882,6 +1050,26 @@ func pan_by(ground: Vector3) -> void:
 
 
 ## Whether a point of the screen is at one of those who take orders.
+## The enemy under a finger, when it is nearer to them than to anybody of the squad, or null.
+func foe_at(screen: Vector2, reach: float) -> CombatUnit:
+	var foes: int = 0 if sim.mock_side == "monsters" else 1
+	var best: CombatUnit = null
+	var near: float = reach
+	var ours: float = INF
+	for u: CombatUnit in sim.units:
+		if not u.active() or u.hidden or u.team == foes and not _lit(to3(u.pos)):
+			continue
+		var feet: Vector2 = camera.unproject_position(to3(u.last_pos.lerp(u.pos, 0.5)))
+		var top: Vector2 = camera.unproject_position(to3(u.pos, 1.9))
+		var d: float = Geometry2D.get_closest_point_to_segment(screen, feet, top).distance_to(screen)
+		if u.team != foes:
+			ours = minf(ours, d)
+		elif d < near:
+			near = d
+			best = u
+	return best if best != null and near < ours else null
+
+
 func on_squad(screen: Vector2, reach: float) -> bool:
 	for u: CombatUnit in sim.living(1 if sim.mock_side == "monsters" else 0):
 		var feet: Vector2 = camera.unproject_position(to3(u.last_pos.lerp(u.pos, 0.5)))
@@ -894,6 +1082,8 @@ func on_squad(screen: Vector2, reach: float) -> bool:
 func _aim_camera(delta: float) -> void:
 	var squad: Array[CombatUnit] = sim.living(0)
 	if squad.is_empty():
+		return
+	if delta > 0.0 and _look_over(delta):
 		return
 	if _age - _looked > LOOKS_FOR:
 		pan_offset *= exp(-delta * 1.2)
@@ -952,6 +1142,71 @@ func _aim_camera(delta: float) -> void:
 	camera.goal_focus = camera.goal_focus.lerp(p, 1.0 if delta <= 0.0 else 1.0 - exp(-delta * 3.2))
 	camera.goal_distance = clampf(lerpf(camera.goal_distance, distance, k), camera.min_distance, camera.max_distance)
 	_set_distance = camera.goal_distance
+
+
+# ------------------------------------------------------------------ before they move
+
+const PLAN_FOR: float = 1.1           # seconds the fight stands while the plan is read over the leader
+const LOOK_FOR: float = 2.8           # and while the field is looked over, the first time on a kind of floor
+const PLANS: Dictionary = {"loose": "Loose", "line": "Line", "wedge": "Wedge", "column": "Column"}
+var plan_word: String = ""
+var looking: float = 0.0              # seconds left of the look
+var _look_from: Vector3
+
+
+## Called once when a fight is opened that has not begun. look: whether the field may be looked over first.
+func before_the_start(look: bool) -> void:
+	if sim.ticks > 0 or sim.mock:
+		return
+	plan_word = str(PLANS.get(str(sim.plan.get("formation", "loose")), ""))
+	GameState.standing = PLAN_FOR
+	if look and first_of_kind(sim.bp.biome_type):
+		looking = LOOK_FOR
+		GameState.standing = LOOK_FOR + PLAN_FOR
+		var far: Vector2 = Vector2.ZERO
+		for m: CombatUnit in sim.living(1):
+			far = m.pos if m.pos.distance_to(sim.living(0)[0].pos) > far.distance_to(sim.living(0)[0].pos) or far == Vector2.ZERO else far
+		if far == Vector2.ZERO or far.distance_to(sim.living(0)[0].pos) < 10.0:
+			far = Vector2(sim.bp.size.x - 6.0, sim.bp.size.y * 0.5)
+		_look_from = to3(far)
+
+
+## Whether this kind of floor has not been looked over on this device. Asking marks it as seen.
+static func first_of_kind(kind: String) -> bool:
+	var c: ConfigFile = ConfigFile.new()
+	c.load(Sound.settings_path)
+	var seen: PackedStringArray = c.get_value("client", "seen_floors", PackedStringArray())
+	if seen.has(kind):
+		return false
+	seen.append(kind)
+	c.set_value("client", "seen_floors", seen)
+	c.save(Sound.settings_path)
+	return true
+
+
+func stop_looking() -> void:
+	if looking > 0.0:
+		looking = 0.0
+		GameState.standing = minf(GameState.standing, PLAN_FOR)
+
+
+## The camera goes from the far end of the field back to the squad, high up. True while it does.
+func _look_over(delta: float) -> bool:
+	if looking <= 0.0:
+		return false
+	looking = maxf(0.0, looking - delta)
+	var home: Vector3 = to3(sim.living(0)[0].pos)
+	var how: float = smoothstep(0.15, 0.9, 1.0 - looking / LOOK_FOR)
+	camera.limits = roam(sim.bp.size, LOOK_HIGH, tan(deg_to_rad(camera.fov / 2.0)), get_viewport().get_visible_rect().size.aspect())
+	var at: Vector3 = _look_from.lerp(home, how)
+	at.x = clampf(at.x, camera.limits.position.x, camera.limits.end.x)
+	at.z = clampf(at.z, camera.limits.position.y, camera.limits.end.y)
+	camera.goal_focus = at
+	camera.goal_distance = clampf(LOOK_HIGH, camera.min_distance, camera.max_distance)
+	return true
+
+
+const LOOK_HIGH: float = 34.0
 
 
 ## Where the camera may look so that every corner of the picture still shows ground that was built. The farther away it
@@ -1202,7 +1457,7 @@ func _process(delta: float) -> void:
 	if follow and sim.outcome == "":
 		_aim_camera(delta)
 	var pace: float = _pace()
-	_since_tick += delta
+	_since_tick += delta * GameState.fight_rate()
 	# The haze starts behind the field at any zoom
 	place.env.fog_depth_begin = camera.distance + 5.0
 	place.env.fog_depth_end = camera.distance + 25.0
@@ -1218,12 +1473,18 @@ func _process(delta: float) -> void:
 			_later.erase(l)
 			(l["what"] as Callable).call()
 	_ambient(delta * pace)
-	if _hold > 0.0:
-		_hold -= delta
-	if _hold <= 0.0 or Motion.on:      # the picture used to stand still here and then jump after the fight, which goes on meanwhile
-		_draw_field(delta, pace)
+	for s: Dictionary in snaps.duplicate():
+		s["t"] = float(s["t"]) + delta * pace
+		if float(s["t"]) > SNAP:
+			snaps.erase(s)
+	for h: Dictionary in _hops.duplicate():
+		h["t"] = float(h["t"]) + delta * pace
+		if float(h["t"]) > 0.5:
+			_hops.erase(h)
+	_draw_field(delta, pace)
+	weight.draw(people, delta * pace)
 	var shots: Array[Dictionary] = _draw_shots()
-	sparks.draw(delta * pace if _hold <= 0.0 else 0.0, shots)
+	sparks.draw(delta * pace, shots)
 	_draw_drops(delta)
 	fx.finish(delta * pace)
 
@@ -1320,15 +1581,15 @@ func _draw_field(delta: float, pace: float) -> void:
 			fx.hold(Fx.GLOW, to3(owner.pos, 2.4), Vector2.ONE * (2.0 + 2.6 * fill), Color("ff3d4f", 0.25 + 0.5 * fill), 0.0)
 	for d: Dictionary in sim.drops:
 		if not d["taken"]:
-			_weapon_on_ground(to3(d["at"]), _look_of(d["hero"]), Color("fbbf24"))
+			_weapon_on_ground(to3(d["at"], _hop(d["at"])), _look_of(d["hero"]), Color("fbbf24"))
 	if "ground_weapons" in sim:
 		for w: Dictionary in sim.get("ground_weapons"):
 			if not _lit(to3(w["pos"])):
 				continue
 			if w["kind"] == Grab.FLASK:
-				_flask_on_ground(to3(w["pos"]))
+				_flask_on_ground(to3(w["pos"], _hop(w["pos"])))
 			else:
-				_weapon_on_ground(to3(w["pos"]), str(w["look"]), Color("c8d4e0"))
+				_weapon_on_ground(to3(w["pos"], _hop(w["pos"])), str(w["look"]), Color("c8d4e0"))
 	if "structures" in sim:
 		_draw_structures()
 	if "trace" in sim:
@@ -1465,11 +1726,11 @@ func _draw_unit(u: CombatUnit, blend: float, delta: float) -> void:
 	if not u.dead:
 		marks.shadow(p, 0.52 if u.team == 0 else 0.46 if not u.boss else 0.95)
 		if u.team == 0:
-			marks.disc(p, 0.66, Color("fbbf24", 0.75) if u.leader else Color("7dd3fc", 0.55), 5)
+			marks.disc(p, 0.66, Color("fbbf24", 0.75) if u.leader else Color("7dd3fc", 0.55), 5, FOOT_LEADER if u.leader else FOOT_OURS)
 		elif u.kind == LeftBehind.KIND:
-			marks.disc(p, 0.6, Color("c4b5fd", 0.6), 5)
+			marks.disc(p, 0.6, Color("c4b5fd", 0.6), 5, FOOT_LEFT)
 		elif not u.boss:
-			marks.disc(p, 0.54, Color("ff5d73", 0.42), 5)
+			marks.disc(p, 0.54, Color("ff5d73", 0.6), 5, FOOT_FOE)
 	var glow: float = 0.0
 	if u.flare > 0.0:
 		glow = 0.35
@@ -1564,10 +1825,22 @@ func _draw_unit(u: CombatUnit, blend: float, delta: float) -> void:
 		opts["ground"] = _land_rise
 	if u.uid == _killer and _age < _killer_until:
 		opts["outline"] = KILLER_LINE
+	if float(_frozen.get(u.uid, 0.0)) > 0.0:
+		_frozen[u.uid] = float(_frozen[u.uid]) - delta
+		opts["held"] = true
+	if _answers.has(u.uid):
+		var a: Array = _answers[u.uid]
+		a[1] = float(a[1]) + delta
+		if float(a[1]) > Motion.ANSWER or not u.active():
+			_answers.erase(u.uid)
+		else:
+			opts["answer"] = Vector2(a[0], a[1])
 	if u.team == 0:
 		opts.merge(Carriage.opts(u.hero))
 		_sore(u, opts)
-		people.add(u.uid, _layers(u),
+		opts["tired"] = maxf(smoothstep(0.5, 0.1, u.wind / 100.0), smoothstep(55.0, 90.0, u.hero.fatigue)) if u.active() else 0.0
+		opts["shakes"] = _shakes(u)
+		people.add(u.uid, _headed(u.uid, _layers(u)),
 			Palettes.hero_row(u.hero.visual), p, act, t, look, delta, white, fade, glow, 1.0, opts)
 	elif u.kind == LeftBehind.KIND or RiftRaidManager.person(sim, u.uid) != null:
 		var h: HeroData = LeftBehind.person(sim) if u.kind == LeftBehind.KIND else RiftRaidManager.person(sim, u.uid)
@@ -1576,7 +1849,7 @@ func _draw_unit(u: CombatUnit, blend: float, delta: float) -> void:
 			t = KNEEL_POSE
 		opts.merge(Carriage.opts(h))
 		opts["mood"] = "worried"
-		people.add(u.uid, ModularSpriteAssembler.hero_layers(h.visual, h.star_rank, h.engraving_awake, false), Palettes.hero_row(h.visual), p, act, t, look, delta, white, fade, 0.0, 1.0, opts)
+		people.add(u.uid, _headed(u.uid, ModularSpriteAssembler.hero_layers(h.visual, h.star_rank, h.engraving_awake, false)), Palettes.hero_row(h.visual), p, act, t, look, delta, white, fade, 0.0, 1.0, opts)
 	elif u.boss and not MonsterFactory.row(u.kind).has("layers"):
 		var layers: Array[String] = ModularSpriteAssembler.chief_layers(u.guard > 0.0)
 		var chief: Dictionary = {"tint": Color.WHITE.lerp(Color(0.52, 0.52, 0.74), _boss_thin)} if _boss_thin > 0.0 else {}
@@ -1584,6 +1857,9 @@ func _draw_unit(u: CombatUnit, blend: float, delta: float) -> void:
 			chief["ground"] = _land_rise
 		if opts.get("outline") == KILLER_LINE:
 			chief["outline"] = KILLER_LINE
+		_wounded(u, chief)
+		_winds_up(u, chief)
+		_looks_at(u, chief)
 		people.add(u.uid, layers, Palettes.row_for("chief"), p, act, t, u.facing, delta, white, fade, 0.3 if u.enraged else 0.0, 1.0, chief)
 	else:
 		var row: Dictionary = MonsterFactory.row(u.kind)
@@ -1596,7 +1872,10 @@ func _draw_unit(u: CombatUnit, blend: float, delta: float) -> void:
 		_sore(u, opts)
 		if u.boss and _boss_thin > 0.0:
 			opts["tint"] = Color.WHITE.lerp(Color(0.52, 0.52, 0.74), _boss_thin)
-		people.add(u.uid, parts, Palettes.foe_row(u.kind, who), p, act, t, look, delta, white, fade, 0.3 if u.enraged else 0.0, float(row.get("size", 1.0)) * (1.12 if u.elite != "" else 1.0), opts)
+		_wounded(u, opts)
+		_winds_up(u, opts)
+		_looks_at(u, opts)
+		people.add(u.uid, _headed(u.uid, parts), Palettes.foe_row(u.kind, who), p, act, t, look, delta, white, fade, 0.3 if u.enraged else 0.0, float(row.get("size", 1.0)) * (1.12 if u.elite != "" else 1.0), opts)
 
 
 ## Whom somebody is about to strike by hand, or null.
@@ -1638,6 +1917,82 @@ func _step_in(u: CombatUnit, t: CombatUnit, p: Vector3, delta: float) -> float:
 	var left: float = maxf(0.0, u.windup - _ahead() - 0.05) if u.windup >= 0.0 else 0.03       # the body takes a moment to get there, see Motion.glide
 	_lunge[u.uid] = now.lerp(flat.normalized() * short, minf(1.0, delta / (left + delta)))
 	return people.height(t.uid) * float(HIGH[_meant[u.uid][1]]) if people.height(t.uid) > 0.0 else NAN
+
+
+## Where an enemy looks is whom they go for next: the head is there before the feet are.
+func _looks_at(u: CombatUnit, opts: Dictionary) -> void:
+	var t: CombatUnit = sim.unit(u.target)
+	if not u.active() or t == null or not t.active() or t.team == u.team:
+		return
+	var there: Vector3 = (_shown.get(t.uid, to3(t.pos)) as Vector3) - (_shown.get(u.uid, to3(u.pos)) as Vector3)
+	opts["eyes"] = atan2(there.x, there.z)
+
+
+## Each kind of enemy winds up with its own outline, see data/windups.json.
+func _winds_up(u: CombatUnit, opts: Dictionary) -> void:
+	var far: float = wound_up(u)
+	if far <= 0.0:
+		return
+	# A heavy blow is shown while it is gathered, and let go before it comes down: a shield has to meet the blade where the drawing has it
+	var much: float = smoothstep(0.0, 0.3, far) * (1.0 - smoothstep(0.42, 0.55, far)) if _heavy.has(u.uid) else smoothstep(0.0, 0.65, far)
+	opts["tell"] = [windup_of(u.kind), much]
+
+
+static func windup_of(kind: String) -> Dictionary:
+	var table: Dictionary = Tables.table("windups")
+	return table["shapes"].get(table["kinds"].get(kind, "overhead"), {})
+
+
+## How far into a wind-up somebody is, 0 when they are not.
+func wound_up(u: CombatUnit) -> float:
+	if not u.active() or u.stagger > 0.0:
+		return 0.0
+	if _heavy.has(u.uid) and float(_heavy[u.uid][2]) < 0.0:
+		return clampf(1.0 - float(_heavy[u.uid][0]) / maxf(0.01, float(_heavy[u.uid][1])), 0.01, 1.0)
+	if u.windup < 0.0 or not u.state in ["weapon_swing", "attack"]:
+		return 0.0
+	return clampf(u.state_time / maxf(0.01, u.state_time + u.windup), 0.01, 1.0)
+
+
+## A wounded enemy moves like one, in three steps, so that the bar is hardly needed: under half they favour a leg and bend, under a
+## quarter they are doubled over, their weapon hangs and they sway. A boss shows less of it.
+func _wounded(u: CombatUnit, opts: Dictionary) -> void:
+	if not u.active():
+		return
+	var low: float = u.ratio()
+	var share: float = 0.5 if u.boss else 1.0
+	opts["tired"] = maxf(smoothstep(0.5, 0.1, u.wind / 100.0), smoothstep(0.5, 0.2, low) * share)
+	if low >= HALF:
+		return
+	var harm: Dictionary = (opts.get("harm", {}) as Dictionary).duplicate()
+	harm["leg_r" if u.uid % 2 == 0 else "leg_l"] = share
+	if low < QUARTER:
+		harm["head"] = share
+		harm["arm_l" if u.uid % 2 == 0 else "arm_r"] = share
+	opts["harm"] = harm
+	opts["hunch"] = share * (1.0 if low < QUARTER else 0.45)
+
+
+const HALF: float = 0.5
+const QUARTER: float = 0.25
+
+
+## Their hands, once it is over or nobody is near any more, if it went badly: they were far down, or somebody did not come through.
+func _shakes(u: CombatUnit) -> float:
+	if not u.active() or u.lowest >= HARD_ON and not sim.units.any(func(a: CombatUnit) -> bool: return a.team == 0 and a.dead):
+		return 0.0
+	var foe: CombatUnit = _closest_foe(u)
+	if sim.outcome == "" and foe != null and foe.pos.distance_to(u.pos) < NOBODY_NEAR:
+		return 0.0
+	return 1.0
+
+
+const FOOT_OURS: float = 0.0        # the ring underfoot says whose it is by its pattern too, see ground_mark.gdshader
+const FOOT_LEADER: float = 1.0
+const FOOT_FOE: float = 2.0
+const FOOT_LEFT: float = 3.0
+const HARD_ON: float = 0.4           # of their health: whoever was lower than this has had a hard fight
+const NOBODY_NEAR: float = 12.0
 
 
 ## Which parts of somebody hurt: what this fight did to them, and what they came with.
