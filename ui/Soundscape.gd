@@ -7,10 +7,21 @@ const FIGHT_SOUNDS: Dictionary = {"part_break": "part_break", "scavenge": "scave
 
 const HUSH: float = 0.5              # seconds of nothing before the heaviest blows
 const LATE: float = 0.25             # a blow that has not come by then was stopped
+## Each land of the Tower has one sound that is heard there and nowhere else in the game, see tools/sound/derived.py.
+const LAND: Dictionary = {"Goblin Frontier": "land_frontier", "The Drowned Streets": "land_drowned", "The Nest": "land_nest",
+	"The White Road": "land_white", "The Frozen Bastion": "land_bastion"}
+const LAND_EVERY: Vector2 = Vector2(22.0, 45.0)      # seconds between two of it
+const NEAR: float = 9.0              # metres from the eye at which cloth and breath are heard
 
 var main: Node                       # Main.gd
 var _ended: bool = false
 var _coming: Dictionary = {}          # uid -> when its heavy blow lands, in the fight's seconds
+var _land_in: float = 8.0             # seconds until the land is heard
+var _step_in: float = 2.0             # until somebody crosses a floor at home
+var _door_in: float = 7.0             # until a door is shut
+var _steps: int = 0                   # how many more of that crossing
+var _close_in: float = 1.0            # until the one close by breathes or moves
+var _stirred: bool = false
 
 
 func _ready() -> void:
@@ -50,6 +61,11 @@ func _process(delta: float) -> void:
 			Sound.loop(id, wanted.has(id), wanted.get(id, 0.0))
 	Sound.thin(fallen(main.arena.sim) if in_tower else 0.0)
 	Sound.silence(in_tower and not GameState.paused and hushed(main.arena.sim, _coming, float(maxi(1, GameState.speed))))
+	if in_tower and not GameState.paused and main.arena.sim.outcome == "":
+		_land(main.arena.sim, delta)
+	elif not in_tower and not watching and GameState.session != null and main.citadel != null and main.hud != null:
+		_house(GameState.session, delta)
+		_close(GameState.session, delta)
 	Sound.advance(delta)
 
 
@@ -66,6 +82,74 @@ static func tower_mix(sim: CombatSimulator, paused: bool) -> Dictionary:
 		return {music: -20.0, "heartbeat_slow": 2.0}        # no air either: the world drops away and your own pulse is left
 	out[music] = (-16.0 if paused else -5.0) - 6.0 * fallen(sim)       # and see Sound.thin: it loses its low end as well
 	return out
+
+
+func _land(sim: CombatSimulator, delta: float) -> void:
+	_land_in -= delta
+	if _land_in <= 0.0:
+		_land_in = randf_range(LAND_EVERY.x, LAND_EVERY.y)
+		if LAND.has(sim.bp.biome_type):
+			Sound.play(LAND[sim.bp.biome_type], -6.0)
+
+
+## How many seconds pass between two crossings of a floor, with this many at home. Fewer people, longer quiet.
+static func household(at_home: int, night: bool) -> float:
+	return INF if at_home <= 0 else clampf(30.0 / at_home, 1.6, 30.0) * (3.0 if night else 1.0)
+
+
+## The house as it is heard: feet and doors, as many as there are people. Whoever is gone is a gap in it.
+func _house(s: GameSession, delta: float) -> void:
+	var hour: float = s.clock.smooth_hour()
+	var every: float = household(s.heroes.size(), hour < 6.0 or hour >= 22.0)
+	if is_inf(every):
+		return
+	_step_in -= delta
+	_door_in -= delta
+	if _steps > 0 and _step_in <= 0.0:
+		_steps -= 1
+		_step_in = randf_range(0.42, 0.55) if _steps > 0 else every * randf_range(0.7, 1.3)
+		Sound.play("step_earth" if randf() < 0.6 else "step_stone", -15.0, randf_range(0.9, 1.05), true)
+	elif _step_in <= 0.0:
+		_steps = randi_range(3, 5)
+	if _door_in <= 0.0:                      # shut somewhere inside, so it comes through a wall
+		_door_in = every * randf_range(2.4, 3.6)
+		Sound.behind = true
+		Sound.play("thud", -10.0, 0.75, true)
+		Sound.behind = false
+
+
+## Who is close to the eye: the one whose page is open, or the nearest in the courtyard when the camera is down among them.
+func _near(s: GameSession) -> HeroData:
+	if main.dossier != null and main.dossier.hero_id != "":
+		return s.hero(main.dossier.hero_id)
+	if main.screen != null or main.crowd == null or main.camera == null:
+		return null
+	var best: HeroData = null
+	var least: float = NEAR
+	for h: HeroData in s.heroes:
+		var far: float = main.camera.global_position.distance_to(main.crowd.position_of(h.hero_id)) if main.crowd.actors.has(h.hero_id) else INF
+		if far < least:
+			least = far
+			best = h
+	return best
+
+
+func _close(s: GameSession, delta: float) -> void:
+	_close_in -= delta
+	if _close_in > 0.0:
+		return
+	var h: HeroData = _near(s)
+	_close_in = randf_range(2.2, 3.8) if h != null else 0.5
+	if h == null:
+		return
+	_stirred = not _stirred                  # a breath, then a movement
+	if _stirred:
+		var woman: bool = LiveFigures.kind_of(ModularSpriteAssembler.hero_layers(h.visual, h.star_rank, h.engraving_awake, h.weapon_broken())) in ["woman", "star_her"]
+		Sound.play("breath_w" if woman else "breath_m", -17.0, 0.93 + 0.14 * float(absi(hash(h.hero_id)) % 100) / 99.0, true)
+	else:
+		Sound.play("cloth", -10.0, 1.0, true)
+		if str(h.visual.get("body", "")) in ["body_mail", "body_plate"]:
+			Sound.play("mail", -12.0, 1.0, true)
 
 
 ## The blows that are worth a held breath: a boss's, or something as big as one.

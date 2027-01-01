@@ -12,6 +12,7 @@ func run() -> void:
 	_blows_and_surfaces()
 	_walls()
 	_held_breath()
+	_home_and_lands()
 	finished = true
 
 
@@ -108,3 +109,26 @@ func _held_breath() -> void:
 	check(AudioServer.is_bus_mute(bus) and AudioServer.is_bus_mute(AudioServer.get_bus_index("Music")), "music and blows are both still")
 	Sound.silence(false)
 	check(not AudioServer.is_bus_mute(bus), "and come back")
+
+
+func _home_and_lands() -> void:
+	check(Soundscape.household(12, false) < Soundscape.household(5, false) and Soundscape.household(5, false) < Soundscape.household(2, false), "the fewer there are, the longer the house is quiet")
+	check(is_inf(Soundscape.household(0, false)) and Soundscape.household(5, true) > Soundscape.household(5, false), "empty, not a step; at night, hardly one")
+	var lands: Array = Tables.table("arena_looks")["biomes"].keys()
+	same(Soundscape.LAND.keys(), lands, "every land has its own")
+	var own: Array = Soundscape.LAND.values()
+	check(own.all(func(n: String) -> bool: return Sound.versions(n).size() == 1) and own.size() == lands.size(), "and it is there to be played")
+	var elsewhere: Array[String] = []
+	var folders: Array[String] = ["res://ui", "res://render", "res://core", "res://data"]
+	while not folders.is_empty():
+		var folder: String = folders.pop_back()
+		for sub: String in DirAccess.get_directories_at(folder):
+			folders.append(folder + "/" + sub)
+		for file: String in DirAccess.get_files_at(folder):
+			if file.ends_with(".gd") or file.ends_with(".json"):
+				var text: String = FileAccess.get_file_as_string(folder + "/" + file)
+				for n: String in own:
+					if text.count("\"" + n + "\"") > (1 if file == "Soundscape.gd" else 0):
+						elsewhere.append("%s in %s" % [n, file])
+	check(elsewhere.is_empty(), "and nothing else in the game plays it: %s" % str(elsewhere))
+	check(Sound.versions("cloth").size() == 3 and Sound.versions("breath_m").size() > 1, "cloth and breath are there for who is near")
