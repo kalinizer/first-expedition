@@ -68,6 +68,7 @@ func _to_the_end(s: GameSession) -> void:
 
 
 func run() -> void:
+	Twists.resting = true                # plain floors: strange ones are x_twists
 	_who()
 	_numbers()
 	_pay()
@@ -79,6 +80,7 @@ func run() -> void:
 	_remembered()
 	_words()
 	await _screen()
+	Twists.resting = false
 	finished = true
 
 

@@ -84,7 +84,7 @@ Layers not listed (metal, window, books, banner, rune, crystal) are computed by 
 ## Sounds and music
 
 Every sound is cut from recordings; none is computed. `tools/sound/effects.py` and `tools/sound/music.py` trim, pitch, filter and layer them. The notes of the music are our own, played by recorded instruments.
-`tools/sound/derived.py` cuts the five sounds that each belong to one land, and the brush of cloth, out of those finished sounds: no new recordings.
+`tools/sound/derived.py` cuts the five sounds that each belong to one land, the bell of a floor and the brush of cloth out of those finished sounds: no new recordings.
 320 recordings are used. The exact file and address of each is in `tools/sound/sources.json`, and which piece uses which in `tools/sound/used.json`.
 
 ### Instruments, drums, bells, glass and iron

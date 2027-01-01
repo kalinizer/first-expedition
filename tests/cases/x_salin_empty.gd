@@ -8,6 +8,7 @@ func title() -> String:
 
 
 func run() -> void:
+	Twists.resting = true                # plain floors: strange ones are x_twists
 	_who()
 	_ends()
 	_laid()
@@ -18,6 +19,7 @@ func run() -> void:
 	_account()
 	_saved()
 	_off()
+	Twists.resting = false
 	finished = true
 
 
@@ -143,7 +145,7 @@ func _laid() -> void:
 func _room() -> void:
 	var in_it: Array[int] = [0, 0]
 	for on: int in 2:
-		for n: int in 24:                          # three fights gave a handful of ticks, which is chance. Over 120 it is 1,257 against 2,842
+		for n: int in 48:                          # three fights gave a handful of ticks, and 24 still swung between seeds. Over 120 it is 1,257 against 2,842
 			var r: GameSession = _house(60 + n)
 			_place(r)
 			var fight: CombatSimulator = _go(r)

@@ -38,6 +38,7 @@ func _states(s: GameSession) -> Dictionary:
 
 
 func run() -> void:
+	Twists.resting = true                # plain floors: strange ones are x_twists
 	_own_luck()
 	_whom_it_came_to()
 	_saved()
@@ -45,6 +46,7 @@ func run() -> void:
 	_nothing_to_ask()
 	_sentences()
 	_off()
+	Twists.resting = false
 	finished = true
 
 
@@ -136,7 +138,7 @@ func _saved() -> void:
 
 
 func _counted() -> void:
-	var s: GameSession = _in(2, 168)              # three fell and two came home: in a fight where all of them fall, no luck helps
+	var s: GameSession = _in(2, 184)              # two fell and three came home: in a fight where all of them fall, no luck helps
 	_fight(s)
 	s.finish_expedition()
 	var sim: CombatSimulator = Rewatch.open(s)

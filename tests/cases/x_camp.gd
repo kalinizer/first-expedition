@@ -14,7 +14,9 @@ func _in(f: int, seed_value: int) -> GameSession:
 	s.floors_cleared = f - 1
 	for h: HeroData in s.heroes:
 		WayTrialRun.ready_for(h, f + f / 2 + 5, 2 + f / 11)
+	Twists.resting = true                # a plain floor: what camp does on a strange one is its own matter
 	s.start_expedition(f, ids(s), s.heroes[0].hero_id)
+	Twists.resting = false
 	s.raid.turn = {}
 	return s
 

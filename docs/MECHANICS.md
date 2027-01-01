@@ -72,3 +72,23 @@ From one round of searching the web on 31 December 2026. These are reports and p
 - **Take a picture** (`HousePicture.gd`): the whole house as a file.
 - **The year** (`core/world/Year.gd`): spring, summer, autumn, winter, seven days each, beginning somewhere in it by the seed. Looks and a word at dawn, no rule. Lands with palms, cactus or caps have none.
 - **Furniture** (`Inside.gd`, `InsideOverlay`): beds, tables, shelves and tools in the Barracks, Mess Hall, Smithy, Workshop and Quarters are moved and turned on a drawing of the floor. Seats and workplaces go with them. Refused only where there is a wall, something else, or no way in any more.
+
+## Floors with one clear problem (section F)
+- **`core/tower/Twists.gd`, `data/twists.json`, `render/arena/TwistView.gd`**: nineteen kinds, among them a bell that calls, one lamp, a bridge for three, rising water, a plate somebody has to stand on, fog, a merchant in the middle of a fight, a floor where nobody is. Floors 2 to 10 always have one while they are explored, later ones in seven of ten, dealt so that none returns soon. It is said at the door once that kind has been met. Floor 1, sieges and bosses have none.
+
+## A home that lives, and the Master (sections G and H)
+- Evenings at the fire, rain on roofs, a watch, a tub, a dog, washing, things that break, guests at supper, trodden ways. Drawings of the Master, one sentence a week, orders with a reason, one apology, absence, a hero in command.
+
+## Reasons to open it again (section I)
+- A week at home (`core/citadel/Week.gd`), the floor of the week, codes of houses, far lights, small works, holding still, and a house that can be closed for good. Nothing is lost by staying away.
+
+## People and loss (sections A and B)
+- **`core/ai/Selves.gd`, `core/hero/Quirks.gd`, `core/hero/Called.gd`, `core/Lullaby.gd`**: haircuts by a friend, left hands, diaries, noises that grate, a question to the Master, a word taught and called in a fight, one thing from every floor on the sill, patches, laughter, a lullaby finished by somebody else.
+- A death at home, with time to say goodbye.
+
+## Blows with weight (section D)
+- **`core/combat/Mishaps.gd`**: a blade stuck in a shield, open after a miss, a foot on a body, the last enemy runs, two friends collide, a weapon caught, up off one knee. In the picture: notches, dents, cuts, dirty boots, a last blow on a great one that differs.
+
+## Sound and comfort (sections J and K)
+- Blows sound of weapon and surface, dull behind a wall; no more than eight at once; music thins as the squad falls. Without sound, captions come by themselves.
+- Every page is headed by its question, unknown words can be tapped, people are found by what they did and compared side by side, and the day's arrangements can be undone.

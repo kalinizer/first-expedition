@@ -391,6 +391,8 @@ What there is for M and N: a person has 29 clips, 11 of them blows, and every bl
 
 **Build 28:** far fewer cries in a fight (owner). The first cut of the trailer is made and not in the repository.
 
+**Since build 28:** see `docs/TRACKER.md`, which has the state of every item. In no build yet.
+
 # Around the list
 
 ## What the game is

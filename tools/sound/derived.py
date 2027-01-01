@@ -2,9 +2,9 @@
 """Cuts a few more sounds out of ones the game already has: what only one land sounds like, and cloth. Nothing here makes a
 sound by itself, and it needs no source recordings, only ffmpeg.
 
-    python3 tools/sound/derived.py        # writes assets/audio/land_*.wav and cloth_*.wav from the finished .wav files
+    python3 tools/sound/derived.py        # writes assets/audio/land_*.wav, bell.wav and cloth_*.wav from the finished .wav files
 """
-import array, subprocess, wave
+import array, subprocess, sys, wave
 from pathlib import Path
 
 SR = 44100
@@ -26,6 +26,8 @@ SOUNDS = {
     # the White Road: ice sings
     "land_white": ([("shatter_1", "areverse," + speed(0.5), 0, 1.0)], "highpass=f=1400,aecho=0.8:0.8:130|270:0.5|0.35", -12),
     # the Frozen Bastion: a great chain takes up the strain
+    # the bell of a floor that calls: the tubular bell under "death", higher, without its drum
+    "bell": ([("death", speed(1.42), 0, 1.0), ("death", speed(1.425), 12, 0.4)], "highpass=f=260,highpass=f=260,aecho=0.8:0.7:150|330:0.35|0.2", -11),
     "land_bastion": ([("mail_1", speed(0.34), 0, 1.0), ("mail_3", speed(0.3), 380, 0.8)], "lowpass=f=2400,aecho=0.8:0.8:90|210:0.5|0.3", -9),
 }
 for i in (1, 2, 3):                    # a sleeve: the air of a swing, slowed to a brush
@@ -52,4 +54,6 @@ def make(name, layers, over, peak):
 
 
 for name, (layers, over, peak) in SOUNDS.items():
+    if sys.argv[1:] and name not in sys.argv[1:]:
+        continue
     make(name, layers, over, peak)

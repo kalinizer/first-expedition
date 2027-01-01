@@ -507,6 +507,9 @@ func _scene(about: String, row: Dictionary) -> Array:
 			for h: HeroData in [a, b]:
 				if (row.get("a" if h == a else "b", {}) as Dictionary).get("saw_dead", false):
 					h.memories.append({"kind": "saw_die", "day": day, "who": gone.given_name(), "who_id": gone.hero_id, "floor": 2})
+		"bed":
+			s.memorial.record_death(gone, "x", day, "at home", 0, {"way": "home"})
+			s._remove(gone)
 		"altar":
 			s.memorial.record_death(gone, "x", day, AltarDescent.rules()["cause"], 0)
 			s._remove(gone)

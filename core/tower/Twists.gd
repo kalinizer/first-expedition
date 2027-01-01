@@ -677,6 +677,7 @@ static func _runner(sim: CombatSimulator, dt: float) -> void:
 				q["state"] = DONE
 				return
 			q["uid"] = m.uid
+			m.special_cd["last"] = Mishaps.EVER             # nobody lets this one go, see Mishaps.last_one
 			q["t"] = float(r["pace"])
 			_begins(sim)
 		return
