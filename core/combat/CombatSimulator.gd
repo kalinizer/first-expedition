@@ -3067,7 +3067,7 @@ func _hurt(t: CombatUnit, raw: float, by: CombatUnit, heavy: bool) -> void:
 	if not heavy and _shielded(t, raw, by):
 		return
 	if not heavy and t.panic <= 0.0 and rng.chance(t.dodge * (0.5 if _in_mud(t.pos) else 1.0)):
-		events.append({"t": "dodge", "uid": t.uid})
+		events.append({"t": "dodge", "uid": t.uid, "by": by.uid})
 		_practise(t, "combat_instinct", 5)
 		h.add_feat("dodges")
 		Forms.on(self, t, "dodge", by)

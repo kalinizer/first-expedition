@@ -25,6 +25,8 @@ func run() -> void:
 	_freeze()
 	_small_things()
 	_steps()
+	_walls()
+	_arrows()
 	view.overlay.free()
 	view.free()
 	eye.free()
@@ -118,3 +120,54 @@ func _steps() -> void:
 	view._on_step(big.uid, Vector3.ZERO)
 	check(eye.shake == 0.0 and view.steps_felt == felt + 1, "a small one does not")
 	big.radius = radius
+
+
+func _walls() -> void:
+	var u: CombatUnit = sim.living(0)[0]
+	var was: Vector2 = u.pos
+	var walls: Array = sim.bp.walls.duplicate()
+	sim.bp.walls.assign([{"x": was.x + 0.9, "gap_from": -20.0, "gap_to": -10.0}])
+	var made: int = view.weight.marks_made
+	check(view.weight.thrown(sim, was, Vector2.RIGHT, u.radius, 0.8), "thrown at a wall leaves a mark")
+	same(view.weight.marks_made, made + 1, "one")
+	check(not view.weight.thrown(sim, was, Vector2.LEFT, u.radius, 0.8), "thrown away from it does not")
+	var two: Array[CombatUnit] = _pair()
+	two[1].pos = was + Vector2(-1, 0)
+	_hurt(u, two[1], 0.5, true)
+	same(view.weight.marks_made, made + 2, "the blow that throws them there does it")
+	view.weight.stuck.clear()
+	view.weight.plant(sim, was, Vector2.RIGHT, 3.0)
+	var at: Vector3 = (view.weight.stuck[0]["at"] as Transform3D).origin
+	check(at.y > 0.6 and at.x < was.x + 0.9, "an arrow meant further stays in the wall", str(at))
+	sim.bp.walls.assign(walls)
+
+
+func _arrows() -> void:
+	var u: CombatUnit = sim.living(0)[0]
+	var foe: CombatUnit = sim.living(1)[0]
+	view.weight.stuck.clear()
+	view.weight._flying.clear()
+	var shot: Dictionary = {"from": foe.uid, "to": u.uid, "at": u.pos + Vector2(2, 0), "start": foe.pos, "kind": "arrow", "speed": 14.0, "pierce": 0}
+	sim.shots.assign([shot])
+	view.weight.watch(sim)
+	u.dead = true
+	sim.shots.clear()
+	view.weight.watch(sim)
+	u.dead = false
+	same(view.weight.stuck.size(), 1, "an arrow whose target is gone comes down in the ground")
+	check((view.weight.stuck[0]["at"] as Transform3D).basis.z.y > 0.3, "point first")
+	foe.style = "ranged"
+	view.weight.stuck.clear()
+	view._react({"t": "dodge", "uid": u.uid, "by": foe.uid})
+	same(view.weight.stuck.size(), 1, "one that misses stays behind them")
+	var shields: Array = sim.living(0).filter(func(a: CombatUnit) -> bool: return view.people.shield_at(a.uid) != null)
+	var holder: CombatUnit = shields[0] if not shields.is_empty() else u
+	view.weight.stuck.clear()
+	view._react({"t": "block", "uid": holder.uid, "by": foe.uid, "part": "body", "from": Vector2.RIGHT})
+	if shields.is_empty():
+		same(view.weight.stuck.size(), 1, "stopped without a shield, it goes into the ground")
+	else:
+		same((view.weight.in_shield[holder.uid] as Array).size(), 1, "stopped on a shield, it stays there")
+		same(view.weight.stuck.size(), 0, "and not in the ground")
+	view.weight.draw(view.people)
+	foe.style = "melee"

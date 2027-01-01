@@ -1,9 +1,75 @@
-class_name Weight extends RefCounted
-## How heavy a blow is, and what follows from that in the picture. The fight never reads any of it.
+class_name Weight extends Node3D
+## What a blow leaves behind besides the number: how heavy it was, the marks on whatever somebody was thrown against, and the
+## arrows that stayed where they came down. Only the picture; the fight never reads any of it.
 
 const HEAVY_BLOW: float = 0.4          # from here on the ground, the cloth and the small things answer
 const SHORT: float = 0.03              # seconds the two stand still after the lightest blow
 const LONG: float = 0.17               # and after the heaviest
+const STILL: float = 0.06              # how fast a held body lives. Not nothing: what springs divides by time
+const THROWN: float = 0.55             # metres beyond somebody's own width in which a wall stops them
+const MARKS: int = 24
+const ARROWS: int = 40
+const IN_A_SHIELD: int = 3
+const SOLID: float = 0.48              # half as thick as the walls across a field are built
+
+var marks_made: int = 0
+var stuck: Array[Dictionary] = []      # {at: Transform3D}: in the ground and in walls
+var in_shield: Dictionary = {}         # who -> [Transform3D in the space of their shield]
+var _marks: MultiMesh
+var _arrows: MultiMesh
+var _flying: Array[Dictionary] = []    # the shots of the tick before
+var _mark_at: int = 0
+
+
+func _ready() -> void:
+	var square: QuadMesh = QuadMesh.new()
+	square.size = Vector2.ONE
+	var skin: StandardMaterial3D = StandardMaterial3D.new()
+	skin.albedo_texture = _splash()
+	skin.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	skin.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	skin.vertex_color_use_as_albedo = true
+	skin.vertex_color_is_srgb = true
+	skin.cull_mode = BaseMaterial3D.CULL_DISABLED
+	square.material = skin
+	_marks = _pool(square, MARKS * 3)
+	_arrows = _pool(Sparks._arrow(), ARROWS + IN_A_SHIELD * 8)
+
+
+func _pool(mesh: Mesh, room: int) -> MultiMesh:
+	var many: MultiMesh = MultiMesh.new()
+	many.transform_format = MultiMesh.TRANSFORM_3D
+	many.use_colors = true
+	many.mesh = mesh
+	many.instance_count = room
+	many.visible_instance_count = 0
+	many.custom_aabb = AABB(Vector3(-80, -5, -80), Vector3(160, 40, 160))
+	var node: MultiMeshInstance3D = MultiMeshInstance3D.new()
+	node.multimesh = many
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(node)
+	return many
+
+
+## A dent with cracks and grit running out of it, the same every time.
+static func _splash() -> ImageTexture:
+	var side: int = 64
+	var img: Image = Image.create(side, side, false, Image.FORMAT_RGBA8)
+	var cracks: Array[Vector2] = [Vector2(0.4, 30), Vector2(1.5, 21), Vector2(2.3, 28), Vector2(3.2, 18), Vector2(4.1, 31), Vector2(4.9, 16), Vector2(5.6, 26)]   # angle, how far
+	for y: int in side:
+		for x: int in side:
+			var from: Vector2 = Vector2(x - 32, y - 32)
+			var r: float = from.length()
+			var a: float = clampf((11.0 + 3.0 * sin(from.angle() * 5.0) + 2.0 * sin(from.angle() * 11.0) - r) * 0.35, 0.0, 1.0)
+			for c: Vector2 in cracks:
+				var off: float = absf(angle_difference(from.angle(), c.x + 0.12 * sin(r * 0.45))) * r
+				if r < c.y:
+					a = maxf(a, clampf(1.9 * (1.0 - r / c.y) + 0.35 - off, 0.0, 1.0))
+			if hash(Vector2i(x / 2, y / 2)) % 19 == 0 and r < 24.0:      # grit
+				a = maxf(a, 0.8)
+			img.set_pixel(x, y, Color(1, 1, 1, a))
+	img.generate_mipmaps()
+	return ImageTexture.create_from_image(img)
 
 
 ## How heavy a blow is, 0 to 1: how much of them it took, and more when it went home or came down from far up.
@@ -16,3 +82,133 @@ static func of(amount: float, max_hp: float, crit: bool, heavy: bool) -> float:
 
 static func freeze(w: float) -> float:
 	return lerpf(SHORT, LONG, clampf(w, 0.0, 1.0))
+
+
+# ------------------------------------------------------------------ walls
+
+## Whether something stands there that a body or an arrow does not go through.
+static func solid_at(sim: CombatSimulator, p: Vector2) -> bool:
+	for w: Dictionary in sim.bp.walls:
+		if absf(p.x - float(w["x"])) < SOLID and (p.y < float(w["gap_from"]) or p.y > float(w["gap_to"])):
+			return true
+	if sim.bp.land != null and not sim.bp.rooms.is_empty() and sim.bp.land.at(p) in [Country.ROCK, Country.WALL]:
+		return true
+	for s: Dictionary in sim.structures:
+		if s["kind"] in ["barricade", "gate", "wagon"] and float(s["hp"]) > 0.0 and p.distance_to(s["pos"]) < 0.7:
+			return true
+	return false
+
+
+## The first place along a way where something solid begins, or INF. Where somebody already stands inside it (a wagon) does not count.
+static func first(sim: CombatSimulator, from: Vector2, way: Vector2, far: float) -> Vector2:
+	if solid_at(sim, from):
+		return Vector2.INF
+	var step: float = 0.08
+	var d: float = step
+	while d <= far:
+		var p: Vector2 = from + way * d
+		if solid_at(sim, p):
+			return p - way * step * 0.5
+		d += step
+	return Vector2.INF
+
+
+## Somebody thrown that way from there. True when there was a wall to leave a mark on.
+func thrown(sim: CombatSimulator, from: Vector2, way: Vector2, radius: float, w: float) -> bool:
+	if way.length() < 0.01:
+		return false
+	way = way.normalized()
+	var at: Vector2 = first(sim, from, way, radius + THROWN)
+	if at == Vector2.INF:
+		return false
+	var wide: float = lerpf(0.75, 1.25, w)
+	var tone: Color = Color(0.10, 0.04, 0.05, 0.85)
+	# On the face, turned half to whoever looks: a wall that runs into the picture is seen edge on
+	var face: Vector3 = (-ArenaView.way3(way) + Vector3(0, 0, 0.75)).normalized()
+	var upright: Basis = Basis.looking_at(-face, Vector3.UP)
+	# Pale where the stone or the wood was scraped, dark in the middle: it has to show on a black rock and on a pale wall
+	var on_it: Vector3 = ArenaView.to3(at - way * 0.12, 0.95) + Vector3(0, 0, 0.14)
+	_mark(Transform3D(upright.scaled_local(Vector3(wide * 1.5, wide * 1.7, 1.0)), on_it), Color(0.72, 0.64, 0.53, 0.55))
+	_mark(Transform3D(upright.scaled_local(Vector3(wide * 0.8, wide, 1.0)), on_it + face * 0.02 - Vector3(0, 0.08, 0)), tone)
+	# and what comes down from it to the foot of the wall
+	var flat: Basis = Basis(Vector3.RIGHT, -PI / 2.0)
+	_mark(Transform3D(flat.scaled(Vector3(wide * 0.9, 1.0, wide * 0.9)), ArenaView.to3(at - way * 0.3, 0.04)), Color(tone, 0.6))
+	marks_made += 1
+	return true
+
+
+func _mark(t: Transform3D, c: Color) -> void:
+	var room: int = _marks.instance_count
+	_marks.set_instance_transform(_mark_at, t)
+	_marks.set_instance_color(_mark_at, c)
+	_marks.visible_instance_count = maxi(_marks.visible_instance_count, _mark_at + 1)
+	_mark_at = (_mark_at + 1) % room
+
+
+# ------------------------------------------------------------------ arrows
+
+## Every tick: a shot that is gone without anybody to hit comes down where it was going.
+func watch(sim: CombatSimulator) -> void:
+	for old: Dictionary in _flying:
+		if old["kind"] != "arrow" or sim.shots.any(func(s: Dictionary) -> bool: return is_same(s, old)):
+			continue
+		var t: CombatUnit = sim.unit(int(old["to"]))
+		if t != null and (not t.active() or t.team == 1 and t.hidden):
+			var way: Vector2 = (t.pos - (old["at"] as Vector2)).normalized()
+			plant(sim, old["at"], way if way.length() > 0.0 else Vector2.RIGHT, 1.8)
+	_flying.assign(sim.shots)
+
+
+## An arrow that goes on that way from there and stays: in a wall when one comes first, otherwise in the ground.
+func plant(sim: CombatSimulator, from: Vector2, way: Vector2, far: float) -> void:
+	way = way.normalized()
+	var wall: Vector2 = first(sim, from, way, far)
+	var t: Transform3D
+	var spread: float = float(stuck.size() % 5 - 2) * 0.12
+	if wall != Vector2.INF:
+		t = Transform3D(Basis.looking_at(Vector3(way.x, -0.12, way.y)), ArenaView.to3(wall - way * 0.36, 1.05 + spread))
+	else:
+		var tip: Vector2 = from + way * far + way.orthogonal() * spread * 2.0
+		var dir: Vector3 = Vector3(way.x, -0.85, way.y).normalized()
+		t = Transform3D(Basis.looking_at(dir), ArenaView.to3(tip, 0.0) - dir * 0.46)
+	stuck.append({"at": t})
+	if stuck.size() > ARROWS:
+		stuck.pop_front()
+
+
+## An arrow that a shield took. False when they carry none, and it goes into the ground in front of them.
+func take(people: LiveFigures, who: int, from: Vector2) -> bool:
+	var shield: Variant = people.shield_at(who)
+	if shield == null:
+		return false
+	var held: Array = in_shield.get_or_add(who, [])
+	var n: int = held.size()
+	var s: Transform3D = shield
+	var dir: Vector3 = Vector3(-from.x, -0.15, -from.y).normalized()      # from is the way back to the bow
+	var at: Vector3 = s.origin + Vector3(0.0, 0.14 * (n % 3 - 1), 0.0) - dir * 0.42 + dir.cross(Vector3.UP) * 0.09 * (n % 2 * 2 - 1)
+	held.append(s.affine_inverse() * Transform3D(Basis.looking_at(dir), at))
+	if held.size() > IN_A_SHIELD:
+		held.pop_front()
+	return true
+
+
+func draw(people: LiveFigures) -> void:
+	var n: int = 0
+	for a: Dictionary in stuck:
+		_put(n, a["at"])
+		n += 1
+	for who: int in in_shield:
+		var shield: Variant = people.shield_at(who)
+		if shield == null:
+			continue
+		for local: Transform3D in in_shield[who]:
+			if n >= _arrows.instance_count:
+				break
+			_put(n, (shield as Transform3D) * local)
+			n += 1
+	_arrows.visible_instance_count = n
+
+
+func _put(i: int, t: Transform3D) -> void:
+	_arrows.set_instance_transform(i, Transform3D(t.basis.orthonormalized().scaled_local(Vector3(1.8, 1.8, 1.0)), t.origin))
+	_arrows.set_instance_color(i, Color.WHITE)

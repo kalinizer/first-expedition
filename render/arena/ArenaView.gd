@@ -81,6 +81,7 @@ var _through: Dictionary = {}       # uid -> [act, how far into it], for a swing
 var _swung: Dictionary = {}         # uid -> true once the arc of the current swing is drawn
 var _shove: Dictionary = {}         # uid -> how far a hit has knocked the picture sideways
 var _frozen: Dictionary = {}        # uid -> seconds a blow that went in still holds their pose
+var weight: Weight                  # wall marks and arrows that stayed
 var _hops: Array[Dictionary] = []   # {at, t, w}: a heavy blow near by, small things on the ground jump
 var _zoom: float = 1.0              # what the player pinched, on top of the automatic framing
 var _set_distance: float = 0.0
@@ -124,6 +125,8 @@ var _falling: Array[Dictionary] = []
 func _ready() -> void:
 	marks = GroundMarks.new()
 	add_child(marks)
+	weight = Weight.new()
+	add_child(weight)
 	people = LiveFigures.new()
 	people.patient = true
 	people.on_step = _on_step
@@ -305,6 +308,7 @@ func _on_tick(s: CombatSimulator) -> void:
 	if s != sim:
 		return
 	_since_tick = 0.0
+	weight.watch(s)
 	for e: Dictionary in s.events:
 		_react(e)
 
@@ -452,6 +456,8 @@ func _react(e: Dictionary) -> void:
 			if by != null and by.style == "melee":
 				_freeze(by.uid, w)
 			_jolt(u.pos, w)
+			if w >= Weight.HEAVY_BLOW:
+				weight.thrown(sim, u.pos, from, u.radius, w)
 			var where: Vector3 = at - way3(from) * u.radius * 0.7 + Vector3(0, 0, 0.2)
 			if crit or not again:
 				fx.play(Fx.SPARK, where, Vector2.ONE * (1.9 if crit else 1.05), Color("ffab2e") if crit else Color("ffd98a"), 0.22 if crit else 0.14)
@@ -483,6 +489,8 @@ func _react(e: Dictionary) -> void:
 			if sim.unit(int(e["by"])) != null and sim.unit(int(e["by"])).style == "melee":      # both of them, or the blow goes through air
 				_freeze(int(e["by"]), w)
 			_jolt(u.pos, w)
+			if w >= Weight.HEAVY_BLOW:
+				weight.thrown(sim, u.pos, went, u.radius, w)
 			_drops_of_blood(at - way3(went) * 0.2 + Vector3(0, 0, 0.2), went, 3 + roundi(3.0 * hard))
 			fx.play(Fx.SPARK, at - way3(went) * 0.3 + Vector3(0, 0, 0.2), Vector2.ONE * lerpf(1.3, 2.0, hard), Color("ff4a62"), 0.16)
 			if hard > 0.5:
@@ -498,6 +506,8 @@ func _react(e: Dictionary) -> void:
 			_bite(u.uid, 0.06)
 			_blows[u.uid] = [Vector3(-e["from"].x, -e["from"].y, 0.35), e["part"]]
 			var stopped: CombatUnit = sim.unit(int(e["by"]))      # steel on wood goes back up the arm that swung it
+			if stopped != null and stopped.style == "ranged" and not weight.take(people, u.uid, e["from"]):
+				weight.plant(sim, u.pos + (e["from"] as Vector2) * 0.9, -(e["from"] as Vector2), 0.2)
 			if stopped != null and stopped.style == "melee" and not stopped.boss:
 				_blows[stopped.uid] = [Vector3(e["from"].x, e["from"].y, 0.6), "arm_r"]
 				_shove[stopped.uid] = (e["from"] as Vector2) * 0.12
@@ -511,6 +521,9 @@ func _react(e: Dictionary) -> void:
 		"dodge":
 			_dust(u.pos, 3, 0.7, 0.6)
 			_shove[u.uid] = -u.facing * 0.4
+			var shooter: CombatUnit = sim.unit(int(e["by"])) if e.has("by") else null
+			if shooter != null and shooter.style == "ranged":
+				weight.plant(sim, u.pos, u.pos - shooter.pos, 1.2)
 			Sound.play("whiff")
 			overlay.number(u.uid, at, "miss", Color("9fb0c3"), 0.8, screen_dir(-u.facing))
 		"gives":
@@ -583,6 +596,7 @@ func _react(e: Dictionary) -> void:
 			if not u.boss:
 				_drops_of_blood(at, fall.normalized(), 5)
 				_kick(fall.normalized(), 0.12)
+				weight.thrown(sim, u.pos, fall, u.radius + SLIDE * 0.5, 0.8)
 				_after(LIES, func() -> void:          # the body meets the ground
 					_dust(u.pos + fall * SLIDE, 5, 0.9, 0.8)
 					Sound.play("fall", -3.0)
@@ -610,6 +624,7 @@ func _react(e: Dictionary) -> void:
 			var fall: Vector2 = _blow.get(u.uid, -u.facing)
 			_drops_of_blood(at, fall.normalized(), 6)
 			_kick(fall.normalized(), 0.35)
+			weight.thrown(sim, u.pos, fall, u.radius + SLIDE * 0.5, 1.0)
 			_after(LIES, func() -> void:
 				_dust(u.pos + fall * SLIDE, 9, 1.1, 1.1, Color("6a5a68"))
 				Sound.play("fall", 9.0 - Sound.STEP_BACK))               # the one fall that nothing covers: the music has stopped
@@ -1257,6 +1272,7 @@ func _process(delta: float) -> void:
 		if float(h["t"]) > 0.5:
 			_hops.erase(h)
 	_draw_field(delta, pace)
+	weight.draw(people)
 	var shots: Array[Dictionary] = _draw_shots()
 	sparks.draw(delta * pace, shots)
 	_draw_drops(delta)
