@@ -57,6 +57,7 @@ func _run() -> void:
 		if script == null or not script.can_instantiate():
 			_failed.append(id + " does not compile")
 			continue
+		Sound.forget()                 # no case starts half way through the sounds of the one before
 		var case: Object = script.new()
 		case.suite = self
 		print("\n", case.title())
