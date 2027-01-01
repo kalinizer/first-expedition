@@ -366,8 +366,12 @@ func _look_around(s: GameSession) -> void:
 	_board.set_out(things, Supper.on(s))
 	_visits.clear()
 	var stools: Array = []
+	var there: Dictionary = {}      # place -> how many stop there already
 	for v: Dictionary in Visits.now(s):
 		var at: Vector3 = _mourning_place(s, v)
+		var behind: int = int(there.get(at, 0))
+		there[at] = behind + 1
+		at.z += behind * 1.1        # two who mourn the same one stand one behind the other
 		_visits[v["who"]] = {"kind": "stop", "at": at, "face": Vector2(0.15, -1).normalized()}
 		if v["sitter"] != "":
 			stools.append(at + Vector3(0.8, 0, 0.12))
