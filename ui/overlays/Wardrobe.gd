@@ -4,7 +4,7 @@ class_name Wardrobe extends Sheet
 ## whoever wore it is not. A face belongs to its person, so an outfit never brings one along.
 
 const PAGES: Array[String] = ["Sets", "Hair", "Face", "Outfit", "Dyes", "Extras"]
-const WORDS: Dictionary = {"fringe": "Fringe", "shag": "Messy", "wolf": "Wolf", "tied": "Tied", "long": "Long", "bob": "Bob", "parted": "Parted", "coat": "Long collar coat", "vest": "Quilted vest", "vigil": "Vigil", "ember": "Ember", "reed": "Reed", "half": "Over one shoulder"}
+const WORDS: Dictionary = {"fringe": "Fringe", "swept": "Swept back", "wolf": "Wolf", "tied": "Tied", "long": "Long", "bob": "Bob", "parted": "Parted", "coat": "Long collar coat", "vest": "Quilted vest", "vigil": "Vigil", "ember": "Ember", "reed": "Reed", "half": "Over one shoulder"}
 const MOODS: Dictionary = {"Calm": {}, "Smile": {"smile": 0.9}, "Stern": {"brow_down": 0.9, "grim": 0.35}, "Sad": {"sad": 0.8}, "Shout": {"angry": 0.9}}
 const VIEW_OF: Dictionary = {"Sets": "whole", "Hair": "bust", "Face": "face", "Outfit": "whole", "Dyes": "whole", "Extras": "whole"}
 const STEPS: int = 40

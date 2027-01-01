@@ -7,7 +7,7 @@ const MARK: String = "FW1-"
 const AT: String = "res://assets/star/"
 ## [name, page, words, kind, choices]. slide: 128 is the middle of everybody. pick: one of the choices. color: one of a list of colours.
 const FIELDS: Array = [
-	["hair", "Hair", "Style", "pick", ["fringe", "shag", "wolf", "tied", "long", "bob", "parted"]], ["hair_color", "Hair", "Colour", "color", "HAIRS"], ["tips", "Hair", "Tips", "color", "HAIRS"],
+	["hair", "Hair", "Style", "pick", ["fringe", "swept", "wolf", "tied", "long", "bob", "parted"]], ["hair_color", "Hair", "Colour", "color", "HAIRS"], ["tips", "Hair", "Tips", "color", "HAIRS"],
 	["skin", "Face", "Skin", "color", "SKINS"], ["eyes", "Face", "Eyes", "color", "EYES"],
 	["jaw_wide", "Face", "Jaw", "slide"], ["jaw_long", "Face", "Length of face", "slide"], ["chin_sharp", "Face", "Chin", "slide"], ["cheek_lean", "Face", "Cheeks", "slide"], ["face_slim", "Face", "Width", "slide"],
 	["eye_big", "Face", "Size of eyes", "slide"], ["eye_narrow", "Face", "Lids", "slide"], ["eye_tilt", "Face", "Slant", "slide"], ["eye_apart", "Face", "Distance", "slide"], ["eye_high", "Face", "Height of eyes", "slide"],
@@ -168,7 +168,7 @@ static func born(visual: Dictionary) -> PackedByteArray:
 	var lean: float = Dna.slide(g, "long") - Dna.slide(g, "cheek_full") * 0.5
 	put(out, "man", 4 if Dna.elder(visual) else 2 if build > 0.35 else 1 if lean > 0.3 else 3 if Dna.much(g, "grace") > 0.6 else 0)
 	var cut: String = Dna.pick(g, "hair")
-	put(out, "hair", (list_of("hair") as Array).find({"crop": "fringe", "spiky": "shag", "shag": "shag", "open": "parted", "curtains": "parted", "swept": "parted", "undercut": "parted", "receding": "parted", "curly": "shag", "pony": "tied", "bun": "tied", "topknot": "tied",
+	put(out, "hair", (list_of("hair") as Array).find({"crop": "fringe", "spiky": "fringe", "shag": "wolf", "open": "parted", "curtains": "parted", "swept": "swept", "undercut": "swept", "receding": "swept", "curly": "wolf", "pony": "tied", "bun": "tied", "topknot": "tied",
 		"braid": "tied", "half": "tied", "long": "long", "waves": "long", "hime": "long", "bob": "bob", "lob": "bob"}.get(cut, "wolf")))
 	var hair: int = {"black": 0, "brown": 2, "red": 9, "blond": 5, "white": 6, "violet": 13}[Dna.pick(g, "hair_color")]
 	put(out, "hair_color", hair)

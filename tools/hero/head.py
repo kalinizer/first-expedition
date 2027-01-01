@@ -9,13 +9,29 @@ from PIL import Image
 from scipy.spatial import cKDTree
 from scipy import ndimage as nd
 U="expression/units/caucasian/"
-MAN={"head/head-fat-decr":.45,"head/head-rectangular":.20,"head/head-oval":.10,"head/head-back-scale-depth-decr":.30,"head/head-scale-horiz-decr":.20,"head/head-scale-vert-decr":.15,"forehead/forehead-trans-backward":.15,
- "chin/chin-width-decr":.10,"chin/chin-prominent-incr":.40,"chin/chin-bones-incr":.60,"chin/chin-jaw-drop-decr":.15,"cheek/{lr}-cheek-bones-incr":.30,"cheek/{lr}-cheek-volume-decr":.30,"cheek/{lr}-cheek-inner-decr":.35,
+st=lambda a,b,x: np.clip((x-a)/(b-a),0,1)**2*(3-2*np.clip((x-a)/(b-a),0,1))
+EAST={"macrodetails/asian-male-young":.40,"macrodetails/caucasian-male-young":-.40}          # on top of the body's own half and half, for the head alone
+MAN={"head/head-fat-decr":.35,"head/head-oval":.35,"head/head-age-decr":.20,"head/head-back-scale-depth-decr":.30,"head/head-scale-horiz-decr":.20,"head/head-scale-vert-decr":.15,"forehead/forehead-trans-backward":.10,
+ "chin/chin-width-decr":.15,"chin/chin-height-incr":.05,"head/head-rectangular":.15,"chin/chin-prominent-incr":.55,"chin/chin-bones-incr":.55,"chin/chin-jaw-drop-decr":.25,"cheek/{lr}-cheek-bones-incr":.20,"cheek/{lr}-cheek-volume-decr":.30,"cheek/{lr}-cheek-inner-decr":.15,
  "neck/neck-double-decr":1.6,"neck/neck-scale-horiz-decr":.20,"neck/neck-scale-depth-decr":.30,
- "eyes/{lr}-eye-scale-incr":2.25,"eyes/{lr}-eye-height3-incr":.35,"eyes/{lr}-eye-bag-decr":.9,"eyes/{lr}-eye-corner2-down":.15,"eyes/{lr}-eye-corner1-up":.45,
- "nose/nose-scale-horiz-decr":.45,"nose/nose-volume-decr":.45,"nose/nose-point-width-decr":.55,"nose/nose-nostrils-width-decr":.55,"nose/nose-flaring-decr":.55,"nose/nose-greek-incr":.25,
- "eyebrows/eyebrows-trans-down":.75,"eyebrows/eyebrows-trans-forward":.18,"eyebrows/eyebrows-angle-up":.35,
- "mouth/mouth-scale-horiz-decr":.05,"mouth/mouth-cupidsbow-incr":.40,"mouth/mouth-lowerlip-volume-incr":.25,"mouth/mouth-angles-down":.35,U+"mouth-compression":.20}
+ "eyes/{lr}-eye-scale-incr":1.9,"eyes/{lr}-eye-height3-incr":.30,"eyes/{lr}-eye-bag-decr":1.0,"eyes/{lr}-eye-corner2-down":.25,"eyes/{lr}-eye-corner1-up":.55,"eyes/{lr}-eye-epicanthus-in":.25,
+ "nose/nose-scale-horiz-decr":.55,"nose/nose-volume-decr":.60,"nose/nose-point-width-decr":.70,"nose/nose-nostrils-width-decr":.70,"nose/nose-flaring-decr":.65,"nose/nose-greek-incr":.45,"nose/nose-scale-vert-decr":.20,"nose/nose-point-up":.05,"nose/nose-scale-depth-incr":.10,
+ "eyebrows/eyebrows-trans-down":.60,"eyebrows/eyebrows-trans-backward":.02,"eyebrows/eyebrows-angle-up":.10,
+ "mouth/mouth-scale-horiz-decr":.15,"mouth/mouth-cupidsbow-incr":.45,"mouth/mouth-lowerlip-volume-incr":.45,"mouth/mouth-upperlip-volume-incr":.25,"mouth/mouth-trans-backward":.25,"mouth/mouth-angles-down":.05,U+"mouth-compression":.05}
+STYLE=dict(eye=1.24,eye_out=.022,eye_down=.012,eye_back=.016,jaw=.97,short=.97,nose=.95,nose_deep=1.0)
+def east():
+    """That difference as a change of features alone: without being shorter or smaller."""
+    P=flesh.shape({}); Q=P+moved(EAST); k=np.zeros(N,bool); k[np.unique(np.concatenate([np.array(q) for q in QUADS["body"]]))]=1; k&=PTS[:,1]>6.3; a,b=P[k].mean(0),Q[k].mean(0); s=((P[k]-a)*(Q[k]-b)).sum()/((Q[k]-b)**2).sum(); return ((Q-b)*s+a-P)*st(5.9,6.5,PTS[:,1])[:,None]
+def stylise(P,**k):
+    """What a painter does to a true face: larger eyes, lids, ball and lashes alike, a shorter and slimmer lower half, a smaller nose. In MakeHuman's space: x to their left, y up, z out of the face, in decimetres."""
+    k={**STYLE,**k}; P=P.copy(); C={}
+    for l in "lr": u=np.unique(np.array(QUADS[f"helper-{l}-eye"])); C[l]=(P[u].max(0)+P[u].min(0))/2
+    ey=C["l"][1]; head=st(ey-1.45,ey-1.05,P[:,1]); fr=st(.45,.95,P[:,2])
+    low=st(ey-.35,ey-1.05,P[:,1]); P[:,0]*=1-(1-k["jaw"])*low*head*st(.1,.7,P[:,2]); d=np.clip(ey-.12-P[:,1],0,None); P[:,1]+=np.minimum(d,1.05)*(1-k["short"])*head
+    n=np.exp(-(np.abs(P[:,0])/.17)**4)*st(ey-.60,ey-.45,P[:,1])*st(ey+.05,ey-.15,P[:,1])*fr; z0=1.50; P[:,0]*=1-(1-k["nose"])*n; P[:,2]-=np.clip(P[:,2]-z0,0,None)*(1-k["nose_deep"])*n
+    for l in "lr":
+        c=C[l]+[0,0,.0]; d=P-c; r=np.linalg.norm(d*[1,1,.8],axis=1); w=1-st(.17,.50,r); w=w*st(.03,.15,P[:,0]*(1 if l=="l" else -1)); P=P+w[:,None]*(d*(k["eye"]-1)+np.array([k["eye_out"]*(1 if l=="l" else -1),-k["eye_down"],-k["eye_back"]]))
+    return P
 def eyes(n,v): return {U+f"eye-left-{n}":v,U+f"eye-right-{n}":v}
 def brows(n,v): return {U+f"eyebrows-left-{n}":v,U+f"eyebrows-right-{n}":v}
 CHOICES=dict(
@@ -48,14 +64,16 @@ def spread(x,at,wide,much):
     """Gives the middle of a picture more room: a map from 0..1 to 0..1 that never folds."""
     s=np.linspace(0,1,2001); d=1+much*np.exp(-((s-at)/wide)**4); c=np.concatenate([[0],np.cumsum((d[1:]+d[:-1])/2)]); return np.interp(x,s,c/c[-1])
 class Head:
-    def __init__(s,J,more={},girth=1.03):
-        s.J,s.girth,s.more=J,girth,more; s.P,s.A,s.W,s.T=flesh.make({},lambda P:P+moved(MAN)+moved(more)); s.v=flesh.settle(s.P,s.A,s.W,J,girth); s.H=J["head"]
+    def __init__(s,J,more={},girth=1.03,**style):
+        s.J,s.girth,s.more=J,girth,more; ea=east(); s.raw=lambda P,h={}: P+ea+moved(MAN)+moved(h); s.style=style; s.B=flesh.shape({}); s.P,s.A,s.W,s.T=flesh.make({},lambda P:stylise(s.raw(P,more),**style)); s.P0=stylise(s.raw(s.B,more),**style)
+        s.v=flesh.settle(s.P,s.A,s.W,J,girth); s.H=J["head"]
         s.eyes={l:tris(f"helper-{l}-eye") for l in "lr"}; s.C={}; s.tree=None
         for l,t in s.eyes.items(): u=np.unique(t); lo,hi=s.v[u].min(0),s.v[u].max(0); s.C[l]=(lo+hi)/2; s.R=(hi[0]-lo[0])/2
         o=s.v-s.C["l"]; L=tris("helper-l-eyelashes-2"),tris("helper-l-eyelashes-1"); R_=[]
         for g in("helper-l-eyelashes-2","helper-l-eyelashes-1"): u=np.unique(tris(g)); k=s.grid(g,1); r=k[:,1]<.02; o=np.argsort(k[r,0]); q=s.v[u[r]][o]; R_.append(np.stack([np.interp(np.linspace(0,1,160),np.linspace(0,1,len(q)),q[:,i]) for i in range(3)],1))
         s.rim=np.concatenate(R_)-s.H; s.rims=[x-s.H for x in R_]
-    def delta(s,how): return flesh.settle(s.P+turn(moved(how)),s.A,s.W,s.J,s.girth)-s.v
+    def delta(s,how):
+        d=stylise(s.raw(s.B,{**s.more,**{k:w+s.more.get(k,0) for k,w in how.items()}}),**s.style)-s.P0; return flesh.settle(s.P+turn(d),s.A,s.W,s.J,s.girth)-s.v
     def shapes(s,which=None):
         z,y=s.v[:,2]-s.H[2],s.v[:,1]-s.H[1]; low=((1-st(.078,.108,z))*(1-st(.030,.075,y)))[:,None]          # the skull under the hair is the same for all of them
         out={n:s.delta(h)*(low if n in("jaw_wide","jaw_long","face_slim","cheek_lean") else 1) for n,h in {**CHOICES,**EASY}.items() if which is None or n in which}
@@ -78,7 +96,7 @@ class Head:
                 for k,w in(("eye_big",.10),("wide",-.10)):
                     if k in mo: mo[k]=mo[k]+(P-c)*[w,0,w]
                 put(name,P,t,np.stack([.5+V[:,0]/r*.49,.5-V[:,1]/r*.49],1),mo)
-            f=np.array([-sg*.0007,-.0001]); disc("iris",f,.0086,.0005); disc("shine",f+[-.0026,.0030],.0026,.0011,n=12,m=2); disc("shine",f+[.0030,-.0030],.0013,.0011,n=10,m=1)
+            f=np.array([-sg*.0007,-.0001]); z=R/.01452; disc("iris",f*z,.0084*z,.0005); disc("shine",(f+[-.0026,.0031])*z,.0024*z,.0011,n=12,m=2); disc("shine",(f+[.0030,-.0030])*z,.0012*z,.0011,n=10,m=1)
         s.brow_(put,D)
         al=BVHTree.FromPolygons(s.v.tolist(),np.concatenate([s.T,s.eyes["l"],s.eyes["r"]]).tolist()); K=30
         for l,sg in(("l",1),("r",-1)):
@@ -116,7 +134,7 @@ class Head:
     def brow_(s,put,D):
         from mathutils.bvhtree import BVHTree; from mathutils import Vector
         k=(s.v[s.T][:,:,2]>s.H[2]-.02).all(1); T=s.T[k]; tree=BVHTree.FromPolygons(s.v.tolist(),T.tolist()); n=28; m=4
-        C=np.array([(-.0190,.0125),(-.005,.0152),(.009,.0182),(.021,.0184),(.0330,.0125)]); t=np.linspace(0,1,n); X,Z=(nd.gaussian_filter1d(np.interp(t,np.linspace(0,1,5),C[:,i]),2.5,mode="nearest") for i in(0,1)); wide=.0100*np.interp(t,[0,.15,.5,1],[.95,1.0,.9,.5])
+        C=np.array([(-.0195,.0150),(-.005,.0172),(.009,.0190),(.022,.0184),(.0345,.0135)]); t=np.linspace(0,1,n); X,Z=(nd.gaussian_filter1d(np.interp(t,np.linspace(0,1,5),C[:,i]),2.5,mode="nearest") for i in(0,1)); wide=.0100*np.interp(t,[0,.15,.5,1],[.95,1.0,.9,.5])
         for l,sg in(("l",1),("r",-1)):
             c=s.C[l]; V=[];uv=[];M={q:[] for q in D}
             for i in range(n):
@@ -129,7 +147,6 @@ class Head:
 # ---- pictures
 def noise(w,h,sx,sy,seed): r=np.random.default_rng(seed).standard_normal((h,w)); r=nd.gaussian_filter(r,(sy,sx)); return r/r.std()
 def rgba(c,a): return Image.fromarray((np.clip(np.dstack([c,a[...,None] if a.ndim==2 else a]),0,1)*255).astype(np.uint8))
-st=lambda a,b,x: np.clip((x-a)/(b-a),0,1)**2*(3-2*np.clip((x-a)/(b-a),0,1))
 def pictures():
     """iris, white, shine, lash, line, brow and mouth, all drawn."""
     o={}; n=256; Y,X=(np.mgrid[0:n,0:n]+.5)/n*2-1; r=np.hypot(X,Y)/.98; a=np.arctan2(Y,X)
@@ -190,7 +207,7 @@ def skin(h,tone,low=1.545):
     import comb; grown=comb.scalp(m[...,0],m[...,1],m[...,2])
     for i,k in enumerate(rest): y0=int((.005+.06*i)*1024); d=dark[c==k][0]; im[y0:y0+60,:46]=np.array([44,13,15]) if d==1 else np.array(tone)*[.62,.42,.40]
     return dict(v=v[u],t=mp[ft],uv=U_[u],ix=ix[u],n=n[u]),dict(v=v,t=t[body],uv=uv,ix=ix,n=n),Image.fromarray(np.dstack([im,255*(1-.9*grown*(np.mgrid[0:1024,0:1024][1]>47))]).astype(np.uint8))          # see-through where hair grows: the game puts its colour there
-def soft(h,F,egg=.35,rounds=9):
+def soft(h,F,egg=.55,rounds=16):
     """Which way the light takes the face to lean: its own shape smoothed, and a little of an egg, so that no shadow breaks up on it. Real at the neck and the ears."""
     _,a=np.unique(np.round(F["v"],6),axis=0,return_inverse=True); a=a.ravel(); m=a.max()+1; n=np.zeros((m,3)); n[a]=F["n"]; e=np.concatenate([F["t"][:,[0,1]],F["t"][:,[1,2]],F["t"][:,[2,0]]]); e=a[np.concatenate([e,e[:,::-1]])]; c=np.maximum(np.bincount(e[:,0],minlength=m),1)[:,None]; q=n.copy()
     for _ in range(rounds): x=np.zeros((m,3)); np.add.at(x,e[:,0],q[e[:,1]]); q=unit(.4*q+.6*x/c)

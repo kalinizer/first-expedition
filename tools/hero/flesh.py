@@ -9,10 +9,13 @@ SHAPE={"macrodetails/caucasian-male-young":.5,"macrodetails/asian-male-young":.5
        "torso/torso-vshape-incr":.45,"torso/measure-waist-circ-decr":.25,"hip/hip-scale-horiz-decr":.25}
 def full(n): return full(n.replace("{lr}","l"))+full(n.replace("{lr}","r")) if "{lr}" in n else base.target(n,N)
 PTS,QUADS=base.load(); N=len(PTS)
-def make(more={},by=None):
-    """by: what to do to the points before they are turned upright and the joints are found"""
+def shape(more={}):
     P=PTS.copy()
     for n,w in {**SHAPE,**more}.items(): P+=w*full(n)
+    return P
+def make(more={},by=None):
+    """by: what to do to the points before they are turned upright and the joints are found"""
+    P=shape(more)
     if by: P=by(P)
     P=np.stack([P[:,0],-P[:,2],P[:,1]],1)*.1; body=np.unique(np.concatenate([np.array(q) for q in QUADS["body"]])); P[:,2]-=P[body,2].min()
     rig=json.load(open(os.path.join(RIGS,"rig.game_engine.json"))); rig=rig.get("bones",rig); J={}
