@@ -54,6 +54,20 @@ func run() -> void:
 	for sword: String in StarRoom.STANCES:
 		check(ways.has(StarRoom.STANCES[sword]) and (ways[StarRoom.STANCES[sword]]["turns"] as Dictionary).keys().all(func(b: String) -> bool: return at.has(b)), "there is a way to stand with %s" % sword)
 
+	# the same for the women, who have models of their own
+	StarLook.put(d, "body", 1)
+	check(StarLook.hers(d) and StarLook.home(d) != StarLook.AT, "a woman is not a man in a wig")
+	missing = {}
+	for of_hers: Array in [["fine ", _names(StarLook.home(d) + "man.glb")], ["light ", _names(StarLook.home(d) + "star.glb")]]:
+		for i: int in 200:
+			for p: String in StarLook.pieces(StarLook.shaken(d, 1.0, rng)):
+				if not (of_hers[1] as Dictionary).has(p): missing[of_hers[0] + p] = true
+	same(missing.keys(), [], "everything that can be chosen is there for her, detailed and light")
+	same(_joints(StarLook.home(d) + "man.glb"), _joints(StarLook.home(d) + "star.glb"), "both copies of her have the same bones")
+	for sword: String in StarRoom.STANCES:
+		check(StarFigure.stances(true).has(StarRoom.STANCES[sword]), "there is a way for her to stand with %s" % sword)
+	StarLook.put(d, "body", 0)
+
 	# on people
 	var s: GameSession = account(4812, 8)
 	var who: HeroData = null

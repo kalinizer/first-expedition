@@ -35,7 +35,7 @@ On 8 GB of memory run at most three Godot processes at once.
 
 ## What the owner wants
 - Attachment and loss first. Depth in what exists before more buttons. Little micromanagement.
-- Adult and drawn: ink lines, hard shadow. Not soft, not doll-like, no large eyes. No AI images.
+- Adult and drawn: ink lines, hard shadow. Not doll-like. No AI images. For people the style approved on 1 January 2027 counts: `HEROES_HANDOFF.md`.
 - Straight answers, criticism where it is deserved, nothing claimed that was not tested. English or Taglish.
 - "Infinite" means every seed is its own world and its own base. One seed is one world for everybody in it.
 

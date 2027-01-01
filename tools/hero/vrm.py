@@ -2,7 +2,7 @@
 x to the person's left, y behind them, z up, in metres: the way Blender sees somebody who looks at us."""
 import json,struct,os,io
 import numpy as np
-SRC=os.environ.get("VROID","/home/claude/madjin/vrm-samples/vroid/beta/")
+SRC=os.environ.get("VROID",os.path.join(os.path.dirname(os.path.abspath(__file__)),".cache/vroid"))          # filled by setup.py
 CT={5126:"<f4",5125:"<u4",5123:"<u2",5121:"u1"}; NC={"SCALAR":1,"VEC2":2,"VEC3":3,"VEC4":4,"MAT4":16}
 turn=lambda p: np.stack([-p[:,0],p[:,2],p[:,1]],1) if p.shape[1]==3 else p      # VRM 0 looks along -z
 class Vrm:

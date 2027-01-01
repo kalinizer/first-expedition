@@ -1,5 +1,5 @@
-"""Builds assets/star: the first finely made hero with everything they can wear, on the game's own skeleton.
-VROID=<folder with VRoid's CC0 samples> MPFB_DATA=<the data folder of MPFB> python3 hero.py, then poses.py      needs bpy, numpy, scipy and Pillow; takes about a minute"""
+"""Builds assets/star (a man) or, with HERO=woman, assets/star/her: one finely made person with everything they can wear, on the game's own skeleton.
+Run build.py, which starts this for both and then poses.py. HEROES_HANDOFF.md says how it all fits together."""
 import sys,os,time; HERE=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,HERE)
 from fit import *; from face import grow,warp,paint,iris,CHOICES,EASY; from out import Out; from cloth import *; from wear import Wear; import flesh,hair
 from PIL import Image

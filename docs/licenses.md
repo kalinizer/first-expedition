@@ -23,15 +23,15 @@ People, goblins, beasts, their clothes, hair, armour and weapons are our own, ma
 | The bare body everybody starts from, and its shapes for age and build | [MakeHuman base mesh and targets](https://static.makehumancommunity.org/), through MPFB | MakeHuman Community | CC0 1.0 |
 | The two heads that `tools/figures/heads/take.py` takes apart and `vhead.py` reshapes | HairSample_Male and HairSample_Female, sample models of VRoid Studio, marked CC0 in the files themselves | pixiv Inc., VRoid Project | CC0 1.0 |
 
-The finely made hero (`assets/star`, made by `tools/hero`) wears clothes, armour, swords and ornaments of our own, and some hair of our own. Under them:
+The finely made heroes (`assets/star`, made by `tools/hero`) wears clothes, armour, swords and ornaments of our own. Under them:
 
 | What | Source | Author | Licence |
 |---|---|---|---|
-| Face with its expressions, the upper neck, skin and eye pictures, the cap and some locks of hair | Sakurada_Fumiriya (men) and Sendagaya_Shino (women), sample models of VRoid Studio, `licenseName` CC0 in the file itself | pixiv Inc., VRoid Project | CC0 1.0 |
+| Face with its expressions, the upper neck, skin and eye pictures, and the cap | Sakurada_Fumiriya (men) and Sendagaya_Shino (women), sample models of VRoid Studio, `licenseName` CC0 in the file itself | pixiv Inc., VRoid Project | CC0 1.0 |
 | The body under the clothes, `tools/hero/flesh.py` | [MakeHuman base mesh and targets](https://static.makehumancommunity.org/), through MPFB | MakeHuman Community | CC0 1.0 |
-| Other locks of hair | HairSample_Male, Sendagaya_Shino, Darkness_Shibu, Victoria_Rubin and Vita, sample models of VRoid Studio, marked CC0 in the files themselves | pixiv Inc., VRoid Project | CC0 1.0 |
+| All locks of hair, chosen, moved and cut by `tools/hero/hair.py` | HairSample_Male, Sakurada_Fumiriya, Sendagaya_Shino, Darkness_Shibu, Victoria_Rubin and Vita, sample models of VRoid Studio, marked CC0 in the files themselves | pixiv Inc., VRoid Project | CC0 1.0 |
 
-VRoid's other samples, AvatarSample_A to C, are not CC0 and are not used. `tools/hero/vrm.py` refuses a file that does not say CC0.
+VRoid's other samples, AvatarSample_A to C, are not CC0 and are not used. `tools/hero/vrm.py` refuses a file that does not say CC0. `tools/hero/setup.py` names the exact place, version and checksum of every source file.
 
 ## Fonts
 
