@@ -4,8 +4,8 @@ render_mode unshaded, cull_disabled, shadows_disabled;
 // steps like everything else here, no soft gradients.
 uniform vec3 dry[6];          // x, z, radius
 uniform int many = 0;
-uniform vec4 deep : source_color = vec4(0.06, 0.12, 0.15, 1.0);
-uniform vec4 sky : source_color = vec4(0.5, 0.65, 0.7, 1.0);
+uniform vec4 deep : source_color = vec4(0.05, 0.19, 0.22, 1.0);
+uniform vec4 sky : source_color = vec4(0.50, 0.80, 0.80, 1.0);
 uniform sampler2D seen_map : filter_linear, repeat_disable, hint_default_white;
 uniform vec4 seen_area = vec4(0.0, 0.0, 1.0, 1.0);
 uniform sampler2D depth_map : filter_linear, repeat_disable, hint_default_black;
@@ -41,5 +41,5 @@ void fragment() {
 	ALBEDO *= smoothstep(0.02, 0.85, textureLod(seen_map, (at - seen_area.xy) / seen_area.zw, 0.0).r);
 	float down = smoothstep(0.35, 0.95, textureLod(depth_map, at / depth_size, 0.0).r);      // where nobody can stand
 	ALBEDO *= 1.0 - 0.55 * down;
-	ALPHA = mix(mix(0.70, 0.94, down), 0.92, max(glint, rim) * 0.5);
+	ALPHA = mix(mix(0.78, 0.95, down), 0.92, max(glint, rim) * 0.5);
 }

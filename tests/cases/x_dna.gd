@@ -107,6 +107,12 @@ func run() -> void:
 	PersonParts._one = null
 	var studio: PortraitStudio = PortraitStudio.new()
 	(Engine.get_main_loop() as SceneTree).root.add_child(studio)
+	check(studio._figure != null and studio._stage == null, "portraits show the same models as the fights, and need no library")
+	studio.free()
+	FigureStage.off = true
+	studio = PortraitStudio.new()
+	(Engine.get_main_loop() as SceneTree).root.add_child(studio)
+	FigureStage.off = false
 	check(studio._stage == null and studio._finish != null, "with no library, portraits are painted the old way")
 	studio.free()
 	PersonParts._one = kept

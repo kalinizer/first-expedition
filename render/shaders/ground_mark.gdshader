@@ -24,23 +24,21 @@ void vertex() {
 void fragment() {
 	vec2 p = UV * 2.0 - 1.0;
 	float metres = info.w > 1.01 ? info.w : 0.0;
-	if (metres > 0.0) {
-		p = (floor(p * metres * 25.0) + 0.5) / (metres * 25.0);
-	}
 	float d = length(p);
+	float px = max(fwidth(d), 0.0005);         // one pixel of the screen
 	float a = 0.0;
 	// Instance colours arrive as written, in sRGB; the renderer works in linear light
 	vec3 c = pow(COLOR.rgb, vec3(2.2));
 	if (info.x < 0.5) {
-		a = d < 0.72 ? 0.40 : d < 1.0 ? 0.20 : 0.0;
+		a = 0.42 * smoothstep(1.0, 0.45, d);
 	} else if (info.x < 1.5) {
 		// The ring says where, the filling says when. Hatching keeps it readable on red earth
 		float m = max(metres, 1.0);
 		float hatch = step(0.5, fract((p.x + p.y) * m * 0.9 - TIME * 0.9));
 		float line = 0.10 / m;
 		float inner = info.y;
-		a = d > 1.0 ? 0.0 : d > 1.0 - line * 1.6 ? 1.0 : d < inner ? 0.50 + 0.10 * hatch : 0.17 + 0.13 * hatch;
-		a = d < 1.0 && abs(d - inner) < line ? 0.95 : a;
+		a = (d > 1.0 - line * 1.6 ? 1.0 : d < inner ? 0.50 + 0.10 * hatch : 0.17 + 0.13 * hatch) * smoothstep(1.0, 1.0 - 2.0 * px, d);
+		a = d < 1.0 ? mix(a, 0.95, clamp((line - abs(d - inner)) / px + 0.5, 0.0, 1.0)) : a;
 		c = d > 1.0 - line * 1.6 || abs(d - inner) < line ? mix(c, vec3(1.0, 0.82, 0.70), 0.30 + 0.70 * smoothstep(0.75, 1.0, info.y)) : c;
 	} else if (info.x < 2.5) {
 		vec2 e = vec2(1.0 - abs(p.x), (1.0 - abs(p.y)) / info.z);
@@ -50,7 +48,7 @@ void fragment() {
 		c = min(e.x, e.y) < 0.012 || abs(UV.x - info.y) < 0.012 ? mix(c, vec3(1.0, 0.82, 0.70), 0.30 + 0.70 * smoothstep(0.75, 1.0, info.y)) : c;
 	} else if (info.x < 3.5) {
 		float dash = step(0.35, fract(atan(p.y, p.x) * 3.8197 + TIME * 0.5));
-		a = d > 1.0 ? 0.0 : d > info.y ? 0.35 + 0.6 * dash : 0.05 + 0.14 * smoothstep(0.35, 1.0, d);
+		a = mix(0.05 + 0.14 * smoothstep(0.35, 1.0, d), 0.35 + 0.6 * dash, smoothstep(info.y - px, info.y + px, d)) * smoothstep(1.0, 1.0 - 2.0 * px, d);
 	} else if (info.x < 4.5) {
 		float ang = atan(p.y, p.x);
 		float swirl = 0.5 + 0.5 * sin(ang * 5.0 + d * 9.0 - TIME * 7.0);
@@ -64,7 +62,7 @@ void fragment() {
 		float dry = step(0.30, fract(d * 23.0 + sin(ang * 13.0) * 0.6)) + step(along, 0.55);
 		a = along < 1.0 && abs(d - 0.82) < thick + ragged * (thick * 5.0) ? 0.96 * min(dry, 1.0) : 0.0;
 	} else {
-		a = d > 1.0 ? 0.0 : d > 0.80 ? 0.75 : 0.10;
+		a = mix(0.10, 0.75, smoothstep(0.80 - px, 0.80 + px, d)) * smoothstep(1.0, 1.0 - 2.0 * px, d);
 	}
 	ALBEDO = c;
 	ALPHA = a * COLOR.a;

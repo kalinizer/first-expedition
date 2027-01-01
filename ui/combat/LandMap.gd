@@ -1,34 +1,52 @@
 class_name LandMap extends Control
 ## The country as the squad knows it, in the corner of a fight on a floor to explore: only what they have laid eyes on, with
-## themselves in the middle, so it never says how much more there is. A tap anywhere, dark or not, points them that way.
+## themselves in the middle, so it never says how much more there is. Small it is only looked at: a tap opens it. Open, a tap
+## anywhere, dark or not, points them that way, and the corner folds it up again.
 
-const BIG: Vector2 = Vector2(176, 132)
+const SMALL: Vector2 = Vector2(104, 78)
+const BIG: Vector2 = Vector2(232, 174)
 const METRES: float = 34.0               # how much of the land fits across it
+const FAR: float = 48.0                  # and across the open one
+const CORNER: float = 48.0               # the part of the open one that folds it up
+const OPEN_FOR: float = 9.0              # an open map nobody touches folds itself up
 
 var sim: CombatSimulator
 var view: ArenaView
 var _age: float = 0.0
 var _mid: Vector2 = Vector2.INF
+var _big: bool = false
+var _idle: float = 0.0
 
 
 func _init() -> void:
-	custom_minimum_size = BIG
-	size = BIG
+	custom_minimum_size = SMALL
+	size = SMALL
 	clip_contents = true
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	tooltip_text = "Tap to point them there"
+	tooltip_text = "Tap to open the map"
+
+
+func unfold(open: bool) -> void:
+	_big = open
+	_idle = 0.0
+	custom_minimum_size = BIG if open else SMALL
+	size = custom_minimum_size
+	tooltip_text = "Tap to point them there" if open else "Tap to open the map"
 
 
 func _process(delta: float) -> void:
 	_age += delta
+	_idle += delta
+	if _big and _idle > OPEN_FOR:
+		unfold(false)
 	var to: Vector2 = Explore.middle(sim)
 	_mid = to if _mid == Vector2.INF else _mid.lerp(to, 1.0 - exp(-delta * 3.0))
 	queue_redraw()
 
 
 func _by() -> float:
-	return size.x / METRES
+	return size.x / (FAR if _big else METRES)
 
 
 func to_map(p: Vector2) -> Vector2:
@@ -40,11 +58,18 @@ func _gui_input(e: InputEvent) -> void:
 	if tap == null or not tap.pressed or tap.button_index != MOUSE_BUTTON_LEFT:
 		return
 	accept_event()
+	if not _big or (tap.position.x > size.x - CORNER and tap.position.y > size.y - CORNER):
+		unfold(not _big)
+		Sound.play("tap")
+		return
+	_idle = 0.0
 	var at: Vector2 = _mid + (tap.position - size * 0.5) / _by()
 	var r: Dictionary = GameState.point_way(at.clamp(Vector2(0.5, 0.5), sim.bp.size - Vector2(0.5, 0.5)))
 	Sound.play("tap" if r["ok"] else "deny")
 	var hud: CombatHUD = get_parent() as CombatHUD
-	if not r["ok"] and hud != null:
+	if r["ok"]:
+		unfold(false)                        # they are on their way, and the field is worth more than the map
+	elif hud != null:
 		hud.flash_reason(r["reason"])
 
 
@@ -74,3 +99,8 @@ func _draw() -> void:
 			draw_circle(to_map(u.pos), 3.4, Color("14110f"))
 			draw_circle(to_map(u.pos), 2.5, UiKit.RED if u.team == 1 else UiKit.GOLD if u.leader else UiKit.TEXT)
 	draw_rect(Rect2(Vector2.ZERO, size), UiKit.LINE, false, 2.0)
+	if _big:                             # the way back, in the corner
+		var c: Vector2 = size - Vector2(17, 17)
+		draw_rect(Rect2(size - Vector2(34, 34), Vector2(33, 33)), Color(UiKit.SLATE, 0.8))
+		draw_line(c + Vector2(-6, -6), c + Vector2(6, 6), UiKit.TEXT, 2.0, true)
+		draw_line(c + Vector2(-6, 6), c + Vector2(6, -6), UiKit.TEXT, 2.0, true)

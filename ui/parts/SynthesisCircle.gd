@@ -40,8 +40,10 @@ func _place(h: HeroData, stays: bool) -> Control:
 		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var tint: Color = UiKit.GREEN if stays else UiKit.RED
 		c.draw.connect(func() -> void:
-			c.draw_rect(Rect2(Vector2.ZERO, c.size), Color(UiKit.SLATE, 0.6))
-			c.draw_rect(Rect2(Vector2.ZERO, c.size), Color(tint, 0.6), false, 1.0))
+			var shape: PackedVector2Array = PageGround.panel(Rect2(Vector2.ZERO, c.size), PageGround.lean_of(c.size))
+			c.draw_colored_polygon(shape, Color(UiKit.SLATE, 0.7))
+			shape.append(shape[0])
+			c.draw_polyline(shape, Color(tint, 0.8), 1.0, true))
 		var ask: Label = UiKit.label("Stays" if stays else "Is gone", 15, tint, "strong")
 		ask.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		ask.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -50,7 +52,8 @@ func _place(h: HeroData, stays: bool) -> Control:
 	else:
 		var plate: HeroPlate = HeroPlate.make(h, Vector2(96, 140), UiKit.col([UiKit.stars(h.star_rank, 12), UiKit.named(h.given_name(), 17),
 			UiKit.label("Stays" if stays else "Is gone", 13, UiKit.GREEN if stays else UiKit.RED, "strong")], -2))
-		plate._words.offset_bottom = -15           # the card leans, and its last line with it
+		plate._words.offset_left = 7               # a long name needs every unit
+		plate._words.offset_right = -4
 		if not stays:
 			_goes_plates.append(plate)
 		c = HeroPlate.pressable(plate, false, func() -> void: lifted.emit(h.hero_id))
@@ -89,7 +92,7 @@ func _radius() -> float:
 	return minf(size.x, size.y) / 2.0 - 2.0
 
 
-## Side by side, leaning towards each other, inside the ring.
+## Side by side, edge to edge, inside the ring.
 func _arrange() -> void:
 	if _stays == null:
 		return
@@ -113,8 +116,7 @@ func _arrange() -> void:
 		c.custom_minimum_size = Vector2.ZERO
 		c.size = Vector2(wide, tall)
 		c.pivot_offset = c.size / 2.0
-		c.position = _middle() + Vector2(side[1] * (wide / 2.0 + 3.0), 0) - c.size / 2.0
-		c.rotation_degrees = 3.0 * side[1]
+		c.position = _middle() + Vector2(side[1] * (wide + LeanRow.GUTTER - PageGround.lean_of(c.size)) / 2.0, 0) - c.size / 2.0
 	queue_redraw()
 
 

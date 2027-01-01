@@ -1,17 +1,22 @@
 class_name EventFeed extends VBoxContainer
-## The last few things that happened at home, newest first. Touch one and the camera goes to whoever it is about.
-## They leave after a while by themselves; the Archive keeps the whole log.
+## What happened at home, as one line: the newest, and how many more there are. Touch the line and the camera goes to whoever it is
+## about, touch the number and the others open under it, all of them in full. Once there was time to read it only the number stays,
+## so that nothing lies over the island for hours. They leave after a while by themselves; the Archive keeps the whole log.
 
 signal picked(about: String)
 
-const WIDE: float = 196.0
-const ROW: float = 48.0                 # two lines, all a phone has room for
-const TALL: float = 62.0                # three, where the screen is high enough
+const WIDE: float = 300.0
+const ROW: float = 48.0                 # what a finger needs. What is seen of it is less
+const INK: float = 30.0
+const FOLDED: float = 100.0
+const READ: float = 12.0                # seconds the line stays before it folds up
 const STAY: int = 14                    # in-world hours
 
 var most: int = 3
-var tall: bool = false                  # room for a third line
 var _shown: Array = []
+var _open: bool = false
+var _folded: bool = false
+var _age: float = 0.0
 
 
 func _ready() -> void:
@@ -35,8 +40,8 @@ static func _hour_of(at: String) -> int:
 	return (int(words[1]) - 1) * 24 + int(words[2].get_slice(":", 0)) if words.size() >= 3 else 0
 
 
-func row_height() -> float:
-	return TALL if tall else ROW
+func newest() -> String:
+	return str(_shown[0]["text"]) if not _shown.is_empty() else ""
 
 
 func refresh(s: GameSession) -> void:
@@ -48,8 +53,63 @@ func refresh(s: GameSession) -> void:
 	UiKit.clear(self)
 	for n: Dictionary in now:
 		add_child(_row(s, n))
+	if not now.is_empty():
+		get_child(-now.size()).add_child(_count())
+	if fresh:
+		_folded = false
+		_age = 0.0
+	_lay()
 	if fresh and is_visible_in_tree():
 		UiKit.slide_in(get_child(-now.size()), Vector2(-14, 0), 0.16)
+
+
+func _process(delta: float) -> void:
+	if _shown.is_empty() or _folded or _open or not is_visible_in_tree():
+		return
+	_age += delta
+	if _age > READ:
+		_folded = true
+		_lay()
+
+
+## Three ways to stand: the newest line with the number of the others, all of them, or only how many there are.
+func _lay() -> void:
+	var rows: Array[Node] = get_children().filter(func(n: Node) -> bool: return not n.is_queued_for_deletion())
+	for i: int in rows.size():
+		var b: Button = rows[i]
+		var line: HBoxContainer = b.get_child(0)
+		var words: Label = line.get_child(1)
+		b.visible = i == 0 or _open
+		b.set_meta("tall", _open)
+		b.custom_minimum_size.x = FOLDED if _folded else WIDE
+		b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		words.visible = not _folded
+		words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if _open else TextServer.AUTOWRAP_OFF
+		words.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING if _open else TextServer.OVERRUN_TRIM_ELLIPSIS
+		words.max_lines_visible = 2
+		words.add_theme_constant_override("line_spacing", -3)
+		line.offset_right = -UiKit.TOUCH if i == 0 else -14.0
+		b.queue_redraw()
+		if i == 0:
+			var number: Button = b.get_child(1)
+			number.text = "less" if _open and rows.size() > 1 else "+%d" % (rows.size() - 1) if rows.size() > 1 else "more" if not _open else "less"
+
+
+## The number of the others, at the end of the first line. It opens them, and closes them again.
+func _count() -> Button:
+	var b: Button = UiKit.button("", "", func() -> void:
+		_open = not _open
+		_folded = false
+		_age = 0.0
+		_lay())
+	for state: String in ["normal", "hover", "pressed"]:
+		b.add_theme_stylebox_override(state, StyleBoxEmpty.new())
+	b.add_theme_color_override("font_color", UiKit.MARK)
+	b.accessibility_name = "Everything that happened"
+	b.set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE)
+	b.offset_left = -UiKit.TOUCH
+	b.offset_right = 0
+	return b
 
 
 func _row(s: GameSession, n: Dictionary) -> Button:
@@ -58,31 +118,21 @@ func _row(s: GameSession, n: Dictionary) -> Button:
 	var tint: Color = {"bad": UiKit.RED, "good": UiKit.GREEN, "bond": UiKit.GOLD, "feud": UiKit.VIOLET}.get(n["tone"], UiKit.SOFT)
 	var b: Button = Button.new()
 	b.focus_mode = Control.FOCUS_NONE
-	b.custom_minimum_size = Vector2(WIDE, row_height())
+	b.custom_minimum_size = Vector2(WIDE, ROW)
 	b.disabled = not here
 	b.accessibility_name = str(n["text"])
-	var ground: StyleBoxFlat = UiKit.box(Color(UiKit.SLATE, 0.80), tint, 0, 0.0, 0)
-	ground.border_width_left = 3
 	for state: String in ["normal", "hover", "pressed", "disabled"]:
-		b.add_theme_stylebox_override(state, ground)
+		b.add_theme_stylebox_override(state, StyleBoxEmpty.new())
 	b.pressed.connect(func() -> void: picked.emit(about))
-	var words: Label = UiKit.para(str(n["at"]).right(5) + "  " + str(n["text"]), 13, UiKit.TEXT)
-	words.max_lines_visible = 3 if tall else 2
-	words.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	words.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	words.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	words.offset_left = 10
-	words.offset_right = -24.0 if here else -6.0
-	b.add_child(words)
-	if here:
-		var go: TextureRect = UiKit.glyph("next", 12, UiKit.FAINT)
-		go.anchor_left = 1.0
-		go.anchor_right = 1.0
-		go.anchor_top = 0.5
-		go.anchor_bottom = 0.5
-		go.offset_left = -18
-		go.offset_right = -6
-		go.offset_top = -6
-		go.offset_bottom = 6
-		b.add_child(go)
+	b.draw.connect(func() -> void:                 # a strip of ink with the colour of the news at its head
+		var ink: float = ROW - 1.0 if b.get_meta("tall", false) else INK
+		var r: Rect2 = Rect2(0, (b.size.y - ink) / 2.0, b.size.x, ink)
+		PageGround.strip(b, r, 0.88 if ink > INK else 0.72)
+		b.draw_colored_polygon(PageGround.left_edge(r, ink * PageGround.LEAN * 1.6, 3.0), tint))
+	var when: Label = UiKit.label(str(n["at"]).right(5), 13, UiKit.SOFT, "mono")
+	var line: HBoxContainer = UiKit.row([when, UiKit.fit(str(n["text"]), 15, UiKit.TEXT)], 8)
+	line.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	line.offset_left = 14
+	line.offset_right = -UiKit.TOUCH
+	b.add_child(line)
 	return b

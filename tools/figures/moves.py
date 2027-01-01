@@ -1,6 +1,6 @@
 """Second half of cast.py: takes the pieces apart into skinned meshes, puts weapons into the fists, poses every movement and exports."""
-FPS=30; HEADS=dict(man=1.10,woman=1.13,goblin=2.25,hob=1.45,chief=1.25)[KIND]
-for e in p.eyes:
+FPS=30; HEADS=dict(man=1.06,woman=1.08,goblin=1.62,hob=1.22,chief=1.14,statue=1.02,castellan=1.04)[KIND]
+for e in []:
     for b in e.children: b["part"]="face"; b["fine"]=.12; b.data.materials[0]=paint("skin",PLAIN,4) if HERO else paint("glow",PLAIN,3)
 # ---------- pieces -> plain lists, at rest
 PARTS={}                                                          # name -> [points, faces, weights, colours]
@@ -21,6 +21,14 @@ for o in list(C.objects):
     if o.type=="MESH" and o.get("part","junk")=="junk": bpy.data.objects.remove(o)
 arm.data.pose_position="REST"; up()
 for o in [o for o in C.objects if o.type=="MESH"]: take(o)
+if PARTS_:
+    for nm,g_ in PARTS_.items():                                   # heads and hair, which bring their own pictures and shapes
+        g=PARTS.setdefault(nm,[[],[],[],[]]); n0=len(g[0]); e=EXTRA[nm]=dict(EXTRA[nm]); e["n0"]=n0; g[0]+=g_[0]; g[1]+=[[i+n0 for i in f] for f in g_[1]]; g[2]+=g_[2]; g[3]+=g_[3]
+else: EXTRA={}
+if LORD:                                                           # one dress, and what goes with it under names of its own
+    ren={"hat_helm":"own_helm"} if STATUE else {"hair_long":"own_hair","beard_full":"own_beard","own_crown":"own_crown"}
+    PARTS={ren.get(n,n):g for n,g in PARTS.items() if n in("face","eyes","brows","body_"+KIND) or n in ren}; EXTRA={ren.get(n,n):e for n,e in EXTRA.items() if ren.get(n,n) in PARTS}
+    GLOWS=paint("glow",PLAIN,3)["c"]; PARTS["eyes"][3]=[tuple(GLOWS)]*len(PARTS["eyes"][3])       # what looks out of them is not theirs
 for o in list(C.objects):
     if o!=arm: bpy.data.objects.remove(o)
 arm.data.pose_position="POSE"; PB=arm.pose.bones
@@ -153,6 +161,15 @@ if GOB: ARMS_R.update(banner=banner,pot=pot)
 if HOB: ARMS_R={n:ARMS_R[n] for n in("greatsword","axe","hammer","cleaver","club","stub")}; ARMS_R["banner"]=banner
 if CHIEF: ARMS_R=dict(cleaver=lambda:cleaver(1.55))
 SHIELD=dict(round=round_shield,buckler=buckler,kite=kite,tower=tower) if HERO else dict(planks=planks) if GOB else dict(planks=lambda:planks(1.25)) if HOB else dict(door=door)
+exec(open(H+"/smithy.py").read())
+if LORD:
+    def ice_blade(L=1.24): g=ICE_(); blade([(-.050,.12),(.050,.12),(.060,.34),(.044,L*.55),(.056,L*.74),(.020,L*.90),(0,L),(-.030,L*.86),(-.046,L*.62),(-.038,L*.40),(-.058,.26)],g,t=.017); wound(-.18,.10,.018,g); guard(.10,.30,.02,.013,_paint("under",PLAIN)); [shard("hand_r",(sx*.035,0,.13),(sx*.6,.1,1),.13,.016) for sx in(1,-1)]
+    def great_maul(s=1.0):
+        shaft(-.62,.86,.0195,((-.40,-.12),(-.02,.24))); g=_paint("gold"); loft([[(x,y*sq,.86+z*sq) for y,z in((-.085,-.085),(.085,-.085),(.105,0),(.085,.085),(-.085,.085),(-.105,0))] for x,sq in((-.21,1.0),(-.19,1.12),(-.13,1.12),(-.11,.84),(.11,.84),(.13,1.12),(.19,1.12),(.21,1.0))],ST)
+        [loft([[(x,y*1.16,.86+z*1.16) for y,z in((-.085,-.085),(.085,-.085),(.105,0),(.085,.085),(-.085,.085),(-.105,0))] for x in(a,a+.016)],g) for a in(-.170,.154)]; ball((0,-.082,.86),.032,_paint("glow",PLAIN,3),10,(1,.5,1)); ball((0,.082,.86),.032,_paint("glow",PLAIN,3),10,(1,.5,1)); ring_g(.74,.030,.018); pommel(-.64,.030)
+        for i in range(9): a=ir.uniform(-.17,.17); shard("hand_r",(a,ir.uniform(-.05,.05),.94),(a*2.2,ir.normal(0,.3),1),ir.uniform(.08,.22),ir.uniform(.016,.028))
+        for i in range(5): x=-.18+.085*i; cone((x,0,.775),(x,0,.775-ir.uniform(.05,.14)),.014,ICE_(),6)
+    ARMS_R=dict(own=ice_blade if STATUE else great_maul); SHIELD={}
 size=M.Scale(k*(1.10 if GOB else 1.0),4); before=set(C.objects)
 def forge(part,f,rel,bone):
     PART[0]=part; f(); up()
@@ -162,9 +179,10 @@ def forge(part,f,rel,bone):
             take(o,rel@size@o.matrix_world.copy(),None)
         else: take(o,rel@size@o.matrix_world.copy(),bone)
         bpy.data.objects.remove(o)
-for n,f in ARMS_R.items(): forge("main_"+n,f,REL["r"],"hand_r")
+for n,f in ARMS_R.items(): forge("own_weapon" if LORD else "main_"+n,f,REL["r"],"hand_r")
+if HERO and not LORD: forge("of_lantern",lantern_,REL["r"],"hand_r")
 for n,f in SHIELD.items(): forge("off_"+n,f,REL["s"],"shield")
-if HERO: forge("off_sabre",sabre,REL["l"],"hand_l")
+if HERO and not LORD: forge("off_sabre",sabre,REL["l"],"hand_l")
 bpy.context.view_layer.objects.active=arm; bpy.ops.object.mode_set(mode="EDIT"); b=arm.data.edit_bones.new("shield"); b.head=REL["s"].translation; b.tail=b.head+V((0,0,.2)); b.parent=arm.data.edit_bones["hand_l"]; bpy.ops.object.mode_set(mode="OBJECT"); PB=arm.pose.bones; PB["shield"].rotation_mode="QUATERNION"; up()
 def carry(st):
     """A shield stays upright whatever the arm does: at the side while nobody attacks, before the body when they do."""
@@ -173,7 +191,7 @@ def carry(st):
     side=st in("idle","idle_pole","walk","limp_walk"); n=V((.88,-.47,.04)) if side else V((.28,-.95,.05)); n=n.normalized(); x=V((0,0,1)).cross(n).normalized(); z=n.cross(x); h=PB["hand_l"].head+n*(.075 if not side else .06)*k
     w=M(((x.x,n.x,z.x,h.x),(x.y,n.y,z.y,h.y),(x.z,n.z,z.z,h.z),(0,0,0,1)))
     q.matrix=w@REL["s"].inverted()@arm.data.bones["shield"].matrix_local; up()
-if HERO or GOB:
+if (HERO or GOB) and not LORD:
     forge("main_bow",bow,REL["l"],"hand_l"); forge("main_bow",string,REL["l"],"hand_l")
     def arrow(): along((-.14,0,0),(.56,0,0),((0,.006),(1,.006)),UN,5); cone((.55,0,0),(.63,0,0),.016,ST,4); [box((.09,.003,.045),AC,(-.08,0,z)) for z in(.018,-.018)]
     forge("arrow",arrow,REL["l"],"nock")
@@ -181,10 +199,39 @@ if HERO or GOB:
     bpy.context.view_layer.objects.active=arm; bpy.ops.object.mode_set(mode="EDIT"); b=arm.data.edit_bones.new("nock"); b.head=NOCK; b.tail=NOCK+TOWARD*.1; b.parent=arm.data.edit_bones["hand_l"]; bpy.ops.object.mode_set(mode="OBJECT"); PB=arm.pose.bones; PB["nock"].rotation_mode="QUATERNION"; up()
 # ---------- meshes with weights and colours
 made=[]
+from mathutils.bvhtree import BVHTree as _BT
+RAYS=[V((math.sqrt(1-((i+.5)/24)**2)*math.cos(i*2.4),math.sqrt(1-((i+.5)/24)**2)*math.sin(i*2.4),(i+.5)/24)) for i in range(24)]
+def shade(vs,nr,with_,reach=.22):
+    """How open each corner is, 0 to 1, among the piece itself and what it is worn with."""
+    trees=[_BT.FromPolygons(a,b) for a,b in with_]; out=[]
+    for v,n in zip(vs,nr):
+        n=V(n); q=n.to_track_quat("Z","Y"); o=V(v)+n*.004; open_=0; w=0
+        for r in RAYS:
+            d=q@r; hit=min((h[3] for h in (t.ray_cast(o,d,reach*k) for t in trees) if h[0] is not None),default=None); w+=r.z; open_+=r.z*(1 if hit is None else (hit/(reach*k))**.8)
+        out.append(open_/w)
+    return out
 for nm,(vs,fs,ws,cs) in sorted(PARTS.items()):
-    d=bpy.data.meshes.new(nm); d.from_pydata(vs,[],fs); o=bpy.data.objects.new(nm,d); C.objects.link(o); d.polygons.foreach_set("use_smooth",[True]*len(fs)); at=d.color_attributes.new("Col","FLOAT_COLOR","CORNER"); d.color_attributes.active_color=at; col=[]
-    for f,c in zip(d.polygons,cs): col+=[*c,1.0]*len(f.vertices)
-    at.data.foreach_set("color",col); d.update(); by={}
+    d=bpy.data.meshes.new(nm); d.from_pydata(vs,[],fs); o=bpy.data.objects.new(nm,d); C.objects.link(o); d.polygons.foreach_set("use_smooth",[True]*len(fs)); d.update()
+    x_=EXTRA.get(nm); n0=x_["n0"] if x_ else 0; nr=[tuple(v.normal) for v in d.vertices]
+    if x_: nr=nr[:n0]+[tuple(q) if q is not None else nr[n0+i] for i,q in enumerate(x_["nor"])]
+    dark=[1.0]*len(vs)
+    if nm.startswith(tuple((os.environ.get("AO") or "body_,gear_,face,head_,hat_,cape_").split(","))) and nm.startswith(("body_","gear_","face","head_","hat_","cape_")) and not os.environ.get("QUICK"):
+        with_=[(vs,fs)]+([(PARTS["face"][0],PARTS["face"][1])] if nm.startswith("body_") else [])+([(PARTS["body_tunic"][0],PARTS["body_tunic"][1])] if nm.startswith("gear_") else [])
+        dark=shade(vs,nr,with_)
+    if x_ and "dark" in x_: dark=dark[:n0]+x_["dark"]
+    at=d.color_attributes.new("Col","FLOAT_COLOR","CORNER"); d.color_attributes.active_color=at; col=[]
+    for f,c in zip(d.polygons,cs):
+        for i in f.vertices: col+=[*c,dark[i]]
+    at.data.foreach_set("color",col); by={}
+    if x_:
+        uv=[(0,0)]*n0+list(x_["uv"]); l_=d.uv_layers.new(name="UV"); l_.data.foreach_set("uv",[q for lp in d.loops for q in(uv[lp.vertex_index][0],1-uv[lp.vertex_index][1])])
+        d.normals_split_custom_set_from_vertices(nr)
+        if x_["shapes"]:
+            o.shape_key_add(name="rest")
+            for sn,l in sorted(x_["shapes"].items()):
+                kb=o.shape_key_add(name=sn); 
+                for i,q in enumerate(l): kb.data[n0+i].co=V(vs[n0+i])+V(q)
+    elif not nm.startswith("hair"): d.set_sharp_from_angle(angle=R(17 if nm.startswith(("main_","off_")) and nm!="off_satchel" else 48))
     for i,w in enumerate(ws):
         top=sorted(w.items(),key=lambda q:-q[1])[:4]; s=sum(q[1] for q in top)
         if s<=0: top=[("spine_03",1.0)]; s=1
@@ -198,7 +245,7 @@ for o in made: o.hide_viewport=True
 LOOSE=("skirt","cape","scarf","hair_"); at_f=1; spans={}; keyed=[]; prev={}
 for st in STATES:
     r=row(st); n=len(r["drawings"]); ks=list(range(n))+([0] if r.get("loop") else []); st0=at_f; ps=[]
-    if st in("shoot","ready_bow") and not(HERO or GOB) or st.startswith("ride") and not GOB or st in("sit","kneel") and not HERO: continue
+    if LORD and (st in("shoot","ready_bow","sit","kneel","shoot_cross","idle_pole") or st.startswith("ride")) or st in("shoot","ready_bow") and not(HERO or GOB) or st.startswith("ride") and not GOB or st in("sit","kneel") and not HERO: continue
     for j,i in enumerate(ks):
         x=stand(st,i); carry(st)
         if "nock" in PB:
@@ -219,6 +266,8 @@ for st,ps in keyed:
         arm.rotation_euler=(R(x["rot"]),0,0); arm.location=(0,-x["shift"][0]*k,x["shift"][1]*k+(.10 if abs(x["rot"])>70 else 0)); arm.keyframe_insert("rotation_euler",frame=f); arm.keyframe_insert("location",frame=f)
 S.frame_start=1; S.frame_end=at_f; S.render.fps=FPS
 for o in made: o.hide_viewport=False
+if KIND=="castellan":                                             # with both hands
+    spans["weapon_swing"]=spans["stab"]=spans["chop"]; spans["ready"]=spans["ready_pole"]
 arm.name=KIND; os.makedirs(OUT,exist_ok=True)
-bpy.ops.export_scene.gltf(filepath=f"{OUT}/{KIND}.glb",export_format="GLB",export_yup=True,export_apply=False,export_animations=True,export_animation_mode="ACTIVE_ACTIONS",export_force_sampling=True,export_vertex_color="ACTIVE",export_all_vertex_colors=False,export_materials="EXPORT",export_skins=True,export_def_bones=False,export_optimize_animation_size=True)
+bpy.ops.export_scene.gltf(filepath=f"{OUT}/{KIND}.glb",export_format="GLB",export_yup=True,export_apply=False,export_animations=True,export_animation_mode="ACTIVE_ACTIONS",export_force_sampling=True,export_vertex_color="ACTIVE",export_all_vertex_colors=False,export_materials="EXPORT",export_morph=True,export_morph_normal=False,export_morph_animation=False,export_skins=True,export_def_bones=False,export_optimize_animation_size=True)
 json.dump({"spans":spans,"tall":p.H,"parts":sorted(PARTS)},open(f"{OUT}/{KIND}.json","w")); print("DONE",KIND,at_f)

@@ -19,5 +19,5 @@ void fragment() {
 	float v = clamp(a * 0.75 + b * 0.5 - 0.35, 0.0, 1.0);
 	v = floor(v * 6.0 + 0.5) / 6.0;
 	ALBEDO = tint;
-	ALPHA = clamp(v * COLOR.a * density, 0.0, 0.85);
+	ALPHA = clamp(v * COLOR.a * density * 0.62, 0.0, 0.46);      // it lies over people: they may never drown in it
 }
