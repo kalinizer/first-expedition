@@ -9,6 +9,9 @@ func title() -> String:
 func run() -> void:
 	_thinning()
 	_few_at_once()
+	_blows_and_surfaces()
+	_walls()
+	_held_breath()
 	finished = true
 
 
@@ -46,3 +49,62 @@ func _few_at_once() -> void:
 	check(Sound.rank("death") > Sound.rank("hit") and Sound.rank("hit") > Sound.rank("step_stone") and Sound.rank("star_3") == 3, "a death before a blow before a step")
 	var gone: Array = Sound.RANK.keys().filter(func(n: String) -> bool: return Sound.versions(n).is_empty())
 	check(gone.is_empty(), "every rank is about a sound that exists", str(gone))
+
+
+func _blows_and_surfaces() -> void:
+	var s: GameSession = raid(93)
+	var foes: Array = s.raid.units.filter(func(u: CombatUnit) -> bool: return u.team == 1)
+	var ours: CombatUnit = s.raid.units.filter(func(u: CombatUnit) -> bool: return u.hero != null)[0]
+	var foe: CombatUnit = foes[0]
+	var heard: Dictionary = {}
+	for kind: String in ["goblin", "drowned_guard", "drowned", "drake", "hallstatue"]:
+		foe.kind = kind
+		heard[kind] = Soundscape.surface(foe)
+	same(heard.values(), ["punch", "block", "mail", "snap", "smash"], "a blade on skin, plate, mail, scale and stone is not one sound")
+	ours.hero.visual["body"] = "body_plate"
+	same(Soundscape.surface(ours), "block", "and iron of ours rings when it is struck")
+	check(Sound.versions("punch").size() >= 2 and ["block", "mail", "snap", "smash", "thud"].all(func(n: String) -> bool: return not Sound.versions(n).is_empty()), "every one of them is a recording")
+	var view: String = FileAccess.get_file_as_string("res://render/arena/ArenaView.gd")
+	check(view.count("Soundscape.under(u)") == 2, "a blow given and a blow taken are both layered")
+
+
+func _walls() -> void:
+	var s: GameSession = raid(93)
+	var sim: CombatSimulator = s.raid
+	var before: Array = sim.bp.walls
+	sim.bp.walls = [{"x": 10.0, "gap_from": -1.0, "gap_to": 1.0}]
+	for u: CombatUnit in sim.units:
+		if u.hero != null:
+			u.pos = Vector2(4.0, 0.0)
+	check(Soundscape.walled(sim, Vector2(14.0, 0.0)) and not Soundscape.walled(sim, Vector2(7.0, 0.0)), "beyond the wall is dull, this side of it is not")
+	for u: CombatUnit in sim.units:
+		if u.hero != null:
+			u.pos = Vector2(12.0, 0.0)
+			break
+	check(not Soundscape.walled(sim, Vector2(14.0, 0.0)), "with one of ours through, it is heard as it is")
+	sim.bp.walls = before
+	Sound._buses()
+	var dull: int = AudioServer.get_bus_index("Behind")
+	check(dull > AudioServer.get_bus_index("Effects") and AudioServer.get_bus_send(dull) == &"Effects" and AudioServer.get_bus_effect(dull, 0) is AudioEffectLowPassFilter, "what is behind goes through a filter and then with the rest")
+
+
+func _held_breath() -> void:
+	var s: GameSession = raid(93)
+	var sim: CombatSimulator = s.raid
+	var foe: CombatUnit = sim.units.filter(func(u: CombatUnit) -> bool: return u.team == 1)[0]
+	foe.boss = true
+	check(Soundscape.heaviest(foe), "a boss strikes heavily")
+	var coming: Dictionary = {foe.uid: sim.time + 1.4}
+	check(not Soundscape.hushed(sim, coming, 1.0), "not while there is more than half a second to go")
+	sim.time += 1.0
+	check(Soundscape.hushed(sim, coming, 1.0), "then nothing")
+	coming = {foe.uid: sim.time + 0.9}
+	check(Soundscape.hushed(sim, coming, 2.0), "half a second of the clock on the wall, at twice the speed too")
+	foe.stagger = 1.0
+	check(not Soundscape.hushed(sim, coming, 1.0) and coming.is_empty(), "a blow that was stopped holds nothing back")
+	Sound._buses()
+	Sound.silence(true)
+	var bus: int = AudioServer.get_bus_index("Effects")
+	check(AudioServer.is_bus_mute(bus) and AudioServer.is_bus_mute(AudioServer.get_bus_index("Music")), "music and blows are both still")
+	Sound.silence(false)
+	check(not AudioServer.is_bus_mute(bus), "and come back")
