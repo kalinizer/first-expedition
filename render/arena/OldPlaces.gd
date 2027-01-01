@@ -20,6 +20,7 @@ var _mesh: ImmediateMesh
 func _ready() -> void:
 	var s: GameSession = GameState.session
 	if s == null:
+		set_process(false)                   # nothing to draw without a run
 		return
 	for f: Dictionary in here(s, arena.sim.bp):
 		_stake(arena.to3(Vector2(f["spot"][0], f["spot"][1])), Carriage.colour(f["visual"]))

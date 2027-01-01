@@ -53,7 +53,7 @@ func _draw() -> void:
 	draw_rect(Rect2(-1.5, y - 1.5, w + 3.0, h + 3.0), Color(0.02, 0.02, 0.03, 0.92))
 	var left: int = FightLettering.pieces(b.ratio(), 10)
 	var lost: int = FightLettering.pieces(_trail, 10)
-	for i: int in 10:                   # ten thick pieces, the ones just lost pale for a moment
+	for i: int in 10 if ArenaView.numbers else 0:      # ten thick pieces, the ones just lost pale for a moment
 		draw_rect(Rect2(w * i / 10.0 + 1.0, y, w / 10.0 - 2.0, h), UiKit.RED if i < left else Color("ff9a80") if i < lost else Color(1, 1, 1, 0.1))
 	draw_rect(Rect2(w * 0.5 - 1.5, y - 2.5, 3, h + 5.0), UiKit.TEXT if not b.enraged else UiKit.FAINT)
 	var list: Array[Dictionary] = parts(sim)

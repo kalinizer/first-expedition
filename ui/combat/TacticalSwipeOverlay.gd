@@ -135,6 +135,8 @@ func _draw() -> void:
 	_plates = view.plates(_named, taken)
 	for uid: int in _plates:
 		var u: CombatUnit = sim.unit(uid)
+		if not ArenaView.numbers and u.ratio() < 0.995 and not _named.has(uid):
+			continue                       # no bars either: the body says how it is
 		FightLettering.plate(self, view, u, _plates[uid], float(_named.get(uid, 0.0)) if _plates[uid]["named"] else 0.0, NAME_SIZE)
 		if FightLettering.named(u) or u.ratio() < 0.995:
 			taken.append(_plates[uid]["rect"] if _named.has(uid) else Rect2(FightLettering.brow(view, u) - Vector2(16, 9), Vector2(32, 7)))
@@ -147,6 +149,7 @@ func _draw() -> void:
 	for l: Array in _late:             # but the words themselves go over the flying numbers
 		draw_string_outline(FightLettering.roomy("title"), l[0], l[1], HORIZONTAL_ALIGNMENT_CENTER, size.x, BANNER_SIZE, 8, Color(0.03, 0.04, 0.06, (l[2] as Color).a))
 		draw_string(FightLettering.roomy("title"), l[0], l[1], HORIZONTAL_ALIGNMENT_CENTER, size.x, BANNER_SIZE, l[2])
+	_draw_plan(cam)
 	_draw_snaps(cam)
 	_draw_off_screen(cam)
 	if not placing.is_empty():
@@ -241,6 +244,18 @@ func _draw_off_screen(cam: Camera3D) -> void:
 		var wide: float = f.get_string_size(u.label, HORIZONTAL_ALIGNMENT_LEFT, -1, NAME_SIZE).x
 		var at: Vector2 = tip - d * 34.0 + Vector2(-wide / 2.0, 5.0)
 		_outlined(f, at.clamp(Vector2(4, 16), size - Vector2(wide + 4, 8)), u.label, NAME_SIZE, UiKit.TEXT)
+
+
+## The squad's plan in a word over the leader, until they move.
+func _draw_plan(cam: Camera3D) -> void:
+	if view.plan_word == "" or GameState.standing <= 0.0 or view.looking > 0.0:
+		return
+	for u: CombatUnit in view.sim.living(0):
+		if u.leader:
+			var f: Font = FightLettering.roomy("title")
+			var at: Vector2 = cam.unproject_position(view.shown_position(u.uid) + Vector3(0, ArenaView.HEAD_TOP + 0.5, 0))
+			var wide: float = f.get_string_size(view.plan_word, HORIZONTAL_ALIGNMENT_LEFT, -1, BANNER_SIZE).x
+			_outlined(f, Vector2(clampf(at.x - wide / 2.0, 6.0, size.x - wide - 6.0), maxf(28.0, at.y - 14.0)), view.plan_word, BANNER_SIZE, UiKit.GOLD)
 
 
 ## The tie between healer and healed, coming apart in the middle.

@@ -31,6 +31,9 @@ func run() -> void:
 	_answers()
 	_ties()
 	_rings()
+	_speeds()
+	_start()
+	await _quiet()
 	view.overlay.free()
 	view.free()
 	eye.free()
@@ -232,3 +235,99 @@ func _rings() -> void:
 	var seen: Array = [ArenaView.FOOT_OURS, ArenaView.FOOT_LEADER, ArenaView.FOOT_FOE, ArenaView.FOOT_LEFT]
 	same(seen.size(), 4, "four rings underfoot")
 	check(seen.all(func(x: float) -> bool: return seen.count(x) == 1), "each its own pattern")
+
+
+func _speeds() -> void:
+	var was: Array = [GameState.fight_speed, GameState.slow_when_falling, GameState.session]
+	GameState.fight_speed = 1.0
+	var seen: Array = []
+	for i: int in 4:
+		seen.append(GameState.fight_speed)
+		GameState.next_fight_speed()
+	same(seen, [1.0, 2.0, 0.5, 1.0], "three speeds, round and round")
+	# The same fight at double speed is the same fight, in half the time
+	var marks: Array = []
+	for speed: float in [1.0, 2.0]:
+		var s: GameSession = raid(92)
+		GameState.session = s
+		GameState.fight_speed = speed
+		GameState.slow_when_falling = false
+		GameState.standing = 0.0
+		GameState._bank = 0.0
+		var frames: int = 0
+		var saves: bool = GameState.autosave
+		GameState.autosave = false
+		while s.raid.ticks < 100 and frames < 1000:
+			GameState.advance_raid(CombatSimulator.DT)
+			frames += 1
+		GameState.autosave = saves
+		marks.append([frames, Rewatch.mark(s.raid), s.raid.rng.state])
+	check(absi(int(marks[0][0]) - 2 * int(marks[1][0])) <= 2, "twice as fast takes half as long", str(marks))
+	same([marks[1][1], marks[1][2]], [marks[0][1], marks[0][2]], "and comes out the same")
+	var u: CombatUnit = sim.living(0)[0]
+	var foe: CombatUnit = sim.living(1)[0]
+	var hp: float = u.hp
+	u.pos = foe.pos + Vector2(1, 0)
+	u.hp = u.max_hp * 0.1
+	check(GameState.somebody_falling(sim), "somebody low with a blade near is about to fall")
+	GameState.slow_when_falling = true
+	GameState.fight_speed = 2.0
+	GameState._slow_left = GameState.LINGERS
+	same(GameState.fight_rate(), 0.5, "then it goes slowly by itself")
+	GameState.slow_when_falling = false
+	same(GameState.fight_rate(), 2.0, "unless that is turned off")
+	u.hp = hp
+	GameState._slow_left = 0.0
+	GameState.fight_speed = was[0]
+	GameState.slow_when_falling = was[1]
+	GameState.session = was[2]
+
+
+func _start() -> void:
+	var path: String = Sound.settings_path
+	Sound.settings_path = "user://suite_start_%d.cfg" % OS.get_process_id()
+	var s: GameSession = raid(93)
+	var was: GameSession = GameState.session
+	GameState.session = s
+	var other: ArenaView = ArenaView.new()
+	suite.root.add_child(other)
+	other.set_process(false)
+	other.open(s.raid, eye, view.overlay)
+	other.before_the_start(true)
+	same(other.plan_word, "Loose", "the plan is a word")
+	check(other.looking > 0.0 and GameState.standing > ArenaView.PLAN_FOR, "the first time on a kind of floor the field is looked over, and nobody moves")
+	GameState.advance_raid(0.1)
+	same(s.raid.ticks, 0, "the fight has not begun")
+	other.stop_looking()
+	check(other.looking == 0.0 and GameState.standing <= ArenaView.PLAN_FOR, "a touch ends the look")
+	other.before_the_start(true)
+	same(other.looking, 0.0, "and it is not shown twice for the same kind of floor")
+	GameState.standing = 0.0
+	DirAccess.remove_absolute(Sound.settings_path)
+	Sound.settings_path = path
+	other.free()
+	GameState.session = was
+
+
+func _quiet() -> void:
+	var path: String = Sound.settings_path
+	Sound.settings_path = "user://suite_numbers_%d.cfg" % OS.get_process_id()
+	var settings: SettingsOverlay = SettingsOverlay.new()
+	suite.root.add_child(settings)
+	await suite.process_frame
+	var row: Array[Node] = settings.find_children("*", "Label", true, false).filter(func(n: Node) -> bool: return (n as Label).text == "Numbers and bars")
+	same(row.size(), 1, "Settings offers the numbers")
+	same(ArenaView.numbers, true, "on to begin with")
+	(row[0].get_parent().get_child(1) as Button).pressed.emit()
+	same(ArenaView.numbers, false, "off with one press")
+	var before: int = view.overlay._numbers.size()
+	view._react({"t": "hurt", "uid": sim.living(0)[0].uid, "by": sim.living(1)[0].uid, "amount": 5, "part": "body", "from": Vector2.LEFT, "heavy": false})
+	same(view.overlay._numbers.size(), before, "then no figure goes up")
+	ArenaView.numbers = true
+	SettingsOverlay.load_client()
+	same(ArenaView.numbers, false, "and the choice is kept")
+	ArenaView.numbers = true
+	settings.queue_free()
+	DirAccess.remove_absolute(Sound.settings_path)
+	Sound.settings_path = path
+	await suite.process_frame

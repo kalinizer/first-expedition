@@ -18,6 +18,7 @@ var words_lane: HBoxContainer          # over the thumb row, for buttons 48 tall
 var _flare: Button
 var _evac: Button
 var _pause: Button
+var _speed: Button                     # three speeds, see GameState.FIGHT_SPEEDS
 var _shop: Button
 var _tray: ShopTray
 var _stance: Button
@@ -98,6 +99,16 @@ func _ready() -> void:
 	_pause.offset_right = -12
 	_pause.offset_top = 8
 	_pause.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_speed = UiKit.button("1x", "", func() -> void: GameState.next_fight_speed())
+	_speed.custom_minimum_size = Vector2(52, 36)
+	_speed.accessibility_name = "Speed of the fight"
+	_speed.add_theme_stylebox_override("normal", UiKit.cut(Color(UiKit.SLATE, 0.82)))
+	_speed.anchor_left = 1.0
+	_speed.anchor_right = 1.0
+	_speed.offset_right = -12
+	_speed.offset_top = 76
+	_speed.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	add_child(_speed)
 	_boss.anchor_left = 0.24
 	_boss.anchor_right = 0.76
 	_boss.offset_top = 8
@@ -202,7 +213,7 @@ func open(simulator: CombatSimulator, arena: ArenaView) -> void:
 ## What the overlay must not write over, in screen units: names and tags keep out of these.
 func covered() -> Array[Rect2]:
 	var out: Array[Rect2] = []
-	for c: Control in [_title, _clock, _pause, _boss, _cards, _right, _tray, _hint, _rooms, _parley, _evac, _captions]:
+	for c: Control in [_title, _clock, _pause, _speed, _boss, _cards, _right, _tray, _hint, _rooms, _parley, _evac, _captions]:
 		if c != null and is_instance_valid(c) and c.is_visible_in_tree() and c.modulate.a > 0.1 and c.get_global_rect().has_area():
 			out.append(c.get_global_rect())
 	if _salin != null:
@@ -610,6 +621,9 @@ func _process(delta: float) -> void:
 	_fade_captions(delta)
 	if sim == null:
 		return
+	var rate: float = GameState.fight_rate()
+	_speed.visible = GameState.link == null and GameState.replay == null and sim.outcome == ""
+	_speed.text = "2x" if rate > 1.5 else "1x" if rate > 0.75 else "½x"
 	var held: bool = sim.bp.mission_mode == "Survival" or Turn.on(sim, "bell")
 	var left: float = sim.bp.time_limit_sec - sim.time if Turn.ground(sim) == Vector2.INF else float(sim.turn["left"])
 	_clock.text = "%d:%02d" % [int(left) / 60, int(left) % 60] if left > 0.0 else "0:00"

@@ -14,6 +14,15 @@ var paused: bool = false
 var away_hours: int = 0                   # what catch_up() did on load, for the welcome line
 var replay: CombatSimulator = null        # an old fight somebody is looking at. The base stands still meanwhile
 var replay_speed: int = 1
+## How fast a fight goes by. The steps of it are the same at any speed; only how quickly they follow one another changes.
+const FIGHT_SPEEDS: Array[float] = [1.0, 2.0, 0.5]
+const FALLING: float = 0.2                 # of their health, with a blade near: somebody is about to fall
+const FALL_NEAR: float = 3.5
+const LINGERS: float = 1.5                 # seconds it stays slow after, or it would flicker
+var fight_speed: float = 1.0               # never saved: every run of the game begins at 1
+var slow_when_falling: bool = true         # a setting of the device
+var _slow_left: float = 0.0
+var standing: float = 0.0                  # seconds the fight has not begun yet: the look over the field, the plan over the leader
 var speed: int = 1                        # how fast the base lives while it is watched, 0 to FASTEST. Never saved: it opens at 1
 var slow_for_news: bool = true            # a setting of the device, see SettingsOverlay
 var covered: bool = false                 # a page lies over the base. Main says so. Nobody lives on behind a page
@@ -167,7 +176,12 @@ func advance_raid(delta: float) -> void:
 	if session == null or session.raid == null:
 		return
 	var sim: CombatSimulator = session.raid
-	_bank = minf(_bank + delta, 0.25)       # after a hitch, slow down instead of skipping ahead
+	if standing > 0.0:
+		standing = maxf(0.0, standing - delta)
+		return
+	_slow_left = LINGERS if slow_when_falling and somebody_falling(sim) else maxf(0.0, _slow_left - delta)
+	var rate: float = fight_rate()
+	_bank = minf(_bank + delta * rate, 0.25 * maxf(1.0, rate))       # after a hitch, slow down instead of skipping ahead
 	while _bank >= CombatSimulator.DT and sim.outcome == "":
 		_bank -= CombatSimulator.DT
 		var deaths: int = sim.drops.size()
@@ -179,6 +193,24 @@ func advance_raid(delta: float) -> void:
 				link.fight()
 		elif autosave and (final or sim.ticks % RAID_SNAPSHOT_TICKS == 0):
 			IronmanSerializer.keep(slot, session.to_dict(), final)
+
+
+## How fast the fight on the screen goes by just now. A fight the server takes part in, and one watched again, keep their own time.
+func fight_rate() -> float:
+	if link != null or replay != null:
+		return 1.0
+	return minf(fight_speed, 0.5) if _slow_left > 0.0 and slow_when_falling else fight_speed
+
+
+func next_fight_speed() -> void:
+	fight_speed = FIGHT_SPEEDS[(FIGHT_SPEEDS.find(fight_speed) + 1) % FIGHT_SPEEDS.size()]
+
+
+static func somebody_falling(sim: CombatSimulator) -> bool:
+	for u: CombatUnit in sim.living(0):
+		if u.active() and u.ratio() < FALLING and sim.living(1).any(func(m: CombatUnit) -> bool: return m.active() and m.pos.distance_to(u.pos) < FALL_NEAR + m.radius):
+			return true
+	return false
 
 
 ## The last expedition once more. It costs nothing, pays nothing and changes nothing.

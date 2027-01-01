@@ -207,7 +207,7 @@ static func plate(c: CanvasItem, view: ArenaView, u: CombatUnit, spot: Dictionar
 	var at: Vector2 = (spot["at"] as Vector2) + lower if name_wide > 0.0 else brow(view, u) - Vector2(0, 5.5)
 	var own: bool = u.team == 0
 	var share: float = clampf(u.ratio(), 0.0, 1.0)
-	if share < 0.995:
+	if share < 0.995 and ArenaView.numbers:
 		var n: int = PIECES if own else PIECES_FOE
 		var w: float = n * (PIECE.x + GAP) - GAP
 		c.draw_rect(Rect2(at.x - w / 2.0 - 1.0, at.y - PIECE.y / 2.0 - 1.0, w + 2.0, PIECE.y + 2.0), Color(0.04, 0.04, 0.05, 0.85))

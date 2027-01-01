@@ -159,6 +159,7 @@ func _lamp(color: Color, reach: float, energy: float) -> OmniLight3D:
 
 func open(simulator: CombatSimulator, cam: MasterCamera, over: TacticalSwipeOverlay) -> void:
 	sim = simulator
+	GameState.standing = 0.0               # a hold left over from a fight that was given up
 	land = sim.bp.land
 	marks.lie_on(land)
 	camera = cam
@@ -303,6 +304,12 @@ func _on_iron(u: CombatUnit, where: Vector3, went: Vector2) -> void:
 	Sound.play("clink", 1.0, 0.85)
 
 
+## A figure or a word over somebody, when those are wanted.
+func _number(uid: int, at: Vector3, text: String, color: Color, scale_by: float, away: Vector2 = Vector2.ZERO) -> void:
+	if numbers:
+		overlay.number(uid, at, text, color, scale_by, away)
+
+
 ## An order is answered with the head: a nod, or a shake of it.
 func answer(uid: int, yes: bool) -> void:
 	_answers[uid] = [1 if yes else -1, 0.0]
@@ -386,6 +393,7 @@ func _startle() -> void:
 
 
 const OUTLINED: float = 1.1
+static var numbers: bool = true     # "Numbers in a fight" in Settings: off, it is shown by bodies and sound alone
 const KILLER_LINE: Color = Color("ffd23f")
 var _killer: int = -1
 var irons: int = 0                   # blows that armour stopped
@@ -566,7 +574,7 @@ func _react(e: Dictionary) -> void:
 				camera.shake = maxf(camera.shake, 0.24)
 			elif by != null and by.style == "melee":
 				_kick(from, 0.05)
-			overlay.number(u.uid, at, str(e["amount"]), Color("ffd45e") if crit else Color("ffffff"), 1.3 if crit else 1.0, screen_dir(from))
+			_number(u.uid, at, str(e["amount"]), Color("ffd45e") if crit else Color("ffffff"), 1.3 if crit else 1.0, screen_dir(from))
 			Sound.play(blow_sound(by), -14.0 if iron else -5.0 if crit else 0.0)
 			if crit:
 				Sound.play("crit")
@@ -596,7 +604,7 @@ func _react(e: Dictionary) -> void:
 				fx.play(Fx.SPARK, at - way3(went) * 0.3 + Vector3(0, 0, 0.2), Vector2.ONE * lerpf(1.3, 2.0, hard), Color("ff4a62"), 0.16)
 			if hard > 0.5:
 				_kick(went, 0.16)
-			overlay.number(u.uid, at, str(e["amount"]), Color("ff6b81"), 1.0, screen_dir(went))
+			_number(u.uid, at, str(e["amount"]), Color("ff6b81"), 1.0, screen_dir(went))
 			if _cries.out(u.uid, float(e["amount"]) / maxf(1.0, u.max_hp), u.hp / maxf(1.0, u.max_hp), sim.time):
 				Sound.play("hurt_w" if is_woman(u) else "hurt", 0.0, voice(u))
 			elif u.hero != null:                   # the blow is heard all the same, but nobody shouts at every scratch
@@ -618,7 +626,7 @@ func _react(e: Dictionary) -> void:
 			fx.play(Fx.ARC, front, Vector2.ONE * 2.2, Color("5cb8ff"), 0.18, 0.0, "face", screen_angle(u.facing))
 			fx.play(Fx.SPARK, front + Vector3(0, 0, 0.2), Vector2.ONE * 1.6, Color("7cc8ff"), 0.14)
 			sparks.burst(front, Color("ffe7b0"), Quality.some(8), 5.4, 0.3, 9.0, 1.2)
-			overlay.number(u.uid, at, "block", Color("9fc3dd"), 0.8, screen_dir(-u.facing))
+			_number(u.uid, at, "block", Color("9fc3dd"), 0.8, screen_dir(-u.facing))
 			Sound.play("block")
 		"dodge":
 			_dust(u.pos, 3, 0.7, 0.6)
@@ -627,7 +635,7 @@ func _react(e: Dictionary) -> void:
 			if shooter != null and shooter.style == "ranged":
 				weight.plant(sim, u.pos, u.pos - shooter.pos, 1.2)
 			Sound.play("whiff")
-			overlay.number(u.uid, at, "miss", Color("9fb0c3"), 0.8, screen_dir(-u.facing))
+			_number(u.uid, at, "miss", Color("9fb0c3"), 0.8, screen_dir(-u.facing))
 		"gives":
 			overlay.say(u.uid, str(e["says"]), Color("ff8a6b") if u.team == 0 else Color("f3e7cf"), 1)
 		"guard":
@@ -778,7 +786,7 @@ func _react(e: Dictionary) -> void:
 			fx.play(Fx.SPARKLE, to3(u.pos, 1.2), Vector2(1.2, 2.4), Color("93e06a"), 0.9, 0.0, "up")
 			fx.play(Fx.GLOW, at, Vector2.ONE * 2.4, Color("6fbf4a", 0.6), 0.6)
 			_sigil(u.pos, Color("93e06a"), 2.2, 0.9)
-			overlay.number(u.uid, at, "+", Color("93e06a"), 1.2)
+			_number(u.uid, at, "+", Color("93e06a"), 1.2)
 			Sound.play("heal")
 		"burst" when e.get("look", "") == "dust":
 			fx.play(Fx.CRACK, to3(e["at"], 0.055), Vector2.ONE * float(e["radius"]) * 1.7, Color("1c1413"), 2.6, 1.0, "flat")
@@ -1075,6 +1083,8 @@ func _aim_camera(delta: float) -> void:
 	var squad: Array[CombatUnit] = sim.living(0)
 	if squad.is_empty():
 		return
+	if delta > 0.0 and _look_over(delta):
+		return
 	if _age - _looked > LOOKS_FOR:
 		pan_offset *= exp(-delta * 1.2)
 	if _set_distance > 0.0 and absf(camera.goal_distance - _set_distance) > 0.01:
@@ -1132,6 +1142,71 @@ func _aim_camera(delta: float) -> void:
 	camera.goal_focus = camera.goal_focus.lerp(p, 1.0 if delta <= 0.0 else 1.0 - exp(-delta * 3.2))
 	camera.goal_distance = clampf(lerpf(camera.goal_distance, distance, k), camera.min_distance, camera.max_distance)
 	_set_distance = camera.goal_distance
+
+
+# ------------------------------------------------------------------ before they move
+
+const PLAN_FOR: float = 1.1           # seconds the fight stands while the plan is read over the leader
+const LOOK_FOR: float = 2.8           # and while the field is looked over, the first time on a kind of floor
+const PLANS: Dictionary = {"loose": "Loose", "line": "Line", "wedge": "Wedge", "column": "Column"}
+var plan_word: String = ""
+var looking: float = 0.0              # seconds left of the look
+var _look_from: Vector3
+
+
+## Called once when a fight is opened that has not begun. look: whether the field may be looked over first.
+func before_the_start(look: bool) -> void:
+	if sim.ticks > 0 or sim.mock:
+		return
+	plan_word = str(PLANS.get(str(sim.plan.get("formation", "loose")), ""))
+	GameState.standing = PLAN_FOR
+	if look and first_of_kind(sim.bp.biome_type):
+		looking = LOOK_FOR
+		GameState.standing = LOOK_FOR + PLAN_FOR
+		var far: Vector2 = Vector2.ZERO
+		for m: CombatUnit in sim.living(1):
+			far = m.pos if m.pos.distance_to(sim.living(0)[0].pos) > far.distance_to(sim.living(0)[0].pos) or far == Vector2.ZERO else far
+		if far == Vector2.ZERO or far.distance_to(sim.living(0)[0].pos) < 10.0:
+			far = Vector2(sim.bp.size.x - 6.0, sim.bp.size.y * 0.5)
+		_look_from = to3(far)
+
+
+## Whether this kind of floor has not been looked over on this device. Asking marks it as seen.
+static func first_of_kind(kind: String) -> bool:
+	var c: ConfigFile = ConfigFile.new()
+	c.load(Sound.settings_path)
+	var seen: PackedStringArray = c.get_value("client", "seen_floors", PackedStringArray())
+	if seen.has(kind):
+		return false
+	seen.append(kind)
+	c.set_value("client", "seen_floors", seen)
+	c.save(Sound.settings_path)
+	return true
+
+
+func stop_looking() -> void:
+	if looking > 0.0:
+		looking = 0.0
+		GameState.standing = minf(GameState.standing, PLAN_FOR)
+
+
+## The camera goes from the far end of the field back to the squad, high up. True while it does.
+func _look_over(delta: float) -> bool:
+	if looking <= 0.0:
+		return false
+	looking = maxf(0.0, looking - delta)
+	var home: Vector3 = to3(sim.living(0)[0].pos)
+	var how: float = smoothstep(0.15, 0.9, 1.0 - looking / LOOK_FOR)
+	camera.limits = roam(sim.bp.size, LOOK_HIGH, tan(deg_to_rad(camera.fov / 2.0)), get_viewport().get_visible_rect().size.aspect())
+	var at: Vector3 = _look_from.lerp(home, how)
+	at.x = clampf(at.x, camera.limits.position.x, camera.limits.end.x)
+	at.z = clampf(at.z, camera.limits.position.y, camera.limits.end.y)
+	camera.goal_focus = at
+	camera.goal_distance = clampf(LOOK_HIGH, camera.min_distance, camera.max_distance)
+	return true
+
+
+const LOOK_HIGH: float = 34.0
 
 
 ## Where the camera may look so that every corner of the picture still shows ground that was built. The farther away it
@@ -1382,7 +1457,7 @@ func _process(delta: float) -> void:
 	if follow and sim.outcome == "":
 		_aim_camera(delta)
 	var pace: float = _pace()
-	_since_tick += delta
+	_since_tick += delta * GameState.fight_rate()
 	# The haze starts behind the field at any zoom
 	place.env.fog_depth_begin = camera.distance + 5.0
 	place.env.fog_depth_end = camera.distance + 25.0

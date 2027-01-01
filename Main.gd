@@ -633,6 +633,8 @@ func _enter_tower() -> void:
 	combat_hud = CombatHUD.new()
 	root_control.add_child(combat_hud)
 	combat_hud.open(GameState.session.raid, arena)
+	if GameState.link == null:
+		arena.before_the_start(true)
 	swipe.keep_clear = combat_hud.covered
 	combat_hud.settings_requested.connect(func() -> void: root_control.add_child(SettingsOverlay.new()))
 	_ending = -1.0
@@ -873,6 +875,9 @@ func _on_tap(at: Vector2) -> void:
 	if rewatch != null:
 		return
 	if arena != null:
+		if arena.looking > 0.0:                  # a touch ends the look over the field
+			arena.stop_looking()
+			return
 		var p: Vector3 = _field_point(at)
 		if not combat_hud.placing.is_empty():
 			combat_hud.place(Vector2(p.x, p.z))
