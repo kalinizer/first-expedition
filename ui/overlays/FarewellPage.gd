@@ -110,7 +110,9 @@ func _burial(words: VBoxContainer, id: String, kept: Dictionary, soft: Color) ->
 	var who: Array[String] = Burial.speakers(s, id)
 	if who.is_empty():
 		return
-	var names: HBoxContainer = UiKit.row([UiKit.label(str(t["ask"]), 15, soft)], 6)
+	var names: HFlowContainer = HFlowContainer.new()      # wraps: four or five names are wider than the column
+	names.add_theme_constant_override("h_separation", 6)
+	names.add_child(UiKit.label(str(t["ask"]), 15, soft))
 	for h: String in who:
 		var b: Button = LostPage._pen(s.hero(h).given_name(), func() -> void:
 			GameState.speak_for(id, h)
