@@ -1,9 +1,9 @@
 {
   "_note": "What two people say to each other in the base, see core/ai/Talk.gd. about is what it is about and has to have happened, or be so now. a speaks first. a and b are conditions as in Casting.gd. A line that is a list of ways is said the way of the first trait or past the speaker has, and \"\" is everybody else. light: never within three days of a death, nor beside somebody in mourning.",
   "_days_note": "How many days people still talk about it.",
-  "days": {"death": 3, "chamber": 3, "altar": 3, "pad": 3, "old_death": 40, "fight": 3, "saved": 8, "first_kill": 4, "promoted": 5, "trace": 8, "gift": 4, "gift_plain": 3, "surpassed": 8, "lost_teacher": 12, "lost_pupil": 12, "refusal": 4, "duel": 3, "spar": 2, "breakdown": 3, "answer": 4, "sent": 8, "newcomer": 3},
+  "days": {"bed": 3, "death": 3, "chamber": 3, "altar": 3, "pad": 3, "old_death": 40, "fight": 3, "saved": 8, "first_kill": 4, "promoted": 5, "trace": 8, "gift": 4, "gift_plain": 3, "surpassed": 8, "lost_teacher": 12, "lost_pupil": 12, "refusal": 4, "duel": 3, "spar": 2, "breakdown": 3, "answer": 4, "sent": 8, "newcomer": 3},
   "_fresh_note": "All that is talked about while a death is fresh or beside somebody in mourning.",
-  "fresh": ["death", "chamber", "altar", "pad", "old_death", "lost_teacher", "lost_pupil", "lost", "saved", "wound", "refusal", "breakdown", "trace", "home", "land_gone", "friends", "hungry", "uneasy", "sent", "kept", "inherited", "feud"],
+  "fresh": ["bed", "death", "chamber", "altar", "pad", "old_death", "lost_teacher", "lost_pupil", "lost", "saved", "wound", "refusal", "breakdown", "trace", "home", "land_gone", "friends", "hungry", "uneasy", "sent", "kept", "inherited", "feud"],
   "_pace_note": "Seconds: a line stays up for line and a little for each letter, there is pause between two exchanges, and nothing is said twice within again. near is in metres.",
   "pace": {"line": 1.9, "letter": 0.045, "pause": 24, "again": 3600, "near": 3.6},
   "exchanges": [
@@ -22,6 +22,9 @@
     {"id": "altar 2", "about": "altar", "lines": [["a", "I keep listening at the steps. For {dead}."], ["b", {"": "And?", "Superstitious": "Don't. Something might answer."}], ["a", "Water. A long way down."]]},
     {"id": "pad 1", "about": "pad", "lines": [["a", "There were two of them this week. Now there is one."], ["b", "Not so loud."], ["a", {"": "Why? Who is left to hear it?", "Timid": "Sorry.", "Disillusioned": "They know what they did."}]]},
     {"id": "pad 2", "about": "pad", "lines": [["a", "If I called {dead}'s name now, at supper..."], ["b", "Don't."], ["a", {"": "I only wonder who would turn round.", "Superstitious": "Somebody would. That is what I am afraid of."}]]},
+    {"id": "bed 1", "about": "bed", "lines": [["a", "I took {dead} water and then remembered."], ["b", "Drink it yourself."], ["a", {"": "In a while.", "Stoic": "Yes."}]]},
+    {"id": "bed 2", "about": "bed", "lines": [["a", "Nothing got {dead}. No blade, no beast."], ["b", "Something did."], ["a", {"": "Just night.", "Devout": "It was their time.", "Timid": "That is the one I am afraid of."}]]},
+    {"id": "bed 3", "about": "bed", "lines": [["a", "We knew for a week. I still said nothing to {dead}."], ["b", "You sat there."], ["a", "I suppose I did."]]},
     {"id": "old_death 1", "about": "old_death", "lines": [["a", "I nearly called {dead} to come and see."], ["b", "See what?"], ["a", "It doesn't matter now. It was only funny to {dead}."]]},
     {"id": "old_death 2", "about": "old_death", "lines": [["a", "How long is it since {dead}?"], ["b", {"": "You know exactly how long.", "Cautious": "I have it written down. Do you want it?", "Hollow": "Is it long?"}], ["a", "I wanted to see if you did."]]},
     {"id": "old_death 3", "about": "old_death", "lines": [["a", "The new ones never ask who {dead} was."], ["b", "Would you?"], ["a", {"": "No. I would look at the bed and not ask.", "Storyteller": "Then I'll tell them without being asked."}]]},

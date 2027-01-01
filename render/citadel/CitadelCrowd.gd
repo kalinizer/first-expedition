@@ -3,6 +3,7 @@ class_name CitadelCrowd extends Node3D
 ## bed, on a bench, nose to nose. Only for show: it reads the session and never changes it.
 
 const WALK: float = 1.9
+const SILL: Vector3 = Vector3(-12.6, 0.0, 15.4)      # where the row of finds stands, on open ground south of the plaza
 const SIZE: float = 1.18               # a little larger than life, or nobody can be told apart on a phone
 const OVER_HEAD: float = 3.75 * MasterCamera.SHORTER           # figures are drawn tall for a camera that looks down on them, so this is above their hair
 const SCARF_UNDER: float = 1.68        # from there down to the neck and to the brow, measured on the figure in a picture
@@ -103,6 +104,11 @@ var _asked_at: String = ""             # what the three above were worked out fo
 var _scarves: Dictionary = {}          # hero id -> the ring round their neck, of somebody dead
 var _work: Node3D                      # what the dead left half done
 var _signs: Node3D                     # the places that go by a dead name
+var _sill: Node3D                      # one thing from every floor, in a row
+var _on_sill: int = 0
+var _laughing: String = ""             # who laughs this hour
+var _laugh: Label3D
+var _left_out: Array[Dictionary] = []  # {node, hour}: what somebody dropped where they stopped working
 var _wraps: Dictionary = {}            # hero id -> the cloth round their head since they nearly died
 var _heard_at: float = -10.0           # when the last habit was heard, so that a full yard is not a din
 static var _heard: Dictionary = {}     # exchange id -> when, so that an hour goes by before it is said again. Outlives a rebuilt base
@@ -196,6 +202,8 @@ func _wish(h: HeroData) -> String:
 				c["hold"] = 0.9
 			return "Carry %d" % int(c.get("trip", 0))
 		return "Visit %s %s" % [_visits[h.hero_id]["kind"], _visits[h.hero_id]["at"]]
+	if not Selves.sick(h).is_empty():
+		return "Sleep"
 	if _evening_out(h):
 		return "Lanterns"
 	var saver: String = _beside(h)
@@ -378,8 +386,15 @@ func _look_around(s: GameSession) -> void:
 		return
 	_asked_at = now
 	_habits.clear()
+	_laughing = ""
 	for h: HeroData in s.heroes:
 		_habits[h.hero_id] = Mannerisms.of(s, h).map(func(id: String) -> Dictionary: return Mannerisms.row(id)) + [Quirks.knack(s, h)]
+		var noisy: Dictionary = Selves.noise(s, h)
+		if not (noisy.get("habit", {}) as Dictionary).is_empty():
+			_habits[h.hero_id].append(noisy["habit"])
+		if int(h.selves.get("laughed", -1)) == s.clock.hours:
+			_habits[h.hero_id] = [{"id": "laugh", "on": "any", "doing": "laughs", "face": "sides", "every": 5, "lasts": 2.5}]
+			_laughing = h.hero_id
 	_seats.clear()
 	var things: Array = []
 	var table: Array[Dictionary] = Supper.seats(s)
@@ -424,6 +439,72 @@ func _look_around(s: GameSession) -> void:
 	_tie_scarves(s)
 	_wrap_heads(s)
 	_put_signs(s)
+	_set_sill(s)
+	_pick_up(s)
+
+
+## A plank on legs west of the benches, and on it one small thing for each floor anybody kept something from.
+func _set_sill(s: GameSession) -> void:
+	var n: int = mini(Selves.on_the_sill(s), 20)
+	if n > 0 and not ThreeTerraceCitadel.ROUND.any(func(o: Dictionary) -> bool: return o.get("of", "") == "sill"):
+		ThreeTerraceCitadel.ROUND.append({"at": SILL, "r": 1.3, "of": "sill"})      # nobody walks through it, also after a rebuild
+	if n == _on_sill:
+		return
+	_on_sill = n
+	if _sill != null:
+		_sill.queue_free()
+		_sill = null
+	if n == 0:
+		return
+	var k: CitadelKit = CitadelKit.new()
+	k.table(SILL, 2.4, 0.42, "planks", 0.8)
+	var cloth: Array[String] = ["linen", "dark_wood", "planks"]
+	for i: int in n:                         # sizes and stuffs differ, so the row is read as things and not as pegs
+		var spot: Vector3 = SILL + Vector3(-1.05 + (i % 10) * 0.23, 0.83, -0.08 + (i / 10) * 0.17)
+		k.drum(spot, 0.06 + 0.02 * (i % 3), 0.025 + 0.025 * ((i + 1) % 2), 0.08 + 0.05 * ((i * 5) % 3), cloth[i % 3], cloth[(i + 1) % 3], 4 + i % 4)
+	_sill = k.node()
+	add_child(_sill)
+
+
+## A tool and a rag, left on the ground for an hour of the clock.
+func _drop(at: Vector3) -> void:
+	var k: CitadelKit = CitadelKit.new()
+	var by: Vector3 = at + Vector3(0.45, 0, 0.25)
+	k.drum(by, 0.05, 0.05, 0.08, "planks", "planks", 5)
+	k.drum(by + Vector3(0.16, 0, 0.04), 0.11, 0.08, 0.05, "linen", "linen", 6)
+	k.drum(by + Vector3(-0.2, 0, -0.06), 0.035, 0.035, 0.05, "dark_wood", "dark_wood", 5)
+	var node: Node3D = k.node()
+	add_child(node)
+	_left_out.append({"node": node, "hour": GameState.session.clock.hours})
+	while _left_out.size() > 12:
+		(_left_out.pop_front()["node"] as Node).queue_free()
+
+
+## Laughter has no recording here, so it is seen: the words over their head, and whoever stands near turns to look (see _step).
+func _heard_laughing(s: GameSession) -> void:
+	if _laugh == null:
+		_laugh = Label3D.new()
+		_laugh.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		_laugh.font = UiKit.font("title")
+		_laugh.font_size = 44
+		_laugh.outline_size = 14
+		_laugh.pixel_size = 0.014
+		_laugh.text = str(Selves.table()["laugh"]["shout"])
+		add_child(_laugh)
+	var who: Dictionary = actors.get(_laughing, {})
+	_laugh.visible = not who.is_empty() and (who["path"] as Array).is_empty() and who["do"] != "sleep" and fmod(_lived, 7.0) < 2.5
+	if not _laugh.visible:
+		return
+	var eye: MasterCamera = get_viewport().get_camera_3d() as MasterCamera
+	_laugh.position = (who["pos"] as Vector3) + Vector3(0, OVER_HEAD * SIZE - 0.6, 0)
+	_laugh.pixel_size = 0.014 * (1.0 if eye == null else clampf(eye.distance / 30.0, 0.3, 1.0))      # as speech does
+
+
+func _pick_up(s: GameSession) -> void:
+	for d: Dictionary in _left_out.duplicate():
+		if s.clock.hours > int(d["hour"]):
+			(d["node"] as Node).queue_free()
+			_left_out.erase(d)
 
 
 ## A post with the name on it, and at the lantern whatever was brought from what killed them.
@@ -746,6 +827,7 @@ func _process(real: float) -> void:
 		figures.light_with(citadel.burning_lamps)
 	_put_pips()
 	sparks.draw(delta, bolts)
+	_heard_laughing(s)
 	figures.finish(delta)
 	marks.finish()
 
@@ -762,7 +844,11 @@ func _step(h: HeroData, a: Dictionary, delta: float) -> void:
 	var wish: String = _wish(h)
 	if a["goal"] != wish and (_sent_off < 3 or a.get("snap", false)):          # a new way costs something, and at the full hour everybody has one
 		_sent_off += 1
+		var from: String = str(a["goal"])
 		a["goal"] = wish
+		var ends: String = Selves.finishes(GameState.session, h) if from in WORK_AT.values() and not a.get("snap", false) and (a["path"] as Array).is_empty() else ""
+		if ends == "drop":
+			_drop(a["pos"])
 		var spot: Array = _spot_for(h, wish)
 		a["spot"] = spot[0]
 		a["look"] = spot[1]
@@ -776,6 +862,10 @@ func _step(h: HeroData, a: Dictionary, delta: float) -> void:
 			a["pace"] = TO_SUPPER if wish.begins_with("Supper") else clampf(_length(a["pos"], a["path"]) / (WALK * LONG_WAY), 1.0, HURRY)
 			if (a["path"] as Array).size() > 2:          # they do not all get up in the same moment
 				a["hold"] = float(h.summon_index * 7 % 5) * 0.22
+			if ends == "tidy":                       # down on one knee to put things back first
+				a["hold"] = float(Selves.table()["finish"]["tidy_seconds"])
+				a["state"] = "kneel"
+				return
 	var path: Array = a["path"]
 	# People on the same way keep to their own side of it, and come back to the middle to go in anywhere
 	a["lane"] = move_toward(float(a["lane"]), (float(h.summon_index * 3 % 5) - 2.0) * 0.17 if path.size() > 1 and ThreeTerraceCitadel._room_of(a["pos"]) < 0 else 0.0, delta * 0.7)
@@ -786,6 +876,10 @@ func _step(h: HeroData, a: Dictionary, delta: float) -> void:
 			a["face"] = a["look"]
 		else:
 			_pose(h, a)
+		if actors.has(_laughing) and _laugh != null and _laugh.visible and h.hero_id != _laughing and a["do"] in ["stand", "talk"]:
+			var to: Vector3 = (actors[_laughing]["pos"] as Vector3) - (a["pos"] as Vector3)
+			if to.length() < float(Selves.table()["laugh"]["turn"]):
+				a["face"] = Vector2(to.x, to.z).normalized()
 		if not r.is_empty():
 			_act_habit(h, a, r, delta)
 		return

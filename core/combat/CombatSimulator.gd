@@ -816,6 +816,7 @@ func tick() -> void:
 		if u.hero != null:
 			u.hero.begin_sums()
 	_step()
+	Selves.shout(self)
 	for u: CombatUnit in units:
 		if u.hero != null:
 			u.hero.end_sums()

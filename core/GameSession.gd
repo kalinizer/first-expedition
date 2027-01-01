@@ -380,6 +380,7 @@ func _welcome(h: HeroData, by_road: bool = true) -> void:
 		Reputation.arrive(self, h)
 	Reading.arrive(self, h)
 	Quirks.arrive(self, h)
+	Selves.arrive(self, h)
 	if Mastery.level(self, "welcome") > 0:
 		h.add_loyalty(Mastery.gives(self, "welcome"))
 	EventBus.hero_summoned.emit(h)
@@ -1247,6 +1248,18 @@ func speak_for(dead: String, who: String) -> Dictionary:
 
 func strike_name(dead: String) -> Dictionary:
 	return Burial.strike(self, dead)
+
+
+func say_goodbye(id: String) -> Dictionary:
+	return Selves.say_goodbye(self, id)
+
+
+func read_diary(id: String) -> Dictionary:
+	return Selves.read_diary(self, id)
+
+
+func answer_question(id: String, n: int) -> Dictionary:
+	return Selves.answer(self, id, n)
 
 
 func name_place(dead: String, place: String) -> Dictionary:
@@ -2299,6 +2312,7 @@ func _set_up_raid(floor_num: int, people: Array[HeroData], leader_id: String, st
 		Taken.wait_for(self, mission)
 		Cache.wait_for(self, mission)
 		Marking.hush(self, people)
+		Selves.ready(self, people)
 		for h: HeroData in people:
 			Ties.ordered(self, h, "tower", {"floor": floor_num})
 		Ground.lay(self)
@@ -2479,6 +2493,8 @@ func start_expedition(floor_num: int, squad: Array[String], leader_id: String, p
 		var h: HeroData = hero(id)
 		if h == null or members.has(h):
 			return no("Someone on that list is not here")
+		if not Selves.sick(h).is_empty():
+			return no("%s is ill and is not going anywhere" % h.given_name())
 		members.append(h)
 	var refusals: Dictionary = squad_objections(squad, leader_id)
 	if not refusals.is_empty():
@@ -2489,6 +2505,8 @@ func start_expedition(floor_num: int, squad: Array[String], leader_id: String, p
 	for id: String in second:
 		if squad.has(id) or second.count(id) > 1:
 			return no("Nobody can be in two places")
+		if hero(id) != null and not Selves.sick(hero(id)).is_empty():
+			return no("%s is ill and is not going anywhere" % hero(id).given_name())
 		if support_objection(id) != "":
 			return no("Somebody at the portal cannot go: %s" % support_objection(id).to_lower())
 	var up: bool = stair and not second.is_empty()
@@ -2890,6 +2908,7 @@ func finish_expedition() -> Dictionary:
 	Talk.after_fight(self, r)
 	Marking.after(self, r)
 	Blame.after(self, r)
+	Selves.after(self, r)
 	Plea.after(self, r)
 	Ties.after(self, r)
 	Called.after(self, r)
@@ -3999,7 +4018,7 @@ func _dawn(rng: DeterministicStream) -> void:
 	Custom.dawn(self)
 	Schools.dawn(self)
 	Origins.dawn(self)
-	Folk.dawn(self)
+	Selves.dawn(self)
 	_read_pages()
 	RivalLife.dawn(self)
 	_weekly_board()
@@ -4036,6 +4055,7 @@ func _dawn(rng: DeterministicStream) -> void:
 	Keepsake.dawn(self)
 	Mourning.dawn(self)
 	Quirks.dawn(self)
+	Selves.dawn(self)
 	Called.dawn(self)
 	Minds.dawn(self)
 	Arcs.look(self)

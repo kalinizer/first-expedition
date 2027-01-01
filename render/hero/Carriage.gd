@@ -84,6 +84,8 @@ static func keep_colour(h: HeroData) -> Color:
 ## Haircut, face and marks, in the one word LiveFigures dresses somebody by.
 static func cut(h: HeroData) -> String:
 	var m: Array[String] = marks(h)
+	if int(h.selves.get("patches", 0)) > 0:           # over and above the two of the body: these are only cloth
+		m.append("patch%d" % mini(int(h.selves["patches"]), 3))
 	var plain: String = LiveFigures.cut_of(h.visual, h.star_rank)
 	return plain if m.is_empty() or plain == "" else plain + LiveFace.FIRST + ",".join(m)
 
@@ -91,6 +93,8 @@ static func cut(h: HeroData) -> String:
 ## Everything about a person that a picture of them needs, for LiveFigures.add.
 static func opts(h: HeroData) -> Dictionary:
 	var out: Dictionary = {"cut": cut(h), "stand": stand(h), "tall": tall(h.visual)}
+	if h.visual.get("left", false):
+		out["left"] = true
 	var hurts: Dictionary = Wounds.parts_of(h)
 	if not hurts.is_empty():
 		out["harm"] = hurts

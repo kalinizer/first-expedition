@@ -5,6 +5,8 @@ class_name LiveMarks extends RefCounted
 const KEEP: float = 15.0 / 16.0
 const LINEN: float = 1.0
 const AROUND: int = 14
+## [from, to, how far along, least radius, half width in radians, height]
+const PATCHES: Array = [["thigh_r", "calf_r", 0.42, 0.085, 0.75, 0.11], ["spine_02", "spine_03", 0.6, 0.15, 0.42, 0.10], ["upperarm_r", "lowerarm_r", 0.45, 0.06, 0.9, 0.09]]
 
 
 ## worn: what they have on, as mesh arrays: linen goes over it. head: a face and its eyes as mesh arrays, when they are not the usual ones.
@@ -15,6 +17,9 @@ static func piece(k: LiveFigures.Kind, called: String, weapon: String, tip: Vect
 		weapon = weapon.get_slice(":", 1).trim_prefix("main_")
 	weapon = weapon.trim_prefix("star_").trim_suffix("_great")
 	match called:
+		"patch1", "patch2", "patch3":         # cloth of another colour, sewn where it tore: thigh, then chest, then arm
+			for i: int in int(called.right(1)):
+				out = _patch(out, k, worn, PATCHES[i])
 		"hand":                              # the grip that never came back: bound from the knuckles to the middle of the forearm
 			out = _wound(out, k, worn, "lowerarm_r", "hand_r", [0.56, 0.70, 0.84, 0.98], 0.040)
 		"arm":                               # burned: the whole other arm
@@ -82,6 +87,33 @@ static func _wound(all: Array, k: LiveFigures.Kind, worn: Array, from: String, t
 		var slant: Vector3 = (way + _across(way) * (0.20 if i % 2 == 0 else -0.16)).normalized()
 		all = _hoop(all, mid, slant, _fit(k, worn, _bone(k, from), mid, way, least), 0.046, LINEN, _bone(k, from))
 	return all
+
+
+## A square of other cloth on the front of a limb or of the body.
+static func _patch(all: Array, k: LiveFigures.Kind, worn: Array, at: Array) -> Array:
+	var bone: int = _bone(k, at[0])
+	var a: Vector3 = _at(k, at[0])
+	var b: Vector3 = _at(k, at[1])
+	var trunk: bool = str(at[0]).begins_with("spine")
+	var way: Vector3 = Vector3.UP if trunk else (b - a).normalized()
+	var mid: Vector3 = a.lerp(b, at[2])
+	var r: Vector2 = _fit(k, worn, bone, mid, way, at[3]).min(Vector2(at[3], at[3]) * 1.15)      # lies on the sleeve, not out where the armpit is
+	var side: Vector3 = _across(way)
+	var other: Vector3 = way.cross(side).normalized()
+	var front: float = atan2(Vector3.BACK.dot(other) / r.y, Vector3.BACK.dot(side) / r.x)      # the figure looks along +z
+	var pts: PackedVector3Array = []
+	var out: PackedVector3Array = []
+	var index: PackedInt32Array = []
+	for row: float in [-0.5, 0.5]:
+		for i: int in 5:
+			var turn: float = front + (i / 4.0 - 0.5) * 2.0 * float(at[4])
+			var o: Vector3 = side * cos(turn) * minf(r.x, 0.24) + other * sin(turn) * minf(r.y, 0.22)
+			pts.append(mid + way * float(at[5]) * row + o * 1.04)
+			out.append(o.normalized())
+	for i: int in 4:
+		var right: bool = (pts[i + 5] - pts[i]).cross(pts[i + 1] - pts[i]).dot(out[i]) < 0.0
+		index.append_array([i, i + 5, i + 1, i + 1, i + 5, i + 6] if right else [i, i + 1, i + 5, i + 1, i + 6, i + 5])
+	return _add(all, pts, out, index, Color(1.0 / 16.0, 0.0, LINEN), bone)
 
 
 static func _round_chest(all: Array, k: LiveFigures.Kind, worn: Array) -> Array:

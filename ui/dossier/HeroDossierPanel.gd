@@ -14,6 +14,7 @@ var _plate: HeroPlate
 var _placed: float = -1.0
 var _leaving: bool = false
 var _sure: bool = false
+var _reading: bool = false             # their diary is open
 var _signed: bool = false              # the contract button has been pressed once
 var _scroll: ScrollContainer
 var _tab: String = "orders"
@@ -50,6 +51,7 @@ func show_hero(id: String) -> void:
 
 
 func dismiss() -> void:
+	_reading = false
 	_leaving = true
 	closed.emit()
 
@@ -98,6 +100,7 @@ func refresh() -> void:
 		tabs.add_child(UiKit.grow(UiKit.tab(t[1], _tab == t[0], func() -> void:
 			_tab = t[0]
 			_sure = false
+			_reading = false
 			_signed = false
 			_scroll = null
 			refresh())))
@@ -165,9 +168,47 @@ static func _keep_off_the_face(plate: HeroPlate, line: Label, whole: String) -> 
 	line.custom_minimum_size.x = room if wide else 0.0
 
 
+## Their question to you, with what you can answer.
+func _asks(c: VBoxContainer, h: HeroData) -> void:
+	var ill: Array[String] = Selves.illness_lines(GameState.session, h)
+	if not ill.is_empty():
+		c.add_child(UiKit.para("\n".join(ill), 15, UiKit.MARK))
+		if not Selves.sick(h).has("word"):
+			c.add_child(UiKit.button(str(Selves.table()["ill"]["button"]), "", func() -> void:
+				GameState.say_goodbye(h.hero_id)
+				refresh()))
+	var q: Dictionary = Selves.question(str(h.selves.get("ask", "")))
+	if q.is_empty():
+		return
+	c.add_child(UiKit.section(str(Selves.table()["question"]["head"]).format({"who": h.given_name()})))
+	c.add_child(UiKit.para(str(q["ask"]), 17, UiKit.MARK))
+	for i: int in (q["answers"] as Array).size():
+		c.add_child(UiKit.button(str(q["answers"][i]["say"]), "", func() -> void:
+			GameState.answer_question(h.hero_id, i)
+			refresh()))
+
+
+func _diary(c: VBoxContainer, h: HeroData) -> void:
+	var book: Array = h.selves.get("diary", [])
+	if book.is_empty():
+		return
+	var t: Dictionary = Selves.table()["diary"]
+	if not _reading:
+		c.add_child(UiKit.button(str(t["button"]), "", func() -> void:
+			_reading = true
+			GameState.read_diary(h.hero_id)
+			refresh()))
+		return
+	c.add_child(UiKit.section(str(t["head"])))
+	for i: int in range(book.size() - 1, -1, -1):
+		c.add_child(UiKit.para("%s %s" % [str(t["day"]).format({"day": book[i]["day"]}), " ".join(book[i]["lines"])], 15))
+
+
 ## What they need and where they work.
 func _orders(c: VBoxContainer, s: GameSession, h: HeroData) -> void:
 	_now(c, s, h)
+	for line: String in Selves.illness_lines(s, h):
+		c.add_child(_fact("cross", line, UiKit.RED))
 	if s.appraisal_eye().has(h.hero_id):
 		c.add_child(_fact("eye", "The one who knows your side of the glass keeps looking at them.", UiKit.VIOLET))
 	for i: String in h.persistent_injuries:
@@ -260,6 +301,8 @@ func _story(c: VBoxContainer, s: GameSession, h: HeroData) -> void:
 		c.add_child(UiKit.button("Wardrobe", "", func() -> void: action_requested.emit("wardrobe", hero_id), "person"))
 	if FaceDesigner.here():
 		c.add_child(UiKit.button("Tool: change their face", "", func() -> void: action_requested.emit("face", hero_id), "person"))
+	_asks(c, h)
+	_diary(c, h)
 	c.add_child(UiKit.section("Who they are"))
 	c.add_child(UiKit.para("\n".join(Nature.lines(s, h)), 15))
 	var ways: Array[String] = Mannerisms.lines(s, h)
@@ -281,6 +324,7 @@ func _story(c: VBoxContainer, s: GameSession, h: HeroData) -> void:
 	var seat_for: String = Supper.keeps(s, h)
 	if seat_for != "":
 		ways.append(str(Supper.rules()["keeps_page"]).format({"who": s.hero(seat_for).given_name()}))
+	ways.append_array(Selves.lines(s, h))
 	c.add_child(UiKit.section("At home"))
 	c.add_child(UiKit.para("\n".join(ways), 15))
 	var heard: Array[String] = []
