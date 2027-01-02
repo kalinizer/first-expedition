@@ -48,6 +48,30 @@ static func build(k: CitadelKit, kind: String, r: float) -> void:
 				k.box(Vector3(cos(a) * r, 0, sin(a) * r), Vector3(0.24, 0.16 + 0.05 * (i % 2), 0.2), "stone_dark")
 			for a: float in [0.3, 1.4, 2.5]:
 				k.at(Vector3(0, 0.1, 0), rad_to_deg(a)).box(Vector3.ZERO, Vector3(r * 1.5, 0.13, 0.14), "logs_old").at(Vector3.ZERO)
+		"trapdoor":                      # a low frame in the ground, its two leaves shut, and a bar across
+			for s: float in [-1.0, 1.0]:
+				k.box(Vector3(s * 0.95, 0, 0), Vector3(0.22, 0.30, 1.5), "stone_dark", "wall_top").box(Vector3(0, 0, s * 0.72), Vector3(2.1, 0.26, 0.2), "stone_dark", "wall_top")
+				k.box(Vector3(s * 0.42, 0.16, 0), Vector3(0.80, 0.10, 1.24), "planks_old").box(Vector3(s * 0.42, 0.25, 0.34), Vector3(0.74, 0.03, 0.10), "iron")
+			k.box(Vector3(0, 0.27, -0.08), Vector3(1.9, 0.14, 0.17), "logs")
+			k.box(Vector3(-0.62, 0.26, -0.08), Vector3(0.10, 0.22, 0.26), "iron").box(Vector3(0.62, 0.26, -0.08), Vector3(0.10, 0.22, 0.26), "iron")
+		"fence":                         # stakes on the side the trees are, a gap left and right
+			for i: int in 13:
+				var a: float = PI + PI * (i - 0.5) / 12.0
+				k._turn = Transform3D(Basis(Vector3(0, 1, 0), -a) * Basis(Vector3(0, 0, 1), -0.22), Vector3(cos(a) * r, 0, sin(a) * r * 0.9))
+				k.drum(Vector3.ZERO, 0.09, 0.08, 0.95 + 0.12 * (i % 3), "logs", "", 5).drum(Vector3(0, 0.95 + 0.12 * (i % 3), 0), 0.08, 0.0, 0.26, "planks", "", 5)
+			k.at(Vector3.ZERO)
+		"kettle":                        # three poles and what hangs from them
+			for a: float in [0.5, 2.6, 4.7]:
+				k._turn = Transform3D(Basis(Vector3(0, 1, 0), -a) * Basis(Vector3(0, 0, 1), 0.38), Vector3(cos(a) * 0.72, 0, sin(a) * 0.72))
+				k.drum(Vector3.ZERO, 0.05, 0.04, 1.9, "logs_old", "", 5)
+			k.at(Vector3.ZERO)
+			k.box(Vector3(0, 1.02, 0), Vector3(0.03, 0.72, 0.03), "iron").drum(Vector3(0, 0.66, 0), 0.20, 0.27, 0.34, "iron", "", 9)
+		"tins":                          # a line between two sticks with things on it that make a noise
+			for s: float in [-1.0, 1.0]:
+				k.drum(Vector3(s * r, 0, 0), 0.06, 0.05, 1.1, "logs_old", "", 5)
+			k.box(Vector3(0, 0.92, 0), Vector3(r * 2.0, 0.025, 0.025), "linen")
+			for i: int in 5:
+				k.drum(Vector3((i - 2) * r * 0.36, 0.70, 0), 0.07, 0.07, 0.17, "iron", "", 7)
 		"house":                         # one room, the door open, half of the roof gone
 			for s: float in [-1.0, 1.0]:
 				k.box(Vector3(s * 1.5, 0, 0), Vector3(0.22, 1.7, 2.2), "planks_old", "logs_old").box(Vector3(s * 1.0, 0, 1.1), Vector3(1.0, 1.7, 0.2), "planks_old", "logs_old")

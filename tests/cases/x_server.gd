@@ -528,7 +528,7 @@ const WORDS: Dictionary = {
 	"undo": [],
 	"greet": [],
 	"salin_switch": ["all", "theft", "word"], "move_inside": ["mess", "barracks", "smithy", "table0", "bed3", "barrel", "all"], "use_land": ["field", "graves", "jetty", "lookout", "open"], "swear_oath": ["account:0"],
-	"send_food": ["s0", "s1", "s2"],
+	"send_food": ["s0", "s1", "s2"], "fit_camp": ["fence", "beds", "kettle", "bell"],
 	"summon": ["normal", "advanced"], "assign_hero_to_station": ["yard", "mess", "smithy", "infirmary", "workshop", "altar", "tactics", "arena", "barracks", "dig"], "order_everyone": ["train", "rest", "", "tired"],
 	"dress_building": ["all", "barracks", "mess", "walls", "roof", "colour", "", "slate", "lime", "ochre", "woad"], "upgrade_facility": ["workshop", "altar", "quarters", "arena", "tactics", "gifts", "mess", "smithy", "yard", "barracks"], "treat": ["tonic", "brace"],
 	"choose_road": ["wall", "edge", "line", "point", "hunt", "near", "pyre", "lantern"], "give_gift": ["honey_cakes", "whetstone", "ink_and_paper", "good_boots"],

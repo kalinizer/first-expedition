@@ -1589,10 +1589,37 @@ func _place_plate(uid: int, top: Vector2, s: Vector2, taken: Array[Rect2], faces
 # ------------------------------------------------------------------ every frame
 
 ## The fire they sit around, and its light on the ground.
+## The place where they sat last time, with everything that has been brought there since. Cold until they light it, see Trodden.
+func _old_camp(c: Dictionary) -> void:
+	if _built.has("old_camp"):
+		return
+	var at: Vector3 = to3(c["at"])
+	var things: Array = [["campfire", 0.7, Vector3.ZERO, 0.0]]
+	for what: String in c["has"]:
+		match what:
+			"fence":
+				things.append(["fence", 3.6, Vector3.ZERO, 0.0])
+			"beds":
+				things.append_array([["bed", 1.0, Vector3(-2.5, 0, -0.9), 0.35], ["bed", 1.0, Vector3(2.5, 0, -1.0), -0.3]])
+			"kettle":
+				things.append(["kettle", 1.0, Vector3.ZERO, 0.0])
+			"bell":
+				things.append(["tins", 1.5, Vector3(0, 0, 3.3), 0.06])
+	for t: Array in things:
+		var kit: ArenaKit = ArenaKit.new()
+		ArenaThings.build(kit, t[0], t[1])
+		var n: MeshInstance3D = kit.node()
+		n.material_override = place.prop_material()
+		n.position = at + t[2]
+		n.rotation.y = t[3]
+		add_child(n)
+		_built["old_camp" if t[0] == "campfire" else "old_camp%d" % _built.size()] = n
+
+
 func _campfire(c: Dictionary) -> void:
 	var at: Vector3 = to3(c["at"])
 	var beat: float = 1.0 + 0.08 * sin(sim.time * 11.0)
-	if not _built.has("campfire"):
+	if not _built.has("campfire") and not (_built.has("old_camp") and c.has("has")):
 		var kit: ArenaKit = ArenaKit.new()
 		ArenaThings.build(kit, "campfire", 0.7)
 		var n: MeshInstance3D = kit.node()
@@ -1770,6 +1797,8 @@ func _draw_field(delta: float, pace: float) -> void:
 		_ways.draw(delta)
 	if _winter != null:
 		_winter.draw(marks, fx, delta)
+	if sim.bp.trodden.has("camp") and land != null:
+		_old_camp(sim.bp.trodden["camp"])
 	if Camp.on(sim):
 		_campfire(sim.tour["camp"])
 	_raise_shields(delta)
@@ -2544,7 +2573,7 @@ func _draw_tour() -> void:
 		var id: String = "find%d" % i
 		if not _built.has(id):
 			var kit: ArenaKit = ArenaKit.new()
-			ArenaThings.build(kit, {"chest": "box", "camp": "bed", "page": "post", "captive": "post", "supplies": "box", "warning": "post", "robbed": "box"}[f["kind"]], 0.8)
+			ArenaThings.build(kit, {"chest": "box", "camp": "bed", "page": "post", "captive": "post", "supplies": "box", "warning": "post", "robbed": "box", "shortway": "trapdoor"}[f["kind"]], 0.8)
 			var n: MeshInstance3D = kit.node()
 			n.material_override = place.prop_material()
 			n.position = at

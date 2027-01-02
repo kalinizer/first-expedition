@@ -14,6 +14,7 @@ extends SceneTree
 ##   until <expression>           dump                    size <w> <h>
 
 var _out: String
+var _page: Node
 var _main: Node
 var _last_touch: Vector2
 
@@ -202,6 +203,17 @@ func _step(t: String, gs: Node) -> void:
 				print("  ", gs.start_expedition(int(w[2]), load("res://tests/cases/TestCase.gd").call("ids", gs.session), gs.session.heroes[0].hero_id))
 				_main.call("_leave_base")
 				_main.call("_through_the_door")
+		"closepage":
+			_page.queue_free()
+			_page = null
+		"page":                         # a page by its script: page res://ui/overlays/FloorMap.gd 4
+			if _page != null:
+				_page.queue_free()
+			_page = CanvasLayer.new()        # over the HUD, as a page is when the game opens it
+			_page.layer = 90
+			root.add_child(_page)
+			_page.add_child(load(w[1]).make(int(w[2])))
+			await _frames(3)
 		"beside":                       # puts the squad so many metres before what is wrong with this floor: beside at 6
 			load("res://tests/TwistTrialRun.gd").call("beside", gs.session.raid, w[1], float(w[2]))
 		"fight":                        # the bot plays the raid that is on screen, in real time

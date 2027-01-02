@@ -49,6 +49,7 @@ var cage_time: float = 1.0
 var lore: Dictionary = {}            # what this floor was, and what that does to it. See Remnants.gd
 var air: Dictionary = {}             # what the dying world does to both sides here, a row of "rules" in tower_worlds.json
 var weather: String = ""                 # today's, see Wild
+var trodden: Dictionary = {}             # what earlier visits left here, see Trodden
 
 
 func room_of(p: Vector2) -> int:

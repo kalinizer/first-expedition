@@ -73,6 +73,7 @@ static func build(host: Node3D, bp: FloorBlueprint, hour: float, from: Dictionar
 		s.unseen = Unseen.new(bp.land, s._area)
 	s.light = ArenaLooks.light_at(s.look, 1.0 if bool(from.get("night", false)) else hour, from)
 	s.light = FloorWeather.light(s.light, bp.weather)
+	s.light = FloorWeather.land(s.light, str(bp.trodden.get("land", "")))
 	s.call("_dress_" + str(s.look["builder"]))
 	s._left_from_before(str(bp.lore.get("props", "")))
 	s._beyond()

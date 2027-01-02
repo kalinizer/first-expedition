@@ -2,6 +2,24 @@ class_name FloorWeather extends RefCounted
 ## What today's weather (core/tower/Wild.gd) looks like on a floor: light and mist, and rain as one draw call. Decides nothing.
 
 
+## What the land has become over the weeks, see Trodden: greener where nobody goes, bare and pale where too much was killed.
+static func land(l: Dictionary, stage: String) -> Dictionary:
+	match stage:
+		"grown":
+			l["saturation"] = float(l["saturation"]) * 1.14
+			l["mist"] = float(l["mist"]) + 0.10
+			for k: String in ["ambient", "haze"]:
+				l[k] = (l[k] as Color).lerp(Color("5f8a58"), 0.28)
+		"emptied":
+			l["saturation"] = float(l["saturation"]) * 0.72
+			for k: String in ["ambient", "sky", "haze"]:
+				l[k] = (l[k] as Color).lerp(Color("9a9388"), 0.3)
+		"trusted":
+			l["sun_energy"] = float(l["sun_energy"]) * 1.08
+			l["sun_color"] = (l["sun_color"] as Color).lerp(Color("ffdca8"), 0.3)
+	return l
+
+
 static func light(l: Dictionary, weather: String) -> Dictionary:
 	match weather:
 		"rain":

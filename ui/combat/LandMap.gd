@@ -91,6 +91,16 @@ func _draw() -> void:
 		if f["by"] == "" and view.place.unseen.at(f["at"]) > 0.4:
 			var at: Vector2 = to_map(f["at"])
 			draw_colored_polygon(PackedVector2Array([at + Vector2(0, -5), at + Vector2(5, 0), at + Vector2(0, 5), at + Vector2(-5, 0)]), UiKit.GOLD)
+	if sim.bp.trodden.has("camp"):           # the fire from last time
+		draw_circle(to_map(sim.bp.trodden["camp"]["at"]), 4.0, UiKit.GOLD)
+		draw_arc(to_map(sim.bp.trodden["camp"]["at"]), 6.5, 0.0, TAU, 14, UiKit.GOLD, 1.5, true)
+	if sim.bp.mission == "" and not SideDoors.is_door(sim.bp.floor_number):
+		for pin: Array in Trodden.of(GameState.session, sim.bp.floor_number).get("pins", []):      # what the Master marked at home
+			var at: Vector2 = to_map(Vector2(pin[0], pin[1]) / 10.0)
+			draw_line(at, at + Vector2(0, -10), UiKit.MARK, 2.0)
+			draw_colored_polygon(PackedVector2Array([at + Vector2(0, -11), at + Vector2(7, -8), at + Vector2(0, -5)]), UiKit.MARK)
+			if _big:
+				draw_string(UiKit.font("label"), at + Vector2(9, -4), pin[2], HORIZONTAL_ALIGNMENT_LEFT, size.x - at.x - 10.0, 12, UiKit.MARK)
 	var goal: Vector2 = _held(to_map(sim.bp.objective_point() if not WayBack.on(sim) else sim.bp.spawn_point()), 10.0)
 	draw_line(goal + Vector2(-3, 7), goal + Vector2(-3, -7), UiKit.TEXT, 2.0)
 	draw_colored_polygon(PackedVector2Array([goal + Vector2(-2, -7), goal + Vector2(8, -3.5), goal + Vector2(-2, 0)]), UiKit.RED)

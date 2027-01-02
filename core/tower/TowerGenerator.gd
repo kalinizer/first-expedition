@@ -15,6 +15,10 @@ static func blueprint(root: int, floor_num: int, difficulty: String, patrol: boo
 	if mood.has("wild"):
 		mood = mood.duplicate()
 		mood.erase("wild")
+	var trodden: Dictionary = mood.get("trodden", {})      # and what earlier visits left, see Trodden
+	if mood.has("trodden"):
+		mood = mood.duplicate()
+		mood.erase("trodden")
 	var t: Dictionary = Tables.table("floors_1_20")
 	var beside: bool = SideDoors.id_of(floor_num) != ""
 	if not t["floors"].has(str(SideDoors.depth_of(floor_num) if beside else floor_num)):
@@ -111,6 +115,8 @@ static func blueprint(root: int, floor_num: int, difficulty: String, patrol: boo
 		Wilds.furnish(b, root, str(happened[b.lore["event"]]["town"]) if b.lore.has("event") else town)      # one floor, one town
 	if not wild.is_empty():
 		Wild.apply(b, root, wild)
+	if not trodden.is_empty():
+		Trodden.apply(b, root, trodden)
 	return b
 
 

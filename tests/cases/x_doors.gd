@@ -125,8 +125,16 @@ func _map() -> void:
 	await suite.process_frame
 	check(_press(trip, "Floor 3"), "the floor's name opens the Tower")
 	await suite.process_frame
-	check(not _press(trip, "Nobody has seen it"), "a floor nobody has reached cannot be chosen")
-	check(_press(trip, str(Tables.table("floors_1_20")["floors"]["1"]["name"])), "one that was cleared can")
+	var maps: Array = trip.find_children("*", "", true, false).filter(func(n: Node) -> bool: return n is TowerRound)
+	var tower: TowerRound = maps[0]
+	await suite.process_frame
+	_tap(tower, 9)
+	same(tower.at, 3, "a floor nobody has reached cannot be chosen")
+	_tap(tower, 1)
+	same(tower.at, 1, "one that was cleared can")
+	var was: float = tower.yaw
+	_tap(tower, 1, Vector2(60, 0))
+	check(absf(tower.yaw - was) > 0.1 and tower.at == 1, "and a finger across it turns it")
 	await suite.process_frame
 	check(_press(trip, "Choose who goes"), "and it leads back")
 	for i: int in 3:
@@ -171,3 +179,20 @@ func _the_door() -> void:
 	g.paused = false
 	IronmanSerializer.erase(g.slot)
 	g.slot = old
+
+
+## A finger on a floor of the drawn Tower, and where it goes before it is lifted.
+func _tap(tower: TowerRound, f: int, drag: Vector2 = Vector2.ZERO) -> void:
+	tower.show_floor(f, true) if f <= 3 and f == tower.at else null
+	var at: Vector2 = Vector2(tower.size.x * 0.7, tower._top_of(f) - tower._up + TowerRound.TALL * 0.5)
+	for down: bool in [true, false]:
+		var b: InputEventMouseButton = InputEventMouseButton.new()
+		b.button_index = MOUSE_BUTTON_LEFT
+		b.pressed = down
+		b.position = at if down else at + drag
+		tower._gui_input(b)
+		if down and drag != Vector2.ZERO:
+			var m: InputEventMouseMotion = InputEventMouseMotion.new()
+			m.position = at + drag
+			m.relative = drag
+			tower._gui_input(m)

@@ -694,7 +694,8 @@ func _process(delta: float) -> void:
 	_camp.visible = not sim.mock and Camp.problem(sim) == ""
 	if _camp.visible:
 		var near: int = roundi(Camp.risk(sim) * 100.0)
-		_camp.text = "Camp, %d%% risk" % near if near > 0 else "Camp, safe"
+		var what: String = "Camp" if Trodden.camp_near(sim).is_empty() else "Your camp"
+		_camp.text = "%s, %d%% risk" % [what, near] if near > 0 else "%s, safe" % what
 	var led: bool = HandOver.who(sim) != null
 	# Offered in the first seconds, when nobody has been told anything yet, and longer to whoever was promised it
 	var may: bool = HandOver.problem(sim, true) == "" and GameState.replay == null and (sim.time < 12.0 and GameState.session.floors_cleared >= 1 or HandOver.promised(GameState.session, sim))

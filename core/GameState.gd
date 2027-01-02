@@ -347,6 +347,26 @@ func write_on_wall(text: String) -> Dictionary:
 	return _done(session.write_on_wall(text), "write_on_wall", [text])
 
 
+func note_floor(f: int, text: String) -> Dictionary:
+	return _done(session.note_floor(f, text), "note_floor", [f, text])
+
+
+func pin_map(f: int, x: int, y: int, text: String) -> Dictionary:
+	return _done(session.pin_map(f, x, y, text), "pin_map", [f, x, y, text])
+
+
+func unpin_map(f: int, i: int) -> Dictionary:
+	return _done(session.unpin_map(f, i), "unpin_map", [f, i])
+
+
+func take_short(f: int, on: bool) -> Dictionary:
+	return _done(session.take_short(f, on), "take_short", [f, on])
+
+
+func fit_camp(f: int, what: String) -> Dictionary:
+	return _done(session.fit_camp(f, what), "fit_camp", [f, what])
+
+
 func say_sorry() -> Dictionary:
 	return _done(session.say_sorry(), "say_sorry", [])
 

@@ -38,7 +38,7 @@ static func problem(sim: CombatSimulator) -> String:
 		return "One fire a floor. The smoke hangs for hours"
 	if not sim.in_it(1).is_empty() or sim.quiet < float(r["rest"]) or Explore.about_to_meet(sim):
 		return "Not with them so near"
-	if (sim.tour["seen"] as Array).size() < ceili(sim.bp.rooms.size() * float(r["from"])):
+	if Trodden.camp_near(sim).is_empty() and (sim.tour["seen"] as Array).size() < ceili(sim.bp.rooms.size() * float(r["from"])):
 		return "They do not know the land well enough yet"
 	return ""
 
@@ -58,7 +58,8 @@ static func risk(sim: CombatSimulator) -> float:
 	if not Explore.on(sim):
 		return 0.0
 	var n: int = _about(sim, Explore.middle(sim)).size()
-	return 0.0 if n == 0 else minf(float(table()["most"]), float(table()["risk"]) + float(table()["each"]) * n)
+	var safer: float = float(Trodden.things()["fence"]["risk"]) if Trodden.has(sim, "fence") else 1.0
+	return 0.0 if n == 0 else safer * minf(float(table()["most"]), float(table()["risk"]) + float(table()["each"]) * n)
 
 
 ## Whoever is least worn out sits up. How well they hear is how little weighs on them.
@@ -76,13 +77,17 @@ static func order(sim: CombatSimulator) -> Dictionary:
 	for u: CombatUnit in squad:
 		if _ears(u) > _ears(watch):
 			watch = u
-	var c: Dictionary = {"at": sim.bp.land.beside(Explore.middle(sim), watch.pos), "left": float(table()["takes"]), "watch": watch.uid, "a": -1, "b": -1, "scene": "", "told": false,
+	var old: Dictionary = Trodden.camp_near(sim)         # a fireplace of theirs from last time, and what has been brought there since
+	var c: Dictionary = {"at": old["at"] if not old.is_empty() else sim.bp.land.beside(Explore.middle(sim), watch.pos), "left": float(table()["takes"]), "watch": watch.uid, "a": -1, "b": -1, "scene": "", "told": false,
 		"comes": -1, "when": 0.0, "heard": sim.minds.chance(_ears(watch)), "over": false}
 	if sim.minds.chance(risk(sim)):
 		var near: Array[Dictionary] = _about(sim, c["at"])
 		near.sort_custom(func(p: Dictionary, q: Dictionary) -> bool: return sim.bp.land.metres(c["at"], sim.bp.land.sites[int(p["room"])]) < sim.bp.land.metres(c["at"], sim.bp.land.sites[int(q["room"])]))
 		c["comes"] = int(near[0]["no"])
 		c["when"] = sim.minds.range_f(0.5, float(table()["takes"]) * 0.6)
+	if not old.is_empty():
+		c["has"] = (old["has"] as Array).duplicate()
+		c["heard"] = bool(c["heard"]) or (c["has"] as Array).has("bell")
 	_scene(sim, c, squad, watch)
 	sim.tour["camp"] = c
 	Pot.put_on(sim)
@@ -129,14 +134,17 @@ static func tick(sim: CombatSimulator, dt: float) -> void:
 		return
 	var r: Dictionary = table()
 	var part: float = dt / float(r["takes"])
+	var there: Array = c.get("has", [])
+	var beds: float = float(Trodden.things()["beds"]["heal"]) if there.has("beds") else 1.0
+	var kettle: float = float(Trodden.things()["kettle"]["stress"]) if there.has("kettle") else 1.0
 	for u: CombatUnit in sim.in_it(0):
 		if u.pos.distance_to(c["at"]) > 4.0:
 			continue                     # still on their way to it
-		u.hp = minf(u.max_hp, u.hp + u.max_hp * float(r["heal"]) * part)
+		u.hp = minf(u.max_hp, u.hp + u.max_hp * float(r["heal"]) * beds * part)
 		u.wind = 100.0
 		u.bleed = 0.0
 		u.cold = maxf(0.0, u.cold - float(r["thaw"]) * dt)
-		u.hero.add_stress(-float(r["stress"]) * part)
+		u.hero.add_stress(-float(r["stress"]) * kettle * part)
 	c["left"] = float(c["left"]) - dt
 	if float(c["left"]) < float(r["takes"]) * 0.4:
 		Pot.serve(sim)

@@ -131,6 +131,10 @@ static func _good(r: Dictionary) -> float:
 ## What a floor is like today: Lore.mood, and what lives there.
 static func mood(s: GameSession, floor_num: int, mission: String = "") -> Dictionary:
 	var out: Dictionary = Lore.mood(s, floor_num, mission)
+	var left: Dictionary = Trodden.mood(s, floor_num, mission)
+	if not left.is_empty():
+		out = out.duplicate()
+		out["trodden"] = left
 	if mission != "" or SideDoors.is_door(floor_num) or _land(floor_num).is_empty():
 		return out
 	var w: Dictionary = {}

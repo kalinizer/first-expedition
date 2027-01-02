@@ -8,9 +8,9 @@ Audit of `docs/BUILD_LIST.md` against the code at commit `3a88ac2` (branch `agen
 
 | State | Count |
 |---|---|
-| done | 241 |
-| partly | 42 |
-| missing | 22 |
+| done | 247 |
+| partly | 38 |
+| missing | 20 |
 | blocked | 12 |
 | needs redesign | 0 |
 | total | 317 |
@@ -333,12 +333,12 @@ All 25 are size S in BUILD_LIST and are `partly` here. The list says only what i
 | 278 | More land after a won boss | done | Field, graveyard, jetty or lookout on won land, with use and people at them; x_outland, all four seen in client | 9 | core/world/HomePlan.gd, core/tower/BossMemory.gd | Win a boss; check new land appears |
 | 279 | Seasons, night lights and weather on what you built | done | core/world/Year.gd: four seasons of 7 days by seed, leaves, grass, ground, snow and falling petals/leaves on everything built; every day now has its own weather (it repeated daily before); lamps on built things seen at night; x_world_looks, x_newcomer, seen in client | 266 | core/endgame/Seasons.gd, render/world/Weather.gd, render/citadel/FacilityBuilder.gd | Turn on seasons; check lights at night |
 | 280 | A picture of your house from above, to share | done | ui/HousePicture.gd, button under Build; x_layout; seen in four worlds | 16 | render/citadel/ThreeTerraceCitadel.gd, ui/overlays/SettingsOverlay.gd | Take an overhead picture; check it saves |
-| 281 | A map of the Tower one can turn, with lights of cleared floors and names of who fell where | partly | ui/overlays/FloorMap.gd (210 lines) exists; turn, cleared-floor lights and names of the fallen not verified | 282 | ui/overlays/FloorMap.gd, ui/combat/LandMap.gd, core/tower/Taken.gd | Open the Tower map; check turn, lights and names |
-| 282 | The way to a floor drawn as the squad went it | missing | nothing found: searched route drawn, path drawn; core/combat/CombatUnit.gd:72 path_i is a pre-fight path | 281 | ui/overlays/FloorMap.gd, core/combat/Explore.gd, core/combat/Rewatch.gd | Finish a floor; open the map; check the walked route is drawn |
-| 283 | Notes of your own on the map | missing | nothing found: searched notes on map, annotate | 281 | ui/overlays/FloorMap.gd, core/GameSession.gd | Write a note on a floor; check it stays |
-| 284 | Short ways between floors that have to be opened from the other side | partly | core/tower/SideDoors.gd (278 lines) holds side doors; BUILD_LIST says side doors are cut for friends' build | 281 | core/tower/SideDoors.gd, ui/overlays/DoorScreen.gd, core/combat/Explore.gd | Open a side door from the other side; check the short way |
-| 285 | Camps that stay on a floor and can be fitted out | partly | core/combat/Camp.gd (225 lines) exists; fitting out and staying on a floor not verified | 296 | core/combat/Camp.gd, ui/overlays/ExpeditionOverlay.gd | Make a camp on a floor; check it stays and can take items |
-| 286 | Lands that change over weeks by what you did there | partly | core/combat/Lands.gd (119 lines) and core/world/Holdings.gd; change over weeks not verified | 9 | core/combat/Lands.gd, core/world/Holdings.gd, core/endgame/Seasons.gd | Act on a land for a week; check its state changes |
+| 281 | A map of the Tower one can turn, with lights of cleared floors and names of who fell where | done | ui/parts/TowerRound.gd: drawn Tower, drag to turn and climb, lit windows on won floors, names of the fallen cut in the wall; x_doors; seen at 1280x720 and 800x360 | 282 | ui/overlays/FloorMap.gd, ui/combat/LandMap.gd, core/tower/Taken.gd | Open the Tower map; check turn, lights and names |
+| 282 | The way to a floor drawn as the squad went it | done | core/tower/Trodden.gd step/after, ui/parts/GroundSketch.gd, GroundSheet.gd; x_trodden; seen in client | 281 | ui/overlays/FloorMap.gd, core/combat/Explore.gd, core/combat/Rewatch.gd | Finish a floor; open the map; check the walked route is drawn |
+| 283 | Notes of your own on the map | done | Trodden.note/pin/unpin, GroundSheet, flags on LandMap in the fight; x_trodden, x_server; seen in client | 281 | ui/overlays/FloorMap.gd, core/GameSession.gd | Write a note on a floor; check it stays |
+| 284 | Short ways between floors that have to be opened from the other side | done | Trodden.exists/_from_above: barred door on the floor above, opens a way in behind the last band at 70% pay; x_trodden 8 worlds; trapdoor model not seen in client | 281 | core/tower/SideDoors.gd, ui/overlays/DoorScreen.gd, core/combat/Explore.gd | Open a side door from the other side; check the short way |
+| 285 | Camps that stay on a floor and can be fitted out | done | Trodden.fit/_camp_after/_plunder, Camp.gd, ArenaView._old_camp: stays, four fittings; x_trodden; seen in client | 296 | core/combat/Camp.gd, ui/overlays/ExpeditionOverlay.gd | Make a camp on a floor; check it stays and can take items |
+| 286 | Lands that change over weeks by what you did there | done | Trodden._week/_changed: emptied, trusted, grown, one step a week, bands, finds, light and text; x_trodden; light not seen in client | 9 | core/combat/Lands.gd, core/world/Holdings.gd, core/endgame/Seasons.gd | Act on a land for a week; check its state changes |
 | 287 | Eating, drinking, mending, sharpening, washing, sleeping as movements with the thing in hand | partly | BUILD_LIST: half there; stations exist in core/ai/LobbyUtilityAI.gd; the hand movements not verified | 256 | core/ai/LobbyUtilityAI.gd, render/motion/Hands.gd, render/citadel/CitadelCrowd.gd | Watch each activity; check the object is in the hand |
 | 288 | Theories in the body: whoever thinks they are dead does not eat; whoever suspects you looks up | partly | core/world/WhyUs.gd holds theories; the body behaviour (not eating, looking up) not found | 287 | core/world/WhyUs.gd, core/ai/Casting.gd, render/citadel/CitadelCrowd.gd | Give a hero the theory; check the eating change |
 | 289 | A pencil drawing on the page of the dead: the last blow | missing | nothing found: searched pencil, drawing on page of dead; ui/overlays/LostPage.gd has no drawing | 16 | ui/overlays/LostPage.gd, core/combat/FightRecord.gd, render/Ink.gd | Kill a hero; check a drawing of the last blow appears |

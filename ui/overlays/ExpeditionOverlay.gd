@@ -151,6 +151,12 @@ func _about_floor(s: GameSession) -> Control:
 			c.add_child(_note("person", Taken.line(s, _floor), UiKit.RED))
 		if Cache.line(s, _floor) != "":
 			c.add_child(_note("drop", Cache.line(s, _floor), UiKit.PAPER))
+		if str(Trodden.of(s, _floor).get("note", "")) != "":
+			c.add_child(_note("person", "\"%s\"" % Trodden.of(s, _floor)["note"], UiKit.MARK))
+		for line: Array in Trodden.lines(s, _floor):
+			c.add_child(_note("eye", line[0], UiKit.EMBER if line[1] == "bad" else UiKit.GREEN if line[1] == "good" else UiKit.SOFT))
+		if Trodden.takes_short(s, _floor):
+			c.add_child(_note("door", "They take the short way down from Floor %d." % (_floor + 1), UiKit.GREEN))
 		if LeftBehind.line(s, _floor) != "":
 			c.add_child(_note("person", LeftBehind.line(s, _floor), UiKit.VIOLET))
 		if Nemesis.line(s, _floor) != "":

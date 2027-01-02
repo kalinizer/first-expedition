@@ -1,0 +1,41 @@
+{
+  "_note": "core/tower/Trodden.gd. What stays on a floor after a visit. line_step, reach: metres. days, fence_days: how long a camp is left alone. alone: days without a visit until a land grows over. killed, spared: what is needed in one week, halved every week. weighs: how many dead one spared life makes up for. short_pays: share of the reward when they come in by the short way.",
+  "rules": {"line_step": 1.4, "line_most": 260, "fell_most": 12, "door": 0.55, "short_pays": 0.7, "reach": 14.0, "note_long": 90, "pin_long": 40, "pins": 5,
+    "week": 7, "days": 10, "fence_days": 24, "alone": 14, "killed": 24, "spared": 4, "weighs": 5, "parley": 3},
+  "things": {
+    "fence": {"name": "A fence of stakes", "gold": 60, "scrap": 6, "does": "Half the risk at the fire, and it is left alone for longer", "risk": 0.5},
+    "beds": {"name": "Straw and blankets", "gold": 80, "scrap": 2, "does": "They heal half as much again", "heal": 1.5},
+    "kettle": {"name": "A kettle on a hook", "gold": 50, "scrap": 4, "does": "Twice as much stress falls off", "stress": 2.0},
+    "bell": {"name": "A line with tins on it", "gold": 30, "scrap": 5, "does": "Nobody reaches the fire unheard"}
+  },
+  "door": {"name": "A barred door", "takes": 2.6, "says": "It goes down. And it was barred from here."},
+  "stages": {
+    "emptied": {"name": "Hunted empty", "fewer": 1, "finds": -1, "how": "", "light": "emptied",
+      "line": "It is quiet here now. Fewer of them, and nothing worth taking: your people have been through too often.",
+      "news": "{land} has gone quiet. Whoever could leave has left."},
+    "trusted": {"name": "They know you", "fewer": 1, "find": "camp", "how": "good", "light": "trusted",
+      "line": "They know by now that your people do not kill everybody. One band keeps out of it, and somebody has left a fire laid.",
+      "news": "In {land} word goes round that some came home alive."},
+    "grown": {"name": "Grown over", "hidden": 1, "find": "chest", "how": "bad", "light": "grown",
+      "line": "Nobody has been here for weeks. It has grown over. Good to hide in, and things lie where they fell.",
+      "news": "{land} is growing over. Nobody has been there for two weeks."}
+  },
+  "text": {
+    "stays": "The fireplace on Floor {floor} stays. Whoever goes there again can use it.",
+    "gone": "Somebody has scattered the fireplace on Floor {floor}.",
+    "taken": "{what} is gone from the camp on Floor {floor}. Nobody had been there for too long.",
+    "opened": "On Floor {above} they lifted the bar off a door. It leads down to Floor {below}, right behind the last of them.",
+    "back": "{land} is as it was before.",
+    "barred": "Somewhere here is a door that leads down to Floor {below}. It can only be opened from this side.",
+    "camp": "Your camp still stands here.",
+    "no_short": "There is no short way to this floor yet",
+    "no_camp": "There is no camp there",
+    "has_it": "It is there already",
+    "they_are_there": "Not while they are fighting there",
+    "too_dear": "Needs {gold} gold and {scrap} scrap",
+    "not_seen": "Nobody has been there yet",
+    "empty": "There is nothing written on it",
+    "outside": "That is not on the map",
+    "full": "{n} marks are enough for one map"
+  }
+}

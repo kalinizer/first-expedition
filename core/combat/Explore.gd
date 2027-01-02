@@ -22,6 +22,8 @@ static func table() -> Dictionary:
 static func row(kind: String) -> Dictionary:
 	if kind == Taken.KIND:
 		return Taken.table()
+	if kind == Trodden.KIND:
+		return Trodden.table()["door"]
 	return Cache.table()["kinds"][kind] if (Cache.table()["kinds"] as Dictionary).has(kind) else table()["finds"][kind]
 
 
@@ -29,7 +31,7 @@ static func begin(sim: CombatSimulator) -> void:
 	if sim.bp.rooms.is_empty():
 		return
 	sim.tour = {"seen": [], "order": sim.bp.enemy_squad_definitions.map(func(w: Dictionary) -> int: return int(w["no"])), "aim": -1, "told": -1, "looked": [], "trail": [],
-		"finds": sim.bp.finds.map(func(f: Dictionary) -> Dictionary: return {"kind": f["kind"], "room": f["room"], "at": f["at"], "left": float(table()["finds"][f["kind"]]["takes"]), "by": ""})}
+		"finds": sim.bp.finds.map(func(f: Dictionary) -> Dictionary: return {"kind": f["kind"], "room": f["room"], "at": f["at"], "left": float(row(f["kind"])["takes"]), "by": ""})}
 	for a: Dictionary in sim.bp.arms:
 		sim.ground_weapons.append({"kind": Grab.FLASK if a["look"] == Grab.FLASK else Tables.table("floors_1_20")["scavenged"][a["look"]]["kind"], "look": a["look"], "pos": a["pos"]})
 	sim.tour["heights"] = true
@@ -173,6 +175,7 @@ static func tick(sim: CombatSimulator, dt: float) -> void:
 static func _look(sim: CombatSimulator) -> void:
 	var l: Country = sim.bp.land
 	var looked: Array = sim.tour["looked"]
+	Trodden.step(sim)
 	for u: CombatUnit in sim.in_it(0):
 		var square: int = floori(u.pos.y / TRAIL) * 1000 + floori(u.pos.x / TRAIL)
 		if not (sim.tour["trail"] as Array).has(square):

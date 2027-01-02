@@ -106,3 +106,10 @@ From one round of searching the web on 31 December 2026. These are reports and p
 ## Weight and steps (section N)
 - **`render/motion/Footwork.gd`**: near a foe people walk sideways and backwards and keep looking at them; standing, the weight goes from one leg to the other; the chest breathes, held during a blow; a free hand finds the wall somebody badly hurt stands by, or the shoulder of whoever is next to them. Only to be seen.
 - **`Strings.turns`** in the rules: when whoever was meant falls before the blow comes, it goes on to somebody else within reach, once. Both sides do it, bosses do not.
+
+## Map and floors (section P)
+- **`core/tower/Trodden.gd`, `data/trodden.json`** keep what stays of a visit: the way the squad went (a point every 1.4 m), who fell where, the fireplace, notes and up to five marks. It goes into a fight as `mood["trodden"]`, so a replay sees the floor as it was then. Only won floors are changed by it; a first climb is as it always was.
+- **Short ways**: between about half the floors there is a barred door that only opens from the upper one. Afterwards a visit to the lower floor can begin right behind its last band, for 70% of the pay.
+- **Camps** stay where the fire was and take four things: fence, beds, kettle, a line with tins. Left alone for ten days (24 with a fence), one thing goes, in the end the place.
+- **Lands over weeks**: hunted empty, they know you, grown over. One step every seven days, from how many were killed or spared and how long nobody came. It changes one band, one find, the light and what is said at the door.
+- **Pages**: `TowerRound` (drag to turn and climb), `GroundSheet` with `GroundSketch` (the map, notes, marks, short way, camp).

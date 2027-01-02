@@ -1,16 +1,12 @@
 class_name FloorMap extends Sheet
-## The Tower cut open: every floor, who died on it, and what is known about the chosen one.
+## The Tower from outside, to be turned: every floor, who died on it, and what is known about the chosen one.
 ## Opened from the name of the floor on the expedition page, and it leads back there.
 
 signal picked(floor_num: int)
 
-const TALL: float = 48.0
-const NARROWER: float = 6.0               # each floor is this much narrower than the one under it
-
 var at: int = 1
 var _left: VBoxContainer
-var _tower: VBoxContainer
-var _scroll: ScrollContainer
+var _tower: TowerRound
 var _beside: VBoxContainer                # the side doors of the day, under the stairs
 
 
@@ -23,10 +19,13 @@ static func make(floor_num: int) -> FloorMap:
 func _ready() -> void:
 	setup("How far up are you?", 1.0, 1.0, true, "tower")
 	_left = UiKit.col([], 8)
-	_tower = UiKit.col([], 3)
-	_scroll = UiKit.scroll(_tower)
+	_tower = TowerRound.new()
+	_tower.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_tower.chosen.connect(func(f: int) -> void:
+		at = f
+		_show())
 	_beside = UiKit.col([], 3)
-	var cols: HBoxContainer = UiKit.row([UiKit.grow(_left, 0.9), UiKit.hairline(true), UiKit.grow(UiKit.col([_scroll, _beside], 6))], 16)
+	var cols: HBoxContainer = UiKit.row([UiKit.grow(_left, 0.9), UiKit.hairline(true), UiKit.grow(UiKit.col([_tower, _beside], 6))], 16)
 	cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.add_child(cols)
 	_show()
@@ -38,14 +37,16 @@ func _ready() -> void:
 func _find() -> void:
 	await get_tree().process_frame
 	if is_inside_tree():
-		_scroll.scroll_vertical = roundi((TowerGenerator.top_floor() - at) * (TALL + 3.0) - _scroll.size.y / 2.0 + TALL / 2.0)
+		_tower.show_floor(at, true)
 
 
 func _show() -> void:
 	var s: GameSession = GameState.session
-	UiKit.clear(_tower)
-	for f: int in range(TowerGenerator.top_floor(), 0, -1):
-		_tower.add_child(_floor(s, f))
+	var rows: Array[Dictionary] = []
+	for f: int in range(1, TowerGenerator.top_floor() + 1):
+		rows.append(_floor(s, f))
+	_tower.at = at if not SideDoors.is_door(at) else 0
+	_tower.fill(rows)
 	UiKit.clear(_beside)
 	if SideDoors.unlocked(s):
 		_doors(s)
@@ -111,41 +112,29 @@ static func lost_on(s: GameSession, f: int) -> Array[Dictionary]:
 	return s.memorial.fallen.filter(func(row: Dictionary) -> bool: return int(row.get("floor", 0)) == f)
 
 
-func _floor(s: GameSession, f: int) -> Control:
+## What the drawing has to know of a floor, see TowerRound.
+func _floor(s: GameSession, f: int) -> Dictionary:
 	var row: Dictionary = Tables.table("floors_1_20")["floors"][str(f)]
 	var open: bool = f <= s.highest_open_floor()
-	var ink: Color = UiKit.TEXT if open else UiKit.FAINT
-	var number: Label = UiKit.label(str(f), 20, UiKit.MARK if f == at else ink, "mono")
-	number.custom_minimum_size.x = 28
-	var line: HBoxContainer = UiKit.row([number, UiKit.fit(str(row["name"]) if open else "Nobody has seen it", 17, ink, "strong")], 8)
+	var signs: Array = []
 	if s.lived and not Errands.on(s, f).is_empty():             # somebody asked for something up there
-		line.add_child(UiKit.glyph("hand", 17, UiKit.GOLD))
+		signs.append(["hand", UiKit.GOLD])
 	if Moves.line(s, f) != "":                                   # and somebody has plans for it
-		line.add_child(UiKit.glyph("eye", 17, UiKit.EMBER))
+		signs.append(["eye", UiKit.EMBER])
 	if not Echo.at(s, f).is_empty():                             # one they have beaten stands there again
-		line.add_child(UiKit.glyph("again", 17, UiKit.VIOLET))
+		signs.append(["again", UiKit.VIOLET])
 	if not ToldBoss.at(s, f, "").is_empty():                     # and what is told about one of them
-		line.add_child(UiKit.glyph("crown", 17, UiKit.VIOLET))
+		signs.append(["crown", UiKit.VIOLET])
 	if not TestRooms.at(s, f).is_empty():
-		line.add_child(UiKit.glyph("door", 17, UiKit.VIOLET))
+		signs.append(["door", UiKit.VIOLET])
+	if Trodden.takes_short(s, f):
+		signs.append(["door", UiKit.GREEN])
+	if Trodden.of(s, f).has("camp"):
+		signs.append(["flare", UiKit.GOLD])
 	if row["mode"] == "Boss":
-		line.add_child(UiKit.glyph("crown", 17, UiKit.GOLD if open else UiKit.FAINT))
-	var dead: int = lost_on(s, f).size()
-	if dead > 0:
-		line.add_child(UiKit.glyph("skull", 17, UiKit.PAPER))
-		line.add_child(UiKit.label(str(dead), 15, UiKit.PAPER, "mono"))
-	elif f <= s.floors_cleared:
-		line.add_child(UiKit.glyph("check", 17, UiKit.SOFT))
-	for c: Control in line.get_children():
-		c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var b: Button = UiKit.line_button(line, f == at, func() -> void:
-		at = f
-		_show(), TALL)
-	b.disabled = not open
-	for state: String in ["normal", "hover", "disabled"]:          # a storey is a block, not a line in a list
-		b.add_theme_stylebox_override(state, UiKit.box(Color(UiKit.MARK, 0.16) if f == at else UiKit.RAISED if state == "hover" else UiKit.CARD if open else UiKit.SLATE,
-			UiKit.MARK if f == at else UiKit.LINE, 1, 10.0, 0))
-	return UiKit.pad(b, (f - 1) * NARROWER, 0, (f - 1) * NARROWER, 0)
+		signs.append(["crown", UiKit.GOLD if open else UiKit.FAINT])
+	var dead: Array = lost_on(s, f).map(func(d: Dictionary) -> String: return str(d["name"]).get_slice(" ", 0))
+	return {"name": row["name"], "open": open, "won": f <= s.floors_cleared, "dead": dead, "signs": signs if open else []}
 
 
 ## What is known: the ground, what was met there, what it pays, and who stayed.
@@ -155,6 +144,7 @@ func _about(s: GameSession) -> void:
 	var level: String = ", level %d" % int(row["level"]) if row.has("level") else ""
 	c.add_child(UiKit.col([UiKit.fit(str(row["name"]), 30, UiKit.TEXT, "title"), UiKit.fit("Floor %d. %s%s" % [at, row["mode"], level], 15, UiKit.SOFT)], -2))
 	c.add_child(UiKit.para(str(row["intro"]), 15))
+	_kept(s, c)
 	var asked: Dictionary = Errands.on(s, at) if s.lived else {}
 	if not asked.is_empty():
 		c.add_child(UiKit.section(Annals.words("asked")))
@@ -208,3 +198,17 @@ static func seen(f: int) -> Array[String]:
 				if not out.has(name_of):
 					out.append(name_of)
 	return out
+
+
+## Your own note, and the map of it if anybody has come back with one.
+func _kept(s: GameSession, c: VBoxContainer) -> void:
+	var kept: Dictionary = Trodden.of(s, at)
+	if str(kept.get("note", "")) != "":
+		c.add_child(UiKit.para("\"%s\"" % kept["note"], 16, UiKit.MARK))
+	for line: Array in Trodden.lines(s, at):
+		c.add_child(UiKit.para(line[0], 15, UiKit.EMBER if line[1] == "bad" else UiKit.GREEN if line[1] == "good" else UiKit.SOFT))
+	if kept.has("way") and s.floor_preview(at).land != null:
+		c.add_child(UiKit.button("The way they went", "", func() -> void:
+			var g: GroundSheet = GroundSheet.make(at)
+			add_child(g)
+			g.closed.connect(_show), "tower"))
