@@ -37,7 +37,8 @@ def finished(name, parts):
     for mat, tri, nor in parts:
         cr = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0]); tri, nor = tri[np.linalg.norm(cr, axis=1) > 1e-9], nor[np.linalg.norm(cr, axis=1) > 1e-9]
         v, n = tri.reshape(-1, 3), nor.reshape(-1, 3); free = carve.sky(v, n, every, rays=12, reach=.10)[1]
-        d = (DYE[mat.rstrip("~*")] + .5) / 16; rows.append(np.concatenate([v, n, np.full((len(v), 2), d), np.full((len(v), 1), .5 / 16), np.clip(.35 + .75 * free, 0, 1)[:, None]], 1))
+        straw = name == "wo_courts_hat" and mat == "hessian"          # a colour of its own, which no dye changes: third number 2, see star_fight.gdshader
+        d = (0 if straw else DYE[mat.rstrip("~*")]) / 16 + .5 / 16; rows.append(np.concatenate([v, n, np.full((len(v), 2), d), np.full((len(v), 1), (2.5 if straw else .5) / 16), np.clip(.35 + .75 * free, 0, 1)[:, None]], 1))
     one, back = np.unique(np.round(np.concatenate(rows), 4), axis=0, return_inverse=True); return one.astype("<f4"), back.ravel().astype("<u4"), every
 
 

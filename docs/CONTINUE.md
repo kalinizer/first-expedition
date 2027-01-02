@@ -68,3 +68,10 @@ Pushing, publishing, downloads, accounts with any service, anything reachable fr
 - **Met on the way up, and no fight**: `data/met.json` beside the three old ones, `core/combat/Surprise.gd`. "shows" puts pieces there, "or" lets a way turn out differently. Look at one: `met <key>` in a Drive plan.
 - **What a people puts up at home**: `Peoples.at_home`, pieces `ho_<people>_<gate|lamp|water|shrine>` from `tools/world/carved/homes.sculta`, placed by `HouseholdView`.
 - **Worn pieces** `tools/figures/worn/worn.sculta`: modelled, not in the game yet.
+
+## Hats, plates and ornaments from home
+
+`tools/figures/worn/worn.sculta` is the source, `tools/figures/worn.py` bakes it into `assets/star/worn.glb` and `worn.json`, `render/star/Worn.gd` hangs each piece on one bone,
+on the copy that fights and on the detailed one. `worn.json` holds how far the inside of each hat is in every direction, and hair is pressed to that. Who has what: `adorns` and
+`adorned` in `data/peoples.json`, decided once when somebody comes (`GameSession._welcome`), kept in their `visual`. Plates of a people replace the plain ones only where rank has given
+plates, so rank can still be read. Masks that hide a face were carved and are left out on purpose. Pictures: `tests/ClothesSheet.gd` and `tools/hero/Shots.gd`. Tests: `x_worn`, `x_folk`.

@@ -28,8 +28,9 @@ func run() -> void:
 	check(not t.contains("!") and not t.contains(";") and not t.contains("~"), "and has none of the signs that LiveFigures cuts at")
 
 	# every choice has something to show
-	var fine: Dictionary = _names(StarLook.AT + "man.glb")
-	var light: Dictionary = _names(StarLook.AT + "star.glb")
+	var fine: Dictionary = _names(StarLook.AT + "man.glb").merged(_names(StarLook.folk_file(false, false)))          # what comes from home has a file of its own
+	var light: Dictionary = _names(StarLook.AT + "star.glb").merged(_names(StarLook.folk_file(false, true)))
+	var carved: Dictionary = _names(Worn.FILE)          # one file for both bodies and both copies
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = 7
 	var missing: Dictionary = {}
@@ -38,6 +39,9 @@ func run() -> void:
 		if StarLook.read(StarLook.text(one)) != one:
 			missing["unreadable"] = true
 		for p: String in StarLook.pieces(one) + ["wear_sword_" + StarLook.pick(one, "sword")]:
+			if p.begins_with("worn:"):
+				if not carved.has(p.get_slice(":", 1)): missing[p] = true
+				continue
 			if not fine.has(p): missing["fine " + p] = true
 			if not light.has(p): missing["light " + p] = true
 	same(missing.keys(), [], "everything that can be chosen is there, detailed and light")
@@ -76,16 +80,16 @@ func run() -> void:
 	StarLook.put(d, "body", 1)
 	check(StarLook.hers(d) and StarLook.home(d) != StarLook.AT, "a woman is not a man in a wig")
 	missing = {}
-	for of_hers: Array in [["fine ", _names(StarLook.home(d) + "man.glb")], ["light ", _names(StarLook.home(d) + "star.glb")]]:
+	for of_hers: Array in [["fine ", _names(StarLook.home(d) + "man.glb").merged(_names(StarLook.folk_file(true, false)))], ["light ", _names(StarLook.home(d) + "star.glb").merged(_names(StarLook.folk_file(true, true)))]]:
 		for i: int in 200:
 			for p: String in StarLook.pieces(StarLook.shaken(d, 1.0, rng)):
-				if not (of_hers[1] as Dictionary).has(p): missing[of_hers[0] + p] = true
+				if not (carved.has(p.get_slice(":", 1)) if p.begins_with("worn:") else (of_hers[1] as Dictionary).has(p)): missing[of_hers[0] + p] = true
 	same(missing.keys(), [], "everything that can be chosen is there for her, detailed and light")
 	same(_joints(StarLook.home(d) + "man.glb"), _joints(StarLook.home(d) + "star.glb"), "both copies of her have the same bones")
 	for sword: String in StarRoom.STANCES:
 		check(StarFigure.stances(true).has(StarRoom.STANCES[sword]), "there is a way for her to stand with %s" % sword)
 	# her pictures are squeezed for the card as his are: uncompressed, one fight with a woman in it costs a phone 150 MB more
-	for picture: String in ["wear", "wear_n", "skin", "face", "small_wear", "small_face"]:
+	for picture: String in ["wear", "wear_n", "skin", "face", "small_wear", "small_face", "folk_wear", "folk_wear_n", "folk_small"]:
 		check((load(StarLook.home(d) + picture + ".png") as Texture2D).get_image().is_compressed(), "her %s is compressed" % picture)
 	StarLook.put(d, "body", 0)
 
@@ -100,6 +104,7 @@ func run() -> void:
 	var genes: PackedByteArray = Dna.of(who.visual)
 	var before: String = JSON.stringify(who.to_dict())
 	var fight: String = _fight(s, who)
+	check(fight.contains("|"), "there is a fight to compare", fight.left(60))
 	check(not s.dress_up(who.hero_id, "nonsense")["ok"] and JSON.stringify(who.to_dict()) == before, "nonsense changes nothing")
 	check(not s.dress_up("nobody", t)["ok"], "nor does a stranger")
 	check(s.dress_up(who.hero_id, StarLook.text(StarLook.dressed(d, StarLook.SETS["Ashen"])))["ok"], "somebody can be dressed")
@@ -151,7 +156,9 @@ func _born() -> void:
 		seen.append(StarLook.text(StarLook.of(h.visual, h.star_rank)))
 		var layers: Array[String] = ModularSpriteAssembler.hero_layers(h.visual, h.star_rank, false)
 		var sewn: Array[String] = LiveFigures.pieces_of(LiveFigures.kind_of(layers), layers, Carriage.cut(h))
-		check(["wear_under", "wear_trousers", "wear_boots"].all(func(p: String) -> bool: return sewn.has(p)) and (sewn.has("wear_coat") or sewn.has("wear_vest")), "%s is dressed" % h.given_name())
+		var home: String = str(h.visual.get("folk", "none"))
+		var whole: Array = ["wear_under", "wear_trousers", "wear_boots"] if home == "none" else ["wear_boots", "folk_kimono_legs" if home == "kimono" else "wear_trousers"] + StarLook.FOLK_PARTS[home]
+		check(whole.all(func(p: String) -> bool: return sewn.has(p)) and (home != "none" or sewn.has("wear_coat") or sewn.has("wear_vest")), "%s is dressed" % h.given_name())
 	same(JSON.stringify(s.to_dict()), before, "looking at people changes nothing in a save")
 	var again: GameSession = GameSession.from_dict(JSON.parse_string(before))
 	LiveFigures._cuts.clear()          # as after a restart
@@ -311,6 +318,7 @@ static func _names(path: String) -> Dictionary:
 ## What happened in twenty seconds of a fight, as one line of numbers.
 static func _fight(s: GameSession, who: HeroData) -> String:
 	var copy: GameSession = GameSession.from_dict(JSON.parse_string(JSON.stringify(s.to_dict())))
+	calm(copy)          # or somebody refuses, and two times no fight is the same as well
 	var squad: Array[String] = [who.hero_id]
 	for h: HeroData in copy.heroes:
 		if not squad.has(h.hero_id) and squad.size() < 5:

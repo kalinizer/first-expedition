@@ -16,6 +16,11 @@ var armed: bool = true                     # with the sword in their hand
 var _meshes: Dictionary = {}               # name -> MeshInstance3D
 var _cloth: ShaderMaterial
 var _shirt: ShaderMaterial
+var _home: ShaderMaterial                  # what is worn where they come from, with pictures of its own. Loaded when somebody wears it
+var _carved: ShaderMaterial                # hats and plates, see Worn
+var _hung: Array[Node] = []
+var _loose: Dictionary = {}                # hair -> its mesh without a hat
+static var _flat: Dictionary = {}          # and under one
 var _plain: ShaderMaterial                 # what is worn under the coat has no line round it: it would show through
 var _hair: ShaderMaterial
 var _cap: ShaderMaterial
@@ -104,7 +109,87 @@ func _build() -> void:
 			m.lod_bias = 1000.0                # a coarser eyeball would come through the iris
 			m.material_override.render_priority = {"white": 0, "mouth": 0, "iris": 1, "shine": 2}.get(n, 3)          # all of it is see-through, so the order is not left to chance
 	(_meshes["wear_under"] as MeshInstance3D).material_override = _plain
+	_home = null
+	_hung.clear()                            # they went with the old bones
+	_loose.clear()
 	wear(look)
+
+
+## Hats, plates and ornaments, each on its bone, and the hair pressed under a hat.
+func _hang(d: PackedByteArray) -> void:
+	var k: LiveFigures.Kind = LiveFigures._kind("star_her" if _her else "star")
+	var on: Array[String] = StarLook.pieces(d)
+	for t: Node in _hung:
+		t.queue_free()
+	_hung.clear()
+	for p: String in on:
+		if not p.begins_with("worn:"):
+			continue
+		if _carved == null:                 # the same cloth without a picture: one even patch of it
+			_carved = _make("star_cloth", {"paint": _patch(Color(0.52, 0.0, 0.5, 1.0)), "bumps": _patch(Color(0.5, 0.5, 1.0))}, Color("12101a"))
+		var a: Array = Worn.sewn(k, p, Worn.under(k, on, p))
+		var bone: String = Worn.bone_of(p)
+		var back: Transform3D = Worn.rest_of(k, bone).affine_inverse()
+		a[Mesh.ARRAY_VERTEX] = back * (a[Mesh.ARRAY_VERTEX] as PackedVector3Array)
+		var normal: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+		var along: PackedFloat32Array = []
+		for i: int in normal.size():
+			normal[i] = back.basis * normal[i]
+			var t: Vector3 = normal[i].cross(Vector3.UP if absf(normal[i].y) < 0.9 else Vector3.RIGHT).normalized()
+			along.append_array([t.x, t.y, t.z, 1.0])
+		a[Mesh.ARRAY_NORMAL] = normal
+		a[Mesh.ARRAY_TANGENT] = along
+		a[Mesh.ARRAY_BONES] = null
+		a[Mesh.ARRAY_WEIGHTS] = null
+		var mesh: ArrayMesh = ArrayMesh.new()
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+		var held: BoneAttachment3D = BoneAttachment3D.new()
+		held.bone_name = bone
+		bones.add_child(held)
+		var m: MeshInstance3D = MeshInstance3D.new()
+		m.mesh = mesh
+		m.material_override = _carved
+		held.add_child(m)
+		_hung.append(held)
+	var head: String = StarLook.pick(d, "headgear")
+	for n: String in ["hair_" + StarLook.pick(d, "hair"), "cap"]:
+		if not _meshes.has(n):
+			continue
+		var m: MeshInstance3D = _meshes[n]
+		if not _loose.has(n):
+			_loose[n] = m.mesh
+		var key: String = "%s|%s|%s" % [n, head, _her]
+		if head != "none" and Worn.here() and not _flat.has(key):
+			var flat: ArrayMesh = ArrayMesh.new()
+			for i: int in (_loose[n] as ArrayMesh).get_surface_count():
+				flat.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, Worn.pressed(k, (_loose[n] as ArrayMesh).surface_get_arrays(i), head))
+			_flat[key] = flat
+		m.mesh = _flat.get(key, _loose[n])
+
+
+static func _patch(c: Color) -> ImageTexture:
+	var i: Image = Image.create(4, 4, false, Image.FORMAT_RGBA8)
+	i.fill(c)
+	return ImageTexture.create_from_image(i)
+
+
+## Hangs the clothes from home on the same bones.
+func _bring_home() -> void:
+	_home = _make("star_cloth", {"paint": _pic("folk_wear"), "bumps": _pic("folk_wear_n")}, Color("12101a"))
+	var file: String = StarLook.folk_file(_her, false)
+	if not _scenes.has(file):
+		_scenes[file] = load(file)
+	var guest: Node = (_scenes[file] as PackedScene).instantiate()
+	for m: MeshInstance3D in guest.find_children("*", "MeshInstance3D", true, false):
+		m.get_parent().remove_child(m)
+		m.owner = null
+		bones.add_child(m)
+		m.skeleton = NodePath("..")
+		m.material_override = _skin if String(m.name).begins_with("skin_") else _home
+		m.lod_bias = 2.0
+		m.extra_cull_margin = 1.0
+		_meshes[String(m.name)] = m
+	guest.free()
 
 
 ## The sword lies in the hand as it does on the copy that fights, see Hands.
@@ -127,12 +212,16 @@ func wear(d: PackedByteArray) -> void:
 		_build()
 		return
 	var on: Array[String] = StarLook.pieces(d)
+	if StarLook.pick(d, "folk") != "none" and _home == null:
+		_bring_home()
 	if armed:
 		on.append("wear_sword_" + StarLook.pick(d, "sword"))
+	_hang(d)
 	for n: String in _meshes:
 		(_meshes[n] as MeshInstance3D).visible = on.has(n)
 	_mouth()
-	for m: ShaderMaterial in [_cloth, _shirt, _plain]:
+	for m: ShaderMaterial in [_cloth, _shirt, _plain, _home, _carved]:
+		if m == null: continue
 		StarLook.dye(m, d)
 		m.set_shader_parameter("awake", awake)
 	var lit: PackedColorArray = (_cloth.get_shader_parameter("dye") as PackedColorArray).duplicate()
@@ -143,7 +232,7 @@ func wear(d: PackedByteArray) -> void:
 	_shirt.set_shader_parameter("dye", lit)
 	_shirt.set_shader_parameter("dye_dark", dark)
 	for side: String in ["l", "r"]:
-		(_meshes["wear_sleeve_" + side] as MeshInstance3D).material_override = _shirt if StarLook.pick(d, "top") == "vest" else _cloth
+		(_meshes["wear_sleeve_" + side] as MeshInstance3D).material_override = _shirt if StarLook.pick(d, "top") == "vest" and StarLook.pick(d, "folk") == "none" else _cloth
 	var hair: Color = StarLook.color(d, "hair_color")
 	for m: ShaderMaterial in [_hair, _cap]:
 		m.set_shader_parameter("color", hair)

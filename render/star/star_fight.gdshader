@@ -5,6 +5,7 @@ render_mode cull_disabled, specular_disabled, shadows_disabled, alpha_to_coverag
 // eye, 14 hair, 15 brows, 2 what a life has left on them (R: 0 linen, 1 the colour of whoever had it, 2 a scar), see LiveMarks), A how open it is to the sky. UV -1: no picture, only the dye.
 #include "res://render/shaders/live_common.gdshaderinc"
 uniform sampler2D clothes : filter_linear_mipmap, repeat_disable;
+uniform sampler2D clothes_home : filter_linear_mipmap, repeat_disable;      // of what is worn where they come from: UV.x from 1 on, and from 2 on with a back in the colour of the lining, see tools/hero/folk.py
 uniform sampler2D face_art : source_color, filter_linear_mipmap, repeat_disable;
 uniform vec3 dye[8] : source_color;
 uniform vec3 dye_dark[8] : source_color;
@@ -72,10 +73,15 @@ void fragment() {
 	float a = 1.0;
 	float much = 0.7;
 	if (how == 0.0) {
-		vec4 p = UV.x < 0.0 ? vec4(0.52, 0.0, 0.5, 1.0) : texture(clothes, UV);
+		vec4 p = UV.x < 0.0 ? vec4(0.52, 0.0, 0.5, 1.0) : UV.x >= 1.0 ? textureGrad(clothes_home, UV - vec2(floor(UV.x), 0.0), dFdx(UV), dFdy(UV)) : textureGrad(clothes, UV, dFdx(UV), dFdy(UV));
 		int i = int(what.r);
 		int j = int(what.g);
 		float m = smoothstep(0.35, 0.65, p.g);
+		if (UV.x >= 2.0 && FRONT_FACING == (mirrored > 0.5)) {
+			i = 2;
+			m = 0.0;
+			p.a = 1.0;
+		}
 		vec3 base = mix(dye[i], dye[j], m);
 		vec3 dark = mix(dye_dark[i], dye_dark[j], m);
 		base *= 1.0 - 0.28 * dot(base, vec3(0.3, 0.5, 0.2));

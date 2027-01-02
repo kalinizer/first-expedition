@@ -21,7 +21,17 @@ const FIELDS: Array = [
 	["body", "", "", "pick", ["man", "woman"]],          # belongs to who they are, so no page offers it
 	["beard", "Face", "Beard", "pick", ["none", "stubble", "tache", "goatee", "short", "full"]], ["years", "Face", "Years", "pick", ["young", "grown", "old"]], ["skin_mark", "Face", "On the skin", "pick", ["nothing", "freckles", "burn"]],
 	["grey", "", "", "pick", ["0", "1", "2", "3", "4"]],          # what life took, see Toll. No page offers it either
+	["folk", "Outfit", "From home", "pick", ["none", "robe", "kimono", "barong", "norse"]],          # what is worn where they come from, instead of a coat or a vest. See FOLK and tools/hero/folkwear.py
+	["headgear", "Outfit", "On the head", "pick", Worn.HEADS], ["plates", "Outfit", "Kind of plates", "pick", Worn.PLATES], ["token", "Outfit", "Ornament", "pick", Worn.TOKENS],          # carved things from home, see Worn
 ]
+## What somebody in clothes from home still wears of the rest. Those clothes are whole: they bring their own sleeves, and whatever would lie inside of them is left out.
+const FOLK: Dictionary = {
+	"robe": ["under", "trousers", "boots", "shoulders", "cape", "gloves"],
+	"kimono": ["boots", "shoulders", "cape", "gloves"],
+	"barong": ["trousers", "boots", "shoulders", "knees", "cape", "gloves"],
+	"norse": ["under", "trousers", "boots", "sleeves", "bracers", "knees", "belt", "gloves"],
+}
+const FOLK_PARTS: Dictionary = {"robe": ["folk_robe", "folk_robe_sleeve_l", "folk_robe_sleeve_r"], "kimono": ["folk_kimono", "folk_kimono_sleeve_l", "folk_kimono_sleeve_r", "folk_kimono_legs"], "barong": ["folk_barong", "folk_barong_wrap", "skin_chest"], "norse": ["folk_norse", "folk_norse_fur"]}
 const HAIRS: Array = ["17161d", "2a2530", "3d2a22", "6b452c", "a8743c", "dcb878", "ece6da", "b9c2d6", "8a1f2a", "c4523a", "26335f", "4a6fb4", "2f6a68", "5b3a82", "c98aa8", "6c7a4a"]
 const SKINS: Array = ["ffffff", "fff0e2", "f6dcc4", "e6bf9c", "c99672", "9c6a4e", "734a3a"]
 const EYES: Array = ["5a9be0", "3fae9c", "6fb04a", "d9a23a", "a8623a", "c63a42", "9a6ad8", "8c98a8", "3a3a46", "e88ab0"]
@@ -35,11 +45,11 @@ const FEELS: Dictionary = {"smile": "smile", "angry": "angry", "sad": "sad", "wi
 const OPENS: Array[String] = ["open", "joy", "angry", "wide"]          # the faces with parted lips. With any other the teeth are not drawn: they would come through lips that somebody has higher or lower
 ## Whole outfits to begin from. Only what they name changes, so a face stays the face it was.
 const SETS: Dictionary = {
-	"Vanguard": {"top": 0, "tails": 1, "cape": 1, "shoulders": 1, "bracers": 2, "harness": 1, "knees": 1, "gloves": 1, "belt": 1, "main": 11, "second": 1, "lining": 8, "leather": 0, "metal": 4, "under": 2, "steel": 3, "finish": 0, "sword": 0, "glow": 2, "ears": 1, "circlet": 0, "patch": 0},
-	"Ashen": {"top": 0, "tails": 1, "cape": 0, "shoulders": 3, "bracers": 3, "harness": 0, "knees": 1, "gloves": 1, "belt": 1, "main": 1, "second": 6, "lining": 7, "leather": 1, "metal": 1, "under": 1, "steel": 3, "finish": 1, "sword": 1, "glow": 1, "ears": 0, "circlet": 0, "patch": 1},
-	"Dawn": {"top": 0, "tails": 1, "cape": 1, "shoulders": 3, "bracers": 3, "harness": 1, "knees": 1, "gloves": 1, "belt": 1, "main": 4, "second": 13, "lining": 12, "leather": 3, "metal": 0, "under": 3, "steel": 5, "finish": 2, "sword": 0, "glow": 2, "ears": 1, "circlet": 1, "patch": 0},
-	"Wayfarer": {"top": 1, "tails": 0, "cape": 0, "shoulders": 0, "bracers": 2, "harness": 1, "knees": 0, "gloves": 1, "belt": 1, "main": 10, "second": 5, "lining": 8, "leather": 2, "metal": 6, "under": 11, "steel": 2, "finish": 0, "sword": 2, "glow": 3, "ears": 0, "circlet": 0, "patch": 0},
-	"Masque": {"top": 1, "tails": 1, "cape": 1, "shoulders": 0, "bracers": 0, "harness": 0, "knees": 0, "gloves": 1, "belt": 1, "main": 14, "second": 1, "lining": 15, "leather": 1, "metal": 4, "under": 1, "steel": 1, "finish": 2, "sword": 2, "glow": 4, "ears": 1, "circlet": 1, "patch": 0},
+	"Vanguard": {"top": 0, "tails": 1, "cape": 1, "shoulders": 1, "bracers": 2, "harness": 1, "knees": 1, "gloves": 1, "belt": 1, "main": 11, "second": 1, "lining": 8, "leather": 0, "metal": 4, "under": 2, "steel": 3, "finish": 0, "sword": 0, "glow": 2, "ears": 1, "circlet": 0, "patch": 0, "folk": 0, "headgear": 0, "plates": 0, "token": 0},
+	"Ashen": {"top": 0, "tails": 1, "cape": 0, "shoulders": 3, "bracers": 3, "harness": 0, "knees": 1, "gloves": 1, "belt": 1, "main": 1, "second": 6, "lining": 7, "leather": 1, "metal": 1, "under": 1, "steel": 3, "finish": 1, "sword": 1, "glow": 1, "ears": 0, "circlet": 0, "patch": 1, "folk": 0, "headgear": 0, "plates": 0, "token": 0},
+	"Dawn": {"top": 0, "tails": 1, "cape": 1, "shoulders": 3, "bracers": 3, "harness": 1, "knees": 1, "gloves": 1, "belt": 1, "main": 4, "second": 13, "lining": 12, "leather": 3, "metal": 0, "under": 3, "steel": 5, "finish": 2, "sword": 0, "glow": 2, "ears": 1, "circlet": 1, "patch": 0, "folk": 0, "headgear": 0, "plates": 0, "token": 0},
+	"Wayfarer": {"top": 1, "tails": 0, "cape": 0, "shoulders": 0, "bracers": 2, "harness": 1, "knees": 0, "gloves": 1, "belt": 1, "main": 10, "second": 5, "lining": 8, "leather": 2, "metal": 6, "under": 11, "steel": 2, "finish": 0, "sword": 2, "glow": 3, "ears": 0, "circlet": 0, "patch": 0, "folk": 0, "headgear": 0, "plates": 0, "token": 0},
+	"Masque": {"top": 1, "tails": 1, "cape": 1, "shoulders": 0, "bracers": 0, "harness": 0, "knees": 0, "gloves": 1, "belt": 1, "main": 14, "second": 1, "lining": 15, "leather": 1, "metal": 4, "under": 1, "steel": 1, "finish": 2, "sword": 2, "glow": 4, "ears": 1, "circlet": 1, "patch": 0, "folk": 0, "headgear": 0, "plates": 0, "token": 0},
 }
 
 static var _place: Dictionary = {}
@@ -225,7 +235,17 @@ static func born(visual: Dictionary, star: int = 1) -> PackedByteArray:
 	var old: float = Dna.much(g, "age")
 	put(out, "years", 2 if old > 0.8 else 1 if old > 0.3 else 0)
 	put(out, "skin_mark", maxi(0, ["", "mark_freckles", "mark_burn"].find(str(visual.get("mark", "")))))
-	return dressed(out, _clothes(visual, clampi(star, 1, 7), hers(out), cut in ["hood", "bandana", "bald"]))
+	put(out, "folk", maxi(0, list_of("folk").find(str(visual.get("folk", "none")))))          # written down when they came, see Peoples.wears. Whoever came before has none
+	for f: String in ["headgear", "plates", "token"]:
+		put(out, f, maxi(0, list_of(f).find(str(visual.get(f, "none")))))
+	out = dressed(out, _clothes(visual, clampi(star, 1, 7), hers(out), cut in ["hood", "bandana", "bald"]))
+	if pick(out, "folk") == "barong":          # a pale shirt, and the colour they have always worn is in the cloth round their hips
+		if not out[place("main")] in [4, 5]:
+			put(out, "second", out[place("main")])
+		elif out[place("second")] in [4, 5]:
+			put(out, "second", 11)
+		put(out, "main", 4)
+	return out
 
 
 # which cuts go by one name among the genes, for those born since there are twelve. A name that is not here keeps the one above
@@ -303,20 +323,43 @@ static func shaken(d: PackedByteArray, amount: float, rng: RandomNumberGenerator
 
 ## The pieces of the model that somebody is made of.
 static func pieces(d: PackedByteArray) -> Array[String]:
+	if pick(d, "folk") != "none":
+		return _from_home(d)
 	var out: Array[String] = ["face", "white", "iris", "lash", "line", "brow", "mouth", "cap", "skin_neck", "hair_" + pick(d, "hair"), "wear_under", "wear_trousers", "wear_boots", "wear_sleeve_l", "wear_sleeve_r", "wear_" + pick(d, "top")]
 	if pick(d, "top") == "coat": out.append("wear_collar")
 	if pick(d, "tails") == "long": out.append("wear_tails")
 	if pick(d, "cape") == "half": out.append("wear_cape")
 	for side: String in ["left", "right"]:
-		if pick(d, "shoulders") in [side, "both"]: out.append("wear_shoulder_" + side[0])
+		if pick(d, "shoulders") in [side, "both"] and pick(d, "plates") == "none": out.append("wear_shoulder_" + side[0])
 		if pick(d, "bracers") in [side, "both"]: out.append("wear_bracer_" + side[0])
 	for one: String in ["harness", "knees", "belt"]:
 		if pick(d, one) == "worn": out.append("wear_" + one)
 	out.append("wear_gloves" if pick(d, "gloves") == "worn" else "skin_hands")
 	if pick(d, "ears") == "drops": out.append("wear_earrings")
-	if pick(d, "circlet") == "worn": out.append("wear_circlet")
+	if pick(d, "circlet") == "worn" and pick(d, "headgear") == "none": out.append("wear_circlet")
 	if pick(d, "patch") == "worn": out.append("wear_eyepatch")
+	out.append_array(Worn.pieces(d))
 	return out
+
+
+static func _from_home(d: PackedByteArray) -> Array[String]:
+	var plain_look: PackedByteArray = d.duplicate()
+	put(plain_look, "folk", 0)
+	put(plain_look, "top", 1)          # no collar
+	var with: Array = FOLK[pick(d, "folk")]
+	var out: Array[String] = pieces(plain_look).filter(func(p: String) -> bool:
+		if p == "wear_vest" or not p.begins_with("wear_") or p in ["wear_earrings", "wear_circlet", "wear_eyepatch"]:
+			return p != "wear_vest"
+		return with.any(func(w: String) -> bool: return p.begins_with("wear_" + w.trim_suffix("s"))))
+	if not "shoulders" in with:
+		out = out.filter(func(p: String) -> bool: return not Worn.bone_of(p).begins_with("upperarm_"))
+	out.append_array(FOLK_PARTS[pick(d, "folk")])
+	return out
+
+
+## Where the clothes from home of this body are: files of their own, so that the rest need not know them.
+static func folk_file(her: bool, light: bool) -> String:
+	return AT + ("her/" if her else "") + ("folk_light.glb" if light else "folk.glb")
 
 
 ## What a colour turns to where no light falls: deeper, and towards the violet of the evening.
@@ -371,7 +414,7 @@ static func to_sew(layers: Array[String], code: String, feel: String, man: LiveF
 	if whole or head:
 		out.assign(pieces(_look(code)))
 		if not whole:
-			out.assign(out.filter(func(p: String) -> bool: return not (p.begins_with("wear_") and not p in ["wear_earrings", "wear_circlet", "wear_eyepatch"]) and p != "skin_hands"))
+			out.assign(out.filter(func(p: String) -> bool: return not (p.begins_with("wear_") and not p in ["wear_earrings", "wear_circlet", "wear_eyepatch"]) and p != "skin_hands" and not p.begins_with("skin_chest") and not p.begins_with("folk_") and not (p.begins_with("worn:") and Worn.bone_of(p) != "head")))
 		if not feel in OPENS and feel != "":          # with no face sewn in, the shader opens and shuts it, see star_feel
 			out.erase("mouth")
 		out[0] = "face:%s:%s" % [code, feel]
@@ -401,10 +444,15 @@ static func own(k: LiveFigures.Kind, man: LiveFigures.Kind, names: Array[String]
 	var out: Dictionary = {}
 	var with: PackedStringArray = names[0].split(":")
 	var d: PackedByteArray = _look(with[1] if with.size() > 1 else "")
-	var vest: bool = pick(d, "top") == "vest"
+	var vest: bool = pick(d, "top") == "vest" and pick(d, "folk") == "none"          # what comes from home and has no sleeves of its own wears those of the coat
+	var head: String = pick(d, "headgear")
 	for p: String in names:
 		if p.begins_with("mark_"):
 			continue                     # made by LiveMarks, once the rest is there to go round
+		elif p.begins_with("worn:"):
+			out[p] = Worn.sewn(k, p, Worn.under(k, names, p))
+		elif head != "none" and (p.begins_with("hair_") or p == "cap") and Worn.here():
+			out[p] = Worn.pressed(k, k.pieces[p], head)
 		elif p.begins_with("main_star_"):
 			var blade: Array = (k.pieces["wear_sword_" + p.get_slice("_", 2)] as Array)
 			out[p] = broader(k, blade)
@@ -553,6 +601,8 @@ static func paint(skin: ShaderMaterial, ink: ShaderMaterial, code: String) -> vo
 	var d: PackedByteArray = _look(code)
 	dye(skin, d)
 	skin.set_shader_parameter("clothes", load(home(d) + "small_wear.png"))
+	if pick(d, "folk") != "none":
+		skin.set_shader_parameter("clothes_home", load(home(d) + "folk_small.png"))
 	skin.set_shader_parameter("face_art", load(home(d) + "small_face.png"))
 	skin.set_shader_parameter("hair", color(d, "hair_color"))
 	skin.set_shader_parameter("tips", color(d, "tips"))

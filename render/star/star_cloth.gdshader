@@ -12,12 +12,14 @@ uniform float sheen[8];                                    // 0 dull wool, 1 sil
 uniform float awake = 0.0;
 varying flat vec2 which;
 varying float open;
+varying float straw;
 varying vec3 to_dark;
 varying vec3 shiny;                                        // how metallic, how glossy, sheen
 
 void vertex() {
 	which = floor(COLOR.rg * 16.0);
 	open = COLOR.a;
+	straw = step(2.0, COLOR.b * 16.0) * step(COLOR.b * 16.0, 3.0);          // plaited straw: no dye changes it, see tools/figures/worn.py
 }
 
 // What metal sees around it: a bright sky, a dark land, and a low warm light.
@@ -37,6 +39,8 @@ void fragment() {
 	float m = smoothstep(0.35, 0.65, p.g);
 	vec3 base = mix(dye[a], dye[b], m);
 	vec3 dark = mix(dye_dark[a], dye_dark[b], m);
+	base = mix(base, vec3(0.50, 0.33, 0.15), straw);
+	dark = mix(dark, vec3(0.17, 0.09, 0.07), straw);
 	float pale = dot(base, vec3(0.3, 0.5, 0.2));           // white cloth needs room above it, or its folds are lost
 	base *= 1.0 - 0.30 * pale;
 	float metal = mix(a == 4 || a == 7 ? 1.0 : 0.0, b == 4 || b == 7 ? 1.0 : 0.0, m);
