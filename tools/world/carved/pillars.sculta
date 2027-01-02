@@ -1,0 +1,177 @@
+# What a people put up where they met, see render/arena/Landmark.gd and data/peoples.json: a foot, a shaft and a head, and every one goes with every other.
+# A foot has its top at the height that is written beside it, a shaft stands on 0 and is 2.6 high, a head stands on 0. Stone is always "castle" and "trim", wood "beam_dark",
+# a roof "shingle", metal "bronze", cloth "canvas_red~": each people has its own of these.
+def turn4(x,y,k) = (x,y) if k==0 else ((-y,x) if k==1 else ((-x,-y) if k==2 else (y,-x)))
+
+### pl_foot_steps  0.84, round worn steps
+_w = wedge(1,0.42,22)
+steps = inst(_w | mat("castle"), at=[(0,0,0.28*i) for i in range(3) for k in range(8)], rot=[(1.1*wob(k+9*i),1.1*wob(k+5*i),45*k+22.5*i) for i in range(3) for k in range(8)], scale=[((1.45-0.36*i),(1.45-0.36*i),0.29+0.02*wob(k+3*i)) for i in range(3) for k in range(8)])
+core = cyl(1.10,0.27,segs=8, at=(0,0,0.13)) | mat("mortar")
+top = cyl(0.50,0.27,segs=8, at=(0,0,0.70)) | mat("trim")
+
+### pl_foot_square  0.90, a square plinth with a sill
+low = inst(_block | mat("castle"), at=[(x*0.62,y*0.62,0.16) for x in [-1,0,1] for y in [-1,0,1] if x!=0 or y!=0], rot=[(1.2*wob(x*7+y*3),1.2*wob(x*5-y*4),1.8*wob(x-y*6)) for x in [-1,0,1] for y in [-1,0,1] if x!=0 or y!=0], scale=[(0.63,0.63,0.34+0.03*wob(x*3+y)) for x in [-1,0,1] for y in [-1,0,1] if x!=0 or y!=0])
+plinth = loft([(0.10,rect2d(1.10,1.10)),(0.64,rect2d(1.02,1.02)),(0.70,rect2d(1.24,1.24)),(0.80,rect2d(1.24,1.24)),(0.90,rect2d(0.98,0.98))]) | mat("trim")
+
+### pl_foot_cairn  0.72, stones that were carried here one by one
+stones = inst(icosphere(0.34,subdiv=1) | flat() | mat("castle"), at=[((1.02-0.30*i)*cos((6.2832/(9-2*i))*k+0.5*i),(1.02-0.30*i)*sin((6.2832/(9-2*i))*k+0.5*i),0.12+0.23*i) for i in range(3) for k in range(9-2*i)], rot=[(50*wob(k+4*i),40*wob(k*3+i),90*wob(k+7*i)) for i in range(3) for k in range(9-2*i)], scale=[(1.0+0.22*wob(k+i*5),0.9+0.2*wob(k*2+i),0.72+0.14*wob(k+i*3)) for i in range(3) for k in range(9-2*i)])
+heart = cone(0.90,0.50,0.70,segs=9, at=(0,0,0.35)) | mat("castle")
+seat = cyl(0.44,0.14,segs=7, at=(0,0,0.66)) | mat("trim")
+
+### pl_foot_lotus  0.74, a flower of stone that opens under it
+disc = cyl(1.12,0.20,segs=16, at=(0,0,0.10)) | bevel(outer_rim,0.04) | mat("castle")
+petals = inst(ellipsoid(0.26,0.13,0.34,segs=10) | mat("trim"), at=[(0.70*cos(0.5236*k),0.70*sin(0.5236*k),0.38) for k in range(12)], rot=[(-28,0,30*k-90) for k in range(12)])
+petals_in = inst(ellipsoid(0.20,0.12,0.30,segs=10) | mat("trim"), at=[(0.50*cos(0.5236*k+0.26),0.50*sin(0.5236*k+0.26),0.52) for k in range(12)], rot=[(-16,0,30*k-75) for k in range(12)])
+cup = cone(0.66,0.50,0.56,segs=16, at=(0,0,0.46)) | mat("trim")
+
+### pl_foot_deck  0.62, a deck of planks on stones, with what is left of its rail
+pads = inst(_block | mat("castle"), at=[(x*0.90,y*0.90,0.10) for x in [-1,0,1] for y in [-1,0,1]], rot=[(3*wob(x+y*5),3*wob(x*4-y),20*wob(x*3+y)) for x in [-1,0,1] for y in [-1,0,1]], scale=[(0.36,0.36,0.34) for x in [-1,0,1] for y in [-1,0,1]])
+joists = union([beam((x*0.90,-1.12,0.38),(x*0.90,1.12,0.38),0.16,0.18,(1,0,0)) for x in [-1,0,1]]) | mat("beam_dark")
+boards = union([box(2.20+0.10*wob(k),0.205,0.07, at=(0.04*wob(k+3),-0.98+0.218*k,0.50+0.006*wob(k*3))) for k in range(10)]) | mat("planks_dark")
+rail = union([beam((x*1.0,y*1.0,0.42),(x*1.0+0.02*wob(x*3+y),y*1.0,1.16),0.11,0.11) for (x,y) in [(-1,-1),(-1,1),(1,1)]]+[beam((-1.0,-1.06,1.06),(-1.0,1.10,1.03),0.07,0.09,(1,0,0))]) | mat("beam_dark")
+block_ = cyl(0.42,0.16,segs=8, at=(0,0,0.54)) | mat("trim")
+
+### pl_foot_ring  0.24, a low disc in a ring of standing stones
+disc = loft([(0,circle2d(0.86,segs=14)),(0.16,circle2d(0.82,segs=14)),(0.24,circle2d(0.60,segs=14))]) | mat("trim")
+standing = inst(loft([(-0.5,rect2d(0.40,0.26)),(0.15,rect2d(0.36,0.22)),(0.50,rect2d(0.24,0.14))]) | mat("castle"), at=[(1.42*cos(0.8976*k+0.45),1.42*sin(0.8976*k+0.45),0.42+0.12*wob(k)) for k in range(7)], rot=[(7*wob(k+2),9*wob(k*3),51.43*k+116) for k in range(7)], scale=[(1+0.2*wob(k),1,1.05+0.28*wob(k*2)) for k in range(7)])
+
+### pl_foot_tortoise  0.92, a stone tortoise that carries it
+slab = box(1.30,2.10,0.16, at=(0,0,0.08)) | bevel(all,0.03) | mat("castle")
+shell = ellipsoid(0.66,0.84,0.52,segs=14, at=(0,0.10,0.40)) | cut(box(3,3,1, at=(0,0,-0.28))) | flat() | mat("trim")
+plates = union([cyl(0.20,0.10,segs=6) | rot(-34*sin(1.0472*k)*1.0,34*cos(1.0472*k),0) | move(0.40*cos(1.0472*k),0.10+0.50*sin(1.0472*k),0.73) for k in range(6)]) | mat("trim")
+rim = loft([(0.24,ellipse2d(0.78,0.96,segs=16)),(0.34,ellipse2d(0.76,0.94,segs=16)),(0.38,ellipse2d(0.62,0.80,segs=16))]) | move(0,0.10,0) | mat("castle")
+neck = loft([(0,ellipse2d(0.22,0.18,segs=10)),(0.36,ellipse2d(0.18,0.17,segs=10)),(0.56,ellipse2d(0.15,0.15,segs=10))]) | rot(52,0,0) | move(0,-0.62,0.36) | mat("trim")
+head = ellipsoid(0.20,0.28,0.17,segs=12, at=(0,-1.14,0.76)) | add(box(0.26,0.20,0.07, at=(0,-1.34,0.70)) | bevel(all,0.02)) | cut([ellipsoid(0.05,0.06,0.04,segs=8, at=(s*0.16,-1.25,0.80)) for s in [-1,1]]) | mat("trim")
+legs = union([ellipsoid(0.20,0.24,0.17,segs=10, at=(s*0.66,y,0.24)) for s in [-1,1] for y in [-0.52,0.70]]) | mat("trim")
+saddle = box(0.92,0.66,0.24, at=(0,0.10,0.82)) | bevel(all,0.03) | mat("trim")
+
+### pl_shaft_eight  eight sides, a little thinner at the top
+foot = loft([(0,regpoly2d(8,0.44)),(0.24,regpoly2d(8,0.44)),(0.34,regpoly2d(8,0.33)),(0.40,regpoly2d(8,0.33))]) | mat("trim")
+shaft = loft([(0.38+2.22*k/5,regpoly2d(8,0.28-0.010*k,rot=3*k)) for k in range(6)]) | mat("castle")
+band = loft([(2.34,regpoly2d(8,0.25)),(2.40,regpoly2d(8,0.32)),(2.52,regpoly2d(8,0.32)),(2.60,regpoly2d(8,0.26))]) | mat("trim")
+
+### pl_shaft_fluted  a column
+def flute(r) = [(r*(1-0.085*(k%2))*cos(0.2618*k),r*(1-0.085*(k%2))*sin(0.2618*k)) for k in range(24)]
+foot = loft([(0,circle2d(0.44,segs=16)),(0.12,circle2d(0.46,segs=16)),(0.20,circle2d(0.36,segs=16)),(0.28,circle2d(0.40,segs=16)),(0.34,circle2d(0.34,segs=16))]) | mat("trim")
+shaft = loft([(0.32,flute(0.33)),(1.2,flute(0.325)),(2.36,flute(0.27))]) | mat("castle")
+capital = loft([(2.34,circle2d(0.28,segs=16)),(2.42,circle2d(0.30,segs=16)),(2.52,circle2d(0.44,segs=16)),(2.60,circle2d(0.44,segs=16))]) | mat("trim")
+
+### pl_shaft_drums  round stones on top of each other, none quite where it was
+drums = inst(cyl(0.36,1,segs=12) | bevel(all,0.04) | mat("castle"), at=[(0.035*wob(k*3),0.035*wob(k*5+1),0.26+0.50*k) for k in range(5)], rot=[(1.5*wob(k),1.5*wob(k+4),37*k) for k in range(5)], scale=[(1-0.055*k,1-0.055*k,0.50) for k in range(5)])
+cap = cyl(0.34,0.14,segs=12, at=(0,0,2.54)) | bevel(all,0.03) | mat("trim")
+
+### pl_shaft_twist  a square that turns
+foot = box(0.72,0.72,0.22, at=(0,0,0.11)) | bevel(all,0.03) | mat("trim")
+shaft = loft([(0.20+2.20*k/14,regpoly2d(4,0.354-0.0057*k,rot=45+13*k)) for k in range(15)]) | mat("castle")
+cap = loft([(2.38,rect2d(0.44,0.44)),(2.46,rect2d(0.60,0.60)),(2.60,rect2d(0.60,0.60))]) | mat("trim")
+
+### pl_shaft_trunk  a trunk with two faces
+trunk = loft([(z,circle2d(r_,segs=12)) for (z,r_) in [(0,0.36),(0.5,0.31),(0.94,0.32),(1.04,0.37),(1.66,0.35),(1.76,0.29),(1.84,0.34),(2.42,0.32),(2.50,0.27),(2.60,0.28)]])
+ | cut([ellipsoid(0.085,0.10,0.060,segs=10, at=(s*0.135,-r_-0.01,z)) for s in [-1,1] for (z,r_) in [(1.46,0.34),(2.24,0.32)]])
+ | cut([extrude2d([(-0.20,z),(-0.10,z-0.04),(0,z-0.01),(0.10,z-0.04),(0.20,z),(0.15,z-0.14),(0.05,z-0.10),(-0.05,z-0.10),(-0.15,z-0.14)], -0.45,-0.20,plane="xz") for z in [1.20,1.99]])
+ | mat("bark")
+faces = union([extrude2d([(-0.05,z+0.20),(0.05,z+0.20),(0.11,z-0.06),(0,z-0.11),(-0.11,z-0.06)], -r_-0.15,-r_+0.10,plane="xz") for (z,r_) in [(1.36,0.34),(2.15,0.32)]]+[beam((s*0.04,-r_-0.06,z),(s*0.26,-r_+0.04,z+0.08),0.08,0.11,(0,0,1)) for s in [-1,1] for (z,r_) in [(1.56,0.34),(2.33,0.32)]]) | mat("beam_dark")
+paint = inst(cyl(0.335,0.07,segs=12) | mat("canvas_red"), at=[(0,0,0.34),(0,0,0.62)])
+
+### pl_shaft_slab  a tablet with its writing
+slab = loft([(0,rect2d(1.02,0.34)),(2.30,rect2d(0.90,0.27)),(2.60,rect2d(0.72,0.24))]) | bevel(all,0.02)
+ | cut([box(0.07,0.05,0.10-0.04*((i+k)%2)) | rot(0,20*wob(i+5*k),0) | move(-0.28+0.14*k,-0.168+0.0146*(0.55+0.15*i),0.55+0.15*i) for i in range(11) for k in range(5) if (i*3+k*5)%8!=2])
+ | mat("castle")
+frame = union([box(1.14,0.44,0.20, at=(0,0,0.10)) | bevel(all,0.03), box(0.86,0.36,0.12, at=(0,0,2.55)) | bevel(all,0.02)]) | mat("trim")
+
+### pl_shaft_needle  four sides that lean in, and a band of metal
+foot = loft([(0,rect2d(0.86,0.86)),(0.20,rect2d(0.86,0.86)),(0.28,rect2d(0.68,0.68))]) | mat("trim")
+needle = loft([(0.24,rect2d(0.60,0.60)),(2.60,rect2d(0.38,0.38))]) | cut([box(0.11,0.06,0.05) | rot(0,24*wob(i+5*k),0) | move(-0.13+0.13*k,-0.300+0.0466*(0.66+0.2*i-0.24),0.66+0.2*i) for i in range(8) for k in range(3) if (i*3+k*5)%7!=2]) | mat("castle")
+bands = union([loft([(z,rect2d(w,w)),(z+0.08,rect2d(w-0.008,w-0.008))]) for (z,w) in [(0.40,0.62),(2.42,0.425)]]) | mat("bronze")
+
+### pl_shaft_lashed  four poles tied together
+poles = union([beam((0.19*cos(1.5708*k+0.5),0.19*sin(1.5708*k+0.5),0),(0.10*cos(1.5708*k+1.2),0.10*sin(1.5708*k+1.2),2.62+0.10*wob(k)),0.17,0.17) for k in range(4)]) | mat("beam_dark")
+ropes = union([tube([((0.300-0.032*z)*cos(0.9*k+z),(0.300-0.032*z)*sin(0.9*k+z),z+0.020*k) for k in range(15)], r=0.024) for z in [0.35,1.25,2.10]]) | mat("rope")
+cloth = sheet([[(-0.20+0.40*u,-0.33-0.03*sin(6*u+v*2)-0.05*v,2.02-0.95*v-(0.14*abs(wob(7*u)) if v==1 else 0)) for u in [0,0.25,0.5,0.75,1]] for v in [0,0.33,0.66,1]], t=0.014) | mat("canvas_red~")
+
+### pl_shaft_joints  rounds with a lip at every joint, like cane
+shaft = loft([(z+d,circle2d(r_-0.012*z,segs=12)) for z in [0,0.52,1.04,1.56,2.08] for (d,r_) in [(0,0.30),(0.05,0.36),(0.10,0.31),(0.28,0.285),(0.46,0.30)]]+[(2.60,circle2d(0.30,segs=12))]) | mat("castle")
+rings = union([cyl(0.385-0.012*z,0.055,segs=12, at=(0,0,z+0.055)) for z in [0.52,1.56]]) | mat("bronze")
+
+### pl_head_ring  a cross in a ring, one arm gone
+head = extrude2d(fillet2d([(-0.13,0),(0.13,0),(0.17,0.58),(0.62,0.54),(0.66,0.90),(0.17,0.86),(0.22,1.42),(0,1.54),(-0.22,1.42),(-0.17,0.86),(-0.34,0.89),(-0.29,0.77),(-0.37,0.70),(-0.17,0.58)], r=0.03, segs=1), -0.12, 0.12, plane="xz") | mat("trim")
+ring = extrude2d([(0.50*cos(0.0174533*a),0.72+0.50*sin(0.0174533*a)) for a in [-95+17*k for k in range(15)]]+[(0.38*cos(0.0174533*a),0.72+0.38*sin(0.0174533*a)) for a in [143-17*k for k in range(15)]], -0.075, 0.075, plane="xz") | mat("castle")
+foot = loft([(-0.02,regpoly2d(8,0.30)),(0.10,regpoly2d(8,0.22))]) | mat("trim")
+
+### pl_head_sun  the sun, and its rays
+disc = cyl(0.46,0.16,segs=20) | rot(90,0,0) | move(0,0,0.86) | mat("trim")
+face = cyl(0.34,0.22,segs=20) | rot(90,0,0) | move(0,0,0.86) | bevel(all,0.02) | mat("bronze")
+rays = union([extrude2d([(-0.085,0.42),(0.085,0.42),(0.0,0.76-0.12*(k%2))], -0.05,0.05,plane="xz") | rot(0,30*k,0) | move(0,0,0.86) for k in range(12)]) | mat("bronze")
+neck = loft([(-0.02,rect2d(0.34,0.28)),(0.46,rect2d(0.20,0.18))]) | mat("trim")
+
+### pl_head_horns  a skull as large as no beast has
+skull = ellipsoid(0.27,0.33,0.25,segs=12) | smooth_add(ellipsoid(0.15,0.32,0.135,segs=10, at=(0,-0.40,-0.11)),0.09) | smooth_cut([ellipsoid(0.088,0.11,0.08,segs=10, at=(s*0.168,-0.256,0.024)) for s in [-1,1]],0.03) | decimate(ratio=0.05) | rot(10,0,0) | move(0,-0.05,0.28) | smooth(60) | mat("bone")
+horns = union([sweep(circle2d(1,segs=8), bezier([(s*0.20,0,0.38),(s*0.82,0.05,0.40),(s*1.02,-0.05,0.84),(s*0.68,-0.24,1.26)],segs=12), scales=[0.11,0.095,0.06,0.014], cap="round") for s in [-1,1]]) | smooth(60) | mat("bone")
+stake = cyl(0.12,0.34,segs=8, at=(0,0.04,0.10)) | mat("beam_dark")
+
+### pl_head_lantern  a small house for a light
+plate = loft([(-0.02,regpoly2d(6,0.30)),(0.10,regpoly2d(6,0.52)),(0.20,regpoly2d(6,0.52))]) | mat("trim")
+posts = inst(box(0.10,0.10,0.44) | mat("trim"), at=[(0.36*cos(1.0472*k),0.36*sin(1.0472*k),0.41) for k in range(6)], rot=[(0,0,60*k) for k in range(6)])
+light = cyl(0.17,0.34,segs=6, at=(0,0,0.38)) | mat("lampglass*")
+roof = loft([(0.60,regpoly2d(6,0.74)),(0.67,regpoly2d(6,0.70)),(0.82,regpoly2d(6,0.40)),(1.00,regpoly2d(6,0.16))]) | mat("shingle")
+ribs = union([beam((0.10*cos(1.0472*k),0.10*sin(1.0472*k),1.01),(0.76*cos(1.0472*k),0.76*sin(1.0472*k),0.70),0.07,0.07,(0,0,1)) for k in range(6)]) | mat("trim")
+knob = ellipsoid(0.12,0.12,0.17,segs=10, at=(0,0,1.12)) | mat("trim")
+
+### pl_head_roofs  three roofs, each smaller, with bells at the corners
+def eave(z,w,h) = loft([(z,rect2d(w,w)),(z+0.05,rect2d(w*0.97,w*0.97)),(z+h*0.5,rect2d(w*0.60,w*0.60)),(z+h,rect2d(w*0.36,w*0.36))])
+body = union([box(0.50-0.12*i,0.50-0.12*i,0.36, at=(0,0,0.14+0.50*i)) for i in range(3)]) | mat("painted_red")
+roofs = union([eave(0.28+0.50*i,1.34-0.30*i,0.28) for i in range(3)]) | mat("shingle")
+hips = union([sweep(circle2d(1,segs=6), [(t[0]*0.20,t[1]*0.20,z+0.27),(t[0]*(w*0.34),t[1]*(w*0.34),z+0.11),(t[0]*(w*0.54),t[1]*(w*0.54),z+0.11)], scales=[0.035,0.04,0.03], cap="round") for (z,w) in [(0.28,1.34),(0.78,1.04),(1.28,0.74)] for t in [(1,1),(-1,1),(-1,-1),(1,-1)]]) | mat("trim")
+bells = inst(cone(0.055,0.03,0.10,segs=8) | mat("bronze"), at=[(t[0]*0.66,t[1]*0.66,0.27) for t in [(1,1),(-1,1),(-1,-1),(1,-1)]])
+spire = loft([(1.52,circle2d(0.10,segs=10)),(1.60,circle2d(0.14,segs=10)),(1.66,circle2d(0.06,segs=10)),(1.74,circle2d(0.10,segs=10)),(1.80,circle2d(0.05,segs=10)),(2.10,circle2d(0.012,segs=10))]) | mat("bronze")
+
+### pl_head_gate  a beam across, and a second one under it
+beams = union([sweep(rect2d(0.20,0.24), [(-1.12,0,0.98),(-0.56,0,0.84),(0,0,0.81),(0.56,0,0.84),(1.12,0,0.98)], up=(0,1,0)), beam((-0.80,0,0.42),(0.80,0,0.42),0.13,0.16,(0,1,0))]) | mat("painted_red")
+post = box(0.22,0.22,0.92, at=(0,0,0.40)) | bevel(all,0.02) | mat("painted_red")
+roof = sweep(rect2d(0.34,0.07), [(-1.20,0,1.13),(-0.58,0,0.98),(0,0,0.95),(0.58,0,0.98),(1.20,0,1.13)], up=(0,1,0)) | mat("shingle")
+rope_ = tube([(-0.70+0.14*k,-0.14,0.36-0.20*sin(0.31416*k)) for k in range(11)], r=0.045) | mat("rope")
+paper = union([extrude2d([(x,0.20),(x+0.09,0.20),(x+0.14,0.08),(x+0.08,0.08),(x+0.14,-0.06),(x+0.03,-0.02),(x+0.05,0.07),(x-0.02,0.08)], -0.155,-0.143,plane="xz") for x in [-0.42,-0.04,0.32]]) | mat("linen~")
+
+### pl_head_hand  an open hand
+palm = extrude2d([(-0.14,0),(0.14,0),(0.26,0.34),(0.27,0.66),(-0.27,0.66),(-0.26,0.34)], -0.10,0.10,plane="xz") | bevel(all,0.04) | mat("trim")
+fingers = union([loft([(0,rect2d(0.115,0.15)),(l*0.5,rect2d(0.110,0.14)),(l,rect2d(0.075,0.09))]) | rot(0,a,0) | move(x,0,0.62) for (x,l,a) in [(-0.20,0.42,-7),(-0.067,0.54,-2),(0.067,0.50,3),(0.20,0.22,9)]]+[loft([(0,rect2d(0.13,0.15)),(0.38,rect2d(0.09,0.10))]) | rot(0,-44,0) | move(-0.20,0,0.28)]) | bevel(all,0.02) | mat("trim")
+eye = ellipsoid(0.13,0.05,0.08,segs=12, at=(0,-0.10,0.40)) | mat("bronze")
+cuff = loft([(-0.02,rect2d(0.46,0.40)),(0.10,rect2d(0.40,0.34))]) | mat("castle")
+
+### pl_head_sphere  rings in rings, for the sky that used to be there
+rings = union([pipe(0.58,0.52,0.05,segs=24) | rot(a,b,0) | move(0,0,0.78) for (a,b) in [(0,0),(90,0),(62,38)]]) | mat("bronze")
+ball = icosphere(0.19,subdiv=2, at=(0,0,0.78)) | smooth(60) | mat("trim")
+axis_ = rod((-0.34,0,0.12),(0.34,0,1.44),0.026,6) | mat("bronze")
+foot = union([loft([(-0.02,regpoly2d(8,0.30)),(0.14,regpoly2d(8,0.14))]), cyl(0.07,0.20,segs=8, at=(0,0,0.18))]) | mat("trim")
+
+### pl_head_bird  a great bird that has just come down
+body = ellipsoid(0.24,0.46,0.26,segs=12) | rot(-38,0,0) | move(0,0.02,0.50) | mat("trim")
+neck = sweep(circle2d(1,segs=8), bezier([(0,-0.22,0.72),(0,-0.44,0.92),(0,-0.20,1.10),(0,-0.36,1.22)],segs=8), scales=[0.17,0.13,0.10,0.09], cap="round") | mat("trim")
+head = ellipsoid(0.12,0.17,0.12,segs=10, at=(0,-0.42,1.25)) | mat("trim")
+beak = loft([(0,ellipse2d(0.065,0.075,segs=8)),(0.24,ellipse2d(0.014,0.018,segs=8))]) | rot(112,0,0) | move(0,-0.54,1.25) | mat("bronze")
+wings = union([extrude2d([(s*0.10,0.62),(s*0.30,0.44),(s*0.60,0.66),(s*0.74,0.62),(s*0.98,0.98),(s*1.10,1.02),(s*1.24,1.54),(s*0.66,1.16)] if s>0 else [(s*0.66,1.16),(s*1.24,1.54),(s*1.10,1.02),(s*0.98,0.98),(s*0.74,0.62),(s*0.60,0.66),(s*0.30,0.44),(s*0.10,0.62)], 0.04,0.13,plane="xz") for s in [-1,1]]) | mat("trim")
+tail = loft([(0,rect2d(0.22,0.07)),(0.55,rect2d(0.46,0.05))]) | rot(-128,0,0) | move(0,0.26,0.34) | mat("trim")
+stand = cyl(0.17,0.34,segs=8, at=(0,0,0.14)) | mat("castle")
+
+### pl_head_flame  a fire of metal in a bowl
+bowl = revolve([(0,0),(0.20,0),(0.14,0.10),(0.20,0.20),(0.50,0.38),(0.54,0.50),(0.47,0.50),(0.16,0.30),(0,0.30)], segs=14) | mat("trim")
+tongues = union([sweep(circle2d(1,segs=7), bezier([(0.22*cos(1.2566*k),0.22*sin(1.2566*k),0.34),(0.44*cos(1.2566*k+0.3),0.44*sin(1.2566*k+0.3),0.66),(0.06*cos(1.2566*k+0.9),0.06*sin(1.2566*k+0.9),0.86),(0.24*cos(1.2566*k+1.3),0.24*sin(1.2566*k+1.3),1.12+0.14*wob(k))],segs=8), scales=[0.10,0.13,0.08,0.012], cap="round") for k in range(5)]+[sweep(circle2d(1,segs=7), bezier([(0,0,0.34),(0.10,0.05,0.74),(-0.12,0,1.06),(0.06,0,1.46)],segs=8), scales=[0.15,0.17,0.10,0.012], cap="round")]) | mat("bronze")
+
+### pl_head_moon  a moon on its back
+moon = extrude2d([(0.62*cos(0.0174533*a),0.80+0.62*sin(0.0174533*a)) for a in [150+16.4*k for k in range(15)]]+[(0.50*cos(0.0174533*a),0.98+0.50*sin(0.0174533*a)) for a in [14-15.7*k for k in range(14)]], -0.085,0.085,plane="xz") | mat("bronze")
+star = union([extrude2d([(-0.06,0),(0,-0.22),(0.06,0),(0,0.22)], -0.05,0.05,plane="xz") | rot(0,a,0) | move(0,0,1.06) for a in [0,90]]) | mat("bronze")
+neck = loft([(-0.02,regpoly2d(8,0.28)),(0.10,regpoly2d(8,0.26)),(0.24,regpoly2d(8,0.12))]) | mat("trim")
+
+### pl_head_cap  a point that was gold
+cap = loft([(-0.02,rect2d(0.50,0.50)),(0.05,rect2d(0.54,0.54)),(0.66,rect2d(0.03,0.03))]) | mat("bronze")
+
+### pl_head_face  a face that looks over everybody
+head = loft([(-0.02,rect2d(0.50,0.46)),(0.30,rect2d(0.60,0.56)),(0.90,rect2d(0.62,0.58)),(1.16,rect2d(0.50,0.46))]) | bevel(all,0.06)
+ | cut([ellipsoid(0.10,0.10,0.045,segs=10, at=(s*0.155,-0.31,0.74)) for s in [-1,1]]) | cut(box(0.26,0.10,0.05, at=(0,-0.28,0.30))) | mat("castle")
+nose = extrude2d([(-0.045,0.84),(0.045,0.84),(0.10,0.48),(-0.10,0.48)], -0.40,-0.22,plane="xz") | bevel(all,0.02) | mat("castle")
+brow = box(0.54,0.14,0.09, at=(0,-0.28,0.87)) | bevel(all,0.02) | mat("castle")
+ears = union([box(0.10,0.18,0.44, at=(s*0.34,0.02,0.60)) | bevel(all,0.03) for s in [-1,1]]) | mat("trim")
+crown = loft([(1.12,regpoly2d(8,0.36)),(1.20,regpoly2d(8,0.40)),(1.40,regpoly2d(8,0.42)),(1.44,regpoly2d(8,0.34))]) | mat("trim")
+
+### pl_head_snapped  nothing any more
+stump = cyl(0.25,0.40,segs=9, at=(0,0,0.16)) | cut(box(1.2,1.2,0.5) | rot(23,-17,0) | move(0,0,0.50)) | mat("castle")

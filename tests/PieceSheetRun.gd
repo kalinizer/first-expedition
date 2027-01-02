@@ -4,15 +4,20 @@ extends RefCounted
 func run(tree: SceneTree) -> void:
 	var a: PackedStringArray = OS.get_cmdline_user_args()
 	var names: Array = a[1].split(",")
-	if a[1].ends_with("*"):
+	if a[1].begins_with("seeds"):
+		names = range(int(a[1].trim_prefix("seeds"))).map(func(i: int) -> String: return str(i))
+	elif a[1].ends_with("*"):
 		names = Pieces.names().filter(func(n: String) -> bool: return n.begins_with(a[1].trim_suffix("*")))
 	var wide: float = float(a[3]) if a.size() > 3 else 5.0
 	var k: CitadelKit = CitadelKit.new()
-	var across: int = mini(5, names.size())
+	var across: int = mini(5 if names.size() <= 15 else 8, names.size())
 	var rows: int = ceili(names.size() / float(across))
 	for i: int in names.size():
 		@warning_ignore("integer_division")
 		k.at(Vector3((i % across - (across - 1) / 2.0) * wide, 0, (i / across) * wide * 1.9), float(a[2]) if a.size() > 2 else 0.0)
+		if a[1].begins_with("seeds"):        # seeds20*: the pillars of twenty worlds
+			_of_world(k, i)
+			continue
 		k.piece(names[i])
 		var count: int = 0
 		for p: Dictionary in Pieces.parts(names[i]):
@@ -53,3 +58,18 @@ func run(tree: SceneTree) -> void:
 		await tree.process_frame
 	await RenderingServer.frame_post_draw
 	tree.root.get_texture().get_image().save_png(a[0])
+
+
+func _of_world(k: CitadelKit, root: int) -> void:
+	for f: int in range(1, 40):
+		var b: FloorBlueprint = FloorBlueprint.new()
+		b.floor_number = f
+		b.place = {"kind": "tombs", "age": "old"}
+		Peoples.built(b, root)
+		if not b.place.has("pillar") or b.place["people"] != Peoples.of(root)["main"]:
+			continue
+		k.swap = ArenaKit.MADE_OF.merged(b.place["made_of"], true)
+		Landmark.pillar(k, b.place["pillar"])
+		k.swap = {}
+		print(root, " ", b.place["people"], " ", b.place["pillar"])
+		return

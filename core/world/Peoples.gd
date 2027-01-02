@@ -1,0 +1,53 @@
+class_name Peoples extends RefCounted
+## Who built a world: one way of building and fighting, a neighbour it borrowed from, and something nobody else does, all out of the
+## seed, so that there are more of them than there are rows in data/peoples.json. Rebuilt whenever it is asked for, never saved.
+
+
+static func table() -> Dictionary:
+	return Tables.table("peoples")
+
+
+## {main, near, swap, foot, shaft, head, arms}: swap is what the words of a carved piece are made of here.
+static func of(root: int) -> Dictionary:
+	return _made(DeterministicStream.derive(root, "PEOPLE", 0), "")
+
+
+## The same for somebody else's world, or a part of this one that was theirs: main is given.
+static func _made(rng: DeterministicStream, main: String) -> Dictionary:
+	var all: Dictionary = table()["peoples"]
+	var ids: Array = rng.shuffled(all.keys())
+	if main != "":
+		ids.erase(main)
+		ids.push_front(main)
+	var a: Dictionary = all[ids[0]]
+	var b: Dictionary = all[ids[1]]
+	var out: Dictionary = {"main": ids[0], "near": ids[1], "swap": (a["swap"] as Dictionary).duplicate()}
+	for part: String in ["foot", "shaft", "head"]:
+		out[part] = (a[part] as Array).duplicate()
+		(out[part] as Array).append(rng.pick(b[part]))
+	out["arms"] = rng.shuffled(a["arms"]).slice(0, 2)
+	var own: Dictionary = table()["own"]
+	for word: String in rng.shuffled(own.keys()).slice(0, 2):
+		out["swap"][word] = rng.pick(own[word])
+	return out
+
+
+## Who a floor belonged to. Half of them are this world's own, a quarter the neighbour's; the Tower took the rest from further off.
+static func built(b: FloorBlueprint, root: int) -> void:
+	var rng: DeterministicStream = DeterministicStream.derive(root, "PEOPLE", b.floor_number)
+	var home: Dictionary = of(root)
+	var from: float = rng.range_f(0.0, 1.0)
+	var who: Dictionary = home if from < 0.5 else _made(rng, str(home["near"]) if from < 0.75 else "")
+	b.place["people"] = who["main"]
+	b.place["made_of"] = who["swap"]
+	if rng.range_f(0.0, 1.0) >= float(table()["pillars"][b.place["kind"]]):
+		return
+	var head: String = rng.pick(who["head"])
+	b.place["pillar"] = {
+		"foot": rng.pick(who["foot"]), "shaft": rng.pick(who["shaft"]), "head": "snapped" if b.place["age"] != "new" and rng.chance(0.12) else head,
+		"tall": rng.range_f(0.8, 1.45), "big": rng.range_f(0.95, 1.25), "turn": rng.range_f(-22.0, 22.0), "twins": rng.chance(0.18),
+	}
+
+
+static func called(pillar: Dictionary) -> String:
+	return table()["called"][pillar["head"]]

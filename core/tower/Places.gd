@@ -30,6 +30,7 @@ static func begin(b: FloorBlueprint, root: int, town: String = "") -> void:
 	var name: String = str(rng.pick(t["names"]["first"])) + str(rng.pick(t["names"]["middle"])) + str(rng.pick(row["ends"]))
 	b.place = {"kind": kind, "fate": fate, "age": _drawn(ages, rng), "walls": rng.pick(row["walls"]), "name": town if town != "" else name}
 	b.place["text"] = "%s, %s. %s. %s" % [b.place["name"], row["name"], t["fates"][fate]["text"], t["ages"][b.place["age"]]["text"]]
+	Peoples.built(b, root)
 
 
 static func _drawn(weights: Dictionary, rng: DeterministicStream) -> String:
@@ -84,7 +85,7 @@ static func landmark(b: FloorBlueprint) -> Dictionary:
 		for side: int in [0, 1, -1, 2, -2, 3, -3] if n < 17 else [4, -4, 5, -5, 6]:
 			var at: Vector2 = mid + Vector2.UP.rotated(side * PI / 6.0) * (5 + n % 17)
 			if at.x > 2.0 and at.y > 1.0 and at.x < l.size().x - 2.0 and at.y < l.size().y - 2.0 and _stands(l, at):
-				return {"at": at, "form": row["form"], "name": row["name"]}
+				return {"at": at, "form": "pillar", "name": Peoples.called(b.place["pillar"])} if b.place.has("pillar") else {"at": at, "form": row["form"], "name": row["name"]}
 	return {}
 
 
