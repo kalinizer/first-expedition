@@ -365,7 +365,10 @@ func _posts(s: GameSession, id: String, count: int, narrow: bool = false) -> Con
 		for h: HeroData in s.heroes:
 			if h.station != id:
 				grid.add_child(UiKit.grow(PersonRow.make(h, false, func() -> void:
-					_say(GameState.assign_hero_to_station(h.hero_id, id))
+					var r: Dictionary = GameState.assign_hero_to_station(h.hero_id, id)
+					if r["ok"]:
+						Sound.play("chalk", -6.0)            # a name goes up on the board
+					_say(r)
 					_hiring = false
 					_refresh(), "%s, %s" % [h.profession, post_name(h.station).to_lower()] if not narrow else post_name(h.station), UiKit.FAINT, narrow)))
 		out.add_child(grid)

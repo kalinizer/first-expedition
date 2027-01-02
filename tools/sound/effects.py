@@ -244,6 +244,17 @@ def leaf(i): return cut("fsd_211246", 0, [.9, .7][i - 1], 1, [1, .86][i - 1], 0,
 @sound(-23, 2)
 def cough(i): return cut(["fsd_432380", "fsd_432377"][i - 1], 0, .9, 1, [1, .96][i - 1], 0, 150, 4200, "blow", .5)
 
+@sound(-25, 2)
+def well_chain(i): return cut(["fsd_386172", "fsd_386173"][i - 1], 0, .55, 1, [.8, .74][i - 1], 0, 180, 7000, "blow", .5)
+@sound(-26, 2)
+def chalk(i): return cut("fsd_398490", i - 1, [1.1, .8][i - 1], 1, [1, 1.05][i - 1], 0, 250, 9000, "swell", .3, .03)
+@sound(-27)
+def boil(i): return mix(*[cut("fsd_426355", 0, .46, .5 + .17 * k, .84 + .05 * k, .3 * k, 120, 6000, 0.0, .4, .12) for k in range(4)])
+@sound(-24)
+def lid(i): return cut("fsd_389685", 0, .5, 1, .8, 0, 200, 8000, "blow", .6)
+@sound(-25, 3, 9)
+def thunder_far(i): return cut(["fsd_195522", "fsd_234736", "fsd_397952"][i - 1], 0, [6.0, 4.5, 6.5][i - 1], 1, [.9, .85, .7][i - 1], 0, 30, [900, 1100, 700][i - 1], "swell", .6, .5)
+
 
 def noted(which, names):
     """Which recordings a run used. Who made them is in sources.json and docs/licenses.md."""

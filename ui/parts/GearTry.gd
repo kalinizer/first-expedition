@@ -39,7 +39,7 @@ static func dressed(h: HeroData, item: Dictionary, worn: bool) -> HeroData:
 
 
 func _ready() -> void:
-	setup("%s with the %s" % [_h.given_name(), _item["name"]], 0.62, 0.94)
+	setup("How does %s look with the %s?" % [_h.given_name(), _item["name"]], 0.62, 0.94)
 	var then: HeroData = dressed(_h, _item, _worn)
 	var pair: HBoxContainer = UiKit.row([_side(_h, "Now"), _side(then, "With it")], 14)
 	pair.size_flags_vertical = Control.SIZE_EXPAND_FILL

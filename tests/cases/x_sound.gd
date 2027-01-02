@@ -13,6 +13,7 @@ func run() -> void:
 	_weapons()
 	_phone()
 	_stepping_back()
+	_roofs()
 	finished = true
 
 
@@ -114,3 +115,14 @@ func _stepping_back() -> void:
 	check(Sound.ROOM_FOR.has("death") and Sound.STEP_BACK < -5.0, "blows step back when one of ours dies")
 	var gone: Array = (Sound.ROOM_FOR.keys() + Sound.GAPS.keys() + Sound.STEADY).filter(func(n: String) -> bool: return Sound.versions(n).is_empty())
 	check(gone.is_empty(), "every rule is about a sound that exists", str(gone))
+
+
+func _roofs() -> void:
+	var c: CitadelState = account(41, 2).citadel
+	check(Sound.LOOPS.has(Hearing.rain_on(c, "mess")), "rain has a sound on the roofs of this land")
+	c.dress["mess"] = {"roof": "copper"}
+	same(Hearing.rain_on(c, "mess"), "rain_tin", "and another on copper")
+	c.dress["mess"] = {"roof": "thatch"}
+	same(Hearing.rain_on(c, "mess"), "rain_straw", "and another on straw")
+	same([Hearing.pulls(0.0, 1.0), Hearing.pulls(1.0, 1.0), Hearing.pulls(1.0, 0.0)], [3, 3, 8], "the water is a long way down in a dry summer")
+	check(["well_chain", "chalk", "boil", "lid", "thunder_far"].all(func(n: String) -> bool: return not Sound.versions(n).is_empty()), "and the small things have a recording")

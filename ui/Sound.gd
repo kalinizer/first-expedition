@@ -8,6 +8,7 @@ class_name Sound extends RefCounted
 ## Volumes live in user://settings.cfg, apart from the save, so a new account keeps them.
 
 const LOOPS: Array[String] = ["base_day", "base_day_gone", "base_night", "anvil_far", "chimes", "fight", "boss", "heartbeat_slow", "rain",
+	"rain_tile", "rain_wood", "rain_straw", "rain_tin", "rain_cloth",
 	"air_open", "air_night", "air_hall", "air_water", "air_nest", "air_snow"]
 const MUSIC: Array[String] = ["base_day", "base_day_gone", "base_night", "fight", "boss"]
 const SETTINGS: String = "user://settings.cfg"
@@ -19,7 +20,7 @@ const AT_ONCE: int = 8                 # more than this is noise, and none of it
 const RANK: Dictionary = {"death": 3, "ambush": 3, "roar": 3, "fusion": 3, "victory": 3, "defeat": 3, "summon": 3, "unseal": 3, "doors": 3,
 	"hurt": 2, "hurt_w": 2, "flare": 2, "portal": 2, "shatter": 2, "part_break": 2, "refuse": 2, "heal": 2, "sting": 2, "chime": 2, "heart": 2,
 	"step_stone": 0, "step_earth": 0, "step_water": 0, "step_snow": 0, "mail": 0, "breath_w": 0, "breath_m": 0, "whiff": 0, "draw": 0,
-	"bowl": 0, "chair": 0, "leaf": 0, "cough": 0, "laugh": 1}
+	"well_chain": 0, "boil": 0, "lid": 0, "thunder_far": 0, "bowl": 0, "chair": 0, "leaf": 0, "cough": 0, "laugh": 1}
 const WALL_HZ: float = 750.0           # and this is all that comes through a wall
 const THIN_HZ: float = 900.0           # with nobody left standing, nothing under this is left of the music
 const STEADY: Array[String] = ["fusion", "chime", "victory", "defeat", "refuse", "death", "heal"]      # bells, chords and voices on the radio keep their pitch

@@ -8,6 +8,7 @@ extends SceneTree
 ## "melee" puts the whole squad and eight goblins in one heap.
 ## "slope" puts everybody on the steepest open ground, with a wide warning under them.
 ## "show_frost", "show_fire", "show_slam", "show_heal", "show_fusion", "show_portal", "show_death", "show_cast" play one effect in an empty spot.
+## "black" sets what grows behind them on fire, see Silhouettes.
 ## look: draws the floor with another set from data/arena_looks.json.
 
 var _seen: Dictionary = {}
@@ -70,6 +71,8 @@ func _run() -> void:
 			_melee(s.raid)
 		elif word == "slope":
 			_slope(s.raid)
+		elif word == "black":
+			main.arena._black.begin(main.arena)
 		elif word in ["out", "in"]:
 			main.arena._zoom = 1.5 if word == "out" else 0.55
 			main.arena._set_distance = 0.0
@@ -82,7 +85,7 @@ func _run() -> void:
 		if s.raid == null:
 			break                                # it ended before this moment came
 		var until: float = float(word) - 0.5 if word.is_valid_float() else INF
-		while s.raid != null and s.raid.outcome == "" and s.raid.time < until and not _seen.has(word) and not word.begins_with("show_") and word not in ["slope", "crowd", "melee", "out", "in", "bare"]:
+		while s.raid != null and s.raid.outcome == "" and s.raid.time < until and not _seen.has(word) and not word.begins_with("show_") and word not in ["black", "slope", "crowd", "melee", "out", "in", "bare"]:
 			main.arena.fx._live.clear()          # or everything since the start would still be in the air
 			main.arena.sparks._live.clear()
 			main.swipe._numbers.clear()

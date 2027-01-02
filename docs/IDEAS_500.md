@@ -7,7 +7,7 @@ How to read the brackets behind an idea: a plain word is a scene in `data/scenes
 ## Peoples and cultures
 
 - [x] 1. A greeting of their own for each people, seen as a gesture when two meet in the yard  (Customs: each people its own, learned once it is explained)
-- [~] 2. Each people counts on its fingers differently; seen when the cook counts bowls  (counts; only a scene so far)
+- [x] 2. Each people counts on its fingers differently; seen when the cook counts bowls  (counts; each of the ten peoples has its own way, data/peoples.json)
 - [x] 3. How they sit when there are no chairs: cross-legged, on their heels, on one knee  (Customs.on_heels: three peoples sit on their heels where the bench is full)
 - [x] 4. Each people buries differently: earth, fire, water, a stone on a hill  (OutlandBuilder._grave: ten ways to mark a grave)
 - [x] 5. A food they miss; the cook can try it, and gets it slightly wrong  (missed_food)
@@ -55,9 +55,9 @@ How to read the brackets behind an idea: a plain word is a scene in `data/scenes
 - [x] 41. A goblin who waves before running, and is met again three floors up  (theirs.json)
 - [x] 42. Enemies eat, and may be surprised at it; the pot is still warm  (met warm_pot)
 - [x] 43. One enemy of a group is clearly the youngest, and the others stand before it  (theirs.json)
-- [~] 44. An enemy drags a wounded friend away instead of striking  (met dragging; only a scene so far)
+- [x] 44. An enemy drags a wounded friend away instead of striking  (Theirs._drags)
 - [x] 45. Enemies argue about who goes first through a door  (theirs.json)
-- [~] 46. A guard who pretends to sleep  (met sleeper; only a scene so far)
+- [x] 46. A guard who pretends to sleep  (Theirs: sleeper)
 - [x] 47. A scout who reports you, and a patrol that does not believe it
 - [x] 48. Enemies take what your dead carried and wear it on the next floor  (theirs.json)
 - [x] 49. A goblin with your own old shield  (theirs.json)
@@ -66,7 +66,7 @@ How to read the brackets behind an idea: a plain word is a scene in `data/scenes
 - [x] 52. Somebody among them speaks a word of your language, badly  (met a_word)
 - [x] 53. An enemy that is afraid of the same thing as one of yours
 - [x] 54. A camp with a drawing of your squad on the wall, and one of them crossed out  (met drawing)
-- [~] 55. Enemies who fight worse in rain, and hide from it  (theirs.json: weaker in rain; they do not hide from it yet)
+- [x] 55. Enemies who fight worse in rain, and hide from it  (Theirs._under_something)
 - [x] 56. An ambush that gave itself away by a sneeze  (theirs.json)
 - [x] 57. A cook among the enemies who throws what is at hand  (theirs.json)
 - [x] 58. They mark the door through which you come every time
@@ -89,7 +89,7 @@ How to read the brackets behind an idea: a plain word is a scene in `data/scenes
 - [x] 72. A plant that turns to whoever bleeds  (met leans_plant)
 - [x] 73. A creature that is only dangerous if one runs  (met runs_only)
 - [x] 74. An old horse that carries one wounded to the stairs and goes back  (met old_horse)
-- [~] 75. Leeches in knee-deep water, found at home in the boot  (met hot_spring; only a scene so far)
+- [x] 75. Leeches in knee-deep water, found at home in the boot  (Theirs.wade, _leech)
 - [x] 76. Fireflies that light the way out if nobody spoke for a minute  (met fireflies)
 - [x] 77. A toad that swallows arrows and can be made to give them back  (met toad)
 - [x] 78. Spiders that mend the same web across the same door  (met web_door)
@@ -101,7 +101,7 @@ How to read the brackets behind an idea: a plain word is a scene in `data/scenes
 - [x] 81. A floor where every blow is heard a second later somewhere else  (met late_blows)
 - [x] 82. Stairs that are longer on the way down  (met long_stairs)
 - [x] 83. A room in which shadows point to the light instead of away  (met wrong_shadows)
-- [~] 84. A hall where whoever goes first is seen last  (met scales; only a scene so far)
+- [x] 84. A hall where whoever goes first is seen last  (met longest_hall)
 - [x] 85. A village in which every clock shows the hour of its fall  (met clocks)
 - [x] 86. Two doors: one opens for those who carry little, one for those who carry much  (met two_doors)
 - [x] 87. A floor with one chair, and it is better not to sit  (met one_chair)
@@ -190,7 +190,7 @@ How to read the brackets behind an idea: a plain word is a scene in `data/scenes
 
 ## Friendship
 
-- [~] 161. Two friends swap one piece of their gear for a floor  (swap, swap_back; only a scene so far)
+- [x] 161. Two friends swap one piece of their gear for a floor  (swap, swap_back: armour really changes hands)
 - [x] 162. A handshake only two of them have  (handshake)
 - [x] 163. One always carries what the other forgets  (forgets)
 - [x] 164. Somebody lies for a friend, and you find out  (event covers_for)
@@ -382,7 +382,7 @@ How to read the brackets behind an idea: a plain word is a scene in `data/scenes
 - [x] 326. Something is made twice because the first went to a friend  (Scenes leaves)
 - [x] 327. A craftsman signs their work with a small mark, and it is found on the dead  (Lasting.mark_found)
 - [x] 328. Repair costs less than new, and looks like it  (work_mended)
-- [~] 329. Whoever mends armour finds out what its owner is silent about  (mender; only a scene so far)
+- [x] 329. Whoever mends armour finds out what its owner is silent about  (mender: the trait is known afterwards)
 - [x] 330. A barter day without coin  (work_barter)
 - [x] 331. One good piece of steel, and three who have plans for it  (Lasting: one of three gets it, and it does something)
 - [x] 332. The cook asks for a pot instead of a sword  (work_pot)
@@ -497,10 +497,10 @@ How to read the brackets behind an idea: a plain word is a scene in `data/scenes
 - [x] 426. A lamp carried through the yard at night lights faces as it passes
 - [x] 427. Steam from the kitchen in the morning light
 - [x] 428. Dust in a beam of light in the old hall
-- [ ] 429. A silhouette fight against fire, once in a while
-- [ ] 430. Hands in close-up when something is given to somebody
+- [x] 429. A silhouette fight against fire, once in a while  (render/arena/Silhouettes.gd)
+- [x] 430. Hands in close-up when something is given to somebody  (ui/parts/GivenHands.gd)
 - [x] 431. The camera stays a breath longer on whoever is left standing
-- [ ] 432. Reflections in puddles of those who walk past
+- [x] 432. Reflections in puddles of those who walk past  (GroundMesh.mirror, world_ground.gdshader)
 - [x] 433. Snow on shoulders that melts indoors
 - [x] 434. Firelight that flickers on both who talk, and only on them  (CitadelCrowd._between_two)
 - [x] 435. A wide picture from the wall at the end of every tenth day
@@ -513,8 +513,8 @@ How to read the brackets behind an idea: a plain word is a scene in `data/scenes
 ## Sound of a place
 
 - [x] 441. Each person has steps one can tell apart with closed eyes
-- [ ] 442. The well chain, and how far it goes down in a dry summer
-- [ ] 443. Rain on each kind of roof
+- [x] 442. The well chain, and how far it goes down in a dry summer  (Hearing.pulls)
+- [x] 443. Rain on each kind of roof  (Hearing.rain_on)
 - [x] 444. A floor is heard before it is seen
 - [x] 445. Somebody drops a pan, and everybody stops
 - [x] 446. The echo says how large a dark room is
@@ -522,15 +522,15 @@ How to read the brackets behind an idea: a plain word is a scene in `data/scenes
 - [x] 448. Wood that works in the cold at night
 - [x] 449. A tune whistled by one is taken up by another
 - [x] 450. Armour being taken off, piece by piece
-- [ ] 451. Chalk on the board when a name goes up
+- [x] 451. Chalk on the board when a name goes up  (chalk, when a post is given)
 - [x] 452. A door closed gently, and one that is not
 - [x] 453. The smithy's beat changes with who is at the anvil
 - [x] 454. Crickets stop where somebody walks
 - [x] 455. The sound of the gate for a squad that is complete, and another one
 - [x] 456. A page being turned by somebody who cannot sleep
 - [x] 457. Snow makes everything near
-- [ ] 458. Boiling water, a second before the lid
-- [ ] 459. Distant thunder on a floor without sky
+- [x] 458. Boiling water, a second before the lid  (boil, lid)
+- [x] 459. Distant thunder on a floor without sky  (thunder_far)
 - [x] 460. Quiet after the last guest has gone
 
 ## Endings of days

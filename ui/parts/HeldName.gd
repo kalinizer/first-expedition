@@ -133,6 +133,8 @@ static func give(from: Node, id: String, to: String) -> Dictionary:
 	if not can_hand(s, id) or s.hero(to) == null:
 		return {"ok": false, "reason": "There is nothing to hand on"}
 	var r: Dictionary = GameState.assign_hero_to_station(to, s.hero(id).station)
+	if r["ok"]:
+		Sound.play("chalk", -6.0)
 	from.get_tree().call_group("fairy_voice", "say", "%s: %s, like %s." % [s.hero(to).given_name(), BuildOverlay.post_name(s.hero(id).station).to_lower(), s.hero(id).given_name()] if r["ok"] else str(r["reason"]) + ".", "plain" if r["ok"] else "bad")
 	return r
 

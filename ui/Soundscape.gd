@@ -31,6 +31,9 @@ var _soon: Array[Dictionary] = []     # sounds still to come: {at: seconds from 
 var _wood_in: float = 12.0            # until a beam works in the cold
 var _pan_in: float = 160.0            # until somebody in the kitchen drops something
 var _tune_in: float = 130.0           # until somebody has their tune on the lips
+var _well_in: float = 40.0            # until somebody draws water
+var _pot_in: float = 25.0             # until a pot boils over
+var _storm_in: float = 30.0           # until it thunders above a floor that has no sky
 var _stopped: float = 0.0             # everybody has stopped and looks
 var _at_door: bool = false            # the land behind the door has been heard
 
@@ -82,6 +85,10 @@ func _process(delta: float) -> void:
 		var rain: float = main.citadel.raining()
 		if rain > 0.05:
 			wanted["rain"] = linear_to_db(rain) - (6.0 if main.screen != null else 0.0)
+			var under: String = _by(main.camera.position)
+			if under != "":                    # close to a house it is the roof one hears, and the open ground behind it
+				wanted[Hearing.rain_on(GameState.session.citadel, under)] = float(wanted["rain"]) + minf(0.0, nearness(main.camera.position, under))
+				wanted["rain"] = float(wanted["rain"]) - 7.0
 	elif not watching and main.screen is TitleScreen:
 		wanted = {"base_night": -3.0}
 	if watching:
@@ -131,6 +138,13 @@ func _land(sim: CombatSimulator, delta: float) -> void:
 		_land_in = randf_range(LAND_EVERY.x, LAND_EVERY.y)
 		if LAND.has(sim.bp.biome_type):
 			Sound.play(LAND[sim.bp.biome_type], -6.0)
+	_storm_in -= delta
+	if _storm_in <= 0.0:
+		_storm_in = randf_range(55.0, 120.0)
+		if Hearing.ROOMS.has(ArenaLooks.air(sim.bp)):          # there is no sky here. It thunders all the same
+			Sound.behind = true
+			Sound.play("thunder_far", -4.0, randf_range(0.85, 1.0))
+			Sound.behind = false
 
 
 ## How many seconds pass between two crossings of a floor, with this many at home. Fewer people, longer quiet.
@@ -210,12 +224,44 @@ func _now_and_then(s: GameSession, delta: float) -> void:
 			_soon.append_array([{"at": 0.16, "name": "bowl", "db": 0.0, "pitch": 0.8}, {"at": 0.34, "name": "clink", "db": -4.0, "pitch": 0.72}, {"at": 0.9, "name": "clink", "db": -12.0, "pitch": 0.8}])
 			_stopped = 3.4                      # and nobody takes a step until it lies still
 			main.crowd.stop_and_look("mess", 2.6)
+	_well_in -= delta
+	if _well_in <= 0.0:
+		_well_in = randf_range(80.0, 170.0)
+		if not night and not s.heroes.is_empty() and _snowed() < 0.05:
+			var season: Vector3 = main.citadel._season
+			_soon.append_array(_bucket(Hearing.pulls(1.0 - season.x - season.y - season.z, float(main.citadel._now.get("wet", 0.0))), nearness(main.camera.position, "infirmary") - 8.0))
+	_pot_in -= delta
+	if _pot_in <= 0.0:
+		_pot_in = randf_range(70.0, 150.0)
+		if s.heroes.any(func(h: HeroData) -> bool: return h.activity == "Cook"):
+			var near: float = nearness(main.camera.position, "mess") - 6.0
+			_soon.append_array([{"at": 0.0, "name": "boil", "db": near, "pitch": 1.0}, {"at": 1.0, "name": "lid", "db": near, "pitch": 1.0}, {"at": 1.3, "name": "lid", "db": near - 6.0, "pitch": 1.1}])
 	_tune_in -= delta
 	if _tune_in <= 0.0:
 		_tune_in = randf_range(210.0, 420.0)
 		var glad: Array[HeroData] = s.heroes.filter(func(h: HeroData) -> bool: return h.stress < 35.0 and h.activity != "Sleep" and not s.mourning.has(h.hero_id))
 		if not night and not short_of_one(s) and glad.size() >= 2 and main.screen == null:
 			Sound.tune(Hearing.taken_up(glad.pick_random()), -17.0)
+
+
+## Down it goes, pull by pull, and then there is water.
+static func _bucket(pulls: int, db: float) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for i: int in pulls:
+		out.append({"at": i * 0.52, "name": "well_chain", "db": db, "pitch": 1.04 - 0.025 * i})
+	out.append({"at": pulls * 0.52 + 0.15, "name": "step_water", "db": db - 2.0, "pitch": 0.7})
+	return out
+
+
+## The building the eye is close to, or "".
+static func _by(eye: Vector3) -> String:
+	var best: String = ""
+	var least: float = 34.0
+	for id: String in ThreeTerraceCitadel.PADS:
+		if Dress.parts(id).has("roof") and eye.distance_to(ThreeTerraceCitadel.PADS[id]["at"]) < least:
+			least = eye.distance_to(ThreeTerraceCitadel.PADS[id]["at"])
+			best = id
+	return best
 
 
 func _play_soon(delta: float) -> void:

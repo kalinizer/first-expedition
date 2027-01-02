@@ -17,6 +17,8 @@ func run() -> void:
 	_small()
 	_even()
 	_more()
+	_kinder()
+	_wet()
 	finished = true
 
 
@@ -259,3 +261,109 @@ func _more() -> void:
 		if said.size() >= 2:
 			break
 	check(said.size() == 2 and said[0][0] != said[1][0] and said[1][1].contains("..."), "one begins a sentence and a friend ends it", str(said))
+
+
+## The friend by the collar, and the one that pretends to sleep.
+func _kinder() -> void:
+	var b: Array[CombatUnit] = []
+	var got: int = 0
+	for i: int in 200:
+		b = _band(["goblin", "goblin"])
+		sim.body_seed = 7000 + i
+		b[1].hp = b[1].max_hp * 0.2
+		if Theirs.mind(sim, b[0], sim.in_it(0)):
+			got += 1
+			if b[0].special_cd.has("leaving") and b[1].special_cd.has("leaving"):
+				break
+	check(b[0].special_cd.has("leaving") and b[1].special_cd.has("leaving"), "one lets go of everything and pulls its friend out of it")
+	check(sim.events.any(func(e: Dictionary) -> bool: return e["t"] == "drags"), "and it is shown")
+	b = _band(["goblin", "goblin"])
+	b[1].hp = b[1].max_hp * 0.2
+	b[0].hp = b[0].max_hp * 0.3
+	check(not Theirs._drags(sim, b[0]), "nobody does it who is half dead themselves")
+	b = _band(["goblin"])
+	var m: CombatUnit = _first(b, "sleeper")
+	check(m != null, "some guards sleep")
+	if m == null:
+		return
+	var ours: CombatUnit = sim.in_it(0)[0]
+	for u: CombatUnit in sim.in_it(0):
+		u.pos = m.pos + Vector2(-5.0, 0)
+	check(Theirs.mind(sim, m, sim.in_it(0)) and m.state == "idle", "it stands there with its eyes shut")
+	ours.pos = m.pos + Vector2(-1.5, 0)
+	check(not Theirs.mind(sim, m, sim.in_it(0)) and sim.events.any(func(e: Dictionary) -> bool: return e["t"] == "woke"), "until one comes close: then it was awake all along")
+	ours.pos = m.pos + Vector2(-5.0, 0)
+	check(not Theirs.mind(sim, m, sim.in_it(0)), "once")
+
+
+## Rain and water, and whoever went in first.
+func _wet() -> void:
+	var b: Array[CombatUnit] = _band(["slinger"])
+	for w: String in Wild.table()["weather"]:
+		if bool((Wild.table()["weather"][w] as Dictionary).get("wet", false)):
+			sim.bp.weather = w
+	check(Wild.wet(sim), "it rains")
+	var hid: int = 0
+	var back: int = 0
+	var places: int = 0
+	for i: int in 30:
+		_out(40 + i, [6, 7, 12, 17][i % 4])
+		b.assign([sim._spawn("slinger", sim.in_it(0)[0].pos)])
+		for w: String in Wild.table()["weather"]:
+			if bool((Wild.table()["weather"][w] as Dictionary).get("wet", false)):
+				sim.bp.weather = w
+		for x: int in range(0, 200):
+			var at: Vector2 = Vector2(fposmod(x * 7.3, sim.bp.size.x), fposmod(x * 3.7, sim.bp.size.y))
+			if sim.bp.land != null and sim.bp.land.at(at) == Country.OPEN and not is_inf(Theirs.roof_near(sim, at, 4.0).x):
+				b[0].pos = at
+				places += 1
+				break
+		for u: CombatUnit in sim.in_it(0):
+			u.pos = b[0].pos + Vector2(9.0, 0)
+		if not Theirs._under_something(sim, b[0], sim.in_it(0)):
+			continue
+		hid += 1
+		for k: int in 400:
+			b[0].special_cd["under_at"] = float(b[0].special_cd["under_at"]) - CombatSimulator.DT
+			if not Theirs._under_something(sim, b[0], sim.in_it(0)):
+				back += 1
+				break
+	print("    %d places to get under, %d went, %d came out again" % [places, hid, back])
+	check(hid > 2 and back == hid, "they get under a tree when it rains, and come out again", "%d of %d" % [back, hid])
+	b = _band(["goblin"])
+	sim.bp.water = 0.4
+	var h: CombatUnit = sim.in_it(0)[0]
+	var wet: bool = false
+	for i: int in 400:
+		h.pos = Vector2(1.0 + (i % 20), 0.5 + i / 20 * 0.5)
+		if not Lands.on_dry_ground(sim.bp, h.pos):
+			wet = true
+			break
+	for i: int in 400:
+		Theirs.wade(sim, 0.05)
+	var some: float = float((sim.mind["waded"] as Dictionary).get(h.hero.hero_id, 0.0))
+	check(wet and some > 19.0, "how long somebody stood in deep water is counted", str(some))
+	sim.outcome = "clear"
+	var leeches: int = 0
+	for i: int in 60:
+		sim.body_seed = 8000 + i
+		var n: int = s.notes.size()
+		Theirs._leech(s, sim, [h.hero.hero_id])
+		leeches += int(s.notes.size() > n and str(s.notes[-1]["text"]).contains("leech"))
+	check(leeches > 8 and leeches < 50, "and at home there is sometimes a leech in the boot", str(leeches))
+	b = _band(["goblin"])
+	h = sim.in_it(0)[0]
+	check(not Theirs.unseen(sim, h), "everybody is seen")
+	sim.mind["last_seen"] = {"uid": h.uid, "until": sim.time + 10.0}
+	check(Theirs.unseen(sim, h) and not Theirs.unseen(sim, sim.in_it(0)[1]), "but not whoever went through that hall first")
+	sim.time += 11.0
+	check(not Theirs.unseen(sim, h), "for a while")
+
+
+func _out(seed_value: int, f: int) -> void:
+	s = account(seed_value, 5)
+	calm(s)
+	s.maps = true
+	s.floors_cleared = f - 1
+	s.start_expedition(f, ids(s), s.heroes[0].hero_id)
+	sim = s.raid

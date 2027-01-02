@@ -98,6 +98,7 @@ var feelings: HomeFeelings = HomeFeelings.new()
 var _touched: String = ""
 var _quiet: float = 6.0                # seconds until somebody may begin
 var _board: SupperBoard
+var _tones: Dictionary = {}              # id -> what colour they are in a puddle
 var household: HouseholdView = HouseholdView.new()
 var _air: Fx                           # breath, once it is cold
 var _steam_in: float = 0.0
@@ -824,6 +825,7 @@ func _process(real: float) -> void:
 	_sent_off = 0
 	var s: GameSession = GameState.session
 	var hidden: Array[Vector3] = []
+	var mirrored: Array = []                 # who can be seen in a puddle
 	var bolts: Array[Dictionary] = []
 	if s != null and _stage() != null:
 		_night = s.clock.hour_of_day() >= 22 or s.clock.hour_of_day() < 6
@@ -860,6 +862,10 @@ func _process(real: float) -> void:
 			if actors.has(h.hero_id):
 				_draw(s, h, actors[h.hero_id], delta)
 				hidden.append(actors[h.hero_id]["pos"])
+				if not _tones.has(h.hero_id):
+					_tones[h.hero_id] = HouseholdView.cloth_of(h.visual)[0]
+				mirrored.append([actors[h.hero_id]["pos"], 1.78, _tones[h.hero_id]])
+		GroundMesh.mirror_home(mirrored, eye.focus if eye != null else Vector3.ZERO)
 		household.draw(s, figures, marks, delta)
 		var cam: Camera3D = get_viewport().get_camera_3d()
 		if cam != null:

@@ -296,10 +296,36 @@ def heartbeat_slow():
 
 def rain():
     """Rain, recorded in the rain."""
-    L = Loop(24.0); outside(L, "fsd_416961", 0, 0.1, 150, 12000); return L.dry
+    L = Loop(14.0); outside(L, "fsd_416961", 0, 0.1, 150, 12000); return L.dry
 
 
-PIECES = [(base_day, -21, 1), (base_day_gone, -22.5, 0), (base_night, -24, 3), (fight, -19, 3), (boss, -18.5, 3), (chimes, -30, 1), (anvil_far, -29, 1), (heartbeat_slow, -17, 0), (rain, -27, 2)]
+
+def rain_tin():
+    """On metal, from under it."""
+    L = Loop(6.4); outside(L, "fsd_415236", 0, 0.1, 200, 12000); return L.dry
+
+
+def rain_wood():
+    """On boards and shingles, from the attic."""
+    L = Loop(6.4); outside(L, "fsd_333509", 1, 0.1, 110, 8000); return L.dry
+
+
+def rain_tile():
+    """Heavy on clay and slate."""
+    L = Loop(6.4); outside(L, "fsd_397409", 0, 0.1, 150, 11000); return L.dry
+
+
+def rain_straw():
+    """Thatch and turf swallow it: what is heard is the rain beside them."""
+    L = Loop(6.4); outside(L, "fsd_338372", 0, 0.1, 120, 5000); return L.dry
+
+
+def rain_cloth():
+    """On stretched canvas, from inside a tent."""
+    L = Loop(6.4); outside(L, "fsd_117625", 1, 0.1, 90, 7000); return L.dry
+
+
+PIECES = [(base_day, -21, 1), (base_day_gone, -22.5, 0), (base_night, -24, 3), (fight, -19, 3), (boss, -18.5, 3), (chimes, -30, 1), (anvil_far, -29, 1), (heartbeat_slow, -17, 0), (rain, -27, 2), (rain_tin, -27, 0), (rain_wood, -27, 0), (rain_tile, -27, 0), (rain_straw, -29, 0), (rain_cloth, -27, 0)]
 if __name__ == "__main__":
     for piece, level, q in PIECES:
         if sys.argv[1:] and piece.__name__ not in sys.argv[1:]: continue

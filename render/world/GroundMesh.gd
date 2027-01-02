@@ -5,6 +5,9 @@ const ROUND: int = 144
 const RINGS: int = 30
 
 ## The points of the floor laid last and what was found out about each, for whatever grows on it.
+const MIRRORED: int = 12                       # so many people are seen in puddles, as the shader has it
+static var _skins: Array[WeakRef] = []         # of the floors that lie here now
+
 static var laid: PackedVector3Array = []
 static var known: PackedColorArray = []
 
@@ -63,4 +66,27 @@ static func build(edge: PackedVector2Array, middle: Vector2, y: float, roads: Ar
 	skin.set_shader_parameter("ruin", ruin)
 	m.material_override = skin
 	WorldSkin.follow(skin)
+	_skins.append(weakref(skin))
 	return m
+
+
+## Who can be seen in the puddles of a floor: those nearest to where one looks. who: [feet, height, colour] of each.
+static func mirror(on: ShaderMaterial, who: Array, focus: Vector3) -> void:
+	if who.size() > MIRRORED:
+		who.sort_custom(func(a: Array, b: Array) -> bool: return (a[0] as Vector3).distance_squared_to(focus) < (b[0] as Vector3).distance_squared_to(focus))
+	var at: PackedVector4Array = []
+	var tone: PackedVector4Array = []
+	for i: int in MIRRORED:
+		var w: Array = who[i] if i < who.size() else [Vector3.ZERO, 1.0, Color.BLACK]
+		var c: Color = (w[2] as Color).srgb_to_linear()
+		at.append(Vector4(w[0].x, w[0].y, w[0].z, w[1]))
+		tone.append(Vector4(c.r, c.g, c.b, 0.0))
+	on.set_shader_parameter("walkers", mini(who.size(), MIRRORED))
+	on.set_shader_parameter("walker_at", at)
+	on.set_shader_parameter("walker_color", tone)
+
+
+static func mirror_home(who: Array, focus: Vector3) -> void:
+	_skins = _skins.filter(func(r: WeakRef) -> bool: return r.get_ref() != null)
+	for r: WeakRef in _skins:
+		mirror(r.get_ref(), who, focus)

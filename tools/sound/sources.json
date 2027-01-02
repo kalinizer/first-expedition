@@ -2646,5 +2646,109 @@
   "set": "FSD50K",
   "title": "Dry cough.wav",
   "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/432380.wav"
+ },
+ "fsd_426355.wav": {
+  "title": "Boiling Pot.wav",
+  "author": "pbharri",
+  "license": "CC0 1.0",
+  "page": "https://freesound.org/s/426355/",
+  "set": "FSD50K",
+  "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/426355.wav"
+ },
+ "fsd_386172.wav": {
+  "title": "Chain pulley 750kg - Pulled up 1 short",
+  "author": "ldezem",
+  "license": "CC0 1.0",
+  "page": "https://freesound.org/s/386172/",
+  "set": "FSD50K",
+  "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/386172.wav"
+ },
+ "fsd_386173.wav": {
+  "title": "Chain pulley 750kg - Pulled down 1 short",
+  "author": "ldezem",
+  "license": "CC0 1.0",
+  "page": "https://freesound.org/s/386173/",
+  "set": "FSD50K",
+  "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/386173.wav"
+ },
+ "fsd_389685.wav": {
+  "title": "Tea Pot Lid; Opening.wav",
+  "author": "meggiepie",
+  "license": "CC0 1.0",
+  "page": "https://freesound.org/s/389685/",
+  "set": "FSD50K",
+  "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/389685.wav"
+ },
+ "fsd_398490.wav": {
+  "title": "writing - chalk - left to right 01.wav",
+  "author": "Anthousai",
+  "license": "CC0 1.0",
+  "page": "https://freesound.org/s/398490/",
+  "set": "FSD50K",
+  "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/398490.wav"
+ },
+ "fsd_397952.wav": {
+  "title": "Thunder Clap And Rumble",
+  "author": "Kinoton",
+  "license": "CC0 1.0",
+  "page": "https://freesound.org/s/397952/",
+  "set": "FSD50K",
+  "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/eval/397952.wav"
+ },
+ "fsd_234736.wav": {
+  "title": "thunder rumble 1.wav",
+  "author": "FenrirFangs",
+  "license": "CC0 1.0",
+  "page": "https://freesound.org/s/234736/",
+  "set": "FSD50K",
+  "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/eval/234736.wav"
+ },
+ "fsd_415236.wav": {
+  "title": "rain_tin_roof.flac",
+  "author": "Cheeseness",
+  "license": "CC0 1.0",
+  "page": "https://freesound.org/s/415236/",
+  "set": "FSD50K",
+  "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/415236.wav"
+ },
+ "fsd_195522.wav": {
+  "title": "Distant Thunder.wav",
+  "author": "sarson",
+  "license": "CC0 1.0",
+  "page": "https://freesound.org/s/195522/",
+  "set": "FSD50K",
+  "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/eval/195522.wav"
+ },
+ "fsd_338372.wav": {
+  "title": "Rain in the woods",
+  "author": "Trollarch2",
+  "license": "CC0 1.0",
+  "page": "https://freesound.org/s/338372/",
+  "set": "FSD50K",
+  "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/338372.wav"
+ },
+ "fsd_117625.wav": {
+  "title": "Tent - int - rain on canvas.wav",
+  "author": "soundmary",
+  "license": "CC0 1.0",
+  "page": "https://freesound.org/s/117625/",
+  "set": "FSD50K",
+  "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/eval/117625.wav"
+ },
+ "fsd_333509.wav": {
+  "title": "January rain on a roof.aif",
+  "author": "mmorgaine",
+  "license": "CC0 1.0",
+  "page": "https://freesound.org/s/333509/",
+  "set": "FSD50K",
+  "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/333509.wav"
+ },
+ "fsd_397409.wav": {
+  "title": "HeavyRainOnRoof.wav",
+  "author": "edsward",
+  "license": "CC0 1.0",
+  "page": "https://freesound.org/s/397409/",
+  "set": "FSD50K",
+  "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/eval/397409.wav"
  }
 }

@@ -204,7 +204,7 @@ static func _play(s: GameSession, k: String, who: Array, rng: DeterministicStrea
 	(of.get_or_add("had", {}) as Dictionary)[k] = day
 	var names: Array = who.map(func(id: String) -> String: return s.hero(id).given_name())
 	var book: Array = of.get_or_add("book", [])
-	book.append([day, s.clock.hour_of_day(), k, names, dead, s.floors_cleared])
+	book.append([day, s.clock.hour_of_day(), k, names, dead, s.floors_cleared] + ([_counting(s, who)] if k == "counts" else []))
 	while book.size() > int(rule("book")):
 		book.pop_front()
 	if r.has("then"):
@@ -248,8 +248,48 @@ static func _leaves(s: GameSession, l: Dictionary, who: Array) -> void:
 		if l.get("treats", "") == "abcd"[i]:                # a friend has told the healer
 			for w: Dictionary in s.wounds_of(h):
 				h.injury_care[w["id"]] = true
+	if l.has("knows"):                                     # a seam says what its owner does not
+		s.hero(who["abcd".find(str(l["knows"]))]).trait_known = true
+	if l.has("swaps"):
+		_swaps(s, s.hero(who[0]), s.hero(who[1]), l["swaps"])
 	if l.get("foresees", false):                            # three opinions, and two of them were right: whoever hides up there is expected
 		s.hearth["council"] = s.floors_cleared + 1
+
+
+## Two friends wear what belongs to the other, and then their own again. What a blow meets goes with it. Without armour it is gloves, and a word.
+static func _swaps(s: GameSession, a: HeroData, b: HeroData, over: bool) -> void:
+	var of: Dictionary = s.hearth.get_or_add("swapped", {})
+	var key: String = a.hero_id + " " + b.hero_id
+	if over:
+		of[key] = not a.armour.is_empty() and not b.armour.is_empty()
+	elif not of.has(key) or not bool(of[key]) or str(a.armour.get("of", "")) != b.hero_id or str(b.armour.get("of", "")) != a.hero_id:
+		of.erase(key)
+		return                                          # one of them wears something new by now: nothing to give back
+	else:
+		of.erase(key)
+	if over and not bool(of[key]):
+		return
+	var mine: Dictionary = a.armour
+	a.armour = b.armour
+	b.armour = mine
+	for h: HeroData in [a, b]:
+		if over:
+			h.armour["of"] = (b if h == a else a).hero_id
+		else:
+			h.armour.erase("of")
+		h.visual["body"] = "body_" + str(Tables.table("heroes")["armours"][h.armour["kind"]]["body"])
+
+
+## How they count at home, for a scene with {ca} and {cb}: of the one who speaks second, and of the third.
+static func _counting(s: GameSession, who: Array) -> Dictionary:
+	var out: Dictionary = {}
+	for i: int in mini(2, maxi(0, who.size() - 1)):
+		var h: HeroData = s.hero(who[i + 1])
+		if h != null:
+			out["c" + "ab"[i]] = str(Peoples.table()["peoples"][Peoples.raised(s.root, s.one_world, h)].get("counts", "on the fingers"))
+	if out.has("cb") and out["ca"] == out["cb"]:
+		out["cb"] = "on both hands at once"
+	return out
 
 
 ## Somebody was in the middle of something. It is said once, in the evening.
@@ -276,6 +316,10 @@ static func filled(text: String, names: Array, dead: String, floor_num: int) -> 
 	return text.format(v)
 
 
+static func _counted(text: String, ways: Dictionary) -> String:
+	return text.replace("{ca}", str(ways.get("ca", "from the little finger"))).replace("{cb}", str(ways.get("cb", "from the thumb")))
+
+
 ## What goes on this hour, or {}.
 static func now(s: GameSession) -> Dictionary:
 	var n: Dictionary = _all(s).get("now", {})
@@ -298,7 +342,8 @@ static func spoken(s: GameSession) -> Array:
 	if n.is_empty():
 		return []
 	var names: Array = (n["who"] as Array).map(func(id: String) -> String: return Deeds.name_of(s, id))
-	return (row(n["k"])["says"] as Array).map(func(l: Array) -> Dictionary: return {"who": n["who"][int(l[0])], "text": filled(l[1], names, n["d"], s.floors_cleared)})
+	var ways: Dictionary = _counting(s, n["who"]) if n["k"] == "counts" else {}
+	return (row(n["k"])["says"] as Array).map(func(l: Array) -> Dictionary: return {"who": n["who"][int(l[0])], "text": filled(_counted(l[1], ways), names, n["d"], s.floors_cleared)})
 
 
 ## What lies about: [{thing, at}], with what this hour is about first.
@@ -326,7 +371,7 @@ static func book(s: GameSession) -> Array:
 			continue                               # a scene that has been taken out since
 		if out.is_empty() or int(out[-1]["day"]) != int(b[0]):
 			out.append({"day": int(b[0]), "name": "", "lines": []})
-		var says: Array = (r["says"] as Array).map(func(l: Array) -> Dictionary: return {"who": b[3][int(l[0])], "text": filled(l[1], b[3], b[4], int(b[5]))})
+		var says: Array = (r["says"] as Array).map(func(l: Array) -> Dictionary: return {"who": b[3][int(l[0])], "text": filled(_counted(l[1], b[6] if b.size() > 6 else {}), b[3], b[4], int(b[5]))})
 		(out[-1]["lines"] as Array).push_front({"hour": int(b[1]), "text": filled(str(r.get("log", r["do"][0])), b[3], b[4], int(b[5])), "says": says})
 		if r.has("name"):                             # the first thing of a day gives it its name
 			out[-1]["name"] = str(r["name"])

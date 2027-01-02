@@ -884,6 +884,7 @@ func _step() -> void:
 	Styles.salute(self)
 	Styles.fetches(self)
 	Theirs.tick(self)
+	Theirs.wade(self, DT)
 	Halves.tick(self)
 	_check_end(dt)
 	_look_out()
@@ -2044,7 +2045,7 @@ func _think_monster(u: CombatUnit, dt: float) -> void:
 		return
 	if WarBand.leaves(self, u, dt):
 		return
-	var foes: Array[CombatUnit] = BossWays.prey(self, u, Twists.prey(self, in_it(0).filter(func(h: CombatUnit) -> bool: return not h.hidden)))
+	var foes: Array[CombatUnit] = BossWays.prey(self, u, Twists.prey(self, in_it(0).filter(func(h: CombatUnit) -> bool: return not h.hidden and not Theirs.unseen(self, h))))
 	if u.order_left > 0.0 and u.pos.distance_to(u.order_pos) > 0.7:
 		_walk(u, u.order_pos, dt, 1.15)  # the Master is playing their side of the table
 		return

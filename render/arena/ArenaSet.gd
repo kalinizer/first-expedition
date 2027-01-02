@@ -141,6 +141,10 @@ func set_gust(v: float) -> void:
 	env.adjustment_saturation = float(light["saturation"]) * lerpf(1.08, 0.92, v)
 
 
+func mirror(who: Array, focus: Vector3) -> void:
+	GroundMesh.mirror(_materials[0], who, focus)
+
+
 ## Where the fight is. The ground beyond it falls into shade, so the eye stays with the people.
 func set_focus(at: Vector3, distance: float) -> void:
 	_materials[0].set_shader_parameter("focus", Vector3(at.x, at.z, distance * 0.36))

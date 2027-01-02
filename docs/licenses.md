@@ -194,6 +194,19 @@ From Freesound, taken from the [FSD50K](https://zenodo.org/records/4060432) coll
 | [CoughingFit.wav](https://freesound.org/s/432377/) | Sam54123 | CC0 1.0 |
 | [Dry cough.wav](https://freesound.org/s/432380/) | Fedor_Ogon | CC0 1.0 |
 | [Fireworks 3](https://freesound.org/s/434205/) | JacksonML | CC0 1.0 |
+| [Chain pulley 750kg - Pulled up 1 short](https://freesound.org/s/386172/) | ldezem | CC0 1.0 |
+| [Chain pulley 750kg - Pulled down 1 short](https://freesound.org/s/386173/) | ldezem | CC0 1.0 |
+| [writing - chalk - left to right 01.wav](https://freesound.org/s/398490/) | Anthousai | CC0 1.0 |
+| [Boiling Pot.wav](https://freesound.org/s/426355/) | pbharri | CC0 1.0 |
+| [Tea Pot Lid; Opening.wav](https://freesound.org/s/389685/) | meggiepie | CC0 1.0 |
+| [Distant Thunder.wav](https://freesound.org/s/195522/) | sarson | CC0 1.0 |
+| [thunder rumble 1.wav](https://freesound.org/s/234736/) | FenrirFangs | CC0 1.0 |
+| [Thunder Clap And Rumble](https://freesound.org/s/397952/) | Kinoton | CC0 1.0 |
+| [rain_tin_roof.flac](https://freesound.org/s/415236/) | Cheeseness | CC0 1.0 |
+| [January rain on a roof.aif](https://freesound.org/s/333509/) | mmorgaine | CC0 1.0 |
+| [HeavyRainOnRoof.wav](https://freesound.org/s/397409/) | edsward | CC0 1.0 |
+| [Rain in the woods](https://freesound.org/s/338372/) | Trollarch2 | CC0 1.0 |
+| [Tent - int - rain on canvas.wav](https://freesound.org/s/117625/) | soundmary | CC0 1.0 |
 | [Infant Heartbeat.ogg](https://commons.wikimedia.org/wiki/File:Infant_Heartbeat.ogg) | Huckelberry A. Finne | Public domain |
 
 ## The teaser and the promotional pictures (not in the game)

@@ -18,6 +18,12 @@ uniform vec2 field = vec2(0.0);
 uniform float painted = 0.62;
 uniform vec3 focus = vec3(0.0, 0.0, 100000.0);      // x, z of the fight, and how far its light reaches
 
+// Who walks past a puddle: xyz where their feet are and how tall, and what colour they are from further off
+const int WALKERS = 12;
+uniform vec4 walker_at[WALKERS];
+uniform vec4 walker_color[WALKERS];
+uniform int walkers = 0;
+
 varying vec3 lit;
 varying vec3 way;
 varying vec3 world;
@@ -45,6 +51,33 @@ void layer(vec2 at, int id, float weight, vec2 gx, vec2 gy, inout vec3 c, inout 
 		relief += form.z * w;
 		sum += w;
 	}
+}
+
+// Somebody standing in the mirrored view, as a flat shape that faces us: legs, trunk, head. a: how much of them is there.
+vec4 mirrored(vec3 from, vec3 eye, float ripple) {
+	vec3 v = from - eye;
+	float run = length(v.xz);
+	vec2 h = v.xz / run;
+	float climb = -v.y / run;
+	vec4 found = vec4(0.0);
+	float nearest = 1e6;
+	for (int i = 0; i < walkers; i++) {
+		vec2 to = walker_at[i].xz - from.xz;
+		float t = dot(to, h);
+		float up = (t * climb + from.y - walker_at[i].y) / walker_at[i].w;
+		if (t > -0.12 && t < nearest && up < 1.0) {
+			up = max(up, 0.0);
+			float aside = (to.x * h.y - to.y * h.x) / walker_at[i].w + ripple * (0.3 + up);
+			float half_wide = up < 0.46 ? 0.085 : up < 0.84 ? mix(0.115, 0.145, (up - 0.46) / 0.38) : up < 0.87 ? 0.04 : 0.066 * sqrt(max(0.0, 1.0 - pow((up - 0.935) / 0.066, 2.0)));
+			float on = smoothstep(half_wide, half_wide - 0.02, up < 0.44 ? abs(abs(aside) - 0.05) + 0.045 : abs(aside));
+			if (on > 0.02) {
+				nearest = t;
+				vec3 tone = up < 0.46 ? walker_color[i].rgb * 0.45 : up < 0.86 ? walker_color[i].rgb : mix(walker_color[i].rgb, vec3(0.42, 0.25, 0.17), 0.7);
+				found = vec4(tone, on * (1.0 - 0.45 * up));
+			}
+		}
+	}
+	return found;
 }
 
 void fragment() {
@@ -114,6 +147,11 @@ void fragment() {
 	rough = mix(rough, rough * 0.45, wet);
 	c = mix(c, c * 0.45, pool);
 	rough = mix(rough, 0.06, pool);
+	if (walkers > 0 && pool > 0.05) {
+		vec4 there = mirrored(world, CAMERA_POSITION_WORLD, (fine - 0.5) * 0.10 + 0.012 * sin(TIME * 2.3 + world.z * 9.0));
+		c = mix(c, there.rgb * 0.62, there.a * pool * 0.85);
+		rough = mix(rough, 0.30, there.a * pool);
+	}
 	float white = snowed * smoothstep(0.30, 0.52, fine * 0.4 + broad * 0.5 + snowed * 0.35 - 0.35 * path);
 	c = mix(c, snow_color, white);
 	c = washed(c);

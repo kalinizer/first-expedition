@@ -3,6 +3,7 @@ class_name GiftOverlay extends SidePanel
 
 var hero_id: String = ""
 var _said: Label
+var _plate: HeroPlate
 var _room: VBoxContainer
 var _shown: String = ""          # the reaction to the last gift, "" before the first one
 
@@ -46,6 +47,7 @@ func _refresh() -> void:
 	var words: VBoxContainer = UiKit.col([UiKit.stars(h.star_rank, 15), UiKit.fit(h.given_name(), 24, UiKit.TEXT, "title"),
 		UiKit.fit(h.taste if h.taste_known else "Has not said what they like", 13, UiKit.MARK if h.taste_known else UiKit.SOFT), UiKit.pad(Meter.make("Fond of you", h.favorability, 100, UiKit.GOLD), 0, 3, 0, 0)], -1)
 	var plate: HeroPlate = HeroPlate.make(h, Vector2(158, 0), words)
+	_plate = plate
 	var choice: HBoxContainer = UiKit.row([plate], 12)
 	choice.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_room.add_child(choice)
@@ -91,6 +93,13 @@ func _refresh() -> void:
 		_said.add_theme_color_override("font_color", UiKit.FAINT)
 
 
+func _picture_of(gift_id: String) -> String:
+	for g: Dictionary in GameState.session.gift_catalog():
+		if g["id"] == gift_id:
+			return g["icon"]
+	return "gift"
+
+
 func _give(gift_id: String) -> void:
 	var r: Dictionary = GameState.give_gift(hero_id, gift_id)
 	if not r["ok"]:
@@ -101,6 +110,8 @@ func _give(gift_id: String) -> void:
 	Sound.play("chime" if _shown == "loved" else "tap", -4.0)
 	_refresh()
 	var h: HeroData = GameState.session.hero(hero_id)
+	if _plate != null and TurnedHero.can(h):
+		_plate.add_child(GivenHands.of(h, _picture_of(gift_id)))
 	UiKit.clear(foot)
 	var tint: Color = {"loved": UiKit.GOLD, "liked": UiKit.GREEN, "cold": UiKit.FAINT}[_shown]
 	var words: VBoxContainer = UiKit.col([UiKit.row([UiKit.label({"loved": "They loved it", "liked": "They liked it", "cold": "They were polite"}[_shown], 24, tint, "title"), UiKit.spacer(),

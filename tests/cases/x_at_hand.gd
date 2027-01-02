@@ -68,6 +68,7 @@ func run() -> void:
 	bare._process(0.1)
 	check(seen.visible and bare.is_queued_for_deletion(), "and back when something cannot wait")
 	all.queue_free()
+	_seen_only()
 	finished = true
 
 
@@ -175,3 +176,36 @@ func _handed(tree: SceneTree) -> void:
 	same(GameSession.from_dict(JSON.parse_string(JSON.stringify(s.to_dict()))).crest, {"shape": 0, "cloth": 1, "sign": "crown"}, "also after a save")
 	same(Crest.read({"sign": "nonsense"}), {}, "nonsense is none")
 	GameState.session = was
+
+
+## What is only looked at: puddles, black shapes before a fire, a bucket on its chain.
+func _seen_only() -> void:
+	var skin: ShaderMaterial = ShaderMaterial.new()
+	skin.shader = load("res://render/shaders/world_ground.gdshader")
+	var who: Array = []
+	for i: int in 20:
+		who.append([Vector3(i, 0, 0), 1.78, Color.RED])
+	GroundMesh.mirror(skin, who, Vector3(19, 0, 0))
+	var at: PackedVector4Array = skin.get_shader_parameter("walker_at")
+	check(int(skin.get_shader_parameter("walkers")) == 12 and at.size() == 12 and at[0].x == 19.0, "a puddle shows those who stand nearest")
+	GroundMesh.mirror(skin, [], Vector3.ZERO)
+	same(int(skin.get_shader_parameter("walkers")), 0, "and nobody when nobody is there")
+	var r: GameSession = raid(4, 1)
+	var sim: CombatSimulator = r.raid
+	sim.twist = {}
+	sim.bp.water = 0.0
+	sim.bp.weather = ""
+	var some: int = 0
+	for i: int in 200:
+		sim.body_seed = i
+		some += int(Silhouettes.fits(sim, 0.3))
+	check(some > 30 and some < 90 and not Silhouettes.fits(sim, 1.0), "once in a while, and only when the day is dim", str(some))
+	sim.time = 20.0
+	check(not Silhouettes.moment(sim), "not before they are at each other")
+	var all: Array[CombatUnit] = sim.in_it(1)
+	for i: int in all.size():
+		all[i].gone = i > 0
+	CombatUnit.leavings += 1
+	all[0].pos = sim.in_it(0)[0].pos + Vector2(1, 0)
+	check(Silhouettes.moment(sim), "but when the last of theirs stands before one of ours")
+	same(Soundscape._bucket(3, 0.0).size(), 4, "three pulls, and then water")

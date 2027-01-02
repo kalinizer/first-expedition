@@ -17,6 +17,7 @@ func run() -> void:
 	_breaks_off()
 	_same_again()
 	_months()
+	_leaves()
 	finished = true
 
 
@@ -50,7 +51,7 @@ func _written() -> void:
 						if not traits.has(t.replace("_", " ")):
 							wrong.append([k, t])
 		var text: String = JSON.stringify(r["says"]) + str(r.get("log", "")) + JSON.stringify(r["do"])
-		if Scenes.filled(text, ["A", "B", "C", "D"].slice(0, many), "E", 3).contains("{"):
+		if Scenes.filled(Scenes._counted(text, {}), ["A", "B", "C", "D"].slice(0, many), "E", 3).contains("{"):
 			wrong.append([k, "names somebody who is not there"])
 		if text.contains("{d}") and not ["dead", "fresh"].any(func(w: String) -> bool: return (r.get("when", []) as Array).has(w)):
 			wrong.append([k, "remembers nobody"])
@@ -187,3 +188,36 @@ func _months() -> void:
 	print("    60 days: %d scenes, %d kinds, on %d days, at most %d a day; book %d bytes" % [book.size(), kinds.size(), days.size(), days.values().max(), JSON.stringify(book).length()])
 	check(book.size() > 60 and days.values().max() <= int(Scenes.rule("a_day")) + 2, "something happens on most days, and never too much")
 	check(kinds.size() > 40, "and seldom the same", str(kinds))
+
+
+## Armour that changes hands for a floor, a seam that says something, and ways to count.
+func _leaves() -> void:
+	var s: GameSession = account(9307, 4)
+	var a: HeroData = s.heroes[0]
+	var b: HeroData = s.heroes[1]
+	var rng: DeterministicStream = DeterministicStream.derive(1, "SCENE", 7)
+	s.clock.hours = 24 * 5 + 15
+	b.trait_known = false
+	Scenes._play(s, "mender", [a.hero_id, b.hero_id], rng)
+	check(b.trait_known, "whoever mends a coat finds out what its owner is silent about")
+	var kinds: Array = (Tables.table("heroes")["armours"] as Dictionary).keys()
+	a.armour = {"kind": kinds[0], "tier": 1}
+	b.armour = {"kind": kinds[1], "tier": 2}
+	Scenes._swaps(s, a, b, true)
+	check(a.armour["kind"] == kinds[1] and b.armour["kind"] == kinds[0] and int(a.armour["tier"]) == 2, "two friends wear each other's armour")
+	s = GameSession.from_dict(JSON.parse_string(JSON.stringify(s.to_dict())))
+	a = s.hero(a.hero_id)
+	b = s.hero(b.hero_id)
+	Scenes._swaps(s, a, b, false)
+	check(a.armour["kind"] == kinds[0] and b.armour["kind"] == kinds[1] and not a.armour.has("of") and (s.hearth["swapped"] as Dictionary).is_empty(), "and then their own again", str([a.armour, b.armour]))
+	Scenes._swaps(s, a, b, true)
+	b.armour = {"kind": kinds[2], "tier": 1}
+	Scenes._swaps(s, a, b, false)
+	check(b.armour["kind"] == kinds[2], "nobody gives back what they no longer have")
+	s.clock.hours += 2
+	var who: Array = [s.heroes[0].hero_id, s.heroes[1].hero_id, s.heroes[2].hero_id]
+	for h: HeroData in s.heroes:
+		h.activity = "Lounge"
+	Scenes._play(s, "counts", who, rng)
+	var said: String = JSON.stringify(Scenes.book(s))
+	check(said.contains(str(Peoples.table()["peoples"][Peoples.raised(s.root, s.one_world, s.hero(who[1]))]["counts"])) and not said.contains("{c"), "each counts the way it is done where they were raised", said.right(700))

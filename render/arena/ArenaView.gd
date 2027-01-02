@@ -70,6 +70,8 @@ var marks: GroundMarks
 var sparks: Sparks
 var fx: Fx
 var place: ArenaSet
+var _black: Silhouettes
+var _tones: Dictionary = {}              # uid -> what colour they are in a puddle
 var overlay: TacticalSwipeOverlay
 var camera: MasterCamera
 var follow: bool = true
@@ -805,6 +807,14 @@ func _react(e: Dictionary) -> void:
 			Sound.play("thud", -8.0, 1.3)
 		"angry":
 			fx.play(Fx.RING, to3(u.pos, 0.09), Vector2.ONE * 2.6, Color("f43f5e"), 0.4, 0.0, "flat")
+		"sleeps":
+			overlay.say(u.uid, "z z z", Color("c9cdd2"), 0)
+		"woke":
+			overlay.say(u.uid, "!", Color("f3e7cf"), 0)
+			Sound.play("draw", -4.0, 1.1)
+		"drags":                             # heels through the dirt
+			_dust(u.pos, 7, 1.0, 0.8)
+			_dust(sim.unit(int(e["whom"])).pos, 7, 1.0, 0.8)
 		"waves":
 			overlay.say(u.uid, "waves", Color("f3e7cf"), 0)
 		"pan":                               # over the heads of the others, end over end
@@ -1802,6 +1812,10 @@ func _process(delta: float) -> void:
 		if float(h["t"]) > 0.5:
 			_hops.erase(h)
 	_draw_field(delta, pace)
+	_mirror()
+	if _black == null:
+		_black = Silhouettes.new(sim, float(place.light["sun_energy"]))
+	_black.draw(self, delta * pace)
 	weight.draw(people, delta * pace)
 	scars.draw(people, delta * pace)
 	for uid: int in _lurches.keys():
@@ -1901,6 +1915,17 @@ func _new_goal() -> void:
 		fx.hold(Fx.DOOR, at + Vector3(0, 1.95, 0), Vector2(2.6, 3.9), tone, 1.0, 0.35, "up")
 		_gate_lamp.visible = true
 		_gate_lamp.position = at + Vector3(0, 1.6, 0.6)
+
+
+## Those who stand near a puddle are in it.
+func _mirror() -> void:
+	var who: Array = []
+	for u: CombatUnit in sim.units:
+		if not u.dead and not u.gone and _shown.has(u.uid):
+			if not _tones.has(u.uid):
+				_tones[u.uid] = HouseholdView.cloth_of(u.hero.visual)[0] if u.hero != null else Color("54483c")
+			who.append([_shown[u.uid], 1.78 * grown(u) * (1.0 if u.hero != null or not u.boss else 1.6), _tones[u.uid]])
+	place.mirror(who, camera.focus)
 
 
 func _draw_field(delta: float, pace: float) -> void:
@@ -2273,6 +2298,8 @@ func _draw_unit(u: CombatUnit, blend: float, delta: float) -> void:
 			_answers.erase(u.uid)
 		else:
 			opts["answer"] = Vector2(a[0], a[1])
+	if _black != null and _black.amount > 0.0:
+		opts["tint"] = _black.blackens(opts.get("tint", Color.WHITE))
 	if u.team == 0:
 		opts.merge(Carriage.opts(u.hero))
 		_sore(u, opts)

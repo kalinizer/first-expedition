@@ -171,6 +171,8 @@ static func _done(sim: CombatSimulator, o: Dictionary) -> void:
 	q["state"] = "done"
 	if bool(o.get("warned", false)):
 		sim.tour["warned"] = true
+	if o.has("last_seen"):
+		sim.mind["last_seen"] = {"uid": _speaks(sim).uid, "until": sim.time + float(o["last_seen"])}
 	for u: CombatUnit in sim.in_it(0):
 		u.hero.add_stress(float(o.get("stress", 0.0)))
 		u.hp = minf(u.max_hp, u.hp + u.max_hp * float(o.get("heal", 0.0)))

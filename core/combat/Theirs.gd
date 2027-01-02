@@ -82,6 +82,9 @@ static func arrived(sim: CombatSimulator, w: Dictionary, band: Array[CombatUnit]
 		if not sim.mind.has("waved") and _chance(sim, "wave", no, float(table()["wave"]["chance"]) * 4.0):
 			_is(sim, plain[0], "waves")
 			return
+	if plain.size() == 1 and plain[0].style == "melee" and not w.get("ambush", false) and _chance(sim, "sleeper", no, float(table()["sleeper"]["chance"])):
+		_is(sim, plain[0], "sleeper")
+		return
 	if plain.size() < int(table()["from"]):
 		return
 	if not w.get("ambush", false) and _chance(sim, "scout", no, float(table()["scout"]["chance"])):
@@ -169,8 +172,12 @@ static func fell(sim: CombatSimulator, t: CombatUnit) -> void:
 
 ## True when this turn of theirs went into it.
 static func mind(sim: CombatSimulator, u: CombatUnit, foes: Array[CombatUnit]) -> bool:
+	if not on or sim.mock or foes.is_empty() or u.special_cd.has("leaving"):
+		return false
+	if _drags(sim, u) or _under_something(sim, u, foes):
+		return true
 	var who: String = role(sim, u)
-	if who == "" or foes.is_empty() or u.special_cd.has("leaving"):
+	if who == "":
 		return false
 	var near: CombatUnit = sim._nearest(u.pos, foes)
 	var gap: float = u.pos.distance_to(near.pos)
@@ -184,6 +191,23 @@ static func mind(sim: CombatSimulator, u: CombatUnit, foes: Array[CombatUnit]) -
 			sim.mind["wave_seen"] = who
 			WarBand._go(sim, u)
 			return true
+		"sleeper":                               # it hopes that they walk past. Whoever comes too close learns better
+			var r: Dictionary = table()["sleeper"]
+			if u.special_cd.has("woke"):
+				return false
+			if gap > float(r["wakes"]) and u.hp >= u.max_hp:
+				if gap < float(r["sees"]) and not u.special_cd.has("seen_asleep") and sim.bp.sees(u.pos, near.pos):
+					u.special_cd["seen_asleep"] = Mishaps.EVER
+					sim.events.append({"t": "sleeps", "uid": u.uid})
+					_line(sim, r["says"])
+				u.set_state("idle")
+				return true
+			u.special_cd["woke"] = Mishaps.EVER
+			u.cooldown = 0.0
+			sim._face(u, near.pos)
+			sim.events.append({"t": "woke", "uid": u.uid})
+			_line(sim, r["woke"])
+			return false
 		"fears":                                 # the two who are afraid of the same thing see it in each other, and neither strikes first
 			var a: Dictionary = table()["same_fear"]
 			var us: Array = foes.filter(func(f: CombatUnit) -> bool: return _fear(f) and f.active() and f.pos.distance_to(u.pos) < float(a["near"]))
@@ -216,6 +240,100 @@ static func mind(sim: CombatSimulator, u: CombatUnit, foes: Array[CombatUnit]) -
 	return false
 
 
+## Somebody lies there bleeding, and a friend lets go of the weapon and takes them by the collar instead. Both are out of it.
+static func _drags(sim: CombatSimulator, u: CombatUnit) -> bool:
+	var r: Dictionary = table()["drags"]
+	if u.style != "melee" or u.boss or u.elite != "" or u.band < 0 or u.ratio() < 0.5 or u.windup >= 0.0:
+		return false
+	for m: CombatUnit in sim.in_it(1):
+		if m == u or m.band != u.band or m.boss or m.elite != "" or not m.active() or m.ratio() >= float(r["under"]) or m.special_cd.has("leaving") or m.special_cd.has("dragged") \
+				or m.pos.distance_to(u.pos) > float(r["near"]) or not sim.bp.together(m.pos, u.pos):
+			continue
+		m.special_cd["dragged"] = Mishaps.EVER                  # one question for each of them, whoever asks it first
+		if not _chance(sim, "drags", m.uid, float(r["chance"])):
+			continue
+		WarBand._go(sim, m)
+		WarBand._go(sim, u)
+		u.speed = minf(u.speed, m.speed)
+		sim.events.append({"t": "drags", "uid": u.uid, "whom": m.uid})
+		_line(sim, r["says"])
+		return true
+	return false
+
+
+## Those who live by fire and bowstring go under the nearest wall when it rains, each of them once in a while. INF: nothing to get under.
+static func _under_something(sim: CombatSimulator, u: CombatUnit, foes: Array[CombatUnit]) -> bool:
+	if u.boss or not (table()["rain"]["kinds"] as Array).has(u.kind) or not Wild.wet(sim):
+		return false
+	var r: Dictionary = table()["under"]
+	if u.special_cd.has("under_at"):
+		if float(u.special_cd["under_at"]) <= 0.0:
+			return false
+		var roof: Vector2 = sim.mind["roofs"][str(u.uid)]
+		if u.pos.distance_to(sim._nearest(u.pos, foes).pos) < float(r["calm"]) or u.pos.distance_to(roof) < 0.6:          # they are being looked for, or dry
+			u.special_cd["under_at"] = minf(float(u.special_cd["under_at"]), 1.5) if u.pos.distance_to(roof) < 0.6 else 0.0
+			u.set_state("idle")
+			return float(u.special_cd["under_at"]) > 0.0
+		sim._walk(u, roof, CombatSimulator.DT, 1.0)
+		return true
+	u.special_cd["under_at"] = 0.0
+	if not _chance(sim, "under", u.uid, float(r["chance"])) or u.pos.distance_to(sim._nearest(u.pos, foes).pos) < float(r["calm"]):
+		return false
+	var at: Vector2 = roof_near(sim, u.pos, float(r["steps"]))
+	if is_inf(at.x):
+		return false
+	u.special_cd["under_at"] = float(r["seconds"])
+	(sim.mind.get_or_add("roofs", {}) as Dictionary)[str(u.uid)] = at
+	if not sim.mind.has("under_said"):
+		sim.mind["under_said"] = true
+		_line(sim, r["says"])
+	return true
+
+
+## The nearest free spot beside something one can stand under: a tree, a rock, a wall.
+static func roof_near(sim: CombatSimulator, from: Vector2, steps: float) -> Vector2:
+	if sim.bp.land == null:
+		return Vector2.INF
+	for far: float in [1.0, 2.0, 3.0, 4.0]:
+		if far > steps:
+			break
+		for i: int in 8:
+			var p: Vector2 = from + Vector2.from_angle(TAU * i / 8.0) * far
+			if sim.bp.land.at(p) != Country.OPEN or not sim.bp.together(from, p):
+				continue
+			for n: int in 4:
+				if sim.bp.land.at(p + Vector2.from_angle(TAU * n / 4.0) * 0.8) in [Country.WOOD, Country.ROCK, Country.WALL]:
+					return p
+	return Vector2.INF
+
+
+## Who has stood in deep water for long, second by second.
+static func wade(sim: CombatSimulator, dt: float) -> void:
+	if not on or sim.mock or sim.bp.water < float(table()["leech"]["deep"]):
+		return
+	var all: Dictionary = sim.mind.get_or_add("waded", {})
+	for u: CombatUnit in sim.in_it(0):
+		if u.hero != null and not Lands.on_dry_ground(sim.bp, u.pos):
+			all[u.hero.hero_id] = float(all.get(u.hero.hero_id, 0.0)) + dt
+
+
+## At home, when the boots come off.
+static func _leech(s: GameSession, sim: CombatSimulator, home: Array) -> void:
+	var r: Dictionary = table()["leech"]
+	var all: Dictionary = sim.mind.get("waded", {})
+	for id: String in home:
+		if float(all.get(id, 0.0)) >= float(r["after"]) and _chance(sim, "leech", 0, float(r["chance"])):
+			s.hero(id).add_stress(float(r["stress"]))
+			s.say(str(r["says"][int(s.cursors["RAID"]) % (r["says"] as Array).size()]).format({"who": s.hero(id).given_name()}))
+			return
+
+
+## Whoever went in first is the last one they see, until the time is up. See "last_seen" in data/met.json.
+static func unseen(sim: CombatSimulator, h: CombatUnit) -> bool:
+	var q: Dictionary = sim.mind.get("last_seen", {})
+	return not q.is_empty() and int(q["uid"]) == h.uid and sim.time < float(q["until"]) and sim.in_it(0).size() > 1
+
+
 static func bring_home(s: GameSession, r: Dictionary) -> void:
 	var sim: CombatSimulator = s.raid
 	if not sim.bp.patrol and not sim.mock:
@@ -226,6 +344,7 @@ static func bring_home(s: GameSession, r: Dictionary) -> void:
 		s.hearth["follower"] = {"day": s.clock.day(), "kind": ran[0].kind}
 	if sim.outcome == "wipe" or (r["survivors"] as Array).is_empty():
 		return
+	_leech(s, sim, r["survivors"])
 	match str(sim.mind.get("wave_seen", "")):
 		"waves":
 			s.hearth["waved"] = sim.bp.floor_number

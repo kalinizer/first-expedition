@@ -4,6 +4,8 @@ class_name Hearing extends RefCounted
 
 const CROSS: float = 62.0             # how strained somebody is who no longer shuts a door gently
 const LEGS: Array[String] = ["torn_leg", "mauled_leg", "crushed_knee", "arrow_in_thigh"]
+const ROOFS: Dictionary = {"shingle": "rain_wood", "planks": "rain_wood", "thatch": "rain_straw", "moss": "rain_straw", "leaf": "rain_straw", "copper": "rain_tin",
+	"canvas": "rain_cloth", "canvas_red": "rain_cloth", "banner_blue": "rain_cloth", "linen": "rain_cloth"}      # the rest is stone and clay
 const ROOMS: Array[String] = ["air_hall", "air_nest"]      # places with a roof
 
 
@@ -40,6 +42,17 @@ static func smith(s: GameSession) -> HeroData:
 		if h.activity == "Craft":
 			return h
 	return null
+
+
+## What rain sounds like on the roof of a building: a loop of Sound.LOOPS. By the roof that was chosen for it, or the one houses here have.
+static func rain_on(c: CitadelState, building: String) -> String:
+	var own: String = str((c.dress.get(building, {}) as Dictionary).get("roof", ""))
+	return ROOFS.get(own if own != "" else str((HomeDimension.row(c.dimension).get("look", {"house": ["", ""]}) as Dictionary)["house"][1]), "rain_tile")
+
+
+## How many pulls of the chain it takes until the bucket meets water: three, and many more when a summer has been dry.
+static func pulls(summer: float, wet: float) -> int:
+	return 3 + roundi(5.0 * clampf(summer, 0.0, 1.0) * (1.0 - clampf(wet * 2.0, 0.0, 1.0)))
 
 
 ## How large the room answers, 0 to 1, and 0 under the open sky.
