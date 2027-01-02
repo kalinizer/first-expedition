@@ -40,7 +40,8 @@ const SPOTS: Dictionary = {
 	"Duel": [[Vector3(4.4, LOW, 12.2), Vector2(1, 0.1), "stand"], [Vector3(5.2, LOW, 12.2), Vector2(-1, 0.1), "stand"]],      # they square up; nobody swings
 	"Spar": [[Vector3(-9.4, HIGH + 0.15, -24.1), Vector2(1, 0.1), "pair"], [Vector3(-7.45, HIGH + 0.15, -24.1), Vector2(-1, 0.1), "pair"],
 		[Vector3(-9.6, HIGH, -27.5), Vector2(0.4, 1), "sit"], [Vector3(-7.4, HIGH, -27.5), Vector2(-0.4, 1), "sit"]],
-	"Craft": [[Vector3(32.3, MID, -21.7), Vector2(1, 0.15), "hammer"], [Vector3(34.4, MID, -22.5), Vector2(0.2, -1), "stoke"], [Vector3(31.1, MID, -20.6), Vector2(-1, 0.2), "hammer"], [Vector3(34.6, MID, -20.6), Vector2(1, 0.15), "hammer"]],
+	# A smith stands a pace and a hammer's length off: nearer than that a foot is in the stump under the anvil, or in the table
+	"Craft": [[Vector3(32.05, MID, -21.75), Vector2(1, -0.15), "hammer"], [Vector3(34.4, MID, -22.5), Vector2(0.2, -1), "stoke"], [Vector3(30.65, MID, -20.05), Vector2(0, -1), "hammer"], [Vector3(34.45, MID, -20.65), Vector2(1, -0.35), "hammer"]],
 	"Cook": [[Vector3(7.9, MID, -22.9), Vector2(0.1, -1), "stir"], [Vector3(10.2, MID, -23.4), Vector2(0.1, -1), "chop"], [Vector3(6.4, MID, -22.9), Vector2(-0.5, -1), "chop"]],
 	"Build": [[Vector3(25.9, MID, -21.2), Vector2(0.3, -1), "saw"], [Vector3(28.0, MID, -22.2), Vector2(0.1, -1), "stir"], [Vector3(27.4, MID, -20.5), Vector2(1, 0.1), "chop"]],
 	"Compose": [[Vector3(13.6, MID + 0.16, -17.7), Vector2(1, -0.6), "chant"], [Vector3(16.0, MID + 0.16, -17.7), Vector2(-1, -0.6), "chant"]],
