@@ -41,6 +41,7 @@ func run() -> void:
 	var t: GameSession = GameSession.from_dict(s.to_dict())
 	check(Customs.stands_like(t, t.hero(b.hero_id)) == "riders" and Customs.trees(t).size() == 3, "all of it is in the save")
 	_leaves()
+	_lasting()
 	_moves()
 	finished = true
 
@@ -57,7 +58,7 @@ func _leaves() -> void:
 			for who: String in ["a", "b", "c", "d"]:
 				check(not l.has(who) or "abcd".find(who) < (all[k]["who"] as Array).size(), "%s: %s is in it" % [k, who])
 				for what: String in l.get(who, {}):
-					check(what in ["stress", "fatigue", "loyalty"], "%s: %s" % [k, what])
+					check(what in ["stress", "fatigue", "loyalty", "learns"], "%s: %s" % [k, what])
 			check(far <= 5.0, "%s is a small thing" % k)
 	var had: float = s.citadel.rations
 	Scenes._leaves(s, all["miller"]["leaves"], ids.slice(0, 2))
@@ -72,6 +73,58 @@ func _leaves() -> void:
 	s._set_up_raid(f, s.heroes.slice(0, 3) as Array[HeroData], ids[0], "RAID", {}, "")
 	check(s.raid.mind.get("council", false) and not s.hearth.has("council"), "what was said at the fire goes up with them, once")
 	check(s.raid.tour.is_empty() or not s.raid.tour.has("council"), "and the floor is the same floor")
+
+
+## What goes on for days, and what the house does every evening. See Lasting.
+func _lasting() -> void:
+	var s: GameSession = account(9623, 5)
+	var ids: Array = s.heroes.map(func(h: HeroData) -> String: return h.hero_id)
+	for h: HeroData in s.heroes:
+		h.activity = "Rest"
+	var shut: Array = []
+	for day: int in 5:
+		s.clock.hours = 24 * (day + 3) + Lasting.BARS - s.clock.hour_of_day() + s.clock.hour_of_day()
+		while s.clock.hour_of_day() != Lasting.BARS:
+			s.clock.hours += 1
+		Lasting._bar(s)
+		shut.append(s.hearth["barred"]["id"])
+	check(ids.all(func(id: String) -> bool: return shut.has(id)), "in five evenings each of five has barred the gate")
+	same(Hearth.seen(s).get(shut[-1], {}).get("where", ""), "gate", "and one sees them do it")
+	var rng: DeterministicStream = DeterministicStream.derive(1, "HEARTH", 1)
+	Lasting.after(s, "straw", [ids[0], ids[1]], rng)
+	while s.clock.hour_of_day() != 2:
+		s.clock.hours += 1
+	s.hearth.erase("watch")
+	same(Hearth.seen(s).get(ids[0], {}).get("where", ""), "stable", "whoever moved out sleeps in the straw")
+	s.hearth["straw"]["until"] = s.clock.day()
+	Lasting._straw_ends(s)
+	check(Lasting.in_straw(s) == null, "and is back after a week")
+	same(Lasting.haggled(s), 1.0, "nobody has practised")
+	var dear: int = Market.price(s, "scrap") if Market.table()["goods"].has("scrap") else 0
+	Lasting.after(s, "bargain", [ids[0], ids[1]], rng)
+	check(Lasting.haggled(s) < 1.0 and (dear == 0 or Market.price(s, "scrap") <= dear), "the traders give way a little")
+	s.clock.hours += 24 * 5
+	same(Lasting.haggled(s), 1.0, "for three days")
+	var h: HeroData = s.heroes[0]
+	var arm: String = ""
+	for i: String in Tables.table("injuries"):
+		if not i.begins_with("_") and Wounds.part_of(i).begins_with("arm"):
+			arm = i
+	h.persistent_injuries.assign([arm])
+	var felt: float = Wounds.scale(h, arm)
+	check(Scenes.fits(s, h, "arm", null) and not Scenes.fits(s, s.heroes[1], "arm", null), "only with a bad arm does one learn to use the other")
+	Lasting.after(s, "brace", [ids[0], ids[1]], rng)
+	check(Wounds.scale(h, arm) < felt, "and it hurts less for it (%.2f, before %.2f)" % [Wounds.scale(h, arm), felt])
+	h.persistent_injuries.clear()
+	h.braced.clear()
+	s.heroes[1].weapon["maker"] = h.hero_name
+	var was: float = h.stress
+	Lasting.mark_found(s, s.heroes[1])
+	check(h.stress > was, "whoever made it finds their mark on it")
+	s.memorial.record_death(s.heroes[2], "x", s.clock.day(), "a test", 3)
+	s.memorial.fallen.append({"id": "old", "name": "Old One", "day": 1})
+	same(Customs.buried(s, 12), [Customs.home(s, s.heroes[2]), ""], "the dead lie as at home, and whoever came before that was written down in plain earth")
+	check(not Lasting.lamp(s), "nobody is out, no lamp")
 
 
 ## Every greeting on both bodies: both feet stay, nothing goes through the floor, and it ends about where it began.

@@ -179,7 +179,7 @@ func _exit_tree() -> void:
 static func _wanted() -> Array:
 	var s: GameSession = null if Engine.is_editor_hint() else GameState.session
 	return ["", 0, false, [Wards.UNLOCKED, Wards.UNLOCKED], Quality.get_value("detail"), {}, [], []] if s == null or s.citadel.dimension == "" else [s.citadel.dimension, s.root, s.one_world,
-		[Wards.state(s.citadel, 2), Wards.state(s.citadel, 3)], Quality.get_value("detail"), s.citadel.laid.duplicate(true), s.citadel.garden.duplicate(true), s.citadel.land.map(func(l: Dictionary) -> Dictionary: return {"way": l["way"], "done": l["done"], "use": l["use"]}.merged({"dead": mini(s.memorial.fallen.size(), 12)} if l["use"] == "graves" else {}))]
+		[Wards.state(s.citadel, 2), Wards.state(s.citadel, 3)], Quality.get_value("detail"), s.citadel.laid.duplicate(true), s.citadel.garden.duplicate(true), s.citadel.land.map(func(l: Dictionary) -> Dictionary: return {"way": l["way"], "done": l["done"], "use": l["use"]}.merged({"dead": Customs.buried(s, 12)} if l["use"] == "graves" else {}))]
 
 
 ## What has been won back so far: from the session, so that a change of it builds the place again.

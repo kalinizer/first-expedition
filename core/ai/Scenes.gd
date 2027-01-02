@@ -159,6 +159,8 @@ static func fits(s: GameSession, h: HeroData, wants: String, first: HeroData) ->
 				ok = h.expeditions > 0
 			"hurt":
 				ok = not h.persistent_injuries.is_empty()
+			"arm":
+				ok = h.persistent_injuries.any(func(i: String) -> bool: return Wounds.part_of(i).begins_with("arm"))
 			"tired":
 				ok = h.fatigue > 45.0
 			"tense":
@@ -215,6 +217,7 @@ static func _play(s: GameSession, k: String, who: Array, rng: DeterministicStrea
 		_leaves(s, r["leaves"], who)
 	if r.has("does"):
 		Customs.after(s, r["does"], who, dead)
+		Lasting.after(s, r["does"], who, rng)
 	if r.has("log"):
 		s.say(filled(r["log"], names, dead, s.floors_cleared), "plain", true)
 	for id: String in who:
@@ -240,6 +243,8 @@ static func _leaves(s: GameSession, l: Dictionary, who: Array) -> void:
 		h.add_stress(float(of.get("stress", 0.0)))
 		h.add_fatigue(float(of.get("fatigue", 0.0)))
 		h.add_loyalty(float(of.get("loyalty", 0.0)))
+		if of.has("learns"):
+			h.gain_xp(int(of["learns"]))
 		if l.get("treats", "") == "abcd"[i]:                # a friend has told the healer
 			for w: Dictionary in s.wounds_of(h):
 				h.injury_care[w["id"]] = true
@@ -305,6 +310,8 @@ static func things(s: GameSession) -> Array:
 	for l: Dictionary in _all(s).get("left", []):
 		if int(l["until"]) >= s.clock.day() and not out.any(func(o: Dictionary) -> bool: return o["at"] == l["at"]):
 			out.append(l)
+	if Lasting.lamp(s) and not out.any(func(o: Dictionary) -> bool: return o["at"] == "gate"):
+		out.append({"thing": "candle", "at": "gate"})
 	return out
 
 

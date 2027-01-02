@@ -55,8 +55,13 @@ static func called(pillar: Dictionary) -> String:
 
 ## Whose way of fighting somebody grew up with: their world's own, or for some the neighbour's. In older saves each home is a world.
 static func raised(root: int, one_world: bool, h: HeroData) -> String:
-	var who: Dictionary = of(root if one_world else DeterministicStream.derive(root, "PEOPLE", h.home_dimension_id).range_i(1, 1 << 30))
-	return who["near" if posmod(DeterministicStream.mix(DeterministicStream.hash_text(h.hero_id)), 1000) / 1000.0 < float(Tables.table("fighting")["near"]) else "main"]
+	return raised_as(root, one_world, h.home_dimension_id, h.hero_id)
+
+
+## The same for somebody who is not there any more.
+static func raised_as(root: int, one_world: bool, dimension: int, id: String) -> String:
+	var who: Dictionary = of(root if one_world else DeterministicStream.derive(root, "PEOPLE", dimension).range_i(1, 1 << 30))
+	return who["near" if posmod(DeterministicStream.mix(DeterministicStream.hash_text(id)), 1000) / 1000.0 < float(Tables.table("fighting")["near"]) else "main"]
 
 
 ## How that people does this with that weapon: {stance, blows, free}, or nothing when they do it like everybody. For the eye only.

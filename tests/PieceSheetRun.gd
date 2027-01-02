@@ -18,6 +18,9 @@ func run(tree: SceneTree) -> void:
 		if a[1].begins_with("seeds"):        # seeds20*: the pillars of twenty worlds
 			_of_world(k, i)
 			continue
+		if str(names[i]).begins_with("grave:"):          # grave:riders: how that people marks the place
+			OutlandBuilder._grave(k, Vector3.ZERO, str(names[i]).get_slice(":", 1), 0)
+			continue
 		k.piece(names[i])
 		var count: int = 0
 		for p: Dictionary in Pieces.parts(names[i]):

@@ -1,7 +1,7 @@
 extends TestCase
 ## Small moments at home: who may be in one, what follows, and what is said when somebody is not there for the rest of it.
 
-const THINGS: Array[String] = ["stool", "bench", "broom", "pot", "pot_big", "crate", "ladder", "barrel", "bucket", "bread", "candle", "cards", "boots", "book", "paper", "bundle", "door"]
+const THINGS: Array[String] = ["boards", "bird", "stool", "bench", "broom", "pot", "pot_big", "crate", "ladder", "barrel", "bucket", "bread", "candle", "cards", "boots", "book", "paper", "bundle", "door"]
 
 
 func title() -> String:

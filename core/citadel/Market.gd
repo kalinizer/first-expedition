@@ -69,7 +69,7 @@ static func _stock(s: GameSession, good: String) -> int:
 ## Gold for one, to buy or to sell.
 static func price(s: GameSession, good: String, sell: bool = false) -> int:
 	var one: float = float(table()["goods"][good]["gold"]) * float((s.market.get("price", {}) as Dictionary).get(good, 1.0))
-	return maxi(1, floori(one * rule("sell")) if sell else ceili(one))
+	return maxi(1, floori(one * rule("sell")) if sell else ceili(one * Lasting.haggled(s)))
 
 
 # ------------------------------------------------------------------ every dawn

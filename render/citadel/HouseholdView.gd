@@ -108,6 +108,7 @@ func look(s: GameSession) -> void:
 			_small(k, f["kind"], WORKS[int(f["at"])], 1.0)
 			_things.add_child(k.node())
 	_stand_trees(s)
+	_print_tracks(s)
 	_tread(s)
 	var c: ThreeTerraceCitadel = crowd.citadel
 	if c != null and is_instance_valid(c):
@@ -472,6 +473,50 @@ func _tread(s: GameSession) -> void:
 				grass = true
 	if grass:
 		_ways.add_child(k.node(false))
+
+
+## From the beds to the kitchen and back, by somebody who was hungry, see Lasting. A left and a right foot, and deeper at the toe.
+func _print_tracks(s: GameSession) -> void:
+	if Lasting.prints(s) == "":
+		return
+	var a: Vector3 = _front_of("barracks")
+	var b: Vector3 = _front_of("mess")
+	if a.y < -10.0 or b.y < -10.0:
+		return
+	var tool: SurfaceTool = SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var way: Array[Vector3] = [a]
+	way.append_array(ThreeTerraceCitadel.path(a, b))
+	for back: float in [-1.0, 1.0]:
+		var left: float = 1.0
+		for i: int in range(1, way.size()):
+			var along: Vector3 = way[i] - way[i - 1]
+			if absf(along.y) > 0.05:
+				continue                          # stairs are swept
+			var side: Vector3 = along.cross(Vector3.UP).normalized()
+			var ahead: Vector3 = along.normalized() * back
+			for n: int in int(along.length() / 0.42):
+				left = -left
+				_foot(tool, way[i - 1] + along.normalized() * (n + 0.5) * 0.42 + side * (back * 0.3 + left * 0.1) + Vector3(0, 0.04, 0), ahead, side)
+	var m: StandardMaterial3D = StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.albedo_color = Color(0.16, 0.19, 0.28, 0.62)
+	m.render_priority = -1
+	var mesh: MeshInstance3D = MeshInstance3D.new()
+	mesh.mesh = tool.commit()
+	mesh.material_override = m
+	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_things.add_child(mesh)
+
+
+static func _foot(tool: SurfaceTool, at: Vector3, ahead: Vector3, side: Vector3) -> void:
+	for part: Array in [[0.05, 0.1, 0.06], [-0.11, 0.05, 0.045]]:            # the sole, and the heel a little behind it
+		for n: int in 8:
+			for p: float in [-1.0, float(n), n + 1.0]:
+				var turn: float = TAU * p / 8.0
+				tool.add_vertex(at + ahead * part[0] + (Vector3.ZERO if p < 0.0 else ahead * cos(turn) * part[1] + side * sin(turn) * part[2]))
 
 
 ## One straight bit, soft at both edges. Stairs and bridges are worn already.

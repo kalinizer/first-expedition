@@ -15,6 +15,9 @@ var _tub: Vector3 = Vector3.INF
 var _steam: CitadelAir
 var _plays_at: Vector3 = Vector3.INF
 var _plays_in: float = 1.5
+var _rung: int = -1                    # the day the gate was last heard shutting
+var _answer: float = -1.0              # until the village rings back
+var _bow: MeshInstance3D
 
 
 ## Works out who goes where for this hour: hero id -> {kind, at, face, do}. busy: whoever has somewhere else to be.
@@ -37,6 +40,8 @@ func look(s: GameSession, busy: Callable, bed_of: Callable) -> Dictionary:
 		match row["at"]:
 			"fire", "play":
 				spot = _by_the_fire(int(row["n"]), taken)
+				if spot[2] == "stand" and Customs.on_heels(s, id):
+					spot[2] = "kneel"
 			"roof":
 				var roofs: Array = eaves()
 				if int(row["n"]) / 2 < roofs.size():
@@ -66,7 +71,9 @@ func look(s: GameSession, busy: Callable, bed_of: Callable) -> Dictionary:
 					spot = [HouseholdView.WORKS[i] + Vector3(0.25, 0, 1.15), Vector2(-0.2, -1).normalized(), {"roof": "hammer", "bed": "dig", "scarf": "stand", "house": "saw", "bench": "saw"}[row["kind"]]]
 			"scene":
 				if row["where"] == "fire":
-					spot = _by_the_fire(int(row["n"]), taken)
+					spot = _by_the_fire(4 if row["pose"] == "kneel" else int(row["n"]), taken)        # beside the log, not on it
+					if spot[2] == "stand" and (row["pose"] == "kneel" or Customs.on_heels(s, id)):
+						spot[2] = "kneel"
 				elif HouseholdView.PLACES.get(row["where"], Vector3.INF).is_finite():
 					# In a loose half circle that is open to whoever looks on
 					var mid: Vector3 = HouseholdView.PLACES[row["where"]]
@@ -120,6 +127,12 @@ func look(s: GameSession, busy: Callable, bed_of: Callable) -> Dictionary:
 	if any:
 		_things = k.node()
 		add_child(_things)
+	var barred: Dictionary = s.hearth.get("barred", {})
+	if s.clock.hour_of_day() == Lasting.BARS and int(barred.get("day", 0)) == s.clock.day() and _rung != s.clock.day():
+		_rung = s.clock.day()
+		_answer = 2.6 if Lasting.answered(s) else -1.0
+		Sound.play("bell", -17.0, 1.0, true)
+	_arch(Scenes.now(s).get("k", "") == "rainbow")
 	if _steam != null:
 		_steam.queue_free()
 		_steam = null
@@ -139,6 +152,10 @@ func line() -> Dictionary:
 func go_on(delta: float, heard: Callable, here: Callable) -> void:
 	if delta <= 0.0:
 		return
+	if _answer > 0.0:
+		_answer -= delta
+		if _answer <= 0.0:
+			Sound.play("bell", -25.0, 0.84, true)
 	if not _lines.is_empty():
 		_left -= delta
 		if _left <= 0.0:
@@ -151,6 +168,39 @@ func go_on(delta: float, heard: Callable, here: Callable) -> void:
 			var db: float = heard.call(_plays_at)
 			if is_finite(db):
 				Sound.tune(Hearth.melody(GameState.session), db)
+
+
+## A rainbow behind the houses, for as long as they look at it.
+func _arch(on: bool) -> void:
+	if _bow != null:
+		_bow.queue_free()
+		_bow = null
+	if not on or not (HouseholdView.PLACES.get("yard", Vector3.INF) as Vector3).is_finite():
+		return
+	var tool: SurfaceTool = SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var bands: Array[Color] = [Color(0.5, 0.3, 0.8, 0.0), Color(0.42, 0.34, 0.85, 0.3), Color(0.25, 0.6, 0.8, 0.32), Color(0.35, 0.75, 0.35, 0.34), Color(0.95, 0.85, 0.3, 0.36),
+		Color(0.95, 0.55, 0.2, 0.34), Color(0.9, 0.25, 0.2, 0.28), Color(0.9, 0.2, 0.2, 0.0)]
+	var mid: Vector3 = HouseholdView.PLACES["yard"] + Vector3(5, -5, -12)          # where the camera has it over the roofs
+	for i: int in 48:
+		for n: int in bands.size() - 1:
+			for c: Array in [[i, n], [i + 1, n], [i + 1, n + 1], [i, n], [i + 1, n + 1], [i, n + 1]]:
+				var turn: float = PI * float(c[0]) / 48.0
+				var colour: Color = bands[c[1]]
+				colour.a *= smoothstep(0.0, 0.5, sin(turn))          # it has no feet
+				tool.set_color(colour)
+				tool.add_vertex(mid + Vector3(cos(turn), sin(turn), 0) * (15.0 + 0.34 * c[1]))
+	var m: StandardMaterial3D = StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.vertex_color_use_as_albedo = true
+	m.disable_fog = true
+	_bow = MeshInstance3D.new()
+	_bow.mesh = tool.commit()
+	_bow.material_override = m
+	_bow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_bow)
 
 
 ## The one thing a moment is about, on the ground in front of them. Roughly as large as life, so that one can tell what it is from above.
@@ -209,6 +259,16 @@ static func _lay(k: CitadelKit, thing: String, p: Vector3) -> void:
 			k.box(Vector3(0, 0.55, 0), Vector3(0.34, 0.05 if thing == "book" else 0.012, 0.24), "dark_wood" if thing == "book" else "linen", "linen", 0.06)
 		"bundle":
 			k.drum(Vector3.ZERO, 0.24, 0.12, 0.26, "linen", "linen")
+		"boards":                              # across the mud, two of them sunk in already
+			for i: int in 6:
+				k.box(Vector3(-1.5 + 0.58 * i, [0.02, 0.03, -0.03, 0.03, 0.01, -0.04][i], 0.12 * sin(i * 2.1)), Vector3(0.46, 0.07, 1.5), "planks", "planks")
+		"bird":                                # the one that stayed, on a post
+			k.box(Vector3(0, 0, 0), Vector3(0.11, 1.25, 0.11), "dark_wood", "dark_wood")
+			k.drum(Vector3(0, 1.27, 0), 0.06, 0.1, 0.1, "dark_wood", "dark_wood", 7)
+			k.drum(Vector3(0, 1.37, 0), 0.1, 0.05, 0.1, "dark_wood", "dark_wood", 7)
+			k.drum(Vector3(0.07, 1.45, 0.03), 0.06, 0.05, 0.1, "dark_wood", "dark_wood", 7)
+			k.box_between(Vector3(0.11, 1.5, 0.04), Vector3(0.2, 1.48, 0.06), 0.03, 0.03, "sand")
+			k.box_between(Vector3(-0.06, 1.36, 0), Vector3(-0.3, 1.3, -0.03), 0.03, 0.1, "dark_wood")
 		"door":
 			k.box(Vector3(0, 0, -0.9), Vector3(0.95, 1.8, 0.09), "planks", "planks")
 			k.box(Vector3(-0.5, 0, -0.95), Vector3(0.1, 1.9, 0.1), "dark_wood")

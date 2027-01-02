@@ -16,7 +16,7 @@ static func build(k: CitadelKit, look: Dictionary, _lamp: Color) -> void:
 				"field":
 					_field(k, look)
 				"graves":
-					_graves(k, int(l.get("dead", 0)))
+					_graves(k, l.get("dead", []))
 				_:
 					_planks(k, l, look)
 	k.at(Vector3.ZERO)
@@ -88,14 +88,59 @@ static func _field(k: CitadelKit, look: Dictionary) -> void:
 
 ## One stone for everybody who was lost, and after the first dozen no more: the rest have their lantern. The stones look toward
 ## the camera on whatever side of the settlement they are, or one would see a row of edges.
-static func _graves(k: CitadelKit, dead: int) -> void:
+static func _graves(k: CitadelKit, dead: Array) -> void:
 	var size: Vector2 = _toward_us("graves")
 	var wide: int = maxi(3, floori(size.x / 1.2))
-	for i: int in mini(dead, 12):
+	for i: int in dead.size():
 		var at: Vector3 = _stone(size, wide, i)
-		k.piece("grave", at, 3.0 * ((i * 7) % 5 - 2), Vector3.ONE * (1.15 + 0.06 * ((i * 3) % 4)))
+		_grave(k, at, str(dead[i]), i)
 		if i % 3 == 0:
 			k.piece("flowers", at + Vector3(0.15, 0, 0.5), i * 40.0, Vector3.ONE * 0.7)
+
+
+## Each people marks the place in its own way: see Customs.
+static func _grave(k: CitadelKit, at: Vector3, people: String, i: int) -> void:
+	var lean: float = 0.02 * ((i * 7) % 5 - 2)
+	match people:
+		"courts", "gates":                     # a high slab on a step, and something that smokes before it
+			k.box(at, Vector3(0.66, 0.14, 0.5), "castle", "castle")
+			k.box(at + Vector3(lean, 0.14, -0.06), Vector3(0.34, 0.92, 0.2), "castle", "castle")
+			k.drum(at + Vector3(0, 0.14, 0.17), 0.07, 0.09, 0.09, "clay", "dirt")
+		"pulo":                                # a low white box and a cross of wood
+			k.box(at, Vector3(0.6, 0.26, 0.9), "linen", "linen")
+			k.box(at + Vector3(0, 0.26, -0.32), Vector3(0.07, 0.78, 0.06), "dark_wood", "dark_wood")
+			k.box(at + Vector3(0, 0.72, -0.32), Vector3(0.44, 0.07, 0.06), "dark_wood", "dark_wood")
+		"longship":                            # stones in the shape of a boat, the one at the bow the highest
+			for n: int in 10:
+				var a: float = TAU * n / 10.0
+				var bow: float = absf(sin(a))
+				k.box(at + Vector3(cos(a) * 0.4 * (1.0 - 0.55 * bow * bow), 0, sin(a) * 0.72), Vector3(0.14, 0.16 + 0.34 * bow * bow, 0.12), "castle", "castle")
+		"riders":                              # a heap of stones with a pole in it, and a blue cloth on that
+			for n: int in 9:
+				var r: float = 0.34 - 0.15 * (n / 5) - 0.1 * (n / 8)
+				k.box(at + Vector3(cos(n * 1.4) * r, 0.17 * (n / 5) + 0.14 * (n / 8), sin(n * 1.4) * r), Vector3(0.3, 0.2, 0.26), "castle", "castle")
+			k.box(at + Vector3(0, 0.3, 0), Vector3(0.05, 0.95, 0.05), "dark_wood", "dark_wood")
+			k.box(at + Vector3(0.15, 0.98, 0), Vector3(0.26, 0.2, 0.05), "banner_blue_plain", "banner_blue_plain")
+		"river":                               # steps, each smaller than the one under it
+			for n: int in 4:
+				k.box(at + Vector3(0, 0.2 * n, 0), Vector3(0.92 - 0.23 * n, 0.2, 0.92 - 0.23 * n), "sand", "sand")
+		"rings":                               # one tall stone nobody has cut
+			k.drum(at + Vector3(lean * 2.0, 0, 0), 0.27, 0.13, 1.3, "castle", "castle", 5)
+		"forum":                               # a pillar that was broken on purpose
+			k.box(at, Vector3(0.56, 0.16, 0.56), "castle", "castle")
+			k.drum(at + Vector3(0, 0.16, 0), 0.19, 0.17, 0.72, "castle", "castle", 10)
+			k.drum(at + Vector3(0.05, 0.88, 0), 0.16, 0.06, 0.13, "castle", "castle", 7)
+		"terraces":                            # a little house of stones without mortar, with an open door
+			for side: float in [-1.0, 1.0]:
+				k.box(at + Vector3(side * 0.28, 0, 0), Vector3(0.2, 0.5, 0.6), "castle", "castle")
+			k.box(at + Vector3(0, 0, -0.22), Vector3(0.4, 0.5, 0.16), "castle", "castle")
+			k.box(at + Vector3(0, 0.5, 0), Vector3(0.9, 0.13, 0.74), "castle", "castle")
+		"gardens":                             # a flat stone among flowers
+			k.box(at, Vector3(0.62, 0.12, 0.95), "castle", "castle")
+			for side: float in [-1.0, 1.0]:
+				k.piece("flowers", at + Vector3(side * 0.5, 0, 0.1), side * 50.0, Vector3.ONE * 0.6)
+		_:
+			k.piece("grave", at, 3.0 * ((i * 7) % 5 - 2), Vector3.ONE * (1.15 + 0.06 * ((i * 3) % 4)))
 
 
 static func _stone(size: Vector2, wide: int, i: int) -> Vector3:

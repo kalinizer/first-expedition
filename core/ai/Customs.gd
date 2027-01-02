@@ -3,6 +3,7 @@ class_name Customs extends RefCounted
 ## others pick up from it: a greeting once it has been explained, a stance once it has been shown. Scenes writes it down ("does" in
 ## data/scenes.json), everything here is for the eye only. Kept in hearth: "taught" {hero id: people}, "greetings" [people], "trees" [{for, day}].
 
+const HEELS: Array[String] = ["gates", "courts", "riders"]
 const TREES: int = 3
 const GROWN: float = 60.0                # days until a tree is as tall as it gets
 
@@ -48,6 +49,17 @@ static func after(s: GameSession, what: String, who: Array, dead: String) -> voi
 			var trees: Array = s.hearth.get_or_add("trees", [])
 			if trees.size() < TREES:
 				trees.append({"for": dead, "day": s.clock.day()})
+
+
+## Whether they sit on their heels where there is no bench left.
+static func on_heels(s: GameSession, id: String) -> bool:
+	return s.hero(id) != null and home(s, s.hero(id)) in HEELS
+
+
+## Whose way the first dead were buried in: [people], one for each. Nobody wrote down where the ones before came from: "" is plain earth.
+static func buried(s: GameSession, most: int) -> Array:
+	return s.memorial.fallen.slice(0, most).map(func(f: Dictionary) -> String:
+		return Peoples.raised_as(s.root, s.one_world, int(f["dimension"]), str(f["id"])) if f.has("dimension") else "")
 
 
 ## The trees somebody planted for somebody: [{for, tall}] in metres.

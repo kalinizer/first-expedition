@@ -53,6 +53,7 @@ static func hour(s: GameSession) -> void:
 	if s.heroes.is_empty():
 		return
 	_rain(s)
+	Lasting.hour(s)
 	match s.clock.hour_of_day():
 		5:
 			_dawn(s)
@@ -131,6 +132,7 @@ static func seen(s: GameSession) -> Dictionary:
 	Week.add_seen(s, more)
 	SmallWorks.add_seen(s, more)
 	Scenes.add_seen(s, more)
+	Lasting.add_seen(s, more)
 	return out
 
 

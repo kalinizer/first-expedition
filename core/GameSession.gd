@@ -3288,6 +3288,7 @@ func _bury(u: CombatUnit, floor_num: int, r: Dictionary) -> void:
 			death = e
 	r["dead"].append({"id": h.hero_id, "name": h.hero_name, "killer": killer, "visual": h.visual.duplicate(), "star": h.star_rank,
 		"hit": str(death.get("hit", "")), "save": str(death.get("save", ""))})
+	Lasting.mark_found(self, h)
 	memorial.record_death(h, world_of(h).world_name, clock.day(), "Killed by %s, %s" % [killer, SideDoors.name_of(floor_num)], floor_num, {
 		"spot": [snappedf(u.pos.x, 0.1), snappedf(u.pos.y, 0.1)],
 		"killer": killer, "how": (Grief.how(h, killer, raid) + (" " + str(Enough.table()["text"]["died"]) if Enough.last_time(h) else "") + " " + Officers.for_the_wall(self, h) + " " + Reading.for_the_wall(self, h)).strip_edges(),
