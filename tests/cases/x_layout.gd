@@ -270,7 +270,7 @@ func _garden() -> void:
 	var axe: Dictionary = Garden.thing("trophy", 0, [spot_for], 0, "axe")
 	check(not s.lay_garden([axe])["ok"] and Garden.trophies(2, []).is_empty(), "no axe before the Chieftain is dead")
 	s.floors_cleared = 3
-	check(s.lay_garden([axe])["ok"] and not s.lay_garden([axe, axe])["ok"] and Garden.trophies(3, c.garden).is_empty() and Garden.trophies(30, c.garden).size() == 9, "one of each after that")
+	check(s.lay_garden([axe])["ok"] and not s.lay_garden([axe, axe])["ok"] and Garden.trophies(3, c.garden).is_empty() and Garden.trophies(30, c.garden).size() == (Garden.table()["trophies"] as Dictionary).size() - 1, "one of each after that")
 	check(Place.gives(c, "composure") == 3.0, "and it does something for whoever arrives")
 	check(Garden.read(JSON.parse_string(JSON.stringify(axe))) == axe and Garden.read({"kind": "trophy", "ward": 0, "line": [0, 0], "hue": ""}).is_empty(), "kept as it is")
 	ThreeTerraceCitadel.apply_layout(c.dimension, s.root)

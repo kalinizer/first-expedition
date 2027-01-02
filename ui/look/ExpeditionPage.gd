@@ -199,6 +199,12 @@ func _open_rest(rest: VBoxContainer) -> void:
 	s.setup("What do you know of this floor?", 0.7, 0.9, true, "eye")
 	rest.get_parent().remove_child(rest)
 	rest.visible = true
+	for n: Node in rest.get_children():                  # there is room here for all that the narrow column folds away
+		if n.has_meta("note"):
+			(n as Control).visible = true
+		elif n.has_meta("folds"):
+			rest.remove_child(n)
+			n.queue_free()
 	s.body.add_child(UiKit.scroll(UiKit.pad(rest, 0, 0, 8, 0)))
 	for b: Node in rest.find_children("*", "Button", true, false):
 		(b as Button).pressed.connect(s.close)          # what it changes is on the page behind

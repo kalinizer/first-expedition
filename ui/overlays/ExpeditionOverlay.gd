@@ -348,9 +348,11 @@ func _few_notes(c: Control) -> void:
 		return x > y if x != y else a < b)
 	for i: int in by_weight.slice(NOTES):
 		(notes[i] as Control).visible = _all_notes
-	c.add_child(UiKit.button("Less" if _all_notes else "%d more about this floor" % (notes.size() - NOTES), "", func() -> void:
+	var folds: Button = UiKit.button("Less" if _all_notes else "%d more about this floor" % (notes.size() - NOTES), "", func() -> void:
 		_all_notes = not _all_notes
-		_refresh(), "eye"))
+		_refresh(), "eye")
+	folds.set_meta("folds", true)
+	c.add_child(folds)
 
 
 ## One line over the row of those who stay: what a tap does now, and who holds the portal.

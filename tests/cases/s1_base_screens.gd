@@ -36,6 +36,7 @@ func _new_sources() -> void:
 ## The systems arrive one at a time, in the document's order.
 func _tour() -> void:
 	var s: GameSession = GameSession.create(4401, "Standard")
+	Onboarding._said(s)                  # as the base does when it opens: a house begun again on this device starts without old tips
 	check(not Onboarding.revealed(s, "yard") and Onboarding.goal(s).begins_with("Summon five"), "a new account is only asked to summon")
 	for i: int in 5:
 		s.summon("normal")

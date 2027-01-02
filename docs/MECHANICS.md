@@ -92,3 +92,8 @@ From one round of searching the web on 31 December 2026. These are reports and p
 ## Sound and comfort (sections J and K)
 - Blows sound of weapon and surface, dull behind a wall; no more than eight at once; music thins as the squad falls. Without sound, captions come by themselves.
 - Every page is headed by its question, unknown words can be tapped, people are found by what they did and compared side by side, and the day's arrangements can be undone.
+
+## Bosses with a way of their own (section E)
+- **`core/tower/BossWays.gd`, `data/boss_ways.json`, `render/arena/BossView.gd`**, compared with `tests/BossTrial.gd`. From Floor 5 on every account has its own kind for each boss, none twice in thirty floors; the boss of Floor 3 stays plain. First half: one that does not want to fight, a couple, one that guards a bed, one that opens only when somebody stands under its blow, one that sheds its iron, one with bare hands, one that copies your orders, one that cannot be beaten the first time. Second half: it throws the furniture, hunts one person, puts out the lamps, or closes up in front. It is not simply quicker any more.
+- For all of them: looked at first and without music, a voice, its room, a leader it singles out, a knee for breath when it charged at nothing, now and then a duel, people who run or stay when it falls, a slow death, and the prize on its belt (a trophy for the yard).
+- Before it: what it did to others lies on the last two floors one walks about on. At home three people talk about it and one is wrong. Its name is known to whoever let somebody go, or talked with a band, on the floors before. What was broken of it stays broken (`BossMemory`).
