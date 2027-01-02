@@ -103,7 +103,7 @@ static func become(s: GameSession, h: HeroData, c: Dictionary, with: HeroData, d
 					h.artisan_aptitudes[t] = 90
 			"memory":
 				h.memories.assign([{"kind": v, "day": s.clock.day() - 1, "who": m_who.given_name(), "who_id": m_who.hero_id, "floor": 2, "what": "a handcart", "foe": "goblin", "foe_name": "a goblin", "star": 2}])
-			"fresh_wound":
+			"fresh_wound", "finder":
 				pass
 			"worn_out", "cannot_stop":
 				h.expeditions = int(Enough.table()["worn"])
@@ -135,11 +135,30 @@ static func cast(e: Dictionary, seed_value: int) -> GameSession:
 			dead["asked"] = true
 		if c["dead"].has("said"):
 			dead["last_words"] = "Is everyone out?"
+	var base: Dictionary = c.get("base", {})
+	s.floors_cleared = maxi(s.floors_cleared, int(base.get("floors_over", 0)))
+	s.clock.hours += 24 * maxi(0, int(base.get("day_over", 0)) - s.clock.day())
+	if base.has("village_over"):
+		s.village["somebody"] = {"name": "Somebody", "founder": "somebody", "who": "Somebody", "world": 0, "folk": int(base["village_over"]) + 1, "day": 1, "mourns": 0}
+	if base.has("season"):
+		if not HomeDimension.planned(s.citadel.dimension) or not Year.turns(s.citadel.dimension):
+			for i: int in range(1, 60):
+				if HomeDimension.planned(HomeDimension.roll(i)) and Year.turns(HomeDimension.roll(i)):
+					s.citadel.dimension = HomeDimension.roll(i)
+					break
+		for i: int in 200:
+			if (base["season"] as Array).has(Year.name_at(s.root, s.clock.hours)):
+				break
+			s.clock.hours += 24
 	if (c.get("base", {}) as Dictionary).has("dead_over"):
 		for i: int in int(c["base"]["dead_over"]):
 			die(s, s.heroes[-1], 5)
 	var a: HeroData = s.heroes[0]
 	var b: HeroData = s.heroes[1]
+	if base.has("follower"):
+		s.hearth["follower"] = {"day": s.clock.day(), "kind": "goblin"}
+	if base.has("find"):
+		s.hearth["finds"] = {"open": {"id": base["find"], "day": s.clock.day(), "floor": 2, "who": a.hero_id}, "kept": []}
 	become(s, a, c["subject"], b, dead, b)
 	if c.has("friend"):
 		become(s, b, c["friend"], a, dead, b)

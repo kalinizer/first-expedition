@@ -122,6 +122,10 @@ var head_room: float = 0.0          # and the boss bar under the clock
 var side_room: float = 0.0          # and what many words take on the right, beyond the orders
 var salin: SalinShadows = null      # only while Salin is on
 var orders_given: int = 0           # arrows and flares so far, so the HUD knows when its first hint is no longer needed
+var _clouds: Dictionary = {}         # uid -> seconds until their breath is seen again
+var _cold: bool = false
+var _full: float = -1.0              # how much colour the place has, and how much of it is gone
+var _drained: float = 0.0
 var _panting: Dictionary = {}        # uid -> seconds until they are heard breathing again
 var feelings: Feelings = Feelings.new()
 var _lunge: Dictionary = {}         # uid -> how far somebody has stepped into their blow, metres over the ground
@@ -181,6 +185,7 @@ func _lamp(color: Color, reach: float, energy: float) -> OmniLight3D:
 
 func open(simulator: CombatSimulator, cam: MasterCamera, over: TacticalSwipeOverlay) -> void:
 	sim = simulator
+	_cold = Winter.is_cold(sim.bp.floor_number) or ArenaLooks.air(sim.bp) == "air_snow"
 	GameState.standing = 0.0               # a hold left over from a fight that was given up
 	land = sim.bp.land
 	marks.lie_on(land)
@@ -494,6 +499,7 @@ func _startle() -> void:
 const OUTLINED: float = 1.1
 static var numbers: bool = true     # "Numbers in a fight" in Settings: off, it is shown by bodies and sound alone
 const KILLER_LINE: Color = Color("ffd23f")
+const AFRAID: Color = Color("14080c")
 var _killer: int = -1
 var wielding: Wielding = Wielding.new(self)
 var irons: int = 0                   # blows that armour stopped
@@ -534,7 +540,7 @@ func _on_step(who: Variant, _at: Vector3) -> void:
 		return
 	var heavy: bool = u.boss or u.radius > 0.7
 	Sound.behind = Soundscape.walled(sim, u.pos)
-	Sound.play(ArenaLooks.footing(sim.bp, u.pos), 5.0 if heavy else 0.0 if u.team == 0 else -6.0, 0.62 if heavy else 1.0)
+	Sound.play(ArenaLooks.footing(sim.bp, u.pos), 5.0 if heavy else 0.0 if u.team == 0 else -6.0, 0.62 if heavy else float(Hearing.gait(u.hero)["pitch"]) if u.hero != null else 1.0)
 	if heavy and Vector2(camera.focus.x, camera.focus.z).distance_to(u.pos) < 16.0:      # the ground answers the foot that comes down
 		var big: float = clampf(u.radius - 0.4, 0.3, 1.0)
 		camera.shake = maxf(camera.shake, 0.22 + 0.2 * big)
@@ -778,6 +784,18 @@ func _react(e: Dictionary) -> void:
 		"salutes":
 			_deed[u.uid] = 0.0
 			fx.play(Fx.RING, to3(u.pos, 0.08), Vector2.ONE * 2.4, Color("f3e7cf"), 0.6, 0.0, "flat")
+		"points":
+			overlay.say(u.uid, "!", Color("f3e7cf"), 0)
+		"same_fear":
+			overlay.say(u.uid, "...", Color("c9cdd2"), 0)
+			overlay.say(int(e["with"]), "...", Color("c9cdd2"), 0)
+		"blade_thrown":                      # end over end, and it stays where it falls
+			var flew: Vector3 = to3(e["at"], 1.1) - to3(e["from"], 1.4)
+			fx.play(Fx.STREAK, to3(e["from"], 1.4), Vector2(0.9, 0.22), Color("dfe5ea"), 0.16, 1.0, "face", screen_angle((e["at"] as Vector2) - (e["from"] as Vector2)), flew / 0.16)
+			Sound.play("whiff", 2.0, 1.25)
+			Sound.play("stab", -2.0, 1.1)
+		"blade_back":
+			Sound.play("draw", 0.0, 1.1)
 		"steps_in":                          # the blow was meant for the small one
 			overlay.say(u.uid, "!", Color("f3e7cf"), 0)
 			_dust(u.pos, 5, 0.8, 1.0)
@@ -1769,6 +1787,7 @@ func _process(delta: float) -> void:
 			_later.erase(l)
 			(l["what"] as Callable).call()
 	_ambient(delta * pace)
+	_drains(delta)
 	for s: Dictionary in snaps.duplicate():
 		s["t"] = float(s["t"]) + delta * pace
 		if float(s["t"]) > SNAP:
@@ -1788,6 +1807,35 @@ func _process(delta: float) -> void:
 	sparks.draw(delta * pace, shots)
 	_draw_drops(delta)
 	fx.finish(delta * pace)
+
+
+## The colour goes out of the picture while somebody of ours is a blow away from the end, and comes back with them.
+func _drains(delta: float) -> void:
+	if _full < 0.0:
+		_full = place.env.adjustment_saturation
+	var worst: float = 1.0
+	if sim.outcome == "":
+		for u: CombatUnit in sim.units:
+			if u.team == 0 and u.hero != null and u.active():
+				worst = minf(worst, u.hp / maxf(1.0, u.max_hp))
+	_drained = move_toward(_drained, smoothstep(0.22, 0.04, worst), delta * 0.9)
+	place.env.adjustment_saturation = _full * (1.0 - 0.55 * _drained)
+
+
+## Breath in the cold, a small cloud for each of them in their own time; quicker when they have run.
+func _smokes(u: CombatUnit, at: Vector3, delta: float) -> void:
+	var left: float = float(_clouds.get(u.uid, randf() * 2.5)) - delta
+	if left <= 0.0:
+		left = lerpf(1.1, 3.0, clampf(u.wind / 100.0, 0.0, 1.0)) * randf_range(0.85, 1.15)
+		var way: Vector3 = way3(u.facing.normalized())
+		var big: float = 1.0 if not u.boss else 2.2
+		fx.play(Fx.SMOKE, at + people.chin(LiveFigures.kind_of(_layers(u))) * grown(u) + way * 0.22 * big, Vector2.ONE * 0.16 * big, Color("dfe8ee", 0.5), 1.1, 0.35, "face", 0.0, way * 0.55 + Vector3(0, 0.22, 0), 2.2)
+	_clouds[u.uid] = left
+
+
+## Who shows none: whoever is not warm, and beasts, whose mouths are somewhere else on them.
+static func _unbreathing(u: CombatUnit) -> bool:
+	return u.hero == null and (u.kind.begins_with("drowned") or not (MonsterFactory.row(u.kind).get("layers", []) as Array).any(func(l: String) -> bool: return l.begins_with("head_")))
 
 
 func _ambient(delta: float) -> void:
@@ -1916,6 +1964,11 @@ func _draw_field(delta: float, pace: float) -> void:
 		_old_camp(sim.bp.trodden["camp"])
 	if Camp.on(sim):
 		_campfire(sim.tour["camp"])
+	for key: String in (sim.mind.get("blades", {}) as Dictionary):      # a second blade that was sent ahead
+		var b: Array = sim.mind["blades"][key]
+		var whose: CombatUnit = sim.unit(int(key))
+		if whose != null and whose.hero != null:
+			_weapon_on_ground(to3(Vector2(b[0], b[1]), _hop(Vector2(b[0], b[1]))), str(whose.hero.visual["main"]), Color("c8d4e0"))
 	_raise_shields(delta)
 	for u: CombatUnit in sim.units:
 		_draw_unit(u, blend, delta)
@@ -1996,6 +2049,8 @@ static func _layers(u: CombatUnit, full: bool = false) -> Array[String]:
 	var out: Array[String] = ModularSpriteAssembler.hero_layers(u.hero.visual, u.hero.star_rank, u.hero.engraving_awake, u.hero.weapon_broken())
 	if u.special_cd.has("bare") and u.scavenged == "" or full:       # everything lies in a crate up ahead, see Twists. Or both arms are full, see Carry
 		out.assign(out.filter(func(l: String) -> bool: return not l.begins_with("main_") and not l.begins_with("off_")))
+	if u.special_cd.has("one_blade"):
+		out.assign(out.filter(func(l: String) -> bool: return not l.begins_with("off_")))
 	if u.scavenged != "":
 		for i: int in out.size():
 			if out[i].begins_with("main_"):
@@ -2091,10 +2146,14 @@ func _draw_unit(u: CombatUnit, blend: float, delta: float) -> void:
 			_behind.erase(u.uid)
 		if u.panic > 0.0:
 			opts["outline"] = Color("b49bff")
+		elif u.fear > 45.0:
+			opts["outline"] = AFRAID               # the pen is pressed harder
 		elif u.hp < u.max_hp * 0.25:
 			opts["outline"] = Color("ff5d73").lerp(Color("7a1f30"), 0.5 + 0.5 * sin(_age * 8.0))
 	if u.team == 0 and u.active() and sim.outcome == "":
 		_pants(u, delta)
+	if _cold and u.active() and not _unbreathing(u):
+		_smokes(u, p, delta)
 	if u.team == 0:
 		opts["worn"] = u.hero.equipped_weapon_durability < ModularSpriteAssembler.WORN
 	if act == "walk" and not u.boss:

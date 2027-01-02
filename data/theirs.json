@@ -8,6 +8,11 @@
   "sneeze": {"chance": 0.14, "says": ["{a}: Somebody over there has sneezed.", "{a}: Hear that? Somebody has a cold."]},
   "argue": {"chance": 0.12, "seconds": 1.5, "says": ["{a}: They cannot agree on who goes first.", "{a}: They are quarrelling. Now."]},
   "rain": {"kinds": ["firebrand", "slinger", "drowned_bow", "whitebow"], "power": 0.8},
+  "scout": {"chance": 0.1, "seconds": 1.4, "says": ["{a}: That one is pointing at us. The others are laughing at it.", "{a}: It has told them. They do not believe it."]},
+  "same_fear": {"chance": 0.3, "near": 5.0, "seconds": 1.2, "says": {"Orphaned": "{a}: It looks round for the others all the time. As I do.", "Mentor": "{a}: It counts the small ones. I know that.", "Deserter": "{a}: That one wants to run. I can see it from here. I know how it looks.",
+    "Buried": "{a}: It will not stand under that roof. Neither will I.", "Sole Survivor": "{a}: That one has been the last one before.", "Oathbroken": "{a}: It looks at the gate behind it, not at us.", "Plague-marked": "{a}: It keeps its sleeve over its mouth. So do I."}},
+  "door": {"from": 2, "says": "{a}: Somebody has cut strokes beside the door. {n}. One for each time we came."},
+  "follows": {"chance": 0.16},
   "wave": {"chance": 0.06, "sees": 7.0, "higher": 3, "gold": 60, "says": "{a}: It waved. It has really waved.", "again": "{a}: That is the one that waved.", "title": "The one that waved",
     "home": "It was the same one, three floors further up. It put a purse on the ground, waved, and ran. {gold} gold, and a button."}
 }

@@ -882,6 +882,9 @@ func _step() -> void:
 	Mishaps.last_one(self)
 	Oddities.tick(self)
 	Styles.salute(self)
+	Styles.fetches(self)
+	Theirs.tick(self)
+	Halves.tick(self)
 	_check_end(dt)
 	_look_out()
 	_told = events.size()
@@ -1388,6 +1391,8 @@ func _think_hero(u: CombatUnit, dt: float) -> void:
 			return
 		if Heights.climb(self, u, t, foes, dt):
 			return
+	if Styles.throws(self, u, t, gap):
+		return
 	if gap <= u.reach and bp.together(u.pos, t.pos) or (u.style != "melee" and gap <= u.reach and bp.sees(u.pos, t.pos)):
 		_face(u, t.pos)
 		if u.cooldown <= 0.0 and not Ways.breathes(u, t):

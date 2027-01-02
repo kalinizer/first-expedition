@@ -17,6 +17,7 @@ var citadel: ThreeTerraceCitadel
 var crowd: CitadelCrowd
 var hud: MasterCommandHUD
 var dossier: HeroDossierPanel
+var ears: Soundscape
 var arena: ArenaView
 var swipe: TacticalSwipeOverlay
 var combat_hud: CombatHUD
@@ -57,7 +58,7 @@ func _ready() -> void:
 	Sound.setup(self)
 	UiKit.watch(get_tree())
 	SettingsOverlay.load_client()
-	var ears: Soundscape = Soundscape.new()
+	ears = Soundscape.new()
 	ears.main = self
 	add_child(ears)
 	camera = MasterCamera.new()
@@ -766,12 +767,24 @@ func _hold_it(upright: bool) -> void:
 	_fit_window()
 
 
+func _heard_at_the_gate() -> void:
+	var s: GameSession = GameState.session
+	if s == null or s.report.is_empty() or s.report.get("mock", false):
+		return
+	var back: Array[HeroData] = []
+	for id: String in s.report.get("survivors", []):
+		if s.hero(id) != null:
+			back.append(s.hero(id))
+	ears.came_home(back, (s.report.get("dead", []) as Array).size())
+
+
 func _leave_tower() -> void:
 	GameState.paused = false
 	var seen: Array[String] = []
 	if GameState.link != null and combat_hud.watching != null and Salin.in_fight(combat_hud.sim, "oath"):
 		seen = combat_hud.watching.spans()
 	GameState.finish_expedition()
+	_heard_at_the_gate()
 	if not seen.is_empty():
 		GameState.watched_fight(seen)
 	for n: Node in [arena, swipe, combat_hud]:

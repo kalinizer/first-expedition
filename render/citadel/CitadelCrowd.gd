@@ -99,6 +99,8 @@ var _touched: String = ""
 var _quiet: float = 6.0                # seconds until somebody may begin
 var _board: SupperBoard
 var household: HouseholdView = HouseholdView.new()
+var _air: Fx                           # breath, once it is cold
+var _lamp_with: String = ""            # who has the lamp tonight
 var things: HandThings = HandThings.new()        # bowls, cups, cloth
 var home_life: HomeLife = HomeLife.new()          # the fire, the roofs, the watch and the tub, see Hearth
 var _seats: Dictionary = {}            # hero id -> seat, while the table is laid
@@ -823,6 +825,8 @@ func _process(real: float) -> void:
 			feelings.look_about(actors, s.bonds.ties)
 		_converse(s, real if delta > 0.0 else 0.0)
 		home_life.go_on(real if delta > 0.0 else 0.0, _loud, func(id: String) -> bool: return actors.has(id) and (actors[id]["path"] as Array).is_empty())
+		if _air != null:
+			_air.begin(delta)
 		_sew_newcomers(s)
 		for h: HeroData in s.heroes:
 			if actors.has(h.hero_id):
@@ -837,6 +841,9 @@ func _process(real: float) -> void:
 	if citadel != null and is_instance_valid(citadel):
 		figures.light_with(citadel.burning_lamps)
 	_put_pips()
+	if _air != null:
+		_air.finish(delta)
+	_carry_the_lamp(s)
 	sparks.draw(delta, bolts)
 	_heard_laughing(s)
 	if s != null and str(s.decision.get("id", "")) == "same_light":      # lit for the next one, while somebody sits in front of the ten things
@@ -1285,7 +1292,9 @@ func _draw(s: GameSession, h: HeroData, a: Dictionary, delta: float) -> void:
 			shows["touches"] = on
 	figures.add(h.hero_id, layers, worn["row"], draw_at, state, float(a["t"]), look, delta, flash, fade, 0.0, size,
 		shows.merged(worn["own"]))
-	things.hold(h.hero_id, state, figures, draw_at, look)
+	things.hold(h.hero_id, "lamp" if h.hero_id == _lamp_with and state in ["walk", "limp_walk", "idle"] else state, figures, draw_at, look)
+	if not shows["asleep"] and h.hero_id != lifted:
+		_smokes(h, a, head, look, delta)
 	# Marks over a head only when the Master can do something about it
 	if h.stress >= 85.0:
 		_pip_rows.append([head, "sweat"])
@@ -1441,6 +1450,59 @@ func _put_pips() -> void:
 
 
 # ------------------------------------------------------------------ for whoever asks
+
+## Somebody at home is on their way.
+func walks(id: String) -> bool:
+	return actors.has(id) and not (actors[id]["path"] as Array).is_empty() and float(actors[id]["hold"]) <= 0.0
+
+
+## Something has happened over there: whoever is walking stands still, and everybody on their feet turns to it.
+func stop_and_look(pad: String, seconds: float) -> void:
+	var at: Vector3 = ThreeTerraceCitadel.PADS[pad]["at"]
+	for id: String in actors:
+		var a: Dictionary = actors[id]
+		var to: Vector3 = at - (a["pos"] as Vector3)
+		if id == lifted or not walks(id) or absf(to.y) > 2.5 or Vector2(to.x, to.z).length() < 0.5:
+			continue
+		a["hold"] = seconds
+		a["face"] = Vector2(to.x, to.z).normalized()
+
+
+## After dark one of those who cross the yard has a lamp, and keeps it until they are where they wanted to be. It lights the stone and
+## the faces it passes as any other lamp does.
+func _carry_the_lamp(s: GameSession) -> void:
+	if citadel == null or not is_instance_valid(citadel):
+		return
+	if s == null or citadel.night < 0.55:
+		_lamp_with = ""
+	elif not walks(_lamp_with):
+		_lamp_with = ""
+		var far: float = 7.0                   # for a few steps nobody fetches one
+		for h: HeroData in s.heroes:
+			if walks(h.hero_id) and h.hero_id != lifted and household.home_row(h.hero_id).is_empty():
+				var way: float = _length(actors[h.hero_id]["pos"], actors[h.hero_id]["path"])
+				if way > far:
+					far = way
+					_lamp_with = h.hero_id
+	citadel.carry_lamp(figures.palm(_lamp_with, false) if _lamp_with != "" else Vector3.INF)
+
+
+## Breath in the cold, a small cloud for each of them in their own time.
+func _smokes(h: HeroData, a: Dictionary, head: Vector3, look: Vector2, delta: float) -> void:
+	if citadel == null or not citadel.freezing():
+		return
+	if _air == null:
+		_air = Fx.new()
+		add_child(_air)
+	a["cloud"] = float(a.get("cloud", randf() * 3.0)) - delta
+	if float(a["cloud"]) > 0.0:
+		return
+	a["cloud"] = (1.7 if walks(h.hero_id) else 3.0) * randf_range(0.85, 1.15)
+	var way: Vector3 = Vector3(look.x, 0, look.y).normalized()
+	var mouth: Variant = figures.chest_of(h.hero_id)
+	var at: Vector3 = (mouth as Transform3D).origin + Vector3(0, 0.42, 0) * SIZE if mouth != null else head - Vector3(0, 0.9, 0)
+	_air.play(Fx.SMOKE, at + way * 0.24, Vector2.ONE * 0.17, Color("dfe8ee", 0.5), 1.3, 0.35, "face", 0.0, way * 0.4 + Vector3(0, 0.2, 0), 2.2)
+
 
 func position_of(id: String) -> Vector3:
 	return actors[id]["pos"] if actors.has(id) else Vector3.ZERO

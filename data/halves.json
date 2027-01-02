@@ -1,0 +1,7 @@
+{
+  "_note": "core/combat/Halves.gd: two friends and one sentence. [what one begins, how the other ends it]. {b} is the name of the one who ends it.",
+  "first": 9.0, "every": 14.0, "chance": 0.3, "near": 5.0, "after": 1.5,
+  "all": [["If we get out of this...", "...I cook. I know."], ["Do you remember the one with the...", "...with the bucket. Do not make me laugh now."], ["There were four. Now there are...", "...still four. You always miss the small one."],
+    ["On three. One...", "...three."], ["I had a bad feeling about...", "...about everything. Since breakfast."], ["Stay on my left, because...", "...because you never look there."], ["My arm is getting...", "...heavy. Mine too. Breathe."],
+    ["When we are home I shall...", "...sleep. And then complain."], ["This one smells like...", "...like your boots."], ["You are late with that...", "...block. I was busy saving you."], ["Did you see how I...", "...I saw it. Everybody saw it."], ["Whatever happens...", "...it happens to both of us."]]
+}

@@ -26,6 +26,13 @@ var _close_in: float = 1.0            # until the one close by breathes or moves
 var _stirred: bool = false
 var _song: String = ""                # which singing of the lullaby has been heard
 var _songs_of: int = 0                # of which account
+var _walks: HeroData                  # who is crossing that floor
+var _soon: Array[Dictionary] = []     # sounds still to come: {at: seconds from now, name, db, pitch}
+var _wood_in: float = 12.0            # until a beam works in the cold
+var _pan_in: float = 160.0            # until somebody in the kitchen drops something
+var _tune_in: float = 130.0           # until somebody has their tune on the lips
+var _stopped: float = 0.0             # everybody has stopped and looks
+var _at_door: bool = false            # the land behind the door has been heard
 
 
 func _ready() -> void:
@@ -48,6 +55,14 @@ func _process(delta: float) -> void:
 	var in_tower: bool = main.arena != null
 	var watching: bool = main.screen is PromotionOverlay and (main.screen as PromotionOverlay)._watching
 	var wanted: Dictionary = {}        # loop name -> decibels
+	_play_soon(delta)
+	Sound.room(Hearing.echo(main.arena.sim.bp) if in_tower else 0.0)
+	if main.door == null:
+		_at_door = false
+	elif not _at_door and GameState.session != null and GameState.session.raid != null:      # one hears where one is going before one sees it
+		_at_door = true
+		if LAND.has(GameState.session.raid.bp.biome_type):
+			_soon.append({"at": 0.9, "name": LAND[GameState.session.raid.bp.biome_type], "db": -9.0, "pitch": 1.0})
 	if in_tower:
 		wanted = tower_mix(main.arena.sim, GameState.paused)
 		_stinger(main.arena.sim)
@@ -58,6 +73,7 @@ func _process(delta: float) -> void:
 			for m: String in Sound.MUSIC:
 				wanted.erase(m)
 			wanted["air_open"] = -17.0
+		wanted.merge(_outside(GameState.session), true)
 		var rain: float = main.citadel.raining()
 		if rain > 0.05:
 			wanted["rain"] = linear_to_db(rain) - (6.0 if main.screen != null else 0.0)
@@ -68,13 +84,20 @@ func _process(delta: float) -> void:
 	else:
 		for id: String in Sound.LOOPS:
 			Sound.loop(id, wanted.has(id), wanted.get(id, 0.0))
+		if wanted.has("anvil_far") and GameState.session != null:
+			var smith: HeroData = Hearing.smith(GameState.session)
+			if smith != null:
+				Sound.pace("anvil_far", Hearing.beat(smith))
 	Sound.thin(fallen(main.arena.sim) if in_tower else 0.0)
 	Sound.silence(in_tower and not GameState.paused and hushed(main.arena.sim, _coming, float(maxi(1, GameState.speed))))
 	if in_tower and not GameState.paused and main.arena.sim.outcome == "":
 		_land(main.arena.sim, delta)
 	elif not in_tower and not watching and GameState.session != null and main.citadel != null and main.hud != null:
-		_house(GameState.session, delta)
-		_rooms(GameState.session, delta)
+		_stopped = maxf(0.0, _stopped - delta)
+		if _stopped <= 0.0:
+			_house(GameState.session, delta)
+			_rooms(GameState.session, delta)
+			_now_and_then(GameState.session, delta)
 		_lullaby(GameState.session)
 		_close(GameState.session, delta)
 	Sound.advance(delta)
@@ -118,17 +141,91 @@ func _house(s: GameSession, delta: float) -> void:
 		return
 	_step_in -= delta
 	_door_in -= delta
-	if _steps > 0 and _step_in <= 0.0:
+	var night: bool = hour < 6.0 or hour >= 22.0
+	if _steps > 0 and _step_in <= 0.0 and _walks != null:
 		_steps -= 1
-		_step_in = randf_range(0.42, 0.55) if _steps > 0 else every * randf_range(0.7, 1.3)
-		Sound.play("step_earth" if randf() < 0.6 else "step_stone", -15.0, randf_range(0.9, 1.05), true)
+		var g: Dictionary = Hearing.gait(_walks)
+		_step_in = float(g["every"]) + (float(g["lame"]) if _steps % 2 == 1 else 0.0) if _steps > 0 else every * randf_range(0.7, 1.3)
+		Sound.play("step_snow" if _snowed() > 0.4 else "step_earth" if randf() < 0.6 else "step_stone", -15.0, g["pitch"], true)
+		if g["iron"] and _steps % 2 == 0:
+			Sound.play("mail", -19.0, 1.0, true)
 	elif _step_in <= 0.0:
+		_walks = _up(s)
 		_steps = randi_range(3, 5)
 	if _door_in <= 0.0:                      # shut somewhere inside, so it comes through a wall
 		_door_in = every * randf_range(2.4, 3.6)
+		var who: HeroData = _up(s)
+		var d: Dictionary = Hearing.door(who, night or s.heroes.any(func(h: HeroData) -> bool: return h.activity == "Sleep"))
 		Sound.behind = true
-		Sound.play("thud", -10.0, 0.75, true)
+		Sound.play("thud", d["db"], d["pitch"], true)
 		Sound.behind = false
+
+
+## Somebody who is on their feet, or anybody when all are in bed.
+static func _up(s: GameSession) -> HeroData:
+	var all: Array[HeroData] = s.heroes.filter(func(h: HeroData) -> bool: return h.activity != "Sleep")
+	return s.heroes.pick_random() if all.is_empty() else all.pick_random()
+
+
+func _snowed() -> float:
+	return float(main.citadel._now.get("snowed", 0.0)) if main.citadel != null else 0.0
+
+
+## What is heard from outside at home. At night there are crickets, and they stop while somebody walks close by; none of them in the cold.
+## A dormitory with nobody in it has the wind to itself.
+func _outside(s: GameSession) -> Dictionary:
+	var out: Dictionary = {}
+	var hour: float = s.clock.smooth_hour()
+	var cold: bool = _snowed() > 0.05 or float(main.citadel._season.z) > 0.5
+	if (hour < 5.0 or hour >= 21.0) and not cold and main.citadel.raining() < 0.05:
+		var h: HeroData = _near(s)
+		if h == null or not main.crowd.walks(h.hero_id):
+			out["air_night"] = -12.0 if quiet(_home_for) else -18.0
+	if s.heroes.size() <= 3 and nearness(main.camera.position, "quarters") > 2.0:
+		out["air_hall"] = -12.0
+	return out
+
+
+## What does not happen every hour: a beam that works in the cold, a pan on the floor, a tune that two people share.
+func _now_and_then(s: GameSession, delta: float) -> void:
+	var hour: float = s.clock.smooth_hour()
+	var night: bool = hour < 6.0 or hour >= 21.0
+	_wood_in -= delta
+	if _wood_in <= 0.0:
+		_wood_in = randf_range(18.0, 50.0)
+		if night and (_snowed() > 0.05 or float(main.citadel._season.z) > 0.5):
+			Sound.behind = true
+			Sound.play("chair", -12.0, randf_range(0.5, 0.62), true)
+			Sound.behind = false
+	_pan_in -= delta
+	if _pan_in <= 0.0:
+		_pan_in = randf_range(240.0, 480.0)
+		if s.heroes.size() > 2 and s.heroes.any(func(h: HeroData) -> bool: return h.activity == "Cook"):
+			Sound.play("clink", 2.0, 0.62)
+			_soon.append_array([{"at": 0.16, "name": "bowl", "db": 0.0, "pitch": 0.8}, {"at": 0.34, "name": "clink", "db": -4.0, "pitch": 0.72}, {"at": 0.9, "name": "clink", "db": -12.0, "pitch": 0.8}])
+			_stopped = 3.4                      # and nobody takes a step until it lies still
+			main.crowd.stop_and_look("mess", 2.6)
+	_tune_in -= delta
+	if _tune_in <= 0.0:
+		_tune_in = randf_range(210.0, 420.0)
+		var glad: Array[HeroData] = s.heroes.filter(func(h: HeroData) -> bool: return h.stress < 35.0 and h.activity != "Sleep" and not s.mourning.has(h.hero_id))
+		if not night and not short_of_one(s) and glad.size() >= 2 and main.screen == null:
+			Sound.tune(Hearing.taken_up(glad.pick_random()), -17.0)
+
+
+func _play_soon(delta: float) -> void:
+	for n: Dictionary in _soon.duplicate():
+		n["at"] = float(n["at"]) - delta
+		if float(n["at"]) <= 0.0:
+			_soon.erase(n)
+			Sound.play(n["name"], n["db"], n["pitch"])
+
+
+## The gate has opened for those who were out.
+func came_home(back: Array[HeroData], missing: int) -> void:
+	_soon = Hearing.homecoming(back, missing)
+	if missing > 0:
+		Sound.hold_music(7.0)
 
 
 ## When it is sung at home it is heard once. Opening the account again does not sing it again.
@@ -291,6 +388,9 @@ static func rooms(s: GameSession) -> Array:
 				out.append_array([["leaf", "tactics"], ["leaf", "tactics"], ["chair", "tactics"]])
 			"Heal":
 				out.append_array([["cough", "infirmary"], ["cloth", "infirmary"], ["bowl", "infirmary"]])
+			"Sleep":
+				if h.stress >= 70.0:                  # in bed, and no nearer to sleep: a page is turned
+					out.append(["leaf", "quarters"])
 	return out
 
 
@@ -304,6 +404,7 @@ func _rooms(s: GameSession, delta: float) -> void:
 		return
 	var one: Array = all.pick_random()
 	var far: float = nearness(main.camera.position, one[1])
+	far += Hearing.under_snow(_snowed(), inverse_lerp(8.0, -12.0, far))
 	Sound.play(one[0], far - 10.0, randf_range(0.94, 1.06), true)
 
 

@@ -261,6 +261,16 @@ func _step(t: String, gs: Node) -> void:
 				_main.camera.goal_focus = Vector3(q["at"].x, 0.5, q["at"].y)
 				_main.camera.snap()
 				await process_frame
+		"walker":                       # walker <seconds>: whoever has the lamp tonight, until they are there
+			var upto: int = Time.get_ticks_msec() + 40000
+			while _main.crowd._lamp_with == "" and Time.get_ticks_msec() < upto:
+				await process_frame
+			print("WALKER ", _main.crowd._lamp_with)
+			var to: int = Time.get_ticks_msec() + roundi(float(w[1]) * 1000.0)
+			while _main.crowd._lamp_with != "" and Time.get_ticks_msec() < to:
+				_main.camera.goal_focus = _main.crowd.position_of(_main.crowd._lamp_with)
+				_main.camera.snap()
+				await process_frame
 		"zoom":
 			_main.camera.zoom_by(float(w[1]))
 		"do":

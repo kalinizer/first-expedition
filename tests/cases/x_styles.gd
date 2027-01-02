@@ -18,6 +18,7 @@ func run() -> void:
 	_kick()
 	_looks()
 	_rest()
+	_thrown()
 	_worth()
 	finished = true
 
@@ -248,3 +249,28 @@ func _rest() -> void:
 			m.gone = true
 	Styles.salute(sim)
 	check(sim.mind.has("saluted") and p[1].cooldown >= 1.0 and sim.events.any(func(e: Dictionary) -> bool: return e["t"] == "salutes"), "the last two of a school salute, and he lets them", str([sim.living(0).size(), sim.living(1).size()]))
+
+
+func _thrown() -> void:
+	var p: Array[CombatUnit] = _pair("twin")
+	var h: CombatUnit = p[0]
+	var m: CombatUnit = p[1]
+	m.pos = h.pos + Vector2(4.0, 0)
+	h.cooldown = 0.0
+	var hp: float = m.hp
+	check(_until(func() -> bool:
+		h.special_cd.erase("threw_one")
+		return Styles.throws(sim, h, m, 4.0)), "now and then the second blade goes ahead")
+	check(m.hp < hp and h.special_cd.has("one_blade") and _has("blade_thrown"), "it hits, and there is one blade left")
+	check(not Styles.throws(sim, h, m, 4.0), "and it is thrown once")
+	check(Styles.worth(sim, h, m) < 1.0 and not ArenaView._layers(h).any(func(l: String) -> bool: return l.begins_with("off_")), "one hand is worth less, and it is seen to be empty")
+	var b: Array = sim.mind["blades"][str(h.uid)]
+	h.pos = Vector2(b[0], b[1]) + Vector2(3, 0)
+	sim.quiet = 0.0
+	sim.time = 5.0
+	Styles.fetches(sim)
+	check(h.special_cd.has("one_blade"), "from further off it stays where it is")
+	h.pos = Vector2(b[0], b[1])
+	h.windup = -1.0
+	Styles.fetches(sim)
+	check(not h.special_cd.has("one_blade") and (sim.mind["blades"] as Dictionary).is_empty(), "whoever comes past picks it up")

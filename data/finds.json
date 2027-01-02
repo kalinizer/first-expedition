@@ -73,6 +73,7 @@
  },
  "kept": {
   "_note": "what stays in the house after a find, and what it does each dawn. if: quiet = nobody hates anybody, loud = somebody does.",
+  "gate_tooth": {"does": {"stress": -0.4}, "name": "A good tooth, over the gate"},
   "key": {
    "does": {},
    "name": "A key that somebody knows"

@@ -145,6 +145,8 @@ static func base(s: GameSession, c: Dictionary) -> bool:
 				ok = HomeDimension.planned(s.citadel.dimension) and Year.turns(s.citadel.dimension) and (v as Array).has(Year.name_at(s.root, s.clock.hours))
 			"village_over":
 				ok = Village.folk(s) >= int(v)
+			"follower":                      # one that ran from a fight sits outside the gate, for two days
+				ok = s.hearth.has("follower") and s.clock.day() - int(s.hearth["follower"]["day"]) <= 2
 			"find":                          # something brought home that nobody has answered for
 				ok = Finds.open(s).get("id", "") == v
 			"rival":

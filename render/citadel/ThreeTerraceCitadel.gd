@@ -124,6 +124,7 @@ var air: CitadelAir
 var night: float = 0.0
 var sun_tint: Color = Color.WHITE       # what daylight does to a sprite, for whoever draws people
 var levels: Dictionary = {}
+var _standing_lamps: Dictionary = {}
 var burning_lamps: Dictionary = {}      # what the stone is lit with, for whoever draws people
 var sky: String = "pale_gold"
 var _spots: Dictionary = {}
@@ -1426,7 +1427,26 @@ func _send_lamps() -> void:
 	while where.size() < 28:
 		where.append(Vector4.ZERO)
 		color.append(Vector4.ZERO)
-	burning_lamps = {"lamp_at": where, "lamp_color": color, "lamp_count": burning}
+	_standing_lamps = {"lamp_at": where, "lamp_color": color, "lamp_count": burning}
+	burning_lamps = _standing_lamps
+	for key: String in burning_lamps:
+		WorldSkin.tell(key, burning_lamps[key])
+
+
+## A lamp in somebody's hand: one more among those that stand, where the hand is now. INF: nobody has one.
+func carry_lamp(at: Vector3) -> void:
+	if _standing_lamps.is_empty() or not at.is_finite() and burning_lamps == _standing_lamps:
+		return
+	var n: int = int(_standing_lamps["lamp_count"])
+	if not at.is_finite() or n >= 28:
+		burning_lamps = _standing_lamps
+	else:
+		var where: Array = (_standing_lamps["lamp_at"] as Array).duplicate()
+		var color: Array = (_standing_lamps["lamp_color"] as Array).duplicate()
+		where[n] = Vector4(at.x, at.y - 0.25, at.z, 5.5)
+		var c: Color = Color("ffb45e").srgb_to_linear() * (1.5 + 0.08 * sin(Time.get_ticks_msec() * 0.011))
+		color[n] = Vector4(c.r, c.g, c.b, 0)
+		burning_lamps = {"lamp_at": where, "lamp_color": color, "lamp_count": n + 1}
 	for key: String in burning_lamps:
 		WorldSkin.tell(key, burning_lamps[key])
 
@@ -1445,6 +1465,11 @@ func set_sky(id: String) -> void:
 func show_weather(hours: float) -> void:
 	_season = Year.at(int(_laid[1]), hours) * (1.0 if Land.turns() else 0.0) if planned() else Vector3.ZERO
 	wear_weather(Weather.at(int(variant.get("scatter", 7)), hours, str(HomeDimension.row(dimension)["look"]["air"]) if planned() else "", _season.z))
+
+
+## Cold enough for breath to be seen.
+func freezing() -> bool:
+	return float(_now.get("snowed", 0.0)) > 0.1 or float(_now.get("snow", 0.0)) > 0.1 or _season.z > 0.6
 
 
 ## How hard it rains, 0 to 1. Nothing when the weather is switched off.

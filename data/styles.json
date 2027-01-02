@@ -20,6 +20,7 @@
   "feint": {"n": 35, "kinds": ["dagger", "sword", "twin"], "level": 5, "chance": 0.12, "open": 0.8},
   "makes_do": {"n": [31, 32, 38], "shafts": ["spear", "halberd", "glaive"], "shaft_reach": 1.3, "shaft_power": 1.25, "grip": 1.05, "stance": 0.04},
   "salute": {"n": 40, "least": 1.6, "seconds": 1.6, "composure": 4.0},
-  "says": {"breaths": ["{a}: In. Out. NOW.", "{a}: It breathes before it strikes. On three."], "ground": ["{a}: It was lying down. We do not do that.", "{a} has seen it, and says nothing."], "knows": ["{a}: It knows that one already.", "{a}: We have met. It remembers."], "salute": ["{a}: As we learned it.", "{a}: First the bow. Then him."],
-    "backs": ["{a}: At my back. Now.", "{a}: Turn round. I have this side.", "{a}: Two of us. Then back to back."], "catch": ["{a}: Got it.", "{a} has the blade between both of theirs."], "third": ["{a}: It always comes on the third.", "{a}: I can count to three."]}
+  "says": {"throws": ["{a}: Take this one first."], "fetched": ["{a}: There you are."], "breaths": ["{a}: In. Out. NOW.", "{a}: It breathes before it strikes. On three."], "ground": ["{a}: It was lying down. We do not do that.", "{a} has seen it, and says nothing."], "knows": ["{a}: It knows that one already.", "{a}: We have met. It remembers."], "salute": ["{a}: As we learned it.", "{a}: First the bow. Then him."],
+    "backs": ["{a}: At my back. Now.", "{a}: Turn round. I have this side.", "{a}: Two of us. Then back to back."], "catch": ["{a}: Got it.", "{a} has the blade between both of theirs."], "third": ["{a}: It always comes on the third.", "{a}: I can count to three."]},
+  "throws": {"kinds": ["twin"], "least": 2.6, "far": 6.0, "chance": 0.35, "harm": 0.8, "stagger": 0.5, "one_hand": 0.85, "fetch": 1.3, "calm": 2.5}
 }

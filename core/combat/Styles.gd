@@ -64,7 +64,7 @@ static func push(sim: CombatSimulator, u: CombatUnit, t: CombatUnit, far: float)
 ## Two blades catch one: nothing of the blow is left, and whoever swung stands open. True when it happened.
 static func catches(sim: CombatSimulator, t: CombatUnit, by: CombatUnit, heavy: bool) -> bool:
 	var r: Dictionary = table()["catch"]
-	if not on or heavy or t.hero == null or by.boss or by.style != "melee" or t.stagger > 0.0 or t.panic > 0.0 or t.winded or float(t.special_cd.get("caught_one", 0.0)) > 0.0 \
+	if not on or heavy or t.hero == null or t.special_cd.has("one_blade") or by.boss or by.style != "melee" or t.stagger > 0.0 or t.panic > 0.0 or t.winded or float(t.special_cd.get("caught_one", 0.0)) > 0.0 \
 			or not (r["kinds"] as Array).has(CombatSimulator.hand_kind(t)) or t.facing.dot(t.pos.direction_to(by.pos)) < 0.25 or not _chance(sim, "catch", t.uid, float(r["chance"])):
 		return false
 	t.special_cd["caught_one"] = float(r["each"])
@@ -136,7 +136,44 @@ static func kicks_free(sim: CombatSimulator, u: CombatUnit, holder: CombatUnit) 
 static func worth(sim: CombatSimulator, u: CombatUnit, t: CombatUnit) -> float:
 	if not on or u.hero == null or u.style != "melee":
 		return 1.0
-	return _drawn(sim, u) * _counted(sim, u, t) * _on_the_ground(sim, u, t)
+	return _drawn(sim, u) * _counted(sim, u, t) * _on_the_ground(sim, u, t) * (float(table()["throws"]["one_hand"]) if u.special_cd.has("one_blade") else 1.0)
+
+
+## Whoever has two blades may send the second one ahead, once. After that it lies there, and they have one until they have fetched it.
+## True when this turn of theirs went into it. Where it lies: sim.mind["blades"] {uid: [x, y]}.
+static func throws(sim: CombatSimulator, u: CombatUnit, t: CombatUnit, gap: float) -> bool:
+	var r: Dictionary = table()["throws"]
+	if not on or u.hero == null or u.special_cd.has("threw_one") or u.cooldown > 0.0 or gap < float(r["least"]) or gap > float(r["far"]) or u.scavenged != "" or u.hero.weapon_broken() \
+			or not (r["kinds"] as Array).has(CombatSimulator.hand_kind(u)) or u.panic > 0.0 or not sim.bp.sees(u.pos, t.pos):
+		return false
+	u.special_cd["threw_one"] = Mishaps.EVER          # asked once in a fight, whatever the answer is
+	if not _chance(sim, "throws", u.uid, float(r["chance"])):
+		return false
+	u.special_cd["one_blade"] = Mishaps.EVER
+	u.cooldown = maxf(u.cooldown, 0.7)
+	sim._face(u, t.pos)
+	u.set_state("weapon_swing", true)
+	sim.events.append({"t": "blade_thrown", "uid": u.uid, "to": t.uid, "from": u.pos, "at": t.pos})
+	_say(sim, u, "throws")
+	(sim.mind.get_or_add("blades", {}) as Dictionary)[str(u.uid)] = [t.pos.x, t.pos.y]
+	sim._strike(u, t, float(r["harm"]))
+	if t.active() and not t.boss:
+		t.stagger = maxf(t.stagger, float(r["stagger"]))
+	return true
+
+
+## Back in the hand when they come past where it lies, or when it is quiet.
+static func fetches(sim: CombatSimulator) -> void:
+	var lie: Dictionary = sim.mind.get("blades", {})
+	for key: String in lie.keys():
+		var u: CombatUnit = sim.unit(int(key))
+		if u == null or not u.active():
+			continue
+		if u.pos.distance_to(Vector2(lie[key][0], lie[key][1])) <= float(table()["throws"]["fetch"]) and u.windup < 0.0 and sim.time > 1.0 or sim.quiet > float(table()["throws"]["calm"]):
+			lie.erase(key)
+			u.special_cd.erase("one_blade")
+			sim.events.append({"t": "blade_back", "uid": u.uid})
+			_say(sim, u, "fetched")
 
 
 ## An ambush nobody saw: whoever has a blade at the hip draws and cuts in one movement.

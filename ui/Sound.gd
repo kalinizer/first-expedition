@@ -34,6 +34,7 @@ static var levels: Dictionary = {"music": 0.7, "effects": 0.8, "voices": 0.8, "a
 static var mute: bool = false          # the player's own switch
 static var settings_path: String = SETTINGS
 static var thinned: float = 0.0        # see thin()
+static var roomy: float = 0.0          # see room()
 const FROM_MOUTHS: Array[String] = ["breath_m", "breath_w", "laugh", "cough", "hurt", "hurt_w", "roar"]
 static var behind: bool = false        # what is played now comes from the other side of a wall
 static var silent: bool = false        # see silence()
@@ -78,6 +79,13 @@ static func _buses() -> void:
 		low.cutoff_hz = WALL_HZ
 		AudioServer.add_bus_effect(dull, low)
 		AudioServer.set_bus_send(dull, "Effects")
+	var near: int = AudioServer.get_bus_index("Effects")
+	if AudioServer.get_bus_effect_count(near) == 0:             # the answer of a large dark room, see room()
+		var back: AudioEffectReverb = AudioEffectReverb.new()
+		back.hipass = 0.25
+		back.dry = 1.0
+		AudioServer.add_bus_effect(near, back)
+		AudioServer.set_bus_effect_enabled(near, 0, false)
 	var music: int = AudioServer.get_bus_index("Music")
 	if AudioServer.get_bus_effect_count(music) == 0:
 		var high: AudioEffectHighPassFilter = AudioEffectHighPassFilter.new()
@@ -134,6 +142,28 @@ static func _apply() -> void:
 		if i >= 0:
 			AudioServer.set_bus_volume_db(i, linear_to_db(maxf(0.0001, pow(float(levels[pair[1]]), 2.0))))
 			AudioServer.set_bus_mute(i, silent or mute or float(levels[pair[1]]) <= 0.001)
+
+
+## How large the room around the fight is, 0 to 1: what is struck there comes back from its walls. 0 is the open sky.
+static func room(size: float) -> void:
+	if is_equal_approx(size, roomy):
+		return
+	roomy = size
+	var near: int = AudioServer.get_bus_index("Effects")
+	if near < 0 or AudioServer.get_bus_effect_count(near) == 0:
+		return
+	var back: AudioEffectReverb = AudioServer.get_bus_effect(near, 0)
+	back.room_size = lerpf(0.35, 0.92, size)
+	back.damping = lerpf(0.7, 0.35, size)
+	back.predelay_msec = lerpf(20.0, 110.0, size)
+	back.wet = lerpf(0.06, 0.17, size)
+	AudioServer.set_bus_effect_enabled(near, 0, size > 0.0)
+
+
+## How fast a loop runs. For a hammer that is the hand that holds it.
+static func pace(name: String, speed: float) -> void:
+	if _loops.has(name) and is_instance_valid(_loops[name]["player"]):
+		(_loops[name]["player"] as AudioStreamPlayer).pitch_scale = speed
 
 
 static func play(sound: String, volume_db: float = 0.0, pitch: float = 1.0, least: bool = false) -> void:

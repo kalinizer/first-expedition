@@ -45,6 +45,16 @@ static func lay(s: GameSession, mission: String) -> void:
 		s.raid.mind["lost"] = {"id": f["id"], "dead": str(f["name"]).get_slice(" ", 0), "thing": rng.pick(w["things"])}
 	if s.hearth.has("waved"):
 		s.raid.mind["waved"] = int(s.hearth["waved"])
+	var came: int = int((s.hearth.get("doors", {}) as Dictionary).get(str(s.raid.bp.floor_number), 0))
+	if came >= int(table()["door"]["from"]):
+		s.raid.mind["strokes"] = came
+
+
+## By the door, once: how often you have come through it, in strokes. They count as well.
+static func tick(sim: CombatSimulator) -> void:
+	if on and sim.mind.has("strokes") and not sim.mind.has("strokes_seen") and sim.time > 2.0:
+		sim.mind["strokes_seen"] = true
+		_line(sim, table()["door"]["says"], {"n": sim.mind["strokes"]})
 
 
 ## A band has come.
@@ -74,6 +84,16 @@ static func arrived(sim: CombatSimulator, w: Dictionary, band: Array[CombatUnit]
 			return
 	if plain.size() < int(table()["from"]):
 		return
+	if not w.get("ambush", false) and _chance(sim, "scout", no, float(table()["scout"]["chance"])):
+		for m: CombatUnit in plain.slice(1):                  # one of them has seen everything, and nobody listens
+			m.stagger = maxf(m.stagger, float(table()["scout"]["seconds"]))
+		sim._face(plain[0], Surprise._speaks(sim).pos)
+		sim.events.append({"t": "points", "uid": plain[0].uid})
+		_line(sim, table()["scout"]["says"])
+		return
+	if sim.in_it(0).any(func(a: CombatUnit) -> bool: return _fear(a)) and _chance(sim, "fear", no, float(table()["same_fear"]["chance"])):
+		_is(sim, plain[-1], "fears")
+		return
 	if not w.get("ambush", false) and _chance(sim, "argue", no, float(table()["argue"]["chance"])):
 		for m: CombatUnit in plain.slice(0, 2):
 			m.stagger = maxf(m.stagger, float(table()["argue"]["seconds"]))
@@ -92,6 +112,10 @@ static func arrived(sim: CombatSimulator, w: Dictionary, band: Array[CombatUnit]
 		if (table()["cook"]["kinds"] as Array).has(m.kind) and _chance(sim, "cook", no, float(table()["cook"]["chance"])):
 			_is(sim, m, "cook")
 			return
+
+
+static func _fear(a: CombatUnit) -> bool:
+	return a.hero != null and (table()["same_fear"]["says"] as Dictionary).has(a.hero.trauma)
 
 
 ## An ambush that gave itself away.
@@ -135,6 +159,9 @@ static func fell(sim: CombatSimulator, t: CombatUnit) -> void:
 				m.special_cd.erase("leaving")
 				sim.events.append({"t": "angry", "uid": m.uid})
 	elif t.band >= 0 and sim.mind.has("theirs"):
+		for m: CombatUnit in sim.in_it(1):                   # whoever was afraid all along does not wait for a second one
+			if m.band == t.band and m != t and role(sim, m) == "fears" and not m.special_cd.has("leaving"):
+				WarBand._go(sim, m)
 		var left: Array = sim.in_it(1).filter(func(m: CombatUnit) -> bool: return m.band == t.band)
 		if left.size() == 1 and role(sim, left[0]) == "young" and not left[0].special_cd.has("leaving"):
 			WarBand._go(sim, left[0])                # nobody is left to stand in front of it
@@ -157,6 +184,20 @@ static func mind(sim: CombatSimulator, u: CombatUnit, foes: Array[CombatUnit]) -
 			sim.mind["wave_seen"] = who
 			WarBand._go(sim, u)
 			return true
+		"fears":                                 # the two who are afraid of the same thing see it in each other, and neither strikes first
+			var a: Dictionary = table()["same_fear"]
+			var us: Array = foes.filter(func(f: CombatUnit) -> bool: return _fear(f) and f.active() and f.pos.distance_to(u.pos) < float(a["near"]))
+			if us.is_empty() or u.special_cd.has("seen_fear"):
+				return false
+			u.special_cd["seen_fear"] = Mishaps.EVER
+			var f: CombatUnit = us[0]
+			for x: CombatUnit in [u, f]:
+				x.stagger = maxf(x.stagger, float(a["seconds"]))
+			sim._face(u, f.pos)
+			sim._face(f, u.pos)
+			sim.events.append({"t": "same_fear", "uid": u.uid, "with": f.uid})
+			sim.events.append({"t": "callout", "kind": "look", "uid": f.uid, "text": str(a["says"][f.hero.trauma]).format({"a": f.label})})
+			return true
 		"cook":
 			var r: Dictionary = table()["cook"]
 			if u.special_cd.get("threw", 0.0) > 0.0 or u.cooldown > 0.0 or gap < float(r["least"]) or gap > float(r["far"]) or not sim.bp.sees(u.pos, near.pos):
@@ -177,6 +218,12 @@ static func mind(sim: CombatSimulator, u: CombatUnit, foes: Array[CombatUnit]) -
 
 static func bring_home(s: GameSession, r: Dictionary) -> void:
 	var sim: CombatSimulator = s.raid
+	if not sim.bp.patrol and not sim.mock:
+		var doors: Dictionary = s.hearth.get_or_add("doors", {})
+		doors[str(sim.bp.floor_number)] = int(doors.get(str(sim.bp.floor_number), 0)) + 1
+	var ran: Array = sim.units.filter(func(m: CombatUnit) -> bool: return m.team == 1 and not m.dead and m.special_cd.has("leaving") and not m.boss)
+	if not ran.is_empty() and sim.outcome == "clear" and _chance(sim, "follows", int(s.cursors["RAID"]), float(table()["follows"]["chance"])):
+		s.hearth["follower"] = {"day": s.clock.day(), "kind": ran[0].kind}
 	if sim.outcome == "wipe" or (r["survivors"] as Array).is_empty():
 		return
 	match str(sim.mind.get("wave_seen", "")):

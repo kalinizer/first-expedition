@@ -16,6 +16,7 @@ func run() -> void:
 	_waves()
 	_small()
 	_even()
+	_more()
 	finished = true
 
 
@@ -53,6 +54,8 @@ func _first(band: Array[CombatUnit], what: String) -> CombatUnit:
 	for i: int in 400:
 		sim.body_seed = i
 		sim.mind.erase("theirs")
+		for m: CombatUnit in band:
+			m.stagger = 0.0
 		Theirs.arrived(sim, PLAIN, band)
 		for m: CombatUnit in band:
 			if Theirs.role(sim, m) == what:
@@ -194,3 +197,65 @@ func _even() -> void:
 	Theirs.on = true
 	print("    with %d won, %.1f left; without %d won, %.1f left" % [home[true], left[true], home[false], left[false]])
 	check(absi(home[true] - home[false]) <= 2, "it makes no other floor of it")
+
+
+func _more() -> void:
+	# the one nobody believes
+	var band: Array[CombatUnit] = []
+	var seen: bool = false
+	for i: int in 200:
+		band = _band(["goblin", "goblin", "goblin"], 31)
+		sim.body_seed = 5000 + i
+		for a: CombatUnit in sim.in_it(0):
+			a.hero.trauma = ""
+		sim.events.clear()
+		Theirs.arrived(sim, {}, band)
+		if sim.events.any(func(e: Dictionary) -> bool: return e["t"] == "points"):
+			seen = true
+			break
+	check(seen and band[0].stagger <= 0.0 and band[1].stagger > 1.0 and band[2].stagger > 1.0, "one of them points at us and the others do not listen")
+	# the same fear
+	seen = false
+	for i: int in 200:
+		band = _band(["goblin", "goblin", "goblin"], 31)
+		sim.body_seed = 6000 + i
+		sim.in_it(0)[0].hero.trauma = "Deserter"
+		Theirs.arrived(sim, {}, band)
+		if Theirs.role(sim, band[2]) == "fears":
+			seen = true
+			break
+	check(seen, "one of them is afraid of what one of ours is afraid of")
+	var ours: CombatUnit = sim.in_it(0)[0]
+	band[2].pos = ours.pos + Vector2(2, 0)
+	check(Theirs.mind(sim, band[2], sim.in_it(0)) and ours.stagger > 0.0 and band[2].stagger > 0.0, "they see it in each other, and neither strikes first")
+	check(not Theirs.mind(sim, band[2], sim.in_it(0)), "once")
+	band[0].dead = true
+	Theirs.fell(sim, band[0])
+	check(band[2].special_cd.has("leaving"), "and that one is the first to run")
+	# strokes beside the door
+	s = raid(77)
+	s.hearth["doors"] = {str(s.raid.bp.floor_number): 4}
+	Theirs.lay(s, "")
+	s.raid.time = 3.0
+	s.raid.events.clear()
+	Theirs.tick(s.raid)
+	check(s.raid.events.any(func(e: Dictionary) -> bool: return e["t"] == "callout" and str(e["text"]).contains("4")), "somebody finds the strokes by the door and counts them")
+	s.raid.events.clear()
+	Theirs.tick(s.raid)
+	check(s.raid.events.is_empty(), "and says so once")
+	# two friends and one sentence
+	var sim2: CombatSimulator = s.raid
+	var a: CombatUnit = sim2.in_it(0)[0]
+	var b: CombatUnit = sim2.in_it(0)[1]
+	s.bonds.bind(a.hero, b.hero, "bonded", "t", "t")
+	b.pos = a.pos + Vector2(1, 0)
+	var said: Array = []
+	for i: int in 400:
+		sim2.time = 8.0 + i
+		sim2.events.clear()
+		Halves.tick(sim2)
+		for e: Dictionary in sim2.events:
+			said.append([e["uid"], e["text"]])
+		if said.size() >= 2:
+			break
+	check(said.size() == 2 and said[0][0] != said[1][0] and said[1][1].contains("..."), "one begins a sentence and a friend ends it", str(said))
