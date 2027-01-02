@@ -6,17 +6,17 @@ class_name FloorWeather extends RefCounted
 static func land(l: Dictionary, stage: String) -> Dictionary:
 	match stage:
 		"grown":
-			l["saturation"] = float(l["saturation"]) * 1.14
+			l["saturation"] = float(l["saturation"]) * 1.2
 			l["mist"] = float(l["mist"]) + 0.10
 			for k: String in ["ambient", "haze"]:
-				l[k] = (l[k] as Color).lerp(Color("5f8a58"), 0.28)
+				l[k] = (l[k] as Color).lerp(Color("5f8a58"), 0.42)
 		"emptied":
-			l["saturation"] = float(l["saturation"]) * 0.72
+			l["saturation"] = float(l["saturation"]) * 0.58
 			for k: String in ["ambient", "sky", "haze"]:
-				l[k] = (l[k] as Color).lerp(Color("9a9388"), 0.3)
+				l[k] = (l[k] as Color).lerp(Color("9a9388"), 0.45)
 		"trusted":
 			l["sun_energy"] = float(l["sun_energy"]) * 1.08
-			l["sun_color"] = (l["sun_color"] as Color).lerp(Color("ffdca8"), 0.3)
+			l["sun_color"] = (l["sun_color"] as Color).lerp(Color("ffd08c"), 0.5)
 	return l
 
 

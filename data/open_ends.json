@@ -1,0 +1,18 @@
+{
+  "_note": "core/world/OpenEnds.gd. minutes: how long somebody has to have been away for the page that says what happened.",
+  "minutes": 240,
+  "goals": {
+    "taken": "{who} is still alive on Floor {floor}. {left}.",
+    "own": "{who}: {what}"
+  },
+  "questions": {
+    "taken": "Is {who} still waiting for somebody, up on Floor {floor}?",
+    "wish": "Will {who} keep the word that {dead} was given?",
+    "mourns": "What will {who} do, the first time the others laugh again and {dead} is not there?",
+    "feud": "What happens when {who} and {other} are the last two standing?",
+    "chamber": "Who comes out of the Chamber, if {who} goes in?",
+    "barred": "Who barred the door on Floor {floor}, and against whom?",
+    "next": "What is it that they can hear behind the door to Floor {floor}?",
+    "first": "What is behind the first door?"
+  }
+}

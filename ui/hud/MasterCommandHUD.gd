@@ -669,6 +669,9 @@ func _advice() -> String:
 		return "Floor 1 is goblins. Mostly. Drag from your people to where you want them, and tap the ground for a flare."
 	if s.floors_cleared < 3:
 		return "Floor %d is open. Two patrols first would not hurt anyone. Well." % (s.floors_cleared + 1)
+	var theirs: Array[Dictionary] = OpenEnds.goals(s)      # what somebody here wants goes before what could be built
+	if not theirs.is_empty() and (theirs[0]["kind"] != "own" or s.clock.day() % 2 == 0):
+		return str(theirs[0]["text"])
 	for id: String in ["tactics", "arena", "altar", "workshop", "quarters", "gifts"]:
 		if not s.citadel.built(id) and s.citadel.gold >= s.build_cost(id):
 			return "We have the gold for the %s. The plot is on the ground there, if you want it." % CitadelState.rows()[id]["name"]

@@ -177,6 +177,11 @@ func _home() -> void:
 	var words: VBoxContainer = UiKit.col([UiKit.label(_address(), 20, UiKit.TEXT, "title"),
 		UiKit.para("Your home. The seal on the gate is %s." % h["seal"], 15),
 		UiKit.para("%s %s." % [Tables.word("fairy"), h["fairy_quirk"]], 15, UiKit.MARK)], 3)
+	var wants: Array[Dictionary] = OpenEnds.goals(GameState.session)
+	if not wants.is_empty():
+		_content.add_child(UiKit.section("What your people want"))
+		for g: Dictionary in wants:
+			_content.add_child(UiKit.row([UiKit.glyph("tower" if int(g["floor"]) > 0 else "person", 17, UiKit.GOLD), UiKit.grow(UiKit.para(str(g["text"]), 15, UiKit.TEXT))], 8))
 	var begin: String = str(HomeDimension.row(GameState.session.citadel.dimension).get("begin", ""))
 	if begin != "":                                    # the rule of the place, where it can be read again
 		words.add_child(UiKit.para(begin, 15, UiKit.GOLD))

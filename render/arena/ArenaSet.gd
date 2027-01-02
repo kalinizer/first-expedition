@@ -1072,6 +1072,26 @@ func _dress_palisade() -> void:
 func _dress_country() -> void:
 	_whole = _k
 	scape.dress()
+	_over_the_weeks(str(_bp.trodden.get("land", "")))
+
+
+## What the land has become, see Trodden: knee-high where nobody goes, bones where too much was killed, flowers where there is peace.
+func _over_the_weeks(stage: String) -> void:
+	var what: Array = {"grown": [0.30, ["grass_tuft", "fern", "grass_tuft", "grass_tuft", "fern", "bush"], 0.55, 1.15], "emptied": [0.006, ["fallen_wall", "grave"], 0.5, 0.7],
+		"trusted": [0.07, ["flowers", "flowers", "grass_tuft"], 0.5, 0.8]}.get(stage, [])
+	if what.is_empty():
+		return
+	var own: RandomNumberGenerator = RandomNumberGenerator.new()
+	own.seed = _bp.floor_number * 7919
+	for y: int in int(_bp.size.y):
+		for x: int in int(_bp.size.x):
+			var p: Vector2 = Vector2(x + own.randf(), y + own.randf())
+			var kind: String = (what[1] as Array)[own.randi() % (what[1] as Array).size()]
+			var big: float = own.randf_range(what[2], what[3]) * (0.6 if kind == "bush" else 1.0)
+			if own.randf() > float(what[0]) or _bp.land.at(p) != Country.OPEN or stage == "grown" and _bp.land.trod[_bp.land._cell(p)] > 1:
+				continue
+			_wood(Vector2i((p / 19.0).floor()))
+			_k.piece(kind, _on(p, 0.0), own.randf_range(0.0, 360.0), Vector3.ONE * big)
 
 
 ## What is built from here on belongs to this corner of the land.

@@ -113,3 +113,7 @@ From one round of searching the web on 31 December 2026. These are reports and p
 - **Camps** stay where the fire was and take four things: fence, beds, kettle, a line with tins. Left alone for ten days (24 with a fence), one thing goes, in the end the place.
 - **Lands over weeks**: hunted empty, they know you, grown over. One step every seven days, from how many were killed or spared and how long nobody came. It changes one band, one find, the light and what is said at the door.
 - **Pages**: `TowerRound` (drag to turn and climb), `GroundSheet` with `GroundSketch` (the map, notes, marks, short way, camp).
+
+## What is still open (items 14, 15, 16, 21)
+- **`core/world/OpenEnds.gd`, `data/open_ends.json`** read two or three goals out of what is there: somebody taken, a word given to the dead, what was asked for, a story, what somebody wants for themselves. The same place asks one question when somebody leaves at a good moment, never the one from last time.
+- **`ReturnCard`** after four hours away: three lines, that question, and what to do first. **`KeepCard`** paints a picture of a death or a won boss into the folder for pictures; nothing is sent.

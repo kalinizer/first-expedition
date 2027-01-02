@@ -8,6 +8,7 @@ const SHOW: Array[String] = ["death", "taken", "vow", "leaves", "pair", "ground"
 const MAX_MARKS: int = 7
 
 var report: Dictionary
+var picture_folders: Array = HousePicture.places()
 var _tall: float = 54.0
 
 
@@ -43,6 +44,11 @@ func _ready() -> void:
 		see.custom_minimum_size.y = 54
 		foot.push_front(see)
 	var right: VBoxContainer = _haul()
+	var won: bool = report["outcome"] == "clear" and KeepCard.boss_of(report) != ""
+	if won or not (report["dead"] as Array).is_empty():
+		var keep: Button = UiKit.button("Keep a picture", "", Callable(), "eye")
+		keep.pressed.connect(_keep.bind(keep, won))
+		right.add_child(keep)
 	if report.get("trace") is Dictionary:       # builds 18 and before could keep a sentence here
 		right.add_child(UiKit.section(str(report["trace"]["name"])))
 		right.add_child(UiKit.para(str(report["trace"]["text"]), 15, UiKit.PAPER))
@@ -383,6 +389,20 @@ static func tally(h: HeroData, r: Dictionary, below: Control, dark: bool = false
 
 
 ## The dead are the paper on the page.
+## Of the boss when one fell, otherwise one of everybody who did not come home.
+func _keep(b: Button, won: bool) -> void:
+	b.disabled = true
+	var s: GameSession = GameState.session
+	var path: String = ""
+	if won:
+		path = await KeepCard.take(self, KeepCard.of_the_won(s, report), HousePicture.file_name(s) + "-won", picture_folders)
+	else:
+		for d: Dictionary in report["dead"]:
+			path = await KeepCard.take(self, KeepCard.of_the_dead(s, d), HousePicture.file_name(s) + "-in-memory", picture_folders)
+	if is_inside_tree():
+		b.text = "No room on the disk" if path == "" else "Kept in Pictures" if not path.begins_with("user://") else "Kept"
+
+
 func _lost(d: Dictionary) -> Control:
 	var face: Portrait = Portrait.make(d["visual"], int(d.get("star", 1)), false, 1, true)
 	face.on_paper = true

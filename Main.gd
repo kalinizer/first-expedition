@@ -221,7 +221,12 @@ func _enter_base() -> void:
 	elif not s.decision.is_empty():
 		open_screen("decision")
 	elif GameState.away_hours > 0:
-		hud.say(hud.opening("You were gone %d hours, by our clock." % GameState.away_hours))
+		if OpenEnds.worth_it(s, GameState.away_hours):
+			var back: ReturnCard = ReturnCard.make(GameState.away_hours)
+			back.wanted.connect(_see_to)
+			_push(back)
+		else:
+			hud.say(hud.opening("You were gone %d hours, by our clock." % GameState.away_hours))
 		GameState.away_hours = 0
 	elif GoingHome.closed(s):
 		hud.say(str(GoingHome.table()["shut"]) + ".")
@@ -231,6 +236,17 @@ func _enter_base() -> void:
 		hud.say("I am %s. %s Press Summoning Plaza when you are ready to meet someone." % [Tables.word("fairy"), s.home["fairy_lines"]["welcome"]])
 	else:
 		hud.say(hud.opening("Day %d." % s.clock.day()))
+
+
+## What somebody chose to do first, back after hours: the door to that floor, or the page of whoever wants it.
+func _see_to(goal: Dictionary) -> void:
+	if int(goal["floor"]) > 0:
+		_next(func() -> void:
+			open_screen("expedition")
+			if screen is ExpeditionOverlay:
+				(screen as ExpeditionOverlay)._choose_floor(int(goal["floor"])))
+	elif GameState.session.hero(str(goal["who"])) != null:
+		_next(func() -> void: dossier.show_hero(str(goal["who"])))
 
 
 ## The base shows what the session says: what is built, dug out and remembered, and whose sky it is.
@@ -445,7 +461,7 @@ func _good_place(after_fight: bool) -> String:
 		return ""
 	var words: String = Today.stop_here(GameState.session, (Time.get_ticks_msec() - _here_since) / 1000.0, after_fight)
 	_sent_off = words != ""
-	return words
+	return " ".join([words, OpenEnds.question(GameState.session)]).strip_edges() if _sent_off else ""
 
 
 ## Paths, fences, lamps and flowers, laid with the finger.

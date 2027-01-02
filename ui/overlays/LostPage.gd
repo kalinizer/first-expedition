@@ -29,7 +29,9 @@ func _ready() -> void:
 	var shut: Button = _pen("Close", func() -> void: closed.emit())
 	_row = UiKit.row([], 26)
 	_row.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	var left: HBoxContainer = UiKit.row([_earlier], 0)
+	var keep: Button = _pen("Keep a picture", Callable())
+	keep.pressed.connect(_keep.bind(keep))
+	var left: HBoxContainer = UiKit.row([_earlier, keep], 0)
 	var right: HBoxContainer = UiKit.row([_later, shut], 4)
 	for side: HBoxContainer in [left, right]:           # equally wide, so the title stays in the middle
 		side.custom_minimum_size.x = 142
@@ -55,6 +57,19 @@ static func _pen(text: String, on_press: Callable) -> Button:
 	b.add_theme_color_override("font_pressed_color", RUST)
 	b.add_theme_font_size_override("font_size", 17)
 	return b
+
+
+## A picture of whoever the page is open at, to keep.
+func _keep(b: Button) -> void:
+	var all: Array[Dictionary] = _people()
+	if all.is_empty():
+		return
+	var who: Dictionary = all[_alone if _alone >= 0 else index if index >= 0 and index < all.size() else _first]
+	b.disabled = true
+	var path: String = await KeepCard.take(self, KeepCard.of_the_dead(GameState.session, who), HousePicture.file_name(GameState.session) + "-in-memory", HousePicture.places())
+	if is_inside_tree():
+		b.disabled = false
+		b.text = "No room" if path == "" else "Kept"
 
 
 func _turn(by: int) -> void:

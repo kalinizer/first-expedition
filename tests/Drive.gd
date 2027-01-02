@@ -203,6 +203,11 @@ func _step(t: String, gs: Node) -> void:
 				print("  ", gs.start_expedition(int(w[2]), load("res://tests/cases/TestCase.gd").call("ids", gs.session), gs.session.heroes[0].hero_id))
 				_main.call("_leave_base")
 				_main.call("_through_the_door")
+		"keepcard":                     # the picture to keep: keepcard won|dead <file>, of the last report
+			var cards: GDScript = load("res://ui/KeepCard.gd")
+			var rep: Dictionary = gs.session.report
+			var made: Control = cards.of_the_won(gs.session, rep) if w[1] == "won" else cards.of_the_dead(gs.session, rep["dead"][0])
+			print("  ", await cards.take(_main, made, w[2], [_out]))
 		"closepage":
 			_page.queue_free()
 			_page = null
