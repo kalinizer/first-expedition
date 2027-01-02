@@ -23,7 +23,7 @@ const WORDS: Dictionary = {
 	"stroke": "A bell strikes", "fell_in": "{who} falls into the dark",
 }
 ## Blows, shots and guards are seen where they land, in numbers and in how people move. A sound that tells of one needs no words.
-const SEEN: Array[String] = ["hit", "block", "dodge", "guard", "burst", "shoot", "impact", "structure_hit", "heal", "boss_throws", "boss_flings", "boss_sheds", "boss_open", "boss_kneels", "boss_hunts", "boss_asks_duel", "overreach", "stumble", "turned_blow", "pushed", "kicked", "tripped", "crossed", "backs", "steps_in", "angry", "waves", "pan"]
+const SEEN: Array[String] = ["hit", "block", "dodge", "guard", "burst", "shoot", "impact", "structure_hit", "heal", "boss_throws", "boss_flings", "boss_sheds", "boss_open", "boss_kneels", "boss_hunts", "boss_asks_duel", "overreach", "stumble", "turned_blow", "pushed", "kicked", "tripped", "crossed", "backs", "steps_in", "angry", "waves", "pan", "draws", "feint", "salutes"]
 
 static var on: bool = false
 

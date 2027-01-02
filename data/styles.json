@@ -12,5 +12,14 @@
   "third": {"n": 27, "level": 8, "every": 3, "chance": 0.55},
   "backs": {"n": 34, "within": 2.2, "foes": 3, "taken": 0.82, "each": 12.0},
   "kick": {"n": 37, "chance": 0.5, "push": 0.6, "left": 0.15},
-  "says": {"backs": ["{a}: At my back. Now.", "{a}: Turn round. I have this side.", "{a}: Two of us. Then back to back."], "catch": ["{a}: Got it.", "{a} has the blade between both of theirs."], "third": ["{a}: It always comes on the third.", "{a}: I can count to three."]}
+  "both_hands": 1.15,
+  "draw": {"n": 39, "kinds": ["sword", "dagger"], "within": 4.0, "worth": 1.45},
+  "breaths": {"n": 36, "tactics": 45, "hands": 3, "within": 2.6, "long": 9.0, "rest": 14.0, "worth": 1.3},
+  "ground": {"n": [29, 30], "kinds": ["none", "spear", "staff", "sword"], "breaks": ["Cold-Blooded", "Vengeful"], "sees": 6.0, "composure": 2.0, "worth": 1.25},
+  "knows": {"n": 28, "tempo": 1.1, "chance": 0.3},
+  "feint": {"n": 35, "kinds": ["dagger", "sword", "twin"], "level": 5, "chance": 0.12, "open": 0.8},
+  "makes_do": {"n": [31, 32, 38], "shafts": ["spear", "halberd", "glaive"], "shaft_reach": 1.3, "shaft_power": 1.25, "grip": 1.05, "stance": 0.04},
+  "salute": {"n": 40, "least": 1.6, "seconds": 1.6, "composure": 4.0},
+  "says": {"breaths": ["{a}: In. Out. NOW.", "{a}: It breathes before it strikes. On three."], "ground": ["{a}: It was lying down. We do not do that.", "{a} has seen it, and says nothing."], "knows": ["{a}: It knows that one already.", "{a}: We have met. It remembers."], "salute": ["{a}: As we learned it.", "{a}: First the bow. Then him."],
+    "backs": ["{a}: At my back. Now.", "{a}: Turn round. I have this side.", "{a}: Two of us. Then back to back."], "catch": ["{a}: Got it.", "{a} has the blade between both of theirs."], "third": ["{a}: It always comes on the third.", "{a}: I can count to three."]}
 }

@@ -240,6 +240,133 @@
     "stress": -0.4
    },
    "name": "Good night, over the valley"
+  },
+  "herb_pot": {
+   "does": {
+    "stress": -0.2
+   },
+   "name": "Leaves that took root"
+  },
+  "stair_lanterns": {
+   "does": {
+    "composure": 0.1
+   },
+   "name": "A lantern for each floor"
+  },
+  "count_bell": {
+   "does": {
+    "loyalty": 0.08
+   },
+   "name": "The bell for the village"
+  },
+  "deep_well": {
+   "does": {
+    "rations": 0.3
+   },
+   "name": "The deep well"
+  },
+  "grave_shield": {
+   "does": {
+    "composure": 0.06
+   },
+   "name": "The shield on a grave"
+  },
+  "drying_roof": {
+   "does": {
+    "stress": -0.2
+   },
+   "name": "A roof for the washing"
+  },
+  "four_trees": {
+   "does": {
+    "composure": 0.06
+   },
+   "name": "One tree, four times"
+  },
+  "sharp_tools": {
+   "does": {
+    "stress": -0.2
+   },
+   "name": "Sharp tools"
+  },
+  "scar_pot": {
+   "does": {
+    "loyalty": 0.06
+   },
+   "name": "The pot with the scar"
+  },
+  "long_wall": {
+   "does": {
+    "composure": 0.08
+   },
+   "name": "The wall with a stone from everybody"
+  },
+  "apprentice": {
+   "does": {
+    "stress": -0.3
+   },
+   "name": "A child at the smithy"
+  },
+  "ladder_story": {
+   "does": {
+    "stress": -0.2
+   },
+   "name": "The quarrel about the ladder, in three versions"
+  },
+  "doorpost": {
+   "does": {
+    "composure": 0.08
+   },
+   "name": "Two knocks on the doorpost"
+  },
+  "old_board": {
+   "does": {
+    "loyalty": 0.06
+   },
+   "name": "One board of the old bench"
+  },
+  "ninth_day": {
+   "does": {
+    "stress": -0.2
+   },
+   "name": "Cups, on every ninth day"
+  },
+  "crack": {
+   "does": {
+    "composure": 0.06
+   },
+   "name": "Something from every floor"
+  },
+  "goose": {
+   "does": {
+    "stress": 0.1,
+    "loyalty": 0.1
+   },
+   "name": "The goose"
+  },
+  "big_picture": {
+   "does": {
+    "loyalty": 0.1
+   },
+   "name": "All of us in one picture"
+  },
+  "new_bell": {
+   "does": {
+    "composure": 0.12
+   },
+   "name": "The deep bell"
+  },
+  "real_rules": {
+   "does": {
+    "loyalty": 0.1
+   },
+   "name": "The rules as they really are"
+  },
+  "that_evening": {
+   "does": {
+    "loyalty": 0.1
+   },
+   "name": "The evening on which everybody was there"
   }
  },
  "most": {

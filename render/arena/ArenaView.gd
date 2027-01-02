@@ -770,6 +770,14 @@ func _react(e: Dictionary) -> void:
 			_bite(int(e["by"]), 0.09)
 			_stopped[int(e["by"])] = true
 			Sound.play("block", 1.0, 1.25)
+		"draws":
+			fx.play(Fx.STREAK, to3(u.pos + u.facing * 0.7, 1.1), Vector2(2.6, 0.22), Color("f6f2e6"), 0.16, 0.0, "face", screen_angle(u.facing))
+			Sound.play("block", -4.0, 1.7)
+		"feint":
+			overlay.say(int(e["on"]), "?", Color("f3e7cf"), 0)
+		"salutes":
+			_deed[u.uid] = 0.0
+			fx.play(Fx.RING, to3(u.pos, 0.08), Vector2.ONE * 2.4, Color("f3e7cf"), 0.6, 0.0, "flat")
 		"steps_in":                          # the blow was meant for the small one
 			overlay.say(u.uid, "!", Color("f3e7cf"), 0)
 			_dust(u.pos, 5, 0.8, 1.0)

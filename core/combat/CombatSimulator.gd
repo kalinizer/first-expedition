@@ -316,6 +316,7 @@ func _refresh(u: CombatUnit) -> void:
 	u.dodge = 0.02 + h.dexterity * 0.004 + h.skill_level("combat_instinct") * 0.008 + h.effect("dodge") + (0.05 if h.has_trait("Cautious") else 0.0)
 	u.block = 0.20 + h.skill_level("basic_shield") * 0.015 if shield else 0.0
 	Anatomy.still_gone(u)
+	Styles.makes_do(u)
 
 
 ## What is in their hands right now: their own weapon, something picked up, or nothing.
@@ -880,6 +881,7 @@ func _step() -> void:
 	_tick_portal(dt)
 	Mishaps.last_one(self)
 	Oddities.tick(self)
+	Styles.salute(self)
 	_check_end(dt)
 	_look_out()
 	_told = events.size()
@@ -939,6 +941,8 @@ func _spawn_due_waves() -> void:
 			events.append({"t": "ambush", "foreseen": foreseen})
 			timeline.append({"at": time, "kind": "ambush", "foreseen": foreseen})
 			_warn("ambush")
+			if not foreseen:
+				Styles.surprised(self)
 			for u: CombatUnit in in_it(0):
 				u.hero.add_stress(1.0 if foreseen else 5.0)
 		if next_wave > 0:
@@ -2846,6 +2850,9 @@ func _strike(u: CombatUnit, t: CombatUnit, factor: float) -> void:
 		return
 	if u.team == 0:
 		t = Theirs.before(self, u, t)
+		if Styles.steps_back(self, u, t):
+			return
+		Styles.feints(self, u, t)
 		_refresh(u)
 	var dmg: float = u.power * factor * rng.range_f(0.85, 1.15) * (1.0 + Heights.edge(self, u.pos, t.pos)) * Twists.blow(self, u, t) * BossWays.blow(self, u, t)
 	if u.team == 1:
@@ -2864,7 +2871,7 @@ func _strike(u: CombatUnit, t: CombatUnit, factor: float) -> void:
 	dmg *= LeftBehind.hand(u, t)
 	if u.ratio() < 0.5:
 		dmg *= 1.0 + h.effect("low_hp_power")
-	dmg *= (1.0 + _knack(u, t)) * Mercy.blow(self, u)
+	dmg *= (1.0 + _knack(u, t)) * Mercy.blow(self, u) * Styles.worth(self, u, t)
 	var led: CombatUnit = _best_company(u, "lead")
 	if led != null:
 		led.helped += dmg * _worth_beside(led, "lead")

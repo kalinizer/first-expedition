@@ -31,24 +31,24 @@ How to read the brackets behind an idea: a plain word is a scene in `data/scenes
 
 - [x] 21. A palm blow pushes instead of cuts: the enemy slides back a step  (styles.json)
 - [x] 22. A sweep with the leg for bare-handed fighters, and the enemy gets up slowly  (styles.json)
-- [ ] 23. Two hands on a light blade cut through a raised wooden shield sooner
+- [x] 23. Two hands on a light blade cut through a raised wooden shield sooner  (styles.json)
 - [x] 24. Crossed sticks catch a blade for a breath and turn it aside  (styles.json)
 - [x] 25. A spear fighter keeps a swordsman out until the swordsman gets past the point  (styles.json)
 - [x] 26. Fighters of the same school cover each other's open side without an order  (styles.json)
 - [x] 27. A master of a style sees the third blow of a string coming  (styles.json)
-- [ ] 28. An enemy who has met a style before steps back from its longest blow
-- [ ] 29. A style has a silent rule: no blow at somebody who lies on the ground
-- [ ] 30. Somebody breaks that rule, and the others of the style saw it
-- [ ] 31. A change of grip in the middle of a fight when one arm is hurt
-- [ ] 32. Broken spear: the shaft is fought with as a staff
+- [x] 28. An enemy who has met a style before steps back from its longest blow  (styles.json)
+- [x] 29. A style has a silent rule: no blow at somebody who lies on the ground  (styles.json)
+- [x] 30. Somebody breaks that rule, and the others of the style saw it  (styles.json)
+- [x] 31. A change of grip in the middle of a fight when one arm is hurt  (styles.json)
+- [x] 32. Broken spear: the shaft is fought with as a staff  (styles.json)
 - [ ] 33. A thrown off-hand blade, once, and then it has to be fetched
 - [x] 34. Back to back: two alone against many turn so that nobody is behind them  (styles.json)
-- [ ] 35. A feint that only works on those who watch the blade and not the feet
-- [ ] 36. Someone counts the enemy's breaths aloud, and the others strike on the third
+- [x] 35. A feint that only works on those who watch the blade and not the feet  (styles.json)
+- [x] 36. Someone counts the enemy's breaths aloud, and the others strike on the third  (styles.json)
 - [x] 37. A kick closes the distance when the weapon is still stuck  (styles.json)
-- [ ] 38. A fighter with a hurt leg changes to a stance with the weight on the other one
-- [ ] 39. Draw and cut in one movement for whoever is surprised with the blade away
-- [ ] 40. The last two of a school salute before a duel, and the enemy lets them
+- [x] 38. A fighter with a hurt leg changes to a stance with the weight on the other one  (styles.json)
+- [x] 39. Draw and cut in one movement for whoever is surprised with the blade away  (styles.json)
+- [x] 40. The last two of a school salute before a duel, and the enemy lets them  (styles.json)
 
 ## Enemies who are somebody
 
@@ -290,30 +290,30 @@ How to read the brackets behind an idea: a plain word is a scene in `data/scenes
 - [x] 246. Fever talk, in which somebody says what they never would  (sick_fever)
 - [x] 247. Two patients who become friends because there is nothing else to do  (sick_two)
 - [~] 248. The healer who is ill themselves  (nurse_ill; only a scene so far)
-- [ ] 249. A splint made from the shaft of a broken spear
+- [x] 249. A splint made from the shaft of a broken spear  (sick_splint)
 - [~] 250. Somebody learns to hold a cup with the other hand  (other_hand; only a scene so far)
-- [ ] 251. An eye patch, and the first stairs with it
+- [x] 251. An eye patch, and the first stairs with it  (sick_patch)
 - [x] 252. A bed in the infirmary with a view, and who gets it  (sick_view)
 - [x] 253. Bitter medicine, and the face made at it  (medicine)
 - [x] 254. One who gets up too early and has to go back  (too_early)
 - [x] 255. Whoever was nursed by somebody brings them soup weeks later  (soup_back)
-- [ ] 256. A hand that does not close any more, and a strap the smith makes for it
-- [ ] 257. Herbs from a floor that help only if they are fresh
+- [x] 256. A hand that does not close any more, and a strap the smith makes for it  (sick_strap)
+- [x] 257. Herbs from a floor that help only if they are fresh  (sick_herbs)
 - [x] 258. Somebody faints at blood, of all people the big one  (faints)
 - [x] 259. A wound that aches before rain, and is right more often than the sky  (knee)
 - [x] 260. The healer's list of those who did not make it, kept in a drawer  (sick_list)
 
 ## Remembering
 
-- [ ] 261. A lantern for each floor somebody died on, lit when a squad passes
+- [x] 261. A lantern for each floor somebody died on, lit when a squad passes  (loss_lanterns)
 - [~] 262. A tree planted for somebody, and it grows over the seasons  (tree; only a scene so far)
 - [x] 263. The dead are still counted by mistake when bread is cut  (one_too_many)
 - [x] 264. Their handwriting on a jar  (jar)
 - [x] 265. Somebody is called by a dead one's name, and nobody corrects it  (wrong_name)
 - [~] 266. A dance that two did, now danced by one  (dance_one; only a scene so far)
-- [ ] 267. On the floor where it happened somebody puts down a stone every time
+- [x] 267. On the floor where it happened somebody puts down a stone every time  (loss_stone)
 - [x] 268. Somebody finishes a sentence the way the other would have  (finishes)
-- [ ] 269. A box of things for the family that does not exist any more
+- [x] 269. A box of things for the family that does not exist any more  (loss_box)
 - [x] 270. Somebody forgets their voice, and says so  (voice)
 - [x] 271. A recipe nobody gets right since then  (recipe)
 - [x] 272. Whoever was not there asks those who were  (was_not_there)
@@ -329,7 +329,7 @@ How to read the brackets behind an idea: a plain word is a scene in `data/scenes
 ## Village and neighbours
 
 - [x] 281. A child at the gate who wants to see a hero up close  (child)
-- [ ] 282. Somebody in the village builds a fence because of you
+- [x] 282. Somebody in the village builds a fence because of you  (vil_fence)
 - [x] 283. A wedding in the village, and two of yours are asked to dance  (vil_wedding)
 - [~] 284. The miller and your cook exchange insults and flour  (miller; only a scene so far)
 - [x] 285. A rumour about your house that is far more exciting than the truth  (rumour_out)
@@ -343,7 +343,7 @@ How to read the brackets behind an idea: a plain word is a scene in `data/scenes
 - [x] 293. A travelling barber with news from other houses  (barber)
 - [x] 294. A letter for somebody who left long ago  (old_letter)
 - [~] 295. An old soldier sits on your wall and comments on the training  (old_soldier; only a scene so far)
-- [ ] 296. The village closes its shutters when a squad goes up, and opens them for the one that returns
+- [x] 296. The village closes its shutters when a squad goes up, and opens them for the one that returns  (vil_shutters)
 - [x] 297. Two of your people are seen in the village more often than needed  (seen_often)
 - [x] 298. A cow is given to the house as thanks, and now it is there  (vil_cow)
 - [x] 299. Somebody paints the Tower and sells the picture  (painted_tower)
@@ -352,36 +352,36 @@ How to read the brackets behind an idea: a plain word is a scene in `data/scenes
 ## Weather and seasons
 
 - [x] 301. The first warm day, and nobody is where they should be  (warm_day)
-- [ ] 302. Fog so thick that a rope leads to the washhouse
+- [x] 302. Fog so thick that a rope leads to the washhouse  (year_fog)
 - [~] 303. A storm takes one roof, always the one nobody wanted to repair  (storm_roof; only a scene so far)
-- [ ] 304. Heat: work moves into the evening
+- [x] 304. Heat: work moves into the evening  (year_heat)
 - [x] 305. Frost flowers on the window, drawn on by a finger  (frost_flowers)
 - [~] 306. Mud season, and boards laid across the yard  (mud; only a scene so far)
-- [ ] 307. A dry spell, and the well is a topic
+- [x] 307. A dry spell, and the well is a topic  (year_dry)
 - [x] 308. Leaves are swept into a heap, and somebody jumps into it  (leaves_heap)
 - [~] 309. Snow shows who walked where last night  (tracks; only a scene so far)
 - [~] 310. A rainbow, and one of them has never seen one  (rainbow; only a scene so far)
-- [ ] 311. Hail in the middle of a burial
+- [x] 311. Hail in the middle of a burial  (year_hail)
 - [x] 312. Ice on the steps, and ash strewn by whoever fell first  (ash_steps)
 - [x] 313. A night so clear that the top of the Tower nearly shows  (clear_top)
 - [~] 314. Birds leave, and one of them stays  (one_bird; only a scene so far)
 - [x] 315. The first strawberries, counted exactly  (strawberries)
 - [x] 316. Wind that slams the same door until it is wedged  (slamming)
-- [ ] 317. A wet summer, and everything smells of wool
-- [ ] 318. The shortest day, with every lamp lit
+- [x] 317. A wet summer, and everything smells of wool  (year_wool)
+- [x] 318. The shortest day, with every lamp lit  (year_shortest)
 - [x] 319. Somebody can smell snow a day before  (smells_snow)
-- [ ] 320. The same tree in four pictures over the year
+- [x] 320. The same tree in four pictures over the year  (year_tree)
 
 ## Economy and craft
 
 - [x] 321. A commission from the village with a date  (work_order)
-- [ ] 322. Scrap sorted into what is good enough and what is honest
+- [x] 322. Scrap sorted into what is good enough and what is honest  (work_scrap)
 - [x] 323. A mistake in the order brings forty buttons  (buttons)
 - [~] 324. A thing made for one person, with their measure  (measure, measure2; only a scene so far)
-- [ ] 325. Worn tools work slower, and who keeps theirs sharp
+- [x] 325. Worn tools work slower, and who keeps theirs sharp  (work_tools)
 - [~] 326. Something is made twice because the first went to a friend  (twice_made; only a scene so far)
 - [~] 327. A craftsman signs their work with a small mark, and it is found on the dead  (maker_mark; only a scene so far)
-- [ ] 328. Repair costs less than new, and looks like it
+- [x] 328. Repair costs less than new, and looks like it  (work_mended)
 - [~] 329. Whoever mends armour finds out what its owner is silent about  (mender; only a scene so far)
 - [x] 330. A barter day without coin  (work_barter)
 - [~] 331. One good piece of steel, and three who have plans for it  (one_steel; only a scene so far)
@@ -558,26 +558,26 @@ How to read the brackets behind an idea: a plain word is a scene in `data/scenes
 
 ## Long arcs of a house
 
-- [ ] 481. A wall gets built over a whole year, by everybody who ever lived there
-- [ ] 482. A child of the village grows up and becomes the smith's apprentice
-- [ ] 483. The house has a smell that visitors mention
-- [ ] 484. An old quarrel turns into the house's favourite story
-- [ ] 485. One craft dies out, and somebody brings it back from a book
-- [ ] 486. A saying of somebody dead is used by people who never met them
-- [ ] 487. The first bench is replaced, and there is resistance
-- [ ] 488. A tradition begins by accident and is kept without knowing why
+- [x] 481. A wall gets built over a whole year, by everybody who ever lived there  (arc_wall)
+- [x] 482. A child of the village grows up and becomes the smith's apprentice  (arc_child)
+- [x] 483. The house has a smell that visitors mention  (arc_smell)
+- [x] 484. An old quarrel turns into the house's favourite story  (arc_story)
+- [x] 485. One craft dies out, and somebody brings it back from a book  (arc_craft)
+- [x] 486. A saying of somebody dead is used by people who never met them  (arc_saying)
+- [x] 487. The first bench is replaced, and there is resistance  (arc_bench)
+- [x] 488. A tradition begins by accident and is kept without knowing why  (arc_custom)
 - [ ] 489. The house gets a name from others before it gives itself one
-- [ ] 490. A crack in the yard is filled with something from every floor
+- [x] 490. A crack in the yard is filled with something from every floor  (arc_crack)
 - [ ] 491. Somebody leaves and comes back a year later, different
-- [ ] 492. The handwriting in the log changes over the volumes
-- [ ] 493. A feud with a goose
-- [ ] 494. The oldest in the house is suddenly the one who was youngest
-- [ ] 495. A stair is worn on one side only
-- [ ] 496. A debt to the house is paid by somebody's friend
-- [ ] 497. Ten years in one picture, drawn by one hand
-- [ ] 498. The bell is recast from weapons of those who no longer need them
-- [ ] 499. A hero writes the rules of the house as they really are
-- [ ] 500. One evening everybody is there who can be, and nobody called them
+- [x] 492. The handwriting in the log changes over the volumes  (arc_log)
+- [x] 493. A feud with a goose  (arc_goose)
+- [x] 494. The oldest in the house is suddenly the one who was youngest  (arc_oldest)
+- [x] 495. A stair is worn on one side only  (arc_stair)
+- [x] 496. A debt to the house is paid by somebody's friend  (arc_debt)
+- [x] 497. Ten years in one picture, drawn by one hand  (arc_picture)
+- [x] 498. The bell is recast from weapons of those who no longer need them  (arc_bell)
+- [x] 499. A hero writes the rules of the house as they really are  (arc_rules)
+- [x] 500. One evening everybody is there who can be, and nobody called them  (arc_evening)
 
 ## Order of work
 

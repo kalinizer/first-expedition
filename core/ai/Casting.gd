@@ -141,6 +141,8 @@ static func base(s: GameSession, c: Dictionary) -> bool:
 				ok = s.citadel.rations >= float(v)
 			"rations_under":
 				ok = s.citadel.rations <= float(v)
+			"season":                        # only where a year turns at all
+				ok = HomeDimension.planned(s.citadel.dimension) and Year.turns(s.citadel.dimension) and (v as Array).has(Year.name_at(s.root, s.clock.hours))
 			"village_over":
 				ok = Village.folk(s) >= int(v)
 			"find":                          # something brought home that nobody has answered for

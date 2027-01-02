@@ -65,7 +65,7 @@ static func arrived(sim: CombatSimulator, w: Dictionary, band: Array[CombatUnit]
 		sim.mind["lost"]["uid"] = m.uid
 		_line(sim, r["says"], sim.mind["lost"])
 		return                               # one of them at a time is enough
-	if plain.size() == 1 and plain[0].style == "melee" and not w["goal"]:
+	if plain.size() == 1 and plain[0].style == "melee" and not w.get("goal", false):
 		if sim.mind.has("waved") and sim.bp.floor_number >= int(sim.mind["waved"]) + int(table()["wave"]["higher"]):
 			_is(sim, plain[0], "again")
 			return
@@ -74,7 +74,7 @@ static func arrived(sim: CombatSimulator, w: Dictionary, band: Array[CombatUnit]
 			return
 	if plain.size() < int(table()["from"]):
 		return
-	if not w["ambush"] and _chance(sim, "argue", no, float(table()["argue"]["chance"])):
+	if not w.get("ambush", false) and _chance(sim, "argue", no, float(table()["argue"]["chance"])):
 		for m: CombatUnit in plain.slice(0, 2):
 			m.stagger = maxf(m.stagger, float(table()["argue"]["seconds"]))
 		_line(sim, table()["argue"]["says"])

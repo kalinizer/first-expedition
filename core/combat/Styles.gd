@@ -21,7 +21,10 @@ static func _can_move(t: CombatUnit) -> bool:
 
 ## How much more of a shield this blow takes.
 static func against_guard(u: CombatUnit) -> float:
-	return float((table()["blows"] as Dictionary).get(u.blow, {}).get("guard", 1.0)) if on else 1.0
+	if not on:
+		return 1.0
+	var both: bool = u.hero != null and CombatSimulator.hand_kind(u) == "sword" and u.gave.has("arm_l")      # the shield arm hangs: both hands on the hilt
+	return float((table()["blows"] as Dictionary).get(u.blow, {}).get("guard", 1.0)) * (float(table()["both_hands"]) if both else 1.0)
 
 
 ## After a blow of ours has landed.
@@ -40,6 +43,7 @@ static func landed(sim: CombatSimulator, u: CombatUnit, t: CombatUnit) -> void:
 		sim.events.append({"t": "pushed", "uid": t.uid, "by": u.uid, "far": does["push"]})
 	elif does.has("trip") and _chance(sim, "trip", t.uid, float(does["trip"]) * (1.0 if t.footing < 70.0 else 1.0 / float(table()["trip"]["steady"]))):
 		t.special_cd["styled"] = float(table()["each"])
+		t.special_cd["felled"] = float(table()["trip"]["seconds"])
 		t.stagger = maxf(t.stagger, float(table()["trip"]["seconds"]))
 		t.windup = -1.0
 		sim.events.append({"t": "tripped", "uid": t.uid, "by": u.uid})
@@ -124,6 +128,131 @@ static func kicks_free(sim: CombatSimulator, u: CombatUnit, holder: CombatUnit) 
 		return
 	u.special_cd["stuck"] = float(r["left"])
 	sim.events.append({"t": "kicked", "uid": holder.uid, "by": u.uid})
+
+
+# ------------------------------------------------------------------ what is between them and the one they strike
+
+## How much more a blow of ours is worth, from what has just gone on.
+static func worth(sim: CombatSimulator, u: CombatUnit, t: CombatUnit) -> float:
+	if not on or u.hero == null or u.style != "melee":
+		return 1.0
+	return _drawn(sim, u) * _counted(sim, u, t) * _on_the_ground(sim, u, t)
+
+
+## An ambush nobody saw: whoever has a blade at the hip draws and cuts in one movement.
+static func surprised(sim: CombatSimulator) -> void:
+	for u: CombatUnit in sim.in_it(0):
+		if (table()["draw"]["kinds"] as Array).has(CombatSimulator.hand_kind(u)) and u.scavenged == "":
+			u.special_cd["draws"] = float(table()["draw"]["within"])
+
+
+static func _drawn(sim: CombatSimulator, u: CombatUnit) -> float:
+	if float(u.special_cd.get("draws", 0.0)) <= 0.0:
+		return 1.0
+	u.special_cd["draws"] = 0.0
+	sim.events.append({"t": "draws", "uid": u.uid})
+	return float(table()["draw"]["worth"])
+
+
+## Somebody with a head for it counts the breaths of a big one aloud, and every third blow of all of them falls together.
+static func _counted(sim: CombatSimulator, u: CombatUnit, t: CombatUnit) -> float:
+	var r: Dictionary = table()["breaths"]
+	if not t.boss and t.elite == "":
+		return 1.0
+	var c: Dictionary = sim.mind.get("breaths", {})
+	if c.is_empty() or int(c["of"]) != t.uid or sim.time > float(c["until"]):
+		if not c.is_empty() and sim.time < float(c["until"]) + float(r["rest"]):
+			return 1.0
+		var near: Array = sim.in_it(0).filter(func(a: CombatUnit) -> bool: return a.target == t.uid and _steady(a) and a.pos.distance_to(t.pos) < float(r["within"]) + t.radius)
+		var who: Array = near.filter(func(a: CombatUnit) -> bool: return int(a.hero.artisan_aptitudes.get("tactics", 0)) >= int(r["tactics"]))
+		if near.size() < int(r["hands"]) or who.is_empty():
+			return 1.0
+		c = {"of": t.uid, "until": sim.time + float(r["long"]), "n": 0}
+		sim.mind["breaths"] = c
+		_say(sim, who[0], "breaths")
+	c["n"] = int(c["n"]) + 1
+	return float(r["worth"]) if int(c["n"]) % 3 == 0 else 1.0
+
+
+## Nobody of a school of bare hands or of the long shaft strikes at one who lies there for his own good. Some do. The others have seen it.
+static func _on_the_ground(sim: CombatSimulator, u: CombatUnit, t: CombatUnit) -> float:
+	var r: Dictionary = table()["ground"]
+	if float(t.special_cd.get("felled", 0.0)) <= 0.0 or not (r["breaks"] as Array).any(func(x: String) -> bool: return u.hero.has_trait(x)):
+		return 1.0
+	var kind: String = CombatSimulator.hand_kind(u)
+	if (r["kinds"] as Array).has(kind) and not u.special_cd.has("broke_rule"):
+		u.special_cd["broke_rule"] = Mishaps.EVER
+		for a: CombatUnit in sim.in_it(0):
+			if a != u and CombatSimulator.hand_kind(a) == kind and a.pos.distance_to(u.pos) < float(r["sees"]):
+				a.hero.add_composure(-float(r["composure"]))
+				_say(sim, a, "ground")
+				break
+	return float(r["worth"])
+
+
+## One of theirs who has fought us before knows the longest blow, and is not there any more. True when the blow met nothing.
+static func steps_back(sim: CombatSimulator, u: CombatUnit, t: CombatUnit) -> bool:
+	var r: Dictionary = table()["knows"]
+	if not on or u.hero == null or u.style != "melee" or t.boss or t.stagger > 0.0 or u.tempo < float(r["tempo"]) or not [int(sim.hunter.get("uid", 0)), int(sim.grudge.get("uid", 0))].has(t.uid) \
+			or not _chance(sim, "knows", t.uid, float(r["chance"])):
+		return false
+	sim.events.append({"t": "dodge", "uid": t.uid, "by": u.uid})
+	if not t.special_cd.has("knew"):
+		t.special_cd["knew"] = Mishaps.EVER
+		_say(sim, u, "knows")
+	return true
+
+
+## A feint. It works on those who watch the blade, which is every second one, and never twice on the same.
+static func feints(sim: CombatSimulator, u: CombatUnit, t: CombatUnit) -> void:
+	var r: Dictionary = table()["feint"]
+	if not on or u.hero == null or not _can_move(t) or t.special_cd.has("feinted") or t.windup < 0.0 or not (r["kinds"] as Array).has(CombatSimulator.hand_kind(u)) or u.hero.skill_level(u.hero.main_skill()) < int(r["level"]) \
+			or not _chance(sim, "feint", u.uid, float(r["chance"])):
+		return
+	t.special_cd["feinted"] = Mishaps.EVER
+	if t.uid % 2 == 0:
+		return                                   # watches the feet
+	t.windup = -1.0
+	t.special_cd["open"] = float(r["open"])
+	sim.events.append({"t": "feint", "uid": u.uid, "on": t.uid})
+
+
+## What a body changes by itself: the shaft of a broken spear is still a staff; with a hurt arm the other hand goes to the front, with a hurt
+## leg the weight to the other one. Called whenever what they can do is worked out anew.
+static func makes_do(u: CombatUnit) -> void:
+	if not on:
+		return
+	var r: Dictionary = table()["makes_do"]
+	if u.hero.weapon_broken() and u.scavenged == "" and (r["shafts"] as Array).has(str(u.hero.weapon["kind"])):
+		u.reach *= float(r["shaft_reach"])
+		u.power *= float(r["shaft_power"])
+	if u.gave.has("arm_r") and u.style == "melee":
+		u.power *= float(r["grip"])
+	if u.gave.has("leg_l") or u.gave.has("leg_r"):
+		u.dodge += float(r["stance"])
+
+
+## The last two, of one school, before a single one who leads the others: they salute, and he lets them. Once.
+static func salute(sim: CombatSimulator) -> void:
+	if not on or sim.mind.has("saluted"):
+		return
+	var us: Array[CombatUnit] = sim.in_it(0)
+	if us.size() != 2:
+		return
+	var them: Array[CombatUnit] = sim.in_it(1)
+	if them.size() != 1 or not them[0].boss and them[0].elite == "" or not sim.units.any(func(u: CombatUnit) -> bool: return u.team == 0 and u.dead):
+		return
+	var kind: String = CombatSimulator.hand_kind(us[0])
+	if kind == "none" or CombatSimulator.hand_kind(us[1]) != kind or not _steady(us[0]) or not _steady(us[1]) or us[0].pos.distance_to(them[0].pos) < float(table()["salute"]["least"]):
+		return
+	sim.mind["saluted"] = true
+	them[0].windup = -1.0
+	them[0].cooldown = maxf(them[0].cooldown, float(table()["salute"]["seconds"]))
+	for u: CombatUnit in us:
+		u.hero.add_composure(float(table()["salute"]["composure"]))
+		u.cooldown = maxf(u.cooldown, float(table()["salute"]["seconds"]) * 0.6)
+		sim.events.append({"t": "salutes", "uid": u.uid, "to": them[0].uid})
+	_say(sim, us[0], "salute")
 
 
 static func _say(sim: CombatSimulator, u: CombatUnit, what: String) -> void:

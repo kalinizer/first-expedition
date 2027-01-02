@@ -17,6 +17,7 @@ func run() -> void:
 	_sides()
 	_kick()
 	_looks()
+	_rest()
 	_worth()
 	finished = true
 
@@ -189,3 +190,61 @@ func _worth() -> void:
 	print("  with styles: ", seen, " came home ", won, " health left ", left)
 	check(not seen.is_empty(), "it is seen in ordinary fights")
 	check(absi(won[1] - won[0]) <= 3, "and does not turn the game over", str(won))
+
+
+func _rest() -> void:
+	var p: Array[CombatUnit] = _pair("dagger")
+	Styles.surprised(sim)
+	check(Styles.worth(sim, p[0], p[1]) > 1.3 and is_equal_approx(Styles.worth(sim, p[0], p[1]), 1.0), "out of an ambush the first cut comes with the drawing, and only the first")
+	p = _pair("staff")
+	p[1].special_cd["felled"] = 1.0
+	p[0].hero.personality_traits.assign(["Patient"])
+	check(is_equal_approx(Styles.worth(sim, p[0], p[1]), 1.0), "most do not use it that somebody lies there")
+	p = _pair("spear")
+	p[1].special_cd["felled"] = 1.0
+	p[0].hero.personality_traits.assign(["Vengeful"])
+	var other: CombatUnit = sim.living(0)[1]
+	other.hero.weapon["kind"] = "spear"
+	other.pos = p[0].pos + Vector2(1, 0)
+	var was: float = other.hero.composure
+	check(Styles.worth(sim, p[0], p[1]) > 1.0 and other.hero.composure < was, "somebody does, and one of the same school has seen it")
+	p = _pair("sword")
+	sim.grudge = {"uid": p[1].uid}
+	p[0].tempo = 1.3
+	check(_until(func() -> bool: return Styles.steps_back(sim, p[0], p[1])), "one who has met us before knows the longest blow")
+	sim.grudge = {}
+	check(not _until(func() -> bool: return Styles.steps_back(sim, p[0], p[1])), "and nobody else does")
+	p = _pair("spear")
+	sim._refresh(p[0])
+	var power: float = p[0].power
+	p[0].hero.equipped_weapon_durability = 0.0
+	sim._refresh(p[0])
+	var shaft: float = p[0].power
+	var far: float = p[0].reach
+	p[0].hero.weapon["kind"] = "sword"
+	sim._refresh(p[0])
+	check(p[0].power < shaft and p[0].reach < far and shaft < power, "a broken spear is a staff: more than bare hands, less than a spear", "%.1f %.1f %.1f" % [p[0].power, shaft, power])
+	p = _pair("sword")
+	p[1].elite = "brute"
+	for i: int in 3:
+		var a: CombatUnit = sim.living(0)[i]
+		a.target = p[1].uid
+		a.pos = p[1].pos + Vector2(1.2, 0.3 * i)
+		a.stagger = 0.0
+		a.panic = 0.0
+		a.winded = false
+		a.hero.artisan_aptitudes["tactics"] = 60
+		a.special_cd.clear()
+	var beat: Array = range(6).map(func(_i: int) -> bool: return Styles.worth(sim, p[0], p[1]) > 1.0)
+	same(beat, [false, false, true, false, false, true], "counted aloud, every third one falls with all the weight")
+	sim.mind.erase("breaths")
+	for i: int in range(2, sim.living(0).size()):
+		sim.living(0)[-1].dead = true
+	for a: CombatUnit in sim.living(0):
+		a.hero.weapon["kind"] = "sword"
+		a.pos = p[1].pos + Vector2(4, 0)
+	for m: CombatUnit in sim.living(1):
+		if m != p[1]:
+			m.gone = true
+	Styles.salute(sim)
+	check(sim.mind.has("saluted") and p[1].cooldown >= 1.0 and sim.events.any(func(e: Dictionary) -> bool: return e["t"] == "salutes"), "the last two of a school salute, and he lets them", str([sim.living(0).size(), sim.living(1).size()]))

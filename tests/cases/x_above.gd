@@ -37,7 +37,9 @@ func run() -> void:
 	check(Rewatch.same(s, again), "fought again it comes out the same")
 	if not s.heroes.is_empty():
 		calm(s)
-		s.start_expedition(1, ids(s), s.heroes[0].hero_id)
+		s.decision = {}                       # a fight can end with a question, and that one is not about this
+		var off: Dictionary = s.start_expedition(1, ids(s), s.heroes[0].hero_id)
+		check(off["ok"], "they go up again", str(off))
 		check(not s.raid.mind.has("above"), "once, and not again")
 	twin.greeted = false
 	twin.start_expedition(1, squad, squad[0])
