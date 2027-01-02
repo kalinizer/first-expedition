@@ -95,6 +95,7 @@ func show(u: CombatUnit, layers: Array[String], act: String, t: float, opts: Dic
 			opts["behind"] = true
 	if main in FLIES:                            # a flag is never let down, whatever its bearer is doing
 		opts["behind"] = true
+		opts["flies"] = true
 		if act == "idle":
 			act = "ready"
 	if _last.has(u.uid):

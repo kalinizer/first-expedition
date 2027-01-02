@@ -6,6 +6,7 @@
   "again": 1.1,
   "run": {"far": 1.6, "blow": "run_cut", "kinds": ["sword", "axe", "hammer", "bulwark"]},
   "raw": {"sword": ["weapon_swing"], "axe": ["chop"], "hammer": ["chop"], "spear": ["attack"], "banner": ["attack"], "dagger": ["knife_in"], "twin": ["twin_right"], "fists": ["cross_punch"], "bulwark": ["weapon_swing"]},
+  "turns": {"front": -0.25, "costs": 0.1, "keeps": 0.9, "great": ["great_round", "great_back"], "into": {"sword": ["weapon_swing", "back_cut"], "twin": ["twin_right", "twin_left"], "spear": ["pole_sweep", "pole_short"], "banner": ["pole_sweep", "pole_short"], "axe": ["axe_side", "axe_rise"], "hammer": ["axe_side", "axe_rise"], "dagger": ["knife_in", "knife_away"], "fists": ["cross_punch", "elbow"], "bulwark": ["weapon_swing", "back_cut"]}},
   "close": ["Protective", "Hot-Blooded", "Quarrelsome", "Competitive", "Lone Wolf"],
   "great": {"": {"stance": "st_great", "strings": [["great_round", "great_back", "great_split"], ["great_hilt", "great_split"], ["great_hilt", "great_round", "great_back"]]}, "low": {"stance": "st_great_low", "strings": [["great_back", "great_round"], ["great_hilt", "great_back", "great_split"]]}},
   "kinds": {

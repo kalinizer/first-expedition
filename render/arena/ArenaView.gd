@@ -49,6 +49,8 @@ const STOPS: float = 0.013                 # an arm that fast goes on for so lon
 const LOADED: float = 2.9 / 12.0           # the drawing in which the weapon is as far back as it goes, almost
 const LEVEL: Dictionary = {"weapon_swing": true, "low_cut": true, "pole_sweep": true, "back_cut": false}      # blows that go round, and whether from their right
 const QUICK: float = 0.17                # and how long it takes from there to the blow
+const HOLDS_ON: float = 0.35              # under this share of health they look for something to hold on to
+const KEEPS_EYES: float = 3.4            # metres from a foe within which somebody walks sideways and backwards rather than turn round
 const LIES: float = 0.42                 # when a falling body meets the ground
 const TEAM: Color = Color("5fd0ff")
 const LEAD: Color = Color("ffc94d")
@@ -725,6 +727,9 @@ func _react(e: Dictionary) -> void:
 			sparks.debris(at + way3(u.facing) * 0.6, WOOD, 7, 2.4, 1.2)
 			overlay.say(u.uid, "Stuck!", UiKit.MARK)
 			Sound.play("thud", -2.0, 0.8)
+		"turned_blow":                       # shown anew from where the arm is now
+			_begun.erase(int(e["uid"]))
+			_meant.erase(int(e["uid"]))
 		"overreach", "stumble":
 			_lurches[u.uid] = 0.7
 			if e["t"] == "overreach":
@@ -1909,6 +1914,10 @@ func _draw_unit(u: CombatUnit, blend: float, delta: float) -> void:
 		var foe: CombatUnit = _closest_foe(u)
 		if foe != null:
 			look = _towards(p, foe, look)
+	elif act == "walk" and Motion.on and u.active() and not u.boss and u.panic <= 0.0 and not sim.ctl.evac_called:
+		var foe: CombatUnit = _closest_foe(u)      # nobody turns their back on a blade to go two steps aside
+		if foe != null and not foe.hidden and foe.pos.distance_to(u.pos) < KEEPS_EYES and u.ran < 1.4:
+			look = _towards(p, foe, look)
 	elif goes_for != null:               # in the picture people stand a little beside where the rules have them, and a blow goes to where it is seen to go
 		look = _towards(p, goes_for, look)
 		var lands: Vector3 = people.reach(u.uid, u.state, _layers(u) if u.team == 0 else ModularSpriteAssembler.monster_layers(MonsterFactory.row(u.kind).get("layers", [])))
@@ -2026,6 +2035,7 @@ func _draw_unit(u: CombatUnit, blend: float, delta: float) -> void:
 			people.begin_blow(u.uid, u.state, _layers(u), "", "call_down" if _deed.has(u.uid) and u.style == "magic" and people.can_do(u.uid, "call_down") and CombatSimulator.hand_kind(u) == "staff" else u.blow)
 		if u.style != "melee":
 			_begun[u.uid] = u.state_time
+		_lays_hand(u, p, opts)
 		var shown: Array = wielding.show(u, _layers(u), act, t, opts, delta)
 		act = shown[0]
 		t = shown[1]
@@ -2089,6 +2099,31 @@ func _goes_for(u: CombatUnit) -> CombatUnit:
 		return null
 	var t: CombatUnit = sim.unit(u.target)
 	return t if t != null and t.active() and not t.hidden else null
+
+
+## Somebody badly hurt holds on to the wall they stand by, and when it is over to whoever is next to them, or is held.
+func _lays_hand(u: CombatUnit, p: Vector3, opts: Dictionary) -> void:
+	if not Motion.on or not u.active() or not u.state in ["idle", "walk"] or u.windup >= 0.0:
+		return
+	var over: bool = sim.in_it(1).is_empty()
+	var sore: bool = u.ratio() < HOLDS_ON
+	if over:
+		for o: CombatUnit in sim.in_it(0):
+			if o != u and (sore or o.ratio() < HOLDS_ON) and o.active() and o.state == "idle" and u.state == "idle":
+				var is_at: Variant = people.chest_of(o.uid)
+				if is_at != null and ((is_at as Transform3D).origin - p).length() < 1.9:
+					var to: Vector3 = (is_at as Transform3D).origin
+					opts["touches"] = to + (p - to).slide(Vector3.UP).normalized() * 0.16 + Vector3.UP * 0.14
+					return
+	if not sore or sim.bp.land == null:
+		return
+	var yaw: float = atan2(u.facing.x, u.facing.y)
+	for turned: float in [1.2, 0.7, 1.7, 0.2]:                # on their left first, where the free hand is
+		var way: Vector2 = Vector2.from_angle(PI / 2.0 - yaw - turned)
+		for far: float in [0.35, 0.5, 0.65]:
+			if sim.bp.land.at(u.pos + way * far) == Country.WALL:
+				opts["touches"] = p + way3(way) * (far - 0.05) + Vector3.UP * people.height(u.uid) * 0.68
+				return
 
 
 func _towards(p: Vector3, t: CombatUnit, otherwise: Vector2) -> Vector2:

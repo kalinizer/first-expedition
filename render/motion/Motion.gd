@@ -23,6 +23,7 @@ const LET_GO: float = 0.24            # a foot this far from where the body need
 const CLOSES: float = 0.09             # and this far when they have come to rest: nobody stays standing crooked
 const STEP: float = 0.16               # seconds a foot is in the air when the body goes on without it, on guard or in a blow
 const SWINGS: float = 24.0             # how fast a foot in the air comes along, or it lands behind a body that runs and has to step again
+const TURNS_ON: float = 0.6            # radians a second: from here on they turn round, and the foot on that side goes first
 const SHORT: float = 0.18              # and how far that is, striking; otherwise LET_GO
 const FRAME: float = 60.0 * 60.0      # degrees a frame a frame, in degrees a second a second
 ## How fast a joint may change its speed, in degrees a frame a frame at 60 frames. The nearer to the middle, the heavier.
@@ -60,6 +61,8 @@ class State:
 	var going: Vector3 = Vector3.ZERO     # metres a second over the ground, smoothed
 	var pull: Vector3 = Vector3.ZERO      # how that changes
 	var phase: float = 0.0
+	var way: float = 1.0                  # -1: the same steps backwards, see Footwork
+	var led: bool = false                 # the foot on the side they turn to has gone first
 	var rests: float = 0.0                # how long they have stood still
 	var calm: bool = false                # goes about their day, and does not break into a run
 	var big: float = 1.0                  # how much longer their strides are than in the clip: 1 walks, above it they run
@@ -165,7 +168,7 @@ static func stride(m: State, act: String, t: float, about: Dictionary, delta: fl
 	# Twice as fast is not twice as many steps: the strides get longer just as much as they get quicker
 	var fast: float = maxf(0.35, m.going.length() / own)
 	m.big = lerpf(m.big, clampf(sqrt(fast) * 0.72, 0.72, 0.95) if m.calm else clampf(sqrt(fast), 1.0, BIG), 1.0 - exp(-delta * 7.0))
-	m.phase += delta * minf(fast / m.big, 2.0) * float(about["way"])
+	m.phase += delta * minf(fast / m.big, 2.0) * float(about["way"]) * m.way
 	return m.phase
 
 
@@ -672,7 +675,11 @@ static func feet(m: State, bones: Skeleton3D, between: Transform3D, stand: Trans
 		f[13] = ball
 		if not walks and i < 2 and (f[4] as Vector3).is_finite():
 			own.y += maxf(0.0, maxf(floor_at - is_at.y, floor_at - ANKLE - is_at.y - ball.y if ball != Vector3.ZERO else 0.0) - own.y)        # between two poses the joints would swing it through the floor
-			_step(m, f, m.foot[i ^ 1], is_at, down[i], SHORT if strikes else CLOSES if m.rests > 0.3 else LET_GO, STEP * 0.75 if strikes else STEP, m.going + Vector3.UP.cross(is_at - stand.origin) * spin, delta)
+			_step(m, f, m.foot[i ^ 1], is_at, down[i], (SHORT if strikes else CLOSES if m.rests > 0.3 else LET_GO) * (1.0 if absf(spin) < TURNS_ON else 0.5 if (spin > 0.0) == (i == 0) else 1.2 if m.led else 2.4), STEP * 0.75 if strikes else STEP, m.going + Vector3.UP.cross(is_at - stand.origin) * spin, delta)
+			if absf(spin) < TURNS_ON:
+				m.led = false
+			elif f[11] < 1.0 and (spin > 0.0) == (i == 0):
+				m.led = true
 			if f[11] < 1.0:
 				own += Vector3.UP * sin(PI * sqrt(float(f[11]))) * clampf((f[12] as Vector3).length() * 0.4, 0.03, 0.11)
 			if (f[5] as Vector3).length_squared() > 0.000004 or own != Vector3.ZERO:

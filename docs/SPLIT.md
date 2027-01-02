@@ -46,5 +46,7 @@ Art changed these files of Code, all tested: `render/arena/ArenaView.gd` (a parr
 
 Also 2 January, section M: `core/combat/CombatSimulator.gd` (a blow has a name and a tempo), `core/combat/CombatUnit.gd` (six new fields, all saved), `render/arena/ArenaView.gd` (asks `Wielding` how somebody stands), and new `core/combat/Strings.gd`.
 
+Also 2 January, section N: `core/combat/Strings.gd` and one line in `CombatSimulator` (a blow can go on to somebody else), `render/citadel/CitadelCrowd.gd` (a hand on the shoulder of whoever mourns).
+
 ## Asked of Art by Code
 Nothing yet.

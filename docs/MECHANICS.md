@@ -102,3 +102,7 @@ From one round of searching the web on 31 December 2026. These are reports and p
 - **`core/combat/Strings.gd`, `data/strings.json`**: blows come in strings by weapon, road and trait. A quick one takes .72 of the time and has .72 of the strength, a slow one 1.3 of both, so a string changes the rhythm and hardly the outcome. 24 fights on Floors 4, 8 and 10: 17 won without, 19 with; 19 dead without, 23 with (`tests/StringTrial.gd`). Under skill level 2 there is one plain blow.
 - **`render/motion/Stances.gd`, `data/stances.json`**: 98 moves written as where hands, blade, hips and feet are at a few moments, and worked out for each body the first time somebody needs them. To look at them: `tests/StanceSheet.gd`.
 - **`render/arena/Wielding.gd`**: stance, drawing and putting away, the miss that turns an axe bearer round, loading, rest, and how it ends between two. Only to be seen; the rules know nothing of it. A flag is always carried upright.
+
+## Weight and steps (section N)
+- **`render/motion/Footwork.gd`**: near a foe people walk sideways and backwards and keep looking at them; standing, the weight goes from one leg to the other; the chest breathes, held during a blow; a free hand finds the wall somebody badly hurt stands by, or the shoulder of whoever is next to them. Only to be seen.
+- **`Strings.turns`** in the rules: when whoever was meant falls before the blow comes, it goes on to somebody else within reach, once. Both sides do it, bosses do not.

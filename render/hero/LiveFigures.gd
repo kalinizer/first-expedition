@@ -24,6 +24,9 @@ const TURNS_CALM: float = 26.0         # the same at home
 const ROUND: float = 5.0               # and never faster than this, radians a second
 const TURN: float = 11.0             # how briskly somebody turns
 static var STILL: Dictionary = Stances.with(["idle", "ready", "idle_pole", "ready_pole", "ready_bow", "ready_open"], "still")
+const KNEELS: float = 0.55             # seconds of getting up that are spent on a knee
+const LAIN: float = 0.52               # seconds into a fall: from here on they only lie
+const GATHERS: float = 0.9             # and before it, out of how they lie
 const LATE: Dictionary = {"spine_01": 0.03, "spine_02": 0.05, "spine_03": 0.07, "waist": 0.03, "chest": 0.07, "clavicle": 0.08, "upperarm": 0.08, "lowerarm": 0.12, "hand": 0.15, "neck": 0.09, "head": 0.12}
 const FIRST: float = 1.0 / 30.0
 const LANDS: float = 4.0 / 12.0        # the same as ArenaView.LANDS: when the drawing touches
@@ -166,6 +169,11 @@ class Body:
 	var heft: float = 1.0
 	var two_handed: bool = false
 	var stance: String = ""             # how they stand with what they carry, see Stances
+	var flies: bool = false              # has a flag, which is carried upright however they go
+	var flag_arm: Dictionary = {}
+	var near_by: bool = true             # close enough for fingers to be seen
+	var work: Footwork.State             # steps, weight, breath and the free hand
+	var touches: Vector3 = Vector3.INF   # what that hand is on, in the world
 	var behind: float = 0.0              # how much of their guard they keep up while they run
 	var code: String = ""                # of the finely made, see StarLook
 	var told: Dictionary = {}            # what the shader was last told about them
@@ -998,12 +1006,16 @@ func _make(kind: String, yaw: float) -> Body:
 	for a: String in ["upperarm_l", "lowerarm_l", "lowerarm_r"]:
 		if b.bones.find_bone(a) >= 0:
 			b.arms[b.bones.find_bone(a)] = true
+	for a: String in ["clavicle_r", "upperarm_r", "hand_r", "hand_l"]:
+		if b.bones.find_bone(a) >= 0:
+			b.flag_arm[b.bones.find_bone(a)] = true
 	for i: int in b.bones.get_bone_count():
 		var called: String = b.bones.get_bone_name(i)
 		for l: String in LATE:
 			if called.begins_with(l):
 				b.late[i] = LATE[l]
 	b.motion = Motion.begin(b.bones)
+	b.work = Footwork.begin(b.bones, b.motion, b.turn_of)
 	var many: Array = scene.find_children("*", "MeshInstance3D", true, false)
 	b.mesh = many[0]
 	for i: int in range(1, many.size()):
@@ -1109,6 +1121,13 @@ func _close(b: Body, k: Kind, time: float, changed: bool, second: bool, delta: f
 		b.closed = minf(1.0, b.closed + delta * Hands.CLOSES)
 		for c: Array in b.closes:
 			b.bones.set_bone_pose_rotation(c[0], (c[1] as Quaternion).slerp(c[2], b.closed))
+	elif b.grips[1] == "" and not second and b.near_by:      # a hand with nothing in it is never quite still
+		var i: int = 0
+		for f: Array in k.palms["l"].fist if k.palms.has("l") else []:
+			for c: Array in b.closes:
+				if c[0] == f[0]:
+					b.bones.set_bone_pose_rotation(c[0], (c[2] as Quaternion).slerp(f[1], 0.09 + 0.09 * sin(b.steps * 0.9 + float(b.work.count) + i * 0.35)))
+			i += 1
 
 
 ## What each thing that hangs is made of: [how firmly it keeps its cut where it is sewn on, and at its end; how much of its speed it keeps
@@ -1212,6 +1231,8 @@ func _glided(b: Body, at: Vector3, delta: float) -> Vector3:
 ##   hunch: float     0 to 1: bent over what hurts, and swaying on it
 ##   answer: Vector2  1 a nod, -1 a shake of the head, and seconds into it
 ##   stance: String   how they stand between two blows, one of data/stances.json
+##   touches: Vector3 what the free hand is laid on, in the world: a wall, a door post, a shoulder
+##   flies: bool      with behind: the arm that holds the flag stays up as well
 ##   behind: bool     they run with their guard up: behind the shield, or with the bow half ready
 ##   wields: String   back: with the blade out of the other side of the fist. stow: it hangs where it is carried. teeth: an arrow between them
 ##   tell: Array      [shape, 0 to 1]: the outline of a wind-up, see data/windups.json
@@ -1235,6 +1256,7 @@ func add(who: Variant, layers: Array[String], row: int, at: Vector3, state: Stri
 			b = null
 		if b == null:
 			b = _make(kind, goal)
+			Footwork.own(b.work, hash(who))
 			_bodies[who] = b
 			_wear(b, pieces, key)
 		elif not patient or _is_ready(kind, _kind(kind), pieces):          # until then they keep on what they have
@@ -1290,6 +1312,10 @@ func add(who: Variant, layers: Array[String], row: int, at: Vector3, state: Stri
 		if not winds.is_empty():
 			b.tell = winds[0]
 		b.both = b.two_handed
+		b.flies = bool(opts.get("flies", false))
+		b.touches = opts.get("touches", Vector3.INF)
+		if b.touches.is_finite():                       # from where it is seen to where that is for a body before it is fitted to the picture
+			b.touches = at + _stands(at).inverse() * (b.touches - at)
 		b.stance = opts.get("stance", "")
 		if b.guard == "ready" and _kinds[b.kind].spans.has(b.stance):      # whoever has not stood on guard yet knows how they would
 			b.guard = b.stance
@@ -1305,7 +1331,8 @@ func add(who: Variant, layers: Array[String], row: int, at: Vector3, state: Stri
 		act = b.stance
 	if act != "death":
 		b.falls = NAN
-		b.down = "death"
+		if b.act != "death":                           # whoever gets up does it from how they lie
+			b.down = "death"
 	elif is_nan(b.falls) and opts.has("falls"):         # the fall that goes most nearly the way they were thrown, and a falling body can turn the rest
 		var way: Vector2 = opts["falls"]
 		var fall: Array = Blows.fall(_kinds[b.kind].spans, angle_difference(b.yaw, atan2(way.x, way.y)), hash(who) % 2 == 0)
@@ -1623,11 +1650,16 @@ func _live(b: Body, act: String, t: float, delta: float, goal: float, eyes: floa
 	var s: Skeleton3D = b.bones
 	var k: Kind = _kinds[b.kind]
 	var m: Motion.State = b.motion
-	if b.act == "death" and act != "death" and k.spans.has("kneel"):
-		m.rise = 0.55                                   # nobody stands up without getting to their knees first
+	if b.act == "death" and act != "death" and m.rise <= 0.0 and k.spans.has("kneel"):
+		b.time = minf(b.time, LAIN)
+		m.rise = KNEELS + GATHERS                       # nobody stands up without gathering themselves and getting to their knees first
 	if m.rise > 0.0 and act != "death":
 		m.rise -= delta
-		act = "kneel"
+		if m.rise > KNEELS:
+			t = lerpf(0.27, LAIN, smoothstep(0.0, 1.0, (m.rise - KNEELS) / GATHERS))
+		else:
+			t = KNEELS - m.rise
+		act = "death" if m.rise > KNEELS else "kneel"
 	if STILL.has(act):
 		b.guard = act
 	elif act == "hit" and k.spans.has(b.guard):         # struck, they go on with what they did; the blow itself is a push, see Motion.trunk
@@ -1652,6 +1684,7 @@ func _live(b: Body, act: String, t: float, delta: float, goal: float, eyes: floa
 		b.time = t
 	else:
 		b.time = move_toward(b.time, t, delta * 2.5)      # a technique jumps between drawings; a body has to get there
+	m.way = Footwork.way(b.work, m, b.yaw, Motion.GAITS.has(act) and m.foot.size() == 2 and not sits, delta)
 	if not sits:
 		b.time = Motion.stride(m, act, b.time, about, delta)
 	var time: float = _clip_time(k, clip, Motion.lingers(m.own, b.time, LANDS + AHEAD, long) if STRIKES.has(act) else b.time)
@@ -1683,7 +1716,7 @@ func _live(b: Body, act: String, t: float, delta: float, goal: float, eyes: floa
 			q = Motion.bigger(q, base[r[1]], m.big, Vector3.ZERO, 0.0)
 		elif runs and b.arms.has(r[1]):                 # nobody runs with hanging arms: they come up halfway to the guard
 			q = q.slerp(k.clip.rotation_track_interpolate(r[0], on_guard), maxf(b.behind * 0.92, minf(0.75, (m.big - 1.0) * 1.5)))
-		elif b.behind > 0.0 and b.arms.has(r[1]) and Motion.GAITS.has(act):
+		elif b.behind > 0.0 and (b.arms.has(r[1]) or b.flies and b.flag_arm.has(r[1])) and Motion.GAITS.has(act):
 			q = q.slerp(k.clip.rotation_track_interpolate(r[0], on_guard), b.behind * 0.92)
 		if home > 0.0 and not b.legs.has(r[1]):           # the feet stay where the blow took them
 			q = q.slerp(k.clip.rotation_track_interpolate(r[0], on_guard), home)
@@ -1693,6 +1726,7 @@ func _live(b: Body, act: String, t: float, delta: float, goal: float, eyes: floa
 	Motion.stream(m, s, b.turn_of + [[-1, -1]] if b.root_turn >= 0 else b.turn_of, want, changed, heft, delta)
 	for i: int in b.turn_of.size():
 		s.set_bone_pose_rotation(b.turn_of[i][1], m.shown[i])
+	Footwork.reset(b.work, s)
 	while m.place.size() < b.move_of.size() + 1:
 		m.place.append([])
 	for i: int in b.move_of.size():
@@ -1718,6 +1752,12 @@ func _live(b: Body, act: String, t: float, delta: float, goal: float, eyes: floa
 	m.lowers = move_toward(m.lowers, m.holds if STILL.has(act) and not act in ["ready_pole", "ready_bow", "ready_open"] and not (act.begins_with("st_") and HOLDS.has(act)) else 0.0, delta * 7.0)      # let go of bit by bit, or a blow would begin with a jerk
 	if not m.own.is_empty() and m.lowers > 0.0 and b.hand >= 0:
 		Motion.lower_arm(m, s, between, b.hand)
+	if m.foot.size() == 2:
+		Footwork.turn(b.work, m, s, between)
+		if act != "death":
+			var eased: float = 0.0 if not STILL.has(act) or m.going.length() > 0.25 or m.knock.length() > 0.05 else 1.0 if act.begins_with("idle") or act.begins_with("rest_") else 0.45
+			Footwork.stand(b.work, m, s, between, eased, b.move_of.any(func(r: Array) -> bool: return r[1] == b.work.hip), delta)
+			Footwork.breathe(b.work, m, s, between, b.carries >= 0, STILL.has(act) or Motion.GAITS.has(act), delta)
 	Motion.carries(m, float(SWEEPS.get(act, 0.0)), b.time, LANDS + AHEAD, long, delta)
 	Motion.trunk(m, s, between, b.yaw, b.spin, goal, eyes, not act in ["kneel", "death"], delta)
 	var lower: float = 0.0
@@ -1748,9 +1788,11 @@ func _live(b: Body, act: String, t: float, delta: float, goal: float, eyes: floa
 		Motion.grip(m, s, b.hand, b.other, k.shaft, k.fist, act in HOLDS, delta)
 	if b.carries >= 0 and b.other >= 0:
 		b.beside = move_toward(b.beside, 1.0 if (act in ["idle", "idle_pole", "walk", "limp_walk"] or act.begins_with("rest_")) and b.behind < 0.5 else 0.0, delta * 3.5)
-		Hands.shield(s, b.other, b.carries, k.shield, k.palms["l"], b.plate, b.trunk, Hands.fallen(s, b.carries, k.shield) if act in ["death", "panicked", "sit"] else between.basis.orthonormalized().inverse() * Hands.facing(smoothstep(0.0, 1.0, b.beside)), b.eased, delta)
+		Hands.shield(s, b.other, b.carries, k.shield, k.palms["l"], b.plate, b.trunk, Hands.fallen(s, b.carries, k.shield) if act in ["death", "panicked", "sit"] and m.rise <= 0.0 else between.basis.orthonormalized().inverse() * Hands.facing(smoothstep(0.0, 1.0, b.beside)), b.eased, delta)
 		if b.hand >= 0 and b.tip.is_finite():
 			Hands.behind(s, b.hand, b.tip, b.carries, k.shield, b.plate, b.eased, delta)
+	if m.foot.size() == 2 and not b.both and b.carries < 0:
+		Footwork.touch(b.work, s, stand * between, b.other, b.touches / b.size if b.touches.is_finite() and not STRIKES.has(act) and act != "death" else Vector3.INF, delta)
 	if m.foot.size() >= 2 and not about.is_empty():
 		var i: int = int(fposmod(b.time / long, 1.0) * Motion.SAMPLES) if bool(span[2]) else mini(int(b.time / long * Motion.SAMPLES), Motion.SAMPLES - 1)
 		var down: Array = (about["down"] as Array).map(func(d: Array) -> bool: return d[i] and act != "death")

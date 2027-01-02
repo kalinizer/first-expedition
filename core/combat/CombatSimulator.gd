@@ -1298,6 +1298,7 @@ func _think_hero(u: CombatUnit, dt: float) -> void:
 		return
 	if u.windup >= 0.0:
 		u.windup -= dt
+		Strings.turns(self, u)
 		if u.windup < 0.0:
 			_land(u)
 		return
@@ -2023,6 +2024,7 @@ func _think_monster(u: CombatUnit, dt: float) -> void:
 			return                       # committed to the big swing
 	if u.windup >= 0.0:
 		u.windup -= dt
+		Strings.turns(self, u)
 		if u.windup < 0.0:
 			_land(u)
 		return

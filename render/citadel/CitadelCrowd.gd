@@ -1257,6 +1257,10 @@ func _draw(s: GameSession, h: HeroData, a: Dictionary, delta: float) -> void:
 		cloth.position = Vector3(draw_at.x, head.y - BAND_UNDER, draw_at.z)
 	if state == "walk":
 		state = "limp_walk" if Changed.kind(h) == "limp" else ModularSpriteAssembler.gait(1.0, worn["leg"])
+	if Motion.on and h.hero_id != lifted:
+		var on: Vector3 = _hand_on(s, h, a, draw_at, state, size)
+		if on.is_finite():
+			shows["touches"] = on
 	figures.add(h.hero_id, layers, worn["row"], draw_at, state, float(a["t"]), look, delta, flash, fade, 0.0, size,
 		shows.merged(worn["own"]))
 	# Marks over a head only when the Master can do something about it
@@ -1275,6 +1279,20 @@ func _draw(s: GameSession, h: HeroData, a: Dictionary, delta: float) -> void:
 		pass                              # one sees what they are doing
 	elif SIGNS.has(h.activity) and h.hero_id != lifted and not arrivals.has(h.hero_id) and not a.has("new"):
 		_pip_rows.append([head, "book" if _lessons.has(h.hero_id) else SIGNS[h.activity], 0.62])
+
+
+## What their free hand finds: the shoulder of somebody in mourning beside them.
+func _hand_on(s: GameSession, h: HeroData, a: Dictionary, at: Vector3, state: String, size: float) -> Vector3:
+	if state == "idle" and (a["path"] as Array).is_empty():
+		for id: String in s.mourning:
+			if id == h.hero_id or not actors.has(id) or not (actors[id]["path"] as Array).is_empty() or s.bonds.feuding(id, h.hero_id):
+				continue
+			var to: Vector3 = (actors[id]["pos"] as Vector3) - at
+			if absf(to.x) < 1.5 and absf(to.z) < 0.7 and to.length() > 0.3:
+				var chest: Variant = figures.chest_of(id)
+				if chest != null:
+					return (chest as Transform3D).origin + Vector3(-signf(to.x) * 0.2, 0.18, 0.0) * size
+	return Vector3.INF
 
 
 static func _anomaly_here(s: GameSession, h: HeroData) -> bool:

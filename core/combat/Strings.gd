@@ -44,6 +44,7 @@ static func weight(blow: String) -> float:
 static func begin(sim: CombatSimulator, u: CombatUnit) -> void:
 	u.blow = ""
 	u.tempo = 1.0
+	u.bent = false
 	if resting or u.hero == null or u.scavenged != "" or u.special_cd.has("bare") or u.hero.weapon_broken():
 		return
 	var kind: String = CombatSimulator.hand_kind(u)
@@ -73,3 +74,30 @@ static func begin(sim: CombatSimulator, u: CombatUnit) -> void:
 	if u.blow.begins_with("shield_") and not str(u.hero.visual.get("off", "")) in SHIELDS:
 		u.blow = "hilt"
 	u.tempo = weight(u.blow)
+
+
+## Whoever they meant is down before the blow comes. It is not thrown away: once, and only while the arm is still coming, it goes over into
+## another one, for somebody who stands within its reach. It costs a moment, and some of its strength.
+static func turns(sim: CombatSimulator, u: CombatUnit) -> void:
+	if resting or u.bent or u.windup < 0.0 or u.style != "melee" or u.boss or u.block_id >= 0:
+		return
+	var t: CombatUnit = sim.unit(u.target)
+	if t != null and t.active():
+		return
+	var rule: Dictionary = table()["turns"]
+	var best: CombatUnit = null
+	for o: CombatUnit in sim.in_it(1 - u.team):
+		if not o.hidden and o.pos.distance_to(u.pos) - o.radius < u.reach + 0.3 and u.facing.dot((o.pos - u.pos).normalized()) > float(rule["front"]) \
+				and (best == null or o.pos.distance_squared_to(u.pos) < best.pos.distance_squared_to(u.pos)):
+			best = o
+	if best == null:
+		return
+	u.bent = true
+	u.target = best.uid
+	u.windup += float(rule["costs"])
+	u.tempo *= float(rule["keeps"])
+	if u.hero != null and not raw(u.hero) and u.scavenged == "":
+		var to_left: bool = u.facing.angle_to(best.pos - u.pos) < 0.0
+		u.blow = str((rule["great"] as Array if both_hands(u.hero.visual) else (rule["into"] as Dictionary).get(CombatSimulator.hand_kind(u), ["", ""]) as Array)[0 if to_left else 1])
+	sim._face(u, best.pos)
+	sim.events.append({"t": "turned_blow", "uid": u.uid, "to": best.uid})
