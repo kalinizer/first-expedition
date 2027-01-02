@@ -6,18 +6,18 @@ How to read the brackets behind an idea: a plain word is a scene in `data/scenes
 
 ## Peoples and cultures
 
-- [~] 1. A greeting of their own for each people, seen as a gesture when two meet in the yard  (greet_hands, greet_bow, greet_mano; only a scene so far)
+- [x] 1. A greeting of their own for each people, seen as a gesture when two meet in the yard  (Customs: each people its own, learned once it is explained)
 - [~] 2. Each people counts on its fingers differently; seen when the cook counts bowls  (counts; only a scene so far)
 - [~] 3. How they sit when there are no chairs: cross-legged, on their heels, on one knee  (sits; only a scene so far)
 - [~] 4. Each people buries differently: earth, fire, water, a stone on a hill  (burial_talk; only a scene so far)
 - [x] 5. A food they miss; the cook can try it, and gets it slightly wrong  (missed_food)
 - [x] 6. A food they will not touch, and the one who forgets and serves it  (no_eat)
-- [~] 7. Each people has a colour for mourning, and wears it on a sleeve  (colours; only a scene so far)
+- [x] 7. Each people has a colour for mourning, and wears it on a sleeve  (Customs: a band on the arm in their people's colour)
 - [x] 8. A children's game from home, played by adults when they think nobody looks  (child_game)
 - [x] 9. Names said in the order of their people: family first or last  (name_order)
 - [x] 10. A word for which the other peoples have no word, explained once by the one who uses it  (no_word)
 - [x] 11. Two peoples who were at war in their world, and two of them in one squad  (old_war)
-- [~] 12. How they thank you: a bow, a hand on the heart, a small thing left on your desk  (greet_hands, greet_bow, greet_mano; only a scene so far)
+- [x] 12. How they thank you: a bow, a hand on the heart, a small thing left on your desk  (greetings of their own, Customs)
 - [x] 13. A house rule from home that one of them asks you to take over  (lead_rule)
 - [x] 14. Shoes off at the door, for those who do that; a row of boots grows there  (boots_row)
 - [x] 15. What they do when it thunders  (thunder)
@@ -25,7 +25,7 @@ How to read the brackets behind an idea: a plain word is a scene in `data/scenes
 - [x] 17. Each people tells another story about what the stars are  (star_story)
 - [~] 18. Their way of bargaining at the market: shouting, silence, walking off  (bargain; only a scene so far)
 - [~] 19. Festival day of one people, held in the yard by whoever is there from it, even if it is one  (feast_pulo, feast_gates, feast_other; only a scene so far)
-- [~] 20. Someone teaches the others their way of fighting, and the stance is seen on the pupil  (teach_stance; only a scene so far)
+- [x] 20. Someone teaches the others their way of fighting, and the stance is seen on the pupil  (Customs.stands_like: the pupil fights in the teacher's stance)
 
 ## Fights between styles
 
@@ -306,7 +306,7 @@ How to read the brackets behind an idea: a plain word is a scene in `data/scenes
 ## Remembering
 
 - [x] 261. A lantern for each floor somebody died on, lit when a squad passes  (loss_lanterns)
-- [~] 262. A tree planted for somebody, and it grows over the seasons  (tree; only a scene so far)
+- [x] 262. A tree planted for somebody, and it grows over the seasons  (Customs.trees: grows for two months, three at most)
 - [x] 263. The dead are still counted by mistake when bread is cut  (one_too_many)
 - [x] 264. Their handwriting on a jar  (jar)
 - [x] 265. Somebody is called by a dead one's name, and nobody corrects it  (wrong_name)

@@ -34,7 +34,7 @@ class Body:
 
 
 const OVER_BOW: Array[String] = ["shoot_kneel", "shoot_wide", "shoot_half"]
-const NOT_STRUCK: Array[String] = ["end_", "draw_hip", "draw_back", "load_", "axe_missed", "do_"]      # moves that hit nobody, or only somebody who is beaten already
+const NOT_STRUCK: Array[String] = ["end_", "draw_hip", "draw_back", "load_", "axe_missed", "do_", "greet_"]      # moves that hit nobody, or only somebody who is beaten already
 const FAR: Array[String] = ["shoot_", "call_", "wand_", "lob"]
 
 

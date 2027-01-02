@@ -211,6 +211,8 @@ static func _play(s: GameSession, k: String, who: Array, rng: DeterministicStrea
 		var left: Array = of.get_or_add("left", []).filter(func(l: Dictionary) -> bool: return int(l["until"]) >= day and not (l["at"] == r["at"] and l["thing"] == r["thing"]))
 		left.append({"thing": r["thing"], "at": r["at"], "until": day + int(r["stays"])})
 		of["left"] = left.slice(-int(rule("things")))
+	if r.has("does"):
+		Customs.after(s, r["does"], who, dead)
 	if r.has("log"):
 		s.say(filled(r["log"], names, dead, s.floors_cleared), "plain", true)
 	for id: String in who:

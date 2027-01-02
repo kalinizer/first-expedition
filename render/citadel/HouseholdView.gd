@@ -107,6 +107,7 @@ func look(s: GameSession) -> void:
 			var k: CitadelKit = CitadelKit.new()
 			_small(k, f["kind"], WORKS[int(f["at"])], 1.0)
 			_things.add_child(k.node())
+	_stand_trees(s)
 	_tread(s)
 	var c: ThreeTerraceCitadel = crowd.citadel
 	if c != null and is_instance_valid(c):
@@ -233,6 +234,22 @@ func _week(s: GameSession) -> void:
 
 
 # ------------------------------------------------------------------ small works
+
+## Planted for somebody who is dead, by the lanterns: a little taller every day, for two months.
+func _stand_trees(s: GameSession) -> void:
+	var at: Vector3 = PLACES.get("graves", Vector3.INF)
+	var all: Array = Customs.trees(s)
+	if all.is_empty() or not at.is_finite():
+		return
+	var k: CitadelKit = CitadelKit.new()
+	for i: int in all.size():
+		var p: Vector3 = at + Vector3([0.0, -1.5, 1.5][i], 0, [-0.9, -0.5, -0.5][i])
+		k.piece("tree_b" if i % 2 == 0 else "tree_a", p, 40.0 + i * 97.0, Vector3.ONE * float(all[i]["tall"]) / (5.0 if i % 2 == 0 else 4.3))
+		for n: int in 7:                     # stones round its foot
+			var a: float = TAU * n / 7.0
+			k.box(p + Vector3(cos(a) * 0.42, 0, sin(a) * 0.42), Vector3(0.17, 0.1, 0.13), "cobble", "cobble")
+	_things.add_child(k.node())
+
 
 ## The one that is being made grows while one looks on.
 func _grow(s: GameSession) -> void:

@@ -1542,6 +1542,23 @@ func chest_of(who: Variant) -> Variant:
 	return Transform3D(t.basis.orthonormalized(), t.origin)
 
 
+## Half way down the left upper arm, along it, or null.
+func sleeve_of(who: Variant) -> Variant:
+	var b: Body = _bodies.get(who)
+	if b == null:
+		return null
+	var up: int = b.bones.find_bone("upperarm_l")
+	var low: int = b.bones.find_bone("lowerarm_l")
+	if up < 0 or low < 0:
+		return null
+	var to: Transform3D = b.node.transform * _between(b)
+	var from: Vector3 = to * b.bones.get_bone_global_pose(up).origin
+	var down: Vector3 = to * b.bones.get_bone_global_pose(low).origin - from
+	if down.length() < 0.01:
+		return null
+	return Transform3D(Basis(Quaternion(Vector3.UP, down.normalized())), from + down * 0.5)
+
+
 ## Where the shield somebody carries is, or null.
 func shield_at(who: Variant) -> Variant:
 	var b: Body = _bodies.get(who)

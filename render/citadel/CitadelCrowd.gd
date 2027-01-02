@@ -116,6 +116,9 @@ var _on_sill: int = 0
 var _laughing: String = ""             # who laughs this hour
 var _laugh: Label3D
 var _left_out: Array[Dictionary] = []  # {node, hour}: what somebody dropped where they stopped working
+var _bands: Dictionary = {}            # hero id -> the band on their arm while they mourn
+var _greeted: Dictionary = {}          # "a|b" -> the day they last greeted each other
+var _greeting: Dictionary = {}         # hero id -> [movement, seconds into it]: how they greet whom they begin to talk to
 var _wraps: Dictionary = {}            # hero id -> the cloth round their head since they nearly died
 var _heard_at: float = -10.0           # when the last habit was heard, so that a full yard is not a din
 static var _heard: Dictionary = {}     # exchange id -> when, so that an hour goes by before it is said again. Outlives a rebuilt base
@@ -608,6 +611,25 @@ func _ring(inner: float, outer: float, colour: Color) -> MeshInstance3D:
 	return node
 
 
+## On the left arm while somebody mourns, in the colour their people have for it.
+func _tie_bands(s: GameSession) -> void:
+	for id: String in _bands.keys():
+		if not s.mourning.has(id) or not actors.has(id):
+			(_bands[id] as Node).queue_free()
+			_bands.erase(id)
+	for id: String in s.mourning:
+		var h: HeroData = s.hero(id)
+		if h != null and int(s.mourning[id]) > 0 and not _bands.has(id):
+			var wide: float = 0.105 if str(h.visual.get("folk", "")) != "" else 0.092          # over the sleeve of a robe, or of a coat
+			_bands[id] = _ring(wide - 0.022, wide, Customs.mourns_in(s, h))
+	for id: String in _bands:
+		var at: Variant = figures.sleeve_of(id)
+		var band: Node3D = _bands[id]
+		band.visible = at != null and not actors[id]["do"] in ["sleep", "cot", "sleep_rough", "bath"]
+		if at != null:
+			band.transform = (at as Transform3D) * Transform3D(Basis.from_scale(Vector3(1.0, 3.2, 1.0)), Vector3.ZERO)
+
+
 func _tie_scarves(s: GameSession) -> void:
 	for id: String in _scarves.keys():
 		var h: HeroData = s.hero(id)
@@ -850,6 +872,8 @@ func _process(real: float) -> void:
 	if _air != null:
 		_air.finish(delta)
 	_kitchen_steam(s, delta)
+	if s != null:
+		_tie_bands(s)
 	_carry_the_lamp(s)
 	sparks.draw(delta, bolts)
 	_heard_laughing(s)
@@ -1052,7 +1076,18 @@ func _converse(s: GameSession, delta: float) -> void:
 		if not x.is_empty():
 			_heard[x["id"]] = now
 			_talk = {"who": two, "lines": x["lines"], "at": 0, "left": Talk.seconds(x["lines"][0]["text"])}
+			greet(s, two[0], two[1])
 			return
+
+
+## Once a day two people greet each other before they talk, each in the way of their people, see Customs. Not while they mourn.
+func greet(s: GameSession, a: String, b: String) -> void:
+	var k: String = a + "|" + b if a < b else b + "|" + a
+	if int(_greeted.get(k, -1)) == s.clock.day() or s.mourning.has(a) or s.mourning.has(b) or s.bonds.feuding(a, b):
+		return
+	_greeted[k] = s.clock.day()
+	_greeting[a] = [Customs.greets(s, s.hero(a), s.hero(b)), 0.0]
+	_greeting[b] = [Customs.greets(s, s.hero(b), s.hero(a)), -0.35]           # a breath later
 
 
 func _hush(id: String) -> void:
@@ -1294,11 +1329,18 @@ func _draw(s: GameSession, h: HeroData, a: Dictionary, delta: float) -> void:
 	shows["snow"] = _snowed_on(h, a, doing, delta)
 	if state == "walk":
 		state = "limp_walk" if Changed.kind(h) == "limp" else ModularSpriteAssembler.gait(1.0, worn["leg"])
+	if _greeting.has(h.hero_id):
+		var g: Array = _greeting[h.hero_id]
+		g[1] = float(g[1]) + delta
+		if float(g[1]) > float(Stances.table()["moves"][g[0]]["long"]) or state != "idle":
+			_greeting.erase(h.hero_id)
+		elif float(g[1]) >= 0.0:
+			state = g[0]
 	if Motion.on and h.hero_id != lifted:
 		var on: Vector3 = _hand_on(s, h, a, draw_at, state, size)
 		if on.is_finite():
 			shows["touches"] = on
-	figures.add(h.hero_id, layers, worn["row"], draw_at, state, float(a["t"]), look, delta, flash, fade, 0.0, size,
+	figures.add(h.hero_id, layers, worn["row"], draw_at, state, float(a["t"]) if not state.begins_with("greet_") else float(_greeting[h.hero_id][1]), look, delta, flash, fade, 0.0, size,
 		shows.merged(worn["own"]))
 	things.hold(h.hero_id, "lamp" if h.hero_id == _lamp_with and state in ["walk", "limp_walk", "idle"] else state, figures, draw_at, look)
 	if not shows["asleep"] and h.hero_id != lifted:

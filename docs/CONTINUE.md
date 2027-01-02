@@ -93,3 +93,4 @@ plates, so rank can still be read. Masks that hide a face were carved and are le
 - `ui/ReadAloud.gd`: the device's own voice, off unless switched on. The game brings no voice.
 - Snow on shoulders: instance uniform `snow` (index 13) of `star_fight.gdshader`, `CitadelCrowd._snowed_on`, on snow floors `ArenaView`. Melts at the oven, the forge and in bed.
 - `ArenaView.last_one()`: when one of several is left, the camera stays with them and the way home begins 1.8 s later.
+- `core/ai/Customs.gd` (`ways` in data/peoples.json): greeting, colour of mourning, a stance that was shown, planted trees. A scene leaves something behind with `"does": "greet" | "teach" | "plant"`. Greetings are the moves `greet_*` in data/stances.json; `CitadelCrowd.greet` plays them once a day for two who begin to talk.
