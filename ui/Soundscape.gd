@@ -78,6 +78,8 @@ static func tower_mix(sim: CombatSimulator, paused: bool) -> Dictionary:
 	if sim.outcome != "":
 		return {}
 	var music: String = "boss" if sim.the_boss() != null else "fight"
+	if BossWays.hushed(sim):                                                         # the last steps to it are without music
+		return {ArenaLooks.air(sim.bp): -6.0 if paused else -2.0}
 	var out: Dictionary = {ArenaLooks.air(sim.bp): -3.0 if paused else -6.0}        # the place goes on while the fight stands still
 	if Wild.wet(sim):
 		out["rain"] = -6.0

@@ -101,6 +101,9 @@ static func _trophy(k: CitadelKit, row: Dictionary) -> void:
 	for t: Array in row.get("things", []):
 		k.piece(t[0], Vector3(t[1], float(t[2]) + y, t[3]), t[4], Vector3.ONE * float(t[5]))
 	match row.get("shape", ""):
+		"horn", "chain", "scale", "antler":
+			k.piece("pillar_low", Vector3(0, y, 0), 0.0, Vector3(1.3, 0.8, 1.3))
+			prize(k, row, y + 0.9)
 		"crown":
 			k.piece("pillar_low", Vector3(0, y, 0), 0.0, Vector3(1.3, 0.8, 1.3))
 			k.piece("rug", Vector3(0, y + 0.86, 0), 0.0, Vector3(0.28, 1.0, 0.28))
@@ -129,6 +132,43 @@ static func _trophy(k: CitadelKit, row: Dictionary) -> void:
 				var a: float = TAU * i / 9.0
 				var h: float = [0.55, 0.2, 0.7, 0.9, 0.5, 0.15, 0.35, 0.8, 0.4][i]
 				k.drum(Vector3(cos(a) * 0.5, y + 0.46, sin(a) * 0.5), 0.2, 0.0, h, "bone", "", 3)
+
+
+## The thing itself, without what it stands on: a boss carries it, see BossView.
+static func prize(k: CitadelKit, row: Dictionary, y: float) -> void:
+	match str(row.get("shape", "")):
+		"horn":
+			var last: Vector3 = Vector3(-0.42, y + 0.34, 0)
+			for i: int in range(1, 8):
+				var a: float = i / 7.0
+				var next: Vector3 = Vector3(-0.42 + 0.84 * a, y + 0.34 - sin(a * PI) * 0.26 + a * 0.16, 0)
+				k.box_between(last, next, 0.07 + a * 0.15, 0.07 + a * 0.15, "gold" if i in [3, 7] else "bone")
+				last = next
+		"chain":
+			for i: int in 12:
+				var a: float = TAU * i / 12.0
+				k.drum(Vector3(cos(a) * 0.34, y + 0.06 + 0.1 * (sin(a) + 1.0), sin(a) * 0.3), 0.09, 0.09, 0.05, "gold", "gold", 8)
+			k.drum(Vector3(0, y + 0.02, 0.42), 0.17, 0.17, 0.06, "gold", "gold", 6)
+		"scale":
+			k.drum(Vector3(0, y, 0), 0.12, 0.42, 0.34, "ember", "dark", 6)
+			k.drum(Vector3(0, y + 0.34, 0), 0.42, 0.06, 0.30, "ember", "", 6)
+		"antler":
+			var at: Vector3 = Vector3(-0.1, y, 0)
+			for i: int in 4:
+				var next: Vector3 = at + Vector3(0.10 + 0.05 * i, 0.26, 0.02)
+				k.box_between(at, next, 0.12 - i * 0.02, 0.12 - i * 0.02, "bone")
+				k.box_between(next, next + Vector3(-0.24 + 0.05 * i, 0.18, 0.05), 0.06, 0.06, "bone")
+				at = next
+		"crown":
+			k.drum(Vector3(0, y, 0), 0.26, 0.29, 0.13, "gold", "gold", 16)
+			for i: int in 8:
+				var a: float = TAU * i / 8.0
+				k.drum(Vector3(cos(a) * 0.27, y + 0.12, sin(a) * 0.27), 0.05, 0.0, 0.16 if i % 2 == 0 else 0.1, "gold", "", 5)
+		_:
+			for i: int in 3:                                # a ring of keys
+				var a: float = -0.5 + i * 0.5
+				k.box_between(Vector3(0, y + 0.4, 0), Vector3(sin(a) * 0.42, y + 0.02, 0.03 * i), 0.06, 0.06, "iron")
+			k.drum(Vector3(0, y + 0.4, 0), 0.12, 0.12, 0.06, "iron", "", 10)
 
 
 ## A band of paving along a line, its corners filled.

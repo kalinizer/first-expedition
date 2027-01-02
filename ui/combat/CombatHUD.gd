@@ -29,6 +29,8 @@ var _leave: Button                     # something for whoever comes here next
 var _leaving: VBoxContainer
 var _parley: PanelContainer            # a band that waits for an answer
 var _parley_title: Label
+var _duel: PanelContainer              # the boss waits for one of them
+var _duel_title: Label
 var _ground: Button                    # what the land offers just now, and only then
 var _question: PanelContainer         # something nobody was told about, and what can be done
 var _lead: Button                      # the command given to the one who leads, and taken back
@@ -78,6 +80,7 @@ func _ready() -> void:
 	add_child(_captions)
 	GameState.raid_ticked.connect(_hear_fight)
 	_title = UiKit.label("", 20, UiKit.TEXT, "title")
+	_title.add_theme_constant_override("line_spacing", -7)
 	_clock = UiKit.label("", 30, UiKit.TEXT, "mono")
 	for l: Label in [_title, _clock]:
 		l.add_theme_constant_override("outline_size", 5)
@@ -217,7 +220,7 @@ func open(simulator: CombatSimulator, arena: ArenaView) -> void:
 ## What the overlay must not write over, in screen units: names and tags keep out of these.
 func covered() -> Array[Rect2]:
 	var out: Array[Rect2] = []
-	for c: Control in [_title, _clock, _pause, _speed, _boss, _cards, _right, _tray, _hint, _rooms, _parley, _evac, _captions]:
+	for c: Control in [_title, _clock, _pause, _speed, _boss, _cards, _right, _tray, _hint, _rooms, _parley, _duel, _evac, _captions]:
 		if c != null and is_instance_valid(c) and c.is_visible_in_tree() and c.modulate.a > 0.1 and c.get_global_rect().has_area():
 			out.append(c.get_global_rect())
 	if _salin != null:
@@ -384,6 +387,38 @@ func _show_parley() -> void:
 	if _parley.get_rect().end.y > size.y - 4.0:      # a long list on a low screen: wider, so that fewer lines wrap
 		(_parley.get_child(0) as Control).custom_minimum_size.x = 470
 	_cards.visible = _parley.get_rect().end.y < _cards.position.y      # on a small screen it stands where they were, for as long as nobody strikes
+
+
+## The boss points at one of them. What it would mean stands over the two answers.
+func _show_duel() -> void:
+	if not BossWays.duel_open(sim) or sim.mock:
+		if _duel != null:
+			_duel.queue_free()
+			_duel = null
+		return
+	if _duel == null:
+		_duel_title = UiKit.label("", 17, UiKit.TEXT, "title")
+		var who: CombatUnit = sim.unit(int(sim.boss_way["one"]))
+		var yes: Button = UiKit.button("%s goes" % who.label, "gold", _answer_duel.bind("yes"))
+		var no: Button = UiKit.button("Nobody goes", "", _answer_duel.bind("no"))
+		for b: Button in [yes, no]:
+			b.custom_minimum_size = Vector2(120, 48)
+		var body: VBoxContainer = UiKit.col([_duel_title, UiKit.para(BossWays.terms(sim), 13, UiKit.TEXT), UiKit.row([UiKit.grow(yes), UiKit.grow(no)], 6)], 4)
+		body.custom_minimum_size.x = 316
+		_duel = PanelContainer.new()
+		_duel.add_theme_stylebox_override("panel", UiKit.box(Color(UiKit.SLATE, 0.93), UiKit.LINE, 0, 8.0, 0))
+		_duel.add_child(body)
+		add_child(_duel)
+		_hint.move_to_front()
+	_duel_title.text = "It points at %s, and waits. %d s" % [sim.unit(int(sim.boss_way["one"])).label, ceili(float(sim.boss_way["left"]))]
+	_duel.reset_size()
+	_duel.position = Vector2(14.0, _hint.offset_top)
+
+
+func _answer_duel(word: String) -> void:
+	var r: Dictionary = GameState.answer_duel(word)
+	if not r["ok"]:
+		flash_reason(r["reason"], 2.4)
 
 
 func _build_parley() -> PanelContainer:
@@ -651,6 +686,7 @@ func _process(delta: float) -> void:
 		_ground.text = str(Ground.row(Ground.places(sim)[land])["call"])
 	_ask()
 	_show_parley()
+	_show_duel()
 	_leave.visible = not sim.mock and Cache.problem(sim) == ""
 	if not _leave.visible and _leaving != null:
 		_leaving.queue_free()
@@ -783,6 +819,8 @@ static func objective(s: CombatSimulator) -> String:
 		return "%s, %s" % [where, Turn.row(s)["goal"]]
 	if Trace.waiting(s):
 		return "%s, quiet now" % where
+	if BossWays.goal(s) != "":
+		return "%s\n%s" % [where, BossWays.goal(s)]        # the bar stands beside it: two short lines, not one that runs under it
 	if Twists.goal(s) != "":
 		return "%s, %s" % [where, Twists.goal(s)]
 	if WayBack.on(s):

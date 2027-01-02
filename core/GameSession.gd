@@ -2338,6 +2338,7 @@ func _set_up_raid(floor_num: int, people: Array[HeroData], leader_id: String, st
 		Ground.lay(self)
 		Wild.lay(self)
 		Twists.lay(self, mission)
+		BossWays.lay(self, mission)
 		Surprise.lay(self, mission)
 		Pairs.bring(self)
 		Pot.bring(self)
@@ -2722,6 +2723,10 @@ func answer_band(way: String) -> Dictionary:
 	return _written(r, ["parley", way])
 
 
+func answer_duel(word: String) -> Dictionary:
+	return _written(BossWays.order(raid, word), ["duel", word]) if raid != null else no("Nobody is in the Tower")
+
+
 func rally_flare(at: Vector2) -> Dictionary:
 	return _written(raid.rally_flare(at), ["flare", at.x, at.y]) if raid != null else no("Nobody is in the Tower")
 
@@ -2828,6 +2833,7 @@ func finish_expedition() -> Dictionary:
 	Cache.bring_home(self)
 	Surprise.bring_home(self, r)
 	Twists.bring_home(self, r)
+	BossWays.bring_home(self)
 	Parley.bring_home(self, r)
 	Mercy.bring_home(self, r)
 	var word: String = Nemesis.after(self, r)
@@ -3237,6 +3243,8 @@ func _reward(bp: FloorBlueprint, first: bool, rng: DeterministicStream, pay: flo
 				n *= pay                 # after the same draws as ever
 		elif k in ["gold", "gems"]:
 			n *= WorldRank.pay(difficulty)
+		if k in ["gold", "gems"] and BossWays.went(raid):
+			n *= float(BossWays.row(raid)["pays"])         # it let you by, and kept what it had
 		if k in ["gold", "stones"] and StarRoad.is_hard(raid):
 			n = ceilf(n * StarRoad.times(raid, k))
 		g[k] = roundi(n)

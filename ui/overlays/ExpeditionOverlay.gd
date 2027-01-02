@@ -198,7 +198,14 @@ func _about_floor(s: GameSession) -> Control:
 	if bp.mission_mode == "Boss" and Echo.at(s, _floor, _mission).is_empty():      # an echo has another gap, and says so itself
 		var lead: HeroData = _h(_leader)
 		var affix: String = ", %s" % str(bp.boss_affix["name"]).to_lower() if not bp.boss_affix.is_empty() else ""
-		c.add_child(_note("crown", "%s%s. %s" % [bp.boss_title, affix, "Your leader sees %s: use a %s." % [bp.boss_weak_text, bp.boss_weak_point]
+		if BossWays.read(s, _floor) != "":
+			c.add_child(_note("eye", BossWays.read(s, _floor) + ".", UiKit.GREEN))
+		var talk: Array[Dictionary] = BossWays.said(s, _floor)
+		for l: Dictionary in talk:
+			c.add_child(_note("eye" if l["who"] == "" else "person", l["text"] if l["who"] == "" else "%s: \"%s\"" % [l["who"], l["text"]], UiKit.GREEN if l["who"] == "" else UiKit.SOFT))
+		if talk.any(func(l: Dictionary) -> bool: return l["wrong"]):
+			c.add_child(_note("alert", "One of them is wrong.", UiKit.EMBER))
+		c.add_child(_note("crown", "%s%s. %s" % [bp.boss_title if BossWays.named(s, _floor) or talk.is_empty() else str(BossWays.table()["text"]["no_name"]).trim_suffix("."), affix, "Your leader sees %s: use a %s." % [bp.boss_weak_text, bp.boss_weak_point]
 			if lead != null and (lead.is_anomaly or int(lead.artisan_aptitudes["tactics"]) >= 45) else "A leader with an eye for tactics might spot a weakness."], UiKit.GOLD))
 	elif _h(_leader) != null and _h(_leader).is_anomaly:
 		for w: Dictionary in bp.enemy_squad_definitions:

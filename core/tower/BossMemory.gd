@@ -38,6 +38,8 @@ static func line(s: GameSession, floor_num: int, mission: String) -> String:
 		out += " " + str(table()["text"]["wants"]).format(row)
 	if scar(s, floor_num) >= 0.02:
 		out += " " + str(table()["text"]["hurt"]).format({"share": roundi(scar(s, floor_num) * 100.0)})
+	if not (row.get("broken", {}) as Dictionary).is_empty():
+		out += " " + str(table()["text"]["broken"]).format({"what": " and ".join((row["broken"] as Dictionary).values()).to_lower()})
 	return out
 
 
@@ -48,7 +50,7 @@ static func wait_for(s: GameSession, mission: String) -> void:
 	var row: Dictionary = _row(s, floor_num)
 	if row.is_empty() or mission != "":
 		return
-	s.raid.mind["knows"] = {"kind": row["kind"], "by": row["by"], "by_id": row["by_id"] if s.raid_squad.has(row["by_id"]) else "", "met": row["met"], "scar": scar(s, floor_num), "uid": -1}
+	s.raid.mind["knows"] = {"kind": row["kind"], "by": row["by"], "by_id": row["by_id"] if s.raid_squad.has(row["by_id"]) else "", "met": row["met"], "scar": scar(s, floor_num), "uid": -1, "broken": (row.get("broken", {}) as Dictionary).keys()}
 	for m: CombatUnit in s.raid.units:          # on some floors it is there from the start
 		if m.boss and m.team == 1:
 			enter(s.raid, m)
@@ -60,6 +62,11 @@ static func enter(sim: CombatSimulator, m: CombatUnit) -> void:
 		return
 	b["uid"] = m.uid
 	m.hp *= 1.0 - float(b["scar"])
+	for p: Dictionary in sim.boss_parts:          # what was broken last time has not grown back
+		if (b.get("broken", []) as Array).has(p["id"]):
+			p["hp"] = 0.0
+			p["broken"] = true
+			m.power *= float((p["effect"] as Dictionary).get("power", 1.0))
 	if b["by_id"] != "":
 		sim.events.append({"t": "boss_knows", "uid": m.uid, "by": b["by"]})
 		sim.timeline.append({"at": sim.time, "kind": "boss_knows", "name": m.label, "with": b["by"]})
@@ -92,6 +99,10 @@ static func after(s: GameSession) -> void:
 		if worst == null:
 			return                               # nobody laid a hand on it: nothing to remember
 		var was: Dictionary = s.bosses.get(f, {})
+		var broken: Dictionary = {}
+		for p: Dictionary in s.raid.boss_parts:       # a shield can be picked up again, an arm cannot
+			if p["broken"] and p["hit"] != "guard":
+				broken[p["id"]] = p["name"]
 		s.bosses[f] = {"kind": m.kind, "name": m.label, "met": int(was.get("met", 0)) + 1, "by": worst.hero.given_name(), "by_id": worst.hero.hero_id,
-			"lost": 1.0 - m.ratio(), "day": s.clock.day()}
+			"lost": 1.0 - m.ratio(), "day": s.clock.day(), "broken": broken}
 		return

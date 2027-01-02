@@ -192,6 +192,9 @@ func _step(t: String, gs: Node) -> void:
 				await process_frame
 			if Time.get_ticks_msec() >= limit:
 				printerr("TIMEOUT waiting for ", t)
+		"boss":                         # boss wed hunts: the boss of the floor that is opened next is this one
+			load("res://core/tower/BossWays.gd").set("asked", w[1])
+			load("res://core/tower/BossWays.gd").set("asks", w[2] if w.size() > 2 else "")
 		"twist":                        # the next floor has this one
 			load("res://core/tower/Twists.gd").set("asked", w[1])
 			if w.size() > 2:         # twist bell 6: and up they go

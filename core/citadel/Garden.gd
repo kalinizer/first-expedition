@@ -272,6 +272,14 @@ static func cost(was: Array, now: Array) -> int:
 
 
 ## What came back from the floors that were cleared and does not stand anywhere yet.
+## What the boss of this floor has on it, and what can be put up once the floor is won. "" where there is nothing.
+static func prize_of(floor_num: int) -> String:
+	for id: String in table()["trophies"]:
+		if int(table()["trophies"][id]["floor"]) == floor_num:
+			return id
+	return ""
+
+
 static func trophies(cleared: int, list: Array) -> Array:
 	return (table()["trophies"] as Dictionary).keys().filter(func(id: String) -> bool:
 		return int(table()["trophies"][id]["floor"]) <= cleared and not list.any(func(i: Dictionary) -> bool: return i["kind"] == "trophy" and i["hue"] == id))

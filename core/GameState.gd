@@ -482,6 +482,10 @@ func answer_band(way: String) -> Dictionary:
 	return _order(session.answer_band.bind(way))
 
 
+func answer_duel(word: String) -> Dictionary:
+	return _order(session.answer_duel.bind(word))
+
+
 func use_ground(i: int) -> Dictionary:
 	return _order(session.use_ground.bind(i))
 

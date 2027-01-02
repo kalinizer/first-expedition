@@ -65,6 +65,12 @@ func _command(sim: CombatSimulator) -> void:
 		return
 	if echoes and Echo.on(sim) and sim.the_boss() != null and Echo.presses(sim, sim.the_boss()) > 1.0 and sim.ctl.ce >= 60.0:
 		s.shift_formation("line" if str(sim.plan.get("formation", "loose")) != "line" else "loose")
+	if BossWays.has(sim, "first") and sim.boss_way["state"] == BossWays.DONE and not sim.boss_way["met"] and sim.ctl.can_retreat():
+		s.emergency_evacuate()
+		return
+	if BossWays.duel_open(sim):
+		s.answer_duel("yes" if sim.unit(int(sim.boss_way["one"])).ratio() > 0.7 else "no")
+		return
 	if parleys and Parley.open(sim):
 		var way: String = ""
 		for w: String in Parley.WAYS:

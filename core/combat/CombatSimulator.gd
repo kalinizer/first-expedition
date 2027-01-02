@@ -191,6 +191,7 @@ var shift_rest: float = 0.0              # seconds until somebody can call the n
 var chained: Dictionary = {}             # id of a chain -> how often it came off
 var turn: Dictionary = {}                # a goal that changes on the way, see Turn
 var twist: Dictionary = {}               # what is wrong with this floor beside who lives there, see Twists
+var boss_way: Dictionary = {}            # what kind of somebody its boss is, see BossWays
 var mercy: Dictionary = {}               # the order to hold back, see Mercy
 var bench: Dictionary = {}               # who stands at the portal and could step in, see Reserve
 var recording: bool = false              # every order is written down, see Rewatch
@@ -498,6 +499,7 @@ func issue_tactical_arrow(from: Vector2, to: Vector2, target_part_id: String = "
 	if Twists.swallows(self, from, to, target_part_id, relayed):
 		events.append({"t": "arrow", "from": from, "to": to, "ok": true, "relayed": relayed, "part": "", "who": []})
 		return {"ok": true, "reason": "", "obeyed": [], "refused": {}, "relayed": relayed, "late": ""}
+	BossWays.ordered(self, to)
 	return arrow_lands(from, to, target_part_id, relayed)
 
 
@@ -837,6 +839,7 @@ func _step() -> void:
 	_tick_ward(dt)
 	Turn.tick(self, dt)
 	Twists.tick(self, dt)
+	BossWays.tick(self, dt)
 	Mercy.tick(self)
 	HandOver.tick(self)
 	Marks.tick(self, dt)
@@ -965,6 +968,7 @@ func _spawn(kind: String, at: Vector2, elite: String = "") -> CombatUnit:
 	if m.boss:
 		_give_parts(m)
 		BossMemory.enter(self, m)
+		BossWays.enter(self, m)
 	RiftRaidManager.enter(self, m)
 	Lands.spawned(self, m)
 	events.append({"t": "spawn", "uid": m.uid})
@@ -1321,7 +1325,7 @@ func _think_hero(u: CombatUnit, dt: float) -> void:
 		if not _off_the_fire(u, dt):
 			Parley.turn(self, u, dt)
 		return
-	var foes: Array[CombatUnit] = Mishaps.foes(Mercy.foes(self, u))
+	var foes: Array[CombatUnit] = BossWays.foes(self, u, Mishaps.foes(Mercy.foes(self, u)))
 	if Trace.attend(self, u, dt):
 		return
 	if (u.order_left <= 0.0 or Twists.hands_full(self, u)) and Twists.turn(self, u, foes, dt):
@@ -2009,7 +2013,7 @@ func _think_monster(u: CombatUnit, dt: float) -> void:
 	if u.speed <= 0.0:                   # an egg has no opinions
 		u.set_state("idle")
 		return
-	if NightWatch.think_guard(self, u, dt) or Parley.turn(self, u, dt) or Twists.mind(self, u, dt):
+	if NightWatch.think_guard(self, u, dt) or Parley.turn(self, u, dt) or Twists.mind(self, u, dt) or BossWays.mind(self, u, dt):
 		return
 	if u.windup < 0.0 and Salin.foe_turn(self, u, dt):
 		return
@@ -2023,7 +2027,7 @@ func _think_monster(u: CombatUnit, dt: float) -> void:
 		return
 	if WarBand.leaves(self, u, dt):
 		return
-	var foes: Array[CombatUnit] = Twists.prey(self, in_it(0).filter(func(h: CombatUnit) -> bool: return not h.hidden))
+	var foes: Array[CombatUnit] = BossWays.prey(self, u, Twists.prey(self, in_it(0).filter(func(h: CombatUnit) -> bool: return not h.hidden)))
 	if u.order_left > 0.0 and u.pos.distance_to(u.order_pos) > 0.7:
 		_walk(u, u.order_pos, dt, 1.15)  # the Master is playing their side of the table
 		return
@@ -2068,7 +2072,7 @@ func _think_monster(u: CombatUnit, dt: float) -> void:
 			s -= (1.0 - h.ratio()) * CULL_PULL + (LAME_PULL if not h.gave.is_empty() else 0.0)
 		if way == "stalk" and h.style != "melee":
 			s -= STALK_PULL
-		s -= WarBand.pull(self, u, h, way) + Ways.folk_pull(self, u, h) + Grudge.pull(self, u, h) + BossMemory.pull(self, u, h)
+		s -= WarBand.pull(self, u, h, way) + Ways.folk_pull(self, u, h) + Grudge.pull(self, u, h) + BossMemory.pull(self, u, h) + BossWays.pull(self, u, h)
 		if s < top:
 			top = s
 			best = h
@@ -2540,7 +2544,8 @@ func _boss_special(u: CombatUnit, foes: Array[CombatUnit]) -> bool:
 	if not u.enraged and u.ratio() <= float(m["phase2_at"]):
 		u.enraged = true
 		u.power *= float(m["phase2_power"])
-		u.speed *= float(m["phase2_speed"])
+		if boss_way.is_empty():              # otherwise it asks something else instead, see BossWays
+			u.speed *= float(m["phase2_speed"])
 		u.special_cd["roar"] = 0.0
 		events.append({"t": "phase", "uid": u.uid})
 		timeline.append({"at": time, "kind": "phase", "name": u.label})
@@ -2701,6 +2706,7 @@ func _tick_telegraphs(dt: float) -> void:
 				h.stagger = maxf(h.stagger, 0.7)
 				CombatRules.shake(self, h, float(CombatRules.rules("footing")["heavy"]))
 		Lands.leaves(self, t)
+		BossWays.came_down(self, u, under, t)
 		if t["shape"] == "line" and not bool(t.get("stays", false)):
 			u.pos = ((t["at"] as Vector2) + (t["dir"] as Vector2) * float(t["length"])).clamp(Vector2(1, 1), bp.size - Vector2(1, 1))
 			if bp.land != null:
@@ -2826,7 +2832,7 @@ func _strike(u: CombatUnit, t: CombatUnit, factor: float) -> void:
 		return
 	if u.team == 0:
 		_refresh(u)
-	var dmg: float = u.power * factor * rng.range_f(0.85, 1.15) * (1.0 + Heights.edge(self, u.pos, t.pos)) * Twists.blow(self, u, t)
+	var dmg: float = u.power * factor * rng.range_f(0.85, 1.15) * (1.0 + Heights.edge(self, u.pos, t.pos)) * Twists.blow(self, u, t) * BossWays.blow(self, u, t)
 	if u.team == 1:
 		var row: Dictionary = MonsterFactory.row(u.kind)
 		dmg *= (1.0 + rallied(u)) * Marks.power(self, u) * Echo.presses(self, u)
@@ -2912,6 +2918,8 @@ func _strike(u: CombatUnit, t: CombatUnit, factor: float) -> void:
 		dmg *= Echo.knows(self, u)
 	dmg = maxf(1.0, dmg - t.armor * (1.0 - maxf(h.effect("armor_pierce"), float(combo.get("ignore_armor", 0.0)))))
 	t.hp -= dmg
+	if t.boss:
+		BossWays.bears(self, t)
 	u.damage_dealt += dmg
 	Marks.struck(self, t, u, dmg)
 	if t.boss:
@@ -3096,7 +3104,8 @@ func _kill_monster(t: CombatUnit, by: CombatUnit) -> void:
 		if int(by.hero.weapon["bosses"]) <= ForgeEngine.RESONANCE:
 			by.hero.weapon["quality"] = float(by.hero.weapon["quality"]) + 0.05
 		timeline.append({"at": time, "kind": "boss_kill", "hero": by.hero.hero_id, "name": by.label, "target": t.label})
-		WarBand.leaderless(self)         # the rest have seen enough
+		if not BossWays.fell(self, t):
+			WarBand.leaderless(self)         # the rest have seen enough
 	elif in_it(1).is_empty() and next_wave >= bp.enemy_squad_definitions.size():
 		timeline.append({"at": time, "kind": "last_kill", "hero": by.hero.hero_id, "name": by.label, "target": t.label})
 	Forms.on(self, by, "kill", t)
@@ -3500,7 +3509,7 @@ func to_dict() -> Dictionary:
 		"next_wave": next_wave, "quiet": quiet, "reinforce_in": reinforce_in, "rush": rush, "shift_rest": shift_rest, "chained": chained.duplicate(), "outcome": outcome, "timeline": timeline.duplicate(true),
 		"record": record.duplicate(true), "grief": grief, "patrol": bp.patrol, "mission": bp.mission, "plan": plan.duplicate(true), "mock": mock, "mock_side": mock_side,
 		"structures": structures.duplicate(true), "ground_weapons": ground_weapons.duplicate(true), "boss_parts": boss_parts.duplicate(true),
-		"turn": turn.duplicate(), "twist": twist.duplicate(true), "mercy": mercy.duplicate(),
+		"turn": turn.duplicate(), "twist": twist.duplicate(true), "boss_way": boss_way.duplicate(true), "mercy": mercy.duplicate(),
 		"winter": winter.duplicate(true), "trace": trace.duplicate(true), "tour": tour.duplicate(true), "taken": taken.duplicate(), "bought": bought.duplicate(), "mind": mind.duplicate(true), "night": night.duplicate(true),
 		"mock_heroes": units.filter(func(u: CombatUnit) -> bool: return mock and u.hero != null).map(func(u: CombatUnit) -> Dictionary: return u.hero.to_dict()),
 	}
@@ -3537,6 +3546,7 @@ static func from_dict(d: Dictionary, blueprint: FloorBlueprint, heroes: Dictiona
 		s.set(k, d.get(k, s.get(k)))
 	Explore.restore(s)
 	s.twist = (d.get("twist", {}) as Dictionary).duplicate(true)
+	s.boss_way = (d.get("boss_way", {}) as Dictionary).duplicate(true)
 	Twists.restore(s)
 	s.record = (d.get("record", {}) as Dictionary).duplicate(true)
 	s._warned = Aftermath.last_warned(s)

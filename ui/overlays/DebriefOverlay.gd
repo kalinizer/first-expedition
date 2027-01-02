@@ -227,6 +227,18 @@ static func describe(e: Dictionary) -> Array:
 			return ["alert", "%s panics" % who, UiKit.VIOLET]
 		"phase":
 			return ["crown", "%s rages" % str(e.get("name", "The boss")).get_slice(" ", 0), UiKit.RED]
+		"boss_asks":
+			return ["crown", "Hurt: %s" % str(BossWays.table()["asks"][e["what"]]["met"]), UiKit.GOLD]
+		"boss_shut":
+			return ["crown", "It closed. Now it is known where", UiKit.GOLD]
+		"boss_left":
+			return ["exit", "%s went, and let you by" % str(e["name"]), UiKit.GREEN]
+		"boss_sign":
+			return ["eye", "%s read what lay there" % who, UiKit.MARK]
+		"boss_duel":
+			return ["crown", "%s stepped forward" % who if e["taken"] else "Nobody took the duel", UiKit.GOLD]
+		"boss_duel_over":
+			return ["crown", "%s was still standing" % who if e["stood"] else "The duel was lost", UiKit.GREEN if e["stood"] else UiKit.RED]
 		"twist":
 			return ["next", "What was wrong here: %s" % str(Twists.table()["kinds"][e["what"]]["knows"]), UiKit.GOLD]
 		"turn":

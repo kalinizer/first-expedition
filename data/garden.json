@@ -35,13 +35,17 @@
  "_trophies": "What came back from a floor and can be put up once it is cleared, one of each. shape: built in GardenBuilder; things: pieces with a fifth entry for their dye.",
  "trophies": {
   "axe":     {"name": "The Chieftain's axe", "floor": 3, "things": [["block_pile", 0, 0, 0, 0, 0.9], ["axe", 0.05, 0.55, 0, 12, 1.5]]},
+  "horn":    {"name": "The Warlord's horn", "floor": 5, "shape": "horn"},
   "stakes":  {"name": "Three stakes of the Second Palisade", "floor": 8, "things": [["stakes", 0, 0, 0, 0, 1.1], ["shield", 0.1, 0.5, 0.35, 0, 0.9]]},
   "crown":   {"name": "A stolen crown", "floor": 10, "shape": "crown"},
   "bell":    {"name": "The bell out of the cistern", "floor": 14, "things": [["bell", 0, 0, 0, 0, 1.0]]},
+  "chain":   {"name": "A chain of office, still wet", "floor": 15, "shape": "chain"},
   "skin":    {"name": "Ribs out of the shed skin", "floor": 17, "shape": "ribs"},
   "shell":   {"name": "Half a shell from the Cradle", "floor": 19, "shape": "shell"},
+  "scale":   {"name": "A scale of the Old One", "floor": 20, "shape": "scale"},
   "stone":   {"name": "The last milestone", "floor": 21, "things": [["rune_stone", 0, 0, 0, 0, 0.9]]},
   "wheel":   {"name": "What was left of the caravan", "floor": 24, "things": [["cart", 0, 0, 0, 24, 0.9], ["lantern", 0.5, 0.9, 0, 0, 1.2]]},
+  "antler":  {"name": "Half an antler, white", "floor": 25, "shape": "antler"},
   "pikes":   {"name": "Arms from the drill yard", "floor": 27, "things": [["weapon_rack", 0, 0, 0, 0, 1.0], ["shield", 0, 1.3, 0.25, 0, 1.0]]},
   "door":    {"name": "A stone of the keep without a door", "floor": 30, "things": [["fallen_wall", 0, 0, 0, 0, 0.6], ["banner_pole", 1.0, 0, 0, 0, 0.9]]}
   }

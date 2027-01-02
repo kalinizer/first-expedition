@@ -127,6 +127,7 @@ var _bolt_lamp: OmniLight3D
 var _gate_lamp: OmniLight3D
 var _night: NightView                    # only in an infiltration
 var _winter: WinterView                  # only on a cold floor
+var _ways: BossView                      # only where a boss waits, or has been, see BossWays
 var _twist: TwistView                    # only where something is wrong with the floor
 static var land: Country = null      # of the fight in the picture
 var _built: Dictionary = {}         # structure id -> node
@@ -179,6 +180,9 @@ func open(simulator: CombatSimulator, cam: MasterCamera, over: TacticalSwipeOver
 	if not sim.twist.is_empty():
 		_twist = TwistView.new(self)
 		add_child(_twist)
+	if not sim.boss_way.is_empty():
+		_ways = BossView.new(self)
+		add_child(_ways)
 	if not sim.winter.is_empty():
 		_winter = WinterView.new(sim, place)
 		add_child(_winter)
@@ -1045,6 +1049,9 @@ func _react(e: Dictionary) -> void:
 			overlay.banner(str(e["line"]), "bad")
 			Sound.play("ambush")
 			_startle()
+		"boss_throws", "boss_flings", "boss_sheds", "boss_open", "boss_kneels", "boss_hunts", "boss_asks_duel":
+			if _ways != null:
+				_ways.happens(e)
 		"stroke":
 			fx.play(Fx.RING, to3(e["at"], 0.08), Vector2.ONE * 9.0, Color("f43f5e"), 0.9, 0.0, "flat")
 			fx.play(Fx.RING, to3(e["at"], 1.6), Vector2.ONE * 3.0, Color("ffd45e"), 0.5, 0.0)
@@ -1219,6 +1226,13 @@ func _aim_camera(delta: float) -> void:
 		return
 	if delta > 0.0 and _look_over(delta):
 		return
+	if delta > 0.0 and _ways != null and _ways.entering():       # it is looked at first
+		var it: CombatUnit = _ways.him()
+		camera.limits = roam(sim.bp.size, ENTERS, tan(deg_to_rad(camera.fov / 2.0)), 1.6)
+		camera.goal_focus = camera.goal_focus.lerp(to3(it.pos, 1.2), 1.0 - exp(-delta * 3.0))
+		camera.goal_distance = lerpf(camera.goal_distance, ENTERS, 1.0 - exp(-delta * 2.6))
+		_set_distance = camera.goal_distance
+		return
 	if _age - _looked > LOOKS_FOR:
 		pan_offset *= exp(-delta * 1.2)
 	if _set_distance > 0.0 and absf(camera.goal_distance - _set_distance) > 0.01:
@@ -1280,6 +1294,7 @@ func _aim_camera(delta: float) -> void:
 
 # ------------------------------------------------------------------ before they move
 
+const ENTERS: float = 15.0            # metres from a boss while it is looked at
 const PLAN_FOR: float = 1.1           # seconds the fight stands while the plan is read over the leader
 const LOOK_FOR: float = 2.8           # and while the field is looked over, the first time on a kind of floor
 const PLANS: Dictionary = {"loose": "Loose", "line": "Line", "wedge": "Wedge", "column": "Column"}
@@ -1742,6 +1757,8 @@ func _draw_field(delta: float, pace: float) -> void:
 		_night.draw(marks, people, delta)
 	if _twist != null:
 		_twist.draw(delta)
+	if _ways != null:
+		_ways.draw(delta)
 	if _winter != null:
 		_winter.draw(marks, fx, delta)
 	if Camp.on(sim):
@@ -1947,6 +1964,12 @@ func _draw_unit(u: CombatUnit, blend: float, delta: float) -> void:
 		act = "chop"                     # the end of a chop, held, is somebody bent over what lies there
 		t = KNEEL_POSE
 		opts["mood"] = "worried"
+	if _ways != null and u.boss and (BossWays.kneels(sim, u) or _ways.dying(u) or BossWays.tends(sim)):
+		if not u.dead or u.state_time < BossView.DROPS:          # on one knee, for breath or for the last time
+			act = "chop"
+			t = KNEEL_POSE
+		else:
+			t = (u.state_time - BossView.DROPS) * BossView.FALLS
 	if u.active() and float(u.special_cd.get("down", 0.0)) > 0.0:
 		act = "chop"                     # up off one knee: the end of a chop, held
 		t = KNEEL_POSE
@@ -2022,6 +2045,8 @@ func _draw_unit(u: CombatUnit, blend: float, delta: float) -> void:
 		var parts: Array[String] = ModularSpriteAssembler.monster_layers(ModularSpriteAssembler.looks_of(u.kind, who))
 		if u.guard_max > 0.0 and u.guard <= 0.0:
 			parts = parts.filter(func(l: String) -> bool: return not l.begins_with("off_"))
+		if u.boss and BossWays.has(sim, "bare"):
+			parts = parts.filter(func(l: String) -> bool: return not l.begins_with("main_"))
 		if u.elite != "" and not opts.has("outline"):
 			opts["outline"] = ELITE
 		_sore(u, opts)
@@ -2030,7 +2055,7 @@ func _draw_unit(u: CombatUnit, blend: float, delta: float) -> void:
 		_wounded(u, opts)
 		_winds_up(u, opts)
 		_looks_at(u, opts)
-		people.add(u.uid, _headed(u.uid, parts), Palettes.foe_row(u.kind, who), p, act, t, look, delta, white, fade, 0.3 if u.enraged else 0.0, float(row.get("size", 1.0)) * (1.12 if u.elite != "" else 1.0), opts)
+		people.add(u.uid, _headed(u.uid, parts), Palettes.foe_row(u.kind, who), p, act, t, look, delta, white, fade, 0.3 if u.enraged else 0.0, float(row.get("size", 1.0)) * (1.12 if u.elite != "" else 1.0) * BossWays.size(sim, u), opts)
 
 
 ## Whom somebody is about to strike by hand, or null.

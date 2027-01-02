@@ -115,6 +115,8 @@ func _process(_delta: float) -> void:
 			what = "You took the command back"
 		if sim.log[i]["what"] == "parley":
 			what = str({"pay": "You offered them money", "scare": "You had them threatened", "talk": "You had somebody talk to them"}[sim.log[i]["args"][0]])
+		if sim.log[i]["what"] == "duel":
+			what = "You let one of them go alone" if sim.log[i]["args"][0] == "yes" else "You let nobody go alone"
 		if sim.log[i]["what"] == "reserve":
 			what = "The others stepped in"
 			_deal()
