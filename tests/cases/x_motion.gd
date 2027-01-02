@@ -43,7 +43,7 @@ func run() -> void:
 	check(int(now["blows"]) > 5, "%d blows were struck" % now["blows"])
 	check(float(now["land"]) < 30.0, "and a blow is where it belongs when it lands (%.0f degrees off, over the whole arm)" % now["land"])
 	check(float(now["away"]) < float(was["away"]) + 0.15, "and among those with poles, beside the same fight: %.2f m, without %.2f" % [now["away"], was["away"]])
-	check(float(now["miss"]) < 45.0, "the weapon is on the body it hits when the blow counts: %.0f cm beside the middle, as the camera sees it" % now["miss"])
+	check(float(now["miss"]) < 30.0, "the weapon is on the body it hits when the blow counts: %.0f cm beside the middle, as the camera sees it" % now["miss"])
 	_on_the_ground(tree)
 	_as_far_on_a_slow_phone(tree)
 	_steps_in(tree)

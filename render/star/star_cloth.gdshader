@@ -8,6 +8,7 @@ uniform sampler2D paint : filter_linear_mipmap_anisotropic;
 uniform sampler2D bumps : hint_normal, filter_linear_mipmap_anisotropic;
 uniform vec3 dye[8] : source_color;
 uniform vec3 dye_dark[8] : source_color;                   // what each turns to in shadow
+uniform float wool = 0.0;                                  // 1: woven cloth, which has folds and no shine
 uniform float sheen[8];                                    // 0 dull wool, 1 silk; metal and leather have their own
 uniform float awake = 0.0;
 varying flat vec2 which;
@@ -53,7 +54,7 @@ void fragment() {
 	n = normalize(mat3(TANGENT, BINORMAL, n) * vec3(tn.xy, tn.z));
 	NORMAL = n;
 	float v = p.r * 2.0;
-	vec3 c = base * mix(0.38, 1.0, clamp(v, 0.0, 1.0)) + base * max(v - 1.0, 0.0) * (1.1 - 0.8 * pale) + vec3(max(v - 1.15, 0.0)) * 0.05;
+	vec3 c = base * mix(0.38, 1.0, clamp(v, 0.0, 1.0)) + base * max(v - 1.0, 0.0) * mix(1.1 - 0.8 * pale, 0.34 - 0.2 * pale, wool * (1.0 - max(metal, hide))) + vec3(max(v - 1.15, 0.0)) * 0.05;
 	c *= mix(0.55, 1.0, open);
 	vec3 see = reflect(-VIEW, n);
 	if (metal > 0.01) {

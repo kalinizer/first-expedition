@@ -175,7 +175,7 @@ static func _patch(c: Color) -> ImageTexture:
 
 ## Hangs the clothes from home on the same bones.
 func _bring_home() -> void:
-	_home = _make("star_cloth", {"paint": _pic("folk_wear"), "bumps": _pic("folk_wear_n")}, Color("12101a"))
+	_home = _make("star_cloth", {"paint": _pic("folk_wear"), "bumps": _pic("folk_wear_n"), "wool": 1.0}, Color("12101a"))
 	var file: String = StarLook.folk_file(_her, false)
 	if not _scenes.has(file):
 		_scenes[file] = load(file)

@@ -18,6 +18,7 @@ var _reading: bool = false             # their diary is open
 var _signed: bool = false              # the contract button has been pressed once
 var _scroll: ScrollContainer
 var _tab: String = "orders"
+var _news: Array[String] = []          # what has changed since the page was last opened; it stays while it is open
 var _stale: bool = false               # an hour went by while a finger was on the page
 
 
@@ -41,6 +42,11 @@ func _ready() -> void:
 
 
 func show_hero(id: String) -> void:
+	if id != hero_id or _leaving:
+		var of: HeroData = GameState.session.hero(id) if GameState.session != null else null
+		_news = Since.look(GameState.session, of) if of != null else [] as Array[String]
+		if not _news.is_empty():
+			_tab = "orders"
 	hero_id = id
 	_sure = false
 	Onboarding.read_someone(GameState.session)
@@ -206,6 +212,9 @@ func _diary(c: VBoxContainer, h: HeroData) -> void:
 
 ## What they need and where they work.
 func _orders(c: VBoxContainer, s: GameSession, h: HeroData) -> void:
+	if not _news.is_empty():
+		c.add_child(UiKit.section("Since you last looked"))
+		c.add_child(UiKit.para(".\n".join(_news.slice(0, 5)) + ".", 15, UiKit.GOLD.lerp(UiKit.TEXT, 0.4)))
 	_now(c, s, h)
 	for line: String in Selves.illness_lines(s, h):
 		c.add_child(_fact("cross", line, UiKit.RED))

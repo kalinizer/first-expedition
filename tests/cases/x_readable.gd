@@ -101,14 +101,17 @@ func _outlines() -> void:
 	var rest: Vector3 = _bone_at(u.uid, ["hand_r"])
 	same(view.wound_up(u), 0.0, "nothing of it while they stand")
 	u.set_state("weapon_swing", true)
-	u.state_time = 0.9
-	u.windup = 0.1
+	u.state_time = 2.4
+	u.windup = 0.3
 	check(view.wound_up(u) > 0.85, "near the end of a wind-up they are all the way into it")
 	_frames(20, 0.016)
 	var body: LiveFigures.Body = view.people._bodies[u.uid]
 	check(body.told_by > 0.9, "the body takes the shape", "%.2f" % body.told_by)
 	var up: Vector3 = _bone_at(u.uid, ["hand_r"])
 	check(up.distance_to(rest) > 0.3, "and it changes their outline", "the hand went %.2f m" % up.distance_to(rest))
+	u.windup = 0.02
+	_frames(12, 0.016)
+	check(body.told_by < 0.15, "and the arm is down again when the blow lands", "%.2f" % body.told_by)
 	u.windup = -1.0
 	u.set_state("idle", true)
 	_frames(30)

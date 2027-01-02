@@ -49,6 +49,7 @@ const SHIELD_ASIDE: float = 0.45         # and how far to one side it goes after
 const SEES: float = 0.10                  # seconds before it lands from which they go by the blade they see
 const SHIELD_HIGH: float = 0.80           # and how high at least, of how tall they are
 const STOPS: float = 0.013                 # an arm that fast goes on for so long after it has been stopped, in seconds of the drawing
+const LETS_GO: float = 0.18            # seconds over which an ordinary wind-up becomes the blow
 const LOADED: float = 2.9 / 12.0           # the drawing in which the weapon is as far back as it goes, almost
 const LEVEL: Dictionary = {"weapon_swing": true, "low_cut": true, "pole_sweep": true, "back_cut": false}      # blows that go round, and whether from their right
 const QUICK: float = 0.17                # and how long it takes from there to the blow
@@ -2415,8 +2416,9 @@ func _winds_up(u: CombatUnit, opts: Dictionary) -> void:
 	var far: float = wound_up(u)
 	if far <= 0.0:
 		return
-	# A heavy blow is shown while it is gathered, and let go before it comes down: a shield has to meet the blade where the drawing has it
-	var much: float = smoothstep(0.0, 0.3, far) * (1.0 - smoothstep(0.42, 0.55, far)) if _heavy.has(u.uid) else smoothstep(0.0, 0.65, far)
+	# A heavy blow is shown while it is gathered, and let go before it comes down: a shield has to meet the blade where the drawing has it.
+	# Any other one is let go of as the weapon comes round, or it would land with the arm still up
+	var much: float = smoothstep(0.0, 0.3, far) * (1.0 - smoothstep(0.42, 0.55, far)) if _heavy.has(u.uid) else smoothstep(0.0, 0.65, far) * smoothstep(0.05, 0.05 + LETS_GO, u.windup - _ahead())
 	opts["tell"] = [windup_of(u.kind), much]
 
 

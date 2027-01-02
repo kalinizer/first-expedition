@@ -41,7 +41,7 @@ How to read the brackets behind an idea: a plain word is a scene in `data/scenes
 - [x] 30. Somebody breaks that rule, and the others of the style saw it  (styles.json)
 - [x] 31. A change of grip in the middle of a fight when one arm is hurt  (styles.json)
 - [x] 32. Broken spear: the shaft is fought with as a staff  (styles.json)
-- [ ] 33. A thrown off-hand blade, once, and then it has to be fetched
+- [x] 33. A thrown off-hand blade, once, and then it has to be fetched
 - [x] 34. Back to back: two alone against many turn so that nobody is behind them  (styles.json)
 - [x] 35. A feint that only works on those who watch the blade and not the feet  (styles.json)
 - [x] 36. Someone counts the enemy's breaths aloud, and the others strike on the third  (styles.json)
@@ -58,19 +58,19 @@ How to read the brackets behind an idea: a plain word is a scene in `data/scenes
 - [~] 44. An enemy drags a wounded friend away instead of striking  (met dragging; only a scene so far)
 - [x] 45. Enemies argue about who goes first through a door  (theirs.json)
 - [~] 46. A guard who pretends to sleep  (met sleeper; only a scene so far)
-- [ ] 47. A scout who reports you, and a patrol that does not believe it
+- [x] 47. A scout who reports you, and a patrol that does not believe it
 - [x] 48. Enemies take what your dead carried and wear it on the next floor  (theirs.json)
 - [x] 49. A goblin with your own old shield  (theirs.json)
 - [x] 50. Enemies who have a graveyard of their own; stepping on it has a price  (met their_graves)
 - [x] 51. One who surrenders with empty hands while the fight goes on around it  (met empty_hands)
 - [x] 52. Somebody among them speaks a word of your language, badly  (met a_word)
-- [ ] 53. An enemy that is afraid of the same thing as one of yours
+- [x] 53. An enemy that is afraid of the same thing as one of yours
 - [x] 54. A camp with a drawing of your squad on the wall, and one of them crossed out  (met drawing)
 - [~] 55. Enemies who fight worse in rain, and hide from it  (theirs.json: weaker in rain; they do not hide from it yet)
 - [x] 56. An ambush that gave itself away by a sneeze  (theirs.json)
 - [x] 57. A cook among the enemies who throws what is at hand  (theirs.json)
-- [ ] 58. They mark the door through which you come every time
-- [ ] 59. One who follows you home to the gate and stays outside for a day
+- [x] 58. They mark the door through which you come every time
+- [x] 59. One who follows you home to the gate and stays outside for a day
 - [x] 60. The one you let go comes back with something to trade  (met trader)
 
 ## Creatures of the floors
@@ -203,7 +203,7 @@ How to read the brackets behind an idea: a plain word is a scene in `data/scenes
 - [x] 171. Three friends, and one of them is the third  (third, third2)
 - [x] 172. Somebody writes a friend's letter because they cannot write  (writes_for)
 - [x] 173. A bet that has been running for a month  (bet1, bet2)
-- [ ] 174. Friends finish each other's sentences in the notes of a fight
+- [x] 174. Friends finish each other's sentences in the notes of a fight
 - [x] 175. One eats what the other leaves  (leaves)
 - [~] 176. A friend keeps the squad waiting for somebody who is late  (waits; only a scene so far)
 - [x] 177. Somebody is proud of a friend's work and shows it to visitors  (proud)
@@ -397,7 +397,7 @@ How to read the brackets behind an idea: a plain word is a scene in `data/scenes
 
 ## The interface
 
-- [ ] 341. The page of a hero opens at what changed since you last looked
+- [x] 341. The page of a hero opens at what changed since you last looked
 - [ ] 342. A thumb held on a name shows who they are close to
 - [ ] 343. A small ink blot where something waits, and it dries after you have looked
 - [ ] 344. The day as a strip along the edge that one can pull back to see what happened
@@ -443,7 +443,7 @@ How to read the brackets behind an idea: a plain word is a scene in `data/scenes
 
 ## Other houses
 
-- [ ] 381. A flag seen on the other side of a floor
+- [x] 381. A flag seen on the other side of a floor
 - [x] 382. A house that lost everybody, and its lights are still on  (house_lights)
 - [x] 383. An exchange of cooks for a week  (house_cook)
 - [x] 384. A rival who sends flowers after a death  (house_flowers)
@@ -452,7 +452,7 @@ How to read the brackets behind an idea: a plain word is a scene in `data/scenes
 - [x] 387. A map from them with one floor left out on purpose  (house_map)
 - [x] 388. A joint supper on neutral ground  (house_supper)
 - [x] 389. A house that never lost anybody, and how  (house_never)
-- [ ] 390. Their dead on your floor, and you carry them back
+- [x] 390. Their dead on your floor, and you carry them back
 - [x] 391. A letter sent to all houses by somebody who stopped  (house_stopped)
 - [x] 392. A trade in which both believe to have won  (house_trade)
 - [x] 393. A song about you from another house, not a kind one  (house_song)
@@ -489,12 +489,12 @@ How to read the brackets behind an idea: a plain word is a scene in `data/scenes
 
 ## Camera, light and ink
 
-- [ ] 421. The sun goes round, and shadows of the Tower cross the yard like a clock
-- [ ] 422. Breath in the cold, one by one
+- [x] 421. The sun goes round, and shadows of the Tower cross the yard like a clock
+- [x] 422. Breath in the cold, one by one
 - [ ] 423. Wet stone after rain, and how it dries from the middle
-- [ ] 424. Ink lines get thicker in a moment of fear
-- [ ] 425. Colour drains at the edge when somebody is close to death
-- [ ] 426. A lamp carried through the yard at night lights faces as it passes
+- [x] 424. Ink lines get thicker in a moment of fear
+- [x] 425. Colour drains at the edge when somebody is close to death
+- [x] 426. A lamp carried through the yard at night lights faces as it passes
 - [ ] 427. Steam from the kitchen in the morning light
 - [ ] 428. Dust in a beam of light in the old hall
 - [ ] 429. A silhouette fight against fire, once in a while
@@ -504,31 +504,31 @@ How to read the brackets behind an idea: a plain word is a scene in `data/scenes
 - [ ] 433. Snow on shoulders that melts indoors
 - [ ] 434. Firelight that flickers on both who talk, and only on them
 - [ ] 435. A wide picture from the wall at the end of every tenth day
-- [ ] 436. Cloth that hangs to dry moves in the same wind as the flag
-- [ ] 437. Sparks from the smithy drift over the roof at night
+- [x] 436. Cloth that hangs to dry moves in the same wind as the flag
+- [x] 437. Sparks from the smithy drift over the roof at night
 - [ ] 438. A drawn page closes over the last second of a lost floor
-- [ ] 439. Morning colours differ with the land the house stands in
+- [x] 439. Morning colours differ with the land the house stands in
 - [ ] 440. The first step of a squad through the door, seen from inside
 
 ## Sound of a place
 
-- [ ] 441. Each person has steps one can tell apart with closed eyes
+- [x] 441. Each person has steps one can tell apart with closed eyes
 - [ ] 442. The well chain, and how far it goes down in a dry summer
 - [ ] 443. Rain on each kind of roof
-- [ ] 444. A floor is heard before it is seen
-- [ ] 445. Somebody drops a pan, and everybody stops
-- [ ] 446. The echo says how large a dark room is
-- [ ] 447. Wind in an empty dormitory
-- [ ] 448. Wood that works in the cold at night
-- [ ] 449. A tune whistled by one is taken up by another
-- [ ] 450. Armour being taken off, piece by piece
+- [x] 444. A floor is heard before it is seen
+- [x] 445. Somebody drops a pan, and everybody stops
+- [x] 446. The echo says how large a dark room is
+- [x] 447. Wind in an empty dormitory
+- [x] 448. Wood that works in the cold at night
+- [x] 449. A tune whistled by one is taken up by another
+- [x] 450. Armour being taken off, piece by piece
 - [ ] 451. Chalk on the board when a name goes up
-- [ ] 452. A door closed gently, and one that is not
-- [ ] 453. The smithy's beat changes with who is at the anvil
-- [ ] 454. Crickets stop where somebody walks
-- [ ] 455. The sound of the gate for a squad that is complete, and another one
-- [ ] 456. A page being turned by somebody who cannot sleep
-- [ ] 457. Snow makes everything near
+- [x] 452. A door closed gently, and one that is not
+- [x] 453. The smithy's beat changes with who is at the anvil
+- [x] 454. Crickets stop where somebody walks
+- [x] 455. The sound of the gate for a squad that is complete, and another one
+- [x] 456. A page being turned by somebody who cannot sleep
+- [x] 457. Snow makes everything near
 - [ ] 458. Boiling water, a second before the lid
 - [ ] 459. Distant thunder on a floor without sky
 - [ ] 460. Quiet after the last guest has gone

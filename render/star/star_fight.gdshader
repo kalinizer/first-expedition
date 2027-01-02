@@ -88,7 +88,7 @@ void fragment() {
 		float metal = mix(i == 4 || i == 7 ? 1.0 : 0.0, j == 4 || j == 7 ? 1.0 : 0.0, m);
 		float v = p.r * 2.0;
 		float lit = fall(t, 0.44, 0.60);
-		vec3 k = mix(dark, base * 1.08, lit) * mix(0.42, 1.0, clamp(v, 0.0, 1.0)) + base * max(v - 1.0, 0.0) * 1.1;
+		vec3 k = mix(dark, base * 1.08, lit) * mix(0.42, 1.0, clamp(v, 0.0, 1.0)) + base * max(v - 1.0, 0.0) * (UV.x >= 1.0 && metal < 0.5 && i != 3 ? 0.34 : 1.1);
 		float h = reflect(vec3(0.0, 0.0, -1.0), n).y;
 		vec3 shine = base * (0.22 + 1.05 * smoothstep(-0.05, 0.40, h) + 0.25 * smoothstep(-0.3, -0.9, h)) * mix(0.55, 1.15, clamp(v * 0.75, 0.0, 1.0)) * mix(0.7, 1.0, lit);
 		shine += vec3(0.9) * pow(max(dot(n, normalize(s + vec3(0.0, 0.0, 1.0))), 0.0), 40.0) * (look.w > 0.5 ? 0.15 : 1.0) * base;
