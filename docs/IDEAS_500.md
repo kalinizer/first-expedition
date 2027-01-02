@@ -402,17 +402,17 @@ How to read the brackets behind an idea: a plain word is a scene in `data/scenes
 - [x] 343. A small ink blot where something waits, and it dries after you have looked
 - [ ] 344. The day as a strip along the edge that one can pull back to see what happened
 - [x] 345. One button that finds whoever needs you most  (Needs, tab Soon)
-- [ ] 346. Numbers that changed are underlined by hand
+- [x] 346. Numbers that changed are underlined by hand  (HandLine, under the stores)
 - [x] 347. Lists remember how you sorted them
 - [x] 348. A tap on a place says who is on their way there
 - [ ] 349. Squads have a crest you put together from found signs
-- [ ] 350. A hero's page can be pinned to the edge during a day
+- [x] 350. A hero's page can be pinned to the edge during a day  (PinnedPage)
 - [ ] 351. Compare before and after a change of gear on the figure itself
 - [x] 352. Long texts can be read aloud by the system's own voice
 - [ ] 353. Empty pages say what would fill them
-- [ ] 354. The last three things you did are under a long press on back
+- [x] 354. The last three things you did are under a long press on back  (held on Undo: Undo.last)
 - [x] 355. A quiet mode that hides everything but the yard
-- [ ] 356. Text of a letter in the hand of the one who wrote it, and plain at a tap
+- [x] 356. Text of a letter in the hand of the one who wrote it, and plain at a tap  (HandWriting)
 - [ ] 357. An order can be dragged from person to person
 - [x] 358. Warnings are sorted by how soon and not by how red  (Needs, tab Soon)
 - [x] 359. One page for everything that ends today  (Needs, tab Soon)
@@ -502,11 +502,11 @@ How to read the brackets behind an idea: a plain word is a scene in `data/scenes
 - [x] 431. The camera stays a breath longer on whoever is left standing
 - [ ] 432. Reflections in puddles of those who walk past
 - [x] 433. Snow on shoulders that melts indoors
-- [ ] 434. Firelight that flickers on both who talk, and only on them
+- [x] 434. Firelight that flickers on both who talk, and only on them  (CitadelCrowd._between_two)
 - [ ] 435. A wide picture from the wall at the end of every tenth day
 - [x] 436. Cloth that hangs to dry moves in the same wind as the flag
 - [x] 437. Sparks from the smithy drift over the roof at night
-- [ ] 438. A drawn page closes over the last second of a lost floor
+- [x] 438. A drawn page closes over the last second of a lost floor  (LastPage)
 - [x] 439. Morning colours differ with the land the house stands in
 - [ ] 440. The first step of a squad through the door, seen from inside
 
@@ -566,7 +566,7 @@ How to read the brackets behind an idea: a plain word is a scene in `data/scenes
 - [x] 486. A saying of somebody dead is used by people who never met them  (arc_saying)
 - [x] 487. The first bench is replaced, and there is resistance  (arc_bench)
 - [x] 488. A tradition begins by accident and is kept without knowing why  (arc_custom)
-- [ ] 489. The house gets a name from others before it gives itself one
+- [x] 489. The house gets a name from others before it gives itself one  (HouseName: others call it something by how it is played)
 - [x] 490. A crack in the yard is filled with something from every floor  (arc_crack)
 - [ ] 491. Somebody leaves and comes back a year later, different
 - [x] 492. The handwriting in the log changes over the volumes  (arc_log)

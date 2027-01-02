@@ -1534,7 +1534,16 @@ func _carry_the_lamp(s: GameSession) -> void:
 				if way > far:
 					far = way
 					_lamp_with = h.hero_id
-	citadel.carry_lamp(figures.palm(_lamp_with, false) if _lamp_with != "" else Vector3.INF)
+	citadel.carry_lamp(figures.palm(_lamp_with, false) if _lamp_with != "" else _between_two(s))
+
+
+## At night the fire flickers on the two who talk. By somebody with a lamp there is light enough.
+func _between_two(s: GameSession) -> Vector3:
+	if s == null or citadel.night < 0.55 or _talk.is_empty() or not (_talk["who"] as Array).all(func(id: String) -> bool: return actors.has(id)):
+		return Vector3.INF
+	var a: Vector3 = actors[_talk["who"][0]]["pos"]
+	var b: Vector3 = actors[_talk["who"][1]]["pos"]
+	return (a + b) * 0.5 + Vector3(0.05 * sin(_lived * 9.0), 1.15 + 0.12 * sin(_lived * 6.3) * sin(_lived * 2.1), 0.7)
 
 
 ## Breath in the cold, a small cloud for each of them in their own time.

@@ -145,6 +145,17 @@ func _card(h: HeroData) -> HeroPlate:
 	x.offset_left = -50
 	x.offset_top = 2
 	plate.add_child(x)
+	var held: bool = PinnedPage.is_pinned(GameState.session, h.hero_id)
+	var pin: Button = UiKit.sign_button("mark", "Take it off the edge" if held else "Keep at the edge today", func() -> void:
+		PinnedPage.pin(GameState.session, h.hero_id)
+		refresh())
+	pin.modulate = UiKit.GOLD if held else Color(1, 1, 1, 0.8)
+	pin.anchor_left = 1.0
+	pin.anchor_right = 1.0
+	pin.offset_left = -50
+	pin.offset_top = 48
+	pin.add_theme_stylebox_override("normal", UiKit.box(Color(UiKit.SLATE, 0.62), UiKit.LINE, 0, 0.0, 0))      # on fair hair it was lost
+	plate.add_child(pin)
 	return plate
 
 

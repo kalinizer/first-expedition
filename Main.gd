@@ -45,6 +45,7 @@ var _pad_label: Label
 var _sky_hour: float = 9.0
 var _sky_goal: float = 9.0
 var _ending: float = -1.0
+var _page_over: LastPage
 
 
 func _ready() -> void:
@@ -811,6 +812,9 @@ func _leave_tower() -> void:
 	combat_hud = null
 	_hold_it(false)
 	_enter_base()
+	if _page_over != null:                 # it lay over everything while the base was put back
+		_page_over.leaving = true
+		_page_over = null
 
 
 ## The last expedition once more, from the base or from the debrief, and back to where it was asked for.
@@ -993,7 +997,10 @@ func _process(delta: float) -> void:
 	if arena != null:
 		if arena.sim.outcome != "" and rewatch == null:
 			_ending = _ending + delta if _ending >= 0.0 else 0.0
-			if _ending > (3.6 if UiKit.motion and arena.last_one() != null else 1.8):
+			var stays: float = 3.6 if UiKit.motion and arena.last_one() != null else 1.8
+			if _ending > stays - LastPage.TAKES and _page_over == null and arena.sim.outcome == "wipe":
+				_page_over = LastPage.over(root_control)
+			if _ending > stays:
 				_leave_tower()
 		return
 	if citadel != null and GameState.session != null:

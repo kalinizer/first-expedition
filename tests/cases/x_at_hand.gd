@@ -52,6 +52,7 @@ func run() -> void:
 	await tree.process_frame
 	check(not is_instance_valid(HeldName.open) and not b.disabled and pressed.is_empty(), "let go of, all is as before")
 	b.queue_free()
+	_edges(s, tree)
 	# Nothing but the yard
 	var all: Control = Control.new()
 	var seen: Control = Control.new()
@@ -68,3 +69,44 @@ func run() -> void:
 	check(seen.visible and bare.is_queued_for_deletion(), "and back when something cannot wait")
 	all.queue_free()
 	finished = true
+
+
+## A number that changed, a person at the edge, what can be taken back, a hand, and the page over a lost floor.
+func _edges(s: GameSession, tree: SceneTree) -> void:
+	var l: Label = Label.new()
+	HandLine.tell(l, "10", 10.0)
+	check(not HandLine.under(l), "the first number is no change")
+	HandLine.tell(l, "10", 10.0)
+	check(not HandLine.under(l), "nor is the same one")
+	HandLine.tell(l, "9", 9.5, 3.0)
+	check(not HandLine.under(l), "nor what trickles")
+	HandLine.tell(l, "40", 40.0, 3.0)
+	check(HandLine.under(l), "a real change is underlined")
+	HandLine.advance(HandLine.STAYS + 0.1)
+	check(not HandLine.under(l), "for a few seconds")
+	l.free()
+	PinnedPage.pin(s, s.heroes[1].hero_id)
+	check(PinnedPage.is_pinned(s, s.heroes[1].hero_id) and not PinnedPage.is_pinned(s, s.heroes[0].hero_id), "one at a time is kept at the edge")
+	var p: PinnedPage = PinnedPage.new()
+	tree.root.add_child(p)
+	p.refresh(s)
+	check(p.visible and p._name.text == s.heroes[1].given_name() and p._does.text != "", "it says who and what they do")
+	s.clock.hours += 24
+	p.refresh(s)
+	check(not p.visible, "and comes off the next day")
+	s.clock.hours -= 24
+	PinnedPage.pin(s, s.heroes[1].hero_id)
+	p.refresh(s)
+	check(not p.visible, "or when it is taken off")
+	p.queue_free()
+	s.undo_log.assign([{"what": "one", "day": s.clock.day(), "changed": {}}, {"what": "two", "day": s.clock.day(), "changed": {}}, {"what": "three", "day": s.clock.day(), "changed": {}}, {"what": "four", "day": s.clock.day(), "changed": {}}])
+	same(Undo.last(s, 3), ["four", "three", "two"] as Array[String], "the last three, the newest first")
+	s.undo_log.clear()
+	same(Undo.last(s, 3), [] as Array[String], "or none")
+	check(HandWriting.of("a") == HandWriting.of("a") and (HandWriting.of("a") as FontVariation).variation_transform != (HandWriting.of("b") as FontVariation).variation_transform, "everybody has a hand of their own, and keeps it")
+	var page: LastPage = LastPage.over(tree.root)
+	page._t = LastPage.TAKES
+	same(page.covers(), 1.0, "in the end all of it is under the page")
+	page.leaving = true
+	page._process(1.0)
+	check(page.is_queued_for_deletion(), "and then it goes")

@@ -43,6 +43,15 @@ static func next(s: GameSession) -> String:
 	return "" if s.undo_log.is_empty() else str(s.undo_log[-1]["what"])
 
 
+## What was arranged last today, the newest first.
+static func last(s: GameSession, most: int) -> Array[String]:
+	_today(s)
+	var out: Array[String] = []
+	for i: int in range(s.undo_log.size() - 1, maxi(-1, s.undo_log.size() - 1 - most), -1):
+		out.append(str(s.undo_log[i]["what"]))
+	return out
+
+
 static func _today(s: GameSession) -> void:
 	s.undo_log = s.undo_log.filter(func(e: Dictionary) -> bool: return int(e["day"]) == s.clock.day())
 

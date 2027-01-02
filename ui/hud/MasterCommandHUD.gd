@@ -54,6 +54,7 @@ var _tower: Button
 var _cluster: Control
 var _map: WardMap
 var _roster: Roster
+var _pinned: PinnedPage
 var _aside: bool = false
 var _listen: bool = true           # something changed since the fairy last looked for news
 var _fairy: Label
@@ -104,6 +105,17 @@ func _ready() -> void:
 	UiKit.sided(_roster)
 	add_to_group("sided_relay")
 	_roster.picked.connect(func(id: String) -> void: person_requested.emit(id))
+	_pinned = PinnedPage.new()
+	_pinned.anchor_left = 1.0
+	_pinned.anchor_right = 1.0
+	_pinned.offset_left = -Roster.WIDE - PinnedPage.SIZE.x - 4.0
+	_pinned.offset_right = -Roster.WIDE - 4.0
+	_pinned.offset_top = 56
+	_pinned.offset_bottom = 56 + PinnedPage.SIZE.y
+	_pinned.visible = false
+	add_child(_pinned)
+	UiKit.sided(_pinned)
+	_pinned.picked.connect(func(id: String) -> void: person_requested.emit(id))
 	_roster.all_asked.connect(func() -> void: open_requested.emit("people"))
 	_roster.graves_asked.connect(func() -> void: open_requested.emit("lost"))
 	_feed = EventFeed.new()
@@ -363,6 +375,7 @@ func _thumb_cluster() -> void:
 	tray.draw.connect(func() -> void: PageGround.strip(tray, Rect2(Vector2(0, 5), tray.size - Vector2(0, 9)), 0.66))
 	_supper = UiKit.button(TableOverlay.words()["open"], "gold", func() -> void: open_requested.emit("table"), "pot")
 	_undo = UiKit.button("Undo", "", _take_back, "again")
+	HeldName.on(_undo, _last_three)
 	_undo.visible = false
 	_alerts = UiKit.row([_levy, _decide, _supper, _undo], 8)
 	(_alerts as HBoxContainer).alignment = BoxContainer.ALIGNMENT_CENTER
@@ -386,6 +399,14 @@ func _red(open: bool) -> void:
 		_tower.add_theme_stylebox_override(state, dress)
 	((_tower.get_child(0) as Control).get_child(0) as TextureRect).self_modulate = Color("100a0b") if open else UiKit.SOFT
 	_tower_note.add_theme_color_override("font_color", Color("100a0b") if open else UiKit.TEXT)
+
+
+## Held: what the next presses would take back, the nearest first.
+func _last_three() -> Control:
+	var rows: Array = [UiKit.label("Taken back one by one", 15, UiKit.SOFT)]
+	for what: String in Undo.last(GameState.session, 3):
+		rows.append(UiKit.label("%d. %s" % [rows.size(), what.left(1).to_upper() + what.substr(1)], 15, UiKit.TEXT, "strong"))
+	return UiKit.col(rows, 3)
 
 
 func _take_back() -> void:
@@ -422,12 +443,14 @@ func refresh() -> void:
 	var s: GameSession = GameState.session
 	if s == null or _gold == null:
 		return
-	_gold.text = UiKit.commas(s.citadel.gold)
-	_gems.text = UiKit.commas(s.citadel.gems)
-	_food.text = str(int(s.citadel.rations))
+	HandLine.tell(_gold, UiKit.commas(s.citadel.gold), s.citadel.gold)
+	HandLine.tell(_gems, UiKit.commas(s.citadel.gems), s.citadel.gems)
+	HandLine.tell(_food, str(int(s.citadel.rations)), s.citadel.rations, 3.0)
 	_food.add_theme_color_override("font_color", UiKit.RED if s.citadel.rations < s.heroes.size() else UiKit.TEXT)
-	_scrap.text = str(s.citadel.scrap)
-	_stones.text = str(s.citadel.stones)
+	HandLine.tell(_scrap, str(s.citadel.scrap), s.citadel.scrap)
+	HandLine.tell(_stones, str(s.citadel.stones), s.citadel.stones)
+	_pinned.refresh(s)
+	_pinned.visible = _pinned.visible and not _aside
 	_name_place()
 	_beds.text = "%d/%d" % [s.sleepers(), s.citadel.housing_cap()]
 	_beds.add_theme_color_override("font_color", UiKit.RED if s.overcrowded() else UiKit.GOLD if s.beds_left() == 0 else UiKit.TEXT)
@@ -552,6 +575,7 @@ func resided() -> void:
 var _roster_in: int = 0
 
 func _process(delta: float) -> void:
+	HandLine.advance(delta)
 	if _roster_in > 0:
 		_roster_in -= 1
 		if _roster_in == 0 and GameState.session != null:
