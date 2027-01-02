@@ -17,6 +17,7 @@ uniform vec3 sun = vec3(-0.42, 0.62, 0.66);
 uniform float keep = 0.20;
 #include "star_signs.gdshaderinc"
 #include "star_feel.gdshaderinc"
+#include "star_lining.gdshaderinc"
 uniform float lift = 1.22;                               // their dyes are deeper than the ramps of the others, so they get a little more light
 uniform float edge = 0.55;
 uniform vec3 edge_color : source_color = vec3(1.0, 0.92, 0.80);
@@ -41,6 +42,7 @@ void vertex() {
 	turned = upright * (mat3(MODEL_MATRIX) * NORMAL);
 	what = floor(COLOR.rgb * 16.0);
 	open = COLOR.a;
+	VERTEX = lined(VERTEX, NORMAL, what);
 	VERTEX = closed(CUSTOM1.x) ? vec3(0.0, 1.0, 0.0) : felt(VERTEX, CUSTOM0.xyz, look.x, CUSTOM1.x, what.b);
 	above = (MODEL_MATRIX * vec4(VERTEX, 1.0)).y - MODEL_MATRIX[3].y;
 	front = mat3(VIEW_MATRIX) * normalize(vec3(INV_VIEW_MATRIX[2].x, 0.8, INV_VIEW_MATRIX[2].z));
