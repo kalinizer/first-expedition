@@ -71,5 +71,5 @@ static func _answer(s: GameSession) -> void:
 static func _hurt_one(s: GameSession) -> void:
 	var them: HeroData = s.heroes[mini(1, s.heroes.size() - 1)]
 	them.add_injury("deep_gash", Wounds.GRAVE)
-	them.add_stress(maxf(0.0, 78.0 - them.stress))
+	them.stress = maxf(them.stress, 78.0)         # set, not added: somebody calm would shrug most of it off
 	s.say("%s did not get up this morning. Somebody has to look at that wound today." % them.given_name(), "bad", true)

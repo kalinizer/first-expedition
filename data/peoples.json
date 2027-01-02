@@ -16,5 +16,6 @@
   "high": {"steps": 0.84, "square": 0.90, "cairn": 0.72, "lotus": 0.74, "deck": 0.62, "ring": 0.24, "tortoise": 0.92},
   "called": {"ring": "the ringed cross", "sun": "the sun on its stone", "horns": "the horned pole", "lantern": "the lantern nobody lights", "roofs": "the tower of small roofs", "gate": "the gate to nowhere", "hand": "the open hand", "sphere": "the rings of the sky", "bird": "the bird that stayed", "flame": "the fire that does not burn", "moon": "the moon on its back", "cap": "the needle", "face": "the one who watched", "snapped": "what is left of the pillar"},
   "_useful": "How often a place of this kind has a pillar instead of the thing it needed.",
-  "pillars": {"market": 0.7, "abbey": 0.45, "tombs": 0.75, "university": 0.7, "palace": 0.65, "hospital": 0.45, "theatre": 0.6, "camp": 0.7, "village": 0.5, "inn": 0.4, "garrison": 0.35, "prison": 0.35, "mine": 0.25, "harbour": 0.25, "works": 0.25, "mill": 0.25}
+  "pillars": {"market": 0.7, "abbey": 0.45, "tombs": 0.75, "university": 0.7, "palace": 0.65, "hospital": 0.45, "theatre": 0.6, "camp": 0.7, "village": 0.5, "inn": 0.4, "garrison": 0.35, "prison": 0.35, "mine": 0.25, "harbour": 0.25, "works": 0.25, "mill": 0.25},
+  "at_home": [[0, "lamp", ""], [1, "water", "well"], [3, "lamp", ""], [4, "gate", "gate"], [7, "shrine", "graves"]]
 }

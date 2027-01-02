@@ -87,6 +87,11 @@ static func knows(called: String) -> bool:
 	return (table()["moves"] as Dictionary).has(called)
 
 
+## Blows in which somebody turns their back for a moment, see look.
+static func goes_round(called: String) -> bool:
+	return called in ["heel_turn", "sword_spin"]
+
+
 ## Which of them stand still, strike, reach somebody by hand, hold on with both hands or leave a trace in the air, added to those that were drawn.
 static func with(drawn: Array, what: String) -> Dictionary:
 	var out: Dictionary = {}

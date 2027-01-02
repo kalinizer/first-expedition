@@ -36,7 +36,6 @@ static func generate(root: int) -> Dictionary:
 	w["risen"] = rng.pick(t["risen"])
 	w["arms"] = rng.shuffled(Tables.table("heroes")["weapons"].keys()).slice(0, 2)
 	w["people"] = Peoples.of(root)       # and what its builders and fighters were like
-	w["arms"] = w["people"]["arms"]
 	w["ways"] = rng.shuffled(Traits.common()).slice(0, 3)
 
 	# How its people look: neighbouring colours, so lands differ and still belong together

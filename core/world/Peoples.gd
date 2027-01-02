@@ -71,3 +71,22 @@ static func wears(people: String, h: HeroData) -> String:
 	if row.is_empty() or str(h.visual.get("body", "")) in ["body_mail", "body_plate"]:
 		return ""
 	return str(row[0]) if posmod(DeterministicStream.mix(DeterministicStream.hash_text("wears:" + h.hero_id)), 1000) / 1000.0 < float(row[1]) else ""
+
+
+## New accounts only: the weapons of a world are those of its people. Whoever began before keeps the ones they know.
+static func arm(s: GameSession) -> void:
+	s.peopled = true
+	var arms: Array = s.world["people"]["arms"]
+	s.world["arms"] = arms
+	for d: DimensionData in s.worlds.values():
+		d.arms.assign(arms)
+
+
+## What they have put up in the yard so far: {piece, by: the place it belongs to, or "" for a lamp}. It grows with the floors behind them.
+static func at_home(s: GameSession) -> Array:
+	var out: Array = []
+	var p: String = "ho_%s_" % of(s.root)["main"]
+	for row: Array in table()["at_home"]:
+		if s.floors_cleared >= int(row[0]):
+			out.append({"piece": p + str(row[1]), "by": row[2]})
+	return out

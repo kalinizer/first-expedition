@@ -6,6 +6,10 @@ const POT: float = 1.5                # how high what is in the pot stands over 
 const DOG_WALK: float = 2.3
 static var STALL: Vector3 = Vector3.INF      # where the carts stand on market day
 static var WORKS: Array[Vector3] = []        # where small things are made, and stay. See SmallWorks
+static var PLACES: Dictionary = {}           # where two or three stand together for a moment, see Scenes
+static var FOLK: Array[Dictionary] = []      # what this world's people put up: {piece, at}
+const PLACES_BY: Dictionary = {"yard": ["plaza", "barracks", "mess"], "train": ["yard", "plaza"], "gate": ["memorial", "plaza"], "well": ["infirmary", "mess", "barracks"],
+	"graves": ["memorial", "plaza"], "stable": ["workshop", "smithy", "barracks"], "sill": ["barracks", "plaza"], "table": ["mess", "barracks"], "bed": ["barracks", "quarters"]}
 
 const STAGES: int = 12                # in so many steps one sees a small work grow
 
@@ -18,6 +22,7 @@ var _laid: int = 0                     # the home these places were found in
 var _hour: String = ""
 var _things: Node3D
 var _ways: Node3D
+var _folk: Node3D
 var _ways_day: String = ""
 var _smell: Label3D
 var _pot: MeshInstance3D
@@ -53,9 +58,10 @@ func _words(size: int) -> Label3D:
 # ------------------------------------------------------------------ once an hour
 
 func look(s: GameSession) -> void:
-	var laid: int = hash([SupperBoard._looks_like(), ThreeTerraceCitadel.LAID])          # the tables grow with the house
+	var folk: Array = Peoples.at_home(s)
+	var laid: int = hash([SupperBoard._looks_like(), ThreeTerraceCitadel.LAID, folk])          # the tables grow with the house
 	if laid != _laid:
-		_laid = laid
+		ThreeTerraceCitadel.ROUND = ThreeTerraceCitadel.ROUND.filter(func(o: Dictionary) -> bool: return o.get("of", "") != "folk")
 		_ways_day = ""
 		wall_at = _ground_for(["mess", "barracks", "smithy"], 1.9, ThreeTerraceCitadel.ROOMS.map(func(room: Dictionary) -> Vector3: return room["door"][0]))
 		line_at = _ground_for(["barracks", "infirmary", "mess"], 2.4, [wall_at])
@@ -66,6 +72,25 @@ func look(s: GameSession) -> void:
 			var at: Vector3 = _ground_for([["barracks", "mess", "plaza"], ["plaza", "smithy", "infirmary"], ["mess", "yard", "barracks"]][i % 3], 1.15, kept)
 			WORKS.append(at)
 			kept.append(at)
+		PLACES.clear()
+		FOLK.clear()
+		for id: String in PLACES_BY:
+			var stands: Array = folk.filter(func(f: Dictionary) -> bool: return f["by"] == id)
+			var at: Vector3 = _ground_for(PLACES_BY[id], 1.3 if stands.is_empty() else 2.2, kept)
+			if not stands.is_empty() and at.is_finite():          # it stands at the back, and people in front of it
+				FOLK.append({"piece": stands[0]["piece"], "at": at + Vector3(0, 0, -1.0)})
+				at += Vector3(0, 0, 1.0)
+			elif not stands.is_empty():
+				at = _ground_for(PLACES_BY[id], 1.3, kept)
+			PLACES[id] = at
+			kept.append(at)
+		for f: Dictionary in folk.filter(func(f: Dictionary) -> bool: return f["by"] == ""):
+			var at: Vector3 = _ground_for([["plaza", "barracks", "smithy", "mess"][FOLK.size() % 4], "barracks"], 0.9, kept)
+			if at.is_finite():
+				FOLK.append({"piece": f["piece"], "at": at})
+				kept.append(at)
+		_stand_folk(s)
+		_laid = hash([SupperBoard._looks_like(), ThreeTerraceCitadel.LAID, folk])
 	_guest = Household.guest(s)
 	_stranger = Household.stranger(s)
 	if _things != null:
@@ -86,6 +111,24 @@ func look(s: GameSession) -> void:
 	var c: ThreeTerraceCitadel = crowd.citadel
 	if c != null and is_instance_valid(c):
 		c.set_busy(Household.in_use(s))
+
+
+## What the people of this world would have put up: their lamps, their water, their gate, their shrine.
+func _stand_folk(s: GameSession) -> void:
+	if _folk != null:
+		_folk.queue_free()
+		_folk = null
+	if FOLK.is_empty():
+		return
+	var k: CitadelKit = CitadelKit.new()
+	k.swap = GroundBuilder.materials().merged(Peoples.table()["peoples"][Peoples.of(s.root)["main"]]["swap"], true)
+	for f: Dictionary in FOLK:
+		k.piece(f["piece"], f["at"])
+		if str(f["piece"]).ends_with("_lamp"):
+			k.lamp((f["at"] as Vector3) + Vector3(0, 1.7, 0.3), 4.5, Color("ffc27a"), 0.9)
+		ThreeTerraceCitadel.ROUND.append({"at": f["at"], "r": 0.5 if str(f["piece"]).ends_with("_lamp") else 1.15, "of": "folk"})
+	_folk = k.node()
+	add_child(_folk)
 
 
 ## Open ground near one of these houses, with this much room round it.

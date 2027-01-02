@@ -1,0 +1,588 @@
+# 500 ideas
+
+Invented on 2 January 2027 on the owner's order ("hallucinate for me"), after the 317 of `docs/BUILD_LIST.md` and without repeating them. Twenty-five groups of twenty, built group by group in the order at the end. `[ ]` open, `[~]` partly, `[x]` built, tested and seen, with where it is. Rules as always: nobody knows why they were called, no look changes a fight, nothing counts down only to frighten, every effect has a word for it, and nothing here says who lives high up in the Tower.
+
+How to read the brackets behind an idea: a plain word is a scene in `data/scenes.json`, "met" one in `data/met.json`, "event" one in `data/events.json`.
+
+## Peoples and cultures
+
+- [~] 1. A greeting of their own for each people, seen as a gesture when two meet in the yard  (greet_hands, greet_bow, greet_mano; only a scene so far)
+- [~] 2. Each people counts on its fingers differently; seen when the cook counts bowls  (counts; only a scene so far)
+- [~] 3. How they sit when there are no chairs: cross-legged, on their heels, on one knee  (sits; only a scene so far)
+- [~] 4. Each people buries differently: earth, fire, water, a stone on a hill  (burial_talk; only a scene so far)
+- [x] 5. A food they miss; the cook can try it, and gets it slightly wrong  (missed_food)
+- [x] 6. A food they will not touch, and the one who forgets and serves it  (no_eat)
+- [~] 7. Each people has a colour for mourning, and wears it on a sleeve  (colours; only a scene so far)
+- [x] 8. A children's game from home, played by adults when they think nobody looks  (child_game)
+- [x] 9. Names said in the order of their people: family first or last  (name_order)
+- [x] 10. A word for which the other peoples have no word, explained once by the one who uses it  (no_word)
+- [x] 11. Two peoples who were at war in their world, and two of them in one squad  (old_war)
+- [~] 12. How they thank you: a bow, a hand on the heart, a small thing left on your desk  (greet_hands, greet_bow, greet_mano; only a scene so far)
+- [ ] 13. A house rule from home that one of them asks you to take over
+- [x] 14. Shoes off at the door, for those who do that; a row of boots grows there  (boots_row)
+- [x] 15. What they do when it thunders  (thunder)
+- [~] 16. A drink for each people, and who cannot hold whose  (drinks; only a scene so far)
+- [x] 17. Each people tells another story about what the stars are  (star_story)
+- [~] 18. Their way of bargaining at the market: shouting, silence, walking off  (bargain; only a scene so far)
+- [~] 19. Festival day of one people, held in the yard by whoever is there from it, even if it is one  (feast_pulo, feast_gates, feast_other; only a scene so far)
+- [~] 20. Someone teaches the others their way of fighting, and the stance is seen on the pupil  (teach_stance; only a scene so far)
+
+## Fights between styles
+
+- [ ] 21. A palm blow pushes instead of cuts: the enemy slides back a step
+- [ ] 22. A sweep with the leg for bare-handed fighters, and the enemy gets up slowly
+- [ ] 23. Two hands on a light blade cut through a raised wooden shield sooner
+- [ ] 24. Crossed sticks catch a blade for a breath and turn it aside
+- [ ] 25. A spear fighter keeps a swordsman out until the swordsman gets past the point
+- [ ] 26. Fighters of the same school cover each other's open side without an order
+- [ ] 27. A master of a style sees the third blow of a string coming
+- [ ] 28. An enemy who has met a style before steps back from its longest blow
+- [ ] 29. A style has a silent rule: no blow at somebody who lies on the ground
+- [ ] 30. Somebody breaks that rule, and the others of the style saw it
+- [ ] 31. A change of grip in the middle of a fight when one arm is hurt
+- [ ] 32. Broken spear: the shaft is fought with as a staff
+- [ ] 33. A thrown off-hand blade, once, and then it has to be fetched
+- [ ] 34. Back to back: two alone against many turn so that nobody is behind them
+- [ ] 35. A feint that only works on those who watch the blade and not the feet
+- [ ] 36. Someone counts the enemy's breaths aloud, and the others strike on the third
+- [ ] 37. A kick closes the distance when the weapon is still stuck
+- [ ] 38. A fighter with a hurt leg changes to a stance with the weight on the other one
+- [ ] 39. Draw and cut in one movement for whoever is surprised with the blade away
+- [ ] 40. The last two of a school salute before a duel, and the enemy lets them
+
+## Enemies who are somebody
+
+- [ ] 41. A goblin who waves before running, and is met again three floors up
+- [x] 42. Enemies eat, and may be surprised at it; the pot is still warm  (met warm_pot)
+- [ ] 43. One enemy of a group is clearly the youngest, and the others stand before it
+- [~] 44. An enemy drags a wounded friend away instead of striking  (met dragging; only a scene so far)
+- [ ] 45. Enemies argue about who goes first through a door
+- [~] 46. A guard who pretends to sleep  (met sleeper; only a scene so far)
+- [ ] 47. A scout who reports you, and a patrol that does not believe it
+- [ ] 48. Enemies take what your dead carried and wear it on the next floor
+- [ ] 49. A goblin with your own old shield
+- [x] 50. Enemies who have a graveyard of their own; stepping on it has a price  (met their_graves)
+- [x] 51. One who surrenders with empty hands while the fight goes on around it  (met empty_hands)
+- [x] 52. Somebody among them speaks a word of your language, badly  (met a_word)
+- [ ] 53. An enemy that is afraid of the same thing as one of yours
+- [x] 54. A camp with a drawing of your squad on the wall, and one of them crossed out  (met drawing)
+- [ ] 55. Enemies who fight worse in rain, and hide from it
+- [ ] 56. An ambush that gave itself away by a sneeze
+- [ ] 57. A cook among the enemies who throws what is at hand
+- [ ] 58. They mark the door through which you come every time
+- [ ] 59. One who follows you home to the gate and stays outside for a day
+- [x] 60. The one you let go comes back with something to trade  (met trader)
+
+## Creatures of the floors
+
+- [x] 61. A beetle as large as a cart that only wants to get past  (met beetle)
+- [ ] 62. Birds that fly up where somebody hides
+- [x] 63. A dog that belonged to somebody on the floor and still waits  (met waiting_dog)
+- [ ] 64. Moths that gather on the light bearer
+- [ ] 65. A fish one can hear in a dark pool, and never sees
+- [ ] 66. Snails that eat cloth off the dead
+- [ ] 67. A deer that stands between both sides, and nobody strikes until it goes
+- [ ] 68. Rats run from a room before the ceiling comes down
+- [ ] 69. Something that copies the last sound it heard
+- [x] 70. A nest under the bridge; loud steps wake it  (met bridge_nest)
+- [x] 71. Cows nobody milked for days, and somebody stops to do it  (met cows)
+- [ ] 72. A plant that turns to whoever bleeds
+- [ ] 73. A creature that is only dangerous if one runs
+- [x] 74. An old horse that carries one wounded to the stairs and goes back  (met old_horse)
+- [~] 75. Leeches in knee-deep water, found at home in the boot  (met hot_spring; only a scene so far)
+- [ ] 76. Fireflies that light the way out if nobody spoke for a minute
+- [ ] 77. A toad that swallows arrows and can be made to give them back
+- [ ] 78. Spiders that mend the same web across the same door
+- [x] 79. A hive in the chest that should hold the prize  (met hive)
+- [x] 80. A beast that guards an egg which has long gone cold  (met cold_egg)
+
+## Floors that ask something
+
+- [ ] 81. A floor where every blow is heard a second later somewhere else
+- [ ] 82. Stairs that are longer on the way down
+- [ ] 83. A room in which shadows point to the light instead of away
+- [~] 84. A hall where whoever goes first is seen last  (met scales; only a scene so far)
+- [x] 85. A village in which every clock shows the hour of its fall  (met clocks)
+- [x] 86. Two doors: one opens for those who carry little, one for those who carry much  (met two_doors)
+- [x] 87. A floor with one chair, and it is better not to sit  (met one_chair)
+- [x] 88. A wall with names, and there is room for one more  (met name_wall)
+- [x] 89. A well from which somebody answers  (met well_answers)
+- [ ] 90. A floor that is smaller each time the squad looks away
+- [x] 91. A table laid for exactly as many as came  (met laid_table)
+- [x] 92. A street where lamps go out behind the squad one by one  (met lamps_behind)
+- [ ] 93. A floor of ice that shows what lies under it
+- [x] 94. A field of scarecrows, and one of them is not  (met scarecrows)
+- [x] 95. A library in which a page about one of yours lies open  (met open_book)
+- [x] 96. A gate that wants to be told a name, and keeps it  (met name_gate)
+- [x] 97. A rope bridge somebody on the other side holds  (met held_rope)
+- [x] 98. A floor where the wind carries voices from home  (met voices)
+- [x] 99. A mill that still turns, and what it grinds  (met mill)
+- [x] 100. A room that is exactly like the dormitory at home, with one bed too many  (met our_room)
+
+## Finds and things
+
+- [ ] 101. A key with a label in a hand one of yours knows
+- [x] 102. Half a letter on one floor, the other half on a later one  (met half_letter)
+- [ ] 103. A whistle nobody hears but the animal at home
+- [ ] 104. A coin with two different faces, used for who keeps watch
+- [ ] 105. A spoon that somebody will not explain
+- [ ] 106. A map that shows a house which is not there yet
+- [x] 107. A mirror in which everybody is a little older  (met mirror)
+- [ ] 108. A seed from a floor that grows into something one did not expect
+- [x] 109. A bell without a clapper, and the clapper five floors higher  (met bell_mute)
+- [x] 110. A doll; who keeps it says more than the doll  (met doll)
+- [ ] 111. A book with the last page torn out, and everybody has an opinion on how it ended
+- [ ] 112. A ring that fits only one of them
+- [ ] 113. A flute, for whoever plays badly at the moment
+- [ ] 114. A lantern that burns longer when nobody complains
+- [ ] 115. A helmet with a dent exactly where a dent would kill
+- [ ] 116. A scarf from a stranger's grave, and whether to take it
+- [x] 117. A box that cannot be opened, and somebody who tries every evening  (met locked_box)
+- [x] 118. A tooth of something very large, used as a doorstop  (met big_tooth)
+- [ ] 119. A chess piece; the board at home lacks exactly that one
+- [x] 120. A receipt for a thing one of them bought before the end of their world  (met receipt)
+
+## The house by day
+
+- [x] 121. A door that squeaks until somebody repairs it, and then somebody misses it  (squeak, squeak_fixed)
+- [x] 122. A board in the floor everybody steps over  (board)
+- [x] 123. The broom that is never where it belongs  (broom)
+- [x] 124. Somebody waters a plant that died long ago  (dead_plant)
+- [x] 125. A queue at the washhouse, and who always gets in first  (wash_queue)
+- [x] 126. A chair that is mended so often that nothing of the old one is left  (chair)
+- [x] 127. The window one of them always opens and another always shuts  (window)
+- [x] 128. A shelf of things nobody wants to throw away  (shelf)
+- [x] 129. A ladder left standing, and what comes of it  (ladder)
+- [x] 130. The first frost in the barrel, and who breaks the ice  (ice)
+- [x] 131. Bread that is too dark, and the cook who says it has to be like that  (dark_bread)
+- [x] 132. Somebody paints the gate without asking  (gate_paint)
+- [x] 133. A cat on the one chair everybody wants  (cat_chair)
+- [x] 134. A list on the kitchen door, and somebody adds things that are jokes  (list)
+- [x] 135. The store is counted, and one thing is missing  (count)
+- [x] 136. Somebody finds it, in their own pocket  (count_found)
+- [x] 137. A hole in the roof is found by whoever sleeps under it  (roof_hole)
+- [x] 138. Spring cleaning: things come to light from people who are gone  (cleaning, cleaning2)
+- [x] 139. A room that was forgotten behind boxes  (room)
+- [x] 140. Somebody builds something badly and proudly, and it is left standing  (built_badly)
+
+## Evenings and nights
+
+- [x] 141. Two who cannot sleep meet in the kitchen  (sleepless)
+- [x] 142. Somebody walks in their sleep, and there is a bell on the door for it  (sleepwalk, sleepwalk2)
+- [x] 143. A candle in one window every night, and for whom it is  (candle)
+- [x] 144. A story told in parts over a week  (tale1, tale2, tale3)
+- [x] 145. Whoever wakes from a bad dream checks that the others are breathing  (breathing)
+- [x] 146. A card game in which the stake is the worst chore  (chore_cards)
+- [x] 147. Somebody practises with the blade when they believe to be alone  (alone_blade)
+- [x] 148. Snoring, and the boot that is thrown  (snoring)
+- [x] 149. The night watch writes one line into a book for the next one  (watch_book)
+- [x] 150. A blanket laid over somebody who fell asleep at the table  (blanket)
+- [x] 151. A night with a strange light over the Tower, and everybody stands outside  (light)
+- [x] 152. Secret baking, and the smell that gives it away  (baking)
+- [x] 153. Somebody hums the tune of someone who died, and stops when noticed  (hum)
+- [x] 154. Two beds pushed together, and nobody says anything about it  (two_beds)
+- [x] 155. A quarrel in whispers that everybody hears  (whispers)
+- [x] 156. The first night of a newcomer: who shows them where the water is  (first_night)
+- [x] 157. The last night before a boss: who does what  (before_boss)
+- [x] 158. Somebody sharpens everybody's blade because they cannot sit still  (sharpens)
+- [x] 159. A star one of them has given a name to  (star)
+- [x] 160. Someone tells you something at night that they will not repeat by day  (night_word)
+
+## Friendship
+
+- [~] 161. Two friends swap one piece of their gear for a floor  (swap, swap_back; only a scene so far)
+- [x] 162. A handshake only two of them have  (handshake)
+- [x] 163. One always carries what the other forgets  (forgets)
+- [x] 164. Somebody lies for a friend, and you find out  (event covers_for)
+- [x] 165. A friend tells you that another is doing worse than they say  (event worse_than_said)
+- [x] 166. Two who met on the stairs on their first day keep that day  (first_day)
+- [ ] 167. An old debt between friends is paid on a floor
+- [x] 168. Somebody learns a craft only because a friend has it  (craft_friend)
+- [x] 169. A friendship ends slowly: fewer suppers at one table  (apart1)
+- [x] 170. And begins again over something small  (apart2)
+- [x] 171. Three friends, and one of them is the third  (third, third2)
+- [x] 172. Somebody writes a friend's letter because they cannot write  (writes_for)
+- [x] 173. A bet that has been running for a month  (bet1, bet2)
+- [ ] 174. Friends finish each other's sentences in the notes of a fight
+- [x] 175. One eats what the other leaves  (leaves)
+- [~] 176. A friend keeps the squad waiting for somebody who is late  (waits; only a scene so far)
+- [x] 177. Somebody is proud of a friend's work and shows it to visitors  (proud)
+- [x] 178. Two have the same joke for everything, and it wears out  (joke1, joke2)
+- [x] 179. Somebody gives up their place in a squad for a friend  (event gives_place)
+- [x] 180. A friend asks you not to send the other up for a while  (event keep_down)
+
+## Trouble between people
+
+- [x] 181. Somebody borrowed without asking  (borrowed)
+- [x] 182. A wrong accusation, and the silence after it is cleared up  (accused, accused2)
+- [x] 183. Two want the same bed by the window  (window_bed)
+- [x] 184. One who works less, and the one who has counted  (counted)
+- [x] 185. A joke that went too far, and who did not laugh  (joke_far)
+- [x] 186. Somebody takes credit for a blow that was another's  (credit)
+- [x] 187. Gossip that grows at every table, until it reaches you  (gossip, event rumour_grown)
+- [x] 188. A fight over how loud one may be at night  (loud)
+- [x] 189. A promise between two was forgotten by one  (promise, promise2)
+- [~] 190. Somebody was left behind for a moment on a floor, and remembers who looked back  (looked_back; only a scene so far)
+- [x] 191. Two cooks  (two_cooks)
+- [x] 192. Somebody is always right, and it is hard to bear  (right)
+- [x] 193. A present that hurt  (present, present2)
+- [~] 194. One refuses to stand watch with another  (no_watch; only a scene so far)
+- [x] 195. An apology that is not accepted  (not_accepted)
+- [x] 196. And one that is accepted years of the calendar later  (accepted)
+- [~] 197. Somebody moves out of the dormitory into the barn for a week  (moves_out; only a scene so far)
+- [~] 198. Two who do not speak pass messages through a third  (messages; only a scene so far)
+- [x] 199. A quarrel stops at once because the bell rings  (bell_stops)
+- [x] 200. Somebody asks you to decide, and both will remember how  (event you_decide)
+
+## Skills and learning
+
+- [x] 201. Somebody reads aloud while learning to read  (reads)
+- [x] 202. A pupil does it differently from the master and better  (pupil_better)
+- [x] 203. Mistakes of beginners are kept on a shelf in the smithy  (mistakes)
+- [x] 204. A master who cannot explain what the hands do  (cannot_say)
+- [ ] 205. A test piece at the end of an apprenticeship, seen on the wall
+- [x] 206. Two learn from each other at the same time  (both_learn)
+- [x] 207. A book is written from what one person knows, before they go up  (writes_down)
+- [x] 208. Somebody unlearns a bad habit, over weeks  (habit, habit2)
+- [x] 209. Training with wooden blades, and the count kept in chalk  (chalk)
+- [x] 210. A trick learned from an enemy  (enemy_trick)
+- [x] 211. One who learns only by watching, and sits by the yard for it  (watches)
+- [ ] 212. A hand too hurt for the old craft finds another
+- [x] 213. Somebody trains the wrong thing with great zeal  (wrong_zeal)
+- [x] 214. Lessons in the rain, because floors have rain too  (rain_lesson)
+- [x] 215. The squad practises carrying each other  (carry_drill)
+- [x] 216. A lesson about when to run  (run_lesson)
+- [x] 217. Somebody knows a cure from home, and it even helps  (home_cure)
+- [x] 218. A craftsman refuses to hand over bad work  (bad_work)
+- [x] 219. A skill that is only found out by accident  (found_skill)
+- [x] 220. An old one teaches with a stick and never touches anybody  (stick)
+
+## Leading them
+
+- [~] 221. A council at the fire before a hard floor: three opinions, and one of them wrong  (council; only a scene so far)
+- [ ] 222. You can say that you do not know
+- [ ] 223. A standing order is written on the board and can be crossed out by a brave one
+- [~] 224. Somebody volunteers, and it is the wrong one  (volunteer; only a scene so far)
+- [ ] 225. You are asked who stays at home, and why
+- [ ] 226. One asks to go instead of another
+- [~] 227. A plan drawn in the sand with pebbles for people  (sand_plan; only a scene so far)
+- [ ] 228. Whoever drew the plan is asked about it afterwards
+- [ ] 229. Orders in a hurry are sometimes understood wrongly, and it is shown how
+- [ ] 230. A deputy whom they choose themselves
+- [~] 231. A vote about something small, and its result counts  (vote; only a scene so far)
+- [~] 232. A rest day, asked for by the one who never rests  (rest_day; only a scene so far)
+- [ ] 233. You may put somebody in charge of a thing they are afraid of
+- [ ] 234. Praise in front of all, or in private: it matters to whom
+- [ ] 235. A rebuke is heard by everybody in the next room
+- [ ] 236. Somebody asks for a harder task
+- [ ] 237. You can take back an order before it is carried out, and they saw you do it
+- [ ] 238. A hero tells you which order was good
+- [~] 239. Somebody keeps every note you ever sent them  (keeps_notes; only a scene so far)
+- [~] 240. One does what you would have ordered before you ordered it  (ahead; only a scene so far)
+
+## Wounds and healing
+
+- [x] 241. A scar with a story that changes each time it is told  (scar_story)
+- [x] 242. A crutch leaning on the door, and the day it is no longer needed  (crutch)
+- [~] 243. Somebody hides a wound, and a friend notices the limp  (limp; only a scene so far)
+- [x] 244. Bandages washed and hung on a line  (bandages)
+- [x] 245. A tooth is pulled, and everybody helps too much  (tooth)
+- [ ] 246. Fever talk, in which somebody says what they never would
+- [ ] 247. Two patients who become friends because there is nothing else to do
+- [~] 248. The healer who is ill themselves  (nurse_ill; only a scene so far)
+- [ ] 249. A splint made from the shaft of a broken spear
+- [~] 250. Somebody learns to hold a cup with the other hand  (other_hand; only a scene so far)
+- [ ] 251. An eye patch, and the first stairs with it
+- [ ] 252. A bed in the infirmary with a view, and who gets it
+- [x] 253. Bitter medicine, and the face made at it  (medicine)
+- [x] 254. One who gets up too early and has to go back  (too_early)
+- [x] 255. Whoever was nursed by somebody brings them soup weeks later  (soup_back)
+- [ ] 256. A hand that does not close any more, and a strap the smith makes for it
+- [ ] 257. Herbs from a floor that help only if they are fresh
+- [x] 258. Somebody faints at blood, of all people the big one  (faints)
+- [x] 259. A wound that aches before rain, and is right more often than the sky  (knee)
+- [ ] 260. The healer's list of those who did not make it, kept in a drawer
+
+## Remembering
+
+- [ ] 261. A lantern for each floor somebody died on, lit when a squad passes
+- [~] 262. A tree planted for somebody, and it grows over the seasons  (tree; only a scene so far)
+- [x] 263. The dead are still counted by mistake when bread is cut  (one_too_many)
+- [x] 264. Their handwriting on a jar  (jar)
+- [x] 265. Somebody is called by a dead one's name, and nobody corrects it  (wrong_name)
+- [~] 266. A dance that two did, now danced by one  (dance_one; only a scene so far)
+- [ ] 267. On the floor where it happened somebody puts down a stone every time
+- [x] 268. Somebody finishes a sentence the way the other would have  (finishes)
+- [ ] 269. A box of things for the family that does not exist any more
+- [x] 270. Somebody forgets their voice, and says so  (voice)
+- [x] 271. A recipe nobody gets right since then  (recipe)
+- [x] 272. Whoever was not there asks those who were  (was_not_there)
+- [ ] 273. A day on which nobody goes up, by agreement
+- [ ] 274. Names carved into the handle of the first spear
+- [x] 275. Somebody dreams of them and tells only the good part  (good_dream)
+- [x] 276. The shoes by the door that are finally moved  (shoes_moved)
+- [x] 277. A newcomer who laughs like somebody who is gone  (laughs_like)
+- [~] 278. Their bird still comes to the window  (bird; only a scene so far)
+- [x] 279. A quiet toast with one cup too many  (toast)
+- [x] 280. The oldest stone is cleaned by somebody who never knew them  (old_stone)
+
+## Village and neighbours
+
+- [x] 281. A child at the gate who wants to see a hero up close  (child)
+- [ ] 282. Somebody in the village builds a fence because of you
+- [ ] 283. A wedding in the village, and two of yours are asked to dance
+- [~] 284. The miller and your cook exchange insults and flour  (miller; only a scene so far)
+- [x] 285. A rumour about your house that is far more exciting than the truth  (rumour_out)
+- [x] 286. A neighbour asks for a door to be repaired, and pays with eggs  (eggs)
+- [ ] 287. A funeral in the village, and who of yours goes
+- [ ] 288. The village names a lane after something you did
+- [x] 289. A thief from the village, twelve years old  (young_thief)
+- [ ] 290. Market day with a stand of your own
+- [x] 291. Somebody from the village wants to join, and should not  (joins)
+- [ ] 292. A flood below, and your people with shovels
+- [x] 293. A travelling barber with news from other houses  (barber)
+- [x] 294. A letter for somebody who left long ago  (old_letter)
+- [~] 295. An old soldier sits on your wall and comments on the training  (old_soldier; only a scene so far)
+- [ ] 296. The village closes its shutters when a squad goes up, and opens them for the one that returns
+- [x] 297. Two of your people are seen in the village more often than needed  (seen_often)
+- [ ] 298. A cow is given to the house as thanks, and now it is there
+- [x] 299. Somebody paints the Tower and sells the picture  (painted_tower)
+- [~] 300. The bell in the village answers yours  (bell_answers; only a scene so far)
+
+## Weather and seasons
+
+- [x] 301. The first warm day, and nobody is where they should be  (warm_day)
+- [ ] 302. Fog so thick that a rope leads to the washhouse
+- [~] 303. A storm takes one roof, always the one nobody wanted to repair  (storm_roof; only a scene so far)
+- [ ] 304. Heat: work moves into the evening
+- [x] 305. Frost flowers on the window, drawn on by a finger  (frost_flowers)
+- [~] 306. Mud season, and boards laid across the yard  (mud; only a scene so far)
+- [ ] 307. A dry spell, and the well is a topic
+- [x] 308. Leaves are swept into a heap, and somebody jumps into it  (leaves_heap)
+- [~] 309. Snow shows who walked where last night  (tracks; only a scene so far)
+- [~] 310. A rainbow, and one of them has never seen one  (rainbow; only a scene so far)
+- [ ] 311. Hail in the middle of a burial
+- [x] 312. Ice on the steps, and ash strewn by whoever fell first  (ash_steps)
+- [x] 313. A night so clear that the top of the Tower nearly shows  (clear_top)
+- [~] 314. Birds leave, and one of them stays  (one_bird; only a scene so far)
+- [x] 315. The first strawberries, counted exactly  (strawberries)
+- [x] 316. Wind that slams the same door until it is wedged  (slamming)
+- [ ] 317. A wet summer, and everything smells of wool
+- [ ] 318. The shortest day, with every lamp lit
+- [x] 319. Somebody can smell snow a day before  (smells_snow)
+- [ ] 320. The same tree in four pictures over the year
+
+## Economy and craft
+
+- [ ] 321. A commission from the village with a date
+- [ ] 322. Scrap sorted into what is good enough and what is honest
+- [x] 323. A mistake in the order brings forty buttons  (buttons)
+- [~] 324. A thing made for one person, with their measure  (measure, measure2; only a scene so far)
+- [ ] 325. Worn tools work slower, and who keeps theirs sharp
+- [~] 326. Something is made twice because the first went to a friend  (twice_made; only a scene so far)
+- [~] 327. A craftsman signs their work with a small mark, and it is found on the dead  (maker_mark; only a scene so far)
+- [ ] 328. Repair costs less than new, and looks like it
+- [~] 329. Whoever mends armour finds out what its owner is silent about  (mender; only a scene so far)
+- [ ] 330. A barter day without coin
+- [~] 331. One good piece of steel, and three who have plans for it  (one_steel; only a scene so far)
+- [ ] 332. The cook asks for a pot instead of a sword
+- [x] 333. Soap  (soap)
+- [ ] 334. A cellar that keeps things cold, dug by those who lost a bet
+- [ ] 335. Surplus can be given away, and is remembered
+- [ ] 336. An honest price, and a trader who is surprised
+- [x] 337. A batch goes wrong, and everybody eats it for three days  (batch)
+- [ ] 338. A loan from another house, and the letter when it is due
+- [x] 339. Candles are counted in winter  (candle_count)
+- [~] 340. Somebody invents a tool for one single job  (one_job; only a scene so far)
+
+## The interface
+
+- [ ] 341. The page of a hero opens at what changed since you last looked
+- [ ] 342. A thumb held on a name shows who they are close to
+- [ ] 343. A small ink blot where something waits, and it dries after you have looked
+- [ ] 344. The day as a strip along the edge that one can pull back to see what happened
+- [ ] 345. One button that finds whoever needs you most
+- [ ] 346. Numbers that changed are underlined by hand
+- [ ] 347. Lists remember how you sorted them
+- [ ] 348. A tap on a place says who is on their way there
+- [ ] 349. Squads have a crest you put together from found signs
+- [ ] 350. A hero's page can be pinned to the edge during a day
+- [ ] 351. Compare before and after a change of gear on the figure itself
+- [ ] 352. Long texts can be read aloud by the system's own voice
+- [ ] 353. Empty pages say what would fill them
+- [ ] 354. The last three things you did are under a long press on back
+- [ ] 355. A quiet mode that hides everything but the yard
+- [ ] 356. Text of a letter in the hand of the one who wrote it, and plain at a tap
+- [ ] 357. An order can be dragged from person to person
+- [ ] 358. Warnings are sorted by how soon and not by how red
+- [ ] 359. One page for everything that ends today
+- [ ] 360. A search that understands the cook and the one with the scar
+
+## The Tower itself
+
+- [ ] 361. At certain hours the stairs are warm
+- [ ] 362. The count of steps between two floors is never quite the same
+- [ ] 363. A floor that was loud is silent the next time
+- [ ] 364. Marks on the wall in the height of a child
+- [ ] 365. Every tenth floor has a window, and it shows the house from a wrong side
+- [ ] 366. Dust without any footprint, and then one
+- [ ] 367. A draught from above smells of bread
+- [ ] 368. Somebody swept here
+- [ ] 369. A door that was not there on the way up
+- [ ] 370. The Tower is a little taller after a death
+- [ ] 371. Doors are numbered by somebody who made one mistake
+- [ ] 372. A bench on the stairs, worn by use
+- [ ] 373. Light under a door that is a wall
+- [ ] 374. Steps from above that stop when yours stop
+- [ ] 375. A handrail is repaired overnight
+- [ ] 376. A floor where the lamp was lit before you came
+- [ ] 377. A chalk line which everybody crosses on the left
+- [ ] 378. Something falls past the window, slowly
+- [ ] 379. A cup, still wet
+- [ ] 380. On the way back, the squad is counted by somebody else, aloud
+
+## Other houses
+
+- [ ] 381. A flag seen on the other side of a floor
+- [ ] 382. A house that lost everybody, and its lights are still on
+- [ ] 383. An exchange of cooks for a week
+- [ ] 384. A rival who sends flowers after a death
+- [ ] 385. A duel of training blades between two houses
+- [ ] 386. Somebody from another house stays the night and talks too much
+- [ ] 387. A map from them with one floor left out on purpose
+- [ ] 388. A joint supper on neutral ground
+- [ ] 389. A house that never lost anybody, and how
+- [ ] 390. Their dead on your floor, and you carry them back
+- [ ] 391. A letter sent to all houses by somebody who stopped
+- [ ] 392. A trade in which both believe to have won
+- [ ] 393. A song about you from another house, not a kind one
+- [ ] 394. One of yours has a friend over there
+- [ ] 395. A house that sends children's drawings
+- [ ] 396. Somebody asks for shelter from their own house
+- [ ] 397. An old agreement found in a drawer
+- [ ] 398. A house that copies yours, down to the bench
+- [ ] 399. Signals with lamps over the valley in the evening
+- [ ] 400. A race to a floor that nobody wants to have won
+
+## Small games
+
+- [x] 401. Skipping stones in the pond, with a record on the wall  (stones)
+- [x] 402. Arm wrestling, and the small one who wins  (arm)
+- [x] 403. A dice game with rules from three peoples  (three_rules)
+- [x] 404. Throwing horseshoes, badly  (horseshoes)
+- [x] 405. Guessing the soup  (soup)
+- [x] 406. Who can stand on one leg longest, in armour  (one_leg)
+- [x] 407. A kite, and the one day with the right wind  (kite)
+- [x] 408. A snowball fight that begins without anybody having thrown  (snowball)
+- [x] 409. Shadow figures on the dormitory wall  (shadows)
+- [x] 410. Hide and seek with somebody very good at it  (hide)
+- [x] 411. A race across the yard with full bowls  (bowl_race)
+- [x] 412. A board game carved from a floor's finds  (board_game)
+- [x] 413. Riddles at supper, one a day, answered the next  (riddle1, riddle2)
+- [x] 414. A target made from an old door  (old_door)
+- [x] 415. Fishing, without a fish  (fishing)
+- [x] 416. Carving the same animal, and nobody can tell which  (carving)
+- [x] 417. Juggling apples until the cook comes  (juggling)
+- [x] 418. A bet on when it will rain  (rain_bet)
+- [x] 419. Tug of war between night watch and early risers  (tug)
+- [~] 420. A puppet play about the last floor, with one of you in it  (puppets; only a scene so far)
+
+## Camera, light and ink
+
+- [ ] 421. The sun goes round, and shadows of the Tower cross the yard like a clock
+- [ ] 422. Breath in the cold, one by one
+- [ ] 423. Wet stone after rain, and how it dries from the middle
+- [ ] 424. Ink lines get thicker in a moment of fear
+- [ ] 425. Colour drains at the edge when somebody is close to death
+- [ ] 426. A lamp carried through the yard at night lights faces as it passes
+- [ ] 427. Steam from the kitchen in the morning light
+- [ ] 428. Dust in a beam of light in the old hall
+- [ ] 429. A silhouette fight against fire, once in a while
+- [ ] 430. Hands in close-up when something is given to somebody
+- [ ] 431. The camera stays a breath longer on whoever is left standing
+- [ ] 432. Reflections in puddles of those who walk past
+- [ ] 433. Snow on shoulders that melts indoors
+- [ ] 434. Firelight that flickers on both who talk, and only on them
+- [ ] 435. A wide picture from the wall at the end of every tenth day
+- [ ] 436. Cloth that hangs to dry moves in the same wind as the flag
+- [ ] 437. Sparks from the smithy drift over the roof at night
+- [ ] 438. A drawn page closes over the last second of a lost floor
+- [ ] 439. Morning colours differ with the land the house stands in
+- [ ] 440. The first step of a squad through the door, seen from inside
+
+## Sound of a place
+
+- [ ] 441. Each person has steps one can tell apart with closed eyes
+- [ ] 442. The well chain, and how far it goes down in a dry summer
+- [ ] 443. Rain on each kind of roof
+- [ ] 444. A floor is heard before it is seen
+- [ ] 445. Somebody drops a pan, and everybody stops
+- [ ] 446. The echo says how large a dark room is
+- [ ] 447. Wind in an empty dormitory
+- [ ] 448. Wood that works in the cold at night
+- [ ] 449. A tune whistled by one is taken up by another
+- [ ] 450. Armour being taken off, piece by piece
+- [ ] 451. Chalk on the board when a name goes up
+- [ ] 452. A door closed gently, and one that is not
+- [ ] 453. The smithy's beat changes with who is at the anvil
+- [ ] 454. Crickets stop where somebody walks
+- [ ] 455. The sound of the gate for a squad that is complete, and another one
+- [ ] 456. A page being turned by somebody who cannot sleep
+- [ ] 457. Snow makes everything near
+- [ ] 458. Boiling water, a second before the lid
+- [ ] 459. Distant thunder on a floor without sky
+- [ ] 460. Quiet after the last guest has gone
+
+## Endings of days
+
+- [x] 461. One picture of the day is drawn, and you may keep it  (drawn)
+- [x] 462. The day is named by what happened: the day of the two pots  (HouseBook)
+- [x] 463. Somebody says what the best thing today was, and it is small  (best_thing)
+- [~] 464. The gate is barred by another person every evening  (bars_gate; only a scene so far)
+- [x] 465. A line by the newest about what they do not yet understand  (newest_line)
+- [x] 466. Lights go out one by one, in an order one gets to know  (lights_out)
+- [x] 467. What tomorrow could be, in one sentence  (tomorrow_line)
+- [x] 468. Somebody is still up, and you can send them to bed  (event still_up)
+- [x] 469. A tally of laughter  (laughs)
+- [x] 470. The day on which nothing happened, and that is noted too  (nothing)
+- [x] 471. Who was not seen today  (not_seen)
+- [x] 472. A wish said aloud by somebody who believes to be alone  (wish)
+- [x] 473. The log of the watch in the morning  (watch_book)
+- [x] 474. A day can be read again years later, as it was written down  (HouseBook)
+- [x] 475. An evening on which all are at one table, and it is noticed  (one_table)
+- [x] 476. The first evening after a loss is shorter  (short_evening)
+- [x] 477. Somebody counts days since something, on the door frame  (doorframe)
+- [x] 478. What the weather will do, by the one whose knee knows  (knee)
+- [~] 479. The lamp at the gate stays on for whoever is out  (gate_lamp; only a scene so far)
+- [x] 480. Good night, said by a different one each time  (good_night)
+
+## Long arcs of a house
+
+- [ ] 481. A wall gets built over a whole year, by everybody who ever lived there
+- [ ] 482. A child of the village grows up and becomes the smith's apprentice
+- [ ] 483. The house has a smell that visitors mention
+- [ ] 484. An old quarrel turns into the house's favourite story
+- [ ] 485. One craft dies out, and somebody brings it back from a book
+- [ ] 486. A saying of somebody dead is used by people who never met them
+- [ ] 487. The first bench is replaced, and there is resistance
+- [ ] 488. A tradition begins by accident and is kept without knowing why
+- [ ] 489. The house gets a name from others before it gives itself one
+- [ ] 490. A crack in the yard is filled with something from every floor
+- [ ] 491. Somebody leaves and comes back a year later, different
+- [ ] 492. The handwriting in the log changes over the volumes
+- [ ] 493. A feud with a goose
+- [ ] 494. The oldest in the house is suddenly the one who was youngest
+- [ ] 495. A stair is worn on one side only
+- [ ] 496. A debt to the house is paid by somebody's friend
+- [ ] 497. Ten years in one picture, drawn by one hand
+- [ ] 498. The bell is recast from weapons of those who no longer need them
+- [ ] 499. A hero writes the rules of the house as they really are
+- [ ] 500. One evening everybody is there who can be, and nobody called them
+
+## Order of work
+
+1. What is a moment at home with words and a place: The house by day, Evenings and nights, Small games, Friendship, Trouble between people, Endings of days. One engine for all, and then mostly writing.
+2. Peoples and cultures, Fights between styles.
+3. Enemies who are somebody, Creatures, Floors that ask something, Finds, The Tower itself.
+4. Wounds, Remembering, Skills, Leading, Village, Weather, Economy, Other houses, Long arcs.
+5. Interface, Camera light and ink, Sound: a few with every batch.

@@ -2669,7 +2669,7 @@ func _draw_structures() -> void:
 ## What nobody was told about, from the moment it can be seen: smoke and fire, or dust.
 func _draw_surprise() -> void:
 	var q: Dictionary = Surprise.of(sim)
-	if q.is_empty() or q["state"] == "done" and q["kind"] != "house" or place.unseen.at(q["at"]) < 0.4:
+	if q.is_empty() or q["state"] == "done" and q["kind"] != "house" and not Surprise.row(sim).has("shows") or place.unseen.at(q["at"]) < 0.4:
 		return
 	var at: Vector3 = to3(q["at"])
 	match q["kind"]:
@@ -2691,6 +2691,18 @@ func _draw_surprise() -> void:
 		"deserter":
 			marks.disc(at, 0.7, Color("c4b5fd", 0.5), 5)
 			fx.hold(Fx.SPARK, at + Vector3(0, 1.4, 0), Vector2.ONE * 0.8, Color("c4b5fd"), fmod(_age * 0.6, 1.0))
+		_ when Surprise.row(sim).has("shows"):
+			if not _built.has("surprise"):
+				var kit: ArenaKit = ArenaKit.new()
+				for p: Array in Surprise.row(sim)["shows"]:
+					kit.piece(p[0], Vector3(p[1], 0, p[2]), p[3], Vector3.ONE * float(p[4]))
+				var n: MeshInstance3D = kit.node()
+				n.material_override = place.prop_material()
+				n.position = at
+				add_child(n)
+				_built["surprise"] = n
+			if q["state"] != "done":
+				marks.disc(at, 1.6, Color("f2c27a", 0.35 + 0.1 * sin(_age * 2.5)), 5)
 		_:
 			if fmod(_age, 0.35) < get_process_delta_time():
 				_dust((q["at"] as Vector2) + Vector2.from_angle(_age * 7.0) * 1.4, 5, 1.2, 1.0)

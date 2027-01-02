@@ -6,6 +6,8 @@ class_name ChroniclePage extends Control
 
 signal closed()
 
+var called: String = "Chronicle"
+
 const FACE: Vector2 = Vector2(56, 58)
 const FADED: Color = Color("6b5548")
 
@@ -26,7 +28,7 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	theme = UiKit.theme()
-	var title: Label = UiKit.label("Chronicle", 30, UiKit.SEPIA, "quote")
+	var title: Label = UiKit.label(called, 30, UiKit.SEPIA, "quote")
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	UiKit.grow(title)

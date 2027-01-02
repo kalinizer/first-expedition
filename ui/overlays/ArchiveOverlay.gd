@@ -750,6 +750,8 @@ func _log() -> void:
 	var notes: Array[Dictionary] = GameState.session.notes
 	if notes.is_empty():
 		_content.add_child(UiKit.para("Nothing has happened yet. It will.", 15, UiKit.FAINT))
+	if not Scenes.book(GameState.session).is_empty():
+		_content.add_child(UiKit.button("The house book", "", func() -> void: HouseBook.read_on(self)))
 	for i: int in range(notes.size() - 1, -1, -1):
 		var when: Label = UiKit.label(notes[i]["at"], 15, UiKit.FAINT, "mono")
 		when.custom_minimum_size.x = 100

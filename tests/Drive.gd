@@ -231,6 +231,36 @@ func _step(t: String, gs: Node) -> void:
 				_main.camera.snap()
 				await process_frame
 			print("OVER ", raid.in_it(1).size(), " ", raid.outcome)
+		"scene":                        # scene <key>: that moment happens now, and the camera goes there
+			var s: Variant = gs.session
+			var scenes: Variant = load("res://core/ai/Scenes.gd")
+			var who: Array = []
+			for h: Variant in s.heroes.slice(0, (scenes.row(w[1])["who"] as Array).size()):
+				h.activity = "Lounge"
+				who.append(h.hero_id)
+			scenes._play(s, w[1], who, load("res://core/rng/DeterministicStream.gd").new(7))
+			_main.crowd._look_around(s)
+			_main.crowd.settle()
+			await _frames(3)
+			await _at_place(scenes.row(w[1])["at"], 60)
+		"place":                        # place <gate|well|graves|lamp>: the camera looks at it
+			await _at_place(w[1], 60)
+		"met":                          # met <kind>: what the squad comes upon, a few steps before them
+			var met: Variant = load("res://core/combat/Surprise.gd")
+			var r: Variant = gs.session.raid
+			r.tour.erase("surprise")
+			met.put(r, w[1], load("res://core/rng/DeterministicStream.gd").new(3))
+			var q: Dictionary = met.of(r)
+			print("MET ", q)
+			for foe: Variant in r.in_it(1):
+				foe.gone = true
+			for u: Variant in r.in_it(0):
+				u.pos = r.bp.land.beside((q["at"] as Vector2) + Vector2(-3, 1), q["at"])
+			r.quiet = 5.0
+			for i: int in 90:
+				_main.camera.goal_focus = Vector3(q["at"].x, 0.5, q["at"].y)
+				_main.camera.snap()
+				await process_frame
 		"zoom":
 			_main.camera.zoom_by(float(w[1]))
 		"do":
@@ -420,3 +450,18 @@ func _press(text: String) -> void:
 			await _touch_tap(b.get_global_rect().get_center() * root.content_scale_factor)
 			return
 	printerr("No button: ", text)
+
+
+func _at_place(what: String, frames: int) -> void:
+	var view: Variant = load("res://render/citadel/HouseholdView.gd")
+	var at: Vector3 = view.PLACES.get(what, Vector3.INF)
+	if what == "fire":
+		at = load("res://render/citadel/HomeLife.gd")._seats()[0][0]
+	for f: Dictionary in view.FOLK:
+		if str(f["piece"]).ends_with("_" + what):
+			at = f["at"]
+	print("PLACE ", what, " ", at)
+	for i: int in frames:
+		_main.camera.goal_focus = at
+		_main.camera.snap()
+		await process_frame

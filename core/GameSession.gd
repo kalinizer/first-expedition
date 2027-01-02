@@ -96,6 +96,7 @@ var worlds: Dictionary = {}
 var home: Dictionary = {}                 # see HomeWorld.gd
 var world: Dictionary = {}                # see OneWorld.gd; empty in accounts whose people come from many worlds
 
+var peopled: bool = false                # its people decide which weapons are common. Not in saves from before build 30, see Peoples.arm
 var one_world: bool = true                # everybody comes from the seed's own world. False only in older saves
 var lived: bool = false                  # its world has a history that can be found out. Only accounts that began with one. See Annals.gd
 var mornings: Dictionary = {}            # what they get up early for, see Mornings.gd
@@ -154,6 +155,7 @@ static func create(seed_value: int, diff: String, whole: bool = true) -> GameSes
 static func begin(seed_value: int, diff: String) -> GameSession:
 	var s: GameSession = GameSession.create(seed_value, WorldRank.of(seed_value) if diff == "" else diff)
 	s.rank_hidden = diff == ""
+	Peoples.arm(s)
 	HomeDimension.begin(s)
 	OneWorld.begin(s)
 	WhyUs.begin(s)
@@ -3770,6 +3772,7 @@ func advance_hour() -> void:
 	Household.hour(self)
 	Week.hour(self)
 	SmallWorks.hour(self)
+	Scenes.hour(self)
 	Earlier.hour(self)
 	Regard.hour(self)
 	note_openings()
@@ -4337,7 +4340,7 @@ func to_dict() -> Dictionary:
 	return {
 		"root": root, "difficulty": difficulty, "clock": clock.to_dict(), "citadel": citadel.to_dict(), "bonds": bonds.to_dict(),
 		"memorial": memorial.to_dict(), "heroes": people, "cursors": cursors.duplicate(), "taken_names": taken_names.duplicate(),
-		"one_world": one_world, "rivals": rivals.duplicate(true), "salin": salin.duplicate(true), "vows": vows.duplicate(true), "echoes": echoes.duplicate(true), "testroom": testroom.duplicate(true), "tower_air": tower_air, "maps": maps, "lived": lived, "lore": lore.duplicate(true), "offer": offer.duplicate(true), "taken": taken.duplicate(true), "caches": caches.duplicate(true), "trodden": trodden.duplicate(true), "parleys": parleys.duplicate(true), "pairs": pairs.duplicate(true), "recipes": recipes.duplicate(true), "wishes": wishes.duplicate(true), "mesh": mesh.duplicate(true), "wild": wild.duplicate(true), "market": market.duplicate(true), "mastery": mastery.duplicate(true), "bosses": bosses.duplicate(true), "ambitions": ambitions.duplicate(true), "rift": rift.duplicate(true), "book": book.duplicate(true), "ending": ending.duplicate(true), "course": course.duplicate(true), "star_news": star_news.duplicate(), "watched": watched.duplicate(true), "accounts": accounts.duplicate(true), "mornings": mornings.duplicate(true), "hearth": hearth.duplicate(true), "beds": beds.duplicate(true), "floors_cleared": floors_cleared, "renown": renown, "opened": opened.duplicate(), "mourning": mourning.duplicate(), "grief_for": grief_for.duplicate(true), "collapsed": collapsed.duplicate(),
+		"one_world": one_world, "peopled": peopled, "rivals": rivals.duplicate(true), "salin": salin.duplicate(true), "vows": vows.duplicate(true), "echoes": echoes.duplicate(true), "testroom": testroom.duplicate(true), "tower_air": tower_air, "maps": maps, "lived": lived, "lore": lore.duplicate(true), "offer": offer.duplicate(true), "taken": taken.duplicate(true), "caches": caches.duplicate(true), "trodden": trodden.duplicate(true), "parleys": parleys.duplicate(true), "pairs": pairs.duplicate(true), "recipes": recipes.duplicate(true), "wishes": wishes.duplicate(true), "mesh": mesh.duplicate(true), "wild": wild.duplicate(true), "market": market.duplicate(true), "mastery": mastery.duplicate(true), "bosses": bosses.duplicate(true), "ambitions": ambitions.duplicate(true), "rift": rift.duplicate(true), "book": book.duplicate(true), "ending": ending.duplicate(true), "course": course.duplicate(true), "star_news": star_news.duplicate(), "watched": watched.duplicate(true), "accounts": accounts.duplicate(true), "mornings": mornings.duplicate(true), "hearth": hearth.duplicate(true), "beds": beds.duplicate(true), "floors_cleared": floors_cleared, "renown": renown, "opened": opened.duplicate(), "mourning": mourning.duplicate(), "grief_for": grief_for.duplicate(true), "collapsed": collapsed.duplicate(),
 		"notes": notes.duplicate(true), "raid": raid.to_dict() if raid != null else {}, "raid_squad": raid_squad.duplicate(),
 		"raid_start": raid_start.duplicate(true), "report": report.duplicate(true), "decision": decision.duplicate(true),
 		"trial": trial.duplicate(true), "ruins": ruins.duplicate(true), "mock": mock.duplicate(true), "last_mock_day": last_mock_day,
@@ -4356,6 +4359,8 @@ func to_dict() -> Dictionary:
 
 static func from_dict(d: Dictionary) -> GameSession:
 	var s: GameSession = GameSession.create(d["root"], d["difficulty"], d.get("one_world", false))
+	if d.get("peopled", false) == true and s.one_world:
+		Peoples.arm(s)
 	s.tower_air = d.get("tower_air", false)
 	s.maps = d.get("maps", true)             # an older account has them from its next door on
 	s.lived = d.get("lived", false)

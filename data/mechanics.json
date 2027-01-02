@@ -72,7 +72,7 @@
   },
   "surprise": {
     "_note": "core/combat/Surprise.gd. chance: how many trips up an open floor have one. think: seconds until the one who leads decides. fit: health everybody needs for the first way then. options: hint stands on the button and has to say what the numbers do. takes: seconds. hurt: share of full health it costs whoever does it. gold: share of what the floor pays. bands: what is left of the two, 0 is gone. goal: health of the band at the goal.",
-    "on": true, "from_floor": 3, "chance": 0.3, "think": 12.0, "fit": 0.45,
+    "on": true, "from_floor": 3, "new": 24, "chance": 0.42, "think": 12.0, "fit": 0.45,
     "kinds": {
       "house": {
         "title": "A house on fire", "sees": "That one still burns. Listen. There is somebody in it.",

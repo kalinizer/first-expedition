@@ -3,11 +3,19 @@ class_name Surprise extends RefCounted
 ## fire with somebody in it, one of theirs who has had enough, two of their bands at each other. The squad stops and says what it sees, the
 ## Master chooses, and what every choice costs and brings is written on it. Whoever says nothing leaves it to the one who leads.
 ## It lies in sim.tour["surprise"]: {kind, room, at, state "far"|"open"|"doing"|"done", left, pick, by, bands: [no], half: the bad moment is over}.
-## Numbers and words: data/mechanics.json, "surprise".
+## Numbers and words: data/mechanics.json, "surprise", and everything that is no fight in data/met.json.
 
 
 static func table() -> Dictionary:
 	return Tables.table("mechanics")["surprise"]
+
+
+static func kind_row(kind: String) -> Dictionary:
+	return table()["kinds"][kind] if (table()["kinds"] as Dictionary).has(kind) else Tables.table("met")["kinds"][kind]
+
+
+static func kinds() -> Array:
+	return (table()["kinds"] as Dictionary).keys() + (Tables.table("met")["kinds"] as Dictionary).keys()
 
 
 static func of(sim: CombatSimulator) -> Dictionary:
@@ -15,11 +23,18 @@ static func of(sim: CombatSimulator) -> Dictionary:
 
 
 static func row(sim: CombatSimulator) -> Dictionary:
-	return table()["kinds"][of(sim)["kind"]]
+	return kind_row(of(sim)["kind"])
 
 
 static func options(sim: CombatSimulator) -> Array:
 	return row(sim)["options"]
+
+
+## The way they chose, and how it turned out where it could go either way: that was settled when the floor was laid.
+static func chosen(sim: CombatSimulator) -> Dictionary:
+	var o: Dictionary = options(sim)[int(of(sim)["pick"])]
+	var other: Dictionary = o.get("or", {})
+	return o.merged(other, true) if not other.is_empty() and float(of(sim).get("luck", 1.0)) < float(other["odds"]) else o
 
 
 static func lay(s: GameSession, mission: String) -> void:
@@ -28,7 +43,13 @@ static func lay(s: GameSession, mission: String) -> void:
 		return
 	var rng: DeterministicStream = s._next_stream("SURPRISE")
 	if rng.chance(float(table()["chance"])):
-		put(sim, rng.pick((table()["kinds"] as Dictionary).keys()), rng)
+		var met: Array = s.hearth.get_or_add("met", [])          # the same thing does not stand at every second way
+		var can: Array = kinds().filter(func(k: String) -> bool: return not met.has(k) and (not kind_row(k).has("needs") or not s.memorial.fallen.is_empty()))
+		put(sim, rng.pick(can), rng)
+		if not of(sim).is_empty():
+			met.append(of(sim)["kind"])
+			while met.size() > int(table()["new"]):
+				met.pop_front()
 
 
 ## Beside the way to the goal, where they will come past.
@@ -49,7 +70,7 @@ static func put(sim: CombatSimulator, kind: String, rng: DeterministicStream) ->
 	if rooms.is_empty():
 		return
 	var room: int = rng.pick(rooms)
-	sim.tour["surprise"] = {"kind": kind, "room": room, "at": bp.land.sites[room], "state": "far", "left": 0.0, "pick": -1, "by": "", "bands": bands, "half": false}
+	sim.tour["surprise"] = {"kind": kind, "room": room, "at": bp.land.sites[room], "state": "far", "left": 0.0, "pick": -1, "by": "", "bands": bands, "half": false, "luck": rng.randf01()}
 
 
 ## Two bands who are busy with each other do not come for anybody while it is not decided.
@@ -82,7 +103,7 @@ static func tick(sim: CombatSimulator, dt: float) -> void:
 		if float(q["left"]) <= 0.0:
 			_choose(sim, _own_mind(sim), false)
 		return
-	var o: Dictionary = options(sim)[int(q["pick"])]
+	var o: Dictionary = chosen(sim)
 	if o.has("hurt"):                    # it costs whoever does it, never their life
 		var u: CombatUnit = _doer(sim)
 		if u != null and u.pos.distance_to(q["at"]) < 2.5:
@@ -142,7 +163,7 @@ static func _choose(sim: CombatSimulator, i: int, told: bool) -> void:
 	sim.events.append({"t": "callout", "kind": "look", "uid": u.uid, "text": str(o["says"])})
 	sim.timeline.append({"at": sim.time, "kind": "surprise", "hero": u.hero.hero_id, "name": u.label, "what": o["did"]})
 	if float(q["left"]) <= 0.0:
-		_done(sim, o)
+		_done(sim, chosen(sim))
 
 
 static func _done(sim: CombatSimulator, o: Dictionary) -> void:
@@ -152,6 +173,7 @@ static func _done(sim: CombatSimulator, o: Dictionary) -> void:
 		sim.tour["warned"] = true
 	for u: CombatUnit in sim.in_it(0):
 		u.hero.add_stress(float(o.get("stress", 0.0)))
+		u.hp = minf(u.max_hp, u.hp + u.max_hp * float(o.get("heal", 0.0)))
 	var worn: Dictionary = sim.tour.get_or_add("bands", {})
 	var all: Array[Dictionary] = sim.bp.enemy_squad_definitions
 	for i: int in (q["bands"] as Array).size():
@@ -181,7 +203,7 @@ static func worn(sim: CombatSimulator, w: Dictionary) -> float:
 ## Where they stand meanwhile. INF when they are there.
 static func place(sim: CombatSimulator, u: CombatUnit) -> Vector2:
 	var q: Dictionary = of(sim)
-	var o: Dictionary = options(sim)[int(q["pick"])] if q["state"] == "doing" else {}
+	var o: Dictionary = chosen(sim) if q["state"] == "doing" else {}
 	var near: float = 0.9 if o.has("hurt") and _doer(sim) == u else 4.0
 	if u.pos.distance_to(q["at"]) <= near:
 		sim._face(u, q["at"])
@@ -193,11 +215,11 @@ static func bring_home(s: GameSession, r: Dictionary) -> void:
 	var q: Dictionary = of(s.raid)
 	if q.is_empty() or q["state"] != "done" or s.raid.outcome == "wipe":
 		return
-	var o: Dictionary = options(s.raid)[int(q["pick"])]
+	var o: Dictionary = chosen(s.raid)
 	for k: String in ["gold", "rations"]:
 		if o.has(k):
 			var n: int = roundi(float(s.raid.bp.reward["gold"]) * float(o[k])) if k == "gold" else int(o[k])
-			s.citadel.set(k, s.citadel.get(k) + n)
+			s.citadel.set(k, maxf(0.0, s.citadel.get(k) + n))
 	s.renown += int(o.get("renown", 0))
 	if o.has("note"):
 		Reputation.note(s, str(o["note"]))

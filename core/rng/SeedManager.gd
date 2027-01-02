@@ -27,6 +27,7 @@ const STREAMS: Dictionary = {
 	"PEOPLE": 127,                             # by floor, 0 for the world itself: who built it. See Peoples
 	"TWIST": 122,                              # by floor: what is wrong with it beside who lives there. See Twists
 	"GOING": 121,                              # by hero: where they go through the last door. See GoingHome
+	"SCENE": 128,                              # by hour: small moments at home. See Scenes
 	"WORKS": 120,                              # by hour: small works, and old stories at the fire. See SmallWorks, Earlier
 	"SELVES": 123,                               # by person and day: small things between people. See data/selves.json
 	"LOSS": 114,                               # by person, place or dead: what loss leaves behind. See data/loss.json

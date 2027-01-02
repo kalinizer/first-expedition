@@ -130,6 +130,7 @@ static func seen(s: GameSession) -> Dictionary:
 	Household.add_seen(s, more)
 	Week.add_seen(s, more)
 	SmallWorks.add_seen(s, more)
+	Scenes.add_seen(s, more)
 	return out
 
 
@@ -142,6 +143,9 @@ static func page(s: GameSession, h: HeroData) -> Dictionary:
 static func spoken(s: GameSession, here: Dictionary) -> Array:
 	var night: Dictionary = s.hearth.get("night", {})
 	var t: int = s.clock.hour_of_day()
+	var scene: Array = Scenes.spoken(s)            # said one after the other, with nothing in between
+	if not scene.is_empty() and here.has(scene[0]["who"]) and here[scene[0]["who"]]["what"] == "scene":
+		return scene
 	if LobbyLife.night(t):
 		return (s.hearth.get("watch", {}) as Dictionary).get("lines", [])
 	var out: Array = Regard.spoken(s).duplicate()
