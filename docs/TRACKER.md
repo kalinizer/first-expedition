@@ -8,8 +8,8 @@ Audit of `docs/BUILD_LIST.md` against the code at commit `3a88ac2` (branch `agen
 
 | State | Count |
 |---|---|
-| done | 293 |
-| partly | 7 |
+| done | 294 |
+| partly | 6 |
 | missing | 5 |
 | blocked | 12 |
 | needs redesign | 0 |
@@ -346,7 +346,7 @@ All 25 are size S in BUILD_LIST and are `partly` here. The list says only what i
 | 291 | How catastrophe, liar and light fit together | done | data/why.json light.fit in the Archive once all three are known; x_light | 290 | core/world/MultiverseGenerator.gd, core/world/WhyUs.gd | Read the texts for the three; check they agree |
 | 292 | The door of Floor 30 answers whether it goes back, and the one who waited stands there | done | answer on the last page for each choice; whoever waited is there (WhyUs.at_the_door); x_light, x_ending | none | core/endgame/LastDoor.gd, ui/overlays/ArchiveOverlay.gd, core/endgame/ReverseHeavenQuest.gd | Win the Floor 30 boss; check the door answer and the waiting person |
 | 293 | One landmark and one trace of people on each floor; sound, colours, weather per land | done | Places.landmark, data/places.json landmarks (14 forms), render/arena/Landmark.gd, LandMap; x_places; seen in the client. Traces, colours, air and land sounds on every floor already | 214 | core/world/HomeDimension.gd, core/world/Lore.gd, render/world/WorldSkin.gd | Visit three floors; check landmark and trace |
-| 294 | Monsters in the same drawn style as people, in many sizes, with things in hands | partly | render/arena/ArenaSet.gd and tools/figures/beasts.py; one attack for all beasts (BUILD_LIST); sizes and hand items not verified | 255 | render/arena/ArenaSet.gd, tools/figures/beasts.py, tools/sprites/monsters.py | Spawn three monster sizes; check hand items |
+| 294 | Monsters in the same drawn style as people, in many sizes, with things in hands | done | ArenaView._bled (own blood, more as they are hurt), grown (0.90 to 1.12), things in hands and four attacks for every beast family; seen in the client | 255 | render/arena/ArenaSet.gd, tools/figures/beasts.py, tools/sprites/monsters.py | Spawn three monster sizes; check hand items |
 | 295 | Armour that covers parts of the body | done | Anatomy.covered, covers in data/heroes.json; x_onward | 103 | core/hero/HeroData.gd, render/hero/ModularSpriteAssembler.gd, core/combat/Anatomy.gd | Equip a helmet and plate; check coverage of parts |
 | 296 | Several floors in one trip, with a camp and wounds that stay | done | core/tower/Trip.gd, data/trip.json, DebriefOverlay._onward: after a won plain floor the squad may go up, up to 5 floors, 15% more per floor; x_trip, x_server; seen in client | 285 | core/combat/Camp.gd, core/tower/Wilds.gd, core/hero/Wounds.gd | Send a trip over two floors; check wounds and camp persist |
 | 297 | Economy measured as a whole: gold after day 75, the long stall on hardest worlds | partly | tests/cases/x_*.gd economy checks exist (tests/Soak.gd, tests/Days.gd); day 75 and the hardest worlds not verified (BUILD_LIST: half) | none | tests/Soak.gd, tests/Days.gd, tests/cases/x_market.gd | Run tests/Days.gd to day 75; read the gold curve |

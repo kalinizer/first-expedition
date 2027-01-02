@@ -2333,7 +2333,7 @@ func _wounded(u: CombatUnit, opts: Dictionary) -> void:
 func _bled(u: CombatUnit, opts: Dictionary) -> void:
 	var much: float = snappedf(smoothstep(0.85, 0.15, u.ratio()), 0.25)
 	if much > 0.0 and not u.kind in DRY:
-		opts["boots"] = Color(BLED, 10.0 + 1.7 * much)      # over ten: see live_figure.gdshader
+		opts["boots"] = Color(BLED, 10.0 + much)      # over ten: see live_figure.gdshader
 
 
 ## No two of a kind are as big as each other: 0.90 to 1.12. Only a look; the rules know one size for each kind.

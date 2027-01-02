@@ -49,6 +49,16 @@ float stained(vec3 at, float much_of) {
 	return smoothstep(0.0, 0.10, n * 0.7 + fine * 0.3 - (1.0 - 0.34 * much_of)) * 0.85;
 }
 
+// 294. A monster's own: a few cuts that run down, and drops beside them. much_of: 0 to 1.
+float runs(vec3 at, float much_of) {
+	vec3 q = at * 15.0;
+	float down = sin(q.x * 1.9 + 1.3 * sin(q.y * 0.35)) * sin(q.z * 1.6 + q.x * 0.7) * 0.5 + 0.5;
+	float where = sin(q.y * 0.55 + q.x * 0.8 + 1.0) * 0.5 + 0.5;
+	float fine = sin(q.x * 5.3 + q.z * 2.0) * sin(q.y * 4.7 - q.x) * 0.5 + 0.5;
+	float n = down * 0.55 + where * 0.33 + fine * 0.12;
+	return smoothstep(0.0, 0.03, n - (1.0 - 0.32 * much_of));
+}
+
 vec3 step_color(float ramp, float s) {
 	float m = ramp < 0.5 ? 0.0 : (ramp - 1.0) * 5.0 + clamp(s, 0.0, 4.0) + 1.0;
 	return texelFetch(palette_lut, ivec2(int(mod(m, 16.0)), int(row) * 3 + int(m / 16.0)), 0).rgb;
@@ -176,7 +186,7 @@ void fragment() {
 	float rim = pow(1.0 - clamp(n.z, 0.0, 1.0), 3.0) * smoothstep(0.0, 0.6, dot(normalize(n.xy + vec2(1e-4)), normalize(s.xy)));
 	NORMAL = normalize(front);
 	if (boots.a > 9.0) {                                    // a monster that bleeds: nothing on its feet, and all over
-		c = mix(c, boots.rgb, stained(rest, boots.a - 10.0));
+		c = mix(c, boots.rgb, runs(rest, boots.a - 10.0));
 	} else {
 		c = mix(c, boots.rgb, min(boots.a, 0.9) * (1.0 - smoothstep(0.45, 0.68, above)));
 		if (boots.a > 1.0) {

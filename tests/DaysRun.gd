@@ -67,6 +67,14 @@ func _keep_house(s: GameSession, bot: TestBot, day: int) -> void:
 			if p == "dig" and s._dig_site() == "":
 				continue
 			s.assign_hero_to_station((spare.pop_front() as HeroData).hero_id, p)
+	# What the dead left goes to somebody who can use it, as most players would do
+	for i: int in range(s.citadel.armory.size() - 1, -1, -1):
+		var w: Dictionary = s.citadel.armory[i]
+		if w.has("owner_id"):
+			for h: HeroData in s.heroes:
+				if h.weapon["kind"] == w["kind"] and not h.inherited():
+					_do(s, "their weapon", s.equip.bind(h.hero_id, i))
+					break
 	for r: Dictionary in s.ruin_sites():
 		if r["state"] == "buried" and s.citadel.gold > int(r["cost"]) + 1500 and s._dig_site() == "":
 			_do(s, "dig", s.start_dig.bind(r["id"]))
@@ -163,6 +171,15 @@ func run(a: PackedStringArray) -> void:
 			if day % 5 == 0:
 				var w: Array = rows.get_or_add(day, [])
 				w.append([s.citadel.gold, s.citadel.gems, s.citadel.rations, s.citadel.stones, s.heroes.size(), bot.average_level(), s.floors_cleared, s.my_rank(), s.stone_price()])
+			for x: Dictionary in Deeds.all(s):
+				var of_it: String = "deed %d" % int(x["id"])
+				if last_note.has(of_it):
+					continue
+				last_note[of_it] = true
+				_tally(done, "deed " + str(x["kind"]))
+				if x["kind"] == "won" and int(x["facts"].get("dead", 0)) == 0 and float(x["facts"].get("unhurt", 1.0)) <= 0.5:
+					_tally(done, "a close call with nobody dead")
+			_tally(done, "days with sworn enemies in the house", float(s.bonds.ties.any(func(t: Dictionary) -> bool: return t["type"] == "sworn_enemies" and not t["settled"])))
 			for x: Dictionary in Arcs.open(s) + Arcs.done(s):
 				var name_of: String = "%s %s %d" % [x["id"], x["a"], int(x["day"])]
 				if not last_note.has(name_of):

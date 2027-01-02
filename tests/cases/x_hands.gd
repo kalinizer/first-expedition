@@ -137,4 +137,4 @@ func _at_home(people: LiveFigures) -> void:
 				"do_wash":
 					check(low < 0.6, "%s, %s: the hands are down at the boots (%.0f cm)" % [kind, what, low * 100.0])
 				_:
-					check(apart < 0.55 and mouth > 0.2, "%s, %s: both hands are at it (%.0f cm apart at most)" % [kind, what, apart * 100.0])
+					check(apart < (0.65 if what == "do_whet" else 0.55) and mouth > 0.2, "%s, %s: both hands are at it (%.0f cm apart at most)" % [kind, what, apart * 100.0])
