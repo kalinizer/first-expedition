@@ -2290,7 +2290,7 @@ func _step_in(u: CombatUnit, t: CombatUnit, p: Vector3, delta: float) -> float:
 	if not _meant.has(u.uid) or absi(int(_meant[u.uid][0]) - tick) > 1:
 		_meant[u.uid] = [tick, Anatomy.struck(sim, u, t, tick)]
 	if u.state_time < float(_begun.get(u.uid, INF)):
-		if not people.begin_blow(u.uid, u.state, layers, _meant[u.uid][1], u.blow):
+		if not people.begin_blow(u.uid, u.state, layers, _meant[u.uid][1], wielding.drawn(u, layers)):
 			return NAN                   # not in the picture yet: the next one asks again
 	_begun[u.uid] = u.state_time
 	var arm: Vector3 = people.reach(u.uid, u.state, layers)

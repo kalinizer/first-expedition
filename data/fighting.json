@@ -1,0 +1,48 @@
+{
+  "_note": "How a people fights, for the eye only (core/world/Peoples.gd school): the same blow at the same moment, drawn another way. Left is what the rules say (data/strings.json), right is what is shown (data/stances.json), and both weigh the same. free: only with nothing in the other hand. near: how many of a world learned it from the neighbours.",
+  "near": 0.25,
+  "schools": {
+    "courts": {
+      "sword": {"stance": {"st_patient": "st_swordhand", "st_hilt": "st_swordhand", "ready_def": "st_swordhand", "st_circling": "st_lowpoint", "st_hip": "st_lowpoint"}, "blows": {"weapon_swing": "sword_wheel", "down_left": "sword_wheel", "rise_cut": "sword_lift", "rise_right": "sword_lift", "thrust_low": "sword_point", "draw_cut": "sword_point", "over": "sword_spin", "last_cut": "sword_spin"}},
+      "fists": {"stance": {"st_guard": "st_palm", "st_open": "st_palm", "": "st_palm"}, "blows": {"jab": "palm", "cross_punch": "sink_punch", "elbow": "shoulder_in", "throw": "heel_turn"}},
+      "spear": {"stance": {"st_point": "st_pole_sky"}, "blows": {"pole_shaft": "pole_flower", "pole_sweep": "pole_flower", "pole_high": "pole_plunge"}}
+    },
+    "gates": {
+      "sword": {"free": true, "stance": {"st_patient": "st_centre", "st_hilt": "st_centre", "ready_def": "st_centre", "st_circling": "st_temple", "st_hip": "st_temple"}, "blows": {"weapon_swing": "two_fall", "high_cut": "two_fall", "down_left": "two_fall", "back_cut": "two_side", "rise_right": "two_side", "thrust_low": "two_throat", "last_cut": "over"}},
+      "fists": {"stance": {"st_guard": "st_fist", "": "st_fist"}, "blows": {"cross_punch": "sink_punch", "throw": "heel_turn"}},
+      "spear": {"stance": {"st_point": "st_pole_sky"}, "blows": {"pole_high": "pole_plunge"}}
+    },
+    "pulo": {
+      "twin": {"stance": {"st_twin": "st_crossed", "": "st_crossed"}, "blows": {"twin_right": "twin_high", "twin_left": "twin_turn", "twin_shut": "twin_fall"}},
+      "fists": {"stance": {}, "blows": {"elbow": "knee", "throw": "shin"}},
+      "sword": {"stance": {"st_circling": "st_lowpoint"}, "blows": {"down_left": "sword_wheel", "rise_right": "sword_lift"}}
+    },
+    "longship": {
+      "fists": {"stance": {}, "blows": {"elbow": "shoulder_in"}}
+    },
+    "riders": {
+      "spear": {"stance": {}, "blows": {"pole_shaft": "pole_flower"}},
+      "twin": {"stance": {"st_twin_wide": "st_crossed"}, "blows": {"twin_right": "twin_high", "twin_left": "twin_turn"}},
+      "sword": {"stance": {"st_circling": "st_lowpoint"}, "blows": {"rise_cut": "sword_lift", "weapon_swing": "sword_wheel"}}
+    },
+    "river": {
+      "spear": {"stance": {"st_point": "st_pole_sky"}, "blows": {"pole_high": "pole_plunge"}},
+      "fists": {"stance": {"": "st_fist"}, "blows": {"cross_punch": "front_kick"}}
+    },
+    "rings": {
+      "fists": {"stance": {}, "blows": {"throw": "shin", "elbow": "shoulder_in"}},
+      "spear": {"stance": {}, "blows": {"pole_high": "pole_plunge"}}
+    },
+    "forum": {
+      "sword": {"stance": {"st_circling": "st_hilt"}, "blows": {"draw_cut": "thrust_low"}},
+      "fists": {"stance": {"st_guard": "st_fist"}, "blows": {}}
+    },
+    "terraces": {
+      "fists": {"stance": {"": "st_fist"}, "blows": {"cross_punch": "front_kick", "elbow": "knee"}}
+    },
+    "gardens": {
+      "sword": {"stance": {"st_circling": "st_lowpoint", "st_patient": "st_swordhand"}, "blows": {"rise_cut": "sword_lift", "down_left": "sword_wheel"}},
+      "twin": {"stance": {}, "blows": {"twin_shut": "twin_fall"}}
+    }
+  }
+}

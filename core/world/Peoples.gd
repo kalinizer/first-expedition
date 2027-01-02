@@ -51,3 +51,15 @@ static func built(b: FloorBlueprint, root: int) -> void:
 
 static func called(pillar: Dictionary) -> String:
 	return table()["called"][pillar["head"]]
+
+
+## Whose way of fighting somebody grew up with: their world's own, or for some the neighbour's. In older saves each home is a world.
+static func raised(root: int, one_world: bool, h: HeroData) -> String:
+	var who: Dictionary = of(root if one_world else DeterministicStream.derive(root, "PEOPLE", h.home_dimension_id).range_i(1, 1 << 30))
+	return who["near" if posmod(DeterministicStream.mix(DeterministicStream.hash_text(h.hero_id)), 1000) / 1000.0 < float(Tables.table("fighting")["near"]) else "main"]
+
+
+## How that people does this with that weapon: {stance, blows, free}, or nothing when they do it like everybody. For the eye only.
+static func school(people: String, kind: String, looks: Dictionary) -> Dictionary:
+	var row: Dictionary = (Tables.table("fighting")["schools"].get(people, {}) as Dictionary).get(kind, {})
+	return {} if row.get("free", false) and str(looks.get("off", "")) != "" or kind == "sword" and Strings.both_hands(looks) else row

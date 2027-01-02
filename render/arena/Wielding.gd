@@ -20,7 +20,7 @@ const ENDINGS: Dictionary = {"sword": "end_sword", "spear": "end_spear", "banner
 const RESTS: Dictionary = {"sword": "rest_tip", "dagger": "rest_loose", "axe": "rest_shoulder", "hammer": "rest_shoulder", "twin": "rest_cross", "fists": "rest_loose", "bulwark": "rest_loose", "staff": "rest_lean", "crossbow": "rest_loose", "wand": "rest_loose"}
 
 var view: ArenaView
-var _ways: Dictionary = {}             # uid -> [what they held when it was looked up, stance, whether the blade points back, rest]
+var _ways: Dictionary = {}             # uid -> [what they held when it was looked up, stance, whether the blade points back, rest, blows their people do another way]
 var _put: Dictionary = {}              # uid -> how far the weapon is out: 0 stowed, DRAWS in the hand
 var _missed: Dictionary = {}           # uid -> seconds since
 var _last: Dictionary = {}             # uid -> [who was beaten, seconds since, where they stood]
@@ -40,7 +40,7 @@ func _way(u: CombatUnit, main: String) -> Array:
 	var key: String = main + u.scavenged + (str(u.hero.roads.get(u.hero.weapon["kind"], "")) if u.hero != null else "")
 	if _ways.has(u.uid) and _ways[u.uid][0] == key:
 		return _ways[u.uid]
-	var out: Array = [key, "", false, ""]
+	var out: Array = [key, "", false, "", {}]
 	if u.hero == null:
 		out[1] = FOES.get(main, "")
 	elif u.scavenged == "" and main != "stub":
@@ -52,8 +52,17 @@ func _way(u: CombatUnit, main: String) -> Array:
 		if Strings.raw(u.hero) and kind != "bow" and kind != "crossbow":
 			out[1] = "st_raw_pole" if kind in ["spear", "banner", "staff"] else "st_raw_low" if kind in ["fists", "satchel", "wand"] else "st_raw"
 			out[2] = false
+		elif GameState.session != null:            # what nobody taught has no people in it
+			var school: Dictionary = Peoples.school(Peoples.raised(GameState.session.root, GameState.session.one_world, u.hero), kind, u.hero.visual)
+			out[1] = (school.get("stance", {}) as Dictionary).get(out[1], out[1])
+			out[4] = school.get("blows", {})
 	_ways[u.uid] = out
 	return out
+
+
+## The same blow the way their people do it. See data/fighting.json.
+func drawn(u: CombatUnit, layers: Array[String]) -> String:
+	return (_way(u, Blows.held(layers))[4] as Dictionary).get(u.blow, u.blow) if u.hero != null else u.blow
 
 
 ## Somebody's weapon can be on its way out or back in. Answers 0 to DRAWS, or DRAWS for whoever never puts theirs away.

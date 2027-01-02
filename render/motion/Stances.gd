@@ -476,7 +476,7 @@ static func _pose(b: Body, p: Dictionary, over: bool, back: bool = false) -> voi
 			_turn(b, r[0], _turned(turn + twist * float(r[1]), float(p["lean"]) * float(r[1]), lerpf(float(p["tilt"]), float(p["side"]), float(r[1]))) * (b.rest[r[0]] as Transform3D).basis)
 		for side: String in ["clavicle_l", "clavicle_r"]:
 			b.turns[b.at[side]] = b.own[b.at[side]].basis.get_rotation_quaternion()
-		_turn(b, "neck_01", _turned(float(p["chest"]) * 0.65, float(p["lean"]) * 0.55 + float(p.get("nod", 0.0)) * 0.5, float(p["side"]) * 0.4) * (b.rest["neck_01"] as Transform3D).basis)
+		_turn(b, "neck_01", _turned(float(p.get("look", float(p["chest"]) * 0.65)), float(p["lean"]) * 0.55 + float(p.get("nod", 0.0)) * 0.5, float(p["side"]) * 0.4) * (b.rest["neck_01"] as Transform3D).basis)
 		_turn(b, "head", _turned(0.0, float(p["lean"]) * 0.2 + float(p.get("nod", 0.0)), 0.0) * (b.rest["head"] as Transform3D).basis)
 	for side: String in ["l", "r"]:
 		var at: Vector3 = p["fl" if side == "l" else "fr"] as Vector3
@@ -491,7 +491,7 @@ static func _pose(b: Body, p: Dictionary, over: bool, back: bool = false) -> voi
 		return
 	var blade: Vector3 = (p["blade"] as Vector3).normalized()
 	var right: Vector3 = (p["hand"] as Vector3) * k
-	var away: Basis = _turned(float(p["chest"]) * 0.7, 0.0, 0.0)
+	var away: Basis = _turned(float(p["chest"]) * (1.0 if p.has("look") else 0.7), 0.0, 0.0)      # who goes all the way round looks where they want to
 	_arm(b, "r", right, -blade if back else blade, away * (p.get("el", Vector3(-0.85, -0.55, -0.35)) as Vector3))
 	var out_l: Vector3 = away * (p.get("el_l", Vector3(0.85, -0.55, -0.35)) as Vector3)
 	if float(p.get("gap", 0.0)) == 0.0:

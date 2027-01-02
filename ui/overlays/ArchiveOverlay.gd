@@ -561,6 +561,7 @@ func _one_world(s: GameSession) -> void:
 			rows.append(_steer(s, (w["lands"] as Array).find(l)))
 		_content.add_child(UiKit.pad(UiKit.col(rows, 1), 0, 2, 0, 5))
 	_content.add_child(UiKit.section("Its people"))
+	_content.add_child(UiKit.para("They %s." % Peoples.table()["peoples"][w["people"]["main"]]["word"], 15))
 	_content.add_child(UiKit.para("Their magic is %s. %s They are known for their %s and their %s." % [str(w["magic"]).to_lower(), w["price"], Tables.table("one_world")["arms"][w["arms"][0]], Tables.table("one_world")["arms"][w["arms"][1]]], 15))
 	_content.add_child(UiKit.para("To greet somebody they %s. Nobody there would %s." % [w["greeting"], w["never"]], 15))
 	_content.add_child(UiKit.para(str(w["dead"]), 15))
