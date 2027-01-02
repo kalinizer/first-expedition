@@ -145,7 +145,7 @@ static func _moves(s: GameSession, deed: Dictionary, h: HeroData, take: String, 
 		if hours > 0.0:
 			s.bonds.spend_time(h, o, hours)
 		else:
-			s.bonds.cool(h.hero_id, id, -hours)
+			s.bonds.resent(h, o, -hours)
 
 
 ## The evening meal: everybody at home tells one thing at most, the heaviest they know that a friend, or whoever works beside them, has

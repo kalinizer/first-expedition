@@ -452,6 +452,13 @@ func _cards(g: Node) -> void:
 			return ExpeditionOverlay.new()],
 		["synthesis", func() -> Control: return _synthesis_picked()],
 		["debrief of five", func() -> Control: return DebriefOverlay.make(five)],
+		["debrief with a way on", func() -> Control:
+			var on: Dictionary = five.duplicate(true)
+			on.merge({"onward": true, "outcome": "clear", "floor": 2}, true)
+			s.report = on
+			s.trip = {"floor": 2, "count": 1, "leader": s.heroes[0].hero_id, "squad": ids(s).slice(0, 5), "body": {},
+				"asks": {"id": s.heroes[0].hero_id, "line": str(Trip.table()["says"]["hurt"][0]).format({"name": "Gwenanmhe"})}}
+			return DebriefOverlay.make(on)],
 		["debrief of one dead", func() -> Control: return DebriefOverlay.make(alone)],
 		["debrief of one survivor", func() -> Control: return DebriefOverlay.make(solo)],
 		["dossier", func() -> Control: return (load("res://ui/dossier/HeroDossierPanel.tscn") as PackedScene).instantiate()],

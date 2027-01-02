@@ -7,6 +7,7 @@ const WORK_HOURS: float = 40.0         # side by side, before two people are fri
 const EACH_FRIEND: float = 20.0        # and as much longer for every friend one of them already has
 var ties: Array[Dictionary] = []
 var announce: Callable = Callable()  # GameSession.say, so that ties reach the log
+var sore: Dictionary = {}           # the same -> what one holds against the other, in hours: see resent
 var closeness: Dictionary = {}      # "idA|idB" -> hours spent on the same thing
 var pace: float = 1.0                # what an hour counts for. Set by Seasons.tune() and never saved
 
@@ -124,6 +125,10 @@ func spend_time(a: HeroData, b: HeroData, hours: float) -> void:
 		return
 	var k: String = _key(a.hero_id, b.hero_id)
 	closeness[k] = float(closeness.get(k, 0.0)) + hours * pace
+	if sore.has(k):
+		sore[k] = float(sore[k]) - hours * 0.1
+		if float(sore[k]) <= 0.0:
+			sore.erase(k)
 	var fits: Dictionary = complement(a, b)
 	if float(closeness[k]) >= _hours_for(a, b, not fits.is_empty()) and between(a.hero_id, b.hero_id).is_empty() and bonded_partners(a.hero_id).size() < 2 \
 			and bonded_partners(b.hero_id).size() < 2:
@@ -153,6 +158,20 @@ func cool(a: String, b: String, hours: float) -> void:
 	var k: String = _key(a, b)
 	if closeness.has(k):
 		closeness[k] = maxf(0.0, float(closeness[k]) - hours * pace)
+
+
+## What a holds against b for something b did. Time together wears it off; enough of it, and they are enemies over it, if neither has one already.
+func resent(a: HeroData, b: HeroData, hours: float) -> void:
+	cool(a.hero_id, b.hero_id, hours)
+	var r: Dictionary = rules()
+	var k: String = _key(a.hero_id, b.hero_id)
+	sore[k] = float(sore.get(k, 0.0)) + hours
+	if float(sore[k]) < float(r["sore"]) or not between(a.hero_id, b.hero_id).is_empty() or not feuds_of(a.hero_id).is_empty() or not feuds_of(b.hero_id).is_empty() \
+			or ties.filter(func(t: Dictionary) -> bool: return t["type"] == "sworn_enemies" and not t["settled"]).size() >= int(r["sore_most"]):
+		return
+	sore.erase(k)
+	var ways: Array = r["sore_says"]
+	bind(a, b, "sworn_enemies", "Bad Blood", str(ways[ties.size() % ways.size()]).format({"a": a.given_name(), "b": b.given_name()}))
 
 
 ## How much more on edge than the plain quarrel, from all those hours.
@@ -190,9 +209,10 @@ func forget(id: String) -> void:
 
 
 func to_dict() -> Dictionary:
-	return {"ties": ties.duplicate(true), "closeness": closeness.duplicate()}
+	return {"ties": ties.duplicate(true), "closeness": closeness.duplicate(), "sore": sore.duplicate()}
 
 
 func from_dict(d: Dictionary) -> void:
 	ties.assign((d["ties"] as Array).duplicate(true))
 	closeness = (d["closeness"] as Dictionary).duplicate()
+	sore = (d.get("sore", {}) as Dictionary).duplicate()

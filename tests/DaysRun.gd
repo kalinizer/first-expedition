@@ -210,7 +210,7 @@ func run(a: PackedStringArray) -> void:
 		print("\n%s" % pair[0])
 		var keys: Array = pair[1].keys()
 		keys.sort_custom(func(x: String, y: String) -> bool: return absf(pair[1][x]) > absf(pair[1][y]))
-		for k: String in keys.slice(0, 32):
+		for k: String in keys.slice(0, 32 if pair[1] != done else 400):
 			print("   %8.2f  %s" % [float(pair[1][k]) / n, k])
 	print("\nDays between two of the same event")
 	for k: String in gaps:

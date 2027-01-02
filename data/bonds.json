@@ -21,8 +21,9 @@
   "company": {"rest": 0.05, "supper": 0.4, "supper_hour": 19},
   "_duel_note": "A bout is arms and training, times what each brings on the day: composure for each point above or below 50, share lost when fully exhausted, share lost for each grade of each wound.",
   "duel": {"composure": 0.004, "tired": 0.3, "wound": 0.08},
-  "_feud_note": "Enemies only end it when the Master says so, or by holding together: mend_fights hard fights (somebody died, or one of the two fell under mend_hard of their health) in which they spent mend_seconds within reach of each other. In one squad each is more afraid by fear, plus one for every grate_step hours they have worked side by side up to grate_most, and comes home with stress more. Working at one post costs each work_stress an hour.",
-  "feud": {"fear": 8, "grate_step": 8, "grate_most": 8, "stress": 10, "work_stress": 0.4, "mend_fights": 2, "mend_hard": 0.5, "mend_seconds": 6},
+  "_feud_note": "Enemies only end it when the Master says so, or by holding together: mend_fights hard fights (somebody died, or one of the two fell under mend_hard of their health) in which they spent mend_seconds within reach of each other. In one squad each is more afraid by fear, plus one for every grate_step hours they have worked side by side up to grate_most, and comes home with stress more. Working at one post costs each work_stress an hour. sore: hours of resentment over deeds (mesh.json, tie below 0) that make two people enemies; sore_most: unsettled feuds in one house beyond which none begins that way.",
+  "feud": {"fear": 8, "grate_step": 8, "grate_most": 8, "stress": 10, "work_stress": 0.4, "mend_fights": 2, "mend_hard": 0.5, "mend_seconds": 6,
+    "sore": 7, "sore_most": 2, "sore_says": ["{a} has stopped passing {b} the bread. Everybody knows what for.", "{a} told {b} to their face what they think of what was done. {b} did not take it back.", "{a} moved their bed away from {b}'s. Nobody asked why."]},
   "rivalries": [
     "{a} and {b} carry the same weapon, and each has noticed how the other holds it.",
     "{a} did fifty this morning. {b} did fifty-one. It is going to be a long week.",

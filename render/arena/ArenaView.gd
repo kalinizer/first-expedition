@@ -2336,9 +2336,9 @@ func _bled(u: CombatUnit, opts: Dictionary) -> void:
 		opts["boots"] = Color(BLED, 10.0 + much)      # over ten: see live_figure.gdshader
 
 
-## No two of a kind are as big as each other: 0.90 to 1.12. Only a look; the rules know one size for each kind.
+## No two of a kind are as big as each other: 0.95 to 1.12. Only a look; the rules know one size for each kind.
 static func grown(u: CombatUnit) -> float:
-	return 1.0 if u.boss else 0.90 + 0.22 * fposmod(float(u.uid * 7 % 11) / 11.0 + u.max_hp * 0.013, 1.0)
+	return 1.0 if u.boss else 0.95 + 0.17 * fposmod(float(u.uid * 7 % 11) / 11.0 + u.max_hp * 0.013, 1.0)
 
 
 const DRY: Array[String] = ["egg", "hallstatue", "castellan"]

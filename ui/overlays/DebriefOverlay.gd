@@ -117,7 +117,12 @@ func _ready() -> void:
 	if on:
 		go.add_theme_font_size_override("font_size", 17)
 		below.append(_onward(foot))       # adds the second button, so before the row is made
-	below.append(UiKit.row(foot, 8))
+	if on and get_viewport_rect().size.x < 900.0:      # side by side the two would take the room of the cards
+		for b: Control in foot:
+			b.custom_minimum_size.y = 44
+		below.append(UiKit.col(foot, 6))
+	else:
+		below.append(UiKit.row(foot, 8))
 	var cols: HBoxContainer = UiKit.row([UiKit.grow(UiKit.scroll(people), 1.9), UiKit.hairline(true), UiKit.grow(UiKit.col(below, 8))], 16)
 	cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.add_child(cols)
