@@ -259,7 +259,7 @@ static func _pace(far: float, most: float) -> float:
 
 ## Moves every joint one frame on towards where the clip wants it. fresh: the clip is another one than before, so what lies between the
 ## two is no speed. heft: how heavy the weapon is, 1 for a sword, less while they strike.
-static func stream(m: State, bones: Skeleton3D, which: Array, goal: Array[Quaternion], fresh: bool, heft: float, delta: float) -> void:
+static func stream(m: State, bones: Skeleton3D, which: Array, goal: Array[Quaternion], fresh: bool, heft: float, delta: float, whirl: float = 1.0) -> void:
 	if m.shown.size() != goal.size():
 		m.shown = goal.duplicate()
 		m.wanted = goal.duplicate()
@@ -292,7 +292,7 @@ static func stream(m: State, bones: Skeleton3D, which: Array, goal: Array[Quater
 		var q: Quaternion = g * shown[i].inverse()
 		var off: Vector3 = (Vector3(q.x, q.y, q.z) * 2.0 if q.w > 0.97 else _turn_of(q)) - goes * delta
 		var far: float = off.length()
-		var most: float = mosts[i]
+		var most: float = mosts[i] * whirl
 		var want: Vector3 = goes
 		if i in m.arm:
 			most = minf(most * slow, MOST)

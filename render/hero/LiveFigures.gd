@@ -8,6 +8,7 @@ class_name LiveFigures extends Node3D
 ## The camera looks down steeply, but the figures are meant to be seen almost level. So every body is leaned onto an upright plane (see
 ## lean()): the picture has the proportions of a standing person, the depth stays honest enough to walk behind a post.
 
+const WHIRLS: float = 2.6                # who goes all the way round is thrown by the whole body, not by one joint after the other
 const MODELS: String = "res://assets/figures/"        # the models in use. Whatever is not there yet comes from the old ones
 const OLD_MODELS: String = "res://assets/live/"
 const SEEN_FROM: float = 14.0        # degrees above level
@@ -1751,7 +1752,7 @@ func _live(b: Body, act: String, t: float, delta: float, goal: float, eyes: floa
 		want.append(q)
 	if b.root_turn >= 0:
 		want.append(k.clip.rotation_track_interpolate(b.root_turn, time))
-	Motion.stream(m, s, b.turn_of + [[-1, -1]] if b.root_turn >= 0 else b.turn_of, want, changed, heft, delta)
+	Motion.stream(m, s, b.turn_of + [[-1, -1]] if b.root_turn >= 0 else b.turn_of, want, changed, heft, delta, WHIRLS if Stances.goes_round(clip) else 1.0)
 	for i: int in b.turn_of.size():
 		s.set_bone_pose_rotation(b.turn_of[i][1], m.shown[i])
 	Footwork.reset(b.work, s)
