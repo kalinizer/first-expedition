@@ -21,17 +21,26 @@ const FIELDS: Array = [
 	["body", "", "", "pick", ["man", "woman"]],          # belongs to who they are, so no page offers it
 	["beard", "Face", "Beard", "pick", ["none", "stubble", "tache", "goatee", "short", "full"]], ["years", "Face", "Years", "pick", ["young", "grown", "old"]], ["skin_mark", "Face", "On the skin", "pick", ["nothing", "freckles", "burn"]],
 	["grey", "", "", "pick", ["0", "1", "2", "3", "4"]],          # what life took, see Toll. No page offers it either
-	["folk", "Outfit", "From home", "pick", ["none", "robe", "kimono", "barong", "norse"]],          # what is worn where they come from, instead of a coat or a vest. See FOLK and tools/hero/folkwear.py
+	["folk", "Outfit", "From home", "pick", ["none", "robe", "kimono", "barong", "norse", "deel", "linen", "plaid", "toga", "poncho", "kaftan"]],          # what is worn where they come from, instead of a coat or a vest. See FOLK and tools/hero/folkwear.py
 	["headgear", "Outfit", "On the head", "pick", Worn.HEADS], ["plates", "Outfit", "Kind of plates", "pick", Worn.PLATES], ["token", "Outfit", "Ornament", "pick", Worn.TOKENS],          # carved things from home, see Worn
 ]
 ## What somebody in clothes from home still wears of the rest. Those clothes are whole: they bring their own sleeves, and whatever would lie inside of them is left out.
 const FOLK: Dictionary = {
 	"robe": ["under", "trousers", "boots", "shoulders", "cape", "gloves"],
 	"kimono": ["boots", "shoulders", "cape", "gloves"],
-	"barong": ["trousers", "boots", "shoulders", "knees", "cape", "gloves"],
-	"norse": ["under", "trousers", "boots", "sleeves", "bracers", "knees", "belt", "gloves"],
+	"barong": ["trousers", "boots", "shoulders", "cape", "gloves"],
+	"norse": ["under", "trousers", "boots", "sleeves", "bracers", "belt", "gloves"],
+	"deel": ["under", "trousers", "boots", "shoulders", "cape", "gloves"],
+	"linen": ["cape"],
+	"plaid": ["under", "trousers", "boots", "belt", "gloves"],
+	"toga": [],
+	"poncho": ["belt"],
+	"kaftan": ["under", "boots", "shoulders", "gloves"],
 }
-const FOLK_PARTS: Dictionary = {"robe": ["folk_robe", "folk_robe_sleeve_l", "folk_robe_sleeve_r"], "kimono": ["folk_kimono", "folk_kimono_sleeve_l", "folk_kimono_sleeve_r", "folk_kimono_legs"], "barong": ["folk_barong", "folk_barong_wrap", "skin_chest"], "norse": ["folk_norse", "folk_norse_fur"]}
+const FOLK_PARTS: Dictionary = {"robe": ["folk_robe", "folk_robe_sleeve_l", "folk_robe_sleeve_r"], "kimono": ["folk_kimono", "folk_kimono_sleeve_l", "folk_kimono_sleeve_r", "folk_kimono_legs"], "barong": ["folk_barong", "folk_barong_wrap", "skin_chest"], "norse": ["folk_norse", "folk_norse_fur"],
+	"deel": ["folk_deel"], "linen": ["folk_linen", "folk_linen_feet", "skin_legs", "skin_chest", "skin_arms"],
+	"plaid": ["folk_plaid", "folk_plaid_cloak"], "toga": ["folk_toga", "folk_toga_drape", "folk_toga_feet", "skin_legs", "skin_chest", "skin_arms"],
+	"poncho": ["folk_poncho", "folk_poncho_legs", "folk_poncho_feet", "skin_legs", "skin_chest", "skin_arms"], "kaftan": ["folk_kaftan", "folk_kaftan_legs"]}
 const HAIRS: Array = ["17161d", "2a2530", "3d2a22", "6b452c", "a8743c", "dcb878", "ece6da", "b9c2d6", "8a1f2a", "c4523a", "26335f", "4a6fb4", "2f6a68", "5b3a82", "c98aa8", "6c7a4a"]
 const SKINS: Array = ["ffffff", "fff0e2", "f6dcc4", "e6bf9c", "c99672", "9c6a4e", "734a3a"]
 const EYES: Array = ["5a9be0", "3fae9c", "6fb04a", "d9a23a", "a8623a", "c63a42", "9a6ad8", "8c98a8", "3a3a46", "e88ab0"]
@@ -239,7 +248,7 @@ static func born(visual: Dictionary, star: int = 1) -> PackedByteArray:
 	for f: String in ["headgear", "plates", "token"]:
 		put(out, f, maxi(0, list_of(f).find(str(visual.get(f, "none")))))
 	out = dressed(out, _clothes(visual, clampi(star, 1, 7), hers(out), cut in ["hood", "bandana", "bald"]))
-	if pick(out, "folk") == "barong":          # a pale shirt, and the colour they have always worn is in the cloth round their hips
+	if pick(out, "folk") in ["barong", "linen", "toga"]:          # pale cloth, and the colour they have always worn is in what goes round their hips
 		if not out[place("main")] in [4, 5]:
 			put(out, "second", out[place("main")])
 		elif out[place("second")] in [4, 5]:
@@ -347,6 +356,7 @@ static func _from_home(d: PackedByteArray) -> Array[String]:
 	put(plain_look, "folk", 0)
 	put(plain_look, "top", 1)          # no collar
 	var with: Array = FOLK[pick(d, "folk")]
+	if not with.has("gloves"): put(plain_look, "gloves", 0)          # or they would have no hands
 	var out: Array[String] = pieces(plain_look).filter(func(p: String) -> bool:
 		if p == "wear_vest" or not p.begins_with("wear_") or p in ["wear_earrings", "wear_circlet", "wear_eyepatch"]:
 			return p != "wear_vest"

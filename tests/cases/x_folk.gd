@@ -23,6 +23,7 @@ func _table() -> void:
 			check(StarLook.list_of("folk").find(row[0]) > 0 and float(row[1]) > 0.5 and float(row[1]) < 1.0, "what %s wear was made, and is likely and not certain" % p)
 			worn[row[0]] = p
 	same(worn.size(), StarLook.list_of("folk").size() - 1, "everything that was made belongs to somebody, and to one people only")
+	same(worn.size(), t.size(), "every people has something of its own")
 	same([StarLook.FOLK.keys(), StarLook.FOLK_PARTS.keys()], [StarLook.list_of("folk").slice(1), StarLook.list_of("folk").slice(1)], "and is written down whole")
 	same(StarLook.FIELDS.slice(-4).map(func(f: Array) -> String: return f[0]), ["folk", "headgear", "plates", "token"], "the new fields come last and in the order they were made, so that looks written down before still read")
 
@@ -42,10 +43,7 @@ func _lean() -> void:
 			h.visual["body"] = "body_plate"
 			if Peoples.wears(p, h) != "":
 				check(false, "who comes in plate stays in plate", p)
-		if (t[p] as Dictionary).has("wears"):
-			check(in_it > 220 and in_it < 300, "%s: about two in three of them" % p, str(in_it))
-		else:
-			same(in_it, 0, "%s have none yet" % p)
+		check(in_it > 220 and in_it < 300, "%s: about two in three of them" % p, str(in_it))
 
 
 ## Each of them hangs on both bodies, detailed and light, and has weight on bones that are there.
@@ -53,9 +51,10 @@ func _sewn() -> void:
 	for her: bool in [false, true]:
 		var k: LiveFigures.Kind = LiveFigures._kind("star_her" if her else "star")
 		var fine: Node = (load(StarLook.folk_file(her, false)) as PackedScene).instantiate()
+		var own: Node = (load((StarLook.AT + "her/" if her else StarLook.AT) + "man.glb") as PackedScene).instantiate()          # bare arms are those of the body itself
 		for what: String in StarLook.FOLK_PARTS:
 			for p: String in StarLook.FOLK_PARTS[what]:
-				check(k.pieces.has(p) and fine.find_child(p, true, false) != null, "%s is there%s" % [p, " for her" if her else ""])
+				check(k.pieces.has(p) and (fine.find_child(p, true, false) != null or p == "skin_arms" and own.find_child(p, true, false) != null), "%s is there%s" % [p, " for her" if her else ""])
 				if not k.pieces.has(p):
 					continue
 				var bones: PackedInt32Array = k.pieces[p][Mesh.ARRAY_BONES]
@@ -63,6 +62,7 @@ func _sewn() -> void:
 				if not p.begins_with("skin_"):
 					check((k.pieces[p][Mesh.ARRAY_TEX_UV] as PackedVector2Array)[0].x >= 1.0, "%s is painted from its own picture" % p)
 		fine.free()
+		own.free()
 
 
 func _welcomed() -> void:
