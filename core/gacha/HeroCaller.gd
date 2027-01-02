@@ -203,7 +203,7 @@ static func build(rng: DeterministicStream, star: int, world: DimensionData, ind
 		"main": "main_" + str(job["look"]),
 		"off": h.off_hand("off_" + str(job.get("off", "round"))),
 		"skin": rng.pick(c["skins"]), "hair": rng.pick(c["hairs"]), "cloth": rng.pick(c["cloths"]),
-		"trim": rng.range_i(0, 3),
+		"trim": rng.range_i(0, 3), "cuts": 2,          # born to any of the cuts there are now, see CUTS in render/star/StarLook.gd
 	}
 	h.taste = rng.pick(Tables.table("gifts")["tags"])     # rolled last, so nothing above it moved
 	_other_side(h, rng)                  # drawn last, so that nothing else about anybody has moved

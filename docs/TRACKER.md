@@ -8,8 +8,8 @@ Audit of `docs/BUILD_LIST.md` against the code at commit `3a88ac2` (branch `agen
 
 | State | Count |
 |---|---|
-| done | 298 |
-| partly | 5 |
+| done | 299 |
+| partly | 4 |
 | missing | 2 |
 | blocked | 12 |
 | needs redesign | 0 |
@@ -369,4 +369,4 @@ All 25 are size S in BUILD_LIST and are `partly` here. The list says only what i
 | 314 | The smith's foot goes into the barrel under the anvil | done | agent/models: no foot in the stump; seen | none | core/world/HomePlan.gd, render/citadel/FacilityBuilder.gd, render/citadel/GroundBuilder.gd | Open the smithy in a screenshot; check the foot |
 | 315 | A tower shield can hide its owner's head | done | Hands: a tall shield under the chin; seen | none | render/hero/ModularSpriteAssembler.gd, render/hero/LiveFigures.gd | Equip a tower shield; screenshot the head |
 | 316 | A heel comes through a long coat when kneeling; lining shows at the armpit with both arms up | done | coat over the heel, no lining at the armpit; seen | none | render/hero/ModularSpriteAssembler.gd, render/motion/Motion.gd | Kneel with a long coat; screenshot |
-| 317 | Only seven haircuts for each body | partly | core/hero/Dna.gd:26 lists more than seven hair styles; per-body limit in core/hero/Looks.gd not verified; BUILD_LIST says it is a known fault | none | core/hero/Dna.gd, core/hero/Looks.gd, render/portrait/FaceHair.gd | Count hair styles available for each body in the data; compare to the list |
+| 317 | Only seven haircuts for each body | done | twelve cuts for each body; those called from now on are born to all of them, older saves keep theirs; x_wardrobe | none | tools/hero/hair.py, render/star/StarLook.gd | x_wardrobe; the Wardrobe's Hair page |

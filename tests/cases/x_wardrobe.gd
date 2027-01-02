@@ -201,6 +201,17 @@ func _born() -> void:
 	same(repainted, 0, "a promotion changes nobody's face, hair or colours")
 	same(clash, 0, "every one of them can be written down, and nobody is born to blue and gold")
 
+	# called since there were twelve cuts: born to all of them. Somebody who was there before keeps the one they had
+	var born_to: Dictionary = {}
+	var older: Dictionary = {}
+	for i: int in 600:
+		var one: HeroData = HeroCaller.summon(9100, "Standard", "normal", i, atlas)
+		born_to[StarLook.pick(StarLook.born(one.visual), "hair")] = true
+		one.visual.erase("cuts")
+		older[StarLook.pick(StarLook.born(one.visual), "hair")] = true
+	same(born_to.size(), StarLook.list_of("hair").size(), "every cut is seen on somebody who is called now")
+	check(older.keys().all(func(c: String) -> bool: return StarLook.list_of("hair").find(c) < 7), "nobody from before wakes with a new cut")
+
 	# no hats yet: whoever wears a helmet or a hood by the old figures shows their own hair here
 	var man: LiveFigures.Kind = LiveFigures._kind("man")
 	for head: String in ["head_helm", "head_hood", "head_bandana", "head_bald"]:

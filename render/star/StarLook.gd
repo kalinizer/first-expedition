@@ -7,7 +7,7 @@ const MARK: String = "FW1-"
 const AT: String = "res://assets/star/"
 ## [name, page, words, kind, choices]. slide: 128 is the middle of everybody. pick: one of the choices. color: one of a list of colours.
 const FIELDS: Array = [
-	["hair", "Hair", "Style", "pick", ["fringe", "shag", "wolf", "tied", "long", "bob", "parted"]], ["hair_color", "Hair", "Colour", "color", "HAIRS"], ["tips", "Hair", "Tips", "color", "HAIRS"],
+	["hair", "Hair", "Style", "pick", ["fringe", "shag", "wolf", "tied", "long", "bob", "parted", "cropped", "swept", "rounded", "queue", "flicked"]], ["hair_color", "Hair", "Colour", "color", "HAIRS"], ["tips", "Hair", "Tips", "color", "HAIRS"],
 	["skin", "Face", "Skin", "color", "SKINS"], ["eyes", "Face", "Eyes", "color", "EYES"],
 	["jaw_wide", "Face", "Jaw", "slide"], ["jaw_long", "Face", "Length of face", "slide"], ["chin_sharp", "Face", "Chin", "slide"], ["cheek_lean", "Face", "Cheeks", "slide"], ["face_slim", "Face", "Width", "slide"],
 	["eye_big", "Face", "Size of eyes", "slide"], ["eye_narrow", "Face", "Lids", "slide"], ["eye_tilt", "Face", "Slant", "slide"], ["eye_apart", "Face", "Distance", "slide"], ["eye_high", "Face", "Height of eyes", "slide"],
@@ -204,6 +204,10 @@ static func born(visual: Dictionary, star: int = 1) -> PackedByteArray:
 	var cut: String = Dna.pick(g, "hair")
 	put(out, "hair", (list_of("hair") as Array).find({"crop": "fringe", "spiky": "shag", "shag": "shag", "open": "parted", "curtains": "parted", "swept": "parted", "undercut": "parted", "receding": "parted", "curly": "shag", "pony": "tied", "bun": "tied", "topknot": "tied",
 		"braid": "tied", "half": "tied", "long": "long", "waves": "long", "hime": "long", "bob": "bob", "lob": "bob"}.get(cut, "wolf")))
+	if int(visual.get("cuts", 1)) >= 2 and CUTS.has(cut):          # called since there were more cuts. Whoever is older keeps the one they have
+		var of_these: Array = CUTS[cut]
+		var by: float = DeterministicStream.derive(FaceGenes.seed_of(visual), "WEARING", 2).randf01()
+		put(out, "hair", (list_of("hair") as Array).find(of_these[mini(int(by * of_these.size()), of_these.size() - 1)]))
 	var hair: int = {"black": 0, "brown": 2, "red": 9, "blond": 5, "white": 6, "violet": 13}[Dna.pick(g, "hair_color")]
 	var more: DeterministicStream = DeterministicStream.derive(FaceGenes.seed_of(visual), "WEARING", 1)
 	hair = _one(SHADES[hair], more.randf01())
@@ -224,6 +228,11 @@ static func born(visual: Dictionary, star: int = 1) -> PackedByteArray:
 	return dressed(out, _clothes(visual, clampi(star, 1, 7), hers(out), cut in ["hood", "bandana", "bald"]))
 
 
+# which cuts go by one name among the genes, for those born since there are twelve. A name that is not here keeps the one above
+const CUTS: Dictionary = {"crop": ["fringe", "cropped"], "spiky": ["shag", "cropped"], "shag": ["shag", "flicked", "wolf"], "wolf": ["wolf", "flicked"], "curly": ["shag", "rounded"],
+	"open": ["parted", "swept"], "curtains": ["parted", "flicked"], "swept": ["swept", "parted"], "undercut": ["swept", "cropped"], "receding": ["swept", "cropped"],
+	"pony": ["tied", "queue"], "bun": ["tied", "queue"], "topknot": ["tied", "swept"], "braid": ["tied", "queue"], "half": ["tied", "queue", "long"],
+	"long": ["long", "queue", "flicked"], "waves": ["long", "flicked"], "hime": ["long", "rounded"], "bob": ["bob", "rounded"], "lob": ["bob", "rounded", "flicked"]}
 # the colours that go by one name among the genes
 const SHADES: Dictionary = {0: [0, 1, 0, 1, 10], 2: [2, 3, 2, 4], 9: [9, 8], 5: [5, 4, 5], 6: [6, 7], 13: [13, 14]}
 # [field, least, most] for her
