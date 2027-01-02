@@ -83,5 +83,23 @@
 	"names": {
 		"first": ["Har", "Wen", "Ost", "Bram", "Cal", "Dun", "Eld", "Fen", "Gris", "Hol", "Kes", "Lor", "Mar", "Nether", "Orm", "Pel", "Quen", "Rav", "Sal", "Thorn", "Ulm", "Vel", "Win", "Yar", "Aldr", "Bel", "Corv", "Dray", "Esk", "Fal", "Garn", "Hest", "Ived", "Jor", "Kirn", "Lang", "Mor", "Nor", "Ock", "Penn", "Roth", "Stan", "Tarn", "Under", "Wether", "Ash", "Black", "Cold", "Grey", "High", "Low", "Red", "White"],
 		"middle": ["", "", "", "er", "en", "ing", "le", "a", "o", "ow", "el", "is"]
-	}
+	},
+ "landmarks": {
+  "market": {"form": "cross", "name": "the market cross"},
+  "village": {"form": "windmill", "name": "the windmill"},
+  "garrison": {"form": "watch", "name": "the watchtower"},
+  "abbey": {"form": "bell", "name": "the bell tower"},
+  "mine": {"form": "headframe", "name": "the winding tower"},
+  "harbour": {"form": "crane", "name": "the harbour crane"},
+  "tombs": {"form": "needle", "name": "the needle"},
+  "university": {"form": "figure", "name": "the stone scholar"},
+  "works": {"form": "chimney", "name": "the chimney"},
+  "inn": {"form": "sign", "name": "the sign on its pole"},
+  "palace": {"form": "arch", "name": "the broken arch"},
+  "hospital": {"form": "bell", "name": "the sick bell"},
+  "theatre": {"form": "columns", "name": "the last columns"},
+  "prison": {"form": "watch", "name": "the round of the guard"},
+  "mill": {"form": "windmill", "name": "the mill"},
+  "camp": {"form": "totem", "name": "the pole with the skulls"}
+ }
 }

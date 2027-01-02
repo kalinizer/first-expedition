@@ -97,6 +97,7 @@ func _same_day() -> void:
 	Regard.comes_back(pressed, 8.0)                    # the only thing that is not the same: somebody had guessed when you would be back
 	same(int(away.hearth.get("waited", 0)), 24, "worlds fall later by the hours nobody was there, see GameSession.ends_at")
 	away.hearth.erase("waited")
+	away.told["call"] = (pressed.told["call"] as Dictionary).duplicate()      # a day nobody was there does not count as one without a call
 	check(life(away) == life(pressed), "and that day is the same one too")
 
 

@@ -18,6 +18,7 @@ func run() -> void:
 	_survey()
 	_uses()
 	_towns()
+	_landmarks()
 	_drawn()
 	_old_accounts()
 	_old_fight()
@@ -288,3 +289,27 @@ func _pointed() -> void:
 	var alone: GameSession = GameSession.from_dict(start.duplicate(true))
 	FightRecord.play(alone, [], 0, s.raid.ticks)
 	check(var_to_bytes(alone.raid.to_dict()) != var_to_bytes(s.raid.to_dict()), "without them it is another fight")
+
+
+## Something tall on every one of them, where nobody walks, the same each time; and every kind of place has its own.
+func _landmarks() -> void:
+	var t: Dictionary = Places.table()
+	check((t["kinds"] as Dictionary).keys().all(func(k: String) -> bool: return (t["landmarks"] as Dictionary).has(k)), "every kind of place has a landmark of its own")
+	var none: int = 0
+	var bad: int = 0
+	var forms: Dictionary = {}
+	var n: int = 0
+	for root: int in range(300, 306):
+		for f: int in [2, 4, 7]:
+			var b: FloorBlueprint = _place(root, f)
+			if b.land == null:
+				continue
+			n += 1
+			var m: Dictionary = Places.landmark(b)
+			if m.is_empty():
+				none += 1
+				continue
+			forms[m["form"]] = true
+			bad += int(b.land.walkable(Vector2i((m["at"] as Vector2).floor())) or m != Places.landmark(_place(root, f)))
+	check(n > 10 and none <= n / 10, "nearly every floor has room for it", "%d of %d without" % [none, n])
+	check(bad == 0 and forms.size() >= 5, "it stands where nobody walks, always in the same place", "%d bad, %s" % [bad, forms.keys()])

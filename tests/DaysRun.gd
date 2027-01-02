@@ -10,6 +10,7 @@ var last: Dictionary = {}
 var done: Dictionary = {}          # things that happened, by name
 var built_on: Dictionary = {}      # building -> [day]
 var refused: Dictionary = {}       # reasons a command gave
+var arcs: Dictionary = {}            # which story was found how often, and how it ended
 var picks: Dictionary = {}
 
 
@@ -121,6 +122,7 @@ func run(a: PackedStringArray) -> void:
 	var days: int = int(a[1]) if a.size() > 1 else 40
 	var from: int = int(a[2]) if a.size() > 2 else 1
 	var raids: int = int(a[4]) if a.size() > 4 else 2
+	var top: int = int(a[5]) if a.size() > 5 else 3      # the highest floor they try; above 3 they also lose people
 	var diary: bool = a.size() > 3 and a[3] == "diary"
 	var rows: Dictionary = {}
 	var lines: Dictionary = {}
@@ -135,7 +137,7 @@ func run(a: PackedStringArray) -> void:
 			_keep_house(s, bot, day)
 			for go: int in raids:
 				var f: int = s.highest_open_floor()
-				if s.floors_cleared >= 3 or (f == 3 and bot.average_level() < 7.0) or bot.squad().size() < 5:
+				if s.floors_cleared >= top or (f == 3 and bot.average_level() < 7.0) or bot.squad().size() < 5:
 					f = 1 if bot.average_level() < 3.0 else mini(2, s.floors_cleared)
 				if f > 0:
 					var before: int = s.citadel.gold
@@ -161,6 +163,14 @@ func run(a: PackedStringArray) -> void:
 			if day % 5 == 0:
 				var w: Array = rows.get_or_add(day, [])
 				w.append([s.citadel.gold, s.citadel.gems, s.citadel.rations, s.citadel.stones, s.heroes.size(), bot.average_level(), s.floors_cleared, s.my_rank(), s.stone_price()])
+			for x: Dictionary in Arcs.open(s) + Arcs.done(s):
+				var name_of: String = "%s %s %d" % [x["id"], x["a"], int(x["day"])]
+				if not last_note.has(name_of):
+					last_note[name_of] = true
+					_tally(arcs, str(x["id"]))
+				if str(x.get("end", "")) != "" and not last_note.has(name_of + "!"):
+					last_note[name_of + "!"] = true
+					_tally(arcs, "%s, which ended: %s" % [x["id"], x["end"]])
 			for m: Dictionary in s.notes:
 				var key: String = str(m["at"]) + str(m["text"])
 				if last_note.has(key):
@@ -179,7 +189,7 @@ func run(a: PackedStringArray) -> void:
 			for k: int in t.size():
 				t[k] += float(w[k]) / (rows[d] as Array).size()
 		print("%3d  %5d  %4d  %5d  %5.1f  %5.1f  %5.1f  %4.1f  %4.1f  %d" % ([d] + t))
-	for pair: Array in [["Gold by source, per account", flow], ["Done, per account", done], ["Events, per account", seen], ["Choices", picks], ["Refused", refused], ["Lines most often read, per account", lines]]:
+	for pair: Array in [["Gold by source, per account", flow], ["Done, per account", done], ["Arcs, per account", arcs], ["Events, per account", seen], ["Choices", picks], ["Refused", refused], ["Lines most often read, per account", lines]]:
 		print("\n%s" % pair[0])
 		var keys: Array = pair[1].keys()
 		keys.sort_custom(func(x: String, y: String) -> bool: return absf(pair[1][x]) > absf(pair[1][y]))

@@ -125,11 +125,18 @@ func dress() -> void:
 	for r: int in land.sites.size():
 		_part(land.sites[r])
 		Ruins.furnish(s, r)
+	_high = Places.landmark(s._bp).get("at", Vector2.INF)
+	if _high.is_finite():
+		_part(_high)
+		Landmark.raise(s)
 	_grow()
 	s._k = s._whole
 
 
 ## What is built from here on goes with everything else in this corner of the land, so that what is out of the picture is not drawn.
+var _high: Vector2 = Vector2.INF         # where the tall thing of this floor stands: nothing grows there
+
+
 func _part(p: Vector2) -> void:
 	set_._part(Vector2i((p / 13.0).floor()))
 
@@ -156,7 +163,7 @@ func _grow() -> void:
 			var p: Vector2 = Vector2(x, y) + Vector2(s._rng.range_f(-0.62, 0.62), s._rng.range_f(-0.62, 0.62))
 			x += step
 			var d: float = deep_in(p)
-			if d < 0.35:
+			if d < 0.35 or _high.distance_to(p) < 2.6:
 				continue
 			var room: float = cover_north(p)
 			s._wood(Vector2i((p / 19.0).floor()))

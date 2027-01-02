@@ -70,3 +70,27 @@ static func rooms(b: FloorBlueprint, root: int) -> void:
 
 static func use(b: FloorBlueprint, room: int) -> Dictionary:
 	return table()["uses"][b.uses[room]] if room < b.uses.size() else {}
+
+
+## The one thing of this place that stands taller than everything, so that a floor is known by it from afar: {at, form, name},
+## or {}. It stands near the goal where nobody can walk, behind it if there is ground for it. Worked out and never saved.
+static func landmark(b: FloorBlueprint) -> Dictionary:
+	if b.land == null or b.place.is_empty():
+		return {}
+	var row: Dictionary = table()["landmarks"][b.place["kind"]]
+	var l: Country = b.land
+	var mid: Vector2 = l.sites[b.goal_room]
+	for n: int in 34:                     # behind it or beside it; towards the eye only where there is nothing else
+		for side: int in [0, 1, -1, 2, -2, 3, -3] if n < 17 else [4, -4, 5, -5, 6]:
+			var at: Vector2 = mid + Vector2.UP.rotated(side * PI / 6.0) * (5 + n % 17)
+			if at.x > 2.0 and at.y > 1.0 and at.x < l.size().x - 2.0 and at.y < l.size().y - 2.0 and _stands(l, at):
+				return {"at": at, "form": row["form"], "name": row["name"]}
+	return {}
+
+
+static func _stands(l: Country, at: Vector2) -> bool:
+	for x: int in range(-1, 2):
+		for y: int in range(-1, 2):
+			if l.walkable(Vector2i(floori(at.x) + x, floori(at.y) + y)):
+				return false
+	return not l.river.any(func(r: Vector3) -> bool: return at.distance_to(Vector2(r.x, r.y)) < r.z + 1.2)

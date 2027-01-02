@@ -1521,6 +1521,26 @@ func reach(who: Variant, state: String, layers: Array[String], when: float = LAN
 	return reach_of(b, _shown_as(b, act_of(b.kind, state, layers)), when, along) * b.size if b != null and Motion.on else Vector3.ZERO
 
 
+## Where the weapon of somebody in the picture is, [grip, tip], before the picture leans to the camera, or [].
+func steel(who: Variant) -> PackedVector3Array:
+	var b: Body = _bodies.get(who)
+	if b == null or b.hand < 0 or not b.tip.is_finite() or not Motion.on:
+		return []
+	var hop: Vector3 = Vector3(0, b.hop * b.size, 0)
+	var is_so: Transform3D = Transform3D(Basis(Vector3.UP, b.yaw).scaled(Vector3.ONE * b.size), b.node.position - _lean * hop + hop) * _between(b) * b.bones.get_bone_global_pose(b.hand)
+	return [is_so.origin, is_so * b.tip]
+
+
+## Where the palm of somebody in the picture is, in the world, or INF.
+func palm(who: Variant, left: bool) -> Vector3:
+	var b: Body = _bodies.get(who)
+	if b == null or not is_instance_valid(b.bones):
+		return Vector3.INF
+	var bone: int = b.bones.find_bone("hand_l" if left else "hand_r")
+	var h: Hands.Palm = _kinds[b.kind].palms.get("l" if left else "r")
+	return b.bones.global_transform * (b.bones.get_bone_global_pose(bone) * h.at) if bone >= 0 and h != null else Vector3.INF
+
+
 ## How tall somebody in the picture is, in metres.
 func height(who: Variant) -> float:
 	var b: Body = _bodies.get(who)
@@ -1759,7 +1779,7 @@ func _live(b: Body, act: String, t: float, delta: float, goal: float, eyes: floa
 			Footwork.stand(b.work, m, s, between, eased, b.move_of.any(func(r: Array) -> bool: return r[1] == b.work.hip), delta)
 			Footwork.breathe(b.work, m, s, between, b.carries >= 0, STILL.has(act) or Motion.GAITS.has(act), delta)
 	Motion.carries(m, float(SWEEPS.get(act, 0.0)), b.time, LANDS + AHEAD, long, delta)
-	Motion.trunk(m, s, between, b.yaw, b.spin, goal, eyes, not act in ["kneel", "death"], delta)
+	Motion.trunk(m, s, between, b.yaw, b.spin, goal, eyes, not act in ["kneel", "do_wash", "death"], delta)
 	var lower: float = 0.0
 	if REACHES.has(act) and is_finite(b.high) and b.tip.is_finite():
 		var lands: Vector3 = reach_of(b, act)

@@ -147,3 +147,10 @@ From one round of searching the web on 31 December 2026. These are reports and p
 ## Feet while hands are busy, and what armour covers (items 245, 247, 248, 295)
 - **`core/combat/Onward.gd`**: a dagger goes round to the back of whoever looks elsewhere; an archer walks backwards while drawing and shoots at .85; a crossbow is loaded behind a friend's shield, where .55 of an arrow arrives.
 - **`Anatomy.covered`**, "covers" in `data/heroes.json`: armour takes more off a blow to the chest and little or nothing off one to the head. Over a fight it is worth what it was.
+
+## Places, hands and monsters up close (items 287, 293, 294, 301)
+- **Landmarks**: every kind of place has one tall thing of its own (`landmarks` in `data/places.json`, drawn by `render/arena/Landmark.gd`), always where nobody walks (`Places.landmark`), named on the map in the fight when it is large.
+- **Hands at home**: moves that begin with `do_` in `data/stances.json` change only arms and hands, so the legs stay as they sit or kneel. `CitadelCrowd.busy_with` says who eats, drinks, mends, whets or washes; `HandThings` puts the bowl, cup, shirt, stone or rag into the palm. Nobody in mourning does any of it.
+- **Monsters**: each is a little larger or smaller than the next of its kind (0.90 to 1.12, only in the picture), and carries its own blood the more it is hurt. Stone and eggs do not bleed.
+- **A shield goes by the blade** (`ArenaView._by_the_blade`): in the last tenth of a second it meets the steel that is really there, not the one in the drawing.
+- **Arcs in play**: `tests/Days.gd` counts them. The sixth argument lets its accounts climb above Floor 3, where people die; without that most arcs cannot begin.

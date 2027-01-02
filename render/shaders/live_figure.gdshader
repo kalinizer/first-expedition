@@ -175,10 +175,15 @@ void fragment() {
 	c *= tint;
 	float rim = pow(1.0 - clamp(n.z, 0.0, 1.0), 3.0) * smoothstep(0.0, 0.6, dot(normalize(n.xy + vec2(1e-4)), normalize(s.xy)));
 	NORMAL = normalize(front);
-	c = mix(c, boots.rgb, min(boots.a, 0.9) * (1.0 - smoothstep(0.45, 0.68, above)));
-	if (boots.a > 1.0) {
-		c = mix(c, boots.rgb, stained(rest, boots.a - 1.0) * smoothstep(0.45, 0.6, above) * (1.0 - smoothstep(1.35, 1.5, above)));
+	if (boots.a > 9.0) {                                    // a monster that bleeds: nothing on its feet, and all over
+		c = mix(c, boots.rgb, stained(rest, boots.a - 10.0));
+	} else {
+		c = mix(c, boots.rgb, min(boots.a, 0.9) * (1.0 - smoothstep(0.45, 0.68, above)));
+		if (boots.a > 1.0) {
+			c = mix(c, boots.rgb, stained(rest, boots.a - 1.0) * smoothstep(0.45, 0.6, above) * (1.0 - smoothstep(1.35, 1.5, above)));
+		}
 	}
+
 	ALBEDO = mix(c, vec3(1.0), mods.x);
 	EMISSION = c * keep + (c * 1.1 + vec3(0.03)) * edge_color * rim * edge * open + own * 0.6 + c * mods.w * (ramp > 8.5 && how < 9.0 ? 1.7 : 0.10) + vec3(mods.x * 0.5) + c * mods.z
 		+ c * lamp * (1.0 + clamp(dot(n.xy, lampside), 0.0, 1.0) * 1.4);

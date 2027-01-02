@@ -98,6 +98,7 @@ var _touched: String = ""
 var _quiet: float = 6.0                # seconds until somebody may begin
 var _board: SupperBoard
 var household: HouseholdView = HouseholdView.new()
+var things: HandThings = HandThings.new()        # bowls, cups, cloth
 var home_life: HomeLife = HomeLife.new()          # the fire, the roofs, the watch and the tub, see Hearth
 var _seats: Dictionary = {}            # hero id -> seat, while the table is laid
 var _visits: Dictionary = {}           # hero id -> {kind: "stop" or "sit", at, face}, see Visits
@@ -130,6 +131,7 @@ func _ready() -> void:
 	add_child(home_life)
 	household.crowd = self
 	add_child(household)
+	add_child(things)
 	var q: QuadMesh = QuadMesh.new()
 	q.size = Vector2.ONE
 	var m: ShaderMaterial = ShaderMaterial.new()
@@ -797,6 +799,7 @@ func _process(real: float) -> void:
 		for id: String in actors.keys():
 			if s.hero(id) == null:
 				actors.erase(id)
+				things.drop(id)
 				_worn.erase(id)
 				_hush(id)
 		_seat_lessons(s)
@@ -804,6 +807,7 @@ func _process(real: float) -> void:
 		for h: HeroData in s.heroes:
 			if h.activity == "Tower":
 				actors.erase(h.hero_id)
+				things.drop(h.hero_id)
 				_hush(h.hero_id)
 				continue
 			if not actors.has(h.hero_id):
@@ -1247,13 +1251,17 @@ func _draw(s: GameSession, h: HeroData, a: Dictionary, delta: float) -> void:
 			state = "death"
 			a["t"] = 9.0
 		"sit", "eat":
-			state = "sit"
-			if doing == "eat" and worn["thinks"] == "dead":      # they sit with the others, and the bowl stays full
-				layers = _dressed_for(worn, "sit")
+			state = busy_with(s, h, doing, worn)
+			if state == "do_whet":
+				layers = _dressed_for(worn, "armed")
 			head.y -= 0.42
 		"kneel":
 			state = "kneel"
 			head.y -= 0.46
+		"stand":
+			if h.boots != "" and habit.is_empty() and a["state"] == "idle" and fmod(_lived + absi(hash(h.hero_id)) % 23, 23.0) < 9.0:
+				state = "do_wash"                # what the Tower left on them comes off in a bucket
+				head.y -= 0.46
 	if not doing in ["sleep", "cot", "bath"]:
 		marks.shadow(Vector3(pos.x, pos.y if still else ThreeTerraceCitadel.height_at(pos.x, pos.z), pos.z) if h.hero_id != lifted else lifted_at, 0.48)
 	_speak(s, h, head, still and h.hero_id != lifted)
@@ -1276,6 +1284,7 @@ func _draw(s: GameSession, h: HeroData, a: Dictionary, delta: float) -> void:
 			shows["touches"] = on
 	figures.add(h.hero_id, layers, worn["row"], draw_at, state, float(a["t"]), look, delta, flash, fade, 0.0, size,
 		shows.merged(worn["own"]))
+	things.hold(h.hero_id, state, figures, draw_at, look)
 	# Marks over a head only when the Master can do something about it
 	if h.stress >= 85.0:
 		_pip_rows.append([head, "sweat"])
@@ -1292,6 +1301,27 @@ func _draw(s: GameSession, h: HeroData, a: Dictionary, delta: float) -> void:
 		pass                              # one sees what they are doing
 	elif SIGNS.has(h.activity) and h.hero_id != lifted and not arrivals.has(h.hero_id) and not a.has("new"):
 		_pip_rows.append([head, "book" if _lessons.has(h.hero_id) else SIGNS[h.activity], 0.62])
+
+
+## What somebody who sits has in their hands. At a table they eat, and drink now and then; anywhere else they see to an edge or a seam, or to
+## nothing. Whoever thinks of the dead sits with the others, and the bowl stays full. Nobody does it while they talk or grieve.
+func busy_with(s: GameSession, h: HeroData, doing: String, worn: Dictionary) -> String:
+	if worn["thinks"] == "dead" or s.mourning.has(h.hero_id) or h.stress >= 85.0 or not _talk.is_empty() and (_talk["who"] as Array).has(h.hero_id):
+		return "sit"
+	var turn: int = int(_lived / 26.0) + absi(hash(h.hero_id)) % 97
+	if doing == "eat":
+		return "do_drink" if turn % 3 == 0 else "do_eat"
+	match turn % 4:
+		0:
+			return "do_whet" if EDGES.any(func(e: String) -> bool: return str(h.weapon["kind"]).contains(e)) else "do_drink"
+		1:
+			return "do_mend"
+		2:
+			return "do_drink"
+	return "sit"
+
+
+const EDGES: Array[String] = ["sword", "axe", "knife", "dagger", "sabre", "cleaver", "spear", "fork"]
 
 
 ## What their free hand finds: the shoulder of somebody in mourning beside them.

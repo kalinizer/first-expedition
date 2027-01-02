@@ -42,6 +42,7 @@ func run() -> void:
 			else:
 				check(b.grips[1 if w[0] == "main_bow" else 0] == "hold", "%s: a hand closed on the %s" % [kind, w[0].trim_prefix("main_")])
 			check(_held(k, people, layers, looks) < 0.008, "%s, %s: the shaft goes through the middle of the fist (%.1f mm off)" % [kind, w[0], _held(k, people, layers, looks) * 1000.0])
+	_at_home(people)
 	people.free()
 	finished = true
 
@@ -106,3 +107,34 @@ func _held(k: LiveFigures.Kind, _people: LiveFigures, layers: Array[String], loo
 			middle += off - h.along * h.along.dot(off)
 			n += 1
 	return (middle / maxi(n, 1)).length() if n > 0 else INF
+
+
+## At home: whoever eats or drinks brings it to their mouth, whoever mends or whets keeps both hands together, and nothing of them jumps.
+func _at_home(people: LiveFigures) -> void:
+	for kind: String in ["star", "star_her"]:
+		var looks: PackedByteArray = StarLook.plain()
+		StarLook.put(looks, "body", int(kind == "star_her"))
+		for what: String in ["do_eat", "do_drink", "do_mend", "do_whet", "do_wash"]:
+			var mouth: float = INF
+			var apart: float = 0.0
+			var low: float = INF
+			for i: int in 420:
+				people.begin()
+				people.add(kind + what, [kind, "body_coat"] as Array[String], 0, Vector3.ZERO, what, i * F, Vector2(0, 1), F, 0.0, 0.0, 0.0, 1.0, {"cut": ";;0!" + StarLook.text(looks)})
+				people.finish(F)
+				if i < 60:
+					continue
+				var l: Vector3 = people.palm(kind + what, true)
+				var r: Vector3 = people.palm(kind + what, false)
+				var b: LiveFigures.Body = people._bodies[kind + what]
+				var head: Vector3 = b.bones.global_transform * b.bones.get_bone_global_pose(b.bones.find_bone("head")).origin
+				mouth = minf(mouth, minf(l.distance_to(head), r.distance_to(head)))
+				apart = maxf(apart, l.distance_to(r))
+				low = minf(low, minf(l.y, r.y))
+			match what:
+				"do_eat", "do_drink":
+					check(mouth < 0.32, "%s, %s: it gets to the mouth (%.0f cm from the head)" % [kind, what, mouth * 100.0])
+				"do_wash":
+					check(low < 0.6, "%s, %s: the hands are down at the boots (%.0f cm)" % [kind, what, low * 100.0])
+				_:
+					check(apart < 0.55 and mouth > 0.2, "%s, %s: both hands are at it (%.0f cm apart at most)" % [kind, what, apart * 100.0])

@@ -101,6 +101,12 @@ func _draw() -> void:
 			draw_colored_polygon(PackedVector2Array([at + Vector2(0, -11), at + Vector2(7, -8), at + Vector2(0, -5)]), UiKit.MARK)
 			if _big:
 				draw_string(UiKit.font("label"), at + Vector2(9, -4), pin[2], HORIZONTAL_ALIGNMENT_LEFT, size.x - at.x - 10.0, 12, UiKit.MARK)
+	var high: Dictionary = _landmark()       # seen over every roof, so it is known from the start
+	if not high.is_empty():
+		var at: Vector2 = to_map(high["at"])
+		draw_colored_polygon(PackedVector2Array([at + Vector2(-3, 4), at + Vector2(-1.5, -7), at + Vector2(1.5, -7), at + Vector2(3, 4)]), UiKit.TEXT)
+		if _big:
+			draw_string(UiKit.font("label"), at + Vector2(7, 1), high["name"], HORIZONTAL_ALIGNMENT_LEFT, size.x - at.x - 8.0, 12, UiKit.TEXT)
 	var goal: Vector2 = _held(to_map(sim.bp.objective_point() if not WayBack.on(sim) else sim.bp.spawn_point()), 10.0)
 	draw_line(goal + Vector2(-3, 7), goal + Vector2(-3, -7), UiKit.TEXT, 2.0)
 	draw_colored_polygon(PackedVector2Array([goal + Vector2(-2, -7), goal + Vector2(8, -3.5), goal + Vector2(-2, 0)]), UiKit.RED)
@@ -114,3 +120,14 @@ func _draw() -> void:
 		draw_rect(Rect2(size - Vector2(34, 34), Vector2(33, 33)), Color(UiKit.SLATE, 0.8))
 		draw_line(c + Vector2(-6, -6), c + Vector2(6, 6), UiKit.TEXT, 2.0, true)
 		draw_line(c + Vector2(-6, 6), c + Vector2(6, -6), UiKit.TEXT, 2.0, true)
+
+
+var _tall: Dictionary = {}
+var _tall_of: CombatSimulator
+
+
+func _landmark() -> Dictionary:
+	if _tall_of != sim:
+		_tall_of = sim
+		_tall = Places.landmark(sim.bp)
+	return _tall

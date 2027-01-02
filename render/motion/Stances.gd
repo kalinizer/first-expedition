@@ -34,7 +34,7 @@ class Body:
 
 
 const OVER_BOW: Array[String] = ["shoot_kneel", "shoot_wide", "shoot_half"]
-const NOT_STRUCK: Array[String] = ["end_", "draw_hip", "draw_back", "load_", "axe_missed"]      # moves that hit nobody, or only somebody who is beaten already
+const NOT_STRUCK: Array[String] = ["end_", "draw_hip", "draw_back", "load_", "axe_missed", "do_"]      # moves that hit nobody, or only somebody who is beaten already
 const FAR: Array[String] = ["shoot_", "call_", "wand_", "lob"]
 
 
@@ -74,7 +74,7 @@ static func teach(clip: Animation, spans: Dictionary, start: float, bones: Skele
 	var all: Dictionary = table()["moves"] if beast == "" else table()["beasts"][beast]
 	var now: float = b.clip.length + 1.0
 	for called: String in all:
-		var loop: bool = (all[called] as Dictionary).has("stance")
+		var loop: bool = (all[called] as Dictionary).has("stance") or called.begins_with("do_")
 		var long: float = float(all[called].get("long", 1.0 if loop else LONG))
 		spans[called] = [now - start, long, loop]
 		b.missing[called] = all[called]
@@ -94,7 +94,7 @@ static func with(drawn: Array, what: String) -> Dictionary:
 		out[d] = true
 	var all: Dictionary = table()["moves"]
 	for m: String in all:
-		var stands: bool = (all[m] as Dictionary).has("stance")
+		var stands: bool = (all[m] as Dictionary).has("stance") or m.begins_with("do_")
 		var strikes: bool = not stands and not NOT_STRUCK.any(func(n: String) -> bool: return m.begins_with(n))
 		var near: bool = strikes and not FAR.any(func(n: String) -> bool: return m.begins_with(n))
 		var is_it: bool = false
@@ -103,7 +103,7 @@ static func with(drawn: Array, what: String) -> Dictionary:
 			"strikes": is_it = strikes
 			"reaches": is_it = near and _has_blade(all[m])
 			"cuts": is_it = near and _has_blade(all[m]) and _sweep(all[m]) != 0.4
-			"holds": is_it = bool(all[m].get("two", false)) or stands and float(all[m]["stance"].get("gap", 0.0)) != 0.0 or m.begins_with("end_great") or m.begins_with("end_spear")
+			"holds": is_it = bool(all[m].get("two", false)) or stands and float(all[m].get("stance", {}).get("gap", 0.0)) != 0.0 or m.begins_with("end_great") or m.begins_with("end_spear")
 		if is_it:
 			out[m] = true
 	if what == "strikes":
@@ -253,6 +253,9 @@ static func learn(b: Body, called: String) -> void:
 	_stand(b, first)
 	var base: Array = [b.turns.duplicate(), b.places.duplicate()]
 	_know(b)
+	if called.begins_with("do_"):
+		_learn_hands(b, move, first, now, long)
+		return
 	var keys: Array = _keys(move, table()["moves"])
 	var steps: int = 8 if loop else ceili(long * FPS)
 	for i: int in steps + 1:
@@ -267,6 +270,30 @@ static func learn(b: Body, called: String) -> void:
 			b.turns.assign(base[0])
 			b.places = (base[1] as PackedVector3Array).duplicate()
 		_pose(b, _between(keys, t * 12.0) if not loop else _breathes(keys[0][1], t / long), over, bool(move.get("back", false)))
+		_write(b, now + t)
+	_upright(b, first, now, long)
+
+
+## Something done with the hands by somebody who sits, kneels or stands as that was drawn: eating, mending, washing. Where the hands go is said
+## as for somebody upright, and comes down with the head of whoever is not.
+static func _learn_hands(b: Body, move: Dictionary, first: float, now: float, long: float) -> void:
+	var keys: Array = []
+	var was: Dictionary = {}
+	for k: Array in move["keys"]:
+		was = _full(k[1], was, {})
+		keys.append([float(k[0]), was])
+	var whole: float = float(b.spans[move["from"]][1])
+	var steps: int = ceili(long * FPS * 0.5)
+	for i: int in steps + 1:
+		var t: float = long * i / steps
+		_stand(b, first + fposmod(t, whole) * 0.999 if whole > 0.01 and i < steps else first)
+		var p: Dictionary = _between(keys, t * 12.0)
+		var nod: float = float(p.get("nod", 0.0))
+		_turn(b, "neck_01", _turned(0.0, nod * 0.5, 0.0) * _now(b, b.at["neck_01"]).basis)
+		_turn(b, "head", _turned(0.0, nod * 0.5, 0.0) * _now(b, b.at["head"]).basis)
+		var low: Vector3 = _now(b, b.at["spine_03"]).origin - (b.rest["spine_03"] as Transform3D).origin
+		_arm(b, "r", (p["hand"] as Vector3) * b.big + low, (p["blade"] as Vector3).normalized() if p.has("blade") else Vector3.ZERO, Vector3(-0.8, -0.7, -0.2))
+		_arm(b, "l", (p["off"] as Vector3) * b.big + low, Vector3.ZERO, Vector3(0.8, -0.7, -0.2))
 		_write(b, now + t)
 	_upright(b, first, now, long)
 

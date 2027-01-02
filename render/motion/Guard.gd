@@ -5,7 +5,7 @@ class_name Guard extends RefCounted
 const READY: float = 0.50              # seconds of the fight before a heavy blow lands when the shield goes up
 const THROWS: float = 0.16             # after it the shield goes on into the blow for so long
 const LEAVES: float = 0.40             # and is back with the clip so long after that
-const BENT: float = 0.72               # of an arm: how far out it waits for the blow
+const BENT: float = 0.82               # of an arm: how far out it waits for the blow
 const OUT: float = 0.93                # and how far out it throws it
 
 

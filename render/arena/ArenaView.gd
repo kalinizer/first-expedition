@@ -43,7 +43,8 @@ const DASH: float = 0.25                   # a technique has no wind-up: whoever
 const BACK_OUT: float = 1.3              # and how soon they are out again, a second
 const HIGH: Dictionary = {"head": 0.90, "body": 0.64, "arm_r": 0.68, "arm_l": 0.68, "leg_r": 0.30, "leg_l": 0.30}      # of somebody's height
 const SHIELD_OUT: float = 0.45            # how far in front of them a shield meets a heavy blow, in metres
-const SHIELD_ASIDE: float = 0.35         # and how far to one side it goes after a blade that does not come down the middle
+const SHIELD_ASIDE: float = 0.45         # and how far to one side it goes after a blade that does not come down the middle
+const SEES: float = 0.10                  # seconds before it lands from which they go by the blade they see
 const SHIELD_HIGH: float = 0.80           # and how high at least, of how tall they are
 const STOPS: float = 0.013                 # an arm that fast goes on for so long after it has been stopped, in seconds of the drawing
 const LOADED: float = 2.9 / 12.0           # the drawing in which the weapon is as far back as it goes, almost
@@ -2188,13 +2189,14 @@ func _draw_unit(u: CombatUnit, blend: float, delta: float) -> void:
 		if u.boss and _boss_thin > 0.0:
 			opts["tint"] = Color.WHITE.lerp(Color(0.52, 0.52, 0.74), _boss_thin)
 		_wounded(u, opts)
+		_bled(u, opts)
 		_winds_up(u, opts)
 		_looks_at(u, opts)
 		if falls < 0.0:
 			var shown: Array = wielding.show(u, parts, act, t, opts, delta)
 			act = shown[0]
 			t = shown[1]
-		people.add(u.uid, _headed(u.uid, parts), Palettes.foe_row(u.kind, who), p, act, t, look, delta, white, fade, 0.3 if u.enraged else 0.0, float(row.get("size", 1.0)) * (1.12 if u.elite != "" else 1.0) * BossWays.size(sim, u), opts)
+		people.add(u.uid, _headed(u.uid, parts), Palettes.foe_row(u.kind, who), p, act, t, look, delta, white, fade, 0.3 if u.enraged else 0.0, float(row.get("size", 1.0)) * grown(u) * (1.12 if u.elite != "" else 1.0) * BossWays.size(sim, u), opts)
 
 
 ## The blow that ends it between two, see Wielding.
@@ -2327,6 +2329,20 @@ func _wounded(u: CombatUnit, opts: Dictionary) -> void:
 	opts["hunch"] = share * (1.0 if low < QUARTER else 0.45)
 
 
+## What they have lost is on them: the lower they get, the more of it. Stone, ice and eggs do not bleed.
+func _bled(u: CombatUnit, opts: Dictionary) -> void:
+	var much: float = snappedf(smoothstep(0.85, 0.15, u.ratio()), 0.25)
+	if much > 0.0 and not u.kind in DRY:
+		opts["boots"] = Color(BLED, 10.0 + 1.7 * much)      # over ten: see live_figure.gdshader
+
+
+## No two of a kind are as big as each other: 0.90 to 1.12. Only a look; the rules know one size for each kind.
+static func grown(u: CombatUnit) -> float:
+	return 1.0 if u.boss else 0.90 + 0.22 * fposmod(float(u.uid * 7 % 11) / 11.0 + u.max_hp * 0.013, 1.0)
+
+
+const DRY: Array[String] = ["egg", "hallstatue", "castellan"]
+const BLED: Color = Color(0.33, 0.006, 0.01)
 const HALF: float = 0.5
 const QUARTER: float = 0.25
 
@@ -2426,9 +2442,24 @@ func _raise_shields(delta: float) -> void:
 			if sim._inside(t, h.pos) and sim._meets(h, from):
 				var at: Vector3 = _meets_at(from, h)       # always asked, as this blade has to stop as well
 				var now: float = float(_guards[h.uid][1]) if _guards.has(h.uid) else INF
-				if now > left or now < -Guard.THROWS:      # the nearest blow first, and none while the one before is still thrown back
-					_guards[h.uid] = [at, maxf(0.0, left)]
+				if now > left or now < -Guard.THROWS * 0.6:      # the nearest blow first, and none while the one before is still thrown back
+					_guards[h.uid] = [at, maxf(0.0, left), from.uid]
 				break
+	for uid: int in _guards:
+		var left: float = float(_guards[uid][1])
+		if left >= 0.0 and left < SEES and sim.unit(uid).stagger <= 0.0:
+			_guards[uid][0] = _by_the_blade(_guards[uid][0], int(_guards[uid][2]), sim.unit(uid))
+
+
+## At the very last they go by the blade itself: whoever swings also leans into it, and that is in no drawing.
+func _by_the_blade(at: Vector3, foe: int, h: CombatUnit) -> Vector3:
+	var steel: PackedVector3Array = people.steel(foe)
+	if steel.is_empty():
+		return at
+	var it: Vector3 = Geometry3D.get_closest_point_to_segment(at, steel[0], steel[1]) - at
+	var ahead: Vector3 = way3(h.facing.normalized())
+	it -= ahead * minf(0.0, it.dot(ahead))          # never back into themselves
+	return at + it.limit_length(0.38) if it.length() < 0.8 else at
 
 
 ## Where in front of them a shield meets a heavy blow that comes down. The blade stops in the last drawing in which it is not yet lower than the shield
@@ -2462,7 +2493,7 @@ func _parried(h: CombatUnit, from: CombatUnit) -> void:
 	if h == null or from == null:
 		return
 	var way: Vector2 = (from.pos - h.pos).normalized()
-	_guards[h.uid] = [_guards[h.uid][0] if _guards.has(h.uid) else _meets_at(from, h), -0.001]
+	_guards[h.uid] = [_guards[h.uid][0] if _guards.has(h.uid) else _meets_at(from, h), -0.001, from.uid]
 	_blows[h.uid] = [Vector3(way.x, way.y, 0.3), ""]
 	_shove[h.uid] = way * 0.10
 	_blows[from.uid] = [Vector3(way.x, way.y, 0.9), "arm_r"]
