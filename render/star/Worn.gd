@@ -20,26 +20,35 @@ static var _carved: Dictionary = {}          # piece -> arrays as they were carv
 static var _room: Dictionary = {}            # piece -> how far its inside is, every way
 static var _round: int = 1
 static var _high: int = 1
-static var _lock: Mutex = Mutex.new()        # clothes are sewn beside the game
 
 
 static func here() -> bool:
 	return ResourceLoader.exists(FILE)
 
 
+## Reads the file. On the main thread and before anybody sews: asking the engine for a mesh from a worker waits for the main thread, and if that one
+## waits for the worker, the game stands still for ever.
+static func ready() -> void:
+	if not _carved.is_empty() or not here():
+		return
+	if OS.get_thread_caller_id() != OS.get_main_thread_id():
+		push_error("The hats have to be read before anybody sews")
+		return
+	var all: Dictionary = {}
+	var one: Node = (load(FILE) as PackedScene).instantiate()
+	for m: MeshInstance3D in one.find_children("*", "MeshInstance3D", true, false):
+		all[String(m.name)] = m.mesh.surface_get_arrays(0)
+	one.free()
+	var told: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(FILE.replace(".glb", ".json")))
+	_round = int(told["round"])
+	_high = int(told["high"])
+	for n: String in told["room"]:
+		_room[n] = Marshalls.base64_to_raw(told["room"][n])
+	_carved = all
+
+
 static func carved(piece: String) -> Array:
-	_lock.lock()
-	if _carved.is_empty():
-		var one: Node = (load(FILE) as PackedScene).instantiate()
-		for m: MeshInstance3D in one.find_children("*", "MeshInstance3D", true, false):
-			_carved[String(m.name)] = m.mesh.surface_get_arrays(0)
-		one.free()
-		var told: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(FILE.replace(".glb", ".json")))
-		_round = int(told["round"])
-		_high = int(told["high"])
-		for n: String in told["room"]:
-			_room[n] = Marshalls.base64_to_raw(told["room"][n])
-	_lock.unlock()
+	ready()
 	return _carved[piece]
 
 

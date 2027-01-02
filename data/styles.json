@@ -1,0 +1,16 @@
+{
+  "_note": "core/combat/Styles.gd. What a way of fighting does besides hurting. It goes by the weapon and by the blow that is seen, never by what somebody wears. blows: what each named blow of data/strings.json does: push metres, trip and its odds, wait seconds their next blow comes later. each: seconds before the same body can be pushed or tripped again. n: the numbers in docs/IDEAS_500.md.",
+  "blows": {
+    "throw": {"n": 21, "push": 0.9}, "shield_push": {"n": 21, "push": 0.55}, "great_hilt": {"push": 0.4}, "run_cut": {"push": 0.5}, "elbow": {"push": 0.3, "wait": 0.15}, "hilt": {"wait": 0.3}, "axe_poke": {"wait": 0.2},
+    "pole_sweep": {"n": 22, "trip": 0.3}, "low_cut": {"trip": 0.12}, "knife_low": {"trip": 0.12},
+    "pole_short": {"n": 25, "push": 0.35}, "pole_slide": {"n": 25, "push": 0.3}, "twin_shut": {"guard": 1.25}, "axe_side": {"guard": 1.15}, "great_split": {"guard": 1.3}
+  },
+  "each": 2.5,
+  "trip": {"seconds": 1.1, "steady": 1.35},
+  "catch": {"n": 24, "kinds": ["twin"], "chance": 0.22, "each": 5.0, "open": 0.9},
+  "same": {"n": 26, "within": 2.3, "taken": 0.84},
+  "third": {"n": 27, "level": 8, "every": 3, "chance": 0.55},
+  "backs": {"n": 34, "within": 2.2, "foes": 3, "taken": 0.82, "each": 12.0},
+  "kick": {"n": 37, "chance": 0.5, "push": 0.6, "left": 0.15},
+  "says": {"backs": ["{a}: At my back. Now.", "{a}: Turn round. I have this side.", "{a}: Two of us. Then back to back."], "catch": ["{a}: Got it.", "{a} has the blade between both of theirs."], "third": ["{a}: It always comes on the third.", "{a}: I can count to three."]}
+}

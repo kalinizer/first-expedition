@@ -53,6 +53,8 @@ static func _holds(s: GameSession, h: HeroData, k: String, v: Variant, with: Her
 			return (int(s.mourning.get(h.hero_id, 0)) > 0 and (dead.is_empty() or (s.grief_for.get(h.hero_id, {}) as Dictionary).get("id", "") == dead["id"])) == bool(v)
 		"inherited":
 			return h.inherited() and h.weapon.has("owner") if bool(v) else not h.inherited()
+		"finder":
+			return Finds.open(s).get("id", "") == v and Finds.open(s)["who"] == h.hero_id
 		"marked":
 			return h.lasting_marks.is_empty() != bool(v)
 		"teaches":
@@ -139,6 +141,10 @@ static func base(s: GameSession, c: Dictionary) -> bool:
 				ok = s.citadel.rations >= float(v)
 			"rations_under":
 				ok = s.citadel.rations <= float(v)
+			"village_over":
+				ok = Village.folk(s) >= int(v)
+			"find":                          # something brought home that nobody has answered for
+				ok = Finds.open(s).get("id", "") == v
 			"rival":
 				pass                         # not a condition: whose name the event uses
 			_:

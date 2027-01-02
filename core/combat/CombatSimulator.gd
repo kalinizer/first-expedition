@@ -879,6 +879,7 @@ func _step() -> void:
 	_push_apart()
 	_tick_portal(dt)
 	Mishaps.last_one(self)
+	Oddities.tick(self)
 	_check_end(dt)
 	_look_out()
 	_told = events.size()
@@ -934,7 +935,7 @@ func _spawn_due_waves() -> void:
 			LeftBehind.enter(self, w["units"][0]["at"])
 		if w["ambush"]:
 			# Whoever has died in this place before knows where they come from
-			var foreseen: bool = anomaly_leads() or Mercy.warned(self) or bool(tour.get("warned", false))
+			var foreseen: bool = anomaly_leads() or Mercy.warned(self) or bool(tour.get("warned", false)) or Theirs.sneezes(self)
 			events.append({"t": "ambush", "foreseen": foreseen})
 			timeline.append({"at": time, "kind": "ambush", "foreseen": foreseen})
 			_warn("ambush")
@@ -946,6 +947,7 @@ func _spawn_due_waves() -> void:
 		quiet = 0.0
 		rush = RUSH_TIME
 		Parley.meet(self, w, band)
+		Theirs.arrived(self, w, band)
 
 
 ## Whoever comes for a reason of their own comes instead of others who are as dangerous together, best of the same kind.
@@ -2044,7 +2046,7 @@ func _think_monster(u: CombatUnit, dt: float) -> void:
 		else:
 			u.set_state("idle")
 		return
-	if Winter.acts(self, u, foes, dt):
+	if Theirs.mind(self, u, foes) or Winter.acts(self, u, foes, dt):
 		return
 	if u.boss and _boss_special(u, foes):
 		return
@@ -2843,11 +2845,12 @@ func _strike(u: CombatUnit, t: CombatUnit, factor: float) -> void:
 	if t.team == 1 and ToldBoss.misses(self, u, t):
 		return
 	if u.team == 0:
+		t = Theirs.before(self, u, t)
 		_refresh(u)
 	var dmg: float = u.power * factor * rng.range_f(0.85, 1.15) * (1.0 + Heights.edge(self, u.pos, t.pos)) * Twists.blow(self, u, t) * BossWays.blow(self, u, t)
 	if u.team == 1:
 		var row: Dictionary = MonsterFactory.row(u.kind)
-		dmg *= (1.0 + rallied(u)) * Marks.power(self, u) * Echo.presses(self, u)
+		dmg *= (1.0 + rallied(u)) * Marks.power(self, u) * Echo.presses(self, u) * Theirs.power(self, u)
 		var before: float = t.hp
 		if row.has("backstab") and t.facing.dot((u.pos - t.pos).normalized()) < 0.0:
 			dmg *= float(row["backstab"])
@@ -2903,7 +2906,7 @@ func _strike(u: CombatUnit, t: CombatUnit, factor: float) -> void:
 	if hand_kind(u) == "staff":
 		Winter.burns(self, t)
 	if t.guard > 0.0 and (front or bool(combo.get("break_guard", false))) and u.style != "magic":
-		t.guard -= dmg * 0.8 * (1.0 + h.effect("guard_power"))
+		t.guard -= dmg * 0.8 * (1.0 + h.effect("guard_power")) * Styles.against_guard(u)
 		for p: Dictionary in boss_parts:
 			if t.boss and p["hit"] == "guard":
 				p["hp"] = maxf(0.0, t.guard)
@@ -2971,6 +2974,8 @@ func _strike(u: CombatUnit, t: CombatUnit, factor: float) -> void:
 		LeftBehind.yields(self, t, u)
 		if t.active():
 			Forms.struck(self, u, t, front, crit, fresh)
+			if _doing == "":
+				Styles.landed(self, u, t)
 
 
 ## How much harder this blow is because of who is where. See _effects_note in skills.json.
@@ -3076,6 +3081,7 @@ func _kill_monster(t: CombatUnit, by: CombatUnit) -> void:
 	Marks.fell(self, t)
 	_lose_heart(t)
 	WarBand.thinned(self, t)
+	Theirs.fell(self, t)
 	if MonsterFactory.row(t.kind).has("rally"):      # the rag goes down, and for a moment nobody knows what they were doing
 		for m: CombatUnit in in_it(1):
 			if not m.boss and m.pos.distance_to(t.pos) < RALLY_REACH:
@@ -3127,6 +3133,8 @@ func _hurt(t: CombatUnit, raw: float, by: CombatUnit, heavy: bool) -> void:
 	var h: HeroData = t.hero
 	if not heavy and _shielded(t, raw, by):
 		return
+	if Styles.catches(self, t, by, heavy) or Styles.sees_third(self, t, by, heavy):
+		return
 	if not heavy and t.panic <= 0.0 and rng.chance(t.dodge * (0.5 if _in_mud(t.pos) else 1.0)):
 		events.append({"t": "dodge", "uid": t.uid, "by": by.uid})
 		Mishaps.overreaches(self, by)
@@ -3142,6 +3150,7 @@ func _hurt(t: CombatUnit, raw: float, by: CombatUnit, heavy: bool) -> void:
 	var front: bool = t.facing.dot((by.pos - t.pos).normalized()) > 0.0
 	if not front and by.style == "melee" and not by.boss and not _narrow(t.pos):
 		dmg *= FLANK
+	dmg *= Styles.covered(self, t, by)
 	if t.block > 0.0 and front and not t.winded and t.panic <= 0.0 and t.stagger <= 0.0 and rng.chance(t.block * (0.7 if heavy else 1.0)):
 		dmg *= 0.3
 		solid = float(CombatRules.rules("footing")["blocked"])

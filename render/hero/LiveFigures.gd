@@ -809,6 +809,7 @@ static func _is_ready(called: String, k: Kind, pieces: Array[String]) -> bool:
 		return true
 	var job: String = called + "|" + key
 	if not _sewing.has(job):
+		Worn.ready()                     # here and not in there
 		var made: Array = []
 		_sewing[job] = [WorkerThreadPool.add_task(func() -> void: made.append(_cut_out(k, pieces))), made]
 		return false
@@ -924,6 +925,7 @@ static func sew_together(wanted: Array) -> void:
 	if jobs.is_empty():
 		return
 	var all: Array = jobs.values()
+	Worn.ready()
 	WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(
 		func(i: int) -> void: (all[i][3] as Array).append(_cut_out(all[i][0], all[i][2])), all.size(), -1, true))
 	for j: Array in all:

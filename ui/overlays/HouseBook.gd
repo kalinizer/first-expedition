@@ -14,7 +14,19 @@ static func read_on(parent: Node) -> HouseBook:
 
 
 func _write(list: VBoxContainer, s: GameSession) -> void:
-	_days(list, s, 0)
+	var things: Array = Finds.kept(s).map(func(k: Dictionary) -> String: return str(Finds.table()["kept"][k["id"]]["name"]))
+	if not things.is_empty():
+		list.add_child(_text("Things that stayed with us", 20, UiKit.SEPIA))
+		for t: String in things:
+			list.add_child(_text(t + ".", 15, FADED))
+	if not Oddities.seen(s).is_empty():
+		list.add_child(_text("What is not right with the Tower", 20, UiKit.SEPIA))
+		for o: Dictionary in Oddities.seen(s):
+			list.add_child(_text("%s Floor %d." % [Oddities.table()["all"][o["id"]]["home"], int(o["floor"])], 15, FADED))
+		list.add_child(_text("%d of these so far. Nobody knows how many there are." % Oddities.seen(s).size(), 15, FADED))
+	var days: VBoxContainer = UiKit.col([], 8)
+	list.add_child(days)
+	_days(days, s, 0)
 
 
 func _days(list: VBoxContainer, s: GameSession, from: int) -> void:

@@ -1,0 +1,252 @@
+{
+ "_note": "core/ai/Finds.gd. What a squad brings home that is no loot, once each in an account. line: what the report says. What is then asked at home is the event find_<id> in data/events.json. chance: that a floor won has one. days: after so many nobody asks about it any more. n: docs/IDEAS_500.md.",
+ "chance": 0.34,
+ "from_floor": 1,
+ "days": 9,
+ "soon": 0.55,
+ "finds": {
+  "key": {
+   "n": 101,
+   "name": "A key with a label",
+   "line": "{who} has brought a key home. There is a label on it, in handwriting."
+  },
+  "whistle": {
+   "n": 103,
+   "name": "A whistle without a sound",
+   "line": "{who} found a whistle that does not make a sound."
+  },
+  "coin": {
+   "n": 104,
+   "name": "A coin with two faces",
+   "line": "{who} picked up a coin. It has a face on both sides, and they are not the same face."
+  },
+  "spoon": {
+   "n": 105,
+   "name": "A spoon",
+   "line": "{who} has brought home a spoon, and will not say where it was."
+  },
+  "map": {
+   "n": 106,
+   "name": "A map of a house",
+   "line": "{who} found the drawing of a house. It looks familiar."
+  },
+  "seed": {
+   "n": 108,
+   "name": "A seed as large as a thumb",
+   "line": "{who} had a seed in their pocket. They say it was not there in the morning."
+  },
+  "book": {
+   "n": 111,
+   "name": "A book without its last page",
+   "line": "{who} brought a book. Somebody has torn the last page out."
+  },
+  "ring": {
+   "n": 112,
+   "name": "A ring",
+   "line": "{who} found a ring on the stairs. It is warm."
+  },
+  "flute": {
+   "n": 113,
+   "name": "A flute",
+   "line": "{who} has brought a flute home, and cannot play it."
+  },
+  "lantern": {
+   "n": 114,
+   "name": "A lantern that will not be filled",
+   "line": "{who} found a lantern. It burns, and there is no oil in it."
+  },
+  "helmet": {
+   "n": 115,
+   "name": "A helmet with a dent",
+   "line": "{who} found a helmet. The dent in it is exactly where a dent would kill."
+  },
+  "scarf": {
+   "n": 116,
+   "name": "A scarf from a grave",
+   "line": "{who} came home with a scarf. It was tied round a cross of wood."
+  },
+  "chess": {
+   "n": 119,
+   "name": "A black knight",
+   "line": "{who} found a chess piece. A black knight, one ear missing."
+  }
+ },
+ "kept": {
+  "_note": "what stays in the house after a find, and what it does each dawn. if: quiet = nobody hates anybody, loud = somebody does.",
+  "key": {
+   "does": {},
+   "name": "A key that somebody knows"
+  },
+  "whistle": {
+   "does": {
+    "stress": -0.6
+   },
+   "name": "A whistle for dogs"
+  },
+  "coin": {
+   "does": {
+    "stress": -0.5
+   },
+   "name": "The coin of two faces"
+  },
+  "warm_room": {
+   "does": {
+    "stress": -0.9
+   },
+   "name": "The warm room"
+  },
+  "bread_row": {
+   "does": {
+    "rations": 1.0
+   },
+   "name": "The row of bread"
+  },
+  "leaning_leaf": {
+   "does": {
+    "saddest": -4.0
+   },
+   "name": "The leaf that leans"
+  },
+  "endings": {
+   "does": {},
+   "name": "Eleven endings"
+  },
+  "ring": {
+   "does": {},
+   "name": "A ring on one hand"
+  },
+  "flute": {
+   "does": {
+    "stress": -0.5
+   },
+   "name": "Five notes, all of them right"
+  },
+  "lantern": {
+   "if": "quiet",
+   "does": {
+    "stress": -1.2
+   },
+   "name": "The lantern over the table"
+  },
+  "gate_lantern": {
+   "if": "quiet",
+   "does": {
+    "loyalty": 0.25
+   },
+   "name": "The lantern at the gate"
+  },
+  "dented_helmet": {
+   "does": {
+    "composure": 0.15
+   },
+   "name": "The dented helmet"
+  },
+  "chess": {
+   "does": {
+    "stress": -0.6
+   },
+   "name": "Thirty-two pieces"
+  },
+  "sit_up": {
+   "does": {
+    "loyalty": 0.12
+   },
+   "name": "Somebody sits up"
+  },
+  "say_back": {
+   "does": {
+    "composure": 0.12
+   },
+   "name": "Say it back to me"
+  },
+  "deputy": {
+   "does": {
+    "stress": -0.4,
+    "loyalty": 0.12
+   },
+   "name": "A voice they chose",
+   "gone": "Nobody has said who speaks for them now. The chair at the corner stays empty for a while."
+  },
+  "test_piece": {
+   "does": {
+    "composure": 0.08
+   },
+   "name": "The hinge on the wall"
+  },
+  "second_list": {
+   "does": {
+    "composure": 0.12
+   },
+   "name": "Those who got up again"
+  },
+  "named_spear": {
+   "does": {
+    "composure": 0.1
+   },
+   "name": "The spear with the names"
+  },
+  "lane": {
+   "does": {
+    "loyalty": 0.08
+   },
+   "name": "A lane with our name"
+  },
+  "cow": {
+   "does": {
+    "rations": 0.8
+   },
+   "name": "The cow"
+  },
+  "good_pot": {
+   "does": {
+    "rations": 0.5,
+    "stress": -0.2
+   },
+   "name": "The pot whose lid fits"
+  },
+  "cellar": {
+   "does": {
+    "rations": 0.7
+   },
+   "name": "The cellar from the lost bet"
+  },
+  "open_table": {
+   "does": {
+    "rations": -0.5,
+    "loyalty": 0.3
+   },
+   "name": "The table outside the gate"
+  },
+  "facing_lamp": {
+   "does": {
+    "loyalty": 0.12
+   },
+   "name": "The lamp in the window"
+  },
+  "drawings": {
+   "does": {
+    "stress": -0.4
+   },
+   "name": "Us, drawn by somebody small"
+  },
+  "bell_deal": {
+   "does": {
+    "composure": 0.1
+   },
+   "name": "A promise with two seals"
+  },
+  "good_night": {
+   "does": {
+    "stress": -0.4
+   },
+   "name": "Good night, over the valley"
+  }
+ },
+ "most": {
+  "stress": 2.0,
+  "loyalty": 0.4,
+  "composure": 0.3,
+  "rations": 2.5,
+  "saddest": 4.0
+ }
+}

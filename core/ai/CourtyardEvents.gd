@@ -72,6 +72,9 @@ static func roll(s: GameSession, day: int) -> Dictionary:
 		var back: Dictionary = Chains.due(s, day)
 		if not back.is_empty() and rng.chance(COMES_BACK):
 			return back
+		var found: Array = fits.filter(func(e: Dictionary) -> bool: return str(e["id"]) == "find_" + str(Finds.open(s).get("id", "")))
+		if not found.is_empty() and rng.chance(float(Finds.table()["soon"])):
+			return found[0]
 		var stories: Array = fits.filter(func(e: Dictionary) -> bool: return str(e["id"]).begins_with("past_"))
 		if not stories.is_empty() and rng.chance(STORY):
 			return rng.pick(stories)
@@ -113,6 +116,8 @@ static func _find(id: String, s: GameSession, rng: DeterministicStream) -> Dicti
 		return Dilemma.find(id, s, people)
 	var row: Dictionary = Chains.row(id)
 	if row.has("cast"):
+		if Finds.has_all(s, row):
+			return {}
 		return Casting.find(s, row["cast"], people)
 	match id:
 		"mutiny":

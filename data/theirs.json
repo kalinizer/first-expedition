@@ -1,0 +1,13 @@
+{
+  "_note": "core/combat/Theirs.gd: one of them who is somebody. chance: that a band has one. Small on purpose: a band with a young one is a little weaker, until it is hurt.",
+  "from": 3,
+  "young": {"chance": 0.16, "hp": 0.7, "power": 0.75, "steps": 0.4, "near": 2.0, "angry": 8.0, "worse": 1.2, "says": ["{a}: That one is half a child.", "{a}: Look. They keep putting themselves in front of the small one."]},
+  "cook": {"chance": 0.14, "kinds": ["goblin", "raider", "standard", "hobgoblin"], "every": 5.0, "least": 2.2, "far": 6.5, "harm": 0.5, "stagger": 0.35, "looks": ["pot_lid", "ladle", "pan"], "says": ["{a}: Was that a pan?", "{a}: They have brought the cook."]},
+  "worn": {"chance": 0.3, "days": 30, "hp": 1.15, "armor": 2.0, "things": ["helmet", "belt", "gloves", "scarf", "shoulder plate"],
+    "says": "{a}: That is {dead}'s {thing}.", "home": "{who} has brought back {dead}'s {thing}. One of them had been wearing it. It has been washed twice already, and nobody has said a word about it.", "title": "{dead}'s {thing}", "composure": 2.0, "close": 6.0},
+  "sneeze": {"chance": 0.14, "says": ["{a}: Somebody over there has sneezed.", "{a}: Hear that? Somebody has a cold."]},
+  "argue": {"chance": 0.12, "seconds": 1.5, "says": ["{a}: They cannot agree on who goes first.", "{a}: They are quarrelling. Now."]},
+  "rain": {"kinds": ["firebrand", "slinger", "drowned_bow", "whitebow"], "power": 0.8},
+  "wave": {"chance": 0.06, "sees": 7.0, "higher": 3, "gold": 60, "says": "{a}: It waved. It has really waved.", "again": "{a}: That is the one that waved.", "title": "The one that waved",
+    "home": "It was the same one, three floors further up. It put a purse on the ground, waved, and ran. {gold} gold, and a button."}
+}

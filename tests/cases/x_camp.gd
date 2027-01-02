@@ -145,18 +145,24 @@ func _visitors() -> void:
 
 func _same() -> void:
 	var s: GameSession
+	var lit: bool = false
 	for n: int in 6:                         # not every fight has such a moment
 		s = _in(7, 21 + n)
 		for i: int in 6000:
 			if s.raid.outcome != "" or Camp.problem(s.raid) == "":
 				break
 			s.raid.tick()
-		if s.raid.outcome == "" and Camp.problem(s.raid) == "":
+		if s.raid.outcome != "" or Camp.problem(s.raid) != "":
+			continue
+		lit = s.make_camp()["ok"]
+		for i: int in 30:
+			s.raid.tick()
+		if Camp.on(s.raid) or s.raid.in_it(1).is_empty():
 			print("    a moment for it in fight ", n)
 			break
-	check(s.make_camp()["ok"], "in a real fight there comes a moment for it")
-	for i: int in 30:
-		s.raid.tick()
+		print("    fight %d: a band walked in on them in the first breaths" % n)     # that puts a fire out, and is no saving
+	check(lit, "in a real fight there comes a moment for it")
+	check(Camp.on(s.raid), "and they sit by it")
 	var back: GameSession = GameSession.from_dict(bytes_to_var(var_to_bytes(s.to_dict())))
 	check(Camp.on(back.raid), "a save finds them by the fire")
 	for i: int in 3000:

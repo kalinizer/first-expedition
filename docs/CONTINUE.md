@@ -75,3 +75,11 @@ Pushing, publishing, downloads, accounts with any service, anything reachable fr
 on the copy that fights and on the detailed one. `worn.json` holds how far the inside of each hat is in every direction, and hair is pressed to that. Who has what: `adorns` and
 `adorned` in `data/peoples.json`, decided once when somebody comes (`GameSession._welcome`), kept in their `visual`. Plates of a people replace the plain ones only where rank has given
 plates, so rank can still be read. Masks that hide a face were carved and are left out on purpose. Pictures: `tests/ClothesSheet.gd` and `tools/hero/Shots.gd`. Tests: `x_worn`, `x_folk`.
+
+## What came with the second part of the 500 ideas (2 January 2027)
+
+- `core/combat/Styles.gd` (data/styles.json): what a way of fighting does besides hurting. `core/combat/Theirs.gd` (data/theirs.json): one of them who is somebody. Both keep their notes in `sim.mind`, **never in `sim.tour`**: a tour that is not empty makes an open land out of a saved fight.
+- `core/ai/Finds.gd` (data/finds.json, events `find_*`): what a squad brings home that is no loot, and what stays in the house. Any choice in data/events.json can leave something there: `"keep": id`, with a row under `kept` in data/finds.json. `"tale"` is a deed that is told of you. What everything together does a day is capped (`most`).
+- `core/tower/Oddities.gd` (data/oddities.json): small things in the Tower that are not right, once each, collected in the house book.
+- `core/ai/Needs.gd`: the tab Soon among the people (what cannot wait, soonest first), and the search that understands "the cook".
+- `Worn.ready()` reads the hats **on the main thread, before anybody sews**. A mesh asked for in a worker waits for the main thread; with a lock round it the game stood still for ever. No lock around a call to the engine.

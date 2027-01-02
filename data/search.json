@@ -1,5 +1,7 @@
 {
 	"skip": ["who", "whom", "what", "did", "does", "do", "the", "a", "an", "was", "were", "is", "has", "have", "had", "ever", "on", "at", "in", "of", "to", "from", "out", "up", "down", "by", "one", "someone", "somebody", "anyone", "me", "floor"],
+	"person_skip": ["with", "who", "that", "works", "hair", "person", "guy", "woman", "man"],
+	"station": {"mess": "cook kitchen mess", "smithy": "smith forge smithy", "workshop": "workshop maker carpenter", "infirmary": "healer nurse infirmary", "yard": "training yard", "barracks": "resting free barracks", "tactics": "planner tactics", "altar": "altar", "dig": "digger dig", "archive": "scribe archive"},
 	"ask": [["Saved someone", "who saved"], ["Felled a boss", "who struck down a boss"], ["Said no", "who refused"], ["Died", "who died"]],
 	"also": {
 		"rescue": "saved save saves rescued rescue rescues pulled pull pulls got helped carried dragged",

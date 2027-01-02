@@ -29,6 +29,7 @@ static func sticks(sim: CombatSimulator, by: CombatUnit, holder: CombatUnit) -> 
 	by.special_cd["stuck"] = float(rules("stuck")["seconds"])
 	by.windup = -1.0
 	sim.events.append({"t": "stuck", "uid": by.uid, "in": holder.uid})
+	Styles.kicks_free(sim, by, holder)
 
 
 ## 106. Whoever swung and met nothing is open for a moment, ours and theirs alike.

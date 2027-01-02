@@ -85,6 +85,15 @@ func _ready() -> void:
 	if report.has("surprise"):
 		right.add_child(UiKit.section(str(report["surprise"]["title"])))
 		right.add_child(UiKit.para(str(report["surprise"]["text"]), 15, UiKit.PAPER))
+	if report.has("worn"):
+		right.add_child(UiKit.section(str(report["worn"]["title"])))
+		right.add_child(UiKit.para(str(report["worn"]["text"]), 15, UiKit.GOLD))
+	if report.has("odd"):
+		right.add_child(UiKit.section("Somebody noticed"))
+		right.add_child(UiKit.para(str(report["odd"]), 15, UiKit.SOFT))
+	if report.has("brought"):
+		right.add_child(UiKit.section(str(report["brought"]["title"])))
+		right.add_child(UiKit.para(str(report["brought"]["text"]), 15, UiKit.PAPER))
 	if report.has("pair"):
 		right.add_child(UiKit.section("A move for two"))
 		right.add_child(UiKit.para(str(report["pair"]["text"]), 15, UiKit.GOLD))

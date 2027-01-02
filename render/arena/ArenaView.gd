@@ -753,6 +753,36 @@ func _react(e: Dictionary) -> void:
 			sparks.debris(at + way3(u.facing) * 0.6, WOOD, 7, 2.4, 1.2)
 			overlay.say(u.uid, "Stuck!", UiKit.MARK)
 			Sound.play("thud", -2.0, 0.8)
+		"pushed", "kicked":                  # the view follows the body there; this is only the weight of it
+			var away: Vector2 = (u.pos - sim.unit(int(e["by"])).pos).normalized()
+			_blows[u.uid] = [Vector3(away.x, away.y, 0.5 + 0.3 * float(e.get("far", 0.6))), "body"]
+			_dust(u.pos - away * 0.3, 4, 0.8, 0.9)
+			Sound.play("thud", -5.0, 1.15)
+		"tripped":
+			_lurches[u.uid] = 0.9
+			_dust(u.pos, 6, 0.9, 0.9)
+			Sound.play("fall", -5.0, 1.2)
+		"crossed":
+			var between: Vector3 = to3(u.pos + u.facing * 0.5, 1.15)
+			fx.play(Fx.SPARK, between, Vector2.ONE * 1.8, Color("ffe7b0"), 0.16)
+			sparks.burst(between, Color("ffe7b0"), Quality.some(10), 5.0, 0.3, 9.0, 1.2)
+			_bite(u.uid, 0.09)
+			_bite(int(e["by"]), 0.09)
+			_stopped[int(e["by"])] = true
+			Sound.play("block", 1.0, 1.25)
+		"steps_in":                          # the blow was meant for the small one
+			overlay.say(u.uid, "!", Color("f3e7cf"), 0)
+			_dust(u.pos, 5, 0.8, 1.0)
+			Sound.play("thud", -8.0, 1.3)
+		"angry":
+			fx.play(Fx.RING, to3(u.pos, 0.09), Vector2.ONE * 2.6, Color("f43f5e"), 0.4, 0.0, "flat")
+		"waves":
+			overlay.say(u.uid, "waves", Color("f3e7cf"), 0)
+		"pan":                               # over the heads of the others, end over end
+			var far: Vector3 = to3(e["at"], 1.2) - to3(e["from"], 1.5)
+			fx.play(Fx.STREAK, to3(e["from"], 1.5), Vector2(0.7, 0.34), Color("c9cdd2"), 0.22, 1.0, "face", screen_angle((e["at"] as Vector2) - (e["from"] as Vector2)), far / 0.22)
+			sparks.debris(to3(e["at"], 1.2), [Color("aeb4ba"), Color("6d5a48")] as Array[Color], Quality.some(6), 3.0, 1.4, 0.4)
+			Sound.play("block", -1.0, 1.5)
 		"turned_blow":                       # shown anew from where the arm is now
 			_begun.erase(int(e["uid"]))
 			_meant.erase(int(e["uid"]))

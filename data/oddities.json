@@ -1,0 +1,26 @@
+{
+"_note": "core/tower/Oddities.gd: small things in the Tower that are not right. Each once in an account, most fights have none. n: docs/IDEAS_500.md. says: what somebody notices, home: what is written into the house book. stress, composure: for everybody there. when: dead (somebody has died within ten days), tenth (floors 10, 20 ...), again (a floor won before), loud (many blows on the last way up). after: seconds of quiet before it is noticed.",
+"chance": 0.38, "after": 1.2,
+"all": {
+"warm": {"n": 361, "says": "The stairs are warm. Put your hand on them. As if somebody had been sitting here.", "home": "At some hours the stairs are warm.", "stress": -1.0},
+"count": {"n": 362, "says": "Fifty-eight. ...It was sixty-one yesterday. I can count.", "home": "The number of steps between two floors is never quite the same.", "stress": 1.0},
+"silent": {"n": 363, "when": "loud", "says": "It is so quiet. Last time you could not hear your own word here.", "home": "A floor that was loud is silent the next time.", "stress": 1.0},
+"child": {"n": 364, "says": "There are marks on the wall. One above the other, with a date. ...Somebody has been growing up here.", "home": "On the wall there are marks, in the height of a child. The last one is not very high.", "stress": 2.0, "composure": 1.0},
+"window": {"n": 365, "when": "tenth", "says": "A window. That is our house down there. But the gate is on the wrong side.", "home": "Every tenth floor has a window. One sees the house from it, from a side which it does not have.", "stress": 2.0},
+"foot": {"n": 366, "says": "Dust everywhere, and no prints. ...There. One. Only the one.", "home": "In a hall full of dust there was the print of a single foot.", "stress": 2.0},
+"bread": {"n": 367, "says": "Do you smell that? That is bread. From up there.", "home": "A draught from above smells of bread.", "stress": -2.0},
+"swept": {"n": 368, "says": "Somebody has swept here. Even in the corners.", "home": "Somebody sweeps up there.", "stress": -1.0, "composure": 1.0},
+"door": {"n": 369, "says": "That door was not there on the way up. Nobody touches it.", "home": "On the way down there was a door that had not been there on the way up. Nobody touched it.", "stress": 1.0},
+"taller": {"n": 370, "when": "dead", "says": "I looked up from the yard this morning. It is taller. Since {dead}, it is taller.", "home": "After a death, the Tower is a little taller.", "stress": 3.0, "composure": 1.0},
+"numbers": {"n": 371, "says": "Seven, eight, nine, nine, ten. Whoever numbered these doors got lost as well.", "home": "The doors are numbered, and whoever did it has made one mistake.", "stress": -2.0},
+"bench": {"n": 372, "says": "A bench. On the stairs. It is worn right through in the middle.", "home": "On the stairs stands a bench, worn by sitting.", "stress": -2.0},
+"wall_light": {"n": 373, "says": "There is light under that door. ...It is not a door. It is painted.", "home": "Light comes out from under a door that is a wall.", "stress": 2.0},
+"steps": {"n": 374, "says": "Stand still, everybody. ...Now they have stopped as well.", "home": "Above them there were steps, and they stopped whenever ours did.", "stress": 3.0},
+"rail": {"n": 375, "when": "again", "says": "The handrail was broken here. I broke it. It is whole.", "home": "Somebody repairs the handrail at night.", "stress": -1.0},
+"lamp": {"n": 376, "says": "The lamp is already lit. Somebody has just lit it. The match is still smoking.", "home": "On one floor the lamp had been lit before anybody came.", "stress": 1.0},
+"chalk": {"n": 377, "says": "Have you noticed? We have all gone past that line on the left. Nobody has said so.", "home": "There is a line of chalk which everybody passes on the left.", "stress": 1.0},
+"falls": {"n": 378, "says": "Something has just fallen past outside. Very slowly. I think it was a coat.", "home": "Something falls past the window, slowly.", "stress": 1.0},
+"cup": {"n": 379, "says": "A cup. It is still wet inside.", "home": "A cup stood on a sill. It was still wet.", "stress": 1.0},
+"counted": {"n": 380, "says": "Was that you? Somebody has counted us. Aloud. They got to {many} and were content.", "home": "On the way, somebody else counted the squad, and the number was right.", "stress": 2.0, "composure": 1.0}
+}
+}

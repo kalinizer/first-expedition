@@ -6,6 +6,7 @@ signal chosen(hero_id: String)
 signal summon_requested
 signal market_requested
 
+const FEW: int = 5                     # so many can be seen without looking for them
 var tab: String = "all"
 var picked: String = ""
 var _tabs: HBoxContainer
@@ -45,24 +46,36 @@ func _refresh() -> void:
 	if s == null:
 		return
 	var sets: Dictionary = {"all": s.heroes.duplicate(), "rest": s.heroes.filter(func(h: HeroData) -> bool: return h.station == "barracks" and not WoundTag.hurt(h)), "hurt": s.heroes.filter(WoundTag.hurt)}
-	_ask.visible = tab == "deeds"
+	_ask.visible = tab == "deeds" or tab == "all" and s.heroes.size() > FEW
+	_ask.placeholder_text = "A name, or a deed" if tab == "deeds" else "The cook, the one with the scar"
 	heading.text = "Who did what?" if tab == "deeds" else "Who lives here?"
-	for t: Array in [["all", "All"], ["rest", "Resting"], ["hurt", "Hurt"], ["deeds", "Deeds"]]:
+	for t: Array in [["all", "All"], ["soon", "Soon"], ["rest", "Resting"], ["hurt", "Hurt"], ["deeds", "Deeds"]]:
 		_tabs.add_child(UiKit.grow(UiKit.tab("%s %d" % [t[1], (sets[t[0]] as Array).size()] if sets.has(t[0]) else str(t[1]), tab == t[0], func() -> void:
+			if tab != t[0]:
+				_ask.text = ""
 			tab = t[0]
 			_scroll.scroll_vertical = 0
 			_refresh())))
 	if tab == "deeds":
 		_deeds(s)
 		return
+	if tab == "soon":
+		_compare.visible = false
+		_soon(s)
+		return
 	_compare.visible = s.heroes.size() >= 2 and tab != "deeds"
 	_compare.text = "Stop comparing" if comparing else "Compare two"
 	if comparing:
 		body.add_child(UiKit.para("Tap two people.", 15, UiKit.MARK))
-	var people: Array = sets[tab]
-	people.sort_custom(func(a: HeroData, b: HeroData) -> bool: return a.star_rank * 1000 + a.level > b.star_rank * 1000 + b.level)
+	var people: Array = Needs.meant(s, _ask.text) if tab == "all" and _ask.text != "" else sets[tab]
+	if _ask.text == "":
+		people.sort_custom(func(a: HeroData, b: HeroData) -> bool: return a.star_rank * 1000 + a.level > b.star_rank * 1000 + b.level)
 	for h: HeroData in people:
 		body.add_child(_row(h))
+	if tab == "all" and _ask.text != "":       # only the answer, and nothing else
+		if people.is_empty():
+			body.add_child(UiKit.para("Nobody here is like that.", 15, UiKit.SOFT))
+		return
 	if people.is_empty():
 		body.add_child(UiKit.para({"rest": "Nobody is resting. Everyone has something to do.", "hurt": "Nobody is hurt. Keep it that way."}.get(tab, "Nobody lives here yet. The plaza is lit."), 15))
 	if tab == "all" and not Burial.listed(s).is_empty():
@@ -97,6 +110,23 @@ func _refresh() -> void:
 	await get_tree().process_frame
 	if is_instance_valid(_scroll):
 		_scroll.scroll_vertical = down
+
+
+## Whoever needs you and whatever runs out, by how long there is. Pressing a person opens their page.
+func _soon(s: GameSession) -> void:
+	var all: Array[Dictionary] = Needs.list(s)
+	for n: Dictionary in all:
+		var h: HeroData = s.hero(n["id"])
+		var color: Color = UiKit.RED if n["tone"] == "bad" and float(n["hours"]) < Needs.NIGHT else UiKit.SOFT
+		if h == null:
+			body.add_child(UiKit.pad(UiKit.row([UiKit.grow(UiKit.para(n["text"], 15, color)), UiKit.label(Needs.when(n["hours"]), 13, UiKit.FAINT, "mono")], 8), 6, 6, 6, 6))
+			continue
+		body.add_child(PersonRow.make(h, h.hero_id == picked, func() -> void:
+			picked = h.hero_id
+			chosen.emit(h.hero_id)
+			_refresh(), "%s: %s" % [Needs.when(n["hours"]), n["text"]], color, true))
+	if all.is_empty():
+		body.add_child(UiKit.para("Nobody needs you before tomorrow. That happens.", 15, UiKit.SOFT))
 
 
 ## What happened, and who did it. Pressing a line opens the page of the one who did, while they are here.
