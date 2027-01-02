@@ -120,6 +120,8 @@ static func _find(id: String, s: GameSession, rng: DeterministicStream) -> Dicti
 			return {}
 		return Casting.find(s, row["cast"], people)
 	match id:
+		"wander":
+			return Wanderer.find(s, people)
 		"mutiny":
 			var angry: Array = people.filter(func(h: HeroData) -> bool: return h.loyalty < ANGRY)
 			if angry.size() >= 3 and not Strike.on(s):

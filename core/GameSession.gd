@@ -3628,6 +3628,7 @@ func resolve_decision(choice_id: String) -> Dictionary:
 	Regard.answered(self)
 	Reading.answered(self, e, subject, friend)
 	Accounts.answered(self, e)
+	Wanderer.answered(self, e, subject)
 	decision = {}
 	return OK
 
@@ -3777,6 +3778,7 @@ func advance_hour() -> void:
 		Mannerisms.dawn(self)
 		Outland.dawn(self)
 		Year.dawn(self)
+		Wanderer.dawn(self)
 	HomeDimension.hour(self)
 	Beds.hour(self)
 	Supper.hour(self)
