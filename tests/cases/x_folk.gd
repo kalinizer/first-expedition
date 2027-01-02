@@ -53,9 +53,10 @@ func _sewn() -> void:
 	for her: bool in [false, true]:
 		var k: LiveFigures.Kind = LiveFigures._kind("star_her" if her else "star")
 		var fine: Node = (load(StarLook.folk_file(her, false)) as PackedScene).instantiate()
+		var own: Node = (load((StarLook.AT + "her/" if her else StarLook.AT) + "man.glb") as PackedScene).instantiate()          # bare arms are those of the body itself
 		for what: String in StarLook.FOLK_PARTS:
 			for p: String in StarLook.FOLK_PARTS[what]:
-				check(k.pieces.has(p) and fine.find_child(p, true, false) != null, "%s is there%s" % [p, " for her" if her else ""])
+				check(k.pieces.has(p) and (fine.find_child(p, true, false) != null or p == "skin_arms" and own.find_child(p, true, false) != null), "%s is there%s" % [p, " for her" if her else ""])
 				if not k.pieces.has(p):
 					continue
 				var bones: PackedInt32Array = k.pieces[p][Mesh.ARRAY_BONES]
@@ -63,6 +64,7 @@ func _sewn() -> void:
 				if not p.begins_with("skin_"):
 					check((k.pieces[p][Mesh.ARRAY_TEX_UV] as PackedVector2Array)[0].x >= 1.0, "%s is painted from its own picture" % p)
 		fine.free()
+		own.free()
 
 
 func _welcomed() -> void:

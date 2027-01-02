@@ -1,7 +1,8 @@
 extends RefCounted
 ## The work of ClothesSheet.gd, apart because the autoloads are not there yet when that file is read.
-const CELL: Vector2i = Vector2i(330, 400)
-const PPM: float = 165.0
+var near: float = maxf(1.0, float(OS.get_environment("NEAR")))          # NEAR=2.5 to look closer
+var CELL: Vector2i = Vector2i(330, 400) * near
+var PPM: float = 165.0 * near
 const MOMENTS: int = 40          # cloth needs some moments to hang
 
 
