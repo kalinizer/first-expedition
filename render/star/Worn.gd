@@ -3,16 +3,18 @@ class_name Worn extends RefCounted
 ## piece in its own space: from the middle of the head, from the shoulder joint, or from the plane it lies on. Each hangs on one bone and never bends.
 ## Only pictures read any of this.
 
-const FILE: String = StarLook.AT + "worn.glb"
+const FILE: String = "res://assets/star/worn.glb"
 ## What can be chosen. Left out of the forty: masks that hide a face, and what was too heavy for its place.
 const HEADS: Array = ["none", "courts_hat", "courts_mask", "gates_helmet", "pulo_hat", "longship_helm", "longship_brow", "riders_cap", "river_crown", "river_diadem",
 	"rings_cheeks", "forum_helm", "forum_cheekguard", "terraces_cap", "terraces_brow", "gardens_veil", "gardens_turban", "pulo_mask", "rings_hood"]
-const PLATES: Array = ["none", "courts_plate", "gates_plate", "pulo_plate", "longship_plate", "riders_plate", "river_plate", "rings_plate", "forum_plate", "terraces_plate", "gardens_plate"]
+const PLATES: Array = ["none", "courts_plate", "gates_plate", "pulo_plate", "longship_plate", "riders_plate", "river_plate", "rings_plate", "forum_plate", "gardens_plate"]
 const TOKENS: Array = ["none", "courts_token", "gates_knot", "longship_brooch", "riders_straps", "river_pectoral", "rings_pin", "forum_buckle", "terraces_tupu", "gardens_drop"]
-const SHY: Array = ["rings_hood", "gardens_turban", "pulo_mask", "terraces_plate"]          # can be chosen, but nobody comes in them by themselves
 ## ornament -> [bone, across in metres, height as a share of the way from the hips to the neck, size]
 const LIES: Dictionary = {"courts_token": ["pelvis", 0.085, 0.00, 0.9], "gates_knot": ["pelvis", -0.07, 0.06, 0.8], "longship_brooch": ["spine_03", 0.085, 0.72, 0.62], "riders_straps": ["pelvis", 0.0, 0.07, 1.0],
 	"river_pectoral": ["spine_03", 0.0, 0.66, 1.0], "rings_pin": ["spine_03", 0.08, 0.70, 0.75], "forum_buckle": ["pelvis", 0.0, 0.07, 1.0], "terraces_tupu": ["spine_03", 0.07, 0.68, 0.8], "gardens_drop": ["pelvis", 0.09, 0.02, 0.9]}
+
+## These go round the hair, not round the head: wider, or the brow would be bare above and under them.
+const BANDS: Array = ["courts_mask", "longship_brow", "river_diadem", "rings_cheeks", "forum_cheekguard", "terraces_brow", "gardens_veil", "pulo_mask"]
 
 static var _carved: Dictionary = {}          # piece -> arrays as they were carved
 static var _room: Dictionary = {}            # piece -> how far its inside is, every way
@@ -59,7 +61,17 @@ static func pieces(d: PackedByteArray) -> Array[String]:
 	return out
 
 
+## The clothes an ornament lies on.
+static func under(k: LiveFigures.Kind, names: Array[String], called: String) -> Array:
+	if not LIES.has(called.get_slice(":", 1)):
+		return []
+	return names.filter(func(n: String) -> bool: return k.pieces.has(n) and ["wear_coat", "wear_vest", "wear_under", "wear_belt", "folk_"].any(func(w: String) -> bool: return n.begins_with(w))).map(func(n: String) -> Array: return k.pieces[n])
+
+
+## "" for what is not a worn thing.
 static func bone_of(called: String) -> String:
+	if not called.begins_with("worn:"):
+		return ""
 	var piece: String = called.get_slice(":", 1)
 	if piece in PLATES:
 		return "upperarm_" + called.get_slice(":", 2)
@@ -74,9 +86,9 @@ static func rest_of(k: LiveFigures.Kind, bone: String) -> Transform3D:
 
 
 ## The middle of the head and how large it is, beside the one everything was carved for.
-static func head_of(k: LiveFigures.Kind) -> Transform3D:
+static func head_of(k: LiveFigures.Kind, piece: String = "") -> Transform3D:
 	var at: Vector3 = rest_of(k, "head").origin
-	var size: float = 0.985 if k.woman else 1.04
+	var size: float = (0.985 if k.woman else 1.04) * (1.15 if piece in BANDS else 1.0)
 	return Transform3D(Basis.from_scale(Vector3(size, size, size)), at + (Vector3(0, 0.064, -0.020) if k.woman else Vector3(0, 0.060, -0.022)))
 
 
@@ -84,7 +96,7 @@ static func head_of(k: LiveFigures.Kind) -> Transform3D:
 static func place(k: LiveFigures.Kind, called: String, over: Array = []) -> Transform3D:
 	var piece: String = called.get_slice(":", 1)
 	if piece in HEADS:
-		return head_of(k)
+		return head_of(k, piece)
 	if piece in PLATES:
 		var side: String = called.get_slice(":", 2)
 		var out: float = 1.0 if side == "l" else -1.0
@@ -151,8 +163,9 @@ static func sewn(k: LiveFigures.Kind, called: String, over: Array = []) -> Array
 static func pressed(k: LiveFigures.Kind, a: Array, head: String) -> Array:
 	carved(head)
 	var inside: PackedByteArray = _room[head]
-	var to: Transform3D = head_of(k)
+	var to: Transform3D = head_of(k, head)
 	var back: Transform3D = to.affine_inverse()
+	var band: bool = head in BANDS
 	var at: PackedVector3Array = (a[Mesh.ARRAY_VERTEX] as PackedVector3Array).duplicate()
 	for i: int in at.size():
 		var v: Vector3 = back * at[i]
@@ -160,6 +173,8 @@ static func pressed(k: LiveFigures.Kind, a: Array, head: String) -> Array:
 		if far < 0.05:
 			continue
 		var r: float = room(inside, v / far) - 0.004
+		if band:                               # never into the head itself, which is smaller than such a ring
+			r = maxf(r, 0.90 / (v / far / Vector3(0.097, 0.137, 0.121)).length())
 		if far > r and far < r + 0.12:       # what hangs far outside is a tail, not a cap of hair
 			at[i] = to * (v * (r / far))
 	a = a.duplicate()
@@ -177,16 +192,3 @@ static func room(inside: PackedByteArray, way: Vector3) -> float:
 			least = mini(least, inside[j * _round + i])
 	return least / 1000.0 if least < 255 else 9.0
 
-
-## What somebody new of that people has on: {headgear, plates, token}, each only when they have it. luck: three numbers below 1.
-static func of_people(people: String, luck: Array) -> Dictionary:
-	var out: Dictionary = {}
-	var of_these: Callable = func(all: Array) -> Array: return all.filter(func(p: String) -> bool: return p.begins_with(people + "_") and not p in SHY)
-	var rows: Array = [["headgear", HEADS, 0.34], ["plates", PLATES, 0.75], ["token", TOKENS, 0.45]]
-	for i: int in rows.size():
-		var row: Array = rows[i]
-		var mine: Array = of_these.call(row[1])
-		var by: float = luck[i]
-		if not mine.is_empty() and by < float(row[2]):
-			out[row[0]] = mine[mini(int(by / float(row[2]) * mine.size()), mine.size() - 1)]
-	return out

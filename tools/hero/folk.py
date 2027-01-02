@@ -30,7 +30,7 @@ def part(n,vv,tt,uv_,ww,c):
     role=np.concatenate(W.out[n].role); q=tt[(role[tt]>0).all(1)]; i=np.unique(q); mp=np.full(len(vv),-1); mp[i]=np.arange(len(i)); LIGHT.append((n,0,vv[i],mp[q],uv_[i]+np.stack([role[i],0*role[i]],1),{b:x[i] for b,x in ww.items()},c[i],None))
 for n,(vv,tt,uu,c,ww,nr) in made.items():
     c[:,3]=ao(skies[n.split("_")[0]],vv,nr); ww={b:ww[:,i] for i,b in enumerate(full.names) if ww[:,i].max()>.004}; uv_=W.A.find(uu); part(n,vv,tt,uv_,ww,c); ob=o.add("folk_"+n,vv,tt,uv_,ww,"wear",color=c,nor=nr)
-    if len(tt)>1500: o.fewer(ob,.28,nr)
+    if len(tt)>1500: o.fewer(ob,folkwear.FINE_KEEPS.get(n,.27),nr)
     print(f"{n} {len(tt)}",end=", ")
 for n,ok in getattr(W,"bare",{}).items():          # skin that only such a neck shows
     q=t[ok(v)[t].all(1)]; u_=np.unique(q); mp=np.full(len(v),-1); mp[u_]=np.arange(len(u_)); ww={k:x[u_] for k,x in w.items() if x[u_].max()>.01}; ob=o.add("skin_"+n,v[u_],mp[q],uv[u_],ww,"skin",nor=nn[u_]); o.fewer(ob,.5,nn[u_]) if len(q)>1500 else None; LIGHT.append(("skin_"+n,1,v[u_],mp[q],uv[u_],ww,None,nn[u_]))

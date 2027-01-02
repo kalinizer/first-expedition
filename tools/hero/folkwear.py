@@ -78,7 +78,7 @@ class Folk(Wear):
     def tight(s,name,l,dye=UNDER,v0=.60,end=.985):
         """The sleeve of what is worn beneath, to be seen in the mouth of a wide one."""
         v=np.linspace(v0,end,20); P=s.tube("arm_"+l,v0,end,20,33,.0045); r=Relief(420,420,.30,.36,True); folds(r,[(.3,.5,.8,0),(.8,.7,.8,0),(.5,.9,.8,0)],77,7,.010,.004,(.2,.5)); r.piping(r.tall-r.V*r.tall-.004,.0035,.002,False); s.tgt=s.put(name,P,r,dye,dye,True,rect=getattr(s,"tgt",None),keep=("lowerarm","upperarm","hand"))
-    def round_skirt(s,name,hem,a=-38,b=398,z0=1.045,flare=.19,waves=9,deep=.030,hemw=.050,seed=81,out=.016,nu=120,nv=34,dyes=(MAIN,SECOND),pattern=None,woven=True,strokes=12):
+    def round_skirt(s,name,hem,a=-38,b=398,z0=1.045,flare=.19,waves=9,deep=.030,hemw=.050,seed=81,out=.016,nu=120,nv=34,dyes=(MAIN,SECOND),pattern=None,woven=True,strokes=12,thick=.0075,inside=LINING):
         """Cloth from the belt down, in folds that open towards the hem; where it meets itself in front the left side lies on top."""
         u=np.linspace(0,1,nu); v=np.linspace(0,1,nv); Z=z0+(hem-z0)*np.repeat(v[:,None],nu,1); d=z0-Z; T=np.repeat((a+(b-a)*u)[None],nv,0); fold=np.sin(np.radians(T)*waves+.15*seed)*deep*(d/.5)**1.05+np.sin(np.radians(T)*waves*2+.4*seed)*deep*.28*(d/.5); base=s.surf(np.maximum(Z,.94),T,out); k=np.radians(T); o=np.stack([np.sin(k),-np.cos(k),0*k],-1); P=base+o*(flare*d+.026*(1-np.exp(-d/.10))+fold+((.010+.020*smooth(0,.3,d))*(1-smooth(a+66,a+120,T)) if b-a>361 else 0))[...,None]; P[...,2]=Z
         L=z0-hem; wide=float(np.linalg.norm(np.diff(P[nv//2],axis=0),axis=1).sum()); r=Relief(int(1150*wide),int(1150*L),wide,L,b-a==360); x=r.U*wide; y=r.V*L; g=np.random.default_rng(seed); e=(np.minimum(np.minimum(x,wide-x),L-y) if b-a!=360 else L-y)
@@ -87,7 +87,7 @@ class Folk(Wear):
         if pattern: pattern(r,x,y,L)
         if hemw: r.piping(e-hemw,.0030,.0022,mask=woven); r.piping(e-.003,.0030,.0022,mask=woven); low=L-y; motif(r,np.where(low<hemw,low-.010,-1),x,wide/round(wide/.034),hemw*.60) if woven else None
         cu=(hemw/wide,1-hemw/wide) if b-a!=360 and hemw else (); cv=(1-hemw/L,) if hemw else (); dye=(lambda v_,u_: dyes[1] if v_>cv[0] or cu and (u_<cu[0] or u_>cu[1]) else dyes[0]) if hemw else None
-        s.hanging(lambda p: s.skirt(p),lambda: s.put(name,P,r,dyes[0],METAL if not pattern else dyes[2],b-a==360,lining=LINING,thick=.0035,cutv=cv,cutu=cu,dye=dye))
+        s.hanging(lambda p: s.skirt(p),lambda: s.put(name,P,r,dyes[0],METAL if not pattern else dyes[2],b-a==360,lining=inside,thick=thick,cutv=cv,cutu=cu,dye=dye))
     def sash(s,name,z,h,off=.030,dye=SECOND,edge=METAL,seed=91,turns=3):
         """Cloth wound round the waist, one turn over the other."""
         nu=97; th=np.linspace(0,360,nu); t=np.linspace(0,1,13)[:,None]; zz=z+h*(.5-t)+.006*np.sin(np.radians(th*1+40)); P=s.surf(zz,th,off+.004*np.sin(np.pi*t)**.5-.004*(HER)+.0025*((t*turns)%1)); P[...,2]=zz; r=Relief(1500,int(1600*h),1.0,h,True); y=r.V*h; x=r.U
@@ -121,7 +121,7 @@ class Folk(Wear):
         folds(r,[(.45,.05,.7,1),(.55,.45,.8,0)],seed,7,.014,.005,(.15,.35)); r.z+=.0004*r.noise(.03,seed); e=L-y; r.groove(e-.030,.0016,.0012); r.stitch(e-.030,along=x*wide)
         def holds(p):
             ix={n:i for i,n in enumerate(s.b.names)}; w=np.zeros((len(p),len(s.b.names))); z=p[:,2]; hip=smooth(.99,.84,z); fr=smooth(-.05,.07,J["calf_"+l][1]-p[:,1]); mid=J["calf_"+l][2]+.05-.13*fr; kn=smooth(mid+.11,mid-.11,z)*(.9-.15*fr); sk=Wear.skirt(s,p); loose=hip*(.30-.18*fr); w[:,ix["pelvis"]]=1-hip; w[:,ix["thigh_"+l]]=hip*(1-kn); w[:,ix["calf_"+l]]=hip*kn; return w*(1-loose)[:,None]+sk*loose[:,None]
-        s.hanging(holds,lambda: s.put(name,P,r,UNDER,UNDER,True,lining=UNDER,thick=.003))
+        s.hanging(holds,lambda: s.put(name,P,r,UNDER,UNDER,True,lining=UNDER,thick=.006))
     def kimono(s):
         n="kimono"; left=[(.96,-26),(1.10,-15),(1.20,-4),(1.30,10),(1.40,24),(1.48,38),(1.545,58)]; s.wrapped(n,1.03,left=left,off=.0115,seed=151); s.crossing(n,.030,left=[(z,t-8*(z<1.5)) for z,t in left],low=1.31,off=.0140,a=LINING,b=LINING,woven=False,right=1.33); s.crossing(n,.042,left=left,low=1.06,off=.0185,a=SECOND,b=SECOND,woven=False,right=1.12)
         for l in "lr": s.sleeved(n+"_sleeve_"+l,l,end=.84,wide=.046,fall=.225,box=.60 if HER else .48,seed=171,hem=.016,woven=False); s.tight(n+"_sleeve_"+l,l,dye=LINING,v0=.60,end=.90)
@@ -246,7 +246,7 @@ class Folk(Wear):
         s.body(n,np.r_[np.linspace(1.515,1.42,12),np.linspace(1.40,1.0,26)],.0100,401,trim=lambda r,x,y: fine(r,r.U*r.wide,y,0))
         for l in "lr": s.arm(n,l,.50,off=.012,flare=.060,at=.25,cuff=.016,pleats=26,band=SECOND,edge=None,wide=.46,cap0=.88)
         s.round_skirt(n,.175,a=-10,b=372,z0=1.05,flare=.085,waves=11,deep=.010,hemw=.022,seed=411,out=.0125,dyes=(MAIN,SECOND,MAIN),pattern=fine,woven=False,strokes=3)
-        s.round_skirt(n,.560,a=5,b=355,z0=1.055,flare=.135,waves=9,deep=.016,hemw=.030,seed=421,out=.0205,dyes=(MAIN,SECOND,MAIN),pattern=fine,woven=False,strokes=4)
+        s.round_skirt(n,.560,a=5,b=355,thick=.005,inside=MAIN,z0=1.055,flare=.135,waves=9,deep=.016,hemw=.030,seed=421,out=.0205,dyes=(MAIN,SECOND,MAIN),pattern=fine,woven=False,strokes=4)
         s.sash(n,1.050,.056,off=.032,dye=SECOND,edge=METAL,turns=1,seed=425); s.ends(n,0,1.03,.56,w=.120,off=.058,dye=SECOND,edge=METAL,lean=0,seed=427,out=.27,nu=15); s.knot(n,0,1.046,size=.024,off=.040,dye=METAL)
         def beads(r,u,y,L):
             c=[0,.16,.34,.52,.70,.88,1]; 
@@ -332,3 +332,4 @@ class Folk(Wear):
         s.seat(n+"_legs",UNDER,.013)
 PIECES={k:(k,) for k in("robe","kimono","barong","norse","deel","linen","plaid","toga","poncho","kaftan")}
 KEEPS={"robe_sleeve_l":.3,"robe_sleeve_r":.3,"kimono_sleeve_l":.3,"kimono_sleeve_r":.3,"poncho":.30,"poncho_legs":.17,"poncho_feet":.17,"robe":.17,"kimono":.17,"barong":.16,"norse":.20,"norse_fur":.55}          # the share of the triangles that the lighter copy keeps
+FINE_KEEPS={"robe":.36,"kimono_legs":.36,"linen":.32}          # and the detailed one, where it is not .27: long cloth in folds, whose lining would show through

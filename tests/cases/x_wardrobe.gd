@@ -7,6 +7,9 @@ const PINNED: String = "FW1-AQQFBAiZg4SPhHRwfoGAgXeegYl-AQAAAQMBAQABAQkHAQYJAQAA
 
 func title() -> String:
 	return "Wardrobe: looks there and back, every choice has its piece, the closet, and a fight that does not care"
+## Clothes from home that bring something else than boots and trousers. Long linen and a tunic hang over bare legs.
+const FEET: Dictionary = {"linen": "folk_linen_feet", "toga": "folk_toga_feet", "poncho": "folk_poncho_feet"}
+const LEGS: Dictionary = {"kimono": "folk_kimono_legs", "poncho": "folk_poncho_legs", "kaftan": "folk_kaftan_legs", "linen": "skin_legs", "toga": "skin_legs"}
 
 
 func run() -> void:
@@ -30,6 +33,7 @@ func run() -> void:
 	# every choice has something to show
 	var fine: Dictionary = _names(StarLook.AT + "man.glb").merged(_names(StarLook.folk_file(false, false)))          # what comes from home has a file of its own
 	var light: Dictionary = _names(StarLook.AT + "star.glb").merged(_names(StarLook.folk_file(false, true)))
+	var carved: Dictionary = _names(Worn.FILE)          # one file for both bodies and both copies
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = 7
 	var missing: Dictionary = {}
@@ -38,6 +42,9 @@ func run() -> void:
 		if StarLook.read(StarLook.text(one)) != one:
 			missing["unreadable"] = true
 		for p: String in StarLook.pieces(one) + ["wear_sword_" + StarLook.pick(one, "sword")]:
+			if p.begins_with("worn:"):
+				if not carved.has(p.get_slice(":", 1)): missing[p] = true
+				continue
 			if not fine.has(p): missing["fine " + p] = true
 			if not light.has(p): missing["light " + p] = true
 	same(missing.keys(), [], "everything that can be chosen is there, detailed and light")
@@ -79,7 +86,7 @@ func run() -> void:
 	for of_hers: Array in [["fine ", _names(StarLook.home(d) + "man.glb").merged(_names(StarLook.folk_file(true, false)))], ["light ", _names(StarLook.home(d) + "star.glb").merged(_names(StarLook.folk_file(true, true)))]]:
 		for i: int in 200:
 			for p: String in StarLook.pieces(StarLook.shaken(d, 1.0, rng)):
-				if not (of_hers[1] as Dictionary).has(p): missing[of_hers[0] + p] = true
+				if not (carved.has(p.get_slice(":", 1)) if p.begins_with("worn:") else (of_hers[1] as Dictionary).has(p)): missing[of_hers[0] + p] = true
 	same(missing.keys(), [], "everything that can be chosen is there for her, detailed and light")
 	same(_joints(StarLook.home(d) + "man.glb"), _joints(StarLook.home(d) + "star.glb"), "both copies of her have the same bones")
 	for sword: String in StarRoom.STANCES:
@@ -153,7 +160,7 @@ func _born() -> void:
 		var layers: Array[String] = ModularSpriteAssembler.hero_layers(h.visual, h.star_rank, false)
 		var sewn: Array[String] = LiveFigures.pieces_of(LiveFigures.kind_of(layers), layers, Carriage.cut(h))
 		var home: String = str(h.visual.get("folk", "none"))
-		var whole: Array = ["wear_under", "wear_trousers", "wear_boots"] if home == "none" else ["wear_boots", "folk_kimono_legs" if home == "kimono" else "wear_trousers"] + StarLook.FOLK_PARTS[home]
+		var whole: Array = ["wear_under", "wear_trousers", "wear_boots"] if home == "none" else [FEET.get(home, "wear_boots"), LEGS.get(home, "wear_trousers")] + StarLook.FOLK_PARTS[home]
 		check(whole.all(func(p: String) -> bool: return sewn.has(p)) and (home != "none" or sewn.has("wear_coat") or sewn.has("wear_vest")), "%s is dressed" % h.given_name())
 	same(JSON.stringify(s.to_dict()), before, "looking at people changes nothing in a save")
 	var again: GameSession = GameSession.from_dict(JSON.parse_string(before))

@@ -23,8 +23,9 @@ func _table() -> void:
 			check(StarLook.list_of("folk").find(row[0]) > 0 and float(row[1]) > 0.5 and float(row[1]) < 1.0, "what %s wear was made, and is likely and not certain" % p)
 			worn[row[0]] = p
 	same(worn.size(), StarLook.list_of("folk").size() - 1, "everything that was made belongs to somebody, and to one people only")
+	same(worn.size(), t.size(), "every people has something of its own")
 	same([StarLook.FOLK.keys(), StarLook.FOLK_PARTS.keys()], [StarLook.list_of("folk").slice(1), StarLook.list_of("folk").slice(1)], "and is written down whole")
-	same(StarLook.FIELDS[-1][0], "folk", "the field is the last one, so that looks written down before still read")
+	same(StarLook.FIELDS.slice(-4).map(func(f: Array) -> String: return f[0]), ["folk", "headgear", "plates", "token"], "the new fields come last and in the order they were made, so that looks written down before still read")
 
 
 func _lean() -> void:
@@ -42,10 +43,7 @@ func _lean() -> void:
 			h.visual["body"] = "body_plate"
 			if Peoples.wears(p, h) != "":
 				check(false, "who comes in plate stays in plate", p)
-		if (t[p] as Dictionary).has("wears"):
-			check(in_it > 220 and in_it < 300, "%s: about two in three of them" % p, str(in_it))
-		else:
-			same(in_it, 0, "%s have none yet" % p)
+		check(in_it > 220 and in_it < 300, "%s: about two in three of them" % p, str(in_it))
 
 
 ## Each of them hangs on both bodies, detailed and light, and has weight on bones that are there.

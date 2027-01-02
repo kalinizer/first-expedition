@@ -65,14 +65,6 @@ static func school(people: String, kind: String, looks: Dictionary) -> Dictionar
 	return {} if row.get("free", false) and str(looks.get("off", "")) != "" or kind == "sword" and Strings.both_hands(looks) else row
 
 
-## What somebody new of that people comes in, or "" for what everybody wears: likely, never certain. Who comes in mail or plate has dressed for work.
-static func wears(people: String, h: HeroData) -> String:
-	var row: Array = (table()["peoples"][people] as Dictionary).get("wears", [])
-	if row.is_empty() or str(h.visual.get("body", "")) in ["body_mail", "body_plate"]:
-		return ""
-	return str(row[0]) if posmod(DeterministicStream.mix(DeterministicStream.hash_text("wears:" + h.hero_id)), 1000) / 1000.0 < float(row[1]) else ""
-
-
 ## New accounts only: the weapons of a world are those of its people. Whoever began before keeps the ones they know.
 static func arm(s: GameSession) -> void:
 	s.peopled = true
@@ -89,4 +81,24 @@ static func at_home(s: GameSession) -> Array:
 	for row: Array in table()["at_home"]:
 		if s.floors_cleared >= int(row[0]):
 			out.append({"piece": p + str(row[1]), "by": row[2]})
+	return out
+
+
+## What somebody new of that people comes in, or "" for what everybody wears: likely, never certain. Who comes in mail or plate has dressed for work.
+static func wears(people: String, h: HeroData) -> String:
+	var row: Array = (table()["peoples"][people] as Dictionary).get("wears", [])
+	if row.is_empty() or str(h.visual.get("body", "")) in ["body_mail", "body_plate"]:
+		return ""
+	return str(row[0]) if posmod(DeterministicStream.mix(DeterministicStream.hash_text("wears:" + h.hero_id)), 1000) / 1000.0 < float(row[1]) else ""
+
+
+## What they have on their head, on their shoulders and at their belt from home: {headgear, plates, token}, each only for some of them. Only pictures read it.
+static func adorns(people: String, h: HeroData) -> Dictionary:
+	var out: Dictionary = {}
+	var has: Dictionary = (table()["peoples"][people] as Dictionary).get("adorns", {})
+	for what: String in has:
+		var luck: float = posmod(DeterministicStream.mix(DeterministicStream.hash_text(what + ":" + h.hero_id)), 1000) / 1000.0
+		var share: float = float(table()["adorned"][what])
+		if luck < share:
+			out[what] = has[what][mini(int(luck / share * has[what].size()), has[what].size() - 1)]
 	return out
