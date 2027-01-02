@@ -370,6 +370,9 @@ func _welcome(h: HeroData, by_road: bool = true) -> void:
 	h.visual["mark"] = FaceGenes.mark_for(int(h.visual["face"]))
 	h.visual["look"] = Looks.choose(FaceGenes.of(h.visual)["slight"], DeterministicStream.derive(root, "LOOK", h.summon_index))
 	h.visual["cut"] = Looks.cut_apart(h.visual, at_home, DeterministicStream.derive(root, "CUT", h.summon_index))
+	var folk: String = Peoples.wears(Peoples.raised(root, one_world, h), h)
+	if folk != "":
+		h.visual["folk"] = folk          # only pictures read it. Written down, so that whoever came before keeps what they wear
 	heroes.append(h)
 	if heroes.size() >= 5 and Salin.on(self, "word"):
 		SalinFight.begin(self)           # so that the ready-made word can be looked at before the first fight

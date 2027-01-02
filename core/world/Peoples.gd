@@ -63,3 +63,11 @@ static func raised(root: int, one_world: bool, h: HeroData) -> String:
 static func school(people: String, kind: String, looks: Dictionary) -> Dictionary:
 	var row: Dictionary = (Tables.table("fighting")["schools"].get(people, {}) as Dictionary).get(kind, {})
 	return {} if row.get("free", false) and str(looks.get("off", "")) != "" or kind == "sword" and Strings.both_hands(looks) else row
+
+
+## What somebody new of that people comes in, or "" for what everybody wears: likely, never certain. Who comes in mail or plate has dressed for work.
+static func wears(people: String, h: HeroData) -> String:
+	var row: Array = (table()["peoples"][people] as Dictionary).get("wears", [])
+	if row.is_empty() or str(h.visual.get("body", "")) in ["body_mail", "body_plate"]:
+		return ""
+	return str(row[0]) if posmod(DeterministicStream.mix(DeterministicStream.hash_text("wears:" + h.hero_id)), 1000) / 1000.0 < float(row[1]) else ""

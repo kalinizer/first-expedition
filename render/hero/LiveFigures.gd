@@ -548,8 +548,15 @@ static func _kind(called: String) -> Kind:
 		k.start = minf(k.start, k.clip.track_get_key_time(i, 0))
 	if k.start == 0.0:                   # Blender counts from picture 1, the importer fills up from 0: without this every drawing is shown one picture early
 		k.start = FIRST
-	for m: MeshInstance3D in one.find_children("*", "MeshInstance3D", true, false):
+	var meshes: Array[Node] = one.find_children("*", "MeshInstance3D", true, false)
+	var guest: Node = null               # what is worn where they come from has a file of its own, on the same bones
+	if fine and ResourceLoader.exists(StarLook.folk_file(k.woman, true)):
+		guest = (load(StarLook.folk_file(k.woman, true)) as PackedScene).instantiate()
+		meshes.append_array(guest.find_children("*", "MeshInstance3D", true, false))
+	for m: MeshInstance3D in meshes:
 		var a: Array = m.mesh.surface_get_arrays(0)
+		if guest != null and guest.is_ancestor_of(m):
+			a[Mesh.ARRAY_BONES] = _same_bones(a[Mesh.ARRAY_BONES], m.skin, k.skin)
 		var at: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
 		var flat: PackedVector2Array = PackedVector2Array()
 		var deep: PackedVector2Array = PackedVector2Array()
@@ -580,7 +587,10 @@ static func _kind(called: String) -> Kind:
 		keep[Mesh.ARRAY_TEX_UV] = flat
 		keep[Mesh.ARRAY_TEX_UV2] = deep
 		k.pieces[String(m.name)] = keep
-		k.skin = m.skin
+		if guest == null or not guest.is_ancestor_of(m):
+			k.skin = m.skin
+	if guest != null:
+		guest.free()
 	for i: int in k.skin.get_bind_count():
 		if k.skin.get_bind_name(i) == &"neck_01": k.neck.x = i
 		if k.skin.get_bind_name(i) == &"spine_03": k.neck.y = i
@@ -602,6 +612,17 @@ static func _kind(called: String) -> Kind:
 	one.free()
 	_kinds[called] = k
 	return k
+
+
+## The same bones by the numbers another skin gives them.
+static func _same_bones(bones: PackedInt32Array, from: Skin, to: Skin) -> PackedInt32Array:
+	var there: Dictionary = {}
+	for j: int in to.get_bind_count():
+		there[to.get_bind_name(j)] = j
+	var out: PackedInt32Array = bones.duplicate()
+	for i: int in out.size():
+		out[i] = there[from.get_bind_name(bones[i])]
+	return out
 
 
 ## Every corner of a face gets a column of its own in one small picture, which says how far it goes for each of FACE_SHAPES.

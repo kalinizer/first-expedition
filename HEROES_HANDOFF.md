@@ -67,6 +67,7 @@ hold the same names: `man.glb` is the detailed person for menus and portraits, `
 | `face.py` | `warp` holds every shape a face can take. `GROWN` is the finished face: `HERS` for her, `FIRST` and a little more for him. `CHOICES` become sliders, `EASY` expressions |
 | `hair.py` | Haircuts from locks that VRoid's samples bring: `styles()` his, `styles_her()` hers. Chosen, moved, lengthened, never grown by code |
 | `cloth.py`, `wear.py` | Every garment and its painted relief. `HER` marks her own cuts |
+| `folk.py`, `folkwear.py` | Clothes from home: robe, wrapped jacket with wide trousers, embroidered shirt with a woven wrap, wool tunic with a pelt. Files of their own (`folk*.glb`, `folk*.png`), so building them changes nobody. The lighter copy has one layer, its back painted as the lining (UV.x from 2 on). Look at them in poses with `tests/ClothesSheet.gd` |
 | `poses.py`, `out.py`, `rig.py` | Standing poses; writing the glb |
 
 **Game.** `render/star/StarLook.gd` is what somebody wears as one byte for each field, saved as text in `HeroData.visual["wardrobe"]`.
@@ -81,6 +82,8 @@ reserved: both figures already look for shapes called `kind_cool` and so on, but
 face and hair from their genes, clothes by their trade (the weapon), rank and armour, colours from the face seed (`DeterministicStream`, tag `WEARING`).
 Nothing is written into a save. A promotion adds pieces and brighter metal and repaints nothing. `x_wardrobe` pins one born look; if that check fails,
 everybody in every save has changed.
+
+**Clothes from home.** `wears` in `data/peoples.json` says what a people wears and how likely (0.65). `Peoples.wears` decides when somebody comes and `GameSession._welcome` writes it into `visual["folk"]`, so whoever was there before keeps what they wear. Mail and plate win over it. Only pictures read it: `x_folk`. Six of the ten peoples have nothing of their own yet.
 
 **Helmets and hoods:** there are none for these models, so none are drawn: whoever wears one by the old figures shows their own hair. Somebody whose
 genes say hood, bandana or bald gets one of four short cuts. Nobody is bald and nothing goes through a helmet. Beards are missing for the same reason.
