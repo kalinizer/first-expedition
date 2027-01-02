@@ -1,0 +1,15 @@
+{
+  "_note": "core/tower/Trip.gd. Going on to the next floor with the same squad. most: floors in one trip. pay: more for each floor after the first. hurt: asks to turn back below this share of their health after the rest, or with a serious wound. stress: or from this much stress. The rest at the fire is the one of data/mechanics.json, \"camp\".",
+  "most": 5, "pay": 0.15, "hurt": 0.55, "stress": 65,
+  "heeded_loyalty": 2, "made_loyalty": -4, "made_stress": 6,
+  "says": {
+    "hurt": ["{name}: I can stand. I cannot do that again. Home?", "{name}: Something in me is not right. I want to turn back.", "{name}: Not like this. Take us home."],
+    "afraid": ["{name}: Not another one. Please.", "{name}: My hands will not stop. Can we go home?", "{name}: I saw enough for one day."]
+  },
+  "text": {
+    "go": "Go on to Floor {floor}",
+    "terms": "Rest at the fire, then up: {pct}% more pay. Wounds and stress go too.",
+    "paid": "Floor {n} in one trip: {pct}% more.",
+    "none": "There is no way on from here"
+  }
+}

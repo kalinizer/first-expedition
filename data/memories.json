@@ -45,6 +45,8 @@
     "vow_kept": {"core": true, "weight": 8, "line": "Swore {what}, and kept it", "why": "Swore {what}, and kept it: {effects}", "fear": -3, "obey": 1},
     "vow_broken": {"core": true, "weight": 8, "line": "Swore {what}, and did not keep it", "why": "Swore {what}, and did not keep it: {effects}", "fear": 3},
     "wish_broken": {"core": true, "weight": 8, "line": "Did not do what {who} asked for at the end", "why": "Did not do what {who} asked for: {effects}", "fear": 3},
-    "season":     {"weight": 3, "line": "{what}"}
+    "season":     {"weight": 3, "line": "{what}"},
+    "heeded":     {"weight": 4, "line": "Asked to go home from Floor {floor}, and you listened", "why": "You listened when they asked to go home: {effects}", "obey": 3},
+    "made_go":    {"weight": 6, "line": "Asked to go home from Floor {floor}, and was taken further up", "why": "You took them up when they asked to go home: {effects}", "obey": -4}
   }
 }

@@ -52,8 +52,8 @@ func _made(what: String) -> Node3D:
 		"cup":
 			k.drum(Vector3(0, -0.06, 0.01), 0.042, 0.048, 0.12, "iron", "coal", 9)
 		"shirt":
-			k.box(Vector3(-0.06, -0.07, 0.03), Vector3(0.3, 0.035, 0.2), "canvas", "canvas")
-			k.box(Vector3(-0.1, -0.24, 0.13), Vector3(0.2, 0.19, 0.03), "canvas", "canvas")
+			k.box(Vector3(-0.05, -0.035, 0.03), Vector3(0.27, 0.03, 0.22), "canvas", "canvas")
+			k.box(Vector3(-0.05, -0.2, 0.15), Vector3(0.25, 0.17, 0.025), "canvas", "canvas")
 		"needle":
 			k.box_between(Vector3.ZERO, Vector3(0.05, 0.0, 0.03), 0.008, 0.008, "iron")
 		"stone":

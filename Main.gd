@@ -884,6 +884,11 @@ func _show_debrief() -> void:
 		d.say_goodbye()
 	_parted = true
 	d.again.connect(func() -> void: _watch_again.call_deferred())
+	d.onward.connect(func() -> void:
+		_parted = false
+		screen = null
+		_leave_base()
+		_through_the_door())
 	d.done.connect(func() -> void:
 		_parted = false
 		screen = null

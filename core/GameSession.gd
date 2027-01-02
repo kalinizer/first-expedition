@@ -38,6 +38,7 @@ var notes: Array[Dictionary] = []         # {at, text, tone}
 var raid: CombatSimulator = null
 var raid_squad: Array[String] = []
 var last_fight: Dictionary = {}           # the last expedition, to be looked at again. See Rewatch
+var trip: Dictionary = {}                 # several floors in one go, see Trip
 var spared: Dictionary = {}               # floor -> how many were let go there, see Mercy
 var raid_start: Dictionary = {}           # what the squad looked like on the way in
 var orders: Array[Array] = []              # what the Master has done in this fight, in order, with its ticks. Not saved. See FightRecord
@@ -2613,6 +2614,7 @@ func start_expedition(floor_num: int, squad: Array[String], leader_id: String, p
 	if SideDoors.is_door(floor_num):
 		SideDoors.enter(self, floor_num)
 	Above.begin(self)
+	Trip.begin(self)                     # before Rewatch: it keeps them as they walk in
 	Rewatch.begin(self)
 	return OK
 
@@ -2956,8 +2958,9 @@ func finish_expedition() -> Dictionary:
 		_elite_gems(r, pay)
 	if not found.is_empty():
 		r["gains"]["gems"] = int(r["gains"].get("gems", 0)) + int(found["gems"])
+	var onward: float = Trip.pay(self, r)
 	var share: float = 1.0 if raid.outcome == "clear" else 0.35 * _share_slain()
-	var xp: int = roundi(float(raid.bp.reward["xp"]) * share * (1.0 if first_clear or beside or raid.outcome != "clear" else float(Tables.table("floors_1_20")["patrol"]["xp"])) * pay * (StarRoad.times(raid, "xp") if raid.outcome == "clear" else 1.0))
+	var xp: int = roundi(float(raid.bp.reward["xp"]) * share * (1.0 if first_clear or beside or raid.outcome != "clear" else float(Tables.table("floors_1_20")["patrol"]["xp"])) * pay * (StarRoad.times(raid, "xp") if raid.outcome == "clear" else 1.0) * onward)
 	var bandages: int = support.size()
 	var rows: Array[Dictionary] = []
 	for u: CombatUnit in raid.units:
@@ -3032,12 +3035,13 @@ func finish_expedition() -> Dictionary:
 	Regard.after(self, r)
 	Deeds.after(self, r)                 # last, while the raid is still there: the report has everything in it by now
 	Arcs.look(self)
+	Trip.after(self, r)
 	raid = null
 	raid_squad.clear()
 	support.clear()
 	report = r
 	_read_pages()
-	decision = _next_decision(r)
+	decision = Trip.asked(self, _next_decision(r))
 	if not decision.is_empty():
 		Today.asked(self, "after a fight")
 	elif r["outcome"] == "clear" and r["dead"].is_empty():
@@ -3352,6 +3356,14 @@ func _wound(u: CombatUnit, rng: DeterministicStream) -> String:
 
 
 # ------------------------------------------------------------------ the decision afterwards
+
+func go_on() -> Dictionary:
+	return Trip.go_on(self)
+
+
+func turn_back() -> Dictionary:
+	return Trip.turn_back(self)
+
 
 func _next_decision(r: Dictionary) -> Dictionary:
 	if heroes.is_empty():
@@ -4334,7 +4346,7 @@ func to_dict() -> Dictionary:
 		"threads": threads.duplicate(true), "nemesis": nemesis.duplicate(true), "known": known.duplicate(true), "left": left.duplicate(true), "grudge": grudge.duplicate(true),
 		"deeds": deeds.duplicate(true), "called": called.duplicate(), "wish": wish.duplicate(true), "company": company.duplicate(true), "village": village.duplicate(true), "village_last": village_last, "saga": saga.duplicate(true), "season": season.duplicate(true), "recent": recent.duplicate(true),
 		"strike": strike.duplicate(true), "proposals": proposals.duplicate(true), "evolve": evolve.duplicate(true),
-		"last_fight": last_fight.merged({"log": raid.log.duplicate(true), "hand": raid.hand_left.duplicate()}, true) if raid != null and raid.recording else last_fight, "spared": spared.duplicate(),
+		"last_fight": last_fight.merged({"log": raid.log.duplicate(true), "hand": raid.hand_left.duplicate()}, true) if raid != null and raid.recording else last_fight, "spared": spared.duplicate(), "trip": trip.duplicate(true),
 		"undo_log": undo_log.duplicate(true), "greeted": greeted, "lullaby": lullaby.duplicate(true),
 	}
 
@@ -4351,7 +4363,7 @@ static func from_dict(d: Dictionary) -> GameSession:
 	for row: Dictionary in d["heroes"]:
 		s.heroes.append(HeroData.from_dict(row))
 	s.wishes = (d.get("wishes", []) as Array).duplicate(true)
-	for k: String in ["cursors", "rivals", "salin", "vows", "echoes", "testroom", "taken_names", "mourning", "grief_for", "collapsed", "raid_start", "report", "decision", "trial", "ruins", "mock", "told", "haunted", "known", "left", "grudge", "deeds", "called", "wish", "company", "village", "season", "strike", "last_fight", "spared", "saga", "lore", "offer", "taken", "caches", "trodden", "parleys", "pairs", "recipes", "mesh", "wild", "market", "mastery", "bosses", "ambitions", "rift", "book", "ending", "course", "star_news", "watched", "accounts", "mornings", "hearth", "lid", "ways", "beds", "lullaby"]:
+	for k: String in ["cursors", "rivals", "salin", "vows", "echoes", "testroom", "taken_names", "mourning", "grief_for", "collapsed", "raid_start", "report", "decision", "trial", "ruins", "mock", "told", "haunted", "known", "left", "grudge", "deeds", "called", "wish", "company", "village", "season", "strike", "last_fight", "spared", "saga", "lore", "offer", "taken", "caches", "trodden", "parleys", "pairs", "recipes", "mesh", "wild", "market", "mastery", "bosses", "ambitions", "rift", "book", "ending", "course", "star_news", "watched", "accounts", "mornings", "hearth", "lid", "ways", "beds", "lullaby", "trip"]:
 		s.set(k, (d.get(k, {}) as Dictionary).duplicate(true))
 	s.village_last = int(d.get("village_last", 0))
 	s.undo_log = (d.get("undo_log", []) as Array).duplicate(true)

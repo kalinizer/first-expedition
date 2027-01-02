@@ -3,6 +3,7 @@ class_name DebriefOverlay extends Sheet
 
 signal done
 signal again                             # they want to see it once more
+signal onward                            # the squad has gone up to the next floor
 
 const SHOW: Array[String] = ["death", "taken", "vow", "leaves", "pair", "ground", "surprise", "led", "wayback", "pot", "parley", "turn", "twist", "reserve", "spared", "nemesis", "grudge", "boss_knows", "keeper", "left_one", "yield", "left_killed", "structure_down", "boss_kill", "trace", "find", "camp", "last_kill", "chain", "fusion", "awaken", "refusal", "guard", "stair_held", "stair_fell", "sign", "weapon_own", "part", "mended", "scavenge", "throws", "flask", "shatter", "panic", "phase", "ambush_sprung", "ambush", "shop", "evac"]
 const MAX_MARKS: int = 7
@@ -35,15 +36,19 @@ func _ready() -> void:
 		people.add_child(_lost(d))
 	for i: int in people.get_child_count():
 		UiKit.slide_in(people.get_child(i), Vector2(-18, 0), 0.24, 0.1 + 0.07 * i)
-	var go: Button = UiKit.button("Go home", "main", _leave, "next")
+	var on: bool = Trip.offered(GameState.session)
+	var go: Button = UiKit.button("Go home", "" if on else "main", _leave, "next")
 	go.custom_minimum_size.y = 54
 	go.add_theme_font_size_override("font_size", 20)
 	var foot: Array = [UiKit.grow(go)]
 	if Rewatch.ready(GameState.session):
 		var see: Button = UiKit.button("Watch again", "", func() -> void: again.emit(), "again")
 		see.custom_minimum_size.y = 54
-		foot.push_front(see)
+		if not on:
+			foot.push_front(see)
 	var right: VBoxContainer = _haul()
+	if on and Rewatch.ready(GameState.session):      # the foot has the two ways out
+		right.add_child(UiKit.button("Watch again", "", func() -> void: again.emit(), "again"))
 	var won: bool = report["outcome"] == "clear" and KeepCard.boss_of(report) != ""
 	if won or not (report["dead"] as Array).is_empty():
 		var keep: Button = UiKit.button("Keep a picture", "", Callable(), "eye")
@@ -108,9 +113,37 @@ func _ready() -> void:
 	_learned(right)
 	_mattered(right)
 	_missed(right)
-	var cols: HBoxContainer = UiKit.row([UiKit.grow(UiKit.scroll(people), 1.9), UiKit.hairline(true), UiKit.grow(UiKit.col([UiKit.scroll(right), UiKit.row(foot, 8)], 8))], 16)
+	var below: Array = [UiKit.scroll(right)]
+	if on:
+		go.add_theme_font_size_override("font_size", 17)
+		below.append(_onward(foot))       # adds the second button, so before the row is made
+	below.append(UiKit.row(foot, 8))
+	var cols: HBoxContainer = UiKit.row([UiKit.grow(UiKit.scroll(people), 1.9), UiKit.hairline(true), UiKit.grow(UiKit.col(below, 8))], 16)
 	cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.add_child(cols)
+
+
+## The way up: who wants to go home, what it pays, and the button beside "Go home".
+func _onward(foot: Array) -> Control:
+	var s: GameSession = GameState.session
+	var why: String = Trip.problem(s)
+	var pct: int = roundi(float(Trip.table()["pay"]) * int(s.trip["count"]) * 100.0)
+	var up: Button = UiKit.button(Trip.words("go").format({"floor": int(s.trip["floor"]) + 1}), "main", Callable(), "next")
+	up.custom_minimum_size.y = 54
+	up.add_theme_font_size_override("font_size", 17)
+	up.disabled = why != ""
+	up.pressed.connect(func() -> void:
+		var r: Dictionary = GameState.go_on()
+		if r["ok"]:
+			onward.emit()
+			close())
+	foot.append(UiKit.grow(up))
+	var out: VBoxContainer = UiKit.col([], 4)
+	var asks: Dictionary = s.trip["asks"]
+	if not asks.is_empty():
+		out.add_child(UiKit.para(str(asks["line"]), 15, UiKit.EMBER))
+	out.add_child(UiKit.para(why if why != "" else Trip.words("terms").format({"pct": pct}), 13, UiKit.RED if why != "" else UiKit.SOFT))
+	return out
 
 
 ## One calm step on the way out, when they did something that could have a word.
@@ -124,6 +157,8 @@ func _leave() -> void:
 
 
 func _go_home() -> void:
+	if Trip.offered(GameState.session):
+		GameState.turn_back()
 	GameState.clear_report()
 	done.emit()
 	close()
@@ -436,6 +471,8 @@ func _haul() -> VBoxContainer:
 			c.add_child(UiKit.para(report["freed"], 15, UiKit.GOLD))
 	for l: String in report.get("brought", []):
 		c.add_child(UiKit.para(l, 15, UiKit.GOLD))
+	if report.has("trip"):
+		c.add_child(UiKit.para(Trip.words("paid").format(report["trip"]), 15, UiKit.GOLD))
 	# what belonged to somebody comes before what was paid
 	if report.has("found"):
 		c.add_child(UiKit.para(report["found"]["line"], 15, UiKit.PAPER))

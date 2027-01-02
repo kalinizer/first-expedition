@@ -80,6 +80,7 @@ func run() -> void:
 	_replay()
 	_other_stair()
 	_called_in()
+	_trip()
 	_no_connection()
 	_a_day()
 	_two_devices()
@@ -251,6 +252,30 @@ func _other_stair() -> void:
 		d.fight(FightRecord.LONGEST)
 		d.act("finish_expedition")
 		_agree(d, "both fights end the same on both sides")
+	d.link.close()
+
+
+## Up one floor more over the line: the second fight is the same on both sides too.
+func _trip() -> void:
+	var d: Device = _join()
+	_gift(d)
+	_both(d, func(s: GameSession) -> void:
+		for i: int in 5:
+			s.summon("normal")
+		for h: HeroData in s.heroes:
+			raise_to(h, 20)
+		s.bonds.ties.clear()
+		calm(s))
+	var s: GameSession = d.s()
+	check(d.act("start_expedition", [1, ids(s), s.heroes[0].hero_id, {}, [] as Array[String], "", false, false])["ok"], "a squad leaves for Floor 1")
+	d.fight(FightRecord.LONGEST, false)
+	d.act("finish_expedition")
+	var r: Dictionary = d.act("go_on")
+	check(r["ok"] and s.raid != null and s.raid.bp.floor_number == 2, "and goes up to Floor 2", r["reason"])
+	if r["ok"]:
+		d.fight(FightRecord.LONGEST, false)
+		d.act("finish_expedition")
+		_agree(d, "both sides saw the second floor the same")
 	d.link.close()
 
 

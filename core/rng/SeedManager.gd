@@ -23,6 +23,7 @@ const STREAMS: Dictionary = {
 	"BESTIARY": 118,                           # by hour: who draws a new kind of enemy. See Bestiary
 	"WEEKLY": 119,                             # by week, from a root of its own: the floor that is the same for all. See Weekly
 	"BOSSWAY": 124, "TRODDEN": 125,                            # by floor: what its boss is like, who says what of it. See BossWays
+	"TRIP": 126,                               # by use: how somebody asks to turn back. See Trip
 	"TWIST": 122,                              # by floor: what is wrong with it beside who lives there. See Twists
 	"GOING": 121,                              # by hero: where they go through the last door. See GoingHome
 	"WORKS": 120,                              # by hour: small works, and old stories at the fire. See SmallWorks, Earlier

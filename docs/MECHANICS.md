@@ -154,3 +154,7 @@ From one round of searching the web on 31 December 2026. These are reports and p
 - **Monsters**: each is a little larger or smaller than the next of its kind (0.90 to 1.12, only in the picture), and carries its own blood the more it is hurt. Stone and eggs do not bleed.
 - **A shield goes by the blade** (`ArenaView._by_the_blade`): in the last tenth of a second it meets the steel that is really there, not the one in the drawing.
 - **Arcs in play**: `tests/Days.gd` counts them. The sixth argument lets its accounts climb above Floor 3, where people die; without that most arcs cannot begin.
+
+## Several floors in one trip (item 296)
+- **`core/tower/Trip.gd`, `data/trip.json`**: after a won floor without a boss, siege, mission or side door, the same squad may go up if the next floor is as plain. At most five in a row. Health gets back what a fire gives (`Camp`, half as much again with straw on that floor); wounds, stress, torn limbs and broken weapons stay. Each floor in a row pays 15% more. Whoever is badly hurt or afraid asks to go home, and it is remembered either way. A choice waiting at home waits until they are back. Test `x_trip`.
+

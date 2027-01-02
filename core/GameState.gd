@@ -588,6 +588,15 @@ func emergency_evacuate() -> Dictionary:
 	return _order(session.emergency_evacuate)
 
 
+func go_on() -> Dictionary:
+	_bank = 0.0
+	return _done(session.go_on(), "go_on", [])
+
+
+func turn_back() -> Dictionary:
+	return _done(session.turn_back(), "turn_back", [])
+
+
 func finish_expedition() -> Dictionary:
 	return _done(session.finish_expedition(), "finish_expedition", [])
 

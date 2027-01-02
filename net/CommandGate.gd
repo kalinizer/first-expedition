@@ -14,7 +14,7 @@ const COMMANDS: Dictionary = {
 	"repair": ["word"], "treat": ["word", "word"], "commit_synthesis": ["word", "word"], "synthesize": ["word", "people"], "start_promotion": ["word", "word"], "conclude_promotion": [], "speak_in_chamber": ["word"], "face_room": ["count", "flag"],
 	"choose_road": ["word", "word"], "ask_to_teach": ["word"], "ask_back": ["word"], "duel": ["word", "word"],
 	"start_expedition": ["count", "people", "word", "plan", "people", "word", "flag", "flag"], "start_mock": ["count", "people", "word", "plan", "word"], "start_weekly": ["week"], "close_house": [],
-	"finish_expedition": [], "resolve_decision": ["word"], "enshrine_from_armory": ["count"], "give_gift": ["word", "word"], "compose_stone": [],
+	"finish_expedition": [], "go_on": [], "turn_back": [], "resolve_decision": ["word"], "enshrine_from_armory": ["count"], "give_gift": ["word", "word"], "compose_stone": [],
 	"craft_item": ["word"], "use_item": ["word", "word"], "start_dig": ["word"], "restore_ward": ["count"], "take_land": ["count"], "use_land": ["count", "word"], "use_ruin": ["word", "word"],
 	"seek_engraving": ["word", "word"], "assign_terrace": ["word", "count"], "follow": ["word"], "spar": ["word", "word"], "sell_stones": ["count"], "turn_decree": ["word"],
 	"appoint": ["word", "word"], "wear": ["word", "count"], "dress_up": ["word", "look"], "keep_outfit": ["look"], "drop_outfit": ["count"], "set_overtime": ["word", "flag"], "dispatch_trainee": ["word"], "wait_until_dawn": [],
