@@ -11,6 +11,7 @@ For whoever carries on: another Claude session, or somebody else's Claude. This 
 Only one of you works on this branch at a time. Pull before you start, and hand it back with a push that its owner has agreed to.
 
 ## Where it stands, 2 January 2027
+- **Build 30** (2 January 2027) has the 500 ideas and the peoples. After it the owner asked for a stop: nothing runs by itself.
 - **Build 29** (2 January 2027) has everything on `main` up to its commit: see the end of `docs/BUILD_LIST.md`.
 - Build 28 has the tag `build-28`. There is no build 27: the owner's number was taken. It holds build 26 (never published), far fewer cries in a fight, and the one list of everything to build, `docs/BUILD_LIST.md`.
 - On 2 January the owner asked for all 317 items of that list, pushed batch by batch.

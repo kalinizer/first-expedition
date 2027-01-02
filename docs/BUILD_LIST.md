@@ -445,3 +445,5 @@ Not to be used: Mixamo (may not be passed on), Sonniss (the same), Cascadeur's f
 - [How to playtest your game](https://firstlook.gg/blog/how-to-playtest-your-game)
 
 Only the summaries and excerpts a search gives were read, not the full pages.
+
+**Build 30:** all 500 of `docs/IDEAS_500.md`, and the peoples of each world. Android only.
