@@ -70,7 +70,7 @@ func run(t: SceneTree, out: String) -> void:
 	var ready: Array = []
 	var tempers: Array = Carriage.STANDS.keys()
 	for i: int in 10:
-		var h: HeroData = MoebiusSummoner.summon(9100, "Standard", "normal", 3 + i * 7, atlas)
+		var h: HeroData = HeroCaller.summon(9100, "Standard", "normal", 3 + i * 7, atlas)
 		h.personality_traits.assign([tempers[i % tempers.size()]] if tempers[i % tempers.size()] != "" else [])
 		ready.append([ModularSpriteAssembler.hero_layers(h.visual, h.star_rank, false, false), Palettes.hero_row(h.visual), Carriage.opts(h), 1.0, Vector2(0.9, 0.35).normalized()])
 	await _sheet(ready, 5, 1.55, 2.5, 5.0, out + "/heroes_ready.png", "ready")

@@ -232,6 +232,17 @@ def unseal(i): return mix(cut("vsco_brick_scrape", 0, 1.4, 1, .75, how="swell", 
 def summon(i): return mix(cut("vsco_Gong_gong_roll_medium_f", 0, 1.9, 1, 1, how=.2, rise=.4), cut("vcsl_Legacy_windchimes_slowAsc1", 0, 1.8, .45), run(["D4", "A4", "D5"], .3, 1.2, .5), cut(drum(1), 0, .7, .6, .7))
 @sound(-16)
 def synth(i): return mix(cut("vsco_Gong_gong_roll_medium_f", 0, 1.5, .8, .7, how=.2, back=True), cut("vcsl_Slow_glass2_F#4_Slow_1_Main", 0, 1.9, .6, .6, how=.4, rise=.3), cut("fsd_186374", 0, 1.0, .5, .7, .9, 60, 7000, "swell"), cut(drum(1), 0, .9, 1, .6, 1.4))
+# A house with people in it: heard from across a yard, so nothing here is near or bright
+@sound(-21, 3)
+def laugh(i): return cut(["fsd_399089", "fsd_403058", "fsd_421723"][i - 1], 0, [2.4, 2.9, 2.3][i - 1], 1, 1, 0, 180, 3800, [.02, .3, .3][i - 1], .5, .06)
+@sound(-24, 4)
+def bowl(i): return cut(["fsd_418523", "fsd_418520", "fsd_406429", "fsd_406427"][i - 1], 0, [.4, .3, .45, .4][i - 1], 1, [1, .9, .8, .78][i - 1], 0, 200, 6500)
+@sound(-24, 3)
+def chair(i): return cut("fsd_188204", i - 1, [.7, .55, .8][i - 1], 1, [1, 1.06, .92][i - 1], 0, 120, 5000, "swell", .4, .04)
+@sound(-25, 2)
+def leaf(i): return cut("fsd_211246", 0, [.9, .7][i - 1], 1, [1, .86][i - 1], 0, 300, 9000, [.45, .6][i - 1], .5, .08)
+@sound(-23, 2)
+def cough(i): return cut(["fsd_432380", "fsd_432377"][i - 1], 0, .9, 1, [1, .96][i - 1], 0, 150, 4200, "blow", .5)
 
 
 def noted(which, names):

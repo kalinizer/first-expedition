@@ -8,6 +8,29 @@ const BEATS: Array = [[2, 1, 1, 2, 2], [1, 1, 2, 1, 3], [3, 1, 2, 1, 1], [2, 2, 
 const BEAT: float = 0.19                   # seconds
 const SLOW: float = 1.75                   # so much longer everything takes at the end
 
+const LIGHT: Color = Color("4cc3f5")       # of the plaza, and of everything that is the same light
+
+
+## The light itself has three notes, and everybody hears them who is called: before their own. They come again at a grave, the other
+## way round, when the ten finds are laid out, and at the last door.
+static func light() -> Array[Dictionary]:
+	return [{"n": 1, "at": 0.0}, {"n": 4, "at": 0.42}, {"n": 6, "at": 0.84}]
+
+
+static func after_the_light(own: Array[Dictionary]) -> Array[Dictionary]:
+	var out: Array[Dictionary] = light()
+	for n: Dictionary in own:
+		out.append({"n": n["n"], "at": float(n["at"]) + 1.7})
+	return out
+
+
+static func back_into_the_light(own: Array[Dictionary]) -> Array[Dictionary]:
+	var out: Array[Dictionary] = own.duplicate(true)
+	var from: float = float(own[-1]["at"]) + 1.9 if not own.is_empty() else 0.0
+	for i: int in 3:
+		out.append({"n": light()[2 - i]["n"], "at": from + i * 0.75})
+	return out
+
 
 static func of(id: String, called: String) -> Array[Dictionary]:
 	var h: int = (called + "|" + id).sha256_text().substr(0, 14).hex_to_int()

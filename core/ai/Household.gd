@@ -402,7 +402,7 @@ static func guest(s: GameSession) -> HeroData:
 
 
 static func _somebody(s: GameSession, index: int, world: int) -> HeroData:
-	return MoebiusSummoner.villager(s.root, s.difficulty, index, s.atlas, world, s.taken_names.duplicate())
+	return HeroCaller.villager(s.root, s.difficulty, index, s.atlas, world, s.taken_names.duplicate())
 
 
 static func guest_says(s: GameSession) -> String:

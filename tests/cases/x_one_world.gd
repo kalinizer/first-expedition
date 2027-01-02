@@ -26,7 +26,7 @@ func _everybody() -> void:
 	var clear: bool = true
 	var numbers: Dictionary = {}
 	for i: int in range(1, 4001):
-		var h: HeroData = MoebiusSummoner.summon(s.root, "Standard", "normal", i, s.atlas, taken)
+		var h: HeroData = HeroCaller.summon(s.root, "Standard", "normal", i, s.atlas, taken)
 		var from: DimensionData = s.worlds.get(h.home_dimension_id)
 		if from == null or from.whole != w["name"] or from.number != w["number"]:
 			strangers.append(h.hero_name)
@@ -45,9 +45,9 @@ func _everybody() -> void:
 	check(ways > 700 and ways < 1600, "the habits of the world are commoner, not everybody's", str(ways))
 	check(arms > 500 and arms < 2800, "and so are its weapons", str(arms))
 	check(clear, "names can be said")
-	var levy: HeroData = MoebiusSummoner.levy(s.root, "Standard", 5000, s.atlas, taken)
+	var levy: HeroData = HeroCaller.levy(s.root, "Standard", 5000, s.atlas, taken)
 	same(s.world_of(levy).whole, w["name"], "somebody sent by the client is from there too")
-	var woken: HeroData = MoebiusSummoner.sleeper(s.root, 1, 5001, s.home["world"], taken)
+	var woken: HeroData = HeroCaller.sleeper(s.root, 1, 5001, s.home["world"], taken)
 	check(s.world_of(woken).whole == w["name"] and s.world_of(woken).world_name == w["capital"], "and whoever sleeps under the ground is from its capital")
 	same(s.home["dimension"], w["number"], "the settlement has the world's number")
 

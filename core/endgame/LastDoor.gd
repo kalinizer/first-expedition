@@ -1,6 +1,6 @@
 class_name LastDoor extends RefCounted
 ## An ending, and the account goes on after it. Behind the boss of Floor 30 there is a door that is not one of the week's. Whoever wants to
-## can go home through it, or it is nailed shut, or somebody who has read the Book of Reverse Heaven stands in it and holds what is left of
+## can go home through it, or it is nailed shut, or somebody who has read the Backward Book stands in it and holds what is left of
 ## the world where it is. It is asked once and answered once. The page at the end is made of what really happened and is kept.
 ## The stair goes on: no floor above is needed, and none is promised. Words: data/ending.json.
 ##   GameSession.ending  {last: day it was asked, chose, day, who, went: [names], page: [lines]}, and what GoingHome adds
@@ -118,6 +118,7 @@ static func _page(s: GameSession) -> Array:
 	var how: String = chosen(s)
 	out.append_array((s.ending.get("where", []) as Array).map(func(w: Dictionary) -> String: return w["line"]))
 	out.append(str(t[how]).format({"who": _names(s.ending["went"]), "name": s.ending["who"], "n": s.heroes.size(), "world": _world(s)}))
+	out.append(WhyUs.table()["light"]["answer"][how])
 	if WhyUs.at_the_door(s, how == "home") != "":
 		out.append(WhyUs.at_the_door(s, true))
 	out.append(t["end"])

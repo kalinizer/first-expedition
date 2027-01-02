@@ -9,7 +9,7 @@ static func rows() -> Dictionary:
 
 static func of(root: int) -> String:
 	var roll: int = DeterministicStream.derive(root, "RANK", 0).range_i(0, 99)
-	for d: String in MoebiusSummoner.DIFFICULTIES:
+	for d: String in HeroCaller.DIFFICULTIES:
 		roll -= int(rows()[d]["weight"])
 		if roll < 0:
 			return d

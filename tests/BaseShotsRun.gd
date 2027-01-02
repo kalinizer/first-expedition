@@ -22,7 +22,7 @@ func run(tree: SceneTree, a: PackedStringArray) -> void:
 	main.screen.started.emit()
 	gs.paused = true
 	var s: Object = gs.session
-	var summoner: Object = load("res://core/gacha/MoebiusSummoner.gd")
+	var summoner: Object = load("res://core/gacha/HeroCaller.gd")
 	for i: int in 40:
 		var h: Object = summoner.summon(4812, "Standard", "normal", 100 + i, s.atlas)
 		h.star_rank = 1 + (i * 7) % 6 if i % 3 == 0 else h.star_rank

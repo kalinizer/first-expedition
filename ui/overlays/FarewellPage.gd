@@ -95,7 +95,7 @@ func _show() -> void:
 	_on.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(_on)
 	UiKit.fade_in(_on, 0.45)
-	Sound.tune(Tune.cut_short(str(d["id"]), str(kept.get("name", d["name"]))), -2.0, 0.9)
+	Sound.tune(Tune.back_into_the_light(Tune.cut_short(str(d["id"]), str(kept.get("name", d["name"])))), -2.0, 0.9)
 
 
 ## Whether the body is home, and who says something for them: the row to choose from, or null.

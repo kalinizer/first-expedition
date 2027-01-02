@@ -77,6 +77,8 @@ func _chosen(s: GameSession, h: HeroData) -> Control:
 		said.move_child(said.get_child(-1), 0)
 	for w: String in _along:             # nobody hovers on a phone
 		said.add_child(UiKit.para(_about(h, w), 14, UiKit.SOFT))
+	if WhyUs.of_the_light(s, "gate") != "":
+		said.add_child(UiKit.para(WhyUs.of_the_light(s, "gate"), 15, UiKit.MARK))
 	said.add_child(UiKit.para("They come back with one more star, or not at all. You hold the light: face every room with them, and they come back either way.", 15))
 	var words: Control = UiKit.scroll(said)          # a small screen scrolls this, and the button stays where it is
 	words.size_flags_stretch_ratio = 1.1

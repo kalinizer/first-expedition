@@ -85,7 +85,7 @@ Layers not listed (metal, window, books, banner, rune, crystal) are computed by 
 
 Every sound is cut from recordings; none is computed. `tools/sound/effects.py` and `tools/sound/music.py` trim, pitch, filter and layer them. The notes of the music are our own, played by recorded instruments.
 `tools/sound/derived.py` cuts the five sounds that each belong to one land, the bell of a floor and the brush of cloth out of those finished sounds: no new recordings.
-320 recordings are used. The exact file and address of each is in `tools/sound/sources.json`, and which piece uses which in `tools/sound/used.json`.
+331 recordings are used. The exact file and address of each is in `tools/sound/sources.json`, and which piece uses which in `tools/sound/used.json`.
 
 ### Instruments, drums, bells, glass and iron
 
@@ -122,6 +122,7 @@ From Freesound, taken from the [FSD50K](https://zenodo.org/records/4060432) coll
 
 | Recording | Author | Licence |
 |---|---|---|
+| [ool Door.wavScrumtrelecent Door.wav](https://freesound.org/s/62601/) | bsumusictech | CC0 1.0 |
 | [chopping_meat.wav](https://freesound.org/s/101733/) | helenacm | CC0 1.0 |
 | [record static.wav](https://freesound.org/s/102698/) | Cambra | CC0 1.0 |
 | [4_Knife_Slash_D.wav](https://freesound.org/s/118795/) | lmbubec | CC0 1.0 |
@@ -133,6 +134,8 @@ From Freesound, taken from the [FSD50K](https://zenodo.org/records/4060432) coll
 | [Log Split](https://freesound.org/s/177045/) | Veridiansunrise | CC0 1.0 |
 | [Short Swooshes.wav](https://freesound.org/s/181263/) | CapsLok | CC0 1.0 |
 | [Bonfire Being Lit](https://freesound.org/s/186374/) | samararaine | CC0 1.0 |
+| [Wooden chair, slide scrape on wood floor.wav](https://freesound.org/s/188204/) | SpliceSound | CC0 1.0 |
+| [PageRustle](https://freesound.org/s/211246/) | Tomoyo Ichijouji | CC0 1.0 |
 | [manshout.wav](https://freesound.org/s/220311/) | Ellenskellington | CC0 1.0 |
 | [Injury scream](https://freesound.org/s/221543/) | joseppujol | CC0 1.0 |
 | [Repair_metal.wav](https://freesound.org/s/244985/) | zbig77 | CC0 1.0 |
@@ -167,11 +170,15 @@ From Freesound, taken from the [FSD50K](https://zenodo.org/records/4060432) coll
 | [Sword Movement Single 1](https://freesound.org/s/395266/) | deleted_user_6479820 | CC0 1.0 |
 | [ClothingEquip.mp3](https://freesound.org/s/396429/) | SoundEffEcks | CC0 1.0 |
 | [Death_sound.wav](https://freesound.org/s/398007/) | Rickplayer | CC0 1.0 |
+| [3 people laughing together.mp3](https://freesound.org/s/399089/) | rwan0731 | CC0 1.0 |
+| [laughs](https://freesound.org/s/403058/) | wrc4all | CC0 1.0 |
 | [Wood_Bones_Break_Quick_Dry - 04.wav](https://freesound.org/s/403642/) | LamaMakesMusic | CC0 1.0 |
 | [Wood_Bones_Break_Quick_Dry - 02.wav](https://freesound.org/s/403644/) | LamaMakesMusic | CC0 1.0 |
 | [Wood_Bones_Break_Quick_Dry - 01.wav](https://freesound.org/s/403645/) | LamaMakesMusic | CC0 1.0 |
 | [coin_hits_ground_2.wav](https://freesound.org/s/405426/) | joseph.larralde | CC0 1.0 |
 | [coin_hits_ground_1.wav](https://freesound.org/s/405427/) | joseph.larralde | CC0 1.0 |
+| [Cutlery-004.wav](https://freesound.org/s/406427/) | kretopi | CC0 1.0 |
+| [Cutlery-002.wav](https://freesound.org/s/406429/) | kretopi | CC0 1.0 |
 | [Knife Stab.wav](https://freesound.org/s/411743/) | neilsher | CC0 1.0 |
 | [Pencil Scribbles.m4a](https://freesound.org/s/412155/) | chancelombardo | CC0 1.0 |
 | [Combust.wav](https://freesound.org/s/412558/) | GrimGrum | CC0 1.0 |
@@ -179,9 +186,13 @@ From Freesound, taken from the [FSD50K](https://zenodo.org/records/4060432) coll
 | [Male_Scream_10.wav](https://freesound.org/s/416538/) | AlineAudio | CC0 1.0 |
 | [Snapping Fingers.mp3](https://freesound.org/s/416960/) | Yin_Yang_Jake007 | CC0 1.0 |
 | [Light Rainfall.mp3](https://freesound.org/s/416961/) | Yin_Yang_Jake007 | CC0 1.0 |
+| [put_down_a_fork.wav](https://freesound.org/s/418520/) | 14FPanskaKremenakova_Marie | CC0 1.0 |
+| [put_down_a_plate.wav](https://freesound.org/s/418523/) | 14FPanskaKremenakova_Marie | CC0 1.0 |
 | [Chopping wood.wav](https://freesound.org/s/419928/) | 14FPanskaSilovsky_Petr | CC0 1.0 |
+| [Guffaw(laughing).mp3](https://freesound.org/s/421723/) | Navadaux | CC0 1.0 |
+| [CoughingFit.wav](https://freesound.org/s/432377/) | Sam54123 | CC0 1.0 |
+| [Dry cough.wav](https://freesound.org/s/432380/) | Fedor_Ogon | CC0 1.0 |
 | [Fireworks 3](https://freesound.org/s/434205/) | JacksonML | CC0 1.0 |
-| [ool Door.wavScrumtrelecent Door.wav](https://freesound.org/s/62601/) | bsumusictech | CC0 1.0 |
 | [Infant Heartbeat.ogg](https://commons.wikimedia.org/wiki/File:Infant_Heartbeat.ogg) | Huckelberry A. Finne | Public domain |
 
 ## The teaser and the promotional pictures (not in the game)

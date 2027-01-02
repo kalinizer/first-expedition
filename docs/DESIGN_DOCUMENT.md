@@ -611,7 +611,7 @@ core/world/DimensionData.gd, core/world/MultiverseGenerator.gd
 Generates 32–64 dying worlds with phoneme grammars, magic systems, pigment ranges, apocalypse clocks, and codex fragments. Invariant: Every dimension ID is unique; phoneme generator produces zero empty or duplicate world names per seed.
 Node 2: Unique Hero & Gacha Factory
 Node 0, Node 1
-core/hero/HeroData.gd, core/hero/EngravingData.gd, core/gacha/MoebiusSummoner.gd
+core/hero/HeroData.gd, core/hero/EngravingData.gd, core/gacha/HeroCaller.gd
 Generates non-repeatable recruits (1★–4★) bound to MultiverseAtlas worlds, rolling visible stats, hidden GrowthCeiling, ArtisanAptitude, dormant Engraving, and visual DNA LUTs. Invariant: Across 10,000 simulated pulls, zero duplicate hero IDs or identical name+origin pairs occur; Unmeasurable seed 4★ rate matches 0.01% tolerance.
 Node 3: Citadel Facilities & Upgrade Loop
 Node 0, Node 2
@@ -643,7 +643,7 @@ ui/hud/MasterCommandHUD.tscn, ui/dossier/HeroDossierPanel.tscn, ui/combat/Tactic
 Implements one-thumb pinch-to-zoom, courtyard drag-and-drop onto anvils/chambers, tap-to-inspect hero dossiers, Smithy heat-zone minigame, and ground-plane swipe Tactical Arrows + Tactical Slow-Mo. Decoupled Architecture & Invariant: All UI Control scenes delegate 100% of player actions to headless simulation controller methods (assign_hero_to_station(), issue_tactical_arrow(), commit_synthesis()), enabling headless CLI tests to verify the complete user loop without simulated viewport clicks or xvfb-run; all interactive touch targets meet >= 48×48 dp mobile ergonomics.
 Node 10: Endgame Rifts, Hell-Seeds & Profiling
 Node 1–Node 9
-core/endgame/RiftRaidManager.gd, core/endgame/ReverseHeavenQuest.gd, tests/HeadlessSuite.gd
+core/endgame/RiftRaidManager.gd, core/endgame/BackwardQuest.gd, tests/HeadlessSuite.gd
 Enables Unmeasurable (??? ) Hell-Seeds, Crack of Time & Space rival Master raids and Trainee Dispatches, Book of Reverse Heaven 7★ ascension, and automated headless 100-floor soak tests. Invariant: Full 100-floor headless simulation completes with zero null references, zero memory leaks, and sustained 60 FPS frame-time budget (< 16.6 ms) on mobile renderer targets.
 3. Godot 4.8 Headless Protocol, Canonical GDScript Schemas & AGENTS.md Rulebook
 Godot 4.8 Headless CLI Execution Protocol: In Godot 4.8+, running unit tests headlessly without first importing assets causes missing script class errors and unimported 3D mesh failures. AI coding agents must always execute the two-phase headless validation sequence:
@@ -759,14 +759,14 @@ res://
 │   ├── rng/         # SeedManager.gd, DeterministicStream.gd
 │   ├── world/       # DimensionData.gd, MultiverseGenerator.gd
 │   ├── hero/        # HeroData.gd, EngravingData.gd
-│   ├── gacha/       # MoebiusSummoner.gd
+│   ├── gacha/       # HeroCaller.gd
 │   ├── citadel/     # CitadelState.gd, SynthesisEngine.gd, PromotionEngine.gd, ForgeEngine.gd
 │   ├── ai/          # LobbyUtilityAI.gd, SocialBondManager.gd, MemorialArchive.gd
 │   ├── tower/       # FloorBlueprint.gd, TowerGenerator.gd, MonsterFactory.gd
 │   ├── combat/      # CombatSimulator.gd, SkillFusionGraph.gd, InterferenceController.gd
 │   ├── save/        # IronmanSerializer.gd
 │   ├── time/        # DilationClock.gd
-│   └── endgame/     # RiftRaidManager.gd, ReverseHeavenQuest.gd
+│   └── endgame/     # RiftRaidManager.gd, BackwardQuest.gd
 ├── render/
 │   ├── citadel/     # ThreeTerraceCitadel.tscn, TerraceMeshes.glb
 │   ├── hero/        # ModularSpriteAssembler.gd, SpriteLayers.png
@@ -833,7 +833,7 @@ Implement Node 0 (Deterministic Seed & PRNG Core) and Node 2 (Hero Schema & Dual
 2. Configure project.godot: mobile renderer, default_texture_filter=0 (Nearest), and register SeedManager, EventBus, and GameState autoloads.
 3. Implement res://core/rng/SeedManager.gd with 64-bit SplitMix64 independent streams.
 4. Implement res://core/hero/HeroData.gd with the canonical Five-Attribute Psychological Model (loyalty, stress, composure, sanity, origin_memory), persistent_injuries, and typed collections.
-5. Implement res://core/gacha/MoebiusSummoner.gd with distinct Normal Banner (Gold) and Advanced Banner (Gems) probability curves for Standard, Hardcore, and Unmeasurable seeds.
+5. Implement res://core/gacha/HeroCaller.gd with distinct Normal Banner (Gold) and Advanced Banner (Gems) probability curves for Standard, Hardcore, and Unmeasurable seeds.
 6. Write res://tests/HeadlessSuite.gd with deterministic boundary assertions (verifying stream isolation, zero clone IDs across 1,000 pulls, and banner probability curves).
 7. Run `godot --headless --path . --import` followed by `godot --headless --path . --script res://tests/HeadlessSuite.gd` and report raw output.
 Prompt 2 — Playable Vertical Slice Simulation: Floors 1–20 (Nodes 3–7)

@@ -10,7 +10,7 @@ static func table() -> Dictionary:
 ## The Master has told this one to do something. Only the very first time is kept.
 static func ordered(s: GameSession, h: HeroData, what: String, values: Dictionary = {}) -> void:
 	if h.first_order.is_empty():
-		h.first_order = {"text": str(table()["orders"][what]).format(values), "day": s.clock.day()}
+		h.first_order = {"text": SideDoors.words(str(table()["orders"][what]), int(values.get("floor", 0))).format(values), "day": s.clock.day()}
 
 
 static func order_line(h: HeroData) -> String:

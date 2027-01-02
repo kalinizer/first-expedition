@@ -106,7 +106,7 @@ func run(tree: SceneTree) -> void:
 	tree.quit()
 
 
-## Rolled the way MoebiusSummoner rolls a recruit: one people, then its skins, hair and dyes.
+## Rolled the way HeroCaller rolls a recruit: one people, then its skins, hair and dyes.
 func _anybody(rng: DeterministicStream) -> Dictionary:
 	var c: Dictionary = rng.pick(Tables.table("worlds")["cultures"])
 	var number: int = rng.range_i(1, 0x3fffffff)

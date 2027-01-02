@@ -139,7 +139,7 @@ func _born() -> void:
 	same(people.size(), s.heroes.size(), "every recruit is one of the finely made")
 	var bearded: int = 0
 	for i: int in 120:
-		var v: Dictionary = MoebiusSummoner.summon(4000 + i, "Standard", "normal", 10 + i, s.atlas).visual
+		var v: Dictionary = HeroCaller.summon(4000 + i, "Standard", "normal", 10 + i, s.atlas).visual
 		var born: PackedByteArray = StarLook.born(v, 1)
 		bearded += int(StarLook.pick(born, "beard") != "none")
 		if StarLook.hers(born) and StarLook.pick(born, "beard") != "none" or not StarLook.hers(born) and StarLook.pick(born, "beard") != Dna.pick(Dna.of(v), "beard"):
@@ -187,7 +187,7 @@ func _born() -> void:
 	var clash: int = 0
 	var atlas: Array[DimensionData] = account(9100, 0).atlas
 	for i: int in 300:
-		var one: HeroData = MoebiusSummoner.summon(9100, "Standard", "normal", i, atlas)
+		var one: HeroData = HeroCaller.summon(9100, "Standard", "normal", i, atlas)
 		one.visual["face"] = DeterministicStream.derive(9100, "FACE", i).next_u64()          # a face of their own, as GameSession gives everybody
 		var low: PackedByteArray = StarLook.born(one.visual, 1)
 		var high: PackedByteArray = StarLook.born(one.visual, 7)

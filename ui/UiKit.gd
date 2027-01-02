@@ -1,5 +1,5 @@
 class_name UiKit extends RefCounted
-## Colours, type and small builders for the Moebius client. One unit is one dp: Main sets the window's
+## Colours, type and small builders for the client. One unit is one dp: Main sets the window's
 ## content scale from the screen density, so the 48 below really is 48 dp on a phone.
 ##
 ## The rules every screen follows:

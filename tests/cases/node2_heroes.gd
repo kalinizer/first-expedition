@@ -18,7 +18,7 @@ func run() -> void:
 			var ordered: bool = true
 			var last: int = 1
 			for roll: int in 10000:
-				var star: int = MoebiusSummoner.star_for_roll(d, b, roll)
+				var star: int = HeroCaller.star_for_roll(d, b, roll)
 				hits[star - 1] += 1
 				ordered = ordered and star >= last
 				last = star
@@ -37,7 +37,7 @@ func run() -> void:
 	var anomalies: int = 0
 	var meta: Dictionary = ModularSpriteAssembler.sheet_meta("sprites")["variants"]
 	for i: int in range(1, 10001):
-		var h: HeroData = MoebiusSummoner.summon(77, "Standard", "advanced" if i % 4 == 0 else "normal", i, atlas, taken)
+		var h: HeroData = HeroCaller.summon(77, "Standard", "advanced" if i % 4 == 0 else "normal", i, atlas, taken)
 		id_seen[h.hero_id] = true
 		who["%s/%d" % [h.hero_name, h.home_dimension_id]] = true
 		stars[h.star_rank - 1] += 1
@@ -53,14 +53,14 @@ func run() -> void:
 
 	var early: bool = true
 	for root: int in 400:
-		var at: int = MoebiusSummoner.anomaly_index(root, "Unmeasurable")
+		var at: int = HeroCaller.anomaly_index(root, "Unmeasurable")
 		early = early and at >= 1 and at <= 5
 	check(early, "an Unmeasurable account always finds its Anomaly in the first five pulls")
 	var s: GameSession = account(31, 5, "Unmeasurable")
 	var found: Array[HeroData] = s.heroes.filter(func(h: HeroData) -> bool: return h.is_anomaly)
 	check(found.size() == 1 and found[0].star_rank == 1, "and it arrives as a 1-star, played for real")
 
-	var one: HeroData = MoebiusSummoner.summon(9, "Standard", "normal", 3, MultiverseGenerator.generate(9), {})
+	var one: HeroData = HeroCaller.summon(9, "Standard", "normal", 3, MultiverseGenerator.generate(9), {})
 	check(var_to_bytes(one.to_dict()) == var_to_bytes(HeroData.from_dict(one.to_dict()).to_dict()), "a person survives being written down and read back")
 	var five: GameSession = account(8)
 	check(not five.bonds.between(five.heroes[0].hero_id, five.heroes[2].hero_id).is_empty(), "the first and third recruits form the written friendship")

@@ -46,7 +46,7 @@ static func _begin(s: GameSession, rng: DeterministicStream, g: Dictionary) -> v
 	var from: Dictionary
 	if g.is_empty():
 		from = rng.pick(KnownMasters.three(s.root))
-		h = MoebiusSummoner.captive(rng, s.atlas, 5000 + s.clock.day(), s.taken_names)
+		h = HeroCaller.captive(rng, s.atlas, 5000 + s.clock.day(), s.taken_names)
 		h.feats.erase("freed")
 		h.loyalty = 35.0
 		while h.level < 2 + floor_num and not h.at_level_cap():

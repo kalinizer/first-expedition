@@ -42,6 +42,15 @@ static func struck(sim: CombatSimulator, by: CombatUnit, t: CombatUnit, tick: in
 	return "body"
 
 
+## What they wear covers the chest better than the arms, and the head hardly: how much more or less than its worth it takes off a blow
+## that lands there. Over a whole fight it is worth what it says, see "covers" in data/heroes.json.
+static func covered(t: CombatUnit, part: String) -> float:
+	if t.hero == null or t.hero.armour.is_empty() or t.armor <= 0.0 or not giving:
+		return 0.0
+	var over: Dictionary = Tables.table("heroes")["armours"][t.hero.armour["kind"]]["covers"]
+	return t.hero.armour_worth() * (float(over[part.get_slice("_", 0)]) - 1.0)
+
+
 ## What a blow that was stopped lands on: the arm behind the shield, or the one that turned it aside.
 static func stopped_by(t: CombatUnit) -> String:
 	return "arm_l" if (Tables.table("heroes")["weapons"] as Dictionary).get(CombatSimulator.hand_kind(t), {}).has("shield") else "arm_r"

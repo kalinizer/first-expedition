@@ -261,14 +261,14 @@ func _steer(s: GameSession, land: int) -> Control:
 	return UiKit.row([b, UiKit.cost("gold", str(price["gold"]), s.citadel.gold >= int(price["gold"])), UiKit.label("%d rations" % price["rations"], 15, UiKit.SOFT)], 10)
 
 
-## The leaves of the Book of Reverse Heaven, and what is still needed to read it. Not a word about it before the first one turns up.
+## The leaves of the Backward Book, and what is still needed to read it. Not a word about it before the first one turns up.
 func _book(s: GameSession) -> void:
-	if ReverseHeavenQuest.leaves(s).is_empty():
+	if BackwardQuest.leaves(s).is_empty():
 		return
-	_content.add_child(UiKit.section("The Backward Book", "%d of 7" % ReverseHeavenQuest.leaves(s).size()))
-	var now: Dictionary = ReverseHeavenQuest.stage(s)
+	_content.add_child(UiKit.section("The Backward Book", "%d of 7" % BackwardQuest.leaves(s).size()))
+	var now: Dictionary = BackwardQuest.stage(s)
 	_content.add_child(UiKit.para(now["reason"] if not now["ok"] else "%s could read it." % s.hero(now["who"]).given_name(), 15, UiKit.GOLD))
-	for p: Array in ReverseHeavenQuest.pages(s):
+	for p: Array in BackwardQuest.pages(s):
 		if p[1] != "":
 			_content.add_child(UiKit.col([UiKit.row([UiKit.fit(p[0], 17, UiKit.TEXT, "title"), UiKit.label("Day %d" % p[2], 15, UiKit.FAINT, "mono")], 8), UiKit.para(p[1], 15)], 0))
 
@@ -534,6 +534,8 @@ func _one_world(s: GameSession) -> void:
 	_content.add_child(UiKit.para("%s: %s. %s They blame %s." % [w["end"], w["end_text"], w["then"], w["blame"]], 15))
 	if Saga.known(s):
 		_content.add_child(TermsPage.by_hand(Saga.words("right").format(Saga.of(s)["truth"]), 17))
+	if WhyUs.fit(s) != "":
+		_content.add_child(UiKit.para(WhyUs.fit(s), 15))
 	_stories(s)
 	if s.lived:
 		_history(s)

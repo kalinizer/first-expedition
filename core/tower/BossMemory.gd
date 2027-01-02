@@ -89,7 +89,7 @@ static func after(s: GameSession) -> void:
 			continue
 		if m.dead:
 			if s.bosses.has(f):
-				ReverseHeavenQuest.advance(s, "boss")
+				BackwardQuest.advance(s, "boss")
 			s.bosses.erase(f)
 			return
 		var worst: CombatUnit = null

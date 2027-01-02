@@ -7,9 +7,9 @@ class_name Sound extends RefCounted
 ## No more than AT_ONCE short sounds at a time, and the ones that matter come first, see RANK.
 ## Volumes live in user://settings.cfg, apart from the save, so a new account keeps them.
 
-const LOOPS: Array[String] = ["base_day", "base_night", "anvil_far", "chimes", "fight", "boss", "heartbeat_slow", "rain",
+const LOOPS: Array[String] = ["base_day", "base_day_gone", "base_night", "anvil_far", "chimes", "fight", "boss", "heartbeat_slow", "rain",
 	"air_open", "air_night", "air_hall", "air_water", "air_nest", "air_snow"]
-const MUSIC: Array[String] = ["base_day", "base_night", "fight", "boss"]
+const MUSIC: Array[String] = ["base_day", "base_day_gone", "base_night", "fight", "boss"]
 const SETTINGS: String = "user://settings.cfg"
 const FADE_DB: float = 48.0            # decibels a second, so a loop takes about a second to leave
 const SILENT: float = -60.0
@@ -18,7 +18,8 @@ const AT_ONCE: int = 8                 # more than this is noise, and none of it
 ## 3 must be heard, 2 is news, 0 is the sound of people being about. Anything not named is 1: blows and the rest of a fight.
 const RANK: Dictionary = {"death": 3, "ambush": 3, "roar": 3, "fusion": 3, "victory": 3, "defeat": 3, "summon": 3, "unseal": 3, "doors": 3,
 	"hurt": 2, "hurt_w": 2, "flare": 2, "portal": 2, "shatter": 2, "part_break": 2, "refuse": 2, "heal": 2, "sting": 2, "chime": 2, "heart": 2,
-	"step_stone": 0, "step_earth": 0, "step_water": 0, "step_snow": 0, "mail": 0, "breath_w": 0, "breath_m": 0, "whiff": 0, "draw": 0}
+	"step_stone": 0, "step_earth": 0, "step_water": 0, "step_snow": 0, "mail": 0, "breath_w": 0, "breath_m": 0, "whiff": 0, "draw": 0,
+	"bowl": 0, "chair": 0, "leaf": 0, "cough": 0, "laugh": 1}
 const WALL_HZ: float = 750.0           # and this is all that comes through a wall
 const THIN_HZ: float = 900.0           # with nobody left standing, nothing under this is left of the music
 const STEADY: Array[String] = ["fusion", "chime", "victory", "defeat", "refuse", "death", "heal"]      # bells, chords and voices on the radio keep their pitch
@@ -33,7 +34,7 @@ static var levels: Dictionary = {"music": 0.7, "effects": 0.8, "voices": 0.8, "a
 static var mute: bool = false          # the player's own switch
 static var settings_path: String = SETTINGS
 static var thinned: float = 0.0        # see thin()
-const FROM_MOUTHS: Array[String] = ["breath_m", "breath_w", "hurt", "hurt_w", "roar"]
+const FROM_MOUTHS: Array[String] = ["breath_m", "breath_w", "laugh", "cough", "hurt", "hurt_w", "roar"]
 static var behind: bool = false        # what is played now comes from the other side of a wall
 static var silent: bool = false        # see silence()
 static var _pool: Array[AudioStreamPlayer] = []

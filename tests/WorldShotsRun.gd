@@ -33,7 +33,7 @@ func run(tree: SceneTree, a: PackedStringArray) -> void:
 			for ward: int in [2, 3]:
 				fresh.citadel.wards[str(ward)] = {"state": Wards.UNLOCKED, "hours": 0.0}
 			for i: int in 20:
-				fresh.heroes.append(MoebiusSummoner.summon(4812, "Standard", "normal", 100 + i, fresh.atlas))
+				fresh.heroes.append(HeroCaller.summon(4812, "Standard", "normal", 100 + i, fresh.atlas))
 			start = fresh.citadel.levels.duplicate()
 			for id: String in HomePlan.buildings() if HomeDimension.planned(fresh.citadel.dimension) else []:      # ground for those that need some
 				var free: String = fresh.ground_for(id)

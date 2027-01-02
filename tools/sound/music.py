@@ -176,8 +176,9 @@ def melody(loop, line, bar, beat, play, gain, pan=0.0, send=0.35, octave=1.0, ho
     assert abs(at % 4.0) < 1e-6, (line, at)
 
 
-def base_day():
-    """D dorian, 84 beats a minute, 24 bars: a tune, a lift, and the tune again with company."""
+def base_day(gone=False):
+    """D dorian, 84 beats a minute, 24 bars: a tune, a lift, and the tune again with company.
+    gone: the one who played the flute is not there. Everybody else plays on, and leaves the place for it."""
     beat = 60 / 84; L = Loop(24 * 4 * beat)
     a = "Dm C G Dm F C Am Dm".split(); b = "F G Am Am Bb C Dm A".split()
     for i, name in enumerate(a + b + a):
@@ -190,12 +191,15 @@ def base_day():
         if i >= 16:
             for s, g in ((0, 0.5), (1.5, 0.22), (2, 0.34), (3.5, 0.2)): L.add((i * 4 + s) * beat, frame_drum(), g, 0.15, 0.25)
     tune = "A4:1.5 G4:.5 F4:1 D4:1 | E4:1.5 F4:.5 G4:2 | B4:1 A4:.5 G4:.5 D5:2 | A4:3 -:1 | C5:1.5 A4:.5 F4:1 A4:1 | G4:1.5 E4:.5 C4:2 | E4:1 G4:1 A4:1 C5:1 | %s"
-    melody(L, tune % "D5:3 -:1", 0, beat, flute, 0.30, 0.2)
+    if not gone: melody(L, tune % "D5:3 -:1", 0, beat, flute, 0.30, 0.2)
     melody(L, "F5:1 E5:.5 D5:.5 C5:2 | D5:1 B4:1 G4:2 | C5:1 B4:.5 C5:.5 E5:2 | A4:3 -:1 | D5:1.5 C5:.5 Bb4:2 | E5:1.5 D5:.5 C5:2 | F5:1 E5:1 D5:1 A4:1 | C#5:2 E5:1 -:1", 8, beat, lambda f, d: pluck(f, 2.0, 0.15), 0.50, 0.3, 0.4)
-    melody(L, tune % "D5:1 C5:.5 A4:.5 D4:2", 16, beat, flute, 0.28, 0.2)
+    if not gone: melody(L, tune % "D5:1 C5:.5 A4:.5 D4:2", 16, beat, flute, 0.28, 0.2)
     melody(L, "F4:2 A4:2 | G4:4 | G4:2 B4:2 | F4:4 | A4:2 C5:2 | E4:4 | C4:2 E4:2 | F4:4", 16, beat, lambda f, d: strings(f, d, 0.25, 0.4), 0.12, -0.4, 0.5)
     outside(L, "nps_YELLDawnChorus", 4, 0.022, 300)          # birds at first light, Yellowstone
     return L.finish(1.9)
+
+
+def base_day_gone(): return base_day(True)
 
 
 def base_night():
@@ -295,7 +299,7 @@ def rain():
     L = Loop(24.0); outside(L, "fsd_416961", 0, 0.1, 150, 12000); return L.dry
 
 
-PIECES = [(base_day, -21, 3), (base_night, -24, 3), (fight, -19, 3), (boss, -18.5, 3), (chimes, -30, 1), (anvil_far, -29, 1), (heartbeat_slow, -17, 0), (rain, -27, 2)]
+PIECES = [(base_day, -21, 3), (base_day_gone, -22.5, 3), (base_night, -24, 3), (fight, -19, 3), (boss, -18.5, 3), (chimes, -30, 1), (anvil_far, -29, 1), (heartbeat_slow, -17, 0), (rain, -27, 2)]
 if __name__ == "__main__":
     for piece, level, q in PIECES:
         if sys.argv[1:] and piece.__name__ not in sys.argv[1:]: continue

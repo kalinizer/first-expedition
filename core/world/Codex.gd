@@ -1,5 +1,5 @@
 class_name Codex extends RefCounted
-## The pages of the Moebius Archive you have earned. What is on them is fixed, which Architect an Engraving speaks of and the number
+## The pages of the Archive you have earned. What is on them is fixed, which Architect an Engraving speaks of and the number
 ## the seven of them guard come from the seed (Stream 6). The session keeps only which pages it has and when.
 
 

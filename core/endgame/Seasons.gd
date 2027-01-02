@@ -13,7 +13,7 @@ class_name Seasons extends RefCounted
 ##   next    the first day on which another one may be asked
 
 const HOW: Array[String] = ["kept", "part", "lost"]
-const WALKERS: int = 500                  # numbers of people who stayed, behind those of MoebiusSummoner.CAPTIVES
+const WALKERS: int = 500                  # numbers of people who stayed, behind those of HeroCaller.CAPTIVES
 
 
 static func table() -> Dictionary:
@@ -371,7 +371,7 @@ static func _somebody_stays(s: GameSession) -> String:
 	if s.beds_left() <= 0:
 		return str(row("road")["stays_not"])
 	var nth: int = done(s).filter(func(d: Dictionary) -> bool: return d["id"] == "road").size()
-	var h: HeroData = MoebiusSummoner.captive(DeterministicStream.derive(s.root, "SEASON", 100000 + nth), s.atlas, WALKERS + nth, s.taken_names)
+	var h: HeroData = HeroCaller.captive(DeterministicStream.derive(s.root, "SEASON", 100000 + nth), s.atlas, WALKERS + nth, s.taken_names)
 	h.feats.erase("freed")
 	h.stress = 25.0
 	s.taken_names[h.hero_name + "@" + str(h.home_dimension_id)] = true

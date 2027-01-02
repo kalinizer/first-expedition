@@ -117,7 +117,7 @@ func _every_deed() -> void:
 			check(_told(s).has("kept") and not _told(s).has("broke"), "and a kept one")
 	s = _base()
 	s.left = {"state": "down", "id": "", "name": "Orla", "rival": "Somebody", "doctrine": "Tactician", "floor": 1, "until": 99, "friend": "",
-		"hero": MoebiusSummoner.captive(DeterministicStream.new(5), s.atlas, 77, s.taken_names).to_dict()}
+		"hero": HeroCaller.captive(DeterministicStream.new(5), s.atlas, 77, s.taken_names).to_dict()}
 	LeftBehind.answered(s, {"left": "take"})
 	same(_told(s), ["taken"], "taking somebody in is told")
 	s = _base()
@@ -196,7 +196,7 @@ func _arrival() -> void:
 func _carried_home() -> void:
 	var s: GameSession = _base()
 	Reputation.note(s, "broke")
-	var h: HeroData = MoebiusSummoner.captive(DeterministicStream.new(9), s.atlas, 55, s.taken_names)
+	var h: HeroData = HeroCaller.captive(DeterministicStream.new(9), s.atlas, 55, s.taken_names)
 	s._welcome(h, false)
 	same(Reputation.said(h), "", "somebody your people carried home has seen for themselves")
 

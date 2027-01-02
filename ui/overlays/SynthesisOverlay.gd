@@ -118,6 +118,8 @@ func _forecast(s: GameSession, host: HeroData, gone: Array[HeroData]) -> Control
 	var f: Dictionary = s.synthesize_forecast(host, gone)
 	var names: String = _names(gone) if gone.size() <= 3 else "All %d" % gone.size()       # what it costs has to fit below
 	var c: VBoxContainer = UiKit.col([UiKit.para("%s will be gone for good. No body, no way back." % names, 17, UiKit.TEXT)], 7)
+	if WhyUs.of_the_light(GameState.session, "pad") != "":
+		c.add_child(UiKit.para(WhyUs.of_the_light(GameState.session, "pad"), 15, UiKit.MARK))
 	var friends: PackedStringArray = []
 	var close: Array[HeroData] = []
 	var same_place: Array[HeroData] = []

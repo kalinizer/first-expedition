@@ -19,6 +19,8 @@ var _coming: Dictionary = {}          # uid -> when its heavy blow lands, in the
 var _land_in: float = 8.0             # seconds until the land is heard
 var _step_in: float = 2.0             # until somebody crosses a floor at home
 var _door_in: float = 7.0             # until a door is shut
+var _room_in: float = 3.0             # until something is heard from a room
+var _home_for: float = 0.0            # seconds at home, for the silences
 var _steps: int = 0                   # how many more of that crossing
 var _close_in: float = 1.0            # until the one close by breathes or moves
 var _stirred: bool = false
@@ -51,6 +53,11 @@ func _process(delta: float) -> void:
 		_stinger(main.arena.sim)
 	elif not watching and GameState.session != null and main.citadel != null and main.hud != null:
 		wanted = base_mix(GameState.session, main.camera.position, main.screen != null)
+		_home_for += delta
+		if quiet(_home_for):               # nobody plays all day: then there is the wind, and what people do
+			for m: String in Sound.MUSIC:
+				wanted.erase(m)
+			wanted["air_open"] = -17.0
 		var rain: float = main.citadel.raining()
 		if rain > 0.05:
 			wanted["rain"] = linear_to_db(rain) - (6.0 if main.screen != null else 0.0)
@@ -67,6 +74,7 @@ func _process(delta: float) -> void:
 		_land(main.arena.sim, delta)
 	elif not in_tower and not watching and GameState.session != null and main.citadel != null and main.hud != null:
 		_house(GameState.session, delta)
+		_rooms(GameState.session, delta)
 		_lullaby(GameState.session)
 		_close(GameState.session, delta)
 	Sound.advance(delta)
@@ -249,12 +257,54 @@ static func fallen(sim: CombatSimulator) -> float:
 static func base_mix(s: GameSession, eye: Vector3, covered: bool) -> Dictionary:
 	var hour: float = s.clock.smooth_hour()
 	var night: bool = hour < 6.0 or hour >= 20.0
-	var out: Dictionary = {"base_night" if night else "base_day": -9.0 if covered else -5.0}
+	var out: Dictionary = {"base_night" if night else "base_day_gone" if short_of_one(s) else "base_day": -9.0 if covered else -5.0}
 	for h: HeroData in s.heroes:
 		if h.activity == "Craft":
 			out["anvil_far"] = nearness(eye, "smithy") - (6.0 if covered else 0.0)
 	out["chimes"] = nearness(eye, "memorial") - (6.0 if covered else 0.0)
 	return out
+
+
+const PLAYS: float = 138.0             # two rounds of the day, and then a long rest
+const RESTS: float = 95.0
+
+
+static func quiet(seconds: float) -> bool:
+	return fposmod(seconds, PLAYS + RESTS) > PLAYS
+
+
+## For a week after somebody died the one with the flute does not play. The others leave the place for it.
+static func short_of_one(s: GameSession) -> bool:
+	return not s.memorial.fallen.is_empty() and s.clock.day() - int(s.memorial.fallen[-1]["day"]) < 7
+
+
+## What can be heard from a room, by what people do there: [sound, pad] of each.
+static func rooms(s: GameSession) -> Array:
+	var out: Array = []
+	for h: HeroData in s.heroes:
+		match h.activity:
+			"Eat":
+				out.append_array([["bowl", "mess"], ["bowl", "mess"], ["chair", "mess"]])
+			"Cook":
+				out.append(["bowl", "mess"])
+			"Study":
+				out.append_array([["leaf", "tactics"], ["leaf", "tactics"], ["chair", "tactics"]])
+			"Heal":
+				out.append_array([["cough", "infirmary"], ["cloth", "infirmary"], ["bowl", "infirmary"]])
+	return out
+
+
+func _rooms(s: GameSession, delta: float) -> void:
+	_room_in -= delta
+	if _room_in > 0.0:
+		return
+	var all: Array = rooms(s)
+	_room_in = randf_range(1.2, 3.2) if all.size() > 6 else randf_range(2.5, 6.0)
+	if all.is_empty():
+		return
+	var one: Array = all.pick_random()
+	var far: float = nearness(main.camera.position, one[1])
+	Sound.play(one[0], far - 10.0, randf_range(0.94, 1.06), true)
 
 
 ## Decibels for something at a pad: full close up, about a sixteenth from the wide view.

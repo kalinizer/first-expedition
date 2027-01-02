@@ -322,7 +322,7 @@ func depths(shot: Dictionary) -> int:
 		s = GameSession.create(int(shot.get("seed", 4812)) + n, "Standard")
 		HomeDimension.begin(s)
 		while s.heroes.size() < 6:
-			s.heroes.append(MoebiusSummoner.summon(int(shot.get("seed", 4812)) + n, "Standard", "normal", 100 + s.heroes.size(), s.atlas))
+			s.heroes.append(HeroCaller.summon(int(shot.get("seed", 4812)) + n, "Standard", "normal", 100 + s.heroes.size(), s.atlas))
 		var h: HeroData = s.heroes[0]
 		h.trauma = str(shot["trauma"])
 		h.level = h.promotion_level()
@@ -417,7 +417,7 @@ func base(shot: Dictionary) -> int:
 	seed(int(shot.get("seed", 4812)))
 	var s: GameSession = _account(shot)
 	for i: int in int(shot.get("people", 0 if shot.has("save") else 24)):
-		s.heroes.append(MoebiusSummoner.summon(4812, "Standard", "normal", 100 + i, s.atlas))
+		s.heroes.append(HeroCaller.summon(4812, "Standard", "normal", 100 + i, s.atlas))
 	for id: String in s.citadel.levels.keys() if not shot.has("save") else []:
 		s.citadel.levels[id] = int(Tables.table("facilities")["facilities"][id]["max_level"])
 	(_main.screen as Node).queue_free()

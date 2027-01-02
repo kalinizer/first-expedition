@@ -15,7 +15,7 @@ func run() -> void:
 	var gaps: Dictionary = {}
 	for root: int in 400:
 		for f: int in range(1, TowerGenerator.top_floor() + 1):
-			var b: FloorBlueprint = TowerGenerator.blueprint(root * 104729, f, MoebiusSummoner.DIFFICULTIES[root % 3])
+			var b: FloorBlueprint = TowerGenerator.blueprint(root * 104729, f, HeroCaller.DIFFICULTIES[root % 3])
 			var way: Array[Vector2] = b.route(b.spawn_point(), b.objective_point())
 			paths = paths and not way.is_empty() and way[-1] == b.objective_point()
 			for i: int in b.walls.size():

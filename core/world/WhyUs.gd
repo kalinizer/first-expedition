@@ -57,6 +57,21 @@ static func theory(s: GameSession, h: HeroData) -> String:
 	return "none"
 
 
+## The same, or "" for whoever knows better.
+static func believes(s: GameSession, h: HeroData) -> String:
+	return "" if informed(h) else theory(s, h)
+
+
+## What the light has to do with calling ("call"), the Pad ("pad") and the Chamber ("gate"). "" while the Master does not know.
+static func of_the_light(s: GameSession, what: String) -> String:
+	return str(table()["light"][what]) if out(s) else ""
+
+
+## How the end, the lie and the light belong together, for whoever knows all three.
+static func fit(s: GameSession) -> String:
+	return str(table()["light"]["fit"]).format({"world": s.world["name"], "end": s.world["end"]}) if s.one_world and Saga.known(s) and out(s) else ""
+
+
 ## What they believed until the find of these days: {was, floor}, or {}.
 static func fell(s: GameSession, h: HeroData) -> Dictionary:
 	for f: String in s.traces:

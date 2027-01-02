@@ -197,7 +197,7 @@ func _first_squad() -> void:
 		s.citadel.levels["quarters"] = 3
 		for i: int in 5:
 			s.summon("normal")
-		var who: Array = s.heroes.filter(func(h: HeroData) -> bool: return MoebiusSummoner.SUPPORT.has(h.weapon["kind"]))
+		var who: Array = s.heroes.filter(func(h: HeroData) -> bool: return HeroCaller.SUPPORT.has(h.weapon["kind"]))
 		without += int(s.heroes.size() == 5 and who.is_empty())
 		late += int(s.heroes.size() == 5)
 	check(late >= 50 and without == 0, "nobody's first five are all fighters", "%d of %d" % [without, late])

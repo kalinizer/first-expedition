@@ -1,4 +1,4 @@
-class_name MoebiusSummoner extends RefCounted
+class_name HeroCaller extends RefCounted
 ## Turns (seed, banner, summon number) into one person. Nothing else is read, so the hundredth pull is
 ## the same whether or not the player has been up the Tower in between.
 

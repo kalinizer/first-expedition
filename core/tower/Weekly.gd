@@ -54,8 +54,8 @@ static func people(week: int) -> Array[HeroData]:
 	var out: Array[HeroData] = []
 	var f: int = floor_of(week)
 	for i: int in 5:
-		var alone: bool = i == 4 and not out.any(func(o: HeroData) -> bool: return MoebiusSummoner.SUPPORT.has(o.weapon["kind"]))
-		var h: HeroData = MoebiusSummoner.summon(root, "Standard", "normal", i + 1, world.atlas, world.taken_names, alone, null, 2 + f / 11)
+		var alone: bool = i == 4 and not out.any(func(o: HeroData) -> bool: return HeroCaller.SUPPORT.has(o.weapon["kind"]))
+		var h: HeroData = HeroCaller.summon(root, "Standard", "normal", i + 1, world.atlas, world.taken_names, alone, null, 2 + f / 11)
 		while h.level < f + f / 2 + 6 and not h.at_level_cap():
 			h.gain_xp(h.xp_to_next())
 		h.hero_id = "%s%d" % [WHO, i]

@@ -29,6 +29,8 @@ static func scores(h: HeroData, ctx: Dictionary) -> Dictionary:
 	var panic: float = ctx["panic"]
 	var s: Dictionary = {}
 	s["Eat"] = pow(h.hunger / 100.0, 2.0) * 1.7 if ctx["rations"] > 0.0 else 0.0
+	if str(ctx.get("thinks", "")) == "dead":          # why should somebody dead be hungry? At the end they are, see LobbyLife
+		s["Eat"] *= 0.55
 	s["Rest"] = pow(h.fatigue / 100.0, 1.6) * 1.5 + (0.55 if night else 0.0)
 	s["Heal"] = (0.50 + 0.15 * h.persistent_injuries.size()) if not h.persistent_injuries.is_empty() else 0.0
 	# Fear of being next makes people practise harder

@@ -29,7 +29,7 @@ func _run() -> void:
 	for id: String in rows:
 		s.citadel.levels[id] = int(rows[id]["max_level"])
 	main._dress_citadel()
-	var summoner: Object = load("res://core/gacha/MoebiusSummoner.gd")
+	var summoner: Object = load("res://core/gacha/HeroCaller.gd")
 	for i: int in 40:
 		s.heroes.append(summoner.summon(4812, "Standard", "normal", 100 + i, s.atlas))
 	print("%-34s %5s %6s %4s | %9s %9s | %9s" % ["", "world", "shadow", "ui", "world tri", "shadow tri", "script ms"])

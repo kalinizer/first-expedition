@@ -15,6 +15,9 @@ func _ready() -> void:
 		if h != null:
 			people.append(h)
 	lit_by(UiKit.rank_color(people[0].star_rank) if not people.is_empty() else PageGround.HOME)
+	if str(s.decision.get("id", "")) in ["same_light", "last_door"]:       # the light of the plaza, and its three notes
+		lit_by(Tune.LIGHT)
+		Sound.tune(Tune.light(), 0.0, 0.6)
 	var cols: HBoxContainer = UiKit.row([], 14)
 	cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.add_child(cols)

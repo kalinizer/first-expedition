@@ -1300,6 +1300,7 @@ func _think_hero(u: CombatUnit, dt: float) -> void:
 	if u.windup >= 0.0:
 		u.windup -= dt
 		Strings.turns(self, u)
+		Onward.during(self, u, dt)
 		if u.windup < 0.0:
 			_land(u)
 		return
@@ -1385,7 +1386,7 @@ func _think_hero(u: CombatUnit, dt: float) -> void:
 		_face(u, t.pos)
 		if u.cooldown <= 0.0 and not Ways.breathes(u, t):
 			_swing(u)
-		else:
+		elif not Onward.loads(self, u, t, foes, dt):
 			_settle(u, t, dt)
 		return
 	if u.order_left <= 0.0 and _ward_stands() and t.pos.distance_to(ward()["pos"]) > WARD_LEASH + (0.0 if u.style == "melee" else u.reach) \
@@ -2026,6 +2027,7 @@ func _think_monster(u: CombatUnit, dt: float) -> void:
 	if u.windup >= 0.0:
 		u.windup -= dt
 		Strings.turns(self, u)
+		Onward.during(self, u, dt)
 		if u.windup < 0.0:
 			_land(u)
 		return
@@ -2810,7 +2812,7 @@ func _shot_lands(s: Dictionary, from: CombatUnit, t: CombatUnit) -> void:
 		return
 	if from.team == 0 and (s["start"] as Vector2).distance_to(t.pos) > 5.0:
 		from.hero.add_feat("long_shots")
-	_strike(from, t, float(s.get("factor", 1.0)))
+	_strike(from, t, float(s.get("factor", 1.0)) * Onward.cover(self, from, t))
 	if s["kind"] == "thrown":
 		Grab.landed(self, s, t)
 	if from.team == 1 and MonsterFactory.row(from.kind).has("fear") and t.active():
@@ -3129,9 +3131,9 @@ func _hurt(t: CombatUnit, raw: float, by: CombatUnit, heavy: bool) -> void:
 		if by.style == "melee" and h.effect("riposte") > 0.0 and rng.chance(h.effect("riposte")):
 			_strike(t, by, 0.7)
 		return
-	var dmg: float = maxf(1.0, raw - t.armor) * CombatRules.open_to(t, by.style)
-	var solid: float = 1.0
 	var part: String = Anatomy.struck(self, by, t)
+	var dmg: float = maxf(1.0, raw - t.armor - Anatomy.covered(t, part)) * CombatRules.open_to(t, by.style)
+	var solid: float = 1.0
 	var front: bool = t.facing.dot((by.pos - t.pos).normalized()) > 0.0
 	if not front and by.style == "melee" and not by.boss and not _narrow(t.pos):
 		dmg *= FLANK

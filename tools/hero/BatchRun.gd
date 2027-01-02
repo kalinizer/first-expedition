@@ -15,7 +15,7 @@ static func go(tree: SceneTree) -> void:
 	var people: Array[HeroData] = []
 	for i: int in many:                    # out of many accounts, as they are called, and risen as people rise
 		var s: GameSession = GameSession.create(9000 + i / 12, "Standard") if i % 12 == 0 else people[-1].get_meta("home")
-		var h: HeroData = MoebiusSummoner.summon(9000 + i / 12, "Standard", "normal" if i % 3 > 0 else "advanced", 300 + i, s.atlas)
+		var h: HeroData = HeroCaller.summon(9000 + i / 12, "Standard", "normal" if i % 3 > 0 else "advanced", 300 + i, s.atlas)
 		s._welcome(h, false)
 		h.set_meta("home", s)
 		people.append(h)

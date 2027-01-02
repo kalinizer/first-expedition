@@ -127,7 +127,7 @@ func _busy() -> GameSession:
 	var s: GameSession = account(81, 8)
 	# The widest name this world generator can realistically produce
 	for i: int in range(1, 1500):
-		var other: String = MoebiusSummoner.summon(81, "Standard", "normal", i, s.atlas).hero_name
+		var other: String = HeroCaller.summon(81, "Standard", "normal", i, s.atlas).hero_name
 		if other.length() > s.heroes[0].hero_name.length():
 			s.heroes[0].hero_name = other
 	s.citadel.gold = 9000

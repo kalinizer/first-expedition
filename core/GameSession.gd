@@ -105,7 +105,7 @@ var caches: Dictionary = {}              # floor -> what a squad left there, see
 var trodden: Dictionary = {}             # what stays on the floors of every visit, see Trodden.gd
 var mesh: Dictionary = {}                 # what really happened, and what each of them holds of it: see core/mesh/Deeds.gd and Minds.gd
 var rift: Dictionary = {}                 # the crack to another Master, see RiftRaidManager
-var book: Dictionary = {}                 # see ReverseHeavenQuest
+var book: Dictionary = {}                 # see BackwardQuest
 var ending: Dictionary = {}               # see LastDoor
 var course: Dictionary = {}               # where the island is, see Course
 var ambitions: Dictionary = {}            # what everybody wants out of all this, see Ambition
@@ -283,7 +283,7 @@ func summon_cost(banner: String) -> int:
 
 func can_summon(banner: String) -> String:
 	var writ: int = StarRoad.writ_star(banner)
-	if writ == 0 and not MoebiusSummoner.BANNERS.has(banner):
+	if writ == 0 and not HeroCaller.BANNERS.has(banner):
 		return "There is no such banner"
 	if busy() != "":
 		return busy()
@@ -311,8 +311,8 @@ func summon(banner: String) -> Dictionary:
 	var index: int = int(cursors.get("HERO", 0)) + 1
 	cursors["HERO"] = index
 	# A first squad always has somebody who looks after the others: if the first four do not, the fifth does
-	var alone: bool = index == FIRST_SQUAD and not heroes.any(func(o: HeroData) -> bool: return MoebiusSummoner.SUPPORT.has(o.weapon["kind"]))
-	var h: HeroData = MoebiusSummoner.summon(root, difficulty, banner, index, atlas, taken_names, alone, Course.calls(self, index), least)
+	var alone: bool = index == FIRST_SQUAD and not heroes.any(func(o: HeroData) -> bool: return HeroCaller.SUPPORT.has(o.weapon["kind"]))
+	var h: HeroData = HeroCaller.summon(root, difficulty, banner, index, atlas, taken_names, alone, Course.calls(self, index), least)
 	_welcome(h)
 	if writ > 0:
 		if h.star_rank >= writ:
@@ -320,6 +320,7 @@ func summon(banner: String) -> Dictionary:
 		else:                             # the one who remembers being a Master comes as they are, whatever was asked for
 			say(StarRoad.words("anomaly"))
 	StarRoad.came(self, h)
+	Unlit.called(self)
 	Mastery.did(self, "welcome", 2.0)
 	return {"ok": true, "reason": "", "hero": h}
 
@@ -328,7 +329,7 @@ func summon(banner: String) -> Dictionary:
 func come_in(house: String) -> HeroData:
 	var index: int = int(cursors.get("HERO", 0)) + 1
 	cursors["HERO"] = index
-	var h: HeroData = MoebiusSummoner.villager(root, difficulty, index, atlas, int(village[house]["world"]), taken_names)
+	var h: HeroData = HeroCaller.villager(root, difficulty, index, atlas, int(village[house]["world"]), taken_names)
 	Village.settle(self, h, house)
 	_welcome(h, false)                       # they have heard nothing on the road: they lived here
 	Village.tie(self, h, house)
@@ -348,7 +349,7 @@ func emergency_levy() -> Dictionary:
 		return no("Only when fewer than three can fight and you cannot afford a summon")
 	var index: int = int(cursors.get("HERO", 0)) + 1
 	cursors["HERO"] = index
-	var h: HeroData = MoebiusSummoner.levy(root, difficulty, index, atlas, taken_names)
+	var h: HeroData = HeroCaller.levy(root, difficulty, index, atlas, taken_names)
 	_welcome(h)
 	return {"ok": true, "reason": "", "hero": h}
 
@@ -1237,11 +1238,23 @@ func steer(land: int) -> Dictionary:
 	return Course.steer(self, land)
 
 
+## Somebody nobody called, from a world that still stands. Nobody when none does.
+func walk_in() -> HeroData:
+	var towns: Array[DimensionData] = atlas.filter(func(d: DimensionData) -> bool: return not collapsed.has(d.dimension_id))
+	if towns.is_empty():
+		return null
+	var index: int = int(cursors.get("HERO", 0)) + 1
+	cursors["HERO"] = index
+	var h: HeroData = HeroCaller.villager(root, difficulty, index, atlas, towns[index % towns.size()].dimension_id, taken_names)
+	_welcome(h)
+	return h
+
+
 ## Out of a town that went dark under the island.
 func up_the_ladder(town: DimensionData) -> HeroData:
 	var index: int = int(cursors.get("HERO", 0)) + 1
 	cursors["HERO"] = index
-	var h: HeroData = MoebiusSummoner.villager(root, difficulty, index, atlas, town.dimension_id, taken_names)
+	var h: HeroData = HeroCaller.villager(root, difficulty, index, atlas, town.dimension_id, taken_names)
 	_welcome(h)
 	return h
 
@@ -1664,7 +1677,7 @@ func use_ruin(id: String, hero_id: String = "") -> Dictionary:
 			citadel.stones -= int(t["pod_stones"])
 			var index: int = int(cursors.get("HERO", 0)) + 1
 			cursors["HERO"] = index
-			var woken: HeroData = MoebiusSummoner.sleeper(root, int(st["uses"]), index, home["world"], taken_names)
+			var woken: HeroData = HeroCaller.sleeper(root, int(st["uses"]), index, home["world"], taken_names)
 			_welcome(woken)
 			say("%s sat up, looked at the sky, and asked how long. Nobody answered." % woken.given_name(), "good")
 			out["result"] = "survivor"
@@ -2608,7 +2621,7 @@ func start_expedition(floor_num: int, squad: Array[String], leader_id: String, p
 func _captive() -> HeroData:
 	var n: int = int(cursors.get("FREED", 0))
 	var rng: DeterministicStream = DeterministicStream.derive(root, "NIGHT", 1000 + n)
-	return MoebiusSummoner.captive(rng, atlas, n, taken_names)
+	return HeroCaller.captive(rng, atlas, n, taken_names)
 
 
 func turn_decree(id: String) -> Dictionary:
@@ -3576,7 +3589,7 @@ func resolve_decision(choice_id: String) -> Dictionary:
 	AfterStar.answered(self, e, subject, friend)
 	Watchers.answered(self, e, decision, subject)
 	RiftRaidManager.answered(self, e)
-	ReverseHeavenQuest.answered(self, e, subject)
+	BackwardQuest.answered(self, e, subject)
 	LastDoor.answered(self, e, decision)
 	Reputation.answered(self, decision["id"], choice_id)
 	Seasons.answered(self, e, decision)
@@ -3710,7 +3723,7 @@ func advance_hour() -> void:
 			"hour": clock.hour_of_day(), "panic": citadel.lobby_panic, "rations": citadel.rations, "overcrowded": overcrowded(),
 			"has_friend": not bonds.bonded_partners(h.hero_id).is_empty(),
 			"has_feud": not bonds.feuds_of(h.hero_id).is_empty() and int(h.feats.get("squared_day", 0)) != clock.day(),
-			"grieving": int(mourning.get(h.hero_id, 0)) > 0, "order": everyone,
+			"grieving": int(mourning.get(h.hero_id, 0)) > 0, "order": everyone, "thinks": WhyUs.believes(self, h),
 		}
 		if taught.has(h.hero_id):
 			LobbyLife.begin(self, h, taught[h.hero_id], "lesson", _lesson_with(h))
@@ -4122,7 +4135,7 @@ func _dawn(rng: DeterministicStream) -> void:
 	Mastery.dawn(self)
 	Watchers.dawn(self)
 	RiftRaidManager.dawn(self)
-	ReverseHeavenQuest.dawn(self)
+	BackwardQuest.dawn(self)
 	Course.dawn(self)
 	Witness.dawn(self)
 	Ambition.dawn(self)
@@ -4140,6 +4153,7 @@ func _dawn(rng: DeterministicStream) -> void:
 	LastWish.dawn(self)
 	Keepsake.dawn(self)
 	Lullaby.dawn(self)
+	Unlit.dawn(self)
 	Mourning.dawn(self)
 	Quirks.dawn(self)
 	Selves.dawn(self)
@@ -4162,7 +4176,7 @@ func _dawn(rng: DeterministicStream) -> void:
 			urgent = Truth.dawn(self)
 		var ordinary: bool = urgent.is_empty() and Today.may_ask(self)      # in the first days one question is enough
 		if ordinary:
-			for ask: Callable in [Company.dawn, FairyWish.asks, Seasons.asks, AfterStar.asks, Watchers.asks, LastDoor.asks, ReverseHeavenQuest.asks,
+			for ask: Callable in [Company.dawn, FairyWish.asks, Seasons.asks, AfterStar.asks, Watchers.asks, LastDoor.asks, BackwardQuest.asks,
 					RiftRaidManager.asks, Village.asks, Saga.asks, Accounts.asks, Reading.asks, Errands.asks]:
 				if urgent.is_empty():
 					urgent = ask.call(self)

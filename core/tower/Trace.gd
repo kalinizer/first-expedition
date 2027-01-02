@@ -31,6 +31,14 @@ static func whole(s: GameSession) -> Array[String]:
 		return range(int(table()[k]["floors"][0]), int(table()[k]["floors"][1]) + 1).all(func(f: int) -> bool: return s.traces.has(str(f))))
 
 
+## Whether what has just been found here is the last of the ten that say what the light is.
+static func last_of_ten(s: GameSession, sim: CombatSimulator) -> bool:
+	if sim.trace.is_empty() or not sim.trace["done"] or s.traces.has(str(int(sim.trace["floor"]))):
+		return false
+	var ends: Array = table()["last"]["floors"]
+	return int(sim.trace["floor"]) <= int(ends[1]) and range(int(ends[0]), int(ends[1]) + 1).all(func(f: int) -> bool: return f == int(sim.trace["floor"]) or s.traces.has(str(f)))
+
+
 ## Where it lies. From a stream of its own, so that nothing else on a floor has moved.
 static func place(b: FloorBlueprint, root: int) -> void:
 	var rng: DeterministicStream = DeterministicStream.derive(root, "TRACE", b.floor_number)

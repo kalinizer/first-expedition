@@ -96,7 +96,7 @@ func _no_late_reinforcements() -> void:
 
 
 func _forecast() -> void:
-	for diff: String in MoebiusSummoner.DIFFICULTIES:
+	for diff: String in HeroCaller.DIFFICULTIES:
 		var s: GameSession = account(21, 5, diff)
 		var f: Dictionary = s.synthesis_forecast(s.heroes[0], s.heroes[1])
 		var r: Dictionary = s.commit_synthesis(s.heroes[0].hero_id, s.heroes[1].hero_id)

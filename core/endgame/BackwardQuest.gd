@@ -1,12 +1,12 @@
-class_name ReverseHeavenQuest extends RefCounted
-## The Book of Reverse Heaven. Its seven leaves are not lying about anywhere: each is there once something has really happened to this
+class_name BackwardQuest extends RefCounted
+## The Backward Book. Its seven leaves are not lying about anywhere: each is there once something has really happened to this
 ## account, and any five of them can be read. Then one person with six stars may read it aloud and pass them, and what that costs is said
-## beforehand: everything they have left of home, and everybody they were close to. Words and numbers: data/reverse_heaven.json.
+## beforehand: everything they have left of home, and everybody they were close to. Words and numbers: data/backward_book.json.
 ##   GameSession.book    {leaves: {id: day}, last: day it was asked, who: hero id, name, day}
 
 
 static func table() -> Dictionary:
-	return Tables.table("reverse_heaven")
+	return Tables.table("backward_book")
 
 
 static func leaves(s: GameSession) -> Dictionary:

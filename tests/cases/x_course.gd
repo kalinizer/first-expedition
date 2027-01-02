@@ -61,7 +61,7 @@ func _calls() -> void:
 	for i: int in 60:
 		for k: int in 2:
 			var one: GameSession = [s, twin][k]
-			var h: HeroData = MoebiusSummoner.summon(one.root, one.difficulty, "normal", 200 + i, one.atlas, {}, false, Course.calls(one, 200 + i))
+			var h: HeroData = HeroCaller.summon(one.root, one.difficulty, "normal", 200 + i, one.atlas, {}, false, Course.calls(one, 200 + i))
 			from[k] += int((s.world["lands"][2]["towns"] as Array).any(func(d: DimensionData) -> bool: return d.dimension_id == h.home_dimension_id))
 	check(from[0] >= 30 and from[1] < 25, "over a land most of those called are from there, and before they were not", str(from))
 	check(Course.calls(twin, 5) == null, "nothing is different for whoever stays")

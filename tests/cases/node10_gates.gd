@@ -7,10 +7,10 @@ func title() -> String:
 
 func run() -> void:
 	var s: GameSession = account(3)
-	check(not ReverseHeavenQuest.stage(s)["ok"] and ReverseHeavenQuest.stage(s)["reason"] != "", "the Book of Reverse Heaven cannot be read by a new base")
+	check(not BackwardQuest.stage(s)["ok"] and BackwardQuest.stage(s)["reason"] != "", "the Backward Book cannot be read by a new base")
 	for f: String in ["floors_4_to_100"]:
 		check(not FeatureGates.open(f), "gate shut: " + f)
-	check(FeatureGates.open("crack_of_time_and_space") and FeatureGates.open("book_of_reverse_heaven") and RiftRaidManager.asks(s).is_empty(), "rifts are in the game now, and nobody finds a new base")
+	check(FeatureGates.open("crack_of_time_and_space") and FeatureGates.open("backward_book") and RiftRaidManager.asks(s).is_empty(), "rifts are in the game now, and nobody finds a new base")
 	s.floors_cleared = 3
 	check(not s.start_expedition(4, ids(s), "")["ok"], "Floor 4 cannot be entered even after the boss")
 	var h: HeroData = s.heroes[0]

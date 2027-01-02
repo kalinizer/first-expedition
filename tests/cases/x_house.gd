@@ -26,7 +26,7 @@ func _people() -> void:
 	var both: int = 0
 	var seen: Dictionary = {}
 	for i: int in 300:
-		var h: HeroData = MoebiusSummoner.summon(501, "Standard", "normal", 100 + i, s.atlas)
+		var h: HeroData = HeroCaller.summon(501, "Standard", "normal", 100 + i, s.atlas)
 		var home: Array = h.personality_traits.filter(func(t: String) -> bool: return Traits.row(t).has("side"))
 		both += int(h.personality_traits.size() == 2 and home.size() == 1 and not (Traits.row(h.personality_traits[0]).get("against", []) as Array).has(h.personality_traits[1]))
 		for t: String in h.personality_traits:
@@ -42,8 +42,8 @@ func _towns() -> void:
 		var atlas: Array[DimensionData] = GameSession.create(root, "Standard").atlas
 		var last: Array[int] = []
 		for i: int in 200:
-			var h: HeroData = MoebiusSummoner.summon(root, "Standard", "normal", i, atlas)
-			right = right and (h.is_anomaly or h.home_dimension_id == MoebiusSummoner.home_of(root, i, atlas).dimension_id)
+			var h: HeroData = HeroCaller.summon(root, "Standard", "normal", i, atlas)
+			right = right and (h.is_anomaly or h.home_dimension_id == HeroCaller.home_of(root, i, atlas).dimension_id)
 			near_kin += int(last.has(h.home_dimension_id))
 			last.append(h.home_dimension_id)
 			if last.size() > 12:

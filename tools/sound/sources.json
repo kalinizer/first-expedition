@@ -2558,5 +2558,93 @@
   "page": "https://commons.wikimedia.org/wiki/File:Infant_Heartbeat.ogg",
   "set": "Wikimedia Commons",
   "url": "https://upload.wikimedia.org/wikipedia/commons/9/93/Infant_Heartbeat.ogg"
+ },
+ "fsd_188204.wav": {
+  "author": "SpliceSound",
+  "license": "CC0 1.0",
+  "page": "https://freesound.org/s/188204/",
+  "set": "FSD50K",
+  "title": "Wooden chair, slide scrape on wood floor.wav",
+  "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/188204.wav"
+ },
+ "fsd_211246.wav": {
+  "author": "Tomoyo Ichijouji",
+  "license": "CC0 1.0",
+  "page": "https://freesound.org/s/211246/",
+  "set": "FSD50K",
+  "title": "PageRustle",
+  "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/211246.wav"
+ },
+ "fsd_399089.wav": {
+  "author": "rwan0731",
+  "license": "CC0 1.0",
+  "page": "https://freesound.org/s/399089/",
+  "set": "FSD50K",
+  "title": "3 people laughing together.mp3",
+  "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/399089.wav"
+ },
+ "fsd_403058.wav": {
+  "author": "wrc4all",
+  "license": "CC0 1.0",
+  "page": "https://freesound.org/s/403058/",
+  "set": "FSD50K",
+  "title": "laughs",
+  "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/403058.wav"
+ },
+ "fsd_406427.wav": {
+  "author": "kretopi",
+  "license": "CC0 1.0",
+  "page": "https://freesound.org/s/406427/",
+  "set": "FSD50K",
+  "title": "Cutlery-004.wav",
+  "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/406427.wav"
+ },
+ "fsd_406429.wav": {
+  "author": "kretopi",
+  "license": "CC0 1.0",
+  "page": "https://freesound.org/s/406429/",
+  "set": "FSD50K",
+  "title": "Cutlery-002.wav",
+  "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/406429.wav"
+ },
+ "fsd_418520.wav": {
+  "author": "14FPanskaKremenakova_Marie",
+  "license": "CC0 1.0",
+  "page": "https://freesound.org/s/418520/",
+  "set": "FSD50K",
+  "title": "put_down_a_fork.wav",
+  "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/418520.wav"
+ },
+ "fsd_418523.wav": {
+  "author": "14FPanskaKremenakova_Marie",
+  "license": "CC0 1.0",
+  "page": "https://freesound.org/s/418523/",
+  "set": "FSD50K",
+  "title": "put_down_a_plate.wav",
+  "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/418523.wav"
+ },
+ "fsd_421723.wav": {
+  "author": "Navadaux",
+  "license": "CC0 1.0",
+  "page": "https://freesound.org/s/421723/",
+  "set": "FSD50K",
+  "title": "Guffaw(laughing).mp3",
+  "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/421723.wav"
+ },
+ "fsd_432377.wav": {
+  "author": "Sam54123",
+  "license": "CC0 1.0",
+  "page": "https://freesound.org/s/432377/",
+  "set": "FSD50K",
+  "title": "CoughingFit.wav",
+  "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/432377.wav"
+ },
+ "fsd_432380.wav": {
+  "author": "Fedor_Ogon",
+  "license": "CC0 1.0",
+  "page": "https://freesound.org/s/432380/",
+  "set": "FSD50K",
+  "title": "Dry cough.wav",
+  "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/432380.wav"
  }
 }

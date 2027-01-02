@@ -916,7 +916,12 @@ func _react(e: Dictionary) -> void:
 			Sound.play("chime")
 		"trace":
 			fx.play(Fx.RING, to3(e["at"], 0.08), Vector2.ONE * 3.0, Color("e8dcc0"), 1.0, 0.0, "flat")
-			Sound.play("chime")
+			if Trace.last_of_ten(GameState.session, sim):        # what lies here makes the same light as the plaza at home
+				fx.play(Fx.RING, to3(e["at"], 0.10), Vector2.ONE * 6.0, Tune.LIGHT, 2.4, 0.5, "flat")
+				fx.play(Fx.RING, to3(e["at"], 0.12), Vector2.ONE * 3.4, Tune.LIGHT, 2.4, 0.9, "flat")
+				Sound.tune(Tune.light(), 0.0, 0.4)
+			else:
+				Sound.play("chime")
 		"salin_known":
 			overlay.say(u.uid, Theft.text("salin_known"), Color("ff8a6b"))
 		"salin_fooled":

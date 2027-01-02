@@ -48,7 +48,7 @@ func _refresh() -> void:
 			use.custom_minimum_size.y = 50
 			use.disabled = s.can_summon(banner) != ""
 			body.add_child(UiKit.row([UiKit.grow(use), UiKit.label("%d left" % StarRoad.writs(s, star), 15, UiKit.SOFT)], 10))
-	for b: String in MoebiusSummoner.BANNERS:
+	for b: String in HeroCaller.BANNERS:
 		var row: Dictionary = Tables.table("banners")[b]
 		var gems: bool = row["currency"] == "gems"
 		var why: String = s.can_summon(b)
@@ -59,6 +59,9 @@ func _refresh() -> void:
 			said = why
 		body.add_child(UiKit.pad(part, 0, 2, 0, 10))
 	body.add_child(UiKit.para("Three stars or more within %s." % ("the next summons" if StarRoad.until_sure(s) <= 1 else "%d summons" % StarRoad.until_sure(s)), 15, UiKit.SOFT))
+	for more: String in [WhyUs.of_the_light(s, "call"), Unlit.shown(s)]:
+		if more != "":
+			body.add_child(UiKit.para(more, 15, UiKit.MARK))
 	var so_far: int = int(s.cursors.get("HERO", 0))
 	var other: String = Company.crack(s.root, s.clock.day(), s.company, "plaza")
 	foot.add_child(TermsPage.by_hand(other.format({"count": so_far}), 17) if other != "" else UiKit.para(record(so_far, s.heroes.size()), 15, UiKit.FAINT))
@@ -169,7 +172,7 @@ func _introduce() -> void:
 	framed.emit(1.0)
 	_card = _identity(_who)
 	_stage.add_child(_card)
-	Sound.tune(Tune.of(_who.hero_id, _who.hero_name))
+	Sound.tune(Tune.after_the_light(Tune.of(_who.hero_id, _who.hero_name)))
 	UiKit.slide_in(_card, Vector2(60, 0), 0.34)
 
 

@@ -133,3 +133,17 @@ From one round of searching the web on 31 December 2026. These are reports and p
 - **`GameSession.fight_from`**: on from any moment of a fight that is being watched, as practice. Not on a server, which counts a fight from its first step.
 - **`ui/overlays/FourQuestions.gd`** after twenty minutes at home, once, kept on the device. **`core/world/DayTwelve.gd`**: a start with eight people, offered only where no save exists.
 - **Build number**: `config/version` in `project.godot` is what a report and the server's greeting say. Raise it together with `version/code` in the export presets (`x_testers` checks it).
+
+## What the light is, and a house without it (items 288, 290, 291, 292, 298, 299, 302)
+- **`data/why.json`, "light"**: once the ten finds (or somebody's memory) have said what the light is, calling, the Pad and the Chamber each say what they have to do with it, the Archive says how the end, the lie and the light belong together, and the door of Floor 30 answers the last question.
+- **`core/world/Unlit.gd`**: a week without a call and somebody comes on foot, then one every five days while there is a bed. They trust the house sooner, and so does everybody else.
+- **`Tune.light()`**: three notes before everybody's own at arrival, the other way round at a grave, and again when the ten finds are laid out and at the last door.
+- **Theories in the body** (`WhyUs.believes`, `HomeFeelings`): whoever thinks they are dead eats late and lets the bowl stand; whoever thinks that the Master knows looks up.
+
+## The house heard (items 56, 75, 304)
+- `Soundscape.rooms`: bowls and chairs at the mess, pages at the tactics table, coughing in the infirmary, by what people really do there. A laugh across the yard at most once a minute.
+- For a week after a death the flute does not play (`base_day_gone`, written by `tools/sound/music.py`). The music also rests by itself: 138 seconds on, 95 off, and then there is only wind and people.
+
+## Feet while hands are busy, and what armour covers (items 245, 247, 248, 295)
+- **`core/combat/Onward.gd`**: a dagger goes round to the back of whoever looks elsewhere; an archer walks backwards while drawing and shoots at .85; a crossbow is loaded behind a friend's shield, where .55 of an arrow arrives.
+- **`Anatomy.covered`**, "covers" in `data/heroes.json`: armour takes more off a blow to the chest and little or nothing off one to the head. Over a fight it is worth what it was.

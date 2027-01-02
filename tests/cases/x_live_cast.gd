@@ -43,14 +43,14 @@ func _heroes() -> void:
 	var atlas: Array[DimensionData] = account(9100, 0).atlas
 	for star: int in range(1, 7):
 		for seed_value: int in 60:
-			var s: Dictionary = MoebiusSummoner.summon(9100 + star, "Standard", "normal", seed_value, atlas).visual
+			var s: Dictionary = HeroCaller.summon(9100 + star, "Standard", "normal", seed_value, atlas).visual
 			for awake: bool in [false, true]:
 				for l: String in _missing(ModularSpriteAssembler.hero_layers(s, star, awake, seed_value % 5 == 0), LiveFigures.cut_of(s)):
 					lost[l] = true
 	check(lost.is_empty(), "360 recruits of every rank: nothing they wear is missing", str(lost.keys()))
 	lost.clear()
 	for seed_value: int in 60:
-		var h: HeroData = MoebiusSummoner.summon(9101, "Standard", "normal", seed_value, atlas)
+		var h: HeroData = HeroCaller.summon(9101, "Standard", "normal", seed_value, atlas)
 		h.star_rank = 1 + seed_value % 6
 		for l: String in _finely(h):
 			lost[l] = true

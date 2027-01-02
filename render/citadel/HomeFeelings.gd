@@ -10,6 +10,8 @@ const PASSING: float = 3.0            # two who know each other and pass
 const WINCE: float = 11.0             # a bad wound is felt about this often, in seconds
 const HARD: Array[String] = ["hammer", "chop", "dig", "saw", "dummy", "pair", "stoke"]
 const UP: float = 0.62
+const WATCHES: float = 17.0           # whoever thinks the Master knows looks up this often, for so long
+const WATCHING: float = 2.2
 
 var now: float = 0.0
 var _hand: Dictionary = {}            # id -> when it was laid on them
@@ -64,6 +66,15 @@ func face(h: HeroData, actors: Dictionary, about: Dictionary, opts: Dictionary) 
 			_feel(opts, thinks[0], thinks[1])
 		return
 	if busy:
+		return
+	if about.get("thinks", "") == "you" and fposmod(now + h.summon_index * 5.3, WATCHES) < WATCHING:
+		opts["eyes"] = 0.0
+		opts["up"] = UP
+		_feel(opts, "grim", "thinks that the Master knows, and watches")
+		return
+	if about.get("thinks", "") == "dead" and doing == "eat":
+		opts["up"] = -0.25
+		_feel(opts, "sad", "thinks that they are dead, and does not see what a meal is for")
 		return
 	var speaker: String = about.get("speaker", "")
 	var comes: String = about.get("arrives", "")

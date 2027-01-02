@@ -217,7 +217,7 @@ func _make(l: Line, m: Dictionary) -> void:
 	var now: int = Time.get_ticks_msec()
 	_new.assign(_new.filter(func(at: int) -> bool: return now - at < 60000))
 	var rank: Variant = m.get("difficulty")
-	if not rank is String or rank != "" and not MoebiusSummoner.DIFFICULTIES.has(rank):
+	if not rank is String or rank != "" and not HeroCaller.DIFFICULTIES.has(rank):
 		_bye(l, "unknown")
 		return
 	if _new.size() >= NEW_A_MINUTE or store.all().size() >= ACCOUNTS:

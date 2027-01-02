@@ -21,9 +21,9 @@
   },
   "_weapons_note": "like: counts as that kind for a boss's weak point. pair: what the other hand holds. burst: how wide magic goes, 1.3 when it says nothing. lasts: does not wear out.",
   "armours": {
-    "leather": {"name": "Stitched Jerkin", "body": "leather", "price": 1, "armor": 0.8, "drag": 0.0,  "text": "Turns a glancing blow."},
-    "mail":    {"name": "Riveted Mail",    "body": "mail",    "price": 2, "armor": 1.6, "drag": 0.04, "text": "Turns a knife. 4% slower."},
-    "plate":   {"name": "Fitted Plate",    "body": "plate",   "price": 3, "armor": 2.6, "drag": 0.10, "text": "Turns nearly anything. 10% slower."}
+    "leather": {"name": "Stitched Jerkin", "body": "leather", "price": 1, "armor": 0.8, "drag": 0.0,  "covers": {"head": 0.0, "body": 1.5, "arm": 0.8, "leg": 0.65}, "text": "Turns a glancing blow to the chest. Arms and legs have a little of it, the head nothing."},
+    "mail":    {"name": "Riveted Mail",    "body": "mail",    "price": 2, "armor": 1.6, "drag": 0.04, "covers": {"head": 0.0, "body": 1.3, "arm": 1.1, "leg": 0.7}, "text": "Turns a knife, on the arms as well. The head is bare. 4% slower."},
+    "plate":   {"name": "Fitted Plate",    "body": "plate",   "price": 3, "armor": 2.6, "drag": 0.10, "covers": {"head": 0.35, "body": 1.3, "arm": 1.0, "leg": 0.7}, "text": "Turns nearly anything that meets chest or arms. Less at the knees and the neck. 10% slower."}
   },
   "acts": {
     "_note": "One thing each kind of fighter can do beyond hitting. They use it when it makes sense to them; a flare makes everybody near it use theirs at once. rest is in seconds.",

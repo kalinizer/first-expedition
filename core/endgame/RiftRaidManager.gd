@@ -104,7 +104,7 @@ static func wait_for(s: GameSession) -> void:
 		var best: HeroData = null
 		for n: int in 8:                          # so that whoever shoots has a bow on them
 			var rng: DeterministicStream = DeterministicStream.derive(s.root, "RIFT", 100000 + int(s.rift["last"]) * 200 + i * 8 + n)
-			var h: HeroData = MoebiusSummoner.build(rng, 1 + int(i % 3 == 0), rng.pick(s.atlas), 900000 + i, false, {}, names.duplicate())
+			var h: HeroData = HeroCaller.build(rng, 1 + int(i % 3 == 0), rng.pick(s.atlas), 900000 + i, false, {}, names.duplicate())
 			if best == null or _hand(h) == KINDS[i % KINDS.size()]:
 				best = h
 			if _hand(best) == KINDS[i % KINDS.size()]:
@@ -176,7 +176,7 @@ static func after(s: GameSession, r: Dictionary) -> void:
 		s.say(_say("killed", {"n": dead, "master": master}), "bad")
 	elif s.raid.outcome == "clear" and dead == 0:
 		s.renown += int(rules["spared_renown"])
-		ReverseHeavenQuest.advance(s, "rift")
+		BackwardQuest.advance(s, "rift")
 		s.say(_say("spared", {"master": master}), "good")
 	if s.raid.outcome != "clear":
 		return

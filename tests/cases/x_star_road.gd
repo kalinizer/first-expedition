@@ -127,13 +127,13 @@ func _writs() -> void:
 		s = _again(s)
 		var gold: int = s.citadel.gold
 		var banner: String = "writ_%d" % star
-		while int(s.cursors.get("HERO", 0)) + 1 == MoebiusSummoner.anomaly_index(s.root, s.difficulty):
+		while int(s.cursors.get("HERO", 0)) + 1 == HeroCaller.anomaly_index(s.root, s.difficulty):
 			s.cursors["HERO"] += 1
 		s.heroes.resize(3)
 		check(s.summon(banner)["hero"].star_rank >= star and s.citadel.gold == gold, "a writ for %d stars brings one, for no gold" % star)
 		check(s.can_summon(banner) != "", "once")
 	StarRoad.add_writ(s, 4, 1)
-	s.cursors["HERO"] = MoebiusSummoner.anomaly_index(s.root, s.difficulty) - 1
+	s.cursors["HERO"] = HeroCaller.anomaly_index(s.root, s.difficulty) - 1
 	s.heroes.resize(3)
 	check(s.summon("writ_4")["hero"].is_anomaly and StarRoad.writs(s, 4) == 1, "the one who remembers comes as they are, and the writ is not spent on them")
 

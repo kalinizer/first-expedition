@@ -382,7 +382,7 @@ func _show_form(on: bool) -> void:
 func _show_choices() -> void:
 	UiKit.clear(_choices)
 	var own: HBoxContainer = UiKit.row([], 0)
-	for d: String in [""] + MoebiusSummoner.DIFFICULTIES:
+	for d: String in [""] + HeroCaller.DIFFICULTIES:
 		var text: String = "Let the world decide" if d == "" else Tables.word("unmeasurable_label") if d == "Unmeasurable" else d
 		(_choices if d == "" else own).add_child(UiKit.grow(UiKit.tab(text, d == _picked, func() -> void:
 			_picked = d

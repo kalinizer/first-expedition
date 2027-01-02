@@ -213,7 +213,7 @@ func _shown_only() -> void:
 func _bodies() -> void:
 	var s: GameSession = _house(8105)
 	var h: HeroData = s.heroes[0]
-	check(Carriage.marks(h).is_empty() and Carriage.cut(h) == LiveFigures.cut_of(h.visual), "nothing has happened to them, and nothing shows")
+	check(Carriage.marks(h).is_empty() and Carriage.cut(h) == LiveFigures.cut_of(h.visual) + LiveFace.FIRST + Carriage.odd(h), "nothing has happened to them, and nothing shows")
 	h.lasting_marks.assign(["old_scar", "burn_scars", "limp"])
 	check(Carriage.marks(h) == (["leg", "arm"] as Array[String]), "two marks at most, the latest", str(Carriage.marks(h)))
 	h.weapon = s.memorial.recover(s.heroes[1], "x")

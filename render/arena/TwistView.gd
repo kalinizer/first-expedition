@@ -267,5 +267,5 @@ func _somebody(at: Vector2, free: bool, delta: float) -> void:
 func _look() -> Dictionary:
 	if not _things.has("visual"):
 		var rng: DeterministicStream = DeterministicStream.derive(GameState.session.root if GameState.session != null else 1, "TWIST", 1000 + sim.bp.floor_number)
-		_things["visual"] = MoebiusSummoner.captive(rng, GameState.session.atlas, 90 + sim.bp.floor_number, {}).visual if GameState.session != null else sim.units[0].hero.visual
+		_things["visual"] = HeroCaller.captive(rng, GameState.session.atlas, 90 + sim.bp.floor_number, {}).visual if GameState.session != null else sim.units[0].hero.visual
 	return _things["visual"]

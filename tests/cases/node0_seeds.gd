@@ -58,7 +58,7 @@ func _heroes(root: int, n: int, noise: bool) -> PackedByteArray:
 				t.next_u64()
 			if i % 100 == 0:
 				TowerGenerator.blueprint(root, 1 + i % 3, "Standard")
-		out.append(MoebiusSummoner.summon(root, "Standard", "normal", i, atlas, taken).to_dict())
+		out.append(HeroCaller.summon(root, "Standard", "normal", i, atlas, taken).to_dict())
 	return var_to_bytes(out)
 
 

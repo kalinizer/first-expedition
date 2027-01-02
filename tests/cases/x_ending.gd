@@ -1,5 +1,5 @@
 extends TestCase
-## The Book of Reverse Heaven and the door on Floor 30: nothing in either that did not happen, both asked once, and the account goes on.
+## The Backward Book and the door on Floor 30: nothing in either that did not happen, both asked once, and the account goes on.
 
 
 func title() -> String:
@@ -34,21 +34,21 @@ func _grave(s: GameSession, called: String) -> void:
 
 func _leaves() -> void:
 	var s: GameSession = _account()
-	ReverseHeavenQuest.dawn(s)
-	check(ReverseHeavenQuest.leaves(s).is_empty(), "nothing has happened, so there is nothing to read", str(ReverseHeavenQuest.leaves(s)))
+	BackwardQuest.dawn(s)
+	check(BackwardQuest.leaves(s).is_empty(), "nothing has happened, so there is nothing to read", str(BackwardQuest.leaves(s)))
 	_grave(s, "Somebody Else")
 	s.heroes[0].star_rank = 5
-	ReverseHeavenQuest.dawn(s)
-	check(ReverseHeavenQuest.leaves(s).keys() == ["wall", "star"], "a death and a fifth star are worth a leaf each, also in an account from before", str(ReverseHeavenQuest.leaves(s)))
-	ReverseHeavenQuest.dawn(s)
-	check(ReverseHeavenQuest.leaves(s).size() == 2 and not ReverseHeavenQuest.advance(s, "wall")["ok"] and not ReverseHeavenQuest.advance(s, "nonsense")["ok"], "once each, and no others")
-	check(ReverseHeavenQuest.asks(s).is_empty(), "two are not enough")
-	check(ReverseHeavenQuest.pages(s).filter(func(p: Array) -> bool: return p[1] != "").size() == 2, "the Archive shows the two")
+	BackwardQuest.dawn(s)
+	check(BackwardQuest.leaves(s).keys() == ["wall", "star"], "a death and a fifth star are worth a leaf each, also in an account from before", str(BackwardQuest.leaves(s)))
+	BackwardQuest.dawn(s)
+	check(BackwardQuest.leaves(s).size() == 2 and not BackwardQuest.advance(s, "wall")["ok"] and not BackwardQuest.advance(s, "nonsense")["ok"], "once each, and no others")
+	check(BackwardQuest.asks(s).is_empty(), "two are not enough")
+	check(BackwardQuest.pages(s).filter(func(p: Array) -> bool: return p[1] != "").size() == 2, "the Archive shows the two")
 
 
 func _full(s: GameSession) -> HeroData:
 	for leaf: String in ["wall", "star", "boss", "rift", "truth"]:
-		ReverseHeavenQuest.advance(s, leaf)
+		BackwardQuest.advance(s, leaf)
 	var h: HeroData = s.heroes[1]
 	h.star_rank = 6
 	h.origin_memory = 0.9
@@ -58,22 +58,22 @@ func _full(s: GameSession) -> HeroData:
 func _read() -> void:
 	var s: GameSession = _account(72)
 	for leaf: String in ["wall", "star", "boss", "rift", "truth"]:
-		ReverseHeavenQuest.advance(s, leaf)
-	check(ReverseHeavenQuest.asks(s).is_empty() and ReverseHeavenQuest.stage(s)["reason"] != "", "five leaves and nobody to read them")
+		BackwardQuest.advance(s, leaf)
+	check(BackwardQuest.asks(s).is_empty() and BackwardQuest.stage(s)["reason"] != "", "five leaves and nobody to read them")
 	var h: HeroData = _full(s)
 	s.bonds.spend_time(h, s.heroes[2], 80.0)
-	var ask: Dictionary = ReverseHeavenQuest.asks(s)
+	var ask: Dictionary = BackwardQuest.asks(s)
 	check(ask.get("subject", "") == h.hero_id, "one with six stars offers to")
 	s._ask(ask)
 	s.resolve_decision("leave")
-	check(h.star_rank == 6 and ReverseHeavenQuest.asks(s).is_empty(), "left alone it asks nothing for a while")
+	check(h.star_rank == 6 and BackwardQuest.asks(s).is_empty(), "left alone it asks nothing for a while")
 	s.clock.hours += 24 * 11
-	s._ask(ReverseHeavenQuest.asks(s))
+	s._ask(BackwardQuest.asks(s))
 	s.resolve_decision("read")
 	check(h.star_rank == 7 and h.origin_memory == 0.0 and s.bonds.bonded_partners(h.hero_id).is_empty(), "seven stars, no home and nobody close")
 	s.clock.hours += 24 * 30
 	s.heroes[2].star_rank = 6
-	check(ReverseHeavenQuest.asks(s).is_empty(), "it is read once")
+	check(BackwardQuest.asks(s).is_empty(), "it is read once")
 	raise_to(h, 40)
 	check(h.level == 40 and h.level_cap() >= 90 and PromotionEngine.problem(h, 9999) != "", "they go on learning, and there is no eighth")
 
@@ -142,7 +142,7 @@ func _saved() -> void:
 	d.erase("book")
 	d.erase("ending")
 	var old: GameSession = GameSession.from_dict(d)
-	ReverseHeavenQuest.dawn(old)
+	BackwardQuest.dawn(old)
 	check(LastDoor.chosen(old) == "", "an account from before has not been asked yet")
 
 

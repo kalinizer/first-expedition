@@ -77,6 +77,7 @@ var marks: GroundMarks
 var sparks: Sparks
 var citadel: ThreeTerraceCitadel
 var lifted: String = ""                # hero being dragged
+var _laughed: float = -60.0
 var shade: Dictionary = {}             # somebody dead, for the film of their life: {h: HeroData, at, face, doing, t}
 var lifted_at: Vector3
 var selected: String = ""
@@ -493,9 +494,13 @@ func _heard_laughing(s: GameSession) -> void:
 		_laugh.text = str(Selves.table()["laugh"]["shout"])
 		add_child(_laugh)
 	var who: Dictionary = actors.get(_laughing, {})
+	var was: bool = _laugh.visible
 	_laugh.visible = not who.is_empty() and (who["path"] as Array).is_empty() and who["do"] != "sleep" and fmod(_lived, 7.0) < 2.5
 	if not _laugh.visible:
 		return
+	if not was and _lived - _laughed > 60.0:           # once in a while, and never on a loop
+		_laughed = _lived
+		Sound.play("laugh", _loud(who["pos"]), randf_range(0.96, 1.04), true)
 	var eye: MasterCamera = get_viewport().get_camera_3d() as MasterCamera
 	_laugh.position = (who["pos"] as Vector3) + Vector3(0, OVER_HEAD * SIZE - 0.6, 0)
 	_laugh.pixel_size = 0.014 * (1.0 if eye == null else clampf(eye.distance / 30.0, 0.3, 1.0))      # as speech does
@@ -829,6 +834,9 @@ func _process(real: float) -> void:
 	_put_pips()
 	sparks.draw(delta, bolts)
 	_heard_laughing(s)
+	if str(s.decision.get("id", "")) == "same_light":      # lit for the next one, while somebody sits in front of the ten things
+		var ring: Vector3 = ThreeTerraceCitadel.PADS["plaza"]["at"]
+		marks.disc(Vector3(ring.x, ThreeTerraceCitadel.height_at(ring.x, ring.z) + 0.3, ring.z), 2.1 + 0.5 * sin(_lived * 1.6), Tune.LIGHT, 3)
 	if not shade.is_empty():
 		_draw_shade(delta)
 	figures.finish(delta)
@@ -1240,6 +1248,8 @@ func _draw(s: GameSession, h: HeroData, a: Dictionary, delta: float) -> void:
 			a["t"] = 9.0
 		"sit", "eat":
 			state = "sit"
+			if doing == "eat" and worn["thinks"] == "dead":      # they sit with the others, and the bowl stays full
+				layers = _dressed_for(worn, "sit")
 			head.y -= 0.42
 		"kneel":
 			state = "kneel"
@@ -1249,7 +1259,7 @@ func _draw(s: GameSession, h: HeroData, a: Dictionary, delta: float) -> void:
 	_speak(s, h, head, still and h.hero_id != lifted)
 	var shows: Dictionary = {"worn": worn["dull"], "asleep": doing in ["sleep", "cot", "sleep_rough", "bath"], "calm": true}
 	feelings.face(h, actors, {"doing": doing, "state": state, "mate": a["mate"], "lifted": h.hero_id == lifted, "selected": h.hero_id == selected, "speaker": _speaker(),
-		"talks": not _talk.is_empty() and (_talk["who"] as Array).has(h.hero_id), "arrives": "" if arrivals.is_empty() else str(arrivals.keys()[0]), "sorrow": s.mourning.has(h.hero_id)}, shows)
+		"talks": not _talk.is_empty() and (_talk["who"] as Array).has(h.hero_id), "arrives": "" if arrivals.is_empty() else str(arrivals.keys()[0]), "sorrow": s.mourning.has(h.hero_id), "thinks": worn["thinks"]}, shows)
 	if _scarves.has(h.hero_id):
 		var ring: Node3D = _scarves[h.hero_id]
 		ring.visible = not doing in ["sleep", "cot", "sleep_rough", "bath"]
@@ -1310,7 +1320,7 @@ func _wardrobe(h: HeroData) -> Dictionary:
 	var w: Dictionary = _worn.get(h.hero_id, {})
 	if w.is_empty() or now > int(w["until"]):
 		# Each at a moment of their own within the half second: forty at once were 10 ms out of one picture
-		w = {"until": now + 500 - posmod(now + h.summon_index * 137, 500), "own": Carriage.opts(h), "row": Carriage.row(h), "by_job": {}, "leg": ModularSpriteAssembler.bad_leg(h),
+		w = {"until": now + 500 - posmod(now + h.summon_index * 137, 500), "own": Carriage.opts(h), "row": Carriage.row(h), "by_job": {}, "leg": ModularSpriteAssembler.bad_leg(h), "thinks": WhyUs.believes(GameState.session, h) if GameState.session != null else "",
 			"dull": h.equipped_weapon_durability < ModularSpriteAssembler.WORN,
 			"base": ModularSpriteAssembler.hero_layers(h.visual, h.star_rank, h.engraving_awake, h.weapon_broken())}
 		_worn[h.hero_id] = w
