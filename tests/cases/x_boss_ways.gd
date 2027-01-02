@@ -174,9 +174,12 @@ func _wed() -> void:
 	check(BossWays.kneels(sim, sim.the_boss()) and sim.the_boss().power > before, "it kneels by the other one, and is angry")
 	var two: CombatSimulator = _alone("wed/throws")
 	two._kill_monster(two.the_boss(), two.living(0)[0])
-	_ticks(two, 50)                       # she is still reeling, and an arrow may be on its way
+	_ticks(two, 62)                       # she is still reeling, and an arrow may be on its way
 	var left: CombatUnit = two.unit(int(two.boss_way["mate"]))
 	check(left.active() and left.state == "idle" and BossWays.foes(two, two.living(0)[0], two.living(1)).is_empty(), "the other one puts it down, and nobody strikes: %s %s" % [left.state, two.living(1).map(func(m: CombatUnit) -> String: return m.label)])
+	var hurt: float = left.hp
+	_ticks(two, 20)
+	same(left.hp, hurt, "and nobody strikes it afterwards")
 	_ticks(two, 240)
 	same(two.outcome, "clear", "and that is the end of it")
 

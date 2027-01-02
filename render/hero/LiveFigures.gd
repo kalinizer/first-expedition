@@ -15,7 +15,7 @@ const BLEND: Dictionary = {"hit": 0.05, "death": 0.10, "weapon_swing": 0.09, "at
 const UPRIGHT: float = 0.9           # how much of the tipping towards the sides of the picture is taken back
 const SEAM: float = 0.07              # seconds on either side of the join of a looping clip that are bridged
 const BLEND_ELSE: float = 0.18
-const STRIKES: Array[String] = ["weapon_swing", "attack", "stab", "chop", "back_cut", "low_cut", "pole_sweep", "pole_high", "shoot", "cast", "block", "shoot_cross"]
+static var STRIKES: Dictionary = Stances.with(["weapon_swing", "attack", "stab", "chop", "back_cut", "low_cut", "pole_sweep", "pole_high", "shoot", "cast", "block", "shoot_cross"], "strikes")
 const CROWD: int = 14
 const AHEAD: float = 0.0
 const HEFT: Dictionary = {"great": 1.35, "hammer": 1.35, "maul": 1.45, "axe": 1.2, "mace": 1.2, "club": 1.2, "dagger": 0.85, "knife": 0.85, "wand": 0.85}
@@ -23,16 +23,17 @@ const TURNS: float = 95.0            # how fast a body can begin or end a turn, 
 const TURNS_CALM: float = 26.0         # the same at home
 const ROUND: float = 5.0               # and never faster than this, radians a second
 const TURN: float = 11.0             # how briskly somebody turns
-const STILL: Array[String] = ["idle", "ready", "idle_pole", "ready_pole", "ready_bow", "ready_open"]
+static var STILL: Dictionary = Stances.with(["idle", "ready", "idle_pole", "ready_pole", "ready_bow", "ready_open"], "still")
 const LATE: Dictionary = {"spine_01": 0.03, "spine_02": 0.05, "spine_03": 0.07, "waist": 0.03, "chest": 0.07, "clavicle": 0.08, "upperarm": 0.08, "lowerarm": 0.12, "hand": 0.15, "neck": 0.09, "head": 0.12}
 const FIRST: float = 1.0 / 30.0
 const LANDS: float = 4.0 / 12.0        # the same as ArenaView.LANDS: when the drawing touches
 const COILED: float = 2.9 / 12.0        # the same as ArenaView.LOADED: when it is furthest back
-const REACHES: Array[String] = ["weapon_swing", "attack", "stab", "chop", "back_cut", "low_cut", "pole_sweep", "pole_high"]
-const HOLDS: Array[String] = ["attack", "chop", "ready_pole", "stab", "pole_sweep", "pole_high"]
-const CUTS: Array[String] = ["weapon_swing", "chop", "back_cut", "low_cut", "pole_sweep"]
-const SWEEPS: Dictionary = {"weapon_swing": 1.0, "low_cut": 1.0, "pole_sweep": 1.0, "back_cut": -1.0, "attack": 0.4, "stab": 0.4, "pole_high": 0.4, "chop": 0.1}      # which way a blow takes the shoulders, more or less: 1 to their left
+static var REACHES: Dictionary = Stances.with(["weapon_swing", "attack", "stab", "chop", "back_cut", "low_cut", "pole_sweep", "pole_high"], "reaches")
+static var HOLDS: Dictionary = Stances.with(["attack", "chop", "ready_pole", "stab", "pole_sweep", "pole_high"], "holds")
+static var CUTS: Dictionary = Stances.with(["weapon_swing", "chop", "back_cut", "low_cut", "pole_sweep"], "cuts")
+static var SWEEPS: Dictionary = Stances.sweeps({"weapon_swing": 1.0, "low_cut": 1.0, "pole_sweep": 1.0, "back_cut": -1.0, "attack": 0.4, "stab": 0.4, "pole_high": 0.4, "chop": 0.1})      # which way a blow takes the shoulders, more or less: 1 to their left
 const POLES: Array[String] = ["spear", "fork", "staff", "crook", "standard", "banner"]
+const WIELDS: String = "~:"
 const LEGS: Array[String] = ["thigh_l", "calf_l", "foot_l", "ball_l", "thigh_r", "calf_r", "foot_r", "ball_r"]
 const FINGERS: Array[String] = ["index", "middle", "ring", "pinky", "thumb"]
 const TRUNK: Array = [["pelvis", Vector3.ZERO, 0.15], ["spine_02", Vector3.ZERO, 0.14], ["spine_03", Vector3(0, 0.1, 0), 0.15], ["head", Vector3(0, 0.1, 0), 0.12]]          # bone, from it, how thick: what a shield goes round
@@ -71,6 +72,7 @@ class Kind:
 	var scene: PackedScene
 	var clip: Animation
 	var spans: Dictionary
+	var lesson: Stances.Body         # what it can learn beside that, null for none
 	var start: float
 	var tall: float
 	var woman: bool = false
@@ -163,6 +165,8 @@ class Body:
 	var acts: Dictionary = {}            # state -> which movement that is
 	var heft: float = 1.0
 	var two_handed: bool = false
+	var stance: String = ""             # how they stand with what they carry, see Stances
+	var behind: float = 0.0              # how much of their guard they keep up while they run
 	var code: String = ""                # of the finely made, see StarLook
 	var told: Dictionary = {}            # what the shader was last told about them
 	var feels: PackedFloat32Array = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]          # how much of each of FACE_SHAPES there is now, and the lids
@@ -567,6 +571,9 @@ static func _kind(called: String) -> Kind:
 	if fine:
 		_feel_map(k)
 	_fists(k, one)
+	k.lesson = Stances.teach(k.clip, k.spans, k.start, one.find_children("*", "Skeleton3D", true, false)[0], k.palms, k.tall)
+	if k.lesson != null:
+		k.clip = k.lesson.clip
 	# From here on only the bones and the movements of that scene are needed. Without its meshes the card does not have to hold every
 	# piece of clothing there is, only what somebody wears
 	var all: Array[Node] = one.find_children("*", "MeshInstance3D", true, false)
@@ -789,6 +796,10 @@ static func _cut_out(k: Kind, pieces: Array[String]) -> Array:
 	all.resize(Mesh.ARRAY_MAX)
 	var tip: Vector3 = Vector3.INF
 	var used: Dictionary = {}
+	var how: String = ""                     # the weapon held or hung in another way, see Stances
+	if not pieces.is_empty() and pieces[-1].begins_with("~"):
+		how = pieces[-1].trim_prefix("~")
+		pieces = pieces.slice(0, -1)
 	var own: Dictionary = {}                 # a person's own face
 	if k.pieces.has("skin_neck"):
 		own = StarLook.own(k, _kind("woman" if k.woman else "man"), pieces)
@@ -811,6 +822,7 @@ static func _cut_out(k: Kind, pieces: Array[String]) -> Array:
 	for p: String in pieces:
 		if p.begins_with("main_"):
 			weapon = p.trim_prefix("main_")
+	var teeth: Array = []
 	for p: String in pieces:
 		var plain: String = p.get_slice(LiveFace.FIRST, 0)
 		if p.begins_with("mark_"):             # they come last, so the weapon is known
@@ -820,6 +832,12 @@ static func _cut_out(k: Kind, pieces: Array[String]) -> Array:
 			if (own[p] as Array).is_empty():
 				continue
 		var a: Array = own[plain] if own.has(plain) else _piece(k, plain)
+		if how == "teeth" and p.ends_with("arrow"):
+			teeth = Stances.between_teeth(k, a)
+			if not teeth.is_empty():
+				a = teeth
+		elif how != "" and (p.begins_with("main_") or p.ends_with("off_sabre")):
+			a = Stances.turned_over(k, a) if how == "back" else Stances.stowed(k, a, p) if how == "stow" else a
 		var n: int = 0 if all[Mesh.ARRAY_VERTEX] == null else (all[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
 		var index: PackedInt32Array = (a[Mesh.ARRAY_INDEX] as PackedInt32Array).duplicate()
 		for i: int in index.size():
@@ -848,7 +866,7 @@ static func _cut_out(k: Kind, pieces: Array[String]) -> Array:
 			else:
 				all[what].append_array(more)
 		if p.begins_with("main_") or p == "own_weapon":
-			tip = _far_end(a[Mesh.ARRAY_VERTEX], _hand_of(k))
+			tip = _far_end(a[Mesh.ARRAY_VERTEX], _hand_of(k)) if how != "stow" else Vector3.INF
 		for b: int in a[Mesh.ARRAY_BONES]:
 			used[b] = true
 	return [all, _coarser(all), used, tip]
@@ -872,6 +890,15 @@ static func sew_together(wanted: Array) -> void:
 		func(i: int) -> void: (all[i][3] as Array).append(_cut_out(all[i][0], all[i][2])), all.size(), -1, true))
 	for j: Array in all:
 		(j[0] as Kind).worn[j[1]] = _sew(j[0], j[3][0])
+
+
+## Whether a body dressed like this knows a movement.
+static func can(act: String, layers: Array[String]) -> bool:
+	return not layers.is_empty() and _kind(kind_of(layers)).spans.has(act)
+
+
+func can_do(who: Variant, act: String) -> bool:
+	return _bodies.has(who) and _kinds[(_bodies[who] as Body).kind].spans.has(act)
 
 
 ## Whether somebody is in the picture already.
@@ -1019,6 +1046,8 @@ func _holds(b: Body, pieces: Array[String]) -> void:
 	if _kind(b.kind).palms.is_empty():
 		return
 	for p: String in pieces:
+		if pieces.has("~stow") and (p.begins_with("main_") and not p.contains("bow") or p.ends_with("off_sabre")):
+			continue
 		var plain: String = p.trim_prefix("main_other:").trim_prefix("other:")
 		if plain == "main_bow" or plain == "off_sabre":
 			b.grips[1] = "hold"
@@ -1182,17 +1211,25 @@ func _glided(b: Body, at: Vector3, delta: float) -> Vector3:
 ##   boots: Color     what is on their boots, its strength in the alpha
 ##   hunch: float     0 to 1: bent over what hurts, and swaying on it
 ##   answer: Vector2  1 a nod, -1 a shake of the head, and seconds into it
+##   stance: String   how they stand between two blows, one of data/stances.json
+##   behind: bool     they run with their guard up: behind the shield, or with the bow half ready
+##   wields: String   back: with the blade out of the other side of the fist. stow: it hangs where it is carried. teeth: an arrow between them
 ##   tell: Array      [shape, 0 to 1]: the outline of a wind-up, see data/windups.json
 func add(who: Variant, layers: Array[String], row: int, at: Vector3, state: String, t: float, face: Vector2, delta: float,
 		flash: float = 0.0, fade: float = 0.0, glow: float = 0.0, size: float = 1.0, opts: Dictionary = {}) -> void:
 	var goal: float = atan2(face.x, face.y)
 	var key: String = "|".join(layers) + str(opts.get("cut", ""))
+	var wields: String = opts.get("wields", "")
+	if wields != "":
+		key = wields + WIELDS + key
 	if not bool(opts.get("asleep", false)):           # a bed is made for one length
 		size *= float(opts.get("tall", 1.0))
 	var b: Body = _bodies.get(who)
 	if b == null or b.key != key:
 		var kind: String = kind_of(layers)
 		var pieces: Array[String] = pieces_of(kind, layers, opts.get("cut", ""))
+		if wields != "":
+			pieces.append("~" + wields)
 		if b != null and b.kind != kind:
 			b.node.queue_free()
 			b = null
@@ -1207,7 +1244,7 @@ func add(who: Variant, layers: Array[String], row: int, at: Vector3, state: Stri
 		b.acts.clear()
 		b.heft = _heft(layers)
 		b.two_handed = _both(layers)
-		b.code = StarLook.code_of(key) if b.kind.begins_with("star") else ""
+		b.code = StarLook.code_of(key.get_slice(WIELDS, 1) if wields != "" else key) if b.kind.begins_with("star") else ""
 	_seen[who] = true
 	b.unmoved += delta
 	if Motion.on and opts.has("blow"):                # also when this one is not drawn anew in this picture, or the blow would be lost
@@ -1253,12 +1290,19 @@ func add(who: Variant, layers: Array[String], row: int, at: Vector3, state: Stri
 		if not winds.is_empty():
 			b.tell = winds[0]
 		b.both = b.two_handed
+		b.stance = opts.get("stance", "")
+		if b.guard == "ready" and _kinds[b.kind].spans.has(b.stance):      # whoever has not stood on guard yet knows how they would
+			b.guard = b.stance
+			Stances.learn(_kinds[b.kind].lesson, b.stance)
+		b.behind = move_toward(b.behind, float(bool(opts.get("behind", false))), b.unmoved * 4.0)
 	delta = minf(b.unmoved, 0.05)
 	b.unmoved = 0.0
 	b.size = size
 	if not b.acts.has(state):
 		b.acts[state] = act_of(b.kind, state, layers)
 	var act: String = _shown_as(b, b.acts[state])
+	if b.stance != "" and (act.begins_with("ready") or act.begins_with("idle") and b.stance.begins_with("rest_")) and _kinds[b.kind].spans.has(b.stance):
+		act = b.stance
 	if act != "death":
 		b.falls = NAN
 		b.down = "death"
@@ -1294,7 +1338,7 @@ func add(who: Variant, layers: Array[String], row: int, at: Vector3, state: Stri
 	var tint: Color = opts.get("tint", Color.WHITE)
 	var c: Color = (ring as Color).srgb_to_linear() if ring is Color else Color(0.0044, 0.0033, 0.0070)
 	var shut: bool = state in ["hit", "death"] and (state == "hit" or t > 0.45) or bool(opts.get("asleep", false)) or state == "idle" and not opts.has("awake") and fposmod(t + float(hash(who) % 40) * 0.1, 4.1) < 0.14
-	var aimed: bool = act == "shoot" and b.time < 5.0 / 12.0
+	var aimed: bool = (act == "shoot" or Stances.OVER_BOW.has(act)) and b.time < 5.0 / 12.0
 	var m: MeshInstance3D = b.mesh
 	var which: int = int(hidden) + 2 * int(opts.has("edge"))
 	var wears: Material = _star_look(b.code, which) if b.kind.begins_with("star") else _looks[which]
@@ -1462,7 +1506,7 @@ static func _both(layers: Array[String]) -> bool:
 	for l: String in layers:
 		if l.begins_with("off_") and not l.begins_with("off_satchel"):
 			return false
-		pole = pole or l.begins_with("main_") and POLES.has(l.trim_prefix("main_").trim_suffix("_slim").trim_suffix("_gob").trim_suffix("_hob"))
+		pole = pole or l.begins_with("main_") and (l.begins_with("main_greatsword") or POLES.has(l.trim_prefix("main_").trim_suffix("_slim").trim_suffix("_gob").trim_suffix("_hob")))
 	return pole
 
 
@@ -1526,20 +1570,30 @@ static func _heft(layers: Array[String]) -> float:
 
 ## Where in the clip a moment of a movement lies.
 func _clip_time(k: Kind, act: String, t: float) -> float:
+	Stances.learn(k.lesson, act)
 	var s: Array = k.spans[act]
 	return k.start + float(s[0]) + (fposmod(t, float(s[1])) if s[2] else clampf(t, 0.0, float(s[1])))
 
 
 ## Somebody begins a blow at this part of a body: which drawing of it is shown, until the next one begins.
-func begin_blow(who: Variant, state: String, layers: Array[String], part: String) -> bool:
+## named: when the rules know which it is, see Strings.
+func begin_blow(who: Variant, state: String, layers: Array[String], part: String, named: String = "") -> bool:
 	var b: Body = _bodies.get(who)
 	if b == null:
 		return false
-	if not Motion.on or b.hand < 0 or not b.tip.is_finite():
+	if not Motion.on:
 		return true
 	var act: String = act_of(b.kind, state, layers)
+	if named != "" and _kinds[b.kind].spans.has(named):
+		b.blow = [act, named]
+		return true
+	if b.hand < 0:
+		b.blow = [act, Blows.beast(act, _kinds[b.kind].spans, b.blow[1], hash(who))]
+		return true
+	if not b.tip.is_finite():
+		return true
 	var now: Vector3 = _between(b) * b.bones.get_bone_global_pose(b.hand) * (b.tip * 0.85)
-	b.blow = [act, Blows.choose(act, _kinds[b.kind].spans, part, now, b.blow[1], func(clip: String) -> Vector3: return reach_of(b, clip, COILED))]
+	b.blow = [act, Blows.choose(act, _kinds[b.kind].spans, part, now, b.blow[1], func(clip: String) -> Vector3: return Stances.coil(clip, b.tip.length() * 0.85) * b.size if Stances.knows(clip) else reach_of(b, clip, COILED), Blows.held(layers))]
 	return true
 
 
@@ -1583,6 +1637,7 @@ func _live(b: Body, act: String, t: float, delta: float, goal: float, eyes: floa
 		t += AHEAD
 		heft /= 1.5
 	var clip: String = b.down if act == "death" else act
+	Stances.learn(k.lesson, clip)
 	var span: Array = k.spans[clip]
 	var long: float = float(span[1])
 	var about: Dictionary = Motion.steps_of(b.kind, clip, long, s, m, _between(b), func(at: float) -> void: _clip_pose(b, k, k.start + float(span[0]) + at)) if not m.foot.is_empty() else {}
@@ -1627,7 +1682,9 @@ func _live(b: Body, act: String, t: float, delta: float, goal: float, eyes: floa
 		elif strolls and base.has(r[1]):
 			q = Motion.bigger(q, base[r[1]], m.big, Vector3.ZERO, 0.0)
 		elif runs and b.arms.has(r[1]):                 # nobody runs with hanging arms: they come up halfway to the guard
-			q = q.slerp(k.clip.rotation_track_interpolate(r[0], on_guard), minf(0.75, (m.big - 1.0) * 1.5))
+			q = q.slerp(k.clip.rotation_track_interpolate(r[0], on_guard), maxf(b.behind * 0.92, minf(0.75, (m.big - 1.0) * 1.5)))
+		elif b.behind > 0.0 and b.arms.has(r[1]) and Motion.GAITS.has(act):
+			q = q.slerp(k.clip.rotation_track_interpolate(r[0], on_guard), b.behind * 0.92)
 		if home > 0.0 and not b.legs.has(r[1]):           # the feet stay where the blow took them
 			q = q.slerp(k.clip.rotation_track_interpolate(r[0], on_guard), home)
 		want.append(q)
@@ -1650,7 +1707,7 @@ func _live(b: Body, act: String, t: float, delta: float, goal: float, eyes: floa
 	b.told_by = move_toward(b.told_by, 0.0 if falls else b.telling, delta * (3.5 if b.telling > b.told_by else 7.0))      # let go faster than taken up: that is the blow
 	b.hop = b.up - m.buckle - (Motion.settle(m, s, _between(b), float(about["level"]), delta) if not sits and about.has("level") else 0.0)
 	_close(b, k, _clip_time(k, clip, t), changed, b.both and act in HOLDS, delta)
-	m.holds = move_toward(m.holds, 0.6 if act in ["idle", "idle_pole"] else 1.0 if STILL.has(act) else 0.35 if Motion.GAITS.has(act) else 0.0, delta * 4.0)
+	m.holds = move_toward(m.holds, 0.6 if act in ["idle", "idle_pole"] or act.begins_with("rest_") else 1.0 if STILL.has(act) else 0.35 if Motion.GAITS.has(act) else 0.0, delta * 4.0)
 	if not m.own.is_empty() and not sits:                # bent knees, and never while the legs are at work
 		b.hop -= float(m.own["low"]) * maxf(0.0, m.holds - 0.35) / 0.65
 	b.hop -= float(b.tell.get("low", 0.0)) * b.told_by
@@ -1658,7 +1715,7 @@ func _live(b: Body, act: String, t: float, delta: float, goal: float, eyes: floa
 	if sits:
 		return
 	var between: Transform3D = _between(b)
-	m.lowers = move_toward(m.lowers, m.holds if STILL.has(act) and not act in ["ready_pole", "ready_bow", "ready_open"] else 0.0, delta * 7.0)      # let go of bit by bit, or a blow would begin with a jerk
+	m.lowers = move_toward(m.lowers, m.holds if STILL.has(act) and not act in ["ready_pole", "ready_bow", "ready_open"] and not (act.begins_with("st_") and HOLDS.has(act)) else 0.0, delta * 7.0)      # let go of bit by bit, or a blow would begin with a jerk
 	if not m.own.is_empty() and m.lowers > 0.0 and b.hand >= 0:
 		Motion.lower_arm(m, s, between, b.hand)
 	Motion.carries(m, float(SWEEPS.get(act, 0.0)), b.time, LANDS + AHEAD, long, delta)
@@ -1690,7 +1747,7 @@ func _live(b: Body, act: String, t: float, delta: float, goal: float, eyes: floa
 	if b.both and b.other >= 0:
 		Motion.grip(m, s, b.hand, b.other, k.shaft, k.fist, act in HOLDS, delta)
 	if b.carries >= 0 and b.other >= 0:
-		b.beside = move_toward(b.beside, 1.0 if act in ["idle", "idle_pole", "walk", "limp_walk"] else 0.0, delta * 3.5)
+		b.beside = move_toward(b.beside, 1.0 if (act in ["idle", "idle_pole", "walk", "limp_walk"] or act.begins_with("rest_")) and b.behind < 0.5 else 0.0, delta * 3.5)
 		Hands.shield(s, b.other, b.carries, k.shield, k.palms["l"], b.plate, b.trunk, Hands.fallen(s, b.carries, k.shield) if act in ["death", "panicked", "sit"] else between.basis.orthonormalized().inverse() * Hands.facing(smoothstep(0.0, 1.0, b.beside)), b.eased, delta)
 		if b.hand >= 0 and b.tip.is_finite():
 			Hands.behind(s, b.hand, b.tip, b.carries, k.shield, b.plate, b.eased, delta)

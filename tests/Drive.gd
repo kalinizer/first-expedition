@@ -196,7 +196,8 @@ func _step(t: String, gs: Node) -> void:
 			load("res://core/tower/BossWays.gd").set("asked", w[1])
 			load("res://core/tower/BossWays.gd").set("asks", w[2] if w.size() > 2 else "")
 		"twist":                        # the next floor has this one
-			load("res://core/tower/Twists.gd").set("asked", w[1])
+			load("res://core/tower/Twists.gd").set("asked", "" if w[1] == "none" else w[1])
+			load("res://core/tower/Twists.gd").set("resting", w[1] == "none")
 			if w.size() > 2:         # twist bell 6: and up they go
 				print("  ", gs.start_expedition(int(w[2]), load("res://tests/cases/TestCase.gd").call("ids", gs.session), gs.session.heroes[0].hero_id))
 				_main.call("_leave_base")

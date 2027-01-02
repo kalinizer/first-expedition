@@ -1224,6 +1224,7 @@ func _mend(u: CombatUnit) -> bool:
 				_give(u, a, amount * h.effect("mend_spread"))
 	_give(u, worst, amount)
 	_face(u, worst.pos)
+	u.blow = "call_up" if hand_kind(u) == "staff" else ""
 	u.set_state(u.swing, true)
 	h.add_feat("mends")
 	_practise(u, h.main_skill() if tends else "focus", 5 if tends else 3)
@@ -2719,8 +2720,9 @@ func _tick_telegraphs(dt: float) -> void:
 # ------------------------------------------------------------------ hitting things
 
 func _swing(u: CombatUnit) -> void:
-	u.windup = u.interval * 0.26
-	u.cooldown = u.interval
+	Strings.begin(self, u)
+	u.windup = u.interval * 0.26 * u.tempo
+	u.cooldown = u.interval * u.tempo
 	if u.team == 0:
 		if u.winded:
 			u.cooldown *= WINDED_SLOW
@@ -2740,21 +2742,21 @@ func _land(u: CombatUnit) -> void:
 		if u.pos.distance_to(t.pos) - t.radius > u.reach + 0.7:
 			Mishaps.overreaches(self, u)
 			return
-		_strike(u, t, 1.0)
+		_strike(u, t, u.tempo)
 		if u.hero != null and u.hero.effect("double_strike") > 0.0 and t.active() and rng.chance(u.hero.effect("double_strike")):
-			_strike(u, t, 0.6)
+			_strike(u, t, 0.6 * u.tempo)
 		if u.hero != null and u.hero.effect("cleave") > 0.0:
 			for m: CombatUnit in in_it(1):
 				if m != t and m.pos.distance_to(u.pos) < u.reach + m.radius and u.facing.dot(m.pos - u.pos) > 0.0:
-					_strike(u, m, 0.7)
+					_strike(u, m, 0.7 * u.tempo)
 	else:
 		var v: Vector2 = (t.pos - u.pos).normalized()
 		shots.append({"from": u.uid, "to": t.uid, "at": u.pos + v * 0.5, "start": u.pos, "kind": "bolt" if u.style == "magic" else "arrow",
-			"speed": 9.0 if u.style == "magic" else 14.0, "pierce": int(u.hero.effect("pierce_shots")) if u.hero != null else 0})
+			"speed": 9.0 if u.style == "magic" else 14.0, "pierce": int(u.hero.effect("pierce_shots")) if u.hero != null else 0, "factor": u.tempo})
 		if u.hero != null and u.hero.effect("double_strike") > 0.0 and rng.chance(u.hero.effect("double_strike")):
 			var after: Dictionary = shots[-1].duplicate()
 			after["at"] = u.pos - v * 0.6
-			after["factor"] = 0.6
+			after["factor"] = 0.6 * u.tempo
 			shots.append(after)
 		events.append({"t": "shoot", "uid": u.uid, "kind": u.style})
 		CombatRules.loose(self, u)
@@ -3305,6 +3307,8 @@ func _walk(u: CombatUnit, goal: Vector2, dt: float, pace: float) -> void:
 	if float(u.special_cd.get("pinned", 0.0)) > 0.0:
 		u.set_state("idle")
 		return
+	u.ran = dt + (u.ran if time - u.ran_at < 0.3 else 0.0)
+	u.ran_at = time
 	var path: Array[Vector2] = []
 	if bp.rooms.is_empty():
 		path = bp.route(u.pos, goal)

@@ -1,0 +1,71 @@
+{
+  "_note": "What somebody does with a weapon, blow after blow, see core/combat/Strings.gd. kinds: weapon -> road (data/roads.json) -> how they stand (data/stances.json) and the strings they know; each blow begins where the one before it ended. After the road: a second way of walking it. Under learned somebody knows only raw. quick and slow: part of a middle blow in time and in strength alike, so that no string is stronger than another over a minute. great: for blades that take both hands.",
+  "quick": {"time": 0.72, "blows": ["axe_poke", "draw_cut", "elbow", "great_hilt", "hilt", "jab", "knife_hook", "knife_in", "knife_low", "pole_short", "shield_push", "shoot_half", "thrust_low", "twin_left", "twin_right"]},
+  "slow": {"time": 1.3, "blows": ["axe_side", "great_round", "great_split", "knife_down", "last_cut", "over", "run_cut", "shoot_kneel", "throw", "twin_shut"]},
+  "learned": 2,
+  "again": 1.1,
+  "run": {"far": 1.6, "blow": "run_cut", "kinds": ["sword", "axe", "hammer", "bulwark"]},
+  "raw": {"sword": ["weapon_swing"], "axe": ["chop"], "hammer": ["chop"], "spear": ["attack"], "banner": ["attack"], "dagger": ["knife_in"], "twin": ["twin_right"], "fists": ["cross_punch"], "bulwark": ["weapon_swing"]},
+  "close": ["Protective", "Hot-Blooded", "Quarrelsome", "Competitive", "Lone Wolf"],
+  "great": {"": {"stance": "st_great", "strings": [["great_round", "great_back", "great_split"], ["great_hilt", "great_split"], ["great_hilt", "great_round", "great_back"]]}, "low": {"stance": "st_great_low", "strings": [["great_back", "great_round"], ["great_hilt", "great_back", "great_split"]]}},
+  "kinds": {
+    "sword": {
+      "wall": {"stance": "st_patient", "strings": [["high_cut", "down_left", "rise_right", "over"], ["weapon_swing", "back_cut", "shield_push"], ["thrust_low", "hilt", "high_cut"]]},
+      "edge": {"stance": "st_circling", "strings": [["weapon_swing", "back_cut", "low_cut", "rise_cut"], ["draw_cut", "thrust_low", "last_cut"], ["high_cut", "rise_cut", "over"]]},
+      "wall/close": {"stance": "st_hilt", "strings": [["thrust_low", "hilt", "draw_cut", "last_cut"], ["shield_edge", "weapon_swing", "hilt"], ["hilt", "down_left", "over"]]},
+      "edge/hip": {"stance": "st_hip", "strings": [["rise_right", "back_cut", "low_cut", "last_cut"], ["rise_right", "over"], ["draw_cut", "rise_cut", "weapon_swing", "last_cut"]]},
+      "": {"stance": "ready_def", "strings": [["weapon_swing", "back_cut", "low_cut", "rise_cut"], ["high_cut", "down_left", "rise_right", "over"], ["thrust_low", "hilt", "draw_cut", "last_cut"]]}},
+    "spear": {
+      "line": {"stance": "st_line", "strings": [["pole_slide", "pole_sweep"], ["pole_slide", "pole_shaft", "pole_slide"]]},
+      "point": {"stance": "st_point", "strings": [["pole_short", "pole_short", "pole_high"], ["pole_high", "pole_slide"], ["pole_short", "attack"]]},
+      "": {"stance": "", "strings": [["attack", "pole_short", "pole_sweep"], ["pole_high", "pole_shaft"]]}},
+    "dagger": {
+      "shadow": {"stance": "st_shadow", "strings": [["knife_in", "knife_in", "knife_away"], ["knife_low", "knife_away"]]},
+      "vein": {"stance": "st_vein", "back": true, "strings": [["knife_hook", "knife_down"], ["knife_hook", "knife_hook", "knife_down"]]},
+      "": {"stance": "", "strings": [["knife_in", "knife_low", "knife_away"]]}},
+    "axe": {
+      "reaper": {"stance": "st_reaper", "strings": [["axe_poke", "axe_side"], ["axe_rise", "axe_side"]]},
+      "feller": {"stance": "st_feller", "strings": [["axe_poke", "chop", "axe_side"], ["chop", "axe_rise"]]},
+      "": {"stance": "", "strings": [["chop", "axe_poke", "axe_side"]]}},
+    "hammer": {
+      "anvil": {"stance": "st_breaker", "strings": [["axe_poke", "axe_side"], ["chop", "axe_rise"]]},
+      "breaker": {"stance": "st_anvil", "strings": [["axe_rise", "chop"], ["axe_poke", "axe_rise", "axe_side"]]},
+      "": {"stance": "", "strings": [["chop", "axe_poke", "axe_side"]]}},
+    "twin": {
+      "storm": {"stance": "st_twin", "strings": [["twin_right", "twin_left", "twin_shut"], ["twin_right", "twin_left", "twin_right", "twin_shut"]]},
+      "mirror": {"stance": "st_twin_wide", "strings": [["twin_left", "twin_right", "twin_shut"], ["twin_left", "twin_shut"]]},
+      "": {"stance": "", "strings": [["twin_right", "twin_left", "twin_shut"]]}},
+    "fists": {
+      "iron": {"stance": "st_guard", "strings": [["jab", "jab", "cross_punch"], ["jab", "cross_punch", "elbow"], ["jab", "elbow", "throw"]]},
+      "river": {"stance": "st_open", "strings": [["elbow", "throw"], ["jab", "cross_punch", "throw"]]},
+      "": {"stance": "", "strings": [["jab", "cross_punch"]]}},
+    "bulwark": {
+      "roof": {"stance": "st_gate", "strings": [["shield_push", "weapon_swing", "shield_edge"], ["shield_edge", "thrust_low"]]},
+      "door": {"stance": "st_ram", "strings": [["shield_push", "shield_push", "high_cut"], ["shield_push", "over"]]},
+      "": {"stance": "", "strings": [["shield_push", "weapon_swing"]]}},
+    "banner": {
+      "song": {"stance": "st_herald", "strings": [["pole_shaft", "pole_sweep"], ["pole_shaft", "pole_slide"]]},
+      "charge": {"stance": "st_charge", "strings": [["pole_short", "pole_slide"], ["pole_slide", "pole_sweep"]]},
+      "": {"stance": "", "strings": [["attack", "pole_shaft"]]}},
+    "bow": {
+      "hunt": {"stance": "st_hunt", "strings": [["shoot_kneel"]]},
+      "near": {"stance": "st_near", "strings": [["shoot_half", "shoot_half", "shoot_wide"], ["shoot_half", "shoot_wide"]]},
+      "": {"stance": "", "strings": [["shoot"]]}},
+    "crossbow": {
+      "siege": {"stance": "st_sight", "strings": [["shoot_cross"]]},
+      "waiting": {"stance": "st_hipshot", "strings": [["shoot_cross"]]},
+      "": {"stance": "", "strings": [["shoot_cross"]]}},
+    "staff": {
+      "pyre": {"stance": "st_pyre", "strings": [["call_round"]]},
+      "lantern": {"stance": "st_lantern", "strings": [["call_round"]]},
+      "": {"stance": "", "strings": [["cast"]]}},
+    "wand": {
+      "frost": {"stance": "st_wand", "strings": [["wand_flick"]]},
+      "spark": {"stance": "st_wand_low", "strings": [["wand_flick", "wand_ring"]]},
+      "": {"stance": "", "strings": [["wand_flick"]]}},
+    "satchel": {
+      "needle": {"stance": "st_sower", "strings": [["lob"]]},
+      "throw": {"stance": "st_healer", "strings": [["lob"]]},
+      "": {"stance": "", "strings": [["lob"]]}}
+  }
+}

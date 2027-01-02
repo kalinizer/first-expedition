@@ -32,6 +32,13 @@ var guard_max: float = 0.0
 var cooldown: float = 0.0
 var windup: float = -1.0       # seconds until the current swing lands, below 0 when not swinging
 var target: int = -1
+var blow: String = ""          # which of the blows they know this one is, see Strings
+var tempo: float = 1.0         # how much of a middle blow, in time and in strength
+var string: int = 0            # which string of blows they are at, and how far in it
+var string_at: int = 0
+var blow_at: float = -99.0     # when the last one began
+var ran: float = 0.0           # seconds on their feet without a stop, before a blow
+var ran_at: float = -99.0      # and when they last were
 var stagger: float = 0.0
 var flare: float = 0.0         # seconds of Rally Flare left
 var panic: float = 0.0         # seconds of panic left
@@ -117,7 +124,7 @@ const FIELDS: Array[String] = [
 	"special_cd", "dodge_plan", "dodge_left", "damage_dealt", "helped", "slot", "slot_left", "scavenged", "hidden", "ambush",
 	"scavenged_hits", "path_i", "waited", "block_id", "lurker", "cornered", "sway", "saved_by", "saw", "worst_by", "worst_name", "beside", "wind", "winded", "band", "elite", "bound", "bleed",
 	"footing", "shield_down", "held_by", "arrows", "aim_part", "chain_by", "bleed_by", "watch", "scars", "cold", "lived", "borrowed", "way_on", "way_left", "parts", "gave", "bound_up",
-	"last_part", "last_with", "last_was", "alone",
+	"last_part", "last_with", "last_was", "alone", "blow", "tempo", "string", "string_at", "blow_at", "ran", "ran_at",
 ]
 
 

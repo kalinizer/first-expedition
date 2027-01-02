@@ -481,6 +481,7 @@ const OUTLINED: float = 1.1
 static var numbers: bool = true     # "Numbers in a fight" in Settings: off, it is shown by bodies and sound alone
 const KILLER_LINE: Color = Color("ffd23f")
 var _killer: int = -1
+var wielding: Wielding = Wielding.new(self)
 var irons: int = 0                   # blows that armour stopped
 var steps_felt: int = 0              # heavy feet that shook the ground in this fight
 var _killer_until: float = 0.0
@@ -726,6 +727,8 @@ func _react(e: Dictionary) -> void:
 			Sound.play("thud", -2.0, 0.8)
 		"overreach", "stumble":
 			_lurches[u.uid] = 0.7
+			if e["t"] == "overreach":
+				wielding.missed(u)
 			_dust(u.pos + u.facing * 0.4, 4, 0.8, 0.8)
 			if e["t"] == "stumble":
 				Sound.play("fall", -8.0, 1.5)
@@ -854,6 +857,7 @@ func _react(e: Dictionary) -> void:
 		"hero_die":
 			_killer = int(e.get("by", -1))      # whoever did it stands out for a moment
 			_killer_until = _age + OUTLINED
+			wielding.beaten(u, sim.unit(_killer))
 			if not sim.replaying:              # watching it again is not losing them again
 				Buzz.feel("death")
 			var fall: Vector2 = _blow.get(u.uid, -u.facing)
@@ -1882,7 +1886,7 @@ func _draw_unit(u: CombatUnit, blend: float, delta: float) -> void:
 	p = people.place_of(u.uid, p, delta)
 	_shown[u.uid] = p
 	var white: float = (0.12 if u.boss else 0.24) if float(_flash[u.uid]) > 0.0 else 0.0
-	var fade: float = 0.0 if kneels else float(_fade.get(u.uid, 0.0)) if u.gone else clampf((u.state_time - 1.2), 0.0, 1.0) if u.dead and u.team == 1 and not u.boss else 0.0
+	var fade: float = 0.0 if kneels else float(_fade.get(u.uid, 0.0)) if u.gone else clampf(u.state_time - wielding.late(u.uid) - 1.2, 0.0, 1.0) if u.dead and u.team == 1 and not u.boss else 0.0
 	if not u.dead:
 		marks.shadow(p, 0.52 if u.team == 0 else 0.46 if not u.boss else 0.95)
 		if u.team == 0:
@@ -2018,6 +2022,13 @@ func _draw_unit(u: CombatUnit, blend: float, delta: float) -> void:
 		_sore(u, opts)
 		opts["tired"] = maxf(smoothstep(0.5, 0.1, u.wind / 100.0), smoothstep(55.0, 90.0, u.hero.fatigue)) if u.active() else 0.0
 		opts["shakes"] = _shakes(u)
+		if u.style != "melee" and u.state == u.swing and u.state_time < float(_begun.get(u.uid, INF)) and u.blow != "":      # which of their ways of letting go this is
+			people.begin_blow(u.uid, u.state, _layers(u), "", "call_down" if _deed.has(u.uid) and u.style == "magic" and people.can_do(u.uid, "call_down") and CombatSimulator.hand_kind(u) == "staff" else u.blow)
+		if u.style != "melee":
+			_begun[u.uid] = u.state_time
+		var shown: Array = wielding.show(u, _layers(u), act, t, opts, delta)
+		act = shown[0]
+		t = shown[1]
 		people.add(u.uid, _headed(u.uid, _layers(u)),
 			Palettes.hero_row(u.hero.visual), p, act, t, look, delta, white, fade, glow, 1.0, opts)
 	elif u.kind == LeftBehind.KIND or RiftRaidManager.person(sim, u.uid) != null:
@@ -2055,7 +2066,21 @@ func _draw_unit(u: CombatUnit, blend: float, delta: float) -> void:
 		_wounded(u, opts)
 		_winds_up(u, opts)
 		_looks_at(u, opts)
+		if falls < 0.0:
+			var shown: Array = wielding.show(u, parts, act, t, opts, delta)
+			act = shown[0]
+			t = shown[1]
 		people.add(u.uid, _headed(u.uid, parts), Palettes.foe_row(u.kind, who), p, act, t, look, delta, white, fade, 0.3 if u.enraged else 0.0, float(row.get("size", 1.0)) * (1.12 if u.elite != "" else 1.0) * BossWays.size(sim, u), opts)
+
+
+## The blow that ends it between two, see Wielding.
+func ends(u: CombatUnit) -> void:
+	sparks.burst(chest_at(u), Color("8f1a24"), Quality.some(7), 3.0, 0.3, 9.0, 1.1)
+	Sound.play("hit", -4.0, 0.85)
+
+
+func chest_at(u: CombatUnit) -> Vector3:
+	return (_shown.get(u.uid, to3(u.pos)) as Vector3) + Vector3(0, chest(u) * 0.6, 0)
 
 
 ## Whom somebody is about to strike by hand, or null.
@@ -2085,7 +2110,7 @@ func _step_in(u: CombatUnit, t: CombatUnit, p: Vector3, delta: float) -> float:
 	if not _meant.has(u.uid) or absi(int(_meant[u.uid][0]) - tick) > 1:
 		_meant[u.uid] = [tick, Anatomy.struck(sim, u, t, tick)]
 	if u.state_time < float(_begun.get(u.uid, INF)):
-		if not people.begin_blow(u.uid, u.state, layers, _meant[u.uid][1]):
+		if not people.begin_blow(u.uid, u.state, layers, _meant[u.uid][1], u.blow):
 			return NAN                   # not in the picture yet: the next one asks again
 	_begun[u.uid] = u.state_time
 	var arm: Vector3 = people.reach(u.uid, u.state, layers)

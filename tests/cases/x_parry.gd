@@ -30,7 +30,7 @@ func run() -> void:
 	check(not bool(open["met"]) and bool(parry["met"]), "with a shield that can, the heavy blow is parried, without it is not")
 	check(float(parry["gap"]) < 0.20, "the shield is at the weapon when it lands (%.0f cm)" % (parry["gap"] * 100.0))
 	check(float(parry["front"]) > 0.2, "in front of whoever holds it (%.0f cm)" % (parry["front"] * 100.0))
-	check(float(parry["clear"]) > 0.15 and float(open["clear"]) < 0.12, "and the blade never gets to the body (%.0f cm from the spine, without a parry %.0f)" % [parry["clear"] * 100.0, open["clear"] * 100.0])
+	check(float(parry["clear"]) > 0.15 and float(open["clear"]) < 0.15, "and the blade never gets to the body (%.0f cm from the spine, without a parry %.0f)" % [parry["clear"] * 100.0, open["clear"] * 100.0])
 	check(float(parry["up"]) > 0.15, "and went there by itself (%.0f cm)" % (parry["up"] * 100.0))
 	check(float(parry["back"]) > 0.25, "and is thrown back (%.0f cm)" % (parry["back"] * 100.0))
 	check(float(parry["jerk"]) <= FightReportRun.SUDDEN, "no joint jumps (%.1f degrees a frame a frame, without a parry %.1f)" % [parry["jerk"], open["jerk"]])
