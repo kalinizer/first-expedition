@@ -10,11 +10,12 @@ For whoever carries on: another Claude session, or somebody else's Claude. This 
 
 Only one of you works on this branch at a time. Pull before you start, and hand it back with a push that its owner has agreed to.
 
-## Where it stands, 1 January 2027
-- `main` is build 28 (tag `build-28`, 2 January 2027). There is no build 27: the owner's number was taken. It holds build 26 (never published), far fewer cries in a fight, and the one list of everything to build, `docs/BUILD_LIST.md`.
+## Where it stands, 2 January 2027
+- **Build 29** (2 January 2027) has everything on `main` up to its commit: see the end of `docs/BUILD_LIST.md`.
+- Build 28 has the tag `build-28`. There is no build 27: the owner's number was taken. It holds build 26 (never published), far fewer cries in a fight, and the one list of everything to build, `docs/BUILD_LIST.md`.
 - On 2 January the owner asked for all 317 items of that list, pushed batch by batch.
 - **How far that is:** `docs/TRACKER.md` has a row for each of the 317 items: state, evidence, files, test. Change it in the same commit as the code.
-- **New on `main` since build 28 (no build of it yet):** sections A, B, F, G, H, I, K and O of the list for the most part, blows with weight (D), sound (J). One line each in `docs/MECHANICS.md`. Next: bosses (E) and the boss of Floor 10.
+- **New since build 28, all in build 29:** sections A, B, F, G, H, I, K and O of the list for the most part, blows with weight (D), sound (J). One line each in `docs/MECHANICS.md`. The lord of Floor 10 fights by `core/combat/BossMoves.gd`, from what `docs/research/fight_vault.md` measured. On phones a fight can be held upright (Settings, `CombatHUD._stand`). Of the 317 what is left needs the owner or people: see the tracker. Next: peoples and cultures for each world, on the branch `cultures`.
 - Chance has its own stream for each system (`core/rng/SeedManager.gd`): the next free number is 127. Never reuse or renumber one, or every world changes.
 - Still things are carved as text with Sculta (`tools/world/carved/*.sculta`, then `python3 tools/world/carve.py`, see its head): strong outline and large edges there, and grain, wear, moss, dirt, rain and snow from the world shader. Whoever has bones (people, monsters) and what is baked stays with Blender. Look at a piece with `tests/PieceSheet.gd`, at a landmark in the game with `landmark 1` in a `tests/Drive.gd` plan.
 - On `joined` and not in build 25: everybody who is called gets the new kind of figure and a look of their own (`StarLook.born()`), credits in Settings, captions for sounds, a lid that can turn up after Floor 1, and a World page that waits for Floor 10 but for what somebody asked or told.
