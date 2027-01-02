@@ -45,6 +45,7 @@
     "relic_grief_cut": 0.05,
     "facility_upkeep": 10,
     "stipend_per_place": 40,
+    "stipend_most": 480,
     "prize_per_place": 12,
     "renown_star": 40,
     "renown_building": 25,

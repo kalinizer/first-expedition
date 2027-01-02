@@ -266,6 +266,11 @@ func chin(kind: String) -> Vector3:
 	return _lean * Vector3(0, _kind(kind).tall * 0.865, 0)
 
 
+## For a hand that is to be seen on something which is not fitted to the picture, like a wall: how a body standing there is.
+func fitted(at: Vector3) -> Basis:
+	return _stands(at)
+
+
 ## The lean brings a head nearer to the camera than the feet, so near the sides of the picture people would tip outwards like nine-pins.
 ## This turns most of that back, for the place they stand on.
 func _stands(at: Vector3) -> Basis:

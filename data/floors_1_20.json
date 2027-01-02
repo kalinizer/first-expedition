@@ -118,7 +118,7 @@
             {"at_x": 0, "after_clear": true, "spawn": [["goblin", 2], ["slinger", 1]], "side": "front"},
             {"at_x": 0, "after_clear": true, "spawn": [["raider", 1], ["goblin", 2]], "side": "front"}],
           "intro": "Two scouts and a handful of friends. A gentle start, as these things go.",
-          "reward": {"gold": 1500, "gems": 100, "stones": 0, "scrap": 3, "rations": 8, "xp": 150}},
+          "reward": {"gold": 1500, "gems": 100, "stones": 2, "scrap": 3, "rations": 8, "xp": 150}},
     "2": {"name": "The Palisade", "mode": "Annihilation", "hazard": "palisade", "time_limit": 180, "might": 1.22,
           "size": [32, 13], "walls": [{"x": 15.0, "gap": [4.6, 8.4]}], "mud": [[8.5, 10.4, 1.8]],
           "waves": [
@@ -127,13 +127,13 @@
             {"at_x": 17, "spawn": [["goblin", 2]], "side": "rear", "ambush": true},
             {"at_x": 0, "after_clear": true, "spawn": [["shaman", 1], ["raider", 1], ["goblin", 1]], "side": "front"}],
           "intro": "One gap in the wall, bows on the far side. Goblins like a queue.",
-          "reward": {"gold": 2200, "gems": 150, "stones": 1, "scrap": 4, "rations": 10, "xp": 230}},
+          "reward": {"gold": 2200, "gems": 150, "stones": 3, "scrap": 4, "rations": 10, "xp": 230}},
     "3": {"name": "The Chieftain's Pit", "mode": "Boss", "hazard": "boss", "time_limit": 300, "might": 1.07, "eased": {"Hardcore": 0.94, "Unmeasurable": 0.86},
           "size": [26, 16], "walls": [], "mud": [],
           "waves": [
             {"at_x": 0, "spawn": [["chieftain", 1], ["goblin", 2]], "side": "front"}],
           "intro": "The Chieftain carries a town gate as a shield. Someone used to live behind it.",
-          "reward": {"gold": 4000, "gems": 500, "stones": 2, "scrap": 6, "rations": 12, "xp": 420}},
+          "reward": {"gold": 4000, "gems": 500, "stones": 4, "scrap": 6, "rations": 12, "xp": 420}},
     "4": {"name": "The Toll Gate", "mode": "Annihilation", "hazard": "siege", "time_limit": 240, "level": 10, "might": 1.74, "eased": {"Hardcore": 0.92, "Unmeasurable": 0.85},
           "size": [32, 13], "walls": [{"x": 14.5, "gap": [4.4, 8.6]}], "mud": [[8.0, 3.4, 1.7]],
           "waves": [
@@ -142,7 +142,7 @@
             {"at_x": 0, "after_clear": true, "any": [[["shieldbearer", 2], ["firebrand", 1]], [["shieldbearer", 1], ["cutpurse", 2]]], "side": "front"},
             {"at_x": 0, "after_clear": true, "spawn": [["raider", 2, "elite"], ["shieldbearer", 1], ["slinger", 1]], "side": "front"}],
           "intro": "They charge at the gate now. Nobody hits a plank shield from the front twice: go round it.",
-          "reward": {"gold": 3000, "gems": 150, "stones": 4, "scrap": 6, "rations": 12, "xp": 500}},
+          "reward": {"gold": 3000, "gems": 150, "stones": 6, "scrap": 6, "rations": 12, "xp": 500}},
     "5": {"name": "The Night Camp", "titles": ["Horn-Father", "Wolf-Feeder", "Long-Night", "Tent-Burner", "Red-Mantle"], "mode": "Boss", "hazard": "boss", "time_limit": 330, "level": 12, "might": 1.20, "eased": {"Hardcore": 0.95, "Unmeasurable": 0.90},
           "size": [28, 15], "walls": [], "mud": [],
           "waves": [

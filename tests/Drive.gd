@@ -190,6 +190,47 @@ func _step(t: String, gs: Node) -> void:
 				_main.camera.goal_focus = Vector3(on["at"].x, 0, on["at"].y + float(w[1]))
 				_main.camera.snap()
 				await process_frame
+		"wall":                         # wall <n>: the n-th of the squad stands badly hurt with a wall at the left hand, and the camera over them
+			var sim: Variant = gs.session.raid
+			var wall: int = load("res://core/tower/Country.gd").WALL
+			var u: Variant = sim.units[int(w[1])]
+			var best: Vector2 = Vector2.INF
+			for x: int in int(sim.bp.land.size().x):
+				for y: int in int(sim.bp.land.size().y):
+					var c: Vector2 = Vector2(x + 0.5, y + 0.5)
+					if sim.bp.land.at(c) == wall and sim.bp.land.walkable(Vector2i(x, y + 1)) and sim.bp.land.walkable(Vector2i(x, y + 2)) and c.distance_to(u.pos) < best.distance_to(u.pos):
+						best = c
+			u.hp = u.max_hp * 0.2
+			for i: int in 70:
+				u.pos = best + Vector2(0.0, 0.86)
+				u.state = "idle"
+				u.target = -1
+				u.facing = Vector2(1, 0.25).normalized()
+				_main.camera.goal_focus = Vector3(u.pos.x, 0.8, u.pos.y)
+				_main.camera.snap()
+				await process_frame
+			print("STATE ", u.state, " ", u.windup, " ", u.active(), " ", u.ratio())
+			print("WALL ", best, " STANDS ", u.pos)
+		"shoulder":                     # shoulder <a> <b>: nobody is left to fight, and a stands beside b, who is badly hurt
+			var raid: Variant = gs.session.raid
+			var one: Variant = raid.units[int(w[1])]
+			var two: Variant = raid.units[int(w[2])]
+			two.hp = two.max_hp * 0.2
+			var here: Vector2 = two.pos
+			for i: int in 150:
+				for foe: Variant in raid.in_it(1):
+					foe.gone = true
+					foe.leavings += 1
+				two.pos = here
+				one.pos = here + Vector2(-1.2, 0.0)
+				for who: Variant in [one, two]:
+					who.state = "idle"
+					who.target = -1
+					who.facing = Vector2(0.5, 1.0).normalized()
+				_main.camera.goal_focus = Vector3(two.pos.x - 0.4, 0.8, two.pos.y)
+				_main.camera.snap()
+				await process_frame
+			print("OVER ", raid.in_it(1).size(), " ", raid.outcome)
 		"zoom":
 			_main.camera.zoom_by(float(w[1]))
 		"do":

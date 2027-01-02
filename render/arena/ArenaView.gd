@@ -50,6 +50,7 @@ const STOPS: float = 0.013                 # an arm that fast goes on for so lon
 const LOADED: float = 2.9 / 12.0           # the drawing in which the weapon is as far back as it goes, almost
 const LEVEL: Dictionary = {"weapon_swing": true, "low_cut": true, "pole_sweep": true, "back_cut": false}      # blows that go round, and whether from their right
 const QUICK: float = 0.17                # and how long it takes from there to the blow
+const BESIDE: float = 0.62                # metres between two of whom one has a hand on the other's shoulder
 const HOLDS_ON: float = 0.35              # under this share of health they look for something to hold on to
 const KEEPS_EYES: float = 3.4            # metres from a foe within which somebody walks sideways and backwards rather than turn round
 const LIES: float = 0.42                 # when a falling body meets the ground
@@ -2014,6 +2015,9 @@ func _draw_unit(u: CombatUnit, blend: float, delta: float) -> void:
 	var opts: Dictionary = {}
 	var act: String = u.state
 	var look: Vector2 = u.facing
+	var hurt: CombatUnit = _comforts(u) if Motion.on else null
+	if hurt != null:
+		look = _towards(p, hurt, look).rotated(0.6)      # the free hand is the left one
 	if act == "idle" and u.active() and sim.outcome == "" and not u.boss and not NightWatch.quiet(sim):
 		act = "ready"                    # between blows people stay on guard, turned to whoever is closest
 		var foe: CombatUnit = _closest_foe(u)
@@ -2217,6 +2221,17 @@ func _goes_for(u: CombatUnit) -> CombatUnit:
 	return t if t != null and t.active() and not t.hidden else null
 
 
+## Whom this one goes to when it is over: the nearest who is badly hurt, if they themselves are better off. Fighters stand further apart than an arm is long.
+func _comforts(u: CombatUnit) -> CombatUnit:
+	if u.team != 0 or not u.active() or u.state != "idle" or not sim.in_it(1).is_empty():
+		return null
+	var out: CombatUnit = null
+	for o: CombatUnit in sim.in_it(0):
+		if o != u and o.active() and o.state == "idle" and o.ratio() < HOLDS_ON and o.ratio() < u.ratio() and o.pos.distance_to(u.pos) < 1.8 and (out == null or o.pos.distance_to(u.pos) < out.pos.distance_to(u.pos)):
+			out = o
+	return out
+
+
 ## Somebody badly hurt holds on to the wall they stand by, and when it is over to whoever is next to them, or is held.
 func _lays_hand(u: CombatUnit, p: Vector3, opts: Dictionary) -> void:
 	if not Motion.on or not u.active() or not u.state in ["idle", "walk"] or u.windup >= 0.0:
@@ -2238,7 +2253,7 @@ func _lays_hand(u: CombatUnit, p: Vector3, opts: Dictionary) -> void:
 		var way: Vector2 = Vector2.from_angle(PI / 2.0 - yaw - turned)
 		for far: float in [0.35, 0.5, 0.65]:
 			if sim.bp.land.at(u.pos + way * far) == Country.WALL:
-				opts["touches"] = p + way3(way) * (far - 0.05) + Vector3.UP * people.height(u.uid) * 0.68
+				opts["touches"] = p + people.fitted(p) * (way3(way) * (far - 0.05) + Vector3.UP * people.height(u.uid) * 0.68)      # a body is drawn leaning to the eye, a wall is not
 				return
 
 
@@ -2251,6 +2266,12 @@ func _towards(p: Vector3, t: CombatUnit, otherwise: Vector2) -> Vector2:
 ## and out again in their own time. Answers how high the weapon should land: on the part of the body the blow will really hit.
 func _step_in(u: CombatUnit, t: CombatUnit, p: Vector3, delta: float) -> float:
 	var now: Vector2 = _lunge.get(u.uid, Vector2.ZERO)
+	var hurt: CombatUnit = _comforts(u) if t == null and Motion.on else null
+	if hurt != null:
+		var way: Vector3 = (_shown.get(hurt.uid, to3(hurt.pos)) as Vector3) - p
+		var gap: Vector2 = Vector2(way.x, way.z)
+		_lunge[u.uid] = now.lerp(gap.normalized() * maxf(0.0, gap.length() - BESIDE), 1.0 - exp(-delta * 3.0))
+		return NAN
 	if t == null or not Motion.on:
 		if now != Vector2.ZERO:
 			now *= exp(-delta * (BACK_OUT if u.active() and u.state != "walk" else 5.0))

@@ -152,6 +152,11 @@ func _touches() -> void:
 	for i: int in 60:
 		b = _frame("idle", 2.0 + i * F, Vector2.DOWN, Vector3.ZERO, {"touches": wall + Vector3(1.5, 0, 0)})
 	same(b.work.hand, 0.0, "nobody reaches for what is too far away")
+	_new()                               # as in a fight, where bodies lean to the eye and walls do not
+	show.fit_to_pitch(45.0)
+	for i: int in 60:
+		b = _frame("idle", i * F, Vector2.DOWN, Vector3.ZERO, {"touches": at + show.fitted(at) * Vector3(0.55, 1.15, 0.05)})
+	check(b.work.hand > 0.9, "a wall is in reach too when the picture is taken from above")
 
 
 func _gets_up() -> void:

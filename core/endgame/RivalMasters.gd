@@ -34,9 +34,10 @@ static func renown_on(rival: Dictionary, day: int) -> int:
 		+ floorf(d / float(rival["good_week"])) * float(rival["rate"]))
 
 
-## Gold a day for standing at this place on the board. The last place pays nothing.
+## Gold a day for standing at this place on the board. The last place pays nothing, and from the middle
+## up it stays the same: twice that paid for the whole base every morning without anybody going into the Tower (docs/research/economy_75.md).
 static func stipend(rank: int) -> int:
-	return maxi(0, COUNT + 1 - rank) * int(Tables.economy("stipend_per_place"))
+	return mini(maxi(0, COUNT + 1 - rank) * int(Tables.economy("stipend_per_place")), int(Tables.economy("stipend_most")))
 
 
 ## Gems a week for standing there. Even the last place gets something for turning up.
