@@ -119,8 +119,8 @@ func _ready() -> void:
 		below.append(_onward(foot))       # adds the second button, so before the row is made
 	if on and get_viewport_rect().size.x < 900.0:      # side by side the two would take the room of the cards
 		for b: Control in foot:
-			b.custom_minimum_size.y = 44
-		below.append(UiKit.col(foot, 6))
+			b.custom_minimum_size.y = 48
+		below.append(UiKit.col(foot, 4))
 	else:
 		below.append(UiKit.row(foot, 8))
 	var cols: HBoxContainer = UiKit.row([UiKit.grow(UiKit.scroll(people), 1.9), UiKit.hairline(true), UiKit.grow(UiKit.col(below, 8))], 16)
