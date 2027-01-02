@@ -3,6 +3,8 @@ class_name CombatHUD extends Control
 
 const HINT_TOP: float = 48.0           # under the clock; under the boss bar when there is one
 const HINT_TOP_BOSS: float = 62.0
+const UPRIGHT: float = 400.0           # interface units across when the phone is held upright: five people side by side
+const KEYS: float = 92.0               # what the thumb row takes there, as it stands over the people and not beside them
 
 signal settings_requested()
 
@@ -169,6 +171,7 @@ func _ready() -> void:
 	_hint.offset_top = HINT_TOP
 	_hint.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_hint.visible = false
+	_hint.minimum_size_changed.connect(_hint.reset_size)      # a long line measures itself before it knows how wide it may be, and the plate kept that height
 	add_child(_hint)
 	FightLook.dress(self)
 	for state: String in ["normal", "hover"]:      # a green edge while the charge is there
@@ -191,7 +194,8 @@ func open(simulator: CombatSimulator, arena: ArenaView) -> void:
 		_clock.anchor_right = 1.0
 		_clock.offset_right = -72
 		_clock.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	_hint.offset_top = HINT_TOP_BOSS if _boss.visible else HINT_TOP
+	_stand()
+	get_viewport().size_changed.connect(_stand)
 	if Explore.on(sim):
 		_rooms = LandMap.new()
 		_rooms.sim = sim
@@ -281,11 +285,45 @@ func _card(u: CombatUnit) -> void:
 				old.queue_free()
 	var c: SquadCard = SquadCard.new()
 	c.unit = u
-	c.wide = clampf((get_viewport_rect().size.x - 318.0) / 5.0, 80.0, 104.0)
+	c.wide = _card_wide()
 	c.pressed.connect(_focus.bind(u))
 	_cards.add_child(c)
 	if at >= 0:
 		_cards.move_child(c, at)
+
+
+func _card_wide() -> float:
+	var across: float = get_viewport_rect().size.x
+	return (across - 44.0) / 5.0 if _is_tall() else clampf((across - 318.0) / 5.0, 80.0, 104.0)
+
+
+func _is_tall() -> bool:
+	var s: Vector2 = get_viewport_rect().size
+	return s.y > s.x
+
+
+## Upright everything a thumb needs lies at the bottom: the people, and the orders right over them. What is only read goes to the top.
+func _stand() -> void:
+	var tall: bool = _is_tall()
+	_right.offset_bottom = -12.0 - (SquadCard.TALL + 12.0 if tall else 0.0)
+	_boss.anchor_left = 0.0 if tall else 0.24
+	_boss.anchor_right = 1.0 if tall else 0.76
+	_boss.offset_left = 14.0 if tall else 0.0
+	_boss.offset_right = -14.0 if tall else 0.0
+	_boss.offset_top = 64.0 if tall else 8.0
+	_hint.offset_top = (HINT_TOP_BOSS if _boss.visible else HINT_TOP) + (54.0 if tall else 0.0)
+	_speed.offset_top = 136.0 if tall else 76.0
+	_speed.offset_bottom = _speed.offset_top + 48.0
+	if _boss.visible or tall:
+		_clock.anchor_left = 1.0
+		_clock.anchor_right = 1.0
+		_clock.offset_right = -136.0 if tall else -72.0
+		_clock.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	for c: SquadCard in _cards.get_children():
+		c.wide = _card_wide()
+		c.custom_minimum_size.x = c.wide
+	view.keys_room = KEYS if tall else 0.0
+	view.head_room = 56.0 if tall else 0.0
 
 
 func _reserve_row() -> HBoxContainer:
@@ -385,7 +423,7 @@ func _show_parley() -> void:
 	if _rooms != null:
 		_rooms.visible = false
 	if _parley.get_rect().end.y > size.y - 4.0:      # a long list on a low screen: wider, so that fewer lines wrap
-		(_parley.get_child(0) as Control).custom_minimum_size.x = 470
+		(_parley.get_child(0) as Control).custom_minimum_size.x = minf(470.0, size.x - 56.0)
 	_cards.visible = _parley.get_rect().end.y < _cards.position.y      # on a small screen it stands where they were, for as long as nobody strikes
 
 

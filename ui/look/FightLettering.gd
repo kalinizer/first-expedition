@@ -150,7 +150,7 @@ func _line_box(c: TacticalSwipeOverlay) -> Rect2:
 		line["wide"] = float(line["name"]) + UiKit.font("body").get_string_size(line["text"], HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.pt(15)).x
 	var home: Rect2 = (c.get_parent() as Control).get_global_rect() if c.get_parent() is Control else Rect2(Vector2.ZERO, c.size)
 	var x: float = home.position.x + 12.0
-	return Rect2(x, home.end.y - 12.0 - SquadCard.TALL - 12.0 - LINE_TALL, minf(float(line["wide"]) + 18.0, minf(home.end.x - 12.0, float(line.get("until", INF))) - x), LINE_TALL)
+	return Rect2(x, home.end.y - 12.0 - SquadCard.TALL - 12.0 - LINE_TALL - (CombatHUD.KEYS + 12.0 if home.size.y > home.size.x else 0.0), minf(float(line["wide"]) + 18.0, minf(home.end.x - 12.0, float(line.get("until", INF))) - x), LINE_TALL)
 
 
 func _draw_line(c: TacticalSwipeOverlay) -> void:

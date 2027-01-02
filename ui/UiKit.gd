@@ -42,6 +42,7 @@ static var large: bool = false
 ## Off in the test suite, where a layout is measured at rest, and for people who asked for less motion.
 static var motion: bool = true
 ## "Left-handed" in Settings: what the thumbs use changes sides. See sided().
+static var upright: bool = false          # fights are held upright, in one hand; everything else stays as it was
 static var left_handed: bool = false
 
 static var _theme: Theme

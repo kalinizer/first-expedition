@@ -18,6 +18,7 @@ const TALL_BOSS: float = 4.7
 const WIDER: float = 1.03                 # how much farther back the camera stands than the closest frame that fits
 const NEAREST: float = 14.5              # people are 110 pixels tall here on a 720 line screen
 const FARTHEST: float = 27.0
+const UPRIGHT_FAR: float = 1.45           # held upright the field is narrow: the camera may stand so much farther back
 const PINCH: Vector2 = Vector2(0.55, 1.5)
 const WIDE_OWN: float = 1.15             # how far apart two of the squad are drawn, side by side, in metres
 const WIDE_FOE: float = 0.95
@@ -30,6 +31,7 @@ const APART_MAX: float = 0.55
 const PLATE: Vector2 = Vector2(36, 21)   # a hero's plate, name and bar, in interface units
 const PLATE_FOE: Vector2 = Vector2(24, 5)
 const SWUNG: float = 8.0 / 12.0          # and where that animation ends
+const LEAPS: float = 2.6                  # metres a boss gets off the ground
 const LANDS: float = 4.0 / 12.0          # the frame of a swing that touches, in seconds of the drawn animation
 const SLIDE: float = 0.55                 # metres a body goes on in the direction of the last blow
 const KNEEL_POSE: float = 0.40
@@ -115,6 +117,8 @@ var _boss_thin: float = 0.0         # how far the boss has dimmed while he hides
 var _breath: float = 0.0            # paces embers, dust and smoke
 var hint_room: float = 0.0          # interface units the hint takes under the top line; the HUD sets it
 var foot_room: float = 0.0          # and what a line over the cards takes, see SalinHud
+var keys_room: float = 0.0          # upright: the orders stand over the cards and not beside them, see CombatHUD._stand
+var head_room: float = 0.0          # and the boss bar under the clock
 var side_room: float = 0.0          # and what many words take on the right, beyond the orders
 var salin: SalinShadows = null      # only while Salin is on
 var orders_given: int = 0           # arrows and flares so far, so the HUD knows when its first hint is no longer needed
@@ -649,6 +653,8 @@ func _react(e: Dictionary) -> void:
 			if bool(e.get("blow", false)):    # leaps, rain, breath and whatever is thrown have their own
 				_heavy[u.uid] = [float(e["remaining_time"]), float(e["remaining_time"]), -1.0]
 				_stopped.erase(u.uid)         # a swing that was blocked before this one has nothing to say about it
+				if str(e.get("swing", "")) != "":
+					people.begin_blow(u.uid, "chop", ModularSpriteAssembler.monster_layers(MonsterFactory.row(u.kind).get("layers", [])), "", str(e["swing"]))
 		"hit":
 			_thrown_back(sim.unit(int(e["uid"])), sim.unit(int(e["by"])), float(e["amount"]), str(e.get("part", "")))
 			var again: bool = _age - float(_struck.get(u.uid, -1.0)) < 0.25      # five people on one goblin must not turn it into light
@@ -1348,11 +1354,11 @@ func _aim_camera(delta: float) -> void:
 			var stands: Vector2 = Vector2(p.x, p.y * tilt)
 			box = box.merge(Rect2(stands - Vector2(0.6, TALL), Vector2(1.2 + orders, TALL)))
 	# Top and bottom of the free part of the screen, as shares of its height
-	var top: float = ((TOP_ROOM_BOSS if boss else TOP_ROOM) + hint_room) / shape.y
-	var bottom: float = 1.0 - (SquadCard.TALL + 24.0 + foot_room) / shape.y
+	var top: float = ((TOP_ROOM_BOSS if boss else TOP_ROOM) + hint_room + head_room) / shape.y
+	var bottom: float = 1.0 - (SquadCard.TALL + 24.0 + foot_room + keys_room) / shape.y
 	var wide: float = (box.size.x / 2.0 + 1.3) / (half * shape.x / shape.y * 0.90)
 	var deep: float = (box.size.y / 2.0 + 0.35) / (half * (bottom - top))
-	var distance: float = clampf(maxf(wide, deep) * WIDER, NEAREST + (1.6 if boss else 0.0), FARTHEST + (4.0 if boss else 0.0)) * _zoom
+	var distance: float = clampf(maxf(wide, deep) * WIDER, NEAREST + (1.6 if boss else 0.0), (FARTHEST + (4.0 if boss else 0.0)) * (UPRIGHT_FAR if shape.y > shape.x else 1.0)) * _zoom
 	distance = clampf(distance, camera.min_distance, camera.max_distance)
 	var middle: float = (0.5 - (top + bottom) / 2.0) * 2.0 * half * distance
 	camera.limits = roam(sim.bp.size, distance, half, shape.x / shape.y)
@@ -1835,7 +1841,7 @@ func _draw_field(delta: float, pace: float) -> void:
 			var way: float = (t["dir"] as Vector2).angle() if line else owner.pos.angle_to_point(hits) if owner.pos.distance_to(hits) > 0.3 else owner.facing.angle()
 			marks.ink(to3(hits), (float(t["width"]) * 1.1 if line else float(t["radius"]) * 1.22), way, Color("8a0f22"), 0.25 + 0.75 * (1.0 - float(t["left"]) / last))
 		if owner != null:
-			fx.hold(Fx.GLOW, to3(owner.pos, 2.4), Vector2.ONE * (2.0 + 2.6 * fill), Color("ff3d4f", 0.25 + 0.5 * fill), 0.0)
+			fx.hold(Fx.GLOW, (_shown.get(owner.uid, to3(owner.pos)) as Vector3) + Vector3(0, 2.4, 0), Vector2.ONE * (2.0 + 2.6 * fill), Color("ff3d4f", 0.25 + 0.5 * fill), 0.0)
 	for d: Dictionary in sim.drops:
 		if not d["taken"]:
 			_weapon_on_ground(to3(d["at"], _hop(d["at"])), _look_of(d["hero"]), Color("fbbf24"))
@@ -1988,6 +1994,8 @@ func _draw_unit(u: CombatUnit, blend: float, delta: float) -> void:
 	if u.dead and not u.boss:
 		var gone: float = clampf(u.state_time / LIES, 0.0, 1.0)
 		p += to3((_blow.get(u.uid, -u.facing) as Vector2) * SLIDE * (1.0 - (1.0 - gone) * (1.0 - gone)))
+	if u.boss:
+		p = _in_the_air(u, p)
 	p = people.place_of(u.uid, p, delta)
 	var bearer: CombatUnit = Carry.arms(sim, u) if u.dead and u.team == 0 and u.hero != null else null
 	if bearer != null:                   # across both arms of whoever brings them home
@@ -2412,6 +2420,17 @@ static func swing_time(since: float, left: float) -> float:
 
 ## Where in its animation a heavy blow is, or -1. The rules warn of it for a second and a half and are done with the swing long before that:
 ## the weapon goes up, hangs there, and comes down when it hurts.
+## A boss who leaps, see BossMoves: for the last part of the telegraph he is on his way through the air.
+func _in_the_air(u: CombatUnit, p: Vector3) -> Vector3:
+	for t: Dictionary in sim.telegraphs:
+		if t["uid"] == u.uid and t.has("leap"):
+			var left: float = maxf(0.0, float(t["left"]) - _ahead())
+			if left < float(t["leap"]):
+				var k: float = 1.0 - left / float(t["leap"])
+				return p.lerp(to3(t["at"]), k) + Vector3(0, sin(PI * k) * LEAPS, 0)
+	return p
+
+
 func _heavy_time(u: CombatUnit, held: bool, delta: float) -> float:
 	if not _heavy.has(u.uid):
 		return -1.0

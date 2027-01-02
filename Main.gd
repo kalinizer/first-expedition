@@ -111,8 +111,11 @@ func _fit_window() -> void:
 		factor = dpi / 160.0
 		if w.size.y / factor > 700.0:      # tablets are held further away
 			factor *= 1.35
-	# Never let the layout get smaller than it was drawn for
-	factor = clampf(factor, 0.5, minf(w.size.y / 360.0, w.size.x / 740.0))
+	# Never let the layout get smaller than it was drawn for. Held upright it is as wide as five people and their keys
+	if w.size.y > w.size.x and arena != null:
+		factor = minf(factor, w.size.x / CombatHUD.UPRIGHT) if OS.has_feature("mobile") else w.size.x / CombatHUD.UPRIGHT
+	else:
+		factor = clampf(factor, 0.5, minf(w.size.y / 360.0, w.size.x / 740.0))
 	w.content_scale_factor = maxf(factor, 0.5)
 	if root_control != null and OS.has_feature("mobile"):
 		var safe: Rect2i = DisplayServer.get_display_safe_area()
@@ -744,6 +747,7 @@ func _enter_tower() -> void:
 	arena = ArenaView.new()
 	add_child(arena)
 	swipe.view = arena
+	_hold_it(UiKit.upright)
 	arena.open(GameState.session.raid, camera, swipe)
 	combat_hud = CombatHUD.new()
 	root_control.add_child(combat_hud)
@@ -753,6 +757,13 @@ func _enter_tower() -> void:
 	swipe.keep_clear = combat_hud.covered
 	combat_hud.settings_requested.connect(func() -> void: root_control.add_child(SettingsOverlay.new()))
 	_ending = -1.0
+
+
+## Fights may be held upright, see Settings. The base and its pages are made to lie on their side.
+func _hold_it(upright: bool) -> void:
+	if OS.has_feature("mobile"):
+		DisplayServer.screen_set_orientation(DisplayServer.SCREEN_SENSOR_PORTRAIT if upright else DisplayServer.SCREEN_SENSOR_LANDSCAPE)
+	_fit_window()
 
 
 func _leave_tower() -> void:
@@ -768,6 +779,7 @@ func _leave_tower() -> void:
 	arena = null
 	swipe = null
 	combat_hud = null
+	_hold_it(false)
 	_enter_base()
 
 

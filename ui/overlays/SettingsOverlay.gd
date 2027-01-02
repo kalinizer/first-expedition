@@ -35,6 +35,10 @@ func _ready() -> void:
 	left.add_child(_switch("Left-handed", func() -> bool: return UiKit.left_handed, func() -> void:
 		UiKit.set_left_handed(not UiKit.left_handed)
 		_save("left_handed", UiKit.left_handed), "hand", "hand"))
+	if OS.has_feature("mobile"):         # a window on a desk already has the shape somebody gave it
+		left.add_child(_switch("Fights upright, one hand", func() -> bool: return UiKit.upright, func() -> void:
+			UiKit.upright = not UiKit.upright
+			_save("upright", UiKit.upright), "hand", "hand"))
 	left.add_child(_switch("Larger text", func() -> bool: return UiKit.large, func() -> void:
 		UiKit.set_large(not UiKit.large)
 		_save("large_text", UiKit.large), "eye", "eye"))
@@ -161,6 +165,7 @@ static func load_client() -> void:
 	UiKit.set_large(bool(c.get_value("client", "large_text", UiKit.large)))
 	GameState.slow_for_news = bool(c.get_value("client", "slow_for_news", GameState.slow_for_news))
 	MasterCamera.shaking = bool(c.get_value("client", "shake", MasterCamera.shaking))
+	UiKit.upright = bool(c.get_value("client", "upright", UiKit.upright))
 	Buzz.on = bool(c.get_value("client", "vibration", Buzz.on))
 	Captions.on = bool(c.get_value("client", "captions", false))
 	ArenaView.numbers = bool(c.get_value("client", "fight_numbers", true))
