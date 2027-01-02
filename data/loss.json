@@ -268,6 +268,12 @@
   "line": "{who} blames you for {dead}, and shows you the order.",
   "held": "Holds {dead} against you. {order}"
  },
+ "film": {
+  "came": "{who} came out of the light and asked where this was.",
+  "told": "The first thing you told them: {what}",
+  "after": "{who}'s bed was made the next morning, and nobody slept in it.",
+  "meant": "{who} had meant to do something the next day."
+ },
  "toll": {
   "points": {"saw_die": 1.0, "left": 1.5, "taken": 1.5, "last_time": 3.0, "wounded": 0.5, "came_back": 1.5, "too_late": 1.0, "taught_by": 1.0, "lost_pupil": 1.0, "settled": 1.0, "wish_broken": 0.5, "kept_from": 0.5},
   "mark": 0.5,

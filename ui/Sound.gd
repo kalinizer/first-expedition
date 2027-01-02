@@ -29,10 +29,11 @@ const STEP_BACK: float = -9.0
 const RETURNS: int = 4000               # milliseconds the music takes to be itself again after it was held
 
 static var muted: bool = false         # switched on by tests and scripts, never saved
-static var levels: Dictionary = {"music": 0.7, "effects": 0.8}   # 0 to 1, as the sliders show them
+static var levels: Dictionary = {"music": 0.7, "effects": 0.8, "voices": 0.8, "around": 0.8}   # 0 to 1, as the sliders show them
 static var mute: bool = false          # the player's own switch
 static var settings_path: String = SETTINGS
 static var thinned: float = 0.0        # see thin()
+const FROM_MOUTHS: Array[String] = ["breath_m", "breath_w", "hurt", "hurt_w", "roar"]
 static var behind: bool = false        # what is played now comes from the other side of a wall
 static var silent: bool = false        # see silence()
 static var _pool: Array[AudioStreamPlayer] = []
@@ -59,14 +60,14 @@ static func setup(host: Node) -> void:
 		_pool.append(p)
 	for name: String in LOOPS:
 		var p: AudioStreamPlayer = AudioStreamPlayer.new()
-		p.bus = "Music" if MUSIC.has(name) else "Effects"
+		p.bus = "Music" if MUSIC.has(name) else "Around"
 		p.volume_db = SILENT
 		host.add_child(p)
 		_loops[name] = {"player": p, "goal": 0.0, "on": false}
 
 
 static func _buses() -> void:
-	for name: String in ["Music", "Effects", "Behind"]:
+	for name: String in ["Music", "Effects", "Voices", "Around", "Behind"]:
 		if AudioServer.get_bus_index(name) < 0:
 			AudioServer.add_bus()
 			AudioServer.set_bus_name(AudioServer.bus_count - 1, name)
@@ -127,7 +128,7 @@ static func silence(on: bool) -> void:
 
 ## The sliders are squared: half way sounds about half as loud.
 static func _apply() -> void:
-	for pair: Array in [["Music", "music"], ["Effects", "effects"]]:
+	for pair: Array in [["Music", "music"], ["Effects", "effects"], ["Voices", "voices"], ["Around", "around"]]:
 		var i: int = AudioServer.get_bus_index(pair[0])
 		if i >= 0:
 			AudioServer.set_bus_volume_db(i, linear_to_db(maxf(0.0001, pow(float(levels[pair[1]]), 2.0))))
@@ -150,7 +151,7 @@ static func play(sound: String, volume_db: float = 0.0, pitch: float = 1.0, leas
 	if p == null:
 		return                                # everything sounding matters more
 	p.set_meta("rank", mine)
-	p.bus = "Behind" if behind else "Effects"
+	p.bus = "Behind" if behind else "Voices" if FROM_MOUTHS.has(sound) else "Effects"
 	p.stream = load("res://assets/audio/%s.wav" % pick(sound))
 	p.volume_db = volume_db - 4.0
 	p.pitch_scale = pitch * (1.0 if sound.begins_with("star_") or sound.begins_with("tune_") or STEADY.has(sound) else randf_range(0.96, 1.04))

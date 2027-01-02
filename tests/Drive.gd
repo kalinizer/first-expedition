@@ -200,6 +200,9 @@ func _step(t: String, gs: Node) -> void:
 			load("res://core/tower/Twists.gd").set("asked", "" if w[1] == "none" else w[1])
 			load("res://core/tower/Twists.gd").set("resting", w[1] == "none")
 			if w.size() > 2:         # twist bell 6: and up they go
+				if w[1] == "none":       # everybody goes
+					load("res://tests/cases/TestCase.gd").new().call("calm", gs.session)
+					gs.session.bonds.ties.clear()
 				print("  ", gs.start_expedition(int(w[2]), load("res://tests/cases/TestCase.gd").call("ids", gs.session), gs.session.heroes[0].hero_id))
 				_main.call("_leave_base")
 				_main.call("_through_the_door")
@@ -227,6 +230,9 @@ func _step(t: String, gs: Node) -> void:
 			_page.layer = 90
 			root.add_child(_page)
 			_page.add_child(load(w[1]).make(int(w[2])))
+			await _frames(3)
+		"push":                         # the same through Main, as in the game: push res://ui/overlays/LostPage.gd
+			_main._push(load(w[1]).new())
 			await _frames(3)
 		"beside":                       # puts the squad so many metres before what is wrong with this floor: beside at 6
 			load("res://tests/TwistTrialRun.gd").call("beside", gs.session.raid, w[1], float(w[2]))

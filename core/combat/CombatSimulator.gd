@@ -844,6 +844,7 @@ func _step() -> void:
 	HandOver.tick(self)
 	Marks.tick(self, dt)
 	Trace.tick(self, dt)
+	Above.tick(self, dt)
 	Explore.tick(self, dt)
 	Ground.tick(self)
 	OtherStair.tick(self)

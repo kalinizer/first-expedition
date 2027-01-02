@@ -55,7 +55,7 @@ func refresh(s: GameSession) -> void:
 			k.box(foot + Vector3(side * (wide * (WIDE + 0.08) / 2.0 + 0.04), 0, -0.02), Vector3(0.12, tall + 0.16, 0.12), "logs")
 		for i: int in all[house].size():
 			var at: Vector3 = foot + Vector3((i % wide - (wide - 1) / 2.0) * (WIDE + 0.08), tall - HIGH / 2.0 - (i / wide) * (HIGH + 0.07), 0)
-			k.box(at - Vector3(0, HIGH / 2.0, 0), Vector3(WIDE, HIGH, 0.07), "planks_old" if all[house][i][1] else "planks")
+			k.box(at - Vector3(0, HIGH / 2.0, 0), Vector3(WIDE, HIGH, 0.07), "planks_dark" if all[house][i][1] else "planks")
 			var l: Label3D = Label3D.new()
 			l.text = all[house][i][0]
 			l.font = UiKit.font("strong")

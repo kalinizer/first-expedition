@@ -98,6 +98,8 @@ var _hops: Array[Dictionary] = []   # {at, t, w}: a heavy blow near by, small th
 var _zoom: float = 1.0              # what the player pinched, on top of the automatic framing
 var _set_distance: float = 0.0
 var _graves: Graves
+var _drawn: Dictionary = {}           # uid of each of yours whose last moment has been kept, see LastBlow
+var _hushed: float = 0.0              # how low the light is while something walks over them, see Above
 var beside: Array = []                # [uid of a friend, uid of the one they are losing]: seen from there and nowhere else, see RewatchHUD
 var _age: float = 0.0
 var _scared: float = -1.0
@@ -491,10 +493,22 @@ var steps_felt: int = 0              # heavy feet that shook the ground in this 
 var _killer_until: float = 0.0
 
 
+## One picture of each of yours who falls, the moment it happens. Not of a fight that is only looked at, and not of practice.
+func _draw_the_dead(s: CombatSimulator) -> void:
+	if s.replaying or s.mock:
+		return
+	for u: CombatUnit in s.units:
+		if u.hero != null and u.team == 0 and u.dead and not _drawn.has(u.uid):
+			_drawn[u.uid] = true
+			if u.state_time < 1.0:
+				LastBlow.take(camera, to3(u.pos), GameState.session.root, u.hero.hero_id)
+
+
 func _on_tick(s: CombatSimulator) -> void:
 	if s != sim:
 		return
 	_since_tick = 0.0
+	_draw_the_dead(s)
 	weight.watch(s)
 	for e: Dictionary in s.events:
 		Soundscape.around(s, e)
@@ -752,6 +766,20 @@ func _react(e: Dictionary) -> void:
 		"knee":
 			_dust(u.pos, 5, 0.7, 0.7)
 			Sound.play("fall", -4.0, 1.2)
+		"above":                                 # four steps, each nearer and then past them, and what they shake loose
+			var step: int = int(e["step"])
+			var loud: float = [0.0, 0.55, 0.8, 1.0, 0.7][step]
+			Sound.play("thud", -14.0 + 14.0 * loud, 0.42)
+			camera.shake = maxf(camera.shake, 0.55 * loud)
+			_hushed = 1.0
+			for i: int in 7:
+				var from: Vector3 = to3(u.pos, 3.4) + Vector3(randf_range(-4.5, 4.5), randf_range(0.0, 1.0), randf_range(-3.0, 2.5))
+				fx.play(Fx.SMOKE, from, Vector2.ONE * randf_range(0.25, 0.6), Color("8a7d70", 0.75), randf_range(0.8, 1.3), 1.0, "face", 0.0, Vector3(0, -2.4, 0), randf_range(0.0, 0.25))
+			if step == 1:
+				overlay.say(u.uid, "Nobody move.", Color("f3e7cf"), 2)
+			elif step == 4:
+				var those: Array[CombatUnit] = sim.living(0)
+				overlay.say(those.back().uid, "It went past. Do not ask me what it was.", Color("f3e7cf"), 2)
 		"collar":
 			var by: CombatUnit = sim.unit(int(e["by"]))
 			_lurches[by.uid] = 0.45
@@ -1675,7 +1703,8 @@ func _process(delta: float) -> void:
 	# The haze starts behind the field at any zoom
 	place.env.fog_depth_begin = camera.distance + 5.0
 	place.env.fog_depth_end = camera.distance + 25.0
-	place.set_flicker(1.0 + 0.07 * sin(_age * 9.0) + 0.05 * sin(_age * 23.0))
+	_hushed = move_toward(_hushed, 1.0 if Above.on(sim) else 0.0, delta * 1.6)
+	place.set_flicker((1.0 - 0.62 * _hushed) * (1.0 + 0.07 * sin(_age * 9.0) + 0.05 * sin(_age * 23.0)))
 	if _scared >= 0.0 and _scared < 9.0:
 		_scared += delta
 		place.move_crows(_scared)
@@ -2068,6 +2097,10 @@ func _draw_unit(u: CombatUnit, blend: float, delta: float) -> void:
 			opts["eyes"] = atan2(there.x, there.y)
 	if u.team == 0 and u.active() and u.hero != null and not opts.has("mood"):
 		feelings.face(u.uid, act, u.pos, u.ratio(), u.wind / 100.0, u.panic > 0.0, sim.outcome == "clear", sim.units.any(func(a: CombatUnit) -> bool: return a.team == 0 and a.dead), opts)
+		if u.active() and float(u.special_cd.get("hush", 0.0)) > 0.0:
+			opts["mood"] = "shocked"
+			opts["eyes"] = 0.0
+			opts["up"] = 0.8
 	if _blows.has(u.uid):
 		opts["blow"] = _blows[u.uid][0]
 		opts["part"] = _blows[u.uid][1]

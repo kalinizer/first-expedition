@@ -36,8 +36,10 @@ static func piece(k: LiveFigures.Kind, called: String, weapon: String, tip: Vect
 			out = _ribbon(out, k, weapon, tip)
 		"band":
 			out = _armband(out, k, worn)
+		"odd_scarf", "odd_roll", "odd_plume", "odd_sash", "odd_sleeve":
+			out = _odd(out, k, worn, called)
 	if fine and not out.is_empty():          # B 2 in star_fight: R says linen, the colour of whoever had it, or a scar
-		var ink: Color = Color(({"keep": 1.5, "band": 1.5, "scar": 2.5}.get(called, 0.5)) / 16.0, 0.0, 2.5 / 16.0)
+		var ink: Color = Color(({"keep": 1.5, "band": 1.5, "scar": 2.5}.get(called, 1.5 if called.begins_with("odd_") else 0.5)) / 16.0, 0.0, 2.5 / 16.0)
 		var colors: PackedColorArray = out[Mesh.ARRAY_COLOR]
 		colors.fill(ink)
 		out[Mesh.ARRAY_COLOR] = colors
@@ -157,6 +159,56 @@ static func _scar(all: Array, k: LiveFigures.Kind, face: Array, both: Array) -> 
 		if i > 0:
 			index.append_array([2 * i - 2, 2 * i - 1, 2 * i, 2 * i, 2 * i - 1, 2 * i + 1])
 	return _add(all, pts, [], index, Color(1.0 / 16.0, 1.0 / 16.0, 0.0), _bone(k, "head"))
+
+
+## The one thing somebody has that nobody beside them has, large enough to be told from where the Master looks down. See Carriage.odd.
+static func _odd(all: Array, k: LiveFigures.Kind, worn: Array, what: String) -> Array:
+	match what:
+		"odd_scarf":                         # wound twice, its ends down the back
+			var neck: Vector3 = _at(k, "neck_01")
+			var chest: int = _bone(k, "spine_03")
+			all = _hoop(all, neck + Vector3(0, 0.030, 0.004), Vector3(0.10, 1, -0.12).normalized(), Vector2(0.088, 0.090), 0.062, KEEP, chest)
+			all = _hoop(all, neck + Vector3(0, -0.012, 0.006), Vector3(-0.10, 1, -0.18).normalized(), Vector2(0.118, 0.112), 0.066, KEEP, chest)
+			return _ends(all, neck + Vector3(0.05, 0.0, -0.115), Vector3(0.12, -1, -0.30).normalized(), Vector3(0, 0, -1), 0.46, chest)
+		"odd_roll":                          # a blanket, rolled and carried across the back
+			var back: Vector3 = _at(k, "spine_03")
+			var deep: float = _fit(k, worn, _bone(k, "spine_03"), back, Vector3.UP, 0.12).y
+			for i: int in 5:
+				all = _hoop(all, back + Vector3((i - 2) * 0.094, 0.075, -minf(deep, 0.17) - 0.055), Vector3.RIGHT, Vector2.ONE * (0.082 if i % 2 == 0 else 0.074), 0.098, KEEP, _bone(k, "spine_03"))
+			return all
+		"odd_plume":                         # two long feathers behind the ear
+			var head: Vector3 = _at(k, "head")
+			for f: Array in [[Vector3(-0.35, 1, -0.55), 0.30], [Vector3(-0.60, 0.8, -0.60), 0.24]]:
+				var way: Vector3 = (f[0] as Vector3).normalized()
+				var wide: Vector3 = way.cross(Vector3(0.9, 0.2, 0.3)).normalized()
+				var from: Vector3 = head + Vector3(-0.088, 0.095, -0.015)
+				var pts: PackedVector3Array = []
+				var index: PackedInt32Array = []
+				for i: int in 5:
+					var half: float = [0.006, 0.026, 0.032, 0.024, 0.003][i]
+					var at: Vector3 = from + way * float(f[1]) * i / 4.0 + Vector3(0, -0.05, -0.03) * pow(i / 4.0, 2.0)
+					pts.append_array([at - wide * half, at + wide * half])
+					if i > 0:
+						index.append_array([2 * i - 2, 2 * i - 1, 2 * i, 2 * i, 2 * i - 1, 2 * i + 1])
+				all = _add(all, pts, [], index, Color(1.0 / 16.0, 0.0, KEEP), _bone(k, "head"))
+			return all
+		"odd_sash":                          # broad round the waist, and long at the side
+			var low: int = _bone(k, "spine_01")
+			var waist: Vector3 = _at(k, "spine_01") + Vector3(0, 0.02, 0)
+			var r: Vector2 = _fit(k, worn, low, waist, Vector3.UP, 0.12).min(Vector2(0.20, 0.17))
+			all = _hoop(all, waist, Vector3(0.10, 1, 0).normalized(), r, 0.115, KEEP, low)
+			return _ends(all, waist + Vector3(r.x * 0.72, -0.03, r.y * 0.72), Vector3(0.10, -1, 0.10).normalized(), Vector3(0, 0, 1), 0.52, _bone(k, "pelvis"))
+		"odd_sleeve":                        # cloth wound round the whole of one upper arm
+			return _dyed(_wound(all, k, worn, "upperarm_r", "lowerarm_r", [0.34, 0.46, 0.58, 0.70], 0.058))
+	return all
+
+
+static func _dyed(a: Array) -> Array:
+	var c: PackedColorArray = a[Mesh.ARRAY_COLOR]
+	for i: int in c.size():
+		c[i].b = KEEP
+	a[Mesh.ARRAY_COLOR] = c
+	return a
 
 
 ## Armour that was somebody's: round the arm.

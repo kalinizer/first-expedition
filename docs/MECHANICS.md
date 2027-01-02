@@ -124,3 +124,12 @@ From one round of searching the web on 31 December 2026. These are reports and p
 - **`render/arena/Graves.gd`**: stones where somebody fell on an earlier visit (`trodden["fell"]`); the first one near says the name.
 - **`render/citadel/NamePlates.gd`**: who sleeps in the barracks and the Quarters, on boards. A dead one's stays as long as their bed.
 - **The last moment**: `Rewatch.end` keeps who fell, when, and which friend was near. `GameState.skip_replay` runs the fight up to three seconds before without drawing it.
+
+## What friends who test it get (items 6, 19, 96, 234, 235, 236, 289, 303)
+- **`core/combat/Above.gd`**: once, on the very first climb and between two fights, something heavy walks overhead and everybody stops. Its state lies in `sim.mind`, never in `sim.tour` (whose keys mean exploring).
+- **`Carriage.odd`**: one odd thing for life (scarf, roll, plume, sash, sleeve) in a colour of its own, unless they carry something of a dead friend.
+- **`core/ai/LifeStory.gd`, `ui/overlays/LifeFilm.gd`**: the scenes of a life are kept with the dead and shown at the places where they were. `CitadelCrowd.shade` is who stands there.
+- **`ui/parts/LastBlow.gd`**: when somebody falls a second camera takes one picture from near, without the HUD. It is kept small beside the save (60 at most) and drawn as pencil by `pencil.gdshader`.
+- **`GameSession.fight_from`**: on from any moment of a fight that is being watched, as practice. Not on a server, which counts a fight from its first step.
+- **`ui/overlays/FourQuestions.gd`** after twenty minutes at home, once, kept on the device. **`core/world/DayTwelve.gd`**: a start with eight people, offered only where no save exists.
+- **Build number**: `config/version` in `project.godot` is what a report and the server's greeting say. Raise it together with `version/code` in the export presets (`x_testers` checks it).

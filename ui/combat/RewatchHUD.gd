@@ -3,6 +3,7 @@ class_name RewatchHUD extends Control
 ## It gives no orders. See Rewatch.
 
 signal closed()
+signal fight_asked()                 # to go on from here oneself
 signal last_asked()                  # the last seconds of the one who fell
 
 var sim: CombatSimulator
@@ -15,6 +16,7 @@ var _paces: Dictionary = {}            # speed -> its button, 0 is standing stil
 var _seen: int = 0
 var arena: ArenaView
 var _row: Control
+var _on: Button
 var moment: Dictionary = {}            # Rewatch.last_fall while it is being looked at from beside a friend
 var _after: float = 0.0                # seconds since
 
@@ -59,6 +61,11 @@ func _ready() -> void:
 		var last: Button = UiKit.button("%s's last moment" % str(fall["name"]).get_slice(" ", 0), "", func() -> void: last_asked.emit())
 		last.custom_minimum_size = Vector2(0, 44)
 		lines.insert(1, last)
+	var on: Button = UiKit.button("Fight on from here", "", func() -> void: fight_asked.emit())
+	on.custom_minimum_size = Vector2(0, 44)
+	lines.insert(lines.size() - 1, on)
+	_on = on
+	on.visible = GameState.link == null
 	_bar.add_child(UiKit.col(lines, 6))
 	_bar.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	_bar.grow_horizontal = Control.GROW_DIRECTION_BEGIN
@@ -84,6 +91,7 @@ func _beside() -> void:
 	arena.camera.snap()
 	_cards.visible = false
 	_row.visible = false
+	_on.visible = false
 	_said.text = "As %s saw it" % friend.label.get_slice(" ", 0)
 
 
@@ -103,6 +111,7 @@ func _stay(delta: float) -> void:
 		moment = {}
 		_cards.visible = true
 		_row.visible = true
+		_on.visible = GameState.link == null
 		arena.leave_beside()
 		_deal()
 		_pace(0 if sim.outcome == "" else 1)
@@ -181,6 +190,7 @@ func _process(_delta: float) -> void:
 			_said.modulate.a = 1.0
 	_seen = sim.log_at
 	_said.modulate.a = maxf(0.0, _said.modulate.a - _delta * 0.4)
+	_on.disabled = sim.outcome != ""
 	if sim.outcome != "":
 		_said.text = "That is how it went" if Rewatch.same(GameState.session, sim) else "The rules have changed since then. It went differently that day"
 		_said.modulate.a = 1.0

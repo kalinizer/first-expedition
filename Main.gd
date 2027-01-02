@@ -89,6 +89,7 @@ func _ready() -> void:
 	EventBus.state_changed.connect(_on_change)
 	EventBus.order_taken.connect(_on_order_taken)
 	EventBus.hero_summoned.connect(_on_arrival)
+	EventBus.film_asked.connect(_show_life)
 	EventBus.rewatch_asked.connect(func() -> void: _watch_again.call_deferred())
 	_show_title()
 
@@ -258,6 +259,8 @@ func _on_change() -> void:
 			var stop: String = _good_place(false)
 			if stop != "":
 				hud.say(stop)
+			elif screen == null and GameState.link == null and GameState.session.busy() == "" and FourQuestions.due((Time.get_ticks_msec() - _here_since) / 1000.0):
+				_push(FourQuestions.new())
 	_dress_citadel()
 
 
@@ -795,6 +798,7 @@ func _see_replay(moment: Dictionary) -> void:
 	swipe.keep_clear = rewatch.covered
 	rewatch.closed.connect(_stop_watching)
 	rewatch.last_asked.connect(_watch_last)
+	rewatch.fight_asked.connect(_fight_on)
 
 
 ## The same fight from its beginning to just before the last of them fell, behind a dark page, and then from beside a friend.
@@ -823,6 +827,39 @@ func _watch_last() -> void:
 	page.queue_free()
 	GameState.paused = false
 	_see_replay(fall)
+
+
+## From looking at it to doing it: practice, from the very moment that was on the screen.
+func _fight_on() -> void:
+	var from: int = GameState.replay.ticks
+	GameState.stop_watching()
+	arena.leave_beside()
+	for n: Node in [arena, swipe, rewatch]:
+		n.queue_free()
+	arena = null
+	swipe = null
+	rewatch = null
+	if GameState.fight_from(from)["ok"]:
+		_enter_tower()
+	else:
+		_enter_base()
+
+
+## Over everything else: the pages stay open under it, out of sight, and are there again afterwards.
+func _show_life(lost: Dictionary) -> void:
+	if lost.is_empty() or not find_children("*", "LifeFilm", true, false).is_empty():
+		return
+	var film: LifeFilm = LifeFilm.make(lost, citadel if arena == null else null, camera, crowd if arena == null else null)
+	var hidden: Array[CanvasItem] = []
+	for c: Node in root_control.get_children():
+		if c is CanvasItem and (c as CanvasItem).visible:
+			hidden.append(c)
+			(c as CanvasItem).visible = false
+	root_control.add_child(film)
+	film.closed.connect(func() -> void:
+		for c: CanvasItem in hidden:
+			if is_instance_valid(c):
+				c.visible = true)
 
 
 func _stop_watching() -> void:

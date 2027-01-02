@@ -17,7 +17,7 @@ var _told: Label
 func _ready() -> void:
 	setup("What should change?", 0.86, 0.90, true, "gear")
 	var left: VBoxContainer = UiKit.col([UiKit.section("Sound")], 8)
-	for row: Array in [["Music", "music"], ["Effects", "effects"]]:
+	for row: Array in [["Music", "music"], ["Effects", "effects"], ["Voices", "voices"], ["Around you", "around"]]:
 		left.add_child(_slider(row[0], row[1]))
 	left.add_child(_switch("All sound", func() -> bool: return not Sound.mute, func() -> void: Sound.set_mute(not Sound.mute), "sound", "mute"))
 	left.add_child(UiKit.pad(UiKit.section("Screen"), 0, 6, 0, 0))
@@ -180,7 +180,7 @@ func _slider(text: String, which: String) -> Control:
 	number.custom_minimum_size.x = 44
 	number.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	var name_label: Label = UiKit.label(text, 17, UiKit.TEXT, "strong")
-	name_label.custom_minimum_size.x = 64
+	name_label.custom_minimum_size.x = 92
 	var s: HSlider = slide(0, 100, 5, float(Sound.levels[which]) * 100.0)
 	number.text = str(int(s.value))
 	s.value_changed.connect(func(v: float) -> void:
@@ -188,8 +188,8 @@ func _slider(text: String, which: String) -> Control:
 		number.text = str(int(v)))
 	s.drag_ended.connect(func(_changed: bool) -> void:
 		Sound.save_settings()
-		if which == "effects":
-			Sound.play("anvil"))
+		if which in ["effects", "voices"]:
+			Sound.play("anvil" if which == "effects" else "hurt"))
 	return UiKit.row([name_label, s, number], 12)
 
 

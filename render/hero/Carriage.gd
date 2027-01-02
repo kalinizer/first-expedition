@@ -81,11 +81,32 @@ static func keep_colour(h: HeroData) -> Color:
 	return colour({"trim": absi(str(thing.get("owner", "")).hash()) % trims.size()})
 
 
+const ODD: Array[String] = ["odd_scarf", "odd_roll", "odd_plume", "odd_sash", "odd_sleeve"]
+
+
+## The one odd thing of theirs, by their face and so for life. "" while they carry something of a dead friend: that is thing enough,
+## and both are in the one colour a figure has for such things.
+static func odd(h: HeroData) -> String:
+	if h.visual.is_empty() or keepsake(h) != "":
+		return ""
+	return ODD[absi(("odd %s" % str(h.visual.get("dna", h.visual.get("face", "")))).hash()) % ODD.size()]
+
+
+## A colour that is not in their clothes already, so that it is seen.
+static func odd_colour(h: HeroData) -> Color:
+	return ODD_DYES[absi(("dye %s" % str(h.visual.get("dna", h.visual.get("face", "")))).hash()) % ODD_DYES.size()]
+
+
+const ODD_DYES: Array[Color] = [Color("b8402e"), Color("d09a2c"), Color("e4dcc8"), Color("3f8a86"), Color("7f9a3a"), Color("c9693a"), Color("7d5aa0")]
+
+
 ## Haircut, face and marks, in the one word LiveFigures dresses somebody by.
 static func cut(h: HeroData) -> String:
 	var m: Array[String] = marks(h)
 	if int(h.selves.get("patches", 0)) > 0:           # over and above the two of the body: these are only cloth
 		m.append("patch%d" % mini(int(h.selves["patches"]), 3))
+	if odd(h) != "":
+		m.append(odd(h))
 	var plain: String = LiveFigures.cut_of(h.visual, h.star_rank, Toll.step(h))
 	return plain if m.is_empty() or plain == "" else plain + LiveFace.FIRST + ",".join(m)
 
@@ -109,6 +130,8 @@ static func opts(h: HeroData) -> Dictionary:
 		out["harm"] = hurts
 	if keepsake(h) != "":
 		out["keep"] = keep_colour(h)
+	elif odd(h) != "":
+		out["keep"] = odd_colour(h)
 	if h.boots != "":
 		out["boots"] = soil(h.boots)
 	return out

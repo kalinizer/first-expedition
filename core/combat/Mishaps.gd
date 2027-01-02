@@ -176,7 +176,7 @@ static func bloodies(sim: CombatSimulator, by: CombatUnit) -> void:
 
 ## Whether somebody cannot do as they would this step, because of any of the above. Moves them if they have somewhere to be.
 static func held(sim: CombatSimulator, u: CombatUnit, dt: float) -> bool:
-	if _left(u, "stuck") > 0.0:
+	if _left(u, "stuck") > 0.0 or _left(u, "hush") > 0.0:      # hush: see Above
 		u.set_state("idle")
 		return true
 	if _left(u, "down") > 0.0:

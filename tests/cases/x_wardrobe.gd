@@ -216,7 +216,8 @@ func _marked() -> void:
 	s.dress_up(h.hero_id, chosen)
 	var layers: Array[String] = ModularSpriteAssembler.hero_layers(h.visual, h.star_rank, false)
 	var kind: String = LiveFigures.kind_of(layers)
-	var plain: int = (LiveFigures._dress(LiveFigures._kind(kind), LiveFigures.pieces_of(kind, layers, Carriage.cut(h)))[0] as ArrayMesh).surface_get_array_len(0)
+	var bare: String = LiveFigures.cut_of(h.visual, h.star_rank, Toll.step(h))        # without the odd thing everybody has
+	var plain: int = (LiveFigures._dress(LiveFigures._kind(kind), LiveFigures.pieces_of(kind, layers, bare))[0] as ArrayMesh).surface_get_array_len(0)
 	var marks: Array[String] = []
 	for lasting: String in Carriage.MARKS:
 		h.lasting_marks.assign([lasting])
@@ -226,8 +227,8 @@ func _marked() -> void:
 		var sewn: Array[String] = LiveFigures.pieces_of(kind, layers, cut)
 		check(sewn[0].contains(chosen) and sewn.has("mark_" + str(Carriage.MARKS[lasting])), "and the mark is to be sewn")
 	h.lasting_marks.clear()
-	for mark: String in marks + ["keep", "band"]:
-		var with: Array = LiveFigures._dress(LiveFigures._kind(kind), LiveFigures.pieces_of(kind, layers, Carriage.cut(h) + LiveFace.FIRST + mark))
+	for mark: String in marks + ["keep", "band"] + Carriage.ODD:
+		var with: Array = LiveFigures._dress(LiveFigures._kind(kind), LiveFigures.pieces_of(kind, layers, bare + LiveFace.FIRST + mark))
 		var mesh: ArrayMesh = with[0]
 		check(mesh.surface_get_array_len(0) > plain and (mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR] as PackedColorArray).count(Color()) < plain and Array(mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]).any(func(c: Color) -> bool: return floori(c.b * 16.0) == 2), "%s can be seen on them" % mark)
 

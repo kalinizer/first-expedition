@@ -334,6 +334,10 @@ func _register_form(status: int, small: bool) -> Control:
 	_new = Pennant.button("Register", "", true, _register)
 	_new.disabled = status == IronmanSerializer.Status.NEWER         # it would be written over
 	_new.custom_minimum_size.y = UiKit.TOUCH if small else 56.0
+	if status == IronmanSerializer.Status.MISSING:        # only where nothing can be lost by it
+		c.add_child(UiKit.button("Start on day 12, with eight people", "", func() -> void:
+			GameState.start_late(SeedManager.fresh_seed() if _seed.text.strip_edges() == "" else SeedManager.seed_from_text(_seed.text))
+			started.emit(), "person"))
 	c.alignment = BoxContainer.ALIGNMENT_CENTER
 	c.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var page: PanelContainer = PanelContainer.new()

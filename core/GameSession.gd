@@ -2385,6 +2385,34 @@ func start_mock(floor_num: int, squad: Array[String], leader_id: String, plan: D
 	return OK
 
 
+## The last expedition once more from a moment of it, with the Master free to do otherwise. Practice: on copies, for nothing.
+func fight_from(ticks: int) -> Dictionary:
+	if busy() != "":
+		return no(busy())
+	if not Rewatch.ready(self):
+		return no("There is no fight to go back to")
+	if ticks < 0 or ticks >= int(last_fight["end"]["ticks"]):
+		return no("It was over by then")
+	var sim: CombatSimulator = Rewatch.open(self)
+	while sim.ticks < ticks and sim.outcome == "":
+		sim.tick()
+	if sim.outcome != "":
+		return no("It was over by then")
+	sim.replaying = false
+	sim.log.clear()
+	sim.log_at = 0
+	sim.mock = true
+	sim.mock_side = "heroes"
+	mock = {"side": "heroes", "people": (last_fight["people"] as Array).duplicate(true), "again": true}
+	raid = sim
+	raid_start = {}
+	raid_squad.clear()
+	for u: CombatUnit in sim.units:
+		if u.hero != null and u.team == 0:
+			raid_squad.append(u.hero.hero_id)
+	return OK
+
+
 ## Ends the account well: everybody goes home. See GoingHome.
 func close_house() -> Dictionary:
 	return GoingHome.close(self)
@@ -2407,8 +2435,8 @@ func _finish_mock() -> Dictionary:
 		"outcome": raid.outcome, "first_clear": false, "seconds": raid.time, "timeline": raid.timeline.duplicate(true), "dead": [],
 		"survivors": raid_squad.duplicate(), "injured": {}, "relics": [], "gains": {}, "rows": []}
 	Weekly.ends(self, r)
-	var fresh: bool = last_mock_day != clock.day() and not mock.has("week")
-	if not mock.has("week"):
+	var fresh: bool = last_mock_day != clock.day() and not mock.has("week") and not mock.has("again")
+	if not mock.has("week") and not mock.has("again"):
 		Mastery.fought(self)
 		Mastery.rehearsed(self, raid.bp.floor_number)
 		last_mock_day = clock.day()
@@ -2426,11 +2454,13 @@ func _finish_mock() -> Dictionary:
 				h.add_loyalty(trust)
 		r["rows"].append({"id": h.hero_id, "name": h.given_name(), "xp": 0, "levels": 0, "kills": u.hero.kills - h.kills,
 			"stress_from": h.stress, "stress_to": h.stress, "injury": "", "damage": roundi(u.damage_dealt), "helped": roundi(u.helped), "loyalty": trust, "fell": u.dead})
+	var counts: bool = not mock.has("again")
 	raid = null
 	mock = {}
 	raid_squad.clear()
 	report = r
-	advance_hour()
+	if counts:
+		advance_hour()
 	return {"ok": true, "reason": "", "report": r}
 
 
@@ -2569,6 +2599,7 @@ func start_expedition(floor_num: int, squad: Array[String], leader_id: String, p
 		raid.night["who"] = _captive().to_dict()
 	if SideDoors.is_door(floor_num):
 		SideDoors.enter(self, floor_num)
+	Above.begin(self)
 	Rewatch.begin(self)
 	return OK
 
@@ -3232,6 +3263,7 @@ func _bury(u: CombatUnit, floor_num: int, r: Dictionary) -> void:
 		"unfinished": "" if Nature.goal_done(h) else str(Nature.goal(h)["left"]), "bed": h.terrace, "struck": false}.merged(Enough.for_the_wall(h)))
 	var bearer: HeroData = hero(Carry.carrier(raid, h.hero_id))
 	memorial.fallen.back().merge({"home": bearer != null, "carried_by": bearer.hero_id if bearer != null else "", "carried_name": bearer.given_name() if bearer != null else ""})
+	memorial.fallen.back()["life"] = LifeStory.of(self, h)
 	Keepsake.buried(self, h)
 	memorial.fallen.back()["tomorrow"] = Tomorrow.of(self, h)
 	if one_world and (r["dead"] as Array).size() == 1:      # once an expedition, however many it was

@@ -77,6 +77,7 @@ var marks: GroundMarks
 var sparks: Sparks
 var citadel: ThreeTerraceCitadel
 var lifted: String = ""                # hero being dragged
+var shade: Dictionary = {}             # somebody dead, for the film of their life: {h: HeroData, at, face, doing, t}
 var lifted_at: Vector3
 var selected: String = ""
 var actors: Dictionary = {}            # hero id -> {pos, path, spot, goal, state, t, face, do}
@@ -828,6 +829,8 @@ func _process(real: float) -> void:
 	_put_pips()
 	sparks.draw(delta, bolts)
 	_heard_laughing(s)
+	if not shade.is_empty():
+		_draw_shade(delta)
 	figures.finish(delta)
 	marks.finish()
 
@@ -1312,6 +1315,28 @@ func _wardrobe(h: HeroData) -> Dictionary:
 			"base": ModularSpriteAssembler.hero_layers(h.visual, h.star_rank, h.engraving_awake, h.weapon_broken())}
 		_worn[h.hero_id] = w
 	return w
+
+
+## Where somebody stood for what they did at a building: a free place near it, {} if there is none.
+func shade_place(wish: String) -> Dictionary:
+	var taken: Array[Vector3] = []
+	for id: String in actors:
+		taken.append(actors[id]["pos"])
+	for spot: Array in moved(SPOTS, wish):
+		if not _too_close(spot[0], taken, 1.0) and not spot[2] in ["cot", "eat"]:
+			return {"at": spot[0], "face": spot[1], "doing": spot[2]}
+	return {}
+
+
+func _draw_shade(delta: float) -> void:
+	shade["t"] = float(shade.get("t", 0.0)) + delta
+	var h: HeroData = shade["h"]
+	var worn: Dictionary = _wardrobe(h)
+	var doing: String = shade["doing"]
+	var state: String = doing if doing in ["sit", "kneel"] else "idle"
+	marks.shadow(shade["at"], 0.48)
+	figures.add(h.hero_id, _dressed_for(worn, doing), worn["row"], shade["at"], state, shade["t"], shade["face"], delta, 0.0,
+		clampf(1.0 - float(shade["t"]) / 0.8, 0.0, 1.0), 0.0, SIZE, ({"calm": true} as Dictionary).merged(worn["own"]))
 
 
 ## Nobody eats with a shield on, and a smith holds a tool.

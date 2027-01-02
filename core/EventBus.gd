@@ -14,6 +14,7 @@ signal collapse_clock_expired(dimension_id: int)
 signal lobby_note(text: String, tone: String)
 signal speed_changed(speed: int, why: String)
 signal day_started(day: int)
+signal film_asked(lost: Dictionary)  # somebody wants to see a dead one's life, see LifeFilm
 signal rewatch_asked()             # somebody wants to see the last fight again
 signal state_changed()
 @warning_ignore_restore("unused_signal")

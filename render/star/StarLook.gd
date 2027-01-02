@@ -398,9 +398,11 @@ static func own(k: LiveFigures.Kind, man: LiveFigures.Kind, names: Array[String]
 			continue                     # made by LiveMarks, once the rest is there to go round
 		elif p.begins_with("main_star_"):
 			var blade: Array = (k.pieces["wear_sword_" + p.get_slice("_", 2)] as Array)
-			out[p] = blade
+			out[p] = broader(k, blade)
 		elif p.contains("other:"):
 			out[p] = _borrowed(man, k, p.get_slice(":", 1))
+			if p.begins_with("main_") and not ["bow", "crossbow", "wraps", "flask"].any(func(w: String) -> bool: return p.contains(w)):
+				out[p] = broader(k, out[p])
 		else:
 			var plain: String = p.get_slice(":", 0)
 			var a: Array = k.pieces[plain]
@@ -417,6 +419,45 @@ static func own(k: LiveFigures.Kind, man: LiveFigures.Kind, names: Array[String]
 				a[Mesh.ARRAY_COLOR] = c
 			out[p] = a
 	return out
+
+
+const BROADER: float = 1.32           # across the blade
+const THICKER: float = 1.18          # and through it
+
+
+## A weapon drawn for a portrait is a line from above. Past the hand it is made broader, never longer: reach is a matter of the rules.
+static func broader(k: LiveFigures.Kind, a: Array) -> Array:
+	var bind: int = LiveMarks._bone(k, "hand_r")
+	var at: PackedVector3Array = (a[Mesh.ARRAY_VERTEX] as PackedVector3Array).duplicate()
+	if bind < 0 or at.size() < 8:
+		return a
+	var hand: Vector3 = k.skin.get_bind_pose(bind).affine_inverse().origin
+	var mid: Vector3 = Vector3.ZERO
+	for v: Vector3 in at:
+		mid += v
+	mid /= at.size()
+	var far: Vector3 = Vector3.ZERO
+	for v: Vector3 in at:                    # the way it is long: to the corner farthest from its middle
+		if (v - mid).length_squared() > far.length_squared():
+			far = v - mid
+	var along: Vector3 = far.normalized()
+	var flat: Vector3 = Vector3.ZERO
+	for v: Vector3 in at:
+		var off: Vector3 = (v - mid) - along * (v - mid).dot(along)
+		if off.length_squared() > flat.length_squared():
+			flat = off
+	if flat.length() < 0.004:
+		return a
+	flat = flat.normalized()
+	var thin: Vector3 = along.cross(flat).normalized()
+	# the line it is broadened from goes through the hand, or the grip would wander out of the fist
+	for i: int in at.size():
+		var off: Vector3 = at[i] - hand
+		var much: float = smoothstep(0.07, 0.20, absf(off.dot(along)))
+		at[i] += flat * off.dot(flat) * (BROADER - 1.0) * much + thin * off.dot(thin) * (THICKER - 1.0) * much
+	a = a.duplicate()
+	a[Mesh.ARRAY_VERTEX] = at
+	return a
 
 
 static func _moved(a: Array, by: Dictionary, d: PackedByteArray, feel: String) -> Array:

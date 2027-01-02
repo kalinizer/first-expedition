@@ -99,6 +99,15 @@ func new_account(seed_value: int, difficulty: String) -> void:
 	commit()
 
 
+## For testers who have twenty minutes: see DayTwelve.
+func start_late(seed_value: int) -> void:
+	SeedManager.set_root(seed_value)
+	session = DayTwelve.make(seed_value)
+	session.clock.last_seen_unix = Time.get_unix_time_from_system()
+	speed = 1
+	commit()
+
+
 func load_account() -> bool:
 	var r: Dictionary = IronmanSerializer.newest(slot)
 	if r["status"] != IronmanSerializer.Status.OK:
@@ -641,6 +650,14 @@ func assign_terrace(hero_id: String, terrace: int) -> Dictionary:
 
 func spar(a: String, b: String) -> Dictionary:
 	return _done(session.spar(a, b), "spar", [a, b])
+
+
+## Only on a device of its own: a server counts a fight from its first step, and this one begins in the middle.
+func fight_from(ticks: int) -> Dictionary:
+	if link != null:
+		return GameSession.no("Not while you play on a server")
+	_bank = 0.0
+	return _done(session.fight_from(ticks), "fight_from", [ticks])
 
 
 func start_mock(floor_num: int, squad: Array[String], leader_id: String, plan: Dictionary = {}, side: String = "heroes") -> Dictionary:
