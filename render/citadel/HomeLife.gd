@@ -64,6 +64,16 @@ func look(s: GameSession, busy: Callable, bed_of: Callable) -> Dictionary:
 				var i: int = int(SmallWorks.now(s)["at"])
 				if i < HouseholdView.WORKS.size() and HouseholdView.WORKS[i].is_finite():
 					spot = [HouseholdView.WORKS[i] + Vector3(0.25, 0, 1.15), Vector2(-0.2, -1).normalized(), {"roof": "hammer", "bed": "dig", "scarf": "stand", "house": "saw", "bench": "saw"}[row["kind"]]]
+			"scene":
+				if row["where"] == "fire":
+					spot = _by_the_fire(int(row["n"]), taken)
+				elif HouseholdView.PLACES.get(row["where"], Vector3.INF).is_finite():
+					# In a loose half circle that is open to whoever looks on
+					var mid: Vector3 = HouseholdView.PLACES[row["where"]]
+					var many: int = int(row["of"])
+					var turn: float = PI * (0.5 if many == 1 else 1.0 - float([0, many - 1, 1, 2][int(row["n"])]) / (many - 1))
+					var off: Vector3 = Vector3(cos(turn) * 0.85, 0, -sin(turn) * 0.55)
+					spot = [mid + off, Vector2(0.3, 1).normalized() if many == 1 else Vector2(-off.x, 0.25).normalized(), "talk" if row["pose"] in ["", "lie"] else row["pose"]]
 			"stall":
 				if HouseholdView.STALL.is_finite():
 					spot = [HouseholdView.STALL + Vector3([-1.7, 1.0, -0.9, 1.9][int(row["n"]) % 4], 0, 0.95 + 0.12 * (int(row["n"]) % 2)), Vector2(0.1 * (int(row["n"]) % 3 - 1), -1).normalized(), "stand"]
@@ -96,6 +106,13 @@ func look(s: GameSession, busy: Callable, bed_of: Callable) -> Dictionary:
 			any = true
 		elif row["what"] == "dice" and int(row["n"]) == 0:
 			_dice(k, (_seats()[0][0] + _seats()[1][0]) * 0.5 + Vector3(0, 0, 0.62) if _seats().size() > 1 else spot[0] + Vector3(0, 0, 0.6))
+			any = true
+	for thing: Dictionary in Scenes.things(s):
+		var by: Vector3 = HouseholdView.PLACES.get(thing["at"], Vector3.INF)
+		if thing["at"] == "fire" and not _seats().is_empty():
+			by = (_seats()[0][0] + _seats()[1][0]) * 0.5
+		if by.is_finite():
+			_lay(k, thing["thing"], by + Vector3(0, 0, 0.45))
 			any = true
 	if _things != null:
 		_things.queue_free()
@@ -134,6 +151,70 @@ func go_on(delta: float, heard: Callable, here: Callable) -> void:
 			var db: float = heard.call(_plays_at)
 			if is_finite(db):
 				Sound.tune(Hearth.melody(GameState.session), db)
+
+
+## The one thing a moment is about, on the ground in front of them. Roughly as large as life, so that one can tell what it is from above.
+static func _lay(k: CitadelKit, thing: String, p: Vector3) -> void:
+	k.at(p)
+	match thing:
+		"stool":
+			k.drum(Vector3(0, 0.36, 0), 0.24, 0.24, 0.07, "planks", "planks")
+			for i: int in 3:
+				k.box(Vector3(cos(TAU * i / 3.0) * 0.16, 0, sin(TAU * i / 3.0) * 0.16), Vector3(0.06, 0.37, 0.06), "dark_wood")
+		"bench":
+			k.box(Vector3(0, 0.34, 0), Vector3(1.25, 0.08, 0.34), "planks", "planks")
+			k.box(Vector3(-0.45, 0, 0), Vector3(0.1, 0.34, 0.28), "dark_wood")
+			k.box(Vector3(0.5, 0, 0.03), Vector3(0.1, 0.34, 0.2), "dark_wood")
+			k.box(Vector3(0.62, 0, 0.2), Vector3(0.16, 0.1, 0.16), "castle")           # the stone under the short leg
+		"broom":
+			k.box_between(Vector3(-0.5, 0.05, 0.1), Vector3(0.35, 0.08, 0), 0.05, 0.05, "planks")
+			k.box_between(Vector3(0.3, 0.09, 0), Vector3(0.66, 0.09, -0.03), 0.16, 0.24, "thatch")
+		"pot":
+			k.drum(Vector3.ZERO, 0.16, 0.23, 0.3, "clay", "dirt")
+			k.box_between(Vector3(0, 0.3, 0), Vector3(0.1, 0.62, 0.02), 0.03, 0.03, "dark_wood")
+			k.box_between(Vector3(0.05, 0.45, 0), Vector3(-0.13, 0.55, 0), 0.025, 0.025, "dark_wood")
+		"pot_big":
+			k.drum(Vector3.ZERO, 0.3, 0.36, 0.42, "iron", "iron")
+		"crate":
+			k.crate(Vector3(-0.2, 0, 0), 0.5, 0.2)
+			k.crate(Vector3(0.38, 0, 0.1), 0.36, -0.3)
+		"ladder":
+			for x: float in [-0.22, 0.22]:
+				k.box_between(Vector3(x, 0, 0.1), Vector3(x, 2.5, -0.55), 0.07, 0.07, "planks")
+			for i: int in 7:
+				var up: float = (i + 1) / 8.0
+				k.box(Vector3(0, 2.5 * up, 0.1 - 0.65 * up), Vector3(0.44, 0.05, 0.05), "planks")
+		"barrel":
+			k.barrel(Vector3.ZERO, 0.9, "water")
+		"bucket":
+			k.drum(Vector3.ZERO, 0.15, 0.21, 0.3, "planks", "water")
+		"bread":
+			k.box(Vector3.ZERO, Vector3(0.8, 0.5, 0.5), "planks", "planks")
+			k.drum(Vector3(-0.15, 0.5, 0), 0.17, 0.11, 0.13, "dark_wood", "clay")
+			k.drum(Vector3(0.2, 0.5, 0.05), 0.14, 0.09, 0.11, "dark_wood", "clay")
+		"candle":
+			k.box(Vector3.ZERO, Vector3(0.34, 0.5, 0.34), "dark_wood", "planks")
+			k.drum(Vector3(0, 0.5, 0), 0.05, 0.045, 0.16, "linen", "linen", 6, 0.5)
+			k.lamp(Vector3(0, 0.85, 0), 2.6, Color("ffc27a"), 0.9, true)
+		"cards":
+			k.box(Vector3.ZERO, Vector3(0.6, 0.34, 0.42), "planks", "planks")
+			for i: int in 5:
+				k.box(Vector3(-0.2 + 0.1 * i, 0.34, 0.05 * sin(i * 2.3)), Vector3(0.07, 0.012, 0.1), "linen", "linen", 0.06)
+		"boots":
+			for x: float in [-0.14, 0.16]:
+				k.box(Vector3(x, 0, 0), Vector3(0.12, 0.26, 0.13), "dark_wood", "dark_wood")
+				k.box(Vector3(x, 0, 0.12), Vector3(0.12, 0.1, 0.18), "dark_wood", "dark_wood")
+		"book", "paper":
+			k.box(Vector3.ZERO, Vector3(0.5, 0.55, 0.38), "planks", "planks")
+			k.box(Vector3(0, 0.55, 0), Vector3(0.34, 0.05 if thing == "book" else 0.012, 0.24), "dark_wood" if thing == "book" else "linen", "linen", 0.06)
+		"bundle":
+			k.drum(Vector3.ZERO, 0.24, 0.12, 0.26, "linen", "linen")
+		"door":
+			k.box(Vector3(0, 0, -0.9), Vector3(0.95, 1.8, 0.09), "planks", "planks")
+			k.box(Vector3(-0.5, 0, -0.95), Vector3(0.1, 1.9, 0.1), "dark_wood")
+			k.box(Vector3(0.5, 0, -0.95), Vector3(0.1, 1.9, 0.1), "dark_wood")
+			k.box(Vector3(0.3, 0.95, -0.83), Vector3(0.09, 0.09, 0.08), "iron")
+	k.at(Vector3.ZERO)
 
 
 # ------------------------------------------------------------------ places

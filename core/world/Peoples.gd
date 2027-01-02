@@ -72,3 +72,13 @@ static func arm(s: GameSession) -> void:
 	s.world["arms"] = arms
 	for d: DimensionData in s.worlds.values():
 		d.arms.assign(arms)
+
+
+## What they have put up in the yard so far: {piece, by: the place it belongs to, or "" for a lamp}. It grows with the floors behind them.
+static func at_home(s: GameSession) -> Array:
+	var out: Array = []
+	var p: String = "ho_%s_" % of(s.root)["main"]
+	for row: Array in table()["at_home"]:
+		if s.floors_cleared >= int(row[0]):
+			out.append({"piece": p + str(row[1]), "by": row[2]})
+	return out

@@ -46,8 +46,8 @@ func run() -> void:
 
 
 func _every_way() -> void:
-	for kind: String in Surprise.table()["kinds"]:
-		for i: int in (Surprise.table()["kinds"][kind]["options"] as Array).size():
+	for kind: String in Surprise.kinds():
+		for i: int in (Surprise.kind_row(kind)["options"] as Array).size():
 			var s: GameSession = _before(kind)
 			if s == null:
 				check(false, "%s fits nowhere" % kind)
@@ -60,6 +60,7 @@ func _every_way() -> void:
 				u.pos = q["at"]             # all of them at the door, and still only one goes in
 			var hp: Array = sim.in_it(0).map(func(u: CombatUnit) -> float: return u.hp)
 			var ok: bool = q["state"] == "open" and s.answer_surprise(i)["ok"] and not s.answer_surprise(i)["ok"]
+			o = Surprise.chosen(sim)
 			for n: int in 400:
 				if q["state"] == "done":
 					break
@@ -71,12 +72,13 @@ func _every_way() -> void:
 			ok = ok and sim.bp.enemy_squad_definitions.size() == bands - gone and sim.in_it(0).size() == 5
 			if o.has("goal"):
 				ok = ok and sim.bp.enemy_squad_definitions.any(func(w: Dictionary) -> bool: return w["goal"] and is_equal_approx(Surprise.worn(sim, w), float(o["goal"])))
+			s.citadel.gold = 500
 			var gold: int = s.citadel.gold
 			var renown: int = s.renown
 			sim.outcome = "evacuated"
 			var r: Dictionary = {"survivors": ids(s)}
 			Surprise.bring_home(s, r)
-			ok = ok and (s.citadel.gold > gold) == o.has("gold") and s.renown == renown + int(o.get("renown", 0)) and str(r["surprise"]["text"]) != ""
+			ok = ok and signi(s.citadel.gold - gold) == signi(roundi(float(o.get("gold", 0)) * 100)) and s.renown == renown + int(o.get("renown", 0)) and str(r["surprise"]["text"]) != ""
 			check(ok, "%s: %s does what the button says" % [kind, str(o["label"]).to_lower()])
 
 

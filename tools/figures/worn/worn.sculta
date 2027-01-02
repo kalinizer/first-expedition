@@ -1,0 +1,299 @@
+# Hard things that people wear: four for each people of data/peoples.json, named wo_<people>_<thing>. Each hangs on one bone and never bends.
+# Metres, Z up, front -Y. Hats and masks: the head is an ellipsoid 0.16 x 0.20 x 0.24 at the origin. Shoulder plates: the left one, round a sphere of
+# radius 0.085 at the origin, outward +X. Ornaments: lie against the plane y=0.
+# the room a head and its hair take
+def hole() = ellipsoid(0.094,0.118,0.134,segs=20, at=(0,0.006,0))
+# a bowl over the head, open below
+def bowl(rx,ry,rz,cz=0) = ellipsoid(rx,ry,rz,segs=20, at=(0,0.006,cz)) | cut(hole())
+# all that is under a line that runs from zf at the face to zb at the nape
+def under(zf,zb) = extrude2d([(-0.30,zf),(-0.115,zf),(0.115,zb),(0.30,zb),(0.30,-0.50),(-0.30,-0.50)], -0.35, 0.35, plane="yz")
+# a ring round the head from z0 to z1, its inside rx and ry, t thick
+def band(z0,z1,rx,ry,t,n=24) = extrude2d(ellipse2d(rx+t,ry+t,segs=n), z0, z1, holes=[ellipse2d(rx,ry,segs=n)]) | move(0,0.006,0)
+# all behind the plane y
+def behind(y) = box(0.8,0.5,0.8, at=(0,y+0.25,0))
+# the room a shoulder takes
+def joint() = sphere(0.094,segs=20,rings=12)
+# a cap over a shoulder: radii, and what is left of it lies above z and outward of x
+def cap(rx,ry,rz,z,x) = ellipsoid(rx,ry,rz,segs=20) | cut(joint()) | cut(box(0.6,0.6,0.5, at=(0,0,z-0.25))) | cut(box(0.5,0.6,0.6, at=(x-0.25,0,0)))
+# a flat shape seen from the front, from the body at y=0 out to -d
+def face(pts,d) = extrude2d(pts, -d, 0, plane="xz")
+# a curved plate before the face, cut to an outline seen from the front
+def visor(o) = ellipsoid(0.094,0.115,0.135,segs=24) | cut(ellipsoid(0.087,0.107,0.127,segs=24)) | intersect(extrude2d(o, -0.30, -0.030, plane="xz"))
+# a cord that runs level
+def wire(pts,r,n=6) = sweep(regpoly2d(n,r), pts, up=(0,0,1))
+# a cord or wire through points
+def cord(pts,r,n=6) = sweep(regpoly2d(n,r), pts, up=(0.13,0.97,0.21))
+
+### wo_courts_hat  a wide flat bamboo hat with a drum crown and a knot of bronze
+crown = revolve([(0.107,0.060),(0.092,0.158),(0.070,0.170),(0.0,0.172)], segs=20) | scale(1,1.16,1) | move(0,0.006,0) | cut(hole()) | mat("hessian")
+brim = revolve([(0.102,0.066),(0.214,0.040),(0.218,0.048),(0.102,0.086)], segs=20) | cut(cyl(0.098,0.3,segs=20, at=(0,0,0.06))) | scale(1,1.08,1) | move(0,0.006,0) | mat("hessian")
+tie = band(0.084,0.100,0.101,0.117,0.007,20) | mat("beam_dark")
+knot = revolve([(0.0,0.168),(0.022,0.170),(0.012,0.182),(0.018,0.196),(0.0,0.208)], segs=8) | move(0,0.006,0) | mat("bronze")
+
+### wo_courts_mask  a forehead band with an eight-sided plate, its two ends hanging behind
+cloth = band(0.032,0.060,0.081,0.104,0.006) | mat("canvas_red")
+plate = face([(-0.040,0.030),(0.040,0.030),(0.052,0.043),(0.040,0.066),(0.014,0.066),(0.0,0.078),(-0.014,0.066),(-0.040,0.066),(-0.052,0.043)], 0.007) | move(0,-0.102,0) | bevel(outer_rim,0.002) | mat("bronze")
+boss = ellipsoid(0.012,0.007,0.012,segs=10, at=(0,-0.109,0.048)) | mat("bronze")
+knot = ellipsoid(0.024,0.016,0.018,segs=10, at=(0,0.122,0.046)) | mat("canvas_red")
+tails = union([extrude2d([(0.120,0.050),(0.132,0.050),(0.152,-0.060),(0.146,-0.110),(0.138,-0.085),(0.134,-0.040)], s*0.020-0.014, s*0.020+0.014, plane="yz") for s in [-1,1]]) | mat("canvas_red")
+
+### wo_courts_plate  three pointed leaves of metal, one over the next
+def leaf(r,top,tip,w) = ellipsoid(r,r*0.96,r*1.04,segs=20) | cut(ellipsoid(r-0.006,r*0.96-0.006,r*1.04-0.006,segs=20)) | intersect(extrude2d([(-w,top),(w,top),(w*0.95,(top+tip)*0.5),(w*0.55,tip+0.018),(0,tip),(-w*0.55,tip+0.018),(-w*0.95,(top+tip)*0.5)], 0.015, 0.3, plane="yz"))
+low = leaf(0.103,0.030,-0.072,0.052) | mat("bronze")
+mid = leaf(0.111,0.072,-0.026,0.068) | mat("bronze")
+top = cap(0.119,0.100,0.122,0.052,0.0) | mat("bronze")
+rim = cap(0.123,0.104,0.126,0.052,0.0) | cut(box(0.4,0.4,0.4, at=(0,0,0.262))) | mat("painted_red")
+stud = ellipsoid(0.012,0.012,0.009,segs=10, at=(0.052,0,0.112)) | mat("bronze")
+
+### wo_courts_token  an eight-sided pierced token on a cord, and its tassel
+token = extrude2d(regpoly2d(8,0.032,rot=22.5), -0.009, 0, holes=[regpoly2d(4,0.012,rot=45)], plane="xz") | bevel(outer_rim,0.002) | mat("bronze")
+loop = torus(0.010,0.003,segs=12,rings=6) | rot(90,0,0) | move(0,-0.005,0.039) | mat("canvas_red")
+bead = ellipsoid(0.008,0.006,0.009,segs=10, at=(0,-0.006,-0.037)) | mat("painted_red")
+tassel = loft([(-0.086,ellipse2d(0.019,0.007,segs=10)),(-0.056,ellipse2d(0.011,0.007,segs=10)),(-0.050,ellipse2d(0.005,0.005,segs=10)),(-0.044,ellipse2d(0.008,0.006,segs=10))]) | move(0,-0.007,0) | mat("canvas_red")
+
+### wo_gates_helmet  a lacquered helmet with a stepped neck guard and one upright blade
+skull = bowl(0.106,0.130,0.156) | cut(under(0.048,0.004)) | mat("beam_dark")
+def tier(z0,z1,rx,ry) = loft([(z0,ellipse2d(rx+0.016,ry+0.018,segs=20)),(z1,ellipse2d(rx,ry,segs=20))]) | cut(loft([(z0-0.002,ellipse2d(rx+0.009,ry+0.011,segs=20)),(z1+0.002,ellipse2d(rx-0.007,ry-0.007,segs=20))])) | move(0,0.006,0) | intersect(behind(0.004))
+t1 = tier(0.002,0.036,0.101,0.125) | mat("beam_dark")
+t2 = tier(-0.028,0.009,0.111,0.136) | mat("painted_red")
+t3 = tier(-0.058,-0.021,0.121,0.147) | mat("beam_dark")
+peak = extrude2d([(-0.080,-0.078),(-0.050,-0.122),(0,-0.138),(0.050,-0.122),(0.080,-0.078),(0.045,-0.094),(0,-0.104),(-0.045,-0.096)], 0.046, 0.054) | mat("beam_dark")
+wings = union([extrude2d([(-0.100,0.006),(-0.062,0.012),(-0.040,0.070),(-0.080,0.062)], s*0.103-0.004, s*0.103+0.004, plane="yz") | rot(0,0,s*(-12)) for s in [-1,1]]) | mat("painted_red")
+blade = face([(-0.014,0.092),(0.014,0.092),(0.010,0.150),(0.022,0.236),(-0.004,0.205),(-0.010,0.150)], 0.007) | move(0,-0.100,0) | mat("bronze")
+seat = box(0.046,0.022,0.020, at=(0,-0.101,0.094)) | bevel(all,0.003) | mat("bronze")
+top = revolve([(0.0,0.150),(0.026,0.153),(0.018,0.160),(0.008,0.165),(0.0,0.165)], segs=10) | move(0,0.006,0) | mat("bronze")
+
+### wo_gates_mask  a half mask from the nose down, with two plates over the throat
+shell = ellipsoid(0.094,0.117,0.134,segs=24) | cut(ellipsoid(0.086,0.108,0.126,segs=24)) | intersect(extrude2d([(-0.10,-0.026),(-0.040,-0.016),(0,-0.012),(0.040,-0.016),(0.10,-0.026),(0.070,-0.085),(0.030,-0.125),(-0.030,-0.125),(-0.070,-0.085)], -0.30, -0.035, plane="xz")) | cut(box(0.048,0.08,0.007, at=(0,-0.10,-0.064))) | mat("beam_dark")
+nose = loft([(-0.046,[(-0.016,-0.112),(0,-0.130),(0.016,-0.112),(0,-0.104)]),(-0.012,[(-0.006,-0.114),(0,-0.120),(0.006,-0.114),(0,-0.108)])]) | mat("beam_dark")
+lips = union([cord([(-0.030,y+0.009,z+0.002),(0,y,z),(0.030,y+0.009,z+0.002)],0.0035) for (z,y) in [(-0.056,-0.106),(-0.073,-0.098)]]) | mat("painted_red")
+def lame(z,rx,ry) = band(z-0.022,z,rx,ry,0.006,24) | cut(behind(-0.040))
+throat1 = lame(-0.118,0.062,0.098) | mat("painted_red")
+throat2 = lame(-0.138,0.072,0.104) | mat("beam_dark")
+ties = union([cord([(s*0.030,-0.055,-0.110),(s*0.034,-0.090,-0.128),(s*0.040,-0.093,-0.148)],0.0035) for s in [-1,1]]) | mat("canvas_red")
+
+### wo_gates_plate  a square hanging guard of four boards, one under the next
+def board(x,z0,z1,w) = extrude2d([(x-0.022*(k/4.0)*(k/4.0),w*k/4.0) for k in [-4,-3,-2,-1,0,1,2,3,4]]+[(x-0.009-0.022*(k/4.0)*(k/4.0),w*k/4.0) for k in [4,3,2,1,0,-1,-2,-3,-4]], z0, z1)
+b1 = board(0.106,0.032,0.078,0.082) | mat("beam_dark")
+b2 = board(0.114,-0.006,0.040,0.086) | mat("beam_dark")
+b3 = board(0.122,-0.044,0.002,0.090) | mat("beam_dark")
+b4 = board(0.130,-0.084,-0.036,0.094) | mat("painted_red")
+crest = board(0.109,0.076,0.092,0.084) | mat("bronze")
+strap = extrude2d([(0.020,0.097),(0.060,0.099),(0.106,0.080),(0.106,0.092),(0.062,0.110),(0.020,0.106)], -0.030, 0.030, plane="xz") | mat("hessian")
+lace = union([cord([(0.104,y,0.060),(0.112,y,0.022),(0.120,y,-0.016),(0.128,y,-0.058)],0.004) for y in [-0.030,0.030]]) | mat("canvas_red")
+
+### wo_gates_knot  a looped cord knot with two long tassels on a bronze ring
+loops = union([torus(0.020,0.0055,segs=14,rings=6) | rot(90,0,0) | scale(1.45,1,0.85) | move(s*0.031,-0.007,0.004) for s in [-1,1]]) | mat("canvas_red")
+heart = box(0.022,0.014,0.022, at=(0,-0.007,0)) | bevel(all,0.005) | mat("canvas_red")
+ring = torus(0.014,0.0035,segs=14,rings=6) | rot(90,0,0) | move(0,-0.005,0.026) | mat("bronze")
+strands = union([cord([(s*0.006,-0.007,-0.008),(s*0.016,-0.007,-0.044)],0.004) for s in [-1,1]]) | mat("canvas_red")
+ends = union([loft([(-0.092,ellipse2d(0.014,0.006,segs=10)),(-0.052,ellipse2d(0.008,0.007,segs=10)),(-0.040,ellipse2d(0.005,0.005,segs=10))]) | move(s*0.017,-0.007,0) for s in [-1,1]]) | mat("canvas_red")
+
+### wo_pulo_hat  a high ribbed dome of wood with a narrow brim and a bronze spike
+dome = revolve([(0.182,0.040),(0.176,0.052),(0.124,0.076),(0.108,0.120),(0.070,0.158),(0.0,0.178)], segs=16) | cut(revolve([(0.170,0.030),(0.112,0.066),(0.0,0.080)], segs=16)) | cut(hole()) | mat("beam_dark")
+ribs = union([cord([(0.178*cos(0.7854*k),0.178*sin(0.7854*k),0.050),(0.124*cos(0.7854*k),0.124*sin(0.7854*k),0.078),(0.108*cos(0.7854*k),0.108*sin(0.7854*k),0.121),(0.070*cos(0.7854*k),0.070*sin(0.7854*k),0.159),(0.006*cos(0.7854*k),0.006*sin(0.7854*k),0.180)],0.004) for k in range(8)]) | mat("hessian")
+spike = revolve([(0.026,0.172),(0.014,0.186),(0.022,0.198),(0.008,0.212),(0.004,0.250),(0.0,0.256)], segs=8) | mat("bronze")
+
+### wo_pulo_mask  a brow board of wood with its two ends turned up like a boat
+board = visor([(-0.092,0.122),(-0.078,0.064),(-0.046,0.046),(0,0.040),(0.046,0.046),(0.078,0.064),(0.092,0.122),(0.064,0.078),(0.034,0.068),(0.012,0.070),(0,0.082),(-0.012,0.070),(-0.034,0.068),(-0.064,0.078)]) | mat("beam_dark")
+inlay = union([ellipsoid(0.007,0.005,0.007,segs=8, at=(x,-0.100+abs(x)*abs(x)*2.6,0.056+abs(x)*abs(x)*3.0)) for x in [-0.040,-0.020,0.0,0.020,0.040]]) | mat("bronze")
+tie = band(0.050,0.062,0.082,0.104,0.005) | intersect(behind(-0.052)) | mat("hessian")
+
+### wo_pulo_plate  a ribbed shell of wood with a scalloped edge
+shell = cap(0.112,0.098,0.116,-0.020,0.008) | cut([cyl(0.026,0.4,segs=10, axis=x, at=(0.1,y,-0.022)) for y in [-0.074,-0.025,0.025,0.074]]) | mat("beam_dark")
+ribs = union([cord([(0.022,0.006*i,0.116),(0.064,0.030*i,0.098),(0.100,0.046*i,0.056),(0.113,0.050*i,0.004)],0.0048) for i in [-1.0,0.0,1.0]]) | mat("hessian")
+hinge = ellipsoid(0.014,0.030,0.012,segs=10, at=(0.026,0,0.114)) | mat("bronze")
+
+### wo_pulo_comb  a tall comb of dark wood with a bronze back
+teeth = union([face([(x-0.0055,0.002),(x+0.0055,0.002),(x+0.0015,-0.060),(x-0.0015,-0.060)],0.006) for x in [-0.036,-0.018,0.0,0.018,0.036]]) | mat("beam_dark")
+back = face([(-0.048,-0.004),(0.048,-0.004),(0.050,0.014),(0.032,0.032),(0.010,0.040),(0.0,0.052),(-0.010,0.040),(-0.032,0.032),(-0.050,0.014)],0.009) | mat("beam_dark")
+spine = cord([(-0.046,-0.011,0.012),(-0.030,-0.011,0.028),(0,-0.011,0.036),(0.030,-0.011,0.028),(0.046,-0.011,0.012)],0.004) | mat("bronze")
+eye = torus(0.009,0.003,segs=12,rings=6) | rot(90,0,0) | move(0,-0.010,0.014) | mat("bronze")
+
+### wo_longship_helm  a round helm with a sharp ridge from brow to nape and leather cheeks
+skull = bowl(0.108,0.132,0.156) | cut(under(0.046,-0.012)) | mat("bronze")
+ridge = extrude2d([(-0.130,0.052),(-0.118,0.108),(-0.060,0.166),(0.006,0.186),(0.076,0.160),(0.128,0.096),(0.142,0.010),(0.128,0.016),(0.112,0.080),(0.060,0.132),(0.006,0.150),(-0.060,0.128),(-0.102,0.076),(-0.112,0.048)], -0.006, 0.006, plane="yz") | mat("bronze")
+brow = band(0.042,0.060,0.098,0.120,0.008) | mat("bronze")
+cheeks = union([extrude2d([(-0.050,0.048),(0.030,0.048),(0.022,-0.030),(-0.018,-0.072),(-0.044,-0.052)], s*0.096-0.004, s*0.096+0.004, plane="yz") for s in [-1,1]]) | mat("hessian")
+rivets = union([icosphere(0.0063,subdiv=0, at=(0.102*cos(a*0.01745),0.006+0.124*sin(a*0.01745),0.051)) for a in [-90,-135,-45,180,0,135,45,90]]) | mat("beam_dark")
+
+### wo_longship_brow  a brow guard with two open rings about the eyes and a nose bar
+guard = visor([(-0.074,0.048),(0.074,0.048),(0.074,0.018),(0.064,-0.014),(0.044,-0.028),(0.020,-0.022),(0.010,-0.010),(0.007,-0.044),(-0.007,-0.044),(-0.010,-0.010),(-0.020,-0.022),(-0.044,-0.028),(-0.064,-0.014),(-0.074,0.018)]) | cut([extrude2d([(s*0.012,-0.014),(s*0.012,0.022),(s*0.028,0.033),(s*0.052,0.028),(s*0.058,0.004),(s*0.050,-0.016),(s*0.030,-0.019)], -0.30, 0, plane="xz") for s in [-1,1]]) | mat("bronze")
+crest = cord([(-0.070,-0.076,0.046),(-0.040,-0.101,0.044),(0,-0.109,0.043),(0.040,-0.101,0.044),(0.070,-0.076,0.046)],0.005) | mat("bronze")
+strap = band(0.028,0.044,0.083,0.106,0.005) | intersect(behind(-0.056)) | mat("hessian")
+
+### wo_longship_plate  a leather pad with a great boss and a rim of iron
+pad = cap(0.108,0.096,0.112,0.006,0.012) | mat("hessian")
+rim = cap(0.114,0.102,0.118,0.006,0.012) | cut(box(0.4,0.4,0.4, at=(0,0,0.222))) | mat("bronze")
+seat = cyl(0.044,0.010,segs=16) | rot(0,52,0) | move(0.084,0,0.068) | mat("bronze")
+boss = ellipsoid(0.034,0.034,0.030,segs=12) | cut(box(0.1,0.1,0.06, at=(0,0,-0.03))) | rot(0,52,0) | move(0.087,0,0.070) | mat("bronze")
+rivets = union([icosphere(0.0063,subdiv=0, at=(0.084+0.036*0.616*cos(1.0472*k),0.036*sin(1.0472*k),0.068-0.036*0.788*cos(1.0472*k))) | move(0.004,0,0.003) for k in range(6)]) | mat("beam_dark")
+
+### wo_longship_brooch  a long oval brooch, domed and ribbed
+plate = extrude2d(ellipse2d(0.035,0.058,segs=20), -0.008, 0, plane="xz") | mat("bronze")
+dome = ellipsoid(0.025,0.020,0.044,segs=14) | cut(box(0.1,0.1,0.2, at=(0,0.054,0))) | move(0,-0.004,0) | mat("bronze")
+ribs = union([cord([(-0.026,-0.009,z),(-0.012,-0.023,z),(0,-0.025,z),(0.012,-0.023,z),(0.026,-0.009,z)],0.0028) for z in [-0.018,0.018]]+[cord([(0,-0.009,-0.046),(0,-0.021,-0.030),(0,-0.025,0),(0,-0.021,0.030),(0,-0.009,0.046)],0.003)]) | mat("beam_dark")
+knobs = union([ellipsoid(0.008,0.007,0.008,segs=8, at=(x,-0.007,z)) for (x,z) in [(0,0.052),(0,-0.052),(0.028,0),(-0.028,0)]]) | mat("bronze")
+
+### wo_riders_cap  a tall pointed cap with a thick roll, ear flaps and a neck flap
+crown = revolve([(0.108,0.052),(0.100,0.110),(0.070,0.170),(0.030,0.220),(0.012,0.258),(0.0,0.262)], segs=16) | scale(1,1.17,1) | move(0,0.006,0) | cut(hole()) | mat("hessian")
+roll = band(0.040,0.068,0.096,0.118,0.018,20) | mat("beam_dark")
+flaps = union([extrude2d([(-0.030,0.048),(0.052,0.048),(0.050,-0.040),(0.022,-0.104),(-0.004,-0.060)], s*0.102-0.005, s*0.102+0.005, plane="yz") for s in [-1,1]]) | mat("hessian")
+nape = loft([(-0.050,ellipse2d(0.118,0.142,segs=20)),(0.048,ellipse2d(0.104,0.128,segs=20))]) | cut(loft([(-0.052,ellipse2d(0.109,0.133,segs=20)),(0.050,ellipse2d(0.095,0.119,segs=20))])) | move(0,0.006,0) | intersect(behind(0.048)) | mat("hessian")
+tip = revolve([(0.016,0.250),(0.018,0.264),(0.005,0.276),(0.0,0.290)], segs=8) | move(0,0.006,0) | mat("bronze")
+
+### wo_riders_veil  a pointed face guard of stitched leather from the nose to the throat
+veil = visor([(-0.082,-0.014),(-0.018,-0.020),(-0.007,0.034),(0.007,0.034),(0.018,-0.020),(0.082,-0.014),(0.060,-0.082),(0.022,-0.125),(-0.022,-0.125),(-0.060,-0.082)]) | mat("hessian")
+point = face([(-0.030,-0.112),(0.030,-0.112),(0.0,-0.185)],0.006) | move(0,-0.051,0) | mat("hessian")
+brow = band(0.030,0.044,0.083,0.106,0.005) | mat("beam_dark")
+nasal = cord([(0,-0.108,0.036),(0,-0.114,0.005),(0,-0.117,-0.022),(0,-0.108,-0.060),(0,-0.087,-0.100)],0.0045) | mat("bronze")
+studs = union([icosphere(0.0063,subdiv=0, at=(s*x,y,z)) for s in [-1,1] for (x,y,z) in [(0.022,-0.113,-0.032),(0.047,-0.101,-0.031),(0.018,-0.099,-0.068),(0.040,-0.092,-0.066)]]) | mat("bronze")
+
+### wo_riders_plate  three rows of hanging leather tongues
+def tongue(a,y,r,w) = extrude2d([(-w,0),(w,0),(w,-0.030),(w*0.5,-0.043),(-w*0.5,-0.043),(-w,-0.030)], -0.004, 0.004, plane="yz") | rot(0,-a,0) | move(r*cos(0.01745*a),y,r*sin(0.01745*a))
+row1 = union([tongue(28,y,0.105,0.017) for y in [-0.054,-0.018,0.018,0.054]]) | mat("hessian")
+row2 = union([tongue(48,y,0.109,0.018) for y in [-0.038,0.0,0.038]]) | mat("beam_dark")
+row3 = union([tongue(70,y,0.111,0.017) for y in [-0.018,0.018]]) | mat("hessian")
+yoke = cap(0.110,0.096,0.112,0.060,0.004) | mat("beam_dark")
+under_ = cap(0.105,0.092,0.105,-0.010,0.050) | mat("hessian")
+
+### wo_riders_straps  a belt plate with three straps and their bronze ends
+plate = face([(-0.045,0.026),(0.045,0.026),(0.052,0.012),(0.045,-0.004),(-0.045,-0.004),(-0.052,0.012)],0.008) | bevel(outer_rim,0.002) | mat("bronze")
+straps = union([face([(x-0.009,0.0),(x+0.009,0.0),(x+0.009+x*0.25,-d),(x-0.009+x*0.25,-d)],0.005) for (x,d) in [(-0.028,0.070),(0.0,0.088),(0.028,0.062)]]) | mat("hessian")
+ends = union([face([(x*1.25-0.011,-d+0.008),(x*1.25+0.011,-d+0.008),(x*1.25+0.006,-d-0.012),(x*1.25,-d-0.020),(x*1.25-0.006,-d-0.012)],0.008) for (x,d) in [(-0.028,0.070),(0.0,0.088),(0.028,0.062)]]) | mat("bronze")
+boss = ellipsoid(0.013,0.008,0.012,segs=10, at=(0,-0.008,0.011)) | mat("beam_dark")
+
+### wo_river_crown  a flat-topped cap that widens upward and leans back, with a fall of cloth
+body = revolve([(0.112,0.044),(0.112,0.100),(0.134,0.200),(0.130,0.210),(0.0,0.216)], segs=18) | scale(0.98,1.06,1) | rot(-14,0,0) | move(0,-0.006,0) | cut(hole()) | cut(under(0.048,0.048)) | mat("painted_red")
+low = band(0.040,0.056,0.097,0.118,0.012) | mat("bronze")
+high = revolve([(0.127,0.176),(0.135,0.192),(0.0,0.194)], segs=18) | cut(revolve([(0.121,0.160),(0.121,0.210),(0.0,0.210)], segs=18)) | scale(0.99,1.07,1) | rot(-14,0,0) | move(0,-0.006,0) | mat("bronze")
+fall = loft([(-0.085,ellipse2d(0.122,0.140,segs=20)),(0.046,ellipse2d(0.104,0.126,segs=20))]) | cut(loft([(-0.087,ellipse2d(0.114,0.132,segs=20)),(0.048,ellipse2d(0.095,0.118,segs=20))])) | move(0,0.006,0) | intersect(behind(0.040)) | mat("canvas_red")
+
+### wo_river_diadem  a broad brow band with five cut reeds standing on it
+strip = band(0.036,0.060,0.084,0.108,0.007) | mat("bronze")
+reeds = union([face([(-0.007,0.0),(0.007,0.0),(0.010,h*0.82),(0.002,h),(-0.010,h*0.86)],0.006) | rot(0,a,0) | move(0.075*sin(0.01745*a),-0.104-0.002*abs(a)/20.0+0.00001*a*a*2.4,0.054) for (a,h) in [(-40,0.046),(-20,0.062),(0,0.084),(20,0.062),(40,0.046)]]) | mat("bronze")
+eye = ellipsoid(0.016,0.007,0.010,segs=10, at=(0,-0.110,0.048)) | mat("painted_red")
+sides = union([extrude2d([(-0.020,0.040),(0.014,0.040),(0.008,-0.030),(-0.006,-0.044),(-0.018,-0.028)], s*0.087-0.004, s*0.087+0.004, plane="yz") for s in [-1,1]]) | mat("canvas_red")
+
+### wo_river_plate  a wide flat shelf of banded metal, like the end of a broad collar
+dome = cap(0.104,0.092,0.106,0.030,0.020) | mat("painted_red")
+def arc(r0,r1,z0,z1) = extrude2d([(r1*cos(a*0.01745),r1*0.56*sin(a*0.01745)) for a in range(-90,91,15)]+[(r0*cos(a*0.01745),r0*0.56*sin(a*0.01745)) for a in range(90,-91,-15)], z0, z1) | cut(joint())
+inner = arc(0.084,0.122,0.026,0.038) | mat("bronze")
+middle = arc(0.119,0.148,0.018,0.030) | mat("beam_dark")
+outer = arc(0.145,0.170,0.010,0.022) | mat("bronze")
+drops = union([ellipsoid(0.008,0.008,0.014,segs=8, at=(0.160*cos(a*0.01745),0.160*0.56*sin(a*0.01745),-0.001)) for a in [-60,-30,0,30,60]]) | mat("painted_red")
+
+### wo_river_pectoral  a broad plate, wider below, with three drops
+plate = face([(-0.032,0.034),(0.032,0.034),(0.060,-0.022),(0.030,-0.032),(-0.030,-0.032),(-0.060,-0.022)],0.007) | bevel(outer_rim,0.002) | mat("bronze")
+bars = union([face([(-w,z),(w,z),(w+0.005,z-0.009),(-w-0.005,z-0.009)],0.010) for (w,z) in [(0.031,0.020),(0.041,0.0)]]) | mat("painted_red")
+drops = union([face([(x-0.004,-0.028),(x+0.004,-0.028),(x+0.011,-0.052),(x,-0.066),(x-0.011,-0.052)],0.007) for x in [-0.030,0.0,0.030]]) | mat("beam_dark")
+loops = union([torus(0.007,0.0028,segs=10,rings=6) | rot(90,0,0) | move(s*0.026,-0.004,0.040) for s in [-1,1]]) | mat("bronze")
+
+### wo_rings_hood  a hood of stiff leather drawn to a long point behind
+hood = ellipsoid(0.108,0.130,0.152,segs=20, at=(0,0.008,0.004)) | add(sweep(circle2d(1,segs=10), [(0,0.050,0.045),(0,0.115,0.070),(0,0.172,0.050),(0,0.205,0.005),(0,0.214,-0.052)], scales=[0.085,0.062,0.036,0.018,0.004], up=(1,0,0))) | cut(hole()) | cut(extrude2d(ellipse2d(0.080,0.118,at=(0,-0.022),segs=20), -0.30, -0.020, plane="xz")) | cut(under(-0.080,-0.080)) | mat("hessian")
+seam = wire([(0,0.008-0.130*cos(0.01745*a),0.004+0.152*sin(0.01745*a)) for a in [38,52,66,80,92]],0.0045) | mat("beam_dark")
+clasps = union([ellipsoid(0.010,0.014,0.014,segs=8, at=(s*0.092,-0.052,-0.060)) for s in [-1,1]]) | mat("bronze")
+
+### wo_rings_cheeks  a twisted brow wire and two leaf-shaped cheek plates
+def twist(p) = wire([(0.090*sin(0.01745*a),0.006-0.113*cos(0.01745*a),0.046+0.0055*sin(0.01745*a*8+p)) for a in range(-150,151,10)],0.0042)
+wire1 = twist(0) | mat("bronze")
+wire2 = twist(3.1416) | mat("beam_dark")
+ends = union([ellipsoid(0.011,0.011,0.011,segs=8, at=(s*0.046,0.105,0.046)) for s in [-1,1]]) | mat("bronze")
+leaves = union([extrude2d([(-0.062,0.046),(-0.030,0.046),(-0.014,0.004),(-0.030,-0.040),(-0.066,-0.078),(-0.058,-0.034),(-0.072,-0.002)], s*0.089-0.0035, s*0.089+0.0035, plane="yz") for s in [-1,1]]) | mat("bronze")
+veins = union([cord([(s*0.094,-0.046,0.044),(s*0.095,-0.040,0.006),(s*0.094,-0.052,-0.040),(s*0.092,-0.064,-0.068)],0.003) for s in [-1,1]]) | mat("beam_dark")
+
+### wo_rings_plate  a round dome ringed with a twisted rim and a coiled boss
+dome = cap(0.106,0.098,0.108,0.014,0.014) | mat("bronze")
+def rim(p) = wire([(0.0155+0.100*cos(0.01745*a)*0.92+0.0055*cos(0.01745*a*7+p),0.094*sin(0.01745*a),0.018+0.0055*sin(0.01745*a*7+p)) for a in range(-100,101,10)],0.005)
+rim1 = rim(0) | mat("bronze")
+rim2 = rim(3.1416) | mat("beam_dark")
+def onto(u,v) = (0.108*cos(0.75+v)*cos(u), 0.100*sin(u), 0.109*sin(0.75+v)*cos(u))
+coil = wire([onto((0.06+0.018*k)*cos(0.6*k),(0.06+0.018*k)*sin(0.6*k)) for k in range(20)],0.0045) | mat("beam_dark")
+
+### wo_rings_pin  an open ring with knobbed ends and a long pin across it
+ring = cord([(0.040*cos(0.01745*a),-0.007,0.040*sin(0.01745*a)) for a in range(-60,241,15)],0.0065,8) | mat("bronze")
+knobs = union([ellipsoid(0.012,0.009,0.012,segs=10, at=(s*0.020,-0.009,-0.0346)) for s in [-1,1]]) | mat("bronze")
+pin = cord([(-0.030,-0.016,0.052),(0.0,-0.016,0.004),(0.034,-0.012,-0.052),(0.041,-0.010,-0.064)],0.0036) | mat("beam_dark")
+head = ellipsoid(0.011,0.009,0.011,segs=10, at=(-0.032,-0.012,0.054)) | mat("painted_red")
+
+### wo_forum_helm  a helm with a flat neck shelf and a standing brush from front to back
+skull = bowl(0.108,0.132,0.154) | cut(under(0.048,-0.020)) | mat("bronze")
+peak = band(0.050,0.066,0.098,0.120,0.016) | intersect(behind(-0.5) | cut(behind(-0.040))) | mat("bronze")
+shelf = extrude2d(ellipse2d(0.130,0.172,segs=24), -0.022, -0.012, holes=[ellipse2d(0.092,0.116,segs=24)]) | move(0,0.006,0) | intersect(behind(0.040)) | mat("bronze")
+stem = extrude2d([(-0.080,0.132),(-0.040,0.152),(0.006,0.150),(0.052,0.142),(0.090,0.124),(0.086,0.142),(0.050,0.170),(0.006,0.180),(-0.040,0.174),(-0.082,0.150)], -0.007, 0.007, plane="yz") | mat("beam_dark")
+brush = extrude2d([(-0.118,0.160),(-0.086,0.146),(-0.040,0.170),(0.006,0.176),(0.052,0.166),(0.092,0.138),(0.136,0.056),(0.156,0.066),(0.140,0.136),(0.098,0.198),(0.040,0.234),(-0.030,0.240),(-0.092,0.216)], -0.014, 0.014, plane="yz") | mat("painted_red")
+
+### wo_forum_cheekguard  a brow bar and two broad hinged cheek plates
+bar = band(0.030,0.046,0.083,0.106,0.007) | mat("bronze")
+cheeks = union([extrude2d([(-0.074,0.020),(-0.040,0.036),(0.012,0.034),(0.014,-0.020),(-0.012,-0.040),(-0.020,-0.072),(-0.052,-0.090),(-0.076,-0.070),(-0.058,-0.040),(-0.062,-0.014)], s*0.088-0.004, s*0.088+0.004, plane="yz") for s in [-1,1]]) | mat("bronze")
+hinges = union([cyl(0.006,0.052,segs=8, axis=y, at=(s*0.092,-0.018,0.034)) for s in [-1,1]]) | mat("beam_dark")
+studs = union([icosphere(0.0054,subdiv=0, at=(s*0.093,y,z)) for s in [-1,1] for (y,z) in [(-0.030,-0.008),(-0.046,-0.066)]]) | mat("beam_dark")
+
+### wo_forum_plate  four bands of metal that lap over one another
+def lame(r,a,b,w) = extrude2d([(r*cos(0.01745*(a+(b-a)*k/6.0)),r*sin(0.01745*(a+(b-a)*k/6.0))) for k in range(7)]+[((r-0.006)*cos(0.01745*(b-(b-a)*k/6.0)),(r-0.006)*sin(0.01745*(b-(b-a)*k/6.0))) for k in range(7)], -w, w, plane="xz")
+l1 = lame(0.116,56,100,0.072) | mat("bronze")
+l2 = lame(0.111,34,62,0.082) | mat("bronze")
+l3 = lame(0.106,12,40,0.088) | mat("bronze")
+l4 = lame(0.101,-16,18,0.084) | mat("bronze")
+rivets = union([icosphere(0.0055,subdiv=0, at=(r*cos(0.01745*a),s*y,r*sin(0.01745*a))) for s in [-1,1] for (r,a,y) in [(0.116,66,0.060),(0.111,44,0.070),(0.106,22,0.076),(0.101,-4,0.072)]]) | mat("beam_dark")
+
+### wo_forum_buckle  a square buckle with three studded strips below it
+frame = face([(-0.040,0.044),(0.040,0.044),(0.040,-0.004),(-0.040,-0.004)],0.009) | cut(box(0.050,0.05,0.028, at=(0,0,0.020))) | bevel(outer_rim,0.002) | mat("bronze")
+tongue = box(0.054,0.006,0.007, at=(0.004,-0.007,0.020)) | mat("bronze")
+strips = union([box(0.020,0.006,0.068, at=(x,-0.003,-0.034)) for x in [-0.026,0.0,0.026]]) | mat("hessian")
+studs = union([icosphere(0.0072,subdiv=0, at=(x,-0.007,z)) for x in [-0.026,0.0,0.026] for z in [-0.018,-0.040]]) | mat("bronze")
+tips = union([face([(x-0.010,-0.060),(x+0.010,-0.060),(x+0.010,-0.072),(x,-0.082),(x-0.010,-0.072)],0.008) for x in [-0.026,0.0,0.026]]) | mat("painted_red")
+
+### wo_terraces_cap  a stepped eight-sided cap with square ear pieces
+def step(r,z0,z1) = extrude2d(regpoly2d(8,r,rot=22.5), z0, z1) | scale(1,1.17,1) | move(0,0.006,0)
+body = step(0.116,0.046,0.108) | add(step(0.096,0.106,0.156)) | add(step(0.064,0.154,0.188)) | cut(hole()) | mat("hessian")
+belt = extrude2d(regpoly2d(8,0.122,rot=22.5), 0.052, 0.076, holes=[regpoly2d(8,0.110,rot=22.5)]) | scale(1,1.17,1) | move(0,0.006,0) | mat("bronze")
+ears = union([extrude2d([(-0.028,0.056),(0.044,0.056),(0.044,0.008),(0.028,0.008),(0.028,-0.028),(0.012,-0.028),(0.012,-0.064),(-0.012,-0.064),(-0.012,-0.028),(-0.028,-0.028)], s*0.105-0.005, s*0.105+0.005, plane="yz") for s in [-1,1]]) | mat("canvas_red")
+knob = box(0.046,0.046,0.022, at=(0,0.006,0.196)) | mat("bronze")
+
+### wo_terraces_brow  a brow plate cut in steps, with a round disc at each temple
+plate = visor([(-0.066,0.036),(0.066,0.036),(0.066,0.060),(0.044,0.060),(0.044,0.078),(0.022,0.078),(0.022,0.100),(-0.022,0.100),(-0.022,0.078),(-0.044,0.078),(-0.044,0.060),(-0.066,0.060)]) | mat("bronze")
+band_ = band(0.036,0.056,0.083,0.106,0.006) | mat("canvas_red")
+discs = union([cyl(0.028,0.012,segs=16, axis=x, at=(s*0.092,-0.022,0.038)) for s in [-1,1]]) | mat("bronze")
+hubs = union([cyl(0.011,0.020,segs=8, axis=x, at=(s*0.095,-0.022,0.038)) for s in [-1,1]]) | mat("painted_red")
+mark = union([face([(-w,z),(w,z),(w,z+0.006),(-w,z+0.006)],0.014) for (w,z) in [(0.018,0.060),(0.010,0.072)]]) | move(0,-0.096,0) | mat("painted_red")
+
+### wo_terraces_plate  a shoulder block built in three steps
+def slab(pts,w) = extrude2d(pts, -w, w, plane="xz") | cut(joint())
+s1 = slab([(0.014,0.090),(0.062,0.090),(0.062,0.120),(0.014,0.120)],0.052) | mat("bronze")
+s2 = slab([(0.040,0.056),(0.100,0.056),(0.100,0.098),(0.040,0.098)],0.072) | mat("beam_dark")
+s3 = slab([(0.064,-0.052),(0.126,-0.052),(0.126,0.060),(0.064,0.060)],0.090) | intersect(extrude2d([(-0.090,0.070),(-0.090,-0.004),(-0.062,-0.004),(-0.062,-0.028),(-0.032,-0.028),(-0.032,-0.052),(0.032,-0.052),(0.032,-0.028),(0.062,-0.028),(0.062,-0.004),(0.090,-0.004),(0.090,0.070)], 0.0, 0.2, plane="yz")) | mat("bronze")
+inlay = union([box(0.008,w,0.018, at=(0.128,0,z)) for (w,z) in [(0.120,0.036),(0.070,0.010),(0.030,-0.014)]]) | mat("painted_red")
+
+### wo_terraces_tupu  a long shawl pin with a broad stepped fan at its head
+fan = face([(-0.008,0.006),(0.008,0.006),(0.020,0.016),(0.044,0.016),(0.044,0.032),(0.032,0.032),(0.032,0.046),(0.016,0.046),(0.016,0.058),(-0.016,0.058),(-0.016,0.046),(-0.032,0.046),(-0.032,0.032),(-0.044,0.032),(-0.044,0.016),(-0.020,0.016)],0.007) | mat("bronze")
+pin = face([(-0.0055,0.010),(0.0055,0.010),(0.0015,-0.070),(-0.0015,-0.070)],0.007) | mat("bronze")
+eye = ellipsoid(0.011,0.007,0.011,segs=10, at=(0,-0.007,0.033)) | mat("painted_red")
+knot = torus(0.009,0.0035,segs=12,rings=6) | rot(90,0,0) | move(0,-0.008,0.006) | mat("canvas_red")
+
+### wo_gardens_turban  a wound cloth about a pointed steel cap
+cap_ = revolve([(0.100,0.060),(0.092,0.124),(0.060,0.166),(0.022,0.192),(0.007,0.214),(0.0,0.250)], segs=16) | scale(1,1.15,1) | move(0,0.006,0) | cut(hole()) | mat("bronze")
+w1 = torus(0.117,0.022,segs=20,rings=6) | scale(1,1.17,1) | rot(5,6,0) | move(0,0.006,0.060) | mat("canvas_red")
+w2 = torus(0.102,0.022,segs=20,rings=6) | scale(1,1.18,1) | rot(-5,-9,0) | move(0,0.006,0.092) | mat("hessian")
+w3 = torus(0.086,0.019,segs=20,rings=6) | scale(1,1.18,1) | rot(3,7,0) | move(0,0.006,0.120) | mat("canvas_red")
+jewel = ellipsoid(0.017,0.010,0.022,segs=10, at=(0,-0.141,0.075)) | mat("bronze")
+drape = loft([(-0.100,ellipse2d(0.124,0.144,segs=20)),(0.054,ellipse2d(0.104,0.128,segs=20))]) | cut(loft([(-0.102,ellipse2d(0.116,0.136,segs=20)),(0.056,ellipse2d(0.096,0.120,segs=20))])) | move(0,0.006,0) | intersect(behind(0.030)) | mat("hessian")
+
+### wo_gardens_veil  a pointed arch over the brow with drops at the temples
+arch = visor([(-0.066,0.034),(0.066,0.034),(0.064,0.056),(0.044,0.068),(0.016,0.076),(0.005,0.088),(0,0.108),(-0.005,0.088),(-0.016,0.076),(-0.044,0.068),(-0.064,0.056)]) | cut(extrude2d([(0,0.046),(0.010,0.056),(0,0.072),(-0.010,0.056)], -0.30, 0, plane="xz")) | mat("bronze")
+stone = ellipsoid(0.006,0.005,0.009,segs=8, at=(0,-0.104,0.058)) | mat("painted_red")
+band_ = band(0.032,0.044,0.083,0.106,0.006) | mat("bronze")
+chains = union([cord([(s*0.089,y,0.038),(s*0.091,y,-0.040-d)],0.0026) for s in [-1,1] for (y,d) in [(-0.030,0.0),(-0.010,0.022),(0.010,0.006)]]) | mat("bronze")
+drops = union([icosphere(0.0075,subdiv=0) | scale(1,1,1.8) | move(s*0.091,y,-0.049-d) for s in [-1,1] for (y,d) in [(-0.030,0.0),(-0.010,0.022),(0.010,0.006)]]) | mat("canvas_red")
+
+### wo_gardens_plate  a smooth dome whose outer edge sweeps up into a point
+dome = cap(0.106,0.0965,0.108,0.000,0.012) | mat("bronze")
+wing = sweep(circle2d(1,segs=10), [(0.084,0,0.052),(0.118,0,0.058),(0.142,0,0.078),(0.150,0,0.112),(0.146,0,0.140)], scales=[0.030,0.024,0.017,0.009,0.001], up=(0,1,0), cap="flat") | cut(joint()) | mat("bronze")
+edge = cap(0.111,0.0995,0.113,0.000,0.012) | cut(box(0.4,0.4,0.4, at=(0,0,0.214))) | mat("painted_red")
+spine = cord([(0.024,0,0.108),(0.062,0,0.092),(0.094,0,0.062),(0.122,0,0.062)],0.005) | mat("beam_dark")
+
+### wo_gardens_drop  a bulb-shaped tassel holder with a loop and a tassel
+loop = torus(0.009,0.0028,segs=12,rings=6) | rot(90,0,0) | move(0,-0.018,0.050) | mat("bronze")
+bulb = revolve([(0.005,-0.022),(0.022,-0.014),(0.028,0.002),(0.020,0.018),(0.007,0.028),(0.004,0.044),(0.0,0.044)], segs=12) | scale(1,0.55,1) | move(0,-0.018,0) | mat("bronze")
+belt = torus(0.027,0.0035,segs=16,rings=6) | scale(1,0.55,1) | move(0,-0.018,0.002) | mat("painted_red")
+tassel = loft([(-0.074,ellipse2d(0.022,0.010,segs=12)),(-0.040,ellipse2d(0.012,0.009,segs=12)),(-0.028,ellipse2d(0.007,0.006,segs=12)),(-0.020,ellipse2d(0.009,0.007,segs=12))]) | move(0,-0.013,0) | mat("canvas_red")

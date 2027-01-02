@@ -3769,6 +3769,7 @@ func advance_hour() -> void:
 	Household.hour(self)
 	Week.hour(self)
 	SmallWorks.hour(self)
+	Scenes.hour(self)
 	Earlier.hour(self)
 	Regard.hour(self)
 	note_openings()
