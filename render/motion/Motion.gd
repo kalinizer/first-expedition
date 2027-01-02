@@ -94,6 +94,9 @@ class State:
 	var harm: Dictionary = {}             # part -> 0 to 1, how much they spare it; see favours
 	var grips: float = 0.0                # how firmly the second hand has the shaft
 	var push: Vector2 = Vector2.ZERO      # what of a blow has not gone into the body yet
+	var nods: Vector2 = Vector2.ZERO      # the same for the head
+	var braked: Array = [[], [], [], []]      # the arm on the shaft, from the shoulder to the hand, and the other shoulder: see soften_arms
+	var flings: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO]      # and for the arms
 	var rise: float = 0.0                 # seconds left of getting up
 	var spent: float = 0.0                # out of breath, 0 to 1
 	var hurt: float = 0.0                 # how much of their health is gone, 0 to 1
@@ -377,11 +380,11 @@ static func struck(m: State, way: Vector2, hard: float, yaw: float, part: String
 	var p: Vector2 = Vector2(w.y, w.x) * lerpf(2.5, 9.0, clampf(hard, 0.0, 1.0))
 	match part:
 		"head":
-			m.snap_v += p * 0.9
+			m.nods = (m.nods + p * 0.9).limit_length(12.0)
 			p *= 0.55
 		"arm_r", "arm_l":
 			var i: int = int(part == "arm_l")
-			m.flung_v[i] = (m.flung_v[i] + p * 1.2).limit_length(11.0)
+			m.flings[i] = (m.flings[i] + p * 1.2).limit_length(11.0)
 			m.turned_v += (1.0 if i == 0 else -1.0) * p.x * 0.35      # the shoulder goes with it
 			p *= 0.5
 		"leg_r", "leg_l":
@@ -409,6 +412,9 @@ static func arms(m: State, bones: Skeleton3D, between: Transform3D, rests: bool,
 	var to: Quaternion = Quaternion.IDENTITY
 	for i: int in 2:
 		var sore: float = float(m.harm.get("arm_r" if i == 0 else "arm_l", 0.0)) * (1.0 if rests else 0.25) if not m.harm.is_empty() else 0.0
+		var goes_in: Vector2 = m.flings[i] * (1.0 - exp(-delta * 22.0))      # as in the trunk: a limb takes a moment to be thrown too
+		m.flings[i] -= goes_in
+		m.flung_v[i] += goes_in
 		if m.upper[i] < 0 or sore == 0.0 and m.flung_v[i].length_squared() + m.flung[i].length_squared() < 0.0004:
 			continue
 		var s: Array[Vector2] = _spring(m.flung[i], m.flung_v[i], 150.0, 16.0, 0.8, delta)
@@ -544,6 +550,19 @@ static func grip(m: State, bones: Skeleton3D, hand: int, other: int, along: Arra
 		reach(bones, upper, fore, other, is_at.origin + off * smoothstep(0.0, 1.0, m.grips), side.normalized(), 1.0)
 
 
+## The same brake as the legs have, last of all: whatever a shaft, a friend or a blow asks of an arm, it moves like the rest of the body.
+static func soften_arms(m: State, bones: Skeleton3D, hand: int, other: int, delta: float) -> void:
+	var joint: int = other
+	for j: int in 3:
+		if joint < 0:
+			break
+		bones.set_bone_pose_rotation(joint, _soften(m.braked[2 - j], bones.get_bone_pose_rotation(joint), delta))
+		joint = bones.get_bone_parent(joint)
+	var upper: int = bones.get_bone_parent(bones.get_bone_parent(hand)) if hand >= 0 else -1
+	if upper >= 0:
+		bones.set_bone_pose_rotation(upper, _soften(m.braked[3], bones.get_bone_pose_rotation(upper), delta))
+
+
 ## After a blow has landed, when in the drawing somebody is: some hang at the far end of it.
 static func lingers(own: Dictionary, time: float, lands: float, long: float) -> float:
 	if own.is_empty() or time <= lands or time >= long:
@@ -589,6 +608,9 @@ static func trunk(m: State, bones: Skeleton3D, between: Transform3D, yaw: float,
 	var thrown: Array[Vector2] = _spring(m.knock, m.knock_v, 210.0, 17.0, 0.6, delta)
 	m.knock = thrown[0]
 	m.knock_v = thrown[1]
+	goes_in = m.nods * (1.0 - exp(-delta * 22.0))
+	m.nods -= goes_in
+	m.snap_v += goes_in
 	var head: Array[Vector2] = _spring(m.snap, m.snap_v, 190.0, 15.0, 0.7, delta)
 	m.snap = head[0]
 	m.snap_v = head[1]

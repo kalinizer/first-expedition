@@ -299,7 +299,7 @@ def rain():
     L = Loop(24.0); outside(L, "fsd_416961", 0, 0.1, 150, 12000); return L.dry
 
 
-PIECES = [(base_day, -21, 3), (base_day_gone, -22.5, 3), (base_night, -24, 3), (fight, -19, 3), (boss, -18.5, 3), (chimes, -30, 1), (anvil_far, -29, 1), (heartbeat_slow, -17, 0), (rain, -27, 2)]
+PIECES = [(base_day, -21, 1), (base_day_gone, -22.5, 0), (base_night, -24, 3), (fight, -19, 3), (boss, -18.5, 3), (chimes, -30, 1), (anvil_far, -29, 1), (heartbeat_slow, -17, 0), (rain, -27, 2)]
 if __name__ == "__main__":
     for piece, level, q in PIECES:
         if sys.argv[1:] and piece.__name__ not in sys.argv[1:]: continue

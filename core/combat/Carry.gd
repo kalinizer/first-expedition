@@ -112,6 +112,15 @@ static func won(sim: CombatSimulator) -> void:
 		d["home"] = true
 
 
+## Who has this dead one in their arms at the moment, or null.
+static func arms(sim: CombatSimulator, dead: CombatUnit) -> CombatUnit:
+	for d: Dictionary in sim.drops:
+		if dead.hero != null and d["hero"] == dead.hero.hero_id and float(d.get("lift", 1.0)) <= 0.0:
+			var by: CombatUnit = sim.unit(int(d.get("by_body", -1)))
+			return by if by != null and by.active() else null
+	return null
+
+
 ## Who brought this one home, or "".
 static func carrier(sim: CombatSimulator, dead_id: String) -> String:
 	for d: Dictionary in sim.drops:

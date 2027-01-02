@@ -834,7 +834,7 @@ func _process(real: float) -> void:
 	_put_pips()
 	sparks.draw(delta, bolts)
 	_heard_laughing(s)
-	if str(s.decision.get("id", "")) == "same_light":      # lit for the next one, while somebody sits in front of the ten things
+	if s != null and str(s.decision.get("id", "")) == "same_light":      # lit for the next one, while somebody sits in front of the ten things
 		var ring: Vector3 = ThreeTerraceCitadel.PADS["plaza"]["at"]
 		marks.disc(Vector3(ring.x, ThreeTerraceCitadel.height_at(ring.x, ring.z) + 0.3, ring.z), 2.1 + 0.5 * sin(_lived * 1.6), Tune.LIGHT, 3)
 	if not shade.is_empty():

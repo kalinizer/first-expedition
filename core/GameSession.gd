@@ -3667,6 +3667,9 @@ func _live(due: int) -> int:
 
 
 ## Time with the app closed. Stops at an empty larder, so nobody starves while you sleep.
+var alone: bool = false              # this hour passes while the player is away; true only inside _hour_alone
+
+
 func catch_up(now_unix: float) -> int:
 	if raid != null:
 		clock.last_seen_unix = now_unix    # the raid waits for you
@@ -3685,7 +3688,9 @@ func catch_up(now_unix: float) -> int:
 
 func _hour_alone() -> void:
 	Regard.wait_for_you(self, 1)
+	alone = true
 	advance_hour()
+	alone = false
 
 
 ## The same on a device whose server has counted: so many hours here, so many minutes out there.

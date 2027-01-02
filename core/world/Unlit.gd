@@ -25,6 +25,9 @@ static func shown(s: GameSession) -> String:
 static func dawn(s: GameSession) -> void:
 	if not s.told.has("call"):
 		called(s)
+	if s.alone:                          # nobody decided anything: a day the player was away does not count
+		s.told["call"]["day"] = int(s.told["call"]["day"]) + 1
+		return
 	var n: int = days(s)
 	var from: int = int(table()["from"])
 	if s.heroes.is_empty() or n < from or (n - from) % int(table()["every"]) != 0:

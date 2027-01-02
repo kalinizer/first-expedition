@@ -66,7 +66,9 @@ func _again() -> void:
 	var gold: int = s.citadel.gold
 	var hours: int = s.clock.hours
 	check(not s.fight_from(int(s.last_fight["end"]["ticks"]))["ok"], "not from its end")
-	check(s.fight_from(200)["ok"], "but from the middle")
+	s.decision = {}                      # somebody may have come with a question meanwhile, and they go first
+	var back: Dictionary = s.fight_from(200)
+	check(back["ok"], "but from the middle", str(back.get("reason", "")))
 	same(s.raid.ticks, 200, "it stands at that very moment")
 	check(s.raid.mock and not s.raid.replaying, "as practice, with the Master in charge")
 	s = GameSession.from_dict(bytes_to_var(var_to_bytes(s.to_dict())))

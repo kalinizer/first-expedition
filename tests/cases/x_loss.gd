@@ -66,6 +66,8 @@ func _carried_in_a_fight() -> void:
 	while Carry.turn(s.raid, u, 0.1, true) and took < 40:
 		took += 1
 	check(float(d["lift"]) <= 0.0 and int(d["by_body"]) == u.uid, "with the door open one of them stops to lift", str(d))
+	var dead: CombatUnit = s.raid.units.filter(func(x: CombatUnit) -> bool: return x.dead and x.hero != null and x.hero.hero_id == d["hero"])[0]
+	check(Carry.arms(s.raid, dead) == u, "and has them in their arms, where the fight is drawn too")
 	var from: Vector2 = u.pos
 	Carry.turn(s.raid, u, 1.0, true)
 	var slow: float = from.distance_to(u.pos)

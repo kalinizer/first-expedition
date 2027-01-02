@@ -99,6 +99,8 @@ var _zoom: float = 1.0              # what the player pinched, on top of the aut
 var _set_distance: float = 0.0
 var _graves: Graves
 var _drawn: Dictionary = {}           # uid of each of yours whose last moment has been kept, see LastBlow
+var _bears: Dictionary = {}           # uid of each who has somebody in their arms
+const IN_ARMS: Vector3 = Vector3(0.34, 1.02, 0.85)      # a body there: ahead, up, and how far its feet are to the side
 var _hushed: float = 0.0              # how low the light is while something walks over them, see Above
 var beside: Array = []                # [uid of a friend, uid of the one they are losing]: seen from there and nowhere else, see RewatchHUD
 var _age: float = 0.0
@@ -308,7 +310,7 @@ func _headed(uid: int, layers: Array[String]) -> Array[String]:
 func _wears(u: CombatUnit) -> Array[String]:
 	var out: Array[String] = []
 	if u.team == 0:
-		out = _layers(u)
+		out = _layers(u, _bears.has(u.uid))
 	elif MonsterFactory.row(u.kind).has("layers"):
 		out = ModularSpriteAssembler.monster_layers(ModularSpriteAssembler.looks_of(u.kind, u.uid + sim.bp.floor_number * 3))
 	return Weight.bare(out) if _bare.has(u.uid) else out
@@ -1944,9 +1946,9 @@ func _draw_shots() -> Array[Dictionary]:
 
 
 ## Somebody with something in their hands that is not their own.
-static func _layers(u: CombatUnit) -> Array[String]:
+static func _layers(u: CombatUnit, full: bool = false) -> Array[String]:
 	var out: Array[String] = ModularSpriteAssembler.hero_layers(u.hero.visual, u.hero.star_rank, u.hero.engraving_awake, u.hero.weapon_broken())
-	if u.special_cd.has("bare") and u.scavenged == "":       # everything lies in a crate up ahead, see Twists
+	if u.special_cd.has("bare") and u.scavenged == "" or full:       # everything lies in a crate up ahead, see Twists. Or both arms are full, see Carry
 		out.assign(out.filter(func(l: String) -> bool: return not l.begins_with("main_") and not l.begins_with("off_")))
 	if u.scavenged != "":
 		for i: int in out.size():
@@ -1985,6 +1987,12 @@ func _draw_unit(u: CombatUnit, blend: float, delta: float) -> void:
 		var gone: float = clampf(u.state_time / LIES, 0.0, 1.0)
 		p += to3((_blow.get(u.uid, -u.facing) as Vector2) * SLIDE * (1.0 - (1.0 - gone) * (1.0 - gone)))
 	p = people.place_of(u.uid, p, delta)
+	var bearer: CombatUnit = Carry.arms(sim, u) if u.dead and u.team == 0 and u.hero != null else null
+	if bearer != null:                   # across both arms of whoever brings them home
+		_bears[bearer.uid] = true
+		_bears[u.uid] = true             # and nothing in their own hands any more
+		var ahead: Vector3 = way3(bearer.facing.normalized())
+		p = (_shown.get(bearer.uid, to3(bearer.pos)) as Vector3) + ahead * IN_ARMS.x + Vector3(0, IN_ARMS.y, 0) + way3(Vector2(-bearer.facing.y, bearer.facing.x).normalized()) * IN_ARMS.z
 	_shown[u.uid] = p
 	var white: float = (0.12 if u.boss else 0.24) if float(_flash[u.uid]) > 0.0 else 0.0
 	var fade: float = 0.0 if kneels else float(_fade.get(u.uid, 0.0)) if u.gone else clampf(u.state_time - wielding.late(u.uid) - 1.2, 0.0, 1.0) if u.dead and u.team == 1 and not u.boss else 0.0
@@ -2093,7 +2101,10 @@ func _draw_unit(u: CombatUnit, blend: float, delta: float) -> void:
 		opts["boots"] = Carriage.soil(u.hero.boots)
 	if u.active() and not u.boss:
 		opts["state"] = Vector2(smoothstep(0.55, 0.05, u.wind / 100.0), smoothstep(0.6, 0.1, u.ratio()))
-	if u.dead and _blow.has(u.uid) and not u.boss:
+	if bearer != null:
+		look = Vector2(-bearer.facing.y, bearer.facing.x)
+		t = 9.0
+	elif u.dead and _blow.has(u.uid) and not u.boss:
 		opts["falls"] = _blow[u.uid]
 	elif u.active() and act == "walk":     # they run where they have to and keep an eye on whoever is closest
 		var danger: CombatUnit = _closest_foe(u)
@@ -2112,8 +2123,11 @@ func _draw_unit(u: CombatUnit, blend: float, delta: float) -> void:
 		_blows.erase(u.uid)
 	if _guards.has(u.uid):
 		opts["guard"] = [_guards[u.uid][0], Guard.raised(_guards[u.uid][1]), float(_guards[u.uid][1]) < 0.0]
-	if land != null and not land.high.is_empty():
+	if land != null and not land.high.is_empty() and bearer == null:
 		opts["ground"] = _land_rise
+	if _bears.has(u.uid) and u.active():
+		opts["touches"] = p + way3(u.facing.normalized()) * 0.45 + Vector3(0, 1.0, 0)
+		opts["mood"] = "sad"
 	if u.uid == _killer and _age < _killer_until:
 		opts["outline"] = KILLER_LINE
 	if float(_frozen.get(u.uid, 0.0)) > 0.0:
@@ -2136,10 +2150,10 @@ func _draw_unit(u: CombatUnit, blend: float, delta: float) -> void:
 		if u.style != "melee":
 			_begun[u.uid] = u.state_time
 		_lays_hand(u, p, opts)
-		var shown: Array = wielding.show(u, _layers(u), act, t, opts, delta)
+		var shown: Array = wielding.show(u, _layers(u, _bears.has(u.uid)), act, t, opts, delta)
 		act = shown[0]
 		t = shown[1]
-		people.add(u.uid, _headed(u.uid, _layers(u)),
+		people.add(u.uid, _headed(u.uid, _layers(u, _bears.has(u.uid))),
 			Carriage.row(u.hero), p, act, t, look, delta, white, fade, glow, 1.0, opts)
 	elif u.kind == LeftBehind.KIND or RiftRaidManager.person(sim, u.uid) != null:
 		var h: HeroData = LeftBehind.person(sim) if u.kind == LeftBehind.KIND else RiftRaidManager.person(sim, u.uid)
