@@ -400,6 +400,12 @@ func _small_print(s: GameSession) -> void:
 
 func _sign() -> void:
 	var s: GameSession = GameState.session
+	_content.add_child(UiKit.section("Crest"))
+	var open: Button = UiKit.button("Change it" if not s.crest.is_empty() else "Put one together", "", func() -> void:
+		var p: CrestPage = CrestPage.new()
+		p.sewn.connect(_show)
+		get_parent().add_child(p))
+	_content.add_child(UiKit.row([CrestView.make(s.crest, 56.0), UiKit.grow(UiKit.para("%s. Squads carry it to the door." % Crest.SIGNS[s.crest["sign"]][1] if not s.crest.is_empty() else "Nothing stands on your cloth yet.", 15)), open], 10))
 	_content.add_child(UiKit.section("Name"))
 	var why: String = BaseLevel.name_lock(s)
 	if why != "":

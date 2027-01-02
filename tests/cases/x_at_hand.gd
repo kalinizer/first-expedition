@@ -43,7 +43,6 @@ func run() -> void:
 	b.button_down.emit()
 	check(is_instance_valid(HeldName.open), "a finger is down")
 	var h: HeldName = HeldName.open
-	h._from = h.get_global_mouse_position()
 	h._process(0.1)
 	check(h._card == null, "a tap shows nothing")
 	h._process(0.4)
@@ -53,6 +52,7 @@ func run() -> void:
 	check(not is_instance_valid(HeldName.open) and not b.disabled and pressed.is_empty(), "let go of, all is as before")
 	b.queue_free()
 	_edges(s, tree)
+	_handed(tree)
 	# Nothing but the yard
 	var all: Control = Control.new()
 	var seen: Control = Control.new()
@@ -126,3 +126,52 @@ func _edges(s: GameSession, tree: SceneTree) -> void:
 		s.clock.hours += 1
 		still += int(Soundscape.guests_gone(s))
 	same(still, 1, "one quiet hour in a week")
+
+
+## An order drawn from one to another, the day as a strip, and gear looked at before it is given.
+func _handed(tree: SceneTree) -> void:
+	var was: GameSession = GameState.session
+	var s: GameSession = account(9612, 6)
+	GameState.session = s
+	var a: HeroData = s.heroes[0]
+	var b: HeroData = s.heroes[1]
+	a.station = "barracks"
+	b.station = "barracks"
+	check(not HeldName.can_hand(s, a.hero_id), "sleep is nothing to hand on")
+	check(bool(s.assign_hero_to_station(a.hero_id, "yard")["ok"]), "one of them trains")
+	check(HeldName.can_hand(s, a.hero_id), "work is")
+	var node: Node = Node.new()
+	tree.root.add_child(node)
+	check(bool(HeldName.give(node, a.hero_id, b.hero_id)["ok"]), "handed on")
+	same([a.station, b.station], ["yard", "yard"], "both are there now")
+	check(not bool(HeldName.give(node, a.hero_id, "nobody")["ok"]), "nobody is nobody")
+	node.queue_free()
+	s.notes.clear()
+	for n: Array in [["Day 2  06:10", "old"], ["Day 3  06:10", "one"], ["Day 3  09:30", "two"], ["Day 3  09:50", "three"]]:
+		s.notes.append({"at": n[0], "text": n[1], "tone": "plain", "about": ""})
+	var day: Array[Array] = DayStrip.of_day(s, 3)
+	same(day.size(), 3, "only that day")
+	same(DayStrip.near(day, 10.0).map(func(r: Array) -> String: return r[1]["text"]), ["two", "three"], "what was said round ten")
+	same(DayStrip.near(day, 8.0).map(func(r: Array) -> String: return r[1]["text"]), ["one"], "nothing since: the last thing before")
+	check(DayStrip.near(day, 3.0).is_empty(), "nothing yet at three")
+	var before: String = str([a.visual, a.armour, a.weapon, a.equipped_weapon_durability])
+	var mail: HeroData = GearTry.dressed(a, {"kind": "mail", "name": "Mail", "quality": 1.2, "mark": "", "masterwork": false, "slot": "body"}, true)
+	same(mail.visual["body"], "body_mail", "on the copy it is worn")
+	check(mail.armour_worth() > a.armour_worth(), "and it turns more away")
+	var blade: Dictionary = a.weapon.duplicate(true)
+	blade["quality"] = 1.5
+	same(GearTry.lines(GearTry.dressed(a, blade, false), false)[0][1], "150%", "a better blade says so")
+	same(str([a.visual, a.armour, a.weapon, a.equipped_weapon_durability]), before, "looking changed nothing about them")
+	# The crest
+	check(not bool(s.set_crest(0, 0, "crown")["ok"]) and s.crest.is_empty(), "a sign has to be found first")
+	check(not bool(s.set_crest(9, 0, "door")["ok"]), "no such shape")
+	check(bool(s.set_crest(1, 3, "pot")["ok"]), "the pot is there from the start")
+	same(s.crest, {"shape": 1, "cloth": 3, "sign": "pot"}, "and stands on the cloth")
+	s.floors_cleared = 10
+	check(Crest.found(s, "crown") and Crest.found(s, "tower"), "what happened gives signs")
+	check(bool(s.set_crest(2, 1, "crown")["ok"]), "which can be used")
+	s.floors_cleared = 0
+	check(bool(s.set_crest(0, 1, "crown")["ok"]), "and stay on the cloth")
+	same(GameSession.from_dict(JSON.parse_string(JSON.stringify(s.to_dict()))).crest, {"shape": 0, "cloth": 1, "sign": "crown"}, "also after a save")
+	same(Crest.read({"sign": "nonsense"}), {}, "nonsense is none")
+	GameState.session = was

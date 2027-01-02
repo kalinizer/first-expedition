@@ -338,6 +338,10 @@ func stop_slow() -> void:
 	session.stop_slow()
 
 
+func set_crest(shape: int, cloth: int, sign: String) -> Dictionary:
+	return _done(session.set_crest(shape, cloth, sign), "set_crest", [shape, cloth, sign])
+
+
 func name_base(typed: String) -> Dictionary:
 	return _done(session.name_base(typed), "name_base", [typed])
 

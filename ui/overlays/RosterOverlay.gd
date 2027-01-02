@@ -203,7 +203,7 @@ func _row(h: HeroData) -> Button:
 		_refresh(), "Hurt, " + WoundTag.left(h) if hurt else "Lv %d, %s" % [h.level, Psyche.mood(h).to_lower()], UiKit.RED if hurt or troubled else UiKit.SOFT, true)
 	if Since.waits(GameState.session, h):
 		PersonRow.blot(b)
-	return HeldName.on(b, func() -> Control: return HeldName.close_to(GameState.session, h))
+	return HeldName.on(b, func() -> Control: return HeldName.close_to(GameState.session, h), h.hero_id)
 
 
 func _choose(id: String) -> void:

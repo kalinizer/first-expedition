@@ -88,6 +88,15 @@ func _step(t: String, gs: Node) -> void:
 			await _touch_tap(_p(w, 1))
 		"drag":
 			await _touch_drag(_p(w, 1), _p(w, 3), float(w[5]) if w.size() > 5 else 0.5)
+		"carry":         # carry <x> <y> <x> <y>: held first, then drawn across, and the finger stays down until "release"
+			_touch(_p(w, 1), true)
+			await create_timer(0.7).timeout
+			for i: int in 13:
+				var d: InputEventScreenDrag = InputEventScreenDrag.new()
+				d.position = _p(w, 1).lerp(_p(w, 3), i / 12.0)
+				Input.parse_input_event(d)
+				await process_frame
+			_last_touch = _p(w, 3)
 		"press":
 			await _press(t.substr(6))
 		"arrow":         # arrow <x> <z> <x> <z> [seconds]: a real drag between two field positions, in metres

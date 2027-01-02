@@ -146,7 +146,7 @@ func _card(h: HeroData) -> HeroPlate:
 	x.offset_top = 2
 	plate.add_child(x)
 	var held: bool = PinnedPage.is_pinned(GameState.session, h.hero_id)
-	var pin: Button = UiKit.sign_button("mark", "Take it off the edge" if held else "Keep at the edge today", func() -> void:
+	var pin: Button = UiKit.sign_button("mark", "Take it off the edge" if held else "Pin to the edge today", func() -> void:
 		PinnedPage.pin(GameState.session, h.hero_id)
 		refresh())
 	pin.modulate = UiKit.GOLD if held else Color(1, 1, 1, 0.8)

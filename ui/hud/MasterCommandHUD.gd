@@ -19,6 +19,7 @@ signal place_requested(id: String)
 signal event_requested(about: String)      # a hero id or a building: take the camera there
 
 var _day: Label
+var _strip_day: DayStrip
 var _gold: Label
 var _gems: Label
 var _food: Label
@@ -199,6 +200,11 @@ func _top() -> void:
 	_name_place()
 	_seal.position = Vector2(14, 4)
 	add_child(_seal)
+	_strip_day = DayStrip.new()
+	_strip_day.position = Vector2(14, 0)
+	_strip_day.tapped.connect(func() -> void: open_requested.emit("home"))
+	add_child(_strip_day)
+	add_to_group("fairy_voice")
 	_place = UiKit.label("", 15, UiKit.GOLD, "mono")
 	_place_card = UiKit.row([UiKit.glyph("rank", 18, UiKit.GOLD), _place], 4)
 	_gear = UiKit.sign_button("gear", "Settings", func() -> void: open_requested.emit("settings"), 20.0)
@@ -220,6 +226,7 @@ func _top() -> void:
 		c.item_rect_changed.connect(queue_redraw)
 	# The words are thinner than a fingertip, so what takes the touch is larger than they are
 	_hot(_seal, func() -> void: open_requested.emit("home"))
+	_strip_day.move_to_front()               # over it: a tap goes on to the same page, a drag is the day
 	_hot(_place_card, func() -> void: open_requested.emit("ranking"))
 	_hot(heart, func() -> void: open_requested.emit("people"))
 
@@ -482,6 +489,7 @@ func refresh() -> void:
 	_alerts.visible = _alerts.visible and not _aside
 	_cluster.visible = _strip.visible or _tower.visible or _alerts.visible
 	_feed.refresh(s)
+	_strip_day.refresh(s)
 	pins.refresh(s)
 	_roster.visible = not _aside and not s.heroes.is_empty()
 	if not GameState.by_itself:

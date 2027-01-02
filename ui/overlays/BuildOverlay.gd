@@ -462,6 +462,7 @@ func _armour_row(s: GameSession, i: int) -> Control:
 	var line: HBoxContainer = UiKit.row([UiKit.icon("armour", 36), UiKit.grow(words), UiKit.label("%d%%" % roundi(float(a["quality"]) * 100.0), 20, UiKit.GOLD, "mono")], 10)
 	var to: HeroData = wearer_for(s, a)
 	if to != null:
+		line.add_child(_try(to, a, true, func() -> Dictionary: return GameState.wear(to.hero_id, i)))
 		line.add_child(UiKit.button("Give to %s" % to.given_name(), "", func() -> void:
 			_say(GameState.wear(to.hero_id, i))
 			_refresh()))
@@ -501,10 +502,19 @@ func _rack_row(s: GameSession, i: int) -> Control:
 			best.append(h)
 	best.sort_custom(func(a: HeroData, b: HeroData) -> bool: return float(a.weapon["quality"]) < float(b.weapon["quality"]))
 	for h: HeroData in best.slice(0, 1):
+		line.add_child(_try(h, w, false, func() -> Dictionary: return GameState.equip(h.hero_id, i)))
 		line.add_child(UiKit.button("Give to %s" % h.given_name(), "", func() -> void:
 			_say(GameState.equip(h.hero_id, i))
 			_refresh()))
 	return UiKit.col([line, UiKit.hairline()], 6)
+
+
+## The eye beside "Give": how it would look on them, before anybody gives anything.
+func _try(h: HeroData, item: Dictionary, worn: bool, give: Callable) -> Button:
+	return UiKit.sign_button("eye", "See it on %s" % h.given_name(), func() -> void:
+		var g: GearTry = GearTry.of(h, item, worn, give)
+		g.given.connect(_refresh)
+		get_parent().add_child(g))
 
 
 func _say(r: Dictionary) -> void:

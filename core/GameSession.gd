@@ -74,6 +74,7 @@ var doors_day: int = 0                    # the day doors_used counts for, dawn 
 var doors_used: Array[String] = []        # side doors somebody has been through on it
 var rank_hidden: bool = false             # the world chose its own difficulty and has not shown it yet. See WorldRank.gd
 var base_level: int = 1                   # the last level of the base that was announced. See BaseLevel.gd
+var crest: Dictionary = {}               # {shape, cloth, sign} or {} while there is none, see Crest
 var base_name: String = ""               # what the Master called it, or "" for the name it came with
 var named_day: int = 0
 var name_read: bool = false               # people have seen the sign, and it stays
@@ -749,6 +750,10 @@ func note_level() -> void:
 	while base_level < BaseLevel.level(self):
 		base_level += 1
 		say("The base is level %d now. %s." % [base_level, BaseLevel.levels()[base_level - 1]["text"]], "good")
+
+
+func set_crest(shape: int, cloth: int, sign: String) -> Dictionary:
+	return Crest.put(self, shape, cloth, sign)
 
 
 func name_base(typed: String) -> Dictionary:
@@ -4362,7 +4367,7 @@ func to_dict() -> Dictionary:
 		"told": told.duplicate(true),
 		"closet": closet.duplicate(), "support": support.duplicate(), "codex": codex.duplicate(true), "traces": traces.duplicate(true), "ways": ways.duplicate(true), "lid": lid.duplicate(true), "last_dispatch": last_dispatch, "sent_away": sent_away.duplicate(true), "last_rank": last_rank, "gentle_start": gentle_start,
 		"everyone": everyone, "patrol_day": patrol_day, "patrols_today": patrols_today, "doors_day": doors_day, "doors_used": doors_used.duplicate(),
-		"base_generator_version": HomeDimension.version(citadel.dimension), "rank_hidden": rank_hidden, "base_level": base_level, "base_name": base_name, "named_day": named_day, "name_read": name_read,
+		"base_generator_version": HomeDimension.version(citadel.dimension), "rank_hidden": rank_hidden, "base_level": base_level, "base_name": base_name, "crest": crest.duplicate(), "named_day": named_day, "name_read": name_read,
 		"haunted": haunted.duplicate(true), "stories": stories.duplicate(true),
 		"threads": threads.duplicate(true), "nemesis": nemesis.duplicate(true), "known": known.duplicate(true), "left": left.duplicate(true), "grudge": grudge.duplicate(true),
 		"deeds": deeds.duplicate(true), "called": called.duplicate(), "wish": wish.duplicate(true), "company": company.duplicate(true), "village": village.duplicate(true), "village_last": village_last, "saga": saga.duplicate(true), "season": season.duplicate(true), "recent": recent.duplicate(true),
@@ -4420,6 +4425,7 @@ static func from_dict(d: Dictionary) -> GameSession:
 	s.rank_hidden = d.get("rank_hidden", false)
 	s.base_level = d.get("base_level", BaseLevel.level(s))       # an older save has reached its level without a word
 	s.base_name = d.get("base_name", "")
+	s.crest = Crest.read(d.get("crest", {}))
 	s.named_day = d.get("named_day", 0)
 	s.name_read = d.get("name_read", false)
 	s._apply_level()

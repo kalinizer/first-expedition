@@ -400,20 +400,20 @@ How to read the brackets behind an idea: a plain word is a scene in `data/scenes
 - [x] 341. The page of a hero opens at what changed since you last looked
 - [x] 342. A thumb held on a name shows who they are close to
 - [x] 343. A small ink blot where something waits, and it dries after you have looked
-- [ ] 344. The day as a strip along the edge that one can pull back to see what happened
+- [x] 344. The day as a strip along the edge that one can pull back to see what happened  (DayStrip, drawn along under the name of the place)
 - [x] 345. One button that finds whoever needs you most  (Needs, tab Soon)
 - [x] 346. Numbers that changed are underlined by hand  (HandLine, under the stores)
 - [x] 347. Lists remember how you sorted them
 - [x] 348. A tap on a place says who is on their way there
-- [ ] 349. Squads have a crest you put together from found signs
+- [x] 349. Squads have a crest you put together from found signs  (Crest, CrestPage: one for the house, and its squads carry it)
 - [x] 350. A hero's page can be pinned to the edge during a day  (PinnedPage)
-- [ ] 351. Compare before and after a change of gear on the figure itself
+- [x] 351. Compare before and after a change of gear on the figure itself  (GearTry, the eye on the rack)
 - [x] 352. Long texts can be read aloud by the system's own voice
 - [x] 353. Empty pages say what would fill them
 - [x] 354. The last three things you did are under a long press on back  (held on Undo: Undo.last)
 - [x] 355. A quiet mode that hides everything but the yard
 - [x] 356. Text of a letter in the hand of the one who wrote it, and plain at a tap  (HandWriting)
-- [ ] 357. An order can be dragged from person to person
+- [x] 357. An order can be dragged from person to person  (HeldName: hold, then draw onto somebody)
 - [x] 358. Warnings are sorted by how soon and not by how red  (Needs, tab Soon)
 - [x] 359. One page for everything that ends today  (Needs, tab Soon)
 - [x] 360. A search that understands the cook and the one with the scar  (Needs.meant)
