@@ -1,0 +1,10 @@
+# What every carved piece shares. Z up, front -Y, metres; carve.py turns that into the game's axes.
+# wob(k): a number of its own for every stone, -1..1
+def wob(k) = sin(k*12.9898+k*k*0.731)
+# a timber from a to b, a little crooked, with broken edges. side: a direction that is not along it
+def beam(a,b,w,d,side=(0,1,0)) = sweep(rect2d(w,d) | chamfer2d(min(w,d)*0.16), [a,((a[0]+b[0])/2+0.02*wob(a[0]*3+b[2]),(a[1]+b[1])/2+0.02*wob(a[1]*5+b[0]),(a[2]+b[2])/2),b], up=side)
+# a thin round thing: iron rods, ropes
+def rod(a,b,w,n=6) = sweep(regpoly2d(n,w), [a,b], up=(0.13,0.97,0.21))
+_block = box(1,1,1) | bevel(all,0.07)
+# one stone of a ring: from -h to +h degrees at radius r, t deep, its bottom at 0 and 1 high
+def wedge(r,t,h) = extrude2d([(r*cos(0.0174533*a),r*sin(0.0174533*a)) for a in [-h,0,h]]+[((r-t)*cos(0.0174533*a),(r-t)*sin(0.0174533*a)) for a in [h,-h]], 0, 1) | bevel(outer_rim,0.03)

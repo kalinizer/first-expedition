@@ -1,5 +1,6 @@
 class_name Pieces extends RefCounted
-## The modelled pieces (assets/world/pieces.glb, made by tools/world/pieces.py) as plain arrays, ready to be copied into a kit.
+## The modelled pieces as plain arrays, ready to be copied into a kit: assets/world/pieces.glb, made in Blender by
+## tools/world/pieces.py, and carved.glb, made without it by tools/world/carve.py.
 ## There are two sets of the same names; the plain one has a third of the corners and is for "low" and "medium".
 
 static var _all: Dictionary = {}        # name -> [{surface, points, normals, uv, colors}]
@@ -13,7 +14,12 @@ static func _read() -> void:
 		return
 	_plain = plain
 	_all.clear()
-	var root: Node = (load("res://assets/world/pieces_plain.glb" if plain else "res://assets/world/pieces.glb") as PackedScene).instantiate()
+	for file: String in ["pieces", "carved"]:
+		_take("res://assets/world/%s%s.glb" % [file, "_plain" if plain else ""])
+
+
+static func _take(path: String) -> void:
+	var root: Node = (load(path) as PackedScene).instantiate()
 	for m: Node in root.find_children("*", "MeshInstance3D", true, false):
 		var mesh: Mesh = (m as MeshInstance3D).mesh
 		var parts: Array[Dictionary] = []

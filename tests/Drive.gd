@@ -183,6 +183,13 @@ func _step(t: String, gs: Node) -> void:
 			await _frames(2)
 		"pan":
 			_main.gestures.panned.emit(Vector2(float(w[1]), float(w[2])))
+		"landmark":                     # the camera stands at the tall thing of this floor, for a second
+			var on: Dictionary = load("res://core/tower/Places.gd").landmark(gs.session.raid.bp)
+			print("LANDMARK ", on)
+			for i: int in 60:
+				_main.camera.goal_focus = Vector3(on["at"].x, 0, on["at"].y + float(w[1]))
+				_main.camera.snap()
+				await process_frame
 		"zoom":
 			_main.camera.zoom_by(float(w[1]))
 		"do":

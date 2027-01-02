@@ -1,0 +1,6 @@
+{
+  "name": "carved",
+  "private": true,
+  "description": "The modelling tool under carve.py. Only a tool: nothing of it ships with the game.",
+  "dependencies": { "sculta-3d": "0.6.0" }
+}

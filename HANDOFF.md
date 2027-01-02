@@ -111,4 +111,4 @@ keep the old way for older accounts, once a build with it is out. Case `x_dimens
 ## After the pasted briefs (30 December)
 - `core/citadel/Wards.gd` (ruins), `House.gd` with `data/decrees.json` (rules), `core/tower/Nemesis.gd`, `core/tower/TowerWorld.gd`. Cases `x_wards`, `x_house`, `x_tower_world`, `x_plans_a` to `e`.
 - Figures: every movement is a row in `data/sprite_frames.json`, read by both `tools/art/rig.py` and `ModularSpriteAssembler`. `tools/art/bake.py` draws them again. The sheet is 8192x7312, about 60 MB on the graphics card. The limit is 8192, and no phone has loaded it yet.
-- Streams `KIN` 43 and `ELITE` 44 are taken. The next free number is 45.
+- Streams `KIN` 43 and `ELITE` 44 are taken. The next free number stands in `docs/CONTINUE.md`.

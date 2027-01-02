@@ -27,10 +27,14 @@ func _names() -> void:
 			if not Surfaces.has(part["surface"]):
 				strange.append("%s: %s" % [name, part["surface"]])
 	same(strange, [] as Array[String], "every piece is made of surfaces there are")
-	var plain: Node = (load("res://assets/world/pieces_plain.glb") as PackedScene).instantiate()
-	var kept: Array = plain.find_children("*", "MeshInstance3D", true, false).map(func(n: Node) -> String: return str(n.name))
-	plain.free()
+	var kept: Array = []
+	for file: String in ["pieces_plain", "carved_plain"]:
+		var plain: Node = (load("res://assets/world/%s.glb" % file) as PackedScene).instantiate()
+		kept.append_array(plain.find_children("*", "MeshInstance3D", true, false).map(func(n: Node) -> String: return str(n.name)))
+		plain.free()
 	same(full.filter(func(n: String) -> bool: return not kept.has(n)), [], "the plain kit for weaker machines has every piece too")
+	var marks: Dictionary = Places.table()["landmarks"]
+	same(marks.keys().filter(func(kind: String) -> bool: return not full.has("mark_" + str(marks[kind]["form"]))), [], "every landmark has its carved piece")
 	var ways: Dictionary = Architecture.table()["ways"]
 	check(ways.size() >= 3, "people build in at least three ways")
 	for way: String in ways:

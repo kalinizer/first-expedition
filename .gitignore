@@ -7,3 +7,4 @@ docs/art/sample/**/side_by_side.png
 *.blend1
 tools/hero/.cache/
 tools/hero/.venv/
+tools/world/carved/node_modules

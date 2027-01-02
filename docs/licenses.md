@@ -9,6 +9,7 @@ The rule: CC0, public domain or our own work. A new asset gets its row here in t
 |---|---|---|
 | Godot 4.8 | The engine, shipped with the game | MIT |
 | Blender 5.3.1 | Building pieces (`tools/world/pieces.py`) and everybody who walks (`tools/figures`). Only a tool: what it makes is ours | GPL-3.0-or-later |
+| Sculta 0.6.0 (`sculta-3d`) | Carving landmarks and other still things (`tools/world/carve.py`, sources in `tools/world/carved`). Only a tool, not shipped: what it makes is ours | MIT |
 | Python, NumPy, Pillow | Baking textures and cutting sounds | PSF, BSD-3-Clause, MIT-CMU |
 | FFmpeg | Reading recordings and writing Ogg Vorbis. Only a tool | LGPL-2.1-or-later, parts GPL |
 
