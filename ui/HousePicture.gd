@@ -30,6 +30,50 @@ static func take(citadel: ThreeTerraceCitadel, ground: Rect2, s: GameSession, fo
 	return keep(picture, file_name(s), folders)
 
 
+const ALBUM: String = "user://album"
+const ALBUM_EVERY: int = 10
+const ALBUM_HOUR: int = 17
+
+
+static func album_path(s: GameSession, day: int) -> String:
+	return "%s/%d-%04d.jpg" % [ALBUM, s.root, day]
+
+
+## Whether the one of this evening is still to be taken.
+static func album_waits(s: GameSession) -> bool:
+	return s.clock.day() % ALBUM_EVERY == 0 and s.clock.hour_of_day() == ALBUM_HOUR and not FileAccess.file_exists(album_path(s, s.clock.day()))
+
+
+## [{day, path}], the newest first.
+static func album(s: GameSession) -> Array:
+	var out: Array = []
+	for day: int in range(s.clock.day() - s.clock.day() % ALBUM_EVERY, 0, -ALBUM_EVERY):
+		if FileAccess.file_exists(album_path(s, day)):
+			out.append({"day": day, "path": album_path(s, day)})
+	return out
+
+
+## For the house book and for nobody else: small, without words, and only on this device.
+static func for_the_album(citadel: ThreeTerraceCitadel, ground: Rect2, s: GameSession) -> void:
+	var path: String = album_path(s, s.clock.day())
+	var view: SubViewport = SubViewport.new()
+	view.size = Vector2i(1000, 750)
+	view.gui_disable_input = true
+	view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	citadel.add_child(view)
+	var eye: Camera3D = _eye(citadel, ground, 4.0 / 3.0)
+	view.add_child(eye)
+	eye.make_current()
+	for i: int in 2:
+		await RenderingServer.frame_post_draw
+	if not is_instance_valid(view):                # the base was left in that moment
+		return
+	var picture: Image = view.get_texture().get_image()
+	view.queue_free()
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(ALBUM))
+	picture.save_jpg(path, 0.82)
+
+
 static func _eye(citadel: ThreeTerraceCitadel, ground: Rect2, wide: float) -> Camera3D:
 	var eye: Camera3D = Camera3D.new()
 	eye.fov = 30.0

@@ -53,7 +53,7 @@ func look(typed: String) -> void:
 		for b: Dictionary in both:
 			_out.add_child(UiKit.row([UiKit.grow(UiKit.fit(b["name"], 16, UiKit.TEXT, "strong")), UiKit.grow(_state("Here", b["here"])), UiKit.grow(_state("There", b["there"]))], 10))
 		if both.is_empty():
-			_out.add_child(UiKit.para("Nobody has come to both houses yet.", 15, UiKit.SOFT))
+			_out.add_child(UiKit.para("Nobody has come to both houses yet. The more of you summon from this seed, the more often it happens.", 15, UiKit.SOFT))
 	_out.add_child(UiKit.section("Who lives there", str((h["who"] as Array).size())))
 	for p: Dictionary in h["who"]:
 		_out.add_child(UiKit.row([UiKit.grow(UiKit.fit(p["name"], 16, UiKit.TEXT, "strong")), UiKit.stars(int(p["star"]), 11), UiKit.grow(UiKit.fit("%s, since Day %d" % [p["profession"], p["day"]], 14, UiKit.SOFT))], 10))

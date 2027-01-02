@@ -110,3 +110,19 @@ func _edges(s: GameSession, tree: SceneTree) -> void:
 	page.leaving = true
 	page._process(1.0)
 	check(page.is_queued_for_deletion(), "and then it goes")
+	# The album, and the hour after the last cart
+	s.clock.hours = 24 * 9 + HousePicture.ALBUM_HOUR
+	while s.clock.day() % HousePicture.ALBUM_EVERY != 0 or s.clock.hour_of_day() != HousePicture.ALBUM_HOUR:
+		s.clock.hours += 1
+	var at: String = HousePicture.album_path(s, s.clock.day())
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(at))
+	check(HousePicture.album_waits(s), "on the tenth evening a picture is due")
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(HousePicture.ALBUM))
+	Image.create_empty(8, 6, false, Image.FORMAT_RGB8).save_jpg(at)
+	check(not HousePicture.album_waits(s) and HousePicture.album(s).size() >= 1 and int(HousePicture.album(s)[0]["day"]) == s.clock.day(), "and then it is in the book")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(at))
+	var still: int = 0
+	for i: int in 24 * 7:
+		s.clock.hours += 1
+		still += int(Soundscape.guests_gone(s))
+	same(still, 1, "one quiet hour in a week")

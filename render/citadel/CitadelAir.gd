@@ -116,6 +116,15 @@ func steam(at: Vector3) -> void:
 	_show()
 
 
+## Dust that turns in a beam of light.
+func motes(at: Array, color: Color) -> void:
+	_rows.clear()
+	for i: int in at.size():
+		for n: int in 3:
+			_bit("dust", at[i] + Vector3(0.4 * (n - 1), 0.75 * n - 0.4, -0.6), color.lerp(Color.WHITE, 0.4), 8.0 + n, 0.045, 7, i * 0.31 + n * 0.17)
+	_show()
+
+
 func _show() -> void:
 	_bits.instance_count = _rows.size()
 	for i: int in _rows.size():

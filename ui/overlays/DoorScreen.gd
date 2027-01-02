@@ -13,6 +13,7 @@ var arc: String = ""                      # what this floor is to them, see Arcs
 var _since: int = 0
 var _ready_behind: bool = false
 var _leaving: bool = false
+var _opens: float = -1.0                  # how far the door has swung, or -1
 
 
 static func make(h: HeroData, floor_num: int, floor_name: String) -> DoorScreen:
@@ -102,6 +103,32 @@ func _go() -> void:
 	if not UiKit.motion:
 		queue_free()
 		return
-	var t: Tween = create_tween()
-	t.tween_property(self, "modulate:a", 0.0, 0.3)
-	t.tween_callback(queue_free)
+	_opens = 0.0
+	var t: Tween = create_tween().set_parallel()
+	for c: Node in get_children():                # the words go, and what they stood on is a door, seen from inside
+		t.tween_property(c, "modulate:a", 0.0, 0.16)
+	t.tween_method(func(v: float) -> void:
+		_opens = v
+		queue_redraw(), 0.0, 1.0, 0.75).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	t.chain().tween_callback(queue_free)
+
+
+## Two leaves of wood that swing away from whoever goes through: they get narrower, and day falls on their edges.
+func _draw() -> void:
+	if _opens < 0.0:
+		return
+	var half: float = size.x / 2.0
+	for side: float in [-1.0, 1.0]:
+		var wide: float = half * (1.0 - _opens)
+		var hinge: float = 0.0 if side < 0.0 else size.x
+		var edge: float = hinge - side * wide
+		var deep: float = size.y * 0.16 * sin(_opens * PI / 2.0)      # the far edge is further off, so it is less high
+		var leaf: PackedVector2Array = [Vector2(hinge, 0), Vector2(edge, deep), Vector2(edge, size.y - deep), Vector2(hinge, size.y)]
+		draw_colored_polygon(leaf, UiKit.SLATE)
+		for i: int in range(1, 6):
+			var x: float = lerpf(hinge, edge, i / 6.0)
+			var y: float = deep * i / 6.0
+			draw_line(Vector2(x, y), Vector2(x, size.y - y), Color(UiKit.LINE, 0.55), 2.0)
+		for at: float in [0.22, 0.78]:            # the iron that holds the planks together
+			draw_line(Vector2(hinge, size.y * at), Vector2(edge, lerpf(deep, size.y - deep, at)), Color(UiKit.LINE.lightened(0.08), 0.8), 9.0)
+		draw_line(Vector2(edge, deep), Vector2(edge, size.y - deep), Color(UiKit.MARK, 0.85 * (1.0 - _opens)), 3.0)

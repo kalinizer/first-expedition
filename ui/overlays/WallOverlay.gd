@@ -27,7 +27,7 @@ func _refresh() -> void:
 	var notes: Array = Household.wall(s).duplicate()
 	notes.reverse()
 	if notes.is_empty():
-		body.add_child(UiKit.para("Nobody has written anything yet.", 15, UiKit.SOFT))
+		body.add_child(UiKit.para("Nobody has written anything yet. They begin when something has happened that they would rather not say aloud: a quarrel, a loss, a debt.", 15, UiKit.SOFT))
 	for n: Dictionary in notes:
 		body.add_child(_note(s, n))
 	_kept(s)

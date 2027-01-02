@@ -165,7 +165,7 @@ func _deeds(s: GameSession) -> void:
 			_refresh(), 66.0)
 		body.add_child(b)
 	if found.is_empty():
-		body.add_child(UiKit.para("Nothing like that has happened." if not Deeds.all(s).is_empty() else "Nothing has happened yet.", 15, UiKit.SOFT))
+		body.add_child(UiKit.para("Nothing like that has happened." if not Deeds.all(s).is_empty() else "Nothing has happened yet. This fills with what people do for each other, and to each other, in the Tower and at home.", 15, UiKit.SOFT))
 
 
 ## Their page was closed.

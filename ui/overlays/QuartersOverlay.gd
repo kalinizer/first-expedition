@@ -37,7 +37,7 @@ func _refresh(text: String) -> void:
 					_refresh("Now a floor for %s." % h.given_name() if picked != "" else "Choose someone, then a floor."),
 					Psyche.mood(h), UiKit.GREEN if h.loyalty >= 75.0 else UiKit.RED if h.stress >= 65.0 or h.loyalty < 25.0 else UiKit.FAINT))
 		if n == 0 and empty.is_empty():
-			list.add_child(UiKit.pad(UiKit.para("Nobody sleeps here yet.", 15, UiKit.FAINT), 0, 8))
+			list.add_child(UiKit.pad(UiKit.para("Nobody sleeps here yet. Touch somebody on another floor, then this one.", 15, UiKit.FAINT), 0, 8))
 		var beds: int = s.citadel.terrace_beds(t)
 		var gives: String = {1: "Straw, and company", 2: "Rest +10%, loyalty +1 every two days", 3: "Rest +20%, loyalty +2 a day"}[t]
 		var ruin: bool = not Wards.open(s.citadel, t)

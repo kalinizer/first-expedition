@@ -46,6 +46,7 @@ var _sky_hour: float = 9.0
 var _sky_goal: float = 9.0
 var _ending: float = -1.0
 var _page_over: LastPage
+var _drawing: bool = false
 
 
 func _ready() -> void:
@@ -1011,6 +1012,11 @@ func _process(delta: float) -> void:
 			_sky_goal = now
 			_sky_hour = now
 		citadel.show_weather(_sky_hour)
+		if not _drawing and screen == null and hud != null and HousePicture.album_waits(GameState.session):      # from the wall, every tenth evening
+			_drawing = true
+			await HousePicture.for_the_album(citadel, camera.limits, GameState.session)
+			_drawing = false
+			return
 		citadel.set_hour(fmod(_sky_hour, 24.0))
 	if _lifted != "" and crowd != null:            # the camera may still be moving under a finger that is not
 		_carry(_carried_to)

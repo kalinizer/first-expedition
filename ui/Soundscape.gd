@@ -73,6 +73,11 @@ func _process(delta: float) -> void:
 			for m: String in Sound.MUSIC:
 				wanted.erase(m)
 			wanted["air_open"] = -17.0
+		if guests_gone(GameState.session):
+			for id: String in Sound.MUSIC:
+				wanted.erase(id)
+			for id: String in wanted:
+				wanted[id] = float(wanted[id]) - 7.0
 		wanted.merge(_outside(GameState.session), true)
 		var rain: float = main.citadel.raining()
 		if rain > 0.05:
@@ -376,6 +381,11 @@ static func short_of_one(s: GameSession) -> bool:
 
 
 ## What can be heard from a room, by what people do there: [sound, pad] of each.
+## The hour after the last cart has gone: then one hears how loud it was.
+static func guests_gone(s: GameSession) -> bool:
+	return Week.today(s) == "market" and s.clock.hour_of_day() == int(Week.rule("to"))
+
+
 static func rooms(s: GameSession) -> Array:
 	var out: Array = []
 	for h: HeroData in s.heroes:

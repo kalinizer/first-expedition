@@ -492,6 +492,8 @@ func _lights(host: Node3D) -> void:
 	host.add_child(sun)
 	Quality.follow(sun, "sun")
 	var fall: Vector3 = -sun.basis.z
+	if Beams.fits(_bp, bool(world.get("night", false))):
+		host.add_child(Beams.build(_bp, fall, light["sun_color"]))
 	shadow_lean = (Vector2(fall.x, fall.z) / maxf(0.35, -fall.y)).limit_length(1.05)
 	# The sun stands behind the scene for the sake of long shadows. People are lit from the front of the same
 	# side by a light only they see, or their faces would be dark.

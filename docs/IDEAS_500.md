@@ -409,7 +409,7 @@ How to read the brackets behind an idea: a plain word is a scene in `data/scenes
 - [x] 350. A hero's page can be pinned to the edge during a day  (PinnedPage)
 - [ ] 351. Compare before and after a change of gear on the figure itself
 - [x] 352. Long texts can be read aloud by the system's own voice
-- [ ] 353. Empty pages say what would fill them
+- [x] 353. Empty pages say what would fill them
 - [x] 354. The last three things you did are under a long press on back  (held on Undo: Undo.last)
 - [x] 355. A quiet mode that hides everything but the yard
 - [x] 356. Text of a letter in the hand of the one who wrote it, and plain at a tap  (HandWriting)
@@ -496,19 +496,19 @@ How to read the brackets behind an idea: a plain word is a scene in `data/scenes
 - [x] 425. Colour drains at the edge when somebody is close to death
 - [x] 426. A lamp carried through the yard at night lights faces as it passes
 - [x] 427. Steam from the kitchen in the morning light
-- [ ] 428. Dust in a beam of light in the old hall
+- [x] 428. Dust in a beam of light in the old hall
 - [ ] 429. A silhouette fight against fire, once in a while
 - [ ] 430. Hands in close-up when something is given to somebody
 - [x] 431. The camera stays a breath longer on whoever is left standing
 - [ ] 432. Reflections in puddles of those who walk past
 - [x] 433. Snow on shoulders that melts indoors
 - [x] 434. Firelight that flickers on both who talk, and only on them  (CitadelCrowd._between_two)
-- [ ] 435. A wide picture from the wall at the end of every tenth day
+- [x] 435. A wide picture from the wall at the end of every tenth day
 - [x] 436. Cloth that hangs to dry moves in the same wind as the flag
 - [x] 437. Sparks from the smithy drift over the roof at night
 - [x] 438. A drawn page closes over the last second of a lost floor  (LastPage)
 - [x] 439. Morning colours differ with the land the house stands in
-- [ ] 440. The first step of a squad through the door, seen from inside
+- [x] 440. The first step of a squad through the door, seen from inside
 
 ## Sound of a place
 
@@ -531,7 +531,7 @@ How to read the brackets behind an idea: a plain word is a scene in `data/scenes
 - [x] 457. Snow makes everything near
 - [ ] 458. Boiling water, a second before the lid
 - [ ] 459. Distant thunder on a floor without sky
-- [ ] 460. Quiet after the last guest has gone
+- [x] 460. Quiet after the last guest has gone
 
 ## Endings of days
 
@@ -568,7 +568,7 @@ How to read the brackets behind an idea: a plain word is a scene in `data/scenes
 - [x] 488. A tradition begins by accident and is kept without knowing why  (arc_custom)
 - [x] 489. The house gets a name from others before it gives itself one  (HouseName: others call it something by how it is played)
 - [x] 490. A crack in the yard is filled with something from every floor  (arc_crack)
-- [ ] 491. Somebody leaves and comes back a year later, different
+- [x] 491. Somebody leaves and comes back a year later, different
 - [x] 492. The handwriting in the log changes over the volumes  (arc_log)
 - [x] 493. A feud with a goose  (arc_goose)
 - [x] 494. The oldest in the house is suddenly the one who was youngest  (arc_oldest)

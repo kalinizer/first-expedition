@@ -749,7 +749,7 @@ func _log() -> void:
 	var tint: Dictionary = {"bad": UiKit.RED, "good": UiKit.GREEN, "bond": UiKit.GOLD, "feud": UiKit.VIOLET}
 	var notes: Array[Dictionary] = GameState.session.notes
 	if notes.is_empty():
-		_content.add_child(UiKit.para("Nothing has happened yet. It will.", 15, UiKit.FAINT))
+		_content.add_child(UiKit.para("Nothing has happened yet. Call somebody, give them work and let a day go by: what they do is written down here.", 15, UiKit.FAINT))
 	if not Scenes.book(GameState.session).is_empty():
 		_content.add_child(UiKit.button("The house book", "", func() -> void: HouseBook.read_on(self)))
 	for i: int in range(notes.size() - 1, -1, -1):

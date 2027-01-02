@@ -94,3 +94,11 @@ plates, so rank can still be read. Masks that hide a face were carved and are le
 - Snow on shoulders: instance uniform `snow` (index 13) of `star_fight.gdshader`, `CitadelCrowd._snowed_on`, on snow floors `ArenaView`. Melts at the oven, the forge and in bed.
 - `ArenaView.last_one()`: when one of several is left, the camera stays with them and the way home begins 1.8 s later.
 - `core/ai/Customs.gd` (`ways` in data/peoples.json): greeting, colour of mourning, a stance that was shown, planted trees. A scene leaves something behind with `"does": "greet" | "teach" | "plant"`. Greetings are the moves `greet_*` in data/stances.json; `CitadelCrowd.greet` plays them once a day for two who begin to talk.
+
+## The last stretch of the 500 ideas (2 January 2027)
+
+- **What a small scene goes on doing for days**: `core/ai/Lasting.gd` (the barred gate, straw, a bargain, a feast, a lamp), and what it leaves behind: `Scenes._leaves`.
+- **Somebody goes out for a year and comes back another**: `core/ai/Wanderer.gd`, event `wander`.
+- **At hand**: a page pinned to the edge (`ui/hud/PinnedPage.gd`), underlined numbers (`HandLine.gd`), a torn page over a lost floor (`LastPage.gd`).
+- **The album**: every tenth evening at 17h the wall draws the house (`ui/HousePicture.gd`), seen in `ui/overlays/HouseBook.gd`.
+- **Light through a roof that is gone**: `render/arena/Beams.gd`, only in great stone houses on a clear day, in the three rooms nearest to where the squad comes in.

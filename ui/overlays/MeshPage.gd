@@ -82,7 +82,7 @@ func _show() -> void:
 	if Deeds.of(s, _deed).is_empty() and not shown.is_empty():
 		_deed = int(shown[0]["id"])
 	if shown.is_empty():
-		_list.add_child(ChroniclePage._text("Nobody has anything wrong that you could show them." if _tab == 1 else "Nothing has happened yet that anybody would tell.", 15, ChroniclePage.FADED))
+		_list.add_child(ChroniclePage._text("Nobody has anything wrong that you could show them." if _tab == 1 else "Nothing has happened yet that anybody would tell. Each floor, each gift and each quarrel gives them something.", 15, ChroniclePage.FADED))
 	for d: Dictionary in shown:
 		_list.add_child(_row(d, wrong.has(int(d["id"]))))
 	_open(s)
