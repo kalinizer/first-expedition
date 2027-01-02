@@ -118,6 +118,8 @@ func _through() -> void:
 			m.dead = false
 	s.raid.outcome = "clear"
 	var people: int = s.heroes.size()
+	for u: CombatUnit in s.raid.units:       # whoever of ours fell in this fight is not what is asked here
+		people -= int(u.hero != null and u.dead)
 	s.finish_expedition()
 	check(s.heroes.size() == people + 1 and s.hero("gone1") != null, "whoever you had sent there comes home with you", "%d, %d" % [people, s.heroes.size()])
 	check(not s.sent_away.any(func(g: Dictionary) -> bool: return g["id"] == "gone1" and g.has("hero") and s.hero("gone1") == null), "once")
