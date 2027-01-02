@@ -71,6 +71,8 @@ func _schools() -> void:
 				var to: String = row["blows"][b]
 				if not can.has(b) or not moves.has(to) or str(moves[to].get("weight", "")) != _class(b):
 					wrong.append([p, kind, b, to])
+				if Stances.with([], "reaches").has(b) and not Stances.with([], "reaches").has(to):
+					wrong.append([p, kind, to, "nobody knows how far it reaches"])
 				if moves.has(to) and moves[to].get("two", false) and kind == "sword" and to != "over" and not row.get("free", false):
 					wrong.append([p, kind, to, "both hands"])
 			for s: String in row["stance"]:
