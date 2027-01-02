@@ -354,7 +354,11 @@ func _posts(s: GameSession, id: String, count: int, narrow: bool = false) -> Con
 				_refresh(), 58 if not here.is_empty() else 124)
 			add.custom_minimum_size.y = 76 if not here.is_empty() else 54
 			line.add_child(add)
+	var main: Node = get_tree().get_first_node_in_group("main") if is_inside_tree() else null
+	var walking: Array = here.filter(func(h: HeroData) -> bool: return main != null and is_instance_valid(main.crowd) and main.crowd.on_the_way(h.hero_id)).map(func(h: HeroData) -> String: return h.given_name())
 	var out: VBoxContainer = UiKit.col([UiKit.section("Digging" if narrow else "At work", "%d of %d" % [here.size(), count]), line], 7)
+	if not walking.is_empty():
+		out.add_child(UiKit.para("On the way: %s." % ", ".join(walking), 14, UiKit.SOFT))
 	if _hiring:
 		var grid: GridContainer = GridContainer.new()
 		grid.columns = 1

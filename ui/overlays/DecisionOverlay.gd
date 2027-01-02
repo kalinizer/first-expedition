@@ -60,6 +60,8 @@ func _ready() -> void:
 		UiKit.grow_to(b, line, 58.0)             # with larger text a hint takes a third line, and the button with it
 		right.add_child(b)
 	cols.add_child(UiKit.grow(right))
+	ReadAloud.say("%s. %s" % [s.decision["title"], s.decision["text"]])
+	tree_exited.connect(ReadAloud.hush)
 
 
 static func _when(s: GameSession) -> String:

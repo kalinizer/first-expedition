@@ -32,6 +32,7 @@ varying float open;
 varying flat vec3 front;
 varying flat float mirrored;                              // 1 for a left-hander
 varying float above;                                     // how high over the ground the corner is
+instance uniform float snow : instance_index(13) = 0.0;          // what has fallen on head and shoulders and not melted yet
 instance uniform vec4 boots : instance_index(12) = vec4(0.0);   // mud, blood or snow on them, and how much
 
 void vertex() {
@@ -124,6 +125,11 @@ void fragment() {
 	c = mix(c, boots.rgb, min(boots.a, 0.9) * (1.0 - smoothstep(0.45, 0.68, above)));
 	if (how == 0.0 && UV.x >= 0.0 && boots.a > 1.0) {
 		c = mix(c, boots.rgb, stained(vec3(UV * 2.4, how), boots.a - 1.0) * smoothstep(0.45, 0.6, above) * (1.0 - smoothstep(1.35, 1.5, above)));
+	}
+	if (snow > 0.0) {                                       // it lies on what looks up, and goes in flakes, not in a line
+		float flakes = 0.5 + 0.25 * sin(UV.x * 91.0 + UV.y * 37.0) + 0.25 * sin(UV.y * 113.0 - UV.x * 53.0);
+		float lies = smoothstep(0.0, 0.18, n.y - 0.34 - 0.45 * (1.0 - snow) - 0.22 * flakes) * smoothstep(1.05, 1.3, above);
+		c = mix(c, vec3(0.80, 0.86, 0.94) * mix(0.72, 1.0, open), lies * min(1.0, snow * 1.6) * (how == 9.0 || how == 1.0 ? 0.0 : 1.0));
 	}
 	ALBEDO = mix(c, vec3(1.0), mods.x);
 	EMISSION = c * keep + (c * 1.1 + vec3(0.05)) * edge_color * rim * edge * open + own * (1.0 + mods.z) + c * mods.w * 0.10 + vec3(mods.x * 0.5) + c * mods.z

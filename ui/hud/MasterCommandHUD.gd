@@ -584,6 +584,7 @@ func _process(delta: float) -> void:
 
 func say(text: String, tone: String = "plain") -> void:
 	_spoken = text
+	ReadAloud.say(text)
 	_lines = _captions(text)
 	_orb.alert(tone)
 	_next_line()

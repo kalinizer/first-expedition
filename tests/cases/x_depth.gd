@@ -476,7 +476,9 @@ func _saves() -> void:
 
 
 ## Posts and company must make friends of some people, not of everyone.
+## How many have nobody is counted over all of them: in one fortnight of many everybody may find somebody.
 func _fortnight() -> void:
+	var alone: int = 0
 	for seed_value: int in [1, 2, 3]:
 		var s: GameSession = GameSession.create(seed_value, "Standard")
 		var bot: TestBot = TestBot.new(s)
@@ -489,4 +491,6 @@ func _fortnight() -> void:
 		for t: Dictionary in s.bonds.ties:
 			pairs += int(t["type"] == "bonded")
 		var tied: int = s.heroes.filter(func(h: HeroData) -> bool: return not s.bonds.bonded_partners(h.hero_id).is_empty()).size()
-		check(pairs <= s.heroes.size() - 1 and (s.heroes.size() < 4 or tied < s.heroes.size()), "seed %d after 14 days: %d friendships, %d of %d people in one" % [seed_value, pairs, tied, s.heroes.size()])
+		alone += s.heroes.size() - tied
+		check(pairs <= s.heroes.size() - 1, "seed %d after 14 days: %d friendships, %d of %d people in one" % [seed_value, pairs, tied, s.heroes.size()])
+	check(alone >= 3, "and over the three of them %d people have nobody" % alone)

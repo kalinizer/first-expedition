@@ -130,7 +130,9 @@ void fragment() {
 		rough = mix(rough, 0.75, white);
 		metal *= 1.0 - white;
 	}
-	float damp = wet * step(own.z, 2.5) * (1.0 - metal) * step(glow, 0.05);
+	// Dries from the middle of every stone outward: joints and hollows stay dark longest
+	float high = 0.55 * pic.a + 0.25 * fine + 0.20 * broad;
+	float damp = smoothstep(high - 0.12, high + 0.12, wet * 1.24 - 0.12) * min(1.0, wet * 2.5) * step(own.z, 2.5) * (1.0 - metal) * step(glow, 0.05);
 	c *= 1.0 - 0.38 * damp;
 	rough = mix(rough, rough * 0.42, damp);
 	if (glow < 0.05) {

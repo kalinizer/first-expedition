@@ -23,6 +23,22 @@ static func make(h: HeroData, picked: bool, on_press: Callable, about: String = 
 	return b
 
 
+## Wet ink in the corner: something is new about them. It has dried once their page was read.
+static func blot(b: Button) -> void:
+	var ink: TextureRect = TextureRect.new()
+	ink.texture = preload("res://assets/ink/blot.png")
+	ink.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ink.self_modulate = UiKit.GOLD
+	ink.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ink.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	ink.offset_left = -17.0
+	ink.offset_right = -5.0
+	ink.offset_top = 34.0
+	ink.offset_bottom = 46.0
+	b.add_child(ink)
+	b.accessibility_description = "Something is new"
+
+
 ## A face cut to the height of the line, with words beside it.
 static func line(h: HeroData, words: Control, face: Vector2 = Vector2(46, 53)) -> HBoxContainer:
 	words.size_flags_vertical = Control.SIZE_SHRINK_CENTER

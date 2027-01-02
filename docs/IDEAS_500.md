@@ -398,20 +398,20 @@ How to read the brackets behind an idea: a plain word is a scene in `data/scenes
 ## The interface
 
 - [x] 341. The page of a hero opens at what changed since you last looked
-- [ ] 342. A thumb held on a name shows who they are close to
-- [ ] 343. A small ink blot where something waits, and it dries after you have looked
+- [x] 342. A thumb held on a name shows who they are close to
+- [x] 343. A small ink blot where something waits, and it dries after you have looked
 - [ ] 344. The day as a strip along the edge that one can pull back to see what happened
 - [x] 345. One button that finds whoever needs you most  (Needs, tab Soon)
 - [ ] 346. Numbers that changed are underlined by hand
-- [ ] 347. Lists remember how you sorted them
-- [ ] 348. A tap on a place says who is on their way there
+- [x] 347. Lists remember how you sorted them
+- [x] 348. A tap on a place says who is on their way there
 - [ ] 349. Squads have a crest you put together from found signs
 - [ ] 350. A hero's page can be pinned to the edge during a day
 - [ ] 351. Compare before and after a change of gear on the figure itself
-- [ ] 352. Long texts can be read aloud by the system's own voice
+- [x] 352. Long texts can be read aloud by the system's own voice
 - [ ] 353. Empty pages say what would fill them
 - [ ] 354. The last three things you did are under a long press on back
-- [ ] 355. A quiet mode that hides everything but the yard
+- [x] 355. A quiet mode that hides everything but the yard
 - [ ] 356. Text of a letter in the hand of the one who wrote it, and plain at a tap
 - [ ] 357. An order can be dragged from person to person
 - [x] 358. Warnings are sorted by how soon and not by how red  (Needs, tab Soon)
@@ -491,17 +491,17 @@ How to read the brackets behind an idea: a plain word is a scene in `data/scenes
 
 - [x] 421. The sun goes round, and shadows of the Tower cross the yard like a clock
 - [x] 422. Breath in the cold, one by one
-- [ ] 423. Wet stone after rain, and how it dries from the middle
+- [x] 423. Wet stone after rain, and how it dries from the middle
 - [x] 424. Ink lines get thicker in a moment of fear
 - [x] 425. Colour drains at the edge when somebody is close to death
 - [x] 426. A lamp carried through the yard at night lights faces as it passes
-- [ ] 427. Steam from the kitchen in the morning light
+- [x] 427. Steam from the kitchen in the morning light
 - [ ] 428. Dust in a beam of light in the old hall
 - [ ] 429. A silhouette fight against fire, once in a while
 - [ ] 430. Hands in close-up when something is given to somebody
-- [ ] 431. The camera stays a breath longer on whoever is left standing
+- [x] 431. The camera stays a breath longer on whoever is left standing
 - [ ] 432. Reflections in puddles of those who walk past
-- [ ] 433. Snow on shoulders that melts indoors
+- [x] 433. Snow on shoulders that melts indoors
 - [ ] 434. Firelight that flickers on both who talk, and only on them
 - [ ] 435. A wide picture from the wall at the end of every tenth day
 - [x] 436. Cloth that hangs to dry moves in the same wind as the flag

@@ -1472,6 +1472,10 @@ func freezing() -> bool:
 	return float(_now.get("snowed", 0.0)) > 0.1 or float(_now.get("snow", 0.0)) > 0.1 or _season.z > 0.6
 
 
+func snowing() -> float:
+	return float(_now.get("snow", 0.0))
+
+
 ## How hard it rains, 0 to 1. Nothing when the weather is switched off.
 func raining() -> float:
 	return float(_now.get("rain", 0.0))

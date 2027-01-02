@@ -6,6 +6,9 @@ signal chosen(hero_id: String)
 signal summon_requested
 signal market_requested
 
+const ORDERS: Dictionary = {"rank": "By rank", "name": "By name", "new": "Newest first", "worn": "Worst off first"}
+static var order: String = "rank"
+
 const FEW: int = 5                     # so many can be seen without looking for them
 var tab: String = "all"
 var picked: String = ""
@@ -13,6 +16,7 @@ var _tabs: HBoxContainer
 var comparing: bool = false            # two are being chosen, to be put side by side
 var pair: Array[String] = []
 var _compare: Button                   # under the list, always in reach
+var _order: Button                     # by what they are sorted. The device remembers it
 var _ask: LineEdit                     # the question put to what has happened, see Search
 
 
@@ -26,7 +30,11 @@ func _ready() -> void:
 		pair.clear()
 		tab = "all"
 		_refresh())
-	foot.add_child(_compare)
+	_order = UiKit.tab("", false, func() -> void:
+		order = ORDERS.keys()[(ORDERS.keys().find(order) + 1) % ORDERS.size()]
+		SettingsOverlay.keep("people_by", order)
+		_refresh())
+	foot.add_child(UiKit.row([UiKit.grow(_order), UiKit.grow(_compare)], 0))
 	_ask = LineEdit.new()
 	_ask.placeholder_text = "A name, or a deed"
 	_ask.clear_button_enabled = true
@@ -57,19 +65,23 @@ func _refresh() -> void:
 			_scroll.scroll_vertical = 0
 			_refresh())))
 	if tab == "deeds":
+		_order.visible = false
 		_deeds(s)
 		return
 	if tab == "soon":
 		_compare.visible = false
+		_order.visible = false
 		_soon(s)
 		return
+	_order.visible = s.heroes.size() > FEW
+	_order.text = ORDERS[order]
 	_compare.visible = s.heroes.size() >= 2 and tab != "deeds"
 	_compare.text = "Stop comparing" if comparing else "Compare two"
 	if comparing:
 		body.add_child(UiKit.para("Tap two people.", 15, UiKit.MARK))
 	var people: Array = Needs.meant(s, _ask.text) if tab == "all" and _ask.text != "" else sets[tab]
 	if _ask.text == "":
-		people.sort_custom(func(a: HeroData, b: HeroData) -> bool: return a.star_rank * 1000 + a.level > b.star_rank * 1000 + b.level)
+		people = sorted(s, people, order)
 	for h: HeroData in people:
 		body.add_child(_row(h))
 	if tab == "all" and _ask.text != "":       # only the answer, and nothing else
@@ -163,16 +175,35 @@ func let_go() -> void:
 		_refresh()
 
 
+## The same people in the order somebody asked for, and by rank where that leaves a tie.
+static func sorted(s: GameSession, people: Array, by: String) -> Array:
+	var out: Array = people.duplicate()
+	var rank: Callable = func(a: HeroData, b: HeroData) -> bool: return a.star_rank * 1000 + a.level > b.star_rank * 1000 + b.level
+	out.sort_custom(rank)
+	match by:
+		"name":
+			out.sort_custom(func(a: HeroData, b: HeroData) -> bool: return a.given_name().naturalnocasecmp_to(b.given_name()) < 0)
+		"new":                                       # they stand in the book in the order they came
+			out.sort_custom(func(a: HeroData, b: HeroData) -> bool: return s.heroes.find(a) > s.heroes.find(b))
+		"worn":
+			var worst: Array[HeroData] = Roster.order(s.heroes)
+			out.sort_custom(func(a: HeroData, b: HeroData) -> bool: return worst.find(a) < worst.find(b))
+	return out
+
+
 func _row(h: HeroData) -> Button:
 	var hurt: bool = WoundTag.hurt(h)
 	var troubled: bool = h.stress >= 65.0 or h.loyalty < 25.0
-	return PersonRow.make(h, pair.has(h.hero_id) if comparing else h.hero_id == picked, func() -> void:
+	var b: Button = PersonRow.make(h, pair.has(h.hero_id) if comparing else h.hero_id == picked, func() -> void:
 		if comparing:
 			_choose(h.hero_id)
 			return
 		picked = h.hero_id
 		chosen.emit(h.hero_id)
 		_refresh(), "Hurt, " + WoundTag.left(h) if hurt else "Lv %d, %s" % [h.level, Psyche.mood(h).to_lower()], UiKit.RED if hurt or troubled else UiKit.SOFT, true)
+	if Since.waits(GameState.session, h):
+		PersonRow.blot(b)
+	return HeldName.on(b, func() -> Control: return HeldName.close_to(GameState.session, h))
 
 
 func _choose(id: String) -> void:

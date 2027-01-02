@@ -32,6 +32,12 @@ static func look(s: GameSession, h: HeroData) -> Array[String]:
 	return [] as Array[String] if was.is_empty() else lines(s, was, now)
 
 
+## The same without reading it: is there anything new about them?
+static func waits(s: GameSession, h: HeroData) -> bool:
+	var was: Dictionary = (s.hearth.get("looked", {}) as Dictionary).get(h.hero_id, {})
+	return not was.is_empty() and not lines(s, was, _how(s, h)).is_empty()
+
+
 static func lines(s: GameSession, was: Dictionary, now: Dictionary) -> Array[String]:
 	var out: Array[String] = []
 	if int(now["star"]) > int(was["star"]):

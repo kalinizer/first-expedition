@@ -27,6 +27,7 @@ var door: DoorScreen                 # in front of the Tower while it is being p
 var lost: LineLost                   # over everything while a server is out of reach
 var screen: Control                  # the one overlay that may be open
 var picture_folders: Array = HousePicture.places()
+var yard: OnlyTheYard                   # open while nothing but the base is on the screen
 var photo: PhotoMode                     # open while everybody holds still
 var _here_since: int = 0                 # when somebody sat down, in msec
 var _sent_off: bool = false              # a good place to stop was named, once a sitting
@@ -447,6 +448,22 @@ func hold_still() -> void:
 	else:
 		root_control.add_child(photo)
 	photo.closed.connect(func() -> void: photo = null)
+
+
+## Nothing but the base, and time goes on.
+func only_the_yard() -> void:
+	if not _in_base():
+		return
+	if dossier != null and dossier.hero_id != "":
+		dossier.dismiss()
+	yard = OnlyTheYard.new()
+	_push(yard)
+	yard.closed.connect(func() -> void: yard = null)
+
+
+## One looks around and touches nothing.
+func _looking() -> bool:
+	return photo != null or yard != null
 
 
 ## The end of an account that ends well, and the page about it.
@@ -976,7 +993,7 @@ func _process(delta: float) -> void:
 	if arena != null:
 		if arena.sim.outcome != "" and rewatch == null:
 			_ending = _ending + delta if _ending >= 0.0 else 0.0
-			if _ending > 1.8:
+			if _ending > (3.6 if UiKit.motion and arena.last_one() != null else 1.8):
 				_leave_tower()
 		return
 	if citadel != null and GameState.session != null:
@@ -1015,6 +1032,9 @@ func _go_back() -> void:
 		return
 	if photo != null:
 		photo.close()
+		return
+	if yard != null:
+		yard.close()
 		return
 	for c: Node in root_control.get_children():
 		if c is SettingsOverlay:
@@ -1091,7 +1111,10 @@ func _field_point(at: Vector2) -> Vector3:
 
 
 func _on_tap(at: Vector2) -> void:
-	if rewatch != null or photo != null:
+	if yard != null:
+		yard.close()
+		return
+	if rewatch != null or _looking():
 		return
 	if arena != null:
 		if arena.looking > 0.0:                  # a touch ends the look over the field
@@ -1208,7 +1231,7 @@ func _open_dossier(id: String) -> void:
 
 func _on_hold(at: Vector2) -> void:
 	_held_at = at
-	if photo != null:
+	if _looking():
 		return
 	if arena != null:
 		var foe: CombatUnit = arena.foe_at(at, ORDER_REACH) if rewatch == null and combat_hud.placing.is_empty() else null
@@ -1231,10 +1254,10 @@ func _on_hold(at: Vector2) -> void:
 ## A finger that moves at once looks around. In a fight it gives an order if it started at the squad; from anywhere else an order
 ## begins with holding still for a moment.
 func _on_swipe(from: Vector2, at: Vector2) -> void:
-	if arena != null and rewatch == null and photo == null and (not combat_hud.placing.is_empty() or arena.on_squad(from, ORDER_REACH)):
+	if arena != null and rewatch == null and not _looking() and (not combat_hud.placing.is_empty() or arena.on_squad(from, ORDER_REACH)):
 		_begin_arrow(from)
 		_on_drag(at)
-	elif arena != null or _in_base() or photo != null:
+	elif arena != null or _in_base() or _looking():
 		gestures.look_around()
 		_on_pan(at - from)
 
@@ -1262,11 +1285,11 @@ func _begin_arrow(at: Vector2) -> void:
 
 
 func _on_drag(at: Vector2) -> void:
-	if (rewatch != null or photo != null or _in_base() and _lifted == "") and at.distance_to(_held_at) > GestureReader.TAP_SLOP:
+	if (rewatch != null or _looking() or _in_base() and _lifted == "") and at.distance_to(_held_at) > GestureReader.TAP_SLOP:
 		gestures.look_around()                   # held on nobody: then it is only a slow drag
 		_on_pan(at - _held_at)
 		return
-	if rewatch != null or photo != null:
+	if rewatch != null or _looking():
 		return
 	if arena != null:
 		if swipe.aiming or not swipe.placing.is_empty():
@@ -1278,7 +1301,7 @@ func _on_drag(at: Vector2) -> void:
 
 
 func _on_drop(at: Vector2) -> void:
-	if rewatch != null or photo != null:
+	if rewatch != null or _looking():
 		return
 	if arena != null and combat_hud.reading != null:
 		combat_hud.close_reading()

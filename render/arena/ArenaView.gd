@@ -125,6 +125,7 @@ var salin: SalinShadows = null      # only while Salin is on
 var orders_given: int = 0           # arrows and flares so far, so the HUD knows when its first hint is no longer needed
 var _clouds: Dictionary = {}         # uid -> seconds until their breath is seen again
 var _cold: bool = false
+var _snows: bool = false
 var _full: float = -1.0              # how much colour the place has, and how much of it is gone
 var _drained: float = 0.0
 var _panting: Dictionary = {}        # uid -> seconds until they are heard breathing again
@@ -186,6 +187,7 @@ func _lamp(color: Color, reach: float, energy: float) -> OmniLight3D:
 
 func open(simulator: CombatSimulator, cam: MasterCamera, over: TacticalSwipeOverlay) -> void:
 	sim = simulator
+	_snows = ArenaLooks.air(sim.bp) == "air_snow"
 	_cold = Winter.is_cold(sim.bp.floor_number) or ArenaLooks.air(sim.bp) == "air_snow"
 	GameState.standing = 0.0               # a hold left over from a fight that was given up
 	land = sim.bp.land
@@ -1770,6 +1772,8 @@ func _process(delta: float) -> void:
 	_age += delta
 	if follow and sim.outcome == "":
 		_aim_camera(delta)
+	elif sim.outcome != "":
+		_stay_with(delta)
 	var pace: float = _pace()
 	_since_tick += delta * GameState.fight_rate()
 	# The haze starts behind the field at any zoom
@@ -1808,6 +1812,22 @@ func _process(delta: float) -> void:
 	sparks.draw(delta * pace, shots)
 	_draw_drops(delta)
 	fx.finish(delta * pace)
+
+
+## Whoever is left standing, when it is one and there were more: the picture stays with them a breath longer. null otherwise.
+func last_one() -> CombatUnit:
+	var ours: Array = sim.units.filter(func(u: CombatUnit) -> bool: return u.team == 0 and u.hero != null)
+	var up: Array = ours.filter(func(u: CombatUnit) -> bool: return u.active())
+	return up[0] if up.size() == 1 and ours.size() > 1 else null
+
+
+func _stay_with(delta: float) -> void:
+	var u: CombatUnit = last_one()
+	if u == null or not UiKit.motion:
+		return
+	var far: float = 1.0 - exp(-1.6 * delta)
+	camera.goal_focus = camera.goal_focus.lerp(_shown.get(u.uid, to3(u.pos)), far)
+	camera.goal_distance = lerpf(camera.goal_distance, maxf(camera.min_distance, camera.goal_distance * 0.72), far * 0.5)
 
 
 ## The colour goes out of the picture while somebody of ours is a blow away from the end, and comes back with them.
@@ -2208,6 +2228,8 @@ func _draw_unit(u: CombatUnit, blend: float, delta: float) -> void:
 		opts["wrench"] = 0.6 + 0.4 * sin(_age * 22.0)
 	if u.active() and (_lurches.has(u.uid) or float(u.special_cd.get("open", 0.0)) > 0.3):
 		opts["lurch"] = 1.0
+	if _snows and u.hero != null:
+		opts["snow"] = minf(0.8, _age / 70.0)
 	if u.hero != null and u.hero.boots != "":
 		opts["boots"] = Carriage.soil(u.hero.boots)
 	if u.active() and not u.boss:

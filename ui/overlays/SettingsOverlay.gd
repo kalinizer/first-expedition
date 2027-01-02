@@ -54,6 +54,12 @@ func _ready() -> void:
 	left.add_child(_switch("Captions", Captions.wanted, func() -> void:
 		Captions.on = not Captions.on
 		_save("captions", Captions.on), "sound", "mute"))
+	if ReadAloud.can():
+		left.add_child(_switch("Read it to me", func() -> bool: return ReadAloud.on, func() -> void:
+			ReadAloud.hush()
+			ReadAloud.on = not ReadAloud.on
+			_save("read_aloud", ReadAloud.on)
+			ReadAloud.say("This is how it sounds."), "sound", "mute"))
 	left.add_child(UiKit.pad(UiKit.section("Fights"), 0, 6, 0, 0))
 	left.add_child(_switch("Numbers and bars", func() -> bool: return ArenaView.numbers, func() -> void:
 		ArenaView.numbers = not ArenaView.numbers
@@ -86,6 +92,14 @@ func _ready() -> void:
 			main._next(main.hold_still), "eye")
 		still.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		right.add_child(UiKit.row([still, UiKit.grow(UiKit.para("Everybody holds still, and you can look from anywhere.", 13))], 12))
+		if main.arena == null and main.citadel != null:
+			var bare: Button = UiKit.button("Only the yard", "", func() -> void:
+				var pages: Array = main.find_children("*", "Sheet", true, false) + main.find_children("*", "SidePanel", true, false)
+				for c: Node in pages:
+					c.queue_free()
+				main._next(main.only_the_yard), "eye")
+			bare.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+			right.add_child(UiKit.row([bare, UiKit.grow(UiKit.para("No words and no buttons, and time goes on. A tap brings them back.", 13))], 12))
 	var terms: Button = UiKit.button("Terms", "", func() -> void: add_child(TermsPage.new()), "log")
 	terms.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	right.add_child(UiKit.row([terms, UiKit.grow(UiKit.para("What %s says it owes you. Part of the story." % Tables.word("client"), 13))], 12))
@@ -170,10 +184,18 @@ static func load_client() -> void:
 	Captions.on = bool(c.get_value("client", "captions", false))
 	ArenaView.numbers = bool(c.get_value("client", "fight_numbers", true))
 	GameState.slow_when_falling = bool(c.get_value("client", "slow_when_falling", true))
+	RosterOverlay.order = str(c.get_value("client", "people_by", "rank"))
+	if not RosterOverlay.ORDERS.has(RosterOverlay.order):
+		RosterOverlay.order = "rank"
+	ReadAloud.on = bool(c.get_value("client", "read_aloud", false))
 	Pace.set_saver(bool(c.get_value("client", "saver", false)))
 
 
 static func _save(key: String, value: bool) -> void:
+	keep(key, value)
+
+
+static func keep(key: String, value: Variant) -> void:
 	var c: ConfigFile = ConfigFile.new()
 	c.load(Sound.settings_path)
 	c.set_value("client", key, value)

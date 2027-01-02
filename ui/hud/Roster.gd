@@ -146,4 +146,4 @@ func _row(h: HeroData) -> Button:
 		b.draw_rect(Rect2(foot, Vector2((FACE.x - lean) * clampf(left, 0.0, 1.0), 2.0)), UiKit.RED if left < 0.25 or WoundTag.hurt(h) else UiKit.TEXT)
 		if troubled:                                      # a tick beside whoever needs something: red for a wound, violet for fear
 			b.draw_colored_polygon(PageGround.panel(Rect2(face.position.x + (FACE.x + 4.0 if UiKit.left_handed else -10.0), 8, 6, 22), 3.0), UiKit.RED if WoundTag.hurt(h) else UiKit.VIOLET))
-	return b
+	return HeldName.on(b, func() -> Control: return HeldName.close_to(GameState.session, h))

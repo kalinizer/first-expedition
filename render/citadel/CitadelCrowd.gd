@@ -100,6 +100,7 @@ var _quiet: float = 6.0                # seconds until somebody may begin
 var _board: SupperBoard
 var household: HouseholdView = HouseholdView.new()
 var _air: Fx                           # breath, once it is cold
+var _steam_in: float = 0.0
 var _lamp_with: String = ""            # who has the lamp tonight
 var things: HandThings = HandThings.new()        # bowls, cups, cloth
 var home_life: HomeLife = HomeLife.new()          # the fire, the roofs, the watch and the tub, see Hearth
@@ -184,6 +185,11 @@ func let_go() -> void:
 func _actor(p: Vector3) -> Dictionary:
 	return {"pos": p, "path": [], "lane": 0.0, "pace": 1.0, "spot": Vector3.INF, "goal": "", "state": "idle", "t": randf() * 3.0, "face": Vector2(1, 1), "look": Vector2(1, 1),
 		"hold": 0.0, "do": "stand", "beat": randf() * 2.0, "mate": ""}
+
+
+## Somebody who is still walking to where they belong now.
+func on_the_way(id: String) -> bool:
+	return actors.has(id) and not (actors[id]["path"] as Array).is_empty()
 
 
 ## Everyone jumps to where they should be. Used after time has been skipped.
@@ -843,6 +849,7 @@ func _process(real: float) -> void:
 	_put_pips()
 	if _air != null:
 		_air.finish(delta)
+	_kitchen_steam(s, delta)
 	_carry_the_lamp(s)
 	sparks.draw(delta, bolts)
 	_heard_laughing(s)
@@ -1284,6 +1291,7 @@ func _draw(s: GameSession, h: HeroData, a: Dictionary, delta: float) -> void:
 		var cloth: Node3D = _wraps[h.hero_id]
 		cloth.visible = not doing in ["sleep", "cot", "sleep_rough", "bath"]
 		cloth.position = Vector3(draw_at.x, head.y - BAND_UNDER, draw_at.z)
+	shows["snow"] = _snowed_on(h, a, doing, delta)
 	if state == "walk":
 		state = "limp_walk" if Changed.kind(h) == "limp" else ModularSpriteAssembler.gait(1.0, worn["leg"])
 	if Motion.on and h.hero_id != lifted:
@@ -1488,6 +1496,32 @@ func _carry_the_lamp(s: GameSession) -> void:
 
 
 ## Breath in the cold, a small cloud for each of them in their own time.
+## Snow settles on whoever is out in it, and melts by the oven, by the forge and in bed.
+func _snowed_on(h: HeroData, a: Dictionary, doing: String, delta: float) -> float:
+	var falls: float = citadel.snowing() if citadel != null else 0.0
+	var warm: bool = doing in ["sleep", "cot", "bath", "eat"] or a["state"] == "idle" and h.station in ["mess", "smithy"]
+	a["snow"] = move_toward(float(a.get("snow", 0.0)), 0.0 if warm or falls < 0.05 else 0.85, delta / (6.0 if warm else 40.0))
+	return a["snow"]
+
+
+## The first meal of the day is on the fire: for two hours it stands over the kitchen, as long as somebody cooks.
+func _kitchen_steam(s: GameSession, delta: float) -> void:
+	if s == null or delta <= 0.0 or citadel == null:
+		return
+	var hour: int = s.clock.hours % 24
+	if hour < 5 or hour > 8 or not s.heroes.any(func(h: HeroData) -> bool: return h.station == "mess"):
+		return
+	_steam_in -= delta
+	if _steam_in > 0.0:
+		return
+	_steam_in = randf_range(0.35, 0.6)
+	if _air == null:
+		_air = Fx.new()
+		add_child(_air)
+	var at: Vector3 = ThreeTerraceCitadel.places()["mess"]["at"] + Vector3(randf_range(-0.6, 0.6), 1.9, randf_range(-0.3, 0.3))
+	_air.play(Fx.SMOKE, at, Vector2.ONE * randf_range(0.5, 0.8), Color("fff1dc", 0.34), 3.2, 1.3, "face", 0.0, Vector3(0.12, 0.55, 0.0), 1.4)
+
+
 func _smokes(h: HeroData, a: Dictionary, head: Vector3, look: Vector2, delta: float) -> void:
 	if citadel == null or not citadel.freezing():
 		return

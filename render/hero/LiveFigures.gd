@@ -1259,6 +1259,7 @@ func _glided(b: Body, at: Vector3, delta: float) -> Vector3:
 ##   shakes: float    0 to 1: the hands tremble
 ##   lurch: float     0 to 1: thrown forward out of balance, arms out
 ##   wrench: float    -1 to 1: hauling back on a weapon that is caught
+##   snow: float      what lies on head and shoulders, 0 to 1
 ##   boots: Color     what is on their boots, its strength in the alpha
 ##   hunch: float     0 to 1: bent over what hurts, and swaying on it
 ##   answer: Vector2  1 a nod, -1 a shake of the head, and seconds into it
@@ -1412,6 +1413,8 @@ func add(who: Variant, layers: Array[String], row: int, at: Vector3, state: Stri
 		lids = maxf(lids, _face(b, str(opts.get("mood", "")) if state != "death" or t < 0.3 else "", delta))
 	_tell(b, &"look", Vector4(lids, float(aimed), float(MOODS.get(opts.get("mood", ""), 0.0)), float(opts.get("worn", false))))
 	_tell(b, &"boots", opts.get("boots", Color(0, 0, 0, 0)))
+	if b.kind.begins_with("star"):
+		_tell(b, &"snow", snappedf(float(opts.get("snow", 0.0)), 0.02))
 	if opts.has("keep"):
 		var kept: Color = (opts["keep"] as Color).srgb_to_linear()
 		_tell(b, &"kept", Vector3(kept.r, kept.g, kept.b))

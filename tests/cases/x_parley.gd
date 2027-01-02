@@ -190,8 +190,9 @@ func _accepted() -> void:
 		for u: CombatUnit in sim.in_it(0):
 			hp += u.hp
 		var hiding: bool = range(sim.next_wave, sim.bp.enemy_squad_definitions.size()).any(func(i: int) -> bool: return sim.bp.enemy_squad_definitions[i]["ambush"])
+		var knew: bool = bool(sim.tour.get("warned", false))           # somebody they met before may have told them
 		s.answer_band(way)
-		check(way == "talk" and hiding or not bool(sim.tour.get("warned", false)), "%s: a warning only out of a talk, and only where somebody hides" % way)
+		check(way == "talk" and hiding or bool(sim.tour.get("warned", false)) == knew, "%s: a warning only out of a talk, and only where somebody hides" % way)
 		var until: float = sim.time + float(Parley.table()["goes"]) + 0.5
 		while sim.time < until and not sim.in_it(1).is_empty():
 			sim.tick()

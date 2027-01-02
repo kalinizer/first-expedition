@@ -83,3 +83,13 @@ plates, so rank can still be read. Masks that hide a face were carved and are le
 - `core/tower/Oddities.gd` (data/oddities.json): small things in the Tower that are not right, once each, collected in the house book.
 - `core/ai/Needs.gd`: the tab Soon among the people (what cannot wait, soonest first), and the search that understands "the cook".
 - `Worn.ready()` reads the hats **on the main thread, before anybody sews**. A mesh asked for in a worker waits for the main thread; with a lock round it the game stood still for ever. No lock around a call to the engine.
+
+## Lists, weather on people, and the last one standing (2 January 2027)
+
+- **An ordinary wind-up is let go of before the blow lands** (`ArenaView._winds_up`, `LETS_GO`). Until build 29 every ordinary enemy struck with the arm still up. `x_motion` holds the miss under 30 cm now.
+- `core/ai/Since.gd`: what is new about somebody since their page was last read (`hearth["looked"]`); `Since.waits` is the wet ink in the list, and it does not dry by asking.
+- `ui/parts/HeldName.gd`: hold a row, see who they are close to. Any button: `HeldName.on(button, makes_the_words)`. Letting go is no press.
+- `ui/overlays/OnlyTheYard.gd` (settings): no words, time goes on, a tap ends it. `Main._looking()` is true there and in the photo mode: one looks around and touches nothing.
+- `ui/ReadAloud.gd`: the device's own voice, off unless switched on. The game brings no voice.
+- Snow on shoulders: instance uniform `snow` (index 13) of `star_fight.gdshader`, `CitadelCrowd._snowed_on`, on snow floors `ArenaView`. Melts at the oven, the forge and in bed.
+- `ArenaView.last_one()`: when one of several is left, the camera stays with them and the way home begins 1.8 s later.
