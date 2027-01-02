@@ -40,6 +40,9 @@ const WIELDS: String = "~:"
 const LEGS: Array[String] = ["thigh_l", "calf_l", "foot_l", "ball_l", "thigh_r", "calf_r", "foot_r", "ball_r"]
 const FINGERS: Array[String] = ["index", "middle", "ring", "pinky", "thumb"]
 const TRUNK: Array = [["pelvis", Vector3.ZERO, 0.15], ["spine_02", Vector3.ZERO, 0.14], ["spine_03", Vector3(0, 0.1, 0), 0.15], ["head", Vector3(0, 0.1, 0), 0.12]]          # bone, from it, how thick: what a shield goes round
+const HEEL: float = 0.5                # of the way from ankle to ball, so far back again
+const FOOT_WIDE: float = 0.20          # the strings of a skirt are this far apart, and none of them may leave a heel between
+const FOOT_THICK: float = 0.09
 const LOOSE: Array[String] = ["skirt", "cape", "scarf", "hair_", "sleeve"]
 const LIMBS: Array = [["thigh_l", "calf_l", 0.105], ["thigh_r", "calf_r", 0.105], ["calf_l", "foot_l", 0.085], ["calf_r", "foot_r", 0.085]]
 ## How the head of the drawn figures is put together here.
@@ -1898,6 +1901,14 @@ func _cloth(b: Body, stand: Transform3D, delta: float) -> void:
 	for l: Array in b.limbs:
 		from.append(out * s.get_bone_global_pose(l[0]).origin)
 		to.append(out * s.get_bone_global_pose(l[1]).origin)
+	var feet: Array[PackedVector3Array] = []          # from behind the heel to the ball of each foot
+	for side: String in ["l", "r"]:
+		var ankle: int = s.find_bone("foot_" + side)
+		var ball: int = s.find_bone("ball_" + side)
+		if ankle >= 0 and ball >= 0:
+			var a: Vector3 = out * s.get_bone_global_pose(ankle).origin
+			var z: Vector3 = out * s.get_bone_global_pose(ball).origin
+			feet.append(PackedVector3Array([a - (z - a) * HEEL, z]))
 	var gust: float = 0.5 + 0.5 * sin(b.steps * 0.9 + stand.origin.x * 0.35) * sin(b.steps * 0.37 + stand.origin.z * 0.2)
 	for c: Dictionary in b.chains:
 		var ids: Array[int] = c["bones"]
@@ -1938,6 +1949,8 @@ func _cloth(b: Body, stand: Transform3D, delta: float) -> void:
 					if room > 0.0 and out_by < sqrt(room):
 						p = on + beside + away * sqrt(room)
 			p.y = maxf(p.y, stand.origin.y + 0.03)
+			if c["off_legs"]:
+				p.y += maxf(_over_foot(p, feet), _over_foot((at[j - 1] + p) * 0.5, feet) * 2.0)
 			at[j] = at[j - 1] + (p - at[j - 1]).normalized() * long
 		c["at"] = at
 		c["old"] = old
@@ -1946,6 +1959,19 @@ func _cloth(b: Body, stand: Transform3D, delta: float) -> void:
 			var was: Vector3 = (back.basis * (want[j + 1] - want[j])).normalized()
 			var now: Vector3 = (back.basis * (at[j + 1] - at[j])).normalized()
 			s.set_bone_global_pose(ids[j], Transform3D(Basis(Quaternion(was, now)) * cut.basis, back * at[j]))
+
+
+## A knee on the ground puts a heel up behind, where a long coat lies. Cloth goes over a foot, not under it: how far this point of it
+## has to come up.
+static func _over_foot(p: Vector3, feet: Array[PackedVector3Array]) -> float:
+	var up: float = 0.0
+	for f: PackedVector3Array in feet:
+		var on: Vector2 = Geometry2D.get_closest_point_to_segment(Vector2(p.x, p.z), Vector2(f[0].x, f[0].z), Vector2(f[1].x, f[1].z))
+		var off: float = on.distance_to(Vector2(p.x, p.z))
+		if off < FOOT_WIDE:
+			var along: float = clampf(on.distance_to(Vector2(f[0].x, f[0].z)) / maxf(0.001, Vector2(f[0].x, f[0].z).distance_to(Vector2(f[1].x, f[1].z))), 0.0, 1.0)
+			up = maxf(up, lerpf(f[0].y, f[1].y, along) + FOOT_THICK * (1.0 - off / FOOT_WIDE * 0.4) - p.y)
+	return up
 
 
 ## From the skeleton up to the node that is placed on the ground.
