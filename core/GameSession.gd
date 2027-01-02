@@ -2340,6 +2340,9 @@ func _set_up_raid(floor_num: int, people: Array[HeroData], leader_id: String, st
 	raid.mind["lessons"] = memorial.lessons()
 	if hard:
 		raid.mind["hard"] = true
+	if stream == "RAID" and int(hearth.get("council", 0)) == floor_num:          # they talked about it at the fire, see Scenes
+		raid.mind["council"] = true
+		hearth.erase("council")
 	raid.mind.merge(Drill.for_fight(people))
 	var folk: Dictionary = Folk.for_fight(self, floor_num)
 	if not folk.is_empty():

@@ -40,8 +40,38 @@ func run() -> void:
 	check(small < 1.0 and more > small + 0.5 and is_equal_approx(Customs.trees(s)[0]["tall"], 4.2), "it grows, and stops (%.1f, %.1f, %.1f m)" % [small, more, Customs.trees(s)[0]["tall"]])
 	var t: GameSession = GameSession.from_dict(s.to_dict())
 	check(Customs.stands_like(t, t.hero(b.hero_id)) == "riders" and Customs.trees(t).size() == 3, "all of it is in the save")
+	_leaves()
 	_moves()
 	finished = true
+
+
+## A scene that is good for something is good for it, and no more than a little.
+func _leaves() -> void:
+	var s: GameSession = account(9622, 4)
+	var ids: Array = s.heroes.map(func(h: HeroData) -> String: return h.hero_id)
+	var all: Dictionary = Scenes.table()["scenes"]
+	for k: String in all:
+		if all[k].has("leaves"):
+			var l: Dictionary = all[k]["leaves"]
+			var far: float = absf(float(l.get("rations", 0.0))) + absf(float(l.get("scrap", 0.0)))
+			for who: String in ["a", "b", "c", "d"]:
+				check(not l.has(who) or "abcd".find(who) < (all[k]["who"] as Array).size(), "%s: %s is in it" % [k, who])
+				for what: String in l.get(who, {}):
+					check(what in ["stress", "fatigue", "loyalty"], "%s: %s" % [k, what])
+			check(far <= 5.0, "%s is a small thing" % k)
+	var had: float = s.citadel.rations
+	Scenes._leaves(s, all["miller"]["leaves"], ids.slice(0, 2))
+	same(s.citadel.rations, had + 4.0, "a sack of flour more is a sack of flour more")
+	s.heroes[0].add_injury("deep_gash", Wounds.SERIOUS, "a test")
+	check(not s.wounds_of(s.heroes[0])[0]["treated"], "nobody has looked at it")
+	Scenes._leaves(s, all["limp"]["leaves"], ids.slice(0, 2))
+	check(s.wounds_of(s.heroes[0])[0]["treated"], "the friend has told the healer")
+	s.heroes[0].persistent_injuries.clear()
+	Scenes._leaves(s, all["council"]["leaves"], ids.slice(0, 3))
+	var f: int = s.floors_cleared + 1
+	s._set_up_raid(f, s.heroes.slice(0, 3) as Array[HeroData], ids[0], "RAID", {}, "")
+	check(s.raid.mind.get("council", false) and not s.hearth.has("council"), "what was said at the fire goes up with them, once")
+	check(s.raid.tour.is_empty() or not s.raid.tour.has("council"), "and the floor is the same floor")
 
 
 ## Every greeting on both bodies: both feet stay, nothing goes through the floor, and it ends about where it began.

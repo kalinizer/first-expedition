@@ -211,6 +211,8 @@ static func _play(s: GameSession, k: String, who: Array, rng: DeterministicStrea
 		var left: Array = of.get_or_add("left", []).filter(func(l: Dictionary) -> bool: return int(l["until"]) >= day and not (l["at"] == r["at"] and l["thing"] == r["thing"]))
 		left.append({"thing": r["thing"], "at": r["at"], "until": day + int(r["stays"])})
 		of["left"] = left.slice(-int(rule("things")))
+	if r.has("leaves"):
+		_leaves(s, r["leaves"], who)
 	if r.has("does"):
 		Customs.after(s, r["does"], who, dead)
 	if r.has("log"):
@@ -226,6 +228,23 @@ static func _play(s: GameSession, k: String, who: Array, rng: DeterministicStrea
 			s.bonds.spend_time(a, b, float(r["warm"]))
 		elif r.has("cold"):
 			s.bonds.resent(a, b, float(r["cold"]))
+
+
+## What it is good or bad for, in small: {rations, scrap, a, b, c: {stress, fatigue, loyalty}, treats: a letter, foresees}.
+static func _leaves(s: GameSession, l: Dictionary, who: Array) -> void:
+	s.citadel.rations = maxf(0.0, s.citadel.rations + float(l.get("rations", 0.0)))
+	s.citadel.scrap = maxi(0, s.citadel.scrap + int(l.get("scrap", 0)))
+	for i: int in who.size():
+		var h: HeroData = s.hero(who[i])
+		var of: Dictionary = l.get("abcd"[i], {})
+		h.add_stress(float(of.get("stress", 0.0)))
+		h.add_fatigue(float(of.get("fatigue", 0.0)))
+		h.add_loyalty(float(of.get("loyalty", 0.0)))
+		if l.get("treats", "") == "abcd"[i]:                # a friend has told the healer
+			for w: Dictionary in s.wounds_of(h):
+				h.injury_care[w["id"]] = true
+	if l.get("foresees", false):                            # three opinions, and two of them were right: whoever hides up there is expected
+		s.hearth["council"] = s.floors_cleared + 1
 
 
 ## Somebody was in the middle of something. It is said once, in the evening.

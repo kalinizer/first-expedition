@@ -940,7 +940,7 @@ func _spawn_due_waves() -> void:
 			LeftBehind.enter(self, w["units"][0]["at"])
 		if w["ambush"]:
 			# Whoever has died in this place before knows where they come from
-			var foreseen: bool = anomaly_leads() or Mercy.warned(self) or bool(tour.get("warned", false)) or Theirs.sneezes(self)
+			var foreseen: bool = anomaly_leads() or Mercy.warned(self) or bool(tour.get("warned", false)) or mind.get("council", false) or Theirs.sneezes(self)
 			events.append({"t": "ambush", "foreseen": foreseen})
 			timeline.append({"at": time, "kind": "ambush", "foreseen": foreseen})
 			_warn("ambush")
