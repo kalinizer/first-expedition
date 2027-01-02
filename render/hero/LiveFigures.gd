@@ -1809,7 +1809,8 @@ func _live(b: Body, act: String, t: float, delta: float, goal: float, eyes: floa
 	Motion.soften_arms(m, s, b.hand, b.other if b.both else -1, delta)
 	if b.carries >= 0 and b.other >= 0:
 		b.beside = move_toward(b.beside, 1.0 if (act in ["idle", "idle_pole", "walk", "limp_walk"] or act.begins_with("rest_")) and b.behind < 0.5 else 0.0, delta * 3.5)
-		Hands.shield(s, b.other, b.carries, k.shield, k.palms["l"], b.plate, b.trunk, Hands.fallen(s, b.carries, k.shield) if act in ["death", "panicked", "sit"] and m.rise <= 0.0 else between.basis.orthonormalized().inverse() * Hands.facing(smoothstep(0.0, 1.0, b.beside)), b.eased, delta)
+		Hands.shield(s, b.other, b.carries, k.shield, k.palms["l"], b.plate, b.trunk, Hands.fallen(s, b.carries, k.shield) if act in ["death", "panicked", "sit"] and m.rise <= 0.0 else between.basis.orthonormalized().inverse() * Hands.facing(smoothstep(0.0, 1.0, b.beside)), b.eased, delta,
+			Transform3D(_lean) * stand * between, (between.basis.orthonormalized().inverse() * Vector3.DOWN), -1 if act in ["death", "panicked", "sit"] or STRIKES.has(act) and act != "block" else b.bones.find_bone("head"))
 		if b.hand >= 0 and b.tip.is_finite():
 			Hands.behind(s, b.hand, b.tip, b.carries, k.shield, b.plate, b.eased, delta)
 	if m.foot.size() == 2 and not b.both and b.carries < 0:

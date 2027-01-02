@@ -8,6 +8,9 @@ const FINGER: float = 0.0095           # and a finger
 const LOW: float = 0.0254              # the smiths put every shaft this far under the knuckles, in the middle of the hand and not before the palm
 const WRIST: float = 1.35              # how far a hand turns to get at the handle of a shield; the shield does the rest
 const LEANS: float = 0.10              # the elbow is at least this much behind the plate, as part of the forearm
+const TALL: float = 0.42               # a plate that reaches this far over the fist can stand in front of its owner's face
+const CHIN: Vector3 = Vector3(0, -0.07, 0.08)         # from the bone of the head
+const LOWERS: float = 0.5              # the most an arm comes down for that
 const CLOSES: float = 9.0              # fingers: all the way in a ninth of a second
 
 
@@ -123,14 +126,22 @@ static func shield_of(bone: Basis) -> Basis:
 ## The shield stays upright and faces where the clip has it, except that an arm is never in front of it: then it lies along the forearm.
 ## The hand turns until it holds the grip behind the plate, and the plate sits on that fist.
 ## plate: how large it is, in its own space. trunk: [bone, how far round it the body goes], for what the plate must not cut through.
-static func shield(bones: Skeleton3D, hand: int, bone: int, is_a: Basis, h: Palm, plate: AABB, trunk: Array, faces: Basis, eased: Dictionary, delta: float) -> void:
+## sight: from the skeleton to where it is drawn, down: which way that is for the skeleton, head: its bone, so that a tall plate can be carried under the chin as the camera sees it.
+static func shield(bones: Skeleton3D, hand: int, bone: int, is_a: Basis, h: Palm, plate: AABB, trunk: Array, faces: Basis, eased: Dictionary, delta: float,
+		sight: Transform3D = Transform3D(), down: Vector3 = Vector3.DOWN, head: int = -1) -> void:
 	var has: Basis = _lies_on(bones, hand, faces)
 	var fore: int = bones.get_bone_parent(hand)
 	var upper: int = bones.get_bone_parent(fore)
 	var clip: Dictionary = {}
 	for b: int in [upper, fore, hand]:
 		clip[b] = bones.get_bone_pose_rotation(b)
-	for again: int in 2:                               # an arm that goes out turns its plate a little, so look twice
+	var tall: bool = head >= 0 and plate.end.z > TALL          # tall enough to stand in front of a face
+	for again: int in (4 if tall else 2):               # an arm that goes out turns its plate a little, so look again
+		if tall:                                       # down goes the arm and the fist with it, so the grip stays where it is
+			var over: float = _over_face(bones, hand, head, h, plate, has, sight, down)
+			if over >= 0.005:
+				_arm_to(bones, hand, bones.get_bone_global_pose(hand).origin + down * minf(over, LOWERS))
+				has = _lies_on(bones, hand, has)
 		var on: Vector3 = bones.get_bone_global_pose(hand) * h.at
 		var deep: float = 0.0
 		if not trunk.is_empty() and (has.inverse() * (bones.get_bone_global_pose(trunk[trunk.size() / 2 - 1][0]).origin - on)).y > plate.get_center().y:
@@ -141,10 +152,7 @@ static func shield(bones: Skeleton3D, hand: int, bone: int, is_a: Basis, h: Palm
 				deep = maxf(deep, mid.y + b[2] - plate.position.y)
 		if deep < 0.005:
 			break
-		var a: Vector3 = bones.get_bone_global_pose(upper).origin
-		var c: Vector3 = bones.get_bone_global_pose(hand).origin
-		var side: Vector3 = (c - a).cross(bones.get_bone_global_pose(fore).origin - a)
-		Motion.reach(bones, upper, fore, hand, c + has.y * minf(deep, 0.4), side.normalized() if side.length() > 0.001 else Vector3.RIGHT, 1.0)
+		_arm_to(bones, hand, bones.get_bone_global_pose(hand).origin + has.y * minf(deep, 0.4))
 		has = _lies_on(bones, hand, has)
 	var at: Transform3D = bones.get_bone_global_pose(hand)
 	# A grip lies flat behind the plate, and the plate is on the side of the knuckles or of the back of the hand
@@ -162,6 +170,37 @@ static func shield(bones: Skeleton3D, hand: int, bone: int, is_a: Basis, h: Palm
 	var held: Basis = bones.get_bone_global_pose(hand).basis.orthonormalized()          # it turns in the fist, not by itself
 	has = held * Basis(Motion._soften(eased["plate"], (held.inverse() * has).get_rotation_quaternion(), delta))
 	bones.set_bone_global_pose(bone, Transform3D(has * is_a.inverse(), bones.get_bone_global_pose(hand) * h.at + has.y * 0.012))
+
+
+static func _arm_to(bones: Skeleton3D, hand: int, to: Vector3) -> void:
+	var fore: int = bones.get_bone_parent(hand)
+	var upper: int = bones.get_bone_parent(fore)
+	var a: Vector3 = bones.get_bone_global_pose(upper).origin
+	var side: Vector3 = (bones.get_bone_global_pose(hand).origin - a).cross(bones.get_bone_global_pose(fore).origin - a)
+	Motion.reach(bones, upper, fore, hand, to, side.normalized() if side.length() > 0.001 else Vector3.RIGHT, 1.0)
+
+
+## How far down a plate has to go for its top to be no higher than the chin, in the picture of the camera that looks down at them. 0 when
+## it is beside the head or behind it.
+static func _over_face(bones: Skeleton3D, hand: int, head: int, h: Palm, plate: AABB, has: Basis, sight: Transform3D, down: Vector3) -> float:
+	var a: float = deg_to_rad(MasterCamera.PITCH)
+	var up: Vector3 = Vector3(0, cos(a), -sin(a))          # of the picture
+	var near: Vector3 = Vector3(0, sin(a), cos(a))         # and towards the camera
+	var chin: Vector3 = sight * (bones.get_bone_global_pose(head) * CHIN)
+	var grip: Vector3 = bones.get_bone_global_pose(hand) * h.at
+	var left: float = INF
+	var right: float = -INF
+	var top: float = -INF
+	var front: float = -INF
+	for i: int in 8:          # every corner: which end of the plate's own z is the upper one depends on how it is turned
+		var corner: Vector3 = sight * (grip + has * plate.get_endpoint(i))
+		left = minf(left, corner.x)
+		right = maxf(right, corner.x)
+		top = maxf(top, corner.dot(up))
+		front = maxf(front, corner.dot(near))
+	if right < chin.x - 0.10 or left > chin.x + 0.10 or front < chin.dot(near):
+		return 0.0
+	return maxf(0.0, top - chin.dot(up)) / maxf(0.3, -(sight.basis * down).dot(up))
 
 
 ## Whatever was done here to an arm, no joint of it changes its speed faster than any other may. clip: bone -> how it was before.
