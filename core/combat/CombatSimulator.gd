@@ -3058,7 +3058,7 @@ func _kill_monster(t: CombatUnit, by: CombatUnit) -> void:
 	(record.get_or_add("slew", {}) as Dictionary)[str(t.uid)] = by.hero.hero_id      # read only once the fight is over, see Marking
 	t.dead = true
 	t.set_state("death", true)
-	Mishaps.bloodies(by)
+	Mishaps.bloodies(self, by)
 	by.hero.kills += 1
 	by.hero.add_feat("kills")
 	var toll: float = Traits.sum(by.hero, "kill_stress")

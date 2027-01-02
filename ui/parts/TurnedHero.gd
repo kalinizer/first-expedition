@@ -33,13 +33,13 @@ func _ready() -> void:
 	if not close:
 		room.held = FigureStage.in_hand(layers)
 	room.layers = layers
-	room.cut = LiveFigures.cut_of(_hero.visual, _hero.star_rank)
+	room.cut = LiveFigures.cut_of(_hero.visual, _hero.star_rank, Toll.step(_hero))
 	room.state = "idle" if close else "ready"
 	add_child(room)
 	var right: bool = Dna.pick(Dna.of(_hero.visual), "side") == "right"
 	room.turn = deg_to_rad((FigureStage.TURNED if right else -FigureStage.TURNED) if close else 32.0 if right else -4.0)
 	room.figure.armed = not close and StarLook.SWORDS.has(str(_hero.visual.get("main", "")))
-	room.wear(StarLook.of(_hero.visual, _hero.star_rank))
+	room.wear(StarLook.aged(StarLook.of(_hero.visual, _hero.star_rank), Toll.step(_hero)))
 	var shapes: Dictionary = {}
 	for shape: String in str(FigureStage.FEELS.get(Portrait.expression_of(_hero), ["", ""])[0]).split("~", false):
 		shapes[shape.trim_suffix("_half")] = 0.5 if shape.ends_with("_half") else 1.0

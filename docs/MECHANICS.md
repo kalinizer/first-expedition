@@ -117,3 +117,10 @@ From one round of searching the web on 31 December 2026. These are reports and p
 ## What is still open (items 14, 15, 16, 21)
 - **`core/world/OpenEnds.gd`, `data/open_ends.json`** read two or three goals out of what is there: somebody taken, a word given to the dead, what was asked for, a story, what somebody wants for themselves. The same place asks one question when somebody leaves at a good moment, never the one from last time.
 - **`ReturnCard`** after four hours away: three lines, that question, and what to do first. **`KeepCard`** paints a picture of a death or a won boss into the folder for pictures; nothing is sent.
+
+## What stays on people and places (items 26, 27, 28, 30, 31)
+- **`core/hero/Toll.gd`** ("toll" in `data/loss.json`) reads grey hair (0 to 4) and lines out of what somebody remembers and what never healed. Nothing is saved for it. It reaches pictures as the last field of `StarLook.FIELDS` ("grey") and as the second argument of `Palettes.hero_row`.
+- **Blood**: `h.boots` is "blood" after a kill from close by and "bloody" from the third in one expedition; then it is on the clothes too (alpha above 1 in the `boots` colour of both figure shaders). Gone the next morning.
+- **`render/arena/Graves.gd`**: stones where somebody fell on an earlier visit (`trodden["fell"]`); the first one near says the name.
+- **`render/citadel/NamePlates.gd`**: who sleeps in the barracks and the Quarters, on boards. A dead one's stays as long as their bed.
+- **The last moment**: `Rewatch.end` keeps who fell, when, and which friend was near. `GameState.skip_replay` runs the fight up to three seconds before without drawing it.

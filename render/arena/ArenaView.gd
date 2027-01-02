@@ -97,6 +97,8 @@ var _hats: Dictionary = {}          # uid -> what they wear on their head, as la
 var _hops: Array[Dictionary] = []   # {at, t, w}: a heavy blow near by, small things on the ground jump
 var _zoom: float = 1.0              # what the player pinched, on top of the automatic framing
 var _set_distance: float = 0.0
+var _graves: Graves
+var beside: Array = []                # [uid of a friend, uid of the one they are losing]: seen from there and nowhere else, see RewatchHUD
 var _age: float = 0.0
 var _scared: float = -1.0
 var _behind: Dictionary = {}        # uid -> true while somebody stands in front of this person
@@ -1229,7 +1231,34 @@ func on_squad(screen: Vector2, reach: float) -> bool:
 	return false
 
 
+const CLOSE: float = 8.5              # metres from two people when one sees the other fall
+const LOW: float = 24.0               # and how steep: nearly as they stand themselves
+
+
+## Low and close, both of them in the picture, the one who falls nearer the middle.
+func _aim_beside() -> void:
+	var friend: CombatUnit = sim.unit(beside[0])
+	var lost: CombatUnit = sim.unit(beside[1])
+	var at: Vector2 = lost.pos.lerp(friend.pos, 0.35)
+	camera.min_distance = 5.0
+	camera.goal_focus = to3(at, 1.0)
+	camera.goal_distance = clampf(CLOSE + absf(friend.pos.x - lost.pos.x) * 0.9, CLOSE, 16.0)
+	if camera.pitch != LOW:
+		camera.pitch = LOW
+		people.fit_to_pitch(LOW)
+
+
+func leave_beside() -> void:
+	beside = []
+	camera.min_distance = 13.0
+	camera.pitch = MasterCamera.PITCH
+	people.fit_to_pitch(MasterCamera.PITCH)
+
+
 func _aim_camera(delta: float) -> void:
+	if not beside.is_empty():
+		_aim_beside()
+		return
 	var squad: Array[CombatUnit] = sim.living(0)
 	if squad.is_empty():
 		return
@@ -1797,6 +1826,10 @@ func _draw_field(delta: float, pace: float) -> void:
 		_ways.draw(delta)
 	if _winter != null:
 		_winter.draw(marks, fx, delta)
+	if sim.bp.trodden.has("fell") and land != null:
+		if _graves == null:
+			_graves = Graves.make(self, sim.bp, place.prop_material())
+		_graves.look(sim, overlay)
 	if sim.bp.trodden.has("camp") and land != null:
 		_old_camp(sim.bp.trodden["camp"])
 	if Camp.on(sim):
@@ -2069,7 +2102,7 @@ func _draw_unit(u: CombatUnit, blend: float, delta: float) -> void:
 		act = shown[0]
 		t = shown[1]
 		people.add(u.uid, _headed(u.uid, _layers(u)),
-			Palettes.hero_row(u.hero.visual), p, act, t, look, delta, white, fade, glow, 1.0, opts)
+			Carriage.row(u.hero), p, act, t, look, delta, white, fade, glow, 1.0, opts)
 	elif u.kind == LeftBehind.KIND or RiftRaidManager.person(sim, u.uid) != null:
 		var h: HeroData = LeftBehind.person(sim) if u.kind == LeftBehind.KIND else RiftRaidManager.person(sim, u.uid)
 		if kneels:
@@ -2077,7 +2110,7 @@ func _draw_unit(u: CombatUnit, blend: float, delta: float) -> void:
 			t = KNEEL_POSE
 		opts.merge(Carriage.opts(h))
 		opts["mood"] = "worried"
-		people.add(u.uid, _headed(u.uid, ModularSpriteAssembler.hero_layers(h.visual, h.star_rank, h.engraving_awake, false)), Palettes.hero_row(h.visual), p, act, t, look, delta, white, fade, 0.0, 1.0, opts)
+		people.add(u.uid, _headed(u.uid, ModularSpriteAssembler.hero_layers(h.visual, h.star_rank, h.engraving_awake, false)), Carriage.row(h), p, act, t, look, delta, white, fade, 0.0, 1.0, opts)
 	elif u.boss and not MonsterFactory.row(u.kind).has("layers"):
 		var layers: Array[String] = ModularSpriteAssembler.chief_layers(u.guard > 0.0)
 		var chief: Dictionary = {"tint": Color.WHITE.lerp(Color(0.52, 0.52, 0.74), _boss_thin)} if _boss_thin > 0.0 else {}

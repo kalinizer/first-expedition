@@ -62,7 +62,9 @@ static func grown(d: PackedByteArray, visual: Dictionary, _star: int, mood: Stri
 	l.age = Dna.much(d, "age")
 	if int(worn.get("years", 0)) > 0 and not visual.has("dna"):
 		l.age = maxf(l.age * 0.6, clampf((float(worn["years"]) - 26.0) / 44.0, 0.0, 1.0))
+	var toll: float = float(worn.get("toll", 0.0))          # what they went through: lines and grey, never another skull
 	l._bones(d)
+	l.age = minf(1.0, l.age + toll * 0.35)
 	for m: String in MOODS.get(mood, MOODS["neutral"]):
 		l.weights[m] = float(MOODS.get(mood, MOODS["neutral"])[m])
 	l._pose(d, mood)
@@ -70,7 +72,7 @@ static func grown(d: PackedByteArray, visual: Dictionary, _star: int, mood: Stri
 
 	l.colors = FIXED.duplicate()
 	l.colors["skin"] = [_c(skin, 2).lerp(_c(skin, 3), 0.45), _c(skin, 1).lerp(_c(skin, 2), 0.25), _c(skin, 3)]          # the figures' own steps, a little lighter
-	var grey: float = smoothstep(0.70, 1.0, l.age) * 0.55
+	var grey: float = maxf(smoothstep(0.70, 1.0, l.age) * 0.55, toll * 0.8)
 	var ash: Color = Color("b9b4b0")
 	l.colors["hair"] = [_c(hair, 2).lerp(ash, grey), _c(hair, 1).lerp(ash * 0.55, grey), _c(hair, 4).lerp(Color("eeeae6"), grey)]
 	l.colors["stubble"] = [_c(skin, 2).lerp(_c(hair, 2), 0.55), _c(skin, 1).lerp(_c(hair, 1), 0.55), _c(skin, 3)]

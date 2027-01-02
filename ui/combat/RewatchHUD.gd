@@ -3,6 +3,7 @@ class_name RewatchHUD extends Control
 ## It gives no orders. See Rewatch.
 
 signal closed()
+signal last_asked()                  # the last seconds of the one who fell
 
 var sim: CombatSimulator
 var _goal: Label
@@ -12,6 +13,10 @@ var _cards: HBoxContainer
 var _bar: PanelContainer
 var _paces: Dictionary = {}            # speed -> its button, 0 is standing still
 var _seen: int = 0
+var arena: ArenaView
+var _row: Control
+var moment: Dictionary = {}            # Rewatch.last_fall while it is being looked at from beside a friend
+var _after: float = 0.0                # seconds since
 
 
 static func make(fight: CombatSimulator) -> RewatchHUD:
@@ -47,7 +52,14 @@ func _ready() -> void:
 	back.size_flags_horizontal = Control.SIZE_SHRINK_END
 	_bar = PanelContainer.new()
 	_bar.add_theme_stylebox_override("panel", UiKit.box(Color(UiKit.SLATE, 0.88), UiKit.LINE, 0, 6.0, 0))
-	_bar.add_child(UiKit.col([back, row], 6))
+	var lines: Array = [back, row]
+	_row = row
+	var fall: Dictionary = Rewatch.last_fall(GameState.session)
+	if not fall.is_empty() and moment.is_empty():
+		var last: Button = UiKit.button("%s's last moment" % str(fall["name"]).get_slice(" ", 0), "", func() -> void: last_asked.emit())
+		last.custom_minimum_size = Vector2(0, 44)
+		lines.insert(1, last)
+	_bar.add_child(UiKit.col(lines, 6))
 	_bar.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	_bar.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_bar.grow_vertical = Control.GROW_DIRECTION_BEGIN
@@ -55,6 +67,45 @@ func _ready() -> void:
 	_bar.offset_bottom = -12
 	add_child(_bar)
 	_pace(1)
+	if not moment.is_empty():
+		_beside()
+
+
+## As the friend saw it: slow, close, and nothing over it but whose eyes these are.
+func _beside() -> void:
+	var friend: CombatUnit = _who(moment["by"])
+	var lost: CombatUnit = _who(moment["hero"])
+	if friend == null or lost == null or arena == null:
+		moment = {}
+		return
+	GameState.replay_speed = 0.5
+	arena.beside = [friend.uid, lost.uid]
+	arena._aim_camera(0.0)
+	arena.camera.snap()
+	_cards.visible = false
+	_row.visible = false
+	_said.text = "As %s saw it" % friend.label.get_slice(" ", 0)
+
+
+func _who(id: String) -> CombatUnit:
+	for u: CombatUnit in sim.units:
+		if u.hero != null and u.hero.hero_id == id:
+			return u
+	return null
+
+
+func _stay(delta: float) -> void:
+	_said.modulate.a = 1.0
+	if sim.time < float(moment["at"]) - 0.01 and sim.outcome == "":
+		return
+	_after += delta
+	if _after > 3.5:
+		moment = {}
+		_cards.visible = true
+		_row.visible = true
+		arena.leave_beside()
+		_deal()
+		_pace(0 if sim.outcome == "" else 1)
 
 
 ## Everybody on the field, and whoever fell while there is room for their card.
@@ -105,6 +156,11 @@ func _pace(to: int) -> void:
 
 func _process(_delta: float) -> void:
 	_goal.text = CombatHUD.objective(sim)
+	if not moment.is_empty():
+		_stay(_delta)
+		_clock.text = DebriefOverlay.clock(sim.time)
+		_seen = sim.log_at
+		return
 	_clock.text = DebriefOverlay.clock(sim.time)
 	for i: int in range(_seen, sim.log_at):
 		var what: String = {"arrow": "You sent them there", "flare": "You sent up a flare", "evac": "You called them back", "shift": "You changed the formation",

@@ -60,6 +60,15 @@ static func build(k: CitadelKit, kind: String, r: float) -> void:
 				k._turn = Transform3D(Basis(Vector3(0, 1, 0), -a) * Basis(Vector3(0, 0, 1), -0.22), Vector3(cos(a) * r, 0, sin(a) * r * 0.9))
 				k.drum(Vector3.ZERO, 0.09, 0.08, 0.95 + 0.12 * (i % 3), "logs", "", 5).drum(Vector3(0, 0.95 + 0.12 * (i % 3), 0), 0.08, 0.0, 0.26, "planks", "", 5)
 			k.at(Vector3.ZERO)
+		"cairn":                         # stones somebody piled up, and a stick with a rag on it so that it is found again
+			for i: int in 7:
+				var a: float = TAU * i / 7.0
+				k.at(Vector3.ZERO, rad_to_deg(a)).box(Vector3(0, 0, r), Vector3(0.42, 0.20 + 0.06 * (i % 3), 0.34), "stone_dark", "wall_top")
+			for i: int in 4:
+				k.at(Vector3.ZERO, 25.0 + 90.0 * i).box(Vector3(0, 0.20, r * 0.48), Vector3(0.38, 0.24, 0.32), "stone_dark", "wall_top")
+			k.at(Vector3.ZERO, 20.0).box(Vector3(0, 0.40, 0), Vector3(0.44, 0.22, 0.36), "stone_dark", "wall_top").at(Vector3.ZERO)
+			k.drum(Vector3(0.08, 0.3, -0.12), 0.04, 0.03, 1.15, "logs_old", "", 5)
+			k.box(Vector3(0.25, 1.10, -0.12), Vector3(0.34, 0.24, 0.03), "linen")
 		"kettle":                        # three poles and what hangs from them
 			for a: float in [0.5, 2.6, 4.7]:
 				k._turn = Transform3D(Basis(Vector3(0, 1, 0), -a) * Basis(Vector3(0, 0, 1), 0.38), Vector3(cos(a) * 0.72, 0, sin(a) * 0.72))

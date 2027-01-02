@@ -124,15 +124,29 @@ static func row_for(key: String) -> int:
 	return int(_rows.get(key, 0))
 
 
-static func hero_row(visual: Dictionary) -> int:
+## grey: 0 to 4, see Toll.
+static func hero_row(visual: Dictionary, grey: int = 0) -> int:
 	texture()
-	var key: String = "%s/%s/%s/%s/%s" % [visual["skin"], visual["hair"], visual["cloth"], visual["trim"], visual["body"]]
+	var key: String = "%s/%s/%s/%s/%s" % [visual["skin"], visual["hair"], visual["cloth"], visual["trim"], visual["body"]] + ("" if grey == 0 else "/g%d" % grey)
 	if _rows.has(key):
 		return _rows[key]
 	var t: Dictionary = Tables.table("worlds")
 	var trim: Dictionary = t["trims"][int(visual["trim"])]
-	return _store(key, strip(t["skins"][int(visual["skin"])], t["hairs"][int(visual["hair"])], t["cloths"][int(visual["cloth"])],
+	return _store(key, strip(t["skins"][int(visual["skin"])], greyed(t["hairs"][int(visual["hair"])], grey), t["cloths"][int(visual["cloth"])],
 		trim["under"], trim["accent"], BLUE, LEATHERS[leather_of(visual)]))
+
+
+## A hair colour with so much grey in it. Dark stays darker than light: it goes ashen, not white.
+static func greyed(hair: Array, grey: int) -> Array:
+	if grey == 0:
+		return hair
+	return hair.map(func(c: String) -> String:
+		return "#" + ashen(Color(c), grey).to_html(false))
+
+
+static func ashen(was: Color, grey: int) -> Color:
+	var ash: float = lerpf(was.get_luminance(), 0.78, 0.5)
+	return was.lerp(Color(ash, ash * 0.985, ash * 0.97), 0.22 * grey)
 
 
 ## Which leather somebody wears: always the same for the same looks, and one of the three that are furthest from the colours of their clothes.

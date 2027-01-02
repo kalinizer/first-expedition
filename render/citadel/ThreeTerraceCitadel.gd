@@ -152,6 +152,7 @@ var _far_count: int = 0
 var _lost_node: MeshInstance3D
 var _lost_count: int = 0
 var _beds: Node3D
+var _plates: NamePlates
 var _bed_names: String = ""
 var _lamps: Array[Dictionary] = []
 var _laid: Array = ["", 0, false]              # dimension and seed of what stands
@@ -254,6 +255,7 @@ func fit_layout() -> void:
 	_far = null
 	_far_node = null
 	_far_count = 0
+	_plates = null
 	_beds = null
 	_bed_names = ""
 	_spots = {}
@@ -1198,6 +1200,10 @@ func _show_empty_beds() -> void:
 	var s: GameSession = GameState.session
 	if s == null:
 		return
+	if _plates == null or not is_instance_valid(_plates):
+		_plates = NamePlates.new()
+		add_child(_plates)
+	_plates.refresh(s)
 	var names: String = ""
 	var rows: Array[Array] = []
 	for t: int in [1, 2, 3]:

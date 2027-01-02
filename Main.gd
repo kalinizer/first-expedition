@@ -778,6 +778,10 @@ func _watch_again() -> void:
 		screen.queue_free()
 		screen = null
 	_leave_base()
+	_see_replay({})
+
+
+func _see_replay(moment: Dictionary) -> void:
 	swipe = TacticalSwipeOverlay.new()
 	root_control.add_child(swipe)
 	arena = ArenaView.new()
@@ -785,13 +789,45 @@ func _watch_again() -> void:
 	swipe.view = arena
 	arena.open(GameState.replay, camera, swipe)
 	rewatch = RewatchHUD.make(GameState.replay)
+	rewatch.arena = arena
+	rewatch.moment = moment
 	root_control.add_child(rewatch)
 	swipe.keep_clear = rewatch.covered
 	rewatch.closed.connect(_stop_watching)
+	rewatch.last_asked.connect(_watch_last)
+
+
+## The same fight from its beginning to just before the last of them fell, behind a dark page, and then from beside a friend.
+func _watch_last() -> void:
+	var fall: Dictionary = Rewatch.last_fall(GameState.session)
+	if fall.is_empty():
+		return
+	for n: Node in [arena, swipe, rewatch]:
+		n.queue_free()
+	arena = null
+	swipe = null
+	rewatch = null
+	GameState.watch_again()
+	GameState.paused = true
+	var page: ColorRect = ColorRect.new()
+	page.color = UiKit.SLATE
+	page.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root_control.add_child(page)
+	var words: Label = UiKit.label(str(fall["name"]), 30, UiKit.TEXT, "title")
+	words.set_anchors_preset(Control.PRESET_CENTER)
+	words.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	page.add_child(words)
+	await get_tree().process_frame
+	while not GameState.skip_replay(float(fall["at"]) - Rewatch.LAST, 24):
+		await get_tree().process_frame
+	page.queue_free()
+	GameState.paused = false
+	_see_replay(fall)
 
 
 func _stop_watching() -> void:
 	GameState.stop_watching()
+	arena.leave_beside()
 	for n: Node in [arena, swipe, rewatch]:
 		n.queue_free()
 	arena = null

@@ -310,7 +310,7 @@ func _story(c: VBoxContainer, s: GameSession, h: HeroData) -> void:
 		ways.append(Keepsake.wears_line(h))
 	if Mourning.page(s, h) != "":
 		ways.append(Mourning.page(s, h))
-	for line: String in [Changed.page(h), Blame.held_by(s, h)]:
+	for line: String in [Changed.page(h), Toll.page(h), Blame.held_by(s, h)]:
 		if line != "":
 			ways.append(line)
 	ways.append(str(Quirks.knack(s, h)["page"]))

@@ -1307,7 +1307,7 @@ func _wardrobe(h: HeroData) -> Dictionary:
 	var w: Dictionary = _worn.get(h.hero_id, {})
 	if w.is_empty() or now > int(w["until"]):
 		# Each at a moment of their own within the half second: forty at once were 10 ms out of one picture
-		w = {"until": now + 500 - posmod(now + h.summon_index * 137, 500), "own": Carriage.opts(h), "row": Palettes.hero_row(h.visual), "by_job": {}, "leg": ModularSpriteAssembler.bad_leg(h),
+		w = {"until": now + 500 - posmod(now + h.summon_index * 137, 500), "own": Carriage.opts(h), "row": Carriage.row(h), "by_job": {}, "leg": ModularSpriteAssembler.bad_leg(h),
 			"dull": h.equipped_weapon_durability < ModularSpriteAssembler.WORN,
 			"base": ModularSpriteAssembler.hero_layers(h.visual, h.star_rank, h.engraving_awake, h.weapon_broken())}
 		_worn[h.hero_id] = w

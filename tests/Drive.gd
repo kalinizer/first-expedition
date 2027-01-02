@@ -203,6 +203,15 @@ func _step(t: String, gs: Node) -> void:
 				print("  ", gs.start_expedition(int(w[2]), load("res://tests/cases/TestCase.gd").call("ids", gs.session), gs.session.heroes[0].hero_id))
 				_main.call("_leave_base")
 				_main.call("_through_the_door")
+		"lost":                         # an expedition gone through out of sight, until somebody falls with a friend by: lost 7
+			for i: int in 6:
+				var squad: Array = load("res://tests/cases/TestCase.gd").call("ids", gs.session)
+				print("  ", gs.session.start_expedition(int(w[1]), squad, squad[0]))
+				while gs.session.raid != null and gs.session.raid.outcome == "" and gs.session.raid.ticks < 9000:
+					gs.session.raid.tick()
+				gs.session.finish_expedition()
+				if not load("res://core/combat/Rewatch.gd").call("last_fall", gs.session).is_empty() or gs.session.heroes.is_empty():
+					break
 		"keepcard":                     # the picture to keep: keepcard won|dead <file>, of the last report
 			var cards: GDScript = load("res://ui/KeepCard.gd")
 			var rep: Dictionary = gs.session.report

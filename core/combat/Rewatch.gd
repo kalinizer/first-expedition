@@ -27,6 +27,32 @@ static func end(s: GameSession) -> void:
 		return
 	s.last_fight["log"] = s.raid.log.duplicate(true)
 	s.last_fight["end"] = {"outcome": s.raid.outcome, "ticks": s.raid.ticks, "mark": mark(s.raid)}
+	s.last_fight["fell"] = []
+	for e: Dictionary in s.raid.timeline:
+		if e["kind"] == "death":
+			s.last_fight["fell"].append({"hero": e["hero"], "name": e["name"], "at": e["at"], "by": _friend(s.raid, e)})
+
+
+const LAST: float = 3.2          # seconds before somebody falls that are looked at again
+
+
+## Who saw it: of those near enough, the one they meant most to. "" when nobody was there.
+static func _friend(sim: CombatSimulator, death: Dictionary) -> String:
+	var best: String = ""
+	var most: float = -INF
+	for id: String in death["near"]:
+		var close: float = (1000.0 if sim.bonds.bonded_partners(id).has(death["hero"]) else 0.0) + float(sim.bonds.closeness.get(SocialBondManager._key(id, death["hero"]), 0.0))
+		if close > most:
+			most = close
+			best = id
+	return best
+
+
+## The last one who fell with somebody there to see it, or {}.
+static func last_fall(s: GameSession) -> Dictionary:
+	var seen: Array = (s.last_fight.get("fell", []) as Array).filter(func(e: Dictionary) -> bool: return e["by"] != "")
+	return {} if seen.is_empty() else seen.back()
+
 
 
 ## A fight that was saved half way goes on being written down.

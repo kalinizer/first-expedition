@@ -160,7 +160,8 @@ func _born() -> void:
 		after.append(StarLook.text(StarLook.of(h.visual, h.star_rank)))
 	same(after, seen, "the same people after saving, loading and starting over")
 	# written down once: a change to how looks are born shows itself here, and would change everybody in every save
-	same(StarLook.text(StarLook.born({"face": 4812, "body": "body_leather", "head": "head_crop", "main": "main_sword", "skin": 2, "hair": 1, "cloth": 3, "trim": 0}, 3)), PINNED, "somebody pinned looks as they did")
+	# PINNED is from before there was grey: read, it has to be the same person still
+	same(StarLook.text(StarLook.born({"face": 4812, "body": "body_leather", "head": "head_crop", "main": "main_sword", "skin": 2, "hair": 1, "cloth": 3, "trim": 0}, 3)), StarLook.text(StarLook.read(PINNED)), "somebody pinned looks as they did")
 
 	var h: HeroData = people[0]
 	var born: PackedByteArray = StarLook.of(h.visual, h.star_rank)

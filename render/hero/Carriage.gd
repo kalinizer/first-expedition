@@ -86,13 +86,17 @@ static func cut(h: HeroData) -> String:
 	var m: Array[String] = marks(h)
 	if int(h.selves.get("patches", 0)) > 0:           # over and above the two of the body: these are only cloth
 		m.append("patch%d" % mini(int(h.selves["patches"]), 3))
-	var plain: String = LiveFigures.cut_of(h.visual, h.star_rank)
+	var plain: String = LiveFigures.cut_of(h.visual, h.star_rank, Toll.step(h))
 	return plain if m.is_empty() or plain == "" else plain + LiveFace.FIRST + ",".join(m)
 
 
 ## What is on somebody's boots until they are washed.
 static func soil(what: String) -> Color:
-	return {"mud": Color(0.26, 0.15, 0.055, 0.92), "blood": Color(0.33, 0.006, 0.01, 0.9), "snow": Color(0.80, 0.86, 0.95, 0.90)}.get(what, Color(0, 0, 0, 0))
+	return {"mud": Color(0.26, 0.15, 0.055, 0.92), "blood": Color(0.33, 0.006, 0.01, 0.9), "bloody": Color(0.33, 0.006, 0.01, 2.0), "snow": Color(0.80, 0.86, 0.95, 0.90)}.get(what, Color(0, 0, 0, 0))
+
+
+static func row(h: HeroData) -> int:
+	return Palettes.hero_row(h.visual, Toll.step(h))
 
 
 ## Everything about a person that a picture of them needs, for LiveFigures.add.

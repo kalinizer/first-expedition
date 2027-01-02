@@ -13,7 +13,7 @@ var autosave: bool = true
 var paused: bool = false
 var away_hours: int = 0                   # what catch_up() did on load, for the welcome line
 var replay: CombatSimulator = null        # an old fight somebody is looking at. The base stands still meanwhile
-var replay_speed: int = 1
+var replay_speed: float = 1.0
 ## How fast a fight goes by. The steps of it are the same at any speed; only how quickly they follow one another changes.
 const FIGHT_SPEEDS: Array[float] = [1.0, 2.0, 0.5]
 const FALLING: float = 0.2                 # of their health, with a blade near: somebody is about to fall
@@ -223,7 +223,7 @@ func watch_again() -> Dictionary:
 	if not Rewatch.ready(session):
 		return GameSession.no("There is no fight to look at yet")
 	replay = Rewatch.open(session)
-	replay_speed = 1
+	replay_speed = 1.0
 	_bank = 0.0
 	return GameSession.OK
 
@@ -231,6 +231,16 @@ func watch_again() -> Dictionary:
 func stop_watching() -> void:
 	replay = null
 	paused = false
+
+
+## Goes on to a moment without anybody looking, a few milliseconds at a time. True when it is there.
+func skip_replay(to: float, most_ms: int) -> bool:
+	var until: int = Time.get_ticks_msec() + most_ms
+	while replay != null and replay.time < to and replay.outcome == "":
+		if Time.get_ticks_msec() >= until:
+			return false
+		replay.tick()
+	return true
 
 
 func advance_replay(delta: float) -> void:

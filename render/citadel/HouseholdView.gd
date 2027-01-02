@@ -531,7 +531,7 @@ func _guest_at(s: GameSession) -> Dictionary:
 
 func _figure(figures: LiveFigures, marks: GroundMarks, key: String, h: HeroData, at: Vector3, face: Vector2, state: String, delta: float) -> void:
 	marks.shadow(at, 0.48)
-	figures.add(key + h.hero_id, CitadelCrowd._unarmed(ModularSpriteAssembler.hero_layers(h.visual, 1, false)), Palettes.hero_row(h.visual), at, state, crowd._lived, face, delta, 0.0, 0.0, 0.0, CitadelCrowd.SIZE,
+	figures.add(key + h.hero_id, CitadelCrowd._unarmed(ModularSpriteAssembler.hero_layers(h.visual, 1, false)), Carriage.row(h), at, state, crowd._lived, face, delta, 0.0, 0.0, 0.0, CitadelCrowd.SIZE,
 		{"calm": true}.merged(Carriage.opts(h)))
 
 

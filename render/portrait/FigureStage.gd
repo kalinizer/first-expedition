@@ -72,11 +72,11 @@ func rest() -> void:
 
 
 ## Which clothes and which face somebody has. whole: with what they carry.
-static func dress(visual: Dictionary, star: int, awake: bool, broken: bool, face: String, whole: bool, years: int = 0) -> Array:
+static func dress(visual: Dictionary, star: int, awake: bool, broken: bool, face: String, whole: bool, years: int = 0, grey: int = 0) -> Array:
 	var layers: Array[String] = ModularSpriteAssembler.hero_layers(visual, star, awake, broken)
 	if not whole:
 		layers.assign(layers.filter(func(l: String) -> bool: return not (l.begins_with("main_") or l.begins_with("off_"))))
-	var cut: PackedStringArray = LiveFigures.cut_of(visual, star).split(";")
+	var cut: PackedStringArray = LiveFigures.cut_of(visual, star, grey).split(";")
 	if cut.size() == 3:
 		if years >= 46 and not cut[1].ends_with(".o"):
 			cut[1] += ".o"
@@ -88,7 +88,8 @@ static func dress(visual: Dictionary, star: int, awake: bool, broken: bool, face
 
 ## Puts somebody in the room. state: a movement, for a whole figure; "" for a close-up. Wait for it: new clothes are sewn on another thread.
 func seat(visual: Dictionary, star: int, face: String, worn: Dictionary = {}, state: String = "", awake: bool = false, broken: bool = false) -> void:
-	var with: Array = dress(visual, star, awake, broken, face, state != "", int(worn.get("years", 0)))
+	var grey: int = roundi(float(worn.get("toll", 0.0)) * Toll.STEPS)
+	var with: Array = dress(visual, star, awake, broken, face, state != "", int(worn.get("years", 0)), grey)
 	var layers: Array[String] = with[0]
 	if cloaked and not layers.any(func(l: String) -> bool: return l.begins_with("cape_")):
 		layers.push_front("cape_5")
@@ -103,11 +104,11 @@ func seat(visual: Dictionary, star: int, face: String, worn: Dictionary = {}, st
 		held = in_hand(layers)
 	for i: int in 14:                            # cloth has to fall before the picture is taken
 		_people.begin()
-		_people.add("sitter", layers, Palettes.hero_row(visual), Vector3.ZERO, state if state != "" else "idle", 0.35 + i / 30.0, way, 1.0 / 30.0, 0.0, 0.0, 0.0, 1.0, {"cut": with[1], "awake": true, "left": visual.get("left", false)})
+		_people.add("sitter", layers, Palettes.hero_row(visual, grey), Vector3.ZERO, state if state != "" else "idle", 0.35 + i / 30.0, way, 1.0 / 30.0, 0.0, 0.0, 0.0, 1.0, {"cut": with[1], "awake": true, "left": visual.get("left", false)})
 		if not held.is_empty():
-			_people.add("held", held, Palettes.hero_row(visual), Vector3.ZERO, state if state != "" else "idle", 0.35 + i / 30.0, way, 1.0 / 30.0, 0.0, 0.0, 0.0, 1.0, {"cut": with[1], "awake": true, "left": visual.get("left", false)})
+			_people.add("held", held, Palettes.hero_row(visual, grey), Vector3.ZERO, state if state != "" else "idle", 0.35 + i / 30.0, way, 1.0 / 30.0, 0.0, 0.0, 0.0, 1.0, {"cut": with[1], "awake": true, "left": visual.get("left", false)})
 		_people.finish(0.0)
-	_finely(visual, star, kind, face)
+	_finely(visual, star, kind, face, grey)
 	if state != "":
 		_camera.size = TALL
 		_camera.position = Vector3(0.0, TALL * 0.5 - FEET, 10.0)
@@ -133,7 +134,7 @@ static func in_hand(layers: Array[String]) -> Array[String]:
 
 
 ## Somebody finely made sits for it in person, and not in the copy that fights.
-func _finely(visual: Dictionary, star: int, kind: String, face: String) -> void:
+func _finely(visual: Dictionary, star: int, kind: String, face: String, grey: int = 0) -> void:
 	var fine: bool = kind.begins_with("star") and StarFigure.here()
 	_sun.shadow_enabled = fine
 	var b: LiveFigures.Body = _people._bodies["sitter"]
@@ -153,7 +154,7 @@ func _finely(visual: Dictionary, star: int, kind: String, face: String) -> void:
 		_sun.shadow_bias = 0.03
 	_star.visible = true
 	_star.armed = StarLook.SWORDS.has(str(visual.get("main", "")))
-	_star.wear(StarLook.of(visual, star))
+	_star.wear(StarLook.aged(StarLook.of(visual, star), grey))
 	var shapes: Dictionary = {}
 	for shape: String in str(FEELS.get(face, ["", ""])[0]).split("~", false):
 		shapes[shape.trim_suffix("_half")] = 0.5 if shape.ends_with("_half") else 1.0

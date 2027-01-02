@@ -41,6 +41,14 @@ void vertex() {
 	front = mat3(VIEW_MATRIX) * normalize(vec3(INV_VIEW_MATRIX[2].x, 0.8, INV_VIEW_MATRIX[2].z));
 }
 
+// 26. What got on their clothes: drops in the cloth over the front and the arms, thickest at the chest. much: boots.a over 1
+float stained(vec3 at, float much_of) {
+	vec3 q = at * 15.0;
+	float n = sin(q.x * 1.7 + sin(q.y * 1.3) * 1.6) * sin(q.y * 1.9 + sin(q.z * 1.7 + q.x) * 1.4) * 0.5 + 0.5;
+	float fine = sin(q.x * 5.3 + q.z * 2.0) * sin(q.y * 4.7 - q.x) * 0.5 + 0.5;
+	return smoothstep(0.0, 0.10, n * 0.7 + fine * 0.3 - (1.0 - 0.34 * much_of)) * 0.85;
+}
+
 vec3 step_color(float ramp, float s) {
 	float m = ramp < 0.5 ? 0.0 : (ramp - 1.0) * 5.0 + clamp(s, 0.0, 4.0) + 1.0;
 	return texelFetch(palette_lut, ivec2(int(mod(m, 16.0)), int(row) * 3 + int(m / 16.0)), 0).rgb;
@@ -167,7 +175,10 @@ void fragment() {
 	c *= tint;
 	float rim = pow(1.0 - clamp(n.z, 0.0, 1.0), 3.0) * smoothstep(0.0, 0.6, dot(normalize(n.xy + vec2(1e-4)), normalize(s.xy)));
 	NORMAL = normalize(front);
-	c = mix(c, boots.rgb, boots.a * (1.0 - smoothstep(0.45, 0.68, above)));
+	c = mix(c, boots.rgb, min(boots.a, 0.9) * (1.0 - smoothstep(0.45, 0.68, above)));
+	if (boots.a > 1.0) {
+		c = mix(c, boots.rgb, stained(rest, boots.a - 1.0) * smoothstep(0.45, 0.6, above) * (1.0 - smoothstep(1.35, 1.5, above)));
+	}
 	ALBEDO = mix(c, vec3(1.0), mods.x);
 	EMISSION = c * keep + (c * 1.1 + vec3(0.03)) * edge_color * rim * edge * open + own * 0.6 + c * mods.w * (ramp > 8.5 && how < 9.0 ? 1.7 : 0.10) + vec3(mods.x * 0.5) + c * mods.z
 		+ c * lamp * (1.0 + clamp(dot(n.xy, lampside), 0.0, 1.0) * 1.4);

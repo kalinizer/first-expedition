@@ -72,7 +72,7 @@ static func of(h: HeroData, scale_by: int = 2, only_bust: bool = false, face: St
 
 ## Old wounds that never closed right stay on the face, and a dressed one is under a bandage.
 static func worn_by(h: HeroData) -> Dictionary:
-	return {"years": h.age(), "scars": h.lasting_marks.size(), "bandage": h.worst_wound() >= Wounds.SERIOUS and h.injury_care.values().has(true)}
+	return {"years": h.age(), "toll": Toll.share(h), "scars": h.lasting_marks.size(), "bandage": h.worst_wound() >= Wounds.SERIOUS and h.injury_care.values().has(true)}
 
 
 ## What shows on somebody's face, from what is true of them now. The first thing that applies wins.

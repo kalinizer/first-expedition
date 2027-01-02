@@ -20,6 +20,7 @@ const FIELDS: Array = [
 	["kind", "Face", "Kind of face", "pick", ["classic", "cool", "fierce", "gentle", "mature"]],          # a whole face to start from, see KINDS in tools/hero/face.py. New fields come last, so that older texts still read
 	["body", "", "", "pick", ["man", "woman"]],          # belongs to who they are, so no page offers it
 	["beard", "Face", "Beard", "pick", ["none", "stubble", "tache", "goatee", "short", "full"]], ["years", "Face", "Years", "pick", ["young", "grown", "old"]], ["skin_mark", "Face", "On the skin", "pick", ["nothing", "freckles", "burn"]],
+	["grey", "", "", "pick", ["0", "1", "2", "3", "4"]],          # what life took, see Toll. No page offers it either
 ]
 const HAIRS: Array = ["17161d", "2a2530", "3d2a22", "6b452c", "a8743c", "dcb878", "ece6da", "b9c2d6", "8a1f2a", "c4523a", "26335f", "4a6fb4", "2f6a68", "5b3a82", "c98aa8", "6c7a4a"]
 const SKINS: Array = ["ffffff", "fff0e2", "f6dcc4", "e6bf9c", "c99672", "9c6a4e", "734a3a"]
@@ -85,7 +86,9 @@ static func pick(d: PackedByteArray, field: String) -> String:
 
 
 static func color(d: PackedByteArray, field: String) -> Color:
-	return Color(pick(d, field))
+	var c: Color = Color(pick(d, field))
+	var grey: int = int(d[place("grey")]) if field in ["hair_color", "tips"] else 0
+	return Palettes.ashen(c, grey) if grey > 0 else c
 
 
 static func slide(d: PackedByteArray, field: String) -> float:
@@ -170,6 +173,14 @@ static func has(visual: Dictionary) -> bool:
 
 
 ## What somebody looks like now: what was chosen for them, or, when nothing was, what they were born to. star: their rank.
+## grey: 0 to 4, see Toll. From 2 on there are lines in their face as well.
+static func aged(d: PackedByteArray, grey: int) -> PackedByteArray:
+	put(d, "grey", clampi(grey, 0, 4))
+	if grey >= 2:
+		put(d, "years", maxi(int(d[place("years")]), 1 if grey < 4 else 2))
+	return d
+
+
 static func of(visual: Dictionary, star: int = 1) -> PackedByteArray:
 	var chosen: PackedByteArray = read(str(visual.get("wardrobe", "")))
 	if chosen.is_empty():
@@ -276,7 +287,7 @@ static func shaken(d: PackedByteArray, amount: float, rng: RandomNumberGenerator
 	for i: int in FIELDS.size():
 		if FIELDS[i][3] == "slide":
 			out[i] = clampi(roundi(lerpf(d[i], 128 + rng.randfn(0.0, 42.0), amount)), 20, 236)
-		elif FIELDS[i][0] != "body" and rng.randf() < amount:
+		elif not FIELDS[i][0] in ["body", "grey"] and rng.randf() < amount:
 			out[i] = rng.randi() % list_of(FIELDS[i][0]).size()
 	return out
 

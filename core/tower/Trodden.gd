@@ -6,7 +6,7 @@ class_name Trodden extends RefCounted
 ##   GameSession.trodden  {floors: {"4": {way: [x, y, ...] in tenths of a metre, size: [w, h], day, who: [names], outcome,
 ##                         fell: [[x, y, name]], camp: {at, day, has: [], lost}, note, pins: [[x, y, text]], short, by}},
 ##                         lands: {"Goblin Country": {killed, spared, came: day, stage, since: day}}}
-## It goes into a fight as mood["trodden"] {camp, door, short, land}, which is kept with the fight, and from there to FloorBlueprint.trodden.
+## It goes into a fight as mood["trodden"] {camp, fell, door, short, land}, which is kept with the fight, and from there to FloorBlueprint.trodden.
 
 const KIND: String = "shortway"
 
@@ -48,6 +48,8 @@ static func mood(s: GameSession, f: int, mission: String) -> Dictionary:
 		return out
 	if of(s, f).has("camp"):
 		out["camp"] = {"at": of(s, f)["camp"]["at"], "has": (of(s, f)["camp"]["has"] as Array).duplicate()}
+	if of(s, f).has("fell"):
+		out["fell"] = (of(s, f)["fell"] as Array).duplicate(true)
 	if barred(s, f):
 		out["door"] = f - 1
 	if takes_short(s, f):

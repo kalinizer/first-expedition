@@ -400,17 +400,17 @@ static var _cuts: Dictionary = {}         # worked out once for each set of look
 
 ## The haircut and the face of somebody's portrait, as "crop;lean.o;2~word": the cut, the kind of face (see FACES in tools/figures/vhead.py) with
 ## .o for a face that has seen a lot, the colour of the eyes, and the face as LiveFace writes it down. "" when their looks do not say.
-static func cut_of(visual: Dictionary, star: int = 1) -> String:
+static func cut_of(visual: Dictionary, star: int = 1, grey: int = 0) -> String:
 	if visual.is_empty():
 		return ""
-	var key: int = [visual.hash(), star].hash()
+	var key: int = [visual.hash(), star, grey].hash()
 	if not _cuts.has(key):
 		if _cuts.size() > 400:
 			_cuts.clear()
 		var d: PackedByteArray = Dna.of(visual)
 		_cuts[key] = "%s;%s;%d%s%s" % [Dna.pick(d, "hair"), face_of(d), d[Dna.place("iris")] % PersonLook.IRIS.size(), LiveFace.FIRST, LiveFace.word_of(d)]
 		if StarLook.has(visual):
-			_cuts[key] += "!" + StarLook.text(StarLook.of(visual, star))
+			_cuts[key] += "!" + StarLook.text(StarLook.aged(StarLook.of(visual, star), grey))
 	return _cuts[key]
 
 
