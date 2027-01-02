@@ -7,6 +7,7 @@ func run() -> void:
 	_pillars()
 	_schools()
 	_raised()
+	_before()
 	finished = true
 
 
@@ -103,3 +104,14 @@ func _raised() -> void:
 		other += int(p != w["near"] and p != w["main"])
 	same(other, 0, "nobody of this world learned to fight in another")
 	check(near > 60 and near < 140, "a quarter learned it from the neighbours", str(near))
+
+
+func _before() -> void:
+	var old: GameSession = GameSession.create(77, "Standard")
+	var new: GameSession = GameSession.begin(77, "Standard")
+	check(not old.peopled and new.peopled, "only who begins now lives among a people")
+	same(new.world["arms"], new.world["people"]["arms"], "whose weapons are the common ones")
+	check(new.atlas.all(func(d: DimensionData) -> bool: return Array(d.arms) == Array(new.world["arms"])), "in every town")
+	var back: GameSession = GameSession.from_dict(JSON.parse_string(JSON.stringify(new.to_dict())))
+	same(str(back.world["arms"]), str(new.world["arms"]), "and after loading too")
+	same(str(GameSession.from_dict(old.to_dict()).world["arms"]), str(old.world["arms"]), "a house from before keeps its own")

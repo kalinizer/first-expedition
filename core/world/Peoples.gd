@@ -63,3 +63,12 @@ static func raised(root: int, one_world: bool, h: HeroData) -> String:
 static func school(people: String, kind: String, looks: Dictionary) -> Dictionary:
 	var row: Dictionary = (Tables.table("fighting")["schools"].get(people, {}) as Dictionary).get(kind, {})
 	return {} if row.get("free", false) and str(looks.get("off", "")) != "" or kind == "sword" and Strings.both_hands(looks) else row
+
+
+## New accounts only: the weapons of a world are those of its people. Whoever began before keeps the ones they know.
+static func arm(s: GameSession) -> void:
+	s.peopled = true
+	var arms: Array = s.world["people"]["arms"]
+	s.world["arms"] = arms
+	for d: DimensionData in s.worlds.values():
+		d.arms.assign(arms)
