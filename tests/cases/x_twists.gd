@@ -445,6 +445,17 @@ func _heavy() -> void:
 			break
 		sim.tick()
 	check(far > 3.0 and sim.twist["state"] == Twists.DONE, "and bring it to the end, %d m" % roundi(far))
+	# Somebody who fought their way past it and stands at the goal: once the floor did not end for ten minutes
+	var late: CombatSimulator = _empty("heavy")
+	late.next_wave = late.bp.enemy_squad_definitions.size()
+	_put(late, late.bp.objective_point())
+	late.twist["state"] = Twists.FAR
+	if late.bp.objective_point().distance_to(late.twist["at"]) < Explore.EYES + 2.0:
+		late.twist["at"] = late.bp.spawn_point()
+	_ticks(late, 20)
+	same(late.twist["state"], Twists.FAR, "from there nobody sees it")
+	_ticks(late, 160)
+	check(late.twist["state"] != Twists.FAR, "but somebody thinks of it")
 
 
 func _nobody() -> void:

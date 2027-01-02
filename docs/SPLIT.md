@@ -44,5 +44,7 @@ Art changed these files of Code, all tested: `render/arena/ArenaView.gd` (a parr
 
 2 January: `render/arena/ArenaView.gd` (two people striking keep clear of each other, in the picture only), `render/citadel/CitadelCrowd.gd` and `ThreeTerraceCitadel.gd` (half-rate joints from afar, ways round tables), and for promotion, writs and the hard climb `core/GameSession.gd`, `core/citadel/StarRoad.gd`, `data/star_road.json`, `net/CommandGate.gd`. If something large is put into an open room, add it to "things" of that room, or people walk through it.
 
+Also 2 January, section M: `core/combat/CombatSimulator.gd` (a blow has a name and a tempo), `core/combat/CombatUnit.gd` (six new fields, all saved), `render/arena/ArenaView.gd` (asks `Wielding` how somebody stands), and new `core/combat/Strings.gd`.
+
 ## Asked of Art by Code
 Nothing yet.

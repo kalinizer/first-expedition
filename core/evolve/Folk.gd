@@ -97,6 +97,8 @@ static func learn(s: GameSession, sim: CombatSimulator, floor_num: int) -> Array
 	_move(den, "nerve", brave, {"what": "you beat them" if brave < 0.0 else "you can be beaten", "by": who[0], "many": who.size(), "day": s.clock.day(), "heard": 0})
 	_afford(ways)
 	den["fresh"] = true
+	if ways.is_empty():                      # what they saw evens out: nothing to keep, and a save would not keep it
+		folk.erase(str(floor_num))
 	for way: String in ways:
 		if absf(float(ways[way])) >= 0.2 and absf(float(before.get(way, 0.0))) < 0.2:
 			out.append({"id": "", "kind": "folk", "way": way, "sort": "", "line": "%s got away, and will talk: %s." % [Tables.a_or_an(who[0]).capitalize() if who.size() == 1 else "Some of them", den["why"][way]["what"]] if sim.outcome == "clear" else

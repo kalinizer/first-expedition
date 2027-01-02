@@ -10,6 +10,7 @@ const ON: String = "on"
 const DONE: String = "done"
 const QUIET: String = "nobody"                       # the one that is never announced
 const BRINGS_MOST: int = 6
+const PASSED: float = 6.0                             # seconds of quiet at the end before somebody thinks of what they ran past
 
 static var asked: String = ""                        # and one that wants to look at a certain one
 static var resting: bool = false                     # a test that wants a floor as plain as it used to be
@@ -715,7 +716,7 @@ static func _heavy(sim: CombatSimulator) -> void:
 	var q: Dictionary = sim.twist
 	var r: Dictionary = row(sim)
 	if q["state"] == FAR:
-		if sim.in_it(1).is_empty() and _somebody(sim, q["at"], Explore.EYES) != null:
+		if sim.in_it(1).is_empty() and (_somebody(sim, q["at"], Explore.EYES) != null or sim.quiet > PASSED and sim.next_wave >= sim.bp.enemy_squad_definitions.size()):      # whoever fought their way past it remembers it at the end
 			_begins(sim)
 		return
 	if q["state"] != ON:

@@ -138,9 +138,15 @@ func _saved() -> void:
 
 
 func _counted() -> void:
-	var s: GameSession = _in(2, 184)              # two fell and three came home: in a fight where all of them fall, no luck helps
-	_fight(s)
-	s.finish_expedition()
+	var s: GameSession
+	for n: int in 12:                             # some fell and some came home: in a fight where all of them fall, no luck helps
+		s = _in(3, 189 + n)
+		_fight(s)
+		s.finish_expedition()
+		var fell: int = (s.report["dead"] as Array).size()
+		if fell in [2, 3] and not (s.last_fight["fate"] as Dictionary).is_empty() and (s.last_fight["fate"] as Dictionary).size() < fell:
+			print("    fight ", n)
+			break
 	var sim: CombatSimulator = Rewatch.open(s)
 	while sim.outcome == "" and sim.ticks < FightRecord.LONGEST:
 		sim.tick()

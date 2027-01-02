@@ -98,7 +98,7 @@ func _play(g: Node, seed_value: int) -> Dictionary:
 	var candidate: HeroData = null
 	for day: int in 12:
 		for h: HeroData in s.heroes:
-			if PromotionEngine.problem(h, s.citadel.stones) == "" and candidate == null:
+			if PromotionEngine.problem(h, s.citadel.stones) == "" and Ties.refusal(s, h) == "" and StarRoad.problem(s, h, PackedStringArray()) == "" and candidate == null:
 				candidate = h
 		if candidate != null:
 			break

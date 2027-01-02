@@ -144,11 +144,16 @@ func _visitors() -> void:
 
 
 func _same() -> void:
-	var s: GameSession = _in(7, 21)
-	for i: int in 6000:
-		if s.raid.outcome != "" or Camp.problem(s.raid) == "":
+	var s: GameSession
+	for n: int in 6:                         # not every fight has such a moment
+		s = _in(7, 21 + n)
+		for i: int in 6000:
+			if s.raid.outcome != "" or Camp.problem(s.raid) == "":
+				break
+			s.raid.tick()
+		if s.raid.outcome == "" and Camp.problem(s.raid) == "":
+			print("    a moment for it in fight ", n)
 			break
-		s.raid.tick()
 	check(s.make_camp()["ok"], "in a real fight there comes a moment for it")
 	for i: int in 30:
 		s.raid.tick()
